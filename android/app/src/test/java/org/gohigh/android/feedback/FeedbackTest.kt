@@ -144,6 +144,6 @@ class FeedbackTest {
         val vote = ApiJson.decodeFromString(VoteResponse.serializer(), fb.route("POST", "wishes/w3/vote", null).second)
         assertEquals(10, vote.votes)
         assertTrue(vote.myVote)
-        assertEquals("Neue Meldung", ApiJson.decodeFromString(BugReport.serializer(), fb.route("POST", "bug-reports", null).second).title)
+        assertEquals("New report", ApiJson.decodeFromString(BugReport.serializer(), fb.route("POST", "bug-reports", null).second).title)
     }
 }

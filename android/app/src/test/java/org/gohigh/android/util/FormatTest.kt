@@ -55,7 +55,7 @@ class FormatTest {
         assertEquals("09:58", Fmt.shortTime("2026-10-04T07:58:00.000Z", now, berlin))
         assertEquals("yesterday", Fmt.shortTime("2026-10-03T07:58:00.000Z", now, berlin))
         assertEquals("Wed", Fmt.shortTime("2026-09-30T07:58:00.000Z", now, berlin))
-        assertEquals("1 Sep", Fmt.shortTime("2026-09-01T07:58:00.000Z", now, berlin))
+        assertEquals("1 Sept", Fmt.shortTime("2026-09-01T07:58:00.000Z", now, berlin))
         assertEquals("15:00", Fmt.clock("2026-10-04T13:00:00Z", berlin))
         assertEquals("", Fmt.shortTime("kaputt", now, berlin))
     }

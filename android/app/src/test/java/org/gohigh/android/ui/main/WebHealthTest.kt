@@ -368,7 +368,7 @@ class WebHealthTest {
         assertEquals("74.0.3729.136", ua.versionName)
         assertTrue(ua.tooOld)
         assertEquals("74.0.3729.136", ua.label)
-        assertEquals("unbekannt", WebViewInfo(null, null).label)
+        assertEquals("unknown", WebViewInfo(null, null).label)
         assertNull(WebViewInfo.fromUserAgent(null).versionName)
     }
 

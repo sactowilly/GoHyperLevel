@@ -183,7 +183,7 @@ class ScreenShotsTest {
         )
         compose.setContent { GoHighTheme { SettingsScreen(settingsState().copy(diag = diag), actions) } }
         compose.waitForIdle()
-        compose.onNode(hasScrollAction()).performScrollToNode(hasText("App zurücksetzen (Web-Daten)"))
+        compose.onNode(hasScrollAction()).performScrollToNode(hasText("Reset app web data"))
         compose.waitForIdle()
         compose.onRoot().captureRoboImage(file("40-settings-diagnose"))
     }
