@@ -37,9 +37,9 @@ import { settingsOf as consentSettings } from '../services/consent.js';
 import { cleanCmp } from '../services/cmp.js';
 
 /**
- * Legal pages: Impressum, Datenschutzerklärung (lists the services the sub-account actually uses – Stripe, mail sender,
+ * Legal pages: legal notice, privacy policy (lists the services the sub-account actually uses – Stripe, mail sender,
  * analytics found in the page code, video embeds, chat, booking …), AVV and VVT drafts from the company data, with a clear
- * "keine Rechtsberatung" notice; website funnels get their legal pages filled in instead of "Hier einfügen".
+ * "not legal advice" notice; website funnels get their legal pages filled in instead of a placeholder.
  * `app.services.legalTexts` is the small API other modules (the cloud sign-up) can reuse: `profile`, `facts`, `generate`,
  * `render`, and `register` for further document kinds. An external text provider (eRecht24) is only a configurable
  * placeholder: nothing is called unless a module registers a provider function (`legalTexts.providers`).
@@ -211,7 +211,8 @@ export const legalPagesModule: Module = {
     // --- funnel pages ---------------------------------------------------------------------------------------------------
     /** Name and one way to reach the company: the least a legal page can start from. */
     const ready = (p: LegalProfile) => !!p.company.trim() && (!!p.email || !!p.street);
-    const PLACEHOLDER = /Hier deine Datenschutzerklärung einfügen|Angaben gemäß § 5 DDG\s*\n+\s*Name\s*\n\s*Straße/;
+    // Keep the old German placeholder in the matcher so existing pages created by earlier versions can be upgraded.
+    const PLACEHOLDER = /Add your privacy policy here|Hier deine Datenschutzerklärung einfügen|Information required by § 5 DDG\s*\n+\s*Name\s*\n\s*Street|Angaben gemäß § 5 DDG\s*\n+\s*Name\s*\n\s*Straße/;
     const urlOf = (f: any, slug: string) => (f.domain ? `https://${f.domain}/${slug}` : `${app.baseUrl()}/p/${f.slug}/${slug}`);
 
     function applyToFunnel(locationId: string, funnelId: string, kinds: string[], overwrite: boolean) {
@@ -241,7 +242,7 @@ export const legalPagesModule: Module = {
         const s = f.settings ?? {};
         if (!String(s.footer_text ?? '').trim()) {
           const base = f.domain ? '' : `/p/${f.slug}`;
-          const footer = [`[Impressum](${base}/impressum)`, `[Datenschutz](${base}/datenschutz)`, ...(factsOf(locationId).cmp ? ['[Cookie-Einstellungen](#cookie-settings)'] : [])].join(' · ');
+          const footer = [`[Legal notice](${base}/impressum)`, `[Privacy](${base}/datenschutz)`, ...(factsOf(locationId).cmp ? ['[Cookie settings](#cookie-settings)'] : [])].join(' · ');
           db.update('funnels', f.id, { settings: { ...s, footer_text: footer }, updated_at: now() });
         }
         db.run('UPDATE funnels SET updated_at = ? WHERE id = ?', now(), f.id);
@@ -273,18 +274,18 @@ export const legalPagesModule: Module = {
       const kind = str(ctx.body?.kind, "Document", { required: true });
       const doc = generate(ctx.locationId, kind, ctx.body ?? {});
       // External source (eRecht24 …): only when the owner switched it on and a module registered a provider – by default nothing is called.
-      let external: { used: boolean; reason: string } = { used: false, reason: 'Keine externe Quelle eingerichtet' };
+      let external: { used: boolean; reason: string } = { used: false, reason: 'No external source configured' };
       const profile = profileOf(ctx.locationId).profile;
       const ext = profile.external;
       if (ext.enabled && (kind === 'impressum' || kind === 'datenschutz')) {
         const provider = Object.hasOwn(providers, ext.provider) ? providers[ext.provider] : undefined;
-        if (!provider) external = { used: false, reason: 'Schnittstelle ist nur ein Platzhalter – es wurde nichts abgerufen, die Vorlage von HyperLevel wird verwendet' };
+        if (!provider) external = { used: false, reason: 'The integration is a placeholder; nothing was retrieved, so the HyperLevel template is being used.' };
         else {
           try {
             const r = await provider(kind, { ...profile });
-            if (r?.sections?.length) (doc.sections = r.sections), (external = { used: true, reason: 'Text von der externen Quelle' });
+            if (r?.sections?.length) (doc.sections = r.sections), (external = { used: true, reason: 'Text supplied by the external source.' });
           } catch (e) {
-            external = { used: false, reason: `Externe Quelle nicht erreichbar: ${(e as Error).message}` };
+            external = { used: false, reason: `External source unavailable: ${(e as Error).message}` };
           }
         }
       }

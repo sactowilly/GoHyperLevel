@@ -500,7 +500,7 @@ export const siteAiModule: Module = {
       const legalKinds = ['impressum', 'datenschutz', ...(brief.goal === 'sale' || needs.product ? ['widerruf'] : [])];
       const LEGAL_PLACEHOLDER: Record<string, { name: string; blocks: Block[] }> = {
         impressum: { name: "Imprint", blocks: [{ id: id(8), type: 'heading', text: "Imprint", level: 1 }, { id: id(8), type: 'text', text: 'Angaben gemäß § 5 DDG\n\nName\nStraße\nPLZ Ort' }] },
-        datenschutz: { name: "Privacy", blocks: [{ id: id(8), type: 'heading', text: 'Datenschutzerklärung', level: 1 }, { id: id(8), type: 'text', text: 'Hier deine Datenschutzerklärung einfügen.' }] },
+        datenschutz: { name: 'Privacy', blocks: [{ id: id(8), type: 'heading', text: 'Privacy policy', level: 1 }, { id: id(8), type: 'text', text: 'Add your privacy policy here.' }] },
         widerruf: { name: "Withdrawal", blocks: [{ id: id(8), type: 'heading', text: 'Widerrufsbelehrung', level: 1 }, { id: id(8), type: 'text', text: 'Hier deine Widerrufsbelehrung einfügen.' }] },
       };
       const fid = id();

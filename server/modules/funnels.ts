@@ -58,7 +58,7 @@ const TEMPLATES: Record<string, { name: string; slug: string; blocks: Omit<Block
       ],
     },
     { name: "Imprint", slug: 'impressum', blocks: [{ type: 'heading', text: "Imprint", level: 1 }, { type: 'text', text: 'Angaben gemäß § 5 DDG\n\nName\nStraße\nPLZ Ort' }] },
-    { name: "Privacy", slug: 'datenschutz', blocks: [{ type: 'heading', text: 'Datenschutzerklärung', level: 1 }, { type: 'text', text: 'Hier deine Datenschutzerklärung einfügen.' }] },
+    { name: 'Privacy', slug: 'datenschutz', blocks: [{ type: 'heading', text: 'Privacy policy', level: 1 }, { type: 'text', text: 'Add your privacy policy here.' }] },
   ],
   blank: [{ name: 'Seite 1', slug: 'start', blocks: [{ type: 'hero', heading: "Heading", subheading: "Subheading", align: 'center' }] }],
 };
@@ -119,7 +119,7 @@ export const funnelsModule: Module = {
           db.insert('funnel_pages', { id: id(), location_id: ctx.locationId, funnel_id: f.id, name: p.name, slug: p.slug, position: i, blocks: p.blocks.map((b) => ({ ...b, id: id(8) })), seo: { title: p.name }, created_at: now(), updated_at: now() }),
         );
       });
-      // A new website: its Impressum and Datenschutz pages are filled from the company data (modules/legal-pages.ts) instead of "Hier einfügen".
+      // A new website: its legal notice and privacy policy pages are filled from the company data (modules/legal-pages.ts).
       if (tpl === TEMPLATES.website) app.services.legalTexts?.prefill?.(ctx.locationId, f.id);
       return { ...f, url: urlOf(f), pages: pagesOf(f.id) };
     });
