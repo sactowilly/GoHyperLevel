@@ -38,7 +38,7 @@ const BLOCKED: [method: RegExp, path: RegExp][] = [
   [/./, /^\/api\/admin\/backups(\/|$)/],
 ];
 
-export const DEMO_BLOCKED_MESSAGE = 'Im Demo-Modus nicht verfügbar – Versand, Zugangsdaten und Integrationen sind abgeschaltet.';
+export const DEMO_BLOCKED_MESSAGE = 'Unavailable in demo mode: sending, credentials, and integrations are disabled.';
 
 /**
  * Own domains stay off: a visitor must not point a domain of theirs at the public demo – the reverse proxy would fetch a
@@ -51,12 +51,12 @@ const DOMAIN_WRITES: [path: RegExp, pick: (body: any) => unknown][] = [
 ];
 
 /** Shown on every public page of a demo (websites, forms, booking …): nobody should type real data or passwords into it. */
-export const DEMO_PAGE_NOTE = 'Demo-Instanz: Alle Daten werden mehrmals täglich gelöscht. Bitte hier keine echten Daten oder Passwörter eingeben.';
+export const DEMO_PAGE_NOTE = 'Demo instance: all data is erased several times a day. Do not enter real data or passwords here.';
 
 /** What a public demo page shows to someone outside the demo (no demo session): a link to it proves nothing and asks for nothing. */
-export const DEMO_OUTSIDE_NOTE = 'Diese Seite gehört zur öffentlichen HyperLevel-Demo und ist nur innerhalb der Demo sichtbar.';
+export const DEMO_OUTSIDE_NOTE = 'This page belongs to the public HyperLevel demo and is visible only from within the demo.';
 const demoOutsideHtml = () =>
-  `<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex, nofollow"><title>HyperLevel Demo</title></head>` +
+  `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex, nofollow"><title>HyperLevel Demo</title></head>` +
   `<body style="margin:0;min-height:100vh;display:grid;place-items:center;font:16px/1.5 system-ui,sans-serif;background:#f6f7f9;color:#1d2433">` +
   `<main style="max-width:32rem;padding:2rem;text-align:center"><p>${DEMO_OUTSIDE_NOTE}</p><p><a href="/demo" style="color:#2563eb">Open demo</a></p></main></body></html>`;
 const demoNoteHtml = () =>
@@ -162,7 +162,7 @@ export const demoModule: Module = {
       if (busy) return busy;
       const hasUsers = !!app.db.get('SELECT id FROM users LIMIT 1');
       if (hasUsers && !getState(SEEDED_KEY)) {
-        if (!refused) console.error('[demo] PGHL_DEMO_MODE=1, aber die Datenbank enthält echte Daten – sie wird NICHT zurückgesetzt. Demo-Modus nur mit leerem Datenordner starten.');
+        if (!refused) console.error('[demo] PGHL_DEMO_MODE=1, but the database contains real data and will not be reset. Start demo mode with an empty data directory.');
         refused = true;
         return null;
       }
@@ -171,8 +171,8 @@ export const demoModule: Module = {
         const r = await seedDemo(app, demoCredentials());
         setState(SEEDED_KEY, now());
         setState(RESET_KEY, currentSlot());
-        console.log(`[demo] Demo-Daten ${reason}: ${r.locations.length} Sub-Accounts, ${r.ok} Schritte${r.failed.length ? `, ${r.failed.length} übersprungen` : ''}`);
-        if (r.failed.length) console.warn('[demo] übersprungen:', r.failed.slice(0, 20).join(' | '));
+        console.log(`[demo] Demo data ${reason}: ${r.locations.length} subaccounts, ${r.ok} steps${r.failed.length ? `, ${r.failed.length} skipped` : ''}`);
+        if (r.failed.length) console.warn('[demo] Skipped:', r.failed.slice(0, 20).join(' | '));
         return r;
       })().finally(() => (busy = null));
       return busy;
@@ -187,7 +187,7 @@ export const demoModule: Module = {
     if (!enabled) return;
 
     // Nothing leaves this server (process-wide, before any module sends anything).
-    installOutboundGuard((b) => console.warn(`[demo] Verbindung nach außen blockiert: ${b.host}${b.port ? `:${b.port}` : ''}`));
+    installOutboundGuard((b) => console.warn(`[demo] Blocked outbound connection: ${b.host}${b.port ? `:${b.port}` : ''}`));
 
     // Refuse writes that would lock other visitors out or configure real providers.
     app.guards.push((ctx) => {
@@ -247,7 +247,7 @@ export const demoModule: Module = {
       const wait = setInterval(() => {
         if (!app.selfUrl) return;
         clearInterval(wait);
-        void reset('angelegt');
+        void reset('seeded');
       }, 100);
       wait.unref();
     }
@@ -256,7 +256,7 @@ export const demoModule: Module = {
     app.onTick(async () => {
       const slot = dueResetSlot(new Date(), tz(), resetHours());
       if (!slot || getState(RESET_KEY) === slot || !getState(SEEDED_KEY)) return;
-      await reset('zurückgesetzt');
+      await reset('reset');
     });
   },
 };
