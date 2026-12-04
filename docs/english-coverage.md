@@ -29,7 +29,7 @@ The Git inventory excludes untracked files and known runtime data and private-fi
 
 ## Current review status
 
-The 2026-12-03 working-tree scan covered 2,722 of 2,829 tracked paths and reported 23,483 `display` candidates. That count is a heuristic queue, not a count of confirmed untranslated sentences: common words, place names, copied vendor terms, and German-law terminology can be false positives. The scan is not a translation-completion gate, and its result currently means the app-wide English review is still in progress.
+The 2026-12-03 working-tree scan covered 2,736 of 2,841 tracked paths and reported 23,516 `display` candidates; 2 paths were not scanned. That count is a heuristic queue, not a count of confirmed untranslated sentences: common words, place names, copied vendor terms, and German-law terminology can be false positives. The scan is not a translation-completion gate, and its result currently means the app-wide English review is still in progress.
 
 The highest-volume remaining candidates include demo seed data (`server/services/demo-seed-*.ts`), the legal document generators (`server/services/legal-texts.ts`), module tour content (`web/src/tour/content/`), workflow catalogs (`server/services/wfx-*.ts`), public landing copy, and native Android demo data. In particular, the standard legal document generator still produces German document bodies, and many live module-tour steps and demo records still contain German. These require translation and runtime review before claiming English-only user-visible content. The cloud waitlist pages and cloud legal templates have English copy, and the public landing routes use English; legacy `/de` URLs redirect to English pages.
 
