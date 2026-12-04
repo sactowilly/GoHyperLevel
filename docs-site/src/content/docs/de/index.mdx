@@ -1,22 +1,22 @@
 ---
-title: HyperLevel-Dokumentation
-description: HyperLevel betreiben, nutzen und erweitern – das Open-Source-Business-OS, auf dem deine KI-Agenten arbeiten.
+title: HyperLevel documentation
+description: Run, use and extend HyperLevel – the open-source business OS your AI agents run on.
 tableOfContents: false
 hero:
-  title: Das Open-Source-Business-OS, <span class="hl-grad">auf dem deine KI-Agenten arbeiten</span>
-  tagline: CRM, Funnels, Postfach, Automationen, Kurse, Helpdesk und Rechnungen in einer App – bedient von dir und deinen KI-Agenten über MCP und die REST-API. Selbst gehostet kostenlos, 0 € pro Platz.
+  title: The open-source business OS <span class="hl-grad">your AI agents run on</span>
+  tagline: CRM, funnels, inbox, automations, courses, helpdesk and invoices in one app – run by you and your AI agents over MCP and the REST API. Self-host free, 0 € per seat.
   image:
     file: ../../../assets/home/dashboard.png
-    alt: Das HyperLevel-Dashboard mit Kontakten, Deals, Umsatz und Terminen
+    alt: The HyperLevel dashboard with contacts, deals, revenue and appointments
   actions:
-    - text: Mit einem Befehl installieren
-      link: '#installieren'
+    - text: Install in one command
+      link: '#install'
       icon: right-arrow
-    - text: Live-Demo
+    - text: Live demo
       link: https://demo.gohyperlevel.com/demo
       icon: external
       variant: secondary
-    - text: Stern auf GitHub
+    - text: Star on GitHub
       link: https://github.com/sactowilly/GoHyperLevel
       icon: github
       variant: minimal
@@ -24,24 +24,24 @@ hero:
 
 import { Card, CardGrid, LinkCard, Tabs, TabItem } from '@astrojs/starlight/components';
 import { Image } from 'astro:assets';
-import pipeline from '../../../assets/home/pipeline.png';
-import inbox from '../../../assets/home/inbox-open.png';
-import workflow from '../../../assets/home/workflow-open.png';
+import pipeline from '../../assets/home/pipeline.png';
+import inbox from '../../assets/home/inbox-open.png';
+import workflow from '../../assets/home/workflow-open.png';
 
 <div class="hl-stats not-content">
-	<div><b>340+</b><span>MCP-Tools</span></div>
-	<div><b>250+</b><span>App-Konnektoren</span></div>
-	<div><b>5.800+</b><span>automatische Tests</span></div>
-	<div><b>0 €</b><span>pro Platz · AGPL-3.0</span></div>
+	<div><b>340+</b><span>MCP tools</span></div>
+	<div><b>250+</b><span>app connectors</span></div>
+	<div><b>5,800+</b><span>automated tests</span></div>
+	<div><b>0 €</b><span>per seat · AGPL-3.0</span></div>
 </div>
 
-## Installieren
+## Install
 
-Auf jedem Linux-Server mit Docker und einer Domain, die auf ihn zeigt – ein Befehl, HTTPS automatisch:
+On any Linux server with Docker and a domain pointing at it – one command, automatic HTTPS:
 
 <div class="hl-install">
 
-```bash title="HyperLevel installieren"
+```bash title="Install HyperLevel"
 curl -fsSL https://raw.githubusercontent.com/sactowilly/GoHyperLevel/main/scripts/install.sh | bash
 ```
 
@@ -51,59 +51,59 @@ curl -fsSL https://raw.githubusercontent.com/sactowilly/GoHyperLevel/main/script
 	<TabItem label="Docker Compose">
 		```bash
 		git clone https://github.com/sactowilly/GoHyperLevel.git hyperlevel && cd hyperlevel
-		cp .env.example .env                    # PGHL_BASE_URL und PGHL_DOMAIN setzen
+		cp .env.example .env                    # set PGHL_BASE_URL and PGHL_DOMAIN
 		docker compose --profile caddy up -d    # HyperLevel + Caddy (Let's Encrypt)
 		```
 	</TabItem>
-	<TabItem label="Lokale Demo">
+	<TabItem label="Local demo">
 		```bash
 		npm ci && npm run build
 		npm run demo:seed -- --data-dir ./demo-data
 		PGHL_DATA_DIR=./demo-data npm start     # http://localhost:4700 · demo@example.com / demo1234
 		```
 	</TabItem>
-	<TabItem label="Agent verbinden">
+	<TabItem label="Connect your agent">
 		```bash
-		# Claude Code – alle HyperLevel-Tools im Terminal
-		claude mcp add --transport http hyperlevel https://<deine-domain>/mcp --header "Authorization: Bearer pghl_…"
+		# Claude Code – every HyperLevel tool in your terminal
+		claude mcp add --transport http hyperlevel https://<your-domain>/mcp --header "Authorization: Bearer pghl_…"
 		```
 	</TabItem>
 </Tabs>
 
-Weitere Wege – Hostinger, Coolify, Railway, Render, Node.js: [Installationswege](/de/deploy/).
+More ways – Hostinger, Coolify, Railway, Render, plain Node.js: [Deploy options](/deploy/).
 
-## Warum HyperLevel
+## Why HyperLevel
 
 <CardGrid>
-	<Card title="Gebaut für KI-Agenten" icon="seti:json">
-		Über 340 MCP-Tools und eine vollständige REST-API. Claude, ChatGPT, Cursor oder dein eigener Agent arbeiten mit denselben Rechten, demselben Protokoll und demselben Rückgängig wie dein Team.
+	<Card title="Built for AI agents" icon="seti:json">
+		340+ MCP tools and a full REST API. Claude, ChatGPT, Cursor or your own agent work with the same permissions, audit log and undo as your team.
 	</Card>
-	<Card title="Alles in einer App" icon="puzzle">
-		CRM und Pipelines, gemeinsames Postfach, Funnels und Websites, Workflows, Kurse und Community, Helpdesk, Rechnungen und mehr.
+	<Card title="Everything in one app" icon="puzzle">
+		CRM and pipelines, unified inbox, funnels and websites, workflows, courses and community, helpdesk, invoices and more.
 	</Card>
-	<Card title="In Minuten selbst hosten" icon="rocket">
-		Docker Compose, Hostinger, Coolify, Railway oder Node.js – kostenlos unter AGPL, unbegrenzt viele Nutzer, 0 € pro Platz.
+	<Card title="Self-host in minutes" icon="rocket">
+		Docker Compose, Hostinger, Coolify, Railway or plain Node.js – free under AGPL, unlimited users, 0 € per seat.
 	</Card>
-	<Card title="Zum Anpassen gebaut" icon="pencil">
-		Jedes Modul ist offen. Forken, erweitern, Pull Request schicken – Beiträge sind sehr willkommen.
+	<Card title="Built to be modified" icon="pencil">
+		Every module is open. Fork it, extend it, send a pull request – contributions are very welcome.
 	</Card>
 </CardGrid>
 
-## Ein Blick hinein
+## A look inside
 
 <div class="hl-shots not-content">
-	<figure><Image src={pipeline} alt="Deal-Pipeline mit Phasen und Werten" widths={[480, 960]} sizes="(min-width: 72rem) 22rem, 100vw" /><figcaption>Pipelines</figcaption></figure>
-	<figure><Image src={inbox} alt="Gemeinsames Postfach mit offener Unterhaltung" widths={[480, 960]} sizes="(min-width: 72rem) 22rem, 100vw" /><figcaption>Gemeinsames Postfach</figcaption></figure>
-	<figure><Image src={workflow} alt="Workflow-Editor mit Auslöser und Schritten" widths={[480, 960]} sizes="(min-width: 72rem) 22rem, 100vw" /><figcaption>Automationen</figcaption></figure>
+	<figure><Image src={pipeline} alt="Deal pipeline with stages and values" widths={[480, 960]} sizes="(min-width: 72rem) 22rem, 100vw" /><figcaption>Pipelines</figcaption></figure>
+	<figure><Image src={inbox} alt="Unified inbox with an open conversation" widths={[480, 960]} sizes="(min-width: 72rem) 22rem, 100vw" /><figcaption>Unified inbox</figcaption></figure>
+	<figure><Image src={workflow} alt="Workflow builder with trigger and steps" widths={[480, 960]} sizes="(min-width: 72rem) 22rem, 100vw" /><figcaption>Automations</figcaption></figure>
 </div>
 
-## Wo anfangen
+## Where to start
 
 <CardGrid>
-	<LinkCard title="Installationswege" href="/de/deploy/" description="Docker Compose, Hostinger, Coolify, Railway/Render, Node.js" />
-	<LinkCard title="KI-Agenten verbinden" href="/de/ai-tools/" description="Claude Code, Codex, Cursor und ChatGPT über MCP" />
-	<LinkCard title="REST-API & MCP" href="/de/api/" description="Endpunkte, Anmeldung, OpenAPI unter /api/openapi.json" />
-	<LinkCard title="Self-Hosting-Referenz" href="/de/self-hosting/" description="Umgebungsvariablen, Backups, Updates" />
-	<LinkCard title="Sicherheit" href="/de/security/" description="Wie HyperLevel deine Daten schützt" />
-	<LinkCard title="Mitmachen" href="https://github.com/sactowilly/GoHyperLevel/blob/main/CONTRIBUTING.md" description="Good first issues, Übersetzungen, neue Module" />
+	<LinkCard title="Deploy options" href="/deploy/" description="Docker Compose, Hostinger, Coolify, Railway/Render, Node.js" />
+	<LinkCard title="Connect your AI agent" href="/ai-tools/" description="Claude Code, Codex, Cursor and ChatGPT via MCP" />
+	<LinkCard title="REST API & MCP" href="/api/" description="Endpoints, authentication, OpenAPI at /api/openapi.json" />
+	<LinkCard title="Self-hosting reference" href="/self-hosting/" description="Environment variables, backups, updates" />
+	<LinkCard title="Security" href="/security/" description="How HyperLevel protects your data" />
+	<LinkCard title="Contribute" href="https://github.com/sactowilly/GoHyperLevel/blob/main/CONTRIBUTING.md" description="Good first issues, translations, new modules" />
 </CardGrid>

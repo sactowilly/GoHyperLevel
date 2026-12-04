@@ -3,8 +3,8 @@
 The source of [docs.gohyperlevel.com](https://docs.gohyperlevel.com) (Astro + Starlight). The pages themselves live in
 [`../docs/`](../docs/README.md) – edit them there; `scripts/sync-docs.mjs` turns them into the site on every build:
 
-- `docs/<page>.md` is English (the default), `docs/<page>.de.md` the German version behind the language switcher,
-- the sidebar comes from `docs/README.md` and `docs/README.de.md`,
+- `docs/<page>.md` is the canonical English page; `docs/<page>.de.md` is retained as an English compatibility URL,
+- the sidebar comes from the English `docs/README.md`,
 - links between pages become site URLs, links outside `docs/` point to GitHub.
 
 Every push to `main` that touches the docs publishes the site on GitHub Pages (`.github/workflows/docs.yml`).

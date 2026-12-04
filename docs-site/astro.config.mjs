@@ -17,7 +17,6 @@ export default defineConfig({
 			defaultLocale: 'root',
 			locales: {
 				root: { label: 'English', lang: 'en' },
-				de: { label: 'Deutsch', lang: 'de' },
 			},
 			social: [
 				{ icon: 'github', label: 'GitHub', href: 'https://github.com/sactowilly/GoHyperLevel' },
