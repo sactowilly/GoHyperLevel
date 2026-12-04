@@ -140,8 +140,8 @@ fun WidgetConfigScreen(
         Box(modifier = Modifier.fillMaxWidth().background(Brand.Gradient)) {
             Column(modifier = Modifier.windowInsetsPadding(WindowInsets.statusBars).padding(start = 8.dp, end = 20.dp, bottom = 20.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    IconButton(onClick = onCancel) { Icon(painterResource(R.drawable.ic_close), "Abbrechen", tint = Color.White) }
-                    Text("Widget einrichten", style = MaterialTheme.typography.titleMedium, color = Color.White.copy(alpha = 0.9f))
+                    IconButton(onClick = onCancel) { Icon(painterResource(R.drawable.ic_close), "Cancel", tint = Color.White) }
+                    Text("Set up widget", style = MaterialTheme.typography.titleMedium, color = Color.White.copy(alpha = 0.9f))
                 }
                 Row(modifier = Modifier.padding(start = 12.dp, top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
                     Box(modifier = Modifier.size(48.dp).clip(RoundedCornerShape(16.dp)).background(Color.White.copy(alpha = 0.2f)), contentAlignment = Alignment.Center) {
@@ -157,43 +157,43 @@ fun WidgetConfigScreen(
         }
         Column(modifier = Modifier.weight(1f).verticalScroll(rememberScrollState())) {
             if (!signedIn) {
-                Section("Anmeldung") {
+                Section("Sign in") {
                     Column(modifier = Modifier.padding(16.dp)) {
-                        Text("Melde dich einmal in der HyperLevel-App an – dann zeigt das Widget deine Daten.", style = MaterialTheme.typography.bodyMedium)
-                        TextButton(onClick = onSignIn) { Text("Zur Anmeldung") }
+                        Text("Sign in to the HyperLevel app to show your data in the widget.", style = MaterialTheme.typography.bodyMedium)
+                        TextButton(onClick = onSignIn) { Text("Go to sign in") }
                     }
                 }
             }
             if (kind.supportsLocation) {
-                Section("Projekt") {
-                    Choice("Alle Projekte", "Zusammen über alle Sub-Accounts", cfg.location == ALL_LOCATIONS) { cfg = cfg.copy(location = ALL_LOCATIONS) }
+                Section("Project") {
+                    Choice("All projects", "Across all sub-accounts", cfg.location == ALL_LOCATIONS) { cfg = cfg.copy(location = ALL_LOCATIONS) }
                     locations.forEach { l ->
                         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                         Choice(l.name, null, cfg.location == l.id) { cfg = cfg.copy(location = l.id) }
                     }
-                    if (locations.isEmpty() && signedIn) Text("Projekte werden geladen…", modifier = Modifier.padding(16.dp), style = MaterialTheme.typography.bodySmall)
+                    if (locations.isEmpty() && signedIn) Text("Loading projects…", modifier = Modifier.padding(16.dp), style = MaterialTheme.typography.bodySmall)
                 }
             }
             when (kind) {
-                WidgetKind.INBOX -> Section("Anzeige") {
-                    Toggle("Nur ungelesene", "Gelesene Unterhaltungen ausblenden", cfg.unreadOnly) { cfg = cfg.copy(unreadOnly = it) }
+                WidgetKind.INBOX -> Section("Display") {
+                    Toggle("Unread only", "Hide conversations you've read", cfg.unreadOnly) { cfg = cfg.copy(unreadOnly = it) }
                 }
-                WidgetKind.CALLS -> Section("Anzeige") {
-                    Toggle("Nur verpasste Anrufe", "Sonst alle letzten Anrufe", cfg.missedOnly) { cfg = cfg.copy(missedOnly = it) }
+                WidgetKind.CALLS -> Section("Display") {
+                    Toggle("Missed calls only", "All recent calls otherwise", cfg.missedOnly) { cfg = cfg.copy(missedOnly = it) }
                 }
-                WidgetKind.TASKS -> Section("Welche Aufgaben") {
+                WidgetKind.TASKS -> Section("Tasks to show") {
                     TaskFilter.entries.forEachIndexed { i, f ->
                         if (i > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                         Choice(f.label, null, cfg.taskFilter == f.key) { cfg = cfg.copy(taskFilter = f.key) }
                     }
                 }
-                WidgetKind.KPI -> Section("Kennzahl") {
+                WidgetKind.KPI -> Section("Metric") {
                     KpiMetric.entries.forEachIndexed { i, m ->
                         if (i > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                         Choice(m.label, null, cfg.metric == m.key, icon = m.icon) { cfg = cfg.copy(metric = m.key) }
                     }
                 }
-                WidgetKind.QUICK -> Section("Knöpfe") {
+                WidgetKind.QUICK -> Section("Buttons") {
                     QuickAction.entries.forEachIndexed { i, a ->
                         if (i > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                         val on = a.key in cfg.actions
@@ -210,7 +210,7 @@ fun WidgetConfigScreen(
                             Text(a.label, style = MaterialTheme.typography.bodyLarge)
                         }
                     }
-                    Text("Kleine Größen zeigen die ersten 4–5 Knöpfe.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(16.dp))
+                    Text("Small widgets show the first 4–5 buttons.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(16.dp))
                 }
                 else -> Unit
             }
@@ -223,7 +223,7 @@ fun WidgetConfigScreen(
                     enabled = kind != WidgetKind.QUICK || cfg.actions.isNotEmpty(),
                     modifier = Modifier.fillMaxWidth().height(52.dp),
                     shape = RoundedCornerShape(16.dp),
-                ) { Text("Widget hinzufügen") }
+                ) { Text("Add widget") }
             }
         }
     }

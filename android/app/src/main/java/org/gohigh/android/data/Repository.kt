@@ -204,7 +204,7 @@ class Repository(
             bump()
             return Cached(value, at)
         } catch (e: ApiException) {
-            cache.writeError(r.key, CacheError(e.message ?: "Fehler", clock(), e is ApiException.Unauthorized))
+            cache.writeError(r.key, CacheError(e.message ?: "Error", clock(), e is ApiException.Unauthorized))
             bump()
             throw e
         }

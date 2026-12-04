@@ -143,7 +143,7 @@ class TaskActionWorker(context: Context, params: WorkerParameters) : CoroutineWo
 
     private suspend fun fail(g: AppGraph, message: String?): Result {
         Handler(Looper.getMainLooper()).post {
-            Toast.makeText(applicationContext, "Aufgabe nicht gespeichert: ${message ?: "Fehler"}", Toast.LENGTH_LONG).show()
+            Toast.makeText(applicationContext, "Task could not be saved: ${message ?: "Error"}", Toast.LENGTH_LONG).show()
         }
         refreshTasks(g)
         return Result.failure()

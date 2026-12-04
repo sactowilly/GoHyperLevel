@@ -47,7 +47,7 @@ class UpdaterTest {
         assertTrue(VersionCheck.isForced(AppRelease(versionCode = 5, minSupportedCode = 3), 2))
         assertFalse(VersionCheck.isForced(AppRelease(versionCode = 5, minSupportedCode = 2), 2))
         assertFalse(VersionCheck.isForced(AppRelease(versionCode = 5), 2))
-        assertEquals("1,5 MB", VersionCheck.sizeLabel(1_572_864))
+        assertEquals("1.5 MB", VersionCheck.sizeLabel(1_572_864))
         assertNull(VersionCheck.sizeLabel(0))
     }
 
@@ -84,7 +84,7 @@ class UpdaterTest {
             updater.download(AppRelease(3, "1.1.0", server.url("/downloads/gohigh.apk").toString(), abcSha))
             fail("tampered download accepted")
         } catch (e: UpdateException) {
-            assertTrue(e.message!!.contains("Prüfsumme"))
+            assertTrue(e.message!!.contains("Checksum"))
         }
         val dir = java.io.File(ApplicationProvider.getApplicationContext<Context>().cacheDir, "updates")
         assertTrue(dir.listFiles().isNullOrEmpty())
@@ -105,7 +105,7 @@ class UpdaterTest {
             strict.download(AppRelease(3, "1.1.0", server.url("/downloads/gohigh.apk").toString(), abcSha))
             fail()
         } catch (e: UpdateException) {
-            assertEquals("Update nur über HTTPS erlaubt", e.message)
+            assertEquals("Updates require HTTPS", e.message)
             assertEquals(0, server.requestCount)
         }
     }

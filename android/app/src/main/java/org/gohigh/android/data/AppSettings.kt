@@ -10,15 +10,15 @@ import kotlinx.coroutines.flow.asStateFlow
 
 /** Kinds of feed events the app turns into local notifications – one channel each, switchable in the settings. */
 enum class NotifyCategory(val key: String, val label: String, private val types: Set<String>) {
-    MESSAGES("messages", "Nachrichten", setOf("message")),
-    CHAT("chat", "Team-Chat", setOf("chat")),
-    CALLS("calls", "Anrufe", setOf("call_missed")),
+    MESSAGES("messages", "Messages", setOf("message")),
+    CHAT("chat", "Team chat", setOf("chat")),
+    CALLS("calls", "Calls", setOf("call_missed")),
     LEADS("leads", "Leads", setOf("lead")),
-    PAYMENTS("payments", "Zahlungen", setOf("payment")),
+    PAYMENTS("payments", "Payments", setOf("payment")),
     WEBSITES("websites", "Websites", setOf("website_down", "website_up")),
-    TASKS("tasks", "Aufgaben", setOf("task_due")),
-    REVIEWS("reviews", "Bewertungen", setOf("review")),
-    FEEDBACK("feedback", "Meine Meldungen", setOf("feedback"));
+    TASKS("tasks", "Tasks", setOf("task_due")),
+    REVIEWS("reviews", "Reviews", setOf("review")),
+    FEEDBACK("feedback", "My reports", setOf("feedback"));
 
     /** Android notification channel of this category. */
     val channelId: String get() = "feed_$key"

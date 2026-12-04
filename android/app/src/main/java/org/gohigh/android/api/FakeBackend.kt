@@ -48,25 +48,25 @@ class FakeBackend(private val enabled: () -> Boolean, private val json: Json = A
             method == "GET" && path == "social" -> ok(json.encodeToString(ListSerializer(SocialPost.serializer()), d.social()))
             method == "GET" && path == "contacts" -> ok(json.encodeToString(ListSerializer(ContactItem.serializer()), d.contacts(q).forLoc(loc) { it.locationId }))
             method == "GET" && path == "feed" -> ok("""{"cursor":"demo-${System.currentTimeMillis() / 60000}","events":[]}""")
-            method == "GET" && path == "devices" -> ok("""[{"id":"dev1","device_name":"Dieses Gerät","platform":"android","current":true}]""")
-            method == "GET" && path == "app" -> 404 to """{"error":"Keine App hochgeladen"}"""
-            method == "POST" && path == "capture" -> ok("""{"kind":"task","item":{"id":"t99","title":"Notiz aus Sprache"}}""")
-            method == "POST" && path == "tasks" -> ok("""{"id":"t100","title":"Neue Aufgabe","done":false}""")
-            method == "POST" && path == "contacts" -> ok("""{"id":"k100","name":"Neuer Kontakt"}""")
-            method == "POST" && path == "calls" -> 400 to """{"error":"Telefonie ist im Demo-Modus nicht verfügbar"}"""
+            method == "GET" && path == "devices" -> ok("""[{"id":"dev1","device_name":"This device","platform":"android","current":true}]""")
+            method == "GET" && path == "app" -> 404 to """{"error":"No app uploaded"}"""
+            method == "POST" && path == "capture" -> ok("""{"kind":"task","item":{"id":"t99","title":"Voice note"}}""")
+            method == "POST" && path == "tasks" -> ok("""{"id":"t100","title":"New task","done":false}""")
+            method == "POST" && path == "contacts" -> ok("""{"id":"k100","name":"New contact"}""")
+            method == "POST" && path == "calls" -> 400 to """{"error":"Calling is unavailable in demo mode"}"""
             method == "POST" && parts.lastOrNull() == "reply" -> ok("""{"id":"m100","direction":"outbound","body":"ok"}""")
             method == "GET" && path == "bug-reports" -> ok(json.encodeToString(ListSerializer(BugReport.serializer()), d.bugReports()))
-            method == "POST" && path == "bug-reports" -> ok(json.encodeToString(BugReport.serializer(), d.bugReports()[0].copy(id = "r99", number = 43, title = "Neue Meldung", status = FeedbackStatus("neu", label = "Neu", tone = "blue"), unread = false)))
+            method == "POST" && path == "bug-reports" -> ok(json.encodeToString(BugReport.serializer(), d.bugReports()[0].copy(id = "r99", number = 43, title = "New report", status = FeedbackStatus("neu", label = "New", tone = "blue"), unread = false)))
             parts[0] == "bug-reports" && parts.size >= 2 -> ok(json.encodeToString(BugReportDetail.serializer(), d.bugReportDetail(parts[1])))
             method == "GET" && path == "wishes" -> ok(json.encodeToString(ListSerializer(Wish.serializer()), d.wishes()))
-            method == "POST" && path == "wishes" -> ok(json.encodeToString(WishDetail.serializer(), WishDetail(d.wishes()[2].copy(id = "w99", number = 56, title = "Neuer Wunsch", votes = 1, myVote = true))))
+            method == "POST" && path == "wishes" -> ok(json.encodeToString(WishDetail.serializer(), WishDetail(d.wishes()[2].copy(id = "w99", number = 56, title = "New request", votes = 1, myVote = true))))
             parts[0] == "wishes" && parts.lastOrNull() == "vote" -> {
                 val w = d.wishes().firstOrNull { it.id == parts.getOrNull(1) }
                 val on = method == "POST"
                 ok(json.encodeToString(VoteResponse.serializer(), VoteResponse(parts.getOrNull(1).orEmpty(), (w?.votes ?: 0) + (if (on && w?.myVote != true) 1 else if (!on && w?.myVote == true) -1 else 0), on)))
             }
             method == "POST" || method == "DELETE" -> ok("""{"ok":true}""")
-            else -> 404 to """{"error":"Nicht gefunden"}"""
+            else -> 404 to """{"error":"Not found"}"""
         }
     }
 

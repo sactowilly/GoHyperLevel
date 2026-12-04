@@ -81,17 +81,17 @@ class InboxWidget : GoHighWidget<Loaded<List<InboxItem>>>(WidgetKind.INBOX) {
         CardFrame {
             val unread = state.data?.count { it.isUnread } ?: 0
             Header(
-                title = if (env.config.unreadOnly) "Ungelesen" else "Posteingang",
+                title = if (env.config.unreadOnly) "Unread" else "Inbox",
                 icon = R.drawable.ic_inbox,
                 env = env,
                 fetchedAt = state.fetchedAt,
                 open = actionStartActivity(Launch.web(ctx, DeepLinks.conversations(env.base, env.loc))),
                 showAgo = wide,
-                extra = if (unread > 0) ({ Chip("$unread neu"); HSpace(2.dp) }) else null,
+                extra = if (unread > 0) ({ Chip("$unread new"); HSpace(2.dp) }) else null,
             )
             Gate(env, state) { items ->
                 if (items.isEmpty()) {
-                    Empty("Alles gelesen 🎉", "Keine neuen Nachrichten")
+                    Empty("All caught up 🎉", "No new messages")
                 } else {
                     LazyColumn(modifier = GlanceModifier.fillMaxSize().padding(bottom = 6.dp)) {
                         items(items, itemId = { itemId(it.conversationId) }) { item -> Row(item, env, wide) }
@@ -114,7 +114,7 @@ class InboxWidget : GoHighWidget<Loaded<List<InboxItem>>>(WidgetKind.INBOX) {
             Column(modifier = GlanceModifier.defaultWeight()) {
                 Row(modifier = GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     Text(
-                        item.contactName.ifBlank { "Unbekannt" },
+                        item.contactName.ifBlank { "Unknown" },
                         style = style(WC.text, WT.body, bold = item.isUnread, medium = !item.isUnread),
                         maxLines = 1,
                         modifier = GlanceModifier.defaultWeight(),
@@ -135,7 +135,7 @@ class InboxWidget : GoHighWidget<Loaded<List<InboxItem>>>(WidgetKind.INBOX) {
                 }
             }
             if (wide) {
-                IconButton(R.drawable.ic_reply, actionStartActivity(Launch.reply(ctx, item.conversationId, item.contactName, item.locationId)), WC.accent, "Antworten", size = 38.dp, iconSize = 20.dp)
+                IconButton(R.drawable.ic_reply, actionStartActivity(Launch.reply(ctx, item.conversationId, item.contactName, item.locationId)), WC.accent, "Reply", size = 38.dp, iconSize = 20.dp)
             } else {
                 HSpace(8.dp)
             }
@@ -171,7 +171,7 @@ class TasksWidget : GoHighWidget<Loaded<List<TaskItem>>>(WidgetKind.TASKS) {
         CardFrame {
             val open = state.data?.count { !it.done } ?: 0
             Header(
-                title = "Aufgaben",
+                title = "Tasks",
                 icon = R.drawable.ic_task_alt,
                 env = env,
                 fetchedAt = state.fetchedAt,
@@ -179,14 +179,14 @@ class TasksWidget : GoHighWidget<Loaded<List<TaskItem>>>(WidgetKind.TASKS) {
                 showAgo = !narrow,
                 extra = {
                     if (open > 0 && !narrow) {
-                        Chip("$open offen")
+                        Chip("$open open")
                     }
-                    IconButton(R.drawable.ic_add, actionStartActivity(Launch.quick(ctx, QuickActivity.TASK, env.loc, "w${env.appWidgetId}")), WC.header, "Aufgabe hinzufügen", size = if (narrow) 30.dp else 34.dp, iconSize = 20.dp)
+                    IconButton(R.drawable.ic_add, actionStartActivity(Launch.quick(ctx, QuickActivity.TASK, env.loc, "w${env.appWidgetId}")), WC.header, "Add task", size = if (narrow) 30.dp else 34.dp, iconSize = 20.dp)
                 },
             )
             Gate(env, state, compact = narrow) { items ->
                 if (items.isEmpty()) {
-                    Empty("Alles erledigt 🎉", if (narrow) null else "Keine offenen Aufgaben", compact = narrow)
+                    Empty("All done 🎉", if (narrow) null else "No open tasks", compact = narrow)
                 } else {
                     LazyColumn(modifier = GlanceModifier.fillMaxSize().padding(bottom = 6.dp)) {
                         items(items, itemId = { itemId(it.id) }) { t -> TaskRow(t, env, narrow) }
@@ -254,7 +254,7 @@ class AppointmentsWidget : GoHighWidget<Loaded<List<Appointment>>>(WidgetKind.AP
         val size = LocalSize.current
         CardFrame {
             Header(
-                title = "Termine",
+                title = "Appointments",
                 icon = R.drawable.ic_event,
                 env = env,
                 fetchedAt = state.fetchedAt,
@@ -270,7 +270,7 @@ class AppointmentsWidget : GoHighWidget<Loaded<List<Appointment>>>(WidgetKind.AP
                     end > env.now - 3600_000
                 }
                 if (upcoming.isEmpty()) {
-                    Empty("Keine Termine", "Heute und morgen ist frei", R.drawable.ic_event_available)
+                    Empty("No appointments", "No appointments today or tomorrow", R.drawable.ic_event_available)
                 } else {
                     val entries = mutableListOf<Entry>()
                     var lastDay: java.time.LocalDate? = null
@@ -316,7 +316,7 @@ class AppointmentsWidget : GoHighWidget<Loaded<List<Appointment>>>(WidgetKind.AP
             HSpace(9.dp)
             Column(modifier = GlanceModifier.defaultWeight()) {
                 val ts = style(if (cancelled) WC.muted else WC.text, WT.body, medium = true)
-                Text(a.title.ifBlank { "Termin" }, style = if (cancelled) ts.copy(textDecoration = TextDecoration.LineThrough) else ts, maxLines = 1)
+                Text(a.title.ifBlank { "Appointment" }, style = if (cancelled) ts.copy(textDecoration = TextDecoration.LineThrough) else ts, maxLines = 1)
                 val sub = listOfNotNull(
                     a.contactName?.takeIf { it.isNotBlank() },
                     a.calendarName?.takeIf { it.isNotBlank() && wide },
@@ -325,7 +325,7 @@ class AppointmentsWidget : GoHighWidget<Loaded<List<Appointment>>>(WidgetKind.AP
                 if (sub.isNotEmpty()) Text(sub, style = style(WC.muted, WT.small), maxLines = 1)
             }
             when {
-                cancelled -> Chip(if (a.status == "noshow") "nicht da" else "abgesagt", WC.danger)
+                cancelled -> Chip(if (a.status == "noshow") "no-show" else "cancelled", WC.danger)
                 a.status == "showed" -> Icon(R.drawable.ic_how_to_reg, WC.success, 18.dp)
                 !a.meetingUrl.isNullOrBlank() -> Icon(R.drawable.ic_videocam, WC.accent, 18.dp)
                 !a.address.isNullOrBlank() -> Icon(R.drawable.ic_directions, WC.accent, 18.dp)
@@ -353,7 +353,7 @@ class CallsWidget : GoHighWidget<Loaded<List<CallItem>>>(WidgetKind.CALLS) {
         val size = LocalSize.current
         CardFrame {
             Header(
-                title = if (env.config.missedOnly) "Verpasste Anrufe" else "Anrufe",
+                title = if (env.config.missedOnly) "Missed calls" else "Calls",
                 icon = R.drawable.ic_phone_missed,
                 env = env,
                 fetchedAt = state.fetchedAt,
@@ -362,7 +362,7 @@ class CallsWidget : GoHighWidget<Loaded<List<CallItem>>>(WidgetKind.CALLS) {
             )
             Gate(env, state) { calls ->
                 if (calls.isEmpty()) {
-                    Empty("Keine verpassten Anrufe 🎉", "Alle erreicht", R.drawable.ic_call)
+                    Empty("No missed calls 🎉", "All calls returned", R.drawable.ic_call)
                 } else {
                     LazyColumn(modifier = GlanceModifier.fillMaxSize().padding(bottom = 6.dp)) {
                         items(calls, itemId = { itemId(it.id) }) { c -> CallRow(c, env, size.width >= 250.dp) }
@@ -388,7 +388,7 @@ class CallsWidget : GoHighWidget<Loaded<List<CallItem>>>(WidgetKind.CALLS) {
             )
             HSpace(10.dp)
             Column(modifier = GlanceModifier.defaultWeight()) {
-                Text(c.contactName?.takeIf { it.isNotBlank() } ?: c.otherNumber ?: "Unbekannt", style = style(WC.text, WT.body, medium = true), maxLines = 1)
+                Text(c.contactName?.takeIf { it.isNotBlank() } ?: c.otherNumber ?: "Unknown", style = style(WC.text, WT.body, medium = true), maxLines = 1)
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(Fmt.parseInstant(c.at)?.let { Fmt.ago(it.toEpochMilli(), env.now) } ?: "", style = style(WC.muted, WT.small), maxLines = 1)
                     if (c.hasVoicemail) {
@@ -403,7 +403,7 @@ class CallsWidget : GoHighWidget<Loaded<List<CallItem>>>(WidgetKind.CALLS) {
                 modifier = GlanceModifier.size(36.dp).background(ImageProvider(R.drawable.widget_button_bg)).clickable(actionStartActivity(Launch.callBack(ctx, c))),
                 contentAlignment = Alignment.Center,
             ) {
-                Icon(R.drawable.ic_call, WC.onHero, 18.dp, description = "Zurückrufen")
+                Icon(R.drawable.ic_call, WC.onHero, 18.dp, description = "Call back")
             }
         }
     }

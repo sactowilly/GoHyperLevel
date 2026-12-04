@@ -1,0 +1,73 @@
+name: Android widget previews
+
+on:
+  push:
+    branches: [feat/english-only]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-previews-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  generate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    defaults:
+      run:
+        shell: bash
+        working-directory: android
+    steps:
+      - name: Set preview output paths
+        working-directory: .
+        run: |
+          printf 'PNG_DIR=%s/android-widget-png\nWEBP_DIR=%s/android-widget-webp\n' \
+            "$RUNNER_TEMP" "$RUNNER_TEMP" >> "$GITHUB_ENV"
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Check rendering tools
+        run: |
+          if [[ ! -f "$ANDROID_HOME/platforms/android-36/android.jar" ||
+            ! -d "$ANDROID_HOME/build-tools/36.0.0" ]]; then
+            sdkmanager "platforms;android-36" "build-tools;36.0.0"
+          fi
+          if ! command -v cwebp >/dev/null; then
+            sudo apt-get update
+            sudo apt-get install --yes webp
+          fi
+      - name: Render previews from the Android widgets
+        run: |
+          ./gradlew --no-daemon :app:testDebugUnitTest \
+            --tests org.gohigh.android.shots.PreviewImagesTest \
+            "-PpreviewDir=$PNG_DIR"
+      - name: Encode and validate the complete preview set
+        run: |
+          shopt -s nullglob
+          expected=(app/src/main/res/drawable-nodpi/preview_*.webp)
+          rendered=("$PNG_DIR"/preview_*.png)
+          if (( ${#expected[@]} == 0 || ${#rendered[@]} != ${#expected[@]} )); then
+            echo "Expected ${#expected[@]} previews, found ${#rendered[@]}." >&2
+            exit 1
+          fi
+          mkdir -p "$WEBP_DIR"
+          for preview in "${expected[@]}"; do
+            name=${preview##*/}
+            png="$PNG_DIR/${name%.webp}.png"
+            if [[ ! -s "$png" ]]; then
+              echo "Missing Android preview: $png" >&2
+              exit 1
+            fi
+            cwebp -quiet -lossless "$png" -o "$WEBP_DIR/$name"
+          done
+      - uses: actions/upload-artifact@v4
+        with:
+          name: android-widget-previews
+          path: ${{ env.WEBP_DIR }}/preview_*.webp
+          if-no-files-found: error

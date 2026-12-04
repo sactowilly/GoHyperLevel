@@ -33,22 +33,22 @@ class Notifier(private val context: Context, private val settings: AppSettings) 
             }
             NotificationChannel(c.channelId, c.label, importance).apply { description = channelDescription(c) }
         } + listOf(
-            NotificationChannel(CH_UPDATES, "App-Updates", NotificationManager.IMPORTANCE_DEFAULT).apply { description = "Neue Version von HyperLevel verfügbar" },
-            NotificationChannel(CH_SYNC, "Synchronisierung", NotificationManager.IMPORTANCE_MIN).apply { description = "Kurz sichtbar, während Widgets aktualisiert werden" },
+            NotificationChannel(CH_UPDATES, "App-Updates", NotificationManager.IMPORTANCE_DEFAULT).apply { description = "New HyperLevel version available" },
+            NotificationChannel(CH_SYNC, "Sync", NotificationManager.IMPORTANCE_MIN).apply { description = "Appears briefly while widgets refresh" },
         )
         manager.createNotificationChannels(channels)
     }
 
     private fun channelDescription(c: NotifyCategory) = when (c) {
-        NotifyCategory.MESSAGES -> "Neue Nachrichten im Posteingang"
-        NotifyCategory.CHAT -> "Direktnachrichten und Erwähnungen im Team-Chat"
-        NotifyCategory.CALLS -> "Verpasste Anrufe"
-        NotifyCategory.LEADS -> "Neue Leads"
-        NotifyCategory.PAYMENTS -> "Eingegangene Zahlungen"
-        NotifyCategory.WEBSITES -> "Website offline oder wieder online"
-        NotifyCategory.TASKS -> "Fällige Aufgaben"
-        NotifyCategory.REVIEWS -> "Neue Bewertungen"
-        NotifyCategory.FEEDBACK -> "Antworten und Status deiner Fehlermeldungen und Wünsche"
+        NotifyCategory.MESSAGES -> "New inbox messages"
+        NotifyCategory.CHAT -> "Direct messages and mentions in team chat"
+        NotifyCategory.CALLS -> "Missed calls"
+        NotifyCategory.LEADS -> "New leads"
+        NotifyCategory.PAYMENTS -> "Payments received"
+        NotifyCategory.WEBSITES -> "Website went offline or came back online"
+        NotifyCategory.TASKS -> "Tasks due"
+        NotifyCategory.REVIEWS -> "New reviews"
+        NotifyCategory.FEEDBACK -> "Replies and status updates for your bug reports and feature requests"
     }
 
     fun canPost(): Boolean =
@@ -77,8 +77,8 @@ class Notifier(private val context: Context, private val settings: AppSettings) 
         val n = NotificationCompat.Builder(context, CH_UPDATES)
             .setSmallIcon(R.drawable.ic_logo_mark)
             .setColor(0xFF2563EB.toInt())
-            .setContentTitle("Update verfügbar")
-            .setContentText("HyperLevel $versionName ist bereit. Tippen zum Installieren.")
+            .setContentTitle("Update available")
+            .setContentText("HyperLevel $versionName is ready. Tap to install.")
             .setAutoCancel(true)
             .setContentIntent(
                 PendingIntent.getActivity(
@@ -93,7 +93,7 @@ class Notifier(private val context: Context, private val settings: AppSettings) 
 
     fun syncNotification(): Notification = NotificationCompat.Builder(context, CH_SYNC)
         .setSmallIcon(R.drawable.ic_logo_mark)
-        .setContentTitle("HyperLevel aktualisiert…")
+        .setContentTitle("Syncing HyperLevel…")
         .setPriority(NotificationCompat.PRIORITY_MIN)
         .setOngoing(true)
         .build()

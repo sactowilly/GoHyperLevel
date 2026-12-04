@@ -190,7 +190,7 @@ class ApiClientTest {
         try {
             api.projects(); fail()
         } catch (e: ApiException.Http) {
-            assertEquals("Serverfehler (500)", e.message)
+            assertEquals("Server error (500)", e.message)
         }
         try {
             api.projects(); fail()
@@ -205,7 +205,7 @@ class ApiClientTest {
         try {
             api.me(); fail()
         } catch (e: ApiException.Network) {
-            assertEquals("Keine Verbindung zum Server", e.message)
+            assertEquals("Could not connect to the server", e.message)
         }
         try {
             api.me(); fail()

@@ -52,7 +52,7 @@ class DiagnosticsSenderTest {
         server.enqueue(json(fixture("bug_report_created.json")))
         val g = graph("ghm_test")
         val text = DiagnosticsSender.report(g, oldWebView, reason = null)
-        assertEquals("Gesendet – Meldung #1", DiagnosticsSender.send(app, g, text))
+        assertEquals("Sent as report #1", DiagnosticsSender.send(app, g, text))
 
         val req = server.takeRequest()
         assertEquals("POST", req.method)
@@ -61,10 +61,10 @@ class DiagnosticsSenderTest {
         val body = ApiJson.parseToJsonElement(req.body.readUtf8()).jsonObject
         assertEquals("bug", body["category"]!!.jsonPrimitive.content)
         assertEquals("hoch", body["severity"]!!.jsonPrimitive.content)
-        assertEquals("Weiße Seite", body["screen"]!!.jsonPrimitive.content)
+        assertEquals("Blank page", body["screen"]!!.jsonPrimitive.content)
         val what = body["what"]!!.jsonPrimitive.content
-        assertTrue(what.startsWith("Weiße Seite in der HyperLevel-App:"))
-        assertTrue(what.contains("WebView: com.google.android.webview 74.0.3729.136 – zu alt"))
+        assertTrue(what.startsWith("Blank page in the HyperLevel app:"))
+        assertTrue(what.contains("WebView: com.google.android.webview 74.0.3729.136 – unsupported"))
         assertTrue(what.contains("Uncaught SyntaxError: Unexpected token '?.'"))
         assertTrue(what.contains("404 Not Found https://crm.example.com/assets/Settings-OLD.js"))
         // no query strings (tokens) in what goes to the team
@@ -78,7 +78,7 @@ class DiagnosticsSenderTest {
         val g = graph(null)
         val text = DiagnosticsSender.report(g, oldWebView, reason = null)
         val message = DiagnosticsSender.send(app, g, text)
-        assertTrue(message, message.contains("nicht angemeldet"))
+        assertTrue(message, message.contains("signed out"))
         assertEquals(0, server.requestCount)
         val chooser = shadowOf(app).nextStartedActivity
         assertEquals(Intent.ACTION_CHOOSER, chooser.action)
@@ -91,7 +91,7 @@ class DiagnosticsSenderTest {
         server.enqueue(json("""{"error":"Zu viele Anfragen – bitte kurz warten"}""", 429))
         val g = graph("ghm_test")
         val message = DiagnosticsSender.send(app, g, DiagnosticsSender.report(g, oldWebView, null))
-        assertTrue(message, message.startsWith("Senden nicht möglich"))
+        assertTrue(message, message.startsWith("Could not send"))
         assertTrue(message.contains("kurz warten"))
         assertEquals(Intent.ACTION_CHOOSER, shadowOf(app).nextStartedActivity.action)
     }
@@ -99,10 +99,10 @@ class DiagnosticsSenderTest {
     @Test fun theReportUsesTheLastLoadStatusAndTheAppVersion() {
         val g = graph("ghm_test")
         val text = DiagnosticsSender.report(g, WebViewInfo("com.google.android.webview", "129.0.6668.100"), reason = "Eigener Grund", now = g.webLog.status.at + 3_000)
-        assertTrue(text.startsWith("Weiße Seite in der HyperLevel-App: Eigener Grund"))
-        assertTrue(text.contains("Status: Seite leer – die Web-App ist nicht gestartet (vor 3 s"))
+        assertTrue(text.startsWith("Blank page in the HyperLevel app: Eigener Grund"))
+        assertTrue(text.contains("Status: The page is blank. The web app did not start. (3s ago"))
         assertTrue(Regex("""App: 1\.0\.\d+(-debug)? \(\d+\)""").containsMatchIn(text))
-        assertTrue(!text.contains("zu alt"))
-        assertTrue(text.contains("Seite: https://crm.example.com/app\n") || text.contains("Seite: https://crm.example.com/app"))
+        assertTrue(!text.contains("unsupported"))
+        assertTrue(text.contains("Page: https://crm.example.com/app\n") || text.contains("Page: https://crm.example.com/app"))
     }
 }
