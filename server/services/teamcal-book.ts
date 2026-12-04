@@ -74,7 +74,7 @@ function cleanGuests(cfg: TeamCalConfig, raw: unknown, own: string): string[] {
   if (!unique.length) return [];
   const max = guestsAllowed(cfg);
   if (!max) throw bad("Guests are not intended for this appointment");
-  if (unique.length > max) throw bad(`At most ${max} ${max === 1 ? 'Gast' : 'Gäste'}`);
+  if (unique.length > max) throw bad(`At most ${max} ${max === 1 ? 'guest is allowed' : 'guests are allowed'}`);
   const badOne = unique.find((x) => !EMAIL.test(x));
   if (badOne) throw bad(`Invalid email address among the guests: ${badOne}`);
   return unique;
@@ -177,7 +177,7 @@ async function attachVideo(app: App, cal: CalendarRow, cfg: TeamCalConfig, apptI
   if (fallback) app.db.run('UPDATE appointments SET meeting_url = ? WHERE id = ?', fallback, apptId);
   if (r.error) {
     app.db.run(`UPDATE appointments SET meeting_state = 'failed' WHERE id = ?`, apptId);
-    track(app, notifyTeam(app, cal.location_id, `Video-Link fehlt: ${appt.title}`, `Für den Termin ${appt.title} (${formatInTz(appt.start_at, cal.timezone)}) konnte kein Video-Link erstellt werden.\n${r.error}${fallback ? `\nStattdessen steht der feste Ort / Link im Termin.` : ''}`).catch(() => undefined));
+    track(app, notifyTeam(app, cal.location_id, `Video link unavailable: ${appt.title}`, `A video link could not be created for ${appt.title} (${formatInTz(appt.start_at, cal.timezone)}).\n${r.error}${fallback ? `\nThe fixed location or link is available in the appointment instead.` : ''}`).catch(() => undefined));
   }
 }
 
@@ -194,7 +194,7 @@ export async function resolvePendingLinks(app: App) {
     app.db.run(`UPDATE appointments SET meeting_url = ?, meeting_state = '' WHERE id = ?`, url, a.id);
     if (a.contact_id) {
       const cal = app.db.get<any>('SELECT timezone, name FROM calendars WHERE id = ?', a.calendar_id);
-      track(app, sendToContact(app, a.location_id, { contactId: a.contact_id, channel: 'email', subject: `Dein Video-Link: ${cal?.name ?? 'Termin'}`, body: `Hallo,\n\nhier ist der Link zu deinem Termin am ${formatInTz(a.start_at, cal?.timezone ?? 'Europe/Berlin')}:\n${url}\n\nTermin verwalten: ${app.baseUrl()}/book/manage/${a.manage_token}`, source: 'Terminbestätigung', ignoreDnd: true }).then(() => undefined));
+      track(app, sendToContact(app, a.location_id, { contactId: a.contact_id, channel: 'email', subject: `Your video link: ${cal?.name ?? 'appointment'}`, body: `Hello,\n\nHere is the link to your appointment on ${formatInTz(a.start_at, cal?.timezone ?? 'Europe/Berlin')}:\n${url}\n\nManage your appointment: ${app.baseUrl()}/book/manage/${a.manage_token}`, source: 'Terminbestätigung', ignoreDnd: true }).then(() => undefined));
     }
   }
 }
@@ -206,11 +206,11 @@ export function notifyHosts(app: App, cal: CalendarRow, row: any, kind: 'new' | 
   const contact = row.contact_id ? getContact(app, row.location_id, row.contact_id) : undefined;
   const who = contact ? [contact.first_name, contact.last_name].filter(Boolean).join(' ') || contact.email : "New contact";
   const when = formatInTz(row.start_at, cal.timezone);
-  track(app, Promise.resolve(app.services.pushNotify?.({ locationId: row.location_id, userIds: hosts, kind: 'booking', title: `${kind === 'moved' ? "Appointment rescheduled" : 'Neuer Termin'}: ${cal.name}`, body: `${who} · ${when}`, url: '/app/calendars', tag: `booking-${row.id}` })));
+  track(app, Promise.resolve(app.services.pushNotify?.({ locationId: row.location_id, userIds: hosts, kind: 'booking', title: `${kind === 'moved' ? 'Appointment rescheduled' : 'New appointment'}: ${cal.name}`, body: `${who} · ${when}`, url: '/app/calendars', tag: `booking-${row.id}` })));
   if (cal.settings.notify_team !== false) {
     for (const h of hostNames(app, hosts)) {
       const email = app.db.get<{ email: string }>('SELECT email FROM users WHERE id = ?', h.id)?.email;
-      if (email) track(app, notifyTeam(app, row.location_id, `${kind === 'moved' ? "Appointment rescheduled" : 'Neuer Termin für dich'}: ${cal.name}`, `${who} ${kind === 'moved' ? 'hat den Termin verschoben' : `hat ${cal.name} gebucht`}.\n${when} (${cal.timezone})\n${row.meeting_url ? `Link: ${row.meeting_url}\n` : ''}\n${app.baseUrl()}/app/calendars`, email).catch(() => undefined));
+      if (email) track(app, notifyTeam(app, row.location_id, `${kind === 'moved' ? 'Appointment rescheduled' : 'New appointment for you'}: ${cal.name}`, `${kind === 'moved' ? `${who} rescheduled the appointment` : `${who} booked ${cal.name}`} .\n${when} (${cal.timezone})\n${row.meeting_url ? `Link: ${row.meeting_url}\n` : ''}\n${app.baseUrl()}/app/calendars`, email).catch(() => undefined));
     }
   }
 }
@@ -240,7 +240,7 @@ export async function completeHold(app: App, holdId: string, session: { id?: str
         await refundPayment(app, hold.location_id, hold.payment_intent, `teamcal-late-${hold.id}`).catch((e) => console.error('[teamcal] refund', (e as Error).message));
       }
       app.db.run(`UPDATE teamcal_holds SET status = 'refunded' WHERE id = ?`, hold.id);
-      track(app, notifyTeam(app, hold.location_id, `Zahlung ohne freien Termin erstattet: ${cal.name}`, `${hold.contact.email} hat nach Ablauf der Reservierung bezahlt, der Termin ${formatInTz(hold.start_at, cal.timezone)} war inzwischen vergeben. Die Zahlung wurde erstattet${hold.payment_intent ? '' : ' – bitte im Stripe-Dashboard prüfen'}.`).catch(() => undefined));
+      track(app, notifyTeam(app, hold.location_id, `Payment refunded: no appointment available – ${cal.name}`, `${hold.contact.email} paid after the reservation expired, but the appointment time (${formatInTz(hold.start_at, cal.timezone)}) was no longer available. The payment was refunded${hold.payment_intent ? '' : ' – please check the Stripe dashboard'}.`).catch(() => undefined));
       return { hold: holdBy(app, 'id', hold.id)!, refunded: true };
     }
   }
@@ -268,10 +268,10 @@ function createPaidInvoice(app: App, cal: CalendarRow, cfg: TeamCalConfig, hold:
   const inv = createInvoice(app, hold.location_id, {
     kind: 'invoice',
     contact_id: contactId,
-    title: hold.mode === 'deposit' ? `Anzahlung: ${title}` : title,
-    items: itemsForGross({ name: hold.mode === 'deposit' ? `Anzahlung: ${title}` : title, description: `Termin am ${when}` }, hold.due_cents, rate),
+    title: hold.mode === 'deposit' ? `Deposit: ${title}` : title,
+    items: itemsForGross({ name: hold.mode === 'deposit' ? `Deposit: ${title}` : title, description: `Appointment on ${when}` }, hold.due_cents, rate),
     currency: hold.currency,
-    notes: `Online bezahlt über Stripe.${hold.mode === 'deposit' ? ` Restbetrag ${centsToMoney(hold.amount_cents - hold.due_cents, hold.currency)} vor Ort.` : ''}`,
+    notes: `Paid online via Stripe.${hold.mode === 'deposit' ? ` Remaining balance of ${centsToMoney(hold.amount_cents - hold.due_cents, hold.currency)} payable in person.` : ''}`,
   });
   if (hold.session_id) {
     app.db.run(
@@ -321,7 +321,7 @@ export async function cancelAppointment(app: App, appt: any, o: CancelOpts): Pro
   }
   app.db.run(`UPDATE appointments SET status = 'cancelled', cancel_reason = ? WHERE id = ?`, String(o.reason ?? '').slice(0, 300), appt.id);
   const next = app.db.get<any>('SELECT * FROM appointments WHERE id = ?', appt.id)!;
-  if (appt.contact_id) logActivity(app, appt.location_id, appt.contact_id, 'appointment.status_changed', o.by === 'customer' ? 'Termin vom Kontakt abgesagt' : `Termin abgesagt${o.reason ? `: ${o.reason}` : ''}`);
+  if (appt.contact_id) logActivity(app, appt.location_id, appt.contact_id, 'appointment.status_changed', o.by === 'customer' ? 'Appointment cancelled by contact' : `Appointment cancelled${o.reason ? `: ${o.reason}` : ''}`);
   app.events.emit(appt.location_id, 'appointment.status_changed', { contactId: appt.contact_id, appointment: { ...next, ...(app.services.teamcalPayload?.(next) ?? {}) }, status: 'cancelled', calendarId: appt.calendar_id, by: o.by });
   void removeVideo(app, next).catch((e) => console.error('[teamcal] video', (e as Error).message));
   // Money: a customer's cancellation in time is refunded when the calendar says so; staff decide by hand.
@@ -334,9 +334,9 @@ export async function cancelAppointment(app: App, appt: any, o: CancelOpts): Pro
         await refundPayment(app, appt.location_id, pay.payment_intent, `teamcal-refund-${appt.id}`);
         app.db.run('UPDATE appointments SET payment = ? WHERE id = ?', JSON.stringify({ ...pay, status: 'refunded', refunded_at: now() }), appt.id);
         if (pay.invoice_id) {
-          // the invoice is cancelled by a Stornorechnung (a finalised invoice is never just flipped to void)
+          // Cancel the invoice with a credit note (a finalized invoice must never be flipped directly to void).
           try {
-            stornoInvoice(app, appt.location_id, pay.invoice_id, { reason: 'Erstattet: Termin abgesagt' });
+          stornoInvoice(app, appt.location_id, pay.invoice_id, { reason: 'Refunded: appointment cancelled' });
           } catch (e) {
             console.error('[teamcal] Storno', (e as Error).message);
           }
@@ -344,20 +344,20 @@ export async function cancelAppointment(app: App, appt: any, o: CancelOpts): Pro
         refund = 'refunded';
       } catch (e) {
         refund = 'manual';
-        track(app, notifyTeam(app, appt.location_id, `Erstattung fehlgeschlagen: ${appt.title}`, `Die automatische Erstattung für ${appt.title} ist fehlgeschlagen (${(e as Error).message}). Bitte im Stripe-Dashboard erstatten.`).catch(() => undefined));
+        track(app, notifyTeam(app, appt.location_id, `Refund failed: ${appt.title}`, `The automatic refund for ${appt.title} failed (${(e as Error).message}). Please issue the refund in the Stripe dashboard.`).catch(() => undefined));
       }
     } else if (cfg.payment.refund !== 'none') {
       refund = 'manual';
       app.db.run('UPDATE appointments SET payment = ? WHERE id = ?', JSON.stringify({ ...pay, status: 'refund_pending' }), appt.id);
     }
   }
-  const who = o.by === 'customer' ? 'vom Kontakt' : o.by === 'staff' ? 'vom Team' : 'automatisch';
-  track(app, notifyTeam(app, appt.location_id, `Termin abgesagt: ${appt.title}`, `${appt.title} (${formatInTz(appt.start_at, cal.timezone)}) wurde ${who} abgesagt.${refund === 'manual' ? '\nDie Zahlung muss noch erstattet werden (Zahlungen im Stripe-Dashboard).' : refund === 'refunded' ? '\nDie Zahlung wurde erstattet.' : ''}`).catch(() => undefined));
+  const who = o.by === 'customer' ? 'by the contact' : o.by === 'staff' ? 'by the team' : 'automatically';
+  track(app, notifyTeam(app, appt.location_id, `Appointment cancelled: ${appt.title}`, `${appt.title} (${formatInTz(appt.start_at, cal.timezone)}) was cancelled ${who}.${refund === 'manual' ? '\nThe payment still needs to be refunded (Payments in the Stripe dashboard).' : refund === 'refunded' ? '\nThe payment was refunded.' : ''}`).catch(() => undefined));
   notifyHostsCancel(app, cal, next);
   if (appt.contact_id && o.by !== 'customer') {
-    track(app, sendToContact(app, appt.location_id, { contactId: appt.contact_id, channel: 'email', subject: `Termin abgesagt: ${cal.name}`, body: `Hallo,\n\nleider müssen wir deinen Termin am ${formatInTz(appt.start_at, cal.timezone)} (${cal.timezone}) absagen.${o.reason ? `\n${o.reason}` : ''}${refund === 'refunded' ? '\nDeine Zahlung wird erstattet.' : ''}\n\nEinen neuen Termin findest du hier: ${app.baseUrl()}/book/${cal.slug}`, source: 'Terminabsage', ignoreDnd: true }).then(() => undefined));
+    track(app, sendToContact(app, appt.location_id, { contactId: appt.contact_id, channel: 'email', subject: `Appointment cancelled: ${cal.name}`, body: `Hello,\n\nUnfortunately, we need to cancel your appointment on ${formatInTz(appt.start_at, cal.timezone)} (${cal.timezone}).${o.reason ? `\n${o.reason}` : ''}${refund === 'refunded' ? '\nYour payment will be refunded.' : ''}\n\nBook another appointment here: ${app.baseUrl()}/book/${cal.slug}`, source: 'Terminabsage', ignoreDnd: true }).then(() => undefined));
   } else if (appt.contact_id) {
-    track(app, sendToContact(app, appt.location_id, { contactId: appt.contact_id, channel: 'email', subject: `Termin abgesagt: ${cal.name}`, body: `Hallo,\n\ndein Termin am ${formatInTz(appt.start_at, cal.timezone)} (${cal.timezone}) ist abgesagt.${refund === 'refunded' ? '\nDeine Zahlung wird erstattet (das dauert bei der Bank ein paar Tage).' : ''}${refund === 'manual' ? '\nÜber eine mögliche Erstattung melden wir uns.' : ''}\n\nNeuen Termin buchen: ${app.baseUrl()}/book/${cal.slug}`, source: 'Terminabsage', ignoreDnd: true }).then(() => undefined));
+    track(app, sendToContact(app, appt.location_id, { contactId: appt.contact_id, channel: 'email', subject: `Appointment cancelled: ${cal.name}`, body: `Hello,\n\nYour appointment on ${formatInTz(appt.start_at, cal.timezone)} (${cal.timezone}) has been cancelled.${refund === 'refunded' ? '\nYour payment will be refunded (this may take a few business days).' : ''}${refund === 'manual' ? '\nWe will contact you about any possible refund.' : ''}\n\nBook another appointment: ${app.baseUrl()}/book/${cal.slug}`, source: 'Terminabsage', ignoreDnd: true }).then(() => undefined));
   }
   if (cfg.kind === 'group') void offerNext(app, cal, cfg, appt.start_at).catch(() => undefined);
   return { ok: true, status: 'cancelled', refund };
@@ -365,7 +365,7 @@ export async function cancelAppointment(app: App, appt: any, o: CancelOpts): Pro
 
 function notifyHostsCancel(app: App, cal: CalendarRow, row: any) {
   const hosts = parseJsonSafe<string[]>(row.host_ids, []).length ? parseJsonSafe<string[]>(row.host_ids, []) : row.assignee_id ? [row.assignee_id] : [];
-  if (hosts.length) track(app, Promise.resolve(app.services.pushNotify?.({ locationId: row.location_id, userIds: hosts, kind: 'booking', title: `Termin abgesagt: ${cal.name}`, body: formatInTz(row.start_at, cal.timezone), url: '/app/calendars', tag: `booking-${row.id}` })));
+  if (hosts.length) track(app, Promise.resolve(app.services.pushNotify?.({ locationId: row.location_id, userIds: hosts, kind: 'booking', title: `Appointment cancelled: ${cal.name}`, body: formatInTz(row.start_at, cal.timezone), url: '/app/calendars', tag: `booking-${row.id}` })));
 }
 
 /** Moves an appointment; customers within the cutoff only. Keeps the host when they are free, otherwise takes another. */
@@ -399,11 +399,11 @@ export async function rescheduleAppointment(app: App, appt: any, startIso: strin
   const end = new Date(start.getTime() + cal.duration * 60_000);
   app.db.run(`UPDATE appointments SET start_at = ?, end_at = ?, reminder_sent = 0 ${Object.keys(extra).map((k) => `, ${k} = ?`).join('')} WHERE id = ?`, start.toISOString(), end.toISOString(), ...Object.values(extra), appt.id);
   const next = app.db.get<any>('SELECT * FROM appointments WHERE id = ?', appt.id)!;
-  if (appt.contact_id) logActivity(app, appt.location_id, appt.contact_id, 'appointment.rescheduled', `Termin verschoben: ${formatInTz(next.start_at, cal.timezone)}`);
+  if (appt.contact_id) logActivity(app, appt.location_id, appt.contact_id, 'appointment.rescheduled', `Appointment rescheduled: ${formatInTz(next.start_at, cal.timezone)}`);
   app.events.emit(appt.location_id, 'appointment.rescheduled', { contactId: appt.contact_id, appointment: { ...next, ...(app.services.teamcalPayload?.(next) ?? {}) }, previousStart: appt.start_at, calendarId: appt.calendar_id, by: o.by });
   void moveVideo(app, next).catch((e) => console.error('[teamcal] video', (e as Error).message));
   notifyHosts(app, cal, next, 'moved');
-  if (appt.contact_id) track(app, sendToContact(app, appt.location_id, { contactId: appt.contact_id, channel: 'email', subject: `Termin verschoben: ${cal.name}`, body: `Hallo,\n\ndein Termin findet jetzt am ${formatInTz(next.start_at, cal.timezone)} (${cal.timezone}) statt.${next.meeting_url ? `\nLink: ${next.meeting_url}` : ''}\n\nTermin verwalten: ${app.baseUrl()}/book/manage/${next.manage_token}`, source: 'Terminbestätigung', ignoreDnd: true }).then(() => undefined));
+  if (appt.contact_id) track(app, sendToContact(app, appt.location_id, { contactId: appt.contact_id, channel: 'email', subject: `Appointment rescheduled: ${cal.name}`, body: `Hello,\n\nYour appointment is now scheduled for ${formatInTz(next.start_at, cal.timezone)} (${cal.timezone}).${next.meeting_url ? `\nLink: ${next.meeting_url}` : ''}\n\nManage your appointment: ${app.baseUrl()}/book/manage/${next.manage_token}`, source: 'Terminbestätigung', ignoreDnd: true }).then(() => undefined));
   if (cfg.kind === 'group') void offerNext(app, cal, cfg, appt.start_at).catch(() => undefined);
   return next;
 }
@@ -419,7 +419,7 @@ function joinWaitlist(app: App, cal: CalendarRow, cfg: TeamCalConfig, start: Dat
   if (dup) throw bad("You are already on the waiting list for this appointment");
   const row = { id: id(), location_id: cal.location_id, calendar_id: cal.id, start_at: iso, contact: form.contact, notes: form.notes, answers, token: token(18), status: 'waiting', created_at: now() };
   app.db.insert('teamcal_waitlist', row);
-  if (form.contact.email) track(app, notifyTeam(app, cal.location_id, `Warteliste: ${cal.name}`, `${form.contact.email} steht für ${formatInTz(iso, cal.timezone)} auf der Warteliste.`).catch(() => undefined));
+  if (form.contact.email) track(app, notifyTeam(app, cal.location_id, `Waiting list: ${cal.name}`, `${form.contact.email} joined the waiting list for ${formatInTz(iso, cal.timezone)}.`).catch(() => undefined));
   return { status: 'waitlisted', token: row.token };
 }
 
@@ -434,7 +434,7 @@ export async function offerNext(app: App, cal: CalendarRow, cfg: TeamCalConfig, 
   const expires = new Date(Date.now() + 24 * 3600_000).toISOString();
   app.db.run(`UPDATE teamcal_waitlist SET status = 'offered', offered_at = ?, offer_expires_at = ? WHERE id = ?`, now(), expires, w.id);
   const { contact: c } = upsertContact(app, cal.location_id, contact, { source: `Kalender: ${cal.name}`, publicInput: true });
-  await sendToContact(app, cal.location_id, { contactId: c.id, channel: 'email', subject: `Platz frei: ${cal.name}`, body: `Hallo ${contact.first_name || ''},\n\nbei ${cal.name} am ${formatInTz(startIso, cal.timezone)} (${cal.timezone}) ist ein Platz frei geworden. Du kannst ihn 24 Stunden lang buchen:\n${app.baseUrl()}/book/waitlist/${w.token}\n\nWer zuerst bucht, bekommt den Platz.`, source: 'Warteliste', ignoreDnd: true });
+  await sendToContact(app, cal.location_id, { contactId: c.id, channel: 'email', subject: `A seat is available: ${cal.name}`, body: `Hello ${contact.first_name || ''},\n\nA seat has opened for ${cal.name} on ${formatInTz(startIso, cal.timezone)} (${cal.timezone}). You can book it within 24 hours:\n${app.baseUrl()}/book/waitlist/${w.token}\n\nThe seat goes to the first person to book.`, source: 'Warteliste', ignoreDnd: true });
 }
 
 /** The offer link: books the seat for the person on the waiting list, if it is still theirs and still free. */

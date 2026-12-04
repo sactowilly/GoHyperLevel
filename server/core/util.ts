@@ -132,5 +132,5 @@ export function uniq<T>(xs: T[]): T[] {
 }
 
 export function centsToMoney(cents: number, currency = 'EUR'): string {
-  return new Intl.NumberFormat('de-DE', { style: 'currency', currency }).format((cents || 0) / 100);
+  return new Intl.NumberFormat('en-GB', { style: 'currency', currency }).format((cents || 0) / 100);
 }

@@ -91,7 +91,7 @@ export async function startHold(
   const base = app.baseUrl();
   const title = cfg.payment.title || cal.name;
   const when = `${formatInTz(hold.start_at, cal.timezone)} (${cal.timezone})`;
-  const label = hold.mode === 'deposit' ? `Anzahlung: ${title}` : title;
+  const label = hold.mode === 'deposit' ? `Deposit: ${title}` : title;
   const description = [when, hold.mode === 'deposit' ? `Restbetrag ${centsToMoney(hold.amount_cents - hold.due_cents, hold.currency)} wird vor Ort bezahlt.` : ''].filter(Boolean).join(' · ');
   if (viaRegistry) {
     try {
@@ -131,7 +131,7 @@ export async function startHold(
         // Stripe wants 30 minutes to 24 hours: the page outlives the hold by a minute.
         expires_at: Math.floor(Date.now() / 1000) + (cfg.payment.hold_minutes + 1) * 60,
         metadata: { location_id: cal.location_id, teamcal_hold: hold.id, calendar_id: cal.id },
-        payment_intent_data: { metadata: { location_id: cal.location_id, teamcal_hold: hold.id }, description: `Termin: ${cal.name} · ${when}` },
+        payment_intent_data: { metadata: { location_id: cal.location_id, teamcal_hold: hold.id }, description: `Appointment: ${cal.name} · ${when}` },
       },
       { idempotencyKey: `teamcal-hold-${hold.id}` },
     );

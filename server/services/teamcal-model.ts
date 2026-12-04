@@ -11,10 +11,10 @@ import type { Windows } from './team-people.js';
 
 export const KINDS = ['single', 'round_robin', 'collective', 'group'] as const;
 export type Kind = (typeof KINDS)[number];
-export const KIND_LABEL: Record<Kind, string> = { single: 'Einzeln', round_robin: "Round robin", collective: 'Kollektiv', group: 'Gruppe / Klasse' };
+export const KIND_LABEL: Record<Kind, string> = { single: 'One-on-one', round_robin: 'Round robin', collective: 'Collective', group: 'Group / class' };
 export const VIDEO = ['none', 'meet', 'zoom', 'teams', 'static'] as const;
 export type Video = (typeof VIDEO)[number];
-export const VIDEO_LABEL: Record<Video, string> = { none: 'Kein Video-Link', meet: 'Google Meet', zoom: 'Zoom', teams: 'Microsoft Teams', static: 'Fester Ort oder Link' };
+export const VIDEO_LABEL: Record<Video, string> = { none: 'No video link', meet: 'Google Meet', zoom: 'Zoom', teams: 'Microsoft Teams', static: 'Fixed location or link' };
 
 export interface Question {
   id: string;
@@ -23,10 +23,10 @@ export interface Question {
   required: boolean;
   options: string[];
   help: string;
-  /** Conditional logic: only asked when an earlier choice/multi/checkbox question was answered with one of `values` (checkbox: "Ja"). */
+  /** Conditional logic: only asked when an earlier choice/multi/checkbox question was answered with one of `values` (checkbox: "Yes"). */
   show_if?: { id: string; values: string[] };
 }
-export const QUESTION_TYPES: Record<Question['type'], string> = { text: 'Kurze Antwort', textarea: 'Langer Text', choice: 'Auswahl (eine)', multi: 'Auswahl (mehrere)', checkbox: 'Kontrollkästchen' };
+export const QUESTION_TYPES: Record<Question['type'], string> = { text: 'Short answer', textarea: 'Long answer', choice: 'Single choice', multi: 'Multiple choice', checkbox: 'Checkbox' };
 
 export interface PaymentCfg {
   mode: 'none' | 'full' | 'deposit';
@@ -90,7 +90,7 @@ export const defaultConfig = (): TeamCalConfig => ({
   allow_reschedule: true,
   cancel_cutoff_hours: 0,
   reschedule_cutoff_hours: 0,
-  consent_text: 'Ich bin einverstanden, dass meine Angaben zur Terminvereinbarung gespeichert werden.',
+  consent_text: 'I agree to the storage of my information for scheduling this appointment.',
   show_hosts: true,
   guests_max: 0,
   durations: [],
@@ -123,7 +123,8 @@ export function checkConditions(questions: Question[]): Question[] {
     if (!q.show_if) return;
     const ref = questions.slice(0, i).find((x) => x.id === q.show_if!.id);
     if (!ref || !['choice', 'multi', 'checkbox'].includes(ref.type)) throw bad(`Question “${q.label}”: the condition must point to an earlier choice or yes/no question`);
-    const allowed = ref.type === 'checkbox' ? ["Yes", "No"] : ref.options;
+    if (ref.type === 'checkbox') q.show_if!.values = q.show_if!.values.map((v) => v === 'Ja' ? 'Yes' : v === 'Nein' ? 'No' : v);
+    const allowed = ref.type === 'checkbox' ? ['Yes', 'No'] : ref.options;
     if (q.show_if.values.some((v) => !allowed.includes(v))) throw bad(`Question “${q.label}”: the condition names an answer that does not exist for “${ref.label}”`);
   });
   return questions;
@@ -135,7 +136,7 @@ export function questionShown(q: Question, questions: Question[], given: Record<
   const ref = questions.find((x) => x.id === q.show_if!.id);
   if (!ref || !shown.has(ref.id)) return false;
   const raw = given[ref.id];
-  const vals = ref.type === 'checkbox' ? [raw === true || raw === 'true' || raw === 'on' || raw === 1 || raw === 'Ja' ? "Yes" : "No"] : (Array.isArray(raw) ? raw : raw ? [raw] : []).map((x) => String(x));
+  const vals = ref.type === 'checkbox' ? [raw === true || raw === 'true' || raw === 'on' || raw === 1 || raw === 'Ja' ? 'Yes' : 'No'] : (Array.isArray(raw) ? raw : raw ? [raw] : []).map((x) => String(x));
   return vals.some((v) => q.show_if!.values.includes(v));
 }
 

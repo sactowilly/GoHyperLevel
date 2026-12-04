@@ -216,12 +216,12 @@ describe('model (pure)', () => {
     expect(needsTeamPage(d)).toBe(false);
     expect(needsTeamPage({ ...d, kind: 'round_robin' })).toBe(true);
     expect(needsTeamPage(cleanConfig({ questions: [{ label: 'Wie?', type: 'text' }] }, d))).toBe(true);
-    expect(() => cleanConfig({ kind: 'zufall' }, d)).toThrow(/Kalendertyp/);
-    expect(() => cleanConfig({ questions: [{ label: '', type: 'text' }] }, d)).toThrow(/Text/);
-    expect(() => cleanConfig({ questions: [{ label: 'x', type: 'choice', options: ['nur eine'] }] }, d)).toThrow(/zwei/);
+    expect(() => cleanConfig({ kind: 'zufall' }, d)).toThrow(/Unknown calendar type/);
+    expect(() => cleanConfig({ questions: [{ label: '', type: 'text' }] }, d)).toThrow(/needs text/);
+    expect(() => cleanConfig({ questions: [{ label: 'x', type: 'choice', options: ['nur eine'] }] }, d)).toThrow(/at least two/);
     expect(() => cleanConfig({ questions: Array.from({ length: 21 }, (_, i) => ({ label: `q${i}`, type: 'text' })) }, d)).toThrow(/20/);
-    expect(() => cleanConfig({ payment: { mode: 'full', amount_cents: 10 } }, d)).toThrow(/0,50/);
-    expect(() => cleanConfig({ payment: { mode: 'deposit', amount_cents: 5000, deposit_cents: 5000 } }, d)).toThrow(/kleiner/);
+    expect(() => cleanConfig({ payment: { mode: 'full', amount_cents: 10 } }, d)).toThrow(/at least 0.50/);
+    expect(() => cleanConfig({ payment: { mode: 'deposit', amount_cents: 5000, deposit_cents: 5000 } }, d)).toThrow(/less than the price/);
     expect(() => cleanConfig({ payment: { mode: 'bar' } }, d)).toThrow();
     expect(() => cleanConfig({ video: 'skype' }, d)).toThrow(/Video/);
     const ok = cleanConfig({ kind: 'group', capacity: 12, waitlist: true, payment: { mode: 'deposit', amount_cents: 9000, deposit_cents: 3000, currency: 'chf', hold_minutes: 5 }, video: 'meet', cancel_cutoff_hours: 24 }, d);
@@ -243,14 +243,14 @@ describe('model (pure)', () => {
       { id: 'a', label: 'Anliegen', value: 'Hallo' },
       { id: 'b', label: 'Größe', value: 'M' },
       { id: 'c', label: 'Extras', value: 'x, z' },
-      { id: 'd', label: 'AGB', value: 'Ja' },
+      { id: 'd', label: 'AGB', value: 'Yes' },
     ]);
     expect(() => validateAnswers(qs, { b: 'M', c: ['x'], d: true })).toThrow(/Anliegen/);
-    expect(() => validateAnswers(qs, { a: 'x', b: 'XL', c: ['x'], d: true })).toThrow(/Ungültige Auswahl/);
+    expect(() => validateAnswers(qs, { a: 'x', b: 'XL', c: ['x'], d: true })).toThrow(/Invalid choice/);
     expect(() => validateAnswers(qs, { a: 'x', c: [], d: true })).toThrow(/Extras/);
-    expect(() => validateAnswers(qs, { a: 'x', c: ['q'], d: true })).toThrow(/Ungültige Auswahl/);
-    expect(() => validateAnswers(qs, { a: 'x', c: ['x'], d: false })).toThrow(/bestätigen/);
-    expect(() => validateAnswers(qs, { a: 'x'.repeat(501), c: ['x'], d: true })).toThrow(/zu lang/);
+    expect(() => validateAnswers(qs, { a: 'x', c: ['q'], d: true })).toThrow(/Invalid choice/);
+    expect(() => validateAnswers(qs, { a: 'x', c: ['x'], d: false })).toThrow(/confirm/);
+    expect(() => validateAnswers(qs, { a: 'x'.repeat(501), c: ['x'], d: true })).toThrow(/too long/);
     expect(validateAnswers(qs, {}, { lenient: true })).toEqual([]);
   });
 
@@ -317,7 +317,7 @@ describe('configuration', () => {
     const cal = await makeCal('Konfig', { kind: 'round_robin', strategy: 'equal', distribution: 'weighted', policy_text: 'Absage bis 24 Std.' }, [{ user_id: ids.anna, weight: 3 }, { user_id: ids.ben }]);
     userConn(ids.anna, 'google');
     const r = (await t.api.get(`/api/team-calendars/${cal.id}`)).data;
-    expect(r).toMatchObject({ kind: 'round_robin', kind_label: 'Round Robin', configured: true, needs_team_page: true });
+    expect(r).toMatchObject({ kind: 'round_robin', kind_label: 'Round robin', configured: true, needs_team_page: true });
     expect(r.config).toMatchObject({ strategy: 'equal', distribution: 'weighted', policy_text: 'Absage bis 24 Std.' });
     expect(r.members.map((m: any) => [m.name, m.weight, m.connected.google, m.connected.linked])).toEqual([['Anna Schmidt', 3, true, false], ['Ben Weber', 1, false, false]]);
     const types = (await t.api.get('/api/team-calendars/types')).data as any[];
@@ -328,12 +328,12 @@ describe('configuration', () => {
     expect(meta.people.map((p: any) => p.name)).not.toContain('Cleo Roth'); // no calendars area
   });
 
-  it('refuses nonsense with a German message', async () => {
+  it('returns English validation messages for invalid settings', async () => {
     const cal = await makeCal('Fehler', { kind: 'single' });
     const put = (b: any) => t.api.put(`/api/team-calendars/${cal.id}`, b);
-    expect((await put({ config: { kind: 'round_robin' } })).data.error).toMatch(/mindestens eine Person/);
-    expect((await put({ members: [{ user_id: ids.cleo }] })).data.error).toMatch(/Zugriff auf die Kalender/);
-    expect((await put({ members: [{ user_id: ids.anna }, { user_id: ids.anna }] })).data.error).toMatch(/doppelt/);
+    expect((await put({ config: { kind: 'round_robin' } })).data.error).toMatch(/at least one person/);
+    expect((await put({ members: [{ user_id: ids.cleo }] })).data.error).toMatch(/no access to this sub-account's calendars/);
+    expect((await put({ members: [{ user_id: ids.anna }, { user_id: ids.anna }] })).data.error).toMatch(/on the list twice/);
     expect((await put({ config: { kind: 'bogus' } })).status).toBe(400);
     expect((await put({ config: { payment: { mode: 'full', amount_cents: 5000 } } })).status).toBe(200); // Stripe is connected
     const noStripe = await makeCal('Ohne Stripe', {});
@@ -380,7 +380,7 @@ describe('round robin', () => {
     expect((await slotsOf(cal.slug)).slots).not.toContain(at('10:00'));
     const third = await book(cal.slug, at('10:00'));
     expect(third.status).toBe(409);
-    expect(third.data.error).toMatch(/nicht mehr frei/);
+    expect(third.data.error).toMatch(/no longer available/i);
     // and the load decides afterwards: Anna has one, Ben one → Anna again
     const fourth = (await book(cal.slug, at('11:00'))).data;
     expect(appt(fourth.id).assignee_id).toBe(ids.anna);
@@ -510,12 +510,12 @@ describe('questions', () => {
     const page = (await t.api.get(`/book/${cal.slug}`)).data as string;
     expect(page).toContain('id="questions"');
     expect(page).toContain('Worum geht es?');
-    expect(page).toContain('Termin buchen');
+    expect(page).toContain('Book appointment');
     expect(page).toContain('aria-live="polite"');
     expect(page).toContain('for="f-email"');
     expect((await book(cal.slug, at('10:00'), { answers: { terminart: 'Erstgespräch', agbok: true } })).data.error).toMatch(/Worum geht es/);
-    expect((await book(cal.slug, at('10:00'), { answers: { anliegen: 'x', terminart: 'Etwas anderes', agbok: true } })).data.error).toMatch(/Ungültige Auswahl/);
-    expect((await book(cal.slug, at('10:00'), { answers: { anliegen: 'x', terminart: 'Erstgespräch', agbok: false } })).data.error).toMatch(/bestätigen/);
+    expect((await book(cal.slug, at('10:00'), { answers: { anliegen: 'x', terminart: 'Etwas anderes', agbok: true } })).data.error).toMatch(/Invalid choice/);
+    expect((await book(cal.slug, at('10:00'), { answers: { anliegen: 'x', terminart: 'Erstgespräch', agbok: false } })).data.error).toMatch(/Please confirm/);
     const ok = await book(cal.slug, at('10:00'), { notes: 'Bitte pünktlich', answers: { anliegen: 'Steuern', terminart: 'Erstgespräch', extras: ['Parkplatz', 'Dolmetscher'], agbok: true, fremd: 'ignoriert' } });
     expect(ok.status, JSON.stringify(ok.data)).toBe(200);
     const row = appt(ok.data.id);
@@ -523,7 +523,7 @@ describe('questions', () => {
       { id: 'anliegen', label: 'Worum geht es?', value: 'Steuern' },
       { id: 'terminart', label: 'Art', value: 'Erstgespräch' },
       { id: 'extras', label: 'Extras', value: 'Parkplatz, Dolmetscher' },
-      { id: 'agbok', label: 'Ich akzeptiere die Teilnahmebedingungen', value: 'Ja' },
+      { id: 'agbok', label: 'Ich akzeptiere die Teilnahmebedingungen', value: 'Yes' },
     ]);
     expect(row.notes).toContain('Bitte pünktlich');
     expect(row.notes).toContain('Worum geht es?: Steuern');
@@ -534,7 +534,7 @@ describe('questions', () => {
     const cal = await makeCal('Pflicht', { kind: 'single', questions: Q });
     const old = await t.api.post(`/api/public/calendars/${cal.slug}/book`, { start: at('10:00'), first_name: 'Alt', email: 'alt2@example.com' });
     expect(old.status).toBe(400);
-    expect(old.data.error).toMatch(/Buchungsseite/);
+    expect(old.data.error).toMatch(/booking page/);
     const staff = await t.api.post(`/api/team-calendars/${cal.id}/book`, { start: at('10:00'), first_name: 'Staff', email: 'staff2@example.com' });
     expect(staff.status, JSON.stringify(staff.data)).toBe(200);
     const manual = await t.api.post('/api/appointments', { calendar_id: cal.id, start: at('11:00'), contact: { email: 'm@example.com', first_name: 'M' } });
@@ -633,7 +633,7 @@ describe('video links', () => {
     googleMeet = 'ok'; // Google has made the link by now
     await tickAll();
     expect(appt(r.id)).toMatchObject({ meeting_url: 'https://meet.google.com/late-late-late', meeting_state: '' });
-    expect(t.app.db.get<any>(`SELECT body FROM messages WHERE contact_id = ? AND subject LIKE 'Dein Video-Link%'`, appt(r.id).contact_id)!.body).toContain('late-late-late');
+    expect(t.app.db.get<any>(`SELECT body FROM messages WHERE contact_id = ? AND subject LIKE 'Your video link%'`, appt(r.id).contact_id)!.body).toContain('late-late-late');
     googleMeet = 'ok';
   });
 
@@ -671,15 +671,15 @@ describe('video links', () => {
 
 describe('pay when booking', () => {
   it('holds the slot, sends the visitor to Stripe, books only after the payment, and writes a paid invoice', async () => {
-    const cal = await makeCal('Bezahlt', { kind: 'round_robin', payment: { mode: 'full', amount_cents: 11900, currency: 'EUR', tax_rate: 19, title: 'Beratung' }, policy_text: 'Kostenlos stornierbar bis 24 Stunden vorher.', cancel_cutoff_hours: 24 }, [{ user_id: ids.anna }]);
+    const cal = await makeCal('Paid', { kind: 'round_robin', payment: { mode: 'full', amount_cents: 11900, currency: 'EUR', tax_rate: 19, title: 'Consultation' }, policy_text: 'Free cancellation up to 24 hours in advance.', cancel_cutoff_hours: 24 }, [{ user_id: ids.anna }]);
     const page = (await t.api.get(`/book/${cal.slug}`)).data as string;
-    expect(page).toContain('Preis 119,00');
-    expect(page).toContain('Kostenlos stornierbar bis 24 Stunden vorher.');
-    expect(page).toContain('Weiter zur Zahlung');
+    expect(page).toContain('Price €119.00');
+    expect(page).toContain('Free cancellation up to 24 hours in advance.');
+    expect(page).toContain('Continue to payment');
     // the old API cannot get around the payment
     const old = await t.api.post(`/api/public/calendars/${cal.slug}/book`, { start: at('10:00'), first_name: 'Alt', email: 'alt3@example.com' });
     expect(old.status).toBe(400);
-    expect(old.data.error).toMatch(/kostenpflichtig/);
+    expect(old.data.error).toMatch(/has a fee/);
     stripeCalls.length = 0;
     events.length = 0;
     const r = await addHold(cal.slug, at('10:00'));
@@ -710,7 +710,7 @@ describe('pay when booking', () => {
     expect(JSON.parse(a.payment)).toMatchObject({ status: 'paid', mode: 'full', amount_cents: 11900, currency: 'EUR', invoice_id: hold.invoice_id });
     const inv = t.app.db.get<any>('SELECT * FROM invoices WHERE id = ?', hold.invoice_id)!;
     expect(inv).toMatchObject({ status: 'paid', total_cents: 11900, contact_id: a.contact_id });
-    expect(JSON.parse(inv.items)[0]).toMatchObject({ name: 'Beratung', tax_rate: 19 });
+    expect(JSON.parse(inv.items)[0]).toMatchObject({ name: 'Consultation', tax_rate: 19 });
     expect(events.some((e) => e.type === 'invoice.paid' && e.data.invoice.id === inv.id)).toBe(true);
     expect(events.some((e) => e.type === 'appointment.booked' && e.data.appointment.payment?.status === 'paid')).toBe(true);
     expect(t.app.db.get<any>('SELECT * FROM stripe_checkouts WHERE invoice_id = ?', inv.id)).toMatchObject({ status: 'paid', payment_intent: expect.stringMatching(/^pi_/) });
@@ -722,7 +722,7 @@ describe('pay when booking', () => {
     const done = (await t.api.get(`/api/public/team-calendars/hold/${r.hold_token}`)).data;
     expect(done).toMatchObject({ status: 'confirmed', manageUrl: expect.stringContaining('/book/manage/') });
     const paidPage = (await t.api.get(`/book/paid/${r.hold_token}?session_id=${hold.session_id}`)).data as string;
-    expect(paidPage).toContain('Wir bestätigen deine Zahlung');
+    expect(paidPage).toContain('Confirming your payment');
   });
 
   it('confirms when the customer comes back before the webhook (Stripe is asked)', async () => {
@@ -741,16 +741,16 @@ describe('pay when booking', () => {
 
   it('a deposit charges the deposit only and says what is left', async () => {
     const cal = await makeCal('Anzahlung', { kind: 'single', payment: { mode: 'deposit', amount_cents: 20000, deposit_cents: 5000, title: 'Workshop' } });
-    expect(((await t.api.get(`/book/${cal.slug}`)).data as string)).toContain('Anzahlung 50,00');
+    expect(((await t.api.get(`/book/${cal.slug}`)).data as string)).toContain('Deposit €50.00');
     const r = await addHold(cal.slug, at('13:00'));
     expect(r.due_cents).toBe(5000);
-    expect(stripeCalls.at(-1)!.params.get('line_items[0][price_data][product_data][name]')).toBe('Anzahlung: Workshop');
+    expect(stripeCalls.at(-1)!.params.get('line_items[0][price_data][product_data][name]')).toBe('Deposit: Workshop');
     await pay(holdOf(r.hold_token).session_id);
     const hold = holdOf(r.hold_token);
     expect(t.app.db.get<any>('SELECT total_cents FROM invoices WHERE id = ?', hold.invoice_id)!.total_cents).toBe(5000);
     const manage = (await t.api.get(`/book/manage/${appt(hold.appointment_id).manage_token}`)).data as string;
-    expect(manage).toContain('Anzahlung');
-    expect(manage).toContain('150,00');
+    expect(manage).toContain('deposit');
+    expect(manage).toContain('€150.00');
   });
 
   it('releases the slot when nobody pays; a payment after that is honoured while the slot is free, refunded when it is taken', async () => {
@@ -838,7 +838,7 @@ describe('pay when booking', () => {
     t.app.db.run('DELETE FROM stripe_accounts WHERE location_id = ?', loc);
     const r = await book(cal.slug, at('09:00'));
     expect(r.status).toBe(409);
-    expect(r.data.error).toMatch(/Online-Zahlung/);
+    expect(r.data.error).toMatch(/Online payment is not set up/);
     expect((await slotsOf(cal.slug)).slots).toContain(at('09:00'));
     expect((await t.api.put('/api/stripe', { secret_key: KEY, webhook_secret: WHSEC })).status).toBe(200);
   });
@@ -856,13 +856,13 @@ describe('pay when booking', () => {
 
 describe('cancel and reschedule', () => {
   it('shows the manage page with the rules; customers reschedule within the cutoff, keeping the host; the old time is free again', async () => {
-    const cal = await makeCal('Verschieben', { kind: 'round_robin', policy_text: 'Bis 2 Stunden vorher.', reschedule_cutoff_hours: 2 }, [{ user_id: ids.anna }, { user_id: ids.ben }]);
+    const cal = await makeCal('Reschedule', { kind: 'round_robin', policy_text: 'Cancel or reschedule up to 2 hours in advance.', reschedule_cutoff_hours: 2 }, [{ user_id: ids.anna }, { user_id: ids.ben }]);
     const r = (await book(cal.slug, at('10:00', day2))).data;
     const a = appt(r.id);
     const page = (await t.api.get(`/book/manage/${a.manage_token}`)).data as string;
-    expect(page).toContain('Termin verschieben');
-    expect(page).toContain('Termin absagen');
-    expect(page).toContain('Bis 2 Stunden vorher.');
+    expect(page).toContain('Choose a new time');
+    expect(page).toContain('Are you sure you want to cancel?');
+    expect(page).toContain('Cancel or reschedule up to 2 hours in advance.');
     expect(page).toContain('role="alertdialog"');
     const slots = (await t.api.get(`/api/public/team-calendars/manage/${a.manage_token}/slots?from=${day2}&days=1`)).data.days[0].slots as string[];
     expect(slots).toContain(at('10:00', day2)); // its own time stays free for it
@@ -890,10 +890,10 @@ describe('cancel and reschedule', () => {
     const page = (await t.api.get(`/book/manage/${a.manage_token}`)).data as string;
     expect(page).not.toContain('id="cancel"');
     expect(page).not.toContain('id="move"');
-    expect(page).toContain('Online absagen geht bis');
+    expect(page).toContain('You can cancel online up to');
     const c = await t.api.post(`/api/public/team-calendars/manage/${a.manage_token}/cancel`, {});
     expect(c.status).toBe(403);
-    expect(c.data.error).toMatch(/bis \d+ Stunden vor dem Termin/);
+    expect(c.data.error).toMatch(/up to \d+ hours before the appointment/);
     expect((await t.api.post(`/api/public/team-calendars/manage/${a.manage_token}/reschedule`, { start: at('11:00', day2) })).status).toBe(403);
     expect((await t.api.post(`/api/public/appointments/${a.manage_token}/cancel`)).status).toBe(403); // the old cancel link follows the rules
     expect((await t.api.post(`/api/team-calendars/appointments/${a.id}/reschedule`, { start: at('11:00', day2) })).status).toBe(200);
@@ -901,7 +901,7 @@ describe('cancel and reschedule', () => {
     const off = await makeCal('Nicht online', { kind: 'single', allow_cancel: false, allow_reschedule: false });
     const r2 = appt((await book(off.slug, at('10:00', day2))).data.id);
     expect((await t.api.post(`/api/public/team-calendars/manage/${r2.manage_token}/cancel`, {})).status).toBe(403);
-    expect(((await t.api.get(`/book/manage/${r2.manage_token}`)).data as string)).toContain('kann online nicht abgesagt werden');
+    expect(((await t.api.get(`/book/manage/${r2.manage_token}`)).data as string)).toContain('cannot be cancelled online');
   });
 
   it('a cancelled appointment frees the time, tells the customer and the team, and is cancelled only once', async () => {
@@ -915,12 +915,12 @@ describe('cancel and reschedule', () => {
     await settle();
     expect(appt(r.id)).toMatchObject({ status: 'cancelled', cancel_reason: 'Keine Zeit' });
     expect(events.filter((e) => e.type === 'appointment.status_changed')).toHaveLength(1);
-    expect(pushes.some((p) => p.kind === 'booking' && /abgesagt/.test(p.title) && p.userIds?.includes(ids.anna))).toBe(true);
+    expect(pushes.some((p) => p.kind === 'booking' && /cancelled/i.test(p.title) && p.userIds?.includes(ids.anna))).toBe(true);
     expect((await slotsOf(cal.slug, day2)).slots).toContain(at('09:00', day2));
     await t.api.post(`/api/public/team-calendars/manage/${a.manage_token}/cancel`, {});
     await settle();
     expect(events.filter((e) => e.type === 'appointment.status_changed')).toHaveLength(1);
-    expect(((await t.api.get(`/book/manage/${a.manage_token}`)).data as string)).toContain('Neuen Termin buchen');
+    expect(((await t.api.get(`/book/manage/${a.manage_token}`)).data as string)).toContain('Book another appointment');
     expect((await t.api.post('/api/public/team-calendars/manage/unbekannt/cancel', {})).status).toBe(404);
   });
 });
@@ -943,12 +943,12 @@ describe('group classes', () => {
     expect(s2.slots).toContain(at('11:00'));
     const full = await book(cal.slug, at('10:00'));
     expect(full.status).toBe(409);
-    expect(full.data.error).toMatch(/ausgebucht/);
+    expect(full.data.error).toMatch(/full/);
     // the waiting list
     const w = await book(cal.slug, at('10:00'), { waitlist: true, email: 'warte@example.com' });
     expect(w.data.status).toBe('waitlisted');
     expect((await book(cal.slug, at('10:00'), { waitlist: true, email: 'warte@example.com' })).status).toBe(400);
-    expect((await book(cal.slug, at('11:00'), { waitlist: true })).data.error).toMatch(/noch Plätze frei/);
+    expect((await book(cal.slug, at('11:00'), { waitlist: true })).data.error).toMatch(/still places/);
     expect(((await t.api.get(`/api/team-calendars/${cal.id}/waitlist`)).data as any[]).map((x) => x.contact.email)).toEqual(['warte@example.com']);
     // a seat is freed → offer by e-mail; the link books it
     await t.api.post(`/api/public/team-calendars/manage/${appt(a.id).manage_token}/cancel`, {});
@@ -958,7 +958,7 @@ describe('group classes', () => {
     const mail = t.app.db.get<any>(`SELECT body FROM messages WHERE source = 'Warteliste' ORDER BY created_at DESC`)!;
     expect(mail.body).toContain(`/book/waitlist/${offer.token}`);
     const page = (await t.api.get(`/book/waitlist/${offer.token}`)).data as string;
-    expect(page).toContain('Platz jetzt buchen');
+    expect(page).toContain('Book this seat');
     const booked = await t.api.post(`/api/public/team-calendars/waitlist/${offer.token}/book`, {});
     expect(booked.status, JSON.stringify(booked.data)).toBe(200);
     expect(t.app.db.get<any>('SELECT status, appointment_id FROM teamcal_waitlist WHERE id = ?', offer.id)).toMatchObject({ status: 'booked' });
@@ -1007,7 +1007,7 @@ describe('public pages and the booking API', () => {
     const team = await makeCal('Team Seite', { kind: 'round_robin' }, [{ user_id: ids.anna }]);
     const page = (await t.api.get(`/book/${team.slug}`)).data as string;
     expect(page).toContain('name="viewport"');
-    expect(page).toContain('lang="de"');
+    expect(page).toContain('lang="en"');
     expect(page).toContain('/api/public/team-calendars/');
     expect(page).toContain('<main');
     expect(page).toContain("q.get('ab')");
@@ -1021,9 +1021,9 @@ describe('public pages and the booking API', () => {
     const cal = await makeCal('Eingabe', { kind: 'round_robin' }, [{ user_id: ids.anna }]);
     const post = (b: any) => t.api.post(`/api/public/team-calendars/${cal.slug}/book`, b);
     expect((await post({ start: at('10:00'), first_name: 'A', email: 'kaputt', consent: true })).data.error).toMatch(/Email/i);
-    expect((await post({ start: at('10:00'), first_name: '', email: 'a@example.com', consent: true })).data.error).toMatch(/Vornamen/);
-    expect((await post({ start: at('10:00'), first_name: 'A', email: 'a@example.com' })).data.error).toMatch(/zustimmen/);
-    expect((await post({ start: 'morgen', first_name: 'A', email: 'a@example.com', consent: true })).data.error).toMatch(/Startzeit/);
+    expect((await post({ start: at('10:00'), first_name: '', email: 'a@example.com', consent: true })).data.error).toMatch(/first name/i);
+    expect((await post({ start: at('10:00'), first_name: 'A', email: 'a@example.com' })).data.error).toMatch(/agree/i);
+    expect((await post({ start: 'morgen', first_name: 'A', email: 'a@example.com', consent: true })).data.error).toMatch(/Invalid start time/);
     expect((await post({ start: at('10:00'), first_name: 'A', email: 'a@example.com', consent: true, website: 'http://spam' })).status).toBe(400);
     expect((await post({ start: at('03:00'), first_name: 'A', email: 'a@example.com', consent: true })).status).toBe(409);
     expect((await t.api.post('/api/public/team-calendars/unbekannt/book', form(at('10:00')))).status).toBe(404);
