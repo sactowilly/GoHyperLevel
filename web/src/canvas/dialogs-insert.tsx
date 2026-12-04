@@ -41,8 +41,8 @@ export function useTemplatePreviews() {
 }
 
 export function TemplatesDialog({ api: ed, onClose }: DialogProps) {
-  const cats = ['Alle', ...new Set(TEMPLATES.map((t) => t.category))];
-  const [cat, setCat] = useState('Alle');
+  const cats = ["All", ...new Set(TEMPLATES.map((t) => t.category))];
+  const [cat, setCat] = useState("All");
   const previews = useTemplatePreviews();
   const use = (key: string) => {
     const els = buildTemplate(key, newId, { x: 0, y: 0 });
@@ -53,7 +53,7 @@ export function TemplatesDialog({ api: ed, onClose }: DialogProps) {
     setTimeout(() => ed.zoomTo(ids), 40);
   };
   return (
-    <Modal title="Vorlagen" onClose={onClose} wide>
+    <Modal title="Templates" onClose={onClose} wide>
       <div className="cv-cats" role="tablist">
         {cats.map((c) => (
           <button key={c} className={`cv-chip${cat === c ? ' on' : ''}`} onClick={() => setCat(c)}>
@@ -97,7 +97,7 @@ export function MediaDialog({ api: ed, onClose }: DialogProps) {
   };
   const upload = async (files: File[]) => {
     const ok = files.filter((f) => IMAGE_TYPES.test(f.type));
-    if (!ok.length) return toastError('Nur PNG, JPG, GIF oder WebP');
+    if (!ok.length) return toastError("Only PNG, JPG, GIF or WebP");
     setBusy(true);
     try {
       for (const [i, f] of ok.slice(0, 10).entries()) {
@@ -119,7 +119,7 @@ export function MediaDialog({ api: ed, onClose }: DialogProps) {
         onClose={() => setGen(false)}
         onPick={async (u) => {
           const src = new URL(u.url, window.location.href).pathname;
-          await place(src, u.name || 'KI-Bild', undefined);
+          await place(src, u.name || "AI image", undefined);
           onClose();
         }}
       />
@@ -128,9 +128,9 @@ export function MediaDialog({ api: ed, onClose }: DialogProps) {
     <Modal title="Bild einfügen" onClose={onClose} wide>
       <Tabs
         tabs={[
-          ['upload', 'Hochladen'],
+          ['upload', "Upload"],
           ['library', 'Mediathek'],
-          ['ai', 'KI-Bild'],
+          ['ai', "AI image"],
         ]}
         value={tab}
         onChange={setTab}
@@ -156,12 +156,12 @@ export function MediaDialog({ api: ed, onClose }: DialogProps) {
           <Icon name="sparkles" size={30} />
           <p>Beschreibe das Bild – es wird mit deinem KI-Anbieter (KI-Studio) erzeugt, in der Mediathek gespeichert und aufs Board gelegt.</p>
           <button className="btn" onClick={() => setGen(true)} data-tour="canvas-media-ai">
-            <Icon name="sparkles" size={14} /> KI-Bild generieren
+            <Icon name="sparkles" size={14} /> Generate AI image
           </button>
         </div>
       ) : (
         <div className="cv-media-grid">
-          {lib.loading && <p className="muted">Lädt …</p>}
+          {lib.loading && <p className="muted">Loading …</p>}
           {!lib.loading && !lib.data?.length && <p className="muted">Noch keine Bilder in der Mediathek.</p>}
           {(lib.data ?? []).map((m) => (
             <button
@@ -272,10 +272,10 @@ export function TableDialog({ api: ed, data, onClose }: DialogProps) {
       footer={
         <>
           <button className="btn secondary" onClick={onClose}>
-            Abbrechen
+            Cancel
           </button>
           <button className="btn" onClick={apply}>
-            Übernehmen
+            Apply
           </button>
         </>
       }
@@ -300,10 +300,10 @@ export function TableDialog({ api: ed, data, onClose }: DialogProps) {
       </div>
       <div className="cv-actions" style={{ marginTop: 10 }}>
         <button className="btn small secondary" onClick={() => setCells([...grid, Array(cols).fill('')])} disabled={grid.length >= 40}>
-          + Zeile
+          + Row
         </button>
         <button className="btn small secondary" onClick={() => setCells(grid.map((row) => [...row, '']))} disabled={cols >= 20}>
-          + Spalte
+          + Column
         </button>
         <Check checked={header} onChange={setHeader} label="Erste Zeile ist Kopfzeile" />
       </div>
@@ -317,11 +317,11 @@ const FragmentRow = ({ children }: { children: ReactNode }) => <>{children}</>;
 // --- charts -------------------------------------------------------------------------------------------
 
 const CHART_KINDS: [ChartKind, string][] = [
-  ['bar', 'Balken'],
-  ['line', 'Linie'],
+  ['bar', "Bars"],
+  ['line', "Line"],
   ['area', 'Fläche'],
   ['pie', 'Kuchen'],
-  ['donut', 'Ring'],
+  ['donut', "Donut"],
 ];
 
 export function ChartDialog({ api: ed, data, onClose }: DialogProps) {
@@ -367,7 +367,7 @@ export function ChartDialog({ api: ed, data, onClose }: DialogProps) {
       footer={
         <>
           <button className="btn secondary" onClick={onClose}>
-            Abbrechen
+            Cancel
           </button>
           <button
             className="btn"
@@ -376,7 +376,7 @@ export function ChartDialog({ api: ed, data, onClose }: DialogProps) {
               onClose();
             }}
           >
-            Übernehmen
+            Apply
           </button>
         </>
       }
@@ -390,14 +390,14 @@ export function ChartDialog({ api: ed, data, onClose }: DialogProps) {
               </button>
             ))}
           </div>
-          <Field label="Titel">
+          <Field label="Title">
             <Input value={title} onChange={setTitle} placeholder="z. B. Umsatz pro Monat" />
           </Field>
           <div className="cv-table-wrap" onPaste={(e) => paste(e.clipboardData.getData('text')) && e.preventDefault()}>
             <table className="cv-data">
               <thead>
                 <tr>
-                  <th>Beschriftung</th>
+                  <th>Label</th>
                   {series.map((s, j) => (
                     <th key={j}>
                       <input value={s.name} onChange={(e) => setSeries(series.map((x, i) => (i === j ? { ...x, name: e.target.value } : x)))} aria-label={`Reihe ${j + 1}`} />
@@ -440,7 +440,7 @@ export function ChartDialog({ api: ed, data, onClose }: DialogProps) {
             </table>
           </div>
           <button className="btn small secondary" onClick={addRow} disabled={labels.length >= 60}>
-            + Zeile
+            + Row
           </button>
           <p className="muted small">Tipp: Eine Tabelle aus Excel oder Sheets (erste Zeile = Reihen-Namen) kopieren und hier einfügen.</p>
         </div>
@@ -489,10 +489,10 @@ export function MermaidDialog({ api: ed, onClose }: DialogProps) {
       footer={
         <>
           <button className="btn secondary" onClick={onClose}>
-            Abbrechen
+            Cancel
           </button>
           <button className="btn" onClick={insert} disabled={!built.els.length}>
-            Einfügen
+            Insert
           </button>
         </>
       }

@@ -89,8 +89,8 @@ export function mapBlock(vendor: Vendor, b: Json, look: Lookup = {}): { steps: J
     return t ? { steps: [{ type: 'remove_tag', tags: [t] }], warnings: [] } : fail('Tag-Name unbekannt');
   }
   if (/^(updatefield|setfield|updatecontact|updatecustomfield)$/.test(kind)) return text(p.field) || text(p.fieldname) ? { steps: [{ type: 'update_field', field: text(p.field) || text(p.fieldname), value: text(p.value) }], warnings: ['Feldname aus der Quelle – bitte dem HyperLevel-Feld zuordnen'] } : fail('Feld unbekannt');
-  if (/^(createtask|addtask|task)$/.test(kind)) return { steps: [{ type: 'create_task', title: text(p.title) || text(p.name) || 'Aufgabe', due_in_days: Number(p.days ?? 0) || 0 }], warnings: [] };
-  if (/^(addnote|note)$/.test(kind)) return { steps: [{ type: 'add_note', body: text(p.note) || text(p.body) || text(p.text) || 'Notiz' }], warnings: [] };
+  if (/^(createtask|addtask|task)$/.test(kind)) return { steps: [{ type: 'create_task', title: text(p.title) || text(p.name) || "Task", due_in_days: Number(p.days ?? 0) || 0 }], warnings: [] };
+  if (/^(addnote|note)$/.test(kind)) return { steps: [{ type: 'add_note', body: text(p.note) || text(p.body) || text(p.text) || "Note" }], warnings: [] };
   if (/^(notify|sendnotification|notifyteam|notification)$/.test(kind)) return { steps: [{ type: 'notify', subject: text(p.subject) || 'Benachrichtigung', body: text(p.body) || text(p.message) || '' }], warnings: [] };
   if (/^(webhook|posttourl|posttoaurl)$/.test(kind) && /^https?:\/\//.test(text(p.url))) return { steps: [{ type: 'webhook', url: text(p.url), method: 'POST' }], warnings: [] };
   if (/^(unsubscribe|unsubscribefromall|dnd)$/.test(kind)) return { steps: [{ type: 'set_dnd', value: true }], warnings: [] };

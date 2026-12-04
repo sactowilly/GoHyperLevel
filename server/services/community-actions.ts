@@ -70,14 +70,14 @@ export function updateProfile(app: App, locationId: string, contact: Contact, in
   const patch: Record<string, any> = { updated_at: now() };
   if (input.display_name !== undefined) {
     const n = String(input.display_name ?? '').replace(/\s+/g, ' ').trim();
-    if (n.length < 2) throw bad('Anzeigename: mindestens 2 Zeichen');
-    if (n.length > 60) throw bad('Anzeigename ist zu lang');
-    if (/[<>@]/.test(n)) throw bad('Anzeigename: bitte ohne < > @');
+    if (n.length < 2) throw bad("Display name: at least 2 characters");
+    if (n.length > 60) throw bad("The display name is too long");
+    if (/[<>@]/.test(n)) throw bad("Display name: please without < > @");
     patch.display_name = n;
   }
   if (input.bio !== undefined) {
     const b = String(input.bio ?? '').trim();
-    if (b.length > 500) throw bad('Über mich: höchstens 500 Zeichen');
+    if (b.length > 500) throw bad("About me: at most 500 characters");
     patch.bio = b;
   }
   if (input.digest !== undefined) patch.digest = input.digest ? 1 : 0;
@@ -182,7 +182,7 @@ export function checkRate(app: App, g: any, contactId: string, kind: 'post' | 'c
   if (!max) return;
   const table = kind === 'post' ? 'community_posts' : 'community_comments';
   const n = app.db.get<{ n: number }>(`SELECT COUNT(*) AS n FROM ${table} WHERE group_id = ? AND contact_id = ? AND created_at > ?`, g.id, contactId, new Date(Date.now() - 36e5).toISOString())!.n;
-  if (n >= max) throw new HttpError(429, kind === 'post' ? `Du kannst höchstens ${max} Beiträge pro Stunde schreiben – bitte später noch einmal.` : `Du kannst höchstens ${max} Kommentare pro Stunde schreiben – bitte später noch einmal.`);
+  if (n >= max) throw new HttpError(429, kind === 'post' ? `You can write at most ${max} posts per hour; please try again later.` : `You can write at most ${max} comments per hour; please try again later.`);
 }
 
 // --- notifications ---------------------------------------------------------------------------
@@ -226,12 +226,12 @@ export function markRead(app: App, contactId: string, postId: string) {
 
 function cleanText(g: any, text: string, field: string, max: number, required: boolean, filter: boolean): string {
   const s = String(text ?? '').replace(/\r\n?/g, '\n').trim();
-  if (!s && required) throw bad(`${field} fehlt`);
-  if (s.length > max) throw bad(`${field} ist zu lang (höchstens ${max} Zeichen)`);
+  if (!s && required) throw bad(`${field} is missing`);
+  if (s.length > max) throw bad(`${field} is too long (at most ${max} characters)`);
   if (!filter) return s;
   const st = groupSettings(g);
   const r = applyWordFilter(s, st.word_filter, st.filter_mode);
-  if (r.blocked) throw bad('Dein Text enthält Wörter, die in dieser Gruppe nicht erlaubt sind.');
+  if (r.blocked) throw bad("Your text contains words that are not allowed in this group.");
   return r.text;
 }
 
@@ -242,13 +242,13 @@ export function getPost(app: App, groupId: string, postId: string) {
 export function createPost(app: App, g: any, channel: any, author: Author, input: { title?: unknown; body?: unknown; images?: string[] }, opts: { pinned?: boolean; notifyAll?: boolean; bypassLock?: boolean } = {}) {
   const member = author.kind === 'member';
   if (member) {
-    if (channel.admin_only && !opts.bypassLock) throw new HttpError(403, 'In diesem Kanal schreibt nur das Team.');
+    if (channel.admin_only && !opts.bypassLock) throw new HttpError(403, "Only the team writes in this channel.");
     checkRate(app, g, author.contact.id, 'post');
   }
-  const title = cleanText(g, String(input.title ?? ''), 'Titel', TITLE_MAX, true, member);
+  const title = cleanText(g, String(input.title ?? ''), "Title", TITLE_MAX, true, member);
   const body = cleanText(g, String(input.body ?? ''), 'Text', BODY_MAX, false, member);
   const images = (input.images ?? []).slice(0, MAX_POST_IMAGES + 1);
-  if (images.length > MAX_POST_IMAGES) throw bad(`Höchstens ${MAX_POST_IMAGES} Bilder pro Beitrag`);
+  if (images.length > MAX_POST_IMAGES) throw bad(`At most ${MAX_POST_IMAGES} images per post`);
   const name = authorName(app, g.location_id, author);
   const post = {
     id: id(),
@@ -298,7 +298,7 @@ export function createPost(app: App, g: any, channel: any, author: Author, input
 
 export function editPost(app: App, g: any, post: any, input: { title?: unknown; body?: unknown }, byTeam: boolean) {
   const patch: Record<string, any> = { updated_at: now(), edited_at: now() };
-  if (input.title !== undefined) patch.title = cleanText(g, String(input.title ?? ''), 'Titel', TITLE_MAX, true, !byTeam);
+  if (input.title !== undefined) patch.title = cleanText(g, String(input.title ?? ''), "Title", TITLE_MAX, true, !byTeam);
   if (input.body !== undefined) patch.body = cleanText(g, String(input.body ?? ''), 'Text', BODY_MAX, false, !byTeam);
   app.db.update('community_posts', post.id, patch);
   return getPost(app, g.id, post.id)!;
@@ -306,14 +306,14 @@ export function editPost(app: App, g: any, post: any, input: { title?: unknown; 
 
 export function addComment(app: App, g: any, post: any, author: Author, input: { body?: unknown; parent_id?: unknown }) {
   const member = author.kind === 'member';
-  if (post.status !== 'visible') throw bad('Dieser Beitrag ist ausgeblendet.');
+  if (post.status !== 'visible') throw bad("This post is hidden.");
   if (member) checkRate(app, g, author.contact.id, 'comment');
-  const body = cleanText(g, String(input.body ?? ''), 'Kommentar', COMMENT_MAX, true, member);
+  const body = cleanText(g, String(input.body ?? ''), "Comment", COMMENT_MAX, true, member);
   // One level of threads: a reply to a reply goes under the same top-level comment.
   const direct = input.parent_id ? app.db.get('SELECT * FROM community_comments WHERE id = ? AND post_id = ?', String(input.parent_id), post.id) : undefined;
-  if (input.parent_id && !direct) throw bad('Kommentar nicht gefunden');
+  if (input.parent_id && !direct) throw bad("Comment not found");
   const parent = direct?.parent_id ? app.db.get('SELECT * FROM community_comments WHERE id = ?', direct.parent_id) : direct;
-  if (parent && parent.status !== 'visible') throw bad('Auf diesen Kommentar kann man nicht mehr antworten.');
+  if (parent && parent.status !== 'visible') throw bad("You can no longer reply to this comment.");
   const name = authorName(app, g.location_id, author);
   const c = {
     id: id(),
@@ -352,8 +352,8 @@ export function addComment(app: App, g: any, post: any, author: Author, input: {
 
 /** Like / unlike a post or comment; the author gets (or loses) the like points. */
 export function toggleLike(app: App, g: any, kind: 'post' | 'comment', target: any, contact: Contact): { liked: boolean; count: number } {
-  if (target.contact_id === contact.id) throw bad('Eigene Beiträge kann man nicht liken.');
-  if (target.status !== 'visible') throw bad('Ausgeblendet.');
+  if (target.contact_id === contact.id) throw bad("You cannot like your own posts.");
+  if (target.status !== 'visible') throw bad("Hidden.");
   const table = kind === 'post' ? 'community_posts' : 'community_comments';
   const had = app.db.get('SELECT 1 FROM community_likes WHERE target_id = ? AND contact_id = ?', target.id, contact.id);
   app.db.tx(() => {
@@ -422,7 +422,7 @@ export function deleteComment(app: App, comment: any) {
 
 /** A member reports a post or comment; enough reports hide it until the team looks at it. */
 export function report(app: App, g: any, kind: 'post' | 'comment', target: any, contactId: string, reason: unknown): { created: boolean; hidden: boolean } {
-  if (target.contact_id === contactId) throw bad('Eigene Beiträge kann man nicht melden.');
+  if (target.contact_id === contactId) throw bad("You cannot report your own posts.");
   const r = app.db.run(
     'INSERT OR IGNORE INTO community_reports (id, location_id, group_id, kind, target_id, contact_id, reason, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
     id(),
@@ -441,7 +441,7 @@ export function report(app: App, g: any, kind: 'post' | 'comment', target: any, 
     setHidden(app, kind, target, true, `${open} Meldungen`);
     hidden = true;
   }
-  if (r.changes) logActivity(app, g.location_id, contactId, 'community.report', `${kind === 'post' ? 'Beitrag' : 'Kommentar'} in „${g.name}“ gemeldet`);
+  if (r.changes) logActivity(app, g.location_id, contactId, 'community.report', `${kind === 'post' ? "Post" : "Comment"} in „${g.name}“ gemeldet`);
   return { created: r.changes > 0, hidden };
 }
 
@@ -530,7 +530,7 @@ export async function runDigest(app: App, at = new Date(), portalUrl: (locationI
       if (!items.length) continue;
       const link = (n: any) => `${base}/community/notifications/${encodeURIComponent(n.id)}`;
       const shown = items.slice(0, 20);
-      const hello = contact.first_name ? `Hallo ${contact.first_name}` : 'Hallo';
+      const hello = contact.first_name ? `Hallo ${contact.first_name}` : "Hello";
       const text = `${hello},\n\ndas ist neu in der Community:\n\n${shown.map((n) => `• ${n.text}${n.group_name ? ` (${n.group_name})` : ''}\n  ${link(n)}`).join('\n')}${items.length > shown.length ? `\n…und ${items.length - shown.length} weitere.` : ''}\n\nAlle Benachrichtigungen: ${base}/community/notifications\nDiese Zusammenfassung abbestellen: ${base}/community/profile\n\n${brand}`;
       const htmlMail = `<!doctype html><html><body style="margin:0;background:#f6f7fb;font-family:Arial,sans-serif;color:#0f172a"><div style="max-width:560px;margin:0 auto;padding:28px 18px"><div style="background:#fff;border:1px solid #e2e8f0;border-radius:14px;padding:26px">
 <h2 style="margin:0 0 6px;font-size:20px">Neu in der Community</h2><p style="margin:0 0 18px;color:#64748b">${escapeHtml(hello)}, das ist seit gestern passiert:</p>

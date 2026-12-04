@@ -129,7 +129,7 @@ export const adsRulesModule: Module = {
 
     router.post('/api/ads/rules', 'location', (ctx) => {
       const r = cleanRule(ctx.body, bad);
-      if (db.get<{ n: number }>('SELECT COUNT(*) AS n FROM ads_rules WHERE location_id = ?', ctx.locationId)!.n >= 50) throw bad('Höchstens 50 Regeln je Sub-Account');
+      if (db.get<{ n: number }>('SELECT COUNT(*) AS n FROM ads_rules WHERE location_id = ?', ctx.locationId)!.n >= 50) throw bad("At most 50 rules per sub-account");
       const row = { id: id(), location_id: ctx.locationId, ...r, enabled: ctx.body?.enabled === false ? 0 : 1, created_by: ctx.user?.id ?? null, created_at: now(), updated_at: now() };
       db.insert('ads_rules', row);
       audit(app, ctx, 'ads.rule.create', `Regel „${row.name}“: ${describeRule(row)}`, { locationId: ctx.locationId, entityId: row.id });
@@ -138,14 +138,14 @@ export const adsRulesModule: Module = {
 
     router.patch('/api/ads/rules/:id', 'location', (ctx) => {
       const cur = db.get('SELECT * FROM ads_rules WHERE id = ? AND location_id = ?', ctx.params.id, ctx.locationId);
-      if (!cur) throw notFound('Regel nicht gefunden');
+      if (!cur) throw notFound("Rule not found");
       const r = cleanRule({ ...cur, ...ctx.body }, bad);
       db.run('UPDATE ads_rules SET name = ?, platform = ?, campaign_ref = ?, metric = ?, op = ?, value = ?, window_days = ?, min_spend_cents = ?, action = ?, enabled = ?, updated_at = ? WHERE id = ?', r.name, r.platform, r.campaign_ref, r.metric, r.op, r.value, r.window_days, r.min_spend_cents, r.action, ctx.body?.enabled === undefined ? cur.enabled : ctx.body.enabled ? 1 : 0, now(), cur.id);
       return outRule(db.get('SELECT * FROM ads_rules WHERE id = ?', cur.id));
     });
 
     router.delete('/api/ads/rules/:id', 'location', (ctx) => {
-      if (!db.run('DELETE FROM ads_rules WHERE id = ? AND location_id = ?', ctx.params.id, ctx.locationId).changes) throw notFound('Regel nicht gefunden');
+      if (!db.run('DELETE FROM ads_rules WHERE id = ? AND location_id = ?', ctx.params.id, ctx.locationId).changes) throw notFound("Rule not found");
       return { ok: true };
     });
 

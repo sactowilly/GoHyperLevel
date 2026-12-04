@@ -72,7 +72,7 @@ export const courseDiscussModule: Module = {
     registerTriggers(app, [
       {
         type: 'course.comment_posted',
-        label: 'Kommentar in einer Lektion',
+        label: "Comment on a lesson",
         category: 'content',
         summary: 'Ein Teilnehmer schreibt einen Kommentar oder eine Antwort unter eine Lektion.',
         doc: '{{event.lesson.title}} nennt die Lektion, {{event.course.title}} den Kurs. Antworten des Teams starten nichts.',
@@ -82,7 +82,7 @@ export const courseDiscussModule: Module = {
       },
       {
         type: 'course.review_posted',
-        label: 'Kurs bewertet',
+        label: "Course reviewed",
         category: 'content',
         summary: 'Ein Teilnehmer bewertet einen Kurs (Sterne und optional Text).',
         doc: '{{event.rating}} sind die Sterne (1–5), {{event.status}} ist pending oder published. Passend für „bei 5 Sternen um eine Google-Bewertung bitten“.',
@@ -104,7 +104,7 @@ export const courseDiscussModule: Module = {
 
     const mustCourse = (loc: string, cid: string) => {
       const c = getCourse(app, loc, cid);
-      if (!c) throw notFound('Kurs nicht gefunden');
+      if (!c) throw notFound("Course not found");
       return c;
     };
     const lessonUrl = (loc: string, course: { slug: string }, lessonId: string) => `${portalUrl(app, loc)}/c/${encodeURIComponent(course.slug)}/${encodeURIComponent(lessonId)}`;
@@ -152,15 +152,15 @@ export const courseDiscussModule: Module = {
     router.post('/api/courses/:id/comments', 'location', (ctx) => {
       const c = mustCourse(ctx.locationId, ctx.params.id);
       const lesson = db.get<any>('SELECT id, title FROM course_lessons WHERE id = ? AND course_id = ?', String(ctx.body?.lesson_id ?? ''), c.id);
-      if (!lesson) throw notFound('Lektion nicht gefunden');
+      if (!lesson) throw notFound("Lesson not found");
       let parent: string | null = null;
       if (ctx.body?.parent_id) {
         const p = db.get<any>('SELECT * FROM course_comments WHERE id = ? AND lesson_id = ?', String(ctx.body.parent_id), lesson.id);
-        if (!p) throw notFound('Kommentar nicht gefunden');
+        if (!p) throw notFound("Comment not found");
         parent = replyTarget(db.all('SELECT id, parent_id FROM course_comments WHERE lesson_id = ?', lesson.id), p.id);
       }
       const body = cleanText(ctx.body?.body, 'Antwort', { min: COMMENT_MIN, max: COMMENT_MAX });
-      const row = { id: id(), location_id: ctx.locationId, course_id: c.id, lesson_id: lesson.id, parent_id: parent, contact_id: null, author_name: ctx.user?.name || 'Kursleitung', staff: 1, user_id: ctx.user?.id ?? null, body, status: 'visible', created_at: now(), edited_at: null };
+      const row = { id: id(), location_id: ctx.locationId, course_id: c.id, lesson_id: lesson.id, parent_id: parent, contact_id: null, author_name: ctx.user?.name || "Instructor", staff: 1, user_id: ctx.user?.id ?? null, body, status: 'visible', created_at: now(), edited_at: null };
       db.insert('course_comments', row);
       app.events.emit(ctx.locationId, 'course.comment_posted', { courseId: c.id, lessonId: lesson.id, commentId: row.id, parentId: parent, staff: true });
       // The member who wrote the comment below gets told.
@@ -171,14 +171,14 @@ export const courseDiscussModule: Module = {
     router.patch('/api/courses/:id/comments/:cid', 'location', (ctx) => {
       const c = mustCourse(ctx.locationId, ctx.params.id);
       const k = db.get<any>('SELECT * FROM course_comments WHERE id = ? AND course_id = ?', ctx.params.cid, c.id);
-      if (!k) throw notFound('Kommentar nicht gefunden');
+      if (!k) throw notFound("Comment not found");
       const patch: Record<string, any> = {};
       if (ctx.body?.status !== undefined) {
-        if (!['visible', 'hidden'].includes(ctx.body.status)) throw bad('Unbekannter Status');
+        if (!['visible', 'hidden'].includes(ctx.body.status)) throw bad("Unknown status");
         patch.status = ctx.body.status;
       }
       if (ctx.body?.body !== undefined) {
-        if (!k.staff) throw bad('Nur eigene Antworten des Teams lassen sich ändern');
+        if (!k.staff) throw bad("Only the team's own answers can be changed");
         patch.body = cleanText(ctx.body.body, 'Antwort', { min: COMMENT_MIN, max: COMMENT_MAX });
         patch.edited_at = now();
       }
@@ -187,7 +187,7 @@ export const courseDiscussModule: Module = {
     });
     router.delete('/api/courses/:id/comments/:cid', 'location', (ctx) => {
       const c = mustCourse(ctx.locationId, ctx.params.id);
-      if (!removeComment(c.id, ctx.params.cid)) throw notFound('Kommentar nicht gefunden');
+      if (!removeComment(c.id, ctx.params.cid)) throw notFound("Comment not found");
       return { ok: true };
     });
     /** A comment and everything below it. */
@@ -227,7 +227,7 @@ export const courseDiscussModule: Module = {
       if (commentLimit(m.contact.id)) return back(p, s, l, '?kommentar=zuviele');
       let body: string;
       try {
-        body = cleanText(ctx.body?.body, 'Kommentar', { min: COMMENT_MIN, max: COMMENT_MAX });
+        body = cleanText(ctx.body?.body, "Comment", { min: COMMENT_MIN, max: COMMENT_MAX });
       } catch {
         return back(p, s, l, String(ctx.body?.body ?? '').trim().length > COMMENT_MAX ? '?kommentar=zulang' : '?kommentar=leer');
       }
@@ -265,7 +265,7 @@ export const courseDiscussModule: Module = {
         const tree = buildThreads(rows);
         const action = `${kit().lessonHref(p, s.course, l)}/comments`;
         const tz = p.loc.timezone;
-        const item = (c: Threaded<any>): string => `<div class="c" id="k-${escapeHtml(c.id)}"><div class="h"><b>${escapeHtml(c.author_name)}</b>${c.staff ? '<span class="badge">Kursleitung</span>' : ''}<time datetime="${escapeHtml(c.created_at)}">${escapeHtml(deDate(c.created_at, tz))}</time>${c.contact_id === m.contact.id ? `<form method="post" action="${action}/${escapeHtml(c.id)}/delete" style="margin-left:auto"><button class="x" onclick="return confirm('Kommentar löschen?')">Löschen</button></form>` : ''}</div>
+        const item = (c: Threaded<any>): string => `<div class="c" id="k-${escapeHtml(c.id)}"><div class="h"><b>${escapeHtml(c.author_name)}</b>${c.staff ? '<span class="badge">Instructor</span>' : ''}<time datetime="${escapeHtml(c.created_at)}">${escapeHtml(deDate(c.created_at, tz))}</time>${c.contact_id === m.contact.id ? `<form method="post" action="${action}/${escapeHtml(c.id)}/delete" style="margin-left:auto"><button class="x" onclick="return confirm('Kommentar löschen?')">Delete</button></form>` : ''}</div>
 <p class="t">${escapeHtml(c.body)}</p>
 <details><summary>Antworten</summary><form method="post" action="${action}"><input type="hidden" name="parent" value="${escapeHtml(c.id)}"><textarea name="body" maxlength="${COMMENT_MAX}" required aria-label="Deine Antwort"></textarea><p><button class="btn ghost">Antwort senden</button></p></form></details>
 ${c.replies.length ? `<div class="r">${c.replies.map(item).join('')}</div>` : ''}</div>`;
@@ -292,10 +292,10 @@ ${tree.map(item).join('') || '<p class="muted">Noch keine Kommentare – stell d
     router.patch('/api/courses/:id/reviews/:rid', 'location', (ctx) => {
       const c = mustCourse(ctx.locationId, ctx.params.id);
       const r = db.get<any>('SELECT * FROM course_reviews WHERE id = ? AND course_id = ?', ctx.params.rid, c.id);
-      if (!r) throw notFound('Bewertung nicht gefunden');
+      if (!r) throw notFound("Rating not found");
       const patch: Record<string, any> = { updated_at: now() };
       if (ctx.body?.status !== undefined) {
-        if (!REVIEW_STATUS.includes(ctx.body.status)) throw bad('Unbekannter Status');
+        if (!REVIEW_STATUS.includes(ctx.body.status)) throw bad("Unknown status");
         patch.status = ctx.body.status;
       }
       if (ctx.body?.reply !== undefined) {
@@ -307,7 +307,7 @@ ${tree.map(item).join('') || '<p class="muted">Noch keine Kommentare – stell d
     });
     router.delete('/api/courses/:id/reviews/:rid', 'location', (ctx) => {
       const c = mustCourse(ctx.locationId, ctx.params.id);
-      if (!db.run('DELETE FROM course_reviews WHERE id = ? AND course_id = ?', ctx.params.rid, c.id).changes) throw notFound('Bewertung nicht gefunden');
+      if (!db.run('DELETE FROM course_reviews WHERE id = ? AND course_id = ?', ctx.params.rid, c.id).changes) throw notFound("Rating not found");
       return { ok: true };
     });
 
@@ -335,8 +335,8 @@ ${tree.map(item).join('') || '<p class="muted">Noch keine Kommentare – stell d
       let body: string;
       try {
         rating = cleanRating(ctx.body?.rating);
-        title = cleanText(ctx.body?.title, 'Titel', { max: 100 });
-        body = cleanText(ctx.body?.body, 'Bewertung', { max: 2000 });
+        title = cleanText(ctx.body?.title, "Title", { max: 100 });
+        body = cleanText(ctx.body?.body, "Rating", { max: 2000 });
       } catch {
         return redirect(`${here}?bewertung=fehler#bewertungen`, 303);
       }
@@ -381,12 +381,12 @@ ${tree.map(item).join('') || '<p class="muted">Noch keine Kommentare – stell d
         const list = published
           .slice(0, 12)
           .map(
-            (r) => `<div class="c"><div class="h"><span class="stars" aria-label="${r.rating} von 5 Sternen">${stars(r.rating)}</span><b>${escapeHtml(r.author_name)}</b><time datetime="${escapeHtml(r.created_at)}">${escapeHtml(deDate(r.created_at, tz))}</time></div>${r.title ? `<p class="t"><b>${escapeHtml(r.title)}</b></p>` : ''}${r.body ? `<p class="t">${escapeHtml(r.body)}</p>` : ''}${r.reply ? `<div class="r"><div class="h"><b>Antwort der Kursleitung</b><span class="badge">Kursleitung</span></div><p class="t">${escapeHtml(r.reply)}</p></div>` : ''}</div>`,
+            (r) => `<div class="c"><div class="h"><span class="stars" aria-label="${r.rating} von 5 Sternen">${stars(r.rating)}</span><b>${escapeHtml(r.author_name)}</b><time datetime="${escapeHtml(r.created_at)}">${escapeHtml(deDate(r.created_at, tz))}</time></div>${r.title ? `<p class="t"><b>${escapeHtml(r.title)}</b></p>` : ''}${r.body ? `<p class="t">${escapeHtml(r.body)}</p>` : ''}${r.reply ? `<div class="r"><div class="h"><b>Antwort der Kursleitung</b><span class="badge">Instructor</span></div><p class="t">${escapeHtml(r.reply)}</p></div>` : ''}</div>`,
           )
           .join('');
         const msg = reviewFlash[query?.get('bewertung') ?? ''];
         return {
-          bottom: `${CSS}<section class="dc panel" id="bewertungen" style="margin-top:22px"><h2>Bewertungen</h2>${sum.count ? `<div class="avg"><b>${String(sum.average).replace('.', ',')}</b><span class="stars" aria-hidden="true">${stars(sum.average)}</span><span class="muted">${sum.count} ${sum.count === 1 ? 'Bewertung' : 'Bewertungen'}</span></div>` : '<p class="muted">Noch keine Bewertungen.</p>'}${msg ? `<div class="note" role="status">${escapeHtml(msg)}</div>` : ''}${status}${form}${list ? `<div style="margin-top:16px">${list}</div>` : ''}</section>`,
+          bottom: `${CSS}<section class="dc panel" id="bewertungen" style="margin-top:22px"><h2>Reviews</h2>${sum.count ? `<div class="avg"><b>${String(sum.average).replace('.', ',')}</b><span class="stars" aria-hidden="true">${stars(sum.average)}</span><span class="muted">${sum.count} ${sum.count === 1 ? "Rating" : "Reviews"}</span></div>` : '<p class="muted">Noch keine Bewertungen.</p>'}${msg ? `<div class="note" role="status">${escapeHtml(msg)}</div>` : ''}${status}${form}${list ? `<div style="margin-top:16px">${list}</div>` : ''}</section>`,
         };
       },
     ];

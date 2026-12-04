@@ -22,7 +22,7 @@ const { AgentAiCreate } = lazyPages(() => import('./AgentAiCreate'), 'AgentAiCre
  */
 
 const openAgent = (agentId: string | null, prompt?: string) => window.dispatchEvent(new CustomEvent('pghl:agent', { detail: { agentId, prompt, reload: true } }));
-const VIS: Record<string, string> = { private: 'Nur ich', team: 'Agentur-Team', location: 'Alle im Sub-Account' };
+const VIS: Record<string, string> = { private: "Only me", team: 'Agentur-Team', location: 'Alle im Sub-Account' };
 
 function AgentList() {
   const list = useLoad(() => api.get<any[]>('/api/agents'), []);
@@ -49,18 +49,18 @@ function AgentList() {
           <Plus size={15} /> Neuer Agent
         </button>
         <button className="btn ai" onClick={() => setAiCreate(true)} data-tour="agents-ai">
-          <Icon name="ai" size={15} /> Mit KI erstellen
+          <Icon name="ai" size={15} /> Create with AI
         </button>
         <button className="btn secondary" onClick={() => navigate('agents/templates')}>
-          Aus Vorlage
+          From template
         </button>
         <button className="btn secondary" onClick={() => setImporting(true)}>
-          <Upload size={15} /> Importieren
+          <Upload size={15} /> Import
         </button>
       </div>
       {boot.data && !boot.data.connection && !(boot.data.models ?? []).length && (
         <div className="card" style={{ marginBottom: 14 }}>
-          <strong>Noch kein KI-Modell verbunden.</strong> Trag unter <a href="/app/settings/ai-providers" onClick={(e) => (e.preventDefault(), navigate('settings/ai-providers'))}>KI-Anbieter (BYOK)</a> einen Schlüssel ein – OpenAI, Anthropic, Gemini, OpenRouter, Groq, Mistral, ein lokales Modell (Ollama) … – oder nutze dein ChatGPT/Claude-Abo über die <a href="/app/agents/bridge" onClick={(e) => (e.preventDefault(), navigate('agents/bridge'))}>Bridge</a>.
+          <strong>No AI model connected yet.</strong> Trag unter <a href="/app/settings/ai-providers" onClick={(e) => (e.preventDefault(), navigate('settings/ai-providers'))}>AI providers (BYOK)</a> einen Schlüssel ein – OpenAI, Anthropic, Gemini, OpenRouter, Groq, Mistral, ein lokales Modell (Ollama) … – oder nutze dein ChatGPT/Claude-Abo über die <a href="/app/agents/bridge" onClick={(e) => (e.preventDefault(), navigate('agents/bridge'))}>Bridge</a>.
         </div>
       )}
       <SortableGrid id="agents-list" className="agents-grid" data-tour="agents-list">
@@ -97,7 +97,7 @@ function AgentList() {
             </div>
             <div className="agent-card-desc">{a.description || <span className="muted">Keine Rolle beschrieben.</span>}</div>
             <div className="row small muted">
-              {a.schedules?.length ? <Badge tone="blue">{a.schedules.length} Zeitplan</Badge> : null}
+              {a.schedules?.length ? <Badge tone="blue">{a.schedules.length} Schedule</Badge> : null}
               {a.responder?.enabled ? <Badge tone="purple">Auto-Antwort: {a.responder.channels.join(', ')}</Badge> : null}
               {a.tools ? <Badge>{a.tools.length} Werkzeuge</Badge> : <Badge>alle Werkzeuge</Badge>}
             </div>
@@ -107,29 +107,29 @@ function AgentList() {
               </button>
               {a.can_edit && (
                 <button className="btn small secondary" onClick={() => setEdit(a)}>
-                  Bearbeiten
+                  Edit
                 </button>
               )}
               <button
                 className="btn small secondary"
                 onClick={async () => {
-                  const c = await act(() => api.post(`/api/agents/${a.id}/clone`), 'Kopie angelegt');
+                  const c = await act(() => api.post(`/api/agents/${a.id}/clone`), "Copy created");
                   if (c) void list.reload();
                 }}
               >
                 Klonen
               </button>
-              <button className="btn small ghost" title="Als JSON exportieren" onClick={() => void download(a)}>
+              <button className="btn small ghost" title="Export as JSON" onClick={() => void download(a)}>
                 <Download size={13} />
               </button>
               {a.can_edit && (
                 <button
                   className="btn small ghost"
                   onClick={async () => {
-                    if (confirmAsk(`„${a.name}“ löschen?`) && (await act(() => api.del(`/api/agents/${a.id}`), 'Gelöscht'))) void list.reload();
+                    if (confirmAsk(`„${a.name}“ löschen?`) && (await act(() => api.del(`/api/agents/${a.id}`), "Deleted"))) void list.reload();
                   }}
                 >
-                  Löschen
+                  Delete
                 </button>
               )}
             </div>
@@ -175,10 +175,10 @@ function ImportAgent({ onClose, onDone }: { onClose: () => void; onDone: () => v
             } catch {
               return toast('Das ist kein gültiges JSON.');
             }
-            if (await act(() => api.post('/api/agents/import', data), 'Importiert')) onDone();
+            if (await act(() => api.post('/api/agents/import', data), "Imported")) onDone();
           }}
         >
-          Importieren
+          Import
         </button>
       }
     >
@@ -255,7 +255,7 @@ function Approvals() {
           </dl>
           <div className="row">
             <button className="btn" onClick={async () => (await act(() => api.post(`/api/agent/approvals/${p.id}`, { approve: true }), 'Ausgeführt')) && list.reload()}>
-              Ausführen
+              Run
             </button>
             <button className="btn secondary" onClick={async () => (await act(() => api.post(`/api/agent/approvals/${p.id}`, { approve: false }), 'Abgelehnt')) && list.reload()}>
               Ablehnen
@@ -288,9 +288,9 @@ function ConnectInfo() {
       <div className="card" data-tour="agent-connector">
         <h2>1. HyperLevel als Werkzeug in ChatGPT oder Claude (empfohlen)</h2>
         <p>
-          Du chattest in <strong>ChatGPT</strong> oder <strong>Claude.ai</strong> mit deinem eigenen Abo – HyperLevel ist dort ein Konnektor (MCP, Anmeldung per OAuth). Die Einrichtung steht auf der Seite{' '}
+          Du chattest in <strong>ChatGPT</strong> or <strong>Claude.ai</strong> mit deinem eigenen Abo – HyperLevel ist dort ein Konnektor (MCP, Anmeldung per OAuth). Die Einrichtung steht auf der Seite{' '}
           <a href={`/app/${i.ai_tools_page}`} onClick={(e) => (e.preventDefault(), navigate(i.ai_tools_page))}>
-            KI-Werkzeuge
+            AI tools
           </a>
           .
         </p>
@@ -307,7 +307,7 @@ function ConnectInfo() {
       <div className="card" data-tour="agent-gpt-actions">
         <h2>2. Eigener Custom GPT mit HyperLevel-Aktionen</h2>
         <p className="small">In ChatGPT unter „GPTs erstellen“ → Konfigurieren → „Aktion erstellen“: das Schema per URL importieren, Authentifizierung „API-Schlüssel“ → Typ „Bearer“ und den Schlüssel von hier eintragen. ChatGPT fragt vor jeder Aktion, die etwas ändert.</p>
-        {!i.gpt_actions.enabled && <p className="muted">Custom-GPT-Aktionen sind für diese Agentur ausgeschaltet.</p>}
+        {!i.gpt_actions.enabled && <p className="muted">Custom GPT actions are turned off for this agency.</p>}
         {fresh && (
           <div className="card" style={{ background: 'var(--brand-soft)' }}>
             <strong>Schlüssel – wird nur jetzt angezeigt:</strong>
@@ -340,12 +340,12 @@ function ConnectInfo() {
                     {k.name} <span className="muted small">{k.prefix}…</span>
                   </td>
                   <td>{k.tools.length}</td>
-                  <td>{k.allow_sensitive ? 'auch versenden' : k.allow_write ? 'lesen & ändern' : 'nur lesen'}</td>
+                  <td>{k.allow_sensitive ? 'auch versenden' : k.allow_write ? 'lesen & ändern' : "read only"}</td>
                   <td>{k.last_used_at ? ago(k.last_used_at) : '–'}</td>
                   <td>
                     <Copy text={k.openapi_url} label="Schema-URL" />{' '}
                     <button className="btn small ghost" onClick={async () => confirmAsk('Schlüssel löschen? Der GPT verliert den Zugriff.') && (await act(() => api.del(`/api/agent/gpt-actions/keys/${k.id}`))) && keys.reload()}>
-                      Löschen
+                      Delete
                     </button>
                   </td>
                 </tr>
@@ -370,7 +370,7 @@ function ConnectInfo() {
                   }
                 }}
               >
-                Anlegen
+                Create
               </button>
             }
           >
@@ -410,7 +410,7 @@ function AgencySwitches() {
   const s = useLoad(() => api.get('/api/agent/agency-settings'), []);
   if (!s.data) return null;
   const save = async (patch: any) => {
-    const r = await act(() => api.put('/api/agent/agency-settings', patch), 'Gespeichert');
+    const r = await act(() => api.put('/api/agent/agency-settings', patch), "Saved");
     if (r) s.setData(r);
   };
   return (
@@ -466,7 +466,7 @@ function Bridge() {
                 {code && (
                   <div style={{ marginTop: 8 }}>
                     <CodeBox text={code.command} />
-                    <span className="muted small">Gültig bis {dt(code.expires_at)}.</span>
+                    <span className="muted small">Valid until {dt(code.expires_at)}.</span>
                   </div>
                 )}
               </li>
@@ -483,7 +483,7 @@ function Bridge() {
                 <span className="muted small">zuletzt {d.last_seen_at ? ago(d.last_seen_at) : '–'}</span>
                 <Select value={d.cli} onChange={async (v) => (await act(() => api.patch(`/api/agent/bridge/devices/${d.id}`, { cli: v }))) && st.reload()} options={[['claude', 'Claude Code'], ['codex', 'Codex CLI']]} />
                 <button className="btn small ghost" onClick={async () => confirmAsk('Gerät entfernen?') && (await act(() => api.del(`/api/agent/bridge/devices/${d.id}`))) && st.reload()}>
-                  Entfernen
+                  Remove
                 </button>
               </div>
             ))}
@@ -503,7 +503,7 @@ function Usage() {
   const d = u.data;
   const usd = (v: number) => `${(v ?? 0).toLocaleString('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 4 })} $`;
   const saveSettings = async (patch: any) => {
-    const r = await act(() => api.put('/api/agent/settings', patch), 'Gespeichert');
+    const r = await act(() => api.put('/api/agent/settings', patch), "Saved");
     if (r) s.setData({ ...s.data, ...r });
   };
   return (
@@ -558,12 +558,12 @@ function Usage() {
         <table className="agent-table-plain">
           <thead>
             <tr>
-              <th>Wann</th>
+              <th>When</th>
               <th>Agent</th>
               <th>Weg</th>
               <th>Status</th>
-              <th>Schritte</th>
-              <th>Kosten</th>
+              <th>Steps</th>
+              <th>Costs</th>
             </tr>
           </thead>
           <tbody>
@@ -588,16 +588,16 @@ export function AgentsPage({ tab = 'agents' }: { tab?: string }) {
   const session = useSession();
   const tabs: [string, string][] = [
     ['agents', 'Agenten'],
-    ['templates', 'Vorlagen'],
-    ['approvals', 'Freigaben'],
+    ['templates', "Templates"],
+    ['approvals', "Approvals"],
     ['connect', 'In ChatGPT & Claude'],
     ['bridge', 'Mit deinem Abo'],
-    ...(can(session, 'settings') ? ([['models', 'Modelle'], ['tests', 'Prompt-Tests']] as [string, string][]) : []),
+    ...(can(session, 'settings') ? ([['models', 'Modelle'], ['tests', "Prompt tests"]] as [string, string][]) : []),
     ['usage', 'Nutzung'],
   ];
   return (
     <>
-      <PageHead title="KI-Agenten" sub="Dein KI-Team: erledigt Aufgaben im CRM mit deinen Rechten – mit Bestätigung vor Änderungen.">
+      <PageHead title="AI agents" sub="Dein KI-Team: erledigt Aufgaben im CRM mit deinen Rechten – mit Bestätigung vor Änderungen.">
         <button className="btn" onClick={() => openAgent(null)} data-tour="agents-chat">
           <Bot size={15} /> Chat öffnen
         </button>

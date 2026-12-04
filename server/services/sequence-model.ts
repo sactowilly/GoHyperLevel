@@ -9,7 +9,7 @@ import { addDaysYmd, hmInTz, weekdayKey, ymdInTz, zonedToUtc, type DayKey } from
 
 export const STEP_TYPES = ['email', 'task', 'call', 'linkedin'] as const;
 export type StepType = (typeof STEP_TYPES)[number];
-export const STEP_LABEL: Record<StepType, string> = { email: 'E-Mail', task: 'Aufgabe', call: 'Anruf', linkedin: 'LinkedIn (manuell)' };
+export const STEP_LABEL: Record<StepType, string> = { email: 'E-Mail', task: "Task", call: "Call", linkedin: 'LinkedIn (manuell)' };
 
 export interface Variant {
   id: string;
@@ -55,7 +55,7 @@ const ID = /^[A-Za-z0-9_-]{4,24}$/;
  * `mint()`. At least one step, at most 20; an e-mail step needs a subject and a text, a task step a title.
  */
 export function cleanSteps(input: unknown, mint: () => string): Step[] {
-  if (!Array.isArray(input) || !input.length) throw new SequenceError('Mindestens ein Schritt');
+  if (!Array.isArray(input) || !input.length) throw new SequenceError("At least one step");
   if (input.length > MAX_STEPS) throw new SequenceError(`Höchstens ${MAX_STEPS} Schritte`);
   const seen = new Set<string>();
   const unique = (v: unknown) => {

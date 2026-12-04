@@ -37,8 +37,8 @@ export function AdsAudiences() {
           <table className="t">
             <thead>
               <tr>
-                <th>Zielgruppe</th>
-                <th>Quelle</th>
+                <th>Audience</th>
+                <th>Source</th>
                 <th>Status</th>
                 <th className="num">Übertragen</th>
                 <th>Zuletzt</th>
@@ -54,7 +54,7 @@ export function AdsAudiences() {
                   </td>
                   <td className="muted">{a.kind === 'lookalike' ? 'aus einer Zielgruppe' : a.smart_list_name ? `Smart List „${a.smart_list_name}“` : '–'}</td>
                   <td>
-                    <Badge tone={a.status === 'ready' ? 'green' : a.status === 'error' ? 'red' : 'gray'}>{a.status === 'ready' ? 'bereit' : a.status === 'error' ? 'Fehler' : 'läuft'}</Badge>
+                    <Badge tone={a.status === 'ready' ? 'green' : a.status === 'error' ? 'red' : 'gray'}>{a.status === 'ready' ? 'bereit' : a.status === 'error' ? "Error" : 'läuft'}</Badge>
                     {a.last_error && <div className="small" style={{ color: 'var(--red)' }}>{a.last_error}</div>}
                   </td>
                   <td className="num">{a.kind === 'lookalike' ? '–' : `${a.sent}${a.skipped ? ` (${a.skipped} ausgelassen)` : ''}`}</td>
@@ -70,8 +70,8 @@ export function AdsAudiences() {
                         Lookalike
                       </button>
                     )}
-                    <button className="btn small ghost" onClick={async () => confirmAsk(`Zielgruppe „${a.name}“ löschen${a.platform_id ? ' (auch bei der Plattform)' : ''}?`) && (await act(() => api.del(`/api/ads/audiences/${a.id}`), 'Gelöscht'), reload())}>
-                      Löschen
+                    <button className="btn small ghost" onClick={async () => confirmAsk(`Zielgruppe „${a.name}“ löschen${a.platform_id ? ' (auch bei der Plattform)' : ''}?`) && (await act(() => api.del(`/api/ads/audiences/${a.id}`), "Deleted"), reload())}>
+                      Delete
                     </button>
                   </td>
                 </tr>
@@ -118,7 +118,7 @@ function AudienceModal({ sync, onClose, onDone }: { sync?: any; onClose: () => v
       footer={
         <>
           <button className="btn secondary" onClick={onClose}>
-            Abbrechen
+            Cancel
           </button>
           <button className="btn" disabled={busy || !consent || !list || (!sync && !name.trim()) || !preview?.usable} onClick={go}>
             {busy ? 'Überträgt …' : sync ? 'Jetzt übertragen' : 'Anlegen und übertragen'}
@@ -128,7 +128,7 @@ function AudienceModal({ sync, onClose, onDone }: { sync?: any; onClose: () => v
     >
       {!sync && (
         <>
-          <Field label="Plattform">
+          <Field label="Platform">
             <Select value={platform} onChange={(v) => setPlatform(v as Platform)} options={[['meta', `Meta${conns.data && !conns.data.connected.meta ? ' (nicht verbunden)' : ''}`], ['google', `Google Ads${conns.data && !conns.data.connected.google ? ' (nicht verbunden)' : ''}`]]} />
           </Field>
           <Field label="Name">
@@ -136,8 +136,8 @@ function AudienceModal({ sync, onClose, onDone }: { sync?: any; onClose: () => v
           </Field>
         </>
       )}
-      <Field label="Smart List" hint="Die Kontakte, die die Smart List gerade enthält">
-        <Select value={list} onChange={setList} placeholder="– wählen –" options={(lists.data ?? []).map((l) => [l.id, l.name] as [string, string])} />
+      <Field label="Smart list" hint="Die Kontakte, die die Smart List gerade enthält">
+        <Select value={list} onChange={setList} placeholder="– choose –" options={(lists.data ?? []).map((l) => [l.id, l.name] as [string, string])} />
       </Field>
       {preview && (
         <p className="small">
@@ -168,7 +168,7 @@ function LookalikeModal({ a, onClose, onDone }: { a: any; onClose: () => void; o
       footer={
         <>
           <button className="btn secondary" onClick={onClose}>
-            Abbrechen
+            Cancel
           </button>
           <button className="btn" disabled={busy || country.length !== 2} onClick={go}>
             Lookalike anlegen
@@ -180,10 +180,10 @@ function LookalikeModal({ a, onClose, onDone }: { a: any; onClose: () => void; o
         Meta sucht Menschen, die den Kontakten in <strong>„{a.name}“</strong> ähneln.
       </p>
       <div className="grid2">
-        <Field label="Land" hint="Zweistelliger Code, z. B. DE">
+        <Field label="Country" hint="Zweistelliger Code, z. B. DE">
           <Input value={country} onChange={(v) => setCountry(v.toUpperCase().slice(0, 2))} />
         </Field>
-        <Field label="Größe" hint="1 % = die ähnlichsten, 20 % = breiter">
+        <Field label="Size" hint="1 % = die ähnlichsten, 20 % = breiter">
           <Select value={ratio} onChange={setRatio} options={['1', '2', '3', '5', '10', '15', '20'].map((v) => [v, `${v} %`] as [string, string])} />
         </Field>
       </div>
@@ -193,8 +193,8 @@ function LookalikeModal({ a, onClose, onDone }: { a: any; onClose: () => void; o
 
 // --- leads ------------------------------------------------------------------------------------------------------------
 
-const QUESTION_LABEL: Record<string, string> = { FULL_NAME: 'Name', FIRST_NAME: 'Vorname', LAST_NAME: 'Nachname', EMAIL: 'E-Mail', PHONE: 'Telefon', CITY: 'Stadt', ZIP: 'PLZ', STREET_ADDRESS: 'Straße', COMPANY_NAME: 'Firma', JOB_TITLE: 'Beruf', STATE: 'Bundesland', COUNTRY: 'Land', DOB: 'Geburtstag', GENDER: 'Geschlecht' };
-const STANDARD: [string, string][] = [['FULL_NAME', 'Vollständiger Name'], ['EMAIL', 'E-Mail'], ['PHONE', 'Telefon'], ['CITY', 'Stadt'], ['ZIP', 'PLZ'], ['COMPANY_NAME', 'Firma']];
+const QUESTION_LABEL: Record<string, string> = { FULL_NAME: 'Name', FIRST_NAME: "First name", LAST_NAME: "Last name", EMAIL: 'E-Mail', PHONE: "Phone", CITY: 'Stadt', ZIP: "Postcode", STREET_ADDRESS: "Street", COMPANY_NAME: "Company", JOB_TITLE: 'Beruf', STATE: 'Bundesland', COUNTRY: "Country", DOB: "Birthday", GENDER: 'Geschlecht' };
+const STANDARD: [string, string][] = [['FULL_NAME', 'Vollständiger Name'], ['EMAIL', 'E-Mail'], ['PHONE', "Phone"], ['CITY', 'Stadt'], ['ZIP', "Postcode"], ['COMPANY_NAME', "Company"]];
 
 export function LeadFormModal({ onClose, onCreated }: { onClose: () => void; onCreated: (f: any) => void }) {
   const [f, setF] = useState({ name: '', headline: '', description: '', privacy_url: '', thank_title: 'Danke!', thank_body: 'Wir melden uns bei dir.', thank_url: '' });
@@ -227,7 +227,7 @@ export function LeadFormModal({ onClose, onCreated }: { onClose: () => void; onC
       footer={
         <>
           <button className="btn secondary" onClick={onClose}>
-            Abbrechen
+            Cancel
           </button>
           <button className="btn" disabled={busy || !f.name.trim() || !f.privacy_url.trim() || !std.length} onClick={go}>
             {busy ? 'Legt an …' : 'Bei Meta anlegen'}
@@ -264,7 +264,7 @@ export function LeadFormModal({ onClose, onCreated }: { onClose: () => void; onC
         </Field>
         <h3>Danke-Seite</h3>
         <div className="grid2">
-          <Field label="Titel">
+          <Field label="Title">
             <Input value={f.thank_title} onChange={(v) => set('thank_title', v)} maxLength={60} />
           </Field>
           <Field label="Link (optional)">
@@ -315,11 +315,11 @@ export function AdsLeads() {
         ) : (
           <>
             <p className="small">
-              Seite: <strong>{s.page.name || s.page.id}</strong>
+              Page: <strong>{s.page.name || s.page.id}</strong>
               {!s.page_token && <span style={{ color: 'var(--red)' }}> · kein Seiten-Zugriff – neu verbinden mit „Lead-Formulare“</span>}
               {s.polled_at && <span className="muted"> · zuletzt abgeholt {dt(s.polled_at)}</span>}
             </p>
-            <Field label="Tags für neue Leads" hint="Lösen auch „Tag hinzugefügt“-Automationen aus">
+            <Field label="Tags for new leads" hint="Lösen auch „Tag hinzugefügt“-Automationen aus">
               <TagInput value={tags ?? s.tags} onChange={setTags} placeholder="Tag + Enter" />
             </Field>
             <div className="actions">
@@ -329,14 +329,14 @@ export function AdsLeads() {
                 </button>
               ) : (
                 <>
-                  <button className="btn secondary" disabled={busy || !tags} onClick={() => run(() => api.put('/api/ads/leads/settings', { tags }), 'Gespeichert')}>
+                  <button className="btn secondary" disabled={busy || !tags} onClick={() => run(() => api.put('/api/ads/leads/settings', { tags }), "Saved")}>
                     Tags speichern
                   </button>
                   <button className="btn secondary" disabled={busy} onClick={() => run(() => api.post('/api/ads/leads/poll', {}), 'Abgeholt')}>
                     <Icon name="refresh" /> Jetzt abholen
                   </button>
                   <button className="btn ghost" disabled={busy} onClick={() => confirmAsk('Lead-Import ausschalten?') && run(() => api.post('/api/ads/leads/disable', {}), 'Ausgeschaltet')}>
-                    Ausschalten
+                    Turn off
                   </button>
                 </>
               )}
@@ -355,7 +355,7 @@ export function AdsLeads() {
         <div className="row" style={{ justifyContent: 'space-between', alignItems: 'center' }}>
           <h2 style={{ margin: 0 }}>Sofortformulare</h2>
           <button className="btn" disabled={!s?.page_token} onClick={() => setNewForm(true)}>
-            + Formular
+            + Form
           </button>
         </div>
         {(forms.data ?? []).length === 0 ? (
@@ -365,9 +365,9 @@ export function AdsLeads() {
             <table className="t">
               <thead>
                 <tr>
-                  <th>Formular</th>
+                  <th>Form</th>
                   <th>Fragen</th>
-                  <th>Angelegt</th>
+                  <th>Created</th>
                   <th />
                 </tr>
               </thead>
@@ -380,8 +380,8 @@ export function AdsLeads() {
                     <td className="muted">{(f.spec?.questions ?? []).map((q: any) => (typeof q === 'string' ? QUESTION_LABEL[q] ?? q : q.label)).join(', ')}</td>
                     <td className="muted">{dt(f.created_at)}</td>
                     <td className="ads-actions">
-                      <button className="btn small ghost" onClick={async () => confirmAsk(`Formular „${f.name}“ archivieren?`) && (await act(() => api.del(`/api/ads/leadforms/${f.id}`), 'Archiviert'), forms.reload())}>
-                        Archivieren
+                      <button className="btn small ghost" onClick={async () => confirmAsk(`Formular „${f.name}“ archivieren?`) && (await act(() => api.del(`/api/ads/leadforms/${f.id}`), "Archived"), forms.reload())}>
+                        Archive
                       </button>
                     </td>
                   </tr>
@@ -399,9 +399,9 @@ export function AdsLeads() {
             <table className="t">
               <thead>
                 <tr>
-                  <th>Zeit</th>
-                  <th>Kontakt</th>
-                  <th>Kampagne</th>
+                  <th>Time</th>
+                  <th>Contact</th>
+                  <th>Campaign</th>
                   <th>Status</th>
                 </tr>
               </thead>
@@ -409,10 +409,10 @@ export function AdsLeads() {
                 {leads.data!.slice(0, 20).map((l) => (
                   <tr key={l.leadgen_id}>
                     <td className="muted">{dt(l.created_at)}</td>
-                    <td>{l.contact_id ? <Link to={`contacts/${l.contact_id}`}>{[l.first_name, l.last_name].filter(Boolean).join(' ') || l.email || 'Kontakt'}</Link> : '–'}</td>
+                    <td>{l.contact_id ? <Link to={`contacts/${l.contact_id}`}>{[l.first_name, l.last_name].filter(Boolean).join(' ') || l.email || "Contact"}</Link> : '–'}</td>
                     <td className="muted">{l.campaign_name || '–'}</td>
                     <td>
-                      <Badge tone={l.status === 'imported' ? 'green' : l.status === 'failed' ? 'red' : 'gray'}>{l.status === 'imported' ? 'importiert' : l.status === 'failed' ? 'Fehler' : 'übersprungen'}</Badge>
+                      <Badge tone={l.status === 'imported' ? 'green' : l.status === 'failed' ? 'red' : 'gray'}>{l.status === 'imported' ? 'importiert' : l.status === 'failed' ? "Error" : 'übersprungen'}</Badge>
                       {l.error && <span className="muted small"> {l.error}</span>}
                     </td>
                   </tr>

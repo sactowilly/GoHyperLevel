@@ -375,7 +375,7 @@ describe('generating through the API', () => {
     };
     const r = await t.api.post('/api/workflow-ai/generate', { prompt: 'Irgendein Workflow bitte.' });
     expect(r.status).toBe(409);
-    expect(r.data.error).toContain('API-Schlüssel');
+    expect(r.data.error).toContain("API key");
     expect(calls).toBe(1);
     t.app.services.aiRun = async (input: any) => {
       asked.push(input);

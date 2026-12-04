@@ -90,7 +90,7 @@ export const windowExpired = (openedAt: number, t: number, windowMs: number, hea
 export const MAX_TURN_MS = 30_000;
 
 /** "Danke Max", "stopp", "das war's", "thanks, that's all" … – the person ends the conversation (`name` = the assistant's). Pure. */
-export function isEndPhrase(text: string, name = 'Assistent'): boolean {
+export function isEndPhrase(text: string, name = "Assistant"): boolean {
   const n = name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
   const t = text
     .trim()

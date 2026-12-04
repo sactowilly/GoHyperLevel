@@ -61,7 +61,7 @@ export const elevenlabsAdapter: Adapter = {
       return { status: 'done', outputs: [{ data: r.body, mime: 'audio/mpeg' }] };
     }
     if (ctx.capability === 'stt') {
-      if (!ctx.input.audio) throw new ProviderError('Bitte eine Audio- oder Videodatei angeben');
+      if (!ctx.input.audio) throw new ProviderError("Please give an audio or video file");
       const f = await ctx.bytes(ctx.input.audio, MAX_INPUT_BYTES);
       const form = multipart({ model_id: ctx.model || 'scribe_v2', language_code: ctx.input.language, file: { filename: ctx.input.audio.name || 'audio', contentType: f.mime, data: f.data }, ...Object.fromEntries(Object.entries(p).map(([k, v]) => [k, typeof v === 'object' ? JSON.stringify(v) : (v as any)])) });
       const r = await ctx.fetch(`${base}/v1/speech-to-text`, { method: 'POST', headers: { ...headers, 'content-type': form.contentType }, body: form.body, timeoutMs: 300_000 });

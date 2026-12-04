@@ -14,14 +14,14 @@ const ASKED = (t: string) => !['heading', 'page_break', 'hidden', 'calculator'].
 // German labels (message ids of the forms catalog), shown through t()
 export const RULE_OPS: [string, string][] = [
   ['eq', 'ist'],
-  ['neq', 'ist nicht'],
+  ['neq', "is not"],
   ['contains', 'enthält'],
-  ['gt', 'ist größer als'],
-  ['gte', 'ist mindestens'],
-  ['lt', 'ist kleiner als'],
-  ['lte', 'ist höchstens'],
-  ['filled', 'ist ausgefüllt'],
-  ['empty', 'ist leer'],
+  ['gt', "is greater than"],
+  ['gte', "is at least"],
+  ['lt', "is less than"],
+  ['lte', "is at most"],
+  ['filled', "is filled in"],
+  ['empty', "is empty"],
 ];
 const NO_VALUE = ['filled', 'empty'];
 

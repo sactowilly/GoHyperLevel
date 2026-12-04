@@ -1,5 +1,3 @@
-**English** · [Deutsch](saas.de.md)
-
 # SaaS mode: selling sub-accounts to your own customers
 
 Like GoHighLevel's SaaS Configurator: you create **plans** (price, trial, areas, limits), customers book them themselves through a **sign-up page** in your white label and pay by **Stripe subscription** into your own Stripe account. After payment, a sub-account is created automatically from a snapshot, the customer gets their login and lands directly in their account. All under **Agency → SaaS**.

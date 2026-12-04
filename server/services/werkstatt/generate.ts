@@ -19,7 +19,7 @@ const strList = { type: 'array', items: str };
 // --- the plugin authoring guide (also the base of docs/werkstatt.md) -----------------------------------------
 
 export const AUTHORING_GUIDE = `# So sind ${NAMES.plugins} aufgebaut
-Ein Plugin besteht aus einem Manifest, optional einer Oberfläche (HTML-Fragment mit <style> und <script>) und optional Server-Logik (für Aktionen in Automationen und geplante Jobs).
+Ein Plugin besteht aus einem Manifest, optional einer Oberfläche (HTML-Fragment mit <style> and <script>) und optional Server-Logik (für Aktionen in Automationen und geplante Jobs).
 
 ## Manifest
 - name, slug (a-z0-9-), icon (Name eines Lucide-Symbols, z. B. gift, sparkles, traffic-cone, chart-bar, calendar, users, star), description (ein bis zwei Sätze), category (${CATEGORIES.map(([k]) => k).join(' | ')}).
@@ -108,7 +108,7 @@ const json = (raw: string, what: string): unknown => {
   try {
     return JSON.parse(String(raw ?? '').trim());
   } catch {
-    throw bad(`${what} ist kein gültiges JSON.`);
+    throw bad(`${what} is not valid JSON.`);
   }
 };
 const isObj = (v: unknown): v is Record<string, any> => !!v && typeof v === 'object' && !Array.isArray(v);
@@ -117,19 +117,19 @@ const text = (v: unknown, max: number) => String(v ?? '').trim().slice(0, max);
 export function parsePlan(raw: string): Parsed<ParsedPlan> {
   try {
     const v = json(raw, 'Der Plan');
-    if (!isObj(v)) throw bad('Der Plan ist kein Objekt.');
+    if (!isObj(v)) throw bad("The plan is not an object.");
     const stage = v.stage === 2 ? 2 : v.stage === 1 ? 1 : 0;
-    if (!stage) throw bad('Stufe fehlt (1 oder 2).');
+    if (!stage) throw bad("Level is missing (1 or 2).");
     const out: ParsedPlan = { stage, title: text(v.title, 120) || 'Neuer Bauplan', summary: text(v.summary, 1200), rationale: text(v.rationale, 800), steps: [], notes: (Array.isArray(v.notes) ? v.notes : []).map((n) => text(n, 300)).filter(Boolean).slice(0, 10) };
-    if (!out.summary) throw bad('Die Zusammenfassung fehlt.');
+    if (!out.summary) throw bad("The summary is missing.");
     if (stage === 1) {
       const steps = Array.isArray(v.steps) ? v.steps.slice(0, 12) : [];
-      if (!steps.length) throw bad('Stufe 1 braucht mindestens einen Schritt.');
+      if (!steps.length) throw bad("Level 1 needs at least one step.");
       out.steps = steps.map((s: any, i: number) => {
         try {
           return checkStep({ block: s?.block, title: s?.title, params: json(String(s?.params_json ?? '{}'), `params_json von Schritt ${i + 1}`) });
         } catch (e) {
-          throw bad(`Schritt ${i + 1}: ${(e as Error).message}`);
+          throw bad(`Step ${i + 1}: ${(e as Error).message}`);
         }
       });
     } else {
@@ -215,7 +215,7 @@ export function normalizeUi(html: string): string {
 export function parsePluginOutput(raw: string, version: string, keep?: { slug?: string }): Parsed<PluginDraft> {
   try {
     const v = json(raw, 'Das Plugin');
-    if (!isObj(v) || !isObj(v.manifest)) throw bad('Manifest fehlt.');
+    if (!isObj(v) || !isObj(v.manifest)) throw bad("Manifest is missing.");
     const m = v.manifest;
     const entries: Record<string, unknown> = {};
     if (text(m.page_title, 60)) entries.page = { title: text(m.page_title, 40) };
@@ -231,7 +231,7 @@ export function parsePluginOutput(raw: string, version: string, keep?: { slug?: 
     if (stepsRaw) steps = json(stepsRaw, 'steps_json');
     if (parsed.manifest.server?.mode === 'declarative') {
       const chk = validateSteps(steps, parsed.manifest);
-      if (chk.errors.length) throw bad(`Schritte: ${chk.errors.slice(0, 4).join(' ')}`);
+      if (chk.errors.length) throw bad(`Steps: ${chk.errors.slice(0, 4).join(' ')}`);
     }
     return { ok: true, value: { manifest: parsed.manifest, ui_html: normalizeUi(String(v.ui_html ?? '')), server_js: String(v.server_js ?? '').trim(), steps, changelog: text(v.changelog, 300), notes: arr(v.notes).map((n) => text(n, 300)).filter(Boolean).slice(0, 10) } };
   } catch (e) {
@@ -297,7 +297,7 @@ export interface Review {
 export function parseReview(raw: string): Parsed<Review> {
   try {
     const v = json(raw, 'Die Prüfung');
-    if (!isObj(v) || !['pass', 'warn', 'fail'].includes(v.verdict)) throw bad('Urteil fehlt.');
+    if (!isObj(v) || !['pass', 'warn', 'fail'].includes(v.verdict)) throw bad("Verdict is missing.");
     const byId = new Map<string, any>(arr(v.checks).map((c: any) => [String(c?.id), c]));
     const checks = REVIEW_CHECKS.map(([id, label]) => {
       const c = byId.get(id);
@@ -320,7 +320,7 @@ export const SPEC_SCHEMA = { type: 'object', additionalProperties: false, requir
 export function parseSpec(raw: string): Parsed<{ title: string; spec: string }> {
   try {
     const v = json(raw, 'Die Spezifikation');
-    if (!isObj(v) || !text(v.spec_markdown, 100_000)) throw bad('Spezifikation fehlt.');
+    if (!isObj(v) || !text(v.spec_markdown, 100_000)) throw bad("Specification is missing.");
     return { ok: true, value: { title: text(v.title, 150) || 'Kernfeature', spec: text(v.spec_markdown, 30_000) } };
   } catch (e) {
     return { ok: false, error: (e as Error).message };

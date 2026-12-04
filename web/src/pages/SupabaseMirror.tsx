@@ -12,10 +12,10 @@ export function SupabaseMirror() {
   if (!s.data) return <Spinner />;
   const v = s.data;
   const st = v.state ?? {};
-  const save = async (patch: any) => (await act(() => api.patch('/api/agency/supabase', patch), 'Gespeichert')) && (setKey(''), setUrl(null), s.reload());
+  const save = async (patch: any) => (await act(() => api.patch('/api/agency/supabase', patch), "Saved")) && (setKey(''), setUrl(null), s.reload());
   return (
     <div className="card" data-tour="supabase">
-      <h2>Supabase-Spiegel <SignupLink id="supabase" /></h2>
+      <h2>Supabase mirror <SignupLink id="supabase" /></h2>
       <p className="muted small">
         Projekte, Kontakte, Deals, Aufgaben, Rechnungen und Dokumente laufend in deine Supabase (Tabellen <code>ghl_*</code>), damit andere Projekte und der Supabase-MCP darauf zugreifen. Alle 10 Minuten Änderungen, nachts alles inkl. Löschungen.
       </p>
@@ -41,7 +41,7 @@ export function SupabaseMirror() {
       </p>
       {st.last_run && (
         <p className="small">
-          {st.last_error ? <Badge tone="red">Fehler</Badge> : <Badge tone="green">ok</Badge>} Letzter Abgleich {ago(st.last_run)}
+          {st.last_error ? <Badge tone="red">Error</Badge> : <Badge tone="green">ok</Badge>} Letzter Abgleich {ago(st.last_run)}
           {st.last_full ? ` · komplett ${ago(st.last_full)}` : ''}
           {st.last_error ? <span style={{ color: 'var(--red)' }}> · {st.last_error}</span> : ''}
           {st.counts && !st.last_error && (

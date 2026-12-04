@@ -141,7 +141,7 @@ const or = (v: string, what: string, missing: string[], label = what) => {
   if (!missing.includes(label)) missing.push(label);
   return TODO(what);
 };
-const addr = (p: LegalProfile, missing: string[]) => [or(p.street, 'Straße und Hausnummer', missing), `${or(p.zip, 'PLZ', missing)} ${or(p.city, 'Ort', missing)}`, p.country].join('\n');
+const addr = (p: LegalProfile, missing: string[]) => [or(p.street, 'Straße und Hausnummer', missing), `${or(p.zip, "Postcode", missing)} ${or(p.city, 'Ort', missing)}`, p.country].join('\n');
 const dateDe = (at: Date) => new Intl.DateTimeFormat('de-DE', { day: '2-digit', month: '2-digit', year: 'numeric', timeZone: 'Europe/Berlin' }).format(at);
 
 // --- Impressum ----------------------------------------------------------------------------------------------------------------
@@ -150,11 +150,11 @@ export function impressum(p: LegalProfile, now = new Date()): LegalDoc {
   const missing: string[] = [];
   const reg = REGISTERED.includes(p.form);
   const sections: Section[] = [];
-  sections.push({ heading: 'Angaben gemäß § 5 DDG', body: `**${or(p.company, 'Firmenname mit Rechtsform', missing, 'Firmenname')}**\n${addr(p, missing)}` });
+  sections.push({ heading: 'Angaben gemäß § 5 DDG', body: `**${or(p.company, 'Firmenname mit Rechtsform', missing, "Company name")}**\n${addr(p, missing)}` });
   if (p.form === 'einzel' || p.form === 'gbr' || p.form === 'freiberuf' || p.form === 'sonstige' || p.owner) sections.push({ heading: p.form === 'einzel' || p.form === 'freiberuf' ? 'Inhaber/in' : 'Vertretungsberechtigt', body: or(p.owner, 'Name der Inhaberin / des Inhabers bzw. der vertretungsberechtigten Personen', missing, 'Inhaber / Vertretung') });
   else if (reg) sections.push({ heading: 'Vertretungsberechtigt', body: or(p.owner, 'Geschäftsführer/in bzw. Vorstand', missing, 'Inhaber / Vertretung') });
   const contact = [`E-Mail: ${or(p.email, 'E-Mail-Adresse', missing, 'E-Mail')}`, p.phone ? `Telefon: ${p.phone}` : '', p.website ? `Website: ${p.website}` : ''].filter(Boolean).join('\n');
-  sections.push({ heading: 'Kontakt', body: contact });
+  sections.push({ heading: "Contact", body: contact });
   if (reg || p.register_no || p.register_court) {
     sections.push({ heading: p.form === 'verein' ? 'Vereinsregister' : 'Registereintrag', body: `Registergericht: ${or(p.register_court, 'Registergericht', missing)}\nRegisternummer: ${or(p.register_no, 'Registernummer', missing)}` });
   }
@@ -184,7 +184,7 @@ export function impressum(p: LegalProfile, now = new Date()): LegalDoc {
     heading: 'Urheberrecht',
     body: 'Die durch uns erstellten Inhalte und Werke auf diesen Seiten unterliegen dem deutschen Urheberrecht. Vervielfältigung, Bearbeitung, Verbreitung und jede Art der Verwertung außerhalb der Grenzen des Urheberrechts bedürfen der schriftlichen Zustimmung. Soweit Inhalte nicht von uns erstellt wurden, werden die Urheberrechte Dritter beachtet; sollten Sie trotzdem auf eine Urheberrechtsverletzung aufmerksam werden, bitten wir um einen Hinweis.',
   });
-  return { kind: 'impressum', title: 'Impressum', subtitle: `Stand: ${dateDe(now)}`, sections, missing, notice: LEGAL_NOTICE, services: [] };
+  return { kind: 'impressum', title: "Imprint", subtitle: `Stand: ${dateDe(now)}`, sections, missing, notice: LEGAL_NOTICE, services: [] };
 }
 
 // --- services the privacy policy talks about ----------------------------------------------------------------------------------
@@ -232,21 +232,21 @@ export const SERVICES: { id: string; label: string; on: (f: Facts) => boolean }[
   { id: 'forms', label: 'Kontaktformulare & Anfragen', on: (f) => f.forms },
   { id: 'newsletter', label: 'Newsletter / E-Mail-Marketing', on: (f) => f.newsletter },
   { id: 'email', label: 'E-Mail-Versand über Dienstleister', on: (f) => !!f.email_provider && f.email_provider !== 'smtp' && f.email_provider !== 'log' },
-  { id: 'sms', label: 'SMS-Versand', on: (f) => !!f.sms_provider && f.sms_provider !== 'log' },
+  { id: 'sms', label: "Sending SMS", on: (f) => !!f.sms_provider && f.sms_provider !== 'log' },
   { id: 'whatsapp', label: 'WhatsApp / Facebook Messenger / Instagram (Meta)', on: (f) => f.whatsapp },
   { id: 'stripe', label: 'Zahlungen über Stripe', on: (f) => f.stripe },
   { id: 'invoices', label: 'Rechnungen & Buchhaltung', on: (f) => f.invoices },
   { id: 'calendars', label: 'Online-Terminbuchung', on: (f) => f.calendars },
   { id: 'calendar_sync', label: 'Kalender-Abgleich (Google / Microsoft)', on: (f) => f.calendar_sync.length > 0 },
-  { id: 'webinars', label: 'Webinare', on: (f) => f.webinars },
-  { id: 'chat', label: 'Live-Chat', on: (f) => f.chat },
+  { id: 'webinars', label: "Webinars", on: (f) => f.webinars },
+  { id: 'chat', label: "Live chat", on: (f) => f.chat },
   { id: 'community', label: 'Community & Mitgliederbereich', on: (f) => f.community || f.courses },
   { id: 'telephony', label: 'Telefonie (Twilio)', on: (f) => f.telephony },
-  { id: 'voice_ai', label: 'KI-Telefonagent', on: (f) => f.voice_ai },
+  { id: 'voice_ai', label: "AI phone agent", on: (f) => f.voice_ai },
   { id: 'ai', label: 'KI-Funktionen (Texte, Assistent)', on: (f) => !!f.ai_provider },
   { id: 'tickets', label: 'Support / Tickets', on: (f) => f.tickets },
   { id: 'affiliates', label: 'Partnerprogramm', on: (f) => f.affiliates },
-  { id: 'google_reviews', label: 'Google-Bewertungen', on: (f) => f.google_reviews },
+  { id: 'google_reviews', label: "Google reviews", on: (f) => f.google_reviews },
   { id: 'attribution', label: 'Eigene Herkunftsmessung (Cookie, ohne Drittanbieter)', on: (f) => f.attribution },
   { id: 'cmp', label: 'Cookie-Banner / Einwilligungsverwaltung', on: (f) => f.cmp },
   { id: 'hr', label: 'Beschäftigtendaten (Personal)', on: (f) => f.employees },
@@ -290,7 +290,7 @@ export function datenschutz(p: LegalProfile, f: Facts, now = new Date()): LegalD
   const on = new Set(activeServices(f, p.overrides));
   const has = (id: string) => on.has(id);
   const S: Section[] = [];
-  const controller = [`**${or(p.company, 'Firmenname', missing, 'Firmenname')}**`, addr(p, missing), `E-Mail: ${or(p.email, 'E-Mail-Adresse', missing, 'E-Mail')}`, p.phone ? `Telefon: ${p.phone}` : ''].filter(Boolean).join('\n');
+  const controller = [`**${or(p.company, "Company name", missing, "Company name")}**`, addr(p, missing), `E-Mail: ${or(p.email, 'E-Mail-Adresse', missing, 'E-Mail')}`, p.phone ? `Telefon: ${p.phone}` : ''].filter(Boolean).join('\n');
 
   S.push({ heading: '1. Verantwortlicher', body: `Verantwortlich für die Datenverarbeitung auf dieser Website und in unseren Diensten ist:\n\n${controller}${p.dpo_name || p.dpo_email ? `\n\nDatenschutzbeauftragte/r: ${[p.dpo_name, p.dpo_email].filter(Boolean).join(', ')}` : ''}` });
   S.push({
@@ -326,10 +326,10 @@ export function datenschutz(p: LegalProfile, f: Facts, now = new Date()): LegalD
     });
   }
   if (has('email')) {
-    S.push({ heading: 'E-Mail-Versand', body: `Für den Versand von E-Mails nutzen wir den Dienstleister ${providerName(f.email_provider)}. Dabei werden E-Mail-Adresse und Inhalt der Nachricht an den Dienstleister übermittelt. Mit dem Dienstleister besteht ein Vertrag zur Auftragsverarbeitung (Art. 28 DSGVO); bei Übermittlungen in Drittländer stützen wir uns auf Standardvertragsklauseln bzw. den Angemessenheitsbeschluss (EU-US Data Privacy Framework).` });
+    S.push({ heading: "Sending email", body: `Für den Versand von E-Mails nutzen wir den Dienstleister ${providerName(f.email_provider)}. Dabei werden E-Mail-Adresse und Inhalt der Nachricht an den Dienstleister übermittelt. Mit dem Dienstleister besteht ein Vertrag zur Auftragsverarbeitung (Art. 28 DSGVO); bei Übermittlungen in Drittländer stützen wir uns auf Standardvertragsklauseln bzw. den Angemessenheitsbeschluss (EU-US Data Privacy Framework).` });
   }
   if (has('sms')) {
-    S.push({ heading: 'SMS-Versand', body: `SMS-Nachrichten versenden wir über ${providerName(f.sms_provider || 'unseren SMS-Dienstleister')}. Übermittelt werden Ihre Telefonnummer und der Nachrichtentext. SMS mit Werbeinhalt senden wir nur mit Ihrer Einwilligung (Art. 6 Abs. 1 lit. a DSGVO, § 7 UWG); Service-Nachrichten (z. B. Terminerinnerungen) auf Grundlage von Art. 6 Abs. 1 lit. b DSGVO. Sie können jederzeit mit „STOP“ antworten.` });
+    S.push({ heading: "Sending SMS", body: `SMS-Nachrichten versenden wir über ${providerName(f.sms_provider || 'unseren SMS-Dienstleister')}. Übermittelt werden Ihre Telefonnummer und der Nachrichtentext. SMS mit Werbeinhalt senden wir nur mit Ihrer Einwilligung (Art. 6 Abs. 1 lit. a DSGVO, § 7 UWG); Service-Nachrichten (z. B. Terminerinnerungen) auf Grundlage von Art. 6 Abs. 1 lit. b DSGVO. Sie können jederzeit mit „STOP“ antworten.` });
   }
   if (has('whatsapp')) {
     S.push({ heading: 'WhatsApp, Messenger und Instagram', body: 'Wenn Sie uns über WhatsApp, den Facebook Messenger oder Instagram schreiben oder wir Ihnen dort antworten, werden die Nachrichten über die Plattformen der Meta Platforms Ireland Limited (Merrion Road, Dublin 4, Irland) übertragen. Wir erhalten Ihren Profilnamen, Ihre Telefonnummer bzw. Nutzer-ID und den Nachrichteninhalt und speichern sie in unserem Kundenverwaltungssystem (Art. 6 Abs. 1 lit. b bzw. f DSGVO). Werbliche WhatsApp-Nachrichten (Vorlagen) senden wir nur mit Ihrer Einwilligung. Es gelten zusätzlich die Datenschutzhinweise von Meta.' });
@@ -348,19 +348,19 @@ export function datenschutz(p: LegalProfile, f: Facts, now = new Date()): LegalD
     S.push({ heading: 'Kalender-Abgleich', body: `Damit gebuchte Termine in unserem Kalender erscheinen und Ihre Verfügbarkeit stimmt, gleichen wir unsere Termine mit ${names.join(' und ') || 'einem externen Kalenderdienst'} ab. Übertragen werden Termindaten (Zeit, Titel, ggf. Teilnehmer). Rechtsgrundlage ist Art. 6 Abs. 1 lit. b und f DSGVO.` });
   }
   if (has('webinars')) {
-    S.push({ heading: 'Webinare', body: `Für die Anmeldung zu unseren Webinaren verarbeiten wir Name, E-Mail-Adresse (optional Telefonnummer), den gewählten Termin und Ihre Zeitzone, um Ihnen den Zugang, Erinnerungen und ggf. die Aufzeichnung zu senden (Art. 6 Abs. 1 lit. b DSGVO; für die Erinnerung per SMS Ihre Einwilligung). Während des Webinars erfassen wir Anwesenheit und Sehdauer, Ihre Fragen und Abstimmungen, um das Webinar durchzuführen und auszuwerten (Art. 6 Abs. 1 lit. f DSGVO).${f.video_hosts.length ? ` Das Video wird über ${f.video_hosts.map((h) => (h === 'youtube' ? 'YouTube' : h === 'vimeo' ? 'Vimeo' : h)).join(' bzw. ')} eingebunden (siehe unten).` : ' Das Video wird von unserem eigenen Server ausgeliefert; es werden keine Daten an Dritte übertragen.'}` });
+    S.push({ heading: "Webinars", body: `Für die Anmeldung zu unseren Webinaren verarbeiten wir Name, E-Mail-Adresse (optional Telefonnummer), den gewählten Termin und Ihre Zeitzone, um Ihnen den Zugang, Erinnerungen und ggf. die Aufzeichnung zu senden (Art. 6 Abs. 1 lit. b DSGVO; für die Erinnerung per SMS Ihre Einwilligung). Während des Webinars erfassen wir Anwesenheit und Sehdauer, Ihre Fragen und Abstimmungen, um das Webinar durchzuführen und auszuwerten (Art. 6 Abs. 1 lit. f DSGVO).${f.video_hosts.length ? ` Das Video wird über ${f.video_hosts.map((h) => (h === 'youtube' ? 'YouTube' : h === 'vimeo' ? 'Vimeo' : h)).join(' bzw. ')} eingebunden (siehe unten).` : ' Das Video wird von unserem eigenen Server ausgeliefert; es werden keine Daten an Dritte übertragen.'}` });
   }
   if (has('chat')) {
-    S.push({ heading: 'Live-Chat', body: 'Wenn Sie den Chat auf unserer Website nutzen, speichern wir Ihre Nachrichten, ggf. Ihren Namen und Ihre E-Mail-Adresse und die aufgerufene Seite, um Ihre Fragen zu beantworten (Art. 6 Abs. 1 lit. b bzw. f DSGVO). Der Chat wird von unserem eigenen System bereitgestellt. Die Nachrichten löschen wir, wenn die Anfrage erledigt ist.' });
+    S.push({ heading: "Live chat", body: 'Wenn Sie den Chat auf unserer Website nutzen, speichern wir Ihre Nachrichten, ggf. Ihren Namen und Ihre E-Mail-Adresse und die aufgerufene Seite, um Ihre Fragen zu beantworten (Art. 6 Abs. 1 lit. b bzw. f DSGVO). Der Chat wird von unserem eigenen System bereitgestellt. Die Nachrichten löschen wir, wenn die Anfrage erledigt ist.' });
   }
   if (has('community')) {
     S.push({ heading: 'Community, Kurse und Mitgliederbereich', body: 'Für den Zugang zu Kursen und zur Community verarbeiten wir Name, E-Mail-Adresse, Ihre Beiträge, Kommentare, Fortschritte und Aktivitäten (Art. 6 Abs. 1 lit. b DSGVO). Der Login erfolgt über einen Link per E-Mail; dazu setzen wir ein technisch erforderliches Sitzungs-Cookie. Beiträge sind für andere Mitglieder der jeweiligen Gruppe sichtbar. Sie können Ihr Konto jederzeit löschen lassen.' });
   }
   if (has('telephony')) {
-    S.push({ heading: 'Telefonie', body: `Telefonate und Anrufe über unser System werden über Twilio (Twilio Inc., USA bzw. Twilio Ireland Limited, Dublin) vermittelt. Dabei werden Rufnummern, Zeitpunkt und Dauer verarbeitet; Aufzeichnungen erfolgen nur nach vorheriger Ansage und Ihrer Einwilligung (Art. 6 Abs. 1 lit. a, b DSGVO). Mit Twilio besteht ein Auftragsverarbeitungsvertrag; Drittlandübermittlungen sichern Standardvertragsklauseln bzw. das EU-US Data Privacy Framework.` });
+    S.push({ heading: "Telephony", body: `Telefonate und Anrufe über unser System werden über Twilio (Twilio Inc., USA bzw. Twilio Ireland Limited, Dublin) vermittelt. Dabei werden Rufnummern, Zeitpunkt und Dauer verarbeitet; Aufzeichnungen erfolgen nur nach vorheriger Ansage und Ihrer Einwilligung (Art. 6 Abs. 1 lit. a, b DSGVO). Mit Twilio besteht ein Auftragsverarbeitungsvertrag; Drittlandübermittlungen sichern Standardvertragsklauseln bzw. das EU-US Data Privacy Framework.` });
   }
   if (has('voice_ai')) {
-    S.push({ heading: 'KI-Telefonagent', body: 'Unser Telefonagent beantwortet Anrufe mit Hilfe künstlicher Intelligenz. Sie werden zu Beginn des Gesprächs darauf hingewiesen, dass Sie mit einer KI sprechen. Das Gespräch wird dazu in Text umgewandelt und von einem KI-Anbieter verarbeitet (siehe KI-Funktionen); eine Aufzeichnung erfolgt nur nach ausdrücklichem Hinweis (Art. 6 Abs. 1 lit. a bzw. f DSGVO). Auf Wunsch verbinden wir Sie mit einem Menschen.' });
+    S.push({ heading: "AI phone agent", body: 'Unser Telefonagent beantwortet Anrufe mit Hilfe künstlicher Intelligenz. Sie werden zu Beginn des Gesprächs darauf hingewiesen, dass Sie mit einer KI sprechen. Das Gespräch wird dazu in Text umgewandelt und von einem KI-Anbieter verarbeitet (siehe KI-Funktionen); eine Aufzeichnung erfolgt nur nach ausdrücklichem Hinweis (Art. 6 Abs. 1 lit. a bzw. f DSGVO). Auf Wunsch verbinden wir Sie mit einem Menschen.' });
   }
   if (has('ai')) {
     S.push({ heading: 'KI-Funktionen', body: `Wir nutzen KI-Funktionen (z. B. Antwortvorschläge, Zusammenfassungen, Texthilfe) auf Basis von ${f.ai_provider ? providerNameAi(f.ai_provider) : TODO('KI-Anbieter')}. Dabei können Inhalte von Nachrichten oder Anfragen an den Anbieter übermittelt werden (Art. 6 Abs. 1 lit. b bzw. f DSGVO). Entscheidungen mit rechtlicher Wirkung treffen wir nicht allein automatisiert. Mit dem Anbieter besteht ein Vertrag zur Auftragsverarbeitung; Drittlandübermittlungen stützen sich auf Standardvertragsklauseln.` });
@@ -372,7 +372,7 @@ export function datenschutz(p: LegalProfile, f: Facts, now = new Date()): LegalD
     S.push({ heading: 'Partnerprogramm', body: 'Wenn Sie über einen Partnerlink zu uns gelangen, ordnen wir den Besuch bzw. Kauf dem Partner zu, damit seine Provision berechnet werden kann (Art. 6 Abs. 1 lit. f DSGVO). Dabei wird der Partnercode gespeichert; ein Cookie wird nur mit Ihrer Einwilligung gesetzt. Dem Partner geben wir keine personenbezogenen Daten weiter.' });
   }
   if (has('google_reviews')) {
-    S.push({ heading: 'Google-Bewertungen', body: 'Bewertungen, die Sie bei Google über uns abgeben, rufen wir über die Google-Schnittstelle (Google Business Profile / Places API) ab und zeigen sie ggf. an. Wir verarbeiten Name, Bewertungstext und -datum (Art. 6 Abs. 1 lit. f DSGVO). Google Ireland Limited, Gordon House, Barrow Street, Dublin 4, Irland.' });
+    S.push({ heading: "Google reviews", body: 'Bewertungen, die Sie bei Google über uns abgeben, rufen wir über die Google-Schnittstelle (Google Business Profile / Places API) ab und zeigen sie ggf. an. Wir verarbeiten Name, Bewertungstext und -datum (Art. 6 Abs. 1 lit. f DSGVO). Google Ireland Limited, Gordon House, Barrow Street, Dublin 4, Irland.' });
   }
   if (has('hr')) {
     S.push({ heading: 'Beschäftigtendaten', body: 'Für das Beschäftigungsverhältnis verarbeiten wir Stammdaten, Abwesenheiten, Arbeitszeiten und Unterlagen unserer Mitarbeitenden (§ 26 BDSG, Art. 6 Abs. 1 lit. b DSGVO). Sie werden gesondert informiert; diese Daten sind für Besucher dieser Website nicht relevant. Bitte streichen, wenn keine eigene Mitarbeiterinformation gewünscht ist.' });
@@ -473,9 +473,9 @@ export function avv(p: LegalProfile, input: Partial<AvvInput>, f: Facts, now = n
 
 function defaultSubprocessors(p: LegalProfile, f: Facts, on: Set<string>): { name: string; task: string; place: string }[] {
   const out: { name: string; task: string; place: string }[] = [{ name: p.hosting || TODO('Hosting-Anbieter'), task: 'Hosting, Betrieb der Server und Datensicherung', place: 'EU/EWR' }];
-  if (on.has('email')) out.push({ name: providerName(f.email_provider), task: 'E-Mail-Versand', place: 'siehe Anbieter' });
-  if (on.has('sms')) out.push({ name: providerName(f.sms_provider), task: 'SMS-Versand', place: 'siehe Anbieter' });
-  if (on.has('telephony')) out.push({ name: 'Twilio', task: 'Telefonie', place: 'EU/USA (DPF/SCC)' });
+  if (on.has('email')) out.push({ name: providerName(f.email_provider), task: "Sending email", place: 'siehe Anbieter' });
+  if (on.has('sms')) out.push({ name: providerName(f.sms_provider), task: "Sending SMS", place: 'siehe Anbieter' });
+  if (on.has('telephony')) out.push({ name: 'Twilio', task: "Telephony", place: 'EU/USA (DPF/SCC)' });
   if (on.has('ai')) out.push({ name: providerNameAi(f.ai_provider), task: 'KI-Funktionen (nur wenn aktiviert)', place: 'USA (DPF/SCC)' });
   if (on.has('whatsapp')) out.push({ name: 'Meta Platforms Ireland Limited', task: 'WhatsApp-/Messenger-/Instagram-Nachrichten', place: 'Irland/USA' });
   if (on.has('calendar_sync')) out.push({ name: f.calendar_sync.includes('microsoft') ? 'Google / Microsoft' : 'Google Ireland Limited', task: 'Kalender-Abgleich', place: 'Irland' });
@@ -505,16 +505,16 @@ export function vvt(p: LegalProfile, f: Facts, now = new Date()): LegalDoc {
   if (on.has('forms')) A.push({ id: 'forms', name: 'Kontaktformulare und Anfragen', purpose: 'Bearbeitung von Anfragen', basis: 'Art. 6 Abs. 1 lit. b, f DSGVO', subjects: 'Interessenten', data: 'Name, E-Mail, Telefon, Nachricht, Formularantworten', recipients: 'Hosting-Dienstleister', third: 'nein', deletion: 'Spätestens 3 Jahre nach Erledigung' });
   if (on.has('newsletter')) A.push({ id: 'newsletter', name: 'Newsletter und E-Mail-Werbung', purpose: 'Versand von Informationen und Angeboten', basis: 'Art. 6 Abs. 1 lit. a DSGVO, § 7 UWG; Nachweis Art. 6 Abs. 1 lit. c, f i. V. m. Art. 7 Abs. 1', subjects: 'Abonnenten', data: 'E-Mail, Name, Einwilligungsnachweis (Zeit, Quelle, Text-Version, gekürzte IP, Browser-Fingerabdruck), Öffnungen/Klicks', recipients: `Hosting-Dienstleister${on.has('email') ? `, ${providerName(f.email_provider)}` : ''}`, third: on.has('email') ? 'ggf. USA (DPF/SCC)' : 'nein', deletion: 'Bis zum Widerruf; Nachweis bis 3 Jahre danach (Verjährung)' });
   if (on.has('invoices') || on.has('stripe')) A.push({ id: 'billing', name: 'Rechnungsstellung, Buchhaltung und Zahlung', purpose: 'Abrechnung, Buchführung, Zahlungsabwicklung', basis: 'Art. 6 Abs. 1 lit. b, c DSGVO', subjects: 'Kunden, Lieferanten', data: 'Name, Anschrift, Rechnungs- und Zahlungsdaten', recipients: `Steuerberatung${on.has('stripe') ? ', Stripe (Zahlungsdienstleister)' : ''}, Finanzbehörden`, third: on.has('stripe') ? 'ggf. USA (DPF/SCC)' : 'nein', deletion: 'Belege 8 Jahre, Bücher 10 Jahre (§ 147 AO)' });
-  if (on.has('calendars')) A.push({ id: 'calendars', name: 'Terminbuchung', purpose: 'Terminvereinbarung und -erinnerung', basis: 'Art. 6 Abs. 1 lit. b DSGVO', subjects: 'Kunden, Interessenten', data: 'Name, Kontaktdaten, Termin, Antworten', recipients: `Hosting-Dienstleister${on.has('calendar_sync') ? ', Kalenderanbieter (Google/Microsoft)' : ''}`, third: on.has('calendar_sync') ? 'ggf. USA' : 'nein', deletion: '3 Jahre nach dem Termin' });
-  if (on.has('webinars')) A.push({ id: 'webinars', name: 'Webinare', purpose: 'Anmeldung, Durchführung, Erinnerung, Auswertung', basis: 'Art. 6 Abs. 1 lit. a, b, f DSGVO', subjects: 'Teilnehmende', data: 'Name, E-Mail, Telefon (optional), Anwesenheit, Sehdauer, Fragen, Abstimmungen', recipients: 'Hosting-Dienstleister', third: f.video_hosts.length ? 'ggf. USA (Videoanbieter)' : 'nein', deletion: '1 Jahr nach dem Webinar bzw. Widerruf' });
+  if (on.has('calendars')) A.push({ id: 'calendars', name: "Appointment booking", purpose: 'Terminvereinbarung und -erinnerung', basis: 'Art. 6 Abs. 1 lit. b DSGVO', subjects: 'Kunden, Interessenten', data: 'Name, Kontaktdaten, Termin, Antworten', recipients: `Hosting-Dienstleister${on.has('calendar_sync') ? ', Kalenderanbieter (Google/Microsoft)' : ''}`, third: on.has('calendar_sync') ? 'ggf. USA' : 'nein', deletion: '3 Jahre nach dem Termin' });
+  if (on.has('webinars')) A.push({ id: 'webinars', name: "Webinars", purpose: 'Anmeldung, Durchführung, Erinnerung, Auswertung', basis: 'Art. 6 Abs. 1 lit. a, b, f DSGVO', subjects: 'Teilnehmende', data: 'Name, E-Mail, Telefon (optional), Anwesenheit, Sehdauer, Fragen, Abstimmungen', recipients: 'Hosting-Dienstleister', third: f.video_hosts.length ? 'ggf. USA (Videoanbieter)' : 'nein', deletion: '1 Jahr nach dem Webinar bzw. Widerruf' });
   if (on.has('community') ) A.push({ id: 'community', name: 'Kurse, Community und Mitgliederbereich', purpose: 'Bereitstellung von Zugang, Inhalten und Austausch', basis: 'Art. 6 Abs. 1 lit. b DSGVO', subjects: 'Mitglieder, Kursteilnehmende', data: 'Name, E-Mail, Beiträge, Fortschritt, Aktivität', recipients: 'Hosting-Dienstleister', third: 'nein', deletion: 'Bis zur Kündigung des Zugangs, danach 6 Monate' });
-  if (on.has('tickets')) A.push({ id: 'tickets', name: 'Support und Tickets', purpose: 'Bearbeitung von Support-Anfragen', basis: 'Art. 6 Abs. 1 lit. b, f DSGVO', subjects: 'Kunden', data: 'Name, Kontaktdaten, Nachrichten, Anhänge', recipients: 'Hosting-Dienstleister', third: 'nein', deletion: '2 Jahre nach Abschluss' });
-  if (on.has('telephony') || on.has('voice_ai')) A.push({ id: 'phone', name: 'Telefonie', purpose: 'Anrufe, Anrufprotokoll, ggf. Aufzeichnung und KI-Telefonagent', basis: 'Art. 6 Abs. 1 lit. a, b, f DSGVO', subjects: 'Anrufende, Kunden', data: 'Rufnummer, Zeit, Dauer, ggf. Aufzeichnung/Transkript', recipients: 'Twilio (Telefonanbieter)', third: 'EU/USA (DPF/SCC)', deletion: 'Aufzeichnungen nach 30 Tagen, Protokoll 1 Jahr' });
+  if (on.has('tickets')) A.push({ id: 'tickets', name: 'Support und Tickets', purpose: 'Bearbeitung von Support-Anfragen', basis: 'Art. 6 Abs. 1 lit. b, f DSGVO', subjects: "Customers", data: 'Name, Kontaktdaten, Nachrichten, Anhänge', recipients: 'Hosting-Dienstleister', third: 'nein', deletion: '2 Jahre nach Abschluss' });
+  if (on.has('telephony') || on.has('voice_ai')) A.push({ id: 'phone', name: "Telephony", purpose: 'Anrufe, Anrufprotokoll, ggf. Aufzeichnung und KI-Telefonagent', basis: 'Art. 6 Abs. 1 lit. a, b, f DSGVO', subjects: 'Anrufende, Kunden', data: 'Rufnummer, Zeit, Dauer, ggf. Aufzeichnung/Transkript', recipients: 'Twilio (Telefonanbieter)', third: 'EU/USA (DPF/SCC)', deletion: 'Aufzeichnungen nach 30 Tagen, Protokoll 1 Jahr' });
   if (on.has('attribution') || on.has('cmp') || on.has('ga')) A.push({ id: 'tracking', name: 'Reichweitenmessung und Einwilligungsverwaltung', purpose: 'Herkunftsmessung, Cookie-Einwilligung, Nachweis', basis: 'Art. 6 Abs. 1 lit. a DSGVO, § 25 TDDDG; Nachweis lit. c, f', subjects: 'Website-Besucher', data: 'Herkunftsparameter, Cookie-ID, Einwilligungsprotokoll (gekürzte IP, Browser-Fingerabdruck)', recipients: `Hosting-Dienstleister${on.has('ga') ? ', Google' : ''}${on.has('meta_pixel') ? ', Meta' : ''}`, third: on.has('ga') || on.has('meta_pixel') ? 'USA (DPF)' : 'nein', deletion: 'Cookie 90 Tage; Protokoll 3 Jahre' });
   if (on.has('ai')) A.push({ id: 'ai', name: 'KI-Funktionen', purpose: 'Antwortvorschläge, Zusammenfassungen, Texthilfe', basis: 'Art. 6 Abs. 1 lit. b, f DSGVO', subjects: 'Kunden, Interessenten', data: 'Nachrichteninhalte, Kontaktdaten im Kontext', recipients: providerNameAi(f.ai_provider), third: 'USA (DPF/SCC)', deletion: 'Beim Anbieter gemäß Vertrag (keine Speicherung zu Trainingszwecken vereinbart)' });
   if (on.has('hr')) A.push({ id: 'hr', name: 'Personalverwaltung', purpose: 'Durchführung des Beschäftigungsverhältnisses, Abwesenheiten, Zeiten', basis: '§ 26 BDSG, Art. 6 Abs. 1 lit. b, c DSGVO', subjects: 'Beschäftigte', data: 'Stammdaten, Abwesenheiten, Arbeitszeiten, Unterlagen', recipients: 'Steuerberatung/Lohnbüro, Sozialversicherungsträger', third: 'nein', deletion: 'Nach Gesetz (3–10 Jahre)' });
 
-  const head = `**Verantwortlicher:** ${or(p.company, 'Firmenname', missing, 'Firmenname')}\n${addr(p, missing)}\nE-Mail: ${or(p.email, 'E-Mail-Adresse', missing, 'E-Mail')}${p.phone ? `\nTelefon: ${p.phone}` : ''}\nVertreter: ${or(p.owner, 'Inhaber / Geschäftsführung', missing, 'Inhaber / Vertretung')}\nDatenschutzbeauftragte/r: ${p.dpo_name || p.dpo_email ? [p.dpo_name, p.dpo_email].filter(Boolean).join(', ') : 'nicht benannt (bitte prüfen: Pflicht ab 20 Personen, die ständig Daten automatisiert verarbeiten, § 38 BDSG)'}`;
+  const head = `**Verantwortlicher:** ${or(p.company, "Company name", missing, "Company name")}\n${addr(p, missing)}\nE-Mail: ${or(p.email, 'E-Mail-Adresse', missing, 'E-Mail')}${p.phone ? `\nTelefon: ${p.phone}` : ''}\nVertreter: ${or(p.owner, 'Inhaber / Geschäftsführung', missing, 'Inhaber / Vertretung')}\nDatenschutzbeauftragte/r: ${p.dpo_name || p.dpo_email ? [p.dpo_name, p.dpo_email].filter(Boolean).join(', ') : 'nicht benannt (bitte prüfen: Pflicht ab 20 Personen, die ständig Daten automatisiert verarbeiten, § 38 BDSG)'}`;
   const S: Section[] = [{ heading: 'Angaben zum Verantwortlichen (Art. 30 Abs. 1 lit. a)', body: head }];
   A.forEach((a, i) => S.push({ heading: `${i + 1}. ${a.name}`, body: `- **Zweck:** ${a.purpose}\n- **Rechtsgrundlage:** ${a.basis}\n- **Betroffene Personen:** ${a.subjects}\n- **Datenkategorien:** ${a.data}\n- **Empfänger:** ${a.recipients}\n- **Drittlandübermittlung:** ${a.third}\n- **Löschfristen:** ${a.deletion}\n- **Technische und organisatorische Maßnahmen:** siehe Anlage` }));
   S.push({ heading: 'Anlage – Technische und organisatorische Maßnahmen (Art. 32)', body: TOMS.map((x) => `- ${x}`).join('\n') });
@@ -528,7 +528,7 @@ export type SaleKind = 'digital' | 'service' | 'physical';
 /** The model withdrawal notice and form, with the company's data filled in. Keep the wording: deviations lose the protection of the model. */
 export function widerruf(p: LegalProfile, kind: SaleKind = 'digital', now = new Date()): LegalDoc {
   const missing: string[] = [];
-  const who = [or(p.company, 'Firmenname', missing, 'Firmenname'), [or(p.street, 'Straße und Hausnummer', missing), `${or(p.zip, 'PLZ', missing)} ${or(p.city, 'Ort', missing)}`].join(', '), p.phone ? `Telefon: ${p.phone}` : '', `E-Mail: ${or(p.email, 'E-Mail-Adresse', missing, 'E-Mail')}`].filter(Boolean).join(', ');
+  const who = [or(p.company, "Company name", missing, "Company name"), [or(p.street, 'Straße und Hausnummer', missing), `${or(p.zip, "Postcode", missing)} ${or(p.city, 'Ort', missing)}`].join(', '), p.phone ? `Telefon: ${p.phone}` : '', `E-Mail: ${or(p.email, 'E-Mail-Adresse', missing, 'E-Mail')}`].filter(Boolean).join(', ');
   const start = kind === 'physical' ? 'Die Widerrufsfrist beträgt vierzehn Tage ab dem Tag, an dem Sie oder ein von Ihnen benannter Dritter, der nicht der Beförderer ist, die Waren in Besitz genommen haben bzw. hat.' : 'Die Widerrufsfrist beträgt vierzehn Tage ab dem Tag des Vertragsabschlusses.';
   const S: Section[] = [
     { heading: 'Widerrufsrecht', body: `Sie haben das Recht, binnen vierzehn Tagen ohne Angabe von Gründen diesen Vertrag zu widerrufen. ${start}\n\nUm Ihr Widerrufsrecht auszuüben, müssen Sie uns (${who}) mittels einer eindeutigen Erklärung (z. B. ein mit der Post versandter Brief oder eine E-Mail) über Ihren Entschluss, diesen Vertrag zu widerrufen, informieren. Sie können dafür das beigefügte Muster-Widerrufsformular verwenden, das jedoch nicht vorgeschrieben ist.\n\nZur Wahrung der Widerrufsfrist reicht es aus, dass Sie die Mitteilung über die Ausübung des Widerrufsrechts vor Ablauf der Widerrufsfrist absenden.` },
@@ -593,4 +593,4 @@ export function docToBlocks(doc: LegalDoc): { type: string; [k: string]: unknown
 
 export const DOC_KINDS = ['impressum', 'datenschutz', 'widerruf', 'avv', 'vvt'] as const;
 export type DocKind = (typeof DOC_KINDS)[number];
-export const DOC_LABEL: Record<DocKind, string> = { impressum: 'Impressum', datenschutz: 'Datenschutzerklärung', widerruf: 'Widerrufsbelehrung', avv: 'Auftragsverarbeitungsvertrag (AVV)', vvt: 'Verzeichnis von Verarbeitungstätigkeiten (VVT)' };
+export const DOC_LABEL: Record<DocKind, string> = { impressum: "Imprint", datenschutz: 'Datenschutzerklärung', widerruf: 'Widerrufsbelehrung', avv: 'Auftragsverarbeitungsvertrag (AVV)', vvt: 'Verzeichnis von Verarbeitungstätigkeiten (VVT)' };

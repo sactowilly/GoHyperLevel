@@ -23,7 +23,7 @@ export const hourLabel = (h: number) => `${String(h).padStart(2, '0')}:00`;
 
 type Tone = 'green' | 'yellow' | 'red' | 'gray';
 /** German labels (message ids of the campaigns catalog), shown through t(). */
-export const LEVEL: Record<string, [string, Tone]> = { ok: ['in Ordnung', 'green'], few: ['zu wenig Daten', 'gray'], warn: ['Warnung', 'yellow'], critical: ['kritisch', 'red'] };
+export const LEVEL: Record<string, [string, Tone]> = { ok: ["OK", 'green'], few: ["too little data", 'gray'], warn: ["Warning", 'yellow'], critical: ['kritisch', 'red'] };
 
 export function LevelBadge({ level }: { level: string }) {
   const t = useT('campaigns');

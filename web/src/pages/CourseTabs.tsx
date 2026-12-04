@@ -344,7 +344,7 @@ function CohortMembers({ course, cohort, onClose, onChanged }: { course: any; co
 }
 
 // German labels (message ids of the courses catalog), shown through t()
-const STATE: Record<string, [string, 'blue' | 'green' | 'gray']> = { upcoming: ['startet bald', 'blue'], running: ['läuft', 'green'], ended: ['beendet', 'gray'] };
+const STATE: Record<string, [string, 'blue' | 'green' | 'gray']> = { upcoming: ["starting soon", 'blue'], running: ['läuft', 'green'], ended: ['beendet', 'gray'] };
 
 export function CourseCohorts({ course }: { course: any }) {
   const t = useT('courses');

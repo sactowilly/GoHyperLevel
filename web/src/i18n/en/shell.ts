@@ -5,19 +5,18 @@ export default {
   // menu entries
   Dashboard: 'Dashboard',
   Boards: 'Boards',
-  Arbeitsfläche: 'Workspace',
-  Berichte: 'Reports',
+
+
   Projekt: 'Project',
   Konversationen: 'Conversations',
-  Anrufe: 'Calls',
+
   Kalender: 'Calendar',
   Kontakte: 'Contacts',
-  Firmen: 'Companies',
-  Objekte: 'Objects',
+
+
   Opportunities: 'Opportunities',
-  Vertrieb: 'Sales',
-  Aufgaben: 'Tasks',
-  Projektplanung: 'Project planning',
+
+
   Zeiterfassung: 'Time tracking',
   Canvas: 'Canvas',
   Wiki: 'Wiki',
@@ -25,52 +24,47 @@ export default {
   'Team-Chat': 'Team chat',
   Tickets: 'Tickets',
   Wissensdatenbank: 'Knowledge base',
-  Umfragen: 'Surveys',
-  Kampagnen: 'Campaigns',
+
+
   Automationen: 'Automations',
   'Social Planner': 'Social Planner',
   'Video-Studio': 'Video studio',
   'KI-Studio': 'AI studio',
   Attribution: 'Attribution',
-  Anzeigen: 'Ads',
-  'Lead-Scoring': 'Lead scoring',
-  Webinare: 'Webinars',
+
+
   'Kommentar-zu-DM': 'Comment to DM',
   'Funnels & Websites': 'Funnels & websites',
   'AI Studio': 'AI Studio',
-  'Formulare & Umfragen': 'Forms & surveys',
+
   Kurse: 'Courses',
-  'Quiz & Zertifikate': 'Quizzes & certificates',
+
   Community: 'Community',
-  'Rechnungen & Angebote': 'Invoices & quotes',
-  Verträge: 'Contracts',
-  Produkte: 'Products',
-  Ratenzahlung: 'Payment plans',
+
+
   Mahnwesen: 'Dunning',
   SEPA: 'SEPA',
   'Online-Shop': 'Online store',
-  Gutscheine: 'Gift cards',
+
   Affiliates: 'Affiliates',
-  Gewinnrechner: 'Profit calculator',
-  Rentabilität: 'Profitability',
+
+
   Bewertungen: 'Reviews',
-  Buchhaltung: 'Accounting',
+
   'Lager & Einkauf': 'Inventory & purchasing',
   Personal: 'People',
-  'KI-Agenten': 'AI agents',
-  Werkstatt: 'Workshop',
-  Marktplatz: 'Marketplace',
+
+
   Apps: 'Apps',
-  Umzug: 'Switch over',
-  Akademie: 'Academy',
+
+
   Papierkorb: 'Trash',
   Einstellungen: 'Settings',
   // menu headings
   Service: 'Service',
   Marketing: 'Marketing',
-  Seiten: 'Pages',
-  Umsatz: 'Revenue',
-  'Back-Office': 'Back office',
+
+
   // top bar, pages
   'Suchen: Kontakte, Deals…': 'Search: contacts, deals…',
   'Suchen: Kontakte…': 'Search: contacts…',
@@ -97,16 +91,12 @@ export default {
   Darstellung: 'Appearance',
   'Darstellung anpassen': 'Customise appearance',
   // project switcher, command palette
-  Idee: 'Idea',
-  'In Entwicklung': 'In development',
+
+
   Beta: 'Beta',
   Live: 'Live',
-  Pausiert: 'Paused',
-  Archiviert: 'Archived',
-  'Claude-Sitzung öffnen': 'Open Claude session',
-  'Claude-Sitzungen': 'Claude sessions',
-  'Codex-Aufgabe öffnen': 'Open Codex task',
-  'Codex-Aufgaben': 'Codex tasks',
+
+
   'Projekt wechseln': 'Switch project',
   'Projekt suchen…': 'Search projects…',
   '{deals} Deals · {tasks} Aufgaben': '{deals} deals · {tasks} tasks',
@@ -120,21 +110,17 @@ export default {
   Favorit: 'Favourite',
   Favoriten: 'Favourites',
   'Zuletzt geöffnet': 'Recently opened',
-  'E-Mail & SMS': 'Email & SMS',
-  'E-Mail-Zustellung': 'Email deliverability',
-  Kanäle: 'Channels',
-  Telefonie: 'Telephony',
-  Rechnungen: 'Invoices',
-  'Stripe & Zahlungen': 'Stripe & payments',
+
+
   'Live-Chat': 'Live chat',
   'KI-Assistent': 'AI assistant',
-  'KI-Anbieter (BYOK)': 'AI providers (BYOK)',
+
   Stimme: 'Voice',
-  'Felder & Tags': 'Fields & tags',
-  'API & Webhooks': 'API & webhooks',
+
+
   Import: 'Import',
   Team: 'Team',
-  'Mein Konto': 'My account',
+
   Deal: 'Deal',
   'Fokus-Modus mit {name}': 'Focus mode with {name}',
   'Diese Seite aus den Favoriten nehmen': 'Remove this page from favourites',
@@ -147,17 +133,14 @@ export default {
   'Verlauf – meine letzten Änderungen': 'History – my latest changes',
   'Rückgängig machen': 'Undo',
   'Gelöschtes wiederherstellen': 'Restore deleted items',
-  'Alle Projekte': 'All projects',
-  'Alle Kontakte': 'All contacts',
-  'Alle Deals': 'All deals',
-  'Alle Aufgaben': 'All tasks',
-  'Alle Dokumente & Artefakte': 'All documents & artifacts',
+
+
   'Springen zu': 'Jump to',
   'Seite, Einstellung, Kontakt, Deal, Projekt – oder frag {name}…': 'Page, setting, contact, deal, project – or ask {name}…',
   '↑↓ auswählen · Enter öffnen · ☆ Favorit · Esc schließen': '↑↓ select · Enter open · ☆ favourite · Esc close',
   // bottom bar
   Start: 'Home',
-  Nachrichten: 'Inbox',
+
   Deals: 'Deals',
   Hauptmenü: 'Main menu',
   '{n} ungelesen': '{n} unread',

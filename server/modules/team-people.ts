@@ -43,10 +43,10 @@ export const teamPeopleModule: Module = {
     const target = (ctx: Ctx): string => {
       const raw = ctx.params.userId;
       const me = ctx.user?.id;
-      if (!me) throw new HttpError(403, 'Das geht nur mit Anmeldung');
+      if (!me) throw new HttpError(403, "This only works with a sign-in");
       const uid = raw === 'me' ? me : raw;
-      if (uid !== me && !mayEditOthers(ctx)) throw new HttpError(403, 'Nur die Person selbst oder Admins dürfen das ändern');
-      if (!peopleOf(app, ctx.locationId, '').some((p) => p.id === uid)) throw notFound('Person nicht gefunden');
+      if (uid !== me && !mayEditOthers(ctx)) throw new HttpError(403, "Only the person themselves or admins may change this");
+      if (!peopleOf(app, ctx.locationId, '').some((p) => p.id === uid)) throw notFound("Person not found");
       return uid;
     };
 
@@ -86,13 +86,13 @@ export const teamPeopleModule: Module = {
       const paused = b.paused === undefined ? cur.paused : b.paused === true || b.paused === 'true';
       let hours = cur.hours;
       if (b.hours !== undefined) {
-        if (b.hours !== null && (typeof b.hours !== 'object' || Array.isArray(b.hours))) throw bad('Arbeitszeiten ungültig');
+        if (b.hours !== null && (typeof b.hours !== 'object' || Array.isArray(b.hours))) throw bad("Invalid working hours");
         hours = cleanWindows(b.hours);
       }
       let tz = cur.tz;
       if (b.tz !== undefined) {
-        const t = str(b.tz, 'Zeitzone', { max: 60 });
-        if (t && !isValidTz(t)) throw bad('Unbekannte Zeitzone');
+        const t = str(b.tz, "Time zone", { max: 60 });
+        if (t && !isValidTz(t)) throw bad("Unknown time zone");
         tz = t || null;
       }
       db.run(
@@ -112,10 +112,10 @@ export const teamPeopleModule: Module = {
       const uid = target(ctx);
       const start = Date.parse(String(ctx.body?.start_at ?? ''));
       const end = Date.parse(String(ctx.body?.end_at ?? ''));
-      if (Number.isNaN(start) || Number.isNaN(end)) throw bad('Beginn und Ende der Abwesenheit angeben');
-      if (end <= start) throw bad('Das Ende muss nach dem Beginn liegen');
-      if (end - start > 400 * 864e5) throw bad('Höchstens ein Jahr am Stück');
-      const row = { id: id(), location_id: ctx.locationId, user_id: uid, start_at: new Date(start).toISOString(), end_at: new Date(end).toISOString(), note: str(ctx.body?.note, 'Notiz', { max: 200 }), created_at: now() };
+      if (Number.isNaN(start) || Number.isNaN(end)) throw bad("Give the start and end of the absence");
+      if (end <= start) throw bad("The end must be after the start");
+      if (end - start > 400 * 864e5) throw bad("At most one year in one go");
+      const row = { id: id(), location_id: ctx.locationId, user_id: uid, start_at: new Date(start).toISOString(), end_at: new Date(end).toISOString(), note: str(ctx.body?.note, "Note", { max: 200 }), created_at: now() };
       db.insert('team_away', row);
       return { ...out(ctx.locationId, uid), created: row };
     });
@@ -123,7 +123,7 @@ export const teamPeopleModule: Module = {
     router.delete('/api/team-people/away/:awayId', 'location', (ctx) => {
       const row = db.get<{ id: string; user_id: string }>('SELECT id, user_id FROM team_away WHERE id = ? AND location_id = ?', ctx.params.awayId, ctx.locationId);
       if (!row) throw notFound();
-      if (row.user_id !== ctx.user?.id && !mayEditOthers(ctx)) throw new HttpError(403, 'Nur die Person selbst oder Admins dürfen das ändern');
+      if (row.user_id !== ctx.user?.id && !mayEditOthers(ctx)) throw new HttpError(403, "Only the person themselves or admins may change this");
       db.run('DELETE FROM team_away WHERE id = ?', row.id);
       return { ok: true };
     });

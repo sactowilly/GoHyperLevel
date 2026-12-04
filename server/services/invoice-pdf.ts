@@ -101,11 +101,11 @@ export function invoicePages(d: DocSnapshot, o: PdfOptions = {}): { pages: Page[
   // --- information block --------------------------------------------------------------------------------------------------
   const ix = mm(125);
   const rows: [string, string][] = [];
-  rows.push([`${credit ? 'Beleg' : quote ? 'Angebot' : 'Rechnung'}-Nr.`, draft ? 'Entwurf' : d.number]);
-  rows.push(['Datum', deYmd(d.issued_ymd)]);
+  rows.push([`${credit ? 'Beleg' : quote ? "Quote" : "Invoice"}-Nr.`, draft ? 'Entwurf' : d.number]);
+  rows.push(["Date", deYmd(d.issued_ymd)]);
   if (!quote) rows.push(['Leistungsdatum', d.supply_to ? `${deYmd(d.supply_from)} – ${deYmd(d.supply_to)}` : d.supply_auto ? 'wie Rechnungsdatum' : deYmd(d.supply_from)]);
-  if (d.ref) rows.push(['Bezug', `${d.ref.number} vom ${deYmd(d.ref.issued_ymd)}`]);
-  if (d.due_ymd && !credit) rows.push([quote ? 'Gültig bis' : 'Fällig am', deYmd(d.due_ymd)]);
+  if (d.ref) rows.push(["Reference", `${d.ref.number} vom ${deYmd(d.ref.issued_ymd)}`]);
+  if (d.due_ymd && !credit) rows.push([quote ? "Valid until" : "Due on", deYmd(d.due_ymd)]);
   if (b.vat_id) rows.push(['USt-IdNr. Kunde', b.vat_id]);
   if (b.leitweg_id) rows.push(['Leitweg-ID', b.leitweg_id]);
   if (b.buyer_ref) rows.push(['Ihre Referenz', b.buyer_ref]);
@@ -148,7 +148,7 @@ export function invoicePages(d: DocSnapshot, o: PdfOptions = {}): { pages: Page[
   const tableHead = () => {
     p.rect(L, y, CW, 25, { fill: '#f1f5f9' });
     p.text(X.pos, y + 6, 'Pos.', 11.5, { bold: true, color: '#334155' });
-    p.text(X.desc, y + 6, 'Bezeichnung', 11.5, { bold: true, color: '#334155' });
+    p.text(X.desc, y + 6, "Description", 11.5, { bold: true, color: '#334155' });
     p.text(X.qty, y + 6, 'Menge', 11.5, { bold: true, color: '#334155', anchor: 'end' });
     p.text(X.price, y + 6, 'Einzelpreis', 11.5, { bold: true, color: '#334155', anchor: 'end' });
     p.text(X.vat, y + 6, 'USt.', 11.5, { bold: true, color: '#334155', anchor: 'end' });
@@ -209,7 +209,7 @@ export function invoicePages(d: DocSnapshot, o: PdfOptions = {}): { pages: Page[
     // (−1 190 + 357 = −833 – it printed −1 190 − 357 = −1 547), the same as the online document.
     const sign = credit ? 1 : -1;
     for (const x of d.deductions) row(`abzgl. ${INV_TYPES.partial} ${x.number} vom ${deYmd(deductionYmd(x))}`, money(sign * x.total_cents), { color: '#334155' });
-    row(credit ? 'Erstattungsbetrag' : 'Noch zu zahlen', money(tot.total_cents + sign * d.deducted_cents), { bold: true, rule: true });
+    row(credit ? 'Erstattungsbetrag' : "Still to pay", money(tot.total_cents + sign * d.deducted_cents), { bold: true, rule: true });
   }
   y += 10;
 
@@ -225,12 +225,12 @@ export function invoicePages(d: DocSnapshot, o: PdfOptions = {}): { pages: Page[
     const terms = paymentTermsText({ due_ymd: d.due_ymd, skonto: d.skonto, issued_ymd: d.issued_ymd, total_cents: open, currency: d.currency });
     if (terms) block(terms, 12.5);
     if (d.bank.iban && open > 0) {
-      const code = girocodeFor({ name: s.name, iban: d.bank.iban, bic: d.bank.bic, amount_cents: open, remittance: draft ? 'Rechnung' : `${title === 'Rechnung' ? 'Rechnung' : title} ${d.number}`, currency: d.currency });
+      const code = girocodeFor({ name: s.name, iban: d.bank.iban, bic: d.bank.bic, amount_cents: open, remittance: draft ? "Invoice" : `${title === 'Rechnung' ? "Invoice" : title} ${d.number}`, currency: d.currency });
       const h = 162;
       if (y + h > BOTTOM) nextPage();
       p.rect(L, y, CW, h, { fill: '#f8fafc', stroke: '#e2e8f0', sw: 1 });
       p.text(L + 14, y + 12, 'Zahlungsinformationen', 13, { bold: true, color: ACCENT });
-      const lines: [string, string][] = [['Empfänger', s.name], ['IBAN', formatIban(d.bank.iban)], ...(d.bank.bic ? ([['BIC', d.bank.bic]] as [string, string][]) : []), ...(d.bank.bank ? ([['Bank', d.bank.bank]] as [string, string][]) : []), ['Verwendungszweck', draft ? '' : d.number], ['Betrag', money(open)]];
+      const lines: [string, string][] = [['Empfänger', s.name], ['IBAN', formatIban(d.bank.iban)], ...(d.bank.bic ? ([['BIC', d.bank.bic]] as [string, string][]) : []), ...(d.bank.bank ? ([['Bank', d.bank.bank]] as [string, string][]) : []), ['Verwendungszweck', draft ? '' : d.number], ["Amount", money(open)]];
       // The values end before the GiroCode.
       const valueW = (code ? R - 112 - 16 - 10 : R - 14) - (L + 130);
       lines.forEach(([k, v], i) => {

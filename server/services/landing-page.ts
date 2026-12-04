@@ -24,10 +24,10 @@ import { LOGOS_CSS, logosHtml } from './landing-logos.js';
  * what makes the product different, the agents, the Academy, designs and XR (landing-agentic.ts, texts in landing-agentic-copy.ts).
  */
 
-export const GITHUB_URL = 'https://github.com/BAISESYSTEMS/GoHyperLevel';
+export const GITHUB_URL = 'https://github.com/sactowilly/GoHyperLevel';
 /** `/demo` signs the visitor in and opens the app – no login page in between (see modules/demo.ts). */
 export const DEMO_URL = 'https://demo.gohyperlevel.com/demo';
-export const INSTALL_CMD = 'curl -fsSL https://raw.githubusercontent.com/BAISESYSTEMS/GoHyperLevel/main/scripts/install.sh | bash';
+export const INSTALL_CMD = 'curl -fsSL https://raw.githubusercontent.com/sactowilly/GoHyperLevel/main/scripts/install.sh | bash';
 export const FONT_FILE = '/landing/inter-tight-latin-wght-normal.woff2';
 
 export type PageKind = 'home' | 'compare' | 'highlevel';
@@ -479,10 +479,9 @@ const HERO_SHOTS: ShotKey[] = ['jarvis', 'pipeline', 'inbox', 'workflow', 'funne
 function header(x: Ctx): string {
   const { d, c } = x;
   const home = pagePath('home', d.lang);
-  const other = d.lang === 'de' ? 'en' : 'de';
   const sec = (id: string) => (d.kind === 'home' ? `#${id}` : `${home === '/' ? '' : home}/#${id}`.replace(/^\/#/, '/#'));
   return `<header class="top"><a class="brand" href="${home}"><img class="mk" src="/icon.svg" alt="" width="34" height="34"><span>${h(d.brand)}</span></a>
-<nav class="nav" aria-label="${d.lang === 'de' ? 'Hauptmenü' : 'Main menu'}"><a class="opt" href="${sec('agentisch')}">${h(c.nav.agents)}</a><a class="opt" href="${sec('warum')}">${h(c.nav.why)}</a><a class="opt" href="${sec('funktionen')}">${h(c.nav.features)}</a><a class="opt" href="${sec('akademie')}">${h(c.nav.academy)}</a><a class="opt" href="${sec('rechner')}">${h(c.nav.calc)}</a><a class="opt" href="${pagePath('compare', d.lang)}">${h(c.nav.compare)}</a><a href="${sec('preise')}">${h(c.nav.pricing)}</a><a class="opt" href="/app">${h(c.nav.login)}</a><a class="lang" href="${pagePath(d.kind, other)}" hreflang="${other}" lang="${other}" aria-label="${h(c.nav.switchLangLabel)}">${h(c.nav.switchLang)}</a></nav></header>`;
+<nav class="nav" aria-label="Main menu"><a class="opt" href="${sec('agentisch')}">${h(c.nav.agents)}</a><a class="opt" href="${sec('warum')}">${h(c.nav.why)}</a><a class="opt" href="${sec('funktionen')}">${h(c.nav.features)}</a><a class="opt" href="${sec('akademie')}">${h(c.nav.academy)}</a><a class="opt" href="${sec('rechner')}">${h(c.nav.calc)}</a><a class="opt" href="${pagePath('compare', d.lang)}">${h(c.nav.compare)}</a><a href="${sec('preise')}">${h(c.nav.pricing)}</a><a class="opt" href="/app">${h(c.nav.login)}</a></nav></header>`;
 }
 
 function starLink(x: Ctx): string {
@@ -829,7 +828,7 @@ function footer(x: Ctx): string {
 
 function head(x: Ctx, o: { title: string; description: string; path: string; ogTitle?: string; ogDescription?: string; extraCss?: string }): string {
   const { d, c } = x;
-  const alt = (l: Lang) => `${d.base}${pagePath(d.kind, l)}`;
+  const alt = `${d.base}${pagePath(d.kind, 'en')}`;
   // Waitlist mode: the social card without a cloud price on offer (scripts/landing-assets.mjs renders both).
   const og = `${d.base}/landing/og-${d.waitlist ? 'waitlist-' : ''}${d.lang}.png`;
   return `<!doctype html>
@@ -840,7 +839,7 @@ function head(x: Ctx, o: { title: string; description: string; path: string; ogT
 <title>${h(o.title)}</title>
 <meta name="description" content="${h(o.description)}">
 <link rel="canonical" href="${h(`${d.base}${o.path}`)}">
-<link rel="alternate" hreflang="de" href="${h(alt('de'))}"><link rel="alternate" hreflang="en" href="${h(alt('en'))}"><link rel="alternate" hreflang="x-default" href="${h(alt('en'))}">
+<link rel="alternate" hreflang="en" href="${h(alt)}"><link rel="alternate" hreflang="x-default" href="${h(alt)}">
 <meta name="theme-color" content="#0b0d12">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta property="og:type" content="website"><meta property="og:site_name" content="${h(d.brand)}"><meta property="og:locale" content="${c.locale.replace('-', '_')}">
@@ -932,8 +931,8 @@ export const defaultCalc = (mix: MixTool[]) => ({ input: CALC_DEFAULT, mode: (mi
 /** sitemap.xml of the landing pages (plus /cloud when the cloud mode is on). */
 export function sitemapXml(base: string, extra: string[] = []): string {
   const kinds: PageKind[] = ['home', 'compare', 'highlevel'];
-  const urls = kinds.flatMap((k) => (['de', 'en'] as Lang[]).map((l) => ({ k, l, loc: `${base}${pagePath(k, l)}` })));
-  const alt = (k: PageKind) => (['de', 'en'] as Lang[]).map((l) => `<xhtml:link rel="alternate" hreflang="${l}" href="${h(`${base}${pagePath(k, l)}`)}"/>`).join('');
+  const urls = kinds.map((k) => ({ k, l: 'en' as Lang, loc: `${base}${pagePath(k, 'en')}` }));
+  const alt = (k: PageKind) => `<xhtml:link rel="alternate" hreflang="en" href="${h(`${base}${pagePath(k, 'en')}`)}"/>`;
   return `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">
 ${urls.map((u) => `<url><loc>${h(u.loc)}</loc>${alt(u.k)}</url>`).join('\n')}

@@ -117,7 +117,7 @@ describe('BYOK registry', () => {
     const c = (await t.api.get('/api/genmedia/connections?capability=stt')).data.connections.map((x: any) => x.id);
     expect(c).toEqual(['c-fal', 'c-oai', 'c-http']);
     expect((await create({ capability: 'nope', prompt: 'x' })).status).toBe(400);
-    expect((await create({ capability: 'image' })).data.error).toBe('Prompt fehlt');
+    expect((await create({ capability: 'image' })).data.error).toBe("Prompt is missing");
     expect((await create({ capability: 'image', prompt: 'x', aspect_ratio: '5:7' })).status).toBe(400);
     expect((await create({ capability: 'image', prompt: 'x', params: '{kaputt' })).data.error).toContain('JSON');
     expect((await create({ capability: 'image', prompt: 'x', params: [1] })).status).toBe(400);

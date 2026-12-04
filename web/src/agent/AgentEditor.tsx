@@ -21,18 +21,18 @@ const KNOWLEDGE: [string, string][] = [
 const CHANNELS: [string, string][] = [
   ['email', 'E-Mail'],
   ['sms', 'SMS'],
-  ['chat', 'Website-Chat'],
+  ['chat', "Website chat"],
   ['whatsapp', 'WhatsApp'],
   ['messenger', 'Messenger'],
   ['instagram', 'Instagram'],
 ];
 const CADENCE: [string, string][] = [
-  ['daily', 'Täglich'],
+  ['daily', "Daily"],
   ['weekdays', 'Werktags'],
-  ['weekly', 'Wöchentlich'],
-  ['monthly', 'Monatlich'],
+  ['weekly', "Weekly"],
+  ['monthly', "Monthly"],
 ];
-const WEEKDAYS: [string, string][] = ['Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag', 'Sonntag'].map((d, i) => [String(i), d]);
+const WEEKDAYS: [string, string][] = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"].map((d, i) => [String(i), d]);
 const DELIVER: [string, string][] = [
   ['notification', 'Benachrichtigung (Push)'],
   ['email', 'E-Mail an mich'],
@@ -99,7 +99,7 @@ export function AgentEditor({ agent, onClose, onSaved }: { agent: any; onClose: 
     const body = { ...a, starters: (a.starters as string[]).filter((s) => s.trim()) };
     for (const k of ['id', 'owner', 'owner_id', 'location_id', 'can_edit', 'created_at', 'updated_at', 'template']) delete body[k];
     if (!admin) delete body.confirm_sensitive;
-    const r = await act(() => (agent?.id ? api.patch(`/api/agents/${agent.id}`, body) : api.post('/api/agents', body)), 'Gespeichert');
+    const r = await act(() => (agent?.id ? api.patch(`/api/agents/${agent.id}`, body) : api.post('/api/agents', body)), "Saved");
     if (r) onSaved(r);
   };
 
@@ -111,21 +111,21 @@ export function AgentEditor({ agent, onClose, onSaved }: { agent: any; onClose: 
       footer={
         <>
           <button className="btn secondary" onClick={onClose}>
-            Abbrechen
+            Cancel
           </button>
           <button className="btn" onClick={save} disabled={!a.name.trim()} data-tour="agent-save">
-            Speichern
+            Save
           </button>
         </>
       }
     >
       <Tabs
         tabs={[
-          ['basics', 'Grundlagen'],
+          ['basics', "Basics"],
           ['tools', 'Modell & Werkzeuge'],
           ['safety', 'Sicherheit'],
-          ['knowledge', 'Wissen'],
-          ['auto', 'Automatisch'],
+          ['knowledge', "Knowledge"],
+          ['auto', "Automatic"],
         ]}
         value={tab}
         onChange={setTab}
@@ -139,24 +139,24 @@ export function AgentEditor({ agent, onClose, onSaved }: { agent: any; onClose: 
             <Field label="Emoji">
               <Select value={a.emoji} onChange={(v) => set({ emoji: v })} options={EMOJIS} />
             </Field>
-            <Field label="Farbe">
+            <Field label="Colour">
               <input type="color" value={a.color || '#2563eb'} onChange={(e) => set({ color: e.target.value })} />
             </Field>
           </div>
           <Field label="Rolle (kurz)" hint="Was macht der Agent? Steht auch auf der Karte.">
             <Input value={a.description} onChange={(v) => set({ description: v })} placeholder="Behält Leads und Deals im Blick …" />
           </Field>
-          <Field label="Anweisungen" hint="Wie soll er arbeiten? Tonfall, Regeln, was er nie tun soll.">
+          <Field label="Instructions" hint="Wie soll er arbeiten? Tonfall, Regeln, was er nie tun soll.">
             <Textarea value={a.instructions} onChange={(v) => set({ instructions: v })} rows={7} placeholder="Du hilfst dem Vertriebsteam. Priorisiere …" />
           </Field>
           <Field label="Startfragen" hint="Eine pro Zeile – erscheinen als Knöpfe im Chat.">
             <Textarea value={(a.starters as string[]).join('\n')} onChange={(v) => set({ starters: v.split('\n').slice(0, 8) })} rows={4} />
           </Field>
-          <Field label="Sichtbar für">
+          <Field label="Visible to">
             <Select
               value={a.visibility}
               onChange={(v) => set({ visibility: v })}
-              options={[['private', 'Nur ich'], ...(admin ? [['team', 'Agentur-Team (alle Admins)'] as [string, string]] : []), ['location', 'Alle im Sub-Account (auch Kunden-Logins)']]}
+              options={[['private', "Only me"], ...(admin ? [['team', 'Agentur-Team (alle Admins)'] as [string, string]] : []), ['location', 'Alle im Sub-Account (auch Kunden-Logins)']]}
             />
           </Field>
         </>
@@ -164,11 +164,11 @@ export function AgentEditor({ agent, onClose, onSaved }: { agent: any; onClose: 
       {tab === 'tools' && (
         <>
           <div className="row">
-            <Field label="Modell-Verbindung" hint="Standard = Zuordnung „KI-Agent“ unter KI-Anbieter.">
+            <Field label="Model connection" hint="Standard = Zuordnung „KI-Agent“ unter KI-Anbieter.">
               <Select
                 value={a.connection_id}
                 onChange={(v) => set({ connection_id: v, model: '' })}
-                options={[['', 'Standard'], ...(conns.data?.models ?? []).map((m: any) => [m.id, `${m.label}${m.model ? ` · ${m.model}` : ''}`] as [string, string]), ['bridge', 'Mein Abo über die Bridge (nur Chat, nur für mich)']]}
+                options={[['', "Default"], ...(conns.data?.models ?? []).map((m: any) => [m.id, `${m.label}${m.model ? ` · ${m.model}` : ''}`] as [string, string]), ['bridge', 'Mein Abo über die Bridge (nur Chat, nur für mich)']]}
               />
             </Field>
             <Field label="Modell (optional)" hint="Leer = Standard der Verbindung. Jede Modell-ID ist erlaubt.">
@@ -199,8 +199,8 @@ export function AgentEditor({ agent, onClose, onSaved }: { agent: any; onClose: 
                       label={
                         <span title={t.description}>
                           {t.title}
-                          {t.klass === 'write' && <span className="agent-klass k-write">ändert</span>}
-                          {t.klass === 'sensitive' && <span className="agent-klass k-sensitive">versendet</span>}
+                          {t.klass === 'write' && <span className="agent-klass k-write">changes</span>}
+                          {t.klass === 'sensitive' && <span className="agent-klass k-sensitive">sent</span>}
                         </span>
                       }
                     />
@@ -254,7 +254,7 @@ export function AgentEditor({ agent, onClose, onSaved }: { agent: any; onClose: 
               {memory.data.map((n: any) => (
                 <div key={n.id} className="row" style={{ alignItems: 'center' }}>
                   <span className="grow small">{n.text}</span>
-                  <button className="icon-btn" aria-label="Notiz löschen" onClick={async () => (await act(() => api.del(`/api/agent/memory/${n.id}?agent_id=${agent.id}`))) && memory.reload()}>
+                  <button className="icon-btn" aria-label="Delete note" onClick={async () => (await act(() => api.del(`/api/agent/memory/${n.id}?agent_id=${agent.id}`))) && memory.reload()}>
                     ✕
                   </button>
                 </div>
@@ -265,19 +265,19 @@ export function AgentEditor({ agent, onClose, onSaved }: { agent: any; onClose: 
       )}
       {tab === 'auto' && (
         <>
-          <h3>Zeitpläne</h3>
+          <h3>Schedules</h3>
           <p className="muted small">Der Agent läuft zur gewählten Zeit mit deinen Rechten in diesem Sub-Account und liefert das Ergebnis. Aktionen, die eine Bestätigung brauchen, landen unter „Freigaben“.</p>
           {(a.schedules as any[]).map((s, i) => {
             const up = (patch: any) => set({ schedules: a.schedules.map((x: any, j: number) => (j === i ? { ...x, ...patch } : x)) });
             return (
               <div key={s.id ?? i} className="agent-schedule">
-                <Field label="Auftrag">
+                <Field label="Job">
                   <Input value={s.prompt} onChange={(v) => up({ prompt: v })} placeholder="Was ist heute wichtig?" />
                 </Field>
-                <Field label="Wann">
+                <Field label="When">
                   <Select value={s.cadence} onChange={(v) => up({ cadence: v })} options={CADENCE} />
                 </Field>
-                <Field label="Uhrzeit">
+                <Field label="Time">
                   <Input type="time" value={s.time} onChange={(v) => up({ time: v })} />
                 </Field>
                 {s.cadence === 'weekly' ? (

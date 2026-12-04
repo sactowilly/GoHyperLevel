@@ -108,7 +108,7 @@ export function slotPicker(o: PickerInput): A2uiMessage[] {
             : { name: 'choose_slot', context: { calendar_id: o.calendar.id, calendar: o.calendar.name, slot: path('/slot') } },
       },
     },
-    { id: 'book_label', component: 'Text', text: o.mode === 'book' ? 'Termin buchen' : 'Diesen Termin nehmen' },
+    { id: 'book_label', component: 'Text', text: o.mode === 'book' ? "Book appointments" : 'Diesen Termin nehmen' },
     { id: 'status', component: 'Text', text: path('/status'), variant: 'caption', '@accessibility': { live: 'polite' } },
     { id: 'root', component: 'Column', children },
   );

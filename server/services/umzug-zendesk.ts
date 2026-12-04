@@ -69,15 +69,15 @@ async function describe(h: VendorHttp, parts: PartKey[]) {
     await count('contacts', 'users', 'Nutzer (alle Rollen; importiert werden die Kunden)', () => countOf(h, '/users/count.json'));
     fields.push(
       { ref: 'email', label: 'E-Mail', type: 'email', std: 'email', group: 'standard' },
-      { ref: 'first_name', label: 'Vorname', type: 'text', std: 'first_name', group: 'standard' },
-      { ref: 'last_name', label: 'Nachname', type: 'text', std: 'last_name', group: 'standard' },
-      { ref: 'phone', label: 'Telefon', type: 'phone', std: 'phone', group: 'standard' },
+      { ref: 'first_name', label: "First name", type: 'text', std: 'first_name', group: 'standard' },
+      { ref: 'last_name', label: "Last name", type: 'text', std: 'last_name', group: 'standard' },
+      { ref: 'phone', label: "Phone", type: 'phone', std: 'phone', group: 'standard' },
       { ref: 'org_name', label: 'Organisation', type: 'text', std: 'company', group: 'standard' },
       { ref: 'tags', label: 'Tags', type: 'text', preset: 'tag', group: 'custom' },
-      { ref: 'notes', label: 'Notizen', type: 'textarea', preset: 'note', group: 'custom' },
+      { ref: 'notes', label: "Notes", type: 'textarea', preset: 'note', group: 'custom' },
       { ref: 'details', label: 'Details', type: 'textarea', preset: 'note', group: 'custom' },
-      { ref: 'time_zone', label: 'Zeitzone', type: 'text', preset: '', group: 'custom' },
-      { ref: 'locale', label: 'Sprache', type: 'text', preset: '', group: 'custom' },
+      { ref: 'time_zone', label: "Time zone", type: 'text', preset: '', group: 'custom' },
+      { ref: 'locale', label: "Language", type: 'text', preset: '', group: 'custom' },
     );
     try {
       for (const f of await everything(h, '/user_fields.json', 'user_fields', s)) if (f.active !== false && f.key) fields.push({ ref: `uf:${f.key}`, label: String(f.title ?? f.key), type: ufType(String(f.type)), group: 'custom', options: Array.isArray(f.custom_field_options) ? f.custom_field_options.map((o: Json) => String(o.name)) : undefined });
@@ -91,7 +91,7 @@ async function describe(h: VendorHttp, parts: PartKey[]) {
     await count('tickets', 'tickets', 'Tickets (mit allen Kommentaren)', () => countOf(h, '/tickets/count.json'));
     warnings.push('Zu jedem Ticket liest HyperLevel die Kommentare einzeln – das braucht bei vielen Tickets Zeit (Zendesk erlaubt je nach Tarif 200 bis 700 Anfragen pro Minute). Der Probelauf liest nur die ersten Tickets.');
   }
-  if (parts.includes('articles')) await count('articles', 'articles', 'Hilfe-Artikel', async () => Number((await h.get('/help_center/articles.json', { per_page: 1 }))?.count ?? 0));
+  if (parts.includes('articles')) await count('articles', 'articles', "Help articles", async () => Number((await h.get('/help_center/articles.json', { per_page: 1 }))?.count ?? 0));
   return { counts, fields, warnings };
 }
 
@@ -120,7 +120,7 @@ const steps = (): StepDef[] => [
   },
   {
     id: 'contacts',
-    label: 'Kunden',
+    label: "Customers",
     part: 'contacts',
     async *run(ctx): AsyncGenerator<Batch> {
       const orgNames = new Map<string, string>();
@@ -156,12 +156,12 @@ const steps = (): StepDef[] => [
                 const body = String(c.plain_body ?? (c.html_body ? stripHtml(c.html_body) : (c.body ?? ''))).trim();
                 // The first comment is the description the ticket already carries.
                 if (!comments.length && body && body === description.trim()) continue;
-                const files = (Array.isArray(c.attachments) ? c.attachments : []).map((a: Json) => String(a.file_name ?? 'Datei'));
+                const files = (Array.isArray(c.attachments) ? c.attachments : []).map((a: Json) => String(a.file_name ?? "File"));
                 comments.push({ ext: `c:${c.id}`, from: author && author.role !== 'end-user' ? 'agent' : 'customer', internal: c.public === false, author: author?.name ? String(author.name) : undefined, body: files.length ? `${body}\n\nAnhänge (liegen bei Zendesk): ${files.join(', ')}` : body, at: toIso(c.created_at) });
               }
             }
           }
-          const meta = [`Aus Zendesk übernommen (Ticket #${t.id})`, assignee?.name ? `Bearbeiter dort: ${assignee.name}` : '', t.type ? `Art: ${t.type}` : '', t.via?.channel ? `Kanal: ${t.via.channel}` : '', STATUS_TEXT[String(t.status)] ? `Status dort: ${STATUS_TEXT[String(t.status)]}` : ''].filter(Boolean).join(' · ');
+          const meta = [`Aus Zendesk übernommen (Ticket #${t.id})`, assignee?.name ? `Bearbeiter dort: ${assignee.name}` : '', t.type ? `Type: ${t.type}` : '', t.via?.channel ? `Kanal: ${t.via.channel}` : '', STATUS_TEXT[String(t.status)] ? `Status dort: ${STATUS_TEXT[String(t.status)]}` : ''].filter(Boolean).join(' · ');
           comments.unshift({ ext: 'meta', from: 'agent', internal: true, body: meta, at: toIso(t.created_at) });
           records.push({
             kind: 'ticket',

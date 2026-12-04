@@ -44,7 +44,7 @@ function guardedLookup(hostname: string, options: any, cb: LookupCb, allowIntern
     if (err) return cb(err, '');
     const list = (addresses as unknown as LookupAddress[]) ?? [];
     if (!allowInternal && !allowPrivate() && list.some((a) => isPrivateIp(a.address))) {
-      const e: NodeJS.ErrnoException = new Error('Ziel liegt in einem internen Netz und ist gesperrt');
+      const e: NodeJS.ErrnoException = new Error("The target is on an internal network and is blocked");
       e.code = 'EPRIVATE';
       return cb(e, '');
     }
@@ -71,10 +71,10 @@ export async function safeFetch(
   try {
     u = new URL(url);
   } catch {
-    throw new Error('Ungültige URL');
+    throw new Error("Invalid URL");
   }
-  if (u.protocol !== 'http:' && u.protocol !== 'https:') throw new Error('Nur http(s)-Adressen');
-  if (!init.allowPrivate && !allowPrivate() && isPrivateIp(u.hostname)) throw new Error('Ziel liegt in einem internen Netz und ist gesperrt');
+  if (u.protocol !== 'http:' && u.protocol !== 'https:') throw new Error("Only http(s) addresses");
+  if (!init.allowPrivate && !allowPrivate() && isPrivateIp(u.hostname)) throw new Error("The target is on an internal network and is blocked");
   const maxBytes = init.maxBytes ?? 2 * 1024 * 1024;
   const timeoutMs = init.timeoutMs ?? 10_000;
   const res = await new Promise<{ status: number; headers: any; body: Buffer }>((resolve, reject) => {

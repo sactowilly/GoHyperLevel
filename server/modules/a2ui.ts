@@ -169,7 +169,7 @@ export const a2uiModule: Module = {
       if (!cal) return say('Termine lassen sich hier gerade nicht buchen.');
       const c = m.action.context ?? {};
       const slot = parseSlot(c.slot);
-      if (!slot) return say('Bitte zuerst eine Zeit wählen.');
+      if (!slot) return say("Please pick a time first.");
       let contact = getContact(app, loc, visitor.contact_id);
       if (!contact) throw notFound();
       // Name and e-mail are taken over only when everything needed is there (a half-filled form changes nothing).
@@ -177,7 +177,7 @@ export const a2uiModule: Module = {
       const [first, ...rest] = full.split(' ');
       const email = String(c.email ?? '').trim();
       if (placeholder(contact) && !NAME.test(first ?? '')) return say('Bitte deinen Namen angeben.');
-      if (!contact.email && !contact.phone && !EMAIL.test(email)) return say('Bitte eine gültige E-Mail-Adresse angeben.');
+      if (!contact.email && !contact.phone && !EMAIL.test(email)) return say("Please enter a valid email address.");
       contact = fillLead(app, loc, contact, { first_name: first ?? '', last_name: rest.join(' '), email });
       if (placeholder(contact) || (!contact.email && !contact.phone)) return say('Diese E-Mail-Adresse gehört schon zu einem anderen Kontakt – bitte schreib uns kurz im Chat.');
       const out = bookSlot(app, loc, { calendarId: cal.id, date: slot.date, time: slot.time, contact: { id: contact.id }, notes: 'Im Website-Chat über die Termin-Auswahl gebucht.', source: 'KI-Assistent' });

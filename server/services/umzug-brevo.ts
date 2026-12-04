@@ -98,7 +98,7 @@ async function describe(h: VendorHttp, parts: PartKey[]) {
   const warnings: string[] = [];
   const count = counter(counts);
   if (parts.includes('contacts')) {
-    await count('contacts', 'contacts', 'Kontakte', () => total(h, '/contacts', 'contacts'));
+    await count('contacts', 'contacts', "Contacts", () => total(h, '/contacts', 'contacts'));
     await count('contacts', 'lists', 'Listen (werden zu Tags „Liste: …“)', () => total(h, '/contacts/lists', 'lists'));
     fields.push({ ref: 'email', label: 'E-Mail', type: 'email', std: 'email', group: 'standard' });
     try {
@@ -111,7 +111,7 @@ async function describe(h: VendorHttp, parts: PartKey[]) {
       warnings.push(`Kontaktattribute nicht lesbar: ${e.message}`);
     }
   }
-  if (parts.includes('segments')) await count('segments', 'segments', 'Segmente', () => total(h, '/contacts/segments', 'segments'));
+  if (parts.includes('segments')) await count('segments', 'segments', "Segments", () => total(h, '/contacts/segments', 'segments'));
   if (parts.includes('templates')) await count('templates', 'templates', 'E-Mail-Vorlagen', () => total(h, '/smtp/templates', 'templates'));
   return { counts, fields, warnings };
 }
@@ -128,7 +128,7 @@ const steps = (): StepDef[] => [
   },
   {
     id: 'contacts',
-    label: 'Kontakte',
+    label: "Contacts",
     part: 'contacts',
     async *run(ctx): AsyncGenerator<Batch> {
       const names = new Map<string, string>((await everything(ctx.http, '/contacts/lists', 'lists', ctx)).map((l) => [String(l.id), String(l.name ?? l.id)]));

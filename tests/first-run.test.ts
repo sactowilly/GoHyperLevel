@@ -100,6 +100,7 @@ describe('Startseite eines Admins', () => {
     expect(adminHome([{ name: 'Meine Firma' }])).toBe('dashboard');
     // the academy's practice company does not count
     expect(adminHome([{ name: 'Meine Firma' }, { name: 'Übungs-Firma (Akademie)' }])).toBe('dashboard');
+    expect(adminHome([{ name: 'My Company' }, { name: 'Practice Company (Academy)' }])).toBe('dashboard');
     expect(adminHome([{ name: 'Meine Firma' }, { name: 'Kunde A' }])).toBe('agency');
     // no company yet: the agency overview is where one is created
     expect(adminHome([])).toBe('agency');
@@ -108,6 +109,6 @@ describe('Startseite eines Admins', () => {
 
   it('keeps the practice company name in step with the server', () => {
     const server = readFileSync(join(__dirname, '../server/modules/academy.ts'), 'utf8');
-    expect(server).toContain("SANDBOX_NAME = 'Übungs-Firma (Akademie)'");
+    expect(server).toContain("SANDBOX_NAME = 'Practice Company (Academy)'");
   });
 });

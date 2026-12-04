@@ -124,7 +124,7 @@ export const bookingGuestsModule: Module = {
         if (!n) return next(ctx);
         const t = Date.now();
         const list = (byIp.get(ctx.ip) ?? []).filter((x) => t - x.at < 3600_000);
-        if (list.reduce((s, x) => s + x.n, 0) + n > GUESTS_PER_IP_HOUR) throw new HttpError(429, 'Zu viele Gäste-Einladungen – bitte später noch einmal oder ohne Gäste buchen');
+        if (list.reduce((s, x) => s + x.n, 0) + n > GUESTS_PER_IP_HOUR) throw new HttpError(429, "Too many guest invitations; please try again later or book without guests");
         const entry = { at: t, n };
         byIp.set(ctx.ip, [...list, entry]);
         if (byIp.size > 20_000) byIp.clear();
@@ -152,7 +152,7 @@ export const bookingGuestsModule: Module = {
     app.onTick(() => inviteDueGuests(app).then(() => undefined));
 
     router.get('/api/appointments/:id/guests', 'location', (ctx) => {
-      if (!db.get('SELECT 1 FROM appointments WHERE id = ? AND location_id = ?', ctx.params.id, ctx.locationId)) throw notFound('Termin nicht gefunden');
+      if (!db.get('SELECT 1 FROM appointments WHERE id = ? AND location_id = ?', ctx.params.id, ctx.locationId)) throw notFound("Appointment not found");
       return db.all('SELECT email, invited_at, created_at FROM appointment_guests WHERE appointment_id = ? ORDER BY created_at, email', ctx.params.id);
     });
     // Appointment lists (calendar page, app) get the guests – one query for the whole list.

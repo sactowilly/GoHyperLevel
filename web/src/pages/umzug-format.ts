@@ -60,33 +60,33 @@ export const JOB_STATUS: Record<string, [string, 'blue' | 'green' | 'red' | 'yel
 export const FIELD_TYPE_LABELS: [string, string][] = [
   ['text', 'Text'],
   ['textarea', 'Langer Text'],
-  ['number', 'Zahl'],
-  ['date', 'Datum'],
+  ['number', "Number"],
+  ['date', "Date"],
   ['select', 'Auswahl'],
-  ['checkbox', 'Ja/Nein'],
+  ['checkbox', "Yes/No"],
   ['email', 'E-Mail'],
-  ['phone', 'Telefon'],
+  ['phone', "Phone"],
   ['url', 'Webadresse'],
 ];
 
 export const STD_FIELDS: [string, string][] = [
-  ['first_name', 'Vorname'],
-  ['last_name', 'Nachname'],
+  ['first_name', "First name"],
+  ['last_name', "Last name"],
   ['email', 'E-Mail'],
-  ['phone', 'Telefon'],
-  ['company', 'Firma'],
-  ['address', 'Straße'],
+  ['phone', "Phone"],
+  ['company', "Company"],
+  ['address', "Street"],
   ['city', 'Ort'],
-  ['postal_code', 'PLZ'],
-  ['country', 'Land'],
-  ['website', 'Webseite'],
-  ['date_of_birth', 'Geburtstag'],
-  ['source', 'Quelle'],
+  ['postal_code', "Postcode"],
+  ['country', "Country"],
+  ['website', "Website"],
+  ['date_of_birth', "Birthday"],
+  ['source', "Source"],
 ];
 
 /** What a mapping target means, in words. */
 export function targetLabel(t: string, custom: { key: string; label: string }[] = []): string {
-  if (!t) return 'Überspringen';
+  if (!t) return "Skip";
   const std = STD_FIELDS.find(([k]) => k === t);
   if (std) return std[1];
   if (t === 'tag') return 'Als Tag';
@@ -102,44 +102,44 @@ export function targetLabel(t: string, custom: { key: string; label: string }[] 
 
 export const PART_KIND: Record<string, string> = { contacts: 'contact', segments: 'smart_list', companies: 'company', deals: 'deal', notes: 'note', tasks: 'task', templates: 'template', products: 'product', courses: 'course', students: 'enrollment', forms: 'form', automations: 'workflow' };
 
-export const EXISTING_LABELS: Record<string, string> = { contact: 'Kontakte', smart_list: 'Smart Lists', company: 'Firmen', deal: 'Deals', pipeline: 'Pipelines', note: 'Notizen', task: 'Aufgaben', template: 'Vorlagen', product: 'Produkte', course: 'Kurse', lesson: 'Lektionen', enrollment: 'Zugänge', form: 'Formulare', workflow: 'Automationen', reference: 'Referenzlisten', ticket: 'Tickets', article: 'Hilfe-Artikel', kb_category: 'Hilfe-Kategorien', conversation: 'Gespräche', project: 'Projekte', pm_task: 'Aufgaben in Projekten', doc: 'Wiki-Seiten', object_type: 'Eigene Objekte', object_record: 'Datensätze in eigenen Objekten', pm_section: '', pm_comment: '', object_prop: '', projects: 'Projekte', project_tasks: 'Aufgaben in Projekten', docs: 'Wiki-Seiten', object_types: 'Eigene Objekte', object_records: 'Datensätze in eigenen Objekten', tickets: 'Tickets', articles: 'Hilfe-Artikel', kb_categories: 'Hilfe-Kategorien', references: 'Referenzlisten', consent_events: 'Einwilligungs-Nachweise', messages: 'Nachrichten im Postfach', wiki_spaces: 'Wiki-Bereiche', submission: 'Formular-Antworten', submissions: 'Formular-Antworten', calendar: 'Kalender', calendars: 'Kalender', appointment: 'Termine', appointments: 'Termine', activities: 'Verlaufseinträge', activity: 'Verlaufseinträge', form_submission: '' };
+export const EXISTING_LABELS: Record<string, string> = { contact: "Contacts", smart_list: "Smart lists", company: "Companies", deal: 'Deals', pipeline: 'Pipelines', note: "Notes", task: "Tasks", template: "Templates", product: "Products", course: "Courses", lesson: "Lessons", enrollment: 'Zugänge', form: "Forms", workflow: "Automations", reference: 'Referenzlisten', ticket: 'Tickets', article: "Help articles", kb_category: 'Hilfe-Kategorien', conversation: 'Gespräche', project: "Projects", pm_task: 'Aufgaben in Projekten', doc: "Wiki pages", object_type: "Custom objects", object_record: 'Datensätze in eigenen Objekten', pm_section: '', pm_comment: '', object_prop: '', projects: "Projects", project_tasks: 'Aufgaben in Projekten', docs: "Wiki pages", object_types: "Custom objects", object_records: 'Datensätze in eigenen Objekten', tickets: 'Tickets', articles: "Help articles", kb_categories: 'Hilfe-Kategorien', references: 'Referenzlisten', consent_events: 'Einwilligungs-Nachweise', messages: 'Nachrichten im Postfach', wiki_spaces: 'Wiki-Bereiche', submission: 'Formular-Antworten', submissions: 'Formular-Antworten', calendar: "Calendars", calendars: "Calendars", appointment: "Appointments", appointments: "Appointments", activities: 'Verlaufseinträge', activity: 'Verlaufseinträge', form_submission: '' };
 
 export const sizeLabel = (n: number) => (n > 1_048_576 ? `${(n / 1_048_576).toFixed(1)} MB` : `${Math.max(1, Math.round(n / 1024))} KB`);
 
 /** Status of a mail-domain check → badge text and tone. */
 export const DOMAIN_STATUS: Record<string, [string, 'green' | 'yellow' | 'red' | 'gray']> = {
-  ok: ['In Ordnung', 'green'],
-  warn: ['Prüfen', 'yellow'],
-  fail: ['Fehler', 'red'],
+  ok: ["OK", 'green'],
+  warn: ["Check", 'yellow'],
+  fail: ["Error", 'red'],
   unknown: ['Unklar', 'gray'],
   new: ['Noch nicht geprüft', 'gray'],
 };
 
 export const PART_NAMES: Record<string, string> = {
-  contacts: 'Kontakte',
-  segments: 'Segmente',
-  companies: 'Firmen',
+  contacts: "Contacts",
+  segments: "Segments",
+  companies: "Companies",
   deals: 'Deals',
-  notes: 'Notizen',
-  tasks: 'Aufgaben',
+  notes: "Notes",
+  tasks: "Tasks",
   templates: 'E-Mail-Vorlagen',
   campaigns: 'Kampagnen-Verlauf',
-  forms: 'Formulare',
-  automations: 'Automationen',
-  products: 'Produkte',
-  courses: 'Kurse',
+  forms: "Forms",
+  automations: "Automations",
+  products: "Products",
+  courses: "Courses",
   students: 'Teilnehmer und Zugänge',
   reference: 'Referenzlisten (Wiki)',
   tickets: 'Tickets',
-  articles: 'Hilfe-Artikel',
+  articles: "Help articles",
   conversations: 'Gespräche',
   projects: 'Projekte und Aufgaben',
   comments: 'Kommentare zu Aufgaben',
   docs: 'Dokumente (Wiki)',
   objects: 'Tabellen (eigene Objekte)',
   submissions: 'Formular-Antworten',
-  calendars: 'Kalender',
-  appointments: 'Termine',
+  calendars: "Calendars",
+  appointments: "Appointments",
   documents: 'Belege (Verlauf)',
 };
 

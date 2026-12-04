@@ -112,7 +112,7 @@ export type TwilioHost = keyof typeof HOSTS;
 
 /** One Twilio REST call to one of the three fixed hosts with the sub-account's credentials. Never follows a user-supplied URL. */
 export async function twilioHostRequest(app: App, cfg: { accountSid: string; token: string }, host: TwilioHost, method: string, path: string, query?: [string, string][]): Promise<any> {
-  if (!ACCOUNT_SID.test(cfg.accountSid) || !cfg.token) throw new HttpError(400, 'Twilio-Zugangsdaten fehlen (Einstellungen → Telefonie)');
+  if (!ACCOUNT_SID.test(cfg.accountSid) || !cfg.token) throw new HttpError(400, "Twilio credentials are missing (Settings → Telephony)");
   const fetcher: typeof fetch = app.services.twilioFetch ?? fetch;
   const qs = query?.length ? `?${new URLSearchParams(query)}` : '';
   const r = await fetcher(`${HOSTS[host]}${path}${qs}`, {

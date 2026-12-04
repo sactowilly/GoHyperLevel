@@ -29,13 +29,13 @@ interface Meta {
 }
 
 const TYPE: Record<string, { icon: IconName; short: string }> = {
-  menu: { icon: 'keypad', short: 'Menü' },
-  schedule: { icon: 'schedule', short: 'Zeitplan' },
-  say: { icon: 'audio', short: 'Ansage' },
+  menu: { icon: 'keypad', short: "Menu" },
+  schedule: { icon: 'schedule', short: "Schedule" },
+  say: { icon: 'audio', short: "Announcement" },
   forward: { icon: 'callOut', short: 'Weiterleiten' },
   group: { icon: 'contacts', short: 'Gruppe / Warteschlange' },
   voicemail: { icon: 'voicemail', short: 'Voicemail' },
-  ai: { icon: 'bot', short: 'KI-Telefonagent' },
+  ai: { icon: 'bot', short: "AI phone agent" },
   hangup: { icon: 'hangup', short: 'Auflegen' },
 };
 const KEYS = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '0', '*', '#'];
@@ -256,7 +256,7 @@ function NodeEditor({ flowIn, nodeId, meta, onCommit, onClose }: { flowIn: Flow;
       footer={
         <>
           <button className="btn" onClick={() => onCommit(flow)}>
-            Übernehmen
+            Apply
           </button>
           {!isStart && (
             <button className="btn secondary" onClick={() => onCommit({ ...flow, start: nodeId })}>
@@ -265,7 +265,7 @@ function NodeEditor({ flowIn, nodeId, meta, onCommit, onClose }: { flowIn: Flow;
           )}
           {!isStart && (
             <button className="btn danger" onClick={remove}>
-              <Icon name="trash" size={14} /> Schritt löschen
+              <Icon name="trash" size={14} /> Delete the step
             </button>
           )}
         </>
@@ -277,7 +277,7 @@ function NodeEditor({ flowIn, nodeId, meta, onCommit, onClose }: { flowIn: Flow;
 
       {(n.type === 'menu' || n.type === 'say') && (
         <>
-          <Field label="Ansage" hint="Wird mit deutscher Stimme vorgelesen – oder lade unter „Audio“ eine eigene Aufnahme hoch.">
+          <Field label="Announcement" hint="Wird mit deutscher Stimme vorgelesen – oder lade unter „Audio“ eine eigene Aufnahme hoch.">
             <Textarea value={n.say} onChange={(v) => set({ say: v })} rows={3} placeholder="Willkommen bei …" />
           </Field>
           <Field label="oder eigene Aufnahme">
@@ -337,7 +337,7 @@ function NodeEditor({ flowIn, nodeId, meta, onCommit, onClose }: { flowIn: Flow;
 
       {n.type === 'schedule' && (
         <>
-          <Field label="Zeitplan" hint="Öffnungszeiten, Feiertage und Sonderzeiten legst du im Reiter „Zeitpläne“ an.">
+          <Field label="Schedule" hint="Öffnungszeiten, Feiertage und Sonderzeiten legst du im Reiter „Zeitpläne“ an.">
             <Select value={n.schedule_id} onChange={(v) => set({ schedule_id: v })} placeholder="Öffnungszeiten aus den Telefonie-Einstellungen" options={meta.schedules.map((s) => [s.id, s.name])} />
           </Field>
           {T('open', 'Wenn geöffnet', true)}
@@ -434,7 +434,7 @@ function Simulator({ id, dirty }: { id: string; dirty: boolean }) {
     if (r) setRes(r);
   };
   return (
-    <Panel title="Testlauf" sub="Geht den gespeicherten Ablauf durch, als würde jemand anrufen – es wird niemand angerufen." tour="ivr-test">
+    <Panel title="Test run" sub="Geht den gespeicherten Ablauf durch, als würde jemand anrufen – es wird niemand angerufen." tour="ivr-test">
       {dirty && <Callout tone="warn">Du hast ungespeicherte Änderungen. Der Testlauf nutzt den gespeicherten Stand.</Callout>}
       <div className="cr-form-row">
         <Field label="Gedrückte Tasten" hint="In der Reihenfolge, z. B. 12 – ein Unterstrich steht für „nichts gedrückt“.">
@@ -445,7 +445,7 @@ function Simulator({ id, dirty }: { id: string; dirty: boolean }) {
         </Field>
       </div>
       <button className="btn" onClick={run}>
-        <Icon name="play" size={14} /> Testen
+        <Icon name="play" size={14} /> Test
       </button>
       {res && (
         <>
@@ -484,7 +484,7 @@ function FlowEditor({ id, meta, onBack }: { id: string; meta: Meta; onBack: () =
   if (!data.data || !flow) return <Spinner />;
   const dirty = JSON.stringify([name, flow]) !== base;
   const save = async () => {
-    const r = await act(() => api.put(`/api/telephony/ivr/${id}`, { name, flow }), 'Gespeichert');
+    const r = await act(() => api.put(`/api/telephony/ivr/${id}`, { name, flow }), "Saved");
     if (r) {
       setFlow(r.flow);
       setBase(JSON.stringify([r.name, r.flow]));
@@ -499,14 +499,14 @@ function FlowEditor({ id, meta, onBack }: { id: string; meta: Meta; onBack: () =
   return (
     <>
       <div className="tl-bar">
-        <button className="btn secondary" onClick={() => (!dirty || confirmAsk('Ungespeicherte Änderungen verwerfen?')) && onBack()}>
+        <button className="btn secondary" onClick={() => (!dirty || confirmAsk("Discard unsaved changes?")) && onBack()}>
           ← Alle Menüs
         </button>
         <div className="grow">
           <Input value={name} onChange={setName} aria-label="Name des Menüs" maxLength={80} />
         </div>
         <button className="btn" disabled={!dirty} onClick={save} data-tour="ivr-save">
-          Speichern
+          Save
         </button>
       </div>
       {data.data.issues.length > 0 && (
@@ -590,13 +590,13 @@ function FlowList({ onOpen }: { onOpen: (id: string) => void }) {
                 onClick={() => onOpen(f.id)}
                 side={
                   <>
-                    {f.issues.length > 0 && <Badge tone="yellow">{f.issues.length} Hinweis{f.issues.length > 1 ? 'e' : ''}</Badge>}
+                    {f.issues.length > 0 && <Badge tone="yellow">{f.issues.length} Note{f.issues.length > 1 ? 'e' : ''}</Badge>}
                     <button
                       className="icon-btn"
                       aria-label={`${f.name} löschen`}
                       onClick={async (e) => {
                         e.stopPropagation();
-                        if (confirmAsk(`Telefonmenü „${f.name}“ löschen?`) && (await act(() => api.del(`/api/telephony/ivr/${f.id}`), 'Gelöscht'))) void list.reload();
+                        if (confirmAsk(`Telefonmenü „${f.name}“ löschen?`) && (await act(() => api.del(`/api/telephony/ivr/${f.id}`), "Deleted"))) void list.reload();
                       }}
                     >
                       <Icon name="trash" size={16} />
@@ -632,7 +632,7 @@ function FlowList({ onOpen }: { onOpen: (id: string) => void }) {
                 }
               }}
             >
-              Anlegen
+              Create
             </button>
           }
         >
@@ -655,8 +655,8 @@ export function CallsFlows({ sub }: { sub?: string }) {
     <Tl name="flows">
       <Tabs
         tabs={[
-          ['menus', 'Menüs'],
-          ['schedules', 'Zeitpläne'],
+          ['menus', "Menus"],
+          ['schedules', "Schedules"],
           ['groups', 'Gruppen & Warteschlangen'],
           ['audio', 'Audio'],
         ]}

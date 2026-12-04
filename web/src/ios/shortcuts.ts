@@ -27,7 +27,7 @@ export function matchShortcut(e: KeyLike): Shortcut | null {
 }
 
 /** Cmd (Mac, iPad) or Ctrl (Windows, Linux) – for the labels. */
-export const modKey = (platform: string, ua: string) => (/Mac|iPhone|iPad|iPod/.test(platform) || /iPad|iPhone|Macintosh/.test(ua) ? '⌘' : 'Strg');
+export const modKey = (platform: string, ua: string) => (/Mac|iPhone|iPad|iPod/.test(platform) || /iPad|iPhone|Macintosh/.test(ua) ? '⌘' : "Ctrl");
 
 export interface ShortcutRow {
   keys: string;
@@ -44,8 +44,8 @@ export const shortcutRows = (mod: string): { group: string; rows: ShortcutRow[] 
       { keys: 'Alt J', text: 'Fokus-Modus: mit dem Assistenten sprechen (halten oder kurz drücken)' },
       { keys: `${mod} N`, text: 'Neu anlegen (die Hauptaktion der Seite)' },
       { keys: `${mod} B`, text: 'Seitenleiste ein- oder ausklappen' },
-      { keys: `${mod} Z`, text: 'Rückgängig' },
-      { keys: `${mod} /`, text: 'Diese Übersicht' },
+      { keys: `${mod} Z`, text: "Undo" },
+      { keys: `${mod} /`, text: "This overview" },
       { keys: 'Esc', text: 'Fenster, Menü oder Übersicht schließen' },
       { keys: 'Tab · ⇧ Tab', text: 'Zum nächsten · vorigen Element' },
     ],
@@ -57,7 +57,7 @@ export const shortcutRows = (mod: string): { group: string; rows: ShortcutRow[] 
       { keys: 'Apple Pencil', text: 'Mit dem Stift in ein Feld schreiben (Scribble) – er wird zu Text' },
     ],
   },
-  { group: 'Im Posteingang', rows: [{ keys: '?', text: 'Zeigt die Kürzel des Posteingangs (J/K, E, …)' }] },
+  { group: "In the inbox", rows: [{ keys: '?', text: 'Zeigt die Kürzel des Posteingangs (J/K, E, …)' }] },
 ];
 
 /** Time holding Cmd/Ctrl alone before the hint appears (ms). */

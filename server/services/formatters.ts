@@ -268,7 +268,7 @@ export type NumberOp = 'round' | 'floor' | 'ceil' | 'abs' | 'format' | 'currency
 export const NUMBER_OPS: Record<NumberOp, string> = {
   round: 'Runden',
   floor: 'Abrunden',
-  ceil: 'Aufrunden',
+  ceil: "Round up",
   abs: 'Betrag (ohne Vorzeichen)',
   format: 'Zahl formatieren (1.234,56)',
   currency: 'Als Währung formatieren (1.234,56 €)',
@@ -313,7 +313,7 @@ export function formatNumber(n: number, digits: number | undefined, locale = 'de
 
 export function numberOp(op: NumberOp | string, input: unknown, o: NumberOpts = {}): string | number {
   const n = parseNumber(input);
-  if (Number.isNaN(n)) throw new FormatError(str(input).trim() ? `„${str(input).slice(0, 40)}“ ist keine Zahl` : 'Keine Zahl angegeben');
+  if (Number.isNaN(n)) throw new FormatError(str(input).trim() ? `“${str(input).slice(0, 40)}” is not a number` : 'Keine Zahl angegeben');
   switch (op) {
     case 'round':
       return roundTo(n, o.digits ?? 0, o.mode);
@@ -362,7 +362,7 @@ export const DEFAULT_TZ = 'Europe/Berlin';
 export const tzOrDefault = (tz?: string) => (tz && isValidTz(tz) ? tz : DEFAULT_TZ);
 
 export type DateUnit = 'minutes' | 'hours' | 'days' | 'weeks' | 'months' | 'years' | 'business_days';
-export const DATE_UNITS: Record<DateUnit, string> = { minutes: 'Minuten', hours: 'Stunden', days: 'Tage', weeks: 'Wochen', months: 'Monate', years: 'Jahre', business_days: 'Werktage (Mo–Fr)' };
+export const DATE_UNITS: Record<DateUnit, string> = { minutes: "Minutes", hours: "Hours", days: 'Tage', weeks: "weeks", months: "months", years: 'Jahre', business_days: 'Werktage (Mo–Fr)' };
 
 interface Wall {
   y: number;
@@ -449,7 +449,7 @@ export function addBusinessDays(ymd: string, n: number, holidays: ReadonlySet<st
  */
 export function addToDate(at: Date, amount: number, unit: DateUnit | string, tz: string = DEFAULT_TZ, holidays: ReadonlySet<string> = new Set()): Date {
   const n = Math.trunc(Number(amount) || 0);
-  if (Math.abs(n) > 100_000) throw new FormatError('Betrag zu groß');
+  if (Math.abs(n) > 100_000) throw new FormatError("Amount too large");
   if (unit === 'minutes') return new Date(at.getTime() + n * 60_000);
   if (unit === 'hours') return new Date(at.getTime() + n * 3_600_000);
   const w = wallClock(at, tz);
@@ -534,7 +534,7 @@ export function diffDates(a: Date, b: Date, unit: DiffUnit | string, tz: string 
 
 const MONTHS_DE = ['Januar', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember'];
 const MONTHS_EN = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
-const DAYS_DE = ['Sonntag', 'Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag'];
+const DAYS_DE = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 const DAYS_EN = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 
 /** ISO weekday 1 (Mon) … 7 (Sun). */
@@ -588,7 +588,7 @@ export const DATE_OPS: Record<DateOp, string> = {
   start_of: 'Anfang von Tag/Woche/Monat/Jahr',
   end_of: 'Ende von Tag/Woche/Monat/Jahr',
   diff: 'Differenz zu einem anderen Datum',
-  weekday: 'Wochentag',
+  weekday: "Weekday",
   is_business_day: 'Ist Werktag? (ja/nein)',
   next_business_day: 'Nächster Werktag',
   age: 'Alter in Jahren',

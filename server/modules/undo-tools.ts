@@ -115,9 +115,9 @@ export const undoToolsModule: Module = {
     router.post('/api/mobile/undo/:id', 'user', async (ctx) => {
       relay(ctx);
       const id = String(ctx.params.id);
-      const loc = ownLocation(app, ctx, 'undo_entries', id, 'Eintrag nicht gefunden');
+      const loc = ownLocation(app, ctx, 'undo_entries', id, "Entry not found");
       const b = ctx.body ?? {};
-      if (b.force !== undefined && typeof b.force !== 'boolean') throw bad('force: true oder false');
+      if (b.force !== undefined && typeof b.force !== 'boolean') throw bad("force: true or false");
       return callRoute(app, ctx, 'POST', `/api/undo/${encodeURIComponent(id)}`, { locationId: loc.id, body: { force: b.force === true, single: b.single === true } });
     });
   },

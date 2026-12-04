@@ -30,7 +30,7 @@ export function MetaSettings() {
   const d = s.data;
   const set = (patch: Partial<typeof EMPTY_FORM>) => setF({ ...f, ...patch });
 
-  const save = async (extra: Record<string, any> = {}, ok = 'Gespeichert') => {
+  const save = async (extra: Record<string, any> = {}, ok = "Saved") => {
     // Empty secret fields keep what is stored.
     const body: Record<string, any> = { ...f, ...extra };
     for (const k of ['wa_token', 'page_token', 'app_secret']) if (body[k] === '') delete body[k];
@@ -55,10 +55,10 @@ export function MetaSettings() {
   const disconnect = async (which: 'whatsapp' | 'page') => {
     if (!confirmAsk(which === 'whatsapp' ? 'WhatsApp trennen? Bisherige Nachrichten bleiben erhalten.' : 'Messenger und Instagram trennen? Bisherige Nachrichten bleiben erhalten.')) return;
     const patch = which === 'whatsapp' ? { wa_phone_number_id: '', wa_business_account_id: '', wa_token: null } : { page_id: '', ig_account_id: '', page_token: null };
-    const r = await act(() => api.put('/api/settings/meta', patch), 'Getrennt');
+    const r = await act(() => api.put('/api/settings/meta', patch), "Disconnected");
     if (r) (s.setData(r), setResults({}));
   };
-  const status = (on: boolean, label?: string) => (on ? <Badge tone="green">verbunden{label ? ` · ${label}` : ''}</Badge> : <Badge>nicht eingerichtet</Badge>);
+  const status = (on: boolean, label?: string) => (on ? <Badge tone="green">connected{label ? ` · ${label}` : ''}</Badge> : <Badge>not set up</Badge>);
 
   return (
     <div className="meta-settings">
@@ -127,16 +127,16 @@ export function MetaSettings() {
             {status(d.messenger.configured || d.instagram.configured)}
           </h2>
           <p className="muted small">
-            {d.messenger.page_name ? <>Seite „{d.messenger.page_name}“</> : 'Facebook-Seite'}
+            {d.messenger.page_name ? <>Seite „{d.messenger.page_name}“</> : "Facebook page"}
             {d.instagram.username ? <> · Instagram @{d.instagram.username}</> : ''}
           </p>
-          <Field label="Seiten-ID" hint="Facebook-Seite → Info → Seitentransparenz, oder Meta Business Suite">
+          <Field label="Page ID" hint="Facebook-Seite → Info → Seitentransparenz, oder Meta Business Suite">
             <Input value={f.page_id} onChange={(v) => set({ page_id: v })} placeholder="z. B. 112233445566778" inputMode="numeric" />
           </Field>
-          <Field label="Seiten-Zugriffstoken" hint="Dauerhafter Token der Seite (System-Benutzer), Rechte pages_messaging (+ instagram_manage_messages für Instagram)">
+          <Field label="Page access token" hint="Dauerhafter Token der Seite (System-Benutzer), Rechte pages_messaging (+ instagram_manage_messages für Instagram)">
             <Input type="password" autoComplete="new-password" value={f.page_token} onChange={(v) => set({ page_token: v })} placeholder={d.messenger.token_set ? '•••••• gespeichert – leer lassen zum Behalten' : 'EAAG…'} />
           </Field>
-          <Field label="Instagram-Konto-ID (optional)" hint="ID des Instagram-Profi-Kontos, das mit der Seite verknüpft ist">
+          <Field label="Instagram account ID (optional)" hint="ID des Instagram-Profi-Kontos, das mit der Seite verknüpft ist">
             <Input value={f.ig_account_id} onChange={(v) => set({ ig_account_id: v })} placeholder="z. B. 17841400000000000" inputMode="numeric" />
           </Field>
           <ResultLine r={results.messenger} />
@@ -152,7 +152,7 @@ export function MetaSettings() {
       <div className="card" data-tour="meta-actions">
         <div className="actions" style={{ flexWrap: 'wrap' }}>
           <button className="btn" onClick={() => save()}>
-            Speichern
+            Save
           </button>
           <button className="btn secondary" disabled={!!busy} onClick={() => run('test')}>
             {busy === 'test' ? 'Prüfe…' : 'Verbindung testen'}
@@ -171,7 +171,7 @@ export function MetaSettings() {
         </div>
         <ResultLine r={results.webhook} />
         <p className="muted small" style={{ marginBottom: 0 }}>
-          <b>Kosten:</b> Antworten im 24-Stunden-Fenster sind kostenlos, WhatsApp-Vorlagen außerhalb kosten je Nachricht (Meta-Preisliste). Messenger und Instagram sind kostenlos.
+          <b>Cost:</b> Antworten im 24-Stunden-Fenster sind kostenlos, WhatsApp-Vorlagen außerhalb kosten je Nachricht (Meta-Preisliste). Messenger und Instagram sind kostenlos.
         </p>
       </div>
     </div>
@@ -208,14 +208,14 @@ export function WhatsAppStep({ step, set }: { step: any; set: (p: any) => void }
           ) : tpls.error ? (
             <p className="muted small">Vorlagen nicht geladen: {tpls.error}</p>
           ) : (
-            <Field label={mode === 'auto' ? 'Vorlage (außerhalb des Fensters)' : 'Vorlage'}>
+            <Field label={mode === 'auto' ? 'Vorlage (außerhalb des Fensters)' : "Template"}>
               <Select
                 value={step.template ? `${step.template}|${step.language ?? ''}` : ''}
                 onChange={(v) => {
                   const [name, language] = v.split('|');
                   set({ template: name || '', language: language || '', values: {} });
                 }}
-                placeholder="wählen…"
+                placeholder="choose…"
                 options={(tpls.data ?? []).filter((t) => t.supported).map((t) => [`${t.name}|${t.language}`, `${t.name} (${t.language})`])}
               />
             </Field>

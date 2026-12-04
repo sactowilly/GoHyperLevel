@@ -98,7 +98,7 @@ const CONTACT_STD: Record<string, StdTarget> = { Email: 'email', FirstName: 'fir
 const LEAD_ADDRESS: Record<string, string> = { Street: 'MailingStreet', City: 'MailingCity', PostalCode: 'MailingPostalCode', Country: 'MailingCountry' };
 const CONTACT_FIELDS = ['Id', 'FirstName', 'LastName', 'Email', 'Phone', 'MobilePhone', 'Title', 'Department', 'MailingStreet', 'MailingCity', 'MailingPostalCode', 'MailingCountry', 'AccountId', 'HasOptedOutOfEmail', 'DoNotCall', 'Birthdate', 'LeadSource', 'Description', 'CreatedDate'];
 const LEAD_FIELDS = ['Id', 'FirstName', 'LastName', 'Company', 'Title', 'Email', 'Phone', 'MobilePhone', 'Street', 'City', 'PostalCode', 'Country', 'Website', 'Status', 'LeadSource', 'IsConverted', 'HasOptedOutOfEmail', 'DoNotCall', 'Description', 'CreatedDate'];
-const LABELS: Record<string, string> = { MobilePhone: 'Mobiltelefon', Title: 'Position', Department: 'Abteilung', Description: 'Beschreibung', Status: 'Lead-Status', Company: 'Firma', DoNotCall: 'Nicht anrufen', LeadSource: 'Quelle', Birthdate: 'Geburtstag', MailingStreet: 'Straße', MailingCity: 'Ort', MailingPostalCode: 'PLZ', MailingCountry: 'Land', Street: 'Straße', City: 'Ort', PostalCode: 'PLZ', Country: 'Land', Website: 'Webseite', Phone: 'Telefon', Email: 'E-Mail', FirstName: 'Vorname', LastName: 'Nachname' };
+const LABELS: Record<string, string> = { MobilePhone: 'Mobiltelefon', Title: "Item", Department: 'Abteilung', Description: "Description", Status: 'Lead-Status', Company: "Company", DoNotCall: 'Nicht anrufen', LeadSource: "Source", Birthdate: "Birthday", MailingStreet: "Street", MailingCity: 'Ort', MailingPostalCode: "Postcode", MailingCountry: "Country", Street: "Street", City: 'Ort', PostalCode: "Postcode", Country: "Country", Website: "Website", Phone: "Phone", Email: 'E-Mail', FirstName: "First name", LastName: "Last name" };
 
 /** The SOQL field list: the standard fields that exist plus the org's own (`__c`). */
 const selectList = (std: string[], have: SField[] | undefined): string[] => (have ? [...std.filter((f) => have.some((x) => x.name === f)), ...have.filter((f) => f.custom).map((f) => f.name)] : std);
@@ -111,7 +111,7 @@ async function describe(h: VendorHttp, parts: PartKey[]) {
   const warnings: string[] = [];
   const count = counter(counts);
   if (parts.includes('contacts')) {
-    await count('contacts', 'contacts', 'Kontakte', () => countOf(h, 'Contact'));
+    await count('contacts', 'contacts', "Contacts", () => countOf(h, 'Contact'));
     await count('contacts', 'leads', 'Leads (ohne die schon umgewandelten)', () => countOf(h, 'Lead', 'IsConverted = false'));
     const cf = await fieldsOf(h, 'Contact');
     const lf = await fieldsOf(h, 'Lead');
@@ -124,7 +124,7 @@ async function describe(h: VendorHttp, parts: PartKey[]) {
     for (const name of ['MobilePhone', 'Title', 'Department', 'Description']) add(base(name), undefined, `f:${name}`);
     add(base('LeadSource'), 'source', 'f:LeadSource');
     add(base('Birthdate'), 'date_of_birth', 'f:Birthdate');
-    fields.push({ ref: 'f:Website', label: 'Webseite', type: 'url', std: 'website', group: 'standard' });
+    fields.push({ ref: 'f:Website', label: "Website", type: 'url', std: 'website', group: 'standard' });
     for (const f of [...(cf ?? []), ...(lf ?? [])]) if (f.custom) add(f, undefined, `f:${f.name}`);
     if (!cf) warnings.push('Die Feldliste der Kontakte ließ sich nicht lesen – es kommen die Standardfelder mit; eigene Felder fehlen.');
   }
@@ -133,7 +133,7 @@ async function describe(h: VendorHttp, parts: PartKey[]) {
     await count('deals', 'stages', 'Phasen (Opportunity-Stufen)', async () => (await soql(h, 'SELECT MasterLabel FROM OpportunityStage WHERE IsActive = true')).records.length);
     await count('deals', 'opportunities', 'Opportunities → Deals', () => countOf(h, 'Opportunity'));
   }
-  if (parts.includes('tasks')) await count('tasks', 'tasks', 'Aufgaben', () => countOf(h, 'Task'));
+  if (parts.includes('tasks')) await count('tasks', 'tasks', "Tasks", () => countOf(h, 'Task'));
   warnings.push(DRY_NOTE);
   return { counts, fields, warnings };
 }
@@ -178,7 +178,7 @@ const steps = (): StepDef[] => [
   },
   {
     id: 'contacts',
-    label: 'Kontakte',
+    label: "Contacts",
     part: 'contacts',
     async *run(ctx): AsyncGenerator<Batch> {
       const have = await fieldsOf(ctx.http, 'Contact');
@@ -246,7 +246,7 @@ const steps = (): StepDef[] => [
   },
   {
     id: 'tasks',
-    label: 'Aufgaben',
+    label: "Tasks",
     part: 'tasks',
     async *run(ctx): AsyncGenerator<Batch> {
       const have = await fieldsOf(ctx.http, 'Task');
@@ -255,7 +255,7 @@ const steps = (): StepDef[] => [
         const records: RTask[] = pg.items.map((t) => {
           const who = String(t.WhoId ?? '');
           const what = String(t.WhatId ?? '');
-          return { kind: 'task', ext: `t:${t.Id}`, title: clip(t.Subject, 300) || 'Aufgabe', description: clip(t.Description, 5000), due_at: t.ActivityDate ? toIso(`${t.ActivityDate}T09:00:00Z`) : undefined, done: t.IsClosed === true || t.Status === 'Completed', type: t.Type ?? undefined, contact: who.startsWith('003') ? `c:${who}` : who.startsWith('00Q') ? `l:${who}` : undefined, deal: what.startsWith('006') ? `o:${what}` : undefined };
+          return { kind: 'task', ext: `t:${t.Id}`, title: clip(t.Subject, 300) || "Task", description: clip(t.Description, 5000), due_at: t.ActivityDate ? toIso(`${t.ActivityDate}T09:00:00Z`) : undefined, done: t.IsClosed === true || t.Status === 'Completed', type: t.Type ?? undefined, contact: who.startsWith('003') ? `c:${who}` : who.startsWith('00Q') ? `l:${who}` : undefined, deal: what.startsWith('006') ? `o:${what}` : undefined };
         });
         yield { records, cursor: pg.next };
       }
@@ -289,7 +289,7 @@ export const SALESFORCE: SourceDef = {
     { key: 'companies', label: 'Accounts → Firmen', on: true },
     { key: 'contacts', label: 'Kontakte und Leads (mit eigenen Feldern)', on: true, note: 'Leads bekommen das Tag „Salesforce: Lead“ (Lead-Status als Tag), schon umgewandelte werden übersprungen. Opt-out für E-Mails wird zu „Nicht stören“; alle anderen ohne Werbeeinwilligung.' },
     { key: 'deals', label: 'Opportunities → Deals mit Phasen', on: true, note: 'Die Phasen stammen aus der Salesforce-Konfiguration; Kontakt des Deals ist die primäre Kontaktrolle (sonst der älteste Kontakt des Accounts). Gewonnen/verloren aus „Closed Won“ / „Closed Lost“.' },
-    { key: 'tasks', label: 'Aufgaben', on: true },
+    { key: 'tasks', label: "Tasks", on: true },
   ],
   exports: [
     { key: 'contacts', label: 'Kontakte oder Leads (CSV)', accept: ['.csv'], describe: 'Bericht oder Datenexport (CSV) – ohne API fehlen Firmen-Verknüpfung, Opportunities und Aufgaben.', part: 'contacts' },

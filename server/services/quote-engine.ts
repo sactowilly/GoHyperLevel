@@ -92,7 +92,7 @@ const lineOpts = (app: App, loc: string) => ({ defaultTax: invoiceSettings(app, 
 const cleanYmdOrNull = (v: unknown): string | null => {
   if (v === null || v === '') return null;
   const s = String(v ?? '').slice(0, 10);
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(s) || new Date(`${s}T00:00:00Z`).toISOString().slice(0, 10) !== s) throw bad('Gültig bis: Datum als JJJJ-MM-TT angeben');
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(s) || new Date(`${s}T00:00:00Z`).toISOString().slice(0, 10) !== s) throw bad("Valid until: give the date as YYYY-MM-DD");
   return s;
 };
 
@@ -104,12 +104,12 @@ const cleanYmdOrNull = (v: unknown): string | null => {
  */
 export function createQuote(app: App, loc: string, dealId: string, o: { userId?: string | null; title?: string; valid_days?: number; items?: unknown; options?: unknown } = {}): QuoteRow {
   const deal = getOpportunity(app, loc, dealId) as { id: string; name: string; value: number; currency: string; contact_id: string } | undefined;
-  if (!deal) throw notFound('Deal nicht gefunden');
+  if (!deal) throw notFound("Deal not found");
   const settings = invoiceSettings(app, loc);
   let source: unknown = o.items;
   if (source === undefined) {
     const lines = (app.services.dealLines?.get(loc, deal.id) ?? []) as any[];
-    source = lines.length ? lines : [{ name: deal.name || 'Leistung', qty: 1, price_cents: Math.round(Number(deal.value) || 0) * 100, tax_rate: settings.tax_rate }];
+    source = lines.length ? lines : [{ name: deal.name || "Service", qty: 1, price_cents: Math.round(Number(deal.value) || 0) * 100, tax_rate: settings.tax_rate }];
   }
   const doc = asHttp(() => cleanQuoteDoc({ items: source, options: o.options }, lineOpts(app, loc)));
   const days = Number.isFinite(Number(o.valid_days)) && Number(o.valid_days) >= 0 ? Math.min(365, Math.round(Number(o.valid_days))) : DEFAULT_VALID_DAYS;
@@ -119,7 +119,7 @@ export function createQuote(app: App, loc: string, dealId: string, o: { userId?:
     deal_id: deal.id,
     contact_id: deal.contact_id,
     number: '',
-    title: String(o.title ?? '').trim().slice(0, 200) || deal.name || 'Angebot',
+    title: String(o.title ?? '').trim().slice(0, 200) || deal.name || "Quote",
     status: 'draft',
     currency: deal.currency || 'EUR',
     tax_mode: settings.tax_mode,
@@ -145,23 +145,23 @@ export function createQuote(app: App, loc: string, dealId: string, o: { userId?:
 export function updateQuote(app: App, loc: string, q: QuoteRow, b: Record<string, any>): QuoteRow {
   const patch: Record<string, any> = { updated_at: now() };
   const editing = ['title', 'intro', 'terms', 'items', 'options', 'payment', 'tax_mode', 'currency', 'deal_on_accept'].some((k) => b[k] !== undefined);
-  if (editing && q.status !== 'draft') throw new HttpError(409, 'Nach dem Versand lässt sich das Angebot nicht mehr ändern – lege eine neue Version an');
+  if (editing && q.status !== 'draft') throw new HttpError(409, "The quote can no longer be changed after sending; create a new version");
   if (b.title !== undefined) patch.title = String(b.title ?? '').trim().slice(0, 200) || q.title;
   if (b.intro !== undefined) patch.intro = String(b.intro ?? '').slice(0, 5000);
   if (b.terms !== undefined) patch.terms = String(b.terms ?? '').slice(0, 10_000);
   if (b.tax_mode !== undefined) {
-    if (!isTaxMode(b.tax_mode)) throw bad('Unbekannte Steuerbehandlung');
+    if (!isTaxMode(b.tax_mode)) throw bad("Unknown tax treatment");
     patch.tax_mode = b.tax_mode;
   }
   if (b.currency !== undefined) {
-    if (!/^[A-Za-z]{3}$/.test(String(b.currency))) throw bad('Währung: dreistelliger Code wie EUR');
+    if (!/^[A-Za-z]{3}$/.test(String(b.currency))) throw bad("Currency: a three-letter code such as GBP");
     patch.currency = String(b.currency).toUpperCase();
   }
   if (b.deal_on_accept !== undefined) patch.deal_on_accept = b.deal_on_accept === 'won' ? 'won' : 'none';
   if (b.items !== undefined || b.options !== undefined) patch.doc = asHttp(() => cleanQuoteDoc({ items: b.items ?? q.doc.items, options: b.options ?? q.doc.options }, lineOpts(app, loc)));
   if (b.payment !== undefined) patch.payment = asHttp(() => cleanDeposit(b.payment, q.payment));
   if (b.valid_until !== undefined) {
-    if (['accepted', 'declined', 'void'].includes(q.status)) throw new HttpError(409, 'Das Angebot ist abgeschlossen');
+    if (['accepted', 'declined', 'void'].includes(q.status)) throw new HttpError(409, "The quote is completed");
     patch.valid_until = cleanYmdOrNull(b.valid_until);
     if (q.status === 'expired' && (!patch.valid_until || patch.valid_until >= todayOf(app, loc))) patch.status = 'sent';
   }
@@ -172,7 +172,7 @@ export function updateQuote(app: App, loc: string, q: QuoteRow, b: Record<string
     const dep: DepositSpec = patch.payment ?? q.payment;
     if (dep.mode === 'deposit') {
       for (const ot of doc.options.length ? optionTotals(doc, mode) : [{ option_id: '', totals: quoteTotals(doc, resolveSelection(doc), mode) }]) {
-        if (ot.totals.subtotal_cents <= 0) throw bad('Für eine Anzahlung braucht jede Variante einen Betrag');
+        if (ot.totals.subtotal_cents <= 0) throw bad("For a deposit, every option needs an amount");
         asHttp(() => depositLines(ot.totals, dep, 'Anzahlung', mode));
       }
     }
@@ -281,7 +281,7 @@ export interface SendOpts {
 const sendingQuotes = new Set<string>();
 
 export async function sendQuote(app: App, loc: string, q0: QuoteRow, o: SendOpts = {}): Promise<{ quote: QuoteRow; message?: { status: string; error?: string | null } }> {
-  if (sendingQuotes.has(q0.id)) throw new HttpError(409, 'Das Angebot wird gerade gesendet – bitte einen Moment warten');
+  if (sendingQuotes.has(q0.id)) throw new HttpError(409, "The quote is being sent right now; please wait a moment");
   sendingQuotes.add(q0.id);
   try {
     return await sendQuoteNow(app, loc, q0, o);
@@ -292,18 +292,18 @@ export async function sendQuote(app: App, loc: string, q0: QuoteRow, o: SendOpts
 
 async function sendQuoteNow(app: App, loc: string, q0: QuoteRow, o: SendOpts): Promise<{ quote: QuoteRow; message?: { status: string; error?: string | null } }> {
   let q = q0;
-  if (['accepted', 'declined', 'void'].includes(q.status)) throw new HttpError(409, 'Das Angebot ist abgeschlossen');
+  if (['accepted', 'declined', 'void'].includes(q.status)) throw new HttpError(409, "The quote is completed");
   // Modules may hold a quote back here, for every caller (web, app, key, MCP, workflow) – e.g. the internal approval
   // (modules/quote-approvals.ts). A gate throws an HttpError.
   for (const gate of (app.services.quoteSendGates ?? []) as ((loc: string, q: QuoteRow) => void)[]) gate(loc, q);
   const contact = getContact(app, loc, q.contact_id);
-  if (!contact) throw bad('Kontakt nicht gefunden');
+  if (!contact) throw bad("Contact not found");
   const deliver = o.deliver !== false;
   const channel = o.channel === 'sms' ? 'sms' : 'email';
-  if (deliver && channel === 'email' && !contact.email) throw bad('Der Kontakt hat keine E-Mail-Adresse – senden ohne E-Mail und den Link selbst weitergeben');
-  if (deliver && channel === 'sms' && !contact.phone) throw bad('Der Kontakt hat keine Telefonnummer');
+  if (deliver && channel === 'email' && !contact.email) throw bad("The contact has no email address; send without email and pass on the link yourself");
+  if (deliver && channel === 'sms' && !contact.phone) throw bad("The contact has no phone number");
   const selection = resolveSelection(q.doc);
-  if (quoteTotals(q.doc, selection, q.tax_mode).total_cents < 0) throw bad('Der Gesamtbetrag darf nicht negativ sein');
+  if (quoteTotals(q.doc, selection, q.tax_mode).total_cents < 0) throw bad("The total must not be negative");
   const patch: Record<string, any> = { updated_at: now() };
   if (!q.number) {
     q = app.db.tx(() => {
@@ -329,7 +329,7 @@ async function sendQuoteNow(app: App, loc: string, q0: QuoteRow, o: SendOpts): P
       ignoreDnd: true,
     });
     message = { status: m.status, error: m.error };
-    if (m.status === 'failed') throw bad(`Der Versand ist fehlgeschlagen: ${m.error}`);
+    if (m.status === 'failed') throw bad(`Sending failed: ${m.error}`);
   }
   const first = !q.sent_at;
   app.db.run(`UPDATE deal_quotes SET status = CASE WHEN status IN ('draft', 'expired') THEN 'sent' ELSE status END, sent_at = COALESCE(sent_at, ?), valid_until = COALESCE(?, valid_until), updated_at = ? WHERE id = ?`, now(), patch.valid_until ?? null, now(), q.id);
@@ -360,7 +360,7 @@ export function markViewed(app: App, q: QuoteRow): void {
 }
 
 export function voidQuote(app: App, loc: string, q: QuoteRow, reason = ''): QuoteRow {
-  if (q.status === 'accepted') throw new HttpError(409, 'Ein angenommenes Angebot bleibt bestehen – es gibt schon eine Unterschrift');
+  if (q.status === 'accepted') throw new HttpError(409, "An accepted quote stays as it is; there is already a signature");
   if (q.status === 'void') return q;
   app.db.run(`UPDATE deal_quotes SET status = 'void', note = ?, updated_at = ? WHERE id = ?`, reason.slice(0, 300), now(), q.id);
   logActivity(app, loc, q.contact_id, 'quote.void', `Angebot ${q.number || q.title} zurückgezogen`, { quote_id: q.id });
@@ -370,9 +370,9 @@ export function voidQuote(app: App, loc: string, q: QuoteRow, reason = ''): Quot
 // --- the customer answers ----------------------------------------------------------------------------------------------------------------
 
 export function declineQuote(app: App, q: QuoteRow, reason: string): void {
-  if (!OPEN_STATUSES.includes(q.status)) throw new HttpError(409, 'Dieses Angebot kann nicht mehr beantwortet werden');
+  if (!OPEN_STATUSES.includes(q.status)) throw new HttpError(409, "This quote can no longer be answered");
   const r = app.db.run(`UPDATE deal_quotes SET status = 'declined', declined_at = ?, decline_reason = ?, updated_at = ? WHERE id = ? AND status IN ('sent', 'viewed')`, now(), reason.slice(0, 1000), now(), q.id);
-  if (!r.changes) throw new HttpError(409, 'Dieses Angebot kann nicht mehr beantwortet werden');
+  if (!r.changes) throw new HttpError(409, "This quote can no longer be answered");
   logActivity(app, q.location_id, q.contact_id, 'quote.declined', `Angebot ${q.number} abgelehnt${reason ? `: ${reason.slice(0, 120)}` : ''}`, { quote_id: q.id });
   void notifyTeam(app, q.location_id, `Angebot abgelehnt: ${q.number}`, `${q.title}\nGrund: ${reason || '–'}`);
   app.events.emit(q.location_id, 'quote.declined', { contactId: q.contact_id, quote: eventQuote({ ...q, status: 'declined' }), reason });
@@ -403,20 +403,20 @@ export async function acceptQuote(app: App, tok: string, input: AcceptInput): Pr
   const q = quoteByToken(app, tok);
   if (!q || q.status === 'draft') throw notFound();
   const loc = q.location_id;
-  if (q.status === 'accepted') throw new HttpError(409, 'Dieses Angebot wurde schon angenommen');
-  if (!OPEN_STATUSES.includes(q.status)) throw new HttpError(409, q.status === 'expired' ? 'Dieses Angebot ist abgelaufen' : 'Dieses Angebot kann nicht mehr angenommen werden');
+  if (q.status === 'accepted') throw new HttpError(409, "This quote has already been accepted");
+  if (!OPEN_STATUSES.includes(q.status)) throw new HttpError(409, q.status === 'expired' ? "This quote has expired" : "This quote can no longer be accepted");
   if (isExpired(q.valid_until, todayOf(app, loc))) {
     app.db.run(`UPDATE deal_quotes SET status = 'expired', updated_at = ? WHERE id = ? AND status IN ('sent', 'viewed')`, now(), q.id);
-    throw new HttpError(409, 'Dieses Angebot ist abgelaufen');
+    throw new HttpError(409, "This quote has expired");
   }
   const name = input.name.trim().slice(0, 200);
-  if (!name) throw bad('Bitte den vollständigen Namen angeben');
-  if (!input.agree) throw bad('Bitte der Annahme zustimmen');
-  if (!isSignatureImage(input.signature)) throw bad('Bitte unterschreiben');
+  if (!name) throw bad("Please give your full name");
+  if (!input.agree) throw bad("Please agree to the acceptance");
+  if (!isSignatureImage(input.signature)) throw bad("Please sign");
   const selection = asHttp(() => resolveSelection(q.doc, { option_id: input.option_id, optional_ids: input.optional_ids }, true));
   const items = selectedItems(q.doc, selection);
   const totals = quoteTotals(q.doc, selection, q.tax_mode);
-  if (!items.length || totals.total_cents <= 0) throw bad('Das Angebot hat keinen Betrag');
+  if (!items.length || totals.total_cents <= 0) throw bad("The quote has no amount");
   const contact = getContact(app, loc, q.contact_id);
   const location = app.location(loc)!;
   const due = dueOnAccept(q, totals);
@@ -438,7 +438,7 @@ export async function acceptQuote(app: App, tok: string, input: AcceptInput): Pr
   // 1. signature, estimate and the quote itself in one go
   const done = app.db.tx(() => {
     const claimed = app.db.run(`UPDATE deal_quotes SET status = 'accepted', accepted_at = ?, updated_at = ? WHERE id = ? AND status IN ('sent', 'viewed')`, now(), now(), q.id);
-    if (!claimed.changes) throw new HttpError(409, 'Dieses Angebot wurde schon beantwortet');
+    if (!claimed.changes) throw new HttpError(409, "This quote has already been answered");
     const estimate = createInvoice(app, loc, {
       kind: 'estimate',
       number: q.number,
@@ -487,7 +487,7 @@ export async function acceptQuote(app: App, tok: string, input: AcceptInput): Pr
       }
       let sent = false;
       try {
-        const out = await sendInvoice(app, loc, { id: inv.id }, { actor, subject: `${due.kind === 'full' ? 'Rechnung' : 'Anzahlungsrechnung'} zu Ihrem Angebot ${q.number}` });
+        const out = await sendInvoice(app, loc, { id: inv.id }, { actor, subject: `${due.kind === 'full' ? "Invoice" : 'Anzahlungsrechnung'} zu Ihrem Angebot ${q.number}` });
         inv = out;
         sent = true;
       } catch (e) {
@@ -534,7 +534,7 @@ export function invoicePaid(app: App, loc: string, invoiceId: string): void {
   const q = parse(app.db.get('SELECT * FROM deal_quotes WHERE location_id = ? AND invoice_id = ? AND paid_at IS NULL', loc, invoiceId));
   if (!q) return;
   app.db.run('UPDATE deal_quotes SET paid_at = ?, updated_at = ? WHERE id = ?', now(), now(), q.id);
-  logActivity(app, loc, q.contact_id, 'quote.paid', `${q.invoice_kind === 'partial' ? 'Anzahlung' : 'Rechnung'} zu Angebot ${q.number} bezahlt`, { quote_id: q.id });
+  logActivity(app, loc, q.contact_id, 'quote.paid', `${q.invoice_kind === 'partial' ? 'Anzahlung' : "Invoice"} zu Angebot ${q.number} bezahlt`, { quote_id: q.id });
   app.events.emit(loc, 'quote.paid', { contactId: q.contact_id, quote: eventQuote(q) });
 }
 

@@ -292,7 +292,7 @@ export function checkBaseUrl(raw: string, allowPrivate: boolean): string | null 
   } catch {
     return 'Die Adresse ist keine gültige URL (z. B. http://localhost:11434/v1).';
   }
-  if (u.protocol !== 'https:' && u.protocol !== 'http:') return 'Nur http(s)-Adressen.';
+  if (u.protocol !== 'https:' && u.protocol !== 'http:') return "Only http(s) addresses.";
   if (u.username || u.password) return 'Bitte keine Zugangsdaten in die Adresse schreiben – dafür gibt es das Schlüssel-Feld.';
   const host = u.hostname.replace(/^\[|\]$/g, '').toLowerCase();
   const local = host === 'localhost' || host.endsWith('.localhost') || host.endsWith('.local') || host.endsWith('.internal') || (isIP(host) > 0 && isPrivateIp(host));
@@ -306,7 +306,7 @@ function guardedLookup(hostname: string, options: any, cb: (err: NodeJS.ErrnoExc
     if (err) return cb(err, '');
     const list = (addresses as unknown as LookupAddress[]) ?? [];
     if (process.env.PGHL_ALLOW_PRIVATE_FETCH !== '1' && list.some((a) => isPrivateIp(a.address))) {
-      const e: NodeJS.ErrnoException = new Error('Ziel liegt in einem internen Netz und ist gesperrt');
+      const e: NodeJS.ErrnoException = new Error("The target is on an internal network and is blocked");
       e.code = 'EPRIVATE';
       return cb(e, '');
     }
@@ -329,12 +329,12 @@ export function guardedFetch(allowPrivate: boolean): FetchLike {
       try {
         u = new URL(url);
       } catch {
-        return reject(new Error('Ungültige URL'));
+        return reject(new Error("Invalid URL"));
       }
-      if (u.protocol !== 'http:' && u.protocol !== 'https:') return reject(new Error('Nur http(s)-Adressen'));
+      if (u.protocol !== 'http:' && u.protocol !== 'https:') return reject(new Error("Only http(s) addresses"));
       const host = u.hostname.replace(/^\[|\]$/g, '');
       const open = allowPrivate || process.env.PGHL_ALLOW_PRIVATE_FETCH === '1';
-      if (!open && isIP(host) && isPrivateIp(host)) return reject(new Error('Ziel liegt in einem internen Netz und ist gesperrt'));
+      if (!open && isIP(host) && isPrivateIp(host)) return reject(new Error("The target is on an internal network and is blocked"));
       const headers: Record<string, string> = {};
       new Headers(init.headers as HeadersInit | undefined).forEach((v, k) => (headers[k] = v));
       const req = (u.protocol === 'https:' ? httpsRequest : httpRequest)(u, { method: init.method ?? 'GET', headers, ...(open ? {} : { lookup: guardedLookup as any }), signal: init.signal ?? undefined }, (res) => {

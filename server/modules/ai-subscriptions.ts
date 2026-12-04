@@ -289,7 +289,7 @@ export const aiSubscriptionsModule: Module = {
     const fetchFor = (r: Pick<Resolved, 'connectionId'>): FetchLike => {
       const rowId = r.connectionId.startsWith(`${SUB_ID}:`) ? r.connectionId.slice(SUB_ID.length + 1) : '';
       return async (url, init = {}) => {
-        if (!rowId || !url.startsWith(`${RESOURCE}/`)) throw new Error('Das ChatGPT-Abo darf nur für api.openai.com genutzt werden.');
+        if (!rowId || !url.startsWith(`${RESOURCE}/`)) throw new Error("The ChatGPT subscription may only be used for api.openai.com.");
         let auth: { creds: Credentials };
         try {
           auth = await fresh(rowId);
@@ -359,7 +359,7 @@ export const aiSubscriptionsModule: Module = {
     // --- routes ----------------------------------------------------------------------------------------------------------------
     /** Subscriptions belong to a person: only a browser session, never an API key, MCP token or app token. */
     const person = (ctx: Ctx): User => {
-      if (!ctx.user || ctx.via !== 'session') throw new HttpError(403, 'Die Abo-Anmeldung ist persönlich und geht nur angemeldet im Browser (nicht mit einem API-Schlüssel).');
+      if (!ctx.user || ctx.via !== 'session') throw new HttpError(403, "The subscription sign-in is personal and only works when signed in to the browser (not with an API key).");
       return ctx.user;
     };
     const wrap = (e: unknown): never => {
@@ -408,7 +408,7 @@ export const aiSubscriptionsModule: Module = {
       const pkce = newPkce();
       db.run('DELETE FROM ai_subscription_pending WHERE expires_at < ?', now());
       const recent = db.get<{ n: number }>(`SELECT COUNT(*) AS n FROM audit_log WHERE user_id = ? AND action = 'ai.subscription.start' AND at > ?`, u.id, new Date(Date.now() - 3_600_000).toISOString())?.n ?? 0;
-      if (recent >= 12) throw new HttpError(429, 'Zu viele Anmeldeversuche – bitte in einer Stunde noch einmal.');
+      if (recent >= 12) throw new HttpError(429, "Too many sign-in attempts; please try again in an hour.");
       let url: string;
       try {
         url = await buildAuthorizeUrl(http(), { clientId: prev?.client_id || undefined, hostId: hostId(), appName: String(app.services.brandName?.() ?? 'HyperLevel'), pkce, loginHint: prev?.email || undefined, reconsent: prev?.status === 'plan_disabled' });
@@ -428,14 +428,14 @@ export const aiSubscriptionsModule: Module = {
       const a = availability();
       if (!a.available) throw new HttpError(403, a.reason);
       const pending: any = db.get('SELECT * FROM ai_subscription_pending WHERE user_id = ? AND kind = ?', u.id, KIND);
-      if (!pending || pending.expires_at < now()) throw new HttpError(409, 'Die Anmeldung ist abgelaufen oder wurde nicht gestartet – bitte „Mit ChatGPT anmelden“ neu klicken.');
+      if (!pending || pending.expires_at < now()) throw new HttpError(409, "The sign-in has expired or was not started; please click “Sign in with ChatGPT” again.");
       if (pending.attempts >= 5) {
         db.run('DELETE FROM ai_subscription_pending WHERE user_id = ? AND kind = ?', u.id, KIND);
-        throw new HttpError(429, 'Zu viele Versuche mit dieser Anmeldung – bitte neu starten.');
+        throw new HttpError(429, "Too many attempts with this sign-in; please start again.");
       }
       db.run('UPDATE ai_subscription_pending SET attempts = attempts + 1 WHERE user_id = ? AND kind = ?', u.id, KIND);
       const secret = json<Pending | null>(open(pending.secret), null);
-      if (!secret) throw new HttpError(409, 'Die Anmeldung kann nicht fortgesetzt werden – bitte neu starten.');
+      if (!secret) throw new HttpError(409, "The sign-in cannot continue; please start again.");
       const f = http();
       try {
         const { code, clientId } = parseCallback(String(ctx.body?.callback ?? ''), secret.state, pending.client_id || undefined);
@@ -489,17 +489,17 @@ export const aiSubscriptionsModule: Module = {
     router.patch('/api/ai-subscriptions/chatgpt', 'user', (ctx) => {
       const u = person(ctx);
       const row = rowOf(u.id);
-      if (!row) throw new HttpError(404, 'Du hast kein ChatGPT-Abo verbunden.');
+      if (!row) throw new HttpError(404, "You have not connected a ChatGPT subscription.");
       const b = ctx.body ?? {};
       const patch: Record<string, unknown> = {};
       for (const k of ['model', 'werkstatt_model'] as const) {
         if (b[k] === undefined) continue;
         const m = String(b[k] ?? '').trim();
-        if (m && !MODEL_RE.test(m)) throw bad('Modell: bitte die Modell-ID aus der Liste wählen.');
+        if (m && !MODEL_RE.test(m)) throw bad("Model: please choose the model ID from the list.");
         patch[k] = m;
       }
       if (b.uses !== undefined) {
-        if (!b.uses || typeof b.uses !== 'object') throw bad('Nutzung als {"agent": true, …}');
+        if (!b.uses || typeof b.uses !== 'object') throw bad("Usage as {\"agent\": true, …}");
         const next = usesOf(row);
         for (const x of USES) if (b.uses[x.id] !== undefined) next[x.id] = !!b.uses[x.id];
         patch.uses = JSON.stringify(next);
@@ -513,7 +513,7 @@ export const aiSubscriptionsModule: Module = {
     router.get('/api/ai-subscriptions/chatgpt/models', 'user', async (ctx) => {
       const u = person(ctx);
       const row = rowOf(u.id);
-      if (!row || row.status !== 'connected') throw new HttpError(409, 'Dein ChatGPT-Abo ist nicht verbunden.');
+      if (!row || row.status !== 'connected') throw new HttpError(409, "Your ChatGPT subscription is not connected.");
       const hit = modelCache.get(u.id);
       if (hit && Date.now() - hit.at < 300_000 && ctx.query.get('refresh') !== '1') return { models: hit.models, cached: true };
       try {
@@ -530,7 +530,7 @@ export const aiSubscriptionsModule: Module = {
     router.post('/api/ai-subscriptions/chatgpt/test', 'user', async (ctx) => {
       const u = person(ctx);
       const row = rowOf(u.id);
-      if (!row || row.status !== 'connected') throw new HttpError(409, 'Dein ChatGPT-Abo ist nicht verbunden.');
+      if (!row || row.status !== 'connected') throw new HttpError(409, "Your ChatGPT subscription is not connected.");
       const started = Date.now();
       try {
         const { creds } = await fresh(row.id);
@@ -557,7 +557,7 @@ export const aiSubscriptionsModule: Module = {
     router.delete('/api/ai-subscriptions/chatgpt', 'user', async (ctx) => {
       const u = person(ctx);
       const row = rowOf(u.id);
-      if (!row) throw new HttpError(404, 'Du hast kein ChatGPT-Abo verbunden.');
+      if (!row) throw new HttpError(404, "You have not connected a ChatGPT subscription.");
       const creds = credsOf(row);
       let confirmed = false;
       if (creds && row.client_id) confirmed = await revoke(http(), row.client_id, creds.refreshToken);

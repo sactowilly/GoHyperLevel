@@ -34,7 +34,7 @@ export function StatsTab({ group }: { group: any }) {
           Zeitraum: {a ? `${dayLabel(a.range.from)} – ${dayLabel(a.range.to)}` : '…'}
         </p>
         <div style={{ width: 200 }}>
-          <Select value={days} onChange={setDays} options={[['7', 'Letzte 7 Tage'], ['30', 'Letzte 30 Tage'], ['90', 'Letzte 90 Tage'], ['365', 'Letztes Jahr']]} />
+          <Select value={days} onChange={setDays} options={[['7', "Last 7 days"], ['30', "Last 30 days"], ['90', "Last 90 days"], ['365', "Last year"]]} />
         </div>
       </div>
       {r.error ? (
@@ -44,7 +44,7 @@ export function StatsTab({ group }: { group: any }) {
       ) : (
         <>
           <SortableGrid id="community-stats" className="cma-kpis" data-tour="community-stats">
-            <Kpi label="Mitglieder" value={a.totals.members} note={`${a.totals.new_in_range} neu · ${a.totals.left_in_range} gegangen`} />
+            <Kpi label="Members" value={a.totals.members} note={`${a.totals.new_in_range} neu · ${a.totals.left_in_range} gegangen`} />
             <Kpi label="Aktiv heute" value={a.totals.dau_today} note={`Ø ${String(a.totals.dau_avg).replace('.', ',')} pro Tag`} />
             <Kpi label="Engagement" value={pct(a.totals.engagement_rate)} note={`${a.totals.mau} von ${a.totals.members} in 30 Tagen aktiv`} />
             <Kpi label="MRR (netto)" value={euro(a.revenue.mrr_cents, a.revenue.currency)} note={`${euro(a.revenue.arr_cents, a.revenue.currency)} im Jahr`} />
@@ -59,17 +59,17 @@ export function StatsTab({ group }: { group: any }) {
             </div>
           )}
           <SortableGrid id="community.stats" className="cma-grid">
-            <Sec title="Mitglieder" lead="Alle, die zum Ende des Tages dabei waren.">
-              <LineChart area height={240} data={shaped(a.members, [{ key: 'total', label: 'Mitglieder', values: a.members.map((x: any) => x.total) }])} />
+            <Sec title="Members" lead="Alle, die zum Ende des Tages dabei waren.">
+              <LineChart area height={240} data={shaped(a.members, [{ key: 'total', label: "Members", values: a.members.map((x: any) => x.total) }])} />
             </Sec>
             <Sec title="Neu und gegangen" lead="Wer pro Tag dazukam und wer ging (Kündigung, Zahlung fehlgeschlagen, Entfernung).">
-              <ColumnChart stacked height={240} data={shaped(a.members, [{ key: 'joined', label: 'Neu', values: a.members.map((x: any) => x.joined) }, { key: 'left', label: 'Gegangen', values: a.members.map((x: any) => x.left) }])} />
+              <ColumnChart stacked height={240} data={shaped(a.members, [{ key: 'joined', label: "New", values: a.members.map((x: any) => x.joined) }, { key: 'left', label: 'Gegangen', values: a.members.map((x: any) => x.left) }])} />
             </Sec>
             <Sec title="Aktive Mitglieder pro Tag" lead="Wer an dem Tag die Community geöffnet hat.">
-              <LineChart height={240} data={shaped(a.dau, [{ key: 'dau', label: 'Aktiv', values: a.dau.map((x: any) => x.n) }])} />
+              <LineChart height={240} data={shaped(a.dau, [{ key: 'dau', label: "Active", values: a.dau.map((x: any) => x.n) }])} />
             </Sec>
             <Sec title="Beiträge und Kommentare pro Tag">
-              <ColumnChart stacked height={240} data={shaped(a.activity, [{ key: 'posts', label: 'Beiträge', values: a.activity.map((x: any) => x.posts) }, { key: 'comments', label: 'Kommentare', values: a.activity.map((x: any) => x.comments) }])} />
+              <ColumnChart stacked height={240} data={shaped(a.activity, [{ key: 'posts', label: 'Beiträge', values: a.activity.map((x: any) => x.posts) }, { key: 'comments', label: "Comments", values: a.activity.map((x: any) => x.comments) }])} />
             </Sec>
             <Sec title="Umsatz nach Stufe" lead="Monatlich wiederkehrend, netto (Jahresbeiträge geteilt durch 12, ohne Testphasen und Einmalzahlungen).">
               {a.revenue.by_tier.length ? (
@@ -78,7 +78,7 @@ export function StatsTab({ group }: { group: any }) {
                     <thead>
                       <tr>
                         <th>Stufe</th>
-                        <th>Mitglieder</th>
+                        <th>Members</th>
                         <th>MRR</th>
                       </tr>
                     </thead>
@@ -109,7 +109,7 @@ export function StatsTab({ group }: { group: any }) {
                           <strong>{c.name}</strong>
                         </div>
                         <div className="muted small">
-                          {c.posts} Beiträge · {c.comments} Kommentare
+                          {c.posts} Beiträge · {c.comments} Comments
                         </div>
                       </div>
                       <b>{c.points}</b>

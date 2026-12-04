@@ -156,11 +156,11 @@ export function toAnthropic(messages: Msg[], vision: boolean): any[] {
   for (const m of messages) {
     const blocks: any[] = [];
     if (m.role === 'user') {
-      for (const p of m.content) if (p.type === 'tool_result') blocks.push({ type: 'tool_result', tool_use_id: p.id, content: p.content || '(leer)', ...(p.isError ? { is_error: true } : {}) });
+      for (const p of m.content) if (p.type === 'tool_result') blocks.push({ type: 'tool_result', tool_use_id: p.id, content: p.content || "(empty)", ...(p.isError ? { is_error: true } : {}) });
       for (const p of m.content) {
         if (p.type === 'text' && p.text) blocks.push({ type: 'text', text: p.text });
         else if (p.type === 'file') blocks.push({ type: 'text', text: textOfFile(p) });
-        else if (p.type === 'image') blocks.push(vision ? { type: 'image', source: { type: 'base64', media_type: p.mediaType, data: p.data } } : { type: 'text', text: `[Bild „${p.name ?? 'Bild'}“ – dieses Modell kann keine Bilder sehen]` });
+        else if (p.type === 'image') blocks.push(vision ? { type: 'image', source: { type: 'base64', media_type: p.mediaType, data: p.data } } : { type: 'text', text: `[Bild „${p.name ?? "Image"}“ – dieses Modell kann keine Bilder sehen]` });
         else if (p.type === 'document') blocks.push({ type: 'document', source: { type: 'base64', media_type: p.mediaType, data: p.data } });
       }
     } else {
@@ -189,13 +189,13 @@ export function toOpenAI(messages: Msg[], vision: boolean, documents = false): a
       out.push({ role: 'assistant', content: text || (calls.length ? null : '…'), ...(calls.length ? { tool_calls: calls.map((c) => ({ id: c.id, type: 'function', function: { name: c.name, arguments: JSON.stringify(c.args ?? {}) } })) } : {}) });
       continue;
     }
-    for (const p of m.content) if (p.type === 'tool_result') out.push({ role: 'tool', tool_call_id: p.id, content: p.content || '(leer)' });
+    for (const p of m.content) if (p.type === 'tool_result') out.push({ role: 'tool', tool_call_id: p.id, content: p.content || "(empty)" });
     const parts: any[] = [];
     for (const p of m.content) {
       if (p.type === 'text' && p.text) parts.push({ type: 'text', text: p.text });
       else if (p.type === 'file') parts.push({ type: 'text', text: textOfFile(p) });
-      else if (p.type === 'image') parts.push(vision ? { type: 'image_url', image_url: { url: `data:${p.mediaType};base64,${p.data}` } } : { type: 'text', text: `[Bild „${p.name ?? 'Bild'}“ – dieses Modell kann keine Bilder sehen]` });
-      else if (p.type === 'document') parts.push(documents ? { type: 'file', file: { filename: p.name || 'beleg.pdf', file_data: `data:${p.mediaType};base64,${p.data}` } } : { type: 'text', text: `[Dokument „${p.name ?? 'Dokument'}“ – dieses Modell kann keine PDFs lesen]` });
+      else if (p.type === 'image') parts.push(vision ? { type: 'image_url', image_url: { url: `data:${p.mediaType};base64,${p.data}` } } : { type: 'text', text: `[Bild „${p.name ?? "Image"}“ – dieses Modell kann keine Bilder sehen]` });
+      else if (p.type === 'document') parts.push(documents ? { type: 'file', file: { filename: p.name || 'beleg.pdf', file_data: `data:${p.mediaType};base64,${p.data}` } } : { type: 'text', text: `[Dokument „${p.name ?? "Document"}“ – dieses Modell kann keine PDFs lesen]` });
     }
     if (!parts.length) continue;
     out.push({ role: 'user', content: parts.every((x) => x.type === 'text') ? parts.map((x) => x.text).join('\n\n') : parts });
@@ -376,7 +376,7 @@ export async function chatWithTools(req: ChatRequest, fetchImpl: FetchLike = (u,
     try {
       res = await fetchImpl(ep.url, { method: 'POST', headers: ep.headers, body: JSON.stringify(body), signal });
     } catch (e) {
-      if (req.signal?.aborted) throw new AgentError('Abgebrochen.', 499, 'aborted');
+      if (req.signal?.aborted) throw new AgentError("Cancelled.", 499, 'aborted');
       const name = (e as Error)?.name;
       if (name === 'TimeoutError' || name === 'AbortError') throw new AgentError('Das Modell hat nicht rechtzeitig geantwortet – bitte erneut versuchen.', 504, 'timeout');
       throw new AgentError(`${labelOf(req.connection)} ist nicht erreichbar (${(e as Error).message}).`, 504, 'network');

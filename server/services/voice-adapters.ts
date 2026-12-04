@@ -24,7 +24,7 @@ const LOCALES: Record<string, string> = { de: 'de-DE', en: 'en-US', fr: 'fr-FR',
 export const localeOf = (l?: string, fallback = 'de-DE') => (/^[a-z]{2,3}[-_][A-Za-z]{2,4}$/.test(String(l ?? '')) ? String(l).replace('_', '-') : (LOCALES[langOf(l)] ?? fallback));
 
 const audioOf = async (ctx: AdapterCtx) => {
-  if (!ctx.input.audio) throw new ProviderError('Bitte eine Audio- oder Videodatei angeben');
+  if (!ctx.input.audio) throw new ProviderError("Please give an audio or video file");
   return ctx.bytes(ctx.input.audio, MAX_INPUT_BYTES);
 };
 const rawParams = (p: Record<string, any> | undefined) => Object.fromEntries(Object.entries(p ?? {}).map(([k, v]) => [k, typeof v === 'object' ? JSON.stringify(v) : v]));

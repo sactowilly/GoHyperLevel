@@ -154,7 +154,7 @@ export const agentEventsModule: Module = {
       const sinceRaw = ctx.query.get('since') ?? '';
       const latest = Number(db.get<{ s: number | null }>('SELECT MAX(seq) AS s FROM agent_events WHERE location_id = ?', loc)?.s ?? 0);
       if (sinceRaw === 'latest') return { events: [], cursor: String(latest), more: false };
-      if (sinceRaw && !/^\d{1,15}$/.test(sinceRaw)) throw bad('since: Cursor aus der letzten Antwort oder "latest"');
+      if (sinceRaw && !/^\d{1,15}$/.test(sinceRaw)) throw bad("since: the cursor from the last answer or \"latest\"");
       const since = Number(sinceRaw || 0);
       const types = (ctx.query.get('types') ?? '')
         .split(',')

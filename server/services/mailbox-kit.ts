@@ -367,10 +367,10 @@ export async function mapLimit<T, R>(items: T[], limit: number, fn: (item: T) =>
 
 export const FOLDER_LABELS: Record<FolderKind, string> = {
   inbox: 'Posteingang',
-  sent: 'Gesendet',
-  drafts: 'Entwürfe',
-  archive: 'Archiv',
-  trash: 'Papierkorb',
+  sent: "Sent",
+  drafts: "Drafts",
+  archive: "Archive",
+  trash: "Trash",
   spam: 'Spam',
   other: 'Ordner',
 };

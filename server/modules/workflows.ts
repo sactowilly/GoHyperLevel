@@ -21,9 +21,9 @@ let stepCleaners: () => Record<string, (step: Step) => void> = () => ({});
 
 export function cleanSteps(input: unknown, depth = 0): Step[] {
   if (!Array.isArray(input)) return [];
-  if (depth > 8) throw bad('Zu tief verschachtelt');
+  if (depth > 8) throw bad("Nested too deeply");
   return input.slice(0, 300).map((s: any) => {
-    if (!STEP_TYPES.includes(s?.type) && !extraSteps().includes(s?.type)) throw bad(`Unbekannter Schritt: ${s?.type}`);
+    if (!STEP_TYPES.includes(s?.type) && !extraSteps().includes(s?.type)) throw bad(`Unknown step: ${s?.type}`);
     const out: Step = { ...s, id: String(s.id || id(8)) };
     if (s.type === 'send_email') {
       // Email builder: the step stores its design and the rendered HTML/text next to it.
@@ -151,11 +151,11 @@ export const workflowsModule: Module = {
     router.post('/api/workflows', 'location', (ctx) => {
       const recipe = recipes()[ctx.body.recipe];
       const trigger = recipe?.trigger ?? ctx.body.trigger ?? { type: 'contact.tag_added', config: {} };
-      if (!triggers().includes(trigger.type)) throw bad('Unbekannter Auslöser');
+      if (!triggers().includes(trigger.type)) throw bad("Unknown trigger");
       const row = {
         id: id(),
         location_id: ctx.locationId,
-        name: str(ctx.body.name, 'Name') || recipe?.name || 'Neuer Workflow',
+        name: str(ctx.body.name, 'Name') || recipe?.name || "New workflow",
         status: 'draft',
         trigger,
         steps: cleanSteps(recipe?.steps ?? ctx.body.steps ?? []),
@@ -173,11 +173,11 @@ export const workflowsModule: Module = {
       const patch: Record<string, any> = { updated_at: now() };
       if (ctx.body.name !== undefined) patch.name = str(ctx.body.name, 'Name', { required: true });
       if (ctx.body.status !== undefined) {
-        if (!['draft', 'active', 'paused'].includes(ctx.body.status)) throw bad('Unbekannter Status');
+        if (!['draft', 'active', 'paused'].includes(ctx.body.status)) throw bad("Unknown status");
         patch.status = ctx.body.status;
       }
       if (ctx.body.trigger !== undefined) {
-        if (!triggers().includes(ctx.body.trigger?.type)) throw bad('Unbekannter Auslöser');
+        if (!triggers().includes(ctx.body.trigger?.type)) throw bad("Unknown trigger");
         patch.trigger = { type: ctx.body.trigger.type, config: ctx.body.trigger.config ?? {} };
       }
       if (ctx.body.steps !== undefined) patch.steps = cleanSteps(ctx.body.steps);
@@ -222,7 +222,7 @@ export const workflowsModule: Module = {
     router.post('/api/workflows/:id/enroll', 'location', async (ctx) => {
       const w = getWf(ctx.locationId, ctx.params.id);
       if (!w) throw notFound();
-      if (w.status !== 'active') throw bad('Workflow ist nicht aktiv');
+      if (w.status !== 'active') throw bad("Workflow is not active");
       const ids: string[] = Array.isArray(ctx.body.contact_ids) ? ctx.body.contact_ids.map(String) : [];
       let n = 0;
       for (const cid of ids) {
@@ -238,12 +238,12 @@ export const workflowsModule: Module = {
     /** Inbound webhook trigger: any tool (Zapier-like) can push a contact into the workflow. */
     router.post('/hooks/workflow/:id', 'public', async (ctx) => {
       const w = parseJson(db.get('SELECT * FROM workflows WHERE id = ?', ctx.params.id), ['trigger', 'steps', 'settings']);
-      if (!w || w.trigger?.type !== 'webhook' || !safeEqual(ctx.query.get('key'), w.webhook_key)) throw new HttpError(404, 'Nicht gefunden');
-      if (w.status !== 'active') throw bad('Workflow ist nicht aktiv');
+      if (!w || w.trigger?.type !== 'webhook' || !safeEqual(ctx.query.get('key'), w.webhook_key)) throw new HttpError(404, "Not found");
+      if (w.status !== 'active') throw bad("Workflow is not active");
       const b = ctx.body ?? {};
       const input = b.contact ?? b;
       // Without e-mail, phone or name there is nobody to start the workflow for (a list or a text would make an empty contact).
-      if (!input || typeof input !== 'object' || Array.isArray(input) || !hasIdentity(input)) throw bad('Keine Kontaktdaten gefunden (E-Mail, Telefon oder Name)');
+      if (!input || typeof input !== 'object' || Array.isArray(input) || !hasIdentity(input)) throw bad("No contact details found (email, phone or name)");
       if (!firstSeen(app, w.location_id, `webhook:${w.id}`, deliveryIdOf(ctx.req.headers))) return { ok: true, duplicate: true };
       const { contact } = upsertContact(app, w.location_id, input, { source: `Webhook: ${w.name}`, tags: Array.isArray(b.tags) ? b.tags : [] });
       const rid = startWorkflow(app, w, contact.id, { webhook: b });

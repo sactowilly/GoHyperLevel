@@ -32,7 +32,7 @@ export function BoardSettings({ board, admin, home, autoApply, onPatch, onReload
               onClose();
             }}
           >
-            Fertig
+            Done
           </button>
         }
       >
@@ -40,8 +40,8 @@ export function BoardSettings({ board, admin, home, autoApply, onPatch, onReload
           <Input value={name} onChange={setName} maxLength={80} disabled={!canEdit} onBlur={saveName} />
         </Field>
         <div className="field">
-          <span>Symbol</span>
-          <div className="bd-icons" role="radiogroup" aria-label="Symbol">
+          <span>Icon</span>
+          <div className="bd-icons" role="radiogroup" aria-label="Icon">
             {BOARD_ICONS.map((i) => (
               <button key={i} type="button" role="radio" aria-checked={board.icon === i} className={board.icon === i ? 'on' : ''} disabled={!canEdit} onClick={() => onPatch([{ op: 'rename', icon: i }])} title={i}>
                 <Icon name={i as IconName} size={18} />
@@ -52,7 +52,7 @@ export function BoardSettings({ board, admin, home, autoApply, onPatch, onReload
         <div className="field">
           <span>Akzentfarbe</span>
           <div className="bd-swatches" role="radiogroup" aria-label="Akzentfarbe">
-            <button type="button" role="radio" aria-checked={!board.accent} className={`bd-swatch default${!board.accent ? ' on' : ''}`} disabled={!canEdit} onClick={() => onPatch([{ op: 'theme', accent: '' }])} title="Standard" />
+            <button type="button" role="radio" aria-checked={!board.accent} className={`bd-swatch default${!board.accent ? ' on' : ''}`} disabled={!canEdit} onClick={() => onPatch([{ op: 'theme', accent: '' }])} title="Default" />
             {Object.entries(ACCENTS).map(([n, hex]) => (
               <button key={n} type="button" role="radio" aria-checked={board.accent === hex} className={`bd-swatch${board.accent === hex ? ' on' : ''}`} style={{ background: hex }} disabled={!canEdit} onClick={() => onPatch([{ op: 'theme', accent: hex }])} title={n} aria-label={n} />
             ))}
@@ -61,10 +61,10 @@ export function BoardSettings({ board, admin, home, autoApply, onPatch, onReload
 
         <h4 className="bd-h4">Wer sieht das Board?</h4>
         <div className="field">
-          <div className="chips" role="radiogroup" aria-label="Sichtbarkeit">
+          <div className="chips" role="radiogroup" aria-label="Visibility">
             {(
               [
-                ['personal', 'Nur ich'],
+                ['personal', "Only me"],
                 ['shared', 'Das Team'],
               ] as const
             ).map(([v, l]) => (
@@ -110,17 +110,17 @@ export function BoardSettings({ board, admin, home, autoApply, onPatch, onReload
             type="button"
             className="btn secondary"
             onClick={async () => {
-              const r = await act(() => api.post<BoardFull>(`/api/boards/${board.id}/duplicate`, {}), 'Kopie angelegt');
+              const r = await act(() => api.post<BoardFull>(`/api/boards/${board.id}/duplicate`, {}), "Copy created");
               if (r) {
                 onClose();
                 navigate(`boards/${r.id}`);
               }
             }}
           >
-            <Icon name="copy" size={15} /> Duplizieren
+            <Icon name="copy" size={15} /> Duplicate
           </button>
           <button type="button" className="btn secondary" onClick={() => setTpl(true)} disabled={!canEdit}>
-            <Icon name="template" size={15} /> Als Vorlage speichern
+            <Icon name="template" size={15} /> Save as template
           </button>
           <button
             type="button"
@@ -134,7 +134,7 @@ export function BoardSettings({ board, admin, home, autoApply, onPatch, onReload
               }
             }}
           >
-            <Icon name="trash" size={15} /> Löschen
+            <Icon name="trash" size={15} /> Delete
           </button>
         </div>
       </Modal>

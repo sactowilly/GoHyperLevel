@@ -9,19 +9,19 @@ import { SortableGrid } from '../../sortable/Sortable';
 
 /** German names of the field types (message ids of the sites catalog), shown through t(). */
 const FIELD_LABEL: Record<string, string> = {
-  text: 'Text (eine Zeile)',
-  longtext: 'Langer Text (Markdown)',
-  number: 'Zahl',
-  image: 'Bild',
+  text: "Text (one line)",
+  longtext: "Long text (Markdown)",
+  number: "Number",
+  image: "Image",
   url: 'Link',
   email: 'E-Mail',
-  phone: 'Telefon',
-  date: 'Datum',
-  bool: 'Ja/Nein',
+  phone: "Phone",
+  date: "Date",
+  bool: "Yes/No",
   select: 'Auswahl',
-  tags: 'Schlagwörter',
-  product: 'Produkt (Kauf-Button)',
-  rating: 'Bewertung (1–5 Sterne)',
+  tags: "Tags",
+  product: "Product (buy button)",
+  rating: "Rating (1–5 stars)",
 };
 const TYPES = Object.keys(FIELD_LABEL);
 const slugKey = (s: string) =>

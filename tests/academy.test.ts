@@ -255,9 +255,11 @@ describe('academy API', () => {
     expect((await t.api.get('/api/academy/docs/self-hosting')).status).toBe(403);
     const hb = await t.api.get('/api/academy/docs/handbook.de');
     expect(hb.status).toBe(200);
-    expect(hb.data.markdown).toContain('Kapitel 1');
-    // a member page in German too (the tours link `helpdesk.de`), but never the German server details
-    expect((await t.api.get('/api/academy/docs/helpdesk.de')).status).toBe(200);
+    expect(hb.data.markdown).toBe((await t.api.get('/api/academy/docs/handbook')).data.markdown);
+    // Existing links serve the English guide with the same permissions as its canonical URL.
+    const helpdesk = await t.api.get('/api/academy/docs/helpdesk.de');
+    expect(helpdesk.status).toBe(200);
+    expect(helpdesk.data.markdown).toBe((await t.api.get('/api/academy/docs/helpdesk')).data.markdown);
     expect((await t.api.get('/api/academy/docs/self-hosting.de')).status).toBe(403);
     expect((await t.api.get('/api/academy/docs/..%2Fpackage')).status).not.toBe(200);
     expect((await t.api.get('/api/academy/docs')).data).not.toContain('self-hosting');
@@ -268,19 +270,21 @@ describe('academy API', () => {
     expect(t.api.cookie).not.toBe(adminCookie);
     expect((await t.api.get('/api/academy')).data.tours.dashboard.step).toBe(2);
     expect((await t.api.get('/api/academy/docs/self-hosting')).status).toBe(200);
-    expect((await t.api.get('/api/academy/docs/README')).data.title).toBeTruthy();
+    expect((await t.api.get('/api/academy/docs/README')).data.markdown).toBe(readFileSync(join(ROOT, 'README.md'), 'utf8'));
+    const docs = (await t.api.get('/api/academy/docs')).data as string[];
+    expect(docs.every((name) => !name.endsWith('.de'))).toBe(true);
     expect((await t.api.get('/api/academy/docs/..%2F..%2Fpackage')).status).toBe(404);
   });
 
   it('creates the practice company with demo data and deletes it again', async () => {
     const r = await t.api.post('/api/academy/sandbox', {});
     expect(r.status).toBe(200);
-    expect(r.data).toMatchObject({ name: 'Übungs-Firma (Akademie)', created: true });
+    expect(r.data).toMatchObject({ name: 'Practice Company (Academy)', created: true });
     expect(r.data.seeded).toBeGreaterThan(10);
     const id = r.data.id;
     const again = await t.api.post('/api/academy/sandbox', {});
     expect(again.data).toMatchObject({ id, created: false });
-    expect((await t.api.get('/api/academy')).data.sandbox).toEqual({ id, name: 'Übungs-Firma (Akademie)' });
+    expect((await t.api.get('/api/academy')).data.sandbox).toEqual({ id, name: 'Practice Company (Academy)' });
 
     const own = t.api.location;
     t.api.setLocation(id);
@@ -295,8 +299,8 @@ describe('academy API', () => {
     expect((await t.api.get('/api/kb/articles')).data.some((a: any) => a.status === 'published')).toBe(true);
     expect((await t.api.get('/api/companies')).data.total).toBeGreaterThanOrEqual(3);
     const objects = (await t.api.get('/api/objects')).data;
-    expect(objects.map((o: any) => o.plural)).toContain('Projekte');
-    expect((await t.api.get(`/api/objects/${objects.find((o: any) => o.plural === 'Projekte').key}/records`)).data.total).toBe(2);
+    expect(objects.map((o: any) => o.plural)).toContain('Projects');
+    expect((await t.api.get(`/api/objects/${objects.find((o: any) => o.plural === 'Projects').key}/records`)).data.total).toBe(2);
     const models = (await t.api.get('/api/lead-scoring/models')).data;
     expect(models).toHaveLength(1);
     expect(models[0].stats.scored).toBeGreaterThan(0);

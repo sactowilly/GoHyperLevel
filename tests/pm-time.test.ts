@@ -224,7 +224,7 @@ describe('manual entries and overlaps', () => {
   it('validates length, order and future dates', async () => {
     const x = await task({ title: 'Prüfen' });
     const bad = async (body: Record<string, any>) => (await anna('POST', '/api/pm/time', { task_id: x.id, ...body })).data.error as string;
-    expect(await bad({ seconds: 30, date: yesterday })).toContain('Mindestens eine Minute');
+    expect(await bad({ seconds: 30, date: yesterday })).toContain("At least one minute");
     expect(await bad({ hours: 25, date: yesterday })).toContain('24 Stunden');
     expect(await bad({ minutes: 30, date: day(2) })).toContain('Zukunft');
     expect(await bad({ start_at: at('10:00'), end_at: at('09:00') })).toContain('vor dem Start');

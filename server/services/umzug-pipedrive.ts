@@ -62,8 +62,8 @@ async function describe(h: VendorHttp, parts: PartKey[]) {
     }
   };
   if (parts.includes('contacts')) {
-    await add('contacts', 'persons', 'Personen', '/persons');
-    fields.push({ ref: 'email', label: 'E-Mail', type: 'email', std: 'email', group: 'standard' }, { ref: 'phone', label: 'Telefon', type: 'phone', std: 'phone', group: 'standard' }, { ref: 'first_name', label: 'Vorname', type: 'text', std: 'first_name', group: 'standard' }, { ref: 'last_name', label: 'Nachname', type: 'text', std: 'last_name', group: 'standard' }, { ref: 'org', label: 'Organisation', type: 'text', std: 'company', group: 'standard' }, { ref: 'label', label: 'Label', type: 'text', preset: 'tag', group: 'custom' });
+    await add('contacts', 'persons', "People", '/persons');
+    fields.push({ ref: 'email', label: 'E-Mail', type: 'email', std: 'email', group: 'standard' }, { ref: 'phone', label: "Phone", type: 'phone', std: 'phone', group: 'standard' }, { ref: 'first_name', label: "First name", type: 'text', std: 'first_name', group: 'standard' }, { ref: 'last_name', label: "Last name", type: 'text', std: 'last_name', group: 'standard' }, { ref: 'org', label: 'Organisation', type: 'text', std: 'company', group: 'standard' }, { ref: 'label', label: 'Label', type: 'text', preset: 'tag', group: 'custom' });
     try {
       for (const f of await everything(h, '/personFields', s)) {
         // Standard fields are covered above; only the account's own fields (edit_flag) become custom fields.
@@ -81,7 +81,7 @@ async function describe(h: VendorHttp, parts: PartKey[]) {
     await add('deals', 'deals', 'Deals', '/deals', { status: 'all_not_deleted' });
   }
   if (parts.includes('tasks')) await add('tasks', 'activities', 'Aktivitäten', '/activities');
-  if (parts.includes('notes')) await add('notes', 'notes', 'Notizen', '/notes');
+  if (parts.includes('notes')) await add('notes', 'notes', "Notes", '/notes');
   return { counts, fields, warnings };
 }
 
@@ -102,7 +102,7 @@ const steps = (): StepDef[] => [
   },
   {
     id: 'contacts',
-    label: 'Personen',
+    label: "People",
     part: 'contacts',
     async *run(ctx): AsyncGenerator<Batch> {
       // Option ids of enum/set fields → their labels.
@@ -175,7 +175,7 @@ const steps = (): StepDef[] => [
           ext: `a:${a.id}`,
           contact: refId(a.person_id) ? `p:${refId(a.person_id)}` : undefined,
           deal: refId(a.deal_id) ? `d:${refId(a.deal_id)}` : undefined,
-          title: String(a.subject ?? a.type ?? 'Aufgabe'),
+          title: String(a.subject ?? a.type ?? "Task"),
           description: stripHtml(a.note ?? ''),
           due_at: a.due_date ? toIso(`${a.due_date} ${a.due_time || '00:00'}`) : undefined,
           done: a.done === true || a.done === 1 || a.done === '1',
@@ -188,7 +188,7 @@ const steps = (): StepDef[] => [
   },
   {
     id: 'notes',
-    label: 'Notizen',
+    label: "Notes",
     part: 'notes',
     async *run(ctx): AsyncGenerator<Batch> {
       for await (const pg of pages(ctx.http, '/notes', {}, ctx, Number(ctx.cursor ?? 0))) {
@@ -214,7 +214,7 @@ export const PIPEDRIVE: SourceDef = {
     { key: 'companies', label: 'Organisationen → Firmen', on: true },
     { key: 'deals', label: 'Pipelines und Deals', on: true },
     { key: 'tasks', label: 'Aktivitäten → Aufgaben', on: true, note: 'Die Art (Anruf, Meeting …) steht vor dem Titel.' },
-    { key: 'notes', label: 'Notizen', on: true },
+    { key: 'notes', label: "Notes", on: true },
   ],
   exports: [
     { key: 'contacts', label: 'Personen-Export (CSV)', accept: ['.csv'], describe: 'Kontakte → Personen → Exportieren (CSV).', part: 'contacts' },

@@ -195,7 +195,7 @@ describe('retainers', () => {
     const ret = (await api().post('/api/pm/billing/retainers', { name: 'Auto', project_id: proj.id, hours_per_month: 5, price_cents: 50000, start_month: M1, auto_close: true })).data;
     const r = await api().post(`/api/pm/billing/retainers/${ret.id}/close`, {});
     expect(r.status).toBe(409);
-    expect(r.data.error).toContain('nicht freigegeben');
+    expect(r.data.error).toContain("not permitted");
     expect(t.app.services.pmRetainers.autoClose()).toBe(0);
     await api().put('/api/pm/settings', { approval_required: false });
     expect(t.app.services.pmRetainers.autoClose()).toBe(1);

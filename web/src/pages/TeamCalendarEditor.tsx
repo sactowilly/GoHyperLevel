@@ -13,14 +13,14 @@ import { MoreFields } from '../areas/fields';
 
 const KINDS: [string, string, string][] = [
   ['single', 'Einzeln', 'Ein Termintyp wie bisher – eine Person oder das Team als Ganzes.'],
-  ['round_robin', 'Round Robin', 'Die Buchung geht reihum an eine freie Person des Teams.'],
+  ['round_robin', "Round robin", 'Die Buchung geht reihum an eine freie Person des Teams.'],
   ['collective', 'Kollektiv', 'Alle Personen müssen frei sein – ein Termin mit allen.'],
   ['group', 'Gruppe / Klasse', 'Mehrere Teilnehmende pro Termin, mit Plätzen und Warteliste.'],
 ];
 const QTYPES: [string, string][] = [['text', 'Kurze Antwort'], ['textarea', 'Langer Text'], ['choice', 'Auswahl (eine)'], ['multi', 'Auswahl (mehrere)'], ['checkbox', 'Kontrollkästchen']];
-const DAYS: [string, string][] = [['mon', 'Montag'], ['tue', 'Dienstag'], ['wed', 'Mittwoch'], ['thu', 'Donnerstag'], ['fri', 'Freitag'], ['sat', 'Samstag'], ['sun', 'Sonntag']];
+const DAYS: [string, string][] = [['mon', "Monday"], ['tue', "Tuesday"], ['wed', "Wednesday"], ['thu', "Thursday"], ['fri', "Friday"], ['sat', "Saturday"], ['sun', "Sunday"]];
 
-export const TEAM_TABS: [string, string][] = [['team', 'Typ & Team'], ['questions', 'Fragen'], ['payment', 'Zahlung'], ['video', 'Video & Regeln']];
+export const TEAM_TABS: [string, string][] = [['team', "Type & team"], ['questions', 'Fragen'], ['payment', "Payment"], ['video', "Video & rules"]];
 
 const centsText = (c: number) => (c ? (c / 100).toFixed(2).replace('.', ',') : '');
 const toCents = (t: string) => {
@@ -131,7 +131,7 @@ export function TeamEditor({ cal, tab, saveRef }: { cal: { id: string; name: str
                 <Select value={c.strategy} onChange={(v) => set({ strategy: v })} options={[['availability', 'Maximale Verfügbarkeit'], ['equal', 'Gleichmäßig verteilen']]} />
               </Field>
               <Field label="Verteilung" hint="Gewichtet: wer mehr Gewicht hat, bekommt entsprechend mehr Termine.">
-                <Select value={c.distribution} onChange={(v) => set({ distribution: v })} options={[['even', 'Gleich'], ['weighted', 'Nach Gewicht']]} />
+                <Select value={c.distribution} onChange={(v) => set({ distribution: v })} options={[['even', 'Gleich'], ['weighted', "By weight"]]} />
               </Field>
             </div>
           )}
@@ -148,7 +148,7 @@ export function TeamEditor({ cal, tab, saveRef }: { cal: { id: string; name: str
               <Waitlist calId={cal.id} />
             </>
           )}
-          <h3 className="tx-h">Puffer</h3>
+          <h3 className="tx-h">Buffer</h3>
           <p className="muted small">Leer = wie im Kalender unter „Allgemein“.</p>
           <div className="grid2">
             <Field label="Puffer davor (Min.)">
@@ -176,11 +176,11 @@ export function TeamEditor({ cal, tab, saveRef }: { cal: { id: string; name: str
               <div className="grid3">
                 <Money label="Preis (brutto)" cents={c.payment.amount_cents} onChange={(v) => setPay({ amount_cents: v })} hint="Was der Kunde für den ganzen Termin zahlt" />
                 {c.payment.mode === 'deposit' && <Money label="Anzahlung (brutto)" cents={c.payment.deposit_cents} onChange={(v) => setPay({ deposit_cents: v })} hint="Wird bei der Buchung bezahlt" />}
-                <Field label="Währung">
+                <Field label="Currency">
                   <Select value={c.payment.currency} onChange={(v) => setPay({ currency: v })} options={['EUR', 'CHF', 'USD', 'GBP']} />
                 </Field>
                 <Field label="Steuersatz (%)" hint="Leer = Standard aus den Rechnungs-Einstellungen">
-                  <Input type="number" min={0} max={100} value={c.payment.tax_rate ?? ''} placeholder="Standard" onChange={(v) => setPay({ tax_rate: v === '' ? null : Number(v) })} />
+                  <Input type="number" min={0} max={100} value={c.payment.tax_rate ?? ''} placeholder="Default" onChange={(v) => setPay({ tax_rate: v === '' ? null : Number(v) })} />
                 </Field>
               </div>
               <Field label="Bezeichnung auf der Rechnung" hint="Leer = Name des Kalenders">
@@ -201,7 +201,7 @@ export function TeamEditor({ cal, tab, saveRef }: { cal: { id: string; name: str
       )}
       {tab === 'video' && (
         <>
-          <Field label="Video-Link" tour="team-video">
+          <Field label="Video link" tour="team-video">
             <Select value={c.video} onChange={(v) => set({ video: v })} options={[['none', 'Kein Video-Link'], ['meet', 'Google Meet'], ['zoom', 'Zoom'], ['teams', 'Microsoft Teams'], ['static', 'Fester Ort oder Link (aus „Allgemein“)']]} />
           </Field>
           <VideoHint video={c.video} meta={meta.data} members={draft.members} />
@@ -221,7 +221,7 @@ export function TeamEditor({ cal, tab, saveRef }: { cal: { id: string; name: str
           <Field label="Text zu Absage und Erstattung" hint="Steht auf der Buchungsseite und der Seite zum Termin, z. B. „Kostenlos stornierbar bis 24 Stunden vorher.“">
             <Textarea value={c.policy_text} onChange={(v) => set({ policy_text: v })} rows={3} />
           </Field>
-          <Field label="Einwilligungstext">
+          <Field label="Consent text">
             <Textarea value={c.consent_text} onChange={(v) => set({ consent_text: v })} rows={2} />
           </Field>
           <Check checked={c.show_hosts} onChange={(v) => set({ show_hosts: v })} label="Gastgeber auf der Bestätigung nennen" />
@@ -336,7 +336,7 @@ function Members({ members, onChange, people, weighted, label, calId, onLinked }
         );
       })}
       <div className="tx-inline">
-        <select aria-label="Person hinzufügen" value={add} onChange={(e) => setAdd(e.target.value)}>
+        <select aria-label="Add person" value={add} onChange={(e) => setAdd(e.target.value)}>
           <option value="">Person hinzufügen…</option>
           {free.map((p) => (
             <option key={p.id} value={p.id}>
@@ -354,7 +354,7 @@ function Members({ members, onChange, people, weighted, label, calId, onLinked }
             setAdd('');
           }}
         >
-          Hinzufügen
+          Add
         </button>
       </div>
       {people.length === 0 && <p className="muted small">Personen erscheinen hier, wenn sie Zugriff auf den Bereich Kalender haben (Einstellungen → Team).</p>}
@@ -382,7 +382,7 @@ function Waitlist({ calId }: { calId: string }) {
               if (await act(() => api.del(`/api/team-calendars/waitlist/${w.id}`))) void list.reload();
             }}
           >
-            Entfernen
+            Remove
           </button>
         </div>
       ))}
@@ -401,7 +401,7 @@ function Questions({ list, onChange }: { list: any[]; onChange: (q: any[]) => vo
       {list.map((q, i) => (
         <div key={q.id || i} className="tc-question">
           <div className="tc-question-head">
-            <Input value={q.label} aria-label="Frage" placeholder="Frage" onChange={(v) => upd(i, { label: v })} />
+            <Input value={q.label} aria-label="Question" placeholder="Question" onChange={(v) => upd(i, { label: v })} />
             <Select value={q.type} onChange={(v) => upd(i, { type: v })} options={QTYPES} />
           </div>
           {(q.type === 'choice' || q.type === 'multi') && (
@@ -414,7 +414,7 @@ function Questions({ list, onChange }: { list: any[]; onChange: (q: any[]) => vo
           </Field>
           {i > 0 && <QuestionCondition q={q} earlier={list.slice(0, i)} onChange={(show_if) => upd(i, { show_if })} />}
           <div className="tc-question-foot">
-            <Check checked={q.required} onChange={(v) => upd(i, { required: v })} label="Pflichtfeld" />
+            <Check checked={q.required} onChange={(v) => upd(i, { required: v })} label="Required" />
             <span className="grow" />
             <button type="button" className="tx-btn" aria-label="Frage nach oben" disabled={i === 0} onClick={() => onChange(list.flatMap((x, j) => (j === i - 1 ? [list[i], x] : j === i ? [] : [x])))}>
               <Icon name="up" size={16} />
@@ -445,14 +445,14 @@ function DurationsInput({ value, onChange }: { value: number[]; onChange: (v: nu
 function QuestionCondition({ q, earlier, onChange }: { q: any; earlier: any[]; onChange: (v: { id: string; values: string[] } | undefined) => void }) {
   const refs = earlier.filter((x) => x.id && ['choice', 'multi', 'checkbox'].includes(x.type));
   const ref = refs.find((x) => x.id === q.show_if?.id);
-  const answers: string[] = ref ? (ref.type === 'checkbox' ? ['Ja', 'Nein'] : (Array.isArray(ref.options) ? ref.options : []).filter(Boolean)) : [];
+  const answers: string[] = ref ? (ref.type === 'checkbox' ? ["Yes", "No"] : (Array.isArray(ref.options) ? ref.options : []).filter(Boolean)) : [];
   const values: string[] = q.show_if?.values ?? [];
   return (
-    <MoreFields id={`tc-q-cond-${q.id || 'neu'}`} values={[q.show_if?.id]} label="Bedingung">
+    <MoreFields id={`tc-q-cond-${q.id || 'neu'}`} values={[q.show_if?.id]} label="Condition">
       {refs.length ? (
         <>
           <Field label="Nur fragen, wenn diese Frage …" hint="Neue Auswahlfragen erst speichern, dann hier wählen.">
-            <Select value={ref?.id ?? ''} onChange={(v) => onChange(v ? { id: v, values: [] } : undefined)} options={[['', 'Immer fragen'], ...refs.map((x) => [x.id, x.label || 'Frage'] as [string, string])]} />
+            <Select value={ref?.id ?? ''} onChange={(v) => onChange(v ? { id: v, values: [] } : undefined)} options={[['', 'Immer fragen'], ...refs.map((x) => [x.id, x.label || "Question"] as [string, string])]} />
           </Field>
           {ref && (
             <Field label="… so beantwortet wurde">
@@ -494,7 +494,7 @@ export function RoutingForms({ calendars }: { calendars: any[] }) {
             <div className="row" style={{ alignItems: 'center', justifyContent: 'space-between' }}>
               <div>
                 <h2 style={{ margin: 0 }}>
-                  {r.name} {!r.active && <Badge>inaktiv</Badge>}
+                  {r.name} {!r.active && <Badge>inactive</Badge>}
                 </h2>
                 <span className="muted">
                   „{r.question}“ · {r.options.length} Antworten
@@ -502,16 +502,16 @@ export function RoutingForms({ calendars }: { calendars: any[] }) {
               </div>
               <div className="actions">
                 <a className="tx-btn" href={r.url} target="_blank" rel="noreferrer">
-                  Öffnen ↗
+                  Open ↗
                 </a>
                 <button className="tx-btn" onClick={() => setEdit(r)}>
-                  Bearbeiten
+                  Edit
                 </button>
                 <button className="tx-btn" onClick={() => act(() => api.patch(`/api/team-routing/${r.id}`, { active: !r.active })).then(list.reload)}>
-                  {r.active ? 'Deaktivieren' : 'Aktivieren'}
+                  {r.active ? "Deactivate" : 'Aktivieren'}
                 </button>
                 <button className="tx-btn danger" onClick={() => confirmAsk(`„${r.name}“ löschen?`) && act(() => api.del(`/api/team-routing/${r.id}`)).then(list.reload)}>
-                  Löschen
+                  Delete
                 </button>
               </div>
             </div>
@@ -536,7 +536,7 @@ function RouteEditor({ route, calendars, onClose, onSaved }: { route: any; calen
   const setOpt = (i: number, patch: Record<string, unknown>) => setR({ ...r, options: r.options.map((o: any, j: number) => (j === i ? { ...o, ...patch } : o)) });
   const save = async () => {
     const body = { name: r.name, question: r.question, intro: r.intro, color: r.color, options: r.options };
-    const res = await act(() => (route.id ? api.patch(`/api/team-routing/${route.id}`, body) : api.post('/api/team-routing', body)), 'Gespeichert');
+    const res = await act(() => (route.id ? api.patch(`/api/team-routing/${route.id}`, body) : api.post('/api/team-routing', body)), "Saved");
     if (res) onSaved();
   };
   return (
@@ -546,7 +546,7 @@ function RouteEditor({ route, calendars, onClose, onSaved }: { route: any; calen
       onClose={onClose}
       footer={
         <button className="tx-btn primary" onClick={save}>
-          Speichern
+          Save
         </button>
       }
     >
@@ -555,11 +555,11 @@ function RouteEditor({ route, calendars, onClose, onSaved }: { route: any; calen
           <Field label="Name (nur für dich)">
             <Input value={r.name} onChange={(v) => setR({ ...r, name: v })} placeholder="Anliegen" />
           </Field>
-          <Field label="Farbe">
+          <Field label="Colour">
             <input type="color" value={r.color} onChange={(e) => setR({ ...r, color: e.target.value })} />
           </Field>
         </div>
-        <Field label="Frage">
+        <Field label="Question">
           <Input value={r.question} onChange={(v) => setR({ ...r, question: v })} />
         </Field>
         <Field label="Einleitung (optional)">
@@ -570,7 +570,7 @@ function RouteEditor({ route, calendars, onClose, onSaved }: { route: any; calen
           <div key={o.id ?? i} className="tc-route-opt">
             <Input value={o.label} aria-label={`Antwort ${i + 1}`} placeholder="z. B. Ich möchte ein Angebot" onChange={(v) => setOpt(i, { label: v })} />
             <Select value={o.calendar_id} onChange={(v) => setOpt(i, { calendar_id: v })} options={calendars.map((c) => [c.id, c.name])} />
-            <button type="button" className="tx-btn danger" aria-label="Antwort entfernen" disabled={r.options.length <= 1} onClick={() => setR({ ...r, options: r.options.filter((_: any, j: number) => j !== i) })}>
+            <button type="button" className="tx-btn danger" aria-label="Remove answer" disabled={r.options.length <= 1} onClick={() => setR({ ...r, options: r.options.filter((_: any, j: number) => j !== i) })}>
               <Icon name="trash" size={16} />
             </button>
           </div>

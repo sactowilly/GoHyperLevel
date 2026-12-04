@@ -7,9 +7,9 @@
 export type Capability = 'image' | 'video' | 'audio_tts' | 'audio_music' | 'stt';
 export const CAPABILITIES: Capability[] = ['image', 'video', 'audio_tts', 'audio_music', 'stt'];
 export const CAPABILITY_LABEL: Record<Capability, string> = {
-  image: 'Bild',
+  image: "Image",
   video: 'Video',
-  audio_tts: 'Text in Sprache',
+  audio_tts: "Text to speech",
   audio_music: 'Musik & Sound',
   stt: 'Sprache in Text',
 };
@@ -46,7 +46,7 @@ export interface AiConnectionsService {
   list(locationId: string, capability?: Capability): unknown[] | Promise<unknown[]>;
 }
 
-export const BYOK_MISSING = 'Bitte zuerst unter Einstellungen → KI-Anbieter (BYOK) einen Anbieter verbinden';
+export const BYOK_MISSING = "Please connect a provider under Settings → AI providers (BYOK) first";
 
 /** A reference file handed to a provider: a public URL plus, when we hold the bytes, where they are. */
 export interface Ref {

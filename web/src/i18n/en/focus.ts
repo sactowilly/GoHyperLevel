@@ -17,12 +17,8 @@ export default {
   'KI stellt die Ansicht zusammen': 'AI puts the view together',
   'Ohne KI: feste Regeln für häufige Fragen': 'Without AI: fixed rules for common questions',
   Vorschläge: 'Suggestions',
-  'Offene Deals': 'Open deals',
-  'Umsatz diesen Monat': 'Revenue this month',
-  'Was ist überfällig?': 'What is overdue?',
-  'Termine heute': 'Appointments today',
-  'Neue Kontakte diese Woche': 'New contacts this week',
-  'Ungelesene Nachrichten': 'Unread messages',
+
+
   'Zuletzt gefragt': 'Recently asked',
   Zuletzt: 'Recent',
   'Antwort wieder anzeigen': 'Show the answer again',

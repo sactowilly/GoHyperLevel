@@ -93,7 +93,7 @@ export const cloudWaitlistModule: Module = {
     [
       '001-init',
       `CREATE TABLE cloud_waitlist (
-        id TEXT PRIMARY KEY, email TEXT NOT NULL, name TEXT NOT NULL DEFAULT '', plan TEXT NOT NULL DEFAULT '', lang TEXT NOT NULL DEFAULT 'de',
+        id TEXT PRIMARY KEY, email TEXT NOT NULL, name TEXT NOT NULL DEFAULT '', plan TEXT NOT NULL DEFAULT '', lang TEXT NOT NULL DEFAULT 'en',
         source TEXT NOT NULL DEFAULT '', consent_text TEXT NOT NULL, consent_at TEXT NOT NULL, ip_hash TEXT NOT NULL DEFAULT '',
         created_at TEXT NOT NULL, updated_at TEXT NOT NULL
       );
@@ -145,7 +145,7 @@ export const cloudWaitlistModule: Module = {
     const view = (o: { lang?: WlLang; back: string; plan?: unknown; state?: unknown; utm?: unknown }): WaitlistView => {
       const f = formsTarget(app);
       return {
-        lang: o.lang ?? 'de',
+        lang: o.lang ?? 'en',
         brand: brand(),
         back: safeBack(o.back),
         token: token(),
@@ -170,8 +170,8 @@ export const cloudWaitlistModule: Module = {
         app.services.pushNotify({
           userIds: ids,
           kind: 'cloud_waitlist',
-          title: 'Neu auf der Cloud-Warteliste',
-          body: `${entry.plan ? `Tarif: ${WL_TEXT.de.plans[entry.plan]} · ` : ''}${total} ${total === 1 ? 'Eintrag' : 'Einträge'} insgesamt`,
+          title: 'New cloud waitlist signup',
+          body: `${entry.plan ? `Tarif: ${WL_TEXT.de.plans[entry.plan]} · ` : ''}${total} ${total === 1 ? "Entry" : "Entries"} insgesamt`,
           url: '/app/agency/cloud?tab=waitlist',
           tag: 'cloud-waitlist',
           urgency: 'low',
@@ -217,7 +217,7 @@ export const cloudWaitlistModule: Module = {
 
     /** The forms path: the HQ form (or PGHL_LANDING_FORM) through the landing waitlist hook – its own Double-Opt-in and consent proof. */
     async function forward(entry: WaitlistEntry, ctx: Ctx, f: NonNullable<ReturnType<typeof formsTarget>>, page: string) {
-      const plan = entry.plan ? (f.planOptions.includes(FORM_PLAN[entry.plan]) ? FORM_PLAN[entry.plan] : WL_TEXT.de.plans[entry.plan]) : undefined;
+      const plan = entry.plan ? (f.planOptions.includes(FORM_PLAN[entry.plan]) ? FORM_PLAN[entry.plan] : WL_TEXT.en.plans[entry.plan]) : undefined;
       await app.services.landingWaitlist.submit(ctx, {
         email: entry.email,
         ...(entry.name ? { [f.nameField]: entry.name } : {}),
@@ -313,7 +313,7 @@ export const cloudWaitlistModule: Module = {
         ? (ctx) => {
             // An existing customer's sub-account keeps its plan changes; a new cloud subscription anywhere else waits for the cloud.
             if (enabled() && isCloudPlanId(ctx.body?.plan_id) && !app.services.cloud?.tenantOfLocation?.(ctx.params.id))
-              throw new HttpError(409, 'Wartelisten-Modus: Cloud-Tarife gibt es nur für bestehende Cloud-Kunden – neue Cloud-Konten und -Zahlungen sind gesperrt.', { waitlist: true });
+              throw new HttpError(409, "Waiting list mode: cloud plans are only for existing cloud customers; new cloud accounts and payments are blocked.", { waitlist: true });
             return next(ctx);
           }
         : next,
@@ -347,16 +347,16 @@ export const cloudWaitlistModule: Module = {
     router.get('/api/cloud/waitlist.csv', 'admin', () => {
       const rows = db.all<Row>('SELECT * FROM cloud_waitlist ORDER BY created_at');
       const csv = toCsv([
-        ['E-Mail', 'Name', 'Tarif', 'Sprache', 'Quelle', 'Einwilligung am', 'Einwilligungstext', 'Eingetragen am'],
-        ...rows.map((r) => [r.email, r.name, r.plan ? WL_TEXT.de.plans[r.plan as WlPlan] ?? r.plan : '', r.lang, r.source, r.consent_at, r.consent_text, r.created_at]),
+        ['E-mail', 'Name', 'Plan', 'Language', 'Source', 'Consent date', 'Consent text', 'Date added'],
+        ...rows.map((r) => [r.email, r.name, r.plan ? WL_TEXT.en.plans[r.plan as WlPlan] ?? r.plan : '', r.lang, r.source === WAITLIST_SOURCE ? 'Cloud waitlist' : r.source, r.consent_at, r.consent_text, r.created_at]),
       ]);
       const r = text(`﻿${csv}`, 'text/csv; charset=utf-8');
-      r.headers['content-disposition'] = `attachment; filename="cloud-warteliste-${new Date().toISOString().slice(0, 10)}.csv"`;
+      r.headers['content-disposition'] = `attachment; filename="cloud-waitlist-${new Date().toISOString().slice(0, 10)}.csv"`;
       r.headers['cache-control'] = 'no-store';
       return r;
     });
     router.delete('/api/cloud/waitlist/:id', 'admin', (ctx) => {
-      if (!db.run('DELETE FROM cloud_waitlist WHERE id = ?', ctx.params.id).changes) throw notFound('Eintrag nicht gefunden');
+      if (!db.run('DELETE FROM cloud_waitlist WHERE id = ?', ctx.params.id).changes) throw notFound("Entry not found");
       return { ok: true };
     });
   },

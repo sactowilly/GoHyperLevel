@@ -1,12 +1,12 @@
 import { Icon } from '../icons';
 
 /**
- * „Lernen“ links in empty states, page heads, the demo banner and the start page (docs/academy.md → Einstieg). They start the
+ * Learn links in empty states, page heads, the demo banner, and the start page. They start the
  * tour that fits the page (or a given one) and load the tour engine only on click, so this file stays in the first download
  * without pulling the catalog in. Without a tour for the page the link opens the academy.
  */
 
-/** The first tour of the academy: „So findest du dich zurecht“ (+ „Die Akademie“) – about ten minutes. */
+/** The first tour in the Academy, Finding your way around. */
 export const FIRST_TOUR = 'start-basics';
 
 const curPath = () => location.pathname.replace(/^\/app\/?/, '').replace(/\/+$/, '');
@@ -16,11 +16,11 @@ export function learn(tourOrPath?: string) {
   void import('./engine').then((m) => m.learnHere(tourOrPath ?? curPath()));
 }
 
-const LABELS = { tour: 'Tour starten', learn: 'Lernen', guided: 'Geführte Tour starten', academy: 'Academy starten' } as const;
+const LABELS = { tour: 'Start the tour', learn: 'Learn', guided: 'Start guided tour', academy: 'Start the Academy' } as const;
 
 export function LearnLink({ tour, label = 'tour', className = 'btn small secondary' }: { tour?: string; label?: keyof typeof LABELS; className?: string }) {
   return (
-    <button type="button" className={`${className} learn-link`} data-tour="learn" onClick={() => learn(tour)} title="Geführte Tour zu diesem Bereich – direkt in der echten Oberfläche">
+    <button type="button" className={`${className} learn-link`} data-tour="learn" onClick={() => learn(tour)} title="Take a guided tour of this area">
       <Icon name="academy" size={14} /> {LABELS[label]}
     </button>
   );

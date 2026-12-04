@@ -62,24 +62,24 @@ export function cleanOptions(input: Record<string, unknown> | undefined, cur: Pa
   const o: SyncOptions = { ...DEFAULT_OPTIONS, ...cur };
   const b = input ?? {};
   if (b.contact_match !== undefined) {
-    if (b.contact_match !== 'auto' && b.contact_match !== 'collective') throw new Error('Kontakt-Abgleich: auto oder collective');
+    if (b.contact_match !== 'auto' && b.contact_match !== 'collective') throw new Error("Contact matching: auto or collective");
     o.contact_match = b.contact_match;
   }
   if (b.customer_number_field !== undefined) {
     const k = String(b.customer_number_field ?? '').trim();
-    if (k && !/^[A-Za-z0-9_]{1,60}$/.test(k)) throw new Error('Feld für die Kundennummer: Schlüssel eines eigenen Feldes (Buchstaben, Ziffern, _)');
+    if (k && !/^[A-Za-z0-9_]{1,60}$/.test(k)) throw new Error("Field for the customer number: key of a custom field (letters, digits, _)");
     o.customer_number_field = k;
   }
   for (const k of ['push_credit_notes', 'pull_payments', 'attach_pdf', 'mark_sent'] as const) if (b[k] !== undefined) o[k] = !!b[k];
   if (b.category_id !== undefined) {
     const c = String(b.category_id ?? '').trim() || LEX_REVENUE_CATEGORY;
-    if (!UUID.test(c)) throw new Error('Buchungskategorie: eine ID wie 8f8664a8-fd86-11e1-a21f-0800200c9a66');
+    if (!UUID.test(c)) throw new Error("Booking category: an ID such as 8f8664a8-fd86-11e1-a21f-0800200c9a66");
     o.category_id = c.toLowerCase();
   }
   for (const k of ['sev_user_id', 'unity_id'] as const) {
     if (b[k] === undefined) continue;
     const v = String(b[k] ?? '').trim();
-    if (v && !/^\d{1,12}$/.test(v)) throw new Error(k === 'sev_user_id' ? 'sevDesk-Benutzer: nur Ziffern' : 'Einheit: nur Ziffern');
+    if (v && !/^\d{1,12}$/.test(v)) throw new Error(k === 'sev_user_id' ? "sevDesk user: digits only" : "Unit: digits only");
     o[k] = v || (k === 'unity_id' ? '1' : '');
   }
   return o;
@@ -168,7 +168,7 @@ export function lexContact(c: ContactInput, buyer: BuyerParty): Record<string, a
   const out: Record<string, any> = { version: 0, roles: { customer: {} } };
   const company = clip(c.company || buyer.company, 150);
   const first = clip(c.first_name, 80);
-  const last = clip(c.last_name, 80) || (!company ? clip(buyer.name, 80) || 'Unbekannt' : '');
+  const last = clip(c.last_name, 80) || (!company ? clip(buyer.name, 80) || "Unknown" : '');
   if (company) out.company = { name: company, ...(buyer.vat_id ? { vatRegistrationId: buyer.vat_id } : {}), ...(last ? { contactPersons: [{ ...(first ? { firstName: first } : {}), lastName: last, ...(c.email ? { emailAddress: clip(c.email, 150) } : {}), primary: true }] } : {}) };
   else out.person = { ...(first ? { firstName: first } : {}), lastName: last };
   if (buyer.street || buyer.city) out.addresses = { billing: [{ street: clip(buyer.street, 150), zip: clip(buyer.postal_code, 20), city: clip(buyer.city, 80), countryCode: country || 'DE' }] };
@@ -182,7 +182,7 @@ export function sevContact(c: ContactInput, buyer: BuyerParty): Record<string, a
   const company = clip(c.company || buyer.company, 150);
   const base: Record<string, any> = { category: { id: 3, objectName: 'Category' }, ...(c.customer_number ? { customerNumber: clip(c.customer_number, 60) } : {}) };
   if (company) return { ...base, name: company, ...(buyer.vat_id ? { vatNumber: buyer.vat_id } : {}) };
-  return { ...base, surename: clip(c.first_name, 80), familyname: clip(c.last_name, 80) || clip(buyer.name, 80) || 'Unbekannt' };
+  return { ...base, surename: clip(c.first_name, 80), familyname: clip(c.last_name, 80) || clip(buyer.name, 80) || "Unknown" };
 }
 
 // --- Lexware Office voucher ----------------------------------------------------------------------------------------------
@@ -265,7 +265,7 @@ export function sevInvoice(doc: DocSnapshot, o: SevDocInput): Record<string, any
       invoiceDate: deDate(doc.issued_ymd),
       deliveryDate: deDate(doc.supply_from || doc.issued_ymd),
       ...(doc.supply_to ? { deliveryDateUntil: deDate(doc.supply_to) } : {}),
-      header: clip(`${doc.inv_type === 'partial' ? 'Abschlagsrechnung' : doc.inv_type === 'final' ? 'Schlussrechnung' : 'Rechnung'} ${doc.number}`, 250),
+      header: clip(`${doc.inv_type === 'partial' ? "Partial invoice" : doc.inv_type === 'final' ? "Final invoice" : "Invoice"} ${doc.number}`, 250),
       ...(doc.title ? { headText: clip(doc.title, 1000) } : {}),
       footText: clip([doc.tax_note, doc.notes].filter(Boolean).join('\n'), 2000),
       timeToPay: days,
@@ -278,7 +278,7 @@ export function sevInvoice(doc: DocSnapshot, o: SevDocInput): Record<string, any
       showNet: true,
       taxRule: { id: String(SEV_TAX_RULE[doc.tax_mode] ?? 1), objectName: 'TaxRule' },
       taxType: SEV_TAX_TYPE[doc.tax_mode] ?? 'default',
-      taxText: doc.tax_mode === 'standard' ? 'Umsatzsteuer' : clip(doc.tax_note || 'Ohne Umsatzsteuer', 200),
+      taxText: doc.tax_mode === 'standard' ? "VAT" : clip(doc.tax_note || 'Ohne Umsatzsteuer', 200),
       taxRate: 0,
     },
     invoicePosSave: sevPositions(doc, o.unityId, 'InvoicePos'),
@@ -307,7 +307,7 @@ export function sevCreditNote(doc: DocSnapshot, o: SevDocInput): Record<string, 
       showNet: true,
       taxRule: { id: String(SEV_TAX_RULE[doc.tax_mode] ?? 1), objectName: 'TaxRule' },
       taxType: SEV_TAX_TYPE[doc.tax_mode] ?? 'default',
-      taxText: doc.tax_mode === 'standard' ? 'Umsatzsteuer' : clip(doc.tax_note || 'Ohne Umsatzsteuer', 200),
+      taxText: doc.tax_mode === 'standard' ? "VAT" : clip(doc.tax_note || 'Ohne Umsatzsteuer', 200),
       taxRate: 0,
     },
     creditNotePosSave: sevPositions(doc, o.unityId, 'CreditNotePos'),

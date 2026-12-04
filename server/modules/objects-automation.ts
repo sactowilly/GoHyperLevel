@@ -102,7 +102,7 @@ export const objectsAutomationModule: Module = {
     };
     const needType = (loc: string, object: string) => {
       const t = objectType(app, loc, object);
-      if (!t) throw new Error(object ? `Objekt ${object} nicht gefunden` : 'Kein Objekt gewählt');
+      if (!t) throw new Error(object ? `Object ${object} not found` : "No object chosen");
       return t;
     };
     const findByProperty = (loc: string, object: string, property: string, value: string): string[] => {
@@ -396,7 +396,7 @@ alter table public.ghl_associations enable row level security;`,
       },
       {
         name: 'ghl_associate',
-        title: 'Datensätze verknüpfen',
+        title: "Associate records",
         description:
           'Verknüpft zwei Datensätze (Typen: contact, company, opportunity, task, p_… und von Modulen registrierte wie ticket), optional mit Label (Name, z. B. "Entscheider") und primary=true (z. B. primäre Firma eines Kontakts: from=contact, to=company). remove=true löst die Verknüpfung.',
         inputSchema: obj({ ...LOC, from_type: { type: 'string' }, from_id: { type: 'string' }, to_type: { type: 'string' }, to_id: { type: 'string' }, label: { type: 'string' }, primary: { type: 'boolean' }, remove: { type: 'boolean' } }, ['location_id', 'from_type', 'from_id', 'to_type', 'to_id']),
@@ -405,7 +405,7 @@ alter table public.ghl_associations enable row level security;`,
           if (a.remove) {
             const list: any[] = await call.api('GET', `/api/associations${qs({ type: a.from_type, id: a.from_id, to_type: a.to_type })}`, { location: a.location_id });
             const hit = list.find((x) => x.record_id === a.to_id);
-            if (!hit) throw new HttpError(404, 'Nicht verknüpft');
+            if (!hit) throw new HttpError(404, "Not linked");
             await call.api('DELETE', `/api/associations/${hit.association_id}`, { location: a.location_id });
             return { ok: true, removed: true };
           }

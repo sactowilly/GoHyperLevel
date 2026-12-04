@@ -16,13 +16,13 @@ import { safeEqual } from '../core/util.js';
 
 export const CHANNELS = ['email', 'sms', 'whatsapp', 'phone', 'tracking'] as const;
 export type ConsentChannel = (typeof CHANNELS)[number];
-export const CHANNEL_LABEL: Record<ConsentChannel, string> = { email: 'E-Mail', sms: 'SMS', whatsapp: 'WhatsApp', phone: 'Telefon', tracking: 'Tracking & Cookies' };
+export const CHANNEL_LABEL: Record<ConsentChannel, string> = { email: 'E-Mail', sms: 'SMS', whatsapp: 'WhatsApp', phone: "Phone", tracking: 'Tracking & Cookies' };
 
 export const PURPOSES = ['newsletter', 'marketing', 'webinar', 'community', 'transactional', 'statistics', 'external_media'] as const;
 export type ConsentPurpose = (typeof PURPOSES)[number];
 export const PURPOSE_LABEL: Record<ConsentPurpose, string> = {
   newsletter: 'Newsletter',
-  marketing: 'Werbung & Angebote',
+  marketing: "Advertising & offers",
   webinar: 'Webinar-Hinweise',
   community: 'Community-Nachrichten',
   transactional: 'Service & Vertrag',
@@ -53,32 +53,32 @@ export type ConsentAction = (typeof ACTIONS)[number];
 export const ACTION_LABEL: Record<ConsentAction, string> = {
   granted: 'Einwilligung erteilt',
   confirmed: 'Bestätigt (Double-Opt-in)',
-  revoked: 'Widerrufen',
+  revoked: "Revoke",
   declined: 'Abgelehnt',
   expired: 'Bestätigung abgelaufen',
-  reset: 'Zurückgesetzt',
+  reset: "Reset",
   legacy: 'Altbestand (ohne Nachweis)',
 };
 
 export const SOURCE_KINDS = ['form', 'funnel', 'webinar', 'community', 'import', 'api', 'manual', 'unsubscribe', 'preferences', 'doi', 'checkout', 'cmp', 'system'] as const;
 export const SOURCE_LABEL: Record<string, string> = {
-  form: 'Formular',
+  form: "Form",
   funnel: 'Funnel',
   webinar: 'Webinar',
   community: 'Community',
   import: 'Import',
   api: 'API',
-  manual: 'Manuell',
+  manual: "Manual",
   unsubscribe: 'Abmeldelink',
   preferences: 'Einstellungsseite',
   doi: 'Bestätigungslink',
-  checkout: 'Bestellung',
+  checkout: "Order",
   cmp: 'Cookie-Banner',
   system: 'System',
 };
 
 export type Status = 'unknown' | 'pending' | 'confirmed' | 'revoked';
-export const STATUS_LABEL: Record<Status, string> = { unknown: 'Unbekannt', pending: 'Bestätigung offen', confirmed: 'Bestätigt', revoked: 'Widerrufen' };
+export const STATUS_LABEL: Record<Status, string> = { unknown: "Unknown", pending: 'Bestätigung offen', confirmed: "Confirmed", revoked: "Revoke" };
 
 /** The fields of a stored event that decide the status. */
 export interface LedgerEvent {
@@ -119,7 +119,7 @@ export function derivePurpose(events: LedgerEvent[], channel: string, purpose: s
         s = { status: 'confirmed', legacy: false, reason: '', expires_at: null, ...at };
         break;
       case 'revoked':
-        s = { status: 'revoked', legacy: false, reason: 'Widerrufen', expires_at: null, ...at };
+        s = { status: 'revoked', legacy: false, reason: "Revoke", expires_at: null, ...at };
         break;
       case 'declined':
         s = { status: 'unknown', legacy: false, reason: 'Abgelehnt', expires_at: null, ...at };
@@ -193,7 +193,7 @@ export function gateDecision(state: Pick<PurposeState, 'status' | 'legacy' | 're
     case 'pending':
       return { allow: false, basis: '', reason: 'Einwilligung noch nicht bestätigt (Double-Opt-in ausstehend)' };
     case 'revoked':
-      return { allow: false, basis: '', reason: state.reason && state.reason !== 'Widerrufen' ? `Keine Werbung erlaubt: ${state.reason}` : 'Einwilligung widerrufen' };
+      return { allow: false, basis: '', reason: state.reason && state.reason !== 'Widerrufen' ? `Keine Werbung erlaubt: ${state.reason}` : "Consent revoked" };
     default:
       if (state.legacy && policy === 'legacy') return { allow: true, basis: 'legacy', reason: '' };
       if (state.legacy) return { allow: false, basis: '', reason: 'Keine nachgewiesene Einwilligung (nur bestätigte Kontakte)' };
@@ -281,7 +281,7 @@ export function prefToken(secret: string, contactId: string): string {
 
 export const DOI_SOURCES = ['form', 'funnel', 'webinar', 'community', 'import', 'api'] as const;
 export type DoiSource = (typeof DOI_SOURCES)[number];
-export const DOI_SOURCE_LABEL: Record<DoiSource, string> = { form: 'Formulare', funnel: 'Funnels & Websites', webinar: 'Webinar-Anmeldung', community: 'Community-Anmeldung', import: 'Importe', api: 'API' };
+export const DOI_SOURCE_LABEL: Record<DoiSource, string> = { form: "Forms", funnel: "Funnels & websites", webinar: "Webinar sign-up", community: 'Community-Anmeldung', import: 'Importe', api: 'API' };
 
 export interface ConsentSettings {
   /** legacy: confirmed + contacts from before the ledger; confirmed: only proven consent. */
@@ -382,7 +382,7 @@ export function purposeSentence(purposes: string[]): string {
   if (has('marketing')) parts.push('Angebote und Neuigkeiten');
   if (has('webinar')) parts.push('Hinweise zum Webinar');
   if (has('community')) parts.push('Nachrichten aus der Community');
-  if (!parts.length) parts.push('Nachrichten');
+  if (!parts.length) parts.push("Messages");
   return parts.length > 1 ? `${parts.slice(0, -1).join(', ')} und ${parts[parts.length - 1]}` : parts[0];
 }
 

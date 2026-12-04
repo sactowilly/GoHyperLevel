@@ -41,7 +41,7 @@ describe('parsing', () => {
     expect(parseCsv('a;b\r\n"x;y";"z ""q"" w"\r\n')).toEqual([['a', 'b'], ['x;y', 'z "q" w']]);
     expect(parseCsv('a\tb\n1\t2')).toEqual([['a', 'b'], ['1', '2']]);
     expect(parseCsv('a,b\n"line\nbreak",2\n\n\n3,4')).toEqual([['a', 'b'], ['line\nbreak', '2'], ['3', '4']]);
-    expect(() => parseCsv('a,b\n"offen,2')).toThrow(/unvollständig/);
+    expect(() => parseCsv('a,b\n"offen,2')).toThrow(/incomplete/i);
     expect(() => parseCsv('x'.repeat(7 * 1024 * 1024))).toThrow(/zu groß/);
   });
 
@@ -49,7 +49,7 @@ describe('parsing', () => {
     expect(detectColumns(['Vorname', 'Nachname', 'E-Mail', 'Mitglied seit', 'Abo', 'Punkte'])).toEqual({ first_name: 0, last_name: 1, email: 2, joined: 3, tier: 4, points: 5 });
     expect(detectColumns(['Name', 'Email address', 'Date Joined'])).toEqual({ name: 0, email: 1, joined: 2 });
     expect(detectColumns(['a', 'b'], { email: 'b' })).toEqual({ email: 1 });
-    expect(() => detectColumns(['a'], { email: 'x' })).toThrow(/gibt es in der Datei nicht/);
+    expect(() => detectColumns(['a'], { email: 'x' })).toThrow(/does not exist in the file/i);
   });
 
   it('understands the dates people export', () => {

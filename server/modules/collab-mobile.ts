@@ -43,10 +43,10 @@ export const collabMobileModule: Module = {
       if (want !== 'all') {
         const l = visible.find((x) => x.id === want);
         if (!l) {
-          if (!db.get('SELECT id FROM locations WHERE id = ?', want)) throw notFound('Sub-Account nicht gefunden');
-          throw new HttpError(403, 'Kein Zugriff auf diesen Sub-Account');
+          if (!db.get('SELECT id FROM locations WHERE id = ?', want)) throw notFound("Sub-account not found");
+          throw new HttpError(403, "No access to this sub-account");
         }
-        if (!ok(ctx, l.id)) throw new HttpError(403, 'Dieser Bereich ist für dich oder deinen Tarif nicht freigeschaltet');
+        if (!ok(ctx, l.id)) throw new HttpError(403, "This area is not enabled for you or your plan");
         return [l];
       }
       return visible.filter((l) => ok(ctx, l.id));
@@ -55,13 +55,13 @@ export const collabMobileModule: Module = {
     /** The sub-account to act in for a channel: its own, or – direct messages, agency channels – the first one that works. */
     const ctxForChannel = (ctx: Ctx, channelId: string): { ctx: Ctx; ch: ChannelRow; loc: Loc } => {
       const ch = db.get<ChannelRow>('SELECT * FROM teamchat_channels WHERE id = ?', channelId);
-      if (!ch) throw notFound('Kanal nicht gefunden');
+      if (!ch) throw notFound("Channel not found");
       const visible = visibleLocations(app, ctx).filter((l) => (ch.location_id ? l.id === ch.location_id : true) && chatOk(ctx, l.id));
       for (const l of visible) {
         const c = inLoc(ctx, l.id);
         if (channelAccess(app, c, ch)) return { ctx: c, ch, loc: l };
       }
-      throw notFound('Kanal nicht gefunden');
+      throw notFound("Channel not found");
     };
 
     // --- chat --------------------------------------------------------------------------------------------
@@ -106,7 +106,7 @@ export const collabMobileModule: Module = {
       const thread = ctx.query.get('thread');
       if (thread) {
         const root = db.get<MessageRow>('SELECT * FROM teamchat_messages WHERE id = ? AND channel_id = ?', thread, ch.id);
-        if (!root) throw notFound('Nachricht nicht gefunden');
+        if (!root) throw notFound("Message not found");
         const replies = db.all<MessageRow>('SELECT * FROM teamchat_messages WHERE thread_id = ? ORDER BY created_at, id LIMIT 200', root.id);
         return { messages: messageOut(app, [root, ...replies]).map(mobileMessage), has_more: false };
       }
@@ -138,11 +138,11 @@ export const collabMobileModule: Module = {
 
     router.get('/api/mobile/chat/files/:id', 'user', (ctx): RawResult => {
       const f = db.get<any>('SELECT * FROM teamchat_files WHERE id = ?', ctx.params.id);
-      if (!f) throw notFound('Datei nicht gefunden');
+      if (!f) throw notFound("File not found");
       const { ctx: c } = ctxForChannel(ctx, f.channel_id);
       loadChannel(app, c, f.channel_id);
       const p = filePath(app, f.file);
-      if (!p || (!f.message_id && f.uploader_id !== ctx.user!.id)) throw notFound('Datei nicht gefunden');
+      if (!p || (!f.message_id && f.uploader_id !== ctx.user!.id)) throw notFound("File not found");
       const image = /^image\/(png|jpeg|gif|webp)$/.test(f.mime);
       return { __raw: true, status: 200, headers: { 'content-type': f.mime, 'content-disposition': `${image ? 'inline' : 'attachment'}; filename*=UTF-8''${encodeURIComponent(f.name)}`, 'cache-control': 'private, max-age=3600', 'x-content-type-options': 'nosniff', 'content-security-policy': "default-src 'none'; sandbox" }, body: readFileSync(p) };
     });
@@ -162,7 +162,7 @@ export const collabMobileModule: Module = {
       const row = db.get<{ location_id: string }>('SELECT location_id FROM wiki_pages WHERE id = ?', ctx.params.id);
       const loc = row && visibleLocations(app, ctx).find((l) => l.id === row.location_id);
       // unknown, foreign or in an area the person lacks: the same "not found"
-      if (!row || !loc || !wikiOk(ctx, loc.id)) throw notFound('Seite nicht gefunden');
+      if (!row || !loc || !wikiOk(ctx, loc.id)) throw notFound("Page not found");
       const c = inLoc(ctx, loc.id);
       const { page, space } = loadPage(app, c, ctx.params.id) as { page: PageRow; space: SpaceRow };
       const r = renderMarkdown(page.body, { publicView: true, baseLevel: 2 });

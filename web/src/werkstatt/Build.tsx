@@ -95,7 +95,7 @@ export function Progress({ b }: { b: Pick<Build, 'progress' | 'status'> }) {
   );
 }
 
-const BLOCK_LABEL: Record<string, string> = { object_type: 'Objekt', workflow: 'Automation', custom_field: 'Kontaktfeld', property: 'Feld', report: 'Bericht', dashboard: 'Dashboard', agent: 'KI-Agent', template: 'Vorlage', form: 'Formular', pipeline: 'Pipeline', tag: 'Tag' };
+const BLOCK_LABEL: Record<string, string> = { object_type: 'Objekt', workflow: 'Automation', custom_field: "Contact field", property: "Field", report: "Report", dashboard: 'Dashboard', agent: "AI agent", template: "Template", form: "Form", pipeline: 'Pipeline', tag: 'Tag' };
 
 export function StatusBadge({ b }: { b: Pick<Build, 'status' | 'status_label'> }) {
   return <Badge tone={STATUS_TONE[b.status] ?? 'gray'}>{b.status_label}</Badge>;
@@ -121,7 +121,7 @@ export function LogView({ log }: { log: NonNullable<Build['log']> }) {
 function ManifestSummary({ m }: { m: any }) {
   const parts: string[] = [];
   if (m.entries?.page) parts.push(`Seite im Menü: „${m.entries.page.title}“`);
-  for (const p of m.entries?.panels ?? []) parts.push(`Panel auf der ${p.on === 'contact' ? 'Kontakt' : 'Deal'}-Seite: „${p.title}“`);
+  for (const p of m.entries?.panels ?? []) parts.push(`Panel auf der ${p.on === 'contact' ? "Contact" : 'Deal'}-Seite: „${p.title}“`);
   for (const w of m.entries?.widgets ?? []) parts.push(`Dashboard-Widget: „${w.title}“`);
   for (const a of m.entries?.actions ?? []) parts.push(`Automations-Schritt: „${a.label}“`);
   for (const j of m.entries?.jobs ?? []) parts.push(`Geplanter Job: „${j.label}“ (${{ hourly: 'stündlich', daily: 'täglich', weekly: 'wöchentlich' }[j.every as 'daily']}${j.at ? ` um ${j.at}` : ''})`);
@@ -196,7 +196,7 @@ export function PlanView({ b, me, onChange }: { b: Build; me?: WerkstattMe; onCh
         </p>
       )}
       {plan.model_gate && plan.model_gate.ok === false && me && <ModelGateNotice gate={{ ...me.model_gate, ok: false, message: plan.model_gate.message }} />}
-      <h4>Kosten</h4>
+      <h4>Costs</h4>
       {b.stage === 2 ? (
         <p className="small">
           Geschätzt etwa <strong>{usd(plan.estimate?.typical_usd ?? 0)}</strong> KI-Kosten (höchstens {usd(plan.estimate?.max_usd ?? 0)} mit Korrekturrunden)
@@ -212,7 +212,7 @@ export function PlanView({ b, me, onChange }: { b: Build; me?: WerkstattMe; onCh
           {me?.needs_approval && <p className="muted small">Ein Admin muss den Bau danach noch freigeben.</p>}
           <div className="actions">
             <button className="btn secondary" onClick={() => act(() => api.post(`/api/werkstatt/builds/${b.id}/cancel`)).then(onChange)}>
-              Verwerfen
+              Discard
             </button>
             {plan.model_gate?.ok === false && (
               <button className="btn secondary" disabled={busy} title="Plant den Wunsch noch einmal, z. B. nachdem ein Spitzenmodell eingestellt wurde" onClick={() => act(() => api.post<{ id: string }>(`/api/werkstatt/builds/${b.id}/replan`)).then((r) => r && (navigate(`werkstatt/${r.id}`), onChange()))}>
@@ -245,7 +245,7 @@ export function ResultView({ b, onChange }: { b: Build; onChange: () => void }) 
       {b.status === 'awaiting_approval' && <div className="card notice-card">Wartet auf die Freigabe eines Admins. Du bekommst Bescheid, sobald es losgeht.</div>}
       {(b.created ?? []).length > 0 && (
         <>
-          <h4>Angelegt</h4>
+          <h4>Created</h4>
           <ul className="wk-created">
             {b.created!.map((c, i) => (
               <li key={i} className={c.undone ? 'undone' : ''}>
@@ -254,7 +254,7 @@ export function ResultView({ b, onChange }: { b: Build; onChange: () => void }) 
             ))}
           </ul>
           {b.undoable && (
-            <button className="btn secondary small" disabled={busy} onClick={async () => (setBusy(true), await act(() => api.post(`/api/werkstatt/builds/${b.id}/undo`), 'Rückgängig gemacht'), setBusy(false), onChange())}>
+            <button className="btn secondary small" disabled={busy} onClick={async () => (setBusy(true), await act(() => api.post(`/api/werkstatt/builds/${b.id}/undo`), "Undone"), setBusy(false), onChange())}>
               <Icon name="undo" size={14} /> Alles rückgängig machen
             </button>
           )}
@@ -267,7 +267,7 @@ export function ResultView({ b, onChange }: { b: Build; onChange: () => void }) 
           </Link>
         </p>
       )}
-      <h4>Protokoll</h4>
+      <h4>Log</h4>
       <LogView log={b.log ?? []} />
     </>
   );
@@ -346,10 +346,10 @@ function BuildModal({ init, onClose }: { init: { wishId?: string; title?: string
         b ? (
           <>
             <button className="btn secondary" onClick={() => (onClose(), navigate(`werkstatt/${b.id}`))}>
-              In der {NAMES.werkstatt} öffnen
+              In der {NAMES.werkstatt} open
             </button>
             <button className="btn" onClick={onClose}>
-              Schließen
+              Close
             </button>
           </>
         ) : (

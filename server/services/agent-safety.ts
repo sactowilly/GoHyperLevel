@@ -22,7 +22,7 @@ export type Klass = 'read' | 'write' | 'sensitive' | 'internal';
 export type Mode = 'read' | 'ask' | 'book' | 'auto';
 export type Decision = 'run' | 'confirm' | 'block';
 export const MODES: Mode[] = ['read', 'ask', 'book', 'auto'];
-export const MODE_LABELS: Record<Mode, string> = { read: 'Nur lesen', ask: 'Vor Änderungen fragen', book: 'Termin buchen', auto: 'Autonom' };
+export const MODE_LABELS: Record<Mode, string> = { read: "Read only", ask: "Ask before changes", book: "Book appointments", auto: "Autonomous" };
 
 /** Tool names that mean "goes out to people or can't be undone" (checked without the ghl_ prefix). */
 const SENSITIVE_NAME = /(^|_)(send|delete|remove|refund|charge|pay|payment|publish|reply|grant|revoke|plan|post|invite|whatsapp|sms|merge|bulk|campaign|app_action)(_|$)/i;

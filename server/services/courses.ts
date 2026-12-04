@@ -166,7 +166,7 @@ export function portalUrl(app: App, locationId: string): string {
   return `${app.baseUrl()}/portal/${encodeURIComponent(slug || locationId)}`;
 }
 
-const SOURCE_LABEL: Record<string, string> = { manual: 'manuell', tag: 'Tag', workflow: 'Workflow', purchase: 'Kauf', api: 'API', community: 'Community-Level' };
+const SOURCE_LABEL: Record<string, string> = { manual: 'manuell', tag: 'Tag', workflow: "workflow", purchase: 'Kauf', api: 'API', community: "community level" };
 
 /**
  * Gives a contact access to a course. Re-granting revoked access restores it with the old progress.
@@ -174,9 +174,9 @@ const SOURCE_LABEL: Record<string, string> = { manual: 'manuell', tag: 'Tag', wo
  */
 export function grantAccess(app: App, locationId: string, courseId: string, contactId: string, source = 'manual', ref = '') {
   const course = getCourse(app, locationId, courseId);
-  if (!course) throw new Error('Kurs nicht gefunden');
+  if (!course) throw new Error("Course not found");
   const contact = getContact(app, locationId, contactId);
-  if (!contact) throw new Error('Kontakt nicht gefunden');
+  if (!contact) throw new Error("Contact not found");
   const cur = getEnrollment(app, courseId, contactId);
   let changed: 'created' | 'reactivated' | null = null;
   if (!cur) {

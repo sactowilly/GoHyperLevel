@@ -50,20 +50,20 @@ export interface ParsedBundle {
 export function parseBundle(raw: unknown, trusted: PublicKey[] = []): ParsedBundle {
   let v: any = raw;
   if (typeof raw === 'string') {
-    if (raw.length > MAX_BUNDLE_BYTES) throw bad('Die Datei ist zu groß.');
+    if (raw.length > MAX_BUNDLE_BYTES) throw bad("The file is too large.");
     try {
       v = JSON.parse(raw);
     } catch {
-      throw bad('Das ist keine gültige JSON-Datei.');
+      throw bad("This is not a valid JSON file.");
     }
   }
-  if (!v || typeof v !== 'object' || v.format !== BUNDLE_FORMAT) throw bad('Das ist kein Plugin-Paket (format „gohigh-plugin“ fehlt).');
-  if (Number(v.bundle_version) !== BUNDLE_VERSION) throw bad(`Dieses Paket hat das Format ${v.bundle_version} – unterstützt wird ${BUNDLE_VERSION}.`);
+  if (!v || typeof v !== 'object' || v.format !== BUNDLE_FORMAT) throw bad("This is not a plugin package (format “gohigh-plugin” is missing).");
+  if (Number(v.bundle_version) !== BUNDLE_VERSION) throw bad(`This package has the format ${v.bundle_version}; ${BUNDLE_VERSION} is supported.`);
   const ver = v.version;
-  if (!ver || typeof ver !== 'object') throw bad('Das Paket enthält keine Version.');
+  if (!ver || typeof ver !== 'object') throw bad("The package contains no version.");
   const m = parseManifest(ver.manifest);
-  if (!m.ok) throw bad(`Manifest im Paket ungültig: ${m.errors.join(' ')}`);
-  for (const k of ['ui_html', 'server_js'] as const) if (ver[k] !== undefined && typeof ver[k] !== 'string') throw bad(`${k} muss Text sein.`);
+  if (!m.ok) throw bad(`Invalid manifest in the package: ${m.errors.join(' ')}`);
+  for (const k of ['ui_html', 'server_js'] as const) if (ver[k] !== undefined && typeof ver[k] !== 'string') throw bad(`${k} must be text.`);
   const parsed = { version: m.manifest.version, manifest: m.manifest, ui_html: String(ver.ui_html ?? ''), server_js: String(ver.server_js ?? ''), steps: ver.steps ?? null, changelog: String(ver.changelog ?? '').slice(0, 500) };
   return { manifest: parsed.manifest, ui_html: parsed.ui_html, server_js: parsed.server_js, steps: parsed.steps, changelog: parsed.changelog, intact: typeof v.integrity === 'string' && v.integrity === digest(parsed as Bundle['version']), signature: checkSignature(v, trusted) };
 }

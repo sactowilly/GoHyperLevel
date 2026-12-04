@@ -52,7 +52,7 @@ export const NEWSLETTER: GalleryTemplate[] = [
     (t) => [
       brand(t),
       hero(t, { tone: 'deep', kicker: 'Rückblick', title: 'Das war unser Monat', text: 'Hallo {{contact.first_name|du}}, danke, dass du dabei bist. Hier ist, was zusammengekommen ist.', align: 'center', padY: 40 }),
-      stats(t, [['128', 'neue Kundinnen und Kunden'], ['4,9', 'Sterne in Bewertungen'], ['36', 'umgesetzte Projekte']]),
+      stats(t, [['128', 'neue Kundinnen und Kunden'], ["4.9", 'Sterne in Bewertungen'], ['36', 'umgesetzte Projekte']]),
       copy(t, 'Unser Highlight war der Umzug in die neuen Räume. Mehr Platz, mehr Licht – und endlich ein Besprechungstisch, an dem alle sitzen können.', { title: 'Highlight des Monats' }),
       cards(t, [{ title: 'Das kommt als Nächstes', text: 'Im kommenden Monat starten wir mit einem neuen Angebot. Du erfährst es zuerst.', link: ['Auf die Warteliste', 'https://example.com/warteliste'] }], { tone: 'soft', cols: 2 }),
       foot(t),
@@ -108,7 +108,7 @@ export const ANGEBOT: GalleryTemplate[] = [
     (t) => [
       brand(t),
       copy(t, 'Hallo {{contact.first_name|du}}, wir haben unsere Leistungen in drei Pakete gebündelt – damit du genau das bekommst, was du brauchst.', { title: 'Drei Pakete. Ein klarer Preis.', level: 1, align: 'center' }),
-      stats(t, [['49 €', 'Basis – der schnelle Einstieg'], ['99 €', 'Plus – für alle, die mehr wollen'], ['199 €', 'Premium – rundum betreut']], { tone: 'soft' }),
+      stats(t, [["€49", 'Basis – der schnelle Einstieg'], ['99 €', 'Plus – für alle, die mehr wollen'], ['199 €', 'Premium – rundum betreut']], { tone: 'soft' }),
       bullets(t, ['Alle Pakete monatlich kündbar', 'Einrichtung ist immer inklusive', 'Wechsel zwischen den Paketen jederzeit möglich'], { title: 'Für alle Pakete gilt', mark: '✓' }),
       action(t, 'Pakete vergleichen', 'https://example.com/pakete'),
       foot(t),
@@ -130,7 +130,7 @@ export const ANGEBOT: GalleryTemplate[] = [
       brand(t),
       hero(t, { tone: 'soft', kicker: 'Ein Geschenk', title: 'Für dich, {{contact.first_name|von uns}}', text: 'Weil du uns am Herzen liegst, schenken wir dir 10 € auf deinen nächsten Einkauf.', padY: 36 }),
       panel(t, [couponBlock(t, 'plain', 'GESCHENK10', 'Einlösbar bis zum Ende des Monats.')], 'plain', 16),
-      steps(t, [['Code kopieren', 'Markiere den Code oben und kopiere ihn.'], ['Einkaufen', 'Such dir aus, was dir gefällt.'], ['Code eingeben', 'Gib ihn an der Kasse oder im Warenkorb ein.']], { title: 'So löst du ihn ein' }),
+      steps(t, [["Copy code", 'Markiere den Code oben und kopiere ihn.'], ['Einkaufen', 'Such dir aus, was dir gefällt.'], ['Code eingeben', 'Gib ihn an der Kasse oder im Warenkorb ein.']], { title: 'So löst du ihn ein' }),
       action(t, 'Jetzt einlösen', 'https://example.com/shop'),
       foot(t),
     ],
@@ -153,7 +153,7 @@ export const WILLKOMMEN: GalleryTemplate[] = [
       brand(t),
       hero(t, { tone: 'deep', kicker: 'Schön, dass du da bist', title: 'Willkommen, {{contact.first_name|du}}!', text: 'Wir freuen uns auf die Zusammenarbeit. So kommst du gut an:', padY: 44 }),
       steps(t, [['Profil vervollständigen', 'Zwei Minuten, damit wir dich besser kennenlernen.'], ['Kennenlerngespräch buchen', 'Wir nehmen uns Zeit für deine Fragen.'], ['Newsletter lesen', 'Tipps aus der Praxis, einmal im Monat.']], { title: 'Dein Start in drei Schritten' }),
-      action(t, 'Termin buchen', 'https://example.com/termin'),
+      action(t, "Book appointments", 'https://example.com/termin'),
       letter(t, 'Fragen? Antworte einfach auf diese E-Mail.\n\nViele Grüße\n{{location.name}}'),
       foot(t),
     ],
@@ -184,7 +184,7 @@ export const WILLKOMMEN: GalleryTemplate[] = [
     { key: 'willkommen-brief', name: 'Persönlicher Brief vom Gründer', category: 'willkommen', description: 'Schlichte, persönliche Begrüßung ohne Bilder – wirkt wie von Hand geschrieben', subject: 'Schön, dass du da bist', preheader: 'Ein paar persönliche Worte zum Start.', theme: 'slate', tags: 'brief persönlich gründer inhaberin ehrlich schlicht' },
     (t) => [
       copy(t, 'Hallo {{contact.first_name|du}},\n\nich freue mich sehr, dass du dich für {{location.name}} entschieden hast. Ich habe dieses Unternehmen gegründet, weil ich selbst oft genervt war von umständlichen Lösungen – und ich möchte, dass es bei uns einfacher geht.\n\nDeshalb eine Bitte: Wenn dir etwas nicht gefällt, unklar ist oder fehlt, schreib mir direkt. Ich lese jede Antwort selbst.\n\nHerzlich\n{{location.name}}', { padY: 32 }),
-      foot(t, 'Du erhältst diese E-Mail, weil du dich bei uns angemeldet hast.'),
+      foot(t, "You are receiving this email because you signed up with us."),
     ],
   ),
   tpl(
@@ -194,7 +194,7 @@ export const WILLKOMMEN: GalleryTemplate[] = [
       hero(t, { tone: 'soft', title: 'Danke für deine Anmeldung', text: 'Hallo {{contact.first_name|du}}, du bist jetzt in unserem Newsletter. Das darfst du erwarten:', padY: 32 }),
       cards(t, [
         { title: 'Was', text: 'Tipps aus der Praxis, Neuigkeiten und ab und zu ein Angebot.' },
-        { title: 'Wie oft', text: 'Etwa zweimal im Monat – nie mehr, als sich lohnt.' },
+        { title: "How often", text: 'Etwa zweimal im Monat – nie mehr, als sich lohnt.' },
         { title: 'Abmelden', text: 'Jederzeit mit einem Klick am Ende jeder E-Mail.' },
       ], { cols: 3 }),
       action(t, 'Auf der Website stöbern', 'https://example.com'),

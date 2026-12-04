@@ -317,7 +317,7 @@ export const attributionModule: Module = {
     const banner = (s: AttributionSettings, prefix: string, back: string) => `
 <div id="pghl-consent" style="position:fixed;left:16px;right:16px;bottom:16px;max-width:560px;margin:0 auto;background:#111827;color:#fff;border-radius:12px;padding:14px 16px;z-index:2147483000;box-shadow:0 10px 30px rgba(0,0,0,.3);font:14px/1.45 system-ui,sans-serif">
 ${escapeHtml(s.banner_text)}
-<div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap"><a href="${escapeHtml(`${prefix}/pghl-consent?v=1&r=${encodeURIComponent(back)}`)}" style="background:#fff;color:#111827;padding:8px 14px;border-radius:8px;text-decoration:none;font-weight:600">Einverstanden</a><a href="${escapeHtml(`${prefix}/pghl-consent?v=0&r=${encodeURIComponent(back)}`)}" style="color:#fff;padding:8px 14px;border-radius:8px;text-decoration:underline">Nein, danke</a></div></div>`;
+<div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap"><a href="${escapeHtml(`${prefix}/pghl-consent?v=1&r=${encodeURIComponent(back)}`)}" style="background:#fff;color:#111827;padding:8px 14px;border-radius:8px;text-decoration:none;font-weight:600">Einverstanden</a><a href="${escapeHtml(`${prefix}/pghl-consent?v=0&r=${encodeURIComponent(back)}`)}" style="color:#fff;padding:8px 14px;border-radius:8px;text-decoration:underline">No, thanks</a></div></div>`;
 
     app.services.pageVisit = [
       ...(app.services.pageVisit ?? []),
@@ -381,7 +381,7 @@ fetch(base+'/api/public/attribution/'+encodeURIComponent(loc)+'/touch',{method:'
       const b = ctx.body ?? {};
       if (String(ctx.req.headers['sec-gpc'] ?? '') === '1' && b.consent !== 'granted') return { token: '' };
       const t = parseTouch({ url: str(b.url, 'URL', { max: 2000 }), referrer: str(b.referrer, 'Referrer', { max: 2000 }) });
-      if (!t.landing_page) throw bad('URL fehlt');
+      if (!t.landing_page) throw bad("URL is missing");
       const vid = track(loc.id, verifyVisitor(app.config.secret, b.token), t, { ip: ctx.ip, userAgent: String(ctx.req.headers['user-agent'] ?? ''), persistent: !!b.persistent || t.channel !== 'direct' });
       return { token: signVisitor(app.config.secret, vid) };
     });
@@ -433,7 +433,7 @@ fetch(base+'/api/public/attribution/'+encodeURIComponent(loc)+'/touch',{method:'
       const ok = (s: string | null) => (s && /^\d{4}-\d\d-\d\d$/.test(s) ? s : '');
       const to = ok(ctx.query.get('to')) || today;
       const from = ok(ctx.query.get('from')) || ymdInTz(new Date(Date.parse(`${to}T12:00:00Z`) - 29 * 864e5), tz);
-      if (from > to) throw bad('„Von“ liegt nach „Bis“');
+      if (from > to) throw bad("“From” is after “To”");
       const end = new Date(zonedToUtc(to, '00:00', tz).getTime() + 864e5);
       return { from, to, fromIso: zonedToUtc(from, '00:00', tz).toISOString(), toIso: end.toISOString() };
     };
@@ -504,9 +504,9 @@ fetch(base+'/api/public/attribution/'+encodeURIComponent(loc)+'/touch',{method:'
     router.get('/api/attribution/report.csv', 'location', (ctx) => {
       const a = reportArgs(ctx);
       const { rows } = report(ctx.locationId, a);
-      const head = a.group === 'funnel' ? ['Funnel'] : ['Quelle', 'Medium', 'Kampagne'];
+      const head = a.group === 'funnel' ? ['Funnel'] : ["Source", 'Medium', "Campaign"];
       const csv = toCsv([
-        [...head, 'Leads', 'Gewonnene Deals', 'Deal-Wert (EUR)', 'Kunden', 'Umsatz (EUR)'],
+        [...head, 'Leads', "Won deals", 'Deal-Wert (EUR)', "Customers", 'Umsatz (EUR)'],
         ...rows.map((r) => [
           ...(a.group === 'funnel' ? [r.label] : [sourceLabel(r.source), a.group === 'source' ? '' : sourceLabel(r.medium), a.group === 'campaign' ? r.campaign : '']),
           r.leads,

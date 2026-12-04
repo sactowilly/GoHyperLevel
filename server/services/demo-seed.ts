@@ -105,7 +105,7 @@ export async function seedDemo(app: App, opts: DemoSeedOptions = {}): Promise<De
     app.db.insert('users', row);
     user = app.db.get('SELECT * FROM users WHERE id = ?', row.id);
   }
-  if (!user) throw new Error('Demo-Login konnte nicht angelegt werden');
+  if (!user) throw new Error("The demo login could not be created");
   // The shared demo login is already "set up": no first-run offer of the starter profiles (modules/appearance.ts).
   app.db.run('INSERT INTO user_prefs (user_id, data, updated_at) VALUES (?, ?, ?) ON CONFLICT(user_id) DO UPDATE SET data = excluded.data, updated_at = excluded.updated_at', user.id, JSON.stringify({ asked: true }), now());
   const me: User = { id: user.id, email: user.email, name: user.name, role: 'admin', locations: [], permissions: null };
@@ -187,7 +187,7 @@ export async function seedDemo(app: App, opts: DemoSeedOptions = {}): Promise<De
     }
     const haveFields = new Set(app.db.all<{ key: string }>('SELECT key FROM custom_fields WHERE location_id = ?', L).map((f) => f.key));
     for (const [i, f] of plan.fields.entries()) if (!haveFields.has(f.key)) await call('POST', '/api/custom-fields', { key: f.key, label: f.label, type: f.type, options: f.options ?? [], position: i });
-    for (const [name, value] of plan.values) await call('POST', '/api/custom-values', { name, value, folder: 'Allgemein' });
+    for (const [name, value] of plan.values) await call('POST', '/api/custom-values', { name, value, folder: "General" });
 
     // --- contacts (companies come from the "Firma" field) ---------------------------------
     const tagNames = plan.tags.map(([n]) => n);
@@ -225,9 +225,9 @@ export async function seedDemo(app: App, opts: DemoSeedOptions = {}): Promise<De
     for (const [i, [title, body, color, pinned]] of ([
       ['Wichtig', 'Möchte im Frühjahr starten, Budget ist freigegeben. Ruft am liebsten vormittags an.', 'yellow', true],
       ['Empfehlung', 'Hat über eine Empfehlung von Kundin Hoffmann zu uns gefunden.', 'green', false],
-      ['Angebot', 'Wünscht ein schriftliches Angebot bis Freitag.', 'blue', true],
-      ['Erstgespräch', 'War beim Erstgespräch sehr gut vorbereitet – Unterlagen liegen im Ordner.', '', false],
-      ['Achtung', 'Zahlt Rechnungen oft spät – Vorkasse anbieten.', 'red', false],
+      ["Quote", 'Wünscht ein schriftliches Angebot bis Freitag.', 'blue', true],
+      ["Discovery call", 'War beim Erstgespräch sehr gut vorbereitet – Unterlagen liegen im Ordner.', '', false],
+      ["Caution", 'Zahlt Rechnungen oft spät – Vorkasse anbieten.', 'red', false],
     ] as const).entries())
       await call('POST', '/api/notes', { contact_id: contact(i * 3).id, title, body, color, pinned });
 
@@ -269,7 +269,7 @@ export async function seedDemo(app: App, opts: DemoSeedOptions = {}): Promise<De
       ['Unterlagen für Termin vorbereiten', 1, false],
       ['Rechnung prüfen und freigeben', 3, false],
       ['Feedback-Gespräch planen', 6, false],
-      ['Bewertung anfragen', 9, false],
+      ["Request a review", 9, false],
       ['Kundenliste aufräumen', -5, true],
       ['Monatsbericht verschicken', -1, true],
     ];
@@ -353,9 +353,9 @@ export async function seedDemo(app: App, opts: DemoSeedOptions = {}): Promise<De
     // --- inbox: inbound e-mail/SMS, replies (stored only), WhatsApp and internal notes ------------
     const threads: [string, 'email' | 'sms', string][] = [
       ['Frage zum Angebot', 'email', 'Hallo, kurze Frage: Ist im Paket alles enthalten, was wir besprochen haben? Viele Grüße'],
-      ['Termin verschieben', 'sms', 'Hi, kann ich den Termin am Donnerstag auf 15 Uhr verschieben?'],
+      ["Move appointment", 'sms', 'Hi, kann ich den Termin am Donnerstag auf 15 Uhr verschieben?'],
       ['Danke!', 'email', 'Vielen Dank für die schnelle Hilfe gestern – alles funktioniert wieder.'],
-      ['Rechnung', 'email', 'Guten Tag, könnten Sie mir die Rechnung noch einmal als PDF schicken?'],
+      ["Invoice", 'email', 'Guten Tag, könnten Sie mir die Rechnung noch einmal als PDF schicken?'],
       ['Rückruf', 'sms', 'Bitte um Rückruf, bin ab 14 Uhr erreichbar.'],
       ['Neue Idee', 'email', 'Wir überlegen, das Angebot zu erweitern. Habt ihr dafür einen Vorschlag?'],
       ['Parkplatz?', 'sms', 'Gibt es bei euch Parkplätze vor der Tür?'],
@@ -414,7 +414,7 @@ export async function seedDemo(app: App, opts: DemoSeedOptions = {}): Promise<De
     for (const [i, [subject, description, priority]] of ticketSpecs.slice(0, plan.tickets).entries()) await call('POST', '/api/tickets', { subject, description, contact_id: contact(i + 6).id, priority });
     await seedSupportHistory(k);
     if (!plan.hq) {
-      const kb = await call('POST', '/api/kb/categories', { name: 'Erste Schritte', description: 'Antworten auf die häufigsten Fragen.' });
+      const kb = await call('POST', '/api/kb/categories', { name: "First steps", description: 'Antworten auf die häufigsten Fragen.' });
       for (const [title, body] of [
         ['So buchst du einen Termin', '## Termin buchen\n\n1. Öffne die Buchungsseite.\n2. Wähle einen freien Termin.\n3. Trag Name und E-Mail ein – fertig.'],
         ['Rechnung herunterladen', 'Jede Rechnung hat einen Link zum Drucken oder Speichern als PDF.'],

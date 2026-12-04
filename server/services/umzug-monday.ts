@@ -44,7 +44,7 @@ async function gql(h: VendorHttp, query: string, variables: Record<string, unkno
   if (errs.length && !j?.data) {
     const e = errs[0];
     const code = String(e?.extensions?.code ?? '');
-    const msg = String(e?.message ?? 'Fehler');
+    const msg = String(e?.message ?? "Error");
     if (/DAILY_LIMIT/i.test(code) || /daily/i.test(msg)) throw new UmzugError(429, 'monday.com: Das Tageslimit für API-Aufrufe ist erreicht – morgen fortsetzen (der Umzug macht dort weiter, wo er stehen geblieben ist)');
     if (/unauthori[sz]ed|not authenticated|invalid token/i.test(`${code} ${msg}`) && !/user_unauthorized/i.test(code)) throw new UmzugError(401, 'monday.com: Zugangsdaten ungültig oder abgelaufen');
     if (/permission|not allowed|unauthori[sz]ed|forbidden|access/i.test(`${code} ${msg}`)) throw new UmzugError(403, `monday.com: fehlende Berechtigung (${msg.slice(0, 120)})`);

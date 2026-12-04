@@ -34,11 +34,11 @@ export function landingConfig(app: App): { locationId: string; form: any } | nul
 
 async function submit(app: App, ctx: Ctx, body: Record<string, any>) {
   const cfg = landingConfig(app);
-  if (!cfg) throw new HttpError(404, 'Die Warteliste ist gerade nicht verfügbar');
+  if (!cfg) throw new HttpError(404, "The waiting list is not available right now");
   const names = new Set<string>((cfg.form.fields ?? []).map((f: any) => String(f.name)));
   const raw: Record<string, any> = { ...(body ?? {}) };
   if (raw.plan !== undefined && names.has('custom.plan') && raw['custom.plan'] === undefined) raw['custom.plan'] = raw.plan;
-  if (names.has('source') && !raw.source) raw.source = 'Landingpage';
+  if (names.has('source') && !raw.source) raw.source = "Landing page";
   return callRoute(app, ctx, 'POST', `/api/public/forms/${encodeURIComponent(cfg.form.id)}/submit`, raw);
 }
 

@@ -37,7 +37,7 @@ function probes(app: App) {
       const r = await get(ctx, '/api/telephony/settings', loc);
       if (r.ready) return ok(`Nummer ${r.effective_numbers?.[0] ?? ''}`.trim());
       const started = r.account_sid || r.auth_token_set || r.uses_sms_credentials;
-      return started ? partial(`Fehlt: ${(r.missing ?? []).join(', ')}`) : missing('Keine Twilio-Zugangsdaten');
+      return started ? partial(`Missing: ${(r.missing ?? []).join(', ')}`) : missing('Keine Twilio-Zugangsdaten');
     },
     meta: async (ctx, loc) => {
       const r = await get(ctx, '/api/settings/meta', loc);
@@ -57,12 +57,12 @@ function probes(app: App) {
       if (!apps.length) return missing('OAuth-App fehlt (Agentur)');
       const conns = await get(ctx, '/api/me/calendar-connections').catch(() => null);
       const list = Array.isArray(conns) ? conns : (conns?.connections ?? []);
-      return list.length ? ok(`${plural(list.length, 'Kalender', 'Kalender')} verbunden (${apps.join(', ')})`) : partial(`${apps.join(', ')} bereit – noch kein Kalender verbunden`);
+      return list.length ? ok(`${plural(list.length, "Calendars", "Calendars")} verbunden (${apps.join(', ')})`) : partial(`${apps.join(', ')} bereit – noch kein Kalender verbunden`);
     },
     google_business: async (ctx, loc) => {
       const r = await get(ctx, '/api/google-reviews/business', loc);
       if (r.ready) return ok(r.location_title || 'verbunden');
-      if (r.connected) return partial(r.needs_reconnect ? 'Neu verbinden' : 'Standort wählen');
+      if (r.connected) return partial(r.needs_reconnect ? "Reconnect" : 'Standort wählen');
       return missing(r.configured ? 'Noch nicht verbunden' : 'OAuth-App fehlt (Agentur)');
     },
     anthropic: async (ctx, loc) => {
@@ -92,14 +92,14 @@ function probes(app: App) {
     },
     inbound_webhooks: (_ctx, loc) => {
       const n = Number(app.db.get(`SELECT COUNT(*) n FROM inbound_webhooks i JOIN workflows w ON w.id = i.workflow_id WHERE i.location_id = ? AND json_extract(w.trigger, '$.type') = 'webhook.received'`, loc)?.n ?? 0);
-      return n ? ok(plural(n, 'Workflow', 'Workflows')) : info('Bereit – Auslöser „Webhook empfangen“');
+      return n ? ok(plural(n, "workflow", 'Workflows')) : info('Bereit – Auslöser „Webhook empfangen“');
     },
     hubspot: (_ctx, loc) => {
       const s = app.services.hubspotStatus?.(loc);
-      if (!s) return info('Bereit');
+      if (!s) return info("Ready");
       return s.connected ? ok(`Portal ${s.portal_id}${s.last_import_at ? ' · importiert' : ''}`) : info('Bereit – Private-App-Token eintragen');
     },
-    ghl: () => info('Bereit'),
+    ghl: () => info("Ready"),
   };
 
   const agency: Record<string, Probe> = {
@@ -124,7 +124,7 @@ function probes(app: App) {
       } catch {
         /* invoice links module missing */
       }
-      if (links) return ok(`${plural(links, 'Rechnung', 'Rechnungen')} verknüpft`);
+      if (links) return ok(`${plural(links, "Invoice", "Invoices")} verknüpft`);
       return keys.length ? partial('Schlüssel da – noch keine Rechnung verknüpft') : missing('Kein Agentur-Schlüssel für Norman');
     },
     todoist: async (ctx) => {
@@ -199,7 +199,7 @@ export const integrationsCatalogModule: Module = {
           for (const l of locs) results.push((await run(p.location[e.key], ctx, l))!);
           agg = aggregate(results);
         }
-        const r = own && agg ? { status: own.status === 'ok' || agg.status === 'ok' ? 'ok' : own.status, detail: `${own.detail} · ${agg.detail}` } : (own ?? agg ?? info('Bereit'));
+        const r = own && agg ? { status: own.status === 'ok' || agg.status === 'ok' ? 'ok' : own.status, detail: `${own.detail} · ${agg.detail}` } : (own ?? agg ?? info("Ready"));
         items.push(out(e, r as ProbeResult));
       }
       return { scope: 'agency', categories: CATEGORIES, locations: locs.length, items };

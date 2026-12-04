@@ -142,23 +142,23 @@ export const telephonyDniModule: Module = {
         if (b[k] === undefined) continue;
         const v = String(b[k] ?? '').trim();
         // The number as printed on the site: any way of writing it, but it must be a phone number.
-        if (v && !/^\+?[\d\s()/.-]{5,25}$/.test(v)) throw bad(`${k === 'default_number' ? 'Nummer auf der Website' : 'Ersatznummer'}: keine Telefonnummer`);
+        if (v && !/^\+?[\d\s()/.-]{5,25}$/.test(v)) throw bad(`${k === 'default_number' ? 'Nummer auf der Website' : 'Ersatznummer'}: no phone number`);
         out[k] = v;
       }
       if (b.session_minutes !== undefined) out.session_minutes = Math.min(Math.max(Math.round(num(b.session_minutes, 30)), 5), 240);
       if (b.attribution_minutes !== undefined) out.attribution_minutes = Math.min(Math.max(Math.round(num(b.attribution_minutes, 120)), 0), 1440);
       if (b.sources !== undefined) {
-        if (!Array.isArray(b.sources)) throw bad('Quellen als Liste');
+        if (!Array.isArray(b.sources)) throw bad("Sources as a list");
         out.sources = JSON.stringify(b.sources.map((s: unknown) => String(s).trim().toLowerCase().slice(0, 60)).filter((s: string) => /^[\w*.-]+(\/[\w*.-]+)?$/.test(s)).slice(0, 30));
       }
       if (b.on_funnels !== undefined) out.on_funnels = b.on_funnels ? 1 : 0;
       if (b.exhausted !== undefined) {
-        if (b.exhausted !== 'fallback' && b.exhausted !== 'oldest') throw bad('Wenn alle Nummern vergeben sind: Ersatznummer oder älteste teilen');
+        if (b.exhausted !== 'fallback' && b.exhausted !== 'oldest') throw bad("When all numbers are taken: fallback number or share the oldest");
         out.exhausted = b.exhausted;
       }
       if (b.selector !== undefined) {
         const sel = String(b.selector ?? '').trim();
-        if (!SELECTOR.test(sel)) throw bad('CSS-Selektor enthält unerlaubte Zeichen');
+        if (!SELECTOR.test(sel)) throw bad("The CSS selector contains characters that are not allowed");
         out.selector = sel;
       }
       return out;
@@ -174,13 +174,13 @@ export const telephonyDniModule: Module = {
     });
     router.put('/api/telephony/dni/pools/:id', 'location', (ctx) => {
       const p = poolRow(ctx.locationId, ctx.params.id);
-      if (!p) throw notFound('Pool nicht gefunden');
+      if (!p) throw notFound("Pool not found");
       db.update('dni_pools', p.id, { ...cleanPool(ctx.body ?? {}, p), updated_at: now() }, ctx.locationId);
       return poolOut(poolRow(ctx.locationId, p.id)!);
     });
     router.delete('/api/telephony/dni/pools/:id', 'location', (ctx) => {
       const p = poolRow(ctx.locationId, ctx.params.id);
-      if (!p) throw notFound('Pool nicht gefunden');
+      if (!p) throw notFound("Pool not found");
       // The numbers stay (and keep their calls' history) as plain tracking numbers.
       db.run(`UPDATE phone_numbers SET kind = 'tracking', pool_id = NULL, updated_at = ? WHERE location_id = ? AND pool_id = ?`, now(), ctx.locationId, p.id);
       db.run('DELETE FROM dni_pools WHERE id = ?', p.id);
@@ -189,7 +189,7 @@ export const telephonyDniModule: Module = {
     /** Puts numbers of this sub-account into the pool (and takes the ones not listed out). */
     router.put('/api/telephony/dni/pools/:id/numbers', 'location', (ctx) => {
       const p = poolRow(ctx.locationId, ctx.params.id);
-      if (!p) throw notFound('Pool nicht gefunden');
+      if (!p) throw notFound("Pool not found");
       const ids: string[] = (Array.isArray(ctx.body?.number_ids) ? ctx.body.number_ids : []).map(String).slice(0, 100);
       db.tx(() => {
         db.run(`UPDATE phone_numbers SET kind = 'tracking', pool_id = NULL, updated_at = ? WHERE location_id = ? AND pool_id = ?`, now(), ctx.locationId, p.id);
@@ -338,7 +338,7 @@ export const telephonyDniModule: Module = {
       const ok = (s: string | null) => (s && /^\d{4}-\d\d-\d\d$/.test(s) ? s : '');
       const to = ok(ctx.query.get('to')) || today;
       const from = ok(ctx.query.get('from')) || ymdInTz(new Date(Date.parse(`${to}T12:00:00Z`) - 29 * 864e5), tz);
-      if (from > to) throw bad('„Von“ liegt nach „Bis“');
+      if (from > to) throw bad("“From” is after “To”");
       return { from, to, fromIso: zonedToUtc(from, '00:00', tz).toISOString(), toIso: new Date(zonedToUtc(to, '00:00', tz).getTime() + 864e5).toISOString() };
     };
     const report = (ctx: Ctx) => {
@@ -372,7 +372,7 @@ export const telephonyDniModule: Module = {
     router.get('/api/telephony/tracking/report', 'location', (ctx) => report(ctx));
     router.get('/api/telephony/tracking/report.csv', 'location', (ctx) => {
       const r = report(ctx);
-      const out = text('﻿' + toCsv([['Quelle', 'Anrufe', 'Angenommen', 'Verpasst', 'Ø Dauer (s)', 'Anrufer'], ...r.rows.map((x) => [x.label, x.calls, x.answered, x.missed, x.avg_duration, x.callers])]), 'text/csv; charset=utf-8');
+      const out = text('﻿' + toCsv([["Source", "Calls", 'Angenommen', "Missed", 'Ø Dauer (s)', 'Anrufer'], ...r.rows.map((x) => [x.label, x.calls, x.answered, x.missed, x.avg_duration, x.callers])]), 'text/csv; charset=utf-8');
       out.headers['content-disposition'] = `attachment; filename="anrufe-nach-quelle-${r.from}-${r.to}.csv"`;
       return out;
     });

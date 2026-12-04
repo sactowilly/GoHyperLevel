@@ -13,10 +13,10 @@ import type { Tool } from './mcp.js';
  */
 
 export const ROLE_PRESETS: { key: string; name: string; description: string; permissions: Permission[]; readonly: Permission[] }[] = [
-  { key: 'sales', name: 'Vertrieb', description: 'Kontakte, Deals, Kalender und Gespräche – ohne Einstellungen.', permissions: ['dashboard', 'contacts', 'tasks', 'opportunities', 'calendars', 'conversations', 'payments'], readonly: ['payments'] },
+  { key: 'sales', name: "Sales", description: 'Kontakte, Deals, Kalender und Gespräche – ohne Einstellungen.', permissions: ['dashboard', 'contacts', 'tasks', 'opportunities', 'calendars', 'conversations', 'payments'], readonly: ['payments'] },
   { key: 'marketing', name: 'Marketing', description: 'Kampagnen, Websites, Formulare, Social Media, Bewertungen.', permissions: ['dashboard', 'campaigns', 'funnels', 'forms', 'social', 'reviews', 'contacts'], readonly: ['contacts'] },
   { key: 'support', name: 'Kundenservice', description: 'Posteingang, Tickets und Kontakte.', permissions: ['dashboard', 'conversations', 'helpdesk', 'contacts', 'tasks', 'calendars'], readonly: [] },
-  { key: 'accounting', name: 'Buchhaltung', description: 'Rechnungen und Buchhaltung, Kontakte nur lesen.', permissions: ['dashboard', 'payments', 'accounting', 'contacts'], readonly: ['contacts'] },
+  { key: 'accounting', name: "Accounting", description: 'Rechnungen und Buchhaltung, Kontakte nur lesen.', permissions: ['dashboard', 'payments', 'accounting', 'contacts'], readonly: ['contacts'] },
   { key: 'assistant', name: 'Assistenz (nur lesen)', description: 'Sieht Kontakte, Kalender und Deals, ändert nichts.', permissions: ['dashboard', 'contacts', 'tasks', 'calendars', 'opportunities'], readonly: ['contacts', 'tasks', 'calendars', 'opportunities'] },
 ];
 
@@ -53,11 +53,11 @@ export const roleTemplatesModule: Module = {
     const one = (tid: string) => list().find((t) => t.id === tid);
     const clean = (body: any, base: any = {}) => {
       const permissions = body.permissions !== undefined ? cleanPermissions(body.permissions) ?? [] : base.permissions ?? [];
-      if (!permissions.length) throw bad('Mindestens einen Bereich wählen');
+      if (!permissions.length) throw bad("Choose at least one area");
       const readonly = (body.readonly !== undefined ? cleanPermissions(body.readonly) ?? [] : base.readonly ?? []).filter((p: Permission) => permissions.includes(p));
       return {
         name: body.name !== undefined || !base.id ? str(body.name, 'Name', { required: true, max: 60 }) : base.name,
-        description: body.description !== undefined ? str(body.description, 'Beschreibung', { max: 300 }) : (base.description ?? ''),
+        description: body.description !== undefined ? str(body.description, "Description", { max: 300 }) : (base.description ?? ''),
         permissions,
         readonly,
       };
@@ -70,7 +70,7 @@ export const roleTemplatesModule: Module = {
 
     /** Keys manage data, not people (mcp.ts KEY_BLOCKED): a role sets members' areas, so only a logged-in admin changes roles. */
     const noKey = (ctx: Ctx) => {
-      if (ctx.viaApiKey) throw new HttpError(403, 'Rollen nur mit Anmeldung ändern – nicht mit einem Schlüssel');
+      if (ctx.viaApiKey) throw new HttpError(403, "Change roles only when signed in, not with a key");
     };
 
     router.get('/api/role-templates', 'admin', () => ({
@@ -83,7 +83,7 @@ export const roleTemplatesModule: Module = {
       noKey(ctx);
       const preset = ROLE_PRESETS.find((p) => p.key === ctx.body?.preset);
       const data = clean(preset ? { ...preset, ...ctx.body, permissions: ctx.body?.permissions ?? preset.permissions, readonly: ctx.body?.readonly ?? preset.readonly } : (ctx.body ?? {}));
-      if (db.get('SELECT id FROM role_templates WHERE name = ?', data.name)) throw bad('Eine Rolle mit diesem Namen gibt es schon');
+      if (db.get('SELECT id FROM role_templates WHERE name = ?', data.name)) throw bad("A role with this name already exists");
       const row = { id: id(), ...data, created_at: now(), updated_at: now() };
       db.insert('role_templates', row);
       return one(row.id);
@@ -91,9 +91,9 @@ export const roleTemplatesModule: Module = {
     router.patch('/api/role-templates/:id', 'admin', (ctx) => {
       noKey(ctx);
       const cur = one(ctx.params.id);
-      if (!cur) throw notFound('Rolle nicht gefunden');
+      if (!cur) throw notFound("Role not found");
       const data = clean(ctx.body ?? {}, cur);
-      if (db.get('SELECT id FROM role_templates WHERE name = ? AND id != ?', data.name, cur.id)) throw bad('Eine Rolle mit diesem Namen gibt es schon');
+      if (db.get('SELECT id FROM role_templates WHERE name = ? AND id != ?', data.name, cur.id)) throw bad("A role with this name already exists");
       db.tx(() => {
         db.update('role_templates', cur.id, { ...data, updated_at: now() });
         applyTo({ id: cur.id, permissions: data.permissions });
@@ -103,16 +103,16 @@ export const roleTemplatesModule: Module = {
     /** Deleting a role keeps everyone's current areas – only the link (and the read-only limits) go. */
     router.delete('/api/role-templates/:id', 'admin', (ctx) => {
       noKey(ctx);
-      if (!db.run('DELETE FROM role_templates WHERE id = ?', ctx.params.id).changes) throw notFound('Rolle nicht gefunden');
+      if (!db.run('DELETE FROM role_templates WHERE id = ?', ctx.params.id).changes) throw notFound("Role not found");
       return { ok: true };
     });
     router.post('/api/role-templates/:id/assign', 'admin', (ctx) => {
       noKey(ctx);
       const tpl = one(ctx.params.id);
-      if (!tpl) throw notFound('Rolle nicht gefunden');
+      if (!tpl) throw notFound("Role not found");
       const ids: string[] = Array.isArray(ctx.body?.user_ids) ? ctx.body.user_ids.map(String) : [];
       const members = ids.filter((u) => db.get("SELECT id FROM users WHERE id = ? AND role = 'member'", u));
-      if (!members.length) throw bad('Keine Mitglieder gewählt (Admins haben immer alle Rechte)');
+      if (!members.length) throw bad("No members chosen (admins always have all permissions)");
       db.tx(() => {
         for (const u of members) db.run('INSERT INTO user_role_templates (user_id, template_id, assigned_at) VALUES (?, ?, ?) ON CONFLICT(user_id) DO UPDATE SET template_id = excluded.template_id, assigned_at = excluded.assigned_at', u, tpl.id, now());
         applyTo(tpl, members);
@@ -134,7 +134,7 @@ export const roleTemplatesModule: Module = {
       const row = db.get<{ readonly: string }>('SELECT t.readonly FROM user_role_templates u JOIN role_templates t ON t.id = u.template_id WHERE u.user_id = ?', u.id);
       if (!row) return;
       const ro = JSON.parse(row.readonly || '[]') as string[];
-      if (ro.includes(need)) throw new HttpError(403, `Nur Lesezugriff auf „${PERMISSIONS[need]}“`);
+      if (ro.includes(need)) throw new HttpError(403, `Read-only access to “${PERMISSIONS[need]}”`);
     });
     // A member's areas changed by hand (Team → Bearbeiten) no longer follow the role.
     app.afterWrite.push((ctx, route) => {

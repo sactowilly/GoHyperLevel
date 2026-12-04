@@ -23,12 +23,12 @@ const SENSITIVE_DEAL = /^(value|source)$/;
 const hideKey = (field: string) => (/^(city|postal_code|country)$/.test(field) ? 'address' : field);
 
 const CONTACT_LABELS: Record<string, string> = {
-  first_name: 'Vorname', last_name: 'Nachname', email: 'E-Mail', phone: 'Telefon', company: 'Firma', address: 'Adresse', city: 'Ort',
-  postal_code: 'PLZ', country: 'Land', website: 'Website', source: 'Quelle', assigned_to: 'Zuständig', date_of_birth: 'Geburtstag', dnd: 'Nicht stören',
+  first_name: "First name", last_name: "Last name", email: 'E-Mail', phone: "Phone", company: "Company", address: "Address", city: 'Ort',
+  postal_code: "Postcode", country: "Country", website: 'Website', source: 'Quelle', assigned_to: 'Zuständig', date_of_birth: "Birthday", dnd: "Do not disturb",
 };
 const DEAL_FIELDS: Record<string, string> = {
-  name: 'Name', value: 'Wert', currency: 'Währung', status: 'Status', stage_id: 'Stufe', pipeline_id: 'Pipeline', assigned_to: 'Zuständig',
-  expected_close_date: 'Erwarteter Abschluss', source: 'Quelle', lost_reason: 'Verlustgrund',
+  name: 'Name', value: 'Wert', currency: "Currency", status: 'Status', stage_id: 'Stufe', pipeline_id: 'Pipeline', assigned_to: 'Zuständig',
+  expected_close_date: "Expected close", source: 'Quelle', lost_reason: 'Verlustgrund',
 };
 const MAX_VALUE = 120;
 const short = (v: unknown) => {

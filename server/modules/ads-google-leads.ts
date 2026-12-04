@@ -83,7 +83,7 @@ export const adsGoogleLeadsModule: Module = {
     router.get('/api/ads/google-leads', 'location', (ctx) => status(ctx.locationId));
     /** Switches the source on and hands out a new key – shown once, to paste into Google Ads next to the URL. */
     router.post('/api/ads/google-leads/enable', 'location', (ctx) => {
-      if (ctx.scope === 'read') throw new HttpError(403, 'Dieser Schlüssel darf nur lesen');
+      if (ctx.scope === 'read') throw new HttpError(403, "This key is read-only");
       const key = token(18);
       const tags = Array.isArray(ctx.body?.tags) ? ctx.body.tags.map((t: unknown) => String(t).trim()).filter(Boolean).slice(0, 10) : DEFAULT_TAGS;
       db.run(

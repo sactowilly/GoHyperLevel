@@ -238,7 +238,7 @@ export const delta = (cur: number | null, prev: number | null): number | null =>
 
 const deltaText = (cur: number, prev: number, lang: Lang) => {
   const p = delta(cur, prev);
-  if (p === null) return cur > 0 ? (lang === 'en' ? 'new' : 'neu') : lang === 'en' ? 'none yet' : 'noch keine';
+  if (p === null) return cur > 0 ? (lang === 'en' ? 'new' : 'neu') : lang === 'en' ? 'none yet' : "none yet";
   if (p === 0) return lang === 'en' ? 'same as last week' : 'wie in der Vorwoche';
   return lang === 'en' ? `${p > 0 ? '+' : '−'}${Math.abs(p)} % vs. last week` : `${p > 0 ? '+' : '−'}${Math.abs(p)} % zur Vorwoche`;
 };
@@ -371,7 +371,7 @@ function dormant({ d, L, lang }: Env): GrowthItem | null {
     kind: 'growth',
     area: 'customers',
     title: L(`Reaktivierung: ${list.length} ${plural(list.length, 'Kunde hat', 'Kunden haben')} seit 90+ Tagen nichts gekauft`, `Reactivation: ${list.length} ${plural(list.length, 'customer has', 'customers have')} not bought for 90+ days`),
-    detail: L(`Ø ${euro(ticket, lang)} je Kauf – holt eine Kampagne ${Math.round(REACTIVATION_RATE * 100)} % zurück, sind das rund ${euro(impact, lang)}. Größter: ${top.name || 'ohne Namen'} (${euro(top.paid, lang)} gesamt)`, `Avg. ${euro(ticket, lang)} per purchase – if a campaign wins back ${Math.round(REACTIVATION_RATE * 100)} %, that is about ${euro(impact, lang)}. Biggest: ${top.name || 'unnamed'} (${euro(top.paid, lang)} in total)`),
+    detail: L(`Ø ${euro(ticket, lang)} je Kauf – holt eine Kampagne ${Math.round(REACTIVATION_RATE * 100)} % zurück, sind das rund ${euro(impact, lang)}. Größter: ${top.name || "unnamed"} (${euro(top.paid, lang)} gesamt)`, `Avg. ${euro(ticket, lang)} per purchase – if a campaign wins back ${Math.round(REACTIVATION_RATE * 100)} %, that is about ${euro(impact, lang)}. Biggest: ${top.name || 'unnamed'} (${euro(top.paid, lang)} in total)`),
     impact_eur: impact,
     estimate: true,
     count: list.length,
@@ -429,7 +429,7 @@ function reviewAsks({ d, L }: Env): GrowthItem | null {
     key: 'growth:reviews',
     kind: 'growth',
     area: 'marketing',
-    title: L(`${happy.length} zufriedene ${plural(happy.length, 'Kunde', 'Kunden')} um eine Bewertung bitten`, `Ask ${happy.length} happy ${plural(happy.length, 'customer', 'customers')} for a review`),
+    title: L(`${happy.length} zufriedene ${plural(happy.length, "Customer", "Customers")} um eine Bewertung bitten`, `Ask ${happy.length} happy ${plural(happy.length, 'customer', 'customers')} for a review`),
     detail: L(`Kauf in den letzten 60 Tagen, noch keine Anfrage${avg !== null ? ` · bisher Ø ${avg.toFixed(1)} Sterne aus ${rated.length} Bewertungen` : ''}`, `Bought in the last 60 days, never asked${avg !== null ? ` · so far avg. ${avg.toFixed(1)} stars from ${rated.length} reviews` : ''}`),
     impact_eur: 0,
     estimate: true,
@@ -539,7 +539,7 @@ function overdueInvoices({ d, L, lang }: Env): GrowthItem | null {
     key: 'risk:overdue_invoices',
     kind: 'risk',
     area: 'cash',
-    title: L(`${late.length} überfällige ${plural(late.length, 'Rechnung', 'Rechnungen')} · ${euro(total, lang)} offen`, `${late.length} overdue ${plural(late.length, 'invoice', 'invoices')} · ${euro(total, lang)} open`),
+    title: L(`${late.length} überfällige ${plural(late.length, "Invoice", "Invoices")} · ${euro(total, lang)} offen`, `${late.length} overdue ${plural(late.length, 'invoice', 'invoices')} · ${euro(total, lang)} open`),
     detail: L(`Größte: ${clip(top.number, 30) || 'ohne Nummer'}${who ? ` von ${who}` : ''} (${euro(Number(top.open_cents) / 100, lang)}, ${top.days_overdue} Tage drüber)`, `Biggest: ${clip(top.number, 30) || 'no number'}${who ? ` from ${who}` : ''} (${euro(Number(top.open_cents) / 100, lang)}, ${top.days_overdue} days late)`),
     impact_eur: Math.round(total),
     estimate: false,
@@ -613,7 +613,7 @@ function badReviews({ d, L }: Env): GrowthItem | null {
     key: 'risk:bad_reviews',
     kind: 'risk',
     area: 'marketing',
-    title: L(`${list.length} schwache ${plural(list.length, 'Bewertung', 'Bewertungen')} in 30 Tagen`, `${list.length} weak ${plural(list.length, 'review', 'reviews')} in 30 days`),
+    title: L(`${list.length} schwache ${plural(list.length, "Rating", "Reviews")} in 30 Tagen`, `${list.length} weak ${plural(list.length, 'review', 'reviews')} in 30 days`),
     detail: L(`Zuletzt ${top.rating} Sterne${top.name ? ` von ${clip(top.name, 40)}` : ''} – eine schnelle, persönliche Antwort rettet oft den Kunden`, `Latest ${top.rating} stars${top.name ? ` from ${clip(top.name, 40)}` : ''} – a quick, personal answer often saves the customer`),
     impact_eur: 0,
     estimate: false,

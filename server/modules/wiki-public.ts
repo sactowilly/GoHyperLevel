@@ -47,7 +47,7 @@ export function publicPage(o: { title: string; html: string; brand: string; upda
 <title>${esc(o.title)} – ${esc(o.brand)}</title><style>${PUBLIC_CSS}</style></head><body>
 <header><div class="in"><span>${esc(o.brand)}</span><span class="badge">Nur ansehen</span></div></header>
 <main><article><h1 class="title">${esc(o.title)}</h1>${o.updated ? `<div class="meta">Aktualisiert am ${esc(o.updated)}</div>` : ''}<div class="wk">${o.html}</div></article>
-<div class="foot">Geteilt aus ${esc(o.brand)}${o.pdfUrl ? ` · <a href="${esc(o.pdfUrl)}">Als PDF laden</a>` : ''}</div></main></body></html>`;
+<div class="foot">Geteilt aus ${esc(o.brand)}${o.pdfUrl ? ` · <a href="${esc(o.pdfUrl)}">Download as PDF</a>` : ''}</div></main></body></html>`;
   return {
     __raw: true,
     status: o.status ?? 200,
@@ -88,14 +88,14 @@ export const wikiPublicModule: Module = {
 
     router.get('/api/public/wiki/:token', 'public', (ctx) => {
       const hit = shared(ctx.params.token);
-      if (!hit) throw notFound('Link ungültig oder widerrufen');
+      if (!hit) throw notFound("Link invalid or revoked");
       const r = renderMarkdown(hit.page.body, { publicView: true, baseLevel: 2 });
       return { title: hit.page.title, html: r.html, toc: r.toc, updated_at: hit.page.updated_at };
     });
 
     router.get('/api/public/wiki/:token/pdf', 'public', (ctx) => {
       const hit = shared(ctx.params.token);
-      if (!hit) throw notFound('Link ungültig oder widerrufen');
+      if (!hit) throw notFound("Link invalid or revoked");
       const make = app.services.wikiPdf as ((a: unknown, p: PageRow[], opts: { space: string; baseUrl: string; author: string; publicView?: boolean }) => Uint8Array) | undefined;
       if (!make) throw notFound();
       const bytes = make(app, [hit.page], { space: hit.space.name, baseUrl: app.baseUrl(), author: hit.page.updated_by_name, publicView: true });

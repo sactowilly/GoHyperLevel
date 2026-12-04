@@ -14,7 +14,7 @@ import type { Tool } from './mcp.js';
 
 const profileOf = (v: string | null): FxProfile => {
   if (!v) return 'en16931';
-  if (!isFxProfile(v)) throw bad('Profil: en16931 oder xrechnung');
+  if (!isFxProfile(v)) throw bad("Profile: en16931 or xrechnung");
   return v;
 };
 

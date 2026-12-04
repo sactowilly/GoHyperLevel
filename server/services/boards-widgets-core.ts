@@ -13,7 +13,7 @@ import { loadPage } from './wiki-store.js';
 import { WidgetRegistry, type ActionView, type ConfigField, type ListRow, type Tone, type View, type WidgetCtx, type WidgetDef } from './boards-widgets.js';
 
 const euro = (v: number) => new Intl.NumberFormat('de-DE', { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 }).format(v || 0);
-const nameOf = (c: any) => [c?.first_name, c?.last_name].filter(Boolean).join(' ') || c?.contact_name || c?.email || c?.contact_email || c?.phone || 'Unbekannt';
+const nameOf = (c: any) => [c?.first_name, c?.last_name].filter(Boolean).join(' ') || c?.contact_name || c?.email || c?.contact_email || c?.phone || "Unknown";
 const clip = (s: unknown, n: number) => {
   const t = String(s ?? '').replace(/\s+/g, ' ').trim();
   return t.length > n ? `${t.slice(0, n - 1)}…` : t;
@@ -29,26 +29,26 @@ const msg = (text: string, tone?: Tone): View => ({ kind: 'message', text, tone 
 
 /** Pages a quick action may open, with the API route that decides who may use them. */
 export const PAGE_TARGETS: Record<string, { label: string; access: string }> = {
-  contacts: { label: 'Kontakte', access: '/api/contacts' },
+  contacts: { label: "Contacts", access: '/api/contacts' },
   opportunities: { label: 'Opportunities', access: '/api/opportunities' },
-  tasks: { label: 'Aufgaben', access: '/api/tasks' },
-  pm: { label: 'Projektplanung', access: '/api/pm' },
-  calendars: { label: 'Kalender', access: '/api/appointments' },
-  conversations: { label: 'Konversationen', access: '/api/conversations' },
+  tasks: { label: "Tasks", access: '/api/tasks' },
+  pm: { label: "Project planning", access: '/api/pm' },
+  calendars: { label: "Calendars", access: '/api/appointments' },
+  conversations: { label: "Conversations", access: '/api/conversations' },
   tickets: { label: 'Tickets', access: '/api/tickets' },
-  reports: { label: 'Berichte', access: '/api/reports' },
-  invoices: { label: 'Rechnungen & Angebote', access: '/api/invoices' },
+  reports: { label: "Reports", access: '/api/reports' },
+  invoices: { label: "Invoices & quotes", access: '/api/invoices' },
   wiki: { label: 'Wiki', access: '/api/wiki' },
   canvas: { label: 'Canvas', access: '/api/canvas' },
-  calc: { label: 'Gewinnrechner', access: '/api/calc' },
-  workflows: { label: 'Automationen', access: '/api/workflows' },
-  'team-chat': { label: 'Team-Chat', access: '/api/team-chat' },
+  calc: { label: "Profit calculator", access: '/api/calc' },
+  workflows: { label: "Automations", access: '/api/workflows' },
+  'team-chat': { label: "Team chat", access: '/api/team-chat' },
 };
 
 // --- numbers and charts ---------------------------------------------------------------------------------------------
 
-const rangeField = (): ConfigField => ({ key: 'range', label: 'Zeitraum', type: 'select', options: RANGES, default: '' });
-const compareField = (): ConfigField => ({ key: 'compare', label: 'Vergleich mit Vorperiode', type: 'select', options: opts(['', 'Wie vorgegeben'], ['yes', 'Mit Vorperiode'], ['no', 'Ohne']), default: '' });
+const rangeField = (): ConfigField => ({ key: 'range', label: "Period", type: 'select', options: RANGES, default: '' });
+const compareField = (): ConfigField => ({ key: 'compare', label: 'Vergleich mit Vorperiode', type: 'select', options: opts(['', 'Wie vorgegeben'], ['yes', "With previous period"], ['no', 'Ohne']), default: '' });
 
 /** The report query a kpi/chart config stands for: saved report, free query or preset, with range and comparison applied. */
 async function reportQueryFor(w: WidgetCtx, config: Record<string, unknown>, kind: 'kpi' | 'chart'): Promise<{ query: ReportQuery; viz: string; title: string } | View> {
@@ -130,7 +130,7 @@ async function dealsList(w: WidgetCtx, c: Record<string, any>): Promise<View> {
   if (c.stale_days) list = list.filter((d) => dayDiff(d.stage_changed_at ?? d.updated_at, w.now) >= Number(c.stale_days));
   list = [...list].sort(c.sort === 'oldest' ? (a, b) => String(a.updated_at).localeCompare(String(b.updated_at)) : c.sort === 'recent' ? (a, b) => String(b.updated_at).localeCompare(String(a.updated_at)) : (a, b) => Number(b.value) - Number(a.value));
   const tone: Record<string, Tone> = { open: 'blue', won: 'green', lost: 'red', abandoned: 'gray' };
-  const label: Record<string, string> = { open: 'Offen', won: 'Gewonnen', lost: 'Verloren', abandoned: 'Aufgegeben' };
+  const label: Record<string, string> = { open: "Open", won: "Won", lost: "Lost", abandoned: "Abandoned" };
   const rows: ListRow[] = list.slice(0, c.limit).map((d) => ({ id: d.id, title: d.name, subtitle: [nameOf(d), stages.get(`${d.pipeline_id}:${d.stage_id}`)].filter(Boolean).join(' · '), meta: euro(d.value), at: d.updated_at, badge: { text: label[d.status] ?? d.status, tone: tone[d.status] ?? 'gray' }, url: `opportunities?pipeline=${d.pipeline_id}` }));
   return { kind: 'list', rows, total: list.length, empty: 'Keine Deals mit diesem Filter.', url: '/app/opportunities' };
 }
@@ -169,8 +169,8 @@ async function tasksList(w: WidgetCtx, c: Record<string, any>): Promise<View> {
       id: t.id,
       title: t.title,
       subtitle: [pname.get(t.project_id), t.contact_name].filter(Boolean).join(' · '),
-      meta: day ? (day === today ? 'Heute' : new Date(`${day}T12:00:00Z`).toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit', timeZone: 'UTC' })) : '',
-      badge: late ? { text: 'Überfällig', tone: 'red' as Tone } : t.priority >= 2 ? { text: String(t.priority_label), tone: 'yellow' as Tone } : undefined,
+      meta: day ? (day === today ? "Today" : new Date(`${day}T12:00:00Z`).toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit', timeZone: 'UTC' })) : '',
+      badge: late ? { text: "Overdue", tone: 'red' as Tone } : t.priority >= 2 ? { text: String(t.priority_label), tone: 'yellow' as Tone } : undefined,
       check: { task_id: t.id, done: !!t.done },
       url: `pm/task/${t.id}`,
     };
@@ -208,8 +208,8 @@ async function pipelineView(w: WidgetCtx, c: Record<string, any>): Promise<View>
 }
 
 const dayLabel = (ymd: string, today: string) => {
-  if (ymd === today) return 'Heute';
-  if (ymd === addDaysYmd(today, 1)) return 'Morgen';
+  if (ymd === today) return "Today";
+  if (ymd === addDaysYmd(today, 1)) return "Tomorrow";
   return new Date(`${ymd}T12:00:00Z`).toLocaleDateString('de-DE', { weekday: 'short', day: '2-digit', month: '2-digit', timeZone: 'UTC' });
 };
 
@@ -312,7 +312,7 @@ async function calcView(w: WidgetCtx, c: Record<string, any>): Promise<View> {
     items: [
       { label: 'Nettogewinn / Monat', value: k.net_profit_month ?? null, format: 'money', tone: (k.net_profit_month ?? 0) >= 0 ? 'green' : 'red' },
       { label: 'Umsatz netto / Monat', value: k.revenue_net_month ?? null, format: 'money' },
-      { label: 'Marge', value: k.margin_pct ?? null, format: 'percent' },
+      { label: "Margin", value: k.margin_pct ?? null, format: 'percent' },
       { label: 'Break-even', value: k.breakeven_customers != null ? `${k.breakeven_customers} Kunden` : '–' },
     ],
     hint: 'Schätzung, keine Steuerberatung',
@@ -336,7 +336,7 @@ async function pluginView(w: WidgetCtx, c: Record<string, any>): Promise<View> {
 // --- definitions --------------------------------------------------------------------------------------------------------------
 
 const pick = (o: Record<string, { label: string }>): [string, string][] => Object.entries(o).map(([k, v]) => [k, v.label]);
-const SORTS = opts(['', 'Wie vorgegeben'], ['value', 'Größter Wert zuerst'], ['recent', 'Zuletzt geändert'], ['oldest', 'Am längsten unberührt'], ['name', 'Name'], ['activity', 'Letzte Aktivität'], ['priority', 'Priorität']);
+const SORTS = opts(['', 'Wie vorgegeben'], ['value', 'Größter Wert zuerst'], ['recent', "Last changed"], ['oldest', 'Am längsten unberührt'], ['name', 'Name'], ['activity', "Last activity"], ['priority', "Priority"]);
 
 export const CORE_WIDGETS: WidgetDef[] = [
   {
@@ -361,7 +361,7 @@ export const CORE_WIDGETS: WidgetDef[] = [
   },
   {
     type: 'chart',
-    label: 'Diagramm',
+    label: "Chart",
     description: 'Linie, Säulen, Balken oder Kreis über deine Berichtsdaten – z. B. Umsatz je Monat, Kontakte je Quelle, Pipeline je Phase.',
     icon: 'vizLine',
     category: 'zahlen',
@@ -370,9 +370,9 @@ export const CORE_WIDGETS: WidgetDef[] = [
     accessLabel: 'Dashboard',
     size: { w: 6, h: 4, minW: 3, minH: 3 },
     fields: [
-      { key: 'preset', label: 'Diagramm', type: 'select', options: pick(CHART_PRESETS), default: 'revenue_by_month', hint: 'Oder unten einen gespeicherten Bericht wählen.' },
+      { key: 'preset', label: "Chart", type: 'select', options: pick(CHART_PRESETS), default: 'revenue_by_month', hint: 'Oder unten einen gespeicherten Bericht wählen.' },
       { key: 'report_id', label: 'Gespeicherter Bericht', type: 'select', optionsFrom: 'reports', local: true, default: '', hint: 'Ersetzt das Diagramm oben.' },
-      { key: 'viz', label: 'Darstellung', type: 'select', options: opts(['', 'Wie vorgegeben'], ['line', 'Linie'], ['area', 'Fläche'], ['bar', 'Säulen'], ['hbar', 'Balken'], ['pie', 'Kreis'], ['donut', 'Ring'], ['funnel', 'Trichter']), default: '', cosmetic: true },
+      { key: 'viz', label: 'Darstellung', type: 'select', options: opts(['', 'Wie vorgegeben'], ['line', "Line"], ['area', 'Fläche'], ['bar', "Columns"], ['hbar', "Bars"], ['pie', "Pie"], ['donut', "Donut"], ['funnel', "Funnel"]), default: '', cosmetic: true },
       rangeField(),
       compareField(),
       { key: 'query', label: 'Eigene Abfrage', type: 'json', hidden: true, default: null, maxLength: 3000 },
@@ -382,7 +382,7 @@ export const CORE_WIDGETS: WidgetDef[] = [
   },
   {
     type: 'list',
-    label: 'Liste',
+    label: "List",
     description: 'Kontakte, Deals, Aufgaben oder Tickets als Liste oder Tabelle – mit gespeichertem Filter, z. B. „offene Deals über 5.000 €“.',
     icon: 'list',
     category: 'listen',
@@ -390,11 +390,11 @@ export const CORE_WIDGETS: WidgetDef[] = [
     // Which area applies depends on the entity; the data function checks the one of the chosen entity.
     size: { w: 6, h: 4, minW: 3, minH: 2 },
     fields: [
-      { key: 'entity', label: 'Was zeigen?', type: 'select', options: opts(['deals', 'Deals'], ['contacts', 'Kontakte'], ['tasks', 'Aufgaben'], ['tickets', 'Tickets']), default: 'deals' },
+      { key: 'entity', label: 'Was zeigen?', type: 'select', options: opts(['deals', 'Deals'], ['contacts', "Contacts"], ['tasks', "Tasks"], ['tickets', 'Tickets']), default: 'deals' },
       { key: 'limit', label: 'Zeilen', type: 'number', min: 3, max: 30, default: 8, cosmetic: true },
-      { key: 'display', label: 'Darstellung', type: 'select', options: opts(['list', 'Liste'], ['table', 'Tabelle']), default: 'list', cosmetic: true },
-      { key: 'sort', label: 'Sortierung', type: 'select', options: SORTS, default: '', showIf: { key: 'entity', in: ['deals', 'contacts', 'tickets'] } },
-      { key: 'status', label: 'Status', type: 'select', options: opts(['open', 'Offen'], ['won', 'Gewonnen'], ['lost', 'Verloren'], ['all', 'Alle']), default: 'open', showIf: { key: 'entity', in: ['deals'] } },
+      { key: 'display', label: 'Darstellung', type: 'select', options: opts(['list', "List"], ['table', 'Tabelle']), default: 'list', cosmetic: true },
+      { key: 'sort', label: "Sorting", type: 'select', options: SORTS, default: '', showIf: { key: 'entity', in: ['deals', 'contacts', 'tickets'] } },
+      { key: 'status', label: 'Status', type: 'select', options: opts(['open', "Open"], ['won', "Won"], ['lost', "Lost"], ['all', "All"]), default: 'open', showIf: { key: 'entity', in: ['deals'] } },
       { key: 'pipeline_id', label: 'Pipeline', type: 'select', optionsFrom: 'pipelines', local: true, default: '', showIf: { key: 'entity', in: ['deals'] } },
       { key: 'min_value', label: 'Mindestwert (€)', type: 'number', min: 0, max: 1e9, default: null, showIf: { key: 'entity', in: ['deals'] } },
       { key: 'max_value', label: 'Höchstwert (€)', type: 'number', min: 0, max: 1e9, default: null, showIf: { key: 'entity', in: ['deals'] } },
@@ -402,10 +402,10 @@ export const CORE_WIDGETS: WidgetDef[] = [
       { key: 'tag', label: 'Tag', type: 'text', maxLength: 60, default: '', showIf: { key: 'entity', in: ['contacts'] } },
       { key: 'q', label: 'Suchtext', type: 'text', maxLength: 80, default: '', showIf: { key: 'entity', in: ['contacts'] } },
       { key: 'smart_list_id', label: 'Gespeicherte Liste', type: 'select', optionsFrom: 'smart_lists', local: true, default: '', showIf: { key: 'entity', in: ['contacts'] } },
-      { key: 'due', label: 'Fällig', type: 'select', options: opts(['today_overdue', 'Heute & überfällig'], ['today', 'Heute'], ['overdue', 'Überfällig'], ['week', 'Nächste 7 Tage'], ['any', 'Alle offenen']), default: 'today_overdue', showIf: { key: 'entity', in: ['tasks'] } },
-      { key: 'project_id', label: 'Projekt', type: 'select', optionsFrom: 'projects', local: true, default: '', showIf: { key: 'entity', in: ['tasks'] } },
-      { key: 'ticket_state', label: 'Status', type: 'select', options: opts(['open', 'Offen'], ['resolved', 'Gelöst'], ['done', 'Gelöst oder geschlossen'], ['all', 'Alle']), default: 'open', showIf: { key: 'entity', in: ['tickets'] } },
-      { key: 'ticket_priority', label: 'Priorität', type: 'select', options: opts(['', 'Alle'], ['dringend', 'Dringend'], ['hoch', 'Hoch'], ['normal', 'Normal'], ['niedrig', 'Niedrig']), default: '', showIf: { key: 'entity', in: ['tickets'] } },
+      { key: 'due', label: "Due", type: 'select', options: opts(['today_overdue', 'Heute & überfällig'], ['today', "Today"], ['overdue', "Overdue"], ['week', "Next 7 days"], ['any', 'Alle offenen']), default: 'today_overdue', showIf: { key: 'entity', in: ['tasks'] } },
+      { key: 'project_id', label: "Project", type: 'select', optionsFrom: 'projects', local: true, default: '', showIf: { key: 'entity', in: ['tasks'] } },
+      { key: 'ticket_state', label: 'Status', type: 'select', options: opts(['open', "Open"], ['resolved', "Resolved"], ['done', 'Gelöst oder geschlossen'], ['all', "All"]), default: 'open', showIf: { key: 'entity', in: ['tickets'] } },
+      { key: 'ticket_priority', label: "Priority", type: 'select', options: opts(['', "All"], ['dringend', "Urgent"], ['hoch', 'Hoch'], ['normal', 'Normal'], ['niedrig', "Low"]), default: '', showIf: { key: 'entity', in: ['tickets'] } },
       { key: 'mine', label: 'Nur meine', type: 'bool', default: false, showIf: { key: 'entity', in: ['deals', 'tasks', 'tickets'] } },
     ],
     async data(w, c) {
@@ -417,7 +417,7 @@ export const CORE_WIDGETS: WidgetDef[] = [
       else if (c.entity === 'deals') v = await dealsList(w, c);
       else if (c.entity === 'tickets') v = await ticketsList(w, c);
       else v = await tasksList(w, c);
-      return { ...v, title: { contacts: 'Kontakte', deals: 'Deals', tasks: 'Aufgaben', tickets: 'Tickets' }[String(c.entity)] } as View;
+      return { ...v, title: { contacts: "Contacts", deals: 'Deals', tasks: "Tasks", tickets: 'Tickets' }[String(c.entity)] } as View;
     },
   },
   {
@@ -432,25 +432,25 @@ export const CORE_WIDGETS: WidgetDef[] = [
     size: { w: 12, h: 5, minW: 4, minH: 3 },
     fields: [
       { key: 'pipeline_id', label: 'Pipeline', type: 'select', optionsFrom: 'pipelines', local: true, default: '', hint: 'Leer = die erste Pipeline.' },
-      { key: 'status', label: 'Status', type: 'select', options: opts(['open', 'Offen'], ['won', 'Gewonnen'], ['lost', 'Verloren']), default: 'open' },
+      { key: 'status', label: 'Status', type: 'select', options: opts(['open', "Open"], ['won', "Won"], ['lost', "Lost"]), default: 'open' },
       { key: 'cards', label: 'Deals je Phase', type: 'number', min: 1, max: 6, default: 3, cosmetic: true },
-      { key: 'sort', label: 'Sortierung', type: 'select', options: opts(['value', 'Größter Wert zuerst'], ['recent', 'Zuletzt geändert']), default: 'value' },
+      { key: 'sort', label: "Sorting", type: 'select', options: opts(['value', 'Größter Wert zuerst'], ['recent', "Last changed"]), default: 'value' },
     ],
     data: pipelineView,
   },
   {
     type: 'agenda',
-    label: 'Termine',
+    label: "Appointments",
     description: 'Die nächsten Termine, nach Tagen gegliedert.',
     icon: 'calendars',
     category: 'planung',
     keywords: ['termine', 'kalender', 'agenda', 'heute', 'woche'],
     access: '/api/appointments',
-    accessLabel: 'Kalender',
+    accessLabel: "Calendars",
     size: { w: 4, h: 4, minW: 3, minH: 3 },
     fields: [
       { key: 'days', label: 'Tage voraus', type: 'number', min: 1, max: 14, default: 7 },
-      { key: 'calendar_id', label: 'Kalender', type: 'select', optionsFrom: 'calendars', local: true, default: '', hint: 'Leer = alle Kalender.' },
+      { key: 'calendar_id', label: "Calendars", type: 'select', optionsFrom: 'calendars', local: true, default: '', hint: 'Leer = alle Kalender.' },
     ],
     data: agendaView,
   },
@@ -462,18 +462,18 @@ export const CORE_WIDGETS: WidgetDef[] = [
     category: 'planung',
     keywords: ['posteingang', 'inbox', 'nachrichten', 'konversationen', 'gespräche', 'ungelesen', 'mails'],
     access: '/api/conversations',
-    accessLabel: 'Konversationen',
+    accessLabel: "Conversations",
     size: { w: 4, h: 4, minW: 3, minH: 3 },
     fields: [
       { key: 'limit', label: 'Gespräche', type: 'number', min: 3, max: 15, default: 6, cosmetic: true },
       { key: 'only_unread', label: 'Nur ungelesene', type: 'bool', default: false },
-      { key: 'channel', label: 'Kanal', type: 'select', options: opts(['', 'Alle'], ['email', 'E-Mail'], ['sms', 'SMS'], ['chat', 'Website-Chat'], ['whatsapp', 'WhatsApp'], ['messenger', 'Messenger'], ['instagram', 'Instagram']), default: '' },
+      { key: 'channel', label: "Channel", type: 'select', options: opts(['', "All"], ['email', 'E-Mail'], ['sms', 'SMS'], ['chat', "Website chat"], ['whatsapp', 'WhatsApp'], ['messenger', 'Messenger'], ['instagram', 'Instagram']), default: '' },
     ],
     data: inboxView,
   },
   {
     type: 'tasks',
-    label: 'Aufgaben',
+    label: "Tasks",
     description: 'Aufgaben aus der Projektplanung – „meine Aufgaben für heute“, überfällige oder die der nächsten Woche, direkt abhakbar.',
     icon: 'tasks',
     category: 'planung',
@@ -482,30 +482,30 @@ export const CORE_WIDGETS: WidgetDef[] = [
     accessLabel: 'Kontakte & Aufgaben',
     size: { w: 4, h: 4, minW: 3, minH: 3 },
     fields: [
-      { key: 'due', label: 'Fällig', type: 'select', options: opts(['today_overdue', 'Heute & überfällig'], ['today', 'Heute'], ['overdue', 'Überfällig'], ['week', 'Nächste 7 Tage'], ['any', 'Alle offenen']), default: 'today_overdue' },
+      { key: 'due', label: "Due", type: 'select', options: opts(['today_overdue', 'Heute & überfällig'], ['today', "Today"], ['overdue', "Overdue"], ['week', "Next 7 days"], ['any', 'Alle offenen']), default: 'today_overdue' },
       { key: 'mine', label: 'Nur meine Aufgaben', type: 'bool', default: true },
-      { key: 'project_id', label: 'Projekt', type: 'select', optionsFrom: 'projects', local: true, default: '', hint: 'Leer = alle Projekte.' },
-      { key: 'limit', label: 'Aufgaben', type: 'number', min: 3, max: 30, default: 8, cosmetic: true },
+      { key: 'project_id', label: "Project", type: 'select', optionsFrom: 'projects', local: true, default: '', hint: 'Leer = alle Projekte.' },
+      { key: 'limit', label: "Tasks", type: 'number', min: 3, max: 30, default: 8, cosmetic: true },
       { key: 'show_done', label: 'Erledigte mitzeigen', type: 'bool', default: false },
     ],
     data: tasksList,
   },
   {
     type: 'wiki',
-    label: 'Wiki-Seite',
+    label: "Wiki page",
     description: 'Eine Seite aus dem Wiki direkt auf dem Board – z. B. Checkliste, Regeln oder Wochenziele.',
     icon: 'wiki',
     category: 'wissen',
     keywords: ['wiki', 'seite', 'dokument', 'wissen', 'checkliste', 'anleitung'],
     access: '/api/wiki',
-    accessLabel: 'Wiki & Dokumente',
+    accessLabel: "Wiki & documents",
     size: { w: 4, h: 4, minW: 3, minH: 2 },
-    fields: [{ key: 'page_id', label: 'Wiki-Seite', type: 'select', optionsFrom: 'wiki_pages', local: true, default: '' }],
+    fields: [{ key: 'page_id', label: "Wiki page", type: 'select', optionsFrom: 'wiki_pages', local: true, default: '' }],
     data: wikiView,
   },
   {
     type: 'notes',
-    label: 'Notiz',
+    label: "Note",
     description: 'Freier Text mit Markdown – Ziele, Hinweise, Links, ein Gruß ans Team.',
     icon: 'note',
     category: 'wissen',
@@ -552,12 +552,12 @@ export const CORE_WIDGETS: WidgetDef[] = [
         maxItems: 8,
         default: [],
         item: [
-          { key: 'label', label: 'Beschriftung', type: 'text', maxLength: 40, default: '' },
-          { key: 'kind', label: 'Aktion', type: 'select', options: opts(['task', 'Aufgabe anlegen'], ['contact', 'Kontakt anlegen'], ['workflow', 'Automation starten'], ['form', 'Formular öffnen'], ['page', 'Seite öffnen']), default: 'task' },
+          { key: 'label', label: "Label", type: 'text', maxLength: 40, default: '' },
+          { key: 'kind', label: "Action", type: 'select', options: opts(['task', 'Aufgabe anlegen'], ['contact', "Add contact"], ['workflow', 'Automation starten'], ['form', 'Formular öffnen'], ['page', "Open page"]), default: 'task' },
           { key: 'workflow_id', label: 'Automation', type: 'select', optionsFrom: 'workflows', local: true, default: '', showIf: { key: 'kind', in: ['workflow'] } },
-          { key: 'form_id', label: 'Formular', type: 'select', optionsFrom: 'forms', local: true, default: '', showIf: { key: 'kind', in: ['form'] } },
-          { key: 'page', label: 'Seite', type: 'select', options: pick(PAGE_TARGETS), default: 'contacts', showIf: { key: 'kind', in: ['page'] } },
-          { key: 'icon', label: 'Symbol', type: 'text', maxLength: 20, default: '', hidden: true },
+          { key: 'form_id', label: "Form", type: 'select', optionsFrom: 'forms', local: true, default: '', showIf: { key: 'kind', in: ['form'] } },
+          { key: 'page', label: "Page", type: 'select', options: pick(PAGE_TARGETS), default: 'contacts', showIf: { key: 'kind', in: ['page'] } },
+          { key: 'icon', label: "Icon", type: 'text', maxLength: 20, default: '', hidden: true },
         ],
       },
     ],
@@ -574,13 +574,13 @@ export const CORE_WIDGETS: WidgetDef[] = [
   },
   {
     type: 'calc',
-    label: 'Gewinnrechner',
+    label: "Profit calculator",
     description: 'Das Ergebnis eines gespeicherten Gewinnrechner-Szenarios: Nettogewinn, Umsatz, Marge und Break-even.',
     icon: 'calculator',
     category: 'zahlen',
     keywords: ['gewinnrechner', 'gewinn', 'marge', 'break-even', 'szenario', 'kalkulation', 'preis'],
     access: '/api/calc',
-    accessLabel: 'Rechnungen & Produkte',
+    accessLabel: "Invoices & products",
     size: { w: 4, h: 3, minW: 3, minH: 2 },
     fields: [{ key: 'scenario_id', label: 'Szenario', type: 'select', optionsFrom: 'scenarios', local: true, default: '' }],
     data: calcView,

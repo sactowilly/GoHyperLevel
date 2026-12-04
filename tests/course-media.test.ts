@@ -44,7 +44,7 @@ describe('chapters', () => {
     expect(chaptersText(list)).toBe('0:00 Einleitung\n2:15 Thema A\n10:00 Abschluss');
     expect(cleanChapters([{ t: 30, title: ' Kurz ' }])).toEqual([{ t: 30, title: 'Kurz' }]);
     expect(cleanChapters('')).toEqual([]);
-    expect(() => cleanChapters('irgendein Text ohne Zeit')).toThrow(/0:00 Titel/);
+    expect(() => cleanChapters('irgendein Text ohne Zeit')).toThrow(/0:00 Title/i);
     expect(() => cleanChapters([{ t: 5, title: '' }])).toThrow(/Titel/);
     expect(() => cleanChapters([{ t: 'x', title: 'a' }])).toThrow(/Zeit/);
     expect(cleanChapters(Array.from({ length: 80 }, (_v, i) => ({ t: i, title: `K${i}` })))).toHaveLength(60);
@@ -67,7 +67,7 @@ describe('captions', () => {
     const cues = parseCaptions(srt);
     expect(cues.map((c) => [c.start, c.end])).toEqual([[0.5, 2], [60, 62.25]]);
     expect(cues[1].text).toBe('Zwei\nzeilig');
-    expect(() => parseCaptions('')).toThrow(/leer/);
+    expect(() => parseCaptions('')).toThrow(/empty/i);
     expect(() => parseCaptions('Das ist kein Untertitel')).toThrow(/weder WebVTT noch SRT/);
     expect(() => parseCaptions('WEBVTT\n\n00:00:05.000 --> 00:00:01.000\nrückwärts')).toThrow(/Zeitangabe/);
     expect(() => parseCaptions('WEBVTT\n\nnur Kopf')).toThrow(/keine Untertitel/);

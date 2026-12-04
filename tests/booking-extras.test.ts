@@ -18,7 +18,7 @@ describe('rules (pure)', () => {
     expect(cleanOverrides({ '2099-12-24': [], '2099-12-27': [['10:00', '12:00'], ['09:00', '09:30']] }, '2099-01-01')).toEqual({ '2099-12-24': [], '2099-12-27': [['09:00', '09:30'], ['10:00', '12:00']] });
     expect(cleanOverrides({ '2020-01-01': [] }, '2099-01-01')).toEqual({});
     expect(cleanOverrides(null, '2099-01-01')).toEqual({});
-    expect(() => cleanOverrides({ '24.12.2099': [] }, '2099-01-01')).toThrow(/Datum/);
+    expect(() => cleanOverrides({ '24.12.2099': [] }, '2099-01-01')).toThrow(/date/i);
     expect(() => cleanOverrides({ '2099-02-30': [] }, '2099-01-01')).toThrow(/Datum/);
     expect(() => cleanOverrides({ '2099-12-24': [['12:00', '10:00']] }, '2099-01-01')).toThrow(/vor/);
     expect(() => cleanOverrides({ '2099-12-24': [['09:00', '11:00'], ['10:00', '12:00']] }, '2099-01-01')).toThrow(/überschneiden/);
@@ -50,7 +50,7 @@ describe('rules (pure)', () => {
     expect(cleanLimit(undefined, 'x')).toBe(0);
     expect(cleanLimit('3', 'x')).toBe(3);
     expect(cleanLimit(9999, 'x')).toBe(500);
-    expect(() => cleanLimit(-1, 'x')).toThrow(/0 = unbegrenzt/);
+    expect(() => cleanLimit(-1, 'x')).toThrow(/0 = unlimited/i);
     expect(() => cleanLimit('viele', 'x')).toThrow(/Zahl/);
 
     const list = cleanReminders([{ hours: 1, email: true }, { hours: 24, email: true, sms: true, subject: ' Morgen ', sms_body: 'Hi' }]);

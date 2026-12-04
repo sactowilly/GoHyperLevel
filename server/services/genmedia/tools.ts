@@ -61,7 +61,7 @@ function summary(j: any) {
 export const GENMEDIA_TOOLS: Tool[] = [
   {
     name: 'ghl_generate_image',
-    title: 'KI-Bild generieren',
+    title: "Generate AI image",
     description: 'Erzeugt ein Bild mit dem verbundenen KI-Anbieter des Sub-Accounts (BYOK: fal.ai, kie.ai, Replicate, OpenAI, Gemini, Stability, Runway, Luma oder eigene HTTP-Vorlage). Das Ergebnis landet in der Mediathek; url ist dauerhaft. Optional image_url als Referenz (Bild bearbeiten/Variante).',
     inputSchema: {
       type: 'object',
@@ -74,7 +74,7 @@ export const GENMEDIA_TOOLS: Tool[] = [
   },
   {
     name: 'ghl_generate_video',
-    title: 'KI-Video generieren',
+    title: "Generate AI video",
     description: 'Erzeugt ein kurzes Video (Text oder Bild zu Video, z. B. Veo, Kling, Sora, Runway, Luma) mit dem verbundenen KI-Anbieter. Dauert meist Minuten: ohne wait_seconds kommt sofort die job_id, später mit ghl_get_media_job abfragen.',
     inputSchema: {
       type: 'object',
@@ -125,12 +125,12 @@ export const GENMEDIA_TOOLS: Tool[] = [
 
 // --- workflow actions -----------------------------------------------------------------------------------
 
-const TARGET_TEXT: Record<string, string> = { field: 'eigenes Feld', note: 'Notiz am Kontakt', social_draft: 'Social-Entwurf', none: 'KI-Studio' };
+const TARGET_TEXT: Record<string, string> = { field: 'eigenes Feld', note: 'Notiz am Kontakt', social_draft: 'Social-Entwurf', none: "AI studio" };
 
 function action(app: App, capability: 'image' | 'video' | 'audio_tts') {
   return async (run: any, step: any, vars: Record<string, any>) => {
     const prompt = render(String(capability === 'audio_tts' ? (step.text ?? step.prompt ?? '') : (step.prompt ?? '')), vars).trim();
-    if (!prompt) throw new Error(capability === 'audio_tts' ? 'Text fehlt' : 'Prompt fehlt');
+    if (!prompt) throw new Error(capability === 'audio_tts' ? "Text is missing" : "Prompt is missing");
     const kind = ['field', 'note', 'social_draft'].includes(step.target) ? step.target : 'none';
     const target = kind === 'none' ? null : { type: kind, contactId: run.contact_id, field: step.field, integrationIds: Array.isArray(step.integration_ids) ? step.integration_ids : [], content: render(String(step.social_text ?? ''), vars) };
     const job = await createJob(app, {

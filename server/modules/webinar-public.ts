@@ -43,7 +43,7 @@ export const webinarPublicModule: Module = {
 
     const published = (slug: string): Webinar => {
       const w = getWebinar(app, { slug });
-      if (!w || w.status !== 'published') throw notFound('Dieses Webinar gibt es nicht (oder es ist gerade nicht veröffentlicht)');
+      if (!w || w.status !== 'published') throw notFound("This webinar does not exist (or is not published right now)");
       return w;
     };
     /** The registration a token leads to, for this webinar. */
@@ -51,8 +51,8 @@ export const webinarPublicModule: Module = {
       const w = published(slug);
       const id = readJoinToken(app.config.secret, token);
       const reg = id ? getRegistration(app, id) : undefined;
-      if (!reg || reg.webinar_id !== w.id || reg.location_id !== w.location_id) throw new HttpError(404, 'Dieser Link ist ungültig');
-      if (reg.status === 'cancelled') throw new HttpError(410, 'Diese Anmeldung wurde abgesagt');
+      if (!reg || reg.webinar_id !== w.id || reg.location_id !== w.location_id) throw new HttpError(404, "This link is invalid");
+      if (reg.status === 'cancelled') throw new HttpError(410, "This registration was cancelled");
       return { w, reg };
     };
     /** Pages answer a bad link with a page, not JSON. */
@@ -60,7 +60,7 @@ export const webinarPublicModule: Module = {
       try {
         return await fn();
       } catch (e) {
-        if (e instanceof HttpError) return noticePage(app, e.status === 410 ? 'Nicht mehr verfügbar' : 'Seite nicht gefunden', e.message, e.status);
+        if (e instanceof HttpError) return noticePage(app, e.status === 410 ? 'Nicht mehr verfügbar' : "Page not found", e.message, e.status);
         throw e;
       }
     };
@@ -90,7 +90,7 @@ export const webinarPublicModule: Module = {
           // The team's preview: allowed for drafts too, valid for a few hours, counts nothing.
           const w = getWebinar(app, { slug: ctx.params.slug });
           const pv = w && readPreviewToken(app.config.secret, w.id, p, Date.now());
-          if (!w || !pv) throw new HttpError(404, 'Dieser Vorschau-Link ist ungültig oder abgelaufen');
+          if (!w || !pv) throw new HttpError(404, "This preview link is invalid or has expired");
           return roomPage(app, w, roomConfig(app, w, undefined, 'preview', at, { token: p, previewOffset: pv.offset }), hls);
         }
         const t = String(ctx.query.get('t') ?? '');
@@ -163,35 +163,35 @@ export const webinarPublicModule: Module = {
       const p = ctx.query.get('p');
       if (p) {
         const found = getWebinar(app, { slug: ctx.params.slug });
-        if (!found || !readPreviewToken(app.config.secret, found.id, p, Date.now())) throw new HttpError(404, 'Ungültig');
+        if (!found || !readPreviewToken(app.config.secret, found.id, p, Date.now())) throw new HttpError(404, "Invalid");
         w = found;
       } else {
         const v = viewer(ctx.params.slug, ctx.query.get('t'));
         w = v.w;
         // The file is handed out while the session runs (or the recording is open) – not to the waiting room.
         const state = clockFor(w, v.reg, at).state;
-        if (!(state === 'running' || replayWindow(w, v.reg, at).available)) throw new HttpError(403, 'Das Video ist gerade nicht freigegeben');
+        if (!(state === 'running' || replayWindow(w, v.reg, at).available)) throw new HttpError(403, "The video is not available right now");
       }
       const v = w.video;
       if (v.type === 'upload') {
         const up = db.get<any>(`SELECT * FROM webinar_uploads WHERE id = ? AND webinar_id = ? AND location_id = ? AND status = 'complete'`, v.upload_id, w.id, w.location_id);
         const path = up && join(app.config.dataDir, 'webinars', up.file);
-        if (!up || !existsSync(path)) throw notFound('Video nicht gefunden');
+        if (!up || !existsSync(path)) throw notFound("Video not found");
         return stream(path, ctx, MIME[(/\.[a-z0-9]+$/.exec(up.file) ?? [''])[0]] ?? 'video/mp4');
       }
       if (v.type === 'studio_upload') {
         const up = db.get<any>(`SELECT * FROM video_uploads WHERE id = ? AND location_id = ? AND status IN ('complete', 'used')`, v.upload_id, w.location_id);
         const path = up && join(app.config.dataDir, 'video-studio', 'uploads', up.file);
-        if (!up || !existsSync(path)) throw notFound('Video nicht gefunden');
+        if (!up || !existsSync(path)) throw notFound("Video not found");
         return stream(path, ctx, MIME[(/\.[a-z0-9]+$/.exec(up.file) ?? [''])[0]] ?? 'video/mp4');
       }
       if (v.type === 'studio_clip') {
         const clip = db.get<any>(`SELECT * FROM video_clips WHERE id = ? AND location_id = ? AND status = 'ready'`, v.clip_id, w.location_id);
         const proxy = app.services.videoStudio?.proxy as ((path: string, ctx: Ctx) => Promise<RawResult>) | undefined;
-        if (!clip || !proxy) throw notFound('Video nicht gefunden');
+        if (!clip || !proxy) throw notFound("Video not found");
         return proxy(clip.video_path, ctx);
       }
-      throw notFound('Zu diesem Webinar gibt es keine Datei');
+      throw notFound("There is no file for this webinar");
     });
 
     // --- JSON for the pages ---------------------------------------------------------------------------------------
@@ -216,14 +216,14 @@ export const webinarPublicModule: Module = {
       // Hidden field only bots fill in: a polite "yes" and nothing stored.
       if (b._hp) return { ok: true, spam: true };
       const s = w.settings.registration;
-      if (b.consent !== true) throw bad('Bitte stimme der Verarbeitung deiner Angaben zu, um dich anzumelden');
-      const phone = str(b.phone, 'Telefon', { max: 40 });
-      if (s.phone_required && !phone) throw bad('Bitte gib deine Telefonnummer an');
+      if (b.consent !== true) throw bad("Please agree to the processing of your details to register");
+      const phone = str(b.phone, "Phone", { max: 40 });
+      if (s.phone_required && !phone) throw bad("Please give your phone number");
       const email = normalizeEmail(b.email);
       const r = registerContact(app, w, {
         email,
-        first_name: str(b.first_name, 'Vorname', { max: 100 }),
-        last_name: str(b.last_name, 'Nachname', { max: 100 }),
+        first_name: str(b.first_name, "First name", { max: 100 }),
+        last_name: str(b.last_name, "Last name", { max: 100 }),
         phone,
         session: str(b.session, 'Termin', { max: 40 }),
         tz: isValidTz(String(b.tz ?? '')) ? String(b.tz) : undefined,

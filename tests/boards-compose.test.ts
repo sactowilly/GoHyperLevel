@@ -166,7 +166,7 @@ describe('compose: bad and impossible requests', () => {
     say('Hologramm.', [op({ type: 'hologramm' })]);
     say('Dann eben eine Notiz.', [op({ type: 'notes', config_json: '{"text":"ok"}' })]);
     const r = await compose(null, { prompt: 'Zeig ein Hologramm' });
-    expect(r.data.proposal.changes[0].text).toContain('Notiz');
+    expect(r.data.proposal.changes[0].text).toContain("Note");
     expect(calls).toHaveLength(2);
     expect(calls[1].user).toContain('Dein letzter Vorschlag war nicht gültig');
     expect(calls[1].user).toContain('Unbekanntes Widget „hologramm“');
@@ -187,7 +187,7 @@ describe('compose: bad and impossible requests', () => {
     say('x', [op({ type: 'list', config_json: '{"limit":9999}' })]);
     const r = await compose(null, { prompt: 'Liste mit Magie' });
     expect(r.data.ok).toBe(false);
-    expect(r.data.errors[0]).toMatch(/zwischen 3 und 30/);
+    expect(r.data.errors[0]).toMatch(/between 3 and 30/i);
     expect(calls[1].user).toContain('unbekanntes Feld „magic“');
   });
 
@@ -241,7 +241,7 @@ describe('compose: who may ask and who may confirm', () => {
     t.app.db.run('UPDATE board_proposals SET expires_at = ? WHERE id = ?', new Date(Date.now() - 1000).toISOString(), p.id);
     const gone = await t.api.post(`/api/boards/${board.id}/proposals/${p.id}/apply`, {});
     expect(gone.status).toBe(409);
-    expect(gone.data.error).toMatch(/abgelaufen/);
+    expect(gone.data.error).toMatch(/expired/i);
     // a proposal that points at a widget which has been removed in the meantime
     say('Größer.', [op({ op: 'resize', id: board.spec.widgets[0].id, dw: 2 })]);
     const q = (await compose(null, { prompt: 'Kurve größer', preview: true })).data.proposal;

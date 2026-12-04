@@ -64,13 +64,13 @@ export const marktplatzModule: Module = {
     const { db, router } = app;
     const P = () => app.services.plugins as any;
     const user = (ctx: Ctx): User => {
-      if (!ctx.user) throw new HttpError(403, 'Der Marktplatz braucht eine Anmeldung (nicht einen API-Schlüssel).');
+      if (!ctx.user) throw new HttpError(403, "The marketplace needs a sign-in (not an API key).");
       return ctx.user;
     };
     const actor = (ctx: Ctx): User => ctx.user ?? { id: '', email: '', name: 'API-Schlüssel', role: 'member', locations: [ctx.locationId], permissions: null };
     /** Admin routes that act in a sub-account (AI budget, card of the plugin) need x-location-id like every other route. */
     const adminOnly = (ctx: Ctx) => {
-      if (ctx.user?.role !== 'admin') throw new HttpError(403, 'Nur für Admins');
+      if (ctx.user?.role !== 'admin') throw new HttpError(403, "Admins only");
     };
     const isTeam = (u: User) => u.role === 'admin' || !u.permissions || u.permissions.includes('settings');
     const loc = (id: string) => app.location(id);
@@ -138,7 +138,7 @@ export const marktplatzModule: Module = {
     router.get('/api/marktplatz/:id', 'location', (ctx) => {
       const u = actor(ctx);
       const p = getPlugin(app, ctx.params.id);
-      if (!p || p.scope !== 'marketplace' || !p.market_version_id) throw notFound('Plugin nicht gefunden');
+      if (!p || p.scope !== 'marketplace' || !p.market_version_id) throw notFound("Plugin not found");
       const mv = getVersion(app, p.market_version_id)!;
       const changelog = versionsOf(app, p.id)
         .filter((v) => v.status === 'checked' && v.created_at <= mv.created_at)
@@ -165,18 +165,18 @@ export const marktplatzModule: Module = {
       requirePro(app, 'marktplatz');
       const u = user(ctx);
       const p = getPlugin(app, ctx.params.id);
-      if (!p || p.scope !== 'marketplace' || !p.market_version_id || p.status !== 'active') throw notFound('Plugin nicht gefunden');
+      if (!p || p.scope !== 'marketplace' || !p.market_version_id || p.status !== 'active') throw notFound("Plugin not found");
       const v = getVersion(app, p.market_version_id)!;
       const scope = ctx.body?.scope === 'private' ? 'private' : 'location';
-      if (scope === 'location' && !isTeam(u)) throw new HttpError(403, 'Für den ganzen Sub-Account brauchst du das Recht „Einstellungen“ – du kannst es auch nur für dich installieren.');
+      if (scope === 'location' && !isTeam(u)) throw new HttpError(403, "For the whole sub-account you need the “Settings” permission; you can also install it just for yourself.");
       // The consent screen: the install lists exactly the permissions the plugin asks for.
-      if (!consentMatches(ctx.body?.consent, v.manifest.scopes)) throw bad('Bitte bestätige die Berechtigungen, die das Plugin anfragt.');
+      if (!consentMatches(ctx.body?.consent, v.manifest.scopes)) throw bad("Please confirm the permissions the plugin asks for.");
       const m = v.manifest;
       const policy = loadPolicy(app);
-      if ((m.entries.actions?.length || m.entries.jobs?.length) && policy.server_logic === 'off') throw new HttpError(409, 'Server-Logik ist laut Richtlinie ausgeschaltet – dieses Plugin braucht sie.');
-      if (m.server?.mode === 'script' && (policy.server_logic === 'declarative' || !(await probeSandbox()).ok)) throw new HttpError(409, 'Dieses Plugin braucht die Skript-Sandbox, die hier nicht verfügbar oder ausgeschaltet ist.');
+      if ((m.entries.actions?.length || m.entries.jobs?.length) && policy.server_logic === 'off') throw new HttpError(409, "Server logic is turned off by policy; this plugin needs it.");
+      if (m.server?.mode === 'script' && (policy.server_logic === 'declarative' || !(await probeSandbox()).ok)) throw new HttpError(409, "This plugin needs the script sandbox, which is not available or turned off here.");
       const hosts = m.externalHosts ?? [];
-      if (hosts.some((h) => !policy.allowed_hosts.includes(h))) throw new HttpError(409, `Das Plugin nutzt externe Hosts, die ein Admin noch nicht freigegeben hat: ${hosts.filter((h) => !policy.allowed_hosts.includes(h)).join(', ')}.`);
+      if (hosts.some((h) => !policy.allowed_hosts.includes(h))) throw new HttpError(409, `The plugin uses external hosts that an admin has not approved yet: ${hosts.filter((h) => !policy.allowed_hosts.includes(h)).join(', ')}.`);
       upsertInstall(app, { pluginId: p.id, locationId: ctx.locationId, userId: scope === 'private' ? u.id : null, versionId: v.id, consent: v.manifest.scopes, by: u.id });
       return card(p, u, ctx.locationId);
     });
@@ -184,14 +184,14 @@ export const marktplatzModule: Module = {
       requirePro(app, 'marktplatz');
       const u = user(ctx);
       const p = getPlugin(app, ctx.params.id);
-      if (!p || p.scope !== 'marketplace' || !p.market_version_id) throw notFound('Plugin nicht gefunden');
+      if (!p || p.scope !== 'marketplace' || !p.market_version_id) throw notFound("Plugin not found");
       const v = getVersion(app, p.market_version_id)!;
       const rows = installRows(p.id, ctx.locationId, u).filter((i) => (i.user_id === null ? isTeam(u) : i.user_id === u.id));
-      if (!rows.length) throw notFound('Das Plugin ist hier nicht installiert.');
+      if (!rows.length) throw notFound("The plugin is not installed here.");
       for (const i of rows) {
         const added = newScopes(i.consent_scopes, v.manifest.scopes);
         // New permissions need a new consent; unchanged ones update without asking again.
-        if (added.length && !consentMatches(ctx.body?.consent, v.manifest.scopes)) throw bad('Die neue Version fragt zusätzliche Berechtigungen an – bitte bestätigen.');
+        if (added.length && !consentMatches(ctx.body?.consent, v.manifest.scopes)) throw bad("The new version asks for additional permissions; please confirm.");
         upsertInstall(app, { pluginId: p.id, locationId: ctx.locationId, userId: i.user_id, versionId: v.id, enabled: i.enabled === 1, consent: v.manifest.scopes, by: u.id });
       }
       return card(p, u, ctx.locationId);
@@ -202,23 +202,23 @@ export const marktplatzModule: Module = {
     // the rating (with the votes of the wish) is what the admin sees before publishing.
     const reviewable = (u: User, locationId: string, id: string): PluginRow => {
       const p = getPlugin(app, id);
-      if (!p) throw notFound('Plugin nicht gefunden');
+      if (!p) throw notFound("Plugin not found");
       if (p.scope === 'marketplace' || u.role === 'admin' || installRows(p.id, locationId, u).length || canManage(u, p)) return p;
-      throw notFound('Plugin nicht gefunden');
+      throw notFound("Plugin not found");
     };
     router.get('/api/marktplatz/:id/reviews', 'location', (ctx) => {
       const u = user(ctx);
       const p = reviewable(u, ctx.locationId, ctx.params.id);
       const rows = db.all<any>('SELECT r.*, u.name AS user_name FROM plugin_reviews r LEFT JOIN users u ON u.id = r.user_id WHERE r.plugin_id = ? ORDER BY r.updated_at DESC LIMIT 100', p.id);
       // Like the wish list: names and sub-accounts only for the agency.
-      return rows.map((r) => ({ id: r.id, rating: r.rating, body: r.body, mine: r.user_id === u.id, author: u.role === 'admin' ? `${r.user_name ?? ''} (${loc(r.location_id)?.name ?? ''})` : r.user_id === u.id ? 'Du' : '', created_at: r.created_at, updated_at: r.updated_at }));
+      return rows.map((r) => ({ id: r.id, rating: r.rating, body: r.body, mine: r.user_id === u.id, author: u.role === 'admin' ? `${r.user_name ?? ''} (${loc(r.location_id)?.name ?? ''})` : r.user_id === u.id ? 'You' : '', created_at: r.created_at, updated_at: r.updated_at }));
     });
     router.put('/api/marktplatz/:id/reviews', 'location', (ctx) => {
       const u = user(ctx);
       const p = reviewable(u, ctx.locationId, ctx.params.id);
-      if (!installRows(p.id, ctx.locationId, u).length) throw new HttpError(403, 'Bewerten kann nur, wer das Plugin installiert hat.');
+      if (!installRows(p.id, ctx.locationId, u).length) throw new HttpError(403, "Only people who installed the plugin can rate it.");
       const rating = Math.round(Number(ctx.body?.rating));
-      if (!(rating >= 1 && rating <= 5)) throw bad('Bewertung: 1 bis 5 Sterne.');
+      if (!(rating >= 1 && rating <= 5)) throw bad("Rating: 1 to 5 stars.");
       const body = str(ctx.body?.body, 'Text', { max: 1000 });
       db.run('INSERT INTO plugin_reviews (id, plugin_id, location_id, user_id, rating, body, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT(plugin_id, user_id) DO UPDATE SET rating = excluded.rating, body = excluded.body, location_id = excluded.location_id, updated_at = excluded.updated_at', newId(), p.id, ctx.locationId, u.id, rating, body, now(), now());
       return { ok: true, health: healthOf(app, p.id) };
@@ -235,17 +235,17 @@ export const marktplatzModule: Module = {
     router.get('/api/marktplatz/:id/screenshots/:mid', 'user', (ctx) => {
       const u = user(ctx);
       const p = getPlugin(app, ctx.params.id);
-      if (!p || !(p.scope === 'marketplace' || canManage(u, p))) throw notFound('Bild nicht gefunden');
+      if (!p || !(p.scope === 'marketplace' || canManage(u, p))) throw notFound("Image not found");
       const m = db.get<{ mime: string; data: Uint8Array }>('SELECT mime, data FROM plugin_media WHERE id = ? AND plugin_id = ?', ctx.params.mid, p.id);
-      if (!m) throw notFound('Bild nicht gefunden');
+      if (!m) throw notFound("Image not found");
       return { __raw: true, status: 200, headers: { 'content-type': m.mime, 'cache-control': 'private, max-age=3600', 'x-content-type-options': 'nosniff', 'content-security-policy': "default-src 'none'; img-src 'self'; style-src 'unsafe-inline'" }, body: Buffer.from(m.data) };
     });
     router.post('/api/marktplatz/:id/screenshots', 'location', (ctx) => {
       const u = user(ctx);
       const p = getPlugin(app, ctx.params.id);
-      if (!p || !canManage(u, p)) throw notFound('Plugin nicht gefunden');
+      if (!p || !canManage(u, p)) throw notFound("Plugin not found");
       const img = parseScreenshot(ctx.body?.image, 400_000);
-      if (db.get<{ n: number }>('SELECT COUNT(*) AS n FROM plugin_media WHERE plugin_id = ? AND auto = 0', p.id)!.n >= 4) throw bad('Höchstens vier eigene Bilder je Plugin.');
+      if (db.get<{ n: number }>('SELECT COUNT(*) AS n FROM plugin_media WHERE plugin_id = ? AND auto = 0', p.id)!.n >= 4) throw bad("At most four own images per plugin.");
       const id = newId();
       db.insert('plugin_media', { id, plugin_id: p.id, mime: img.mime, size: img.buf.length, data: img.buf, auto: 0, created_at: now() });
       return { id, url: `/api/marktplatz/${p.id}/screenshots/${id}` };
@@ -253,7 +253,7 @@ export const marktplatzModule: Module = {
     router.delete('/api/marktplatz/:id/screenshots/:mid', 'location', (ctx) => {
       const u = user(ctx);
       const p = getPlugin(app, ctx.params.id);
-      if (!p || !canManage(u, p)) throw notFound('Plugin nicht gefunden');
+      if (!p || !canManage(u, p)) throw notFound("Plugin not found");
       db.run('DELETE FROM plugin_media WHERE id = ? AND plugin_id = ?', ctx.params.mid, p.id);
       return { ok: true };
     });
@@ -274,8 +274,8 @@ export const marktplatzModule: Module = {
     };
     router.post('/api/marktplatz/:id/screenshots/auto', 'admin', async (ctx) => {
       const p = getPlugin(app, ctx.params.id);
-      if (!p) throw notFound('Plugin nicht gefunden');
-      if (!(await autoShot(p))) throw new HttpError(409, 'Automatische Bilder sind nicht eingerichtet (PGHL_PLUGIN_SCREENSHOTS=1 und PGHL_CHROMIUM) oder die Aufnahme ist fehlgeschlagen – lade ein Bild hoch oder nutze die Live-Vorschau.');
+      if (!p) throw notFound("Plugin not found");
+      if (!(await autoShot(p))) throw new HttpError(409, "Automatic images are not set up (PGHL_PLUGIN_SCREENSHOTS=1 and PGHL_CHROMIUM) or the capture failed; upload an image or use the live preview.");
       return { ok: true, screenshots: shots(p.id) };
     });
 
@@ -284,14 +284,14 @@ export const marktplatzModule: Module = {
     type RunResult = { text: string; model?: string; usage?: any; costMicros?: number; effort?: EffortPlan };
     const aiRunner = () => app.services.aiRun as ((i: Record<string, unknown>) => Promise<RunResult>) | undefined;
     const aiProblem = (locationId: string, what: string) => {
-      const problem = (app.services.aiReady?.(locationId) as string | null | undefined) ?? (aiRunner() ? null : 'Die KI ist nicht eingerichtet.');
-      if (problem) throw new HttpError(409, `${what} braucht die KI: ${problem}`);
+      const problem = (app.services.aiReady?.(locationId) as string | null | undefined) ?? (aiRunner() ? null : "AI is not set up.");
+      if (problem) throw new HttpError(409, `${what} needs the AI: ${problem}`);
       const over = budgetProblem(app, loadPolicy(app), locationId, 0);
       if (over) throw new HttpError(409, over);
     };
     const checkedVersion = (p: PluginRow, id: unknown) => {
       const v = getVersion(app, String(id ?? '') || p.active_version_id);
-      if (!v || v.plugin_id !== p.id || v.status !== 'checked') throw bad('Geprüft werden kann nur eine Version, die die automatische Prüfung bestanden hat.');
+      if (!v || v.plugin_id !== p.id || v.status !== 'checked') throw bad("Only a version that passed the automatic check can be reviewed.");
       return v;
     };
     /** One AI review (the checklist), merged with what the program finds out by itself, stored with model and Denkstufe. */
@@ -301,7 +301,7 @@ export const marktplatzModule: Module = {
       const auto = autoChecks(files, verification);
       const r = await aiRunner()!({ locationId: ctx.locationId, purpose, system: [{ text: REVIEW_SYSTEM, cache: true }], user: reviewUser({ ...files, staticReport: verification.ok ? 'Alle automatischen Prüfungen bestanden.' : verificationText(verification) }), schema: REVIEW_SCHEMA, maxTokens: 3000, timeoutMs: 180_000, userId: ctx.user!.id });
       const parsed = parseReview(r.text);
-      if (!parsed.ok) throw new HttpError(502, `Die KI hat keine brauchbare Prüfung geliefert (${parsed.error}).`);
+      if (!parsed.ok) throw new HttpError(502, `The AI did not return a usable review (${parsed.error}).`);
       const merged: Review = mergeReview(parsed.value, auto);
       const id = newId();
       const effort = r.effort ? { requested: r.effort.requested, applied: r.effort.applied, label: r.effort.applied ? EFFORT_LABELS[r.effort.applied] : '', note: r.effort.note } : null;
@@ -311,7 +311,7 @@ export const marktplatzModule: Module = {
     router.post('/api/marktplatz/:id/security-review', 'location', async (ctx) => {
       adminOnly(ctx);
       const p = getPlugin(app, ctx.params.id);
-      if (!p) throw notFound('Plugin nicht gefunden');
+      if (!p) throw notFound("Plugin not found");
       const v = checkedVersion(p, ctx.body?.version_id);
       aiProblem(ctx.locationId, 'Die Sicherheitsprüfung');
       // Only a top model judges code – the same gate as for writing it.
@@ -330,7 +330,7 @@ export const marktplatzModule: Module = {
     router.get('/api/marktplatz/:id/publish-check', 'location', (ctx) => {
       adminOnly(ctx);
       const p = getPlugin(app, ctx.params.id);
-      if (!p) throw notFound('Plugin nicht gefunden');
+      if (!p) throw notFound("Plugin not found");
       return checkState(p, ctx.locationId, ctx.user!, String(ctx.query.get('version_id') ?? ''));
     });
     /** Pro: the same checklist answered independently by a different top model. */
@@ -338,9 +338,9 @@ export const marktplatzModule: Module = {
       adminOnly(ctx);
       requirePro(app, 'second_opinion');
       const p = getPlugin(app, ctx.params.id);
-      if (!p) throw notFound('Plugin nicht gefunden');
+      if (!p) throw notFound("Plugin not found");
       const v = checkedVersion(p, ctx.body?.version_id);
-      if (!db.get(`SELECT 1 FROM plugin_security_reviews WHERE version_id = ? AND kind = 'review'`, v.id)) throw new HttpError(409, 'Zuerst die Sicherheitsprüfung durchführen – die Zweitmeinung kommt danach.');
+      if (!db.get(`SELECT 1 FROM plugin_security_reviews WHERE version_id = ? AND kind = 'review'`, v.id)) throw new HttpError(409, "Run the security check first; the second opinion comes after that.");
       const st = secondState(app, ctx.locationId, v, ctx.user);
       if (!st.available) throw new HttpError(409, st.reason);
       aiProblem(ctx.locationId, 'Die Zweitmeinung');
@@ -352,20 +352,20 @@ export const marktplatzModule: Module = {
       adminOnly(ctx);
       requirePro(app, 'marktplatz');
       const p = getPlugin(app, ctx.params.id);
-      if (!p) throw notFound('Plugin nicht gefunden');
-      if (p.status !== 'active') throw bad('Ein abgeschaltetes Plugin lässt sich nicht veröffentlichen.');
+      if (!p) throw notFound("Plugin not found");
+      if (p.status !== 'active') throw bad("A disabled plugin cannot be published.");
       const rev = db.get<any>('SELECT * FROM plugin_security_reviews WHERE id = ? AND plugin_id = ?', String(ctx.body?.review_id ?? ''), p.id);
-      if (!rev) throw new HttpError(409, 'Zuerst die Sicherheitsprüfung durchführen.');
+      if (!rev) throw new HttpError(409, "Run the security check first.");
       const v = getVersion(app, rev.version_id);
-      if (!v || v.status !== 'checked') throw bad('Diese Version ist nicht mehr gültig.');
-      if (rev.verdict === 'fail') throw new HttpError(409, 'Die Sicherheitsprüfung ist durchgefallen – das Plugin wird nicht veröffentlicht.');
+      if (!v || v.status !== 'checked') throw bad("This version is no longer valid.");
+      if (rev.verdict === 'fail') throw new HttpError(409, "The security check failed; the plugin will not be published.");
       // The second opinion (another top model) counts when it exists, and is required when Pro, a second model and the policy say so.
       const st = secondState(app, ctx.locationId, v, ctx.user);
       const second = db.get<any>(`SELECT * FROM plugin_security_reviews WHERE version_id = ? AND kind = 'second_opinion' ORDER BY created_at DESC LIMIT 1`, v.id);
-      if (st.required && st.available && !second) throw new HttpError(409, 'Vor dem Veröffentlichen fehlt die Zweitmeinung eines anderen Spitzenmodells – bitte zuerst einholen (Richtlinie).');
-      if (second?.verdict === 'fail') throw new HttpError(409, 'Die Zweitmeinung ist durchgefallen – das Plugin wird nicht veröffentlicht.');
-      if (ctx.body?.approve !== true) throw bad(`Bitte bestätige die Veröffentlichung im ${NAMES.marktplatz} (approve).`);
-      if ((rev.verdict === 'warn' || second?.verdict === 'warn') && ctx.body?.accept_warnings !== true) throw bad('Die Prüfung hat Hinweise – bitte bestätigen, dass du sie gelesen hast (accept_warnings).');
+      if (st.required && st.available && !second) throw new HttpError(409, "Before publishing, the second opinion of another top model is missing; please get it first (policy).");
+      if (second?.verdict === 'fail') throw new HttpError(409, "The second opinion failed; the plugin will not be published.");
+      if (ctx.body?.approve !== true) throw bad(`Please confirm publishing in the ${NAMES.marktplatz} (approve).`);
+      if ((rev.verdict === 'warn' || second?.verdict === 'warn') && ctx.body?.accept_warnings !== true) throw bad("The check has notes; please confirm that you have read them (accept_warnings).");
       // A review belongs to the exact content: edited code needs a new one.
       db.run(`UPDATE plugins SET scope = 'marketplace', market_version_id = ?, published_at = COALESCE(published_at, ?), published_by = ?, name = ?, icon = ?, description = ?, category = ?, updated_at = ? WHERE id = ?`, v.id, now(), ctx.user!.id, v.manifest.name, v.manifest.icon, v.manifest.description, v.manifest.category, now(), p.id);
       void autoShot(getPlugin(app, p.id)!).catch(() => false);
@@ -376,7 +376,7 @@ export const marktplatzModule: Module = {
     });
     router.post('/api/marktplatz/:id/unpublish', 'admin', (ctx) => {
       const p = getPlugin(app, ctx.params.id);
-      if (!p || p.scope !== 'marketplace') throw notFound('Plugin nicht gefunden');
+      if (!p || p.scope !== 'marketplace') throw notFound("Plugin not found");
       const hasLocal = db.get('SELECT 1 FROM plugin_installs WHERE plugin_id = ? AND user_id IS NULL', p.id);
       db.run(`UPDATE plugins SET scope = ?, market_version_id = NULL, updated_at = ? WHERE id = ?`, hasLocal ? 'location' : 'private', now(), p.id);
       return { ok: true };

@@ -57,7 +57,7 @@ export const PROTECTED_CONTACT_KEYS = ['assigned_to'] as const;
 export const isProtectedContactKey = (name: string) => (PROTECTED_CONTACT_KEYS as readonly string[]).includes(name);
 /** Save check of the contact targets: throws a German message for a field that writes to a protected contact column. */
 export function checkContactFields(fields: FormField[]): void {
-  for (const f of fields) if (isProtectedContactKey(f.name)) throw bad(`„${f.label || f.name}“: Kontakt-Feld „${f.name}“ ist geschützt – ein Formular kann es nicht setzen`);
+  for (const f of fields) if (isProtectedContactKey(f.name)) throw bad(`“${f.label || f.name}”: the contact field “${f.name}” is protected; a form cannot set it`);
 }
 
 /** Named on purpose so a refusal can say why. */
@@ -66,7 +66,7 @@ const PROTECTED = ['id', 'location_id', 'owner_id', 'assigned_to', 'lifecycle_st
 const NO_FORM_TYPES = ['user', 'file'];
 /** Field types without an answer that could go anywhere. */
 const NO_ANSWER = ['heading', 'page_break', 'payment', 'file', 'signature'];
-const TARGET_LABEL: Record<MapTarget, string> = { company: 'Firma', opportunity: 'Deal', object: 'Objekt' };
+const TARGET_LABEL: Record<MapTarget, string> = { company: "Company", opportunity: 'Deal', object: 'Objekt' };
 
 const schema = (app: App): ObjectSchema => app.services.objectSchema;
 const assoc = (app: App): AssociationsService => app.services.associations;
@@ -79,14 +79,14 @@ function resolveKey(app: App, loc: string, target: MapTarget, key: string, objec
     if (!t) return 'das Objekt gibt es in diesem Sub-Account nicht';
     const def = schema(app).defs(loc, t.key).find((d) => d.key === key);
     if (!def) return `die Eigenschaft „${key}“ gibt es bei ${t.singular} nicht`;
-    if (NO_FORM_TYPES.includes(def.type)) return `„${def.label}“ (${def.type === 'user' ? 'Nutzer' : 'Datei'}) kann ein Formular nicht setzen`;
+    if (NO_FORM_TYPES.includes(def.type)) return `„${def.label}“ (${def.type === 'user' ? 'Nutzer' : "File"}) kann ein Formular nicht setzen`;
     return { def, label: `${t.singular}: ${def.label}` };
   }
   const obj = target;
   if (key.startsWith('custom.')) {
     const def = schema(app).defs(loc, obj).find((d) => d.key === key.slice(7));
     if (!def) return `die Eigenschaft „${key.slice(7)}“ gibt es nicht`;
-    if (NO_FORM_TYPES.includes(def.type)) return `„${def.label}“ (${def.type === 'user' ? 'Nutzer' : 'Datei'}) kann ein Formular nicht setzen`;
+    if (NO_FORM_TYPES.includes(def.type)) return `„${def.label}“ (${def.type === 'user' ? 'Nutzer' : "File"}) kann ein Formular nicht setzen`;
     return { def, label: `${TARGET_LABEL[target]}: ${def.label}` };
   }
   const allowed: readonly string[] = target === 'company' ? COMPANY_KEYS : DEAL_KEYS;
@@ -101,7 +101,7 @@ function resolveKey(app: App, loc: string, target: MapTarget, key: string, objec
 export function cleanMapping(app: App, loc: string, input: any, fields: FormField[], opts: { lenient?: boolean; legacyPipeline?: string; legacyStage?: string } = {}): FormMapping | undefined {
   if (!input || typeof input !== 'object') return undefined;
   const fail = (msg: string) => {
-    if (!opts.lenient) throw bad(`Zuordnung: ${msg}`);
+    if (!opts.lenient) throw bad(`Assignment: ${msg}`);
   };
   const byId = new Map(fields.map((f) => [f.id, f]));
   const out: FormMapping = { fields: {} };
@@ -164,7 +164,7 @@ export function cleanMapping(app: App, loc: string, input: any, fields: FormFiel
       for (const d of schema(app).defs(loc, obj)) if (d.required && !mapped.includes(d.key)) fail(`${what}: die Pflicht-Eigenschaft „${d.label}“ fehlt in der Zuordnung`);
     };
     const keysOf = (target: MapTarget, object?: string) => Object.values(out.fields).filter((m) => m.target === target && m.object === object).map((m) => (target === 'object' ? m.key : m.key.replace(/^custom\./, '')));
-    if (list.some((m) => m.target === 'company')) need('company', keysOf('company'), 'Firma');
+    if (list.some((m) => m.target === 'company')) need('company', keysOf('company'), "Company");
     if (out.deal) need('opportunity', keysOf('opportunity'), 'Deal');
     for (const o of objs) need(o, keysOf('object', o), objectType(app, loc, o)?.singular ?? o);
   }
@@ -221,7 +221,7 @@ function germanNumber(v: unknown): number {
   // German notation: 1.500,50 and 1.500 (dots group thousands)
   if (s.includes(',') || /^-?\d{1,3}(\.\d{3})+$/.test(s)) s = s.replace(/\./g, '').replace(',', '.');
   const n = Number(s);
-  if (!Number.isFinite(n)) throw bad('Bitte eine Zahl angeben');
+  if (!Number.isFinite(n)) throw bad("Please enter a number");
   return n;
 }
 
@@ -318,7 +318,7 @@ export function applySubmission(app: App, form: any, plan: Plan, contactId: stri
   };
   if (p.company && (Object.keys(p.company.std).length || Object.keys(p.company.custom).length)) {
     const c = p.company;
-    attempt('Firma', () => {
+    attempt("Company", () => {
       const prim = assoc(app).primary(loc, contact, 'company');
       let cur = prim ? getCompany(app, loc, prim) : undefined;
       const dom = companyDomain(c.std.domain || c.std.website || '');
@@ -339,7 +339,7 @@ export function applySubmission(app: App, form: any, plan: Plan, contactId: stri
     const cfg = m.deal;
     attempt('Deal', () => {
       const pipe = getPipeline(app, loc, cfg.pipeline_id);
-      if (!pipe) throw new Error('Pipeline nicht gefunden');
+      if (!pipe) throw new Error("Pipeline not found");
       const open =
         cfg.mode === 'open' ? app.db.get('SELECT * FROM opportunities WHERE location_id = ? AND contact_id = ? AND pipeline_id = ? AND status = ? ORDER BY updated_at DESC LIMIT 1', loc, contactId, pipe.id, 'open') : undefined;
       let opp: any;
@@ -374,7 +374,7 @@ export function applySubmission(app: App, form: any, plan: Plan, contactId: stri
   for (const [key, props] of Object.entries(p.objects)) {
     attempt(key, () => {
       const t = objectType(app, loc, key);
-      if (!t || t.key !== key) throw new Error('Objekt nicht gefunden');
+      if (!t || t.key !== key) throw new Error("Object not found");
       const mode = m.objects?.[key]?.mode ?? 'new';
       const linked = new Set(assoc(app).ids(loc, contact, t.key));
       // A unique value that already exists: the record is updated only when it belongs to this contact.
@@ -383,7 +383,7 @@ export function applySubmission(app: App, form: any, plan: Plan, contactId: stri
         const v = props[d.key];
         if (isEmpty(v)) continue;
         const hit = app.db.get(`SELECT id FROM object_records WHERE type_id = ? AND lower(CAST(json_extract(properties, '$.${d.key}') AS TEXT)) = lower(?) LIMIT 1`, t.id, String(v).trim());
-        if (hit && !linked.has(hit.id)) throw new Error(`„${d.label}“ „${String(v).slice(0, 60)}“ gehört zu einem anderen Datensatz – nicht geändert`);
+        if (hit && !linked.has(hit.id)) throw new Error(`“${d.label}” “${String(v).slice(0, 60)}” belongs to another record; not changed`);
         if (hit) target = getRecord(app, loc, t.id, hit.id);
       }
       if (!target && mode === 'linked' && linked.size) {

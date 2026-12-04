@@ -1,5 +1,3 @@
-**English** · [Deutsch](ai-assistant.de.md)
-
 # AI assistant (Conversation AI)
 
 Every sub-account can get its own AI assistant based on **Claude** (Anthropic) or **OpenAI** (GPT) ([AI provider](#ai-provider-anthropic-or-openai)). It writes reply suggestions and summaries in the inbox, answers the website chat itself if you want, creates reply drafts for incoming e-mails, and is available in workflows and through MCP. The costs run through the customer's Anthropic account (own API key) and are capped per month.

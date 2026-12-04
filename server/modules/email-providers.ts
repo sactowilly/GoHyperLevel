@@ -34,7 +34,7 @@ export const emailProvidersModule: Module = {
     const fetcher = () => channelFetch(app);
     const snsCerts = new Map<string, string>();
     const providerOf = (ctx: Ctx): MailProvider => {
-      if (!isMailProvider(ctx.params.provider)) throw notFound('Unbekannter Anbieter');
+      if (!isMailProvider(ctx.params.provider)) throw notFound("Unknown provider");
       return ctx.params.provider;
     };
     const hookUrl = (p: MailProvider, a: ChannelAccount | undefined, loc: string) => (a ? `${app.baseUrl()}/hooks/mail/${p}/${loc}/${a.hook_key}` : '');
@@ -80,7 +80,7 @@ export const emailProvidersModule: Module = {
         if (b[f.key] === null) secrets[f.key] = null;
         else if (b[f.key] !== undefined && b[f.key] !== '' && b[f.key] !== '••••••') {
           const v = str(b[f.key], f.label, { max: 300 }).replace(/\s+/g, '');
-          if (f.pattern && !f.pattern.test(v)) throw bad(`${f.label} sieht ungültig aus${f.hint ? ` (${f.hint})` : ''}`);
+          if (f.pattern && !f.pattern.test(v)) throw bad(`${f.label} looks invalid${f.hint ? ` (${f.hint})` : ''}`);
           secrets[f.key] = v;
         }
       }
@@ -88,22 +88,22 @@ export const emailProvidersModule: Module = {
       for (const f of spec.config) {
         if (b[f.key] === undefined) continue;
         const v = str(b[f.key], f.label, { max: 300 });
-        if (f.options && !f.options.some(([k]) => k === v)) throw bad(`${f.label}: unbekannte Auswahl`);
-        if (v && f.pattern && !f.pattern.test(v)) throw bad(`${f.label} sieht ungültig aus${f.hint ? ` (z. B. ${f.hint})` : ''}`);
+        if (f.options && !f.options.some(([k]) => k === v)) throw bad(`${f.label}: unknown choice`);
+        if (v && f.pattern && !f.pattern.test(v)) throw bad(`${f.label} looks invalid${f.hint ? ` (z. B. ${f.hint})` : ''}`);
         config[f.key] = v;
       }
       const from: Record<string, string> = {};
       for (const k of ['fromName', 'fromEmail', 'replyTo'] as const) {
         if (b[k] === undefined) continue;
-        const v = str(b[k], k === 'fromName' ? 'Absendername' : k === 'fromEmail' ? 'Absender-E-Mail' : 'Antwort an', { max: 200 });
-        if (v && k !== 'fromName' && !EMAIL.test(v)) throw bad(`${k === 'fromEmail' ? 'Absender-E-Mail' : 'Antwort an'}: keine gültige E-Mail-Adresse`);
+        const v = str(b[k], k === 'fromName' ? "Sender name" : k === 'fromEmail' ? "Sender email" : "Reply to", { max: 200 });
+        if (v && k !== 'fromName' && !EMAIL.test(v)) throw bad(`${k === 'fromEmail' ? "Sender email" : "Reply to"}: not a valid email address`);
         from[k] = v;
       }
       const a = saveAccount(app, ctx.locationId, chan(p), { config, secrets, regenerateKey: !!b.regenerate_webhook });
       if (b.activate) {
-        if (!mailConfigured(p, a)) throw bad(`${spec.label}: bitte alle Pflichtfelder ausfüllen`);
+        if (!mailConfigured(p, a)) throw bad(`${spec.label}: please fill in all required fields`);
         const fromEmail = from.fromEmail ?? settingsOf(ctx.locationId).email?.fromEmail;
-        if (!fromEmail) throw bad('Absender-E-Mail fehlt – sie muss beim Anbieter bestätigt sein');
+        if (!fromEmail) throw bad("Sender email is missing; it must be confirmed with the provider");
         writeEmailSettings(ctx.locationId, { ...from, provider: p });
       } else if (Object.keys(from).length) writeEmailSettings(ctx.locationId, from);
       return out(p, ctx.locationId, a);
@@ -119,7 +119,7 @@ export const emailProvidersModule: Module = {
     router.post('/api/settings/channels/mail/:provider/test', 'location', async (ctx) => {
       const p = providerOf(ctx);
       const a = getAccount(app, ctx.locationId, chan(p));
-      if (!mailConfigured(p, a)) throw bad(`${MAIL_PROVIDERS[p].label} ist noch nicht vollständig eingerichtet`);
+      if (!mailConfigured(p, a)) throw bad(`${MAIL_PROVIDERS[p].label} is not fully set up yet`);
       try {
         const info = await testMail(p, mailCreds(a), fetcher());
         noteError(app, ctx.locationId, chan(p), null);
@@ -132,10 +132,10 @@ export const emailProvidersModule: Module = {
     // --- sending: plugs into deliverEmail ---------------------------------------------------------
     const transport = (p: MailProvider) => async (loc: LocationRow, mail: OutMail) => {
       const a = getAccount(app, loc.id, chan(p));
-      if (!mailConfigured(p, a)) throw new Error(`${MAIL_PROVIDERS[p].label} ist nicht eingerichtet (${SETTINGS})`);
+      if (!mailConfigured(p, a)) throw new Error(`${MAIL_PROVIDERS[p].label} is not set up (${SETTINGS})`);
       const cfg = loc.settings.email ?? {};
       const fromEmail = String(cfg.fromEmail ?? '').trim();
-      if (!fromEmail) throw new Error(`Absender-E-Mail fehlt (${SETTINGS})`);
+      if (!fromEmail) throw new Error(`Sender email is missing (${SETTINGS})`);
       const r = await sendMail(p, mailCreds(a), { fromEmail, fromName: mail.fromName || cfg.fromName, to: mail.to, subject: mail.subject, html: mail.html, text: mail.text, replyTo: mail.replyTo || cfg.replyTo || undefined, ...(mail.headers ? { headers: mail.headers } : {}) }, fetcher());
       return { status: 'sent' as const, providerId: r.providerId || undefined };
     };
@@ -181,7 +181,7 @@ export const emailProvidersModule: Module = {
       try {
         switch (p) {
           case 'resend': {
-            if (a.secrets.webhook_secret && !verifySvix(ctx.rawBody, header(ctx.req.headers, 'svix-id'), header(ctx.req.headers, 'svix-timestamp'), header(ctx.req.headers, 'svix-signature'), a.secrets.webhook_secret)) throw new HttpError(401, 'Signatur ungültig');
+            if (a.secrets.webhook_secret && !verifySvix(ctx.rawBody, header(ctx.req.headers, 'svix-id'), header(ctx.req.headers, 'svix-timestamp'), header(ctx.req.headers, 'svix-signature'), a.secrets.webhook_secret)) throw new HttpError(401, "Invalid signature");
             w = parseResend(body);
             const id = header(ctx.req.headers, 'svix-id');
             if (id) w.events = w.events.map((e) => ({ ...e, eventId: id }));
@@ -190,23 +190,23 @@ export const emailProvidersModule: Module = {
           case 'mailgun': {
             const sig = body['event-data'] ? body.signature : { timestamp: body.timestamp, token: body.token, signature: body.signature };
             if (a.secrets.webhook_signing_key) {
-              if (!verifyMailgun(sig, a.secrets.webhook_signing_key)) throw new HttpError(401, 'Signatur ungültig');
+              if (!verifyMailgun(sig, a.secrets.webhook_signing_key)) throw new HttpError(401, "Invalid signature");
               if (!mark(`tok:${String(sig?.token ?? '')}`)) return { ok: true, duplicate: true };
             }
             w = parseMailgun(body);
             break;
           }
           case 'ses': {
-            if (typeof body.Message !== 'string' || !(await verifySns(body, fetcher(), snsCerts))) throw new HttpError(401, 'SNS-Signatur ungültig');
-            if (a.config.topic_arn && body.TopicArn !== a.config.topic_arn) throw new HttpError(403, 'Unbekanntes SNS-Topic');
+            if (typeof body.Message !== 'string' || !(await verifySns(body, fetcher(), snsCerts))) throw new HttpError(401, "Invalid SNS signature");
+            if (a.config.topic_arn && body.TopicArn !== a.config.topic_arn) throw new HttpError(403, "Unknown SNS topic");
             if (body.Type === 'SubscriptionConfirmation') {
-              if (!isSnsHost(String(body.SubscribeURL ?? ''))) throw bad('Unerwartete Bestätigungs-Adresse');
+              if (!isSnsHost(String(body.SubscribeURL ?? ''))) throw bad("Unexpected confirmation address");
               try {
                 const r = await fetcher()(String(body.SubscribeURL), { signal: AbortSignal.timeout(10_000) });
                 if (!r.ok) throw new Error(`SNS ${r.status}`);
               } catch (e) {
                 noteError(app, loc, chan(p), `SNS-Abo nicht bestätigt: ${(e as Error).message}`);
-                throw new HttpError(502, 'SNS-Abo nicht bestätigt');
+                throw new HttpError(502, "SNS subscription not confirmed");
               }
               noteWebhook(app, loc, chan(p));
               return { ok: true, confirmed: true };

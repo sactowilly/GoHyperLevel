@@ -262,8 +262,8 @@ ${p.favicon ? `<link rel="icon" href="${escapeHtml(p.favicon)}">` : ''}
       return r;
     };
     const notFoundPage = (p: Portal, member?: Member) =>
-      page(p, { title: 'Nicht gefunden', member, status: 404, body: `<div class="panel empty"><h1>Nicht gefunden</h1><p class="muted">Diese Seite gibt es nicht oder du hast keinen Zugang.</p><a class="btn" href="${p.base}">Zu meinen Kursen</a></div>` });
-    const unknownPortal = () => html('<!doctype html><meta charset="utf-8"><title>Nicht gefunden</title><p style="font-family:system-ui;padding:40px;text-align:center">Diesen Mitgliederbereich gibt es nicht.</p>', 404);
+      page(p, { title: "Not found", member, status: 404, body: `<div class="panel empty"><h1>Not found</h1><p class="muted">Diese Seite gibt es nicht oder du hast keinen Zugang.</p><a class="btn" href="${p.base}">Zu meinen Kursen</a></div>` });
+    const unknownPortal = () => html('<!doctype html><meta charset="utf-8"><title>Not found</title><p style="font-family:system-ui;padding:40px;text-align:center">Diesen Mitgliederbereich gibt es nicht.</p>', 404);
 
     // --- sessions ----------------------------------------------------------------------
     const memberOf = (ctx: Ctx, p: Portal): Member | undefined => {
@@ -293,17 +293,17 @@ ${p.favicon ? `<link rel="icon" href="${escapeHtml(p.favicon)}">` : ''}
     const sendLoginLink = async (locationId: string, contactId: string, ip = '', next = ''): Promise<{ status: string; link: string }> => {
       const p = resolve(locationId)!;
       const contact = getContact(app, locationId, contactId);
-      if (!contact?.email) throw new Error('Kontakt hat keine E-Mail-Adresse');
+      if (!contact?.email) throw new Error("The contact has no email address");
       const raw = token(32);
       db.insert('member_login_tokens', { token_hash: sha256(raw), location_id: locationId, contact_id: contactId, email: contact.email, created_at: now(), expires_at: new Date(Date.now() + LINK_TTL_MS).toISOString(), ip, next });
       const link = `${portalUrl(app, locationId)}/auth?token=${encodeURIComponent(raw)}`;
-      const hello = contact.first_name ? `Hallo ${contact.first_name}` : 'Hallo';
+      const hello = contact.first_name ? `Hallo ${contact.first_name}` : "Hello";
       const text = `${hello},\n\nhier ist dein Login-Link für „${p.title}“:\n${link}\n\nDer Link gilt 30 Minuten und funktioniert genau einmal. Wenn du ihn nicht angefordert hast, kannst du diese E-Mail ignorieren.\n\n${p.name}`;
       const htmlMail = `<!doctype html><html><body style="margin:0;background:#f6f7fb;font-family:Arial,sans-serif;color:#0f172a">
 <div style="max-width:520px;margin:0 auto;padding:32px 20px"><div style="background:#fff;border:1px solid #e2e8f0;border-radius:14px;padding:28px">
 <h2 style="margin:0 0 12px;font-size:20px">${escapeHtml(p.title)}</h2>
 <p style="margin:0 0 20px;line-height:1.5">Hallo${contact.first_name ? ` ${escapeHtml(contact.first_name)}` : ''}, mit diesem Knopf meldest du dich an:</p>
-<p style="margin:0 0 22px"><a href="${escapeHtml(link)}" style="display:inline-block;background:${p.color};color:#fff;text-decoration:none;font-weight:bold;padding:12px 22px;border-radius:10px">Jetzt anmelden</a></p>
+<p style="margin:0 0 22px"><a href="${escapeHtml(link)}" style="display:inline-block;background:${p.color};color:#fff;text-decoration:none;font-weight:bold;padding:12px 22px;border-radius:10px">Sign in now</a></p>
 <p style="margin:0;font-size:13px;color:#64748b;line-height:1.5">Der Link gilt 30 Minuten und funktioniert genau einmal. Wenn du ihn nicht angefordert hast, ignoriere diese E-Mail einfach.</p>
 </div><p style="font-size:12px;color:#94a3b8;text-align:center">${escapeHtml(p.name)}</p></div></body></html>`;
       const r = await mailer(p.loc, { to: contact.email, subject: `Dein Login-Link für ${p.title}`, text, html: htmlMail });
@@ -364,7 +364,7 @@ ${p.favicon ? `<link rel="icon" href="${escapeHtml(p.favicon)}">` : ''}
     // --- pages ------------------------------------------------------------------------
     const loginPage = (p: Portal, opts: { error?: string; email?: string; status?: number; next?: string } = {}) =>
       page(p, {
-        title: 'Anmelden',
+        title: "Sign in",
         status: opts.status,
         body: `<div class="auth"><div class="panel">
   ${p.logo ? `<img class="logo" src="${escapeHtml(p.logo)}" alt="">` : ''}
@@ -375,7 +375,7 @@ ${p.favicon ? `<link rel="icon" href="${escapeHtml(p.favicon)}">` : ''}
     <input id="email" name="email" type="email" required autocomplete="email" value="${escapeHtml(opts.email ?? '')}" placeholder="du@beispiel.de" autofocus>
     ${opts.error ? `<p class="err">${escapeHtml(opts.error)}</p>` : ''}
     ${opts.next ? `<input type="hidden" name="next" value="${escapeHtml(opts.next)}">` : ''}
-    <button class="btn wide">Login-Link senden</button>
+    <button class="btn wide">Send login link</button>
   </form>
   ${p.support ? `<p class="muted small" style="margin:18px 0 0">Fragen? <a href="mailto:${escapeHtml(p.support)}">${escapeHtml(p.support)}</a></p>` : ''}
 </div></div>`,
@@ -386,7 +386,7 @@ ${p.favicon ? `<link rel="icon" href="${escapeHtml(p.favicon)}">` : ''}
       const cards = list
         .map((s) => {
           const started = !!(s.progress.done || s.enrollment.started_at);
-          const label = s.progress.percent >= 100 ? 'Ansehen' : started ? 'Weiter' : 'Starten';
+          const label = s.progress.percent >= 100 ? 'Ansehen' : started ? "Next" : "Start";
           // Started courses open right where the member left off.
           const resume = started && s.progress.percent < 100 ? resumeLesson(s) : undefined;
           return `<a class="ccard" href="${resume ? lessonHref(p, s.course, resume) : courseHref(p, s.course)}">${cover(s.course)}<div class="body">
@@ -532,10 +532,10 @@ ${modules || '<div class="panel empty"><p class="muted">Dieser Kurs hat noch kei
     router.post('/portal/:p/login', 'public', async (ctx) => {
       const p = resolve(ctx.params.p);
       if (!p) return unknownPortal();
-      if (!sameOrigin(ctx)) return loginPage(p, { error: 'Bitte die Seite neu laden und noch einmal versuchen.', status: 403 });
+      if (!sameOrigin(ctx)) return loginPage(p, { error: "Please reload the page and try again.", status: 403 });
       if (ipLimited(ctx.ip)) return loginPage(p, { error: 'Zu viele Versuche – bitte in ein paar Minuten noch einmal.', status: 429 });
       const email = normalizeEmail(ctx.body?.email);
-      if (!EMAIL_RE.test(email) || email.length > 200) return loginPage(p, { error: 'Bitte eine gültige E-Mail-Adresse eingeben.', email: String(ctx.body?.email ?? '').slice(0, 200), status: 400, next: safeNext(p, ctx.body?.next) });
+      if (!EMAIL_RE.test(email) || email.length > 200) return loginPage(p, { error: "Please enter a valid email address.", email: String(ctx.body?.email ?? '').slice(0, 200), status: 400, next: safeNext(p, ctx.body?.next) });
       // Same answer whether or not the address is known (no account guessing).
       const known = db.get(
         `SELECT k.id, EXISTS (SELECT 1 FROM course_enrollments e WHERE e.contact_id = k.id AND e.status = 'active') AS enrolled
@@ -555,8 +555,8 @@ ${modules || '<div class="panel empty"><p class="muted">Dieser Kurs hat noch kei
       }
       return page(p, {
         title: 'E-Mail unterwegs',
-        body: `<div class="auth"><div class="panel"><div class="icon">${ICON.mail}</div><h1>Schau in dein Postfach</h1>
-<p class="muted">Wenn <strong>${escapeHtml(email)}</strong> für einen Kurs freigeschaltet ist, kommt gleich eine E-Mail mit deinem Login-Link. Er gilt 30 Minuten.</p>
+        body: `<div class="auth"><div class="panel"><div class="icon">${ICON.mail}</div><h1>Check your inbox</h1>
+<p class="muted">If <strong>${escapeHtml(email)}</strong> für einen Kurs freigeschaltet ist, kommt gleich eine E-Mail mit deinem Login-Link. Er gilt 30 Minuten.</p>
 <p class="muted small">Nichts angekommen? Schau im Spam-Ordner nach oder <a href="${p.base}">fordere einen neuen Link an</a>.</p></div></div>`,
       });
     });
@@ -567,7 +567,7 @@ ${modules || '<div class="panel empty"><p class="muted">Dieser Kurs hat noch kei
       page(p, {
         title: 'Link ungültig',
         status: 400,
-        body: `<div class="auth"><div class="panel"><h1>Link abgelaufen</h1><p class="muted">Dieser Login-Link ist abgelaufen oder wurde schon benutzt. Fordere einfach einen neuen an.</p><a class="btn wide" href="${p.base}">Neuen Link anfordern</a></div></div>`,
+        body: `<div class="auth"><div class="panel"><h1>Link expired</h1><p class="muted">Dieser Login-Link ist abgelaufen oder wurde schon benutzt. Fordere einfach einen neuen an.</p><a class="btn wide" href="${p.base}">Neuen Link anfordern</a></div></div>`,
       });
     // Opening the link only shows a button: mail scanners that follow links can't use it up.
     router.get('/portal/:p/auth', 'public', (ctx) => {
@@ -577,7 +577,7 @@ ${modules || '<div class="panel empty"><p class="muted">Dieser Kurs hat noch kei
       const row = tokenRow(p, raw);
       if (!row) return badLink(p);
       return page(p, {
-        title: 'Anmelden',
+        title: "Sign in",
         body: `<div class="auth"><div class="panel">${p.logo ? `<img class="logo" src="${escapeHtml(p.logo)}" alt="">` : ''}<h1>Willkommen zurück</h1><p class="muted">Angemeldet wirst du als <strong>${escapeHtml(row.email)}</strong>.</p>
 <form method="post" action="${p.base}/auth"><input type="hidden" name="token" value="${escapeHtml(raw)}"><button class="btn wide">Jetzt anmelden ${ICON.right}</button></form></div></div>`,
       });

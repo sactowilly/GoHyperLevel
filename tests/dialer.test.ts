@@ -107,7 +107,7 @@ describe('the queue (pure)', () => {
   it('validates the settings', () => {
     const cur = DEFAULT_DIALER;
     expect(cleanDialerSettings({ days: ['mon', 'sat', 'x'], from: '08:00', to: '20:00', max_attempts: 5 }, cur)).toMatchObject({ days: ['mon', 'sat'], from: '08:00', to: '20:00', max_attempts: 5 });
-    expect(() => cleanDialerSettings({ days: [] }, cur)).toThrow(/Wochentag/);
+    expect(() => cleanDialerSettings({ days: [] }, cur)).toThrow(/weekday/i);
     expect(() => cleanDialerSettings({ from: '20:00', to: '09:00' }, cur)).toThrow(/Ende der Anrufzeit/);
     expect(() => cleanDialerSettings({ holiday_state: 'XX' }, cur)).toThrow(/Bundesland/);
     expect(() => cleanDialerSettings({ consent_policy: 'egal' }, cur)).toThrow(/Einwilligungsregel/);

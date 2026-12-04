@@ -65,7 +65,7 @@ describe('cloud: settings', () => {
     expect(next.fair_use.team).toMatchObject({ emails: null, ai: 5000, sms: 0 });
     expect(next.extra_blocked_domains).toEqual(['wegwerf.example', 'muell.test']);
     expect(cur.trial_days).toBe(14);
-    expect(() => cleanSettings({ retention_days: 0 }, cur)).toThrow(/Aufbewahrung/);
+    expect(() => cleanSettings({ retention_days: 0 }, cur)).toThrow(/Retention/i);
     expect(() => cleanSettings({ extra_blocked_domains: 'kein domain' }, cur)).toThrow(/Domains/);
     expect(() => cleanSettings({ operator: { name: 'x'.repeat(300) } }, cur)).toThrow(/zu lang/);
   });

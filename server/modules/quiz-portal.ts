@@ -121,7 +121,7 @@ export const quizPortalModule: Module = {
     function assignmentBlock(p: any, m: any, s: any, l: any, a: AssignmentRow): string {
       const st = assignments().standing(a, m.contact.id) as { last?: SubmissionRow; passed: boolean; waiting: boolean; canSubmit: boolean };
       const tz = p.loc.timezone;
-      const parts: string[] = [`<section class="qz" id="aufgabe"><h2>${escapeHtml(a.title || 'Aufgabe')}</h2>`];
+      const parts: string[] = [`<section class="qz" id="aufgabe"><h2>${escapeHtml(a.title || "Task")}</h2>`];
       if (a.instructions) parts.push(`<div class="prose" style="margin:0 0 12px">${renderMarkdown(a.instructions)}</div>`);
       const last = st.last;
       if (last) {
@@ -161,7 +161,7 @@ export const quizPortalModule: Module = {
     });
 
     const notice = (k: any, p: any, m: any, message: string, back: string) =>
-      k.page(p, { title: 'Hinweis', member: m, status: 400, body: `<div class="panel empty"><h2>${escapeHtml(message)}</h2><p><a class="btn" href="${escapeHtml(back)}">Zurück zur Lektion</a></p></div>` }) as RawResult;
+      k.page(p, { title: "Note", member: m, status: 400, body: `<div class="panel empty"><h2>${escapeHtml(message)}</h2><p><a class="btn" href="${escapeHtml(back)}">Zurück zur Lektion</a></p></div>` }) as RawResult;
 
     // --- assignments --------------------------------------------------------------------------------------------------------------
     const withAssignment = (ctx: Ctx, fn: (k: any, p: any, m: any, c: NonNullable<ReturnType<typeof lessonContext>>, a: AssignmentRow) => RawResult): RawResult => {
@@ -202,7 +202,7 @@ export const quizPortalModule: Module = {
         );
       }),
     );
-    const MSG: Record<string, string> = { leer: 'Bitte einen Text eingeben oder eine Datei auswählen.', datei: 'Die Datei konnte nicht angenommen werden (PDF, Bild, Word, Excel, ZIP oder Text, bis 5 MB).', viel: 'Zu viele Abgaben – bitte warte etwas.', status: 'Diese Aufgabe lässt sich gerade nicht abgeben.' };
+    const MSG: Record<string, string> = { leer: "Please enter some text or choose a file.", datei: 'Die Datei konnte nicht angenommen werden (PDF, Bild, Word, Excel, ZIP oder Text, bis 5 MB).', viel: 'Zu viele Abgaben – bitte warte etwas.', status: 'Diese Aufgabe lässt sich gerade nicht abgeben.' };
     router.post('/portal/:p/c/:course/:lesson/aufgabe', 'public', (ctx) =>
       withAssignment(ctx, (k, p, m, c, a) => {
         if (!k.sameOrigin(ctx)) return k.notFoundPage(p, m);

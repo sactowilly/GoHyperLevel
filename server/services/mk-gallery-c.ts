@@ -45,7 +45,7 @@ export const COACH: GalleryTemplate[] = [
     (t) => [
       brand(t),
       hero(t, { tone: 'soft', kicker: 'Kostenloses Erstgespräch', title: 'Du musst nicht alles allein lösen', text: 'Hallo {{contact.first_name|du}}, in 30 Minuten klären wir, wo du stehst, wo du hinwillst – und ob ich dich dabei begleiten kann.', button: ['Gespräch buchen', 'https://example.com/erstgespraech'], padY: 40 }),
-      steps(t, [['Du suchst dir einen Termin', 'Online per Video oder telefonisch.'], ['Wir sprechen offen', 'Du erzählst, ich höre zu und stelle Fragen.'], ['Du entscheidest', 'Ohne Druck – auch „Nein, danke“ ist völlig in Ordnung.']], { title: 'So läuft es ab' }),
+      steps(t, [['Du suchst dir einen Termin', 'Online per Video oder telefonisch.'], ['Wir sprechen offen', 'Du erzählst, ich höre zu und stelle Fragen.'], ['Du entscheidest', 'Ohne Druck – auch „Nein, danke“ ist völlig in Ordnung.']], { title: "How it works" }),
       foot(t),
     ],
   ),
@@ -76,7 +76,7 @@ export const HANDWERK: GalleryTemplate[] = [
     (t) => [
       brand(t),
       hero(t, { tone: 'soft', kicker: 'Termin bestätigt', title: 'Wir kommen zu Ihnen', text: 'Guten Tag {{contact.name|Damen und Herren}}, schön, dass wir Ihnen helfen dürfen. Hier sind die Angaben zu Ihrem Termin.', align: 'left', padY: 34 }),
-      facts(t, [['Datum', 'Dienstag, 14. Oktober'], ['Zeit', 'zwischen 8:00 und 10:00 Uhr'], ['Ort', 'Bei Ihnen vor Ort'], ['Ansprechperson', 'Unser Team-Telefon']], { tone: 'plain' }),
+      facts(t, [["Date", 'Dienstag, 14. Oktober'], ["Time", 'zwischen 8:00 und 10:00 Uhr'], ['Ort', 'Bei Ihnen vor Ort'], ['Ansprechperson', 'Unser Team-Telefon']], { tone: 'plain' }),
       bullets(t, ['Bitte sorgen Sie für freien Zugang zum Arbeitsbereich', 'Haustiere bitte während des Besuchs sichern', 'Bei Verspätung rufen wir Sie rechtzeitig an'], { title: 'Zur Vorbereitung', mark: '•' }),
       foot(t, 'Diese E-Mail betrifft Ihren Termin bei uns.'),
     ],
@@ -86,7 +86,7 @@ export const HANDWERK: GalleryTemplate[] = [
     (t) => [
       brand(t, 'plain', 'left'),
       copy(t, 'Guten Tag {{contact.name|Damen und Herren}},\n\nvielen Dank für Ihre Anfrage. Wir haben Ihr Angebot vorbereitet. Sie können es online ansehen, als PDF speichern und mit einem Klick annehmen.', { title: 'Ihr Angebot ist fertig', level: 1 }),
-      facts(t, [['Gültig bis', '31. Oktober'], ['Beginn der Arbeiten', 'nach Absprache']], { tone: 'soft' }),
+      facts(t, [["Valid until", '31. Oktober'], ['Beginn der Arbeiten', 'nach Absprache']], { tone: 'soft' }),
       action(t, 'Angebot ansehen', 'https://example.com/angebot', { align: 'left' }),
       copy(t, 'Wenn Sie Fragen haben oder etwas anpassen möchten, antworten Sie einfach auf diese E-Mail.\n\nFreundliche Grüße\n{{location.name}}'),
       foot(t, 'Diese E-Mail betrifft Ihre Anfrage bei uns.'),
@@ -120,7 +120,7 @@ export const ECOMMERCE: GalleryTemplate[] = [
     (t) => [
       brand(t),
       hero(t, { tone: 'soft', kicker: 'Bestellung erhalten', title: 'Danke, {{contact.first_name|du}}!', text: 'Wir packen deine Bestellung gerade sorgfältig ein. Sobald sie unterwegs ist, bekommst du eine weitere E-Mail.', padY: 36 }),
-      facts(t, [['Lieferzeit', '2 – 4 Werktage'], ['Versand', 'Kostenlos ab 50 €']], { tone: 'plain' }),
+      facts(t, [["Delivery time", '2 – 4 Werktage'], ['Versand', 'Kostenlos ab 50 €']], { tone: 'plain' }),
       action(t, 'Bestellung ansehen', 'https://example.com/konto/bestellungen'),
       copy(t, 'Fragen zur Bestellung? Antworte einfach auf diese E-Mail.', { align: 'center' }),
       foot(t, 'Diese E-Mail betrifft deine Bestellung bei uns.'),
@@ -161,8 +161,8 @@ export const ECOMMERCE: GalleryTemplate[] = [
     { key: 'shop-versand', name: 'Dein Paket ist unterwegs', category: 'ecommerce', description: 'Versandbenachrichtigung mit Sendungsnummer und Link zur Verfolgung', subject: 'Dein Paket ist unterwegs', preheader: 'Verfolge die Lieferung live.', theme: 'forest', service: true, tags: 'versand sendungsverfolgung paket tracking dhl lieferung' },
     (t) => [
       brand(t),
-      hero(t, { tone: 'soft', kicker: 'Auf dem Weg zu dir', title: 'Dein Paket ist unterwegs', text: 'Hallo {{contact.first_name|du}}, deine Bestellung hat unser Lager verlassen und kommt in den nächsten Tagen bei dir an.', button: ['Sendung verfolgen', 'https://example.com/tracking'], padY: 38 }),
-      facts(t, [['Voraussichtliche Lieferung', '2 – 3 Werktage'], ['Sendungsnummer', 'steht im Link oben']], { tone: 'plain' }),
+      hero(t, { tone: 'soft', kicker: 'Auf dem Weg zu dir', title: 'Dein Paket ist unterwegs', text: 'Hallo {{contact.first_name|du}}, deine Bestellung hat unser Lager verlassen und kommt in den nächsten Tagen bei dir an.', button: ["Track parcel", 'https://example.com/tracking'], padY: 38 }),
+      facts(t, [['Voraussichtliche Lieferung', '2 – 3 Werktage'], ["Tracking number", 'steht im Link oben']], { tone: 'plain' }),
       foot(t, 'Diese E-Mail betrifft deine Bestellung bei uns.'),
     ],
   ),

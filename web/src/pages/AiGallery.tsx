@@ -12,11 +12,11 @@ import './AiGallery.css';
  */
 
 const KINDS: [string, string][] = [
-  ['', 'Alle'],
+  ['', "All"],
   ['text', 'Text-Modelle'],
   ['local', 'Lokal & Proxy'],
   ['media', 'Bild, Video & Audio'],
-  ['voice', 'Sprache'],
+  ['voice', "Language"],
   ['custom', 'Eigene'],
 ];
 const usd = (v?: number) => (v === undefined || v === null ? '–' : `$${v.toLocaleString('de-DE', { minimumFractionDigits: v < 1 ? 2 : 2, maximumFractionDigits: 4 })}`);
@@ -34,8 +34,8 @@ export function Gallery({ presets, capLabels, onPick, onSubscription }: { preset
       <div className="aig-toolbar" data-tour="aig-filters">
         <input type="search" className="aig-search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Anbieter suchen …" aria-label="Anbieter suchen" />
       </div>
-      <div className="aig-chips" role="group" aria-label="Filter">
-        <span className="lbl">Filter</span>
+      <div className="aig-chips" role="group" aria-label="Filters">
+        <span className="lbl">Filters</span>
         {FILTERS.map(([k, l]) => (
           <button key={k} type="button" className={`aig-chip${k === 'eu' ? ' eu' : ''}`} aria-pressed={tags.includes(k)} onClick={() => toggle(k)} data-tour={k === 'eu' ? 'aig-eu' : undefined}>
             {l}
@@ -159,7 +159,7 @@ export function ModelsModal({ conn, preset, onClose, onChanged }: { conn: any; p
       <div className="aim-bar">
         <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Modell suchen …" aria-label="Modell suchen" />
         <button className="btn secondary aisub-btn" onClick={() => void load(true)} disabled={loading}>
-          {loading ? 'Lade …' : 'Neu laden'}
+          {loading ? 'Lade …' : "Reload"}
         </button>
       </div>
       {r?.error && <p className="aisub-err">Liste nicht verfügbar: {r.error}</p>}
@@ -173,7 +173,7 @@ export function ModelsModal({ conn, preset, onClose, onChanged }: { conn: any; p
             <table className="aim-table">
               <thead>
                 <tr>
-                  <th>Modell</th>
+                  <th>Model</th>
                   <th className="num">Kontext</th>
                   <th className="num">Eingabe je 1 Mio.</th>
                   <th className="num">Ausgabe je 1 Mio.</th>
@@ -192,10 +192,10 @@ export function ModelsModal({ conn, preset, onClose, onChanged }: { conn: any; p
                     <td className="num">{m.free ? 'kostenlos' : usd(m.in)}</td>
                     <td className="num">{m.free ? 'kostenlos' : usd(m.out)}</td>
                     <td>
-                      {m.vision && <Badge tone="blue">Bilder</Badge>} {m.tools && <Badge tone="green">Werkzeuge</Badge>}
+                      {m.vision && <Badge tone="blue">Images</Badge>} {m.tools && <Badge tone="green">Werkzeuge</Badge>}
                     </td>
                     <td className="num">
-                      {conn.editable && (m.id === current ? <Badge tone="green">Standard</Badge> : <button className="btn secondary aisub-btn" onClick={() => void use(m.id)}>Als Standard</button>)}
+                      {conn.editable && (m.id === current ? <Badge tone="green">Default</Badge> : <button className="btn secondary aisub-btn" onClick={() => void use(m.id)}>Als Standard</button>)}
                     </td>
                   </tr>
                 ))}

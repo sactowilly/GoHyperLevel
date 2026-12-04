@@ -82,17 +82,17 @@ export const MODULE_TOURS: Tour[] = [
 export const TOURS: Tour[] = [...JOURNEY, ...MODULE_TOURS];
 
 export const GROUPS: { id: TourGroup; label: string; icon: IconName }[] = [
-  { id: 'start', label: 'Erste Schritte', icon: 'academy' },
-  { id: 'company', label: 'Kurs: Deine Firma führen', icon: 'trophy' },
-  { id: 'crm', label: 'Kunden & Tagesgeschäft', icon: 'contacts' },
+  { id: 'start', label: "First steps", icon: 'academy' },
+  { id: 'company', label: "Course: Run your company", icon: 'trophy' },
+  { id: 'crm', label: "Clients & daily business", icon: 'contacts' },
   { id: 'marketing', label: 'Marketing', icon: 'campaigns' },
-  { id: 'sites', label: 'Websites, Kurse & Community', icon: 'website' },
-  { id: 'revenue', label: 'Umsatz', icon: 'invoices' },
-  { id: 'reputation', label: 'Reputation', icon: 'reviews' },
-  { id: 'service', label: 'Service & Support', icon: 'service' },
-  { id: 'ai', label: 'KI', icon: 'ai' },
-  { id: 'settings', label: 'Einstellungen & Kanäle', icon: 'settings' },
-  { id: 'agency', label: 'Agentur & Betrieb', icon: 'agency' },
+  { id: 'sites', label: "Websites, courses & community", icon: 'website' },
+  { id: 'revenue', label: "Revenue", icon: 'invoices' },
+  { id: 'reputation', label: "reputation", icon: 'reviews' },
+  { id: 'service', label: "Service & support", icon: 'service' },
+  { id: 'ai', label: "AI", icon: 'ai' },
+  { id: 'settings', label: "Settings & channels", icon: 'settings' },
+  { id: 'agency', label: "Agency & operations", icon: 'agency' },
 ];
 
 export const tourById = (id: string) => TOURS.find((t) => t.id === id);
@@ -151,22 +151,22 @@ export function badges(progress: Record<string, TourProgress>, a: Access): Badge
   const group = (g: TourGroup) => mods.filter((t) => t.group === g);
   const all = (list: Tour[]) => list.length > 0 && list.every(done);
   const out: Badge[] = [
-    { id: 'first', label: 'Erste Tour', hint: 'Eine Tour bis zum Ende gemacht', icon: 'flag', earned: visibleTours(a).some(done) },
-    { id: 'start', label: 'Orientiert', hint: 'Alle Touren unter „Erste Schritte“', icon: 'academy', earned: all(group('start')) },
-    { id: 'company', label: 'Firma im Griff', hint: 'Alle Lektionen des Kurses „Deine Firma führen“', icon: 'trophy', earned: all(group('company')) },
-    { id: 'crm', label: 'CRM-Profi', hint: 'Alle Touren zu Kunden & Tagesgeschäft', icon: 'contacts', earned: all(group('crm')) },
-    { id: 'marketing', label: 'Marketing-Profi', hint: 'Alle Marketing-Touren', icon: 'campaigns', earned: all(group('marketing')) },
-    { id: 'sites', label: 'Seiten-Baumeister', hint: 'Alle Touren zu Websites, Kursen & Community', icon: 'website', earned: all(group('sites')) },
-    { id: 'revenue', label: 'Umsatz-Profi', hint: 'Alle Umsatz-Touren', icon: 'invoices', earned: all(group('revenue')) },
-    { id: 'reputation', label: 'Gut bewertet', hint: 'Alle Touren zu Bewertungen und Google', icon: 'reviews', earned: all(group('reputation')) },
-    { id: 'service', label: 'Service-Held', hint: 'Alle Touren zu Service & Support', icon: 'service', earned: all(group('service')) },
-    { id: 'ai', label: 'KI-Pionier', hint: 'Alle KI-Touren', icon: 'ai', earned: all(group('ai')) },
-    { id: 'settings', label: 'Einstellungs-Kenner', hint: 'Alle Touren zu Einstellungen & Kanälen', icon: 'settings', earned: all(group('settings')) },
+    { id: 'first', label: "First tour", hint: "Finished a tour to the end", icon: 'flag', earned: visibleTours(a).some(done) },
+    { id: 'start', label: "Found your way", hint: "All tours under “Getting started”", icon: 'academy', earned: all(group('start')) },
+    { id: 'company', label: "Company under control", hint: "All lessons of the course “Run your company”", icon: 'trophy', earned: all(group('company')) },
+    { id: 'crm', label: "CRM pro", hint: "All tours on clients & daily business", icon: 'contacts', earned: all(group('crm')) },
+    { id: 'marketing', label: "Marketing pro", hint: "All marketing tours", icon: 'campaigns', earned: all(group('marketing')) },
+    { id: 'sites', label: "Site builder", hint: "All tours on websites, courses & community", icon: 'website', earned: all(group('sites')) },
+    { id: 'revenue', label: "Revenue pro", hint: "All revenue tours", icon: 'invoices', earned: all(group('revenue')) },
+    { id: 'reputation', label: "Well reviewed", hint: "All tours on reviews and Google", icon: 'reviews', earned: all(group('reputation')) },
+    { id: 'service', label: "Service hero", hint: "All tours on service & support", icon: 'service', earned: all(group('service')) },
+    { id: 'ai', label: "AI pioneer", hint: "All AI tours", icon: 'ai', earned: all(group('ai')) },
+    { id: 'settings', label: "Settings expert", hint: "All tours on settings & channels", icon: 'settings', earned: all(group('settings')) },
   ];
-  if (a.admin) out.push({ id: 'agency', label: 'Agentur-Chef', hint: 'Alle Agentur-Touren', icon: 'agency', earned: all(group('agency')) });
+  if (a.admin) out.push({ id: 'agency', label: "Agency boss", hint: "All agency tours", icon: 'agency', earned: all(group('agency')) });
   const j = visibleTours(a, JOURNEY);
-  out.push({ id: 'journey', label: 'Firma übernommen', hint: 'Alle Kapitel von „Firma übernehmen“', icon: 'trophy', earned: all(j) });
-  out.push({ id: 'all', label: 'Absolvent', hint: 'Wirklich alle Touren der Akademie', icon: 'award', earned: all(visibleTours(a)) });
+  out.push({ id: 'journey', label: "Company taken over", hint: "All chapters of “Taking over the company”", icon: 'trophy', earned: all(j) });
+  out.push({ id: 'all', label: "Graduate", hint: "Really every tour of the Academy", icon: 'award', earned: all(visibleTours(a)) });
   // Groups this person cannot see at all give no badge.
   return out.filter((b) => !(['start', 'company', 'crm', 'marketing', 'sites', 'revenue', 'reputation', 'service', 'ai', 'settings', 'agency'] as string[]).includes(b.id) || group(b.id as TourGroup).length > 0);
 }
@@ -188,8 +188,8 @@ export function composeSteps(tour: Tour, a: Access): RunStep[] {
       if (s.kind === 'click' || s.kind === 'navigate' || s.kind === 'wait') page = undefined;
       return out;
     });
-  const intro: RunStep[] = tour.practice && a.admin ? [{ special: 'context', title: 'Wo möchtest du üben?', text: 'In dieser Tour legst du selbst etwas an. Am besten übst du in der **Übungs-Firma** – dort sind alle Kunden erfunden und nichts wird verschickt.' }] : [];
-  return [...intro, ...steps, { special: 'outro', title: tour.chapter ? `Kapitel ${tour.chapter} geschafft!` : 'Geschafft!', text: 'Das hast du gelernt:' }];
+  const intro: RunStep[] = tour.practice && a.admin ? [{ special: 'context', title: 'Where would you like to practise?', text: 'You will create records during this tour. We recommend the **practice company**, where all customers are fictional and nothing is sent.' }] : [];
+  return [...intro, ...steps, { special: 'outro', title: tour.chapter ? `Chapter ${tour.chapter} complete!` : 'Done!', text: 'What you have learned:' }];
 }
 
 /** Where a resumed tour starts: the step itself, or the last one before it that opens its own page. */

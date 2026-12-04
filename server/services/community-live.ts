@@ -88,6 +88,6 @@ export function jitsiUrl(base: string, room: string, subject: string, name: stri
 
 export function mustEvent(app: App, locationId: string, eventId: string) {
   const e = app.db.get<any>('SELECT * FROM community_events WHERE id = ? AND location_id = ?', eventId, locationId);
-  if (!e) throw new HttpError(404, 'Termin nicht gefunden');
+  if (!e) throw new HttpError(404, "Appointment not found");
   return e as { id: string; location_id: string; group_id: string; title: string; description: string; starts_at: string; ends_at: string; link: string };
 }

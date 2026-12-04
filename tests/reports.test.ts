@@ -343,7 +343,7 @@ describe('report sources', () => {
     expect(params).toContain("x'; DROP TABLE contacts; --");
     expect(() => rep({ source: 'contacts', filters: [{ field: 'c.id) OR (1', op: 'eq', value: 1 }] })).toThrow('Unbekanntes Feld');
     expect(() => rep({ source: 'contacts', group_by: ['source; DROP'] })).toThrow();
-    expect(() => rep({ source: 'contacts', measures: ['sum:source'] })).toThrow('keine Zahl');
+    expect(() => rep({ source: 'contacts', measures: ['sum:source'] })).toThrow("not a number");
     expect(() => rep({ source: 'contacts', filters: [{ field: 'source', op: 'gt', value: 1 }] })).toThrow('passt nicht');
     expect(() => rep({ source: 'contacts', group_by: ['created_at:minute'] })).toThrow('Zeiteinheit');
     expect(() => rep({ source: 'nope' })).toThrow('Datenquelle');
@@ -422,7 +422,7 @@ describe('reports API', () => {
     // Areas: no "Rechnungen" for this login.
     const inv = await run({ query: { source: 'invoices', range: 'all' } });
     expect(inv.status).toBe(403);
-    expect(inv.data.error).toContain('Rechnungen');
+    expect(inv.data.error).toContain("Invoices");
     const srcs = (await t.api.get('/api/reports/sources')).data;
     expect(srcs.sources.map((s: any) => s.key)).not.toContain('invoices');
     expect(srcs.canAgency).toBe(false);

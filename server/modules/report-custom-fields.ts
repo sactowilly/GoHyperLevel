@@ -30,7 +30,7 @@ export function customFieldReportFields(defs: { location_id: string; key: string
   const out: ReportField[] = [];
   for (const d of by.values()) {
     const sql = `json_extract(${col}, '$.${d.key}')`;
-    const base = { key: `cf_${d.key}`, label: d.label, group: 'Eigene Felder', locations: d.locations };
+    const base = { key: `cf_${d.key}`, label: d.label, group: "Custom fields", locations: d.locations };
     switch (d.type) {
       case 'number':
         out.push({ ...base, type: 'number', sql: `CAST(NULLIF(REPLACE(CAST(${sql} AS TEXT), ',', '.'), '') AS REAL)`, format: 'number' } as ReportField);
@@ -39,13 +39,13 @@ export function customFieldReportFields(defs: { location_id: string; key: string
         out.push({ ...base, type: 'date', sql: `NULLIF(${sql}, '')` } as ReportField);
         break;
       case 'select':
-        out.push({ ...base, type: 'enum', sql, options: Object.fromEntries(d.options.map((o) => [o, o])), empty: '(leer)' } as ReportField);
+        out.push({ ...base, type: 'enum', sql, options: Object.fromEntries(d.options.map((o) => [o, o])), empty: "(empty)" } as ReportField);
         break;
       case 'checkbox':
-        out.push({ ...base, type: 'boolean', sql: `(CASE WHEN ${sql} IN (1, '1', 'true', 'ja', 'yes') THEN 1 ELSE 0 END)`, options: { 1: 'Ja', 0: 'Nein' } } as ReportField);
+        out.push({ ...base, type: 'boolean', sql: `(CASE WHEN ${sql} IN (1, '1', 'true', 'ja', 'yes') THEN 1 ELSE 0 END)`, options: { 1: "Yes", 0: "No" } } as ReportField);
         break;
       default:
-        out.push({ ...base, type: 'string', sql: `NULLIF(${sql}, '')`, empty: '(leer)' } as ReportField);
+        out.push({ ...base, type: 'string', sql: `NULLIF(${sql}, '')`, empty: "(empty)" } as ReportField);
     }
   }
   return out;

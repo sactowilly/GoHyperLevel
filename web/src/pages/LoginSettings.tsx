@@ -67,16 +67,16 @@ function ProviderModal({ initial, locations, base, onClose, onSaved }: { initial
     if (r) onSaved();
   };
   return (
-    <Modal title={p.id ? `SSO: ${p.name}` : 'Neuer SSO-Anbieter'} onClose={onClose} wide footer={<button className="btn" onClick={save}>Speichern</button>}>
+    <Modal title={p.id ? `SSO: ${p.name}` : 'Neuer SSO-Anbieter'} onClose={onClose} wide footer={<button className="btn" onClick={save}>Save</button>}>
       <div className="grid2">
-        <Field label="Vorlage">
+        <Field label="Template">
           <Select
             value={p.preset}
             onChange={(v) => setP({ ...p, preset: v, scopes: PRESETS[v].scopes, config: { ...c, claims: { ...c.claims, groups: PRESETS[v].groups }, trust_email: !!PRESETS[v].trust } })}
             options={Object.entries(PRESETS).map(([k, x]) => [k, x.label])}
           />
         </Field>
-        <Field label="Für">
+        <Field label="For">
           <Select value={p.location_id} onChange={(v) => setP({ ...p, location_id: v, config: { ...c, default_role: v ? 'member' : c.default_role } })} options={[['', 'Agentur (alle Logins)'], ...locations.map((l) => [l.id, `Kunde: ${l.name}`] as [string, string])]} />
         </Field>
         <Field label="Name auf dem Button">
@@ -91,14 +91,14 @@ function ProviderModal({ initial, locations, base, onClose, onSaved }: { initial
         <Input value={p.issuer} onChange={(v) => set({ issuer: v })} placeholder={preset.issuer} />
       </Field>
       <div className="grid2">
-        <Field label="Client-ID">
+        <Field label="Client ID">
           <Input value={p.client_id} onChange={(v) => set({ client_id: v })} />
         </Field>
         <Field label="Client-Secret" hint="leer = öffentlicher Client (nur PKCE)">
           <Input type="password" value={p.client_secret} onChange={(v) => set({ client_secret: v })} placeholder={initial.client_secret ? '•••••• (gespeichert)' : ''} autoComplete="off" />
         </Field>
       </div>
-      <Check checked={p.enabled} onChange={(v) => set({ enabled: v })} label="Aktiv" />
+      <Check checked={p.enabled} onChange={(v) => set({ enabled: v })} label="Active" />
       <MoreFields id="login-sso-advanced" values={[domains.enforce, domains.allowed, c.group_rules, c.require_group, c.skip_2fa, c.sync_roles, c.use_userinfo, c.trust_email]}>
       <div className="grid2">
         <Field label="Scopes">
@@ -122,7 +122,7 @@ function ProviderModal({ initial, locations, base, onClose, onSaved }: { initial
       </div>
       <div className="grid2" style={{ marginTop: 8 }}>
         <Field label="SSO erzwingen für Domains" hint="Diese Adressen können sich nur noch hierüber anmelden (kein Passwort, kein Link, kein Passkey).">
-          <Input value={domains.enforce} onChange={(v) => setDomains({ ...domains, enforce: v })} placeholder="firma.de" />
+          <Input value={domains.enforce} onChange={(v) => setDomains({ ...domains, enforce: v })} placeholder="company.com" />
         </Field>
         <Field label="Erlaubte Domains" hint="leer = jede bestätigte Adresse des Anbieters">
           <Input value={domains.allowed} onChange={(v) => setDomains({ ...domains, allowed: v })} placeholder="firma.de, firma.at" />
@@ -130,12 +130,12 @@ function ProviderModal({ initial, locations, base, onClose, onSaved }: { initial
       </div>
       <h3>Neue Konten</h3>
       <div className="grid2">
-        <Field label="Rolle">
+        <Field label="Role">
           <Select value={client ? 'member' : c.default_role} onChange={(v) => setC({ default_role: v })} options={client ? [['member', 'Kunden-Login']] : [['member', 'Mitglied (Rechte unten)'], ['admin', 'Agentur-Admin']]} />
         </Field>
         <div />
         {!client && (
-          <Field label="Sub-Accounts">
+          <Field label="Sub-accounts">
             <LocationPicks value={c.default_locations} onChange={(v) => setC({ default_locations: v })} locations={locations} />
           </Field>
         )}
@@ -149,13 +149,13 @@ function ProviderModal({ initial, locations, base, onClose, onSaved }: { initial
         return (
           <div key={i} className="card login-rule">
             <div className="row" style={{ alignItems: 'flex-end' }}>
-              <Field label="Gruppe">
+              <Field label="Group">
                 <Input value={r.group} onChange={(v) => upd({ group: v })} placeholder="crm-admins" />
               </Field>
-              <Field label="Rolle">
+              <Field label="Role">
                 <Select value={r.role ?? ''} onChange={(v) => upd({ role: v || undefined })} options={[['', '–'], ['member', 'Mitglied'], ...(client ? [] : [['admin', 'Agentur-Admin'] as [string, string]])]} />
               </Field>
-              <button className="btn small ghost" style={{ marginBottom: 12 }} aria-label="Regel entfernen" onClick={() => setC({ group_rules: c.group_rules.filter((_: any, j: number) => j !== i) })}>
+              <button className="btn small ghost" style={{ marginBottom: 12 }} aria-label="Remove rule" onClick={() => setC({ group_rules: c.group_rules.filter((_: any, j: number) => j !== i) })}>
                 ✕
               </button>
             </div>
@@ -164,7 +164,7 @@ function ProviderModal({ initial, locations, base, onClose, onSaved }: { initial
         );
       })}
       <button className="btn small secondary" onClick={() => setC({ group_rules: [...c.group_rules, { group: '', locations: [] }] })}>
-        + Regel
+        + Rule
       </button>
       </MoreFields>
     </Modal>
@@ -214,7 +214,7 @@ export function LoginSettings() {
       ))}
     </div>
   );
-  const status = (k: string) => (data.data.ready[k] ? <Badge tone="green">bereit</Badge> : p.social[k].enabled ? <Badge tone="yellow">Angaben fehlen</Badge> : <Badge>aus</Badge>);
+  const status = (k: string) => (data.data.ready[k] ? <Badge tone="green">ready</Badge> : p.social[k].enabled ? <Badge tone="yellow">Angaben fehlen</Badge> : <Badge>off</Badge>);
 
   return (
     <div className="login-settings">
@@ -271,7 +271,7 @@ export function LoginSettings() {
               </div>
               {p.social.github.enabled && (
                 <div className="grid2">
-                  <Field label="Client-ID">
+                  <Field label="Client ID">
                     <Input value={p.social.github.client_id} onChange={(v) => setSocial('github', { client_id: v })} />
                   </Field>
                   <Field label="Client-Secret">
@@ -326,8 +326,8 @@ export function LoginSettings() {
             <table className="t">
               <thead>
                 <tr>
-                  <th>Anbieter</th>
-                  <th>Für</th>
+                  <th>Provider</th>
+                  <th>For</th>
                   <th>SSO-Pflicht</th>
                   <th>Logins</th>
                   <th></th>
@@ -337,10 +337,10 @@ export function LoginSettings() {
                 {providers.map((x) => (
                   <tr key={x.id}>
                     <td>
-                      <strong>{x.name}</strong> {x.enabled ? <Badge tone="green">aktiv</Badge> : <Badge>aus</Badge>}
+                      <strong>{x.name}</strong> {x.enabled ? <Badge tone="green">active</Badge> : <Badge>off</Badge>}
                       <div className="muted small">{x.issuer}</div>
                     </td>
-                    <td>{x.location_id ? locations.find((l) => l.id === x.location_id)?.name ?? 'Kunde' : 'Agentur'}</td>
+                    <td>{x.location_id ? locations.find((l) => l.id === x.location_id)?.name ?? "Customer" : "Agency"}</td>
                     <td className="small">{x.config.enforce_domains.length ? x.config.enforce_domains.map((dm: string) => `@${dm}`).join(', ') : '–'}</td>
                     <td>{x.users}</td>
                     <td className="actions">
@@ -351,13 +351,13 @@ export function LoginSettings() {
                           if (r) r.ok ? toast(`Verbindung ok: ${r.keys} Schlüssel${r.pkce === false ? ' (ohne PKCE-Angabe)' : ''}`) : toast(`Fehler: ${r.error}`);
                         }}
                       >
-                        Testen
+                        Test
                       </button>
                       <button className="btn small secondary" onClick={() => setEdit(JSON.parse(JSON.stringify(x)))}>
-                        Bearbeiten
+                        Edit
                       </button>
-                      <button className="btn small ghost" onClick={async () => confirmAsk(`„${x.name}“ löschen? Verknüpfte Logins melden sich danach anders an.`) && (await act(() => api.del(`/api/agency/sso/${x.id}`), 'Gelöscht')) && sso.reload()}>
-                        Löschen
+                      <button className="btn small ghost" onClick={async () => confirmAsk(`„${x.name}“ löschen? Verknüpfte Logins melden sich danach anders an.`) && (await act(() => api.del(`/api/agency/sso/${x.id}`), "Deleted")) && sso.reload()}>
+                        Delete
                       </button>
                     </td>
                   </tr>
@@ -377,7 +377,7 @@ export function LoginSettings() {
           </Field>
           {p.signup.mode === 'domains' && (
             <Field label="Domains" hint="Bestätigte Adressen dieser Domains bekommen ein Kunden-Login.">
-              <Input value={domains} onChange={setDomains} placeholder="firma.de" />
+              <Input value={domains} onChange={setDomains} placeholder="company.com" />
             </Field>
           )}
           {p.signup.mode !== 'closed' && (
@@ -396,10 +396,10 @@ export function LoginSettings() {
               {data.data.invites.map((i: any) => (
                 <div key={i.email} className="signin-row">
                   <span style={{ flex: 1 }}>
-                    {i.email} <span className="muted small">bis {d(i.expires_at)}</span>
+                    {i.email} <span className="muted small">to {d(i.expires_at)}</span>
                   </span>
-                  <button className="btn small ghost" onClick={async () => (await act(() => api.del(`/api/agency/login/invites/${encodeURIComponent(i.email)}`), 'Entfernt')) && data.reload()}>
-                    Entfernen
+                  <button className="btn small ghost" onClick={async () => (await act(() => api.del(`/api/agency/login/invites/${encodeURIComponent(i.email)}`), "Removed")) && data.reload()}>
+                    Remove
                   </button>
                 </div>
               ))}
@@ -412,7 +412,7 @@ export function LoginSettings() {
                   className="btn secondary"
                   style={{ marginBottom: 12 }}
                   onClick={async () => {
-                    const r = await act(() => api.post('/api/agency/login/invites', { ...invite, locations: invite.locations.length ? invite.locations : p.signup.locations, permissions: p.signup.permissions }), 'Eingeladen');
+                    const r = await act(() => api.post('/api/agency/login/invites', { ...invite, locations: invite.locations.length ? invite.locations : p.signup.locations, permissions: p.signup.permissions }), "Invited");
                     if (r) (setInvite({ ...invite, email: '' }), data.reload());
                   }}
                 >
@@ -435,7 +435,7 @@ export function LoginSettings() {
                   <strong>{l.name}</strong> {cfg ? <Badge tone="blue">eigene Auswahl</Badge> : <span className="muted small">wie Agentur</span>}
                 </summary>
                 <div className="grid2">
-                  <Check checked={cfg?.password ?? true} onChange={(v) => upd({ password: v })} label="Passwort" />
+                  <Check checked={cfg?.password ?? true} onChange={(v) => upd({ password: v })} label="Password" />
                   <Check checked={cfg?.passkey ?? true} onChange={(v) => upd({ passkey: v })} label="Passkey" />
                   <Check checked={cfg?.magic_link ?? true} onChange={(v) => upd({ magic_link: v })} label="E-Mail-Link" />
                   <Check checked={!cfg?.providers} onChange={(v) => upd({ providers: v ? null : [] })} label="Alle Anbieter wie die Agentur" />
@@ -449,7 +449,7 @@ export function LoginSettings() {
                 )}
                 {cfg && (
                   <button className="btn small ghost" onClick={() => setP({ ...p, clients: { ...p.clients, [l.id]: null } })}>
-                    Zurücksetzen
+                    Reset
                   </button>
                 )}
               </details>
@@ -460,7 +460,7 @@ export function LoginSettings() {
 
       <p style={{ marginTop: 12 }}>
         <button className="btn" onClick={save} data-tour="login-save">
-          Speichern
+          Save
         </button>
       </p>
 

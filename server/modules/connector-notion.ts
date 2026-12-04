@@ -24,7 +24,7 @@ async function test(app: App, cfg: ConnectorConfig): Promise<string> {
   let page = '';
   if (cfg.page_id) {
     const id = notionPageId(cfg.page_id);
-    if (!id) throw new Error('Seiten-ID ungültig');
+    if (!id) throw new Error("Invalid page ID");
     await notion(app, cfg.token, 'GET', `/pages/${id}`);
     page = ' · Seite erreichbar';
   }
@@ -46,16 +46,16 @@ export const connectorNotionModule: Module = {
         { key: 'page_id', label: 'Standard-Seite (Link oder ID)', required: true, max: 300, placeholder: 'https://www.notion.so/…', help: 'Auf der Seite: ••• → Verbindungen → deine Integration hinzufügen.' },
       ],
       test,
-      steps: ['Notion-Seite ergänzen'],
+      steps: ["Append to Notion page"],
       guide: ['notion.so/my-integrations: neue interne Integration anlegen und das Secret kopieren.', 'Die Zielseite in Notion öffnen → ••• → Verbindungen → Integration hinzufügen.', 'Token und Seiten-Link unter Apps → Direkt-Verbindungen → Notion eintragen und testen.'],
       actions: {
         notion_append: async (a, cfg, _run, step, vars) => {
           const page = notionPageId(step.page_id ? render(String(step.page_id), vars) : cfg.page_id);
-          if (!page) throw new Error('Notion-Seite fehlt oder ist ungültig');
+          if (!page) throw new Error("Notion page missing or invalid");
           const blocks = notionBlocks(render(String(step.text ?? ''), vars), step.heading ? render(String(step.heading), vars) : undefined);
-          if (!blocks.length) throw new Error('Kein Text für Notion');
+          if (!blocks.length) throw new Error("No text for Notion");
           await notion(a, cfg.token, 'PATCH', `/blocks/${page}/children`, { children: blocks });
-          return `Notion: ${blocks.length} ${blocks.length === 1 ? 'Block' : 'Blöcke'} angehängt`;
+          return `Notion: ${blocks.length} ${blocks.length === 1 ? 'Block' : "Blocks"} angehängt`;
         },
       },
     });

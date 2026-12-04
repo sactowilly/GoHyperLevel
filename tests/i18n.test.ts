@@ -10,7 +10,7 @@ import { CATALOGS, NAMESPACES } from '../web/src/i18n/registry';
 import { startTestApp } from './helpers';
 
 /**
- * The English UI, phase 1 (docs/translating.md): the language layer in the browser, the per-user language on the server and
+ * The English UI (docs/translating.md): the language layer in the browser, the retained locale API and
  * `npm run i18n:check` (scripts/i18n-check.mjs), which keeps the namespaces declared complete complete.
  */
 
@@ -37,7 +37,7 @@ describe('the repository', () => {
   it('the registry the check reads is the one the app loads (languages, namespaces, catalog chunks)', () => {
     const reg = readRegistry();
     expect(reg.source).toBe('de');
-    expect(reg.locales).toEqual(['de', 'en']);
+    expect(reg.locales).toEqual(['en']);
     expect(Object.keys(reg.namespaces).sort()).toEqual(Object.keys(NAMESPACES).sort());
     expect(Object.keys(reg.catalogs.en).sort()).toEqual(Object.keys(CATALOGS.en).sort());
     // phase 1: shell, sign-in and the main areas are declared complete
@@ -48,46 +48,30 @@ describe('the repository', () => {
 });
 
 describe('the language layer', () => {
-  it('German is the source: texts come back as they are, placeholders filled, merge tags left alone', () => {
-    const t = tr('contacts');
-    expect(getLocale()).toBe('de');
-    expect(t('Neuer Kontakt')).toBe('Neuer Kontakt');
-    expect(t('{n} ausgewählt', { n: 3 })).toBe('3 ausgewählt');
-    expect(t.plural(1, { one: '{n} Kontakt', other: '{n} Kontakte' })).toBe('1 Kontakt');
-    expect(t.plural(4, { one: '{n} Kontakt', other: '{n} Kontakte' })).toBe('4 Kontakte');
-    expect(t.plural(0, { zero: 'Keine Kontakte', one: '{n} Kontakt', other: '{n} Kontakte' })).toBe('Keine Kontakte');
+  it('fills placeholders and preserves merge tags', () => {
     expect(interpolate('Hallo {{contact.first_name}}, {name}', { name: 'Ada' })).toBe('Hallo {{contact.first_name}}, Ada');
     expect(interpolate('{unknown} bleibt', { other: 1 })).toBe('{unknown} bleibt');
-    expect(fmtMoney(123456)).toBe('1.234,56 €');
   });
 
-  it('switches to English after loading the catalogs: own namespace, then core, then the German text – never a raw key', async () => {
+  it('loads English catalogs and preserves text without a catalog entry', async () => {
     const t = tr('contacts');
     await setLocale('en', { remember: false, also: ['contacts', 'inbox'] });
-    try {
-      expect(getLocale()).toBe('en');
-      expect(t('Neuer Kontakt')).toBe('New contact');
-      expect(t('Speichern')).toBe('Save'); // from core
-      expect(t('Ein Text, den es nicht gibt')).toBe('Ein Text, den es nicht gibt');
-      expect(t.plural(1, { one: '{n} Kontakt', other: '{n} Kontakte' })).toBe('1 contact');
-      expect(t.plural(2, { one: '{n} Kontakt', other: '{n} Kontakte' })).toBe('2 contacts');
-      expect(t('Seite {page} von {pages}', { page: 2, pages: 5 })).toBe('Page 2 of 5');
-      // prototype keys are not translations
-      expect(t('constructor')).toBe('constructor');
-      expect(tr('inbox')('Nicht zugewiesen')).toBe('Unassigned');
-      // formatting follows the language
-      expect(intlLocale()).toMatch(/^en/);
-      expect(fmtMoney(123456)).toMatch(/€1,234\.56/);
-      // the server's generic messages are translated where they are shown, the rest stays German
-      expect(serverText('Nicht angemeldet')).toBe('Not signed in');
-      expect(serverText('Interner Fehler (Request-ID abc-123)')).toBe('Internal error (request ID abc-123)');
-      expect(serverText('Fehler 502')).toBe('Error 502');
-      expect(serverText('Eine ganz eigene Meldung')).toBe('Eine ganz eigene Meldung');
-    } finally {
-      await setLocale('de', { remember: false });
-    }
-    expect(t('Neuer Kontakt')).toBe('Neuer Kontakt');
-    expect(serverText('Nicht angemeldet')).toBe('Nicht angemeldet');
+    expect(getLocale()).toBe('en');
+    expect(t('Neuer Kontakt')).toBe('New contact');
+    expect(t('Speichern')).toBe('Save'); // from core
+    expect(t('Uncatalogued text')).toBe('Uncatalogued text');
+    expect(t.plural(1, { one: '{n} Kontakt', other: '{n} Kontakte' })).toBe('1 contact');
+    expect(t.plural(2, { one: '{n} Kontakt', other: '{n} Kontakte' })).toBe('2 contacts');
+    expect(t('Seite {page} von {pages}', { page: 2, pages: 5 })).toBe('Page 2 of 5');
+    // Prototype keys are not translations.
+    expect(t('constructor')).toBe('constructor');
+    expect(tr('inbox')('Nicht zugewiesen')).toBe('Unassigned');
+    expect(intlLocale()).toMatch(/^en/);
+    expect(fmtMoney(123456)).toMatch(/€1,234\.56/);
+    expect(serverText('Nicht angemeldet')).toBe('Not signed in');
+    expect(serverText('Interner Fehler (Request-ID abc-123)')).toBe('Internal error (request ID abc-123)');
+    expect(serverText('Fehler 502')).toBe('Error 502');
+    expect(serverText('A custom message')).toBe('A custom message');
   });
 
   it('every English catalog loads and holds only strings or plural forms with "other"', async () => {
@@ -99,11 +83,11 @@ describe('the language layer', () => {
     }
   });
 
-  it('picks the first supported language of a list, German when none matches', () => {
+  it('resolves English even when the list only requests other languages', () => {
     expect(pickLocale(['en-US', 'de'])).toBe('en');
-    expect(pickLocale(['fr-FR', 'de-AT'])).toBe('de');
-    expect(pickLocale(['fr', 'es'])).toBe('de');
-    expect(pickLocale(undefined)).toBe('de');
+    expect(pickLocale(['fr-FR', 'de-AT'])).toBe('en');
+    expect(pickLocale(['fr', 'es'])).toBe('en');
+    expect(pickLocale(undefined)).toBe('en');
   });
 });
 
@@ -115,25 +99,31 @@ describe('the language preference on the server', () => {
   });
   afterAll(() => t.close());
 
-  it('reads Accept-Language with weights for the login page', async () => {
+  it('reports only English for the login page, regardless of Accept-Language', async () => {
     expect(serverPick('en-US,en;q=0.9,de;q=0.8')).toBe('en');
     expect(serverPick('de-CH;q=0.5, en;q=0.8')).toBe('en');
-    expect(serverPick('fr-FR,fr;q=0.9')).toBe('de');
-    expect(serverPick('en;q=0, de')).toBe('de');
-    expect(serverPick(undefined)).toBe('de');
-    const r = await (await t.api.raw('/api/language', { headers: { 'accept-language': 'en-GB,en;q=0.9' } })).json();
-    expect(r).toEqual({ lang: 'en', locales: ['de', 'en'] });
-    const de = await (await t.api.raw('/api/language')).json();
-    expect(de.lang).toBe('de');
+    expect(serverPick('fr-FR,fr;q=0.9')).toBe('en');
+    expect(serverPick('en;q=0, de')).toBe('en');
+    expect(serverPick(undefined)).toBe('en');
+    const r = await (await t.api.raw('/api/language', { headers: { 'accept-language': 'de-DE,de;q=0.9' } })).json();
+    expect(r).toEqual({ lang: 'en', locales: ['en'] });
+    const unset = await (await t.api.raw('/api/language')).json();
+    expect(unset.lang).toBe('en');
   });
 
-  it('keeps each person’s choice on the user and hands it to the app with /api/me', async () => {
+  it('ignores a saved German preference while preserving the locale API contract', async () => {
+    const { user } = (await t.api.get('/api/me')).data;
+    expect(user.lang).toBeNull();
+    t.app.db.run('UPDATE users SET lang = ? WHERE id = ?', 'de', user.id);
     expect((await t.api.get('/api/me')).data.user.lang).toBeNull();
-    expect((await t.api.get('/api/me/language', { 'accept-language': 'en' })).data).toMatchObject({ lang: null, auto: 'en' });
+    expect((await t.api.get('/api/me/language', { 'accept-language': 'de' })).data).toEqual({ lang: null, auto: 'en', locales: ['en'] });
     expect((await t.api.put('/api/me/language', { lang: 'en' })).data).toEqual({ lang: 'en' });
     const me = (await t.api.get('/api/me')).data.user;
     expect(me.lang).toBe('en');
     expect(me.role).toBe('admin'); // the hook adds fields, it never replaces the core ones
+    const german = await t.api.put('/api/me/language', { lang: 'de' });
+    expect(german.status).toBe(400);
+    expect(german.data.error).toBe('Unknown language. Allowed: en');
     expect((await t.api.put('/api/me/language', { lang: 'fr' })).status).toBe(400);
     expect((await t.api.put('/api/me/language', { lang: { evil: 1 } })).status).toBe(400);
     expect((await t.api.put('/api/me/language', { lang: null })).data).toEqual({ lang: null });
@@ -147,6 +137,24 @@ describe('the language preference on the server', () => {
 });
 
 describe('the check (npm run i18n:check)', () => {
+  it('accepts English source copy while catching raw German copy in the English-only app', () => {
+    const root = tree({
+      'web/src/i18n/registry.ts': [
+        "export const LOCALES = { en: { name: 'English', intl: 'en-GB' } } as const;",
+        "export const SOURCE_LOCALE = 'de';",
+        "export const NAMESPACES = { page: { complete: true, files: ['Page.tsx'] } } as const;",
+        "export const CATALOGS = { en: { page: () => import('./en/page') } };",
+      ].join('\n'),
+      'web/src/i18n/index.ts': 'export {};\n',
+      'web/src/i18n/en/page.ts': "export default { 'Bitte warten': 'Please wait', 'MIT-Lizenz': 'MIT license' };\n",
+      'web/src/Page.tsx': [
+        "const groups = [{ title: 'New clients' }];",
+        "export function Page() { const t = useT('page'); return <h1 title=\"Project settings\" aria-label=\"MIT license\">{groups[0].title} {t('Bitte warten')} {t('MIT-Lizenz')} Bitte erneut versuchen</h1>; }",
+      ].join('\n'),
+    });
+    expect(checkTranslations(root).map((f: any) => [f.rule, f.text])).toEqual([['untranslated', 'Bitte erneut versuchen']]);
+  });
+
   it('finds t() texts, German UI texts that are not translated, and leaves code, merge tags and ignored lines alone', () => {
     const src = [
       "import { useT } from '../i18n';",

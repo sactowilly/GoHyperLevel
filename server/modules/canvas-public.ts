@@ -99,7 +99,7 @@ export const canvasPublicModule: Module = {
 
     router.get('/api/public/canvas/:token', 'public', (ctx) => {
       const hit = shared(ctx.params.token);
-      if (!hit) throw notFound('Link ungültig oder widerrufen');
+      if (!hit) throw notFound("Link invalid or revoked");
       const b = hit.board;
       if (String(b.seq) === ctx.query.get('seq')) return { name: b.name, seq: b.seq, unchanged: true };
       return { name: b.name, seq: b.seq, updated_at: b.updated_at, svg: publicSvg(b) };
@@ -127,7 +127,7 @@ export const canvasPublicModule: Module = {
     router.get('/api/mobile/canvases/:id/svg', 'user', async (ctx) => {
       const b = db.get<BoardRow>('SELECT * FROM canvas_boards WHERE id = ?', ctx.params.id);
       // unknown, foreign or not shared with this user: the same "not found"
-      if (!b || !visibleLocations(app, ctx).some((l) => l.id === b.location_id) || !canvasAllowed(ctx, b.location_id) || !accessOf(app, inLocation(ctx, b.location_id), b)) throw notFound('Board nicht gefunden');
+      if (!b || !visibleLocations(app, ctx).some((l) => l.id === b.location_id) || !canvasAllowed(ctx, b.location_id) || !accessOf(app, inLocation(ctx, b.location_id), b)) throw notFound("Board not found");
       const els = boardElements(app, b.id);
       const cards = await resolveCards(app, inLocation(ctx, b.location_id), els.filter((e) => e.type === 'card' && e.card).map((e) => e.card!));
       const theme = ctx.query.get('theme') === 'dark' ? 'dark' : 'light';

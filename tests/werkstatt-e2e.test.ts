@@ -116,7 +116,7 @@ describe('safe defaults and clear errors before anything is set up', () => {
   it('without an AI connection the member sees a readable reason and how to fix it – and nothing starts', async () => {
     const me = (await mia('GET', '/api/werkstatt/me')).data;
     expect(me.ai_problem).toBeTruthy();
-    expect(me.ai_hint).toContain('KI-Anbieter');
+    expect(me.ai_hint).toContain("AI provider");
     const r = await mia('POST', '/api/werkstatt/builds', { text: 'Ich möchte meine Deals als Ampel sehen.' });
     expect(r.status).toBe(409);
     expect(r.data.error).toContain('KI');

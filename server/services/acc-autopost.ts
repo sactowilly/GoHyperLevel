@@ -75,7 +75,7 @@ export function invoicePostings(
   const rcText = !mode && REVERSE_CHARGE_TEXT.test(`${inv.title ?? ''} ${inv.notes ?? ''}`);
   for (const [rate, g] of [...groups.entries()].sort((a, b) => b[0] - a[0])) {
     if (g.net === 0 && g.tax === 0) continue;
-    if (![0, 7, 19].includes(rate)) throw new Error(`Steuersatz ${rate} % wird nicht unterstützt (19, 7 oder 0)`);
+    if (![0, 7, 19].includes(rate)) throw new Error(`Tax rate ${rate} % is not supported (19, 7 or 0)`);
     let code: TaxCode = codeForRate(rate, 'output');
     let revenue = rate === 19 ? m.revenue19 : rate === 7 ? m.revenue7 : m.revenue0;
     if (mode === 'reverse_charge' || (rate === 0 && rcText)) {

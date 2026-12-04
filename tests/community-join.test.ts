@@ -115,7 +115,7 @@ describe('community join rules', () => {
 
   it('validates the page: address, video, links, three questions at most', () => {
     const g = { id: 'g1', location_id: loc, slug: 'x', name: 'X' };
-    expect(() => cleanPage(t.app, g, { slug: 'a' })).toThrow(/Adresse/);
+    expect(() => cleanPage(t.app, g, { slug: 'a' })).toThrow(/Address/i);
     expect(() => cleanPage(t.app, g, { slug: 'api' })).toThrow(/reserviert/);
     expect(() => cleanPage(t.app, g, { slug: 'gute-seite', video_url: 'https://example.com/page' })).toThrow(/Video/);
     expect(() => cleanPage(t.app, g, { slug: 'gute-seite', terms_url: 'http://insecure.example' })).toThrow(/https/);

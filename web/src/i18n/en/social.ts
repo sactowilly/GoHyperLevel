@@ -7,16 +7,14 @@ export default {
   Fehler: 'error',
   Entwurf: 'draft',
   'X (Twitter)': 'X (Twitter)',
-  'LinkedIn (Profil)': 'LinkedIn (profile)',
-  'LinkedIn-Seite': 'LinkedIn page',
-  'Facebook-Seite': 'Facebook page',
-  'Instagram (über Facebook)': 'Instagram (via Facebook)',
+
+
   Instagram: 'Instagram',
   Threads: 'Threads',
   YouTube: 'YouTube',
   TikTok: 'TikTok',
   Pinterest: 'Pinterest',
-  'Google Unternehmensprofil': 'Google Business Profile',
+
   'Jetzt verbinden': 'Connect now',
   'Verbinde zuerst deine Postiz-Instanz unter Agentur → Integrationen.': 'First connect your Postiz instance under Agency → Integrations.',
   'Der Social Planner ist noch nicht eingerichtet – deine Agentur schaltet ihn frei.': 'The social planner is not set up yet – your agency turns it on.',

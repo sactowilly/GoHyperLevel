@@ -84,7 +84,7 @@ export const dealLinesModule: Module = {
 
     const must = (loc: string, dealId: string) => {
       const deal = getOpportunity(app, loc, dealId);
-      if (!deal) throw notFound('Deal nicht gefunden');
+      if (!deal) throw notFound("Deal not found");
       return deal as { id: string; contact_id: string; name: string; value: number; currency: string };
     };
 

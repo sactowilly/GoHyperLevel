@@ -19,13 +19,13 @@ interface Meta {
 }
 
 const DAYS: [string, string][] = [
-  ['mon', 'Montag'],
-  ['tue', 'Dienstag'],
-  ['wed', 'Mittwoch'],
-  ['thu', 'Donnerstag'],
-  ['fri', 'Freitag'],
-  ['sat', 'Samstag'],
-  ['sun', 'Sonntag'],
+  ['mon', "Monday"],
+  ['tue', "Tuesday"],
+  ['wed', "Wednesday"],
+  ['thu', "Thursday"],
+  ['fri', "Friday"],
+  ['sat', "Saturday"],
+  ['sun', "Sunday"],
 ];
 
 // --- schedules ----------------------------------------------------------------------------------------------------------------
@@ -41,7 +41,7 @@ function ScheduleDialog({ initial, meta, onClose, onSaved }: { initial: any | nu
   const setDay = (k: string, iv: { from: string; to: string }[]) => set({ hours: { ...s.hours, [k]: iv } });
   const save = async () => {
     const body = { name: s.name, hours: s.hours, holidays: s.holidays, german_holidays: s.german_holidays };
-    const r = await act(() => (initial ? api.put(`/api/telephony/schedules/${initial.id}`, body) : api.post('/api/telephony/schedules', body)), 'Gespeichert');
+    const r = await act(() => (initial ? api.put(`/api/telephony/schedules/${initial.id}`, body) : api.post('/api/telephony/schedules', body)), "Saved");
     if (r) {
       onSaved();
       onClose();
@@ -59,7 +59,7 @@ function ScheduleDialog({ initial, meta, onClose, onSaved }: { initial: any | nu
       onClose={onClose}
       footer={
         <button className="btn" disabled={!s.name.trim()} onClick={save}>
-          Speichern
+          Save
         </button>
       }
     >
@@ -78,7 +78,7 @@ function ScheduleDialog({ initial, meta, onClose, onSaved }: { initial: any | nu
               {iv.map((x, i) => (
                 <span className="cr-line" key={i}>
                   <Input type="time" value={x.from} onChange={(v) => setDay(k, iv.map((y, j) => (j === i ? { ...y, from: v } : y)))} aria-label={`${label} von`} />
-                  <span className="muted">bis</span>
+                  <span className="muted">to</span>
                   <Input type="time" value={x.to} onChange={(v) => setDay(k, iv.map((y, j) => (j === i ? { ...y, to: v } : y)))} aria-label={`${label} bis`} />
                   {iv.length > 1 && (
                     <button className="icon-btn" aria-label="Zeitraum entfernen" onClick={() => setDay(k, iv.filter((_, j) => j !== i))}>
@@ -123,7 +123,7 @@ function ScheduleDialog({ initial, meta, onClose, onSaved }: { initial: any | nu
       <h4 style={{ margin: '14px 0 8px' }}>Eigene Feiertage und Sonderzeiten</h4>
       {s.holidays.map((h: any, i: number) => (
         <div className="tl-holi" key={i}>
-          <Input value={h.date} onChange={(v) => set({ holidays: s.holidays.map((x: any, j: number) => (j === i ? { ...x, date: v } : x)) })} placeholder="24-12 oder 2026-12-24" aria-label="Datum" />
+          <Input value={h.date} onChange={(v) => set({ holidays: s.holidays.map((x: any, j: number) => (j === i ? { ...x, date: v } : x)) })} placeholder="24-12 oder 2026-12-24" aria-label="Date" />
           <Input value={h.name} onChange={(v) => set({ holidays: s.holidays.map((x: any, j: number) => (j === i ? { ...x, name: v } : x)) })} placeholder="Name, z. B. Betriebsferien" aria-label="Name" />
           <Check checked={h.closed !== false} onChange={(on) => set({ holidays: s.holidays.map((x: any, j: number) => (j === i ? { ...x, closed: on, intervals: on ? [] : x.intervals?.length ? x.intervals : [{ from: '10:00', to: '14:00' }] } : x)) })} label="geschlossen" />
           <button className="icon-btn" aria-label="Eintrag entfernen" onClick={() => set({ holidays: s.holidays.filter((_: any, j: number) => j !== i) })}>
@@ -133,7 +133,7 @@ function ScheduleDialog({ initial, meta, onClose, onSaved }: { initial: any | nu
             <span className="cr-line" style={{ gridColumn: '1 / -1' }}>
               <span className="muted">Sonderzeit</span>
               <Input type="time" value={h.intervals?.[0]?.from ?? '10:00'} onChange={(v) => set({ holidays: s.holidays.map((x: any, j: number) => (j === i ? { ...x, intervals: [{ from: v, to: x.intervals?.[0]?.to ?? '14:00' }] } : x)) })} aria-label="Sonderzeit von" />
-              <span className="muted">bis</span>
+              <span className="muted">to</span>
               <Input type="time" value={h.intervals?.[0]?.to ?? '14:00'} onChange={(v) => set({ holidays: s.holidays.map((x: any, j: number) => (j === i ? { ...x, intervals: [{ from: x.intervals?.[0]?.from ?? '10:00', to: v }] } : x)) })} aria-label="Sonderzeit bis" />
             </span>
           )}
@@ -155,7 +155,7 @@ function Schedules({ meta, reloadMeta }: { meta: Meta; reloadMeta: () => void })
   return (
     <>
       <Panel
-        title="Zeitpläne"
+        title="Schedules"
         sub="Wann ist geöffnet – mit Pausen, gesetzlichen Feiertagen und eigenen Sonderzeiten. Ein Telefonmenü fragt den Zeitplan ab und verzweigt."
         wide
         actions={
@@ -178,7 +178,7 @@ function Schedules({ meta, reloadMeta }: { meta: Meta; reloadMeta: () => void })
                       aria-label={`${s.name} löschen`}
                       onClick={async (e) => {
                         e.stopPropagation();
-                        if (confirmAsk(`Zeitplan „${s.name}“ löschen?`) && (await act(() => api.del(`/api/telephony/schedules/${s.id}`), 'Gelöscht'))) reload();
+                        if (confirmAsk(`Zeitplan „${s.name}“ löschen?`) && (await act(() => api.del(`/api/telephony/schedules/${s.id}`), "Deleted"))) reload();
                       }}
                     >
                       <Icon name="trash" size={16} />
@@ -211,7 +211,7 @@ function GroupDialog({ initial, onClose, onSaved }: { initial: any | null; onClo
   const [g, setG] = useState<any>(() => (initial ? JSON.parse(JSON.stringify(initial)) : null));
   const [numText, setNumText] = useState('');
   const m = gm.data;
-  if (!m) return <Modal title="Gruppe" onClose={onClose}><Spinner /></Modal>;
+  if (!m) return <Modal title="Group" onClose={onClose}><Spinner /></Modal>;
   const cur = g ?? { ...m.default };
   const set = (p: any) => setG({ ...cur, ...p });
   const has = (type: string, id: string) => cur.members.some((x: any) => x.type === type && x.id === id);
@@ -230,7 +230,7 @@ function GroupDialog({ initial, onClose, onSaved }: { initial: any | null; onClo
   };
   const save = async () => {
     const body = { name: cur.name, kind: cur.kind, strategy: cur.strategy, members: cur.members, ring_timeout: cur.ring_timeout, max_wait: cur.max_wait, hold_audio_id: cur.hold_audio_id, announce_position: cur.announce_position, welcome: cur.welcome, overflow: cur.overflow };
-    const r = await act(() => (initial ? api.put(`/api/telephony/groups/${initial.id}`, body) : api.post('/api/telephony/groups', body)), 'Gespeichert');
+    const r = await act(() => (initial ? api.put(`/api/telephony/groups/${initial.id}`, body) : api.post('/api/telephony/groups', body)), "Saved");
     if (r) {
       onSaved();
       onClose();
@@ -246,7 +246,7 @@ function GroupDialog({ initial, onClose, onSaved }: { initial: any | null; onClo
       onClose={onClose}
       footer={
         <button className="btn" disabled={!cur.name.trim() || !cur.members.length} onClick={save}>
-          Speichern
+          Save
         </button>
       }
     >
@@ -261,7 +261,7 @@ function GroupDialog({ initial, onClose, onSaved }: { initial: any | null; onClo
           <Select value={cur.strategy} onChange={(v) => set({ strategy: v })} options={m.strategies.map((s: any) => [s.key, s.label])} />
         </Field>
       </div>
-      <h4 style={{ margin: '4px 0 8px' }}>Mitglieder</h4>
+      <h4 style={{ margin: '4px 0 8px' }}>Members</h4>
       <p className="muted small">Personen klingeln im Browser-Telefon – nur, solange sie dort erreichbar und nicht im Urlaub oder in einem anderen Gespräch sind. Nummern klingeln immer.</p>
       <div className="cr-lines" style={{ marginBottom: 10 }}>
         {m.users.map((u: any) => (
@@ -274,7 +274,7 @@ function GroupDialog({ initial, onClose, onSaved }: { initial: any | null; onClo
           <Input value={numText} onChange={setNumText} placeholder="Nummer(n) hinzufügen, z. B. +49151…" onKeyDown={(e) => e.key === 'Enter' && (e.preventDefault(), addNumbers())} aria-label="Nummern" />
         </div>
         <button className="btn secondary" onClick={addNumbers} disabled={!numText.trim()}>
-          Hinzufügen
+          Add
         </button>
       </div>
       {cur.members.length > 0 && (
@@ -283,7 +283,7 @@ function GroupDialog({ initial, onClose, onSaved }: { initial: any | null; onClo
             <li key={`${x.type}:${x.id}`}>
               <span className="cr-line">
                 <span className="grow">
-                  {x.name} <span className="muted small">{x.type === 'user' ? 'Browser-Telefon' : 'Nummer'}</span>
+                  {x.name} <span className="muted small">{x.type === 'user' ? 'Browser-Telefon' : "Number"}</span>
                 </span>
                 {cur.strategy !== 'simultaneous' && (
                   <>
@@ -332,7 +332,7 @@ function GroupDialog({ initial, onClose, onSaved }: { initial: any | null; onClo
           <Select value={o.kind} onChange={(v) => set({ overflow: { ...o, kind: v } })} options={m.overflows.map((x: any) => [x.key, x.label])} />
         </Field>
         {o.kind === 'number' && (
-          <Field label="Nummer">
+          <Field label="Number">
             <Input value={o.number} onChange={(v) => set({ overflow: { ...o, number: v } })} placeholder="+49…" />
           </Field>
         )}
@@ -357,7 +357,7 @@ function GroupDialog({ initial, onClose, onSaved }: { initial: any | null; onClo
 function GroupPick({ value, self, onChange }: { value: string; self?: string; onChange: (v: string) => void }) {
   const list = useLoad(() => api.get<any[]>('/api/telephony/groups'), []);
   return (
-    <Field label="Gruppe">
+    <Field label="Group">
       <Select value={value} onChange={onChange} placeholder="— bitte wählen —" options={(list.data ?? []).filter((x) => x.id !== self).map((x) => [x.id, x.name])} />
     </Field>
   );
@@ -405,14 +405,14 @@ function Groups({ reloadMeta }: { reloadMeta: () => void }) {
                     <>
                       {g.waiting > 0 && <Badge tone="yellow">{g.waiting} wartet</Badge>}
                       <button className="btn small secondary" onClick={(e) => (e.stopPropagation(), setStats(stats === g.id ? '' : g.id))}>
-                        <Icon name="gauge" size={14} /> Zahlen
+                        <Icon name="gauge" size={14} /> Numbers
                       </button>
                       <button
                         className="icon-btn"
                         aria-label={`${g.name} löschen`}
                         onClick={async (e) => {
                           e.stopPropagation();
-                          if (confirmAsk(`„${g.name}“ löschen?`) && (await act(() => api.del(`/api/telephony/groups/${g.id}`), 'Gelöscht'))) reload();
+                          if (confirmAsk(`„${g.name}“ löschen?`) && (await act(() => api.del(`/api/telephony/groups/${g.id}`), "Deleted"))) reload();
                         }}
                       >
                         <Icon name="trash" size={16} />
@@ -441,7 +441,7 @@ function Groups({ reloadMeta }: { reloadMeta: () => void }) {
 
 // --- audio --------------------------------------------------------------------------------------------------------------------
 
-const KIND: Record<string, string> = { greeting: 'Ansage', hold: 'Wartemusik', drop: 'Voicemail-Drop' };
+const KIND: Record<string, string> = { greeting: "Announcement", hold: 'Wartemusik', drop: 'Voicemail-Drop' };
 
 function Audio({ reloadMeta }: { reloadMeta: () => void }) {
   const list = useLoad(() => api.get('/api/telephony/audio'), []);
@@ -487,7 +487,7 @@ function Audio({ reloadMeta }: { reloadMeta: () => void }) {
           <input ref={file} type="file" accept="audio/mpeg,audio/wav,audio/x-wav,.mp3,.wav" />
         </Field>
         <button className="btn" disabled={busy} onClick={upload}>
-          <Icon name="upload" size={14} /> Hochladen
+          <Icon name="upload" size={14} /> Upload
         </button>
         <hr />
         <Field label="oder aus einem Text sprechen lassen" hint="Nutzt die Stimme aus den Spracheinstellungen. Die Datei ist danach fest gespeichert.">
@@ -507,7 +507,7 @@ function Audio({ reloadMeta }: { reloadMeta: () => void }) {
                   <button
                     className="icon-btn"
                     aria-label={`${a.name} löschen`}
-                    onClick={async () => confirmAsk(`„${a.name}“ löschen?`) && (await act(() => api.del(`/api/telephony/audio/${a.id}`), 'Gelöscht')) && reload()}
+                    onClick={async () => confirmAsk(`„${a.name}“ löschen?`) && (await act(() => api.del(`/api/telephony/audio/${a.id}`), "Deleted")) && reload()}
                   >
                     <Icon name="trash" size={16} />
                   </button>

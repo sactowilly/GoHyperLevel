@@ -395,10 +395,10 @@ const TABLE_SEP = /^[ \t]*\|?[ \t]*:?-{1,80}:?[ \t]*(?:\|[ \t]*:?-{1,80}:?[ \t]*
 const CARD_LINE = /^\[([^\]\n]{0,200})\]\(card:([a-z]+):([A-Za-z0-9_-]{1,64})\)$/;
 const CALLOUTS: Record<string, [string, string]> = {
   INFO: ['info', 'Info'],
-  NOTE: ['note', 'Hinweis'],
-  TIP: ['tip', 'Tipp'],
-  WARNING: ['warning', 'Achtung'],
-  CAUTION: ['warning', 'Achtung'],
+  NOTE: ['note', "Note"],
+  TIP: ['tip', "Tip"],
+  WARNING: ['warning', "Caution"],
+  CAUTION: ['warning', "Caution"],
   DANGER: ['danger', 'Wichtig'],
   IMPORTANT: ['danger', 'Wichtig'],
   SUCCESS: ['success', 'Geschafft'],

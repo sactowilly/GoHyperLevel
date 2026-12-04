@@ -136,7 +136,7 @@ production deploy. The Android app keeps its own version (`versionName` 1.0.x).
 - Demo-Modus: Zurücksetzen mehrmals am Tag (`PGHL_DEMO_RESET_HOURS`, z. B. `3,11,19`); `PGHL_DEMO_RESET_HOUR` gilt weiter als
   einzelne Stunde.
 
-- Repository-Links zeigen auf `github.com/BAISESYSTEMS/GoHyperLevel` (README, Landingpage, Docs, Installskript, Issue-Vorlagen).
+- Repository-Links zeigen auf `github.com/sactowilly/GoHyperLevel` (README, Landingpage, Docs, Installskript, Issue-Vorlagen).
 - CI: Zeitlimit für Server & Web auf 45 Minuten – die Testsuite brauchte länger als 20 Minuten, jeder Lauf wurde abgebrochen.
 - Dokumentation: Website `docs-site/` (Astro + Starlight, für docs.gohyperlevel.com) mit Suche und Sprachumschalter Englisch/Deutsch,
   gebaut aus `docs/` und bei jedem Push über GitHub Pages veröffentlicht (`.github/workflows/docs.yml`); Startseiten `docs/README.md` und `docs/README.de.md`. `docs/self-hosting.md` ist jetzt Englisch, die deutsche

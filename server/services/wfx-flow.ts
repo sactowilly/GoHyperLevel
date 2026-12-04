@@ -19,7 +19,7 @@ export const HARD_MAX_LOOP_ITEMS = 500;
 export const MAX_VARIANTS = 5;
 
 const CONDITIONS: FieldDef[] = [
-  { key: 'conditions', label: 'Bedingungen', type: 'conditions', help: 'Felder (contact.…, event.…, var.…) mit Vergleichen – oder unten ein Ausdruck.' },
+  { key: 'conditions', label: "Conditions", type: 'conditions', help: 'Felder (contact.…, event.…, var.…) mit Vergleichen – oder unten ein Ausdruck.' },
   { key: 'expression', label: 'Oder Ausdruck', type: 'code', placeholder: 'contact.custom.budget > 1000 && "vip" in contact.tags' },
 ];
 
@@ -83,7 +83,7 @@ export function flowActions(app: App): ActionDef[] {
   add({
     meta: {
       type: 'goto',
-      label: 'Springe zu Schritt',
+      label: "Go to step",
       category: 'flow',
       icon: 'move',
       summary: 'Springt im Ablauf zu einem anderen Schritt – optional nur, wenn eine Bedingung zutrifft.',
@@ -100,7 +100,7 @@ export function flowActions(app: App): ActionDef[] {
     run: (run, step, vars, fc) => {
       const target = requireText(step.target, 'Sprungziel');
       if (hasCondition(step) && !gate(step, vars)) return { result: 'Bedingung nicht erfüllt – kein Sprung' };
-      if (!fc.find(target)) throw new Error('Sprungziel nicht gefunden – bitte den Schritt neu wählen');
+      if (!fc.find(target)) throw new Error("Jump target not found; please choose the step again");
       const j = jumpCount(run, step.id, capJumps(step));
       if (!j) return { result: `Sprunggrenze erreicht (${capJumps(step)} Sprünge) – kein weiterer Sprung, der Ablauf geht weiter` };
       return { result: `Sprung zu ${stepName(fc, target)} (${j.n}. Mal)`, goto: target, vars: j.vars };
@@ -110,7 +110,7 @@ export function flowActions(app: App): ActionDef[] {
   add({
     meta: {
       type: 'goal_jump',
-      label: 'Ziel erreicht → springe',
+      label: "Goal reached → jump",
       category: 'flow',
       icon: 'goal',
       summary: 'Prüft ein Ziel: erreicht → zu einem Schritt springen oder beenden, sonst weiter.',
@@ -126,11 +126,11 @@ export function flowActions(app: App): ActionDef[] {
       sample: { conditions: [{ field: 'tag', op: 'has', value: 'termin-gebucht' }], on_reached: 'end' },
     },
     run: (run, step, vars, fc) => {
-      if (!hasCondition(step)) throw new Error('Bitte eine Bedingung für das Ziel angeben');
+      if (!hasCondition(step)) throw new Error("Please give a condition for the target");
       if (!gate(step, vars)) return { result: 'Ziel noch nicht erreicht' };
       if (step.on_reached === 'end') return { result: 'erreicht → Ende', end: true };
       const target = requireText(step.target, 'Sprungziel');
-      if (!fc.find(target)) throw new Error('Sprungziel nicht gefunden – bitte den Schritt neu wählen');
+      if (!fc.find(target)) throw new Error("Jump target not found; please choose the step again");
       const j = jumpCount(run, step.id, capJumps(step));
       if (!j) return { result: `erreicht – Sprunggrenze (${capJumps(step)}) aufgebraucht, der Ablauf geht weiter` };
       return { result: `erreicht → ${stepName(fc, target)}`, goto: target, vars: j.vars };
@@ -141,7 +141,7 @@ export function flowActions(app: App): ActionDef[] {
   add({
     meta: {
       type: 'split_test',
-      label: 'Split-Test (A/B/n)',
+      label: "Split test (A/B/n)",
       category: 'flow',
       icon: 'branch',
       summary: 'Teilt Kontakte nach Gewichten auf bis zu 5 Pfade auf und zählt, welcher besser läuft.',
@@ -150,7 +150,7 @@ export function flowActions(app: App): ActionDef[] {
       pure: true,
       container: true,
       fields: [
-        { key: 'name', label: 'Name des Tests', type: 'text', placeholder: 'Betreffzeilen-Test' },
+        { key: 'name', label: "Test name", type: 'text', placeholder: 'Betreffzeilen-Test' },
         { key: 'var_name', label: 'Variable für den Pfadnamen', type: 'text', default: 'split' },
         { key: 'sticky', label: 'Immer derselbe Pfad für denselben Kontakt', type: 'bool', default: true },
         {
@@ -165,7 +165,7 @@ export function flowActions(app: App): ActionDef[] {
     },
     run: (run, step, _vars, fc) => {
       const variants: { name: string; weight: number }[] = (Array.isArray(step.variants) ? step.variants : []).slice(0, MAX_VARIANTS).map((v: any, i: number) => ({ name: String(v?.name || String.fromCharCode(65 + i)).slice(0, 40), weight: Math.max(0, Number(v?.weight) || 0) }));
-      if (variants.length < 2) throw new Error('Ein Split-Test braucht mindestens zwei Pfade');
+      if (variants.length < 2) throw new Error("A split test needs at least two paths");
       const store = { ...(run.vars._split ?? {}) } as Record<string, number>;
       let index = store[step.id];
       if (index === undefined || index >= variants.length) {
@@ -185,7 +185,7 @@ export function flowActions(app: App): ActionDef[] {
   add({
     meta: {
       type: 'loop',
-      label: 'Schleife (für jedes Element)',
+      label: "Loop (for each item)",
       category: 'flow',
       icon: 'repeat',
       summary: 'Führt die Schritte darin für jedes Element einer Liste aus – mit fester Obergrenze.',
@@ -194,7 +194,7 @@ export function flowActions(app: App): ActionDef[] {
       pure: true,
       container: true,
       fields: [
-        { key: 'items', label: 'Liste', type: 'text', placeholder: '{{var.items}}', required: true },
+        { key: 'items', label: "List", type: 'text', placeholder: '{{var.items}}', required: true },
         { key: 'item_var', label: 'Variable für das Element', type: 'text', default: 'item' },
         { key: 'index_var', label: 'Variable für die Position', type: 'text', default: 'index' },
         { key: 'max_items', label: 'Höchstens so viele Elemente', type: 'number', default: 100, help: 'Mehr als 500 sind nicht möglich.' },
@@ -211,7 +211,7 @@ export function flowActions(app: App): ActionDef[] {
       if (!st) {
         const cap = Math.min(HARD_MAX_LOOP_ITEMS, Math.max(1, Math.floor(Number(step.max_items) || 100)));
         const all = toList(resolve(step.items, vars, { json: true }));
-        if (JSON.stringify(all.slice(0, cap)).length > 100_000) throw new Error('Die Liste ist zu groß (über 100 KB)');
+        if (JSON.stringify(all.slice(0, cap)).length > 100_000) throw new Error("The list is too large (over 100 KB)");
         st = { i: 0, items: all.slice(0, cap) };
         if (!st.items.length) return { result: 'Liste ist leer – übersprungen' };
         loops[step.id] = st;
@@ -232,7 +232,7 @@ export function flowActions(app: App): ActionDef[] {
   add({
     meta: {
       type: 'drip',
-      label: 'Tröpfchen-Freigabe (Drip)',
+      label: "Drip release",
       category: 'flow',
       icon: 'pause',
       summary: 'Lässt nur eine bestimmte Zahl Kontakte pro Zeitraum weiterlaufen.',
@@ -240,8 +240,8 @@ export function flowActions(app: App): ActionDef[] {
       keywords: 'drip batch throttle rate limit freigabe',
       fields: [
         { key: 'batch_size', label: 'Kontakte je Zeitraum', type: 'number', default: 10, required: true },
-        { key: 'every', label: 'Zeitraum', type: 'number', default: 1 },
-        { key: 'unit', label: 'Einheit', type: 'select', options: [['minutes', 'Minuten'], ['hours', 'Stunden'], ['days', 'Tage']], default: 'hours' },
+        { key: 'every', label: "Period", type: 'number', default: 1 },
+        { key: 'unit', label: "Unit", type: 'select', options: [['minutes', "Minutes"], ['hours', "Hours"], ['days', 'Tage']], default: 'hours' },
       ],
       sample: { batch_size: 20, every: 1, unit: 'hours' },
     },
@@ -272,7 +272,7 @@ export function flowActions(app: App): ActionDef[] {
   add({
     meta: {
       type: 'wait_until',
-      label: 'Warten bis Bedingung',
+      label: "Wait until condition",
       category: 'flow',
       icon: 'wait',
       summary: 'Wartet, bis ein Feld oder eine Bedingung stimmt – mit Zeitlimit.',
@@ -283,14 +283,14 @@ export function flowActions(app: App): ActionDef[] {
         ...CONDITIONS.map((f) => ({ ...f, label: f.key === 'conditions' ? 'Weiter, wenn …' : f.label })),
         { key: 'check_every', label: 'Prüfen alle … Minuten', type: 'number', default: 15 },
         { key: 'timeout_amount', label: 'Zeitlimit (leer = unbegrenzt)', type: 'number' },
-        { key: 'timeout_unit', label: 'Einheit', type: 'select', options: [['minutes', 'Minuten'], ['hours', 'Stunden'], ['days', 'Tage']], default: 'days' },
-        { key: 'on_timeout', label: 'Nach Ablauf des Zeitlimits', type: 'select', options: [['continue', 'Weiter'], ['end', 'Ablauf beenden'], ['goto', 'Zu Schritt springen']], default: 'continue' },
+        { key: 'timeout_unit', label: "Unit", type: 'select', options: [['minutes', "Minutes"], ['hours', "Hours"], ['days', 'Tage']], default: 'days' },
+        { key: 'on_timeout', label: 'Nach Ablauf des Zeitlimits', type: 'select', options: [['continue', "Next"], ['end', 'Ablauf beenden'], ['goto', 'Zu Schritt springen']], default: 'continue' },
         { key: 'timeout_target', label: 'Springe zu', type: 'step', showIf: { field: 'on_timeout', in: ['goto'] } },
       ],
       sample: { conditions: [{ field: 'tag', op: 'has', value: 'bezahlt' }], check_every: 30, timeout_amount: 7, timeout_unit: 'days', on_timeout: 'end' },
     },
     run: (run, step, vars, fc) => {
-      if (!hasCondition(step)) throw new Error('Bitte eine Bedingung angeben');
+      if (!hasCondition(step)) throw new Error("Please give a condition");
       const states = waitState(run, step.id);
       const clear = () => {
         const { [step.id]: _drop, ...rest } = states;
@@ -315,7 +315,7 @@ export function flowActions(app: App): ActionDef[] {
   add({
     meta: {
       type: 'wait_window',
-      label: 'Warten auf Zeitfenster',
+      label: "Wait for time window",
       category: 'flow',
       icon: 'schedule',
       summary: 'Lässt nur zu bestimmten Tagen und Uhrzeiten weiterlaufen (z. B. Geschäftszeiten).',
@@ -324,10 +324,10 @@ export function flowActions(app: App): ActionDef[] {
       pure: true,
       fields: [
         { key: 'days', label: 'Tage', type: 'weekdays', default: ['mon', 'tue', 'wed', 'thu', 'fri'] },
-        { key: 'from', label: 'Von', type: 'time', default: '09:00' },
+        { key: 'from', label: "From", type: 'time', default: '09:00' },
         { key: 'to', label: 'Bis', type: 'time', default: '17:00' },
         { key: 'holidays', label: 'Feiertage (JJJJ-MM-TT je Zeile)', type: 'textarea' },
-        { key: 'tz', label: 'Zeitzone', type: 'tz', help: 'Leer = Zeitzone des Sub-Accounts.' },
+        { key: 'tz', label: "Time zone", type: 'tz', help: 'Leer = Zeitzone des Sub-Accounts.' },
       ],
       sample: { days: ['mon', 'tue', 'wed', 'thu', 'fri'], from: '09:00', to: '17:00' },
     },
@@ -340,7 +340,7 @@ export function flowActions(app: App): ActionDef[] {
         if (e instanceof FormatError) throw new Error(e.message);
         throw e;
       }
-      if (!at) throw new Error('Im Zeitfenster gibt es in den nächsten 8 Wochen keinen erlaubten Tag');
+      if (!at) throw new Error("There is no allowed day in the time window in the next 8 weeks");
       if (at.getTime() <= nowMs()) return { result: 'Innerhalb des Zeitfensters – weiter' };
       return { result: `Wartet auf das nächste Zeitfenster: ${at.toISOString()}`, wait_until: at.toISOString() };
     },
@@ -349,7 +349,7 @@ export function flowActions(app: App): ActionDef[] {
   add({
     meta: {
       type: 'wait_date',
-      label: 'Warten bis Datum (relativ)',
+      label: "Wait until date (relative)",
       category: 'flow',
       icon: 'calendars',
       summary: 'Wartet bis zu einem Datum aus einem Feld – z. B. 3 Tage vor dem Geburtstag um 09:00.',
@@ -360,20 +360,20 @@ export function flowActions(app: App): ActionDef[] {
         { key: 'field', label: 'Datum aus', type: 'text', default: 'date_of_birth', placeholder: 'date_of_birth  ·  custom.vertragsende  ·  event.appointment.start_at  ·  var.datum', required: true },
         { key: 'direction', label: 'Versatz', type: 'select', options: [['before', 'davor'], ['after', 'danach']], default: 'before' },
         { key: 'amount', label: 'Menge', type: 'number', default: 3 },
-        { key: 'unit', label: 'Einheit', type: 'select', options: [['days', 'Tage'], ['weeks', 'Wochen'], ['months', 'Monate'], ['business_days', 'Werktage'], ['hours', 'Stunden'], ['minutes', 'Minuten']], default: 'days' },
+        { key: 'unit', label: "Unit", type: 'select', options: [['days', 'Tage'], ['weeks', "weeks"], ['months', "months"], ['business_days', 'Werktage'], ['hours', "Hours"], ['minutes', "Minutes"]], default: 'days' },
         { key: 'time', label: 'Uhrzeit (HH:mm)', type: 'time', default: '09:00', help: 'Leer = Uhrzeit des Datums (bei reinen Datumsangaben 09:00).' },
         { key: 'yearly', label: 'Jedes Jahr wiederholen (Jahrestag)', type: 'bool' },
-        { key: 'if_missing', label: 'Wenn das Datum fehlt', type: 'select', options: [['continue', 'Weiter'], ['end', 'Ablauf beenden'], ['error', 'Fehler']], default: 'continue' },
+        { key: 'if_missing', label: 'Wenn das Datum fehlt', type: 'select', options: [['continue', "Next"], ['end', 'Ablauf beenden'], ['error', "Error"]], default: 'continue' },
       ],
       sample: { field: 'date_of_birth', direction: 'before', amount: 3, unit: 'days', time: '09:00', yearly: true },
     },
     run: (run, step, vars) => {
       const tz = tzOf(app, run.location_id);
-      const raw = readPath(vars, requireText(step.field, 'Datumsfeld'));
+      const raw = readPath(vars, requireText(step.field, "Date field"));
       const base = parseDate(raw, tz);
       if (!base) {
         if (step.if_missing === 'end') return { result: 'Kein Datum – Ablauf beendet', end: true };
-        if (step.if_missing === 'error') throw new Error(`Kein Datum in ${step.field}`);
+        if (step.if_missing === 'error') throw new Error(`No date in ${step.field}`);
         return { result: `Kein Datum in ${step.field} – weiter` };
       }
       const dateOnly = /^\d{4}-\d{2}-\d{2}$|^\d{1,2}\.\d{1,2}\.\d{4}$/.test(toText(raw).trim());
@@ -414,18 +414,18 @@ export function flowActions(app: App): ActionDef[] {
   add({
     meta: {
       type: 'wait_reply',
-      label: 'Warten auf Antwort',
+      label: "Wait for reply",
       category: 'flow',
       icon: 'conversations',
       summary: 'Wartet, bis der Kontakt antwortet – oder bis ein Zeitlimit abläuft.',
       doc: 'Prüft in festen Abständen (Standard 5 Minuten), ob seit Erreichen des Schritts eine Nachricht des Kontakts eingegangen ist (optional nur ein Kanal). Danach steht {{var.replied}} auf ja/nein. Typisch: „2 Tage auf Antwort warten, dann Wenn var.replied = nein → Nachfass-E-Mail“.',
       keywords: 'reply antwort warten nachfassen follow-up',
       fields: [
-        { key: 'channel', label: 'Kanal', type: 'select', options: [['', 'Jeder Kanal'], ['email', 'E-Mail'], ['sms', 'SMS'], ['whatsapp', 'WhatsApp'], ['chat', 'Live-Chat'], ['telegram', 'Telegram']] },
+        { key: 'channel', label: "Channel", type: 'select', options: [['', 'Jeder Kanal'], ['email', 'E-Mail'], ['sms', 'SMS'], ['whatsapp', 'WhatsApp'], ['chat', "Live chat"], ['telegram', 'Telegram']] },
         { key: 'timeout_amount', label: 'Höchstens warten', type: 'number', default: 2 },
-        { key: 'timeout_unit', label: 'Einheit', type: 'select', options: [['minutes', 'Minuten'], ['hours', 'Stunden'], ['days', 'Tage']], default: 'days' },
+        { key: 'timeout_unit', label: "Unit", type: 'select', options: [['minutes', "Minutes"], ['hours', "Hours"], ['days', 'Tage']], default: 'days' },
         { key: 'check_every', label: 'Prüfen alle … Minuten', type: 'number', default: 5 },
-        { key: 'on_reply', label: 'Bei Antwort', type: 'select', options: [['continue', 'Weiter'], ['end', 'Ablauf beenden']], default: 'continue' },
+        { key: 'on_reply', label: 'Bei Antwort', type: 'select', options: [['continue', "Next"], ['end', 'Ablauf beenden']], default: 'continue' },
       ],
       provides: ['var.replied'],
       sample: { timeout_amount: 2, timeout_unit: 'days' },

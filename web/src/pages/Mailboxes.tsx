@@ -14,7 +14,7 @@ import { MoreFields } from '../areas/fields';
  */
 
 const PROVIDER: Record<string, string> = { google: 'Gmail', microsoft: 'Outlook' };
-const FOLDER: Record<string, string> = { inbox: 'Posteingang', archive: 'Archiv', sent: 'Gesendet', drafts: 'Entwürfe', all: 'Alle', trash: 'Papierkorb', deleted: 'Gelöscht', other: 'Ordner' };
+const FOLDER: Record<string, string> = { inbox: 'Posteingang', archive: "Archive", sent: "Sent", drafts: "Drafts", all: "All", trash: "Trash", deleted: "Deleted", other: 'Ordner' };
 const ACCESS: [string, string][] = [
   ['full', 'Vollzugriff: lesen, senden und verwalten (Archiv, Labels, gelesen/Stern)'],
   ['readonly', 'Nur lesen (Postfach abgleichen, nichts ändern oder senden)'],
@@ -48,18 +48,18 @@ const fileToBase64 = (f: File) =>
   new Promise<string>((resolve, reject) => {
     const r = new FileReader();
     r.onload = () => resolve(String(r.result).split(',')[1] ?? '');
-    r.onerror = () => reject(new Error('Datei konnte nicht gelesen werden'));
+    r.onerror = () => reject(new Error("The file could not be read"));
     r.readAsDataURL(f);
   });
 
 const size = (n: number) => (n > 1048576 ? `${(n / 1048576).toFixed(1)} MB` : `${Math.max(1, Math.round(n / 1024))} KB`);
 
 function StatusBadge({ mb }: { mb: any }) {
-  if (!mb.enabled) return <Badge>aus</Badge>;
-  if (mb.status === 'reconnect') return <Badge tone="red">neu verbinden</Badge>;
-  if (mb.status === 'error') return <Badge tone="red">Fehler</Badge>;
+  if (!mb.enabled) return <Badge>off</Badge>;
+  if (mb.status === 'reconnect') return <Badge tone="red">reconnect</Badge>;
+  if (mb.status === 'error') return <Badge tone="red">Error</Badge>;
   if (mb.status === 'importing' || mb.status === 'new') return <Badge tone="yellow">wird importiert</Badge>;
-  return <Badge tone="green">verbunden</Badge>;
+  return <Badge tone="green">connected</Badge>;
 }
 
 // --- Einstellungen → E-Mail & SMS -----------------------------------------------------------------------------------
@@ -100,7 +100,7 @@ export function MailboxSettings() {
   };
   const disconnect = async (m: any) => {
     if (!confirmAsk(`„${m.name}“ trennen? Der Zugriff wird entzogen. Bereits abgeglichene E-Mails bleiben in den Konversationen.`)) return;
-    if (await act(() => api.del(`/api/mailboxes/${m.id}`), 'Getrennt')) void s.reload();
+    if (await act(() => api.del(`/api/mailboxes/${m.id}`), "Disconnected")) void s.reload();
   };
   return (
     <div className="card mbx-card" data-tour="mailbox-card" style={{ marginTop: 16 }}>
@@ -114,13 +114,13 @@ export function MailboxSettings() {
         </p>
       )}
       <div className="grid2" data-tour="mailbox-connect">
-        <Field label="Anbieter">
+        <Field label="Provider">
           <div data-tour="mailbox-provider">
             <Select value={f.provider} onChange={(v) => setF({ ...f, provider: v, shared: '' })} options={[['google', 'Gmail / Google Workspace'], ['microsoft', 'Outlook / Microsoft 365']]} />
           </div>
         </Field>
         <Field label="Für wen?" hint="Sub-Account: fürs ganze Team. Persönlich: nur für dich – Regeln bestimmen, was ins CRM kommt.">
-          <Select value={f.scope} onChange={(v) => setF({ ...f, scope: v })} options={[['location', s.data.can_manage_location ? 'Dieser Sub-Account' : 'Dieser Sub-Account (Einstellungs-Recht fehlt)'], ['user', 'Nur für mich (persönlich)']]} />
+          <Select value={f.scope} onChange={(v) => setF({ ...f, scope: v })} options={[['location', s.data.can_manage_location ? "This sub-account" : 'Dieser Sub-Account (Einstellungs-Recht fehlt)'], ['user', 'Nur für mich (persönlich)']]} />
         </Field>
       </div>
       <MoreFields id="mailbox-connect" values={[f.name, f.shared]}>
@@ -139,7 +139,7 @@ export function MailboxSettings() {
         </div>
       </MoreFields>
       <button className="btn" disabled={!usable} onClick={() => connect()}>
-        Mit {PROVIDER[f.provider]} verbinden
+        With {PROVIDER[f.provider]} verbinden
       </button>
       {f.provider === 'google' && f.access !== 'send' && (
         <p className="muted small" style={{ marginTop: 8 }}>
@@ -154,9 +154,9 @@ export function MailboxSettings() {
           <div key={m.id} className="card oauth-conn mbx-item">
             <div className="row" style={{ justifyContent: 'space-between', alignItems: 'flex-start' }}>
               <div>
-                <strong>{m.name}</strong> <span className="muted">{m.address}</span> <Badge tone="blue">{PROVIDER[m.provider]}</Badge> <Badge>{m.scope === 'user' ? 'persönlich' : 'Sub-Account'}</Badge> <StatusBadge mb={m} />
+                <strong>{m.name}</strong> <span className="muted">{m.address}</span> <Badge tone="blue">{PROVIDER[m.provider]}</Badge> <Badge>{m.scope === 'user' ? 'persönlich' : "Sub-account"}</Badge> <StatusBadge mb={m} />
                 <div className="muted small">
-                  {m.access === 'send' ? 'Nur Senden – kein Abgleich' : m.last_sync_at ? `Letzter Abgleich ${dt(m.last_sync_at)} · ${m.messages} Nachrichten` : 'Noch nicht abgeglichen'}
+                  {m.access === 'send' ? 'Nur Senden – kein Abgleich' : m.last_sync_at ? `Letzter Abgleich ${dt(m.last_sync_at)} · ${m.messages} Nachrichten` : "Not synced yet"}
                   {m.access === 'readonly' ? ' · nur lesen' : ''}
                   {m.access !== 'send' ? (m.push.active ? ' · Push aktiv' : ' · Abruf alle 3 Minuten') : ''}
                 </div>
@@ -167,17 +167,17 @@ export function MailboxSettings() {
                 <div className="actions">
                   {m.needs_reconnect && (
                     <button className="btn small" onClick={() => connect(m.id)}>
-                      Neu verbinden
+                      Reconnect
                     </button>
                   )}
                   <button className="btn small secondary" disabled={busy === m.id || m.needs_reconnect} onClick={() => sync(m)}>
-                    <Icon name="refresh" size={14} /> Jetzt abgleichen
+                    <Icon name="refresh" size={14} /> Sync now
                   </button>
                   <button className="btn small secondary" data-tour="mailbox-edit" onClick={() => setEditing(m)}>
-                    Einstellungen
+                    Settings
                   </button>
                   <button className="btn small danger" onClick={() => disconnect(m)}>
-                    Trennen
+                    Disconnect
                   </button>
                 </div>
               )}
@@ -196,7 +196,7 @@ export function MailboxSettings() {
                 {dt(x.send_at)} · {(x.to ?? []).map((a: any) => a.email ?? a).join(', ')} · <strong>{x.subject || '(kein Betreff)'}</strong> {x.status === 'failed' && <Badge tone="red">fehlgeschlagen: {x.error}</Badge>}
               </span>
               <button className="btn small secondary" onClick={async () => (await act(() => api.del(`/api/mail/scheduled/${x.id}`), 'Abgebrochen')) && scheduled.reload()}>
-                Abbrechen
+                Cancel
               </button>
             </div>
           ))}
@@ -226,7 +226,7 @@ function MailboxEditor({ mb, locations, push, onClose, onChanged }: { mb: any; l
       body.rules = rules.filter((r) => r.value && r.location_id);
       body.default_location_id = f.default_location_id;
     }
-    const r = await act(() => api.patch(`/api/mailboxes/${mb.id}`, body), 'Gespeichert');
+    const r = await act(() => api.patch(`/api/mailboxes/${mb.id}`, body), "Saved");
     setSaving(false);
     if (r) {
       onChanged();
@@ -244,13 +244,13 @@ function MailboxEditor({ mb, locations, push, onClose, onChanged }: { mb: any; l
   };
   return (
     <Modal
-      title={`Postfach: ${mb.name}`}
+      title={`Mailbox: ${mb.name}`}
       onClose={onClose}
       wide
       footer={
         <>
           <button className="btn" disabled={saving} onClick={save}>
-            Speichern
+            Save
           </button>
           {mb.can_read && (
             <button className="btn secondary" onClick={resync}>
@@ -266,12 +266,12 @@ function MailboxEditor({ mb, locations, push, onClose, onChanged }: { mb: any; l
         </Field>
         <Field label="Abgleich-Zeitraum" hint="So weit zurück wird beim ersten Mal gelesen (und nach einer Änderung neu).">
           <div data-tour="mailbox-window">
-            <Select value={f.window_days} onChange={(v) => setF({ ...f, window_days: v })} options={[['30', '30 Tage'], ['90', '90 Tage'], ['180', '180 Tage'], ['365', '1 Jahr']]} />
+            <Select value={f.window_days} onChange={(v) => setF({ ...f, window_days: v })} options={[['30', "30 days"], ['90', "90 days"], ['180', '180 Tage'], ['365', "1 year"]]} />
           </div>
         </Field>
       </div>
       <Check checked={f.enabled} onChange={(v) => setF({ ...f, enabled: v })} label="Postfach aktiv (Abgleich und Senden)" />
-      <Field label="Signatur" hint="Wird unter E-Mails gesetzt, die du aus HyperLevel über dieses Postfach sendest.">
+      <Field label="Signature" hint="Wird unter E-Mails gesetzt, die du aus HyperLevel über dieses Postfach sendest.">
         <Textarea value={f.signature} onChange={(v) => setF({ ...f, signature: v })} rows={3} />
       </Field>
       <MoreFields id="mailbox-editor" values={[f.track_engagement, f.contact_policy !== 'all' && f.contact_policy, f.skip_promotions, f.trigger_workflows, picked, mb.folders]}>
@@ -298,7 +298,7 @@ function MailboxEditor({ mb, locations, push, onClose, onChanged }: { mb: any; l
           </div>
           <p className="muted small">Spam und Papierkorb werden nie importiert. Ohne Auswahl: Posteingang, Gesendet und Entwürfe{mb.provider === 'microsoft' ? ' (und Archiv)' : ''}.</p>
           <div className="grid2">
-            <Field label="Absender">
+            <Field label="Sender">
               <Select value={f.contact_policy} onChange={(v) => setF({ ...f, contact_policy: v })} options={[['all', 'Alle Absender (neue Kontakte werden angelegt)'], ['known', 'Nur Kontakte, die es schon gibt']]} />
             </Field>
             <div>
@@ -319,13 +319,13 @@ function MailboxEditor({ mb, locations, push, onClose, onChanged }: { mb: any; l
               <Select value={r.field} onChange={(v) => setRules(rules.map((x, j) => (j === i ? { ...x, field: v } : x)))} options={[['address', 'Adresse ist'], ['domain', 'Domain ist'], ['subject', 'Betreff enthält'], ['any', 'Text enthält']]} />
               <Input value={r.value} onChange={(v) => setRules(rules.map((x, j) => (j === i ? { ...x, value: v } : x)))} placeholder="z. B. kunde.de" />
               <Select value={r.location_id} onChange={(v) => setRules(rules.map((x, j) => (j === i ? { ...x, location_id: v } : x)))} options={locations.map((l) => [l.id, l.name] as [string, string])} />
-              <button className="icon-btn" aria-label="Regel entfernen" onClick={() => setRules(rules.filter((_, j) => j !== i))}>
+              <button className="icon-btn" aria-label="Remove rule" onClick={() => setRules(rules.filter((_, j) => j !== i))}>
                 ✕
               </button>
             </div>
           ))}
           <button className="btn small secondary" onClick={() => setRules([...rules, { field: 'domain', value: '', location_id: locations[0]?.id ?? '' }])}>
-            + Regel
+            + Rule
           </button>
           <Field label="Alles andere">
             <Select value={f.default_location_id} onChange={(v) => setF({ ...f, default_location_id: v })} options={locations.map((l) => [l.id, `in „${l.name}“ ablegen`] as [string, string])} placeholder="Nicht importieren" />
@@ -383,7 +383,7 @@ export function MailboxAgencyCard() {
   if (!s.data) return s.error ? <p style={{ color: 'var(--red)' }}>{s.error}</p> : <Spinner />;
   const d = s.data;
   const save = async (extra: any = {}) => {
-    const r = await act(() => api.put('/api/agency/mailbox-push', { ...f, ...extra }), 'Gespeichert');
+    const r = await act(() => api.put('/api/agency/mailbox-push', { ...f, ...extra }), "Saved");
     if (r) s.setData(r);
   };
   return (
@@ -397,9 +397,9 @@ export function MailboxAgencyCard() {
       <div className="grid2">
         <div>
           <h3>
-            Gmail → Pub/Sub {d.gmail.ready ? <Badge tone="green">Thema eingetragen</Badge> : <Badge>aus</Badge>} {d.active.gmail ? <Badge tone="blue">{d.active.gmail} aktiv</Badge> : null}
+            Gmail → Pub/Sub {d.gmail.ready ? <Badge tone="green">Thema eingetragen</Badge> : <Badge>off</Badge>} {d.active.gmail ? <Badge tone="blue">{d.active.gmail} active</Badge> : null}
           </h3>
-          <Field label="Pub/Sub-Thema" hint="projects/<projekt>/topics/<name> – Google-Konto gmail-api-push@system.gserviceaccount.com braucht dort die Rolle „Pub/Sub-Publisher“.">
+          <Field label="Pub/Sub topic" hint="projects/<projekt>/topics/<name> – Google-Konto gmail-api-push@system.gserviceaccount.com braucht dort die Rolle „Pub/Sub-Publisher“.">
             <Input value={f.gmail_topic} onChange={(v) => setF({ ...f, gmail_topic: v })} placeholder="projects/mein-projekt/topics/gmail-push" />
           </Field>
           <Field label="Dienstkonto der Push-Subscription" hint="Pub/Sub signiert jeden Aufruf mit einem OpenID-Token dieses Dienstkontos; nur dann wird er per Token akzeptiert.">
@@ -415,7 +415,7 @@ export function MailboxAgencyCard() {
         </div>
         <div>
           <h3>
-            Microsoft Graph {d.graph.ready ? <Badge tone="green">bereit</Badge> : <Badge>nicht möglich</Badge>} {d.active.graph ? <Badge tone="blue">{d.active.graph} aktiv</Badge> : null}
+            Microsoft Graph {d.graph.ready ? <Badge tone="green">ready</Badge> : <Badge>nicht möglich</Badge>} {d.active.graph ? <Badge tone="blue">{d.active.graph} active</Badge> : null}
           </h3>
           {d.graph.ready ? (
             <>
@@ -434,7 +434,7 @@ export function MailboxAgencyCard() {
       </div>
       <div className="actions">
         <button className="btn" onClick={() => save()}>
-          Speichern
+          Save
         </button>
         <button className="btn secondary" onClick={() => confirmAsk('Neuen geheimen Schlüssel erzeugen? Die Push-Adresse der Subscription muss dann neu eingetragen werden.') && save({ rotate_secret: true })}>
           Schlüssel erneuern
@@ -518,13 +518,13 @@ export function MailMessageExtras({ m, contact, onChanged }: { m: any; contact: 
             className="btn small"
             onClick={async () => {
               if (!confirmAsk(`Entwurf jetzt über das Postfach an ${contact?.email || 'den Kontakt'} senden?`)) return;
-              if (await act(() => api.post(`/api/mail/drafts/${m.id}/send`, {}), 'Gesendet')) onChanged();
+              if (await act(() => api.post(`/api/mail/drafts/${m.id}/send`, {}), "Sent")) onChanged();
             }}
           >
-            Senden
+            Send
           </button>
           <button className="btn small secondary" onClick={() => setEdit(true)}>
-            Bearbeiten
+            Edit
           </button>
           <button
             className="btn small secondary"
@@ -532,7 +532,7 @@ export function MailMessageExtras({ m, contact, onChanged }: { m: any; contact: 
               if (confirmAsk('Entwurf verwerfen? Er wird auch im Postfach gelöscht.') && (await act(() => api.del(`/api/mail/drafts/${m.id}`), 'Verworfen'))) onChanged();
             }}
           >
-            Verwerfen
+            Discard
           </button>
         </div>
       )}
@@ -551,22 +551,22 @@ function DraftEditor({ m, contact, onClose, onSaved }: { m: any; contact: any; o
       footer={
         <button
           className="btn"
-          onClick={async () => (await act(() => api.put(`/api/mail/drafts/${m.id}`, { ...f, signature: false }), 'Entwurf gespeichert')) && onSaved()}
+          onClick={async () => (await act(() => api.put(`/api/mail/drafts/${m.id}`, { ...f, signature: false }), "Draft saved")) && onSaved()}
         >
-          Speichern
+          Save
         </button>
       }
     >
-      <Field label="An">
+      <Field label="To">
         <Input value={f.to} onChange={(v) => setF({ ...f, to: v })} />
       </Field>
       <Field label="Cc">
         <Input value={f.cc} onChange={(v) => setF({ ...f, cc: v })} />
       </Field>
-      <Field label="Betreff">
+      <Field label="Subject">
         <Input value={f.subject} onChange={(v) => setF({ ...f, subject: v })} />
       </Field>
-      <Field label="Nachricht">
+      <Field label="Message">
         <Textarea value={f.body} onChange={(v) => setF({ ...f, body: v })} rows={8} />
       </Field>
     </Modal>
@@ -606,8 +606,8 @@ export function MailThreadPanel({ conversationId, contact, messages, onChanged }
             ))}
             {modifiable.length > 0 && (
               <>
-                <button className="btn small secondary" data-tour="mail-archive" onClick={() => run(() => api.post(`/api/mail/conversations/${conversationId}/archive`, { archive: !data.archived }), data.archived ? 'Zurück im Posteingang' : 'Archiviert')}>
-                  <Icon name="archive" size={14} /> {data.archived ? 'Zurück in den Posteingang' : 'Archivieren'}
+                <button className="btn small secondary" data-tour="mail-archive" onClick={() => run(() => api.post(`/api/mail/conversations/${conversationId}/archive`, { archive: !data.archived }), data.archived ? 'Zurück im Posteingang' : "Archived")}>
+                  <Icon name="archive" size={14} /> {data.archived ? 'Zurück in den Posteingang' : "Archive"}
                 </button>
                 <details className="mbx-labels" data-tour="mail-labels">
                   <summary className="btn small secondary">
@@ -636,7 +636,7 @@ export function MailThreadPanel({ conversationId, contact, messages, onChanged }
                           }
                         }}
                       >
-                        Anlegen
+                        Create
                       </button>
                     </div>
                   </div>
@@ -672,7 +672,7 @@ function MailReply({ conversationId, info, contact, onDone }: { conversationId: 
     const r = await act(() => api.post<any>(`/api/mail/conversations/${conversationId}/reply`, { ...common(), ...(at ? { send_at: at } : {}) }));
     setBusy(false);
     if (r) {
-      toast(r.status === 'scheduled' ? `Geplant für ${dt(r.send_at)}` : 'Gesendet');
+      toast(r.status === 'scheduled' ? `Geplant für ${dt(r.send_at)}` : "Sent");
       onDone();
     }
   };
@@ -688,7 +688,7 @@ function MailReply({ conversationId, info, contact, onDone }: { conversationId: 
         <Field label="Absender-Postfach">
           <Select value={f.mailbox_id} onChange={(v) => setF({ ...f, mailbox_id: v })} options={senders.map((m: any) => [m.id, `${m.name} (${m.address})`] as [string, string])} />
         </Field>
-        <Field label="An">
+        <Field label="To">
           <Input value={f.to} onChange={(v) => setF({ ...f, to: v })} />
         </Field>
       </div>
@@ -702,10 +702,10 @@ function MailReply({ conversationId, info, contact, onDone }: { conversationId: 
           </Field>
         </div>
       )}
-      <Field label="Betreff" hint="Leer = „Re: …“ der Mail, auf die du antwortest.">
+      <Field label="Subject" hint="Leer = „Re: …“ der Mail, auf die du antwortest.">
         <Input value={f.subject} onChange={(v) => setF({ ...f, subject: v })} />
       </Field>
-      <Field label="Nachricht">
+      <Field label="Message">
         <Textarea value={f.body} onChange={(v) => setF({ ...f, body: v })} rows={5} />
       </Field>
       <div className="row mbx-reply-opts">
@@ -730,7 +730,7 @@ function MailReply({ conversationId, info, contact, onDone }: { conversationId: 
             e.target.value = '';
           }}
         />
-        <Check checked={f.signature} onChange={(v) => setF({ ...f, signature: v })} label="Signatur" />
+        <Check checked={f.signature} onChange={(v) => setF({ ...f, signature: v })} label="Signature" />
         {tracked && <Check checked={f.track} onChange={(v) => setF({ ...f, track: v })} label="Öffnungen und Klicks verfolgen" />}
         <label className="mbx-later">
           Später senden <input type="datetime-local" value={f.send_at} onChange={(e) => setF({ ...f, send_at: e.target.value })} />
@@ -750,10 +750,10 @@ function MailReply({ conversationId, info, contact, onDone }: { conversationId: 
       )}
       <div className="actions">
         <button className="btn" disabled={busy || !f.body.trim() || !f.to.trim()} onClick={send}>
-          {f.send_at ? 'Planen' : 'Senden'}
+          {f.send_at ? "Schedule" : "Send"}
         </button>
         <button className="btn secondary" disabled={busy || !f.body.trim() || !f.to.trim()} onClick={draft}>
-          Als Entwurf speichern
+          Save as draft
         </button>
       </div>
     </div>

@@ -123,12 +123,12 @@ export function runSandbox(run: SandboxRun): Promise<SandboxResult> {
         child.stderr?.on('data', (d: Buffer) => {
           if (stderr.length < 2000) stderr += d.toString('utf8').slice(0, 2000);
         });
-        child.on('error', (e) => done({ ok: false, error: `Sandbox konnte nicht starten: ${e.message}`, killed: 'crash' }));
+        child.on('error', (e) => done({ ok: false, error: `The sandbox could not start: ${e.message}`, killed: 'crash' }));
         child.on('exit', (code, signal) => {
           if (settled) return;
           const oom = /heap out of memory|allocation failed|JavaScript heap/i.test(stderr);
           if (oom) return kill('memory', 'Speicherlimit überschritten.');
-          done({ ok: false, error: `Die Sandbox wurde unerwartet beendet (${signal ?? code}).${stderr ? ` ${stderr.split('\n').find((l) => l.trim())?.slice(0, 160) ?? ''}` : ''}`, killed: killed ?? 'crash' });
+          done({ ok: false, error: `The sandbox ended unexpectedly (${signal ?? code}).${stderr ? ` ${stderr.split('\n').find((l) => l.trim())?.slice(0, 160) ?? ''}` : ''}`, killed: killed ?? 'crash' });
         });
         child.on('message', (m: unknown) => {
           if (settled || !isObj(m)) return;
@@ -136,7 +136,7 @@ export function runSandbox(run: SandboxRun): Promise<SandboxResult> {
             child.send({ ...(run.mode === 'ui' ? { mode: 'ui', scripts: run.scripts ?? [] } : { mode: 'server', code: run.code ?? '', kind: run.kind ?? 'action', id: run.id ?? '', input: run.input ?? null }), ops: run.ops, context: run.context, timeoutMs });
           } else if (m.t === 'call') {
             if (typeof m.id !== 'number' || typeof m.op !== 'string' || m.op.length > 80) return;
-            if (++calls > maxCalls) return kill('calls', `Zu viele Aufrufe (höchstens ${maxCalls}).`);
+            if (++calls > maxCalls) return kill('calls', `Too many calls (at most ${maxCalls}).`);
             const reply = (msg: Record<string, unknown>) => {
               if (settled) return;
               try {

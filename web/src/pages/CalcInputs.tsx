@@ -64,10 +64,10 @@ function Plans() {
             <div className="calc-plan-head">
               <T p={`pricing.plans.${i}.name`} label="Name des Tarifs" />
               <span className="calc-plan-tools">
-                <button type="button" className="icon-btn" onClick={() => move(i, -1)} disabled={i === 0} aria-label="Nach oben" title="Nach oben">
+                <button type="button" className="icon-btn" onClick={() => move(i, -1)} disabled={i === 0} aria-label="Move up" title="Move up">
                   ↑
                 </button>
-                <button type="button" className="icon-btn" onClick={() => move(i, 1)} disabled={i === plans.length - 1} aria-label="Nach unten" title="Nach unten">
+                <button type="button" className="icon-btn" onClick={() => move(i, 1)} disabled={i === plans.length - 1} aria-label="Move down" title="Move down">
                   ↓
                 </button>
                 <Remove
@@ -93,7 +93,7 @@ function Plans() {
               <N p={`pricing.plans.${i}.users`} label="Nutzer je Kunde" unit="Nutzer" />
               <N p={`pricing.plans.${i}.avg_units`} label="Ø Einheiten (0 = Vorgabe)" unit="Stück" />
               <N p={`pricing.plans.${i}.extra_cost`} label="Zusatzkosten" />
-              <T p={`pricing.plans.${i}.note`} label="Hinweis" wide />
+              <T p={`pricing.plans.${i}.note`} label="Note" wide />
             </div>
           </div>
         </details>
@@ -128,7 +128,7 @@ function Addons() {
       {list.map((a, i) => (
         <div className="calc-row" key={i}>
           <T p={`pricing.addons.${i}.name`} label="Add-on" />
-          <N p={`pricing.addons.${i}.price`} label="Preis" />
+          <N p={`pricing.addons.${i}.price`} label="Price" />
           <N p={`pricing.addons.${i}.take_rate`} label="Buchen es" />
           <Chk p={`pricing.addons.${i}.per_unit`} label="je Einheit" />
           <Remove label={`Add-on ${a.name} entfernen`} onClick={() => update((x) => void x.pricing.addons.splice(i, 1))} />
@@ -157,7 +157,7 @@ function PricingSection() {
       <h4>Jahreszahlung</h4>
       <div className="calc-grid-f">
         <N p="pricing.annual.share" label="Zahlen jährlich" />
-        <N p="pricing.annual.discount" label="Rabatt" />
+        <N p="pricing.annual.discount" label="Discount" />
       </div>
       <h4>Add-ons</h4>
       <Addons />
@@ -177,7 +177,7 @@ function UnitMix() {
         <div className="calc-row" key={i}>
           <N p={`customers.unit_mix.${i}.units`} label="Einheiten" unit="Stück" />
           <N p={`customers.unit_mix.${i}.share`} label="Anteil der Kunden" />
-          <Remove label="Zeile entfernen" onClick={() => update((x) => void x.customers.unit_mix.splice(i, 1))} />
+          <Remove label="Remove row" onClick={() => update((x) => void x.customers.unit_mix.splice(i, 1))} />
         </div>
       ))}
       <div className="calc-list-foot">
@@ -192,7 +192,7 @@ function UnitMix() {
 
 function CustomersSection() {
   return (
-    <Sec title="Kunden" tour="calc-customers" open hint="Anzahl, Kündigungen, Wachstum">
+    <Sec title="Customers" tour="calc-customers" open hint="Anzahl, Kündigungen, Wachstum">
       <div className="calc-grid-f">
         <N p="customers.count" label="Zahlende Kunden" unit="Kunden" />
         <N p="customers.avg_units" label="Ø Einheiten je Kunde" unit="Stück" />
@@ -206,10 +206,10 @@ function CustomersSection() {
       <UnitMix />
       <h4>Wachstum (für die Prognose)</h4>
       <div className="calc-grid-f">
-        <N p="customers.growth.start" label="Kunden zu Beginn" unit="Kunden" />
+        <N p="customers.growth.start" label="Customers at the start" unit="Kunden" />
         <N p="customers.growth.monthly_new" label="Neukunden pro Monat" unit="Kunden" />
         <N p="customers.growth.monthly_new_growth" label="Wachstum der Neukunden" />
-        <N p="customers.growth.months" label="Länge der Prognose" />
+        <N p="customers.growth.months" label="Forecast length" />
       </div>
     </Sec>
   );
@@ -220,7 +220,7 @@ function CustomersSection() {
 function VatSection() {
   const { input } = useCalc();
   return (
-    <Sec title="Umsatzsteuer" tour="calc-vat" hint="19 / 7 / 0 %, Kleinunternehmer">
+    <Sec title="VAT" tour="calc-vat" hint="19 / 7 / 0 %, Kleinunternehmer">
       <Chk p="vat.kleinunternehmer" label="Kleinunternehmer (§ 19 UStG): keine USt, keine Vorsteuer" />
       <div className="calc-grid-f">
         <Sel
@@ -253,7 +253,7 @@ function Methods() {
             <Remove label={`${m.label} entfernen`} onClick={() => update((x) => void x.costs.variable.payment.methods.splice(i, 1))} />
           </div>
           <div className="calc-grid-f">
-            <N p={`costs.variable.payment.methods.${i}.share`} label="Anteil" />
+            <N p={`costs.variable.payment.methods.${i}.share`} label="Share" />
             <N p={`costs.variable.payment.methods.${i}.pct`} label="Gebühr in %" />
             <N p={`costs.variable.payment.methods.${i}.fixed`} label="Fest je Abbuchung" />
             <N p={`costs.variable.payment.methods.${i}.cap`} label="Höchstgebühr (0 = keine)" />
@@ -290,21 +290,21 @@ function CostsSection() {
       <Methods />
       <h4>Kosten, die mit jedem Kunden steigen</h4>
       <CostLine p="costs.variable.hosting" title="Hosting" />
-      <CostLine p="costs.variable.ai" title="KI-Token" />
-      <CostLine p="costs.variable.messaging" title="E-Mail/SMS" />
+      <CostLine p="costs.variable.ai" title="AI tokens" />
+      <CostLine p="costs.variable.messaging" title="Email/SMS" />
       <h5>Support</h5>
       <div className="calc-grid-f">
         <N p="costs.variable.support.minutes_per_customer" label="Minuten je Kunde" />
         <N p="costs.variable.support.hourly_rate" label="Stundensatz" />
       </div>
-      <h5>Sonstiges</h5>
+      <h5>Other</h5>
       <div className="calc-grid-f">
         <N p="costs.variable.other.per_customer" label="je Kunde" />
         <N p="costs.variable.other.pct_of_revenue" label="vom Netto-Umsatz" />
       </div>
-      <h5>Partner-Provision</h5>
+      <h5>Partner commission</h5>
       <div className="calc-grid-f">
-        <N p="costs.variable.referral.commission_pct" label="Provision" />
+        <N p="costs.variable.referral.commission_pct" label="Commission" />
         <N p="costs.variable.referral.share" label="Kunden über Partner" />
       </div>
       <h5>App-Store</h5>
@@ -320,11 +320,11 @@ function FixedSection() {
   return (
     <Sec title="Fixkosten & Kundengewinnung" tour="calc-fixed" hint="pro Monat, CAC">
       <div className="calc-grid-f">
-        <N p="costs.fixed.servers_tools" label="Server & Tools" />
-        <N p="costs.fixed.salaries" label="Gehälter" />
-        <N p="costs.fixed.insurance" label="Versicherungen" />
+        <N p="costs.fixed.servers_tools" label="Servers & tools" />
+        <N p="costs.fixed.salaries" label="Salaries" />
+        <N p="costs.fixed.insurance" label="Insurance" />
         <N p="costs.fixed.marketing" label="Marketing" />
-        <N p="costs.fixed.other" label="Sonstiges" />
+        <N p="costs.fixed.other" label="Other" />
         <N p="costs.fixed.one_time" label="Einmalige Investition" />
         <N p="costs.cac" label="Kosten je Neukunde (CAC)" />
       </div>
@@ -396,7 +396,7 @@ function TaxSection() {
           </label>
           <div className="calc-grid-f">
             <Chk p="tax.joint" label="Zusammenveranlagung (Splitting)" />
-            <Chk p="tax.church.enabled" label="Kirchensteuer" />
+            <Chk p="tax.church.enabled" label="Church tax" />
             {input.tax.church.enabled && <N p="tax.church.rate" label="Kirchensteuersatz" />}
             <N p="tax.other_income" label="Weitere Einkünfte" />
             <N p="tax.deductions" label="Weitere Abzüge" />
@@ -419,15 +419,15 @@ function TaxSection() {
       )}
       {form === 'kapitalgesellschaft' && (
         <div className="calc-grid-f">
-          <N p="tax.kst.rate" label="Körperschaftsteuer" />
+          <N p="tax.kst.rate" label="Corporation tax" />
           <N p="tax.kst.soli_rate" label="Soli auf die KSt" />
           <N p="tax.kst.distribution_pct" label="Ausschüttung an den Inhaber" />
-          <N p="tax.kst.dividend_rate" label="Steuer auf Ausschüttung" />
+          <N p="tax.kst.dividend_rate" label="Tax on distributions" />
         </div>
       )}
       {form !== 'keine' && (
         <>
-          <h4>Gewerbesteuer</h4>
+          <h4>Trade tax</h4>
           <Chk p="tax.gewerbesteuer.enabled" label="Gewerbesteuer berechnen (Freiberufler: aus)" />
           {input.tax.gewerbesteuer.enabled && (
             <div className="calc-grid-f">
@@ -454,7 +454,7 @@ function MatrixSection() {
       <NumList p="matrix.customers" label="Zeilen: Kundenzahlen (mit ; trennen)" />
       <Sel
         p="matrix.columns"
-        label="Spalten"
+        label="Columns"
         options={[
           ['price', 'Grundpreise'],
           ['factor', 'Preisfaktoren'],

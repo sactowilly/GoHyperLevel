@@ -68,7 +68,7 @@ ${field('holder', 'Kontoinhaber', { value: m.holder, required: true, auto: 'name
 ${field('iban', 'IBAN', { required: true, max: 42, auto: 'off', hint: 'z. B. DE89 3704 0044 0532 0130 00' })}
 ${field('bic', 'BIC', { max: 11, auto: 'off', hint: 'nur für Konten außerhalb des EWR nötig (z. B. Schweiz, Großbritannien)' })}
 ${field('street', 'Straße und Hausnummer', { value: c?.address ?? '', auto: 'street-address' })}
-<div class="row"><div>${field('postal_code', 'PLZ', { value: c?.postal_code ?? '', max: 16, auto: 'postal-code' })}</div><div>${field('city', 'Ort', { value: c?.city ?? '', max: 35, auto: 'address-level2' })}</div><div>${field('country', 'Land (Kürzel)', { value: /^[A-Z]{2}$/i.test(c?.country ?? '') ? String(c.country).toUpperCase() : 'DE', max: 2, auto: 'country' })}</div></div>
+<div class="row"><div>${field('postal_code', "Postcode", { value: c?.postal_code ?? '', max: 16, auto: 'postal-code' })}</div><div>${field('city', 'Ort', { value: c?.city ?? '', max: 35, auto: 'address-level2' })}</div><div>${field('country', 'Land (Kürzel)', { value: /^[A-Z]{2}$/i.test(c?.country ?? '') ? String(c.country).toUpperCase() : 'DE', max: 2, auto: 'country' })}</div></div>
 ${field('signed_place', 'Ort der Unterschrift', { value: c?.city ?? '', max: 60 })}
 <label class="check" style="margin-top:16px"><input type="checkbox" name="agree" value="1" required> <span>Ich erteile dieses SEPA-Lastschriftmandat. Ich bin berechtigt, über das Konto zu verfügen, und meine Angaben stimmen.</span></label>
 <p style="margin-top:16px"><button type="submit" style="width:100%;min-height:48px">Mandat verbindlich erteilen</button></p>
@@ -79,12 +79,12 @@ ${field('signed_place', 'Ort der Unterschrift', { value: c?.city ?? '', max: 60 
 
     /** What the token may show: the form (pending), the confirmation (signed) or why it does not work any more. */
     const state = (m: MandateRow | undefined): { loc?: LocationRow; page?: RawResult } => {
-      if (!m) return { page: gone(undefined, 'Link ungültig', 'Dieser Link ist nicht gültig.', 404) };
+      if (!m) return { page: gone(undefined, 'Link ungültig', "This link is not valid.", 404) };
       const loc = app.location(m.location_id);
-      if (!loc) return { page: gone(undefined, 'Link ungültig', 'Dieser Link ist nicht gültig.', 404) };
+      if (!loc) return { page: gone(undefined, 'Link ungültig', "This link is not valid.", 404) };
       if (m.status === 'active' || m.status === 'used' || m.status === 'final') return { loc, page: done(loc, m) };
       if (m.status !== 'pending') return { loc, page: gone(loc, 'Nicht mehr gültig', 'Dieses Mandat wurde zurückgezogen. Es ist nichts weiter zu tun.') };
-      if (!m.capture_expires_at || m.capture_expires_at <= new Date().toISOString()) return { loc, page: gone(loc, 'Link abgelaufen', `Der Link ist abgelaufen. Bitte frag bei ${loc.name} nach einem neuen.`) };
+      if (!m.capture_expires_at || m.capture_expires_at <= new Date().toISOString()) return { loc, page: gone(loc, "Link expired", `Der Link ist abgelaufen. Bitte frag bei ${loc.name} nach einem neuen.`) };
       return { loc };
     };
 

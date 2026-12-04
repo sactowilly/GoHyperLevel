@@ -213,7 +213,7 @@ describe('agent chat (Anthropic, multi-step)', () => {
     // nothing was sent yet
     expect((await t.api.get(`/api/contacts/${contactA}/messages`)).data).toHaveLength(0);
     // wrong arguments hash / token
-    expect((await t.api.post('/api/agent/confirm', { pending_id: card.pending_id, token: card.token, approve: true, args_hash: 'abc' })).data).toContain('geändert');
+    expect((await t.api.post('/api/agent/confirm', { pending_id: card.pending_id, token: card.token, approve: true, args_hash: 'abc' })).data).toContain("changed");
     expect(events((await t.api.post('/api/agent/confirm', { pending_id: card.pending_id, token: 'falsch', approve: true })).data).find((e) => e.type === 'error').status).toBe(403);
     // another user can't confirm it
     const admin = t.api.cookie;

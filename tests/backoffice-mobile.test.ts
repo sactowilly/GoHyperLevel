@@ -65,7 +65,7 @@ describe('receipts from the phone', () => {
     for (const [m, p, b] of [['GET', '/api/mobile/receipts', undefined], ['POST', '/api/mobile/receipts', { location_id: loc, data: PNG }]] as const) {
       const r = await app(m, p, sales.tok, b);
       expect(r.status, `${m} ${p}`).toBe(403);
-      expect(r.data.error).toMatch(/Buchhaltung/);
+      expect(r.data.error).toMatch(/Accounting/i);
     }
   });
 });
@@ -99,7 +99,7 @@ describe('absences on the phone', () => {
     const list = await app('GET', `/api/mobile/absences?location=${loc}&year=2030`, anna.tok);
     expect(list.data[0].absences.map((a: any) => a.type).sort()).toEqual(['sick', 'vacation']);
     // The rules are the web app's: too long, overlapping, not an employee.
-    expect((await app('POST', '/api/mobile/absences', anna.tok, { location_id: loc, type: 'vacation', start_date: '2030-02-04', end_date: '2030-06-28' })).data.error).toMatch(/Nicht genug Urlaub/);
+    expect((await app('POST', '/api/mobile/absences', anna.tok, { location_id: loc, type: 'vacation', start_date: '2030-02-04', end_date: '2030-06-28' })).data.error).toMatch(/Not enough holiday/i);
     expect((await app('POST', '/api/mobile/absences', anna.tok, { location_id: loc, type: 'sick', start_date: '2030-01-14' })).data.error).toMatch(/schon eine Abwesenheit/);
     expect((await app('POST', '/api/mobile/absences', anna.tok, { type: 'vacation', start_date: '2030-02-04' })).status).toBe(400);
     expect((await app('POST', '/api/mobile/absences', anna.tok, { location_id: loc2, type: 'vacation', start_date: '2030-02-04' })).status).toBe(403);
@@ -155,7 +155,7 @@ describe('low stock on the phone', () => {
     expect(low.data[0]).toMatchObject({ location_name: 'Testfirma' });
     const denied = await app('GET', '/api/mobile/stock/low', sales.tok);
     expect(denied.status).toBe(403);
-    expect(denied.data.error).toMatch(/Lager/);
+    expect(denied.data.error).toMatch(/Inventory/i);
     expect((await app('GET', '/api/mobile/stock/low?location=' + loc2, lager.tok)).status).toBe(403);
     expect((await app('GET', '/api/mobile/stock/low?location=gibtsnicht', lager.tok)).status).toBe(404);
   });

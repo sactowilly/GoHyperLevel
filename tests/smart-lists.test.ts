@@ -207,7 +207,7 @@ describe('smart lists – another person\'s private list is "not found" everywhe
     const dial = (call: Rig['alice'], sid: string) => call('POST', '/api/dialer/lists', { name: 'Anrufen', source: 'smart_list', smart_list_id: sid });
     const bobDial = await dial(r.bob, priv);
     expect(bobDial.status).toBe(400);
-    expect(JSON.stringify(bobDial.data)).toContain('Smart List nicht gefunden');
+    expect(JSON.stringify(bobDial.data)).toContain("Smart list not found");
     expect((await dial(r.bob, shared)).status).toBe(200);
     const aliceDial = await dial(r.alice, priv);
     expect(aliceDial.status, JSON.stringify(aliceDial.data)).toBe(200);

@@ -97,21 +97,21 @@ async function loadBatch(h: VendorHttp, ids: string[], state: { single: boolean 
 
 const STD_FIELD: Record<string, StdTarget> = { fieldFirstName: 'first_name', fieldLastName: 'last_name', fieldCompanyName: 'company', fieldStreet1: 'address', fieldCity: 'city', fieldZip: 'postal_code', fieldCountry: 'country', fieldMobilePhone: 'phone', fieldWebsite: 'website', fieldBirthday: 'date_of_birth' };
 const STD_LABEL: [string, string, FieldType][] = [
-  ['fieldFirstName', 'Vorname', 'text'],
-  ['fieldLastName', 'Nachname', 'text'],
-  ['fieldCompanyName', 'Firma', 'text'],
-  ['fieldStreet1', 'Straße', 'text'],
+  ['fieldFirstName', "First name", 'text'],
+  ['fieldLastName', "Last name", 'text'],
+  ['fieldCompanyName', "Company", 'text'],
+  ['fieldStreet1', "Street", 'text'],
   ['fieldStreet2', 'Adresszusatz', 'text'],
   ['fieldCity', 'Ort', 'text'],
-  ['fieldZip', 'PLZ', 'text'],
+  ['fieldZip', "Postcode", 'text'],
   ['fieldState', 'Bundesland', 'text'],
-  ['fieldCountry', 'Land', 'text'],
+  ['fieldCountry', "Country", 'text'],
   ['fieldMobilePhone', 'Mobiltelefon', 'phone'],
   ['fieldPrivatePhone', 'Telefon privat', 'phone'],
-  ['fieldPhone', 'Telefon', 'phone'],
+  ['fieldPhone', "Phone", 'phone'],
   ['fieldFax', 'Fax', 'phone'],
-  ['fieldWebsite', 'Webseite', 'url'],
-  ['fieldBirthday', 'Geburtstag', 'date'],
+  ['fieldWebsite', "Website", 'url'],
+  ['fieldBirthday', "Birthday", 'date'],
   ['fieldLeadValue', 'Lead-Wert', 'number'],
 ];
 
@@ -190,7 +190,7 @@ const steps = (): StepDef[] => [
   },
   {
     id: 'contacts',
-    label: 'Kontakte',
+    label: "Contacts",
     part: 'contacts',
     async *run(ctx): AsyncGenerator<Batch> {
       const names = new Map(Object.entries(mapOf(await ctx.http.get('/tag').catch(() => ({})))));
@@ -228,7 +228,7 @@ export const KLICKTIPP: SourceDef = {
   tagline: 'Kontakte mit Feldern und Tags, Opt-in-Status in den Einwilligungs-Nachweis',
   credentials: [
     { key: 'username', label: 'Benutzername', hint: 'Dein KlickTipp-Login (am besten ein eigener Benutzer nur für den Umzug)' },
-    { key: 'password', label: 'Passwort', secret: true, password: true, hint: 'Das Passwort dieses Benutzers – es wird verschlüsselt gespeichert und nur für den Umzug gelesen' },
+    { key: 'password', label: "Password", secret: true, password: true, hint: 'Das Passwort dieses Benutzers – es wird verschlüsselt gespeichert und nur für den Umzug gelesen' },
   ],
   howto: [
     'Die Schnittstelle ist im Tarif „Premium“ oder höher enthalten. Lege in KlickTipp unter „Konto“ → „Benutzer“ am besten einen eigenen Benutzer für den Umzug an – dann kannst du sein Passwort danach einfach ändern oder den Benutzer löschen.',

@@ -37,7 +37,7 @@ async function findOrCreate(call: Caller, name: string, locationId?: string): Pr
   const list: { id: string; name: string }[] = await call.api('GET', '/api/agency/projects');
   if (locationId) {
     const hit = list.find((l) => l.id === locationId);
-    if (!hit) throw new HttpError(404, `Sub-Account ${String(locationId).slice(0, 60)} gibt es nicht`);
+    if (!hit) throw new HttpError(404, `Sub-account ${String(locationId).slice(0, 60)} does not exist`);
     return { id: hit.id, name: hit.name, created: false };
   }
   const hit = list.find((l) => l.name === name);
@@ -76,11 +76,11 @@ export const CLAUDE_IMPORT_TOOL: Tool = {
   agencyOnly: true,
   run: async (call, a) => {
     const name = String(a.name).trim().slice(0, 120);
-    if (!name) throw new HttpError(400, 'name fehlt');
+    if (!name) throw new HttpError(400, "name is missing");
     const files: Json[] = Array.isArray(a.files) ? a.files : [];
     const links: Json[] = Array.isArray(a.links) ? a.links : [];
-    if (files.some((f) => !f || typeof f !== 'object' || Array.isArray(f))) throw new HttpError(400, 'files: Liste von Objekten {path, content} erwartet');
-    if (links.some((l) => !l || typeof l !== 'object' || Array.isArray(l))) throw new HttpError(400, 'links: Liste von Objekten {url, title, kind} erwartet');
+    if (files.some((f) => !f || typeof f !== 'object' || Array.isArray(f))) throw new HttpError(400, "files: a list of objects {path, content} expected");
+    if (links.some((l) => !l || typeof l !== 'object' || Array.isArray(l))) throw new HttpError(400, "links: a list of objects {url, title, kind} expected");
 
     const loc = await findOrCreate(call, name, a.location_id ? String(a.location_id) : undefined);
     const instructions = typeof a.instructions === 'string' ? a.instructions.trim() : '';

@@ -81,9 +81,9 @@ const VIEW_ORDER: [string, IconName][] = [
   ['all', 'archive'],
 ];
 // German labels below (and the ones the server sends in meta.views/statuses/priorities) are message ids of the inbox catalog.
-const FALLBACK_LABEL: Record<string, string> = { all: 'Alle', open: 'Offen', mine: 'Mir zugewiesen', unassigned: 'Nicht zugewiesen', team: 'Team', waiting: 'Wartet auf Kontakt', done: 'Erledigt', snoozed: 'Zurückgestellt', sla: 'SLA gefährdet', mentions: 'Erwähnungen' };
-export const PRIORITY_LABEL: Record<string, string> = { low: 'Niedrig', normal: 'Normal', high: 'Hoch', urgent: 'Dringend' };
-export const STATUS_LABEL: Record<string, string> = { open: 'Offen', waiting: 'Wartet', closed: 'Erledigt' };
+const FALLBACK_LABEL: Record<string, string> = { all: "All", open: "Open", mine: "Assigned to me", unassigned: "Unassigned", team: 'Team', waiting: "Waiting for contact", done: 'Erledigt', snoozed: "Snoozed", sla: "SLA at risk", mentions: "Mentions" };
+export const PRIORITY_LABEL: Record<string, string> = { low: "Low", normal: 'Normal', high: 'Hoch', urgent: "Urgent" };
+export const STATUS_LABEL: Record<string, string> = { open: "Open", waiting: "Waiting", closed: 'Erledigt' };
 
 // --- small helpers ------------------------------------------------------------------------------------------------
 
@@ -366,12 +366,12 @@ export function snoozePresets(now = new Date()): [string, Date][] {
     x.setHours(h, 0, 0, 0);
     return x;
   };
-  const out: [string, Date][] = [['In 1 Stunde', new Date(now.getTime() + 3600_000)], ['In 3 Stunden', new Date(now.getTime() + 3 * 3600_000)]];
-  if (now.getHours() < 15) out.push(['Heute Abend (17:00)', at(now, 17)]);
-  out.push(['Morgen früh (8:00)', at(new Date(now.getTime() + 864e5), 8)]);
+  const out: [string, Date][] = [["In 1 hour", new Date(now.getTime() + 3600_000)], ["In 3 hours", new Date(now.getTime() + 3 * 3600_000)]];
+  if (now.getHours() < 15) out.push(["This evening (17:00)", at(now, 17)]);
+  out.push(["Tomorrow morning (8:00)", at(new Date(now.getTime() + 864e5), 8)]);
   const toMonday = ((8 - now.getDay()) % 7) || 7;
-  if (toMonday > 1) out.push(['Nächsten Montag (8:00)', at(new Date(now.getTime() + toMonday * 864e5), 8)]);
-  out.push(['In einer Woche', at(new Date(now.getTime() + 7 * 864e5), 8)]);
+  if (toMonday > 1) out.push(["Next Monday (8:00)", at(new Date(now.getTime() + toMonday * 864e5), 8)]);
+  out.push(["In a week", at(new Date(now.getTime() + 7 * 864e5), 8)]);
   return out;
 }
 
@@ -755,15 +755,15 @@ export function BulkBar({ ids, meta, onDone, onClear }: { ids: string[]; meta: I
 
 /** [keys, German text (message id)]. */
 export const SHORTCUTS: [string, string][] = [
-  ['J / K', 'Nächste / vorherige Konversation'],
-  ['E', 'Erledigt (oder wieder öffnen)'],
-  ['A', 'Mir zuweisen'],
-  ['S', 'Zurückstellen'],
-  ['N', 'Interne Notiz schreiben'],
-  ['R', 'Antwort schreiben'],
-  ['X', 'Konversation für Sammelaktionen markieren'],
-  ['/', 'Suchen'],
-  ['?', 'Diese Übersicht'],
+  ['J / K', "Next / previous conversation"],
+  ['E', "Done (or reopen)"],
+  ['A', "Assign to me"],
+  ['S', "Snooze"],
+  ['N', "Write an internal note"],
+  ['R', "Write a reply"],
+  ['X', "Select the conversation for bulk actions"],
+  ['/', "Search"],
+  ['?', "This overview"],
 ];
 
 export interface ShortcutActions {

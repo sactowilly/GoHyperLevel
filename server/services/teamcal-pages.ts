@@ -115,7 +115,7 @@ export function bookingPage(app: App, cal: CalendarRow, cfg: TeamCalConfig, o: {
   const policy = cfg.policy_text || !cfg.allow_cancel || cfg.cancel_cutoff_hours
     ? `<details class="policy"><summary>Absage- und Erstattungsregeln</summary><p>${cfg.policy_text ? nl(cfg.policy_text) : ''}</p>${cfg.cancel_cutoff_hours ? `<p class="muted">Online absagen oder verschieben geht bis ${cfg.cancel_cutoff_hours} Stunden vor dem Termin.</p>` : ''}${cfg.allow_cancel ? '' : '<p class="muted">Dieser Termin kann online nicht abgesagt werden.</p>'}</details>`
     : '';
-  const submitLabel = pay.mode === 'none' ? 'Termin buchen' : `Weiter zur Zahlung (${money(pay.mode === 'deposit' ? pay.deposit_cents : pay.amount_cents, pay.currency)})`;
+  const submitLabel = pay.mode === 'none' ? "Book appointments" : `Weiter zur Zahlung (${money(pay.mode === 'deposit' ? pay.deposit_cents : pay.amount_cents, pay.currency)})`;
   const body = `
 <main class="wrap tc" id="main">
   <div class="card">
@@ -126,7 +126,7 @@ export function bookingPage(app: App, cal: CalendarRow, cfg: TeamCalConfig, o: {
     ${price}${policy}
     <section id="step1" aria-labelledby="h-pick">
       <h2 id="h-pick">Termin wählen</h2>
-      ${durs.length > 1 ? `<fieldset class="durs" id="durs" style="border:0;padding:0;margin:0 0 12px"><legend>Dauer</legend>${durs.map((d, i) => `<label class="opt" style="display:inline-flex;margin-right:12px"><input type="radio" name="duration" value="${d}"${i === 0 ? ' checked' : ''}> <span>${d} Minuten</span></label>`).join('')}</fieldset>` : ''}
+      ${durs.length > 1 ? `<fieldset class="durs" id="durs" style="border:0;padding:0;margin:0 0 12px"><legend>Duration</legend>${durs.map((d, i) => `<label class="opt" style="display:inline-flex;margin-right:12px"><input type="radio" name="duration" value="${d}"${i === 0 ? ' checked' : ''}> <span>${d} Minuten</span></label>`).join('')}</fieldset>` : ''}
       ${noscriptNotice('einen Termin zu buchen')}
       <div class="days" id="days" role="group" aria-label="Tage"></div>
       <div class="slots" id="slots" role="group" aria-label="Freie Zeiten" tabindex="-1"></div>
@@ -139,14 +139,14 @@ export function bookingPage(app: App, cal: CalendarRow, cfg: TeamCalConfig, o: {
       <p><strong id="chosen"></strong> <a href="#" id="back">Zeit ändern</a>${multiAllowed(cfg) > 1 ? ` · <a href="#" id="more">Weitere Zeit hinzufügen</a>` : ''}</p>
       <div class="row">
         <div><label for="f-first">Vorname *</label><input id="f-first" name="first_name" required autocomplete="given-name"></div>
-        <div><label for="f-last">Nachname</label><input id="f-last" name="last_name" autocomplete="family-name"></div>
+        <div><label for="f-last">Last name</label><input id="f-last" name="last_name" autocomplete="family-name"></div>
       </div>
       <label for="f-email">E-Mail *</label><input id="f-email" name="email" type="email" required autocomplete="email" inputmode="email">
-      ${s.ask_phone !== false ? '<label for="f-phone">Telefon</label><input id="f-phone" name="phone" type="tel" autocomplete="tel" inputmode="tel">' : ''}
+      ${s.ask_phone !== false ? '<label for="f-phone">Phone</label><input id="f-phone" name="phone" type="tel" autocomplete="tel" inputmode="tel">' : ''}
       <div id="questions"></div>
       ${guestsAllowed(cfg) ? `<label for="f-guests">Gäste (optional)</label><textarea id="f-guests" name="guests" rows="2" inputmode="email" placeholder="E-Mail-Adressen, eine pro Zeile"></textarea><p class="help">Bis zu ${guestsAllowed(cfg)} ${guestsAllowed(cfg) === 1 ? 'Person bekommt' : 'Personen bekommen'} eine Einladung mit dem Termin.</p>` : ''}
-      ${s.ask_notes !== false ? `<label for="f-notes">${cfg.questions.length ? 'Weitere Anmerkungen (optional)' : 'Worum geht es?'}</label><textarea id="f-notes" name="notes"></textarea>` : ''}
-      <div style="position:absolute;left:-9999px" aria-hidden="true"><label for="f-hp">Webseite</label><input id="f-hp" name="website" tabindex="-1" autocomplete="off"></div>
+      ${s.ask_notes !== false ? `<label for="f-notes">${cfg.questions.length ? 'Weitere Anmerkungen (optional)' : "What is it about?"}</label><textarea id="f-notes" name="notes"></textarea>` : ''}
+      <div style="position:absolute;left:-9999px" aria-hidden="true"><label for="f-hp">Website</label><input id="f-hp" name="website" tabindex="-1" autocomplete="off"></div>
       <label class="check" for="f-consent"><input id="f-consent" type="checkbox" required> <span>${escapeHtml(cfg.consent_text)}</span></label>
       <div class="nav"><button type="submit" id="submit">${escapeHtml(submitLabel)}</button></div>
       <div class="error" id="err" role="alert"></div>
@@ -299,18 +299,18 @@ export function managePage(app: App, appt: any, cal: CalendarRow, cfg: TeamCalCo
     cancelled
       ? `<p><a class="btn" href="/book/${escapeHtml(cal.slug)}">Neuen Termin buchen</a></p>`
       : `<div class="nav"><a class="btn secondary" href="/book/ics/${token}">In Kalender eintragen</a> <a class="btn secondary" href="/book/ticket/${token}">Ticket (QR-Code)</a>
-         ${canMove ? '<button type="button" class="secondary" id="move">Termin verschieben</button>' : ''}
-         ${canCancel ? '<button type="button" class="danger" id="cancel">Termin absagen</button>' : ''}</div>
+         ${canMove ? '<button type="button" class="secondary" id="move">Move appointment</button>' : ''}
+         ${canCancel ? '<button type="button" class="danger" id="cancel">Cancel appointment</button>' : ''}</div>
          ${!canMove && !cancelled && !started ? `<p class="muted">${cfg.allow_reschedule ? `Online verschieben geht bis ${cfg.reschedule_cutoff_hours} Stunden vor dem Termin.` : 'Dieser Termin kann online nicht verschoben werden.'} Bitte melde dich direkt, wenn etwas dazwischenkommt.</p>` : ''}
          ${!canCancel && !cancelled && !started ? `<p class="muted">${cfg.allow_cancel ? `Online absagen geht bis ${cfg.cancel_cutoff_hours} Stunden vor dem Termin.` : 'Dieser Termin kann online nicht abgesagt werden.'}</p>` : ''}`
   }
   ${canMove || canCancel ? noscriptNotice('den Termin zu verschieben oder abzusagen') : ''}
   <div id="confirm" hidden role="alertdialog" aria-labelledby="cq"><p id="cq"><strong>Termin wirklich absagen?</strong>${pay?.status === 'paid' ? (cfg.payment.refund === 'auto' ? ' Deine Zahlung wird erstattet.' : ' Über eine Erstattung entscheiden wir nach den oben genannten Regeln.') : ''}</p>
-    <label for="reason">Grund (optional)</label><input id="reason" maxlength="300">
+    <label for="reason">Reason (optional)</label><input id="reason" maxlength="300">
     <div class="nav"><button type="button" class="danger" id="yes">Ja, absagen</button><button type="button" class="secondary" id="no">Doch nicht</button></div></div>
   <section id="mv" hidden aria-labelledby="h-mv"><h2 id="h-mv" tabindex="-1">Neue Zeit wählen</h2>
     <div class="days" id="days" role="group" aria-label="Tage"></div><div class="slots" id="slots" role="group" aria-label="Freie Zeiten" tabindex="-1"></div>
-    <div class="nav"><button class="secondary" id="prev" type="button">← Früher</button><button class="secondary" id="next" type="button">Später →</button><button class="secondary" id="mvx" type="button">Abbrechen</button></div>
+    <div class="nav"><button class="secondary" id="prev" type="button">← Früher</button><button class="secondary" id="next" type="button">Später →</button><button class="secondary" id="mvx" type="button">Cancel</button></div>
     <p class="live sr" id="live" role="status" aria-live="polite"></p></section>
   <p class="live" id="msg" role="status" aria-live="polite"></p>
 </div></main>${CSS}
@@ -369,7 +369,7 @@ function poll() {
 poll();
 })();
 </script>`;
-  return publicPage({ title: 'Zahlung', body, color: cal.color });
+  return publicPage({ title: "Payment", body, color: cal.color });
 }
 
 /** A routing form: one question, each answer leads to a calendar. */
@@ -382,7 +382,7 @@ export function routingPage(r: { slug: string; name: string; question: string; i
   <form id="f" novalidate><fieldset><legend>${escapeHtml(r.question)}</legend>
     ${r.options.map((o, i) => `<label class="opt" for="o${i}"><input type="radio" name="o" id="o${i}" value="${escapeHtml(o.id)}" data-cal="${escapeHtml(slugs[o.calendar_id] ?? '')}"><span>${escapeHtml(o.label)}</span></label>`).join('')}
   </fieldset>
-  <div class="nav"><button type="submit">Weiter</button></div><div class="error" id="err" role="alert"></div></form>
+  <div class="nav"><button type="submit">Next</button></div><div class="error" id="err" role="alert"></div></form>
 </div></main>${CSS}
 <script>
 document.getElementById('f').onsubmit = function (e) {

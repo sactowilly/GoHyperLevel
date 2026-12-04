@@ -40,7 +40,7 @@ export function AdsRules() {
               Probelauf
             </button>
             <button className="btn" data-tour="ads-rule-new" onClick={() => setEdit({})}>
-              + Regel
+              + Rule
             </button>
           </div>
         </div>
@@ -65,8 +65,8 @@ export function AdsRules() {
           <table className="t">
             <thead>
               <tr>
-                <th>Regel</th>
-                <th>Gilt für</th>
+                <th>Rule</th>
+                <th>Applies to</th>
                 <th>Ausgelöst</th>
                 <th />
               </tr>
@@ -75,20 +75,20 @@ export function AdsRules() {
               {rules.map((r) => (
                 <tr key={r.id}>
                   <td>
-                    <strong>{r.name}</strong> {!r.enabled && <Badge>aus</Badge>}
+                    <strong>{r.name}</strong> {!r.enabled && <Badge>off</Badge>}
                     <div className="muted small">{r.text}</div>
                   </td>
                   <td className="muted">{r.campaign_ref ? 'eine Kampagne' : 'alle aktiven'} · {r.platform === 'all' ? 'Meta & Google' : r.platform === 'meta' ? 'Meta' : 'Google'}</td>
                   <td className="muted">{r.times_triggered ? `${r.times_triggered}× · zuletzt ${dt(r.last_triggered_at)}` : '–'}</td>
                   <td className="ads-actions">
                     <button className="btn small secondary" onClick={async () => (await act(() => api.patch(`/api/ads/rules/${r.id}`, { enabled: !r.enabled })), reload())}>
-                      {r.enabled ? 'Ausschalten' : 'Einschalten'}
+                      {r.enabled ? "Turn off" : 'Einschalten'}
                     </button>
                     <button className="btn small secondary" onClick={() => setEdit(r)}>
-                      Ändern
+                      Change
                     </button>
-                    <button className="btn small ghost" onClick={async () => confirmAsk(`Regel „${r.name}“ löschen?`) && (await act(() => api.del(`/api/ads/rules/${r.id}`), 'Gelöscht'), reload())}>
-                      Löschen
+                    <button className="btn small ghost" onClick={async () => confirmAsk(`Regel „${r.name}“ löschen?`) && (await act(() => api.del(`/api/ads/rules/${r.id}`), "Deleted"), reload())}>
+                      Delete
                     </button>
                   </td>
                 </tr>
@@ -104,10 +104,10 @@ export function AdsRules() {
             <table className="t">
               <thead>
                 <tr>
-                  <th>Zeit</th>
-                  <th>Regel</th>
-                  <th>Kampagne</th>
-                  <th>Ergebnis</th>
+                  <th>Time</th>
+                  <th>Rule</th>
+                  <th>Campaign</th>
+                  <th>Result</th>
                 </tr>
               </thead>
               <tbody>
@@ -150,7 +150,7 @@ function RuleModal({ rule, onClose, onDone }: { rule: any; onClose: () => void; 
   const save = async () => {
     setBusy(true);
     const body = { name: f.name, platform: f.platform, metric: f.metric, op: f.op, value: money(f.metric) ? toCents(f.value) : Number(String(f.value).replace(',', '.')), window_days: Number(f.window_days), min_spend_cents: toCents(f.min_spend), action: f.action, enabled: f.enabled };
-    const r = await act(() => (rule.id ? api.patch(`/api/ads/rules/${rule.id}`, body) : api.post('/api/ads/rules', body)), 'Gespeichert');
+    const r = await act(() => (rule.id ? api.patch(`/api/ads/rules/${rule.id}`, body) : api.post('/api/ads/rules', body)), "Saved");
     setBusy(false);
     if (r) onDone();
   };
@@ -161,20 +161,20 @@ function RuleModal({ rule, onClose, onDone }: { rule: any; onClose: () => void; 
       footer={
         <>
           <button className="btn secondary" onClick={onClose}>
-            Abbrechen
+            Cancel
           </button>
           <button className="btn" disabled={busy || f.value === ''} onClick={save}>
-            Speichern
+            Save
           </button>
         </>
       }
     >
       <div className="grid3">
-        <Field label="Wenn">
+        <Field label="If">
           <Select value={f.metric} onChange={(v) => set('metric', v)} options={METRICS.map(([k, l]) => [k, l] as [string, string])} />
         </Field>
         <Field label="ist">
-          <Select value={f.op} onChange={(v) => set('op', v)} options={[['>', 'größer als'], ['<', 'kleiner als']]} />
+          <Select value={f.op} onChange={(v) => set('op', v)} options={[['>', "greater than"], ['<', "less than"]]} />
         </Field>
         <Field label={`Wert (${unit})`}>
           <Input inputMode="decimal" value={f.value} onChange={(v) => set('value', v)} />
@@ -184,7 +184,7 @@ function RuleModal({ rule, onClose, onDone }: { rule: any; onClose: () => void; 
         <Field label="Dann">
           <Select value={f.action} onChange={(v) => set('action', v)} options={[['pause', 'Kampagne pausieren'], ['notify', 'Nur melden (Protokoll, Ereignis)']]} />
         </Field>
-        <Field label="Für">
+        <Field label="For">
           <Select value={f.platform} onChange={(v) => set('platform', v)} options={[['all', 'alle aktiven Kampagnen (Meta & Google)'], ['meta', 'alle aktiven Meta-Kampagnen'], ['google', 'alle aktiven Google-Kampagnen']]} />
         </Field>
       </div>

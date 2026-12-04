@@ -256,7 +256,7 @@ describe('model list and connection test through the registry API', () => {
   it('refuses an address that still has its {placeholder}', async () => {
     const r = await t.api.post('/api/ai-connections', { provider: 'cloudflare', api_key: 'cf-token-abcdefghij', models: { text: '@cf/openai/gpt-oss-120b' } });
     expect(r.status).toBe(400);
-    expect(r.data.error).toContain('Platzhalter');
+    expect(r.data.error).toContain("placeholder");
     const ok = await t.api.post('/api/ai-connections', { provider: 'cloudflare', api_key: 'cf-token-abcdefghij', base_url: 'https://api.cloudflare.com/client/v4/accounts/0123456789abcdef/ai/v1', models: { text: '@cf/openai/gpt-oss-120b' } });
     expect(ok.status, JSON.stringify(ok.data)).toBe(200);
   });

@@ -27,7 +27,7 @@ export const KIND_KEYS = Object.keys(RECYCLE_KINDS) as RecycleKind[];
 export const isKind = (k: unknown): k is RecycleKind => typeof k === 'string' && k in RECYCLE_KINDS;
 export const SOCIAL_KINDS: RecycleKind[] = ['linkedin', 'x_thread', 'instagram', 'facebook'];
 
-export const LANGUAGES: Record<string, string> = { auto: 'Sprache des Videos', de: 'Deutsch', en: 'Englisch', es: 'Spanisch', fr: 'Französisch', it: 'Italienisch', nl: 'Niederländisch' };
+export const LANGUAGES: Record<string, string> = { auto: 'Sprache des Videos', de: "German", en: "English", es: "Spanish", fr: "French", it: "Italian", nl: "Dutch" };
 
 // --- transcript ---------------------------------------------------------------------------------
 
@@ -174,7 +174,7 @@ export function parseJsonAnswer(text: string): any {
   } catch {
     const m = t.match(/\{[\s\S]*\}/);
     if (m) return JSON.parse(m[0]);
-    throw new Error('Die KI hat kein gültiges JSON geliefert');
+    throw new Error("The AI did not return valid JSON");
   }
 }
 
@@ -202,7 +202,7 @@ export function cleanContent(kind: RecycleKind, raw: any): Record<string, any> {
         headline: txt(r.headline, 200),
         intro: txt(r.intro, 3000),
         takeaways: (Array.isArray(r.takeaways) ? r.takeaways : []).slice(0, 5).map((t: any) => ({ title: txt(t?.title, 200), text: txt(t?.text, 1000) })).filter((t: any) => t.title || t.text),
-        cta_label: txt(r.cta_label, 60) || 'Video ansehen',
+        cta_label: txt(r.cta_label, 60) || "Watch the video",
         cta_url: /^https:\/\/\S+$/i.test(String(r.cta_url ?? '')) ? txt(r.cta_url, 1000) : '',
       };
     case 'linkedin':
@@ -226,20 +226,20 @@ export function cleanContent(kind: RecycleKind, raw: any): Record<string, any> {
 /** A piece must have its essential parts before it can be used. */
 export function assertUsable(kind: RecycleKind, c: Record<string, any>) {
   const need: Record<RecycleKind, [string, string][]> = {
-    blog: [['title', 'Titel'], ['markdown', 'Text']],
-    newsletter: [['subject', 'Betreff'], ['intro', 'Einleitung']],
+    blog: [['title', "Title"], ['markdown', 'Text']],
+    newsletter: [['subject', "Subject"], ['intro', "Introduction"]],
     linkedin: [['text', 'Text']],
     facebook: [['text', 'Text']],
     x_thread: [['tweets', 'Posts']],
     instagram: [['caption', 'Caption']],
-    youtube: [['titles', 'Titel']],
-    shownotes: [['summary', 'Zusammenfassung']],
-    community: [['title', 'Titel'], ['body', 'Text']],
+    youtube: [['titles', "Title"]],
+    shownotes: [['summary', "Summary"]],
+    community: [['title', "Title"], ['body', 'Text']],
     lesson: [['teaser', 'Teaser']],
   };
   for (const [k, label] of need[kind]) {
     const v = c[k];
-    if (Array.isArray(v) ? !v.length : !String(v ?? '').trim()) throw bad(`${label} fehlt`);
+    if (Array.isArray(v) ? !v.length : !String(v ?? '').trim()) throw bad(`${label} is missing`);
   }
 }
 
@@ -298,7 +298,7 @@ export function newsletterDesign(c: Record<string, any>, media: { videoUrl: stri
   const color = /^#[0-9a-f]{6}$/i.test(media.color ?? '') ? media.color! : '#2563eb';
   const one = (...blocks: ReturnType<typeof newBlock>[]) => d.sections.push(newSection(1, [blocks]));
   one(newBlock('heading', { text: c.headline || c.subject, level: 1 }, { paddingY: 18 }), newBlock('text', { text: `Hallo {{contact.first_name|du}},\n\n${c.intro}` }));
-  if (media.videoUrl && media.videoThumb) one(newBlock('video', { url: media.videoUrl, thumbnail: media.videoThumb, alt: 'Video ansehen', caption: '▶ Video ansehen' }));
+  if (media.videoUrl && media.videoThumb) one(newBlock('video', { url: media.videoUrl, thumbnail: media.videoThumb, alt: "Watch the video", caption: "▶ Watch the video" }));
   if (c.takeaways?.length) {
     one(
       newBlock('heading', { text: c.takeaways.length === 3 ? 'Die 3 wichtigsten Punkte' : 'Die wichtigsten Punkte', level: 2 }),
@@ -314,7 +314,7 @@ export function newsletterDesign(c: Record<string, any>, media: { videoUrl: stri
     } else one(newBlock('text', { text: clips.map((x) => `▶ [${x.title}](${x.url})`).join('\n') }));
   }
   const cta = c.cta_url || media.ctaUrl;
-  if (cta) one(newBlock('button', { label: c.cta_label || 'Video ansehen', href: cta, background: color }));
+  if (cta) one(newBlock('button', { label: c.cta_label || "Watch the video", href: cta, background: color }));
   one(newBlock('footer', {}));
   return d;
 }
@@ -397,13 +397,13 @@ export function youtubeFeedUrl(input: string): string | null {
 }
 
 export const DAY_LABELS: [DayKey, string][] = [
-  ['mon', 'Mo'],
-  ['tue', 'Di'],
-  ['wed', 'Mi'],
-  ['thu', 'Do'],
-  ['fri', 'Fr'],
-  ['sat', 'Sa'],
-  ['sun', 'So'],
+  ['mon', "Mon"],
+  ['tue', "Tue"],
+  ['wed', "Wed"],
+  ['thu', "Thu"],
+  ['fri', "Fri"],
+  ['sat', "Sat"],
+  ['sun', "Sun"],
 ];
 
 /** The next `count` posting slots after `after` (local times on the chosen weekdays). */

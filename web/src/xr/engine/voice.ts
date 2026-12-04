@@ -90,7 +90,7 @@ export class PushToTalk {
       if (!blob) return this.set('idle');
       const said = (await transcribe(blob)).text.trim();
       if (!said) {
-        this.onError('Ich habe nichts verstanden – bitte noch einmal sprechen.');
+        this.onError("I did not catch that – please speak again.");
         return this.set('idle');
       }
       this.set('idle');

@@ -139,7 +139,7 @@ describe('tile order: the stored preference', () => {
     expect(all.g11).toEqual(long(11));
     expect(all.g0).toBeUndefined();
     // a single body beyond it is refused
-    expect(() => cleanTileOrder(Object.fromEntries(Array.from({ length: 12 }, (_, n) => [`g${n}`, long(n)])))).toThrow(/zu groß/);
+    expect(() => cleanTileOrder(Object.fromEntries(Array.from({ length: 12 }, (_, n) => [`g${n}`, long(n)])))).toThrow(/too large/i);
   });
 
   it('makes a stored copy fit without throwing it away: grid by grid, key by key', () => {

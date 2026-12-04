@@ -56,14 +56,14 @@ export function membersOf(app: App, calendarId: string): Member[] {
 
 /** Replaces the members; only people who can use the calendars of this sub-account may be in. */
 export function setMembers(app: App, locationId: string, calendarId: string, list: unknown) {
-  if (!Array.isArray(list)) throw bad('Mitglieder als Liste');
-  if (list.length > 50) throw bad('Höchstens 50 Mitglieder');
+  if (!Array.isArray(list)) throw bad("Members as a list");
+  if (list.length > 50) throw bad("At most 50 members");
   const allowed = new Set(peopleOf(app, locationId, 'calendars').map((p) => p.id));
   const seen = new Set<string>();
   const rows = list.map((m: any, i: number) => {
     const uid = String(m?.user_id ?? '');
-    if (!allowed.has(uid)) throw bad('Eine gewählte Person hat keinen Zugriff auf die Kalender dieses Sub-Accounts');
-    if (seen.has(uid)) throw bad('Eine Person ist doppelt in der Liste');
+    if (!allowed.has(uid)) throw bad("A chosen person has no access to this sub-account's calendars");
+    if (seen.has(uid)) throw bad("A person is on the list twice");
     seen.add(uid);
     const w = Math.round(Number(m?.weight ?? 1));
     return { uid, weight: Number.isFinite(w) ? Math.min(10, Math.max(1, w)) : 1, hours: m?.hours === null || m?.hours === undefined ? null : cleanWindows(m.hours), position: i };
@@ -223,19 +223,19 @@ export function pickHosts(app: App, cal: CalendarRow, cfg: TeamCalConfig, start:
   const iso = start.toISOString();
   const day = o.skipCheck ? null : slotsOfDay(app, cal, cfg, ymd, new Date(), o.except);
   const slot = day?.slots.find((s) => s.start === iso);
-  if (!o.skipCheck && !slot) throw new HttpError(409, day?.full.includes(iso) ? 'Dieser Termin ist leider ausgebucht' : 'Dieser Termin ist leider nicht mehr frei');
-  if (o.hostId && !members.some((m) => m.user_id === o.hostId)) throw bad('Diese Person gehört nicht zu diesem Kalender');
+  if (!o.skipCheck && !slot) throw new HttpError(409, day?.full.includes(iso) ? "Sorry, this appointment is fully booked" : "Sorry, this slot is no longer available");
+  if (o.hostId && !members.some((m) => m.user_id === o.hostId)) throw bad("This person does not belong to this calendar");
   if (cfg.kind === 'collective' || cfg.kind === 'group') {
     const hosts = slot?.hosts ?? members.map((m) => m.user_id);
     return { hosts, assignee: o.hostId && hosts.includes(o.hostId) ? o.hostId : (hosts[0] ?? null) };
   }
   // round robin
   if (o.hostId && (!slot || slot.hosts.includes(o.hostId))) return { hosts: [o.hostId], assignee: o.hostId };
-  if (o.hostId) throw new HttpError(409, 'Diese Person ist zu der Zeit nicht frei');
+  if (o.hostId) throw new HttpError(409, "This person is not free at that time");
   const loads = memberLoads(app, cal, cfg, members, ymd, new Date(), o.except);
   const pool = slot ? loads.filter((m) => slot.hosts.includes(m.id)) : loads;
   const best = chooseHost(pool, cfg.distribution === 'weighted');
-  if (!best) throw new HttpError(409, 'Dieser Termin ist leider nicht mehr frei');
+  if (!best) throw new HttpError(409, "Sorry, this slot is no longer available");
   return { hosts: [best.id], assignee: best.id };
 }
 

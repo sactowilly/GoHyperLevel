@@ -97,7 +97,7 @@ const TOOLS: Tool[] = [
     run: async (call, a) => {
       let id = String(a.build_id ?? '');
       if (!id) {
-        if (!a.wish_id && !a.text) throw new HttpError(400, 'wish_id oder text fehlt.');
+        if (!a.wish_id && !a.text) throw new HttpError(400, "wish_id or text is missing.");
         const b = await call.api('POST', '/api/werkstatt/builds', { location: a.location_id, body: { wish_id: a.wish_id, text: a.text } });
         id = b.id;
         if (a.wait === false) return { build_id: id, link: buildLink(id), status: 'planning', hint: 'Die Analyse läuft – der Plan erscheint live in der Karte. Später mit ghl_plugin_status (build_id) nachsehen.' };
@@ -108,7 +108,7 @@ const TOOLS: Tool[] = [
       if (b.status === 'failed') return { build_id: id, link: buildLink(id), status: 'failed', error: b.error };
       const plan = planOf(id, b);
       if (b.status !== 'planned' || !a.confirm) return { ...plan, hint: b.status === 'planned' ? 'Der Nutzer sieht den Plan als Karte und bestätigt dort. Bestätige selbst nur, wenn er im Chat ausdrücklich „ja, bauen“ sagt: build_id, confirm: true, accept_permissions: true.' : undefined };
-      if (!a.accept_permissions) throw new HttpError(400, 'accept_permissions: true fehlt – der Nutzer muss die Berechtigungen des Plans akzeptieren.');
+      if (!a.accept_permissions) throw new HttpError(400, "accept_permissions: true is missing; the user must accept the plan's permissions.");
       const c = await call.api('POST', `/api/werkstatt/builds/${enc(id)}/confirm`, { location: a.location_id, body: { accept_scopes: b.plan.scopes.map((s: any) => s.key), accept_areas: b.plan.areas } });
       return { ...plan, status: c.status, status_label: c.status_label, hint: c.status === 'awaiting_approval' ? 'Ein Admin muss den Bau noch freigeben – die Karte zeigt „Wartet auf Freigabe“.' : 'Der Bau läuft – die Karte zeigt den Fortschritt live; mit ghl_plugin_status (build_id) kannst du den Stand abfragen.' };
     },
@@ -218,7 +218,7 @@ const TOOLS: Tool[] = [
     run: async (call, a) => {
       const loc = a.location_id;
       const need = (k: string) => {
-        if (!a[k]) throw new HttpError(400, `${k} fehlt.`);
+        if (!a[k]) throw new HttpError(400, `${k} is missing.`);
         return enc(a[k]);
       };
       const brief = (r: any) => ({ build_id: r.id, link: buildLink(r.id), status: r.status_label ?? r.status, title: r.title });
@@ -235,7 +235,7 @@ const TOOLS: Tool[] = [
           return { link: pluginLink(String(a.plugin_id)), ...review(r.second_opinion), first_review: r.review ? review(r.review) : undefined, comparison: r.comparison };
         }
         case 'publish': {
-          if (!a.review_id) throw new HttpError(400, 'review_id fehlt – zuerst mit action „review“ prüfen lassen.');
+          if (!a.review_id) throw new HttpError(400, "review_id is missing; have it checked with the action “review” first.");
           const r = await call.api('POST', `/api/marktplatz/${need('plugin_id')}/publish`, { location: loc, body: { review_id: a.review_id, approve: a.approve === true, accept_warnings: a.accept_warnings === true } });
           return { published: true, plugin_id: r.id, name: r.name, version: r.version, link: `${ROUTES.marktplatz}/${r.id}` };
         }
@@ -261,7 +261,7 @@ const TOOLS: Tool[] = [
           return { proposal_id: r.id, status: r.status, title: r.title, issue_url: r.issue_url || undefined, issue_error: r.issue_error || undefined, hint: r.issue_error ? 'Das Issue wurde nicht angelegt (Hinweis oben) – die Spezifikation ist gespeichert und lässt sich unter Werkstatt → Kernfeatures nachreichen.' : 'Nichts wird automatisch ausgeliefert: CI, Review durch einen Menschen und ein Feature-Flag stehen davor.' };
         }
         default:
-          throw new HttpError(400, 'Unbekannte Aktion.');
+          throw new HttpError(400, "Unknown action.");
       }
     },
   },

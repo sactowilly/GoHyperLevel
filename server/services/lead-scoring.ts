@@ -7,9 +7,9 @@
  */
 
 export const SCORE_EVENTS = {
-  'email.opened': 'E-Mail geöffnet',
-  'email.clicked': 'Link in E-Mail geklickt',
-  'form.submitted': 'Formular ausgefüllt',
+  'email.opened': "Email opened",
+  'email.clicked': "Email link clicked",
+  'form.submitted': "Form submitted",
   'page.visited': 'Seitenbesuch (Attribution)',
   'appointment.booked': 'Termin gebucht',
   'message.inbound': 'Nachricht erhalten (jeder Kanal)',
@@ -137,13 +137,13 @@ export function labelFor(score: number, thresholds: Threshold[]): string {
 export const labelRank = (label: string, thresholds: Threshold[]) => [...thresholds].sort((a, b) => a.min - b.min).findIndex((t) => t.label === label);
 
 const FIELD_LABELS: Record<string, string> = {
-  source: 'Quelle', email: 'E-Mail', phone: 'Telefon', company: 'Firma', website: 'Webseite', city: 'Ort', postal_code: 'PLZ', country: 'Land',
-  first_name: 'Vorname', last_name: 'Nachname', 'company.industry': 'Firma: Branche', 'company.size': 'Firma: Größe', 'company.lifecycle_stage': 'Firma: Phase',
-  'company.city': 'Firma: Ort', 'company.country': 'Firma: Land', 'company.domain': 'Firma: Domain', 'attribution.first_source': 'Erste Quelle',
+  source: 'Quelle', email: 'E-Mail', phone: "Phone", company: "Company", website: "Website", city: 'Ort', postal_code: "Postcode", country: "Country",
+  first_name: "First name", last_name: "Last name", 'company.industry': "Company: industry", 'company.size': "Company: size", 'company.lifecycle_stage': "Company: stage",
+  'company.city': "Company: city", 'company.country': "Company: country", 'company.domain': 'Firma: Domain', 'attribution.first_source': 'Erste Quelle',
   'attribution.last_source': 'Letzte Quelle', 'attribution.first_medium': 'Erstes Medium', 'attribution.last_medium': 'Letztes Medium',
   'attribution.first_campaign': 'Erste Kampagne', 'attribution.last_campaign': 'Letzte Kampagne', 'attribution.touches': 'Besuche',
 };
-const OP_LABELS: Record<string, string> = { equals: 'ist', not_equals: 'ist nicht', contains: 'enthält', has: 'enthält', not_has: 'enthält nicht', empty: 'ist leer', not_empty: 'ist nicht leer', gt: 'größer als', lt: 'kleiner als' };
+const OP_LABELS: Record<string, string> = { equals: 'ist', not_equals: "is not", contains: 'enthält', has: 'enthält', not_has: "does not contain", empty: "is empty", not_empty: "is not empty", gt: "greater than", lt: "less than" };
 
 /** Readable name of a rule when it has no own label ("Quelle ist Website", "Tag „vip“"). */
 export function describeRule(r: ScoreRule, fieldLabels: Record<string, string> = {}): string {

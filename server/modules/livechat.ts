@@ -95,16 +95,16 @@ poll();setInterval(poll,4000);
     });
 
     router.post('/api/public/chat/:loc/messages', 'public', (ctx) => {
-      if (limited(ctx.ip)) throw new HttpError(429, 'Zu viele Nachrichten – kurz warten');
+      if (limited(ctx.ip)) throw new HttpError(429, "Too many messages; wait a moment");
       const s = settingsOf(ctx.params.loc);
       if (!s || !s.chat.enabled) throw notFound();
-      const body = str(ctx.body.body, 'Nachricht', { required: true, max: 4000 });
+      const body = str(ctx.body.body, "Message", { required: true, max: 4000 });
       let visitor = ctx.body.visitor ? db.get('SELECT * FROM chat_visitors WHERE token = ? AND location_id = ?', String(ctx.body.visitor), s.loc.id) : undefined;
       if (!visitor) {
         const email = str(ctx.body.email, 'E-Mail', { max: 200 });
-        if (email && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) throw bad('Bitte eine gültige E-Mail angeben');
+        if (email && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) throw bad("Please enter a valid email");
         const { contact } = upsertContact(app, s.loc.id, { name: str(ctx.body.name, 'Name', { max: 120 }) || (email ? '' : 'Website-Besucher'), email }, { source: 'Live-Chat', tags: ['live-chat'], publicInput: true });
-        visitor = { token: token(18), location_id: s.loc.id, contact_id: contact.id, page: str(ctx.body.page, 'Seite', { max: 500 }), created_at: now() };
+        visitor = { token: token(18), location_id: s.loc.id, contact_id: contact.id, page: str(ctx.body.page, "Page", { max: 500 }), created_at: now() };
         db.insert('chat_visitors', visitor);
         app.services.attribution?.capture(ctx, s.loc.id, contact.id, 'chat', { attr: ctx.body.attr, page: ctx.body.page, referrer: ctx.body.ref });
       }

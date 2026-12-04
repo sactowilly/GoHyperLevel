@@ -11,10 +11,10 @@ import { useT, type TFn } from '../i18n';
 
 const KEYS = ['A', 'B', 'C', 'D'];
 // German labels (message ids of the campaigns catalog), shown through t()
-const METRICS: [string, string][] = [['opens', 'Öffnungen (Personen)'], ['clicks', 'Klicks'], ['revenue', 'Umsatz (bezahlte Rechnungen)']];
-const SHORT: Record<string, string> = { opens: 'Öffnungen', clicks: 'Klicks', revenue: 'Umsatz' };
-const WAIT: [string, string][] = [['1', '1 Stunde'], ['2', '2 Stunden'], ['4', '4 Stunden'], ['8', '8 Stunden'], ['12', '12 Stunden'], ['24', '24 Stunden'], ['48', '2 Tage'], ['72', '3 Tage'], ['168', '7 Tage']];
-const AFTER: [string, string][] = [['24', 'nach 1 Tag'], ['48', 'nach 2 Tagen'], ['72', 'nach 3 Tagen'], ['96', 'nach 4 Tagen'], ['168', 'nach 7 Tagen'], ['336', 'nach 14 Tagen']];
+const METRICS: [string, string][] = [['opens', "Opens (people)"], ['clicks', "Clicks"], ['revenue', "Revenue (paid invoices)"]];
+const SHORT: Record<string, string> = { opens: "Opens", clicks: "Clicks", revenue: "Revenue" };
+const WAIT: [string, string][] = [['1', "1 hour"], ['2', "2 hours"], ['4', "4 hours"], ['8', "8 hours"], ['12', "12 hours"], ['24', "24 hours"], ['48', "2 days"], ['72', "3 days"], ['168', "7 days"]];
+const AFTER: [string, string][] = [['24', "after 1 day"], ['48', "after 2 days"], ['72', "after 3 days"], ['96', "after 4 days"], ['168', "after 7 days"], ['336', "after 14 days"]];
 
 const withOption = (opts: [string, string][], value: number, label: (n: number) => string): [string, string][] => (opts.some(([v]) => v === String(value)) ? opts : [...opts, [String(value), label(value)]]);
 const translated = (opts: [string, string][], t: TFn): [string, string][] => opts.map(([k, l]) => [k, t(l)]);
@@ -132,7 +132,7 @@ function howItRuns(t: TFn, vars: { pct: string; wait: string }, metric: string):
   return t('So läuft es: {pct} der Empfänger bekommen die Varianten zu gleichen Teilen. Nach {wait} geht die Variante mit den meisten {metric} automatisch an alle übrigen.', { ...vars, metric: SHORT[metric] ?? metric });
 }
 
-const VERDICT: Record<string, string> = { control: 'Original', too_early: 'noch zu früh', better: 'deutlich besser als A', worse: 'schlechter als A', no_difference: 'kein klarer Unterschied' };
+const VERDICT: Record<string, string> = { control: 'Original', too_early: "too early", better: "clearly better than A", worse: "worse than A", no_difference: "no clear difference" };
 
 /** Results of a running or finished test; while it waits, the winner can be chosen by hand. */
 export function AbResults({ data, reload }: { data: any; reload: () => void }) {

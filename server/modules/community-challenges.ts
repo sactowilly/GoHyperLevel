@@ -94,12 +94,12 @@ export const communityChallengesModule: Module = {
     ui.head.push(() => CSS);
     const mustGroup = (loc: string, gid: string) => {
       const g = getGroup(app, loc, gid);
-      if (!g) throw notFound('Gruppe nicht gefunden');
+      if (!g) throw notFound("Group not found");
       return g as unknown as { id: string; location_id: string; name: string; [k: string]: any };
     };
     const mustChallenge = (loc: string, cid: string) => {
       const c = challengeById(app, loc, cid);
-      if (!c) throw notFound('Challenge nicht gefunden');
+      if (!c) throw notFound("Challenge not found");
       return c;
     };
 
@@ -177,7 +177,7 @@ export const communityChallengesModule: Module = {
       const counts = challengeCounts(app, c.id);
       const pct = me ? Math.min(100, Math.round((me.checkins / Math.max(1, c.goal_days)) * 100)) : 0;
       const today = todayOf(app, c.location_id);
-      const label = me?.completed_at ? 'Geschafft 🎉' : phase === 'upcoming' ? `Startet am ${range(c).split(' – ')[0]}` : phase === 'over' ? 'Beendet' : me ? (me.last_day === today ? 'Heute erledigt ✓' : 'Heute einchecken') : 'Mitmachen';
+      const label = me?.completed_at ? 'Geschafft 🎉' : phase === 'upcoming' ? `Startet am ${range(c).split(' – ')[0]}` : phase === 'over' ? "Ended" : me ? (me.last_day === today ? 'Heute erledigt ✓' : 'Heute einchecken') : 'Mitmachen';
       return `<a class="cm-chc" href="${kit.gHref(p, g)}/challenges/${encodeURIComponent(c.id)}"><span class="em">${escapeHtml(c.emoji || '🔥')}</span><h3>${escapeHtml(c.title)}</h3><div class="muted small">${escapeHtml(range(c))} · ${totalDays(c)} Tage · ${counts.members} ${counts.members === 1 ? 'Teilnehmer' : 'Teilnehmer'}</div>${me ? `<div class="bar"><i style="width:${pct}%"></i></div><div class="muted small">${me.checkins} von ${c.goal_days} Tagen${me.streak > 1 ? ` · 🔥 ${me.streak} in Folge` : ''}</div>` : ''}<span class="btn${me && me.last_day === today ? ' ghost' : ''}" style="align-self:flex-start">${label}</span></a>`;
     };
 
@@ -188,7 +188,7 @@ export const communityChallengesModule: Module = {
         const by = (phase: string) => all.filter((c) => c.status === 'active' && phaseOf(app, c) === phase);
         const over = all.filter((c) => c.status === 'archived' || phaseOf(app, c) === 'over').slice(0, 12);
         const sec = (title: string, list: Challenge[]) => (list.length ? `<h2 style="margin:18px 0 10px">${title}</h2><div class="cm-chs">${list.map((c) => card(p, m, g, c)).join('')}</div>` : '');
-        return kit.frame(p, m, `Challenges · ${g.name}`, `${kit.groupHead(p, g)}${kit.groupTabs(p, m, g, 'challenges')}${sec('Läuft gerade', by('running'))}${sec('Startet bald', by('upcoming'))}${sec('Beendet', over)}${all.length ? '' : '<div class="cm-box cm-empty"><p><strong>Gerade läuft keine Challenge.</strong></p></div>'}`);
+        return kit.frame(p, m, `Challenges · ${g.name}`, `${kit.groupHead(p, g)}${kit.groupTabs(p, m, g, 'challenges')}${sec("Running now", by('running'))}${sec('Startet bald', by('upcoming'))}${sec("Ended", over)}${all.length ? '' : '<div class="cm-box cm-empty"><p><strong>Gerade läuft keine Challenge.</strong></p></div>'}`);
       }),
     );
 

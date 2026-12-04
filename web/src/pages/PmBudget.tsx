@@ -38,8 +38,8 @@ export interface BudgetStatus {
 
 /** German labels (message ids of the pm catalog), shown through t(). */
 export const STATE_TEXT: Record<string, string> = {
-  ok: 'Im Rahmen',
-  warn: 'Schwelle erreicht',
+  ok: "On track",
+  warn: "Threshold reached",
   over: 'Überschritten',
   none: '',
 };

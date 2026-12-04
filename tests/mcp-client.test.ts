@@ -38,7 +38,7 @@ describe('MCP client: pure helpers', () => {
     expect(defs[0].annotations).toEqual({ readOnlyHint: true });
     expect(JSON.stringify(defs[1].input_schema).length).toBeLessThan(500);
     const r = cleanCallResult({ content: [{ type: 'text', text: 'a\u001bb' }, { type: 'image', data: 'AAAA', mimeType: 'image/png' }, { type: 'resource', resource: { uri: 'file:///x', text: 'inhalt' } }], structuredContent: { big: 'z'.repeat(50) } }, 45);
-    expect(r.text).toBe('ab\n\n[Bild image/png – nicht übernommen]\n\ninha');
+    expect(r.text).toBe('ab\n\n[Image image/png – not transferred]\n\ninha');
     expect(r.truncated).toBe(true);
     expect(r.structured).toBeUndefined();
   });
@@ -58,7 +58,7 @@ describe('MCP client: pure helpers', () => {
     expect(seen[1].authorization).toBeUndefined();
     expect(seen[1].accept).toBe('application/json');
     // without the per-call opt-in the internal target is refused
-    await expect(safeFetch(aUrl, {})).rejects.toThrow(/internen Netz/);
+    await expect(safeFetch(aUrl, {})).rejects.toThrow(/internal network/i);
     a.close();
     b.close();
   });
@@ -117,7 +117,7 @@ describe('MCP servers: add, test, tools', () => {
     const plain = (await t.api.post('/api/mcp-servers', { name: 'Intern', url: bearer.url, auth: 'bearer', secret: 'secret-token-1' })).data;
     const r = await t.api.post(`/api/mcp-servers/${plain.id}/test`);
     expect(r.status).toBe(400);
-    expect(r.data.error).toMatch(/internen Netz/);
+    expect(r.data.error).toMatch(/internal network/i);
     expect(bearer.state.requests).toHaveLength(0);
     // a member of the sub-account may not allow it
     await t.api.post('/api/users', { email: 'mia@example.com', name: 'Mia', password: 'geheim123', role: 'member', locations: [locA], permissions: ['settings', 'workflows'] });
@@ -215,14 +215,14 @@ describe('MCP servers: add, test, tools', () => {
     const c = (await t.api.post('/api/contacts', { first_name: 'Erika', email: 'erika@example.com' })).data;
     const run = { id: 'run_x', location_id: locA, contact_id: c.id, event: {} as any };
     const msg = await t.app.services.workflowActions.mcp_tool(run, { server_id: sid, tool: 'create_item', arguments: { title: 'Lead {{contact.first_name}}' }, map: [{ from: 'id', to: 'custom.item_id' }, { from: 'owner.email', to: 'website' }, { from: 'missing', to: 'city' }] }, { contact: { first_name: 'Erika' } });
-    expect(msg).toMatch(/create_item: OK · übernommen: website, custom.item_id · nicht gefunden: missing/);
+    expect(msg).toMatch(/create_item: OK · mapped: website, custom.item_id · not found: missing/);
     expect(run.event.mcp_result).toMatchObject({ ok: true, data: { id: 'item_1', title: 'Lead Erika' } });
     const after = (await t.api.get(`/api/contacts/${c.id}`)).data;
     expect(after.custom.item_id).toBe('item_1');
     expect(after.website).toBe('owner@example.com');
-    await expect(t.app.services.workflowActions.mcp_tool(run, { server_id: sid, tool: 'big', arguments: {} }, {})).rejects.toThrow(/nicht freigegeben/);
+    await expect(t.app.services.workflowActions.mcp_tool(run, { server_id: sid, tool: 'big', arguments: {} }, {})).rejects.toThrow(/not permitted/i);
     // another sub-account can't use this server
-    await expect(t.app.services.workflowActions.mcp_tool({ ...run, location_id: locB }, { server_id: sid, tool: 'echo', arguments: { text: 'x' } }, {})).rejects.toThrow(/nicht gefunden/);
+    await expect(t.app.services.workflowActions.mcp_tool({ ...run, location_id: locB }, { server_id: sid, tool: 'echo', arguments: { text: 'x' } }, {})).rejects.toThrow(/not found/i);
   });
 
   it('agentToolSources: enabled tools of this sub-account, annotations passed on, results as untrusted data', async () => {
@@ -265,7 +265,7 @@ describe('MCP servers: add, test, tools', () => {
     expect(JSON.parse(res.result.content[0].text)).toMatchObject({ ok: true, result: 'via mcp', untrusted: true });
     // sub-account B neither sees nor calls it
     expect((await mcp(keyB, { method: 'tools/list' })).result.tools.some((x: any) => x.name.startsWith('ext_fake_bearer'))).toBe(false);
-    expect((await mcp(keyB, { method: 'tools/call', params: { name: 'ext_fake_bearer_echo', arguments: { text: 'x' } } })).error.message).toMatch(/Unbekanntes Tool/);
+    expect((await mcp(keyB, { method: 'tools/call', params: { name: 'ext_fake_bearer_echo', arguments: { text: 'x' } } })).error.message).toMatch(/Unknown tool/);
     // API key callers are held to the MCP switch on the REST route too – and can't flip it themselves
     await t.api.patch(`/api/mcp-servers/${sid}`, { expose_mcp: false });
     const flip = await t.api.raw(`/api/mcp-servers/${sid}`, { method: 'PATCH', headers: { authorization: `Bearer ${keyA}`, 'content-type': 'application/json' }, body: JSON.stringify({ expose_mcp: true }) });
@@ -304,7 +304,7 @@ describe('agency MCP servers', () => {
     expect((await mcp(agencyKey, { method: 'tools/call', params: { name: 'ext_agentur_tools_echo', arguments: { location_id: locA, text: 'A' } } })).result.isError).toBe(false);
     const denied = await mcp(agencyKey, { method: 'tools/call', params: { name: 'ext_agentur_tools_echo', arguments: { location_id: locB, text: 'B' } } });
     expect(denied.result.isError).toBe(true);
-    expect(denied.result.content[0].text).toMatch(/nicht gefunden/);
+    expect(denied.result.content[0].text).toMatch(/not found/i);
   });
 });
 
@@ -336,7 +336,7 @@ describe('OAuth 2.1 client', () => {
   it('discovers the metadata, registers dynamically and connects with PKCE + resource indicator', async () => {
     const s = (await t.api.post('/api/mcp-servers', { name: 'OAuth Server', url: oauth.url, auth: 'oauth', allow_private: true })).data;
     oid = s.id;
-    expect((await t.api.post(`/api/mcp-servers/${oid}/test`)).data.error).toMatch(/noch nicht verbunden/);
+    expect((await t.api.post(`/api/mcp-servers/${oid}/test`)).data.error).toMatch(/not connected yet/i);
     const { url, back, cb } = await connect(`/api/mcp-servers/${oid}/oauth/start`);
     expect(url.origin + url.pathname).toBe(`${oauth.origin}/authorize`);
     expect(url.searchParams.get('code_challenge_method')).toBe('S256');
@@ -390,7 +390,7 @@ describe('OAuth 2.1 client', () => {
 
   it('per-user tokens are not usable in workflows', async () => {
     await t.api.patch(`/api/mcp-servers/${oid}`, { token_scope: 'user' });
-    await expect(t.app.services.workflowActions.mcp_tool({ id: 'r', location_id: locA, contact_id: null, event: {} }, { server_id: oid, tool: 'echo', arguments: { text: 'x' } }, {})).rejects.toThrow(/pro Nutzer/);
+    await expect(t.app.services.workflowActions.mcp_tool({ id: 'r', location_id: locA, contact_id: null, event: {} }, { server_id: oid, tool: 'echo', arguments: { text: 'x' } }, {})).rejects.toThrow(/not permitted/i);
     await t.api.patch(`/api/mcp-servers/${oid}`, { token_scope: 'server' });
   });
 });

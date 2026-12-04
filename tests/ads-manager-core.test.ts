@@ -178,7 +178,7 @@ describe('Meta payloads: campaign, ad set, creative, ad – all PAUSED', () => {
       name: 'Probestunde',
       locale: 'DE_DE',
       questions: [{ type: 'FULL_NAME' }, { type: 'EMAIL' }, { type: 'CUSTOM', key: 'erfahrung', label: 'Deine Erfahrung?' }],
-      privacy_policy: { url: 'https://example.org/datenschutz', link_text: 'Datenschutz' },
+      privacy_policy: { url: 'https://example.org/datenschutz', link_text: 'Privacy' },
       follow_up_action_url: 'https://example.org/danke',
       context_card: { title: 'Gratis testen', content: ['Trag dich ein.'] },
       thank_you_page: { title: 'Danke!', body: 'Wir melden uns.', button_type: 'VIEW_WEBSITE', website_url: 'https://example.org/danke' },
@@ -319,7 +319,7 @@ describe('spec, review and UTM', () => {
     expect(validateSpec(meta({ goal: 'conversions', kind: 'website' }), ok).errors.join()).toMatch(/Pixel/);
     expect(validateSpec(meta({ goal: 'reach', kind: 'lead_form' }), ok).errors.join()).toMatch(/Reichweite/);
     expect(validateSpec(meta({ audience: {} }), ok).errors.join()).toMatch(/Ort fehlt/);
-    expect(validateSpec(meta({ creative: { ...meta().creative, media: [] } }), ok).errors.join()).toMatch(/Bild oder Video/);
+    expect(validateSpec(meta({ creative: { ...meta().creative, media: [] } }), ok).errors.join()).toMatch(/Image or video/i);
     expect(validateSpec(meta(), { ...ok, link: '' }).errors.join()).toMatch(/Link fehlt/);
     expect(validateSpec(meta({ creative: { ...meta().creative, headline: 'x'.repeat(60) } }), ok).warnings.join()).toMatch(/Überschrift/);
     // Google

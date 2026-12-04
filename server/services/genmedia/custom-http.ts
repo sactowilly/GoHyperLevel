@@ -99,10 +99,10 @@ const ok = (v: any, list: string[]) => list.some((x) => String(x).toLowerCase() 
 function extract(ctx: AdapterCtx, tpl: HttpTemplate, data: any, path?: string): Step {
   if (ctx.capability === 'stt') {
     const text = pathGet(data, tpl.text_path || 'text')[0];
-    return typeof text === 'string' ? { status: 'done', outputs: [], text } : { status: 'failed', error: `Kein Text unter „${tpl.text_path || 'text'}“ in der Antwort` };
+    return typeof text === 'string' ? { status: 'done', outputs: [], text } : { status: 'failed', error: `No text under “${tpl.text_path || 'text'}” in the response` };
   }
   const p = path || tpl.result_path || '';
-  if (!p) return { status: 'failed', error: 'In der Vorlage fehlt der Ergebnis-Pfad' };
+  if (!p) return { status: 'failed', error: "The result path is missing from the template" };
   const found = pathGet(data, p);
   let outputs: Output[] = [];
   if (tpl.result_type === 'base64') {
@@ -110,7 +110,7 @@ function extract(ctx: AdapterCtx, tpl: HttpTemplate, data: any, path?: string): 
       .filter((v) => typeof v === 'string' && v.length > 16)
       .map((v: string) => ({ data: Buffer.from(v.replace(/^data:[\w/+.-]+;base64,/, ''), 'base64'), mime: tpl.result_mime }));
   } else outputs = urlsIn(found).map((url) => ({ url }));
-  return outputs.length ? { status: 'done', outputs } : { status: 'failed', error: `Keine Datei unter „${p}“ in der Antwort` };
+  return outputs.length ? { status: 'done', outputs } : { status: 'failed', error: `No file under “${p}” in the response` };
 }
 
 function target(ctx: AdapterCtx, tplUrl: string, vars: Record<string, any>): string {
@@ -177,7 +177,7 @@ export const customHttpAdapter: Adapter = {
       const f = pathGet(data, tpl.poll.fail_path)[0];
       if (f !== undefined && ok(f, tpl.poll.fail_values ?? ['failed', 'error', 'true'])) {
         const err = tpl.poll.error_path ? pathGet(data, tpl.poll.error_path)[0] : f;
-        return { status: 'failed', error: `Eigener Anbieter: ${String(err ?? 'fehlgeschlagen').slice(0, 300)}` };
+        return { status: 'failed', error: `Own provider: ${String(err ?? 'fehlgeschlagen').slice(0, 300)}` };
       }
     }
     return { status: 'pending', state, pollAfterMs: Math.max(2, Math.min(120, tpl.poll.interval_s ?? 5)) * 1000 };

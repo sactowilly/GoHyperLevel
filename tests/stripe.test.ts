@@ -132,7 +132,7 @@ describe('Stripe payments', () => {
     const c = (await t.api.post('/api/contacts', { email: 'kunde@x.de', first_name: 'Kunde' })).data;
     inv = (await t.api.post('/api/invoices', { contact_id: c.id, title: 'Relaunch', items: [{ name: 'Website', qty: 2, price_cents: 10000, tax_rate: 19 }, { name: 'Stunden', qty: 1.5, price_cents: 8000, tax_rate: 19 }] })).data;
     const token = inv.public_token;
-    expect(await (await t.api.raw(`/i/${token}`)).text()).toContain('Nicht gefunden'); // draft
+    expect(await (await t.api.raw(`/i/${token}`)).text()).toContain("Not found"); // draft
     inv = (await t.api.patch(`/api/invoices/${inv.id}`, { status: 'sent' })).data; // finalising gives the number
     const page = await (await t.api.raw(`/i/${token}`)).text();
     expect(page).toContain('Jetzt bezahlen (Karte, SEPA, Apple Pay …)');

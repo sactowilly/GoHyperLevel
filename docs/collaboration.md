@@ -1,5 +1,3 @@
-**English** · [Deutsch](collaboration.de.md)
-
 # Live collaboration everywhere
 
 Who on the team is where in the app right now? HyperLevel shows it on every page – without any page having to do anything for it:
@@ -47,6 +45,8 @@ In Germany, presence indicators can be a technical facility for monitoring perfo
 - **A hidden tab signs off after one minute** (no presence while nobody sits in front of the screen).
 - Only the switches themselves are stored: the three personal ones in the table `presence_prefs`, the sub-account switch in the sub-account's settings.
 
+<a id="wer-was-sieht"></a>
+
 ## Who sees what
 
 - **Only the same sub-account.** Whoever works in sub-account A is visible only to people who are also in A right now – never across sub-accounts, not even to agency admins who are somewhere else at the moment.
@@ -55,6 +55,8 @@ In Germany, presence indicators can be a technical facility for monitoring perfo
 - **People only.** A sign-in in the browser (also in the WebView of the Android app) or the device token of the app. API keys, MCP connections and AI apps (OAuth), agency keys, the AI agent, plugins and the Werkstatt get 403 – as with the live stream of the team inbox.
 - **Hidden logins** (the operator in cloud mode) never appear – and, like invisible people, receive no other people's mouse pointers.
 - **The stream ends with the sign-in.** Signing out, a revoked session (“Sign out all others”, new password), a change to or deletion of the person, removal from the sub-account or deletion of the sub-account end the live stream immediately; an expired session at the latest at the next check (every 20 seconds). The server then sends `bye`, the tab stops reporting and only reconnects when it is looked at again.
+
+<a id="für-entwickler"></a>
 
 ## For developers
 

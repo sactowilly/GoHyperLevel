@@ -23,7 +23,7 @@ describe('path and cohort rules', () => {
 
   it('reads dates, states and picks the cohort for a new member', () => {
     expect(cleanYmd('2026-10-05', 'Start')).toBe('2026-10-05');
-    expect(() => cleanYmd('05.10.2026', 'Start')).toThrow(/JJJJ-MM-TT/);
+    expect(() => cleanYmd('05.10.2026', 'Start')).toThrow(/YYYY-MM-DD/i);
     expect(() => cleanYmd('2026-02-31', 'Start')).toThrow();
     expect(() => cleanYmd('', 'Start')).toThrow(/fehlt/);
     expect(cleanYmd('', 'Ende', false)).toBe('');
@@ -147,7 +147,7 @@ describe('cohorts', () => {
     expect(hanna.status).toBe(200);
     const full = await t.api.post(`/api/courses/${co.id}/cohorts/${running.id}/members`, { email: 'ida@example.de' });
     expect(full.status).toBe(409);
-    expect(full.data.error).toMatch(/voll/);
+    expect(full.data.error).toMatch(/full/i);
     // the same person again is not "one more"
     expect((await t.api.post(`/api/courses/${co.id}/cohorts/${running.id}/members`, { contact_id: hanna.data.contact_id })).status).toBe(200);
     const members = (await t.api.get(`/api/courses/${co.id}/cohorts/${running.id}/members`)).data;

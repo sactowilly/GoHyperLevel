@@ -39,7 +39,7 @@ const TOOLS: Tool[] = [
   },
   {
     name: 'ghl_dunning_send_link',
-    title: 'Karten-Update-Link senden',
+    title: "Send card update link",
     description: 'Erzeugt für einen Kontakt den signierten Link zur Abo-Verwaltung (Zahlungsmethode ändern, Rechnungen, pausieren/kündigen je nach Produkteinstellung). Mit send=email|sms geht er gleich als Nachricht raus (nutzt den Text des Mahnwesens), sonst wird nur der Link zurückgegeben.',
     inputSchema: obj({ ...LOC, contact_id: { type: 'string' }, send: { type: 'string', enum: ['email', 'sms'] } }, ['location_id', 'contact_id']),
     annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: true },
@@ -173,7 +173,7 @@ export const dunningModule: Module = {
       const url = billingUrl(c.location_id, c.contact_id);
       const vars = varsOf(c, url);
       const contact = getContact(app, c.location_id, c.contact_id);
-      if (!contact) return { sent: false, why: 'Kontakt nicht gefunden' };
+      if (!contact) return { sent: false, why: "Contact not found" };
       const subject = render(kind === 'first' ? s.email_subject : kind === 'reminder' ? s.reminder_subject : s.final_subject, vars as any);
       const body = render(kind === 'first' ? s.email_body : kind === 'reminder' ? s.reminder_body : s.final_body, vars as any);
       // Noted before anything is sent (read fresh, not from the case the caller holds): the sweep or a webhook working on the
@@ -205,7 +205,7 @@ export const dunningModule: Module = {
       }
       writeEntry({ kind, at, channels, ok, by });
       caseEvent(c, ok ? `message_${kind}` : 'message_failed', ok ? `${channels.join(' + ')}${by === 'auto' ? '' : ` (${by})`}` : error || 'Kein Kanal erreichbar');
-      auditLog(app, undefined, c.location_id, 'dunning.message', `${kind === 'final' ? 'Letzte Nachricht' : kind === 'first' ? 'Karten-Update-Mail' : 'Erinnerung'} an ${contact.email || contact.phone} (${channels.join(', ') || 'kein Kanal'})`, c.id, by === 'auto' ? 'System' : by);
+      auditLog(app, undefined, c.location_id, 'dunning.message', `${kind === 'final' ? "Last message" : kind === 'first' ? 'Karten-Update-Mail' : "Reminder"} an ${contact.email || contact.phone} (${channels.join(', ') || 'kein Kanal'})`, c.id, by === 'auto' ? 'System' : by);
       return { sent: ok, channels, why: ok ? '' : error || 'Kein Kanal erreichbar (E-Mail oder Telefon fehlt)' };
     }
 
@@ -284,7 +284,7 @@ export const dunningModule: Module = {
         access = app.services.creatorPlans.subscriptionOf(c.location_id, c.stripe_subscription)?.access ?? 'active';
         if (access !== 'active') db.run('UPDATE dunning_cases SET access_paused = 1 WHERE id = ?', c.id);
       } else if (s.access_on_final === 'pause' && c.contact_id && c.product_id) {
-        const done = setPurchaseAccess(app, c.location_id, c.contact_id, c.product_id, c.tag || purchaseTag(app, c.location_id, c.product_id), false, 'Zahlung fehlgeschlagen');
+        const done = setPurchaseAccess(app, c.location_id, c.contact_id, c.product_id, c.tag || purchaseTag(app, c.location_id, c.product_id), false, "Payment failed");
         db.run('UPDATE dunning_cases SET access_paused = 1 WHERE id = ?', c.id);
         access = 'paused';
         logActivity(app, c.location_id, c.contact_id, 'dunning.access_paused', `Zugang pausiert (Zahlung für „${c.product_name}“ fehlgeschlagen)${done.length ? `: ${done.join(', ')}` : ''}`);
@@ -439,7 +439,7 @@ export const dunningModule: Module = {
     });
     const mustCase = (ctx: Ctx) => {
       const c = db.get<Case>('SELECT * FROM dunning_cases WHERE id = ? AND location_id = ?', ctx.params.id, ctx.locationId);
-      if (!c) throw notFound('Fall nicht gefunden');
+      if (!c) throw notFound("Case not found");
       return c;
     };
     router.get('/api/dunning/cases/:id', 'location', (ctx) => {
@@ -449,15 +449,15 @@ export const dunningModule: Module = {
     });
     router.post('/api/dunning/cases/:id/remind', 'location', async (ctx) => {
       const c = mustCase(ctx);
-      if (!['open', 'failed'].includes(c.status)) throw bad('Dieser Fall ist abgeschlossen');
+      if (!['open', 'failed'].includes(c.status)) throw bad("This case is closed");
       const r = await notify(c, c.status === 'failed' ? 'final' : 'reminder', ctx.user?.name ?? 'manuell');
-      if (!r.sent) throw bad(r.why || 'Nachricht konnte nicht gesendet werden');
+      if (!r.sent) throw bad(r.why || "The message could not be sent");
       auditLog(app, ctx, c.location_id, 'dunning.remind', `Erinnerung manuell gesendet (${c.product_name})`, c.id);
       return { ok: true, channels: r.channels };
     });
     router.post('/api/dunning/cases/:id/retry', 'location', async (ctx) => {
       const c = mustCase(ctx);
-      if (!['open', 'failed'].includes(c.status) || !c.stripe_invoice) throw bad('Dieser Fall lässt sich nicht erneut versuchen');
+      if (!['open', 'failed'].includes(c.status) || !c.stripe_invoice) throw bad("This case cannot be retried");
       const r = await retryNow(c);
       auditLog(app, ctx, c.location_id, 'dunning.retry', `Zahlung erneut versucht (${r.ok ? 'ok' : 'fehlgeschlagen'})`, c.id);
       if (!r.ok) throw bad(`Stripe: ${r.error}`);
@@ -465,14 +465,14 @@ export const dunningModule: Module = {
     });
     router.post('/api/dunning/cases/:id/close', 'location', (ctx) => {
       const c = mustCase(ctx);
-      if (!['open', 'failed'].includes(c.status)) throw bad('Dieser Fall ist schon abgeschlossen');
+      if (!['open', 'failed'].includes(c.status)) throw bad("This case is already closed");
       db.run(`UPDATE dunning_cases SET status = 'closed', closed_reason = ?, updated_at = ? WHERE id = ?`, clip(ctx.body?.reason, 200) || 'von Hand geschlossen', now(), c.id);
       caseEvent(c, 'closed', clip(ctx.body?.reason, 200) || 'von Hand geschlossen');
       return caseOut(db.get('SELECT d.*, c.first_name, c.last_name, c.email FROM dunning_cases d LEFT JOIN contacts c ON c.id = d.contact_id WHERE d.id = ?', c.id));
     });
     router.post('/api/dunning/cases/:id/access', 'location', (ctx) => {
       const c = mustCase(ctx);
-      if (!c.contact_id || !c.product_id) throw bad('Dem Fall fehlt Kontakt oder Produkt');
+      if (!c.contact_id || !c.product_id) throw bad("The case is missing a contact or product");
       const on = ctx.body?.on !== false;
       setPurchaseAccess(app, c.location_id, c.contact_id, c.product_id, c.tag || purchaseTag(app, c.location_id, c.product_id), on, on ? 'manuell fortgesetzt' : 'manuell pausiert');
       db.run('UPDATE dunning_cases SET access_paused = ?, updated_at = ? WHERE id = ?', on ? 0 : 1, now(), c.id);
@@ -484,7 +484,7 @@ export const dunningModule: Module = {
     router.post('/api/dunning/billing-link', 'location', async (ctx) => {
       const contactId = clip(ctx.body?.contact_id, 40);
       const contact = contactId ? getContact(app, ctx.locationId, contactId) : undefined;
-      if (!contact) throw notFound('Kontakt nicht gefunden');
+      if (!contact) throw notFound("Contact not found");
       const s = settings(ctx.locationId).sub;
       const url = billingUrl(ctx.locationId, contact.id);
       const out: Record<string, unknown> = { url, expires_at: new Date(Date.now() + s.link_days * DAY).toISOString() };
@@ -527,15 +527,15 @@ export const dunningModule: Module = {
     );
     router.put('/api/dunning/products/:id', 'location', (ctx) => {
       const p = db.get<any>('SELECT * FROM products WHERE id = ? AND location_id = ?', ctx.params.id, ctx.locationId);
-      if (!p) throw notFound('Produkt nicht gefunden');
-      if (!p.recurring) throw bad('Nur Abo-Produkte (monatlich/jährlich) lassen sich verwalten');
+      if (!p) throw notFound("Product not found");
+      if (!p.recurring) throw bad("Only subscription products (monthly/yearly) can be managed");
       const b = ctx.body ?? {};
       const cur = productSettings(ctx.locationId, p.id);
       const switchTo = Array.isArray(b.switch_to) ? [...new Set<string>(b.switch_to.map((x: unknown) => String(x)))].slice(0, 10) : cur.switch_to;
       for (const sid of switchTo) {
         const t = db.get<any>('SELECT * FROM products WHERE id = ? AND location_id = ? AND active = 1', sid, ctx.locationId);
-        if (!t || !t.recurring || t.id === p.id) throw bad('Wechsel nur zu anderen aktiven Abo-Produkten dieses Sub-Accounts');
-        if (t.currency !== p.currency) throw bad('Wechsel nur zu Produkten in derselben Währung');
+        if (!t || !t.recurring || t.id === p.id) throw bad("You can only switch to other active subscription products of this sub-account");
+        if (t.currency !== p.currency) throw bad("You can only switch to products in the same currency");
       }
       const next = { allow_pause: b.allow_pause === undefined ? cur.allow_pause : !!b.allow_pause, allow_cancel: b.allow_cancel === undefined ? cur.allow_cancel : !!b.allow_cancel, cancel_mode: b.cancel_mode === 'now' ? 'now' : b.cancel_mode === 'period_end' ? 'period_end' : cur.cancel_mode, switch_to: switchTo };
       db.run('DELETE FROM billing_product_settings WHERE product_id = ?', p.id);
@@ -546,9 +546,9 @@ export const dunningModule: Module = {
     // --- workflows -----------------------------------------------------------------------------------------------------------
     const sample = { caseId: 'c1', productId: 'p1', product: { id: 'p1', name: 'Mitgliedschaft' }, subscription: 'sub_1', amount_cents: 2900, currency: 'EUR', attempts: 1, billing_url: 'https://example.com/abo/…' };
     registerTriggers(app, [
-      { type: 'dunning.started', label: 'Zahlung fehlgeschlagen (Abo/Rate)', category: 'payments', summary: 'Eine Abo- oder Raten-Zahlung ging nicht durch – ein Mahnfall wurde eröffnet.', doc: 'Läuft einmal je Fall. {{event.billing_url}} ist der signierte Link zur Abo-Verwaltung (Karte aktualisieren), {{event.product.name}} das Produkt, {{event.amount_cents}} der Betrag. Das Mahnwesen schickt selbst schon eine E-Mail – hier kannst du zusätzlich z. B. eine Aufgabe anlegen oder per WhatsApp erinnern.', fields: [{ key: 'product_id', label: 'Nur für Produkt', type: 'product' }], sample, keywords: 'mahnwesen zahlung fehlgeschlagen abo karte dunning' },
-      { type: 'dunning.final_failed', label: 'Mahnwesen: Zahlung endgültig fehlgeschlagen', category: 'payments', summary: 'Stripe versucht es nicht mehr oder die Frist ist um – der Zugang wurde pausiert (je nach Einstellung).', doc: '{{event.access}} sagt, ob der Zugang pausiert wurde (paused, revoked) oder aktiv blieb, {{event.why}} den Grund.', fields: [{ key: 'product_id', label: 'Nur für Produkt', type: 'product' }], sample: { ...sample, access: 'paused', why: 'Stripe versucht es nicht mehr' }, keywords: 'mahnwesen pausiert endgültig dunning zugang' },
-      { type: 'dunning.recovered', label: 'Mahnwesen: Zahlung nachträglich eingegangen', category: 'payments', summary: 'Nach einem Fehlschlag ist die Zahlung doch noch durchgegangen.', doc: '{{event.access_restored}} ist wahr, wenn ein pausierter Zugang wieder freigeschaltet wurde. Ein guter Moment für ein „Danke“.', fields: [{ key: 'product_id', label: 'Nur für Produkt', type: 'product' }], sample: { ...sample, access_restored: true }, keywords: 'mahnwesen zahlung eingegangen gelöst dunning' },
+      { type: 'dunning.started', label: "Payment failed (subscription/instalment)", category: 'payments', summary: 'Eine Abo- oder Raten-Zahlung ging nicht durch – ein Mahnfall wurde eröffnet.', doc: 'Läuft einmal je Fall. {{event.billing_url}} ist der signierte Link zur Abo-Verwaltung (Karte aktualisieren), {{event.product.name}} das Produkt, {{event.amount_cents}} der Betrag. Das Mahnwesen schickt selbst schon eine E-Mail – hier kannst du zusätzlich z. B. eine Aufgabe anlegen oder per WhatsApp erinnern.', fields: [{ key: 'product_id', label: 'Nur für Produkt', type: 'product' }], sample, keywords: 'mahnwesen zahlung fehlgeschlagen abo karte dunning' },
+      { type: 'dunning.final_failed', label: "Dunning: payment finally failed", category: 'payments', summary: 'Stripe versucht es nicht mehr oder die Frist ist um – der Zugang wurde pausiert (je nach Einstellung).', doc: '{{event.access}} sagt, ob der Zugang pausiert wurde (paused, revoked) oder aktiv blieb, {{event.why}} den Grund.', fields: [{ key: 'product_id', label: 'Nur für Produkt', type: 'product' }], sample: { ...sample, access: 'paused', why: 'Stripe versucht es nicht mehr' }, keywords: 'mahnwesen pausiert endgültig dunning zugang' },
+      { type: 'dunning.recovered', label: "Dunning: payment recovered", category: 'payments', summary: 'Nach einem Fehlschlag ist die Zahlung doch noch durchgegangen.', doc: '{{event.access_restored}} ist wahr, wenn ein pausierter Zugang wieder freigeschaltet wurde. Ein guter Moment für ein „Danke“.', fields: [{ key: 'product_id', label: 'Nur für Produkt', type: 'product' }], sample: { ...sample, access_restored: true }, keywords: 'mahnwesen zahlung eingegangen gelöst dunning' },
     ]);
     app.services.workflowTriggerFilters = {
       ...(app.services.workflowTriggerFilters ?? {}),
@@ -560,14 +560,14 @@ export const dunningModule: Module = {
       {
         meta: {
           type: 'dunning_send_link',
-          label: 'Karten-Update-Link senden',
+          label: "Send card update link",
           category: 'payments',
           icon: 'card',
           summary: 'Schickt dem Kontakt den signierten Link zur Abo-Verwaltung per E-Mail oder SMS.',
           doc: 'Der Link führt zur gehosteten Seite, auf der der Kontakt Zahlungsmethode ändern, Rechnungen ansehen und (je nach Produkteinstellung) pausieren oder kündigen kann. Im Text steht {{dunning.url}} für den Link. Der Link steht außerdem in {{var.billing_url}}. Gesendet wird auch bei „Nicht stören“ (Zahlungsvorgang).',
           needs: 'Stripe (Einstellungen → Stripe)',
           fields: [
-            { key: 'channel', label: 'Kanal', type: 'select', options: [['email', 'E-Mail'], ['sms', 'SMS']], default: 'email' },
+            { key: 'channel', label: "Channel", type: 'select', options: [['email', 'E-Mail'], ['sms', 'SMS']], default: 'email' },
             { key: 'subject', label: 'Betreff (E-Mail)', type: 'text', default: 'Bitte aktualisiere deine Zahlungsmethode' },
             { key: 'body', label: 'Text', type: 'textarea', default: 'Hallo {{contact.first_name|}},\n\nbitte prüfe deine Zahlungsmethode:\n{{dunning.url}}\n\nViele Grüße\n{{location.name}}' },
           ],
@@ -575,11 +575,11 @@ export const dunningModule: Module = {
           sample: { channel: 'email' },
         },
         run: async (run, step, vars) => {
-          if (!run.contact_id) throw new Error('Kein Kontakt');
+          if (!run.contact_id) throw new Error("No contact");
           const url = billingUrl(run.location_id, run.contact_id);
           const channel = step.channel === 'sms' ? 'sms' : 'email';
           const full = { ...vars, dunning: { url, product: vars.event?.product?.name ?? '', amount: vars.event?.amount_cents ? money(Number(vars.event.amount_cents), String(vars.event.currency ?? 'EUR')) : '', days_left: 0 } };
-          const m = await sendToContact(app, run.location_id, { contactId: run.contact_id, channel, subject: channel === 'email' ? fill(requireText(step.subject, 'Betreff'), full) : undefined, body: fill(requireText(step.body, 'Text'), full), source: 'Workflow', ignoreDnd: true, purpose: 'transactional' });
+          const m = await sendToContact(app, run.location_id, { contactId: run.contact_id, channel, subject: channel === 'email' ? fill(requireText(step.subject, "Subject"), full) : undefined, body: fill(requireText(step.body, 'Text'), full), source: 'Workflow', ignoreDnd: true, purpose: 'transactional' });
           if (m.status === 'failed') throw new Error(String(m.error));
           return { result: `Link per ${channel === 'sms' ? 'SMS' : 'E-Mail'} gesendet`, vars: { billing_url: url } };
         },

@@ -31,7 +31,7 @@ export const BOOKING_TOOLS: Tool[] = [
       'Freie Termine der Kalender, die für die KI freigegeben sind (dieselben Regeln wie Buchungsseite und KI-Telefonagent: Verfügbarkeit, Puffer, Vorlauf, Limits, belegte Zeiten aus Google/Outlook). Ohne calendar_id/date: die nächsten freien Zeiten je Kalender. Mit calendar_id und date (JJJJ-MM-TT): alle freien Zeiten des Tages – oder die nächsten Tage mit freien Zeiten. Uhrzeiten in der Zeitzone des Kalenders.',
     inputSchema: {
       type: 'object',
-      properties: { ...LOC, calendar_id: { type: 'string' }, date: { type: 'string', description: 'JJJJ-MM-TT' }, days: { type: 'integer', minimum: 1, maximum: 14 } },
+      properties: { ...LOC, calendar_id: { type: 'string' }, date: { type: 'string', description: "YYYY-MM-DD" }, days: { type: 'integer', minimum: 1, maximum: 14 } },
       required: ['location_id'],
       additionalProperties: false,
     },
@@ -45,7 +45,7 @@ export const BOOKING_TOOLS: Tool[] = [
   },
   {
     name: 'ghl_book_appointment',
-    title: 'Termin buchen',
+    title: "Book appointments",
     description:
       'Bucht einen freien Termin (aus ghl_booking_slots) für einen Kontakt – nur auf Kalendern, die für die KI freigegeben sind, nie kostenpflichtige oder mit Pflichtfragen. date = JJJJ-MM-TT, time = HH:MM in der Zeitzone des Kalenders. Erst buchen, wenn der Kontakt genau diese Zeit bestätigt hat. Der Kontakt bekommt die Bestätigung im Kanal, in dem er zuletzt geschrieben hat (oder channel), mit Links zum Verschieben und Absagen. Höchstens wenige Buchungen je Kontakt und Tag.',
     inputSchema: {
@@ -54,7 +54,7 @@ export const BOOKING_TOOLS: Tool[] = [
         ...LOC,
         calendar_id: { type: 'string' },
         contact_id: { type: 'string' },
-        date: { type: 'string', description: 'JJJJ-MM-TT' },
+        date: { type: 'string', description: "YYYY-MM-DD" },
         time: { type: 'string', description: 'HH:MM' },
         notes: { type: 'string', description: 'Anliegen in einem Satz' },
         channel: { type: 'string', enum: CHANNELS, description: 'Kanal der Bestätigung (Standard: der letzte Kanal des Kontakts)' },
@@ -263,7 +263,7 @@ export const aiBookingModule: Module = {
       const date = ctx.query.get('date');
       if (calId || date) {
         const cal = pickCalendar(cals, calId);
-        if (!cal) throw bad(`Kalender nicht freigegeben. Erlaubt: ${cals.map((c) => `${c.name} (${c.id})`).join(', ')}`);
+        if (!cal) throw bad(`Calendar not enabled. Allowed: ${cals.map((c) => `${c.name} (${c.id})`).join(', ')}`);
         if (date) {
           const r = checkSlots(app, cal, date);
           return { calendar: { id: cal.id, name: cal.name, duration: cal.duration, timezone: cal.timezone }, date: r.date, times: r.times, next: r.next };
@@ -282,11 +282,11 @@ export const aiBookingModule: Module = {
     router.post('/api/ai-booking/book', 'location', async (ctx: Ctx) => {
       const b = ctx.body ?? {};
       const contact = getContact(app, ctx.locationId, String(b.contact_id ?? ''));
-      if (!contact) throw bad('Kontakt nicht gefunden');
+      if (!contact) throw bad("Contact not found");
       const source = (ctx.via as string) === 'agent' ? 'KI-Agent' : 'KI-Buchung';
       const out = bookSlot(app, ctx.locationId, { calendarId: b.calendar_id, date: b.date, time: b.time, contact: { id: contact.id }, notes: typeof b.notes === 'string' ? b.notes : '', source });
       if (!out.ok) throw new HttpError(409, out.text);
-      logActivity(app, ctx.locationId, contact.id, 'ai.booked', `${source === 'KI-Agent' ? 'KI-Agent' : 'KI'} hat einen Termin gebucht: ${calLabel(out.calendar)}`);
+      logActivity(app, ctx.locationId, contact.id, 'ai.booked', `${source === 'KI-Agent' ? 'AI agent' : 'AI'} booked an appointment: ${calLabel(out.calendar)}`);
       let sent: string | null = null;
       const channel = b.confirm === false ? null : replyChannel(app, ctx.locationId, contact, b.channel);
       if (channel) {
@@ -326,7 +326,7 @@ export const aiBookingModule: Module = {
     // --- the reschedule link -------------------------------------------------------------------------------------
     router.get('/book/move/:token', 'public', (ctx) => {
       const a = db.get<any>('SELECT * FROM appointments WHERE manage_token = ?', ctx.params.token);
-      if (!a) return html(messagePage('Nicht gefunden', 'Diesen Termin gibt es nicht.'), 404);
+      if (!a) return html(messagePage("Not found", 'Diesen Termin gibt es nicht.'), 404);
       const cal = parseJson(db.get<CalendarRow>('SELECT * FROM calendars WHERE id = ?', a.calendar_id), ['availability', 'settings']);
       if (!cal) throw notFound();
       const page = movePage(app, a, cal);

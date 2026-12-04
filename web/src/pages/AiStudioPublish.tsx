@@ -7,9 +7,9 @@ import { Field, Input, Link, Modal, Spinner, act, useLoad } from '../ui';
 
 /** Three starting points: the prompt fills the chat of a new project. */
 export const EXAMPLES: { id: string; title: string; stack: 'react' | 'html'; prompt: string }[] = [
-  { id: 'landing', title: 'Landingpage', stack: 'html', prompt: 'Baue eine moderne Landingpage für ein Café mit Hero-Bereich, drei Angeboten, Öffnungszeiten, Kundenstimmen und einem Kontakt-Button.' },
-  { id: 'booking', title: 'Buchungs-Widget', stack: 'react', prompt: 'Baue ein Buchungs-Widget: Leistung wählen, Datum und freie Uhrzeit auswählen, Name und E-Mail eintragen, am Ende eine Zusammenfassung zur Bestätigung.' },
-  { id: 'calculator', title: 'Rechner-App', stack: 'react', prompt: 'Baue einen kleinen Preisrechner: Menge und Paket wählen, optional Express-Zuschlag, Rabatt ab 10 Stück, Netto, MwSt. und Brutto live anzeigen.' },
+  { id: 'landing', title: "Landing page", stack: 'html', prompt: "Build a modern landing page for a café with a hero section, three offers, opening hours, testimonials and a contact button." },
+  { id: 'booking', title: "Booking widget", stack: 'react', prompt: "Build a booking widget: pick a service, choose a date and a free time slot, enter name and email, and finish with a summary to confirm." },
+  { id: 'calculator', title: "Calculator app", stack: 'react', prompt: "Build a small price calculator: choose quantity and package, an optional express surcharge, a discount from 10 pieces, and show net, VAT and gross live." },
 ];
 
 /** Shown instead of the chat's promise when no text connection is set up. */

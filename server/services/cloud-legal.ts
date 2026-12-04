@@ -1,9 +1,9 @@
 import { createHash } from 'node:crypto';
 
 /**
- * Legal texts of the hosted service as editable templates (AGB, AVV, Datenschutz, Impressum). The defaults are
- * starting points with placeholders – NO legal advice: the operator has them checked and fills them in
- * (Agentur → Cloud → Rechtliches). Each change creates a new version; every signup stores which versions it accepted.
+ * Legal texts of the hosted service as editable templates (Terms, DPA, privacy policy, imprint). The defaults are
+ * starting points with placeholders – NOT legal advice: the operator has them checked and fills them in
+ * (Agency → Cloud → Legal). Each change creates a new version; every signup stores which versions it accepted.
  *
  * Placeholders: {{operator.name}}, {{operator.address}}, {{operator.email}}, {{operator.phone}}, {{operator.vat_id}},
  * {{operator.register}}, {{operator.representative}}, {{operator.hosting}} (hosting provider and server location), {{service}} (product name), {{customer.company}},
@@ -15,167 +15,167 @@ export type LegalDoc = (typeof LEGAL_DOCS)[number];
 export const isLegalDoc = (v: unknown): v is LegalDoc => LEGAL_DOCS.includes(v as LegalDoc);
 
 export const LEGAL_TITLE: Record<LegalDoc, string> = {
-  agb: 'Allgemeine Geschäftsbedingungen (AGB)',
-  avv: 'Auftragsverarbeitungsvertrag (AVV)',
-  datenschutz: 'Datenschutzerklärung',
-  impressum: 'Impressum',
+  agb: 'Terms of Service',
+  avv: 'Data Processing Agreement',
+  datenschutz: 'Privacy Policy',
+  impressum: "Imprint",
 };
-/** Which documents a signup must accept (the Impressum is information only). */
+/** Which documents a signup must accept (the imprint is information only). */
 export const ACCEPTED_DOCS: LegalDoc[] = ['agb', 'avv', 'datenschutz'];
 
-const NOTE = `> **Vorlage – keine Rechtsberatung.** Dieser Text ist ein Ausgangspunkt mit Platzhaltern. Bitte von einer Rechtsanwältin oder einem Rechtsanwalt prüfen und anpassen lassen, bevor du ihn verwendest. Diesen Hinweis danach entfernen.`;
+const NOTE = `> **Template – not legal advice.** This text is a starting point with placeholders. Have a qualified lawyer review and adapt it before use. Remove this note afterward.`;
 
 export const DEFAULT_LEGAL: Record<LegalDoc, string> = {
   agb: `${NOTE}
 
-## 1. Geltungsbereich und Vertragspartner
+## 1. Scope and contracting parties
 
-Diese Bedingungen gelten für die Nutzung von {{service}} (die „Cloud“) durch Unternehmerinnen und Unternehmer. Vertragspartner ist {{operator.name}}, {{operator.address}} (der „Anbieter“). Abweichende Bedingungen des Kunden gelten nur, wenn der Anbieter ihnen schriftlich zustimmt.
+These terms apply to business customers' use of {{service}} (the “Cloud”). The contracting party is {{operator.name}}, {{operator.address}} (the “Provider”). Any different customer terms apply only if the Provider agrees to them in writing.
 
-Das Angebot richtet sich ausschließlich an Unternehmer im Sinne von § 14 BGB, juristische Personen des öffentlichen Rechts und öffentlich-rechtliche Sondervermögen (nur B2B). Verbraucher im Sinne von § 13 BGB können keinen Vertrag schließen. Der Kunde bestätigt bei der Anmeldung, dass er als Unternehmer handelt – durch Angabe seiner Umsatzsteuer-Identifikationsnummer oder eine ausdrückliche Erklärung. Der Anbieter darf dafür Nachweise verlangen und einen Vertrag, der entgegen dieser Erklärung mit einem Verbraucher geschlossen wurde, fristlos kündigen.
+The offer is exclusively for businesses within the meaning of § 14 of the German Civil Code (BGB), public-law legal entities, and special public-law funds (B2B only). Consumers within the meaning of § 13 BGB cannot enter into a contract. During signup, the customer confirms that they are acting as a business, by providing a VAT identification number or making an express declaration. The Provider may request evidence and may terminate without notice any contract concluded with a consumer contrary to this declaration.
 
-## 2. Leistung
+## 2. Service
 
-Der Anbieter stellt die Software {{service}} als gehostete Anwendung (Software as a Service) im gewählten Tarif bereit. Alle Funktionen stehen in jedem Tarif zur Verfügung; die Tarife unterscheiden sich in der Zahl der Nutzer sowie – beim Tarif Agentur – in White-Label und Kunden-Accounts. Der Leistungsumfang richtet sich nach der Beschreibung auf der Preisseite zum Zeitpunkt des Vertragsschlusses.
+The Provider makes the {{service}} software available as a hosted application (software as a service) under the selected plan. Every plan includes all features; plans differ in the number of users and, for the Agency plan, in white-labeling and client accounts. The service scope is based on the description on the pricing page at the time the contract is concluded.
 
-## 3. Vertragsschluss und Testphase
+## 3. Contract formation and trial
 
-Der Vertrag kommt mit der Bestätigung der E-Mail-Adresse und dem Abschluss der Anmeldung zustande. Die Testphase dauert {{trial_days}} Tage und ist kostenlos. Wird nicht vor Ablauf gekündigt bzw. wurde ein Zahlungsmittel hinterlegt, geht der Vertrag in das kostenpflichtige Abonnement über.
+The contract is formed when the customer confirms their e-mail address and completes signup. The trial lasts {{trial_days}} days and is free of charge. Unless canceled before the trial ends, the contract converts to a paid subscription if a payment method has been added.
 
-## 4. Preise und Zahlung
+## 4. Prices and payment
 
-Es gelten die Preise der Preisseite zum Zeitpunkt des Vertragsschlusses. Es wird ein fester Preis je Firma berechnet, keine Gebühr pro Nutzer. Die Abrechnung erfolgt im Voraus, monatlich oder jährlich, über den Zahlungsdienstleister Stripe. Verbrauch oberhalb der Fair-Use-Grenzen (z. B. SMS) kann zum Selbstkostenpreis zuzüglich Aufschlag berechnet werden; die Grenzen sind in der Anwendung einsehbar.
+The prices shown on the pricing page when the contract is concluded apply. A fixed price is charged per company, with no per-user fee. Billing is in advance, monthly or annually, through the payment service Stripe. Usage above fair-use limits (for example, SMS) may be charged at cost plus a surcharge; the limits are shown in the application.
 
-## 5. Laufzeit und Kündigung
+## 5. Term and cancellation
 
-Das Abonnement läuft auf unbestimmte Zeit und kann jederzeit zum Ende des bezahlten Zeitraums gekündigt werden – in der Anwendung unter „Cloud-Konto“. Das Recht zur außerordentlichen Kündigung bleibt unberührt.
+The subscription continues for an indefinite term and may be canceled at any time, effective at the end of the paid period, under “Cloud account” in the application. The right to terminate for cause remains unaffected.
 
-## 6. Zahlungsverzug
+## 6. Late payment
 
-Schlägt eine Zahlung fehl, informiert der Anbieter den Kunden und gewährt {{grace_days}} Tage Kulanz. Danach wird das Konto schreibgeschützt (Daten bleiben lesbar und exportierbar). Nach {{retention_days}} weiteren Tagen bietet der Anbieter den Datenexport an und kündigt die Löschung an; die Daten werden nach {{deletion_notice_days}} Tagen gelöscht, wenn bis dahin keine Zahlung eingegangen ist.
+If a payment fails, the Provider notifies the customer and grants a {{grace_days}}-day grace period. Afterward, the account becomes read-only (data remains viewable and exportable). After a further {{retention_days}} days, the Provider offers a data export and announces deletion. If payment has not been received, the data is deleted after {{deletion_notice_days}} days.
 
-## 7. Pflichten des Kunden
+## 7. Customer obligations
 
-Der Kunde schützt seine Zugangsdaten, nutzt die Cloud rechtmäßig und stellt sicher, dass er die für seine Kontakte erforderlichen Einwilligungen und Rechtsgrundlagen hat. Missbrauch (z. B. Spam, Phishing, rechtswidrige Inhalte) berechtigt den Anbieter, den Versand zu pausieren, Websites und Formulare offline zu nehmen oder das Konto zu sperren; überschreiten Beschwerde- oder Bounce-Rate der versandten E-Mails die in der Anwendung genannten Grenzen, pausiert der Versand automatisch. Der Anbieter teilt dem Kunden jede solche Maßnahme mit Begründung mit; Meldungen rechtswidriger Inhalte nimmt er über das Meldeformular auf seiner Website entgegen.
+The customer must protect their sign-in credentials, use the Cloud lawfully, and ensure they have the necessary consent and legal basis for their contacts. Misuse (such as spam, phishing, or unlawful content) entitles the Provider to pause sending, take websites and forms offline, or suspend the account. If complaint or bounce rates for sent e-mail exceed the limits shown in the application, sending is paused automatically. The Provider will notify the customer of each such measure and its reasons. Reports of unlawful content can be submitted through the reporting form on the Provider's website.
 
-## 8. Verfügbarkeit und Wartung
+## 8. Availability and maintenance
 
-Der Anbieter bemüht sich um eine hohe Verfügbarkeit. Wartungsarbeiten werden nach Möglichkeit vorher angekündigt. Den aktuellen Betriebszustand zeigt die Status-Seite.
+The Provider will use reasonable efforts to maintain high availability. Maintenance will be announced in advance where possible. The status page shows current service availability.
 
-## 9. Datenschutz, Daten des Kunden und Export
+## 9. Privacy, customer data, and export
 
-Der Anbieter verarbeitet personenbezogene Daten der Kontakte des Kunden als Auftragsverarbeiter nach dem Auftragsverarbeitungsvertrag (AVV). Die Daten gehören dem Kunden. Er kann sie jederzeit vollständig exportieren (ZIP mit JSON und CSV) und sein Konto löschen.
+The Provider processes personal data about the customer's contacts as a processor under the Data Processing Agreement (DPA). The customer owns its data and may export it at any time (ZIP containing JSON, CSV, and files) and delete its account.
 
-## 10. Haftung
+## 10. Liability
 
-Der Anbieter haftet unbeschränkt bei Vorsatz und grober Fahrlässigkeit, bei Verletzung von Leben, Körper und Gesundheit sowie nach dem Produkthaftungsgesetz. Bei leicht fahrlässiger Verletzung wesentlicher Vertragspflichten ist die Haftung auf den vorhersehbaren, vertragstypischen Schaden begrenzt. Im Übrigen ist die Haftung ausgeschlossen.
+The Provider is liable without limitation for intent and gross negligence, for injury to life, body, or health, and under the German Product Liability Act. For slightly negligent breaches of material contractual duties, liability is limited to foreseeable damages typical for the contract. Otherwise, liability is excluded.
 
-## 11. Änderungen
+## 11. Changes
 
-Der Anbieter kann diese Bedingungen mit Wirkung für die Zukunft ändern. Änderungen werden dem Kunden rechtzeitig mitgeteilt und gelten, wenn er nicht innerhalb von vier Wochen widerspricht.
+The Provider may amend these terms with effect for the future. Changes will be communicated to the customer in good time and will apply unless the customer objects within four weeks.
 
-## 12. Schlussbestimmungen
+## 12. Final provisions
 
-Es gilt deutsches Recht unter Ausschluss des UN-Kaufrechts. Gerichtsstand ist, soweit zulässig, der Sitz des Anbieters.
+The laws of Germany apply, excluding the UN Convention on Contracts for the International Sale of Goods. Where legally permitted, the place of jurisdiction is the Provider's registered office.
 
 Stand: {{date}} · Version {{version}}`,
 
   avv: `${NOTE}
 
-## Vereinbarung zur Auftragsverarbeitung nach Art. 28 DSGVO
+## Data Processing Agreement under Article 28 GDPR
 
-zwischen **{{customer.company}}** (Verantwortlicher, „Kunde“) und **{{operator.name}}**, {{operator.address}} (Auftragsverarbeiter, „Anbieter“).
+between **{{customer.company}}** (controller, the “Customer”) and **{{operator.name}}**, {{operator.address}} (processor, the “Provider”).
 
-## 1. Gegenstand und Dauer
+## 1. Subject matter and term
 
-Der Anbieter verarbeitet im Auftrag des Kunden personenbezogene Daten bei der Bereitstellung von {{service}}. Die Dauer richtet sich nach dem Hauptvertrag (AGB).
+The Provider processes personal data on behalf of the Customer while providing {{service}}. The term follows the main agreement (Terms of Service).
 
-## 2. Art und Zweck der Verarbeitung
+## 2. Nature and purpose of processing
 
-Speicherung, Anzeige, Verknüpfung und Übermittlung von Kontakt-, Kommunikations-, Termin-, Rechnungs- und weiteren Daten, die der Kunde in die Anwendung einträgt, importiert oder über Formulare, Kanäle und Integrationen sammelt – zum Zweck des Betriebs von CRM, Kommunikation, Marketing und Verwaltung durch den Kunden.
+Storage, display, linking, and transmission of contact, communication, appointment, billing, and other data that the Customer enters or imports into the application or collects through forms, channels, and integrations, for the purpose of the Customer's CRM, communications, marketing, and administration.
 
-## 3. Arten der Daten und Kreis der Betroffenen
+## 3. Categories of data and data subjects
 
-Daten: Name, Kontaktdaten, Kommunikationsinhalte, Termine, Vertrags- und Rechnungsdaten, Nutzungsdaten. Betroffene: Kunden, Interessenten, Mitarbeitende und Geschäftspartner des Kunden.
+Data: names, contact details, communication content, appointments, contract and billing data, and usage data. Data subjects: the Customer's customers, prospects, employees, and business partners.
 
-## 4. Pflichten des Anbieters
+## 4. Provider obligations
 
-- Verarbeitung nur auf dokumentierte Weisung des Kunden (die Nutzung der Anwendung gilt als Weisung).
-- Verpflichtung der Mitarbeitenden zur Vertraulichkeit.
-- Angemessene technische und organisatorische Maßnahmen nach Art. 32 DSGVO (siehe Anlage 1).
-- Unterstützung bei Betroffenenanfragen (Auskunft, Berichtigung, Löschung) – die Anwendung bietet Export und Löschung je Kontakt.
-- Unterstützung bei Datenschutz-Folgenabschätzungen und Meldungen von Datenschutzverletzungen; der Anbieter meldet Verletzungen unverzüglich.
-- Löschung oder Rückgabe aller Daten nach Vertragsende (Export in der Anwendung; Löschung nach den Fristen der AGB).
-- Nachweise und Kontrollen: der Anbieter stellt die nötigen Informationen bereit und ermöglicht Überprüfungen.
+- Process data only on the Customer's documented instructions (use of the application constitutes an instruction).
+- Ensure personnel are bound by confidentiality.
+- Maintain appropriate technical and organizational measures under Article 32 GDPR (see Annex 1).
+- Assist with data subject requests (access, rectification, and erasure); the application provides per-contact export and deletion.
+- Assist with data protection impact assessments and personal data breach reports; the Provider will notify the Customer of breaches without undue delay.
+- Delete or return all data after the contract ends (export is available in the application; deletion follows the Terms of Service retention periods).
+- Provide the information needed to demonstrate compliance and permit audits.
 
-## 5. Unterauftragsverarbeiter
+## 5. Sub-processors
 
-Der Kunde stimmt dem Einsatz der in Anlage 2 genannten Unterauftragsverarbeiter zu. Über Änderungen informiert der Anbieter rechtzeitig; der Kunde kann aus wichtigem Grund widersprechen.
+The Customer authorizes the sub-processors listed in Annex 2. The Provider will give advance notice of changes; the Customer may object for a good reason.
 
-## 6. Support-Zugriff
+## 6. Support access
 
-Der Anbieter greift auf das Konto des Kunden nur zu, wenn der Kunde den Support-Zugriff in der Anwendung freigegeben hat. Jeder Zugriff wird protokolliert und ist für den Kunden im Protokoll sichtbar.
+The Provider accesses the Customer's account only after the Customer has granted support access in the application. Each access is logged and visible to the Customer in the log.
 
-## 7. Drittlandübermittlung
+## 7. Transfers to third countries
 
-Die Server, auf denen die Daten verarbeitet werden, betreibt {{operator.hosting}}. Eine Übermittlung in Drittländer erfolgt nur unter den Voraussetzungen der Art. 44 ff. DSGVO. [Ggf. Garantien für Unterauftragsverarbeiter außerhalb der EU eintragen.]
+The servers on which the data is processed are operated by {{operator.hosting}}. Transfers to third countries take place only under the conditions in Articles 44 et seq. GDPR. [Add any safeguards applicable to sub-processors outside the EU.]
 
-## Anlage 1 – Technische und organisatorische Maßnahmen
+## Annex 1 – Technical and organizational measures
 
-[Zutrittskontrolle, Zugangskontrolle, Zugriffskontrolle, Verschlüsselung (Übertragung und gespeicherte Zugangsdaten), Mandantentrennung, Protokollierung, Datensicherung, Wiederherstellbarkeit – vom Anbieter auszufüllen]
+[Physical access control, system access control, data access control, encryption (data in transit and stored credentials), tenant separation, logging, backups, and recoverability – to be completed by the Provider.]
 
-## Anlage 2 – Unterauftragsverarbeiter
+## Annex 2 – Sub-processors
 
-- Zahlungsabwicklung: Stripe Payments Europe, Ltd.
+- Payment processing: Stripe Payments Europe, Ltd.
 - Hosting: {{operator.hosting}}
-- E-Mail-Versand für Systemnachrichten: [Anbieter eintragen]
+- E-mail delivery for system messages: [Add provider]
 
 Stand: {{date}} · Version {{version}} · Kunde: {{customer.company}}`,
 
   datenschutz: `${NOTE}
 
-## 1. Verantwortlicher
+## 1. Controller
 
 {{operator.name}}, {{operator.address}} · E-Mail: {{operator.email}}
 
-## 2. Welche Daten wir verarbeiten und warum
+## 2. Data we process and why
 
-- **Besuch der Preis- und Anmeldeseite:** Es werden keine Cookies gesetzt und keine Tracking-Dienste eingebunden. Der Server verarbeitet technisch notwendige Verbindungsdaten (IP-Adresse, Zeitpunkt) kurzzeitig zur Auslieferung und zur Missbrauchsabwehr (Art. 6 Abs. 1 lit. f DSGVO).
-- **Anmeldung:** Firmenname, Name, E-Mail-Adresse, gewählter Tarif und Passwort-Hash bzw. Google-Kennung zur Vertragsdurchführung (Art. 6 Abs. 1 lit. b DSGVO). Nach dem Absenden setzen wir ein technisch notwendiges Cookie, das den Abschluss der Anmeldung demselben Browser zuordnet.
-- **Zahlung:** Über Stripe. Zahlungsdaten gelangen direkt zu Stripe, nicht zu uns.
-- **Nachweis der Zustimmung:** Version und Zeitpunkt der akzeptierten AGB, des AVV und dieser Erklärung (Art. 6 Abs. 1 lit. c, f DSGVO).
-- **Anmeldung mit Google:** Wir erhalten die bestätigte E-Mail-Adresse und den Namen.
+- **Visiting pricing and signup pages:** No cookies are set and no tracking services are used. The server briefly processes technically necessary connection data (IP address and timestamp) to deliver the page and prevent abuse (Article 6(1)(f) GDPR).
+- **Signup:** Company name, name, e-mail address, selected plan, and password hash or Google identifier are processed to perform the contract (Article 6(1)(b) GDPR). After submission, we set a technically necessary cookie that associates completion of signup with the same browser.
+- **Payment:** Payment is processed through Stripe. Payment data goes directly to Stripe, not to us.
+- **Consent records:** The version and time of acceptance of the Terms of Service, DPA, and this policy (Article 6(1)(c) and (f) GDPR).
+- **Google sign-in:** We receive the verified e-mail address and name.
 
-## 3. Empfänger
+## 3. Recipients
 
-Stripe (Zahlungsabwicklung), {{operator.hosting}} (Hosting), [E-Mail-Dienst]. Mit allen besteht ein Vertrag zur Auftragsverarbeitung bzw. ein gleichwertiger Rahmen.
+Stripe (payment processing), {{operator.hosting}} (hosting), and [e-mail provider]. Each is covered by a data processing agreement or equivalent framework.
 
-## 4. Speicherdauer
+## 4. Retention period
 
-Vertragsdaten, solange das Konto besteht und gesetzliche Aufbewahrungsfristen es verlangen; Anmelde-Entwürfe ohne Abschluss werden nach kurzer Zeit gelöscht.
+Contract data is retained while the account exists and for any period required by law. Signup drafts that are not completed are deleted after a short time.
 
-## 5. Deine Rechte
+## 5. Your rights
 
-Auskunft, Berichtigung, Löschung, Einschränkung, Datenübertragbarkeit (in der Anwendung als Export), Widerspruch und Beschwerde bei einer Aufsichtsbehörde.
+You may request access, rectification, erasure, restriction, and data portability (available as an export in the application), object to processing, and lodge a complaint with a supervisory authority.
 
 Stand: {{date}} · Version {{version}}`,
 
   impressum: `${NOTE}
 
-## Angaben nach § 5 DDG
+## Information under Section 5 of the German Digital Services Act (DDG)
 
 {{operator.name}}
 {{operator.address}}
 
-Vertreten durch: {{operator.representative}}
+Represented by: {{operator.representative}}
 
-Kontakt: {{operator.email}} · {{operator.phone}}
+Contact: {{operator.email}} · {{operator.phone}}
 
-Registereintrag: {{operator.register}}
+Commercial register: {{operator.register}}
 
-Umsatzsteuer-ID: {{operator.vat_id}}
+VAT ID: {{operator.vat_id}}
 
-Verantwortlich für den Inhalt: {{operator.representative}}`,
+Responsible for content: {{operator.representative}}`,
 };
 
 export interface LegalVars {

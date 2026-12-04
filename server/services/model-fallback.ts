@@ -45,8 +45,8 @@ const skippable = (e: unknown) => isRetryable(e) || ['not_found', 'permission', 
 /** Clean model ids for a routing's `fallbacks` (array or comma separated), at most MAX_ROUTING_FALLBACKS, unique. Pure. */
 export function cleanFallbacks(v: unknown, modelRe: RegExp): string[] {
   const list = (Array.isArray(v) ? v : typeof v === 'string' ? v.split(/[,\n]/) : []).map((x) => String(x ?? '').trim()).filter(Boolean);
-  for (const m of list) if (!modelRe.test(m)) throw new Error(`Ersatzmodell „${m.slice(0, 60)}“: bitte die Modell-ID des Anbieters.`);
-  if (list.length > MAX_ROUTING_FALLBACKS) throw new Error(`Höchstens ${MAX_ROUTING_FALLBACKS} Ersatzmodelle`);
+  for (const m of list) if (!modelRe.test(m)) throw new Error(`Fallback model “${m.slice(0, 60)}”: please use the provider's model ID.`);
+  if (list.length > MAX_ROUTING_FALLBACKS) throw new Error(`At most ${MAX_ROUTING_FALLBACKS} fallback models`);
   return [...new Set(list)];
 }
 
@@ -117,7 +117,7 @@ export async function chatWithFallback(
         o.onAttempt?.(a);
         return { result, target, attempts };
       } catch (e) {
-        const err = e instanceof AgentError ? e : new AgentError((e as Error).message || 'Fehler', 502, (e as { code?: string }).code ?? 'api_error');
+        const err = e instanceof AgentError ? e : new AgentError((e as Error).message || "Error", 502, (e as { code?: string }).code ?? 'api_error');
         const a: Attempt = { target, provider: target.provider, model: target.model, ok: false, error: err.message, code: err.code, usage: err.usage ?? ZERO_USAGE, ms: Date.now() - started };
         attempts.push(a);
         o.onAttempt?.(a);

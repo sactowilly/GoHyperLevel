@@ -27,7 +27,7 @@ describe('variables and formatters', () => {
 
   it('rejects a number that is none', async () => {
     const { log } = await runWorkflow(t, [{ type: 'set_variable', rows: [{ name: 'x', value: 'abc', type: 'number' }] }]);
-    expect(results(log)[0]).toMatch(/keine Zahl/);
+    expect(results(log)[0]).toMatch(/not a number/i);
   });
 
   it('formats text, numbers and dates', async () => {
@@ -80,7 +80,7 @@ describe('math', () => {
       ],
     );
     expect(vars).toMatchObject({ m1: 59.97, m2: 47.5, m3: 25, m4: 1190.6 });
-    expect(results(log)[4]).toMatch(/Division durch 0/);
+    expect(results(log)[4]).toMatch(/Division by 0/i);
     expect(vars.bad).toBeUndefined();
   });
 });

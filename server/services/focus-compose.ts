@@ -75,7 +75,7 @@ const names = (l: { id: string; name: string }[]) => l.slice(0, 20).map((x) => `
 
 export function focusPrompt(o: { today: string; tz: string; person: string; lang: Lang; catalogue: Described[]; context: FocusContext; history: string[]; request: string }): string {
   return [
-    `Heute ist ${o.today} (Zeitzone ${o.tz}). Person: ${o.person}. Sprache der Antwort: ${o.lang === 'en' ? 'Englisch' : 'Deutsch'}.`,
+    `Heute ist ${o.today} (Zeitzone ${o.tz}). Person: ${o.person}. Sprache der Antwort: ${o.lang === 'en' ? "English" : "German"}.`,
     '',
     '# Katalog der Widgets',
     describeCatalogue(o.catalogue),
@@ -195,29 +195,29 @@ export function validateTiles(list: { type: string; title: string; config: unkno
 /** Report sources → the area (de, en) and the page it opens. */
 const AREAS: Record<string, [de: string, en: string, url: string]> = {
   opportunities: ['Opportunities', 'Opportunities', '/app/opportunities'],
-  contacts: ['Kontakte', 'Contacts', '/app/contacts'],
-  tasks: ['Aufgaben', 'Tasks', '/app/tasks'],
-  conversations: ['Konversationen', 'Conversations', '/app/conversations'],
-  messages: ['Konversationen', 'Conversations', '/app/conversations'],
-  appointments: ['Kalender', 'Calendar', '/app/calendars'],
-  invoices: ['Rechnungen', 'Invoices', '/app/invoices'],
-  invoice_items: ['Rechnungen', 'Invoices', '/app/invoices'],
-  subscriptions: ['Abos', 'Subscriptions', '/app/invoices'],
+  contacts: ["Contacts", 'Contacts', '/app/contacts'],
+  tasks: ["Tasks", 'Tasks', '/app/tasks'],
+  conversations: ["Conversations", 'Conversations', '/app/conversations'],
+  messages: ["Conversations", 'Conversations', '/app/conversations'],
+  appointments: ["Calendars", 'Calendar', '/app/calendars'],
+  invoices: ["Invoices", 'Invoices', '/app/invoices'],
+  invoice_items: ["Invoices", 'Invoices', '/app/invoices'],
+  subscriptions: ["Subscriptions", 'Subscriptions', '/app/invoices'],
   tickets: ['Tickets', 'Tickets', '/app/tickets'],
   csat_responses: ['Tickets', 'Tickets', '/app/tickets'],
-  form_submissions: ['Formulare', 'Forms', '/app/forms'],
-  calls: ['Anrufe', 'Calls', '/app/calls'],
+  form_submissions: ["Forms", 'Forms', '/app/forms'],
+  calls: ["Calls", 'Calls', '/app/calls'],
 };
 const LIST_AREAS: Record<string, string> = { deals: 'opportunities', contacts: 'contacts', tasks: 'tasks', tickets: 'tickets' };
 const TYPE_AREAS: Record<string, [de: string, en: string, url: string]> = {
   pipeline: AREAS.opportunities,
   agenda: AREAS.appointments,
   inbox: AREAS.conversations,
-  tasks: ['Projektplanung', 'Project planning', '/app/pm/my'],
+  tasks: ["Project planning", 'Project planning', '/app/pm/my'],
   wiki: ['Wiki', 'Wiki', '/app/wiki'],
-  calc: ['Gewinnrechner', 'Profit calculator', '/app/calc'],
+  calc: ["Profit calculator", 'Profit calculator', '/app/calc'],
 };
-const REPORTS: [string, string, string] = ['Berichte', 'Reports', '/app/reports'];
+const REPORTS: [string, string, string] = ["Reports", 'Reports', '/app/reports'];
 const ALWAYS = ['all', ''];
 
 /** An internal address of the app ("/app/x" or "x/y"), or the fallback. */
@@ -295,7 +295,7 @@ export function factsOf(tiles: { type: string; title: string; config: Record<str
       out.push(`${x.title}: ${formatValue(v.value, v.format ?? 'number', lang)}`);
     } else if (v.kind === 'agenda' && Number(x.config.days) === 1) {
       const n = v.days.reduce((s, d) => s + d.items.length, 0);
-      out.push(`${lang === 'en' ? 'Appointments today' : 'Termine heute'}: ${n}`);
+      out.push(`${lang === 'en' ? 'Appointments today' : "Appointments today"}: ${n}`);
     }
   }
   return out;

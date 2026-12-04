@@ -104,11 +104,11 @@ export function localMeta(m: Meta): Meta {
 
 /** A measure label as the server builds it (report-engine measureOf): a plain label or a field label with its aggregation. */
 const AGG_PATTERNS: [RegExp, string][] = [
-  [/^(.*) \(Summe\)$/, '{label} (Summe)'],
-  [/^Ø (.*)$/, 'Ø {label}'],
-  [/^(.*) \(Min\.\)$/, '{label} (Min.)'],
-  [/^(.*) \(Max\.\)$/, '{label} (Max.)'],
-  [/^(.*) \(eindeutig\)$/, '{label} (eindeutig)'],
+  [/^(.*) \(Summe\)$/, "{label} (sum)"],
+  [/^Ø (.*)$/, "Avg. {label}"],
+  [/^(.*) \(Min\.\)$/, "{label} (min.)"],
+  [/^(.*) \(Max\.\)$/, "{label} (max.)"],
+  [/^(.*) \(eindeutig\)$/, "{label} (unique)"],
 ];
 function labelText(l: string): string {
   const t = tr('reports');
@@ -159,14 +159,14 @@ export function localResult(r: ReportResult): ReportResult {
 // German labels (message ids of the reports catalog), shown through t()
 export const VIZ_LIST: [Viz, string, IconName][] = [
   ['kpi', 'Kennzahl', 'vizKpi'],
-  ['line', 'Linie', 'vizLine'],
+  ['line', "Line", 'vizLine'],
   ['area', 'Fläche', 'vizArea'],
-  ['bar', 'Säulen', 'vizBar'],
-  ['stacked', 'Gestapelt', 'vizStacked'],
-  ['hbar', 'Balken', 'vizHbar'],
-  ['pie', 'Kreis', 'vizPie'],
-  ['donut', 'Ring', 'vizDonut'],
-  ['funnel', 'Trichter', 'vizFunnel'],
+  ['bar', "Columns", 'vizBar'],
+  ['stacked', "Stacked", 'vizStacked'],
+  ['hbar', "Bars", 'vizHbar'],
+  ['pie', "Pie", 'vizPie'],
+  ['donut', "Donut", 'vizDonut'],
+  ['funnel', "Funnel", 'vizFunnel'],
   ['heatmap', 'Heatmap', 'vizHeatmap'],
   ['table', 'Tabelle', 'vizTable'],
 ];
@@ -174,26 +174,26 @@ export const VIZ_LIST: [Viz, string, IconName][] = [
 // German labels (message ids of the reports catalog), shown through t()
 export const OP_LABELS: Record<string, string> = {
   eq: 'ist',
-  neq: 'ist nicht',
-  in: 'ist eines von',
-  not_in: 'ist keines von',
+  neq: "is not",
+  in: "is one of",
+  not_in: "is none of",
   contains: 'enthält',
-  not_contains: 'enthält nicht',
-  starts_with: 'beginnt mit',
-  empty: 'ist leer',
-  not_empty: 'ist nicht leer',
-  gt: 'größer als',
+  not_contains: "does not contain",
+  starts_with: "starts with",
+  empty: "is empty",
+  not_empty: "is not empty",
+  gt: "greater than",
   gte: 'mindestens',
-  lt: 'kleiner als',
+  lt: "less than",
   lte: 'höchstens',
   between: 'zwischen',
-  in_range: 'im Zeitraum',
-  before: 'vor dem',
-  after: 'nach dem',
+  in_range: "in the period",
+  before: "before",
+  after: "after",
   is_true: 'ja',
   is_false: 'nein',
-  has: 'hat Tag',
-  not_has: 'hat Tag nicht',
+  has: "has tag",
+  not_has: "does not have tag",
 };
 
 // German labels (message ids of the reports catalog), shown through t()
@@ -201,21 +201,21 @@ export const BUCKETS: [string, string][] = [
   ['day', 'Tag'],
   ['week', 'Woche'],
   ['month', 'Monat'],
-  ['quarter', 'Quartal'],
+  ['quarter', "Quarter"],
   ['year', 'Jahr'],
-  ['weekday', 'Wochentag'],
-  ['hour', 'Uhrzeit'],
+  ['weekday', "Weekday"],
+  ['hour', "Time"],
 ];
 
 // German labels (message ids of the reports catalog), shown through t()
 export const VISIBILITY: [string, string][] = [
-  ['private', 'Nur ich'],
-  ['team', 'Team dieses Sub-Accounts'],
-  ['admins', 'Alle Admins (Agentur)'],
+  ['private', "Only me"],
+  ['team', "Team of this sub-account"],
+  ['admins', "All admins (agency)"],
 ];
 
 /** A measure from a field, labelled like the server does it (German ids of the reports catalog). */
-const AGG_LABEL: Record<string, string> = { sum: '{label} (Summe)', avg: 'Ø {label}', min: '{label} (Min.)', max: '{label} (Max.)', count_distinct: '{label} (eindeutig)' };
+const AGG_LABEL: Record<string, string> = { sum: "{label} (sum)", avg: "Avg. {label}", min: "{label} (min.)", max: "{label} (max.)", count_distinct: "{label} (unique)" };
 const aggLabel = (agg: string, label: string) => {
   const t = tr('reports');
   return t(AGG_LABEL[agg], { label });

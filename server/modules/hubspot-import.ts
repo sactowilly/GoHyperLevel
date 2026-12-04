@@ -31,7 +31,7 @@ const running = new Map<string, { jobId: string; cancel: boolean }>();
 function cleanParts(v: unknown): HubSpotPart[] {
   const list = Array.isArray(v) && v.length ? v.map(String) : [...HUBSPOT_PARTS];
   const parts = list.filter((p): p is HubSpotPart => (HUBSPOT_PARTS as readonly string[]).includes(p));
-  if (!parts.length) throw bad('Mindestens einen Teil wählen');
+  if (!parts.length) throw bad("Choose at least one part");
   return parts;
 }
 
@@ -73,19 +73,19 @@ export const hubspotImportModule: Module = {
       new HubSpotClient(tokenStr, { fetch: app.services.hubspotFetch, sleep: app.services.hubspotSleep, pauseMs: app.services.hubspotPauseMs ?? 110 });
     const clientFor = (loc: string) => {
       const c = conn(loc);
-      if (!c) throw bad('Erst den HubSpot-Token eintragen');
+      if (!c) throw bad("Enter the HubSpot token first");
       let t = '';
       try {
         t = openSecret(app, c.token_sealed);
       } catch {
-        throw bad('Gespeicherter Token ist nicht lesbar – bitte neu eintragen');
+        throw bad("The saved token cannot be read; please enter it again");
       }
       return client(t);
     };
     const jobOut = (j: any) => j && parseJson({ ...j }, ['parts', 'progress', 'result', 'log']);
     const lastJob = (loc: string, kind: string) => jobOut(db.get('SELECT * FROM hubspot_jobs WHERE location_id = ? AND kind = ? ORDER BY created_at DESC, rowid DESC LIMIT 1', loc, kind));
     const uiOnly = (ctx: Ctx) => {
-      if (ctx.viaApiKey) throw new HttpError(403, 'Nur in der Oberfläche');
+      if (ctx.viaApiKey) throw new HttpError(403, "Only in the interface");
     };
 
     app.services.hubspotStatus = (loc: string) => {
@@ -113,9 +113,9 @@ export const hubspotImportModule: Module = {
       } catch (e) {
         const status = e instanceof HubSpotError ? e.status : 0;
         // No answer, rate limit or HubSpot error: the token may be fine – a gateway error, not a bad request.
-        if (status === 0) throw new HttpError(502, `HubSpot ist nicht erreichbar (keine Antwort innerhalb von ${Math.max(1, Math.round(timeoutMs / 1000))} Sekunden) – bitte später noch einmal versuchen`);
-        if (status === 429 || status >= 500) throw new HttpError(502, `HubSpot ist gerade nicht verfügbar (${status === 429 ? 'Limit erreicht' : `Fehler ${status}`}) – bitte später noch einmal versuchen`);
-        throw bad(e instanceof HubSpotError ? e.message : `HubSpot-Token konnte nicht geprüft werden: ${(e as Error).message}`);
+        if (status === 0) throw new HttpError(502, `HubSpot is not reachable (no answer within ${Math.max(1, Math.round(timeoutMs / 1000))} seconds); please try again later`);
+        if (status === 429 || status >= 500) throw new HttpError(502, `HubSpot is not available right now (${status === 429 ? 'Limit erreicht' : `Fehler ${status}`}); please try again later`);
+        throw bad(e instanceof HubSpotError ? e.message : `The HubSpot token could not be checked: ${(e as Error).message}`);
       }
       const row = { token_sealed: sealSecret(app, t), token_hint: `…${t.slice(-4)}`, portal_id: String(info.portalId ?? ''), ui_domain: String(info.uiDomain ?? ''), time_zone: String(info.timeZone ?? ''), currency: String(info.companyCurrency ?? ''), updated_at: now() };
       if (conn(ctx.locationId)) db.run(`UPDATE hubspot_connections SET ${Object.keys(row).map((k) => `${k} = ?`).join(', ')} WHERE location_id = ?`, ...Object.values(row), ctx.locationId);
@@ -124,7 +124,7 @@ export const hubspotImportModule: Module = {
     });
     router.delete('/api/import/hubspot/connection', 'location', (ctx) => {
       uiOnly(ctx);
-      if (running.has(ctx.locationId)) throw bad('Es läuft gerade ein Import');
+      if (running.has(ctx.locationId)) throw bad("An import is running right now");
       db.run('DELETE FROM hubspot_connections WHERE location_id = ?', ctx.locationId);
       return connOut(ctx.locationId);
     });
@@ -161,7 +161,7 @@ export const hubspotImportModule: Module = {
       say(progress.done_steps.length ? `Fortgesetzt bei „${progress.step}“` : 'Import gestartet');
       const done = runHubSpotImport(app, loc, c, job.parts, progress, { save, log: say, cancelled: () => flag.cancel })
         .then(() => {
-          say('Fertig');
+          say("Done");
           db.run(`UPDATE hubspot_jobs SET status = 'done', finished_at = ?, updated_at = ? WHERE id = ?`, now(), now(), jobId);
         })
         .catch((e) => {
@@ -176,7 +176,7 @@ export const hubspotImportModule: Module = {
 
     router.post('/api/import/hubspot/start', 'location', (ctx) => {
       uiOnly(ctx);
-      if (running.has(ctx.locationId)) throw bad('Es läuft schon ein Import');
+      if (running.has(ctx.locationId)) throw bad("An import is already running");
       const parts = cleanParts(ctx.body.parts);
       clientFor(ctx.locationId);
       const job = { id: id(), location_id: ctx.locationId, kind: 'import', status: 'running', parts, progress: emptyProgress(), log: [], created_at: now(), updated_at: now() };
@@ -196,14 +196,14 @@ export const hubspotImportModule: Module = {
       uiOnly(ctx);
       const j = db.get(`SELECT * FROM hubspot_jobs WHERE id = ? AND location_id = ? AND kind = 'import'`, ctx.params.id, ctx.locationId);
       if (!j) throw notFound();
-      if (running.has(ctx.locationId)) throw bad('Es läuft schon ein Import');
-      if (!['failed', 'interrupted'].includes(j.status)) throw bad('Nur abgebrochene oder pausierte Importe lassen sich fortsetzen');
+      if (running.has(ctx.locationId)) throw bad("An import is already running");
+      if (!['failed', 'interrupted'].includes(j.status)) throw bad("Only cancelled or paused imports can be continued");
       void start(app, j.id);
       return jobOut(db.get('SELECT * FROM hubspot_jobs WHERE id = ?', j.id));
     });
     router.post('/api/import/hubspot/jobs/:id/pause', 'location', (ctx) => {
       const r = running.get(ctx.locationId);
-      if (!r || r.jobId !== ctx.params.id) throw bad('Dieser Import läuft nicht');
+      if (!r || r.jobId !== ctx.params.id) throw bad("This import is not running");
       r.cancel = true;
       return { ok: true };
     });

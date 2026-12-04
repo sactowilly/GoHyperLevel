@@ -98,13 +98,13 @@ function cleanFields(app: App, locationId: string, input: Record<string, any>, p
   if (has('domain')) {
     const raw = s('domain', 300);
     out.domain = companyDomain(raw);
-    if (raw && !out.domain) throw bad('Ungültige Domain');
+    if (raw && !out.domain) throw bad("Invalid domain");
   }
   if (has('website')) {
     const w = s('website', 1000);
     if (w) {
       try {
-        out.website = coerceValue({ label: 'Webseite', type: 'url', options: [] }, w);
+        out.website = coerceValue({ label: "Website", type: 'url', options: [] }, w);
       } catch (e) {
         throw bad((e as Error).message);
       }
@@ -120,17 +120,17 @@ function cleanFields(app: App, locationId: string, input: Record<string, any>, p
     if (!v) out.size = '';
     else if (COMPANY_SIZES.includes(v)) out.size = v;
     else if (/^\d+$/.test(v.replace(/[.\s]/g, '')) && n > 0) out.size = n <= 10 ? '1-10' : n <= 50 ? '11-50' : n <= 200 ? '51-200' : n <= 500 ? '201-500' : n <= 1000 ? '501-1000' : '1000+';
-    else throw bad(`Größe: ${COMPANY_SIZES.join(', ')} oder eine Zahl`);
+    else throw bad(`Size: ${COMPANY_SIZES.join(', ')} or a number`);
   }
   if (has('lifecycle_stage')) {
     const v = s('lifecycle_stage', 60).toLowerCase();
     const hit = LIFECYCLE_STAGES.find(([k, l]) => k === v || l.toLowerCase() === v || l.toLowerCase().startsWith(`${v} `));
-    if (v && !hit) throw bad(`Lebenszyklusphase: ${STAGE_KEYS.join(', ')}`);
+    if (v && !hit) throw bad(`Lifecycle stage: ${STAGE_KEYS.join(', ')}`);
     out.lifecycle_stage = hit?.[0] ?? '';
   }
   if (has('owner_id')) {
     const v = input.owner_id ? String(input.owner_id) : null;
-    if (v && !schema(app).users(locationId).some((u) => u.id === v || u.email === v.toLowerCase())) throw bad('Zuständig: Nutzer hat keinen Zugriff auf diesen Sub-Account');
+    if (v && !schema(app).users(locationId).some((u) => u.id === v || u.email === v.toLowerCase())) throw bad("Owner: the user has no access to this sub-account");
     out.owner_id = v ? schema(app).users(locationId).find((u) => u.id === v || u.email === v.toLowerCase())!.id : null;
   }
   return out;
@@ -148,10 +148,10 @@ export interface CompanyOpts {
 export function createCompany(app: App, locationId: string, input: Record<string, any>, opts: CompanyOpts = {}): any {
   const fields = cleanFields(app, locationId, input, false);
   if (!fields.name && fields.domain) fields.name = nameFromDomain(fields.domain);
-  if (!fields.name) throw bad('Name oder Domain angeben');
+  if (!fields.name) throw bad("Give a name or domain");
   if (fields.domain) {
     const dup = findCompanyByDomain(app, locationId, fields.domain);
-    if (dup) throw new HttpError(409, `Die Domain ${fields.domain} gehört schon zu „${dup.name}“`);
+    if (dup) throw new HttpError(409, `The domain ${fields.domain} already belongs to “${dup.name}”`);
   }
   const custom = schema(app).validate(locationId, 'company', input.custom ?? {}, {});
   const row = {
@@ -186,12 +186,12 @@ export function createCompany(app: App, locationId: string, input: Record<string
 
 export function updateCompany(app: App, locationId: string, cid: string, input: Record<string, any>, opts: CompanyOpts = {}): any {
   const cur = getCompany(app, locationId, cid);
-  if (!cur) throw notFound('Firma nicht gefunden');
+  if (!cur) throw notFound("Company not found");
   const fields = cleanFields(app, locationId, input, true);
-  if (fields.name !== undefined && !fields.name) throw bad('Name darf nicht leer sein');
+  if (fields.name !== undefined && !fields.name) throw bad("The name must not be empty");
   if (fields.domain && fields.domain !== cur.domain) {
     const dup = findCompanyByDomain(app, locationId, fields.domain);
-    if (dup && dup.id !== cur.id) throw new HttpError(409, `Die Domain ${fields.domain} gehört schon zu „${dup.name}“ – Firmen zusammenführen?`);
+    if (dup && dup.id !== cur.id) throw new HttpError(409, `The domain ${fields.domain} already belongs to “${dup.name}”; merge the companies?`);
   }
   const customPatch = input.custom !== undefined ? schema(app).validate(locationId, 'company', input.custom, { partial: true, current: cur.custom, recordId: cur.id }) : {};
   const nextCustom = mergeProps(cur.custom, customPatch);
@@ -232,7 +232,7 @@ export function updateCompany(app: App, locationId: string, cid: string, input: 
 /** Creates or updates (by id, then by domain – no duplicate domains). */
 export function upsertCompany(app: App, locationId: string, input: Record<string, any>, opts: CompanyOpts = {}) {
   if (input.id) {
-    if (!getCompany(app, locationId, String(input.id))) throw notFound('Firma nicht gefunden');
+    if (!getCompany(app, locationId, String(input.id))) throw notFound("Company not found");
     const { id: cid, ...rest } = input;
     return { company: updateCompany(app, locationId, String(cid), rest, opts), created: false };
   }
@@ -249,7 +249,7 @@ export function upsertCompany(app: App, locationId: string, input: Record<string
 
 export function deleteCompany(app: App, locationId: string, cid: string, opts: CompanyOpts = {}) {
   const c = getCompany(app, locationId, cid);
-  if (!c) throw notFound('Firma nicht gefunden');
+  if (!c) throw notFound("Company not found");
   const contacts = app.db.all(
     `SELECT primary_of AS id FROM associations WHERE location_id = ? AND primary_of NOT IN ('', ?) AND ((a_type = 'company' AND a_id = ?) OR (b_type = 'company' AND b_id = ?)) AND (a_type = 'contact' OR b_type = 'contact')`,
     locationId,
@@ -420,8 +420,8 @@ export const companiesModule: Module = {
 
     A.registerType({
       type: 'company',
-      label: 'Firma',
-      plural: 'Firmen',
+      label: "Company",
+      plural: "Companies",
       icon: 'company',
       table: 'companies',
       get: (loc, cid) => {
@@ -590,8 +590,8 @@ export const companiesModule: Module = {
 
     router.post('/api/companies/import', 'location', (ctx) => {
       const rows = parseCsv(String(ctx.body.csv ?? ''));
-      if (rows.length < 2) throw bad('CSV braucht eine Kopfzeile und mindestens eine Zeile');
-      if (rows.length > 20001) throw bad('Höchstens 20.000 Zeilen auf einmal');
+      if (rows.length < 2) throw bad("A CSV needs a header row and at least one row");
+      if (rows.length > 20001) throw bad("At most 20,000 rows at once");
       const defs = S.defs(ctx.locationId, 'company');
       const mapping: Record<number, string> = {};
       rows[0].forEach((h, i) => {
@@ -600,7 +600,7 @@ export const companiesModule: Module = {
         const m = given ?? guessCompanyField(h) ?? (def ? `custom.${def.key}` : undefined);
         if (m) mapping[i] = m;
       });
-      if (!Object.values(mapping).some((m) => m === 'name' || m === 'domain' || m === 'website')) throw bad('Spalte für Name, Domain oder Webseite fehlt');
+      if (!Object.values(mapping).some((m) => m === 'name' || m === 'domain' || m === 'website')) throw bad("Column for name, domain or website is missing");
       let created = 0;
       let updated = 0;
       let skipped = 0;
@@ -650,7 +650,7 @@ export const companiesModule: Module = {
 
     router.get('/api/companies/:id', 'location', (ctx) => {
       const c = getCompany(app, ctx.locationId, ctx.params.id);
-      if (!c) throw notFound('Firma nicht gefunden');
+      if (!c) throw notFound("Company not found");
       const loc = ctx.locationId;
       const ref: Ref = { type: 'company', id: c.id };
       const contacts = A.list(loc, ref, { type: 'contact' });
@@ -696,9 +696,9 @@ export const companiesModule: Module = {
 
     router.post('/api/companies/:id/merge', 'location', (ctx) => {
       const keep = getCompany(app, ctx.locationId, ctx.params.id);
-      const other = getCompany(app, ctx.locationId, str(ctx.body.from_id, 'Zweite Firma', { required: true }));
-      if (!keep || !other) throw notFound('Firma nicht gefunden');
-      if (keep.id === other.id) throw bad('Zweimal dieselbe Firma');
+      const other = getCompany(app, ctx.locationId, str(ctx.body.from_id, "Second company", { required: true }));
+      if (!keep || !other) throw notFound("Company not found");
+      if (keep.id === other.id) throw bad("The same company twice");
       const loc = ctx.locationId;
       db.tx(() => {
         // Empty fields of the kept company take the other's values.
@@ -725,20 +725,20 @@ export const companiesModule: Module = {
     });
 
     router.post('/api/companies/:id/notes', 'location', (ctx) => {
-      if (!getCompany(app, ctx.locationId, ctx.params.id)) throw notFound('Firma nicht gefunden');
-      return S.addNote(ctx.locationId, 'company', ctx.params.id, str(ctx.body.body, 'Notiz', { required: true, max: 20000 }), uid(ctx));
+      if (!getCompany(app, ctx.locationId, ctx.params.id)) throw notFound("Company not found");
+      return S.addNote(ctx.locationId, 'company', ctx.params.id, str(ctx.body.body, "Note", { required: true, max: 20000 }), uid(ctx));
     });
     router.post('/api/companies/:id/tasks', 'location', (ctx) => {
       const c = getCompany(app, ctx.locationId, ctx.params.id);
-      if (!c) throw notFound('Firma nicht gefunden');
+      if (!c) throw notFound("Company not found");
       const contactId = ctx.body.contact_id ? String(ctx.body.contact_id) : null;
-      if (contactId && !getContact(app, ctx.locationId, contactId)) throw bad('Kontakt nicht gefunden');
+      if (contactId && !getContact(app, ctx.locationId, contactId)) throw bad("Contact not found");
       const t = {
         id: id(),
         location_id: ctx.locationId,
         contact_id: contactId,
-        title: str(ctx.body.title, 'Titel', { required: true, max: 300 }),
-        description: str(ctx.body.description, 'Beschreibung', { max: 5000 }),
+        title: str(ctx.body.title, "Title", { required: true, max: 300 }),
+        description: str(ctx.body.description, "Description", { max: 5000 }),
         due_at: ctx.body.due_at || null,
         assigned_to: ctx.body.assigned_to || ctx.user?.id || null,
         done: 0,
@@ -750,7 +750,7 @@ export const companiesModule: Module = {
       return t;
     });
     router.get('/api/companies/:id/activities', 'location', (ctx) => {
-      if (!getCompany(app, ctx.locationId, ctx.params.id)) throw notFound('Firma nicht gefunden');
+      if (!getCompany(app, ctx.locationId, ctx.params.id)) throw notFound("Company not found");
       return S.activities(ctx.locationId, 'company', ctx.params.id, clampLimit(ctx.query.get('limit'), 100, 500));
     });
 

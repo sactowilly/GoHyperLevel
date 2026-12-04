@@ -132,7 +132,7 @@ const NOTE: KindDef = {
 
 // --- tickets, helpdesk, knowledge base -------------------------------------------------------------------------------------
 
-const WHO: Record<string, string> = { created: 'Kunde', customer_reply: 'Kunde', reply: 'Team', auto_reply: 'Automatische Antwort', note: 'Interne Notiz' };
+const WHO: Record<string, string> = { created: "Customer", customer_reply: "Customer", reply: 'Team', auto_reply: "Automatic reply", note: "Internal note" };
 
 const TICKET: KindDef = {
   key: 'ticket',
@@ -234,7 +234,7 @@ const THREAD: KindDef = {
     );
     if (!msgs.length) return null;
     const contact = app.db.get('SELECT first_name, last_name, company FROM contacts WHERE id = ? AND location_id = ?', contactId, loc);
-    const lines = msgs.map((m) => `[${day(m.created_at)}] ${m.direction === 'in' ? 'Kontakt' : 'Team'} (${m.channel}${m.subject ? `, ${m.subject}` : ''}): ${plain(m.body).slice(0, MSG_CHARS)}`);
+    const lines = msgs.map((m) => `[${day(m.created_at)}] ${m.direction === 'in' ? "Contact" : 'Team'} (${m.channel}${m.subject ? `, ${m.subject}` : ''}): ${plain(m.body).slice(0, MSG_CHARS)}`);
     return { title: `Gespräch mit ${nameOf(contact)} (${month})`, body: cut(`Gesprächsverlauf mit ${nameOf(contact)}, ${month}\n\n${lines.join('\n')}`), contactId, parentId: cid };
   },
   describe: (app, loc, id, parent) => {

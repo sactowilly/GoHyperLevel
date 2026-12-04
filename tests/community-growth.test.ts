@@ -163,7 +163,7 @@ describe('segments and the member filter', () => {
     expect(ids({ min_level: 3 })).toEqual([people.cara.id]);
     expect(ids({ active_days: 7 })).toEqual([people.anna.id, people.cara.id].sort());
     expect(ids({ inactive_days: 7 })).toEqual(all.filter((i) => i !== people.anna.id && i !== people.cara.id));
-    expect(() => cleanSegment(t.app, g, { tier_ids: ['fremd'] })).toThrow(/Stufen/);
+    expect(() => cleanSegment(t.app, g, { tier_ids: ['fremd'] })).toThrow(/levels/i);
     expect(() => cleanSegment(t.app, g, { min_level: 500 })).toThrow();
     // The same filter in the contact list and for campaigns.
     const list = await t.api.get(`/api/contacts?community_group=${g.id}&community_min_level=3`);
@@ -186,7 +186,7 @@ describe('broadcasts', () => {
     const pv = await t.api.post(`/api/community/groups/${g.id}/broadcasts/preview`, { segment: { min_level: 3 } });
     expect(pv.data).toEqual({ members: 1, email: 1, push: 0 });
     expect(() => cleanBroadcast(t.app, g, { subject: '', body: 'x' })).toThrow();
-    expect(() => cleanBroadcast(t.app, g, { subject: 'x', body: 'y', channels: ['fax'] })).toThrow(/Kanäle/);
+    expect(() => cleanBroadcast(t.app, g, { subject: 'x', body: 'y', channels: ['fax'] })).toThrow(/Channels/i);
     expect((await t.api.post(`/api/community/groups/${g.id}/broadcasts`, { subject: 'Niemand', body: 'x', segment: { min_level: 9 } })).status).toBe(400);
   });
 

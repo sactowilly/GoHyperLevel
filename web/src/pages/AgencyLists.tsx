@@ -30,23 +30,23 @@ export function AllContacts() {
           <Input value={q} onChange={setQ} placeholder="Name, E-Mail, Firma, Telefon…" />
         </div>
         <div style={{ width: 260 }}>
-          <Select value={loc} onChange={setLoc} placeholder="Alle Projekte" options={projects.filter((p) => p.stats?.contacts).map((p) => [p.id, `${p.name} (${p.stats!.contacts})`])} />
+          <Select value={loc} onChange={setLoc} placeholder="All projects" options={projects.filter((p) => p.stats?.contacts).map((p) => [p.id, `${p.name} (${p.stats!.contacts})`])} />
         </div>
       </div>
       {!data.data ? (
         <Spinner />
       ) : data.data.contacts.length ? (
         <>
-          <p className="muted small">{data.data.total} Kontakte{data.data.total > data.data.contacts.length ? `, die ${data.data.contacts.length} zuletzt aktiven` : ''}</p>
+          <p className="muted small">{data.data.total} Contacts{data.data.total > data.data.contacts.length ? `, die ${data.data.contacts.length} zuletzt aktiven` : ''}</p>
           <div className="table-wrap">
             <table className="t">
               <thead>
                 <tr>
                   <th>Name</th>
                   <th>E-Mail / Telefon</th>
-                  <th>Projekt</th>
+                  <th>Project</th>
                   <th>Deals</th>
-                  <th>Aktiv</th>
+                  <th>Active</th>
                 </tr>
               </thead>
               <tbody>
@@ -73,7 +73,7 @@ export function AllContacts() {
           </div>
         </>
       ) : (
-        <Empty>Keine Kontakte gefunden.</Empty>
+        <Empty>No contacts found.</Empty>
       )}
     </>
   );
@@ -94,10 +94,10 @@ export function AllDeals() {
       <div className="row" style={{ marginBottom: 4, alignItems: 'center' }}>
         <Tabs
           tabs={[
-            ['open', 'Offen'],
-            ['won', 'Gewonnen'],
-            ['lost', 'Verloren'],
-            ['all', 'Alle'],
+            ['open', "Open"],
+            ['won', "Won"],
+            ['lost', "Lost"],
+            ['all', "All"],
           ]}
           value={status}
           onChange={setStatus}
@@ -172,7 +172,7 @@ export function ElsewhereHint({ kind }: { kind: 'contacts' | 'opportunities' }) 
         ))}
       </div>
       <a href="#" className="small" onClick={(e) => (e.preventDefault(), navigate(kind === 'contacts' ? 'agency/contacts' : 'agency/deals'))}>
-        {kind === 'contacts' ? 'Alle Kontakte' : 'Alle Deals'} auf einen Blick →
+        {kind === 'contacts' ? "All contacts" : "All deals"} auf einen Blick →
       </a>
     </div>
   );

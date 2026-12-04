@@ -582,7 +582,7 @@ describe('routing forms', () => {
     expect(appt(forged.data.id).answers).toBe('[]');
     // management: validation, update, delete, isolation
     expect((await t.api.post('/api/team-routing', { name: 'x', options: [] })).status).toBe(400);
-    expect((await t.api.post('/api/team-routing', { name: 'x', options: [{ label: 'a', calendar_id: 'fremd' }] })).data.error).toMatch(/Kalender nicht gefunden/);
+    expect((await t.api.post('/api/team-routing', { name: 'x', options: [{ label: 'a', calendar_id: 'fremd' }] })).data.error).toMatch(/Calendar not found/i);
     expect((await t.api.patch(`/api/team-routing/${r.data.id}`, { active: false })).data.active).toBe(false);
     expect((await t.api.raw(`/book/r/${r.data.slug}`)).status).toBe(404);
     t.api.setLocation(other);
@@ -1020,7 +1020,7 @@ describe('public pages and the booking API', () => {
   it('validates the visitor\'s input and keeps bots out', async () => {
     const cal = await makeCal('Eingabe', { kind: 'round_robin' }, [{ user_id: ids.anna }]);
     const post = (b: any) => t.api.post(`/api/public/team-calendars/${cal.slug}/book`, b);
-    expect((await post({ start: at('10:00'), first_name: 'A', email: 'kaputt', consent: true })).data.error).toMatch(/E-Mail/);
+    expect((await post({ start: at('10:00'), first_name: 'A', email: 'kaputt', consent: true })).data.error).toMatch(/Email/i);
     expect((await post({ start: at('10:00'), first_name: '', email: 'a@example.com', consent: true })).data.error).toMatch(/Vornamen/);
     expect((await post({ start: at('10:00'), first_name: 'A', email: 'a@example.com' })).data.error).toMatch(/zustimmen/);
     expect((await post({ start: 'morgen', first_name: 'A', email: 'a@example.com', consent: true })).data.error).toMatch(/Startzeit/);

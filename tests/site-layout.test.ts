@@ -320,7 +320,7 @@ describe('components', () => {
     const b = (await t.api.post('/api/site-components', { name: 'B', blocks: [{ type: 'component', component_id: a.id }] })).data;
     const loop = await t.api.patch(`/api/site-components/${a.id}`, { blocks: [{ type: 'component', component_id: b.id }] });
     expect(loop.status).toBe(400);
-    expect(loop.data.error).toMatch(/nicht selbst/);
+    expect(loop.data.error).toMatch(/cannot contain itself/i);
     const self = await t.api.patch(`/api/site-components/${a.id}`, { blocks: [{ type: 'component', component_id: a.id }] });
     expect(self.status).toBe(400);
     expect((await t.api.post('/api/site-components', { name: '', blocks: [{ type: 'text' }] })).status).toBe(400);
@@ -352,7 +352,7 @@ describe('redirects, 404 and search', () => {
     expect(findLoop([rule('/a', '/b')], rule('/c', 'https://x.de'))).toBeUndefined();
     expect(findLoop([], rule('/wild/*', '/wild/x'))).toMatch(/Schleife/);
     expect(cleanSource('https://x.de/alt?x=1')).toEqual({ source: '/alt', wildcard: false });
-    expect(() => cleanSource('/')).toThrow(/Startseite/);
+    expect(() => cleanSource('/')).toThrow(/home page/i);
     expect(() => cleanSource('/api/x')).toThrow(/App/);
     expect(() => cleanSource('/a b')).toThrow(/Quelle/);
     expect(() => cleanTarget('javascript:alert(1)')).toThrow();

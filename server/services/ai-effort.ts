@@ -30,7 +30,7 @@ export const EFFORT_CAPS = [
   { id: 'review', label: 'Werkstatt: Sicherheitsprüfung und Zweitmeinung' },
   { id: 'text', label: 'Schnelle KI-Texte (KI-Assistent, Workflows …)' },
   { id: 'summary', label: 'Zusammenfassungen' },
-  { id: 'voice', label: 'KI-Telefonagent' },
+  { id: 'voice', label: "AI phone agent" },
 ] as const;
 export type EffortCap = (typeof EFFORT_CAPS)[number]['id'];
 export const EFFORT_CAP_IDS = EFFORT_CAPS.map((c) => c.id) as EffortCap[];

@@ -402,7 +402,7 @@ export class PhoneSession {
       }
       if (!sp.ac.signal.aborted) push(out.flush());
     } catch (e) {
-      if (!sp.ac.signal.aborted) error = (e as Error).message || 'Fehler';
+      if (!sp.ac.signal.aborted) error = (e as Error).message || "Error";
     }
     if (error) {
       // Whatever was queued at Twilio so far is cut; the caller does not hear half a word and then Twilio's voice.

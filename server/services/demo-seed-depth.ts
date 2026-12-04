@@ -262,15 +262,15 @@ export async function seedWorkflowRuns(k: Kit) {
 
 const TICKETS: [subject: string, text: string, category: string][] = [
   ['Frage zur Rechnung', 'Auf meiner letzten Rechnung steht ein Posten, den ich nicht zuordnen kann. Können Sie das erklären?', 'Abrechnung'],
-  ['Termin verschieben', 'Ich muss meinen Termin leider verschieben. Welche Zeiten haben Sie in der nächsten Woche frei?', 'Termine'],
-  ['Zugang zum Kundenbereich', 'Ich komme nicht mehr in meinen Kundenbereich. Ein neues Passwort kam nicht an.', 'Zugang'],
-  ['Angebot anpassen', 'Könnten Sie das Angebot um einen zweiten Standort erweitern? Bitte mit neuem Gesamtpreis.', 'Vertrieb'],
+  ["Move appointment", 'Ich muss meinen Termin leider verschieben. Welche Zeiten haben Sie in der nächsten Woche frei?', "Appointments"],
+  ['Zugang zum Kundenbereich', 'Ich komme nicht mehr in meinen Kundenbereich. Ein neues Passwort kam nicht an.', "Access"],
+  ['Angebot anpassen', 'Könnten Sie das Angebot um einen zweiten Standort erweitern? Bitte mit neuem Gesamtpreis.', "Sales"],
   ['Lieferung noch nicht angekommen', 'Meine Bestellung sollte laut Mail gestern kommen. Gibt es eine Sendungsnummer?', 'Versand'],
   ['Kündigungsfrist', 'Wie lange läuft mein Vertrag noch und bis wann muss ich kündigen?', 'Vertrag'],
-  ['Bitte um Rückruf', 'Ich hätte gern einen Rückruf zu meiner Anfrage – am besten vormittags.', 'Allgemein'],
-  ['Dokument fehlt', 'In der E-Mail war der Anhang nicht dabei. Können Sie ihn nochmal schicken?', 'Dokumente'],
+  ['Bitte um Rückruf', 'Ich hätte gern einen Rückruf zu meiner Anfrage – am besten vormittags.', "General"],
+  ['Dokument fehlt', 'In der E-Mail war der Anhang nicht dabei. Können Sie ihn nochmal schicken?', "Documents"],
   ['Wie funktioniert der Export?', 'Ich möchte meine Daten als Tabelle herunterladen. Wo finde ich das?', 'Bedienung'],
-  ['Lob und eine Frage', 'Vielen Dank für die tolle Betreuung! Eine Frage hätte ich noch zur Wartung.', 'Allgemein'],
+  ['Lob und eine Frage', 'Vielen Dank für die tolle Betreuung! Eine Frage hätte ich noch zur Wartung.', "General"],
 ];
 const SAAS_TICKETS: [string, string, string][] = [
   ['Schichtplan lässt sich nicht veröffentlichen', 'Beim Veröffentlichen kommt eine Warnung wegen der Ruhezeiten. Wie finde ich die betroffene Schicht?', 'Bedienung'],
@@ -280,8 +280,8 @@ const SAAS_TICKETS: [string, string, string][] = [
   ['Rechnung zum Tarifwechsel', 'Wir wechseln von Team auf Business. Wann wird die Differenz berechnet?', 'Abrechnung'],
   ['Kalender-Abo aktualisiert nicht', 'Mein Handy-Kalender zeigt neue Schichten erst nach Stunden. Ist das normal?', 'Schnittstellen'],
   ['Mitarbeiter-Import per CSV', 'Der Import bricht bei Umlauten ab. Welche Kodierung erwartet ihr?', 'Einrichtung'],
-  ['Datenschutz: Auftragsverarbeitung', 'Wir brauchen den AVV für unseren Datenschutzbeauftragten. Wo bekomme ich ihn?', 'Datenschutz'],
-  ['Testphase verlängern', 'Wir sind noch nicht ganz durch mit dem Test. Ist eine Verlängerung um eine Woche möglich?', 'Vertrieb'],
+  ['Datenschutz: Auftragsverarbeitung', 'Wir brauchen den AVV für unseren Datenschutzbeauftragten. Wo bekomme ich ihn?', "Privacy"],
+  ['Testphase verlängern', 'Wir sind noch nicht ganz durch mit dem Test. Ist eine Verlängerung um eine Woche möglich?', "Sales"],
   ['Feature-Wunsch: Schichtgruppen', 'Wir würden gern Schichten für Gruppen planen (z. B. Küche, Service). Ist das geplant?', 'Feature-Wunsch'],
 ];
 const CSAT_COMMENTS: Record<number, string[]> = {
@@ -349,7 +349,7 @@ export async function seedSupportHistory(k: Kit) {
   for (let i = 0; i < n; i++) {
     const [subject, text, category] = pool[i % pool.length];
     const c = k.contact(i * 3 + 5);
-    const t = await k.call('POST', '/api/tickets', { subject, description: text, contact_id: c.id, priority: pickOf(k, ['normal', 'normal', 'normal', 'hoch', 'niedrig', 'dringend']), category, source: pickOf(k, ['E-Mail', 'E-Mail', 'E-Mail', 'Telefon']) });
+    const t = await k.call('POST', '/api/tickets', { subject, description: text, contact_id: c.id, priority: pickOf(k, ['normal', 'normal', 'normal', 'hoch', 'niedrig', 'dringend']), category, source: pickOf(k, ['E-Mail', 'E-Mail', 'E-Mail', "Phone"]) });
     if (!t?.id) continue;
     const back = Math.floor(Math.pow(k.rand(), 1.4) * 88) + 1;
     const open = back <= 4 && i % 3 === 0;

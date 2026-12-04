@@ -1,5 +1,3 @@
-**English** · [Deutsch](architecture.de.md)
-
 # Structure
 
 ```

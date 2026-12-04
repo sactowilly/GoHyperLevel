@@ -112,15 +112,15 @@ export const TASKS_SCHEMA = {
   additionalProperties: false,
 };
 
-export const SYSTEM = `Du bist der Zeichen-Assistent im Canvas (Whiteboard) eines CRM. Du antwortest ausschließlich im vorgegebenen JSON-Schema, auf Deutsch, knapp und konkret.
-Regeln:
-- Knoten-Beschriftungen kurz (2–8 Wörter), keine Nummerierung, keine Emojis außer sie helfen wirklich.
-- flowchart: Start/Ende als ellipse, Entscheidungen als diamond mit ausgehenden Kanten "Ja"/"Nein", Schritte als rect; direction "right" bei bis zu 8 Schritten, sonst "down".
-- mindmap: der erste Knoten ist das zentrale Thema, Kanten vom Thema zu Ästen und von Ästen zu Unterpunkten; 4–7 Äste, je 2–4 Unterpunkte; shape egal.
-- orgchart: Baum von oben nach unten (direction "down"), Kanten von oben nach unten.
-- diagram: Systeme/Beziehungen; nutze groups für Bereiche.
-- wireframe: fülle screens (1–3 Bildschirme) mit sinnvollen Blöcken in Lesereihenfolge; nodes/edges dann leer.
-- Höchstens 40 Knoten. Kanten nur zwischen existierenden Knoten-ids. Leere Strings statt null.`;
+export const SYSTEM = `You are the drawing assistant in a CRM canvas (whiteboard). Reply only using the specified JSON schema, with concise, specific English text.
+Rules:
+- Keep node labels short, 2–8 words, without numbering. Use emoji only when helpful.
+- flowchart: use ellipse for start/end, diamond for decisions with outgoing "Yes"/"No" edges, and rect for steps. Set direction to "right" for up to 8 steps, otherwise "down".
+- mindmap: the first node is the central topic. Connect the topic to 4–7 branches, each with 2–4 subpoints. Any shape is acceptable.
+- orgchart: a top-to-bottom tree, direction "down", with edges from parents to children.
+- diagram: show systems and relationships; use groups for areas.
+- wireframe: fill screens (1–3 screens) with useful blocks in reading order; leave nodes and edges empty.
+- At most 40 nodes. Edges may only connect existing node IDs. Use empty strings instead of null.`;
 
 /** The model's diagram → a graph for the layout engine. */
 export function drawToGraph(d: any): GraphSpec {
@@ -172,7 +172,7 @@ export function wireframeElements(screens: any[], newId: () => string, origin: {
           break;
         case 'hero': {
           const h = mobile ? 300 : 380;
-          el({ type: 'text', x: x + pad, y, w: mobile ? inner : inner * 0.5, h: 120, text: t || 'Überschrift', fontSize: mobile ? 30 : 44, bold: true, color: '#212529' });
+          el({ type: 'text', x: x + pad, y, w: mobile ? inner : inner * 0.5, h: 120, text: t || "Heading", fontSize: mobile ? 30 : 44, bold: true, color: '#212529' });
           if (items[0]) el({ type: 'text', x: x + pad, y: y + (mobile ? 130 : 150), w: mobile ? inner : inner * 0.48, h: 60, text: items[0], fontSize: 18, color: ink });
           el({ type: 'rect', x: x + pad, y: y + (mobile ? 210 : 240), w: 220, h: 54, radius: 27, fill: '#1971c2', stroke: 'transparent', strokeWidth: 0, text: items[1] || 'Jetzt starten', color: '#ffffff', bold: true, fontSize: 17 });
           if (!mobile) {
@@ -199,7 +199,7 @@ export function wireframeElements(screens: any[], newId: () => string, origin: {
           y += (mobile ? 200 : 320) + 30;
           break;
         case 'cards': {
-          const list = items.length ? items : [t || 'Karte', 'Karte', 'Karte'];
+          const list = items.length ? items : [t || "Card", "Card", "Card"];
           const cols = mobile ? 1 : Math.min(3, list.length);
           const cw = (inner - (cols - 1) * 24) / cols;
           list.forEach((it, i) => {

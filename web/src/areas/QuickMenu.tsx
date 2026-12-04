@@ -13,7 +13,7 @@ export function QuickMenuButton() {
   const close = () => setAnchor(null);
   return (
     <span className="qm-wrap">
-      <button type="button" className="qm-btn" aria-expanded={!!anchor} aria-label={t('Schnelleinstellungen')} title={t('Modus, Design und Sprache')} onClick={(e) => {
+      <button type="button" className="qm-btn" aria-expanded={!!anchor} aria-label={t('Schnelleinstellungen')} title={t('Modus und Design')} onClick={(e) => {
           // measure now: React may run the updater later, when e.currentTarget is already null (tests/updater-events.test.ts)
           const r = e.currentTarget.getBoundingClientRect();
           setAnchor((a) => (a ? null : r));

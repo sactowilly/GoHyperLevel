@@ -90,7 +90,7 @@ export async function openBoardXr(o: BoardXrOptions): Promise<BoardXr> {
         mic,
         message,
         messageTone: tone,
-        proposal: proposal ? { summary: proposal.summary || proposal.message || 'Änderung', risk: proposal.risk } : null,
+        proposal: proposal ? { summary: proposal.summary || proposal.message || "Change", risk: proposal.risk } : null,
         buttons: ['mic', 'reset', 'exit'],
         readOnly: !canEdit,
       },
@@ -157,7 +157,7 @@ export async function openBoardXr(o: BoardXrOptions): Promise<BoardXr> {
     hud();
     try {
       const r = await api.post<ComposeResult>(`/api/boards/${boardId}/compose`, { prompt, voice: true, client_id: cid });
-      if (r.applied) say(r.proposal?.summary || r.message || 'Übernommen', 'good');
+      if (r.applied) say(r.proposal?.summary || r.message || "Adopted", 'good');
       else if (r.proposal) {
         proposal = r.proposal;
         say(r.message || r.proposal.summary || 'Vorschlag bereit', 'normal');
@@ -186,7 +186,7 @@ export async function openBoardXr(o: BoardXrOptions): Promise<BoardXr> {
     try {
       if (apply) {
         const r = await api.post<{ summary: string }>(`/api/boards/${boardId}/proposals/${p.id}/apply`, { client_id: cid });
-        say(r.summary || 'Übernommen', 'good');
+        say(r.summary || "Adopted", 'good');
       } else await api.post(`/api/boards/${boardId}/proposals/${p.id}/reject`, { client_id: cid });
     } catch (e) {
       say((e as Error).message, 'error');

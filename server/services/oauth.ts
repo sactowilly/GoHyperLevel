@@ -35,7 +35,7 @@ export function scopesFor(provider: Provider, purpose: Purpose): string[] {
   // Mail scopes depend on the access level chosen when connecting (services/mailbox-kit.ts); a refresh asks for what was granted.
   if (purpose === 'mail') return [];
   if (provider === 'google') return ['openid', 'email', ...(purpose === 'business' ? GOOGLE_BIZ : GOOGLE_CAL)];
-  if (purpose === 'business') throw new Error('Unternehmensprofil gibt es nur mit Google');
+  if (purpose === 'business') throw new Error("Business Profile only exists with Google");
   return ['openid', 'email', 'offline_access', 'Calendars.ReadWrite'];
 }
 
@@ -104,20 +104,20 @@ export function signState(secret: string, payload: StatePayload): string {
 /** Checks signature, expiry and that the callback arrives in the same login session. */
 export function verifyState(secret: string, state: string, expect: { sessionHash: string; now?: number }): StatePayload {
   const [data, mac] = String(state ?? '').split('.');
-  if (!data || !mac) throw new Error('Ungültige Anfrage (state fehlt)');
+  if (!data || !mac) throw new Error("Invalid request (state missing)");
   const want = Buffer.from(sign(secret, data));
   const got = Buffer.from(mac);
-  if (want.length !== got.length || !timingSafeEqual(want, got)) throw new Error('Ungültige Anfrage (state passt nicht)');
+  if (want.length !== got.length || !timingSafeEqual(want, got)) throw new Error("Invalid request (state does not match)");
   let p: StatePayload;
   try {
     p = JSON.parse(Buffer.from(data, 'base64url').toString('utf8'));
   } catch {
-    throw new Error('Ungültige Anfrage (state unlesbar)');
+    throw new Error("Invalid request (state unreadable)");
   }
-  if (!p || typeof p.e !== 'number' || p.e < (expect.now ?? Date.now())) throw new Error('Die Anmeldung hat zu lange gedauert – bitte noch einmal verbinden');
+  if (!p || typeof p.e !== 'number' || p.e < (expect.now ?? Date.now())) throw new Error("The sign-in took too long; please connect again");
   const a = Buffer.from(String(p.s ?? ''));
   const b = Buffer.from(expect.sessionHash);
-  if (a.length !== b.length || !timingSafeEqual(a, b)) throw new Error('Die Anmeldung gehört zu einer anderen Sitzung – bitte noch einmal verbinden');
+  if (a.length !== b.length || !timingSafeEqual(a, b)) throw new Error("The sign-in belongs to another session; please connect again");
   return p;
 }
 
@@ -170,7 +170,7 @@ async function tokenCall(fetcher: typeof fetch, provider: Provider, cfg: ClientC
       signal: AbortSignal.timeout(15_000),
     });
   } catch (e) {
-    throw new OAuthError(`${PROVIDER_LABEL[provider]} nicht erreichbar: ${(e as Error).message}`, 'network');
+    throw new OAuthError(`${PROVIDER_LABEL[provider]} not reachable: ${(e as Error).message}`, 'network');
   }
   const j: any = await r.json().catch(() => ({}));
   if (!r.ok || !j.access_token) {

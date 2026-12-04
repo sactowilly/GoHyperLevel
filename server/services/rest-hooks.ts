@@ -34,25 +34,25 @@ export const FILTER_LABELS: Record<FilterKey, string> = {
 };
 
 const SAMPLE_OPP = { id: 'opp_123', name: 'Website-Relaunch', value: 4500, status: 'open', pipeline_id: 'pip_1', stage_id: 'stg_2' };
-const SAMPLE_APPT = { id: 'apt_123', title: 'Erstgespräch', start_at: '2026-10-06T09:00:00.000Z', end_at: '2026-10-06T09:30:00.000Z', status: 'confirmed', calendar_id: 'cal_1' };
+const SAMPLE_APPT = { id: 'apt_123', title: "Discovery call", start_at: '2026-10-06T09:00:00.000Z', end_at: '2026-10-06T09:30:00.000Z', status: 'confirmed', calendar_id: 'cal_1' };
 
 export const HOOK_TRIGGERS: HookTrigger[] = [
-  { key: 'contact.created', label: 'Neuer Kontakt', description: 'Ein Kontakt wurde angelegt (Formular, API, Import, Chat …).', events: ['contact.created'], filters: [], sample: {} },
-  { key: 'contact.updated', label: 'Kontakt geändert', description: 'Felder eines Kontakts haben sich geändert.', events: ['contact.updated'], filters: [], sample: { changed: ['phone'] } },
-  { key: 'contact.tagged', label: 'Tag hinzugefügt', description: 'Ein Kontakt hat einen Tag bekommen.', events: ['contact.tag_added'], filters: ['tag'], sample: { tag: 'lead' } },
-  { key: 'opportunity.created', label: 'Neue Opportunity', description: 'Ein Deal wurde angelegt.', events: ['opportunity.created'], filters: ['pipeline_id'], sample: { opportunity: SAMPLE_OPP, pipelineId: 'pip_1', stageId: 'stg_1' } },
-  { key: 'opportunity.stage_changed', label: 'Pipeline-Stufe geändert', description: 'Ein Deal ist in eine andere Stufe gewandert.', events: ['opportunity.stage_changed'], filters: ['pipeline_id', 'stage_id'], sample: { opportunity: SAMPLE_OPP, fromStageId: 'stg_1', stageId: 'stg_2', pipelineId: 'pip_1' } },
-  { key: 'opportunity.won', label: 'Deal gewonnen', description: 'Ein Deal wurde auf „gewonnen“ gesetzt.', events: ['opportunity.status_changed'], when: (d) => d.status === 'won', filters: ['pipeline_id'], sample: { opportunity: { ...SAMPLE_OPP, status: 'won' }, status: 'won', pipelineId: 'pip_1' } },
-  { key: 'opportunity.lost', label: 'Deal verloren', description: 'Ein Deal wurde auf „verloren“ gesetzt.', events: ['opportunity.status_changed'], when: (d) => d.status === 'lost', filters: ['pipeline_id'], sample: { opportunity: { ...SAMPLE_OPP, status: 'lost' }, status: 'lost', pipelineId: 'pip_1' } },
+  { key: 'contact.created', label: "New contact", description: 'Ein Kontakt wurde angelegt (Formular, API, Import, Chat …).', events: ['contact.created'], filters: [], sample: {} },
+  { key: 'contact.updated', label: "Contact updated", description: 'Felder eines Kontakts haben sich geändert.', events: ['contact.updated'], filters: [], sample: { changed: ['phone'] } },
+  { key: 'contact.tagged', label: "Tag added", description: 'Ein Kontakt hat einen Tag bekommen.', events: ['contact.tag_added'], filters: ['tag'], sample: { tag: 'lead' } },
+  { key: 'opportunity.created', label: "New opportunity", description: 'Ein Deal wurde angelegt.', events: ['opportunity.created'], filters: ['pipeline_id'], sample: { opportunity: SAMPLE_OPP, pipelineId: 'pip_1', stageId: 'stg_1' } },
+  { key: 'opportunity.stage_changed', label: "Pipeline stage changed", description: 'Ein Deal ist in eine andere Stufe gewandert.', events: ['opportunity.stage_changed'], filters: ['pipeline_id', 'stage_id'], sample: { opportunity: SAMPLE_OPP, fromStageId: 'stg_1', stageId: 'stg_2', pipelineId: 'pip_1' } },
+  { key: 'opportunity.won', label: "Deal won", description: 'Ein Deal wurde auf „gewonnen“ gesetzt.', events: ['opportunity.status_changed'], when: (d) => d.status === 'won', filters: ['pipeline_id'], sample: { opportunity: { ...SAMPLE_OPP, status: 'won' }, status: 'won', pipelineId: 'pip_1' } },
+  { key: 'opportunity.lost', label: "Deal lost", description: 'Ein Deal wurde auf „verloren“ gesetzt.', events: ['opportunity.status_changed'], when: (d) => d.status === 'lost', filters: ['pipeline_id'], sample: { opportunity: { ...SAMPLE_OPP, status: 'lost' }, status: 'lost', pipelineId: 'pip_1' } },
   { key: 'form.submitted', label: 'Formular eingereicht', description: 'Ein Formular oder eine Umfrage wurde abgeschickt.', events: ['form.submitted'], filters: ['form_id'], sample: { formId: 'frm_1', answers: { email: 'anna@example.com', nachricht: 'Bitte um Rückruf' } } },
   { key: 'appointment.booked', label: 'Termin gebucht', description: 'Ein Termin wurde gebucht.', events: ['appointment.booked'], filters: ['calendar_id'], sample: { appointment: SAMPLE_APPT, calendarId: 'cal_1' } },
-  { key: 'appointment.cancelled', label: 'Termin abgesagt', description: 'Ein Termin wurde abgesagt (auch über Google/Outlook).', events: ['appointment.status_changed'], when: (d) => d.status === 'cancelled', filters: ['calendar_id'], sample: { appointment: { ...SAMPLE_APPT, status: 'cancelled' }, status: 'cancelled', calendarId: 'cal_1' } },
-  { key: 'invoice.paid', label: 'Rechnung bezahlt', description: 'Eine Rechnung wurde bezahlt (von Hand oder per Stripe).', events: ['invoice.paid'], filters: [], sample: { invoice: { id: 'inv_1', number: 'RE-1001', total_cents: 119000, currency: 'EUR', status: 'paid' } } },
-  { key: 'product.purchased', label: 'Produkt gekauft', description: 'Ein Produkt wurde über einen Kauf-Link bezahlt.', events: ['product.purchased'], filters: ['product_id'], sample: { productId: 'prd_1', product: { id: 'prd_1', name: 'Online-Kurs' }, invoiceId: 'inv_1', amount_cents: 19900, currency: 'EUR' } },
-  { key: 'task.completed', label: 'Aufgabe erledigt', description: 'Eine Aufgabe wurde als erledigt markiert.', events: ['task.completed'], filters: [], sample: { task: { id: 'tsk_1', title: 'Angebot nachfassen', done: 1, completed_at: '2026-10-04T10:00:00.000Z' } } },
-  { key: 'message.inbound', label: 'Nachricht empfangen', description: 'Eine E-Mail, SMS, Chat- oder WhatsApp-Nachricht ist eingegangen.', events: ['message.inbound'], filters: ['channel'], sample: { message: { id: 'msg_1', channel: 'email', subject: 'Anfrage', body: 'Hallo, ich hätte eine Frage …' } } },
-  { key: 'call.missed', label: 'Anruf verpasst', description: 'Ein eingehender Anruf wurde nicht angenommen.', events: ['call.missed'], filters: [], sample: { callId: 'call_1', direction: 'in', status: 'missed', from: '+4915112345678', to: '+4930123456' } },
-  { key: 'review.received', label: 'Bewertung erhalten', description: 'Eine Bewertung kam herein (eigene Anfrage, Google oder eine weitere Plattform wie Trustpilot).', events: ['review.received', 'google_review.received'], filters: [], sample: { rating: 5, comment: 'Super Service!' } },
+  { key: 'appointment.cancelled', label: "Appointment cancelled", description: 'Ein Termin wurde abgesagt (auch über Google/Outlook).', events: ['appointment.status_changed'], when: (d) => d.status === 'cancelled', filters: ['calendar_id'], sample: { appointment: { ...SAMPLE_APPT, status: 'cancelled' }, status: 'cancelled', calendarId: 'cal_1' } },
+  { key: 'invoice.paid', label: "Invoice paid", description: 'Eine Rechnung wurde bezahlt (von Hand oder per Stripe).', events: ['invoice.paid'], filters: [], sample: { invoice: { id: 'inv_1', number: 'RE-1001', total_cents: 119000, currency: 'EUR', status: 'paid' } } },
+  { key: 'product.purchased', label: "Product purchased", description: 'Ein Produkt wurde über einen Kauf-Link bezahlt.', events: ['product.purchased'], filters: ['product_id'], sample: { productId: 'prd_1', product: { id: 'prd_1', name: 'Online-Kurs' }, invoiceId: 'inv_1', amount_cents: 19900, currency: 'EUR' } },
+  { key: 'task.completed', label: "Task completed", description: 'Eine Aufgabe wurde als erledigt markiert.', events: ['task.completed'], filters: [], sample: { task: { id: 'tsk_1', title: 'Angebot nachfassen', done: 1, completed_at: '2026-10-04T10:00:00.000Z' } } },
+  { key: 'message.inbound', label: "Message received", description: 'Eine E-Mail, SMS, Chat- oder WhatsApp-Nachricht ist eingegangen.', events: ['message.inbound'], filters: ['channel'], sample: { message: { id: 'msg_1', channel: 'email', subject: 'Anfrage', body: 'Hallo, ich hätte eine Frage …' } } },
+  { key: 'call.missed', label: "Call missed", description: 'Ein eingehender Anruf wurde nicht angenommen.', events: ['call.missed'], filters: [], sample: { callId: 'call_1', direction: 'in', status: 'missed', from: '+4915112345678', to: '+4930123456' } },
+  { key: 'review.received', label: "Review received", description: 'Eine Bewertung kam herein (eigene Anfrage, Google oder eine weitere Plattform wie Trustpilot).', events: ['review.received', 'google_review.received'], filters: [], sample: { rating: 5, comment: 'Super Service!' } },
   { key: 'any', label: 'Jedes Ereignis', description: 'Alle Ereignisse des Sub-Accounts – optional auf eine Liste von Ereignistypen begrenzt.', events: ['*'], filters: ['events'], sample: {} },
 ];
 
@@ -226,42 +226,42 @@ export interface HookAction {
 const WHO: HookField[] = [
   { key: 'contact_id', label: 'Kontakt-ID', type: 'string', help: 'Oder E-Mail/Telefon angeben' },
   { key: 'email', label: 'E-Mail', type: 'string' },
-  { key: 'phone', label: 'Telefon', type: 'string' },
+  { key: 'phone', label: "Phone", type: 'string' },
 ];
 const CONTACT_FIELDS: HookField[] = [
-  { key: 'first_name', label: 'Vorname', type: 'string' },
-  { key: 'last_name', label: 'Nachname', type: 'string' },
-  { key: 'company', label: 'Firma', type: 'string' },
-  { key: 'address', label: 'Adresse', type: 'string' },
+  { key: 'first_name', label: "First name", type: 'string' },
+  { key: 'last_name', label: "Last name", type: 'string' },
+  { key: 'company', label: "Company", type: 'string' },
+  { key: 'address', label: "Address", type: 'string' },
   { key: 'city', label: 'Ort', type: 'string' },
-  { key: 'postal_code', label: 'PLZ', type: 'string' },
-  { key: 'country', label: 'Land', type: 'string' },
+  { key: 'postal_code', label: "Postcode", type: 'string' },
+  { key: 'country', label: "Country", type: 'string' },
   { key: 'website', label: 'Website', type: 'string' },
-  { key: 'source', label: 'Quelle', type: 'string' },
+  { key: 'source', label: "Source", type: 'string' },
   { key: 'tags', label: 'Tags', type: 'array', help: 'Liste oder durch Komma getrennt' },
-  { key: 'custom', label: 'Eigene Felder', type: 'object', help: 'Objekt { feld_schluessel: wert }' },
+  { key: 'custom', label: "Custom fields", type: 'object', help: 'Objekt { feld_schluessel: wert }' },
 ];
 
 export const HOOK_ACTIONS: HookAction[] = [
   { key: 'create_contact', label: 'Kontakt anlegen oder aktualisieren', description: 'Legt einen Kontakt an; gibt es E-Mail oder Telefon schon, wird er aktualisiert.', fields: [WHO[1], WHO[2], ...CONTACT_FIELDS] },
   { key: 'update_contact', label: 'Kontakt aktualisieren', description: 'Ändert einen bestehenden Kontakt (per ID, E-Mail oder Telefon gefunden).', fields: [...WHO, { key: 'new_email', label: 'Neue E-Mail', type: 'string' }, ...CONTACT_FIELDS] },
-  { key: 'add_tag', label: 'Tag hinzufügen', description: 'Fügt Tags hinzu; ein unbekannter Kontakt mit E-Mail wird angelegt.', fields: [...WHO, { key: 'tags', label: 'Tags', type: 'array', required: true }] },
-  { key: 'remove_tag', label: 'Tag entfernen', description: 'Entfernt Tags von einem Kontakt.', fields: [...WHO, { key: 'tags', label: 'Tags', type: 'array', required: true }] },
+  { key: 'add_tag', label: "Add tag", description: 'Fügt Tags hinzu; ein unbekannter Kontakt mit E-Mail wird angelegt.', fields: [...WHO, { key: 'tags', label: 'Tags', type: 'array', required: true }] },
+  { key: 'remove_tag', label: "Remove tag", description: 'Entfernt Tags von einem Kontakt.', fields: [...WHO, { key: 'tags', label: 'Tags', type: 'array', required: true }] },
   {
     key: 'create_opportunity',
-    label: 'Opportunity anlegen',
+    label: "Create opportunity",
     description: 'Legt einen Deal an; Pipeline und Stufe per ID oder Name (Standard: erste Pipeline, erste Stufe).',
-    fields: [...WHO, { key: 'first_name', label: 'Vorname (falls neu)', type: 'string' }, { key: 'last_name', label: 'Nachname (falls neu)', type: 'string' }, { key: 'pipeline', label: 'Pipeline (ID oder Name)', type: 'string' }, { key: 'stage', label: 'Stufe (ID oder Name)', type: 'string' }, { key: 'name', label: 'Name', type: 'string' }, { key: 'value', label: 'Wert', type: 'number' }, { key: 'currency', label: 'Währung (EUR, USD …)', type: 'string' }, { key: 'expected_close_date', label: 'Erwarteter Abschluss (JJJJ-MM-TT)', type: 'string' }, { key: 'status', label: 'Status', type: 'string', choices: ['open', 'won', 'lost', 'abandoned'] }, { key: 'lost_reason', label: 'Verlustgrund (Pflicht bei lost)', type: 'string' }],
+    fields: [...WHO, { key: 'first_name', label: 'Vorname (falls neu)', type: 'string' }, { key: 'last_name', label: 'Nachname (falls neu)', type: 'string' }, { key: 'pipeline', label: 'Pipeline (ID oder Name)', type: 'string' }, { key: 'stage', label: 'Stufe (ID oder Name)', type: 'string' }, { key: 'name', label: 'Name', type: 'string' }, { key: 'value', label: "Value", type: 'number' }, { key: 'currency', label: 'Währung (EUR, USD …)', type: 'string' }, { key: 'expected_close_date', label: 'Erwarteter Abschluss (JJJJ-MM-TT)', type: 'string' }, { key: 'status', label: 'Status', type: 'string', choices: ['open', 'won', 'lost', 'abandoned'] }, { key: 'lost_reason', label: 'Verlustgrund (Pflicht bei lost)', type: 'string' }],
   },
-  { key: 'move_stage', label: 'Opportunity verschieben', description: 'Setzt Stufe und/oder Status eines Deals; bei „lost“ ist der Verlustgrund Pflicht.', fields: [{ key: 'opportunity_id', label: 'Opportunity-ID', type: 'string', required: true }, { key: 'stage', label: 'Stufe (ID oder Name)', type: 'string' }, { key: 'status', label: 'Status', type: 'string', choices: ['open', 'won', 'lost', 'abandoned'] }, { key: 'lost_reason', label: 'Verlustgrund (Pflicht bei lost)', type: 'string' }, { key: 'expected_close_date', label: 'Erwarteter Abschluss (JJJJ-MM-TT)', type: 'string' }] },
-  { key: 'create_task', label: 'Aufgabe anlegen', description: 'Legt eine Aufgabe an, optional für einen Kontakt.', fields: [...WHO, { key: 'title', label: 'Titel', type: 'string', required: true }, { key: 'description', label: 'Beschreibung', type: 'text' }, { key: 'due_at', label: 'Fällig am', type: 'datetime' }] },
-  { key: 'add_note', label: 'Notiz hinzufügen', description: 'Hängt eine Notiz an einen Kontakt; ein unbekannter Kontakt mit E-Mail wird angelegt.', fields: [...WHO, { key: 'body', label: 'Notiz', type: 'text', required: true }] },
-  { key: 'send_message', label: 'Nachricht senden', description: 'Schickt eine E-Mail, SMS, Chat- oder WhatsApp-Nachricht an einen Kontakt.', fields: [...WHO, { key: 'channel', label: 'Kanal', type: 'string', choices: ['email', 'sms', 'chat', 'whatsapp', 'messenger', 'instagram'] }, { key: 'subject', label: 'Betreff (E-Mail)', type: 'string' }, { key: 'body', label: 'Text', type: 'text', required: true }] },
+  { key: 'move_stage', label: "Move opportunity", description: 'Setzt Stufe und/oder Status eines Deals; bei „lost“ ist der Verlustgrund Pflicht.', fields: [{ key: 'opportunity_id', label: 'Opportunity-ID', type: 'string', required: true }, { key: 'stage', label: 'Stufe (ID oder Name)', type: 'string' }, { key: 'status', label: 'Status', type: 'string', choices: ['open', 'won', 'lost', 'abandoned'] }, { key: 'lost_reason', label: 'Verlustgrund (Pflicht bei lost)', type: 'string' }, { key: 'expected_close_date', label: 'Erwarteter Abschluss (JJJJ-MM-TT)', type: 'string' }] },
+  { key: 'create_task', label: 'Aufgabe anlegen', description: 'Legt eine Aufgabe an, optional für einen Kontakt.', fields: [...WHO, { key: 'title', label: "Title", type: 'string', required: true }, { key: 'description', label: "Description", type: 'text' }, { key: 'due_at', label: "Due on", type: 'datetime' }] },
+  { key: 'add_note', label: "Add note", description: 'Hängt eine Notiz an einen Kontakt; ein unbekannter Kontakt mit E-Mail wird angelegt.', fields: [...WHO, { key: 'body', label: "Note", type: 'text', required: true }] },
+  { key: 'send_message', label: 'Nachricht senden', description: 'Schickt eine E-Mail, SMS, Chat- oder WhatsApp-Nachricht an einen Kontakt.', fields: [...WHO, { key: 'channel', label: "Channel", type: 'string', choices: ['email', 'sms', 'chat', 'whatsapp', 'messenger', 'instagram'] }, { key: 'subject', label: 'Betreff (E-Mail)', type: 'string' }, { key: 'body', label: 'Text', type: 'text', required: true }] },
   {
     key: 'create_invoice_draft',
-    label: 'Rechnungsentwurf anlegen',
+    label: "Create draft invoice",
     description: 'Legt eine Rechnung als Entwurf an (wird nicht verschickt).',
-    fields: [...WHO, { key: 'title', label: 'Titel', type: 'string' }, { key: 'items', label: 'Positionen', type: 'array', required: true, help: '[{ "name": "Beratung", "qty": 2, "price": 120 }] – price in €, alternativ price_cents' }, { key: 'due_at', label: 'Fällig am', type: 'datetime' }, { key: 'notes', label: 'Hinweise', type: 'text' }, { key: 'currency', label: 'Währung', type: 'string' }],
+    fields: [...WHO, { key: 'title', label: "Title", type: 'string' }, { key: 'items', label: 'Positionen', type: 'array', required: true, help: '[{ "name": "Beratung", "qty": 2, "price": 120 }] – price in €, alternativ price_cents' }, { key: 'due_at', label: "Due on", type: 'datetime' }, { key: 'notes', label: "Notes", type: 'text' }, { key: 'currency', label: "Currency", type: 'string' }],
   },
 ];
 
@@ -288,7 +288,7 @@ export function invoiceItems(v: unknown): { name: string; description: string; q
   return list.slice(0, 200).map((it: any) => {
     const cents = it?.price_cents !== undefined ? Number(it.price_cents) : Math.round(Number(String(it?.price ?? 0).replace(',', '.')) * 100);
     return {
-      name: String(it?.name ?? it?.title ?? 'Position'),
+      name: String(it?.name ?? it?.title ?? "Item"),
       description: String(it?.description ?? ''),
       qty: Number(it?.qty ?? it?.quantity ?? 1) || 1,
       price_cents: Number.isFinite(cents) ? Math.round(cents) : 0,

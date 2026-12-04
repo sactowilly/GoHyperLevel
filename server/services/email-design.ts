@@ -43,5 +43,5 @@ export function assertCampaignDesign(design: unknown, vars: Record<string, unkno
   if (error) throw bad(error.text);
   // {{location.address}} must actually resolve to something.
   const footer = d.sections.flatMap((s) => s.columns.flatMap((c) => c.blocks)).find((b) => b.type === 'footer');
-  if (footer && !render(String(footer.props.address), vars).trim()) throw bad('Im Footer fehlt die Firmenadresse – unter Einstellungen → Firma eintragen oder im Footer-Block angeben');
+  if (footer && !render(String(footer.props.address), vars).trim()) throw bad("The company address is missing in the footer; enter it under Settings → Company or in the footer block");
 }

@@ -47,7 +47,7 @@ export function readTheme(): XrTheme {
 export default function XrViewer({ kind, id, name, onClose }: { kind: 'board' | 'canvas'; id: string; name: string; onClose: () => void }) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const runtime = useRef<Runtime | null>(null);
-  const [status, setStatus] = useState('Lädt …');
+  const [status, setStatus] = useState("Loading …");
   const [error, setError] = useState('');
   const [support, setSupport] = useState<XrSupport>({ vr: false, ar: false });
   const [inSession, setInSession] = useState(false);
@@ -143,10 +143,10 @@ export default function XrViewer({ kind, id, name, onClose }: { kind: 'board' | 
             </button>
           )}
           <button type="button" className="btn secondary" onClick={() => runtime.current?.orbit.reset()}>
-            <Icon name="reset" size={16} /> Ansicht
+            <Icon name="reset" size={16} /> View
           </button>
         </div>
-        <button type="button" className="icon-btn xr-close" onClick={onClose} aria-label="Schließen">
+        <button type="button" className="icon-btn xr-close" onClick={onClose} aria-label="Close">
           ✕
         </button>
       </header>

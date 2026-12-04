@@ -176,9 +176,9 @@ export const dunningInvoicesModule: Module = {
 
     /** Sends a notice (e-mail, optionally SMS), checking once more that the invoice is still open and not on hold. */
     async function send(n: Notice, by: string): Promise<Notice> {
-      if (sending.has(n.id)) throw new HttpError(409, 'Diese Mahnung wird gerade gesendet');
+      if (sending.has(n.id)) throw new HttpError(409, "This reminder is being sent right now");
       const cur = db.get<{ status: string }>('SELECT status FROM dunning_notices WHERE id = ?', n.id);
-      if (cur && cur.status !== 'pending' && cur.status !== 'failed') throw new HttpError(409, 'Diese Mahnung wurde schon bearbeitet');
+      if (cur && cur.status !== 'pending' && cur.status !== 'failed') throw new HttpError(409, "This reminder has already been handled");
       sending.add(n.id);
       try {
         return await sendNotice(n, by);
@@ -197,7 +197,7 @@ export const dunningInvoicesModule: Module = {
       if (!unpaid(inv)) return cancel('Rechnung ist nicht offen');
       if (holdOf(inv.id)) return cancel('Mahnstopp gesetzt');
       const contact = n.contact_id ? getContact(app, n.location_id, n.contact_id) : undefined;
-      if (!contact) return cancel('Kontakt fehlt');
+      if (!contact) return cancel("Contact is missing");
       const s = settings(n.location_id).inv;
       const index = Math.max(0, s.levels.findIndex((l) => l.key === n.level_key));
       const { level, a, deadline } = compose(inv, contact, s, index);
@@ -300,7 +300,7 @@ export const dunningInvoicesModule: Module = {
         if (exists) continue;
         const n = create(loc, c.invoice, c.index, o.force ? 'manual' : 'auto');
         created.push({ id: n.id, invoice_id: n.invoice_id, number: c.invoice.number, label: n.label });
-        auditLog(app, undefined, loc, 'dunning.notice_created', `${n.label} zu ${c.invoice.number} angelegt (${mode === 'auto' ? 'Versand' : 'zur Freigabe'})`, n.id, o.by);
+        auditLog(app, undefined, loc, 'dunning.notice_created', `${n.label} zu ${c.invoice.number} angelegt (${mode === 'auto' ? 'Versand' : "awaiting approval"})`, n.id, o.by);
         if (mode === 'auto') {
           const r = await send(n, o.by ?? 'Automatik');
           sent.push({ id: r.id, number: c.invoice.number, label: r.label, status: r.status });
@@ -367,12 +367,12 @@ export const dunningInvoicesModule: Module = {
     });
     const mustNotice = (ctx: Ctx) => {
       const n = db.get<Notice>('SELECT * FROM dunning_notices WHERE id = ? AND location_id = ?', ctx.params.id, ctx.locationId);
-      if (!n) throw notFound('Mahnung nicht gefunden');
+      if (!n) throw notFound("Payment reminder not found");
       return n;
     };
     router.patch('/api/dunning/notices/:id', 'location', (ctx) => {
       const n = mustNotice(ctx);
-      if (n.status !== 'pending') throw bad('Nur Entwürfe lassen sich ändern');
+      if (n.status !== 'pending') throw bad("Only drafts can be changed");
       const subject = clip(ctx.body?.subject, 300) || n.subject;
       const body = String(ctx.body?.body ?? n.body).slice(0, 10_000);
       db.run('UPDATE dunning_notices SET subject = ?, body = ?, edited = 1 WHERE id = ?', subject, body, n.id);
@@ -380,22 +380,22 @@ export const dunningInvoicesModule: Module = {
     });
     router.post('/api/dunning/notices/:id/send', 'location', async (ctx) => {
       const n = mustNotice(ctx);
-      if (n.status !== 'pending' && n.status !== 'failed') throw bad('Diese Mahnung wurde schon bearbeitet');
+      if (n.status !== 'pending' && n.status !== 'failed') throw bad("This reminder has already been handled");
       const r = await send(n, ctx.user?.name ?? 'API');
-      if (r.status === 'canceled' || r.status === 'failed') throw bad(`Nicht gesendet: ${r.error}`);
+      if (r.status === 'canceled' || r.status === 'failed') throw bad(`Not sent: ${r.error}`);
       return noticeOut(r);
     });
     router.post('/api/dunning/notices/:id/resend', 'location', async (ctx) => {
       const n = mustNotice(ctx);
-      if (n.status !== 'sent') throw bad('Nur gesendete Mahnungen lassen sich erneut senden');
+      if (n.status !== 'sent') throw bad("Only sent reminders can be sent again");
       db.run(`UPDATE dunning_notices SET status = 'pending' WHERE id = ?`, n.id);
       const r = await send({ ...n, status: 'pending' }, ctx.user?.name ?? 'API');
-      if (r.status !== 'sent') throw bad(`Nicht gesendet: ${r.error}`);
+      if (r.status !== 'sent') throw bad(`Not sent: ${r.error}`);
       return noticeOut(r);
     });
     router.post('/api/dunning/notices/:id/dismiss', 'location', (ctx) => {
       const n = mustNotice(ctx);
-      if (n.status !== 'pending' && n.status !== 'failed') throw bad('Diese Mahnung wurde schon bearbeitet');
+      if (n.status !== 'pending' && n.status !== 'failed') throw bad("This reminder has already been handled");
       db.run(`UPDATE dunning_notices SET status = 'dismissed', decided_by = ? WHERE id = ?`, ctx.user?.name ?? 'API', n.id);
       return noticeOut(db.get('SELECT * FROM dunning_notices WHERE id = ?', n.id));
     });
@@ -405,12 +405,12 @@ export const dunningInvoicesModule: Module = {
     });
     router.post('/api/dunning/run', 'location', async (ctx) => {
       const invoiceId = clip(ctx.body?.invoice_id, 40) || undefined;
-      if (invoiceId && !invoiceOf(ctx.locationId, invoiceId)) throw notFound('Rechnung nicht gefunden');
+      if (invoiceId && !invoiceOf(ctx.locationId, invoiceId)) throw notFound("Invoice not found");
       return run(ctx.locationId, { dry: !!ctx.body?.dry_run, invoiceId, force: !!invoiceId, by: ctx.user?.name ?? (ctx.viaApiKey ? 'API' : 'MCP') });
     });
     router.get('/api/dunning/preview', 'location', (ctx) => {
       const inv = invoiceOf(ctx.locationId, String(ctx.query.get('invoice_id') ?? ''));
-      if (!inv) throw notFound('Rechnung nicht gefunden');
+      if (!inv) throw notFound("Invoice not found");
       const s = settings(ctx.locationId).inv;
       const contact = inv.contact_id ? getContact(app, ctx.locationId, inv.contact_id) : undefined;
       const lv = Math.min(s.levels.length, Math.max(1, Math.round(Number(ctx.query.get('level')) || 1))) - 1;
@@ -433,7 +433,7 @@ export const dunningInvoicesModule: Module = {
         return {
           id: inv.id, number: inv.number, title: inv.title, total_cents: inv.total_cents, currency: inv.currency, due_at: inv.due_at, days_overdue: daysOverdue(inv.due_at, new Date(), tzOf(ctx.locationId)), url: `${app.baseUrl()}/i/${inv.public_token}`,
           contact: { id: inv.contact_id, name: [inv.first_name, inv.last_name].filter(Boolean).join(' ') || inv.email || '', company: inv.company ?? '' },
-          level: last?.level ?? 0, level_label: last ? last.label : 'noch keine', last_status: last?.status ?? null, last_sent_at: last?.sent_at ?? null,
+          level: last?.level ?? 0, level_label: last ? last.label : "none yet", last_status: last?.status ?? null, last_sent_at: last?.sent_at ?? null,
           next_label: (last?.level ?? 0) >= s.levels.length ? null : s.levels[nextIdx].label, next_total_cents: a.total_cents, held: !!holdOf(inv.id),
         };
       });
@@ -441,20 +441,20 @@ export const dunningInvoicesModule: Module = {
     /** The team writes the next notice for one invoice now: sent at once or put in the approval list. */
     router.post('/api/dunning/invoices/:id/notice', 'location', async (ctx) => {
       const inv = invoiceOf(ctx.locationId, ctx.params.id);
-      if (!inv) throw notFound('Rechnung nicht gefunden');
-      if (!unpaid(inv)) throw bad('Die Rechnung ist nicht offen');
-      if (holdOf(inv.id)) throw bad('Für diese Rechnung gilt ein Mahnstopp');
-      if (!inv.contact_id) throw bad('Die Rechnung hat keinen Kontakt');
+      if (!inv) throw notFound("Invoice not found");
+      if (!unpaid(inv)) throw bad("The invoice is not open");
+      if (holdOf(inv.id)) throw bad("Reminders are stopped for this invoice");
+      if (!inv.contact_id) throw bad("The invoice has no contact");
       const last = lastNotice(inv.id);
-      if (last?.status === 'pending') throw bad('Eine Mahnung zu dieser Rechnung wartet schon auf Freigabe');
-      if ((last?.level ?? 0) >= settings(ctx.locationId).inv.levels.length) throw bad('Alle Mahnstufen sind schon durch');
+      if (last?.status === 'pending') throw bad("A reminder for this invoice is already waiting for approval");
+      if ((last?.level ?? 0) >= settings(ctx.locationId).inv.levels.length) throw bad("All reminder levels have been used");
       const r = await run(ctx.locationId, { invoiceId: inv.id, force: true, send: ctx.body?.send === false ? 'draft' : 'now', by: ctx.user?.name ?? 'API' });
-      if (!r.created.length) throw bad('Es ist noch keine Mahnung nötig');
+      if (!r.created.length) throw bad("No reminder is needed yet");
       return r;
     });
     router.post('/api/dunning/invoices/:id/hold', 'location', (ctx) => {
       const inv = invoiceOf(ctx.locationId, ctx.params.id);
-      if (!inv) throw notFound('Rechnung nicht gefunden');
+      if (!inv) throw notFound("Invoice not found");
       const on = ctx.body?.on !== false;
       db.run('DELETE FROM dunning_holds WHERE invoice_id = ?', inv.id);
       if (on) db.insert('dunning_holds', { invoice_id: inv.id, location_id: ctx.locationId, reason: clip(ctx.body?.reason, 200), created_at: now(), user_id: ctx.user?.id ?? null });
@@ -474,7 +474,7 @@ export const dunningInvoicesModule: Module = {
     registerTriggers(app, [
       {
         type: 'invoice.dunning_sent',
-        label: 'Mahnung zu Rechnung versendet',
+        label: "Dunning notice for invoice sent",
         category: 'payments',
         summary: 'Eine Zahlungserinnerung oder Mahnung zu einer überfälligen Rechnung wurde verschickt.',
         doc: 'Filter: Mahnstufe (Name). {{event.label}}, {{event.level}}, {{event.total_cents}} (Forderung inkl. Gebühren und Zinsen), {{event.deadline_at}} und {{event.invoice.number}} stehen bereit – z. B. für eine Aufgabe „Anrufen“ nach der 2. Mahnung.',
@@ -488,7 +488,7 @@ export const dunningInvoicesModule: Module = {
       {
         meta: {
           type: 'invoice_dunning_send',
-          label: 'Mahnung zur Rechnung senden',
+          label: "Send dunning notice for invoice",
           category: 'payments',
           icon: 'invoice',
           summary: 'Legt die nächste Mahnstufe für eine überfällige Rechnung an und sendet sie – oder legt sie zur Freigabe ab.',
@@ -502,9 +502,9 @@ export const dunningInvoicesModule: Module = {
         },
         run: async (run, step, vars) => {
           const invoiceId = fill(step.invoice_id || '{{event.invoice.id}}', vars).trim();
-          if (!invoiceId) throw new Error('Keine Rechnung im Ereignis – bitte „Rechnung“ ausfüllen');
+          if (!invoiceId) throw new Error("No invoice in the event; please fill in “Invoice”");
           const inv = invoiceOf(run.location_id, invoiceId);
-          if (!inv) throw new Error('Rechnung nicht gefunden');
+          if (!inv) throw new Error("Invoice not found");
           if (!unpaid(inv)) return `Rechnung ${inv.number} ist nicht offen – keine Mahnung`;
           if (holdOf(inv.id)) return `Mahnstopp bei ${inv.number}`;
           const last = lastNotice(inv.id);
@@ -512,10 +512,10 @@ export const dunningInvoicesModule: Module = {
           if ((last?.level ?? 0) >= s.levels.length) return `Alle Mahnstufen für ${inv.number} sind schon durch`;
           if (last?.status === 'pending') return `Eine Mahnung zu ${inv.number} wartet schon auf Freigabe`;
           const n = create(run.location_id, inv, last?.level ?? 0, 'workflow');
-          auditLog(app, undefined, run.location_id, 'dunning.notice_created', `${n.label} zu ${inv.number} angelegt (Workflow)`, n.id, 'Workflow');
+          auditLog(app, undefined, run.location_id, 'dunning.notice_created', `${n.label} zu ${inv.number} angelegt (Workflow)`, n.id, "workflow");
           if (step.mode === 'draft') return { result: `${n.label} zur Freigabe abgelegt`, vars: { dunning_level: n.level } };
-          const r = await send(n, 'Workflow');
-          if (r.status !== 'sent') throw new Error(r.error || 'Nicht gesendet');
+          const r = await send(n, "workflow");
+          if (r.status !== 'sent') throw new Error(r.error || "Not sent");
           return { result: `${r.label} gesendet`, vars: { dunning_level: r.level } };
         },
       },

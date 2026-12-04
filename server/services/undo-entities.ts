@@ -20,7 +20,7 @@ const json = <T>(v: unknown, fallback: T): T => {
     return fallback;
   }
 };
-const fullName = (c: Row | undefined) => (c ? [c.first_name, c.last_name].filter(Boolean).join(' ') || c.email || c.phone || 'Unbekannt' : '');
+const fullName = (c: Row | undefined) => (c ? [c.first_name, c.last_name].filter(Boolean).join(' ') || c.email || c.phone || "Unknown" : '');
 const lookup = (app: App, sql: string, id: unknown): string => (id ? String(app.db.get<{ n: string }>(sql, id as string)?.n ?? '') || '–' : '–');
 const userName = (app: App) => (v: unknown) => lookup(app, 'SELECT name AS n FROM users WHERE id = ?', v);
 const contactNameOf = (app: App) => (v: unknown) => (v ? fullName(app.db.get('SELECT first_name, last_name, email, phone FROM contacts WHERE id = ?', v as string)) || '–' : '–');
@@ -51,7 +51,7 @@ export function registerUndoEntities(app: App) {
   const named = (name: string, entity: ReturnType<typeof tableEntity>) => undo.register(name, entity);
 
   // --- tasks (the core list and the project planner share the table) -------------------------------------------------
-  const PRIORITIES = ['Keine', 'Niedrig', 'Normal', 'Hoch', 'Dringend'];
+  const PRIORITIES = ["None", "Low", 'Normal', 'Hoch', "Urgent"];
   const spawnedBy = (taskId: string): string[] =>
     db
       .all<{ data: string }>(`SELECT data FROM pm_activity WHERE task_id = ? AND kind = 'recurred' ORDER BY id DESC LIMIT 5`, taskId)
@@ -61,23 +61,23 @@ export function registerUndoEntities(app: App) {
   named(
     'task',
     tableEntity(app, {
-      noun: 'Aufgabe',
-      plural: 'Aufgaben',
+      noun: "Task",
+      plural: "Tasks",
       area: 'contacts',
       table: 'tasks',
       title: (r) => String(r.title),
       volatile: ['updated_at'],
       fields: {
-        title: F('Titel'),
-        description: F('Beschreibung'),
+        title: F("Title"),
+        description: F("Description"),
         done: F('Erledigt', 'bool'),
-        due_at: F('Fällig am', 'date'),
+        due_at: F("Due on", 'date'),
         start_at: F('Start', 'date'),
         assigned_to: F('Zuständig', userName(app)),
         status_id: F('Status', (v) => lookup(app, 'SELECT name AS n FROM pm_statuses WHERE id = ?', v)),
-        priority: F('Priorität', (v) => PRIORITIES[Number(v)] ?? '–'),
-        project_id: F('Projekt', (v) => lookup(app, 'SELECT name AS n FROM pm_projects WHERE id = ?', v)),
-        contact_id: F('Kontakt', contactNameOf(app)),
+        priority: F("Priority", (v) => PRIORITIES[Number(v)] ?? '–'),
+        project_id: F("Project", (v) => lookup(app, 'SELECT name AS n FROM pm_projects WHERE id = ?', v)),
+        contact_id: F("Contact", contactNameOf(app)),
         tags: F('Tags', 'tags'),
         estimate_minutes: F('Schätzung (Min.)'),
       },
@@ -142,30 +142,30 @@ export function registerUndoEntities(app: App) {
   named(
     'contact',
     tableEntity(app, {
-      noun: 'Kontakt',
-      plural: 'Kontakte',
+      noun: "Contact",
+      plural: "Contacts",
       area: 'contacts',
       table: 'contacts',
       title: (r) => fullName(r),
       volatile: ['updated_at', 'last_activity_at'],
       keep: ['updated_at', 'last_activity_at'],
       fields: {
-        first_name: F('Vorname'),
-        last_name: F('Nachname'),
+        first_name: F("First name"),
+        last_name: F("Last name"),
         email: F('E-Mail'),
-        phone: F('Telefon'),
-        company: F('Firma'),
-        address: F('Adresse'),
+        phone: F("Phone"),
+        company: F("Company"),
+        address: F("Address"),
         city: F('Ort'),
-        postal_code: F('PLZ'),
-        country: F('Land'),
+        postal_code: F("Postcode"),
+        country: F("Country"),
         website: F('Website'),
-        source: F('Quelle'),
+        source: F("Source"),
         tags: F('Tags', 'tags'),
-        dnd: F('Nicht stören', 'bool'),
+        dnd: F("Do not disturb", 'bool'),
         assigned_to: F('Zuständig', userName(app)),
-        custom: F('Eigene Felder', 'json'),
-        date_of_birth: F('Geburtstag', 'date'),
+        custom: F("Custom fields", 'json'),
+        date_of_birth: F("Birthday", 'date'),
       },
       verb: (b, a) => {
         if (!a) return 'gelöscht';
@@ -196,15 +196,15 @@ export function registerUndoEntities(app: App) {
       const n = rows.length;
       const tag = clip(ctx.body?.tag, 40);
       const what = ctx.body?.action === 'add_tag' ? `Tag „${tag}“ hinzugefügt` : ctx.body?.action === 'remove_tag' ? `Tag „${tag}“ entfernt` : ctx.body?.action === 'delete' ? 'gelöscht' : ctx.body?.action === 'dnd' ? 'Nicht-stören geändert' : 'geändert';
-      return `${n} ${n === 1 ? 'Kontakt' : 'Kontakte'}: ${what}`;
+      return `${n} ${n === 1 ? "Contact" : "Contacts"}: ${what}`;
     },
   });
 
   named(
     'note',
     tableEntity(app, {
-      noun: 'Notiz',
-      plural: 'Notizen',
+      noun: "Note",
+      plural: "Notes",
       area: 'contacts',
       table: 'notes',
       title: (r) => clip(r.body, 50),
@@ -222,15 +222,15 @@ export function registerUndoEntities(app: App) {
   named(
     'company',
     tableEntity(app, {
-      noun: 'Firma',
-      plural: 'Firmen',
+      noun: "Company",
+      plural: "Companies",
       area: 'contacts',
       table: 'companies',
       title: (r) => String(r.name),
       volatile: ['updated_at'],
       contactCol: null,
       parts: db.get(`SELECT 1 AS x FROM sqlite_master WHERE type = 'table' AND name = 'associations'`) ? companyParts : undefined,
-      fields: { name: F('Name'), domain: F('Domain'), industry: F('Branche'), size: F('Größe'), phone: F('Telefon'), website: F('Website'), address: F('Adresse'), city: F('Ort'), postal_code: F('PLZ'), country: F('Land'), owner_id: F('Verantwortlich', userName(app)), lifecycle_stage: F('Phase'), description: F('Beschreibung'), custom: F('Eigene Felder', 'json') },
+      fields: { name: F('Name'), domain: F('Domain'), industry: F("Industry"), size: F("Size"), phone: F("Phone"), website: F('Website'), address: F("Address"), city: F('Ort'), postal_code: F("Postcode"), country: F("Country"), owner_id: F("Owner", userName(app)), lifecycle_stage: F("Stage"), description: F("Description"), custom: F("Custom fields", 'json') },
     }),
   );
   undo.track({ method: 'PATCH', pattern: '/api/companies/:id', entity: 'company' });
@@ -264,21 +264,21 @@ export function registerUndoEntities(app: App) {
       keep: ['updated_at'],
       fields: {
         name: F('Name'),
-        value: F('Wert', 'money'),
+        value: F("Value", 'money'),
         status: F('Status', (v) => STATUS_TEXT[String(v)] ?? String(v)),
         stage_id: F('Stufe', (v, row) => stageName(row.pipeline_id, v)),
         pipeline_id: F('Pipeline', (v) => lookup(app, 'SELECT name AS n FROM pipelines WHERE id = ?', v)),
         assigned_to: F('Zuständig', userName(app)),
-        source: F('Quelle'),
-        expected_close_date: F('Erwarteter Abschluss'),
+        source: F("Source"),
+        expected_close_date: F("Expected close"),
         lost_reason: F('Verlustgrund'),
-        currency: F('Währung'),
+        currency: F("Currency"),
       },
       verb: (b, a) => {
         if (!a) return 'gelöscht';
         if (!b) return undefined;
         if (b.row.stage_id !== a.row.stage_id) return `→ Stufe „${stageName(a.row.pipeline_id, a.row.stage_id)}“`;
-        if (b.row.status !== a.row.status) return a.row.status === 'won' ? 'als gewonnen markiert' : a.row.status === 'lost' ? 'als verloren markiert' : a.row.status === 'open' ? 'wieder geöffnet' : 'Status geändert';
+        if (b.row.status !== a.row.status) return a.row.status === 'won' ? 'als gewonnen markiert' : a.row.status === 'lost' ? 'als verloren markiert' : a.row.status === 'open' ? 'wieder geöffnet' : "Status changed";
         return undefined;
       },
     }),
@@ -310,22 +310,22 @@ export function registerUndoEntities(app: App) {
   undo.track({ method: 'DELETE', pattern: '/api/pipelines/:id', entity: 'pipeline' });
 
   // --- appointments ------------------------------------------------------------------------------------------------------------------------
-  const APPT_STATUS: Record<string, string> = { confirmed: 'bestätigt', cancelled: 'abgesagt', showed: 'erschienen', noshow: 'nicht erschienen', blocked: 'blockiert' };
+  const APPT_STATUS: Record<string, string> = { confirmed: 'bestätigt', cancelled: 'abgesagt', showed: 'erschienen', noshow: "no-show", blocked: 'blockiert' };
   named(
     'appointment',
     tableEntity(app, {
       noun: 'Termin',
-      plural: 'Termine',
+      plural: "Appointments",
       area: 'calendars',
       table: 'appointments',
       volatile: ['reminder_sent', 'reminders_sent'],
       keep: ['reminder_sent', 'reminders_sent'],
       title: (r) => String(r.title || fullName(db.get('SELECT first_name, last_name, email FROM contacts WHERE id = ?', r.contact_id as string)) || 'Termin'),
-      fields: { title: F('Titel'), start_at: F('Beginn', 'datetime'), end_at: F('Ende', 'datetime'), status: F('Status', (v) => APPT_STATUS[String(v)] ?? String(v)), notes: F('Notizen') },
+      fields: { title: F("Title"), start_at: F("Start", 'datetime'), end_at: F("End", 'datetime'), status: F('Status', (v) => APPT_STATUS[String(v)] ?? String(v)), notes: F("Notes") },
       verb: (b, a) => {
         if (!a) return 'gelöscht';
         if (!b) return undefined;
-        if (b.row.status !== a.row.status) return a.row.status === 'cancelled' ? 'abgesagt' : a.row.status === 'showed' ? 'als erschienen markiert' : a.row.status === 'noshow' ? 'als nicht erschienen markiert' : a.row.status === 'confirmed' ? 'bestätigt' : 'Status geändert';
+        if (b.row.status !== a.row.status) return a.row.status === 'cancelled' ? 'abgesagt' : a.row.status === 'showed' ? 'als erschienen markiert' : a.row.status === 'noshow' ? 'als nicht erschienen markiert' : a.row.status === 'confirmed' ? 'bestätigt' : "Status changed";
         if (b.row.start_at !== a.row.start_at) return 'verschoben';
         return undefined;
       },
@@ -344,14 +344,14 @@ export function registerUndoEntities(app: App) {
   named(
     'conversation',
     tableEntity(app, {
-      noun: 'Konversation',
-      plural: 'Konversationen',
+      noun: "Conversation",
+      plural: "Conversations",
       area: 'conversations',
       table: 'conversations',
       title: (r) => contactNameOf(app)(r.contact_id),
       volatile: ['last_message', 'last_message_at'],
       keep: ['last_message', 'last_message_at'],
-      fields: { starred: F('Markiert', 'bool'), unread: F('Ungelesen', 'bool') },
+      fields: { starred: F("Starred", 'bool'), unread: F("Unread", 'bool') },
       verb: (b, a) => (b && a && b.row.starred !== a.row.starred ? (a.row.starred ? 'markiert' : 'Markierung entfernt') : b && a && !b.row.unread && a.row.unread ? 'als ungelesen markiert' : undefined),
     }),
   );
@@ -361,11 +361,11 @@ export function registerUndoEntities(app: App) {
     'message',
     tableEntity(app, {
       noun: 'Entwurf',
-      plural: 'Entwürfe',
+      plural: "Drafts",
       area: 'conversations',
       table: 'messages',
-      title: (r) => String(r.subject || clip(r.body, 40) || 'Nachricht'),
-      fields: { subject: F('Betreff'), body: F('Text') },
+      title: (r) => String(r.subject || clip(r.body, 40) || "Message"),
+      fields: { subject: F("Subject"), body: F('Text') },
     }),
   );
   // Only drafts can be deleted (the route refuses everything sent), so there is nothing sent to take back.
@@ -382,8 +382,8 @@ export function registerUndoEntities(app: App) {
       title: (r) => `#${r.number} ${clip(r.subject, 50)}`,
       volatile: ['updated_at', 'last_agent_at', 'last_customer_at', 'sla_first_state', 'sla_resolution_state', 'sla_paused_at', 'first_response_warn_at', 'resolution_warn_at', 'csat_due_at'],
       keep: ['updated_at', 'last_agent_at', 'last_customer_at', 'sla_first_state', 'sla_resolution_state', 'sla_paused_at', 'first_response_warn_at', 'resolution_warn_at', 'csat_due_at', 'csat_sent_at', 'csat_score', 'csat_comment', 'csat_at'],
-      fields: { subject: F('Betreff'), status_kind: F('Status'), priority: F('Priorität'), category: F('Kategorie'), owner_id: F('Bearbeiter', userName(app)), due_at: F('Fällig', 'date'), tags: F('Tags', 'tags') },
-      verb: (b, a) => (!a ? 'gelöscht' : b && b.row.status_kind !== a.row.status_kind ? (a.row.status_kind === 'closed' ? 'geschlossen' : a.row.status_kind === 'resolved' ? 'als gelöst markiert' : 'Status geändert') : undefined),
+      fields: { subject: F("Subject"), status_kind: F('Status'), priority: F("Priority"), category: F("Category"), owner_id: F("Assignee", userName(app)), due_at: F("Due", 'date'), tags: F('Tags', 'tags') },
+      verb: (b, a) => (!a ? 'gelöscht' : b && b.row.status_kind !== a.row.status_kind ? (a.row.status_kind === 'closed' ? 'geschlossen' : a.row.status_kind === 'resolved' ? 'als gelöst markiert' : "Status changed") : undefined),
     }),
   );
   undo.track({ method: 'PATCH', pattern: '/api/tickets/:id', entity: 'ticket', action: (b, a) => (b && a && b.row.status_kind !== a.row.status_kind ? 'status' : 'update') });
@@ -394,13 +394,13 @@ export function registerUndoEntities(app: App) {
   named(
     'product',
     tableEntity(app, {
-      noun: 'Produkt',
-      plural: 'Produkte',
+      noun: "Product",
+      plural: "Products",
       area: 'payments',
       table: 'products',
       title: (r) => String(r.name),
       contactCol: null,
-      fields: { name: F('Name'), description: F('Beschreibung'), price_cents: F('Preis', 'money'), tax_rate: F('Steuersatz (%)'), active: F('Aktiv', 'bool'), payment_link: F('Zahlungslink') },
+      fields: { name: F('Name'), description: F("Description"), price_cents: F("Price", 'money'), tax_rate: F('Steuersatz (%)'), active: F("Active", 'bool'), payment_link: F("Payment link") },
     }),
   );
   undo.track({ method: 'PATCH', pattern: '/api/products/:id', entity: 'product' });
@@ -415,7 +415,7 @@ export function registerUndoEntities(app: App) {
       table: 'invoices',
       title: (r) => String(r.title || r.number || 'Entwurf'),
       volatile: ['updated_at'],
-      fields: { title: F('Titel'), items: F('Positionen', count('Positionen')), total_cents: F('Summe', 'money'), notes: F('Notizen'), due_at: F('Fällig am', 'date'), contact_id: F('Kontakt', contactNameOf(app)), payment_link: F('Zahlungslink') },
+      fields: { title: F("Title"), items: F('Positionen', count('Positionen')), total_cents: F("Total", 'money'), notes: F("Notes"), due_at: F("Due on", 'date'), contact_id: F("Contact", contactNameOf(app)), payment_link: F("Payment link") },
     }),
   );
   // Drafts only: once an invoice is sent, paid or void it is a record other systems (and the tax office) may have seen.
@@ -426,14 +426,14 @@ export function registerUndoEntities(app: App) {
   named(
     'form',
     tableEntity(app, {
-      noun: 'Formular',
-      plural: 'Formulare',
+      noun: "Form",
+      plural: "Forms",
       area: 'forms',
       table: 'forms',
       title: (r) => String(r.name),
       contactCol: null,
       volatile: ['updated_at'],
-      fields: { name: F('Name'), fields: F('Felder', count('Felder')), settings: F('Einstellungen', 'json') },
+      fields: { name: F('Name'), fields: F("Fields", count("Fields")), settings: F("Settings", 'json') },
     }),
   );
   undo.track({ method: 'PATCH', pattern: '/api/forms/:id', entity: 'form' });
@@ -449,20 +449,20 @@ export function registerUndoEntities(app: App) {
       title: (r) => String(r.name),
       contactCol: null,
       volatile: ['updated_at'],
-      fields: { name: F('Name'), slug: F('Adresse'), domain: F('Domain'), settings: F('Einstellungen', 'json') },
+      fields: { name: F('Name'), slug: F("Address"), domain: F('Domain'), settings: F("Settings", 'json') },
     }),
   );
   named(
     'funnel_page',
     tableEntity(app, {
-      noun: 'Seite',
-      plural: 'Seiten',
+      noun: "Page",
+      plural: "Pages",
       area: 'funnels',
       table: 'funnel_pages',
       title: (r) => String(r.name),
       contactCol: null,
       volatile: ['updated_at', 'views'],
-      fields: { name: F('Name'), slug: F('Adresse'), blocks: F('Inhalt', count('Blöcke')), seo: F('SEO', 'json') },
+      fields: { name: F('Name'), slug: F("Address"), blocks: F('Inhalt', count("Blocks")), seo: F('SEO', 'json') },
     }),
   );
   undo.track({ method: 'PATCH', pattern: '/api/funnels/:id', entity: 'funnel' });

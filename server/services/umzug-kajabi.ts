@@ -82,18 +82,18 @@ async function describe(h: VendorHttp, parts: PartKey[]) {
   };
   void s;
   if (parts.includes('contacts')) {
-    await total('contacts', 'contacts', 'Kontakte', '/contacts');
+    await total('contacts', 'contacts', "Contacts", '/contacts');
     await total('contacts', 'tags', 'Tags', '/tags');
     fields.push(
       { ref: 'email', label: 'E-Mail', type: 'email', std: 'email', group: 'standard' },
-      { ref: 'first_name', label: 'Vorname', type: 'text', std: 'first_name', group: 'standard' },
-      { ref: 'last_name', label: 'Nachname', type: 'text', std: 'last_name', group: 'standard' },
-      { ref: 'phone_number', label: 'Telefon', type: 'phone', std: 'phone', group: 'standard' },
+      { ref: 'first_name', label: "First name", type: 'text', std: 'first_name', group: 'standard' },
+      { ref: 'last_name', label: "Last name", type: 'text', std: 'last_name', group: 'standard' },
+      { ref: 'phone_number', label: "Phone", type: 'phone', std: 'phone', group: 'standard' },
       { ref: 'business_number', label: 'Telefon (geschäftlich)', type: 'phone', group: 'custom' },
-      { ref: 'address_line_1', label: 'Straße', type: 'text', std: 'address', group: 'standard' },
+      { ref: 'address_line_1', label: "Street", type: 'text', std: 'address', group: 'standard' },
       { ref: 'address_city', label: 'Ort', type: 'text', std: 'city', group: 'standard' },
-      { ref: 'address_zip', label: 'PLZ', type: 'text', std: 'postal_code', group: 'standard' },
-      { ref: 'address_country', label: 'Land', type: 'text', std: 'country', group: 'standard' },
+      { ref: 'address_zip', label: "Postcode", type: 'text', std: 'postal_code', group: 'standard' },
+      { ref: 'address_country', label: "Country", type: 'text', std: 'country', group: 'standard' },
       { ref: 'address_state', label: 'Bundesland', type: 'text', group: 'custom' },
     );
   }
@@ -117,7 +117,7 @@ const steps = (): StepDef[] => [
   },
   {
     id: 'contacts',
-    label: 'Kontakte',
+    label: "Contacts",
     part: 'contacts',
     async *run(ctx): AsyncGenerator<Batch> {
       const tagName = new Map((await everything(ctx.http, '/tags', ctx).catch(() => [])).map((t) => [String(t.id), String(t.attributes?.name ?? t.id)]));
@@ -188,7 +188,7 @@ export const KAJABI: SourceDef = {
   label: 'Kajabi',
   tagline: 'Kontakte mit Tags, Produkte als Kurse, Angebote, Kurszugänge',
   credentials: [
-    { key: 'client_id', label: 'Client-ID', hint: 'Kajabi → Einstellungen → Entwickler (API) → „Create API Key“' },
+    { key: 'client_id', label: "Client ID", hint: 'Kajabi → Einstellungen → Entwickler (API) → „Create API Key“' },
     { key: 'client_secret', label: 'Client-Secret', secret: true },
   ],
   howto: ['In Kajabi: Einstellungen → „API“ bzw. „Entwickler“ → neuen API-Zugang erstellen (Client-ID und Client-Secret).', 'Beides hier eintragen. Der API-Zugang ist nicht in jedem Kajabi-Tarif enthalten – dann nimm die Export-Dateien (Kontakte, Käufe, Kursstruktur).', 'Kajabi liefert keine Lektionen und Videos über die API: Kurse werden angelegt, der Aufbau kommt aus der Kursstruktur-Datei.'],

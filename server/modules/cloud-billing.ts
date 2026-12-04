@@ -75,7 +75,7 @@ export async function reconcileTenant(app: App, t: Tenant, at: Date, s: CloudSet
     if (!t.read_only_since) {
       db.run('UPDATE cloud_tenants SET read_only_since = ?, updated_at = ? WHERE id = ?', since, iso, t.id);
       t = { ...t, read_only_since: since };
-      logCloudEvent(app, t.id, 'read_only', sub.status === 'canceled' ? 'Abo beendet' : 'Konto schreibgeschützt');
+      logCloudEvent(app, t.id, 'read_only', sub.status === 'canceled' ? "Subscription ended" : 'Konto schreibgeschützt');
       void sendCloudMail(app, 'read_only', to, { ...who, reason: sub.status === 'canceled' ? 'Dein Abo ist beendet.' : 'Dein Konto ist schreibgeschützt, weil keine Zahlung eingegangen ist.', link }, { tenantId: t.id, dedupe: `read_only:${since}` });
     }
     const tl = deletionTimeline(since, s);
@@ -105,13 +105,13 @@ export async function reconcileTenant(app: App, t: Tenant, at: Date, s: CloudSet
 export async function changePlan(app: App, t: Tenant, key: PlanKey, intervalIn: Interval | undefined, o: { ctx?: Ctx; operator?: boolean } = {}) {
   const sub = tenantSub(app, t)!;
   const interval: Interval = intervalIn ?? sub.interval;
-  if (readOnlyNow(sub.status) && !o.operator) throw new HttpError(409, 'Das Konto ist schreibgeschützt – bitte zuerst ein Abo abschließen oder die Zahlung erledigen.');
+  if (readOnlyNow(sub.status) && !o.operator) throw new HttpError(409, "The account is read-only; please subscribe or settle the payment first.");
   const s = cloudSettings(app);
   const ent = entitlements(key, s);
   const users = stockCount(app, t.location_id, 'users');
-  if (ent.users !== null && users > ent.users) throw new HttpError(409, `${PLAN_INFO[key].name} ist für ${ent.users} Nutzer – das Konto hat ${users}. Entferne zuerst Nutzer unter Cloud-Konto → Team.`);
+  if (ent.users !== null && users > ent.users) throw new HttpError(409, `${PLAN_INFO[key].name} is for ${ent.users} user(s); the account has ${users}. Remove users first under Cloud account → Team.`);
   const clients = Math.max(0, tenantSummary(app, t).counts.clients);
-  if (!ent.client_accounts && clients > 0) throw new HttpError(409, `${PLAN_INFO[key].name} hat keine Kunden-Accounts – das Konto hat ${clients}. Lösche sie zuerst unter Cloud-Konto → Kunden.`);
+  if (!ent.client_accounts && clients > 0) throw new HttpError(409, `${PLAN_INFO[key].name} has no client accounts; the account has ${clients}. Delete them first under Cloud account → Clients.`);
   const before = tenantPlanKey(app, t);
   if (key === before && interval === sub.interval) return tenantSummary(app, t);
   const plan = planById(app, planIdOf(key))!;
@@ -119,7 +119,7 @@ export async function changePlan(app: App, t: Tenant, key: PlanKey, intervalIn: 
     const price = (await app.services.saasPriceId(plan, interval)) as string;
     let item = sub.stripe_item;
     if (!item) item = (await saasStripe(app, 'GET', `/v1/subscriptions/${encodeURIComponent(sub.stripe_subscription)}`))?.items?.data?.[0]?.id ?? '';
-    if (!item) throw new HttpError(502, 'Stripe-Abo ohne Position – bitte im Stripe-Dashboard prüfen');
+    if (!item) throw new HttpError(502, "Stripe subscription without a line item; please check in the Stripe dashboard");
     const updated = await saasStripe(app, 'POST', `/v1/subscriptions/${encodeURIComponent(sub.stripe_subscription)}`, {
       items: [{ id: item, price }],
       proration_behavior: 'create_prorations',
@@ -264,7 +264,7 @@ export const cloudBillingModule: Module = {
     router.post('/api/cloud/plan', 'user', async (ctx) => {
       const t = requireTenant(app, ctx);
       const b = ctx.body ?? {};
-      if (!isPlanKey(b.plan)) throw bad('Bitte einen Tarif wählen');
+      if (!isPlanKey(b.plan)) throw bad("Please choose a plan");
       return changePlan(app, t, b.plan as PlanKey, b.interval === 'year' ? 'year' : b.interval === 'month' ? 'month' : undefined, { ctx });
     });
 
@@ -273,8 +273,8 @@ export const cloudBillingModule: Module = {
       const t = requireTenant(app, ctx);
       const b = ctx.body ?? {};
       const sub = tenantSub(app, t)!;
-      if (sub.billing === 'stripe' && sub.stripe_subscription && sub.status !== 'canceled') throw bad('Du hast schon ein Abo – ändere den Tarif oder öffne das Kundenportal');
-      if (!stripeKeyOf(app)) throw new HttpError(503, 'Die Online-Bezahlung ist gerade nicht eingerichtet – bitte melde dich beim Anbieter.');
+      if (sub.billing === 'stripe' && sub.stripe_subscription && sub.status !== 'canceled') throw bad("You already have a subscription; change the plan or open the customer portal");
+      if (!stripeKeyOf(app)) throw new HttpError(503, "Online payment is not set up at the moment; please contact the provider.");
       const key: PlanKey = isPlanKey(b.plan) ? b.plan : tenantPlanKey(app, t);
       const interval: Interval = b.interval === 'year' ? 'year' : b.interval === 'month' ? 'month' : sub.interval;
       const s = cloudSettings(app);
@@ -300,7 +300,7 @@ export const cloudBillingModule: Module = {
         ...(s.stripe_tax ? { automatic_tax: { enabled: true } } : {}),
         ...(s.tax_id_collection ? { tax_id_collection: { enabled: true } } : {}),
       });
-      if (!session?.url) throw new HttpError(502, 'Stripe hat keine Bezahlseite geliefert');
+      if (!session?.url) throw new HttpError(502, "Stripe did not return a payment page");
       logCloudEvent(app, t.id, 'checkout_started', PLAN_INFO[key].name);
       return { url: session.url, id: session.id };
     });
@@ -309,7 +309,7 @@ export const cloudBillingModule: Module = {
     router.post('/api/cloud/subscribe/confirm', 'user', async (ctx) => {
       const t = requireTenant(app, ctx);
       const sid = String(ctx.body?.session_id ?? '');
-      if (!/^cs_[A-Za-z0-9_]+$/.test(sid)) throw bad('Ungültige Sitzung');
+      if (!/^cs_[A-Za-z0-9_]+$/.test(sid)) throw bad("Invalid session");
       const session = await saasStripe(app, 'GET', `/v1/checkout/sessions/${encodeURIComponent(sid)}`, { expand: ['subscription'] });
       if (session?.metadata?.cloud_tenant_id !== t.id || session.status !== 'complete') return tenantSummary(app, t);
       const subObj = session.subscription && typeof session.subscription === 'object' ? session.subscription : null;
@@ -328,9 +328,9 @@ export const cloudBillingModule: Module = {
     router.post('/api/cloud/portal', 'user', async (ctx) => {
       const t = requireTenant(app, ctx);
       const sub = tenantSub(app, t)!;
-      if (!sub.stripe_customer) throw bad('Es gibt noch kein Zahlungskonto – schließe zuerst ein Abo ab.');
+      if (!sub.stripe_customer) throw bad("There is no payment account yet; please subscribe first.");
       const r = await saasStripe(app, 'POST', '/v1/billing_portal/sessions', { customer: sub.stripe_customer, return_url: billingLink(app) });
-      if (!r?.url) throw new HttpError(502, 'Stripe hat keinen Portal-Link geliefert');
+      if (!r?.url) throw new HttpError(502, "Stripe did not return a portal link");
       return { url: r.url };
     });
 
@@ -352,7 +352,7 @@ export const cloudBillingModule: Module = {
       const t = requireTenant(app, ctx);
       const b = ctx.body ?? {};
       const sub = tenantSub(app, t)!;
-      if (sub.status === 'canceled') throw bad('Das Abo ist schon beendet');
+      if (sub.status === 'canceled') throw bad("The subscription has already ended");
       const undo = !!b.undo;
       const reason = typeof b.reason === 'string' && b.reason in CANCEL_REASONS ? b.reason : 'other';
       const comment = String(b.comment ?? '').trim().slice(0, 1000);

@@ -158,7 +158,7 @@ export function clickupTask(t: Json, listId: string, fields: CField[]): RPmTask 
     if (v !== undefined) custom[def.field.key] = v;
   }
   const checklists = (Array.isArray(t.checklists) ? t.checklists : []).map((c: Json) => ({
-    title: String(c.name ?? 'Checkliste'),
+    title: String(c.name ?? "Checklist"),
     items: (Array.isArray(c.items) ? c.items : []).flatMap((i: Json) => [{ text: String(i.name ?? ''), done: !!i.resolved }, ...(Array.isArray(i.children) ? i.children : []).map((k: Json) => ({ text: `${String(i.name ?? '')} › ${String(k.name ?? '')}`, done: !!k.resolved }))]).filter((i: { text: string }) => i.text.trim()),
   }));
   const status = t.status?.status ? String(t.status.status) : undefined;

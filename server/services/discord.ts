@@ -30,7 +30,7 @@ export function discordErrorText(status: number, code: number, message: string):
   if (status === 401) return 'Bot-Token ungültig';
   if (code === 50007) return 'Kontakt nimmt keine Direktnachrichten vom Bot an (Datenschutz-Einstellung oder kein gemeinsamer Server)';
   if (code === 50001 || code === 50013) return 'Dem Bot fehlt die Berechtigung für diesen Kanal';
-  if (code === 10003) return 'Kanal nicht gefunden';
+  if (code === 10003) return "Channel not found";
   if (status === 429) return 'Zu viele Anfragen – Discord bittet um eine kurze Pause';
   return `Discord: ${message.slice(0, 200) || `Fehler ${status}`}`;
 }
@@ -115,7 +115,7 @@ export function parseMessage(d: any): DiscordInbound | null {
     const kind: DiscordMedia['kind'] = mime.startsWith('image/') ? 'image' : mime.startsWith('audio/') ? 'audio' : mime.startsWith('video/') ? 'video' : 'document';
     media = { kind, url: String(a.url), mime: mime || undefined, filename: String(a.filename ?? 'datei').slice(0, 120), size: Number(a.size) || undefined };
   }
-  const extra = atts.slice(media ? 1 : 0).map((a) => `📎 ${String(a.filename ?? 'Datei').slice(0, 120)}`);
+  const extra = atts.slice(media ? 1 : 0).map((a) => `📎 ${String(a.filename ?? "File").slice(0, 120)}`);
   let body = String(d.content ?? '').slice(0, TEXT_LIMIT * 2);
   if (!body && media) body = media.kind === 'image' ? '📷 Bild' : media.kind === 'audio' ? '🎤 Audio' : media.kind === 'video' ? '🎬 Video' : `📄 ${media.filename}`;
   if (extra.length) body = [body, ...extra].filter(Boolean).join('\n');

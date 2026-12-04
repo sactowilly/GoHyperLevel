@@ -49,7 +49,7 @@ function tables(app: App, forExport: boolean): Table[] {
 
 /** Which rows of which tables belong to these sub-accounts (SQL conditions on the table itself). */
 export function tenantScopes(app: App, locationIds: string[], forExport = false): Scope[] {
-  if (!locationIds.length || locationIds.some((l) => !SAFE_ID.test(l))) throw new Error('Ungültige Sub-Account-ID');
+  if (!locationIds.length || locationIds.some((l) => !SAFE_ID.test(l))) throw new Error("Invalid sub-account ID");
   const lit = locationIds.map((l) => `'${l}'`).join(', ');
   const all = tables(app, forExport);
   const scope = new Map<string, string>();

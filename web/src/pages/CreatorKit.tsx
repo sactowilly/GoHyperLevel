@@ -103,7 +103,7 @@ export const STATUS: Record<string, [string, 'gray' | 'green' | 'red' | 'blue' |
   failed: ['gescheitert', 'red'],
   recovered: ['wieder bezahlt', 'green'],
   closed: ['geschlossen', 'gray'],
-  pending: ['wartet auf Freigabe', 'yellow'],
+  pending: ["awaiting approval", 'yellow'],
   sent: ['gesendet', 'green'],
   dismissed: ['verworfen', 'gray'],
   queued: ['wartet', 'gray'],
@@ -122,7 +122,7 @@ export function StatusBadge({ status }: { status: string }) {
   return <Badge tone={tone}>{label}</Badge>;
 }
 
-export const ACCESS_LABEL: Record<string, string> = { active: 'Zugang aktiv', paused: 'Zugang pausiert', revoked: 'Zugang entzogen' };
+export const ACCESS_LABEL: Record<string, string> = { active: 'Zugang aktiv', paused: 'Zugang pausiert', revoked: "Access revoked" };
 
 /** Opens a file from an admin route (PDF, hand-in) in a new tab – or saves it under `saveAs`: the request carries the session, a plain link would not. */
 export async function openAuthed(path: string, saveAs?: string) {

@@ -12,117 +12,9 @@ import type { Tour } from './types';
 
 export type HandbookLang = 'de' | 'en';
 
-const SECTIONS: Record<string, string> = {
-  agency: 'Agentur',
-  dashboard: 'Dashboard',
-  boards: 'Boards',
-  reports: 'Berichte',
-  project: 'Projekt',
-  conversations: 'Konversationen',
-  calls: 'Anrufe',
-  calendars: 'Kalender',
-  contacts: 'Kontakte',
-  companies: 'Firmen',
-  objects: 'Objekte',
-  properties: 'Eigenschaften',
-  opportunities: 'Opportunities',
-  tasks: 'Aufgaben',
-  campaigns: 'Kampagnen',
-  workflows: 'Automationen',
-  social: 'Social Planner',
-  attribution: 'Attribution',
-  'lead-scoring': 'Lead-Scoring',
-  webinars: 'Webinare',
-  funnels: 'Funnels & Websites',
-  forms: 'Formulare & Umfragen',
-  courses: 'Kurse',
-  community: 'Community',
-  invoices: 'Rechnungen & Angebote',
-  contracts: 'Verträge',
-  products: 'Produkte',
-  affiliates: 'Affiliates',
-  calc: 'Gewinnrechner',
-  reviews: 'Bewertungen',
-  accounting: 'Buchhaltung',
-  inventory: 'Lager & Einkauf',
-  personal: 'Personal',
-  tickets: 'Tickets',
-  'help-center': 'Wissensdatenbank',
-  surveys: 'Umfragen',
-  apps: 'Apps',
-  settings: 'Einstellungen',
-  academy: 'Akademie',
-};
 
-const TABS: Record<string, string> = {
-  'agency/projects': 'Projekte',
-  'agency/contacts': 'Kontakte',
-  'agency/deals': 'Deals',
-  'agency/tasks': 'Aufgaben',
-  'agency/docs': 'Dokumente',
-  'agency/clients': 'Kunden',
-  'agency/saas': 'SaaS',
-  'agency/snapshots': 'Snapshots',
-  'agency/domains': 'Domains',
-  'agency/branding': 'White-Label',
-  'agency/integrations': 'Integrationen',
-  'agency/api': 'API & MCP',
-  'agency/audit': 'Protokoll',
-  'settings/company': 'Firma',
-  'settings/messaging': 'E-Mail & SMS',
-  'settings/channels': 'Kanäle',
-  'settings/telephony': 'Telefonie',
-  'settings/billing': 'Rechnungen',
-  'settings/stripe': 'Stripe',
-  'settings/reviews': 'Bewertungen',
-  'settings/chat': 'Live-Chat',
-  'settings/ai': 'KI-Assistent',
-  'settings/helpdesk': 'Service',
-  'settings/fields': 'Felder & Tags',
-  'settings/consent': 'Einwilligung & Recht',
-  'settings/api': 'API & Webhooks',
-  'settings/import': 'Import',
-  'settings/team': 'Team',
-  'settings/locations': 'Sub-Accounts',
-  'settings/account': 'Mein Konto',
-  'social/calendar': 'Kalender',
-  'social/stats': 'Statistik',
-  'attribution/report': 'Bericht',
-  'reports/templates': 'Vorlagen',
-  'reports/schedules': 'Zeitpläne',
-  'reports/new': 'Bericht erstellen',
-  'tickets/uebersicht': 'Übersicht',
-  'tickets/auslastung': 'Auslastung',
-  'surveys/csat': 'Zufriedenheit (CSAT)',
-  'surveys/nps': 'Weiterempfehlung (NPS)',
-  'properties/company': 'Firmen',
-  'affiliates/programs': 'Programme',
-  'community/settings': 'Einstellungen',
-  'accounting/receipts': 'Belege',
-  'accounting/entries': 'Buchungen',
-  'accounting/bank': 'Bank',
-  'accounting/reports': 'Auswertungen',
-  'accounting/export': 'Export & Festschreibung',
-  'accounting/settings': 'Einstellungen',
-  'inventory/movements': 'Bewegungen',
-  'inventory/orders': 'Bestellungen',
-  'inventory/counts': 'Inventur',
-  'inventory/valuation': 'Bewertung',
-  'inventory/places': 'Lagerorte',
-  'inventory/settings': 'Einstellungen',
-  'personal/overview': 'Übersicht',
-  'personal/employees': 'Mitarbeiter',
-  'personal/absences': 'Abwesenheiten',
-  'personal/time': 'Arbeitszeit',
-  'personal/checklists': 'Checklisten',
-  'personal/settings': 'Einstellungen',
-  'personal/me': 'Mein Bereich',
-  'academy/handbuch': 'Handbuch',
-  'apps/composio': 'Composio-Apps',
-  'apps/events': 'App-Ereignisse',
-  'apps/ai': 'KI & MCP',
-  'apps/direct': 'Direkt-Verbindungen',
-};
+
+
 
 /** The English names of the areas and tabs, as the English app shows them. */
 const SECTIONS_EN: Record<string, string> = {
@@ -238,8 +130,8 @@ const TABS_EN: Record<string, string> = {
 };
 
 /** „Einstellungen → Telefonie“ (or „Settings → Telephony“) for `settings/telephony`. */
-export function placeLabel(route: string, lang: HandbookLang = 'de'): string {
-  const [sections, tabs] = lang === 'en' ? [SECTIONS_EN, TABS_EN] : [SECTIONS, TABS];
+export function placeLabel(route: string, _lang: HandbookLang = 'en'): string {
+  const [sections, tabs] = [SECTIONS_EN, TABS_EN];
   const [a, b] = route.split('/');
   const first = sections[a] ?? a;
   const tab = b ? (tabs[`${a}/${b}`] ?? null) : null;
@@ -292,7 +184,6 @@ const DOCS_EN: Record<string, string> = {
 
 function docTarget(docs: NonNullable<Tour['docs']>, lang: HandbookLang): string {
   const anchor = docs.anchor ? `#${docs.anchor}` : '';
-  if (lang === 'de') return `${docs.file === 'README' ? '../README.de.md' : `${docs.file}.md`}${anchor}`;
   const mapped = DOCS_EN[`${docs.file}${anchor}`];
   if (mapped) return mapped;
   // German pages (`growth.de`) have their English twin next to them (`growth.md`).
@@ -315,11 +206,14 @@ export function handbookTexts(): string[] {
 }
 
 /** German texts without an English line in handbook.en.ts – they would be printed in German. */
-export const missingTranslations = () => handbookTexts().filter((s) => !Object.prototype.hasOwnProperty.call(HANDBOOK_EN, s));
+export const missingTranslations = () => {
+  const english = new Set(Object.values(HANDBOOK_EN));
+  return handbookTexts().filter((s) => !Object.prototype.hasOwnProperty.call(HANDBOOK_EN, s) && !english.has(s));
+};
 /** Lines of handbook.en.ts whose German text is no longer used. */
 export const unusedTranslations = () => {
   const used = new Set(handbookTexts());
-  return Object.keys(HANDBOOK_EN).filter((k) => !used.has(k));
+  return Object.keys(HANDBOOK_EN).filter((k) => !used.has(k) && !used.has(HANDBOOK_EN[k]));
 };
 
 function chapter(t: Tour, brand: string, lang: HandbookLang): string {
@@ -344,12 +238,14 @@ function chapter(t: Tour, brand: string, lang: HandbookLang): string {
 }
 
 /** German stays as written; English comes from handbook.en.ts (a text without a line falls back to German). */
-const translator = (lang: HandbookLang) => (s: string) => (lang === 'en' ? (HANDBOOK_EN[s] ?? s) : s);
+const translator = (_lang: HandbookLang) => (s: string) => HANDBOOK_EN[s] ?? s;
 
 /** A tour text (title, summary, group, chapter step) in the UI language – what the handbook translates; the rest stays German. */
 export const tourText = (s: string, lang: HandbookLang): string => translator(lang)(s);
 
-export function handbookMarkdown(brand = 'HyperLevel', lang: HandbookLang = 'de'): string {
+export function handbookMarkdown(brand = 'HyperLevel', lang: HandbookLang = 'en'): string {
+  // Keep legacy call signatures and document paths while always publishing the English guide.
+  lang = 'en';
   const w = WORDS[lang];
   const tr = translator(lang);
   const plain = (s: string) => tr(s).replace(/\{brand\}/g, brand).replace(/\s+/g, ' ').trim();
@@ -384,7 +280,6 @@ export function handbookMarkdown(brand = 'HyperLevel', lang: HandbookLang = 'de'
 export const HANDBOOK_FILES: Record<HandbookLang, string> = { en: 'docs/handbook.md', de: 'docs/handbook.de.md' };
 
 /** A file in docs/: the handbook with the language switcher on top (docs/self-hosting.md does the same by hand). */
-export function handbookDoc(lang: HandbookLang, brand = 'HyperLevel'): string {
-  const switcher = lang === 'en' ? '**English** · [Deutsch](handbook.de.md)' : '[English](handbook.md) · **Deutsch**';
-  return `${switcher}\n\n${handbookMarkdown(brand, lang)}`;
+export function handbookDoc(_lang: HandbookLang, brand = 'HyperLevel'): string {
+  return handbookMarkdown(brand, 'en');
 }

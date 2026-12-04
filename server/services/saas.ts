@@ -9,10 +9,10 @@ import { grants, type Permission, PERMISSIONS } from '../core/permissions.js';
 
 /** Countable things a plan can limit. Stock = how many exist now; usage = how many per month. */
 export const LIMITS = {
-  contacts: 'Kontakte',
+  contacts: "Contacts",
   users: 'Nutzer',
-  funnels: 'Funnels & Websites',
-  courses: 'Kurse',
+  funnels: "Funnels & websites",
+  courses: "Courses",
   emails: 'E-Mails pro Monat',
   sms: 'SMS pro Monat',
   ai: 'KI-Aufrufe pro Monat',
@@ -24,7 +24,7 @@ export const STOCK_KEYS = ['contacts', 'users', 'funnels', 'courses'] as const;
 export type StockKey = (typeof STOCK_KEYS)[number];
 
 /** Short unit names for messages ("500 E-Mails", "3 Nutzer"). */
-const UNIT: Record<LimitKey, string> = { contacts: 'Kontakte', users: 'Nutzer', funnels: 'Funnels/Websites', courses: 'Kurse', emails: 'E-Mails', sms: 'SMS', ai: 'KI-Aufrufe' };
+const UNIT: Record<LimitKey, string> = { contacts: "Contacts", users: 'Nutzer', funnels: 'Funnels/Websites', courses: "Courses", emails: 'E-Mails', sms: 'SMS', ai: 'KI-Aufrufe' };
 
 /** Areas that are always on: the customer must always reach "Abo & Rechnung". */
 export const ALWAYS_ON: Permission[] = ['settings'];
@@ -85,13 +85,13 @@ export interface Subscription {
 const money = (v: unknown, field: string): number => {
   if (v === undefined || v === null || v === '') return 0;
   const n = Math.round(Number(String(v).replace(',', '.')) * 100);
-  if (!Number.isFinite(n) || n < 0 || n > 100_000_00) throw new Error(`${field}: bitte einen Betrag zwischen 0 und 100.000 angeben`);
+  if (!Number.isFinite(n) || n < 0 || n > 100_000_00) throw new Error(`${field}: please give an amount between 0 and 100,000`);
   return n;
 };
 const count = (v: unknown, field: string): number | null => {
   if (v === undefined || v === null || v === '') return null;
   const n = Number(v);
-  if (!Number.isInteger(n) || n < 0 || n > 100_000_000) throw new Error(`${field}: bitte eine ganze Zahl ab 0 (leer = unbegrenzt)`);
+  if (!Number.isInteger(n) || n < 0 || n > 100_000_000) throw new Error(`${field}: please give a whole number from 0 (empty = unlimited)`);
   return n;
 };
 
@@ -101,28 +101,28 @@ const count = (v: unknown, field: string): number | null => {
  */
 export function cleanPlan(b: any, cur?: Partial<Plan>): Omit<Plan, 'id' | 'stripe_product_id' | 'stripe_price_month' | 'stripe_price_year' | 'sync_error'> {
   const name = String(b.name ?? cur?.name ?? '').trim();
-  if (!name) throw new Error('Name des Tarifs fehlt');
-  if (name.length > 80) throw new Error('Name ist zu lang');
+  if (!name) throw new Error("Plan name is missing");
+  if (name.length > 80) throw new Error("The name is too long");
   const pick = (k: 'month' | 'year') => {
     if (b[`price_${k}_cents`] !== undefined) {
       const n = Number(b[`price_${k}_cents`]);
-      if (!Number.isInteger(n) || n < 0 || n > 100_000_00) throw new Error('Preis ungültig');
+      if (!Number.isInteger(n) || n < 0 || n > 100_000_00) throw new Error("Invalid price");
       return n;
     }
-    if (b[`price_${k}`] !== undefined) return money(b[`price_${k}`], k === 'month' ? 'Preis pro Monat' : 'Preis pro Jahr');
+    if (b[`price_${k}`] !== undefined) return money(b[`price_${k}`], k === 'month' ? "Price per month" : "Price per year");
     return cur?.[`price_${k}_cents`] ?? 0;
   };
   const trial = b.trial_days !== undefined ? Number(b.trial_days || 0) : (cur?.trial_days ?? 0);
-  if (!Number.isInteger(trial) || trial < 0 || trial > 365) throw new Error('Testphase: 0 bis 365 Tage');
+  if (!Number.isInteger(trial) || trial < 0 || trial > 365) throw new Error("Trial: 0 to 365 days");
   let features: Permission[] = cur?.features ?? (Object.keys(PERMISSIONS) as Permission[]);
   if (b.features !== undefined) {
-    if (!Array.isArray(b.features)) throw new Error('Bereiche als Liste');
+    if (!Array.isArray(b.features)) throw new Error("Ranges as a list");
     features = b.features.map(String).filter((p: string): p is Permission => p in PERMISSIONS);
   }
   for (const p of ALWAYS_ON) if (!features.includes(p)) features.push(p);
   const limits: Plan['limits'] = { ...(cur?.limits ?? {}) };
   if (b.limits !== undefined) {
-    if (!b.limits || typeof b.limits !== 'object') throw new Error('Limits als Objekt');
+    if (!b.limits || typeof b.limits !== 'object') throw new Error("Limits as an object");
     for (const k of Object.keys(LIMITS) as LimitKey[]) if (k in b.limits) limits[k] = count(b.limits[k], LIMITS[k]);
   }
   const overage: Plan['overage'] = { ...(cur?.overage ?? {}) };
@@ -132,10 +132,10 @@ export function cleanPlan(b: any, cur?: Partial<Plan>): Omit<Plan, 'id' | 'strip
   let markup = cur?.markup_percent ?? null;
   if (b.markup_percent !== undefined) {
     markup = b.markup_percent === null || b.markup_percent === '' ? null : Number(b.markup_percent);
-    if (markup !== null && (!Number.isFinite(markup) || markup < 0 || markup > 1000)) throw new Error('Aufschlag: 0 bis 1000 %');
+    if (markup !== null && (!Number.isFinite(markup) || markup < 0 || markup > 1000)) throw new Error("Markup: 0 to 1000 %");
   }
   const currency = String(b.currency ?? cur?.currency ?? 'EUR').toUpperCase();
-  if (!/^[A-Z]{3}$/.test(currency)) throw new Error('Währung als ISO-Code, z. B. EUR');
+  if (!/^[A-Z]{3}$/.test(currency)) throw new Error("Currency as an ISO code, e.g. GBP");
   const price_month_cents = pick('month');
   const price_year_cents = pick('year');
   return {

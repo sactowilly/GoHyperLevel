@@ -110,11 +110,11 @@ export class Bridge {
     try {
       size = JSON.stringify(input).length;
     } catch {
-      throw bad('Die Eingabe ist kein gültiges JSON.');
+      throw bad("The input is not valid JSON.");
     }
-    if (size > MAX_ARGS_BYTES) throw bad('Die Eingabe ist zu groß.');
+    if (size > MAX_ARGS_BYTES) throw bad("The input is too large.");
     // The user's own rights: a client login without "Kontakte" cannot read contacts through a plugin either.
-    if (def.scope && !userMayScope(user, def.scope)) throw new HttpError(403, `Dir fehlt das Recht „${SCOPES[def.scope]?.area}“ für diese Funktion.`);
+    if (def.scope && !userMayScope(user, def.scope)) throw new HttpError(403, `You lack the “${SCOPES[def.scope]?.area}” permission for this function.`);
     if (this.o.dry) {
       record('call', `${name} (Vorschau)`);
       return sampleFor(name, app.location(locationId)?.timezone || 'Europe/Berlin');
@@ -127,18 +127,18 @@ export class Bridge {
         const call = def.build!(input);
         const ctx = pluginContext(this.o.baseCtx, user, locationId, plugin.name);
         result = await callRoute(app, ctx, call.method, call.path, { locationId, body: call.body });
-        if (result && typeof result === 'object' && (result as any).__raw) throw new HttpError(400, 'Diese Funktion liefert keine Daten für Plugins.');
+        if (result && typeof result === 'object' && (result as any).__raw) throw new HttpError(400, "This function does not provide data for plugins.");
         const ref = def.created?.ref(result, input);
         if (ref) app.db.insert('plugin_created', { id: newId(), plugin_id: plugin.id, location_id: locationId, kind: def.created!.kind, ref: `${name}|${ref}`, created_at: now() });
       }
       const text = JSON.stringify(result ?? null);
-      if (text.length > MAX_RESULT) throw new HttpError(413, 'Die Antwort ist zu groß – bitte mit limit/offset filtern.');
+      if (text.length > MAX_RESULT) throw new HttpError(413, "The answer is too large; please filter with limit/offset.");
       record('call', name);
       return JSON.parse(text);
     } catch (e) {
       const status = e instanceof HttpError ? e.status : 500;
       // A refusal for the user (validation, missing right, not found) is not the plugin's fault; crashes are.
-      if (status >= 500) throw fault('error', status, e instanceof HttpError ? e.message : 'Interner Fehler', (e as Error).message);
+      if (status >= 500) throw fault('error', status, e instanceof HttpError ? e.message : "Internal error", (e as Error).message);
       record('call', `${name}: ${status}`);
       throw e;
     }
@@ -148,7 +148,7 @@ export class Bridge {
   private storage(op: string, a: Record<string, any>): unknown {
     const { app, plugin, locationId, user } = this.o;
     const raw = String(a.key ?? '');
-    if (op !== 'storage.list' && !KEY_RE.test(raw)) throw bad('„key“: a-z, 0-9 und . _ : -, höchstens 80 Zeichen.');
+    if (op !== 'storage.list' && !KEY_RE.test(raw)) throw bad("“key”: a-z, 0-9 and . _ : -, at most 80 characters.");
     const scoped = (k: string) => (a.user ? `u:${user.id}:${k}` : k);
     const key = scoped(raw);
     const db = app.db;
@@ -167,11 +167,11 @@ export class Bridge {
       return { ok: true };
     }
     const value = JSON.stringify(a.value ?? null);
-    if (value.length > STORAGE_LIMITS.value) throw bad(`Der Wert ist zu groß (höchstens ${STORAGE_LIMITS.value / 1000} KB).`);
+    if (value.length > STORAGE_LIMITS.value) throw bad(`The value is too large (at most ${STORAGE_LIMITS.value / 1000} KB).`);
     const stats = db.get<{ n: number; bytes: number }>('SELECT COUNT(*) AS n, COALESCE(SUM(LENGTH(value)), 0) AS bytes FROM plugin_storage WHERE plugin_id = ? AND location_id = ?', plugin.id, locationId)!;
     const has = db.get('SELECT 1 FROM plugin_storage WHERE plugin_id = ? AND location_id = ? AND key = ?', plugin.id, locationId, key);
-    if (!has && stats.n >= STORAGE_LIMITS.keys) throw bad(`Der Speicher des Plugins ist voll (höchstens ${STORAGE_LIMITS.keys} Schlüssel).`);
-    if (stats.bytes + value.length > STORAGE_LIMITS.total) throw bad('Der Speicher des Plugins ist voll.');
+    if (!has && stats.n >= STORAGE_LIMITS.keys) throw bad(`The plugin's storage is full (at most ${STORAGE_LIMITS.keys} keys).`);
+    if (stats.bytes + value.length > STORAGE_LIMITS.total) throw bad("The plugin's storage is full.");
     db.run('INSERT INTO plugin_storage (plugin_id, location_id, key, value, updated_at) VALUES (?, ?, ?, ?, ?) ON CONFLICT(plugin_id, location_id, key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at', plugin.id, locationId, key, value, now());
     return { ok: true };
   }
@@ -180,14 +180,14 @@ export class Bridge {
   private async ai(a: Record<string, any>): Promise<unknown> {
     const { app, plugin, locationId, user } = this.o;
     const run = app.services.aiRun as ((i: Record<string, unknown>) => Promise<{ text: string }>) | undefined;
-    if (!run) throw new HttpError(409, 'Die KI ist nicht eingerichtet (Einstellungen → KI-Assistent).');
+    if (!run) throw new HttpError(409, "The AI is not set up (Settings → AI assistant).");
     const prompt = String(a.prompt ?? '').trim();
-    if (!prompt) throw bad('„prompt“ fehlt.');
-    if (prompt.length > 20_000) throw bad('„prompt“ ist zu lang (höchstens 20 000 Zeichen).');
+    if (!prompt) throw bad("“prompt” is missing.");
+    if (prompt.length > 20_000) throw bad("“prompt” is too long (at most 20,000 characters).");
     // 30 calls an hour per plugin and sub-account: a loop in a plugin must not empty the AI budget.
     const k = `${plugin.id}:${locationId}`;
     const recent = (aiHits.get(k) ?? []).filter((t) => t > Date.now() - 3600_000);
-    if (recent.length >= 30) throw new HttpError(429, 'Das Plugin hat die KI heute oft genug genutzt – bitte in einer Stunde noch einmal.');
+    if (recent.length >= 30) throw new HttpError(429, "The plugin has used the AI often enough today; please try again in an hour.");
     aiHits.set(k, [...recent, Date.now()]);
     const extra = String(a.system ?? '').slice(0, 2000);
     const r = await run({

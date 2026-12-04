@@ -68,7 +68,7 @@ const titleOf = (page: Json): string => {
   for (const p of Object.values((page.properties ?? {}) as Record<string, Json>)) if (p?.type === 'title') return plain(p.title);
   return '';
 };
-const dbTitle = (db: Json): string => plain(db.title).trim() || 'Ohne Namen';
+const dbTitle = (db: Json): string => plain(db.title).trim() || "No name";
 
 /** One property value as something simple (strings, numbers, booleans, lists). */
 export function propValue(p: Json, users?: Map<string, string>): unknown {

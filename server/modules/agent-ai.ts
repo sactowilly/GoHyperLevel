@@ -56,31 +56,31 @@ export const agentAiModule: Module = {
   register(app) {
     const { db, router } = app;
     app.services.mcpTools = [...(app.services.mcpTools ?? []), ...TOOLS];
-    Object.assign(PURPOSES, { agent_builder: 'KI-Agent mit KI erstellen' });
+    Object.assign(PURPOSES, { agent_builder: "Build an AI agent with AI" });
     const tooMany = limiter(20, 3600_000);
     const userOf = (ctx: Ctx) => {
-      if (!ctx.user) throw new HttpError(403, 'Nur mit Anmeldung – ein KI-Agent gehört einer Person.');
+      if (!ctx.user) throw new HttpError(403, "Sign in first; an AI agent belongs to a person.");
       return ctx.user;
     };
     const catalogOf = (ctx: Ctx): CatalogTool[] => ((app.services.agent?.toolCatalog?.(userOf(ctx), true) ?? []) as any[]).map((t) => ({ name: t.name, title: t.title, group: t.group, klass: t.klass }));
 
     router.get('/api/agent-ai/status', 'location', (ctx) => {
-      const reason: string | null = app.services.aiReady?.(ctx.locationId) ?? (app.services.aiRun ? null : 'Der KI-Assistent ist nicht verfügbar.');
+      const reason: string | null = app.services.aiReady?.(ctx.locationId) ?? (app.services.aiRun ? null : "The AI assistant is not available.");
       const m = modelInfo(app, ctx.locationId, PURPOSE, ctx.user?.id);
-      return { ready: !reason && !!app.services.agent, reason: reason ?? (app.services.agent ? null : 'Der KI-Agent ist nicht verfügbar.'), provider: { label: m.label, model: m.model, byok: m.byok }, examples: EXAMPLES };
+      return { ready: !reason && !!app.services.agent, reason: reason ?? (app.services.agent ? null : "The AI agent is not available."), provider: { label: m.label, model: m.model, byok: m.byok }, examples: EXAMPLES };
     });
 
     router.post('/api/agent-ai/generate', 'location', async (ctx) => {
       const user = userOf(ctx);
-      if (ctx.scope === 'read') throw new HttpError(403, 'Dieser Schlüssel darf nur lesen');
+      if (ctx.scope === 'read') throw new HttpError(403, "This key is read-only");
       const prompt = typeof ctx.body?.prompt === 'string' ? ctx.body.prompt.trim().slice(0, 4000) : '';
-      if (prompt.length < 12) throw bad('Beschreibe in ein bis zwei Sätzen, was der Agent tun soll.');
+      if (prompt.length < 12) throw bad("Describe in one or two sentences what the agent should do.");
       const tools = catalogOf(ctx);
-      if (!tools.length) throw new HttpError(409, 'Der KI-Agent ist nicht verfügbar.');
+      if (!tools.length) throw new HttpError(409, "The AI agent is not available.");
       const system = [{ text: `${RULES}\n\nWERKZEUG-KATALOG (name · Titel (read = liest, write = ändert, sensitive = versendet/löscht/bezahlt))\n${catalogText(tools)}`, cache: true }];
       const est = estimate(app, ctx.locationId, PURPOSE, user.id, estimateTokens({ mode: 'write', systemChars: system[0].text.length, userChars: prompt.length }));
-      if (tooMany(ctx.locationId)) throw new HttpError(429, 'Zu viele KI-Entwürfe in kurzer Zeit – bitte in einigen Minuten erneut versuchen.');
-      const ready: string | null = app.services.aiReady?.(ctx.locationId) ?? (app.services.aiRun ? null : 'Der KI-Assistent ist nicht verfügbar.');
+      if (tooMany(ctx.locationId)) throw new HttpError(429, "Too many AI drafts in a short time; please try again in a few minutes.");
+      const ready: string | null = app.services.aiReady?.(ctx.locationId) ?? (app.services.aiRun ? null : "The AI assistant is not available.");
       if (ready || est.problem) throw new HttpError(409, (ready ?? est.problem)!);
       const catalog = new Map(tools.map((t) => [t.name, t]));
       let extra = { summary: '', notes: [] as string[] };
@@ -107,8 +107,8 @@ export const agentAiModule: Module = {
     router.post('/api/agent-ai/runs/:id/apply', 'location', async (ctx) => {
       const user = userOf(ctx);
       const run = db.get<any>('SELECT * FROM agent_ai_runs WHERE id = ? AND location_id = ? AND user_id = ?', ctx.params.id, ctx.locationId, user.id);
-      if (!run) throw notFound('KI-Entwurf nicht gefunden');
-      if (run.status === 'applied') throw new HttpError(409, 'Dieser KI-Entwurf wurde schon gespeichert.');
+      if (!run) throw notFound("AI draft not found");
+      if (run.status === 'applied') throw new HttpError(409, "This AI draft has already been saved.");
       const c = json<any>(run.result, {}).config as AgentDraft;
       const { schedule, ...rest } = c;
       const agent = await callRoute(app, ctx, 'POST', '/api/agents', { ...rest, visibility: 'private', responder: { enabled: false, channels: [], mode: 'draft', outside_hours: false }, schedules: schedule ? [{ ...schedule, enabled: false }] : [] });

@@ -18,7 +18,7 @@ export const STARTERS: Starter[] = [
   {
     key: 'newsletter',
     name: 'Newsletter',
-    description: 'Titelbild, Intro, zwei Beiträge nebeneinander, Social-Links',
+    description: "Cover image, intro, two articles side by side, social links",
     subject: 'Neuigkeiten von {{location.name}}',
     build: () =>
       design(
@@ -42,8 +42,8 @@ export const STARTERS: Starter[] = [
   },
   {
     key: 'offer',
-    name: 'Angebot',
-    description: 'Großer Rabatt-Hinweis mit Button und Countdown-Text',
+    name: "Quote",
+    description: "Big discount banner with a button and countdown text",
     subject: '{{contact.first_name|Hallo}}, nur bis Sonntag: 20 % Rabatt',
     build: () => {
       const hero = newSection(1, [
@@ -69,8 +69,8 @@ export const STARTERS: Starter[] = [
   },
   {
     key: 'event',
-    name: 'Event-Einladung',
-    description: 'Einladung mit Wann/Wo in zwei Spalten und Anmelde-Button',
+    name: "Event invitation",
+    description: "Invitation with when/where in two columns and a sign-up button",
     subject: 'Einladung: Unser Sommerfest am 12. Juli',
     build: () =>
       design(
@@ -84,10 +84,10 @@ export const STARTERS: Starter[] = [
             ],
           ]),
           newSection(2, [
-            [newBlock('heading', { text: 'Wann', level: 3 }, { align: 'center' }), newBlock('text', { text: 'Samstag, 12. Juli\n16:00 – 22:00 Uhr' }, { align: 'center' })],
+            [newBlock('heading', { text: "When", level: 3 }, { align: 'center' }), newBlock('text', { text: 'Samstag, 12. Juli\n16:00 – 22:00 Uhr' }, { align: 'center' })],
             [newBlock('heading', { text: 'Wo', level: 3 }, { align: 'center' }), newBlock('text', { text: '{{location.name}}\n{{location.address|Adresse folgt}}' }, { align: 'center' })],
           ]),
-          newSection(1, [[newBlock('button', { label: 'Jetzt anmelden', href: 'https://example.com/anmeldung' }, { align: 'center', paddingY: 20 }), newBlock('text', { text: 'Bitte gib uns bis zum 1. Juli Bescheid.' }, { align: 'center', color: '#6b7280', fontSize: 14 })]]),
+          newSection(1, [[newBlock('button', { label: "Sign in now", href: 'https://example.com/anmeldung' }, { align: 'center', paddingY: 20 }), newBlock('text', { text: 'Bitte gib uns bis zum 1. Juli Bescheid.' }, { align: 'center', color: '#6b7280', fontSize: 14 })]]),
           footer(),
         ],
         { background: '#fef3c7' },
@@ -95,9 +95,9 @@ export const STARTERS: Starter[] = [
   },
   {
     key: 'review',
-    name: 'Bewertungsanfrage',
-    description: 'Kurze Bitte um eine Google-Bewertung mit großem Button',
-    subject: 'Wie war es bei {{location.name}}?',
+    name: "Review request",
+    description: "A short request for a Google review with a big button",
+    subject: "How was it at {{location.name}}?",
     build: () =>
       design([
         logo(),
@@ -115,8 +115,8 @@ export const STARTERS: Starter[] = [
   },
   {
     key: 'welcome',
-    name: 'Willkommen',
-    description: 'Begrüßung neuer Kontakte mit drei nächsten Schritten',
+    name: "Welcome",
+    description: "Welcome for new contacts with three next steps",
     subject: 'Willkommen bei {{location.name}}, {{contact.first_name|schön, dass du da bist}}!',
     build: () =>
       design([
@@ -125,7 +125,7 @@ export const STARTERS: Starter[] = [
           [
             newBlock('heading', { text: 'Willkommen an Bord, {{contact.first_name|du}}!', level: 1 }),
             newBlock('text', { text: 'Schön, dass du da bist. So geht es weiter:\n\n1. Profil vervollständigen\n2. Termin für das Kennenlerngespräch buchen\n3. Unseren Newsletter lesen – mit Tipps aus der Praxis' }),
-            newBlock('button', { label: 'Termin buchen', href: 'https://example.com/termin' }, { align: 'left' }),
+            newBlock('button', { label: "Book appointments", href: 'https://example.com/termin' }, { align: 'left' }),
             newBlock('text', { text: 'Fragen? Antworte einfach auf diese E-Mail.\n\nViele Grüße\n{{location.name}}' }),
           ],
         ]),
@@ -134,8 +134,8 @@ export const STARTERS: Starter[] = [
   },
   {
     key: 'letter',
-    name: 'Schlichter Brief',
-    description: 'Nur Text, wie eine persönliche E-Mail',
+    name: "Plain letter",
+    description: "Text only, like a personal email",
     subject: 'Kurze Frage, {{contact.first_name|}}',
     build: () =>
       design(

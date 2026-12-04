@@ -30,7 +30,7 @@ export interface ReferralProvider {
 
 const P = (id: string, name: string, category: string, signup: string | null): ReferralProvider => ({ id, name, category, signup });
 
-export const REFERRAL_CATEGORIES = ['KI-Modelle', 'KI-Medien', 'Daten & Recherche', 'Automatisierung', 'E-Mail', 'SMS & Telefonie', 'Kanäle', 'Zahlungen & Finanzen', 'Hosting & Daten', 'Produktivität', 'Marketing & Analyse'] as const;
+export const REFERRAL_CATEGORIES = ['KI-Modelle', 'KI-Medien', 'Daten & Recherche', 'Automatisierung', 'E-Mail', 'SMS & Telefonie', "Channels", 'Zahlungen & Finanzen', 'Hosting & Daten', 'Produktivität', 'Marketing & Analyse'] as const;
 
 /** Every provider HyperLevel (or a feature branch) asks the user to connect. Ids are stable – UI and links use them. */
 export const REFERRAL_PROVIDERS: ReferralProvider[] = [
@@ -97,10 +97,10 @@ export const REFERRAL_PROVIDERS: ReferralProvider[] = [
   P('plivo', 'Plivo', 'SMS & Telefonie', 'https://console.plivo.com/accounts/register/'),
   P('bird', 'Bird (MessageBird)', 'SMS & Telefonie', 'https://bird.com/'),
   // Channels (developer portals)
-  P('telegram', 'Telegram (BotFather)', 'Kanäle', 'https://t.me/BotFather'),
-  P('discord', 'Discord Developer Portal', 'Kanäle', 'https://discord.com/developers/applications'),
-  P('slack', 'Slack API', 'Kanäle', 'https://api.slack.com/apps'),
-  P('meta', 'Meta for Developers', 'Kanäle', 'https://developers.facebook.com/'),
+  P('telegram', 'Telegram (BotFather)', "Channels", 'https://t.me/BotFather'),
+  P('discord', 'Discord Developer Portal', "Channels", 'https://discord.com/developers/applications'),
+  P('slack', 'Slack API', "Channels", 'https://api.slack.com/apps'),
+  P('meta', 'Meta for Developers', "Channels", 'https://developers.facebook.com/'),
   // Payments & finance
   P('stripe', 'Stripe', 'Zahlungen & Finanzen', 'https://dashboard.stripe.com/register'),
   P('norman', 'Norman Finance', 'Zahlungen & Finanzen', 'https://norman.finance/'),
@@ -337,23 +337,23 @@ export function patchConfig(prev: ReferralConfig, body: unknown): ReferralConfig
   const b = body && typeof body === 'object' ? (body as Record<string, any>) : {};
   let enabled = prev.enabled;
   if (b.enabled !== undefined) {
-    if (typeof b.enabled !== 'boolean') throw bad('„enabled“ muss true oder false sein');
+    if (typeof b.enabled !== 'boolean') throw bad("“enabled” must be true or false");
     enabled = b.enabled;
   }
   let links = prev.links;
   if (b.links !== undefined) {
-    if (!b.links || typeof b.links !== 'object' || Array.isArray(b.links)) throw bad('„links“ muss ein Objekt sein');
+    if (!b.links || typeof b.links !== 'object' || Array.isArray(b.links)) throw bad("“links” must be an object");
     links = {};
     for (const [k, v] of Object.entries(b.links as Record<string, unknown>)) {
       const p = BY_ID.get(k);
-      if (!p) throw bad(`Unbekannter Anbieter: ${k.slice(0, 40)}`);
+      if (!p) throw bad(`Unknown provider: ${k.slice(0, 40)}`);
       if (v === null || v === undefined) continue;
       if (v === '') {
         links[k] = '';
         continue;
       }
       const url = safeHttpsUrl(v);
-      if (!url) throw bad(`${p.name}: nur https-Links sind erlaubt`);
+      if (!url) throw bad(`${p.name}: only https links are allowed`);
       links[k] = url;
     }
   }
@@ -412,7 +412,7 @@ export const referralsModule: Module = {
     router.get('/go/:provider', 'public', (ctx): RawResult => {
       const p = referralProvider(ctx.params.provider);
       const r = p ? resolve(p) : null;
-      if (!p || !r?.url) return { __raw: true, status: 404, headers: { 'content-type': 'text/plain; charset=utf-8', 'cache-control': 'no-store' }, body: 'Unbekannter Anbieter' };
+      if (!p || !r?.url) return { __raw: true, status: 404, headers: { 'content-type': 'text/plain; charset=utf-8', 'cache-control': 'no-store' }, body: "Unknown provider" };
       db.run(
         `INSERT INTO referral_clicks (provider, clicks, partner_clicks, last_click_on) VALUES (?, 1, ?, ?)
          ON CONFLICT(provider) DO UPDATE SET clicks = clicks + 1, partner_clicks = partner_clicks + excluded.partner_clicks, last_click_on = excluded.last_click_on`,
@@ -491,9 +491,9 @@ export const referralsModule: Module = {
           const q = String(a.provider ?? '').trim().toLowerCase();
           const norm = (s: string) => s.toLowerCase().replace(/[^a-z0-9]/g, '');
           const p = referralProvider(q) ?? REFERRAL_PROVIDERS.find((x) => norm(x.name) === norm(q) || (norm(q).length >= 3 && norm(x.name).startsWith(norm(q))));
-          if (!p) throw bad(`Unbekannter Anbieter „${q.slice(0, 40)}“ – bekannt: ${REFERRAL_PROVIDERS.map((x) => x.id).join(', ')}`);
+          if (!p) throw bad(`Unknown provider “${q.slice(0, 40)}”; known: ${REFERRAL_PROVIDERS.map((x) => x.id).join(', ')}`);
           const r = resolve(p);
-          if (!r.url) throw bad(`Für ${p.name} ist kein Anmelde-Link hinterlegt`);
+          if (!r.url) throw bad(`No sign-up link is stored for ${p.name}`);
           return {
             provider: p.id,
             name: p.name,
@@ -501,7 +501,7 @@ export const referralsModule: Module = {
             url: `${app.baseUrl()}/go/${p.id}`,
             is_referral: r.is_referral,
             ...(r.is_referral ? { sponsor: r.source === 'default' ? 'gohigh' : 'operator' } : {}),
-            label: r.is_referral ? 'Partner-Link' : 'Anmelde-Link',
+            label: r.is_referral ? "Partner link" : 'Anmelde-Link',
             note: !r.is_referral
               ? 'Normaler Anmelde-Link des Anbieters.'
               : r.source === 'default'

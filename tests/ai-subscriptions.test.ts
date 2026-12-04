@@ -266,7 +266,7 @@ describe('personal by construction', () => {
     const boot = (await t.api.get('/api/agent/bootstrap')).data;
     expect(boot.models.some((m: any) => m.id === 'sub:chatgpt')).toBe(false);
     const chat = await streamChat(t.api.cookie, { message: 'Hallo', connection: 'sub:chatgpt' });
-    expect(JSON.stringify(chat.events.find((e) => e.type === 'error') ?? chat.json)).toContain('ChatGPT-Abo');
+    expect(JSON.stringify(chat.events.find((e) => e.type === 'error') ?? chat.json)).toContain("ChatGPT subscription");
     expect(chat.events.some((e) => e.type === 'text')).toBe(false);
     expect(ai.calls.filter((c) => c.url.endsWith('/v1/responses'))).toHaveLength(0);
     // the same through the service API
@@ -448,7 +448,7 @@ describe('admin switch and hosted installations', () => {
     expect(sub().providerFor({ locationId: locA, purpose: 'suggest', userId: annaId })).toBeNull();
     expect(sub().chatModelsFor({ id: annaId } as any, locA)).toEqual([]);
     const denied = await streamChat(t.api.cookie, { message: 'Hallo', connection: 'sub:chatgpt' });
-    expect(JSON.stringify(denied.events.find((e) => e.type === 'error') ?? denied.json)).toContain('ChatGPT-Abo');
+    expect(JSON.stringify(denied.events.find((e) => e.type === 'error') ?? denied.json)).toContain("ChatGPT subscription");
     expect(ai.calls.filter((c) => c.url.endsWith('/v1/responses'))).toHaveLength(0);
     // switched on again: the saved sign-in works without logging in again
     await login('chef@example.com');

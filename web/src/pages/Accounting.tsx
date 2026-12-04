@@ -12,14 +12,14 @@ import { SortableGrid } from '../sortable/Sortable';
  */
 
 const TABS: [string, string][] = [
-  ['overview', 'Übersicht'],
+  ['overview', "Overview"],
   ['receipts', 'Belege'],
-  ['entries', 'Buchungen'],
+  ['entries', "Bookings"],
   ['bank', 'Bank'],
   ['reports', 'Auswertungen'],
   ['export', 'Export & Festschreibung'],
   ['accounts', 'Konten'],
-  ['settings', 'Einstellungen'],
+  ['settings', "Settings"],
 ];
 
 export function Accounting({ tab }: { tab?: string }) {
@@ -34,7 +34,7 @@ export function Accounting({ tab }: { tab?: string }) {
   const label = (k: string, l: string) => (k === 'receipts' && c.receipts_inbox ? `${l} (${c.receipts_inbox})` : k === 'bank' && c.bank_open ? `${l} (${c.bank_open})` : l);
   return (
     <>
-      <PageHead title="Buchhaltung" sub={`Buchhaltung light, Vorbereitung für den Steuerberater · ${st.standard.toUpperCase()}${st.vat_mode === 'small' ? ' · Kleinunternehmer' : ''}`} />
+      <PageHead title="Accounting" sub={`Buchhaltung light, Vorbereitung für den Steuerberater · ${st.standard.toUpperCase()}${st.vat_mode === 'small' ? ' · Kleinunternehmer' : ''}`} />
       <Disclaimer compact={t !== 'overview'} text={st.disclaimer} />
       <Tabs tabs={TABS.map(([k, l]) => [k, label(k, l)])} value={t} onChange={(v) => navigate(`accounting/${v}`)} />
       <datalist id="acc-accounts">
@@ -61,7 +61,7 @@ function Setup({ st, onDone }: { st: any; onDone: () => void }) {
   const [vat, setVat] = useState(st.invoice_small_business ? 'small' : 'regular');
   return (
     <>
-      <PageHead title="Buchhaltung" sub="Belege sammeln, Buchungen vorbereiten, Auswertungen und DATEV-Export für den Steuerberater." />
+      <PageHead title="Accounting" sub="Belege sammeln, Buchungen vorbereiten, Auswertungen und DATEV-Export für den Steuerberater." />
       <Disclaimer text={st.disclaimer} />
       <div className="card" style={{ maxWidth: 620 }} data-tour="acc-setup">
         <h2>Buchhaltung einrichten</h2>
@@ -72,12 +72,12 @@ function Setup({ st, onDone }: { st: any; onDone: () => void }) {
           <Field label="Kontenrahmen" hint="Frag deinen Steuerberater, womit er arbeitet. SKR03 ist in kleinen Betrieben am häufigsten.">
             <Select value={standard} onChange={setStandard} options={[['skr03', 'SKR03 (Prozessgliederung)'], ['skr04', 'SKR04 (Abschlussgliederung)']]} />
           </Field>
-          <Field label="Umsatzsteuer" hint={st.invoice_small_business ? 'In den Rechnungs-Einstellungen ist Kleinunternehmer eingetragen.' : undefined}>
+          <Field label="VAT" hint={st.invoice_small_business ? 'In den Rechnungs-Einstellungen ist Kleinunternehmer eingetragen.' : undefined}>
             <Select value={vat} onChange={setVat} options={[['regular', 'Regelbesteuerung (19 % / 7 %)'], ['small', 'Kleinunternehmer (§ 19 UStG)']]} />
           </Field>
         </div>
         <button className="btn" onClick={async () => (await act(() => api.post('/api/accounting/setup', { standard, vat_mode: vat }), 'Buchhaltung eingerichtet')) && onDone()}>
-          Einrichten
+          Set up
         </button>
       </div>
     </>
@@ -98,13 +98,13 @@ function Overview({ st }: { st: any }) {
       <SortableGrid id="acc-stats" className="stats" data-tour="acc-stats">
         <Stat label={`Erträge ${year}`} value={money(s?.income_cents ?? 0)} sub="netto, nach Buchungsdatum" />
         <Stat label={`Aufwand ${year}`} value={money(s?.expenses_cents ?? 0)} />
-        <Stat label="Ergebnis" value={signedMoney(s?.result_cents ?? 0)} sub={`${s?.entries ?? 0} Buchungen`} />
+        <Stat label="Result" value={signedMoney(s?.result_cents ?? 0)} sub={`${s?.entries ?? 0} Buchungen`} />
         <Stat label="Offene Forderungen" value={money(s?.open_receivables_cents ?? 0)} />
         <Stat label="Offene Verbindlichkeiten" value={money(s?.open_payables_cents ?? 0)} />
       </SortableGrid>
       <div className="row" style={{ marginBottom: 14 }}>
         <div className="card grow" data-tour="acc-todo">
-          <h2>Zu erledigen</h2>
+          <h2>To do</h2>
           <ul className="bo-list">
             <li>
               <a href="#" onClick={(e) => (e.preventDefault(), navigate('accounting/receipts'))}>
@@ -177,7 +177,7 @@ function Overview({ st }: { st: any }) {
             </tbody>
           </table></div>
         ) : (
-          <Empty>Noch keine Einträge.</Empty>
+          <Empty>No entries yet.</Empty>
         )}
       </div>
     </>
@@ -186,8 +186,8 @@ function Overview({ st }: { st: any }) {
 
 // --- receipts -------------------------------------------------------------------------------------------------------------
 
-const R_STATUS: Record<string, [string, 'gray' | 'green' | 'red' | 'blue' | 'yellow']> = { inbox: ['Neu', 'blue'], review: ['Zu prüfen', 'yellow'], booked: ['Gebucht', 'green'], discarded: ['Verworfen', 'gray'] };
-const METHOD: Record<string, string> = { xrechnung: 'E-Rechnung (exakt gelesen)', zugferd: 'ZUGFeRD (exakt gelesen)', ai: 'KI gelesen – bitte prüfen', manual: 'von Hand' };
+const R_STATUS: Record<string, [string, 'gray' | 'green' | 'red' | 'blue' | 'yellow']> = { inbox: ["New", 'blue'], review: ['Zu prüfen', 'yellow'], booked: ["Booked", 'green'], discarded: ['Verworfen', 'gray'] };
+const METHOD: Record<string, string> = { xrechnung: 'E-Rechnung (exakt gelesen)', zugferd: 'ZUGFeRD (exakt gelesen)', ai: 'KI gelesen – bitte prüfen', manual: "by hand" };
 
 function Receipts({ accounts, onChange }: { accounts: any[]; onChange: () => void }) {
   const [filter, setFilter] = useState('open');
@@ -201,7 +201,7 @@ function Receipts({ accounts, onChange }: { accounts: any[]; onChange: () => voi
       <div className="row" style={{ marginBottom: 12, alignItems: 'center' }}>
         <FileButton label="Beleg hochladen" accept="application/pdf,image/*,.xml,text/xml" multiple secondary={false} tour="acc-upload" onFile={async (f) => (await api.post('/api/accounting/receipts', { name: f.name, data: f.data }), void list.reload(), later(), onChange())} />
         <div className="tabs" style={{ margin: 0, border: 0 }} data-tour="acc-receipt-filter">
-          {[['open', 'Offen'], ['booked', 'Gebucht'], ['discarded', 'Verworfen'], ['all', 'Alle']].map(([k, l]) => (
+          {[['open', "Open"], ['booked', "Booked"], ['discarded', 'Verworfen'], ['all', "All"]].map(([k, l]) => (
             <button key={k} className={k === filter ? 'on' : ''} onClick={() => setFilter(k)}>
               {l}
             </button>
@@ -219,9 +219,9 @@ function Receipts({ accounts, onChange }: { accounts: any[]; onChange: () => voi
             <thead>
               <tr>
                 <th>Status</th>
-                <th>Lieferant</th>
-                <th>Rechnung</th>
-                <th>Datum</th>
+                <th>Supplier</th>
+                <th>Invoice</th>
+                <th>Date</th>
                 <th className="num">Brutto</th>
                 <th>Konto</th>
                 <th>Eingang</th>
@@ -241,7 +241,7 @@ function Receipts({ accounts, onChange }: { accounts: any[]; onChange: () => voi
                   <td className="num">{r.gross_cents === null ? '–' : money(r.gross_cents)}</td>
                   <td className="mono">{r.account || '–'}</td>
                   <td className="muted small">
-                    {{ upload: 'Upload', mobile: 'Handy', email: 'E-Mail' }[r.source as string] ?? r.source}, {d(r.created_at)}
+                    {{ upload: 'Upload', mobile: "Phone", email: 'E-Mail' }[r.source as string] ?? r.source}, {d(r.created_at)}
                   </td>
                 </tr>
               ))}
@@ -249,7 +249,7 @@ function Receipts({ accounts, onChange }: { accounts: any[]; onChange: () => voi
           </table>
         </div>
       ) : (
-        <Empty>{filter === 'open' ? 'Keine offenen Belege – lade einen hoch oder leite Rechnungen per E-Mail weiter (Einstellungen).' : 'Nichts gefunden.'}</Empty>
+        <Empty>{filter === 'open' ? 'Keine offenen Belege – lade einen hoch oder leite Rechnungen per E-Mail weiter (Einstellungen).' : "Nothing found."}</Empty>
       )}
       {open && <ReceiptEditor id={open} accounts={accounts} onClose={() => (setOpen(undefined), void list.reload(), onChange())} />}
     </>
@@ -309,28 +309,28 @@ function ReceiptEditor({ id, accounts, onClose }: { id: string; accounts: any[];
         <>
           {!locked && (
             <button className="btn ghost danger-text" onClick={async () => confirmAsk('Beleg verwerfen? Die Datei bleibt archiviert.') && (await act(() => api.post(`/api/accounting/receipts/${id}/discard`, {}), 'Verworfen')) && onClose()}>
-              Verwerfen
+              Discard
             </button>
           )}
           <span style={{ flex: 1 }} />
           {!locked && (
             <>
-              <button className="btn secondary" onClick={async () => (await save()) && toast('Gespeichert')}>
-                Speichern
+              <button className="btn secondary" onClick={async () => (await save()) && toast("Saved")}>
+                Save
               </button>
               <button
                 className="btn"
                 data-tour="acc-book"
                 onClick={async () => {
                   if (!(await save())) return;
-                  if (await act(() => api.post(`/api/accounting/receipts/${id}/book`, { account: f.account, payment: f.payment }), 'Gebucht')) onClose();
+                  if (await act(() => api.post(`/api/accounting/receipts/${id}/book`, { account: f.account, payment: f.payment }), "Booked")) onClose();
                 }}
               >
-                Buchen
+                Book
               </button>
             </>
           )}
-          {locked && <button className="btn secondary" onClick={onClose}>Schließen</button>}
+          {locked && <button className="btn secondary" onClick={onClose}>Close</button>}
         </>
       }
     >
@@ -360,16 +360,16 @@ function ReceiptEditor({ id, accounts, onClose }: { id: string; accounts: any[];
       )}
       <fieldset disabled={locked} style={{ border: 0, padding: 0, margin: 0 }}>
         <div className="grid2">
-          <Field label="Lieferant">
+          <Field label="Supplier">
             <Input value={f.supplier} onChange={set('supplier')} />
           </Field>
-          <Field label="Rechnungsnummer">
+          <Field label="Invoice number">
             <Input value={f.invoice_no} onChange={set('invoice_no')} />
           </Field>
-          <Field label="Rechnungsdatum">
+          <Field label="Invoice date">
             <Input type="date" value={f.invoice_date} onChange={set('invoice_date')} />
           </Field>
-          <Field label="Fällig am">
+          <Field label="Due on">
             <Input type="date" value={f.due_date} onChange={set('due_date')} />
           </Field>
         </div>
@@ -391,7 +391,7 @@ function ReceiptEditor({ id, accounts, onClose }: { id: string; accounts: any[];
           <Field label="Konto (Aufwand / Anlage)" hint={accountName}>
             <Input list="acc-accounts" value={f.account} onChange={set('account')} placeholder="z. B. 4980" />
           </Field>
-          <Field label="Bezahlt">
+          <Field label="Paid">
             <Select value={f.payment} onChange={set('payment')} options={[['open', 'Noch offen (Verbindlichkeit)'], ['bank', 'Per Bank'], ['cash', 'Bar (Kasse)'], ['private', 'Privat ausgelegt']]} />
           </Field>
         </div>
@@ -399,7 +399,7 @@ function ReceiptEditor({ id, accounts, onClose }: { id: string; accounts: any[];
           <Check checked={f.reverse_charge} onChange={set('reverse_charge')} label="Reverse Charge (§ 13b UStG) – Betrag ist netto, Steuer schuldet der Empfänger" />
           <Check checked={f.credit_note} onChange={set('credit_note')} label="Gutschrift des Lieferanten" />
         </div>
-        <Field label="Notiz">
+        <Field label="Note">
           <Textarea value={f.note} onChange={set('note')} rows={2} />
         </Field>
       </fieldset>
@@ -409,7 +409,7 @@ function ReceiptEditor({ id, accounts, onClose }: { id: string; accounts: any[];
 
 // --- journal --------------------------------------------------------------------------------------------------------------
 
-const SOURCES: Record<string, string> = { manual: 'Von Hand', invoice: 'Rechnung', payment: 'Zahlung', receipt: 'Beleg', bank: 'Bank', stripe: 'Stripe', opening: 'Eröffnung', storno: 'Storno' };
+const SOURCES: Record<string, string> = { manual: 'Von Hand', invoice: "Invoice", payment: "Payment", receipt: 'Beleg', bank: 'Bank', stripe: 'Stripe', opening: 'Eröffnung', storno: 'Storno' };
 
 function Entries({ accounts, lockedThrough }: { accounts: any[]; lockedThrough: string | null }) {
   const year = new Date().getFullYear();
@@ -427,12 +427,12 @@ function Entries({ accounts, lockedThrough }: { accounts: any[]; lockedThrough: 
     <>
       <div className="row" style={{ alignItems: 'flex-end', marginBottom: 8 }}>
         <div style={{ width: 200 }}>
-          <Field label="Suche">
+          <Field label="Search">
             <Input value={q} onChange={setQ} placeholder="Text, Beleg, Nummer" />
           </Field>
         </div>
         <div style={{ width: 150 }}>
-          <Field label="Von">
+          <Field label="From">
             <Input type="date" value={from} onChange={setFrom} />
           </Field>
         </div>
@@ -442,8 +442,8 @@ function Entries({ accounts, lockedThrough }: { accounts: any[]; lockedThrough: 
           </Field>
         </div>
         <div style={{ width: 150 }}>
-          <Field label="Quelle">
-            <Select value={source} onChange={setSource} placeholder="Alle" options={Object.entries(SOURCES).filter(([k]) => k !== 'storno')} />
+          <Field label="Source">
+            <Select value={source} onChange={setSource} placeholder="All" options={Object.entries(SOURCES).filter(([k]) => k !== 'storno')} />
           </Field>
         </div>
         <div style={{ marginLeft: 'auto', marginBottom: 12, display: 'flex', gap: 8 }}>
@@ -462,8 +462,8 @@ function Entries({ accounts, lockedThrough }: { accounts: any[]; lockedThrough: 
           <table className="t">
             <thead>
               <tr>
-                <th>Nr.</th>
-                <th>Datum</th>
+                <th>No.</th>
+                <th>Date</th>
                 <th>Text</th>
                 <th>Beleg</th>
                 <th>Soll / Haben</th>
@@ -479,7 +479,7 @@ function Entries({ accounts, lockedThrough }: { accounts: any[]; lockedThrough: 
                     <strong>{e.text}</strong>
                     <div className="muted small">
                       {SOURCES[e.source] ?? e.source}
-                      {e.party_name ? ` · ${e.party_name}` : ''} {e.reverses_id && <Badge tone="purple">Storno</Badge>} {e.reversed_by && <Badge tone="red">storniert</Badge>}
+                      {e.party_name ? ` · ${e.party_name}` : ''} {e.reverses_id && <Badge tone="purple">Storno</Badge>} {e.reversed_by && <Badge tone="red">cancelled</Badge>}
                     </div>
                   </td>
                   <td>{e.doc_ref || '–'}</td>
@@ -526,15 +526,15 @@ function NewEntry({ accounts, lockedThrough, onClose, onDone }: { accounts: any[
       onClose={onClose}
       footer={
         <>
-          <button className="btn secondary" onClick={onClose}>Abbrechen</button>
+          <button className="btn secondary" onClick={onClose}>Cancel</button>
           <button
             className="btn"
             onClick={async () => {
               const postings = rows.map((r) => ({ debit: r.debit, credit: r.credit, amount_cents: parseEuro(r.amount), tax_code: r.tax_code, text: r.text }));
-              if (await act(() => api.post('/api/accounting/entries', { ...f, postings }), 'Gebucht')) onDone();
+              if (await act(() => api.post('/api/accounting/entries', { ...f, postings }), "Booked")) onDone();
             }}
           >
-            Buchen
+            Book
           </button>
         </>
       }
@@ -546,10 +546,10 @@ function NewEntry({ accounts, lockedThrough, onClose, onDone }: { accounts: any[
         <Field label="Buchungsdatum">
           <Input type="date" value={f.date} onChange={(v) => setF({ ...f, date: v })} />
         </Field>
-        <Field label="Buchungstext">
+        <Field label="Booking text">
           <Input value={f.text} onChange={(v) => setF({ ...f, text: v })} placeholder="z. B. Büromaterial" />
         </Field>
-        <Field label="Belegnummer">
+        <Field label="Document number">
           <Input value={f.doc_ref} onChange={(v) => setF({ ...f, doc_ref: v })} />
         </Field>
       </div>
@@ -560,7 +560,7 @@ function NewEntry({ accounts, lockedThrough, onClose, onDone }: { accounts: any[
               <th>Soll</th>
               <th>Haben</th>
               <th>Betrag (€, brutto)</th>
-              <th>Steuer</th>
+              <th>Tax</th>
               <th />
             </tr>
           </thead>
@@ -583,7 +583,7 @@ function NewEntry({ accounts, lockedThrough, onClose, onDone }: { accounts: any[
                 </td>
                 <td>
                   {rows.length > 1 && (
-                    <button className="icon-btn" aria-label="Zeile entfernen" onClick={() => setRows((x) => x.filter((_, j) => j !== i))}>
+                    <button className="icon-btn" aria-label="Remove row" onClick={() => setRows((x) => x.filter((_, j) => j !== i))}>
                       ✕
                     </button>
                   )}
@@ -594,7 +594,7 @@ function NewEntry({ accounts, lockedThrough, onClose, onDone }: { accounts: any[
         </table>
       </div>
       <button className="btn small secondary" style={{ marginTop: 8 }} onClick={() => setRows((r) => [...r, { debit: '', credit: '', amount: '', tax_code: 'none', text: '' }])}>
-        + Zeile
+        + Row
       </button>
       <p className="muted small">
         Steuerschlüssel: bei Umsatz- und Vorsteuer-Schlüsseln ist der Betrag der Bruttobetrag, die Steuer wird herausgerechnet und auf die Steuerkonten gebucht (Reverse Charge: Betrag netto). Die Buchung muss ausgeglichen sein – das prüft das System.
@@ -625,14 +625,14 @@ function EntryView({ entry, accounts, onClose }: { entry: any; accounts: any[]; 
             <th>Konto</th>
             <th className="num">Soll</th>
             <th className="num">Haben</th>
-            <th>Steuer</th>
+            <th>Tax</th>
           </tr>
         </thead>
         <tbody>
           {entry.lines.map((l: any, i: number) => (
             <tr key={i}>
               <td>
-                <span className="mono">{l.account}</span> {name(l.account)} {l.is_tax ? <Badge>Steuer</Badge> : null}
+                <span className="mono">{l.account}</span> {name(l.account)} {l.is_tax ? <Badge>Tax</Badge> : null}
               </td>
               <td className="num">{l.side === 'S' ? money(l.cents) : ''}</td>
               <td className="num">{l.side === 'H' ? money(l.cents) : ''}</td>
@@ -664,9 +664,9 @@ function StornoModal({ entry, onClose, onDone }: { entry: any; onClose: () => vo
       onClose={onClose}
       footer={
         <>
-          <button className="btn secondary" onClick={onClose}>Abbrechen</button>
-          <button className="btn danger" onClick={async () => (await act(() => api.post(`/api/accounting/entries/${entry.id}/storno`, { reason, date }), 'Storniert')) && onDone()}>
-            Stornieren
+          <button className="btn secondary" onClick={onClose}>Cancel</button>
+          <button className="btn danger" onClick={async () => (await act(() => api.post(`/api/accounting/entries/${entry.id}/storno`, { reason, date }), "Cancelled")) && onDone()}>
+            Cancel invoice
           </button>
         </>
       }
@@ -677,7 +677,7 @@ function StornoModal({ entry, onClose, onDone }: { entry: any; onClose: () => vo
       <Field label="Datum der Storno-Buchung" hint="In einem festgeschriebenen Monat ist das nicht möglich – dann bitte im laufenden Monat.">
         <Input type="date" value={date} onChange={setDate} />
       </Field>
-      <Field label="Grund">
+      <Field label="Reason">
         <Input value={reason} onChange={setReason} placeholder="z. B. falsches Konto" />
       </Field>
     </Modal>

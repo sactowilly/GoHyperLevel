@@ -68,10 +68,10 @@ export function assemble(fields: FormField[], a: Aggregates) {
     };
   });
   const funnel = [
-    { step: 'Geöffnet', count: a.opened, percent: a.opened ? 100 : 0 },
-    ...(a.started ? [{ step: 'Begonnen', count: a.started, percent: pct(a.started, a.opened) }] : []),
+    { step: "Opened", count: a.opened, percent: a.opened ? 100 : 0 },
+    ...(a.started ? [{ step: "Started", count: a.started, percent: pct(a.started, a.opened) }] : []),
     ...rows.map((r) => ({ step: r.label, field: r.id, count: r.views, percent: pct(r.views, a.opened) })),
-    { step: 'Abgeschickt', count: a.submitted, percent: pct(a.submitted, a.opened) },
+    { step: "Submitted", count: a.submitted, percent: pct(a.submitted, a.opened) },
   ];
   const worst = rows.filter((r) => r.dropoffs > 0).sort((x, y) => y.dropoffs - x.dropoffs)[0];
   const slowest = rows.filter((r) => r.answered >= 3).sort((x, y) => y.avg_seconds - x.avg_seconds)[0];

@@ -109,7 +109,7 @@ describe('video testimonials: storage quota', () => {
     expect((await put(a, mp4(500))).status).toBe(200);
     const r = await start({ size: 600 });
     expect(r.status).toBe(413);
-    expect((await r.json()).error).toMatch(/Speicher/);
+    expect((await r.json()).error).toMatch(/storage/i);
     expect((await start({ size: 400 })).status).toBe(200);
   });
   it('honours the cloud plan media storage', async () => {

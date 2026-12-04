@@ -136,7 +136,7 @@ export const pluginsModule: Module = {
   register(app) {
     const { db, router } = app;
     const user = (ctx: Ctx): User => {
-      if (!ctx.user) throw new HttpError(403, 'Plugins brauchen eine Anmeldung (nicht einen API-Schlüssel).');
+      if (!ctx.user) throw new HttpError(403, "Plugins need a sign-in (not an API key).");
       return ctx.user;
     };
     /** Read-only routes also answer sub-account API keys (MCP): they see what everyone of the sub-account sees. */
@@ -147,8 +147,8 @@ export const pluginsModule: Module = {
     app.guards.push((ctx) => {
       const via = ctx.via as string;
       const sig = `${ctx.method} ${ctx.path}`;
-      if (via === 'plugin' && !PLUGIN_ROUTES.some((r) => r.test(sig))) throw new HttpError(403, 'Diese Funktion ist für Plugins nicht freigegeben.');
-      if (via === 'werkstatt' && !WERKSTATT_ROUTES.some((r) => r.test(sig))) throw new HttpError(403, `Diese Funktion ist für die ${NAMES.werkstatt} nicht freigegeben.`);
+      if (via === 'plugin' && !PLUGIN_ROUTES.some((r) => r.test(sig))) throw new HttpError(403, "This function is not permitted for plugins.");
+      if (via === 'werkstatt' && !WERKSTATT_ROUTES.some((r) => r.test(sig))) throw new HttpError(403, `This function is not permitted for the ${NAMES.werkstatt}.`);
     });
 
     // --- output ----------------------------------------------------------------------------------------------------------
@@ -200,12 +200,12 @@ export const pluginsModule: Module = {
     };
     const seeing = (u: User, locationId: string, id: string): PluginRow => {
       const p = getPlugin(app, id);
-      if (!p || !(u.role === 'admin' || p.owner_user_id === u.id || visible(u, locationId).some((x) => x.id === p.id))) throw notFound('Plugin nicht gefunden');
+      if (!p || !(u.role === 'admin' || p.owner_user_id === u.id || visible(u, locationId).some((x) => x.id === p.id))) throw notFound("Plugin not found");
       return p;
     };
     const managing = (u: User, locationId: string, id: string): PluginRow => {
       const p = seeing(u, locationId, id);
-      if (!canManage(u, p)) throw new HttpError(403, 'Das Plugin kann nur seine Autorin bzw. sein Autor oder ein Admin ändern.');
+      if (!canManage(u, p)) throw new HttpError(403, "Only the plugin's author or an admin can change it.");
       return p;
     };
 
@@ -243,17 +243,17 @@ export const pluginsModule: Module = {
     router.post('/api/plugins/examples/:key/install', 'location', async (ctx) => {
       const u = user(ctx);
       const e = EXAMPLES[ctx.params.key];
-      if (!e) throw notFound('Beispiel nicht gefunden');
+      if (!e) throw notFound("Example not found");
       const can = mayBuild(loadPolicy(app), u, ctx.locationId);
       if (!can.ok) throw new HttpError(403, can.reason);
       // The same consent as for every install: the confirm lists exactly what the example asks for.
-      if (!Array.isArray(ctx.body?.consent) || [...ctx.body.consent.map(String)].sort().join(',') !== [...e.manifest.scopes].sort().join(',')) throw bad('Bitte bestätige die angefragten Berechtigungen.');
+      if (!Array.isArray(ctx.body?.consent) || [...ctx.body.consent.map(String)].sort().join(',') !== [...e.manifest.scopes].sort().join(',')) throw bad("Please confirm the requested permissions.");
       const manifest = manifestOrThrow(e.manifest);
       const p = createPlugin(app, { manifest, ownerLocationId: ctx.locationId, ownerUserId: u.id, origin: 'example' });
       const { version, verification } = await storeVersion(app, p, { manifest, ui_html: e.ui_html, server_js: e.server_js, steps: e.steps ?? null, changelog: 'Beispiel-Plugin', source: 'example' }, u, ctx.locationId);
       if (version.status !== 'checked') {
         deletePlugin(app, p.id);
-        throw bad(`Das Beispiel hat die Prüfung nicht bestanden: ${verification.issues.filter((i) => i.level === 'error').map((i) => i.message).join(' ')}`);
+        throw bad(`The example did not pass the check: ${verification.issues.filter((i) => i.level === 'error').map((i) => i.message).join(' ')}`);
       }
       activateVersion(app, p, version, u, version.manifest.scopes);
       upsertInstall(app, { pluginId: p.id, locationId: ctx.locationId, userId: u.id, consent: version.manifest.scopes, by: u.id });
@@ -282,7 +282,7 @@ export const pluginsModule: Module = {
       const u = user(ctx);
       const p = managing(u, ctx.locationId, ctx.params.id);
       const v = getVersion(app, ctx.params.vid);
-      if (!v || v.plugin_id !== p.id) throw notFound('Version nicht gefunden');
+      if (!v || v.plugin_id !== p.id) throw notFound("Version not found");
       const r = activateVersion(app, p, v, u, Array.isArray(ctx.body?.consent) ? ctx.body.consent.map(String) : undefined);
       return { ...pluginBrief(getPlugin(app, p.id)!, u, ctx.locationId), new_scopes: r.newScopes };
     });
@@ -292,12 +292,12 @@ export const pluginsModule: Module = {
       const p = managing(u, ctx.locationId, ctx.params.id);
       const to = String(ctx.body?.scope ?? '');
       const cur = getVersion(app, p.active_version_id);
-      if (!cur || cur.status !== 'checked') throw bad('Das Plugin hat noch keine geprüfte Version.');
-      if (p.status !== 'active') throw bad('Das Plugin ist abgeschaltet.');
+      if (!cur || cur.status !== 'checked') throw bad("The plugin has no checked version yet.");
+      if (p.status !== 'active') throw bad("The plugin is disabled.");
       const homeLoc = p.owner_location_id ?? ctx.locationId;
       if (to === 'location') {
-        if (!isTeam(u)) throw new HttpError(403, 'Für den ganzen Sub-Account brauchst du das Recht „Einstellungen“.');
-        if (p.scope === 'marketplace' || p.scope === 'agency') throw bad('Das Plugin ist schon weiter freigegeben.');
+        if (!isTeam(u)) throw new HttpError(403, "For the whole sub-account you need the “Settings” permission.");
+        if (p.scope === 'marketplace' || p.scope === 'agency') throw bad("The plugin is already shared more widely.");
         // The author's private install becomes the sub-account's.
         db.run('DELETE FROM plugin_installs WHERE plugin_id = ? AND location_id = ? AND user_id IS NULL', p.id, homeLoc);
         const own = db.get<{ id: string }>('SELECT id FROM plugin_installs WHERE plugin_id = ? AND location_id = ? AND user_id IS NOT NULL', p.id, homeLoc);
@@ -305,17 +305,17 @@ export const pluginsModule: Module = {
         else upsertInstall(app, { pluginId: p.id, locationId: homeLoc, userId: null, consent: cur.manifest.scopes, by: u.id });
         db.run(`UPDATE plugins SET scope = 'location', updated_at = ? WHERE id = ?`, now(), p.id);
       } else if (to === 'agency') {
-        if (u.role !== 'admin') throw new HttpError(403, 'Agentur-weit freigeben können nur Admins.');
-        if (p.scope === 'marketplace') throw bad('Das Plugin ist schon im Marktplatz.');
+        if (u.role !== 'admin') throw new HttpError(403, "Only admins can share agency-wide.");
+        if (p.scope === 'marketplace') throw bad("The plugin is already in the marketplace.");
         db.run(`UPDATE plugins SET scope = 'agency', run_as = ?, updated_at = ? WHERE id = ?`, u.id, now(), p.id);
       } else if (to === 'private') {
-        if (p.scope === 'marketplace') throw bad(`Aus dem ${NAMES.marktplatz} nimmt ein Admin das Plugin zurück.`);
-        if (p.scope === 'agency' && u.role !== 'admin') throw new HttpError(403, 'Nur Admins nehmen die Agentur-weite Freigabe zurück.');
+        if (p.scope === 'marketplace') throw bad(`An admin removes the plugin from the ${NAMES.marktplatz}.`);
+        if (p.scope === 'agency' && u.role !== 'admin') throw new HttpError(403, "Only admins withdraw agency-wide sharing.");
         db.run(`UPDATE plugins SET scope = 'private', run_as = NULL, updated_at = ? WHERE id = ?`, now(), p.id);
         // Back to the author alone: the sub-account install becomes private again, other sub-accounts lose it.
         db.run('DELETE FROM plugin_installs WHERE plugin_id = ? AND location_id <> ?', p.id, homeLoc);
         db.run('UPDATE plugin_installs SET user_id = ?, updated_at = ? WHERE plugin_id = ? AND location_id = ? AND user_id IS NULL', p.owner_user_id ?? u.id, now(), p.id, homeLoc);
-      } else throw bad('Bereich: private, location oder agency.');
+      } else throw bad("Scope: private, location or agency.");
       return pluginBrief(getPlugin(app, p.id)!, u, ctx.locationId);
     });
     /** Switch the plugin on/off for this sub-account (or just for me, if it is private). */
@@ -326,11 +326,11 @@ export const pluginsModule: Module = {
       const own = db.get<{ id: string; user_id: string | null }>('SELECT id, user_id FROM plugin_installs WHERE plugin_id = ? AND location_id = ? AND user_id = ?', p.id, ctx.locationId, u.id);
       if (own) db.run('UPDATE plugin_installs SET enabled = ?, updated_at = ? WHERE id = ?', enabled ? 1 : 0, now(), own.id);
       else {
-        if (!isTeam(u)) throw new HttpError(403, 'Das Plugin gehört dem ganzen Sub-Account – dafür brauchst du das Recht „Einstellungen“.');
+        if (!isTeam(u)) throw new HttpError(403, "The plugin belongs to the whole sub-account; for that you need the “Settings” permission.");
         const cur = db.get<{ id: string }>('SELECT id FROM plugin_installs WHERE plugin_id = ? AND location_id = ? AND user_id IS NULL', p.id, ctx.locationId);
         if (cur) db.run('UPDATE plugin_installs SET enabled = ?, updated_at = ? WHERE id = ?', enabled ? 1 : 0, now(), cur.id);
         else if (p.scope === 'agency') upsertInstall(app, { pluginId: p.id, locationId: ctx.locationId, userId: null, enabled, consent: getVersion(app, p.active_version_id)?.manifest.scopes ?? [], by: u.id });
-        else throw notFound('Das Plugin ist hier nicht installiert.');
+        else throw notFound("The plugin is not installed here.");
       }
       return pluginBrief(p, u, ctx.locationId);
     });
@@ -340,8 +340,8 @@ export const pluginsModule: Module = {
       const p = seeing(u, ctx.locationId, ctx.params.id);
       const cleanup = !!ctx.body?.cleanup;
       const mine = db.get('SELECT id FROM plugin_installs WHERE plugin_id = ? AND location_id = ? AND user_id = ?', p.id, ctx.locationId, u.id);
-      if (!mine && !isTeam(u)) throw new HttpError(403, 'Das Plugin gehört dem ganzen Sub-Account – dafür brauchst du das Recht „Einstellungen“.');
-      if (p.scope === 'agency' && !mine) throw bad('Agentur-weite Plugins lassen sich hier nur ausschalten (Schalter), nicht deinstallieren.');
+      if (!mine && !isTeam(u)) throw new HttpError(403, "The plugin belongs to the whole sub-account; for that you need the “Settings” permission.");
+      if (p.scope === 'agency' && !mine) throw bad("Agency-wide plugins can only be switched off here (toggle), not uninstalled.");
       db.run('DELETE FROM plugin_installs WHERE plugin_id = ? AND location_id = ? AND (user_id = ? OR (? = 1 AND user_id IS NULL))', p.id, ctx.locationId, u.id, isTeam(u) ? 1 : 0);
       let removed = { removed: 0, failed: 0 };
       if (cleanup) {
@@ -354,7 +354,7 @@ export const pluginsModule: Module = {
     router.delete('/api/plugins/:id', 'location', (ctx) => {
       const u = user(ctx);
       const p = managing(u, ctx.locationId, ctx.params.id);
-      if (p.scope === 'marketplace' && u.role !== 'admin') throw new HttpError(403, `Aus dem ${NAMES.marktplatz} löscht nur ein Admin.`);
+      if (p.scope === 'marketplace' && u.role !== 'admin') throw new HttpError(403, `Only an admin deletes from the ${NAMES.marktplatz}.`);
       deletePlugin(app, p.id);
       return { ok: true };
     });
@@ -387,7 +387,7 @@ export const pluginsModule: Module = {
       const u = user(ctx);
       const p = seeing(u, ctx.locationId, ctx.params.id);
       const v = resolveFor(app, p.id, u, ctx.locationId)?.version ?? getVersion(app, p.active_version_id);
-      if (!v) throw bad('Das Plugin hat noch keine Version.');
+      if (!v) throw bad("The plugin has no version yet.");
       // Signed when this installation has its own signing key (PGHL_PLUGIN_SIGNING_KEY), otherwise plain.
       const body = JSON.stringify(maybeSign(exportBundle(v)), null, 2);
       return { __raw: true, status: 200, headers: { 'content-type': 'application/json; charset=utf-8', 'content-disposition': `attachment; filename="${p.slug}-${v.version}.gohigh-plugin.json"`, 'cache-control': 'no-store' }, body } satisfies RawResult;
@@ -400,15 +400,15 @@ export const pluginsModule: Module = {
       // A changed or forged bundle is refused; a signed one from the catalogue is a Pro feature; an unsigned one is „ungeprüft“ and needs the importer's explicit OK.
       if (b.signature.state === 'invalid') throw bad(b.signature.warning);
       if (b.signature.state === 'signed') requirePro(app, 'signed');
-      else if (ctx.body?.accept_unverified !== true) throw bad(`${b.signature.warning} Bitte bestätige, dass du das Paket trotzdem installieren willst (accept_unverified).`);
+      else if (ctx.body?.accept_unverified !== true) throw bad(`${b.signature.warning} Please confirm that you want to install the package anyway (accept_unverified).`);
       // The importer consents to what the plugin asks for, like for any install (the preview shows the list).
       const want = [...b.manifest.scopes].sort().join(',');
-      if (!Array.isArray(ctx.body?.consent) || [...ctx.body.consent.map(String)].sort().join(',') !== want) throw bad('Bitte die angefragten Berechtigungen bestätigen.');
+      if (!Array.isArray(ctx.body?.consent) || [...ctx.body.consent.map(String)].sort().join(',') !== want) throw bad("Please confirm the requested permissions.");
       const p = createPlugin(app, { manifest: b.manifest, ownerLocationId: ctx.locationId, ownerUserId: u.id, origin: 'import' });
-      const { version, verification } = await storeVersion(app, p, { manifest: b.manifest, ui_html: b.ui_html, server_js: b.server_js, steps: b.steps, changelog: b.changelog || 'Importiert', source: 'import', meta: { signature: { state: b.signature.state, key_id: b.signature.key_id, label: b.signature.label, gohigh: b.signature.gohigh } } }, u, ctx.locationId);
+      const { version, verification } = await storeVersion(app, p, { manifest: b.manifest, ui_html: b.ui_html, server_js: b.server_js, steps: b.steps, changelog: b.changelog || "Imported", source: 'import', meta: { signature: { state: b.signature.state, key_id: b.signature.key_id, label: b.signature.label, gohigh: b.signature.gohigh } } }, u, ctx.locationId);
       if (version.status !== 'checked') {
         deletePlugin(app, p.id);
-        throw bad(`Die Prüfung ist fehlgeschlagen: ${verification.issues.filter((i) => i.level === 'error').map((i) => i.message).join(' ')}`);
+        throw bad(`The check failed: ${verification.issues.filter((i) => i.level === 'error').map((i) => i.message).join(' ')}`);
       }
       activateVersion(app, p, version, u, version.manifest.scopes);
       upsertInstall(app, { pluginId: p.id, locationId: ctx.locationId, userId: u.id, consent: version.manifest.scopes, by: u.id });
@@ -425,8 +425,8 @@ export const pluginsModule: Module = {
     router.post('/api/plugins/:id/call', 'location', async (ctx) => {
       const u = user(ctx);
       const a = resolveFor(app, ctx.params.id, u, ctx.locationId);
-      if (!a) throw notFound('Das Plugin ist hier nicht aktiv.');
-      if (limited(`${a.plugin.id}:${u.id}`, CALLS_PER_MINUTE)) throw new HttpError(429, 'Das Plugin ruft zu oft auf – bitte kurz warten.');
+      if (!a) throw notFound("The plugin is not active here.");
+      if (limited(`${a.plugin.id}:${u.id}`, CALLS_PER_MINUTE)) throw new HttpError(429, "The plugin is calling too often; please wait a moment.");
       const bridge = new Bridge({ app, plugin: a.plugin, manifest: a.manifest, locationId: ctx.locationId, user: u, baseCtx: ctx, source: 'ui' });
       const data = await bridge.call(ctx.body?.op, ctx.body?.args);
       return { data };
@@ -435,7 +435,7 @@ export const pluginsModule: Module = {
       const u = user(ctx);
       const a = resolveFor(app, ctx.params.id, u, ctx.locationId);
       if (!a || limited(`report:${a.plugin.id}:${u.id}`, 30)) return { ok: true };
-      const message = String(ctx.body?.message ?? '').slice(0, 300) || 'Fehler';
+      const message = String(ctx.body?.message ?? '').slice(0, 300) || "Error";
       recordEvent(app, a.plugin.id, ctx.locationId, 'error', `${String(ctx.body?.entry ?? '').slice(0, 40)}: ${message}`);
       reportPluginError(app, a.plugin, ctx.locationId, message, String(ctx.body?.stack ?? ''));
       return { ok: true };
@@ -451,7 +451,7 @@ export const pluginsModule: Module = {
       } else if (kind === 'widget') {
         if (m.entries.widgets?.some((x) => x.id === id)) return { kind, id, height: 0 };
       } else if (m.entries.page) return { kind: 'page', id: 'main', height: 0 };
-      throw notFound('Diesen Einstiegspunkt hat das Plugin nicht.');
+      throw notFound("The plugin does not have this entry point.");
     };
     const entityOf = (raw: string | null) => {
       const m = /^(contact|deal):([A-Za-z0-9_-]{1,64})$/.exec(String(raw ?? ''));
@@ -561,20 +561,20 @@ export const pluginsModule: Module = {
       plugin_action: async (run: any, step: any, vars: Record<string, any>) => {
         const ref = String(step.plugin ?? '');
         const p = getPlugin(app, ref) ?? getPluginBySlug(app, ref);
-        if (!p) throw new Error('Plugin nicht gefunden');
+        if (!p) throw new Error("Plugin not found");
         // Only plugins that are on for the whole sub-account run inside automations – never a private one.
         const a = resolveFor(app, p.id, undefined, run.location_id);
-        if (!a) throw new Error(`Das Plugin „${p.name}“ ist in diesem Sub-Account nicht für alle aktiv (oder abgeschaltet).`);
+        if (!a) throw new Error(`The plugin “${p.name}” is not active for everyone in this sub-account (or switched off).`);
         const action = a.manifest.entries.actions?.find((x) => x.id === step.action);
-        if (!action) throw new Error(`Das Plugin hat keine Aktion „${String(step.action)}“.`);
+        if (!action) throw new Error(`The plugin has no action “${String(step.action)}”.`);
         const u = runAs(a, run.location_id);
-        if (!u) throw new Error('Der Nutzer, der das Plugin eingerichtet hat, ist nicht mehr verfügbar.');
+        if (!u) throw new Error("The user who set up the plugin is no longer available.");
         const input: Record<string, unknown> = {};
         for (const [k, v] of Object.entries((step.input && typeof step.input === 'object' ? step.input : {}) as Record<string, unknown>)) input[k] = typeof v === 'string' ? render(v, vars) : v;
         const c = vars.contact;
         if (c) input.contact = { id: c.id ?? run.contact_id, name: c.name ?? [c.first_name, c.last_name].filter(Boolean).join(' '), email: c.email ?? '' };
         const r = await runLogic(app, { target: { plugin: a.plugin, manifest: a.manifest, code: a.version.server_js, steps: a.version.steps }, kind: 'action', id: action.id, input, user: u, locationId: run.location_id });
-        if (!r.ok) throw new Error(`Plugin „${p.name}“: ${r.error}`);
+        if (!r.ok) throw new Error(`Plugin “${p.name}”: ${r.error}`);
         return `Plugin „${p.name}“: Aktion „${action.label}“ ausgeführt${r.result ? ` – ${JSON.stringify(r.result).slice(0, 120)}` : ''}`;
       },
     };
@@ -582,7 +582,7 @@ export const pluginsModule: Module = {
     registerActionMeta(app, [
       {
         type: 'plugin_action',
-        label: 'Plugin-Aktion ausführen',
+        label: "Run plugin action",
         category: 'apps',
         icon: 'puzzle',
         summary: 'Führt eine Aktion eines Plugins aus der Werkstatt oder dem Marktplatz aus.',

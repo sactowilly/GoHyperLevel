@@ -27,7 +27,7 @@ const VERIFY_LIMIT = limiter(120, 10 * 60_000);
 const TOOLS: Tool[] = [
   {
     name: 'ghl_certificate_issue',
-    title: 'Zertifikat ausstellen',
+    title: "Issue certificate",
     description:
       'Stellt für eine Person ein Zertifikat zu einem Kurs aus (contact_id oder email; unbekannte E-Mails werden als Kontakt angelegt). Das PDF entsteht auf dem Server, die Person bekommt auf Wunsch eine E-Mail. Gibt es schon ein gültiges Zertifikat für Kurs und Person, wird es zurückgegeben (created=false). Gibt die Prüfadresse (verify_url) und die PDF-Adresse zurück.',
     inputSchema: obj({ ...LOC, course_id: { type: 'string' }, contact_id: { type: 'string' }, email: { type: 'string' }, name: { type: 'string' }, template_id: { type: 'string' } }, ['location_id', 'course_id']),
@@ -117,7 +117,7 @@ export const quizCertificatesModule: Module = {
     registerTriggers(app, [
       {
         type: 'certificate.issued',
-        label: 'Zertifikat ausgestellt',
+        label: "Certificate issued",
         category: 'content',
         summary: 'Für eine Person wurde ein Kurs-Zertifikat ausgestellt.',
         doc: '{{event.certificate.url}} ist die öffentliche Prüfseite, {{event.certificate.pdf_url}} das PDF, {{event.certificate.number}} die Nummer. Passend für eine Glückwunsch-Mail, einen LinkedIn-Hinweis oder ein Tag „absolvent“.',
@@ -135,7 +135,7 @@ export const quizCertificatesModule: Module = {
     };
     const mustTemplate = (ctx: Ctx) => {
       const t = templateOf(ctx.locationId, ctx.params.id);
-      if (!t) throw notFound('Vorlage nicht gefunden');
+      if (!t) throw notFound("Template not found");
       return t;
     };
     const templateOut = (t: Template) => ({
@@ -153,18 +153,18 @@ export const quizCertificatesModule: Module = {
       let courseId = cur?.course_id ?? null;
       if (b.course_id !== undefined) {
         courseId = b.course_id ? String(b.course_id) : null;
-        if (courseId && !getCourse(app, ctx.locationId, courseId)) throw notFound('Kurs nicht gefunden');
+        if (courseId && !getCourse(app, ctx.locationId, courseId)) throw notFound("Course not found");
       }
       const issueOn = b.issue_on ?? cur?.issue_on ?? 'completion';
-      if (!['completion', 'quiz', 'manual'].includes(issueOn)) throw bad('Ausstellen bei: completion, quiz oder manual');
+      if (!['completion', 'quiz', 'manual'].includes(issueOn)) throw bad("Issue on: completion, quiz or manual");
       let quizId = cur?.quiz_id ?? null;
       if (b.quiz_id !== undefined) {
         quizId = b.quiz_id ? String(b.quiz_id) : null;
-        if (quizId && !db.get('SELECT 1 FROM quizzes WHERE id = ? AND location_id = ?', quizId, ctx.locationId)) throw notFound('Quiz nicht gefunden');
+        if (quizId && !db.get('SELECT 1 FROM quizzes WHERE id = ? AND location_id = ?', quizId, ctx.locationId)) throw notFound("Quiz not found");
       }
-      if (issueOn === 'quiz' && !quizId) throw bad('Bitte das Quiz wählen, das zum Zertifikat führt');
+      if (issueOn === 'quiz' && !quizId) throw bad("Please choose the quiz that leads to the certificate");
       const config = cleanCertConfig(b.config, cur?.config ?? { ...DEFAULT_CERT, issuer: brand(ctx.locationId).name, color: /^#[0-9a-f]{6}$/i.test(brand(ctx.locationId).color) ? brand(ctx.locationId).color : DEFAULT_CERT.color });
-      for (const k of ['logo_upload_id', 'signature_upload_id'] as const) if (config[k] && !db.get('SELECT 1 FROM uploads WHERE id = ? AND location_id = ?', config[k], ctx.locationId)) throw bad(k === 'logo_upload_id' ? 'Logo nicht gefunden' : 'Unterschrift nicht gefunden');
+      for (const k of ['logo_upload_id', 'signature_upload_id'] as const) if (config[k] && !db.get('SELECT 1 FROM uploads WHERE id = ? AND location_id = ?', config[k], ctx.locationId)) throw bad(k === 'logo_upload_id' ? "Logo not found" : "Signature not found");
       return { course_id: courseId, issue_on: issueOn, quiz_id: issueOn === 'quiz' ? quizId : null, config };
     };
 
@@ -239,14 +239,14 @@ export const quizCertificatesModule: Module = {
     async function issue(loc: string, o: { courseId: string; contactId: string; templateId?: string; score?: number | null; source: string; by?: string; ctx?: Ctx; fallback?: boolean }) {
       const course = getCourse(app, loc, o.courseId);
       const contact = getContact(app, loc, o.contactId);
-      if (!course) throw notFound('Kurs nicht gefunden');
-      if (!contact) throw notFound('Kontakt nicht gefunden');
+      if (!course) throw notFound("Course not found");
+      if (!contact) throw notFound("Contact not found");
       const existing = db.get<any>('SELECT * FROM certificates WHERE course_id = ? AND contact_id = ? AND revoked_at IS NULL', course.id, contact.id);
       if (existing) return { certificate: certOf(loc, existing.id)!, created: false };
       let template: Template | undefined;
       if (o.templateId) {
         template = templateOf(loc, o.templateId);
-        if (!template) throw notFound('Vorlage nicht gefunden');
+        if (!template) throw notFound("Template not found");
       } else {
         const t = db.get<any>(`SELECT * FROM certificate_templates WHERE location_id = ? AND enabled = 1 AND course_id = ? ORDER BY created_at LIMIT 1`, loc, course.id) ?? db.get<any>(`SELECT * FROM certificate_templates WHERE location_id = ? AND enabled = 1 AND course_id IS NULL ORDER BY created_at LIMIT 1`, loc);
         template = t ? { ...t, config: cleanCertConfig(json(t.config, {})) } : undefined;
@@ -307,10 +307,10 @@ export const quizCertificatesModule: Module = {
     router.post('/api/certificates/issue', 'location', async (ctx) => {
       const b = ctx.body ?? {};
       let contactId = clip(b.contact_id, 40);
-      if (contactId && !getContact(app, ctx.locationId, contactId)) throw notFound('Kontakt nicht gefunden');
+      if (contactId && !getContact(app, ctx.locationId, contactId)) throw notFound("Contact not found");
       if (!contactId) {
         const email = String(b.email ?? '').trim().toLowerCase();
-        if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) throw bad('Kontakt oder gültige E-Mail angeben');
+        if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) throw bad("Give a contact or a valid email");
         contactId = upsertContact(app, ctx.locationId, { email, name: clip(b.name, 120) }, { source: 'Zertifikate' }).contact.id;
       }
       const r = await issue(ctx.locationId, { courseId: clip(b.course_id, 40), contactId, templateId: clip(b.template_id, 40) || undefined, source: 'manual', ctx, fallback: true });
@@ -318,20 +318,20 @@ export const quizCertificatesModule: Module = {
     });
     router.get('/api/certificates/:id/pdf', 'location', (ctx): RawResult => {
       const c = certOf(ctx.locationId, ctx.params.id);
-      if (!c) throw notFound('Zertifikat nicht gefunden');
+      if (!c) throw notFound("Certificate not found");
       return pdfResult(c);
     });
     router.post('/api/certificates/:id/revoke', 'location', (ctx) => {
       const c = certOf(ctx.locationId, ctx.params.id);
-      if (!c) throw notFound('Zertifikat nicht gefunden');
-      if (c.revoked_at) throw bad('Dieses Zertifikat ist schon widerrufen');
+      if (!c) throw notFound("Certificate not found");
+      if (c.revoked_at) throw bad("This certificate has already been revoked");
       db.run('UPDATE certificates SET revoked_at = ?, revoked_reason = ? WHERE id = ?', now(), clip(ctx.body?.reason, 300), c.id);
       logActivity(app, c.location_id, c.contact_id, 'certificate.revoked', `Zertifikat ${c.number} widerrufen`);
       return certOut(certOf(ctx.locationId, c.id)!);
     });
     router.post('/api/certificates/:id/resend', 'location', async (ctx) => {
       const c = certOf(ctx.locationId, ctx.params.id);
-      if (!c || c.revoked_at) throw notFound('Zertifikat nicht gefunden');
+      if (!c || c.revoked_at) throw notFound("Certificate not found");
       const m = await sendToContact(app, c.location_id, { contactId: c.contact_id, channel: 'email', subject: `Dein Zertifikat für „${c.course_title}“`, body: `Hallo,\n\nhier noch einmal dein Zertifikat für „${c.course_title}“:\nPDF: ${urls(c).pdf_url}\nPrüfseite: ${urls(c).url}\n\n${app.location(c.location_id)?.name ?? ''}`, source: 'Kurse', ignoreDnd: true, userId: ctx.user?.id });
       if (m.status === 'failed') throw bad(String(m.error));
       return { ok: true };
@@ -350,9 +350,9 @@ export const quizCertificatesModule: Module = {
       return r ? { ...r, config: cleanCertConfig(json(r.config, {})) } : undefined;
     };
     router.get('/zertifikat/:id', 'public', (ctx) => {
-      if (VERIFY_LIMIT(ctx.ip)) return page('Zu viele Anfragen', '<h1>Zu viele Anfragen</h1><p class="muted">Bitte in ein paar Minuten noch einmal.</p>', 429);
+      if (VERIFY_LIMIT(ctx.ip)) return page("Too many requests", '<h1>Zu viele Anfragen</h1><p class="muted">Bitte in ein paar Minuten noch einmal.</p>', 429);
       const c = publicCert(ctx.params.id);
-      if (!c) return page('Zertifikat nicht gefunden', '<h1>Kein Zertifikat gefunden</h1><p class="muted">Zu dieser Adresse gibt es kein Zertifikat. Bitte prüfe den Link oder die Nummer.</p>', 404);
+      if (!c) return page("Certificate not found", '<h1>Kein Zertifikat gefunden</h1><p class="muted">Zu dieser Adresse gibt es kein Zertifikat. Bitte prüfe den Link oder die Nummer.</p>', 404);
       const loc = app.location(c.location_id);
       const issuer = c.config.issuer || loc?.settings?.branding?.name || loc?.name || '';
       const date = deDate(c.issued_at, loc?.timezone);
@@ -366,11 +366,11 @@ export const quizCertificatesModule: Module = {
 <h1 style="margin:0 0 6px">${escapeHtml(c.config.title || 'Zertifikat')}</h1>
 <p style="font-size:22px;margin:8px 0 2px"><b>${escapeHtml(c.recipient_name)}</b></p>
 <p class="muted" style="margin:0 0 16px">${escapeHtml(c.course_title)}</p>
-<table><tbody><tr><td class="muted">Kurs</td><td>${escapeHtml(c.course_title)}</td></tr>
+<table><tbody><tr><td class="muted">Course</td><td>${escapeHtml(c.course_title)}</td></tr>
 <tr><td class="muted">Ausgestellt am</td><td>${escapeHtml(date)}</td></tr>
 <tr><td class="muted">Ausgestellt von</td><td>${escapeHtml(issuer)}</td></tr>
 <tr><td class="muted">Zertifikat-Nr.</td><td>${escapeHtml(c.number)}</td></tr>
-${c.config.show_score && c.score_percent !== null ? `<tr><td class="muted">Ergebnis</td><td>${c.score_percent} %</td></tr>` : ''}</tbody></table>
+${c.config.show_score && c.score_percent !== null ? `<tr><td class="muted">Result</td><td>${c.score_percent} %</td></tr>` : ''}</tbody></table>
 <p style="margin-top:20px"><a class="btn" href="/zertifikat/${escapeHtml(c.id)}/pdf">Zertifikat als PDF</a></p>`,
         200,
         color,
@@ -379,7 +379,7 @@ ${c.config.show_score && c.score_percent !== null ? `<tr><td class="muted">Ergeb
     router.get('/zertifikat/:id/pdf', 'public', (ctx): RawResult => {
       if (VERIFY_LIMIT(ctx.ip)) throw notFound();
       const c = publicCert(ctx.params.id);
-      if (!c || c.revoked_at) throw notFound('Zertifikat nicht gefunden');
+      if (!c || c.revoked_at) throw notFound("Certificate not found");
       return pdfResult(c);
     });
 
@@ -400,7 +400,7 @@ ${c.config.show_score && c.score_percent !== null ? `<tr><td class="muted">Ergeb
       {
         meta: {
           type: 'certificate_issue',
-          label: 'Zertifikat ausstellen',
+          label: "Issue certificate",
           category: 'content',
           icon: 'courses',
           summary: 'Stellt dem Kontakt das Zertifikat eines Kurses aus und erzeugt das PDF.',
@@ -414,8 +414,8 @@ ${c.config.show_score && c.score_percent !== null ? `<tr><td class="muted">Ergeb
         },
         run: async (run, step, vars) => {
           const courseId = fill(step.course_id || '{{event.courseId}}', vars).trim();
-          requireText(courseId, 'Kurs');
-          const r = await issue(run.location_id, { courseId, contactId: run.contact_id, templateId: clip(fill(step.template_id ?? '', vars), 40) || undefined, source: 'workflow', by: 'Workflow', fallback: true });
+          requireText(courseId, "Course");
+          const r = await issue(run.location_id, { courseId, contactId: run.contact_id, templateId: clip(fill(step.template_id ?? '', vars), 40) || undefined, source: 'workflow', by: "workflow", fallback: true });
           const c = r!.certificate;
           return { result: r!.created ? `Zertifikat ${c.number} ausgestellt` : `Zertifikat ${c.number} gab es schon`, vars: { certificate_url: urls(c).url, certificate_pdf_url: urls(c).pdf_url, certificate_number: c.number } };
         },

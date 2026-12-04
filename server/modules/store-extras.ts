@@ -33,7 +33,7 @@ export function packingSlipPdf(app: App, locationId: string, orders: any[]): Buf
     let y = 48;
     page.text(L, y, latin(loc.name), 11, { bold: true });
     if (loc.address) page.para(L, y + 16, latin(loc.address), W / 2, 9, { color: '#64748b' });
-    page.text(A4.w - 60, y, latin('Packzettel'), 20, { bold: true, color: '#1e3a8a', anchor: 'end' });
+    page.text(A4.w - 60, y, latin("Packing slip"), 20, { bold: true, color: '#1e3a8a', anchor: 'end' });
     page.text(A4.w - 60, y + 28, latin(`Bestellung ${o.number}`), 11, { anchor: 'end' });
     page.text(A4.w - 60, y + 44, latin(formatInTz(o.created_at, loc.timezone, { weekday: undefined, hour: undefined, minute: undefined })), 10, { color: '#64748b', anchor: 'end' });
     y = 140;
@@ -54,8 +54,8 @@ export function packingSlipPdf(app: App, locationId: string, orders: any[]): Buf
     y += 14;
     page.rect(L, y, W, 22, { fill: '#f1f5f9' });
     page.text(L + 8, y + 5, latin('Menge'), 9.5, { bold: true });
-    page.text(L + 70, y + 5, latin('Artikel'), 9.5, { bold: true });
-    page.text(L + W - 8, y + 5, latin('Artikelnummer'), 9.5, { bold: true, anchor: 'end' });
+    page.text(L + 70, y + 5, latin("Items"), 9.5, { bold: true });
+    page.text(L + W - 8, y + 5, latin("Item number"), 9.5, { bold: true, anchor: 'end' });
     y += 30;
     let count = 0;
     for (const it of parse(o.items, []) as any[]) {
@@ -92,7 +92,7 @@ const LOC = { location_id: { type: 'string', description: 'Sub-Account/Projekt-I
 export const STORE_EXTRA_TOOLS: Tool[] = [
   {
     name: 'ghl_store_abandoned',
-    title: 'Abgebrochene Warenkörbe',
+    title: "Abandoned carts",
     description: 'Warenkörbe des Online-Shops mit E-Mail-Adresse, aber ohne bezahlte Bestellung: E-Mail, Kontakt, Wert (netto, Cent), Artikel, wann zuletzt geändert, ob die Erinnerung (Auslöser checkout.abandoned) schon lief, und der Link, der den Warenkorb wiederherstellt.',
     inputSchema: { type: 'object', properties: { ...LOC, days: { type: 'integer', minimum: 1, maximum: 90, description: 'Zeitraum in Tagen, Standard 30' } }, required: ['location_id'], additionalProperties: false },
     annotations: { readOnlyHint: true, openWorldHint: false },
@@ -108,7 +108,7 @@ export const storeExtrasModule: Module = {
 
     router.get('/api/store/orders/:id/packing-slip', 'location', (ctx) => {
       const o = db.get<any>('SELECT * FROM store_orders WHERE id = ? AND location_id = ?', ctx.params.id, ctx.locationId);
-      if (!o) throw notFound('Bestellung nicht gefunden');
+      if (!o) throw notFound("Order not found");
       return pdf(packingSlipPdf(app, ctx.locationId, [o]), `packzettel-${String(o.number).replace(/[^\w-]/g, '')}.pdf`);
     });
     /** Several at once: `ids=a,b,c`, or `open=1` = every paid order that is not shipped yet (oldest first, at most 200). */
@@ -123,8 +123,8 @@ export const storeExtrasModule: Module = {
         : ctx.query.get('open') === '1'
           ? db.all<any>(`SELECT * FROM store_orders WHERE location_id = ? AND status = 'paid' AND fulfilment IN ('unfulfilled', 'processing') ORDER BY created_at LIMIT 200`, ctx.locationId)
           : [];
-      if (!ids.length && ctx.query.get('open') !== '1') throw bad('ids oder open=1 angeben');
-      if (!orders.length) throw notFound('Keine Bestellungen zum Packen');
+      if (!ids.length && ctx.query.get('open') !== '1') throw bad("Give ids or open=1");
+      if (!orders.length) throw notFound("No orders to pack");
       return pdf(packingSlipPdf(app, ctx.locationId, orders), `packzettel-${orders.length}.pdf`);
     });
 

@@ -58,7 +58,7 @@ export function tickCheck(lastTickAt: number | undefined, startedAt: number, tic
 /** Backup age: off-site (if set up) may be 2 h old, the local daily snapshot 26 h; a fresh process gets that much grace. */
 export function backupCheck(b: { source: 'offsite' | 'local' | 'none'; at?: string; maxMinutes: number }, startedAt: number, at: number): Check {
   if (b.source === 'none') return { status: 'off', detail: 'Keine Backups eingerichtet' };
-  const label = b.source === 'offsite' ? 'Off-site-Backup' : 'Lokales Backup';
+  const label = b.source === 'offsite' ? "Off-site backup" : 'Lokales Backup';
   if (!b.at) {
     if (at - startedAt < b.maxMinutes * 60_000) return { status: 'ok', detail: `${label}: das erste läuft bald` };
     return { status: 'fail', detail: `${label}: noch keins erfolgreich` };

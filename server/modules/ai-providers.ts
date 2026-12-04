@@ -132,7 +132,7 @@ export const aiProvidersModule: Module = {
         entry: {
           key: 'openai',
           name: 'OpenAI (GPT)',
-          category: 'KI',
+          category: "AI",
           icon: 'ai',
           scope: 'location',
           setup: { location: 'settings/ai', agency: 'agency/ai-tools' },
@@ -155,13 +155,13 @@ export const aiProvidersModule: Module = {
 
     // --- validation ---------------------------------------------------------------------
     const cleanModel = (v: unknown) => {
-      const s = str(v, 'Modell', { max: 100 });
-      if (s && !MODEL_RE.test(s)) throw bad('Modell: bitte die Modell-ID von OpenAI eintragen, z. B. gpt-5-mini');
+      const s = str(v, "Model", { max: 100 });
+      if (s && !MODEL_RE.test(s)) throw bad("Model: please enter the OpenAI model ID, e.g. gpt-5-mini");
       return s;
     };
     const cleanKey = (v: unknown) => {
       const k = str(v, 'API-Schlüssel', { max: 400 });
-      if (!KEY_RE.test(k)) throw bad('Das sieht nicht nach einem OpenAI-API-Schlüssel aus (beginnt mit sk-).');
+      if (!KEY_RE.test(k)) throw bad("That does not look like an OpenAI API key (starts with sk-).");
       return k;
     };
     const keyPatch = (b: any, cur: string | null) => {
@@ -207,7 +207,7 @@ export const aiProvidersModule: Module = {
       const cur = local(ctx.locationId);
       const next = { ...cur };
       if (b.provider !== undefined) {
-        if (b.provider !== '' && !PROVIDERS.includes(b.provider)) throw bad('Anbieter: anthropic oder openai');
+        if (b.provider !== '' && !PROVIDERS.includes(b.provider)) throw bad("Provider: anthropic or openai");
         next.provider = b.provider;
       }
       if (b.openai_model !== undefined) next.openai_model = cleanModel(b.openai_model);
@@ -228,7 +228,7 @@ export const aiProvidersModule: Module = {
       const typed = ctx.body?.openai_key ? cleanKey(ctx.body.openai_key) : '';
       const r = resolve(ctx.locationId);
       const key = typed || r.apiKey;
-      if (!key) throw bad('Bitte zuerst einen OpenAI-API-Schlüssel eintragen.');
+      if (!key) throw bad("Please enter an OpenAI API key first.");
       return test(key, cleanModel(ctx.body?.model) || r.model);
     });
 
@@ -242,7 +242,7 @@ export const aiProvidersModule: Module = {
       const b = ctx.body ?? {};
       const a = agency();
       if (b.provider !== undefined) {
-        if (!PROVIDERS.includes(b.provider)) throw bad('Anbieter: anthropic oder openai');
+        if (!PROVIDERS.includes(b.provider)) throw bad("Provider: anthropic or openai");
         a.provider = b.provider;
       }
       if (b.openai_model !== undefined) a.openai_model = cleanModel(b.openai_model);
@@ -254,7 +254,7 @@ export const aiProvidersModule: Module = {
       const typed = ctx.body?.openai_key ? cleanKey(ctx.body.openai_key) : '';
       const a = agency();
       const key = typed || open(a.openai_key) || envKey();
-      if (!key) throw bad('Bitte zuerst einen OpenAI-API-Schlüssel eintragen.');
+      if (!key) throw bad("Please enter an OpenAI API key first.");
       return test(key, cleanModel(ctx.body?.model) || a.openai_model || DEFAULT_MODEL);
     });
   },

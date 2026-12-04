@@ -130,22 +130,22 @@ export const mobileAppModule: Module = {
       method === 'PUT' && path === '/api/mobile/app' && uploader(req, cookies) ? MAX_APK : prevLimit?.(method, path, req, cookies);
 
     router.put('/api/mobile/app', 'admin', (ctx: Ctx) => {
-      if (ctx.via === 'app') throw new HttpError(403, 'Hochladen nur im Browser oder mit einem Agentur-Schlüssel');
+      if (ctx.via === 'app') throw new HttpError(403, "Upload only in the browser or with an agency key");
       const buf = ctx.rawBuffer;
-      if (!buf?.length) throw bad('APK fehlt (Datei als Rohdaten im Body, content-type: application/vnd.android.package-archive)');
+      if (!buf?.length) throw bad("APK is missing (file as raw data in the body, content-type: application/vnd.android.package-archive)");
       // An APK is a ZIP archive.
-      if (buf.length < 1024 || buf.readUInt32LE(0) !== 0x04034b50) throw bad('Das ist keine APK-Datei');
+      if (buf.length < 1024 || buf.readUInt32LE(0) !== 0x04034b50) throw bad("This is not an APK file");
       const code = Math.round(num(ctx.req.headers['x-version-code'], 0));
-      if (!(code >= 1 && code <= 2_100_000_000)) throw bad('x-version-code fehlt (ganze Zahl ≥ 1)');
+      if (!(code >= 1 && code <= 2_100_000_000)) throw bad("x-version-code is missing (whole number ≥ 1)");
       const name = str(ctx.req.headers['x-version-name'], 'x-version-name', { required: true, max: 50 });
       let changelog = '';
       try {
         changelog = decodeURIComponent(String(ctx.req.headers['x-changelog'] ?? '').replace(/\+/g, ' ')).trim().slice(0, 5000);
       } catch {
-        throw bad('x-changelog bitte URL-kodiert senden');
+        throw bad("Please send x-changelog URL-encoded");
       }
       const cur = latest();
-      if (cur && code < Number(cur.version_code)) throw bad(`Versionscode ${code} ist älter als die aktuelle Version (${cur.version_code})`);
+      if (cur && code < Number(cur.version_code)) throw bad(`Version code ${code} is older than the current version (${cur.version_code})`);
       const minCode = Math.max(0, Math.round(num(ctx.req.headers['x-min-supported-code'], 0)));
       mkdirSync(dir, { recursive: true });
       const file = `gohigh-${code}-${id(8)}.apk`;
@@ -180,7 +180,7 @@ export const mobileAppModule: Module = {
 
     router.get('/api/mobile/app', 'public', () => {
       const i = info();
-      if (!i) throw notFound('Noch keine App hochgeladen');
+      if (!i) throw notFound("No app uploaded yet");
       return i;
     });
     router.get('/api/mobile/app/releases', 'admin', () =>
@@ -190,7 +190,7 @@ export const mobileAppModule: Module = {
     const download = () => {
       const r = latest();
       const path = r?.file ? join(dir, r.file) : '';
-      if (!r || !path || !existsSync(path)) throw notFound('Noch keine App hochgeladen');
+      if (!r || !path || !existsSync(path)) throw notFound("No app uploaded yet");
       return {
         __raw: true,
         status: 200,
@@ -280,12 +280,12 @@ export const mobileAppModule: Module = {
       if (b.cert_sha256 !== undefined) {
         const parts = String(b.cert_sha256 ?? '').split(/[\s,;]+/).filter(Boolean);
         const list = parts.map(normalizeFingerprint);
-        if (list.some((f) => !f)) throw bad('Zertifikat-Fingerabdruck: 32 Bytes SHA-256 als Hex, z. B. AB:CD:EF:…');
+        if (list.some((f) => !f)) throw bad("Certificate fingerprint: 32 bytes SHA-256 as hex, e.g. AB:CD:EF:…");
         cur.cert_sha256 = list.join(',');
       }
       if (b.package_name !== undefined) {
         const p = String(b.package_name ?? '').trim();
-        if (p && !PACKAGE_RE.test(p)) throw bad('Paketname ungültig (z. B. de.deinefirma.crm)');
+        if (p && !PACKAGE_RE.test(p)) throw bad("Invalid package name (e.g. uk.yourcompany.crm)");
         cur.package_name = p;
       }
       if (b.min_supported_code !== undefined) cur.min_supported_code = Math.max(0, Math.round(num(b.min_supported_code, 0)));

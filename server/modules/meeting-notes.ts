@@ -76,12 +76,12 @@ const TOOLS: Tool[] = [
 const TRIGGERS: TriggerMeta[] = [
   {
     type: 'meeting_note.added',
-    label: 'Gesprächsnotiz angelegt',
+    label: "Meeting note added",
     category: 'sales',
     summary: 'Die Zusammenfassung eines Gesprächs wird an einen Deal gehängt (von Hand oder durch die Anruf-Auswertung).',
     doc: '{{event.note.summary}}, {{event.note.title}}, {{event.note.action_items}} und {{event.dealId}} sind verfügbar. Typisch: Folgeaufgabe, Nachricht an den Zuständigen oder Deal-Phase ändern.',
     fields: [],
-    sample: { dealId: 'd1', note: { id: 'n1', title: 'Erstgespräch', summary: 'Interesse am Paket Plus, Angebot bis Freitag.', action_items: ['Angebot senden'], source: 'Anrufauswertung' } },
+    sample: { dealId: 'd1', note: { id: 'n1', title: "Discovery call", summary: 'Interesse am Paket Plus, Angebot bis Freitag.', action_items: ['Angebot senden'], source: 'Anrufauswertung' } },
     keywords: 'gespräch notiz zusammenfassung anruf meeting deal call summary',
   },
 ];
@@ -118,9 +118,9 @@ export const meetingNotesModule: Module = {
 
     function attach(loc: string, input: CallSummaryInput): CallSummaryResult {
       const contact = getContact(app, loc, String(input.contactId ?? ''));
-      if (!contact) throw notFound('Kontakt nicht gefunden');
+      if (!contact) throw notFound("Contact not found");
       const summary = String(input.summary ?? '').trim().slice(0, 20_000);
-      if (!summary) throw bad('Die Zusammenfassung fehlt');
+      if (!summary) throw bad("The summary is missing");
       const source = String(input.source ?? '').trim().slice(0, 60);
       const external = input.externalId ? String(input.externalId).slice(0, 200) : null;
       if (external) {
@@ -130,8 +130,8 @@ export const meetingNotesModule: Module = {
       let dealId: string | null = null;
       if (input.dealId) {
         const deal = getOpportunity(app, loc, String(input.dealId)) as { id: string; contact_id: string } | undefined;
-        if (!deal) throw notFound('Deal nicht gefunden');
-        if (deal.contact_id !== contact.id) throw bad('Der Deal gehört zu einem anderen Kontakt');
+        if (!deal) throw notFound("Deal not found");
+        if (deal.contact_id !== contact.id) throw bad("The deal belongs to another contact");
         dealId = deal.id;
       } else dealId = dealOf(loc, contact.id);
       const at = input.at && !Number.isNaN(Date.parse(input.at)) ? new Date(input.at).toISOString() : now();
@@ -180,7 +180,7 @@ export const meetingNotesModule: Module = {
     app.services.attachCallSummary = (loc: string, input: CallSummaryInput): CallSummaryResult => attach(loc, input);
 
     router.get('/api/opportunities/:id/meeting-notes', 'location', (ctx) => {
-      if (!getOpportunity(app, ctx.locationId, ctx.params.id)) throw notFound('Deal nicht gefunden');
+      if (!getOpportunity(app, ctx.locationId, ctx.params.id)) throw notFound("Deal not found");
       return db.all('SELECT * FROM deal_meeting_notes WHERE location_id = ? AND deal_id = ? ORDER BY occurred_at DESC LIMIT ?', ctx.locationId, ctx.params.id, clampLimit(ctx.query.get('limit'), 50, 200)).map(out);
     });
 
@@ -188,12 +188,12 @@ export const meetingNotesModule: Module = {
     router.post('/api/meeting-notes', 'location', (ctx) => {
       const b = ctx.body ?? {};
       const r = attach(ctx.locationId, {
-        contactId: str(b.contact_id, 'Kontakt', { required: true, max: 64 }),
+        contactId: str(b.contact_id, "Contact", { required: true, max: 64 }),
         dealId: b.deal_id ? String(b.deal_id) : null,
-        summary: str(b.summary, 'Zusammenfassung', { required: true, max: 20_000 }),
-        title: str(b.title, 'Titel', { max: 200 }),
+        summary: str(b.summary, "Summary", { required: true, max: 20_000 }),
+        title: str(b.title, "Title", { max: 200 }),
         externalId: b.external_id ? String(b.external_id) : undefined,
-        source: ctx.viaApiKey ? str(b.source, 'Quelle', { max: 60 }) || 'API' : str(b.source, 'Quelle', { max: 60 }),
+        source: ctx.viaApiKey ? str(b.source, "Source", { max: 60 }) || 'API' : str(b.source, "Source", { max: 60 }),
         durationSec: b.duration_sec === undefined ? undefined : Number(b.duration_sec),
         at: b.at ? String(b.at) : undefined,
         transcriptUrl: b.transcript_url ? String(b.transcript_url) : undefined,
@@ -206,7 +206,7 @@ export const meetingNotesModule: Module = {
 
     router.delete('/api/meeting-notes/:id', 'location', (ctx) => {
       const n = db.get<{ id: string; note_id: string | null; deal_id: string | null }>('SELECT id, note_id, deal_id FROM deal_meeting_notes WHERE id = ? AND location_id = ?', ctx.params.id, ctx.locationId);
-      if (!n) throw notFound('Notiz nicht gefunden');
+      if (!n) throw notFound("Note not found");
       db.tx(() => {
         db.run('DELETE FROM deal_meeting_notes WHERE id = ?', n.id);
         if (n.note_id) db.run('DELETE FROM notes WHERE id = ? AND location_id = ?', n.note_id, ctx.locationId);

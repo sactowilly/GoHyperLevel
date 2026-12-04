@@ -79,7 +79,7 @@ describe('e-invoices (XRechnung / ZUGFeRD)', () => {
     const n = parseXml(evil);
     expect(n.children[0].text).toBe('&lol2;');
     expect(n.children[1].text).toBe('A&B');
-    expect(() => parseXml('<a>'.repeat(200))).toThrow(/tief/);
+    expect(() => parseXml('<a>'.repeat(200))).toThrow(/deeply/i);
   });
 });
 
@@ -264,7 +264,7 @@ describe('setup and settings', () => {
     expect(st.disclaimer).toMatch(/keine zertifizierte Buchhaltungssoftware.*keine GoBD-Zertifizierung/s);
     const early = await t2.api.post('/api/accounting/entries', { date: '2025-01-01', text: 'x', postings: [{ debit: '1200', credit: '8200', amount_cents: 100 }] });
     expect(early.status).toBe(409);
-    expect(early.data.error).toMatch(/noch nicht eingerichtet/);
+    expect(early.data.error).toMatch(/not been set up yet/i);
     expect((await t2.api.post('/api/accounting/setup', { standard: 'skr99' })).status).toBe(400);
     expect((await t2.api.post('/api/accounting/setup', { standard: 'skr04' })).status).toBe(200);
     expect(((await t2.api.get('/api/accounting/accounts?q=4400')).data as any[])[0]).toMatchObject({ number: '4400', auto_tax: 'ust19', type: 'income' });
@@ -283,7 +283,7 @@ describe('setup and settings', () => {
     await put({ vat_method: 'soll' });
     expect((await put({ vat_method: 'x' })).status).toBe(400);
     expect((await put({ fy_start_month: 13 })).status).toBe(400);
-    expect((await put({ mapping: { bank: '9999' } })).data.error).toMatch(/gibt es nicht/);
+    expect((await put({ mapping: { bank: '9999' } })).data.error).toMatch(/does not exist/i);
     expect((await put({ autopost: { skip_linked: true } })).data.autopost.skip_linked).toBe(true);
     await put({ autopost: { skip_linked: false } });
     expect((await t.api.post('/api/accounting/accounts', { number: '4999', name: 'Eigenes Konto', type: 'expense', grp: 'other_costs' })).status).toBe(200);
@@ -328,7 +328,7 @@ describe('receipts', () => {
     expect(e.document_id).toBe(r.document.id);
     await flush();
     expect(events.find((x) => x.type === 'receipt.booked')!.data).toMatchObject({ receiptId: id, supplier: 'Büro & Papier GmbH', account: '4930' });
-    expect((await t.api.post(`/api/accounting/receipts/${id}/book`, { account: '4930' })).data.error).toMatch(/schon gebucht/);
+    expect((await t.api.post(`/api/accounting/receipts/${id}/book`, { account: '4930' })).data.error).toMatch(/already booked/i);
     expect((await t.api.patch(`/api/accounting/receipts/${id}`, { supplier: 'X' })).data.error).toMatch(/gebucht/);
     expect((await t.api.post(`/api/accounting/receipts/${id}/discard`, {})).data.error).toMatch(/stornieren/);
     // Next time the same supplier is suggested the same account.
@@ -399,7 +399,7 @@ describe('receipts', () => {
   });
 
   it('refuses wrong types, content that does not match, empty and oversized files; discarding keeps the archived file', async () => {
-    expect((await t.api.post('/api/accounting/receipts', { name: 'a.exe', data: dataUrl('application/x-msdownload', 'MZ') })).data.error).toMatch(/Nur PDF/);
+    expect((await t.api.post('/api/accounting/receipts', { name: 'a.exe', data: dataUrl('application/x-msdownload', 'MZ') })).data.error).toMatch(/Only PDF/i);
     expect((await t.api.post('/api/accounting/receipts', { name: 'a.pdf', data: dataUrl('application/pdf', '<html><script>alert(1)</script>') })).data.error).toMatch(/passt nicht/);
     expect((await t.api.post('/api/accounting/receipts', { name: 'a.png', data: dataUrl('image/png', '') })).status).toBe(400);
     expect((await t.api.post('/api/accounting/receipts', { name: 'a.xml', data: dataUrl('text/xml', '<!DOCTYPE x [<!ENTITY a "b">]><x/>') })).data.error).toMatch(/keine gültige/);
@@ -583,7 +583,7 @@ describe('bank import and matching', () => {
     // The invoice.paid listener must not book the payment a second time.
     expect(t.app.db.get<any>(`SELECT COUNT(*) AS n FROM acc_entries WHERE doc_ref = ? AND source IN ('payment', 'stripe')`, inv.number)!.n).toBe(1);
     expect(openItems(t.app, loc, 'receivable', '2099-12-31').items.find((i) => i.doc_ref === inv.number)).toBeUndefined();
-    expect((await t.api.post(`/api/accounting/bank/txns/${byPurpose('Wartung').id}/confirm`, {})).data.error).toMatch(/schon erledigt/);
+    expect((await t.api.post(`/api/accounting/bank/txns/${byPurpose('Wartung').id}/confirm`, {})).data.error).toMatch(/already done/i);
     // A partial payment books what arrived; the invoice stays open for the rest.
     const c2 = await t.api.post(`/api/accounting/bank/txns/${byPurpose('Anzahlung').id}/confirm`, {});
     expect(c2.status, JSON.stringify(c2.data)).toBe(200);
@@ -672,7 +672,7 @@ describe('permissions, isolation and retention', () => {
       expect((await accountant('GET', path)).status, path).toBe(200);
       const denied = await sales('GET', path);
       expect(denied.status, path).toBe(403);
-      expect(denied.data.error).toMatch(/Buchhaltung/);
+      expect(denied.data.error).toMatch(/Accounting/i);
     }
     expect((await sales('POST', '/api/accounting/entries', { text: 'x' })).status).toBe(403);
     expect((await sales('GET', '/api/accounting/documents/abc')).status).toBe(403);

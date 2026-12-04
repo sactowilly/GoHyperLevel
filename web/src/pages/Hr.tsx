@@ -12,21 +12,21 @@ import { SortableGrid } from '../sortable/Sortable';
  * Salary and other sensitive fields sit behind a second gate – see docs/backoffice.md.
  */
 
-export const ABS_TYPES: [string, string][] = [['vacation', 'Urlaub'], ['sick', 'Krankmeldung'], ['other', 'Sonstiges']];
+export const ABS_TYPES: [string, string][] = [['vacation', "Holiday"], ['sick', 'Krankmeldung'], ['other', "Other"]];
 export const absLabel = (a: { type: string; label?: string }) => (a.type === 'other' && a.label ? a.label : ABS_TYPES.find(([k]) => k === a.type)?.[1] ?? a.type);
-export const ABS_STATUS: Record<string, [string, 'gray' | 'green' | 'red' | 'blue' | 'yellow']> = { requested: ['Beantragt', 'yellow'], approved: ['Genehmigt', 'green'], rejected: ['Abgelehnt', 'red'], cancelled: ['Zurückgezogen', 'gray'] };
+export const ABS_STATUS: Record<string, [string, 'gray' | 'green' | 'red' | 'blue' | 'yellow']> = { requested: ['Beantragt', 'yellow'], approved: ['Genehmigt', 'green'], rejected: ['Abgelehnt', 'red'], cancelled: ["Withdrawn", 'gray'] };
 export const period = (a: { start_date: string; end_date: string }) => (a.start_date === a.end_date ? germanDate(a.start_date) : `${germanDate(a.start_date)} – ${germanDate(a.end_date)}`);
 export const days = (n: number) => `${qty(n)} ${n === 1 ? 'Tag' : 'Tage'}`;
 
 const HR_TABS: [string, string][] = [
-  ['overview', 'Übersicht'],
+  ['overview', "Overview"],
   ['employees', 'Mitarbeiter'],
-  ['absences', 'Abwesenheiten'],
+  ['absences', "Absences"],
   ['calendar', 'Teamkalender'],
   ['time', 'Arbeitszeit'],
-  ['checklists', 'Checklisten'],
+  ['checklists', "Checklists"],
   ['holidays', 'Feiertage'],
-  ['settings', 'Einstellungen'],
+  ['settings', "Settings"],
   ['me', 'Mein Bereich'],
 ];
 
@@ -124,7 +124,7 @@ export function DecideModal({ a, decision, url, onClose, onDone }: { a: any; dec
       onClose={onClose}
       footer={
         <>
-          <button className="btn secondary" onClick={onClose}>Abbrechen</button>
+          <button className="btn secondary" onClick={onClose}>Cancel</button>
           <button className={`btn${decision === 'rejected' ? ' danger' : ''}`} onClick={async () => (await act(() => api.post(url, { note, ...(force ? { force: true } : {}), ...(url.includes('/api/me/') ? { decision } : {}) }), decision === 'approved' ? 'Genehmigt' : 'Abgelehnt')) && onDone()}>
             {decision === 'approved' ? 'Genehmigen' : 'Ablehnen'}
           </button>
@@ -136,7 +136,7 @@ export function DecideModal({ a, decision, url, onClose, onDone }: { a: any; dec
       </p>
       {a.reason && <p className="muted">„{a.reason}“</p>}
       {a.balance && <p className="muted small">Urlaubskonto {a.balance.year}: {qty(a.balance.available)} Tage verfügbar von {qty(a.balance.entitlement + a.balance.carryover)}.</p>}
-      <Field label={decision === 'approved' ? 'Anmerkung (optional)' : 'Begründung'}>
+      <Field label={decision === 'approved' ? 'Anmerkung (optional)' : "Reason"}>
         <Textarea value={note} onChange={setNote} rows={2} />
       </Field>
       {decision === 'approved' && !url.includes('/api/me/') && <Check checked={force} onChange={setForce} label="Auch genehmigen, wenn der Urlaubsanspruch nicht reicht" />}
@@ -174,7 +174,7 @@ function MyArea({ me, onChange }: { me: any; onChange: () => void }) {
             <table className="t">
               <tbody>
                 <tr><td className="muted">Eintritt</td><td>{germanDate(e.start_date)}</td></tr>
-                <tr><td className="muted">Wochenstunden</td><td>{qty(e.weekly_hours)} ({e.work_days.map((x: number) => ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'][x - 1]).join(', ')})</td></tr>
+                <tr><td className="muted">Wochenstunden</td><td>{qty(e.weekly_hours)} ({e.work_days.map((x: number) => ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"][x - 1]).join(', ')})</td></tr>
                 <tr><td className="muted">Vorgesetzte/r</td><td>{e.manager || '–'}</td></tr>
                 <tr><td className="muted">Feiertage in</td><td>{me.states[e.state] ?? e.state}</td></tr>
               </tbody>
@@ -182,7 +182,7 @@ function MyArea({ me, onChange }: { me: any; onChange: () => void }) {
           </div>
           <div className="card grow" data-tour="hr-balance">
             <div className="row" style={{ justifyContent: 'space-between', alignItems: 'center' }}>
-              <h2 style={{ margin: 0 }}>Urlaub {year}</h2>
+              <h2 style={{ margin: 0 }}>Holiday {year}</h2>
               <div style={{ display: 'flex', gap: 4 }}>
                 <button className="btn small secondary" aria-label="Vorjahr" onClick={() => setYear(year - 1)}>‹</button>
                 <button className="btn small secondary" aria-label="Folgejahr" onClick={() => setYear(year + 1)}>›</button>
@@ -213,7 +213,7 @@ function MyArea({ me, onChange }: { me: any; onChange: () => void }) {
                     </td>
                     <td style={{ textAlign: 'right' }}>
                       {(a.status === 'requested' || (a.status === 'approved' && a.start_date > ymdLocal())) && (
-                        <button className="btn small ghost" onClick={async () => confirmAsk('Antrag zurückziehen?') && (await act(() => api.post(`/api/me/hr/absences/${a.id}/cancel`, {}), 'Zurückgezogen')) && refresh()}>
+                        <button className="btn small ghost" onClick={async () => confirmAsk('Antrag zurückziehen?') && (await act(() => api.post(`/api/me/hr/absences/${a.id}/cancel`, {}), "Withdrawn")) && refresh()}>
                           Zurückziehen
                         </button>
                       )}
@@ -283,7 +283,7 @@ export function BalanceBlock({ b }: { b: any }) {
               <td className="num">{qty(b.carryover)}{b.carryover_forfeited > 0 && <span className="bo-neg"> (davon {qty(b.carryover_forfeited)} verfallen)</span>}</td>
             </tr>
           )}
-          {b.adjustment !== 0 && <tr><td>Korrektur</td><td className="num">{b.adjustment > 0 ? '+' : ''}{qty(b.adjustment)}</td></tr>}
+          {b.adjustment !== 0 && <tr><td>Correction</td><td className="num">{b.adjustment > 0 ? '+' : ''}{qty(b.adjustment)}</td></tr>}
           <tr><td>Genehmigt</td><td className="num">− {qty(b.taken)}</td></tr>
           <tr><td>Beantragt, noch offen</td><td className="num">− {qty(b.pending)}</td></tr>
           <tr className="total">
@@ -359,7 +359,7 @@ export function AbsenceModal({ mode, employees, employeeId, onClose, onDone }: {
       onClose={onClose}
       footer={
         <>
-          <button className="btn secondary" onClick={onClose}>Abbrechen</button>
+          <button className="btn secondary" onClick={onClose}>Cancel</button>
           <button
             className="btn"
             onClick={async () => {
@@ -369,7 +369,7 @@ export function AbsenceModal({ mode, employees, employeeId, onClose, onDone }: {
               if (r) (toast(r.status === 'approved' ? `Eingetragen: ${days(r.days)}` : `Beantragt: ${days(r.days)}`), onDone());
             }}
           >
-            {hr ? 'Eintragen' : f.type === 'sick' ? 'Krank melden' : 'Beantragen'}
+            {hr ? "Log" : f.type === 'sick' ? 'Krank melden' : 'Beantragen'}
           </button>
         </>
       }
@@ -384,13 +384,13 @@ export function AbsenceModal({ mode, employees, employeeId, onClose, onDone }: {
           <Select value={f.type} onChange={set('type')} options={ABS_TYPES} />
         </Field>
         {f.type === 'other' && (
-          <Field label="Bezeichnung">
+          <Field label="Description">
             <Input value={f.label} onChange={set('label')} placeholder="z. B. Sonderurlaub, Arzttermin" />
           </Field>
         )}
       </div>
       <div className="grid2">
-        <Field label="Von">
+        <Field label="From">
           <Input type="date" value={f.start_date} onChange={(v) => setF((s) => ({ ...s, start_date: v, end_date: s.end_date < v ? v : s.end_date }))} />
         </Field>
         <Field label="Bis (einschließlich)">
@@ -446,9 +446,9 @@ export function TeamCalendar({ compact }: { compact?: boolean }) {
       <div className="row" style={{ justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
         <h2 style={{ margin: 0 }}>{compact ? 'Teamkalender' : title}{compact && <span className="muted"> · {title}</span>}</h2>
         <div style={{ display: 'flex', gap: 4 }}>
-          <button className="btn small secondary" aria-label="Vorheriger Monat" onClick={() => setYm(ym.m === 0 ? { y: ym.y - 1, m: 11 } : { ...ym, m: ym.m - 1 })}>‹</button>
-          <button className="btn small secondary" onClick={() => setYm({ y: now.getFullYear(), m: now.getMonth() })}>Heute</button>
-          <button className="btn small secondary" aria-label="Nächster Monat" onClick={() => setYm(ym.m === 11 ? { y: ym.y + 1, m: 0 } : { ...ym, m: ym.m + 1 })}>›</button>
+          <button className="btn small secondary" aria-label="Previous month" onClick={() => setYm(ym.m === 0 ? { y: ym.y - 1, m: 11 } : { ...ym, m: ym.m - 1 })}>‹</button>
+          <button className="btn small secondary" onClick={() => setYm({ y: now.getFullYear(), m: now.getMonth() })}>Today</button>
+          <button className="btn small secondary" aria-label="Next month" onClick={() => setYm(ym.m === 11 ? { y: ym.y + 1, m: 0 } : { ...ym, m: ym.m + 1 })}>›</button>
         </div>
       </div>
       {!x ? (
@@ -476,7 +476,7 @@ export function TeamCalendar({ compact }: { compact?: boolean }) {
                     const a = cell(id, day);
                     const date = `${ym.y}-${pad(ym.m + 1)}-${pad(day)}`;
                     return (
-                      <td key={day} className={`${[0, 6].includes(dow(day)) ? 'we' : ''}${hol.has(date) ? ' hol' : ''}${a ? ` abs ${a.type}${a.status === 'requested' ? ' req' : ''}` : ''}`} title={a ? `${name}: ${a.label || { vacation: 'Urlaub', sick: 'Krank', other: 'Sonstiges', away: 'Abwesend' }[a.type as string]}${a.status === 'requested' ? ' (beantragt)' : ''}` : undefined} />
+                      <td key={day} className={`${[0, 6].includes(dow(day)) ? 'we' : ''}${hol.has(date) ? ' hol' : ''}${a ? ` abs ${a.type}${a.status === 'requested' ? ' req' : ''}` : ''}`} title={a ? `${name}: ${a.label || { vacation: "Holiday", sick: 'Krank', other: "Other", away: 'Abwesend' }[a.type as string]}${a.status === 'requested' ? ' (beantragt)' : ''}` : undefined} />
                     );
                   })}
                 </tr>
@@ -486,7 +486,7 @@ export function TeamCalendar({ compact }: { compact?: boolean }) {
         </div>
       )}
       <p className="muted small">
-        <span className="bo-key vacation" /> Urlaub <span className="bo-key sick" /> krank <span className="bo-key other" /> sonstiges <span className="bo-key away" /> abwesend <span className="bo-key hol" /> Feiertag · schraffiert = beantragt
+        <span className="bo-key vacation" /> Holiday <span className="bo-key sick" /> krank <span className="bo-key other" /> sonstiges <span className="bo-key away" /> away <span className="bo-key hol" /> Feiertag · schraffiert = beantragt
         {!x?.holidays ? '' : ` · Feiertage nach ${x.state}`}
       </p>
     </div>
@@ -551,7 +551,7 @@ function HrSettings({ onChange }: { onChange: () => void }) {
   const save = async () => {
     const body: any = { default_state: f.default_state, default_vacation_days: Number(f.default_vacation_days.replace(',', '.')), carryover_expiry: f.carryover_expiry, carryover_max_days: f.carryover_max_days === '' ? null : Number(f.carryover_max_days.replace(',', '.')), sick_auto_approve: f.sick_auto_approve };
     if (canEdit) body.sensitive_user_ids = f.sensitive_user_ids;
-    if (await act(() => api.put('/api/hr/settings', body), 'Gespeichert')) (void s.reload(), onChange());
+    if (await act(() => api.put('/api/hr/settings', body), "Saved")) (void s.reload(), onChange());
   };
   return (
     <>
@@ -567,7 +567,7 @@ function HrSettings({ onChange }: { onChange: () => void }) {
           <Field label="Resturlaub verfällt am (MM-TT)" hint="Leer = verfällt nie. Üblich: 03-31">
             <Input value={f.carryover_expiry} onChange={set('carryover_expiry')} placeholder="03-31" />
           </Field>
-          <Field label="Höchstens übertragbare Tage" hint="Leer = unbegrenzt">
+          <Field label="Höchstens übertragbare Tage" hint="Empty = unlimited">
             <Input value={f.carryover_max_days} onChange={set('carryover_max_days')} inputMode="decimal" />
           </Field>
         </div>
@@ -590,7 +590,7 @@ function HrSettings({ onChange }: { onChange: () => void }) {
           <p className="muted">Nur Administratoren und bereits freigegebene Personen können diese Liste ändern.</p>
         )}
       </div>
-      <button className="btn" onClick={save}>Speichern</button>
+      <button className="btn" onClick={save}>Save</button>
     </>
   );
 }

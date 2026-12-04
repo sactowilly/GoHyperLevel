@@ -62,14 +62,14 @@ function Records({ records }: { records: DnsRec[] }) {
         <div key={i} className="um-rec">
           <div className="um-rec-type">
             <Badge tone="blue">{r.type}</Badge>
-            {r.priority !== undefined && <span className="muted small">Priorität {r.priority}</span>}
+            {r.priority !== undefined && <span className="muted small">Priority {r.priority}</span>}
           </div>
           <div className="um-rec-f">
             <span className="muted small">Name / Host</span>
             <CodeBox text={r.host} />
           </div>
           <div className="um-rec-f wide">
-            <span className="muted small">Wert</span>
+            <span className="muted small">Value</span>
             <CodeBox text={r.value} />
           </div>
           <div className="muted small um-rec-note">
@@ -136,14 +136,14 @@ function SetupModal({ d, providers, onClose, onSaved }: { d: DomainBrief; provid
       footer={
         <>
           <button className="btn secondary" onClick={onClose}>
-            Abbrechen
+            Cancel
           </button>
           <button
             className="btn"
             disabled={busy}
             onClick={async () => {
               setBusy(true);
-              const r = await act(() => api.patch(`/api/mail-domains/${d.id}`, { provider, selector }), 'Gespeichert');
+              const r = await act(() => api.patch(`/api/mail-domains/${d.id}`, { provider, selector }), "Saved");
               setBusy(false);
               if (r) onSaved();
             }}
@@ -155,7 +155,7 @@ function SetupModal({ d, providers, onClose, onSaved }: { d: DomainBrief; provid
     >
       <p className="muted small">Der Anbieter bestimmt, welchen DKIM-Eintrag und welchen SPF-Teil ich suche. „Automatisch“ nimmt den Anbieter aus Einstellungen → E-Mail & SMS.</p>
       <Field label="Versand-Anbieter">
-        <Select value={provider} onChange={setProvider} placeholder="Automatisch" options={providers.map((p) => [p.key, p.configured ? `${p.label} (eingerichtet)` : p.label] as [string, string])} />
+        <Select value={provider} onChange={setProvider} placeholder="Automatic" options={providers.map((p) => [p.key, p.configured ? `${p.label} (eingerichtet)` : p.label] as [string, string])} />
       </Field>
       <Field label="DKIM-Selektor (optional)" hint="Nur nötig, wenn dein Anbieter einen eigenen Selektor vergeben hat, z. B. „s1“ oder „mail“. Er steht in der DKIM-Anleitung deines Anbieters vor „._domainkey“.">
         <Input value={selector} onChange={setSelector} maxLength={80} placeholder="z. B. s1" />
@@ -178,7 +178,7 @@ function DomainCard({ d, providers, onChanged }: { d: DomainBrief; providers: Ov
   const shown = full ?? detail.data ?? null;
   const check = async () => {
     setBusy('check');
-    const r = await act(() => api.post<DomainFull>(`/api/mail-domains/${d.id}/check`), 'Geprüft');
+    const r = await act(() => api.post<DomainFull>(`/api/mail-domains/${d.id}/check`), "Checked");
     setBusy('');
     if (r) {
       setFull(r);
@@ -206,13 +206,13 @@ function DomainCard({ d, providers, onChanged }: { d: DomainBrief; providers: Ov
         </div>
         <div className="um-actions">
           <button className="btn" disabled={!!busy} onClick={() => void check()} data-tour="dl-recheck">
-            {busy === 'check' ? 'Prüfe …' : d.checked_at ? 'Erneut prüfen' : 'Jetzt prüfen'}
+            {busy === 'check' ? "Checking …" : d.checked_at ? "Check again" : 'Jetzt prüfen'}
           </button>
           <button className="btn secondary" onClick={() => setSetup(true)}>
-            Anbieter
+            Provider
           </button>
           <button className="btn ghost" onClick={() => void remove()}>
-            Entfernen
+            Remove
           </button>
         </div>
       </div>
@@ -290,7 +290,7 @@ export function UmzugZustellung({ embedded }: { embedded?: boolean }) {
 
   return (
     <div className="um-page" data-tour="dl-page">
-      {!embedded && <h1>E-Mail-Zustellung prüfen</h1>}
+      {!embedded && <h1>Check email delivery</h1>}
       <p className="muted um-intro">
         Gmail, Yahoo und Co. sortieren Mails aus, deren Absender-Domain nicht sauber eingerichtet ist. Hier prüfe ich SPF, DKIM, DMARC und MX deiner Domain und zeige dir die fehlenden Einträge zum Kopieren.
       </p>
@@ -318,7 +318,7 @@ export function UmzugZustellung({ embedded }: { embedded?: boolean }) {
         )}
         {s.domain && !s.added && (
           <button className="btn" disabled={busy} onClick={() => void add(s.domain!, '', '')} data-tour="dl-check-sender">
-            {busy ? 'Prüfe …' : `${s.domain} jetzt prüfen`}
+            {busy ? "Checking …" : `${s.domain} jetzt prüfen`}
           </button>
         )}
       </div>
@@ -341,14 +341,14 @@ export function UmzugZustellung({ embedded }: { embedded?: boolean }) {
               <Input value={domain} onChange={setDomain} placeholder="meinefirma.de" autoComplete="off" spellCheck={false} />
             </Field>
             <Field label="Versand-Anbieter">
-              <Select value={provider} onChange={setProvider} placeholder="Automatisch" options={o.providers.map((p) => [p.key, p.configured ? `${p.label} (eingerichtet)` : p.label] as [string, string])} />
+              <Select value={provider} onChange={setProvider} placeholder="Automatic" options={o.providers.map((p) => [p.key, p.configured ? `${p.label} (eingerichtet)` : p.label] as [string, string])} />
             </Field>
           </div>
           <Field label="DKIM-Selektor (optional)" hint="Nur wenn dein Anbieter einen eigenen vergeben hat.">
             <Input value={selector} onChange={setSelector} maxLength={80} placeholder="z. B. s1" />
           </Field>
           <button className="btn" type="submit" disabled={!domain.trim() || busy}>
-            {busy ? 'Prüfe …' : 'Hinzufügen und prüfen'}
+            {busy ? "Checking …" : 'Hinzufügen und prüfen'}
           </button>
         </form>
       </div>

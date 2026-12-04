@@ -83,23 +83,23 @@ function TeamEditor({ team, people, onClose, onSaved }: { team?: any; people: an
   const has = (id: string) => members.find((m) => m.user_id === id);
   const save = async () => {
     const body = { name: nameV, description: desc, members };
-    const r = await act(() => (team ? api.patch(`/api/sales/teams/${team.id}`, body) : api.post('/api/sales/teams', body)), 'Team gespeichert');
+    const r = await act(() => (team ? api.patch(`/api/sales/teams/${team.id}`, body) : api.post('/api/sales/teams', body)), "Team saved");
     if (r) onSaved();
   };
   return (
     <Modal
-      title={team ? `Team „${team.name}“` : 'Neues Team'}
+      title={team ? `Team „${team.name}“` : "New team"}
       className="sales-modal"
       onClose={onClose}
       footer={
         <>
           {team && (
             <button className="btn danger" onClick={async () => confirmAsk(`Team „${team.name}“ löschen? Die Personen bleiben, nur die Zuordnung entfällt.`) && (await act(() => api.del(`/api/sales/teams/${team.id}`), 'Team gelöscht')) && onSaved()}>
-              Löschen
+              Delete
             </button>
           )}
           <button className="btn" onClick={save}>
-            Speichern
+            Save
           </button>
         </>
       }
@@ -107,10 +107,10 @@ function TeamEditor({ team, people, onClose, onSaved }: { team?: any; people: an
       <Field label="Name">
         <Input value={nameV} onChange={setName} maxLength={80} placeholder="Vertrieb Nord" />
       </Field>
-      <Field label="Beschreibung (optional)">
+      <Field label="Description (optional)">
         <Input value={desc} onChange={setDesc} maxLength={300} />
       </Field>
-      <Field label="Mitglieder" hint="Wer im selben Team ist, sieht bei „Nur das Team“ die Datensätze der anderen.">
+      <Field label="Members" hint="Wer im selben Team ist, sieht bei „Nur das Team“ die Datensätze der anderen.">
         {people.map((p) => (
           <div className="row" key={p.id} style={{ alignItems: 'center' }}>
             <Check checked={!!has(p.id)} onChange={(v) => setMembers(v ? [...members, { user_id: p.id, role: 'member' }] : members.filter((m) => m.user_id !== p.id))} label={`${p.name}`} />
@@ -167,7 +167,7 @@ export function SalesAccess() {
         {enabled && (
           <>
             <Check checked={unassigned === 'show'} onChange={(v) => setUnassigned(v ? 'show' : 'hide')} label="Datensätze ohne Zuständigen sind für alle sichtbar (Pool zum Übernehmen)" />
-            <h4>Standard für alle</h4>
+            <h4>Default for everyone</h4>
             <RuleBox info={info} rules={def} onChange={setDef} />
             <h4>Ausnahmen für Personen und Teams</h4>
             {withRules.map((s) => (
@@ -186,7 +186,7 @@ export function SalesAccess() {
                 <Select value={pick} onChange={setPick} placeholder="Ausnahme hinzufügen für…" options={subjects.filter((s) => !withRules.includes(s)).map((s) => [s.key, s.label] as [string, string])} />
               </div>
               <button className="btn secondary" disabled={!pick} onClick={() => { const s = subjects.find((x) => x.key === pick)!; setFor(s, empty()); setPick(''); }}>
-                Hinzufügen
+                Add
               </button>
             </div>
             <p className="muted small">Die großzügigste Regel gilt: Hat jemand eine eigene Regel, schlägt sie die Team-Regel, und die schlägt den Standard. Bei mehreren Teams zählt das großzügigste.</p>
@@ -194,7 +194,7 @@ export function SalesAccess() {
         )}
         {edit ? (
           <button className="btn" onClick={save} data-tour="access-save">
-            Speichern
+            Save
           </button>
         ) : (
           <p className="muted">Nur Admins ändern diese Regeln.</p>
@@ -211,7 +211,7 @@ export function SalesAccess() {
                 <b>{t.name}</b>
                 {edit && (
                   <button className="btn small secondary" onClick={() => setTeam(t)}>
-                    Bearbeiten
+                    Edit
                   </button>
                 )}
               </div>

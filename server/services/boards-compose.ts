@@ -131,8 +131,8 @@ export function userPrompt(o: { today: string; tz: string; person: string; catal
     `Gewinnrechner-Szenarien: ${names(c.scenarios)}`,
     `Gespeicherte Kontaktlisten: ${names(c.smart_lists)}`,
     '',
-    `# Aktuelles Board „${o.state.name}“ (Version ${o.version}, Akzent ${o.state.accent || 'Standard'}) – id | Typ | Titel | geänderte Einstellungen | Platz im 12-Spalten-Raster`,
-    widgets.join('\n') || '(leer)',
+    `# Aktuelles Board „${o.state.name}“ (Version ${o.version}, Akzent ${o.state.accent || "Default"}) – id | Typ | Titel | geänderte Einstellungen | Platz im 12-Spalten-Raster`,
+    widgets.join('\n') || "(empty)",
     '',
     ...(o.previous ? ['# Dein letzter Vorschlag war nicht gültig', o.previous, ...(o.errors ?? []).map((e) => `- ${e}`), 'Korrigiere genau diese Punkte und antworte noch einmal vollständig.', ''] : []),
     '# Wunsch der Person',
@@ -181,7 +181,7 @@ export function opsFromAi(list: Record<string, unknown>[]): { ops: Op[]; errors:
       if (k === 'config_json') {
         try {
           const c = JSON.parse(String(v));
-          if (!c || typeof c !== 'object' || Array.isArray(c)) throw new Error('kein Objekt');
+          if (!c || typeof c !== 'object' || Array.isArray(c)) throw new Error("not an object");
           op.config = c;
         } catch {
           errors.push(`Schritt ${i + 1}: config_json ist kein gültiges JSON-Objekt`);

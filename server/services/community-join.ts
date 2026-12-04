@@ -116,7 +116,7 @@ export function cleanInvite(app: App, g: G, input: any, cur?: Invite) {
   const out: Record<string, any> = {};
   if (b.label !== undefined || !cur) out.label = String(b.label ?? '').trim().slice(0, 80);
   if (b.tier_id !== undefined) {
-    if (b.tier_id && !tierOf(app, g.id, b.tier_id)) throw bad('Stufe nicht gefunden');
+    if (b.tier_id && !tierOf(app, g.id, b.tier_id)) throw bad("Stage not found");
     out.tier_id = b.tier_id || null;
   }
   if (b.skip_approval !== undefined) out.skip_approval = b.skip_approval ? 1 : 0;
@@ -126,15 +126,15 @@ export function cleanInvite(app: App, g: G, input: any, cur?: Invite) {
     if (!b.expires_at) out.expires_at = null;
     else {
       const t = Date.parse(String(b.expires_at));
-      if (Number.isNaN(t)) throw bad('Ablaufdatum ist ungültig');
+      if (Number.isNaN(t)) throw bad("Invalid expiry date");
       out.expires_at = new Date(t).toISOString();
     }
   }
   if (b.active !== undefined) out.active = b.active ? 1 : 0;
   if (b.code !== undefined) {
     const code = String(b.code).trim().toLowerCase();
-    if (!/^[a-z0-9_-]{3,40}$/.test(code)) throw bad('Code: 3–40 Zeichen, a–z, 0–9, - und _');
-    if (app.db.get('SELECT id FROM community_invites WHERE group_id = ? AND code = ? AND id != ?', g.id, code, cur?.id ?? '')) throw bad('Diesen Code gibt es schon');
+    if (!/^[a-z0-9_-]{3,40}$/.test(code)) throw bad("Code: 3–40 characters, a–z, 0–9, - and _");
+    if (app.db.get('SELECT id FROM community_invites WHERE group_id = ? AND code = ? AND id != ?', g.id, code, cur?.id ?? '')) throw bad("This code already exists");
     out.code = code;
   }
   return out;
@@ -168,8 +168,8 @@ export function cleanCoupon(app: App, g: G, input: any, cur?: Coupon) {
   const out: Record<string, any> = {};
   if (b.code !== undefined || !cur) {
     const code = normCode(b.code);
-    if (!/^[A-Z0-9_-]{2,40}$/.test(code)) throw bad('Code: 2–40 Zeichen, A–Z, 0–9, - und _');
-    if (app.db.get('SELECT id FROM community_coupons WHERE group_id = ? AND code = ? AND id != ?', g.id, code, cur?.id ?? '')) throw bad('Diesen Code gibt es schon');
+    if (!/^[A-Z0-9_-]{2,40}$/.test(code)) throw bad("Code: 2–40 characters, A–Z, 0–9, - and _");
+    if (app.db.get('SELECT id FROM community_coupons WHERE group_id = ? AND code = ? AND id != ?', g.id, code, cur?.id ?? '')) throw bad("This code already exists");
     out.code = code;
   }
   if (b.label !== undefined) out.label = String(b.label ?? '').trim().slice(0, 80);
@@ -177,13 +177,13 @@ export function cleanCoupon(app: App, g: G, input: any, cur?: Coupon) {
   if (b.percent_off !== undefined || b.amount_off_cents !== undefined || !cur) {
     if (kind === 'percent') {
       const p = Math.round(Number(b.percent_off));
-      if (!(p >= 1 && p <= 100)) throw bad('Rabatt: 1 bis 100 %');
+      if (!(p >= 1 && p <= 100)) throw bad("Discount: 1 to 100 %");
       Object.assign(out, { percent_off: p, amount_off_cents: null, stripe_coupon_id: null });
     } else if (kind === 'amount') {
       const a = Math.round(Number(b.amount_off_cents));
-      if (!(a >= 1)) throw bad('Rabatt: Betrag in Cent über 0');
+      if (!(a >= 1)) throw bad("Discount: amount in cents above 0");
       Object.assign(out, { percent_off: null, amount_off_cents: a, stripe_coupon_id: null });
-    } else throw bad('Rabatt: Prozent oder Betrag angeben');
+    } else throw bad("Discount: give a percentage or an amount");
   }
   if (b.duration !== undefined || !cur) {
     const d = ['once', 'repeating', 'forever'].includes(b.duration) ? b.duration : 'once';
@@ -196,12 +196,12 @@ export function cleanCoupon(app: App, g: G, input: any, cur?: Coupon) {
     if (!b.expires_at) out.expires_at = null;
     else {
       const t = Date.parse(String(b.expires_at));
-      if (Number.isNaN(t)) throw bad('Ablaufdatum ist ungültig');
+      if (Number.isNaN(t)) throw bad("Invalid expiry date");
       out.expires_at = new Date(t).toISOString();
     }
   }
   if (b.tier_id !== undefined) {
-    if (b.tier_id && !tierOf(app, g.id, b.tier_id)) throw bad('Stufe nicht gefunden');
+    if (b.tier_id && !tierOf(app, g.id, b.tier_id)) throw bad("Stage not found");
     out.tier_id = b.tier_id || null;
   }
   if (b.active !== undefined) out.active = b.active ? 1 : 0;
@@ -211,13 +211,13 @@ export function cleanCoupon(app: App, g: G, input: any, cur?: Coupon) {
 /** A code that may be used now (`exceptMembership`: the asker's own membership, whose open Checkout page does not count against it). */
 export function usableCoupon(app: App, groupId: string, code: unknown, tierId?: string | null, exceptMembership: string | null = null): { coupon: Coupon } | { error: string } {
   const c = normCode(code);
-  if (!c) return { error: 'Bitte einen Code eingeben' };
+  if (!c) return { error: "Please enter a code" };
   const row = app.db.get<Coupon>('SELECT * FROM community_coupons WHERE group_id = ? AND code = ?', groupId, c);
-  if (!row || !row.active) return { error: 'Diesen Rabattcode gibt es nicht' };
-  if (row.expires_at && row.expires_at < now()) return { error: 'Dieser Rabattcode ist abgelaufen' };
-  if (row.max_uses && row.uses >= row.max_uses) return { error: 'Dieser Rabattcode ist schon aufgebraucht' };
-  if (row.max_uses && row.uses + heldUses(app, row.location_id, { group: groupId, code: row.code }, exceptMembership) >= row.max_uses) return { error: 'Dieser Rabattcode ist gerade aufgebraucht – jemand bezahlt gerade damit. Wird der Kauf nicht abgeschlossen, ist er in einer halben Stunde wieder frei.' };
-  if (row.tier_id && tierId && row.tier_id !== tierId) return { error: 'Dieser Rabattcode gilt nicht für diese Stufe' };
+  if (!row || !row.active) return { error: "This discount code does not exist" };
+  if (row.expires_at && row.expires_at < now()) return { error: "This discount code has expired" };
+  if (row.max_uses && row.uses >= row.max_uses) return { error: "This discount code has been used up" };
+  if (row.max_uses && row.uses + heldUses(app, row.location_id, { group: groupId, code: row.code }, exceptMembership) >= row.max_uses) return { error: "This discount code is used up right now: someone is paying with it. If the purchase is not completed, it will be free again in half an hour." };
+  if (row.tier_id && tierId && row.tier_id !== tierId) return { error: "This discount code does not apply to this level" };
   return { coupon: row };
 }
 
@@ -228,7 +228,7 @@ export const couponLabel = (c: Coupon, currency = 'EUR') =>
 export async function stripeCouponId(app: App, locationId: string, c: Coupon, currency: string, force = false): Promise<string> {
   if (c.stripe_coupon_id && !force) return c.stripe_coupon_id;
   const key: string = app.services.stripeBuy?.secretKey?.(locationId) ?? '';
-  if (!key) throw bad('Stripe ist nicht eingerichtet');
+  if (!key) throw bad("Stripe is not set up");
   try {
     const made = await stripeRequest(key, 'POST', '/v1/coupons', {
       ...(c.percent_off ? { percent_off: c.percent_off } : { amount_off: c.amount_off_cents, currency: currency.toLowerCase() }),
@@ -273,7 +273,7 @@ export function validateAnswers(page: PageRow, answers: Record<string, unknown> 
   const out: Record<string, string> = {};
   for (const q of page.questions) {
     const v = String(answers?.[q.id] ?? '').replace(/\r\n?/g, '\n').trim().slice(0, 500);
-    if (q.required && !v) throw bad(`Bitte beantworte: ${q.label}`);
+    if (q.required && !v) throw bad(`Please answer: ${q.label}`);
     if (v) out[q.id] = v;
   }
   return out;
@@ -287,7 +287,7 @@ export function chooseBilling(app: App, tier: Tier, wanted: unknown): Billing {
   const w = String(wanted ?? '') as Billing;
   if (order.includes(w) && p[w as 'month' | 'year' | 'once']) return w;
   const first = order.find((b) => p[b as 'month' | 'year' | 'once']);
-  if (!first) throw bad('Diese Stufe hat gerade keine Zahlungsmöglichkeit – bitte später noch einmal');
+  if (!first) throw bad("This level has no payment option right now; please try again later");
   return first;
 }
 
@@ -297,37 +297,37 @@ export function chooseBilling(app: App, tier: Tier, wanted: unknown): Billing {
  */
 export function joinCommunity(app: App, g: G, page: PageRow, input: JoinInput): JoinResult {
   const email = normalizeEmail(input.email);
-  if (!EMAIL_RE.test(email) || email.length > 200) throw bad('Bitte eine gültige E-Mail-Adresse angeben');
+  if (!EMAIL_RE.test(email) || email.length > 200) throw bad("Please enter a valid email address");
   const name = cleanName(input.name);
-  if (name.length < 2) throw bad('Bitte deinen Namen angeben');
-  if (/[<>]/.test(name)) throw bad('Name: bitte ohne < >');
+  if (name.length < 2) throw bad("Please give your name");
+  if (/[<>]/.test(name)) throw bad("Name: please without < >");
   const answers = validateAnswers(page, input.answers);
 
   // Somebody who comes back (an abandoned payment, a second try) is not held up by their own open Checkout page.
   const existing = getContactByEmail(app, g.location_id, email);
   const own = existing ? (membershipOf(app, g.id, existing.id)?.id ?? null) : null;
   const invite = usableInvite(app, g.id, input.invite);
-  if (input.invite && !invite) throw bad('Dieser Einladungslink ist nicht mehr gültig');
+  if (input.invite && !invite) throw bad("This invitation link is no longer valid");
   if (invite && inviteFull(app, invite, own)) throw bad(INVITE_HELD);
   const tiers = tiersOf(app, g.id, true);
-  if (!tiers.length) throw bad('Diese Community ist gerade nicht offen für neue Mitglieder');
+  if (!tiers.length) throw bad("This community is not open to new members right now");
   const tier = (invite?.tier_id && tiers.find((t) => t.id === invite.tier_id)) || tiers.find((t) => t.id === input.tier_id) || (tiers.length === 1 ? tiers[0] : undefined);
-  if (!tier) throw bad('Bitte wähle eine Stufe');
+  if (!tier) throw bad("Please choose a level");
   const billing = chooseBilling(app, tier, input.billing);
   const prices = tierPrices(app, tier);
   const product = billing === 'free' ? undefined : prices[billing];
-  if (product && !product.active) throw bad('Dieses Angebot ist gerade nicht verfügbar');
-  if (product && !app.services.stripeBuy?.secretKey?.(g.location_id)) throw bad('Die Bezahlung ist hier noch nicht eingerichtet – bitte melde dich beim Team');
+  if (product && !product.active) throw bad("This offer is not available right now");
+  if (product && !app.services.stripeBuy?.secretKey?.(g.location_id)) throw bad("Payment is not set up here yet; please contact the team");
   let coupon = '';
   if (input.coupon && String(input.coupon).trim()) {
-    if (!product) throw bad('Rabattcodes gelten nur für bezahlte Stufen');
+    if (!product) throw bad("Discount codes only apply to paid levels");
     const r = usableCoupon(app, g.id, input.coupon, tier.id, own);
     if ('error' in r) throw bad(r.error);
     coupon = r.coupon.code;
   }
 
   // A banned person doesn't get back in through the front door.
-  if (existing &&app.db.get('SELECT 1 FROM community_members WHERE group_id = ? AND contact_id = ? AND banned_at IS NOT NULL', g.id, existing.id)) throw new HttpError(403, 'Du kannst dieser Community nicht beitreten.');
+  if (existing &&app.db.get('SELECT 1 FROM community_members WHERE group_id = ? AND contact_id = ? AND banned_at IS NOT NULL', g.id, existing.id)) throw new HttpError(403, "You cannot join this community.");
 
   const fields = ensureQuestionFields(app, g.location_id, page.questions);
   const custom: Record<string, string> = {};

@@ -15,9 +15,9 @@ export const CATEGORIES: Record<string, string> = {
   privacy: 'Persönlichkeitsrecht / Datenschutz',
   hate: 'Hassrede / strafbare Inhalte',
   csam: 'Darstellung von Kindesmissbrauch',
-  other: 'Sonstiges',
+  other: "Other",
 };
-export const REPORT_STATUS: Record<string, string> = { new: 'Neu', in_review: 'In Prüfung', actioned: 'Maßnahme ergriffen', rejected: 'Abgelehnt' };
+export const REPORT_STATUS: Record<string, string> = { new: "New", in_review: "In review", actioned: "Actioned", rejected: 'Abgelehnt' };
 
 export interface ReportInput {
   category: string;
@@ -102,7 +102,7 @@ export function reportForm(o: { values?: Partial<ReportInput>; error?: string; t
 <label class="f" for="a-cat">Art des Verstoßes</label><select class="in" id="a-cat" name="category" required><option value="">Bitte wählen …</option>${opt}</select>
 <label class="f" for="a-urls">Genaue Adresse(n) des Inhalts (URL, eine pro Zeile)</label><textarea class="in" id="a-urls" name="urls" rows="3" required maxlength="4000">${h((v.urls ?? []).join('\n'))}</textarea>
 <label class="f" for="a-exp">Warum ist der Inhalt rechtswidrig oder verstößt gegen die Regeln?</label><textarea class="in" id="a-exp" name="explanation" rows="6" required maxlength="5000">${h(v.explanation ?? '')}</textarea>
-<label class="f" for="a-name">Dein Name</label><input class="in" id="a-name" name="name" maxlength="120" autocomplete="name" value="${h(v.name ?? '')}">
+<label class="f" for="a-name">Your name</label><input class="in" id="a-name" name="name" maxlength="120" autocomplete="name" value="${h(v.name ?? '')}">
 <label class="f" for="a-mail">Deine E-Mail-Adresse</label><input class="in" id="a-mail" name="email" type="email" maxlength="200" autocomplete="email" value="${h(v.email ?? '')}">
 <p style="color:var(--muted);font-size:14px">Name und E-Mail brauchen wir für die Eingangsbestätigung und unsere Entscheidung. Bei Darstellungen von Kindesmissbrauch kannst du anonym melden.</p>
 <div class="hp" aria-hidden="true"><label for="a-website">Website</label><input id="a-website" name="website" tabindex="-1" autocomplete="off"></div>

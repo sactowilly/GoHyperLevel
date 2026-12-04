@@ -101,10 +101,8 @@ export default {
   'Noch keine Check-ins.': 'No check-ins yet.',
   neu: 'new',
   // the wake word's messages
-  'Dieser Browser hat keine eigene Spracherkennung.': 'This browser has no speech recognition of its own.',
-  'Der Browser darf das Mikrofon nicht benutzen – bitte in den Seiteneinstellungen erlauben.': 'The browser may not use the microphone – please allow it in the site settings.',
-  'Kein Mikrofon gefunden.': 'No microphone found.',
-  'Die Spracherkennung des Browsers startet nicht mehr – bitte das Weckwort aus- und wieder einschalten.': 'The browser’s speech recognition no longer starts – please turn the wake word off and on again.',
+
+
   // the agent's run in focus mode
   '„{text}“': '“{text}”',
   'Per Stimme bestätige ich nichts – bitte selbst auf „Ausführen“ tippen.': 'I never confirm by voice – please tap “Ausführen” yourself.',
@@ -181,25 +179,8 @@ export default {
   läuft: 'running',
   fehlgeschlagen: 'failed',
   // trigger labels and hints (sent by the server) and the AI status
-  'Neuer Lead oder Kontakt': 'New lead or contact',
-  'Formular, Import, Chat, API …': 'Form, import, chat, API …',
-  'Nachricht unbeantwortet': 'Message unanswered',
-  'Eingehende Nachricht wartet länger als die eingestellte Zeit': 'An incoming message waits longer than the time set',
-  'Rechnung überfällig geworden': 'Invoice became overdue',
-  'Zahlungsziel überschritten, noch offen': 'Past the due date, still open',
-  'Termin beginnt in 10 Minuten': 'Appointment starts in 10 minutes',
-  'Bestätigte Termine im Kalender': 'Confirmed appointments in the calendar',
-  'Negative Bewertung (höchstens 2 Sterne)': 'Negative review (2 stars or fewer)',
-  'Google und andere Bewertungsquellen': 'Google and other review sources',
-  'Deal gewonnen': 'Deal won',
-  'Status einer Opportunity auf gewonnen': 'An opportunity’s status set to won',
-  'Deal verloren': 'Deal lost',
-  'Status einer Opportunity auf verloren': 'An opportunity’s status set to lost',
-  'Zahlung fehlgeschlagen': 'Payment failed',
-  'Stripe-Abo oder Checkout': 'Stripe subscription or checkout',
-  'Automation fehlgeschlagen': 'Automation failed',
-  'Ein Workflow-Lauf endete mit Fehler': 'A workflow run ended with an error',
-  'Kein KI-Anbieter eingerichtet.': 'No AI provider set up.',
+
+
   // Business Developer (companion/Growth.tsx)
   Rolle: 'Role',
   'Denkt ans ganze Geschäft – Umsatz, Leads, Kunden, Marketing, Engpässe – antwortet mit Zahlen und schlägt 1–3 Schritte vor, die er vorbereitet.': 'Thinks about the whole business – revenue, leads, customers, marketing, bottlenecks – answers with numbers and suggests 1–3 steps it prepares.',

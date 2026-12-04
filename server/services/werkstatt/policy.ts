@@ -87,12 +87,12 @@ export function savePolicy(app: App, p: Policy) {
 export function cleanPolicy(app: App, cur: Policy, b: Record<string, any>): Policy {
   const next: Policy = { ...cur, allow_users: [...cur.allow_users], allow_locations: [...cur.allow_locations], budgets: { ...cur.budgets }, kill: { ...cur.kill }, core: { ...cur.core }, model_gate: { ...cur.model_gate, families: [...cur.model_gate.families], extra: [...cur.model_gate.extra] }, trusted_keys: cur.trusted_keys.map((k) => ({ ...k })) };
   if (b.who !== undefined) {
-    if (!['admins', 'team', 'everyone'].includes(b.who)) throw bad('„Wer darf bauen“: admins, team oder everyone.');
+    if (!['admins', 'team', 'everyone'].includes(b.who)) throw bad("“Who may build”: admins, team or everyone.");
     next.who = b.who;
   }
   for (const [key, what] of [['allow_users', 'Erlaubte Personen'], ['allow_locations', 'Erlaubte Sub-Accounts']] as const) {
     if (b[key] === undefined) continue;
-    if (!Array.isArray(b[key])) throw bad(`${what} als Liste angeben.`);
+    if (!Array.isArray(b[key])) throw bad(`Give ${what} as a list.`);
     const ids = [...new Set((b[key] as unknown[]).map((x) => String(x).trim()).filter(Boolean))].slice(0, 300);
     // Unknown ids are dropped (a deleted user or sub-account cannot keep a grant).
     next[key] = ids.filter((id) => (key === 'allow_users' ? !!app.db.get('SELECT 1 FROM users WHERE id = ?', id) : !!app.location(id)));
@@ -101,7 +101,7 @@ export function cleanPolicy(app: App, cur: Policy, b: Record<string, any>): Poli
   if (b.approval !== undefined) next.approval = !!b.approval;
   if (b.budget_usd !== undefined) next.budget_usd = Math.round(num(b.budget_usd, 0, 10_000, cur.budget_usd) * 100) / 100;
   if (b.budgets !== undefined) {
-    if (!b.budgets || typeof b.budgets !== 'object' || Array.isArray(b.budgets)) throw bad('Budgets je Sub-Account als Objekt angeben.');
+    if (!b.budgets || typeof b.budgets !== 'object' || Array.isArray(b.budgets)) throw bad("Give the budgets per sub-account as an object.");
     next.budgets = {};
     for (const [loc, v] of Object.entries(b.budgets).slice(0, 500)) {
       if (!app.location(loc)) continue;
@@ -109,13 +109,13 @@ export function cleanPolicy(app: App, cur: Policy, b: Record<string, any>): Poli
     }
   }
   if (b.allowed_hosts !== undefined) {
-    if (!Array.isArray(b.allowed_hosts)) throw bad('Erlaubte Hosts als Liste angeben.');
+    if (!Array.isArray(b.allowed_hosts)) throw bad("Give the allowed hosts as a list.");
     const hosts = [...new Set(b.allowed_hosts.map((h: unknown) => String(h).trim().toLowerCase()).filter(Boolean))].slice(0, 50);
-    for (const h of hosts) if (!HOST_RE.test(h)) throw bad(`Ungültiger Host: ${h} (nur der Name, z. B. cdn.example.com).`);
+    for (const h of hosts) if (!HOST_RE.test(h)) throw bad(`Invalid host: ${h} (name only, e.g. cdn.example.com).`);
     next.allowed_hosts = hosts;
   }
   if (b.server_logic !== undefined) {
-    if (!['script', 'declarative', 'off'].includes(b.server_logic)) throw bad('Server-Logik: script, declarative oder off.');
+    if (!['script', 'declarative', 'off'].includes(b.server_logic)) throw bad("Server logic: script, declarative or off.");
     next.server_logic = b.server_logic;
   }
   if (b.kill && typeof b.kill === 'object') {
@@ -123,15 +123,15 @@ export function cleanPolicy(app: App, cur: Policy, b: Record<string, any>): Poli
   }
   if (b.second_opinion !== undefined) next.second_opinion = !!b.second_opinion;
   if (b.trusted_keys !== undefined) {
-    if (!Array.isArray(b.trusted_keys)) throw bad('Vertrauenswürdige Schlüssel als Liste angeben.');
+    if (!Array.isArray(b.trusted_keys)) throw bad("Give trusted keys as a list.");
     const seen = new Set<string>();
     next.trusted_keys = b.trusted_keys.slice(0, 20).map((k: any) => {
       const id = String(k?.id ?? '').trim().toLowerCase();
       const public_key = String(k?.public_key ?? '').trim();
-      if (!/^[a-z0-9._-]{2,40}$/.test(id)) throw bad('Schlüssel-ID: 2–40 Zeichen (a-z, 0-9, . _ -).');
-      if (seen.has(id)) throw bad(`Die Schlüssel-ID „${id}“ gibt es doppelt.`);
+      if (!/^[a-z0-9._-]{2,40}$/.test(id)) throw bad("Key ID: 2–40 characters (a-z, 0-9, . _ -).");
+      if (seen.has(id)) throw bad(`The key ID “${id}” appears twice.`);
       seen.add(id);
-      if (!isPublicKey(public_key)) throw bad(`Der öffentliche Schlüssel „${id}“ ist kein gültiger Ed25519-Schlüssel (base64 oder PEM).`);
+      if (!isPublicKey(public_key)) throw bad(`The public key “${id}” is not a valid Ed25519 key (base64 or PEM).`);
       return { id, label: String(k?.label ?? id).trim().slice(0, 60) || id, public_key };
     });
   }
@@ -141,10 +141,10 @@ export function cleanPolicy(app: App, cur: Policy, b: Record<string, any>): Poli
     if (g.newer !== undefined) next.model_gate.newer = !!g.newer;
     if (g.stage1_normal !== undefined) next.model_gate.stage1_normal = !!g.stage1_normal;
     if (g.families !== undefined) {
-      if (!Array.isArray(g.families)) throw bad('Modell-Familien als Liste angeben.');
+      if (!Array.isArray(g.families)) throw bad("Give the model families as a list.");
       const ids: string[] = [...new Set<string>(g.families.map((x: unknown) => String(x)))];
       const unknown = ids.find((id) => !GATE_FAMILY_IDS.includes(id));
-      if (unknown) throw bad(`Unbekannte Modell-Familie: ${unknown}.`);
+      if (unknown) throw bad(`Unknown model family: ${unknown}.`);
       next.model_gate.families = ids;
     }
     if (g.extra !== undefined) next.model_gate.extra = cleanPatterns(g.extra, bad);
@@ -152,16 +152,16 @@ export function cleanPolicy(app: App, cur: Policy, b: Record<string, any>): Poli
   if (b.core && typeof b.core === 'object') {
     if (b.core.repo !== undefined) {
       const repo = String(b.core.repo).trim().replace(/^https:\/\/github\.com\//i, '').replace(/\.git$/, '').replace(/\/$/, '');
-      if (repo && !REPO_RE.test(repo)) throw bad('Repository bitte als besitzer/name angeben, z. B. acme/gohigh.');
+      if (repo && !REPO_RE.test(repo)) throw bad("Please give the repository as owner/name, e.g. acme/gohigh.");
       next.core.repo = repo;
     }
     if (b.core.agent !== undefined) {
-      if (!['codex', 'claude'].includes(b.core.agent)) throw bad('Coding-Agent: codex oder claude.');
+      if (!['codex', 'claude'].includes(b.core.agent)) throw bad("Coding agent: codex or claude.");
       next.core.agent = b.core.agent;
     }
     if (b.core.location_id !== undefined) {
       const loc = String(b.core.location_id);
-      if (loc && !app.location(loc)) throw bad('Sub-Account für den GitHub-Zugang nicht gefunden.');
+      if (loc && !app.location(loc)) throw bad("Sub-account for GitHub access not found.");
       next.core.location_id = loc;
     }
   }

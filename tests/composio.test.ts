@@ -252,7 +252,7 @@ describe('composio helpers (pure)', () => {
     expect(isAllowed(['SLACK_SEND_MESSAGE'], 'SLACK_LIST_CHANNELS', 'slack')).toBe(false);
     const st = signLinkState('s', { n: 'n1', l: 'loc', u: 'u1', s: 'hash', e: Date.now() + 1000 });
     expect(verifyLinkState('s', st, 'hash').n).toBe('n1');
-    expect(() => verifyLinkState('s', st, 'other')).toThrow(/anderen Anmeldung/);
+    expect(() => verifyLinkState('s', st, 'other')).toThrow(/another sign-in/i);
     expect(() => verifyLinkState('x', st, 'hash')).toThrow(/state passt nicht/);
     expect(() => verifyLinkState('s', signLinkState('s', { n: 'n', l: 'l', u: 'u', s: 'hash', e: 1 }), 'hash')).toThrow(/zu lange/);
     expect(mapResult({ id: 7, order: { total: '9.90' } }, [{ from: 'id', to: 'custom.shop_id' }, { from: 'order.total', to: 'website' }, { from: 'nope', to: 'city' }, { from: 'id', to: 'source' }])).toEqual({ fields: { website: '9.90' }, custom: { shop_id: '7' }, skipped: ['nope', 'source'] });
@@ -564,7 +564,7 @@ describe('composio: allow-list for MCP and AI', () => {
     expect(list.structuredContent.tools).toEqual([]);
     const denied = await mcp(apiKey, 'ghl_app_action', { location_id: t.api.location, mode: 'execute', tool: 'SLACK_SEND_MESSAGE', arguments: { channel: '#x', text: 'hi' } });
     expect(denied.isError).toBe(true);
-    expect(denied.content[0].text).toContain('nicht freigegeben');
+    expect(denied.content[0].text).toContain("not permitted");
     const viaRest = await t.api.raw('/api/composio/execute', { method: 'POST', headers: { authorization: `Bearer ${apiKey}`, 'content-type': 'application/json' }, body: JSON.stringify({ tool: 'SLACK_SEND_MESSAGE', arguments: { channel: '#x', text: 'hi' } }) });
     expect(viaRest.status).toBe(403);
     expect((await t.api.put('/api/composio/allow', { allow: ['bad entry!'] })).status).toBe(400);

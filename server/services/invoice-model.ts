@@ -23,7 +23,7 @@ export interface LineItem {
 }
 
 /** Unit codes offered in the editor: UN/ECE code → label on the document. */
-export const UNITS: Record<string, string> = { C62: 'Stk.', HUR: 'Std.', DAY: 'Tag', WEE: 'Woche', MON: 'Monat', KGM: 'kg', MTR: 'm', MTK: 'm²', KMT: 'km', LTR: 'l', SET: 'Set', LS: 'pauschal' };
+export const UNITS: Record<string, string> = { C62: "pcs", HUR: 'Std.', DAY: 'Tag', WEE: 'Woche', MON: 'Monat', KGM: 'kg', MTR: 'm', MTK: 'm²', KMT: 'km', LTR: 'l', SET: "set", LS: 'pauschal' };
 export const unitCode = (u: unknown): string => (typeof u === 'string' && Object.hasOwn(UNITS, u) ? u : 'C62');
 
 /** Half away from zero – symmetric, so a credit note of an invoice is its exact negative. */
@@ -188,7 +188,7 @@ export const overdueBefore = (tz: string, at: Date = new Date(), days = 1): stri
 
 export type RangeKey = 'invoice' | 'credit' | 'storno' | 'estimate';
 export const RANGE_KEYS: RangeKey[] = ['invoice', 'credit', 'storno', 'estimate'];
-export const RANGE_LABELS: Record<RangeKey, string> = { invoice: 'Rechnungen', credit: 'Gutschriften / Rechnungskorrekturen', storno: 'Stornorechnungen', estimate: 'Angebote' };
+export const RANGE_LABELS: Record<RangeKey, string> = { invoice: "Invoices", credit: 'Gutschriften / Rechnungskorrekturen', storno: 'Stornorechnungen', estimate: "Quotes" };
 
 export interface RangeCfg {
   prefix: string;
@@ -216,22 +216,22 @@ export function cleanRange(input: any, base: RangeCfg): RangeCfg {
   const out: RangeCfg = { ...base };
   if (input?.prefix !== undefined) {
     const p = String(input.prefix).trim();
-    if (!PREFIX_RE.test(p)) throw new Error('Präfix: höchstens 14 Zeichen aus Buchstaben, Ziffern und - _ . /');
+    if (!PREFIX_RE.test(p)) throw new Error("Prefix: at most 14 characters from letters, digits and - _ . /");
     out.prefix = p;
   }
   if (input?.with_year !== undefined) out.with_year = !!input.with_year;
   if (input?.year_reset !== undefined) out.year_reset = !!input.year_reset;
   if (input?.digits !== undefined) {
     const n = Number(input.digits);
-    if (!Number.isInteger(n) || n < 0 || n > 10) throw new Error('Stellen: eine ganze Zahl von 0 bis 10');
+    if (!Number.isInteger(n) || n < 0 || n > 10) throw new Error("Digits: a whole number from 0 to 10");
     out.digits = n;
   }
   if (input?.start !== undefined) {
     const n = Number(input.start);
-    if (!Number.isInteger(n) || n < 0 || n > 999_999_999) throw new Error('Startnummer: eine ganze Zahl von 0 bis 999 999 999');
+    if (!Number.isInteger(n) || n < 0 || n > 999_999_999) throw new Error("Start number: a whole number from 0 to 999,999,999");
     out.start = n;
   }
-  if (out.year_reset && !out.with_year) throw new Error('„Jedes Jahr neu beginnen“ geht nur mit Jahreszahl in der Nummer – sonst würden Nummern doppelt vergeben');
+  if (out.year_reset && !out.with_year) throw new Error("“Restart every year” only works with the year in the number; otherwise numbers would be used twice");
   return out;
 }
 
@@ -284,8 +284,8 @@ export const DOC_STATE_LABELS: Record<DocState, string> = {
   draft: 'Entwurf',
   open: 'Festgeschrieben, offen',
   partially_paid: 'Teilweise bezahlt',
-  paid: 'Bezahlt',
-  cancelled: 'Storniert',
+  paid: "Paid",
+  cancelled: "Cancelled",
   credited: 'Gutgeschrieben',
   discarded: 'Verworfen',
   accepted: 'Angenommen',
@@ -339,7 +339,7 @@ export class StateError extends Error {
  */
 export function actionFor(inv: StateInput, to: string): Action {
   const from = inv.status;
-  if (!['draft', 'sent', 'paid', 'void', 'accepted'].includes(to)) throw new StateError('Unbekannter Status', 400);
+  if (!['draft', 'sent', 'paid', 'void', 'accepted'].includes(to)) throw new StateError("Unknown status", 400);
   if (from === to) return 'none';
   if (inv.kind === 'estimate') {
     if (from === 'void') throw new StateError('Ein verworfenes Angebot lässt sich nicht wieder öffnen');
@@ -365,22 +365,22 @@ export function actionFor(inv: StateInput, to: string): Action {
 // --- document fields --------------------------------------------------------------------------------------------------------------
 
 export type InvType = 'standard' | 'partial' | 'final';
-export const INV_TYPES: Record<InvType, string> = { standard: 'Rechnung', partial: 'Abschlagsrechnung', final: 'Schlussrechnung' };
+export const INV_TYPES: Record<InvType, string> = { standard: "Invoice", partial: "Partial invoice", final: "Final invoice" };
 export type CreditType = 'storno' | 'credit';
-export const CREDIT_TYPES: Record<CreditType, string> = { storno: 'Stornorechnung', credit: 'Rechnungskorrektur / Gutschrift' };
+export const CREDIT_TYPES: Record<CreditType, string> = { storno: "Cancellation invoice", credit: 'Rechnungskorrektur / Gutschrift' };
 
 /** The title of a document, as printed. */
 export function docTitle(inv: { kind: string; inv_type?: string | null; credit_type?: string | null }): string {
-  if (inv.kind === 'estimate') return 'Angebot';
-  if (inv.kind === 'credit_note') return inv.credit_type === 'storno' ? 'Stornorechnung' : 'Gutschrift / Rechnungskorrektur';
-  return INV_TYPES[(inv.inv_type as InvType) ?? 'standard'] ?? 'Rechnung';
+  if (inv.kind === 'estimate') return "Quote";
+  if (inv.kind === 'credit_note') return inv.credit_type === 'storno' ? "Cancellation invoice" : 'Gutschrift / Rechnungskorrektur';
+  return INV_TYPES[(inv.inv_type as InvType) ?? 'standard'] ?? "Invoice";
 }
 
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 export function cleanYmd(v: unknown, label: string): string {
   const s = String(v ?? '').trim().slice(0, 10);
   if (!s) return '';
-  if (!DATE_RE.test(s) || new Date(`${s}T00:00:00Z`).toISOString().slice(0, 10) !== s) throw new Error(`${label}: bitte als Datum (JJJJ-MM-TT) angeben`);
+  if (!DATE_RE.test(s) || new Date(`${s}T00:00:00Z`).toISOString().slice(0, 10) !== s) throw new Error(`${label}: please give it as a date (YYYY-MM-DD)`);
   return s;
 }
 
@@ -497,8 +497,8 @@ export function cleanSkonto(percent: unknown, days: unknown): Skonto | null {
   if ((percent === undefined || percent === null || percent === '') && (days === undefined || days === null || days === '')) return null;
   const p = Number(String(percent).replace(',', '.'));
   const d = Number(days);
-  if (!Number.isFinite(p) || p <= 0 || p > 30) throw new Error('Skonto: Prozentsatz zwischen 0,01 und 30');
-  if (!Number.isInteger(d) || d < 1 || d > 365) throw new Error('Skonto: Frist in ganzen Tagen (1 bis 365)');
+  if (!Number.isFinite(p) || p <= 0 || p > 30) throw new Error("Early payment discount: a percentage between 0.01 and 30");
+  if (!Number.isInteger(d) || d < 1 || d > 365) throw new Error("Early payment discount: period in whole days (1 to 365)");
   return { percent: Math.round(p * 100) / 100, days: d };
 }
 
@@ -553,7 +553,7 @@ export function checkCompliance(i: ComplianceInput): Compliance {
   const errors: string[] = [];
   const warnings: string[] = [];
   const mode = TAX_MODES[i.tax_mode];
-  if (!i.items.length) errors.push('Mindestens eine Position');
+  if (!i.items.length) errors.push("At least one line item");
   if (i.items.some((it) => !String(it.name ?? '').trim())) errors.push('Jede Position braucht eine Bezeichnung');
   if (i.tax_mode !== 'standard' && i.items.some((it) => Number(it.tax_rate) !== 0)) errors.push(`Bei „${mode.label}“ dürfen die Positionen keine Umsatzsteuer enthalten (0 %)`);
   if (i.tax_mode !== 'standard') {
@@ -567,7 +567,7 @@ export function checkCompliance(i: ComplianceInput): Compliance {
   }
   if (String(i.buyer.vat_id ?? '').trim()) {
     const c = checkVatId(i.buyer.vat_id);
-    if (!c.valid) errors.push(`USt-IdNr. des Kunden: ${c.reason}`);
+    if (!c.valid) errors.push(`Customer's VAT number: ${c.reason}`);
     else if ((i.tax_mode === 'reverse_charge' || i.tax_mode === 'ig_supply') && c.country === 'DE' && i.seller.vat_id && checkVatId(i.seller.vat_id).country === 'DE') warnings.push('Beide USt-IdNr. sind deutsch – Reverse Charge / innergemeinschaftliche Lieferung passt nur bei Kunden in einem anderen Land');
   }
   if (String(i.buyer.leitweg_id ?? '').trim()) {
@@ -575,7 +575,7 @@ export function checkCompliance(i: ComplianceInput): Compliance {
     if (!l.valid) errors.push(`Leitweg-ID: ${l.reason}`);
     else if (!l.checksum) warnings.push(`Leitweg-ID: ${l.reason} – bitte beim Auftraggeber nachfragen`);
   }
-  if (i.supply_from && i.supply_to && i.supply_to < i.supply_from) errors.push('Leistungszeitraum: das Ende liegt vor dem Beginn');
+  if (i.supply_from && i.supply_to && i.supply_to < i.supply_from) errors.push("Service period: the end is before the start");
   if (i.inv_type === 'final' && !(i.deductions ?? []).length) warnings.push('Schlussrechnung ohne abgezogene Abschlagsrechnungen');
   // Mandatory content of § 14 (4) UStG – name and address of both sides, tax number or USt-IdNr. of the seller.
   if (!String(i.seller.name ?? '').trim()) warnings.push('Absender: Name fehlt (Einstellungen → Sub-Account)');

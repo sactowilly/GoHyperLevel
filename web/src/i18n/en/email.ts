@@ -15,11 +15,10 @@ export default {
   Inhalt: 'Content',
   Überschrift: 'Heading',
   Text: 'Text',
-  Bild: 'Image',
+
   Button: 'Button',
-  Trennlinie: 'Divider',
-  Abstand: 'Spacer',
-  'Social Media': 'Social media',
+
+
   Video: 'Video',
   Footer: 'Footer',
   'Meine Abschnitte': 'My sections',
@@ -32,16 +31,16 @@ export default {
   'Platzhalter einfügen': 'Insert placeholder',
   'Platzhalter einfügen…': 'Insert placeholder…',
   'Eigene Felder': 'Custom fields',
-  'Vorname (sonst „du“)': 'First name (else “there”)',
+
   Vorname: 'First name',
   Nachname: 'Last name',
   Adresse: 'Address',
   Ort: 'City',
   Website: 'Website',
-  'Eigene Firma': 'Your company',
+
   Firmenname: 'Company name',
-  Sonstiges: 'Other',
-  'Abmeldelink (Adresse)': 'Unsubscribe link (URL)',
+
+
   'Erst in ein Textfeld klicken, dann den Platzhalter wählen': 'Click into a text field first, then choose the placeholder',
   // sample data in previews
   Musterfirma: 'Sample Ltd',
@@ -181,38 +180,22 @@ export default {
   'Mit E-Mail-Designer gestalten': 'Design with the email designer',
 
   // default texts of new blocks (server/services/email-render.ts)
-  'Hallo {{contact.first_name|du}},\n\nhier steht dein Text. **Fett**, *kursiv* und [Links](https://example.com) gehen über die Werkzeugleiste.':
-    'Hi {{contact.first_name|there}},\n\nyour text goes here. **Bold**, *italic* and [links](https://example.com) work through the toolbar.',
-  'Jetzt ansehen': 'Take a look',
-  'Video ansehen': 'Watch the video',
-  '▶ Video ansehen': '▶ Watch the video',
-  '<p style="margin:0">Eigenes HTML</p>': '<p style="margin:0">Your own HTML</p>',
-  'Du erhältst diese E-Mail, weil du dich bei uns angemeldet hast.': 'You are receiving this email because you signed up with us.',
+
+
   Abmelden: 'Unsubscribe',
   // the design check
-  'Die E-Mail ist leer': 'The email is empty',
-  'Kampagnen brauchen einen Footer-Block mit Abmeldelink und Firmenadresse': 'Campaigns need a footer block with an unsubscribe link and the company address',
-  'Im Footer fehlt die Firmenadresse': 'The footer has no company address',
-  'Ohne Footer-Block hängen wir automatisch Firmenname, Adresse und Abmeldelink an': 'Without a footer block, the company name, address and an unsubscribe link are added automatically',
+
+
   'Button „{label}“: Link fehlt oder ist ungültig (https://, mailto: oder tel:)': 'Button “{label}”: link missing or invalid (https://, mailto: or tel:)',
-  'Bild: Adresse muss mit https:// beginnen': 'Image: the URL must start with https://',
-  'Bild-Link muss mit https://, mailto: oder tel: beginnen': 'Image link must start with https://, mailto: or tel:',
-  'Ein Bild-Block hat noch kein Bild (wird nicht mitgesendet)': 'An image block has no image yet (it is left out)',
-  'Bild ohne Alternativtext (wichtig, wenn Bilder blockiert sind)': 'Image without alt text (important when images are blocked)',
-  'Video: Link fehlt oder ist ungültig': 'Video: link missing or invalid',
-  'Social-Links ohne gültige Adresse werden weggelassen': 'Social links without a valid URL are left out',
-  'Tipp: Ein Vorschautext (Preheader) erscheint im Posteingang neben dem Betreff': 'Tip: a preview text (preheader) appears in the inbox next to the subject',
+
+
   // starter templates (server/services/email-starters.ts)
   Newsletter: 'Newsletter',
-  'Titelbild, Intro, zwei Beiträge nebeneinander, Social-Links': 'Cover image, intro, two articles side by side, social links',
+
   Angebot: 'Offer',
-  'Großer Rabatt-Hinweis mit Button und Countdown-Text': 'Big discount banner with a button and countdown text',
-  'Event-Einladung': 'Event invitation',
-  'Einladung mit Wann/Wo in zwei Spalten und Anmelde-Button': 'Invitation with when/where in two columns and a sign-up button',
+
+
   Bewertungsanfrage: 'Review request',
-  'Kurze Bitte um eine Google-Bewertung mit großem Button': 'A short request for a Google review with a big button',
-  Willkommen: 'Welcome',
-  'Begrüßung neuer Kontakte mit drei nächsten Schritten': 'Welcome for new contacts with three next steps',
-  'Schlichter Brief': 'Plain letter',
-  'Nur Text, wie eine persönliche E-Mail': 'Text only, like a personal email',
+
+
 } satisfies Catalog;

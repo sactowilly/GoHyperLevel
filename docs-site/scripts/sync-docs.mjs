@@ -15,7 +15,7 @@ const SITE = dirname(dirname(fileURLToPath(import.meta.url)));
 const ROOT = dirname(SITE);
 const DOCS = join(ROOT, 'docs');
 const OUT = join(SITE, 'src', 'content', 'docs');
-const REPO = 'https://github.com/BAISESYSTEMS/GoHyperLevel';
+const REPO = 'https://github.com/sactowilly/GoHyperLevel';
 
 const ignored = new Set(
   readFileSync(join(ROOT, '.gitattributes'), 'utf8')

@@ -23,7 +23,7 @@ const REASON: Record<Issue['kind'] | 'notice' | 'horizon' | 'grid' | 'past' | 't
   busy: 'Im verbundenen Google-/Outlook-/iCal-Kalender belegt',
   hours: 'Außerhalb der buchbaren Zeiten',
   limit: 'Das Tages- oder Wochenlimit ist erreicht',
-  absence: 'Die Person ist abwesend',
+  absence: "The person is away",
   notice: 'Zu kurzfristig (Mindestvorlauf)',
   horizon: 'Zu weit in der Zukunft (Buchungszeitraum)',
   grid: 'Liegt nicht im Startzeit-Raster des Kalenders',
@@ -35,7 +35,7 @@ const REASON: Record<Issue['kind'] | 'notice' | 'horizon' | 'grid' | 'past' | 't
 /** Why `start` is (not) bookable on `cal`: the day's free starts and the reasons that apply. Pure reads. */
 export function explainSlot(app: App, cal: CalendarRow, startIso: string, at = new Date()) {
   const start = new Date(startIso);
-  if (Number.isNaN(start.getTime())) throw bad('Ungültige Startzeit');
+  if (Number.isNaN(start.getTime())) throw bad("Invalid start time");
   const end = new Date(start.getTime() + cal.duration * 60_000);
   const ymd = ymdInTz(start, cal.timezone);
   const cfg = getConfig(app, cal.id);
@@ -126,7 +126,7 @@ export const calendarAiModule: Module = {
     app.services.mcpTools = [...(app.services.mcpTools ?? []), ...CALENDAR_AI_TOOLS];
     app.router.get('/api/calendar-ai/explain', 'location', (ctx) => {
       const cal = calendarById(app, String(ctx.query.get('calendar_id') ?? ''));
-      if (!cal || cal.location_id !== ctx.locationId) throw notFound('Kalender nicht gefunden');
+      if (!cal || cal.location_id !== ctx.locationId) throw notFound("Calendar not found");
       return explainSlot(app, cal, String(ctx.query.get('start') ?? ''));
     });
   },

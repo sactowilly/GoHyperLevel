@@ -4,8 +4,8 @@ import type { Tour } from '../types';
 export const BACKOFFICE_TOURS: Tour[] = [
   {
     id: 'accounting',
-    title: 'Buchhaltung light: Belege, Buchungen, DATEV',
-    summary: 'Belege sammeln, Buchungen vorbereiten, Bank abgleichen und alles dem Steuerberater übergeben – ohne zertifizierte Software zu ersetzen.',
+    title: "Light bookkeeping: receipts, entries, DATEV",
+    summary: "Collect receipts, prepare entries, reconcile the bank and hand everything to the tax adviser – without replacing certified software.",
     icon: 'ledger',
     group: 'revenue',
     perm: 'accounting',
@@ -16,7 +16,7 @@ export const BACKOFFICE_TOURS: Tour[] = [
     docs: { label: 'Back-Office: Buchhaltung', file: 'backoffice', anchor: '1-bookkeeping-light' },
     steps: [
       { title: 'Buchhaltung light', route: 'accounting', target: 'nav-accounting', text: 'Hier bereitest du die Buchhaltung für deinen Steuerberater vor: Belege, Buchungen, Bank, Auswertungen und der DATEV-Export. Das ist **keine zertifizierte Buchhaltungssoftware** und kein ELSTER.' },
-      { title: 'Einrichten', target: 'acc-setup', optional: true, missing: 'Die Buchhaltung ist schon eingerichtet – weiter geht’s.', text: 'Zum Start wählst du den Kontenrahmen (SKR03 oder SKR04 – frag deinen Steuerberater) und die Umsatzsteuer-Art. Danach bucht {brand} Rechnungen und Zahlungen automatisch mit.' },
+      { title: "Set up", target: 'acc-setup', optional: true, missing: 'Die Buchhaltung ist schon eingerichtet – weiter geht’s.', text: 'Zum Start wählst du den Kontenrahmen (SKR03 oder SKR04 – frag deinen Steuerberater) und die Umsatzsteuer-Art. Danach bucht {brand} Rechnungen und Zahlungen automatisch mit.' },
       { title: 'Der Hinweis', target: 'acc-disclaimer', text: 'Dieser Hinweis steht bewusst auf jeder Seite: Die Auswertungen sind eine Vorbereitung. Prüfe sie und den Export immer gemeinsam mit deinem Steuerberater.' },
       { title: 'Deine Kennzahlen', target: 'acc-stats', optional: true, text: 'Erträge, Aufwand und Ergebnis des laufenden Jahres sowie offene Forderungen und Verbindlichkeiten – berechnet aus den Buchungen.' },
       { title: 'Unveränderbar und nachprüfbar', target: 'acc-verify', optional: true, text: 'Gebuchte Einträge lassen sich weder ändern noch löschen. Die Kette ist mit Prüfsummen verknüpft; „Kette prüfen“ rechnet nach, ob alles noch stimmt. Darunter steht das Änderungsprotokoll.' },
@@ -33,8 +33,8 @@ export const BACKOFFICE_TOURS: Tour[] = [
   },
   {
     id: 'inventory',
-    title: 'Lager & Einkauf',
-    summary: 'Artikel, Bestände und Lagerorte, Mindestbestand mit Warnung, Bestellungen beim Lieferanten, Inventur und Lagerbewertung.',
+    title: "Inventory & purchasing",
+    summary: "Items, stock and locations, minimum stock with warnings, supplier orders, stocktaking and inventory valuation.",
     icon: 'warehouse',
     group: 'revenue',
     perm: 'inventory',
@@ -44,7 +44,7 @@ export const BACKOFFICE_TOURS: Tour[] = [
     learned: ['Artikel mit Varianten, Nummer und EAN anlegen und Bestände auf Lagerorte verteilen', 'Wareneingang, Warenausgang und Umlagerung buchen – und was der Mindestbestand auslöst', 'Eine Bestellung schreiben, senden und den Wareneingang verbuchen', 'Inventur machen und den Lagerwert zu einem Stichtag ansehen'],
     docs: { label: 'Back-Office: Lager', file: 'backoffice', anchor: '2-stock-and-purchasing' },
     steps: [
-      { title: 'Lager & Einkauf', route: 'inventory', target: 'nav-inventory', text: 'Hier führst du Artikel und Bestände – verknüpft mit deinen Produkten und Rechnungen. Jede Bewegung wird protokolliert, so lässt sich der Lagerwert auch rückwirkend berechnen.' },
+      { title: "Inventory & purchasing", route: 'inventory', target: 'nav-inventory', text: 'Hier führst du Artikel und Bestände – verknüpft mit deinen Produkten und Rechnungen. Jede Bewegung wird protokolliert, so lässt sich der Lagerwert auch rückwirkend berechnen.' },
       { title: 'Der Überblick', target: 'inv-stats', text: 'Artikel, Artikel unter Mindestbestand, Lagerwert (gleitender Durchschnittspreis) und offene Bestellungen auf einen Blick.' },
       { title: 'Artikel anlegen', target: 'inv-new-article', text: 'Ein Artikel hat Nummer (SKU), Bezeichnung, Einheit, optional EAN, Mindestbestand, Lieferant und – für den automatischen Warenausgang – ein verknüpftes Produkt. Varianten wie Größe L hängst du an einen Hauptartikel.' },
       { title: 'Bestand', target: 'inv-stock-list', optional: true, missing: 'Noch keine Artikel – lege einen an, dann erscheint hier die Liste.', text: 'Rot markierte Artikel sind am oder unter dem Mindestbestand. Dann bekommen alle mit Zugriff auf das Lager eine Benachrichtigung, und der Workflow-Auslöser „Mindestbestand unterschritten“ startet.' },
@@ -59,8 +59,8 @@ export const BACKOFFICE_TOURS: Tour[] = [
   },
   {
     id: 'personal',
-    title: 'Personal: Urlaub, Abwesenheiten, Mitarbeiter',
-    summary: 'Urlaub beantragen und genehmigen, Teamkalender, Mitarbeiterdaten mit geschützten Gehaltsfeldern und Checklisten für Ein- und Austritt.',
+    title: "People: holidays, absences, staff",
+    summary: "Request and approve holidays, team calendar, staff records with protected salary fields and checklists for joiners and leavers.",
     icon: 'hr',
     group: 'agency',
     perm: 'hr',

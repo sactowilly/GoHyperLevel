@@ -51,7 +51,7 @@ export const communityLiveModule: Module = {
     ui.head.push(() => CSS);
     const mustGroup = (loc: string, gid: string) => {
       const g = getGroup(app, loc, gid);
-      if (!g) throw notFound('Gruppe nicht gefunden');
+      if (!g) throw notFound("Group not found");
       return g as unknown as { id: string; location_id: string; name: string; slug: string; [k: string]: any };
     };
 
@@ -89,9 +89,9 @@ export const communityLiveModule: Module = {
       const e = mustEvent(app, ctx.locationId, ctx.params.id);
       const g = mustGroup(ctx.locationId, e.group_id);
       const b = ctx.body ?? {};
-      if (!b.video_url && !b.video_upload) throw bad('Bitte einen Video-Link (YouTube, Vimeo, Loom oder MP4) oder einen hochgeladenen Upload angeben');
+      if (!b.video_url && !b.video_upload) throw bad("Please give a video link (YouTube, Vimeo, Loom or MP4) or an uploaded file");
       const ch = b.channel_id ? db.get<any>('SELECT * FROM community_channels WHERE id = ? AND group_id = ?', String(b.channel_id), g.id) : db.get<any>('SELECT * FROM community_channels WHERE group_id = ? AND admin_only = 0 ORDER BY position, created_at', g.id);
-      if (!ch) throw bad('Kanal nicht gefunden');
+      if (!ch) throw bad("Channel not found");
       const author: Author = { kind: 'team', userId: ctx.user?.id ?? (ctx.via ?? 'api'), name: ctx.user?.name || 'Team' };
       const prepared = ui.postExtras.map((h) => h.fromApi?.({ video_url: b.video_url, video_upload: b.video_upload }, g));
       const post = createPost(app, g, ch, author, { title: b.title || `Aufzeichnung: ${e.title}`, body: b.body ?? `Hier ist die Aufzeichnung von „${e.title}“ zum Nachschauen.` }, { notifyAll: b.notify !== false });
@@ -131,7 +131,7 @@ export const communityLiveModule: Module = {
         const ph = phaseOf(e);
         const base = `${kit.gHref(p, g)}/live/${encodeURIComponent(e.id)}`;
         const joined = !!db.get('SELECT 1 FROM community_event_attendance WHERE event_id = ? AND contact_id = ?', e.id, m.contact.id);
-        const head = `${kit.groupHead(p, g)}${kit.groupTabs(p, m, g, 'events')}<div class="crumb"><a href="${kit.gHref(p, g)}/events">Kalender</a></div>`;
+        const head = `${kit.groupHead(p, g)}${kit.groupTabs(p, m, g, 'events')}<div class="crumb"><a href="${kit.gHref(p, g)}/events">Calendars</a></div>`;
         const ics = `<a class="cm-btn" href="${kit.gHref(p, g)}/events/${encodeURIComponent(e.id)}/ics">In meinen Kalender</a>`;
         if (ph === 'on' && ctx.query.get('in') === '1' && joined) {
           const origin = jitsiBase(app, g);

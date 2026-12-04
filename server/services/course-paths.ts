@@ -48,11 +48,11 @@ export const YMD = /^\d{4}-\d{2}-\d{2}$/;
 export function cleanYmd(v: unknown, what: string, required = true): string {
   const s = String(v ?? '').trim();
   if (!s) {
-    if (required) throw new Error(`${what} fehlt`);
+    if (required) throw new Error(`${what} is missing`);
     return '';
   }
   const d = new Date(`${s}T00:00:00Z`);
-  if (!YMD.test(s) || Number.isNaN(d.getTime()) || d.toISOString().slice(0, 10) !== s) throw new Error(`${what}: bitte als JJJJ-MM-TT angeben`);
+  if (!YMD.test(s) || Number.isNaN(d.getTime()) || d.toISOString().slice(0, 10) !== s) throw new Error(`${what}: please enter as YYYY-MM-DD`);
   return s;
 }
 

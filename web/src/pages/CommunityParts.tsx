@@ -70,7 +70,7 @@ export function CopyField({ value, label }: { value: string; label?: string }) {
             }
           }}
         >
-          {done ? 'Kopiert ✓' : 'Kopieren'}
+          {done ? "Copied ✓" : "Copy"}
         </button>
       </div>
     </Field>
@@ -88,7 +88,7 @@ export function NumberField({ label, value, onChange, hint, min, max, placeholde
 
 export const toneOf = (status: string): 'green' | 'yellow' | 'red' | 'gray' | 'blue' =>
   ({ active: 'green', trialing: 'blue', pending: 'yellow', awaiting_payment: 'yellow', past_due: 'red', canceled: 'gray', rejected: 'gray' } as const)[status as 'active'] ?? 'gray';
-export const statusText: Record<string, string> = { active: 'Aktiv', trialing: 'Testphase', pending: 'Wartet auf Freigabe', awaiting_payment: 'Wartet auf Zahlung', past_due: 'Zahlung offen', canceled: 'Beendet', rejected: 'Abgelehnt' };
+export const statusText: Record<string, string> = { active: "Active", trialing: 'Testphase', pending: "Awaiting approval", awaiting_payment: 'Wartet auf Zahlung', past_due: 'Zahlung offen', canceled: "Ended", rejected: 'Abgelehnt' };
 
 export function StatusBadge({ status }: { status: string }) {
   return <Badge tone={toneOf(status)}>{statusText[status] ?? status}</Badge>;

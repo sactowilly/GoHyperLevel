@@ -10,18 +10,18 @@ import { MoreFields } from '../areas/fields';
 /** Einstellungen → Service: SLAs, business hours, pipelines, teams & assignment, email → ticket, replies, CSAT, portal & help center, health score. */
 
 // German labels (message ids of the helpdesk catalog), shown through t()
-const DAYS: [string, string][] = [['mon', 'Montag'], ['tue', 'Dienstag'], ['wed', 'Mittwoch'], ['thu', 'Donnerstag'], ['fri', 'Freitag'], ['sat', 'Samstag'], ['sun', 'Sonntag']];
-const PRIOS: [string, string][] = [['dringend', 'Dringend'], ['hoch', 'Hoch'], ['normal', 'Normal'], ['niedrig', 'Niedrig']];
-const KINDS: [string, string][] = [['new', 'Neu'], ['open', 'Offen / in Arbeit'], ['waiting', 'Wartet'], ['resolved', 'Gelöst'], ['closed', 'Geschlossen']];
+const DAYS: [string, string][] = [['mon', "Monday"], ['tue', "Tuesday"], ['wed', "Wednesday"], ['thu', "Thursday"], ['fri', "Friday"], ['sat', "Saturday"], ['sun', "Sunday"]];
+const PRIOS: [string, string][] = [['dringend', "Urgent"], ['hoch', 'Hoch'], ['normal', 'Normal'], ['niedrig', "Low"]];
+const KINDS: [string, string][] = [['new', "New"], ['open', "Open / in progress"], ['waiting', "Waiting"], ['resolved', "Resolved"], ['closed', "Closed"]];
 const SIGNALS: [string, string][] = [
-  ['open_tickets', 'Offene Tickets'],
-  ['overdue_tickets', 'Überfällige Tickets (SLA)'],
+  ['open_tickets', "Open tickets"],
+  ['overdue_tickets', "Overdue tickets (SLA)"],
   ['csat', 'Letzte Zufriedenheit (CSAT)'],
   ['nps', 'Letzter NPS'],
-  ['activity', 'Tage seit letzter Aktivität'],
-  ['overdue_invoices', 'Überfällige Rechnungen'],
-  ['deals', 'Deal-Status'],
-  ['engagement', 'E-Mail-Öffnungen/Klicks'],
+  ['activity', "Days since last activity"],
+  ['overdue_invoices', "Overdue invoices"],
+  ['deals', "Deal status"],
+  ['engagement', "Email opens/clicks"],
 ];
 
 /** Minutes ↔ "h" input in hours with decimals. */

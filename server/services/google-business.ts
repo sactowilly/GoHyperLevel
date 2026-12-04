@@ -11,7 +11,7 @@ const V4 = 'https://mybusiness.googleapis.com/v4';
 export const STAR: Record<string, number> = { ONE: 1, TWO: 2, THREE: 3, FOUR: 4, FIVE: 5 };
 export const CTA_TYPES = ['LEARN_MORE', 'BOOK', 'ORDER', 'SHOP', 'SIGN_UP', 'CALL'] as const;
 export type CtaType = (typeof CTA_TYPES)[number];
-export const CTA_LABEL: Record<CtaType, string> = { LEARN_MORE: 'Mehr erfahren', BOOK: 'Buchen', ORDER: 'Bestellen', SHOP: 'Kaufen', SIGN_UP: 'Registrieren', CALL: 'Anrufen' };
+export const CTA_LABEL: Record<CtaType, string> = { LEARN_MORE: "Learn more", BOOK: "Book", ORDER: 'Bestellen', SHOP: 'Kaufen', SIGN_UP: 'Registrieren', CALL: 'Anrufen' };
 
 export const isAccountName = (s: unknown) => typeof s === 'string' && /^accounts\/[0-9]{1,30}$/.test(s);
 export const isLocationName = (s: unknown) => typeof s === 'string' && /^locations\/[0-9]{1,30}$/.test(s);
@@ -106,7 +106,7 @@ export function businessApi(fetcher: typeof fetch, token: TokenFn) {
           signal: AbortSignal.timeout(20_000),
         });
       } catch (e) {
-        throw new BusinessError(`Google nicht erreichbar: ${(e as Error).message}`, 0);
+        throw new BusinessError(`Google not reachable: ${(e as Error).message}`, 0);
       }
       if (r.status === 401 && attempt === 0) continue;
       const j: any = r.status === 204 ? {} : await r.json().catch(() => ({}));

@@ -103,7 +103,7 @@ export const stripeKeyOf = (app: App) => {
 /** A call against the agency's Stripe account; Stripe errors become readable HTTP errors. */
 export async function saasStripe<T = any>(app: App, method: 'GET' | 'POST' | 'DELETE', path: string, params?: Record<string, any>, opts: { idempotencyKey?: string } = {}): Promise<T> {
   const key = stripeKeyOf(app);
-  if (!key) throw bad('Agentur-Stripe ist nicht verbunden (Agentur → SaaS → Einstellungen)');
+  if (!key) throw bad("The agency Stripe is not connected (Agency → SaaS → Settings)");
   try {
     return await stripeRequest<T>(key, method, path, params, opts);
   } catch (e) {
@@ -265,7 +265,7 @@ const TOOLS: Tool[] = [
       const plans: any[] = await call.api('GET', '/api/saas/plans');
       const want = String(a.plan).toLowerCase();
       const plan = plans.find((p) => p.id === a.plan) ?? plans.find((p) => p.name.toLowerCase() === want);
-      if (!plan) throw new HttpError(404, `Tarif „${a.plan}“ nicht gefunden`);
+      if (!plan) throw new HttpError(404, `Plan “${a.plan}” not found`);
       return call.api('PUT', `/api/saas/locations/${encodeURIComponent(a.location_id)}`, { body: { plan_id: plan.id, ...(a.interval ? { interval: a.interval } : {}), ...(a.status ? { status: a.status } : {}) } });
     },
   },
@@ -345,59 +345,59 @@ export const saasModule: Module = {
     router.put('/api/saas/settings', 'admin', async (ctx) => {
       const b = ctx.body ?? {};
       const s = settings();
-      const key = str(b.secret_key, 'Secret Key', { max: 300 });
+      const key = str(b.secret_key, "Secret key", { max: 300 });
       if (key && key !== '••••••') {
-        if (!isSecretKey(key)) throw bad('Secret Key: beginnt mit sk_live_, sk_test_ oder rk_… (Stripe → Entwickler → API-Schlüssel)');
+        if (!isSecretKey(key)) throw bad("Secret key: starts with sk_live_, sk_test_ or rk_… (Stripe → Developers → API keys)");
         const acc = await testKey(key);
         Object.assign(s, { secret_key: sealSecret(app, key), key_hint: keyHint(key), account_id: acc.id, account_name: acc.name, livemode: isLiveKey(key), checked_at: now() });
       }
       const wh = str(b.webhook_secret, 'Signing Secret', { max: 300 });
       if (wh && wh !== '••••••') {
-        if (!isWebhookSecret(wh)) throw bad('Signing Secret: beginnt mit whsec_ (Stripe → Webhooks → Endpunkt → Signing Secret)');
+        if (!isWebhookSecret(wh)) throw bad("Signing secret: starts with whsec_ (Stripe → Webhooks → Endpoint → Signing secret)");
         s.webhook_secret = sealSecret(app, wh);
       }
       if (b.grace_days !== undefined) {
         const g = Number(b.grace_days);
-        if (!Number.isInteger(g) || g < 0 || g > 60) throw bad('Kulanzzeit: 0 bis 60 Tage');
+        if (!Number.isInteger(g) || g < 0 || g > 60) throw bad("Grace period: 0 to 60 days");
         s.grace_days = g;
       }
       if (b.default_snapshot_id !== undefined) {
-        if (b.default_snapshot_id && !db.get('SELECT id FROM snapshots WHERE id = ?', String(b.default_snapshot_id))) throw bad('Snapshot nicht gefunden');
+        if (b.default_snapshot_id && !db.get('SELECT id FROM snapshots WHERE id = ?', String(b.default_snapshot_id))) throw bad("Snapshot not found");
         s.default_snapshot_id = String(b.default_snapshot_id || '');
       }
       if (b.mail_location_id !== undefined) {
-        if (b.mail_location_id && !app.location(String(b.mail_location_id))) throw bad('Sub-Account für den Mail-Versand nicht gefunden');
+        if (b.mail_location_id && !app.location(String(b.mail_location_id))) throw bad("Sub-account for sending emails not found");
         s.mail_location_id = String(b.mail_location_id || '');
       }
       for (const k of ['signup_enabled', 'activate_workflows'] as const) if (b[k] !== undefined) s[k] = !!b[k];
-      if (b.signup_title !== undefined) s.signup_title = str(b.signup_title, 'Überschrift', { max: 120 });
+      if (b.signup_title !== undefined) s.signup_title = str(b.signup_title, "Heading", { max: 120 });
       if (b.signup_text !== undefined) s.signup_text = str(b.signup_text, 'Text', { max: 2000 });
       if (b.terms_url !== undefined) {
-        const u = str(b.terms_url, 'AGB-Link', { max: 500 });
-        if (u && !/^https:\/\/\S+$/i.test(u)) throw bad('AGB-Link: bitte mit https:// angeben');
+        const u = str(b.terms_url, "Terms link", { max: 500 });
+        if (u && !/^https:\/\/\S+$/i.test(u)) throw bad("Terms link: please start with https://");
         s.terms_url = u;
       }
       if (b.unit_cost && typeof b.unit_cost === 'object') {
         for (const k of USAGE_KEYS) {
           if (b.unit_cost[k] === undefined) continue;
           const v = Number(String(b.unit_cost[k]).replace(',', '.'));
-          if (!Number.isFinite(v) || v < 0 || v > 10000) throw bad(`Kosten je ${LIMITS[k]}: 0 bis 10.000 Cent`);
+          if (!Number.isFinite(v) || v < 0 || v > 10000) throw bad(`Cost per ${LIMITS[k]}: 0 to 10,000 cents`);
           s.unit_cost[k] = v;
         }
       }
       if (b.markup_percent !== undefined) {
         const m = Number(b.markup_percent);
-        if (!Number.isFinite(m) || m < 0 || m > 1000) throw bad('Aufschlag: 0 bis 1000 %');
+        if (!Number.isFinite(m) || m < 0 || m > 1000) throw bad("Markup: 0 to 1000 %");
         s.markup_percent = m;
       }
       saveSettings(app, s);
       return settingsOut();
     });
     router.post('/api/saas/settings/test', 'admin', async (ctx) => {
-      const typed = str(ctx.body?.secret_key, 'Secret Key', { max: 300 });
+      const typed = str(ctx.body?.secret_key, "Secret key", { max: 300 });
       const key = typed && typed !== '••••••' ? typed : stripeKeyOf(app);
-      if (!key) throw bad('Noch kein Secret Key gespeichert');
-      if (!isSecretKey(key)) throw bad('Secret Key: beginnt mit sk_live_, sk_test_ oder rk_…');
+      if (!key) throw bad("No secret key saved yet");
+      if (!isSecretKey(key)) throw bad("Secret key: starts with sk_live_, sk_test_ or rk_…");
       return { ok: true, live: isLiveKey(key), account: await testKey(key) };
     });
     router.delete('/api/saas/settings/stripe', 'admin', () => {
@@ -454,7 +454,7 @@ export const saasModule: Module = {
       let p = plan;
       const field = interval === 'month' ? 'stripe_price_month' : 'stripe_price_year';
       if (!p[field]) p = await syncPlan(plan.id);
-      if (!p[field]) throw bad(p.sync_error ? `Stripe: ${p.sync_error}` : `Für „${plan.name}“ gibt es keinen ${interval === 'month' ? 'Monats' : 'Jahres'}preis`);
+      if (!p[field]) throw bad(p.sync_error ? `Stripe: ${p.sync_error}` : `There is no ${interval === 'month' ? 'Monats' : 'Jahres'} price for “${plan.name}”`);
       return p[field];
     }
     app.services.saasPriceId = priceIdFor;
@@ -473,35 +473,35 @@ export const saasModule: Module = {
       } catch (e) {
         throw bad((e as Error).message);
       }
-      if (clean.snapshot_id && !db.get('SELECT id FROM snapshots WHERE id = ?', clean.snapshot_id)) throw bad('Snapshot nicht gefunden');
+      if (clean.snapshot_id && !db.get('SELECT id FROM snapshots WHERE id = ?', clean.snapshot_id)) throw bad("Snapshot not found");
       const row = { id: id(), ...clean, created_at: now(), updated_at: now() };
       db.insert('saas_plans', row);
       return withCounts(await syncPlan(row.id));
     });
     router.patch('/api/saas/plans/:id', 'admin', async (ctx) => {
       const cur = planById(app, ctx.params.id);
-      if (!cur) throw notFound('Tarif nicht gefunden');
+      if (!cur) throw notFound("Plan not found");
       let clean;
       try {
         clean = cleanPlan(ctx.body ?? {}, cur);
       } catch (e) {
         throw bad((e as Error).message);
       }
-      if (clean.snapshot_id && !db.get('SELECT id FROM snapshots WHERE id = ?', clean.snapshot_id)) throw bad('Snapshot nicht gefunden');
+      if (clean.snapshot_id && !db.get('SELECT id FROM snapshots WHERE id = ?', clean.snapshot_id)) throw bad("Snapshot not found");
       db.update('saas_plans', cur.id, { ...clean, updated_at: now() });
       if (clean.markup_percent === null) db.run('UPDATE saas_plans SET markup_percent = NULL WHERE id = ?', cur.id);
       if (clean.snapshot_id === null) db.run('UPDATE saas_plans SET snapshot_id = NULL WHERE id = ?', cur.id);
       return withCounts(await syncPlan(cur.id));
     });
     router.post('/api/saas/plans/:id/sync', 'admin', async (ctx) => {
-      if (!planById(app, ctx.params.id)) throw notFound('Tarif nicht gefunden');
-      if (!stripeKeyOf(app)) throw bad('Agentur-Stripe ist nicht verbunden');
+      if (!planById(app, ctx.params.id)) throw notFound("Plan not found");
+      if (!stripeKeyOf(app)) throw bad("The agency Stripe is not connected");
       return withCounts(await syncPlan(ctx.params.id));
     });
     router.delete('/api/saas/plans/:id', 'admin', async (ctx) => {
       const p = planById(app, ctx.params.id);
-      if (!p) throw notFound('Tarif nicht gefunden');
-      if (db.get('SELECT location_id FROM saas_subscriptions WHERE plan_id = ? LIMIT 1', p.id)) throw bad('Der Tarif wird noch verwendet – erst die Sub-Accounts umstellen oder den Tarif nur deaktivieren');
+      if (!p) throw notFound("Plan not found");
+      if (db.get('SELECT location_id FROM saas_subscriptions WHERE plan_id = ? LIMIT 1', p.id)) throw bad("The plan is still in use; switch the sub-accounts first or just deactivate the plan");
       if (p.stripe_product_id && stripeKeyOf(app)) await saasStripe(app, 'POST', `/v1/products/${encodeURIComponent(p.stripe_product_id)}`, { active: false }).catch(() => undefined);
       db.run('DELETE FROM saas_plans WHERE id = ?', p.id);
       return { ok: true };
@@ -523,28 +523,28 @@ export const saasModule: Module = {
     router.get('/api/saas/locations', 'admin', () => db.all('SELECT id, name FROM locations ORDER BY name').map(accountRow));
     router.get('/api/saas/locations/:id', 'admin', (ctx) => {
       const l = db.get('SELECT id, name FROM locations WHERE id = ?', ctx.params.id);
-      if (!l) throw notFound('Sub-Account nicht gefunden');
+      if (!l) throw notFound("Sub-account not found");
       return { ...accountRow(l), counts: Object.fromEntries((['contacts', 'users', 'funnels', 'courses'] as StockKey[]).map((k) => [k, stockCount(app, l.id, k)])) };
     });
 
     /** Assign or change a plan: manually (no Stripe) or by switching the running Stripe subscription. */
     router.put('/api/saas/locations/:id', 'admin', async (ctx) => {
       const loc = app.location(ctx.params.id);
-      if (!loc) throw notFound('Sub-Account nicht gefunden');
-      const plan = planById(app, str(ctx.body?.plan_id, 'Tarif', { required: true }));
-      if (!plan) throw bad('Tarif nicht gefunden');
+      if (!loc) throw notFound("Sub-account not found");
+      const plan = planById(app, str(ctx.body?.plan_id, "Plan", { required: true }));
+      if (!plan) throw bad("Plan not found");
       const cur = subscriptionOf(app, loc.id);
       const interval: Interval = ctx.body?.interval === 'year' ? 'year' : ctx.body?.interval === 'month' ? 'month' : (cur?.interval ?? 'month');
       const status = ctx.body?.status;
-      if (status !== undefined && !['trialing', 'active', 'past_due', 'paused', 'canceled'].includes(status)) throw bad('Status unbekannt');
+      if (status !== undefined && !['trialing', 'active', 'past_due', 'paused', 'canceled'].includes(status)) throw bad("Unknown status");
       const stripeLive = cur?.billing === 'stripe' && !!cur.stripe_subscription && cur.status !== 'canceled';
       if (stripeLive) {
-        if (status !== undefined && status !== cur!.status) throw bad('Der Status kommt bei Stripe-Abos von Stripe');
+        if (status !== undefined && status !== cur!.status) throw bad("For Stripe subscriptions the status comes from Stripe");
         if (plan.id !== cur!.plan_id || interval !== cur!.interval) {
           const price = await priceIdFor(plan, interval);
           let item = cur!.stripe_item;
           if (!item) item = (await saasStripe(app, 'GET', `/v1/subscriptions/${encodeURIComponent(cur!.stripe_subscription)}`))?.items?.data?.[0]?.id ?? '';
-          if (!item) throw new HttpError(502, 'Stripe-Abo ohne Position – bitte im Stripe-Dashboard prüfen');
+          if (!item) throw new HttpError(502, "Stripe subscription without a line item; please check in the Stripe dashboard");
           const sub = await saasStripe(app, 'POST', `/v1/subscriptions/${encodeURIComponent(cur!.stripe_subscription)}`, {
             items: [{ id: item, price }],
             proration_behavior: 'create_prorations',
@@ -575,11 +575,11 @@ export const saasModule: Module = {
     /** A Stripe Checkout link the agency sends to an existing customer to start paying for a plan. */
     router.post('/api/saas/locations/:id/checkout', 'admin', async (ctx) => {
       const loc = app.location(ctx.params.id);
-      if (!loc) throw notFound('Sub-Account nicht gefunden');
-      const plan = planById(app, str(ctx.body?.plan_id, 'Tarif', { required: true }));
-      if (!plan) throw bad('Tarif nicht gefunden');
+      if (!loc) throw notFound("Sub-account not found");
+      const plan = planById(app, str(ctx.body?.plan_id, "Plan", { required: true }));
+      if (!plan) throw bad("Plan not found");
       const cur = subscriptionOf(app, loc.id);
-      if (cur?.billing === 'stripe' && cur.stripe_subscription && cur.status !== 'canceled') throw bad('Dieser Sub-Account hat schon ein Stripe-Abo – Tarif einfach ändern');
+      if (cur?.billing === 'stripe' && cur.stripe_subscription && cur.status !== 'canceled') throw bad("This sub-account already has a Stripe subscription; just change the plan");
       const interval: Interval = ctx.body?.interval === 'year' ? 'year' : 'month';
       const price = await priceIdFor(plan, interval);
       const email = normalizeEmail(ctx.body?.email ?? loc.email ?? '');
@@ -596,7 +596,7 @@ export const saasModule: Module = {
         subscription_data: { metadata: meta, ...(plan.trial_days && ctx.body?.trial !== false ? { trial_period_days: plan.trial_days } : {}) },
         allow_promotion_codes: true,
       });
-      if (!session?.url) throw new HttpError(502, 'Stripe hat keine Bezahlseite geliefert');
+      if (!session?.url) throw new HttpError(502, "Stripe did not return a payment page");
       logSaasEvent(app, loc.id, 'checkout_link', `${plan.name} (${interval === 'year' ? 'jährlich' : 'monatlich'})`);
       return { url: session.url, id: session.id };
     });
@@ -604,28 +604,28 @@ export const saasModule: Module = {
     /** Cancel (at period end or right away) or undo a scheduled cancellation. */
     async function cancel(locationId: string, opts: { undo?: boolean; now?: boolean }) {
       const cur = subscriptionOf(app, locationId);
-      if (!cur) throw bad('Kein Tarif hinterlegt');
+      if (!cur) throw bad("No plan set");
       if (cur.billing === 'stripe' && cur.stripe_subscription) {
-        if (cur.status === 'canceled') throw bad('Das Abo ist schon beendet');
+        if (cur.status === 'canceled') throw bad("The subscription has already ended");
         const sub = opts.now
           ? await saasStripe(app, 'DELETE', `/v1/subscriptions/${encodeURIComponent(cur.stripe_subscription)}`)
           : await saasStripe(app, 'POST', `/v1/subscriptions/${encodeURIComponent(cur.stripe_subscription)}`, { cancel_at_period_end: !opts.undo });
         upsertSubscription(app, { ...fromStripeSub(app, sub, cur), location_id: locationId, plan_id: cur.plan_id });
       } else {
-        if (!opts.now) throw bad('Ohne Stripe-Abo gibt es kein Laufzeitende – „sofort beenden“ wählen');
+        if (!opts.now) throw bad("Without a Stripe subscription there is no end of term; choose “End now”");
         upsertSubscription(app, { location_id: locationId, plan_id: cur.plan_id, ...transition(cur, 'canceled', new Date(), settings().grace_days) });
       }
       logSaasEvent(app, locationId, opts.undo ? 'cancel_undone' : opts.now ? 'canceled' : 'cancel_scheduled', opts.undo ? 'Kündigung zurückgenommen' : opts.now ? 'Abo sofort beendet' : 'Kündigung zum Laufzeitende');
       return subscriptionOf(app, locationId)!;
     }
     router.post('/api/saas/locations/:id/cancel', 'admin', async (ctx) => {
-      if (!app.location(ctx.params.id)) throw notFound('Sub-Account nicht gefunden');
+      if (!app.location(ctx.params.id)) throw notFound("Sub-account not found");
       return cancel(ctx.params.id, { undo: !!ctx.body?.undo, now: !!ctx.body?.now });
     });
     router.delete('/api/saas/locations/:id', 'admin', (ctx) => {
       const cur = subscriptionOf(app, ctx.params.id);
       if (!cur) return { ok: true };
-      if (cur.billing === 'stripe' && cur.stripe_subscription && cur.status !== 'canceled') throw bad('Erst das Stripe-Abo beenden (sofort oder zum Laufzeitende), dann den Tarif entfernen');
+      if (cur.billing === 'stripe' && cur.stripe_subscription && cur.status !== 'canceled') throw bad("End the Stripe subscription first (now or at the end of term), then remove the plan");
       db.run('DELETE FROM saas_subscriptions WHERE location_id = ?', ctx.params.id);
       logSaasEvent(app, ctx.params.id, 'plan_removed', planById(app, cur.plan_id)?.name ?? '');
       return { ok: true };
@@ -663,14 +663,14 @@ export const saasModule: Module = {
     router.get('/api/saas/account', 'location', (ctx) => accountView(ctx.locationId, ctx.user));
     router.post('/api/saas/account/portal', 'location', async (ctx) => {
       const sub = subscriptionOf(app, ctx.locationId);
-      if (!sub || sub.billing !== 'stripe' || !sub.stripe_customer) throw bad('Für dieses Konto gibt es kein Stripe-Abo – bitte an deine Agentur wenden');
+      if (!sub || sub.billing !== 'stripe' || !sub.stripe_customer) throw bad("There is no Stripe subscription for this account; please contact your agency");
       const r = await saasStripe(app, 'POST', '/v1/billing_portal/sessions', { customer: sub.stripe_customer, return_url: `${app.baseUrl()}/app/settings/subscription` });
-      if (!r?.url) throw new HttpError(502, 'Stripe hat keinen Portal-Link geliefert');
+      if (!r?.url) throw new HttpError(502, "Stripe did not return a portal link");
       return { url: r.url };
     });
     router.post('/api/saas/account/cancel', 'location', async (ctx) => {
       const sub = subscriptionOf(app, ctx.locationId);
-      if (!sub || sub.billing !== 'stripe') throw bad('Bitte wende dich zur Kündigung an deine Agentur');
+      if (!sub || sub.billing !== 'stripe') throw bad("Please contact your agency to cancel");
       await cancel(ctx.locationId, { undo: !!ctx.body?.undo });
       return accountView(ctx.locationId, ctx.user);
     });
@@ -762,16 +762,16 @@ export const saasModule: Module = {
 
     router.post('/hooks/stripe-agency', 'public', async (ctx) => {
       const s = settings();
-      if (!s.webhook_secret) throw notFound('SaaS-Stripe ist nicht eingerichtet');
+      if (!s.webhook_secret) throw notFound("SaaS Stripe is not set up");
       const check = verifyStripeSignature(ctx.rawBody, String(ctx.req.headers['stripe-signature'] ?? ''), openSecret(app, s.webhook_secret));
-      if (!check.ok) throw bad(`Ungültige Stripe-Signatur: ${check.reason}`);
+      if (!check.ok) throw bad(`Invalid Stripe signature: ${check.reason}`);
       let event: any;
       try {
         event = JSON.parse(ctx.rawBody);
       } catch {
-        throw bad('Ungültiges JSON');
+        throw bad("Invalid JSON");
       }
-      if (typeof event?.id !== 'string' || typeof event?.type !== 'string') throw bad('Kein Stripe-Ereignis');
+      if (typeof event?.id !== 'string' || typeof event?.type !== 'string') throw bad("Not a Stripe event");
       if (!db.run('INSERT OR IGNORE INTO saas_stripe_events (id, type, received_at) VALUES (?, ?, ?)', event.id, event.type, now()).changes) return { received: true, duplicate: true };
       try {
         const result = await handleEvent(event);

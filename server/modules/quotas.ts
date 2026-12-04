@@ -103,7 +103,7 @@ export const quotasModule: Module = {
       const raw = String(get('start') ?? '');
       let start: string;
       if (/^\d{4}-\d{2}-\d{2}$/.test(raw) && !Number.isNaN(Date.parse(`${raw}T00:00:00Z`)) && new Date(`${raw}T00:00:00Z`).toISOString().slice(0, 10) === raw) start = periodStart(kind, raw);
-      else if (raw) throw bad('Start: Datum als JJJJ-MM-TT angeben');
+      else if (raw) throw bad("Start: give the date as YYYY-MM-DD");
       else start = currentPeriod(kind, new Date(), tzOf(loc)).start;
       return { kind, metric, start };
     };
@@ -146,19 +146,19 @@ export const quotasModule: Module = {
       const loc = ctx.locationId;
       const when = parseWhen(loc, ctx.body ?? {});
       const list = ctx.body?.quotas;
-      if (!Array.isArray(list) || !list.length) throw bad('quotas: Liste von {scope, subject_id, target} erwartet');
-      if (list.length > 500) throw bad('Höchstens 500 Quoten auf einmal');
+      if (!Array.isArray(list) || !list.length) throw bad("quotas: a list of {scope, subject_id, target} expected");
+      if (list.length > 500) throw bad("At most 500 quotas at once");
       const peopleIds = new Set(people(loc).map((p) => p.id));
       const teamIds = new Set(teamsOf(loc).map((t) => t.id));
       const currency = settingsOf(loc).currency;
       db.tx(() => {
         for (const q of list) {
           const scope = q?.scope === 'team' ? 'team' : q?.scope === 'user' ? 'user' : null;
-          if (!scope) throw bad('scope: user oder team');
+          if (!scope) throw bad("scope: user or team");
           const subject = String(q.subject_id ?? '');
-          if (!(scope === 'user' ? peopleIds : teamIds).has(subject)) throw bad(scope === 'user' ? 'Die Person gehört nicht zu diesem Sub-Account' : 'Das Team gibt es nicht');
+          if (!(scope === 'user' ? peopleIds : teamIds).has(subject)) throw bad(scope === 'user' ? "The person does not belong to this sub-account" : "The team does not exist");
           const target = q.target === null || q.target === '' || q.target === undefined ? 0 : num(q.target, NaN);
-          if (!Number.isFinite(target) || target < 0 || target > 1e12) throw bad('Ziel: Zahl von 0 bis 1.000.000.000.000');
+          if (!Number.isFinite(target) || target < 0 || target > 1e12) throw bad("Target: a number from 0 to 1,000,000,000,000");
           if (!target) {
             db.run('DELETE FROM sales_quotas WHERE location_id = ? AND scope = ? AND subject_id = ? AND period = ? AND period_start = ? AND metric = ?', loc, scope, subject, when.kind, when.start, when.metric);
             continue;
@@ -193,7 +193,7 @@ export const quotasModule: Module = {
       const to = parseWhen(loc, ctx.body ?? {});
       const from = shiftPeriod(to.kind, to.start, -1);
       const rows = db.all<{ scope: string; subject_id: string; target: number; currency: string }>('SELECT scope, subject_id, target, currency FROM sales_quotas WHERE location_id = ? AND period = ? AND period_start = ? AND metric = ?', loc, to.kind, from, to.metric);
-      if (!rows.length) throw new HttpError(409, 'In der vorigen Periode gibt es keine Quoten zum Kopieren');
+      if (!rows.length) throw new HttpError(409, "There are no quotas in the previous period to copy");
       let n = 0;
       for (const r of rows) {
         n += db.run(
@@ -218,7 +218,7 @@ export const quotasModule: Module = {
     // --- leaderboard ------------------------------------------------------------------------------------------------------------------------
     const board = (ctx: Ctx | WidgetCtx['ctx'], when: { kind: PeriodKind; start: string; metric: Metric }, scope: 'user' | 'team') => {
       const mode = visibility(ctx);
-      if (mode === 'off') throw new HttpError(403, 'Die Rangliste ist in diesem Sub-Account ausgeschaltet');
+      if (mode === 'off') throw new HttpError(403, "The leaderboard is turned off in this sub-account");
       const b = build(ctx.locationId, when);
       const prev = standings(app, ctx.locationId, { ...when, start: shiftPeriod(when.kind, when.start, -1), currency: settingsOf(ctx.locationId).currency, tz: tzOf(ctx.locationId), people: people(ctx.locationId), teams: teamsOf(ctx.locationId) });
       const before = new Map(prev.rows.filter((r) => r.scope === scope).map((r) => [r.subject_id, r.achieved]));
@@ -247,7 +247,7 @@ export const quotasModule: Module = {
       if (b.leaderboard !== undefined) {
         if (b.leaderboard === null || b.leaderboard === '') leaderboard = null;
         else if (b.leaderboard === 'all' || b.leaderboard === 'own' || b.leaderboard === 'off') leaderboard = b.leaderboard;
-        else throw bad('Rangliste: all, own oder off');
+        else throw bad("Leaderboard: all, own or off");
       }
       let currency = cur.currency;
       if (b.currency !== undefined) {
@@ -271,7 +271,7 @@ export const quotasModule: Module = {
     // --- widgets for the living boards ---------------------------------------------------------------------------------------------------------
     const reg = boardWidgets(app);
     const money = (n: number, cur: string) => new Intl.NumberFormat('de-DE', { style: 'currency', currency: cur, maximumFractionDigits: 0 }).format(n);
-    const periodField = { key: 'period', label: 'Zeitraum', type: 'select' as const, options: [['month', 'Monat'], ['quarter', 'Quartal']] as [string, string][], default: 'month' };
+    const periodField = { key: 'period', label: "Period", type: 'select' as const, options: [['month', 'Monat'], ['quarter', "Quarter"]] as [string, string][], default: 'month' };
     const metricField = { key: 'metric', label: 'Kennzahl', type: 'select' as const, options: METRICS.map((m) => [m, METRIC_LABEL[m]] as [string, string]), default: 'won_value' };
     const whenOf = (w: WidgetCtx, c: Record<string, unknown>) => {
       const kind = c.period === 'quarter' ? 'quarter' : 'month';
@@ -287,10 +287,10 @@ export const quotasModule: Module = {
       category: 'zahlen',
       keywords: ['quote', 'ziel', 'umsatz', 'vertrieb', 'target', 'quota'],
       access: '/api/quotas',
-      accessLabel: 'Vertrieb',
+      accessLabel: "Sales",
       size: { w: 4, h: 3 },
       source: 'sales',
-      fields: [{ key: 'who', label: 'Für', type: 'select', options: [['me', 'Mich'], ['all', 'Alle zusammen']], default: 'me' }, periodField, metricField],
+      fields: [{ key: 'who', label: "For", type: 'select', options: [['me', 'Mich'], ['all', 'Alle zusammen']], default: 'me' }, periodField, metricField],
       data: (w, c): View => {
         const when = whenOf(w, c);
         const cur = settingsOf(w.locationId).currency;
@@ -326,10 +326,10 @@ export const quotasModule: Module = {
       category: 'listen',
       keywords: ['rangliste', 'leaderboard', 'ranking', 'vertrieb', 'wettbewerb'],
       access: '/api/leaderboard',
-      accessLabel: 'Vertrieb',
+      accessLabel: "Sales",
       size: { w: 5, h: 4 },
       source: 'sales',
-      fields: [{ key: 'scope', label: 'Wer', type: 'select', options: [['user', 'Personen'], ['team', 'Teams']], default: 'user' }, periodField, metricField, { key: 'limit', label: 'Anzahl', type: 'number', default: 5, min: 1, max: 20 }],
+      fields: [{ key: 'scope', label: "Who", type: 'select', options: [['user', "People"], ['team', 'Teams']], default: 'user' }, periodField, metricField, { key: 'limit', label: 'Anzahl', type: 'number', default: 5, min: 1, max: 20 }],
       data: (w, c): View => {
         const when = whenOf(w, c);
         const scope = c.scope === 'team' ? 'team' : 'user';

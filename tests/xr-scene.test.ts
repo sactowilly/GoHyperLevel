@@ -113,7 +113,7 @@ describe('widgets as pictures: every kind of view is drawn, simplified', () => {
       expect(f.calls.some((c) => c[0] === 'stroke' || c[0] === 'fill')).toBe(true);
     }
     expect(draw({ kind: 'report', viz: 'kpi', result: { measures: [{ label: 'Umsatz', format: 'money' }], totals: { v: [1200] }, rows: [] } }).texts().join(' ')).toMatch(/1\.200 €/);
-    expect(draw({ kind: 'report', viz: 'bar', result: { measures: [], rows: [] } }).texts().join(' ')).toMatch(/Keine Daten/);
+    expect(draw({ kind: 'report', viz: 'bar', result: { measures: [], rows: [] } }).texts().join(' ')).toMatch(/No data/i);
   });
 
   it('knows the title bar: the part of a panel you grab', () => {

@@ -95,7 +95,7 @@ export const teamchatCommandsModule: Module = {
     const { db, router } = app;
 
     const person = (ctx: Ctx) => {
-      if (isBot(ctx) || !ctx.user) throw new HttpError(403, 'Befehle gibt es nur mit Anmeldung');
+      if (isBot(ctx) || !ctx.user) throw new HttpError(403, "Commands only exist with a sign-in");
       return ctx.user;
     };
     const post = (ctx: Ctx, ch: ChannelRow, body: string, threadId: string | null, meta: Record<string, unknown>) =>
@@ -115,8 +115,8 @@ export const teamchatCommandsModule: Module = {
       const tz = app.location(ctx.locationId)?.timezone || 'Europe/Berlin';
       const m = resolveMentions(app, ch, args, ctx.user!.id);
       const parsed = parseTaskArgs(m.body, { today: ymdInTz(new Date(), tz), mentions: m.ids });
-      if (!parsed.title) throw bad('Bitte einen Titel angeben, z. B. „/aufgabe Angebot schicken morgen @Anna“');
-      if (parsed.title.length > 300) throw bad('Der Titel ist zu lang (höchstens 300 Zeichen)');
+      if (!parsed.title) throw bad("Please give a title, e.g. “/task Send quote tomorrow @Anna”");
+      if (parsed.title.length > 300) throw bad("The title is too long (at most 300 characters)");
       // an assignee must be somebody with access to this sub-account (the task would be invisible to anyone else)
       const task = await createTask(ctx, { title: parsed.title, description: `Aus dem Team-Chat (${channelLabel(app, ch, ctx.user!.id)})`, due_at: parsed.due ? `${parsed.due}T00:00:00.000Z` : null, assigned_to: parsed.assignee });
       const who = parsed.assignee ? db.get<{ name: string }>('SELECT name FROM users WHERE id = ?', parsed.assignee)?.name : '';
@@ -127,9 +127,9 @@ export const teamchatCommandsModule: Module = {
     // --- /kontakt ---------------------------------------------------------------------------------------------
     const kontakt = async (ctx: Ctx, ch: ChannelRow, args: string, threadId: string | null) => {
       person(ctx);
-      if (!areaAllowed(app, ctx, '/api/contacts')) throw new HttpError(403, 'Dafür fehlt das Recht „Kontakte & Aufgaben“');
+      if (!areaAllowed(app, ctx, '/api/contacts')) throw new HttpError(403, "This needs the “Contacts & tasks” permission");
       const q = args.trim();
-      if (!q) throw bad('Bitte einen Namen, eine E-Mail-Adresse oder Telefonnummer angeben, z. B. „/kontakt Müller“');
+      if (!q) throw bad("Please give a name, an email address or a phone number, e.g. “/contact Miller”");
       const byId = /^id:([A-Za-z0-9_-]{1,64})$/.exec(q);
       const like = `%${q.replace(/[\\%_]/g, (c) => `\\${c}`)}%`;
       const rows = db.all<any>(
@@ -138,8 +138,8 @@ export const teamchatCommandsModule: Module = {
           : `SELECT id, first_name, last_name, email, phone, company FROM contacts WHERE location_id = ? AND ((first_name || ' ' || last_name) LIKE ? ESCAPE '\\' OR email LIKE ? ESCAPE '\\' OR phone LIKE ? ESCAPE '\\' OR company LIKE ? ESCAPE '\\') ORDER BY COALESCE(last_activity_at, updated_at) DESC LIMIT 6`,
         ...(byId ? [ctx.locationId, byId[1]] : [ctx.locationId, like, like, like, like]),
       );
-      const name = (c: any) => [c.first_name, c.last_name].filter(Boolean).join(' ') || c.email || c.phone || 'Kontakt';
-      if (!rows.length) throw notFound(`Kein Kontakt zu „${q}“ gefunden`);
+      const name = (c: any) => [c.first_name, c.last_name].filter(Boolean).join(' ') || c.email || c.phone || "Contact";
+      if (!rows.length) throw notFound(`No contact found for “${q}”`);
       const exact = rows.filter((c) => name(c).toLowerCase() === q.toLowerCase());
       const pick = rows.length === 1 ? rows[0] : exact.length === 1 ? exact[0] : null;
       if (!pick) return { command: 'kontakt', choices: rows.map((c) => ({ id: c.id, label: name(c), sub: [c.company, c.email].filter(Boolean).join(' · ') })) };
@@ -175,18 +175,18 @@ export const teamchatCommandsModule: Module = {
 
     const agentOf = () => {
       const a = app.services.agent;
-      if (!a) throw new HttpError(409, 'Der HyperLevel Agent ist auf diesem Server nicht verfügbar');
+      if (!a) throw new HttpError(409, "The HyperLevel agent is not available on this server");
       return a;
     };
 
     const agent = async (ctx: Ctx, ch: ChannelRow, question: string, threadId: string | null) => {
       const u = person(ctx);
       const ag = agentOf();
-      if (!question.trim()) throw bad('Bitte eine Frage stellen, z. B. „/agent Wie viele offene Aufgaben haben wir?“');
-      if (question.length > 4000) throw bad('Die Frage ist zu lang (höchstens 4000 Zeichen)');
+      if (!question.trim()) throw bad("Please ask a question, e.g. “/agent How many open tasks do we have?”");
+      if (question.length > 4000) throw bad("The question is too long (at most 4000 characters)");
       // fail now, with the reason, instead of a message that says "did not work" later
-      if (!ag.locSettings(ctx.locationId).enabled) throw new HttpError(409, 'Der KI-Agent ist für diesen Sub-Account ausgeschaltet (Einstellungen → KI-Agent).');
-      if (!ag.resolveTarget(ctx.locationId, null)) throw new HttpError(409, 'Kein Text-Modell verbunden. Bitte unter Einstellungen → KI-Anbieter (BYOK) eine Verbindung anlegen.');
+      if (!ag.locSettings(ctx.locationId).enabled) throw new HttpError(409, "The AI agent is turned off for this sub-account (Settings → AI agent).");
+      if (!ag.resolveTarget(ctx.locationId, null)) throw new HttpError(409, "No text model connected. Please add a connection under Settings → AI providers (BYOK).");
       const ask = postMessage(app, ctx, ch, { body: `/agent ${question.trim()}`, threadId, quiet: true, meta: { command: 'agent' } });
       const { row, out } = postMessage(app, ctx, ch, { body: '✨ Der Agent denkt nach …', threadId, quiet: true, raw: true, kind: 'agent', as: { id: null, name: 'HyperLevel Agent' }, meta: { agent: { status: 'running', asker_id: u.id, asker_name: u.name, pending: [] } } });
       db.insert('teamchat_agent_runs', { message_id: row.id, channel_id: ch.id, location_id: ctx.locationId, asker_id: u.id, status: 'running', pending_id: null, token_sealed: null, args_hash: null, created_at: now(), updated_at: now() });
@@ -223,13 +223,13 @@ export const teamchatCommandsModule: Module = {
       const u = person(ctx);
       const { msg, ch } = loadMessage(app, ctx, ctx.params.id, 'member');
       const run = db.get<RunRow>('SELECT * FROM teamchat_agent_runs WHERE message_id = ?', msg.id);
-      if (!run || msg.kind !== 'agent') throw notFound('Das ist keine Antwort des Agenten');
-      if (run.asker_id !== u.id) throw new HttpError(403, 'Nur wer den Agenten gefragt hat, kann das bestätigen oder ablehnen.');
-      if (run.location_id !== ctx.locationId) throw notFound('Nachricht nicht gefunden');
-      if (run.status !== 'awaiting' || !run.pending_id || !run.token_sealed) throw new HttpError(409, 'Dazu gibt es nichts mehr zu bestätigen.');
+      if (!run || msg.kind !== 'agent') throw notFound("This is not an answer from the agent");
+      if (run.asker_id !== u.id) throw new HttpError(403, "Only the person who asked the agent can confirm or reject this.");
+      if (run.location_id !== ctx.locationId) throw notFound("Message not found");
+      if (run.status !== 'awaiting' || !run.pending_id || !run.token_sealed) throw new HttpError(409, "There is nothing left to confirm.");
       const approve = ctx.body?.approve === true;
       // single use: only the first click takes the run
-      if (db.run(`UPDATE teamchat_agent_runs SET status = 'running', updated_at = ? WHERE message_id = ? AND status = 'awaiting'`, now(), msg.id).changes !== 1) throw new HttpError(409, 'Das wurde schon entschieden.');
+      if (db.run(`UPDATE teamchat_agent_runs SET status = 'running', updated_at = ? WHERE message_id = ? AND status = 'awaiting'`, now(), msg.id).changes !== 1) throw new HttpError(409, "This has already been decided.");
       const token = openSecret(app, run.token_sealed);
       const before = msg.body.trim();
       setAgentMessage(msg.id, { meta: { agent: { ...(JSON.parse(msg.meta || '{}').agent ?? {}), status: 'running', pending: [] } } });
@@ -255,7 +255,7 @@ export const teamchatCommandsModule: Module = {
       run: async (ctx: Ctx, ch: ChannelRow, text: string, threadId: string | null) => {
         const m = /^\s*\/(aufgabe|kontakt|agent)\b\s*([\s\S]*)$/i.exec(text)!;
         const cmd = m[1].toLowerCase();
-        if (ctx.scope === 'read') throw new HttpError(403, 'Diese Verbindung darf nur lesen');
+        if (ctx.scope === 'read') throw new HttpError(403, "This connection is read-only");
         if (cmd === 'aufgabe') return aufgabe(ctx, ch, m[2], threadId);
         if (cmd === 'kontakt') return kontakt(ctx, ch, m[2], threadId);
         return agent(ctx, ch, m[2], threadId);

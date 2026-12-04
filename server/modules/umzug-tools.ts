@@ -22,10 +22,10 @@ type Caller = Parameters<Tool['run']>[0];
 /** Agency callers name the sub-account; a key bound to one sub-account may only name its own. */
 function loc(call: Caller, a: Record<string, any>): string | undefined {
   if (call.agency) {
-    if (!a.location_id) throw new HttpError(400, 'location_id fehlt (aus ghl_list_projects)');
+    if (!a.location_id) throw new HttpError(400, "location_id is missing (from ghl_list_projects)");
     return String(a.location_id);
   }
-  if (a.location_id && a.location_id !== call.locationId) throw new HttpError(403, 'Dieser Schlüssel gilt nur für einen Sub-Account');
+  if (a.location_id && a.location_id !== call.locationId) throw new HttpError(403, "This key only applies to one sub-account");
   return undefined;
 }
 

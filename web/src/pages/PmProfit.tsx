@@ -162,7 +162,7 @@ function Overview() {
                       onClick={() => x.project_id && navigate(`pm/${x.project_id}`)}
                       onKeyDown={(e) => e.key === 'Enter' && x.project_id && navigate(`pm/${x.project_id}`)}
                     >
-                      <td data-label={f.group === 'client' ? 'Kunde' : 'Projekt'}>
+                      <td data-label={f.group === 'client' ? "Customer" : "Project"}>
                         <b>{x.label}</b>
                         {x.budget_state && x.budget_state !== 'none' && x.budget_state !== 'ok' && <span className={`jc-state ${x.budget_state}`} style={{ marginLeft: 8 }}>{t('Budget:')} {t(STATE_TEXT[x.budget_state] ?? '')}</span>}
                         {x.revenue_retainer_open_hours > 0 && <div className="jc-hint">{hoursText(x.revenue_retainer_open_hours)} {t('im laufenden Retainer')}</div>}
@@ -270,9 +270,9 @@ interface Retainer {
 
 // German labels (message ids of the pm catalog), shown through t()
 const ROLLOVER: Record<string, string> = {
-  none: 'Reststunden verfallen',
-  capped: 'Übertrag bis zu N Stunden',
-  unlimited: 'Unbegrenzter Übertrag',
+  none: "Remaining hours expire",
+  capped: "Carry over up to N hours",
+  unlimited: "Unlimited carry-over",
 };
 // i18n-ignore – German month names; other languages use Intl (monthText)
 const MONTHS = ['Januar', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember'];

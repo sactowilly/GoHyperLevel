@@ -18,6 +18,7 @@ type Wish = {
   title: string;
   body: string;
   area: string;
+  area_label: string;
   status: { key: string; board: string; label: string; tone: string; done: boolean };
   votes: number;
   my_vote: boolean;
@@ -69,7 +70,7 @@ function WishCard({ w, onVote, compact }: { w: Wish; onVote: (votes: number, min
         {!compact && w.body && <span className="wish-body">{w.body}</span>}
         <span className="wish-meta">
           {!compact && <StatusPill s={w.status} />}
-          <Badge>{w.area}</Badge>
+          <Badge>{w.area_label}</Badge>
           {w.comments > 0 && (
             <span className="muted small">
               <Icon name="chat" size={12} /> {w.comments}
@@ -82,7 +83,7 @@ function WishCard({ w, onVote, compact }: { w: Wish; onVote: (votes: number, min
               {w.origin ? ` · ${w.origin}` : ''}
             </span>
           )}
-          {w.hidden && <Badge tone="red">ausgeblendet</Badge>}
+          {w.hidden && <Badge tone="red">hidden</Badge>}
           {w.version && <span className="muted small">Version {w.version}</span>}
         </span>
         {w.reason && <span className="muted small wish-reason">Begründung: {w.reason}</span>}
@@ -114,15 +115,15 @@ function WishList() {
   return (
     <>
       <div className="wish-filters" data-tour="wish-filters">
-        <Input value={q} onChange={setQ} placeholder="Wünsche durchsuchen…" aria-label="Suchen" />
-        <Select value={area} onChange={setArea} placeholder="Alle Bereiche" options={me?.areas ?? []} />
+        <Input value={q} onChange={setQ} placeholder="Wünsche durchsuchen…" aria-label="Search" />
+        <Select value={area} onChange={setArea} placeholder="All areas" options={(me?.areas ?? []).map(key => [key, me?.area_labels?.[key] ?? key])} />
         <Select value={status} onChange={setStatus} placeholder="Jeder Status" options={me?.board ?? []} />
         <Select
           value={sort}
           onChange={setSort}
           options={[
             ['votes', 'Meiste Stimmen'],
-            ['new', 'Neueste'],
+            ['new', "Newest"],
             ['status', 'Nach Status'],
           ]}
         />
@@ -141,7 +142,7 @@ function WishList() {
           tour="wish-list"
           action={
             <button className="btn" onClick={() => openReport('wish')}>
-              Wunsch einreichen
+              Submit a wish
             </button>
           }
         >
@@ -213,7 +214,7 @@ function Changelog() {
             {wishes.length > 0 && (
               <>
                 <h3 className="changelog-h">
-                  <Icon name="idea" size={14} /> Neu
+                  <Icon name="idea" size={14} /> New
                 </h3>
                 <ul>
                   {wishes.map((e) => (
@@ -228,7 +229,7 @@ function Changelog() {
             {(lines.length > 0 || silent > 0) && (
               <>
                 <h3 className="changelog-h">
-                  <Icon name="bug" size={14} /> Behoben
+                  <Icon name="bug" size={14} /> Resolved
                 </h3>
                 <ul>
                   {lines.map((e) => (
@@ -264,7 +265,7 @@ export function WishDetail({ id }: { id: string }) {
         <div className="grow">
           <h1>{w.title}</h1>
           <div className="wish-meta">
-            <StatusPill s={w.status} /> <Badge>{w.area}</Badge>
+            <StatusPill s={w.status} /> <Badge>{w.area_label}</Badge>
             <span className="muted small">
               eingereicht {dt(w.created_at)}
               {w.mine ? ' · dein Wunsch' : w.author ? ` · ${w.author}${w.origin ? ` (${w.origin})` : ''}` : ''}
@@ -301,7 +302,7 @@ export function WishDetail({ id }: { id: string }) {
       </div>
       {!data.duplicate_of && w.status.board !== 'declined' && <WishBuilds wishId={w.id} />}
       <div className="card" data-tour="wish-comments">
-        <h2>Kommentare</h2>
+        <h2>Comments</h2>
         <Thread items={data.thread.filter((e: any) => e.type !== 'status')} />
         {!data.duplicate_of && (
           <div style={{ marginTop: 12 }}>
@@ -312,12 +313,12 @@ export function WishDetail({ id }: { id: string }) {
                 disabled={busy || !text.trim()}
                 onClick={async () => {
                   setBusy(true);
-                  const r = await act(() => api.post(`/api/feedback/wishes/${id}/comments`, { body: text }), 'Kommentar gespeichert');
+                  const r = await act(() => api.post(`/api/feedback/wishes/${id}/comments`, { body: text }), "Comment saved");
                   setBusy(false);
                   if (r) (setText(''), setData(r));
                 }}
               >
-                Kommentieren
+                Comment
               </button>
             </div>
           </div>
@@ -336,19 +337,19 @@ export function WishesPage() {
   if (!['list', 'roadmap', 'changelog'].includes(sub)) return <WishDetail id={sub} />;
   return (
     <>
-      <PageHead title="Wunschliste" sub={`Was soll ${session.branding.name} als Nächstes können? Stimme für Wünsche ab oder schlag selbst etwas vor.`}>
+      <PageHead title="Wish list" sub={`Was soll ${session.branding.name} als Nächstes können? Stimme für Wünsche ab oder schlag selbst etwas vor.`}>
         <button className="btn secondary" onClick={() => navigate('feedback')}>
-          <Icon name="inbox" size={14} /> Meine Meldungen
+          <Icon name="inbox" size={14} /> My reports
         </button>
         <button className="btn" data-tour="wish-new" onClick={() => openReport('wish')}>
-          <Icon name="idea" size={14} /> Wunsch einreichen
+          <Icon name="idea" size={14} /> Submit a wish
         </button>
       </PageHead>
       <Tabs
         tabs={[
           ['list', 'Alle Wünsche'],
           ['roadmap', 'Roadmap'],
-          ['changelog', me?.changelog_new ? `Was ist neu (${me.changelog_new})` : 'Was ist neu'],
+          ['changelog', me?.changelog_new ? `Was ist neu (${me.changelog_new})` : "What's new"],
         ]}
         value={sub}
         onChange={(t) => navigate(t === 'list' ? 'wishes' : `wishes/${t}`)}

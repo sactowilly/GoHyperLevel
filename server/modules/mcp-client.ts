@@ -122,12 +122,12 @@ const signState = (secret: string, p: { n: string; e: number }) => {
 };
 const verifyState = (secret: string, state: string): { n: string; e: number } => {
   const [data, mac] = String(state ?? '').split('.');
-  if (!data || !mac) throw new Error('Ungültige Rückkehr (state fehlt)');
+  if (!data || !mac) throw new Error("Invalid return (state missing)");
   const want = Buffer.from(stateMac(secret, data));
   const got = Buffer.from(mac);
-  if (want.length !== got.length || !timingSafeEqual(want, got)) throw new Error('Ungültige Rückkehr (state passt nicht)');
+  if (want.length !== got.length || !timingSafeEqual(want, got)) throw new Error("Invalid return (state does not match)");
   const p = JSON.parse(Buffer.from(data, 'base64url').toString('utf8'));
-  if (!p || typeof p.e !== 'number' || p.e < Date.now()) throw new Error('Die Anmeldung hat zu lange gedauert – bitte noch einmal verbinden.');
+  if (!p || typeof p.e !== 'number' || p.e < Date.now()) throw new Error("The sign-in took too long; please connect again.");
   return p;
 };
 
@@ -204,7 +204,7 @@ export const mcpClientModule: Module = {
     const availableOne = (loc: string, sid: string) => available(loc).find((s) => s.id === sid);
     const ownOf = (loc: string | null, sid: string) => {
       const s = get(sid);
-      if (!s || s.location_id !== loc) throw notFound('MCP-Server nicht gefunden');
+      if (!s || s.location_id !== loc) throw notFound("MCP server not found");
       return s;
     };
     const save = (sid: string, patch: Record<string, unknown>) => db.update('mcp_servers', sid, { ...patch, updated_at: now() });
@@ -228,7 +228,7 @@ export const mcpClientModule: Module = {
     };
     const oauthClient = (s: ServerRow): OAuthClient => {
       const c = s.oauth.client;
-      if (!c) throw new HttpError(409, 'Für diesen Server ist noch kein OAuth-Client registriert – zuerst „Verbinden“.');
+      if (!c) throw new HttpError(409, "No OAuth client is registered for this server yet; click “Connect” first.");
       const secret = open(c.client_secret);
       return { client_id: c.client_id, ...(secret ? { client_secret: secret } : {}), auth_method: c.auth_method };
     };
@@ -238,15 +238,15 @@ export const mcpClientModule: Module = {
       if (running) return running;
       const p = (async () => {
         const d = s.oauth.discovery;
-        if (!d) throw new HttpError(409, 'OAuth ist für diesen Server nicht eingerichtet.');
+        if (!d) throw new HttpError(409, "OAuth is not set up for this server.");
         const rt = open(row.refresh_token);
-        if (!rt) throw new HttpError(409, `Die Anmeldung bei „${s.name}“ ist abgelaufen – bitte neu verbinden.`);
+        if (!rt) throw new HttpError(409, `The sign-in at “${s.name}” has expired; please reconnect.`);
         try {
           const t = await tokenRequest(d.as, oauthClient(s), { grant_type: 'refresh_token', refresh_token: rt, resource: d.resource }, fetcher(), !!s.allow_private);
           saveToken(s.id, { location_id: row.location_id, user_id: row.user_id }, t, row.refresh_token);
         } catch (e) {
           if (e instanceof McpError && e.status === 401) db.run('DELETE FROM mcp_server_tokens WHERE id = ?', row.id);
-          throw e instanceof McpError ? new HttpError(409, `Die Anmeldung bei „${s.name}“ ist abgelaufen – bitte neu verbinden (${e.message})`) : e;
+          throw e instanceof McpError ? new HttpError(409, `The sign-in at “${s.name}” has expired; please reconnect (${e.message})`) : e;
         }
         return db.get('SELECT * FROM mcp_server_tokens WHERE id = ?', row.id);
       })().finally(() => refreshing.delete(row.id));
@@ -259,15 +259,15 @@ export const mcpClientModule: Module = {
       if (s.auth === 'none') return { headers: {} };
       if (s.auth === 'bearer') {
         const secret = open(s.secret);
-        if (!secret) throw new HttpError(409, `Für „${s.name}“ ist kein Token hinterlegt.`);
+        if (!secret) throw new HttpError(409, `No token is saved for “${s.name}”.`);
         const name = s.header_name || 'Authorization';
         return { headers: { [name]: name.toLowerCase() === 'authorization' && !/^(Bearer|Basic|Token)\s/i.test(secret) ? `Bearer ${secret}` : secret } };
       }
       const o = owner(s, loc, userId);
-      if (o.perUser && !o.user_id && !anyToken) throw new HttpError(409, `„${s.name}“ verbindet sich pro Nutzer – in Workflows und mit API-Schlüsseln nicht nutzbar.`);
+      if (o.perUser && !o.user_id && !anyToken) throw new HttpError(409, `“${s.name}” connects per user; it cannot be used in workflows or with API keys.`);
       let row: any = tokenRow(s.id, o);
       if (!row && anyToken) row = db.get('SELECT * FROM mcp_server_tokens WHERE server_id = ? ORDER BY updated_at DESC LIMIT 1', s.id);
-      if (!row) throw new HttpError(409, `„${s.name}“ ist hier noch nicht verbunden – unter MCP-Server „Verbinden“.`);
+      if (!row) throw new HttpError(409, `“${s.name}” is not connected here yet; click “Connect” under MCP servers.`);
       if (row.expires_at && Date.parse(row.expires_at) - Date.now() < 60_000 && row.refresh_token) row = await refreshToken(s, row);
       return { headers: { Authorization: `Bearer ${open(row.access_token)}` }, token: row };
     };
@@ -339,15 +339,15 @@ export const mcpClientModule: Module = {
     /** One tool call: allow-list, exposure, schema check, credentials of this context, size limit, log row. */
     const call: McpClientApi['call'] = async (loc, serverId, tool, rawArgs, opts) => {
       const s = availableOne(loc, serverId);
-      if (!s) throw notFound('MCP-Server nicht gefunden');
-      if (!s.enabled.some((e) => e.name === tool)) throw new HttpError(403, `Das Werkzeug ${String(tool).slice(0, 80)} ist für „${s.name}“ nicht freigegeben.`);
-      if (opts.expose === 'mcp' && !s.expose_mcp) throw new HttpError(403, `„${s.name}“ ist nicht für MCP-Clients freigegeben.`);
-      if (opts.expose === 'agent' && !s.expose_agent) throw new HttpError(403, `„${s.name}“ ist nicht für den KI-Agenten freigegeben.`);
+      if (!s) throw notFound("MCP server not found");
+      if (!s.enabled.some((e) => e.name === tool)) throw new HttpError(403, `The tool ${String(tool).slice(0, 80)} is not permitted for “${s.name}”.`);
+      if (opts.expose === 'mcp' && !s.expose_mcp) throw new HttpError(403, `“${s.name}” is not permitted for MCP clients.`);
+      if (opts.expose === 'agent' && !s.expose_agent) throw new HttpError(403, `“${s.name}” is not permitted for the AI agent.`);
       const def = s.tools.find((t) => t.name === tool);
-      if (!def) throw new HttpError(409, `Werkzeugliste von „${s.name}“ neu laden – ${tool} fehlt.`);
+      if (!def) throw new HttpError(409, `Reload the tool list of “${s.name}”; ${tool} is missing.`);
       const rendered = opts.vars ? renderArgs(rawArgs ?? {}, opts.vars) : (rawArgs ?? {});
       const { args, errors } = coerceArgs(def.input_schema as JsonSchema, rendered);
-      if (errors.length) throw bad(`Eingaben für ${tool} passen nicht: ${errors.slice(0, 6).join('; ')}`);
+      if (errors.length) throw bad(`Inputs for ${tool} do not fit: ${errors.slice(0, 6).join('; ')}`);
       const started = Date.now();
       try {
         const r = await withSession(s, loc, opts.userId, (session) => callTool(session, tool, args));
@@ -386,31 +386,31 @@ export const mcpClientModule: Module = {
         } catch (e) {
           throw bad((e as Error).message);
         }
-        if (/%3C|%3E/i.test(url)) throw bad('Die Adresse enthält noch Platzhalter wie <zone> – bitte ersetzen.');
+        if (/%3C|%3E/i.test(url)) throw bad("The address still contains placeholders such as <zone>; please replace them.");
         patch.url = sealSecret(app, url);
         patch.url_hint = urlHint(url);
       }
       if (b.transport !== undefined) {
-        if (!['auto', 'http', 'sse'].includes(b.transport)) throw bad('Transport: auto, http oder sse');
+        if (!['auto', 'http', 'sse'].includes(b.transport)) throw bad("Transport: auto, http or sse");
         patch.transport = b.transport;
       }
       if (b.auth !== undefined) {
-        if (!['none', 'bearer', 'oauth'].includes(b.auth)) throw bad('Anmeldung: none, bearer oder oauth');
+        if (!['none', 'bearer', 'oauth'].includes(b.auth)) throw bad("Sign-in: none, bearer or oauth");
         patch.auth = b.auth;
       }
       if (b.header_name !== undefined) {
         const h = str(b.header_name, 'Header', { max: 60 }) || 'Authorization';
-        if (!/^[A-Za-z0-9-]{1,60}$/.test(h) || /^(host|cookie|content-length|content-type|accept|mcp-.*)$/i.test(h)) throw bad('Header-Name ungültig');
+        if (!/^[A-Za-z0-9-]{1,60}$/.test(h) || /^(host|cookie|content-length|content-type|accept|mcp-.*)$/i.test(h)) throw bad("Invalid header name");
         patch.header_name = h;
       }
       if (b.secret === null) Object.assign(patch, { secret: null, secret_hint: '' });
       else if (b.secret) {
         const sec = str(b.secret, 'Token', { max: 4000 });
-        if (/[\r\n]/.test(sec)) throw bad('Token ungültig');
+        if (/[\r\n]/.test(sec)) throw bad("Invalid token");
         Object.assign(patch, { secret: sealSecret(app, sec), secret_hint: `…${sec.slice(-4)}` });
       }
       if (b.allow_private !== undefined) {
-        if (b.allow_private === true && !isAdmin) throw new HttpError(403, '„Internes Netz“ darf nur die Agentur erlauben.');
+        if (b.allow_private === true && !isAdmin) throw new HttpError(403, "Only the agency may allow “internal network”.");
         patch.allow_private = b.allow_private === true ? 1 : 0;
       }
       if (b.expose_mcp !== undefined) patch.expose_mcp = b.expose_mcp ? 1 : 0;
@@ -420,21 +420,21 @@ export const mcpClientModule: Module = {
       let oauthChanged = false;
       if (b.token_scope !== undefined) {
         const scopes: TokenScope[] = cur?.location_id === null || (!cur && !ctx.locationId) ? ['server', 'location', 'user'] : ['server', 'user'];
-        if (!scopes.includes(b.token_scope)) throw bad(`Token gilt für: ${scopes.join(', ')}`);
+        if (!scopes.includes(b.token_scope)) throw bad(`Token valid for: ${scopes.join(', ')}`);
         oauth.token_scope = b.token_scope;
         oauthChanged = true;
       }
       if (b.oauth_scope !== undefined) {
         const sc = str(b.oauth_scope, 'Scopes', { max: 500 });
-        if (/[\r\n"]/.test(sc)) throw bad('Scopes ungültig');
+        if (/[\r\n"]/.test(sc)) throw bad("Invalid scopes");
         oauth.scope = sc;
         oauthChanged = true;
       }
       if (b.oauth_client_id !== undefined) {
-        const cid = str(b.oauth_client_id, 'Client-ID', { max: 300 });
+        const cid = str(b.oauth_client_id, "Client ID", { max: 300 });
         if (!cid) delete oauth.client;
         else {
-          if (!/^[\x21-\x7e]{1,300}$/.test(cid)) throw bad('Client-ID ungültig');
+          if (!/^[\x21-\x7e]{1,300}$/.test(cid)) throw bad("Invalid client ID");
           const secret = b.oauth_client_secret ? str(b.oauth_client_secret, 'Client-Secret', { max: 1000 }) : '';
           const prior = oauth.client?.manual && oauth.client.client_id === cid ? oauth.client.client_secret : undefined;
           oauth.client = { client_id: cid, ...(secret ? { client_secret: sealSecret(app, secret) } : prior ? { client_secret: prior } : {}), auth_method: secret || prior ? 'client_secret_basic' : 'none', redirect_uri: redirectUri(), manual: true };
@@ -455,7 +455,7 @@ export const mcpClientModule: Module = {
 
     /** Configuration changes only signed in (an API key or MCP client must not widen its own allow-list or exposure). */
     const sessionOnly = (ctx: Ctx) => {
-      if (ctx.via !== 'session') throw new HttpError(403, 'MCP-Server einrichten geht nur angemeldet in HyperLevel.');
+      if (ctx.via !== 'session') throw new HttpError(403, "Setting up MCP servers only works when signed in to HyperLevel.");
     };
 
     // --- views -----------------------------------------------------------------------------------------
@@ -511,7 +511,7 @@ export const mcpClientModule: Module = {
       return { ok: true, server_info: r.info, tools: r.tools.length, changed: r.changed };
     };
     const setTools = (s: ServerRow, names: unknown) => {
-      if (!Array.isArray(names)) throw bad('enabled muss eine Liste von Werkzeug-Namen sein');
+      if (!Array.isArray(names)) throw bad("enabled must be a list of tool names");
       const byName = new Map(s.tools.map((t) => [t.name, t] as const));
       const enabled = [...new Set(names.map(String))].filter((n) => byName.has(n)).map((n) => ({ name: n, hash: byName.get(n)!.hash }));
       save(s.id, { enabled_tools: enabled, tools_changed: s.changed.filter((c) => !enabled.some((e) => e.name === c.name)) });
@@ -521,8 +521,8 @@ export const mcpClientModule: Module = {
     // --- OAuth (redirect flow, no popup) ---------------------------------------------------------------
     const startOAuth = async (ctx: Ctx, s: ServerRow, loc: string | null, returnTo: 'agency' | 'apps') => {
       const sid = ctx.cookies[SESSION_COOKIE];
-      if (!sid || ctx.via !== 'session' || !ctx.user) throw new HttpError(403, 'Verbinden geht nur angemeldet im Browser.');
-      if (s.auth !== 'oauth') throw bad('Dieser Server nutzt keine OAuth-Anmeldung.');
+      if (!sid || ctx.via !== 'session' || !ctx.user) throw new HttpError(403, "Connecting only works when signed in to the browser.");
+      if (s.auth !== 'oauth') throw bad("This server does not use OAuth sign-in.");
       const o = owner(s, loc, ctx.user.id);
       const url = open(s.url);
       const allowPrivate = !!s.allow_private;
@@ -564,7 +564,7 @@ export const mcpClientModule: Module = {
     router.get('/mcp-client/oauth/callback', 'public', async (ctx) => {
       const sid = ctx.cookies[SESSION_COOKIE];
       const user = sid ? db.get('SELECT u.id FROM sessions s JOIN users u ON u.id = s.user_id WHERE s.token_hash = ? AND s.expires_at > ?', sha256(sid), now()) : undefined;
-      if (!user) return html(messagePage('Nicht angemeldet', 'Bitte zuerst bei HyperLevel anmelden und den MCP-Server dann noch einmal verbinden.'), 401);
+      if (!user) return html(messagePage("Not signed in", 'Bitte zuerst bei HyperLevel anmelden und den MCP-Server dann noch einmal verbinden.'), 401);
       let st: { n: string };
       try {
         st = verifyState(app.config.secret, String(ctx.query.get('state') ?? ''));
@@ -609,7 +609,7 @@ export const mcpClientModule: Module = {
     }));
     router.post('/api/agency/mcp-servers', 'admin', (ctx) => {
       sessionOnly(ctx);
-      if (Number(db.get('SELECT COUNT(*) AS n FROM mcp_servers WHERE location_id IS NULL')?.n ?? 0) >= MAX_SERVERS) throw bad(`Höchstens ${MAX_SERVERS} MCP-Server`);
+      if (Number(db.get('SELECT COUNT(*) AS n FROM mcp_servers WHERE location_id IS NULL')?.n ?? 0) >= MAX_SERVERS) throw bad(`At most ${MAX_SERVERS} MCP servers`);
       const patch = cleanInput(ctx, ctx.body);
       const row: Record<string, any> = { id: id(), location_id: null, transport: 'auto', auth: 'none', share: ['*'], created_by: ctx.user?.id ?? null, created_at: now(), updated_at: now(), ...patch };
       if (ctx.body.share !== undefined) row.share = cleanShare(ctx.body.share);
@@ -619,7 +619,7 @@ export const mcpClientModule: Module = {
     });
     const cleanShare = (v: unknown): string[] => {
       if (v === '*' || (Array.isArray(v) && v.includes('*'))) return ['*'];
-      if (!Array.isArray(v)) throw bad('share: "*" oder Liste von Sub-Account-IDs');
+      if (!Array.isArray(v)) throw bad("share: \"*\" or a list of sub-account IDs");
       const ids = [...new Set(v.map(String))].filter((x) => db.get('SELECT id FROM locations WHERE id = ?', x));
       return ids;
     };
@@ -644,7 +644,7 @@ export const mcpClientModule: Module = {
     router.put('/api/agency/mcp-servers/:id/tools', 'admin', (ctx) => (sessionOnly(ctx), out(setTools(agencyOne(ctx), ctx.body.enabled), ctx, true)));
     router.post('/api/agency/mcp-servers/:id/oauth/start', 'admin', async (ctx) => {
       const s = agencyOne(ctx);
-      if (tokenScope(s) !== 'server') throw bad('Dieser Server wird je Sub-Account bzw. je Nutzer verbunden – im Sub-Account unter Apps → MCP-Server.');
+      if (tokenScope(s) !== 'server') throw bad("This server is connected per sub-account or per user, in the sub-account under Apps → MCP servers.");
       return startOAuth(ctx, s, null, 'agency');
     });
     router.delete('/api/agency/mcp-servers/:id/oauth', 'admin', (ctx) => {
@@ -657,13 +657,13 @@ export const mcpClientModule: Module = {
     const mine = (ctx: Ctx) => ownOf(ctx.locationId, ctx.params.id);
     const visible = (ctx: Ctx) => {
       const s = availableOne(ctx.locationId, ctx.params.id);
-      if (!s) throw notFound('MCP-Server nicht gefunden');
+      if (!s) throw notFound("MCP server not found");
       return s;
     };
     router.get('/api/mcp-servers', 'location', (ctx) => ({ servers: available(ctx.locationId).map((s) => out(s, ctx)), can_internal: ctx.user?.role === 'admin', callback_url: redirectUri() }));
     router.post('/api/mcp-servers', 'location', (ctx) => {
       sessionOnly(ctx);
-      if (Number(db.get('SELECT COUNT(*) AS n FROM mcp_servers WHERE location_id = ?', ctx.locationId)?.n ?? 0) >= MAX_SERVERS) throw bad(`Höchstens ${MAX_SERVERS} MCP-Server`);
+      if (Number(db.get('SELECT COUNT(*) AS n FROM mcp_servers WHERE location_id = ?', ctx.locationId)?.n ?? 0) >= MAX_SERVERS) throw bad(`At most ${MAX_SERVERS} MCP servers`);
       const patch = cleanInput(ctx, ctx.body);
       const row: Record<string, any> = { id: id(), location_id: ctx.locationId, transport: 'auto', auth: 'none', share: [], created_by: ctx.user?.id ?? null, created_at: now(), updated_at: now(), ...patch };
       db.insert('mcp_servers', row);
@@ -677,12 +677,12 @@ export const mcpClientModule: Module = {
     }));
     router.post('/api/mcp-servers/call', 'location', async (ctx) => {
       const serverId = str(ctx.body.server_id, 'Server', { required: true, max: 64 });
-      const tool = str(ctx.body.tool, 'Werkzeug', { required: true, max: 128 });
-      const contactId = str(ctx.body.contact_id, 'Kontakt', { max: 64 });
+      const tool = str(ctx.body.tool, "Tool", { required: true, max: 128 });
+      const contactId = str(ctx.body.contact_id, "Contact", { max: 64 });
       let vars: Record<string, unknown> | undefined;
       if (contactId) {
         const c = getContact(app, ctx.locationId, contactId);
-        if (!c) throw notFound('Kontakt nicht gefunden');
+        if (!c) throw notFound("Contact not found");
         vars = { contact: contactVars(c), location: app.location(ctx.locationId) };
       }
       const machine = ctx.via !== 'session';
@@ -718,13 +718,13 @@ export const mcpClientModule: Module = {
     router.put('/api/mcp-servers/:id/tools', 'location', (ctx) => (sessionOnly(ctx), out(setTools(mine(ctx), ctx.body.enabled), ctx, true)));
     router.post('/api/mcp-servers/:id/oauth/start', 'location', async (ctx) => {
       const s = visible(ctx);
-      if (!s.location_id && tokenScope(s) === 'server') throw new HttpError(403, 'Diesen Server verbindet die Agentur.');
+      if (!s.location_id && tokenScope(s) === 'server') throw new HttpError(403, "The agency connects this server.");
       return startOAuth(ctx, s, ctx.locationId, 'apps');
     });
     router.delete('/api/mcp-servers/:id/oauth', 'location', (ctx) => {
       const s = visible(ctx);
       const o = owner(s, ctx.locationId, ctx.user?.id);
-      if (!s.location_id && tokenScope(s) === 'server') throw new HttpError(403, 'Diesen Server verwaltet die Agentur.');
+      if (!s.location_id && tokenScope(s) === 'server') throw new HttpError(403, "The agency manages this server.");
       db.run(`DELETE FROM mcp_server_tokens WHERE server_id = ? AND COALESCE(location_id, '') = ? AND COALESCE(user_id, '') = ?`, s.id, o.location_id ?? '', o.user_id ?? '');
       return out(get(s.id)!, ctx, true);
     });
@@ -735,7 +735,7 @@ export const mcpClientModule: Module = {
       mcp_tool: async (run: any, step: any, vars: Record<string, any>) => {
         const serverId = String(step.server_id ?? '');
         const tool = String(step.tool ?? '');
-        if (!serverId || !tool) throw new Error('Kein MCP-Werkzeug gewählt');
+        if (!serverId || !tool) throw new Error("No MCP tool chosen");
         const r = await call(run.location_id, serverId, tool, step.arguments ?? {}, { vars, source: 'workflow' });
         const stored = { ok: r.ok, data: r.data };
         run.event = { ...(run.event ?? {}), mcp_result: stored };
@@ -745,7 +745,7 @@ export const mcpClientModule: Module = {
         } catch {
           /* odd result – the log still has it */
         }
-        if (!r.ok) throw new Error(`${r.server} · ${r.tool}: ${r.text.slice(0, 300) || 'Fehler'}`);
+        if (!r.ok) throw new Error(`${r.server} · ${r.tool}: ${r.text.slice(0, 300) || "Error"}`);
         let mapped = '';
         if (Array.isArray(step.map) && step.map.length) {
           const m = mapResult(r.data, step.map);
@@ -816,7 +816,7 @@ export const mcpClientModule: Module = {
               run: async (c, a) => {
                 const { location_id, ...args } = a;
                 const location = c.agency ? String(location_id ?? '') : c.locationId;
-                if (!location) throw new HttpError(400, 'location_id fehlt');
+                if (!location) throw new HttpError(400, "location_id is missing");
                 const r = await c.api('POST', '/api/mcp-servers/call', { location, body: { server_id: s.id, tool: t.name, arguments: caller.agency ? args : a } });
                 return { ok: r.ok, result: r.result, truncated: r.truncated, source: `${s.name} · ${t.name}`, untrusted: true };
               },
@@ -832,7 +832,7 @@ export const mcpClientModule: Module = {
       entry: {
         key: 'mcp_client',
         name: 'Externe MCP-Server',
-        category: 'KI',
+        category: "AI",
         icon: 'bot',
         scope: 'both',
         setup: { location: 'apps/mcp', agency: 'agency/mcp-servers' },

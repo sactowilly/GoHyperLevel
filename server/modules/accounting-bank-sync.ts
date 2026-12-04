@@ -252,7 +252,7 @@ export const bankSyncModule: Module = {
     const { db, router } = app;
 
     const person = (ctx: Ctx) => {
-      if (!isHuman(ctx)) throw new HttpError(403, 'Das geht nur angemeldet in der Oberfläche – nicht mit API-Schlüssel, MCP oder Agent');
+      if (!isHuman(ctx)) throw new HttpError(403, "This only works when signed in to the interface, not with an API key, MCP or agent");
     };
     const manager = (ctx: Ctx) => {
       if (!canManageLocation(ctx.user, ctx.locationId)) throw new HttpError(403, 'Eine Bank verbinden oder trennen dürfen nur Admins und Personen mit dem Recht „Einstellungen“');
@@ -315,7 +315,7 @@ export const bankSyncModule: Module = {
       manager(ctx);
       requireEnabled(app, ctx.locationId);
       const sid = ctx.cookies[SESSION_COOKIE];
-      if (!sid || ctx.via !== 'session') throw new HttpError(403, 'Verbinden geht nur angemeldet im Browser');
+      if (!sid || ctx.via !== 'session') throw new HttpError(403, "Connecting only works when signed in to the browser");
       const b = ctx.body ?? {};
       const country = String(b.country || 'DE').toUpperCase();
       const name = String(b.bank ?? '').trim();
@@ -362,11 +362,11 @@ export const bankSyncModule: Module = {
     router.get('/oauth/bank/enablebanking/callback', 'public', async (ctx: Ctx) => {
       const sid = ctx.cookies[SESSION_COOKIE];
       const user = sid ? db.get(`SELECT u.* FROM sessions s JOIN users u ON u.id = s.user_id WHERE s.token_hash = ? AND s.expires_at > ?`, sha256(sid), now()) : undefined;
-      if (!user) return html(messagePage('Nicht angemeldet', 'Bitte zuerst anmelden und die Bank dann noch einmal verbinden.'), 401);
+      if (!user) return html(messagePage("Not signed in", 'Bitte zuerst anmelden und die Bank dann noch einmal verbinden.'), 401);
       let payload: StatePayload;
       try {
         payload = verifyState(app.config.secret, String(ctx.query.get('state') ?? ''), { sessionHash: sha256(sid!) });
-        if ((payload.p as string) !== 'enablebanking' || payload.u !== user.id) throw new Error('Ungültige Anfrage (state passt nicht)');
+        if ((payload.p as string) !== 'enablebanking' || payload.u !== user.id) throw new Error("Invalid request (state does not match)");
       } catch (e) {
         return html(messagePage('Verbinden fehlgeschlagen', (e as Error).message), 400);
       }
@@ -374,7 +374,7 @@ export const bankSyncModule: Module = {
       db.run('DELETE FROM bank_sync_pending WHERE nonce = ?', payload.n);
       if (!pending || pending.user_id !== user.id || Date.parse(pending.expires_at) < Date.now()) return back({ bank: 'error', msg: 'Die Anmeldung ist abgelaufen oder wurde schon benutzt – bitte noch einmal verbinden' });
       const locationId: string = pending.location_id;
-      if (!canManageLocation(fullUser(user), locationId)) return back({ bank: 'error', msg: 'Kein Zugriff auf die Einstellungen dieses Sub-Accounts' });
+      if (!canManageLocation(fullUser(user), locationId)) return back({ bank: 'error', msg: "No access to this sub-account's settings" });
       if (ctx.query.get('error')) {
         const denied = /denied|cancel/i.test(String(ctx.query.get('error')));
         return back({ bank: 'error', msg: denied ? 'Die Freigabe bei der Bank wurde abgebrochen' : `Bank: ${String(ctx.query.get('error_description') || ctx.query.get('error')).slice(0, 200)}` });
@@ -445,7 +445,7 @@ export const bankSyncModule: Module = {
       manager(ctx);
       const c = getConn(ctx);
       const a = db.get<AccRow>('SELECT * FROM bank_connection_accounts WHERE id = ? AND connection_id = ?', ctx.params.acc, c.id);
-      if (!a) throw notFound('Konto nicht gefunden');
+      if (!a) throw notFound("Account not found");
       if (typeof ctx.body?.enabled !== 'boolean') throw bad('enabled: true oder false');
       db.run('UPDATE bank_connection_accounts SET enabled = ? WHERE id = ?', ctx.body.enabled ? 1 : 0, a.id);
       return out(c);

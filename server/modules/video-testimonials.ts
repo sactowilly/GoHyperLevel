@@ -97,7 +97,7 @@ export const videoTestimonialsModule: Module = {
      * address is the sub-account's id – already public in the chat widget's URL – so the default page takes no videos: anonymous
      * uploads only reach a sub-account that switched its collect page on. */
     const defaults = (loc: string) => {
-      const name = app.location(loc)?.name ?? 'Unternehmen';
+      const name = app.location(loc)?.name ?? "Business";
       return { location_id: loc, slug: loc, title: `Dein Video für ${name}`, intro: 'Erzähl in 30–60 Sekunden, wie dir unsere Arbeit geholfen hat. Einfach mit dem Handy aufnehmen.', thank_you: 'Danke! Wir haben dein Video erhalten.', active: 0, updated_at: now() };
     };
     const pageOf = (loc: string) => {
@@ -117,9 +117,9 @@ export const videoTestimonialsModule: Module = {
       const p = pageOf(ctx.locationId);
       if (!db.get('SELECT 1 FROM testimonial_pages WHERE location_id = ?', p.location_id)) db.insert('testimonial_pages', defaults(p.location_id));
       const patch: Record<string, unknown> = { updated_at: now() };
-      if (ctx.body?.title !== undefined) patch.title = str(ctx.body.title, 'Titel', { required: true, max: 120 });
-      if (ctx.body?.intro !== undefined) patch.intro = str(ctx.body.intro, 'Einleitung', { max: 600 });
-      if (ctx.body?.thank_you !== undefined) patch.thank_you = str(ctx.body.thank_you, 'Danke-Text', { max: 300 });
+      if (ctx.body?.title !== undefined) patch.title = str(ctx.body.title, "Title", { required: true, max: 120 });
+      if (ctx.body?.intro !== undefined) patch.intro = str(ctx.body.intro, "Introduction", { max: 600 });
+      if (ctx.body?.thank_you !== undefined) patch.thank_you = str(ctx.body.thank_you, "Thank-you text", { max: 300 });
       if (ctx.body?.active !== undefined) patch.active = ctx.body.active ? 1 : 0;
       const sets = Object.keys(patch).map((k) => `${k} = ?`).join(', ');
       db.run(`UPDATE testimonial_pages SET ${sets} WHERE location_id = ?`, ...Object.values(patch).map((v) => v as string | number), p.location_id);
@@ -127,13 +127,13 @@ export const videoTestimonialsModule: Module = {
     });
     router.patch('/api/video-testimonials/:id', 'location', (ctx) => {
       const status = String(ctx.body?.status ?? '');
-      if (!['pending', 'approved', 'rejected'].includes(status)) throw bad('Status: pending, approved oder rejected');
-      if (!db.run("UPDATE video_testimonials SET status = ?, updated_at = ? WHERE id = ? AND location_id = ? AND status != 'uploading'", status, now(), ctx.params.id, ctx.locationId).changes) throw notFound('Video nicht gefunden');
+      if (!['pending', 'approved', 'rejected'].includes(status)) throw bad("Status: pending, approved or rejected");
+      if (!db.run("UPDATE video_testimonials SET status = ?, updated_at = ? WHERE id = ? AND location_id = ? AND status != 'uploading'", status, now(), ctx.params.id, ctx.locationId).changes) throw notFound("Video not found");
       return out(db.get('SELECT * FROM video_testimonials WHERE id = ?', ctx.params.id));
     });
     router.delete('/api/video-testimonials/:id', 'location', (ctx) => {
       const v = db.get<any>('SELECT * FROM video_testimonials WHERE id = ? AND location_id = ?', ctx.params.id, ctx.locationId);
-      if (!v) throw notFound('Video nicht gefunden');
+      if (!v) throw notFound("Video not found");
       db.run('DELETE FROM video_testimonials WHERE id = ?', v.id);
       try {
         if (v.file) unlinkSync(pathOf(v));
@@ -144,19 +144,19 @@ export const videoTestimonialsModule: Module = {
     });
     router.get('/api/video-testimonials/:id/video', 'location', (ctx) => {
       const v = db.get<any>('SELECT * FROM video_testimonials WHERE id = ? AND location_id = ?', ctx.params.id, ctx.locationId);
-      if (!v?.file || !existsSync(pathOf(v))) throw notFound('Video nicht gefunden');
+      if (!v?.file || !existsSync(pathOf(v))) throw notFound("Video not found");
       return stream(pathOf(v), ctx, v.mime, 'private, no-cache');
     });
 
     // --- customer ------------------------------------------------------------------------------------------------------------------
-    const closed = () => html(publicPage({ title: 'Nicht verfügbar', body: '<div class="wrap"><div class="card"><h1>Nicht verfügbar</h1><p class="muted">Diese Seite nimmt gerade keine Videos an.</p></div></div>' }), 404);
+    const closed = () => html(publicPage({ title: "Not available", body: '<div class="wrap"><div class="card"><h1>Not available</h1><p class="muted">Diese Seite nimmt gerade keine Videos an.</p></div></div>' }), 404);
     router.get('/testimonials/:slug', 'public', (ctx) => {
       const p = bySlug(ctx.params.slug);
       if (!p || !p.active) return closed();
       const body = `<div class="wrap" style="max-width:560px"><div class="card"><h1>${escapeHtml(p.title)}</h1><p class="muted">${escapeHtml(p.intro)}</p>
 <form id="vt" data-thanks="${escapeHtml(p.thank_you)}">
 <label for="vt-video">Video</label><input id="vt-video" name="video" type="file" accept="video/*" capture="user" required>
-<label for="vt-name">Dein Name</label><input id="vt-name" name="name" required maxlength="80" autocomplete="name">
+<label for="vt-name">Your name</label><input id="vt-name" name="name" required maxlength="80" autocomplete="name">
 <label for="vt-email">E-Mail (wird nicht veröffentlicht)</label><input id="vt-email" name="email" type="email" maxlength="160" autocomplete="email">
 <label for="vt-text">Ein Satz dazu (optional)</label><textarea id="vt-text" name="text" rows="2" maxlength="500"></textarea>
 <label style="display:flex;gap:8px;align-items:flex-start;margin-top:10px"><input type="checkbox" name="consent" required style="width:auto"> <span>Ich bin einverstanden, dass ${escapeHtml(app.location(p.location_id)?.name ?? 'das Unternehmen')} mein Video mit meinem Namen auf der Website und in sozialen Netzwerken zeigt. Widerruf jederzeit per E-Mail.</span></label>
@@ -180,18 +180,18 @@ export const videoTestimonialsModule: Module = {
     };
     router.post('/testimonials/:slug/start', 'public', (ctx) => {
       const p = bySlug(ctx.params.slug);
-      if (!p || !p.active) return json({ error: 'Diese Seite nimmt gerade keine Videos an' }, 404);
+      if (!p || !p.active) return json({ error: "This page is not accepting videos right now" }, 404);
       const name = String(ctx.body?.name ?? '').trim().slice(0, 80);
-      if (!name) return json({ error: 'Bitte deinen Namen angeben' }, 400);
-      if (ctx.body?.consent !== true) return json({ error: 'Bitte die Einwilligung bestätigen' }, 400);
+      if (!name) return json({ error: "Please give your name" }, 400);
+      if (ctx.body?.consent !== true) return json({ error: "Please confirm your consent" }, 400);
       const size = Math.round(Number(ctx.body?.size));
-      if (!(size > 0) || size > MAX) return json({ error: `Das Video ist zu groß (max. ${Math.round(MAX / 1048576)} MB)` }, 400);
-      if (ipLimited(ctx.ip)) return json({ error: 'Zu viele Videos von dieser Verbindung – bitte in einer Stunde noch einmal' }, 429);
-      if (locationLimited(p.location_id)) return json({ error: 'Zu viele Videos auf einmal – bitte später noch einmal' }, 429);
+      if (!(size > 0) || size > MAX) return json({ error: `The video is too large (max. ${Math.round(MAX / 1048576)} MB)` }, 400);
+      if (ipLimited(ctx.ip)) return json({ error: "Too many videos from this connection; please try again in an hour" }, 429);
+      if (locationLimited(p.location_id)) return json({ error: "Too many videos at once; please try again later" }, 429);
       // Unfinished uploads of this page go away after an hour (and free the space they reserved).
       db.run("DELETE FROM video_testimonials WHERE location_id = ? AND status = 'uploading' AND created_at < ?", p.location_id, new Date(Date.now() - OPEN_FOR_MS).toISOString());
-      if (db.get<{ n: number }>("SELECT COUNT(*) AS n FROM video_testimonials WHERE location_id = ? AND status = 'uploading'", p.location_id)!.n > 50) return json({ error: 'Gerade sind zu viele Uploads offen – bitte später noch einmal' }, 429);
-      if (!fits(p.location_id, size)) return json({ error: 'Gerade können keine Videos angenommen werden: der Speicherplatz ist voll. Bitte melde dich direkt beim Unternehmen.' }, 413);
+      if (db.get<{ n: number }>("SELECT COUNT(*) AS n FROM video_testimonials WHERE location_id = ? AND status = 'uploading'", p.location_id)!.n > 50) return json({ error: "Too many uploads are open right now; please try again later" }, 429);
+      if (!fits(p.location_id, size)) return json({ error: "Videos cannot be accepted right now: the storage is full. Please contact the business directly." }, 413);
       const raw = token(24);
       // `size` reserves the announced bytes until the video arrives (then it is the real size).
       const row = { id: id(), location_id: p.location_id, name, email: normalizeEmail(ctx.body?.email ?? '') || '', text: String(ctx.body?.text ?? '').trim().slice(0, 500), size, status: 'uploading', token_hash: sha256(raw), consent_at: now(), created_at: now(), updated_at: now() };
@@ -229,17 +229,17 @@ export const videoTestimonialsModule: Module = {
     };
     router.put('/testimonials/:slug/upload/:id', 'public', (ctx) => {
       const o = openUpload(ctx.params.slug, ctx.params.id, ctx.query.get('t') ?? '');
-      if (!o) return json({ error: 'Upload nicht gefunden – bitte Seite neu laden' }, 404);
+      if (!o) return json({ error: "Upload not found; please reload the page" }, 404);
       const { p, v } = o;
       if (claims.get(ctx.req) !== v.id) {
-        return inflight.has(v.id) ? json({ error: 'Dieses Video wird gerade schon hochgeladen' }, 409) : json({ error: 'Gerade werden sehr viele Videos hochgeladen – bitte gleich noch einmal' }, 503);
+        return inflight.has(v.id) ? json({ error: "This video is already being uploaded" }, 409) : json({ error: "A lot of videos are being uploaded right now; please try again in a moment" }, 503);
       }
       const buf = ctx.rawBuffer ?? Buffer.alloc(0);
       const kind = videoType(buf);
       if (!kind) {
         // The token is used up (a new try starts again, as the page does): one body per start.
         db.run("DELETE FROM video_testimonials WHERE id = ? AND status = 'uploading'", v.id);
-        return json({ error: 'Bitte ein Video (MP4, MOV oder WebM) senden' }, 400);
+        return json({ error: "Please send a video (MP4, MOV or WebM)" }, 400);
       }
       mkdirSync(dir, { recursive: true });
       const file = `${id(20)}.${TYPES[kind].ext}`;
@@ -256,14 +256,14 @@ export const videoTestimonialsModule: Module = {
       const cards = items
         .map((v) => `<figure class="card" style="margin:0"><video controls preload="metadata" playsinline src="/testimonials/${escapeHtml(p.slug)}/v/${escapeHtml(v.id)}" style="width:100%;border-radius:8px;background:#000"></video><figcaption><strong>${escapeHtml(v.name)}</strong>${v.text ? `<br><span class="muted">${escapeHtml(v.text)}</span>` : ''}</figcaption></figure>`)
         .join('');
-      const r = html(publicPage({ title: 'Kundenstimmen', embed: true, body: `<div style="display:grid;gap:16px;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));padding:16px">${cards || '<p class="muted">Noch keine Videos.</p>'}</div>` }));
+      const r = html(publicPage({ title: "Testimonials", embed: true, body: `<div style="display:grid;gap:16px;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));padding:16px">${cards || '<p class="muted">Noch keine Videos.</p>'}</div>` }));
       r.headers['cache-control'] = 'public, max-age=300';
       return r;
     });
     router.get('/testimonials/:slug/v/:id', 'public', (ctx) => {
       const p = bySlug(ctx.params.slug);
       const v = p && db.get<any>("SELECT * FROM video_testimonials WHERE id = ? AND location_id = ? AND status = 'approved'", ctx.params.id, p.location_id);
-      if (!v?.file || !existsSync(pathOf(v))) return json({ error: 'Nicht gefunden' }, 404);
+      if (!v?.file || !existsSync(pathOf(v))) return json({ error: "Not found" }, 404);
       return stream(pathOf(v), ctx, v.mime, 'public, max-age=3600');
     });
 

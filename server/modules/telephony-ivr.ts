@@ -124,12 +124,12 @@ export const telephonyIvrModule: Module = {
     });
     router.get('/api/telephony/ivr/:id', 'location', (ctx) => {
       const r = flowRow(ctx.locationId, ctx.params.id);
-      if (!r) throw notFound('Telefonmenü nicht gefunden');
+      if (!r) throw notFound("Phone menu not found");
       return flowOut(r);
     });
     router.put('/api/telephony/ivr/:id', 'location', (ctx) => {
       const r = flowRow(ctx.locationId, ctx.params.id);
-      if (!r) throw notFound('Telefonmenü nicht gefunden');
+      if (!r) throw notFound("Phone menu not found");
       const patch: Record<string, unknown> = { updated_at: now() };
       if (ctx.body?.name !== undefined) patch.name = str(ctx.body.name, 'Name', { required: true, max: 80 });
       if (ctx.body?.flow !== undefined) patch.flow = cleanFlow(ctx.body.flow, refs(ctx.locationId));
@@ -138,9 +138,9 @@ export const telephonyIvrModule: Module = {
     });
     router.delete('/api/telephony/ivr/:id', 'location', (ctx) => {
       const r = flowRow(ctx.locationId, ctx.params.id);
-      if (!r) throw notFound('Telefonmenü nicht gefunden');
+      if (!r) throw notFound("Phone menu not found");
       const used = db.get<{ number: string }>(`SELECT number FROM phone_numbers WHERE location_id = ? AND route_kind = 'ivr' AND route_id = ? AND status = 'active'`, ctx.locationId, r.id);
-      if (used) throw bad(`Das Menü ist noch der Nummer ${used.number} zugeordnet`);
+      if (used) throw bad(`The menu is still assigned to the number ${used.number}`);
       db.run('DELETE FROM ivr_flows WHERE id = ?', r.id);
       return { ok: true };
     });
@@ -148,11 +148,11 @@ export const telephonyIvrModule: Module = {
     /** Testlauf: which steps a call takes for the given key presses at the given time – nothing is dialled. */
     router.post('/api/telephony/ivr/:id/simulate', 'location', (ctx) => {
       const r = flowRow(ctx.locationId, ctx.params.id);
-      if (!r) throw notFound('Telefonmenü nicht gefunden');
+      if (!r) throw notFound("Phone menu not found");
       const loc = app.location(ctx.locationId)!;
       const b = ctx.body ?? {};
       const at = b.at ? new Date(String(b.at)) : new Date();
-      if (Number.isNaN(at.getTime())) throw bad('Zeitpunkt ungültig');
+      if (Number.isNaN(at.getTime())) throw bad("Invalid time");
       const keys = (Array.isArray(b.keys) ? b.keys : []).slice(0, 30).map((k: unknown) => String(k ?? '').slice(0, 1));
       const cfg = telephonyConfig(app, ctx.locationId);
       return simulate(r.flow, { keys, at, tz: loc.timezone, schedules: schedules(ctx.locationId), defaultOpen: isOpen(cfg.s.hours_mode, cfg.s.hours, loc.timezone, at) });
@@ -170,7 +170,7 @@ export const telephonyIvrModule: Module = {
     router.get('/api/telephony/schedules/holidays', 'location', (ctx) => {
       const year = Math.min(2100, Math.max(2000, Math.round(Number(ctx.query.get('year') ?? new Date().getFullYear()))));
       const state = String(ctx.query.get('state') ?? '').toUpperCase();
-      if (state && !STATES.some(([c]) => c === state)) throw bad('Bundesland unbekannt');
+      if (state && !STATES.some(([c]) => c === state)) throw bad("Unknown state");
       return { year, state, holidays: [...germanHolidays(year, state)].sort().map(([date, name]) => ({ date, name })) };
     });
     router.post('/api/telephony/schedules', 'location', (ctx) => {
@@ -182,7 +182,7 @@ export const telephonyIvrModule: Module = {
     });
     router.put('/api/telephony/schedules/:id', 'location', (ctx) => {
       const r = db.get<any>('SELECT * FROM call_schedules WHERE id = ? AND location_id = ?', ctx.params.id, ctx.locationId);
-      if (!r) throw notFound('Zeitplan nicht gefunden');
+      if (!r) throw notFound("Schedule not found");
       const patch: Record<string, unknown> = { data: cleanSchedule(ctx.body ?? {}, { ...defaultSchedule(), ...JSON.parse(r.data) }), updated_at: now() };
       if (ctx.body?.name !== undefined) patch.name = str(ctx.body.name, 'Name', { required: true, max: 80 });
       db.update('call_schedules', r.id, patch, ctx.locationId);
@@ -190,8 +190,8 @@ export const telephonyIvrModule: Module = {
     });
     router.delete('/api/telephony/schedules/:id', 'location', (ctx) => {
       const r = db.get<any>('SELECT * FROM call_schedules WHERE id = ? AND location_id = ?', ctx.params.id, ctx.locationId);
-      if (!r) throw notFound('Zeitplan nicht gefunden');
-      for (const f of db.all<{ name: string; flow: string }>('SELECT name, flow FROM ivr_flows WHERE location_id = ?', ctx.locationId)) if (f.flow.includes(`"schedule_id":"${r.id}"`)) throw bad(`Der Zeitplan wird noch im Telefonmenü „${f.name}“ benutzt`);
+      if (!r) throw notFound("Schedule not found");
+      for (const f of db.all<{ name: string; flow: string }>('SELECT name, flow FROM ivr_flows WHERE location_id = ?', ctx.locationId)) if (f.flow.includes(`"schedule_id":"${r.id}"`)) throw bad(`The schedule is still used in the phone menu “${f.name}”`);
       db.run('DELETE FROM call_schedules WHERE id = ?', r.id);
       return { ok: true };
     });
@@ -341,7 +341,7 @@ export const telephonyIvrModule: Module = {
       const node = flowRow(e.locationId, call.route_id)?.flow.nodes[call.route_node];
       if (node?.type !== 'voicemail' || !node.assign_user) return;
       const contact = call.contact_id ? getContact(app, e.locationId, call.contact_id) : undefined;
-      const who = contact ? contactName(contact) : call.from_number || 'Unbekannt';
+      const who = contact ? contactName(contact) : call.from_number || "Unknown";
       db.insert('tasks', {
         id: id(),
         location_id: e.locationId,

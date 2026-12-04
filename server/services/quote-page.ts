@@ -128,7 +128,7 @@ function acceptedPage(app: App, q: QuoteRow): string {
   const est = q.estimate_id ? loadInvoice(app, q.location_id, q.estimate_id) : undefined;
   const parts: string[] = [];
   if (inv && inv.status !== 'draft') {
-    const label = inv.inv_type === 'partial' ? 'Anzahlungsrechnung' : 'Rechnung';
+    const label = inv.inv_type === 'partial' ? 'Anzahlungsrechnung' : "Invoice";
     const paid = inv.status === 'paid';
     // what is still open (a part payment or a credit note is not asked for again); cancelled or credited: nothing
     const open = inv.status === 'void' ? 0 : openCents(inv);
@@ -152,10 +152,10 @@ function acceptedPage(app: App, q: QuoteRow): string {
 export function quoteHtml(app: App, q: QuoteRow): string {
   const { loc } = seller(app, q);
   if (q.status === 'accepted') return acceptedPage(app, q);
-  if (q.status === 'declined') return frame(app, q, notice('Angebot abgelehnt', 'Sie haben dieses Angebot abgelehnt. Wenn Sie es sich anders überlegen, melden Sie sich gern bei uns.'));
+  if (q.status === 'declined') return frame(app, q, notice("Quote declined", 'Sie haben dieses Angebot abgelehnt. Wenn Sie es sich anders überlegen, melden Sie sich gern bei uns.'));
   if (q.status === 'void') return frame(app, q, notice('Angebot zurückgezogen', `Dieses Angebot wurde zurückgezogen${q.note ? ` (${q.note})` : ''}. Bitte melden Sie sich bei uns – wir senden Ihnen gern ein aktuelles.`, 'bad'));
   const today = ymdInTz(new Date(), loc.timezone || 'Europe/Berlin');
-  if (q.status === 'expired' || isExpired(q.valid_until, today)) return frame(app, q, notice('Angebot abgelaufen', `Dieses Angebot war bis ${deYmd(q.valid_until)} gültig. Melden Sie sich bei uns – wir verlängern es gern oder machen ein neues.`, 'bad'));
+  if (q.status === 'expired' || isExpired(q.valid_until, today)) return frame(app, q, notice("Quote expired", `Dieses Angebot war bis ${deYmd(q.valid_until)} gültig. Melden Sie sich bei uns – wir verlängern es gern oder machen ein neues.`, 'bad'));
 
   const sel = resolveSelection(q.doc);
   const contact = getContact(app, q.location_id, q.contact_id);
@@ -165,12 +165,12 @@ export function quoteHtml(app: App, q: QuoteRow): string {
     ? `<div class="q-card"><h2>Wählen Sie Ihre Variante</h2><div class="q-opts" role="radiogroup" aria-label="Variante">${q.doc.options
         .map((o) => {
           const t = quoteTotals(q.doc, resolveSelection(q.doc, { option_id: o.id }), q.tax_mode);
-          return `<label class="q-opt">${o.recommended ? '<span class="q-rec">EMPFOHLEN</span>' : ''}<input type="radio" name="option" value="${e(o.id)}"${o.id === sel.option_id ? ' checked' : ''}><b>${e(o.name)}</b>${o.description ? `<span class="q-sub">${e(o.description)}</span>` : ''}<span class="q-price">${money(t.subtotal_cents)} <span class="q-sub">netto</span></span></label>`;
+          return `<label class="q-opt">${o.recommended ? '<span class="q-rec">EMPFOHLEN</span>' : ''}<input type="radio" name="option" value="${e(o.id)}"${o.id === sel.option_id ? ' checked' : ''}><b>${e(o.name)}</b>${o.description ? `<span class="q-sub">${e(o.description)}</span>` : ''}<span class="q-price">${money(t.subtotal_cents)} <span class="q-sub">net</span></span></label>`;
         })
         .join('')}</div></div>`
     : '';
   const tbl = (id: string, items: QuoteItem[], title = '') =>
-    items.length ? `${title ? `<div class="q-sec">${e(title)}</div>` : ''}<table class="q-tbl"><thead><tr><th>Position</th><th class="r hide-s">Menge</th><th class="r hide-s">Einzelpreis</th><th class="r">Betrag</th></tr></thead><tbody>${rowsHtml(items, q, sel, id)}</tbody></table>` : '';
+    items.length ? `${title ? `<div class="q-sec">${e(title)}</div>` : ''}<table class="q-tbl"><thead><tr><th>Item</th><th class="r hide-s">Menge</th><th class="r hide-s">Einzelpreis</th><th class="r">Amount</th></tr></thead><tbody>${rowsHtml(items, q, sel, id)}</tbody></table>` : '';
   const optionTabs = q.doc.options.map((o) => `<div class="q-tab${o.id === sel.option_id ? ' on' : ''}" data-tab="${e(o.id)}">${tbl(o.id, o.items, many ? o.name : '')}</div>`).join('');
 
   const body = `
@@ -192,9 +192,9 @@ ${q.terms.trim() ? `<div class="q-card"><h2>Bedingungen</h2><div class="q-text">
   <h2>Annehmen und unterschreiben</h2>
   <label for="q-name">Vollständiger Name</label>
   <input id="q-name" name="name" required autocomplete="name" value="${e(contactName(contact) === 'Unbekannt' ? '' : [contact?.first_name, contact?.last_name].filter(Boolean).join(' '))}">
-  <label style="margin-top:14px">Unterschrift <span class="muted" style="font-weight:400">(mit Maus oder Finger zeichnen)</span></label>
+  <label style="margin-top:14px">Signature <span class="muted" style="font-weight:400">(mit Maus oder Finger zeichnen)</span></label>
   <canvas id="q-pad" width="620" height="180" aria-label="Unterschriftsfeld"></canvas>
-  <p style="margin:8px 0"><button type="button" class="btn q-btn2" id="q-clear">Löschen</button></p>
+  <p style="margin:8px 0"><button type="button" class="btn q-btn2" id="q-clear">Delete</button></p>
   <label class="check" style="margin-top:10px"><input type="checkbox" id="q-agree" required> <span>Ich habe das Angebot gelesen und nehme es mit meiner elektronischen Unterschrift verbindlich an.</span></label>
   <div class="q-actions"><button type="submit" class="grow" id="q-go">Verbindlich annehmen und unterschreiben</button><button type="button" class="btn q-btn2" id="q-no">Ablehnen</button><button type="button" class="btn q-btn2" onclick="print()">Drucken / als PDF</button></div>
   <div class="error" id="q-err" role="alert"></div>

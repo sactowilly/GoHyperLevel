@@ -47,7 +47,7 @@ function notifyComment(app: App, task: TaskOut, c: { id: string; body: string },
 
 export function addComment(app: App, locationId: string, taskId: string, b: any, actor: Actor): CommentOut {
   const task = getTask(app, locationId, taskId);
-  const body = str(b.body, 'Kommentar', { required: true, max: 10_000 });
+  const body = str(b.body, "Comment", { required: true, max: 10_000 });
   const mentions = mentionsIn(app, locationId, body, b.mentions);
   const row = { id: newId(), location_id: locationId, task_id: task.id, user_id: actor.id, author_name: actor.name.slice(0, 200), body, mentions: JSON.stringify(mentions), via: actor.via ?? null, created_at: now(), edited_at: null };
   app.db.tx(() => {
@@ -66,9 +66,9 @@ export function addComment(app: App, locationId: string, taskId: string, b: any,
 
 export function editComment(app: App, locationId: string, commentId: string, b: any, actor: Actor, isManager: boolean): CommentOut {
   const c = app.db.get<any>('SELECT * FROM pm_comments WHERE id = ? AND location_id = ?', commentId, locationId);
-  if (!c) throw notFound('Kommentar nicht gefunden');
-  if (c.user_id !== actor.id && !isManager) throw bad('Nur eigene Kommentare bearbeiten');
-  const body = str(b.body, 'Kommentar', { required: true, max: 10_000 });
+  if (!c) throw notFound("Comment not found");
+  if (c.user_id !== actor.id && !isManager) throw bad("Only edit your own comments");
+  const body = str(b.body, "Comment", { required: true, max: 10_000 });
   const before = new Set(json<string[]>(c.mentions, []));
   const mentions = mentionsIn(app, locationId, body, b.mentions);
   app.db.run('UPDATE pm_comments SET body = ?, mentions = ?, edited_at = ? WHERE id = ?', body, JSON.stringify(mentions), now(), c.id);
@@ -79,8 +79,8 @@ export function editComment(app: App, locationId: string, commentId: string, b: 
 
 export function deleteComment(app: App, locationId: string, commentId: string, actor: Actor, isManager: boolean) {
   const c = app.db.get<any>('SELECT * FROM pm_comments WHERE id = ? AND location_id = ?', commentId, locationId);
-  if (!c) throw notFound('Kommentar nicht gefunden');
-  if (c.user_id !== actor.id && !isManager) throw bad('Nur eigene Kommentare löschen');
+  if (!c) throw notFound("Comment not found");
+  if (c.user_id !== actor.id && !isManager) throw bad("You can only delete your own comments");
   app.db.run('DELETE FROM pm_comments WHERE id = ?', c.id);
   return { ok: true };
 }
@@ -128,13 +128,13 @@ export function listAttachments(app: App, locationId: string, taskId: string): A
 }
 
 function assertRoom(app: App, taskId: string) {
-  if (Number(app.db.get<{ n: number }>('SELECT COUNT(*) AS n FROM pm_attachments WHERE task_id = ?', taskId)?.n) >= MAX_ATTACHMENTS) throw bad(`Höchstens ${MAX_ATTACHMENTS} Anhänge je Aufgabe`);
+  if (Number(app.db.get<{ n: number }>('SELECT COUNT(*) AS n FROM pm_attachments WHERE task_id = ?', taskId)?.n) >= MAX_ATTACHMENTS) throw bad(`At most ${MAX_ATTACHMENTS} attachments per task`);
 }
 
 export function addLink(app: App, locationId: string, taskId: string, b: any, actor: Actor): AttachmentOut {
   const task = taskRow(app, locationId, taskId);
   const url = str(b.url, 'Link', { required: true, max: 1000 });
-  if (!/^https?:\/\/[^\s]+$/i.test(url)) throw bad('Link: bitte mit https:// angeben');
+  if (!/^https?:\/\/[^\s]+$/i.test(url)) throw bad("Link: please start with https://");
   assertRoom(app, task.id);
   let host = url;
   try {
@@ -151,19 +151,19 @@ export function addLink(app: App, locationId: string, taskId: string, b: any, ac
 export function addFile(app: App, locationId: string, taskId: string, b: any, actor: Actor): AttachmentOut {
   const task = taskRow(app, locationId, taskId);
   const mime = String(b.mime ?? '').toLowerCase().split(';')[0].trim();
-  if (!FILE_TYPES.includes(mime)) throw bad('Dateityp nicht erlaubt (Bilder, PDF, Office, Text, CSV, ZIP) – andere Dateien als Link anhängen');
+  if (!FILE_TYPES.includes(mime)) throw bad("File type not allowed (images, PDF, Office, text, CSV, ZIP); attach other files as a link");
   const raw = String(b.data ?? '').replace(/^data:[^,]*,/, '');
-  if (!raw) throw bad('Datei fehlt');
+  if (!raw) throw bad("File is missing");
   const buf = Buffer.from(raw, 'base64');
-  if (!buf.length) throw bad('Datei ist leer');
-  if (buf.length > MAX_FILE_BYTES) throw bad('Datei ist zu groß (höchstens 8 MB)');
-  if (!contentMatches(mime, buf)) throw bad('Der Inhalt passt nicht zum Dateityp');
+  if (!buf.length) throw bad("File is empty");
+  if (buf.length > MAX_FILE_BYTES) throw bad("The file is too large (at most 8 MB)");
+  if (!contentMatches(mime, buf)) throw bad("The content does not match the file type");
   assertRoom(app, task.id);
   const id = newId();
   const stored = `${id}${extFor(mime)}`;
   mkdirSync(filesDir(app), { recursive: true });
   writeFileSync(storedPath(app, stored), buf, { mode: 0o600 });
-  const name = (str(b.name, 'Name', { max: 200 }) || 'Datei').replace(/[\r\n"\\/]/g, '_');
+  const name = (str(b.name, 'Name', { max: 200 }) || "File").replace(/[\r\n"\\/]/g, '_');
   const row = { id, location_id: locationId, task_id: task.id, kind: 'file', name, url: null, file: stored, mime, size: buf.length, created_by: actor.id, created_at: now() };
   app.db.insert('pm_attachments', row);
   logTask(app, task, actor, 'attachment', { name });
@@ -173,15 +173,15 @@ export function addFile(app: App, locationId: string, taskId: string, b: any, ac
 /** The stored file of an attachment of this sub-account (for the download route). */
 export function attachmentFile(app: App, locationId: string, attachmentId: string): { path: string; name: string; mime: string } {
   const a = app.db.get<any>(`SELECT * FROM pm_attachments WHERE id = ? AND location_id = ? AND kind = 'file'`, attachmentId, locationId);
-  if (!a || !a.file) throw notFound('Anhang nicht gefunden');
+  if (!a || !a.file) throw notFound("Attachment not found");
   const path = storedPath(app, a.file);
-  if (!existsSync(path)) throw notFound('Datei nicht mehr vorhanden');
+  if (!existsSync(path)) throw notFound("The file no longer exists");
   return { path, name: a.name, mime: a.mime };
 }
 
 export function deleteAttachment(app: App, locationId: string, attachmentId: string) {
   const a = app.db.get<any>('SELECT * FROM pm_attachments WHERE id = ? AND location_id = ?', attachmentId, locationId);
-  if (!a) throw notFound('Anhang nicht gefunden');
+  if (!a) throw notFound("Attachment not found");
   app.db.run('DELETE FROM pm_attachments WHERE id = ?', a.id);
   removeFiles(app, [a.file]);
   return { ok: true };

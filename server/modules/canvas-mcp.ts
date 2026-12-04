@@ -158,7 +158,7 @@ const TOOLS: Tool[] = [
     annotations: W,
     run: async (call, a) => {
       if (!a.board_id) {
-        const b = await call.api('POST', '/api/canvas', { location: a.location_id, body: { name: a.name || 'Diagramm', mermaid: a.mermaid } });
+        const b = await call.api('POST', '/api/canvas', { location: a.location_id, body: { name: a.name || "Chart", mermaid: a.mermaid } });
         return { board_id: b.id, name: b.name, element_count: b.element_count, url: b.url, link: boardLink(b.id) };
       }
       const r = await call.api('POST', `/api/canvas/${encodeURIComponent(a.board_id)}/mermaid`, { location: a.location_id, body: { source: a.mermaid, x: a.x, y: a.y, sketch: a.sketch } });

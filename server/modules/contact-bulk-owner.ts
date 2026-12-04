@@ -37,9 +37,9 @@ export const contactBulkOwnerModule: Module = {
 
     router.post('/api/contacts/bulk-owner', 'location', (ctx) => {
       const ids = bodyIds(ctx.body);
-      if (!ids.length) throw bad('ids: die gewählten Kontakte angeben');
+      if (!ids.length) throw bad("ids: give the chosen contacts");
       const owner = ctx.body?.assigned_to ? String(ctx.body.assigned_to) : null;
-      if (owner && !db.get(`SELECT 1 AS x FROM users WHERE id = ? AND (role = 'admin' OR EXISTS (SELECT 1 FROM json_each(users.locations) WHERE value = ?))`, owner, ctx.locationId)) throw bad('Unbekannte Person');
+      if (owner && !db.get(`SELECT 1 AS x FROM users WHERE id = ? AND (role = 'admin' OR EXISTS (SELECT 1 FROM json_each(users.locations) WHERE value = ?))`, owner, ctx.locationId)) throw bad("Unknown person");
       const scope = scopeClause(resolve(app, ctx), 'contacts', 'c');
       const own = db.all<{ id: string }>(
         `SELECT c.id FROM contacts c WHERE c.location_id = ? AND c.id IN (${ids.map(() => '?').join(',')})${scope ? ` AND ${scope.sql}` : ''}`,
@@ -72,7 +72,7 @@ export const contactBulkOwnerModule: Module = {
         action: () => 'bulk',
         groupLabel: (ctx: Ctx, rows: unknown[]) => {
           const n = rows.length;
-          return `${n} ${n === 1 ? 'Kontakt' : 'Kontakte'}: ${ctx.body?.assigned_to ? 'neu zugewiesen' : 'Zuständigen entfernt'}`;
+          return `${n} ${n === 1 ? "Contact" : "Contacts"}: ${ctx.body?.assigned_to ? 'neu zugewiesen' : 'Zuständigen entfernt'}`;
         },
       });
     }

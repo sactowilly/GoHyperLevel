@@ -96,17 +96,17 @@ export const callScorecardsModule: Module = {
     router.get('/api/call-scorecards', 'location', (ctx) => db.all<any>('SELECT * FROM call_scorecards WHERE location_id = ? ORDER BY name', ctx.locationId).map((r) => cardOut(parseJson(r, ['criteria']))));
     router.post('/api/call-scorecards', 'location', (ctx) => {
       const b = ctx.body ?? {};
-      const row = { id: id(), location_id: ctx.locationId, name: str(b.name, 'Name', { required: true, max: 80 }), description: str(b.description, 'Beschreibung', { max: 400 }), criteria: cleanCriteria(b.criteria), active: 1, created_at: now(), updated_at: now() };
+      const row = { id: id(), location_id: ctx.locationId, name: str(b.name, 'Name', { required: true, max: 80 }), description: str(b.description, "Description", { max: 400 }), criteria: cleanCriteria(b.criteria), active: 1, created_at: now(), updated_at: now() };
       db.insert('call_scorecards', row);
       return cardOut(card(ctx.locationId, row.id)!);
     });
     router.put('/api/call-scorecards/:id', 'location', (ctx) => {
       const c = card(ctx.locationId, ctx.params.id);
-      if (!c) throw notFound('Scorecard nicht gefunden');
+      if (!c) throw notFound("Scorecard not found");
       const b = ctx.body ?? {};
       const patch: Record<string, unknown> = { updated_at: now() };
       if (b.name !== undefined) patch.name = str(b.name, 'Name', { required: true, max: 80 });
-      if (b.description !== undefined) patch.description = str(b.description, 'Beschreibung', { max: 400 });
+      if (b.description !== undefined) patch.description = str(b.description, "Description", { max: 400 });
       if (b.active !== undefined) patch.active = b.active ? 1 : 0;
       if (b.criteria !== undefined) {
         const next = cleanCriteria(b.criteria);
@@ -121,7 +121,7 @@ export const callScorecardsModule: Module = {
     });
     router.delete('/api/call-scorecards/:id', 'location', (ctx) => {
       const c = card(ctx.locationId, ctx.params.id);
-      if (!c) throw notFound('Scorecard nicht gefunden');
+      if (!c) throw notFound("Scorecard not found");
       db.run('DELETE FROM call_scorecards WHERE id = ?', c.id);
       db.run(`UPDATE call_intel_settings SET data = json_set(data, '$.default_scorecard_id', '') WHERE location_id = ? AND json_extract(data, '$.default_scorecard_id') = ?`, ctx.locationId, c.id);
       return { ok: true };
@@ -131,15 +131,15 @@ export const callScorecardsModule: Module = {
     /** The AI scores one conversation against a card (again: the manager's review stays and only the AI part changes). */
     async function score(locationId: string, intelId: string, scorecardId: string): Promise<ScoreRow> {
       const c = card(locationId, scorecardId);
-      if (!c || !c.active) throw notFound('Scorecard nicht gefunden');
+      if (!c || !c.active) throw notFound("Scorecard not found");
       const intel = db.get<{ id: string; transcript: string; separated: number; status: string; contact_id: string | null }>('SELECT id, transcript, separated, status, contact_id FROM call_intel WHERE id = ? AND location_id = ?', intelId, locationId);
-      if (!intel) throw notFound('Auswertung nicht gefunden');
-      if (intel.status !== 'done' || !intel.transcript) throw bad('Das Gespräch ist noch nicht ausgewertet');
+      if (!intel) throw notFound("Analysis not found");
+      if (intel.status !== 'done' || !intel.transcript) throw bad("The call has not been analysed yet");
       const problem: string | null = app.services.aiReady ? app.services.aiReady(locationId) : 'Das Modul KI-Assistent fehlt.';
-      if (problem || !app.services.aiRun) throw new HttpError(409, problem || 'Der KI-Assistent fehlt');
+      if (problem || !app.services.aiRun) throw new HttpError(409, problem || "The AI assistant is missing");
       const res = await app.services.aiRun({ locationId, purpose: 'call_intel', user: scorePrompt({ transcript: intel.transcript, criteria: c.criteria, name: c.name, separated: !!intel.separated }), schema: SCORE_SCHEMA, maxTokens: 2500, contactId: intel.contact_id });
       const parsed = parseScores(res.text, c.criteria);
-      if (!parsed.ok) throw new HttpError(502, `Die KI-Antwort war nicht brauchbar: ${parsed.error}`);
+      if (!parsed.ok) throw new HttpError(502, `The AI answer was not usable: ${parsed.error}`);
       const ai = parsed.value;
       const aiTotal = scoreTotal(c.criteria, Object.fromEntries(c.criteria.map((k) => [k.id, ai[k.id]?.score ?? null])));
       const existing = db.get<any>('SELECT * FROM call_scores WHERE intel_id = ? AND scorecard_id = ?', intelId, scorecardId);
@@ -160,7 +160,7 @@ export const callScorecardsModule: Module = {
       return scoreOut(s, card(ctx.locationId, sid)!);
     });
     router.get('/api/call-intel/:id/scores', 'location', (ctx) => {
-      if (!db.get('SELECT 1 FROM call_intel WHERE id = ? AND location_id = ?', ctx.params.id, ctx.locationId)) throw notFound('Auswertung nicht gefunden');
+      if (!db.get('SELECT 1 FROM call_intel WHERE id = ? AND location_id = ?', ctx.params.id, ctx.locationId)) throw notFound("Analysis not found");
       return db
         .all<any>('SELECT * FROM call_scores WHERE intel_id = ? AND location_id = ? ORDER BY created_at', ctx.params.id, ctx.locationId)
         .map((r) => parseJson(r, ['ai_scores', 'review']) as ScoreRow)
@@ -171,17 +171,17 @@ export const callScorecardsModule: Module = {
     /** Managers: administrators and people with the settings area review scores. */
     const mayReview = (ctx: Ctx) => !!ctx.user && (ctx.user.role === 'admin' || ctx.user.permissions === null || ctx.user.permissions.includes('settings'));
     router.put('/api/call-intel/:id/scores/:sid/review', 'location', (ctx) => {
-      if (!mayReview(ctx)) throw new HttpError(403, 'Nur Administratoren und Personen mit Zugriff auf die Einstellungen prüfen Bewertungen');
+      if (!mayReview(ctx)) throw new HttpError(403, "Only administrators and people with access to the settings check ratings");
       const s = scoreRow(ctx.locationId, ctx.params.sid);
-      if (!s || s.intel_id !== ctx.params.id) throw notFound('Bewertung nicht gefunden');
+      if (!s || s.intel_id !== ctx.params.id) throw notFound("Rating not found");
       const c = card(ctx.locationId, s.scorecard_id)!;
       const b = ctx.body ?? {};
       const review: ScoreRow['review'] = { ...s.review };
       if (b.scores !== undefined) {
-        if (!b.scores || typeof b.scores !== 'object') throw bad('Bewertungen ungültig');
+        if (!b.scores || typeof b.scores !== 'object') throw bad("Invalid ratings");
         for (const [cid, v] of Object.entries<any>(b.scores)) {
           const k = c.criteria.find((x) => x.id === cid);
-          if (!k) throw bad(`Kriterium „${cid}“ gibt es nicht`);
+          if (!k) throw bad(`Criterion “${cid}” does not exist`);
           if (v === null || v?.score === null) {
             review[cid] = { score: null, comment: String(v?.comment ?? '').slice(0, 400) };
             continue;
@@ -191,7 +191,7 @@ export const callScorecardsModule: Module = {
           review[cid] = { score: n, comment: String(v?.comment ?? '').slice(0, 400).trim() };
         }
       }
-      const comment = b.comment !== undefined ? str(b.comment, 'Kommentar', { max: 2000 }) : s.comment;
+      const comment = b.comment !== undefined ? str(b.comment, "Comment", { max: 2000 }) : s.comment;
       const total = scoreTotal(c.criteria, finals(c.criteria, { ai_scores: s.ai_scores, review }));
       db.run(`UPDATE call_scores SET review = ?, comment = ?, final_total = ?, status = 'reviewed', reviewer_id = ?, reviewed_at = ?, updated_at = ? WHERE id = ?`, JSON.stringify(review), comment, total, ctx.user!.id, now(), now(), s.id);
       app.events.emit(ctx.locationId, 'call.scored', { intelId: s.intel_id, scorecardId: s.scorecard_id, total, reviewer: ctx.user!.id });
@@ -201,7 +201,7 @@ export const callScorecardsModule: Module = {
     /** Average per criterion and per person over a period – who needs coaching on what. */
     router.get('/api/call-scorecards/:id/report', 'location', (ctx) => {
       const c = card(ctx.locationId, ctx.params.id);
-      if (!c) throw notFound('Scorecard nicht gefunden');
+      if (!c) throw notFound("Scorecard not found");
       const days = Math.min(Math.max(1, num(ctx.query.get('days'), 30)), 365);
       const rows = db
         .all<any>(`SELECT s.*, i.user_id, i.title FROM call_scores s JOIN call_intel i ON i.id = s.intel_id WHERE s.scorecard_id = ? AND s.location_id = ? AND s.created_at >= ?`, c.id, ctx.locationId, new Date(Date.now() - days * 864e5).toISOString())
@@ -220,7 +220,7 @@ export const callScorecardsModule: Module = {
         reviewed: rows.filter((s) => s.status === 'reviewed').length,
         avg_total: avg(rows.map((s) => s.final_total).filter((x): x is number => x !== null)),
         criteria: perCriterion,
-        people: [...people].map(([uid, v]) => ({ user_id: uid || null, name: uid ? (db.get<{ name: string }>('SELECT name FROM users WHERE id = ?', uid)?.name ?? '') : '(unbekannt)', scored: v.length, avg_total: avg(v) })).sort((a, b) => (b.avg_total ?? 0) - (a.avg_total ?? 0)),
+        people: [...people].map(([uid, v]) => ({ user_id: uid || null, name: uid ? (db.get<{ name: string }>('SELECT name FROM users WHERE id = ?', uid)?.name ?? '') : "(unknown)", scored: v.length, avg_total: avg(v) })).sort((a, b) => (b.avg_total ?? 0) - (a.avg_total ?? 0)),
       };
     });
   },

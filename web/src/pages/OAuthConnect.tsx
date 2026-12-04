@@ -12,7 +12,7 @@ import { useT } from '../i18n';
  */
 
 const LABEL: Record<string, string> = { google: 'Google', microsoft: 'Microsoft' };
-const CAL_LABEL: Record<string, string> = { google: 'Google Kalender', microsoft: 'Outlook-Kalender' };
+const CAL_LABEL: Record<string, string> = { google: "Google Calendar", microsoft: "Outlook calendar" };
 
 /** After the provider sends the browser back (?oauth=ok|error&msg=…): toast once and clean the address. */
 export function useOAuthReturn(onOk?: () => void) {
@@ -47,7 +47,7 @@ export function OAuthApps() {
   const set = (p: string, patch: any) => setF({ ...f, [p]: { ...f[p], ...patch } });
   const save = async () => {
     const body = { google: { ...f.google, client_secret: f.google.client_secret || undefined }, microsoft: { ...f.microsoft, client_secret: f.microsoft.client_secret || undefined } };
-    const r = await act(() => api.put('/api/agency/oauth', body), 'Gespeichert');
+    const r = await act(() => api.put('/api/agency/oauth', body), "Saved");
     if (r) s.setData(r);
   };
   const count = (p: string, purpose: string) => s.data.connections.find((c: any) => c.provider === p && c.purpose === purpose)?.n ?? 0;
@@ -55,13 +55,13 @@ export function OAuthApps() {
     s.data[p].configured ? (
       <Badge tone="green">eingerichtet{s.data[p].from_env ? ' (Umgebung)' : ''}</Badge>
     ) : (
-      <Badge>nicht eingerichtet</Badge>
+      <Badge>not set up</Badge>
     );
   return (
     <div className="card oauth-apps" data-tour="oauth-apps">
       <h2>Google & Microsoft (OAuth)</h2>
       <p className="muted small">
-        Einmal für die Agentur: Damit verbindet jeder Login seinen Google- oder Outlook-Kalender (<em>Einstellungen → Mein Konto</em>) und jeder Sub-Account sein Google-Unternehmensprofil (
+        Einmal für die Agentur: Damit verbindet jeder Login seinen Google- oder Outlook-Kalender (<em>Settings → My account</em>) und jeder Sub-Account sein Google-Unternehmensprofil (
         <em>Einstellungen → Bewertungen</em>). Anleitung: <code>docs/self-hosting.md</code>, Abschnitt „Google & Microsoft verbinden“.
       </p>
       <div className="grid2">
@@ -69,10 +69,10 @@ export function OAuthApps() {
           <h3>
             Google {status('google')} <SignupLink id="google_cloud" />
           </h3>
-          <Field label="Client-ID" hint="Google Cloud Console → APIs & Dienste → Anmeldedaten → OAuth-Client-ID (Webanwendung)">
+          <Field label="Client ID" hint="Google Cloud Console → APIs & Dienste → Anmeldedaten → OAuth-Client-ID (Webanwendung)">
             <Input value={f.google.client_id} onChange={(v) => set('google', { client_id: v })} placeholder="…apps.googleusercontent.com" />
           </Field>
-          <Field label="Clientschlüssel" hint="Wird verschlüsselt gespeichert und nie wieder angezeigt.">
+          <Field label="Clientschlüssel" hint="Stored encrypted and never shown again.">
             <Input type="password" value={f.google.client_secret} onChange={(v) => set('google', { client_secret: v })} placeholder={s.data.google.secret_set ? '•••••••• (gespeichert)' : 'GOCSPX-…'} autoComplete="new-password" />
           </Field>
           <Field label="Autorisierte Weiterleitungs-URI (bei Google eintragen)">
@@ -108,7 +108,7 @@ export function OAuthApps() {
         </div>
       </div>
       <button className="btn" onClick={save}>
-        Speichern
+        Save
       </button>
     </div>
   );

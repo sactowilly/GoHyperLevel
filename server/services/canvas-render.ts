@@ -787,7 +787,7 @@ function cardPrims(el: CanvasElement, ctx: RenderCtx): Prim[] {
 
 function framePrims(el: CanvasElement, withLabel: boolean): Prim[] {
   const out: Prim[] = [{ t: 'path', d: rectCmds(el.x, el.y, el.w, el.h, el.radius ?? 0), fill: visible(el.fill) ? el.fill : undefined, stroke: '#ced4da', sw: 1 }];
-  if (withLabel) out.push(text(el.x, el.y - 20, [ellipsize(el.name ?? 'Rahmen', Math.max(60, el.w), 14)], 14, '#868e96'));
+  if (withLabel) out.push(text(el.x, el.y - 20, [ellipsize(el.name ?? "Border", Math.max(60, el.w), 14)], 14, '#868e96'));
   return out;
 }
 

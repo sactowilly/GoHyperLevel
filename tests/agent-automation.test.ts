@@ -61,7 +61,7 @@ describe('custom agents', () => {
     expect((await t.api.post('/api/agents', { name: 'X', confirm_sensitive: false })).status).toBe(403);
     expect((await t.api.post('/api/agents', { name: 'X', visibility: 'team' })).status).toBe(403);
     // a member's private agent runs as the member, chatting with a private agent of someone else fails
-    expect((await t.api.post('/api/agent/chat', { agent_id: mine.id, message: 'Hi' })).data).toContain('Agent nicht gefunden');
+    expect((await t.api.post('/api/agent/chat', { agent_id: mine.id, message: 'Hi' })).data).toContain("Agent not found");
     await login('chef@example.com');
   });
 });

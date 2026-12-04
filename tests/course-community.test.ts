@@ -41,7 +41,7 @@ describe('discussion rules', () => {
 
   it('cleans member text', () => {
     expect(cleanText('  Hallo\r\n\r\n\r\n\r\nWelt​  ', 'x', { min: 2, max: 50 })).toBe('Hallo\n\nWelt');
-    expect(() => cleanText('a', 'Kommentar', { min: 2, max: 50 })).toThrow(/bitte etwas schreiben/);
+    expect(() => cleanText('a', 'Kommentar', { min: 2, max: 50 })).toThrow(/please write something/i);
     expect(() => cleanText('x'.repeat(51), 'Kommentar', { max: 50 })).toThrow(/höchstens 50/);
     expect(cleanText('<b>fett</b>', 'x', { max: 50 })).toBe('<b>fett</b>');
   });

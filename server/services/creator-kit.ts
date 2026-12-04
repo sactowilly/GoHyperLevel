@@ -75,7 +75,7 @@ export const stripeKeyOf = (app: App, locationId: string): string => app.service
 /** A Stripe call with the sub-account's own key; failures become readable 502s. */
 export async function stripeCall<T = any>(app: App, locationId: string, method: 'GET' | 'POST' | 'DELETE', path: string, params?: Record<string, any>, opts: { idempotencyKey?: string } = {}): Promise<T> {
   const key = stripeKeyOf(app, locationId);
-  if (!key) throw new HttpError(409, 'Stripe ist für diesen Sub-Account nicht verbunden (Einstellungen → Stripe)');
+  if (!key) throw new HttpError(409, "Stripe is not connected for this sub-account (Settings → Stripe)");
   try {
     return await stripeRequest<T>(key, method, path, params, opts);
   } catch (e) {

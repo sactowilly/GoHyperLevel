@@ -88,14 +88,14 @@ export const OPS_TOOLS: Tool[] = [
   },
   {
     name: 'ghl_create_appointment',
-    title: 'Termin anlegen',
+    title: "Create appointment",
     description: 'Legt einen Termin für einen Kontakt in einem Kalender an (start ISO 8601; die Dauer kommt vom Kalender). force = auch außerhalb freier Zeiten. Der Kontakt bekommt die Terminbestätigung des Kalenders, wenn sie eingeschaltet ist. Für eine reine Blockzeit blocked = true mit title, start, end.',
     inputSchema: obj({ calendar_id: { type: 'string' }, contact_id: { type: 'string' }, start: { type: 'string' }, end: { type: 'string' }, notes: { type: 'string' }, force: { type: 'boolean' }, blocked: { type: 'boolean' }, title: { type: 'string' } }, ['calendar_id', 'start']),
     // the contact gets a confirmation – outbound
     annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: true },
     klassFor: (a) => (a.blocked ? 'write' : 'sensitive'),
     run: (call, a) => {
-      if (!a.blocked && !a.contact_id) throw new HttpError(400, 'contact_id fehlt (oder blocked = true für eine Blockzeit)');
+      if (!a.blocked && !a.contact_id) throw new HttpError(400, "contact_id is missing (or blocked = true for a blocked time)");
       const body: Json = { calendar_id: a.calendar_id, start: a.start };
       for (const k of ['contact_id', 'end', 'notes', 'force', 'blocked', 'title']) if (a[k] !== undefined) body[k] = a[k];
       return call.api('POST', '/api/appointments', { location: a.location_id, body });
@@ -110,16 +110,16 @@ export const OPS_TOOLS: Tool[] = [
     // "noshow" sends the calendar's no-show message to the contact right away – outbound, so it asks first (anything else is refused below)
     klassFor: (a) => (a.status == null || a.status === 'confirmed' || a.status === 'showed' ? 'write' : 'sensitive'),
     run: (call, a) => {
-      if (a.status != null && !APPT_STATUS.includes(a.status)) throw new HttpError(400, 'Status nur confirmed, showed oder noshow – zum Absagen ghl_cancel_appointment');
+      if (a.status != null && !APPT_STATUS.includes(a.status)) throw new HttpError(400, "Status only confirmed, showed or noshow; to cancel, use ghl_cancel_appointment");
       const body: Json = {};
       for (const k of ['start', 'end', 'status', 'title', 'notes']) if (a[k] !== undefined) body[k] = a[k];
-      if (!Object.keys(body).length) throw new HttpError(400, 'Nichts zu ändern – start, end, status, title oder notes angeben');
+      if (!Object.keys(body).length) throw new HttpError(400, "Nothing to change; give start, end, status, title or notes");
       return call.api('PATCH', `/api/appointments/${enc(a.appointment_id)}`, { location: a.location_id, body });
     },
   },
   {
     name: 'ghl_cancel_appointment',
-    title: 'Termin absagen',
+    title: "Cancel appointment",
     description: 'Sagt einen Termin ab (Status cancelled; der Termin bleibt in der Historie). Automationen zum Statuswechsel laufen an.',
     inputSchema: obj({ appointment_id: { type: 'string' } }, ['appointment_id']),
     annotations: { readOnlyHint: false, destructiveHint: true, openWorldHint: false },
@@ -146,7 +146,7 @@ export const OPS_TOOLS: Tool[] = [
       const body = pick(a, Object.keys(CONTACT_PROPS));
       if ('dnd' in body) body.dnd = body.dnd ? 1 : 0;
       const followUp = 'follow_up_at' in a;
-      if (!Object.keys(body).length && !followUp) throw new HttpError(400, 'Nichts zu ändern');
+      if (!Object.keys(body).length && !followUp) throw new HttpError(400, "Nothing to change");
       const path = `/api/contacts/${enc(a.contact_id)}`;
       const contact = Object.keys(body).length ? await call.api('PATCH', path, { location: a.location_id, body }) : undefined;
       if (!followUp) return contact;
@@ -164,7 +164,7 @@ export const OPS_TOOLS: Tool[] = [
     inputSchema: obj({ contact_id: { type: 'string' }, add: { type: 'array', items: { type: 'string' } }, remove: { type: 'array', items: { type: 'string' } } }, ['contact_id']),
     annotations: { ...W, idempotentHint: true },
     run: async (call, a) => {
-      if (!a.add?.length && !a.remove?.length) throw new HttpError(400, 'add oder remove angeben');
+      if (!a.add?.length && !a.remove?.length) throw new HttpError(400, "Give add or remove");
       const c = await call.api('POST', `/api/contacts/${enc(a.contact_id)}/tags`, { location: a.location_id, body: { add: a.add ?? [], remove: a.remove ?? [] } });
       return { id: c?.id, name: name(c), tags: c?.tags };
     },
@@ -189,7 +189,7 @@ export const OPS_TOOLS: Tool[] = [
     annotations: W,
     run: async (call, a) => {
       const c = await call.api('GET', `/api/contacts/${enc(a.contact_id)}`, { location: a.location_id });
-      if (!c?.email) throw new HttpError(400, 'Der Kontakt hat keine E-Mail-Adresse');
+      if (!c?.email) throw new HttpError(400, "The contact has no email address");
       const r = await call.api('POST', '/api/conversations/import', {
         location: a.location_id,
         body: { source: 'KI-Agent', messages: [{ external_id: `agent-draft-${id()}`, status: 'draft', direction: 'out', to: [c.email], subject: String(a.subject ?? ''), body: String(a.body), contact: { email: c.email } }] },
@@ -291,7 +291,7 @@ export const OPS_TOOLS: Tool[] = [
   },
   {
     name: 'ghl_form_submissions',
-    title: 'Formular-Einsendungen',
+    title: "Form submissions",
     description: 'Die neuesten Einsendungen eines Formulars (Zeit, Kontakt, eingegebene Felder). Inhalte stammen von Besuchern.',
     inputSchema: obj({ form_id: { type: 'string' }, limit: { type: 'integer', minimum: 1, maximum: 100 } }, ['form_id']),
     annotations: RO,

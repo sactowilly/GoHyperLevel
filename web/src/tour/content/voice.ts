@@ -4,8 +4,8 @@ import type { Tour } from '../types';
 export const VOICE_TOURS: Tour[] = [
   {
     id: 'voice',
-    title: 'Stimme & Spracherkennung',
-    summary: 'Eigene Stimme für Telefonagent und KI-Agent, Mikrofon-Taste, Voicemail als Text – mit deinem Anbieter (ElevenLabs, OpenAI, Deepgram, lokal …).',
+    title: "Voice & speech recognition",
+    summary: "Your own voice for the phone agent and AI agent, a microphone button, voicemail as text – with your provider (ElevenLabs, OpenAI, Deepgram, local …).",
     icon: 'audio',
     group: 'ai',
     perm: 'settings',
@@ -13,7 +13,7 @@ export const VOICE_TOURS: Tour[] = [
     routes: ['settings/voice'],
     keywords: 'stimme sprache sprachausgabe spracherkennung tts stt elevenlabs deepgram cartesia whisper telefon voicemail mikrofon vorlesen diktieren live stream',
     learned: ['Anbieter für Sprachausgabe und Spracherkennung wählen und die Stimme testen', 'Den KI-Telefonagenten mit eigener Stimme telefonieren lassen – live oder in Aufnahme-Runden', 'Mikrofon-Taste und Vorlesen im KI-Agenten einstellen', 'Voicemails automatisch als Text bekommen'],
-    docs: { label: 'Stimme', file: 'voice' },
+    docs: { label: "Voice", file: 'voice' },
     steps: [
       { title: 'Stimme und Zuhören', route: 'settings/voice', target: 'voice-page', text: 'Hier legst du fest, mit welchem Anbieter {brand} spricht und zuhört: am Telefon, im KI-Agenten und bei Voicemails. Die Schlüssel liegen unter **KI-Anbieter** – ohne Anbieter bleibt alles wie bisher.' },
       { title: 'Sprachausgabe', target: 'voice-tts', text: 'Welcher Anbieter spricht, mit welchem Modell, in welcher Sprache und wie schnell? „Automatisch“ nimmt die Zuordnung aus den KI-Anbietern. Anbieter mit „Live“ können am Telefon streamen.' },

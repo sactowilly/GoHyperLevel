@@ -191,7 +191,7 @@ export function checkPlan(raw: any, brief: Brief): { plan?: Plan; errors: string
     style = brief.style ?? defaultStyle(brief.page_type, brief.goal);
   }
   if (brief.style) style = brief.style;
-  const site_name = clipText(raw.site_name, 80) || brief.business.split(/[,.–-]/)[0].trim().slice(0, 80) || 'Neue Seite';
+  const site_name = clipText(raw.site_name, 80) || brief.business.split(/[,.–-]/)[0].trim().slice(0, 80) || "New page";
   return { plan: errors.length ? undefined : { site_name, style, summary: clipText(raw.summary, 300), pages }, errors, warnings };
 }
 
@@ -258,12 +258,12 @@ export function checkPageSections(list: unknown, env: BlockEnv, where: string): 
 
 /** Ready-made commands of the builder panel (chips); free text works the same way. */
 export const SECTION_COMMANDS = [
-  { id: 'shorter', label: 'Kürzer machen', prompt: 'Mach diesen Abschnitt deutlich kürzer und prägnanter, ohne Inhalt zu erfinden.' },
-  { id: 'faq', label: 'FAQ hinzufügen', prompt: 'Füge nach diesem Abschnitt einen FAQ-Abschnitt mit 4–6 passenden Fragen und Antworten hinzu (der Abschnitt selbst bleibt unverändert).' },
-  { id: 'du', label: 'In Du-Form umschreiben', prompt: 'Schreibe alle Texte dieses Abschnitts in die Du-Form um (Inhalt und Länge bleiben).' },
-  { id: 'sie', label: 'In Sie-Form umschreiben', prompt: 'Schreibe alle Texte dieses Abschnitts in die Sie-Form um (Inhalt und Länge bleiben).' },
-  { id: 'benefits', label: 'Nutzen betonen', prompt: 'Formuliere diesen Abschnitt nutzenorientierter: was hat der Besucher davon?' },
-  { id: 'cta', label: 'Aufruf ergänzen', prompt: 'Füge nach diesem Abschnitt einen kurzen Aufruf-Abschnitt (cta) hinzu, der zum Ziel der Seite führt.' },
+  { id: 'shorter', label: "Make it shorter", prompt: 'Mach diesen Abschnitt deutlich kürzer und prägnanter, ohne Inhalt zu erfinden.' },
+  { id: 'faq', label: "Add FAQ", prompt: 'Füge nach diesem Abschnitt einen FAQ-Abschnitt mit 4–6 passenden Fragen und Antworten hinzu (der Abschnitt selbst bleibt unverändert).' },
+  { id: 'du', label: "Rewrite informally (du)", prompt: 'Schreibe alle Texte dieses Abschnitts in die Du-Form um (Inhalt und Länge bleiben).' },
+  { id: 'sie', label: "Rewrite formally (Sie)", prompt: 'Schreibe alle Texte dieses Abschnitts in die Sie-Form um (Inhalt und Länge bleiben).' },
+  { id: 'benefits', label: "Stress the benefits", prompt: 'Formuliere diesen Abschnitt nutzenorientierter: was hat der Besucher davon?' },
+  { id: 'cta', label: "Add a call to action", prompt: 'Füge nach diesem Abschnitt einen kurzen Aufruf-Abschnitt (cta) hinzu, der zum Ziel der Seite führt.' },
 ] as const;
 
 /** What the AI gets for a section command: the section (simple format, with ids) and the page around it. */

@@ -21,7 +21,7 @@ export function actorOf(app: App, ctx: Ctx): Actor {
     if (ctx.user) return { id: null, name: ctx.user.name.slice(0, 200), kind: 'bot' };
     const bearer = String(ctx.req.headers.authorization ?? '').match(/^Bearer\s+(.+)$/i)?.[1];
     const key = bearer ? app.db.get<{ name: string }>('SELECT name FROM api_keys WHERE key_hash = ?', sha256(bearer)) : undefined;
-    return { id: null, name: key ? `API: ${key.name}`.slice(0, 200) : 'KI-App', kind: 'bot' };
+    return { id: null, name: key ? `API: ${key.name}`.slice(0, 200) : "AI app", kind: 'bot' };
   }
   if (via === 'agent') return { id: ctx.user.id, name: ctx.user.name.slice(0, 200), kind: 'agent' };
   if (via === 'mcp') return { id: ctx.user.id, name: `${ctx.user.name} (KI-App)`.slice(0, 200), kind: 'agent' };

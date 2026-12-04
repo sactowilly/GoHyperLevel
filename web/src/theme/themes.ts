@@ -68,14 +68,14 @@ export const THEMES: Record<ThemeId, ThemeDef> = {
   },
   wald: {
     id: 'wald',
-    name: 'Wald',
+    name: "Forest",
     blurb: 'Tiefes Grün, natürlich und konzentriert.',
     light: m('#eef3ee', '#fcfefc', '#14231a', '#4d6455', '#d3e0d5', '#14352a', '#cfe3d6', '#1f7a4d'),
     dark: m('#0d1612', '#14211b', '#e0efe5', '#96b3a2', '#223a2d', '#09110d', '#bcd5c4', '#3fae78'),
   },
   ozean: {
     id: 'ozean',
-    name: 'Ozean',
+    name: "Ocean",
     blurb: 'Petrol und Türkis, frisch und weit.',
     light: m('#eef6f8', '#ffffff', '#12262d', '#4a6570', '#d3e4ea', '#0f3d4c', '#cde6ee', '#0e7c92'),
     dark: m('#0a1a1f', '#112830', '#dff0f5', '#8fb3bf', '#1f3d47', '#07131a', '#b9d9e3', '#22b8d1'),
@@ -152,7 +152,7 @@ export const THEMES: Record<ThemeId, ThemeDef> = {
   },
   pastell: {
     id: 'pastell',
-    name: 'Pastell',
+    name: "Pastel",
     blurb: 'Zarte Flieder- und Mintschleier; nachts ein gedämpftes Dunkelviolett.',
     light: m('#f6f4fb', '#ffffff', '#2f2d3d', '#64617a', '#e7e3f3', '#e9e4f7', '#3a3752', '#6a5acd'),
     dark: m('#1c1b26', '#262434', '#ece9f7', '#b1acc9', '#3a3750', '#15141d', '#d3cfe6', '#a99cf0'),

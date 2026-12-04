@@ -107,7 +107,7 @@ export function nextOccurrence(rule: Recurrence, from: string): string | null {
   return next;
 }
 
-const WEEKDAYS = ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'];
+const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 
 /** "Alle 2 Wochen (Mo, Do)" – for the task card. */
 export function describeRecurrence(rule: Recurrence | null | undefined): string {
@@ -116,21 +116,21 @@ export function describeRecurrence(rule: Recurrence | null | undefined): string 
   let s: string;
   switch (rule.freq) {
     case 'daily':
-      s = n === 1 ? 'Täglich' : `Alle ${n} Tage`;
+      s = n === 1 ? "Daily" : `Alle ${n} Tage`;
       break;
     case 'weekly':
-      s = n === 1 ? 'Wöchentlich' : `Alle ${n} Wochen`;
+      s = n === 1 ? "Weekly" : `Alle ${n} Wochen`;
       if (rule.weekdays?.length) s += ` (${rule.weekdays.map((w) => WEEKDAYS[w]).join(', ')})`;
       break;
     case 'monthly':
-      s = n === 1 ? 'Monatlich' : `Alle ${n} Monate`;
+      s = n === 1 ? "Monthly" : `Alle ${n} Monate`;
       if (rule.day_of_month) s += ` am ${rule.day_of_month}.`;
       break;
     case 'yearly':
-      s = n === 1 ? 'Jährlich' : `Alle ${n} Jahre`;
+      s = n === 1 ? "Yearly" : `Alle ${n} Jahre`;
       break;
   }
-  if (rule.mode === 'completion') s += ', ab Erledigung';
+  if (rule.mode === 'completion') s += ", from completion";
   if (rule.end.type === 'count') s += `, ${rule.end.count}×`;
   if (rule.end.type === 'date') s += `, bis ${rule.end.date.split('-').reverse().join('.')}`;
   return s;

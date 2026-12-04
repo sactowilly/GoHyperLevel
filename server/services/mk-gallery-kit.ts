@@ -236,7 +236,7 @@ export const letter = (t: Theme, text: string, o: { tone?: Tone; padY?: number }
 export const social = (t: Theme, tn: Tone = 'plain'): Section => sec(t, tn, [[newBlock('divider', { color: t.line }, { paddingY: 8 }), newBlock('social', { variant: 'text', items: [{ network: 'website', url: 'https://example.com' }, { network: 'instagram', url: 'https://instagram.com/' }, { network: 'linkedin', url: 'https://linkedin.com/' }] }, { align: 'center', paddingY: 8, fontSize: 14 })]], { padY: 6 });
 
 /** Footer with company, address and unsubscribe link (required for campaigns). */
-export const foot = (t: Theme, text = 'Du erhältst diese E-Mail, weil du dich bei uns angemeldet hast.'): Section =>
+export const foot = (t: Theme, text = "You are receiving this email because you signed up with us."): Section =>
   sec(t, 'plain', [[newBlock('footer', { company: '{{location.name}}', address: '{{location.address}}', text }, { align: 'center', color: t.muted, fontSize: 12, paddingY: 22 })]], { padY: 0 });
 
 /** The design: settings from the theme and the sections in order. */

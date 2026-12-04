@@ -75,7 +75,7 @@ export function saveProgress(tourId: string, step: number, total: number, opts: 
   pending.set(tourId, { body, timer: setTimeout(() => (pending.delete(tourId), void send(tourId, body)), 350) });
 }
 
-/** The running tour was closed (✕, Esc, „Später“). */
+/** The running tour was closed with the dismiss button, Escape, or the skip action. */
 export function clearActive() {
   if (state?.active) {
     state = { ...state, active: null };

@@ -7,20 +7,20 @@ import { Badge, Check, CodeBox, Field, Input, Select, Spinner, TagInput, act, co
 
 const TARGETS: [string, string][] = [
   ['email', 'E-Mail'],
-  ['phone', 'Telefon'],
-  ['first_name', 'Vorname'],
-  ['last_name', 'Nachname'],
+  ['phone', "Phone"],
+  ['first_name', "First name"],
+  ['last_name', "Last name"],
   ['name', 'Name (wird geteilt)'],
-  ['company', 'Firma'],
-  ['address', 'Adresse'],
+  ['company', "Company"],
+  ['address', "Address"],
   ['city', 'Ort'],
-  ['postal_code', 'PLZ'],
-  ['country', 'Land'],
+  ['postal_code', "Postcode"],
+  ['country', "Country"],
   ['website', 'Website'],
-  ['source', 'Quelle'],
-  ['date_of_birth', 'Geburtstag'],
+  ['source', "Source"],
+  ['date_of_birth', "Birthday"],
   ['tags', 'Tags'],
-  ['dnd', 'Nicht stören'],
+  ['dnd', "Do not disturb"],
 ];
 
 /** Suggests a target for a payload path from its last segment. */
@@ -71,7 +71,7 @@ export function InboundWebhookTrigger({ workflowId }: { workflowId: string }) {
   const cap = c.captures[Math.min(capture, c.captures.length - 1)];
   const fields: { path: string; sample: string }[] = cap?.fields ?? [];
   const targets: [string, string][] = [...TARGETS, ...c.custom_fields.map((f: any) => [`custom.${f.key}`, `Eigenes Feld: ${f.label}`] as [string, string])];
-  const save = async (patch: any, ok = 'Gespeichert') => {
+  const save = async (patch: any, ok = "Saved") => {
     const r = await act(() => api.put(`/api/inbound-webhooks/${workflowId}`, patch), ok);
     if (r) cfg.setData(r);
     return r;
@@ -89,9 +89,9 @@ export function InboundWebhookTrigger({ workflowId }: { workflowId: string }) {
       </Field>
       <div className="row inbound-meta">
         <span className="muted small">
-          {c.hits ? `${c.hits} ${c.hits === 1 ? 'Aufruf' : 'Aufrufe'} · zuletzt ${dt(c.last_at)}: ${c.last_status}` : 'Noch nicht aufgerufen'}
+          {c.hits ? `${c.hits} ${c.hits === 1 ? "Call to action" : 'Aufrufe'} · zuletzt ${dt(c.last_at)}: ${c.last_status}` : 'Noch nicht aufgerufen'}
         </span>
-        <button className="btn small ghost" onClick={() => confirmAsk('Neue URL erzeugen? Die alte funktioniert dann nicht mehr.') && act(() => api.post(`/api/inbound-webhooks/${workflowId}/rotate`, {}), 'Neue URL').then((r) => r && cfg.setData(r))}>
+        <button className="btn small ghost" onClick={() => confirmAsk("Generate a new URL? The old one then stops working.") && act(() => api.post(`/api/inbound-webhooks/${workflowId}/rotate`, {}), 'Neue URL').then((r) => r && cfg.setData(r))}>
           Neue URL
         </button>
       </div>
@@ -165,7 +165,7 @@ export function InboundWebhookTrigger({ workflowId }: { workflowId: string }) {
             disabled={!c.captures.length}
             onClick={async () => setPreview(await act(() => api.post(`/api/inbound-webhooks/${workflowId}/preview`, { capture_id: cap?.id, mapping: mapping.filter((m) => m.from && m.to) })))}
           >
-            Vorschau
+            Preview
           </button>
         </div>
         {preview && (
@@ -199,7 +199,7 @@ export function InboundWebhookTrigger({ workflowId }: { workflowId: string }) {
           </>
         )}
         <p className="muted small">
-          Header <code>X-Signature-256: sha256=&lt;HMAC-SHA256 des Rohtexts als Hex&gt;</code> (auch <code>X-Hub-Signature-256</code> oder <code>X-Pghl-Hmac</code>).
+          Header <code>X-Signature-256: sha256=&lt;HMAC-SHA256 des Rohtexts als Hex&gt;</code> (auch <code>X-Hub-Signature-256</code> or <code>X-Pghl-Hmac</code>).
         </p>
         <div className="row" style={{ gap: 6 }}>
           <button className="btn small secondary" onClick={() => act(() => api.post(`/api/inbound-webhooks/${workflowId}/secret`, {}), 'Secret erzeugt').then((r) => r && (setSecret(r.secret), cfg.setData(r)))}>

@@ -9,9 +9,9 @@ import { Empty, Input, Select, Spinner, act, confirmAsk, useLoad } from '../ui';
 
 const KIND: Record<string, [IconName, string]> = {
   artifact: ['artifact', 'Artefakt'],
-  report: ['doc', 'Bericht'],
-  doc: ['doc', 'Dokument'],
-  session: ['claude', 'Claude-Sitzung'],
+  report: ['doc', "Report"],
+  doc: ['doc', "Document"],
+  session: ['claude', "Claude session"],
   link: ['link', 'Link'],
 };
 
@@ -27,7 +27,7 @@ function DocRow({ d, actions }: { d: any; actions?: React.ReactNode }) {
   // Codex tasks are sessions too, with their own icon.
   const codex = d.source === 'Codex' || /chatgpt\.com\/codex/.test(d.url);
   const icon: IconName = codex ? 'codex' : kindIcon;
-  const label = codex && d.kind === 'session' ? 'Codex-Aufgabe' : kindLabel;
+  const label = codex && d.kind === 'session' ? "Codex task" : kindLabel;
   return (
     <div className="doc-row">
       <Icon name={icon} size={17} />
@@ -73,10 +73,10 @@ export function ProjectDocs() {
               actions={
                 edit && (
                   <span className="doc-actions">
-                    <button className="icon-btn" title={d.pinned ? 'Nicht mehr anheften' : 'Anheften'} onClick={async () => (await act(() => api.patch(`/api/docs/${d.id}`, { pinned: !d.pinned }))) && docs.reload()}>
+                    <button className="icon-btn" title={d.pinned ? 'Nicht mehr anheften' : "Pin"} onClick={async () => (await act(() => api.patch(`/api/docs/${d.id}`, { pinned: !d.pinned }))) && docs.reload()}>
                       <Icon name="pin" size={14} />
                     </button>
-                    <button className="icon-btn" title="Entfernen" onClick={async () => confirmAsk(`„${d.title}“ aus dem Projekt entfernen?`) && (await act(() => api.del(`/api/docs/${d.id}`))) && docs.reload()}>
+                    <button className="icon-btn" title="Remove" onClick={async () => confirmAsk(`„${d.title}“ aus dem Projekt entfernen?`) && (await act(() => api.del(`/api/docs/${d.id}`))) && docs.reload()}>
                       <Icon name="trash" size={14} />
                     </button>
                   </span>
@@ -90,7 +90,7 @@ export function ProjectDocs() {
       )}
       {edit && (
         <div className="list-row" style={{ gridTemplateColumns: 'minmax(0,1fr) minmax(0,1.3fr) auto', marginTop: 10 }}>
-          <Input value={add.title} onChange={(title) => setAdd({ ...add, title })} placeholder="Titel" />
+          <Input value={add.title} onChange={(title) => setAdd({ ...add, title })} placeholder="Title" />
           <Input value={add.url} onChange={(url) => setAdd({ ...add, url })} placeholder="Link (claude.ai, chatgpt.com …)" />
           <button className="btn small secondary" disabled={!add.url} onClick={async () => (await act(() => api.post('/api/docs', { ...add, kind: kindOfUrl(add.url) }), 'Abgelegt')) && (setAdd({ title: '', url: '' }), docs.reload())}>
             + Ablegen
@@ -124,7 +124,7 @@ export function AgencyDocs() {
           <Input value={q} onChange={setQ} placeholder="Titel, Projekt…" />
         </div>
         <div style={{ width: 260 }}>
-          <Select value={loc} onChange={setLoc} placeholder="Alle Projekte" options={options} />
+          <Select value={loc} onChange={setLoc} placeholder="All projects" options={options} />
         </div>
       </div>
       {inbox.length > 0 && !loc && (

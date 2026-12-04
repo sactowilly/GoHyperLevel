@@ -152,7 +152,7 @@ function cleanSection(s: any, count: { n: number }): Record<string, any> {
 
 function cleanBlock(b: any, count: { n: number }, inColumn: boolean): Record<string, any> | null {
   if (!b || typeof b !== 'object') return null;
-  if (++count.n > MAX_NODES) throw bad(`Die Seite hat zu viele Blöcke (höchstens ${MAX_NODES})`);
+  if (++count.n > MAX_NODES) throw bad(`The page has too many blocks (at most ${MAX_NODES})`);
   if (b.type === 'section') return inColumn ? null : cleanSection(b, count);
   const out: Record<string, any> = { ...b, id: str(b.id, 40) || newId(8), type: str(b.type, 40) || 'text' };
   cleanCommon(b, out);
@@ -161,10 +161,10 @@ function cleanBlock(b: any, count: { n: number }, inColumn: boolean): Record<str
 
 /** Validates and normalises what the editor (or the API) sends as a page's blocks. */
 export function cleanBlocks(input: unknown): Block[] {
-  if (!Array.isArray(input)) throw bad('Blöcke fehlen');
+  if (!Array.isArray(input)) throw bad("Blocks are missing");
   const count = { n: 0 };
   const out = input.slice(0, 200).map((b) => cleanBlock(b, count, false)).filter(Boolean) as Block[];
-  if (JSON.stringify(out).length > 1_500_000) throw bad('Die Seite ist zu groß');
+  if (JSON.stringify(out).length > 1_500_000) throw bad("The page is too large");
   return out;
 }
 

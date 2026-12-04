@@ -41,7 +41,7 @@ function ConnectorCard({ def, onChange }: { def: Json; onChange: () => void }) {
   useEffect(() => setValues(def.values), [def]);
   const dirty = JSON.stringify(values) !== JSON.stringify(def.values);
   const tone = !def.configured ? 'gray' : def.last_ok === false ? 'red' : def.last_ok ? 'green' : 'blue';
-  const label = !def.configured ? 'nicht eingerichtet' : def.last_ok === false ? 'Test fehlgeschlagen' : def.last_ok ? 'verbunden' : 'gespeichert';
+  const label = !def.configured ? "not set up" : def.last_ok === false ? 'Test fehlgeschlagen' : def.last_ok ? 'verbunden' : 'gespeichert';
   return (
     <div className="card cx-conn-card" data-tour={`connector-${def.key}`}>
       <div className="cx-tk-head">
@@ -67,8 +67,8 @@ function ConnectorCard({ def, onChange }: { def: Json; onChange: () => void }) {
         </Field>
       ))}
       <div className="row" style={{ gap: 6 }}>
-        <button className="btn small" disabled={!dirty || busy} onClick={async () => (await act(() => api.put(`/api/connectors/${def.key}`, { values }), 'Gespeichert')) && onChange()}>
-          Speichern
+        <button className="btn small" disabled={!dirty || busy} onClick={async () => (await act(() => api.put(`/api/connectors/${def.key}`, { values }), "Saved")) && onChange()}>
+          Save
         </button>
         {def.configured && def.can_test && (
           <button
@@ -85,8 +85,8 @@ function ConnectorCard({ def, onChange }: { def: Json; onChange: () => void }) {
           </button>
         )}
         {def.configured && (
-          <button className="btn small ghost" onClick={async () => confirmAsk(`${def.name} entfernen? Workflow-Schritte damit schlagen dann fehl.`) && (await act(() => api.del(`/api/connectors/${def.key}`), 'Entfernt')) && onChange()}>
-            Entfernen
+          <button className="btn small ghost" onClick={async () => confirmAsk(`${def.name} entfernen? Workflow-Schritte damit schlagen dann fehl.`) && (await act(() => api.del(`/api/connectors/${def.key}`), "Removed")) && onChange()}>
+            Remove
           </button>
         )}
       </div>
@@ -128,7 +128,7 @@ function SheetsPanel({ def }: { def: Json }) {
           <strong>{def.name}</strong>
           <span className="muted small">{def.category} <SignupLink id="google_workspace" /></span>
         </div>
-        {v.connected ? <Badge tone="green">verbunden</Badge> : v.oauth_ready ? <Badge tone="blue">bereit</Badge> : <Badge>OAuth-App fehlt</Badge>}
+        {v.connected ? <Badge tone="green">connected</Badge> : v.oauth_ready ? <Badge tone="blue">ready</Badge> : <Badge>OAuth-App fehlt</Badge>}
       </div>
       <p className="small">{def.description}</p>
       {!v.oauth_ready ? (
@@ -148,15 +148,15 @@ function SheetsPanel({ def }: { def: Json }) {
               if (r?.url) location.href = r.url;
             }}
           >
-            Mit Google verbinden
+            Connect with Google
           </button>
         </>
       ) : (
         <>
           <p className="small">
             Konto: <strong>{v.account_email || 'Google'}</strong>{' '}
-            <button className="btn small ghost" onClick={async () => confirmAsk('Google Sheets trennen?') && (await act(() => api.del('/api/sheets'), 'Getrennt')) && s.reload()}>
-              Trennen
+            <button className="btn small ghost" onClick={async () => confirmAsk('Google Sheets trennen?') && (await act(() => api.del('/api/sheets'), "Disconnected")) && s.reload()}>
+              Disconnect
             </button>
           </p>
           <h4 className="integ-h">Exportieren</h4>
@@ -179,7 +179,7 @@ function SheetsPanel({ def }: { def: Json }) {
               </a>
             </p>
           )}
-          <h4 className="integ-h">Importieren</h4>
+          <h4 className="integ-h">Import</h4>
           <Field label="Tabelle (Link oder ID)" hint="Erste Zeile = Spaltennamen: E-Mail, Vorname, Nachname, Telefon, Firma, Tags oder Namen eigener Felder.">
             <Input value={src} onChange={(x) => (setSrc(x), setDry(null))} placeholder="https://docs.google.com/spreadsheets/d/…" />
           </Field>
@@ -196,8 +196,8 @@ function SheetsPanel({ def }: { def: Json }) {
             <button className="btn small secondary" disabled={!src || !!busy} onClick={async () => setDry((await run('dry', () => api.post('/api/sheets/import', { spreadsheet: src, sheet, dry_run: true }))) ?? null)}>
               Probelauf
             </button>
-            <button className="btn small" disabled={!src || !!busy} onClick={async () => (await run('import', () => api.post('/api/sheets/import', { spreadsheet: src, sheet, tag: importTag, trigger_workflows: runWf }), 'Importiert')) && (setDry(null), s.reload())}>
-              Importieren
+            <button className="btn small" disabled={!src || !!busy} onClick={async () => (await run('import', () => api.post('/api/sheets/import', { spreadsheet: src, sheet, tag: importTag, trigger_workflows: runWf }), "Imported")) && (setDry(null), s.reload())}>
+              Import
             </button>
           </div>
           {dry && (

@@ -45,19 +45,19 @@ type Caller = Parameters<Tool['run']>[0];
 /** Agency callers need a sub-account for the route; calculations do not depend on it, so the first project will do. */
 async function anyLocation(call: Caller, loc?: string) {
   if (!call.agency) {
-    if (loc && loc !== call.locationId) throw new HttpError(403, 'Dieser Schlüssel gilt nur für einen Sub-Account');
+    if (loc && loc !== call.locationId) throw new HttpError(403, "This key only applies to one sub-account");
     return undefined;
   }
   if (loc) return loc;
   const list: any[] = await call.api('GET', '/api/agency/projects');
-  if (!list.length) throw new HttpError(400, 'Kein Sub-Account vorhanden');
+  if (!list.length) throw new HttpError(400, "No sub-account available");
   return list[0].id as string;
 }
 
 export const CALC_TOOLS: Tool[] = [
   {
     name: 'ghl_calc_run',
-    title: 'Gewinnrechner: Was bleibt übrig?',
+    title: "Profit calculator: what is left over?",
     description: `Gewinnrechner: rechnet, was bei einem Preismodell und einer Kundenzahl nach Umsatzsteuer, Zahlungsgebühren, variablen Kosten, Fixkosten, CAC und Steuern (Einzelunternehmen: ESt § 32a, Soli, Gewerbesteuer; GmbH: KSt) übrig bleibt. Antwort: Kernaussage (headline), Warnungen, Fokus (Zahlen pro Monat/Jahr, Wasserfall, Kundenwert LTV/CAC, Amortisation, Break-even, Prognose 12/24/36 Monate, wichtigste Hebel) und eine Matrix Kunden × Preisvarianten für EINE Kennzahl (metric). ${HINT} ${PRESET_DOC} ${INPUT_DOC}`,
     inputSchema: obj(
       {

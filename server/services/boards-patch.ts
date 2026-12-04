@@ -80,7 +80,7 @@ const relPlacement = (rel: 'beside' | 'below' | 'above', id: string): Placement 
 
 const fmtValue = (f: ConfigField, v: unknown): string => {
   if (v === null || v === undefined || v === '') return '–';
-  if (f.type === 'bool') return v ? 'Ja' : 'Nein';
+  if (f.type === 'bool') return v ? "Yes" : "No";
   if (f.type === 'select' && f.options) return f.options.find(([k]) => k === v)?.[1] ?? String(v);
   if (f.type === 'number') return new Intl.NumberFormat('de-DE').format(Number(v));
   if (f.type === 'multi' && Array.isArray(v)) return v.join(', ') || '–';
@@ -118,7 +118,7 @@ export function applyPatch(state: BoardState, rawOps: unknown, p: PatchEnv): Pat
     if (r === 'high' || (r === 'normal' && risk === 'low')) risk = r;
   };
   const fail = (i: number, msg: string) => {
-    if (errors.length < 12) errors.push(`Schritt ${i + 1}: ${msg}`);
+    if (errors.length < 12) errors.push(`Step ${i + 1}: ${msg}`);
   };
 
   const result = (ok: boolean): PatchResult => ({ ok, errors, state: after, ops: accepted, changes, risk, summary: summarize(changes), touched: [...touched], created });

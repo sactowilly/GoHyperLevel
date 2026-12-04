@@ -26,13 +26,13 @@ export function checkUrl(raw: string, allow = false): URL {
   try {
     u = new URL(raw);
   } catch {
-    throw new ProviderError('Ungültige Adresse');
+    throw new ProviderError("Invalid address");
   }
-  if (u.protocol !== 'https:' && u.protocol !== 'http:') throw new ProviderError('Nur http(s)-Adressen');
+  if (u.protocol !== 'https:' && u.protocol !== 'http:') throw new ProviderError("Only http(s) addresses");
   if (u.username || u.password) throw new ProviderError('Adressen mit Zugangsdaten sind nicht erlaubt');
   if (allow || allowPrivate()) return u;
   const host = u.hostname.replace(/^\[|\]$/g, '').toLowerCase();
-  if (isIP(host) ? isPrivateIp(host) : BLOCKED_NAMES.test(host) || !host.includes('.')) throw new ProviderError('Ziel liegt in einem internen Netz und ist gesperrt');
+  if (isIP(host) ? isPrivateIp(host) : BLOCKED_NAMES.test(host) || !host.includes('.')) throw new ProviderError("The target is on an internal network and is blocked");
   return u;
 }
 
@@ -41,7 +41,7 @@ function guardedLookup(hostname: string, options: any, cb: (err: NodeJS.ErrnoExc
     if (err) return cb(err, '');
     const list = (addresses as unknown as LookupAddress[]) ?? [];
     if (!allow && !allowPrivate() && list.some((a) => isPrivateIp(a.address))) {
-      const e: NodeJS.ErrnoException = new Error('Ziel liegt in einem internen Netz und ist gesperrt');
+      const e: NodeJS.ErrnoException = new Error("The target is on an internal network and is blocked");
       e.code = 'EPRIVATE';
       return cb(e, '');
     }
@@ -185,7 +185,7 @@ export function ensureOk(r: GmResponse, what: string): GmResponse {
 }
 
 /** POST/GET JSON helper. */
-export async function jsonCall(fetch: (url: string, init?: GmRequest) => Promise<GmResponse>, method: string, url: string, headers: Record<string, string>, body?: unknown, timeoutMs = 60_000, what = 'Anbieter'): Promise<any> {
+export async function jsonCall(fetch: (url: string, init?: GmRequest) => Promise<GmResponse>, method: string, url: string, headers: Record<string, string>, body?: unknown, timeoutMs = 60_000, what = "Provider"): Promise<any> {
   const r = await fetch(url, { method, headers: { accept: 'application/json', ...(body !== undefined ? { 'content-type': 'application/json' } : {}), ...headers }, body: body !== undefined ? JSON.stringify(body) : undefined, timeoutMs });
   ensureOk(r, what);
   const j = r.json();

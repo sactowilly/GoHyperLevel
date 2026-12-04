@@ -33,7 +33,7 @@ export const siteA11yModule: Module = {
 
     const funnelOr404 = (ctx: Ctx, fid = ctx.params.id) => {
       const f = parseJson(db.get('SELECT * FROM funnels WHERE id = ? AND location_id = ?', fid, ctx.locationId), ['settings']);
-      if (!f) throw notFound('Website nicht gefunden');
+      if (!f) throw notFound("Website not found");
       return f;
     };
 
@@ -101,7 +101,7 @@ export const siteA11yModule: Module = {
     /** The editor's check of a draft: blocks, page layout and site settings that are not saved yet. */
     router.post('/api/funnel-pages/:id/a11y', 'location', (ctx) => {
       const p = parseJson(db.get('SELECT * FROM funnel_pages WHERE id = ? AND location_id = ?', ctx.params.id, ctx.locationId), ['blocks', 'seo', 'layout']);
-      if (!p) throw notFound('Seite nicht gefunden');
+      if (!p) throw notFound("Page not found");
       const f = funnelOr404(ctx, p.funnel_id);
       const draft = ctx.body?.settings && typeof ctx.body.settings === 'object' ? { ...f, settings: { ...f.settings, ...cleanSiteSettings(ctx.body.settings, f.settings) } } : f;
       const layout = ctx.body?.layout && typeof ctx.body.layout === 'object' ? cleanPageLayout(ctx.body.layout, p.layout) : p.layout;
@@ -113,7 +113,7 @@ export const siteA11yModule: Module = {
 
     // --- the statement -----------------------------------------------------------------------------------------------------------
     router.post('/api/funnels/:id/a11y/statement', 'location', (ctx) => {
-      if (ctx.scope === 'read') throw new HttpError(403, 'Dieser Schlüssel darf nur lesen');
+      if (ctx.scope === 'read') throw new HttpError(403, "This key is read-only");
       const f = funnelOr404(ctx);
       const r = report(ctx, f);
       const profile = app.services.legalTexts?.profile?.(ctx.locationId) as { company: string; email: string; phone: string; street: string; zip: string; city: string; website: string } | undefined;
@@ -137,7 +137,7 @@ export const siteA11yModule: Module = {
         if (page) db.update('funnel_pages', page.id, { blocks, updated_at: now() });
         else {
           const pos = db.get<{ n: number }>('SELECT COALESCE(MAX(position), -1) + 1 AS n FROM funnel_pages WHERE funnel_id = ?', f.id)!.n;
-          const row = { id: id(), location_id: ctx.locationId, funnel_id: f.id, name: 'Barrierefreiheit', slug: 'barrierefreiheit', position: pos, blocks, seo: { title: doc.title }, layout: {}, created_at: now(), updated_at: now() };
+          const row = { id: id(), location_id: ctx.locationId, funnel_id: f.id, name: "Accessibility", slug: 'barrierefreiheit', position: pos, blocks, seo: { title: doc.title }, layout: {}, created_at: now(), updated_at: now() };
           db.insert('funnel_pages', row);
           out.page = { id: row.id, url: pageUrl(app, f, row) };
         }
@@ -153,7 +153,7 @@ export const siteA11yModule: Module = {
         name: 'ghl_site_a11y_check',
         title: 'Barrierefreiheits-Prüfung (BFSG)',
         description: 'Prüft die Seiten einer Website/eines Funnels automatisch auf Barrierefreiheit (Alternativtexte, Überschriften, Formular-Labels, Link-/Button-Namen, Kontraste, Sprache, Fokus) und liefert je Befund Hinweis und Block. Das ist eine Hilfe, kein Zertifikat – manuelle Prüfungen stehen unter `manual`.',
-        inputSchema: { type: 'object', properties: { location_id: { type: 'string', description: 'Sub-Account/Projekt-ID' }, funnel_id: { type: 'string', description: 'Website/Funnel-ID (aus GET /api/funnels)' }, page_id: { type: 'string', description: 'nur eine Seite' } }, required: ['location_id', 'funnel_id'], additionalProperties: false },
+        inputSchema: { type: 'object', properties: { location_id: { type: 'string', description: 'Sub-Account/Projekt-ID' }, funnel_id: { type: 'string', description: 'Website/Funnel-ID (aus GET /api/funnels)' }, page_id: { type: 'string', description: "only one page" } }, required: ['location_id', 'funnel_id'], additionalProperties: false },
         annotations: { readOnlyHint: true, openWorldHint: false },
         run: (call, a) => call.api('GET', `/api/funnels/${encodeURIComponent(a.funnel_id)}/a11y${a.page_id ? `?page=${encodeURIComponent(a.page_id)}` : ''}`, { location: a.location_id }),
       },

@@ -241,7 +241,7 @@ export function Grid({ widgets, bp, width, edit, limits, titleOf, onCommit, rend
         onBlur={() => dragRef.current?.kb && dragRef.current.id === w.id && set(null)}
         aria-label={`${titleOf(w)} verschieben: Leertaste zum Aufnehmen, dann Pfeiltasten (Umschalt = Größe), Leertaste zum Ablegen`}
         aria-pressed={lifted}
-        title="Ziehen zum Verschieben"
+        title="Drag to move"
       >
         <Icon name="grip" size={16} />
       </button>

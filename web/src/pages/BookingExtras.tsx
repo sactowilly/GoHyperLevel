@@ -11,7 +11,7 @@ type Windows = [string, string][];
 export function LimitsEditor({ s, setS }: { s: any; setS: SetS }) {
   return (
     <div className="qw-box" data-tour="calendar-limits">
-      <h3>Buchungslimits</h3>
+      <h3>Booking limits</h3>
       <p className="muted small">Ist das Limit erreicht, verschwindet der Tag (oder die ganze Woche) von der Buchungsseite – abgesagte Termine zählen nicht. 0 = unbegrenzt. Gilt für Einzeltermine; Team-Typen richten sich nach den Zeiten ihrer Mitglieder.</p>
       <div className="grid2">
         <Field label="Höchstens … Buchungen pro Tag">
@@ -66,7 +66,7 @@ export function OverridesEditor({ s, setS }: { s: any; setS: SetS }) {
         );
       })}
       <div className="row" style={{ alignItems: 'center', gap: 8, marginTop: 8 }}>
-        <input type="date" value={day} min={today} aria-label="Datum" onChange={(e) => setDay(e.target.value)} />
+        <input type="date" value={day} min={today} aria-label="Date" onChange={(e) => setDay(e.target.value)} />
         <button type="button" className="btn small secondary" disabled={!day || day < today || !!ov[day]} onClick={() => (set({ ...ov, [day]: [] }), setDay(''))}>
           + Tag hinzufügen
         </button>
@@ -91,7 +91,7 @@ export function RemindersEditor({ s, setS }: { s: any; setS: SetS }) {
         {!smsReady && (
           <>
             {' '}
-            Kein SMS-Anbieter eingerichtet – SMS werden erst gesendet, wenn er unter <Link to="settings/channels">Einstellungen</Link> verbunden ist.
+            Kein SMS-Anbieter eingerichtet – SMS werden erst gesendet, wenn er unter <Link to="settings/channels">Settings</Link> verbunden ist.
           </>
         )}
       </p>
@@ -103,7 +103,7 @@ export function RemindersEditor({ s, setS }: { s: any; setS: SetS }) {
           </span>
           <Check checked={!!r.email} onChange={(v) => set(list.map((x, j) => (j === i ? { ...x, email: v } : x)))} label="E-Mail" />
           <Check checked={!!r.sms} onChange={(v) => set(list.map((x, j) => (j === i ? { ...x, sms: v } : x)))} label={smsReady ? 'SMS' : 'SMS (kein Anbieter)'} />
-          <button type="button" className="icon-btn" aria-label="Erinnerung entfernen" onClick={() => set(list.filter((_, j) => j !== i))}>
+          <button type="button" className="icon-btn" aria-label="Remove reminder" onClick={() => set(list.filter((_, j) => j !== i))}>
             ✕
           </button>
         </div>
@@ -139,7 +139,7 @@ const AFTER = {
     sms: 'Danke für den Termin „{{calendar.name}}“ am {{appointment.start_text}}. Bei Fragen melde dich gern. {{location.name}}',
   },
   noshow: {
-    title: 'Nicht erschienen',
+    title: "No-show",
     hint: 'Geht sofort raus, wenn du einen Termin auf „nicht erschienen“ setzt – einmal je Termin, mit dem Link für eine neue Buchung ({{appointment.booking_url}}). „Nicht stören“ wird beachtet.',
     subject: 'Schade, wir haben dich vermisst',
     body: 'Hallo {{contact.first_name|du}},\n\nbei deinem Termin „{{calendar.name}}“ am {{appointment.start_text}} haben wir dich leider nicht erreicht. Hier kannst du einen neuen Termin buchen: {{appointment.booking_url}}\n\n{{location.name}}',

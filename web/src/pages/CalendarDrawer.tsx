@@ -14,19 +14,19 @@ import '../areas/easy-core.css';
 export const STATUS: Record<string, [string, 'blue' | 'green' | 'yellow' | 'red' | 'gray']> = {
   confirmed: ['bestätigt', 'blue'],
   showed: ['erschienen', 'green'],
-  noshow: ['nicht erschienen', 'yellow'],
+  noshow: ["no-show", 'yellow'],
   cancelled: ['abgesagt', 'red'],
   blocked: ['blockiert', 'gray'],
 };
 export const ISSUE_KIND: Record<Issue['kind'], string> = {
-  appointment: 'Überschneidet sich mit einem anderen Termin',
-  blocked: 'Liegt in einer blockierten Zeit',
-  buffer: 'Zu nah an einem anderen Termin (Puffer)',
-  person: 'Die Person hat zu der Zeit einen anderen Termin',
-  busy: 'Im verbundenen Kalender belegt (Google/Outlook/iCal)',
-  hours: 'Außerhalb der Buchungszeiten',
-  limit: 'Tages- oder Wochenlimit erreicht',
-  absence: 'Die Person ist abwesend',
+  appointment: "Overlaps another appointment",
+  blocked: "Falls in a blocked time",
+  buffer: "Too close to another appointment (buffer)",
+  person: "The person has another appointment at that time",
+  busy: "Busy in the connected calendar (Google/Outlook/iCal)",
+  hours: "Outside the bookable hours",
+  limit: "Daily or weekly limit reached",
+  absence: "The person is away",
 };
 export type Scope = 'single' | 'following' | 'all';
 
@@ -114,7 +114,7 @@ export interface Repeat {
 }
 export const NO_REPEAT: Repeat = { freq: 'none', interval: 1, weekdays: [], end: 'never', count: 10, until: '' };
 const DAY_ORDER = [1, 2, 3, 4, 5, 6, 0];
-const DAY_SHORT: Record<number, string> = { 1: 'Mo', 2: 'Di', 3: 'Mi', 4: 'Do', 5: 'Fr', 6: 'Sa', 0: 'So' };
+const DAY_SHORT: Record<number, string> = { 1: "Mon", 2: "Tue", 3: "Wed", 4: "Thu", 5: "Fri", 6: "Sat", 0: "Sun" };
 
 export function repeatBody(r: Repeat) {
   if (r.freq === 'none') return null;

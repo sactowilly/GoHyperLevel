@@ -119,7 +119,7 @@ describe('files and versions', () => {
     // HTML disguised as a document, an executable, an unknown type
     const fake = await admin('POST', '/api/office/files', { name: 'boese.docx', data: Buffer.from('<html><script>alert(1)</script></html>').toString('base64') });
     expect(fake.status).toBe(400);
-    expect(fake.data.error).toContain('passt nicht');
+    expect(fake.data.error).toContain("does not match");
     expect((await admin('POST', '/api/office/files', { name: 'x.exe', data: 'TVqQAAMAAAAEAAAA' })).status).toBe(400);
     const dl = await raw(`/api/office/files/${f.id}/download`);
     expect(dl.headers.get('content-disposition')).toContain("filename*=UTF-8''Vertrag.docx");
@@ -171,7 +171,7 @@ describe('files and versions', () => {
     t.api.setLocation(B);
     const foreign = (await t.api.post('/api/contacts', { first_name: 'Fremd', email: 'fremd@example.com' })).data;
     t.api.setLocation(A);
-    expect((await admin('PATCH', `/api/office/files/${doc.id}`, { contact_id: foreign.id ?? foreign.contact?.id })).data.error).toBe('Kontakt nicht gefunden');
+    expect((await admin('PATCH', `/api/office/files/${doc.id}`, { contact_id: foreign.id ?? foreign.contact?.id })).data.error).toBe("Contact not found");
     expect((await admin('POST', '/api/office/files', { kind: 'docx', name: 'x', deal_id: 'gibtsnicht' })).status).toBe(400);
     const actions = t.app.db.all<{ route: string }>(`SELECT route FROM audit_log WHERE route LIKE '% /api/office/%'`).map((x) => x.route);
     expect(actions).toEqual(expect.arrayContaining(['POST /api/office/files', 'POST /api/office/files/:id/versions/:version/restore', 'PATCH /api/office/files/:id']));

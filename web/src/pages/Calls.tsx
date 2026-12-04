@@ -22,14 +22,14 @@ const { CallScripts } = lazyPages(() => import('./CallScripts'), 'CallScripts');
 
 type Tone = 'gray' | 'green' | 'red' | 'blue' | 'yellow';
 export const CALL_STATUS: Record<string, [string, Tone]> = {
-  initiated: ['wird aufgebaut', 'blue'],
+  initiated: ["connecting", 'blue'],
   ringing: ['klingelt', 'blue'],
   'in-progress': ['läuft', 'blue'],
   completed: ['angenommen', 'green'],
   missed: ['verpasst', 'red'],
   voicemail: ['Voicemail', 'yellow'],
   busy: ['besetzt', 'gray'],
-  'no-answer': ['nicht erreicht', 'gray'],
+  'no-answer': ["no answer", 'gray'],
   failed: ['fehlgeschlagen', 'red'],
   canceled: ['abgebrochen', 'gray'],
 };
@@ -116,10 +116,10 @@ function Recording({ call }: { call: any }) {
 }
 
 const TABS: [string, string][] = [
-  ['all', 'Alle'],
-  ['missed', 'Verpasst'],
+  ['all', "All"],
+  ['missed', "Missed"],
   ['voicemail', 'Voicemail'],
-  ['out', 'Ausgehend'],
+  ['out', "Outgoing"],
 ];
 
 /** Pages behind "Anrufe": the log, the telephone menu builder, numbers (buy, route, track), the power dialer and the conversation analysis. */
@@ -139,11 +139,11 @@ export function Calls({ tab, item }: { tab?: string; item?: string }) {
   const cur = tops.some(([k]) => k === tab) ? tab! : 'log';
   return (
     <>
-      <PageHead title="Anrufe" sub="Ein- und ausgehende Anrufe über Twilio – verpasste Anrufe, Telefonmenüs, Nummern, Power-Dialer und Gesprächsauswertung">
+      <PageHead title="Calls" sub="Ein- und ausgehende Anrufe über Twilio – verpasste Anrufe, Telefonmenüs, Nummern, Power-Dialer und Gesprächsauswertung">
         <PhoneDialButton />
         {canSettings && (
           <Link to="settings/telephony" className="btn secondary">
-            Einstellungen
+            Settings
           </Link>
         )}
       </PageHead>
@@ -186,7 +186,7 @@ function CallLog() {
       {st && (
         <SortableGrid id="calls-stats" className="stats" data-tour="calls-stats">
           <Stat label={`Anrufe (${st.days} Tage)`} value={st.total} sub={`${st.inbound} eingehend · ${st.outbound} ausgehend`} />
-          <Stat label="Verpasst" value={st.missed + st.voicemail} sub={`davon ${st.voicemail} mit Voicemail`} />
+          <Stat label="Missed" value={st.missed + st.voicemail} sub={`davon ${st.voicemail} mit Voicemail`} />
           <Stat label="Angenommen" value={st.answered} sub={st.total ? `${Math.round((st.answered / st.total) * 100)} % aller Anrufe` : '–'} />
           <Stat label="Gesprächszeit" value={`${Math.floor(st.talk_seconds / 3600)}:${String(Math.floor((st.talk_seconds % 3600) / 60)).padStart(2, '0')} h`} />
         </SortableGrid>
@@ -205,10 +205,10 @@ function CallLog() {
             <thead>
               <tr>
                 <th></th>
-                <th>Kontakt</th>
+                <th>Contact</th>
                 <th>Status</th>
-                <th>Dauer</th>
-                <th>Wann</th>
+                <th>Duration</th>
+                <th>When</th>
                 <th>Voicemail / Aufnahme</th>
                 <th></th>
               </tr>
@@ -223,7 +223,7 @@ function CallLog() {
                       <Icon name={callIcon(c)} />
                     </td>
                     <td>
-                      {c.contact_id ? <Link to={`contacts/${c.contact_id}`}>{c.contact_name || name(c)}</Link> : <span className="muted">Unbekannt</span>}
+                      {c.contact_id ? <Link to={`contacts/${c.contact_id}`}>{c.contact_name || name(c)}</Link> : <span className="muted">Unknown</span>}
                       <div className="muted small">{number || 'Nummer unterdrückt'}</div>
                       <CallMeta c={c} />
                     </td>
@@ -232,7 +232,7 @@ function CallLog() {
                       {String(c.reason).startsWith('ai') && (
                         <>
                           {' '}
-                          <Badge tone="purple">KI</Badge>
+                          <Badge tone="purple">AI</Badge>
                         </>
                       )}
                       {c.missed && c.reason === 'closed' && <div className="muted small">außerhalb der Zeiten</div>}
@@ -247,7 +247,7 @@ function CallLog() {
                     </td>
                     <td>
                       <div className="actions" style={{ flexWrap: 'nowrap', justifyContent: 'flex-end' }}>
-                        {c.contact_id && <CallButton contactId={c.contact_id} phone={c.contact_phone || number} label="Zurückrufen" onStarted={list.reload} />}
+                        {c.contact_id && <CallButton contactId={c.contact_id} phone={c.contact_phone || number} label="Calling back" onStarted={list.reload} />}
                         {c.contact_id && <TicketFromCall call={c} />}
                         <CallActions c={c} onChanged={list.reload} />
                         {c.has_recording && (
@@ -278,13 +278,13 @@ function CallLog() {
 // --- settings ------------------------------------------------------------------------
 
 const DAYS: [string, string][] = [
-  ['mon', 'Montag'],
-  ['tue', 'Dienstag'],
-  ['wed', 'Mittwoch'],
-  ['thu', 'Donnerstag'],
-  ['fri', 'Freitag'],
-  ['sat', 'Samstag'],
-  ['sun', 'Sonntag'],
+  ['mon', "Monday"],
+  ['tue', "Tuesday"],
+  ['wed', "Wednesday"],
+  ['thu', "Thursday"],
+  ['fri', "Friday"],
+  ['sat', "Saturday"],
+  ['sun', "Sunday"],
 ];
 
 export function TelephonySettings() {
@@ -304,7 +304,7 @@ export function TelephonySettings() {
     const { account_sid, auth_token, numbers, forward_to, ring_timeout, hours_mode, hours, greeting, voicemail, max_length, transcribe, record_inbound, record_outbound, record_announce, record_announce_text, retention_recordings_days, retention_voicemail_days, notify_missed, notify_voicemail } = s;
     const r = await act(
       () => api.put('/api/telephony/settings', { account_sid, auth_token, numbers, forward_to, ring_timeout, hours_mode, hours, greeting, voicemail, max_length, transcribe, record_inbound, record_outbound, record_announce, record_announce_text, retention_recordings_days, retention_voicemail_days, notify_missed, notify_voicemail }),
-      'Gespeichert',
+      "Saved",
     );
     if (r) {
       data.setData(r);
@@ -326,7 +326,7 @@ export function TelephonySettings() {
           <h2>
             <Icon name="phone" size={18} /> Twilio-Zugang <SignupLink id="twilio" />
           </h2>
-          {d.ready ? <Badge tone="green">Bereit</Badge> : <Badge tone="yellow">Es fehlt: {d.missing.join(', ')}</Badge>}
+          {d.ready ? <Badge tone="green">Ready</Badge> : <Badge tone="yellow">Es fehlt: {d.missing.join(', ')}</Badge>}
         </div>
         <p className="muted small">
           Account SID und Auth Token stehen in der Twilio-Konsole auf der Startseite (deutsche Nummern brauchen einen Adressnachweis).
@@ -335,7 +335,7 @@ export function TelephonySettings() {
         <Field label="Account SID">
           <Input value={s.account_sid} onChange={(v) => set({ account_sid: v })} placeholder={d.uses_sms_credentials ? 'aus den SMS-Einstellungen' : 'AC…'} autoComplete="off" />
         </Field>
-        <Field label="Auth Token" hint="Wird verschlüsselt gespeichert und nie wieder angezeigt.">
+        <Field label="Auth token" hint="Stored encrypted and never shown again.">
           <Input type="password" value={s.auth_token} onChange={(v) => set({ auth_token: v })} placeholder={d.uses_sms_credentials ? 'aus den SMS-Einstellungen' : ''} autoComplete="new-password" />
         </Field>
         <Field label="Twilio-Nummer(n)" hint={d.effective_numbers.length && !s.numbers ? `Aus den SMS-Einstellungen: ${d.effective_numbers.join(', ')}` : 'Mehrere mit Komma trennen; die erste ist Absender bei Klick-Anrufen.'}>
@@ -357,7 +357,7 @@ export function TelephonySettings() {
                   </td>
                   <td style={{ textAlign: 'right' }}>
                     {n.connected ? (
-                      <Badge tone="green">verbunden</Badge>
+                      <Badge tone="green">connected</Badge>
                     ) : (
                       <button
                         className="btn small"
@@ -371,7 +371,7 @@ export function TelephonySettings() {
                           }
                         }}
                       >
-                        Verbinden
+                        Connect
                       </button>
                     )}
                   </td>
@@ -428,7 +428,7 @@ export function TelephonySettings() {
               <div key={k} className="hours-row">
                 <Check checked={!!s.hours[k]?.open} onChange={(v) => setDay(k, { open: v })} label={l} />
                 <Input type="time" value={s.hours[k]?.from} onChange={(v) => setDay(k, { from: v })} disabled={!s.hours[k]?.open} aria-label={`${l} von`} />
-                <span className="muted">bis</span>
+                <span className="muted">to</span>
                 <Input type="time" value={s.hours[k]?.to} onChange={(v) => setDay(k, { to: v })} disabled={!s.hours[k]?.open} aria-label={`${l} bis`} />
               </div>
             ))}
@@ -486,7 +486,7 @@ export function TelephonySettings() {
       <div className="card" style={{ flex: '1 1 100%' }}>
         <div className="actions">
           <button className="btn" onClick={save}>
-            Speichern
+            Save
           </button>
           <button
             className="btn secondary"

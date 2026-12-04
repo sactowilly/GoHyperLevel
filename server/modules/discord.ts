@@ -152,11 +152,11 @@ export const discordModule: Module = {
       const config: Record<string, any> = {};
       if (b.channel_ids !== undefined) {
         const ids = (Array.isArray(b.channel_ids) ? b.channel_ids : String(b.channel_ids).split(/[\s,]+/)).map((x: unknown) => String(x).trim()).filter(Boolean);
-        for (const x of ids) if (!SNOWFLAKE.test(x)) throw bad(`Kanal-ID „${x.slice(0, 30)}“ ist ungültig (Rechtsklick auf den Kanal → ID kopieren)`);
+        for (const x of ids) if (!SNOWFLAKE.test(x)) throw bad(`Channel ID “${x.slice(0, 30)}” is invalid (right-click the channel → Copy ID)`);
         config.channel_ids = [...new Set(ids)].slice(0, 20);
       }
       if (b.reply_in_channel !== undefined) config.reply_in_channel = !!b.reply_in_channel;
-      if (b.command_reply !== undefined) config.command_reply = str(b.command_reply, 'Antwort auf /support', { max: 500 });
+      if (b.command_reply !== undefined) config.command_reply = str(b.command_reply, "Reply to /support", { max: 500 });
       if (b.gateway !== undefined) config.gateway = !!b.gateway;
       const secrets: Record<string, string | null> = {};
       let info = cur?.info ?? {};
@@ -165,20 +165,20 @@ export const discordModule: Module = {
         info = {};
       } else if (b.bot_token !== undefined && b.bot_token !== '' && b.bot_token !== '••••••') {
         const t = str(b.bot_token, 'Bot-Token', { max: 200 }).replace(/\s+/g, '');
-        if (!/^[\w-]{20,}\.[\w-]{4,}\.[\w-]{20,}$/.test(t)) throw bad('Bot-Token sieht ungültig aus (Developer Portal → Bot → Reset Token)');
+        if (!/^[\w-]{20,}\.[\w-]{4,}\.[\w-]{20,}$/.test(t)) throw bad("The bot token looks invalid (Developer Portal → Bot → Reset Token)");
         try {
           const me = await discordCall(fetcher(), t, 'GET', '/users/@me', undefined, 10_000);
           const appInfo = await discordCall(fetcher(), t, 'GET', '/applications/@me', undefined, 10_000);
           info = { bot_id: String(me?.id ?? ''), bot_name: String(me?.username ?? '').slice(0, 80), app_id: String(appInfo?.id ?? ''), app_name: String(appInfo?.name ?? '').slice(0, 80) };
           if (appInfo?.verify_key && /^[0-9a-f]{64}$/i.test(appInfo.verify_key)) config.public_key = String(appInfo.verify_key).toLowerCase();
         } catch (e) {
-          throw bad(`Discord lehnt den Token ab: ${(e as Error).message}`);
+          throw bad(`Discord rejects the token: ${(e as Error).message}`);
         }
         secrets.bot_token = t;
       }
       if (b.public_key !== undefined && b.public_key !== '') {
         const k = str(b.public_key, 'Public Key', { max: 64 }).toLowerCase();
-        if (!/^[0-9a-f]{64}$/.test(k)) throw bad('Public Key: 64 Hex-Zeichen (Developer Portal → General Information)');
+        if (!/^[0-9a-f]{64}$/.test(k)) throw bad("Public key: 64 hex characters (Developer Portal → General Information)");
         config.public_key = k;
       }
       const a = saveAccount(app, ctx.locationId, CH, { config, secrets, info, enabled: b.enabled === undefined ? undefined : !!b.enabled });
@@ -225,14 +225,14 @@ export const discordModule: Module = {
       const a = getAccount(app, loc, CH);
       if (!configured(a)) throw bad(SETUP);
       const c = getContact(app, loc, input.contactId);
-      if (!c) throw notFound('Kontakt nicht gefunden');
+      if (!c) throw notFound("Contact not found");
       const ident = identityOfContact(app, loc, c.id, CH);
-      if (!ident) throw bad('Kontakt hat noch nicht über Discord geschrieben');
+      if (!ident) throw bad("The contact has not written via Discord yet");
       const body = String(input.body ?? '').trim();
       if (!body) throw bad('Nachricht fehlt');
-      if (body.length > TEXT_LIMIT) throw bad(`Zu lang für Discord: ${body.length} von max. ${TEXT_LIMIT} Zeichen`);
+      if (body.length > TEXT_LIMIT) throw bad(`Too long for Discord: ${body.length} of max. ${TEXT_LIMIT} characters`);
       const rec = recordOutbound(app, loc, c, CH, body, { userId: input.userId, source: input.source });
-      if (c.dnd && !input.ignoreDnd) return finishOutbound(app, rec, { ok: false, error: 'Kontakt hat „Nicht stören“ aktiv' });
+      if (c.dnd && !input.ignoreDnd) return finishOutbound(app, rec, { ok: false, error: "The contact has “Do not disturb” on" });
       try {
         const d = ident.data ?? {};
         let channelId = '';
@@ -245,7 +245,7 @@ export const discordModule: Module = {
           if (!channelId) {
             const dm = await rest(a, 'POST', '/users/@me/channels', { recipient_id: ident.external_id });
             channelId = String(dm?.id ?? '');
-            if (!SNOWFLAKE.test(channelId)) throw new Error('Discord hat keinen Direktnachrichten-Kanal geöffnet');
+            if (!SNOWFLAKE.test(channelId)) throw new Error("Discord did not open a direct message channel");
             linkIdentity(app, loc, CH, ident.external_id, c.id, { data: { dm_channel_id: channelId } });
           }
         }
@@ -261,8 +261,8 @@ export const discordModule: Module = {
       ...(app.services.messageChannels ?? {}),
       discord: (ctx: Ctx) =>
         sendDiscord(ctx.locationId, {
-          contactId: str(ctx.body?.contact_id, 'Kontakt', { required: true }),
-          body: str(ctx.body?.body, 'Nachricht', { max: 10_000 }),
+          contactId: str(ctx.body?.contact_id, "Contact", { required: true }),
+          body: str(ctx.body?.body, "Message", { max: 10_000 }),
           userId: ctx.user?.id,
           source: typeof ctx.body?.source === 'string' ? ctx.body.source.slice(0, 60) : undefined,
           ignoreDnd: !!ctx.body?.ignoreDnd,
@@ -278,7 +278,7 @@ export const discordModule: Module = {
         return {
           configured: true,
           reachable: !!ident,
-          reason: ident ? undefined : 'Kontakt hat noch nicht über Discord geschrieben',
+          reason: ident ? undefined : "The contact has not written via Discord yet",
           limit: TEXT_LIMIT,
           handle: ident?.handle ? `@${ident.handle}` : ident?.name ?? '',
           where: a.config.reply_in_channel && ident?.data?.last_from === 'channel' ? 'channel' : 'dm',

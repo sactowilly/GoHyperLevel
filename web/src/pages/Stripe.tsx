@@ -55,7 +55,7 @@ export function StripeSettings() {
   };
   const save = async () => {
     setBusy(true);
-    const r = await act(() => api.put('/api/stripe', f), 'Gespeichert');
+    const r = await act(() => api.put('/api/stripe', f), "Saved");
     setBusy(false);
     if (r) {
       done(r);
@@ -70,7 +70,7 @@ export function StripeSettings() {
   return (
     <div className="card stripe-card" style={{ maxWidth: 760 }} data-tour="stripe-settings">
       <h2>
-        <Icon name="card" /> Stripe {s.connected ? <Badge tone="green">verbunden</Badge> : <Badge>nicht verbunden</Badge>}{' '}
+        <Icon name="card" /> Stripe {s.connected ? <Badge tone="green">connected</Badge> : <Badge>nicht verbunden</Badge>}{' '}
         {s.connected && <Badge tone={s.live ? 'blue' : 'yellow'}>{s.live ? 'Live' : 'Testmodus'}</Badge>}
       </h2>
       <p className="muted" style={{ marginTop: 0 }}>
@@ -85,7 +85,7 @@ export function StripeSettings() {
           </span>
         </p>
       )}
-      <Field tour="stripe-key" label="Secret Key" hint={<>Stripe-Dashboard → Entwickler → API-Schlüssel. Zum Ausprobieren erst den Testschlüssel (sk_test_…) nehmen. <SignupLink id="stripe" /></>}>
+      <Field tour="stripe-key" label="Secret key" hint={<>Stripe-Dashboard → Entwickler → API-Schlüssel. Zum Ausprobieren erst den Testschlüssel (sk_test_…) nehmen. <SignupLink id="stripe" /></>}>
         <Input type="password" value={f.secret_key} onChange={(v) => setF({ ...f, secret_key: v.trim() })} placeholder={s.key_set ? `gespeichert (${s.key_hint}) – leer lassen zum Behalten` : 'sk_live_… oder sk_test_…'} autoComplete="off" />
       </Field>
 
@@ -110,14 +110,14 @@ export function StripeSettings() {
       )}
       <div className="actions" style={{ marginTop: 12 }}>
         <button className="btn" disabled={busy || (!f.secret_key && !f.webhook_secret)} onClick={save}>
-          Speichern
+          Save
         </button>
         <button className="btn secondary" disabled={busy || (!s.key_set && !f.secret_key)} onClick={test}>
           Verbindung testen
         </button>
         {s.connected && (
-          <button className="btn ghost" onClick={() => confirmAsk('Stripe trennen? „Jetzt bezahlen“ und Kauf-Links sind dann aus.') && act(() => api.del('/api/stripe'), 'Getrennt').then(done)}>
-            Trennen
+          <button className="btn ghost" onClick={() => confirmAsk('Stripe trennen? „Jetzt bezahlen“ und Kauf-Links sind dann aus.') && act(() => api.del('/api/stripe'), "Disconnected").then(done)}>
+            Disconnect
           </button>
         )}
       </div>
@@ -190,7 +190,7 @@ export function StripeInvoiceBox({ inv }: { inv: any }) {
         <p className="muted">{inv.status === 'draft' ? 'Nach dem Senden sieht der Kunde auf dem Kunden-Link „Jetzt bezahlen“ (Karte, SEPA, Apple Pay …).' : inv.status === 'paid' || inv.status === 'void' ? 'Keine Stripe-Zahlung.' : 'Der Kunde kann auf dem Kunden-Link mit „Jetzt bezahlen“ sofort zahlen.'}</p>
       ) : (
         <p className="muted">
-          Mit Stripe zahlen Kunden direkt online. <Link to="settings/stripe">Einrichten</Link>
+          Mit Stripe zahlen Kunden direkt online. <Link to="settings/stripe">Set up</Link>
         </p>
       )}
     </div>
@@ -212,7 +212,7 @@ export function ProductBuyLink({ product, links }: { product: any; links: Return
   if (!links.connected || !l) return null;
   const save = async () => {
     if (!(await offers.save())) return;
-    const r = await act(() => api.put(`/api/stripe/products/${product.id}`, edit), 'Gespeichert');
+    const r = await act(() => api.put(`/api/stripe/products/${product.id}`, edit), "Saved");
     if (r) {
       setEdit(null);
       links.reload();
@@ -232,7 +232,7 @@ export function ProductBuyLink({ product, links }: { product: any; links: Return
         <Icon name="settings" size={14} />
       </button>
       {edit && (
-        <Modal title={`Kauf-Link: ${product.name}`} wide onClose={() => setEdit(null)} footer={<button className="btn" onClick={save}>Speichern</button>}>
+        <Modal title={`Kauf-Link: ${product.name}`} wide onClose={() => setEdit(null)} footer={<button className="btn" onClick={save}>Save</button>}>
           <p className="muted small" style={{ marginTop: 0 }}>
             Öffentliche Seite mit „Jetzt kaufen“ → Stripe Checkout. Nach der Zahlung: Kontakt (per E-Mail erkannt), bezahlte Rechnung, Tag und der Workflow-Auslöser „Produkt gekauft“.
           </p>
@@ -261,8 +261,8 @@ export function ProductBuyLink({ product, links }: { product: any; links: Return
 export function ProductTriggerField({ value, onChange }: { value?: string; onChange: (v: string) => void }) {
   const products = useLoad(() => api.get<any[]>('/api/products').catch(() => []), []);
   return (
-    <Field label="Produkt">
-      <Select value={value} onChange={onChange} placeholder="jedes Produkt" options={(products.data ?? []).map((p) => [p.id, p.name])} />
+    <Field label="Product">
+      <Select value={value} onChange={onChange} placeholder="any product" options={(products.data ?? []).map((p) => [p.id, p.name])} />
     </Field>
   );
 }

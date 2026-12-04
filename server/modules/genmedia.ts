@@ -92,10 +92,10 @@ export const genmediaModule: Module = {
       if (!ctx.path.startsWith('/api/genmedia')) return;
       const u = ctx.user;
       if (u?.role === 'admin') return;
-      if (u?.permissions && !CONTENT_AREAS.some((a) => u.permissions!.includes(a))) throw new HttpError(403, 'Kein Zugriff auf das KI-Studio');
+      if (u?.permissions && !CONTENT_AREAS.some((a) => u.permissions!.includes(a))) throw new HttpError(403, "No access to the AI studio");
       // SaaS plan: closed when the plan leaves out every content area.
       const blocked = app.services.saasAreaBlocked as ((loc: string, area: string) => boolean) | undefined;
-      if (ctx.locationId && blocked && CONTENT_AREAS.every((a) => blocked(ctx.locationId, a))) throw new HttpError(403, 'Das KI-Studio ist in diesem Tarif nicht enthalten');
+      if (ctx.locationId && blocked && CONTENT_AREAS.every((a) => blocked(ctx.locationId, a))) throw new HttpError(403, "The AI studio is not included in this plan");
     });
 
     // Reference/audio inputs are only needed while their jobs run: drop them after 30 days.
@@ -112,7 +112,7 @@ export const genmediaModule: Module = {
 
     const mine = (ctx: Ctx) => {
       const job = getJob(app, ctx.params.id);
-      if (!job || job.location_id !== ctx.locationId) throw notFound('Auftrag nicht gefunden');
+      if (!job || job.location_id !== ctx.locationId) throw notFound("Job not found");
       return job;
     };
     const asBad = async <T>(fn: () => Promise<T> | T): Promise<T> => {
@@ -234,21 +234,21 @@ export const genmediaModule: Module = {
     });
     router.delete('/api/genmedia/jobs/:id', 'location', (ctx) => {
       const job = mine(ctx);
-      if (!TERMINAL.includes(job.status)) throw bad('Läuft noch – bitte erst abbrechen');
+      if (!TERMINAL.includes(job.status)) throw bad("Still running; please cancel it first");
       deleteJob(app, job);
       return { ok: true };
     });
     router.post('/api/genmedia/jobs/:id/library', 'location', (ctx) => {
       const job = mine(ctx);
-      if (job.status !== 'succeeded' || !(job.results ?? []).length) throw bad('Kein fertiges Ergebnis');
+      if (job.status !== 'succeeded' || !(job.results ?? []).length) throw bad("No finished result");
       const index = ctx.body?.index !== undefined && ctx.body.index !== null ? Number(ctx.body.index) : undefined;
-      if (index !== undefined && !(index >= 0 && index < job.results.length)) throw bad('Ergebnis nicht gefunden');
+      if (index !== undefined && !(index >= 0 && index < job.results.length)) throw bad("Result not found");
       return { uploads: addToLibrary(app, job, index) };
     });
     router.post('/api/genmedia/jobs/:id/social', 'location', async (ctx) => {
       const job = mine(ctx);
-      if (job.status !== 'succeeded') throw bad('Kein fertiges Ergebnis');
-      if (!['image', 'video'].includes(job.capability)) throw bad('Nur Bilder und Videos können in einen Social-Post');
+      if (job.status !== 'succeeded') throw bad("No finished result");
+      if (!['image', 'video'].includes(job.capability)) throw bad("Only images and videos can go into a social post");
       const content = str(ctx.body?.content, 'Text', { required: true, max: 63_000 });
       const ids = Array.isArray(ctx.body?.integration_ids) ? ctx.body.integration_ids.map(String) : [];
       const type = ['draft', 'now', 'schedule'].includes(ctx.body?.type) ? ctx.body.type : 'draft';
@@ -258,8 +258,8 @@ export const genmediaModule: Module = {
         return relayRoute(app, ctx, 'POST', '/api/social/posts', { integration_ids: ids, content, type, date: ctx.body?.date, upload_ids: uploads.filter((u) => u.mime.startsWith('image/')).slice(0, 4).map((u) => u.id) });
       }
       if (ctx.user) checkArea(app, ctx, ctx.locationId, 'social', 'POST');
-      if (!app.services.socialPost) throw new HttpError(409, 'Social Planner ist nicht verfügbar');
-      return app.services.socialPost(ctx.locationId, { integrationIds: ids, content, type, date: ctx.body?.date, mediaUrls: uploads.map((u) => u.url).slice(0, 1), video: true, title: str(ctx.body?.title, 'Titel', { max: 100 }), userId: ctx.user?.id, source: 'KI-Studio' });
+      if (!app.services.socialPost) throw new HttpError(409, "The Social Planner is not available");
+      return app.services.socialPost(ctx.locationId, { integrationIds: ids, content, type, date: ctx.body?.date, mediaUrls: uploads.map((u) => u.url).slice(0, 1), video: true, title: str(ctx.body?.title, "Title", { max: 100 }), userId: ctx.user?.id, source: 'KI-Studio' });
     });
 
     // --- input files (reference images, audio for transcription) -------------------------------------
@@ -272,14 +272,14 @@ export const genmediaModule: Module = {
       // Small files may come as JSON {name, data: "data:…;base64,…"} (API, app).
       if (!buf?.length && typeof ctx.body?.data === 'string') {
         const m = /^data:[\w/+.-]+;base64,(.+)$/s.exec(ctx.body.data);
-        if (!m) throw bad('Erwarte Rohdaten oder eine data:-URL');
+        if (!m) throw bad("Raw data or a data: URL is expected");
         buf = Buffer.from(m[1], 'base64');
         name = String(ctx.body.name ?? name);
       }
-      if (!buf?.length) throw bad('Datei fehlt');
-      if (buf.length > MAX_INPUT_BYTES) throw bad(`Datei größer als ${MAX_INPUT_BYTES / 1024 / 1024} MB`);
+      if (!buf?.length) throw bad("File is missing");
+      if (buf.length > MAX_INPUT_BYTES) throw bad(`File larger than ${MAX_INPUT_BYTES / 1024 / 1024} MB`);
       const mime = sniff(buf, String(ctx.req.headers['content-type'] ?? ''));
-      if (!mime) throw bad('Nur Bilder (PNG, JPG, WebP, GIF), Audio (MP3, WAV, M4A, OGG, FLAC) oder Video (MP4, MOV, WebM)');
+      if (!mime) throw bad("Only images (PNG, JPG, WebP, GIF), audio (MP3, WAV, M4A, OGG, FLAC) or video (MP4, MOV, WebM)");
       const dir = genDir(app);
       mkdirSync(dir, { recursive: true });
       const file = `${id(24)}${EXT[mime] ?? ''}`;
@@ -294,7 +294,7 @@ export const genmediaModule: Module = {
     const tplBody = (ctx: Ctx) => {
       const name = str(ctx.body?.name, 'Name', { required: true, max: 100 });
       const capability = String(ctx.body?.capability ?? '') as Capability;
-      if (!CAPABILITIES.includes(capability)) throw bad('Art fehlt');
+      if (!CAPABILITIES.includes(capability)) throw bad("Type is missing");
       try {
         return { name, capability, config: cleanTemplate(ctx.body?.config) };
       } catch (e) {
@@ -304,17 +304,17 @@ export const genmediaModule: Module = {
     };
     router.get('/api/genmedia/templates', 'location', (ctx) => db.all('SELECT * FROM genmedia_templates WHERE location_id = ? ORDER BY name', ctx.locationId).map(tplOut));
     router.post('/api/genmedia/templates', 'location', (ctx) => {
-      if (Number(db.get('SELECT COUNT(*) n FROM genmedia_templates WHERE location_id = ?', ctx.locationId)?.n ?? 0) >= 50) throw bad('Höchstens 50 Vorlagen');
+      if (Number(db.get('SELECT COUNT(*) n FROM genmedia_templates WHERE location_id = ?', ctx.locationId)?.n ?? 0) >= 50) throw bad("At most 50 templates");
       const row = { id: id(), location_id: ctx.locationId, ...tplBody(ctx), created_at: now(), updated_at: now() };
       db.insert('genmedia_templates', row);
       return tplOut(db.get('SELECT * FROM genmedia_templates WHERE id = ?', row.id));
     });
     router.put('/api/genmedia/templates/:id', 'location', (ctx) => {
-      if (!db.update('genmedia_templates', ctx.params.id, { ...tplBody(ctx), updated_at: now() }, ctx.locationId)) throw notFound('Vorlage nicht gefunden');
+      if (!db.update('genmedia_templates', ctx.params.id, { ...tplBody(ctx), updated_at: now() }, ctx.locationId)) throw notFound("Template not found");
       return tplOut(db.get('SELECT * FROM genmedia_templates WHERE id = ?', ctx.params.id));
     });
     router.delete('/api/genmedia/templates/:id', 'location', (ctx) => {
-      if (!db.run('DELETE FROM genmedia_templates WHERE id = ? AND location_id = ?', ctx.params.id, ctx.locationId).changes) throw notFound('Vorlage nicht gefunden');
+      if (!db.run('DELETE FROM genmedia_templates WHERE id = ? AND location_id = ?', ctx.params.id, ctx.locationId).changes) throw notFound("Template not found");
       return { ok: true };
     });
 
@@ -363,7 +363,7 @@ export const genmediaModule: Module = {
       return callRoute(app, ctx, 'POST', '/api/genmedia/jobs', { locationId: loc.id, body: { ...body, source: 'mobile' } });
     });
     router.get('/api/mobile/genmedia/:id', 'user', async (ctx) => {
-      const loc = ownLocation(app, ctx, 'genmedia_jobs', ctx.params.id, 'Auftrag nicht gefunden');
+      const loc = ownLocation(app, ctx, 'genmedia_jobs', ctx.params.id, "Job not found");
       return callRoute(app, ctx, 'GET', `/api/genmedia/jobs/${encodeURIComponent(ctx.params.id)}`, { locationId: loc.id });
     });
   },

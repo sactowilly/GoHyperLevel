@@ -18,19 +18,19 @@ const MAX_DEPTH = 4;
 
 // German labels (message ids of the campaigns catalog), shown through t()
 const TYPE_LABEL: Record<string, string> = {
-  email: 'E-Mail-Verhalten',
+  email: "Email behaviour",
   purchase: 'Kauf',
-  page: 'Seite besucht',
-  form: 'Formular',
+  page: "Page visited",
+  form: "Form",
   tag: 'Tag',
   field: 'Kontaktfeld',
-  consent: 'Einwilligung',
-  activity: 'Letzte Aktivität',
-  created: 'Kontakt angelegt',
-  engagement: 'Interesse an Mails',
-  email_check: 'Adressprüfung',
-  dnd: 'Nicht stören',
-  segment: 'Anderes Segment',
+  consent: "Consent",
+  activity: "Last activity",
+  created: "Contact created",
+  engagement: "Interest in emails",
+  email_check: "Address check",
+  dnd: "Do not disturb",
+  segment: "Other segment",
 };
 const ORDER = ['email', 'purchase', 'page', 'form', 'tag', 'field', 'consent', 'activity', 'created', 'engagement', 'email_check', 'dnd', 'segment'];
 
@@ -69,11 +69,11 @@ const emptyGroup = (): Group => ({ type: 'group', op: 'and', items: [] });
 
 /** Ready-made starting points – what marketing people ask for most often. */
 const STARTERS: { name: string; def: () => Group; text: string }[] = [
-  { name: 'Geklickt, aber nicht gekauft', text: 'Haben in den letzten 30 Tagen auf einen Mail-Link geklickt und nichts gekauft', def: () => ({ type: 'group', op: 'and', items: [{ type: 'email', event: 'clicked', campaign_id: '', days: 30 }, { type: 'purchase', bought: false, product_id: '', days: 30 }] }) },
-  { name: 'Lange nicht geöffnet', text: 'Bekommen Mails, öffnen oder klicken aber seit 6 Monaten nie', def: () => ({ type: 'group', op: 'and', items: [{ type: 'engagement', state: 'inactive', days: 180, min_received: 3 }, { type: 'dnd', value: false }] }) },
-  { name: 'Neu im Verteiler', text: 'In den letzten 30 Tagen angelegt', def: () => ({ type: 'group', op: 'and', items: [{ type: 'created', op: 'within', days: 30 }] }) },
-  { name: 'Preisseite besucht, nicht gekauft', text: 'Haben in den letzten 14 Tagen eine Seite mit „preis“ besucht und nichts gekauft', def: () => ({ type: 'group', op: 'and', items: [{ type: 'page', url_contains: 'preis', days: 14 }, { type: 'purchase', bought: false, product_id: '', days: 14 }] }) },
-  { name: 'Aktive Leser', text: 'Haben in den letzten 30 Tagen eine Mail geöffnet', def: () => ({ type: 'group', op: 'and', items: [{ type: 'engagement', state: 'active', days: 30 }] }) },
+  { name: "Clicked but did not buy", text: "Clicked an email link in the last 30 days and bought nothing", def: () => ({ type: 'group', op: 'and', items: [{ type: 'email', event: 'clicked', campaign_id: '', days: 30 }, { type: 'purchase', bought: false, product_id: '', days: 30 }] }) },
+  { name: "Not opened for a long time", text: "Receive emails but have not opened or clicked in 6 months", def: () => ({ type: 'group', op: 'and', items: [{ type: 'engagement', state: 'inactive', days: 180, min_received: 3 }, { type: 'dnd', value: false }] }) },
+  { name: "New on the list", text: "Created in the last 30 days", def: () => ({ type: 'group', op: 'and', items: [{ type: 'created', op: 'within', days: 30 }] }) },
+  { name: "Visited the pricing page, did not buy", text: "Visited a page with “preis” in the last 14 days and bought nothing", def: () => ({ type: 'group', op: 'and', items: [{ type: 'page', url_contains: 'preis', days: 14 }, { type: 'purchase', bought: false, product_id: '', days: 14 }] }) },
+  { name: "Active readers", text: "Opened an email in the last 30 days", def: () => ({ type: 'group', op: 'and', items: [{ type: 'engagement', state: 'active', days: 30 }] }) },
 ];
 
 interface Meta {
@@ -87,8 +87,8 @@ interface Meta {
   limits: { depth: number; nodes: number };
 }
 
-const FIELD_LABEL: Record<string, string> = { first_name: 'Vorname', last_name: 'Nachname', email: 'E-Mail', phone: 'Telefon', company: 'Firma', address: 'Adresse', city: 'Ort', postal_code: 'PLZ', country: 'Land', website: 'Website', source: 'Quelle', assigned_to: 'Zuständig', date_of_birth: 'Geburtstag' };
-const OPS: [string, string][] = [['eq', 'ist'], ['neq', 'ist nicht'], ['contains', 'enthält'], ['not_contains', 'enthält nicht'], ['starts', 'beginnt mit'], ['empty', 'ist leer'], ['not_empty', 'ist ausgefüllt'], ['gt', 'größer als'], ['lt', 'kleiner als'], ['gte', 'mindestens'], ['lte', 'höchstens'], ['before', 'vor (Datum)'], ['after', 'nach (Datum)']];
+const FIELD_LABEL: Record<string, string> = { first_name: "First name", last_name: "Last name", email: 'E-Mail', phone: "Phone", company: "Company", address: "Address", city: 'Ort', postal_code: "Postcode", country: "Country", website: 'Website', source: 'Quelle', assigned_to: 'Zuständig', date_of_birth: "Birthday" };
+const OPS: [string, string][] = [['eq', 'ist'], ['neq', "is not"], ['contains', 'enthält'], ['not_contains', "does not contain"], ['starts', "starts with"], ['empty', "is empty"], ['not_empty', "is filled in"], ['gt', "greater than"], ['lt', "less than"], ['gte', 'mindestens'], ['lte', 'höchstens'], ['before', "before (date)"], ['after', "after (date)"]];
 
 function Days({ value, onChange, optional, label }: { value: any; onChange: (v: any) => void; optional?: boolean; label?: string }) {
   const t = useT('campaigns');

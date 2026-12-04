@@ -29,16 +29,16 @@ const VIMEO = /^(?:https?:\/\/)?(?:www\.)?(?:player\.)?vimeo\.com\/(?:video\/|[\
 /** An https URL without credentials, or an error. */
 export function httpsUrl(v: unknown, what = 'Link'): string {
   const raw = String(v ?? '').trim();
-  if (!raw) throw new VideoError(`${what} fehlt`);
-  if (raw.length > 2000) throw new VideoError(`${what} ist zu lang`);
+  if (!raw) throw new VideoError(`${what} is missing`);
+  if (raw.length > 2000) throw new VideoError(`${what} is too long`);
   let u: URL;
   try {
     u = new URL(raw);
   } catch {
-    throw new VideoError(`${what}: bitte eine vollständige Adresse mit https:// angeben`);
+    throw new VideoError(`${what}: please give a full address with https://`);
   }
   if (u.protocol !== 'https:') throw new VideoError(`${what}: nur https:// ist erlaubt (Browser blockieren gemischte Inhalte)`);
-  if (u.username || u.password) throw new VideoError(`${what}: Zugangsdaten gehören nicht in die Adresse`);
+  if (u.username || u.password) throw new VideoError(`${what}: credentials do not belong in the address`);
   return u.href;
 }
 
@@ -57,7 +57,7 @@ export function cleanVideo(input: unknown): VideoSource {
       return { type, upload_id: id, name: String(i.name ?? '').slice(0, 200) };
     }
     case 'url': {
-      const url = httpsUrl(i.url, 'Video-Link');
+      const url = httpsUrl(i.url, "Video link");
       // A YouTube/Vimeo link pasted as "MP4-Link" still works: it becomes an embed.
       const embed = embedOf(url);
       return embed ?? { type, url };

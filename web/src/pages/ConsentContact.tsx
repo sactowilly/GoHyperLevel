@@ -5,17 +5,17 @@ import { Badge, Check, Copy, Empty, Field, Input, Modal, Select, Spinner, Textar
 /** The consent tab of a contact: status per channel and purpose, the history with its proof, and the actions (record, withdraw, ask again, export). */
 
 const STATUS: Record<string, [string, 'green' | 'yellow' | 'red' | 'gray']> = {
-  confirmed: ['Bestätigt', 'green'],
+  confirmed: ["Confirmed", 'green'],
   pending: ['Bestätigung offen', 'yellow'],
-  revoked: ['Widerrufen', 'red'],
-  unknown: ['Unbekannt', 'gray'],
+  revoked: ["Revoke", 'red'],
+  unknown: ["Unknown", 'gray'],
 };
-const ACTION: Record<string, string> = { granted: 'Einwilligung erteilt', confirmed: 'Bestätigt (Double-Opt-in)', revoked: 'Widerrufen', declined: 'Abgelehnt', expired: 'Bestätigung abgelaufen', reset: 'Zurückgesetzt', legacy: 'Altbestand (ohne Nachweis)' };
-const SOURCE: Record<string, string> = { form: 'Formular', funnel: 'Funnel', webinar: 'Webinar', community: 'Community', import: 'Import', api: 'API', manual: 'Manuell', unsubscribe: 'Abmeldelink', preferences: 'Einstellungsseite', doi: 'Bestätigungslink', checkout: 'Bestellung', cmp: 'Cookie-Banner', system: 'System' };
-const PURPOSE: Record<string, string> = { newsletter: 'Newsletter', marketing: 'Werbung & Angebote', webinar: 'Webinar-Hinweise', community: 'Community', transactional: 'Service & Vertrag', statistics: 'Statistik', external_media: 'Externe Medien', '*': 'alle Zwecke' };
+const ACTION: Record<string, string> = { granted: 'Einwilligung erteilt', confirmed: 'Bestätigt (Double-Opt-in)', revoked: "Revoke", declined: 'Abgelehnt', expired: 'Bestätigung abgelaufen', reset: "Reset", legacy: 'Altbestand (ohne Nachweis)' };
+const SOURCE: Record<string, string> = { form: "Form", funnel: 'Funnel', webinar: 'Webinar', community: 'Community', import: 'Import', api: 'API', manual: "Manual", unsubscribe: 'Abmeldelink', preferences: 'Einstellungsseite', doi: 'Bestätigungslink', checkout: "Order", cmp: 'Cookie-Banner', system: 'System' };
+const PURPOSE: Record<string, string> = { newsletter: 'Newsletter', marketing: "Advertising & offers", webinar: 'Webinar-Hinweise', community: 'Community', transactional: 'Service & Vertrag', statistics: 'Statistik', external_media: 'Externe Medien', '*': 'alle Zwecke' };
 const CHANNEL_PURPOSES: Record<string, string[]> = { email: ['newsletter', 'marketing', 'webinar', 'community'], sms: ['marketing', 'webinar'], whatsapp: ['marketing', 'webinar'], phone: ['marketing'], tracking: ['statistics', 'marketing', 'external_media'] };
-const CHANNELS: [string, string][] = [['email', 'E-Mail'], ['sms', 'SMS'], ['whatsapp', 'WhatsApp'], ['phone', 'Telefon']];
-const CHANNEL: Record<string, string> = { email: 'E-Mail', sms: 'SMS', whatsapp: 'WhatsApp', phone: 'Telefon', tracking: 'Tracking' };
+const CHANNELS: [string, string][] = [['email', 'E-Mail'], ['sms', 'SMS'], ['whatsapp', 'WhatsApp'], ['phone', "Phone"]];
+const CHANNEL: Record<string, string> = { email: 'E-Mail', sms: 'SMS', whatsapp: 'WhatsApp', phone: "Phone", tracking: 'Tracking' };
 
 export function StatusBadge({ status }: { status: string }) {
   const [label, tone] = STATUS[status] ?? STATUS.unknown;
@@ -42,17 +42,17 @@ function RecordDialog({ contact, onClose, onDone, mode }: { contact: any; onClos
       footer={
         <>
           <button className="btn secondary" onClick={onClose}>
-            Abbrechen
+            Cancel
           </button>
           <button className="btn" onClick={submit} disabled={give ? !doi && !note.trim() && !text.trim() : false} data-tour="consent-record-save">
-            {give ? (doi ? 'Bestätigungs-Mail senden' : 'Speichern') : 'Widerruf speichern'}
+            {give ? (doi ? 'Bestätigungs-Mail senden' : "Save") : 'Widerruf speichern'}
           </button>
         </>
       }
     >
       <div className="grid2">
-        <Field label="Kanal">
-          <Select value={channel} onChange={(v) => (setChannel(v), setPurposes([]))} options={give ? CHANNELS.map(([k, l]) => [k, l]) : [['all', 'Alle Kanäle'], ...CHANNELS]} />
+        <Field label="Channel">
+          <Select value={channel} onChange={(v) => (setChannel(v), setPurposes([]))} options={give ? CHANNELS.map(([k, l]) => [k, l]) : [['all', "All channels"], ...CHANNELS]} />
         </Field>
         <Field label="Zweck" hint={give ? undefined : 'Nichts angehakt = alle Zwecke'}>
           <div>
@@ -64,7 +64,7 @@ function RecordDialog({ contact, onClose, onDone, mode }: { contact: any; onClos
       </div>
       {give && (
         <>
-          <Field label="Nachweis" hint="Wie und wann hat die Person zugestimmt? Ohne Nachweis ist eine Einwilligung vor Gericht wertlos.">
+          <Field label="Proof" hint="Wie und wann hat die Person zugestimmt? Ohne Nachweis ist eine Einwilligung vor Gericht wertlos.">
             <Textarea value={note} onChange={setNote} placeholder="z. B. Am 12.03.2026 am Telefon ausdrücklich zugestimmt, Gespräch notiert von …" />
           </Field>
           <Field label="Wortlaut der Einwilligung (optional)">
@@ -76,7 +76,7 @@ function RecordDialog({ contact, onClose, onDone, mode }: { contact: any; onClos
           {channel === 'email' && <Check checked={doi} onChange={setDoi} label="Stattdessen per Double-Opt-in anfragen (die Person bekommt eine Bestätigungs-Mail; erst ihr Klick zählt)" />}
         </>
       )}
-      {!give && <Field label="Notiz (optional)"><Textarea value={note} onChange={setNote} placeholder="z. B. Per E-Mail widerrufen am …" /></Field>}
+      {!give && <Field label="Note (optional)"><Textarea value={note} onChange={setNote} placeholder="z. B. Per E-Mail widerrufen am …" /></Field>}
     </Modal>
   );
 }

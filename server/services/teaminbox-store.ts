@@ -96,11 +96,11 @@ export const calendarFor = (app: App, locationId: string, s = settingsOf(app, lo
 
 export function getConv(app: App, locationId: string, convId: string): ConvRow {
   const row = app.db.get<ConvRow>('SELECT * FROM conversations WHERE id = ? AND location_id = ?', convId, locationId);
-  if (!row) throw notFound('Konversation nicht gefunden');
+  if (!row) throw notFound("Conversation not found");
   return row;
 }
 
-const userName = (app: App, uid: string | null | undefined) => (uid ? (app.db.get<{ name: string }>('SELECT name FROM users WHERE id = ?', uid)?.name ?? 'Unbekannt') : '');
+const userName = (app: App, uid: string | null | undefined) => (uid ? (app.db.get<{ name: string }>('SELECT name FROM users WHERE id = ?', uid)?.name ?? "Unknown") : '');
 
 /** Short description of a conversation for events, webhooks and notifications. */
 export function brief(app: App, c: ConvRow) {
@@ -197,7 +197,7 @@ export function pushToUsers(app: App, userIds: string[], title: string, body: st
 
 const contactLabel = (app: App, c: ConvRow) => {
   const contact = getContact(app, c.location_id, c.contact_id);
-  return contact ? contactName(contact) : 'Unbekannt';
+  return contact ? contactName(contact) : "Unknown";
 };
 
 /** The people allowed to be assigned or mentioned in a sub-account (area Konversationen). */
@@ -219,9 +219,9 @@ export function setAssignee(app: App, who: Who, conv: ConvRow, input: AssignInpu
   const loc = conv.location_id;
   const agents = agentsOf(app, loc);
   let userId = input.userId === undefined ? conv.assignee_id : input.userId;
-  if (userId && !agents.some((a) => a.id === userId)) throw bad('Diese Person hat keinen Zugriff auf die Konversationen dieses Sub-Accounts');
+  if (userId && !agents.some((a) => a.id === userId)) throw bad("This person has no access to this sub-account's conversations");
   let teamId = input.teamId === undefined ? conv.team_id : input.teamId;
-  if (teamId && !app.db.get('SELECT 1 FROM helpdesk_teams WHERE id = ? AND location_id = ?', teamId, loc)) throw bad('Unbekanntes Team');
+  if (teamId && !app.db.get('SELECT 1 FROM helpdesk_teams WHERE id = ? AND location_id = ?', teamId, loc)) throw bad("Unknown team");
   if (userId === '') userId = null;
   if (teamId === '') teamId = null;
   if (userId === conv.assignee_id && teamId === conv.team_id) return conv;
@@ -264,13 +264,13 @@ export function setStatus(app: App, who: Who, conv: ConvRow, input: StatusInput)
   const loc = conv.location_id;
   const at = now();
   let status = input.status ?? conv.inbox_status;
-  if (!isStatus(status)) throw bad('Unbekannter Status (open, waiting oder closed)');
+  if (!isStatus(status)) throw bad("Unknown status (open, waiting or closed)");
   let snooze = input.snoozeUntil === undefined ? conv.snoozed_until : input.snoozeUntil;
   if (snooze) {
     const t = Date.parse(snooze);
-    if (Number.isNaN(t)) throw bad('Zeitpunkt zum Zurückstellen ungültig');
-    if (t <= Date.now()) throw bad('Der Zeitpunkt zum Zurückstellen liegt in der Vergangenheit');
-    if (t > Date.now() + 366 * 864e5) throw bad('Höchstens ein Jahr zurückstellen');
+    if (Number.isNaN(t)) throw bad("Invalid snooze time");
+    if (t <= Date.now()) throw bad("The snooze time is in the past");
+    if (t > Date.now() + 366 * 864e5) throw bad("Snooze at most one year");
     snooze = new Date(t).toISOString();
     if (status === 'closed') snooze = null;
   }
@@ -309,7 +309,7 @@ export function setStatus(app: App, who: Who, conv: ConvRow, input: StatusInput)
 }
 
 export function setPriority(app: App, who: Who, conv: ConvRow, priority: unknown): ConvRow {
-  if (!isPriority(priority)) throw bad('Unbekannte Priorität (low, normal, high oder urgent)');
+  if (!isPriority(priority)) throw bad("Unknown priority (low, normal, high or urgent)");
   if (priority === conv.priority) return conv;
   app.db.run('UPDATE conversations SET priority = ? WHERE id = ?', priority, conv.id);
   const next = getConv(app, conv.location_id, conv.id);
@@ -327,8 +327,8 @@ export function setPriority(app: App, who: Who, conv: ConvRow, priority: unknown
  */
 export function addNote(app: App, who: Who, conv: ConvRow, raw: unknown): { note: TimelineRow; mentioned: string[] } {
   const text = String(raw ?? '').trim();
-  if (!text) throw bad('Die Notiz ist leer');
-  if (text.length > 10_000) throw bad('Die Notiz ist zu lang (höchstens 10.000 Zeichen)');
+  if (!text) throw bad("The note is empty");
+  if (text.length > 10_000) throw bad("The note is too long (at most 10,000 characters)");
   const people = agentsOf(app, conv.location_id);
   const m = resolveMentions(text, people, who.userId);
   const note = addTimeline(app, conv, 'note', { userId: who.userId, name: who.name, body: m.body, mentions: m.ids });
@@ -363,8 +363,8 @@ export function markMentionsSeen(app: App, conv: ConvRow, userId: string) {
 
 export function deleteNote(app: App, who: Who, conv: ConvRow, noteId: string, canDeleteOthers: boolean) {
   const row = app.db.get<{ id: string; user_id: string | null }>(`SELECT id, user_id FROM inbox_timeline WHERE id = ? AND conversation_id = ? AND type = 'note'`, noteId, conv.id);
-  if (!row) throw notFound('Notiz nicht gefunden');
-  if (row.user_id !== who.userId && !canDeleteOthers) throw new HttpError(403, 'Nur die Autorin oder der Autor (oder ein Admin) darf die Notiz löschen');
+  if (!row) throw notFound("Note not found");
+  if (row.user_id !== who.userId && !canDeleteOthers) throw new HttpError(403, "Only the author (or an admin) may delete the note");
   app.db.run('DELETE FROM inbox_timeline WHERE id = ?', row.id);
   announce(app, conv, 'note');
 }

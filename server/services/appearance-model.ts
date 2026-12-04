@@ -98,24 +98,24 @@ export const MODULE_SECTIONS: { id: string; label: string; modules: [route: stri
     label: 'Start & CRM',
     modules: [
       ['boards', 'Boards'],
-      ['workspace', 'Arbeitsfläche'],
-      ['reports', 'Berichte'],
-      ['project', 'Projekt'],
-      ['conversations', 'Konversationen'],
-      ['calls', 'Anrufe'],
-      ['calendars', 'Kalender'],
-      ['contacts', 'Kontakte'],
-      ['companies', 'Firmen'],
-      ['objects', 'Objekte'],
+      ['workspace', "Workspace"],
+      ['reports', "Reports"],
+      ['project', "Project"],
+      ['conversations', "Conversations"],
+      ['calls', "Calls"],
+      ['calendars', "Calendars"],
+      ['contacts', "Contacts"],
+      ['companies', "Companies"],
+      ['objects', "Objects"],
       ['opportunities', 'Opportunities'],
-      ['sales', 'Vertrieb'],
-      ['tasks', 'Aufgaben'],
-      ['pm', 'Projektplanung'],
-      ['time', 'Zeiterfassung'],
+      ['sales', "Sales"],
+      ['tasks', "Tasks"],
+      ['pm', "Project planning"],
+      ['time', "Time tracking"],
       ['canvas', 'Canvas'],
       ['wiki', 'Wiki'],
       ['office', 'Office'],
-      ['team-chat', 'Team-Chat'],
+      ['team-chat', "Team chat"],
     ],
   },
   {
@@ -123,62 +123,62 @@ export const MODULE_SECTIONS: { id: string; label: string; modules: [route: stri
     label: 'Service',
     modules: [
       ['tickets', 'Tickets'],
-      ['help-center', 'Wissensdatenbank'],
-      ['surveys', 'Umfragen'],
+      ['help-center', "Knowledge base"],
+      ['surveys', "Surveys"],
     ],
   },
   {
     id: 'marketing',
     label: 'Marketing',
     modules: [
-      ['campaigns', 'Kampagnen'],
-      ['workflows', 'Automationen'],
+      ['campaigns', "Campaigns"],
+      ['workflows', "Automations"],
       ['social', 'Social Planner'],
-      ['video-studio', 'Video-Studio'],
-      ['ki-studio', 'KI-Studio'],
+      ['video-studio', "Video studio"],
+      ['ki-studio', "AI studio"],
       ['ai-studio', 'AI Studio'],
       ['attribution', 'Attribution'],
-      ['ads', 'Anzeigen'],
-      ['lead-scoring', 'Lead-Scoring'],
-      ['webinars', 'Webinare'],
-      ['comment-dm', 'Kommentar-zu-DM'],
+      ['ads', "Ads"],
+      ['lead-scoring', "Lead scoring"],
+      ['webinars', "Webinars"],
+      ['comment-dm', "Comment to DM"],
     ],
   },
   {
     id: 'pages',
-    label: 'Seiten',
+    label: "Pages",
     modules: [
-      ['funnels', 'Funnels & Websites'],
-      ['forms', 'Formulare & Umfragen'],
-      ['courses', 'Kurse'],
-      ['quizzes', 'Quiz & Zertifikate'],
+      ['funnels', "Funnels & websites"],
+      ['forms', "Forms & surveys"],
+      ['courses', "Courses"],
+      ['quizzes', "Quizzes & certificates"],
       ['community', 'Community'],
     ],
   },
   {
     id: 'revenue',
-    label: 'Umsatz',
+    label: "Revenue",
     modules: [
-      ['invoices', 'Rechnungen & Angebote'],
-      ['contracts', 'Verträge'],
-      ['products', 'Produkte'],
-      ['payment-plans', 'Ratenzahlung'],
-      ['dunning', 'Mahnwesen'],
+      ['invoices', "Invoices & quotes"],
+      ['contracts', "Contracts"],
+      ['products', "Products"],
+      ['payment-plans', "Payment plans"],
+      ['dunning', "Dunning"],
       ['sepa', 'SEPA-Lastschrift'],
-      ['shop', 'Online-Shop'],
-      ['gift-cards', 'Gutscheine'],
+      ['shop', "Online store"],
+      ['gift-cards', "Gift cards"],
       ['affiliates', 'Affiliates'],
-      ['calc', 'Gewinnrechner'],
-      ['profit', 'Rentabilität'],
-      ['reviews', 'Bewertungen'],
+      ['calc', "Profit calculator"],
+      ['profit', "Profitability"],
+      ['reviews', "Reviews"],
     ],
   },
   {
     id: 'backoffice',
-    label: 'Back-Office',
+    label: "Back office",
     modules: [
-      ['accounting', 'Buchhaltung'],
-      ['inventory', 'Lager & Einkauf'],
+      ['accounting', "Accounting"],
+      ['inventory', "Inventory & purchasing"],
       ['personal', 'Personal'],
     ],
   },
@@ -186,12 +186,12 @@ export const MODULE_SECTIONS: { id: string; label: string; modules: [route: stri
     id: 'tools',
     label: 'Werkzeuge',
     modules: [
-      ['agents', 'KI-Agenten'],
+      ['agents', "AI agents"],
       ['werkstatt', NAMES.werkstatt],
       ['marktplatz', NAMES.marktplatz],
       ['apps', 'Apps'],
-      ['umzug', 'Umzug'],
-      ['academy', 'Akademie'],
+      ['umzug', "Switch over"],
+      ['academy', "Academy"],
     ],
   },
 ];
@@ -212,7 +212,7 @@ export interface Profile {
 export const PROFILES: Profile[] = [
   {
     id: 'agency',
-    label: 'Agentur',
+    label: "Agency",
     text: 'Kunden betreuen: Posteingang, Pipeline, Kampagnen, Seiten, Berichte und Rechnungen.',
     visible: ['boards', 'workspace', 'reports', 'project', 'conversations', 'calls', 'calendars', 'contacts', 'companies', 'opportunities', 'sales', 'tasks', 'pm', 'time', 'canvas', 'wiki', 'team-chat', 'campaigns', 'ads', 'workflows', 'social', 'video-studio', 'ki-studio', 'ai-studio', 'attribution', 'webinars', 'comment-dm', 'funnels', 'forms', 'invoices', 'contracts', 'products', 'dunning', 'calc', 'profit', 'reviews', 'accounting', 'agents', 'werkstatt', 'marktplatz', 'apps', 'academy'],
   },
@@ -240,7 +240,7 @@ export const PROFILES: Profile[] = [
     text: 'Pipeline, Anrufe, Firmen und Objekte, Lead-Scoring, Verträge und Auswertungen.',
     visible: ['boards', 'workspace', 'reports', 'conversations', 'calls', 'calendars', 'contacts', 'companies', 'objects', 'opportunities', 'sales', 'tasks', 'team-chat', 'campaigns', 'workflows', 'attribution', 'lead-scoring', 'invoices', 'contracts', 'products', 'dunning', 'agents', 'apps', 'academy'],
   },
-  { id: 'all', label: 'Alles', text: 'Nichts ausblenden – alle Bereiche bleiben im Menü.', visible: [...MODULE_IDS] },
+  { id: 'all', label: "Everything", text: 'Nichts ausblenden – alle Bereiche bleiben im Menü.', visible: [...MODULE_IDS] },
 ];
 export const PROFILE_IDS = PROFILES.map((p) => p.id);
 
@@ -380,14 +380,14 @@ export const LOCK_OF: Record<keyof Prefs, LockKey | null> = {
 
 const oneOf = <T extends string>(list: readonly T[], v: unknown, label: string): T => {
   if (typeof v === 'string' && (list as readonly string[]).includes(v)) return v as T;
-  throw new Error(`Ungültiger Wert für ${label}`);
+  throw new Error(`Invalid value for ${label}`);
 };
 
 /** Colours as #rrggbb (lower case); '' stays '' (= the theme's own). */
 export function cleanAccent(v: unknown): string {
   if (v === '' || v === null || v === undefined) return '';
   if (typeof v === 'string' && /^#[0-9a-f]{6}$/i.test(v)) return v.toLowerCase();
-  throw new Error('Akzentfarbe als #rrggbb');
+  throw new Error("Accent colour as #rrggbb");
 }
 
 /**
@@ -409,7 +409,7 @@ export function cleanPrefs(input: unknown): Partial<{ [K in keyof Prefs]: Prefs[
         out.theme = oneOf(THEME_IDS, v, 'Theme');
         break;
       case 'mode':
-        out.mode = oneOf(MODES, v, 'Modus');
+        out.mode = oneOf(MODES, v, "Mode");
         break;
       case 'accent':
         out.accent = cleanAccent(v);
@@ -421,7 +421,7 @@ export function cleanPrefs(input: unknown): Partial<{ [K in keyof Prefs]: Prefs[
         out.dept_palette = oneOf(DEPT_PALETTES, v, 'Bereichs-Palette');
         break;
       case 'sidebar':
-        out.sidebar = oneOf(SIDEBAR_MODES, v, 'Seitenleiste');
+        out.sidebar = oneOf(SIDEBAR_MODES, v, "Sidebar");
         break;
       case 'icons':
         out.icons = oneOf(ICON_PACKS, v, 'Icon-Pack');
@@ -430,34 +430,34 @@ export function cleanPrefs(input: unknown): Partial<{ [K in keyof Prefs]: Prefs[
         out.density = oneOf(DENSITIES, v, 'Dichte');
         break;
       case 'font':
-        out.font = oneOf(FONT_SIZES, v, 'Schriftgröße');
+        out.font = oneOf(FONT_SIZES, v, "Font size");
         break;
       case 'spatial':
         out.spatial = oneOf(SPATIAL_MODES, v, 'Raum-Modus');
         break;
       case 'surface':
-        out.surface = oneOf(SURFACES, v, 'Fensterstil');
+        out.surface = oneOf(SURFACES, v, "Window style");
         break;
       case 'radius':
-        out.radius = oneOf(RADII, v, 'Ecken');
+        out.radius = oneOf(RADII, v, "Corners");
         break;
       case 'shadow':
-        out.shadow = oneOf(SHADOWS, v, 'Schatten');
+        out.shadow = oneOf(SHADOWS, v, "Shadow");
         break;
       case 'border':
-        out.border = oneOf(BORDERS, v, 'Rahmen');
+        out.border = oneOf(BORDERS, v, "Border");
         break;
       case 'typeface':
-        out.typeface = oneOf(TYPEFACES, v, 'Schriftart');
+        out.typeface = oneOf(TYPEFACES, v, "Typeface");
         break;
       case 'side_style':
-        out.side_style = oneOf(SIDE_STYLES, v, 'Stil der Seitenleiste');
+        out.side_style = oneOf(SIDE_STYLES, v, "Sidebar style");
         break;
       case 'header':
         out.header = oneOf(HEADER_STYLES, v, 'Kopfzeile');
         break;
       case 'backdrop':
-        out.backdrop = oneOf(BACKDROPS, v, 'Hintergrund');
+        out.backdrop = oneOf(BACKDROPS, v, "Background");
         break;
       case 'backdrop_image':
         if (v !== '' && !(typeof v === 'string' && BACKDROP_IMAGE_RE.test(v))) throw new Error('Hintergrundbild: bitte über „Bild hochladen“ wählen');
@@ -466,11 +466,11 @@ export function cleanPrefs(input: unknown): Partial<{ [K in keyof Prefs]: Prefs[
       case 'dept_tint':
       case 'asked':
       case 'goal_asked':
-        if (typeof v !== 'boolean') throw new Error(`Ungültiger Wert für ${key}`);
+        if (typeof v !== 'boolean') throw new Error(`Invalid value for ${key}`);
         out[key] = v;
         break;
       case 'hidden': {
-        if (!Array.isArray(v)) throw new Error('Ausgeblendete Bereiche als Liste');
+        if (!Array.isArray(v)) throw new Error("Hidden areas as a list");
         // Unknown ids (a menu entry that no longer exists) are dropped, not an error.
         out.hidden = [...new Set(v.map(String).filter((id) => MODULE_IDS.includes(id)))];
         break;
@@ -482,7 +482,7 @@ export function cleanPrefs(input: unknown): Partial<{ [K in keyof Prefs]: Prefs[
       case 'pinned':
       case 'unpinned':
       case 'pro': {
-        if (!Array.isArray(v)) throw new Error(`Ungültiger Wert für ${key}`);
+        if (!Array.isArray(v)) throw new Error(`Invalid value for ${key}`);
         const known: readonly string[] = key === 'goals' ? GOAL_IDS : key === 'pro' ? PRO_KEYS : [...MODULE_IDS, ...ALWAYS_VISIBLE];
         // Unknown ids (an area or feature that no longer exists) are dropped, not an error – like `hidden`.
         out[key] = [...new Set(v.map(String).filter((id) => known.includes(id)))];
@@ -491,7 +491,7 @@ export function cleanPrefs(input: unknown): Partial<{ [K in keyof Prefs]: Prefs[
       case 'tile_order':
         // Only the shape here: the grids and keys are checked by the server (cleanTileOrder in services/tile-order.ts, called
         // by modules/appearance.ts) – the browser's look cache does not need it, and its first download stays small.
-        if (typeof v !== 'object' || Array.isArray(v)) throw new Error(`Ungültiger Wert für ${key}`);
+        if (typeof v !== 'object' || Array.isArray(v)) throw new Error(`Invalid value for ${key}`);
         out.tile_order = v as TileOrder;
         break;
     }

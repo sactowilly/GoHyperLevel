@@ -57,24 +57,24 @@ export const LIMITS = { prompt: 4000, steps: 80, depth: 6, text: 4000, textarea:
 
 const f = (key: string, type: AiField['type'], label: string, o: Partial<AiField> = {}): AiField => ({ key, type, label, ...o });
 const sel = (...options: [string, string][]) => options;
-const CONDITION_FIELDS: AiField[] = [f('conditions', 'conditions', 'Bedingungen'), f('match', 'select', 'Verknüpfung', { options: sel(['all', 'alle'], ['any', 'eine']), default: 'all' }), f('expression', 'text', 'Ausdruck (statt Bedingungen)')];
+const CONDITION_FIELDS: AiField[] = [f('conditions', 'conditions', "Conditions"), f('match', 'select', 'Verknüpfung', { options: sel(['all', 'alle'], ['any', 'eine']), default: 'all' }), f('expression', 'text', 'Ausdruck (statt Bedingungen)')];
 
 /** Fields of the built-in steps. A built-in step that is not listed here is not offered to the AI (its settings are not described anywhere). */
 export const STEP_SHAPES: Record<string, AiField[]> = {
-  send_email: [f('subject', 'text', 'Betreff', { required: true }), f('body', 'textarea', 'Text', { required: true })],
+  send_email: [f('subject', 'text', "Subject", { required: true }), f('body', 'textarea', 'Text', { required: true })],
   send_sms: [f('body', 'textarea', 'Text', { required: true })],
-  whatsapp_send: [f('mode', 'select', 'Modus', { options: sel(['auto', 'automatisch'], ['text', 'Text'], ['template', 'Vorlage']), default: 'auto' }), f('body', 'textarea', 'Text'), f('template', 'text', 'Name der freigegebenen Vorlage'), f('language', 'text', 'Sprache der Vorlage (de)')],
+  whatsapp_send: [f('mode', 'select', "Mode", { options: sel(['auto', 'automatisch'], ['text', 'Text'], ['template', "Template"]), default: 'auto' }), f('body', 'textarea', 'Text'), f('template', 'text', 'Name der freigegebenen Vorlage'), f('language', 'text', 'Sprache der Vorlage (de)')],
   telegram_send: [f('body', 'textarea', 'Text', { required: true }), f('media_url', 'text', 'Bild-Link (https)')],
-  push_contact: [f('title', 'text', 'Titel'), f('body', 'textarea', 'Text', { required: true }), f('url', 'text', 'Link')],
-  notify: [f('subject', 'text', 'Betreff', { required: true }), f('body', 'textarea', 'Text', { required: true }), f('to', 'text', 'Empfänger (leer = Firmen-E-Mail)')],
-  review_request: [f('channel', 'select', 'Kanal', { options: sel(['email', 'E-Mail'], ['sms', 'SMS']), default: 'email' })],
+  push_contact: [f('title', 'text', "Title"), f('body', 'textarea', 'Text', { required: true }), f('url', 'text', 'Link')],
+  notify: [f('subject', 'text', "Subject", { required: true }), f('body', 'textarea', 'Text', { required: true }), f('to', 'text', 'Empfänger (leer = Firmen-E-Mail)')],
+  review_request: [f('channel', 'select', "Channel", { options: sel(['email', 'E-Mail'], ['sms', 'SMS']), default: 'email' })],
   wait: [
-    f('mode', 'select', 'Art', { options: sel(['delay', 'Dauer'], ['weekday', 'nächster Wochentag'], ['date', 'festes Datum'], ['field', 'Datum aus Kontaktfeld']), default: 'delay' }),
+    f('mode', 'select', 'Art', { options: sel(['delay', "Duration"], ['weekday', 'nächster Wochentag'], ['date', 'festes Datum'], ['field', 'Datum aus Kontaktfeld']), default: 'delay' }),
     f('amount', 'number', 'Menge', { required: true, min: 1, showIf: { field: 'mode', in: ['delay'] } }),
-    f('unit', 'select', 'Einheit', { options: sel(['minutes', 'Minuten'], ['hours', 'Stunden'], ['days', 'Tage']), default: 'hours', showIf: { field: 'mode', in: ['delay'] } }),
+    f('unit', 'select', "Unit", { options: sel(['minutes', "Minutes"], ['hours', "Hours"], ['days', 'Tage']), default: 'hours', showIf: { field: 'mode', in: ['delay'] } }),
     f('time', 'time', 'Uhrzeit (HH:MM, Zeitzone des Sub-Accounts)', { showIf: { field: 'mode', in: ['weekday', 'date', 'field'] } }),
     f('days', 'weekdays', 'Erlaubte Wochentage', { showIf: { field: 'mode', in: ['weekday'] } }),
-    f('date', 'date', 'Datum', { required: true, showIf: { field: 'mode', in: ['date'] } }),
+    f('date', 'date', "Date", { required: true, showIf: { field: 'mode', in: ['date'] } }),
     f('field', 'contact_field', 'Kontaktfeld mit Datum (date_of_birth, custom.xyz)', { required: true, showIf: { field: 'mode', in: ['field'] } }),
     f('offset_days', 'number', 'Tage davor (negativ) oder danach', { showIf: { field: 'mode', in: ['field'] } }),
     f('yearly', 'bool', 'Jedes Jahr', { showIf: { field: 'mode', in: ['field'] } }),
@@ -84,37 +84,37 @@ export const STEP_SHAPES: Record<string, AiField[]> = {
   end: [],
   add_tag: [f('tags', 'tags', 'Tags', { required: true })],
   remove_tag: [f('tags', 'tags', 'Tags', { required: true })],
-  update_field: [f('field', 'contact_field', 'Feld (first_name, company, custom.xyz …)', { required: true }), f('value', 'text', 'Wert')],
+  update_field: [f('field', 'contact_field', 'Feld (first_name, company, custom.xyz …)', { required: true }), f('value', 'text', "Value")],
   set_dnd: [f('value', 'bool', 'Nicht stören an', { required: true })],
   add_note: [f('body', 'textarea', 'Text', { required: true })],
-  create_task: [f('title', 'text', 'Titel', { required: true }), f('description', 'textarea', 'Beschreibung'), f('due_in_days', 'number', 'Fällig in Tagen'), f('assigned_to', 'user', 'Zuständig (Nutzer-ID)', { ref: 'user' })],
-  create_opportunity: [f('pipeline_id', 'pipeline', 'Pipeline', { required: true }), f('stage_id', 'stage', 'Stufe', { required: true }), f('name', 'text', 'Name (leer = Kontaktname)'), f('value', 'text', 'Wert'), f('currency', 'text', 'Währung (Standard EUR)'), f('expected_close_in_days', 'text', 'Erwarteter Abschluss in Tagen')],
+  create_task: [f('title', 'text', "Title", { required: true }), f('description', 'textarea', "Description"), f('due_in_days', 'number', 'Fällig in Tagen'), f('assigned_to', 'user', 'Zuständig (Nutzer-ID)', { ref: 'user' })],
+  create_opportunity: [f('pipeline_id', 'pipeline', 'Pipeline', { required: true }), f('stage_id', 'stage', 'Stufe', { required: true }), f('name', 'text', 'Name (leer = Kontaktname)'), f('value', 'text', "Value"), f('currency', 'text', 'Währung (Standard EUR)'), f('expected_close_in_days', 'text', 'Erwarteter Abschluss in Tagen')],
   move_opportunity: [f('pipeline_id', 'pipeline', 'Pipeline', { required: true }), f('stage_id', 'stage', 'Zielstufe', { required: true }), f('create_if_missing', 'bool', 'Anlegen, wenn noch keine offen ist', { default: true })],
   set_opportunity_status: [f('status', 'select', 'Status', { required: true, options: sel(['open', 'offen'], ['won', 'gewonnen'], ['lost', 'verloren'], ['abandoned', 'aufgegeben']) }), f('pipeline_id', 'pipeline', 'Nur in Pipeline'), f('lost_reason', 'text', 'Verlustgrund (bei verloren)')],
-  webhook: [f('url', 'text', 'URL (https)', { required: true }), f('method', 'select', 'Methode', { options: sel(['POST', 'POST'], ['GET', 'GET']), default: 'POST' })],
-  add_to_workflow: [f('workflow_id', 'workflow', 'Workflow', { required: true })],
-  remove_from_workflow: [f('workflow_id', 'workflow', 'Workflow', { required: true })],
+  webhook: [f('url', 'text', 'URL (https)', { required: true }), f('method', 'select', "Method", { options: sel(['POST', 'POST'], ['GET', 'GET']), default: 'POST' })],
+  add_to_workflow: [f('workflow_id', 'workflow', "workflow", { required: true })],
+  remove_from_workflow: [f('workflow_id', 'workflow', "workflow", { required: true })],
   course_grant: [f('course_id', 'text', 'Kurs-ID', { required: true, ref: 'course' })],
   course_revoke: [f('course_id', 'text', 'Kurs-ID', { required: true, ref: 'course' })],
-  ticket_create: [f('subject', 'text', 'Betreff', { required: true }), f('description', 'textarea', 'Beschreibung'), f('priority', 'select', 'Priorität', { options: sel(['low', 'niedrig'], ['normal', 'normal'], ['high', 'hoch'], ['urgent', 'dringend']), default: 'normal' })],
-  ai_text: [f('prompt', 'textarea', 'Auftrag an die KI', { required: true }), f('target', 'select', 'Ergebnis speichern in', { options: sel(['field', 'Kontaktfeld'], ['note', 'Notiz'], ['email_draft', 'E-Mail-Entwurf']), default: 'note' }), f('field', 'contact_field', 'Kontaktfeld', { showIf: { field: 'target', in: ['field'] } }), f('subject', 'text', 'Betreff', { showIf: { field: 'target', in: ['email_draft'] } })],
+  ticket_create: [f('subject', 'text', "Subject", { required: true }), f('description', 'textarea', "Description"), f('priority', 'select', "Priority", { options: sel(['low', 'niedrig'], ['normal', 'normal'], ['high', 'hoch'], ['urgent', 'dringend']), default: 'normal' })],
+  ai_text: [f('prompt', 'textarea', 'Auftrag an die KI', { required: true }), f('target', 'select', 'Ergebnis speichern in', { options: sel(['field', "Contact field"], ['note', "Note"], ['email_draft', 'E-Mail-Entwurf']), default: 'note' }), f('field', 'contact_field', "Contact field", { showIf: { field: 'target', in: ['field'] } }), f('subject', 'text', "Subject", { showIf: { field: 'target', in: ['email_draft'] } })],
 };
 
 /** Config of the built-in triggers (the catalogue lists no fields for them). */
-const TRIGGER_COMMON: AiField[] = [f('filters', 'conditions', 'Zusätzliche Filter'), f('filters_match', 'select', 'Filter-Verknüpfung', { options: sel(['all', 'alle'], ['any', 'eine']), default: 'all' }), f('filter_expression', 'text', 'Filter-Ausdruck')];
+const TRIGGER_COMMON: AiField[] = [f('filters', 'conditions', "Extra filters"), f('filters_match', 'select', 'Filter-Verknüpfung', { options: sel(['all', 'alle'], ['any', 'eine']), default: 'all' }), f('filter_expression', 'text', 'Filter-Ausdruck')];
 export const TRIGGER_SHAPES: Record<string, AiField[]> = {
   'contact.tag_added': [f('tag', 'text', 'Nur dieser Tag')],
   'contact.tag_removed': [f('tag', 'text', 'Nur dieser Tag')],
   'form.submitted': [f('form_id', 'form', 'Nur dieses Formular')],
   'appointment.booked': [f('calendar_id', 'calendar', 'Nur dieser Kalender')],
-  'appointment.status_changed': [f('calendar_id', 'calendar', 'Nur dieser Kalender'), f('status', 'select', 'Status', { options: sel(['confirmed', 'bestätigt'], ['cancelled', 'abgesagt'], ['showed', 'wahrgenommen'], ['noshow', 'nicht erschienen']) })],
+  'appointment.status_changed': [f('calendar_id', 'calendar', 'Nur dieser Kalender'), f('status', 'select', 'Status', { options: sel(['confirmed', 'bestätigt'], ['cancelled', 'abgesagt'], ['showed', 'wahrgenommen'], ['noshow', "no-show"]) })],
   'opportunity.created': [f('pipeline_id', 'pipeline', 'Nur diese Pipeline')],
   'opportunity.stage_changed': [f('pipeline_id', 'pipeline', 'Nur diese Pipeline'), f('stage_id', 'stage', 'Nur diese Zielstufe')],
   'opportunity.status_changed': [f('pipeline_id', 'pipeline', 'Nur diese Pipeline'), f('status', 'select', 'Status', { options: sel(['won', 'gewonnen'], ['lost', 'verloren'], ['abandoned', 'aufgegeben'], ['open', 'offen']) })],
-  'message.inbound': [f('channel', 'select', 'Kanal', { options: sel(['email', 'E-Mail'], ['sms', 'SMS'], ['chat', 'Chat'], ['whatsapp', 'WhatsApp'], ['messenger', 'Messenger'], ['instagram', 'Instagram']) })],
+  'message.inbound': [f('channel', 'select', "Channel", { options: sel(['email', 'E-Mail'], ['sms', 'SMS'], ['chat', 'Chat'], ['whatsapp', 'WhatsApp'], ['messenger', 'Messenger'], ['instagram', 'Instagram']) })],
   'review.received': [f('min_rating', 'number', 'Mindestens Sterne'), f('max_rating', 'number', 'Höchstens Sterne')],
   'google_review.received': [f('min_rating', 'number', 'Mindestens Sterne'), f('max_rating', 'number', 'Höchstens Sterne')],
-  'call.completed': [f('direction', 'select', 'Richtung', { options: sel(['in', 'eingehend'], ['out', 'ausgehend']) })],
+  'call.completed': [f('direction', 'select', "Direction", { options: sel(['in', 'eingehend'], ['out', 'ausgehend']) })],
   'link.clicked': [f('link_id', 'text', 'Nur dieser Link', { ref: 'link' })],
   'product.purchased': [f('product_id', 'product', 'Nur dieses Produkt')],
   'email.clicked': [f('url_contains', 'text', 'Link enthält')],
@@ -122,7 +122,7 @@ export const TRIGGER_SHAPES: Record<string, AiField[]> = {
   'course.started': [f('course_id', 'text', 'Nur dieser Kurs', { ref: 'course' })],
   'lesson.completed': [f('course_id', 'text', 'Nur dieser Kurs', { ref: 'course' })],
   'course.completed': [f('course_id', 'text', 'Nur dieser Kurs', { ref: 'course' })],
-  'date.reached': [f('field', 'contact_field', 'Kontaktfeld mit Datum (date_of_birth oder custom.xyz)'), f('offset_days', 'number', 'Tage davor (negativ) oder danach'), f('time', 'time', 'Uhrzeit'), f('yearly', 'bool', 'Jedes Jahr')],
+  'date.reached': [f('field', 'contact_field', 'Kontaktfeld mit Datum (date_of_birth oder custom.xyz)'), f('offset_days', 'number', 'Tage davor (negativ) oder danach'), f('time', 'time', "Time"), f('yearly', 'bool', 'Jedes Jahr')],
 };
 
 export const CONDITION_OPS = ['has', 'not_has', 'equals', 'not_equals', 'contains', 'empty', 'not_empty', 'gt', 'lt', 'gte', 'lte', 'starts_with', 'ends_with', 'in', 'not_in', 'between', 'regex', 'date_before', 'date_after'];
@@ -196,7 +196,7 @@ export function catalogText(actions: Map<string, AiAction>, triggers: Map<string
   return `AUSLÖSER (type · Name · config):\n${t.join('\n')}\n\nSCHRITTE (type · Name – Zweck · Einstellungen):\n${a.join('\n')}`;
 }
 
-export const REF_TITLES: Record<string, string> = { pipeline: 'Pipelines (mit Stufen)', calendar: 'Kalender', form: 'Formulare', workflow: 'Workflows', product: 'Produkte', course: 'Kurse', group: 'Community-Gruppen', link: 'Trigger-Links', user: 'Team' };
+export const REF_TITLES: Record<string, string> = { pipeline: 'Pipelines (mit Stufen)', calendar: "Calendars", form: "Forms", workflow: 'Workflows', product: "Products", course: "Courses", group: 'Community-Gruppen', link: "Trigger links", user: 'Team' };
 
 /** What exists in the sub-account: ids and names, so the AI never invents an id. */
 export function contextText(refs: Refs, settings: { timezone?: string; name?: string } = {}): string {
@@ -356,7 +356,7 @@ function checkValue(fl: AiField, raw: unknown, where: string, env: CheckEnv, sib
       if (typeof raw === 'string' && isTemplate(raw)) return raw;
       const n = Number(raw);
       if (!Number.isFinite(n)) {
-        errors.push(`${label} muss eine Zahl sein`);
+        errors.push(`${label} must be a number`);
         return null;
       }
       if (fl.min !== undefined && n < fl.min) errors.push(`${label} muss mindestens ${fl.min} sein`);
@@ -493,7 +493,7 @@ export function checkWorkflow(raw: any, env: CheckEnv): Checked {
   const settings = { allow_reentry: s.allow_reentry === true || s.allow_reentry === 'true', stop_on_error: s.stop_on_error === true || s.stop_on_error === 'true' };
   const notes = (Array.isArray(raw.notes) ? raw.notes : []).map((n: unknown) => str(n, 300)).filter(Boolean).slice(0, 12);
   const summary = str(raw.summary, 1200);
-  if (!summary) warnings.push('Die KI hat keine Zusammenfassung geliefert');
+  if (!summary) warnings.push("The AI did not return a summary");
   if (errors.length || !trigger) return { summary, notes, errors, warnings };
   return { workflow: { name, trigger, steps, settings }, summary, notes, errors, warnings };
 }

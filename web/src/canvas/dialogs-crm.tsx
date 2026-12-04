@@ -26,7 +26,7 @@ interface Row {
   sub?: string;
 }
 
-const fullName = (c: any) => [c?.first_name, c?.last_name].filter(Boolean).join(' ') || c?.email || c?.phone || 'Unbekannt';
+const fullName = (c: any) => [c?.first_name, c?.last_name].filter(Boolean).join(' ') || c?.email || c?.phone || "Unknown";
 const list = (r: any, ...keys: string[]): any[] => (Array.isArray(r) ? r : (keys.map((k) => r?.[k]).find(Array.isArray) ?? []));
 
 /** Records of one kind for the picker (the caller's own rights apply: the API answers 403 for areas they lack). */
@@ -64,7 +64,7 @@ async function load(kind: CardKind, q: string): Promise<Row[]> {
     case 'pipeline':
       return list(await api.get('/api/pipelines')).map((p) => ({ id: p.id, title: p.name, sub: `${p.open_count ?? 0} offene Deals` }));
     case 'project':
-      return [{ id: 'current', title: 'Dieses Projekt', sub: 'Kennzahlen des Sub-Accounts' }];
+      return [{ id: 'current', title: "This project", sub: 'Kennzahlen des Sub-Accounts' }];
   }
 }
 
@@ -112,10 +112,10 @@ export function CrmDialog({ api: ed, onClose }: DialogProps) {
             {picked.length ? `${picked.length} gewählt` : 'Karten zeigen immer den aktuellen Stand des Datensatzes.'}
           </span>
           <button className="btn secondary" onClick={onClose}>
-            Abbrechen
+            Cancel
           </button>
           <button className="btn" disabled={!picked.length} onClick={() => insert(picked)}>
-            {picked.length > 1 ? `${picked.length} Karten einfügen` : 'Einfügen'}
+            {picked.length > 1 ? `${picked.length} Karten einfügen` : "Insert"}
           </button>
         </>
       }
@@ -135,11 +135,11 @@ export function CrmDialog({ api: ed, onClose }: DialogProps) {
           </button>
         ))}
       </div>
-      {kind !== 'project' && ['contact', 'company', 'deal', 'task', 'ticket', 'appointment', 'report'].includes(kind) && <Input value={q} onChange={setQ} placeholder={`${CARD_LABELS[kind]} suchen …`} autoFocus aria-label="Suchen" />}
+      {kind !== 'project' && ['contact', 'company', 'deal', 'task', 'ticket', 'appointment', 'report'].includes(kind) && <Input value={q} onChange={setQ} placeholder={`${CARD_LABELS[kind]} suchen …`} autoFocus aria-label="Search" />}
       <div className="cv-pick-list">
-        {rows === null && <p className="muted">Lädt …</p>}
+        {rows === null && <p className="muted">Loading …</p>}
         {error && <p className="cv-error">{error}</p>}
-        {rows?.length === 0 && !error && <p className="muted">Nichts gefunden.</p>}
+        {rows?.length === 0 && !error && <p className="muted">Nothing found.</p>}
         {rows?.map((r) => (
           <label key={r.id} className={`cv-pick${picked.some((x) => x.id === r.id) ? ' on' : ''}`}>
             <input type="checkbox" checked={picked.some((x) => x.id === r.id)} onChange={() => toggle(r)} />
@@ -154,7 +154,7 @@ export function CrmDialog({ api: ed, onClose }: DialogProps) {
                 insert([r]);
               }}
             >
-              Einfügen
+              Insert
             </button>
           </label>
         ))}
@@ -210,7 +210,7 @@ export function ConvertTaskDialog({ api: ed, data, onClose }: DialogProps) {
   const go = async () => {
     setBusy(true);
     await ed.store.flush();
-    const r = await act(() => api.post(`/api/canvas/${ed.board.id}/convert`, { element_ids: ids, to: 'task', due_at: due ? new Date(`${due}T00:00:00.000Z`).toISOString() : null, contact_id: contact?.id ?? null, keep, clientId: ed.store.clientId }), n === 1 ? 'Aufgabe angelegt' : `${n} Aufgaben angelegt`);
+    const r = await act(() => api.post(`/api/canvas/${ed.board.id}/convert`, { element_ids: ids, to: 'task', due_at: due ? new Date(`${due}T00:00:00.000Z`).toISOString() : null, contact_id: contact?.id ?? null, keep, clientId: ed.store.clientId }), n === 1 ? "Task created" : `${n} Aufgaben angelegt`);
     setBusy(false);
     if (r) {
       if (!keep) await ed.catchUpCreated();
@@ -224,7 +224,7 @@ export function ConvertTaskDialog({ api: ed, data, onClose }: DialogProps) {
       footer={
         <>
           <button className="btn secondary" onClick={onClose}>
-            Abbrechen
+            Cancel
           </button>
           <button className="btn" onClick={go} disabled={busy || !n}>
             {n > 1 ? `${n} Aufgaben anlegen` : 'Aufgabe anlegen'}
@@ -233,10 +233,10 @@ export function ConvertTaskDialog({ api: ed, data, onClose }: DialogProps) {
       }
     >
       <p className="muted">Die erste Zeile jeder Notiz wird der Titel, der Rest die Beschreibung. Die Notiz wird durch eine Live-Karte der Aufgabe ersetzt.</p>
-      <Field label="Fällig am (optional)">
+      <Field label="Due on (optional)">
         <input type="date" value={due} onChange={(e) => setDue(e.target.value)} />
       </Field>
-      <Field label="Kontakt">
+      <Field label="Contact">
         <ContactPick value={contact} onChange={setContact} />
       </Field>
       <Check checked={keep} onChange={setKeep} label="Notiz behalten (zusätzlich zur Karte)" />
@@ -276,10 +276,10 @@ export function DealDialog({ api: ed, data, onClose }: DialogProps) {
       footer={
         <>
           <button className="btn secondary" onClick={onClose}>
-            Abbrechen
+            Cancel
           </button>
           <button className="btn" onClick={go} disabled={busy || !n || !pl || (!contact && !create)}>
-            {n > 1 ? `${n} Deals anlegen` : 'Deal anlegen'}
+            {n > 1 ? `${n} Deals anlegen` : "Add deal"}
           </button>
         </>
       }
@@ -300,7 +300,7 @@ export function DealDialog({ api: ed, data, onClose }: DialogProps) {
           <Select value={stage || pl?.stages?.[0]?.id || ''} onChange={setStage} options={(pl?.stages ?? []).map((s: any) => [s.id, s.name] as [string, string])} />
         </Field>
       </div>
-      <Field label="Kontakt" hint="Ein Deal gehört immer zu einem Kontakt.">
+      <Field label="Contact" hint="Ein Deal gehört immer zu einem Kontakt.">
         <ContactPick value={contact} onChange={setContact} />
       </Field>
       {!contact && <Check checked={create} onChange={setCreate} label="Neuen Kontakt aus dem Notiz-Titel anlegen" />}
@@ -332,7 +332,7 @@ export function WorkflowDialog({ api: ed, onClose }: DialogProps) {
       footer={
         <>
           <button className="btn secondary" onClick={onClose}>
-            Abbrechen
+            Cancel
           </button>
           <button className="btn" onClick={go} disabled={busy || !wfs.data?.length}>
             Zeichnen
@@ -341,7 +341,7 @@ export function WorkflowDialog({ api: ed, onClose }: DialogProps) {
       }
     >
       <p className="muted">Zeichnet Auslöser, Schritte und Verzweigungen einer Automation als Flussdiagramm. Der Rahmen verlinkt auf den Workflow.</p>
-      {wfs.loading ? <p className="muted">Lädt …</p> : wfs.data?.length ? <Select value={id || wfs.data[0].id} onChange={setId} options={wfs.data.map((w) => [w.id, `${w.name}${w.status === 'active' ? '' : ' (Entwurf)'}`] as [string, string])} /> : <p className="muted">Noch keine Automationen angelegt.</p>}
+      {wfs.loading ? <p className="muted">Loading …</p> : wfs.data?.length ? <Select value={id || wfs.data[0].id} onChange={setId} options={wfs.data.map((w) => [w.id, `${w.name}${w.status === 'active' ? '' : ' (Entwurf)'}`] as [string, string])} /> : <p className="muted">Noch keine Automationen angelegt.</p>}
     </Modal>
   );
 }
@@ -368,7 +368,7 @@ export function WorkflowDraftDialog({ api: ed, onClose }: DialogProps) {
     return (
       <Modal title="Workflow-Entwurf angelegt" onClose={onClose} footer={<button className="btn" onClick={() => (onClose(), navigate(res.url))}>Workflow öffnen</button>}>
         <p>
-          <b>{res.workflow_name}</b> mit {res.steps} Schritt{res.steps === 1 ? '' : 'en'} ist als <b>Entwurf</b> gespeichert – gestartet wird erst, wenn du ihn im Editor prüfst und einschaltest.
+          <b>{res.workflow_name}</b> mit {res.steps} Step{res.steps === 1 ? '' : 'en'} ist als <b>Entwurf</b> gespeichert – gestartet wird erst, wenn du ihn im Editor prüfst und einschaltest.
         </p>
         {res.notes?.length > 0 && (
           <ul className="cv-notes">
@@ -386,7 +386,7 @@ export function WorkflowDraftDialog({ api: ed, onClose }: DialogProps) {
       footer={
         <>
           <button className="btn secondary" onClick={onClose}>
-            Abbrechen
+            Cancel
           </button>
           <button className="btn" onClick={go} disabled={busy || !name.trim() || (scope === 'frame' && !frame)}>
             Entwurf anlegen
@@ -405,7 +405,7 @@ export function WorkflowDraftDialog({ api: ed, onClose }: DialogProps) {
           options={[...(hasSel ? ([['selection', `Auswahl (${ed.selection.length})`]] as [string, string][]) : []), ...(frames.length ? ([['frame', 'Ein Rahmen']] as [string, string][]) : []), ['board', 'Ganzes Board']]}
         />
       </Field>
-      {scope === 'frame' && <Select value={frame} onChange={setFrame} options={frames.map((f) => [f.id, f.name ?? 'Rahmen'] as [string, string])} />}
+      {scope === 'frame' && <Select value={frame} onChange={setFrame} options={frames.map((f) => [f.id, f.name ?? "Border"] as [string, string])} />}
     </Modal>
   );
 }
@@ -432,7 +432,7 @@ export function FunnelDialog({ api: ed, data, onClose }: DialogProps) {
   if (res)
     return (
       <Modal title="Funnel-Seiten angelegt" onClose={onClose} footer={<button className="btn" onClick={() => (onClose(), navigate(res.url))}>Funnel öffnen</button>}>
-        <p>{res.pages.length} Seite{res.pages.length === 1 ? '' : 'n'} aus den Rahmen erzeugt. Überschriften, Texte, Bilder und Buttons wurden übernommen – Feinschliff im Funnel-Editor.</p>
+        <p>{res.pages.length} Page{res.pages.length === 1 ? '' : 'n'} aus den Rahmen erzeugt. Überschriften, Texte, Bilder und Buttons wurden übernommen – Feinschliff im Funnel-Editor.</p>
         <ul className="cv-notes">
           {res.pages.map((p: any) => (
             <li key={p.page_id}>{p.name}</li>
@@ -447,7 +447,7 @@ export function FunnelDialog({ api: ed, data, onClose }: DialogProps) {
       footer={
         <>
           <button className="btn secondary" onClick={onClose}>
-            Abbrechen
+            Cancel
           </button>
           <button className="btn" onClick={go} disabled={busy || !picked.length || (target === 'new' && !name.trim())}>
             Funnel-Seiten anlegen
@@ -466,14 +466,14 @@ export function FunnelDialog({ api: ed, data, onClose }: DialogProps) {
               <label key={f.id} className={`cv-pick${picked.includes(f.id) ? ' on' : ''}`}>
                 <input type="checkbox" checked={picked.includes(f.id)} onChange={() => setPicked((p) => (p.includes(f.id) ? p.filter((x) => x !== f.id) : [...p, f.id]))} />
                 <span>
-                  <b>{f.name ?? 'Rahmen'}</b> <small className="muted">{Math.round(f.w)}×{Math.round(f.h)}</small>
+                  <b>{f.name ?? "Border"}</b> <small className="muted">{Math.round(f.w)}×{Math.round(f.h)}</small>
                 </span>
               </label>
             ))}
           </div>
           <div className="grid2">
             <Field label="Ziel">
-              <Select value={target} onChange={setTarget} options={[['new', 'Neuer Funnel'], ...(funnels.data ?? []).map((f) => [f.id, `In „${f.name}“ ergänzen`] as [string, string])]} />
+              <Select value={target} onChange={setTarget} options={[['new', "New funnel"], ...(funnels.data ?? []).map((f) => [f.id, `In „${f.name}“ ergänzen`] as [string, string])]} />
             </Field>
             {target === 'new' && (
               <Field label="Name des Funnels">

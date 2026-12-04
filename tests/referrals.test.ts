@@ -69,7 +69,7 @@ describe('referral links: pure logic', () => {
     expect(patchConfig(prev, { enabled: false })).toEqual({ enabled: false, links: prev.links });
     expect(patchConfig(prev, { links: { fal: '', kie: null } })).toEqual({ enabled: true, links: { fal: '' } });
     expect(() => patchConfig(prev, { links: { kie: 'http://kie.ai/' } })).toThrow(/https/);
-    expect(() => patchConfig(prev, { links: { nope: 'https://kie.ai/' } })).toThrow(/Unbekannter Anbieter/);
+    expect(() => patchConfig(prev, { links: { nope: 'https://kie.ai/' } })).toThrow(/Unknown provider/i);
     expect(() => patchConfig(prev, { enabled: 'yes' })).toThrow();
     expect(() => patchConfig(prev, { links: ['https://kie.ai/'] })).toThrow();
   });

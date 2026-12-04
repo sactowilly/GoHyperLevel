@@ -83,12 +83,12 @@ const TOOLS: Tool[] = [
 
 const TRIGGERS: TriggerMeta[] = (
   [
-    ['quote.sent', 'Angebot gesendet', 'Ein Angebot wird an den Kontakt geschickt.'],
-    ['quote.viewed', 'Angebot geöffnet', 'Der Kontakt öffnet die Angebotsseite zum ersten Mal.'],
-    ['quote.accepted', 'Angebot angenommen und unterschrieben', 'Der Kontakt nimmt ein Angebot auf der Angebotsseite an und unterschreibt.'],
-    ['quote.declined', 'Angebot abgelehnt', 'Der Kontakt lehnt ein Angebot ab.'],
-    ['quote.expired', 'Angebot abgelaufen', 'Die Gültigkeit eines Angebots endet, ohne dass der Kontakt geantwortet hat.'],
-    ['quote.paid', 'Angebots-Rechnung bezahlt', 'Die bei Annahme erstellte Anzahlungs- oder Rechnung wird bezahlt.'],
+    ['quote.sent', "Quote sent", 'Ein Angebot wird an den Kontakt geschickt.'],
+    ['quote.viewed', "Quote viewed", 'Der Kontakt öffnet die Angebotsseite zum ersten Mal.'],
+    ['quote.accepted', "Quote accepted and signed", 'Der Kontakt nimmt ein Angebot auf der Angebotsseite an und unterschreibt.'],
+    ['quote.declined', "Quote declined", 'Der Kontakt lehnt ein Angebot ab.'],
+    ['quote.expired', "Quote expired", 'Die Gültigkeit eines Angebots endet, ohne dass der Kontakt geantwortet hat.'],
+    ['quote.paid', "Quote invoice paid", 'Die bei Annahme erstellte Anzahlungs- oder Rechnung wird bezahlt.'],
   ] as const
 ).map(([type, label, summary]) => ({
   type,
@@ -97,7 +97,7 @@ const TRIGGERS: TriggerMeta[] = (
   summary,
   doc: `{{event.quote.number}}, {{event.quote.title}}, {{event.quote.total_cents}} (nach Annahme) und {{event.quote.deal_id}} sind verfügbar. Zum Nachfassen z. B. mit „Warten“ und einer Aufgabe für den Zuständigen.`,
   fields: [],
-  sample: { quote: { id: 'q1', number: 'AN-1001', title: 'Webseite', status: 'sent', deal_id: 'd1', currency: 'EUR', total_cents: 595000, valid_until: '2026-12-01' } },
+  sample: { quote: { id: 'q1', number: 'AN-1001', title: "Website", status: 'sent', deal_id: 'd1', currency: 'EUR', total_cents: 595000, valid_until: '2026-12-01' } },
   keywords: 'angebot quote offerte unterschrift vertrieb',
 }));
 
@@ -156,7 +156,7 @@ export const quotesModule: Module = {
     /** The quote of a request, if the person may see its deal (record-access rules: a quote follows its deal). */
     const must = (ctx: Ctx): QuoteRow => {
       const q = getQuote(app, ctx.locationId, ctx.params.id);
-      if (!q) throw notFound('Angebot nicht gefunden');
+      if (!q) throw notFound("Quote not found");
       denyUnless(permits(app, resolve(app, ctx), 'deals', q.deal_id));
       return q;
     };
@@ -212,7 +212,7 @@ export const quotesModule: Module = {
 
     router.delete('/api/quotes/:id', 'location', (ctx) => {
       const q = must(ctx);
-      if (q.status !== 'draft') throw new HttpError(409, 'Nur Entwürfe lassen sich löschen – ein gesendetes Angebot zurückziehen');
+      if (q.status !== 'draft') throw new HttpError(409, "Only drafts can be deleted; withdraw a sent quote");
       db.run('DELETE FROM deal_quotes WHERE id = ? AND location_id = ?', q.id, ctx.locationId);
       return { ok: true };
     });
@@ -232,7 +232,7 @@ export const quotesModule: Module = {
       return { ...quoteOut(app, r.quote), message: r.message };
     });
 
-    router.post('/api/quotes/:id/void', 'location', (ctx) => quoteOut(app, voidQuote(app, ctx.locationId, must(ctx), str(ctx.body?.reason, 'Grund', { max: 300 }))));
+    router.post('/api/quotes/:id/void', 'location', (ctx) => quoteOut(app, voidQuote(app, ctx.locationId, must(ctx), str(ctx.body?.reason, "Reason", { max: 300 }))));
 
     router.post('/api/quotes/:id/duplicate', 'location', (ctx) => quoteOut(app, duplicateQuote(app, ctx.locationId, must(ctx), ctx.user?.id ?? null)));
 
@@ -242,9 +242,9 @@ export const quotesModule: Module = {
      */
     router.post('/api/quotes/:id/invoice', 'location', (ctx) => {
       const q = must(ctx);
-      if (q.status !== 'accepted' || !q.estimate_id) throw new HttpError(409, 'Nur ein angenommenes Angebot lässt sich in eine Rechnung umwandeln');
-      if (q.final_invoice_id) throw new HttpError(409, 'Aus diesem Angebot gibt es schon eine Rechnung');
-      if (q.invoice_kind === 'standard') throw new HttpError(409, 'Die Rechnung zu diesem Angebot wurde schon bei der Annahme erstellt');
+      if (q.status !== 'accepted' || !q.estimate_id) throw new HttpError(409, "Only an accepted quote can be turned into an invoice");
+      if (q.final_invoice_id) throw new HttpError(409, "There is already an invoice from this quote");
+      if (q.invoice_kind === 'standard') throw new HttpError(409, "The invoice for this quote was already created on acceptance");
       const partial = q.invoice_kind === 'partial' && q.invoice_id;
       const actor = ctx.user ? { id: ctx.user.id, name: ctx.user.name } : SYSTEM;
       const inv = convertEstimate(app, ctx.locationId, q.estimate_id, actor, { inv_type: partial ? 'final' : 'standard' });
@@ -271,15 +271,15 @@ export const quotesModule: Module = {
 
     router.get('/q/:token', 'public', (ctx) => {
       const q = quoteByToken(app, ctx.params.token);
-      if (!q || q.status === 'draft') return html(messagePage('Nicht gefunden', 'Dieses Angebot gibt es nicht.'), 404);
-      if (throttled(ctx.ip, 120)) return html(messagePage('Bitte kurz warten', 'Zu viele Aufrufe – bitte in einer Minute noch einmal.'), 429);
+      if (!q || q.status === 'draft') return html(messagePage("Not found", "This offer does not exist."), 404);
+      if (throttled(ctx.ip, 120)) return html(messagePage("Please wait a moment", 'Zu viele Aufrufe – bitte in einer Minute noch einmal.'), 429);
       markViewed(app, q);
       return { __raw: true, status: 200, headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'private, no-store', 'x-robots-tag': 'noindex' }, body: quoteHtml(app, getQuote(app, q.location_id, q.id)!) };
     });
 
     router.post('/api/public/quotes/:token/preview', 'public', (ctx) => {
       const q = open(ctx.params.token);
-      if (throttled(ctx.ip, 240)) throw new HttpError(429, 'Zu viele Anfragen');
+      if (throttled(ctx.ip, 240)) throw new HttpError(429, "Too many requests");
       const sel = asHttp(() => resolveSelection(q.doc, ctx.body ?? {}));
       return { html: totalsHtml(q, sel) };
     });
@@ -301,7 +301,7 @@ export const quotesModule: Module = {
 
     router.post('/api/public/quotes/:token/decline', 'public', (ctx) => {
       if (throttled(`${ctx.ip}|${ctx.params.token}`, 20)) throw new HttpError(429, 'Zu viele Versuche – bitte kurz warten');
-      declineQuote(app, open(ctx.params.token), str(ctx.body?.reason, 'Grund', { max: 1000 }));
+      declineQuote(app, open(ctx.params.token), str(ctx.body?.reason, "Reason", { max: 1000 }));
       return { ok: true };
     });
   },

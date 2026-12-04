@@ -117,7 +117,7 @@ describe('conflict check and booking from an empty slot', () => {
     const block = await t.api.post('/api/calendar-view/book', { calendar_id: calId, start: '2026-10-16T05:00:00Z', end: '2026-10-16T06:00:00Z', blocked: true, title: 'Frühsport' });
     expect(block.status, JSON.stringify(block.data)).toBe(200);
     expect(block.data).toMatchObject({ status: 'blocked', title: 'Frühsport' });
-    expect((await t.api.post('/api/calendar-view/book', { calendar_id: calId, start: '2026-10-14T13:00:00Z' })).data.error).toBe('Kontakt fehlt');
+    expect((await t.api.post('/api/calendar-view/book', { calendar_id: calId, start: '2026-10-14T13:00:00Z' })).data.error).toBe("Contact is missing");
   });
 });
 

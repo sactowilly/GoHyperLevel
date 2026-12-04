@@ -31,10 +31,10 @@ function NewWebinar({ onClose }: { onClose: () => void }) {
       footer={
         <>
           <button className="btn secondary" onClick={onClose}>
-            Abbrechen
+            Cancel
           </button>
           <button className="btn" disabled={!title.trim() || busy} onClick={create}>
-            Anlegen
+            Create
           </button>
         </>
       }
@@ -70,11 +70,11 @@ function WebinarList() {
   };
   const remove = async (w: any) => {
     if (!confirmAsk(`„${w.title}“ mit allen Anmeldungen und Auswertungen löschen?`)) return;
-    if (await act(() => api.del(`/api/webinars/${w.id}`), 'Gelöscht')) reload();
+    if (await act(() => api.del(`/api/webinars/${w.id}`), "Deleted")) reload();
   };
   return (
     <>
-      <PageHead title="Webinare" sub="Das Video läuft zum Termin – für alle Angemeldeten zur gleichen Zeit. Mit Anmeldeseite, Erinnerungen, Fragen, Umfragen und Angebot.">
+      <PageHead title="Webinars" sub="Das Video läuft zum Termin – für alle Angemeldeten zur gleichen Zeit. Mit Anmeldeseite, Erinnerungen, Fragen, Umfragen und Angebot.">
         <button className="btn" data-tour="webinars-new" onClick={() => setCreating(true)}>
           <Icon name="webinar" /> Neues Webinar
         </button>
@@ -104,7 +104,7 @@ function WebinarList() {
                 <th>Nächster Termin</th>
                 <th className="num">Anmeldungen</th>
                 <th className="num">Teilgenommen</th>
-                <th>Geändert</th>
+                <th>Changed</th>
                 <th />
               </tr>
             </thead>
@@ -117,7 +117,7 @@ function WebinarList() {
                     </Link>
                     <div className="muted small">{w.presenter_name || '–'}</div>
                   </td>
-                  <td>{w.status === 'published' ? <Badge tone="green">Veröffentlicht</Badge> : <Badge>Entwurf</Badge>}</td>
+                  <td>{w.status === 'published' ? <Badge tone="green">Published</Badge> : <Badge>Entwurf</Badge>}</td>
                   <td>{w.next_session ? fmtSession(w.next_session, '') : w.status === 'published' ? 'Sofort / Just in time' : '–'}</td>
                   <td className="num">
                     {w.registrations}
@@ -129,7 +129,7 @@ function WebinarList() {
                     <div className="actions">
                       {w.status === 'published' && <Copy text={w.url} label="Link" />}
                       <button className="btn small secondary" onClick={() => duplicate(w)}>
-                        Kopieren
+                        Copy
                       </button>
                       <button className="icon-btn" aria-label={`${w.title} löschen`} onClick={() => remove(w)}>
                         <Icon name="trash" size={15} />

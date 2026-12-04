@@ -31,14 +31,14 @@ const clampInt = (v: unknown, min: number, max: number, def: number) => {
 /** The setting from the browser or API; `null` / `enabled: false` turns it off. */
 export function cleanResendConfig(input: unknown, campaign: { channel: string; subject?: string; parent_id?: string | null }): ResendConfig | null {
   if (input === null || input === undefined || input === false) return null;
-  if (typeof input !== 'object') throw bad('Erneut senden: ungültige Angaben');
+  if (typeof input !== 'object') throw bad("Resend: invalid details");
   const o = input as Record<string, any>;
   if (o.enabled === false) return null;
-  if (campaign.channel !== 'email') throw bad('„Erneut an Nicht-Öffner“ gibt es nur für E-Mail-Kampagnen');
-  if (campaign.parent_id) throw bad('Eine Erinnerung lässt sich nicht noch einmal erinnern');
+  if (campaign.channel !== 'email') throw bad("“Resend to non-openers” only exists for email campaigns");
+  if (campaign.parent_id) throw bad("A reminder cannot be reminded again");
   const subject = String(o.subject ?? '').replace(/[\r\n\u2028\u2029]+/g, ' ').trim().slice(0, 300);
-  if (!subject) throw bad('Erneut senden: ein neuer Betreff fehlt');
-  if (subject === (campaign.subject ?? '').trim()) throw bad('Erneut senden: der Betreff muss sich vom ersten unterscheiden');
+  if (!subject) throw bad("Resend: a new subject is missing");
+  if (subject === (campaign.subject ?? '').trim()) throw bad("Resend: the subject must differ from the first one");
   const sender = cleanSender(o.sender_name);
   return { enabled: true, after_hours: clampInt(o.after_hours, 1, MAX_RESEND_HOURS, DEFAULT_RESEND_HOURS), subject, ...(sender ? { sender_name: sender } : {}), status: 'waiting' };
 }

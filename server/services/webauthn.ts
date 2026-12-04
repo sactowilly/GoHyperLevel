@@ -170,7 +170,7 @@ const sha256 = (b: Buffer | string) => createHash('sha256').update(b).digest();
 const bufEq = (a: Buffer, b: Buffer) => a.length === b.length && timingSafeEqual(a, b);
 
 function decodeField(v: unknown, what: string): Buffer {
-  if (typeof v !== 'string' || !/^[A-Za-z0-9_-]+={0,2}$/.test(v.replace(/\+/g, '-').replace(/\//g, '_'))) throw new WebAuthnError(`${what} fehlt`);
+  if (typeof v !== 'string' || !/^[A-Za-z0-9_-]+={0,2}$/.test(v.replace(/\+/g, '-').replace(/\//g, '_'))) throw new WebAuthnError(`${what} is missing`);
   return Buffer.from(v.replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''), 'base64url');
 }
 
@@ -253,7 +253,7 @@ export function verifyAssertion(cred: CredentialJSON, o: { challenge: string; or
   if (!bufEq(ad.rpIdHash, sha256(o.rpId))) throw new WebAuthnError('Passkey gehört zu einer anderen Domain (rpId)');
   if (!ad.flags.up) throw new WebAuthnError('Anwesenheit nicht bestätigt');
   if (o.requireUV && !ad.flags.uv) throw new WebAuthnError('Gerät hat dich nicht verifiziert (PIN/Biometrie)');
-  const sig = decodeField(cred.response.signature, 'Signatur');
+  const sig = decodeField(cred.response.signature, "Signature");
   const data = Buffer.concat([authDataRaw, sha256(clientData)]);
   const key = createPublicKey({ key: o.jwk as JsonWebKey, format: 'jwk' });
   let ok = false;

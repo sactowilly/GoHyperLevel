@@ -29,7 +29,7 @@ export interface A11yIssue {
 
 export const RULES: Record<string, { wcag: string; title: string }> = {
   lang: { wcag: '3.1.1', title: 'Sprache der Seite' },
-  title: { wcag: '2.4.2', title: 'Seitentitel' },
+  title: { wcag: '2.4.2', title: "Page title" },
   viewport: { wcag: '1.4.4', title: 'Zoom erlaubt' },
   landmark: { wcag: '1.3.1', title: 'Hauptbereich' },
   skip: { wcag: '2.4.1', title: 'Sprunglink' },
@@ -255,7 +255,7 @@ export function tokenContrast(t: Tokens): A11yIssue[] {
   };
   pair(c.text, c.bg, 'Text auf Seitenhintergrund');
   pair(c.muted, c.bg, 'Grauer Text auf Seitenhintergrund');
-  pair(c.muted, c.surface, 'Grauer Text auf Fläche');
+  pair(c.muted, c.surface, "Grey text on surface");
   pair(c.brand, c.bg, 'Markenfarbe (Links, Überschriften-Akzente) auf Seitenhintergrund');
   pair(c.success, c.bg, 'Erfolgsfarbe auf Seitenhintergrund');
   pair(c.danger, c.bg, 'Fehlerfarbe auf Seitenhintergrund');
@@ -360,7 +360,7 @@ export function statementDoc(i: StatementInput) {
   if (!i.email) miss.push('Kontakt-E-Mail für Rückmeldungen');
   return {
     kind: 'barrierefreiheit',
-    title: 'Erklärung zur Barrierefreiheit',
+    title: "Accessibility statement",
     subtitle: `Stand: ${i.date}`,
     sections: [
       { heading: 'Geltungsbereich', body: `${i.company || '[Name des Anbieters]'} ist bemüht, ${i.scope || 'diese Website'} im Einklang mit dem Barrierefreiheitsstärkungsgesetz (BFSG) und der Norm EN 301 549 (Anforderungen der Web Content Accessibility Guidelines WCAG 2.1, Stufe AA) barrierefrei zugänglich zu machen. Diese Erklärung gilt für die Website ${i.website || '[Adresse der Website]'}.` },

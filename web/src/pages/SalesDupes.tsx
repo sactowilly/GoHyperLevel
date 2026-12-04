@@ -20,7 +20,7 @@ function Person({ c, keep, onKeep, others }: { c: any; keep: boolean; onKeep?: (
       <div className="small">{show(c.phone)}</div>
       <div className="small muted">{[c.company, c.city].filter(Boolean).join(' · ') || '–'}</div>
       <div className="small muted">
-        angelegt {d(c.created_at)}
+        created {d(c.created_at)}
         {c.owner_name ? ` · ${c.owner_name}` : ''}
       </div>
       <div className="chips">
@@ -77,7 +77,7 @@ export function MergeDialog({ keepId, fromId, onClose, onDone }: { keepId: strin
             Rollen tauschen
           </button>
           <button className="btn" disabled={data.frozen_invoices > 0 && !detach} onClick={merge} data-tour="dupe-merge">
-            Zusammenführen
+            Merge
           </button>
         </>
       }
@@ -93,7 +93,7 @@ export function MergeDialog({ keepId, fromId, onClose, onDone }: { keepId: strin
         <table className="merge-table">
           <thead>
             <tr>
-              <th>Feld</th>
+              <th>Field</th>
               <th>Behalten ({data.keep.name})</th>
               <th>Übernehmen ({data.from.name})</th>
             </tr>

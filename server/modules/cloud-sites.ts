@@ -112,7 +112,7 @@ export const cloudSitesModule: Module = {
     });
     router.get('/_site/:kind', 'public', (ctx) => {
       const pending = ctx.params.kind === 'pending';
-      const r = html(pending ? messagePage('Domain wird geprüft', 'Diese Website ist eingerichtet, die Domain aber noch nicht bestätigt. Sobald der Inhaber den DNS-Eintrag angelegt hat, ist sie hier erreichbar.') : messagePage('Nicht gefunden', 'Unter dieser Adresse gibt es keine Website.'), pending ? 503 : 404);
+      const r = html(pending ? messagePage('Domain wird geprüft', 'Diese Website ist eingerichtet, die Domain aber noch nicht bestätigt. Sobald der Inhaber den DNS-Eintrag angelegt hat, ist sie hier erreichbar.') : messagePage("Not found", 'Unter dieser Adresse gibt es keine Website.'), pending ? 503 : 404);
       r.headers['x-robots-tag'] = 'noindex';
       r.headers['cache-control'] = 'no-store';
       return r;
@@ -174,7 +174,7 @@ export const cloudSitesModule: Module = {
     const ownDomain = (ctx: Ctx, raw: unknown) => {
       const d = normalizeDomain(raw);
       const f = d ? db.get<{ domain: string }>('SELECT domain FROM funnels WHERE location_id = ? AND domain = ?', ctx.locationId, d) : undefined;
-      if (!f) throw notFound('Diese Domain ist keiner Website dieses Sub-Accounts zugeordnet');
+      if (!f) throw notFound("This domain is not assigned to a website of this sub-account");
       return f.domain;
     };
     router.get('/api/site-domain-check', 'location', (ctx) => {

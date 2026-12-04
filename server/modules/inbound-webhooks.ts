@@ -71,7 +71,7 @@ export const inboundWebhooksModule: Module = {
 
     const ensure = (loc: string, wid: string) => {
       const w = workflow(loc, wid);
-      if (!w) throw notFound('Workflow nicht gefunden');
+      if (!w) throw notFound("Workflow not found");
       let row = db.get('SELECT * FROM inbound_webhooks WHERE workflow_id = ?', w.id);
       if (!row) {
         db.insert('inbound_webhooks', { workflow_id: w.id, location_id: loc, token: token(24), created_at: now(), updated_at: now() });
@@ -153,7 +153,7 @@ export const inboundWebhooksModule: Module = {
         const c = ctx.body?.capture_id
           ? db.get('SELECT payload FROM inbound_webhook_captures WHERE id = ? AND workflow_id = ?', ctx.body.capture_id, w.id)
           : db.get('SELECT payload FROM inbound_webhook_captures WHERE workflow_id = ? ORDER BY created_at DESC, rowid DESC LIMIT 1', w.id);
-        if (!c) throw bad('Noch keine Test-Daten empfangen');
+        if (!c) throw bad("No test data received yet");
         payload = JSON.parse(c.payload);
       }
       let mapping;
@@ -190,14 +190,14 @@ export const inboundWebhooksModule: Module = {
         }
         if (!secret || !verifyHmac(secret, ctx.rawBody, header)) {
           stamp('401 Signatur ungültig');
-          throw new HttpError(401, 'Signatur fehlt oder ist ungültig');
+          throw new HttpError(401, "Signature missing or invalid");
         }
         signed = true;
       }
       const payload = ctx.body;
       if (!payload || typeof payload !== 'object' || (Object.keys(payload).length === 1 && 'raw' in payload)) {
         stamp('400 kein JSON');
-        throw bad('JSON-Body erwartet');
+        throw bad("A JSON body is expected");
       }
       const body = JSON.stringify(payload);
       db.insert('inbound_webhook_captures', { id: id(), workflow_id: row.workflow_id, payload: body.length > MAX_CAPTURE ? JSON.stringify({ _gekuerzt: true, vorschau: body.slice(0, MAX_CAPTURE) }) : body, signed, created_at: now() });
@@ -214,12 +214,12 @@ export const inboundWebhooksModule: Module = {
       const w = parseJson(db.get('SELECT * FROM workflows WHERE id = ?', row.workflow_id), ['trigger', 'steps', 'settings']);
       if (!w || w.status !== 'active' || w.trigger?.type !== INBOUND_TRIGGER) {
         stamp('409 Workflow nicht aktiv');
-        throw new HttpError(409, 'Workflow ist nicht aktiv');
+        throw new HttpError(409, "Workflow is not active");
       }
       const { input, tags } = applyMapping(payload, JSON.parse(row.mapping), JSON.parse(row.tags));
       if (!hasIdentity(input)) {
         stamp('400 keine Kontaktdaten');
-        throw bad('Keine Kontaktdaten gefunden (E-Mail, Telefon oder Name) – Feldzuordnung prüfen');
+        throw bad("No contact details found (email, phone or name); check the field mapping");
       }
       // A sender that retries keeps its delivery id (webhook-id, Idempotency-Key …): the same delivery starts the workflow once.
       if (!firstSeen(app, w.location_id, `webhook:${w.id}`, deliveryIdOf(ctx.req.headers))) {
@@ -229,7 +229,7 @@ export const inboundWebhooksModule: Module = {
       const { contact, created } = upsertContact(app, w.location_id, input, { source: `Webhook: ${w.name}`, tags });
       const rid = startWorkflow(app, w, contact.id, { webhook: payload });
       if (rid) await processRun(app, rid);
-      stamp(`200 ${created ? 'Kontakt angelegt' : 'Kontakt aktualisiert'}${rid ? ', gestartet' : ''}`);
+      stamp(`200 ${created ? "Contact created" : 'Kontakt aktualisiert'}${rid ? ', gestartet' : ''}`);
       return { ok: true, contactId: contact.id, created, enrolled: !!rid };
     });
   },

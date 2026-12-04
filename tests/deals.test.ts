@@ -37,7 +37,7 @@ describe('expected close date and currency', () => {
     expect((await t.api.post('/api/opportunities', { pipeline_id: pipe.id, contact_id: contactId, expected_close_date: '2026-02-31' })).status).toBe(400);
     const wrong = await t.api.post('/api/opportunities', { pipeline_id: pipe.id, contact_id: contactId, currency: 'EURO' });
     expect(wrong.status).toBe(400);
-    expect(wrong.data.error).toMatch(/Währung/);
+    expect(wrong.data.error).toMatch(/Currency/i);
   });
 
   it('can be changed and cleared again', async () => {
@@ -55,7 +55,7 @@ describe('loss reason', () => {
     const o = await deal();
     const refused = await t.api.patch(`/api/opportunities/${o.id}`, { status: 'lost' });
     expect(refused.status).toBe(400);
-    expect(refused.data.error).toMatch(/Verlustgrund/);
+    expect(refused.data.error).toMatch(/Reason lost/i);
     expect((await t.api.patch(`/api/opportunities/${o.id}`, { status: 'lost', lost_reason: '   ' })).status).toBe(400);
     expect((await t.api.get(`/api/opportunities?pipeline_id=${pipe.id}`)).data.find((x: any) => x.id === o.id).status).toBe('open');
 
@@ -205,7 +205,7 @@ describe('workflows, MCP and the other entry points', () => {
     expect(created.json).toMatchObject({ currency: 'CHF', expected_close_date: '2027-02-02' });
     const refused = await rpc('ghl_update_opportunity', { opportunity_id: created.json.id, status: 'lost' });
     expect(refused.error).toBe(true);
-    expect(refused.text).toMatch(/Verlustgrund/);
+    expect(refused.text).toMatch(/Reason lost/i);
     const lost = await rpc('ghl_update_opportunity', { opportunity_id: created.json.id, status: 'lost', lost_reason: 'Per MCP verloren' });
     expect(lost.error, lost.text).toBe(false);
     const list = await rpc('ghl_list_opportunities', { status: 'lost' });

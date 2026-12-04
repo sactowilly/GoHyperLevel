@@ -12,7 +12,7 @@ export default {
   storniert: 'cancelled',
   gutgeschrieben: 'credited',
   angenommen: 'accepted',
-  'teilweise bezahlt': 'partly paid',
+
   verworfen: 'discarded',
   festgeschrieben: 'finalised',
   'Stripe verbunden': 'Stripe connected',
@@ -26,13 +26,13 @@ export default {
   Gutschrift: 'Credit note',
   Stornorechnung: 'Cancellation invoice',
   Abschlagsrechnung: 'Partial invoice',
-  Schlussrechnung: 'Final invoice',
-  'Stk.': 'pcs',
+
+
   'Std.': 'hrs',
   Tag: 'day',
   Woche: 'week',
   Monat: 'month',
-  Set: 'set',
+
   pauschal: 'flat rate',
   wöchentlich: 'weekly',
   monatlich: 'monthly',

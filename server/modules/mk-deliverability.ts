@@ -100,10 +100,10 @@ export const mkDeliverabilityModule: Module = {
     });
     router.post('/api/deliverability/warmup', 'location', (ctx) => {
       const plan = ctx.body?.plan === undefined ? 'standard' : ctx.body.plan;
-      if (!isWarmupPlan(plan)) throw bad('Unbekannter Plan');
+      if (!isWarmupPlan(plan)) throw bad("Unknown plan");
       const domainIn = str(ctx.body?.domain, 'Domain', { max: 253 });
       const domain = domainIn ? cleanDomain(domainIn) : '';
-      if (domainIn && !domain) throw bad('Die Domain ist ungültig (z. B. „firma.de“)');
+      if (domainIn && !domain) throw bad("Invalid domain (e.g. “company.co.uk”)");
       db.run(
         `INSERT INTO mk_warmup (location_id, plan, domain, started_at, paused, updated_at) VALUES (?, ?, ?, ?, 0, ?)
          ON CONFLICT(location_id) DO UPDATE SET plan = excluded.plan, domain = excluded.domain, started_at = excluded.started_at, paused = 0, updated_at = excluded.updated_at`,
@@ -117,9 +117,9 @@ export const mkDeliverabilityModule: Module = {
     });
     router.put('/api/deliverability/warmup', 'location', (ctx) => {
       const w = warmupRow(ctx.locationId);
-      if (!w) throw notFound('Es läuft kein Aufwärmplan');
+      if (!w) throw notFound("No warm-up plan is running");
       if (ctx.body?.plan !== undefined) {
-        if (!isWarmupPlan(ctx.body.plan)) throw bad('Unbekannter Plan');
+        if (!isWarmupPlan(ctx.body.plan)) throw bad("Unknown plan");
         db.run('UPDATE mk_warmup SET plan = ?, updated_at = ? WHERE location_id = ?', ctx.body.plan, now(), ctx.locationId);
       }
       if (ctx.body?.paused !== undefined) db.run('UPDATE mk_warmup SET paused = ?, updated_at = ? WHERE location_id = ?', ctx.body.paused ? 1 : 0, now(), ctx.locationId);
@@ -171,7 +171,7 @@ export const mkDeliverabilityModule: Module = {
     // --- address checks ------------------------------------------------------------------------------------------
     router.post('/api/email-validation/check', 'location', async (ctx) => {
       const list = Array.isArray(ctx.body?.emails) ? ctx.body.emails.slice(0, 200) : typeof ctx.body?.email === 'string' ? [ctx.body.email] : [];
-      if (!list.length) throw bad('Keine Adressen angegeben');
+      if (!list.length) throw bad("No addresses given");
       const results = await validateMany(list, ctx.body?.mx === false ? null : resolver());
       return { results: results.map((r) => ({ ...r, verdict_label: VERDICT_LABEL[r.verdict] })) };
     });

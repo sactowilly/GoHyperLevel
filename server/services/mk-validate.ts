@@ -198,4 +198,4 @@ export async function validateMany(emails: unknown[], resolver: DnsResolver | nu
 /** The resolver the app uses for real lookups; a test (or a locked-down server) replaces it with app.services.dnsResolver. */
 export const defaultResolver = (): DnsResolver => systemResolver();
 
-export const VERDICT_LABEL: Record<Verdict, string> = { ok: 'in Ordnung', risky: 'riskant', invalid: 'ungültig' };
+export const VERDICT_LABEL: Record<Verdict, string> = { ok: "OK", risky: 'riskant', invalid: 'ungültig' };

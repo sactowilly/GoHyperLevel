@@ -26,7 +26,7 @@ async function viaProvider<T>(fn: () => Promise<T>): Promise<T> {
   try {
     return await fn();
   } catch (e) {
-    if (e instanceof OAuthError) throw new HttpError(409, e.needsReconnect ? 'Zugriff auf das Postfach abgelaufen oder entzogen – bitte neu verbinden' : e.message);
+    if (e instanceof OAuthError) throw new HttpError(409, e.needsReconnect ? "Access to the inbox expired or revoked; please reconnect" : e.message);
     if (e instanceof MailError) throw new HttpError(e.status === 403 ? 403 : e.status === 404 ? 404 : 502, e.message);
     throw e;
   }
@@ -106,7 +106,7 @@ const TOOLS: Tool[] = [
     run: (call, a) => {
       const { location_id: _l, draft_id, ...body } = a;
       if (draft_id) return call.api('POST', `/api/mail/drafts/${encodeURIComponent(draft_id)}/send`, { location: a.location_id, body: {} });
-      if (!a.body) throw new HttpError(400, 'body fehlt');
+      if (!a.body) throw new HttpError(400, "body is missing");
       return call.api('POST', '/api/mail/send', { location: a.location_id, body });
     },
   },
@@ -121,12 +121,12 @@ export const mailboxMailModule: Module = {
       if (mb) return mb;
       // A mailbox the caller may see but that was connected with less access says so; anything else does not exist.
       const seen = usableMailbox(app, ctx, id, 'read') ?? usableMailbox(app, ctx, id, 'send');
-      if (seen) throw new HttpError(403, need === 'send' ? 'Dieses Postfach darf nicht senden (nur Lesezugriff)' : need === 'modify' ? 'Dieses Postfach darf nicht verändert werden (nur Lese- oder Sendezugriff)' : 'Dieses Postfach darf nicht gelesen werden (nur Sendezugriff)');
-      throw notFound('Postfach nicht gefunden');
+      if (seen) throw new HttpError(403, need === 'send' ? "This inbox may not send (read access only)" : need === 'modify' ? "This inbox may not be changed (read or send access only)" : "This inbox may not be read (send access only)");
+      throw notFound("Inbox not found");
     };
     const conversationOf = (ctx: Ctx) => {
       const c = db.get<{ id: string; contact_id: string }>('SELECT id, contact_id FROM conversations WHERE id = ? AND location_id = ?', ctx.params.id, ctx.locationId);
-      if (!c) throw notFound('Konversation nicht gefunden');
+      if (!c) throw notFound("Conversation not found");
       return c;
     };
     const usable = (ctx: Ctx, need: 'read' | 'modify' | 'send' = 'read') => visibleMailboxes(app, ctx).filter((mb) => mb.enabled && usableMailbox(app, ctx, mb.id, need));
@@ -182,7 +182,7 @@ export const mailboxMailModule: Module = {
       const mailboxId = ctx.body?.mailbox_id ? String(ctx.body.mailbox_id) : undefined;
       if (mailboxId) mailboxOf(ctx, mailboxId, 'modify');
       const r = actOnConversation(app, ctx, c.id, { kind: 'archive', archive }, mailboxId);
-      if (!r.changed) throw new HttpError(409, archive ? 'Es gibt nichts zu archivieren (keine Mail im Posteingang eines Postfachs, das du ändern darfst)' : 'Es gibt nichts zurückzuholen');
+      if (!r.changed) throw new HttpError(409, archive ? "There is nothing to archive (no email in the inbox of a mailbox you may change)" : "There is nothing to bring back");
       return { ok: true, archived: archive, changed: r.changed, pending: await flush(r.mailboxes) };
     });
 
@@ -191,11 +191,11 @@ export const mailboxMailModule: Module = {
       const list = (v: unknown) => (Array.isArray(v) ? [...new Set(v.map((x) => String(x).slice(0, 300)).filter(Boolean))].slice(0, 20) : []);
       const add = list(ctx.body?.add);
       const remove = list(ctx.body?.remove);
-      if (!add.length && !remove.length) throw bad('Nichts zu ändern (add / remove)');
+      if (!add.length && !remove.length) throw bad("Nothing to change (add / remove)");
       const mailboxId = ctx.body?.mailbox_id ? String(ctx.body.mailbox_id) : undefined;
       if (mailboxId) mailboxOf(ctx, mailboxId, 'modify');
       const r = actOnConversation(app, ctx, c.id, { kind: 'labels', add, remove }, mailboxId);
-      if (!r.changed) throw new HttpError(409, 'Keine Mail dieser Konversation liegt in einem Postfach, das du ändern darfst');
+      if (!r.changed) throw new HttpError(409, "No email in this conversation is in a mailbox you may change");
       return { ok: true, changed: r.changed, pending: await flush(r.mailboxes) };
     });
 
@@ -216,12 +216,12 @@ export const mailboxMailModule: Module = {
         for (const h of held) mb ??= usableMailbox(app, ctx, h.mailbox_id, 'send');
         mb ??= usable(ctx, 'send')[0];
       }
-      if (!mb) throw new HttpError(409, 'Kein Postfach zum Senden verbunden (Einstellungen → E-Mail & SMS → Postfach verbinden)');
+      if (!mb) throw new HttpError(409, "No mailbox connected for sending (Settings → Email & SMS → Connect inbox)");
       const b = ctx.body ?? {};
       const input: MailInput = { ...b, reply_to_message_id: last?.id, contact_id: c.contact_id };
       if (!last && !b.to) {
         const email = db.get<{ email: string }>('SELECT email FROM contacts WHERE id = ?', c.contact_id)?.email;
-        if (!email) throw bad('Der Kontakt hat keine E-Mail-Adresse');
+        if (!email) throw bad("The contact has no email address");
         input.to = [email];
       }
       return viaProvider(() => sendMail(app, mb!, actor(ctx), input));
@@ -251,7 +251,7 @@ export const mailboxMailModule: Module = {
         const mb = usableMailbox(app, ctx, r.mailbox_id, 'send');
         if (mb) return mb;
       }
-      throw notFound('Entwurf nicht gefunden');
+      throw notFound("Draft not found");
     };
     router.put('/api/mail/drafts/:id', 'location', async (ctx) => viaProvider(() => updateDraft(app, draftMailbox(ctx), actor(ctx), ctx.params.id, ctx.body as MailInput)));
     router.post('/api/mail/drafts/:id/send', 'location', async (ctx) => viaProvider(() => sendDraft(app, draftMailbox(ctx), actor(ctx), ctx.params.id)));
@@ -271,7 +271,7 @@ export const mailboxMailModule: Module = {
     });
     router.delete('/api/mail/scheduled/:id', 'location', (ctx) => {
       const r = db.get<{ mailbox_id: string }>(`SELECT mailbox_id FROM mailbox_scheduled WHERE id = ? AND location_id = ? AND status IN ('pending', 'failed')`, ctx.params.id, ctx.locationId);
-      if (!r) throw notFound('Geplante Nachricht nicht gefunden');
+      if (!r) throw notFound("Scheduled message not found");
       mailboxOf(ctx, r.mailbox_id, 'send');
       db.run(`UPDATE mailbox_scheduled SET status = 'cancelled' WHERE id = ? AND status IN ('pending', 'failed')`, ctx.params.id);
       return { ok: true };
@@ -317,10 +317,10 @@ export const mailboxMailModule: Module = {
       }
       // Straight at Gmail/Outlook: finds mail outside the window that was imported.
       if (ctx.query.get('remote') === '1') {
-        if (!mailboxId) throw bad('Für die Suche direkt beim Anbieter mailbox_id angeben');
-        if (!q) throw bad('Suchtext fehlt');
+        if (!mailboxId) throw bad("To search directly at the provider, give mailbox_id");
+        if (!q) throw bad("Search text is missing");
         const mb = boxes[0];
-        if (!mb || !mb.enabled) throw notFound('Postfach nicht gefunden');
+        if (!mb || !mb.enabled) throw notFound("Inbox not found");
         const found = await viaProvider(() => apiFor(app, mb).search(q, limit));
         out.remote = found.map((m) => ({ id: m.id, thread_id: m.threadId, subject: m.subject, from: m.from, to: m.to, date: m.date, snippet: m.snippet || m.text.slice(0, 300), unread: m.unread, imported: !!getMap(app, mb.id, m.id) }));
       }
@@ -333,7 +333,7 @@ export const mailboxMailModule: Module = {
       const row = db.get<{ remote_id: string }>('SELECT remote_id FROM mailbox_messages WHERE mailbox_id = ? AND message_id = ? AND location_id = ?', mb.id, ctx.params.messageId, ctx.locationId);
       const map = row ? getMap(app, mb.id, row.remote_id) : undefined;
       const att = map?.attachments[Number(ctx.params.index)];
-      if (!map || !att?.id) throw notFound('Anhang nicht gefunden');
+      if (!map || !att?.id) throw notFound("Attachment not found");
       const api = apiFor(app, mb);
       let data: Buffer;
       try {
@@ -355,8 +355,8 @@ export const mailboxMailModule: Module = {
       ...(app.services.emailTransports ?? {}),
       mailbox: async (loc: LocationRow, mail: OutMail) => {
         const mb = getMailbox(app, String(loc.settings.email?.mailbox_id ?? ''));
-        if (!mb || mb.scope !== 'location' || mb.location_id !== loc.id) throw new Error('Kein Postfach gewählt (Einstellungen → E-Mail & SMS → Anbieter „Verbundenes Postfach“)');
-        if (!canSend(mb.access)) throw new Error('Dieses Postfach darf nicht senden');
+        if (!mb || mb.scope !== 'location' || mb.location_id !== loc.id) throw new Error("No mailbox chosen (Settings → Email & SMS → provider “Connected mailbox”)");
+        if (!canSend(mb.access)) throw new Error("This mailbox may not send");
         const r = await sendRaw(app, mb, mail);
         return { status: 'sent' as const, providerId: r.providerId };
       },
@@ -394,9 +394,9 @@ export const mailboxMailModule: Module = {
     });
     router.post('/api/mobile/conversations/:id/mail-reply', 'user', async (ctx) => {
       ctx.skipAfterWrite = true;
-      const loc = ownLocation(app, ctx, 'conversations', ctx.params.id, 'Konversation nicht gefunden');
+      const loc = ownLocation(app, ctx, 'conversations', ctx.params.id, "Conversation not found");
       const b = ctx.body ?? {};
-      const body = { body: str(b.body, 'Nachricht', { required: true, max: 100_000 }), ...(b.subject ? { subject: str(b.subject, 'Betreff', { max: 300 }) } : {}), ...(b.mailbox_id ? { mailbox_id: String(b.mailbox_id) } : {}), ...(b.send_at ? { send_at: String(b.send_at) } : {}), ...(b.signature === false ? { signature: false } : {}) };
+      const body = { body: str(b.body, "Message", { required: true, max: 100_000 }), ...(b.subject ? { subject: str(b.subject, "Subject", { max: 300 }) } : {}), ...(b.mailbox_id ? { mailbox_id: String(b.mailbox_id) } : {}), ...(b.send_at ? { send_at: String(b.send_at) } : {}), ...(b.signature === false ? { signature: false } : {}) };
       return callRoute(app, ctx, 'POST', `/api/mail/conversations/${encodeURIComponent(ctx.params.id)}/reply`, { locationId: loc.id, body });
     });
   },

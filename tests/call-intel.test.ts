@@ -219,7 +219,7 @@ describe('scorecard arithmetic (pure)', () => {
       { id: 'k1', label: 'Freundlich', description: '', weight: 10, scale: 'yesno' },
       { id: 'k2', label: 'Fragen', description: 'x'.repeat(400), weight: 1, scale: 'five' },
     ]);
-    expect(() => cleanCriteria([])).toThrow(/mindestens ein Kriterium/);
+    expect(() => cleanCriteria([])).toThrow(/at least one criterion/i);
     expect(() => cleanCriteria([{ label: '' }])).toThrow(/Bezeichnung/);
     expect(() => cleanCriteria([{ id: 'Ab c', label: 'x' }])).toThrow(/Schlüssel/);
     expect(() => cleanCriteria([{ id: 'a1', label: 'x' }, { id: 'a1', label: 'y' }])).toThrow(/doppelt/);

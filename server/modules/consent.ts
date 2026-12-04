@@ -48,14 +48,14 @@ import type { Tool } from './mcp.js';
  * Legal pages, the cookie banner and the checkout rules are their own modules (legal-pages, consent-banner, checkout-law).
  */
 
-const CHANNEL_FIELD: FieldDef = { key: 'channel', label: 'Kanal', type: 'select', options: [['', 'Jeder'], ...CHANNELS.map((c) => [c, CHANNEL_LABEL[c]] as [string, string])] };
+const CHANNEL_FIELD: FieldDef = { key: 'channel', label: "Channel", type: 'select', options: [['', 'Jeder'], ...CHANNELS.map((c) => [c, CHANNEL_LABEL[c]] as [string, string])] };
 const PURPOSE_FIELD: FieldDef = { key: 'purpose', label: 'Zweck', type: 'select', options: [['', 'Jeder'], ...PURPOSES.filter((p) => p !== 'transactional').map((p) => [p, PURPOSE_LABEL[p]] as [string, string])] };
 const sample = { channel: 'email', purposes: ['newsletter'], source: 'form', doi: true };
 
 export const CONSENT_TRIGGERS: TriggerMeta[] = [
   {
     type: 'consent.confirmed',
-    label: 'Einwilligung bestätigt',
+    label: "Consent confirmed",
     category: 'contact',
     summary: 'Ein Kontakt hat eingewilligt – bei Double-Opt-in erst nach dem Klick auf den Bestätigungslink.',
     doc: 'Startet, sobald eine Einwilligung gültig ist: sofort bei einem Formular ohne Double-Opt-in, sonst erst nach der Bestätigung. {{event.channel}}, {{event.purposes}} (Liste), {{event.source}} (form, funnel, webinar, community, doi, preferences, manual …) und {{event.doi}} (true bei Double-Opt-in) stehen zur Verfügung. Typisch: Willkommens-E-Mail-Serie erst jetzt starten, Tag „newsletter“ setzen, Lead-Magnet ausliefern.',
@@ -65,7 +65,7 @@ export const CONSENT_TRIGGERS: TriggerMeta[] = [
   },
   {
     type: 'consent.revoked',
-    label: 'Einwilligung widerrufen',
+    label: "Consent revoked",
     category: 'contact',
     summary: 'Ein Kontakt widerruft – über den Abmeldelink, die Einstellungsseite oder das Team.',
     doc: 'Startet bei jedem Widerruf. {{event.channel}} ist ein Kanal oder „all“, {{event.purposes}} die Zwecke (leer = alle), {{event.source}} sagt wie (unsubscribe, preferences, manual …). Typisch: Team informieren, Tag „abgemeldet“ setzen. Weitere Werbe-Nachrichten werden ohnehin nicht mehr zugestellt.',
@@ -163,8 +163,8 @@ export const consentModule: Module = {
       const d = e.data ?? {};
       if (!Array.isArray(d.changed) || !d.changed.includes('dnd') || !!d.previous?.dnd === !!d.contact?.dnd || !d.contactId) return;
       try {
-        if (d.contact?.dnd) revokeConsent(app, { locationId: e.locationId, contactId: d.contactId, channel: 'all', source: { kind: 'manual', label: 'Nicht stören' }, note: '„Nicht stören“ gesetzt', actor: 'team' });
-        else resetConsent(app, e.locationId, d.contactId, { kind: 'manual', label: 'Nicht stören' }, { actor: 'team', note: '„Nicht stören“ aufgehoben' });
+        if (d.contact?.dnd) revokeConsent(app, { locationId: e.locationId, contactId: d.contactId, channel: 'all', source: { kind: 'manual', label: "Do not disturb" }, note: '„Nicht stören“ gesetzt', actor: 'team' });
+        else resetConsent(app, e.locationId, d.contactId, { kind: 'manual', label: "Do not disturb" }, { actor: 'team', note: '„Nicht stören“ aufgehoben' });
       } catch (err) {
         console.error('[consent] dnd:', (err as Error).message);
       }
@@ -184,11 +184,11 @@ export const consentModule: Module = {
     ];
 
     const writable = (ctx: Ctx) => {
-      if (ctx.scope === 'read') throw new HttpError(403, 'Dieser Schlüssel darf nur lesen');
+      if (ctx.scope === 'read') throw new HttpError(403, "This key is read-only");
     };
     const contactOf = (ctx: Ctx) => {
       const c = getContact(app, ctx.locationId, ctx.params.id);
-      if (!c) throw notFound('Kontakt nicht gefunden');
+      if (!c) throw notFound("Contact not found");
       return c;
     };
 
@@ -197,7 +197,7 @@ export const consentModule: Module = {
     router.put('/api/consent/settings', 'location', (ctx) => {
       writable(ctx);
       const b = ctx.body ?? {};
-      if (b.policy !== undefined && b.policy !== 'legacy' && b.policy !== 'confirmed') throw bad('Versandregel: „legacy“ oder „confirmed“');
+      if (b.policy !== undefined && b.policy !== 'legacy' && b.policy !== 'confirmed') throw bad("Sending rule: “legacy” or “confirmed”");
       return { settings: saveSettings(app, ctx.locationId, b) };
     });
 
@@ -246,8 +246,8 @@ export const consentModule: Module = {
     router.get('/api/consent/texts', 'location', (ctx) => db.all('SELECT id, key, version, text, text_digest, created_at FROM consent_texts WHERE location_id = ? ORDER BY key, version DESC LIMIT 500', ctx.locationId));
     router.post('/api/consent/texts', 'location', (ctx) => {
       writable(ctx);
-      const key = str(ctx.body?.key, 'Schlüssel', { required: true, max: 120 });
-      if (!KEY.test(key)) throw bad('Schlüssel: Buchstaben, Ziffern und : _ . - /');
+      const key = str(ctx.body?.key, "Key", { required: true, max: 120 });
+      if (!KEY.test(key)) throw bad("Key: letters, digits and : _ . - /");
       return ensureText(app, ctx.locationId, key, str(ctx.body?.text, 'Text', { required: true, max: 4000 }));
     });
 
@@ -286,19 +286,19 @@ export const consentModule: Module = {
       const actor = ctx.user?.id ?? (ctx.viaApiKey ? 'api' : 'team');
       if (action === 'reset') {
         db.run('UPDATE contacts SET dnd = 0, updated_at = ? WHERE id = ?', new Date().toISOString(), c.id);
-        resetConsent(app, ctx.locationId, c.id, source, { actor, note: str(b.note, 'Notiz', { max: 1000 }) });
+        resetConsent(app, ctx.locationId, c.id, source, { actor, note: str(b.note, "Note", { max: 1000 }) });
         return view(ctx);
       }
       if (action === 'revoked') {
-        if (channel !== 'all' && !(CHANNELS as readonly string[]).includes(channel)) throw bad('Unbekannter Kanal');
-        revokeConsent(app, { locationId: ctx.locationId, contactId: c.id, channel: channel as ConsentChannel | 'all', purposes, source, note: str(b.note, 'Notiz', { max: 1000 }), actor });
+        if (channel !== 'all' && !(CHANNELS as readonly string[]).includes(channel)) throw bad("Unknown channel");
+        revokeConsent(app, { locationId: ctx.locationId, contactId: c.id, channel: channel as ConsentChannel | 'all', purposes, source, note: str(b.note, "Note", { max: 1000 }), actor });
         return view(ctx);
       }
-      if (action !== 'granted') throw bad('Aktion: granted, revoked oder reset');
-      if (!(CHANNELS as readonly string[]).includes(channel)) throw bad('Unbekannter Kanal');
-      const note = str(b.note, 'Nachweis', { max: 1000 });
+      if (action !== 'granted') throw bad("Action: granted, revoked or reset");
+      if (!(CHANNELS as readonly string[]).includes(channel)) throw bad("Unknown channel");
+      const note = str(b.note, "Proof", { max: 1000 });
       const doi = !!b.doi;
-      if (!doi && !note && !b.text) throw bad('Bitte den Nachweis angeben (z. B. „telefonisch am 12.03. zugestimmt“) – ohne Nachweis ist eine Einwilligung wertlos');
+      if (!doi && !note && !b.text) throw bad("Please give the proof (e.g. “agreed by phone on 12 March”); consent without proof is worthless");
       const r = grantConsent(app, {
         locationId: ctx.locationId,
         contactId: c.id,
@@ -328,9 +328,9 @@ export const consentModule: Module = {
         const r = grantConsent(app, { locationId: ctx.locationId, contactId: c.id, channel: 'email', purposes, source: { kind: 'manual', label: ctx.user?.name || 'Team' }, note: 'Bestätigungsanfrage per Double-Opt-in (Einwilligung steht noch aus)', actor: ctx.user?.id ?? 'team', doi: true });
         d = r.doi!;
       }
-      if (d.status !== 'pending') throw bad('Diese Bestätigung ist nicht mehr offen');
+      if (d.status !== 'pending') throw bad("This confirmation is no longer open");
       const ok = await sendDoiMail(app, d);
-      if (!ok) throw bad('Die E-Mail konnte nicht gesendet werden (Kontakt ohne E-Mail-Adresse oder Versand nicht eingerichtet)');
+      if (!ok) throw bad("The email could not be sent (contact without an email address or sending not set up)");
       db.run('UPDATE consent_doi SET mailed_at = ? WHERE id = ?', new Date().toISOString(), d.id);
       return view(ctx);
     });

@@ -50,7 +50,7 @@ export const readDataUrl = (file: File): Promise<string> =>
   new Promise((resolve, reject) => {
     const r = new FileReader();
     r.onload = () => resolve(String(r.result));
-    r.onerror = () => reject(new Error('Datei konnte nicht gelesen werden'));
+    r.onerror = () => reject(new Error("The file could not be read"));
     r.readAsDataURL(file);
   });
 
@@ -59,7 +59,7 @@ export function FileButton({ label, accept, multiple, onFile, tour, icon = 'uplo
   const [busy, setBusy] = useState(false);
   return (
     <label className={`btn${secondary ? ' secondary' : ''}${busy ? ' disabled' : ''}`} data-tour={tour} style={{ cursor: 'pointer' }}>
-      <Icon name={icon} /> {busy ? 'Lädt …' : label}
+      <Icon name={icon} /> {busy ? "Loading …" : label}
       <input
         type="file"
         accept={accept}
@@ -110,7 +110,7 @@ export function ContactPick({ value, onChange, placeholder }: { value: { id: str
     );
   return (
     <div className="bo-pick-wrap">
-      <Input value={q} onChange={setQ} placeholder={placeholder ?? 'Kontakt suchen …'} />
+      <Input value={q} onChange={setQ} placeholder={placeholder ?? "Search contacts …"} />
       {res.length > 0 && (
         <div className="bo-pick-results">
           {res.map((c) => (

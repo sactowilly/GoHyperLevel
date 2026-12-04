@@ -125,11 +125,11 @@ export const sepaModule: Module = {
     };
 
     const sendLink = async (loc: string, m: MandateRow) => {
-      if (!m.contact_id || !m.capture_token) return { sent: false, error: 'Kein Kontakt' };
+      if (!m.contact_id || !m.capture_token) return { sent: false, error: "No contact" };
       const cr = creditorOf(app, loc);
       const L = app.location(loc)!;
       const c = db.get<{ first_name: string; email: string }>('SELECT first_name, email FROM contacts WHERE id = ? AND location_id = ?', m.contact_id, loc);
-      if (!c?.email) return { sent: false, error: 'Der Kontakt hat keine E-Mail-Adresse – bitte den Link selbst weitergeben' };
+      if (!c?.email) return { sent: false, error: "The contact has no email address; please pass on the link yourself" };
       const body = `Hallo${c.first_name ? ` ${c.first_name}` : ''},\n\n${cr.name || L.name} bittet dich um ein SEPA-Lastschriftmandat (Mandatsreferenz ${m.reference}). Über diesen Link liest du den Mandatstext, trägst dein Konto ein und bestätigst:\n\n${captureUrl(app, m.capture_token)}\n\nDer Link gilt bis ${deDate(m.capture_expires_at, L.timezone || 'Europe/Berlin')}.\n\nViele Grüße\n${L.name}`;
       try {
         const r = await sendToContact(app, loc, { contactId: m.contact_id, channel: 'email', subject: `Bitte SEPA-Lastschriftmandat erteilen – ${cr.name || L.name}`, body, source: 'SEPA-Mandat', ignoreDnd: true, purpose: 'transactional' });
@@ -191,7 +191,7 @@ export const sepaModule: Module = {
     router.patch('/api/sepa/mandates/:id', 'location', (ctx) => mandateOut(app, patchMandate(app, ctx.locationId, ctx.params.id, ctx.body ?? {}), { full: true }));
     router.post('/api/sepa/mandates/:id/revoke', 'location', (ctx) => {
       const reason = String(ctx.body?.reason ?? '').trim();
-      return mandateOut(app, endMandate(app, ctx.locationId, ctx.params.id, 'revoked', reason || 'Widerrufen'), { full: true });
+      return mandateOut(app, endMandate(app, ctx.locationId, ctx.params.id, 'revoked', reason || "Revoke"), { full: true });
     });
     router.post('/api/sepa/mandates/:id/reactivate', 'location', (ctx) => mandateOut(app, reactivateMandate(app, ctx.locationId, ctx.params.id), { full: true }));
     router.post('/api/sepa/mandates/:id/link', 'location', async (ctx) => {
@@ -219,7 +219,7 @@ export const sepaModule: Module = {
     router.get('/api/sepa/runs/:id', 'location', (ctx) => runOut(app, mustRun(app, ctx.locationId, ctx.params.id), true));
     router.get('/api/sepa/runs/:id/xml', 'location', (ctx): RawResult => {
       const run = mustRun(app, ctx.locationId, ctx.params.id);
-      if (!run.xml) throw bad('Die Datei entsteht beim Einreichen – bitte den Lauf zuerst einreichen');
+      if (!run.xml) throw bad("The file is created on submission; please submit the run first");
       const name = `SEPA-${run.kind === 'debit' ? 'Lastschrift' : 'Ueberweisung'}-${run.exec_date}-${run.msg_id.slice(-6)}.xml`;
       return { __raw: true, status: 200, headers: { 'content-type': 'application/xml; charset=utf-8', 'content-disposition': `attachment; filename="${name}"`, 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' }, body: run.xml };
     });
@@ -270,7 +270,7 @@ export const sepaModule: Module = {
     registerTriggers(app, [
       {
         type: 'sepa.mandate_signed',
-        label: 'SEPA-Mandat erteilt',
+        label: "SEPA mandate signed",
         category: 'payments',
         summary: 'Ein SEPA-Lastschriftmandat wurde erfasst oder online erteilt.',
         doc: '{{event.mandate.reference}}, {{event.mandate.scheme}} (CORE/B2B), {{event.mandate.kind}} (RCUR/OOFF) und {{event.mandate.source}} (paper/online) stehen bereit – z. B. für eine Willkommens-Mail oder ein Tag „Lastschrift“.',
@@ -280,12 +280,12 @@ export const sepaModule: Module = {
       },
       {
         type: 'sepa.returned',
-        label: 'SEPA-Lastschrift zurückgegeben',
+        label: "SEPA direct debit returned",
         category: 'payments',
         summary: 'Eine Lastschrift kam zurück (Rücklastschrift) – die Rechnung ist wieder offen.',
         doc: '{{event.code}} (z. B. AM04), {{event.label}}, {{event.amount_cents}}, {{event.fee_cents}} und {{event.invoice.number}} stehen bereit – z. B. für eine Aufgabe „Kunde anrufen“.',
         fields: [],
-        sample: { invoice: { id: 'i1', number: 'RE-1001', total_cents: 11900 }, code: 'AM04', label: 'Keine ausreichende Deckung', amount_cents: 11900, fee_cents: 300, mandate_ref: 'M-2026-000001' },
+        sample: { invoice: { id: 'i1', number: 'RE-1001', total_cents: 11900 }, code: 'AM04', label: "Insufficient funds", amount_cents: 11900, fee_cents: 300, mandate_ref: 'M-2026-000001' },
         keywords: 'sepa rücklastschrift lastschrift zurück deckung widerspruch',
       },
     ]);

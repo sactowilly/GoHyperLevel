@@ -15,16 +15,16 @@ const { CheckoutLaw } = lazyPages(() => import('./ConsentCheckout'), 'CheckoutLa
  */
 
 const SOURCES: [string, string, string][] = [
-  ['form', 'Formulare', 'Nur Formulare, die eine Einwilligung einholen (Formular → Einstellungen → Einwilligung).'],
-  ['funnel', 'Funnels & Websites', 'Formulare, die auf einer Funnel-Seite ausgefüllt werden.'],
-  ['webinar', 'Webinar-Anmeldung', 'Die Anmeldeseite des Webinars (Einwilligung zu Erinnerungen).'],
+  ['form', "Forms", 'Nur Formulare, die eine Einwilligung einholen (Formular → Einstellungen → Einwilligung).'],
+  ['funnel', "Funnels & websites", 'Formulare, die auf einer Funnel-Seite ausgefüllt werden.'],
+  ['webinar', "Webinar sign-up", 'Die Anmeldeseite des Webinars (Einwilligung zu Erinnerungen).'],
   ['community', 'Community-Anmeldung', 'Beitrittsseite mit Einwilligungstext.'],
   ['import', 'Importe', 'Gilt für Importe, bei denen „Double-Opt-in“ gewählt wird.'],
   ['api', 'API', 'Kontakte, die per API mit Einwilligung angelegt werden.'],
 ];
-const ACTION: Record<string, string> = { granted: 'Einwilligung erteilt', confirmed: 'Bestätigt', revoked: 'Widerrufen', declined: 'Abgelehnt', expired: 'Abgelaufen', reset: 'Zurückgesetzt', legacy: 'Altbestand' };
-const CHANNEL: Record<string, string> = { email: 'E-Mail', sms: 'SMS', whatsapp: 'WhatsApp', phone: 'Telefon', tracking: 'Tracking' };
-const PURPOSE: Record<string, string> = { newsletter: 'Newsletter', marketing: 'Werbung', webinar: 'Webinar', community: 'Community', transactional: 'Service', statistics: 'Statistik', external_media: 'Externe Medien', '*': 'alle' };
+const ACTION: Record<string, string> = { granted: 'Einwilligung erteilt', confirmed: "Confirmed", revoked: "Revoke", declined: 'Abgelehnt', expired: "Expired", reset: "Reset", legacy: 'Altbestand' };
+const CHANNEL: Record<string, string> = { email: 'E-Mail', sms: 'SMS', whatsapp: 'WhatsApp', phone: "Phone", tracking: 'Tracking' };
+const PURPOSE: Record<string, string> = { newsletter: 'Newsletter', marketing: "Marketing", webinar: 'Webinar', community: 'Community', transactional: 'Service', statistics: 'Statistik', external_media: 'Externe Medien', '*': 'alle' };
 
 function Overview({ policy }: { policy: string }) {
   const { data } = useLoad(() => api.get('/api/consent/overview'), [policy]);
@@ -34,8 +34,8 @@ function Overview({ policy }: { policy: string }) {
       <div className="muted">{label}</div>
       <div className="row small" style={{ gap: 14 }}>
         <span><Badge tone="green">{n.confirmed}</Badge> bestätigt</span>
-        <span><Badge tone="yellow">{n.pending}</Badge> offen</span>
-        <span><Badge tone="red">{n.revoked}</Badge> widerrufen</span>
+        <span><Badge tone="yellow">{n.pending}</Badge> open</span>
+        <span><Badge tone="red">{n.revoked}</Badge> revoked</span>
         <span><Badge>{n.unknown_legacy}</Badge> Altbestand ohne Nachweis</span>
         <span><Badge>{n.unknown}</Badge> abgelaufen/abgelehnt</span>
       </div>
@@ -67,7 +67,7 @@ function Basics() {
   const setDoi = (patch: any) => set({ doi: { ...doi, ...patch } });
   const page = (patch: any) => setDoi({ page: { ...doi.page, ...patch } });
   const save = async () => {
-    const r = await act(() => api.put('/api/consent/settings', s), 'Gespeichert');
+    const r = await act(() => api.put('/api/consent/settings', s), "Saved");
     if (r) (setS(r.settings), void reload());
   };
   const rows = (log.data ?? []).filter((e: any) => !action || e.action === action);
@@ -95,7 +95,7 @@ function Basics() {
       </div>
 
       <div className="card" data-tour="consent-doi">
-        <h2>Double-Opt-in</h2>
+        <h2>Double opt-in</h2>
         <p className="muted">Die Person bekommt eine E-Mail mit einem Bestätigungslink; erst ihr Klick macht die Einwilligung gültig. Der Link zeigt eine Seite mit Button – Mail-Scanner, die Links öffnen, bestätigen nichts.</p>
         <Field label="Double-Opt-in verlangen bei">
           <div>
@@ -122,7 +122,7 @@ function Basics() {
         </Field>
         <h3>Bestätigungsseite</h3>
         <div className="grid2">
-          <Field label="Überschrift"><Input value={doi.page.title} onChange={(v) => page({ title: v })} /></Field>
+          <Field label="Heading"><Input value={doi.page.title} onChange={(v) => page({ title: v })} /></Field>
           <Field label="Button"><Input value={doi.page.button} onChange={(v) => page({ button: v })} /></Field>
         </div>
         <Field label="Text"><Textarea value={doi.page.text} onChange={(v) => page({ text: v })} /></Field>
@@ -139,7 +139,7 @@ function Basics() {
         <Check checked={s.footer_link} onChange={(v) => set({ footer_link: v })} label="Werbe-Mails verlinken die Einstellungsseite (Kanäle und Zwecke einzeln wählen) neben „Abmelden“" />
         <p>
           <button className="btn" onClick={save} data-tour="consent-save">
-            Speichern
+            Save
           </button>
         </p>
       </div>
@@ -154,7 +154,7 @@ function Basics() {
         ) : (
           <div className="table-wrap">
             <table className="t">
-              <thead><tr><th>Wann</th><th>Kontakt</th><th>Kanal · Zweck</th><th>Ereignis</th><th>Quelle</th></tr></thead>
+              <thead><tr><th>When</th><th>Contact</th><th>Kanal · Zweck</th><th>Event</th><th>Source</th></tr></thead>
               <tbody>
                 {rows.map((e: any) => (
                   <tr key={e.id}>
@@ -179,7 +179,7 @@ function Basics() {
         ) : (
           <div className="table-wrap">
             <table className="t">
-              <thead><tr><th>Quelle</th><th>Version</th><th>Seit</th><th>Wortlaut</th></tr></thead>
+              <thead><tr><th>Source</th><th>Version</th><th>Since</th><th>Wortlaut</th></tr></thead>
               <tbody>
                 {texts.data.slice(0, 40).map((x: any) => (
                   <tr key={x.id}>
@@ -202,7 +202,7 @@ export function ConsentSettings() {
   const [tab, setTab] = useState('basics');
   return (
     <div data-tour="settings-consent">
-      <Tabs tabs={[['basics', 'Einwilligung'], ['cmp', 'Cookie-Banner'], ['legal', 'Rechtstexte'], ['checkout', 'Checkout']]} value={tab} onChange={setTab} />
+      <Tabs tabs={[['basics', "Consent"], ['cmp', 'Cookie-Banner'], ['legal', 'Rechtstexte'], ['checkout', 'Checkout']]} value={tab} onChange={setTab} />
       {tab === 'basics' && <Basics />}
       <PageSuspense>
         {tab === 'cmp' && <CmpEditor />}

@@ -172,22 +172,22 @@ export const OPS: Record<FieldType, string[]> = {
 // --- date ranges --------------------------------------------------------------------------------
 
 export const RANGE_PRESETS: Record<string, string> = {
-  today: 'Heute',
-  yesterday: 'Gestern',
-  this_week: 'Diese Woche',
-  last_week: 'Letzte Woche',
-  last_7_days: 'Letzte 7 Tage',
-  last_30_days: 'Letzte 30 Tage',
-  last_90_days: 'Letzte 90 Tage',
-  last_365_days: 'Letzte 365 Tage',
-  this_month: 'Dieser Monat',
-  last_month: 'Letzter Monat',
-  this_quarter: 'Dieses Quartal',
-  last_quarter: 'Letztes Quartal',
-  this_year: 'Dieses Jahr',
-  last_year: 'Letztes Jahr',
-  last_12_months: 'Letzte 12 Monate',
-  all: 'Gesamter Zeitraum',
+  today: "Today",
+  yesterday: "Yesterday",
+  this_week: "This week",
+  last_week: "Last week",
+  last_7_days: "Last 7 days",
+  last_30_days: "Last 30 days",
+  last_90_days: "Last 90 days",
+  last_365_days: "Last 365 days",
+  this_month: "This month",
+  last_month: "Last month",
+  this_quarter: "This quarter",
+  last_quarter: "Last quarter",
+  this_year: "This year",
+  last_year: "Last year",
+  last_12_months: "Last 12 months",
+  all: "All time",
 };
 
 export interface RangeInfo {
@@ -238,7 +238,7 @@ export function resolveRange(spec: RangeSpec | undefined, tz: string, now = new 
   const tomorrow = addDaysYmd(today, 1);
   const shift = (from: string, to: string, prevFrom: string, prevTo: string, label: string) => ({
     current: info(from, to, tz, label),
-    previous: info(prevFrom, prevTo, tz, 'Vorperiode'),
+    previous: info(prevFrom, prevTo, tz, "Previous period"),
   });
   if (spec && typeof spec === 'object') {
     const from = String(spec.from ?? '');
@@ -305,7 +305,7 @@ export function resolveRange(spec: RangeSpec | undefined, tz: string, now = new 
 // --- buckets ------------------------------------------------------------------------------------
 
 const MONTHS = ['Jan', 'Feb', 'Mär', 'Apr', 'Mai', 'Jun', 'Jul', 'Aug', 'Sep', 'Okt', 'Nov', 'Dez'];
-export const WEEKDAYS = ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'];
+export const WEEKDAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 
 /** Bucket key of a local wall-clock moment. Keys sort chronologically. */
 export function bucketKey(y: number, m: number, d: number, h: number, unit: Bucket): string {
@@ -472,7 +472,7 @@ const asList = (v: unknown): unknown[] => (Array.isArray(v) ? v : v === undefine
 
 /** Validates and completes a query from the API/MCP (strings like "sum:value" or "created_at:month" accepted). */
 export function normalizeQuery(input: any, sources: ReportSource[], db: Db): ReportQuery {
-  if (!input || typeof input !== 'object') throw new ReportError('Bericht fehlt');
+  if (!input || typeof input !== 'object') throw new ReportError("Report is missing");
   const src = findSource(sources, String(input.source ?? ''));
   const fields = new Map(usableFields(db, src).map((f) => [f.key, f]));
   const measures = asList(input.measures).map(String).filter(Boolean);
@@ -530,7 +530,7 @@ function measureOf(src: ReportSource, fields: Map<string, ReportField>, key: str
   const f = fields.get(name ?? '');
   if (!f || !AGGS.includes(kind as Agg)) throw new ReportError(`Unbekannte Kennzahl: ${key}`);
   if (kind === 'count_distinct') return { key, label: `${f.label} (eindeutig)`, sql: `COUNT(DISTINCT ${f.sql})`, format: 'number', join: f.join };
-  if (f.type !== 'number') throw new ReportError(`„${f.label}“ ist keine Zahl`);
+  if (f.type !== 'number') throw new ReportError(`“${f.label}” is not a number`);
   const fn = { sum: 'SUM', avg: 'AVG', min: 'MIN', max: 'MAX' }[kind as 'sum' | 'avg' | 'min' | 'max'];
   if (!fn) throw new ReportError(`Unbekannte Kennzahl: ${key}`);
   const label = { sum: `${f.label} (Summe)`, avg: `Ø ${f.label}`, min: `${f.label} (Min.)`, max: `${f.label} (Max.)` }[kind as 'sum'];
@@ -729,7 +729,7 @@ function dimLabels(rc: RunContext, d: { f: ReportField; bucket?: Bucket }, keys:
   else if (d.f.options) {
     const opts = Object.keys(d.f.options);
     for (const k of present) out.set(k, { label: d.f.options[k] ?? k, order: opts.includes(k) ? opts.indexOf(k) : opts.length });
-  } else if (d.f.type === 'boolean') for (const k of present) out.set(k, { label: Number(k) ? 'Ja' : 'Nein', order: Number(k) ? 0 : 1 });
+  } else if (d.f.type === 'boolean') for (const k of present) out.set(k, { label: Number(k) ? "Yes" : "No", order: Number(k) ? 0 : 1 });
   return out;
 }
 
@@ -789,7 +789,7 @@ export function runReport(rc: RunContext, input: any): ReportResult {
     for (const r of rows) {
       r.l = p.dims.map((d, i) => {
         const k = r.k[i];
-        if (k === null || k === '') return d.f.empty ?? '(leer)';
+        if (k === null || k === '') return d.f.empty ?? "(empty)";
         return labelMaps[i].get(k)?.label ?? k;
       });
     }
@@ -873,7 +873,7 @@ export function fieldValues(rc: RunContext, sourceKey: string, fieldKey: string,
   const f = usableFields(rc.db, src).find((x) => x.key === fieldKey);
   if (!f) throw new ReportError(`Unbekanntes Feld: ${fieldKey}`);
   if (f.options) return Object.entries(f.options).map(([value, label]) => ({ value, label }));
-  if (f.type === 'boolean') return [{ value: '1', label: 'Ja' }, { value: '0', label: 'Nein' }];
+  if (f.type === 'boolean') return [{ value: '1', label: "Yes" }, { value: '0', label: "No" }];
   if (f.type !== 'string' && f.type !== 'enum' && f.type !== 'tags') return [];
   if (!rc.locations.length) return [];
   const loc = `${src.location} IN (${rc.locations.map(() => '?').join(', ')})`;

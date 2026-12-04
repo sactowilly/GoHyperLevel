@@ -54,7 +54,7 @@ export const teamCalPublicModule: Module = {
       if (raw === undefined || raw === null || raw === '') return cal;
       const n = Math.round(Number(raw));
       if (n === cal.duration) return cal;
-      if (!durationChoices(cal.duration, getConfig(app, cal.id)).includes(n)) throw bad('Diese Dauer gibt es bei diesem Termin nicht');
+      if (!durationChoices(cal.duration, getConfig(app, cal.id)).includes(n)) throw bad("This duration is not available for this appointment");
       return { ...cal, duration: n };
     };
     router.get('/api/public/team-calendars/:slug/slots', 'public', (ctx) => {
@@ -95,8 +95,8 @@ export const teamCalPublicModule: Module = {
     router.post('/api/public/team-calendars/:slug/book', 'public', async (ctx) => {
       const b = ctx.body ?? {};
       const cal = withDuration(activeCal(ctx.params.slug), b.duration);
-      if (String(b.website ?? '').trim()) throw bad('Das hat nicht geklappt – bitte noch einmal versuchen');
-      if (throttled(ctx.ip)) throw new HttpError(429, 'Zu viele Buchungsversuche – bitte in ein paar Minuten noch einmal');
+      if (String(b.website ?? '').trim()) throw bad("That did not work; please try again");
+      if (throttled(ctx.ip)) throw new HttpError(429, "Too many booking attempts; please try again in a few minutes");
       const meta: Record<string, string> = {};
       if (typeof b._ab === 'string' && /^[A-Za-z0-9]{8,40}$/.test(b._ab)) meta.ab = b._ab;
       for (const k of ['_attr', '_page', '_utm_source', '_utm_medium', '_utm_campaign', '_utm_term', '_utm_content', '_gclid', '_fbclid', '_ref']) if (typeof b[k] === 'string' && b[k]) meta[k] = b[k].slice(0, 400);
@@ -108,9 +108,9 @@ export const teamCalPublicModule: Module = {
     // --- paying -----------------------------------------------------------------------------------------------------
     router.get('/book/paid/:token', 'public', (ctx) => {
       const hold = holdBy(app, 'token', ctx.params.token);
-      if (!hold) return html(messagePage('Nicht gefunden', 'Diese Buchung gibt es nicht (mehr).'), 404);
+      if (!hold) return html(messagePage("Not found", 'Diese Buchung gibt es nicht (mehr).'), 404);
       const cal = calendarById(app, hold.calendar_id);
-      if (!cal) return html(messagePage('Nicht gefunden', 'Diesen Kalender gibt es nicht mehr.'), 404);
+      if (!cal) return html(messagePage("Not found", "This calendar no longer exists."), 404);
       const sid = String(ctx.query.get('session_id') ?? '');
       return html(paidPage(app, hold, cal, ctx.query.get('cancelled') === '1', /^cs_[A-Za-z0-9_]+$/.test(sid) ? sid : ''));
     });
@@ -164,7 +164,7 @@ export const teamCalPublicModule: Module = {
     });
     router.post('/api/public/team-calendars/manage/:token/reschedule', 'public', async (ctx) => {
       const { a } = apptOf(ctx.params.token);
-      if (throttled(ctx.ip, 30)) throw new HttpError(429, 'Zu viele Versuche – bitte in ein paar Minuten noch einmal');
+      if (throttled(ctx.ip, 30)) throw new HttpError(429, "Too many attempts; please try again in a few minutes");
       const next = await rescheduleAppointment(app, a, String(ctx.body?.start ?? ''), { by: 'customer' });
       return { ok: true, start_at: next.start_at };
     });
@@ -172,7 +172,7 @@ export const teamCalPublicModule: Module = {
     // --- routing forms ------------------------------------------------------------------------------------------------
     router.get('/book/r/:slug', 'public', (ctx) => {
       const r = db.get<any>('SELECT * FROM teamcal_routes WHERE slug = ? AND active = 1', ctx.params.slug);
-      if (!r) return html(messagePage('Nicht gefunden', 'Dieses Formular gibt es nicht (mehr).'), 404);
+      if (!r) return html(messagePage("Not found", 'Dieses Formular gibt es nicht (mehr).'), 404);
       const options = parseJsonSafe<{ id: string; label: string; calendar_id: string }[]>(r.options, []);
       const slugs: Record<string, string> = {};
       for (const o of options) {
@@ -185,14 +185,14 @@ export const teamCalPublicModule: Module = {
     // --- waiting list ------------------------------------------------------------------------------------------------
     router.get('/book/waitlist/:token', 'public', (ctx) => {
       const w = db.get<any>('SELECT * FROM teamcal_waitlist WHERE token = ?', ctx.params.token);
-      if (!w) return html(messagePage('Nicht gefunden', 'Dieses Angebot gibt es nicht.'), 404);
+      if (!w) return html(messagePage("Not found", "This offer does not exist."), 404);
       const cal = calendarById(app, w.calendar_id);
-      if (!cal) return html(messagePage('Nicht gefunden', 'Diesen Kalender gibt es nicht mehr.'), 404);
+      if (!cal) return html(messagePage("Not found", "This calendar no longer exists."), 404);
       const state = w.status === 'booked' ? 'booked' : w.status === 'offered' && (!w.offer_expires_at || w.offer_expires_at > new Date().toISOString()) ? 'offer' : 'expired';
       return html(waitlistPage(app, w, cal, state));
     });
     router.post('/api/public/team-calendars/waitlist/:token/book', 'public', async (ctx: Ctx) => {
-      if (throttled(ctx.ip, 20)) throw new HttpError(429, 'Zu viele Versuche – bitte in ein paar Minuten noch einmal');
+      if (throttled(ctx.ip, 20)) throw new HttpError(429, "Too many attempts; please try again in a few minutes");
       const r = await bookFromWaitlist(app, ctx.params.token);
       if ('error' in r) throw new HttpError(409, r.error);
       if ('checkout_url' in r) return { ok: true, checkout_url: r.checkout_url };

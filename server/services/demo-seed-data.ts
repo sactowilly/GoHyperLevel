@@ -55,7 +55,7 @@ export interface LocPlan {
 export const AGENCY_NAME = 'Nordlicht Digital';
 
 export const FIRST = ['Lena', 'Jonas', 'Mia', 'Felix', 'Hannah', 'Lukas', 'Emma', 'Paul', 'Sophie', 'Leon', 'Marie', 'Finn', 'Clara', 'Elias', 'Lea', 'Noah', 'Anna', 'Ben', 'Laura', 'Tim', 'Julia', 'David', 'Nora', 'Moritz', 'Sarah', 'Jan', 'Ida', 'Max', 'Frieda', 'Oskar', 'Greta', 'Emil', 'Romy', 'Theo', 'Pia', 'Karl', 'Merle'];
-export const LAST = ['Hoffmann', 'Becker', 'Schulte', 'Wagner', 'Krämer', 'Lindner', 'Vogel', 'Brandt', 'Seidel', 'Kühn', 'Albrecht', 'Hartmann', 'Busch', 'Franke', 'Roth', 'Winkler', 'Lorenz', 'Haas', 'Pohl', 'Engel', 'Sommer', 'Frank', 'Graf', 'Kraus', 'Jung', 'Böhm', 'Ludwig', 'Simon', 'Arnold', 'Ernst', 'Lang', 'Thiel', 'Marx', 'Kessler', 'Brück', 'Wolff', 'Ritter'];
+export const LAST = ['Hoffmann', 'Becker', 'Schulte', 'Wagner', 'Krämer', 'Lindner', 'Vogel', 'Brandt', 'Seidel', 'Kühn', 'Albrecht', 'Hartmann', 'Busch', 'Franke', 'Roth', 'Winkler', 'Lorenz', 'Haas', 'Pohl', 'Engel', 'Sommer', 'Frank', 'Graf', 'Kraus', 'Jung', 'Böhm', 'Ludwig', 'Simon', 'Arnold', 'Ernst', "Long", 'Thiel', 'Marx', 'Kessler', 'Brück', 'Wolff', 'Ritter'];
 
 /** A demo phone number in the test range: +49 30 1234 000 … 999. */
 export const demoPhone = (n: number) => `+49 30 1234 ${String(n % 1000).padStart(3, '0')}`;
@@ -67,7 +67,7 @@ export const PLANS: LocPlan[] = [
     email: 'hallo@nordlicht-digital.example',
     address: 'Lindenallee 12, 10115 Berlin',
     website: 'https://nordlicht-digital.example',
-    project: { status: 'live', category: 'Agentur', tagline: 'Websites, Kampagnen und CRM für kleine Unternehmen', description: 'Erfundene Agentur mit fünf Kunden-Sub-Accounts (White-Label). Alles darf ausprobiert werden – E-Mails und SMS werden nur gespeichert.' },
+    project: { status: 'live', category: "Agency", tagline: 'Websites, Kampagnen und CRM für kleine Unternehmen', description: 'Erfundene Agentur mit fünf Kunden-Sub-Accounts (White-Label). Alles darf ausprobiert werden – E-Mails und SMS werden nur gespeichert.' },
     companies: [
       ['Bäckerei Morgenrot', 'Lebensmittel', 'Berlin'],
       ['Holzwerk Brandt GmbH', 'Handwerk', 'Potsdam'],
@@ -77,14 +77,14 @@ export const PLANS: LocPlan[] = [
       ['Gartenbau Lindner', 'Garten- und Landschaftsbau', 'Cottbus'],
       ['Hotel Am Kanal', 'Hotellerie', 'Berlin'],
     ],
-    sources: ['Website', 'Google', 'Empfehlung', 'LinkedIn', 'Formular: Kontaktformular', 'Messe', 'Live-Chat'],
-    tags: [['Interessent', '#f59e0b'], ['Kunde', '#16a34a'], ['Newsletter', '#0ea5e9'], ['VIP', '#a855f7'], ['Website', '#2563eb'], ['SEO', '#14b8a6']],
+    sources: ['Website', 'Google', 'Empfehlung', 'LinkedIn', 'Formular: Kontaktformular', 'Messe', "Live chat"],
+    tags: [['Interessent', '#f59e0b'], ["Customer", '#16a34a'], ['Newsletter', '#0ea5e9'], ['VIP', '#a855f7'], ['Website', '#2563eb'], ['SEO', '#14b8a6']],
     contacts: 52,
     fields: [
-      { key: 'branche', label: 'Branche', type: 'select', options: ['Handwerk', 'Gastronomie', 'Gesundheit', 'Handel', 'Dienstleistung'] },
+      { key: 'branche', label: "Industry", type: 'select', options: ['Handwerk', 'Gastronomie', 'Gesundheit', 'Handel', 'Dienstleistung'] },
       { key: 'monatsbudget', label: 'Monatsbudget (€)', type: 'number', range: [300, 4000] },
     ],
-    values: [['Telefon Hotline', '+49 30 1234 900'], ['Bürozeiten', 'Mo–Fr 9–17 Uhr'], ['Buchungslink', 'https://nordlicht-digital.example/erstgespraech']],
+    values: [['Telefon Hotline', '+49 30 1234 900'], ['Bürozeiten', 'Mo–Fr 9–17 Uhr'], ["Booking link", 'https://nordlicht-digital.example/erstgespraech']],
     deals: [
       ['Website-Relaunch Bäckerei Morgenrot', 6800],
       ['SEO-Paket 12 Monate', 4200],
@@ -104,7 +104,7 @@ export const PLANS: LocPlan[] = [
     calendars: [['Kostenloses Erstgespräch', 30, '30 Minuten per Video – wir sprechen über dein Projekt.']],
     perDay: 1,
     series: ['Wochen-Jour-fixe Hotel Am Kanal', 'MO'],
-    form: 'Kontaktformular',
+    form: "Contact form",
     funnel: 'Kostenloser Website-Check',
     posts: [
       ['Warum langsame Websites Kunden kosten', 'Jede Sekunde Ladezeit senkt die Conversion-Rate. So findest du heraus, wo es hakt …'],
@@ -123,7 +123,7 @@ export const PLANS: LocPlan[] = [
     pm: { name: 'Relaunch Bäckerei Morgenrot', template: 'website-projekt' },
     office: [
       ['docx', 'Angebot Relaunch Bäckerei Morgenrot', 'Angebot Website-Relaunch\n\nBäckerei Morgenrot, Berlin\n\nAusgangslage: Die bestehende Website ist nicht für Smartphones optimiert, lädt langsam und bietet keine Online-Vorbestellung.\n\nLeistungen: Konzept und Sitemap, Design (Startseite und sechs Unterseiten), Umsetzung im Baukasten, Vorbestellung für Torten, Texte-Check und SEO-Grundeinrichtung, Schulung (1 Stunde).\n\nZeitplan: Kick-off in KW 46, Entwurf nach zwei Wochen, Go-live nach sechs Wochen.\n\nInvestition: 6.800 € netto, zahlbar 50 % bei Auftrag und 50 % bei Go-live. Optional Wartung für 89 € im Monat.'],
-      ['xlsx', 'Kampagnenbudget Q4', [['Kunde', 'Kanal', 'Oktober (€)', 'November (€)', 'Dezember (€)', 'Summe (€)'], ['Bäckerei Morgenrot', 'Google Ads', 450, 520, 680, 1650], ['Holzwerk Brandt', 'Google Ads', 900, 900, 600, 2400], ['Hotel Am Kanal', 'Meta Ads', 600, 750, 1100, 2450], ['Café Sonnendeck', 'Instagram', 250, 250, 400, 900], ['Gesamt', '', 2200, 2420, 2780, 7400]]],
+      ['xlsx', 'Kampagnenbudget Q4', [["Customer", "Channel", 'Oktober (€)', 'November (€)', 'Dezember (€)', 'Summe (€)'], ['Bäckerei Morgenrot', 'Google Ads', 450, 520, 680, 1650], ['Holzwerk Brandt', 'Google Ads', 900, 900, 600, 2400], ['Hotel Am Kanal', 'Meta Ads', 600, 750, 1100, 2450], ['Café Sonnendeck', 'Instagram', 250, 250, 400, 900], ['Gesamt', '', 2200, 2420, 2780, 7400]]],
       ['docx', 'Protokoll Jour fixe Hotel Am Kanal', 'Protokoll Jour fixe\n\nTeilnehmende: Hotel Am Kanal (Direktion, Marketing), Nordlicht Digital\n\n1. Buchungsstrecke: Die Absprungrate im zweiten Schritt ist von 48 % auf 31 % gesunken.\n\n2. Weihnachtsangebot: Landingpage bis Freitag, Kampagnenstart am Montag.\n\n3. Nächster Termin: Montag, 9:30 Uhr.\n\nAufgaben: Texte Weihnachtsangebot (Hotel), Bilder freigeben (Hotel), Landingpage bauen (Nordlicht).'],
     ],
     reports: ['sales', 'marketing', 'revenue'],
@@ -143,7 +143,7 @@ export const PLANS: LocPlan[] = [
     tags: [['Patient', '#16a34a'], ['Rücken', '#ef4444'], ['Knie', '#f97316'], ['Prävention', '#14b8a6'], ['Newsletter', '#0ea5e9']],
     contacts: 58,
     fields: [
-      { key: 'krankenkasse', label: 'Krankenkasse', type: 'select', options: ['Gesetzlich', 'Privat', 'Selbstzahler'] },
+      { key: 'krankenkasse', label: 'Krankenkasse', type: 'select', options: ['Gesetzlich', "Private", 'Selbstzahler'] },
       { key: 'behandlungen_offen', label: 'Offene Behandlungen', type: 'number', range: [0, 10] },
     ],
     values: [['Öffnungszeiten', 'Mo–Fr 7–20 Uhr, Sa 9–13 Uhr'], ['Absagefrist', '24 Stunden vor dem Termin'], ['Telefon Praxis', '+49 30 1234 910']],
@@ -190,7 +190,7 @@ export const PLANS: LocPlan[] = [
     },
     office: [
       ['docx', 'Hygieneplan Praxis', 'Hygieneplan Praxis Sonnenweg\n\nBehandlungsliegen: nach jeder Behandlung Auflage wechseln, Liege täglich wischdesinfizieren.\n\nHände: vor und nach jedem Patientenkontakt desinfizieren.\n\nGeräte und Kleingeräte: nach Nutzung reinigen, wöchentlich desinfizieren (Liste am Empfang).\n\nWäsche: Handtücher bei 60 °C waschen.\n\nVerantwortlich: Praxisleitung, Prüfung jeden Freitag.'],
-      ['xlsx', 'Auslastung Therapeuten November', [['Therapeut', 'Termine', 'Ausfälle', 'Auslastung (%)'], ['Lena Maurer', 132, 6, 91], ['Daniel Huber', 118, 9, 84], ['Jonas Weiß (Massage)', 54, 2, 78], ['Gesamt', 304, 17, 86]]],
+      ['xlsx', 'Auslastung Therapeuten November', [['Therapeut', "Appointments", 'Ausfälle', 'Auslastung (%)'], ['Lena Maurer', 132, 6, 91], ['Daniel Huber', 118, 9, 84], ['Jonas Weiß (Massage)', 54, 2, 78], ['Gesamt', 304, 17, 86]]],
     ],
     reports: ['revenue'],
   },
@@ -205,10 +205,10 @@ export const PLANS: LocPlan[] = [
       ['Wohnbau Leinetal eG', 'Wohnungswirtschaft', 'Hannover'],
       ['Autohaus Riedel', 'Autohandel', 'Laatzen'],
       ['Kita Pusteblume', 'Kinderbetreuung', 'Hannover'],
-      ['Stadtverwaltung Musterstadt', 'Öffentliche Verwaltung', 'Musterstadt'],
+      ['Stadtverwaltung Musterstadt', 'Öffentliche Verwaltung', "Sampletown"],
     ],
     sources: ['Google', 'Empfehlung', 'Website', 'Handwerkerportal', 'Fahrzeugwerbung'],
-    tags: [['Neubau', '#2563eb'], ['Altbau', '#a16207'], ['Photovoltaik', '#eab308'], ['Wartung', '#64748b'], ['Gewerbe', '#7c3aed']],
+    tags: [['Neubau', '#2563eb'], ['Altbau', '#a16207'], ['Photovoltaik', '#eab308'], ["Maintenance", '#64748b'], ['Gewerbe', '#7c3aed']],
     contacts: 48,
     fields: [
       { key: 'objektart', label: 'Objektart', type: 'select', options: ['Einfamilienhaus', 'Mehrfamilienhaus', 'Gewerbe', 'Wohnung'] },
@@ -261,7 +261,7 @@ export const PLANS: LocPlan[] = [
     },
     office: [
       ['docx', 'Prüfprotokoll Vorlage', 'Prüfprotokoll nach DIN VDE 0100-600\n\nAnlage: ____________________   Auftraggeber: ____________________\n\nBesichtigen: Auswahl der Betriebsmittel, Schutz gegen direktes Berühren, Kennzeichnung der Stromkreise.\n\nErproben: Funktion der Fehlerstrom-Schutzeinrichtungen, Schalter und Taster.\n\nMessen: Schleifenimpedanz, Isolationswiderstand, Auslösestrom und Auslösezeit der RCD.\n\nErgebnis: mängelfrei / Mängel laut Anlage\n\nPrüfer: ____________________   Datum: ____________'],
-      ['xlsx', 'Materialliste Neubau Lindenstraße', [['Position', 'Menge', 'Einheit', 'Einzelpreis (€)', 'Summe (€)'], ['NYM-J 3×1,5 mm²', 6, 'Ring', 69, 414], ['NYM-J 5×2,5 mm²', 2, 'Ring', 98, 196], ['Schalterdosen UP', 140, 'Stk', 0.25, 35], ['Zählerschrank 4-feldrig', 1, 'Stk', 890, 890], ['FI/LS-Kombination', 12, 'Stk', 48, 576], ['Steckdosen reinweiß', 64, 'Stk', 3.9, 249.6]]],
+      ['xlsx', 'Materialliste Neubau Lindenstraße', [["Item", 'Menge', "Unit", 'Einzelpreis (€)', 'Summe (€)'], ['NYM-J 3×1,5 mm²', 6, "Donut", 69, 414], ['NYM-J 5×2,5 mm²', 2, "Donut", 98, 196], ['Schalterdosen UP', 140, 'Stk', 0.25, 35], ['Zählerschrank 4-feldrig', 1, 'Stk', 890, 890], ['FI/LS-Kombination', 12, 'Stk', 48, 576], ['Steckdosen reinweiß', 64, 'Stk', 3.9, 249.6]]],
     ],
     reports: ['sales', 'revenue'],
   },
@@ -316,7 +316,7 @@ export const PLANS: LocPlan[] = [
     },
     office: [
       ['docx', 'Content-Plan Januar', 'Content-Plan Januar\n\nWoche 1: Start der Neujahrs-Challenge – Reels mit dem Workout von Tag 1, Live am Sonntag.\n\nWoche 2: Ernährung – drei schnelle Frühstücksideen, Kundenstimme Sophie.\n\nWoche 3: Motivation – „Warum Konstanz schlägt Intensität“, Q&A live.\n\nWoche 4: Ergebnisse – Vorher/Nachher (mit Einverständnis), Angebot 1:1-Coaching.'],
-      ['xlsx', 'Umsatzplanung Challenge', [['Kanal', 'Besucher', 'Anmeldungen', 'Käufe', 'Umsatz (€)'], ['Instagram', 4200, 610, 96, 14304], ['Newsletter', 1800, 420, 88, 13112], ['Partner', 950, 140, 31, 4619], ['Gesamt', 6950, 1170, 215, 32035]]],
+      ['xlsx', 'Umsatzplanung Challenge', [["Channel", "Visitors", 'Anmeldungen', "Purchases", 'Umsatz (€)'], ['Instagram', 4200, 610, 96, 14304], ['Newsletter', 1800, 420, 88, 13112], ['Partner', 950, 140, 31, 4619], ['Gesamt', 6950, 1170, 215, 32035]]],
     ],
     reports: ['marketing'],
   },
@@ -334,13 +334,13 @@ export const PLANS: LocPlan[] = [
       ['Sicherheitsdienst Wacht', 'Sicherheit', 'Dresden'],
     ],
     sources: ['Website', 'Product Hunt', 'Google', 'Empfehlung', 'Partner'],
-    tags: [['Testphase', '#f59e0b'], ['Kunde', '#16a34a'], ['Warteliste', '#64748b'], ['Partner', '#7c3aed'], ['Newsletter', '#0ea5e9']],
+    tags: [['Testphase', '#f59e0b'], ["Customer", '#16a34a'], ['Warteliste', '#64748b'], ['Partner', '#7c3aed'], ['Newsletter', '#0ea5e9']],
     contacts: 64,
     fields: [
       { key: 'teamgroesse', label: 'Teamgröße', type: 'number', range: [3, 120] },
-      { key: 'tarif', label: 'Tarif', type: 'select', options: ['Starter', 'Team', 'Business'] },
+      { key: 'tarif', label: "Plan", type: 'select', options: ['Starter', 'Team', 'Business'] },
     ],
-    values: [['Status-Seite', 'https://status.taktwerk.example'], ['Support-E-Mail', 'support@taktwerk.example'], ['Testphase (Tage)', '14']],
+    values: [["Status page", 'https://status.taktwerk.example'], ["Support email", 'support@taktwerk.example'], ["Trial (days)", '14']],
     pipeline: 'Kunden (Cloud)',
     deals: [
       ['Pflegedienst Lichtblick – Business', 4788],
@@ -374,7 +374,7 @@ export const PLANS: LocPlan[] = [
     webinar: 'Live-Demo: Schichtplanung ohne Excel',
     office: [
       ['docx', 'Release Notes 1.8', 'Taktwerk 1.8 – Release Notes\n\nNeu: Schichtgruppen (Küche, Service, Lager) mit eigenen Farben und Vorlagen.\n\nNeu: Warnung bei weniger als 11 Stunden Ruhezeit direkt im Plan.\n\nVerbessert: Der CSV-Import erkennt Umlaute und Trennzeichen automatisch.\n\nBehoben: Das Kalender-Abo zeigt geänderte Schichten jetzt innerhalb von 15 Minuten.'],
-      ['xlsx', 'Investoren-Update KPIs', [['Monat', 'MRR (€)', 'Kunden', 'Testphasen', 'Churn (%)'], ['Juli', 2380, 24, 6, 2.1], ['August', 2790, 28, 7, 0], ['September', 3150, 32, 9, 3.1], ['Oktober', 3520, 35, 8, 0], ['November', 3890, 37, 8, 2.7]]],
+      ['xlsx', 'Investoren-Update KPIs', [['Monat', 'MRR (€)', "Customers", 'Testphasen', 'Churn (%)'], ['Juli', 2380, 24, 6, 2.1], ['August', 2790, 28, 7, 0], ['September', 3150, 32, 9, 3.1], ['Oktober', 3520, 35, 8, 0], ['November', 3890, 37, 8, 2.7]]],
     ],
     reports: ['sales'],
     hq: true,
@@ -390,11 +390,11 @@ export const PLANS: LocPlan[] = [
       ['Café Kompass', 'Gastronomie', 'Kiel'],
       ['Bürogemeinschaft Förde', 'Büro', 'Kiel'],
     ],
-    sources: ['Laden', 'Online-Shop', 'Instagram', 'Google', 'Markt'],
-    tags: [['Stammkunde', '#16a34a'], ['Abo', '#2563eb'], ['Gastro', '#a16207'], ['Newsletter', '#0ea5e9'], ['Barista-Kurs', '#db2777']],
+    sources: ["Load", "Online store", 'Instagram', 'Google', 'Markt'],
+    tags: [['Stammkunde', '#16a34a'], ["Subscription", '#2563eb'], ['Gastro', '#a16207'], ['Newsletter', '#0ea5e9'], ['Barista-Kurs', '#db2777']],
     contacts: 50,
     fields: [
-      { key: 'lieblingsroestung', label: 'Lieblingsröstung', type: 'select', options: ['Espresso', 'Filter', 'Entkoffeiniert'] },
+      { key: 'lieblingsroestung', label: 'Lieblingsröstung', type: 'select', options: ['Espresso', "Filters", 'Entkoffeiniert'] },
       { key: 'zubereitung', label: 'Zubereitung', type: 'select', options: ['Siebträger', 'Handfilter', 'Vollautomat', 'French Press'] },
     ],
     values: [['Öffnungszeiten Laden', 'Di–Sa 9–18 Uhr'], ['Versandkosten', '4,90 €, ab 40 € frei'], ['Rösttag', 'Jeden Donnerstag frisch geröstet']],
@@ -432,7 +432,7 @@ export const PLANS: LocPlan[] = [
       ],
     },
     office: [
-      ['xlsx', 'Röstplan Dezember', [['Röstung', 'Herkunft', 'Menge (kg)', 'Rösttag'], ['Hafenbohne Espresso', 'Brasilien', 120, 'Donnerstag'], ['Fördeblick Filter', 'Äthiopien', 60, 'Donnerstag'], ['Nachtwache entkoffeiniert', 'Kolumbien', 20, 'jeden zweiten Donnerstag'], ['Adventskalender-Mischung', 'verschiedene', 35, 'einmalig']]],
+      ['xlsx', 'Röstplan Dezember', [['Röstung', 'Herkunft', 'Menge (kg)', 'Rösttag'], ['Hafenbohne Espresso', 'Brasilien', 120, "Thursday"], ['Fördeblick Filter', 'Äthiopien', 60, "Thursday"], ['Nachtwache entkoffeiniert', 'Kolumbien', 20, 'jeden zweiten Donnerstag'], ['Adventskalender-Mischung', 'verschiedene', 35, 'einmalig']]],
       ['docx', 'Rezeptkarte Filterkaffee', 'Filterkaffee wie im Café\n\n1. 15 g Kaffee mittelfein mahlen.\n\n2. Filterpapier ausspülen, Kanne vorwärmen.\n\n3. 30 g Wasser (94 °C) aufgießen, 30 Sekunden quellen lassen.\n\n4. In Kreisen auf 250 g auffüllen, Gesamtzeit etwa drei Minuten.'],
     ],
     reports: ['revenue'],

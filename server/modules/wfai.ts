@@ -156,7 +156,7 @@ export const wfaiModule: Module = {
     /** The workflow to change: its draft when there is one (that is what the editor shows), else the saved workflow. */
     function baseOf(ctx: Ctx, workflowId: string) {
       const w = db.get<any>('SELECT * FROM workflows WHERE id = ? AND location_id = ?', workflowId, ctx.locationId);
-      if (!w) throw notFound('Workflow nicht gefunden');
+      if (!w) throw notFound("Workflow not found");
       const d = db.get<any>('SELECT * FROM workflow_drafts WHERE workflow_id = ? AND location_id = ?', w.id, ctx.locationId);
       const src = d ?? w;
       const draft: WorkflowDraft = {
@@ -171,11 +171,11 @@ export const wfaiModule: Module = {
     // --- generate (with retries) -----------------------------------------------------------------------------------
     async function generate(ctx: Ctx, input: { prompt: string; workflowId?: string }) {
       const run = app.services.aiRun as ((i: any) => Promise<{ text: string; model: string; usage?: { input_tokens?: number; output_tokens?: number } }>) | undefined;
-      if (!run) throw new HttpError(409, 'Der KI-Assistent ist nicht verfügbar.');
+      if (!run) throw new HttpError(409, "The AI assistant is not available.");
       const loc = ctx.locationId;
       const base = input.workflowId ? baseOf(ctx, input.workflowId) : null;
       const baseJson = base ? JSON.stringify(base.draft) : '';
-      if (baseJson.length > 60_000) throw bad('Dieser Workflow ist für eine KI-Änderung zu groß (über 60 KB) – bitte in kleineren Teilen ändern.');
+      if (baseJson.length > 60_000) throw bad("This workflow is too large for an AI change (over 60 KB); please change it in smaller parts.");
       const [{ actions, triggers }, refs] = await Promise.all([loadCatalog(ctx), loadRefs(ctx)]);
       const l = app.location(loc);
       const system = [
@@ -229,7 +229,7 @@ export const wfaiModule: Module = {
 
     // --- routes ------------------------------------------------------------------------------------------------------
     router.get('/api/workflow-ai/status', 'location', (ctx) => {
-      const reason: string | null = app.services.aiReady?.(ctx.locationId) ?? (app.services.aiRun ? null : 'Der KI-Assistent ist nicht verfügbar.');
+      const reason: string | null = app.services.aiReady?.(ctx.locationId) ?? (app.services.aiRun ? null : "The AI assistant is not available.");
       const p = app.services.aiProvider?.(ctx.locationId, 'workflow_builder') as { label: string; model: string; connectionId?: string } | null | undefined;
       return {
         ready: !reason,
@@ -242,9 +242,9 @@ export const wfaiModule: Module = {
 
     router.post('/api/workflow-ai/generate', 'location', async (ctx) => {
       const prompt = clip(ctx.body?.prompt, LIMITS.prompt);
-      if (prompt.length < 8) throw bad('Bitte beschreibe in ein bis zwei Sätzen, was der Workflow tun soll.');
+      if (prompt.length < 8) throw bad("Please describe in one or two sentences what the workflow should do.");
       const workflowId = ctx.body?.workflow_id ? String(ctx.body.workflow_id) : undefined;
-      if (tooMany(ctx.locationId)) throw new HttpError(429, 'Zu viele KI-Entwürfe in kurzer Zeit – bitte in einigen Minuten erneut versuchen.');
+      if (tooMany(ctx.locationId)) throw new HttpError(429, "Too many AI drafts in a short time; please try again in a few minutes.");
       return generate(ctx, { prompt, workflowId });
     });
 
@@ -259,28 +259,28 @@ export const wfaiModule: Module = {
 
     router.get('/api/workflow-ai/runs/:id', 'location', (ctx) => {
       const r = db.get<RunRow>('SELECT * FROM wfai_runs WHERE id = ? AND location_id = ?', ctx.params.id, ctx.locationId);
-      if (!r) throw notFound('Entwurf nicht gefunden');
+      if (!r) throw notFound("Draft not found");
       return { id: r.id, mode: r.mode, status: r.status, prompt: r.prompt, attempts: r.attempts, model: r.model, applied_workflow_id: r.applied_workflow_id, ...json<any>(r.result, {}) };
     });
 
     /** Saves the checked proposal as a draft. Never publishes, never activates. */
     router.post('/api/workflow-ai/runs/:id/apply', 'location', async (ctx) => {
       const r = db.get<RunRow>('SELECT * FROM wfai_runs WHERE id = ? AND location_id = ?', ctx.params.id, ctx.locationId);
-      if (!r) throw notFound('Entwurf nicht gefunden');
-      if (r.status === 'applied') throw new HttpError(409, 'Dieser KI-Entwurf wurde schon übernommen.');
-      if (r.status !== 'ok') throw new HttpError(409, 'Dieser KI-Versuch hat keinen gültigen Workflow geliefert.');
+      if (!r) throw notFound("Draft not found");
+      if (r.status === 'applied') throw new HttpError(409, "This AI draft has already been applied.");
+      if (r.status !== 'ok') throw new HttpError(409, "This AI attempt did not return a valid workflow.");
       const wf = json<any>(r.result, {}).workflow as WorkflowDraft | undefined;
-      if (!wf) throw new HttpError(409, 'Kein Entwurf gespeichert.');
+      if (!wf) throw new HttpError(409, "No draft saved.");
       const body = { name: wf.name, trigger: wf.trigger, steps: wf.steps, settings: wf.settings };
       let target: string;
       let replacedDraft = false;
       if (r.mode === 'create') {
         const w = await callRoute(app, ctx, 'POST', '/api/workflows', body);
-        if (w.status !== 'draft') throw new HttpError(500, 'Der Workflow wurde nicht als Entwurf angelegt.');
+        if (w.status !== 'draft') throw new HttpError(500, "The workflow was not created as a draft.");
         target = String(w.id);
       } else {
         const wid = r.workflow_id;
-        if (!wid || !db.get('SELECT 1 FROM workflows WHERE id = ? AND location_id = ?', wid, ctx.locationId)) throw new HttpError(409, 'Der Workflow, der geändert werden sollte, existiert nicht mehr.');
+        if (!wid || !db.get('SELECT 1 FROM workflows WHERE id = ? AND location_id = ?', wid, ctx.locationId)) throw new HttpError(409, "The workflow that was to be changed no longer exists.");
         replacedDraft = !!db.get('SELECT 1 FROM workflow_drafts WHERE workflow_id = ?', wid);
         await callRoute(app, ctx, 'PUT', `/api/workflows/${encodeURIComponent(wid)}/draft`, body);
         target = wid;

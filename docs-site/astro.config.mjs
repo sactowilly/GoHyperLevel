@@ -20,9 +20,9 @@ export default defineConfig({
 				de: { label: 'Deutsch', lang: 'de' },
 			},
 			social: [
-				{ icon: 'github', label: 'GitHub', href: 'https://github.com/BAISESYSTEMS/GoHyperLevel' },
+				{ icon: 'github', label: 'GitHub', href: 'https://github.com/sactowilly/GoHyperLevel' },
 			],
-			editLink: { baseUrl: 'https://github.com/BAISESYSTEMS/GoHyperLevel/edit/main/docs/' },
+			editLink: { baseUrl: 'https://github.com/sactowilly/GoHyperLevel/edit/main/docs/' },
 			customCss: ['./src/styles/brand.css'],
 			lastUpdated: false,
 			pagination: true,

@@ -64,11 +64,11 @@ export const adsCampaignsModule: Module = {
         const platform = m[1] as Platform;
         const r = db.get<{ name: string }>('SELECT name FROM ads_remote WHERE location_id = ? AND platform = ? AND campaign_id = ?', locationId, platform, m[2]);
         const local = localOf(app, locationId, platform, m[2]);
-        if (!r && !local) throw notFound('Kampagne nicht gefunden');
+        if (!r && !local) throw notFound("Campaign not found");
         return { platform, remoteId: m[2], local, name: local?.name ?? r!.name };
       }
       const local = mustCampaign(app, locationId, param);
-      if (!local.remote_id) throw bad('Die Kampagne ist noch nicht angelegt – erst prüfen und anlegen');
+      if (!local.remote_id) throw bad("The campaign has not been created yet; check and create it first");
       return { platform: local.platform, remoteId: local.remote_id, local, name: local.name };
     };
 
@@ -81,7 +81,7 @@ export const adsCampaignsModule: Module = {
         location_id: ctx.locationId,
         platform: spec.platform,
         kind: spec.kind,
-        name: spec.name || 'Neue Kampagne',
+        name: spec.name || "New campaign",
         goal: spec.goal,
         status: 'draft',
         spec: JSON.stringify(spec),
@@ -135,7 +135,7 @@ export const adsCampaignsModule: Module = {
 
     router.patch('/api/ads/campaigns/:id', 'location', (ctx) => {
       const c = mustCampaign(app, ctx.locationId, ctx.params.id);
-      if (c.status !== 'draft' && c.status !== 'error') throw new HttpError(409, 'Eine angelegte Kampagne lässt sich hier nicht mehr ändern – Budget und Status über die Liste, alles andere in Meta bzw. Google Ads');
+      if (c.status !== 'draft' && c.status !== 'error') throw new HttpError(409, "A created campaign can no longer be changed here; budget and status via the list, everything else in Meta or Google Ads");
       const spec = specFrom(ctx.body, c.spec);
       db.run(`UPDATE ads_campaigns SET spec = ?, name = ?, goal = ?, kind = ?, platform = ?, updated_at = ?, last_error = NULL, status = 'draft' WHERE id = ? AND location_id = ?`, JSON.stringify(spec), spec.name || c.name, spec.goal, spec.kind, spec.platform, now(), c.id, ctx.locationId);
       return campaignOut(mustCampaign(app, ctx.locationId, c.id));
@@ -143,7 +143,7 @@ export const adsCampaignsModule: Module = {
 
     router.delete('/api/ads/campaigns/:id', 'location', (ctx) => {
       const c = mustCampaign(app, ctx.locationId, ctx.params.id);
-      if (c.status !== 'draft' && c.status !== 'error') throw new HttpError(409, 'Eine angelegte Kampagne bitte in Meta bzw. Google Ads löschen – hier lässt sie sich pausieren');
+      if (c.status !== 'draft' && c.status !== 'error') throw new HttpError(409, "Please delete a created campaign in Meta or Google Ads; here it can be paused");
       db.run('DELETE FROM ads_campaigns WHERE id = ? AND location_id = ?', c.id, ctx.locationId);
       audit(app, ctx, 'ads.campaign.delete', `Kampagnen-Entwurf „${c.name}“ gelöscht`, { locationId: ctx.locationId, entityId: c.id });
       return { ok: true };
@@ -169,7 +169,7 @@ export const adsCampaignsModule: Module = {
     router.post('/api/ads/campaigns/:id/status', 'location', async (ctx) => {
       const t = target(ctx.locationId, ctx.params.id);
       const status = String(ctx.body?.status ?? '');
-      if (status !== 'paused' && status !== 'active') throw bad('Status: paused oder active');
+      if (status !== 'paused' && status !== 'active') throw bad("Status: paused or active");
       if (status === 'paused') {
         // Stopping never costs money: no confirmation, whoever asks.
         await applyStatus(app, ctx, { locationId: ctx.locationId, platform: t.platform, remoteId: t.remoteId, status: 'paused' });
@@ -181,7 +181,7 @@ export const adsCampaignsModule: Module = {
     router.post('/api/ads/campaigns/:id/budget', 'location', async (ctx) => {
       const t = target(ctx.locationId, ctx.params.id);
       const cents = Math.round(Number(ctx.body?.amount_cents));
-      if (!(cents > 0)) throw bad('Budget (amount_cents) fehlt');
+      if (!(cents > 0)) throw bad("Budget (amount_cents) is missing");
       const type = ctx.body?.type === 'lifetime' ? 'lifetime' : ctx.body?.type === 'daily' ? 'daily' : undefined;
       return spend(app, ctx, { locationId: ctx.locationId, platform: t.platform, remoteId: t.remoteId, action: 'budget', type, amountCents: cents }, ctx.body?.confirm === true);
     });
@@ -258,7 +258,7 @@ export const adsCampaignsModule: Module = {
       const last30 = localLast30(ctx.locationId);
       const to = ok(ctx.query.get('to')) || last30.to;
       const from = ok(ctx.query.get('from')) || last30.from;
-      if (from > to) throw bad('„Von“ liegt nach „Bis“');
+      if (from > to) throw bad("“From” is after “To”");
       const model = ctx.query.get('model') === 'last' ? 'last' : 'first';
       const errors: Record<string, string> = {};
       if (ctx.query.get('refresh') === '1') {
@@ -292,7 +292,7 @@ export const adsCampaignsModule: Module = {
       const last30 = localLast30(ctx.locationId);
       const to = ok(ctx.query.get('to')) || last30.to;
       const from = ok(ctx.query.get('from')) || last30.from;
-      if (from > to) throw bad('„Von“ liegt nach „Bis“');
+      if (from > to) throw bad("“From” is after “To”");
       const platform = ctx.query.get('platform');
       const { rows, report } = listAll(ctx.locationId, from, to, ctx.query.get('model') === 'last' ? 'last' : 'first');
       return {
@@ -309,10 +309,10 @@ export const adsCampaignsModule: Module = {
     // --- remote refresh --------------------------------------------------------------------------------------------------------
     router.post('/api/ads/campaigns/refresh', 'location', async (ctx) => {
       const list = ctx.body?.platform ? [ctx.body.platform as Platform] : PLATFORMS.filter((p) => connected(app, p, loadConnection(app, ctx.locationId, p)));
-      if (!list.length) throw bad('Noch kein Werbekonto verbunden');
+      if (!list.length) throw bad("No ad account connected yet");
       const out: Record<string, number> = {};
       for (const p of list) {
-        if (!PLATFORMS.includes(p)) throw bad('Unbekannte Plattform');
+        if (!PLATFORMS.includes(p)) throw bad("Unknown platform");
         out[p] = await refreshRemote(app, ctx.locationId, p);
       }
       return out;

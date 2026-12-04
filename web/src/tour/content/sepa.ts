@@ -4,8 +4,8 @@ import type { Tour } from '../types';
 export const SEPA_TOURS: Tour[] = [
   {
     id: 'sepa',
-    title: 'SEPA: Lastschrift ohne Zahlungsanbieter',
-    summary: 'Mandate einholen, offene Rechnungen per Lastschrift einziehen, Rücklastschriften erfassen und Überweisungsdateien für Lieferanten erzeugen.',
+    title: "SEPA: direct debit without a payment provider",
+    summary: "Collect mandates, collect open invoices by direct debit, record returned debits and create credit transfer files for suppliers.",
     icon: 'bank',
     group: 'revenue',
     perm: 'payments',

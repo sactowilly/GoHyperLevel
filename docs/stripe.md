@@ -1,5 +1,3 @@
-**English** · [Deutsch](stripe.de.md)
-
 # Stripe payments
 
 Each sub-account connects **its own Stripe account**. After that:
@@ -37,6 +35,8 @@ Products → copy the **“Buy link”** on the product and adjust it with the g
 
 The link opens a small product page with the price (gross) and “Buy now” – with an order bump and a discount code field if set up (see below). Adding `?email=kunde@example.com` to the link pre-fills the e-mail address in Stripe (handy from funnels or e-mails).
 
+<a id="order-bump-upsell-und-rabattcodes"></a>
+
 ## Order bump, upsell and discount codes
 
 Also in the gear dialog of the buy link, saved with *Save*. It needs **no further keys and no further webhook events**.
@@ -51,6 +51,8 @@ Also in the gear dialog of the buy link, saved with *Save*. It needs **no furthe
 **For the upsell in the Stripe dashboard:** nothing extra – cards, Apple Pay, Google Pay and SEPA can be saved for later payments. With SEPA, the upsell payment is “processing” at first; the app asks Stripe every 10 minutes and issues the invoice as soon as the money is confirmed.
 
 **A/B tests:** Buy links on funnel pages with a running A/B test automatically get the visitor ID (`?ab=…`); it travels through the buy page into the Checkout metadata so that the purchase is attributed to the right variant.
+
+<a id="was-beim-bezahlen-passiert"></a>
 
 ## What happens when someone pays
 

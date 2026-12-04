@@ -423,7 +423,7 @@ describe('payments', () => {
     const rows = (await get(inv.id)).payments;
     expect(rows.map((x: any) => [x.kind, x.amount_cents])).toEqual([['payment', 116620], ['skonto', 2380]]);
     const late = await issued([item(100000)], { skonto: { percent: 2, days: 14 }, issued_at: '2020-01-01T10:00:00Z' });
-    expect((await t.api.post(`/api/invoices/${late.id}/payments`, { amount_cents: 116620, skonto: true })).data.error).toMatch(/abgelaufen/);
+    expect((await t.api.post(`/api/invoices/${late.id}/payments`, { amount_cents: 116620, skonto: true })).data.error).toMatch(/expired/i);
     expect((await t.api.post('/api/invoices', { contact_id: contactId, items: [item()], skonto: { percent: 99, days: 5 } })).status).toBe(400);
   });
 });

@@ -3,21 +3,14 @@ import type { Catalog } from '../registry';
 /** English – calendars and bookings: appointment list, calendar editor, iCal sync, manual booking (pages/Calendars.tsx). */
 export default {
   // tabs, weekdays and states (constants of the page)
-  'Typ & Team': 'Type & team',
+
   Fragen: 'Questions',
-  Zahlung: 'Payment',
-  'Video & Regeln': 'Video & rules',
-  Montag: 'Monday',
-  Dienstag: 'Tuesday',
-  Mittwoch: 'Wednesday',
-  Donnerstag: 'Thursday',
-  Freitag: 'Friday',
-  Samstag: 'Saturday',
-  Sonntag: 'Sunday',
+
+
   bestätigt: 'confirmed',
   abgesagt: 'cancelled',
   erschienen: 'showed',
-  'nicht erschienen': 'no-show',
+
   blockiert: 'blocked',
   // calendar editor
   'Kalender gespeichert': 'Calendar saved',

@@ -190,7 +190,7 @@ export const teamInboxModule: Module = {
       const at = new Date();
       return rows.map((r) => ({
         ...r,
-        assignee_name: r.assignee_id ? (who.get(r.assignee_id) ?? 'Unbekannt') : '',
+        assignee_name: r.assignee_id ? (who.get(r.assignee_id) ?? "Unknown") : '',
         team_name: r.team_id ? (teams.get(r.team_id) ?? '') : '',
         snoozed: !!r.snoozed_until && Date.parse(r.snoozed_until) > at.getTime() && r.inbox_status !== 'closed',
         // The scheduler marks a missed deadline for good; before it has looked, the clock decides.
@@ -240,7 +240,7 @@ export const teamInboxModule: Module = {
     function queue(ctx: Ctx) {
       const at = new Date().toISOString();
       const viewParam = ctx.query.get('view') ?? 'open';
-      if (!isView(viewParam)) throw bad(`Unbekannte Ansicht – möglich: ${VIEWS.join(', ')}`);
+      if (!isView(viewParam)) throw bad(`Unknown view; possible: ${VIEWS.join(', ')}`);
       const where = ['v.location_id = ?'];
       const params: any[] = [ctx.locationId];
       const v = viewSql(viewParam, ctx.user?.id, at);
@@ -325,7 +325,7 @@ export const teamInboxModule: Module = {
       if (v === undefined) return undefined;
       if (v === null || v === '' || v === 'none') return null;
       if (v === 'me') {
-        if (!ctx.user || ctx.viaApiKey) throw bad('„me“ geht nur mit persönlicher Anmeldung');
+        if (!ctx.user || ctx.viaApiKey) throw bad("“me” only works with a personal sign-in");
         return ctx.user.id;
       }
       return String(v);
@@ -334,7 +334,7 @@ export const teamInboxModule: Module = {
     router.post('/api/inbox/conversations/:id/assign', 'location', (ctx) => {
       const c = convOf(ctx);
       const b = ctx.body ?? {};
-      if (b.user_id === undefined && b.team_id === undefined) throw bad('user_id oder team_id angeben');
+      if (b.user_id === undefined && b.team_id === undefined) throw bad("Give user_id or team_id");
       const next = setAssignee(app, whoOf(ctx), c, { userId: resolveUser(ctx, b.user_id), teamId: b.team_id === undefined ? undefined : b.team_id ? String(b.team_id) : null });
       return state(ctx, next);
     });
@@ -375,10 +375,10 @@ export const teamInboxModule: Module = {
     router.post('/api/inbox/bulk', 'location', (ctx) => {
       const b = ctx.body ?? {};
       const ids: string[] = Array.isArray(b.ids) ? [...new Set<string>(b.ids.map(String))] : [];
-      if (!ids.length) throw bad('Keine Konversationen gewählt');
-      if (ids.length > 200) throw bad('Höchstens 200 Konversationen auf einmal');
+      if (!ids.length) throw bad("No conversations chosen");
+      if (ids.length > 200) throw bad("At most 200 conversations at once");
       const action = String(b.action ?? '');
-      if (!['assign', 'status', 'priority', 'snooze', 'close'].includes(action)) throw bad('Unbekannte Aktion (assign, status, priority, snooze, close)');
+      if (!['assign', 'status', 'priority', 'snooze', 'close'].includes(action)) throw bad("Unknown action (assign, status, priority, snooze, close)");
       const who = whoOf(ctx);
       let updated = 0;
       const skipped: { id: string; error: string }[] = [];
@@ -409,11 +409,11 @@ export const teamInboxModule: Module = {
       // Rules and the pool may only name people and teams of this sub-account.
       const people = new Set(agentsOf(app, ctx.locationId).map((a) => a.id));
       const teams = new Set(db.all<{ id: string }>('SELECT id FROM helpdesk_teams WHERE location_id = ?', ctx.locationId).map((t) => t.id));
-      if (next.assignment.team_id && !teams.has(next.assignment.team_id)) throw bad('Unbekanntes Team');
-      for (const u of next.assignment.user_ids) if (!people.has(u)) throw bad('Eine gewählte Person hat keinen Zugriff auf die Konversationen');
+      if (next.assignment.team_id && !teams.has(next.assignment.team_id)) throw bad("Unknown team");
+      for (const u of next.assignment.user_ids) if (!people.has(u)) throw bad("A chosen person has no access to the conversations");
       for (const r of next.assignment.rules) {
-        if (r.target.type === 'user' && !people.has(r.target.id)) throw bad(`Regel „${r.name}“: Person hat keinen Zugriff`);
-        if (r.target.type === 'team' && !teams.has(r.target.id)) throw bad(`Regel „${r.name}“: unbekanntes Team`);
+        if (r.target.type === 'user' && !people.has(r.target.id)) throw bad(`Rule “${r.name}”: the person has no access`);
+        if (r.target.type === 'team' && !teams.has(r.target.id)) throw bad(`Rule “${r.name}”: unknown team`);
       }
       saveSettings(app, ctx.locationId, next);
       return settingsOf(app, ctx.locationId);

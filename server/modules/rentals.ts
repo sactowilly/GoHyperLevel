@@ -177,7 +177,7 @@ export const rentalsModule: Module = {
     const loaded = (ctx: Ctx) => {
       const r = load(ctx.locationId, ctx.params.id);
       const cal = r && calOfRental(app, r);
-      if (!r || !cal) throw notFound('Mietangebot nicht gefunden');
+      if (!r || !cal) throw notFound("Rental offer not found");
       return { r, cal };
     };
     const out = (r: RentalRow, cal: CalendarRow) => {
@@ -221,33 +221,33 @@ export const rentalsModule: Module = {
       const p: Partial<RentalRow> = {};
       const int = (v: unknown, label: string, lo: number, hi: number) => {
         const n = Number(v);
-        if (!Number.isInteger(n) || n < lo || n > hi) throw bad(`${label}: ganze Zahl von ${lo} bis ${hi}`);
+        if (!Number.isInteger(n) || n < lo || n > hi) throw bad(`${label}: a whole number from ${lo} to ${hi}`);
         return n;
       };
       if (b.quantity !== undefined) p.quantity = int(b.quantity, 'Anzahl', 1, MAX_QUANTITY);
       if (b.unit !== undefined) {
-        if (!UNITS.includes(b.unit)) throw bad('Abrechnung: day (pro Tag) oder night (pro Nacht)');
+        if (!UNITS.includes(b.unit)) throw bad("Billing: day (per day) or night (per night)");
         p.unit = b.unit as Unit;
       }
-      if (b.price_cents !== undefined) p.price_cents = int(b.price_cents, 'Preis', 0, 100_000_000);
-      if (b.deposit_cents !== undefined) p.deposit_cents = int(b.deposit_cents ?? 0, 'Kaution', 0, 100_000_000);
-      if (b.min_units !== undefined) p.min_units = int(b.min_units, 'Mindestdauer', 1, MAX_UNITS);
-      if (b.max_units !== undefined) p.max_units = int(b.max_units ?? 0, 'Höchstdauer', 0, MAX_UNITS);
-      if (b.hold_minutes !== undefined) p.hold_minutes = int(b.hold_minutes, 'Reservierung bis zur Zahlung (Minuten)', 10, 1440);
+      if (b.price_cents !== undefined) p.price_cents = int(b.price_cents, "Price", 0, 100_000_000);
+      if (b.deposit_cents !== undefined) p.deposit_cents = int(b.deposit_cents ?? 0, "Deposit", 0, 100_000_000);
+      if (b.min_units !== undefined) p.min_units = int(b.min_units, "Minimum duration", 1, MAX_UNITS);
+      if (b.max_units !== undefined) p.max_units = int(b.max_units ?? 0, "Maximum duration", 0, MAX_UNITS);
+      if (b.hold_minutes !== undefined) p.hold_minutes = int(b.hold_minutes, "Reservation until payment (minutes)", 10, 1440);
       for (const k of ['checkin_time', 'checkout_time'] as const) {
         if (b[k] === undefined) continue;
         const v = String(b[k] ?? '').trim();
-        if (v && !HM.test(v)) throw bad(`${k === 'checkin_time' ? 'Abholung/Anreise' : 'Rückgabe/Abreise'}: Uhrzeit als HH:MM`);
+        if (v && !HM.test(v)) throw bad(`${k === 'checkin_time' ? 'Abholung/Anreise' : 'Rückgabe/Abreise'}: time as HH:MM`);
         p[k] = v;
       }
       if (b.currency !== undefined) {
         const c = String(b.currency).toUpperCase();
-        if (!/^[A-Z]{3}$/.test(c)) throw bad('Ungültige Währung');
+        if (!/^[A-Z]{3}$/.test(c)) throw bad("Invalid currency");
         p.currency = c;
       }
       const min = p.min_units ?? prev?.min_units ?? 1;
       const max = p.max_units ?? prev?.max_units ?? 0;
-      if (max && max < min) throw bad('Die Höchstdauer ist kürzer als die Mindestdauer');
+      if (max && max < min) throw bad("The maximum duration is shorter than the minimum duration");
       return p;
     }
 
@@ -265,7 +265,7 @@ export const rentalsModule: Module = {
       const b = ctx.body ?? {};
       const name = str(b.name, 'Name', { required: true, max: 120 });
       const tz = b.timezone || app.location(ctx.locationId)!.timezone;
-      if (!isValidTz(tz)) throw bad('Unbekannte Zeitzone');
+      if (!isValidTz(tz)) throw bad("Unknown time zone");
       const fields = cleanRental({ unit: 'day', quantity: 1, price_cents: 0, ...b });
       const t = now();
       const cal = {
@@ -273,7 +273,7 @@ export const rentalsModule: Module = {
         location_id: ctx.locationId,
         name,
         slug: uniqueSlug(b.slug || name),
-        description: str(b.description, 'Beschreibung', { max: 5000 }),
+        description: str(b.description, "Description", { max: 5000 }),
         duration: 1440,
         interval: 1440,
         buffer: 0,
@@ -300,7 +300,7 @@ export const rentalsModule: Module = {
       const fields = cleanRental(b, r);
       const calPatch: Record<string, unknown> = {};
       if (b.name !== undefined) calPatch.name = str(b.name, 'Name', { required: true, max: 120 });
-      if (b.description !== undefined) calPatch.description = str(b.description, 'Beschreibung', { max: 5000 });
+      if (b.description !== undefined) calPatch.description = str(b.description, "Description", { max: 5000 });
       if (b.slug !== undefined && b.slug !== cal.slug) calPatch.slug = uniqueSlug(String(b.slug), cal.id);
       if (b.active !== undefined) calPatch.active = b.active ? 1 : 0;
       if (b.max_days !== undefined) calPatch.max_days = Math.min(Math.max(1, num(b.max_days, 365)), 730);
@@ -316,7 +316,7 @@ export const rentalsModule: Module = {
       const { r, cal } = loaded(ctx);
       const upcoming = out(r, cal).upcoming;
       // Deleting the item deletes its calendar and appointments: not while bookings are ahead, unless asked for explicitly.
-      if (upcoming && ctx.query.get('force') !== '1') throw new HttpError(409, `Es gibt noch ${upcoming} anstehende Buchung(en) – erst absagen oder „Trotzdem löschen“`);
+      if (upcoming && ctx.query.get('force') !== '1') throw new HttpError(409, `There are still ${upcoming} upcoming booking(s); cancel them first or choose “Delete anyway”`);
       db.run('DELETE FROM calendars WHERE id = ? AND location_id = ?', cal.id, ctx.locationId);
       return { ok: true };
     });
@@ -347,7 +347,7 @@ export const rentalsModule: Module = {
     router.post('/api/rentals/:id/book', 'location', (ctx) => {
       const { r, cal } = loaded(ctx);
       const b = ctx.body ?? {};
-      const res = bookRental(app, r, cal, b, { staff: true, payment: b.payment === 'waive' ? 'waive' : 'require', source: ctx.via === 'mcp' ? 'KI-Agent' : 'manuell' });
+      const res = bookRental(app, r, cal, b, { staff: true, payment: b.payment === 'waive' ? 'waive' : 'require', source: ctx.via === 'mcp' ? "AI agent" : 'manuell' });
       return res;
     });
 
@@ -356,7 +356,7 @@ export const rentalsModule: Module = {
       const row = db.get<any>('SELECT c.id FROM calendars c JOIN rentals r ON r.calendar_id = c.id WHERE c.slug = ? AND c.active = 1', slug);
       const r = row && rentalOfCalendar(app, row.id);
       const cal = r && calOfRental(app, r);
-      if (!r || !cal) throw notFound('Dieses Angebot gibt es nicht (mehr)');
+      if (!r || !cal) throw notFound("This offer no longer exists");
       return { r, cal };
     };
     router.get('/api/public/rentals/:slug', 'public', (ctx) => {
@@ -377,8 +377,8 @@ export const rentalsModule: Module = {
     router.post('/api/public/rentals/:slug/book', 'public', (ctx) => {
       const { r, cal } = publicOf(ctx.params.slug);
       const b = ctx.body ?? {};
-      if (String(b.website ?? '').trim()) throw bad('Das hat nicht geklappt – bitte noch einmal versuchen');
-      if (throttled(ctx.ip)) throw new HttpError(429, 'Zu viele Buchungsversuche – bitte in ein paar Minuten noch einmal');
+      if (String(b.website ?? '').trim()) throw bad("That did not work; please try again");
+      if (throttled(ctx.ip)) throw new HttpError(429, "Too many booking attempts; please try again in a few minutes");
       const res = bookRental(app, r, cal, { from: b.from, to: b.to, days: b.days, qty: b.qty, first_name: b.first_name, last_name: b.last_name, email: b.email, phone: b.phone, notes: b.notes, consent: b.consent === true });
       if (res.status === 'confirmed') app.services.attribution?.capture(ctx, cal.location_id, res.appointment.contact_id, 'booking', { attr: b._attr, page: b._page, params: b });
       return res.status === 'confirmed' ? { status: res.status, booking: res.booking, manage_url: res.manage_url, ics_url: res.ics_url } : { status: res.status, booking: res.booking, checkout_url: res.checkout_url, expires_at: res.expires_at, due_cents: res.due_cents, currency: res.currency };
@@ -388,14 +388,14 @@ export const rentalsModule: Module = {
         const { r, cal } = publicOf(ctx.params.slug);
         return html(rentalBookingPage(app, cal, r, ctx.query.get('embed') === '1'));
       } catch {
-        return html(messagePage('Nicht gefunden', 'Dieses Angebot gibt es nicht (mehr).'), 404);
+        return html(messagePage("Not found", 'Dieses Angebot gibt es nicht (mehr).'), 404);
       }
     });
     router.get('/book/rent/paid/:token', 'public', (ctx) => {
       const b = db.get<BookingRow>('SELECT * FROM rental_bookings WHERE token = ?', ctx.params.token);
       const r = b && db.get<RentalRow>('SELECT * FROM rentals WHERE id = ?', b.rental_id);
       const cal = r && calOfRental(app, r);
-      if (!b || !r || !cal) return html(messagePage('Nicht gefunden', 'Diese Buchung gibt es nicht.'), 404);
+      if (!b || !r || !cal) return html(messagePage("Not found", 'Diese Buchung gibt es nicht.'), 404);
       const res = html(rentalPaidPage(app, cal, r, b, ctx.query.get('cancelled') === '1'));
       res.headers['cache-control'] = 'no-store';
       return res;
@@ -418,7 +418,7 @@ export const rentalsModule: Module = {
       const r = rentalOfCalendar(app, a.calendar_id);
       if (!r) return prevCancel?.(a, ctx);
       if (a.status === 'cancelled') return { ok: true };
-      if (Date.parse(a.start_at) <= Date.now()) throw new HttpError(409, 'Die Mietzeit hat schon begonnen – bitte direkt melden');
+      if (Date.parse(a.start_at) <= Date.now()) throw new HttpError(409, "The rental period has already started; please get in touch directly");
       db.run(`UPDATE appointments SET status = 'cancelled' WHERE id = ?`, a.id);
       const b = bookingOfAppointment(app, a.id);
       if (a.contact_id) logActivity(app, a.location_id, a.contact_id, 'appointment.status_changed', 'Buchung vom Kontakt abgesagt');

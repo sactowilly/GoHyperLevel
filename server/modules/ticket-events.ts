@@ -135,15 +135,15 @@ export const ticketEventsModule: Module = {
     const out = (ev: TicketEventRow, withReport = false) => ({ ...ev, active: !!ev.active, url: publicUrl(ev), types: typesWithState(app, ev).map((t) => ({ ...t, active: !!t.active })), ...(withReport ? { report: report(app, ev) } : {}) });
     const mine = (locationId: string, eventId: string) => {
       const ev = eventOf(app, locationId, eventId);
-      if (!ev) throw notFound('Event nicht gefunden');
+      if (!ev) throw notFound("Event not found");
       return ev;
     };
     const SLUG = /^[a-z0-9](?:[a-z0-9-]{0,58}[a-z0-9])?$/;
     const slugFor = (raw: unknown, name: string, except = '') => {
       if (raw) {
         const s = String(raw).trim().toLowerCase();
-        if (!SLUG.test(s)) throw bad('Kurzname: nur a–z, 0–9 und Bindestrich (bis 60 Zeichen)');
-        if (db.get('SELECT 1 FROM tix_events WHERE slug = ? AND id != ?', s, except)) throw new HttpError(409, 'Dieser Kurzname ist schon vergeben');
+        if (!SLUG.test(s)) throw bad("Short name: only a–z, 0–9 and hyphens (up to 60 characters)");
+        if (db.get('SELECT 1 FROM tix_events WHERE slug = ? AND id != ?', s, except)) throw new HttpError(409, "This short name is already taken");
         return s;
       }
       const base = slugify(name).slice(0, 50);
@@ -159,13 +159,13 @@ export const ticketEventsModule: Module = {
       const keep = new Set(types.map((t) => t.id).filter(Boolean));
       for (const old of existing.values()) {
         if (keep.has(old.id)) continue;
-        if (db.get('SELECT 1 FROM tix_tickets WHERE type_id = ? LIMIT 1', old.id)) throw new HttpError(409, `„${old.name}“ hat schon Tickets – statt löschen bitte deaktivieren`);
+        if (db.get('SELECT 1 FROM tix_tickets WHERE type_id = ? LIMIT 1', old.id)) throw new HttpError(409, `“${old.name}” already has tickets; please deactivate it instead of deleting`);
         db.run('DELETE FROM tix_types WHERE id = ?', old.id);
       }
       const t0 = now();
       types.forEach((t, position) => {
         const { id: tid, ...fields } = t;
-        if (tid && !existing.has(tid)) throw bad('Unbekannte Ticketart');
+        if (tid && !existing.has(tid)) throw bad("Unknown ticket type");
         // Sold tickets keep the price they were sold for (tix_tickets.price_cents); a new price applies to new orders.
         if (tid) db.update('tix_types', tid, { ...fields, position, updated_at: t0 });
         else db.insert('tix_types', { id: id(), event_id: ev.id, location_id: ev.location_id, ...fields, position, created_at: t0, updated_at: t0 });
@@ -193,10 +193,10 @@ export const ticketEventsModule: Module = {
       const ev = mine(ctx.locationId, ctx.params.id);
       const b = ctx.body ?? {};
       const fields = cleanEvent(b, true);
-      if (fields.currency && fields.currency !== ev.currency && db.get('SELECT 1 FROM tix_orders WHERE event_id = ? LIMIT 1', ev.id)) throw new HttpError(409, 'Die Währung lässt sich nach den ersten Bestellungen nicht mehr ändern');
+      if (fields.currency && fields.currency !== ev.currency && db.get('SELECT 1 FROM tix_orders WHERE event_id = ? LIMIT 1', ev.id)) throw new HttpError(409, "The currency can no longer be changed after the first orders");
       const start = fields.starts_at ?? ev.starts_at;
       const end = fields.ends_at !== undefined ? fields.ends_at : ev.ends_at;
-      if (end && Date.parse(end) < Date.parse(start)) throw bad('Das Ende liegt vor dem Beginn');
+      if (end && Date.parse(end) < Date.parse(start)) throw bad("The end is before the start");
       db.tx(() => {
         db.update('tix_events', ev.id, { ...fields, ...(b.slug !== undefined ? { slug: slugFor(b.slug, fields.name ?? ev.name, ev.id) } : {}), updated_at: now() }, ctx.locationId);
         if (b.types !== undefined) saveTypes(ev, b.types);
@@ -205,7 +205,7 @@ export const ticketEventsModule: Module = {
     });
     router.delete('/api/ticket-events/:id', 'location', (ctx) => {
       const ev = mine(ctx.locationId, ctx.params.id);
-      if (db.get(`SELECT 1 FROM tix_tickets WHERE event_id = ? AND status IN ('held', 'valid') LIMIT 1`, ev.id)) throw new HttpError(409, 'Für dieses Event gibt es schon Tickets – statt löschen bitte deaktivieren');
+      if (db.get(`SELECT 1 FROM tix_tickets WHERE event_id = ? AND status IN ('held', 'valid') LIMIT 1`, ev.id)) throw new HttpError(409, "There are already tickets for this event; please deactivate it instead of deleting");
       db.run('DELETE FROM tix_events WHERE id = ? AND location_id = ?', ev.id, ctx.locationId);
       return { ok: true };
     });

@@ -11,7 +11,7 @@ import { E164, say, twiml, xml } from './twilio.js';
 export const STRATEGIES = ['simultaneous', 'sequential', 'round_robin'] as const;
 export type Strategy = (typeof STRATEGIES)[number];
 export const STRATEGY_LABEL: Record<Strategy, string> = {
-  simultaneous: 'Alle gleichzeitig',
+  simultaneous: "All at once",
   sequential: 'Der Reihe nach (feste Reihenfolge)',
   round_robin: 'Reihum (wer zuletzt dran war, kommt ans Ende)',
 };
@@ -22,7 +22,7 @@ export const OVERFLOW_LABEL: Record<OverflowKind, string> = {
   voicemail: 'Voicemail mit eigener Ansage',
   number: 'An eine Nummer weiterleiten',
   group: 'An eine andere Ruf-Gruppe',
-  ai: 'KI-Telefonagent',
+  ai: "AI phone agent",
   hangup: 'Auflegen',
 };
 
@@ -91,28 +91,28 @@ export function cleanGroup(raw: any, cur: GroupDef = defaultGroup(), refs: Group
   const g: GroupDef = { ...cur, overflow: { ...cur.overflow }, members: cur.members.map((m) => ({ ...m })) };
   const b = raw ?? {};
   if (b.name !== undefined) g.name = str(b.name, 80);
-  if (!g.name) throw bad('Bitte einen Namen eintragen');
+  if (!g.name) throw bad("Please enter a name");
   if (b.kind !== undefined) {
-    if (b.kind !== 'group' && b.kind !== 'queue') throw bad('Art: Ruf-Gruppe oder Warteschlange');
+    if (b.kind !== 'group' && b.kind !== 'queue') throw bad("Type: ring group or queue");
     g.kind = b.kind;
   }
   if (b.strategy !== undefined) {
-    if (!STRATEGIES.includes(b.strategy)) throw bad('Verteilung unbekannt');
+    if (!STRATEGIES.includes(b.strategy)) throw bad("Unknown distribution");
     g.strategy = b.strategy;
   }
   if (b.members !== undefined) {
-    if (!Array.isArray(b.members)) throw bad('Mitglieder als Liste');
-    if (b.members.length > 20) throw bad('Höchstens 20 Mitglieder');
+    if (!Array.isArray(b.members)) throw bad("Members as a list");
+    if (b.members.length > 20) throw bad("At most 20 members");
     const seen = new Set<string>();
     g.members = b.members.map((m: any) => {
       if (m?.type === 'user') {
         const uid = str(m.id, 64);
         const name = refs.users.get(uid);
-        if (name === undefined) throw bad('Eine Person gibt es in diesem Sub-Account nicht');
+        if (name === undefined) throw bad("A person does not exist in this sub-account");
         return { type: 'user' as const, id: uid, name };
       }
       const number = normalizePhone(str(m?.id ?? m?.number, 30));
-      if (!E164.test(number)) throw bad(`${number || 'Nummer'} ist keine gültige Nummer (Format +49…)`);
+      if (!E164.test(number)) throw bad(`${number || "Number"} is not a valid number (format +44…)`);
       return { type: 'number' as const, id: number, name: str(m?.name, 60) || number };
     }).filter((m: Member) => (seen.has(memberKey(m)) ? false : (seen.add(memberKey(m)), true)));
     g.rr_next = 0;
@@ -121,26 +121,26 @@ export function cleanGroup(raw: any, cur: GroupDef = defaultGroup(), refs: Group
   if (b.max_wait !== undefined) g.max_wait = clampInt(b.max_wait, 10, 900, 120);
   if (b.hold_audio_id !== undefined) {
     const a = str(b.hold_audio_id, 40);
-    if (a && !refs.audio.has(a)) throw bad('Die Wartemusik gibt es nicht (mehr)');
+    if (a && !refs.audio.has(a)) throw bad("The hold music no longer exists");
     g.hold_audio_id = a;
   }
   if (b.announce_position !== undefined) g.announce_position = !!b.announce_position;
   if (b.welcome !== undefined) g.welcome = str(b.welcome, 500);
   if (b.overflow !== undefined) {
     const o = b.overflow ?? {};
-    if (!OVERFLOWS.includes(o.kind)) throw bad('Überlauf unbekannt');
+    if (!OVERFLOWS.includes(o.kind)) throw bad("Unknown overflow");
     const next: Overflow = { kind: o.kind, number: '', group_id: '', box: str(o.box, 60), say: str(o.say, 500) };
     if (o.kind === 'number') {
       next.number = normalizePhone(str(o.number, 30));
-      if (!E164.test(next.number)) throw bad('Überlauf: keine gültige Nummer (Format +49…)');
+      if (!E164.test(next.number)) throw bad("Overflow: not a valid number (format +44…)");
     }
     if (o.kind === 'group') {
       next.group_id = str(o.group_id, 40);
-      if (!refs.groups.has(next.group_id) || next.group_id === selfId) throw bad('Überlauf: Bitte eine andere Ruf-Gruppe wählen');
+      if (!refs.groups.has(next.group_id) || next.group_id === selfId) throw bad("Overflow: please choose another ring group");
     }
     g.overflow = next;
   }
-  if (!g.members.length) throw bad('Bitte mindestens ein Mitglied eintragen');
+  if (!g.members.length) throw bad("Please enter at least one member");
   return g;
 }
 

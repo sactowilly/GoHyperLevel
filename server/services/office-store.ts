@@ -69,24 +69,24 @@ export function usedBytes(app: App, locationId: string): number {
 
 /** The checks every new version passes: not empty, not too big, the bytes match the kind, the quota has room. */
 export function checkBytes(app: App, locationId: string, kind: OfficeKind, buf: Buffer) {
-  if (!buf.length) throw new HttpError(400, 'Die Datei ist leer');
+  if (!buf.length) throw new HttpError(400, "The file is empty");
   const max = maxFileBytes();
-  if (buf.length > max) throw new HttpError(413, `Datei größer als ${Math.round(max / MB)} MB`);
-  if (!contentMatches(KINDS[kind].mime, buf)) throw new HttpError(400, `Dateiinhalt passt nicht zum Dateityp (${KINDS[kind].one})`);
+  if (buf.length > max) throw new HttpError(413, `File larger than ${Math.round(max / MB)} MB`);
+  if (!contentMatches(KINDS[kind].mime, buf)) throw new HttpError(400, `The file content does not match the file type (${KINDS[kind].one})`);
   const quota = quotaBytes();
-  if (quota !== null && usedBytes(app, locationId) + buf.length > quota) throw new HttpError(413, `Der Office-Speicher dieses Sub-Accounts ist voll (${Math.round(quota / MB)} MB) – alte Dateien löschen oder das Limit erhöhen (PGHL_OFFICE_QUOTA_MB)`);
+  if (quota !== null && usedBytes(app, locationId) + buf.length > quota) throw new HttpError(413, `This sub-account's Office storage is full (${Math.round(quota / MB)} MB); delete old files or raise the limit (PGHL_OFFICE_QUOTA_MB)`);
 }
 
 export function getFile(app: App, locationId: string, fileId: string): FileRow {
   const f = app.db.get<FileRow>('SELECT * FROM office_files WHERE id = ? AND location_id = ?', String(fileId ?? ''), locationId);
-  if (!f) throw notFound('Datei nicht gefunden');
+  if (!f) throw notFound("File not found");
   return f;
 }
 
 export function getVersion(app: App, file: FileRow, version?: number | null): VersionRow {
   const n = version ?? file.version;
   const v = app.db.get<VersionRow>('SELECT * FROM office_versions WHERE file_id = ? AND version = ?', file.id, n);
-  if (!v) throw notFound(`Version ${n} nicht gefunden`);
+  if (!v) throw notFound(`Version ${n} not found`);
   return v;
 }
 
@@ -94,7 +94,7 @@ export function readVersion(app: App, v: VersionRow): Buffer {
   try {
     return readFileSync(blobPath(app, v.blob));
   } catch {
-    throw new HttpError(410, `Die Datei der Version ${v.version} fehlt auf dem Server`);
+    throw new HttpError(410, `The file of version ${v.version} is missing on the server`);
   }
 }
 

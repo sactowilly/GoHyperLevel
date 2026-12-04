@@ -43,7 +43,7 @@ export function BoardsNav({ cur }: { cur: string[] }) {
         </Link>
       ))}
       <Link to="boards/vorlagen" className={cur[1] === 'vorlagen' ? 'on' : ''}>
-        <Icon name="template" size={15} /> Vorlagen
+        <Icon name="template" size={15} /> Templates
       </Link>
     </div>
   );

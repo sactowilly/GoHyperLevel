@@ -18,13 +18,13 @@ const tableExists = (app: App, name: string) => !!app.db.get(`SELECT 1 AS x FROM
 
 const cents = (v: unknown, label: string, { min = 0, max = 100_000_000_00 }: { min?: number; max?: number } = {}): number => {
   const n = Math.round(Number(v));
-  if (v === '' || v === null || v === undefined || !Number.isFinite(n) || n < min || n > max) throw bad(`${label}: Betrag in Cent erwartet`);
+  if (v === '' || v === null || v === undefined || !Number.isFinite(n) || n < min || n > max) throw bad(`${label}: amount in cents expected`);
   return n;
 };
 const ymdOr = (v: unknown, fallback: string, label: string): string => {
   if (v === undefined || v === null || v === '') return fallback;
   const s = String(v).slice(0, 10);
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(s) || new Date(`${s}T00:00:00Z`).toISOString().slice(0, 10) !== s) throw bad(`${label}: Datum als JJJJ-MM-TT`);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(s) || new Date(`${s}T00:00:00Z`).toISOString().slice(0, 10) !== s) throw bad(`${label}: date as YYYY-MM-DD`);
   return s;
 };
 
@@ -36,7 +36,7 @@ export function costSettings(app: App, loc: string): { default_cost_cents: numbe
 }
 
 export function saveCostSettings(app: App, loc: string, b: any) {
-  const v = cents(b.default_cost_cents ?? 0, 'Standard-Kostensatz', { max: 10_000_000 });
+  const v = cents(b.default_cost_cents ?? 0, "Default cost rate", { max: 10_000_000 });
   app.db.run('INSERT INTO pm_cost_settings (location_id, default_cost_cents, updated_at) VALUES (?, ?, ?) ON CONFLICT(location_id) DO UPDATE SET default_cost_cents = excluded.default_cost_cents, updated_at = excluded.updated_at', loc, v, now());
   return costSettings(app, loc);
 }
@@ -49,12 +49,12 @@ export function listCostRates(app: App, loc: string) {
 
 export function setCostRate(app: App, loc: string, b: any) {
   const userId = str(b.user_id, 'Person', { required: true, max: 64 });
-  if (!isTeamMember(app, loc, userId)) throw bad('Nutzer nicht gefunden oder ohne Zugriff');
+  if (!isTeamMember(app, loc, userId)) throw bad("User not found or without access");
   if (b.cost_cents === null || b.cost_cents === '') {
     app.db.run('DELETE FROM pm_cost_rates WHERE location_id = ? AND user_id = ?', loc, userId);
     return { ok: true, removed: true };
   }
-  const v = cents(b.cost_cents, 'Kostensatz', { max: 10_000_000 });
+  const v = cents(b.cost_cents, "Cost rate", { max: 10_000_000 });
   app.db.run(
     'INSERT INTO pm_cost_rates (id, location_id, user_id, cost_cents, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT(location_id, user_id) DO UPDATE SET cost_cents = excluded.cost_cents, updated_at = excluded.updated_at',
     newId(),
@@ -113,19 +113,19 @@ export interface CostRow {
 
 const costRow = (app: App, loc: string, cid: string): CostRow => {
   const r = app.db.get<CostRow>('SELECT * FROM pm_costs WHERE id = ? AND location_id = ?', String(cid ?? ''), loc);
-  if (!r) throw notFound('Kosten nicht gefunden');
+  if (!r) throw notFound("Cost not found");
   return r;
 };
 
 /** A receipt of the bookkeeping (acc_receipts) of this sub-account, if the module is there. */
 function receiptOf(app: App, loc: string, rid: string) {
-  if (!tableExists(app, 'acc_receipts')) throw bad('Die Buchhaltung ist nicht eingerichtet');
+  if (!tableExists(app, 'acc_receipts')) throw bad("Accounting is not set up");
   const r = app.db.get<{ id: string; supplier: string; invoice_no: string; invoice_date: string | null; net_cents: number | null; gross_cents: number | null; status: string }>(
     'SELECT id, supplier, invoice_no, invoice_date, net_cents, gross_cents, status FROM acc_receipts WHERE id = ? AND location_id = ?',
     rid,
     loc,
   );
-  if (!r) throw bad('Beleg nicht gefunden');
+  if (!r) throw bad("Document not found");
   return r;
 }
 
@@ -143,23 +143,23 @@ export function listCosts(app: App, loc: string, f: { project_id?: string; from?
 }
 
 export function addCost(app: App, loc: string, b: any, actor: Actor) {
-  const project = getProject(app, loc, str(b.project_id, 'Projekt', { required: true, max: 64 }));
+  const project = getProject(app, loc, str(b.project_id, "Project", { required: true, max: 64 }));
   const tz = tzOf(app, loc);
   let receipt: ReturnType<typeof receiptOf> | undefined;
   if (b.receipt_id) {
     receipt = receiptOf(app, loc, String(b.receipt_id));
-    if (app.db.get('SELECT 1 AS x FROM pm_costs WHERE location_id = ? AND receipt_id = ?', loc, receipt.id)) throw bad('Dieser Beleg hängt schon an einem Projekt');
+    if (app.db.get('SELECT 1 AS x FROM pm_costs WHERE location_id = ? AND receipt_id = ?', loc, receipt.id)) throw bad("This document is already attached to a project");
   }
-  const amount = b.amount_cents !== undefined && b.amount_cents !== '' ? cents(b.amount_cents, 'Betrag') : receipt ? (receipt.net_cents ?? receipt.gross_cents ?? 0) : cents(b.amount_cents, 'Betrag');
-  const description = str(b.description, 'Beschreibung', { max: 300 }) || (receipt ? [receipt.supplier, receipt.invoice_no].filter(Boolean).join(' ') : '');
-  if (!description) throw bad('Beschreibung fehlt');
+  const amount = b.amount_cents !== undefined && b.amount_cents !== '' ? cents(b.amount_cents, "Amount") : receipt ? (receipt.net_cents ?? receipt.gross_cents ?? 0) : cents(b.amount_cents, "Amount");
+  const description = str(b.description, "Description", { max: 300 }) || (receipt ? [receipt.supplier, receipt.invoice_no].filter(Boolean).join(' ') : '');
+  if (!description) throw bad("Description is missing");
   const row: CostRow = {
     id: newId(),
     location_id: loc,
     project_id: project.id,
-    day: ymdOr(b.day, receipt?.invoice_date?.slice(0, 10) || todayIn(tz), 'Datum'),
+    day: ymdOr(b.day, receipt?.invoice_date?.slice(0, 10) || todayIn(tz), "Date"),
     description,
-    category: str(b.category, 'Kategorie', { max: 80 }),
+    category: str(b.category, "Category", { max: 80 }),
     amount_cents: amount,
     receipt_id: receipt?.id ?? null,
     created_by: actor.id,
@@ -172,12 +172,12 @@ export function addCost(app: App, loc: string, b: any, actor: Actor) {
 
 export function updateCost(app: App, loc: string, cid: string, b: any, who: { id: string | null; manager: boolean }) {
   const r = costRow(app, loc, cid);
-  if (!who.manager && r.created_by !== who.id) throw bad('Nur eigene Kosten bearbeiten – oder als Leitung');
+  if (!who.manager && r.created_by !== who.id) throw bad("Only edit your own costs, or as management");
   const patch: Record<string, any> = {};
-  if (b.description !== undefined) patch.description = str(b.description, 'Beschreibung', { required: true, max: 300 });
-  if (b.category !== undefined) patch.category = str(b.category, 'Kategorie', { max: 80 });
-  if (b.amount_cents !== undefined) patch.amount_cents = cents(b.amount_cents, 'Betrag');
-  if (b.day !== undefined) patch.day = ymdOr(b.day, r.day, 'Datum');
+  if (b.description !== undefined) patch.description = str(b.description, "Description", { required: true, max: 300 });
+  if (b.category !== undefined) patch.category = str(b.category, "Category", { max: 80 });
+  if (b.amount_cents !== undefined) patch.amount_cents = cents(b.amount_cents, "Amount");
+  if (b.day !== undefined) patch.day = ymdOr(b.day, r.day, "Date");
   if (b.project_id !== undefined) patch.project_id = getProject(app, loc, String(b.project_id)).id;
   if (!Object.keys(patch).length) return r;
   app.db.update('pm_costs', r.id, { ...patch, updated_at: now() }, loc);
@@ -186,7 +186,7 @@ export function updateCost(app: App, loc: string, cid: string, b: any, who: { id
 
 export function deleteCost(app: App, loc: string, cid: string, who: { id: string | null; manager: boolean }) {
   const r = costRow(app, loc, cid);
-  if (!who.manager && r.created_by !== who.id) throw bad('Nur eigene Kosten löschen – oder als Leitung');
+  if (!who.manager && r.created_by !== who.id) throw bad("Only delete your own costs, or as management");
   app.db.run('DELETE FROM pm_costs WHERE id = ? AND location_id = ?', r.id, loc);
   return { ok: true, project_id: r.project_id };
 }
@@ -229,9 +229,9 @@ export function saveBudget(app: App, loc: string, projectId: string, b: any, act
   const project = getProject(app, loc, projectId);
   const cur = budgetRowOf(app, loc, project.id);
   const hours = b.hours === undefined ? (cur?.hours ?? null) : b.hours === null || b.hours === '' ? null : Number(b.hours);
-  if (hours !== null && (!Number.isFinite(hours) || hours <= 0 || hours > 1_000_000)) throw bad('Stunden-Budget: Zahl über 0');
+  if (hours !== null && (!Number.isFinite(hours) || hours <= 0 || hours > 1_000_000)) throw bad("Hours budget: a number above 0");
   const amount = b.amount_cents === undefined ? (cur?.amount_cents ?? null) : b.amount_cents === null || b.amount_cents === '' ? null : cents(b.amount_cents, 'Budget', { min: 1 });
-  if (hours === null && amount === null) throw bad('Stunden- oder Geld-Budget angeben (oder das Budget entfernen)');
+  if (hours === null && amount === null) throw bad("Give an hours or money budget (or remove the budget)");
   let thresholds: number[];
   try {
     thresholds = b.thresholds === undefined ? json<number[]>(cur?.thresholds, DEFAULT_THRESHOLDS) : cleanThresholds(b.thresholds);
@@ -240,9 +240,9 @@ export function saveBudget(app: App, loc: string, projectId: string, b: any, act
   }
   let notify: string[] = json<string[]>(cur?.notify, []);
   if (b.notify !== undefined) {
-    if (!Array.isArray(b.notify)) throw bad('Benachrichtigen: Liste von Nutzer-IDs');
+    if (!Array.isArray(b.notify)) throw bad("Notify: a list of user IDs");
     notify = [...new Set(b.notify.map(String))].slice(0, 20) as string[];
-    for (const u of notify) if (!isTeamMember(app, loc, u)) throw bad('Benachrichtigen: Nutzer nicht gefunden oder ohne Zugriff');
+    for (const u of notify) if (!isTeamMember(app, loc, u)) throw bad("Notify: user not found or without access");
   }
   const includeCosts = b.include_costs === undefined ? (cur?.include_costs ?? 1) : b.include_costs ? 1 : 0;
   const t = now();
@@ -473,7 +473,7 @@ export function profitability(app: App, loc: string, f: ProfitFilter, retainers:
   const nameOfContact = (cid: string) => {
     if (!contactNames.has(cid)) {
       const c = app.db.get<any>('SELECT first_name, last_name, email FROM contacts WHERE id = ? AND location_id = ?', cid, loc);
-      contactNames.set(cid, c ? [c.first_name, c.last_name].filter(Boolean).join(' ') || c.email || 'Kunde' : 'Kunde');
+      contactNames.set(cid, c ? [c.first_name, c.last_name].filter(Boolean).join(' ') || c.email || "Customer" : "Customer");
     }
     return contactNames.get(cid)!;
   };
@@ -507,7 +507,7 @@ export function profitability(app: App, loc: string, f: ProfitFilter, retainers:
       return rowOf(c.key, c.label);
     }
     const p = projectId ? projects.get(projectId) : undefined;
-    return rowOf(projectId ?? '-', p?.name ?? 'Ohne Projekt', { color: p?.color, project_id: projectId });
+    return rowOf(projectId ?? '-', p?.name ?? "No project", { color: p?.color, project_id: projectId });
   };
 
   for (const e of entries) {
@@ -579,9 +579,9 @@ const money = (c: number) => (c / 100).toFixed(2).replace('.', ',');
 const dec = (n: number) => n.toFixed(2).replace('.', ',');
 
 export function profitCsv(report: ReturnType<typeof profitability>): string[][] {
-  const head = [report.group === 'client' ? 'Kunde' : 'Projekt', 'Stunden', 'davon abrechenbar', 'Umsatz abgerechnet (EUR)', 'Umsatz offen (EUR)', 'Umsatz gesamt (EUR)', 'Kosten Zeit (EUR)', 'Fremdkosten (EUR)', 'Kosten gesamt (EUR)', 'Marge (EUR)', 'Marge (%)'];
+  const head = [report.group === 'client' ? "Customer" : "Project", "Hours", 'davon abrechenbar', 'Umsatz abgerechnet (EUR)', 'Umsatz offen (EUR)', 'Umsatz gesamt (EUR)', 'Kosten Zeit (EUR)', 'Fremdkosten (EUR)', 'Kosten gesamt (EUR)', 'Marge (EUR)', 'Marge (%)'];
   const line = (label: string, r: Omit<ProfitRow, 'key' | 'label'> | typeof report.totals) => [label, dec(r.hours), dec(r.billable_hours), money(r.revenue_invoiced_cents), money(r.revenue_unbilled_cents), money(r.revenue_cents), money(r.time_cost_cents), money(r.external_cost_cents), money(r.cost_cents), money(r.margin_cents), r.margin_percent === null ? '' : dec(r.margin_percent)];
-  return [head, ...report.rows.map((r) => line(r.label, r)), line('Summe', report.totals)];
+  return [head, ...report.rows.map((r) => line(r.label, r)), line("Total", report.totals)];
 }
 
 /** Remaining budget over time (hours and/or money) from the project's start (or first entry) until today. */

@@ -57,7 +57,7 @@ export interface CycleReport {
 const audit = (app: App, locationId: string, action: string, summary: string) => app.services.audit?.({ action, locationId, actor: 'Wissensgedächtnis', summary: summary.slice(0, 400) });
 
 const WHY: Record<DeletionReason, string> = {
-  erasure: 'DSGVO-Löschung',
+  erasure: "GDPR erasure",
   record_deleted: 'Datensatz gelöscht',
   stale: 'alte Fassung ersetzt',
   purge: 'auf Wunsch gelöscht',
@@ -295,7 +295,7 @@ export async function processDeletions(app: App, locationId: string): Promise<nu
   for (const [key, n] of done) {
     const [reason, what, type] = key.split('|') as [DeletionReason, string, CogneeType];
     total += n;
-    audit(app, locationId, 'cognee.delete', what === 'dataset' ? `Alle Daten „${CATALOG[type].label}“ in Cognee gelöscht (${WHY[reason]})` : `${n} ${n === 1 ? 'Eintrag' : 'Einträge'} „${CATALOG[type].label}“ in Cognee gelöscht (${WHY[reason]})`);
+    audit(app, locationId, 'cognee.delete', what === 'dataset' ? `Alle Daten „${CATALOG[type].label}“ in Cognee gelöscht (${WHY[reason]})` : `${n} ${n === 1 ? "Entry" : "Entries"} „${CATALOG[type].label}“ in Cognee gelöscht (${WHY[reason]})`);
   }
   // A deleted sub-account's own login goes once its data is gone.
   if (!app.db.get('SELECT 1 FROM locations WHERE id = ?', locationId) && !app.db.get('SELECT 1 FROM cognee_deletions WHERE location_id = ?', locationId)) app.db.run('DELETE FROM cognee_accounts WHERE location_id = ?', locationId);

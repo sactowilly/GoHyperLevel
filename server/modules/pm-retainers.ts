@@ -40,7 +40,7 @@ export const pmRetainersModule: Module = {
   register(app) {
     const { router } = app;
     const leitung = (ctx: Ctx) => {
-      if (!viewerOf(ctx).manager) throw new HttpError(403, 'Retainer richtet nur die Leitung ein');
+      if (!viewerOf(ctx).manager) throw new HttpError(403, "Only management sets up retainers");
     };
 
     router.get('/api/pm/billing/retainers', 'location', (ctx) => ({ retainers: listRetainers(app, ctx.locationId, { project_id: ctx.query.get('project_id') ?? undefined, contact_id: ctx.query.get('contact_id') ?? undefined, status: ctx.query.get('status') ?? undefined }) }));

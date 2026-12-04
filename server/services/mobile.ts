@@ -75,8 +75,8 @@ export function scope(app: App, ctx: Ctx, area: Area, opts: { strict?: boolean; 
   if (want !== 'all') {
     const loc = visible.find((l) => l.id === want);
     if (!loc) {
-      if (!app.db.get('SELECT id FROM locations WHERE id = ?', want)) throw notFound('Sub-Account nicht gefunden');
-      throw new HttpError(403, 'Kein Zugriff auf diesen Sub-Account');
+      if (!app.db.get('SELECT id FROM locations WHERE id = ?', want)) throw notFound("Sub-account not found");
+      throw new HttpError(403, "No access to this sub-account");
     }
     if (opts.strict === false) return mayUse(app, ctx, loc.id, area) ? [loc] : [];
     checkArea(app, ctx, loc.id, area);
@@ -98,7 +98,7 @@ export function scope(app: App, ctx: Ctx, area: Area, opts: { strict?: boolean; 
 }
 
 /** The sub-account of one record, if the user can open it (otherwise "not found", never a hint that it exists). */
-export function ownLocation(app: App, ctx: Ctx, table: string, recordId: string, what = 'Nicht gefunden'): Loc {
+export function ownLocation(app: App, ctx: Ctx, table: string, recordId: string, what = "Not found"): Loc {
   const row = app.db.get<{ location_id: string }>(`SELECT location_id FROM ${table} WHERE id = ?`, recordId);
   const loc = row && visibleLocations(app, ctx).find((l) => l.id === row.location_id);
   if (!loc) throw notFound(what);
@@ -108,11 +108,11 @@ export function ownLocation(app: App, ctx: Ctx, table: string, recordId: string,
 /** A location the request names in its body (`location_id`), checked like an id in the query. */
 export function bodyLocation(app: App, ctx: Ctx, value: unknown): Loc {
   const want = String(value ?? '').trim();
-  if (!want) throw bad('Sub-Account fehlt (location_id)');
+  if (!want) throw bad("Sub-account is missing (location_id)");
   const loc = visibleLocations(app, ctx).find((l) => l.id === want);
   if (!loc) {
-    if (!app.db.get('SELECT id FROM locations WHERE id = ?', want)) throw notFound('Sub-Account nicht gefunden');
-    throw new HttpError(403, 'Kein Zugriff auf diesen Sub-Account');
+    if (!app.db.get('SELECT id FROM locations WHERE id = ?', want)) throw notFound("Sub-account not found");
+    throw new HttpError(403, "No access to this sub-account");
   }
   return loc;
 }
@@ -125,17 +125,17 @@ export function bodyLocation(app: App, ctx: Ctx, value: unknown): Loc {
 export async function callRoute<T = any>(app: App, ctx: Ctx, method: string, path: string, opts: { locationId?: string; body?: unknown } = {}): Promise<T> {
   const url = new URL(path, 'http://local');
   const found = app.router.match(method, url.pathname);
-  if (!found) throw notFound('Funktion nicht verfügbar');
+  if (!found) throw notFound("Function not available");
   const { route } = found;
   const user = ctx.user;
-  if (!user) throw new HttpError(401, 'Nicht angemeldet');
-  if (route.auth === 'admin' && user.role !== 'admin') throw new HttpError(403, 'Nur für Admins');
+  if (!user) throw new HttpError(401, "Not signed in");
+  if (route.auth === 'admin' && user.role !== 'admin') throw new HttpError(403, "Admins only");
   let locationId = '';
   if (route.auth === 'location') {
     locationId = opts.locationId ?? '';
-    if (!locationId) throw bad('Kein Sub-Account gewählt');
-    if (user.role !== 'admin' && !user.locations.includes(locationId)) throw new HttpError(403, 'Kein Zugriff auf diesen Sub-Account');
-    if (!app.db.get('SELECT id FROM locations WHERE id = ?', locationId)) throw notFound('Sub-Account nicht gefunden');
+    if (!locationId) throw bad("No sub-account chosen");
+    if (user.role !== 'admin' && !user.locations.includes(locationId)) throw new HttpError(403, "No access to this sub-account");
+    if (!app.db.get('SELECT id FROM locations WHERE id = ?', locationId)) throw notFound("Sub-account not found");
   }
   const sub = subCtx(ctx, method, url, found.params, opts.body, locationId);
   if (route.auth !== 'public') for (const g of app.guards) g(sub, route.auth);
@@ -216,7 +216,7 @@ export function plain(s: unknown, max = 2000): string {
 }
 
 export const contactName = (c: { first_name?: string | null; last_name?: string | null; email?: string | null; phone?: string | null } | undefined | null) =>
-  c ? [c.first_name, c.last_name].filter(Boolean).join(' ') || c.email || c.phone || 'Unbekannt' : '';
+  c ? [c.first_name, c.last_name].filter(Boolean).join(' ') || c.email || c.phone || "Unknown" : '';
 
 /** A path in the web app that switches to the sub-account first (?loc=). */
 export function deepLink(path: string, locationId: string): string {

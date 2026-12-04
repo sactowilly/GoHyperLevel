@@ -121,7 +121,7 @@ function ApkUpload({ current, onDone }: { current: any; onDone: () => void }) {
         <Textarea value={f.changelog} onChange={(v) => setF({ ...f, changelog: v })} rows={3} />
       </Field>
       <button className="btn" disabled={busy || !f.code || !f.name} onClick={upload}>
-        {busy ? 'Lädt hoch…' : 'Hochladen'}
+        {busy ? "Uploading…" : "Upload"}
       </button>
       {cfg.data && (
         <>
@@ -132,11 +132,11 @@ function ApkUpload({ current, onDone }: { current: any; onDone: () => void }) {
           <button
             className="btn small secondary"
             onClick={async () => {
-              const r = await act(() => api.put('/api/agency/mobile-app', { cert_sha256: cert ?? cfg.data.cert_sha256 }), 'Gespeichert');
+              const r = await act(() => api.put('/api/agency/mobile-app', { cert_sha256: cert ?? cfg.data.cert_sha256 }), "Saved");
               if (r) (cfg.setData(r), setCert(null));
             }}
           >
-            Speichern
+            Save
           </button>
         </>
       )}

@@ -19,8 +19,8 @@ export function recordingMime(): string {
 /** Why recording failed, in words for people. */
 export function micError(e: unknown): string {
   const name = (e as DOMException)?.name;
-  if (name === 'NotAllowedError' || name === 'SecurityError') return 'Der Browser darf das Mikrofon nicht benutzen – bitte in den Seiteneinstellungen erlauben.';
-  if (name === 'NotFoundError' || name === 'OverconstrainedError') return 'Kein Mikrofon gefunden.';
+  if (name === 'NotAllowedError' || name === 'SecurityError') return "The browser may not use the microphone – please allow it in the site settings.";
+  if (name === 'NotFoundError' || name === 'OverconstrainedError') return "No microphone found.";
   if (name === 'NotReadableError') return 'Das Mikrofon wird gerade von einer anderen App benutzt.';
   return (e as Error)?.message || 'Aufnahme nicht möglich.';
 }

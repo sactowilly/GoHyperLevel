@@ -165,7 +165,7 @@ export const feedbackCaptureModule: Module = {
           results.push({ skipped: 'ignored' });
           continue;
         }
-        if (!perUser.take(user.id)) throw new HttpError(429, 'Zu viele Fehlerberichte – bitte kurz warten');
+        if (!perUser.take(user.id)) throw new HttpError(429, "Too many error reports; please wait a moment");
         const r = captureError(app, { source, message: e.message, stack: e.stack || (e.source ? `at ${e.source}:${e.line}:${e.col}` : ''), route: diagnostics.route || diagnostics.url, user, locationId, diagnostics: { ...diagnostics, errors: undefined, api_errors: diagnostics.api_errors?.slice(-5) } }, newTickets);
         results.push(r ? { id: r.id, created: r.created, dropped: r.dropped || undefined } : { skipped: 'error' });
       }

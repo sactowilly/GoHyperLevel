@@ -109,7 +109,7 @@ describe('expression language: errors', () => {
     expect(checkSyntax('(1 + 2')).toMatch(/„\)“ erwartet/);
     expect(checkSyntax('"offen')).toMatch(/nicht geschlossen/);
     expect(checkSyntax('1 + 1')).toBeNull();
-    expect(() => run('1 / 0')).toThrow(/Division durch 0/);
+    expect(() => run('1 / 0')).toThrow(/Division by 0/i);
     expect(() => run('unbekannt + 1')).toThrow(/„unbekannt“ ist nicht bekannt/);
     expect(() => run('x = 1')).toThrow(/nicht deklariert/);
     expect(() => run('let f = x => x; f')).toThrow(/Funktion/);
@@ -207,7 +207,7 @@ describe('expression language: sandbox', () => {
     expect(() => evaluate('1', {}, { limits: { maxSource: 5 } }).value).not.toThrow();
     expect(() => run('1 + 1 + 1 + 1 + 1 + 1 + 1', {}, { limits: { maxSource: 5 } })).toThrow(/zu lang/);
     expect(() => run('x'.repeat(DEFAULT_LIMITS.maxSource + 1))).toThrow(/zu lang/);
-    expect(() => run(`${'['.repeat(200)}${']'.repeat(200)}`)).toThrow(/tief verschachtelt/);
+    expect(() => run(`${'['.repeat(200)}${']'.repeat(200)}`)).toThrow(/Nested too deeply/i);
     expect(() => run(`${'('.repeat(500)}1${')'.repeat(500)}`)).toThrow(/tief verschachtelt/);
     expect(() => run(`${'1+'.repeat(3000)}1`)).toThrow(/Programm zu groß|zu lang/);
     expect(() => run('while (true) {}', {}, { limits: { maxSteps: 10_000_000, maxMs: 30 } })).toThrow(/Zeitgrenze/);

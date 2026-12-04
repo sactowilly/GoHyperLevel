@@ -27,15 +27,15 @@ export interface TriggerDef {
 const H = 3600_000;
 
 export const TRIGGERS: TriggerDef[] = [
-  { id: 'lead_new', label: 'Neuer Lead oder Kontakt', hint: 'Formular, Import, Chat, API …', defaultPriority: 'interrupt', area: '/api/contacts', dedupeMs: 7 * 24 * H },
-  { id: 'message_unanswered', label: 'Nachricht unbeantwortet', hint: 'Eingehende Nachricht wartet länger als die eingestellte Zeit', defaultPriority: 'interrupt', area: '/api/conversations', dedupeMs: 24 * H },
-  { id: 'invoice_overdue', label: 'Rechnung überfällig geworden', hint: 'Zahlungsziel überschritten, noch offen', defaultPriority: 'digest', area: '/api/invoices', dedupeMs: 30 * 24 * H },
-  { id: 'appointment_soon', label: 'Termin beginnt in 10 Minuten', hint: 'Bestätigte Termine im Kalender', defaultPriority: 'interrupt', area: '/api/appointments', dedupeMs: 2 * H },
-  { id: 'review_negative', label: 'Negative Bewertung (höchstens 2 Sterne)', hint: 'Google und andere Bewertungsquellen', defaultPriority: 'interrupt', area: '/api/reviews', dedupeMs: 30 * 24 * H },
-  { id: 'deal_won', label: 'Deal gewonnen', hint: 'Status einer Opportunity auf gewonnen', defaultPriority: 'interrupt', area: '/api/opportunities', dedupeMs: 30 * 24 * H },
-  { id: 'deal_lost', label: 'Deal verloren', hint: 'Status einer Opportunity auf verloren', defaultPriority: 'digest', area: '/api/opportunities', dedupeMs: 30 * 24 * H },
-  { id: 'payment_failed', label: 'Zahlung fehlgeschlagen', hint: 'Stripe-Abo oder Checkout', defaultPriority: 'interrupt', area: '/api/invoices', dedupeMs: 24 * H },
-  { id: 'workflow_failed', label: 'Automation fehlgeschlagen', hint: 'Ein Workflow-Lauf endete mit Fehler', defaultPriority: 'digest', area: '/api/workflows', dedupeMs: 6 * H },
+  { id: 'lead_new', label: "New lead or contact", hint: "Form, import, chat, API …", defaultPriority: 'interrupt', area: '/api/contacts', dedupeMs: 7 * 24 * H },
+  { id: 'message_unanswered', label: "Message unanswered", hint: "An incoming message waits longer than the time set", defaultPriority: 'interrupt', area: '/api/conversations', dedupeMs: 24 * H },
+  { id: 'invoice_overdue', label: "Invoice became overdue", hint: "Past the due date, still open", defaultPriority: 'digest', area: '/api/invoices', dedupeMs: 30 * 24 * H },
+  { id: 'appointment_soon', label: "Appointment starts in 10 minutes", hint: "Confirmed appointments in the calendar", defaultPriority: 'interrupt', area: '/api/appointments', dedupeMs: 2 * H },
+  { id: 'review_negative', label: "Negative review (2 stars or fewer)", hint: "Google and other review sources", defaultPriority: 'interrupt', area: '/api/reviews', dedupeMs: 30 * 24 * H },
+  { id: 'deal_won', label: "Deal won", hint: "An opportunity’s status set to won", defaultPriority: 'interrupt', area: '/api/opportunities', dedupeMs: 30 * 24 * H },
+  { id: 'deal_lost', label: "Deal lost", hint: "An opportunity’s status set to lost", defaultPriority: 'digest', area: '/api/opportunities', dedupeMs: 30 * 24 * H },
+  { id: 'payment_failed', label: "Payment failed", hint: "Stripe subscription or checkout", defaultPriority: 'interrupt', area: '/api/invoices', dedupeMs: 24 * H },
+  { id: 'workflow_failed', label: "Automation failed", hint: "A workflow run ended with an error", defaultPriority: 'digest', area: '/api/workflows', dedupeMs: 6 * H },
 ];
 export const TRIGGER_IDS: string[] = TRIGGERS.map((t) => t.id);
 export const triggerById = (id: string) => TRIGGERS.find((t) => t.id === id);
@@ -168,7 +168,7 @@ export function triggerMessage(trigger: string, data: Record<string, any>, lang:
     case 'review_negative': {
       const rating = Number(data.rating);
       if (!Number.isFinite(rating) || rating <= 0 || rating > 2) return null;
-      const who = clip(data.author, 40) || L('Jemand', 'Someone');
+      const who = clip(data.author, 40) || L("Someone", 'Someone');
       const where = clip(data.platform ?? data.source, 30);
       return {
         title: L(`${rating}-Sterne-Bewertung${where ? ` auf ${where}` : ''}`, `${rating}-star review${where ? ` on ${where}` : ''}`),

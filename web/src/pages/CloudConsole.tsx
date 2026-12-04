@@ -22,11 +22,11 @@ const EVENTS: Record<string, string> = {
   trial_extended: 'Testphase verlängert',
   subscribed: 'Abo abgeschlossen',
   checkout_started: 'Bezahlseite geöffnet',
-  payment_failed: 'Zahlung fehlgeschlagen',
+  payment_failed: "Payment failed",
   payment_recovered: 'Zahlung nachgeholt',
-  reactivated: 'Wieder freigeschaltet',
+  reactivated: "Access restored",
   read_only: 'Schreibgeschützt',
-  canceled: 'Abo beendet',
+  canceled: "Subscription ended",
   cancel_scheduled: 'Gekündigt',
   cancel_undone: 'Kündigung zurückgenommen',
   plan_changed: 'Tarif geändert',
@@ -34,7 +34,7 @@ const EVENTS: Record<string, string> = {
   comp_ended: 'Geschenk ausgelaufen',
   deletion_scheduled: 'Löschung geplant',
   deletion_undone: 'Löschung zurückgenommen',
-  deleted: 'Gelöscht',
+  deleted: "Deleted",
   export: 'Daten exportiert',
   support_consent: 'Support-Freigabe',
   support_open: 'Support hat geöffnet',
@@ -50,11 +50,11 @@ const EVENTS: Record<string, string> = {
   signup_blocked: 'Anmeldung blockiert',
   b2b_confirmed: 'Unternehmer bestätigt',
   abuse_reported: 'Missbrauch gemeldet',
-  abuse_sending_paused: 'Versand pausiert',
+  abuse_sending_paused: "Sending paused",
   abuse_sending_resumed: 'Versand wieder frei',
-  abuse_sites_offline: 'Websites offline',
-  abuse_sites_online: 'Websites wieder online',
-  abuse_suspended: 'Konto gesperrt',
+  abuse_sites_offline: "Sites offline",
+  abuse_sites_online: "Put sites back online",
+  abuse_suspended: "Account blocked",
   abuse_unsuspended: 'Sperre aufgehoben',
 };
 const PLANS: [string, string][] = [
@@ -63,9 +63,9 @@ const PLANS: [string, string][] = [
   ['agency', 'Cloud Agentur'],
 ];
 const PHASES: [string, string][] = [
-  ['', 'Alle Status'],
+  ['', "All statuses"],
   ['trial', 'Testphase'],
-  ['active', 'Aktiv'],
+  ['active', "Active"],
   ['comped', 'Geschenkt'],
   ['past_due', 'Zahlung offen'],
   ['read_only', 'Schreibgeschützt'],
@@ -125,7 +125,7 @@ function Overview({ go }: { go: (t: string) => void }) {
 <table className="t">
             <thead>
               <tr>
-                <th>Tarif</th>
+                <th>Plan</th>
                 <th>Konten</th>
                 <th>MRR</th>
               </tr>
@@ -195,7 +195,7 @@ function TenantModal({ id, onClose, onChange }: { id: string; onClose: () => voi
     }
   };
   return (
-    <Modal title={x ? x.name : 'Kunde'} wide onClose={onClose}>
+    <Modal title={x ? x.name : "Customer"} wide onClose={onClose}>
       {!x ? (
         <Spinner />
       ) : (
@@ -251,7 +251,7 @@ function TenantModal({ id, onClose, onChange }: { id: string; onClose: () => voi
               <div className="row" style={{ flexWrap: 'nowrap' }}>
                 <Select value={plan} onChange={setPlan} options={PLANS} />
                 <button className="btn secondary" onClick={() => run(() => api.post(`/api/cloud/console/tenants/${id}/plan`, { plan }), 'Tarif geändert')}>
-                  Ändern
+                  Change
                 </button>
               </div>
             </Field>
@@ -266,8 +266,8 @@ function TenantModal({ id, onClose, onChange }: { id: string; onClose: () => voi
             <Field label="Notiz (nur für dich)">
               <div className="row" style={{ flexWrap: 'nowrap' }}>
                 <Input value={notes ?? x.notes} onChange={setNotes} />
-                <button className="btn secondary" disabled={notes === null} onClick={() => run(() => api.patch(`/api/cloud/console/tenants/${id}`, { notes }), 'Gespeichert')}>
-                  Speichern
+                <button className="btn secondary" disabled={notes === null} onClick={() => run(() => api.patch(`/api/cloud/console/tenants/${id}`, { notes }), "Saved")}>
+                  Save
                 </button>
               </div>
             </Field>
@@ -298,13 +298,13 @@ function TenantModal({ id, onClose, onChange }: { id: string; onClose: () => voi
                   className="btn danger"
                   disabled={confirm !== x.name}
                   onClick={async () => {
-                    if (await act(() => api.post(`/api/cloud/console/tenants/${id}/delete`, { confirm }), 'Gelöscht')) {
+                    if (await act(() => api.post(`/api/cloud/console/tenants/${id}/delete`, { confirm }), "Deleted")) {
                       onChange();
                       onClose();
                     }
                   }}
                 >
-                  Löschen
+                  Delete
                 </button>
               </div>
             </Field>
@@ -326,7 +326,7 @@ function Customers() {
     <div className="card" data-tour="cloud-customers">
       <div className="row" style={{ alignItems: 'flex-end' }}>
         <div className="grow">
-          <Field label="Suchen">
+          <Field label="Search">
             <Input value={q} onChange={setQ} placeholder="Firma, E-Mail …" />
           </Field>
         </div>
@@ -336,7 +336,7 @@ function Customers() {
           </Field>
         </div>
         <div>
-          <Field label="Tarif">
+          <Field label="Plan">
             <Select value={plan} onChange={setPlan} options={[['', 'Alle Tarife'], ...PLANS]} />
           </Field>
         </div>
@@ -351,12 +351,12 @@ function Customers() {
 <table className="t">
           <thead>
             <tr>
-              <th>Firma</th>
-              <th>Tarif</th>
+              <th>Company</th>
+              <th>Plan</th>
               <th>Status</th>
               <th>MRR</th>
               <th>Testphase / Laufzeit</th>
-              <th>Angelegt</th>
+              <th>Created</th>
             </tr>
           </thead>
           <tbody>
@@ -410,7 +410,7 @@ function Legal() {
                 Seite ansehen
               </a>
             </div>
-            {x.open_placeholders.length > 0 && <p className="muted small">Offen: {x.open_placeholders.map((p) => `{{${p}}}`).join(', ')}</p>}
+            {x.open_placeholders.length > 0 && <p className="muted small">Open: {x.open_placeholders.map((p) => `{{${p}}}`).join(', ')}</p>}
             <Textarea value={body} onChange={(v) => setEdit({ ...edit, [x.doc]: v })} rows={12} className="mono" />
             <div className="actions" style={{ marginTop: 10 }}>
               <button
@@ -445,9 +445,9 @@ function Signups() {
 <table className="t">
           <thead>
             <tr>
-              <th>Wann</th>
-              <th>Firma</th>
-              <th>Tarif</th>
+              <th>When</th>
+              <th>Company</th>
+              <th>Plan</th>
               <th>Status</th>
               <th />
             </tr>
@@ -492,9 +492,9 @@ export function CloudConsole() {
       <div className="saas-subtabs">
         <Tabs
           tabs={[
-            ['overview', 'Übersicht'],
-            ['customers', 'Kunden'],
-            ['settings', 'Einstellungen'],
+            ['overview', "Overview"],
+            ['customers', "Customers"],
+            ['settings', "Settings"],
             ['legal', 'Rechtliches'],
             ['signups', 'Anmeldungen'],
             ['abuse', 'Missbrauch'],

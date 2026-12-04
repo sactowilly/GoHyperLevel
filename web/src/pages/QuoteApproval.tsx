@@ -42,7 +42,7 @@ const STATUS: Record<Approval['status'], [string, 'yellow' | 'green' | 'red' | '
   pending: ['Wartet auf Genehmigung', 'yellow'],
   approved: ['Genehmigt', 'green'],
   rejected: ['Abgelehnt', 'red'],
-  withdrawn: ['Zurückgezogen', 'gray'],
+  withdrawn: ["Withdrawn", 'gray'],
 };
 
 /** Inline, not a second window: the panel already sits in the quote editor's window (Esc there closes the editor). */
@@ -58,7 +58,7 @@ function CommentBox({ label, button, required, onCancel, onGo }: { label: string
           {button}
         </button>
         <button type="button" className="btn secondary" onClick={onCancel}>
-          Abbrechen
+          Cancel
         </button>
       </div>
     </div>
@@ -91,7 +91,7 @@ export function QuoteApprovalPanel({ quoteId, version, onChanged }: { quoteId: s
       )}
       {cur && (
         <p className="small" style={{ margin: 0 }}>
-          Angefragt von {cur.requested_by_name || 'API-Schlüssel'} am {dateText(cur.requested_at)}
+          Angefragt von {cur.requested_by_name || 'API-Schlüssel'} on {dateText(cur.requested_at)}
           {cur.request_comment && <> – „{cur.request_comment}“</>}
           {cur.decided_by_name && (
             <>
@@ -230,7 +230,7 @@ function RuleDialog({ s, onClose, onSaved }: { s: Settings; onClose: () => void;
       onClose={onClose}
       footer={
         <button type="button" className="btn" onClick={save} data-tour="quote-approval-rule-save">
-          Speichern
+          Save
         </button>
       }
     >
@@ -299,7 +299,7 @@ export function QuoteApprovalInbox({ onOpen }: { onOpen: (quoteId: string) => vo
               </div>
             </div>
             <button type="button" className="btn" onClick={() => a.quote && onOpen(a.quote.id)}>
-              Prüfen
+              Check
             </button>
           </div>
         ))

@@ -8,8 +8,8 @@ export const EVENT: GalleryTemplate[] = [
     (t) => [
       brand(t),
       hero(t, { tone: 'deep', kicker: 'Du bist eingeladen', title: 'Unser Sommerfest', text: 'Hallo {{contact.first_name|du}}, wir feiern – und du gehörst dazu. Gute Gespräche, Musik und etwas Leckeres zu essen.', padY: 48 }),
-      facts(t, [['Wann', 'Samstag, 12. Juli\n16:00 – 22:00 Uhr'], ['Wo', '{{location.name}}\n{{location.address|Adresse folgt}}']], { tone: 'soft' }),
-      action(t, 'Jetzt anmelden', 'https://example.com/anmeldung', { note: 'Bitte gib uns bis zum 1. Juli Bescheid.' }),
+      facts(t, [["When", 'Samstag, 12. Juli\n16:00 – 22:00 Uhr'], ['Wo', '{{location.name}}\n{{location.address|Adresse folgt}}']], { tone: 'soft' }),
+      action(t, "Sign in now", 'https://example.com/anmeldung', { note: 'Bitte gib uns bis zum 1. Juli Bescheid.' }),
       foot(t),
     ],
   ),
@@ -17,8 +17,8 @@ export const EVENT: GalleryTemplate[] = [
     { key: 'event-erinnerung', name: 'Erinnerung: morgen ist es soweit', category: 'event', description: 'Kurze Erinnerung am Vortag mit Uhrzeit, Ort und Anreisehinweis', subject: 'Morgen geht es los – alle Infos auf einen Blick', preheader: 'Uhrzeit, Ort und was du mitbringen solltest.', theme: 'ocean', tags: 'erinnerung vortag termin morgen reminder' },
     (t) => [
       brand(t),
-      hero(t, { tone: 'soft', kicker: 'Morgen', title: 'Wir sehen uns!', text: 'Hallo {{contact.first_name|du}}, nur noch eine Nacht schlafen. Hier ist alles, was du wissen musst.', padY: 34 }),
-      facts(t, [['Beginn', 'Morgen, 10:00 Uhr\nEinlass ab 9:30 Uhr'], ['Ort', '{{location.name}}\n{{location.address|Adresse folgt}}']], { tone: 'plain' }),
+      hero(t, { tone: 'soft', kicker: "Tomorrow", title: 'Wir sehen uns!', text: 'Hallo {{contact.first_name|du}}, nur noch eine Nacht schlafen. Hier ist alles, was du wissen musst.', padY: 34 }),
+      facts(t, [["Start", 'Morgen, 10:00 Uhr\nEinlass ab 9:30 Uhr'], ['Ort', '{{location.name}}\n{{location.address|Adresse folgt}}']], { tone: 'plain' }),
       bullets(t, ['Bitte bring einen Ausweis mit', 'Parkplätze findest du direkt am Haus', 'Bei Fragen erreichst du uns telefonisch'], { title: 'Gut zu wissen', mark: '•' }),
       action(t, 'Anfahrt ansehen', 'https://example.com/anfahrt'),
       foot(t),
@@ -40,7 +40,7 @@ export const EVENT: GalleryTemplate[] = [
       brand(t),
       hero(t, { tone: 'accent', kicker: 'Samstag, 21. September', title: 'Tag der offenen Tür', text: 'Schau dir an, wie wir arbeiten, und sprich direkt mit unserem Team.', padY: 40 }),
       steps(t, [['10:00 Uhr · Begrüßung', 'Kaffee, Tee und ein erster Rundgang.'], ['11:30 Uhr · Führung', 'Hinter den Kulissen – mit Zeit für Fragen.'], ['14:00 Uhr · Mitmachen', 'Ausprobieren erlaubt, für Groß und Klein.']], { title: 'Das Programm' }),
-      facts(t, [['Eintritt', 'Frei'], ['Anmeldung', 'Nicht nötig']], { tone: 'soft' }),
+      facts(t, [['Eintritt', "Left"], ['Anmeldung', 'Nicht nötig']], { tone: 'soft' }),
       action(t, 'So findest du uns', 'https://example.com/anfahrt'),
       foot(t),
     ],
@@ -53,7 +53,7 @@ export const WEBINAR: GalleryTemplate[] = [
     (t) => [
       brand(t),
       hero(t, { tone: 'deep', kicker: 'Kostenloses Live-Webinar', title: 'In 60 Minuten zu deinem ersten Ergebnis', text: 'Hallo {{contact.first_name|du}}, wir zeigen dir Schritt für Schritt, wie du anfängst – mit Zeit für deine Fragen.', button: ['Platz sichern', 'https://example.com/webinar'], padY: 48 }),
-      facts(t, [['Wann', 'Donnerstag, 18:00 Uhr'], ['Wo', 'Online – der Link kommt per E-Mail']], { tone: 'soft' }),
+      facts(t, [["When", 'Donnerstag, 18:00 Uhr'], ['Wo', 'Online – der Link kommt per E-Mail']], { tone: 'soft' }),
       bullets(t, ['Die drei häufigsten Fehler – und wie du sie vermeidest', 'Eine Vorlage, die du sofort nutzen kannst', 'Deine Fragen live beantwortet'], { title: 'Das nimmst du mit', mark: '✓' }),
       action(t, 'Jetzt kostenlos anmelden', 'https://example.com/webinar', { note: 'Du bekommst auch die Aufzeichnung, falls du nicht live dabei sein kannst.' }),
       foot(t),
@@ -94,9 +94,9 @@ export const KURS: GalleryTemplate[] = [
     { key: 'kurs-launch', name: 'Neuer Kurs startet', category: 'kurs', description: 'Kursstart-Ankündigung mit Inhalten, Termin und Anmeldung', subject: 'Neu: unser Kurs startet am 1. Oktober', preheader: 'Alle Inhalte, alle Termine, jetzt anmelden.', theme: 'violet', tags: 'kurs launch start onlinekurs training anmeldung' },
     (t) => [
       brand(t),
-      hero(t, { tone: 'deep', kicker: 'Startet am 1. Oktober', title: 'Der Kurs, auf den du gewartet hast', text: 'Hallo {{contact.first_name|du}}, in sechs Wochen vom Wunsch zum fertigen Ergebnis – mit klarer Anleitung und persönlicher Begleitung.', button: ['Jetzt anmelden', 'https://example.com/kurs'], padY: 48 }),
+      hero(t, { tone: 'deep', kicker: 'Startet am 1. Oktober', title: 'Der Kurs, auf den du gewartet hast', text: 'Hallo {{contact.first_name|du}}, in sechs Wochen vom Wunsch zum fertigen Ergebnis – mit klarer Anleitung und persönlicher Begleitung.', button: ["Sign in now", 'https://example.com/kurs'], padY: 48 }),
       steps(t, [['Woche 1–2: Grundlagen', 'Du legst das Fundament und lernst die wichtigsten Werkzeuge.'], ['Woche 3–4: Umsetzen', 'Mit Vorlagen und Beispielen entsteht dein erstes Ergebnis.'], ['Woche 5–6: Feinschliff', 'Feedback, Verbesserungen und der Weg in die Praxis.']], { title: 'Das erwartet dich' }),
-      stats(t, [['6', 'Wochen'], ['24', 'Lektionen'], ['1×', 'Live-Fragerunde pro Woche']]),
+      stats(t, [['6', "weeks"], ['24', "Lessons"], ['1×', 'Live-Fragerunde pro Woche']]),
       action(t, 'Platz im Kurs sichern', 'https://example.com/kurs', { note: 'Begrenzte Teilnehmerzahl.' }),
       foot(t),
     ],
@@ -106,7 +106,7 @@ export const KURS: GalleryTemplate[] = [
     (t) => [
       brand(t),
       hero(t, { tone: 'soft', kicker: 'Dein Zugang ist freigeschaltet', title: 'Willkommen im Kurs', text: 'Hallo {{contact.first_name|du}}, ab jetzt kannst du loslegen – in deinem Tempo, wann immer du Zeit hast.', button: ['Zum Kursbereich', 'https://example.com/kurs/start'], padY: 38 }),
-      steps(t, [['Anmelden', 'Nutze die E-Mail-Adresse, mit der du bestellt hast.'], ['Erste Lektion ansehen', 'Sie dauert nur zehn Minuten.'], ['Fragen stellen', 'Im Kursbereich oder per Antwort auf diese E-Mail.']], { title: 'So startest du' }),
+      steps(t, [["Sign in", 'Nutze die E-Mail-Adresse, mit der du bestellt hast.'], ['Erste Lektion ansehen', 'Sie dauert nur zehn Minuten.'], ['Fragen stellen', 'Im Kursbereich oder per Antwort auf diese E-Mail.']], { title: 'So startest du' }),
       foot(t),
     ],
   ),
@@ -191,7 +191,7 @@ export const FEIERTAGE: GalleryTemplate[] = [
     (t) => [
       brand(t, 'plain'),
       hero(t, { tone: 'deep', kicker: 'Frohes neues Jahr', title: 'Auf alles, was kommt', text: 'Hallo {{contact.first_name|du}}, danke für dein Vertrauen im vergangenen Jahr. Wir freuen uns auf die nächsten zwölf Monate mit dir.', padY: 52 }),
-      cards(t, [{ title: 'Das haben wir vor', text: 'Neue Angebote, kürzere Wege und ein paar Überraschungen. Du erfährst es zuerst.', link: ['Mehr erfahren', 'https://example.com/ausblick'] }], { tone: 'soft', cols: 2 }),
+      cards(t, [{ title: 'Das haben wir vor', text: 'Neue Angebote, kürzere Wege und ein paar Überraschungen. Du erfährst es zuerst.', link: ["Learn more", 'https://example.com/ausblick'] }], { tone: 'soft', cols: 2 }),
       foot(t),
     ],
   ),
@@ -210,7 +210,7 @@ export const FEIERTAGE: GalleryTemplate[] = [
     (t) => [
       brand(t),
       hero(t, { tone: 'accent', kicker: 'Sommerpause', title: 'Wir sind dann mal weg', text: 'Hallo {{contact.first_name|du}}, vom 4. bis 22. August tanken wir Sonne. Ab dem 25. August sind wir wieder für dich da.', padY: 44 }),
-      facts(t, [['Urlaub', '4. – 22. August'], ['Wieder da', 'Montag, 25. August']], { tone: 'soft' }),
+      facts(t, [["Holiday", '4. – 22. August'], ['Wieder da', 'Montag, 25. August']], { tone: 'soft' }),
       copy(t, 'Dringende Anliegen? Schreib uns – wir melden uns so schnell wie möglich zurück, spätestens nach der Pause.', { align: 'center' }),
       foot(t),
     ],
@@ -230,7 +230,7 @@ export const FEIERTAGE: GalleryTemplate[] = [
     (t) => [
       brand(t),
       copy(t, 'Hallo {{contact.first_name|du}}, rund um die Feiertage gelten bei uns besondere Zeiten. Hier ist die Übersicht.', { title: 'Geänderte Öffnungszeiten', level: 1 }),
-      facts(t, [['24. Dezember', '9:00 – 13:00 Uhr'], ['25. + 26. Dezember', 'Geschlossen'], ['27. – 30. Dezember', '10:00 – 16:00 Uhr'], ['31. Dezember', '9:00 – 13:00 Uhr']], { tone: 'soft' }),
+      facts(t, [['24. Dezember', '9:00 – 13:00 Uhr'], ['25. + 26. Dezember', "Closed"], ['27. – 30. Dezember', '10:00 – 16:00 Uhr'], ['31. Dezember', '9:00 – 13:00 Uhr']], { tone: 'soft' }),
       copy(t, 'Ab dem 2. Januar sind wir wieder zu den gewohnten Zeiten für dich da.', { align: 'center' }),
       foot(t),
     ],

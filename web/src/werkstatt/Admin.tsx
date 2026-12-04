@@ -32,8 +32,8 @@ export function AgencyTab() {
             <th>Installationen</th>
             <th>Nutzung 30 T.</th>
             <th>Fehler 7 T.</th>
-            <th>Stimmen</th>
-            <th>Prüfung</th>
+            <th>Votes</th>
+            <th>Check</th>
           </tr>
         </thead>
         <tbody>
@@ -101,7 +101,7 @@ function SandboxCard({ s }: { s: Sandbox }) {
       <h3>Sandbox für Skripte</h3>
       {s.ok ? (
         <p>
-          <Badge tone="green">bereit</Badge> Node {s.node} · Netzwerk:{' '}
+          <Badge tone="green">ready</Badge> Node {s.node} · Netzwerk:{' '}
           {s.network === 'namespace' ? 'eigener Netzwerk-Namensraum (stärkste Isolation)' : 'nur durch die Sperre im Prozess (Node blockiert das Netzwerk im Rechtemodell nicht selbst)'}
         </p>
       ) : (
@@ -245,7 +245,7 @@ export function PolicyTab() {
             options={[
               ['script', 'Skripte und deklarative Schritte'],
               ['declarative', 'Nur deklarative Schritte'],
-              ['off', 'Aus'],
+              ['off', "Off"],
             ]}
           />
         </Field>
@@ -257,7 +257,7 @@ export function PolicyTab() {
         </Field>
         <h4>Notausschalter</h4>
         <div className="row">
-          <Field label="Fehler">
+          <Field label="Error">
             <Input type="number" min={3} value={p.kill.errors} onChange={(v) => set({ kill: { ...p.kill, errors: Number(v) } })} />
           </Field>
           <Field label="in Minuten">
@@ -276,7 +276,7 @@ export function PolicyTab() {
           </Field>
         </div>
         <p className="muted small">
-          Ab {p.kill.errors} Fehlern in {p.kill.window_min} Minuten (und mindestens {Math.round(p.kill.ratio * 100)} % aller Aufrufe){p.kill.latency_ms ? `, oder wenn die Antworten im Schnitt länger als ${p.kill.latency_ms} ms dauern (ab ${p.kill.min_calls} Aufrufen)` : ''} wird ein Plugin automatisch abgeschaltet. Admins und die Autorin bzw. der Autor werden benachrichtigt (App, Push, E-Mail) und können mit einem Klick auf die Vorversion zurückrollen.
+          From {p.kill.errors} Fehlern in {p.kill.window_min} Minuten (und mindestens {Math.round(p.kill.ratio * 100)} % aller Aufrufe){p.kill.latency_ms ? `, oder wenn die Antworten im Schnitt länger als ${p.kill.latency_ms} ms dauern (ab ${p.kill.min_calls} Aufrufen)` : ''} wird ein Plugin automatisch abgeschaltet. Admins und die Autorin bzw. der Autor werden benachrichtigt (App, Push, E-Mail) und können mit einem Klick auf die Vorversion zurückrollen.
         </p>
         <Check checked={p.second_opinion} onChange={(v) => set({ second_opinion: v })} label={<>Vor dem Veröffentlichen eine Zweitmeinung eines anderen Spitzenmodells verlangen <ProMark /> (nur wenn dafür ein zweites Modell eingestellt ist: KI-Anbieter → „Werkstatt: Zweitmeinung“)</>} />
       </div>
@@ -291,7 +291,7 @@ export function PolicyTab() {
               <strong>{k.label}</strong> <code className="small">{k.id}</code>
             </span>
             <button className="btn ghost small" onClick={() => set({ trusted_keys: p.trusted_keys.filter((_, j) => j !== i) })}>
-              Entfernen
+              Remove
             </button>
           </div>
         ))}
@@ -313,7 +313,7 @@ export function PolicyTab() {
       </div>
       <div className="actions" style={{ margin: '14px 0' }}>
         <button className="btn" disabled={busy} onClick={save}>
-          Speichern
+          Save
         </button>
       </div>
       <SandboxCard s={l.data.sandbox} />
@@ -408,13 +408,13 @@ export function FlagsTab() {
                     {f.stage === 'percent' && ` · ${f.percent} %`}
                     {d.pro_stages?.includes(f.stage) && <ProMark />}
                     <div className="muted small">
-                      {f.users.length} Personen · {f.locations.length} Sub-Accounts
+                      {f.users.length} Personen · {f.locations.length} Sub-accounts
                     </div>
                   </td>
-                  <td>{f.on_for_me ? <Badge tone="green">an</Badge> : <Badge tone="gray">aus</Badge>}</td>
+                  <td>{f.on_for_me ? <Badge tone="green">on</Badge> : <Badge tone="gray">off</Badge>}</td>
                   <td>
                     <button className="btn secondary small" onClick={() => setEdit(f)}>
-                      Bearbeiten
+                      Edit
                     </button>
                   </td>
                 </tr>
@@ -452,7 +452,7 @@ function FlagModal({ flag, data, onClose, onDone }: { flag?: Flag; data: FlagDat
   const [locs, setLocs] = useState<string[]>(flag?.locations ?? []);
   const save = async () => {
     const body = { description: desc, stage, percent, users, locations: locs };
-    const r = await act(() => (flag ? api.put(`/api/flags/${flag.name}`, body) : api.post('/api/flags', { name, ...body })), 'Gespeichert');
+    const r = await act(() => (flag ? api.put(`/api/flags/${flag.name}`, body) : api.post('/api/flags', { name, ...body })), "Saved");
     if (r) onDone();
   };
   return (
@@ -462,15 +462,15 @@ function FlagModal({ flag, data, onClose, onDone }: { flag?: Flag; data: FlagDat
       footer={
         <>
           {flag && (
-            <button className="btn danger" style={{ marginRight: 'auto' }} onClick={() => confirmAsk('Flag löschen? Die Funktion gilt danach als ausgeschaltet.') && act(() => api.del(`/api/flags/${flag.name}`), 'Gelöscht').then((x) => x && onDone())}>
-              Löschen
+            <button className="btn danger" style={{ marginRight: 'auto' }} onClick={() => confirmAsk('Flag löschen? Die Funktion gilt danach als ausgeschaltet.') && act(() => api.del(`/api/flags/${flag.name}`), "Deleted").then((x) => x && onDone())}>
+              Delete
             </button>
           )}
           <button className="btn secondary" onClick={onClose}>
-            Abbrechen
+            Cancel
           </button>
           <button className="btn" onClick={save}>
-            Speichern
+            Save
           </button>
         </>
       }
@@ -480,7 +480,7 @@ function FlagModal({ flag, data, onClose, onDone }: { flag?: Flag; data: FlagDat
           <Input value={name} onChange={setName} placeholder="core.mein-feature" />
         </Field>
       )}
-      <Field label="Beschreibung">
+      <Field label="Description">
         <Input value={desc} onChange={setDesc} />
       </Field>
       <Field label="Stufe" hint="Jede Stufe schließt die davor ein.">
@@ -603,8 +603,8 @@ function CoreCard({ r, onChange }: { r: CoreRow; onChange: () => void }) {
           <Field label="Wenn ausgeliefert">
             <Select value={action} onChange={setAction} options={[['migrate', 'Plugin ausschalten, Daten behalten'], ['retire', 'Plugin und Installationen entfernen']]} />
           </Field>
-          <button className="btn secondary small" onClick={() => run(() => api.put(`/api/werkstatt/core/${r.id}`, { target_version: target, core_action: action }), 'Gespeichert')}>
-            Speichern
+          <button className="btn secondary small" onClick={() => run(() => api.put(`/api/werkstatt/core/${r.id}`, { target_version: target, core_action: action }), "Saved")}>
+            Save
           </button>
         </div>
       )}
@@ -632,8 +632,8 @@ function CoreCard({ r, onChange }: { r: CoreRow; onChange: () => void }) {
             Als ausgeliefert markieren
           </button>
         )}
-        <button className="btn ghost small" onClick={() => confirmAsk('Vorschlag entfernen?') && run(() => api.del(`/api/werkstatt/core/${r.id}`), 'Entfernt')}>
-          Entfernen
+        <button className="btn ghost small" onClick={() => confirmAsk('Vorschlag entfernen?') && run(() => api.del(`/api/werkstatt/core/${r.id}`), "Removed")}>
+          Remove
         </button>
       </div>
       {ship && <ShipModal r={r} action={action} onClose={() => setShip(false)} onDone={() => (setShip(false), onChange())} />}
@@ -650,10 +650,10 @@ function ShipModal({ r, action, onClose, onDone }: { r: CoreRow; action: string;
       footer={
         <>
           <button className="btn secondary" onClick={onClose}>
-            Abbrechen
+            Cancel
           </button>
           <button className="btn" disabled={!/^\d+\.\d+\.\d+$/.test(version)} onClick={async () => (await act(() => api.post(`/api/werkstatt/core/${r.id}/ship`, { version, action }), 'Als „im Kern enthalten“ markiert')) && onDone()}>
-            Bestätigen
+            Confirm
           </button>
         </>
       }
@@ -696,7 +696,7 @@ export function CoreProposalModal({ plugin, onClose, onDone }: { plugin: { id: s
       footer={
         <>
           <button className="btn secondary" onClick={onClose}>
-            Abbrechen
+            Cancel
           </button>
           <button className="btn" disabled={busy} onClick={go}>
             <Icon name="rocket" size={14} /> {busy ? 'Spezifikation wird erstellt …' : 'Vorschlagen'}

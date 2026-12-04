@@ -99,9 +99,9 @@ const BUILDERS: Record<string, [TemplateInfo, Build]> = {
       const out: CanvasElement[] = [];
       const pages: [string, string, string][] = [
         ['Opt-in', 'Der kostenlose Leitfaden für dein Ziel', 'Jetzt kostenlos sichern'],
-        ['Danke', 'Danke! Schau in dein Postfach', 'Zum Webinar anmelden'],
-        ['Angebot', 'Das Komplettpaket für 30 % weniger', 'Jetzt kaufen'],
-        ['Bestätigung', 'Willkommen an Bord 🎉', 'Zum Mitgliederbereich'],
+        ["Thank you", 'Danke! Schau in dein Postfach', 'Zum Webinar anmelden'],
+        ["Quote", 'Das Komplettpaket für 30 % weniger', 'Jetzt kaufen'],
+        ["Confirmation", 'Willkommen an Bord 🎉', 'Zum Mitgliederbereich'],
       ];
       out.push(heading(newId, o.x, o.y - 80, 'Funnel-Plan', 34));
       let prev: CanvasElement | null = null;
@@ -138,8 +138,8 @@ const BUILDERS: Record<string, [TemplateInfo, Build]> = {
           edges: [
             { from: 'lead', to: 'qual' },
             { from: 'qual', to: 'fit' },
-            { from: 'fit', to: 'demo', label: 'Ja' },
-            { from: 'fit', to: 'nurture', label: 'Nein', dashed: true },
+            { from: 'fit', to: 'demo', label: "Yes" },
+            { from: 'fit', to: 'nurture', label: "No", dashed: true },
             { from: 'demo', to: 'offer' },
             { from: 'offer', to: 'follow' },
             { from: 'follow', to: 'won' },
@@ -158,7 +158,7 @@ const BUILDERS: Record<string, [TemplateInfo, Build]> = {
         {
           nodes: [
             { id: 'ceo', label: 'Geschäftsführung', fill: '#4263eb', stroke: '#364fc7', color: '#ffffff' },
-            { id: 'sales', label: 'Vertrieb' },
+            { id: 'sales', label: "Sales" },
             { id: 'mkt', label: 'Marketing' },
             { id: 'ops', label: 'Service' },
             { id: 's1', label: 'Account Manager' },
@@ -213,9 +213,9 @@ const BUILDERS: Record<string, [TemplateInfo, Build]> = {
     (newId, o) => {
       const out: CanvasElement[] = [];
       const cols: [string, string][] = [
-        ['Offen', '#e9ecef'],
-        ['In Arbeit', '#dbe4ff'],
-        ['Prüfen', '#fff3bf'],
+        ["Open", '#e9ecef'],
+        ["In progress", '#dbe4ff'],
+        ["Check", '#fff3bf'],
         ['Erledigt', '#d3f9d8'],
       ];
       out.push(heading(newId, o.x, o.y - 70, 'Kanban-Board', 34));
@@ -244,7 +244,7 @@ const BUILDERS: Record<string, [TemplateInfo, Build]> = {
       out.push(d);
       block(o.x, o.y, 1440, 72, '', d.id, { radius: 0, fill: '#f8f9fa' });
       out.push(T(newId(), { type: 'text', x: o.x + 48, y: o.y + 22, w: 200, h: 28, text: 'LOGO', fontSize: 22, bold: true, color: ink, frameId: d.id }));
-      ['Leistungen', 'Preise', 'Über uns', 'Kontakt'].forEach((n, i) => out.push(T(newId(), { type: 'text', x: o.x + 860 + i * 120, y: o.y + 26, w: 110, h: 22, text: n, fontSize: 16, color: ink, frameId: d.id })));
+      ["Services", "Pricing", "About us", "Contact"].forEach((n, i) => out.push(T(newId(), { type: 'text', x: o.x + 860 + i * 120, y: o.y + 26, w: 110, h: 22, text: n, fontSize: 16, color: ink, frameId: d.id })));
       out.push(T(newId(), { type: 'text', x: o.x + 120, y: o.y + 180, w: 620, h: 130, text: 'Große Überschrift mit dem wichtigsten Nutzen', fontSize: 48, bold: true, color: '#212529', frameId: d.id }));
       out.push(T(newId(), { type: 'text', x: o.x + 120, y: o.y + 330, w: 560, h: 60, text: 'Ein Satz, der erklärt, für wen das Angebot ist und was sich verbessert.', fontSize: 20, color: ink, frameId: d.id }));
       block(o.x + 120, o.y + 420, 220, 60, 'Jetzt starten', d.id, { fill: '#1971c2', stroke: 'transparent', color: '#ffffff', bold: true, radius: 30 });
@@ -260,7 +260,7 @@ const BUILDERS: Record<string, [TemplateInfo, Build]> = {
       out.push(m);
       block(o.x + 1540, o.y, 390, 64, '☰   LOGO', m.id, { radius: 0, fill: '#f8f9fa', align: 'left' });
       out.push(T(newId(), { type: 'text', x: o.x + 1564, y: o.y + 110, w: 342, h: 80, text: 'Kostenloses Erstgespräch', fontSize: 30, bold: true, color: '#212529', frameId: m.id }));
-      ['Name', 'E-Mail', 'Telefon'].forEach((n, i) => block(o.x + 1564, o.y + 230 + i * 80, 342, 56, n, m.id, { fill: '#ffffff', align: 'left' }));
+      ['Name', 'E-Mail', "Phone"].forEach((n, i) => block(o.x + 1564, o.y + 230 + i * 80, 342, 56, n, m.id, { fill: '#ffffff', align: 'left' }));
       block(o.x + 1564, o.y + 480, 342, 56, 'Absenden', m.id, { fill: '#2f9e44', stroke: 'transparent', color: '#ffffff', bold: true });
       return out;
     },

@@ -18,11 +18,11 @@ export interface TabProps {
 // --- Grunddaten ----------------------------------------------------------------------------------------
 
 const SOURCES: [string, string][] = [
-  ['upload', 'Datei hochladen'],
+  ['upload', "Upload file"],
   ['url', 'Link (MP4, WebM oder HLS)'],
   ['youtube', 'YouTube'],
   ['vimeo', 'Vimeo'],
-  ['studio', 'Video-Studio'],
+  ['studio', "Video studio"],
 ];
 
 const kindOf = (v: any) => (v?.type === 'studio_clip' || v?.type === 'studio_upload' ? 'studio' : v?.type && v.type !== 'none' ? v.type : '');
@@ -45,7 +45,7 @@ function VideoPicker({ form, set, w, reload }: TabProps & { reload: () => void }
         setProgress(Math.min(1, (off + start.chunk_size) / f.size));
       }
       if (secs && !form.duration_s) set('duration_s', secs);
-      toast('Video hochgeladen');
+      toast("Video uploaded");
       reload();
     } catch (e) {
       toastError(e);
@@ -61,16 +61,16 @@ function VideoPicker({ form, set, w, reload }: TabProps & { reload: () => void }
         <Select value={kind} onChange={(k) => (setKind(k), k !== kindOf(v) && set('video', { type: 'none' }))} options={SOURCES} />
       </Field>
       {kind === 'upload' && (
-        <Field label="Videodatei" hint="MP4, MOV, WebM, MKV oder Ogg. Große Dateien werden in Teilen hochgeladen.">
+        <Field label="video file" hint="MP4, MOV, WebM, MKV oder Ogg. Große Dateien werden in Teilen hochgeladen.">
           <div className="row" style={{ alignItems: 'center' }}>
             <input ref={file} type="file" accept="video/*,.mkv" disabled={progress !== null} onChange={(e) => e.target.files?.[0] && upload(e.target.files[0])} />
-            {progress !== null && <progress value={progress} max={1} style={{ width: 160 }} aria-label="Fortschritt" />}
+            {progress !== null && <progress value={progress} max={1} style={{ width: 160 }} aria-label="Progress" />}
           </div>
           {v.type === 'upload' && <small className="muted">Aktuell: {videoLabel(v)}</small>}
         </Field>
       )}
       {kind === 'url' && (
-        <Field label="Video-Link" hint="Direkter https-Link auf eine MP4/WebM-Datei oder eine HLS-Playlist (.m3u8). Chrome und Firefox spielen HLS nur mit dem optionalen hls.js ab – siehe docs/webinars.md.">
+        <Field label="Video link" hint="Direkter https-Link auf eine MP4/WebM-Datei oder eine HLS-Playlist (.m3u8). Chrome und Firefox spielen HLS nur mit dem optionalen hls.js ab – siehe docs/webinars.md.">
           <Input value={v.type === 'url' ? v.url : ''} placeholder="https://…/webinar.mp4" onChange={(url) => set('video', { type: 'url', url })} />
         </Field>
       )}
@@ -112,7 +112,7 @@ export function BasicsTab({ form, set, w, reload }: TabProps & { reload: () => v
         <Field label="Titel *" tour="webinar-title">
           <Input value={form.title} onChange={(v) => set('title', v)} maxLength={160} />
         </Field>
-        <Field label="Beschreibung" hint="Erscheint auf der Anmeldeseite. Leerzeilen trennen Absätze.">
+        <Field label="Description" hint="Erscheint auf der Anmeldeseite. Leerzeilen trennen Absätze.">
           <Textarea value={form.description} onChange={(v) => set('description', v)} rows={5} />
         </Field>
         <Field label="Vortragende:r">
@@ -132,7 +132,7 @@ export function BasicsTab({ form, set, w, reload }: TabProps & { reload: () => v
       </Section>
       <Section title="Video" tour="webinar-source">
         <VideoPicker form={form} set={set} w={w} reload={reload} />
-        <Field label="Dauer" hint="Minuten oder mm:ss, z. B. 45 oder 45:30. Bei Dateien liest die Seite sie selbst aus.">
+        <Field label="Duration" hint="Minuten oder mm:ss, z. B. 45 oder 45:30. Bei Dateien liest die Seite sie selbst aus.">
           <div data-tour="webinar-duration">
             <Input
               value={shown}
@@ -156,7 +156,7 @@ export function BasicsTab({ form, set, w, reload }: TabProps & { reload: () => v
 
 function WeekdayChips({ value, onChange }: { value: string[]; onChange: (v: string[]) => void }) {
   return (
-    <div className="chips" role="group" aria-label="Wochentage">
+    <div className="chips" role="group" aria-label="Weekdays">
       {WEEKDAYS.map(([k, l]) => (
         <button key={k} type="button" className={`chip${value.includes(k) ? ' on' : ''}`} aria-pressed={value.includes(k)} onClick={() => onChange(value.includes(k) ? value.filter((d) => d !== k) : [...value, k])}>
           {l}
@@ -172,7 +172,7 @@ function ListEditor({ items, onChange, render, blank, add }: { items: string[]; 
       {items.map((it, i) => (
         <div className="wb-line" key={i}>
           {render(it, (x) => onChange(items.map((y, j) => (j === i ? x : y))))}
-          <button type="button" className="icon-btn" aria-label="Entfernen" onClick={() => onChange(items.filter((_, j) => j !== i))}>
+          <button type="button" className="icon-btn" aria-label="Remove" onClick={() => onChange(items.filter((_, j) => j !== i))}>
             ✕
           </button>
         </div>
@@ -203,11 +203,11 @@ export function ScheduleTab({ form, set, w }: TabProps) {
           <Check checked={s.fixed.enabled} onChange={(v) => set('schedule.fixed.enabled', v)} label="Feste Wochentage und Uhrzeiten anbieten" />
           {s.fixed.enabled && (
             <>
-              <Field label="Wochentage">
+              <Field label="Weekdays">
                 <WeekdayChips value={s.fixed.weekdays} onChange={(v) => set('schedule.fixed.weekdays', v)} />
               </Field>
               <Field label="Uhrzeiten">
-                <ListEditor items={s.fixed.times} onChange={(v) => set('schedule.fixed.times', v)} blank="19:00" add="+ Uhrzeit" render={(v, c) => <input type="time" value={v} onChange={(e) => c(e.target.value)} aria-label="Uhrzeit" />} />
+                <ListEditor items={s.fixed.times} onChange={(v) => set('schedule.fixed.times', v)} blank="19:00" add="+ Uhrzeit" render={(v, c) => <input type="time" value={v} onChange={(e) => c(e.target.value)} aria-label="Time" />} />
               </Field>
               <Field label="Wie weit im Voraus (Tage)">
                 <Input type="number" min={1} max={90} value={s.horizon_days} onChange={(v) => set('schedule.horizon_days', Number(v) || 14)} />
@@ -221,7 +221,7 @@ export function ScheduleTab({ form, set, w }: TabProps) {
       </div>
       {/* Einfach-Modus: further kinds of dates, time zone, blackout days and seats behind one toggle */}
       <MoreFields id="webinar-schedule" label="Weitere Terminarten, Zeitzone & Plätze" values={webinarMoreValues(form, DEFAULT_SCHEDULE).schedule}>
-        <Section title="Zeitzone" hint="In dieser Zeitzone gelten die Uhrzeiten unten. Besucher:innen sehen ihre Termine automatisch in ihrer eigenen Zeitzone.">
+        <Section title="Time zone" hint="In dieser Zeitzone gelten die Uhrzeiten unten. Besucher:innen sehen ihre Termine automatisch in ihrer eigenen Zeitzone.">
           <Field label="Zeitzone der Termine">
             <Select value={s.tz} onChange={(v) => set('schedule.tz', v)} placeholder={`wie der Sub-Account (${w.tz ?? 'Europe/Berlin'})`} options={all} />
           </Field>
@@ -234,7 +234,7 @@ export function ScheduleTab({ form, set, w }: TabProps) {
                 <Field label="Alle … Minuten">
                   <Select value={String(s.jit.every_min)} onChange={(v) => set('schedule.jit.every_min', Number(v))} options={['5', '10', '15', '20', '30', '45', '60', '90', '120'].map((m) => [m, `${m} Minuten`] as [string, string])} />
                 </Field>
-                <Field label="Von">
+                <Field label="From">
                   <input type="time" value={s.jit.from} onChange={(e) => set('schedule.jit.from', e.target.value)} />
                 </Field>
                 <Field label="Bis">
@@ -260,8 +260,8 @@ export function ScheduleTab({ form, set, w }: TabProps) {
               const [a, z] = v.split('..');
               return (
                 <span className="row" style={{ alignItems: 'center', gap: 6 }}>
-                  <input type="date" value={a} onChange={(e) => c(z ? `${e.target.value}..${z}` : e.target.value)} aria-label="Von" />
-                  <span className="muted small">bis</span>
+                  <input type="date" value={a} onChange={(e) => c(z ? `${e.target.value}..${z}` : e.target.value)} aria-label="From" />
+                  <span className="muted small">to</span>
                   <input type="date" value={z ?? ''} min={a} onChange={(e) => c(e.target.value ? `${a}..${e.target.value}` : a)} aria-label="Bis (optional)" />
                 </span>
               );
@@ -290,7 +290,7 @@ export function ScheduleTab({ form, set, w }: TabProps) {
           </div>
         </Section>
       </MoreFields>
-      <Section title="Die nächsten Termine" tour="webinar-sessions-preview" hint={`So sehen Besucher:innen die Termine – hier in der Zeitzone ${tz}.`}>
+      <Section title="Next slots" tour="webinar-sessions-preview" hint={`So sehen Besucher:innen die Termine – hier in der Zeitzone ${tz}.`}>
         {preview.length ? (
           <ul className="wb-sessions">
             {preview.map((p) => (
@@ -315,8 +315,8 @@ export function RegistrationTab({ form, set, w }: TabProps) {
   const forms = useLoad(() => api.get<any[]>('/api/forms').catch(() => []), []);
   const t = form.settings.tags;
   const TAGS: [string, string][] = [
-    ['attended', 'Im Webinar erschienen'],
-    ['missed', 'Webinar verpasst'],
+    ['attended', "Attended webinar"],
+    ['missed', "Missed webinar"],
     ['cta', 'Angebot angeklickt'],
     ['purchased', 'Nach dem Angebot gekauft'],
     ['replay', 'Aufzeichnung angesehen'],
@@ -325,7 +325,7 @@ export function RegistrationTab({ form, set, w }: TabProps) {
   return (
     <>
       <Section title="Anmeldeseite" tour="webinar-registration" hint="Besucher:innen wählen einen Termin und tragen Name und E-Mail ein. Die Seite nennt das Webinar immer „automatisiert“.">
-        <Field label="Einwilligung" hint="Pflichtfeld. Beschreibe, wofür die Angaben gebraucht werden.">
+        <Field label="Consent" hint="Pflichtfeld. Beschreibe, wofür die Angaben gebraucht werden.">
           <Textarea value={r.consent_text} onChange={(v) => set('settings.registration.consent_text', v)} rows={3} />
         </Field>
         <Check checked={r.ask_phone} onChange={(v) => set('settings.registration.ask_phone', v)} label="Telefonnummer abfragen (für SMS-Erinnerungen)" />

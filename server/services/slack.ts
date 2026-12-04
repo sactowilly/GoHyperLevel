@@ -51,7 +51,7 @@ export async function slackCall<T = any>(fetcher: FetchLike, botToken: string, m
       signal: AbortSignal.timeout(timeoutMs),
     });
   } catch (e) {
-    throw new Error(`Slack nicht erreichbar: ${(e as Error).message}`);
+    throw new Error(`Slack not reachable: ${(e as Error).message}`);
   }
   const j: any = await r.json().catch(() => ({}));
   if (!r.ok || !j?.ok) {

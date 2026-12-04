@@ -239,15 +239,15 @@ const CORE: BlockDef[] = [
       // In the editor and in template previews a block without a form shows how it will look (a form that does nothing).
       if (!f && env.preview && !b.form_id) {
         const k = cid(b.id);
-        return wrap(env, b, o.bare, `<div class="card form-card">${b.heading ? `<h2>${escapeHtml(b.heading)}</h2>` : ''}<form onsubmit="return false" aria-label="Beispiel-Formular"><label for="${k}n">Vorname</label><input id="${k}n" type="text" autocomplete="given-name"><label for="${k}e">E-Mail</label><input id="${k}e" type="email" autocomplete="email"><p style="margin:16px 0 0"><button type="button">Absenden</button></p></form><p class="muted" style="font-size:.8em;margin:.8em 0 0">Vorschau – hier erscheint dein Formular.</p></div>`);
+        return wrap(env, b, o.bare, `<div class="card form-card">${b.heading ? `<h2>${escapeHtml(b.heading)}</h2>` : ''}<form onsubmit="return false" aria-label="Beispiel-Formular"><label for="${k}n">First name</label><input id="${k}n" type="text" autocomplete="given-name"><label for="${k}e">E-Mail</label><input id="${k}e" type="email" autocomplete="email"><p style="margin:16px 0 0"><button type="button">Submit</button></p></form><p class="muted" style="font-size:.8em;margin:.8em 0 0">Vorschau – hier erscheint dein Formular.</p></div>`);
       }
-      return wrap(env, b, o.bare, f ? `<div class="card form-card">${b.heading ? `<h2>${escapeHtml(b.heading)}</h2>` : ''}${renderForm(f)}</div>` : env.preview ? '<p class="muted">Formular wählen</p>' : '');
+      return wrap(env, b, o.bare, f ? `<div class="card form-card">${b.heading ? `<h2>${escapeHtml(b.heading)}</h2>` : ''}${renderForm(f)}</div>` : env.preview ? '<p class="muted">Choose a form</p>' : '');
     },
   },
   {
     type: 'calendar',
     render: (env, b, o) =>
-      wrap(env, b, o.bare, b.calendar_slug ? `<iframe src="/book/${encodeURIComponent(b.calendar_slug)}?embed=1" title="${escapeHtml(String(b.title || 'Terminbuchung'))}" loading="lazy" style="width:100%;min-height:720px;border:0"></iframe>` : env.preview ? `<div class="card" style="min-height:300px;display:grid;place-items:center;text-align:center"><p class="muted">Vorschau – hier erscheint dein Terminkalender.</p></div>` : '', { wide: true }),
+      wrap(env, b, o.bare, b.calendar_slug ? `<iframe src="/book/${encodeURIComponent(b.calendar_slug)}?embed=1" title="${escapeHtml(String(b.title || "Appointment booking"))}" loading="lazy" style="width:100%;min-height:720px;border:0"></iframe>` : env.preview ? `<div class="card" style="min-height:300px;display:grid;place-items:center;text-align:center"><p class="muted">Vorschau – hier erscheint dein Terminkalender.</p></div>` : '', { wide: true }),
   },
   {
     type: 'features',
@@ -323,7 +323,7 @@ const CORE: BlockDef[] = [
         `<div class="logos${b.grayscale ? ' gray' : ''}">${b.heading ? `<p class="t">${escapeHtml(b.heading)}</p>` : ''}${list(b.items, 16)
           .map((it) => {
             const img = imgTag(env, { src: it.src, alt: it.alt ?? '', w: num(it.w, 0) || undefined, h: num(it.h, 0) || undefined, eager: false });
-            return it.url && img ? `<a href="${escapeHtml(resolveHref(env, it.url))}" aria-label="${escapeHtml(it.alt || 'Zur Website')}">${img}</a>` : img;
+            return it.url && img ? `<a href="${escapeHtml(resolveHref(env, it.url))}" aria-label="${escapeHtml(it.alt || "Go to website")}">${img}</a>` : img;
           })
           .join('')}</div>`,
         { wide: true },

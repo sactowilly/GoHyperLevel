@@ -80,11 +80,11 @@ export const fieldCleanupModule: Module = {
 
     router.post('/api/custom-fields/bulk-delete', 'location', (ctx) => {
       const ids = bodyIds(ctx.body);
-      if (!ids.length) throw bad('ids: die gewählten Felder angeben');
+      if (!ids.length) throw bad("ids: give the chosen fields");
       const force = ctx.body?.force === true;
       const all = new Map(usage(ctx.locationId).map((f) => [f.id, f]));
       const unknown = ids.filter((x) => !all.has(x));
-      if (unknown.length) throw bad('Unbekanntes Feld');
+      if (unknown.length) throw bad("Unknown field");
       const go = ids.filter((x) => force || all.get(x)!.unused);
       const skipped = ids.filter((x) => !go.includes(x)).map((x) => ({ id: x, label: all.get(x)!.label, contacts: all.get(x)!.contacts, forms: all.get(x)!.forms.length, workflows: all.get(x)!.workflows.length }));
       if (go.length) db.run(`DELETE FROM custom_fields WHERE location_id = ? AND id IN (${go.map(() => '?').join(',')})`, ctx.locationId, ...go);
@@ -96,13 +96,13 @@ export const fieldCleanupModule: Module = {
       undo.register(
         'custom_field',
         tableEntity(app, {
-          noun: 'Kontaktfeld',
+          noun: "Contact field",
           plural: 'Kontaktfelder',
           area: 'settings',
           table: 'custom_fields',
           title: (r) => String(r.label),
           contactCol: null,
-          fields: { label: { label: 'Bezeichnung' }, key: { label: 'Schlüssel' }, type: { label: 'Typ' } },
+          fields: { label: { label: "Description" }, key: { label: "Key" }, type: { label: "Type" } },
         }),
       );
       undo.track({
@@ -111,7 +111,7 @@ export const fieldCleanupModule: Module = {
         entity: 'custom_field',
         targets: (ctx: Ctx) => bodyIds(ctx.body).map((id) => ({ id })),
         action: (_b: unknown, a: unknown) => (!a ? 'delete' : 'update'),
-        groupLabel: (_ctx: Ctx, rows: unknown[]) => `${rows.length} ${rows.length === 1 ? 'Kontaktfeld' : 'Kontaktfelder'} gelöscht`,
+        groupLabel: (_ctx: Ctx, rows: unknown[]) => `${rows.length} ${rows.length === 1 ? "Contact field" : 'Kontaktfelder'} gelöscht`,
       });
     }
   },

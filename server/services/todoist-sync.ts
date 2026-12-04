@@ -247,7 +247,7 @@ export function runSync(app: App, mode: RunMode = 'sync'): Promise<{ ok: true; m
 
 async function doRun(app: App, mode: RunMode) {
   const cfg = getConfig(app);
-  if (!cfg.enabled || !cfg.token_sealed) throw bad('Todoist ist nicht eingerichtet oder ausgeschaltet');
+  if (!cfg.enabled || !cfg.token_sealed) throw bad("Todoist is not set up or switched off");
   const client = todoistClient(app, openSecret(app, cfg.token_sealed));
   const state = getState(app);
   const counts: RunCounts = { pulled: 0, imported: 0, pushed: 0, created: 0, deleted: 0, closed_here: 0, conflicts: 0, errors: 0 };
@@ -347,7 +347,7 @@ function applyPull(app: App, cfg: TodoistConfig, state: TodoistState, res: { ite
           continue;
         }
         const taskId = id();
-        db.insert('tasks', { id: taskId, location_id: t.location_id, contact_id: null, title: f.title || 'Aufgabe', description: f.description, due_at: f.due, assigned_to: cfg.owner_user_id ?? null, done: 0, created_at: now() });
+        db.insert('tasks', { id: taskId, location_id: t.location_id, contact_id: null, title: f.title || "Task", description: f.description, due_at: f.due, assigned_to: cfg.owner_user_id ?? null, done: 0, created_at: now() });
         const lf = localFields(db.get('SELECT * FROM tasks WHERE id = ?', taskId)!);
         db.insert('todoist_links', { task_id: taskId, todoist_id: item.id, location_id: t.location_id, project_id: item.project_id, section_id: item.section_id ?? null, status: 'active', local_hash: hashFields(lf), remote_hash: hashFields(f), synced_done: 0, remote_updated_at: item.updated_at ?? null, synced_at: now(), created_at: now() });
         counts.imported++;
@@ -438,7 +438,7 @@ async function create(app: App, client: TodoistClient, state: TodoistState, cmds
   const { status, tempIds, error } = await client.commands(cmds);
   if (error) throw error;
   const limited = cmds.find((c) => isLimit(status[c.uuid]));
-  if (limited) hitLimit(state, `${limited.type === 'section_add' ? 'Abschnitt' : 'Projekt'} „${String(limited.args.name)}“ konnte nicht angelegt werden`, status[limited.uuid], counts);
+  if (limited) hitLimit(state, `${limited.type === 'section_add' ? "Section" : "Project"} „${String(limited.args.name)}“ konnte nicht angelegt werden`, status[limited.uuid], counts);
   else {
     for (const c of cmds) {
       if (status[c.uuid] === 'ok') continue;
@@ -538,7 +538,7 @@ async function ensureSections(app: App, client: TodoistClient, cfg: TodoistConfi
   }
   if (renameHome && status[renameHome.uuid] === 'ok') state.parent_project_name = homeName(cfg);
   const made = planned.filter(({ t, ref }) => tempIds[ref] && (setMapping(app, t.location_id, { section_id: tempIds[ref], section_name: t.name }), true));
-  if (made.length) log(app, 'info', `${made.length === 1 ? 'Abschnitt' : `${made.length} Abschnitte`} in „${homeName(cfg)}“ angelegt: ${made.map(({ t }) => t.name).join(', ')}.`);
+  if (made.length) log(app, 'info', `${made.length === 1 ? "Section" : `${made.length} Abschnitte`} in „${homeName(cfg)}“ angelegt: ${made.map(({ t }) => t.name).join(', ')}.`);
   for (const { t, c } of renamed) if (status[c.uuid] === 'ok') setMapping(app, t.location_id, { section_name: t.name });
 }
 
@@ -626,7 +626,7 @@ async function push(app: App, client: TodoistClient, cfg: TodoistConfig, state: 
     const doneChanged = !!r.done !== !!r.synced_done;
     const mine: Command[] = [];
     if (doneChanged && !r.done) mine.push(command('item_uncomplete', { id: r.todoist_id }));
-    if (fieldsChanged) mine.push(command('item_update', { id: r.todoist_id, content: f.title || 'Aufgabe', description: withFooter(f.description, taskUrl(app, r)), due: toTodoistDue(f.due, tz(r.location_id)) }));
+    if (fieldsChanged) mine.push(command('item_update', { id: r.todoist_id, content: f.title || "Task", description: withFooter(f.description, taskUrl(app, r)), due: toTodoistDue(f.due, tz(r.location_id)) }));
     if (doneChanged && r.done) mine.push(command('item_close', { id: r.todoist_id }));
     cmds.push(...mine);
     after.push((st) => {
@@ -649,7 +649,7 @@ async function push(app: App, client: TodoistClient, cfg: TodoistConfig, state: 
     uuid,
     temp_id: tempId,
     args: {
-      content: localFields(t).title || 'Aufgabe',
+      content: localFields(t).title || "Task",
       description: withFooter(localFields(t).description, taskUrl(app, t)),
       project_id: projectId,
       ...(sectionId ? { section_id: sectionId } : {}),

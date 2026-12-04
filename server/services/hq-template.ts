@@ -45,7 +45,7 @@ const pipelines: SnapshotData['pipelines'] = [
     stages: [
       { id: STAGE.wait, name: 'Warteliste' },
       { id: STAGE.trial, name: 'Testphase' },
-      { id: STAGE.customer, name: 'Kunde' },
+      { id: STAGE.customer, name: "Customer" },
       { id: STAGE.churn, name: 'Gekündigt / Rückgewinnung' },
     ],
   },
@@ -54,10 +54,10 @@ const pipelines: SnapshotData['pipelines'] = [
     name: 'Agentur-Partner',
     stages: [
       { id: 'ap-1', name: 'Interessiert' },
-      { id: 'ap-2', name: 'Erstgespräch' },
+      { id: 'ap-2', name: "Discovery call" },
       { id: 'ap-3', name: 'Pilot-Kunde' },
       { id: 'ap-4', name: 'Partner aktiv' },
-      { id: 'ap-5', name: 'Pausiert' },
+      { id: 'ap-5', name: "Paused" },
     ],
   },
   {
@@ -67,7 +67,7 @@ const pipelines: SnapshotData['pipelines'] = [
       { id: 'pr-1', name: 'Recherchiert' },
       { id: 'pr-2', name: 'Kontaktiert' },
       { id: 'pr-3', name: 'Im Gespräch' },
-      { id: 'pr-4', name: 'Veröffentlicht' },
+      { id: 'pr-4', name: "Published" },
       { id: 'pr-5', name: 'Kein Interesse' },
     ],
   },
@@ -80,13 +80,13 @@ export const PLANS = ['Solo', 'Team & Company', 'Agency', 'Self-hosted'];
 const SOURCES = ['Landingpage', 'Warteliste', 'Empfehlung', 'Agentur-Partner', 'Presse', 'Social Media', 'Community', 'GitHub', 'Umzug von HighLevel', 'Cloud-Anmeldung', 'Sonstiges'];
 
 const custom_fields: SnapshotData['custom_fields'] = [
-  { key: 'plan', label: 'Tarif', type: 'select', options: PLANS, position: 0 },
+  { key: 'plan', label: "Plan", type: 'select', options: PLANS, position: 0 },
   { key: 'mrr', label: 'MRR (€ / Monat)', type: 'number', options: [], position: 1 },
-  { key: 'quelle', label: 'Quelle', type: 'select', options: SOURCES, position: 2 },
-  { key: 'betrieb', label: 'Betrieb', type: 'select', options: ['Cloud', 'Self-hosted'], position: 3 },
+  { key: 'quelle', label: "Source", type: 'select', options: SOURCES, position: 2 },
+  { key: 'betrieb', label: "Operations", type: 'select', options: ['Cloud', 'Self-hosted'], position: 3 },
   { key: 'testphase_ende', label: 'Testphase endet am', type: 'date', options: [], position: 4 },
   { key: 'kuendigungsgrund', label: 'Kündigungsgrund', type: 'text', options: [], position: 5 },
-  { key: 'intervall', label: 'Abrechnung', type: 'select', options: ['Monatlich', 'Jährlich'], position: 6 },
+  { key: 'intervall', label: 'Abrechnung', type: 'select', options: ["Monthly", "Yearly"], position: 6 },
   { key: 'cloud_konto', label: 'Cloud-Konto (ID)', type: 'text', options: [], position: 7 },
 ];
 
@@ -120,7 +120,7 @@ const tags = [
 
 const F = { waitlist: 'f-warteliste', demo: 'f-demo', support: 'f-support', feature: 'f-feature' } as const;
 const field = (id: string, type: string, label: string, name: string, extra: Record<string, any> = {}) => ({ id, type, label, name, required: false, options: [], ...extra });
-const first = (id = 'f1') => field(id, 'text', 'Vorname', 'first_name', { required: true });
+const first = (id = 'f1') => field(id, 'text', "First name", 'first_name', { required: true });
 const mail = (id = 'f2') => field(id, 'email', 'E-Mail', 'email', { required: true });
 const privacy = (id: string) => field(id, 'consent', 'Ich habe die Datenschutzerklärung gelesen und bin einverstanden, dass meine Angaben zur Bearbeitung gespeichert werden.', 'consent', { required: true });
 
@@ -133,13 +133,13 @@ const forms: SnapshotData['forms'] = [
       first(),
       mail(),
       field('f3', 'select', 'Welcher Tarif interessiert dich?', 'custom.plan', { options: PLANS }),
-      field('f4', 'hidden', 'Quelle', 'source'),
-      field('f5', 'consent', 'Ja, ich möchte auf die Warteliste und den Newsletter (ca. 1 Mail pro Woche) erhalten. Abmelden geht jederzeit.', 'consent', { required: true }),
+      field('f4', 'hidden', "Source", 'source'),
+      field('f5', 'consent', 'Yes, I want to join the waitlist and receive the newsletter (about one email per week). I can unsubscribe at any time.', 'consent', { required: true }),
     ],
     settings: {
       title: 'Auf die Warteliste',
-      submit_text: 'Eintragen',
-      thank_you: 'Fast geschafft – bitte bestätige deine Anmeldung in der E-Mail, die wir dir gerade geschickt haben.',
+      submit_text: "Log",
+      thank_you: 'Almost there. Please confirm your signup using the email we just sent you.',
       tags: [TAG.wait, 'newsletter'],
       // Double opt-in, always: the welcome sequence only starts after the confirmation (consent.confirmed).
       consent: { marketing: true, field: 'consent', purposes: ['newsletter'], channels: [], doi: 'on' },
@@ -152,8 +152,8 @@ const forms: SnapshotData['forms'] = [
     fields: [
       first(),
       mail(),
-      field('f3', 'text', 'Firma', 'company'),
-      field('f4', 'select', 'Wie groß ist dein Team?', 'team_groesse', { options: ['Nur ich', '2–5', '6–20', 'Mehr als 20', 'Agentur mit Kunden'] }),
+      field('f3', 'text', "Company", 'company'),
+      field('f4', 'select', 'Wie groß ist dein Team?', 'team_groesse', { options: ["Only me", '2–5', '6–20', 'Mehr als 20', 'Agentur mit Kunden'] }),
       field('f5', 'textarea', 'Was möchtest du in der Demo sehen?', 'wunsch'),
       privacy('f6'),
     ],
@@ -166,8 +166,8 @@ const forms: SnapshotData['forms'] = [
     fields: [
       first(),
       mail(),
-      field('f3', 'select', 'Worum geht es?', 'kategorie', { options: ['Technik', 'Rechnung & Tarif', 'Umzug', 'Self-Hosting', 'Datenschutz'] }),
-      field('f4', 'text', 'Betreff', 'betreff', { required: true }),
+      field('f3', 'select', "What is it about?", 'kategorie', { options: ['Technik', 'Rechnung & Tarif', "Switch over", 'Self-Hosting', "Privacy"] }),
+      field('f4', 'text', "Subject", 'betreff', { required: true }),
       field('f5', 'textarea', 'Beschreibe dein Anliegen', 'anliegen', { required: true }),
       privacy('f6'),
     ],
@@ -276,7 +276,7 @@ const community_groups = [
       { name: 'Self-Hosting', emoji: '🖥️', category: 'Hilfe', position: 3 },
       { name: 'Umzug von HighLevel', emoji: '🚚', category: 'Hilfe', position: 4 },
       { name: 'Vorlagen & Automationen', emoji: '🧩', category: 'Austausch', position: 5 },
-      { name: 'Feature-Wünsche', emoji: '💡', category: 'Austausch', position: 6 },
+      { name: "Feature requests", emoji: '💡', category: 'Austausch', position: 6 },
       { name: 'Agentur-Partner', emoji: '🤝', category: 'Austausch', position: 7 },
     ],
   },
@@ -312,7 +312,7 @@ const kb: TemplateExtras['kb'] = [
     ],
   },
   {
-    name: 'Umzug',
+    name: "Switch over",
     description: 'Von HighLevel, HubSpot und anderen Tools wechseln.',
     articles: [
       article(
@@ -324,7 +324,7 @@ const kb: TemplateExtras['kb'] = [
     ],
   },
   {
-    name: 'Datenschutz',
+    name: "Privacy",
     description: 'DSGVO, AVV und wo deine Daten liegen.',
     articles: [
       article(
@@ -348,15 +348,15 @@ const dashboards: TemplateExtras['dashboards'] = [
     widgets: [
       kpi('MRR', { source: 'subscriptions', measures: ['calc:mrr'], range: 'all' }, true),
       kpi('ARR', { source: 'subscriptions', measures: ['calc:arr'], range: 'all' }, true),
-      kpi('Aktive Abos', { source: 'subscriptions', measures: ['calc:active_count'], range: 'all' }, true),
+      kpi("Active subscriptions", { source: 'subscriptions', measures: ['calc:active_count'], range: 'all' }, true),
       kpi('Laufende Testphasen', { source: 'contacts', measures: ['count'], filters: [{ field: 'tags', op: 'has', value: TAG.trial }], range: 'all' }, true),
-      kpi('Lead → Kunde', { source: 'contacts', measures: ['calc:customer_rate'] }),
-      kpi('Neue Leads', { source: 'contacts', measures: ['count'] }),
+      kpi("Lead → customer", { source: 'contacts', measures: ['calc:customer_rate'] }),
+      kpi("New leads", { source: 'contacts', measures: ['count'] }),
       kpi('Kündigungen', { source: 'opportunities', measures: ['count'], filters: [{ field: 'pipeline', op: 'eq', value: PIPE }, { field: 'stage', op: 'eq', value: STAGE.churn }], date_field: 'stage_changed_at' }),
       kpi('SLA-Quote Support', { source: 'tickets', measures: ['calc:sla_rate'] }),
       chart('Kunden-Lebenszyklus', 'funnel', { source: 'opportunities', measures: ['count'], group_by: ['stage'], filters: [{ field: 'pipeline', op: 'eq', value: PIPE }], range: 'all' }, true),
-      chart('Leads je Quelle', 'hbar', { source: 'contacts', measures: ['count'], group_by: ['source'], limit: 10 }),
-      chart('MRR je Intervall', 'donut', { source: 'subscriptions', measures: ['calc:mrr'], group_by: ['interval'], range: 'all' }, true),
+      chart("Leads per source", 'hbar', { source: 'contacts', measures: ['count'], group_by: ['source'], limit: 10 }),
+      chart("MRR per interval", 'donut', { source: 'subscriptions', measures: ['calc:mrr'], group_by: ['interval'], range: 'all' }, true),
       chart('Support: erste Antwort und Lösung', 'table', { source: 'tickets', measures: ['count', 'calc:avg_first_response', 'calc:avg_resolution', 'calc:sla_rate'], group_by: ['category'] }),
     ],
   },
@@ -377,7 +377,7 @@ const routines: TemplateExtras['routines'] = {
 };
 
 const helpdesk: TemplateExtras['helpdesk'] = {
-  categories: ['Technik', 'Rechnung & Tarif', 'Umzug', 'Self-Hosting', 'Datenschutz', 'Feature-Wunsch'],
+  categories: ['Technik', 'Rechnung & Tarif', "Switch over", 'Self-Hosting', "Privacy", 'Feature-Wunsch'],
   auto_reply: { enabled: true, subject: `${HQ_MAILS.supportReceived.subject} [Ticket #{{ticket.number}}]`, body: HQ_MAILS.supportReceived.body },
   help_center: { title: 'Hilfe-Center', intro: 'Wie können wir helfen? Antworten zu Cloud, Self-Hosting, Preisen, Umzug und Datenschutz.' },
 };

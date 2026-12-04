@@ -19,7 +19,7 @@ export const CUSTOMER_POOL = [
 
 /** Deal kinds per business: title, lowest and highest value in euros. */
 export const DEAL_KINDS: Record<PlanKey, [kind: string, min: number, max: number][]> = {
-  agency: [['Website-Relaunch', 4800, 9800], ['SEO-Paket', 2400, 4800], ['Onlineshop', 8900, 16500], ['Landingpage', 1200, 2400], ['Logo + Corporate Design', 2200, 4200], ['Google-Ads-Betreuung', 1800, 3600], ['Wartungsvertrag', 890, 1600], ['Social-Media-Paket', 2600, 4400], ['Newsletter-Setup', 700, 1400], ['CRM-Einrichtung', 2400, 5200]],
+  agency: [['Website-Relaunch', 4800, 9800], ['SEO-Paket', 2400, 4800], ['Onlineshop', 8900, 16500], ["Landing page", 1200, 2400], ['Logo + Corporate Design', 2200, 4200], ['Google-Ads-Betreuung', 1800, 3600], ['Wartungsvertrag', 890, 1600], ['Social-Media-Paket', 2600, 4400], ['Newsletter-Setup', 700, 1400], ['CRM-Einrichtung', 2400, 5200]],
   physio: [['Firmenfitness', 3200, 7400], ['Präventionskurs', 900, 1800], ['Vereinsbetreuung', 1800, 3200], ['Massage-Gutscheine', 400, 1100], ['Rückenschule', 1400, 2600], ['Laufanalyse', 450, 900], ['Betriebliche Gesundheitstage', 2400, 4600]],
   craft: [['PV-Anlage', 14500, 24800], ['Wallbox-Installation', 2400, 5200], ['E-Check', 450, 1400], ['Elektroinstallation Neubau', 16000, 38000], ['Smart-Home-Nachrüstung', 3800, 8200], ['Zählerschrank-Erneuerung', 1800, 3600], ['LED-Beleuchtung', 2200, 5800], ['Wartungsvertrag', 2400, 8800], ['Sprechanlage', 1400, 3200]],
   coach: [['1:1-Coaching 3 Monate', 1290, 1690], ['Jahresmitgliedschaft', 490, 690], ['Firmen-Challenge', 2400, 5200], ['Workshop Gesund im Homeoffice', 900, 1800], ['Personal Training 10er-Karte', 650, 950], ['Retreat-Wochenende', 1900, 2900]],
@@ -85,7 +85,7 @@ export const COURSE_PLANS: Record<PlanKey, CoursePlan[]> = {
       title: 'Rückenfit im Alltag',
       description: 'Zehn Minuten am Tag: Übungen und Tipps aus der Praxis für Büro, Haushalt und Freizeit.',
       modules: [
-        ['Grundlagen', [L('Wie der Rücken funktioniert', 'Wirbelsäule, Bandscheiben und Muskeln – kurz erklärt, damit du verstehst, warum Bewegung hilft.', 6), L('Richtig sitzen – und öfter aufstehen', 'Die beste Sitzhaltung ist die nächste. Mit drei Mini-Pausen pro Stunde entlastest du den Rücken.', 7), L('Aufwärmen in zwei Minuten', 'Schultern, Becken, Brustwirbelsäule: Die kleine Routine für den Morgen.', 5)]],
+        ["Basics", [L('Wie der Rücken funktioniert', 'Wirbelsäule, Bandscheiben und Muskeln – kurz erklärt, damit du verstehst, warum Bewegung hilft.', 6), L('Richtig sitzen – und öfter aufstehen', 'Die beste Sitzhaltung ist die nächste. Mit drei Mini-Pausen pro Stunde entlastest du den Rücken.', 7), L('Aufwärmen in zwei Minuten', 'Schultern, Becken, Brustwirbelsäule: Die kleine Routine für den Morgen.', 5)]],
         ['Kräftigen', [L('Die Plank-Variationen', 'Von der Einsteiger- bis zur Fortgeschrittenen-Version – mit typischen Fehlern.', 9), L('Mobilisation der Brustwirbelsäule', 'Sanfte Drehungen, die Verspannungen im oberen Rücken lösen.', 8), L('Dein 4-Wochen-Plan', 'Wann du was trainierst und woran du Fortschritte erkennst.', 6)]],
       ],
       quiz: { title: 'Quiz: Rückengesund arbeiten', questions: [{ text: 'Wie oft solltest du im Büro kurz aufstehen?', options: [['Mehrmals pro Stunde', true], ['Einmal pro Tag', false]] }] },
@@ -98,7 +98,7 @@ export const COURSE_PLANS: Record<PlanKey, CoursePlan[]> = {
       title: 'Photovoltaik verstehen',
       description: 'Der Kurs für Bauherren und Vermieter: Wie eine PV-Anlage funktioniert, was sie kostet und welche Förderung es gibt.',
       modules: [
-        ['Grundlagen', [L('So funktioniert eine PV-Anlage', 'Module, Wechselrichter, Zähler: Der Weg vom Sonnenlicht zur Steckdose.', 9), L('Wie groß darf die Anlage sein?', 'Dachfläche, Ausrichtung und Verbrauch bestimmen die passende Größe.', 8), L('Speicher: ja oder nein?', 'Wann sich ein Batteriespeicher lohnt und wann nicht.', 10)]],
+        ["Basics", [L('So funktioniert eine PV-Anlage', 'Module, Wechselrichter, Zähler: Der Weg vom Sonnenlicht zur Steckdose.', 9), L('Wie groß darf die Anlage sein?', 'Dachfläche, Ausrichtung und Verbrauch bestimmen die passende Größe.', 8), L('Speicher: ja oder nein?', 'Wann sich ein Batteriespeicher lohnt und wann nicht.', 10)]],
         ['Planung & Betrieb', [L('Von der Anfrage bis zur Inbetriebnahme', 'Ablauf, Fristen und Anmeldung beim Netzbetreiber im Überblick.', 9), L('Wartung und Monitoring', 'Was du selbst prüfen kannst und wann der Fachbetrieb kommt.', 7), L('Förderung und Steuer', 'Kurzer Überblick – bitte immer mit dem Steuerberater abstimmen.', 8)]],
       ],
       quiz: { title: 'Quiz: Photovoltaik-Basics', questions: [{ text: 'Was wandelt den Gleichstrom der Module in Wechselstrom um?', options: [['Der Wechselrichter', true], ['Der Zähler', false], ['Der Speicher', false]] }] },
@@ -147,11 +147,11 @@ export const COURSE_PLANS: Record<PlanKey, CoursePlan[]> = {
       title: 'Taktwerk-Akademie: Schichtplanung meistern',
       description: 'Der Onboarding-Kurs für neue Kunden: vom ersten Plan bis zur Tauschbörse und zum Export für die Lohnabrechnung.',
       modules: [
-        ['Erste Schritte', [L('Team und Standorte anlegen', 'Mitarbeitende importieren, Rollen vergeben und Standorte einrichten.', 7), L('Schichtvorlagen bauen', 'Früh-, Spät- und Nachtschicht als Vorlage – einmal anlegen, immer wieder nutzen.', 9), L('Der erste Wochenplan', 'Vom leeren Plan zur Veröffentlichung in zehn Minuten.', 10)]],
+        ["First steps", [L('Team und Standorte anlegen', 'Mitarbeitende importieren, Rollen vergeben und Standorte einrichten.', 7), L('Schichtvorlagen bauen', 'Früh-, Spät- und Nachtschicht als Vorlage – einmal anlegen, immer wieder nutzen.', 9), L('Der erste Wochenplan', 'Vom leeren Plan zur Veröffentlichung in zehn Minuten.', 10)]],
         ['Für Fortgeschrittene', [L('Tauschbörse und Urlaubsanträge', 'Wie dein Team Schichten selbst tauscht – mit Freigabe durch die Leitung.', 8), L('Regeln und Ruhezeiten', 'Mindestruhezeit, Höchstarbeitszeit und Warnungen im Plan.', 9), L('Auswertungen und Export', 'Stunden pro Person, Zuschläge und der Export für die Lohnabrechnung.', 8)]],
         ['Schnittstellen', [L('Kalender-Abo und Erinnerungen', 'Schichten im Handy-Kalender und Erinnerungen per E-Mail.', 6), L('Sicher arbeiten: Rechte und Datenschutz', 'Wer sieht was – und wie du Zugriffe nachvollziehst.', 8)]],
       ],
-      quiz: { title: 'Quiz: Dein erster Schichtplan', questions: [{ text: 'Wofür nutzt du Schichtvorlagen?', options: [['Wiederkehrende Schichten schnell einzutragen', true], ['Um Mitarbeitende zu löschen', false]] }, { text: 'Wer gibt einen Schichttausch aus der Tauschbörse frei?', options: [['Die Leitung', true], ['Niemand', false]] }] },
+      quiz: { title: 'Quiz: Dein erster Schichtplan', questions: [{ text: 'Wofür nutzt du Schichtvorlagen?', options: [['Wiederkehrende Schichten schnell einzutragen', true], ['Um Mitarbeitende zu löschen', false]] }, { text: 'Wer gibt einen Schichttausch aus der Tauschbörse frei?', options: [['Die Leitung', true], ["Nobody", false]] }] },
       enroll: 30,
       reviews: GOOD,
     },
@@ -184,8 +184,8 @@ export interface SitePlan {
 }
 const hero = (heading: string, subheading: string, extra: Record<string, any> = {}) => ({ type: 'hero', heading, subheading, align: 'center', ...extra });
 const webinar = (title: string, sub: string, thanks: string, replay: string): NonNullable<SitePlan['pages']> => [
-  { name: 'Anmeldung', slug: 'anmeldung', blocks: [hero(title, sub, { button_text: 'Platz sichern', button_url: '#anmeldung' }), { type: 'form', form_id: '', heading: 'Jetzt anmelden' }] },
-  { name: 'Danke', slug: 'danke', blocks: [hero('Du bist dabei! 🎉', thanks)] },
+  { name: 'Anmeldung', slug: 'anmeldung', blocks: [hero(title, sub, { button_text: 'Platz sichern', button_url: '#anmeldung' }), { type: 'form', form_id: '', heading: "Sign in now" }] },
+  { name: "Thank you", slug: 'danke', blocks: [hero('Du bist dabei! 🎉', thanks)] },
   { name: 'Replay', slug: 'replay', blocks: [hero('Das Replay', replay)] },
 ];
 export const SITE_PLANS: Record<PlanKey, SitePlan[]> = {

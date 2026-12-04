@@ -99,7 +99,7 @@ export const openaiAdapter: Adapter = {
       return { status: 'done', outputs: [{ data: r.body, mime: 'audio/mpeg' }], cost: { amount: text.length, unit: 'Zeichen' } };
     }
     if (ctx.capability === 'stt') {
-      if (!ctx.input.audio) throw new ProviderError('Bitte eine Audio- oder Videodatei angeben');
+      if (!ctx.input.audio) throw new ProviderError("Please give an audio or video file");
       const file = await ctx.bytes(ctx.input.audio, MAX_INPUT_BYTES);
       const form = multipart({
         model: ctx.model || 'gpt-4o-transcribe',

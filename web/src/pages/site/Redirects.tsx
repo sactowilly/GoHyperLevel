@@ -5,7 +5,7 @@ import './site.css';
 import { useT } from '../../i18n';
 
 /** German labels (message ids of the sites catalog), shown through t(). */
-const CODES: [string, string][] = [['301', '301 – dauerhaft (Google übernimmt die neue Adresse)'], ['302', '302 – vorübergehend'], ['307', '307 – vorübergehend, Methode bleibt'], ['308', '308 – dauerhaft, Methode bleibt']];
+const CODES: [string, string][] = [['301', "301 – permanent (Google adopts the new address)"], ['302', "302 – temporary"], ['307', "307 – temporary, method kept"], ['308', "308 – permanent, method kept"]];
 
 /** Redirects of a website: exact paths and wildcards (`/blog/*` → `/magazin/$1`), a tester, bulk import and the list of unknown paths. */
 export function RedirectsTab({ funnel }: { funnel: any }) {

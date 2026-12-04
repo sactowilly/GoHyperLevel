@@ -371,20 +371,20 @@ export function StepNameField({ step, set }: { step: ToolStep; set: (p: any) => 
 // --- fields ------------------------------------------------------------------------------------------
 
 const CONTACT_FIELD_LIST: [string, string][] = [
-  ['first_name', 'Vorname'],
-  ['last_name', 'Nachname'],
+  ['first_name', "First name"],
+  ['last_name', "Last name"],
   ['email', 'E-Mail'],
-  ['phone', 'Telefon'],
-  ['company', 'Firma'],
-  ['address', 'Adresse'],
+  ['phone', "Phone"],
+  ['company', "Company"],
+  ['address', "Address"],
   ['city', 'Ort'],
-  ['postal_code', 'PLZ'],
-  ['country', 'Land'],
-  ['website', 'Webseite'],
-  ['source', 'Quelle'],
-  ['date_of_birth', 'Geburtstag'],
+  ['postal_code', "Postcode"],
+  ['country', "Country"],
+  ['website', "Website"],
+  ['source', "Source"],
+  ['date_of_birth', "Birthday"],
 ];
-const WEEKDAY_LIST: [string, string][] = [['mon', 'Mo'], ['tue', 'Di'], ['wed', 'Mi'], ['thu', 'Do'], ['fri', 'Fr'], ['sat', 'Sa'], ['sun', 'So']];
+const WEEKDAY_LIST: [string, string][] = [['mon', "Mon"], ['tue', "Tue"], ['wed', "Wed"], ['thu', "Thu"], ['fri', "Fri"], ['sat', "Sat"], ['sun', "Sun"]];
 
 const contactFieldOptions = (ctx: ToolCtx): [string, string][] => {
   const t = tr('workflows');
@@ -695,27 +695,27 @@ export function GenericStepConfig({ step, set, ctx, part = 'all' }: { step: Tool
 
 /** German labels (message ids of the workflows catalog); shown through t(). */
 export const OPS_ALL: [string, string][] = [
-  ['has', 'hat / enthält'],
-  ['not_has', 'hat nicht'],
-  ['equals', 'ist gleich'],
-  ['not_equals', 'ist nicht'],
+  ['has', "has / contains"],
+  ['not_has', "does not have"],
+  ['equals', "equals"],
+  ['not_equals', "is not"],
   ['contains', 'enthält'],
-  ['starts_with', 'beginnt mit'],
-  ['ends_with', 'endet mit'],
-  ['in', 'ist eines von'],
-  ['not_in', 'ist keines von'],
-  ['empty', 'ist leer'],
-  ['not_empty', 'ist nicht leer'],
-  ['gt', 'größer als'],
+  ['starts_with', "starts with"],
+  ['ends_with', "ends with"],
+  ['in', "is one of"],
+  ['not_in', "is none of"],
+  ['empty', "is empty"],
+  ['not_empty', "is not empty"],
+  ['gt', "greater than"],
   ['gte', 'mindestens'],
-  ['lt', 'kleiner als'],
+  ['lt', "less than"],
   ['lte', 'höchstens'],
   ['between', 'zwischen'],
-  ['regex', 'passt auf Muster'],
-  ['date_before', 'Datum vor'],
-  ['date_after', 'Datum nach'],
+  ['regex', "matches pattern"],
+  ['date_before', "date before"],
+  ['date_after', "date after"],
 ];
-const OP_HINT: Record<string, string> = { between: '10, 20', in: 'a, b, c', not_in: 'a, b, c', date_before: 'now oder 2026-12-01', date_after: 'now oder 2026-12-01', regex: '^\\d{5}$' };
+const OP_HINT: Record<string, string> = { between: '10, 20', in: 'a, b, c', not_in: 'a, b, c', date_before: "now or 2026-12-01", date_after: "now or 2026-12-01", regex: '^\\d{5}$' };
 const BASE_FIELDS = ['tag', 'email', 'phone', 'first_name', 'last_name', 'company', 'city', 'source', 'dnd'];
 
 /** Conditions with all operators, a free field name (contact, custom field, `var.x`, `event.x`) and suggestions. */

@@ -14,7 +14,7 @@ import type { CategoryKey, GalleryTemplate } from './mk-gallery-kit.js';
 export const CATEGORIES: { key: CategoryKey; label: string; description: string }[] = [
   { key: 'newsletter', label: 'Newsletter', description: 'Regelmäßige Post an deine Liste' },
   { key: 'angebot', label: 'Angebot & Rabatt', description: 'Aktionen, Gutscheine, Sonderpreise' },
-  { key: 'willkommen', label: 'Willkommen', description: 'Der erste Eindruck nach der Anmeldung' },
+  { key: 'willkommen', label: "Welcome", description: 'Der erste Eindruck nach der Anmeldung' },
   { key: 'event', label: 'Event & Einladung', description: 'Einladungen, Erinnerungen, Danke-Mails' },
   { key: 'webinar', label: 'Webinar', description: 'Vom Einladen bis zum Nachfassen' },
   { key: 'kurs', label: 'Kurs & Training', description: 'Start, Zugang, Motivation, Zertifikat' },
@@ -22,7 +22,7 @@ export const CATEGORIES: { key: CategoryKey; label: string; description: string 
   { key: 'feiertage', label: 'Feiertage & Saison', description: 'Grüße, Öffnungszeiten, Aktionstage' },
   { key: 'b2b', label: 'B2B & Vertrieb', description: 'Ansprache, Fallstudie, Nachfassen' },
   { key: 'coach', label: 'Coach & Beratung', description: 'Kennenlernen, Impulse, Kundenstimmen' },
-  { key: 'handwerk', label: 'Handwerk & Dienstleistung', description: 'Termin, Angebot, Wartung, Bewertung' },
+  { key: 'handwerk', label: "Trades & services", description: 'Termin, Angebot, Wartung, Bewertung' },
   { key: 'ecommerce', label: 'E-Commerce', description: 'Bestellung, Warenkorb, Versand, Nachkauf' },
   { key: 'feedback', label: 'Feedback & Reaktivierung', description: 'Umfragen und Rückgewinnung' },
 ];
@@ -79,7 +79,7 @@ export const metaOf = (t: GalleryTemplate): TemplateMeta => ({ key: t.key, name:
 /** Merge fields for previews: a sample contact, the company, and the data a workflow trigger would bring. */
 export const sampleVars = (location: { name?: string; address?: string } = {}) => ({
   contact: { first_name: 'Max', last_name: 'Mustermann', name: 'Max Mustermann', full_name: 'Max Mustermann', email: 'max@example.com', company: 'Musterfirma GmbH' },
-  location: { name: location.name || 'Muster GmbH', address: location.address || 'Musterstraße 1, 12345 Musterstadt' },
+  location: { name: location.name || 'Muster GmbH', address: location.address || "1 Sample Street, Sampletown AB1 2CD" },
   event: { product_name: 'Online-Kurs', recovery_url: 'https://example.com/buy/online-kurs', invoice: { number: 'RE-2026-1001' } },
 });
 

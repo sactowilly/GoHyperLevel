@@ -132,8 +132,8 @@ export function gmailApi(fetcher: typeof fetch, token: TokenFn): MailApi {
       // Spam and Trash are never imported, so they are not offered.
       const folders: MailFolder[] = [
         { id: 'INBOX', name: 'Posteingang', kind: 'inbox', system: true },
-        { id: 'SENT', name: 'Gesendet', kind: 'sent', system: true },
-        { id: 'DRAFT', name: 'Entwürfe', kind: 'drafts', system: true },
+        { id: 'SENT', name: "Sent", kind: 'sent', system: true },
+        { id: 'DRAFT', name: "Drafts", kind: 'drafts', system: true },
         { id: '*', name: 'Alle E-Mails (außer Spam und Papierkorb)', kind: 'other', system: true },
       ];
       for (const l of labels) if (l.type === 'user') folders.push({ id: String(l.id), name: String(l.name), kind: 'other', system: false });

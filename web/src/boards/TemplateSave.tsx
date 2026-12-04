@@ -4,7 +4,7 @@ import { Icon } from '../icons';
 import { Check, Field, Input, Modal, Select, Spinner, Textarea, act, useLoad } from '../ui';
 import type { BoardFull, TemplateItem, TemplateReview } from './types';
 
-const CATEGORIES: [string, string][] = [['vertrieb', 'Vertrieb'], ['service', 'Service'], ['projekte', 'Projekte'], ['marketing', 'Marketing'], ['agentur', 'Agentur'], ['sonstiges', 'Sonstiges']];
+const CATEGORIES: [string, string][] = [['vertrieb', "Sales"], ['service', 'Service'], ['projekte', "Projects"], ['marketing', 'Marketing'], ['agentur', "Agency"], ['sonstiges', "Other"]];
 
 export function ReviewList({ review }: { review: TemplateReview }) {
   return (
@@ -33,25 +33,25 @@ export function TemplateSave({ board, admin, onClose, onDone }: { board: BoardFu
   const blocked = review?.verdict === 'fail' || (market && (!approve || (review?.verdict === 'warn' && !read)));
   return (
     <Modal
-      title="Als Vorlage speichern"
+      title="Save as template"
       onClose={onClose}
       footer={
         <>
           <button className="btn secondary" onClick={onClose}>
-            Abbrechen
+            Cancel
           </button>
           <button
             className="btn"
             disabled={!review || blocked || !name.trim()}
             onClick={async () => {
-              const r = await act(() => api.post<TemplateItem>('/api/board-templates', { board_id: board.id, name, description, category, scope, ...(market ? { approve: true, accept_warnings: read } : {}) }), market ? 'Im Marktplatz veröffentlicht' : 'Vorlage gespeichert');
+              const r = await act(() => api.post<TemplateItem>('/api/board-templates', { board_id: board.id, name, description, category, scope, ...(market ? { approve: true, accept_warnings: read } : {}) }), market ? 'Im Marktplatz veröffentlicht' : "Template saved");
               if (r) {
                 onDone(r);
                 onClose();
               }
             }}
           >
-            {market ? 'Veröffentlichen' : 'Speichern'}
+            {market ? "Publish" : "Save"}
           </button>
         </>
       }
@@ -60,24 +60,24 @@ export function TemplateSave({ board, admin, onClose, onDone }: { board: BoardFu
       <Field label="Name">
         <Input value={name} onChange={setName} maxLength={80} />
       </Field>
-      <Field label="Beschreibung">
+      <Field label="Description">
         <Textarea value={description} onChange={setDescription} maxLength={600} rows={3} placeholder="Wofür ist das Board gut?" />
       </Field>
-      <Field label="Kategorie">
+      <Field label="Category">
         <Select value={category} onChange={setCategory} options={CATEGORIES} />
       </Field>
       <div className="field">
         <span>Wer darf sie benutzen?</span>
         <div className="chips" role="radiogroup" aria-label="Wer darf sie benutzen?">
           <button type="button" role="radio" aria-checked={!market} className={`chip${!market ? ' on' : ''}`} onClick={() => setScope('location')}>
-            Nur dieser Sub-Account
+            This sub-account only
           </button>
           <button type="button" role="radio" aria-checked={market} className={`chip${market ? ' on' : ''}`} onClick={() => setScope('marketplace')} disabled={!admin} title={admin ? '' : 'Das dürfen nur Admins'}>
             Im Marktplatz veröffentlichen
           </button>
         </div>
       </div>
-      <h4 className="bd-h4">Prüfung</h4>
+      <h4 className="bd-h4">Check</h4>
       {loading && <Spinner />}
       {error && <p className="bd-error">{error}</p>}
       {review && <ReviewList review={review} />}

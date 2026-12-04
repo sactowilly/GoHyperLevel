@@ -232,7 +232,7 @@ class Parser {
     return n;
   }
   private enter() {
-    if (++this.depth + this.base > this.budget.limits.maxNesting) throw new ExprError('Zu tief verschachtelt', this.cur.pos);
+    if (++this.depth + this.base > this.budget.limits.maxNesting) throw new ExprError("Nested too deeply", this.cur.pos);
   }
   private leave() {
     this.depth--;
@@ -254,7 +254,7 @@ class Parser {
     if (!this.eat(v)) throw new ExprError(`„${v}“ erwartet, gefunden: ${this.describe()}`, this.cur.pos);
   }
   private describe() {
-    return this.cur.t === 'eof' ? 'Ende' : `„${this.cur.t === 'tpl' ? '`…`' : String(this.cur.v)}“`;
+    return this.cur.t === 'eof' ? "End" : `„${this.cur.t === 'tpl' ? '`…`' : String(this.cur.v)}“`;
   }
 
   /** The whole input must have been read. */
@@ -558,7 +558,7 @@ class Parser {
 }
 
 function parseExpression(src: string, budget: Budget, base: number): Node {
-  if (base > budget.limits.maxNesting) throw new ExprError('Zu tief verschachtelt');
+  if (base > budget.limits.maxNesting) throw new ExprError("Nested too deeply");
   const p = new Parser(tokenize(src, budget, base), budget, base);
   const e = p.expression();
   p.finish();
@@ -567,7 +567,7 @@ function parseExpression(src: string, budget: Budget, base: number): Node {
 
 export function parseProgram(source: string, limits: Partial<ExprLimits> = {}): Node[] {
   const l = { ...DEFAULT_LIMITS, ...limits };
-  if (typeof source !== 'string') throw new ExprError('Kein Text');
+  if (typeof source !== 'string') throw new ExprError("No text");
   if (source.length > l.maxSource) throw new ExprError(`Code zu lang (höchstens ${l.maxSource} Zeichen)`);
   const budget: Budget = { nodes: 0, limits: l };
   return new Parser(tokenize(source, budget, 0), budget, 0).program();
@@ -850,7 +850,7 @@ class Interpreter {
         case '*=':
           return num(cur) * num(value);
         case '/=':
-          if (num(value) === 0) throw new ExprError('Division durch 0', pos);
+          if (num(value) === 0) throw new ExprError("Division by 0", pos);
           return num(cur) / num(value);
         case '%=':
           return num(cur) % num(value);
@@ -936,10 +936,10 @@ class Interpreter {
           case '*':
             return num(a) * num(b);
           case '/':
-            if (num(b) === 0) throw new ExprError('Division durch 0', n.pos);
+            if (num(b) === 0) throw new ExprError("Division by 0", n.pos);
             return num(a) / num(b);
           case '%':
-            if (num(b) === 0) throw new ExprError('Division durch 0', n.pos);
+            if (num(b) === 0) throw new ExprError("Division by 0", n.pos);
             return num(a) % num(b);
           case '**': {
             const r = num(a) ** num(b);
@@ -1021,7 +1021,7 @@ def('trim', 'trim(text)', 'Leerzeichen am Rand entfernen', ([s]) => toStr(s).tri
 def('capitalize', 'capitalize(text)', 'Ersten Buchstaben groß', ([s]) => textOp('capitalize', s));
 def('title_case', 'title_case(text)', 'Jedes Wort groß', ([s]) => titleCase(toStr(s)));
 def('slug', 'slug(text)', 'URL-Kürzel', ([s]) => slugify(toStr(s)));
-def('len', 'len(text|liste)', 'Länge', ([v]) => (Array.isArray(v) ? v.length : isPlain(v) ? Object.keys(v).length : [...toStr(v)].length));
+def('len', 'len(text|liste)', "Length", ([v]) => (Array.isArray(v) ? v.length : isPlain(v) ? Object.keys(v).length : [...toStr(v)].length));
 def('replace', 'replace(text, suche, ersatz)', 'Ersetzt alle Treffer (ohne regulären Ausdruck)', ([s, a, b], rt) => rt.checkStr(textOp('replace', s, a, b) as string));
 def('substr', 'substr(text, start, länge?)', 'Teilstück', ([s, a, b]) => textOp('substring', s, a, b));
 def('split', 'split(text, trenner)', 'Text in Liste teilen', ([s, sep], rt) => rt.checkArr(textOp('split', s, sep) as string[]));
@@ -1046,9 +1046,9 @@ def('int', 'int(wert)', 'Ganzzahl (schneidet ab)', ([v]) => {
   const n = parseNumber(v);
   return Number.isNaN(n) ? null : Math.trunc(n);
 });
-def('abs', 'abs(zahl)', 'Betrag', ([v]) => Math.abs(num(v)));
+def('abs', 'abs(zahl)', "Amount", ([v]) => Math.abs(num(v)));
 def('floor', 'floor(zahl)', 'Abrunden', ([v]) => Math.floor(num(v)));
-def('ceil', 'ceil(zahl)', 'Aufrunden', ([v]) => Math.ceil(num(v)));
+def('ceil', 'ceil(zahl)', "Round up", ([v]) => Math.ceil(num(v)));
 def('round', 'round(zahl, stellen?)', 'Runden (kaufmännisch)', ([v, d]) => roundTo(num(v), d === undefined ? 0 : num(d)));
 def('min', 'min(a, b, …)', 'Kleinster Wert (auch aus einer Liste)', (args) => {
   const l = (args.length === 1 && Array.isArray(args[0]) ? args[0] : args).map(num).filter((x) => !Number.isNaN(x));
@@ -1058,7 +1058,7 @@ def('max', 'max(a, b, …)', 'Größter Wert (auch aus einer Liste)', (args) => 
   const l = (args.length === 1 && Array.isArray(args[0]) ? args[0] : args).map(num).filter((x) => !Number.isNaN(x));
   return l.length ? Math.max(...l) : null;
 });
-def('sum', 'sum(liste)', 'Summe', ([l]) => (Array.isArray(l) ? l.map(num).reduce((a, b) => a + b, 0) : 0));
+def('sum', 'sum(liste)', "Total", ([l]) => (Array.isArray(l) ? l.map(num).reduce((a, b) => a + b, 0) : 0));
 def('avg', 'avg(liste)', 'Durchschnitt', ([l]) => (Array.isArray(l) && l.length ? l.map(num).reduce((a, b) => a + b, 0) / l.length : null));
 def('pow', 'pow(basis, exponent)', 'Potenz', ([a, b]) => {
   const r = num(a) ** num(b);

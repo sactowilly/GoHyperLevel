@@ -36,12 +36,12 @@ export const videoStudioToolsModule: Module = {
     const dir = join(app.config.dataDir, 'video-studio', 'uploads');
     const vs = () => {
       const s = app.services.videoStudio;
-      if (!s) throw new HttpError(404, 'Video-Studio ist nicht installiert');
+      if (!s) throw new HttpError(404, "The video studio is not installed");
       return s;
     };
     const cfgOrFail = (): os.OsConfig => {
       const c = vs().config();
-      if (!c) throw new HttpError(409, 'Video-Studio ist noch nicht verbunden (Agentur → Integrationen → Einrichtung)');
+      if (!c) throw new HttpError(409, "The video studio is not connected yet (Agency → Integrations → Setup)");
       return c;
     };
     const call = <T = any>(method: string, path: string, opts: os.OsRequest = {}) => os.osJson<T>(vs().fetch(), cfgOrFail(), method, path, opts);
@@ -49,7 +49,7 @@ export const videoStudioToolsModule: Module = {
     const getTask = (taskId: string, loc: string) => parseJson(db.get('SELECT * FROM video_tasks WHERE id = ? AND location_id = ?', taskId, loc), ['input', 'result']);
     const taskOf = (ctx: Ctx, kind: string) => {
       const t = getTask(ctx.params.id, ctx.locationId);
-      if (!t || t.kind !== kind) throw notFound('Nicht gefunden');
+      if (!t || t.kind !== kind) throw notFound("Not found");
       return t;
     };
     const out = (t: any) => {
@@ -67,7 +67,7 @@ export const videoStudioToolsModule: Module = {
     /** Runs one long OpenShorts call for a task in the background; busy shows what is running. */
     const work = (taskId: string, what: string, fn: () => Promise<void>) => {
       const t = db.get('SELECT busy FROM video_tasks WHERE id = ?', taskId);
-      if (t?.busy) throw new HttpError(409, 'Läuft schon – bitte kurz warten');
+      if (t?.busy) throw new HttpError(409, "Already running; please wait a moment");
       db.run('UPDATE video_tasks SET busy = ?, error = NULL, updated_at = ? WHERE id = ?', what, now(), taskId);
       vs().bg(`task:${taskId}`, async () => {
         try {
@@ -82,8 +82,8 @@ export const videoStudioToolsModule: Module = {
     };
     const takeUpload = (loc: string, uploadId: string, taskId: string) => {
       const up = db.get('SELECT * FROM video_uploads WHERE id = ? AND location_id = ?', uploadId, loc);
-      if (!up) throw notFound('Upload nicht gefunden');
-      if (up.status !== 'complete') throw bad('Der Upload ist noch nicht vollständig oder schon verwendet');
+      if (!up) throw notFound("Upload not found");
+      if (up.status !== 'complete') throw bad("The upload is not complete yet or has already been used");
       db.run(`UPDATE video_uploads SET status = 'used', job_id = ?, updated_at = ? WHERE id = ?`, taskId, now(), up.id);
       return up;
     };
@@ -98,18 +98,18 @@ export const videoStudioToolsModule: Module = {
     });
     router.get('/api/video-studio/tasks/:id', 'location', (ctx) => {
       const t = getTask(ctx.params.id, ctx.locationId);
-      if (!t) throw notFound('Nicht gefunden');
+      if (!t) throw notFound("Not found");
       return out(t);
     });
     router.delete('/api/video-studio/tasks/:id', 'location', (ctx) => {
-      if (!db.run('DELETE FROM video_tasks WHERE id = ? AND location_id = ?', ctx.params.id, ctx.locationId).changes) throw notFound('Nicht gefunden');
+      if (!db.run('DELETE FROM video_tasks WHERE id = ? AND location_id = ?', ctx.params.id, ctx.locationId).changes) throw notFound("Not found");
       return { ok: true };
     });
 
     // --- YouTube-Studio --------------------------------------------------------------------------
     const needYoutube = () => {
       cfgOrFail();
-      if (!vs().features().youtube_studio) throw bad('Diese OpenShorts-Instanz hat kein YouTube-Studio');
+      if (!vs().features().youtube_studio) throw bad("This OpenShorts instance has no YouTube studio");
     };
     router.post('/api/video-studio/youtube', 'location', (ctx) => {
       needYoutube();
@@ -118,22 +118,22 @@ export const videoStudioToolsModule: Module = {
       let up: any = null;
       if (ctx.body.upload_id) up = takeUpload(ctx.locationId, String(ctx.body.upload_id), taskId);
       else {
-        url = str(ctx.body.url, 'Video-Link', { required: true, max: 2000 });
-        if (!/^https?:\/\/\S+$/i.test(url)) throw bad('Video-Link mit https:// angeben');
+        url = str(ctx.body.url, "Video link", { required: true, max: 2000 });
+        if (!/^https?:\/\/\S+$/i.test(url)) throw bad("Give the video link with https://");
       }
-      const title = str(ctx.body.title, 'Titel', { max: 200 }) || (up ? up.name : url.replace(/^https?:\/\/(www\.)?/, '').slice(0, 80));
+      const title = str(ctx.body.title, "Title", { max: 200 }) || (up ? up.name : url.replace(/^https?:\/\/(www\.)?/, '').slice(0, 80));
       db.insert('video_tasks', { id: taskId, location_id: ctx.locationId, kind: 'youtube', title, status: 'analyzing', input: { url: url || null, upload: up?.name ?? null }, result: {}, user_id: ctx.user?.id ?? null, created_at: now(), updated_at: now() });
       work(taskId, 'analyze', async () => {
         const form = new FormData();
         if (up) {
           const path = join(dir, up.file);
-          if (!existsSync(path)) throw bad('Die hochgeladene Datei ist nicht mehr da');
+          if (!existsSync(path)) throw bad("The uploaded file is no longer there");
           form.append('file', await openAsBlob(path, { type: 'application/octet-stream' }), up.name);
         } else form.append('url', url);
         const s = await call<any>('POST', '/api/thumbnail/upload', { form, timeoutMs: 3 * 3600_000 });
         if (up) rmSync(join(dir, up.file), { force: true });
         const sessionId = String(s?.session_id ?? '');
-        if (!/^[A-Za-z0-9-]{8,64}$/.test(sessionId)) throw new HttpError(502, 'OpenShorts hat keine Sitzung geliefert');
+        if (!/^[A-Za-z0-9-]{8,64}$/.test(sessionId)) throw new HttpError(502, "OpenShorts did not return a session");
         db.run('UPDATE video_tasks SET os_ref = ? WHERE id = ?', sessionId, taskId);
         const f2 = new FormData();
         f2.append('session_id', sessionId);
@@ -146,14 +146,14 @@ export const videoStudioToolsModule: Module = {
       return out(getTask(taskId, ctx.locationId));
     });
     const sessionOf = (t: any) => {
-      if (t.status !== 'ready' || !t.os_ref) throw bad('Die Analyse ist noch nicht fertig');
+      if (t.status !== 'ready' || !t.os_ref) throw bad("The analysis is not finished yet");
       return String(t.os_ref);
     };
     router.post('/api/video-studio/youtube/:id/titles', 'location', (ctx) => {
       needYoutube();
       const t = taskOf(ctx, 'youtube');
       const session_id = sessionOf(t);
-      const message = str(ctx.body.message, 'Wunsch', { required: true, max: 500 });
+      const message = str(ctx.body.message, "Request", { required: true, max: 500 });
       work(t.id, 'titles', async () => {
         const r = await call<any>('POST', '/api/thumbnail/titles', { json: { session_id, message }, timeoutMs: 5 * 60_000 });
         const cur = getTask(t.id, ctx.locationId)?.result ?? {};
@@ -165,7 +165,7 @@ export const videoStudioToolsModule: Module = {
       needYoutube();
       const t = taskOf(ctx, 'youtube');
       const session_id = sessionOf(t);
-      const title = str(ctx.body.title, 'Titel', { required: true, max: 300 });
+      const title = str(ctx.body.title, "Title", { required: true, max: 300 });
       work(t.id, 'description', async () => {
         const r = await call<any>('POST', '/api/thumbnail/describe', { json: { session_id, title }, timeoutMs: 10 * 60_000 });
         patchResult(t.id, { description: String(r?.description ?? '').slice(0, 5000), description_title: title });
@@ -174,11 +174,11 @@ export const videoStudioToolsModule: Module = {
     });
     router.post('/api/video-studio/youtube/:id/thumbnails', 'location', (ctx) => {
       needYoutube();
-      if (!vs().features().thumbnails) throw bad('Diese OpenShorts-Instanz erzeugt keine Thumbnails');
+      if (!vs().features().thumbnails) throw bad("This OpenShorts instance does not create thumbnails");
       const t = taskOf(ctx, 'youtube');
       const session_id = sessionOf(t);
-      const title = str(ctx.body.title, 'Titel', { required: true, max: 300 });
-      const prompt = str(ctx.body.prompt, 'Wunsch', { max: 500 });
+      const title = str(ctx.body.title, "Title", { required: true, max: 300 });
+      const prompt = str(ctx.body.prompt, "Request", { max: 500 });
       const count = Math.max(1, Math.min(4, Math.round(Number(ctx.body.count) || 3)));
       work(t.id, 'thumbnails', async () => {
         const form = new FormData();
@@ -189,7 +189,7 @@ export const videoStudioToolsModule: Module = {
         form.append('burn_text', 'true');
         const r = await call<any>('POST', '/api/thumbnail/generate', { form, timeoutMs: 20 * 60_000 });
         const list = (Array.isArray(r?.thumbnails) ? r.thumbnails : []).map((x: any) => ({ path: os.mediaPath(x?.url), text: String(x?.text ?? '').slice(0, 200), why: String(x?.why ?? '').slice(0, 300) })).filter((x: any) => x.path);
-        if (!list.length) throw new HttpError(502, 'OpenShorts hat keine Thumbnails geliefert (Gemini-Bildmodell verfügbar?)');
+        if (!list.length) throw new HttpError(502, "OpenShorts did not return thumbnails (Gemini image model available?)");
         patchResult(t.id, { thumbnails: list, thumbnail_title: title });
       });
       return out(getTask(t.id, ctx.locationId));
@@ -197,23 +197,23 @@ export const videoStudioToolsModule: Module = {
     router.get('/api/video-studio/youtube/:id/thumbnails/:n', 'location', async (ctx) => {
       const t = taskOf(ctx, 'youtube');
       const item = (t.result?.thumbnails ?? [])[Number(ctx.params.n)];
-      if (!item?.path) throw notFound('Thumbnail nicht gefunden');
+      if (!item?.path) throw notFound("Thumbnail not found");
       return vs().proxy(item.path, ctx, ctx.query.get('download') ? `thumbnail-${Number(ctx.params.n) + 1}.${item.path.split('.').pop()}` : undefined);
     });
 
     // --- AI Shorts (UGC) ----------------------------------------------------------------------------
     const needUgc = (forGenerate = false) => {
       const c = cfgOrFail();
-      if (!vs().features().ai_shorts) throw bad('Diese OpenShorts-Instanz hat keine KI-Shorts');
-      if (forGenerate && (!c.falKey || !c.elevenlabsKey)) throw bad('KI-Shorts brauchen fal.ai- und ElevenLabs-Schlüssel (Agentur → Integrationen → OpenShorts)');
+      if (!vs().features().ai_shorts) throw bad("This OpenShorts instance has no AI shorts");
+      if (forGenerate && (!c.falKey || !c.elevenlabsKey)) throw bad("AI shorts need fal.ai and ElevenLabs keys (Agency → Integrations → OpenShorts)");
       return c;
     };
     router.post('/api/video-studio/ugc', 'location', (ctx) => {
       needUgc();
-      const url = str(ctx.body.url, 'Produkt-Link', { max: 1000 });
-      const description = str(ctx.body.description, 'Beschreibung', { max: 3000 });
-      if (!url && !description) throw bad('Produkt-Link oder Beschreibung angeben');
-      if (url && !/^https?:\/\/\S+$/i.test(url)) throw bad('Produkt-Link mit https:// angeben');
+      const url = str(ctx.body.url, "Product link", { max: 1000 });
+      const description = str(ctx.body.description, "Description", { max: 3000 });
+      if (!url && !description) throw bad("Give a product link or description");
+      if (url && !/^https?:\/\/\S+$/i.test(url)) throw bad("Give the product link with https://");
       const language = ctx.body.language === 'es' ? 'es' : 'en';
       const style = STYLES.includes(ctx.body.style) ? ctx.body.style : 'ugc';
       const gender = ctx.body.actor_gender === 'male' ? 'male' : 'female';
@@ -223,7 +223,7 @@ export const videoStudioToolsModule: Module = {
       work(taskId, 'scripts', async () => {
         const r = await call<any>('POST', '/api/saasshorts/analyze', { json: { url: url || null, description: description || null, num_scripts: num, style, language, actor_gender: gender }, timeoutMs: 15 * 60_000 });
         const scripts = (Array.isArray(r?.scripts) ? r.scripts : []).slice(0, 3).filter((s: any) => s && typeof s === 'object');
-        if (!scripts.length) throw new HttpError(502, 'OpenShorts hat keine Skripte geliefert');
+        if (!scripts.length) throw new HttpError(502, "OpenShorts did not return scripts");
         patchResult(taskId, { product: String(r?.analysis?.product_name ?? '').slice(0, 120), scripts: JSON.parse(JSON.stringify(scripts).slice(0, 200_000)), jobs: [] });
         db.run(`UPDATE video_tasks SET status = 'ready', updated_at = ? WHERE id = ?`, now(), taskId);
       });
@@ -232,15 +232,15 @@ export const videoStudioToolsModule: Module = {
     router.post('/api/video-studio/ugc/:id/generate', 'location', async (ctx) => {
       needUgc(true);
       const t = taskOf(ctx, 'ugc');
-      if (t.status !== 'ready') throw bad('Die Skripte sind noch nicht fertig');
+      if (t.status !== 'ready') throw bad("The scripts are not ready yet");
       const script = (t.result?.scripts ?? [])[Number(ctx.body.script_index)];
-      if (!script) throw bad('Skript nicht gefunden');
+      if (!script) throw bad("Script not found");
       const mode = ctx.body.video_mode === 'premium' ? 'premium' : 'lowcost';
-      const voice = ctx.body.voice_id ? str(ctx.body.voice_id, 'Stimme', { max: 64 }) : undefined;
-      if (voice && !/^[\w-]+$/.test(voice)) throw bad('Stimme ungültig');
+      const voice = ctx.body.voice_id ? str(ctx.body.voice_id, "Voice", { max: 64 }) : undefined;
+      if (voice && !/^[\w-]+$/.test(voice)) throw bad("Invalid voice");
       const r = await call<any>('POST', '/api/saasshorts/generate', { json: { script, video_mode: mode, voice_id: voice, actor_description: script.actor_description ?? null, share_to_gallery: false }, fal: true, elevenlabs: true, timeoutMs: 60_000 });
       const osId = String(r?.job_id ?? '');
-      if (!/^[A-Za-z0-9-]{8,64}$/.test(osId)) throw new HttpError(502, 'OpenShorts hat keine Job-ID geliefert');
+      if (!/^[A-Za-z0-9-]{8,64}$/.test(osId)) throw new HttpError(502, "OpenShorts did not return a job ID");
       const job = vs().addUgcJob(ctx.locationId, { os_job_id: osId, title: String(script.title ?? t.title), user_id: ctx.user?.id ?? null });
       patchResult(t.id, { jobs: [...(t.result?.jobs ?? []), job.id] });
       return job;

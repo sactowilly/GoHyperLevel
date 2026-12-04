@@ -6,11 +6,11 @@ import { bad } from '../core/http.js';
  */
 
 export const FONTS: Record<string, { label: string; stack: string }> = {
-  system: { label: 'Systemschrift', stack: 'system-ui, -apple-system, "Segoe UI", Roboto, sans-serif' },
-  serif: { label: 'Serif (Buch)', stack: 'Georgia, "Times New Roman", "Noto Serif", serif' },
+  system: { label: "System font", stack: 'system-ui, -apple-system, "Segoe UI", Roboto, sans-serif' },
+  serif: { label: "Serif (book)", stack: 'Georgia, "Times New Roman", "Noto Serif", serif' },
   rounded: { label: 'Rund', stack: 'ui-rounded, "SF Pro Rounded", "Hiragino Maru Gothic ProN", "Nunito", system-ui, sans-serif' },
-  humanist: { label: 'Humanistisch', stack: 'Seravek, "Gill Sans Nova", Ubuntu, Calibri, "DejaVu Sans", sans-serif' },
-  mono: { label: 'Schreibmaschine', stack: 'ui-monospace, "SF Mono", "Cascadia Code", Menlo, Consolas, monospace' },
+  humanist: { label: "Humanist", stack: 'Seravek, "Gill Sans Nova", Ubuntu, Calibri, "DejaVu Sans", sans-serif' },
+  mono: { label: "Typewriter", stack: 'ui-monospace, "SF Mono", "Cascadia Code", Menlo, Consolas, monospace' },
 };
 
 export interface Theme {
@@ -33,48 +33,48 @@ export interface Theme {
 }
 
 export const PRESETS: Record<string, { label: string; theme: Omit<Theme, 'preset'> }> = {
-  standard: { label: 'Standard', theme: { font: 'system', color: '#2563eb', background: '#f9fafb', card: '#ffffff', text: '#111827', button_text: '', bg_image: '', bg_overlay: 0, radius: 12, align: 'left' } },
-  dunkel: { label: 'Dunkel', theme: { font: 'system', color: '#60a5fa', background: '#0b1020', card: '#111a2e', text: '#e5e7eb', button_text: '#0b1020', bg_image: '', bg_overlay: 0, radius: 12, align: 'left' } },
+  standard: { label: "Default", theme: { font: 'system', color: '#2563eb', background: '#f9fafb', card: '#ffffff', text: '#111827', button_text: '', bg_image: '', bg_overlay: 0, radius: 12, align: 'left' } },
+  dunkel: { label: "Dark", theme: { font: 'system', color: '#60a5fa', background: '#0b1020', card: '#111a2e', text: '#e5e7eb', button_text: '#0b1020', bg_image: '', bg_overlay: 0, radius: 12, align: 'left' } },
   minimal: { label: 'Minimal', theme: { font: 'serif', color: '#111827', background: '#ffffff', card: '#ffffff', text: '#111827', button_text: '#ffffff', bg_image: '', bg_overlay: 0, radius: 2, align: 'left' } },
   warm: { label: 'Warm', theme: { font: 'rounded', color: '#c2410c', background: '#fff7ed', card: '#fffbf5', text: '#431407', button_text: '#ffffff', bg_image: '', bg_overlay: 0, radius: 18, align: 'left' } },
-  ozean: { label: 'Ozean', theme: { font: 'humanist', color: '#0e7490', background: '#ecfeff', card: '#ffffff', text: '#083344', button_text: '#ffffff', bg_image: '', bg_overlay: 0, radius: 14, align: 'center' } },
-  wald: { label: 'Wald', theme: { font: 'humanist', color: '#166534', background: '#f0fdf4', card: '#ffffff', text: '#052e16', button_text: '#ffffff', bg_image: '', bg_overlay: 0, radius: 10, align: 'left' } },
-  pastell: { label: 'Pastell', theme: { font: 'rounded', color: '#7c3aed', background: '#faf5ff', card: '#ffffff', text: '#3b0764', button_text: '#ffffff', bg_image: '', bg_overlay: 0, radius: 22, align: 'center' } },
+  ozean: { label: "Ocean", theme: { font: 'humanist', color: '#0e7490', background: '#ecfeff', card: '#ffffff', text: '#083344', button_text: '#ffffff', bg_image: '', bg_overlay: 0, radius: 14, align: 'center' } },
+  wald: { label: "Forest", theme: { font: 'humanist', color: '#166534', background: '#f0fdf4', card: '#ffffff', text: '#052e16', button_text: '#ffffff', bg_image: '', bg_overlay: 0, radius: 10, align: 'left' } },
+  pastell: { label: "Pastel", theme: { font: 'rounded', color: '#7c3aed', background: '#faf5ff', card: '#ffffff', text: '#3b0764', button_text: '#ffffff', bg_image: '', bg_overlay: 0, radius: 22, align: 'center' } },
   elegant: { label: 'Elegant', theme: { font: 'serif', color: '#d4af37', background: '#14110f', card: '#1c1815', text: '#f5efe6', button_text: '#14110f', bg_image: '', bg_overlay: 0, radius: 4, align: 'center' } },
-  kontrast: { label: 'Hoher Kontrast', theme: { font: 'system', color: '#ffdd00', background: '#000000', card: '#000000', text: '#ffffff', button_text: '#000000', bg_image: '', bg_overlay: 0, radius: 6, align: 'left' } },
-  knallig: { label: 'Knallig', theme: { font: 'rounded', color: '#e11d48', background: '#fef9c3', card: '#ffffff', text: '#1f2937', button_text: '#ffffff', bg_image: '', bg_overlay: 0, radius: 24, align: 'center' } },
+  kontrast: { label: "High contrast", theme: { font: 'system', color: '#ffdd00', background: '#000000', card: '#000000', text: '#ffffff', button_text: '#000000', bg_image: '', bg_overlay: 0, radius: 6, align: 'left' } },
+  knallig: { label: "Vivid", theme: { font: 'rounded', color: '#e11d48', background: '#fef9c3', card: '#ffffff', text: '#1f2937', button_text: '#ffffff', bg_image: '', bg_overlay: 0, radius: 24, align: 'center' } },
 };
 
 const HEX = /^#[0-9a-f]{6}$/i;
 const hexOf = (v: unknown, fallback: string, what: string) => {
   const s = String(v ?? '').trim();
   if (!s) return fallback;
-  if (!HEX.test(s)) throw bad(`${what}: Farbe als #rrggbb`);
+  if (!HEX.test(s)) throw bad(`${what}: colour as #rrggbb`);
   return s.toLowerCase();
 };
 
 /** The theme from the editor (a preset and/or single changes) → a complete theme. Without a preset the standard one is the base. */
 export function cleanTheme(input: any, base?: Partial<Theme>): Theme {
   const presetKey = input?.preset !== undefined ? String(input.preset) : base?.preset ?? 'standard';
-  if (!PRESETS[presetKey]) throw bad('Unbekannte Vorlage für das Aussehen');
+  if (!PRESETS[presetKey]) throw bad("Unknown appearance template");
   // A different preset starts from that preset; the same one keeps what was changed on top of it.
   const switched = input?.preset !== undefined && input.preset !== base?.preset;
   const start: Omit<Theme, 'preset'> = { ...PRESETS[presetKey].theme, ...(switched ? {} : stripPreset(base ?? {})) };
   const v: Record<string, any> = { ...start, ...(input ?? {}) };
   const font = String(v.font ?? 'system');
-  if (!FONTS[font]) throw bad('Unbekannte Schriftart');
+  if (!FONTS[font]) throw bad("Unknown font");
   const image = String(v.bg_image ?? '').trim();
-  if (image && !/^(https:\/\/|\/)[^\s"'<>()\\]{1,500}$/i.test(image)) throw bad('Hintergrundbild: bitte eine https://-Adresse');
+  if (image && !/^(https:\/\/|\/)[^\s"'<>()\\]{1,500}$/i.test(image)) throw bad("Background image: please use an https:// address");
   const overlay = Math.round(Number(v.bg_overlay));
   const radius = Math.round(Number(v.radius));
   return {
     preset: presetKey,
     font,
-    color: hexOf(v.color, '#2563eb', 'Farbe'),
-    background: hexOf(v.background, '#f9fafb', 'Hintergrund'),
-    card: hexOf(v.card, '#ffffff', 'Karte'),
+    color: hexOf(v.color, '#2563eb', "Colour"),
+    background: hexOf(v.background, '#f9fafb', "Background"),
+    card: hexOf(v.card, '#ffffff', "Card"),
     text: hexOf(v.text, '#111827', 'Text'),
-    button_text: v.button_text ? hexOf(v.button_text, '', 'Button-Text') : '',
+    button_text: v.button_text ? hexOf(v.button_text, '', "Button text") : '',
     bg_image: image,
     bg_overlay: Number.isFinite(overlay) ? Math.min(Math.max(overlay, 0), 80) : 0,
     radius: Number.isFinite(radius) ? Math.min(Math.max(radius, 0), 28) : 12,

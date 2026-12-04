@@ -2,7 +2,7 @@ import { escapeHtml as h } from '../core/template.js';
 import type { PlanKey } from './cloud.js';
 
 /**
- * Cloud waitlist mode, the pure parts: when the mode is on, the texts of the waitlist form (German and English, shared by the
+ * Cloud waitlist mode, the pure parts: when the mode is on, the English texts of the waitlist form, shared by the
  * landing page, /cloud and /start), the check of a submission and the form's HTML. The module (modules/cloud-waitlist.ts) stores,
  * forwards, rate-limits and gates the signup routes; docs/cloud.md#waitlist-mode.
  *
@@ -79,7 +79,7 @@ export const WL_TEXT: Record<WlLang, WaitlistText> = {
     lead: 'Die gehostete {b} Cloud ist in Vorbereitung. Noch kann niemand ein Konto anlegen, Zahlungsdaten eingeben oder etwas bezahlen. Trag dich ein – wir melden uns, sobald sie startet.',
     selfLead: 'Du willst nicht warten? Selbst gehostet ist {b} schon heute kostenlos, mit allen Funktionen.',
     name: 'Name (optional)',
-    firstName: 'Vorname',
+    firstName: "First name",
     email: 'E-Mail',
     plan: 'Welcher Tarif interessiert dich? (optional)',
     planAny: 'Noch unsicher',
@@ -95,10 +95,10 @@ export const WL_TEXT: Record<WlLang, WaitlistText> = {
       email: 'Bitte gib eine gültige E-Mail-Adresse an.',
       consent: 'Bitte setz den Haken bei der Einwilligung – ohne ihn dürfen wir dich nicht benachrichtigen.',
       name: 'Bitte gib deinen Vornamen an.',
-      stale: 'Das ging zu schnell oder die Seite ist veraltet – bitte noch einmal absenden.',
+      stale: "That was too quick or the page is out of date; please submit it again.",
       rate: 'Zu viele Versuche von hier – bitte versuche es später noch einmal.',
       closed: 'Die Warteliste ist gerade nicht aktiv.',
-      error: 'Das hat nicht geklappt – bitte versuche es später noch einmal.',
+      error: "That did not work; please try again later.",
     },
     soon: 'Bald verfügbar',
     planned: 'voraussichtlich',
@@ -167,7 +167,7 @@ export function wlText(lang: WlLang, brand: string): WaitlistText {
   return fill(WL_TEXT[lang]) as WaitlistText;
 }
 
-export const wlLang = (v: unknown): WlLang => (v === 'en' ? 'en' : 'de');
+export const wlLang = (_v: unknown): WlLang => 'en';
 export const wlPlan = (v: unknown): WlPlan | '' => (WL_PLANS.includes(v as WlPlan) ? (v as WlPlan) : '');
 
 const EMAIL = /^[^@\s]+@[^@\s]+\.[^@\s]{2,}$/;
@@ -202,7 +202,7 @@ export function parseWaitlist(body: Record<string, unknown>, o: { needName?: boo
 export const isBot = (body: Record<string, unknown>) => !!String(body.website ?? '').trim() || !!String(body._hp ?? '').trim();
 
 /** Pages the form may send the visitor back to (no open redirect): the landing pages and the cloud pages. */
-export const WL_BACK = ['/', '/de', '/cloud', '/start'] as const;
+export const WL_BACK = ['/', '/cloud', '/start'] as const;
 export const safeBack = (v: unknown): string => (WL_BACK as readonly string[]).includes(String(v ?? '')) ? String(v) : '/';
 /** Where a form post lands afterwards: the page it came from, with the result, scrolled to the form. */
 export function backUrl(back: string, state: WlState, lang: WlLang): string {

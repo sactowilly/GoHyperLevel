@@ -38,7 +38,7 @@ export function registerVersionedEntities(app: App, undo: Journal) {
   const STATUS: Record<string, string> = { draft: 'Entwurf', active: 'aktiv', paused: 'pausiert' };
   const wfBase = tableEntity(app, {
     noun: 'Automation',
-    plural: 'Automationen',
+    plural: "Automations",
     area: 'workflows',
     table: 'workflows',
     title: (r) => String(r.name),
@@ -66,7 +66,7 @@ export function registerVersionedEntities(app: App, undo: Journal) {
       let t = target;
       if (t && !('steps' in t.row) && t.row._hash) {
         const ver = db.get<Row>('SELECT * FROM workflow_versions WHERE workflow_id = ? AND hash = ? ORDER BY version DESC LIMIT 1', t.id, t.row._hash as string);
-        if (!ver) throw new HttpError(409, 'Die frühere Fassung steckt nicht mehr im Versionsverlauf der Automation (er behält die letzten 50 Versionen)');
+        if (!ver) throw new HttpError(409, "The earlier version is no longer in the automation's version history (it keeps the last 50 versions)");
         t = { ...t, row: { ...t.row, trigger: ver.trigger, steps: ver.steps, settings: ver.settings } };
       }
       wfBase.restore(t, ctx, current);
@@ -82,11 +82,11 @@ export function registerVersionedEntities(app: App, undo: Journal) {
   // --- wiki ------------------------------------------------------------------------------------------------------------
   const wikiTable = !!db.get(`SELECT 1 AS x FROM sqlite_master WHERE type = 'table' AND name = 'wiki_pages'`);
   const wiki: UndoEntity = {
-    noun: 'Wiki-Seite',
-    plural: 'Wiki-Seiten',
+    noun: "Wiki page",
+    plural: "Wiki pages",
     area: 'wiki',
     volatile: ['updated_at', 'version', 'updated_by', 'updated_by_name', 'text', 'position', 'kb_version'],
-    fields: { title: F('Titel'), body: F('Inhalt', (v) => `${String(v ?? '').length.toLocaleString('de-DE')} Zeichen`), icon: F('Symbol'), trashed_at: F('Im Papierkorb seit', 'datetime') },
+    fields: { title: F("Title"), body: F('Inhalt', (v) => `${String(v ?? '').length.toLocaleString('de-DE')} Zeichen`), icon: F("Icon"), trashed_at: F('Im Papierkorb seit', 'datetime') },
     snapshot(id, ctx) {
       const row = db.get<Row>('SELECT id, location_id, space_id, parent_id, position, title, icon, body, trashed_at FROM wiki_pages WHERE id = ?' + (ctx?.locationId ? ' AND location_id = ?' : ''), id, ...(ctx?.locationId ? [ctx.locationId] : []));
       return row ? { v: 1, entity: 'wiki_pages', id, row: encodeRow(row) } : null;
@@ -99,7 +99,7 @@ export function registerVersionedEntities(app: App, undo: Journal) {
       try {
         loaded = loadPage(app, ctx, target.id, 'edit', { trashed: true });
       } catch (e) {
-        if (e instanceof HttpError && e.status === 404) throw new HttpError(410, 'Die Wiki-Seite wurde endgültig gelöscht');
+        if (e instanceof HttpError && e.status === 404) throw new HttpError(410, "The wiki page was deleted permanently");
         throw e;
       }
       const { page, space } = loaded;
@@ -119,15 +119,15 @@ export function registerVersionedEntities(app: App, undo: Journal) {
   // --- canvas -----------------------------------------------------------------------------------------------------------
   const boardVolatile = ['updated_at', 'seq', 'element_count', 'last_snapshot_at', 'updated_by'];
   const boardBase = tableEntity(app, {
-    noun: 'Canvas-Board',
-    plural: 'Canvas-Boards',
+    noun: "Canvas board",
+    plural: "Canvas boards",
     area: 'canvas',
     table: 'canvas_boards',
     title: (r) => String(r.name),
     contactCol: null,
     volatile: boardVolatile,
     keep: boardVolatile,
-    fields: { name: F('Name'), description: F('Beschreibung'), team_access: F('Team-Zugriff'), settings: F('Einstellungen', 'json'), _hash: F('Inhalt', () => 'Elemente geändert') },
+    fields: { name: F('Name'), description: F("Description"), team_access: F('Team-Zugriff'), settings: F("Settings", 'json'), _hash: F('Inhalt', () => 'Elemente geändert') },
   });
   const content = (id: string) => sha(db.all<{ id: string; version: number; deleted: number }>('SELECT id, version, deleted FROM canvas_elements WHERE board_id = ? ORDER BY id', id).map((e) => [e.id, e.version, e.deleted]));
   /** The board's elements are identified by their versions; "before" a change by an agent or key a snapshot of them is secured. */
@@ -140,7 +140,7 @@ export function registerVersionedEntities(app: App, undo: Journal) {
       if (mode === 'content' && m === 'before') {
         const board = db.get<BoardRow>('SELECT * FROM canvas_boards WHERE id = ?', id)!;
         const same = db.get<{ id: string }>('SELECT id FROM canvas_snapshots WHERE board_id = ? AND seq = ? ORDER BY created_at DESC LIMIT 1', id, board.seq);
-        const snapId = same?.id ?? (board.element_count || db.get('SELECT 1 AS x FROM canvas_elements WHERE board_id = ? LIMIT 1', id) ? createSnapshot(app, id, `Vor Änderung durch ${ctx ? canvasActor(app, ctx).name : 'Rückgängig'}`, true, ctx ? canvasActor(app, ctx) : ({ name: 'Rückgängig' } as any)).id : undefined);
+        const snapId = same?.id ?? (board.element_count || db.get('SELECT 1 AS x FROM canvas_elements WHERE board_id = ? LIMIT 1', id) ? createSnapshot(app, id, `Vor Änderung durch ${ctx ? canvasActor(app, ctx).name : "Undo"}`, true, ctx ? canvasActor(app, ctx) : ({ name: "Undo" } as any)).id : undefined);
         if (snapId) s.extra = { snapshot_id: snapId };
       }
       return s;
@@ -151,7 +151,7 @@ export function registerVersionedEntities(app: App, undo: Journal) {
       if (!target || !snapId) return;
       const board = db.get<BoardRow>('SELECT * FROM canvas_boards WHERE id = ? AND location_id = ?', target.id, ctx.locationId);
       if (!board) return;
-      if (!db.get('SELECT 1 AS x FROM canvas_snapshots WHERE id = ?', snapId)) throw new HttpError(409, 'Die gesicherte Fassung des Boards ist nicht mehr da (der Versionsverlauf behält die letzten 30 automatischen Sicherungen)');
+      if (!db.get('SELECT 1 AS x FROM canvas_snapshots WHERE id = ?', snapId)) throw new HttpError(409, "The saved version of the board is no longer there (the version history keeps the last 30 automatic backups)");
       restoreSnapshot(app, ctx, board, snapId);
     },
     verb: (b, a) => (!a ? 'gelöscht' : mode === 'content' ? 'bearbeitet' : undefined),

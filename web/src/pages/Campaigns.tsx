@@ -23,11 +23,11 @@ const { EmailGallery, GalleryPicker } = lazyPages(() => import('./EmailGallery')
 const { Deliverability } = lazyPages(() => import('./Deliverability'), 'Deliverability');
 
 // German labels (message ids of the campaigns catalog), shown through t()
-const STATUS: Record<string, [string, any]> = { draft: ['Entwurf', 'gray'], scheduled: ['geplant', 'yellow'], testing: ['A/B-Test läuft', 'purple'], sending: ['wird gesendet', 'blue'], sent: ['gesendet', 'green'] };
+const STATUS: Record<string, [string, any]> = { draft: ['Entwurf', 'gray'], scheduled: ['geplant', 'yellow'], testing: ["A/B test running", 'purple'], sending: ["sending", 'blue'], sent: ['gesendet', 'green'] };
 const CHANNEL: Record<string, string> = { email: 'E-Mail', sms: 'SMS', whatsapp: 'WhatsApp' };
 /** Recipient states of the sending loop: held = waits for the winner of an A/B test. */
-const RECIPIENT: Record<string, [string, any]> = { sent: ['gesendet', 'green'], failed: ['Fehler', 'red'], pending: ['ausstehend', 'gray'], sending: ['wird gesendet', 'blue'], held: ['wartet auf Gewinner', 'purple'], skipped: ['übersprungen', 'gray'] };
-const TABS: [string, string][] = [['campaigns', 'Kampagnen'], ['segments', 'Segmente'], ['gallery', 'Vorlagengalerie'], ['templates', 'Vorlagen'], ['deliverability', 'Zustellbarkeit'], ['links', 'Trigger-Links']];
+const RECIPIENT: Record<string, [string, any]> = { sent: ['gesendet', 'green'], failed: ["Error", 'red'], pending: ['ausstehend', 'gray'], sending: ["sending", 'blue'], held: ["waiting for the winner", 'purple'], skipped: ['übersprungen', 'gray'] };
+const TABS: [string, string][] = [['campaigns', "Campaigns"], ['segments', "Segments"], ['gallery', "Template gallery"], ['templates', "Templates"], ['deliverability', "Deliverability"], ['links', "Trigger links"]];
 
 function Templates() {
   const t = useT('campaigns');

@@ -47,7 +47,7 @@ export const DEFAULT_CMP: CmpSettings = {
   text: 'Wir verwenden Cookies und ähnliche Technologien. Manche sind technisch notwendig, andere helfen uns, die Seite zu verbessern (Statistik), Inhalte von Drittanbietern zu zeigen (z. B. Videos) oder Werbung zu messen. Du entscheidest – und kannst deine Wahl jederzeit ändern.',
   accept_all: 'Alle akzeptieren',
   reject_all: 'Nur notwendige',
-  customize: 'Einstellungen',
+  customize: "Settings",
   save: 'Auswahl speichern',
   policy_url: '',
   policy_label: 'Datenschutzerklärung',
@@ -407,7 +407,7 @@ export function bannerHtml(s: CmpSettings, choice: Choice, u: BannerUrls): strin
     const name = k === 'necessary' ? '' : ` name="pghl_${k === 'statistics' ? 's' : k === 'marketing' ? 'm' : 'e'}" value="1"`;
     return `<label class="pghl-cmp-cat"><input type="checkbox"${name}${on}><span><strong>${e(c.label)}</strong><small>${e(c.description)}</small></span></label>`;
   };
-  const links = [s.policy_url ? `<a class="pghl-cmp-link" href="${e(s.policy_url)}">${e(s.policy_label)}</a>` : '', s.imprint_url ? `<a class="pghl-cmp-link" href="${e(s.imprint_url)}">Impressum</a>` : ''].filter(Boolean).join(' · ');
+  const links = [s.policy_url ? `<a class="pghl-cmp-link" href="${e(s.policy_url)}">${e(s.policy_label)}</a>` : '', s.imprint_url ? `<a class="pghl-cmp-link" href="${e(s.imprint_url)}">Legal notice</a>` : ''].filter(Boolean).join(' · ');
   return `<div id="pghl-cmp" role="dialog" aria-modal="false" aria-labelledby="pghl-cmp-t" data-version="${s.version}">
 <h2 id="pghl-cmp-t">${e(s.title)}</h2>
 <p>${e(s.text)}</p>${links ? `<p>${links}</p>` : ''}
@@ -470,5 +470,5 @@ export function applyCmp(page: string, o: PageOptions): { html: string; blocked:
 /** The full preview page for the editor (no real actions, a made-up page behind the banner). */
 export function previewHtml(s: CmpSettings, choice: Choice): string {
   const u: BannerUrls = { action: () => '#', formAction: '#', hidden: [] };
-  return `<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Vorschau</title><style>body{margin:0;font-family:system-ui,sans-serif;background:#f9fafb;color:#111827}.demo{max-width:720px;margin:0 auto;padding:60px 20px}.demo h1{font-size:34px}.demo p{color:#6b7280;font-size:18px}</style></head><body><div class="demo"><h1>Deine Seite</h1><p>So sieht das Banner für Besucher aus. Die Buttons sind in der Vorschau ohne Funktion.</p><div class="pghl-cmp-ph" style="max-width:420px"><p>Dieser Inhalt von <strong>youtube-nocookie.com</strong> wird erst nach deiner Zustimmung geladen.</p><a class="pghl-cmp-btn" href="#">${escapeHtml(s.categories.external_media.label)} erlauben</a></div></div>${cmpCss(s)}${bannerHtml(s, choice, u)}</body></html>`;
+  return `<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Preview</title><style>body{margin:0;font-family:system-ui,sans-serif;background:#f9fafb;color:#111827}.demo{max-width:720px;margin:0 auto;padding:60px 20px}.demo h1{font-size:34px}.demo p{color:#6b7280;font-size:18px}</style></head><body><div class="demo"><h1>Deine Seite</h1><p>So sieht das Banner für Besucher aus. Die Buttons sind in der Vorschau ohne Funktion.</p><div class="pghl-cmp-ph" style="max-width:420px"><p>Dieser Inhalt von <strong>youtube-nocookie.com</strong> wird erst nach deiner Zustimmung geladen.</p><a class="pghl-cmp-btn" href="#">${escapeHtml(s.categories.external_media.label)} erlauben</a></div></div>${cmpCss(s)}${bannerHtml(s, choice, u)}</body></html>`;
 }

@@ -59,7 +59,7 @@ export const stabilityAdapter: Adapter = {
       const body = await form(ctx, fields);
       const r = await ctx.fetch(`${base}/v2beta/${m.path}`, { method: 'POST', headers: { ...headers, accept: 'image/*', 'content-type': body.contentType }, body: body.body, timeoutMs: 180_000, maxBytes: 30 * 1024 * 1024 });
       ensureOk(r, 'Stability AI');
-      if (/CONTENT_FILTERED/i.test(r.headers['finish-reason'] ?? '')) return { status: 'failed', error: 'Stability AI hat das Bild gefiltert (Inhaltsrichtlinien)' };
+      if (/CONTENT_FILTERED/i.test(r.headers['finish-reason'] ?? '')) return { status: 'failed', error: "Stability AI filtered the image (content policy)" };
       return { status: 'done', outputs: [{ data: r.body }], cost: m.credits ? { amount: m.credits, unit: 'Credits', estimated: true, note: 'laut Preisliste' } : undefined };
     }
     if (ctx.capability === 'audio_music') {

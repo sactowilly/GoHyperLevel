@@ -14,14 +14,14 @@ export type MandateKind = 'RCUR' | 'OOFF';
 export type MandateStatus = 'pending' | 'active' | 'suspended' | 'revoked' | 'expired' | 'used' | 'final';
 
 export const SCHEME_LABELS: Record<Scheme, string> = { CORE: 'Basislastschrift (CORE)', B2B: 'Firmenlastschrift (B2B)' };
-export const KIND_LABELS: Record<MandateKind, string> = { RCUR: 'Wiederkehrend', OOFF: 'Einmalig' };
+export const KIND_LABELS: Record<MandateKind, string> = { RCUR: "Recurring", OOFF: "One-off" };
 export const SEQ_LABELS: Record<SeqType, string> = { FRST: 'Erstlastschrift', RCUR: 'Folgelastschrift', OOFF: 'Einmallastschrift', FNAL: 'Letzte Lastschrift' };
 export const STATUS_LABELS: Record<MandateStatus, string> = {
   pending: 'Wartet auf Unterschrift',
-  active: 'Aktiv',
+  active: "Active",
   suspended: 'Gesperrt',
-  revoked: 'Widerrufen',
-  expired: 'Abgelaufen',
+  revoked: "Revoke",
+  expired: "Expired",
   used: 'Verbraucht (einmalig)',
   final: 'Beendet (letzte Lastschrift)',
 };
@@ -50,9 +50,9 @@ export interface IbanInfo {
 export function ibanInfo(raw: unknown): IbanInfo {
   const iban = normalizeIban(raw);
   const country = iban.slice(0, 2);
-  if (!iban) return { ok: false, iban, country, bicRequired: false, reason: 'IBAN fehlt' };
-  if (!checkIban(iban)) return { ok: false, iban, country, bicRequired: false, reason: 'Die IBAN ist ungültig (Prüfziffer oder Länge stimmt nicht)' };
-  if (!SEPA_COUNTRIES.has(country)) return { ok: false, iban, country, bicRequired: false, reason: `Konten aus ${country} nehmen nicht am SEPA-Lastschriftverfahren teil` };
+  if (!iban) return { ok: false, iban, country, bicRequired: false, reason: "IBAN is missing" };
+  if (!checkIban(iban)) return { ok: false, iban, country, bicRequired: false, reason: "The IBAN is not valid (check digits or length are wrong)" };
+  if (!SEPA_COUNTRIES.has(country)) return { ok: false, iban, country, bicRequired: false, reason: `Accounts from ${country} do not take part in SEPA direct debit` };
   return { ok: true, iban, country, bicRequired: NON_EEA.includes(country) };
 }
 
@@ -80,13 +80,13 @@ function mod97(s: string): number {
  */
 export function creditorIdCheck(raw: unknown): { valid: boolean; normalized: string; reason?: string } {
   const n = String(raw ?? '').replace(/\s+/g, '').toUpperCase();
-  if (!n) return { valid: false, normalized: n, reason: 'Die Gläubiger-ID fehlt' };
-  if (!/^[A-Z]{2}\d{2}[A-Z0-9]{3}[A-Z0-9]{1,28}$/.test(n)) return { valid: false, normalized: n, reason: 'Format: Länderkennung, 2 Prüfziffern, 3 Zeichen Geschäftsbereich, Kennung (z. B. DE98ZZZ09999999999)' };
+  if (!n) return { valid: false, normalized: n, reason: "The creditor ID is missing" };
+  if (!/^[A-Z]{2}\d{2}[A-Z0-9]{3}[A-Z0-9]{1,28}$/.test(n)) return { valid: false, normalized: n, reason: "Format: country code, 2 check digits, 3 characters business code, identifier (e.g. DE98ZZZ09999999999)" };
   const cc = n.slice(0, 2);
-  if (!SEPA_COUNTRIES.has(cc)) return { valid: false, normalized: n, reason: `${cc} nimmt nicht am SEPA-Verfahren teil` };
-  if (cc === 'DE' && !/^DE\d{2}[A-Z0-9]{3}\d{11}$/.test(n)) return { valid: false, normalized: n, reason: 'Deutsche Gläubiger-IDs haben 18 Stellen: DE, 2 Prüfziffern, 3 Zeichen, 11 Ziffern' };
+  if (!SEPA_COUNTRIES.has(cc)) return { valid: false, normalized: n, reason: `${cc} does not take part in SEPA` };
+  if (cc === 'DE' && !/^DE\d{2}[A-Z0-9]{3}\d{11}$/.test(n)) return { valid: false, normalized: n, reason: "German creditor IDs have 18 characters: DE, 2 check digits, 3 characters, 11 digits" };
   const expected = 98 - mod97(n.slice(7) + cc + '00');
-  if (expected !== Number(n.slice(2, 4))) return { valid: false, normalized: n, reason: `Die Prüfziffern der Gläubiger-ID stimmen nicht (erwartet ${String(expected).padStart(2, '0')})` };
+  if (expected !== Number(n.slice(2, 4))) return { valid: false, normalized: n, reason: `The creditor ID's check digits are wrong (expected ${String(expected).padStart(2, '0')})` };
   return { valid: true, normalized: n };
 }
 
@@ -95,10 +95,10 @@ export function creditorIdCheck(raw: unknown): { valid: boolean; normalized: str
 /** Mandatsreferenz: up to 35 characters of A–Z a–z 0–9 + ? / - : ( ) . , ' – no spaces, no leading "/", no "//". */
 export function refCheck(raw: unknown): { valid: boolean; ref: string; reason?: string } {
   const ref = String(raw ?? '').trim();
-  if (!ref) return { valid: false, ref, reason: 'Die Mandatsreferenz fehlt' };
-  if (ref.length > 35) return { valid: false, ref, reason: 'Die Mandatsreferenz hat höchstens 35 Zeichen' };
-  if (!/^[A-Za-z0-9+?/\-:().,']+$/.test(ref)) return { valid: false, ref, reason: "Mandatsreferenz: nur Buchstaben ohne Umlaute, Ziffern und + ? / - : ( ) . , ' – keine Leerzeichen" };
-  if (ref.startsWith('/') || ref.includes('//')) return { valid: false, ref, reason: 'Die Mandatsreferenz darf nicht mit „/“ beginnen und kein „//“ enthalten' };
+  if (!ref) return { valid: false, ref, reason: "The mandate reference is missing" };
+  if (ref.length > 35) return { valid: false, ref, reason: "The mandate reference has at most 35 characters" };
+  if (!/^[A-Za-z0-9+?/\-:().,']+$/.test(ref)) return { valid: false, ref, reason: "Mandate reference: only letters without accents, digits and + ? / - : ( ) . , ' (no spaces)" };
+  if (ref.startsWith('/') || ref.includes('//')) return { valid: false, ref, reason: "The mandate reference must not start with “/” or contain “//”" };
   return { valid: true, ref };
 }
 
@@ -200,31 +200,31 @@ export const isYmd = (v: unknown): v is string => typeof v === 'string' && /^\d{
 
 /** ISO reason codes of returns and rejects; `mandate` says what happens to the mandate (suspend = blocked until checked). */
 export const RETURN_CODES: Record<string, { label: string; mandate?: 'suspend' | 'revoke' }> = {
-  AM04: { label: 'Keine ausreichende Deckung' },
-  MD06: { label: 'Erstattung auf Wunsch des Zahlers (Widerspruch)' },
-  MS02: { label: 'Zahler hat widersprochen (ohne Angabe von Gründen)' },
-  MS03: { label: 'Grund nicht angegeben (Bank)' },
-  AC01: { label: 'IBAN fehlerhaft', mandate: 'suspend' },
-  AC04: { label: 'Konto erloschen', mandate: 'revoke' },
-  AC06: { label: 'Konto gesperrt', mandate: 'suspend' },
-  AC13: { label: 'Zahler ist Verbraucher (Firmenlastschrift nicht möglich)', mandate: 'suspend' },
-  AG01: { label: 'Lastschrift auf diesem Konto nicht erlaubt', mandate: 'suspend' },
-  AG02: { label: 'Ungültiger Zahlungsvorgang' },
-  AM05: { label: 'Doppelte Einreichung' },
-  BE05: { label: 'Gläubiger unbekannt (Gläubiger-ID prüfen)' },
-  MD01: { label: 'Kein gültiges Mandat', mandate: 'revoke' },
-  MD02: { label: 'Mandatsdaten fehlen oder sind fehlerhaft', mandate: 'suspend' },
-  MD07: { label: 'Zahler verstorben', mandate: 'revoke' },
-  RC01: { label: 'BIC fehlerhaft', mandate: 'suspend' },
-  RR01: { label: 'Regulatorische Gründe (Konto des Zahlers)' },
-  RR02: { label: 'Regulatorische Gründe (Name/Anschrift des Zahlers)' },
-  RR03: { label: 'Regulatorische Gründe (Name/Anschrift des Gläubigers)' },
-  RR04: { label: 'Regulatorische Gründe' },
-  SL01: { label: 'Besondere Dienstleistung der Bank (z. B. Lastschriftsperre)', mandate: 'suspend' },
-  CNOR: { label: 'Bank des Gläubigers nicht erreichbar' },
-  DNOR: { label: 'Bank des Zahlers nicht erreichbar' },
-  FF01: { label: 'Datei ungültig' },
-  FOCR: { label: 'Rückruf nach Stornoanfrage' },
+  AM04: { label: "Insufficient funds" },
+  MD06: { label: "Refund at the payer's request (objection)" },
+  MS02: { label: "Payer objected (no reason given)" },
+  MS03: { label: "Reason not given (bank)" },
+  AC01: { label: "IBAN incorrect", mandate: 'suspend' },
+  AC04: { label: "Account closed", mandate: 'revoke' },
+  AC06: { label: "Account blocked", mandate: 'suspend' },
+  AC13: { label: "Payer is a consumer (business direct debit not possible)", mandate: 'suspend' },
+  AG01: { label: "Direct debit not allowed on this account", mandate: 'suspend' },
+  AG02: { label: "Invalid transaction" },
+  AM05: { label: "Duplicate submission" },
+  BE05: { label: "Creditor unknown (check the creditor ID)" },
+  MD01: { label: "No valid mandate", mandate: 'revoke' },
+  MD02: { label: "Mandate data missing or incorrect", mandate: 'suspend' },
+  MD07: { label: "Payer deceased", mandate: 'revoke' },
+  RC01: { label: "BIC incorrect", mandate: 'suspend' },
+  RR01: { label: "Regulatory reasons (payer's account)" },
+  RR02: { label: "Regulatory reasons (payer's name/address)" },
+  RR03: { label: "Regulatory reasons (creditor's name/address)" },
+  RR04: { label: "Regulatory reasons" },
+  SL01: { label: "Special bank service (e.g. direct debit block)", mandate: 'suspend' },
+  CNOR: { label: "Creditor's bank not reachable" },
+  DNOR: { label: "Payer's bank not reachable" },
+  FF01: { label: "File invalid" },
+  FOCR: { label: "Recall after cancellation request" },
 };
 
 // --- mandate text -----------------------------------------------------------------------------------------------------------------
@@ -328,13 +328,13 @@ export const DEFAULT_SETTINGS: SepaSettings = {
 
 const int = (v: unknown, min: number, max: number, field: string): number => {
   const n = Number(v);
-  if (!Number.isFinite(n) || Math.round(n) !== n) throw new Error(`${field}: bitte eine ganze Zahl`);
-  if (n < min || n > max) throw new Error(`${field}: zwischen ${min} und ${max}`);
+  if (!Number.isFinite(n) || Math.round(n) !== n) throw new Error(`${field}: please give a whole number`);
+  if (n < min || n > max) throw new Error(`${field}: between ${min} and ${max}`);
   return n;
 };
 const text = (v: unknown, max: number, field: string): string => {
   const s = String(v ?? '').trim();
-  if (s.length > max) throw new Error(`${field} ist zu lang (höchstens ${max} Zeichen)`);
+  if (s.length > max) throw new Error(`${field} is too long (at most ${max} characters)`);
   return s;
 };
 
@@ -355,13 +355,13 @@ export function cleanSettings(patch: Record<string, any>, base: SepaSettings = D
     const raw = String(p.iban ?? '').trim();
     if (raw) {
       const i = ibanInfo(raw);
-      if (!i.ok) throw new Error(`Empfänger-Konto: ${i.reason}`);
+      if (!i.ok) throw new Error(`Recipient account: ${i.reason}`);
       s.iban = i.iban;
     } else s.iban = '';
   }
   if (p.bic !== undefined) {
     const raw = normalizeBic(p.bic);
-    if (raw && !checkBic(raw)) throw new Error('Die BIC ist ungültig (8 oder 11 Zeichen)');
+    if (raw && !checkBic(raw)) throw new Error("The BIC is invalid (8 or 11 characters)");
     s.bic = raw;
   }
   if (p.prenotify_days !== undefined) s.prenotify_days = int(p.prenotify_days, 1, 60, 'Vorlauf der Vorabankündigung (Tage)');
@@ -372,7 +372,7 @@ export function cleanSettings(patch: Record<string, any>, base: SepaSettings = D
   if (p.batch_booking !== undefined) s.batch_booking = !!p.batch_booking;
   if (p.capture_days !== undefined) s.capture_days = int(p.capture_days, 1, 365, 'Gültigkeit des Mandats-Links (Tage)');
   if (p.default_scheme !== undefined) {
-    if (!isScheme(p.default_scheme)) throw new Error('Lastschriftart: CORE oder B2B');
+    if (!isScheme(p.default_scheme)) throw new Error("Direct debit type: CORE or B2B");
     s.default_scheme = p.default_scheme;
   }
   if (p.return_fee_cents !== undefined) s.return_fee_cents = int(p.return_fee_cents, 0, 10_000, 'Rücklastschrift-Gebühr (Cent)');

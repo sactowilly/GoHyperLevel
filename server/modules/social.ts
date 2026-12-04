@@ -14,7 +14,7 @@ import { postiz, postizBase, type PostizConfig } from '../services/postiz.js';
 export const PROVIDERS: Record<string, { label: string; limit: number; settings: Record<string, any>; needsImage?: boolean }> = {
   x: { label: 'X (Twitter)', limit: 280, settings: { who_can_reply_post: 'everyone' } },
   linkedin: { label: 'LinkedIn', limit: 3000, settings: { post_as_images_carousel: false } },
-  'linkedin-page': { label: 'LinkedIn-Seite', limit: 3000, settings: { post_as_images_carousel: false } },
+  'linkedin-page': { label: "LinkedIn page", limit: 3000, settings: { post_as_images_carousel: false } },
   facebook: { label: 'Facebook', limit: 63206, settings: {} },
   instagram: { label: 'Instagram', limit: 2200, settings: { post_type: 'post', is_trial_reel: false, collaborators: [] }, needsImage: true },
   'instagram-standalone': { label: 'Instagram', limit: 2200, settings: { post_type: 'post', is_trial_reel: false, collaborators: [] }, needsImage: true },
@@ -22,7 +22,7 @@ export const PROVIDERS: Record<string, { label: string; limit: number; settings:
   bluesky: { label: 'Bluesky', limit: 300, settings: {} },
   mastodon: { label: 'Mastodon', limit: 500, settings: {} },
   telegram: { label: 'Telegram', limit: 4096, settings: {} },
-  gmb: { label: 'Google Unternehmensprofil', limit: 1500, settings: {} },
+  gmb: { label: "Google Business Profile", limit: 1500, settings: {} },
   nostr: { label: 'Nostr', limit: 10000, settings: {} },
   vk: { label: 'VK', limit: 10000, settings: {} },
 };
@@ -96,7 +96,7 @@ export const socialModule: Module = {
     };
     const cfgOrFail = () => {
       const c = postizConfig(app);
-      if (!c) throw new HttpError(409, 'Social Planner ist noch nicht verbunden (Agentur → Integrationen)');
+      if (!c) throw new HttpError(409, "The Social Planner is not connected yet (Agency → Integrations)");
       return c;
     };
 
@@ -143,27 +143,27 @@ export const socialModule: Module = {
       const cfg = cfgOrFail();
       const type = ['now', 'schedule', 'draft'].includes(input.type) ? input.type : 'schedule';
       const content = String(input.content ?? '').trim();
-      if (!content) throw bad('Text fehlt');
+      if (!content) throw bad("Text is missing");
       const mine = await channelsOf(locationId);
       const ids = [...new Set((input.integrationIds ?? []).map(String))];
-      if (!ids.length) throw bad('Mindestens einen Kanal wählen');
+      if (!ids.length) throw bad("Choose at least one channel");
       const video = !!input.video && !!input.mediaUrls?.length;
       const thread = (input.thread ?? []).map((t) => String(t ?? '').trim()).filter(Boolean).slice(0, 24);
       const chosen = ids.map((cid) => {
         const c = mine.find((m) => m.id === cid);
-        if (!c) throw bad('Kanal gehört nicht zu diesem Sub-Account');
-        if (video ? !c.video : !c.supported) throw bad(`${c.label}: bitte direkt in Postiz posten`);
-        if (c.disabled) throw bad(`${c.name} ist in Postiz deaktiviert`);
-        if (c.limit && content.length > c.limit) throw bad(`Zu lang für ${c.label}: ${content.length} von max. ${c.limit} Zeichen`);
+        if (!c) throw bad("The channel does not belong to this sub-account");
+        if (video ? !c.video : !c.supported) throw bad(`${c.label}: please post directly in Postiz`);
+        if (c.disabled) throw bad(`${c.name} is deactivated in Postiz`);
+        if (c.limit && content.length > c.limit) throw bad(`Too long for ${c.label}: ${content.length} of max. ${c.limit} characters`);
         const long = thread.findIndex((t) => c.limit && t.length > c.limit);
-        if (long >= 0) throw bad(`Teil ${long + 2} ist zu lang für ${c.label} (max. ${c.limit} Zeichen)`);
+        if (long >= 0) throw bad(`Part ${long + 2} is too long for ${c.label} (max. ${c.limit} characters)`);
         return c;
       });
       let date = new Date().toISOString();
       if (type === 'schedule') {
         const d = new Date(String(input.date ?? ''));
-        if (Number.isNaN(d.getTime())) throw bad('Zeitpunkt fehlt');
-        if (d.getTime() < Date.now() + 60_000) throw bad('Der Zeitpunkt liegt in der Vergangenheit');
+        if (Number.isNaN(d.getTime())) throw bad("Time is missing");
+        if (d.getTime() < Date.now() + 60_000) throw bad("The time is in the past");
         date = d.toISOString();
       } else if (type === 'draft' && input.date) {
         const d = new Date(String(input.date));
@@ -172,11 +172,11 @@ export const socialModule: Module = {
       // Images: only this sub-account's own uploads, handed to Postiz by URL.
       const uploads = (input.uploadIds ?? []).slice(0, 4).map((u) => {
         const row = db.get(`SELECT * FROM uploads WHERE id = ? AND location_id = ? AND mime LIKE 'image/%'`, String(u), locationId);
-        if (!row) throw bad('Bild nicht gefunden');
+        if (!row) throw bad("Image not found");
         return `${app.baseUrl()}/uploads/${row.file}`;
       });
       if (input.mediaUrls?.length) uploads.push(...input.mediaUrls.slice(0, 4));
-      for (const c of chosen) if (PROVIDERS[c.identifier]?.needsImage && !uploads.length) throw bad(`${c.label} braucht ein Bild`);
+      for (const c of chosen) if (PROVIDERS[c.identifier]?.needsImage && !uploads.length) throw bad(`${c.label} needs an image`);
       const title = String(input.title ?? '').trim().slice(0, 100) || content.slice(0, 100);
       const media: { id: string; path: string }[] = [];
       for (const url of uploads) {
@@ -249,14 +249,14 @@ export const socialModule: Module = {
       const cur = row ? JSON.parse(row.value) : {};
       const next = { ...cur };
       if (ctx.body.url !== undefined) {
-        const url = postizBase(str(ctx.body.url, 'Adresse', { max: 300 }));
-        if (url && !/^https:\/\/[^/\s]+/.test(url)) throw bad('Adresse mit https:// angeben');
+        const url = postizBase(str(ctx.body.url, "Address", { max: 300 }));
+        if (url && !/^https:\/\/[^/\s]+/.test(url)) throw bad("Give an address starting with https://");
         next.url = url;
       }
       if (ctx.body.api_key) next.api_key = str(ctx.body.api_key, 'API-Schlüssel', { max: 300 });
       if (next.url && next.api_key) {
         const ok = await postiz<any>({ url: next.url, api_key: next.api_key }, 'GET', '/is-connected');
-        if (!ok?.connected) throw bad('Postiz meldet: Schlüssel nicht verbunden');
+        if (!ok?.connected) throw bad("Postiz reports: key not connected");
       }
       db.run('INSERT INTO agency_settings (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value', 'postiz', JSON.stringify(next));
       cache.clear();
@@ -265,7 +265,7 @@ export const socialModule: Module = {
     router.put('/api/agency/social/channels/:id', 'admin', (ctx) => {
       // location_ids replaces the whole list; location_id (single) stays supported.
       const ids: string[] = Array.isArray(ctx.body.location_ids) ? ctx.body.location_ids.map(String) : ctx.body.location_id ? [String(ctx.body.location_id)] : [];
-      for (const l of ids) if (!app.location(l)) throw notFound('Sub-Account nicht gefunden');
+      for (const l of ids) if (!app.location(l)) throw notFound("Sub-account not found");
       db.run('DELETE FROM social_channels WHERE integration_id = ?', ctx.params.id);
       for (const l of new Set(ids)) db.run('INSERT INTO social_channels (integration_id, location_id, assigned_at) VALUES (?, ?, ?)', ctx.params.id, l, now());
       return { ok: true, location_ids: [...new Set(ids)] };
@@ -287,8 +287,8 @@ export const socialModule: Module = {
     router.get('/api/social/posts', 'location', async (ctx) => {
       const from = new Date(ctx.query.get('from') || Date.now() - 7 * 864e5);
       const to = new Date(ctx.query.get('to') || Date.now() + 35 * 864e5);
-      if (Number.isNaN(from.getTime()) || Number.isNaN(to.getTime()) || to <= from) throw bad('Zeitraum ungültig');
-      if (to.getTime() - from.getTime() > 93 * 864e5) throw bad('Höchstens drei Monate auf einmal');
+      if (Number.isNaN(from.getTime()) || Number.isNaN(to.getTime()) || to <= from) throw bad("Invalid period");
+      if (to.getTime() - from.getTime() > 93 * 864e5) throw bad("At most three months at once");
       const mine = new Set((await channelsOf(ctx.locationId)).map((c) => c.id));
       const posts = await postsBetween(from.toISOString(), to.toISOString(), ctx.query.get('refresh') === '1');
       return posts
@@ -309,19 +309,19 @@ export const socialModule: Module = {
     router.delete('/api/social/posts/:id', 'location', async (ctx) => {
       const cfg = cfgOrFail();
       const at = new Date(ctx.query.get('date') || '');
-      if (Number.isNaN(at.getTime())) throw bad('Datum des Posts fehlt');
+      if (Number.isNaN(at.getTime())) throw bad("The post's date is missing");
       const mine = new Set((await channelsOf(ctx.locationId)).map((c) => c.id));
       const posts = await postsBetween(new Date(at.getTime() - 2 * 864e5).toISOString(), new Date(at.getTime() + 2 * 864e5).toISOString(), true);
       const p = posts.find((x) => x.id === ctx.params.id);
-      if (!p || !mine.has(p.integration?.id)) throw notFound('Post nicht gefunden');
-      if (p.state === 'PUBLISHED') throw bad('Schon veröffentlicht – bitte direkt auf der Plattform löschen');
+      if (!p || !mine.has(p.integration?.id)) throw notFound("Post not found");
+      if (p.state === 'PUBLISHED') throw bad("Already published; please delete it directly on the platform");
       await postiz(cfg, 'DELETE', `/posts/${encodeURIComponent(p.id)}`);
       dropCache('posts:');
       return { ok: true };
     });
     router.get('/api/social/analytics/:integration', 'location', async (ctx) => {
       const cfg = cfgOrFail();
-      if (!(await channelsOf(ctx.locationId)).some((c) => c.id === ctx.params.integration)) throw notFound('Kanal nicht gefunden');
+      if (!(await channelsOf(ctx.locationId)).some((c) => c.id === ctx.params.integration)) throw notFound("Channel not found");
       const days = [7, 30, 90].includes(Number(ctx.query.get('days'))) ? Number(ctx.query.get('days')) : 30;
       return cached(`analytics:${ctx.params.integration}:${days}`, TTL.analytics, () => postiz(cfg, 'GET', `/analytics/${encodeURIComponent(ctx.params.integration)}?date=${days}`));
     });
@@ -329,10 +329,10 @@ export const socialModule: Module = {
     // assigned to this sub-account automatically (see allChannels).
     router.post('/api/social/connect/:provider', 'location', async (ctx) => {
       const cfg = cfgOrFail();
-      if (!CONNECTABLE.includes(ctx.params.provider)) throw bad('Diese Plattform lässt sich hier nicht verbinden');
+      if (!CONNECTABLE.includes(ctx.params.provider)) throw bad("This platform cannot be connected here");
       const known = (await allChannels(true)).map((i) => i.id);
       const r = await postiz<any>(cfg, 'GET', `/social/${encodeURIComponent(ctx.params.provider)}`);
-      if (!r?.url) throw new HttpError(502, 'Postiz hat keinen Login-Link geliefert');
+      if (!r?.url) throw new HttpError(502, "Postiz did not return a sign-in link");
       db.insert('social_connects', { id: id(), location_id: ctx.locationId, provider: ctx.params.provider, known, created_at: now() });
       return { url: r.url };
     });

@@ -198,7 +198,7 @@ export const consentBannerModule: Module = {
 
     // --- admin API ---------------------------------------------------------------------------------------------------------------
     const writable = (ctx: Ctx) => {
-      if (ctx.scope === 'read') throw new HttpError(403, 'Dieser Schlüssel darf nur lesen');
+      if (ctx.scope === 'read') throw new HttpError(403, "This key is read-only");
     };
     router.get('/api/cmp/settings', 'location', (ctx) => ({ settings: settingsOf(ctx.locationId), defaults: DEFAULT_CMP, reopen_link: '<a href="#cookie-settings">Cookie-Einstellungen</a>' }));
     router.put('/api/cmp/settings', 'location', (ctx) => {

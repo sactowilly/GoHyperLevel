@@ -89,7 +89,7 @@ describe('generate → review → draft agent', () => {
     expect(out).toMatchObject({ config: { name: 'Lead-Prüfer', mode: 'ask' }, applied: null });
     // the agent never changes agent configurations (agent-safety AGENT_FORBIDDEN) – the person saves the draft
     queue = [JSON.stringify({ ...AGENT, name: 'Lead-Prüfer', schedule: null })];
-    await expect(t.app.services.agent.runTool({ user: me, locationId: t.api.location, name: 'ghl_agent_generate', args: { prompt: 'Ein Agent, der neue Leads prüft und Aufgaben anlegt.', apply: true }, allow: 'write' })).rejects.toThrow(/Das darf der KI-Agent nicht/);
+    await expect(t.app.services.agent.runTool({ user: me, locationId: t.api.location, name: 'ghl_agent_generate', args: { prompt: 'Ein Agent, der neue Leads prüft und Aufgaben anlegt.', apply: true }, allow: 'write' })).rejects.toThrow(/The AI agent may not do this/i);
     expect((await t.api.get('/api/agents')).data.map((a: any) => a.name)).not.toContain('Lead-Prüfer');
     const run = t.app.db.get<{ id: string }>(`SELECT id FROM agent_ai_runs WHERE status = 'ok' ORDER BY created_at DESC LIMIT 1`)!;
     expect((await t.api.post(`/api/agent-ai/runs/${run.id}/apply`, {})).data).toMatchObject({ name: 'Lead-Prüfer', draft: true });

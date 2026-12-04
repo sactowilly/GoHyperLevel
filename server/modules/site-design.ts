@@ -35,7 +35,7 @@ export const siteDesignModule: Module = {
   register(app: App) {
     const { db, router } = app;
     const writable = (ctx: Ctx) => {
-      if (ctx.scope === 'read') throw new HttpError(403, 'Dieser Schlüssel darf nur lesen');
+      if (ctx.scope === 'read') throw new HttpError(403, "This key is read-only");
     };
     const getComp = (loc: string, cid: string) => parseJson(db.get('SELECT * FROM site_components WHERE id = ? AND location_id = ?', cid, loc), ['blocks']);
 
@@ -71,7 +71,7 @@ export const siteDesignModule: Module = {
     // --- design ----------------------------------------------------------------------------------------------------------------
     router.get('/api/funnels/:id/design', 'location', (ctx) => {
       const f = parseJson(db.get('SELECT * FROM funnels WHERE id = ? AND location_id = ?', ctx.params.id, ctx.locationId), ['settings']);
-      if (!f) throw notFound('Website nicht gefunden');
+      if (!f) throw notFound("Website not found");
       const tokens = tokensOf(f.settings);
       return {
         tokens,
@@ -100,28 +100,28 @@ export const siteDesignModule: Module = {
       writable(ctx);
       const name = str(ctx.body?.name, 'Name', { required: true, max: 80 });
       const blocks = cleanBlocks(ctx.body?.blocks);
-      if (!blocks.length) throw bad('Eine Komponente braucht mindestens einen Block');
-      if (db.get<{ n: number }>('SELECT COUNT(*) AS n FROM site_components WHERE location_id = ?', ctx.locationId)!.n >= 200) throw bad('Höchstens 200 Komponenten');
+      if (!blocks.length) throw bad("A component needs at least one block");
+      if (db.get<{ n: number }>('SELECT COUNT(*) AS n FROM site_components WHERE location_id = ?', ctx.locationId)!.n >= 200) throw bad("At most 200 components");
       const row = { id: id(), location_id: ctx.locationId, name, blocks: refresh(blocks), created_at: now(), updated_at: now() };
       db.insert('site_components', row);
       return out(row);
     });
     router.get('/api/site-components/:id', 'location', (ctx) => {
       const c = getComp(ctx.locationId, ctx.params.id);
-      if (!c) throw notFound('Komponente nicht gefunden');
+      if (!c) throw notFound("Component not found");
       return { ...out(c), used_on: usage(ctx.locationId, c.id) };
     });
     router.patch('/api/site-components/:id', 'location', (ctx) => {
       writable(ctx);
       const c = getComp(ctx.locationId, ctx.params.id);
-      if (!c) throw notFound('Komponente nicht gefunden');
+      if (!c) throw notFound("Component not found");
       const patch: Record<string, any> = { updated_at: now() };
       if (ctx.body?.name !== undefined) patch.name = str(ctx.body.name, 'Name', { required: true, max: 80 });
       if (ctx.body?.blocks !== undefined) {
         const blocks = cleanBlocks(ctx.body.blocks);
-        if (!blocks.length) throw bad('Eine Komponente braucht mindestens einen Block');
+        if (!blocks.length) throw bad("A component needs at least one block");
         // A component must not contain itself, directly or through another component.
-        if (reaches(ctx.locationId, blocks, c.id)) throw bad('Eine Komponente kann sich nicht selbst enthalten');
+        if (reaches(ctx.locationId, blocks, c.id)) throw bad("A component cannot contain itself");
         patch.blocks = blocks;
       }
       db.update('site_components', c.id, patch);
@@ -133,7 +133,7 @@ export const siteDesignModule: Module = {
     router.delete('/api/site-components/:id', 'location', (ctx) => {
       writable(ctx);
       const c = getComp(ctx.locationId, ctx.params.id);
-      if (!c) throw notFound('Komponente nicht gefunden');
+      if (!c) throw notFound("Component not found");
       let detached = 0;
       db.tx(() => {
         for (const u of usage(ctx.locationId, c.id)) {

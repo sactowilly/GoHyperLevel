@@ -173,7 +173,7 @@ describe('recycling helpers', () => {
     expect(rc.cleanContent('instagram', { caption: ' Hi ', hashtags: ['malerei', '#diy', 'kaputt!', 'diy'] })).toEqual({ caption: 'Hi', hashtags: ['#malerei', '#diy'] });
     expect(rc.cleanContent('x_thread', { tweets: ['a'.repeat(400), '', 'b'] }).tweets.map((x: string) => x.length)).toEqual([280, 1]);
     expect(rc.cleanContent('youtube', { titles: ['T'], chapters: [{ time: '0:00', title: 'A' }, { time: 'x', title: 'B' }] }).chapters).toEqual([{ time: '0:00', title: 'A' }]);
-    expect(() => rc.assertUsable('blog', rc.cleanContent('blog', { title: 'x' }))).toThrow(/Text fehlt/);
+    expect(() => rc.assertUsable('blog', rc.cleanContent('blog', { title: 'x' }))).toThrow(/Text is missing/i);
     expect(rc.youtubeDescription({ intro: 'Intro', chapters: [{ time: '00:00', title: 'Start' }], hashtags: ['#a'] })).toBe('Intro\n\nKapitel:\n00:00 Start\n\n#a');
   });
 
@@ -519,7 +519,7 @@ describe('autopilot', () => {
   it('validates the settings', async () => {
     const empty = (await t.api.get('/api/video-studio/autopilot')).data;
     expect(empty.settings).toMatchObject({ enabled: false, mode: 'approve', top_n: 3, times: ['10:00'] });
-    expect((await t.api.put('/api/video-studio/autopilot', { enabled: true })).data.error).toMatch(/Quelle/);
+    expect((await t.api.put('/api/video-studio/autopilot', { enabled: true })).data.error).toMatch(/Source/i);
     expect((await t.api.put('/api/video-studio/autopilot', { feeds: [{ type: 'youtube', url: 'https://www.youtube.com/@malerei' }] })).data.error).toMatch(/Kanal-ID/);
     expect((await t.api.put('/api/video-studio/autopilot', { feeds: [{ type: 'podcast', url: 'http://feed.test/rss' }] })).data.error).toMatch(/https/);
     expect((await t.api.put('/api/video-studio/autopilot', { times: ['25:00'] })).data.error).toMatch(/HH:MM/);

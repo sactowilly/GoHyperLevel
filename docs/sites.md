@@ -1,5 +1,3 @@
-**English** · [Deutsch](sites.de.md)
-
 # Website builder: editor, templates, content, accessibility & analytics
 
 Funnels and websites (*Funnels & websites* in the menu) consist of pages assembled from **sections, columns and blocks**. This chapter describes the editor, the design settings, the 23 templates, collections (CMS), redirects, search and languages, image optimization, the accessibility check (BFSG) and the analytics per funnel step. Domains, blog, A/B tests, order bumps and purchase links are covered in the [README](../README.md) and in [docs/stripe.md](stripe.md); the legal texts in [docs/consent.md](consent.md).

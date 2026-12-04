@@ -2,9 +2,9 @@
 
 /** German labels (message ids of the core catalog), shown through t(). */
 export const QR_SIZES: [string, string][] = [
-  ['256', 'Klein (256 px)'],
-  ['512', 'Mittel (512 px)'],
-  ['1024', 'Groß (1024 px)'],
+  ['256', "Small (256 px)"],
+  ['512', "Medium (512 px)"],
+  ['1024', "Large (1024 px)"],
   ['2048', 'Poster (2048 px)'],
 ];
 

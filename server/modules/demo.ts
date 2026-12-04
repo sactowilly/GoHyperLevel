@@ -58,7 +58,7 @@ export const DEMO_OUTSIDE_NOTE = 'Diese Seite gehört zur öffentlichen HyperLev
 const demoOutsideHtml = () =>
   `<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex, nofollow"><title>HyperLevel Demo</title></head>` +
   `<body style="margin:0;min-height:100vh;display:grid;place-items:center;font:16px/1.5 system-ui,sans-serif;background:#f6f7f9;color:#1d2433">` +
-  `<main style="max-width:32rem;padding:2rem;text-align:center"><p>${DEMO_OUTSIDE_NOTE}</p><p><a href="/demo" style="color:#2563eb">Demo öffnen</a></p></main></body></html>`;
+  `<main style="max-width:32rem;padding:2rem;text-align:center"><p>${DEMO_OUTSIDE_NOTE}</p><p><a href="/demo" style="color:#2563eb">Open demo</a></p></main></body></html>`;
 const demoNoteHtml = () =>
   `<div role="note" data-pghl-demo style="position:relative;z-index:2147483647;margin:0;padding:8px 14px;background:#fff7d6;color:#3d2e00;border-bottom:1px solid #e9d27a;font:600 14px/1.4 system-ui,sans-serif;text-align:center">${DEMO_PAGE_NOTE}</div>`;
 
@@ -227,7 +227,7 @@ export const demoModule: Module = {
 
     // One click "Demo öffnen" (no password typing, no account lockout by strangers' wrong guesses).
     app.router.post('/api/demo/login', 'public', (ctx) => {
-      if (!enter(ctx)) throw new HttpError(503, 'Die Demo wird gerade vorbereitet – bitte in ein paar Sekunden noch einmal.');
+      if (!enter(ctx)) throw new HttpError(503, "The demo is being prepared; please try again in a few seconds.");
       return { ok: true };
     });
 

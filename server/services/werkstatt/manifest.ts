@@ -43,7 +43,7 @@ export const CATEGORIES: [key: string, label: string][] = [
   ['ki', 'KI & Zusammenfassungen'],
   ['service', 'Kundenservice'],
   ['marketing', 'Marketing'],
-  ['sonstiges', 'Sonstiges'],
+  ['sonstiges', "Other"],
 ];
 export const CATEGORY_KEYS = CATEGORIES.map(([k]) => k);
 

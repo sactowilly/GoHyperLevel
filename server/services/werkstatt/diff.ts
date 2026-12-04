@@ -52,7 +52,7 @@ export function lineDiff(a: string, b: string): { added: number; removed: number
 }
 
 const entryNames = (m: Manifest): string[] => [
-  ...(m.entries.page ? ['Seite'] : []),
+  ...(m.entries.page ? ["Page"] : []),
   ...(m.entries.panels ?? []).map((p) => `Panel „${p.title}“`),
   ...(m.entries.widgets ?? []).map((w) => `Widget „${w.title}“`),
   ...(m.entries.actions ?? []).map((a) => `Workflow-Aktion „${a.label}“`),

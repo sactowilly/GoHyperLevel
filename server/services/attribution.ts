@@ -211,5 +211,5 @@ export function mayStore(mode: CookieMode, state: ConsentState): boolean {
 
 /** Human labels for the stored placeholder values. */
 export function sourceLabel(v: string): string {
-  return v === 'direct' ? '(direkt)' : v === '(none)' ? '(keins)' : v || '(unbekannt)';
+  return v === 'direct' ? "(direct)" : v === '(none)' ? "(none)" : v || "(unknown)";
 }

@@ -61,10 +61,10 @@ async function describe(h: VendorHttp, parts: PartKey[]) {
     }
   };
   if (parts.includes('contacts')) {
-    await ok('contacts', 'contacts', 'Kontakte', '/contacts', { status: -1 });
+    await ok('contacts', 'contacts', "Contacts", '/contacts', { status: -1 });
     await ok('contacts', 'tags', 'Tags', '/tags');
     await ok('contacts', 'lists', 'Listen', '/lists');
-    fields.push({ ref: 'email', label: 'E-Mail', type: 'email', std: 'email', group: 'standard' }, { ref: 'firstName', label: 'Vorname', type: 'text', std: 'first_name', group: 'standard' }, { ref: 'lastName', label: 'Nachname', type: 'text', std: 'last_name', group: 'standard' }, { ref: 'phone', label: 'Telefon', type: 'phone', std: 'phone', group: 'standard' });
+    fields.push({ ref: 'email', label: 'E-Mail', type: 'email', std: 'email', group: 'standard' }, { ref: 'firstName', label: "First name", type: 'text', std: 'first_name', group: 'standard' }, { ref: 'lastName', label: "Last name", type: 'text', std: 'last_name', group: 'standard' }, { ref: 'phone', label: "Phone", type: 'phone', std: 'phone', group: 'standard' });
     try {
       const j = await h.get('/fields', { limit: 100 });
       for (const f of j.fields ?? []) fields.push({ ref: `field:${f.id}`, label: String(f.title ?? f.perstag ?? f.id), type: fieldType(String(f.type)), group: 'custom', options: (j.fieldOptions ?? []).filter((o: any) => String(o.field) === String(f.id)).map((o: any) => String(o.label ?? o.value)) });
@@ -78,8 +78,8 @@ async function describe(h: VendorHttp, parts: PartKey[]) {
     await ok('deals', 'pipelines', 'Deal-Pipelines', '/dealGroups');
     await ok('deals', 'deals', 'Deals', '/deals');
   }
-  if (parts.includes('notes')) await ok('notes', 'notes', 'Notizen', '/notes');
-  if (parts.includes('automations')) await ok('automations', 'automations', 'Automationen', '/automations');
+  if (parts.includes('notes')) await ok('notes', 'notes', "Notes", '/notes');
+  if (parts.includes('automations')) await ok('automations', 'automations', "Automations", '/automations');
   return { counts, fields, warnings };
 }
 
@@ -108,7 +108,7 @@ const steps = (): StepDef[] => [
   },
   {
     id: 'accounts',
-    label: 'Firmen',
+    label: "Companies",
     part: 'companies',
     async *run(ctx): AsyncGenerator<Batch> {
       for await (const pg of pages(ctx.http, '/accounts', 'accounts', {}, ctx, Number(ctx.cursor ?? 0))) {
@@ -119,7 +119,7 @@ const steps = (): StepDef[] => [
   },
   {
     id: 'contacts',
-    label: 'Kontakte',
+    label: "Contacts",
     part: 'contacts',
     async *run(ctx): AsyncGenerator<Batch> {
       const tagName = idMap(await all(ctx.http, '/tags', 'tags', ctx), 'tag');
@@ -195,7 +195,7 @@ const steps = (): StepDef[] => [
   },
   {
     id: 'notes',
-    label: 'Notizen',
+    label: "Notes",
     part: 'notes',
     async *run(ctx): AsyncGenerator<Batch> {
       for await (const pg of pages(ctx.http, '/notes', 'notes', {}, ctx, Number(ctx.cursor ?? 0))) {
@@ -250,7 +250,7 @@ export const ACTIVECAMPAIGN: SourceDef = {
     { key: 'contacts', label: 'Kontakte, Listen, Tags und Felder', on: true, note: 'Listen werden zu Tags „Liste: …“, Abgemeldete zu „Nicht stören“.' },
     { key: 'companies', label: 'Firmen (Accounts)', on: true },
     { key: 'deals', label: 'Deals mit Pipelines und Stufen', on: true },
-    { key: 'notes', label: 'Notizen', on: true },
+    { key: 'notes', label: "Notes", on: true },
     { key: 'automations', label: 'Automationen → Workflow-Entwürfe (bitte prüfen)', on: false, note: 'Übliche Auslöser und Aktionen werden übersetzt, der Rest wird zur Notiz mit dem Original. Verzweigungen musst du neu bauen.' },
   ],
   exports: [

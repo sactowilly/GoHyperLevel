@@ -15,20 +15,20 @@ export const appShareModule: Module = {
       const b = ctx.body ?? {};
       const loc = bodyLocation(app, ctx, b.location_id);
       const link = str(b.url, 'url', { max: 2000 });
-      if (link && !/^https?:\/\//i.test(link)) throw bad('url muss mit http(s):// beginnen');
+      if (link && !/^https?:\/\//i.test(link)) throw bad("url must start with http(s)://");
       const note = str(b.text, 'text', { max: 5000 });
       let fileUrl = '';
       let fileName = '';
       if (b.file) {
-        fileName = str(b.file.name, 'Dateiname', { required: true, max: 200 });
+        fileName = str(b.file.name, "File name", { required: true, max: 200 });
         const mime = str(b.file.mime, 'mime', { required: true, max: 100 });
         const data = String(b.file.data ?? '');
-        if (!/^[A-Za-z0-9+/=\s]+$/.test(data)) throw bad('file.data: Base64');
+        if (!/^[A-Za-z0-9+/=\s]+$/.test(data)) throw bad("file.data: base64");
         const up = await callRoute(app, ctx, 'POST', '/api/uploads', { locationId: loc.id, body: { name: fileName, data: `data:${mime};base64,${data.replace(/\s+/g, '')}` } });
         fileUrl = String(up.url);
       }
-      if (!link && !note && !fileUrl) throw bad('Nichts zum Teilen (url, text oder file)');
-      const title = str(b.title, 'Titel', { max: 200 }) || fileName || link.replace(/^https?:\/\//, '').slice(0, 120) || note.slice(0, 120);
+      if (!link && !note && !fileUrl) throw bad("Nothing to share (url, text or file)");
+      const title = str(b.title, "Title", { max: 200 }) || fileName || link.replace(/^https?:\/\//, '').slice(0, 120) || note.slice(0, 120);
       const description = [note, link, fileUrl && `Datei: ${fileUrl}`].filter(Boolean).join('\n\n');
       const task = await callRoute(app, ctx, 'POST', '/api/tasks', { locationId: loc.id, body: { title: `Geteilt: ${title}`.slice(0, 300), description, contact_id: b.contact_id || null } });
       return { ok: true, task_id: task.id, file_url: fileUrl || null };

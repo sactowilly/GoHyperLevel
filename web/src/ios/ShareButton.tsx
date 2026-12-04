@@ -3,7 +3,7 @@ import { toastError } from '../ui';
 import { canShareLink, shareLink } from './share';
 
 /** "Teilen" through the system share sheet (Mail, Nachrichten, AirDrop …) – only where the device has one (iPhone, iPad, Android). */
-export function ShareButton({ url, title, text, label = 'Teilen' }: { url: string; title: string; text?: string; label?: string }) {
+export function ShareButton({ url, title, text, label = "Share" }: { url: string; title: string; text?: string; label?: string }) {
   if (!canShareLink()) return null;
   return (
     <button className="btn secondary" type="button" data-tour="share-link" onClick={() => shareLink({ title, text, url }).catch(toastError)}>

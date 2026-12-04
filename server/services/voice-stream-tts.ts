@@ -170,7 +170,7 @@ async function* elevenlabsSocket(ctx: StreamCtx, req: StreamTtsReq): AsyncGenera
     }
     if (m.error || m.message_type === 'error') {
       finished = true;
-      queue.fail(new VoiceError(`ElevenLabs: ${String(m.message ?? m.error ?? 'Fehler').slice(0, 200)}`, false, 0, 'elevenlabs'));
+      queue.fail(new VoiceError(`ElevenLabs: ${String(m.message ?? m.error ?? "Error").slice(0, 200)}`, false, 0, 'elevenlabs'));
       stop();
       return;
     }

@@ -3,7 +3,7 @@ import { HttpError, bad, html, notFound, str, type Ctx } from '../core/http.js';
 import { id, now, slugify } from '../core/util.js';
 import { cleanBlocks } from '../services/site-layout.js';
 import { pageUrl, renderPage } from '../services/site-render.js';
-import { CATEGORIES, TEMPLATES, formSpec, settingsOf, templateMeta, templateOf, wireBlocks, type Wiring } from '../services/site-templates.js';
+import { CATEGORIES, CATEGORY_LABELS, TEMPLATES, formSpec, settingsOf, templateMeta, templateOf, wireBlocks, type Wiring } from '../services/site-templates.js';
 import { callRoute } from '../services/route-call.js';
 import type { Tool } from './mcp.js';
 
@@ -21,17 +21,17 @@ export const siteTemplatesModule: Module = {
   register(app: App) {
     const { db, router } = app;
     const writable = (ctx: Ctx) => {
-      if (ctx.scope === 'read') throw new HttpError(403, 'Dieser Schlüssel darf nur lesen');
+      if (ctx.scope === 'read') throw new HttpError(403, "This key is read-only");
     };
     const tplOr404 = (idv: string) => {
       const t = templateOf(idv);
-      if (!t) throw notFound('Vorlage nicht gefunden');
+      if (!t) throw notFound("Template not found");
       return t;
     };
 
     router.get('/api/site-templates', 'location', (ctx) => {
       const kind = ctx.query.get('kind');
-      return { categories: CATEGORIES, templates: TEMPLATES.filter((t) => !kind || t.kind === kind).map(templateMeta) };
+      return { categories: CATEGORIES, category_labels: CATEGORY_LABELS, templates: TEMPLATES.filter((t) => !kind || t.kind === kind).map(templateMeta) };
     });
     router.get('/api/site-templates/:id', 'location', (ctx) => templateMeta(tplOr404(ctx.params.id)));
 
@@ -40,7 +40,7 @@ export const siteTemplatesModule: Module = {
       const t = tplOr404(ctx.params.id);
       const slug = String(ctx.query.get('page') || t.pages[0].slug);
       const page = t.pages.find((p) => p.slug === slug) ?? t.pages[0];
-      const w: Wiring = { firma: 'Ihr Unternehmen', form_id: '', calendar_slug: '', product_id: '', collections: new Map((t.collections ?? []).map((c) => [c.preset, `preset:${c.preset}`])), pages: new Map(t.pages.map((p) => [p.slug, p.slug])), now: new Date() };
+      const w: Wiring = { firma: 'Your company', form_id: '', calendar_slug: '', product_id: '', collections: new Map((t.collections ?? []).map((c) => [c.preset, `preset:${c.preset}`])), pages: new Map(t.pages.map((p) => [p.slug, p.slug])), now: new Date() };
       const funnel = { id: '', location_id: ctx.locationId, slug: 'vorschau', domain: null, kind: t.kind, name: t.name, settings: settingsOf(t, w) };
       const pages = t.pages.map((p, i) => ({ id: p.slug, name: p.name, slug: p.slug, position: i, seo: p.seo ?? {}, layout: p.layout ?? {} }));
       const full = renderPage(app, funnel, { id: page.slug, name: page.name, slug: page.slug, seo: page.seo ? wireSeo(page.seo, w.firma) : {}, layout: page.layout ?? {}, blocks: cleanBlocks(wireBlocks(page.blocks as any, w)) }, page.slug === t.pages[0].slug, { preview: true, pages });
@@ -76,18 +76,18 @@ export const siteTemplatesModule: Module = {
       let createdForm = false;
       if (t.needs.includes('form')) {
         const chosen = own('forms', 'id', b.form_id);
-        if (b.form_id && !chosen) throw bad('Formular nicht gefunden');
+        if (b.form_id && !chosen) throw bad("Form not found");
         wiring.form_id = chosen?.id ?? '';
       }
       if (t.needs.includes('calendar')) {
         const chosen = own('calendars', 'slug', b.calendar_slug) ?? (b.calendar_slug ? undefined : db.get('SELECT * FROM calendars WHERE location_id = ? ORDER BY created_at LIMIT 1', loc));
-        if (b.calendar_slug && !chosen) throw bad('Kalender nicht gefunden');
+        if (b.calendar_slug && !chosen) throw bad("Calendar not found");
         wiring.calendar_slug = chosen?.slug ?? '';
         if (!chosen) notes.push('Du hast noch keinen Kalender: lege unter „Kalender“ einen an und wähle ihn im Block „Kalender“.');
       }
       if (t.needs.includes('product')) {
         const chosen = own('products', 'id', b.product_id);
-        if (b.product_id && !chosen) throw bad('Produkt nicht gefunden');
+        if (b.product_id && !chosen) throw bad("Product not found");
         wiring.product_id = chosen?.id ?? '';
         if (!chosen) notes.push('Wähle im Block „Produkt“ das Produkt, das hier verkauft wird (Rechnungen → Produkte; Stripe verbinden, damit der Kauf-Button erscheint).');
       }

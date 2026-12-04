@@ -135,7 +135,7 @@ export const oauthConnectModule: Module = {
     /** A valid access token; refreshes (once at a time) when it is about to expire or `force` is set. */
     async function accessToken(cid: string, force = false): Promise<string> {
       const c = get(cid);
-      if (!c) throw new OAuthError('Verbindung nicht gefunden', 'invalid_grant');
+      if (!c) throw new OAuthError("Connection not found", 'invalid_grant');
       if (!force && c.access_token && c.expires_at && Date.parse(c.expires_at) - Date.now() > 60_000) return openSecret(app, c.access_token);
       const running = inflight.get(cid);
       if (running) return running;
@@ -209,16 +209,16 @@ export const oauthConnectModule: Module = {
         if (!b || typeof b !== 'object') continue;
         const row = { ...(cur[p] ?? {}) };
         if (b.client_id !== undefined) {
-          const cid = str(b.client_id, 'Client-ID', { max: 200 });
-          if (cid && p === 'google' && !/^[\w.-]{10,200}$/.test(cid)) throw bad('Google Client-ID ungültig (…apps.googleusercontent.com)');
-          if (cid && p === 'microsoft' && !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(cid)) throw bad('Microsoft Anwendungs-ID ungültig (GUID)');
+          const cid = str(b.client_id, "Client ID", { max: 200 });
+          if (cid && p === 'google' && !/^[\w.-]{10,200}$/.test(cid)) throw bad("Invalid Google client ID (…apps.googleusercontent.com)");
+          if (cid && p === 'microsoft' && !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(cid)) throw bad("Invalid Microsoft application ID (GUID)");
           row.client_id = cid;
         }
         if (b.client_secret === null) delete row.client_secret;
         else if (typeof b.client_secret === 'string' && b.client_secret.trim() && b.client_secret !== MASK) row.client_secret = sealSecret(app, str(b.client_secret, 'Client-Secret', { max: 500 }));
         if (p === 'microsoft' && b.tenant !== undefined) {
           const t = str(b.tenant, 'Mandant', { max: 100 }) || 'common';
-          if (!/^[A-Za-z0-9.-]{1,100}$/.test(t)) throw bad('Mandant ungültig (common, organizations, consumers oder Mandanten-ID)');
+          if (!/^[A-Za-z0-9.-]{1,100}$/.test(t)) throw bad("Invalid tenant (common, organizations, consumers or tenant ID)");
           row.tenant = t;
         }
         next[p] = row;
@@ -233,19 +233,19 @@ export const oauthConnectModule: Module = {
     router.post('/api/oauth/start', 'user', (ctx) => {
       const provider = String(ctx.body.provider ?? '') as Provider;
       const purpose = String(ctx.body.purpose ?? 'calendar') as Purpose;
-      if (!PROVIDERS.includes(provider)) throw bad('Unbekannter Anbieter');
-      if (!PURPOSES.includes(purpose)) throw bad('Unbekannter Zweck');
-      if (purpose === 'business' && provider !== 'google') throw bad('Unternehmensprofil gibt es nur mit Google');
+      if (!PROVIDERS.includes(provider)) throw bad("Unknown provider");
+      if (!PURPOSES.includes(purpose)) throw bad("Unknown purpose");
+      if (purpose === 'business' && provider !== 'google') throw bad("Business Profile only exists with Google");
       const sid = ctx.cookies[SESSION_COOKIE];
-      if (!sid || ctx.via !== 'session') throw new HttpError(403, 'Verbinden geht nur angemeldet im Browser');
+      if (!sid || ctx.via !== 'session') throw new HttpError(403, "Connecting only works when signed in to the browser");
       let locationId: string | null = null;
       if (purpose === 'business') {
-        locationId = str(ctx.body.location_id ?? ctx.req.headers['x-location-id'], 'Sub-Account', { required: true });
-        if (!app.location(locationId)) throw notFound('Sub-Account nicht gefunden');
-        if (!canManageLocation(ctx.user, locationId)) throw new HttpError(403, 'Kein Zugriff auf die Einstellungen dieses Sub-Accounts');
+        locationId = str(ctx.body.location_id ?? ctx.req.headers['x-location-id'], "Sub-account", { required: true });
+        if (!app.location(locationId)) throw notFound("Sub-account not found");
+        if (!canManageLocation(ctx.user, locationId)) throw new HttpError(403, "No access to this sub-account's settings");
       }
       const cfg = clientConfig(app, provider);
-      if (!cfg) throw new HttpError(409, `Die Agentur hat noch keine ${PROVIDER_LABEL[provider]}-App hinterlegt (Agentur → Integrationen)`);
+      if (!cfg) throw new HttpError(409, `The agency has not added a ${PROVIDER_LABEL[provider]} app yet (Agency → Integrations)`);
       // Come back on the address the user is signed in on (main address or agency domain).
       const host = String(ctx.req.headers.host ?? '').toLowerCase();
       const origin = origins(app).find((o) => new URL(o).host === host) ?? app.baseUrl();
@@ -275,11 +275,11 @@ export const oauthConnectModule: Module = {
       if (!PROVIDERS.includes(provider)) throw notFound();
       const sid = ctx.cookies[SESSION_COOKIE];
       const user = sid ? db.get(`SELECT u.* FROM sessions s JOIN users u ON u.id = s.user_id WHERE s.token_hash = ? AND s.expires_at > ?`, sha256(sid), now()) : undefined;
-      if (!user) return html(messagePage('Nicht angemeldet', 'Bitte zuerst anmelden und dann noch einmal verbinden.'), 401);
+      if (!user) return html(messagePage("Not signed in", 'Bitte zuerst anmelden und dann noch einmal verbinden.'), 401);
       let payload;
       try {
         payload = verifyState(app.config.secret, String(ctx.query.get('state') ?? ''), { sessionHash: sha256(sid!) });
-        if (payload.p !== provider || payload.u !== user.id) throw new Error('Ungültige Anfrage (state passt nicht)');
+        if (payload.p !== provider || payload.u !== user.id) throw new Error("Invalid request (state does not match)");
       } catch (e) {
         return html(messagePage('Verbinden fehlgeschlagen', (e as Error).message), 400);
       }
@@ -315,7 +315,7 @@ export const oauthConnectModule: Module = {
         const locationId = purpose === 'business' ? (pending.location_id as string) : null;
         if (purpose === 'business') {
           const fullUser: User = { id: user.id, email: user.email, name: user.name, role: user.role, locations: JSON.parse(user.locations || '[]'), permissions: user.permissions ? JSON.parse(user.permissions) : null };
-          if (!locationId || !canManageLocation(fullUser, locationId)) throw new Error('Kein Zugriff auf diesen Sub-Account');
+          if (!locationId || !canManageLocation(fullUser, locationId)) throw new Error("No access to this sub-account");
         }
         const existing =
           purpose === 'calendar'
@@ -352,7 +352,7 @@ export const oauthConnectModule: Module = {
             ...tokens,
           });
         }
-        app.services.audit?.({ ctx, action: 'oauth.connect', summary: `${PROVIDER_LABEL[provider]} (${purpose === 'calendar' ? 'Kalender' : 'Unternehmensprofil'}): ${claims.email}`, userId: user.id, actor: user.name, locationId, entityId: cid });
+        app.services.audit?.({ ctx, action: 'oauth.connect', summary: `${PROVIDER_LABEL[provider]} (${purpose === 'calendar' ? "Calendars" : 'Unternehmensprofil'}): ${claims.email}`, userId: user.id, actor: user.name, locationId, entityId: cid });
         return back(returnTo, { oauth: 'ok', provider, connection: cid });
       } catch (e) {
         return back(returnTo, { oauth: 'error', msg: (e as Error).message.slice(0, 300) });

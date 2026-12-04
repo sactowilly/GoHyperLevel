@@ -118,7 +118,7 @@ function applyHuman(app: App, e: EventRow) {
   if (e.kind === 'open') {
     db.run('UPDATE messages SET open_count = open_count + 1, opened_at = COALESCE(opened_at, ?) WHERE id = ?', e.at, e.message_id);
     if (!msg.opened_at && e.contact_id) {
-      logActivity(app, e.location_id, e.contact_id, 'email.opened', 'E-Mail geöffnet');
+      logActivity(app, e.location_id, e.contact_id, 'email.opened', "Email opened");
       app.events.emit(e.location_id, 'email.opened', { contactId: e.contact_id, messageId: e.message_id });
     }
     return;

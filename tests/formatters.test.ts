@@ -108,7 +108,7 @@ describe('number formatting', () => {
     expect(numberOp('fixed', '3.14159', { digits: 3 })).toBe('3.142');
     expect(numberOp('ordinal_de', '3.7')).toBe('3.');
     expect(numberOp('to_number', '1.234,5')).toBe(1234.5);
-    expect(() => numberOp('round', 'viel')).toThrow(/keine Zahl/);
+    expect(() => numberOp('round', 'viel')).toThrow(/not a number/i);
     expect(() => numberOp('gibtsnicht', 1)).toThrow(/Unbekannte Zahl-Aktion/);
   });
 });
@@ -186,7 +186,7 @@ describe('dates: arithmetic across daylight saving time', () => {
     // a summer time, a month later in winter: the wall clock stays
     expect(iso(addToDate(parseDate('2026-09-30 12:00', BER)!, 1, 'months', BER))).toBe('2026-10-30T11:00:00.000Z');
     expect(() => addToDate(new Date(), 1, 'fortnights', BER)).toThrow(/Unbekannte Einheit/);
-    expect(() => addToDate(new Date(), 1_000_000, 'days', BER)).toThrow(/zu groß/);
+    expect(() => addToDate(new Date(), 1_000_000, 'days', BER)).toThrow(/too large/i);
   });
 
   it('start and end of a day follow the real length of the day', () => {

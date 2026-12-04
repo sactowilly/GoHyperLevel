@@ -43,21 +43,21 @@ const ALIGN: FieldSpec = { kind: 'enum', options: ['left', 'center', 'right'] };
 /** The blocks the AI may use – no pictures, videos or custom code (it cannot know real ones). */
 export const AI_BLOCKS: Record<string, AiBlockSpec> = {
   hero: { label: 'Hero', use: 'Seitenanfang: H1-Überschrift, Unterzeile, ein Button', fields: { heading: T(110, true, 'die H1 der Seite'), subheading: T(320), button_text: T(40), button_url: L(), align: ALIGN } },
-  heading: { label: 'Überschrift', use: 'Zwischenüberschrift', fields: { text: T(120, true), level: { kind: 'int', options: [1, 2, 3], hint: '1 nur, wenn die Seite keinen Hero hat' }, align: ALIGN } },
+  heading: { label: "Heading", use: "Subheading", fields: { text: T(120, true), level: { kind: 'int', options: [1, 2, 3], hint: '1 nur, wenn die Seite keinen Hero hat' }, align: ALIGN } },
   text: { label: 'Text', use: 'Absätze und Listen (**fett**, *kursiv*, - Liste)', fields: { text: MD(2400, true), align: ALIGN } },
   button: { label: 'Button', use: 'ein oder zwei Buttons', fields: { text: T(40, true), url: L(true), text2: T(40), url2: L(), align: ALIGN } },
-  features: { label: 'Vorteile', use: '2–6 Vorteile mit Emoji-Icon', fields: { heading: T(110), align: ALIGN }, items: { min: 2, max: 6, fields: { icon: T(12, false, 'ein Emoji'), title: T(60, true), text: T(240) } } },
+  features: { label: "Benefits", use: '2–6 Vorteile mit Emoji-Icon', fields: { heading: T(110), align: ALIGN }, items: { min: 2, max: 6, fields: { icon: T(12, false, 'ein Emoji'), title: T(60, true), text: T(240) } } },
   steps: { label: 'Ablauf', use: '2–6 nummerierte Schritte', fields: { heading: T(110), align: ALIGN }, items: { min: 2, max: 6, fields: { title: T(60, true), text: T(240) } } },
-  stats: { label: 'Zahlen', use: '2–4 Kennzahlen – nur Zahlen aus der Beschreibung, sonst Platzhalter wie „[Zahl]“', fields: { heading: T(110) }, items: { min: 2, max: 4, fields: { value: T(16, true), label: T(60, true) } } },
-  testimonial: { label: 'Kundenstimme', use: 'ein Zitat – ohne echte Stimme ein klar markierter Platzhalter', fields: { quote: T(400, true), author: T(80, true), align: ALIGN } },
+  stats: { label: "Numbers", use: '2–4 Kennzahlen – nur Zahlen aus der Beschreibung, sonst Platzhalter wie „[Zahl]“', fields: { heading: T(110) }, items: { min: 2, max: 4, fields: { value: T(16, true), label: T(60, true) } } },
+  testimonial: { label: "Testimonial", use: 'ein Zitat – ohne echte Stimme ein klar markierter Platzhalter', fields: { quote: T(400, true), author: T(80, true), align: ALIGN } },
   faq: { label: 'FAQ', use: '2–10 Fragen mit Antworten', fields: { heading: T(110) }, items: { min: 2, max: 10, fields: { q: T(160, true), a: MD(700, true) } } },
-  pricing: { label: 'Preise', use: '1–4 Pakete – nur Preise aus der Beschreibung, sonst „auf Anfrage“', fields: { heading: T(110), align: ALIGN }, items: { min: 1, max: 4, fields: { name: T(40, true), price: T(30, true), features: T(600, false, 'eine Leistung pro Zeile'), button_text: T(40), button_url: L() } } },
-  cta: { label: 'Aufruf', use: 'Handlungsaufforderung mit Button(s)', fields: { heading: T(110, true), text: T(300), button_text: T(40), button_url: L(), button2_text: T(40), button2_url: L(), style: { kind: 'enum', options: ['', 'dark', 'light'] } } },
-  form: { label: 'Formular', use: 'das Formular des Sub-Accounts (Anfrage, Anmeldung)', fields: { heading: T(110), form_id: { kind: 'ref', ref: 'form', hint: 'leer = HyperLevel setzt das passende Formular ein' } } },
-  calendar: { label: 'Kalender', use: 'Terminbuchung', fields: { calendar_slug: { kind: 'ref', ref: 'calendar', hint: 'leer = der erste Kalender' } } },
-  product: { label: 'Produkt / Kasse', use: 'Produkt mit Preis und Button zur Kaufseite', fields: { product_id: { kind: 'ref', ref: 'product', hint: 'leer = später wählen' }, heading: T(110), text: T(400), button_text: T(40), badge: T(30) } },
-  divider: { label: 'Trennlinie', use: 'Linie', fields: {} },
-  spacer: { label: 'Abstand', use: 'Leerraum', fields: { height: { kind: 'int', min: 8, max: 160 } } },
+  pricing: { label: "Pricing", use: '1–4 Pakete – nur Preise aus der Beschreibung, sonst „auf Anfrage“', fields: { heading: T(110), align: ALIGN }, items: { min: 1, max: 4, fields: { name: T(40, true), price: T(30, true), features: T(600, false, 'eine Leistung pro Zeile'), button_text: T(40), button_url: L() } } },
+  cta: { label: "Call to action", use: 'Handlungsaufforderung mit Button(s)', fields: { heading: T(110, true), text: T(300), button_text: T(40), button_url: L(), button2_text: T(40), button2_url: L(), style: { kind: 'enum', options: ['', 'dark', 'light'] } } },
+  form: { label: "Form", use: 'das Formular des Sub-Accounts (Anfrage, Anmeldung)', fields: { heading: T(110), form_id: { kind: 'ref', ref: 'form', hint: 'leer = HyperLevel setzt das passende Formular ein' } } },
+  calendar: { label: "Calendars", use: "Appointment booking", fields: { calendar_slug: { kind: 'ref', ref: 'calendar', hint: 'leer = der erste Kalender' } } },
+  product: { label: "Product / checkout", use: 'Produkt mit Preis und Button zur Kaufseite', fields: { product_id: { kind: 'ref', ref: 'product', hint: 'leer = später wählen' }, heading: T(110), text: T(400), button_text: T(40), badge: T(30) } },
+  divider: { label: "Divider", use: "Line", fields: {} },
+  spacer: { label: "Spacer", use: 'Leerraum', fields: { height: { kind: 'int', min: 8, max: 160 } } },
 };
 
 export const STYLES = ['plain', 'soft', 'brand', 'dark'] as const;
@@ -105,7 +105,7 @@ export function checkBlock(raw: any, env: BlockEnv, where: string): CheckedBlock
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return { errors: [`${where}: ein Block muss ein Objekt sein`], warnings };
   const type = String(raw.type ?? '');
   const spec = AI_BLOCKS[type];
-  if (!spec || !env.registry.has(type)) return { errors: [`${where}: unbekannter Block-Typ „${type || '(leer)'}“ – erlaubt: ${Object.keys(AI_BLOCKS).filter((t) => env.registry.has(t)).join(', ')}`], warnings };
+  if (!spec || !env.registry.has(type)) return { errors: [`${where}: unbekannter Block-Typ „${type || "(empty)"}“ – erlaubt: ${Object.keys(AI_BLOCKS).filter((t) => env.registry.has(t)).join(', ')}`], warnings };
   const out: Block = { id: typeof raw.id === 'string' && /^[A-Za-z0-9_-]{4,40}$/.test(raw.id) ? raw.id : newId(8), type };
   const field = (k: string, s: FieldSpec, v: unknown, at: string, into: Record<string, any>) => {
     if (v === undefined || v === null || v === '') {

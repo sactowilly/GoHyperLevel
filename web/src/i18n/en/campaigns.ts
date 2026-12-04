@@ -10,17 +10,14 @@ import type { Catalog } from '../registry';
 export default {
   // tabs, states, channels
   Kampagnen: 'Campaigns',
-  Segmente: 'Segments',
-  Vorlagengalerie: 'Template gallery',
-  Vorlagen: 'Templates',
-  Zustellbarkeit: 'Deliverability',
-  'Trigger-Links': 'Trigger links',
+
+
   geplant: 'scheduled',
-  'A/B-Test läuft': 'A/B test running',
-  'wird gesendet': 'sending',
+
+
   Fehler: 'Error',
   ausstehend: 'pending',
-  'wartet auf Gewinner': 'waiting for the winner',
+
   übersprungen: 'skipped',
   // list
   'E-Mail-, SMS- und WhatsApp-Kampagnen an Tags, Smart Lists oder Segmente': 'Email, SMS and WhatsApp campaigns to tags, smart lists or segments',
@@ -121,25 +118,12 @@ export default {
 
   // A/B test
   'Öffnungen (Personen)': 'Opens (people)',
-  Klicks: 'Clicks',
-  'Umsatz (bezahlte Rechnungen)': 'Revenue (paid invoices)',
+
+
   Öffnungen: 'Opens',
   Umsatz: 'Revenue',
-  '1 Stunde': '1 hour',
-  '2 Stunden': '2 hours',
-  '4 Stunden': '4 hours',
-  '8 Stunden': '8 hours',
-  '12 Stunden': '12 hours',
-  '24 Stunden': '24 hours',
-  '2 Tage': '2 days',
-  '3 Tage': '3 days',
-  '7 Tage': '7 days',
-  'nach 1 Tag': 'after 1 day',
-  'nach 2 Tagen': 'after 2 days',
-  'nach 3 Tagen': 'after 3 days',
-  'nach 4 Tagen': 'after 4 days',
-  'nach 7 Tagen': 'after 7 days',
-  'nach 14 Tagen': 'after 14 days',
+
+
   '{n} Stunden': { one: '{n} hour', other: '{n} hours' },
   'nach {n} Stunden': { one: 'after {n} hour', other: 'after {n} hours' },
   '{n} Tagen': { one: '{n} day', other: '{n} days' },
@@ -174,10 +158,8 @@ export default {
     'Mail programs that load images in the background (Apple Mail, Gmail proxy) do not count. Without data the original goes out.',
   'Bei nur {n} Empfängern ist ein Test wenig aussagekräftig. Jede Variante braucht mindestens 2 Empfänger, sonst wird ohne Test gesendet.':
     'With only {n} recipients a test says little. Each variant needs at least 2 recipients, otherwise it is sent without a test.',
-  'noch zu früh': 'too early',
-  'deutlich besser als A': 'clearly better than A',
-  'schlechter als A': 'worse than A',
-  'kein klarer Unterschied': 'no clear difference',
+
+
   'Variante {key} jetzt an alle übrigen {n} Empfänger senden?': 'Send variant {key} to the remaining {n} recipients now?',
   'Den Gewinner jetzt automatisch bestimmen und an alle übrigen senden?': 'Pick the winner automatically now and send it to everyone else?',
   'Gewinner steht fest – der Rest wird gesendet': 'Winner chosen – the rest is being sent',
@@ -255,9 +237,9 @@ export default {
   'Bounces, Beschwerden oder Abmeldungen sind erhöht.': 'Bounces, complaints or unsubscribes are up.',
   'Prüfe vor dem Versand die': 'Before sending, check the',
   Reputation: 'reputation',
-  Werbung: 'Marketing',
+
   Service: 'Service',
-  Einmalcode: 'One-time code',
+
   'Kanäle einrichten': 'Set up channels',
   'Vorlagen werden geladen …': 'Loading templates …',
   'WhatsApp-Vorlage': 'WhatsApp template',
@@ -311,28 +293,17 @@ export default {
   'E-Mail-Zustellung prüfen': 'Check email delivery',
 
   // segments
-  'E-Mail-Verhalten': 'Email behaviour',
+
   Kauf: 'Purchase',
-  'Seite besucht': 'Page visited',
+
   Formular: 'Form',
   Tag: 'Tag',
   Kontaktfeld: 'Contact field',
   Einwilligung: 'Consent',
   'Letzte Aktivität': 'Last activity',
   'Kontakt angelegt': 'Contact created',
-  'Interesse an Mails': 'Interest in emails',
-  'Nicht stören': 'Do not disturb',
-  'Anderes Segment': 'Other segment',
-  'Geklickt, aber nicht gekauft': 'Clicked but did not buy',
-  'Haben in den letzten 30 Tagen auf einen Mail-Link geklickt und nichts gekauft': 'Clicked an email link in the last 30 days and bought nothing',
-  'Lange nicht geöffnet': 'Not opened for a long time',
-  'Bekommen Mails, öffnen oder klicken aber seit 6 Monaten nie': 'Receive emails but have not opened or clicked in 6 months',
-  'Neu im Verteiler': 'New on the list',
-  'In den letzten 30 Tagen angelegt': 'Created in the last 30 days',
-  'Preisseite besucht, nicht gekauft': 'Visited the pricing page, did not buy',
-  'Haben in den letzten 14 Tagen eine Seite mit „preis“ besucht und nichts gekauft': 'Visited a page with “preis” in the last 14 days and bought nothing',
-  'Aktive Leser': 'Active readers',
-  'Haben in den letzten 30 Tagen eine Mail geöffnet': 'Opened an email in the last 30 days',
+
+
   Vorname: 'First name',
   Nachname: 'Last name',
   Adresse: 'Address',
@@ -341,20 +312,16 @@ export default {
   Land: 'Country',
   Website: 'Website',
   Zuständig: 'Owner',
-  Geburtstag: 'Birthday',
+
   ist: 'is',
-  'ist nicht': 'is not',
+
   enthält: 'contains',
-  'enthält nicht': 'does not contain',
-  'beginnt mit': 'starts with',
-  'ist leer': 'is empty',
-  'ist ausgefüllt': 'is filled in',
-  'größer als': 'greater than',
-  'kleiner als': 'less than',
+
+
   mindestens: 'at least',
   höchstens: 'at most',
-  'vor (Datum)': 'before (date)',
-  'nach (Datum)': 'after (date)',
+
+
   egal: 'any',
   Tage: 'days',
   'hat das Tag': 'has the tag',
@@ -475,8 +442,8 @@ export default {
   'Vorlage aus der Galerie': 'Template from the gallery',
 
   // deliverability
-  'zu wenig Daten': 'too little data',
-  Warnung: 'Warning',
+
+
   kritisch: 'critical',
   'Warnung ab {warn}, kritisch ab {critical}': 'Warning from {warn}, critical from {critical}',
   'Gemessen an den Kampagnen-Mails der letzten {days} Tage ({sent} versendet, Absender-Domain {domain}).': 'Based on the campaign emails of the last {days} days ({sent} sent, sender domain {domain}).',

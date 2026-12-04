@@ -56,7 +56,7 @@ export const pmPortalModule: Module = {
     const { db, router } = app;
     const kit = (): Kit => {
       const k = app.services.portalKit;
-      if (!k) throw new HttpError(501, 'Mitgliederbereich nicht verfügbar');
+      if (!k) throw new HttpError(501, "Members' area not available");
       return k;
     };
     const base = (p: Portal) => `${p.base}/projects`;
@@ -102,7 +102,7 @@ export const pmPortalModule: Module = {
         const list = sharedWith(p.locationId, m.contact.id);
         if (!list.length) return '';
         const open = list.map((x) => progressOf(x.id)).reduce((s, x) => s + (x.total - x.done), 0);
-        return `<section class="pj-dash"><h2>${ICON} Meine Projekte</h2><div class="pj-card"><div><strong>${list.length} ${list.length === 1 ? 'Projekt' : 'Projekte'}</strong><div class="muted small">${open} ${open === 1 ? 'Aufgabe' : 'Aufgaben'} noch offen</div></div><a class="btn" href="${base(p)}">Projekte ansehen</a></div></section>`;
+        return `<section class="pj-dash"><h2>${ICON} Meine Projekte</h2><div class="pj-card"><div><strong>${list.length} ${list.length === 1 ? "Project" : "Projects"}</strong><div class="muted small">${open} ${open === 1 ? "Task" : "Tasks"} noch offen</div></div><a class="btn" href="${base(p)}">Projekte ansehen</a></div></section>`;
       },
     ];
     app.services.portalMemberCheck = [...(app.services.portalMemberCheck ?? []), (loc: string, cid: string) => sharedWith(loc, cid).length > 0];
@@ -167,7 +167,7 @@ export const pmPortalModule: Module = {
           proj.name,
           `<div class="crumb"><a href="${p.base}">Start</a> / <a href="${base(p)}">Meine Projekte</a></div>
 <div class="pj-head"><div><h1>${escapeHtml(proj.name)}</h1>${proj.description ? `<p class="muted" style="margin:4px 0 0;max-width:720px">${escapeHtml(String(proj.description).slice(0, 600))}</p>` : ''}</div></div>
-<div class="pj-stats"><div><strong>${pr.pct} %</strong><span>erledigt</span></div><div><strong>${pr.done}/${pr.total}</strong><span>Aufgaben</span></div>${proj.due_at ? `<div><strong>${day(p, proj.due_at)}</strong><span>Zieltermin</span></div>` : ''}</div>
+<div class="pj-stats"><div><strong>${pr.pct} %</strong><span>erledigt</span></div><div><strong>${pr.done}/${pr.total}</strong><span>Tasks</span></div>${proj.due_at ? `<div><strong>${day(p, proj.due_at)}</strong><span>Target date</span></div>` : ''}</div>
 <div class="bar" style="margin-bottom:22px"><i style="width:${pr.pct}%"></i></div>
 ${milestones ? `<section class="panel" style="margin-bottom:22px"><h2>Meilensteine</h2>${milestones}</section>` : ''}
 <div class="pj-board">${cols}</div>`,

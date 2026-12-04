@@ -1,4 +1,5 @@
 import type { IncomingMessage, ServerResponse } from 'node:http';
+import { errorText } from '../i18n/errors-en.js';
 import type { Readable } from 'node:stream';
 
 export class HttpError extends Error {
@@ -13,7 +14,7 @@ export class HttpError extends Error {
 }
 
 export const bad = (msg: string) => new HttpError(400, msg);
-export const notFound = (what = 'Nicht gefunden') => new HttpError(404, what);
+export const notFound = (what = "Not found") => new HttpError(404, what);
 
 /**
  * A SQLite constraint that a request ran into (a required column sent as null, a duplicate, a link to a record that is gone, or a
@@ -27,15 +28,15 @@ export function constraintError(e: unknown): HttpError | undefined {
   switch (x.errcode) {
     case 2067: // UNIQUE
     case 1555: // PRIMARY KEY
-      return new HttpError(409, 'Diesen Eintrag gibt es schon');
+      return new HttpError(409, "This entry already exists");
     case 1299: // NOT NULL
-      return new HttpError(400, `Pflichtangabe fehlt oder ist leer${/: \w+\.(\w+)$/.exec(msg) ? ` (${/: \w+\.(\w+)$/.exec(msg)![1]})` : ''}`);
+      return new HttpError(400, `A required value is missing or empty${/: \w+\.(\w+)$/.exec(msg) ? ` (${/: \w+\.(\w+)$/.exec(msg)![1]})` : ''}`);
     case 787: // FOREIGN KEY
-      return new HttpError(400, 'Der verknüpfte Datensatz existiert nicht (mehr)');
+      return new HttpError(400, 'The linked record no longer exists');
     case 275: // CHECK
-      return new HttpError(400, 'Ungültiger Wert');
+      return new HttpError(400, "Invalid value");
     case 1811: // RAISE(ABORT, '…') of one of our triggers (frozen invoices …): the text is the rule
-      return new HttpError(409, msg || 'Aktion nicht erlaubt');
+      return new HttpError(409, msg || "Action not allowed");
     default:
       return undefined;
   }
@@ -220,7 +221,7 @@ export async function readBodyBuffer(req: IncomingMessage, limit = 10 * 1024 * 1
   let size = 0;
   for await (const c of req) {
     size += (c as Buffer).length;
-    if (size > limit) throw new HttpError(413, 'Anfrage zu groß');
+    if (size > limit) throw new HttpError(413, "Request too large");
     chunks.push(c as Buffer);
   }
   return Buffer.concat(chunks);
@@ -237,7 +238,7 @@ export function parseBody(raw: string, type: string | undefined): any {
       // A literal `null` is no body at all: handlers read fields off it (`ctx.body.name`).
       return JSON.parse(raw) ?? {};
     } catch {
-      throw bad('Ungültiges JSON');
+      throw bad("Invalid JSON");
     }
   }
   if (type?.includes('application/x-www-form-urlencoded')) {
@@ -253,11 +254,11 @@ export function parseBody(raw: string, type: string | undefined): any {
 /** Small helpers for validating request bodies. */
 export function str(v: unknown, field: string, opts: { required?: boolean; max?: number } = {}): string {
   if (v === undefined || v === null || v === '') {
-    if (opts.required) throw bad(`${field} fehlt`);
+    if (opts.required) throw bad(`${errorText(field)} is missing`);
     return '';
   }
   const s = String(v).trim();
-  if (opts.max && s.length > opts.max) throw bad(`${field} ist zu lang`);
+  if (opts.max && s.length > opts.max) throw bad(`${errorText(field)} is too long`);
   return s;
 }
 
@@ -273,11 +274,11 @@ export function upstreamError(e: unknown): HttpError | undefined {
 }
 
 /** A `YYYY-MM-DD` value from a query or body (empty = undefined). Anything else is a 400 – not an "Invalid time value" three calls deeper. */
-export function ymdParam(v: unknown, field = 'Datum'): string | undefined {
+export function ymdParam(v: unknown, field = "Date"): string | undefined {
   if (v === undefined || v === null || v === '') return undefined;
   const s = String(v).trim();
   const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(s);
-  if (!m || new Date(Date.UTC(+m[1], +m[2] - 1, +m[3])).toISOString().slice(0, 10) !== s) throw bad(`${field}: bitte als JJJJ-MM-TT angeben`);
+  if (!m || new Date(Date.UTC(+m[1], +m[2] - 1, +m[3])).toISOString().slice(0, 10) !== s) throw bad(`${errorText(field)}: please enter as YYYY-MM-DD`);
   return s;
 }
 

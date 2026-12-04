@@ -260,18 +260,18 @@ export function whyNot(app: App, seq: SeqRow, contact: Contact): string {
 }
 
 export function enroll(app: App, seq: SeqRow, contactIds: string[], o: { userId: string | null; source?: string; dealId?: string | null; at?: Date }): EnrollResult {
-  if (seq.status !== 'active') throw new HttpError(409, 'Die Sequenz ist nicht aktiv – erst aktivieren');
+  if (seq.status !== 'active') throw new HttpError(409, "The sequence is not active; activate it first");
   const at = o.at ?? new Date();
   if (hasEmailStep(seq) && !senderMailbox(app, seq.location_id, o.userId, seq.settings.shared_mailbox)) {
-    const who = o.userId ? (app.db.get<{ name: string }>('SELECT name FROM users WHERE id = ?', o.userId)?.name ?? 'Die Person') : 'Ohne Person';
-    throw new HttpError(409, `${who} hat kein Postfach zum Senden verbunden (Einstellungen → E-Mail & SMS → Postfach verbinden) – die Sequenz sendet E-Mails aus dem eigenen Postfach`);
+    const who = o.userId ? (app.db.get<{ name: string }>('SELECT name FROM users WHERE id = ?', o.userId)?.name ?? 'Die Person') : "No person";
+    throw new HttpError(409, `${who} has not connected a mailbox for sending (Settings → Email & SMS → Connect inbox); the sequence sends emails from their own mailbox`);
   }
   const tz = tzOf(app, seq.location_id, seq.settings);
   const out: EnrollResult = { enrolled: [], skipped: [] };
   for (const cid of [...new Set(contactIds)].slice(0, 1000)) {
     const c = getContact(app, seq.location_id, cid);
     if (!c) {
-      out.skipped.push({ contact_id: cid, reason: 'Kontakt nicht gefunden' });
+      out.skipped.push({ contact_id: cid, reason: "Contact not found" });
       continue;
     }
     if (app.db.get(`SELECT 1 AS x FROM sequence_enrollments WHERE sequence_id = ? AND contact_id = ? AND status IN ('active', 'waiting')`, seq.id, cid)) {
@@ -455,7 +455,7 @@ async function processOne(app: App, e: EnrollRow, seq: SeqRow, at: Date): Promis
       stopEnrollment(app, e, 'send_failed', msg, at);
       return 'stopped';
     }
-    app.db.run(`UPDATE sequence_enrollments SET failures = ?, next_at = ?, note = ?, updated_at = ? WHERE id = ?`, failures, delay(at, 30 * 60_000).toISOString(), `Versand fehlgeschlagen: ${msg}`.slice(0, 300), iso, e.id);
+    app.db.run(`UPDATE sequence_enrollments SET failures = ?, next_at = ?, note = ?, updated_at = ? WHERE id = ?`, failures, delay(at, 30 * 60_000).toISOString(), `Sending failed: ${msg}`.slice(0, 300), iso, e.id);
     return 'deferred';
   }
   const messageId = sent!.message_id ?? null;

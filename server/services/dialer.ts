@@ -27,7 +27,7 @@ export const DEFAULT_DISPOSITIONS: Disposition[] = [
   { key: 'booked', label: 'Termin vereinbart', kind: 'final', positive: true, dnd: false, tag: 'termin-vereinbart' },
   { key: 'callback', label: 'Rückruf vereinbart', kind: 'callback', positive: false, dnd: false, tag: '' },
   { key: 'no_answer', label: 'Nicht erreicht', kind: 'retry', positive: false, dnd: false, tag: '' },
-  { key: 'busy', label: 'Besetzt', kind: 'retry', positive: false, dnd: false, tag: '' },
+  { key: 'busy', label: "Busy", kind: 'retry', positive: false, dnd: false, tag: '' },
   { key: 'voicemail', label: 'Mailbox, nichts hinterlassen', kind: 'retry', positive: false, dnd: false, tag: '' },
   { key: 'voicemail_drop', label: 'Nachricht auf der Mailbox hinterlassen', kind: 'retry', positive: false, dnd: false, tag: '' },
   { key: 'wrong_number', label: 'Falsche Nummer', kind: 'final', positive: false, dnd: false, tag: 'falsche-nummer' },
@@ -78,26 +78,26 @@ export const withDialerDefaults = (stored: Partial<DialerSettings> | null | unde
 export function cleanDialerSettings(b: any, cur: DialerSettings): DialerSettings {
   const s: DialerSettings = { ...cur, dispositions: cur.dispositions.map((d) => ({ ...d })) };
   if (b.days !== undefined) {
-    if (!Array.isArray(b.days)) throw bad('Wochentage als Liste');
+    if (!Array.isArray(b.days)) throw bad("Weekdays as a list");
     s.days = DAY_KEYS.filter((d) => b.days.includes(d));
-    if (!s.days.length) throw bad('Bitte mindestens einen Wochentag wählen');
+    if (!s.days.length) throw bad("Please choose at least one weekday");
   }
   if (b.from !== undefined || b.to !== undefined) {
     const from = String(b.from ?? s.from);
     const to = String(b.to ?? s.to);
-    if (!HM.test(from) || !HM.test(to)) throw bad('Uhrzeit bitte als HH:MM');
-    if (to <= from) throw bad('Das Ende der Anrufzeit muss nach dem Beginn liegen');
+    if (!HM.test(from) || !HM.test(to)) throw bad("Please give the time as HH:MM");
+    if (to <= from) throw bad("The end of the calling time must be after the start");
     s.from = from;
     s.to = to;
   }
   if (b.skip_holidays !== undefined) s.skip_holidays = !!b.skip_holidays;
   if (b.holiday_state !== undefined) {
     const st = String(b.holiday_state).toUpperCase();
-    if (st && !STATES.some(([c]) => c === st)) throw bad('Bundesland unbekannt');
+    if (st && !STATES.some(([c]) => c === st)) throw bad("Unknown state");
     s.holiday_state = st;
   }
   if (b.consent_policy !== undefined) {
-    if (b.consent_policy !== 'ledger' && b.consent_policy !== 'strict') throw bad('Einwilligungsregel: „Einwilligungs-Ledger“ oder „streng“');
+    if (b.consent_policy !== 'ledger' && b.consent_policy !== 'strict') throw bad("Consent rule: “consent ledger” or “strict”");
     s.consent_policy = b.consent_policy;
   }
   const int = (v: unknown, min: number, max: number, d: number) => {
@@ -108,22 +108,22 @@ export function cleanDialerSettings(b: any, cur: DialerSettings): DialerSettings
   if (b.retry_minutes !== undefined) s.retry_minutes = int(b.retry_minutes, 5, 10_080, 120);
   if (b.wrap_seconds !== undefined) s.wrap_seconds = int(b.wrap_seconds, 0, 300, 10);
   if (b.dispositions !== undefined) {
-    if (!Array.isArray(b.dispositions) || !b.dispositions.length) throw bad('Bitte mindestens ein Ergebnis anlegen');
-    if (b.dispositions.length > 20) throw bad('Höchstens 20 Ergebnisse');
+    if (!Array.isArray(b.dispositions) || !b.dispositions.length) throw bad("Please create at least one outcome");
+    if (b.dispositions.length > 20) throw bad("At most 20 outcomes");
     const seen = new Set<string>();
     s.dispositions = b.dispositions.map((d: any) => {
       const key = String(d?.key ?? '').trim();
-      if (!KEY.test(key)) throw bad(`Ergebnis-Schlüssel „${key}“ ungültig (Kleinbuchstaben, Ziffern und _, ab 2 Zeichen)`);
-      if (seen.has(key)) throw bad(`Ergebnis „${key}“ kommt doppelt vor`);
+      if (!KEY.test(key)) throw bad(`Outcome key “${key}” is invalid (lower-case letters, digits and _, at least 2 characters)`);
+      if (seen.has(key)) throw bad(`Outcome “${key}” appears twice`);
       seen.add(key);
       const kind = d?.kind;
-      if (!['retry', 'callback', 'final'].includes(kind)) throw bad(`Ergebnis „${key}“: Art unbekannt`);
+      if (!['retry', 'callback', 'final'].includes(kind)) throw bad(`Outcome “${key}”: unknown type`);
       const label = String(d?.label ?? '').trim().slice(0, 60);
-      if (!label) throw bad(`Ergebnis „${key}“: Bezeichnung fehlt`);
+      if (!label) throw bad(`Outcome “${key}”: label is missing`);
       return { key, label, kind, positive: !!d?.positive, dnd: !!d?.dnd, tag: String(d?.tag ?? '').trim().slice(0, 40) } as Disposition;
     });
     // A person who says "nicht mehr anrufen" must always have a way to be recorded.
-    if (!s.dispositions.some((d) => d.dnd)) throw bad('Mindestens ein Ergebnis muss „nicht mehr anrufen“ bedeuten');
+    if (!s.dispositions.some((d) => d.dnd)) throw bad("At least one outcome must mean “do not call again”");
   }
   return s;
 }

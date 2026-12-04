@@ -64,7 +64,7 @@ export function PluginPage() {
     <>
       <PageHead title={p.page?.title ?? p.name} sub={<>Plugin „{p.name}“ · Version {p.version}</>}>
         <Link to={`werkstatt/plugins/${p.id}`} className="btn secondary small">
-          <Icon name="settings" size={14} /> Verwalten
+          <Icon name="settings" size={14} /> Manage
         </Link>
       </PageHead>
       <PluginFrame key={p.id} pluginId={p.id} entry="page" title={p.name} fill />

@@ -13,7 +13,7 @@ type Metric = 'emails' | 'sms' | 'ai';
 const PLANS: [string, string][] = [
   ['solo', 'Solo'],
   ['team', 'Team'],
-  ['agency', 'Agentur'],
+  ['agency', "Agency"],
 ];
 const FAIR: [string, string, string][] = [
   ['emails', 'E-Mails pro Monat', 'je Sub-Account'],
@@ -32,9 +32,9 @@ const OPERATOR: [string, string][] = [
   ['representative', 'Vertretungsberechtigt'],
   ['street', 'Straße und Hausnummer'],
   ['zip_city', 'PLZ und Ort'],
-  ['country', 'Land'],
+  ['country', "Country"],
   ['email', 'E-Mail'],
-  ['phone', 'Telefon'],
+  ['phone', "Phone"],
   ['vat_id', 'USt-IdNr.'],
   ['register', 'Handelsregister'],
   ['hosting', 'Hosting-Anbieter und Serverstandort'],
@@ -105,7 +105,7 @@ export function CloudSettingsForm() {
   const flag = (k: keyof Form) => (v: boolean) => set({ [k]: v } as Partial<Form>);
   const save = async () => {
     setBusy(true);
-    const r = await act(() => api.put<any>('/api/cloud/console/settings', body(f)), 'Gespeichert');
+    const r = await act(() => api.put<any>('/api/cloud/console/settings', body(f)), "Saved");
     setBusy(false);
     if (r) {
       setDirty(false);
@@ -121,7 +121,7 @@ export function CloudSettingsForm() {
     return `${euro(m)} € im Monat · ${y.toLocaleString('de-DE')} € im Jahr (${euro(Math.round((y * 100) / 12))} € je Monat)`;
   };
   const copy = (t: string) => {
-    void navigator.clipboard?.writeText(t).then(() => toast('Kopiert'), () => undefined);
+    void navigator.clipboard?.writeText(t).then(() => toast("Copied"), () => undefined);
   };
 
   return (
@@ -245,7 +245,7 @@ export function CloudSettingsForm() {
 
       <div className="card" data-tour="cloud-stripe">
         <h3 style={{ marginTop: 0 }}>
-          Stripe {der.stripe_connected ? <span className="cloud-ok">verbunden</span> : <span className="cloud-todo">nicht verbunden</span>}
+          Stripe {der.stripe_connected ? <span className="cloud-ok">connected</span> : <span className="cloud-todo">nicht verbunden</span>}
         </h3>
         <p className="muted small">
           Den geheimen Schlüssel und das Webhook-Secret trägst du unter Agentur → SaaS → Einstellungen ein oder setzt sie als Umgebungsvariablen (<code>PGHL_CLOUD_STRIPE_SECRET_KEY</code>, <code>PGHL_CLOUD_STRIPE_WEBHOOK_SECRET</code>). Preise legt HyperLevel bei Stripe selbst an – du musst keine Produkte vorbereiten.
@@ -254,7 +254,7 @@ export function CloudSettingsForm() {
           <div className="row" style={{ flexWrap: 'nowrap' }}>
             <code className="cloud-url grow">{der.webhook_url}</code>
             <button className="btn secondary small" onClick={() => copy(der.webhook_url)}>
-              <Icon name="copy" /> Kopieren
+              <Icon name="copy" /> Copy
             </button>
           </div>
         </Field>
@@ -275,7 +275,7 @@ export function CloudSettingsForm() {
         <h3 style={{ marginTop: 0 }}>Schutz vor Missbrauch</h3>
         <p className="muted small">Ohne Captcha: verstecktes Feld, Mindestzeit fürs Ausfüllen, Begrenzung je Adresse und E-Mail-Bestätigung.</p>
         <div className="grid2">
-          <Field label="Anmeldungen pro Stunde und Adresse">
+          <Field label="Sign-ups per hour and address">
             <Input value={f.signups_per_ip_hour} onChange={text('signups_per_ip_hour')} inputMode="numeric" />
           </Field>
         </div>
@@ -287,7 +287,7 @@ export function CloudSettingsForm() {
           <div className="row" style={{ flexWrap: 'nowrap' }}>
             <code className="cloud-url grow">{der.google_redirect_uri}</code>
             <button className="btn secondary small" onClick={() => copy(der.google_redirect_uri)}>
-              <Icon name="copy" /> Kopieren
+              <Icon name="copy" /> Copy
             </button>
           </div>
         </Field>
@@ -300,15 +300,15 @@ export function CloudSettingsForm() {
             <Input value={f.cloud_domain} onChange={text('cloud_domain')} placeholder="cloud.example.com" />
           </Field>
           <Field label="Absender der System-Mails" hint="Aus diesem Sub-Account gehen Bestätigungs-, Willkommens- und Zahlungs-Mails raus.">
-            <Select value={f.mail_location_id} onChange={text('mail_location_id')} options={[['', 'Automatisch'], ...(der.locations as { id: string; name: string }[]).map((l) => [l.id, l.name] as [string, string])]} />
+            <Select value={f.mail_location_id} onChange={text('mail_location_id')} options={[['', "Automatic"], ...(der.locations as { id: string; name: string }[]).map((l) => [l.id, l.name] as [string, string])]} />
           </Field>
           <Field label="Startinhalte neuer Konten" hint="Ein Snapshot mit deinen Vorlagen. Leer = Standard-Pipeline und -Vorlagen.">
-            <Select value={f.default_snapshot_id} onChange={text('default_snapshot_id')} options={[['', 'Standard'], ...(der.snapshots as { id: string; name: string }[]).map((l) => [l.id, l.name] as [string, string])]} />
+            <Select value={f.default_snapshot_id} onChange={text('default_snapshot_id')} options={[['', "Default"], ...(der.snapshots as { id: string; name: string }[]).map((l) => [l.id, l.name] as [string, string])]} />
           </Field>
-          <Field label="Support-E-Mail">
+          <Field label="Support email">
             <Input value={f.support_email} onChange={text('support_email')} type="email" />
           </Field>
-          <Field label="Status-Seite">
+          <Field label="Status page">
             <Input value={f.status_url} onChange={text('status_url')} placeholder="https://status.example.com" />
           </Field>
           <Field label="Anleitung zum Selbst-Hosten (0 €)">
@@ -318,7 +318,7 @@ export function CloudSettingsForm() {
       </div>
 
       <div className="card" data-tour="cloud-operator">
-        <h3 style={{ marginTop: 0 }}>Anbieter</h3>
+        <h3 style={{ marginTop: 0 }}>Provider</h3>
         <p className="muted small">Diese Angaben füllen die Platzhalter in AGB, AVV, Datenschutzerklärung und Impressum (Reiter Rechtliches).</p>
         <div className="grid2">
           {OPERATOR.map(([k, label]) => (
@@ -332,7 +332,7 @@ export function CloudSettingsForm() {
       <div className="cloud-savebar">
         <span className="muted small">{dirty ? 'Ungespeicherte Änderungen' : 'Alles gespeichert'}</span>
         <button className="btn" disabled={!dirty || busy} onClick={save}>
-          Speichern
+          Save
         </button>
       </div>
     </div>

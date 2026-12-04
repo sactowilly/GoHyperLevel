@@ -36,7 +36,7 @@ interface Rows {
 export function audienceRows(app: App, locationId: string, smartListId: string, platform: Platform, who: ListReader): Rows {
   // Another person's private list is treated like a missing one (services/smart-lists.ts).
   const sl = smartListById(app, locationId, smartListId, who);
-  if (!sl) throw notFound('Smart List nicht gefunden');
+  if (!sl) throw notFound("Smart list not found");
   const f = sl.filter ?? {};
   const rows: Rows = { total: 0, usable: 0, skipped: { no_identifier: 0, opted_out: 0 }, meta: [], google: [] };
   for (let offset = 0; offset < MAX_CONTACTS; offset += PAGE) {
@@ -85,17 +85,17 @@ export const adsAudiencesModule: Module = {
 
     /** Contact data goes to an advertising platform (hashed): a person decides that in the app, with the consent confirmation. */
     const person = (ctx: Ctx) => {
-      if (!isHuman(ctx)) throw new HttpError(403, 'Kundenlisten an Werbeplattformen überträgt nur eine Person in der Oberfläche');
+      if (!isHuman(ctx)) throw new HttpError(403, "Only a person in the interface can send customer lists to ad platforms");
     };
     const mine = (locationId: string, aid: string) => {
       const a = db.get('SELECT * FROM ads_audiences WHERE id = ? AND location_id = ?', aid, locationId);
-      if (!a) throw notFound('Zielgruppe nicht gefunden');
+      if (!a) throw notFound("Audience not found");
       return a;
     };
     const usable = (locationId: string, platform: Platform) => {
       const conn = loadConnection(app, locationId, platform);
-      if (!connected(app, platform, conn)) throw bad(`${PLATFORM_LABEL[platform]} ist nicht verbunden (Anzeigen → Verbindungen)`);
-      if (!canManage(platform, conn)) throw bad('Der Zugang darf nur lesen – bitte neu verbinden und „Anzeigen verwalten“ erlauben');
+      if (!connected(app, platform, conn)) throw bad(`${PLATFORM_LABEL[platform]} is not connected (Ads → Connections)`);
+      if (!canManage(platform, conn)) throw bad("The access is read-only; please reconnect and allow “Manage ads”");
       return conn!;
     };
 
@@ -112,7 +112,7 @@ export const adsAudiencesModule: Module = {
     /** How many contacts a smart list would send – before anything is uploaded. */
     router.get('/api/ads/audiences/preview', 'location', (ctx) => {
       const platform = (ctx.query.get('platform') === 'google' ? 'google' : 'meta') as Platform;
-      const r = audienceRows(app, ctx.locationId, str(ctx.query.get('smart_list_id'), 'Smart List', { required: true }), platform, ctx);
+      const r = audienceRows(app, ctx.locationId, str(ctx.query.get('smart_list_id'), "Smart list", { required: true }), platform, ctx);
       return { total: r.total, usable: r.usable, skipped: r.skipped };
     });
 
@@ -120,13 +120,13 @@ export const adsAudiencesModule: Module = {
       person(ctx);
       const b = ctx.body ?? {};
       const platform = String(b.platform) as Platform;
-      if (platform !== 'meta' && platform !== 'google') throw bad('Plattform: meta oder google');
+      if (platform !== 'meta' && platform !== 'google') throw bad("Platform: meta or google");
       const name = str(b.name, 'Name', { required: true, max: 100 });
-      const listId = str(b.smart_list_id, 'Smart List', { required: true });
-      if (b.consent !== true) throw bad('Bitte bestätigen, dass die Kontakte der Nutzung ihrer Daten für Werbung zugestimmt haben (consent)');
+      const listId = str(b.smart_list_id, "Smart list", { required: true });
+      if (b.consent !== true) throw bad("Please confirm that the contacts have agreed to their data being used for advertising (consent)");
       const conn = usable(ctx.locationId, platform);
       const rows = audienceRows(app, ctx.locationId, listId, platform, ctx);
-      if (!rows.usable) throw bad('Kein Kontakt der Liste hat eine E-Mail-Adresse oder Telefonnummer, die sich übertragen lässt');
+      if (!rows.usable) throw bad("No contact in the list has an email address or phone number that can be sent");
       const aid = id();
       db.insert('ads_audiences', { id: aid, location_id: ctx.locationId, platform, kind: 'customer_list', name, smart_list_id: listId, status: 'pending', skipped: rows.skipped.no_identifier + rows.skipped.opted_out, created_by: ctx.user?.id ?? null, created_at: now(), updated_at: now() });
       try {
@@ -158,8 +158,8 @@ export const adsAudiencesModule: Module = {
     router.post('/api/ads/audiences/:id/sync', 'location', async (ctx) => {
       person(ctx);
       const a = mine(ctx.locationId, ctx.params.id);
-      if (a.kind !== 'customer_list' || !a.smart_list_id || !a.platform_id) throw bad('Nur Kundenlisten aus einer Smart List lassen sich aktualisieren');
-      if (ctx.body?.consent !== true) throw bad('Bitte bestätigen, dass die Kontakte der Nutzung ihrer Daten für Werbung zugestimmt haben (consent)');
+      if (a.kind !== 'customer_list' || !a.smart_list_id || !a.platform_id) throw bad("Only customer lists from a smart list can be updated");
+      if (ctx.body?.consent !== true) throw bad("Please confirm that the contacts have agreed to their data being used for advertising (consent)");
       const platform = a.platform as Platform;
       const conn = usable(ctx.locationId, platform);
       const rows = audienceRows(app, ctx.locationId, a.smart_list_id, platform, ctx);
@@ -178,12 +178,12 @@ export const adsAudiencesModule: Module = {
 
     router.post('/api/ads/audiences/:id/lookalike', 'location', async (ctx) => {
       const src = mine(ctx.locationId, ctx.params.id);
-      if (src.platform !== 'meta' || src.kind !== 'customer_list' || src.status !== 'ready') throw bad('Lookalikes gibt es für fertige Meta-Kundenlisten');
+      if (src.platform !== 'meta' || src.kind !== 'customer_list' || src.status !== 'ready') throw bad("Lookalikes are available for finished Meta customer lists");
       const b = ctx.body ?? {};
-      const country = str(b.country, 'Land', { required: true, max: 2 }).toUpperCase();
-      if (!/^[A-Z]{2}$/.test(country)) throw bad('Land: zweistelliger Code, z. B. DE');
+      const country = str(b.country, "Country", { required: true, max: 2 }).toUpperCase();
+      if (!/^[A-Z]{2}$/.test(country)) throw bad("Country: two-letter code, e.g. GB");
       const ratio = Number(b.ratio ?? 0.01);
-      if (!(ratio >= 0.01 && ratio <= 0.2)) throw bad('Ähnlichkeit: 1 % bis 20 % (0,01–0,2)');
+      if (!(ratio >= 0.01 && ratio <= 0.2)) throw bad("Similarity: 1 % to 20 % (0.01–0.2)");
       const name = str(b.name, 'Name', { max: 100 }) || `Lookalike ${Math.round(ratio * 100)} % ${country} – ${src.name}`;
       const conn = usable(ctx.locationId, 'meta');
       const c = metaCreds(conn);
@@ -198,9 +198,9 @@ export const adsAudiencesModule: Module = {
       const a = mine(ctx.locationId, ctx.params.id);
       for (const c of db.all<{ name: string; spec: string; status: string }>(`SELECT name, spec, status FROM ads_campaigns WHERE location_id = ? AND status != 'error'`, ctx.locationId)) {
         const s = JSON.parse(c.spec || '{}');
-        if ([...(s.audience?.audience_ids ?? []), ...(s.audience?.exclude_audience_ids ?? [])].includes(a.id)) throw new HttpError(409, `Die Zielgruppe wird von der Kampagne „${c.name}“ verwendet`);
+        if ([...(s.audience?.audience_ids ?? []), ...(s.audience?.exclude_audience_ids ?? [])].includes(a.id)) throw new HttpError(409, `The audience is used by the campaign “${c.name}”`);
       }
-      if (a.kind === 'lookalike' ? false : db.get('SELECT 1 FROM ads_audiences WHERE location_id = ? AND source_id = ?', ctx.locationId, a.id)) throw new HttpError(409, 'Von dieser Zielgruppe gibt es noch Lookalikes – zuerst diese löschen');
+      if (a.kind === 'lookalike' ? false : db.get('SELECT 1 FROM ads_audiences WHERE location_id = ? AND source_id = ?', ctx.locationId, a.id)) throw new HttpError(409, "There are still lookalikes of this audience; delete them first");
       let removed = false;
       if (a.platform_id) {
         try {
@@ -223,25 +223,25 @@ export const adsAudiencesModule: Module = {
 
     // --- targeting search for the wizard ---------------------------------------------------------------------------
     router.get('/api/ads/targeting/interests', 'location', async (ctx) => {
-      const q = str(ctx.query.get('q'), 'Suche', { required: true, max: 80 });
+      const q = str(ctx.query.get('q'), "Search", { required: true, max: 80 });
       if (q.length < 2) return [];
       const conn = loadConnection(app, ctx.locationId, 'meta');
       const c = metaCreds(conn);
-      if (!c.token) throw bad('Meta ist noch nicht verbunden');
+      if (!c.token) throw bad("Meta is not connected yet");
       return relay(() => searchInterests(metaApi(fetcherOf(app), c.version, c.token), q));
     });
 
     router.get('/api/ads/targeting/locations', 'location', async (ctx) => {
       const platform = (ctx.query.get('platform') === 'google' ? 'google' : 'meta') as Platform;
-      const q = str(ctx.query.get('q'), 'Suche', { required: true, max: 80 });
+      const q = str(ctx.query.get('q'), "Search", { required: true, max: 80 });
       if (q.length < 2) return [];
       const conn = loadConnection(app, ctx.locationId, platform);
       if (platform === 'meta') {
         const c = metaCreds(conn);
-        if (!c.token) throw bad('Meta ist noch nicht verbunden');
+        if (!c.token) throw bad("Meta is not connected yet");
         return relay(() => searchLocations(metaApi(fetcherOf(app), c.version, c.token), q));
       }
-      if (!connected(app, 'google', conn)) throw bad('Google Ads ist noch nicht verbunden');
+      if (!connected(app, 'google', conn)) throw bad("Google Ads is not connected yet");
       return relay(async () => suggestLocations(googleApi(fetcherOf(app), await googleAuth(app, conn)), q, ctx.query.get('country') ?? undefined));
     });
   },

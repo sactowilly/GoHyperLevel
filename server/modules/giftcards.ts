@@ -58,7 +58,7 @@ CREATE TABLE gift_card_holds (
 CREATE INDEX gift_card_holds_card ON gift_card_holds(card_id, expires_at);
 `;
 
-const KIND_LABELS: Record<string, string> = { issue: 'Ausgegeben', redeem: 'Eingelöst', refund: 'Zurückgebucht', adjust: 'Korrektur' };
+const KIND_LABELS: Record<string, string> = { issue: "Issued", redeem: "Redeemed", refund: "Refunded", adjust: "Correction" };
 
 export const giftCardsModule: Module = {
   name: 'giftcards',
@@ -80,7 +80,7 @@ export const giftCardsModule: Module = {
     };
     const mine = (ctx: Ctx) => {
       const c = cardById(app, ctx.locationId, ctx.params.id);
-      if (!c) throw notFound('Gutschein nicht gefunden');
+      if (!c) throw notFound("Gift card not found");
       return c;
     };
 
@@ -96,7 +96,7 @@ export const giftCardsModule: Module = {
         if (c.contact_id) logActivity(app, c.location_id, c.contact_id, 'gift_card.sent', `Gutschein ${maskCode(c.code)} an ${to} geschickt`);
         return { status: r.status, to };
       }
-      if (!c.contact_id) throw bad('Weder Empfänger-E-Mail noch Kontakt – an wen soll der Gutschein gehen?');
+      if (!c.contact_id) throw bad("Neither a recipient email nor a contact: who should the gift card go to?");
       const r = await sendToContact(app, c.location_id, { contactId: c.contact_id, channel: 'email', subject: m.subject, body: m.body, source: 'Gutschein', purpose: 'transactional', ignoreDnd: true, track: false });
       return { status: r.status, to: getContact(app, c.location_id, c.contact_id)?.email ?? '' };
     }
@@ -131,7 +131,7 @@ export const giftCardsModule: Module = {
         const open = inv && inv.kind === 'invoice' && inv.status !== 'paid' && inv.status !== 'void' ? openCents(inv) : 0;
         const take = Math.min(open, amount);
         const masked = app.services.giftCards.mask(loc, cardId);
-        if (take > 0) recordPayment(app, loc, invoiceId, { amount_cents: take, method: 'Gutschein', note: `${masked} · ${ref}` }, { id: null, name: 'Automatik (Gutschein)' }, { source: 'auto', via: 'Gutschein' });
+        if (take > 0) recordPayment(app, loc, invoiceId, { amount_cents: take, method: "Gift card", note: `${masked} · ${ref}` }, { id: null, name: 'Automatik (Gutschein)' }, { source: 'auto', via: "Gift card" });
         if (amount > take) {
           app.services.giftCards.refund(loc, cardId, amount - take, 'invoice', invoiceId);
           invAudit(app, loc, invoiceId, 'payment.mismatch', `Gutschein ${masked}: ${centsToMoney(amount - take, inv?.currency ?? 'EUR')} passten nicht mehr auf die Rechnung und sind wieder auf dem Gutschein`);
@@ -169,13 +169,13 @@ export const giftCardsModule: Module = {
       const b = ctx.body ?? {};
       let contactId: string | null = null;
       if (b.contact_id) {
-        if (!getContact(app, ctx.locationId, String(b.contact_id))) throw bad('Kontakt nicht gefunden');
+        if (!getContact(app, ctx.locationId, String(b.contact_id))) throw bad("Contact not found");
         contactId = String(b.contact_id);
       }
       const email = normalizeEmail(b.recipient_email ?? '');
-      if (b.recipient_email && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) throw bad('Empfänger-E-Mail ist ungültig');
+      if (b.recipient_email && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) throw bad("The recipient email is invalid");
       const expires = b.expires_at ? new Date(String(b.expires_at)) : null;
-      if (expires && (Number.isNaN(expires.getTime()) || expires.getTime() < Date.now())) throw bad('Das Ablaufdatum muss in der Zukunft liegen');
+      if (expires && (Number.isNaN(expires.getTime()) || expires.getTime() < Date.now())) throw bad("The expiry date must be in the future");
       const card = issue(app, ctx.locationId, {
         amount_cents: Math.round(num(b.amount_cents, 0)),
         currency: b.currency,
@@ -183,8 +183,8 @@ export const giftCardsModule: Module = {
         contact_id: contactId,
         recipient_name: str(b.recipient_name, 'Empfänger', { max: 120 }),
         recipient_email: email,
-        message: str(b.message, 'Nachricht', { max: 500 }),
-        note: str(b.note, 'Notiz', { max: 300 }),
+        message: str(b.message, "Message", { max: 500 }),
+        note: str(b.note, "Note", { max: 300 }),
         code: b.code ? String(b.code) : undefined,
         source: 'manual',
         by: actor(ctx),
@@ -206,14 +206,14 @@ export const giftCardsModule: Module = {
       if (b.status !== undefined) patch.status = b.status === 'disabled' ? 'disabled' : 'active';
       if (b.expires_at !== undefined) {
         const d = b.expires_at ? new Date(String(b.expires_at)) : null;
-        if (d && Number.isNaN(d.getTime())) throw bad('Ungültiges Ablaufdatum');
+        if (d && Number.isNaN(d.getTime())) throw bad("Invalid expiry date");
         patch.expires_at = d ? d.toISOString() : null;
       }
-      if (b.note !== undefined) patch.note = str(b.note, 'Notiz', { max: 300 });
+      if (b.note !== undefined) patch.note = str(b.note, "Note", { max: 300 });
       if (b.recipient_name !== undefined) patch.recipient_name = str(b.recipient_name, 'Empfänger', { max: 120 });
       if (b.recipient_email !== undefined) {
         const e = normalizeEmail(b.recipient_email);
-        if (e && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e)) throw bad('Empfänger-E-Mail ist ungültig');
+        if (e && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e)) throw bad("The recipient email is invalid");
         patch.recipient_email = e;
       }
       db.update('gift_cards', c.id, patch, ctx.locationId);
@@ -222,9 +222,9 @@ export const giftCardsModule: Module = {
     router.post('/api/gift-cards/:id/adjust', 'location', (ctx) => {
       const c = mine(ctx);
       const amount = Math.round(num(ctx.body?.amount_cents, 0));
-      if (!amount) throw bad('Betrag fehlt (positiv: aufladen, negativ: abziehen)');
-      const note = str(ctx.body?.note, 'Grund', { required: true, max: 300 });
-      if (c.balance_cents + amount < 0) throw new HttpError(409, `Höchstens ${centsToMoney(c.balance_cents, c.currency)} lassen sich abziehen`);
+      if (!amount) throw bad("Amount is missing (positive: top up, negative: deduct)");
+      const note = str(ctx.body?.note, "Reason", { required: true, max: 300 });
+      if (c.balance_cents + amount < 0) throw new HttpError(409, `At most ${centsToMoney(c.balance_cents, c.currency)} can be deducted`);
       ledger(app, c, 'adjust', amount, { type: 'manual', note, by: actor(ctx) });
       return out(cardById(app, ctx.locationId, c.id)!);
     });
@@ -239,7 +239,7 @@ export const giftCardsModule: Module = {
     /** Look up a code (the counter, the phone): balance and validity. */
     router.post('/api/gift-cards/check', 'location', (ctx) => {
       const c = cardByCode(app, ctx.locationId, String(ctx.body?.code ?? ''));
-      if (!c) throw notFound('Diesen Gutscheincode gibt es nicht');
+      if (!c) throw notFound("This gift card code does not exist");
       return out(c);
     });
     /** Redeem by hand (shop counter, phone order, an invoice): takes up to `amount_cents`; with `invoice_id` it is booked on the invoice. */
@@ -248,18 +248,18 @@ export const giftCardsModule: Module = {
       const code = String(b.code ?? '');
       if (b.invoice_id) {
         const inv = loadInvoice(app, ctx.locationId, String(b.invoice_id));
-        if (!inv || inv.kind !== 'invoice') throw notFound('Rechnung nicht gefunden');
+        if (!inv || inv.kind !== 'invoice') throw notFound("Invoice not found");
         const open = inv.status === 'paid' || inv.status === 'void' ? 0 : openCents(inv);
-        if (open <= 0) throw new HttpError(409, 'Auf dieser Rechnung ist nichts offen');
+        if (open <= 0) throw new HttpError(409, "Nothing is open on this invoice");
         return db.tx(() => {
           const r = redeem(app, ctx.locationId, code, Math.min(open, Math.round(num(b.amount_cents, open)) || open), 'invoice', inv.id, inv.currency);
-          recordPayment(app, ctx.locationId, inv.id, { amount_cents: r.amount, method: 'Gutschein', note: maskCode(r.card.code) }, { id: actor(ctx), name: ctx.user?.name ?? 'API' }, { source: 'manual', via: 'Gutschein' });
+          recordPayment(app, ctx.locationId, inv.id, { amount_cents: r.amount, method: "Gift card", note: maskCode(r.card.code) }, { id: actor(ctx), name: ctx.user?.name ?? 'API' }, { source: 'manual', via: "Gift card" });
           return { amount_cents: r.amount, card: out(cardById(app, ctx.locationId, r.card.id)!) };
         });
       }
       const amount = Math.round(num(b.amount_cents, 0));
-      if (amount <= 0) throw bad('Betrag fehlt');
-      const r = redeem(app, ctx.locationId, code, amount, 'manual', str(b.note, 'Notiz', { max: 120 }));
+      if (amount <= 0) throw bad("Amount is missing");
+      const r = redeem(app, ctx.locationId, code, amount, 'manual', str(b.note, "Note", { max: 120 }));
       return { amount_cents: r.amount, card: out(cardById(app, ctx.locationId, r.card.id)!) };
     });
 

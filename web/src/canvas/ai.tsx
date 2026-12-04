@@ -7,11 +7,11 @@ import type { EditorApi } from './Editor';
 /** „KI zeichnen lassen“: prompt → diagram/mind map/wireframe; with a selection: explain, tasks, tidy up. */
 
 const KINDS: [string, string][] = [
-  ['auto', 'Automatisch'],
+  ['auto', "Automatic"],
   ['flowchart', 'Flussdiagramm'],
   ['mindmap', 'Mindmap'],
   ['orgchart', 'Organigramm'],
-  ['diagram', 'Diagramm'],
+  ['diagram', "Chart"],
   ['wireframe', 'Wireframe'],
 ];
 
@@ -71,7 +71,7 @@ export function AiBar({ api: ed, open, setOpen }: { api: EditorApi; open: boolea
             <button className="btn small" onClick={() => void run('draw')} disabled={!!busy || !prompt.trim()}>
               {busy || 'Zeichnen'}
             </button>
-            <button className="icon-btn" onClick={() => setOpen(false)} aria-label="Schließen">
+            <button className="icon-btn" onClick={() => setOpen(false)} aria-label="Close">
               ✕
             </button>
           </div>

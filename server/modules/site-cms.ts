@@ -90,20 +90,20 @@ export const siteCmsModule: Module = {
   register(app: App) {
     const { db, router } = app;
     const writable = (ctx: Ctx) => {
-      if (ctx.scope === 'read') throw new HttpError(403, 'Dieser Schlüssel darf nur lesen');
+      if (ctx.scope === 'read') throw new HttpError(403, "This key is read-only");
     };
 
     const funnelOf = (loc: string, fid: string) => parseJson(db.get('SELECT * FROM funnels WHERE id = ? AND location_id = ?', fid, loc), ['settings']);
     const funnelOr404 = (ctx: Ctx, fid = ctx.params.id) => {
       const f = funnelOf(ctx.locationId, fid);
-      if (!f) throw notFound('Website nicht gefunden');
+      if (!f) throw notFound("Website not found");
       return f;
     };
     const parseColl = (r: any): Coll | undefined => (r ? (parseJson(r, ['fields', 'settings', 'detail_blocks']) as Coll) : undefined);
     const collOf = (loc: string, cid: string) => parseColl(db.get('SELECT * FROM site_collections WHERE id = ? AND location_id = ?', cid, loc));
     const collOr404 = (ctx: Ctx, cid = ctx.params.id) => {
       const c = collOf(ctx.locationId, cid);
-      if (!c) throw notFound('Sammlung nicht gefunden');
+      if (!c) throw notFound("Collection not found");
       return c;
     };
     const parseItem = (r: any): Item => parseJson(r, ['data']) as Item;
@@ -190,7 +190,7 @@ export const siteCmsModule: Module = {
           for (const v of values as string[]) chips.push(`<a class="chip${cur === v ? ' on' : ''}" href="${escapeHtml(href({ [`f_${fd.key}`]: v }))}"${cur === v ? ' aria-current="true"' : ''}>${escapeHtml(fd.type === 'bool' ? fd.label : v)}</a>`);
         }
         const hidden = [...q.entries()].filter(([k]) => /^f_[a-z0-9_]+$/.test(k)).map(([k, v]) => `<input type="hidden" name="${escapeHtml(k)}" value="${escapeHtml(v)}">`).join('');
-        bar = `<div class="cfilter">${chips.join('')}<form role="search" action="${escapeHtml(base)}" method="get">${hidden}<input type="search" name="q" value="${escapeHtml(q.get('q') ?? '')}" aria-label="In ${escapeHtml(c.name)} suchen" placeholder="Suchen …" maxlength="80"><button type="submit">Suchen</button></form></div>`;
+        bar = `<div class="cfilter">${chips.join('')}<form role="search" action="${escapeHtml(base)}" method="get">${hidden}<input type="search" name="q" value="${escapeHtml(q.get('q') ?? '')}" aria-label="In ${escapeHtml(c.name)} suchen" placeholder="Suchen …" maxlength="80"><button type="submit">Search</button></form></div>`;
       }
       const pager =
         o.paginate && res.pages > 1
@@ -321,9 +321,9 @@ export const siteCmsModule: Module = {
       return { ...c, items: Number(counts.n), published: Number(counts.p), ...(f ? { url: collUrl(f, c) } : {}) };
     };
     const slugOk = (fid: string, slug: string, except = '') => {
-      if (!slug || RESERVED_SLUGS.includes(slug)) throw bad(`Der Pfad „${slug || '…'}“ ist nicht möglich`);
-      if (db.get('SELECT id FROM funnel_pages WHERE funnel_id = ? AND slug = ?', fid, slug)) throw bad(`Es gibt schon eine Seite mit dem Pfad „${slug}“`);
-      if (db.get('SELECT id FROM site_collections WHERE funnel_id = ? AND slug = ? AND id != ?', fid, slug, except)) throw bad(`Es gibt schon eine Sammlung mit dem Pfad „${slug}“`);
+      if (!slug || RESERVED_SLUGS.includes(slug)) throw bad(`The path “${slug || '…'}” is not possible`);
+      if (db.get('SELECT id FROM funnel_pages WHERE funnel_id = ? AND slug = ?', fid, slug)) throw bad(`There is already a page with the path “${slug}”`);
+      if (db.get('SELECT id FROM site_collections WHERE funnel_id = ? AND slug = ? AND id != ?', fid, slug, except)) throw bad(`There is already a collection with the path “${slug}”`);
     };
 
     router.get('/api/funnels/:id/collection-presets', 'location', (ctx) => {
@@ -338,14 +338,14 @@ export const siteCmsModule: Module = {
       writable(ctx);
       const f = funnelOr404(ctx);
       const b = ctx.body ?? {};
-      if (db.get<{ n: number }>('SELECT COUNT(*) AS n FROM site_collections WHERE funnel_id = ?', f.id)!.n >= MAX_COLLECTIONS) throw bad(`Höchstens ${MAX_COLLECTIONS} Sammlungen je Website`);
+      if (db.get<{ n: number }>('SELECT COUNT(*) AS n FROM site_collections WHERE funnel_id = ?', f.id)!.n >= MAX_COLLECTIONS) throw bad(`At most ${MAX_COLLECTIONS} collections per website`);
       const preset = presetOf(b.preset);
       const name = str(b.name || preset?.name, 'Name', { required: true, max: 80 });
       const slug = slugify(String(b.slug || preset?.slug || name));
       slugOk(f.id, slug);
       const fields = cleanFields(b.fields ?? preset?.fields);
       const settings = cleanSettings({ ...(preset?.settings ?? {}), ...(b.settings ?? {}) }, fields);
-      const c: Coll = { id: id(), location_id: ctx.locationId, funnel_id: f.id, name, slug, singular: str(b.singular || preset?.singular || 'Eintrag', 'Singular', { max: 60 }), fields, settings, detail_blocks: preset ? cleanBlocks(preset.detail()) : b.detail_blocks ? cleanBlocks(b.detail_blocks) : [], created_at: now(), updated_at: now() };
+      const c: Coll = { id: id(), location_id: ctx.locationId, funnel_id: f.id, name, slug, singular: str(b.singular || preset?.singular || "Entry", 'Singular', { max: 60 }), fields, settings, detail_blocks: preset ? cleanBlocks(preset.detail()) : b.detail_blocks ? cleanBlocks(b.detail_blocks) : [], created_at: now(), updated_at: now() };
       db.tx(() => {
         db.insert('site_collections', c);
         if (preset && b.with_samples) {
@@ -378,7 +378,7 @@ export const siteCmsModule: Module = {
         // A field's type cannot change once records exist (the values would no longer fit).
         for (const old of c.fields) {
           const n = fields.find((x) => x.key === old.key);
-          if (n && n.type !== old.type && db.get('SELECT id FROM site_items WHERE collection_id = ? LIMIT 1', c.id)) throw bad(`Der Typ von „${old.label}“ lässt sich nicht ändern, solange es Einträge gibt – lege ein neues Feld an`);
+          if (n && n.type !== old.type && db.get('SELECT id FROM site_items WHERE collection_id = ? LIMIT 1', c.id)) throw bad(`The type of “${old.label}” cannot be changed while there are entries; create a new field`);
         }
         patch.fields = fields;
       }
@@ -398,7 +398,7 @@ export const siteCmsModule: Module = {
     const itemOut = (f: any, c: Coll, it: Item) => ({ ...it, title: titleOf(c, it), url: itemUrl(f, c, it) });
     const itemOr404 = (ctx: Ctx) => {
       const row = db.get('SELECT * FROM site_items WHERE id = ? AND location_id = ?', ctx.params.id, ctx.locationId);
-      if (!row) throw notFound('Eintrag nicht gefunden');
+      if (!row) throw notFound("Entry not found");
       const it = parseItem(row);
       return { it, c: collOf(ctx.locationId, it.collection_id)! };
     };
@@ -417,7 +417,7 @@ export const siteCmsModule: Module = {
       writable(ctx);
       const c = collOr404(ctx);
       const f = funnelOf(ctx.locationId, c.funnel_id);
-      if (db.get<{ n: number }>('SELECT COUNT(*) AS n FROM site_items WHERE collection_id = ?', c.id)!.n >= MAX_ITEMS) throw bad(`Höchstens ${MAX_ITEMS} Einträge je Sammlung`);
+      if (db.get<{ n: number }>('SELECT COUNT(*) AS n FROM site_items WHERE collection_id = ?', c.id)!.n >= MAX_ITEMS) throw bad(`At most ${MAX_ITEMS} entries per collection`);
       const data = cleanData(c.fields, ctx.body?.data, productExists(ctx.locationId));
       const status = statusOf(ctx.body?.status);
       const row = {
@@ -447,8 +447,8 @@ export const siteCmsModule: Module = {
       if (b.data !== undefined) patch.data = cleanData(c.fields, b.data, productExists(ctx.locationId), it.data);
       if (b.slug !== undefined) {
         const slug = slugify(String(b.slug));
-        if (!slug) throw bad('Pfad fehlt');
-        if (db.get('SELECT id FROM site_items WHERE collection_id = ? AND slug = ? AND id != ?', c.id, slug, it.id)) throw bad('Diesen Pfad hat schon ein anderer Eintrag');
+        if (!slug) throw bad("Path is missing");
+        if (db.get('SELECT id FROM site_items WHERE collection_id = ? AND slug = ? AND id != ?', c.id, slug, it.id)) throw bad("Another entry already has this path");
         patch.slug = slug;
       }
       if (b.status !== undefined) {
@@ -499,7 +499,7 @@ export const siteCmsModule: Module = {
         return r;
       }
       const row = ctx.body?.item_id ? db.get('SELECT * FROM site_items WHERE id = ? AND collection_id = ?', ctx.body.item_id, c.id) : db.get('SELECT * FROM site_items WHERE collection_id = ? ORDER BY position LIMIT 1', c.id);
-      if (!row) throw bad('Lege zuerst einen Eintrag an, dann gibt es etwas zu sehen');
+      if (!row) throw bad("Create an entry first, then there is something to see");
       return detailPage(ctx, f, draft, parseItem(row), true);
     });
   },

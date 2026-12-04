@@ -40,7 +40,7 @@ export const TEAMCAL_TOOLS: Tool[] = [
   },
   {
     name: 'ghl_book_slot',
-    title: 'Termin buchen',
+    title: "Book appointments",
     description: `Bucht einen freien Termin auf einem Buchungskalender für einen Kontakt (E-Mail und Vorname nötig; der Kontakt wird angelegt oder zusammengeführt). start ist ein Zeitpunkt aus ghl_calendar_types. Bei Round Robin wählt das System die Person nach den Regeln des Kalenders (host_id nur, wenn der Nutzer eine bestimmte Person will), bei Kollektiv sind alle dabei. Fragen der Buchungsseite beantwortest du mit answers ({frage_id: antwort}). Der Kontakt bekommt die Bestätigung per E-Mail – frage vorher, ob das gewollt ist. Kostenpflichtige Kalender: Es entsteht eine Zahlungsseite (status payment_required, checkout_url an den Kontakt geben); der Termin gilt erst nach der Zahlung. payment=waive bucht ohne Zahlung – nur auf ausdrücklichen Wunsch. Ist eine Gruppe ausgebucht, setzt waitlist=true auf die Warteliste. ${NOTE}`,
     inputSchema: obj(
       {
@@ -68,7 +68,7 @@ export const TEAMCAL_TOOLS: Tool[] = [
       }
       if (r.status === 'payment_required') return { status: 'payment_required', checkout_url: r.checkout_url, expires_at: r.expires_at, due_cents: r.due_cents, currency: r.currency, hint: 'Den Link an den Kontakt geben – der Termin gilt nach der Zahlung. Bis dahin ist die Zeit reserviert.' };
       if (r.status === 'waitlisted') return { status: 'waitlisted', hint: 'Wird ein Platz frei, bekommt der Kontakt eine E-Mail mit einem Link zum Buchen.' };
-      throw new HttpError(500, 'Unerwartete Antwort');
+      throw new HttpError(500, "Unexpected answer");
     },
   },
 ];

@@ -10,13 +10,13 @@ import { Badge, Field, Modal, Spinner, Textarea, act, toast, useLoad } from '../
  * video lives in TeamCalendarEditor (loaded when needed).
  */
 
-export const KIND_TEXT: Record<string, string> = { single: 'Einzeln', round_robin: 'Round Robin', collective: 'Kollektiv', group: 'Gruppe / Klasse' };
+export const KIND_TEXT: Record<string, string> = { single: 'Einzeln', round_robin: "Round robin", collective: 'Kollektiv', group: 'Gruppe / Klasse' };
 
 const PAY_STATUS: Record<string, [string, 'green' | 'blue' | 'yellow' | 'red' | 'gray']> = {
-  paid: ['Bezahlt', 'green'],
+  paid: ["Paid", 'green'],
   waived: ['Zahlung erlassen', 'gray'],
-  refunded: ['Erstattet', 'blue'],
-  refund_pending: ['Erstattung offen', 'yellow'],
+  refunded: ["Refunded", 'blue'],
+  refund_pending: ["Refund pending", 'yellow'],
 };
 
 export function KindBadge({ t }: { t?: any }) {
@@ -44,7 +44,7 @@ export function ApptDetails({ a }: { a: any }) {
           <Icon name="video" size={12} />
           {isUrl ? (
             <a href={video} target="_blank" rel="noreferrer">
-              Video-Link
+              Video link
             </a>
           ) : (
             video
@@ -98,20 +98,20 @@ export function CancelModal({ a, onClose, onDone }: { a: any; onClose: () => voi
     const r = await act(() => api.post<{ refund: string }>(`/api/team-calendars/appointments/${a.id}/cancel`, { reason, ...(paid ? { refund } : {}) }));
     setBusy(false);
     if (!r) return;
-    toast(r.refund === 'refunded' ? 'Abgesagt – Zahlung erstattet' : r.refund === 'manual' ? 'Abgesagt – die Zahlung musst du noch im Stripe-Dashboard erstatten' : 'Termin abgesagt');
+    toast(r.refund === 'refunded' ? 'Abgesagt – Zahlung erstattet' : r.refund === 'manual' ? 'Abgesagt – die Zahlung musst du noch im Stripe-Dashboard erstatten' : "Appointment cancelled");
     onDone();
   };
   return (
     <Modal
-      title="Termin absagen"
+      title="Cancel appointment"
       onClose={onClose}
       footer={
         <>
           <button className="tx-btn" onClick={onClose}>
-            Zurück
+            Back
           </button>
           <button className="tx-btn danger" disabled={busy} onClick={go}>
-            Termin absagen
+            Cancel appointment
           </button>
         </>
       }
@@ -146,11 +146,11 @@ export function MoveModal({ a, onClose, onDone }: { a: any; onClose: () => void;
   const tz = slots.data?.timezone;
   const list: { start: string; hosts: { name: string }[] }[] = slots.data?.days?.[0]?.slots ?? [];
   const move = async (start: string) => {
-    const r = await act(() => api.post(`/api/team-calendars/appointments/${a.id}/reschedule`, { start }), 'Termin verschoben');
+    const r = await act(() => api.post(`/api/team-calendars/appointments/${a.id}/reschedule`, { start }), "Appointment rescheduled");
     if (r) onDone();
   };
   return (
-    <Modal title="Termin verschieben" onClose={onClose}>
+    <Modal title="Move appointment" onClose={onClose}>
       <p>
         <strong>{a.title}</strong>
         <br />

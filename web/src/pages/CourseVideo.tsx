@@ -45,7 +45,7 @@ const mb = (n: number) => (n >= 1024 * 1024 * 1024 ? `${dec((n / 1024 / 1024 / 1
 export const useMediaInfo = () => useLoad(() => api.get<MediaInfo>('/api/courses/media/info'), []);
 
 // German labels (message ids of the courses catalog), shown through t()
-const LANGS: [string, string][] = [['de', 'Deutsch'], ['en', 'Englisch'], ['fr', 'Französisch'], ['es', 'Spanisch'], ['it', 'Italienisch'], ['tr', 'Türkisch'], ['pl', 'Polnisch'], ['nl', 'Niederländisch'], ['pt', 'Portugiesisch'], ['ru', 'Russisch'], ['uk', 'Ukrainisch'], ['ar', 'Arabisch']];
+const LANGS: [string, string][] = [['de', "German"], ['en', "English"], ['fr', "French"], ['es', "Spanish"], ['it', "Italian"], ['tr', "Turkish"], ['pl', "Polish"], ['nl', "Dutch"], ['pt', "Portuguese"], ['ru', "Russian"], ['uk', "Ukrainian"], ['ar', "Arabic"]];
 
 /** Uploads a file in parts. A running upload with the same name and size is continued where the server stopped. */
 export async function uploadVideo(file: File, open: VideoRow[], onProgress: (share: number) => void): Promise<string> {

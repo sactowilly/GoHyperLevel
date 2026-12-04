@@ -13,14 +13,14 @@ import { cleanHealthConfig, defaultHealthConfig, type HealthConfig } from './hea
 
 export const PRIORITIES = ['niedrig', 'normal', 'hoch', 'dringend'] as const;
 export type Priority = (typeof PRIORITIES)[number];
-export const PRIORITY_LABELS: Record<Priority, string> = { niedrig: 'Niedrig', normal: 'Normal', hoch: 'Hoch', dringend: 'Dringend' };
+export const PRIORITY_LABELS: Record<Priority, string> = { niedrig: "Low", normal: 'Normal', hoch: 'Hoch', dringend: "Urgent" };
 export const isPriority = (v: unknown): v is Priority => PRIORITIES.includes(v as Priority);
 export function raisePriority(p: string): Priority {
   const i = PRIORITIES.indexOf(p as Priority);
   return PRIORITIES[Math.min(PRIORITIES.length - 1, Math.max(0, i) + 1)];
 }
 
-export const SOURCES = ['E-Mail', 'Chat', 'WhatsApp', 'SMS', 'Formular', 'Portal', 'Telefon', 'manuell', 'API', 'Workflow', 'Import', 'App'] as const;
+export const SOURCES = ['E-Mail', 'Chat', 'WhatsApp', 'SMS', "Form", 'Portal', "Phone", 'manuell', 'API', "workflow", 'Import', 'App'] as const;
 export const cleanSource = (v: unknown) => (SOURCES.includes(v as any) ? (v as string) : 'manuell');
 
 // --- pipelines --------------------------------------------------------------------------
@@ -38,28 +38,28 @@ export interface Stage {
 }
 
 export const defaultStages = (): Stage[] => [
-  { id: 'neu', name: 'Neu', kind: 'new' },
+  { id: 'neu', name: "New", kind: 'new' },
   { id: 'in_bearbeitung', name: 'In Bearbeitung', kind: 'open' },
-  { id: 'wartet', name: 'Wartet auf Kunde', kind: 'waiting', pause_sla: true },
-  { id: 'geloest', name: 'Gelöst', kind: 'resolved' },
-  { id: 'geschlossen', name: 'Geschlossen', kind: 'closed' },
+  { id: 'wartet', name: "Waiting for customer", kind: 'waiting', pause_sla: true },
+  { id: 'geloest', name: "Resolved", kind: 'resolved' },
+  { id: 'geschlossen', name: "Closed", kind: 'closed' },
 ];
 
 export function cleanStages(input: unknown): Stage[] {
-  if (!Array.isArray(input) || !input.length) throw bad('Mindestens eine Stufe');
-  if (input.length > 20) throw bad('Höchstens 20 Stufen');
+  if (!Array.isArray(input) || !input.length) throw bad("At least one stage");
+  if (input.length > 20) throw bad("At most 20 stages");
   const seen = new Set<string>();
   const out = input.map((s: any, i: number) => {
-    const name = str(s?.name, 'Name der Stufe', { required: true, max: 60 });
+    const name = str(s?.name, "Level name", { required: true, max: 60 });
     let sid = String(s?.id ?? '').trim() || slugify(name).replace(/-/g, '_').slice(0, 30) || `stufe_${i + 1}`;
-    if (!/^[\w-]{1,40}$/.test(sid)) throw bad('Ungültige Stufen-ID');
+    if (!/^[\w-]{1,40}$/.test(sid)) throw bad("Invalid stage ID");
     while (seen.has(sid)) sid = `${sid}_${i + 1}`;
     seen.add(sid);
     const kind = STAGE_KINDS.includes(s?.kind) ? (s.kind as StageKind) : 'open';
     return { id: sid, name, kind, ...(s?.pause_sla ? { pause_sla: true } : {}) };
   });
-  if (!out.some((s) => OPEN_KINDS.includes(s.kind))) throw bad('Mindestens eine offene Stufe');
-  if (!out.some((s) => s.kind === 'resolved' || s.kind === 'closed')) throw bad('Mindestens eine Stufe „Gelöst“ oder „Geschlossen“');
+  if (!out.some((s) => OPEN_KINDS.includes(s.kind))) throw bad("At least one open stage");
+  if (!out.some((s) => s.kind === 'resolved' || s.kind === 'closed')) throw bad("At least one “Solved” or “Closed” stage");
   return out;
 }
 
@@ -92,7 +92,7 @@ const policy = (first: number, resolution: number): SlaPolicy => ({ first_respon
 
 export function defaultHelpdeskSettings(): HelpdeskSettings {
   return {
-    categories: ['Allgemein', 'Technik', 'Rechnung', 'Reklamation'],
+    categories: ["General", 'Technik', "Invoice", 'Reklamation'],
     business_hours: defaultHours(),
     holidays: [],
     sla: {
@@ -155,34 +155,34 @@ const bool = (v: unknown) => v === true || v === 'true' || v === 1 || v === '1';
 function list(v: unknown, label: string, max = 50, len = 120): string[] {
   if (v === undefined) return [];
   const arr = Array.isArray(v) ? v : String(v).split(/[,\n]/);
-  if (arr.length > max) throw bad(`${label}: höchstens ${max}`);
+  if (arr.length > max) throw bad(`${label}: at most ${max}`);
   return [...new Set(arr.map((x) => String(x ?? '').trim()).filter(Boolean).map((x) => x.slice(0, len)))];
 }
 function minutes(v: unknown, label: string): number {
   const n = Math.round(num(v, NaN));
-  if (!Number.isFinite(n) || n < 0 || n > 525_600) throw bad(`${label}: 0 bis 525600 Minuten`);
+  if (!Number.isFinite(n) || n < 0 || n > 525_600) throw bad(`${label}: 0 to 525600 minutes`);
   return n;
 }
 
 /** Validates a settings patch from the browser/API onto the current settings. */
 export function cleanHelpdeskSettings(b: any, cur: HelpdeskSettings): HelpdeskSettings {
-  if (!b || typeof b !== 'object') throw bad('Einstellungen fehlen');
+  if (!b || typeof b !== 'object') throw bad("Settings are missing");
   const out: HelpdeskSettings = structuredClone(cur);
-  if (b.categories !== undefined) out.categories = list(b.categories, 'Kategorien', 100, 60);
+  if (b.categories !== undefined) out.categories = list(b.categories, "Categories", 100, 60);
   if (b.business_hours !== undefined) {
-    if (!b.business_hours || typeof b.business_hours !== 'object') throw bad('Geschäftszeiten ungültig');
+    if (!b.business_hours || typeof b.business_hours !== 'object') throw bad("Invalid business hours");
     for (const d of DAY_KEYS) {
       const h = b.business_hours[d];
       if (h === undefined) continue;
       const from = String(h?.from ?? '09:00');
       const to = String(h?.to ?? '17:00');
-      if (!HM.test(from) || !HM.test(to)) throw bad('Uhrzeit bitte als HH:MM');
+      if (!HM.test(from) || !HM.test(to)) throw bad("Please give the time as HH:MM");
       out.business_hours[d] = { open: bool(h?.open), from, to };
     }
   }
   if (b.holidays !== undefined) {
     const h = list(b.holidays, 'Feiertage', 200, 10);
-    if (h.some((x) => !YMD.test(x))) throw bad('Feiertage bitte als JJJJ-MM-TT');
+    if (h.some((x) => !YMD.test(x))) throw bad("Bank holidays as YYYY-MM-DD please");
     out.holidays = h.sort();
   }
   if (b.sla && typeof b.sla === 'object') {
@@ -190,7 +190,7 @@ export function cleanHelpdeskSettings(b: any, cur: HelpdeskSettings): HelpdeskSe
     if (s.enabled !== undefined) out.sla.enabled = bool(s.enabled);
     if (s.warn_percent !== undefined) {
       const v = Math.round(num(s.warn_percent, NaN));
-      if (!Number.isFinite(v) || v < 10 || v > 95) throw bad('Warnung bei: 10 bis 95 % der Zeit');
+      if (!Number.isFinite(v) || v < 10 || v > 95) throw bad("Warn at: 10 to 95 % of the time");
       out.sla.warn_percent = v;
     }
     if (s.policies && typeof s.policies === 'object') {
@@ -198,8 +198,8 @@ export function cleanHelpdeskSettings(b: any, cur: HelpdeskSettings): HelpdeskSe
         const x = s.policies[p];
         if (!x) continue;
         out.sla.policies[p] = {
-          first_response_min: x.first_response_min !== undefined ? minutes(x.first_response_min, 'Erste Antwort') : out.sla.policies[p].first_response_min,
-          resolution_min: x.resolution_min !== undefined ? minutes(x.resolution_min, 'Lösung') : out.sla.policies[p].resolution_min,
+          first_response_min: x.first_response_min !== undefined ? minutes(x.first_response_min, "First response") : out.sla.policies[p].first_response_min,
+          resolution_min: x.resolution_min !== undefined ? minutes(x.resolution_min, "Resolution") : out.sla.policies[p].resolution_min,
           business_hours: x.business_hours !== undefined ? bool(x.business_hours) : out.sla.policies[p].business_hours,
         };
       }
@@ -211,41 +211,41 @@ export function cleanHelpdeskSettings(b: any, cur: HelpdeskSettings): HelpdeskSe
   if (b.assignment && typeof b.assignment === 'object') {
     const a = b.assignment;
     if (a.mode !== undefined) {
-      if (!['manual', 'round_robin', 'category'].includes(a.mode)) throw bad('Unbekannte Zuweisung');
+      if (!['manual', 'round_robin', 'category'].includes(a.mode)) throw bad("Unknown assignment");
       out.assignment.mode = a.mode;
     }
     if (a.default_team_id !== undefined) out.assignment.default_team_id = str(a.default_team_id, 'Team', { max: 40 });
     if (a.rules !== undefined) {
-      if (!Array.isArray(a.rules) || a.rules.length > 100) throw bad('Regeln als Liste (höchstens 100)');
+      if (!Array.isArray(a.rules) || a.rules.length > 100) throw bad("Rules as a list (at most 100)");
       out.assignment.rules = a.rules
-        .map((r: any) => ({ category: str(r?.category, 'Kategorie', { max: 60 }), team_id: str(r?.team_id, 'Team', { max: 40 }), user_id: str(r?.user_id, 'Mitarbeiter', { max: 40 }) }))
+        .map((r: any) => ({ category: str(r?.category, "Category", { max: 60 }), team_id: str(r?.team_id, 'Team', { max: 40 }), user_id: str(r?.user_id, 'Mitarbeiter', { max: 40 }) }))
         .filter((r: any) => r.category && (r.team_id || r.user_id));
     }
   }
   if (b.email_to_ticket && typeof b.email_to_ticket === 'object') {
     const e = b.email_to_ticket;
     if (e.mode !== undefined) {
-      if (!['off', 'all', 'rules'].includes(e.mode)) throw bad('Unbekannter Modus für E-Mail → Ticket');
+      if (!['off', 'all', 'rules'].includes(e.mode)) throw bad("Unknown mode for email → ticket");
       out.email_to_ticket.mode = e.mode;
     }
     if (e.addresses !== undefined) {
       const a = list(e.addresses, 'Support-Adressen', 20, 200).map((x) => x.toLowerCase());
-      if (a.some((x) => !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(x))) throw bad('Support-Adresse ungültig');
+      if (a.some((x) => !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(x))) throw bad("Invalid support address");
       out.email_to_ticket.addresses = a;
     }
     if (e.keywords !== undefined) out.email_to_ticket.keywords = list(e.keywords, 'Stichwörter', 50, 60).map((x) => x.toLowerCase());
     if (e.domains !== undefined) out.email_to_ticket.domains = list(e.domains, 'Domains', 50, 120).map((x) => x.toLowerCase().replace(/^@/, ''));
     if (e.include_imported !== undefined) out.email_to_ticket.include_imported = bool(e.include_imported);
     if (e.priority !== undefined) {
-      if (!isPriority(e.priority)) throw bad('Unbekannte Priorität');
+      if (!isPriority(e.priority)) throw bad("Unknown priority");
       out.email_to_ticket.priority = e.priority;
     }
-    if (e.category !== undefined) out.email_to_ticket.category = str(e.category, 'Kategorie', { max: 60 });
+    if (e.category !== undefined) out.email_to_ticket.category = str(e.category, "Category", { max: 60 });
   }
   if (b.auto_reply && typeof b.auto_reply === 'object') {
     const r = b.auto_reply;
     if (r.enabled !== undefined) out.auto_reply.enabled = bool(r.enabled);
-    if (r.subject !== undefined) out.auto_reply.subject = str(r.subject, 'Betreff', { max: 300 });
+    if (r.subject !== undefined) out.auto_reply.subject = str(r.subject, "Subject", { max: 300 });
     if (r.body !== undefined) out.auto_reply.body = str(r.body, 'Text', { max: 10_000 });
   }
   if (b.csat && typeof b.csat === 'object') {
@@ -253,13 +253,13 @@ export function cleanHelpdeskSettings(b: any, cur: HelpdeskSettings): HelpdeskSe
     if (c.enabled !== undefined) out.csat.enabled = bool(c.enabled);
     if (c.delay_min !== undefined) out.csat.delay_min = Math.min(minutes(c.delay_min, 'Verzögerung'), 43_200);
     if (c.channel !== undefined) {
-      if (!['auto', 'email', 'sms'].includes(c.channel)) throw bad('Unbekannter Kanal');
+      if (!['auto', 'email', 'sms'].includes(c.channel)) throw bad("Unknown channel");
       out.csat.channel = c.channel;
     }
-    if (c.subject !== undefined) out.csat.subject = str(c.subject, 'Betreff', { max: 300 });
+    if (c.subject !== undefined) out.csat.subject = str(c.subject, "Subject", { max: 300 });
     if (c.body !== undefined) {
       const body = str(c.body, 'Text', { max: 10_000 });
-      if (body && !body.includes('{{csat_link}}')) throw bad('Der Text braucht den Platzhalter {{csat_link}}');
+      if (body && !body.includes('{{csat_link}}')) throw bad("The text needs the placeholder {{csat_link}}");
       out.csat.body = body;
     }
   }
@@ -271,15 +271,15 @@ export function cleanHelpdeskSettings(b: any, cur: HelpdeskSettings): HelpdeskSe
     const h = b.help_center;
     if (h.enabled !== undefined) out.help_center.enabled = bool(h.enabled);
     if (h.slug !== undefined) {
-      const raw = str(h.slug, 'Adresse', { max: 60 });
+      const raw = str(h.slug, "Address", { max: 60 });
       out.help_center.slug = raw ? slugify(raw) : '';
     }
-    for (const [k, label, max] of [['title', 'Titel', 120], ['intro', 'Einleitung', 300], ['seo_title', 'SEO-Titel', 120], ['seo_description', 'SEO-Beschreibung', 300], ['contact_text', 'Kontakt-Hinweis', 500]] as const) {
+    for (const [k, label, max] of [['title', "Title", 120], ['intro', "Introduction", 300], ['seo_title', "SEO title", 120], ['seo_description', "SEO description", 300], ['contact_text', 'Kontakt-Hinweis', 500]] as const) {
       if (h[k] !== undefined) out.help_center[k] = str(h[k], label, { max });
     }
     if (h.color !== undefined) {
-      const c = str(h.color, 'Farbe', { max: 7 });
-      if (c && !HEX.test(c)) throw bad('Farbe als #rrggbb');
+      const c = str(h.color, "Colour", { max: 7 });
+      if (c && !HEX.test(c)) throw bad("Colour as #rrggbb");
       out.help_center.color = c;
     }
     if (h.domain !== undefined) out.help_center.domain = normalizeDomain(h.domain);

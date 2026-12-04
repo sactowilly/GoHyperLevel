@@ -105,29 +105,29 @@ export interface TriggerMeta {
 }
 
 export const CATEGORIES: [string, string][] = [
-  ['flow', 'Ablauf & Logik'],
-  ['data', 'Daten & Formatierung'],
-  ['crm', 'Kontakte & CRM'],
-  ['sales', 'Vertrieb & Termine'],
-  ['messaging', 'Nachrichten & Benachrichtigungen'],
-  ['payments', 'Zahlung & Verträge'],
-  ['content', 'Inhalte, Kurse & Community'],
-  ['ai', 'KI'],
+  ['flow', "Flow & logic"],
+  ['data', "Data & formatting"],
+  ['crm', "Contacts & CRM"],
+  ['sales', "Sales & appointments"],
+  ['messaging', "Messages & notifications"],
+  ['payments', "Payments & contracts"],
+  ['content', "Content, courses & community"],
+  ['ai', "AI"],
   ['integration', 'Webhooks & APIs'],
-  ['apps', 'Apps (direkt)'],
+  ['apps', "Apps (direct)"],
   ['apps_composio', 'Apps (Composio, Nango, MCP)'],
 ];
 
 export const TRIGGER_CATEGORIES: [string, string][] = [
-  ['contact', 'Kontakt'],
-  ['messages', 'Nachrichten & Anrufe'],
-  ['sales', 'Termine & Vertrieb'],
-  ['payments', 'Zahlung'],
-  ['marketing', 'Formulare, Seiten & Links'],
-  ['time', 'Zeit & Datum'],
-  ['content', 'Kurse, Community & Bewertungen'],
-  ['service', 'Service & Tickets'],
-  ['system', 'System & Integrationen'],
+  ['contact', "Contact"],
+  ['messages', "Messages & calls"],
+  ['sales', "Appointments & sales"],
+  ['payments', "Payment"],
+  ['marketing', "Forms, pages & links"],
+  ['time', "Time & date"],
+  ['content', "Courses, community & reviews"],
+  ['service', "Service & tickets"],
+  ['system', "System & integrations"],
 ];
 
 // --- reading values -----------------------------------------------------------------------------
@@ -178,7 +178,7 @@ export function assign(out: ActionOutcome, target: unknown, value: unknown, fall
   const t = String(target ?? '').trim() || fallback;
   if (t.startsWith('var.')) {
     const name = t.slice(4);
-    if (!/^[A-Za-z_][\w]{0,59}$/.test(name) || name.startsWith('_')) throw new Error(`Ungültiger Variablenname „${name}“ (Buchstaben, Ziffern, _)`);
+    if (!/^[A-Za-z_][\w]{0,59}$/.test(name) || name.startsWith('_')) throw new Error(`Invalid variable name “${name}” (letters, digits, _)`);
     out.vars = { ...(out.vars ?? {}), [name]: value };
   } else {
     out.fields = { ...(out.fields ?? {}), [t]: value };
@@ -207,7 +207,7 @@ export function rowsOf<T extends Record<string, any>>(v: unknown, keys: string[]
 
 export function requireText(v: unknown, label: string): string {
   const s = String(v ?? '').trim();
-  if (!s) throw new Error(`${label} fehlt`);
+  if (!s) throw new Error(`${label} is missing`);
   return s;
 }
 

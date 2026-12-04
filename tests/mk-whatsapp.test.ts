@@ -35,7 +35,7 @@ const sends = () => calls.filter((c) => c.method === 'POST' && c.path === '1111/
 describe('WhatsApp template settings', () => {
   it('cleans the setting from the browser', () => {
     expect(cleanWaTemplate(null)).toBeNull();
-    expect(() => cleanWaTemplate({ name: '' })).toThrow(/Name fehlt/);
+    expect(() => cleanWaTemplate({ name: '' })).toThrow(/Name is missing/i);
     expect(cleanWaTemplate({ name: ' angebot ', language: 'de', category: 'AUTHENTICATION', values: { 'body.1': 'Hallo', 'evil key': 'x', 'body.2': 5, 'header.media': 'https://x.de/a.jpg' } })).toEqual({ name: 'angebot', language: 'de', values: { 'body.1': 'Hallo', 'body.2': '5', 'header.media': 'https://x.de/a.jpg' } });
     // the category is never taken from the browser
     expect(cleanWaTemplate({ name: 'a', category: 'UTILITY' })).not.toHaveProperty('category');

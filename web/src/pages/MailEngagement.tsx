@@ -3,7 +3,7 @@ import { useT } from '../i18n';
 
 /** What "maschinell" means – shown as a tooltip wherever opens and clicks are listed (German; translated with the core catalog). */
 export const MACHINE_HINT =
-  'Automatische Aufrufe, keine Person: Apple Mail lädt Bilder vorab, der Gmail-Bildproxy lädt sie beim Zustellen, Sicherheits-Scanner prüfen Links Sekunden nach dem Versand. Sie zählen nicht als Öffnung oder Klick und starten keine Automationen.';
+  "Automated requests, not a person: Apple Mail preloads images, the Gmail image proxy loads them on delivery, security scanners check links seconds after sending. They do not count as an open or click and start no automations.";
 
 /**
  * "· geöffnet · geklickt · +N maschinell" for the meta line of an e-mail. geöffnet / geklickt are people (the server only

@@ -6,7 +6,6 @@ import { Later, lazyPages } from '../lazy';
 import { ChatBadge } from '../pages/collab-badge';
 import { ProjectSwitcher, toggleFav, useFavs } from '../nav';
 import { useT } from '../i18n';
-import { LanguageMenu } from '../i18n/LanguageMenu';
 import { peersByRoute, usePresence } from '../presence/store';
 import type { Session } from '../session';
 import { BASE, act, navigate } from '../ui';
@@ -343,7 +342,6 @@ export function Sidebar({ session, cur, route, open, entries, childrenOf, preloa
             <button className="side-iconbtn" onClick={() => navigate('settings/appearance')} aria-label={t('Darstellung')} {...tipFor(t('Darstellung'))}>
               <Icon name="palette" size={17} />
             </button>
-            <LanguageMenu tip={tipFor} />
             <button className="side-iconbtn" onClick={() => void logout()} aria-label={t('Abmelden')} {...tipFor(t('Abmelden'))}>
               <Icon name="logout" size={17} />
             </button>
@@ -354,7 +352,6 @@ export function Sidebar({ session, cur, route, open, entries, childrenOf, preloa
               <span className="side-foot-name" style={{ flex: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                 {session.user.name}
               </span>
-              <LanguageMenu />
               <button className="side-iconbtn" onClick={() => navigate('settings/appearance')} aria-label={t('Darstellung anpassen')} title={t('Darstellung anpassen')} data-tour="nav-appearance">
                 <Icon name="palette" size={17} />
               </button>

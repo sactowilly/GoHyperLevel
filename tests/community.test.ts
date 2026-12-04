@@ -71,7 +71,7 @@ describe('community rules', () => {
   it('accepts only real images within the size limit', () => {
     expect(decodeImage(PNG).mime).toBe('image/png');
     expect(() => decodeImage('data:image/svg+xml;base64,' + Buffer.from('<svg onload="x"/>').toString('base64'))).toThrow(/PNG, JPG/);
-    expect(() => decodeImage('data:image/png;base64,' + Buffer.from('<html>nope</html>').toString('base64'))).toThrow(/passt nicht/);
+    expect(() => decodeImage('data:image/png;base64,' + Buffer.from('<html>nope</html>').toString('base64'))).toThrow(/does not match/i);
     expect(() => decodeImage('data:image/jpeg;base64,' + Buffer.alloc(4 * 1024 * 1024, 0xff).toString('base64'))).toThrow(/größer als 3 MB/);
   });
 

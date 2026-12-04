@@ -1,4 +1,3 @@
-#!/usr/bin/env node
 /**
  * Translation checks (docs/translating.md) – `npm run i18n:check`; tests/i18n.test.ts runs the same functions.
  *
@@ -6,8 +5,8 @@
  *   node scripts/i18n-check.mjs --json
  *   node scripts/i18n-check.mjs --todo en # what is left to translate into a language, also in namespaces not declared complete
  *
- * German is the source language: the texts in the code are the message ids, the catalogs in web/src/i18n/<lang>/<namespace>.ts
- * map them (web/src/i18n/registry.ts lists languages and namespaces). Rules:
+ * The catalogs map existing message IDs to display text. The English-only app also accepts English copy directly in
+ * the source. Rules:
  *  - missing:      a t('…') text of a namespace declared `complete` has no translation (in its own catalog or in core)
  *  - untranslated: a German UI text in a file of a complete namespace that is neither wrapped in t() nor in a catalog –
  *                  JSX text, titles, labels, placeholders, toasts, texts with German words or umlauts. Brand names and
@@ -125,7 +124,7 @@ function calleeName(e) {
  * What a source file holds: t() texts (static first argument of a translator: `t`, or a name bound to useT()/tr()), every string
  * literal (for dynamic keys such as menu labels), and – if `scan` – the German UI texts it shows without translation.
  */
-export function scanSource(rel, src, { catalogKeys = new Set(), scan = true, only } = {}) {
+export function scanSource(rel, src, { catalogKeys = new Set(), catalogValues = new Set(), englishOnly = false, scan = true, only } = {}) {
   const sf = parse(rel, src);
   const lines = src.split('\n');
   const translators = new Set(['t']);
@@ -156,6 +155,7 @@ export function scanSource(rel, src, { catalogKeys = new Set(), scan = true, onl
     // merge tags ({{contact.first_name}}) and placeholders are code, not words
     const words = s.replace(/\{\{[^}]*\}\}|\{\w+\}/g, ' ');
     if (!/\p{L}.*\p{L}/u.test(words) || ALLOW.has(s) || catalogKeys.has(s) || ignored(node)) return;
+    if (englishOnly && (catalogValues.has(s) || !GERMAN.test(words))) return;
     // examples and code-like values: import-2026, smtp.example.com, +49…, https://…
     if (/^[a-z0-9._@:/+#=?&%~…-]+$/.test(s) || /^<[a-z][\s\S]*>$/i.test(s) || /^[{[]["{[]/.test(s)) return;
     untranslated.push({ line: lineOf(sf, node), text: s, why });
@@ -240,6 +240,7 @@ export function checkTranslations(root = repoRoot, { todo = false } = {}) {
   const findings = [];
   const add = (rule, file, line, text, extra = {}) => findings.push({ rule, file, line, text, ...extra });
   const targets = reg.locales.filter((l) => l !== reg.source);
+  const englishOnly = reg.locales.length === 1 && reg.locales[0] === 'en' && reg.source !== 'en';
 
   // catalogs
   const catalogs = {};
@@ -260,7 +261,9 @@ export function checkTranslations(root = repoRoot, { todo = false } = {}) {
   }
 
   // sources
-  const allKeys = new Set(targets.flatMap((l) => Object.values(catalogs[l]).flatMap((c) => [...c.keys()])));
+  const englishValues = new Set(Object.values(catalogs.en ?? {}).flatMap((catalog) => [...catalog.values()].flatMap(({ value }) => (
+    typeof value === 'string' ? [value] : value && typeof value === 'object' ? Object.values(value) : []
+  ))));
   const perNs = {};
   for (const [ns, meta] of Object.entries(reg.namespaces)) {
     perNs[ns] = { calls: [], literals: new Set(), files: [] };
@@ -274,7 +277,7 @@ export function checkTranslations(root = repoRoot, { todo = false } = {}) {
         continue;
       }
       const keys = new Set([...targets.flatMap((l) => [...(catalogs[l][ns]?.keys() ?? []), ...(catalogs[l].core?.keys() ?? [])])]);
-      const r = scanSource(rel, read(rel, root), { catalogKeys: keys, scan: !!meta.complete, only });
+      const r = scanSource(rel, read(rel, root), { catalogKeys: keys, catalogValues: englishValues, englishOnly, scan: !!meta.complete, only });
       perNs[ns].files.push(rel);
       for (const c of r.calls) perNs[ns].calls.push({ ...c, file: rel });
       for (const s of r.literals) perNs[ns].literals.add(s);
@@ -330,7 +333,6 @@ export function checkTranslations(root = repoRoot, { todo = false } = {}) {
         if (!used) add('unused', rel, line, key, { locale: l });
       }
     }
-  void allKeys;
   return findings;
 }
 

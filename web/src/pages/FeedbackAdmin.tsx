@@ -45,14 +45,14 @@ function Diagnostics({ d, kind }: { d: any; kind: string }) {
     <>
       <KV
         rows={[
-          ['Seite', d.route || d.url],
+          ["Page", d.route || d.url],
           ['URL', d.url && d.url !== d.route ? <span className="mono">{d.url}</span> : ''],
-          ['Sub-Account', d.location_name],
-          ['Rolle', d.role],
+          ["Sub-account", d.location_name],
+          ["Role", d.role],
           ['Version', [d.app_version ? `App ${d.app_version}` : '', d.build ? `Web-Build ${d.build}` : '', d.server_version ? `Server ${d.server_version}` : ''].filter(Boolean).join(' · ')],
-          ['Achtung', stale ? 'Der Browser lief mit einer älteren Web-Version (Seite nicht neu geladen).' : ''],
+          ["Caution", stale ? 'Der Browser lief mit einer älteren Web-Version (Seite nicht neu geladen).' : ''],
           ['Browser', [d.browser, d.os].filter(Boolean).join(' · ')],
-          ['Gerät', dv.model ? `${dv.manufacturer ? `${dv.manufacturer} ` : ''}${dv.model} · Android ${dv.android ?? '?'}${dv.sdk ? ` (API ${dv.sdk})` : ''}` : ''],
+          ["Device", dv.model ? `${dv.manufacturer ? `${dv.manufacturer} ` : ''}${dv.model} · Android ${dv.android ?? '?'}${dv.sdk ? ` (API ${dv.sdk})` : ''}` : ''],
           ['Fenster', [d.viewport, d.screen].filter(Boolean).join(' · Bildschirm ')],
           ['Sprache / Zone', [d.language, d.timezone].filter(Boolean).join(' · ')],
           ['Request-ID', d.request_id ? <span className="mono">{d.request_id}</span> : ''],
@@ -123,7 +123,7 @@ function Diagnostics({ d, kind }: { d: any; kind: string }) {
   );
 }
 
-const SEVERITY: Record<string, string> = { gering: 'Kleinigkeit', mittel: 'Stört bei der Arbeit', hoch: 'Blockiert', kritisch: 'Kritisch' };
+const SEVERITY: Record<string, string> = { gering: "Minor", mittel: 'Stört bei der Arbeit', hoch: 'Blockiert', kritisch: "Critical" };
 
 type Dialog = null | 'duplicate' | 'fixed' | 'reply' | 'decline';
 
@@ -151,7 +151,7 @@ export function BugTriagePanel({ ticketId, onChanged }: { ticketId: string; onCh
     <div className="card fb-panel" data-tour="ticket-feedback">
       <div className="row" style={{ justifyContent: 'space-between', alignItems: 'center' }}>
         <h2 style={{ margin: 0 }}>
-          <Icon name={KIND[f.kind]?.[1] ?? 'bug'} size={16} /> {f.kind === 'wish' ? 'Wunsch' : 'Fehler & Wünsche'}
+          <Icon name={KIND[f.kind]?.[1] ?? 'bug'} size={16} /> {f.kind === 'wish' ? "Request" : 'Fehler & Wünsche'}
         </h2>
         <StatusPill s={f.status} />
       </div>
@@ -160,7 +160,7 @@ export function BugTriagePanel({ ticketId, onChanged }: { ticketId: string; onCh
           <div className="fb-panel-stats">
             {f.kind === 'wish' && (
               <span>
-                <strong>{f.votes}</strong> Stimmen
+                <strong>{f.votes}</strong> Votes
               </span>
             )}
             {f.kind === 'auto' && (
@@ -172,17 +172,17 @@ export function BugTriagePanel({ ticketId, onChanged }: { ticketId: string; onCh
               <strong>{f.reporters.length}</strong> {f.kind === 'auto' ? 'Nutzer' : 'Melder'}
             </span>
             <span>
-              <strong>{f.locations.length}</strong> Sub-Accounts
+              <strong>{f.locations.length}</strong> Sub-accounts
             </span>
           </div>
           <KV
             rows={[
               ['Art', `${KIND[f.kind]?.[0] ?? f.kind}${f.platform === 'android' ? ' · Android-App' : f.platform === 'server' ? ' · Server' : ''}`],
-              ['Schweregrad', SEVERITY[f.severity] ?? f.severity],
+              ["Severity", SEVERITY[f.severity] ?? f.severity],
               ['Bereich', f.area],
               ['Erstes / letztes Mal', f.kind === 'auto' ? `${dt(f.first_seen_at)} / ${ago(f.last_seen_at)}` : ''],
               ['Version', f.version ? `${f.kind === 'wish' ? 'umgesetzt' : 'behoben'} in ${f.version}${f.public_note ? ` – ${f.public_note}` : ''}` : ''],
-              ['Begründung', f.status.key === 'abgelehnt' ? f.public_note : ''],
+              ["Reason", f.status.key === 'abgelehnt' ? f.public_note : ''],
             ]}
           />
           {f.duplicate_of && (
@@ -214,7 +214,7 @@ export function BugTriagePanel({ ticketId, onChanged }: { ticketId: string; onCh
             </button>
             {f.kind !== 'auto' && (
               <button className="btn small secondary" onClick={() => setDialog('reply')}>
-                <Icon name="send" size={13} /> Öffentlich antworten
+                <Icon name="send" size={13} /> Reply publicly
               </button>
             )}
             {f.status.key !== 'abgelehnt' && (
@@ -223,13 +223,13 @@ export function BugTriagePanel({ ticketId, onChanged }: { ticketId: string; onCh
               </button>
             )}
             {f.kind === 'wish' && (
-              <button className="btn small ghost" onClick={() => patch({ hidden: !f.hidden }, f.hidden ? 'Wieder sichtbar' : 'Ausgeblendet')}>
+              <button className="btn small ghost" onClick={() => patch({ hidden: !f.hidden }, f.hidden ? "Visible again" : "Hidden")}>
                 {f.hidden ? 'In Wunschliste zeigen' : 'In Wunschliste ausblenden'}
               </button>
             )}
           </div>
           {f.reporters.length > 0 && (
-            <Section title={`${f.kind === 'auto' ? 'Betroffene Nutzer' : 'Melder'} (${f.reporters.length})`} open={f.kind !== 'auto'}>
+            <Section title={`${f.kind === 'auto' ? "Affected users" : 'Melder'} (${f.reporters.length})`} open={f.kind !== 'auto'}>
               {f.reporters.map((r: any) => (
                 <div key={r.user_id} className="fb-person">
                   <strong>{r.name}</strong> <span className="muted small">{[r.role, r.location_name, r.link === 'reporter' ? '' : 'betroffen'].filter(Boolean).join(' · ')}</span>
@@ -279,8 +279,8 @@ export function BugTriagePanel({ ticketId, onChanged }: { ticketId: string; onCh
           title="Als Duplikat markieren"
           onClose={() => setDialog(null)}
           footer={
-            <button className="btn" disabled={!form.of} onClick={async () => (await act(() => api.post(`/api/feedback/admin/items/${f.id}/duplicate`, { of: form.of }), 'Zusammengeführt')) && done()}>
-              Zusammenführen
+            <button className="btn" disabled={!form.of} onClick={async () => (await act(() => api.post(`/api/feedback/admin/items/${f.id}/duplicate`, { of: form.of }), "Merged")) && done()}>
+              Merge
             </button>
           }
         >
@@ -344,11 +344,11 @@ export function BugTriagePanel({ ticketId, onChanged }: { ticketId: string; onCh
       )}
       {dialog === 'reply' && (
         <Modal
-          title="Öffentlich antworten"
+          title="Reply publicly"
           onClose={() => setDialog(null)}
           footer={
             <button className="btn" disabled={!form.reply.trim()} onClick={() => patch({ reply: form.reply }, 'Antwort gesendet')}>
-              Senden
+              Send
             </button>
           }
         >
@@ -391,10 +391,10 @@ function TriageTable({ params, empty }: { params: string; empty: string }) {
         <thead>
           <tr>
             <th>#</th>
-            <th>Titel</th>
+            <th>Title</th>
             <th>Status</th>
             <th>Stimmen / Vorkommen</th>
-            <th>Von</th>
+            <th>From</th>
             <th>Zuletzt</th>
           </tr>
         </thead>
@@ -429,7 +429,7 @@ export function AgencyFeedback() {
   const [tab, setTab] = useState('reports');
   if (!data) return <Spinner />;
   const save = async (p: any) => {
-    const r = await act(() => api.put('/api/feedback/settings', p), 'Gespeichert');
+    const r = await act(() => api.put('/api/feedback/settings', p), "Saved");
     if (r) setData(r);
   };
   return (
@@ -442,7 +442,7 @@ export function AgencyFeedback() {
         </p>
         <div className="row" style={{ alignItems: 'flex-end' }}>
           <div className="grow">
-            <Field label="Sub-Account">
+            <Field label="Sub-account">
               <Select
                 value={data.support_location_id}
                 onChange={(v) => save({ support_location_id: v })}

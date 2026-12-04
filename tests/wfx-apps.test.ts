@@ -115,7 +115,7 @@ describe('Slack and Teams', () => {
     expect(r.vars).toMatchObject({ slack_ts: '1712.5', slack_channel: 'C01' });
     reply = () => ({ body: { ok: false, error: 'not_in_channel' } });
     expect((await first([{ type: 'slack_post_message', channel: '#geheim', text: 'x' }])).msg).toMatch(/Bot ist nicht im Kanal/);
-    expect((await first([{ type: 'slack_post_message', channel: '#a', text: '  ' }])).msg).toBe('Kein Text');
+    expect((await first([{ type: 'slack_post_message', channel: '#a', text: '  ' }])).msg).toBe("No text");
     // the token never shows up in the run log
     const logged = await run([{ type: 'slack_post_message', channel: '#a', text: 'x', token: 'xoxb-zzzz' }]);
     expect(JSON.stringify(logged.log)).not.toContain('xoxb-zzzz');
@@ -197,7 +197,7 @@ describe('Airtable, Notion, Sheets, Google Calendar', () => {
     const c = await first([{ type: 'airtable_create_record', table: 'Leads', rows }]);
     expect(c.msg).toBe('Airtable: Datensatz rec1 angelegt');
     expect(seen[0]).toMatchObject({ url: 'https://api.airtable.com/v0/appABCDEFGHIJKL/Leads', method: 'POST', body: { fields: { 'E-Mail': 'ida@example.com', Name: 'Ida Kurz' }, typecast: true } });
-    expect((await first([{ type: 'airtable_create_record', table: 'Leads', rows: [] }])).msg).toBe('Keine Felder angegeben');
+    expect((await first([{ type: 'airtable_create_record', table: 'Leads', rows: [] }])).msg).toBe("No fields given");
     // update: lookup by formula, then PATCH
     seen = [];
     reply = (r) => (r.method === 'GET' ? { body: { records: [{ id: 'recFound' }] } } : { body: { id: 'recFound', fields: { Status: 'Kunde' } } });
@@ -326,7 +326,7 @@ describe('HubSpot, Mailchimp, Brevo', () => {
     seen = [];
     expect((await first([{ type: 'hubspot_create_contact', email: 'ida@example.com', update_existing: false }])).msg).toBe('HubSpot: Kontakt 777 existiert bereits (nicht geändert)');
     expect(seen).toHaveLength(1);
-    expect((await first([{ type: 'hubspot_create_contact', email: '' }])).msg).toBe('E-Mail fehlt');
+    expect((await first([{ type: 'hubspot_create_contact', email: '' }])).msg).toBe("Email is missing");
     expect((await first([{ type: 'hubspot_create_contact', email: 'a@b.de', rows: [{ property: 'Life Cycle', value: 'x' }] }])).msg).toMatch(/Eigenschaft „Life Cycle“ ist ungültig/);
     // update by e-mail
     seen = [];
@@ -363,7 +363,7 @@ describe('HubSpot, Mailchimp, Brevo', () => {
     expect(seen[1]).toMatchObject({ method: 'POST', url: `https://us21.api.mailchimp.com/3.0/lists/abc123def4/members/${hash}/tags`, body: { tags: [{ name: 'kunde', status: 'active' }, { name: 'newsletter', status: 'active' }] } });
     expect(r.vars.mailchimp_status).toBe('pending');
     expect(JSON.stringify(r.log)).not.toContain(key);
-    expect((await first([{ type: 'mailchimp_add_member', email: 'kein-mail' }])).msg).toBe('E-Mail ist ungültig');
+    expect((await first([{ type: 'mailchimp_add_member', email: 'kein-mail' }])).msg).toBe("Invalid email");
     expect((await first([{ type: 'mailchimp_add_member', email: 'a@b.de', list_id: 'x/../y' }])).msg).toMatch(/Audience fehlt oder ist ungültig/);
     reply = () => ({ status: 400, body: { title: 'Member In Compliance State', detail: 'ida@example.com is in a compliance state due to unsubscribe.' } });
     expect((await first([{ type: 'mailchimp_add_member', email: 'ida@example.com' }])).msg).toContain('compliance state');
@@ -383,7 +383,7 @@ describe('HubSpot, Mailchimp, Brevo', () => {
     const upd = await first([{ type: 'brevo_add_contact', email: 'ida@example.com', list_ids: '5, 7, x', update_existing: false }]);
     expect(upd.msg).toBe('Brevo: ida@example.com aktualisiert (Liste 5, 7)');
     expect(seen.at(-1)!.body).toMatchObject({ listIds: [5, 7], updateEnabled: false });
-    expect((await first([{ type: 'brevo_add_contact', email: 'x', rows: [] }])).msg).toBe('E-Mail ist ungültig');
+    expect((await first([{ type: 'brevo_add_contact', email: 'x', rows: [] }])).msg).toBe("Invalid email");
     expect((await first([{ type: 'brevo_add_contact', email: 'a@b.de', rows: [{ attribute: 'meine firma', value: 'x' }] }])).msg).toMatch(/Brevo-Attribut/);
   });
 });
@@ -412,7 +412,7 @@ describe('Shopify and WooCommerce', () => {
     reply = () => ({ body: { data: { discountCodeBasicCreate: { codeDiscountNode: null, userErrors: [{ field: ['basicCodeDiscount', 'code'], message: 'Code must be unique.', code: 'TAKEN' }] } } } });
     expect((await first([{ type: 'shopify_create_discount', value: '5' }])).msg).toMatch(/gab es schon \(Wiederholung\)/);
     expect((await first([{ type: 'shopify_create_discount', code: 'DOPPELT', value: '5' }])).msg).toBe('Shopify: Code must be unique.');
-    expect((await first([{ type: 'shopify_create_discount', value: '150' }])).msg).toBe('Prozent-Rabatt höchstens 100');
+    expect((await first([{ type: 'shopify_create_discount', value: '150' }])).msg).toBe("Percentage discount at most 100");
     expect((await first([{ type: 'shopify_create_discount', value: '0' }])).msg).toBe('Rabattwert muss größer als 0 sein');
     expect((await first([{ type: 'shopify_create_discount', code: 'a b', value: '5' }])).msg).toMatch(/Rabattcode ungültig/);
     reply = () => ({ body: { errors: [{ message: 'Access denied for discountCodeBasicCreate field.' }] } });
@@ -513,7 +513,7 @@ describe('Stripe', () => {
     expect(new Set(keys).size).toBe(3);
     expect(keys.every((k) => /^ghl-(prod|price|link)-[0-9a-f]{32}$/.test(k))).toBe(true);
     expect(r.vars).toMatchObject({ stripe_payment_link: 'https://buy.stripe.com/test_abc', stripe_payment_link_id: 'plink_1' });
-    expect((await first([{ type: 'stripe_create_payment_link', name: 'x', amount: '0,10' }])).msg).toBe('Betrag ungültig (mindestens 0,50)');
+    expect((await first([{ type: 'stripe_create_payment_link', name: 'x', amount: '0,10' }])).msg).toBe("Invalid amount (at least 0.50)");
     expect((await first([{ type: 'stripe_create_payment_link', name: 'x', amount: 'viel' }])).msg).toBe('Betrag ungültig (mindestens 0,50)');
     expect((await first([{ type: 'stripe_create_payment_link', name: 'x', amount: '5', currency: 'euro' }])).msg).toBe('Währung ungültig (z. B. eur)');
     expect((await first([{ type: 'stripe_create_payment_link', name: 'x', amount: '5', redirect_url: 'javascript:alert(1)' }])).msg).toMatch(/https:\/\//);

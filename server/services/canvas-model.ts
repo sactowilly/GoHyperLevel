@@ -17,14 +17,14 @@ export const CARD_KINDS = ['contact', 'company', 'deal', 'task', 'ticket', 'appo
 export type CardKind = (typeof CARD_KINDS)[number];
 
 export const CARD_LABELS: Record<CardKind, string> = {
-  contact: 'Kontakt',
-  company: 'Firma',
+  contact: "Contact",
+  company: "Company",
   deal: 'Deal',
-  task: 'Aufgabe',
+  task: "Task",
   ticket: 'Ticket',
   appointment: 'Termin',
-  project: 'Projekt',
-  report: 'Bericht',
+  project: "Project",
+  report: "Report",
   pipeline: 'Pipeline',
 };
 
@@ -138,7 +138,7 @@ export const FRAME_PRESETS: { key: string; label: string; w: number; h: number; 
   { key: 'story', label: 'Story 1080×1920', w: 1080, h: 1920, group: 'Social' },
   { key: 'a4', label: 'A4 (Hochformat)', w: 794, h: 1123, group: 'Druck' },
   { key: 'a4-landscape', label: 'A4 (Querformat)', w: 1123, h: 794, group: 'Druck' },
-  { key: 'slide', label: 'Folie 16:9', w: 1920, h: 1080, group: 'Präsentation' },
+  { key: 'slide', label: 'Folie 16:9', w: 1920, h: 1080, group: "Presentation" },
 ];
 
 export const STICKY_COLORS: Record<string, string> = {
@@ -365,7 +365,7 @@ export function defaultsFor(type: ElementType): Partial<CanvasElement> {
     case 'sticky':
       return { w: 200, h: 200, fill: STICKY_COLORS.gelb, fontSize: 20, color: DEFAULT_INK, text: '' };
     case 'frame':
-      return { w: 800, h: 600, fill: '#ffffff', name: 'Rahmen' };
+      return { w: 800, h: 600, fill: '#ffffff', name: "Border" };
     case 'image':
       return { w: 320, h: 240, fit: 'cover' };
     case 'icon':
@@ -397,7 +397,7 @@ export const CARD_SIZE: Record<CardKind, [number, number]> = {
  */
 export function createElement(input: Record<string, any>, newId: () => string, opts: { base?: string; seed?: () => number } = {}): CanvasElement {
   const type = oneOf(input?.type, ELEMENT_TYPES);
-  if (!type) throw new SceneError(`Unbekannter Elementtyp: ${String(input?.type ?? '').slice(0, 30) || '(leer)'}`);
+  if (!type) throw new SceneError(`Unbekannter Elementtyp: ${String(input?.type ?? '').slice(0, 30) || "(empty)"}`);
   const defaults = defaultsFor(type);
   const base: CanvasElement = { id: isId(input.id) ? input.id : newId(), type, x: 0, y: 0, w: 0, h: 0, ...defaults } as CanvasElement;
   if (type === 'card' && input.card?.kind && CARD_SIZE[input.card.kind as CardKind]) {
@@ -513,16 +513,16 @@ const TYPE_LABELS: Record<ElementType, string> = {
   rect: 'Rechteck',
   ellipse: 'Ellipse',
   diamond: 'Raute',
-  line: 'Linie',
+  line: "Line",
   arrow: 'Pfeil',
   draw: 'Zeichnung',
   text: 'Text',
-  sticky: 'Notiz',
-  frame: 'Rahmen',
-  image: 'Bild',
+  sticky: "Note",
+  frame: "Border",
+  image: "Image",
   icon: 'Icon',
   table: 'Tabelle',
-  chart: 'Diagramm',
+  chart: "Chart",
   card: 'CRM-Karte',
 };
 export const typeLabel = (t: ElementType) => TYPE_LABELS[t] ?? t;

@@ -53,7 +53,7 @@ function origins(app: App): string[] {
 
 /** Credentials, limits and the choice of the ad account that spends money: a person in the app, never a key, MCP client or agent. */
 const person = (ctx: Ctx) => {
-  if (!isHuman(ctx)) throw new HttpError(403, 'Das geht nur angemeldet in der Oberfläche – nicht mit API-Schlüssel, MCP oder Agent');
+  if (!isHuman(ctx)) throw new HttpError(403, "This only works when signed in to the interface, not with an API key, MCP or agent");
 };
 
 const fullUser = (row: any): User => ({ id: row.id, email: row.email, name: row.name, role: row.role, locations: JSON.parse(row.locations || '[]'), permissions: row.permissions ? JSON.parse(row.permissions) : null });
@@ -120,7 +120,7 @@ export const adsConnectModule: Module = {
     router.put('/api/ads/settings', 'location', (ctx) => {
       person(ctx);
       const v = Math.round(Number(ctx.body?.max_daily_budget_cents));
-      if (!Number.isFinite(v) || v < 100 || v > 100_000_000) throw bad('Tageslimit: zwischen 1 € und 1.000.000 €');
+      if (!Number.isFinite(v) || v < 100 || v > 100_000_000) throw bad("Daily limit: between €1 and €1,000,000");
       db.run(
         `INSERT INTO ads_settings (location_id, max_daily_budget_cents, updated_at) VALUES (?, ?, ?) ON CONFLICT(location_id) DO UPDATE SET max_daily_budget_cents = excluded.max_daily_budget_cents, updated_at = excluded.updated_at`,
         ctx.locationId, v, now(),
@@ -166,13 +166,13 @@ export const adsConnectModule: Module = {
       if (b.meta && typeof b.meta === 'object') {
         if (b.meta.app_id !== undefined) {
           const v = str(b.meta.app_id, 'App-ID', { max: 30 }).replace(/\s/g, '');
-          if (v && !/^\d{5,25}$/.test(v)) throw bad('Meta App-ID: nur Ziffern');
+          if (v && !/^\d{5,25}$/.test(v)) throw bad("Meta app ID: digits only");
           meta.app_id = v || null;
         }
         if (b.meta.app_secret === null) meta.app_secret = null;
         else if (typeof b.meta.app_secret === 'string' && b.meta.app_secret.trim() && b.meta.app_secret !== MASK) {
           const v = b.meta.app_secret.trim();
-          if (!/^[\w-]{16,80}$/.test(v)) throw bad('Meta App-Secret sieht ungültig aus');
+          if (!/^[\w-]{16,80}$/.test(v)) throw bad("The Meta app secret does not look valid");
           meta.app_secret = v;
         }
         if (b.meta.regenerate_verify_token) meta.verify_token = token(18);
@@ -181,12 +181,12 @@ export const adsConnectModule: Module = {
         if (b.google.developer_token === null) google.developer_token = null;
         else if (typeof b.google.developer_token === 'string' && b.google.developer_token.trim() && b.google.developer_token !== MASK) {
           const v = b.google.developer_token.trim();
-          if (!/^[\w-]{10,80}$/.test(v)) throw bad('Developer-Token sieht ungültig aus');
+          if (!/^[\w-]{10,80}$/.test(v)) throw bad("The developer token does not look valid");
           google.developer_token = v;
         }
         if (b.google.login_customer_id !== undefined) {
           const v = String(b.google.login_customer_id ?? '').replace(/\D/g, '');
-          if (v && v.length !== 10) throw bad('Verwaltungskonto-ID: 10 Ziffern (123-456-7890)');
+          if (v && v.length !== 10) throw bad("Manager account ID: 10 digits (123-456-7890)");
           google.login_customer_id = v || null;
         }
       }
@@ -203,9 +203,9 @@ export const adsConnectModule: Module = {
 
     router.post('/api/ads/connect/:platform/start', 'location', (ctx) => {
       const platform = ctx.params.platform as Platform;
-      if (!PLATFORMS.includes(platform)) throw bad('Unbekannte Plattform');
+      if (!PLATFORMS.includes(platform)) throw bad("Unknown platform");
       const sid = ctx.cookies[SESSION_COOKIE];
-      if (!sid || ctx.via !== 'session') throw new HttpError(403, 'Verbinden geht nur angemeldet im Browser');
+      if (!sid || ctx.via !== 'session') throw new HttpError(403, "Connecting only works when signed in to the browser");
       const leadAds = !!ctx.body?.lead_ads;
       const redirectUri = (platform === 'meta' ? metaRedirectUri : googleRedirectUri)(originFor(ctx));
       const nonce = token(18);
@@ -215,12 +215,12 @@ export const adsConnectModule: Module = {
       const payload = { n: nonce, p: platform as unknown as StatePayload['p'], k: 'ads' as unknown as Purpose, u: ctx.user!.id, s: sha256(sid), l: ctx.locationId, e: Date.now() + STATE_TTL_MS };
       if (platform === 'meta') {
         const a = agencyAds(app).meta;
-        if (!a.app_id || !a.app_secret) throw new HttpError(409, 'Die Agentur hat noch keine Meta-App hinterlegt (Anzeigen → Verbindungen → Agentur)');
+        if (!a.app_id || !a.app_secret) throw new HttpError(409, "The agency has not added a Meta app yet (Ads → Connections → Agency)");
         url = metaAuthorizeUrl(META_ADS_VERSION, { appId: a.app_id, redirectUri, state: signState(app.config.secret, payload), scopes: [...META_SCOPES, ...(leadAds ? META_LEAD_SCOPES : [])] });
       } else {
         const cfg = clientConfig(app, 'google');
-        if (!cfg) throw new HttpError(409, 'Die Agentur hat noch keine Google-App hinterlegt (Agentur → Integrationen)');
-        if (!googleCreds(app, loadConnection(app, ctx.locationId, 'google')).developerToken) throw new HttpError(409, 'Der Google-Ads-Developer-Token fehlt (Anzeigen → Verbindungen → Agentur)');
+        if (!cfg) throw new HttpError(409, "The agency has not added a Google app yet (Agency → Integrations)");
+        if (!googleCreds(app, loadConnection(app, ctx.locationId, 'google')).developerToken) throw new HttpError(409, "The Google Ads developer token is missing (Ads → Connections → Agency)");
         url = authorizeUrl('google', cfg, { redirectUri, scopes: ['openid', 'email', GOOGLE_ADS_SCOPE], state: signState(app.config.secret, payload), challenge });
       }
       db.insert('ads_oauth_pending', { nonce, platform, user_id: ctx.user!.id, location_id: ctx.locationId, verifier, redirect_uri: redirectUri, lead_ads: leadAds ? 1 : 0, expires_at: new Date(Date.now() + STATE_TTL_MS).toISOString() });
@@ -235,11 +235,11 @@ export const adsConnectModule: Module = {
       if (!PLATFORMS.includes(platform)) throw notFound();
       const sid = ctx.cookies[SESSION_COOKIE];
       const user = sid ? db.get(`SELECT u.* FROM sessions s JOIN users u ON u.id = s.user_id WHERE s.token_hash = ? AND s.expires_at > ?`, sha256(sid), now()) : undefined;
-      if (!user) return html(messagePage('Nicht angemeldet', 'Bitte zuerst anmelden und dann noch einmal verbinden.'), 401);
+      if (!user) return html(messagePage("Not signed in", 'Bitte zuerst anmelden und dann noch einmal verbinden.'), 401);
       let payload: StatePayload;
       try {
         payload = verifyState(app.config.secret, String(ctx.query.get('state') ?? ''), { sessionHash: sha256(sid!) });
-        if ((payload.p as string) !== platform || payload.u !== user.id) throw new Error('Ungültige Anfrage (state passt nicht)');
+        if ((payload.p as string) !== platform || payload.u !== user.id) throw new Error("Invalid request (state does not match)");
       } catch (e) {
         return html(messagePage('Verbinden fehlgeschlagen', (e as Error).message), 400);
       }
@@ -247,7 +247,7 @@ export const adsConnectModule: Module = {
       db.run('DELETE FROM ads_oauth_pending WHERE nonce = ?', payload.n);
       if (!pending || pending.user_id !== user.id || pending.platform !== platform || Date.parse(pending.expires_at) < Date.now()) return back({ oauth: 'error', msg: 'Die Anmeldung ist abgelaufen oder wurde schon benutzt – bitte noch einmal verbinden' });
       const locationId: string = pending.location_id;
-      if (!canManageLocation(fullUser(user), locationId)) return back({ oauth: 'error', msg: 'Kein Zugriff auf die Einstellungen dieses Sub-Accounts' });
+      if (!canManageLocation(fullUser(user), locationId)) return back({ oauth: 'error', msg: "No access to this sub-account's settings" });
       if (ctx.query.get('error')) {
         const denied = ['access_denied', 'user_denied'].includes(String(ctx.query.get('error_reason') ?? ctx.query.get('error')));
         return back({ oauth: 'error', msg: denied ? 'Zugriff wurde nicht erlaubt' : `${platform === 'meta' ? 'Meta' : 'Google'}: ${String(ctx.query.get('error_description') || ctx.query.get('error')).slice(0, 200)}` });
@@ -265,11 +265,11 @@ export const adsConnectModule: Module = {
 
     async function finishMeta(ctx: Ctx, user: any, locationId: string, code: string, pending: any) {
       const a = agencyAds(app).meta;
-      if (!a.app_id || !a.app_secret) throw new Error('Die Meta-App der Agentur fehlt');
+      if (!a.app_id || !a.app_secret) throw new Error("The agency's Meta app is missing");
       const t = await exchangeMetaCode(fetcher(), META_ADS_VERSION, { appId: a.app_id, appSecret: a.app_secret, redirectUri: pending.redirect_uri, code });
       const api = metaApi(fetcher(), META_ADS_VERSION, t.access_token);
       const granted = await grantedScopes(api).catch(() => [] as string[]);
-      if (!granted.includes('ads_management') && !granted.includes('ads_read')) throw new Error('Bitte beim Verbinden die Rechte für Anzeigen erlauben (ads_management und ads_read)');
+      if (!granted.includes('ads_management') && !granted.includes('ads_read')) throw new Error("When connecting, please allow the ad permissions (ads_management and ads_read)");
       const found = await discover(api);
       const cur = loadConnection(app, locationId, 'meta');
       const same = cur?.config.fb_user_id && cur.config.fb_user_id === found.user.id;
@@ -304,13 +304,13 @@ export const adsConnectModule: Module = {
 
     async function finishGoogle(ctx: Ctx, user: any, locationId: string, code: string, pending: any) {
       const cfg = clientConfig(app, 'google');
-      if (!cfg) throw new Error('Die Google-App der Agentur fehlt');
+      if (!cfg) throw new Error("The agency's Google app is missing");
       const t = await exchangeCode(fetcher(), 'google', cfg, { code, verifier: pending.verifier, redirectUri: pending.redirect_uri, scopes: [] });
       if (t.scope && !t.scope.split(/\s+/).includes(GOOGLE_ADS_SCOPE)) {
         await revokeToken(fetcher(), 'google', cfg, t.refresh_token ?? t.access_token);
-        throw new Error('Bitte beim Verbinden den Zugriff auf Google Ads erlauben');
+        throw new Error("When connecting, please allow access to Google Ads");
       }
-      if (!t.refresh_token) throw new Error('Google hat keinen dauerhaften Zugriff erteilt – bitte noch einmal verbinden');
+      if (!t.refresh_token) throw new Error("Google did not grant permanent access; please connect again");
       const claims = idTokenClaims(t.id_token);
       const cur = loadConnection(app, locationId, 'google');
       const same = cur?.config.account_email && cur.config.account_email === claims.email;
@@ -326,13 +326,13 @@ export const adsConnectModule: Module = {
     const metaApiFor = (locationId: string) => {
       const conn = loadConnection(app, locationId, 'meta');
       const c = metaCreds(conn);
-      if (!c.token) throw bad('Meta ist noch nicht verbunden');
+      if (!c.token) throw bad("Meta is not connected yet");
       return { conn: conn!, c, api: metaApi(fetcher(), c.version, c.token) };
     };
 
     router.get('/api/ads/connections/:platform/options', 'location', async (ctx) => {
       const platform = ctx.params.platform as Platform;
-      if (!PLATFORMS.includes(platform)) throw bad('Unbekannte Plattform');
+      if (!PLATFORMS.includes(platform)) throw bad("Unknown platform");
       if (platform === 'meta') {
         const { c, api } = metaApiFor(ctx.locationId);
         const found = await relay(() => discover(api));
@@ -342,7 +342,7 @@ export const adsConnectModule: Module = {
       }
       const conn = loadConnection(app, ctx.locationId, 'google');
       const g = googleCreds(app, conn);
-      if (!g.refreshToken) throw bad('Google Ads ist noch nicht verbunden');
+      if (!g.refreshToken) throw bad("Google Ads is not connected yet");
       const list: GoogleCustomer[] = await relay(async () => discoverCustomers(googleApi(fetcher(), await googleAuth(app, conn)), g.loginCustomerId));
       return { customers: list, login_customer_id: g.loginCustomerId };
     });
@@ -350,7 +350,7 @@ export const adsConnectModule: Module = {
     router.put('/api/ads/connections/:platform/selection', 'location', async (ctx) => {
       person(ctx);
       const platform = ctx.params.platform as Platform;
-      if (!PLATFORMS.includes(platform)) throw bad('Unbekannte Plattform');
+      if (!PLATFORMS.includes(platform)) throw bad("Unknown platform");
       const b = ctx.body ?? {};
       if (platform === 'meta') {
         const { c, api } = metaApiFor(ctx.locationId);
@@ -361,7 +361,7 @@ export const adsConnectModule: Module = {
         if (b.ad_account_id !== undefined) {
           accountId = String(b.ad_account_id).replace(/^act_/, '').replace(/\s/g, '');
           const acc = found.ad_accounts.find((x) => x.id === accountId);
-          if (!acc) throw bad('Dieses Werbekonto ist mit dem Zugang nicht erreichbar');
+          if (!acc) throw bad("This ad account cannot be reached with this access");
           if (accountId !== c.adAccountId) config.pixel_id = '';
           Object.assign(config, { ad_account_id: acc.id, ad_account_name: acc.name, currency: acc.currency });
         }
@@ -369,7 +369,7 @@ export const adsConnectModule: Module = {
           const pid = String(b.page_id).trim();
           if (pid) {
             const page = found.pages.find((x) => x.id === pid);
-            if (!page) throw bad('Diese Facebook-Seite ist mit dem Zugang nicht erreichbar');
+            if (!page) throw bad("This Facebook page cannot be reached with this access");
             Object.assign(config, { page_id: page.id, page_name: page.name });
             secrets.page_token = page.token || null;
           } else Object.assign(config, { page_id: '', page_name: '' }), (secrets.page_token = null);
@@ -377,9 +377,9 @@ export const adsConnectModule: Module = {
         if (b.pixel_id !== undefined) {
           const px = String(b.pixel_id).trim();
           if (px) {
-            if (!accountId) throw bad('Bitte zuerst ein Werbekonto wählen');
+            if (!accountId) throw bad("Please choose an ad account first");
             const list = await relay(() => pixels(api, accountId));
-            if (!list.some((x) => x.id === px)) throw bad('Dieses Pixel gehört nicht zum Werbekonto');
+            if (!list.some((x) => x.id === px)) throw bad("This pixel does not belong to the ad account");
           }
           config.pixel_id = px;
         }
@@ -389,20 +389,20 @@ export const adsConnectModule: Module = {
       }
       const conn = loadConnection(app, ctx.locationId, 'google');
       const g = googleCreds(app, conn);
-      if (!g.refreshToken) throw bad('Google Ads ist noch nicht verbunden');
+      if (!g.refreshToken) throw bad("Google Ads is not connected yet");
       const config: Record<string, any> = {};
       if (b.customer_id !== undefined) {
         const cid = String(b.customer_id).replace(/\D/g, '');
         const list = await relay(async () => discoverCustomers(googleApi(fetcher(), await googleAuth(app, conn)), g.loginCustomerId));
         const hit = list.find((x) => x.id === cid);
-        if (!hit) throw bad('Dieses Google-Ads-Konto ist mit dem Zugang nicht erreichbar');
+        if (!hit) throw bad("This Google Ads account cannot be reached with this access");
         Object.assign(config, { customer_id: hit.id, customer_name: hit.name, currency: hit.currency, test_account: hit.test });
         // Accounts of the agency's manager account are called with that account as login customer.
         config.login_customer_id = hit.via_mcc ? g.loginCustomerId : '';
       }
       if (b.login_customer_id !== undefined) {
         const v = String(b.login_customer_id).replace(/\D/g, '');
-        if (v && v.length !== 10) throw bad('Verwaltungskonto-ID: 10 Ziffern');
+        if (v && v.length !== 10) throw bad("Manager account ID: 10 digits");
         config.login_customer_id = v;
       }
       saveConnection(app, ctx.locationId, 'google', { config });
@@ -413,7 +413,7 @@ export const adsConnectModule: Module = {
     router.delete('/api/ads/connections/:platform', 'location', async (ctx) => {
       person(ctx);
       const platform = ctx.params.platform as Platform;
-      if (!PLATFORMS.includes(platform)) throw bad('Unbekannte Plattform');
+      if (!PLATFORMS.includes(platform)) throw bad("Unknown platform");
       const conn = loadConnection(app, ctx.locationId, platform);
       let revoked = false;
       if (conn?.config.connected_via === 'oauth') {

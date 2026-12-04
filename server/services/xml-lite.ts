@@ -77,13 +77,13 @@ export function parseXml(src: string): XNode {
       const body = src.slice(lt + 1, j);
       const selfClose = body.endsWith('/');
       const m = /^([^\s/>]+)([\s\S]*?)\/?$/.exec(body);
-      if (!m) throw new Error('Ungültiges XML');
+      if (!m) throw new Error("Invalid XML");
       const node: XNode = { name: local(m[1]), attrs: {}, children: [], text: '' };
       for (const a of m[2].matchAll(/([^\s=]+)\s*=\s*("([^"]*)"|'([^']*)')/g)) if (!/^xmlns(:|$)/.test(a[1])) node.attrs[local(a[1])] = decode(a[3] ?? a[4] ?? '');
-      if (++nodes > MAX_NODES) throw new Error('XML zu groß');
+      if (++nodes > MAX_NODES) throw new Error("XML too large");
       stack[stack.length - 1].children.push(node);
       if (!selfClose) {
-        if (stack.length >= MAX_DEPTH) throw new Error('XML zu tief verschachtelt');
+        if (stack.length >= MAX_DEPTH) throw new Error("XML nested too deeply");
         stack.push(node);
       }
       i = j + 1;

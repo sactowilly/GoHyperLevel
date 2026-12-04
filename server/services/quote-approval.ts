@@ -21,7 +21,7 @@ export type ApproverRole = (typeof APPROVER_ROLES)[number];
 export const APPROVER_LABEL: Record<ApproverRole, string> = {
   admin: 'Agentur-Admins',
   leitung: 'Leitung (Einstellungen)',
-  finance: 'Rechnungen & Produkte',
+  finance: "Invoices & products",
   team_lead: 'Teamleitung eines Vertriebsteams',
 };
 
@@ -103,24 +103,24 @@ export function saveRule(app: App, loc: string, b: any): ApprovalRule {
   if (b.enabled !== undefined) next.enabled = !!b.enabled;
   if (b.min_net_cents !== undefined) {
     const n = b.min_net_cents === null || b.min_net_cents === '' ? null : Math.round(Number(b.min_net_cents));
-    if (n !== null && (!Number.isFinite(n) || n < 0 || n > 100_000_000_00)) throw bad('Betragsgrenze: Cent ab 0');
+    if (n !== null && (!Number.isFinite(n) || n < 0 || n > 100_000_000_00)) throw bad("Amount limit: cents from 0");
     next.min_net_cents = n;
   }
   if (b.max_discount_percent !== undefined) {
     const n = b.max_discount_percent === null || b.max_discount_percent === '' ? null : Number(b.max_discount_percent);
-    if (n !== null && (!Number.isFinite(n) || n < 0 || n > 100)) throw bad('Rabattgrenze: Prozent zwischen 0 und 100');
+    if (n !== null && (!Number.isFinite(n) || n < 0 || n > 100)) throw bad("Discount limit: per cent between 0 and 100");
     next.max_discount_percent = n === null ? null : r1(n);
   }
   if (b.approver_role !== undefined) {
-    if (!(APPROVER_ROLES as readonly string[]).includes(b.approver_role)) throw bad('Rolle: admin, leitung, finance oder team_lead');
+    if (!(APPROVER_ROLES as readonly string[]).includes(b.approver_role)) throw bad("Role: admin, leitung, finance or team_lead");
     next.approver_role = b.approver_role;
   }
   if (b.team_id !== undefined) next.team_id = b.team_id ? String(b.team_id) : null;
   if (b.self_approve !== undefined) next.self_approve = !!b.self_approve;
   if (next.approver_role === 'team_lead') {
-    if (!next.team_id || !app.db.get('SELECT 1 AS x FROM sales_teams WHERE id = ? AND location_id = ?', next.team_id, loc)) throw bad('Vertriebsteam für die Teamleitung wählen');
+    if (!next.team_id || !app.db.get('SELECT 1 AS x FROM sales_teams WHERE id = ? AND location_id = ?', next.team_id, loc)) throw bad("Choose the sales team for the team lead");
   } else next.team_id = null;
-  if (next.enabled && next.min_net_cents === null && next.max_discount_percent === null) throw bad('Betrags- oder Rabattgrenze angeben');
+  if (next.enabled && next.min_net_cents === null && next.max_discount_percent === null) throw bad("Give an amount or discount limit");
   app.db.run('INSERT INTO quote_approval_rules (location_id, data, updated_at) VALUES (?, ?, ?) ON CONFLICT(location_id) DO UPDATE SET data = excluded.data, updated_at = excluded.updated_at', loc, JSON.stringify(next), now());
   return next;
 }
@@ -237,17 +237,17 @@ const quoteLink = (q: QuoteRow) => `/app/sales/angebote?quote=${q.id}`;
 const label = (q: QuoteRow) => `„${q.title}“`;
 
 export function requestApproval(app: App, loc: string, q: QuoteRow, comment: string, actor: Actor | null) {
-  if (q.status !== 'draft') throw new HttpError(409, 'Nur Entwürfe brauchen eine Genehmigung');
+  if (q.status !== 'draft') throw new HttpError(409, "Only drafts need approval");
   const rule = ruleOf(app, loc);
   const figures = quoteFigures(q.doc, q.tax_mode);
   const reasons = approvalReasons(rule, figures);
-  if (!reasons.length) throw bad('Dieses Angebot braucht keine Genehmigung');
+  if (!reasons.length) throw bad("This quote needs no approval");
   const fp = fingerprint(q);
   const cur = latest(app, loc, q.id);
-  if (cur && cur.status === 'pending' && cur.fingerprint === fp) throw new HttpError(409, 'Die Genehmigung ist schon angefragt');
-  if (cur && cur.status === 'approved' && cur.fingerprint === fp) throw new HttpError(409, 'Dieses Angebot ist schon genehmigt');
+  if (cur && cur.status === 'pending' && cur.fingerprint === fp) throw new HttpError(409, "Approval has already been requested");
+  if (cur && cur.status === 'approved' && cur.fingerprint === fp) throw new HttpError(409, "This quote is already approved");
   const approvers = approversOf(app, loc, rule).filter((u) => rule.self_approve || u !== actor?.id);
-  if (!approvers.length) throw bad(`Niemand kann genehmigen – es fehlt eine Person mit der Rolle „${APPROVER_LABEL[rule.approver_role]}“`);
+  if (!approvers.length) throw bad(`Nobody can approve; a person with the role “${APPROVER_LABEL[rule.approver_role]}” is missing`);
   const row: ApprovalRow = {
     id: newId(),
     location_id: loc,
@@ -258,7 +258,7 @@ export function requestApproval(app: App, loc: string, q: QuoteRow, comment: str
     discount_percent: figures.max_discount_percent,
     reasons: JSON.stringify(reasons),
     requested_by: actor?.id ?? null,
-    request_comment: str(comment, 'Kommentar', { max: 1000 }),
+    request_comment: str(comment, "Comment", { max: 1000 }),
     decided_by: null,
     decision_comment: '',
     requested_at: now(),
@@ -278,14 +278,14 @@ export function requestApproval(app: App, loc: string, q: QuoteRow, comment: str
 
 const approvalRow = (app: App, loc: string, aid: string): ApprovalRow => {
   const a = app.db.get<ApprovalRow>('SELECT * FROM quote_approvals WHERE id = ? AND location_id = ?', String(aid ?? ''), loc);
-  if (!a) throw notFound('Genehmigung nicht gefunden');
+  if (!a) throw notFound("Approval not found");
   return a;
 };
 
 export function approvalWithQuote(app: App, loc: string, aid: string): { a: ApprovalRow; q: QuoteRow } {
   const a = approvalRow(app, loc, aid);
   const q = getQuote(app, loc, a.quote_id);
-  if (!q) throw notFound('Angebot nicht gefunden');
+  if (!q) throw notFound("Quote not found");
   return { a, q };
 }
 
@@ -293,15 +293,15 @@ export function approvalWithQuote(app: App, loc: string, aid: string): { a: Appr
 export function decide(app: App, loc: string, aid: string, decision: 'approved' | 'rejected', comment: string, actor: Actor) {
   const { a, q } = approvalWithQuote(app, loc, aid);
   const rule = ruleOf(app, loc);
-  if (!holdsRole(app, loc, rule, actor)) throw new HttpError(403, `Genehmigen darf nur, wer die Rolle „${APPROVER_LABEL[rule.approver_role]}“ hat`);
-  if (!rule.self_approve && a.requested_by === actor.id) throw new HttpError(403, 'Eigene Angebote genehmigt eine zweite Person');
-  if (a.status !== 'pending') throw new HttpError(409, 'Diese Anfrage ist schon entschieden');
-  if (q.status !== 'draft') throw new HttpError(409, 'Das Angebot ist kein Entwurf mehr');
-  if (fingerprint(q) !== a.fingerprint) throw new HttpError(409, 'Das Angebot wurde nach der Anfrage geändert – bitte neu anfragen lassen');
-  const note = str(comment, 'Kommentar', { max: 1000 });
-  if (decision === 'rejected' && !note) throw bad('Bitte einen Grund für die Ablehnung angeben');
+  if (!holdsRole(app, loc, rule, actor)) throw new HttpError(403, `Only people with the role “${APPROVER_LABEL[rule.approver_role]}” may approve`);
+  if (!rule.self_approve && a.requested_by === actor.id) throw new HttpError(403, "A second person approves your own quotes");
+  if (a.status !== 'pending') throw new HttpError(409, "This request has already been decided");
+  if (q.status !== 'draft') throw new HttpError(409, "The quote is no longer a draft");
+  if (fingerprint(q) !== a.fingerprint) throw new HttpError(409, "The quote was changed after the request; please have it requested again");
+  const note = str(comment, "Comment", { max: 1000 });
+  if (decision === 'rejected' && !note) throw bad("Please give a reason for the rejection");
   const done = app.db.run(`UPDATE quote_approvals SET status = ?, decided_by = ?, decision_comment = ?, decided_at = ? WHERE id = ? AND status = 'pending'`, decision, actor.id, note, now(), a.id).changes;
-  if (!done) throw new HttpError(409, 'Diese Anfrage ist schon entschieden');
+  if (!done) throw new HttpError(409, "This request has already been decided");
   const verb = decision === 'approved' ? 'genehmigt' : 'abgelehnt';
   if (a.requested_by && a.requested_by !== actor.id) {
     notifyMember(app, { locationId: loc, userId: a.requested_by, kind: 'approval', title: `Angebot ${label(q)} ${verb}`, body: `${actor.name}${note ? `: „${note}“` : ''}`, link: quoteLink(q), ref: `quote-approval-decided:${a.id}`, area: 'opportunities', push: 'tasks' });
@@ -313,8 +313,8 @@ export function decide(app: App, loc: string, aid: string, decision: 'approved' 
 
 export function withdraw(app: App, loc: string, aid: string, actor: Actor | null, manager: boolean) {
   const { a, q } = approvalWithQuote(app, loc, aid);
-  if (a.status !== 'pending') throw new HttpError(409, 'Diese Anfrage ist schon entschieden');
-  if (!manager && a.requested_by !== actor?.id) throw new HttpError(403, 'Zurückziehen kann nur, wer angefragt hat');
+  if (a.status !== 'pending') throw new HttpError(409, "This request has already been decided");
+  if (!manager && a.requested_by !== actor?.id) throw new HttpError(403, "Only the person who requested it can withdraw it");
   app.db.run(`UPDATE quote_approvals SET status = 'withdrawn', decided_at = ? WHERE id = ? AND status = 'pending'`, now(), a.id);
   app.services.audit?.({ action: 'quote.approval.withdrawn', actor: actor?.name ?? 'API-Schlüssel', userId: actor?.id ?? null, locationId: loc, entityId: q.id, summary: `Genehmigungsanfrage für Angebot ${label(q)} zurückgezogen` });
   return approvalOut(app, approvalRow(app, loc, a.id), q);

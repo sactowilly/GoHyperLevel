@@ -39,7 +39,7 @@ describe('SEPA checks', () => {
     expect(ibanInfo('DE89370400440532013001').ok).toBe(false);
     expect(ibanInfo('CH9300762011623852957')).toMatchObject({ ok: true, bicRequired: true });
     expect(ibanInfo('GB29NWBK60161331926819')).toMatchObject({ ok: true, bicRequired: true });
-    expect(ibanInfo('').reason).toBe('IBAN fehlt');
+    expect(ibanInfo('').reason).toBe("IBAN is missing");
     expect(maskIban('DE89370400440532013000')).toBe('DE89 •••• 3000');
   });
 

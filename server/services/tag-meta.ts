@@ -9,10 +9,10 @@ import { id, now } from '../core/util.js';
  */
 
 /** `#rrggbb` (lower case) or '' for "no colour"; anything else is an error. */
-export function cleanColor(v: unknown, field = 'Farbe'): string {
+export function cleanColor(v: unknown, field = "Colour"): string {
   if (v === null || v === undefined || v === '') return '';
   const s = String(v).trim().toLowerCase();
-  if (!/^#[0-9a-f]{6}$/.test(s)) throw new Error(`${field}: Farbe als #rrggbb angeben`);
+  if (!/^#[0-9a-f]{6}$/.test(s)) throw new Error(`${field}: give the colour as #rrggbb`);
   return s;
 }
 

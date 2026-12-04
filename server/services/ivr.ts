@@ -16,11 +16,11 @@ export type NodeType = (typeof NODE_TYPES)[number];
 export const NODE_LABEL: Record<NodeType, string> = {
   menu: 'Menü (Tastenauswahl)',
   schedule: 'Zeitplan (Öffnungszeiten, Feiertage)',
-  say: 'Ansage',
+  say: "Announcement",
   forward: 'Weiterleiten (Nummern, Personen)',
   group: 'Ruf-Gruppe oder Warteschlange',
   voicemail: 'Voicemail',
-  ai: 'KI-Telefonagent',
+  ai: "AI phone agent",
   hangup: 'Auflegen',
 };
 
@@ -114,41 +114,41 @@ const clampInt = (v: unknown, min: number, max: number, d: number) => {
   return Number.isFinite(n) ? Math.min(max, Math.max(min, n)) : d;
 };
 
-export const emptyFlow = (): IvrFlow => ({ start: 'start', nodes: { start: { id: 'start', type: 'menu', label: 'Hauptmenü', say: 'Willkommen. Für den Vertrieb drücken Sie die 1, für den Support die 2.', audio_id: '', options: {}, option_labels: {}, on_timeout: '', on_invalid: '', retries: 2, timeout: 6 } } });
+export const emptyFlow = (): IvrFlow => ({ start: 'start', nodes: { start: { id: 'start', type: 'menu', label: "Main menu", say: 'Willkommen. Für den Vertrieb drücken Sie die 1, für den Support die 2.', audio_id: '', options: {}, option_labels: {}, on_timeout: '', on_invalid: '', retries: 2, timeout: 6 } } });
 
 /** Validates a flow from the browser and returns the clean version. Throws a German error naming the node. */
 export function cleanFlow(raw: unknown, refs: FlowRefs): IvrFlow {
-  if (!raw || typeof raw !== 'object') throw bad('Ablauf fehlt');
+  if (!raw || typeof raw !== 'object') throw bad("Flow is missing");
   const r = raw as { start?: unknown; nodes?: unknown };
   const list = Array.isArray(r.nodes) ? r.nodes : r.nodes && typeof r.nodes === 'object' ? Object.values(r.nodes) : null;
-  if (!list?.length) throw bad('Der Ablauf braucht mindestens einen Schritt');
-  if (list.length > MAX_NODES) throw bad(`Höchstens ${MAX_NODES} Schritte pro Ablauf`);
+  if (!list?.length) throw bad("The flow needs at least one step");
+  if (list.length > MAX_NODES) throw bad(`At most ${MAX_NODES} steps per flow`);
   const nodes: Record<string, IvrNode> = {};
   const ids = new Set<string>();
   for (const n of list) {
     const id = str((n as any)?.id, 40);
-    if (!NODE_ID.test(id)) throw bad(`Schritt-ID „${id}“ ungültig (Kleinbuchstaben, Ziffern, - und _, höchstens 24 Zeichen)`);
-    if (ids.has(id)) throw bad(`Schritt-ID „${id}“ kommt doppelt vor`);
+    if (!NODE_ID.test(id)) throw bad(`Step ID “${id}” is invalid (lower-case letters, digits, - and _, at most 24 characters)`);
+    if (ids.has(id)) throw bad(`Step ID “${id}” appears twice`);
     ids.add(id);
   }
   const target = (v: unknown, where: string, optional = true): string => {
     const t = str(v, 40);
     if (!t) {
-      if (!optional) throw bad(`${where}: Ziel fehlt`);
+      if (!optional) throw bad(`${where}: target is missing`);
       return '';
     }
-    if (!ids.has(t)) throw bad(`${where}: Das Ziel „${t}“ gibt es nicht`);
+    if (!ids.has(t)) throw bad(`${where}: the target “${t}” does not exist`);
     return t;
   };
   const audio = (v: unknown, where: string) => {
     const a = str(v, 40);
-    if (a && !refs.audio.has(a)) throw bad(`${where}: Die Audiodatei gibt es nicht (mehr)`);
+    if (a && !refs.audio.has(a)) throw bad(`${where}: the audio file no longer exists`);
     return a;
   };
   for (const n of list as any[]) {
     const id = str(n.id, 40);
     const type = n.type as NodeType;
-    if (!NODE_TYPES.includes(type)) throw bad(`Schritt „${id}“: unbekannter Typ`);
+    if (!NODE_TYPES.includes(type)) throw bad(`Step “${id}”: unknown type`);
     const label = str(n.label, 60) || NODE_LABEL[type].split(' (')[0];
     const where = `„${label}“`;
     const pos = n.pos && Number.isFinite(Number(n.pos.x)) && Number.isFinite(Number(n.pos.y)) ? { x: clampInt(n.pos.x, -5000, 5000, 0), y: clampInt(n.pos.y, -5000, 5000, 0) } : undefined;
@@ -158,48 +158,48 @@ export function cleanFlow(raw: unknown, refs: FlowRefs): IvrFlow {
         const options: Record<string, string> = {};
         const option_labels: Record<string, string> = {};
         for (const [k, v] of Object.entries(n.options ?? {})) {
-          if (k.length !== 1 || !KEYS.includes(k)) throw bad(`${where}: Taste „${k}“ gibt es nicht (0–9, * und #)`);
+          if (k.length !== 1 || !KEYS.includes(k)) throw bad(`${where}: key “${k}” does not exist (0–9, * and #)`);
           options[k] = target(v, `${where}, Taste ${k}`, false);
           const l = str(n.option_labels?.[k], 60);
           if (l) option_labels[k] = l;
         }
         const sayText = str(n.say, 1000);
         const audio_id = audio(n.audio_id, where);
-        if (!sayText && !audio_id) throw bad(`${where}: Bitte eine Ansage eintragen`);
+        if (!sayText && !audio_id) throw bad(`${where}: please enter an announcement`);
         nodes[id] = { ...base, type, say: sayText, audio_id, options, option_labels, on_timeout: target(n.on_timeout, `${where}, keine Eingabe`), on_invalid: target(n.on_invalid, `${where}, falsche Eingabe`), retries: clampInt(n.retries, 0, 5, 2), timeout: clampInt(n.timeout, 3, 20, 6) };
         break;
       }
       case 'schedule': {
         const sid = str(n.schedule_id, 40);
-        if (sid && !refs.schedules.has(sid)) throw bad(`${where}: Den Zeitplan gibt es nicht (mehr)`);
+        if (sid && !refs.schedules.has(sid)) throw bad(`${where}: the schedule no longer exists`);
         nodes[id] = { ...base, type, schedule_id: sid, open: target(n.open, `${where}, geöffnet`, false), closed: target(n.closed, `${where}, geschlossen`, false), holiday: target(n.holiday, `${where}, Feiertag`) };
         break;
       }
       case 'say': {
         const sayText = str(n.say, 1000);
         const audio_id = audio(n.audio_id, where);
-        if (!sayText && !audio_id) throw bad(`${where}: Bitte eine Ansage eintragen`);
+        if (!sayText && !audio_id) throw bad(`${where}: please enter an announcement`);
         nodes[id] = { ...base, type, say: sayText, audio_id, next: target(n.next, `${where}, danach`) };
         break;
       }
       case 'forward': {
         const numbers = (Array.isArray(n.numbers) ? n.numbers : []).map((x: unknown) => normalizePhone(str(x, 30))).filter(Boolean);
-        for (const num of numbers) if (!E164.test(num)) throw bad(`${where}: ${num} ist keine gültige Nummer (Format +49…)`);
+        for (const num of numbers) if (!E164.test(num)) throw bad(`${where}: ${num} is not a valid number (format +44…)`);
         const users = [...new Set((Array.isArray(n.users) ? n.users : []).map((x: unknown) => str(x, 64)).filter(Boolean))] as string[];
-        for (const u of users) if (!refs.users.has(u)) throw bad(`${where}: Die Person gibt es in diesem Sub-Account nicht`);
-        if (!numbers.length && !users.length) throw bad(`${where}: Bitte mindestens eine Nummer oder Person eintragen`);
+        for (const u of users) if (!refs.users.has(u)) throw bad(`${where}: the person does not exist in this sub-account`);
+        if (!numbers.length && !users.length) throw bad(`${where}: please enter at least one number or person`);
         nodes[id] = { ...base, type, say: str(n.say, 500), numbers: numbers.slice(0, 10), users: users.slice(0, 10), timeout: clampInt(n.timeout, 5, 60, 20), on_fail: target(n.on_fail, `${where}, niemand erreichbar`) };
         break;
       }
       case 'group': {
         const gid = str(n.group_id, 40);
-        if (!refs.groups.has(gid)) throw bad(`${where}: Bitte eine Ruf-Gruppe oder Warteschlange wählen`);
+        if (!refs.groups.has(gid)) throw bad(`${where}: please choose a ring group or queue`);
         nodes[id] = { ...base, type, group_id: gid, on_fail: target(n.on_fail, `${where}, niemand erreichbar`) };
         break;
       }
       case 'voicemail': {
         const assign = str(n.assign_user, 64);
-        if (assign && !refs.users.has(assign)) throw bad(`${where}: Die Person für die Rückruf-Aufgabe gibt es nicht`);
+        if (assign && !refs.users.has(assign)) throw bad(`${where}: the person for the call-back task does not exist`);
         nodes[id] = { ...base, type, box: str(n.box, 60) || label, say: str(n.say, 1000), audio_id: audio(n.audio_id, where), assign_user: assign };
         break;
       }
@@ -212,7 +212,7 @@ export function cleanFlow(raw: unknown, refs: FlowRefs): IvrFlow {
     }
   }
   const start = str(r.start, 40);
-  if (!nodes[start]) throw bad('Der Startschritt fehlt');
+  if (!nodes[start]) throw bad("The start step is missing");
   return { start, nodes };
 }
 
@@ -330,8 +330,8 @@ const cleanIntervals = (v: unknown, where: string): Interval[] =>
   (Array.isArray(v) ? v : []).slice(0, 4).map((i: any) => {
     const from = String(i?.from ?? '');
     const to = String(i?.to ?? '');
-    if (!HM.test(from) || !HM.test(to) || from === '24:00') throw bad(`${where}: Uhrzeit bitte als HH:MM`);
-    if (from === to) throw bad(`${where}: Beginn und Ende sind gleich`);
+    if (!HM.test(from) || !HM.test(to) || from === '24:00') throw bad(`${where}: please give the time as HH:MM`);
+    if (from === to) throw bad(`${where}: start and end are the same`);
     return { from, to };
   });
 
@@ -339,15 +339,15 @@ const cleanIntervals = (v: unknown, where: string): Interval[] =>
 export function cleanSchedule(raw: any, cur: Schedule = defaultSchedule()): Schedule {
   const out: Schedule = { hours: { ...cur.hours }, holidays: cur.holidays, german_holidays: { ...cur.german_holidays } };
   if (raw?.hours !== undefined) {
-    if (!raw.hours || typeof raw.hours !== 'object') throw bad('Zeiten ungültig');
+    if (!raw.hours || typeof raw.hours !== 'object') throw bad("Invalid times");
     for (const d of DAY_KEYS) if (raw.hours[d] !== undefined) out.hours[d] = cleanIntervals(raw.hours[d], `Zeiten ${d}`);
   }
   if (raw?.holidays !== undefined) {
-    if (!Array.isArray(raw.holidays)) throw bad('Feiertage als Liste');
-    if (raw.holidays.length > 100) throw bad('Höchstens 100 eigene Feiertage');
+    if (!Array.isArray(raw.holidays)) throw bad("Bank holidays as a list");
+    if (raw.holidays.length > 100) throw bad("At most 100 own bank holidays");
     out.holidays = raw.holidays.map((h: any) => {
       const date = String(h?.date ?? '').trim();
-      if (!/^(\d{4}-)?(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/.test(date)) throw bad('Feiertag: Datum als JJJJ-MM-TT oder MM-TT');
+      if (!/^(\d{4}-)?(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/.test(date)) throw bad("Bank holiday: date as YYYY-MM-DD or MM-DD");
       const closed = h?.closed !== false;
       return { date, name: String(h?.name ?? '').trim().slice(0, 60) || 'Feiertag', closed, intervals: closed ? [] : cleanIntervals(h?.intervals, `Feiertag ${date}`) };
     });
@@ -355,7 +355,7 @@ export function cleanSchedule(raw: any, cur: Schedule = defaultSchedule()): Sche
   if (raw?.german_holidays !== undefined) {
     const g = raw.german_holidays;
     const state = String(g?.state ?? '').toUpperCase();
-    if (state && !STATES.some(([c]) => c === state)) throw bad('Bundesland unbekannt');
+    if (state && !STATES.some(([c]) => c === state)) throw bad("Unknown state");
     out.german_holidays = { enabled: g?.enabled !== false, state };
   }
   return out;
@@ -542,7 +542,7 @@ export function simulate(flow: IvrFlow, o: { keys: string[]; at: Date; tz: strin
         push(n, `Voicemail „${n.box}“`);
         return { steps, end: 'voicemail' };
       case 'ai':
-        push(n, 'KI-Telefonagent');
+        push(n, "AI phone agent");
         return { steps, end: 'ai' };
       case 'hangup':
         push(n, n.say || 'Auflegen');

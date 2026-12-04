@@ -172,13 +172,13 @@ export function cleanSub(v: any, cur: SubSettings = DEFAULT_SUB): SubSettings {
 
 export function cleanLevels(v: unknown, cur: Level[] = DEFAULT_LEVELS): Level[] {
   if (!Array.isArray(v)) return cur;
-  if (v.length < 1 || v.length > 4) throw bad('Mahnstufen: 1 bis 4');
+  if (v.length < 1 || v.length > 4) throw bad("Reminder levels: 1 to 4");
   let last = -1;
   const keys = new Set<string>();
   return v.map((raw: any, i) => {
     const base = cur[i] ?? DEFAULT_LEVELS[Math.min(i, DEFAULT_LEVELS.length - 1)];
     const d = intIn(raw?.days, 0, 365, base.days);
-    if (d <= last) throw bad('Mahnstufen: die Tage nach Fälligkeit müssen von Stufe zu Stufe wachsen');
+    if (d <= last) throw bad("Reminder levels: the days after the due date must increase from level to level");
     last = d;
     let key = String(raw?.key ?? base.key).replace(/[^a-z0-9_]/gi, '').toLowerCase().slice(0, 30) || `level${i + 1}`;
     while (keys.has(key)) key = `${key}${i}`;
@@ -200,9 +200,9 @@ export function cleanInv(v: any, cur: InvSettings = DEFAULT_INV): InvSettings {
   const levels = cleanLevels(b.levels, cur.levels);
   const it = b.interest && typeof b.interest === 'object' ? b.interest : {};
   const rate = it.base_rate === undefined ? cur.interest.base_rate : Number(String(it.base_rate).replace(',', '.'));
-  if (!Number.isFinite(rate) || rate < -2 || rate > 20) throw bad('Basiszinssatz: zwischen −2 und 20 Prozent');
+  if (!Number.isFinite(rate) || rate < -2 || rate > 20) throw bad("Base rate: between −2 and 20 per cent");
   const mode = b.mode ?? cur.mode;
-  if (!['off', 'approval', 'auto'].includes(mode)) throw bad('Modus: off, approval oder auto');
+  if (!['off', 'approval', 'auto'].includes(mode)) throw bad("Mode: off, approval or auto");
   return {
     mode,
     levels,

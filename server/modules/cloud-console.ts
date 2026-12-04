@@ -161,7 +161,7 @@ export const cloudConsoleModule: Module = {
     router.get('/api/cloud/console/tenants.csv', 'admin', () => {
       const list = rows().map(tenantOut);
       const csv = toCsv([
-        ['Firma', 'E-Mail', 'Tarif', 'Intervall', 'Status', 'Abrechnung', 'MRR (EUR)', 'Testphase bis', 'Laufzeit bis', 'Geschenkt', 'Angelegt'],
+        ["Company", 'E-Mail', "Plan", "Interval", 'Status', 'Abrechnung', 'MRR (EUR)', 'Testphase bis', 'Laufzeit bis', 'Geschenkt', "Created"],
         ...list.map((r) => [csvSafe(r.name), csvSafe(r.email), r.plan_name, r.interval === 'year' ? 'jährlich' : 'monatlich', r.phase_label, r.stripe ? 'Stripe' : 'manuell', (r.mrr_cents / 100).toFixed(2).replace('.', ','), fmtDay(r.trial_end), fmtDay(r.current_period_end), r.comped ? 'ja' : 'nein', fmtDay(r.created_at)]),
       ]);
       const r = text(`﻿${csv}`, 'text/csv; charset=utf-8');
@@ -171,7 +171,7 @@ export const cloudConsoleModule: Module = {
 
     const need = (tid: string): Tenant => {
       const t = tenantById(app, tid);
-      if (!t) throw notFound('Kunde nicht gefunden');
+      if (!t) throw notFound("Customer not found");
       return t;
     };
 
@@ -197,19 +197,19 @@ export const cloudConsoleModule: Module = {
 
     router.patch('/api/cloud/console/tenants/:id', 'admin', (ctx) => {
       const t = need(ctx.params.id);
-      db.run('UPDATE cloud_tenants SET notes = ?, updated_at = ? WHERE id = ?', str(ctx.body?.notes, 'Notiz', { max: 2000 }), now(), t.id);
+      db.run('UPDATE cloud_tenants SET notes = ?, updated_at = ? WHERE id = ?', str(ctx.body?.notes, "Note", { max: 2000 }), now(), t.id);
       return { ok: true };
     });
 
     router.post('/api/cloud/console/tenants/:id/extend-trial', 'admin', async (ctx) => {
       const t = need(ctx.params.id);
       const days = Number(ctx.body?.days);
-      if (!Number.isInteger(days) || days < 1 || days > 90) throw bad('Tage: 1 bis 90');
+      if (!Number.isInteger(days) || days < 1 || days > 90) throw bad("Days: 1 to 90");
       const sub = tenantSub(app, t)!;
       const base = Math.max(Date.now(), sub.trial_end ? new Date(sub.trial_end).getTime() : 0);
       const end = new Date(base + days * 864e5);
       if (sub.billing === 'stripe' && sub.stripe_subscription && sub.status !== 'canceled') {
-        if (sub.status !== 'trialing') throw bad('Das Abo läuft schon – eine Testphase lässt sich nur verlängern, solange sie läuft.');
+        if (sub.status !== 'trialing') throw bad("The subscription is already running; a trial can only be extended while it is running.");
         await saasStripe(app, 'POST', `/v1/subscriptions/${encodeURIComponent(sub.stripe_subscription)}`, { trial_end: Math.floor(end.getTime() / 1000), proration_behavior: 'none' });
         upsertSubscription(app, { location_id: t.location_id, plan_id: sub.plan_id, trial_end: end.toISOString(), current_period_end: end.toISOString() });
       } else {
@@ -227,11 +227,11 @@ export const cloudConsoleModule: Module = {
     router.post('/api/cloud/console/tenants/:id/comp', 'admin', (ctx) => {
       const t = need(ctx.params.id);
       const b = ctx.body ?? {};
-      if (!isPlanKey(b.plan)) throw bad('Bitte einen Tarif wählen');
+      if (!isPlanKey(b.plan)) throw bad("Please choose a plan");
       const sub = tenantSub(app, t)!;
-      if (sub.billing === 'stripe' && sub.stripe_subscription && sub.status !== 'canceled') throw bad('Es läuft ein Stripe-Abo – bitte erst das Abo beenden (Kunde: Kündigen, oder im Stripe-Dashboard), dann den Tarif schenken.');
+      if (sub.billing === 'stripe' && sub.stripe_subscription && sub.status !== 'canceled') throw bad("A Stripe subscription is running; please end it first (customer: cancel, or in the Stripe dashboard), then give the plan for free.");
       const months = b.months === undefined || b.months === null || b.months === '' ? 0 : Number(b.months);
-      if (!Number.isInteger(months) || months < 0 || months > 60) throw bad('Monate: 0 (unbefristet) bis 60');
+      if (!Number.isInteger(months) || months < 0 || months > 60) throw bad("Months: 0 (indefinite) to 60");
       const until = months ? new Date(new Date().setMonth(new Date().getMonth() + months)).toISOString() : null;
       upsertSubscription(app, {
         location_id: t.location_id,
@@ -254,15 +254,15 @@ export const cloudConsoleModule: Module = {
 
     router.post('/api/cloud/console/tenants/:id/plan', 'admin', async (ctx) => {
       const t = need(ctx.params.id);
-      if (!isPlanKey(ctx.body?.plan)) throw bad('Bitte einen Tarif wählen');
+      if (!isPlanKey(ctx.body?.plan)) throw bad("Please choose a plan");
       return changePlan(app, t, ctx.body.plan as PlanKey, ctx.body.interval === 'year' ? 'year' : ctx.body.interval === 'month' ? 'month' : undefined, { ctx, operator: true });
     });
 
     /** "Konto öffnen": only while the customer allows it; the customer's own audit log shows each opening. */
     router.post('/api/cloud/console/tenants/:id/open', 'admin', (ctx) => {
       const t = need(ctx.params.id);
-      if (!supportActive(t)) throw new HttpError(403, 'Der Kunde hat den Support-Zugriff nicht freigegeben (Einstellungen → Cloud-Konto → Support-Zugriff).');
-      const why = str(ctx.body?.reason, 'Grund', { max: 300 });
+      if (!supportActive(t)) throw new HttpError(403, "The customer has not granted support access (Settings → Cloud account → Support access).");
+      const why = str(ctx.body?.reason, "Reason", { max: 300 });
       logCloudEvent(app, t.id, 'support_open', why);
       app.services.audit?.({ ctx, action: 'cloud.support.open', summary: `Support hat das Konto geöffnet${why ? `: ${why}` : ''}`, locationId: t.location_id, entityId: t.id });
       return { location_id: t.location_id, url: `${app.baseUrl()}/app?loc=${t.location_id}`, until: t.support_until };
@@ -270,7 +270,7 @@ export const cloudConsoleModule: Module = {
 
     router.post('/api/cloud/console/tenants/:id/delete', 'admin', async (ctx) => {
       const t = need(ctx.params.id);
-      if (str(ctx.body?.confirm, 'Bestätigung') !== t.name) throw bad('Zur Bestätigung den Firmennamen genau eintippen');
+      if (str(ctx.body?.confirm, "Confirmation") !== t.name) throw bad("Type the company name exactly to confirm");
       // No name in the log: the entry outlives the customer.
       app.services.audit?.({ ctx, action: 'cloud.delete.operator', summary: 'Kunden-Konto gelöscht', entityId: t.id });
       return eraseTenant(app, t, 'Löschung durch den Betreiber');
@@ -307,8 +307,8 @@ export const cloudConsoleModule: Module = {
       } catch (e) {
         throw bad((e as Error).message);
       }
-      if (next.default_snapshot_id && !db.get('SELECT id FROM snapshots WHERE id = ?', next.default_snapshot_id)) throw bad('Snapshot nicht gefunden');
-      if (next.mail_location_id && !app.location(next.mail_location_id)) throw bad('Absender-Sub-Account nicht gefunden');
+      if (next.default_snapshot_id && !db.get('SELECT id FROM snapshots WHERE id = ?', next.default_snapshot_id)) throw bad("Snapshot not found");
+      if (next.mail_location_id && !app.location(next.mail_location_id)) throw bad("Sender sub-account not found");
       saveCloudSettings(app, next);
       app.services.audit?.({ ctx, action: 'cloud.settings', summary: 'Cloud-Einstellungen geändert' });
       return settingsOut();
@@ -322,8 +322,8 @@ export const cloudConsoleModule: Module = {
     router.put('/api/cloud/console/legal/:doc', 'admin', (ctx) => {
       if (!isLegalDoc(ctx.params.doc)) throw notFound();
       const body = String(ctx.body?.body ?? '');
-      if (body.trim().length < 20) throw bad('Der Text ist zu kurz');
-      if (body.length > 100_000) throw bad('Der Text ist zu lang');
+      if (body.trim().length < 20) throw bad("The text is too short");
+      if (body.length > 100_000) throw bad("The text is too long");
       setLegal(app, ctx.params.doc, body, ctx.user?.email ?? '');
       app.services.audit?.({ ctx, action: 'cloud.legal', summary: `${LEGAL_TITLE[ctx.params.doc]} geändert` });
       return legalOut(ctx.params.doc);

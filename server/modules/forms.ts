@@ -26,11 +26,11 @@ const SIGNATURE_MAX = 200 * 1024;
 const FILE_TYPES = /^(image\/(png|jpeg|gif|webp|heic)|application\/(pdf|zip|msword|vnd\.openxmlformats-officedocument\.[\w.]+|vnd\.ms-excel|vnd\.ms-powerpoint|vnd\.oasis\.opendocument\.[\w.]+)|text\/(plain|csv))$/;
 
 export const DEFAULT_FIELDS: FormField[] = [
-  { id: 'f1', type: 'text', label: 'Vorname', name: 'first_name', required: true },
-  { id: 'f2', type: 'text', label: 'Nachname', name: 'last_name' },
+  { id: 'f1', type: 'text', label: "First name", name: 'first_name', required: true },
+  { id: 'f2', type: 'text', label: "Last name", name: 'last_name' },
   { id: 'f3', type: 'email', label: 'E-Mail', name: 'email', required: true },
-  { id: 'f4', type: 'phone', label: 'Telefon', name: 'phone' },
-  { id: 'f5', type: 'textarea', label: 'Nachricht', name: 'message' },
+  { id: 'f4', type: 'phone', label: "Phone", name: 'phone' },
+  { id: 'f5', type: 'textarea', label: "Message", name: 'message' },
   { id: 'f6', type: 'consent', label: 'Ich stimme der Verarbeitung meiner Daten gemäß Datenschutzerklärung zu.', name: 'consent', required: true },
 ];
 
@@ -89,12 +89,12 @@ function saveFormFile(app: App, form: any, submissionId: string, f: FormField, v
   // A signature arrives as a plain PNG data URL.
   if (typeof v === 'string' && v.startsWith('data:')) v = { name: 'unterschrift.png', data: v };
   const m = String(v?.data ?? '').match(/^data:([\w/+.-]+);base64,(.+)$/);
-  if (!m) throw bad(`„${f.label}“: Datei fehlt`);
-  if (!FILE_TYPES.test(m[1])) throw bad(`„${f.label}“: Dateityp nicht erlaubt (Bilder, PDF, Office, ZIP, TXT)`);
+  if (!m) throw bad(`“${f.label}”: file is missing`);
+  if (!FILE_TYPES.test(m[1])) throw bad(`“${f.label}”: file type not allowed (images, PDF, Office, ZIP, TXT)`);
   const buf = Buffer.from(m[2], 'base64');
-  if (buf.length > maxBytes) throw bad(`„${f.label}“: Datei größer als ${Math.round(maxBytes / 1024 / (maxBytes >= 1024 * 1024 ? 1024 : 1))} ${maxBytes >= 1024 * 1024 ? 'MB' : 'KB'}`);
+  if (buf.length > maxBytes) throw bad(`“${f.label}”: file larger than ${Math.round(maxBytes / 1024 / (maxBytes >= 1024 * 1024 ? 1024 : 1))} ${maxBytes >= 1024 * 1024 ? 'MB' : 'KB'}`);
   // The bytes must match the claimed type (an "image" that is really HTML is refused).
-  if (!contentMatches(m[1], buf)) throw bad(`„${f.label}“: Dateiinhalt passt nicht zum Dateityp`);
+  if (!contentMatches(m[1], buf)) throw bad(`“${f.label}”: the file content does not match the file type`);
   const name = String(v.name || 'datei').replace(/[\\/\r\n"]/g, '_').slice(0, 150);
   const row = { id: id(20), location_id: form.location_id, form_id: form.id, submission_id: submissionId, field: f.name, name, mime: m[1], size: buf.length, created_at: now() };
   mkdirSync(formFileDir(app), { recursive: true });
@@ -132,7 +132,7 @@ export function planSubmission(form: any, raw: Record<string, any>): Plan {
     }
     const v = raw[f.name];
     if (isEmpty(v)) {
-      if (f.required && f.type !== 'hidden') throw bad(`Bitte „${f.label}“ ausfüllen`);
+      if (f.required && f.type !== 'hidden') throw bad(`Please fill in “${f.label}”`);
       continue;
     }
     if (f.type === 'file' || f.type === 'signature' || f.type === 'hidden') continue;
@@ -352,7 +352,7 @@ export const formsModule: Module = {
         const cleaned = cleanFormSettings(ctx.body.settings, fields);
         if (cleaned.theme !== undefined) cleaned.theme = cleanTheme(cleaned.theme, f.settings.theme);
         patch.settings = { ...f.settings, ...cleaned };
-        if (cleaned.captcha?.enabled && !captchaKeys(app, ctx.locationId)) throw bad('Zuerst Turnstile-Schlüssel eintragen (Formulare → Sicherheit)');
+        if (cleaned.captcha?.enabled && !captchaKeys(app, ctx.locationId)) throw bad("Enter the Turnstile keys first (Forms → Security)");
       } else if (patch.fields && (f.settings.variables || f.settings.endings)) {
         cleanFormSettings({ variables: f.settings.variables, endings: f.settings.endings }, fields);
       }
@@ -403,7 +403,7 @@ export const formsModule: Module = {
 
     router.get('/f/:id', 'public', (ctx) => {
       const f = getForm(app, ctx.params.id);
-      if (!f) return html(messagePage('Nicht gefunden', 'Dieses Formular gibt es nicht.'), 404);
+      if (!f) return html(messagePage("Not found", 'Dieses Formular gibt es nicht.'), 404);
       const embed = ctx.query.get('embed') === '1';
       const s = f.settings ?? {};
       const theme = themeOf(s);
@@ -417,7 +417,7 @@ export const formsModule: Module = {
       return html(publicPage({ title: s.title || f.name, body, head, color: theme.color, embed }));
     });
     router.post('/api/public/forms/:id/submit', 'public', async (ctx) => {
-      if (rateLimited(ctx.ip)) throw new HttpError(429, 'Zu viele Anfragen');
+      if (rateLimited(ctx.ip)) throw new HttpError(429, "Too many requests");
       const f = getForm(app, ctx.params.id);
       if (!f) throw notFound();
       const raw = ctx.body ?? {};

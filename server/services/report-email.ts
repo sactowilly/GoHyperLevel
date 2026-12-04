@@ -5,7 +5,7 @@ import { deltaPercent, formatValue, lowerIsBetter, type Format, type ReportResul
 /** Scheduled report e-mails: when they run next and the HTML/text they send (tables, no images). */
 
 export type Frequency = 'daily' | 'weekly' | 'monthly';
-export const FREQUENCIES: Record<Frequency, string> = { daily: 'Täglich', weekly: 'Wöchentlich', monthly: 'Monatlich' };
+export const FREQUENCIES: Record<Frequency, string> = { daily: "Daily", weekly: "Weekly", monthly: "Monthly" };
 /** The period a schedule reports on by default. */
 export const DEFAULT_SCHEDULE_RANGE: Record<Frequency, string> = { daily: 'yesterday', weekly: 'last_week', monthly: 'last_month' };
 
@@ -85,7 +85,7 @@ function tableHtml(w: EmailWidget, r: ReportResult): string {
     .join('');
   const head = `<tr><th style="text-align:left;color:${C.muted};font-size:12px;font-weight:600;padding:0 8px 4px 0">${escapeHtml(r.dims.map((d) => d.label).join(' · '))}</th><th></th><th style="text-align:right;color:${C.muted};font-size:12px;font-weight:600;padding:0 0 4px">${escapeHtml(m.label)}</th>${extra.map((e) => `<th style="text-align:right;color:${C.muted};font-size:12px;font-weight:600;padding:0 0 4px 10px">${escapeHtml(e.label)}</th>`).join('')}</tr>`;
   return `<div style="margin:18px 0 6px;font-weight:700;font-size:15px;color:${C.ink}">${escapeHtml(w.title)}</div>
-    ${rows.length ? `<table role="presentation" cellpadding="0" cellspacing="0" width="100%" style="border-collapse:collapse">${head}${body}</table>` : `<div style="color:${C.muted};font-size:13px">Keine Daten im Zeitraum.</div>`}
+    ${rows.length ? `<table role="presentation" cellpadding="0" cellspacing="0" width="100%" style="border-collapse:collapse">${head}${body}</table>` : `<div style="color:${C.muted};font-size:13px">No data in this period.</div>`}
     ${r.dims.length && r.rows.length > rows.length ? `<div style="color:${C.muted};font-size:12px;margin-top:4px">… ${r.rows.length - rows.length} weitere Zeilen im Dashboard</div>` : ''}`;
 }
 
@@ -94,7 +94,7 @@ export function renderReportEmail(input: { title: string; rangeLabel: string; li
   const charts = input.widgets.filter((w) => !kpis.includes(w));
   const kpiRows: string[] = [];
   for (let i = 0; i < kpis.length; i += 2) kpiRows.push(`<tr>${kpis.slice(i, i + 2).map((w) => kpiHtml(w, w.result!)).join('<td style="width:10px"></td>')}</tr><tr><td style="height:10px"></td></tr>`);
-  const chartHtml = charts.map((w) => (w.result ? tableHtml(w, w.result) : `<div style="margin:18px 0 6px;font-weight:700;font-size:15px">${escapeHtml(w.title)}</div><div style="color:${C.down};font-size:13px">${escapeHtml(w.error ?? 'Fehler')}</div>`)).join('');
+  const chartHtml = charts.map((w) => (w.result ? tableHtml(w, w.result) : `<div style="margin:18px 0 6px;font-weight:700;font-size:15px">${escapeHtml(w.title)}</div><div style="color:${C.down};font-size:13px">${escapeHtml(w.error ?? "Error")}</div>`)).join('');
   const html = `<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>${escapeHtml(input.title)}</title></head>
 <body style="margin:0;background:${C.bg};font-family:-apple-system,'Segoe UI',Roboto,Arial,sans-serif;color:${C.ink}">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:${C.bg}"><tr><td align="center" style="padding:24px 12px">
@@ -111,7 +111,7 @@ export function renderReportEmail(input: { title: string; rangeLabel: string; li
   const lines = [`${input.title} – ${input.rangeLabel}`, ''];
   for (const w of input.widgets) {
     if (!w.result) {
-      lines.push(`${w.title}: ${w.error ?? 'Fehler'}`);
+      lines.push(`${w.title}: ${w.error ?? "Error"}`);
       continue;
     }
     const r = w.result;

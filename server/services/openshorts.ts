@@ -49,11 +49,11 @@ export function cleanBaseUrl(raw: unknown): string {
   try {
     u = new URL(url);
   } catch {
-    throw bad('Adresse ungültig – z. B. http://openshorts:8000 oder https://api.openshorts.app');
+    throw bad("Invalid address, e.g. http://openshorts:8000 or https://api.openshorts.app");
   }
-  if (u.protocol !== 'http:' && u.protocol !== 'https:') throw bad('Adresse mit http:// oder https:// angeben');
-  if (u.username || u.password) throw bad('Zugangsdaten gehören nicht in die Adresse – API-Schlüssel separat eintragen');
-  if (url.length > 300) throw bad('Adresse ist zu lang');
+  if (u.protocol !== 'http:' && u.protocol !== 'https:') throw bad("Give the address with http:// or https://");
+  if (u.username || u.password) throw bad("Credentials do not belong in the address; enter the API key separately");
+  if (url.length > 300) throw bad("The address is too long");
   return url;
 }
 
@@ -89,8 +89,8 @@ export async function osFetch(f: FetchLike, cfg: OsConfig, method: string, path:
   } catch (e) {
     clearTimeout(timer);
     const err = e as Error;
-    if (err.name === 'TimeoutError' || err.name === 'AbortError') throw new HttpError(504, 'OpenShorts antwortet nicht (Zeitüberschreitung)');
-    throw new HttpError(502, `OpenShorts nicht erreichbar: ${err.message}`);
+    if (err.name === 'TimeoutError' || err.name === 'AbortError') throw new HttpError(504, "OpenShorts is not answering (timeout)");
+    throw new HttpError(502, `OpenShorts not reachable: ${err.message}`);
   }
 }
 
@@ -130,13 +130,13 @@ export function osErrorMessage(status: number, data: any): string {
   if (/fal\.ai/i.test(s) && /missing/i.test(s)) return 'fal.ai-Schlüssel fehlt (Agentur → Integrationen → OpenShorts)';
   const short = s.match(/only (\d+)s long/);
   if (short) return `Das Video ist nur ${short[1]} s lang – zu kurz, um daraus Clips zu schneiden`;
-  if (/YouTube URL ingest is disabled/i.test(s)) return 'Diese OpenShorts-Instanz nimmt keine YouTube-Links an – bitte die Datei hochladen';
+  if (/YouTube URL ingest is disabled/i.test(s)) return "This OpenShorts instance does not accept YouTube links; please upload the file";
   if (/^This link is /i.test(s)) return 'Bitte den Link eines einzelnen Videos angeben (youtube.com/watch?v=… oder youtu.be/…), keine Playlist oder Kanalseite';
   if (/can't be processed|Invalid webhook_url/i.test(s)) return `OpenShorts kann diese Adresse nicht verarbeiten: ${s.replace(/^.*?:\s*/, '').slice(0, 200)}`;
   if (/File too large/i.test(s) || status === 413) return 'Die Datei ist zu groß für OpenShorts (max. 2 GB)';
   if (/Job not found|Session not found|not found/i.test(s) || status === 404) return 'In OpenShorts nicht (mehr) vorhanden – evtl. abgelaufen oder nach einem Neustart verloren';
   if (status === 429) return 'OpenShorts: zu viele Anfragen – bitte kurz warten';
-  return `OpenShorts (${status}): ${s.slice(0, 300) || 'Fehler'}`;
+  return `OpenShorts (${status}): ${s.slice(0, 300) || "Error"}`;
 }
 
 // --- webhook signature --------------------------------------------------------------------
@@ -162,17 +162,17 @@ export const LAYOUTS: Record<string, string> = {
   screencast: 'Bildschirm + Sprecher',
 };
 export const SUBTITLE_STYLES: Record<string, string> = {
-  off: 'Keine',
-  default: 'Standard',
+  off: "None",
+  default: "Default",
   hormozi: 'Wort für Wort',
   pill: 'Lila Box',
   lime: 'Grüne Box',
   oneword: 'Ein großes Wort',
-  clean: 'Dezent',
+  clean: "Subtle",
 };
-export const HOOK_STYLES: Record<string, string> = { pill: 'Weiße Box', classic: 'Klassisch', dark: 'Dunkel', yellow: 'Gelb', red: 'Rot', outline: 'Kontur', outline_yellow: 'Kontur gelb' };
+export const HOOK_STYLES: Record<string, string> = { pill: 'Weiße Box', classic: "Classic", dark: "Dark", yellow: "Yellow", red: "Red", outline: 'Kontur', outline_yellow: 'Kontur gelb' };
 export const FORMATS: Record<string, string> = { vertical: 'Hochkant 9:16', square: 'Quadratisch 1:1', horizontal: 'Quer 16:9' };
-export const DEFAULT_LANGUAGES: Record<string, string> = { en: 'Englisch', de: 'Deutsch', es: 'Spanisch', fr: 'Französisch', it: 'Italienisch', pt: 'Portugiesisch', nl: 'Niederländisch', pl: 'Polnisch', tr: 'Türkisch' };
+export const DEFAULT_LANGUAGES: Record<string, string> = { en: "English", de: "German", es: "Spanish", fr: "French", it: "Italian", pt: "Portuguese", nl: "Dutch", pl: "Polish", tr: "Turkish" };
 
 export interface JobOptions {
   clips: number | null;
@@ -194,23 +194,23 @@ export function cleanOptions(raw: any = {}): JobOptions {
     if (!Number.isFinite(n) || n < lo || n > hi) throw bad(`${field}: ${lo}–${hi}`);
     return Math.round(n);
   };
-  const clips = int(o.clips, 1, 15, 'Anzahl Clips');
+  const clips = int(o.clips, 1, 15, "Number of clips");
   const min = int(o.min_seconds, 5, 175, 'Mindestlänge (Sekunden)');
   const max = int(o.max_seconds, 10, 180, 'Höchstlänge (Sekunden)');
-  if (min !== null && max !== null && max < min + 5) throw bad('Die Höchstlänge muss mindestens 5 Sekunden über der Mindestlänge liegen');
+  if (min !== null && max !== null && max < min + 5) throw bad("The maximum length must be at least 5 seconds above the minimum length");
   const pick = (v: unknown, list: Record<string, string>, def: string, field: string) => {
     if (v === undefined || v === null || v === '') return def;
     if (!(String(v) in list)) throw bad(`${field}: ${Object.keys(list).join(', ')}`);
     return String(v);
   };
   const dub = String(o.dub_language ?? '').trim().toLowerCase();
-  if (dub && !/^[a-z]{2,3}(-[a-z]{2,4})?$/.test(dub)) throw bad('Sprache für die Vertonung: Sprachcode wie de, en, es');
+  if (dub && !/^[a-z]{2,3}(-[a-z]{2,4})?$/.test(dub)) throw bad("Voice-over language: a language code such as de, en, es");
   return {
     clips,
     min_seconds: min,
     max_seconds: max,
     layout: pick(o.layout, LAYOUTS, 'auto', 'Layout'),
-    subtitles: pick(o.subtitles, SUBTITLE_STYLES, 'default', 'Untertitel'),
+    subtitles: pick(o.subtitles, SUBTITLE_STYLES, 'default', "Captions"),
     hook: o.hook === undefined ? true : o.hook === true || o.hook === 'true' || o.hook === 1 || o.hook === '1',
     hook_style: pick(o.hook_style, HOOK_STYLES, 'pill', 'Hook-Stil'),
     dub_language: dub,
@@ -349,13 +349,13 @@ export function parseUgcResult(result: any): ParsedClip | null {
   const cap = splitHashtags(String(s.caption ?? ''));
   const tags = [...new Set([...(Array.isArray(s.hashtags) ? s.hashtags.map((h: unknown) => `#${String(h).replace(/^#/, '')}`.toLowerCase()) : []), ...cap.tags])].slice(0, 15);
   const duration = num(result?.duration);
-  return { index: 0, path, start: 0, end: duration, duration, score: null, reason: '', hook: String(s.hook_text ?? '').slice(0, 200), title: String(s.title ?? 'KI-Short').slice(0, 200), description: cap.text.slice(0, 2000), hashtags: tags };
+  return { index: 0, path, start: 0, end: duration, duration, score: null, reason: '', hook: String(s.hook_text ?? '').slice(0, 200), title: String(s.title ?? "AI short").slice(0, 200), description: cap.text.slice(0, 2000), hashtags: tags };
 }
 
 /** Rough progress (0–100) and a German stage from OpenShorts' status, log lines and ready clips. */
 export function progressOf(status: string, logs: unknown, ready: number, queue?: { position?: number; eta_seconds?: number } | null): { progress: number; stage: string } {
-  if (status === 'completed') return { progress: 100, stage: 'Fertig' };
-  if (status === 'failed') return { progress: 0, stage: 'Fehlgeschlagen' };
+  if (status === 'completed') return { progress: 100, stage: "Done" };
+  if (status === 'failed') return { progress: 0, stage: "Failed" };
   if (status === 'queued') {
     const eta = queue?.eta_seconds ? `, ca. ${Math.max(1, Math.round(queue.eta_seconds / 60))} Min.` : '';
     return { progress: 2, stage: queue?.position ? `In der Warteschlange (Platz ${queue.position}${eta})` : 'In der Warteschlange' };

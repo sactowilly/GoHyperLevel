@@ -34,10 +34,10 @@ interface Preview {
 }
 
 const STEPS: [Step, string][] = [
-  ['source', 'Quelle'],
-  ['connect', 'Verbinden'],
-  ['preview', 'Vorschau'],
-  ['run', 'Umzug'],
+  ['source', "Source"],
+  ['connect', "Connect"],
+  ['preview', "Preview"],
+  ['run', "Switch over"],
 ];
 
 export function UmzugAssistent({ embedded }: { embedded?: boolean }) {
@@ -178,8 +178,8 @@ function Wizard({ target, targetName }: { target: string; targetName: string }) 
                   <strong>{s.label}</strong>
                   <span className="muted small">{s.tagline}</span>
                   <span className="um-source-meta">
-                    {c?.connected && <Badge tone="green">verbunden</Badge>}
-                    {n > 0 && <Badge tone="blue">{n} Datei{n === 1 ? '' : 'en'}</Badge>}
+                    {c?.connected && <Badge tone="green">connected</Badge>}
+                    {n > 0 && <Badge tone="blue">{n} File{n === 1 ? '' : 'en'}</Badge>}
                   </span>
                 </button>
               );
@@ -299,7 +299,7 @@ function Wizard({ target, targetName }: { target: string; targetName: string }) 
           )}
 
           <div className="card" data-tour="um-options">
-            <h3>Einstellungen</h3>
+            <h3>Settings</h3>
             <Field label="Gibt es den Kontakt schon (gleiche E-Mail oder Telefonnummer)?">
               <Select
                 value={options.merge}
@@ -318,7 +318,7 @@ function Wizard({ target, targetName }: { target: string; targetName: string }) 
 
           <div className="um-actions um-sticky">
             <button className="btn ghost" onClick={() => setStep('connect')}>
-              Zurück
+              Back
             </button>
             <button className="btn secondary" disabled={!parts.length || !!busy} onClick={() => void launch('dry-run')} data-tour="um-dryrun">
               {busy === 'dry-run' ? 'Startet …' : 'Probelauf starten'}
@@ -354,7 +354,7 @@ function Wizard({ target, targetName }: { target: string; targetName: string }) 
           footer={
             <>
               <button className="btn secondary" onClick={() => setConfirm(false)}>
-                Abbrechen
+                Cancel
               </button>
               <button className="btn" disabled={!!busy} onClick={() => void launch('jobs')} data-tour="um-confirm-start">
                 {busy === 'jobs' ? 'Startet …' : 'Umzug starten'}

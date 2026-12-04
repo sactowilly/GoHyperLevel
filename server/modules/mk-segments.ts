@@ -22,7 +22,7 @@ const WATCH_BATCH = 1000;
 const TRIGGERS: TriggerMeta[] = [
   {
     type: 'segment.entered',
-    label: 'Kontakt tritt einem Segment bei',
+    label: "Contact enters a segment",
     category: 'marketing',
     summary: 'Ein Kontakt erfüllt die Bedingungen eines Segments neu (z. B. hat die Mail geklickt, aber nicht gekauft).',
     doc: 'Gilt für Segmente mit „Beitritt und Austritt beobachten“. Die Mitgliedschaft wird alle paar Minuten neu berechnet; wer neu dazukommt, startet den Workflow. Beim Einschalten werden die bisherigen Mitglieder nur gemerkt – sie lösen nichts aus. Segment-ID leer = jedes beobachtete Segment. {{event.segmentName}} nennt das Segment.',
@@ -32,7 +32,7 @@ const TRIGGERS: TriggerMeta[] = [
   },
   {
     type: 'segment.left',
-    label: 'Kontakt verlässt ein Segment',
+    label: "Contact leaves a segment",
     category: 'marketing',
     summary: 'Ein Kontakt erfüllt die Bedingungen eines Segments nicht mehr (z. B. hat gekauft).',
     doc: 'Gegenstück zu „tritt einem Segment bei“ für Segmente mit „Beitritt und Austritt beobachten“. Typisch: eine Warteschleife beenden, sobald jemand nicht mehr zur Zielgruppe gehört.',
@@ -53,7 +53,7 @@ const DEFINITION_HELP =
 const TOOLS: Tool[] = [
   {
     name: 'ghl_list_segments',
-    title: 'Segmente',
+    title: "Segments",
     description: 'Gespeicherte Verhaltens-Segmente eines Projekts mit Mitgliederzahl und einer Beschreibung in Klartext. Segmente lassen sich als Zielgruppe von Kampagnen (filter.segment_id) und als Auslöser von Workflows (Segment-Beitritt) verwenden.',
     inputSchema: { type: 'object', properties: { location_id: { type: 'string', description: 'Sub-Account/Projekt-ID' } }, additionalProperties: false },
     annotations: { readOnlyHint: true, openWorldHint: false },
@@ -73,7 +73,7 @@ const TOOLS: Tool[] = [
         const s = await call.api('GET', `/api/segments/${encodeURIComponent(a.segment_id)}/contacts?limit=10`, { location: a.location_id });
         return { count: s.total, summary: s.summary, sample: s.contacts };
       }
-      if (!a.definition) throw new Error('segment_id oder definition angeben');
+      if (!a.definition) throw new Error("Give segment_id or definition");
       return call.api('POST', '/api/segments/count', { location: a.location_id, body: { definition: a.definition } });
     },
   },
@@ -166,8 +166,8 @@ export const mkSegmentsModule: Module = {
     router.post('/api/segments', 'location', (ctx) => {
       const name = str(ctx.body?.name, 'Name', { required: true, max: 120 });
       const def = cleanDefinition(ctx.body?.definition);
-      if ((db.get<{ n: number }>('SELECT COUNT(*) AS n FROM mk_segments WHERE location_id = ?', ctx.locationId)?.n ?? 0) >= 200) throw bad('Höchstens 200 Segmente');
-      const row = { id: id(), location_id: ctx.locationId, name, description: str(ctx.body?.description, 'Beschreibung', { max: 500 }), definition: def, watch: ctx.body?.watch ? 1 : 0, count: countMembers(app, ctx.locationId, def), counted_at: now(), created_at: now(), updated_at: now() };
+      if ((db.get<{ n: number }>('SELECT COUNT(*) AS n FROM mk_segments WHERE location_id = ?', ctx.locationId)?.n ?? 0) >= 200) throw bad("At most 200 segments");
+      const row = { id: id(), location_id: ctx.locationId, name, description: str(ctx.body?.description, "Description", { max: 500 }), definition: def, watch: ctx.body?.watch ? 1 : 0, count: countMembers(app, ctx.locationId, def), counted_at: now(), created_at: now(), updated_at: now() };
       db.insert('mk_segments', row);
       return out(getSegment(app, ctx.locationId, row.id)!);
     });
@@ -181,12 +181,12 @@ export const mkSegmentsModule: Module = {
       if (!s) throw notFound();
       const patch: Record<string, any> = { updated_at: now() };
       if (ctx.body?.name !== undefined) patch.name = str(ctx.body.name, 'Name', { required: true, max: 120 });
-      if (ctx.body?.description !== undefined) patch.description = str(ctx.body.description, 'Beschreibung', { max: 500 });
+      if (ctx.body?.description !== undefined) patch.description = str(ctx.body.description, "Description", { max: 500 });
       if (ctx.body?.definition !== undefined) {
         const def = cleanDefinition(ctx.body.definition);
         // A segment must not point at itself, directly or through others (checked when it is compiled).
         const text = JSON.stringify(def);
-        if (text.includes(`"segment_id":"${s.id}"`)) throw bad('Ein Segment kann sich nicht selbst enthalten');
+        if (text.includes(`"segment_id":"${s.id}"`)) throw bad("A segment cannot contain itself");
         patch.definition = def;
         patch.count = countMembers(app, ctx.locationId, def, new Date(), [s.id]);
         patch.counted_at = now();
@@ -208,11 +208,11 @@ export const mkSegmentsModule: Module = {
       const s = getSegment(app, ctx.locationId, ctx.params.id);
       if (!s) return { ok: true };
       const used = db.get<{ name: string }>(`SELECT name FROM campaigns WHERE location_id = ? AND status IN ('draft', 'scheduled', 'sending') AND json_extract(filter, '$.segment_id') = ? LIMIT 1`, ctx.locationId, s.id);
-      if (used) throw bad(`Das Segment wird von der Kampagne „${used.name}“ verwendet`);
+      if (used) throw bad(`The segment is used by the campaign “${used.name}”`);
       const wf = db.get<{ name: string }>(`SELECT name FROM workflows WHERE location_id = ? AND status = 'active' AND json_extract(trigger, '$.config.segment_id') = ? LIMIT 1`, ctx.locationId, s.id);
-      if (wf) throw bad(`Das Segment startet den Workflow „${wf.name}“`);
+      if (wf) throw bad(`The segment starts the workflow “${wf.name}”`);
       const inOther = db.get<{ name: string }>(`SELECT name FROM mk_segments WHERE location_id = ? AND id != ? AND definition LIKE ? LIMIT 1`, ctx.locationId, s.id, `%"segment_id":"${s.id}"%`);
-      if (inOther) throw bad(`Das Segment ist Teil von „${inOther.name}“`);
+      if (inOther) throw bad(`The segment is part of “${inOther.name}”`);
       db.run('DELETE FROM mk_segments WHERE id = ? AND location_id = ?', s.id, ctx.locationId);
       return { ok: true };
     });

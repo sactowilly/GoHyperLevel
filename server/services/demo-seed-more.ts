@@ -181,7 +181,7 @@ export async function seedThreads(k: Kit) {
           db.insert('messages', {
             id: id(), location_id: k.L, conversation_id: conv, contact_id: c.id, channel: t.channel, direction: dir,
             subject: t.channel === 'email' ? (dir === 'in' ? t.subject : `Re: ${t.subject}`) : '', body: fill(text, c),
-            status: dir === 'in' ? 'received' : 'logged', error: '', source: dir === 'in' ? (t.channel === 'chat' ? 'Live-Chat' : 'eingehend') : 'Demo', created_at: when,
+            status: dir === 'in' ? 'received' : 'logged', error: '', source: dir === 'in' ? (t.channel === 'chat' ? "Live chat" : 'eingehend') : 'Demo', created_at: when,
           });
           last = when;
           at += (t.channel === 'chat' ? int(k, 1, 4) : int(k, 12, 150)) * 60e3;
@@ -309,7 +309,7 @@ export async function seedSocial(k: Kit) {
   if (!s) return;
   const q = await k.call('POST', '/api/social-queues', { name: 'Tipps & Wissen', slots: [{ day: 'tue', time: '09:00' }, { day: 'thu', time: '18:30' }], recycle: true });
   if (q?.id) await k.call('POST', `/api/social-queues/${q.id}/items`, { items: s.tips.map((content) => ({ content })) });
-  const reviewsQueue = await k.call('POST', '/api/social-queues', { name: 'Kundenstimmen', slots: [{ day: 'fri', time: '12:00' }], recycle: true });
+  const reviewsQueue = await k.call('POST', '/api/social-queues', { name: "Testimonials", slots: [{ day: 'fri', time: '12:00' }], recycle: true });
   const quotes = (GOOGLE[k.plan.key] ?? []).filter(([r]) => r === 5).slice(0, 3).map(([, text]) => ({ content: `⭐⭐⭐⭐⭐ „${text}“` }));
   if (reviewsQueue?.id && quotes.length) await k.call('POST', `/api/social-queues/${reviewsQueue.id}/items`, { items: quotes });
   const link = await k.call('POST', '/api/social-approvals', { title: 'Posts für die nächsten zwei Wochen', posts: s.approval.map((content, i) => ({ content, date: k.inDays(3 + i * 4, 10) })) });
@@ -329,8 +329,8 @@ const TEAM: Record<string, [first: string, last: string, position: string, depar
   physio: [['Katrin', 'Sonnleitner', 'Praxisinhaberin', 'Leitung', 'full', 40], ['Lena', 'Maurer', 'Physiotherapeutin', 'Therapie', 'full', 38], ['Daniel', 'Huber', 'Physiotherapeut', 'Therapie', 'full', 38], ['Sabine', 'Ostermann', 'Empfang', 'Verwaltung', 'part', 25], ['Jonas', 'Weiß', 'Masseur', 'Therapie', 'part', 20]],
   craft: [['Thomas', 'Meyer', 'Elektrotechnikermeister', 'Leitung', 'full', 40], ['Jan', 'Kowalski', 'Elektroniker', 'Montage', 'full', 40], ['Ali', 'Yıldız', 'Elektroniker', 'Montage', 'full', 40], ['Kevin', 'Brandes', 'Auszubildender', 'Montage', 'intern', 40], ['Petra', 'Meyer', 'Büro', 'Verwaltung', 'part', 20]],
   coach: [['Nina', 'Falk', 'Coach & Gründerin', 'Leitung', 'full', 40], ['Robin', 'Albers', 'Community-Manager', 'Community', 'part', 25], ['Jule', 'Peters', 'Video & Social Media', 'Marketing', 'freelance', 15]],
-  saas: [['Martin', 'Vogt', 'CEO', 'Leitung', 'full', 40], ['Selin', 'Arslan', 'CTO', 'Entwicklung', 'full', 40], ['Felix', 'Groß', 'Entwickler', 'Entwicklung', 'full', 40], ['Hanna', 'Lehmann', 'Customer Success', 'Support', 'full', 40], ['Erik', 'Schröder', 'Vertrieb', 'Vertrieb', 'full', 40]],
-  shop: [['Kai', 'Thomsen', 'Röster & Inhaber', 'Leitung', 'full', 40], ['Freya', 'Nielsen', 'Barista', 'Laden', 'part', 30], ['Ole', 'Carstens', 'Versand', 'Lager', 'mini', 12]],
+  saas: [['Martin', 'Vogt', 'CEO', 'Leitung', 'full', 40], ['Selin', 'Arslan', 'CTO', 'Entwicklung', 'full', 40], ['Felix', "Large", 'Entwickler', 'Entwicklung', 'full', 40], ['Hanna', 'Lehmann', 'Customer Success', 'Support', 'full', 40], ['Erik', 'Schröder', "Sales", "Sales", 'full', 40]],
+  shop: [['Kai', 'Thomsen', 'Röster & Inhaber', 'Leitung', 'full', 40], ['Freya', 'Nielsen', 'Barista', "Load", 'part', 30], ['Ole', 'Carstens', 'Versand', 'Lager', 'mini', 12]],
 };
 
 export async function seedTeam(k: Kit) {
@@ -450,19 +450,19 @@ export async function seedLoyalty(k: Kit) {
 
 const STOCK: Partial<Record<string, { places: [string, string][]; supplier: string; articles: [sku: string, name: string, unit: string, qty: number, min: number, costCents: number][] }>> = {
   shop: {
-    places: [['Rösterei-Lager', 'LAG'], ['Laden', 'LAD']],
+    places: [['Rösterei-Lager', 'LAG'], ["Load", 'LAD']],
     supplier: 'Rohkaffee-Import Nord GmbH',
-    articles: [['RK-BRA-60', 'Rohkaffee Brasilien Cerrado (60-kg-Sack)', 'Sack', 4, 2, 41000], ['RK-ETH-60', 'Rohkaffee Äthiopien Sidamo (60-kg-Sack)', 'Sack', 1, 2, 52000], ['RK-COL-60', 'Rohkaffee Kolumbien Huila (60-kg-Sack)', 'Sack', 3, 1, 46500], ['VP-500', 'Ventilbeutel 500 g, kraft', 'Stk', 1800, 500, 18], ['VP-250', 'Ventilbeutel 250 g, kraft', 'Stk', 240, 400, 14], ['ET-HB', 'Etiketten Hafenbohne (Rolle)', 'Rolle', 6, 2, 2900], ['VK-S', 'Versandkarton S', 'Stk', 320, 100, 45]],
+    articles: [['RK-BRA-60', 'Rohkaffee Brasilien Cerrado (60-kg-Sack)', 'Sack', 4, 2, 41000], ['RK-ETH-60', 'Rohkaffee Äthiopien Sidamo (60-kg-Sack)', 'Sack', 1, 2, 52000], ['RK-COL-60', 'Rohkaffee Kolumbien Huila (60-kg-Sack)', 'Sack', 3, 1, 46500], ['VP-500', 'Ventilbeutel 500 g, kraft', 'Stk', 1800, 500, 18], ['VP-250', 'Ventilbeutel 250 g, kraft', 'Stk', 240, 400, 14], ['ET-HB', 'Etiketten Hafenbohne (Rolle)', "Role", 6, 2, 2900], ['VK-S', 'Versandkarton S', 'Stk', 320, 100, 45]],
   },
   craft: {
     places: [['Hauptlager Werkstatt', 'HL'], ['Transporter 1', 'T1'], ['Transporter 2', 'T2']],
     supplier: 'Elektro-Großhandel Leine KG',
-    articles: [['NYM-3x1.5', 'NYM-J 3×1,5 mm² (Ring 100 m)', 'Ring', 14, 5, 6900], ['NYM-5x2.5', 'NYM-J 5×2,5 mm² (Ring 50 m)', 'Ring', 3, 4, 9800], ['WB-11', 'Wallbox 11 kW', 'Stk', 3, 2, 62000], ['FI-40', 'FI-Schutzschalter 40 A, Typ A', 'Stk', 9, 4, 3800], ['LS-B16', 'Leitungsschutzschalter B16', 'Stk', 64, 20, 290], ['SD-UP', 'Schalterdose Unterputz', 'Stk', 410, 150, 25], ['STD-R', 'Steckdose reinweiß', 'Stk', 85, 40, 390]],
+    articles: [['NYM-3x1.5', 'NYM-J 3×1,5 mm² (Ring 100 m)', "Donut", 14, 5, 6900], ['NYM-5x2.5', 'NYM-J 5×2,5 mm² (Ring 50 m)', "Donut", 3, 4, 9800], ['WB-11', 'Wallbox 11 kW', 'Stk', 3, 2, 62000], ['FI-40', 'FI-Schutzschalter 40 A, Typ A', 'Stk', 9, 4, 3800], ['LS-B16', 'Leitungsschutzschalter B16', 'Stk', 64, 20, 290], ['SD-UP', 'Schalterdose Unterputz', 'Stk', 410, 150, 25], ['STD-R', 'Steckdose reinweiß', 'Stk', 85, 40, 390]],
   },
   physio: {
     places: [['Praxislager', 'PL']],
     supplier: 'Therapiebedarf Süd GmbH',
-    articles: [['TB-M', 'Theraband mittel (Rolle 5,5 m)', 'Rolle', 12, 4, 1490], ['MO-1L', 'Massageöl neutral 1 l', 'Flasche', 3, 4, 1250], ['KT-5', 'Kinesio-Tape 5 cm', 'Rolle', 24, 10, 690], ['LK-50', 'Liegenauflagen (50 Stk.)', 'Pack', 7, 3, 1990]],
+    articles: [['TB-M', 'Theraband mittel (Rolle 5,5 m)', "Role", 12, 4, 1490], ['MO-1L', 'Massageöl neutral 1 l', 'Flasche', 3, 4, 1250], ['KT-5', 'Kinesio-Tape 5 cm', "Role", 24, 10, 690], ['LK-50', 'Liegenauflagen (50 Stk.)', 'Pack', 7, 3, 1990]],
   },
 };
 
@@ -556,12 +556,12 @@ export async function seedAffiliateDepth(k: Kit) {
 /** Running costs per business: account (SKR03), text, monthly gross in euros (0 = part of the variable budget), tax code, every n months, day of month. */
 type Cost = [account: string, text: string, euros: number, tax: string, every: number, day: number];
 const COSTS: Record<string, { ratio: number; fixed: Cost[]; variable: [account: string, text: string, weight: number, tax: string][] }> = {
-  agency: { ratio: 0.7, fixed: [['4210', 'Büromiete Lindenallee', 1428, 'vst19', 1, 3], ['4240', 'Strom Büro', 96, 'vst19', 1, 15], ['4920', 'Telefon und Internet', 71.4, 'vst19', 1, 8], ['4806', 'Software-Abos (Design, Hosting)', 345.1, 'vst19', 1, 1], ['4360', 'Betriebshaftpflicht', 61.2, 'none', 1, 1], ['4955', 'Steuerberatung', 297.5, 'vst19', 3, 20], ['4970', 'Kontoführung', 14.9, 'none', 1, 30]], variable: [['4120', 'Gehälter', 0.78, 'none'], ['4930', 'Bürobedarf', 0.02, 'vst19'], ['4650', 'Bewirtung Kundentermin', 0.02, 'vst19'], ['4610', 'Werbung Google Ads (eigene)', 0.06, 'vst19']] },
-  physio: { ratio: 0.74, fixed: [['4210', 'Praxismiete Sonnenweg', 2380, 'none', 1, 3], ['4240', 'Strom und Heizung', 214, 'vst19', 1, 15], ['4920', 'Telefon und Internet', 59.9, 'vst19', 1, 8], ['4806', 'Praxissoftware', 119, 'vst19', 1, 1], ['4360', 'Berufshaftpflicht', 48.5, 'none', 1, 1], ['4955', 'Steuerberatung', 238, 'vst19', 3, 20], ['4970', 'Kontoführung und Kartenterminal', 39.5, 'none', 1, 30]], variable: [['4120', 'Gehälter', 0.82, 'none'], ['4930', 'Praxisbedarf (Tapes, Öle, Bänder)', 0.06, 'vst19'], ['4610', 'Werbung', 0.03, 'vst19']] },
-  craft: { ratio: 0.8, fixed: [['4210', 'Miete Werkstatt und Lager', 1785, 'vst19', 1, 3], ['4240', 'Strom Werkstatt', 248, 'vst19', 1, 15], ['4920', 'Mobilfunk und Internet', 129, 'vst19', 1, 8], ['4806', 'Handwerkersoftware', 89, 'vst19', 1, 1], ['4360', 'Betriebs- und Kfz-Versicherung', 312, 'none', 1, 1], ['4955', 'Steuerberatung', 357, 'vst19', 3, 20], ['4970', 'Kontoführung', 19.9, 'none', 1, 30]], variable: [['3400', 'Material Großhandel', 0.55, 'vst19'], ['4120', 'Gehälter', 0.36, 'none'], ['4530', 'Diesel Transporter', 0.05, 'vst19']] },
-  coach: { ratio: 0.58, fixed: [['4210', 'Studio-Miete (Drehtage)', 595, 'vst19', 1, 3], ['4920', 'Telefon und Internet', 49.9, 'vst19', 1, 8], ['4806', 'Software (Video, Mail, Kurse)', 214.2, 'vst19', 1, 1], ['4955', 'Steuerberatung', 178.5, 'vst19', 3, 20], ['4970', 'Kontoführung', 9.9, 'none', 1, 30]], variable: [['4610', 'Werbung Instagram', 0.45, 'vst19'], ['4120', 'Gehälter', 0.45, 'none'], ['4930', 'Equipment und Bürobedarf', 0.1, 'vst19']] },
-  saas: { ratio: 0.96, fixed: [['4210', 'Büro im Coworking', 1190, 'vst19', 1, 3], ['4806', 'Server und Cloud-Hosting', 642.6, 'vst19', 1, 1], ['4920', 'Telefon und Internet', 59.9, 'vst19', 1, 8], ['4360', 'Cyber- und Haftpflichtversicherung', 98, 'none', 1, 1], ['4955', 'Steuerberatung und Lohnbuchhaltung', 476, 'vst19', 1, 20], ['4970', 'Kontoführung', 19.9, 'none', 1, 30]], variable: [['4120', 'Gehälter', 0.85, 'none'], ['4610', 'Werbung und Messen', 0.1, 'vst19'], ['4650', 'Bewirtung', 0.05, 'vst19']] },
-  shop: { ratio: 0.79, fixed: [['4210', 'Miete Laden und Rösterei', 1650, 'none', 1, 3], ['4240', 'Gas und Strom Röster', 386, 'vst19', 1, 15], ['4920', 'Telefon und Internet', 44.9, 'vst19', 1, 8], ['4806', 'Kassensystem und Shop', 79, 'vst19', 1, 1], ['4360', 'Versicherungen', 87, 'none', 1, 1], ['4955', 'Steuerberatung', 214, 'vst19', 3, 20], ['4910', 'Porto DHL', 0, 'vst19', 1, 28]], variable: [['3300', 'Rohkaffee Einkauf', 0.6, 'vst7'], ['4120', 'Gehälter', 0.32, 'none'], ['4930', 'Verpackung', 0.08, 'vst19']] },
+  agency: { ratio: 0.7, fixed: [['4210', 'Büromiete Lindenallee', 1428, 'vst19', 1, 3], ['4240', 'Strom Büro', 96, 'vst19', 1, 15], ['4920', 'Telefon und Internet', 71.4, 'vst19', 1, 8], ['4806', 'Software-Abos (Design, Hosting)', 345.1, 'vst19', 1, 1], ['4360', 'Betriebshaftpflicht', 61.2, 'none', 1, 1], ['4955', 'Steuerberatung', 297.5, 'vst19', 3, 20], ['4970', 'Kontoführung', 14.9, 'none', 1, 30]], variable: [['4120', "Salaries", 0.78, 'none'], ['4930', 'Bürobedarf', 0.02, 'vst19'], ['4650', 'Bewirtung Kundentermin', 0.02, 'vst19'], ['4610', 'Werbung Google Ads (eigene)', 0.06, 'vst19']] },
+  physio: { ratio: 0.74, fixed: [['4210', 'Praxismiete Sonnenweg', 2380, 'none', 1, 3], ['4240', 'Strom und Heizung', 214, 'vst19', 1, 15], ['4920', 'Telefon und Internet', 59.9, 'vst19', 1, 8], ['4806', 'Praxissoftware', 119, 'vst19', 1, 1], ['4360', 'Berufshaftpflicht', 48.5, 'none', 1, 1], ['4955', 'Steuerberatung', 238, 'vst19', 3, 20], ['4970', 'Kontoführung und Kartenterminal', 39.5, 'none', 1, 30]], variable: [['4120', "Salaries", 0.82, 'none'], ['4930', 'Praxisbedarf (Tapes, Öle, Bänder)', 0.06, 'vst19'], ['4610', "Marketing", 0.03, 'vst19']] },
+  craft: { ratio: 0.8, fixed: [['4210', 'Miete Werkstatt und Lager', 1785, 'vst19', 1, 3], ['4240', 'Strom Werkstatt', 248, 'vst19', 1, 15], ['4920', 'Mobilfunk und Internet', 129, 'vst19', 1, 8], ['4806', 'Handwerkersoftware', 89, 'vst19', 1, 1], ['4360', 'Betriebs- und Kfz-Versicherung', 312, 'none', 1, 1], ['4955', 'Steuerberatung', 357, 'vst19', 3, 20], ['4970', 'Kontoführung', 19.9, 'none', 1, 30]], variable: [['3400', 'Material Großhandel', 0.55, 'vst19'], ['4120', "Salaries", 0.36, 'none'], ['4530', 'Diesel Transporter', 0.05, 'vst19']] },
+  coach: { ratio: 0.58, fixed: [['4210', 'Studio-Miete (Drehtage)', 595, 'vst19', 1, 3], ['4920', 'Telefon und Internet', 49.9, 'vst19', 1, 8], ['4806', 'Software (Video, Mail, Kurse)', 214.2, 'vst19', 1, 1], ['4955', 'Steuerberatung', 178.5, 'vst19', 3, 20], ['4970', 'Kontoführung', 9.9, 'none', 1, 30]], variable: [['4610', 'Werbung Instagram', 0.45, 'vst19'], ['4120', "Salaries", 0.45, 'none'], ['4930', 'Equipment und Bürobedarf', 0.1, 'vst19']] },
+  saas: { ratio: 0.96, fixed: [['4210', 'Büro im Coworking', 1190, 'vst19', 1, 3], ['4806', 'Server und Cloud-Hosting', 642.6, 'vst19', 1, 1], ['4920', 'Telefon und Internet', 59.9, 'vst19', 1, 8], ['4360', 'Cyber- und Haftpflichtversicherung', 98, 'none', 1, 1], ['4955', 'Steuerberatung und Lohnbuchhaltung', 476, 'vst19', 1, 20], ['4970', 'Kontoführung', 19.9, 'none', 1, 30]], variable: [['4120', "Salaries", 0.85, 'none'], ['4610', 'Werbung und Messen', 0.1, 'vst19'], ['4650', 'Bewirtung', 0.05, 'vst19']] },
+  shop: { ratio: 0.79, fixed: [['4210', 'Miete Laden und Rösterei', 1650, 'none', 1, 3], ['4240', 'Gas und Strom Röster', 386, 'vst19', 1, 15], ['4920', 'Telefon und Internet', 44.9, 'vst19', 1, 8], ['4806', 'Kassensystem und Shop', 79, 'vst19', 1, 1], ['4360', "Insurance", 87, 'none', 1, 1], ['4955', 'Steuerberatung', 214, 'vst19', 3, 20], ['4910', 'Porto DHL', 0, 'vst19', 1, 28]], variable: [['3300', 'Rohkaffee Einkauf', 0.6, 'vst7'], ['4120', "Salaries", 0.32, 'none'], ['4930', 'Verpackung', 0.08, 'vst19']] },
 };
 
 /** A few credit notes on paid invoices (goodwill, a returned item) – before the bookkeeping, so they are booked too. */

@@ -20,16 +20,16 @@ function Csat() {
     <>
       <div className="row" style={{ justifyContent: 'flex-end', marginBottom: 10 }}>
         <div style={{ width: 170 }}>
-          <Select value={score} onChange={setScore} placeholder="Alle Bewertungen" options={[5, 4, 3, 2, 1].map((n) => [String(n), `${FACES[n - 1]} ${n} von 5`])} />
+          <Select value={score} onChange={setScore} placeholder="All reviews" options={[5, 4, 3, 2, 1].map((n) => [String(n), `${FACES[n - 1]} ${n} von 5`])} />
         </div>
         <div style={{ width: 170 }}>
-          <Select value={days} onChange={setDays} aria="Zeitraum" options={[['30', 'Letzte 30 Tage'], ['90', 'Letzte 90 Tage'], ['365', 'Letztes Jahr']]} />
+          <Select value={days} onChange={setDays} aria="Zeitraum" options={[['30', "Last 30 days"], ['90', "Last 90 days"], ['365', "Last year"]]} />
         </div>
       </div>
       <div className="grid2" style={{ gap: 14, alignItems: 'start' }}>
         <SortableGrid id="csat-stats" className="stats" style={{ marginBottom: 0 }} data-tour="csat-stats">
           <Stat label="Ø Zufriedenheit" value={s.avg !== null ? `${String(s.avg).replace('.', ',')} / 5` : '–'} sub={`${s.count} Bewertungen`} />
-          <Stat label="Zufrieden (4–5)" value={s.satisfied_pct !== null ? `${s.satisfied_pct} %` : '–'} />
+          <Stat label="Satisfied (4–5)" value={s.satisfied_pct !== null ? `${s.satisfied_pct} %` : '–'} />
           <Stat label="Antwortquote" value={s.response_rate !== null ? `${s.response_rate} %` : '–'} sub={`${s.sent} Umfragen gesendet`} />
         </SortableGrid>
         <div className="card" data-tour="csat-dist">
@@ -54,11 +54,11 @@ function Csat() {
           <table className="t">
             <thead>
               <tr>
-                <th>Bewertung</th>
+                <th>Rating</th>
                 <th>Ticket</th>
-                <th>Kontakt</th>
+                <th>Contact</th>
                 <th>Zuständig</th>
-                <th>Datum</th>
+                <th>Date</th>
               </tr>
             </thead>
             <tbody>
@@ -103,15 +103,15 @@ function CampaignModal({ c, onClose, onSaved }: { c?: any; onClose: () => void; 
   );
   const save = async () => {
     const body = { name: f.name, question: f.question, channel: f.channel, subject: f.subject, body: f.body, tags: f.tags, smart_list_id: f.smart_list_id || '' };
-    if (await act(() => (c ? api.patch(`/api/surveys/nps/${c.id}`, body) : api.post('/api/surveys/nps', body)), 'Gespeichert')) onSaved();
+    if (await act(() => (c ? api.patch(`/api/surveys/nps/${c.id}`, body) : api.post('/api/surveys/nps', body)), "Saved")) onSaved();
   };
   return (
-    <Modal title={c ? 'NPS-Umfrage bearbeiten' : 'Neue NPS-Umfrage'} onClose={onClose} wide footer={<button className="btn" onClick={save}>Speichern</button>}>
+    <Modal title={c ? 'NPS-Umfrage bearbeiten' : 'Neue NPS-Umfrage'} onClose={onClose} wide footer={<button className="btn" onClick={save}>Save</button>}>
       <div className="grid2">
-        <Field label="Name (intern)">
+        <Field label="Name (internal)">
           <Input value={f.name} onChange={(v) => setF({ ...f, name: v })} placeholder="NPS Herbst" autoFocus />
         </Field>
-        <Field label="Kanal">
+        <Field label="Channel">
           <Select value={f.channel} onChange={(v) => setF({ ...f, channel: v })} options={[['email', 'E-Mail'], ['sms', 'SMS']]} />
         </Field>
       </div>
@@ -119,11 +119,11 @@ function CampaignModal({ c, onClose, onSaved }: { c?: any; onClose: () => void; 
         <TagInput value={f.tags ?? []} onChange={(v) => setF({ ...f, tags: v })} suggestions={tags} />
       </Field>
       {f.channel === 'email' && (
-        <Field label="Betreff">
+        <Field label="Subject">
           <Input value={f.subject} onChange={(v) => setF({ ...f, subject: v })} />
         </Field>
       )}
-      <Field label="Nachricht" hint="{{nps_link}} wird zum persönlichen Umfrage-Link; außerdem {{contact.first_name}}, {{location.name}}. Kontakte mit „Nicht stören“ bekommen nichts.">
+      <Field label="Message" hint="{{nps_link}} wird zum persönlichen Umfrage-Link; außerdem {{contact.first_name}}, {{location.name}}. Kontakte mit „Nicht stören“ bekommen nichts.">
         <Textarea value={f.body} onChange={(v) => setF({ ...f, body: v })} rows={7} />
       </Field>
       <MoreFields id="nps-campaign" values={[f.question !== NPS_QUESTION && f.question, f.smart_list_id]}>
@@ -131,7 +131,7 @@ function CampaignModal({ c, onClose, onSaved }: { c?: any; onClose: () => void; 
           <Input value={f.question} onChange={(v) => setF({ ...f, question: v })} />
         </Field>
         <Field label="…oder aus Smart List">
-          <Select value={f.smart_list_id} onChange={(v) => setF({ ...f, smart_list_id: v })} placeholder="– keine –" options={(lists.data ?? []).map((l) => [l.id, l.name])} />
+          <Select value={f.smart_list_id} onChange={(v) => setF({ ...f, smart_list_id: v })} placeholder="– none –" options={(lists.data ?? []).map((l) => [l.id, l.name])} />
         </Field>
       </MoreFields>
     </Modal>
@@ -196,10 +196,10 @@ function Nps() {
                 <div>
                   <h2 style={{ margin: 0 }}>{c.name}</h2>
                   <div className="muted small">
-                    {c.channel === 'sms' ? 'SMS' : 'E-Mail'} · {c.tags.length ? `Tags: ${c.tags.join(', ')}` : c.smart_list_id ? 'Smart List' : 'keine Zielgruppe'}
+                    {c.channel === 'sms' ? 'SMS' : 'E-Mail'} · {c.tags.length ? `Tags: ${c.tags.join(', ')}` : c.smart_list_id ? "Smart list" : 'keine Zielgruppe'}
                   </div>
                 </div>
-                <Badge tone={c.status === 'sent' ? 'green' : c.status === 'sending' ? 'blue' : 'gray'}>{c.status === 'sent' ? 'gesendet' : c.status === 'sending' ? 'wird gesendet' : 'Entwurf'}</Badge>
+                <Badge tone={c.status === 'sent' ? 'green' : c.status === 'sending' ? 'blue' : 'gray'}>{c.status === 'sent' ? 'gesendet' : c.status === 'sending' ? "sending" : 'Entwurf'}</Badge>
               </div>
               <div className="nps-score">
                 <div className="big">{c.stats.score ?? '–'}</div>
@@ -219,16 +219,16 @@ function Nps() {
               </div>
               <div className="actions" style={{ marginTop: 10 }}>
                 <button className="btn small" onClick={() => send(c)}>
-                  {c.status === 'draft' ? 'Senden' : 'Neue Kontakte anschreiben'}
+                  {c.status === 'draft' ? "Send" : 'Neue Kontakte anschreiben'}
                 </button>
                 <button className="btn small secondary" onClick={() => setModal({ kind: 'resp', c })}>
                   Antworten
                 </button>
                 <button className="btn small secondary" onClick={() => setModal({ kind: 'edit', c })}>
-                  Bearbeiten
+                  Edit
                 </button>
                 <button className="btn small ghost" onClick={async () => confirmAsk(`„${c.name}“ samt Antworten löschen?`) && (await act(() => api.del(`/api/surveys/nps/${c.id}`))) && list.reload()}>
-                  Löschen
+                  Delete
                 </button>
               </div>
             </div>
@@ -247,8 +247,8 @@ export function Surveys({ tab }: { tab?: string }) {
   const cur = tab === 'nps' ? 'nps' : 'csat';
   return (
     <>
-      <PageHead title="Umfragen" sub="Zufriedenheit nach gelösten Tickets (CSAT) und Weiterempfehlung (NPS)" />
-      <Tabs tabs={[['csat', 'Zufriedenheit (CSAT)'], ['nps', 'Weiterempfehlung (NPS)']]} value={cur} onChange={(v) => navigate(`surveys/${v}`)} />
+      <PageHead title="Surveys" sub="Zufriedenheit nach gelösten Tickets (CSAT) und Weiterempfehlung (NPS)" />
+      <Tabs tabs={[['csat', "Satisfaction (CSAT)"], ['nps', "Recommendation (NPS)"]]} value={cur} onChange={(v) => navigate(`surveys/${v}`)} />
       <div style={{ marginTop: 14 }}>{cur === 'csat' ? <Csat /> : <Nps />}</div>
     </>
   );

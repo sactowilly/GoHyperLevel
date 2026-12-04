@@ -261,12 +261,12 @@ export default {
   Seitenstruktur: 'Page structure',
 
   // site/Fields.tsx – field inputs
-  Marke: 'Brand',
-  Akzent: 'Accent',
+
+
   Text: 'Text',
-  Gedämpft: 'Muted',
+
   Fläche: 'Surface',
-  Erfolg: 'Success',
+
   Fehler: 'Error',
   'Eigene Farbe …': 'Custom colour …',
   'Eigene Farbe wählen': 'Pick a custom colour',
@@ -289,10 +289,8 @@ export default {
   // site/model.ts, Design.tsx menu items
   'Zeile · {n} Spalten': { one: 'Row · {n} column', other: 'Row · {n} columns' },
   'Spalte · {span}/12': 'Column · {span}/12',
-  '1 Spalte': '1 column',
-  '2 Spalten': '2 columns',
-  '3 Spalten': '3 columns',
-  '4 Spalten': '4 columns',
+
+
   Eintrag: 'Entry',
   Beschriftung: 'Label',
   '{item} {n}: Beschriftung': '{item} {n}: label',
@@ -300,150 +298,89 @@ export default {
   '+ Unterpunkt': '+ Sub-item',
 
   // site/blocks.ts – block types: groups, names, fields, hints and the sample content of a new block
-  Grundlagen: 'Basics',
-  'Verkaufen & Einsammeln': 'Sell & collect',
-  Inhalte: 'Content',
-  Erweitert: 'Advanced',
+
+
   Überschrift: 'Heading',
-  Ebene: 'Level',
-  'H1 – Haupttitel': 'H1 – main title',
-  'Pro Seite genau eine H1; danach H2, H3 – das hilft Google und Screenreadern.': 'Exactly one H1 per page; then H2, H3 – this helps Google and screen readers.',
-  'Text (**fett**, *kursiv*, [Link](https://…), - Liste)': 'Text (**bold**, *italic*, [link](https://…), - list)',
-  'Dein Text hier.': 'Your text here.',
-  Bild: 'Image',
-  'Alt-Text (was ist zu sehen?)': 'Alt text (what can be seen?)',
-  'Breite in %': 'Width in %',
-  'Beim Hochladen entstehen kleinere Fassungen für Handys (srcset); Breite und Höhe verhindern Springen.':
-    'Uploading creates smaller versions for phones (srcset); width and height prevent layout jumps.',
+
+
   Button: 'Button',
   Link: 'Link',
-  'Zweiter Button (optional)': 'Second button (optional)',
-  'Link des zweiten Buttons': 'Link of the second button',
+
+
   'Jetzt starten': 'Get started',
   Video: 'Video',
-  'YouTube- oder Vimeo-Link': 'YouTube or Vimeo link',
-  'Titel (für Screenreader)': 'Title (for screen readers)',
-  Trennlinie: 'Divider',
-  Abstand: 'Spacer',
-  'Höhe (px)': 'Height (px)',
+
+
   Hero: 'Hero',
-  'Überschrift (H1)': 'Heading (H1)',
-  Unterzeile: 'Subheading',
+
+
   'Button-Text': 'Button text',
   'Button-Link': 'Button link',
-  'Alt-Text des Bildes': 'Alt text of the image',
-  'Große Überschrift': 'Big headline',
-  'Was du anbietest, in einem Satz.': 'What you offer, in one sentence.',
-  'Aufruf (CTA)': 'CTA',
-  'Zweiter Button': 'Second button',
+
+
   Look: 'Look',
-  Dunkel: 'Dark',
-  Hell: 'Light',
-  'Bereit für den nächsten Schritt?': 'Ready for the next step?',
-  'Sprich uns an – unverbindlich.': 'Talk to us – no strings attached.',
-  'Kontakt aufnehmen': 'Get in touch',
-  Vorteile: 'Benefits',
-  Vorteil: 'Benefit',
-  'Icon/Emoji': 'Icon/emoji',
+
+
   Titel: 'Title',
-  'Deine Vorteile': 'Your benefits',
+
   Beschreibung: 'Description',
   Ablauf: 'Process',
   Schritt: 'Step',
-  'So läuft es ab': 'How it works',
+
   Kontakt: 'Contact',
-  'Du meldest dich bei uns.': 'You get in touch with us.',
-  Gespräch: 'Conversation',
-  'Wir klären deine Ziele.': 'We clarify your goals.',
-  Umsetzung: 'Implementation',
-  'Wir legen los.': 'We get going.',
-  Zahlen: 'Numbers',
-  Zahl: 'Number',
-  'Wert (z. B. 500+)': 'Value (e.g. 500+)',
-  'Jahre Erfahrung': 'years of experience',
+
+
   Kunden: 'Customers',
-  Bewertung: 'Rating',
+
   '4,9': '4.9',
   Logos: 'Logos',
-  'Zeile darüber (z. B. Bekannt aus)': 'Line above (e.g. As seen in)',
-  'Grau darstellen': 'Show in grey',
+
+
   Logo: 'Logo',
-  'Name des Unternehmens': 'Company name',
+
   'Link (optional)': 'Link (optional)',
-  'Vertrauen von': 'Trusted by',
-  Galerie: 'Gallery',
-  'Alt-Text': 'Alt text',
-  Kundenstimme: 'Testimonial',
+
+
   Zitat: 'Quote',
   Name: 'Name',
-  'Toll!': 'Great!',
-  Kundin: 'Customer',
+
+
   FAQ: 'FAQ',
   Frage: 'Question',
   Antwort: 'Answer',
-  'Häufige Fragen': 'Frequently asked questions',
-  'Frage?': 'Question?',
-  'Antwort.': 'Answer.',
-  Preise: 'Pricing',
-  Paket: 'Package',
+
+
   Preis: 'Price',
-  'Leistungen (eine pro Zeile)': 'Features (one per line)',
-  Basis: 'Basic',
-  '49 €': '€49',
-  'Leistung 1\nLeistung 2': 'Feature 1\nFeature 2',
+
+
   Wählen: 'Choose',
   Formular: 'Form',
-  'Jetzt eintragen': 'Sign up now',
+
   Kalender: 'Calendar',
-  'Produkt / Kasse': 'Product / checkout',
-  'Shop: Produktliste': 'Store: product list',
-  'Shop: Produktdetail': 'Store: product detail',
-  'Kollektion (Kurzname, leer = alle Produkte)': 'Collection (short name, empty = all products)',
-  'Höchstens so viele Produkte': 'At most this many products',
-  'Seite mit dem Block „Shop: Produktdetail“ (optional)': 'Page with the block “Store: product detail” (optional)',
-  'In den Warenkorb': 'Add to cart',
-  'Unsere Produkte': 'Our products',
-  'Zeigt die im Online-Shop veröffentlichten Produkte mit Preis, Varianten und „In den Warenkorb“. Bezahlt wird auf der Kasse des Shops.': 'Shows the products published in the online store with price, variants and “Add to cart”. Payment happens at the store’s checkout.',
-  'Produkt (leer = das Produkt aus der Produktliste)': 'Product (empty = the product the list links to)',
-  'Beschreibung zeigen': 'Show description',
-  'Bilder, Preis, Varianten mit Bestand und Menge. Ohne gewähltes Produkt zeigt der Block das Produkt, das die Produktliste verlinkt (?product=…) – eine Seite für alle Produkte.': 'Images, price, variants with stock and quantity. Without a chosen product the block shows the product the product list links to (?product=…) – one page for all products.',
+
+
   Produkt: 'Product',
-  'Überschrift (leer = Produktname)': 'Heading (empty = product name)',
-  'Text (leer = Beschreibung des Produkts)': 'Text (empty = product description)',
-  'Hinweis-Plakette (z. B. Beliebt)': 'Badge (e.g. Popular)',
-  Hervorheben: 'Highlight',
-  'Zusatzangebot (Order-Bump) ankündigen': 'Announce the add-on offer (order bump)',
-  'Zur Bestellung': 'Order now',
-  'Preis, Steuerhinweis und Widerrufs-Hinweise kommen aus Produkt und Rechtstexten. Bestellt wird auf der Kaufseite – dort steht der rechtssichere Bestell-Button.':
-    'Price, tax note and withdrawal notices come from the product and the legal texts. Ordering happens on the checkout page – that is where the legally compliant order button is.',
+
+
   Countdown: 'Countdown',
-  'Endet am': 'Ends on',
-  'Sammlung (CMS)': 'Collection (CMS)',
+
+
   Sammlung: 'Collection',
-  'Ebene der Überschrift': 'Heading level',
+
   Darstellung: 'Layout',
-  'Wie in der Sammlung': 'As in the collection',
+
   Raster: 'Grid',
   Liste: 'List',
-  'Höchstens so viele Einträge (0 = alle)': 'At most this many entries (0 = all)',
-  'Filter und Suche anzeigen': 'Show filters and search',
-  'Seitenweise blättern': 'Paginate',
-  'Nur Einträge mit Feld … (Feldschlüssel)': 'Only entries with field … (field key)',
-  '… gleich dem Wert': '… equal to the value',
-  'Sortieren nach Feld (Schlüssel)': 'Sort by field (key)',
+
+
   Richtung: 'Direction',
   Aufsteigend: 'Ascending',
   Absteigend: 'Descending',
   'Text des Links zum Eintrag': 'Text of the link to the entry',
-  'Zeigt die veröffentlichten Einträge einer Sammlung als Karten. Jeder Eintrag bekommt außerdem eine eigene Seite.':
-    'Shows the published entries of a collection as cards. Each entry also gets a page of its own.',
+
   Suche: 'Search',
   Platzhalter: 'Placeholder',
-  'Wonach suchst du?': 'What are you looking for?',
-  'Eine Änderung an der Komponente zeigt sich auf allen Seiten, die sie benutzen.': 'A change to the component shows on every page that uses it.',
-  'Eigener Code': 'Custom code',
-  'HTML (Tracking-Pixel, Embeds…)': 'HTML (tracking pixels, embeds…)',
-  'Wird erst nach Einwilligung geladen, wenn der Cookie-Banner an ist.': 'Loaded only after consent when the cookie banner is on.',
+
 
   // site/Design.tsx – colours, fonts, header, menus, footer, languages, search, statistics
   'Text auf Hintergrund': 'Text on background',
@@ -466,11 +403,8 @@ export default {
   Überschriften: 'Headings',
   'Grundgröße: {n} px': 'Base size: {n} px',
   'Größenverhältnis der Überschriften': 'Heading size ratio',
-  'Klein (1,125)': 'Small (1.125)',
-  'Ruhig (1,2)': 'Calm (1.2)',
-  'Standard (1,25)': 'Default (1.25)',
-  'Deutlich (1,333)': 'Distinct (1.333)',
-  'Groß (1,5)': 'Large (1.5)',
+
+
   'Abstandseinheit: {n} px': 'Spacing unit: {n} px',
   'Ecken & Schatten': 'Corners & shadows',
   'Ecken klein (px)': 'Small corners (px)',
@@ -620,16 +554,14 @@ export default {
   'Die Detailseite auf die Standard-Vorlage zurücksetzen?': 'Reset the detail page to the default template?',
   Zurückgesetzt: 'Reset',
   'Standard-Vorlage': 'Default template',
-  'Text (eine Zeile)': 'Text (one line)',
-  'Langer Text (Markdown)': 'Long text (Markdown)',
+
+
   'E-Mail': 'Email',
   Telefon: 'Phone',
   Datum: 'Date',
-  'Ja/Nein': 'Yes/No',
+
   Auswahl: 'Choice',
-  Schlagwörter: 'Tags',
-  'Produkt (Kauf-Button)': 'Product (buy button)',
-  'Bewertung (1–5 Sterne)': 'Rating (1–5 stars)',
+
 
   // site/Redirects.tsx
   'Weiterleitung angelegt': 'Redirect created',
@@ -681,10 +613,8 @@ export default {
   '/alte-seite /neue-seite\n/blog/* /magazin/$1 301\n/angebot https://example.com/angebot 302': '/old-page /new-page\n/blog/* /magazine/$1 301\n/offer https://example.com/offer 302',
   'Weiterleitung bearbeiten': 'Edit redirect',
   'Parameter der Adresse mitnehmen': 'Keep the address parameters',
-  '301 – dauerhaft (Google übernimmt die neue Adresse)': '301 – permanent (Google adopts the new address)',
-  '302 – vorübergehend': '302 – temporary',
-  '307 – vorübergehend, Methode bleibt': '307 – temporary, method kept',
-  '308 – dauerhaft, Methode bleibt': '308 – permanent, method kept',
+
+
   '/alte-seite': '/old-page',
   '/magazin/$1': '/magazine/$1',
   '/alt /neu': '/old /new',
@@ -696,7 +626,7 @@ export default {
   '{n} Fehler': { one: '{n} error', other: '{n} errors' },
   '{n} Warnungen': { one: '{n} warning', other: '{n} warnings' },
   '{n} Hinweise': { one: '{n} note', other: '{n} notes' },
-  Warnung: 'Warning',
+
   Hinweis: 'Note',
   'Keine Auffälligkeiten.': 'No issues found.',
   'So behebst du es:': 'How to fix it:',
@@ -726,10 +656,8 @@ export default {
 
   // site/Analytics.tsx
   'CSV herunterladen': 'Download CSV',
-  '7 Tage': '7 days',
-  '30 Tage': '30 days',
-  '90 Tage': '90 days',
-  '12 Monate': '12 months',
+
+
   'Die Zählung ist für diese Website ausgeschaltet (Design → Statistik). Es kommen keine neuen Zahlen dazu.':
     'Counting is turned off for this website (Design → Analytics). No new numbers are added.',
   Besucher: 'Visitors',
@@ -774,8 +702,7 @@ export default {
   'Gezählt wird ohne Cookies: ein täglich wechselnder Hash aus Adresse und Browser, nie die Adresse selbst; Aufbewahrung {n} Tage. Nenne die Reichweitenmessung in deiner Datenschutzerklärung.':
     'Counted without cookies: a hash of address and browser that changes daily, never the address itself; kept for {n} days. Mention the audience measurement in your privacy policy.',
   Formulare: 'Forms',
-  Termine: 'Appointments',
-  Käufe: 'Purchases',
+
 
   // site/Templates.tsx – template gallery
   'Fertig – deine Website steht': 'Done – your website is ready',
@@ -816,9 +743,8 @@ export default {
   Datenschutz: 'Privacy',
   Widerruf: 'Withdrawal',
   'Diese Vorlage nutzt': 'This template uses',
-  'ein Formular': 'a form',
-  'einen Kalender': 'a calendar',
-  'ein Produkt': 'a product',
+
+
   'Wird angelegt …': 'Creating …',
   'Website anlegen': 'Create website',
   'Funnel anlegen': 'Create funnel',
@@ -942,16 +868,16 @@ export default {
   'A/B-Test anlegen': 'Create A/B test',
   'Frühere Tests': 'Earlier tests',
   'beendet {date}': 'ended {date}',
-  'Formular abgeschickt': 'Form submitted',
+
   'Termin gebucht': 'Appointment booked',
-  'Kauf (Stripe-Kauf-Link)': 'Purchase (Stripe payment link)',
-  'Zielseite besucht': 'Target page visited',
+
+
   Entwurf: 'Draft',
   läuft: 'running',
   pausiert: 'paused',
   Original: 'Original',
-  'zu früh': 'too early',
-  'besser ✓': 'better ✓',
+
+
   schlechter: 'worse',
-  'kein klarer Unterschied': 'no clear difference',
+
 } satisfies Catalog;

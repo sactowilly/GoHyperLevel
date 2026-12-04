@@ -108,7 +108,7 @@ describe('MCP tools', () => {
     expect(v).toMatchObject({ n: 2, kind: 'api', summary: 'Notiz vom Agenten', actor: 'API: Schlüssel A' });
     const stale = await mcp('ghl_board_apply_patch', { location_id: loc, board_id: shared.id, expected_version: 1, ops: [{ op: 'rename', name: 'Zu spät' }] });
     expect(stale.isError).toBe(true);
-    expect(stale.text).toMatch(/Version 2/);
+    expect(stale.text).toMatch(/version 2/i);
     const bad = await mcp('ghl_board_apply_patch', { location_id: loc, board_id: shared.id, ops: [{ op: 'add', type: 'hologramm' }] });
     expect(bad.isError).toBe(true);
     expect(bad.text).toMatch(/Unbekanntes Widget/);
@@ -138,7 +138,7 @@ describe('MCP tools', () => {
     expect(r.data).toMatchObject({ name: 'Aus dem Agenten', scope: 'shared', widgets: 9 });
     const personalByKey = await mcp('ghl_board_create', { location_id: loc, name: 'Persönlich', scope: 'personal' });
     expect(personalByKey.isError).toBe(true);
-    expect(personalByKey.text).toMatch(/geteilte/);
+    expect(personalByKey.text).toMatch(/shared/i);
   });
 
   it('keeps sub-accounts apart and respects read-only keys', async () => {

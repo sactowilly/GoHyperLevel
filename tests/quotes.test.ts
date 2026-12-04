@@ -214,7 +214,7 @@ describe('sending and the customer’s page', () => {
     const q = await quote(d.id);
     const refused = await t.api.post(`/api/quotes/${q.id}/send`, {});
     expect(refused.status).toBe(400);
-    expect(refused.data.error).toMatch(/E-Mail/);
+    expect(refused.data.error).toMatch(/Email/i);
     const before = mails.length;
     const r = await send(q, { deliver: false });
     expect(r.status).toBe('sent');

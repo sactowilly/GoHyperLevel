@@ -35,7 +35,7 @@ describe('deal, task, appointment', () => {
     expect(o).toMatchObject({ value: 2250, name: 'Relaunch 2026', status: 'won', stage_id: pipe.stages[1].id });
     const follow = t.app.db.get(`SELECT * FROM opportunities WHERE contact_id = ? AND name = 'Folgeauftrag'`, c.id)!;
     expect(follow.value).toBe(250);
-    expect(results(readRun(t, wf.id).log).at(-1)).toMatch(/Kein Deal gefunden/);
+    expect(results(readRun(t, wf.id).log).at(-1)).toMatch(/No deal found/i);
   });
 
   it('completes, reopens and updates tasks and announces completed ones', async () => {
@@ -238,7 +238,7 @@ describe('invoices, payment links, contracts', () => {
     expect(c).toMatchObject({ kind: 'contract', status: 'sent', contact_id: r.contact.id, title: 'Dienstleistungsvertrag' });
     expect(c.content).toContain('Zwischen Testfirma und Karl Kunde (Kunde AG).');
     expect(r.vars.contract_url).toBe(`http://localhost/s/${c.public_token}`);
-    expect(results(r.log)[1]).toMatch(/Vertragsvorlage nicht gefunden/);
+    expect(results(r.log)[1]).toMatch(/Contract template not found/i);
     const draft = await runWorkflow(t, [{ type: 'contract_send', template_id: tpl.id, send: false }]);
     expect(t.app.db.get('SELECT status FROM contracts WHERE id = ?', draft.vars.contract_id)!.status).toBe('draft');
   });
@@ -265,6 +265,6 @@ describe('community and social', () => {
     delete t.app.services.aiRun;
     expect(posts[0]).toMatchObject({ type: 'draft', content: 'Danke für die Bewertung! (workflow)', integrationIds: ['ch1'] });
     expect(posts[1].content).toBe('Hallo Erika');
-    expect(results(r.log)[2]).toMatch(/Kein Text/);
+    expect(results(r.log)[2]).toMatch(/No text/i);
   });
 });

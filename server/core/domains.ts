@@ -11,7 +11,7 @@ export function normalizeDomain(v: unknown): string {
     .replace(/[/?#].*$/, '')
     .replace(/:\d+$/, '')
     .replace(/\.$/, '');
-  if (d && !DOMAIN_RE.test(d)) throw bad('Ungültige Domain');
+  if (d && !DOMAIN_RE.test(d)) throw bad("Invalid domain");
   return d;
 }
 

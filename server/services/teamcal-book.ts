@@ -55,10 +55,10 @@ export type BookResult =
 
 const cleanForm = (cfg: TeamCalConfig, f: BookForm, o: BookOpts) => {
   const email = normalizeEmail(f.email);
-  if (!email || !EMAIL.test(email)) throw bad('Bitte eine gültige E-Mail-Adresse angeben');
+  if (!email || !EMAIL.test(email)) throw bad("Please enter a valid email address");
   const first = String(f.first_name ?? '').trim().slice(0, 100);
-  if (!first && !o.staff) throw bad('Bitte den Vornamen angeben');
-  if (!o.staff && f.consent !== true) throw bad('Bitte der Speicherung deiner Angaben zustimmen');
+  if (!first && !o.staff) throw bad("Please give the first name");
+  if (!o.staff && f.consent !== true) throw bad("Please agree to your details being stored");
   return {
     contact: { first_name: first, last_name: String(f.last_name ?? '').trim().slice(0, 100), email, phone: String(f.phone ?? '').trim().slice(0, 40) },
     notes: String(f.notes ?? '').trim().slice(0, 3000),
@@ -73,10 +73,10 @@ function cleanGuests(cfg: TeamCalConfig, raw: unknown, own: string): string[] {
   const unique = [...new Set(list)].filter((x) => x !== own);
   if (!unique.length) return [];
   const max = guestsAllowed(cfg);
-  if (!max) throw bad('Bei diesem Termin sind keine Gäste vorgesehen');
-  if (unique.length > max) throw bad(`Höchstens ${max} ${max === 1 ? 'Gast' : 'Gäste'}`);
+  if (!max) throw bad("Guests are not intended for this appointment");
+  if (unique.length > max) throw bad(`At most ${max} ${max === 1 ? 'Gast' : 'Gäste'}`);
   const badOne = unique.find((x) => !EMAIL.test(x));
-  if (badOne) throw bad(`Ungültige E-Mail-Adresse bei den Gästen: ${badOne}`);
+  if (badOne) throw bad(`Invalid email address among the guests: ${badOne}`);
   return unique;
 }
 
@@ -97,7 +97,7 @@ export function assertFree(app: App, cal: CalendarRow, cfg: TeamCalConfig, start
     return;
   }
   const busy = busyFor(app, cal, ymd, except).filter((b) => !except || !app.db.get('SELECT 1 FROM appointments WHERE id = ? AND start_at = ? AND end_at = ?', except, b.start_at, b.end_at));
-  if (!computeSlots(cal, ymd, busy).includes(start.toISOString())) throw new HttpError(409, 'Dieser Termin ist leider nicht mehr frei');
+  if (!computeSlots(cal, ymd, busy).includes(start.toISOString())) throw new HttpError(409, "Sorry, this slot is no longer available");
 }
 
 const notesOf = (notes: string, answers: Answer[]) => [notes, answerLines(answers)].filter(Boolean).join('\n\n').slice(0, 5000);
@@ -139,7 +139,7 @@ const outcome = (app: App, appt: any): Extract<BookResult, { status: 'confirmed'
 export async function bookTeam(app: App, cal: CalendarRow, f: BookForm, opts: BookOpts = {}): Promise<BookResult> {
   const cfg = getConfig(app, cal.id);
   const start = new Date(f.start);
-  if (Number.isNaN(start.getTime())) throw bad('Ungültige Startzeit');
+  if (Number.isNaN(start.getTime())) throw bad("Invalid start time");
   const form = cleanForm(cfg, f, opts);
   const route = routeAnswer(app, cal.location_id, f.via);
   const answers = route ? [...form.answers, route] : form.answers;
@@ -204,13 +204,13 @@ export function notifyHosts(app: App, cal: CalendarRow, row: any, kind: 'new' | 
   const hosts = parseJsonSafe<string[]>(row.host_ids, []).length ? parseJsonSafe<string[]>(row.host_ids, []) : row.assignee_id ? [row.assignee_id] : [];
   if (!hosts.length) return;
   const contact = row.contact_id ? getContact(app, row.location_id, row.contact_id) : undefined;
-  const who = contact ? [contact.first_name, contact.last_name].filter(Boolean).join(' ') || contact.email : 'Neuer Kontakt';
+  const who = contact ? [contact.first_name, contact.last_name].filter(Boolean).join(' ') || contact.email : "New contact";
   const when = formatInTz(row.start_at, cal.timezone);
-  track(app, Promise.resolve(app.services.pushNotify?.({ locationId: row.location_id, userIds: hosts, kind: 'booking', title: `${kind === 'moved' ? 'Termin verschoben' : 'Neuer Termin'}: ${cal.name}`, body: `${who} · ${when}`, url: '/app/calendars', tag: `booking-${row.id}` })));
+  track(app, Promise.resolve(app.services.pushNotify?.({ locationId: row.location_id, userIds: hosts, kind: 'booking', title: `${kind === 'moved' ? "Appointment rescheduled" : 'Neuer Termin'}: ${cal.name}`, body: `${who} · ${when}`, url: '/app/calendars', tag: `booking-${row.id}` })));
   if (cal.settings.notify_team !== false) {
     for (const h of hostNames(app, hosts)) {
       const email = app.db.get<{ email: string }>('SELECT email FROM users WHERE id = ?', h.id)?.email;
-      if (email) track(app, notifyTeam(app, row.location_id, `${kind === 'moved' ? 'Termin verschoben' : 'Neuer Termin für dich'}: ${cal.name}`, `${who} ${kind === 'moved' ? 'hat den Termin verschoben' : `hat ${cal.name} gebucht`}.\n${when} (${cal.timezone})\n${row.meeting_url ? `Link: ${row.meeting_url}\n` : ''}\n${app.baseUrl()}/app/calendars`, email).catch(() => undefined));
+      if (email) track(app, notifyTeam(app, row.location_id, `${kind === 'moved' ? "Appointment rescheduled" : 'Neuer Termin für dich'}: ${cal.name}`, `${who} ${kind === 'moved' ? 'hat den Termin verschoben' : `hat ${cal.name} gebucht`}.\n${when} (${cal.timezone})\n${row.meeting_url ? `Link: ${row.meeting_url}\n` : ''}\n${app.baseUrl()}/app/calendars`, email).catch(() => undefined));
     }
   }
 }
@@ -316,8 +316,8 @@ export async function cancelAppointment(app: App, appt: any, o: CancelOpts): Pro
   if (appt.status === 'cancelled') return { ok: true, status: 'cancelled', refund: 'none' };
   const inTime = mayChange(cfg.cancel_cutoff_hours, appt.start_at);
   if (o.by === 'customer') {
-    if (!cfg.allow_cancel) throw new HttpError(403, 'Dieser Termin kann online nicht abgesagt werden – bitte melde dich direkt');
-    if (!inTime) throw new HttpError(403, cfg.cancel_cutoff_hours ? `Online absagen geht bis ${cfg.cancel_cutoff_hours} Stunden vor dem Termin – bitte melde dich direkt` : 'Der Termin hat schon begonnen');
+    if (!cfg.allow_cancel) throw new HttpError(403, "This appointment cannot be cancelled online; please get in touch directly");
+    if (!inTime) throw new HttpError(403, cfg.cancel_cutoff_hours ? `Online cancellation is possible up to ${cfg.cancel_cutoff_hours} hours before the appointment; please get in touch directly` : "The appointment has already started");
   }
   app.db.run(`UPDATE appointments SET status = 'cancelled', cancel_reason = ? WHERE id = ?`, String(o.reason ?? '').slice(0, 300), appt.id);
   const next = app.db.get<any>('SELECT * FROM appointments WHERE id = ?', appt.id)!;
@@ -375,13 +375,13 @@ export async function rescheduleAppointment(app: App, appt: any, startIso: strin
   // Calendars with several lengths: the appointment keeps the one it was booked with.
   const own = Math.round((Date.parse(appt.end_at) - Date.parse(appt.start_at)) / 60_000);
   const cal = own !== base.duration && durationChoices(base.duration, cfg).includes(own) ? { ...base, duration: own } : base;
-  if (appt.status !== 'confirmed') throw bad('Dieser Termin kann nicht mehr verschoben werden');
+  if (appt.status !== 'confirmed') throw bad("This appointment can no longer be moved");
   if (o.by === 'customer') {
-    if (!cfg.allow_reschedule) throw new HttpError(403, 'Dieser Termin kann online nicht verschoben werden – bitte melde dich direkt');
-    if (!mayChange(cfg.reschedule_cutoff_hours, appt.start_at)) throw new HttpError(403, cfg.reschedule_cutoff_hours ? `Online verschieben geht bis ${cfg.reschedule_cutoff_hours} Stunden vor dem Termin – bitte melde dich direkt` : 'Der Termin hat schon begonnen');
+    if (!cfg.allow_reschedule) throw new HttpError(403, "This appointment cannot be moved online; please get in touch directly");
+    if (!mayChange(cfg.reschedule_cutoff_hours, appt.start_at)) throw new HttpError(403, cfg.reschedule_cutoff_hours ? `Online rescheduling is possible up to ${cfg.reschedule_cutoff_hours} hours before the appointment; please get in touch directly` : "The appointment has already started");
   }
   const start = new Date(startIso);
-  if (Number.isNaN(start.getTime())) throw bad('Ungültige Startzeit');
+  if (Number.isNaN(start.getTime())) throw bad("Invalid start time");
   const extra: Record<string, any> = {};
   if (cfg.kind === 'single') assertFree(app, cal, cfg, start, appt.id);
   else {
@@ -411,12 +411,12 @@ export async function rescheduleAppointment(app: App, appt: any, startIso: strin
 // --- waiting list (group classes) -----------------------------------------------------------------------
 
 function joinWaitlist(app: App, cal: CalendarRow, cfg: TeamCalConfig, start: Date, form: ReturnType<typeof cleanForm>, answers: Answer[]): BookResult {
-  if (cfg.kind !== 'group' || !cfg.waitlist) throw bad('Für diesen Termin gibt es keine Warteliste');
+  if (cfg.kind !== 'group' || !cfg.waitlist) throw bad("There is no waiting list for this appointment");
   const iso = start.toISOString();
   const day = slotsOfDay(app, cal, cfg, ymdInTz(start, cal.timezone));
-  if (!day?.full.includes(iso)) throw bad('Für diesen Termin sind noch Plätze frei – bitte direkt buchen');
+  if (!day?.full.includes(iso)) throw bad("There are still places for this appointment; please book directly");
   const dup = app.db.get(`SELECT 1 FROM teamcal_waitlist WHERE calendar_id = ? AND start_at = ? AND status IN ('waiting', 'offered') AND lower(json_extract(contact, '$.email')) = ?`, cal.id, iso, form.contact.email);
-  if (dup) throw bad('Du stehst für diesen Termin schon auf der Warteliste');
+  if (dup) throw bad("You are already on the waiting list for this appointment");
   const row = { id: id(), location_id: cal.location_id, calendar_id: cal.id, start_at: iso, contact: form.contact, notes: form.notes, answers, token: token(18), status: 'waiting', created_at: now() };
   app.db.insert('teamcal_waitlist', row);
   if (form.contact.email) track(app, notifyTeam(app, cal.location_id, `Warteliste: ${cal.name}`, `${form.contact.email} steht für ${formatInTz(iso, cal.timezone)} auf der Warteliste.`).catch(() => undefined));
@@ -440,11 +440,11 @@ export async function offerNext(app: App, cal: CalendarRow, cfg: TeamCalConfig, 
 /** The offer link: books the seat for the person on the waiting list, if it is still theirs and still free. */
 export async function bookFromWaitlist(app: App, tokenValue: string): Promise<{ appointment: any } | { checkout_url: string; hold_token: string } | { error: string }> {
   const w = app.db.get<any>('SELECT * FROM teamcal_waitlist WHERE token = ?', tokenValue);
-  if (!w) return { error: 'Dieses Angebot gibt es nicht.' };
+  if (!w) return { error: "This offer does not exist." };
   if (w.status === 'booked') return { appointment: app.db.get('SELECT * FROM appointments WHERE id = ?', w.appointment_id) };
-  if (w.status !== 'offered' || (w.offer_expires_at && w.offer_expires_at < now())) return { error: 'Das Angebot ist abgelaufen.' };
+  if (w.status !== 'offered' || (w.offer_expires_at && w.offer_expires_at < now())) return { error: "The offer has expired." };
   const cal = parseCal(app, w.calendar_id);
-  if (!cal) return { error: 'Diesen Kalender gibt es nicht mehr.' };
+  if (!cal) return { error: "This calendar no longer exists." };
   const cfg = getConfig(app, cal.id);
   // A paid class stays paid: the seat is held and the person goes to Stripe; the entry is "booked" once the money arrives (completeHold).
   if (cfg.payment.mode !== 'none') {
@@ -454,18 +454,18 @@ export async function bookFromWaitlist(app: App, tokenValue: string): Promise<{ 
       const hold = await startHold(app, cal, cfg, { start, picked, contact: JSON.parse(w.contact), notes: w.notes ?? '', answers: JSON.parse(w.answers || '[]'), meta: { source: 'Warteliste', waitlist_id: w.id } });
       return { checkout_url: hold.session_url!, hold_token: hold.token };
     } catch (e) {
-      return { error: e instanceof HttpError ? e.message : 'Der Platz ist leider nicht mehr frei.' };
+      return { error: e instanceof HttpError ? e.message : "Sorry, the slot is no longer available." };
     }
   }
   try {
     const claimed = app.db.run(`UPDATE teamcal_waitlist SET status = 'booked' WHERE id = ? AND status = 'offered'`, w.id).changes;
-    if (!claimed) return { error: 'Das Angebot wurde schon benutzt.' };
+    if (!claimed) return { error: "The offer has already been used." };
     const appt = await bookNow(app, cal, cfg, { start: w.start_at, contact: JSON.parse(w.contact), notes: w.notes, answers: JSON.parse(w.answers || '[]'), source: 'Warteliste' });
     app.db.run('UPDATE teamcal_waitlist SET appointment_id = ? WHERE id = ?', appt.id, w.id);
     return { appointment: appt };
   } catch (e) {
     app.db.run(`UPDATE teamcal_waitlist SET status = 'offered' WHERE id = ? AND status = 'booked' AND appointment_id IS NULL`, w.id);
-    return { error: e instanceof HttpError ? e.message : 'Der Platz ist leider nicht mehr frei.' };
+    return { error: e instanceof HttpError ? e.message : "Sorry, the slot is no longer available." };
   }
 }
 

@@ -137,7 +137,7 @@ function PagePicker({ current, onPick, onClose }: { current: string; onPick: (ro
           <button key={route} type="button" role="listitem" className={`ws-page${route === head ? ' on' : ''}`} onClick={() => (onPick(route), onClose())}>
             <Icon name={(route === 'agent' ? 'bot' : route === 'conversations' ? 'conversations' : route === 'opportunities' ? 'opportunities' : route === 'pm' ? 'gantt' : route === 'dashboard' ? 'dashboard' : route === 'contacts' ? 'contacts' : route === 'boards' ? 'boards' : route === 'calendars' ? 'calendars' : route === 'tasks' ? 'tasks' : route === 'canvas' ? 'canvas' : 'columns3') as any} size={18} />
             <span>{label}</span>
-            {route === head && <span className="small muted">aktuell</span>}
+            {route === head && <span className="small muted">current</span>}
           </button>
         ))}
       </div>
@@ -286,7 +286,7 @@ export function Workspace({ renderPage }: { renderPage: (route: string[]) => Rea
   const bar = (
     <header className="ws-bar" data-tour="ws-bar">
       <h1>
-        <Icon name="columns3" size={22} /> Arbeitsfläche
+        <Icon name="columns3" size={22} /> Workspace
       </h1>
       {!compact && (
         <div className="ap-seg" role="radiogroup" aria-label="Anzahl Panels" data-tour="ws-count">
@@ -309,7 +309,7 @@ export function Workspace({ renderPage }: { renderPage: (route: string[]) => Rea
         </span>
       )}
       <button type="button" className="btn ghost small" onClick={() => setState(defaultState(Math.min(max, 4)))}>
-        <Icon name="reset" size={15} /> Zurücksetzen
+        <Icon name="reset" size={15} /> Reset
       </button>
     </header>
   );

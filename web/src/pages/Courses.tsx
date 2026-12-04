@@ -25,7 +25,7 @@ type Mod = { id: string; title: string; drip_days: number; published: number; le
 export const useCourses = () => useLoad(() => api.get<any[]>('/api/courses'), []);
 
 // German labels (message ids of the courses catalog), shown through t()
-const SOURCE: Record<string, string> = { manual: 'manuell', tag: 'Tag', workflow: 'Workflow', purchase: 'Kauf', api: 'API', community: 'Community-Level' };
+const SOURCE: Record<string, string> = { manual: 'manuell', tag: 'Tag', workflow: "workflow", purchase: 'Kauf', api: 'API', community: "community level" };
 
 function Progress({ p }: { p: { done: number; total: number; percent: number } }) {
   const t = useT('courses');
@@ -44,7 +44,7 @@ function videoKind(url: string): string {
   if (/youtu\.?be/i.test(url)) return 'YouTube';
   if (/vimeo\.com/i.test(url)) return 'Vimeo';
   if (/loom\.com/i.test(url)) return 'Loom';
-  if (/\.(mp4|webm|m4v|mov|ogg)(\?|$)/i.test(url)) return 'Videodatei'; // German label (message id of the courses catalog), shown through t()
+  if (/\.(mp4|webm|m4v|mov|ogg)(\?|$)/i.test(url)) return "video file"; // German label (message id of the courses catalog), shown through t()
   return '';
 }
 

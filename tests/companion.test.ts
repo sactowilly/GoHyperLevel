@@ -72,7 +72,7 @@ describe('settings (pure)', () => {
   it('validates a patch and keeps stored data in bounds', () => {
     const cur = defaultPrefs();
     expect(cleanPrefs({ checkin: { mode: 'interval', minutes: 45 } }, cur).checkin).toMatchObject({ mode: 'interval', minutes: 45 });
-    expect(() => cleanPrefs({ checkin: { minutes: 2 } }, cur)).toThrow(/5 bis 1440/);
+    expect(() => cleanPrefs({ checkin: { minutes: 2 } }, cur)).toThrow(/5 to 1440/i);
     expect(() => cleanPrefs({ checkin: { times: ['25:00'] } }, cur)).toThrow(/HH:MM/);
     expect(() => cleanPrefs({ checkin: { times: ['08:00', '09:00', '10:00', '11:00', '12:00', '13:00', '14:00'] } }, cur)).toThrow(/Höchstens 6/);
     expect(cleanPrefs({ checkin: { times: ['17:00', '08:30', '08:30'] } }, cur).checkin.times).toEqual(['08:30', '17:00']);
@@ -323,6 +323,25 @@ describe('GET /api/companion/briefing ("Was brennt?")', () => {
 describe('proactive check-ins', () => {
   const runDue = (iso: string) => t.app.services.companion.runDue(new Date(iso)) as Promise<number>;
   const checkins = () => t.app.db.all<any>('SELECT * FROM companion_checkins WHERE user_id = ? ORDER BY created_at', me);
+
+  it.each([null, 'de'])('schedules an English check-in with the saved locale %s', async (lang) => {
+    t.app.db.run('UPDATE users SET lang = ? WHERE id = ?', lang, me);
+    const saved = await t.api.put('/api/companion/prefs', { tz: 'UTC', checkin: { mode: 'daily', times: ['08:30'], only_changed: false } });
+    expect(saved.status).toBe(200);
+    t.app.db.run('UPDATE companion_prefs SET last_eval_at = NULL WHERE user_id = ? AND location_id = ?', me, A);
+
+    try {
+      expect(await runDue('2026-07-15T08:31:00Z')).toBe(1);
+      expect(checkins().at(-1)).toMatchObject({ source: 'rules', say: expect.stringMatching(/^Good morning/) });
+      expect(pushes.at(-1).title).toMatch(/^Assistant: (?:all calm|\d+ things? needs? you)$/);
+      expect(t.app.db.get('SELECT lang FROM users WHERE id = ?', me)?.lang).toBe(lang);
+    } finally {
+      await t.api.put('/api/companion/prefs', { tz: '', checkin: { mode: 'off' } });
+      t.app.db.run('UPDATE users SET lang = NULL WHERE id = ?', me);
+      t.app.db.run('DELETE FROM companion_checkins WHERE user_id = ? AND location_id = ?', me, A);
+      t.app.db.run('UPDATE companion_prefs SET last_eval_at = NULL, last_sig = ? WHERE user_id = ? AND location_id = ?', '', me, A);
+    }
+  });
 
   it('sends one when due, waits out the interval, skips an unchanged one and respects the quiet hours', async () => {
     t.app.db.run('DELETE FROM companion_checkins');

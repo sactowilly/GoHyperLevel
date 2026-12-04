@@ -1,5 +1,3 @@
-**English** · [Deutsch](partner-program.de.md)
-
 # Partner program
 
 > **Terms are preliminary.** Percentages, durations and requirements may still change before the official launch.
@@ -32,6 +30,6 @@ HyperLevel, runs it for clients or helps with a switch. There are three ways to 
 
 ## Get involved
 
-Send requests through [GitHub Discussions](https://github.com/BAISESYSTEMS/GoHyperLevel/discussions) (category
+Send requests through [GitHub Discussions](https://github.com/sactowilly/GoHyperLevel/discussions) (category
 “Partner”) or by e-mail to the address shown in the partner area. Code contributions go through
 [CONTRIBUTING.md](../CONTRIBUTING.md), independently of this.

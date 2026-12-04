@@ -54,7 +54,7 @@ export const SMS_PROVIDERS: Record<SmsProvider, SmsProviderInfo> = {
     label: 'Plivo',
     secrets: [
       { key: 'auth_id', label: 'Auth ID', pattern: /^[MS]A[A-Z0-9]{16,24}$/ },
-      { key: 'auth_token', label: 'Auth Token', pattern: /^[A-Za-z0-9]{20,64}$/ },
+      { key: 'auth_token', label: "Auth token", pattern: /^[A-Za-z0-9]{20,64}$/ },
     ],
     config: [SENDER],
     signed: 'X-Plivo-Signature-V2 (HMAC mit dem Auth Token) – immer geprüft',
@@ -75,7 +75,7 @@ const basic = (u: string, p: string) => `Basic ${Buffer.from(`${u}:${p}`).toStri
 
 export async function sendSms(p: SmsProvider, c: SmsCreds, to: string, text: string, fetcher: FetchLike, statusUrl?: string): Promise<{ providerId: string }> {
   const json = { 'content-type': 'application/json', accept: 'application/json' };
-  if (digits(to).length < 6) throw new Error('Telefonnummer ungültig');
+  if (digits(to).length < 6) throw new Error("Invalid phone number");
   switch (p) {
     case 'seven': {
       const r = await fetcher('https://gateway.seven.io/api/sms', {
@@ -128,7 +128,7 @@ export async function testSms(p: SmsProvider, c: SmsCreds, fetcher: FetchLike): 
     case 'seven': {
       const j = await readJson(await fetcher('https://gateway.seven.io/api/balance', { headers: { 'x-api-key': c.secrets.api_key, accept: 'application/json' }, signal: T() }), 'seven.io');
       const amount = typeof j === 'number' ? j : Number(j.amount ?? j.balance);
-      return Number.isFinite(amount) ? `Guthaben ${amount.toFixed(2)} ${j.currency ?? 'EUR'}` : 'Verbunden';
+      return Number.isFinite(amount) ? `Guthaben ${amount.toFixed(2)} ${j.currency ?? 'EUR'}` : "Connected";
     }
     case 'bird': {
       const j = await readJson(await fetcher(`https://api.bird.com/workspaces/${encodeURIComponent(c.config.workspace_id)}/channels/${encodeURIComponent(c.config.channel_id)}`, { headers: { authorization: `AccessKey ${c.secrets.access_key}` }, signal: T() }), 'Bird');
@@ -136,7 +136,7 @@ export async function testSms(p: SmsProvider, c: SmsCreds, fetcher: FetchLike): 
     }
     case 'vonage': {
       const j = await readJson(await fetcher('https://rest.nexmo.com/account/get-balance', { headers: { authorization: basic(c.secrets.api_key, c.secrets.api_secret) }, signal: T() }), 'Vonage', (x) => x?.['error-code-label']);
-      return j.value !== undefined ? `Guthaben ${Number(j.value).toFixed(2)} EUR` : 'Verbunden';
+      return j.value !== undefined ? `Guthaben ${Number(j.value).toFixed(2)} EUR` : "Connected";
     }
     case 'plivo': {
       const j = await readJson(await fetcher(`https://api.plivo.com/v1/Account/${encodeURIComponent(c.secrets.auth_id)}/`, { headers: { authorization: basic(c.secrets.auth_id, c.secrets.auth_token) }, signal: T() }), 'Plivo', (x) => x?.error);

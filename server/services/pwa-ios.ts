@@ -112,10 +112,10 @@ export function appManifest(brand: PwaBrand, key = '') {
     theme_color: brand.color,
     icons: manifestIcons(brand, key),
     shortcuts: [
-      { name: 'Konversationen', url: '/app/conversations', icons: icon(shortcutIcon) },
-      { name: 'Kontakte', url: '/app/contacts', icons: icon(shortcutIcon) },
-      { name: 'Aufgaben', url: '/app/tasks', icons: icon(shortcutIcon) },
-      { name: 'Arbeitsfläche', url: '/app/workspace', icons: icon(shortcutIcon) },
+      { name: "Conversations", url: '/app/conversations', icons: icon(shortcutIcon) },
+      { name: "Contacts", url: '/app/contacts', icons: icon(shortcutIcon) },
+      { name: "Tasks", url: '/app/tasks', icons: icon(shortcutIcon) },
+      { name: "Workspace", url: '/app/workspace', icons: icon(shortcutIcon) },
     ],
   };
 }

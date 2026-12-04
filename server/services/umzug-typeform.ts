@@ -47,7 +47,7 @@ export function flatFields(fields: unknown, depth = 0): Json[] {
 }
 
 export function typeformField(f: Json): NonNullable<RForm['fields']>[number] | undefined {
-  const label = recall(f.title) || 'Frage';
+  const label = recall(f.title) || "Question";
   const required = !!f.validations?.required;
   const choices = (): string[] => (Array.isArray(f.properties?.choices) ? f.properties.choices.map((c: Json) => String(c.label ?? '')).filter(Boolean) : []);
   switch (f.type) {
@@ -66,7 +66,7 @@ export function typeformField(f: Json): NonNullable<RForm['fields']>[number] | u
     case 'nps':
       return { label, type: 'number', required };
     case 'yes_no':
-      return { label, type: 'radio', required, options: ['Ja', 'Nein'] };
+      return { label, type: 'radio', required, options: ["Yes", "No"] };
     case 'legal':
       return { label, type: 'checkbox', required };
     case 'multiple_choice':
@@ -126,7 +126,7 @@ export function answerText(a: Json): string | string[] | undefined {
     case 'number':
       return a.number === undefined ? undefined : String(a.number);
     case 'boolean':
-      return a.boolean === undefined ? undefined : a.boolean ? 'Ja' : 'Nein';
+      return a.boolean === undefined ? undefined : a.boolean ? "Yes" : "No";
     case 'date':
       return a.date ? String(a.date).slice(0, 10) : undefined;
     case 'choice':
@@ -145,13 +145,13 @@ export function answerText(a: Json): string | string[] | undefined {
 }
 
 export function typeformResponse(r: Json, def: Json, wantContact: boolean): { submission: RSubmission; contact?: RContact } {
-  const titles = new Map<string, string>(flatFields(def.fields).map((f) => [String(f.id), recall(f.title) || 'Frage']));
+  const titles = new Map<string, string>(flatFields(def.fields).map((f) => [String(f.id), recall(f.title) || "Question"]));
   const answers: Record<string, string | string[]> = {};
   let email: string | undefined;
   let phone: string | undefined;
   let name: string | undefined;
   for (const a of Array.isArray(r.answers) ? r.answers : []) {
-    const q = titles.get(String(a.field?.id)) ?? recall(a.field?.ref) ?? 'Frage';
+    const q = titles.get(String(a.field?.id)) ?? recall(a.field?.ref) ?? "Question";
     const v = answerText(a);
     if (v === undefined || v === '') continue;
     let key = q;
@@ -189,7 +189,7 @@ const steps = (parts: PartKey[]): StepDef[] => {
   if (parts.includes('forms'))
     out.push({
       id: 'forms',
-      label: 'Formulare',
+      label: "Forms",
       part: 'forms',
       async *run(ctx): AsyncGenerator<Batch> {
         for await (const items of pagedForms(ctx.http, ctx)) {
@@ -248,9 +248,9 @@ const steps = (parts: PartKey[]): StepDef[] => {
 
 const CONTACT_FIELDS: SourceField[] = [
   { ref: 'email', label: 'E-Mail', type: 'email', std: 'email', group: 'standard' },
-  { ref: 'first_name', label: 'Vorname', type: 'text', std: 'first_name', group: 'standard' },
-  { ref: 'last_name', label: 'Nachname', type: 'text', std: 'last_name', group: 'standard' },
-  { ref: 'phone', label: 'Telefon', type: 'phone', std: 'phone', group: 'standard' },
+  { ref: 'first_name', label: "First name", type: 'text', std: 'first_name', group: 'standard' },
+  { ref: 'last_name', label: "Last name", type: 'text', std: 'last_name', group: 'standard' },
+  { ref: 'phone', label: "Phone", type: 'phone', std: 'phone', group: 'standard' },
 ];
 
 async function describe(h: VendorHttp, parts: PartKey[]) {
@@ -263,7 +263,7 @@ async function describe(h: VendorHttp, parts: PartKey[]) {
     if (forms.length) return;
     for await (const items of pagedForms(h, s)) forms.push(...items);
   };
-  if (parts.includes('forms')) await count('forms', 'forms', 'Formulare', async () => (await ensure(), forms.length));
+  if (parts.includes('forms')) await count('forms', 'forms', "Forms", async () => (await ensure(), forms.length));
   if (parts.includes('submissions') || parts.includes('contacts')) {
     await count(parts.includes('submissions') ? 'submissions' : 'contacts', 'responses', 'Abgeschickte Antworten', async () => {
       await ensure();

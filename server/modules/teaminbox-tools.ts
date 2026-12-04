@@ -36,7 +36,7 @@ async function person(call: Caller, location: string, who: unknown): Promise<str
   const exact = people.filter((p) => p.id === s || p.email.toLowerCase() === lower || p.name.toLowerCase() === lower);
   const pool = exact.length ? exact : people.filter((p) => p.name.toLowerCase().includes(lower) || p.name.toLowerCase().split(/\s+/)[0] === lower);
   if (pool.length === 1) return pool[0].id;
-  throw new HttpError(400, pool.length ? `„${s}“ ist nicht eindeutig – gemeint sein könnten: ${pool.map((p) => `${p.name} (${p.id})`).join(', ')}` : `Keine Person „${s}“ gefunden – möglich: ${people.map((p) => p.name).join(', ')}`);
+  throw new HttpError(400, pool.length ? `“${s}” is ambiguous; it could mean: ${pool.map((p) => `${p.name} (${p.id})`).join(', ')}` : `No person “${s}” found; possible: ${people.map((p) => p.name).join(', ')}`);
 }
 
 export const INBOX_TOOLS: Tool[] = [
@@ -71,7 +71,7 @@ export const INBOX_TOOLS: Tool[] = [
     inputSchema: obj({ ...LOC, ...CONV, assignee: { type: 'string', description: 'Person: ID, E-Mail, Name, „me“ oder „none“' }, team_id: { type: 'string', description: 'Team-ID oder leer' } }, ['location_id', 'conversation_id']),
     annotations: { ...W, idempotentHint: true },
     run: async (call, a) => {
-      if (a.assignee === undefined && a.team_id === undefined) throw new HttpError(400, 'assignee oder team_id angeben');
+      if (a.assignee === undefined && a.team_id === undefined) throw new HttpError(400, "Give assignee or team_id");
       const uid = await person(call, a.location_id, a.assignee);
       const r = await call.api('POST', `/api/inbox/conversations/${encodeURIComponent(a.conversation_id)}/assign`, { location: a.location_id, body: { ...(uid !== undefined ? { user_id: uid } : {}), ...(a.team_id !== undefined ? { team_id: a.team_id || null } : {}) } });
       return { conversation_id: r.conversation_id, assignee_id: r.assignee_id, assignee_name: r.assignee_name, team_id: r.team_id, status: r.status, link: link(r.conversation_id) };
@@ -93,7 +93,7 @@ export const INBOX_TOOLS: Tool[] = [
     ),
     annotations: { ...W, idempotentHint: true },
     run: async (call, a) => {
-      if (a.status === undefined && a.snooze_until === undefined && a.priority === undefined) throw new HttpError(400, 'status, snooze_until oder priority angeben');
+      if (a.status === undefined && a.snooze_until === undefined && a.priority === undefined) throw new HttpError(400, "Give status, snooze_until or priority");
       const base = `/api/inbox/conversations/${encodeURIComponent(a.conversation_id)}`;
       let r: any;
       if (a.status !== undefined || a.snooze_until !== undefined) r = await call.api('POST', `${base}/status`, { location: a.location_id, body: { ...(a.status !== undefined ? { status: a.status } : {}), ...(a.snooze_until !== undefined ? { snooze_until: a.snooze_until || null } : {}) } });
@@ -141,7 +141,7 @@ export const teamInboxToolsModule: Module = {
     });
 
     router.get('/api/mobile/conversations/:id/team', 'user', async (ctx) => {
-      const loc = ownLocation(app, ctx, 'conversations', ctx.params.id, 'Konversation nicht gefunden');
+      const loc = ownLocation(app, ctx, 'conversations', ctx.params.id, "Conversation not found");
       const s = await callRoute<any>(app, ctx, 'GET', base(ctx.params.id), { locationId: loc.id });
       return { ...s, location_id: loc.id, location_name: loc.name };
     });
@@ -158,17 +158,17 @@ export const teamInboxToolsModule: Module = {
 
     router.post('/api/mobile/conversations/:id/assign', 'user', async (ctx) => {
       relay(ctx);
-      const loc = ownLocation(app, ctx, 'conversations', ctx.params.id, 'Konversation nicht gefunden');
+      const loc = ownLocation(app, ctx, 'conversations', ctx.params.id, "Conversation not found");
       const b = ctx.body ?? {};
-      if (b.user_id === undefined && b.team_id === undefined) throw bad('user_id (oder „me“, null) oder team_id angeben');
+      if (b.user_id === undefined && b.team_id === undefined) throw bad("Give user_id (or “me”, null) or team_id");
       return callRoute(app, ctx, 'POST', `${base(ctx.params.id)}/assign`, { locationId: loc.id, body: { ...(b.user_id !== undefined ? { user_id: b.user_id } : {}), ...(b.team_id !== undefined ? { team_id: b.team_id } : {}) } });
     });
 
     router.post('/api/mobile/conversations/:id/status', 'user', async (ctx) => {
       relay(ctx);
-      const loc = ownLocation(app, ctx, 'conversations', ctx.params.id, 'Konversation nicht gefunden');
+      const loc = ownLocation(app, ctx, 'conversations', ctx.params.id, "Conversation not found");
       const b = ctx.body ?? {};
-      if (b.status === undefined && b.snooze_until === undefined && b.priority === undefined) throw bad('status, snooze_until oder priority angeben');
+      if (b.status === undefined && b.snooze_until === undefined && b.priority === undefined) throw bad("Give status, snooze_until or priority");
       let r: any;
       if (b.status !== undefined || b.snooze_until !== undefined) r = await callRoute(app, ctx, 'POST', `${base(ctx.params.id)}/status`, { locationId: loc.id, body: { ...(b.status !== undefined ? { status: b.status } : {}), ...(b.snooze_until !== undefined ? { snooze_until: b.snooze_until } : {}) } });
       if (b.priority !== undefined) r = await callRoute(app, ctx, 'POST', `${base(ctx.params.id)}/priority`, { locationId: loc.id, body: { priority: b.priority } });
@@ -177,8 +177,8 @@ export const teamInboxToolsModule: Module = {
 
     router.post('/api/mobile/conversations/:id/notes', 'user', async (ctx) => {
       relay(ctx);
-      const loc = ownLocation(app, ctx, 'conversations', ctx.params.id, 'Konversation nicht gefunden');
-      return callRoute(app, ctx, 'POST', `${base(ctx.params.id)}/notes`, { locationId: loc.id, body: { body: str(ctx.body?.body, 'Notiz', { required: true, max: 10_000 }) } });
+      const loc = ownLocation(app, ctx, 'conversations', ctx.params.id, "Conversation not found");
+      return callRoute(app, ctx, 'POST', `${base(ctx.params.id)}/notes`, { locationId: loc.id, body: { body: str(ctx.body?.body, "Note", { required: true, max: 10_000 }) } });
     });
   },
 };

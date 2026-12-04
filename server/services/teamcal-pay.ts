@@ -57,9 +57,9 @@ export async function startHold(
   // The payment registry (modules/pay-registry.ts): with PayPal/Mollie or gift cards in play the buyer gets the pay page to choose.
   const registry = app.services.payRegistry;
   const viaRegistry = !!registry?.choiceNeeded(cal.location_id) && registry.ready(cal.location_id).length > 0;
-  if (!key && !viaRegistry) throw new HttpError(409, 'Die Online-Zahlung ist für diesen Kalender noch nicht eingerichtet (Einstellungen → Stripe)');
+  if (!key && !viaRegistry) throw new HttpError(409, "Online payment is not set up for this calendar yet (Settings → Stripe)");
   const due = dueNow(cfg.payment);
-  if (due < MIN_AMOUNT_CENTS) throw new HttpError(409, 'Der Betrag für die Online-Zahlung ist zu klein');
+  if (due < MIN_AMOUNT_CENTS) throw new HttpError(409, "The amount is too small for online payment");
   const holdId = id();
   const hold: HoldRow = {
     id: holdId,
@@ -135,7 +135,7 @@ export async function startHold(
       },
       { idempotencyKey: `teamcal-hold-${hold.id}` },
     );
-    if (!session?.id || !session?.url) throw new HttpError(502, 'Stripe hat keine Bezahlseite geliefert');
+    if (!session?.id || !session?.url) throw new HttpError(502, "Stripe did not return a payment page");
     app.db.run('UPDATE teamcal_holds SET session_id = ?, session_url = ? WHERE id = ?', session.id, session.url, hold.id);
     return { ...hold, session_id: session.id, session_url: session.url };
   } catch (e) {
@@ -160,7 +160,7 @@ export async function refundPayment(app: App, locationId: string, paymentIntent:
   // Paid through the payment registry (PayPal, Mollie, gift card …): everything back there, the gift-card part onto the card.
   if (paymentIntent.startsWith('ps_') && app.services.payRegistry) return app.services.payRegistry.refundAll(paymentIntent);
   const key: string = app.services.stripeKey?.(locationId) ?? '';
-  if (!key) throw new HttpError(409, 'Stripe ist nicht eingerichtet – die Erstattung muss im Stripe-Dashboard erfolgen');
+  if (!key) throw new HttpError(409, "Stripe is not set up; the refund must be made in the Stripe dashboard");
   try {
     const r = await stripeRequest(key, 'POST', '/v1/refunds', { payment_intent: paymentIntent, reason: 'requested_by_customer', metadata: { location_id: locationId } }, { idempotencyKey: idem });
     return { id: String(r?.id ?? '') };

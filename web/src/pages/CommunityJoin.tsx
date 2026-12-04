@@ -91,13 +91,13 @@ function PageForm({ group, data, onSaved }: { group: any; data: any; onSaved: ()
   }));
   const set = (patch: any) => setF((x: any) => ({ ...x, ...patch }));
   const q = (i: number, patch: any) => set({ questions: f.questions.map((x: any, n: number) => (n === i ? { ...x, ...patch } : x)) });
-  const save = () => run(() => api.put(`/api/community/groups/${group.id}/join/page`, f), 'Gespeichert', onSaved);
+  const save = () => run(() => api.put(`/api/community/groups/${group.id}/join/page`, f), "Saved", onSaved);
   const url = data.url ?? `${location.origin}/c/${f.slug || '…'}`;
   return (
     <div className="cma-grid">
-      <Sec title="Seite" lead="So sieht die Seite aus, die Interessenten sehen – ohne Anmeldung, mit Titelbild oder Video, Beschreibung, Preisen und Beitritts-Formular.">
+      <Sec title="Page" lead="So sieht die Seite aus, die Interessenten sehen – ohne Anmeldung, mit Titelbild oder Video, Beschreibung, Preisen und Beitritts-Formular.">
         <Check checked={f.enabled} onChange={(v) => set({ enabled: v })} label="Die öffentliche Seite ist erreichbar" />
-        <Field label="Adresse" hint="Nur Kleinbuchstaben, Ziffern und Bindestriche.">
+        <Field label="Address" hint="Nur Kleinbuchstaben, Ziffern und Bindestriche.">
           <Input value={f.slug} onChange={(v) => set({ slug: v })} placeholder="mein-club" />
         </Field>
         {p && f.enabled && <CopyField value={url} label="Link zur Seite" />}
@@ -115,7 +115,7 @@ function PageForm({ group, data, onSaved }: { group: any; data: any; onSaved: ()
         </Field>
         <div className="cma-actions">
           <button className="btn" onClick={save}>
-            Speichern
+            Save
           </button>
           {p && f.enabled && (
             <a className="btn secondary" href={url} target="_blank" rel="noreferrer">
@@ -165,7 +165,7 @@ function PageForm({ group, data, onSaved }: { group: any; data: any; onSaved: ()
         </Field>
         <div className="cma-actions">
           <button className="btn" onClick={save}>
-            Speichern
+            Save
           </button>
         </div>
       </Sec>
@@ -185,7 +185,7 @@ function PageForm({ group, data, onSaved }: { group: any; data: any; onSaved: ()
         )}
         <div className="cma-actions">
           <button className="btn" onClick={save}>
-            Speichern
+            Save
           </button>
         </div>
       </Sec>
@@ -210,7 +210,7 @@ function Tiers({ group, data, onSaved }: { group: any; data: any; onSaved: () =>
             title={t.name}
             right={
               <>
-                {t.highlight ? <Badge tone="purple">Empfohlen</Badge> : null} {!t.active && <Badge>Aus</Badge>}
+                {t.highlight ? <Badge tone="purple">Empfohlen</Badge> : null} {!t.active && <Badge>Off</Badge>}
               </>
             }
             lead={t.description || undefined}
@@ -224,17 +224,17 @@ function Tiers({ group, data, onSaved }: { group: any; data: any; onSaved: () =>
               {t.trial_days > 0 && <Badge tone="green">{t.trial_days} Tage testen</Badge>}
             </div>
             <div className="muted small">
-              {t.members} Mitglieder{t.course_ids.length ? ` · ${t.course_ids.length} Kurs(e)` : ''}
+              {t.members} Members{t.course_ids.length ? ` · ${t.course_ids.length} Kurs(e)` : ''}
               {t.grace_days ? ` · ${t.grace_days} Tage Kulanz bei Zahlungsproblemen` : ''}
             </div>
             <div className="cma-actions">
               <button className="btn secondary" onClick={() => setEdit(t)}>
-                Bearbeiten
+                Edit
               </button>
             </div>
           </Sec>
         ))}
-        <Sec title="Neue Stufe" lead="Eine Stufe ist ein Zugang mit eigenem Preis: kostenlos, monatlich oder jährlich (mit Testphase) oder einmalig (lebenslang). Preise kommen aus deinen Produkten.">
+        <Sec title="New stage" lead="Eine Stufe ist ein Zugang mit eigenem Preis: kostenlos, monatlich oder jährlich (mit Testphase) oder einmalig (lebenslang). Preise kommen aus deinen Produkten.">
           <button className="btn" onClick={() => setEdit({ name: '', description: '', features: [], course_ids: [], tags: [], active: 1, highlight: 0, grace_days: 0, trial_days: 0, product_id: '', annual_product_id: '' })}>
             + Stufe anlegen
           </button>
@@ -252,26 +252,26 @@ function TierEditor({ group, data, tier, onClose, onDone }: { group: any; data: 
   const rec = (kind: string) => data.products.filter((p: any) => p.price_cents > 0 && (kind === 'one' ? !p.recurring : p.recurring === kind));
   const save = async () => {
     const body = { name: f.name, description: f.description, features: f.features, course_ids: f.course_ids, tags: f.tags, active: f.active ? 1 : 0, highlight: f.highlight ? 1 : 0, grace_days: f.grace_days || 0, trial_days: f.trial_days || 0, product_id: f.product_id || null, annual_product_id: f.annual_product_id || null };
-    if (await act(() => (tier.id ? api.patch(`/api/community/tiers/${tier.id}`, body) : api.post(`/api/community/groups/${group.id}/tiers`, body)), 'Gespeichert')) onDone();
+    if (await act(() => (tier.id ? api.patch(`/api/community/tiers/${tier.id}`, body) : api.post(`/api/community/groups/${group.id}/tiers`, body)), "Saved")) onDone();
   };
   const del = async () => {
-    if (await confirmAsk(`Stufe „${tier.name}“ löschen?`)) if (await act(() => api.del(`/api/community/tiers/${tier.id}`), 'Gelöscht')) onDone();
+    if (await confirmAsk(`Stufe „${tier.name}“ löschen?`)) if (await act(() => api.del(`/api/community/tiers/${tier.id}`), "Deleted")) onDone();
   };
   const productLine = (p: any) => `${p.name} – ${euro(p.price_cents, p.currency)}${p.recurring === 'month' ? ' / Monat' : p.recurring === 'year' ? ' / Jahr' : ''}`;
   return (
     <Modal
-      title={tier.id ? `Stufe „${tier.name}“` : 'Neue Stufe'}
+      title={tier.id ? `Stufe „${tier.name}“` : "New stage"}
       onClose={onClose}
       wide
       footer={
         <>
           {tier.id && (
             <button className="btn danger" onClick={del}>
-              Löschen
+              Delete
             </button>
           )}
           <button className="btn" onClick={save} disabled={!f.name.trim()}>
-            Speichern
+            Save
           </button>
         </>
       }
@@ -286,7 +286,7 @@ function TierEditor({ group, data, tier, onClose, onDone }: { group: any; data: 
         <Field label="Vorteile (eine pro Zeile, höchstens 8)">
           <Textarea rows={4} value={(f.features as string[]).join('\n')} onChange={(v) => set({ features: v.split('\n').map((x) => x.trim()).filter(Boolean).slice(0, 8) })} />
         </Field>
-        <h4 style={{ margin: '6px 0 0' }}>Preis</h4>
+        <h4 style={{ margin: '6px 0 0' }}>Price</h4>
         <p className="muted small" style={{ margin: 0 }}>
           Ohne Produkt ist die Stufe kostenlos. Das Produkt legst du unter Verkaufen → Produkte an (Zahlungsweise monatlich, jährlich oder einmalig).
         </p>
@@ -353,7 +353,7 @@ function Requests({ group, onDone }: { group: any; onDone: () => void }) {
                 </div>
                 {m.status === 'pending' ? (
                   <>
-                    <button className="btn" onClick={() => act1(m, { action: 'approve' }, 'Freigegeben')}>
+                    <button className="btn" onClick={() => act1(m, { action: 'approve' }, "Approved")}>
                       Freigeben
                     </button>
                     <button className="btn secondary" onClick={() => (setNote(''), setReject(m))}>
@@ -361,7 +361,7 @@ function Requests({ group, onDone }: { group: any; onDone: () => void }) {
                     </button>
                   </>
                 ) : (
-                  <span className="muted small">wartet auf Zahlung</span>
+                  <span className="muted small">awaiting payment</span>
                 )}
               </li>
             ))}
@@ -408,7 +408,7 @@ function Memberships({ group, data, onDone }: { group: any; data: any; onDone: (
           <Input value={q} onChange={setQ} placeholder="Name oder E-Mail …" />
         </div>
         <div style={{ width: 220 }}>
-          <Select value={status} onChange={setStatus} placeholder="Alle Status" options={Object.entries(data.counts).map(([k, n]) => [k, `${k === 'active' ? 'Aktiv' : k === 'trialing' ? 'Testphase' : k === 'past_due' ? 'Zahlung offen' : k === 'canceled' ? 'Beendet' : k === 'rejected' ? 'Abgelehnt' : k === 'pending' ? 'Wartet auf Freigabe' : 'Wartet auf Zahlung'} (${n})`])} />
+          <Select value={status} onChange={setStatus} placeholder="All statuses" options={Object.entries(data.counts).map(([k, n]) => [k, `${k === 'active' ? "Active" : k === 'trialing' ? 'Testphase' : k === 'past_due' ? 'Zahlung offen' : k === 'canceled' ? "Ended" : k === 'rejected' ? 'Abgelehnt' : k === 'pending' ? "Awaiting approval" : 'Wartet auf Zahlung'} (${n})`])} />
         </div>
         <button className="btn" onClick={() => setAdding(true)}>
           + Person hinzufügen
@@ -424,7 +424,7 @@ function Memberships({ group, data, onDone }: { group: any; data: any; onDone: (
                 <th>Person</th>
                 <th>Stufe</th>
                 <th>Status</th>
-                <th>Seit</th>
+                <th>Since</th>
                 <th />
               </tr>
             </thead>
@@ -436,22 +436,22 @@ function Memberships({ group, data, onDone }: { group: any; data: any; onDone: (
                     <div className="muted small">{m.email}</div>
                   </td>
                   <td>
-                    <Select value={m.tier_id ?? ''} onChange={(v) => v && patch(m, { action: 'tier', tier_id: v }, 'Stufe geändert')} options={data.tiers.map((t: any) => [t.id, t.name])} placeholder="–" />
+                    <Select value={m.tier_id ?? ''} onChange={(v) => v && patch(m, { action: 'tier', tier_id: v }, "Stage changed")} options={data.tiers.map((t: any) => [t.id, t.name])} placeholder="–" />
                   </td>
                   <td>
                     <StatusBadge status={m.status} />
-                    {m.trial_ends_at && m.status === 'trialing' && <div className="muted small">bis {d(m.trial_ends_at)}</div>}
+                    {m.trial_ends_at && m.status === 'trialing' && <div className="muted small">to {d(m.trial_ends_at)}</div>}
                     {m.left_reason && m.status === 'canceled' && <div className="muted small">{m.left_reason}</div>}
                   </td>
                   <td className="muted">{d(m.joined_at ?? m.requested_at)}</td>
                   <td style={{ textAlign: 'right', whiteSpace: 'nowrap' }}>
                     {['active', 'trialing', 'past_due'].includes(m.status) ? (
                       <button className="btn small ghost" onClick={async () => (await confirmAsk(`${m.name || m.email} aus der Community nehmen?`)) && patch(m, { action: 'end' }, 'Zugang beendet')}>
-                        Beenden
+                        End
                       </button>
                     ) : m.status === 'canceled' ? (
                       <button className="btn small secondary" onClick={() => patch(m, { action: 'reactivate' }, 'Wieder aktiv')}>
-                        Wieder freischalten
+                        Restore access
                       </button>
                     ) : null}
                   </td>
@@ -465,21 +465,21 @@ function Memberships({ group, data, onDone }: { group: any; data: any; onDone: (
       )}
       {adding && (
         <Modal
-          title="Person hinzufügen"
+          title="Add person"
           onClose={() => setAdding(false)}
           footer={
             <button
               className="btn"
               disabled={!form.email.includes('@')}
               onClick={async () => {
-                if (await act(() => api.post(`/api/community/groups/${group.id}/memberships`, { email: form.email, name: form.name, tier_id: form.tier_id || undefined }), 'Hinzugefügt')) {
+                if (await act(() => api.post(`/api/community/groups/${group.id}/memberships`, { email: form.email, name: form.name, tier_id: form.tier_id || undefined }), "Added")) {
                   setAdding(false);
                   void list.reload();
                   onDone();
                 }
               }}
             >
-              Hinzufügen
+              Add
             </button>
           }
         >
@@ -508,7 +508,7 @@ function Invites({ group, data }: { group: any; data: any }) {
   const create = () =>
     run(
       () => api.post(`/api/community/groups/${group.id}/invites`, { label: f.label, tier_id: f.tier_id || null, skip_approval: f.skip_approval, trial_days: f.trial_days === '' ? null : Number(f.trial_days), max_uses: f.max_uses === '' ? null : Number(f.max_uses), expires_at: f.expires_at ? fromLocalInput(f.expires_at) : null }),
-      'Link erstellt',
+      "Link created",
       () => (setF({ label: '', tier_id: '', skip_approval: false, trial_days: '', max_uses: '', expires_at: '' }), void list.reload()),
     );
   return (
@@ -530,7 +530,7 @@ function Invites({ group, data }: { group: any; data: any }) {
         <Check checked={f.skip_approval} onChange={(v) => setF({ ...f, skip_approval: v })} label="Ohne Freigabe aufnehmen" />
         <div className="cma-actions">
           <button className="btn" onClick={create}>
-            Link erstellen
+            Create link
           </button>
         </div>
       </Sec>
@@ -543,17 +543,17 @@ function Invites({ group, data }: { group: any; data: any }) {
               <li key={i.id} style={{ flexDirection: 'column', alignItems: 'stretch' }}>
                 <div className="row" style={{ alignItems: 'center' }}>
                   <div className="grow">
-                    <strong>{i.label || i.code}</strong> {!i.active && <Badge>Aus</Badge>}
+                    <strong>{i.label || i.code}</strong> {!i.active && <Badge>Off</Badge>}
                     <div className="muted small">
-                      {i.members} Mitglieder{i.pending ? ` · ${i.pending} offen` : ''}
+                      {i.members} Members{i.pending ? ` · ${i.pending} offen` : ''}
                       {i.max_uses ? ` · ${i.uses}/${i.max_uses} genutzt` : ''}
                       {i.expires_at ? ` · bis ${d(i.expires_at)}` : ''}
                     </div>
                   </div>
                   <button className="btn small secondary" onClick={() => run(() => api.patch(`/api/community/invites/${i.id}`, { active: !i.active }), i.active ? 'Ausgeschaltet' : 'Eingeschaltet', () => void list.reload())}>
-                    {i.active ? 'Ausschalten' : 'Einschalten'}
+                    {i.active ? "Turn off" : 'Einschalten'}
                   </button>
-                  <button className="btn small ghost" aria-label="Link löschen" onClick={async () => (await confirmAsk('Link löschen?')) && run(() => api.del(`/api/community/invites/${i.id}`), 'Gelöscht', () => void list.reload())}>
+                  <button className="btn small ghost" aria-label="Link löschen" onClick={async () => (await confirmAsk("Delete this link?")) && run(() => api.del(`/api/community/invites/${i.id}`), "Deleted", () => void list.reload())}>
                     ✕
                   </button>
                 </div>
@@ -604,10 +604,10 @@ function Coupons({ group, data }: { group: any; data: any }) {
           </Field>
         </div>
         <div className="cma-two">
-          <Field label="Rabatt">
-            <Select value={f.kind} onChange={(v) => setF({ ...f, kind: v })} options={[['percent', 'Prozent'], ['amount', 'Betrag in Euro']]} />
+          <Field label="Discount">
+            <Select value={f.kind} onChange={(v) => setF({ ...f, kind: v })} options={[['percent', "Percent"], ['amount', 'Betrag in Euro']]} />
           </Field>
-          <Field label={f.kind === 'percent' ? 'Prozent' : 'Euro'}>
+          <Field label={f.kind === 'percent' ? "Percent" : 'Euro'}>
             <Input value={f.value} onChange={(v) => setF({ ...f, value: v })} inputMode="decimal" />
           </Field>
         </div>
@@ -615,7 +615,7 @@ function Coupons({ group, data }: { group: any; data: any }) {
           <Field label="Wie lange">
             <Select value={f.duration} onChange={(v) => setF({ ...f, duration: v })} options={[['once', 'Nur die erste Zahlung'], ['repeating', 'Mehrere Monate'], ['forever', 'Für immer']]} />
           </Field>
-          {f.duration === 'repeating' && <NumberField label="Monate" min={1} max={36} value={Number(f.months)} onChange={(v) => setF({ ...f, months: String(v ?? 3) })} />}
+          {f.duration === 'repeating' && <NumberField label="months" min={1} max={36} value={Number(f.months)} onChange={(v) => setF({ ...f, months: String(v ?? 3) })} />}
         </div>
         <div className="cma-two">
           <NumberField label="Höchstens so oft nutzbar" min={1} value={f.max_uses === '' ? null : Number(f.max_uses)} onChange={(v) => setF({ ...f, max_uses: v ?? '' })} />
@@ -641,7 +641,7 @@ function Coupons({ group, data }: { group: any; data: any }) {
               <li key={c.id}>
                 <div className="grow">
                   <div>
-                    <strong className="cma-mono">{c.code}</strong> {!c.active && <Badge>Aus</Badge>}
+                    <strong className="cma-mono">{c.code}</strong> {!c.active && <Badge>Off</Badge>}
                   </div>
                   <div className="muted small">
                     {c.text} · {c.uses}
@@ -649,9 +649,9 @@ function Coupons({ group, data }: { group: any; data: any }) {
                   </div>
                 </div>
                 <button className="btn small secondary" onClick={() => run(() => api.patch(`/api/community/coupons/${c.id}`, { active: !c.active }), c.active ? 'Ausgeschaltet' : 'Eingeschaltet', () => void list.reload())}>
-                  {c.active ? 'Ausschalten' : 'Einschalten'}
+                  {c.active ? "Turn off" : 'Einschalten'}
                 </button>
-                <button className="btn small ghost" aria-label="Code löschen" onClick={async () => (await confirmAsk(`Code ${c.code} löschen?`)) && run(() => api.del(`/api/community/coupons/${c.id}`), 'Gelöscht', () => void list.reload())}>
+                <button className="btn small ghost" aria-label="Code löschen" onClick={async () => (await confirmAsk(`Code ${c.code} löschen?`)) && run(() => api.del(`/api/community/coupons/${c.id}`), "Deleted", () => void list.reload())}>
                   ✕
                 </button>
               </li>

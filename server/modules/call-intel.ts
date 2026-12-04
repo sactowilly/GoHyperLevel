@@ -114,12 +114,12 @@ const JSON_COLS = ['utterances', 'action_items', 'topics', 'objections', 'sentim
 const TRIGGERS: TriggerMeta[] = [
   {
     type: 'call.analyzed',
-    label: 'Gespräch ausgewertet',
+    label: "Call analysed",
     category: 'messages',
     summary: 'Ein aufgezeichnetes Gespräch wurde transkribiert und ausgewertet (Zusammenfassung, Aufgaben, Stimmung).',
     doc: 'Startet, wenn die Gesprächs-Intelligenz ein Gespräch fertig ausgewertet hat. {{event.summary}} ist die Zusammenfassung, {{event.next_step}} der nächste Schritt, {{event.sentiment}} die Stimmung (positiv, neutral, negativ, gemischt), {{event.action_items}} die Liste der Aufgaben. Typisch: bei negativer Stimmung die Führungskraft informieren, bei „Preis“ als Thema eine Aufgabe anlegen.',
     fields: [{ key: 'sentiment', label: 'Stimmung', type: 'select', options: [['', 'Jede'], ['positiv', 'Positiv'], ['neutral', 'Neutral'], ['negativ', 'Negativ'], ['gemischt', 'Gemischt']] }],
-    sample: { summary: 'Kundin möchte ein Angebot für 20 Lizenzen.', next_step: 'Angebot bis Freitag senden', sentiment: 'positiv', topics: ['Angebot', 'Preis'], source: 'call' },
+    sample: { summary: 'Kundin möchte ein Angebot für 20 Lizenzen.', next_step: 'Angebot bis Freitag senden', sentiment: 'positiv', topics: ["Quote", "Price"], source: 'call' },
     keywords: 'gespräch analyse transkript zusammenfassung stimmung aufgaben anruf meeting',
   },
 ];
@@ -206,18 +206,18 @@ export const callIntelModule: Module = {
       if (b.retention_days !== undefined) s.retention_days = Math.min(Math.max(Math.round(num(b.retention_days, 0)), 0), 3650);
       if (b.language !== undefined) {
         const l = String(b.language).trim().toLowerCase();
-        if (!/^[a-z]{2}(-[a-z]{2})?$/.test(l)) throw bad('Sprache als Kürzel (z. B. de oder en)');
+        if (!/^[a-z]{2}(-[a-z]{2})?$/.test(l)) throw bad("Language as a code (e.g. de or en)");
         s.language = l;
       }
-      if (b.stt_connection_id !== undefined) s.stt_connection_id = str(b.stt_connection_id, 'Transkriptions-Verbindung', { max: 64 });
-      if (b.glossary !== undefined) s.glossary = str(b.glossary, 'Begriffe', { max: 500 });
+      if (b.stt_connection_id !== undefined) s.stt_connection_id = str(b.stt_connection_id, "Transcription connection", { max: 64 });
+      if (b.glossary !== undefined) s.glossary = str(b.glossary, "Terms", { max: 500 });
       if (b.fillers !== undefined) {
-        if (!Array.isArray(b.fillers)) throw bad('Füllwörter als Liste');
+        if (!Array.isArray(b.fillers)) throw bad("Filler words as a list");
         s.fillers = [...new Set(b.fillers.map((f: unknown) => String(f).trim().toLowerCase().slice(0, 40)).filter(Boolean))].slice(0, 50) as string[];
       }
       if (b.default_scorecard_id !== undefined) {
         const sid = str(b.default_scorecard_id, 'Scorecard', { max: 64 });
-        if (sid && !db.get('SELECT 1 FROM call_scorecards WHERE id = ? AND location_id = ?', sid, locationId)) throw bad('Scorecard nicht gefunden');
+        if (sid && !db.get('SELECT 1 FROM call_scorecards WHERE id = ? AND location_id = ?', sid, locationId)) throw bad("Scorecard not found");
         s.default_scorecard_id = sid;
       }
       return s;
@@ -304,16 +304,16 @@ export const callIntelModule: Module = {
 
     async function recordingOf(locationId: string, call: Record<string, any>): Promise<Buffer> {
       const cfg = telephonyConfig(app, locationId);
-      if (!call.recording_sid || !cfg.accountSid || !cfg.token) throw new HttpError(409, 'Zu diesem Anruf gibt es keine abrufbare Aufnahme');
+      if (!call.recording_sid || !cfg.accountSid || !cfg.token) throw new HttpError(409, "There is no retrievable recording for this call");
       const fetcher: typeof fetch = app.services.twilioFetch ?? fetch;
       const stereo = Number(call.recording_channels) >= 2;
       const r = await fetcher(`https://api.twilio.com/2010-04-01/Accounts/${cfg.accountSid}/Recordings/${call.recording_sid}.${stereo ? 'wav?RequestedChannels=2' : 'mp3'}`, {
         headers: { authorization: `Basic ${Buffer.from(`${cfg.accountSid}:${cfg.token}`).toString('base64')}` },
         signal: AbortSignal.timeout(60_000),
       });
-      if (!r.ok) throw new HttpError(502, `Aufnahme bei Twilio nicht abrufbar (HTTP ${r.status})`);
+      if (!r.ok) throw new HttpError(502, `Recording cannot be retrieved from Twilio (HTTP ${r.status})`);
       const buf = Buffer.from(await r.arrayBuffer());
-      if (!buf.length) throw new HttpError(502, 'Die Aufnahme ist leer');
+      if (!buf.length) throw new HttpError(502, "The recording is empty");
       return buf;
     }
 
@@ -345,12 +345,12 @@ export const callIntelModule: Module = {
           texts.push(parts.join(' ').trim());
         }
         const utterances: { speaker: string; text: string }[] = roles.map((role, i) => ({ speaker: role as string, text: texts[i] })).filter((u) => u.text);
-        const label = (sp: string) => (sp === 'customer' ? 'Kunde' : 'Mitarbeiter');
+        const label = (sp: string) => (sp === 'customer' ? "Customer" : 'Mitarbeiter');
         const talk = talkStats(wav.pcm, wav.rate);
         const ordered = ['customer', 'agent'].flatMap((sp) => utterances.filter((u) => u.speaker === sp));
         return { text: ordered.map((u) => `${label(u.speaker)}: ${u.text}`).join('\n'), utterances, separated: true, talk, roles, provider, seconds: Math.round(talk.total_ms / 1000) };
       }
-      if (audio.length > MAX_STT_BYTES) throw new HttpError(413, `Die Aufnahme ist größer als ${Math.round(MAX_STT_BYTES / 1024 / 1024)} MB – bitte in kleinere Teile aufteilen oder als WAV hochladen`);
+      if (audio.length > MAX_STT_BYTES) throw new HttpError(413, `The recording is larger than ${Math.round(MAX_STT_BYTES / 1024 / 1024)} MB; please split it into smaller parts or upload it as WAV`);
       const t = await transcribe(app, { ...common, audio, hint: sniff(audio, 'audio/') });
       return { text: t.text, utterances: [], separated: false, talk: null, roles: null, provider: t.provider, seconds: 0 };
     }
@@ -399,7 +399,7 @@ export const callIntelModule: Module = {
     async function analyse(r: IntelRow, s: IntelSettings, transcript: string, separated: boolean): Promise<{ analysis: Analysis | null; error: string }> {
       if (!s.ai) return { analysis: null, error: '' };
       const problem = aiProblem(r.location_id);
-      if (problem || !app.services.aiRun) return { analysis: null, error: problem || 'KI-Assistent fehlt' };
+      if (problem || !app.services.aiRun) return { analysis: null, error: problem || "AI assistant is missing" };
       const loc = app.location(r.location_id)!;
       const contact = r.contact_id ? getContact(app, r.location_id, r.contact_id) : undefined;
       try {
@@ -412,7 +412,7 @@ export const callIntelModule: Module = {
           contactId: r.contact_id,
         });
         const parsed = parseAnalysis(res.text);
-        return parsed.ok ? { analysis: parsed.value, error: '' } : { analysis: null, error: `Ungültige KI-Antwort: ${parsed.error}` };
+        return parsed.ok ? { analysis: parsed.value, error: '' } : { analysis: null, error: `Invalid AI answer: ${parsed.error}` };
       } catch (e) {
         return { analysis: null, error: (e as Error).message };
       }
@@ -422,7 +422,7 @@ export const callIntelModule: Module = {
     function effects(r: IntelRow, s: IntelSettings) {
       const fresh = row(r.location_id, r.id)!;
       const loc = app.location(r.location_id)!;
-      if (fresh.contact_id && s.timeline && fresh.summary) logActivity(app, r.location_id, fresh.contact_id, 'call.summary', `Gesprächsauswertung: ${fresh.title || 'Gespräch'} – ${fresh.summary.slice(0, 220)}`, { intelId: fresh.id, callId: fresh.call_id, sentiment: fresh.sentiment?.overall ?? '' });
+      if (fresh.contact_id && s.timeline && fresh.summary) logActivity(app, r.location_id, fresh.contact_id, 'call.summary', `Gesprächsauswertung: ${fresh.title || "Conversation"} – ${fresh.summary.slice(0, 220)}`, { intelId: fresh.id, callId: fresh.call_id, sentiment: fresh.sentiment?.overall ?? '' });
       if (s.auto_tasks) fresh.action_items.forEach((a, i) => a.owner === 'agent' && makeTask(fresh, i, loc.timezone));
       // The call log and the conversation show the summary where nothing else was transcribed.
       if (fresh.call_id && fresh.summary) {
@@ -453,7 +453,7 @@ export const callIntelModule: Module = {
         location_id: r.location_id,
         contact_id: r.contact_id,
         title: item.title.slice(0, 200),
-        description: `Aus der Gesprächsauswertung „${r.title || 'Gespräch'}“.${r.next_step ? `\nNächster Schritt: ${r.next_step}` : ''}`.slice(0, 4000),
+        description: `Aus der Gesprächsauswertung „${r.title || "Conversation"}“.${r.next_step ? `\nNächster Schritt: ${r.next_step}` : ''}`.slice(0, 4000),
         due_at: item.due ? zonedToUtc(item.due, '09:00', tz).toISOString() : now(),
         assigned_to: r.user_id,
         done: 0,
@@ -481,16 +481,16 @@ export const callIntelModule: Module = {
           let direction = 'in';
           if (r.source === 'call') {
             const call = db.get<any>('SELECT * FROM calls WHERE id = ?', r.call_id ?? '');
-            if (!call) throw new HttpError(404, 'Der Anruf existiert nicht mehr');
+            if (!call) throw new HttpError(404, "The call no longer exists");
             direction = call.direction;
             audio = await recordingOf(r.location_id, call);
           } else {
             const path = join(callIntelDir(app), r.audio_file);
-            if (!r.audio_file || !existsSync(path)) throw new HttpError(404, 'Die hochgeladene Aufnahme fehlt auf dem Server');
+            if (!r.audio_file || !existsSync(path)) throw new HttpError(404, "The uploaded recording is missing on the server");
             audio = readFileSync(path);
           }
           heard = await hear(r.location_id, r, audio, direction, s);
-          if (!heard.text.trim()) throw new HttpError(422, 'In der Aufnahme wurde keine Sprache erkannt');
+          if (!heard.text.trim()) throw new HttpError(422, "No speech was recognised in the recording");
           text = heard.text;
           utterances = heard.utterances;
           separated = heard.separated;
@@ -504,7 +504,7 @@ export const callIntelModule: Module = {
         const local = sentimentOf(separated && customerText ? customerText : text);
         setRow(r.id, {
           status: 'done',
-          title: r.title || analysis?.title || (r.source === 'call' ? 'Telefonat' : 'Gespräch'),
+          title: r.title || analysis?.title || (r.source === 'call' ? 'Telefonat' : "Conversation"),
           summary: analysis?.summary ?? '',
           next_step: analysis?.next_step ?? '',
           action_items: analysis?.action_items ?? [],
@@ -608,7 +608,7 @@ export const callIntelModule: Module = {
         avg_sentiment: avg(rows.map((r) => r.sentiment?.score ?? 0)),
         sentiment: sent,
         topics: [...topics].sort((a, b) => b[1] - a[1]).slice(0, 12).map(([topic, n]) => ({ topic, n })),
-        agents: [...agents].map(([uid, a]) => ({ user_id: uid || null, name: uid ? userName(uid) : '(unbekannt)', calls: a.n, avg_agent_talk_pct: avg(a.talk), avg_fillers_per_100: avg(a.fillers), avg_score: avg(a.score), avg_sentiment: avg(a.sentiment) })).sort((a, b) => b.calls - a.calls),
+        agents: [...agents].map(([uid, a]) => ({ user_id: uid || null, name: uid ? userName(uid) : "(unknown)", calls: a.n, avg_agent_talk_pct: avg(a.talk), avg_fillers_per_100: avg(a.fillers), avg_score: avg(a.score), avg_sentiment: avg(a.sentiment) })).sort((a, b) => b.calls - a.calls),
       };
     });
 
@@ -630,14 +630,14 @@ export const callIntelModule: Module = {
       const key = ctx.user?.id ?? ctx.ip;
       const t0 = Date.now();
       const list = (hits.get(key) ?? []).filter((x) => t0 - x < 60_000);
-      if (list.length >= 12) throw new HttpError(429, 'Zu viele Uploads – bitte eine Minute warten');
+      if (list.length >= 12) throw new HttpError(429, "Too many uploads; please wait a minute");
       list.push(t0);
       hits.set(key, list);
     };
     const contactOf = (ctx: Ctx, key: unknown) => {
       const cid = String(key ?? '').trim();
       if (!cid) return null;
-      if (!getContact(app, ctx.locationId, cid)) throw bad('Kontakt nicht gefunden');
+      if (!getContact(app, ctx.locationId, cid)) throw bad("Contact not found");
       return cid;
     };
     const consentGiven = (v: unknown) => v === true || v === '1' || v === 'true';
@@ -646,11 +646,11 @@ export const callIntelModule: Module = {
     router.post('/api/call-intel/upload', 'location', (ctx) => {
       throttle(ctx);
       const audio = ctx.rawBuffer;
-      if (!audio?.length) throw bad('Aufnahme fehlt');
-      if (!consentGiven(ctx.query.get('consent'))) throw bad('Bitte bestätigen, dass alle Beteiligten der Aufzeichnung zugestimmt haben (§ 201 StGB, DSGVO)');
-      if (audio.length > MAX_STT_BYTES) throw new HttpError(413, `Aufnahme ist zu groß (höchstens ${Math.round(MAX_STT_BYTES / 1024 / 1024)} MB)`);
+      if (!audio?.length) throw bad("Recording is missing");
+      if (!consentGiven(ctx.query.get('consent'))) throw bad("Please confirm that everyone involved agreed to the recording (§ 201 German Criminal Code, GDPR)");
+      if (audio.length > MAX_STT_BYTES) throw new HttpError(413, `Recording is too large (at most ${Math.round(MAX_STT_BYTES / 1024 / 1024)} MB)`);
       const mime = sniff(audio, 'audio/');
-      if (!mime.startsWith('audio/')) throw bad('Das ist keine Audioaufnahme (erlaubt: MP3, WAV, M4A, WebM, Ogg, FLAC)');
+      if (!mime.startsWith('audio/')) throw bad("This is not an audio recording (allowed: MP3, WAV, M4A, WebM, Ogg, FLAC)");
       const ext = { 'audio/webm': 'webm', 'audio/ogg': 'ogg', 'audio/mpeg': 'mp3', 'audio/wav': 'wav', 'audio/mp4': 'm4a', 'audio/flac': 'flac', 'audio/aac': 'aac' }[mime] ?? 'bin';
       mkdirSync(callIntelDir(app), { recursive: true });
       const file = `${id(24)}.${ext}`;
@@ -659,7 +659,7 @@ export const callIntelModule: Module = {
       const rid = enqueue({
         location_id: ctx.locationId,
         source: 'upload',
-        title: str(ctx.query.get('title'), 'Titel', { max: 120 }),
+        title: str(ctx.query.get('title'), "Title", { max: 120 }),
         contact_id: contactOf(ctx, ctx.query.get('contact_id')),
         user_id: ctx.user?.id ?? null,
         audio_file: file,
@@ -674,17 +674,17 @@ export const callIntelModule: Module = {
     router.post('/api/call-intel/text', 'location', (ctx) => {
       throttle(ctx);
       const b = ctx.body ?? {};
-      const transcript = str(b.transcript, 'Transkript', { required: true, max: 200_000 });
-      if (wordCount(transcript) < 20) throw bad('Das Transkript ist zu kurz für eine Auswertung (mindestens 20 Wörter)');
-      const rid = enqueue({ location_id: ctx.locationId, source: 'text', title: str(b.title, 'Titel', { max: 120 }), contact_id: contactOf(ctx, b.contact_id), user_id: ctx.user?.id ?? null, transcript, language: String(b.language ?? '').toLowerCase().slice(0, 5) || settingsOf(ctx.locationId).language });
+      const transcript = str(b.transcript, "Transcript", { required: true, max: 200_000 });
+      if (wordCount(transcript) < 20) throw bad("The transcript is too short for an analysis (at least 20 words)");
+      const rid = enqueue({ location_id: ctx.locationId, source: 'text', title: str(b.title, "Title", { max: 120 }), contact_id: contactOf(ctx, b.contact_id), user_id: ctx.user?.id ?? null, transcript, language: String(b.language ?? '').toLowerCase().slice(0, 5) || settingsOf(ctx.locationId).language });
       return out(row(ctx.locationId, rid)!);
     });
 
     /** Analyse a recorded call on demand (also when the automatic analysis is off). */
     router.post('/api/call-intel/calls/:callId/analyze', 'location', (ctx) => {
       const call = db.get<any>('SELECT * FROM calls WHERE id = ? AND location_id = ?', ctx.params.callId, ctx.locationId);
-      if (!call) throw notFound('Anruf nicht gefunden');
-      if (!call.recording_sid) throw bad('Zu diesem Anruf gibt es keine Aufnahme');
+      if (!call) throw notFound("Call not found");
+      if (!call.recording_sid) throw bad("There is no recording for this call");
       const existing = db.get<{ id: string; status: string }>('SELECT id, status FROM call_intel WHERE call_id = ?', call.id);
       if (existing && existing.status !== 'failed') return out(row(ctx.locationId, existing.id)!);
       if (existing) db.run('DELETE FROM call_intel WHERE id = ?', existing.id);
@@ -694,14 +694,14 @@ export const callIntelModule: Module = {
 
     router.get('/api/call-intel/:id', 'location', (ctx) => {
       const r = row(ctx.locationId, ctx.params.id);
-      if (!r) throw notFound('Auswertung nicht gefunden');
+      if (!r) throw notFound("Analysis not found");
       return out(r, true);
     });
     router.patch('/api/call-intel/:id', 'location', (ctx) => {
       const r = row(ctx.locationId, ctx.params.id);
-      if (!r) throw notFound('Auswertung nicht gefunden');
+      if (!r) throw notFound("Analysis not found");
       const patch: Record<string, unknown> = {};
-      if (ctx.body?.title !== undefined) patch.title = str(ctx.body.title, 'Titel', { max: 120 });
+      if (ctx.body?.title !== undefined) patch.title = str(ctx.body.title, "Title", { max: 120 });
       if (ctx.body?.contact_id !== undefined) patch.contact_id = contactOf(ctx, ctx.body.contact_id);
       db.update('call_intel', r.id, patch);
       return out(row(ctx.locationId, r.id)!, true);
@@ -709,9 +709,9 @@ export const callIntelModule: Module = {
     /** Runs the analysis again: after a failed run, with another provider or after the AI assistant was set up. */
     router.post('/api/call-intel/:id/retry', 'location', (ctx) => {
       const r = row(ctx.locationId, ctx.params.id);
-      if (!r) throw notFound('Auswertung nicht gefunden');
-      if (['queued', 'transcribing', 'analyzing'].includes(r.status)) throw bad('Die Auswertung läuft noch');
-      if (r.source === 'upload' && !r.audio_file && !r.transcript) throw bad('Die Aufnahme wurde nach der Auswertung gelöscht – bitte neu hochladen');
+      if (!r) throw notFound("Analysis not found");
+      if (['queued', 'transcribing', 'analyzing'].includes(r.status)) throw bad("The analysis is still running");
+      if (r.source === 'upload' && !r.audio_file && !r.transcript) throw bad("The recording was deleted after the analysis; please upload it again");
       // With a transcript at hand only the analysis is repeated.
       setRow(r.id, { status: 'queued', error: '', ai_error: '', ...(r.transcript && r.source !== 'call' ? {} : { transcript: '', utterances: [] }) });
       kick(r.id);
@@ -719,7 +719,7 @@ export const callIntelModule: Module = {
     });
     router.delete('/api/call-intel/:id', 'location', (ctx) => {
       const r = row(ctx.locationId, ctx.params.id);
-      if (!r) throw notFound('Auswertung nicht gefunden');
+      if (!r) throw notFound("Analysis not found");
       if (r.audio_file) rmSync(join(callIntelDir(app), r.audio_file), { force: true });
       db.run('DELETE FROM call_intel WHERE id = ?', r.id);
       return { ok: true };
@@ -727,17 +727,17 @@ export const callIntelModule: Module = {
 
     router.post('/api/call-intel/:id/action-items/:n/task', 'location', (ctx) => {
       const r = row(ctx.locationId, ctx.params.id);
-      if (!r) throw notFound('Auswertung nicht gefunden');
+      if (!r) throw notFound("Analysis not found");
       const i = Math.round(num(ctx.params.n, -1));
-      if (!r.action_items[i]) throw notFound('Aufgabe nicht gefunden');
+      if (!r.action_items[i]) throw notFound("Task not found");
       const taskId = makeTask(r, i, app.location(ctx.locationId)!.timezone);
       return { ok: true, task_id: taskId, items: row(ctx.locationId, r.id)!.action_items };
     });
     router.patch('/api/call-intel/:id/action-items/:n', 'location', (ctx) => {
       const r = row(ctx.locationId, ctx.params.id);
-      if (!r) throw notFound('Auswertung nicht gefunden');
+      if (!r) throw notFound("Analysis not found");
       const i = Math.round(num(ctx.params.n, -1));
-      if (!r.action_items[i]) throw notFound('Aufgabe nicht gefunden');
+      if (!r.action_items[i]) throw notFound("Task not found");
       setRow(r.id, { action_items: r.action_items.map((a, k) => (k === i ? { ...a, done: !!ctx.body?.done } : a)) });
       return { items: row(ctx.locationId, r.id)!.action_items };
     });

@@ -105,7 +105,7 @@ describe('diagnostics, fingerprints and limits (pure)', () => {
 
   it('accepts only small PNG/JPEG/WebP screenshots whose bytes match', () => {
     expect(parseScreenshot(PNG).mime).toBe('image/png');
-    expect(() => parseScreenshot('data:image/svg+xml;base64,PHN2Zz4=')).toThrow(/PNG, JPG oder WebP/);
+    expect(() => parseScreenshot('data:image/svg+xml;base64,PHN2Zz4=')).toThrow(/PNG, JPG or WebP/i);
     expect(() => parseScreenshot(`data:image/png;base64,${Buffer.from('<html><script>alert(1)</script></html>').toString('base64')}`)).toThrow(/passt nicht/);
     const big = `data:image/jpeg;base64,${Buffer.concat([Buffer.from([0xff, 0xd8, 0xff]), Buffer.alloc(3 * 1024 * 1024 + 10)]).toString('base64')}`;
     expect(() => parseScreenshot(big)).toThrow(/größer als 3 MB/);
@@ -236,7 +236,7 @@ describe('reporting a bug', () => {
     expect((await t.api.post('/api/feedback/reports', { category: 'bug', what: '' })).status).toBe(400);
     const svg = await t.api.post('/api/feedback/reports', { category: 'bug', what: 'Bild', screenshot: 'data:image/svg+xml;base64,PHN2Zz4=' });
     expect(svg.status).toBe(400);
-    expect(svg.data.error).toContain('PNG, JPG oder WebP');
+    expect(svg.data.error).toContain("PNG, JPG or WebP");
   });
 });
 

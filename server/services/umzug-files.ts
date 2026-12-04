@@ -74,7 +74,7 @@ export function parseDelimited(input: string): string[][] {
       push();
       if (row.some((f) => f !== '')) rows.push(row);
       row = [];
-      if (rows.length > MAX_ROWS) throw new Error(`Mehr als ${MAX_ROWS.toLocaleString('de-DE')} Zeilen – bitte die Datei teilen`);
+      if (rows.length > MAX_ROWS) throw new Error(`More than ${MAX_ROWS.toLocaleString('de-DE')} rows; please split the file`);
     } else field += ch;
   }
   push();
@@ -100,7 +100,7 @@ function jsonTable(name: string, text: string): Table {
   try {
     doc = JSON.parse(text.replace(/^﻿/, ''));
   } catch {
-    throw new Error(`„${name}“ ist kein gültiges JSON`);
+    throw new Error(`“${name}” is not valid JSON`);
   }
   const list: any[] = Array.isArray(doc) ? doc : (Object.values(doc ?? {}).find((v) => Array.isArray(v)) as any[]) ?? [];
   const objs = list.filter((x) => x && typeof x === 'object' && !Array.isArray(x)).slice(0, MAX_ROWS);
@@ -120,18 +120,18 @@ export function decodeText(buf: Buffer): string {
 export function parseUpload(name: string, buf: Buffer, depth = 0): Table[] {
   const lower = name.toLowerCase();
   if (looksLikeZip(buf) || lower.endsWith('.zip')) {
-    if (depth > 0) throw new Error('Verschachtelte ZIP-Archive werden nicht unterstützt');
+    if (depth > 0) throw new Error("Nested ZIP archives are not supported");
     const tables = readZip(buf).flatMap((e) => (/\.(csv|tsv|txt|json|html?)$/i.test(e.name) ? parseUpload(e.name, e.data, depth + 1) : []));
-    if (!tables.length) throw new Error('Im Archiv liegt keine CSV-, JSON- oder HTML-Datei');
+    if (!tables.length) throw new Error("There is no CSV, JSON or HTML file in the archive");
     return tables;
   }
-  if (/\.xlsx?$/i.test(lower)) throw new Error('Excel-Dateien kann ich nicht lesen – bitte in Excel „Speichern unter → CSV UTF-8“ wählen');
+  if (/\.xlsx?$/i.test(lower)) throw new Error("Excel files cannot be read; please choose “Save as → CSV UTF-8” in Excel");
   if (/\.html?$/i.test(lower)) return [{ name, header: ['name', 'html'], rows: [[name.replace(/\.[^.]+$/, ''), decodeText(buf)]] }];
   const text = decodeText(buf);
   if (lower.endsWith('.json') || /^\s*[[{]/.test(text.slice(0, 50))) return [jsonTable(name, text)];
-  if (text.includes('\u0000')) throw new Error('Das sieht nach einer Binärdatei aus – erwartet wird CSV, JSON, HTML oder ZIP');
+  if (text.includes('\u0000')) throw new Error("This looks like a binary file; CSV, JSON, HTML or ZIP is expected");
   const rows = parseDelimited(text);
-  if (rows.length < 1) throw new Error(`„${name}“ ist leer`);
+  if (rows.length < 1) throw new Error(`“${name}” is empty`);
   const header = rows[0].map((h) => h.trim());
   return [{ name, header, rows: rows.slice(1).filter((r) => r.some((c) => c.trim() !== '')) }];
 }
@@ -230,7 +230,7 @@ export function contactCols(header: string[], rows: string[][]): ContactCols {
   const refs: string[] = [];
   const seen = new Map<string, number>();
   for (const h of header) {
-    const base = h || 'Spalte';
+    const base = h || "Column";
     const n = (seen.get(base) ?? 0) + 1;
     seen.set(base, n);
     refs.push(n > 1 ? `${base} #${n}` : base);
@@ -363,7 +363,7 @@ export function dealRecords(tables: Table[]): { pipelines: RPipeline[]; deals: R
       const pExt = slugify(pName);
       const p = pipes.get(pExt) ?? { kind: 'pipeline' as const, ext: pExt, name: pName, stages: [] };
       pipes.set(pExt, p);
-      const sName = get(c.stage) || 'Neu';
+      const sName = get(c.stage) || "New";
       const sExt = slugify(sName);
       if (!p.stages.some((s) => s.ext === sExt)) p.stages.push({ ext: sExt, name: sName });
       const st = get(c.status).toLowerCase();
@@ -457,7 +457,7 @@ export function templateRecords(tables: Table[]): RTemplate[] {
     for (const row of t.rows) {
       const html = cleanHtml(row[hi] ?? '');
       const subject = /<title[^>]*>([\s\S]*?)<\/title>/i.exec(html)?.[1];
-      out.push({ kind: 'template', ext: slugify(row[ni] || 'vorlage'), name: row[ni] || 'Vorlage', subject: subject ? stripHtml(subject).slice(0, 300) : undefined, html });
+      out.push({ kind: 'template', ext: slugify(row[ni] || 'vorlage'), name: row[ni] || "Template", subject: subject ? stripHtml(subject).slice(0, 300) : undefined, html });
     }
   }
   return out;
@@ -471,7 +471,7 @@ const tablesOf = (files: LoadedFile[], kind: FileKind) => files.filter((f) => f.
 export function fileCounts(files: LoadedFile[]): CountRow[] {
   const out: CountRow[] = [];
   const contacts = tablesOf(files, 'contacts');
-  if (contacts.length) out.push({ part: 'contacts', key: 'contacts', label: 'Kontakte', total: contacts.reduce((n, t) => n + t.rows.length, 0) });
+  if (contacts.length) out.push({ part: 'contacts', key: 'contacts', label: "Contacts", total: contacts.reduce((n, t) => n + t.rows.length, 0) });
   const deals = tablesOf(files, 'deals');
   if (deals.length) {
     const { pipelines, deals: d } = dealRecords(deals);
@@ -480,7 +480,7 @@ export function fileCounts(files: LoadedFile[]): CountRow[] {
   const courses = tablesOf(files, 'courses');
   if (courses.length) {
     const cs = courseRecords(courses);
-    out.push({ part: 'courses', key: 'courses', label: 'Kurse', total: cs.length }, { part: 'courses', key: 'lessons', label: 'Lektionen', total: cs.reduce((n, c) => n + c.modules.reduce((m, x) => m + x.lessons.length, 0), 0) });
+    out.push({ part: 'courses', key: 'courses', label: "Courses", total: cs.length }, { part: 'courses', key: 'lessons', label: "Lessons", total: cs.reduce((n, c) => n + c.modules.reduce((m, x) => m + x.lessons.length, 0), 0) });
   }
   const students = tablesOf(files, 'students');
   if (students.length) out.push({ part: 'students', key: 'students', label: 'Zugänge', total: studentRecords(students).length });
@@ -500,7 +500,7 @@ export function fileSteps(source: SourceKey, files: LoadedFile[], parts: PartKey
   if (parts.includes('contacts') && contactTables.length) {
     steps.push({
       id: 'contacts',
-      label: 'Kontakte',
+      label: "Contacts",
       part: 'contacts',
       async *run(ctx) {
         const all = contactTables.flatMap((t) => {

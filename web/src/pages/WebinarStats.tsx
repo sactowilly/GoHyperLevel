@@ -63,8 +63,8 @@ export function StatsTab({ form, w }: TabProps) {
         <Stat label="Teilgenommen" value={totals.attended} sub={`Show-up-Rate ${percent(totals.show_up_rate)}`} />
         <Stat label="Ø Sehdauer" value={fmtDuration(totals.avg_watch_s)} sub={`${totals.avg_watch_pct} % des Videos`} />
         <Stat label="Klicks aufs Angebot" value={totals.cta_clicks} sub={`${totals.cta_unique} Personen`} />
-        <Stat label="Käufe" value={totals.purchases} sub={`Abschlussquote ${percent(totals.conversion_rate)}`} />
-        <Stat label="Umsatz" value={euros(totals.revenue_cents)} />
+        <Stat label="Purchases" value={totals.purchases} sub={`Abschlussquote ${percent(totals.conversion_rate)}`} />
+        <Stat label="Revenue" value={euros(totals.revenue_cents)} />
         <Stat label="Aufzeichnung" value={totals.replay_views} sub="Aufrufe" />
         <Stat label="Fragen" value={totals.questions} />
       </SortableGrid>
@@ -75,7 +75,7 @@ export function StatsTab({ form, w }: TabProps) {
         {totals.attended ? <DropoffChart points={s.dropoff} duration={form.duration_s || w.duration_s} /> : <p className="muted">Noch niemand war im Raum.</p>}
       </div>
 
-      <h3>Termine</h3>
+      <h3>Appointments</h3>
       {s.sessions.length ? (
         <div className="table-wrap" style={{ marginBottom: 14 }}>
           <table className="t">
@@ -86,9 +86,9 @@ export function StatsTab({ form, w }: TabProps) {
                 <th className="num">Teilgenommen</th>
                 <th className="num">Show-up</th>
                 <th className="num">Ø Sehdauer</th>
-                <th className="num">Klicks</th>
-                <th className="num">Käufe</th>
-                <th className="num">Umsatz</th>
+                <th className="num">Clicks</th>
+                <th className="num">Purchases</th>
+                <th className="num">Revenue</th>
               </tr>
             </thead>
             <tbody>
@@ -118,7 +118,7 @@ export function StatsTab({ form, w }: TabProps) {
 
       {s.polls.length > 0 && (
         <div className="card" style={{ marginBottom: 14 }}>
-          <h3>Umfragen</h3>
+          <h3>Surveys</h3>
           {s.polls.map((p: any) => (
             <div key={p.id} className="wb-pollres">
               <b>{p.question}</b> <span className="muted small">{p.total} Antworten</span>
@@ -138,7 +138,7 @@ export function StatsTab({ form, w }: TabProps) {
       <h3>Angemeldete</h3>
       <div className="actions" style={{ marginBottom: 10 }}>
         <Select value={session} onChange={setSession} placeholder="Alle Termine" options={sessionOptions} />
-        <Select value={filter} onChange={setFilter} placeholder="Alle" options={[['yes', 'Nur Teilnehmende'], ['no', 'Nur Nicht-Erschienene']]} />
+        <Select value={filter} onChange={setFilter} placeholder="All" options={[['yes', 'Nur Teilnehmende'], ['no', 'Nur Nicht-Erschienene']]} />
         <span className="muted small">{regs.data ? `${regs.data.total} Einträge` : ''}</span>
       </div>
       {regs.data?.registrations.length ? (
@@ -146,11 +146,11 @@ export function StatsTab({ form, w }: TabProps) {
           <table className="t">
             <thead>
               <tr>
-                <th>Kontakt</th>
+                <th>Contact</th>
                 <th>Termin</th>
                 <th>Status</th>
-                <th className="num">Gesehen</th>
-                <th>Angebot</th>
+                <th className="num">Seen</th>
+                <th>Quote</th>
                 <th>Aufzeichnung</th>
               </tr>
             </thead>
@@ -162,7 +162,7 @@ export function StatsTab({ form, w }: TabProps) {
                     <div className="muted small">{r.email}</div>
                   </td>
                   <td>{r.session_kind === 'ondemand' ? `Sofort, ${dt(r.session_start)}` : fmtSession(r.session_start, tz)}</td>
-                  <td>{r.status === 'cancelled' ? <Badge tone="red">abgesagt</Badge> : r.attended ? <Badge tone="green">dabei</Badge> : new Date(r.session_start) > new Date() ? <Badge>angemeldet</Badge> : <Badge tone="yellow">nicht erschienen</Badge>}</td>
+                  <td>{r.status === 'cancelled' ? <Badge tone="red">cancelled</Badge> : r.attended ? <Badge tone="green">dabei</Badge> : new Date(r.session_start) > new Date() ? <Badge>angemeldet</Badge> : <Badge tone="yellow">no-show</Badge>}</td>
                   <td className="num">{r.attended ? `${r.watch_pct} % (${fmtDuration(r.watched_s)})` : '–'}</td>
                   <td>{r.purchased ? <Badge tone="green">gekauft {euros(r.purchase_cents)}</Badge> : r.cta_clicked ? <Badge tone="blue">angeklickt</Badge> : '–'}</td>
                   <td>{r.replay_watched ? '✓' : '–'}</td>

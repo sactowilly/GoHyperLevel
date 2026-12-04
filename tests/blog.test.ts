@@ -69,7 +69,7 @@ describe('blog status', () => {
     expect(resolveStatus('published', null, at)).toMatchObject({ status: 'published', published_at: at.toISOString() });
     expect(resolveStatus('published', '2026-10-10T08:00:00Z', at)).toMatchObject({ status: 'scheduled', publish_at: '2026-10-10T08:00:00.000Z', published_at: null });
     expect(resolveStatus('scheduled', '2026-10-01T08:00:00Z', at)).toMatchObject({ status: 'published', published_at: '2026-10-01T08:00:00.000Z' });
-    expect(() => resolveStatus('scheduled', null, at)).toThrow(/datum/);
+    expect(() => resolveStatus('scheduled', null, at)).toThrow(/date/i);
     expect(() => resolveStatus('irgendwas', null, at)).toThrow();
   });
 });

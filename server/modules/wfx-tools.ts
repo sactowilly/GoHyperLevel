@@ -126,7 +126,7 @@ const TOOLS: Tool[] = [
   },
   {
     name: 'ghl_emit_event',
-    title: 'Eigenes Ereignis auslösen',
+    title: "Fire custom event",
     description: 'Löst ein eigenes Ereignis für einen Kontakt aus; Workflows mit dem Auslöser „Eigenes Ereignis“ (Name passend) starten. Kontakt per contact_id, email oder phone; mit create=true wird er bei Bedarf angelegt. data = beliebige Zusatzdaten ({{event.…}} im Workflow).',
     inputSchema: {
       type: 'object',
@@ -259,7 +259,7 @@ export const wfxToolsModule: Module = {
 
     // --- test run -----------------------------------------------------------------------------------
     const checkTrigger = (t: any) => {
-      if (!t || !triggerTypes().includes(t.type)) throw bad('Unbekannter Auslöser');
+      if (!t || !triggerTypes().includes(t.type)) throw bad("Unknown trigger");
       return { type: t.type as string, config: t.config ?? {} };
     };
     router.post('/api/workflows/:id/test-run', 'location', async (ctx) => {
@@ -272,9 +272,9 @@ export const wfxToolsModule: Module = {
       let contact: any;
       if (ctx.body?.contact_id) {
         contact = getContact(app, ctx.locationId, String(ctx.body.contact_id));
-        if (!contact) throw notFound('Kontakt nicht gefunden');
+        if (!contact) throw notFound("Contact not found");
       } else {
-        contact = { id: 'sample', location_id: ctx.locationId, first_name: 'Erika', last_name: 'Muster', email: 'erika.muster@example.com', phone: '+4915112345678', company: 'Muster GmbH', city: 'Köln', tags: ['lead'], custom: {}, dnd: 0, source: 'Testlauf', created_at: now(), updated_at: now(), ...(sample.contact ?? {}) };
+        contact = { id: 'sample', location_id: ctx.locationId, first_name: 'Erika', last_name: "Pattern", email: 'erika.muster@example.com', phone: '+4915112345678', company: 'Muster GmbH', city: 'Köln', tags: ['lead'], custom: {}, dnd: 0, source: 'Testlauf', created_at: now(), updated_at: now(), ...(sample.contact ?? {}) };
         contact.tags = Array.isArray(contact.tags) ? contact.tags : [];
         contact.custom = contact.custom && typeof contact.custom === 'object' ? contact.custom : {};
       }
@@ -337,7 +337,7 @@ export const wfxToolsModule: Module = {
     router.get('/api/workflows/:id/versions/:version', 'location', (ctx) => {
       const w = must(ctx.locationId, ctx.params.id);
       const v = parseJson(db.get<any>('SELECT * FROM workflow_versions WHERE workflow_id = ? AND version = ?', w.id, Number(ctx.params.version)), ['trigger', 'steps', 'settings']);
-      if (!v) throw notFound('Version nicht gefunden');
+      if (!v) throw notFound("Version not found");
       return { ...versionOut(v), workflow: { name: v.name, trigger: v.trigger, steps: v.steps, settings: v.settings } };
     });
     router.get('/api/workflows/:id/draft', 'location', (ctx) => {
@@ -372,8 +372,8 @@ export const wfxToolsModule: Module = {
     router.post('/api/workflows/:id/publish', 'location', async (ctx) => {
       const w = must(ctx.locationId, ctx.params.id);
       const d = parseJson(db.get<any>('SELECT * FROM workflow_drafts WHERE workflow_id = ?', w.id), ['trigger', 'steps', 'settings']);
-      if (!d) throw bad('Kein Entwurf vorhanden – erst „Als Entwurf speichern“');
-      const note = str(ctx.body?.note, 'Notiz', { max: 300 });
+      if (!d) throw bad("No draft available; first “Save as draft”");
+      const note = str(ctx.body?.note, "Note", { max: 300 });
       pendingNote.set(w.id, note);
       let saved: any;
       try {
@@ -388,7 +388,7 @@ export const wfxToolsModule: Module = {
     router.post('/api/workflows/:id/versions/:version/restore', 'location', (ctx) => {
       const w = must(ctx.locationId, ctx.params.id);
       const v = parseJson(db.get<any>('SELECT * FROM workflow_versions WHERE workflow_id = ? AND version = ?', w.id, Number(ctx.params.version)), ['trigger', 'steps', 'settings']);
-      if (!v) throw notFound('Version nicht gefunden');
+      if (!v) throw notFound("Version not found");
       db.run('DELETE FROM workflow_drafts WHERE workflow_id = ?', w.id);
       db.insert('workflow_drafts', { workflow_id: w.id, location_id: ctx.locationId, name: v.name, trigger: v.trigger, steps: v.steps, settings: v.settings, base_version: v.version, user_id: ctx.user?.id ?? null, user_name: ctx.user?.name ?? '', updated_at: now() });
       return { ok: true, message: `Version ${v.version} liegt jetzt als Entwurf bereit – prüfen und veröffentlichen.` };
@@ -447,7 +447,7 @@ export const wfxToolsModule: Module = {
     const warningsFor = (loc: string, steps: Step[], trigger: any): string[] => {
       const out: string[] = [];
       const exists = (table: string, v: unknown) => !!db.get(`SELECT 1 FROM ${table} WHERE id = ? AND location_id = ?`, String(v), loc);
-      const tables: Record<string, [string, string]> = { pipeline_id: ['pipelines', 'Pipeline'], form_id: ['forms', 'Formular'], calendar_id: ['calendars', 'Kalender'], workflow_id: ['workflows', 'Workflow'], product_id: ['products', 'Produkt'], group_id: ['community_groups', 'Community-Gruppe'], course_id: ['courses', 'Kurs'], link_id: ['trigger_links', 'Trigger-Link'] };
+      const tables: Record<string, [string, string]> = { pipeline_id: ['pipelines', 'Pipeline'], form_id: ['forms', "Form"], calendar_id: ['calendars', "Calendars"], workflow_id: ['workflows', "workflow"], product_id: ['products', "Product"], group_id: ['community_groups', "Community group"], course_id: ['courses', "Course"], link_id: ['trigger_links', "Trigger link"] };
       const check = (o: any, where: string) => {
         for (const [k, [table, label]] of Object.entries(tables)) {
           try {
@@ -464,7 +464,7 @@ export const wfxToolsModule: Module = {
           }
         }
       };
-      check(trigger?.config, 'Auslöser');
+      check(trigger?.config, "Trigger");
       walk(steps).forEach((f, i) => check(f.step, `Schritt ${i + 1} (${f.step.type})`));
       return [...new Set(out)].slice(0, 40);
     };
@@ -472,7 +472,7 @@ export const wfxToolsModule: Module = {
     app.services.workflowImportKit = { reId, warningsFor, stripSecrets, refsOf };
     const importOne = async (ctx: Ctx, data: any, nameOverride?: string) => {
       const wf = data?.workflow ?? data;
-      if (!wf || typeof wf !== 'object' || !Array.isArray(wf.steps)) throw bad('Das ist kein Workflow-Export (Feld „workflow.steps“ fehlt)');
+      if (!wf || typeof wf !== 'object' || !Array.isArray(wf.steps)) throw bad("This is not a workflow export (field “workflow.steps” is missing)");
       const trigger = checkTrigger(wf.trigger ?? { type: 'manual', config: {} });
       const steps = reId(cleanSteps(wf.steps), new Map());
       const name = str(nameOverride ?? wf.name, 'Name', { max: 200 }) || 'Importierter Workflow';
@@ -485,18 +485,18 @@ export const wfxToolsModule: Module = {
         try {
           data = JSON.parse(data);
         } catch {
-          throw bad('Das ist kein gültiges JSON');
+          throw bad("This is not valid JSON");
         }
       }
-      if (!data || typeof data !== 'object') throw bad('Keine Daten');
+      if (!data || typeof data !== 'object') throw bad("No data");
       if (data.format === BUNDLE_FORMAT || Array.isArray(data.workflows)) {
         const list = (Array.isArray(data.workflows) ? data.workflows : []).slice(0, 100);
-        if (!list.length) throw bad('Der Export enthält keine Workflows');
+        if (!list.length) throw bad("The export contains no workflows");
         const out = [];
         for (const w of list) out.push(await importOne(ctx, { workflow: w }));
         return { imported: out };
       }
-      if (data.format && data.format !== EXPORT_FORMAT) throw bad(`Unbekanntes Format „${String(data.format).slice(0, 40)}“`);
+      if (data.format && data.format !== EXPORT_FORMAT) throw bad(`Unknown format “${String(data.format).slice(0, 40)}”`);
       return { imported: [await importOne(ctx, data, ctx.body?.name ? String(ctx.body.name) : undefined)] };
     });
 
@@ -504,20 +504,20 @@ export const wfxToolsModule: Module = {
     router.post('/api/custom-events', 'location', (ctx) => {
       const b = ctx.body ?? {};
       const name = String(b.name ?? '').trim().toLowerCase().replace(/[^a-z0-9_.-]+/g, '_').slice(0, 60);
-      if (!name) throw bad('Name des Ereignisses fehlt');
+      if (!name) throw bad("Event name is missing");
       const data = b.data && typeof b.data === 'object' && !Array.isArray(b.data) ? b.data : {};
-      if (JSON.stringify(data).length > 50_000) throw bad('Die Daten sind zu groß (über 50 KB)');
+      if (JSON.stringify(data).length > 50_000) throw bad("The data is too large (over 50 KB)");
       let contactId: string | undefined;
       if (b.contact_id) {
-        if (!getContact(app, ctx.locationId, String(b.contact_id))) throw notFound('Kontakt nicht gefunden');
+        if (!getContact(app, ctx.locationId, String(b.contact_id))) throw notFound("Contact not found");
         contactId = String(b.contact_id);
       } else if (b.email || b.phone) {
         const email = String(b.email ?? '').trim().toLowerCase();
         const found = email ? db.get<any>('SELECT id FROM contacts WHERE location_id = ? AND email = ?', ctx.locationId, email) : db.get<any>('SELECT id FROM contacts WHERE location_id = ? AND phone = ?', ctx.locationId, String(b.phone));
         if (found) contactId = found.id;
         else if (b.create) contactId = upsertContact(app, ctx.locationId, { email: b.email, phone: b.phone, first_name: b.first_name, last_name: b.last_name }, { source: `Ereignis: ${name}` }).contact.id;
-        else throw notFound('Kontakt nicht gefunden (create=true legt ihn an)');
-      } else throw bad('contact_id, email oder phone angeben');
+        else throw notFound("Contact not found (create=true creates it)");
+      } else throw bad("Give contact_id, email or phone");
       app.events.emit(ctx.locationId, 'event.custom', { ...data, name, data, contactId, source: 'api' });
       return { ok: true, name, contactId };
     });

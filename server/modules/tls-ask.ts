@@ -22,11 +22,11 @@ export const tlsAskModule: Module = {
       try {
         domain = normalizeDomain(ctx.query.get('domain'));
       } catch {
-        throw new HttpError(400, 'Ungültige Domain');
+        throw new HttpError(400, "Invalid domain");
       }
       const own = new URL(app.config.baseUrl).hostname;
       const wanted: { domain: string; alias?: string }[] = app.services.wantedDomains?.() ?? [];
-      if (!knownDomain(domain, own, wanted)) throw new HttpError(404, 'Unbekannte Domain');
+      if (!knownDomain(domain, own, wanted)) throw new HttpError(404, "Unknown domain");
       return text('ok');
     });
   },

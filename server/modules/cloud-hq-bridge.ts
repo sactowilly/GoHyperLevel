@@ -48,7 +48,7 @@ const RULES: Record<string, Rule> = {
   reactivated: { remove: [PAY], label: 'Konto wieder aktiv' },
   cancel_scheduled: { add: [CANCEL], label: 'Kündigung zum Laufzeitende vorgemerkt' },
   cancel_undone: { remove: [CANCEL], label: 'Kündigung zurückgenommen' },
-  canceled: { remove: [CANCEL], label: 'Abo beendet' },
+  canceled: { remove: [CANCEL], label: "Subscription ended" },
   deletion_scheduled: { add: [DELETION], label: 'Löschung des Kontos geplant' },
   deletion_undone: { remove: [DELETION], label: 'Löschung zurückgenommen' },
 };
@@ -68,7 +68,7 @@ function lifecycle(app: App, loc: string) {
   if (!p) return null;
   const stages = p.stages as { id: string; name: string }[];
   const find = (sid: string, name: string) => stages.find((s) => s.id === sid)?.id ?? stages.find((s) => s.name.startsWith(name))?.id ?? stages[0]?.id;
-  return { id: p.id as string, trial: find(STAGE.trial, 'Testphase'), customer: find(STAGE.customer, 'Kunde'), churn: find(STAGE.churn, 'Gekündigt') };
+  return { id: p.id as string, trial: find(STAGE.trial, 'Testphase'), customer: find(STAGE.customer, "Customer"), churn: find(STAGE.churn, 'Gekündigt') };
 }
 
 function link(app: App, tid: string) {
@@ -100,14 +100,14 @@ export function syncTenant(app: App, tid: string, type: string, detail = '') {
   const s = stateOf(app, t);
   const owner = t.owner_user_id ? app.db.get<{ name: string }>('SELECT name FROM users WHERE id = ?', t.owner_user_id) : undefined;
   const [first = '', ...rest] = String(owner?.name ?? '').trim().split(/\s+/);
-  const custom: Record<string, any> = { plan: PLAN_FIELD[s.key] ?? s.planName, mrr: s.paying ? s.monthly : 0, intervall: s.interval === 'year' ? 'Jährlich' : 'Monatlich', cloud_konto: t.id };
+  const custom: Record<string, any> = { plan: PLAN_FIELD[s.key] ?? s.planName, mrr: s.paying ? s.monthly : 0, intervall: s.interval === 'year' ? "Yearly" : "Monthly", cloud_konto: t.id };
   if (s.trialEnd) custom.testphase_ende = s.trialEnd.slice(0, 10);
   if (type === 'canceled' && t.cancel_reason) custom.kuendigungsgrund = t.cancel_reason;
   const known = link(app, tid);
   const existing = known ? getContact(app, loc, known.contact_id) : undefined;
   // Only fields the HQ needs; the e-mail matches a waitlist contact from the landing page (its source stays).
   const { contact, created } = upsertContact(app, loc, { ...(existing ? { id: existing.id } : {}), email: t.email, company: t.name, ...(first && !existing?.first_name ? { first_name: first, last_name: rest.join(' ') } : {}), custom }, { source: 'Cloud-Anmeldung', quiet: true });
-  if (created || !contact.custom?.quelle) app.db.update('contacts', contact.id, { custom: { ...contact.custom, quelle: contact.source === 'Landingpage' ? 'Landingpage' : 'Cloud-Anmeldung' } });
+  if (created || !contact.custom?.quelle) app.db.update('contacts', contact.id, { custom: { ...contact.custom, quelle: contact.source === 'Landingpage' ? "Landing page" : 'Cloud-Anmeldung' } });
   const statusTag = STATUS_TAG[s.phase];
   removeTags(app, loc, contact.id, [...Object.values(STATUS_TAG).filter((x) => x !== statusTag), TAG.wait, ...(rule.remove ?? [])]);
   addTags(app, loc, contact.id, [statusTag, ...(rule.add ?? [])]);

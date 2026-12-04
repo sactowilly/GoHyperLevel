@@ -136,7 +136,7 @@ export const geminiAdapter: Adapter = {
       return { status: 'done', outputs: a.map(audioOutput) };
     }
     if (ctx.capability === 'stt') {
-      if (!ctx.input.audio) throw new ProviderError('Bitte eine Audio- oder Videodatei angeben');
+      if (!ctx.input.audio) throw new ProviderError("Please give an audio or video file");
       const audio = await inlineRef(ctx, ctx.input.audio);
       const ask = `Transkribiere diese Aufnahme wortgetreu${ctx.input.language ? ` (Sprache: ${ctx.input.language})` : ''}. Gib nur den Text zurück.${ctx.input.prompt ? ` Hinweis: ${ctx.input.prompt}` : ''}`;
       const r = await call(ctx, `models/${model}:generateContent`, { contents: [{ parts: [{ text: ask }, { inline_data: { mime_type: audio.mimeType, data: audio.data } }] }], ...p });
@@ -152,7 +152,7 @@ export const geminiAdapter: Adapter = {
     if (!/^[\w./-]+$/.test(name) || name.includes('..')) throw new ProviderError('Ungültige Operation');
     const op = await jsonCall(ctx.fetch, 'GET', `${base(ctx)}/${name}`, headers, undefined, 30_000, 'Gemini');
     if (!op.done) return { status: 'pending', state, pollAfterMs: 12_000 };
-    if (op.error) return { status: 'failed', error: `Gemini: ${String(op.error.message ?? 'Fehler').slice(0, 300)}` };
+    if (op.error) return { status: 'failed', error: `Gemini: ${String(op.error.message ?? "Error").slice(0, 300)}` };
     const res = op.response ?? {};
     const samples = res.generateVideoResponse?.generatedSamples ?? res.generatedVideos ?? res.videos ?? [];
     const outputs: Output[] = [];
@@ -163,7 +163,7 @@ export const geminiAdapter: Adapter = {
     }
     if (!outputs.length) {
       const filtered = res.generateVideoResponse?.raiMediaFilteredReasons?.[0];
-      return { status: 'failed', error: filtered ? `Gemini hat das Video gefiltert: ${filtered}` : 'Gemini hat kein Video geliefert' };
+      return { status: 'failed', error: filtered ? `Gemini filtered the video: ${filtered}` : "Gemini did not return a video" };
     }
     return { status: 'done', outputs };
   },

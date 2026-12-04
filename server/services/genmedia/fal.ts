@@ -78,11 +78,11 @@ function finish(ctx: AdapterCtx, data: any, metrics?: any): Step {
   const cost = Number.isFinite(secs) && secs > 0 ? { note: `${secs.toFixed(1).replace('.', ',')} s Rechenzeit` } : undefined;
   if (ctx.capability === 'stt') {
     const text = falText(data);
-    if (text === undefined) return { status: 'failed', error: 'fal.ai hat keinen Text geliefert' };
+    if (text === undefined) return { status: 'failed', error: "fal.ai did not return any text" };
     return { status: 'done', outputs: [], text, cost };
   }
   const outputs = falOutputs(data);
-  if (!outputs.length) return { status: 'failed', error: 'fal.ai hat keine Datei geliefert' };
+  if (!outputs.length) return { status: 'failed', error: "fal.ai did not return a file" };
   return { status: 'done', outputs, cost };
 }
 
@@ -210,10 +210,10 @@ export const falAdapter: Adapter = {
       return null;
     }
     const msg = falMessage(rid, uid, ts, req.rawBody);
-    if (!keys.some((k) => verifyEd25519(k, msg, sig))) throw new ProviderError('Signatur ungültig', false, 401);
+    if (!keys.some((k) => verifyEd25519(k, msg, sig))) throw new ProviderError("Invalid signature", false, 401);
     const body = req.body ?? {};
     if (state.request_id && body.request_id && body.request_id !== state.request_id) throw new ProviderError('Falscher Auftrag', false, 401);
-    if (body.status === 'ERROR') return { status: 'failed', error: `fal.ai: ${String(body.error ?? 'Fehler').slice(0, 300)}` };
+    if (body.status === 'ERROR') return { status: 'failed', error: `fal.ai: ${String(body.error ?? "Error").slice(0, 300)}` };
     if (!body.payload) return null; // too large for the webhook → fetch it from the queue
     return finish(ctx, body.payload);
   },

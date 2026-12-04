@@ -66,7 +66,7 @@ export const twofactorModule: Module = {
     });
     router.post('/api/me/2fa/setup', 'user', async (ctx) => {
       const u = userRow(ctx.user!.id);
-      if (u.totp_enabled) throw bad('2FA ist schon aktiv');
+      if (u.totp_enabled) throw bad("2FA is already active");
       const secret = newSecret();
       db.run('UPDATE users SET totp_secret = ? WHERE id = ?', sealSecret(app, secret), u.id);
       const uri = otpauthUri(secret, u.email, getBranding(app).name);
@@ -74,22 +74,22 @@ export const twofactorModule: Module = {
     });
     router.post('/api/me/2fa/enable', 'user', (ctx) => {
       const u = userRow(ctx.user!.id);
-      if (!u.totp_secret) throw bad('Erst einrichten');
+      if (!u.totp_secret) throw bad("Set it up first");
       const counter = verifyTotp(openIfSealed(app, u.totp_secret), String(ctx.body.code ?? ''));
-      if (counter === null) throw bad('Code stimmt nicht – Uhrzeit am Handy prüfen und neuen Code eingeben');
+      if (counter === null) throw bad("The code is wrong; check the time on your phone and enter a new code");
       db.run('UPDATE users SET totp_enabled = 1, totp_last = ? WHERE id = ?', counter, u.id);
       return { enabled: true, backup_codes: newBackup(u.id) };
     });
     router.post('/api/me/2fa/backup-codes', 'user', (ctx) => {
       const u = userRow(ctx.user!.id);
-      if (!u.totp_enabled) throw bad('2FA ist nicht aktiv');
-      if (checkSecondFactor(app, u, ctx.body.code) !== 'ok') throw new HttpError(401, 'Code falsch');
+      if (!u.totp_enabled) throw bad("2FA is not active");
+      if (checkSecondFactor(app, u, ctx.body.code) !== 'ok') throw new HttpError(401, "Wrong code");
       return { backup_codes: newBackup(u.id) };
     });
     router.post('/api/me/2fa/disable', 'user', async (ctx) => {
       const u = userRow(ctx.user!.id);
-      if (!(await verifyPasswordAsync(String(ctx.body.password ?? '').slice(0, 1024), u.password_hash))) throw new HttpError(401, 'Passwort falsch');
-      if (u.totp_enabled && checkSecondFactor(app, u, ctx.body.code) !== 'ok') throw new HttpError(401, 'Code falsch');
+      if (!(await verifyPasswordAsync(String(ctx.body.password ?? '').slice(0, 1024), u.password_hash))) throw new HttpError(401, "Wrong password");
+      if (u.totp_enabled && checkSecondFactor(app, u, ctx.body.code) !== 'ok') throw new HttpError(401, "Wrong code");
       db.run('UPDATE users SET totp_enabled = 0, totp_secret = NULL, totp_backup = NULL, totp_last = NULL WHERE id = ?', u.id);
       return { enabled: false };
     });

@@ -1,18 +1,17 @@
 import { use, useSyncExternalStore } from 'react';
-import { CATALOGS, LOCALES, SOURCE_LOCALE, type Catalog, type Locale, type Namespace, type PluralForms } from './registry';
+import { CATALOGS, DEFAULT_LOCALE, LOCALES, SOURCE_LOCALE, type Catalog, type Locale, type Namespace, type PluralForms } from './registry';
 
 /**
  * The language layer of the app – no library, about 1.5 KB gzip in the first download (docs/translating.md):
  *
- *   const t = useT('contacts');                  // in a component: re-renders on a language switch
+ *   const t = useT('contacts');                  // in a component: loads the catalog before rendering
  *   t('Neuer Kontakt')                           // German text = message id; English from en/contacts.ts (or en/core.ts)
  *   t('{n} ausgewählt', { n: 3 })                // placeholders
  *   t.plural(n, { one: '{n} Kontakt', other: '{n} Kontakte' })
- *   const t = tr('contacts');                    // outside components (helpers, event handlers): the language at call time
+ *   const t = tr('contacts');                    // outside components (helpers, event handlers)
  *
  * A namespace's catalog is loaded before the first component that uses it renders (useT suspends inside the page's
- * Suspense boundary); a switch loads every namespace in use first and then re-renders, so nothing flashes in two languages.
- * A catalog that fails to load leaves the texts German.
+ * Suspense boundary). The English catalogs are used for the signed-in and signed-out screens.
  */
 
 export type { Locale, Namespace } from './registry';
@@ -26,10 +25,10 @@ export interface TFn {
 
 const STORAGE_KEY = 'pghl.lang';
 const has = (o: object, k: string) => Object.prototype.hasOwnProperty.call(o, k);
-export const isLocale = (v: unknown): v is Locale => typeof v === 'string' && has(LOCALES, v);
-export const localeNames = () => (Object.keys(LOCALES) as Locale[]).map((id) => ({ id, name: LOCALES[id].name }));
+export const isLocale = (v: unknown): v is keyof typeof LOCALES => typeof v === 'string' && has(LOCALES, v);
+export const localeNames = () => Object.entries(LOCALES).map(([id, { name }]) => ({ id, name }));
 
-let current: Locale = SOURCE_LOCALE;
+let current: Locale = DEFAULT_LOCALE;
 const catalogs = new Map<string, Catalog>();
 const pending = new Map<string, Promise<void>>();
 /** A load React's use() reads synchronously once it is done (React looks at `status`). */
@@ -37,7 +36,7 @@ type Tracked = Promise<void> & { status?: 'fulfilled'; value?: undefined };
 const DONE: Tracked = Object.assign(Promise.resolve(), { status: 'fulfilled' as const, value: undefined });
 /** The last load of each catalog: useT hands use() the same promise on every render, so a render React replays after waiting matches the first. */
 const loads = new Map<string, Tracked>();
-/** A catalog that failed to load: the texts stay German, the next switch tries again. */
+/** A catalog that failed to load is retried on the next preload. */
 const FAILED: Catalog = Object.freeze({});
 const used = new Set<Namespace>(['core', 'errors']);
 const listeners = new Set<() => void>();
@@ -90,9 +89,9 @@ export async function setLocale(l: Locale, { remember = true, also = [] }: { rem
       /* private mode */
     }
   }
+  if (typeof document !== 'undefined') document.documentElement.lang = l;
   if (l === current) return;
   current = l;
-  if (typeof document !== 'undefined') document.documentElement.lang = l;
   listeners.forEach((fn) => fn());
 }
 
@@ -106,17 +105,11 @@ export function storedLocale(): Locale | null {
   }
 }
 
-/** First supported language in a list like navigator.languages / Accept-Language order; German when none matches. */
-export function pickLocale(tags: readonly string[] | undefined): Locale {
-  for (const tag of tags ?? []) {
-    const base = String(tag).trim().toLowerCase().split(/[-_]/)[0];
-    if (isLocale(base)) return base;
-  }
-  return SOURCE_LOCALE;
+/** Resolve locale requests to the only UI locale. */
+export function pickLocale(_tags: readonly string[] | undefined): Locale {
+  return DEFAULT_LOCALE;
 }
 const browserTags = (): readonly string[] => (typeof navigator === 'undefined' ? [] : navigator.languages?.length ? navigator.languages : [navigator.language]);
-/** What this browser asks for (the same list it sends as Accept-Language). */
-export const browserLocale = () => pickLocale(browserTags());
 
 // --- lookup -----------------------------------------------------------------------------------------------------
 function lookup(l: Locale, ns: Namespace, text: string): string | PluralForms | undefined {
@@ -182,7 +175,7 @@ export function tr(ns: Namespace): TFn {
 }
 
 // --- server messages ----------------------------------------------------------------------------------------------
-/** The server answers in German; the most common generic messages have a translation (en/errors.ts), the rest stays German. */
+/** Translate a legacy server message when the catalog has a matching entry. */
 const ERROR_PATTERNS: [RegExp, string][] = [
   [/^Interner Fehler \(Request-ID ([\w-]+)\)$/, 'Interner Fehler (Request-ID {id})'],
   [/^Fehler (\d{3})$/, 'Fehler {id}'],
@@ -200,13 +193,12 @@ export function serverText(message: string): string {
 
 // --- formatting ---------------------------------------------------------------------------------------------------
 /**
- * The Intl locale for numbers, dates and money: German stays de-DE (as before); another language takes the regional
- * variant the browser asks for (en-US, en-AU …) or its default (en-GB).
+ * An English region requested by the browser controls number, date and currency formatting, with en-GB as the default.
  */
 export function intlLocale(l: Locale = current): string {
-  if (l === SOURCE_LOCALE) return LOCALES[l].intl;
-  const own = browserTags().find((tag) => tag.toLowerCase().startsWith(`${l}-`));
-  return own ?? LOCALES[l].intl;
+  const locale = isLocale(l) ? l : DEFAULT_LOCALE;
+  const own = browserTags().find((tag) => tag.toLowerCase().startsWith(`${locale}-`));
+  return own ?? LOCALES[locale].intl;
 }
 export const fmtNumber = (n: number, opts?: Intl.NumberFormatOptions) => new Intl.NumberFormat(intlLocale(), opts).format(n || 0);
 /** Cents → "1.234,50 €" / "€1,234.50". */
@@ -216,7 +208,7 @@ export const fmtDateTime = (v: string | number | Date, opts?: Intl.DateTimeForma
 export const fmtTime = (v: string | number | Date, opts: Intl.DateTimeFormatOptions = { hour: '2-digit', minute: '2-digit' }) => new Date(v).toLocaleTimeString(intlLocale(), opts);
 
 // --- start ------------------------------------------------------------------------------------------------------
-/** First guess before anything is loaded: this device's earlier choice, else the browser's languages. */
+/** The UI locale before session requests or catalog downloads finish. */
 export function initialLocale(): Locale {
-  return storedLocale() ?? browserLocale();
+  return DEFAULT_LOCALE;
 }

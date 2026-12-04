@@ -69,11 +69,11 @@ export const readyVideo = (app: App, locationId: string, videoId: unknown): Cour
 
 export function startUpload(app: App, locationId: string, name: string, size: number): CourseVideo {
   const n = String(name ?? '').replace(/[\r\n\\/]/g, '_').trim().slice(0, 200);
-  if (!VIDEO_EXT.includes(extOf(n))) throw bad(`Nur Videodateien (${VIDEO_EXT.join(', ')})`);
-  if (!(size > 0)) throw bad('Dateigröße fehlt');
-  if (size > maxCourseVideoMb() * 1024 * 1024) throw bad(`Video größer als ${maxCourseVideoMb()} MB (Grenze einstellbar mit PGHL_COURSE_VIDEO_MB)`);
+  if (!VIDEO_EXT.includes(extOf(n))) throw bad(`Only video files (${VIDEO_EXT.join(', ')})`);
+  if (!(size > 0)) throw bad("File size is missing");
+  if (size > maxCourseVideoMb() * 1024 * 1024) throw bad(`Video larger than ${maxCourseVideoMb()} MB (limit adjustable with PGHL_COURSE_VIDEO_MB)`);
   const open = app.db.get<{ n: number }>(`SELECT COUNT(*) AS n FROM course_videos WHERE location_id = ? AND status = 'open'`, locationId)!.n;
-  if (open >= 3) throw new HttpError(429, 'Es laufen schon drei Uploads – bitte warten oder einen abbrechen.');
+  if (open >= 3) throw new HttpError(429, "Three uploads are already running; please wait or cancel one.");
   // Hosted service: the plan's media storage (fair use) counts videos too.
   app.services.storageGate?.(locationId, size);
   mkdirSync(courseVideoDir(app), { recursive: true });
@@ -87,17 +87,17 @@ export function startUpload(app: App, locationId: string, name: string, size: nu
 /** Appends one part at `offset`. A repeated part is answered with the current state; a gap is a 409 with the offset to resume at. */
 export function appendChunk(app: App, v: CourseVideo, offset: number, buf: Buffer): { id: string; received: number; complete: boolean } {
   if (v.status !== 'open') return { id: v.id, received: v.received, complete: true };
-  if (!buf?.length) throw bad('Daten fehlen');
-  if (buf.length > CHUNK) throw bad(`Höchstens ${CHUNK / 1024 / 1024} MB pro Teil`);
+  if (!buf?.length) throw bad("Data is missing");
+  if (buf.length > CHUNK) throw bad(`At most ${CHUNK / 1024 / 1024} MB per part`);
   if (offset !== v.received) {
     if (offset + buf.length === v.received) return { id: v.id, received: v.received, complete: false };
-    throw new HttpError(409, `Erwartet wird der Teil ab Byte ${v.received}`, { received: v.received });
+    throw new HttpError(409, `The part from byte ${v.received} is expected`, { received: v.received });
   }
-  if (offset + buf.length > v.size) throw bad('Mehr Daten als angekündigt');
+  if (offset + buf.length > v.size) throw bad("More data than announced");
   if (offset === 0 && !looksLikeVideo(buf)) {
     removeVideoFiles(app, v);
     app.db.run('DELETE FROM course_videos WHERE id = ?', v.id);
-    throw bad('Das ist keine Videodatei (MP4, MOV, WebM, MKV, Ogg)');
+    throw bad("That is not a video file (MP4, MOV, WebM, MKV, Ogg)");
   }
   appendFileSync(videoFile(app, v), buf);
   const received = offset + buf.length;
@@ -218,9 +218,9 @@ const running = new Set<string>();
  */
 export async function startHls(app: App, locationId: string, videoId: string): Promise<() => Promise<void>> {
   const v = getVideo(app, locationId, videoId);
-  if (!v || v.status !== 'complete') throw bad('Das Video ist noch nicht fertig hochgeladen');
-  if (!(await hasFfmpeg(app))) throw new HttpError(409, 'ffmpeg ist auf diesem Server nicht installiert – ohne ffmpeg wird die MP4-Datei direkt ausgeliefert.');
-  if (running.has(v.id)) throw new HttpError(409, 'Die Umwandlung läuft schon');
+  if (!v || v.status !== 'complete') throw bad("The video has not finished uploading");
+  if (!(await hasFfmpeg(app))) throw new HttpError(409, "ffmpeg is not installed on this server; without ffmpeg the MP4 file is served directly.");
+  if (running.has(v.id)) throw new HttpError(409, "The conversion is already running");
   running.add(v.id);
   app.db.run(`UPDATE course_videos SET hls = 'pending', hls_note = '' WHERE id = ?`, v.id);
   return async () => {
@@ -230,7 +230,7 @@ export async function startHls(app: App, locationId: string, videoId: string): P
       mkdirSync(dir, { recursive: true });
       const info = await probe(app, videoFile(app, v));
       const r = await toolRun(app, 'ffmpeg', hlsArgs(videoFile(app, v), dir, info.height, info.audio), 6 * 3600_000);
-      if (r.code !== 0 || !existsSync(join(dir, 'master.m3u8'))) throw new Error(r.stderr.split('\n').filter(Boolean).slice(-2).join(' ').slice(0, 300) || 'ffmpeg ist fehlgeschlagen');
+      if (r.code !== 0 || !existsSync(join(dir, 'master.m3u8'))) throw new Error(r.stderr.split('\n').filter(Boolean).slice(-2).join(' ').slice(0, 300) || "ffmpeg failed");
       app.db.run(`UPDATE course_videos SET hls = 'ready', hls_note = '' WHERE id = ?`, v.id);
     } catch (e) {
       rmSync(hlsDir(app, v), { recursive: true, force: true });
@@ -267,7 +267,7 @@ export interface Caption {
 
 /** Stores (or replaces) a caption track from an uploaded WebVTT/SRT text. */
 export function saveCaption(app: App, v: CourseVideo, lang: string, label: string, text: string, source: 'upload' | 'ai' = 'upload'): Caption {
-  if (Buffer.byteLength(text) > CAPTION_MAX_BYTES) throw bad(`Die Untertitel-Datei ist größer als ${CAPTION_MAX_BYTES / 1024} KB`);
+  if (Buffer.byteLength(text) > CAPTION_MAX_BYTES) throw bad(`The subtitle file is larger than ${CAPTION_MAX_BYTES / 1024} KB`);
   const vtt = formatVtt(parseCaptions(text));
   app.db.run('DELETE FROM course_captions WHERE video_id = ? AND lang = ?', v.id, lang);
   const row: Caption = { id: id(20), location_id: v.location_id, video_id: v.id, lang, label: label.slice(0, 60) || lang, vtt, source, created_at: now() };
@@ -277,7 +277,7 @@ export function saveCaption(app: App, v: CourseVideo, lang: string, label: strin
 
 export const captionsOf = (app: App, videoId: string) => app.db.all<Caption>('SELECT * FROM course_captions WHERE video_id = ? ORDER BY lang', videoId);
 
-const LANG_NAME: Record<string, string> = { de: 'Deutsch', en: 'English', fr: 'Français', es: 'Español', it: 'Italiano', nl: 'Nederlands', pl: 'Polski', pt: 'Português', tr: 'Türkçe' };
+const LANG_NAME: Record<string, string> = { de: "German", en: 'English', fr: 'Français', es: 'Español', it: 'Italiano', nl: 'Nederlands', pl: 'Polski', pt: 'Português', tr: 'Türkçe' };
 export const langLabel = (lang: string) => LANG_NAME[lang.split('-')[0]] ?? lang;
 
 const aiRunning = new Set<string>();
@@ -290,10 +290,10 @@ export const MAX_AI_SEGMENTS = 240;
  */
 export async function startTranscribe(app: App, locationId: string, videoId: string, language: string): Promise<() => Promise<void>> {
   const v = getVideo(app, locationId, videoId);
-  if (!v || v.status !== 'complete') throw bad('Das Video ist noch nicht fertig hochgeladen');
-  if (!hasVoiceConnection(app, locationId, 'stt')) throw new HttpError(409, 'Für Spracherkennung ist kein KI-Anbieter eingerichtet (Einstellungen → KI-Anbieter, Fähigkeit „Spracherkennung“).');
-  if (!(await hasFfmpeg(app))) throw new HttpError(409, 'Für KI-Untertitel wird ffmpeg gebraucht (es schneidet den Ton in Stücke) – es ist auf diesem Server nicht installiert. Lade stattdessen eine WebVTT-/SRT-Datei hoch.');
-  if (aiRunning.has(v.id)) throw new HttpError(409, 'Die Transkription läuft schon');
+  if (!v || v.status !== 'complete') throw bad("The video has not finished uploading");
+  if (!hasVoiceConnection(app, locationId, 'stt')) throw new HttpError(409, "No AI provider is set up for speech recognition (Settings → AI providers, capability “Speech recognition”).");
+  if (!(await hasFfmpeg(app))) throw new HttpError(409, "AI subtitles need ffmpeg (it cuts the audio into pieces), which is not installed on this server. Upload a WebVTT/SRT file instead.");
+  if (aiRunning.has(v.id)) throw new HttpError(409, "The transcription is already running");
   aiRunning.add(v.id);
   app.db.run(`UPDATE course_videos SET ai_status = 'running', ai_note = '' WHERE id = ?`, v.id);
   const dir = join(courseVideoDir(app), v.id, 'stt');
@@ -303,8 +303,8 @@ export async function startTranscribe(app: App, locationId: string, videoId: str
       mkdirSync(dir, { recursive: true });
       const r = await toolRun(app, 'ffmpeg', audioSegmentArgs(videoFile(app, v), join(dir, 'seg%04d.mp3'), 60), 3600_000);
       const parts = readdirSync(dir).filter((f) => /^seg\d{4}\.mp3$/.test(f)).sort();
-      if (r.code !== 0 || !parts.length) throw new Error('Der Ton konnte nicht gelesen werden (hat das Video eine Tonspur?)');
-      if (parts.length > MAX_AI_SEGMENTS) throw new Error(`Das Video ist zu lang für die automatische Transkription (höchstens ${MAX_AI_SEGMENTS} Minuten)`);
+      if (r.code !== 0 || !parts.length) throw new Error("The audio could not be read (does the video have a sound track?)");
+      if (parts.length > MAX_AI_SEGMENTS) throw new Error(`The video is too long for automatic transcription (at most ${MAX_AI_SEGMENTS} minutes)`);
       const chunks: { start: number; end: number; text: string }[] = [];
       const total = v.duration_sec > 0 ? v.duration_sec : parts.length * 60;
       for (let i = 0; i < parts.length; i++) {
@@ -312,7 +312,7 @@ export async function startTranscribe(app: App, locationId: string, videoId: str
         chunks.push({ start: i * 60, end: Math.min((i + 1) * 60, Math.max(total, i * 60 + 1)), text: out.text });
       }
       const cues = cuesFromChunks(chunks);
-      if (!cues.length) throw new Error('Es wurde keine Sprache erkannt');
+      if (!cues.length) throw new Error("No speech was recognised");
       saveCaption(app, getVideo(app, locationId, v.id) ?? v, language, langLabel(language), formatVtt(cues), 'ai');
       app.db.run(`UPDATE course_videos SET ai_status = 'done', ai_note = '' WHERE id = ?`, v.id);
     } catch (e) {

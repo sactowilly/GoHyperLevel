@@ -94,10 +94,10 @@ export function PatchCard({ result, board, catalogue, busy, onApply, onReject }:
       {p && p.status === 'pending' && (
         <div className="bd-patch-actions">
           <button type="button" className="btn" onClick={onApply} disabled={busy} data-tour="board-patch-apply">
-            <Icon name="check" size={15} /> Übernehmen
+            <Icon name="check" size={15} /> Apply
           </button>
           <button type="button" className="btn secondary" onClick={onReject} disabled={busy}>
-            Verwerfen
+            Discard
           </button>
           <span className="muted small">Jede Änderung wird eine Version – du kannst sie sofort rückgängig machen.</span>
         </div>

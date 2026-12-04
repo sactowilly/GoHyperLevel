@@ -137,27 +137,27 @@ function invoiceHtml(app: App, inv: Inv) {
     <div>${loc.logo_url ? `<img src="${escapeHtml(loc.logo_url)}" alt="" style="max-height:60px">` : `<h2>${escapeHtml(loc.name)}</h2>`}
       <p class="muted" style="font-size:13px">${escapeHtml(d.seller.name)}<br>${escapeHtml(d.seller.street)}${d.seller.street ? '<br>' : ''}${escapeHtml([d.seller.postal_code, d.seller.city].filter(Boolean).join(' '))}${d.seller.email ? `<br>${escapeHtml(d.seller.email)}` : ''}${d.seller.vat_id ? `<br>USt-IdNr.: ${escapeHtml(d.seller.vat_id)}` : ''}${d.seller.tax_number ? `<br>Steuernr.: ${escapeHtml(d.seller.tax_number)}` : ''}</p></div>
     <div style="text-align:right"><h1>${escapeHtml(title)}</h1>
-      <p>Nr. <strong>${escapeHtml(isDraftNumber(inv.number) ? 'Entwurf' : inv.number)}</strong><br>Datum: ${escapeHtml(deYmd(d.issued_ymd))}${!isQuote ? `<br>Leistungsdatum: ${escapeHtml(supply)}` : ''}${d.due_ymd && !isQuote && !credit ? `<br>Fällig: ${escapeHtml(deYmd(d.due_ymd))}` : ''}${d.ref ? `<br>Bezug: ${escapeHtml(d.ref.number)} vom ${escapeHtml(deYmd(d.ref.issued_ymd))}` : ''}</p>
-      ${paid ? '<p class="ok" style="display:inline-block">Bezahlt ✓</p>' : cancelled ? (creditClosed(inv as any) ? '<p class="muted">Gutgeschrieben – nichts mehr offen</p>' : '<p class="error">Storniert</p>') : ''}</div>
+      <p>No. <strong>${escapeHtml(isDraftNumber(inv.number) ? 'Entwurf' : inv.number)}</strong><br>Datum: ${escapeHtml(deYmd(d.issued_ymd))}${!isQuote ? `<br>Leistungsdatum: ${escapeHtml(supply)}` : ''}${d.due_ymd && !isQuote && !credit ? `<br>Fällig: ${escapeHtml(deYmd(d.due_ymd))}` : ''}${d.ref ? `<br>Bezug: ${escapeHtml(d.ref.number)} vom ${escapeHtml(deYmd(d.ref.issued_ymd))}` : ''}</p>
+      ${paid ? '<p class="ok" style="display:inline-block">Bezahlt ✓</p>' : cancelled ? (creditClosed(inv as any) ? '<p class="muted">Gutgeschrieben – nichts mehr offen</p>' : '<p class="error">Cancelled</p>') : ''}</div>
   </div>
   <p><strong>${escapeHtml(addr[0] ?? '')}</strong>${addr.slice(1).map((a) => `<br>${escapeHtml(a)}`).join('')}${d.buyer.vat_id ? `<br><span class="muted">USt-IdNr.: ${escapeHtml(d.buyer.vat_id)}</span>` : ''}${d.buyer.leitweg_id ? `<br><span class="muted">Leitweg-ID: ${escapeHtml(d.buyer.leitweg_id)}</span>` : ''}</p>
   ${d.title ? `<h2>${escapeHtml(d.title)}</h2>` : ''}
-  <div class="inv-scroll"><table class="inv-items"><thead><tr><th>Position</th><th style="text-align:right">Menge</th><th style="text-align:right">Einzelpreis</th>${d.tax_mode === 'standard' ? '<th style="text-align:right">USt.</th>' : ''}<th style="text-align:right">Gesamt</th></tr></thead><tbody>
+  <div class="inv-scroll"><table class="inv-items"><thead><tr><th>Item</th><th style="text-align:right">Menge</th><th style="text-align:right">Einzelpreis</th>${d.tax_mode === 'standard' ? '<th style="text-align:right">USt.</th>' : ''}<th style="text-align:right">Gesamt</th></tr></thead><tbody>
   ${d.items.map((it) => `<tr><td>${escapeHtml(it.name)}${it.description ? `<br><span class="muted" style="font-size:13px">${escapeHtml(it.description)}</span>` : ''}</td><td style="text-align:right">${escapeHtml(String(it.qty).replace('.', ','))}${it.unit && UNITS[it.unit] ? ` ${escapeHtml(UNITS[it.unit])}` : ''}</td><td style="text-align:right">${money(it.price_cents)}</td>${d.tax_mode === 'standard' ? `<td style="text-align:right">${escapeHtml(String(it.tax_rate).replace('.', ','))} %</td>` : ''}<td style="text-align:right">${money(lineNet(it))}</td></tr>`).join('')}
   </tbody></table></div>
   <table style="max-width:420px;margin-left:auto;margin-top:12px">
-    <tr><td>${d.tax_mode === 'standard' ? 'Netto' : 'Summe (ohne USt.)'}</td><td style="text-align:right">${money(d.totals.subtotal_cents)}</td></tr>
+    <tr><td>${d.tax_mode === 'standard' ? "Net" : 'Summe (ohne USt.)'}</td><td style="text-align:right">${money(d.totals.subtotal_cents)}</td></tr>
     ${d.tax_mode === 'standard' ? d.totals.groups.filter((g) => g.rate > 0 || g.tax_cents !== 0).map((g) => `<tr><td>USt. ${escapeHtml(String(g.rate).replace('.', ','))} % auf ${escapeHtml(deAmount(g.net_cents))}</td><td style="text-align:right">${money(g.tax_cents)}</td></tr>`).join('') : ''}
     <tr><td><strong>Gesamt</strong></td><td style="text-align:right"><strong>${money(d.totals.total_cents)}</strong></td></tr>
     ${d.deductions.map((x) => `<tr><td>abzgl. ${escapeHtml(INV_TYPES.partial)} ${escapeHtml(x.number)} vom ${escapeHtml(deYmd(deductionYmd(x)))}</td><td style="text-align:right">${money(sign * x.total_cents)}</td></tr>`).join('')}
-    ${d.deductions.length ? `<tr><td><strong>${credit ? 'Erstattungsbetrag' : 'Noch zu zahlen'}</strong></td><td style="text-align:right"><strong>${money(d.totals.total_cents + sign * d.deducted_cents)}</strong></td></tr>` : ''}
+    ${d.deductions.length ? `<tr><td><strong>${credit ? 'Erstattungsbetrag' : "Still to pay"}</strong></td><td style="text-align:right"><strong>${money(d.totals.total_cents + sign * d.deducted_cents)}</strong></td></tr>` : ''}
   </table>
   ${d.tax_mode !== 'standard' && d.tax_note ? `<p style="font-size:13px"><strong>${escapeHtml(d.tax_note)}</strong></p>` : ''}
   ${d.notes ? `<p>${escapeHtml(d.notes).replace(/\n/g, '<br>')}</p>` : ''}
   ${terms ? `<p class="muted" style="font-size:13px">${escapeHtml(terms)}</p>` : ''}
   ${!paid && !isQuote && !credit && !cancelled && (d.bank.iban || link || online) ? `<div style="margin-top:20px;padding:16px;background:#f9fafb;border-radius:10px;display:flex;gap:20px;flex-wrap:wrap;align-items:flex-start">
     <div style="flex:1 1 300px">
-    <strong>Zahlung</strong>
+    <strong>Payment</strong>
     ${online}
     ${d.bank.iban ? `<p style="margin:6px 0">Überweisung an ${escapeHtml(d.seller.name)}<br>IBAN: ${escapeHtml(d.bank.iban)}${d.bank.bic ? ` · BIC: ${escapeHtml(d.bank.bic)}` : ''}${d.bank.bank ? `<br>${escapeHtml(d.bank.bank)}` : ''}<br>Verwendungszweck: ${escapeHtml(d.number)}${open < inv.total_cents ? `<br>Offener Betrag: ${escapeHtml(money(open))}` : ''}</p>` : ''}
     ${link ? `<p><a class="btn" href="${escapeHtml(link)}" target="_blank" rel="noopener">Jetzt online bezahlen</a></p>` : ''}
@@ -212,11 +212,11 @@ function anchorDay(next: Date, day: unknown): number {
 
 function cleanRecurring(v: any): Recurring | null {
   if (!v) return null;
-  if (!['week', 'month', 'quarter', 'year'].includes(v.interval)) throw bad('Intervall: week, month, quarter oder year');
+  if (!['week', 'month', 'quarter', 'year'].includes(v.interval)) throw bad("Interval: week, month, quarter or year");
   const next = new Date(v.next_at || Date.now());
-  if (Number.isNaN(next.getTime())) throw bad('Ungültiges Startdatum');
+  if (Number.isNaN(next.getTime())) throw bad("Invalid start date");
   const end = v.end_at ? new Date(v.end_at) : null;
-  if (end && Number.isNaN(end.getTime())) throw bad('Ungültiges Enddatum');
+  if (end && Number.isNaN(end.getTime())) throw bad("Invalid end date");
   return { interval: v.interval, next_at: next.toISOString(), auto_send: v.auto_send !== false, active: v.active !== false, end_at: end ? end.toISOString() : null, day: anchorDay(next, v.day) };
 }
 
@@ -227,24 +227,24 @@ export function cleanLegalFields(input: Record<string, any>, current?: { tax_mod
   const out: Record<string, any> = {};
   try {
     if (input.tax_mode !== undefined) {
-      if (!isTaxMode(input.tax_mode)) throw new Error('Unbekannte Steuerbehandlung');
+      if (!isTaxMode(input.tax_mode)) throw new Error("Unknown tax treatment");
       out.tax_mode = input.tax_mode;
       // switching the mode loads its standard text unless a text was sent along
       if (input.tax_note === undefined && input.tax_mode !== current?.tax_mode) out.tax_note = TAX_MODES[input.tax_mode as TaxMode].note;
     }
-    if (input.tax_note !== undefined) out.tax_note = str(input.tax_note, 'Hinweistext zur Steuer', { max: 600 });
+    if (input.tax_note !== undefined) out.tax_note = str(input.tax_note, "Tax note", { max: 600 });
     if (input.supply_from !== undefined) out.supply_from = cleanYmd(input.supply_from, 'Leistungsdatum') || null;
     if (input.supply_to !== undefined) out.supply_to = cleanYmd(input.supply_to, 'Leistungszeitraum bis') || null;
     if (out.supply_from !== undefined || out.supply_to !== undefined) {
       const from = out.supply_from ?? undefined;
-      if (out.supply_to && from && out.supply_to < from) throw new Error('Leistungszeitraum: das Ende liegt vor dem Beginn');
+      if (out.supply_to && from && out.supply_to < from) throw new Error("Service period: the end is before the start");
     }
     if (input.buyer_vat_id !== undefined) {
       const raw = String(input.buyer_vat_id ?? '').trim();
       if (!raw) out.buyer_vat_id = '';
       else {
         const c = checkVatId(raw);
-        if (!c.valid) throw new Error(`USt-IdNr. des Kunden: ${c.reason}`);
+        if (!c.valid) throw new Error(`Customer's VAT number: ${c.reason}`);
         out.buyer_vat_id = c.normalized;
       }
     }
@@ -253,18 +253,18 @@ export function cleanLegalFields(input: Record<string, any>, current?: { tax_mod
       if (raw && !checkLeitwegId(raw).valid) throw new Error(`Leitweg-ID: ${checkLeitwegId(raw).reason}`);
       out.leitweg_id = raw;
     }
-    if (input.buyer_ref !== undefined) out.buyer_ref = str(input.buyer_ref, 'Kundenreferenz', { max: 100 });
+    if (input.buyer_ref !== undefined) out.buyer_ref = str(input.buyer_ref, "Customer reference", { max: 100 });
     if (input.skonto !== undefined || input.skonto_percent !== undefined || input.skonto_days !== undefined) {
       const sk = input.skonto === null ? null : input.skonto && typeof input.skonto === 'object' ? cleanSkonto(input.skonto.percent, input.skonto.days) : cleanSkonto(input.skonto_percent, input.skonto_days);
       out.skonto_percent = sk?.percent ?? null;
       out.skonto_days = sk?.days ?? null;
     }
     if (input.inv_type !== undefined) {
-      if (!['standard', 'partial', 'final'].includes(input.inv_type)) throw new Error('Rechnungsart: standard, partial oder final');
+      if (!['standard', 'partial', 'final'].includes(input.inv_type)) throw new Error("Invoice type: standard, partial or final");
       out.inv_type = input.inv_type;
     }
     if (input.deduct_ids !== undefined) {
-      if (!Array.isArray(input.deduct_ids)) throw new Error('Abzuziehende Abschlagsrechnungen: Liste von IDs');
+      if (!Array.isArray(input.deduct_ids)) throw new Error("Interim invoices to deduct: a list of IDs");
       out.deduct_ids = input.deduct_ids.map(String).slice(0, 50);
     }
   } catch (e) {
@@ -283,12 +283,12 @@ export function createInvoice(app: App, locationId: string, input: Record<string
   const kind = input.kind === 'estimate' ? 'estimate' : 'invoice';
   const mode: TaxMode = isTaxMode(input.tax_mode) ? input.tax_mode : s.tax_mode;
   const items = cleanItems(input.items, s.tax_rate, mode);
-  if (input.contact_id && !getContact(app, locationId, input.contact_id)) throw bad('Kontakt nicht gefunden');
-  if (kind === 'invoice' && str(input.number, 'Nummer')) throw bad('Rechnungsnummern vergibt HyperLevel beim Festschreiben – fortlaufend und ohne Lücken');
+  if (input.contact_id && !getContact(app, locationId, input.contact_id)) throw bad("Contact not found");
+  if (kind === 'invoice' && str(input.number, "Number")) throw bad("HyperLevel assigns invoice numbers when finalising, consecutively and without gaps");
   const legal = cleanLegalFields({ ...input, tax_mode: mode }, { tax_mode: mode, tax_note: '' });
   if (legal.tax_note === undefined) legal.tax_note = mode === 'standard' ? '' : TAX_MODES[mode].note;
-  if (legal.inv_type && legal.inv_type !== 'standard' && kind !== 'invoice') throw bad('Abschlags- und Schlussrechnungen gibt es nur bei Rechnungen');
-  if ((legal.deduct_ids?.length ?? 0) && legal.inv_type !== 'final') throw bad('Abschlagsrechnungen lassen sich nur in einer Schlussrechnung abziehen');
+  if (legal.inv_type && legal.inv_type !== 'standard' && kind !== 'invoice') throw bad("Interim and final invoices only exist for invoices");
+  if ((legal.deduct_ids?.length ?? 0) && legal.inv_type !== 'final') throw bad("Interim invoices can only be deducted in a final invoice");
   const issued = input.issued_at ? new Date(input.issued_at).toISOString() : now();
   const t = totals(items, mode);
   const row: Record<string, any> = {
@@ -297,13 +297,13 @@ export function createInvoice(app: App, locationId: string, input: Record<string
     kind,
     number: draftNumber(),
     contact_id: input.contact_id || null,
-    title: str(input.title, 'Titel', { max: 300 }),
+    title: str(input.title, "Title", { max: 300 }),
     items,
     currency: /^[A-Z]{3}$/.test(input.currency ?? '') ? input.currency : 'EUR',
     ...t,
     status: 'draft',
-    notes: str(input.notes, 'Hinweise', { max: 5000 }),
-    payment_link: str(input.payment_link, 'Zahlungslink', { max: 1000 }) || null,
+    notes: str(input.notes, "Notes", { max: 5000 }),
+    payment_link: str(input.payment_link, "Payment link", { max: 1000 }) || null,
     public_token: token(18),
     issued_at: issued,
     due_at: input.due_at ? new Date(input.due_at).toISOString() : new Date(new Date(issued).getTime() + s.payment_terms_days * 864e5).toISOString(),
@@ -321,13 +321,13 @@ export function createInvoice(app: App, locationId: string, input: Record<string
     row.skonto_days = null;
   }
   if (Array.isArray(row.deduct_ids) && row.deduct_ids.length) {
-    for (const pid of row.deduct_ids) if (!db.get('SELECT 1 AS x FROM invoices WHERE id = ? AND location_id = ? AND kind = \'invoice\'', pid, locationId)) throw bad('Eine abzuziehende Abschlagsrechnung gibt es nicht');
+    for (const pid of row.deduct_ids) if (!db.get('SELECT 1 AS x FROM invoices WHERE id = ? AND location_id = ? AND kind = \'invoice\'', pid, locationId)) throw bad("There is no interim invoice to deduct");
   }
   db.tx(() => {
     if (kind === 'estimate') {
-      const manual = str(input.number, 'Nummer');
+      const manual = str(input.number, "Number");
       if (manual) {
-        if (db.get('SELECT id FROM invoices WHERE location_id = ? AND number = ?', locationId, manual)) throw bad('Nummer schon vergeben');
+        if (db.get('SELECT id FROM invoices WHERE location_id = ? AND number = ?', locationId, manual)) throw bad("Number already taken");
         row.number = manual;
       } else row.number = allocateNumber(app, locationId, 'estimate', issued);
     }
@@ -367,7 +367,7 @@ const sendingDocs = new Set<string>();
 export async function sendInvoice(app: App, locationId: string, inv0: { id?: string } | undefined, opts: SendOptions = {}): Promise<Inv> {
   if (!inv0?.id) throw notFound();
   const inv = mustInvoice(app, locationId, inv0.id);
-  if (sendingDocs.has(inv.id)) throw new HttpError(409, `${inv.kind === 'estimate' ? 'Das Angebot' : 'Das Dokument'} wird gerade gesendet – bitte einen Moment warten`);
+  if (sendingDocs.has(inv.id)) throw new HttpError(409, `${inv.kind === 'estimate' ? 'Das Angebot' : 'Das Dokument'} is being sent right now; please wait a moment`);
   sendingDocs.add(inv.id);
   try {
     return await sendInvoiceNow(app, locationId, inv, opts);
@@ -378,17 +378,17 @@ export async function sendInvoice(app: App, locationId: string, inv0: { id?: str
 
 async function sendInvoiceNow(app: App, locationId: string, inv0: Inv, opts: SendOptions): Promise<Inv> {
   let inv = inv0;
-  if (!inv.contact_id) throw bad('Rechnung hat keinen Kontakt');
+  if (!inv.contact_id) throw bad("The invoice has no contact");
   const c = getContact(app, locationId, inv.contact_id);
-  if (!c) throw bad('Kontakt nicht gefunden');
+  if (!c) throw bad("Contact not found");
   const channel = opts.channel === 'sms' ? 'sms' : 'email';
-  if (channel === 'email' && !c.email) throw bad('Kontakt hat keine E-Mail-Adresse');
-  if (channel === 'sms' && !c.phone) throw bad('Kontakt hat keine Telefonnummer');
+  if (channel === 'email' && !c.email) throw bad("The contact has no email address");
+  if (channel === 'sms' && !c.phone) throw bad("The contact has no phone number");
   const loc = app.location(locationId)!;
   const cfg = loc.settings.invoices ?? {};
   const actor = opts.actor ?? (opts.userId ? { id: opts.userId, name: 'Nutzer' } : { id: null, name: 'System' });
   const isQuote = inv.kind === 'estimate';
-  if (!isQuote && inv.status === 'void') throw new HttpError(409, 'Das Dokument ist storniert');
+  if (!isQuote && inv.status === 'void') throw new HttpError(409, "The document is cancelled");
   // Number and freeze come first – the mail names the number and carries the PDF.
   if (!isQuote && !inv.finalised_at) inv = (await finaliseChecked(app, locationId, inv.id, { actor, adopt: inv.status !== 'draft' })).invoice;
   const doc = docTitle(inv as any);
@@ -419,10 +419,10 @@ async function sendInvoiceNow(app: App, locationId: string, inv0: Inv, opts: Sen
       invAudit(app, locationId, inv.id, 'einvoice.attach_skipped', (e as Error).message.slice(0, 300), actor);
     }
   }
-  const m = await sendToContact(app, locationId, { contactId: c.id, channel, subject, body, source: isQuote ? 'Angebot' : inv.kind === 'credit_note' ? 'Gutschrift' : 'Rechnung', ignoreDnd: true, userId: opts.userId, ...(attachments.length ? { attachments } : {}) });
+  const m = await sendToContact(app, locationId, { contactId: c.id, channel, subject, body, source: isQuote ? "Quote" : inv.kind === 'credit_note' ? "Credit note" : "Invoice", ignoreDnd: true, userId: opts.userId, ...(attachments.length ? { attachments } : {}) });
   if (m.status === 'failed') {
     if (!isQuote) invAudit(app, locationId, inv.id, 'invoice.send_failed', String(m.error).slice(0, 300), actor);
-    throw bad(inv.finalised_at && !isQuote ? `Die Rechnung ist festgeschrieben (${inv.number}), aber der Versand ist fehlgeschlagen: ${m.error}` : m.error);
+    throw bad(inv.finalised_at && !isQuote ? `The invoice is finalised (${inv.number}), but sending failed: ${m.error}` : m.error);
   }
   app.db.run(`UPDATE invoices SET status = CASE WHEN status = 'draft' THEN 'sent' ELSE status END, sent_at = ?, updated_at = ? WHERE id = ?`, now(), now(), inv.id);
   invAudit(app, locationId, inv.id, 'invoice.sent', `${channel === 'sms' ? 'SMS' : 'E-Mail'} an ${channel === 'sms' ? c.phone : c.email}${attachments.length ? ` · Anhänge: ${attachments.map((a) => a.filename).join(', ')}` : ''}`, actor);
@@ -443,7 +443,7 @@ export async function finaliseChecked(app: App, loc: string, invoiceId: string, 
       if (!r.valid) {
         const needs = TAX_MODES[isTaxMode(inv.tax_mode) ? inv.tax_mode : 'standard'].needsBuyerVat;
         const msg = `VIES kennt die USt-IdNr. ${inv.buyer_vat_id} nicht als gültig`;
-        if (needs) throw new HttpError(409, `${msg} – ohne gültige USt-IdNr. ist ${TAX_MODES[inv.tax_mode as TaxMode].label} nicht zulässig`);
+        if (needs) throw new HttpError(409, `${msg}; without a valid VAT number, ${TAX_MODES[inv.tax_mode as TaxMode].label} is not allowed`);
         warnings.push(msg);
       }
     } else warnings.push(`USt-IdNr. nicht über VIES geprüft: ${r.error ?? 'nicht erreichbar'}`);
@@ -589,12 +589,12 @@ export const paymentsModule: Module = {
         id: id(),
         location_id: ctx.locationId,
         name: str(ctx.body.name, 'Name', { required: true, max: 200 }),
-        description: str(ctx.body.description, 'Beschreibung', { max: 5000 }),
+        description: str(ctx.body.description, "Description", { max: 5000 }),
         price_cents: Math.round(num(ctx.body.price_cents)),
         currency: /^[A-Z]{3}$/.test(ctx.body.currency ?? '') ? ctx.body.currency : 'EUR',
         tax_rate: ctx.body.tax_rate === undefined || ctx.body.tax_rate === '' ? null : num(ctx.body.tax_rate),
         recurring: ['month', 'year'].includes(ctx.body.recurring) ? ctx.body.recurring : null,
-        payment_link: str(ctx.body.payment_link, 'Zahlungslink', { max: 1000 }) || null,
+        payment_link: str(ctx.body.payment_link, "Payment link", { max: 1000 }) || null,
         active: 1,
         created_at: now(),
       };
@@ -663,7 +663,7 @@ export const paymentsModule: Module = {
       const locked = !!inv.finalised_at;
       const patch: Record<string, any> = { updated_at: now() };
       const mode: TaxMode = isTaxMode(body.tax_mode) ? body.tax_mode : isTaxMode(inv.tax_mode) ? inv.tax_mode : 'standard';
-      const refuse = (field: string) => new HttpError(409, `Festgeschriebene Rechnung ${inv!.number}: „${field}“ lässt sich nicht mehr ändern. Storniere die Rechnung und schreibe eine neue – nur Hinweistext, Fälligkeit, Zahlungslink und Abo lassen sich noch anpassen.`, { locked: true, field });
+      const refuse = (field: string) => new HttpError(409, `Finalised invoice ${inv!.number}: “${field}” can no longer be changed. Cancel the invoice and write a new one; only the note, due date, payment link and subscription can still be adjusted.`, { locked: true, field });
       const lockedQuote = inv.kind === 'estimate' && (inv.status === 'accepted' || db.get('SELECT 1 AS x FROM invoices WHERE ref_id = ? LIMIT 1', inv.id));
       const frozen = locked || lockedQuote;
       const changed = (a: unknown, b: unknown) => JSON.stringify(a) !== JSON.stringify(b);
@@ -681,23 +681,23 @@ export const paymentsModule: Module = {
         }
       }
       for (const k of ['title'] as const) if (body[k] !== undefined) {
-        if (frozen && String(body[k]) !== String(inv[k] ?? '')) throw refuse('Titel');
+        if (frozen && String(body[k]) !== String(inv[k] ?? '')) throw refuse("Title");
         if (!frozen) patch[k] = String(body[k]).slice(0, 300);
       }
       for (const k of ['notes', 'payment_link'] as const) if (body[k] !== undefined) patch[k] = String(body[k]);
       if (body.contact_id !== undefined) {
         const next = body.contact_id || null;
-        if (frozen && next !== inv.contact_id) throw refuse('Kunde');
+        if (frozen && next !== inv.contact_id) throw refuse("Customer");
         if (!frozen) {
-          if (next && !getContact(app, ctx.locationId, next)) throw bad('Kontakt nicht gefunden');
+          if (next && !getContact(app, ctx.locationId, next)) throw bad("Contact not found");
           patch.contact_id = next;
         }
       }
       if (body.due_at !== undefined && inv.kind !== 'credit_note') patch.due_at = body.due_at ? new Date(body.due_at).toISOString() : null;
       if (body.issued_at !== undefined) {
         const next = body.issued_at ? new Date(body.issued_at).toISOString() : null;
-        if (!next || Number.isNaN(new Date(next).getTime())) throw bad('Ungültiges Rechnungsdatum');
-        if (frozen && next.slice(0, 10) !== String(inv.issued_at).slice(0, 10)) throw refuse('Rechnungsdatum');
+        if (!next || Number.isNaN(new Date(next).getTime())) throw bad("Invalid invoice date");
+        if (frozen && next.slice(0, 10) !== String(inv.issued_at).slice(0, 10)) throw refuse("Invoice date");
         if (!frozen) {
           patch.issued_at = next;
           patch.issued_auto = 0;
@@ -718,10 +718,10 @@ export const paymentsModule: Module = {
         Object.assign(patch, totals(items, legal.tax_mode));
       }
       // a client that sends the whole document back says `standard` and no deductions – that is no request for a partial invoice
-      if (!frozen && inv.kind !== 'invoice' && ((legal.inv_type !== undefined && legal.inv_type !== 'standard') || (Array.isArray(legal.deduct_ids) && legal.deduct_ids.length))) throw bad('Abschlags- und Schlussrechnungen gibt es nur bei Rechnungen');
+      if (!frozen && inv.kind !== 'invoice' && ((legal.inv_type !== undefined && legal.inv_type !== 'standard') || (Array.isArray(legal.deduct_ids) && legal.deduct_ids.length))) throw bad("Interim and final invoices only exist for invoices");
       if (body.recurring !== undefined) {
-        if (inv.kind !== 'invoice') throw bad('Nur Rechnungen können wiederkehren');
-        if (inv.parent_id) throw bad('Das ist eine erzeugte Rechnung – das Abo steckt in der Vorlage');
+        if (inv.kind !== 'invoice') throw bad("Only invoices can recur");
+        if (inv.parent_id) throw bad("This is a generated invoice; the subscription is in the template");
         patch.recurring = cleanRecurring(body.recurring);
         if (patch.recurring === null) {
           db.run('UPDATE invoices SET recurring = NULL WHERE id = ?', inv.id);
@@ -731,7 +731,7 @@ export const paymentsModule: Module = {
       // what changes on a final invoice goes into the trail
       const trail = locked ? ['notes', 'due_at', 'payment_link'].filter((k) => patch[k] !== undefined && String(patch[k] ?? '') !== String(inv![k] ?? '')) : [];
       db.update('invoices', inv.id, patch);
-      for (const k of trail) invAudit(app, ctx.locationId, inv.id, 'invoice.amended', `${k === 'notes' ? 'Hinweistext' : k === 'due_at' ? 'Fälligkeit' : 'Zahlungslink'} geändert: ${String(inv[k] ?? '').slice(0, 80)} → ${String(patch[k] ?? '').slice(0, 80)}`, actor);
+      for (const k of trail) invAudit(app, ctx.locationId, inv.id, 'invoice.amended', `${k === 'notes' ? "Notice" : k === 'due_at' ? "Due date" : "Payment link"} geändert: ${String(inv[k] ?? '').slice(0, 80)} → ${String(patch[k] ?? '').slice(0, 80)}`, actor);
 
       let extra: Record<string, unknown> = {};
       if (body.status !== undefined) {
@@ -749,7 +749,7 @@ export const paymentsModule: Module = {
           if (action === 'finalise_and_pay') markInvoicePaid(app, ctx.locationId, inv.id, '');
         } else if (action === 'pay') markInvoicePaid(app, ctx.locationId, inv.id, '');
         else if (action === 'storno') {
-          const r = stornoInvoice(app, ctx.locationId, inv.id, { reason: str(body.reason, 'Grund', { max: 300 }), actor });
+          const r = stornoInvoice(app, ctx.locationId, inv.id, { reason: str(body.reason, "Reason", { max: 300 }), actor });
           extra = { storno: invoiceOut(app, r.storno) };
         } else if (action === 'discard') {
           db.run(`UPDATE invoices SET status = 'void', updated_at = ? WHERE id = ? AND status IN ('draft', 'sent') AND finalised_at IS NULL`, now(), inv.id);
@@ -764,8 +764,8 @@ export const paymentsModule: Module = {
     router.delete('/api/invoices/:id', 'location', (ctx) => {
       const inv = refresh(ctx.locationId, ctx.params.id);
       if (!inv) throw notFound();
-      if (inv.finalised_at) throw new HttpError(409, `Festgeschriebene Rechnungen werden nicht gelöscht (Aufbewahrungspflicht) – storniere ${inv.number} stattdessen`);
-      if (inv.status !== 'draft') throw new HttpError(409, 'Nur Entwürfe löschen – sonst stornieren oder verwerfen');
+      if (inv.finalised_at) throw new HttpError(409, `Finalised invoices are not deleted (retention requirement); cancel ${inv.number} instead`);
+      if (inv.status !== 'draft') throw new HttpError(409, "Only delete drafts; otherwise cancel or discard");
       db.tx(() => {
         db.run('DELETE FROM invoices WHERE id = ?', inv.id);
         invAudit(app, ctx.locationId, inv.id, 'draft.deleted', inv.title || 'ohne Titel', actorOf(ctx));
@@ -806,7 +806,7 @@ export const paymentsModule: Module = {
 
     router.get('/i/:token', 'public', (ctx) => {
       const inv = db.get('SELECT * FROM invoices WHERE public_token = ?', ctx.params.token);
-      if (!inv || inv.status === 'draft') return html(messagePage('Nicht gefunden', 'Dieses Dokument gibt es nicht.'), 404);
+      if (!inv || inv.status === 'draft') return html(messagePage("Not found", 'Dieses Dokument gibt es nicht.'), 404);
       return html(invoiceHtml(app, parseInv(inv)));
     });
     // The same document as a file: PDF and XRechnung from the public link (the token is the secret, like the page itself).

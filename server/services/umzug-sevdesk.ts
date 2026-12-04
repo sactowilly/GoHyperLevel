@@ -104,15 +104,15 @@ export function sevdeskContact(c: Json, ways: Ways | undefined): { company?: RCo
 
 // --- documents --------------------------------------------------------------------------------------------------
 
-const INVOICE_TYPE: Record<string, string> = { RE: 'Rechnung', WKR: 'Wiederkehrende Rechnung', SR: 'Stornorechnung', MA: 'Mahnung', TR: 'Teilrechnung', AR: 'Abschlagsrechnung', ER: 'Schlussrechnung' };
-const ORDER_TYPE: Record<string, string> = { AN: 'Angebot', AB: 'Auftragsbestätigung', LI: 'Lieferschein' };
-const PAY_STATUS: Record<string, string> = { '200': 'offen', '750': 'teilweise bezahlt', '1000': 'bezahlt' };
+const INVOICE_TYPE: Record<string, string> = { RE: "Invoice", WKR: 'Wiederkehrende Rechnung', SR: "Cancellation invoice", MA: 'Mahnung', TR: 'Teilrechnung', AR: "Partial invoice", ER: "Final invoice" };
+const ORDER_TYPE: Record<string, string> = { AN: "Quote", AB: 'Auftragsbestätigung', LI: 'Lieferschein' };
+const PAY_STATUS: Record<string, string> = { '200': 'offen', '750': "partly paid", '1000': 'bezahlt' };
 const ORDER_STATUS: Record<string, string> = { '200': 'versendet', '300': 'abgelehnt', '500': 'angenommen', '750': 'teilweise abgerechnet', '1000': 'abgerechnet' };
 
 export const SEVDESK_KINDS = [
-  { id: 'inv', path: '/Invoice', numberKey: 'invoiceNumber', dateKey: 'invoiceDate', label: (o: Json) => INVOICE_TYPE[String(o.invoiceType)] ?? 'Rechnung', status: (o: Json) => PAY_STATUS[String(o.status)] },
-  { id: 'cn', path: '/CreditNote', numberKey: 'creditNoteNumber', dateKey: 'creditNoteDate', label: () => 'Gutschrift', status: (o: Json) => PAY_STATUS[String(o.status)] },
-  { id: 'ord', path: '/Order', numberKey: 'orderNumber', dateKey: 'orderDate', label: (o: Json) => ORDER_TYPE[String(o.orderType)] ?? 'Auftrag', status: (o: Json) => ORDER_STATUS[String(o.status)] },
+  { id: 'inv', path: '/Invoice', numberKey: 'invoiceNumber', dateKey: 'invoiceDate', label: (o: Json) => INVOICE_TYPE[String(o.invoiceType)] ?? "Invoice", status: (o: Json) => PAY_STATUS[String(o.status)] },
+  { id: 'cn', path: '/CreditNote', numberKey: 'creditNoteNumber', dateKey: 'creditNoteDate', label: () => "Credit note", status: (o: Json) => PAY_STATUS[String(o.status)] },
+  { id: 'ord', path: '/Order', numberKey: 'orderNumber', dateKey: 'orderDate', label: (o: Json) => ORDER_TYPE[String(o.orderType)] ?? "Job", status: (o: Json) => ORDER_STATUS[String(o.status)] },
 ] as const;
 
 const day = (v: unknown) => toIso(v)?.slice(0, 10);
@@ -199,17 +199,17 @@ const steps = (): StepDef[] => [
 
 const FIELDS: SourceField[] = [
   { ref: 'email', label: 'E-Mail', type: 'email', std: 'email', group: 'standard' },
-  { ref: 'first_name', label: 'Vorname', type: 'text', std: 'first_name', group: 'standard' },
+  { ref: 'first_name', label: "First name", type: 'text', std: 'first_name', group: 'standard' },
   { ref: 'last_name', label: 'Nachname (bei Organisationen: Name)', type: 'text', std: 'last_name', group: 'standard' },
-  { ref: 'phone', label: 'Telefon', type: 'phone', std: 'phone', group: 'standard' },
-  { ref: 'company', label: 'Firma', type: 'text', std: 'company', group: 'standard' },
-  { ref: 'address', label: 'Straße', type: 'text', std: 'address', group: 'standard' },
+  { ref: 'phone', label: "Phone", type: 'phone', std: 'phone', group: 'standard' },
+  { ref: 'company', label: "Company", type: 'text', std: 'company', group: 'standard' },
+  { ref: 'address', label: "Street", type: 'text', std: 'address', group: 'standard' },
   { ref: 'city', label: 'Ort', type: 'text', std: 'city', group: 'standard' },
-  { ref: 'postal_code', label: 'PLZ', type: 'text', std: 'postal_code', group: 'standard' },
+  { ref: 'postal_code', label: "Postcode", type: 'text', std: 'postal_code', group: 'standard' },
   { ref: 'customer_number', label: 'Kundennummer', type: 'text', group: 'custom' },
   { ref: 'tax_number', label: 'Steuernummer', type: 'text', group: 'custom' },
   { ref: 'vat_id', label: 'USt-IdNr.', type: 'text', group: 'custom' },
-  { ref: 'note', label: 'Beschreibung', type: 'textarea', preset: 'note', group: 'custom' },
+  { ref: 'note', label: "Description", type: 'textarea', preset: 'note', group: 'custom' },
 ];
 
 async function describe(h: VendorHttp, parts: PartKey[]) {

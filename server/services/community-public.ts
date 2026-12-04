@@ -191,7 +191,7 @@ export function aboutHtml(app: App, loc: LocationRow, d: AboutData): RawResult {
   const desc = page.seo_description || stripMarkdown(page.about) || page.tagline || stripMarkdown(g.description);
   const trial = tiers.map((v) => v.tier.trial_days).filter((n) => n > 0);
   const stats = [
-    page.show_member_count ? `<span><b>${d.members}</b> ${d.members === 1 ? 'Mitglied' : 'Mitglieder'}</span>` : '',
+    page.show_member_count ? `<span><b>${d.members}</b> ${d.members === 1 ? 'Mitglied' : "Members"}</span>` : '',
     `<span>${tiers.every((v) => v.prices.free) ? 'Kostenlos' : escapeHtml(fromPrice(tiers))}</span>`,
     trial.length ? `<span>${Math.max(...trial)} Tage kostenlos testen</span>` : '',
     page.approval ? '<span>Beitritt nach Freigabe</span>' : '',
@@ -204,7 +204,7 @@ export function aboutHtml(app: App, loc: LocationRow, d: AboutData): RawResult {
   const one = tiers[0];
   const cta = `<aside class="buy"><h3>${escapeHtml(g.name)}</h3>${tiers.length === 1 && one ? `${priceLines(one).map((l, i) => `<div class="${i ? 'muted small' : 'price'}">${escapeHtml(l)}</div>`).join('')}${one.tier.trial_days ? `<p class="small" style="color:var(--ok);font-weight:600;margin:6px 0 0">${one.tier.trial_days} Tage kostenlos testen</p>` : ''}${one.tier.features.length ? `<ul class="small" style="padding-left:18px;margin:12px 0">${one.tier.features.map((f) => `<li>${escapeHtml(f)}</li>`).join('')}</ul>` : ''}` : `<div class="price"><small>${escapeHtml(fromPrice(tiers))}</small></div><p class="muted small">Wähle unten oder im nächsten Schritt deine Mitgliedschaft.</p>`}
 <p style="margin:16px 0 0"><a class="btn wide" href="${escapeHtml(d.joinUrl)}">${escapeHtml(joinLabel(page, tiers))}</a></p>
-<p class="muted small" style="text-align:center;margin:12px 0 0">Schon dabei? <a href="${escapeHtml(d.loginUrl)}">Anmelden</a></p></aside>`;
+<p class="muted small" style="text-align:center;margin:12px 0 0">Schon dabei? <a href="${escapeHtml(d.loginUrl)}">Sign in</a></p></aside>`;
   const admins = page.show_admins && d.admins.length ? `<h2>Das Team</h2><div class="admins">${d.admins.map((a) => `<div class="admin">${a.avatar ? `<img class="av" src="${escapeHtml(a.avatar)}" alt="">` : `<span class="av" aria-hidden="true">${escapeHtml(initials(a.name))}</span>`}<div><strong>${escapeHtml(a.name)}</strong>${a.headline ? `<div class="muted small">${escapeHtml(a.headline)}</div>` : ''}</div></div>`).join('')}</div>` : '';
   const body = `<div class="hero"><section><h1>${escapeHtml(g.name)}</h1>${page.tagline ? `<p class="tagline">${escapeHtml(page.tagline)}</p>` : ''}${media}<div class="stats">${stats.join('')}</div>
 ${page.about ? `<h2>Worum es geht</h2><div class="prose">${renderMarkdown(page.about, { embeds: true })}</div>` : g.description ? `<h2>Worum es geht</h2><div class="prose">${renderMarkdown(g.description)}</div>` : ''}${tierCards}${admins}</section>${cta}</div>
@@ -229,7 +229,7 @@ ${page.about ? `<h2>Worum es geht</h2><div class="prose">${renderMarkdown(page.a
     robots: page.indexable ? 'index, follow' : 'noindex, nofollow',
     jsonld,
     body,
-    navLinks: [[d.loginUrl, 'Anmelden'], [d.discoverUrl, 'Alle Communities']],
+    navLinks: [[d.loginUrl, "Sign in"], [d.discoverUrl, 'Alle Communities']],
   });
 }
 
@@ -276,7 +276,7 @@ export function joinHtml(app: App, loc: LocationRow, d: JoinFormData): RawResult
     ? `<fieldset style="border:0;padding:0;margin:0" data-billing><legend class="f" style="padding:0">Zahlungsweise</legend>${d.tiers
         .filter((t) => billingsOf(t.prices).length > 1)
         .flatMap((t) =>
-          billingsOf(t.prices).map((b, i) => `<label class="opt" data-tier="${escapeHtml(t.tier.id)}"><input type="radio" name="billing" value="${b}"${(d.billing ? d.billing === b : i === 0) ? ' checked' : ''}><span class="b"><strong>${b === 'month' ? 'Monatlich' : b === 'year' ? 'Jährlich' : 'Einmalig (lebenslang)'}</strong></span><span class="p">${escapeHtml(optionLabel(b, t))}</span></label>`),
+          billingsOf(t.prices).map((b, i) => `<label class="opt" data-tier="${escapeHtml(t.tier.id)}"><input type="radio" name="billing" value="${b}"${(d.billing ? d.billing === b : i === 0) ? ' checked' : ''}><span class="b"><strong>${b === 'month' ? "Monthly" : b === 'year' ? "Yearly" : 'Einmalig (lebenslang)'}</strong></span><span class="p">${escapeHtml(optionLabel(b, t))}</span></label>`),
         )
         .join('')}</fieldset>`
     : '';
@@ -290,7 +290,7 @@ export function joinHtml(app: App, loc: LocationRow, d: JoinFormData): RawResult
 ${d.error ? `<div class="err" role="alert">${escapeHtml(d.error)}</div>` : ''}
 <input type="hidden" name="_t" value="${escapeHtml(d.formToken)}"><input type="hidden" name="invite" value="${escapeHtml(d.invite?.code ?? '')}">${d.attr ? `<input type="hidden" name="_a" value="${escapeHtml(d.attr)}">` : ''}
 <div class="hp" aria-hidden="true"><label>Website <input tabindex="-1" autocomplete="off" name="website"></label></div>
-<label class="f" for="jn">Dein Name</label><input class="t" id="jn" name="name" required maxlength="100" autocomplete="name" value="${escapeHtml(v.name ?? '')}" autofocus>
+<label class="f" for="jn">Your name</label><input class="t" id="jn" name="name" required maxlength="100" autocomplete="name" value="${escapeHtml(v.name ?? '')}" autofocus>
 <label class="f" for="je">E-Mail-Adresse</label><input class="t" id="je" name="email" type="email" required maxlength="200" autocomplete="email" value="${escapeHtml(v.email ?? '')}">
 ${questions}${tierChoice ? `<div style="margin-top:18px">${tierChoice}</div>` : ''}${billingChoice ? `<div style="margin-top:12px">${billingChoice}</div>` : ''}${coupon}
 ${d.page.terms_url || d.page.privacy_url ? `<label class="check"><input type="checkbox" name="terms" value="1" required><span>Ich habe ${d.page.terms_url ? `die <a href="${escapeHtml(d.page.terms_url)}" target="_blank" rel="noopener">AGB</a>` : ''}${d.page.terms_url && d.page.privacy_url ? ' und ' : ''}${d.page.privacy_url ? `die <a href="${escapeHtml(d.page.privacy_url)}" target="_blank" rel="noopener">Datenschutzhinweise</a>` : ''} gelesen und akzeptiere sie.</span></label>` : ''}
@@ -326,8 +326,8 @@ export interface DiscoverItem {
 
 export function discoverHtml(app: App, o: { items: DiscoverItem[]; q: string; category: string; categories: string[]; title: string }): RawResult {
   const body = `<h1>${escapeHtml(o.title)}</h1><p class="muted">Offene Communities auf dieser Plattform – stöbere und tritt bei.</p>
-<form class="filters" method="get" action="/communities"><input class="t" type="search" name="q" value="${escapeHtml(o.q)}" placeholder="Suchen …" aria-label="Suchen">${o.categories.length ? `<select class="t" name="category" aria-label="Kategorie"><option value="">Alle Kategorien</option>${o.categories.map((c) => `<option${c === o.category ? ' selected' : ''}>${escapeHtml(c)}</option>`).join('')}</select>` : ''}<button class="btn">Suchen</button></form>
-${o.items.length ? `<div class="grid">${o.items.map((i) => `<a class="card" href="/c/${encodeURIComponent(i.slug)}" style="--c:${i.color}"><div class="cv"${i.cover ? ` style="background-image:url('${cssUrl(i.cover)}')"` : ''}>${i.cover ? '' : escapeHtml(i.name.slice(0, 1).toUpperCase())}</div><div class="bd"><h3>${escapeHtml(i.name)}</h3>${i.tagline ? `<p class="muted small" style="margin:0">${escapeHtml(excerptOf(i.tagline, 110))}</p>` : ''}<div class="muted small" style="margin-top:auto">${i.members} ${i.members === 1 ? 'Mitglied' : 'Mitglieder'} · ${escapeHtml(i.from)}${i.category ? ` · ${escapeHtml(i.category)}` : ''}</div><div class="muted small">von ${escapeHtml(i.brand)}</div></div></a>`).join('')}</div>` : '<div class="panel center"><p class="muted">Keine Community gefunden.</p></div>'}`;
+<form class="filters" method="get" action="/communities"><input class="t" type="search" name="q" value="${escapeHtml(o.q)}" placeholder="Suchen …" aria-label="Suchen">${o.categories.length ? `<select class="t" name="category" aria-label="Kategorie"><option value="">All categories</option>${o.categories.map((c) => `<option${c === o.category ? ' selected' : ''}>${escapeHtml(c)}</option>`).join('')}</select>` : ''}<button class="btn">Search</button></form>
+${o.items.length ? `<div class="grid">${o.items.map((i) => `<a class="card" href="/c/${encodeURIComponent(i.slug)}" style="--c:${i.color}"><div class="cv"${i.cover ? ` style="background-image:url('${cssUrl(i.cover)}')"` : ''}>${i.cover ? '' : escapeHtml(i.name.slice(0, 1).toUpperCase())}</div><div class="bd"><h3>${escapeHtml(i.name)}</h3>${i.tagline ? `<p class="muted small" style="margin:0">${escapeHtml(excerptOf(i.tagline, 110))}</p>` : ''}<div class="muted small" style="margin-top:auto">${i.members} ${i.members === 1 ? 'Mitglied' : "Members"} · ${escapeHtml(i.from)}${i.category ? ` · ${escapeHtml(i.category)}` : ''}</div><div class="muted small">von ${escapeHtml(i.brand)}</div></div></a>`).join('')}</div>` : '<div class="panel center"><p class="muted">Keine Community gefunden.</p></div>'}`;
   const r = html(`<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${escapeHtml(o.title)}</title><meta name="description" content="Offene Communities – stöbern und beitreten."><meta name="robots" content="index, follow"><meta name="theme-color" content="#2563eb"><style>:root{--brand:#2563eb;--soft:#2563eb1f}@media (prefers-color-scheme:dark){:root{--soft:#2563eb33}}${CSS}</style></head><body><header class="top"><div class="in"><a class="brand" href="/communities"><span class="mark">★</span><span>${escapeHtml(o.title)}</span></a></div></header><main>${body}</main></body></html>`);
   Object.assign(r.headers, { 'cache-control': 'public, max-age=60', 'x-frame-options': 'DENY', 'content-security-policy': "default-src 'none'; img-src * data:; style-src 'unsafe-inline'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'" });
   return r;

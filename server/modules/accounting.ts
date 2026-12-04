@@ -250,9 +250,9 @@ export const accountingModule: Module = {
     router.post('/api/accounting/setup', 'location', (ctx) => {
       const cur = getSettings(app, ctx.locationId);
       const standard = ctx.body?.standard;
-      if (!isStandard(standard)) throw bad('Kontenrahmen: skr03 oder skr04');
+      if (!isStandard(standard)) throw bad("Chart of accounts: skr03 or skr04");
       const entries = counts(ctx.locationId).entries;
-      if (cur.enabled && cur.standard !== standard && entries) throw bad('Der Kontenrahmen lässt sich nach der ersten Buchung nicht mehr wechseln');
+      if (cur.enabled && cur.standard !== standard && entries) throw bad("The chart of accounts cannot be changed after the first booking");
       const small = ctx.body?.vat_mode === 'small' || (ctx.body?.vat_mode === undefined && !!app.location(ctx.locationId)?.settings.invoices?.small_business);
       db.tx(() => {
         // A different chart before any booking: the standard accounts of the old one go, own accounts stay.
@@ -282,16 +282,16 @@ export const accountingModule: Module = {
       const b = ctx.body ?? {};
       const next = { ...cur, autopost: { ...cur.autopost }, datev: { ...cur.datev }, receipts: { ...cur.receipts }, mapping: { ...cur.mapping } };
       if (b.vat_mode !== undefined) {
-        if (!['regular', 'small'].includes(b.vat_mode)) throw bad('Umsatzsteuer: regular oder small (Kleinunternehmer)');
+        if (!['regular', 'small'].includes(b.vat_mode)) throw bad("VAT: regular or small (small business)");
         next.vat_mode = b.vat_mode;
       }
       if (b.vat_method !== undefined) {
-        if (!['soll', 'ist'].includes(b.vat_method)) throw bad('Versteuerung: soll oder ist');
+        if (!['soll', 'ist'].includes(b.vat_method)) throw bad("Taxation: accrual or cash");
         next.vat_method = b.vat_method;
       }
       if (b.fy_start_month !== undefined) {
         const m = Math.round(num(b.fy_start_month, 1));
-        if (m < 1 || m > 12) throw bad('Wirtschaftsjahr: Beginn im Monat 1–12');
+        if (m < 1 || m > 12) throw bad("Financial year: starts in month 1–12");
         next.fy_start_month = m;
       }
       for (const k of ['invoices', 'payments', 'stripe', 'skip_linked'] as const) if (b.autopost?.[k] !== undefined) next.autopost[k] = !!b.autopost[k];
@@ -299,20 +299,20 @@ export const accountingModule: Module = {
         for (const k of ['berater', 'mandant'] as const) {
           if (b.datev[k] === undefined) continue;
           const v = str(b.datev[k], k, { max: 8 });
-          if (v && !/^\d{1,8}$/.test(v)) throw bad(k === 'berater' ? 'Beraternummer: nur Ziffern (4–7 Stellen)' : 'Mandantennummer: nur Ziffern');
+          if (v && !/^\d{1,8}$/.test(v)) throw bad(k === 'berater' ? "Adviser number: digits only (4–7 digits)" : "Client number: digits only");
           next.datev[k] = v;
         }
         if (b.datev.account_length !== undefined) {
           const n = Math.round(num(b.datev.account_length, 4));
-          if (n < 4 || n > 8) throw bad('Sachkontenlänge: 4 bis 8');
+          if (n < 4 || n > 8) throw bad("General ledger account length: 4 to 8");
           next.datev.account_length = n;
         }
-        if (b.datev.name !== undefined) next.datev.name = str(b.datev.name, 'Bezeichnung', { max: 30 });
+        if (b.datev.name !== undefined) next.datev.name = str(b.datev.name, "Description", { max: 30 });
       }
       if (b.receipts) {
         if (b.receipts.auto_extract !== undefined) next.receipts.auto_extract = !!b.receipts.auto_extract;
         if (b.receipts.allowed_senders !== undefined) {
-          if (!Array.isArray(b.receipts.allowed_senders)) throw bad('Absender als Liste');
+          if (!Array.isArray(b.receipts.allowed_senders)) throw bad("Senders as a list");
           next.receipts.allowed_senders = b.receipts.allowed_senders.map((s: unknown) => String(s).trim().toLowerCase()).filter((s: string) => /^[^\s@]+@[^\s@]+$|^@[^\s@]+$/.test(s)).slice(0, 50);
         }
       }
@@ -321,7 +321,7 @@ export const accountingModule: Module = {
         for (const k of MAPPING_KEYS) {
           if (b.mapping[k] === undefined) continue;
           const n = String(b.mapping[k]).trim();
-          if (!chart.get(n)?.active) throw bad(`${MAPPING_LABELS[k]}: Konto ${n || '(leer)'} gibt es nicht oder es ist deaktiviert`);
+          if (!chart.get(n)?.active) throw bad(`${MAPPING_LABELS[k]}: account ${n || "(empty)"} does not exist or is deactivated`);
           next.mapping[k] = n;
         }
       }
@@ -347,11 +347,11 @@ export const accountingModule: Module = {
     });
     router.post('/api/accounting/accounts', 'location', (ctx) => {
       requireEnabled(app, ctx.locationId);
-      const number = str(ctx.body?.number, 'Kontonummer', { required: true, max: 8 });
-      if (!ACCOUNT_RE.test(number)) throw bad('Kontonummer: 4 bis 8 Ziffern');
+      const number = str(ctx.body?.number, "Account number", { required: true, max: 8 });
+      if (!ACCOUNT_RE.test(number)) throw bad("Account number: 4 to 8 digits");
       const type = ctx.body?.type;
-      if (!TYPES.includes(type)) throw bad('Kontoart: asset, liability, equity, income oder expense');
-      if (db.get('SELECT 1 FROM acc_accounts WHERE location_id = ? AND number = ?', ctx.locationId, number)) throw bad('Diese Kontonummer gibt es schon');
+      if (!TYPES.includes(type)) throw bad("Account type: asset, liability, equity, income or expense");
+      if (db.get('SELECT 1 FROM acc_accounts WHERE location_id = ? AND number = ?', ctx.locationId, number)) throw bad("This account number already exists");
       const row = {
         id: id(),
         location_id: ctx.locationId,
@@ -360,7 +360,7 @@ export const accountingModule: Module = {
         type,
         kind: KINDS.includes(ctx.body?.kind) ? ctx.body.kind : '',
         auto_tax: '',
-        grp: str(ctx.body?.grp, 'Gruppe', { max: 30 }),
+        grp: str(ctx.body?.grp, "Group", { max: 30 }),
         active: 1,
         custom: 1,
         created_at: now(),
@@ -376,10 +376,10 @@ export const accountingModule: Module = {
       if (ctx.body?.name !== undefined) patch.name = str(ctx.body.name, 'Name', { required: true, max: 120 });
       if (ctx.body?.active !== undefined) {
         const used = Object.values(getSettings(app, ctx.locationId).mapping).includes(a.number);
-        if (!ctx.body.active && used) throw bad('Dieses Konto ist in den Einstellungen zugeordnet – bitte dort zuerst ein anderes wählen');
+        if (!ctx.body.active && used) throw bad("This account is assigned in the settings; please choose another one there first");
         patch.active = ctx.body.active ? 1 : 0;
       }
-      if (ctx.body?.grp !== undefined) patch.grp = str(ctx.body.grp, 'Gruppe', { max: 30 });
+      if (ctx.body?.grp !== undefined) patch.grp = str(ctx.body.grp, "Group", { max: 30 });
       db.update('acc_accounts', a.id, patch, ctx.locationId);
       trail(app, ctx.locationId, actor(ctx), 'account.update', null, `${a.number}: ${Object.keys(patch).join(', ')}`);
       return db.get('SELECT * FROM acc_accounts WHERE id = ?', a.id);
@@ -408,7 +408,7 @@ export const accountingModule: Module = {
       const params: any[] = [ctx.locationId];
       const from = ctx.query.get('from');
       const to = ctx.query.get('to');
-      if (from) (where.push('e.date >= ?'), params.push(cleanDate(from, 'Von')));
+      if (from) (where.push('e.date >= ?'), params.push(cleanDate(from, "From")));
       if (to) (where.push('e.date <= ?'), params.push(cleanDate(to, 'Bis')));
       const q = (ctx.query.get('q') ?? '').trim();
       if (q) (where.push(`(e.text LIKE ? OR e.doc_ref LIKE ? OR e.number LIKE ? OR e.party_name LIKE ?)`), params.push(`%${q}%`, `%${q}%`, `%${q}%`, `%${q}%`));
@@ -424,14 +424,14 @@ export const accountingModule: Module = {
     });
     router.get('/api/accounting/entries/:id', 'location', (ctx) => {
       const e = getEntry(app, ctx.locationId, ctx.params.id);
-      if (!e) throw notFound('Buchung nicht gefunden');
+      if (!e) throw notFound("Booking not found");
       const original = e.reverses_id ? getEntry(app, ctx.locationId, e.reverses_id) : undefined;
       const reversal = e.reversed_by ? getEntry(app, ctx.locationId, e.reversed_by) : undefined;
       return { ...e, original: original && { id: original.id, number: original.number }, reversal: reversal && { id: reversal.id, number: reversal.number } };
     });
     router.post('/api/accounting/entries', 'location', (ctx) => {
       const b = ctx.body ?? {};
-      if (!Array.isArray(b.postings)) throw bad('postings fehlt');
+      if (!Array.isArray(b.postings)) throw bad("postings is missing");
       const postings: PostingIn[] = b.postings.slice(0, 200).map((p: any) => ({
         debit: String(p?.debit ?? ''),
         credit: String(p?.credit ?? ''),
@@ -444,8 +444,8 @@ export const accountingModule: Module = {
         date: b.date ? cleanDate(b.date, 'Buchungsdatum') : todayYmd(app, ctx.locationId),
         doc_date: b.doc_date,
         due_date: b.due_date || null,
-        text: str(b.text, 'Buchungstext', { required: true, max: 200 }),
-        doc_ref: str(b.doc_ref, 'Belegnummer', { max: 60 }),
+        text: str(b.text, "Booking text", { required: true, max: 200 }),
+        doc_ref: str(b.doc_ref, "Document number", { max: 60 }),
         source: b.opening ? 'opening' : 'manual',
         postings,
         party_name: str(b.party_name, 'Name', { max: 200 }),
@@ -464,7 +464,7 @@ export const accountingModule: Module = {
     router.get('/api/accounting/periods', 'location', (ctx) => {
       // Default: this year in the sub-account's time zone, not in UTC (00:30 on 1 January in Berlin is the new year).
       const y = Math.round(num(ctx.query.get('year'), Number(todayYmd(app, ctx.locationId).slice(0, 4))));
-      if (y < 2000 || y > 2100) throw bad('Jahr ungültig');
+      if (y < 2000 || y > 2100) throw bad("Invalid year");
       return { year: y, periods: listPeriods(app, ctx.locationId, y) };
     });
     router.post('/api/accounting/periods/lock', 'location', (ctx) => {

@@ -175,7 +175,7 @@ export function datevDocumentsArchive(app: App, loc: string, from: string, to: s
   );
   const files: { name: string; data: Buffer }[] = [];
   const docs: DatevDoc[] = [];
-  const index: (string | number)[][] = [['Buchungsnummer', 'Buchungsdatum', 'Belegdatum', 'Belegnummer', 'Partner', 'Betrag', 'Datei', 'SHA-256', 'Prüfung', 'Art', 'Beleglink (GUID)']];
+  const index: (string | number)[][] = [['Buchungsnummer', 'Buchungsdatum', 'Belegdatum', "Document number", 'Partner', "Amount", "File", 'SHA-256', "Check", 'Art', 'Beleglink (GUID)']];
   const byKey = new Map<string, { file: string; guid: string; f: Found }>();
   const used = new Set<string>(['document.xml', 'index.csv']);
   let missing = 0;
@@ -209,8 +209,8 @@ export function datevDocumentsArchive(app: App, loc: string, from: string, to: s
     }
     index.push([x.number, x.date, x.doc_date, x.doc_ref, x.party_name, moneyDe(gross), d.file || '(Datei fehlt)', d.f.sha256, d.f.check, b.type === 1 ? 'Rechnungseingang' : b.type === 2 ? 'Rechnungsausgang' : '', d.file ? d.guid : '']);
   }
-  if (index.length === 1) throw bad('Im Zeitraum gibt es keine Belege zu Buchungen');
-  if (docs.length > DATEV_MAX_DOCUMENTS) throw bad(`DATEV nimmt höchstens ${DATEV_MAX_DOCUMENTS} Belege je Archiv – bitte einen kürzeren Zeitraum wählen`);
+  if (index.length === 1) throw bad("There are no documents for bookings in this period");
+  if (docs.length > DATEV_MAX_DOCUMENTS) throw bad(`DATEV accepts at most ${DATEV_MAX_DOCUMENTS} documents per archive; please choose a shorter period`);
   const s = getSettings(app, loc);
   const out: { name: string; data: Buffer }[] = [];
   if (docs.length) {

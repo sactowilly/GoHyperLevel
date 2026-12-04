@@ -362,8 +362,8 @@ export function validateEInvoice(xml: string, opts: { profile?: 'xrechnung' | 'e
     else if (l.price.c < 0) err('BR-27', `${w}: der Nettopreis (BT-146) darf nicht negativ sein`);
     if (!l.category) err('BR-CO-04', `${w}: Umsatzsteuerkategorie (BT-151) fehlt`);
     else if (!CATEGORIES.has(l.category)) err('BR-CO-04', `${w}: Umsatzsteuerkategorie „${l.category}“ ist unbekannt`);
-    money(l.net, `${w}: Positionsbetrag`);
-    money(l.price, `${w}: Nettopreis`);
+    money(l.net, `${w}: line amount`);
+    money(l.price, `${w}: net price`);
     if (l.net.c !== null) lineSum += l.net.c;
     // BR-CO-10-related: the line amount is quantity × price (± one cent of rounding).
     if (l.qty !== null && l.price.c !== null && l.net.c !== null) {
@@ -377,7 +377,7 @@ export function validateEInvoice(xml: string, opts: { profile?: 'xrechnung' | 'e
   // --- totals ------------------------------------------------------------------------------------------------------------------------
   const t = sem.totals;
   for (const [k, label] of [['line', 'Summe Positionen (BT-106)'], ['basis', 'Gesamtbetrag ohne USt (BT-109)'], ['tax', 'USt-Gesamtbetrag (BT-110)'], ['grand', 'Gesamtbetrag mit USt (BT-112)'], ['due', 'Fälliger Betrag (BT-115)']] as const) {
-    if (t[k].c === null) err(k === 'line' ? 'BR-12' : k === 'basis' ? 'BR-13' : k === 'grand' ? 'BR-14' : k === 'due' ? 'BR-15' : 'BR-CO-14', `${label} fehlt`);
+    if (t[k].c === null) err(k === 'line' ? 'BR-12' : k === 'basis' ? 'BR-13' : k === 'grand' ? 'BR-14' : k === 'due' ? 'BR-15' : 'BR-CO-14', `${label} is missing`);
     money(t[k], label);
   }
   const c = (a: Amount) => a.c ?? 0;
@@ -402,8 +402,8 @@ export function validateEInvoice(xml: string, opts: { profile?: 'xrechnung' | 'e
     if (g.basis.c === null) err(`BR-${k}-08`, `${w}: steuerpflichtiger Betrag (BT-116) fehlt`);
     if (g.tax.c === null) err(`BR-${k}-09`, `${w}: Steuerbetrag (BT-117) fehlt`);
     if (g.rate === null) err('BR-48', `${w}: Steuersatz (BT-119) fehlt`);
-    money(g.basis, `${w}: steuerpflichtiger Betrag`);
-    money(g.tax, `${w}: Steuerbetrag`);
+    money(g.basis, `${w}: taxable amount`);
+    money(g.tax, `${w}: tax amount`);
     // Taxable amount = lines of the same category and rate (BR-S-08 and its siblings).
     const lines = sem.lines.filter((l) => l.category === g.category && (l.rate ?? 0) === (g.rate ?? 0));
     const sumLines = lines.reduce((n, l) => n + c(l.net), 0);

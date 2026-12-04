@@ -61,8 +61,8 @@ export class PmWriter {
       seen.add(name.toLowerCase());
       list.push({ name, category: CATEGORY_OK(s.category) ? s.category : 'active', color: s.color && /^#[0-9a-f]{6}$/i.test(s.color) ? s.color : undefined });
     }
-    if (!list.some((s) => s.category === 'todo')) list.unshift({ name: seen.has('offen') ? 'Zu erledigen' : 'Offen', category: 'todo', color: '#94a3b8' });
-    if (!list.some((s) => s.category === 'done')) list.push({ name: seen.has('erledigt') ? 'Abgeschlossen' : 'Erledigt', category: 'done', color: '#10b981' });
+    if (!list.some((s) => s.category === 'todo')) list.unshift({ name: seen.has('offen') ? "To do" : "Open", category: 'todo', color: '#94a3b8' });
+    if (!list.some((s) => s.category === 'done')) list.push({ name: seen.has('erledigt') ? "Completed" : 'Erledigt', category: 'done', color: '#10b981' });
     const sorted = list.map((s, i) => ({ s, i })).sort((a, b) => RANK[a.s.category] - RANK[b.s.category] || a.i - b.i).map((x) => x.s);
     if (sorted.length > MAX_STATUSES) {
       this.env.warn(`Projekt „${clip(rec.name, 60)}“: mehr als ${MAX_STATUSES} Status – die übrigen sind zusammengelegt`);
@@ -102,7 +102,7 @@ export class PmWriter {
       }
       this.host.stat('projects', 'updated');
     } else {
-      const p = createProject(this.app, this.loc, { name: clip(rec.name, 120) || 'Projekt', description: clip(rec.description, 20_000), color: rec.color && /^#[0-9a-f]{6}$/i.test(rec.color) ? rec.color : undefined, billable: false }, this.actor);
+      const p = createProject(this.app, this.loc, { name: clip(rec.name, 120) || "Project", description: clip(rec.description, 20_000), color: rec.color && /^#[0-9a-f]{6}$/i.test(rec.color) ? rec.color : undefined, billable: false }, this.actor);
       pid = p.id;
       // The board's own statuses replace the default ones (a new project has no tasks yet).
       this.db.run('DELETE FROM pm_statuses WHERE project_id = ?', pid);
@@ -115,7 +115,7 @@ export class PmWriter {
       const sext = `${rec.ext}:${s.ext}`;
       const sk = this.host.getId('pm_section', sext);
       if (sk && this.db.get('SELECT 1 FROM pm_sections WHERE id = ? AND project_id = ?', sk.local, pid)) continue;
-      const name = clip(s.name, 120).trim() || 'Gruppe';
+      const name = clip(s.name, 120).trim() || "Group";
       const same = this.db.get<{ id: string }>('SELECT id FROM pm_sections WHERE project_id = ? AND lower(name) = lower(?)', pid, name);
       if (same) {
         this.host.setId('pm_section', sext, same.id);
@@ -185,7 +185,7 @@ export class PmWriter {
     const custom = this.custom(project, rec);
     const body = {
       project_id: project,
-      title: clip(rec.title, 300).trim() || 'Aufgabe',
+      title: clip(rec.title, 300).trim() || "Task",
       description,
       ...(status ? { status_id: status.id } : {}),
       ...(rec.done && !status ? { done: true } : {}),

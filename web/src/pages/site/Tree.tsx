@@ -29,7 +29,7 @@ interface Props {
 
 const KIND_ICON = { section: 'layers', row: 'columns', col: 'column1' } as const;
 /** German labels (message ids of the sites catalog), shown through t(). */
-const DEVICE = { desktop: 'Desktop', tablet: 'Tablet', phone: 'Handy' } as const;
+const DEVICE = { desktop: 'Desktop', tablet: 'Tablet', phone: "Phone" } as const;
 
 // The pieces are module-level components (not defined inside Tree): a component that is re-created on every render would be
 // unmounted when the drag starts, and the browser would cancel the drag.

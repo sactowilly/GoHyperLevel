@@ -32,7 +32,7 @@ const page = (status: number, body: string, csp: string): RawResult => ({ __raw:
 /** "1 Minute", "45 Minuten" (at least one minute). */
 const minutesText = (sec: number) => {
   const m = Math.max(1, Math.round(sec / 60));
-  return `${m} ${m === 1 ? 'Minute' : 'Minuten'}`;
+  return `${m} ${m === 1 ? 'Minute' : "Minutes"}`;
 };
 
 export function noticePage(app: App, title: string, text: string, status = 200, link?: { href: string; label: string }): RawResult {
@@ -87,7 +87,7 @@ export function registrationPage(app: App, w: Webinar, opts: { embed: boolean; a
   ${sessions.length ? noscriptNotice('dich anzumelden') : ''}
   <form id="wf" novalidate${sessions.length ? '' : ' hidden'}>
     <fieldset><legend>Termin wählen</legend>${list}<p class="note" id="tzn">Die Zeiten siehst du in deiner Zeitzone.</p></fieldset>
-    <div class="row"><div><label for="fn">Vorname *</label><input id="fn" name="first_name" required autocomplete="given-name"></div><div><label for="ln">Nachname</label><input id="ln" name="last_name" autocomplete="family-name"></div></div>
+    <div class="row"><div><label for="fn">Vorname *</label><input id="fn" name="first_name" required autocomplete="given-name"></div><div><label for="ln">Last name</label><input id="ln" name="last_name" autocomplete="family-name"></div></div>
     <label for="em">E-Mail *</label><input id="em" name="email" type="email" required autocomplete="email">
     ${reg.ask_phone ? `<label for="ph">Telefon${reg.phone_required ? ' *' : ''}</label><input id="ph" name="phone" type="tel" autocomplete="tel"${reg.phone_required ? ' required' : ''}>` : ''}
     ${anySms && reg.ask_phone ? `<label class="check" id="smsrow" hidden><input type="checkbox" name="sms_consent" id="sms"> ${esc(reg.sms_consent_text)}</label>` : ''}
@@ -209,7 +209,7 @@ export function roomPage(app: App, w: Webinar, cfg: ReturnType<typeof roomConfig
    <div id="embed" hidden></div><div id="shield" hidden></div>
    <button id="tap" type="button" hidden>▶ Zum Starten tippen</button>
    <div id="player-msg" hidden role="alert"></div>
-   <div class="bar-ctl"><button id="mute" class="ctl" type="button" hidden>Ton an</button><button id="fs" class="ctl" type="button">Vollbild</button></div>
+   <div class="bar-ctl"><button id="mute" class="ctl" type="button" hidden>Ton an</button><button id="fs" class="ctl" type="button">Full screen</button></div>
    <div class="replay-ctl"><button id="pp" class="ctl" type="button">Pause</button><input id="scrub" type="range" min="0" value="0" aria-label="Position"><span id="pos"></span></div>
   </div>
   <div id="v-ended" class="view center" hidden><h2>${esc(cfg.texts.ended)}</h2>
@@ -219,10 +219,10 @@ export function roomPage(app: App, w: Webinar, cfg: ReturnType<typeof roomConfig
   <div id="poll" class="over" hidden></div>
  </div>
 </section>
-<aside aria-label="Fragen und Hinweise"><h3>${w.settings.room.questions ? 'Fragen an das Team' : 'Hinweise'}</h3>
+<aside aria-label="Fragen und Hinweise"><h3>${w.settings.room.questions ? 'Fragen an das Team' : "Notes"}</h3>
  <p id="chat-empty">${w.settings.room.questions ? 'Stell deine Frage unten – das Team antwortet dir nach dem Webinar.' : 'Hier erscheinen Hinweise während des Webinars.'}</p>
  <ul id="chat" aria-live="polite"></ul>
- ${w.settings.room.questions ? `<form id="q-form"><textarea id="q-text" maxlength="1000" placeholder="Deine Frage an das Team …" aria-label="Deine Frage"></textarea><div class="row"><span class="hint">Fragen gehen nur an das Team, nicht an andere Zuschauer.</span><button class="btn small" id="q-send" type="submit">Senden</button></div><div class="err" id="q-err" role="alert"></div></form>` : ''}
+ ${w.settings.room.questions ? `<form id="q-form"><textarea id="q-text" maxlength="1000" placeholder="Deine Frage an das Team …" aria-label="Deine Frage"></textarea><div class="row"><span class="hint">Fragen gehen nur an das Team, nicht an andere Zuschauer.</span><button class="btn small" id="q-send" type="submit">Send</button></div><div class="err" id="q-err" role="alert"></div></form>` : ''}
 </aside>
 </div>
 <div id="toast" hidden role="status"></div>

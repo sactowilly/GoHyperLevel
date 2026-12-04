@@ -49,13 +49,13 @@ export type Hours = Record<DayKey, DayHours>;
 export type HoursMode = 'always' | 'hours' | 'never';
 
 export const DAYS: [DayKey, string][] = [
-  ['mon', 'Montag'],
-  ['tue', 'Dienstag'],
-  ['wed', 'Mittwoch'],
-  ['thu', 'Donnerstag'],
-  ['fri', 'Freitag'],
-  ['sat', 'Samstag'],
-  ['sun', 'Sonntag'],
+  ['mon', "Monday"],
+  ['tue', "Tuesday"],
+  ['wed', "Wednesday"],
+  ['thu', "Thursday"],
+  ['fri', "Friday"],
+  ['sat', "Saturday"],
+  ['sun', "Sunday"],
 ];
 
 export const DEFAULT_HOURS: Hours = Object.fromEntries(DAYS.map(([k]) => [k, { open: !['sat', 'sun'].includes(k), from: '09:00', to: '17:00' }])) as Hours;
@@ -82,7 +82,7 @@ export const attrs = (a: Record<string, string | number | boolean | undefined>) 
     .map(([k, v]) => ` ${k}="${xml(v)}"`)
     .join('');
 
-export const VOICE = { voice: 'Polly.Vicki', language: 'de-DE' };
+export const VOICE = { voice: 'Polly.Joanna', language: 'en-US' };
 export const say = (text: string) => (text.trim() ? `<Say${attrs(VOICE)}>${xml(text.trim())}</Say>` : '');
 export const twiml = (inner: string) => `<?xml version="1.0" encoding="UTF-8"?><Response>${inner}</Response>`;
 export const hangup = (text = '') => twiml(`${say(text)}<Hangup/>`);

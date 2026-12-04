@@ -40,7 +40,7 @@ export interface Kpis {
 
 export type KpiUnit = 'eur' | 'pct' | 'count' | 'months' | 'ratio';
 export const KPI_ROWS: { key: keyof Kpis; label: string; unit: KpiUnit; /** true: a higher value is better, false: lower is better, null: neutral */ better: boolean | null }[] = [
-  { key: 'customers', label: 'Kunden', unit: 'count', better: null },
+  { key: 'customers', label: "Customers", unit: 'count', better: null },
   { key: 'arpu_net', label: 'Umsatz je Kunde und Monat (netto)', unit: 'eur', better: true },
   { key: 'revenue_net_month', label: 'Umsatz netto pro Monat', unit: 'eur', better: true },
   { key: 'contribution_month', label: 'Nach variablen Kosten pro Monat', unit: 'eur', better: true },
@@ -270,7 +270,7 @@ export function breakevenReport(input: CalcInput, customers: number, target?: nu
   const text =
     b.customers === null
       ? 'Bei diesen Preisen deckt kein Kunde seine eigenen Kosten – ein Break-even gibt es nicht. Preis erhöhen oder variable Kosten senken.'
-      : `Break-even vor Steuern ab ${b.customers} ${b.customers === 1 ? 'Kunde' : 'Kunden'}${b.customers_net !== null && b.customers_net !== b.customers ? `, nach Steuern und Vorsorge ab ${b.customers_net}` : ''} (Umsatz netto ${b.revenue_net === null ? '–' : eur(Math.round(b.revenue_net))} pro Monat bei Fixkosten von ${eur(Math.round(fx.total))}).`;
+      : `Break-even vor Steuern ab ${b.customers} ${b.customers === 1 ? "Customer" : "Customers"}${b.customers_net !== null && b.customers_net !== b.customers ? `, nach Steuern und Vorsorge ab ${b.customers_net}` : ''} (Umsatz netto ${b.revenue_net === null ? '–' : eur(Math.round(b.revenue_net))} pro Monat bei Fixkosten von ${eur(Math.round(fx.total))}).`;
   return rounded({
     disclaimer: DISCLAIMER,
     headline: `${text} ${DISCLAIMER}.`,

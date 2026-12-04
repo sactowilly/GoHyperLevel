@@ -1,5 +1,3 @@
-**English** · [Deutsch](objects.de.md)
-
 # Companies, custom objects, associations & lead scoring
 
 The relational CRM as in HubSpot: besides contacts and deals there are **companies**, **custom objects** (e.g. vehicles, contracts, properties), **associations** between any records with labels, a **Properties** page for all fields, and **lead scoring**. There is nothing to set up and no credentials – everything runs on your own server.

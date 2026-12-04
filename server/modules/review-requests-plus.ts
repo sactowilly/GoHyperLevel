@@ -44,13 +44,13 @@ export const reviewRequestsPlusModule: Module = {
 
     /** `{ contact_ids?: [], tag?: string, channel?: 'email'|'sms' }` → sends, with a reason for everyone skipped. */
     router.post('/api/reviews/request/bulk', 'location', async (ctx) => {
-      if (ctx.scope === 'read') throw new HttpError(403, 'Dieser Schlüssel darf nur lesen');
+      if (ctx.scope === 'read') throw new HttpError(403, "This key is read-only");
       const channel = ctx.body?.channel === 'sms' ? 'sms' : 'email';
       const tag = String(ctx.body?.tag ?? '').trim();
       let ids: string[] = Array.isArray(ctx.body?.contact_ids) ? [...new Set(ctx.body.contact_ids.map(String))] as string[] : [];
       if (!ids.length && tag) ids = findContacts(app, ctx.locationId, { tags: [tag], limit: MAX_BULK + 1, noTotal: true, who: ctx }).contacts.map((c: any) => String(c.id));
-      if (!ids.length) throw bad('Keine Kontakte gewählt');
-      if (ids.length > MAX_BULK) throw bad(`Höchstens ${MAX_BULK} Kontakte auf einmal`);
+      if (!ids.length) throw bad("No contacts chosen");
+      if (ids.length > MAX_BULK) throw bad(`At most ${MAX_BULK} contacts at once`);
       const { skip_days } = settingsOf(ctx.locationId);
       const since = new Date(Date.now() - skip_days * 864e5).toISOString();
       const sent: string[] = [];
@@ -58,7 +58,7 @@ export const reviewRequestsPlusModule: Module = {
       for (const cid of ids) {
         const c = db.get<{ id: string; email: string | null; phone: string | null }>('SELECT id, email, phone FROM contacts WHERE id = ? AND location_id = ?', cid, ctx.locationId);
         if (!c) {
-          skipped.push({ contact_id: cid, reason: 'Kontakt nicht gefunden' });
+          skipped.push({ contact_id: cid, reason: "Contact not found" });
           continue;
         }
         if (channel === 'email' ? !c.email : !c.phone) {

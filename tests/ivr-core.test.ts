@@ -146,7 +146,7 @@ describe('schedules and holidays', () => {
     expect(scheduleState(s, tz, at('2026-12-24T09:00:00Z'))).toMatchObject({ state: 'open' }); // 10:00, special hours
     expect(scheduleState(s, tz, at('2026-12-24T12:00:00Z')).state).toBe('closed'); // 13:00, after the special hours
     expect(scheduleState(s, tz, at('2027-12-24T09:00:00Z')).state).toBe('open'); // every year
-    expect(() => cleanSchedule({ holidays: [{ date: '24.12.', name: 'x' }] }, week())).toThrow(/Datum/);
+    expect(() => cleanSchedule({ holidays: [{ date: '24.12.', name: 'x' }] }, week())).toThrow(/date/i);
     expect(() => cleanSchedule({ hours: { mon: [{ from: '9', to: '17' }] } }, week())).toThrow(/HH:MM/);
     expect(() => cleanSchedule({ german_holidays: { state: 'XX' } }, week())).toThrow(/Bundesland/);
   });

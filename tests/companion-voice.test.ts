@@ -109,7 +109,7 @@ describe('POST /api/voice/speak with the companion’s voice', () => {
     // a provider without a connection here: 409 with what to do (the browser then speaks)
     const none = await speak({ provider: 'elevenlabs' });
     expect(none.status).toBe(409);
-    expect(none.data.error).toMatch(/KI-Anbieter/);
+    expect(none.data.error).toMatch(/AI provider/i);
     expect(seen).toHaveLength(0);
     // the other sub-account uses its own Google connection
     t.api.setLocation(B);
@@ -171,7 +171,7 @@ describe('companion voice preference', () => {
     expect(cleanPrefs({ tts_provider: 'browser' }, cur)).toMatchObject({ tts_provider: 'browser', tts_connection_id: '' });
     expect(cleanPrefs({ tts_provider: 'openai', tts_voice: 'onyx' }, cur)).toMatchObject({ tts_provider: 'openai', tts_voice: 'onyx' });
     expect(cleanPrefs({ tts_provider: '' }, cur).tts_provider).toBe('google_speech');
-    expect(() => cleanPrefs({ tts_provider: 'nope_provider' }, cur)).toThrow(/Anbieter/);
+    expect(() => cleanPrefs({ tts_provider: 'nope_provider' }, cur)).toThrow(/provider/i);
     expect(() => cleanPrefs({ tts_provider: 'openai' as any, tts_connection_id: 'a b' }, cur)).toThrow(/Verbindung/);
     expect(() => cleanPrefs({ tts_voice: '<x>' }, cur)).toThrow(/Stimme/);
     expect(withPrefDefaults({ tts_provider: 'evil', tts_voice: '<x>', tts_connection_id: '../x' })).toMatchObject({ tts_provider: 'google_speech', tts_voice: 'auto', tts_connection_id: '' });

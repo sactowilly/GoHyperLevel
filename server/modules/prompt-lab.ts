@@ -74,7 +74,7 @@ export const promptLabModule: Module = {
   register(app: App) {
     const { db, router } = app;
     const ai = () => {
-      if (!app.services.aiRun) throw new HttpError(409, 'Der KI-Assistent ist nicht verfügbar');
+      if (!app.services.aiRun) throw new HttpError(409, "The AI assistant is not available");
       return app.services.aiRun as (input: Record<string, unknown>) => Promise<{ text: string; model?: string }>;
     };
     /**
@@ -96,7 +96,7 @@ export const promptLabModule: Module = {
       s.kind === 'agent' && !!db.get('SELECT id FROM agents WHERE id = ? AND location_id = ?', s.target_id, ctx.locationId) && !agentOf(ctx, s.target_id);
     const suiteOr404 = (ctx: Ctx) => {
       const s = parseJson(db.get('SELECT * FROM prompt_suites WHERE id = ? AND location_id = ?', ctx.params.id, ctx.locationId), ['cases', 'last_run']);
-      if (!s || hiddenSuite(ctx, s)) throw notFound('Test nicht gefunden');
+      if (!s || hiddenSuite(ctx, s)) throw notFound("Test not found");
       return s;
     };
 
@@ -104,7 +104,7 @@ export const promptLabModule: Module = {
     async function promptOf(ctx: Ctx, kind: string, targetId: string, own: string): Promise<string> {
       if (kind === 'agent') {
         const a = agentOf(ctx, targetId);
-        if (!a) throw notFound('KI-Agent nicht gefunden');
+        if (!a) throw notFound("AI agent not found");
         return `Du bist der KI-Agent „${a.name}“.\n${a.instructions}`;
       }
       if (kind === 'voice') {
@@ -115,8 +115,8 @@ export const promptLabModule: Module = {
     }
 
     async function runCases(ctx: Ctx, prompt: string, cases: TestCase[]): Promise<CaseResult[]> {
-      if (!prompt.trim()) throw bad('Die Anweisungen sind leer');
-      if (!cases.length) throw bad('Mindestens einen Testfall mit Nachricht und Erwartung anlegen');
+      if (!prompt.trim()) throw bad("The instructions are empty");
+      if (!cases.length) throw bad("Create at least one test case with a message and an expectation");
       const run = ai();
       const out: CaseResult[] = [];
       for (const c of cases) {
@@ -148,9 +148,9 @@ export const promptLabModule: Module = {
     }));
     router.post('/api/prompt-lab', 'location', (ctx) => {
       const kind = ['agent', 'voice', 'custom'].includes(ctx.body?.kind) ? ctx.body.kind : 'custom';
-      const targetId = kind === 'agent' ? str(ctx.body?.target_id, 'KI-Agent', { required: true }) : '';
-      if (kind === 'agent' && !agentOf(ctx, targetId)) throw notFound('KI-Agent nicht gefunden');
-      const row = { id: id(), location_id: ctx.locationId, kind, target_id: targetId, name: str(ctx.body?.name, 'Name', { required: true, max: 80 }), prompt: kind === 'custom' ? str(ctx.body?.prompt, 'Anweisungen', { max: 20_000 }) : '', cases: cleanCases(ctx.body?.cases), created_at: now(), updated_at: now() };
+      const targetId = kind === 'agent' ? str(ctx.body?.target_id, "AI agent", { required: true }) : '';
+      if (kind === 'agent' && !agentOf(ctx, targetId)) throw notFound("AI agent not found");
+      const row = { id: id(), location_id: ctx.locationId, kind, target_id: targetId, name: str(ctx.body?.name, 'Name', { required: true, max: 80 }), prompt: kind === 'custom' ? str(ctx.body?.prompt, "Instructions", { max: 20_000 }) : '', cases: cleanCases(ctx.body?.cases), created_at: now(), updated_at: now() };
       db.insert('prompt_suites', row);
       return { ...row, last_run: null };
     });
@@ -159,7 +159,7 @@ export const promptLabModule: Module = {
       const patch: Record<string, unknown> = { updated_at: now() };
       if (ctx.body?.name !== undefined) patch.name = str(ctx.body.name, 'Name', { required: true, max: 80 });
       if (ctx.body?.cases !== undefined) patch.cases = cleanCases(ctx.body.cases);
-      if (ctx.body?.prompt !== undefined && s.kind === 'custom') patch.prompt = str(ctx.body.prompt, 'Anweisungen', { max: 20_000 });
+      if (ctx.body?.prompt !== undefined && s.kind === 'custom') patch.prompt = str(ctx.body.prompt, "Instructions", { max: 20_000 });
       db.update('prompt_suites', s.id, patch);
       return suiteOr404(ctx);
     });
@@ -182,7 +182,7 @@ export const promptLabModule: Module = {
       const s = suiteOr404(ctx);
       const prompt = await promptOf(ctx, s.kind, s.target_id, s.prompt);
       const results: CaseResult[] = Array.isArray(s.last_run?.results) ? s.last_run.results : [];
-      if (!results.length) throw bad('Erst testen, dann verbessern');
+      if (!results.length) throw bad("Test first, then improve");
       const failed = results.filter((r) => !r.pass || r.score < 8);
       if (!failed.length) return { instructions: prompt, changes: [], unchanged: true };
       const r = await ai()({
@@ -196,13 +196,13 @@ export const promptLabModule: Module = {
         userId: ctx.user?.id ?? null,
       });
       const j = readJson(r.text);
-      if (!j?.instructions) throw new HttpError(502, 'Die KI hat keinen Vorschlag geliefert – bitte noch einmal versuchen');
+      if (!j?.instructions) throw new HttpError(502, "The AI did not return a suggestion; please try again");
       return { instructions: String(j.instructions).slice(0, 20_000), changes: (Array.isArray(j.changes) ? j.changes : []).map(String).slice(0, 12) };
     });
     /** Applies reviewed instructions to the target through its own route. */
     router.post('/api/prompt-lab/:id/apply', 'location', async (ctx) => {
       const s = suiteOr404(ctx);
-      const text = str(ctx.body?.instructions, 'Anweisungen', { required: true, max: 20_000 });
+      const text = str(ctx.body?.instructions, "Instructions", { required: true, max: 20_000 });
       if (s.kind === 'agent') await callRoute(app, ctx, 'PATCH', `/api/agents/${s.target_id}`, { instructions: text });
       else if (s.kind === 'voice') await callRoute(app, ctx, 'PUT', '/api/voice-ai/settings', { instructions: text });
       else db.update('prompt_suites', s.id, { prompt: text, updated_at: now() });

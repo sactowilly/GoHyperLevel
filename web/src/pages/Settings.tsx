@@ -37,7 +37,6 @@ import { Appearance } from '../theme/Appearance';
 import { PageSuspense, lazyPages } from '../lazy';
 import { UmzugPointer } from './UmzugPointer';
 import { fmtDateTime, tr, useT } from '../i18n';
-import { LanguageField } from '../i18n/LanguageMenu';
 import { MoreFields, ProOnly, SimpleOnly } from '../areas/fields';
 import { SettingsTabs } from '../areas/SettingsTabs';
 import { SetupChecklist } from '../areas/SetupChecklist';
@@ -818,9 +817,6 @@ function Account() {
   const [p, setP] = useState({ current: '', next: '' });
   return (
     <>
-    <div className="card" style={{ maxWidth: 480 }}>
-      <LanguageField />
-    </div>
     <div className="card" style={{ maxWidth: 900 }} data-tour="calendar-connections">
       <CalendarConnections />
     </div>

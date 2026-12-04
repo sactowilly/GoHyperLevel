@@ -25,15 +25,15 @@ const SEG = /^[A-Za-z0-9_@][A-Za-z0-9._@-]{0,79}$/;
 export function cleanPath(raw: unknown): string {
   const p = String(raw ?? '').trim().replace(/^\.?\/+/, '');
   const segs = p.split('/');
-  if (!p || p.length > 200 || segs.length > 8 || segs.some((s) => !SEG.test(s))) throw bad(`Ungültiger Dateipfad: ${String(raw ?? '').slice(0, 80)}`);
-  if (segs[0] === 'dist' || segs[0] === 'node_modules') throw bad('dist/ und node_modules/ sind reserviert.');
+  if (!p || p.length > 200 || segs.length > 8 || segs.some((s) => !SEG.test(s))) throw bad(`Invalid file path: ${String(raw ?? '').slice(0, 80)}`);
+  if (segs[0] === 'dist' || segs[0] === 'node_modules') throw bad("dist/ and node_modules/ are reserved.");
   return p;
 }
 
 export class Workspace {
   readonly root: string;
   constructor(dataDir: string, locationId: string, projectId: string) {
-    if (!SAFE_ID.test(locationId) || !SAFE_ID.test(projectId)) throw bad('Ungültige ID');
+    if (!SAFE_ID.test(locationId) || !SAFE_ID.test(projectId)) throw bad("Invalid ID");
     this.root = join(dataDir, 'ai-studio', locationId, projectId);
   }
   get src() {
@@ -62,18 +62,18 @@ export class Workspace {
   }
   read(path: string): string {
     const f = join(this.src, cleanPath(path));
-    if (!existsSync(f)) throw new HttpError(404, `Datei nicht gefunden: ${path}`);
+    if (!existsSync(f)) throw new HttpError(404, `File not found: ${path}`);
     return readFileSync(f, 'utf8');
   }
   write(path: string, content: string): number {
     const p = cleanPath(path);
     const bytes = Buffer.byteLength(String(content ?? ''));
-    if (bytes > MAX_FILE_BYTES) throw bad(`Datei zu groß (höchstens ${MAX_FILE_BYTES / 1024} KB).`);
+    if (bytes > MAX_FILE_BYTES) throw bad(`File too large (at most ${MAX_FILE_BYTES / 1024} KB).`);
     const list = this.files();
     const old = list.find((f) => f.path === p);
-    if (!old && list.length >= MAX_FILES) throw bad(`Zu viele Dateien (höchstens ${MAX_FILES}).`);
+    if (!old && list.length >= MAX_FILES) throw bad(`Too many files (at most ${MAX_FILES}).`);
     const total = list.reduce((n, f) => n + f.size, 0) - (old?.size ?? 0) + bytes;
-    if (total > QUOTA_BYTES) throw new HttpError(413, `Speicher des Projekts voll (${Math.round(QUOTA_BYTES / 1048576)} MB).`);
+    if (total > QUOTA_BYTES) throw new HttpError(413, `Project storage full (${Math.round(QUOTA_BYTES / 1048576)} MB).`);
     const f = join(this.src, p);
     mkdirSync(dirname(f), { recursive: true });
     writeFileSync(f, String(content ?? ''));
@@ -109,7 +109,7 @@ export class Workspace {
   }
   loadVersion(n: number): Record<string, string> {
     const f = join(this.root, 'versions', `${n}.json.gz`);
-    if (!existsSync(f)) throw new HttpError(404, 'Version nicht gefunden');
+    if (!existsSync(f)) throw new HttpError(404, "Version not found");
     return JSON.parse(gunzipSync(readFileSync(f)).toString('utf8'));
   }
   dropVersion(n: number) {
@@ -375,7 +375,7 @@ export async function runTurn(d: TurnDeps, prompt: string, history: { prompt: st
         const a = call.args as Record<string, any>;
         switch (call.name) {
           case 'list_files':
-            content = d.ws.files().map((f) => `${f.path} (${f.size} B)`).join('\n') || '(leer)';
+            content = d.ws.files().map((f) => `${f.path} (${f.size} B)`).join('\n') || "(empty)";
             break;
           case 'read_file':
             content = d.ws.read(a.path).slice(0, 60_000);

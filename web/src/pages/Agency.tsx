@@ -46,7 +46,7 @@ export function DomainBadge({ status }: { status?: { status: string; message?: s
     pending_dns: ['wartet auf DNS', 'yellow'],
     pending: ['wird eingerichtet', 'blue'],
     unverified: ['nicht bestätigt', 'yellow'],
-    error: ['Fehler', 'red'],
+    error: ["Error", 'red'],
   };
   const [label, tone] = map[status.status] ?? [status.status, 'gray'];
   return (
@@ -94,10 +94,10 @@ function NewClient({ snapshots, onClose, onDone }: { snapshots: any[]; onClose: 
       </div>
       <MoreFields id="agency-new-client" values={[f.website, f.timezone !== 'Europe/Berlin' && f.timezone]}>
         <div className="grid2">
-          <Field label="Zeitzone">
+          <Field label="Time zone">
             <Input value={f.timezone} onChange={(v) => setF({ ...f, timezone: v })} />
           </Field>
-          <Field label="Webseite">
+          <Field label="Website">
             <Input value={f.website} onChange={(v) => setF({ ...f, website: v })} />
           </Field>
         </div>
@@ -117,11 +117,11 @@ function NewClient({ snapshots, onClose, onDone }: { snapshots: any[]; onClose: 
             <Field label="Name">
               <Input value={u.name} onChange={(v) => setU({ ...u, name: v })} />
             </Field>
-            <Field label="Passwort">
+            <Field label="Password">
               <Input value={u.password} onChange={(v) => setU({ ...u, password: v })} />
             </Field>
           </div>
-          <MoreFields id="agency-new-client-perms" label="Bereiche einschränken">
+          <MoreFields id="agency-new-client-perms" label="Limit areas">
             <Field label="Darf sehen">
               <PermissionPicker value={u.permissions} onChange={(v) => setU({ ...u, permissions: v })} />
             </Field>
@@ -156,14 +156,14 @@ function Clients() {
         <table className="t">
           <thead>
             <tr>
-              <th>Kunde</th>
-              <th>Kontakte</th>
+              <th>Customer</th>
+              <th>Contacts</th>
               <th>Leads (30 T.)</th>
               <th>Pipeline</th>
-              <th>Termine</th>
-              <th>Websites & Funnels</th>
+              <th>Appointments</th>
+              <th>Websites &amp; funnels</th>
               <th>Logins</th>
-              <th>Aktiv</th>
+              <th>Active</th>
               <th></th>
             </tr>
           </thead>
@@ -182,7 +182,7 @@ function Clients() {
                 </td>
                 <td>{l.contacts}</td>
                 <td>
-                  {l.new_contacts} <span className="muted small">· {l.submissions} Formulare</span>
+                  {l.new_contacts} <span className="muted small">· {l.submissions} Forms</span>
                 </td>
                 <td>{euro(l.open_value)}</td>
                 <td>{l.appointments}</td>
@@ -201,7 +201,7 @@ function Clients() {
                 <td className="muted small">{l.last_activity ? ago(l.last_activity) : '–'}</td>
                 <td className="actions">
                   <button className="btn small" onClick={() => open(l.id)}>
-                    Öffnen
+                    Open
                   </button>
                   <button
                     className="btn small secondary"
@@ -210,7 +210,7 @@ function Clients() {
                       if (r) snapshots.reload();
                     }}
                   >
-                    Als Vorlage
+                    As template
                   </button>
                   <button className="btn small secondary" onClick={() => setBrand(l)}>
                     Branding
@@ -328,13 +328,13 @@ function Snapshots() {
                     {s.description && <div className="muted small">{s.description}</div>}
                   </td>
                   <td className="small">
-                    {s.summary.funnels} Websites/Funnels ({s.summary.pages} Seiten) · {s.summary.forms} Formulare · {s.summary.calendars} Kalender · {s.summary.workflows} Workflows · {s.summary.pipelines} Pipelines · {s.summary.templates} Vorlagen
+                    {s.summary.funnels} Websites/Funnels ({s.summary.pages} Seiten) · {s.summary.forms} Formulare · {s.summary.calendars} Kalender · {s.summary.workflows} Workflows · {s.summary.pipelines} Pipelines · {s.summary.templates} Templates
                     {s.summary.blog_posts ? ` · ${s.summary.blog_posts} Blog-Beiträge` : ''}
                     {s.summary.courses ? ` · ${s.summary.courses} Kurse (${s.summary.lessons} Lektionen)` : ''}
                     {s.summary.community_groups ? ` · ${s.summary.community_groups} Community-Gruppen` : ''}
                     {hasKnowledge(s) && (
                       <div className="muted">
-                        Wissen: {s.summary.agents} KI-Agenten · {s.summary.memories} Notizen · {s.summary.wiki_pages} Wiki-Seiten · {s.summary.kb_articles} Hilfe-Artikel{s.summary.learnings ? ' · Learnings-Seite' : ''}
+                        Knowledge: {s.summary.agents} KI-Agenten · {s.summary.memories} Notizen · {s.summary.wiki_pages} Wiki-Seiten · {s.summary.kb_articles} Help articles{s.summary.learnings ? ' · Learnings-Seite' : ''}
                       </div>
                     )}
                   </td>
@@ -347,7 +347,7 @@ function Snapshots() {
                       Download
                     </a>
                     <button className="btn small ghost" onClick={() => confirmAsk('Snapshot löschen?') && act(() => api.del(`/api/snapshots/${s.id}`)).then(list.reload)}>
-                      Löschen
+                      Delete
                     </button>
                   </td>
                 </tr>
@@ -375,18 +375,18 @@ function Snapshots() {
                 }
               }}
             >
-              Hinzufügen
+              Add
             </button>
           }
         >
           <p className="muted">Fügt alles als Kopie zum Sub-Account hinzu. Bestehendes bleibt unverändert.</p>
-          <Field label="Ziel-Sub-Account">
-            <Select value={target} onChange={setTarget} placeholder="wählen…" options={session.locations.map((l) => [l.id, l.name])} />
+          <Field label="Target sub-account">
+            <Select value={target} onChange={setTarget} placeholder="choose…" options={session.locations.map((l) => [l.id, l.name])} />
           </Field>
           <Check checked={activate} onChange={setActivate} label="Workflows gleich aktivieren" />
           {hasKnowledge(apply) && (
             <Field label="Wissen übersetzen in" hint="Agenten-Anweisungen, Notizen, Wiki, Hilfe-Artikel und Learnings – mit dem KI-Assistenten des Ziel-Sub-Accounts (kostet KI-Guthaben). Leer: unverändert übernehmen.">
-              <Select value={lang} onChange={setLang} options={[['', '– nicht übersetzen –'], ['Englisch', 'Englisch'], ['Französisch', 'Französisch'], ['Spanisch', 'Spanisch'], ['Italienisch', 'Italienisch'], ['Niederländisch', 'Niederländisch'], ['Polnisch', 'Polnisch'], ['Deutsch', 'Deutsch']]} />
+              <Select value={lang} onChange={setLang} options={[['', '– nicht übersetzen –'], ["English", "English"], ["French", "French"], ["Spanish", "Spanish"], ["Italian", "Italian"], ["Dutch", "Dutch"], ["Polish", "Polish"], ["German", "German"]]} />
             </Field>
           )}
         </Modal>
@@ -406,7 +406,7 @@ function Domains() {
         <ol>
           <li>Beim Kunden unter Funnels & Websites → Einstellungen & Domain die Domain eintragen (z. B. <code>malerbetrieb-meier.de</code>).</li>
           <li>
-            Beim Domain-Anbieter einen <strong>A-Record</strong> auf <code>{server_ip || 'die Server-IP'}</code> setzen – für <code>@</code> und <code>www</code>.
+            Beim Domain-Anbieter einen <strong>A-Record</strong> pointing to <code>{server_ip || "the server IP"}</code> setzen – für <code>@</code> and <code>www</code>.
           </li>
           <li>Fertig: Innerhalb weniger Minuten richtet der Domain-Agent nginx und das SSL-Zertifikat ein. Der Status steht unten.</li>
         </ol>
@@ -418,9 +418,9 @@ function Domains() {
             <tr>
               <th>Domain</th>
               <th>Art</th>
-              <th>Kunde</th>
+              <th>Customer</th>
               <th>Status</th>
-              <th>Geprüft</th>
+              <th>Checked</th>
             </tr>
           </thead>
           <tbody>
@@ -475,7 +475,7 @@ function BrandingSettings({ locationId, onSaved }: { locationId?: string; onSave
           <Field label={locationId ? 'App-Name für diesen Kunden' : 'Name deiner Agentur / App'}>
             <Input value={v.name} onChange={(x) => set({ name: x })} placeholder={fb.name} />
           </Field>
-          <Field label="Markenfarbe">
+          <Field label="Brand colour">
             <input type="color" value={shown.color} onChange={(e) => set({ color: e.target.value })} />
             {locationId && v.color && (
               <button className="btn small secondary" onClick={() => set({ color: '' })}>
@@ -503,11 +503,11 @@ function BrandingSettings({ locationId, onSaved }: { locationId?: string; onSave
           hint={
             locationId ? (
               <>
-                z. B. <code>crm.kunde.de</code> – A-Record auf <code>{info.data?.server_ip || 'die Server-IP'}</code>. Die Login-Seite dort zeigt das Branding des Kunden.
+                z. B. <code>crm.kunde.de</code> – A-Record auf <code>{info.data?.server_ip || "the server IP"}</code>. Die Login-Seite dort zeigt das Branding des Kunden.
               </>
             ) : (
               <>
-                z. B. <code>app.deine-agentur.de</code> – A-Record auf <code>{info.data?.server_ip || 'die Server-IP'}</code>. Kunden loggen sich dann dort ein, und Links in Mails (Buchung, Rechnung) nutzen diese Domain, sobald HTTPS aktiv ist.
+                z. B. <code>app.deine-agentur.de</code> – A-Record auf <code>{info.data?.server_ip || "the server IP"}</code>. Kunden loggen sich dann dort ein, und Links in Mails (Buchung, Rechnung) nutzen diese Domain, sobald HTTPS aktiv ist.
               </>
             )
           }
@@ -527,12 +527,12 @@ function BrandingSettings({ locationId, onSaved }: { locationId?: string; onSave
               }
             }}
           >
-            Speichern
+            Save
           </button>
         </p>
       </div>
       <div className="card" style={{ flex: '1 1 260px' }} data-tour="branding-preview">
-        <h2>Vorschau</h2>
+        <h2>Preview</h2>
         <LogoPreview shown={{ ...merged, name: shown.name, color: shown.color }} />
         <p className="muted small">{locationId ? 'Das sehen die Logins dieses Kunden. Leere Felder = dein Agentur-Branding.' : '„HyperLevel“ taucht danach nirgends mehr auf – auch nicht für Kunden-Logins.'}</p>
       </div>
@@ -554,7 +554,7 @@ function Integrations() {
       <div className="card" style={{ flex: '1 1 340px' }} data-tour="integrations-postiz">
         <h2>Postiz (Social Planner) <SignupLink id="postiz" /></h2>
         <p className="muted small">Postiz veröffentlicht die Posts. Deine Kunden planen im Social Planner, ohne Postiz zu sehen.</p>
-        <Field label="Adresse">
+        <Field label="Address">
           <Input value={url ?? v.url} onChange={setUrl} placeholder="https://postiz.deine-domain.de" />
         </Field>
         <Field label="API-Schlüssel" hint="Postiz → Einstellungen → Public API">
@@ -564,13 +564,13 @@ function Integrations() {
           <button
             className="btn"
             onClick={async () => {
-              const r = await act(() => api.patch('/api/agency/social', { url: url ?? v.url, ...(key ? { api_key: key } : {}) }), 'Verbunden');
+              const r = await act(() => api.patch('/api/agency/social', { url: url ?? v.url, ...(key ? { api_key: key } : {}) }), "Connected");
               if (r) (setKey(''), setUrl(null), s.reload());
             }}
           >
             Speichern & testen
           </button>{' '}
-          {v.key_set && (v.connected ? <Badge tone="green">verbunden</Badge> : <Badge tone="red">{v.error || 'nicht erreichbar'}</Badge>)}
+          {v.key_set && (v.connected ? <Badge tone="green">connected</Badge> : <Badge tone="red">{v.error || 'nicht erreichbar'}</Badge>)}
         </p>
       </div>
       {v.connected && (
@@ -595,7 +595,7 @@ function Integrations() {
                               className="btn small ghost"
                               style={{ padding: '0 4px' }}
                               aria-label="Zuordnung entfernen"
-                              onClick={async () => (await act(() => api.put(`/api/agency/social/channels/${c.id}`, { location_ids: c.location_ids.filter((x: string) => x !== id) }), 'Entfernt')) && s.reload()}
+                              onClick={async () => (await act(() => api.put(`/api/agency/social/channels/${c.id}`, { location_ids: c.location_ids.filter((x: string) => x !== id) }), "Removed")) && s.reload()}
                             >
                               ✕
                             </button>
@@ -628,33 +628,33 @@ export function Agency({ tab = 'projects' }: { tab?: string }) {
   const cloud = !!useAppInfo()?.cloud?.enabled;
   return (
     <>
-      <PageHead title="Agentur" sub="Alle Projekte und Kunden, Vorlagen, Domains, White-Label, API und Protokoll an einem Ort">
+      <PageHead title="Agency" sub="Alle Projekte und Kunden, Vorlagen, Domains, White-Label, API und Protokoll an einem Ort">
         <LearnLink label="learn" />
       </PageHead>
       {tab === 'projects' && <AcademyWelcome />}
       <AgencyTabs
         tabs={[
-          ['projects', 'Projekte'],
-          ['contacts', 'Kontakte'],
+          ['projects', "Projects"],
+          ['contacts', "Contacts"],
           ['deals', 'Deals'],
-          ['tasks', 'Aufgaben'],
-          ['docs', 'Dokumente'],
-          ['clients', 'Kunden'],
+          ['tasks', "Tasks"],
+          ['docs', "Documents"],
+          ['clients', "Customers"],
           ['saas', 'SaaS'],
           ...(cloud ? ([['cloud', 'Cloud']] as [string, string][]) : []),
           ['snapshots', 'Snapshots'],
-          ['umzug', 'Umzug'],
+          ['umzug', "Switch over"],
           ['domains', 'Domains'],
-          ['branding', 'White-Label'],
+          ['branding', "White label"],
           ['login', 'Anmeldung'],
-          ['integrations', 'Integrationen'],
-          ['partner-links', 'Partner-Links'],
+          ['integrations', "Integrations"],
+          ['partner-links', "Partner links"],
           ['api', 'API & MCP'],
           ['mcp-servers', 'MCP-Server'],
-          ['ai-tools', 'KI-Werkzeuge'],
-          ['ai-providers', 'KI-Anbieter (BYOK)'],
+          ['ai-tools', "AI tools"],
+          ['ai-providers', "AI providers (BYOK)"],
           ['feedback', 'Fehler & Wünsche'],
-          ['audit', 'Protokoll'],
+          ['audit', "Log"],
           ['system', 'System'],
         ]}
         value={tab}

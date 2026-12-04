@@ -100,7 +100,7 @@ export const dunningBillingModule: Module = {
       return r;
     };
     const gone = () =>
-      html('<!doctype html><html lang="de"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Link abgelaufen</title><body style="font-family:system-ui;padding:40px 16px;max-width:520px;margin:0 auto;text-align:center"><h1>Dieser Link ist abgelaufen</h1><p style="color:#64748b">Bitte fordere bei uns einen neuen Link zur Abo-Verwaltung an.</p></body></html>', 410);
+      html('<!doctype html><html lang="de"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Link expired</title><body style="font-family:system-ui;padding:40px 16px;max-width:520px;margin:0 auto;text-align:center"><h1>Dieser Link ist abgelaufen</h1><p style="color:#64748b">Bitte fordere bei uns einen neuen Link zur Abo-Verwaltung an.</p></body></html>', 410);
 
     // --- what the person has ----------------------------------------------------------------------------------------
     const subscriptionIds = (l: string, contactId: string) => {
@@ -133,12 +133,12 @@ export const dunningBillingModule: Module = {
         const paused = !!s?.pause_collection;
         const status = String(s?.status ?? '');
         const open = !!caseOf(base.id) || status === 'past_due' || status === 'unpaid';
-        let label = 'Aktiv';
+        let label = "Active";
         let tone: View['tone'] = 'ok';
         if (!s) (label = 'Status nicht abrufbar'), (tone = '');
-        else if (status === 'canceled') (label = 'Beendet'), (tone = '');
+        else if (status === 'canceled') (label = "Ended"), (tone = '');
         else if (open) (label = 'Zahlung offen'), (tone = 'err');
-        else if (paused) (label = 'Pausiert'), (tone = 'warn');
+        else if (paused) (label = "Paused"), (tone = 'warn');
         else if (cancelAt) (label = 'Gekündigt'), (tone = 'warn');
         return { status, label, tone, next: end && !cancelAt && !paused && status !== 'canceled' ? new Date(end * 1000).toISOString() : '', amount: unit ? money(unit, String(item?.price?.currency ?? 'EUR')) : '', paused, cancelling: cancelAt, open, allow: { pause: false, cancel: false, cancelNow: false, switch: [] }, ...base } as View;
       };
@@ -155,7 +155,7 @@ export const dunningBillingModule: Module = {
         seen.add(sub.subscription);
         const p = db.get<any>('SELECT * FROM products WHERE id = ? AND location_id = ?', sub.product_id, l);
         const s = await live(sub.subscription);
-        const v = info(s, { id: sub.subscription, name: p?.name ?? 'Abo' });
+        const v = info(s, { id: sub.subscription, name: p?.name ?? "Subscription" });
         const ps = app.services.dunning.productSettings(l, sub.product_id);
         v.allow = {
           pause: ps.allow_pause && !!s && v.status !== 'canceled',
@@ -179,9 +179,9 @@ export const dunningBillingModule: Module = {
     const invoiceState = (i: any) => {
       const open = i.status === 'sent' ? openCents(i) : 0;
       const pill =
-        i.status === 'paid' ? '<span class="pill ok">bezahlt</span>'
+        i.status === 'paid' ? '<span class="pill ok">paid</span>'
         : i.status === 'void' ? `<span class="pill">${creditClosed(i) ? 'gutgeschrieben' : 'storniert'}</span>`
-        : open > 0 ? '<span class="pill warn">offen</span>'
+        : open > 0 ? '<span class="pill warn">open</span>'
         : '<span class="pill ok">ausgeglichen</span>';
       const amount = `${escapeHtml(money(i.total_cents, i.currency))}${open > 0 && open < i.total_cents ? `<div class="muted small">offen ${escapeHtml(money(open, i.currency))}</div>` : ''}`;
       return { pill, amount };
@@ -227,13 +227,13 @@ export const dunningBillingModule: Module = {
       const body = `<h1>Abo &amp; Rechnungen</h1><p class="muted">Hallo ${escapeHtml(contact.first_name || contact.email || '')}, hier verwaltest du deine Zahlungen bei ${escapeHtml(location.settings?.branding?.name || location.name)}.</p>
 ${m ? `<div class="alert ${m[1]}" role="status">${escapeHtml(m[0])}</div>` : ''}${hasOpen && !m ? '<div class="alert err" role="alert">Eine Zahlung ist fehlgeschlagen. Bitte aktualisiere deine Zahlungsmethode – meist ist es eine abgelaufene Karte.</div>' : ''}
 ${cards || '<div class="card"><p class="muted" style="margin:0">Es gibt kein Abo und keine Ratenzahlung für diese E-Mail-Adresse.</p></div>'}
-<h2>Rechnungen</h2>${invRows ? `<div class="card" style="padding:6px 16px"><table><thead><tr><th>Rechnung</th><th>Datum</th><th class="num">Betrag</th><th>Status</th></tr></thead><tbody>${invRows}</tbody></table></div>` : '<p class="muted">Noch keine Rechnungen.</p>'}
+<h2>Invoices</h2>${invRows ? `<div class="card" style="padding:6px 16px"><table><thead><tr><th>Invoice</th><th>Date</th><th class="num">Amount</th><th>Status</th></tr></thead><tbody>${invRows}</tbody></table></div>` : '<p class="muted">No invoices yet.</p>'}
 ${location.email ? `<p class="muted small">Fragen? <a href="mailto:${escapeHtml(location.email)}">${escapeHtml(location.email)}</a></p>` : ''}`;
       return frame(location, body);
     }
 
     router.get('/abo/:token', 'public', async (ctx) => {
-      if (GET_LIMIT(ctx.ip)) return html('Zu viele Anfragen', 429);
+      if (GET_LIMIT(ctx.ip)) return html("Too many requests", 429);
       const m = String(ctx.query.get('m') ?? '');
       return page(ctx.params.token, MESSAGES[m] ? m : '');
     });
@@ -266,7 +266,7 @@ ${location.email ? `<p class="muted small">Fragen? <a href="mailto:${escapeHtml(
       if (contactId) logActivity(app, l, contactId, 'billing.card_updated', 'Zahlungsmethode über die Abo-Verwaltung aktualisiert');
       const c = db.get<any>(`SELECT id FROM dunning_cases WHERE location_id = ? AND stripe_subscription = ? AND status IN ('open','failed') ORDER BY created_at DESC LIMIT 1`, l, subId);
       if (c) app.services.dunning.caseEvent({ id: c.id, location_id: l }, 'card_updated', 'Neue Zahlungsmethode gespeichert');
-      auditLog(app, undefined, l, 'billing.card_updated', 'Zahlungsmethode aktualisiert (Abo-Verwaltung)', subId, 'Kunde');
+      auditLog(app, undefined, l, 'billing.card_updated', 'Zahlungsmethode aktualisiert (Abo-Verwaltung)', subId, "Customer");
       return true;
     }
     app.services.billingPage = { applyNewCard };
@@ -344,7 +344,7 @@ ${location.email ? `<p class="muted small">Fragen? <a href="mailto:${escapeHtml(
     };
     const note = (f: { p: { l: string }; contact: { id: string } }, action: string, summary: string, subId: string) => {
       logActivity(app, f.p.l, f.contact.id, `billing.${action}`, summary);
-      auditLog(app, undefined, f.p.l, `billing.${action}`, summary, subId, 'Kunde');
+      auditLog(app, undefined, f.p.l, `billing.${action}`, summary, subId, "Customer");
     };
 
     post('pause', async (f, _ctx, subId) => {

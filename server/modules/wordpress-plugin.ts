@@ -75,7 +75,7 @@ function hyperlevel_settings_page() {
   echo '<p><label><input type="checkbox" name="hyperlevel_chat" ' . checked(get_option('hyperlevel_chat'), '1', false) . '> Live-Chat-Blase auf allen Seiten</label></p>';
   echo '<p><label><input type="checkbox" name="hyperlevel_tracking" ' . checked(get_option('hyperlevel_tracking'), '1', false) . '> Besucher-Quellen erfassen (Attribution – nur mit Einwilligung im Cookie-Banner)</label></p>';
   echo '<p>Shortcodes: <code>[hyperlevel_form id="…"]</code>, <code>[hyperlevel_calendar slug="…"]</code></p>';
-  echo '<p><button class="button button-primary" name="hyperlevel_save" value="1">Speichern</button></p></form></div>';
+  echo '<p><button class="button button-primary" name="hyperlevel_save" value="1">Save</button></p></form></div>';
 }
 function hyperlevel_menu() {
   add_options_page(${phpString(brand)}, ${phpString(brand)}, 'manage_options', 'hyperlevel', 'hyperlevel_settings_page');

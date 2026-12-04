@@ -91,7 +91,7 @@ async function hoursOf(h: VendorHttp, eventTypeUri: string, userUri: string): Pr
 
 export function calendarOf(et: Json, hours: Awaited<ReturnType<typeof hoursOf>>, userTz?: string): RCalendar {
   const loc = locationText(Array.isArray(et.locations) ? et.locations[0] : undefined);
-  const where = [typeof et.scheduling_url === 'string' ? `Buchungsseite bei Calendly: ${et.scheduling_url}` : '', et.pooling_type ? `Art: ${et.pooling_type === 'round_robin' ? 'Round Robin' : et.pooling_type === 'collective' ? 'Gemeinsam (Team)' : et.pooling_type}` : '', et.secret ? 'bei Calendly versteckt' : '', et.active === false ? 'bei Calendly deaktiviert' : ''].filter(Boolean).join(' · ');
+  const where = [typeof et.scheduling_url === 'string' ? `Buchungsseite bei Calendly: ${et.scheduling_url}` : '', et.pooling_type ? `Type: ${et.pooling_type === 'round_robin' ? "Round robin" : et.pooling_type === 'collective' ? 'Gemeinsam (Team)' : et.pooling_type}` : '', et.secret ? 'bei Calendly versteckt' : '', et.active === false ? 'bei Calendly deaktiviert' : ''].filter(Boolean).join(' · ');
   return {
     kind: 'calendar',
     ext: `et:${uuidOf(et.uri)}`,
@@ -173,7 +173,7 @@ const steps = (parts: PartKey[]): StepDef[] => {
   if (parts.includes('appointments'))
     out.push({
       id: 'events',
-      label: 'Termine',
+      label: "Appointments",
       part: 'appointments',
       async *run(ctx): AsyncGenerator<Batch> {
         const user = await me(ctx.http);
@@ -233,8 +233,8 @@ const steps = (parts: PartKey[]): StepDef[] => {
 
 const CONTACT_FIELDS: SourceField[] = [
   { ref: 'email', label: 'E-Mail', type: 'email', std: 'email', group: 'standard' },
-  { ref: 'first_name', label: 'Vorname', type: 'text', std: 'first_name', group: 'standard' },
-  { ref: 'last_name', label: 'Nachname', type: 'text', std: 'last_name', group: 'standard' },
+  { ref: 'first_name', label: "First name", type: 'text', std: 'first_name', group: 'standard' },
+  { ref: 'last_name', label: "Last name", type: 'text', std: 'last_name', group: 'standard' },
   { ref: 'phone', label: 'Telefon (für SMS-Erinnerung)', type: 'phone', std: 'phone', group: 'standard' },
 ];
 

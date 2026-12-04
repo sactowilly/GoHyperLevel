@@ -115,7 +115,7 @@ export const loyaltyModule: Module = {
     function book(loc: string, contactId: string, points: number, o: { reason: string; source: string; ref?: string; by?: string | null }) {
       const s = settingsOf(loc);
       const before = sums(contactId);
-      if (points < 0 && before.balance + points < 0) throw bad(`Nicht genug Punkte (Stand ${before.balance})`);
+      if (points < 0 && before.balance + points < 0) throw bad(`Not enough points (balance ${before.balance})`);
       try {
         db.insert('loyalty_ledger', { id: id(), location_id: loc, contact_id: contactId, points, reason: o.reason.slice(0, 200), source: o.source, ref: o.ref ?? null, created_by: o.by ?? null, created_at: now() });
       } catch (e) {
@@ -155,29 +155,29 @@ export const loyaltyModule: Module = {
       if (b.notify !== undefined) s.notify = !!b.notify;
       if (b.points_per_euro !== undefined) {
         const v = num(b.points_per_euro, 1);
-        if (!(v > 0) || v > 100) throw bad('Punkte je Euro: mehr als 0 und höchstens 100');
+        if (!(v > 0) || v > 100) throw bad("Points per euro: more than 0 and at most 100");
         s.points_per_euro = Math.round(v * 100) / 100;
       }
       if (b.tiers !== undefined) {
-        if (!Array.isArray(b.tiers) || b.tiers.length > 10) throw bad('Stufen: höchstens 10');
-        s.tiers = b.tiers.map((t: any, i: number) => ({ name: str(t?.name, `Stufe ${i + 1}: Name`, { required: true, max: 40 }), min_points: Math.max(0, Math.round(num(t?.min_points, 0))) })).sort((a: Tier, z: Tier) => a.min_points - z.min_points);
+        if (!Array.isArray(b.tiers) || b.tiers.length > 10) throw bad("Levels: at most 10");
+        s.tiers = b.tiers.map((t: any, i: number) => ({ name: str(t?.name, `Level ${i + 1}: name`, { required: true, max: 40 }), min_points: Math.max(0, Math.round(num(t?.min_points, 0))) })).sort((a: Tier, z: Tier) => a.min_points - z.min_points);
       }
       if (b.rewards !== undefined) {
-        if (!Array.isArray(b.rewards) || b.rewards.length > 20) throw bad('Prämien: höchstens 20');
+        if (!Array.isArray(b.rewards) || b.rewards.length > 20) throw bad("Rewards: at most 20");
         s.rewards = b.rewards.map((r: any, i: number) => {
           const kind = r?.kind === 'gift_card' ? 'gift_card' : 'coupon';
           const points = Math.round(num(r?.points, 0));
-          if (points < 1) throw bad(`Prämie ${i + 1}: Punkte fehlen`);
+          if (points < 1) throw bad(`Reward ${i + 1}: points are missing`);
           const value = Math.round(num(r?.value, 0));
-          const out: Reward = { id: typeof r?.id === 'string' && /^[\w-]{1,40}$/.test(r.id) ? r.id : id(8), name: str(r?.name, `Prämie ${i + 1}: Name`, { required: true, max: 80 }), points, kind, value };
+          const out: Reward = { id: typeof r?.id === 'string' && /^[\w-]{1,40}$/.test(r.id) ? r.id : id(8), name: str(r?.name, `Reward ${i + 1}: name`, { required: true, max: 80 }), points, kind, value };
           if (kind === 'coupon') {
-            out.product_id = str(r?.product_id, `Prämie ${i + 1}: Produkt`, { required: true, max: 64 });
+            out.product_id = str(r?.product_id, `Reward ${i + 1}: product`, { required: true, max: 64 });
             const p = db.get<{ recurring: string | null }>('SELECT recurring FROM products WHERE id = ? AND location_id = ?', out.product_id, loc);
-            if (!p || p.recurring) throw bad(`Prämie ${i + 1}: Einmal-Produkt nicht gefunden`);
+            if (!p || p.recurring) throw bad(`Reward ${i + 1}: one-off product not found`);
             out.coupon_kind = r?.coupon_kind === 'amount' ? 'amount' : 'percent';
-            if (out.coupon_kind === 'percent' && (value < 1 || value > 100)) throw bad(`Prämie ${i + 1}: Rabatt 1 bis 100 %`);
+            if (out.coupon_kind === 'percent' && (value < 1 || value > 100)) throw bad(`Reward ${i + 1}: discount 1 to 100 %`);
           }
-          if ((kind === 'gift_card' || out.coupon_kind === 'amount') && value < 100) throw bad(`Prämie ${i + 1}: Wert mindestens 100 Cent`);
+          if ((kind === 'gift_card' || out.coupon_kind === 'amount') && value < 100) throw bad(`Reward ${i + 1}: value at least 100 cents`);
           return out;
         });
       }
@@ -191,7 +191,7 @@ export const loyaltyModule: Module = {
     });
     const contactOr404 = (loc: string, cid: string) => {
       const c = getContact(app, loc, cid);
-      if (!c) throw notFound('Kontakt nicht gefunden');
+      if (!c) throw notFound("Contact not found");
       return c;
     };
     function contactOut(loc: string, cid: string) {
@@ -216,23 +216,23 @@ export const loyaltyModule: Module = {
     router.post('/api/loyalty/contacts/:id/adjust', 'location', (ctx) => {
       contactOr404(ctx.locationId, ctx.params.id);
       const points = Math.round(num(ctx.body?.points, 0));
-      if (!points || Math.abs(points) > 100_000) throw bad('Punkte: eine ganze Zahl ungleich 0 (höchstens ±100000)');
-      book(ctx.locationId, ctx.params.id, points, { reason: str(ctx.body?.reason, 'Grund', { max: 200 }) || 'Korrektur', source: 'manual', by: ctx.user?.id ?? null });
+      if (!points || Math.abs(points) > 100_000) throw bad("Points: a whole number other than 0 (at most ±100000)");
+      book(ctx.locationId, ctx.params.id, points, { reason: str(ctx.body?.reason, "Reason", { max: 200 }) || "Correction", source: 'manual', by: ctx.user?.id ?? null });
       return contactOut(ctx.locationId, ctx.params.id);
     });
     router.post('/api/loyalty/contacts/:id/redeem', 'location', (ctx) => {
       const c = contactOr404(ctx.locationId, ctx.params.id);
       const s = settingsOf(ctx.locationId);
-      if (!s.enabled) throw bad('Das Treueprogramm ist ausgeschaltet');
+      if (!s.enabled) throw bad("The loyalty programme is turned off");
       const r = s.rewards.find((x) => x.id === String(ctx.body?.reward_id ?? ''));
-      if (!r) throw notFound('Prämie nicht gefunden');
-      if (sums(c.id).balance < r.points) throw new HttpError(409, `Nicht genug Punkte – ${r.name} braucht ${r.points}`);
+      if (!r) throw notFound("Reward not found");
+      if (sums(c.id).balance < r.points) throw new HttpError(409, `Not enough points; ${r.name} needs ${r.points}`);
       let code = '';
       db.tx(() => {
         if (r.kind === 'coupon') code = issueCodes(app, ctx.locationId, { productId: r.product_id!, kind: r.coupon_kind ?? 'percent', value: r.value, validDays: 90, prefix: 'TREUE', contactId: c.id, source: 'api' }).codes[0];
         else {
           const svc = app.services.giftCards;
-          if (!svc?.issue) throw bad('Gutscheine sind nicht verfügbar');
+          if (!svc?.issue) throw bad("Vouchers are not available");
           code = svc.issue(ctx.locationId, { amount_cents: r.value, contact_id: c.id, source: 'loyalty', note: `Treueprämie: ${r.name}`, by: ctx.user?.id ?? null }).code;
         }
         book(ctx.locationId, c.id, -r.points, { reason: `Prämie: ${r.name}`, source: 'reward', by: ctx.user?.id ?? null });
@@ -261,18 +261,18 @@ export const loyaltyModule: Module = {
         doc: 'Eine negative Zahl zieht ab (nie unter 0). Das Treueprogramm muss unter Umsatz → Gutscheine → Treuepunkte eingeschaltet sein. {{var.loyalty_balance}} ist danach der neue Stand.',
         fields: [
           { key: 'points', label: 'Punkte', type: 'number', required: true, default: 50 },
-          { key: 'reason', label: 'Grund', type: 'text', placeholder: 'Danke für deine Bewertung' },
+          { key: 'reason', label: "Reason", type: 'text', placeholder: 'Danke für deine Bewertung' },
         ],
         provides: ['var.loyalty_balance'],
         keywords: 'treuepunkte loyalty punkte bonus belohnung kundenbindung',
         sample: { points: 50, reason: 'Bewertung abgegeben' },
       },
       run: (run, s, vars) => {
-        if (!run.contact_id) throw new Error('Kein Kontakt im Lauf');
-        if (!settingsOf(run.location_id).enabled) throw new Error('Das Treueprogramm ist ausgeschaltet');
+        if (!run.contact_id) throw new Error("No contact in the run");
+        if (!settingsOf(run.location_id).enabled) throw new Error("The loyalty programme is turned off");
         const points = Math.round(Number(text(s.points, vars)));
-        if (!Number.isFinite(points) || !points || Math.abs(points) > 100_000) throw new Error('Punkte: eine ganze Zahl ungleich 0');
-        const after = book(run.location_id, run.contact_id, points, { reason: text(s.reason, vars).trim() || 'Workflow', source: 'workflow' });
+        if (!Number.isFinite(points) || !points || Math.abs(points) > 100_000) throw new Error("Points: a whole number other than 0");
+        const after = book(run.location_id, run.contact_id, points, { reason: text(s.reason, vars).trim() || "workflow", source: 'workflow' });
         return { result: `${points > 0 ? '+' : ''}${points} Treuepunkte (Stand ${after?.balance ?? '?'})`, vars: { loyalty_balance: after?.balance ?? 0 } };
       },
     };

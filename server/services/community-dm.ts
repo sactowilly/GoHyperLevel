@@ -103,8 +103,8 @@ const previewOf = (s: string) => s.replace(/\s+/g, ' ').trim().slice(0, 140);
 
 function cleanBody(body: unknown): string {
   const s = String(body ?? '').replace(/\r\n?/g, '\n').trim();
-  if (!s) throw bad('Bitte eine Nachricht schreiben.');
-  if (s.length > TEXT_MAX) throw bad(`Die Nachricht ist zu lang (höchstens ${TEXT_MAX} Zeichen).`);
+  if (!s) throw bad("Please write a message.");
+  if (s.length > TEXT_MAX) throw bad(`The message is too long (at most ${TEXT_MAX} characters).`);
   return s;
 }
 
@@ -113,10 +113,10 @@ function checkLimits(app: App, locationId: string, from: string, to: string, gro
   const perHour = Math.min(...groups.map((g) => extOf(app, g.id).dms.per_hour));
   const newPerDay = Math.min(...groups.map((g) => extOf(app, g.id).dms.new_per_day));
   const hour = app.db.get<{ n: number }>('SELECT COUNT(*) AS n FROM community_dm_messages WHERE location_id = ? AND sender_id = ? AND created_at > ?', locationId, from, new Date(Date.now() - 36e5).toISOString())!.n;
-  if (hour >= perHour) throw new HttpError(429, `Du kannst höchstens ${perHour} Nachrichten pro Stunde schreiben – bitte später noch einmal.`);
+  if (hour >= perHour) throw new HttpError(429, `You can write at most ${perHour} messages per hour; please try again later.`);
   if (!threadOf(app, locationId, from, to)) {
     const day = app.db.get<{ n: number }>('SELECT COUNT(*) AS n FROM community_dm_threads t WHERE t.location_id = ? AND t.created_at > ? AND EXISTS (SELECT 1 FROM community_dm_messages m WHERE m.thread_id = t.id AND m.sender_id = ?)', locationId, new Date(Date.now() - 864e5).toISOString(), from)!.n;
-    if (day >= newPerDay) throw new HttpError(429, `Du kannst höchstens ${newPerDay} neue Gespräche pro Tag beginnen.`);
+    if (day >= newPerDay) throw new HttpError(429, `You can start at most ${newPerDay} new conversations per day.`);
   }
 }
 
@@ -137,7 +137,7 @@ export function sendDm(app: App, locationId: string, from: string, to: string, b
     for (const g of groups) {
       const s = groupSettings(g);
       const r = applyWordFilter(text, s.word_filter, s.filter_mode);
-      if (r.blocked) throw bad('Deine Nachricht enthält Wörter, die hier nicht erlaubt sind.');
+      if (r.blocked) throw bad("Your message contains words that are not allowed here.");
       text = r.text;
     }
   }
@@ -223,8 +223,8 @@ export function messagesOf(app: App, threadId: string, since = '', limit = 200):
 
 export function reportMessage(app: App, locationId: string, reporter: string, messageId: string, reason: unknown) {
   const m = app.db.get<Message>('SELECT m.* FROM community_dm_messages m JOIN community_dm_threads t ON t.id = m.thread_id WHERE m.id = ? AND m.location_id = ? AND (t.contact_a = ? OR t.contact_b = ?)', messageId, locationId, reporter, reporter);
-  if (!m) throw new HttpError(404, 'Nachricht nicht gefunden');
-  if (m.sender_id === reporter) throw bad('Eigene Nachrichten kann man nicht melden.');
+  if (!m) throw new HttpError(404, "Message not found");
+  if (m.sender_id === reporter) throw bad("You cannot report your own messages.");
   const r = app.db.run(
     'INSERT OR IGNORE INTO community_dm_reports (id, location_id, thread_id, message_id, reporter_id, reason, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)',
     id(),

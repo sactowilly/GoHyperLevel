@@ -17,7 +17,7 @@ export function GrowthTab({ group, onChange }: { group: any; onChange: () => voi
         value={sub}
         onChange={setSub}
         tabs={[
-          ['welcome', 'Willkommen'],
+          ['welcome', "Welcome"],
           ['broadcast', 'Rundschreiben'],
           ['partner', 'Partner-Programm'],
         ]}
@@ -48,14 +48,14 @@ function Welcome({ group }: { group: any }) {
   if (!f) return <Spinner />;
   const w = f.welcome;
   const setW = (path: 'dm' | 'post' | 'checklist', patch: any) => setF({ ...f, welcome: { ...w, [path]: { ...w[path], ...patch } } });
-  const save = () => run(() => api.put(`/api/community/groups/${group.id}/ext`, f), 'Gespeichert');
+  const save = () => run(() => api.put(`/api/community/groups/${group.id}/ext`, f), "Saved");
   const items: any[] = w.checklist.items;
   const setItems = (next: any[]) => setW('checklist', { items: next });
   return (
     <div className="cma-grid">
       <Sec title="Willkommens-Nachricht" lead="Jedes neue Mitglied bekommt sofort eine private Nachricht im Postfach der Community (mit Hinweis und – wenn erlaubt – Push). Antworten landen bei dir unter „Nachrichten“.">
         <Check checked={w.dm.enabled} onChange={(v) => setW('dm', { enabled: v })} label="Neue Mitglieder per Nachricht begrüßen" />
-        <Field label="Absender" hint="Zum Beispiel dein Vorname. Leer = „Team“.">
+        <Field label="Sender" hint="Zum Beispiel dein Vorname. Leer = „Team“.">
           <Input value={w.dm.sender} maxLength={60} onChange={(v) => setW('dm', { sender: v })} placeholder="Team" />
         </Field>
         <Field label="Text" hint="Platzhalter: {{name}}, {{first_name}}, {{group}}">
@@ -63,16 +63,16 @@ function Welcome({ group }: { group: any }) {
         </Field>
         <div className="cma-actions">
           <button className="btn" onClick={save}>
-            Speichern
+            Save
           </button>
         </div>
       </Sec>
       <Sec title="Willkommens-Beitrag" lead="Ein Beitrag im Namen des Teams, der das neue Mitglied erwähnt – so bekommt es die ersten Antworten der Gruppe.">
         <Check checked={w.post.enabled} onChange={(v) => setW('post', { enabled: v })} label="Für jedes neue Mitglied einen Beitrag schreiben" />
-        <Field label="Kanal">
+        <Field label="Channel">
           <Select value={w.post.channel_id} onChange={(v) => setW('post', { channel_id: v })} placeholder="Erster freier Kanal" options={(group.channels ?? []).filter((c: any) => !c.admin_only).map((c: any) => [c.id, c.name])} />
         </Field>
-        <Field label="Titel">
+        <Field label="Title">
           <Input value={w.post.title} onChange={(v) => setW('post', { title: v })} />
         </Field>
         <Field label="Text" hint="Platzhalter: {{name}}, {{mention}} (erwähnt das Mitglied), {{group}}">
@@ -80,20 +80,20 @@ function Welcome({ group }: { group: any }) {
         </Field>
         <div className="cma-actions">
           <button className="btn" onClick={save}>
-            Speichern
+            Save
           </button>
         </div>
       </Sec>
       <Sec title="„Hier starten“" lead="Ein Beitrag, den jedes Mitglied oben im Feed sieht, bis es ihn gelesen hat. Heft ihn am besten auch an.">
-        <Field label="Beitrag">
-          <Select value={f.start_here.post_id} onChange={(v) => setF({ ...f, start_here: { ...f.start_here, post_id: v } })} placeholder="Keiner" options={(posts.data ?? []).map((p: any) => [p.id, `${p.pinned ? '📌 ' : ''}${p.title || p.body.slice(0, 40)}`])} />
+        <Field label="Post">
+          <Select value={f.start_here.post_id} onChange={(v) => setF({ ...f, start_here: { ...f.start_here, post_id: v } })} placeholder="None" options={(posts.data ?? []).map((p: any) => [p.id, `${p.pinned ? '📌 ' : ''}${p.title || p.body.slice(0, 40)}`])} />
         </Field>
         <Field label="Überschrift der Karte">
           <Input value={f.start_here.label} maxLength={40} onChange={(v) => setF({ ...f, start_here: { ...f.start_here, label: v } })} />
         </Field>
         <div className="cma-actions">
           <button className="btn" onClick={save}>
-            Speichern
+            Save
           </button>
         </div>
       </Sec>
@@ -122,7 +122,7 @@ function Welcome({ group }: { group: any }) {
         )}
         <div className="cma-actions">
           <button className="btn" onClick={save}>
-            Speichern
+            Save
           </button>
         </div>
       </Sec>
@@ -148,12 +148,12 @@ function Broadcast({ group }: { group: any }) {
   const send = async () => {
     const n = (await api.post<any>(`/api/community/groups/${group.id}/broadcasts/preview`, { segment: segment() }).catch(() => null)) ?? null;
     if (!(await confirmAsk(`Rundschreiben${f.scheduled_at ? ' einplanen' : ' jetzt senden'}?${n ? ` Es erreicht ${n.members} Mitglieder${has('email') ? ` (${n.email} per E-Mail)` : ''}.` : ''}`))) return;
-    await run(() => api.post(`/api/community/groups/${group.id}/broadcasts`, { subject: f.subject, body: f.body, channels: f.channels, segment: segment(), scheduled_at: f.scheduled_at ? fromLocalInput(f.scheduled_at) : undefined }), f.scheduled_at ? 'Eingeplant' : 'Gesendet', () => (setF(blank), setCount(null), void hist.reload()));
+    await run(() => api.post(`/api/community/groups/${group.id}/broadcasts`, { subject: f.subject, body: f.body, channels: f.channels, segment: segment(), scheduled_at: f.scheduled_at ? fromLocalInput(f.scheduled_at) : undefined }), f.scheduled_at ? "Scheduled" : "Sent", () => (setF(blank), setCount(null), void hist.reload()));
   };
   return (
     <div className="cma-grid">
       <Sec title="Neues Rundschreiben" lead="Eine Nachricht an alle oder an einen Teil der Mitglieder: per E-Mail (über deine Kampagnen), als Push aufs Handy und als Eintrag in der Glocke.">
-        <Field label="Betreff">
+        <Field label="Subject">
           <Input value={f.subject} maxLength={140} onChange={(v) => setF({ ...f, subject: v })} placeholder="z. B. Neuer Kurs ist da" />
         </Field>
         <Field label="Text (Markdown)">
@@ -201,7 +201,7 @@ function Broadcast({ group }: { group: any }) {
             Empfänger zählen
           </button>
           <button className="btn" onClick={send} disabled={!f.subject.trim() || !f.body.trim() || !f.channels.length}>
-            {f.scheduled_at ? 'Einplanen' : 'Senden'}
+            {f.scheduled_at ? "Schedule" : "Send"}
           </button>
         </div>
       </Sec>
@@ -214,7 +214,7 @@ function Broadcast({ group }: { group: any }) {
               <li key={b.id}>
                 <div className="grow">
                   <div>
-                    <strong>{b.subject}</strong> <Badge tone={b.status === 'sent' ? 'green' : b.status === 'scheduled' ? 'yellow' : 'gray'}>{b.status === 'sent' ? 'Gesendet' : b.status === 'scheduled' ? 'Geplant' : 'Zurückgenommen'}</Badge>
+                    <strong>{b.subject}</strong> <Badge tone={b.status === 'sent' ? 'green' : b.status === 'scheduled' ? 'yellow' : 'gray'}>{b.status === 'sent' ? "Sent" : b.status === 'scheduled' ? 'Geplant' : 'Zurückgenommen'}</Badge>
                   </div>
                   <div className="muted small">
                     {b.status === 'scheduled' ? `für ${dt(b.scheduled_at)}` : dt(b.sent_at ?? b.created_at)} · {b.recipients} Empfänger · {b.channels.map((c: string) => hist.data.channels[c]).join(', ')}
@@ -253,8 +253,8 @@ function Partner({ group, onChange }: { group: any; onChange: () => void }) {
             </Field>
             <Check checked={point} onChange={setPoint} label={<>Die Links des Programms zeigen auf die öffentliche Seite <span className="muted">({r.data.landing_url})</span></>} />
             <div className="cma-actions">
-              <button className="btn" onClick={() => run(() => api.put(`/api/community/groups/${group.id}/affiliate`, { program_id: cur, point_links: point }), 'Gespeichert', () => (void r.reload(), onChange()))}>
-                Speichern
+              <button className="btn" onClick={() => run(() => api.put(`/api/community/groups/${group.id}/affiliate`, { program_id: cur, point_links: point }), "Saved", () => (void r.reload(), onChange()))}>
+                Save
               </button>
               <Link to="affiliates" className="btn secondary">
                 Partner-Programme verwalten

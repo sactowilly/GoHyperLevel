@@ -32,12 +32,12 @@ export function toResponsesInput(messages: Msg[], vision: boolean): any[] {
       for (const p of m.content) if (p.type === 'tool_call') out.push({ type: 'function_call', call_id: p.id, name: p.name, namespace: NAMESPACE, arguments: JSON.stringify(p.args ?? {}) });
       continue;
     }
-    for (const p of m.content) if (p.type === 'tool_result') out.push({ type: 'function_call_output', call_id: p.id, output: p.content || '(leer)' });
+    for (const p of m.content) if (p.type === 'tool_result') out.push({ type: 'function_call_output', call_id: p.id, output: p.content || "(empty)" });
     const parts: any[] = [];
     for (const p of m.content) {
       if (p.type === 'text' && p.text) parts.push({ type: 'input_text', text: p.text });
       else if (p.type === 'file') parts.push({ type: 'input_text', text: textOfFile(p) });
-      else if (p.type === 'image') parts.push(vision ? { type: 'input_image', image_url: `data:${p.mediaType};base64,${p.data}` } : { type: 'input_text', text: `[Bild „${p.name ?? 'Bild'}“ – dieses Modell kann keine Bilder sehen]` });
+      else if (p.type === 'image') parts.push(vision ? { type: 'input_image', image_url: `data:${p.mediaType};base64,${p.data}` } : { type: 'input_text', text: `[Bild „${p.name ?? "Image"}“ – dieses Modell kann keine Bilder sehen]` });
       else if (p.type === 'document') parts.push({ type: 'input_file', filename: p.name || 'beleg.pdf', file_data: `data:${p.mediaType};base64,${p.data}` });
     }
     if (!parts.length) continue;
@@ -127,7 +127,7 @@ export async function chatResponses(req: ChatRequest, fetchImpl: FetchLike): Pro
     try {
       res = await fetchImpl(RESPONSES_URL, { method: 'POST', headers: { 'content-type': 'application/json', accept: 'text/event-stream' }, body: JSON.stringify(body), signal });
     } catch (e) {
-      if (req.signal?.aborted) throw new AgentError('Abgebrochen.', 499, 'aborted');
+      if (req.signal?.aborted) throw new AgentError("Cancelled.", 499, 'aborted');
       const name = (e as Error)?.name;
       if (name === 'TimeoutError' || name === 'AbortError') throw new AgentError('Das Modell hat nicht rechtzeitig geantwortet – bitte erneut versuchen.', 504, 'timeout');
       if (e instanceof AgentError) throw e;

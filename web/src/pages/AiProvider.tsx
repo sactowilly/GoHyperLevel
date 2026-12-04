@@ -50,7 +50,7 @@ function OpenAiKeyField({ info, keyValue, setKey, onClear }: { info: any; keyVal
             Ersetzen
           </button>
           <button className="btn small secondary" onClick={() => confirmAsk('OpenAI-Schlüssel entfernen?') && onClear()}>
-            Entfernen
+            Remove
           </button>
         </div>
       ) : (
@@ -86,7 +86,7 @@ export function AiProviderCard({ onChange, onPick, onDraft, version = 0 }: { onC
   const d = p.data;
   const label = (id: string) => d.providers.find((x: any) => x.id === id)?.label ?? id;
   const save = async (extra: any = {}) => {
-    const r = await act(() => api.put('/api/ai/provider', { provider, openai_model: model, ...(key.trim() ? { openai_key: key.trim() } : {}), ...extra }), 'Gespeichert');
+    const r = await act(() => api.put('/api/ai/provider', { provider, openai_model: model, ...(key.trim() ? { openai_key: key.trim() } : {}), ...extra }), "Saved");
     if (r) (p.setData(r), setKey(''), onChange());
   };
   return (
@@ -140,7 +140,7 @@ export function AgencyAiProvider() {
   }, [p.data]);
   if (!p.data) return <Spinner />;
   const save = async (extra: any = {}) => {
-    const r = await act(() => api.put('/api/agency/ai-provider', { provider, openai_model: model, ...(key.trim() ? { openai_key: key.trim() } : {}), ...extra }), 'Gespeichert');
+    const r = await act(() => api.put('/api/agency/ai-provider', { provider, openai_model: model, ...(key.trim() ? { openai_key: key.trim() } : {}), ...extra }), "Saved");
     if (r) (p.setData(r), setKey(''));
   };
   return (
@@ -149,7 +149,7 @@ export function AgencyAiProvider() {
         <Icon name="ai" size={18} /> KI-Anbieter (Standard für alle Sub-Accounts)
       </h2>
       <p className="muted small">Gilt für den KI-Assistenten jedes Sub-Accounts, der unter Einstellungen → KI-Assistent nichts Eigenes gewählt hat. Ein Agentur-Schlüssel für OpenAI wird dann von allen genutzt – Limits und Protokoll bleiben je Sub-Account.</p>
-      <Field label="Anbieter">
+      <Field label="Provider">
         <Select value={provider} onChange={setProvider} options={[['anthropic', 'Anthropic (Claude)'], ['openai', 'OpenAI (GPT)']]} />
       </Field>
       {provider === 'openai' && (
@@ -162,7 +162,7 @@ export function AgencyAiProvider() {
       )}
       <div className="row">
         <button className="btn" onClick={() => save()}>
-          Speichern
+          Save
         </button>
         {provider === 'openai' && (
         <button

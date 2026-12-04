@@ -404,7 +404,7 @@ export const calendarConnectModule: Module = {
     // --- routes (per login: "Mein Konto") ------------------------------------------------
     const mine = (user: User, cid: string) => {
       const c = getConn(cid);
-      if (!c || c.user_id !== user.id) throw notFound('Verbindung nicht gefunden');
+      if (!c || c.user_id !== user.id) throw notFound("Connection not found");
       return c;
     };
     /** Booking calendars this login may link (sub-accounts with access to "Kalender"). */
@@ -444,9 +444,9 @@ export const calendarConnectModule: Module = {
       const c = mine(ctx.user!, ctx.params.id);
       const b = ctx.body ?? {};
       const ids = (v: unknown, what: string) => {
-        if (!Array.isArray(v)) throw bad(`${what} als Liste`);
+        if (!Array.isArray(v)) throw bad(`${what} as a list`);
         return [...new Set(v.map(String).map((s) => s.trim()).filter(Boolean))].slice(0, 20).map((s) => {
-          if (s.length > 400) throw bad(`${what}: ID zu lang`);
+          if (s.length > 400) throw bad(`${what}: ID too long`);
           return s;
         });
       };
@@ -454,14 +454,14 @@ export const calendarConnectModule: Module = {
       if (b.check_calendars !== undefined) settings.check_calendars = ids(b.check_calendars, 'Kalender für Konflikte');
       if (b.target_calendar !== undefined) {
         const t = String(b.target_calendar ?? '').trim();
-        if (t.length > 400) throw bad('Zielkalender: ID zu lang');
+        if (t.length > 400) throw bad("Target calendar: ID too long");
         settings.target_calendar = t;
       }
       oauth().setSettings(c.id, settings);
       if (b.booking_calendars !== undefined) {
         const allowed = new Set(usableCalendars(ctx.user!).map((k) => k.id));
         const want = ids(b.booking_calendars, 'Buchungskalender');
-        for (const k of want) if (!allowed.has(k)) throw bad('Buchungskalender nicht gefunden oder kein Zugriff');
+        for (const k of want) if (!allowed.has(k)) throw bad("Booking calendar not found or no access");
         db.tx(() => {
           db.run('DELETE FROM oauth_calendar_links WHERE connection_id = ?', c.id);
           for (const k of want) db.run('INSERT INTO oauth_calendar_links (connection_id, calendar_id, created_at) VALUES (?, ?, ?)', c.id, k, now());

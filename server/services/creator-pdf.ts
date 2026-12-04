@@ -74,7 +74,7 @@ export function pdfImageOf(buf: Buffer): PdfImage | null {
 
 export function pdfOf(pages: Page[], o: { images?: Map<string, PdfImage>; title?: string } = {}): Buffer {
   const list: PdfPage[] = pages.map((p) => ({ width: p.width, height: p.height, prims: p.prims }));
-  return Buffer.from(buildPdf(list, { images: o.images, title: o.title ?? 'Dokument' }));
+  return Buffer.from(buildPdf(list, { images: o.images, title: o.title ?? "Document" }));
 }
 
 /** An emoji with its modifiers (variation selector, skin tone, joined sequences, flags) and one space on either side. */

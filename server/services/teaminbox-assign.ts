@@ -112,7 +112,7 @@ export function autoAssign(app: App, convId: string, locationId: string, s: Inbo
 export function describeRules(app: App, locationId: string, s: InboxSettings) {
   const agents = new Map(agentsOf(app, locationId).map((a) => [a.id, a.name]));
   const teams = new Map(parseRows(app.db.all('SELECT id, name FROM helpdesk_teams WHERE location_id = ?', locationId), []).map((t: any) => [t.id, t.name]));
-  return s.assignment.rules.map((r) => ({ ...r, target_name: r.target.type === 'user' ? (agents.get(r.target.id) ?? '') : r.target.type === 'team' ? (teams.get(r.target.id) ?? '') : 'Alle' }));
+  return s.assignment.rules.map((r) => ({ ...r, target_name: r.target.type === 'user' ? (agents.get(r.target.id) ?? '') : r.target.type === 'team' ? (teams.get(r.target.id) ?? '') : "All" }));
 }
 
 export { brief };

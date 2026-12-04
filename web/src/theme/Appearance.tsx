@@ -21,11 +21,11 @@ import { LookStyle } from './LookStyle';
 
 const ACCENTS = ['#2563eb', '#0ea5e9', '#06b6d4', '#14b8a6', '#16a34a', '#84cc16', '#eab308', '#f97316', '#ef4444', '#ec4899', '#a855f7', '#6366f1', '#475569'];
 const MODE_LABEL: [Mode, string][] = [
-  ['light', 'Hell'],
-  ['dark', 'Dunkel'],
+  ['light', "Light"],
+  ['dark', "Dark"],
   ['system', 'Wie das System'],
 ];
-const DEPT_LEVEL_LABEL: Record<DeptLevel, string> = { off: 'Aus', subtle: 'Dezent', clear: 'Klar', vibrant: 'Vibrant' };
+const DEPT_LEVEL_LABEL: Record<DeptLevel, string> = { off: "Off", subtle: "Subtle", clear: 'Klar', vibrant: 'Vibrant' };
 const DEPT_LEVEL_HINT: Record<DeptLevel, string> = {
   off: 'Keine Bereichsfarben – alles in der Akzentfarbe.',
   subtle: 'Farbige Symbole, ein Streifen an der offenen Seite und am Seitenkopf.',
@@ -40,8 +40,8 @@ const PALETTE_LABEL: Record<DeptPalette, [string, string]> = {
 const PACKS: Record<IconPackId, [string, string]> = {
   line: ['Linien', 'Der Standard: klare Linien.'],
   fine: ['Fein', 'Dünne, leichte Linien.'],
-  bold: ['Kräftig', 'Dicke, abgerundete Linien.'],
-  square: ['Eckig', 'Kantig wie ein Pixel-Raster.'],
+  bold: ["Strong", 'Dicke, abgerundete Linien.'],
+  square: ["Square", 'Kantig wie ein Pixel-Raster.'],
   duotone: ['Duotone', 'Linien mit zarter Farbfläche in der Bereichsfarbe.'],
   solid: ['Gefüllt', 'Handgezeichnete, gefüllte Symbole für das Menü.'],
 };
@@ -49,7 +49,7 @@ const SAMPLE_ICONS: IconName[] = ['dashboard', 'contacts', 'calendars', 'invoice
 
 function Lock({ on }: { on?: boolean }) {
   return on ? (
-    <span className="ap-lock" title="Von deiner Agentur festgelegt">
+    <span className="ap-lock" title="Set by your agency">
       <Icon name="lock" size={13} /> Festgelegt
     </span>
   ) : null;
@@ -145,16 +145,16 @@ function AccentPicker({ p, lock }: { p: Prefs; lock: boolean }) {
           </button>
         ))}
         <label className="check small" style={{ margin: '0 0 0 8px' }}>
-          Eigene Farbe
+          Custom colour
           <input type="color" value={isHex(picked) ? picked : '#2563eb'} disabled={lock} onChange={(e) => (setPicked(e.target.value), void update({ accent: e.target.value }, 350))} aria-label="Eigene Akzentfarbe" style={{ width: 44, height: 30, padding: 1 }} />
         </label>
       </div>
       <div className="ap-accent-preview" data-tour="appearance-accent-preview">
         <button className="btn" type="button">
-          Speichern
+          Save
         </button>
         <button className="btn secondary" type="button">
-          Abbrechen
+          Cancel
         </button>
         <a href="#" onClick={(e) => e.preventDefault()}>
           Ein Link
@@ -251,7 +251,7 @@ function Modules({ p, lock }: { p: Prefs; lock: boolean }) {
               „{pick.label}“ übernehmen
             </button>
             <button className="btn secondary" onClick={() => setPick(null)}>
-              Abbrechen
+              Cancel
             </button>
           </div>
         </div>
@@ -291,7 +291,7 @@ export function Appearance() {
 
       <Section title="Theme" tour="appearance-theme" lock={L.theme} hint="Jedes Theme gibt es hell und dunkel; links die helle, rechts die dunkle Ansicht.">
         <div data-tour="appearance-mode" style={{ marginBottom: 12 }}>
-          <Seg label="Modus" value={p.mode} options={MODE_LABEL} onChange={(v) => void update({ mode: v })} disabled={L.theme} />
+          <Seg label="Mode" value={p.mode} options={MODE_LABEL} onChange={(v) => void update({ mode: v })} disabled={L.theme} />
         </div>
         <Themes p={p} lock={!!L.theme} />
       </Section>
@@ -306,9 +306,9 @@ export function Appearance() {
 
       <DeptSection p={p} lock={!!L.dept} />
 
-      <Section title="Seitenleiste" tour="appearance-sidebar" lock={L.sidebar} hint="„Nur Symbole“ macht die Leiste schmal – Namen erscheinen beim Darüberfahren. Umschalten mit Strg B (⌘ B). Am Handy bleibt das ausklappbare Menü.">
+      <Section title="Sidebar" tour="appearance-sidebar" lock={L.sidebar} hint="„Nur Symbole“ macht die Leiste schmal – Namen erscheinen beim Darüberfahren. Umschalten mit Strg B (⌘ B). Am Handy bleibt das ausklappbare Menü.">
         <Seg
-          label="Seitenleiste"
+          label="Sidebar"
           value={p.sidebar}
           options={[
             ['full', 'Voll'],
@@ -351,15 +351,15 @@ export function Appearance() {
           </div>
           <div>
             <div className="small muted" style={{ marginBottom: 4 }}>
-              Schriftgröße
+              Font size
             </div>
             <Seg
-              label="Schriftgröße"
+              label="Font size"
               value={p.font}
               options={[
-                ['small', 'Klein'],
+                ['small', "Small"],
                 ['normal', 'Normal'],
-                ['large', 'Groß'],
+                ['large', "Large"],
                 ['xlarge', 'Sehr groß'],
               ]}
               onChange={(v) => void update({ font: v })}

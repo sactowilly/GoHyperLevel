@@ -13,20 +13,20 @@ const { AiBookingSettings } = lazyPages(() => import('./AiBookingSettings'), 'Ai
 /** KI-Assistent: settings tab, inbox helpers (suggest button, side panel) and the workflow step. */
 
 const DAYS: [string, string][] = [
-  ['mon', 'Montag'],
-  ['tue', 'Dienstag'],
-  ['wed', 'Mittwoch'],
-  ['thu', 'Donnerstag'],
-  ['fri', 'Freitag'],
-  ['sat', 'Samstag'],
-  ['sun', 'Sonntag'],
+  ['mon', "Monday"],
+  ['tue', "Tuesday"],
+  ['wed', "Wednesday"],
+  ['thu', "Thursday"],
+  ['fri', "Friday"],
+  ['sat', "Saturday"],
+  ['sun', "Sunday"],
 ];
 const MODES: [string, string][] = [
   ['off', 'Aus – nur Vorschläge für das Team'],
   ['after_hours', 'Außerhalb der Geschäftszeiten antworten'],
   ['always', 'Immer antworten'],
 ];
-const STATUS: Record<string, [string, 'green' | 'red' | 'yellow']> = { ok: ['ok', 'green'], error: ['Fehler', 'red'], blocked: ['Limit', 'yellow'] };
+const STATUS: Record<string, [string, 'green' | 'red' | 'yellow']> = { ok: ['ok', 'green'], error: ["Error", 'red'], blocked: ['Limit', 'yellow'] };
 
 const usd = (v: number) => new Intl.NumberFormat('de-DE', { style: 'currency', currency: 'USD', minimumFractionDigits: 2, maximumFractionDigits: v > 0 && v < 0.1 ? 4 : 2 }).format(v || 0);
 const n = (v: number) => new Intl.NumberFormat('de-DE').format(v || 0);
@@ -69,7 +69,7 @@ export function AiSettings() {
       providerDraft.current = null;
       setProviderVersion((v) => v + 1);
     }
-    const r = await act(() => api.put('/api/ai/settings', { ...s, ...(key.trim() ? { api_key: key.trim() } : {}), ...extra }), 'Gespeichert');
+    const r = await act(() => api.put('/api/ai/settings', { ...s, ...(key.trim() ? { api_key: key.trim() } : {}), ...extra }), "Saved");
     if (r) {
       info.setData(r);
       setKey('');
@@ -80,7 +80,7 @@ export function AiSettings() {
   const saveBtn = (
     <p>
       <button className="btn" onClick={() => save()}>
-        Speichern
+        Save
       </button>
     </p>
   );
@@ -89,7 +89,7 @@ export function AiSettings() {
       <div className="card ai-status" data-tour="ai-status">
         <Icon name="ai" size={20} />
         <div className="grow">
-          <strong>KI-Assistent {d.settings.enabled ? <Badge tone="green">an</Badge> : <Badge>aus</Badge>}</strong>
+          <strong>AI assistant {d.settings.enabled ? <Badge tone="green">on</Badge> : <Badge>off</Badge>}</strong>
           <div className="muted small">
             {d.settings.enabled
               ? `${savedOpenai ? `OpenAI · ${d.provider.model}` : (d.models.find((m: any) => m.id === d.settings.model)?.label ?? d.settings.model)} · Live-Chat-Bot: ${MODES.find(([k]) => k === d.settings.bot_mode)?.[1]}${d.settings.bot_mode !== 'off' ? (d.bot_active_now ? ' (antwortet gerade)' : ' (schweigt gerade)') : ''}`
@@ -108,7 +108,7 @@ export function AiSettings() {
       <Tabs
         tabs={[
           ['setup', 'Einrichtung'],
-          ['knowledge', 'Wissen'],
+          ['knowledge', "Knowledge"],
           ['bot', 'Live-Chat-Bot'],
           ['usage', 'Nutzung & Limit'],
         ]}
@@ -136,7 +136,7 @@ export function AiSettings() {
                   Ersetzen
                 </button>
                 <button className="btn small secondary" onClick={() => confirmAsk('Schlüssel entfernen? Der Assistent wird dann ausgeschaltet.') && save({ api_key: null, enabled: false })}>
-                  Entfernen
+                  Remove
                 </button>
               </div>
             ) : (
@@ -161,7 +161,7 @@ export function AiSettings() {
           <Check checked={s.enabled} onChange={(v) => set({ enabled: v })} label="KI-Assistent einschalten" />
           <div className="grid2">
             {!openai && (
-              <Field tour="ai-model" label="Modell" hint="Sonnet reicht für fast alles; Opus für knifflige Fälle, Haiku für viel Chat zu kleinem Preis.">
+              <Field tour="ai-model" label="Model" hint="Sonnet reicht für fast alles; Opus für knifflige Fälle, Haiku für viel Chat zu kleinem Preis.">
                 <Select value={s.model} onChange={(v) => set({ model: v })} options={d.models.map((m: any) => [m.id, m.label])} />
               </Field>
             )}
@@ -202,7 +202,7 @@ export function AiSettings() {
           <Field label="Weiteres Wissen (Freitext)" hint="Abläufe, Bedingungen, Lieferzeiten, Garantie, Datenschutz-Hinweise … Keine Passwörter oder Zugangsdaten eintragen.">
             <Textarea value={s.knowledge_text} onChange={(v) => set({ knowledge_text: v })} rows={8} />
           </Field>
-          <Check checked={s.use_project_profile} onChange={(v) => set({ use_project_profile: v })} label={<>Projekt-Steckbrief mitschicken {d.sources.profile ? <Badge tone="green">vorhanden</Badge> : <Badge>leer</Badge>}</>} />
+          <Check checked={s.use_project_profile} onChange={(v) => set({ use_project_profile: v })} label={<>Projekt-Steckbrief mitschicken {d.sources.profile ? <Badge tone="green">vorhanden</Badge> : <Badge>empty</Badge>}</>} />
           <Check checked={s.use_faq_blocks} onChange={(v) => set({ use_faq_blocks: v })} label={<>FAQ-Blöcke aus Funnels & Websites mitschicken <Badge tone={d.sources.faq_count ? 'green' : 'gray'}>{d.sources.faq_count} Fragen</Badge></>} />
           <p className="muted small">Kontaktdaten, die letzten 20 Nachrichten und dieses Wissen gehen bei jeder Anfrage an Claude; Schlüssel, Passwörter, Kartennummern und IBANs werden vorher entfernt. Das Wissen wird zwischengespeichert (Prompt-Caching), wiederholte Anfragen kosten dafür nur einen Bruchteil.</p>
           {saveBtn}
@@ -222,7 +222,7 @@ function BotSettings({ s, set, d, saveBtn }: { s: any; set: (p: any) => void; d:
   const setDay = (day: string, p: any) => set({ business_hours: { ...hours, [day]: { ...hours[day], ...p } } });
   return (
     <div className="card">
-      <Field label="Website-Chat" hint={<>Der Bot antwortet im Live-Chat (Einstellungen → Live-Chat). Seine Nachrichten sind im Posteingang lila markiert und beginnen mit 🤖.</>}>
+      <Field label="Website chat" hint={<>Der Bot antwortet im Live-Chat (Einstellungen → Live-Chat). Seine Nachrichten sind im Posteingang lila markiert und beginnen mit 🤖.</>}>
         <Select value={s.bot_mode} onChange={(v) => set({ bot_mode: v })} options={MODES} />
       </Field>
       {s.bot_mode !== 'off' && (
@@ -231,14 +231,14 @@ function BotSettings({ s, set, d, saveBtn }: { s: any; set: (p: any) => void; d:
           <span className="muted"> (Stand nach dem letzten Speichern)</span>
         </p>
       )}
-      <h2 style={{ marginTop: 16 }}>Geschäftszeiten</h2>
+      <h2 style={{ marginTop: 16 }}>Business hours</h2>
       <p className="muted small">Gleiche Uhrzeit bei „von“ und „bis“ (z. B. 00:00–00:00) = rund um die Uhr.</p>
       <div className="ai-hours">
         {DAYS.map(([k, l]) => (
           <div key={k} className="ai-hours-row">
             <Check checked={hours[k]?.open} onChange={(v) => setDay(k, { open: v })} label={l} />
             <input type="time" value={hours[k]?.from ?? '09:00'} disabled={!hours[k]?.open} onChange={(e) => setDay(k, { from: e.target.value })} aria-label={`${l} von`} />
-            <span className="muted">bis</span>
+            <span className="muted">to</span>
             <input type="time" value={hours[k]?.to ?? '17:00'} disabled={!hours[k]?.open} onChange={(e) => setDay(k, { to: e.target.value })} aria-label={`${l} bis`} />
           </div>
         ))}
@@ -267,11 +267,11 @@ function BotSettings({ s, set, d, saveBtn }: { s: any; set: (p: any) => void; d:
       {s.create_opportunity && (
         <div className="grid2">
           <Field label="Pipeline">
-            <Select value={s.pipeline_id} onChange={(v) => set({ pipeline_id: v, stage_id: '' })} placeholder="wählen…" options={(pipelines.data ?? []).map((p) => [p.id, p.name])} />
+            <Select value={s.pipeline_id} onChange={(v) => set({ pipeline_id: v, stage_id: '' })} placeholder="choose…" options={(pipelines.data ?? []).map((p) => [p.id, p.name])} />
           </Field>
           {pipe && (
             <Field label="Stufe">
-              <Select value={s.stage_id} onChange={(v) => set({ stage_id: v })} placeholder="erste Stufe" options={pipe.stages.map((x: any) => [x.id, x.name])} />
+              <Select value={s.stage_id} onChange={(v) => set({ stage_id: v })} placeholder="first stage" options={pipe.stages.map((x: any) => [x.id, x.name])} />
             </Field>
           )}
         </div>
@@ -322,7 +322,7 @@ function Usage({ s, set, saveBtn }: { s: any; set: (p: any) => void; saveBtn: Re
                 <th>Aufrufe</th>
                 <th>Tokens</th>
                 <th>davon aus Cache</th>
-                <th>Kosten</th>
+                <th>Costs</th>
               </tr>
             </thead>
             <tbody>
@@ -345,13 +345,13 @@ function Usage({ s, set, saveBtn }: { s: any; set: (p: any) => void; saveBtn: Re
           <table className="t">
             <thead>
               <tr>
-                <th>Zeit</th>
+                <th>Time</th>
                 <th>Zweck</th>
-                <th>Modell</th>
+                <th>Model</th>
                 <th>Status</th>
                 <th>Ein / Aus / Cache</th>
-                <th>Kosten</th>
-                <th>Hinweis</th>
+                <th>Costs</th>
+                <th>Note</th>
               </tr>
             </thead>
             <tbody>
@@ -432,14 +432,14 @@ export function AiPanel({ conversationId, refreshKey }: { conversationId: string
   return (
     <aside className="ai-panel" data-tour="ai-panel">
       <h3>
-        <Icon name="ai" /> KI-Assistent
+        <Icon name="ai" /> AI assistant
       </h3>
       {d.bot_mode !== 'off' && (
         <section>
           <div className="muted small">Live-Chat-Bot</div>
           {d.bot_status === 'active' && (
             <p>
-              <Badge tone="green">aktiv</Badge> <span className="small muted">{d.bot_replies} Antworten</span>
+              <Badge tone="green">active</Badge> <span className="small muted">{d.bot_replies} Antworten</span>
             </p>
           )}
           {d.bot_status === 'handoff' && (
@@ -453,7 +453,7 @@ export function AiPanel({ conversationId, refreshKey }: { conversationId: string
           )}
           {d.bot_status === 'paused' && (
             <p>
-              <Badge>pausiert</Badge>
+              <Badge>paused</Badge>
             </p>
           )}
           {d.bot_status === 'active' ? (
@@ -469,7 +469,7 @@ export function AiPanel({ conversationId, refreshKey }: { conversationId: string
       )}
       <section>
         <div className="row" style={{ alignItems: 'center', justifyContent: 'space-between' }}>
-          <span className="muted small">Zusammenfassung</span>
+          <span className="muted small">Summary</span>
           <button
             className="btn small"
             disabled={busy}
@@ -480,7 +480,7 @@ export function AiPanel({ conversationId, refreshKey }: { conversationId: string
               if (r) st.setData({ ...d, ...r });
             }}
           >
-            {busy ? 'Fasst zusammen…' : d.summary ? 'Neu zusammenfassen' : 'Zusammenfassen'}
+            {busy ? 'Fasst zusammen…' : d.summary ? 'Neu zusammenfassen' : "Summarise"}
           </button>
         </div>
         {d.summary ? (
@@ -510,7 +510,7 @@ export function AiPanel({ conversationId, refreshKey }: { conversationId: string
           {d.task_id && (
             <p>
               <Link to="tasks">
-                <Icon name="todo" size={14} /> Aufgabe
+                <Icon name="todo" size={14} /> Task
               </Link>
             </p>
           )}
@@ -523,11 +523,11 @@ export function AiPanel({ conversationId, refreshKey }: { conversationId: string
 // --- workflow step -------------------------------------------------------------------------
 
 const TEXT_FIELDS: [string, string][] = [
-  ['company', 'Firma'],
+  ['company', "Company"],
   ['city', 'Ort'],
-  ['country', 'Land'],
+  ['country', "Country"],
   ['website', 'Website'],
-  ['source', 'Quelle'],
+  ['source', "Source"],
 ];
 
 export function AiTextStep({ step, set, customFields }: { step: any; set: (p: any) => void; customFields: any[] }) {
@@ -538,7 +538,7 @@ export function AiTextStep({ step, set, customFields }: { step: any; set: (p: an
         <Textarea value={step.prompt} onChange={(v) => set({ prompt: v })} rows={6} placeholder="z. B. Schreibe eine persönliche Einleitung für {{contact.first_name}} passend zu den Tags." />
       </Field>
       <MergeHint />
-      <Field label="Ergebnis">
+      <Field label="Result">
         <Select
           value={target}
           onChange={(v) => set({ target: v })}
@@ -550,8 +550,8 @@ export function AiTextStep({ step, set, customFields }: { step: any; set: (p: an
         />
       </Field>
       {target === 'field' && (
-        <Field label="Feld" hint="Danach z. B. in E-Mails mit {{contact.custom.<feld>}} nutzen.">
-          <Select value={step.field} onChange={(v) => set({ field: v })} placeholder="wählen…" options={[...customFields.map((f: any) => [`custom.${f.key}`, `Feld: ${f.label}`] as [string, string]), ...TEXT_FIELDS]} />
+        <Field label="Field" hint="Danach z. B. in E-Mails mit {{contact.custom.<feld>}} nutzen.">
+          <Select value={step.field} onChange={(v) => set({ field: v })} placeholder="choose…" options={[...customFields.map((f: any) => [`custom.${f.key}`, `Feld: ${f.label}`] as [string, string]), ...TEXT_FIELDS]} />
         </Field>
       )}
       {target === 'email_draft' && (

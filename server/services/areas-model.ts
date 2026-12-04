@@ -27,29 +27,29 @@ export const CORE_MAX = 11;
 export const GOALS: Goal[] = [
   {
     id: 'leads',
-    label: 'Leads & Vertrieb',
-    text: 'Anfragen gewinnen und abschließen: Deals, Formulare, Websites, Automationen und E-Mail-Kampagnen.',
+    label: "Leads & sales",
+    text: "Win and close enquiries: deals, forms, websites, automations and email campaigns.",
     areas: ['opportunities', 'forms', 'funnels', 'workflows', 'campaigns'],
   },
   {
     id: 'courses',
-    label: 'Kurse & Community',
-    text: 'Wissen verkaufen: Kurse, Community, Verkaufsseiten, E-Mails und Rechnungen.',
+    label: "Courses & community",
+    text: "Sell knowledge: courses, community, sales pages, emails and invoices.",
     areas: ['courses', 'community', 'funnels', 'campaigns', 'invoices'],
   },
   {
     id: 'agency',
-    label: 'Agentur',
-    text: 'Kunden betreuen: Deals, Websites, Kampagnen, Social Media und Berichte für jeden Kunden.',
+    label: "Agency",
+    text: "Serve clients: deals, websites, campaigns, social media and reports for every client.",
     areas: ['opportunities', 'funnels', 'campaigns', 'social', 'reports'],
   },
   {
     id: 'office',
-    label: 'Rechnungen & Büro',
-    text: 'Den Laden führen: Rechnungen und Angebote, Projekte, Zeiterfassung und Buchhaltung.',
+    label: "Invoices & office",
+    text: "Run the business: invoices and quotes, projects, time tracking and accounting.",
     areas: ['invoices', 'pm', 'time', 'accounting'],
   },
-  { id: 'all', label: 'Alles', text: 'Alle Bereiche im Menü wie bisher – nichts kommt unter „Mehr“.', areas: [] },
+  { id: 'all', label: "Everything", text: "Every area in the menu as before – nothing goes under “More”.", areas: [] },
 ];
 
 /** The goal preselected in the first step of the welcome wizard (skipping it keeps the whole menu – web/src/onboarding/first-run-model.ts). */

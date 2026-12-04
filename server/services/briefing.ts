@@ -65,7 +65,7 @@ const plural = (n: number, one: string, many: string) => (n === 1 ? one : many);
 function waited(ms: number, lang: Lang): string {
   const h = Math.floor(ms / 3600_000);
   if (h < 1) return lang === 'en' ? 'for less than an hour' : 'seit weniger als einer Stunde';
-  if (h < 48) return lang === 'en' ? `for ${h} ${plural(h, 'hour', 'hours')}` : `seit ${h} ${plural(h, 'Stunde', 'Stunden')}`;
+  if (h < 48) return lang === 'en' ? `for ${h} ${plural(h, 'hour', 'hours')}` : `seit ${h} ${plural(h, 'Stunde', "Hours")}`;
   const d = Math.floor(h / 24);
   return lang === 'en' ? `for ${d} days` : `seit ${d} Tagen`;
 }
@@ -93,7 +93,7 @@ const overdueTasks: Collector = async ({ get, L, now }) => {
   const title = clip(top.title, 80);
   return {
     key: 'overdue_tasks',
-    title: L(`${total} überfällige ${plural(total, 'Aufgabe', 'Aufgaben')}`, `${total} overdue ${plural(total, 'task', 'tasks')}`),
+    title: L(`${total} überfällige ${plural(total, "Task", "Tasks")}`, `${total} overdue ${plural(total, 'task', 'tasks')}`),
     detail: L(`Am längsten offen: „${title}“ (${days} ${plural(days, 'Tag', 'Tage')} drüber)`, `Oldest: “${title}” (${days} ${plural(days, 'day', 'days')} late)`),
     count: total,
     score: 50 + Math.min(total, 10) * 4 + Math.min(days, 10),
@@ -115,12 +115,12 @@ const invoices: Collector = async ({ get, L, lang }) => {
   const amount = euro(Number(top.open_cents) / 100, lang);
   return {
     key: 'overdue_invoices',
-    title: L(`${late.length} überfällige ${plural(late.length, 'Rechnung', 'Rechnungen')} · ${euro(sum, lang)} offen`, `${late.length} overdue ${plural(late.length, 'invoice', 'invoices')} · ${euro(sum, lang)} open`),
+    title: L(`${late.length} überfällige ${plural(late.length, "Invoice", "Invoices")} · ${euro(sum, lang)} offen`, `${late.length} overdue ${plural(late.length, 'invoice', 'invoices')} · ${euro(sum, lang)} open`),
     detail: L(`Am längsten offen: ${num} von ${who} (${amount}, ${top.days_overdue} Tage)`, `Longest open: ${num} from ${who} (${amount}, ${top.days_overdue} days)`),
     count: late.length,
     score: 52 + Math.min(late.length, 10) * 3 + (sum >= 1000 ? 10 : 0) + Math.min(Number(top.days_overdue), 30) / 3,
     url: 'invoices',
-    tile: { type: 'kpi', title: L('Überfällige Rechnungen', 'Overdue invoices'), config: { preset: 'overdue_invoices' } },
+    tile: { type: 'kpi', title: L("Overdue invoices", 'Overdue invoices'), config: { preset: 'overdue_invoices' } },
     step: { key: `invoice:${top.id}`, label: L(`Erinnerung an ${clip(who, 30)} senden`, `Send ${clip(who, 30)} a reminder`), prompt: L(`Schick dem Kunden der ausgewählten Rechnung ${num} (${amount}, ${top.days_overdue} Tage überfällig) eine freundliche Zahlungserinnerung.`, `Send the customer of the selected invoice ${num} (${amount}, ${top.days_overdue} days overdue) a friendly payment reminder.`), entity: { type: 'invoice', id: String(top.id), label: String(num) } },
     sig: `i:${late.length}:${late.slice(0, 5).map((i) => i.id).join(',')}`,
   };
@@ -131,7 +131,7 @@ const dunning: Collector = async ({ get, L }) => {
   const failed = (Number(o?.cases?.failed) || 0) + (Number(o?.cases?.open) || 0);
   const pending = Number(o?.notices?.pending) || 0;
   if (!failed && !pending) return null;
-  const parts = [failed ? L(`${failed} fehlgeschlagene ${plural(failed, 'Zahlung', 'Zahlungen')}`, `${failed} failed ${plural(failed, 'payment', 'payments')}`) : '', pending ? L(`${pending} ${plural(pending, 'Mahnung wartet', 'Mahnungen warten')} auf Freigabe`, `${pending} dunning ${plural(pending, 'notice awaits', 'notices await')} approval`) : ''].filter(Boolean);
+  const parts = [failed ? L(`${failed} fehlgeschlagene ${plural(failed, "Payment", 'Zahlungen')}`, `${failed} failed ${plural(failed, 'payment', 'payments')}`) : '', pending ? L(`${pending} ${plural(pending, 'Mahnung wartet', 'Mahnungen warten')} auf Freigabe`, `${pending} dunning ${plural(pending, 'notice awaits', 'notices await')} approval`) : ''].filter(Boolean);
   return {
     key: 'dunning',
     title: parts.join(' · '),
@@ -149,15 +149,15 @@ const inbox: Collector = async ({ get, L, lang, now }) => {
   if (!list.length) return null;
   const oldest = [...list].sort((a, b) => String(a.last_message_at).localeCompare(String(b.last_message_at)))[0];
   const wait = Math.max(0, now.getTime() - new Date(oldest.last_message_at || now).getTime());
-  const who = clip(nameOf(oldest) || L('Kontakt', 'contact'), 60);
+  const who = clip(nameOf(oldest) || L("Contact", 'contact'), 60);
   return {
     key: 'inbox',
-    title: L(`${list.length}${list.length >= 50 ? '+' : ''} ungelesene ${plural(list.length, 'Konversation', 'Konversationen')}`, `${list.length}${list.length >= 50 ? '+' : ''} unread ${plural(list.length, 'conversation', 'conversations')}`),
+    title: L(`${list.length}${list.length >= 50 ? '+' : ''} ungelesene ${plural(list.length, "Conversation", "Conversations")}`, `${list.length}${list.length >= 50 ? '+' : ''} unread ${plural(list.length, 'conversation', 'conversations')}`),
     detail: L(`Wartet am längsten: ${who} (${waited(wait, lang)})`, `Waiting longest: ${who} (${waited(wait, lang)})`),
     count: list.length,
     score: 44 + Math.min(list.length, 10) * 3 + (wait > 24 * 3600_000 ? 16 : wait > 4 * 3600_000 ? 8 : 0),
     url: 'conversations',
-    tile: { type: 'inbox', title: L('Ungelesene Nachrichten', 'Unread messages'), config: { only_unread: true, limit: 6 } },
+    tile: { type: 'inbox', title: L("Unread messages", 'Unread messages'), config: { only_unread: true, limit: 6 } },
     step: { key: `reply:${oldest.id}`, label: L(`${clip(who, 30)} antworten`, `Reply to ${clip(who, 30)}`), prompt: L('Entwirf eine Antwort auf die letzte Nachricht der ausgewählten Konversation – noch nicht senden, erst zeigen.', 'Draft a reply to the last message of the selected conversation – do not send it yet, show it first.'), entity: { type: 'conversation', id: String(oldest.id), label: who } },
     sig: `c:${list.length}:${oldest.id}`,
   };
@@ -198,12 +198,12 @@ const appointments: Collector = async ({ get, L, now, tz }) => {
   const title = clip(a.title || nameOf(a) || L('Termin', 'appointment'), 60);
   return {
     key: 'appointments',
-    title: L(`${next.length} ${plural(next.length, 'Termin', 'Termine')} heute noch`, `${next.length} more ${plural(next.length, 'appointment', 'appointments')} today`),
+    title: L(`${next.length} ${plural(next.length, 'Termin', "Appointments")} heute noch`, `${next.length} more ${plural(next.length, 'appointment', 'appointments')} today`),
     detail: mins <= 90 ? L(`Gleich: ${time} „${title}“ (in ${mins} Minuten)`, `Soon: ${time} “${title}” (in ${mins} minutes)`) : L(`Nächster: ${time} „${title}“`, `Next: ${time} “${title}”`),
     count: next.length,
     score: mins <= 60 ? 72 : mins <= 180 ? 46 : 24 + next.length * 2,
     url: 'calendars',
-    tile: { type: 'agenda', title: L('Heute', 'Today'), config: { days: 1 } },
+    tile: { type: 'agenda', title: L("Today", 'Today'), config: { days: 1 } },
     step: { key: `meeting:${a.id}`, label: L(`Termin um ${time} vorbereiten`, `Prepare the ${time} meeting`), prompt: L(`Bereite mich auf den ausgewählten Termin um ${time} vor: Wer ist dabei, was ist der Stand, worauf sollte ich achten?`, `Prepare me for the selected appointment at ${time}: who is it, where do things stand, what should I watch out for?`), entity: { type: 'appointment', id: String(a.id), label: title } },
     sig: `a:${next.length}:${a.id}`,
   };
@@ -247,7 +247,7 @@ const workflowErrors: Collector = async ({ app, ctx, L, now }) => {
   const top = rows[0];
   return {
     key: 'workflow_errors',
-    title: L(`${n} fehlgeschlagene ${plural(n, 'Automation', 'Automationen')} in 24 Stunden`, `${n} failed automation ${plural(n, 'run', 'runs')} in 24 hours`),
+    title: L(`${n} fehlgeschlagene ${plural(n, 'Automation', "Automations")} in 24 Stunden`, `${n} failed automation ${plural(n, 'run', 'runs')} in 24 hours`),
     detail: L(`Am häufigsten: „${clip(top.name, 60)}“ (${top.n}×)`, `Most often: “${clip(top.name, 60)}” (${top.n}×)`),
     count: n,
     score: 34 + Math.min(n, 10) * 2,
@@ -281,7 +281,7 @@ const stock: Collector = async ({ get, L }) => {
   const top = list[0];
   return {
     key: 'low_stock',
-    title: L(`${list.length} ${plural(list.length, 'Artikel', 'Artikel')} unter Mindestbestand`, `${list.length} ${plural(list.length, 'item', 'items')} below minimum stock`),
+    title: L(`${list.length} ${plural(list.length, "Items", "Items")} unter Mindestbestand`, `${list.length} ${plural(list.length, 'item', 'items')} below minimum stock`),
     detail: L(`Zum Beispiel: ${clip(top.name ?? top.sku, 60)}`, `For example: ${clip(top.name ?? top.sku, 60)}`),
     count: list.length,
     score: 30 + Math.min(list.length, 10) * 2,
@@ -346,7 +346,7 @@ export function greetingName(user: { id?: string; name?: string | null } | null 
 export function rulesSay(hotspots: Hotspot[], next: NextStep[], o: { lang: Lang; hm: string; name?: string }): string {
   const L = (de: string, en: string) => (o.lang === 'en' ? en : de);
   const h = Number(o.hm.slice(0, 2));
-  const hello = h < 11 ? L('Guten Morgen', 'Good morning') : h < 18 ? L('Hallo', 'Hello') : L('Guten Abend', 'Good evening');
+  const hello = h < 11 ? L("Good morning", 'Good morning') : h < 18 ? L("Hello", 'Hello') : L("Good evening", 'Good evening');
   const who = o.name ? `, ${o.name}` : '';
   if (!hotspots.length) return L(`${hello}${who}. Gerade brennt nichts – gute Zeit, um am Wachstum zu arbeiten.`, `${hello}${who}. Nothing is burning right now – a good time to work on growth.`);
   const n = hotspots.length;

@@ -100,7 +100,7 @@ export const umzugModule: Module = {
 
     const deps = () => ({ fetch: app.services.umzugFetch, sleep: app.services.umzugSleep, pauseMs: app.services.umzugPauseMs });
     const uiOnly = (ctx: Ctx) => {
-      if (ctx.viaApiKey || (ctx.via && ctx.via !== 'session' && ctx.via !== 'app')) throw new HttpError(403, 'Zugangsdaten trägst du nur in der Oberfläche ein');
+      if (ctx.viaApiKey || (ctx.via && ctx.via !== 'session' && ctx.via !== 'app')) throw new HttpError(403, "You only enter credentials in the interface");
     };
     const actor = (ctx: Ctx) => (ctx.user && ctx.via !== 'agency_key' && ctx.via !== 'mcp' && ctx.via !== 'api_key' ? ctx.user.id : null);
 
@@ -111,7 +111,7 @@ export const umzugModule: Module = {
       try {
         return JSON.parse(openSecret(app, c.secret_sealed));
       } catch {
-        throw bad('Gespeicherte Zugangsdaten sind nicht lesbar – bitte neu verbinden');
+        throw bad("Saved credentials cannot be read; please reconnect");
       }
     };
 
@@ -131,16 +131,16 @@ export const umzugModule: Module = {
       for (const f of def.credentials) {
         let v = str(ctx.body?.[f.key], f.label, { max: 400 });
         if ((f.secret || f.key === 'api_key') && !f.password) v = v.replace(/\s+/g, '');
-        if (!v && !f.optional) throw bad(`${f.label} fehlt`);
+        if (!v && !f.optional) throw bad(`${f.label} is missing`);
         if (v) creds[f.key] = v;
       }
-      if (running.has(ctx.locationId)) throw bad('Es läuft gerade ein Umzug – bitte erst abwarten oder pausieren');
+      if (running.has(ctx.locationId)) throw bad("A move is running right now; please wait or pause it first");
       let acc;
       try {
         acc = await def.connect(creds, deps());
       } catch (e) {
         if (e instanceof UmzugError) throw bad(e.message);
-        throw bad(`${def.label} nicht erreichbar: ${(e as Error).message}`);
+        throw bad(`${def.label} not reachable: ${(e as Error).message}`);
       }
       // The hint shows the last characters of the key – never of a password.
       const secretKey = def.credentials.find((c) => c.secret && !c.password)?.key ?? (def.credentials.some((c) => c.password) ? '' : def.credentials[0].key);
@@ -152,7 +152,7 @@ export const umzugModule: Module = {
     router.delete('/api/umzug/connections/:source', 'location', (ctx) => {
       uiOnly(ctx);
       const def = sourceOf(ctx.params.source);
-      if (running.has(ctx.locationId)) throw bad('Es läuft gerade ein Umzug');
+      if (running.has(ctx.locationId)) throw bad("A move is running right now");
       db.run('DELETE FROM umzug_connections WHERE location_id = ? AND source = ?', ctx.locationId, def.key);
       return connOut(undefined);
     });
@@ -175,7 +175,7 @@ export const umzugModule: Module = {
       const hit = cache.get(f.id);
       if (hit) return hit.tables;
       const p = filePath(f);
-      if (!existsSync(p)) throw bad(`Die Datei „${f.name}“ ist nicht mehr da – bitte noch einmal hochladen`);
+      if (!existsSync(p)) throw bad(`The file “${f.name}” is no longer there; please upload it again`);
       const tables = parseUpload(f.name, readFileSync(p));
       cache.set(f.id, { at: Date.now(), tables });
       while (cache.size > 3) cache.delete([...cache.entries()].sort((a, b) => a[1].at - b[1].at)[0][0]);
@@ -185,19 +185,19 @@ export const umzugModule: Module = {
       const list = (Array.isArray(ids) ? ids : []).map(String).slice(0, 20);
       return list.map((fid) => {
         const f = db.get<any>('SELECT * FROM umzug_files WHERE id = ? AND location_id = ?', fid, loc);
-        if (!f) throw notFound('Datei nicht gefunden');
+        if (!f) throw notFound("File not found");
         return { id: f.id, name: f.name, kind: f.kind as FileKind, tables: tablesOf(f) };
       });
     };
 
     router.post('/api/umzug/files', 'location', (ctx) => {
       const source = ctx.query.get('source') ?? '';
-      if (!isSourceKey(source)) throw bad('Quelle fehlt oder unbekannt');
-      const name = str(ctx.query.get('name'), 'Dateiname', { required: true, max: 200 }).replace(/[\\/\u0000-\u001f]/g, '_');
+      if (!isSourceKey(source)) throw bad("Source missing or unknown");
+      const name = str(ctx.query.get('name'), "File name", { required: true, max: 200 }).replace(/[\\/\u0000-\u001f]/g, '_');
       const buf = ctx.rawBuffer;
-      if (!buf?.length) throw bad('Die Datei fehlt (Inhalt als Rohdaten im Body)');
-      if (buf.length > maxMb() * 1024 * 1024) throw bad(`Datei größer als ${maxMb()} MB (einstellbar mit PGHL_UMZUG_MAX_MB)`);
-      if (Number(db.get<{ n: number }>('SELECT COUNT(*) n FROM umzug_files WHERE location_id = ?', ctx.locationId)?.n ?? 0) >= 30) throw bad('Es liegen schon 30 Dateien bereit – bitte alte löschen');
+      if (!buf?.length) throw bad("The file is missing (content as raw data in the body)");
+      if (buf.length > maxMb() * 1024 * 1024) throw bad(`File larger than ${maxMb()} MB (adjustable with PGHL_UMZUG_MAX_MB)`);
+      if (Number(db.get<{ n: number }>('SELECT COUNT(*) n FROM umzug_files WHERE location_id = ?', ctx.locationId)?.n ?? 0) >= 30) throw bad("There are already 30 files ready; please delete old ones");
       let tables: Table[];
       try {
         tables = parseUpload(name, buf);
@@ -218,7 +218,7 @@ export const umzugModule: Module = {
     router.patch('/api/umzug/files/:id', 'location', (ctx) => {
       const f = db.get<any>('SELECT * FROM umzug_files WHERE id = ? AND location_id = ?', ctx.params.id, ctx.locationId);
       if (!f) throw notFound();
-      if (!isFileKind(ctx.body?.kind)) throw bad('Unbekannte Art der Datei');
+      if (!isFileKind(ctx.body?.kind)) throw bad("Unknown file type");
       db.update('umzug_files', f.id, { kind: ctx.body.kind }, ctx.locationId);
       return fileOut(db.get('SELECT * FROM umzug_files WHERE id = ?', f.id));
     });
@@ -235,13 +235,13 @@ export const umzugModule: Module = {
     const throttle = (loc: string) => {
       const t = Date.now();
       const list = (hits.get(loc) ?? []).filter((x) => t - x < 3_600_000);
-      if (list.length >= 30) throw new HttpError(429, 'Zu viele Vorschauen – bitte in einer Weile wieder versuchen');
+      if (list.length >= 30) throw new HttpError(429, "Too many previews; please try again in a while");
       hits.set(loc, [...list, t]);
     };
     const cleanParts = (def: SourceDef | undefined, v: unknown, allowed: PartKey[]): PartKey[] => {
       const wanted = Array.isArray(v) && v.length ? v.map(String) : (def?.parts.filter((p) => p.on !== false).map((p) => p.key) ?? allowed);
       const parts = wanted.filter((p): p is PartKey => (PART_KEYS as readonly string[]).includes(p) && allowed.includes(p as PartKey));
-      if (!parts.length) throw bad('Mindestens einen Teil wählen');
+      if (!parts.length) throw bad("Choose at least one part");
       return parts;
     };
 
@@ -253,7 +253,7 @@ export const umzugModule: Module = {
         return { def: null, ns: `${job.source}:file`, creds: {}, meta: {}, deps: deps(), fileSteps: (parts) => fileSteps(job.source, files, parts) };
       }
       const c = job.connection_id ? db.get<any>('SELECT * FROM umzug_connections WHERE id = ? AND location_id = ?', job.connection_id, loc) : connRow(loc, job.source);
-      if (!c) throw bad(`Erst ${def.label} verbinden`);
+      if (!c) throw bad(`Connect ${def.label} first`);
       return { def, ns: `${job.source}:${c.account}`, creds: credsOf(c), meta: JSON.parse(c.meta || '{}'), deps: deps() };
     };
 
@@ -264,12 +264,12 @@ export const umzugModule: Module = {
       const fileIds: string[] = Array.isArray(body?.file_ids) ? body.file_ids.map(String) : [];
       if (fileIds.length || body?.origin === 'file') {
         const files = loadFiles(loc, fileIds);
-        if (!files.length) throw bad('Bitte mindestens eine Datei hochladen');
+        if (!files.length) throw bad("Please upload at least one file");
         const parts = cleanParts(undefined, body?.parts, fileParts(files));
         return { source, def, origin: 'file' as const, connection: null as any, files, parts, ns: `${source}:file` };
       }
       const c = connRow(loc, source);
-      if (!c) throw bad(`Erst ${def.label} verbinden oder eine Export-Datei hochladen`);
+      if (!c) throw bad(`Connect ${def.label} first or upload an export file`);
       return { source, def, origin: 'api' as const, connection: c, files: [] as LoadedFile[], parts: cleanParts(def, body?.parts, def.parts.map((p) => p.key)), ns: `${source}:${c.account}` };
     };
 
@@ -327,7 +327,7 @@ export const umzugModule: Module = {
 
     const save = (jobId: string, p: Progress, warnings: string[], log?: string[]) =>
       db.run(`UPDATE umzug_jobs SET progress = ?, warnings = ?${log ? ', log = ?' : ''}, updated_at = ? WHERE id = ?`, JSON.stringify(p), JSON.stringify(warnings.slice(0, 300)), ...(log ? [JSON.stringify(log.slice(-200))] : []), now(), jobId);
-    const audit = (job: JobRow, action: string, summary: string, userId?: string | null) => app.services.audit?.({ action, locationId: job.location_id, entityId: job.id, summary: summary.slice(0, 400), userId: userId ?? job.created_by, actor: userId || job.created_by ? undefined : 'Umzug' });
+    const audit = (job: JobRow, action: string, summary: string, userId?: string | null) => app.services.audit?.({ action, locationId: job.location_id, entityId: job.id, summary: summary.slice(0, 400), userId: userId ?? job.created_by, actor: userId || job.created_by ? undefined : "Switch over" });
     const summaryLine = (p: Progress) =>
       reportLines(p.stats)
         .filter((l) => l.created + l.updated > 0 || l.failed)
@@ -360,7 +360,7 @@ export const umzugModule: Module = {
           const p = await runJob(app, job, input, { cancelled: () => flag.cancel, log: say, save: (pr, w) => save(jobId, pr, w) });
           const report = reportLines(p.stats);
           db.run(`UPDATE umzug_jobs SET status = 'done', finished_at = ?, updated_at = ?, result = ? WHERE id = ?`, now(), now(), JSON.stringify({ report }), jobId);
-          say(job.kind === 'dry_run' ? 'Probelauf fertig – es wurde nichts geschrieben' : 'Fertig');
+          say(job.kind === 'dry_run' ? 'Probelauf fertig – es wurde nichts geschrieben' : "Done");
           audit(job, job.kind === 'dry_run' ? 'umzug.dryrun.done' : 'umzug.import.done', `${SOURCES[job.source].label}: ${summaryLine(p) || 'nichts zu tun'}`);
           // Uploaded exports hold personal data: they go once the import is through (a dry run keeps them).
           if (job.kind === 'import' && job.origin === 'file' && !job.options?.keep_files) for (const fid of job.file_ids) {
@@ -381,11 +381,11 @@ export const umzugModule: Module = {
     }
 
     const create = async (ctx: Ctx, kind: 'dry_run' | 'import') => {
-      if (running.has(ctx.locationId)) throw bad('Es läuft schon ein Umzug in diesem Sub-Account');
+      if (running.has(ctx.locationId)) throw bad("A move is already running in this sub-account");
       const r = resolve(ctx.locationId, ctx.body);
       // Without a mapping from the wizard (MCP, API) the automatic one is used – that needs the source's field list.
       const mapping = ctx.body?.mapping ? looseMapping(ctx.body.mapping) : looseMapping((await previewOf(ctx.locationId, ctx.body)).preview.mapping);
-      if (running.has(ctx.locationId)) throw bad('Es läuft schon ein Umzug in diesem Sub-Account');
+      if (running.has(ctx.locationId)) throw bad("A move is already running in this sub-account");
       const options = cleanOptions(ctx.body?.options);
       const jobId = id();
       db.insert('umzug_jobs', { id: jobId, location_id: ctx.locationId, source: r.source, kind, status: 'running', origin: r.origin, connection_id: r.connection?.id ?? null, file_ids: r.files.map((f) => f.id), parts: r.parts, options, mapping, progress: emptyProgress(), log: [], warnings: [], created_by: actor(ctx), created_at: now(), updated_at: now() });
@@ -400,15 +400,15 @@ export const umzugModule: Module = {
 
     router.post('/api/umzug/jobs/:id/pause', 'location', (ctx) => {
       const r = running.get(ctx.locationId);
-      if (!r || r.jobId !== ctx.params.id) throw bad('Dieser Umzug läuft nicht');
+      if (!r || r.jobId !== ctx.params.id) throw bad("This move is not running");
       r.cancel = true;
       return { ok: true };
     });
     router.post('/api/umzug/jobs/:id/resume', 'location', (ctx) => {
       const j = jobRow(app, ctx.params.id, ctx.locationId);
       if (!j) throw notFound();
-      if (running.has(ctx.locationId)) throw bad('Es läuft schon ein Umzug in diesem Sub-Account');
-      if (!['failed', 'interrupted'].includes(j.status) || j.result?.phase === 'undo') throw bad('Nur abgebrochene oder pausierte Umzüge lassen sich fortsetzen');
+      if (running.has(ctx.locationId)) throw bad("A move is already running in this sub-account");
+      if (!['failed', 'interrupted'].includes(j.status) || j.result?.phase === 'undo') throw bad("Only cancelled or paused moves can be continued");
       void start(j.id);
       return jobOut(ctx.locationId, j.id);
     });
@@ -416,10 +416,10 @@ export const umzugModule: Module = {
     router.post('/api/umzug/jobs/:id/undo', 'location', (ctx) => {
       const j = jobRow(app, ctx.params.id, ctx.locationId);
       if (!j) throw notFound();
-      if (j.kind !== 'import') throw bad('Ein Probelauf hat nichts angelegt');
-      if (running.has(ctx.locationId)) throw bad('Es läuft gerade ein Umzug in diesem Sub-Account');
-      if (j.status === 'undone') throw bad('Dieser Umzug ist schon rückgängig gemacht');
-      if (!['done', 'failed', 'interrupted'].includes(j.status)) throw bad('Dieser Umzug läuft noch');
+      if (j.kind !== 'import') throw bad("A trial run did not create anything");
+      if (running.has(ctx.locationId)) throw bad("A move is running in this sub-account right now");
+      if (j.status === 'undone') throw bad("This move has already been undone");
+      if (!['done', 'failed', 'interrupted'].includes(j.status)) throw bad("This move is still running");
       const flag = { jobId: j.id, cancel: false };
       running.set(ctx.locationId, flag);
       db.run(`UPDATE umzug_jobs SET status = 'undoing', result = ?, updated_at = ? WHERE id = ?`, JSON.stringify({ ...(j.result ?? {}), phase: 'undo' }), now(), j.id);
@@ -476,7 +476,7 @@ export const umzugModule: Module = {
     };
 
     function sourceOf(v: unknown): SourceDef {
-      if (!isSourceKey(v)) throw bad('Unbekannte Quelle');
+      if (!isSourceKey(v)) throw bad("Unknown source");
       return SOURCES[v];
     }
   },

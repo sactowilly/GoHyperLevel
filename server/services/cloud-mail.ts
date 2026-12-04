@@ -67,7 +67,7 @@ const SPECS: Record<MailKind, (m: MailVars) => Spec> = {
   invite: (m) => ({
     subject: `${v(m.inviter) || 'Dein Team'} hat dich zu ${v(m.company)} eingeladen`,
     lines: [`Hallo ${v(m.name) || ''}`.trim() + ',', `${v(m.inviter) || 'Dein Team'} hat dich zu „${v(m.company)}“ bei ${m.brand} eingeladen. Lege dein Passwort fest und leg los.`, 'Der Link ist 7 Tage gültig und nur einmal nutzbar.'],
-    button: 'Passwort festlegen',
+    button: "Set a password",
   }),
   trial_ending: (m) => ({
     subject: `Deine Testphase endet in ${v(m.days)} Tagen`,

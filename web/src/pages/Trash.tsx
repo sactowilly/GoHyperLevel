@@ -24,7 +24,7 @@ function Confirm({ ask, onClose, onDone }: { ask: NonNullable<Ask>; onClose: () 
       footer={
         <>
           <button className="btn secondary undo-big" onClick={onClose}>
-            Abbrechen
+            Cancel
           </button>
           <button
             className="btn danger undo-big"
@@ -32,12 +32,12 @@ function Confirm({ ask, onClose, onDone }: { ask: NonNullable<Ask>; onClose: () 
             data-tour="trash-purge-confirm"
             onClick={async () => {
               setBusy(true);
-              const r = await act(() => api.del(one ? `/api/undo/${ask.e.id}` : '/api/undo/trash'), one ? 'Endgültig gelöscht' : 'Papierkorb geleert');
+              const r = await act(() => api.del(one ? `/api/undo/${ask.e.id}` : '/api/undo/trash'), one ? "Deleted permanently" : 'Papierkorb geleert');
               setBusy(false);
               if (r) (onDone(), onClose());
             }}
           >
-            Endgültig löschen
+            Delete permanently
           </button>
         </>
       }
@@ -69,7 +69,7 @@ export function Trash() {
 
   return (
     <>
-      <PageHead title="Papierkorb" sub={`Gelöschtes bleibt ${keep} Tage hier und lässt sich mit allem, was dazugehört, wiederherstellen.`}>
+      <PageHead title="Trash" sub={`Gelöschtes bleibt ${keep} Tage hier und lässt sich mit allem, was dazugehört, wiederherstellen.`}>
         <button className="btn secondary undo-big" onClick={() => window.dispatchEvent(new Event('pghl:verlauf'))} data-tour="trash-history">
           <Icon name="history" size={16} /> Verlauf
         </button>
@@ -122,14 +122,14 @@ export function Trash() {
                         void list.reload();
                       }}
                     >
-                      <Icon name="undo" size={16} /> Wiederherstellen
+                      <Icon name="undo" size={16} /> Restore
                     </button>
                   ) : (
                     <span className="muted small undo-why">{e.restorable ? `nur ${e.actor} oder ein Admin` : e.reason}</span>
                   )}
                   {admin && (
                     <button className="btn secondary undo-big undo-danger" onClick={() => setAsk({ kind: 'one', e })} aria-label={`Endgültig löschen: ${e.label.replace(/ gelöscht$/, '')}`}>
-                      Endgültig löschen
+                      Delete permanently
                     </button>
                   )}
                 </div>
@@ -154,7 +154,7 @@ export function Trash() {
           <input id="undo-days" type="number" min={1} max={365} value={edit} onChange={(e) => setEdit(e.target.value)} />
           <span>Tage</span>
           <button className="btn secondary undo-big" disabled={Number(edit) === days}>
-            Speichern
+            Save
           </button>
         </form>
       )}

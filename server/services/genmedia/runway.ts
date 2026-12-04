@@ -59,7 +59,7 @@ export const runwayAdapter: Adapter = {
     const t = await jsonCall(ctx.fetch, 'GET', `${baseOf(ctx.conn, BASE)}/v1/tasks/${encodeURIComponent(state.id)}`, heads(ctx), undefined, 30_000, 'Runway');
     if (t.status === 'SUCCEEDED') {
       const urls = urlsIn(t.output);
-      return urls.length ? { status: 'done', outputs: urls.map((url) => ({ url })) } : { status: 'failed', error: 'Runway hat keine Datei geliefert' };
+      return urls.length ? { status: 'done', outputs: urls.map((url) => ({ url })) } : { status: 'failed', error: "Runway did not return a file" };
     }
     if (t.status === 'FAILED' || t.status === 'CANCELLED') return { status: 'failed', error: `Runway: ${String(t.failure ?? t.failureCode ?? 'fehlgeschlagen').slice(0, 300)}` };
     return { status: 'pending', state, progress: t.progress ? Math.round(Number(t.progress) * 100) : undefined, pollAfterMs: ctx.capability === 'video' ? 12_000 : 5000 };

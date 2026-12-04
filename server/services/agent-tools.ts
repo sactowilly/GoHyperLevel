@@ -76,21 +76,21 @@ export interface AgentTool {
 /** Groups for the tool checklist, matched on the tool name. */
 const GROUPS: [RegExp, string][] = [
   // Back-Office (Buchhaltung light, Lager, Personal) – before the generic report/invoice groups.
-  [/booking_summary|euer|vat_overview|open_items|receipt|stock|absence/, 'Back-Office'],
+  [/booking_summary|euer|vat_overview|open_items|receipt|stock|absence/, "Back office"],
   [/canvas/, 'Canvas'],
   [/umzug|mail_domain/, 'Umzug & Zustellung'],
   [/_board_/, 'Boards'],
-  [/appointment|calendar|booking_slots|book_/, 'Termine'],
-  [/workflow|sequence|emit_event/, 'Automationen'],
-  [/conversation|message|draft|email|whatsapp|suggest_reply|calls?\b|_call/, 'Konversationen'],
+  [/appointment|calendar|booking_slots|book_/, "Appointments"],
+  [/workflow|sequence|emit_event/, "Automations"],
+  [/conversation|message|draft|email|whatsapp|suggest_reply|calls?\b|_call/, "Conversations"],
   [/opportunit|pipeline/, 'Deals & Pipelines'],
-  [/task|todoist/, 'Aufgaben'],
+  [/task|todoist/, "Tasks"],
   [/ticket|kb\b|_kb/, 'Service'],
   [/social|blog|community|google_post|shorts|clip|recycle|ab_test|attribution|affiliate|template|campaign|form_|forms|survey/, 'Marketing'],
   [/invoice|saas|plan|course|calc/, 'Umsatz & Kurse'],
   [/report|dashboard|audit|doc/, 'Berichte & Dokumente'],
-  [/review/, 'Bewertungen'],
-  [/project/, 'Projekte'],
+  [/review/, "Reviews"],
+  [/project/, "Projects"],
   [/contact|note|compan|record|associat|lead_score|object/, 'Kontakte & Firmen'],
 ];
 export const groupOf = (name: string) => GROUPS.find(([r]) => r.test(name))?.[1] ?? 'Weitere';
@@ -145,7 +145,7 @@ export function makeCaller(app: App, ctx: Ctx, user: User, locationId: string, a
       return agency || !user.permissions || !area || grants(user.permissions, area);
     },
     api: async (method, path, opts = {}) => {
-      if (!agency && opts.location && opts.location !== locationId) throw new HttpError(403, 'Der Agent arbeitet nur im aktuellen Sub-Account.');
+      if (!agency && opts.location && opts.location !== locationId) throw new HttpError(403, "The agent only works in the current sub-account.");
       const problem = routeProblem(method, path, allow);
       if (problem) throw new HttpError(403, problem);
       const r = await callRoute(app, ctx, method, path, { locationId: (agency && opts.location) || locationId, body: opts.body });
@@ -257,7 +257,7 @@ const safe = async <T>(fn: () => Promise<T>): Promise<T | null> => {
   }
 };
 const listOf = (r: any): any[] => (Array.isArray(r) ? r : (r?.contacts ?? r?.companies ?? r?.tickets ?? r?.items ?? r?.records ?? []));
-const fullName = (c: any) => [c?.first_name, c?.last_name].filter(Boolean).join(' ') || c?.name || c?.email || c?.phone || 'Unbekannt';
+const fullName = (c: any) => [c?.first_name, c?.last_name].filter(Boolean).join(' ') || c?.name || c?.email || c?.phone || "Unknown";
 
 /** Knowledge chunks of a sub-account from the chosen sources. */
 async function knowledgeChunks(env: ToolEnv): Promise<{ source: string; title: string; text: string; link?: string }[]> {
@@ -269,14 +269,14 @@ async function knowledgeChunks(env: ToolEnv): Promise<{ source: string; title: s
       if (t.length > 20) out.push({ source, title: t.match(/^#{1,3} (.+)/)?.[1] ?? title, text: t.slice(0, 3000), link });
     }
   };
-  if (src.has('agent') && env.knowledge.text.trim()) split('Agent-Wissen', 'Wissen des Agenten', redactSecrets(env.knowledge.text));
+  if (src.has('agent') && env.knowledge.text.trim()) split("Agent knowledge", 'Wissen des Agenten', redactSecrets(env.knowledge.text));
   if (src.has('ai')) {
     const row = env.app.db.get('SELECT data FROM ai_settings WHERE location_id = ?', env.locationId);
     if (row) {
       const s = withDefaults(JSON.parse(row.data || '{}'));
       for (const k of s.knowledge) out.push({ source: 'KI-Assistent', title: k.q, text: `F: ${k.q}\nA: ${k.a}`, link: 'settings/ai' });
       const loc = env.app.location(env.locationId);
-      split('KI-Assistent', 'Wissen des KI-Assistenten', knowledgeBlock({ locationName: loc?.name ?? '', settings: { ...s, knowledge: [] }, extra: [] }), 'settings/ai');
+      split("AI assistant", 'Wissen des KI-Assistenten', knowledgeBlock({ locationName: loc?.name ?? '', settings: { ...s, knowledge: [] }, extra: [] }), 'settings/ai');
     }
   }
   if (src.has('kb')) {
@@ -299,7 +299,7 @@ export function agentTools(app: App, opts: { webFetch: boolean }): AgentTool[] {
   const list: AgentTool[] = [
     {
       name: 'navigate',
-      title: 'Seite öffnen',
+      title: "Open page",
       description: 'Öffnet eine Seite oder einen Datensatz in der Oberfläche des Nutzers, z. B. "contacts/<id>", "conversations/<id>", "opportunities", "tickets/<nummer>", "invoices/<id>", "reports/r/<id>", "settings/ai". Nur interne Pfade.',
       inputSchema: { type: 'object', properties: { to: { type: 'string', description: 'Pfad ohne /app/, z. B. contacts/abc123' }, label: { type: 'string', description: 'Kurze Beschriftung' } }, required: ['to'], additionalProperties: false },
       klass: 'internal',
@@ -307,7 +307,7 @@ export function agentTools(app: App, opts: { webFetch: boolean }): AgentTool[] {
       source: 'agent',
       run: async (env, a) => {
         const to = String(a.to ?? '').replace(/^\/?(app\/)?/, '');
-        if (!ROUTE_RE.test(to)) throw new HttpError(400, 'Nur interne Pfade wie contacts/<id> sind erlaubt.');
+        if (!ROUTE_RE.test(to)) throw new HttpError(400, "Only internal paths such as contacts/<id> are allowed.");
         if (env.automatic) return { ok: false, note: 'Keine Oberfläche offen (automatischer Lauf).' };
         env.emit({ type: 'navigate', to, label: String(a.label ?? '').slice(0, 80) });
         return { ok: true, opened: to };
@@ -359,7 +359,7 @@ export function agentTools(app: App, opts: { webFetch: boolean }): AgentTool[] {
       source: 'agent',
       run: async (env, a) => {
         const q = String(a.query ?? '').trim().slice(0, 200);
-        if (q.length < 2) throw new HttpError(400, 'Suchbegriff zu kurz.');
+        if (q.length < 2) throw new HttpError(400, "Search term too short.");
         const n = Math.min(Math.max(Number(a.limit) || 6, 1), 20);
         const enc = encodeURIComponent(q);
         const [base, companies, tickets, convs, kb] = await Promise.all([
@@ -391,7 +391,7 @@ export function agentTools(app: App, opts: { webFetch: boolean }): AgentTool[] {
         if (a.action === 'list') return { notes: env.memory.list() };
         if (a.action === 'delete') return { ok: env.memory.remove(String(a.id ?? '')) };
         const text = redactSecrets(String(a.text ?? '').trim()).slice(0, 500);
-        if (!text) throw new HttpError(400, 'text fehlt');
+        if (!text) throw new HttpError(400, "text is missing");
         return { ok: true, note: env.memory.add(text) };
       },
     },
@@ -418,8 +418,8 @@ export function agentTools(app: App, opts: { webFetch: boolean }): AgentTool[] {
       source: 'agent',
       run: async (env, a) => {
         const f = env.file(String(a.file_id ?? ''));
-        if (!f) throw new HttpError(404, 'Datei nicht gefunden (nur Dateien aus diesem Chat).');
-        if (!/csv|text|excel/i.test(f.mime) && !/\.csv$/i.test(f.name)) throw new HttpError(400, 'Bitte eine CSV-Datei.');
+        if (!f) throw new HttpError(404, "File not found (only files from this chat).");
+        if (!/csv|text|excel/i.test(f.mime) && !/\.csv$/i.test(f.name)) throw new HttpError(400, "Please use a CSV file.");
         const r = await env.caller.api('POST', '/api/contacts/import', { body: { csv: f.data.toString('utf8'), ...(a.mapping ? { mapping: a.mapping } : {}), ...(a.tags ? { tags: String(a.tags) } : {}) } });
         return { ...r, link: 'contacts' };
       },
@@ -485,7 +485,7 @@ export function agentTools(app: App, opts: { webFetch: boolean }): AgentTool[] {
       source: 'agent',
       run: async (_env, a) => {
         const url = String(a.url ?? '').trim();
-        if (!/^https?:\/\//i.test(url)) throw new HttpError(400, 'Nur http(s)-Adressen.');
+        if (!/^https?:\/\//i.test(url)) throw new HttpError(400, "Only http(s) addresses.");
         const r = await safeFetch(url, { timeoutMs: 12_000, maxBytes: 1_500_000, headers: { accept: 'text/html,text/plain,application/json;q=0.8' } });
         const raw = await r.text();
         const type = String(r.headers['content-type'] ?? '');
@@ -563,11 +563,11 @@ export function linksFor(name: string, args: Json, out: any): { label: string; t
     if (to && ROUTE_RE.test(to) && !links.some((l) => l.to === to)) links.push({ label, to });
   };
   const o = out && typeof out === 'object' && !Array.isArray(out) ? out : {};
-  if (typeof o.link === 'string') add('Öffnen', o.link.replace(/^\/?(app\/)?/, ''));
+  if (typeof o.link === 'string') add("Open", o.link.replace(/^\/?(app\/)?/, ''));
   const contactId = args.contact_id ?? o.contact_id ?? o.contact?.id ?? (/contact/.test(name) ? o.id : undefined);
   if (contactId) add('Kontakt öffnen', `contacts/${contactId}`);
   const convId = args.conversation_id ?? o.conversation_id;
-  if (convId) add('Konversation öffnen', `conversations/${convId}`);
+  if (convId) add("Open conversation", `conversations/${convId}`);
   if (/compan/.test(name) && o.id) add('Firma öffnen', `companies/${o.id}`);
   if (/ticket/.test(name) && (o.number || o.id)) add('Ticket öffnen', `tickets/${o.number ?? o.id}`);
   if (/invoice/.test(name) && o.id) add('Rechnung öffnen', `invoices/${o.id}`);

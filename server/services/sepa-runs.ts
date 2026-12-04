@@ -78,17 +78,17 @@ export interface ItemRow {
   updated_at: string;
 }
 
-export const ITEM_STATUS: Record<string, string> = { draft: 'Angekündigt', submitted: 'Eingereicht', paid: 'Bezahlt', returned: 'Zurückgegeben', dropped: 'Entfernt' };
-export const RUN_STATUS: Record<string, string> = { draft: 'Entwurf', submitted: 'Eingereicht', closed: 'Abgeschlossen', cancelled: 'Verworfen' };
+export const ITEM_STATUS: Record<string, string> = { draft: 'Angekündigt', submitted: 'Eingereicht', paid: "Paid", returned: 'Zurückgegeben', dropped: "Removed" };
+export const RUN_STATUS: Record<string, string> = { draft: 'Entwurf', submitted: 'Eingereicht', closed: "Completed", cancelled: 'Verworfen' };
 
 export function mustRun(app: App, loc: string, runId: string): RunRow {
   const r = app.db.get<RunRow>('SELECT * FROM sepa_runs WHERE id = ? AND location_id = ?', runId, loc);
-  if (!r) throw notFound('Lauf nicht gefunden');
+  if (!r) throw notFound("Run not found");
   return r;
 }
 export function mustItem(app: App, loc: string, itemId: string): ItemRow {
   const r = app.db.get<ItemRow>('SELECT * FROM sepa_items WHERE id = ? AND location_id = ?', itemId, loc);
-  if (!r) throw notFound('Posten nicht gefunden');
+  if (!r) throw notFound("Item not found");
   return r;
 }
 const itemsOf = (app: App, runId: string) => app.db.all<ItemRow>('SELECT * FROM sepa_items WHERE run_id = ? ORDER BY created_at, end_to_end', runId);
@@ -150,12 +150,12 @@ export function candidates(app: App, loc: string): Candidate[] {
     const open = openCents(r);
     if (!m || open <= 0) continue;
     const problems: string[] = [];
-    if (r.currency !== 'EUR') problems.push(`Lastschriften gibt es nur in Euro (Rechnung in ${r.currency})`);
-    if (effectiveStatus(m, today) === 'expired') problems.push('Mandat abgelaufen (36 Monate ohne Einzug)');
-    if (!m.signed_at) problems.push('Mandat ohne Datum der Unterschrift');
-    if (!ibanInfo(m.iban).ok) problems.push('IBAN des Mandats ungültig');
+    if (r.currency !== 'EUR') problems.push(`Direct debits are only possible in euros (invoice in ${r.currency})`);
+    if (effectiveStatus(m, today) === 'expired') problems.push("Mandate expired (36 months without a collection)");
+    if (!m.signed_at) problems.push("Mandate without a signature date");
+    if (!ibanInfo(m.iban).ok) problems.push("The mandate's IBAN is not valid");
     if (m.kind === 'OOFF') {
-      if (used.has(m.id) || drafted.has(m.id) || oneOffTaken.has(m.id)) problems.push('Einmal-Mandat: nur eine Lastschrift möglich');
+      if (used.has(m.id) || drafted.has(m.id) || oneOffTaken.has(m.id)) problems.push("One-off mandate: only one direct debit possible");
       else oneOffTaken.add(m.id);
     }
     const seq = nextSeq(m, used.has(m.id));
@@ -164,7 +164,7 @@ export function candidates(app: App, loc: string): Candidate[] {
       number: r.number,
       title: r.title,
       contact_id: r.contact_id,
-      contact_name: [r.first_name, r.last_name].filter(Boolean).join(' ') || r.company || r.email || 'Kontakt',
+      contact_name: [r.first_name, r.last_name].filter(Boolean).join(' ') || r.company || r.email || "Contact",
       has_email: !!r.email,
       issued_at: r.issued_at,
       due_at: r.due_at,
@@ -299,10 +299,10 @@ async function prenotify(app: App, loc: string, runId: string) {
 /** Sends the pre-notification again for the items of a draft run whose mail failed (e.g. after adding an address). */
 export async function renotify(app: App, loc: string, runId: string): Promise<RunRow> {
   const run = mustRun(app, loc, runId);
-  if (run.status !== 'draft' || run.kind !== 'debit') throw new HttpError(409, 'Nur bei Läufen, die noch nicht eingereicht sind');
+  if (run.status !== 'draft' || run.kind !== 'debit') throw new HttpError(409, "Only for runs that have not been submitted yet");
   const s = settingsOf(app, loc);
   const lead = earliestCollection(todayOf(app, loc), s.prenotify_days);
-  if (run.exec_date < lead) throw new HttpError(409, `Für eine neue Vorabankündigung ist die Fälligkeit zu nah (frühestens ${deYmd(lead)}) – bitte den Lauf verwerfen und neu anlegen`);
+  if (run.exec_date < lead) throw new HttpError(409, `The due date is too close for a new pre-notification (at the earliest ${deYmd(lead)}); please discard the run and create it again`);
   await prenotify(app, loc, runId);
   return run;
 }
@@ -316,14 +316,14 @@ export async function renotify(app: App, loc: string, runId: string): Promise<Ru
  */
 export function submitRun(app: App, loc: string, runId: string, actor: Actor): { run: RunRow; dropped: string[]; invoices: string[] } {
   const run = mustRun(app, loc, runId);
-  if (run.kind !== 'debit') throw new HttpError(409, 'Überweisungen sind schon fertig – die Datei steht zum Herunterladen bereit');
-  if (run.status !== 'draft') throw new HttpError(409, 'Dieser Lauf ist schon eingereicht');
+  if (run.kind !== 'debit') throw new HttpError(409, "Transfers are already finished; the file is ready to download");
+  if (run.status !== 'draft') throw new HttpError(409, "This run has already been submitted");
   const s = settingsOf(app, loc);
   const cr = creditorOf(app, loc, s);
   if (cr.problems.length) throw bad(cr.problems.join(' · '));
   const today = todayOf(app, loc);
   const latest = addTargetDays(today, 1);
-  if (run.exec_date < latest) throw new HttpError(409, `Die Fälligkeit (${deYmd(run.exec_date)}) ist zu nah: Die Bank braucht die Datei einen Bankarbeitstag vorher. Bitte den Lauf verwerfen und mit neuer Vorabankündigung neu anlegen.`);
+  if (run.exec_date < latest) throw new HttpError(409, `The due date (${deYmd(run.exec_date)}) is too close: the bank needs the file one banking day before. Please discard the run and create it again with a new pre-notification.`);
   const dropped: string[] = [];
   const keep: ItemRow[] = [];
   for (const it of itemsOf(app, runId).filter((i) => i.status === 'draft')) {
@@ -339,7 +339,7 @@ export function submitRun(app: App, loc: string, runId: string, actor: Actor): {
       keep.push(it);
     }
   }
-  if (!keep.length) throw bad(`Keine Lastschrift mehr gültig${dropped.length ? `: ${dropped.join(' · ')}` : ''}`);
+  if (!keep.length) throw bad(`No direct debit is valid any more${dropped.length ? `: ${dropped.join(' · ')}` : ''}`);
   const txs: DebitTx[] = keep.map((it) => ({
     endToEndId: it.end_to_end,
     amount_cents: it.amount_cents,
@@ -382,9 +382,9 @@ function maybeClose(app: App, runId: string) {
  */
 export function cancelRun(app: App, loc: string, runId: string, actor: Actor, reason = ''): { run: RunRow; invoices: string[] } {
   const run = mustRun(app, loc, runId);
-  if (run.status === 'cancelled' || run.status === 'closed') throw new HttpError(409, 'Dieser Lauf ist schon abgeschlossen');
+  if (run.status === 'cancelled' || run.status === 'closed') throw new HttpError(409, "This run is already completed");
   const items = itemsOf(app, runId);
-  if (items.some((i) => i.status === 'paid' || i.status === 'returned')) throw new HttpError(409, 'Im Lauf sind schon bezahlte oder zurückgegebene Lastschriften – einzelne Posten bitte als zurückgegeben markieren');
+  if (items.some((i) => i.status === 'paid' || i.status === 'returned')) throw new HttpError(409, "The run already has paid or returned direct debits; please mark individual items as returned");
   const submitted = items.filter((i) => i.status === 'submitted');
   const t = now();
   app.db.tx(() => {
@@ -413,9 +413,9 @@ function restoreMandate(app: App, mandateId: string, removed: ItemRow[]) {
 /** The bank booked the collection (or the transfer went out): the invoice gets the payment through the invoice flow. */
 export function markPaid(app: App, loc: string, itemId: string, body: { paid_at?: unknown }, actor: Actor): ItemRow {
   const it = mustItem(app, loc, itemId);
-  if (it.status !== 'submitted') throw new HttpError(409, it.status === 'paid' ? 'Schon als bezahlt markiert' : 'Nur eingereichte Posten lassen sich als bezahlt markieren');
+  if (it.status !== 'submitted') throw new HttpError(409, it.status === 'paid' ? "Already marked as paid" : "Only submitted items can be marked as paid");
   const paidAt = body.paid_at ? new Date(String(body.paid_at)) : new Date();
-  if (Number.isNaN(paidAt.getTime())) throw bad('Ungültiges Datum');
+  if (Number.isNaN(paidAt.getTime())) throw bad("Invalid date");
   let paymentId: string | null = null;
   if (it.invoice_id) {
     const inv = loadInvoice(app, loc, it.invoice_id);
@@ -460,15 +460,15 @@ export interface ReturnInput {
  */
 export function markReturned(app: App, loc: string, itemId: string, body: ReturnInput, actor: Actor): { item: ItemRow; fee_invoice_id: string | null } {
   const it = mustItem(app, loc, itemId);
-  if (!it.invoice_id || !it.mandate_id) throw new HttpError(409, 'Nur Lastschriften können zurückgegeben werden');
-  if (it.status !== 'submitted' && it.status !== 'paid') throw new HttpError(409, it.status === 'returned' ? 'Schon als zurückgegeben markiert' : 'Nur eingereichte oder bezahlte Lastschriften können zurückgegeben werden');
+  if (!it.invoice_id || !it.mandate_id) throw new HttpError(409, "Only direct debits can be returned");
+  if (it.status !== 'submitted' && it.status !== 'paid') throw new HttpError(409, it.status === 'returned' ? "Already marked as returned" : "Only submitted or paid direct debits can be returned");
   const code = String(body.code ?? '').trim().toUpperCase();
   const def = RETURN_CODES[code];
-  if (!def) throw bad('Bitte einen Rückgabegrund (Code) wählen');
+  if (!def) throw bad("Please choose a return reason (code)");
   const fee = body.fee_cents === undefined || body.fee_cents === '' || body.fee_cents === null ? 0 : Math.round(Number(body.fee_cents));
-  if (!Number.isFinite(fee) || fee < 0 || fee > 10_000) throw bad('Gebühr: 0 bis 100 €');
+  if (!Number.isFinite(fee) || fee < 0 || fee > 10_000) throw bad("Fee: €0 to €100");
   const at = body.returned_at ? new Date(String(body.returned_at)) : new Date();
-  if (Number.isNaN(at.getTime())) throw bad('Ungültiges Datum');
+  if (Number.isNaN(at.getTime())) throw bad("Invalid date");
   const reason = `Rücklastschrift ${code}: ${def.label}`;
   const inv = loadInvoice(app, loc, it.invoice_id);
   // Paid through the bank match (no payment of our own): the newest payment of exactly this amount is the collection.
@@ -545,9 +545,9 @@ export function payables(app: App, loc: string): { available: boolean; items: Pa
     items: rows.map((r) => {
       const amount = (r.reverse_charge ? r.net_cents : r.gross_cents) ?? 0;
       const problems: string[] = [];
-      if (!ibanInfo(r.iban).ok) problems.push(r.iban ? 'IBAN des Lieferanten ungültig' : 'IBAN des Lieferanten fehlt (im Beleg eintragen)');
-      if (r.currency !== 'EUR') problems.push(`Beleg in ${r.currency}`);
-      if (amount <= 0) problems.push('Betrag fehlt');
+      if (!ibanInfo(r.iban).ok) problems.push(r.iban ? "The supplier's IBAN is not valid" : "The supplier's IBAN is missing (enter it on the receipt)");
+      if (r.currency !== 'EUR') problems.push(`Receipt in ${r.currency}`);
+      if (amount <= 0) problems.push("Amount is missing");
       return { receipt_id: r.id, supplier: r.supplier, invoice_no: r.invoice_no, invoice_date: r.invoice_date, due_date: r.due_date, amount_cents: amount, iban_masked: maskIban(r.iban), ok: !problems.length, problems };
     }),
   };
@@ -565,10 +565,10 @@ interface TransferLineIn {
 export function createTransfer(app: App, loc: string, body: { execution_date?: unknown; receipt_ids?: unknown; lines?: unknown; note?: unknown }, userId: string | null): RunRow {
   const today = todayOf(app, loc);
   const date = isYmd(body.execution_date) ? body.execution_date : today;
-  if (date < today) throw bad('Das Ausführungsdatum liegt in der Vergangenheit');
+  if (date < today) throw bad("The execution date is in the past");
   const cr = creditorOf(app, loc);
   const own = ibanInfo(cr.iban);
-  if (!own.ok) throw bad(cr.iban ? `Eigenes Konto: ${own.reason}` : 'Eigene IBAN fehlt (SEPA → Einstellungen oder Rechnungs-Einstellungen)');
+  if (!own.ok) throw bad(cr.iban ? `Own account: ${own.reason}` : "Own IBAN is missing (SEPA → Settings or invoice settings)");
   const rows: Omit<ItemRow, 'id' | 'run_id' | 'location_id' | 'created_at' | 'updated_at' | 'status' | 'notify_status' | 'notified_at' | 'notify_error' | 'payment_id' | 'paid_at' | 'returned_at' | 'return_code' | 'return_note' | 'fee_cents' | 'fee_invoice_id'>[] = [];
   const base = { invoice_id: null, mandate_id: null, contact_id: null, street: '', postal_code: '', city: '', country: '', seq: '', scheme: '', mandate_ref: '', mandate_date: null };
   const ids = Array.isArray(body.receipt_ids) ? [...new Set(body.receipt_ids.map(String))] : [];
@@ -576,29 +576,29 @@ export function createTransfer(app: App, loc: string, body: { execution_date?: u
     const open = new Map(payables(app, loc).items.map((p) => [p.receipt_id, p]));
     for (const rid of ids) {
       const p = open.get(rid);
-      if (!p) throw bad('Ein gewählter Beleg ist nicht (mehr) offen');
+      if (!p) throw bad("A chosen document is no longer open");
       if (!p.ok) throw bad(`${p.supplier} ${p.invoice_no}: ${p.problems.join(', ')}`);
       const r = app.db.get<any>('SELECT * FROM acc_receipts WHERE id = ? AND location_id = ?', rid, loc);
-      rows.push({ ...base, receipt_id: rid, name: clip(r.supplier, 70) || 'Lieferant', iban: ibanInfo(r.iban).iban, bic: '', end_to_end: sepaId(r.invoice_no || `BELEG-${rid.slice(0, 8)}`), remittance: sepaText(`Rechnung ${r.invoice_no}`.trim(), 140), amount_cents: p.amount_cents });
+      rows.push({ ...base, receipt_id: rid, name: clip(r.supplier, 70) || "Supplier", iban: ibanInfo(r.iban).iban, bic: '', end_to_end: sepaId(r.invoice_no || `BELEG-${rid.slice(0, 8)}`), remittance: sepaText(`Rechnung ${r.invoice_no}`.trim(), 140), amount_cents: p.amount_cents });
     }
   }
   const lines = Array.isArray(body.lines) ? (body.lines as TransferLineIn[]) : [];
   lines.forEach((l, n) => {
     const at = `Zeile ${n + 1}`;
     const name = clip(l?.name, 70);
-    if (!name) throw bad(`${at}: Name des Empfängers fehlt`);
+    if (!name) throw bad(`${at}: recipient name is missing`);
     const i = ibanInfo(l?.iban);
     if (!i.ok) throw bad(`${at}: ${i.reason}`);
     const bic = normalizeBic(l?.bic);
-    if (bic && !checkBic(bic)) throw bad(`${at}: BIC ungültig`);
-    if (i.bicRequired && !bic) throw bad(`${at}: Für Konten aus ${i.country} ist die BIC Pflicht`);
+    if (bic && !checkBic(bic)) throw bad(`${at}: invalid BIC`);
+    if (i.bicRequired && !bic) throw bad(`${at}: for accounts from ${i.country} the BIC is required`);
     const amount = Math.round(Number(l?.amount_cents));
-    if (!Number.isFinite(amount) || amount <= 0 || amount > 99_999_999_999) throw bad(`${at}: Betrag muss größer als 0 sein`);
+    if (!Number.isFinite(amount) || amount <= 0 || amount > 99_999_999_999) throw bad(`${at}: the amount must be greater than 0`);
     const ref = clip(l?.reference, 140);
     rows.push({ ...base, receipt_id: null, name, iban: i.iban, bic, end_to_end: sepaId(ref || `ZAHLUNG-${n + 1}`), remittance: sepaText(ref, 140), amount_cents: amount });
   });
-  if (!rows.length) throw bad('Bitte mindestens einen Beleg oder eine Zeile angeben');
-  if (rows.length > 1000) throw bad('Höchstens 1000 Überweisungen je Datei');
+  if (!rows.length) throw bad("Please give at least one document or line");
+  if (rows.length > 1000) throw bad("At most 1000 transfers per file");
   const msgId = msgIdOf();
   const xml = creditTransferXml({ debtor: { name: cr.name, iban: own.iban, bic: cr.bic }, msgId, executionDate: date, lines: rows.map((r) => ({ endToEndId: r.end_to_end, name: r.name, iban: r.iban, bic: r.bic, amount_cents: r.amount_cents, remittance: r.remittance })) });
   const t = now();

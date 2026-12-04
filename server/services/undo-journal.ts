@@ -138,7 +138,7 @@ export function createJournal(app: App) {
   }
   function principalOf(ctx: Ctx): Principal {
     const via = String(ctx.via ?? '');
-    if (via === 'agent') return { kind: 'agent', ref: `u:${ctx.user?.id}`, userId: ctx.user?.id ?? null, name: ctx.user?.name ?? 'KI-Agent' };
+    if (via === 'agent') return { kind: 'agent', ref: `u:${ctx.user?.id}`, userId: ctx.user?.id ?? null, name: ctx.user?.name ?? "AI agent" };
     if (via === 'session' || via === 'app') return { kind: via === 'app' ? 'app' : 'user', ref: `u:${ctx.user?.id}`, userId: ctx.user?.id ?? null, name: ctx.user?.name ?? '' };
     // Keys (and MCP, which relays with a key): the key is the principal, never the person who made it.
     const bearer = bearerOf(ctx);
@@ -210,7 +210,7 @@ export function createJournal(app: App) {
     }
   }
   const SKIP_COLS = new Set(['id', 'location_id', 'created_at', 'updated_at', 'position']);
-  const FIELD_LABELS: Record<string, string> = { title: 'Titel', name: 'Name', description: 'Beschreibung', status: 'Status', email: 'E-Mail', phone: 'Telefon', due_at: 'Fällig am', notes: 'Notizen' };
+  const FIELD_LABELS: Record<string, string> = { title: "Title", name: 'Name', description: "Description", status: 'Status', email: 'E-Mail', phone: "Phone", due_at: "Due on", notes: "Notes" };
 
   function describeChanges(entity: UndoEntity, before: Snapshot | null, after: Snapshot | null, locationId: string): { k: string; l: string; from: string; to: string }[] {
     if (!before || !after) return [];
@@ -228,12 +228,12 @@ export function createJournal(app: App) {
     }
     return out;
   }
-  const PART_LABELS: Record<string, string> = { assignees: 'Zuständige', watchers: 'Beobachter', associations: 'Verknüpfungen', notes: 'Notizen', activities: 'Aktivitäten', contacts: 'Kontakte' };
+  const PART_LABELS: Record<string, string> = { assignees: "Assignees", watchers: "Watchers", associations: "Left", notes: "Notes", activities: 'Aktivitäten', contacts: "Contacts" };
 
   const verbOf = (entity: UndoEntity, action: string, before: Snapshot | null, after: Snapshot | null) => entity.verb?.(before, after) ?? VERBS[action] ?? 'geändert';
   const entityOf = (type: string) => {
     const e = entities.get(type);
-    if (!e) throw new HttpError(500, `Undo: unbekannte Art „${type}“`);
+    if (!e) throw new HttpError(500, `Undo: unknown type “${type}”`);
     return e;
   };
 
@@ -529,7 +529,7 @@ export function createJournal(app: App) {
   // --- undo -------------------------------------------------------------------------------------------------------------
   const load = (ctx: Ctx, entryId: string): EntryRow => {
     const e = db.get<EntryRow>('SELECT * FROM undo_entries WHERE id = ? AND location_id = ?', entryId, ctx.locationId);
-    if (!e) throw notFound('Eintrag nicht gefunden');
+    if (!e) throw notFound("Entry not found");
     return e;
   };
 
@@ -586,20 +586,20 @@ export function createJournal(app: App) {
 
   function guard(ctx: Ctx, e: EntryRow) {
     if (!may(ctx, e)) {
-      if (!mayUseArea(ctx, e.area)) throw new HttpError(403, 'Dafür fehlt dir der Zugriff auf diesen Bereich');
-      throw new HttpError(403, 'Du kannst nur deine eigenen Änderungen rückgängig machen – ein Admin kann alles');
+      if (!mayUseArea(ctx, e.area)) throw new HttpError(403, "You do not have access to this area");
+      throw new HttpError(403, "You can only undo your own changes; an admin can undo everything");
     }
-    if (e.at < cutoff(e.location_id)) throw new HttpError(410, 'Dieser Eintrag ist abgelaufen und kann nicht mehr wiederhergestellt werden');
-    if (e.undone_at) throw new HttpError(409, 'Das wurde schon rückgängig gemacht');
-    if (!e.restorable) throw new HttpError(422, e.reason || 'Diese Änderung lässt sich nicht rückgängig machen');
+    if (e.at < cutoff(e.location_id)) throw new HttpError(410, "This entry has expired and can no longer be restored");
+    if (e.undone_at) throw new HttpError(409, "This has already been undone");
+    if (!e.restorable) throw new HttpError(422, e.reason || "This change cannot be undone");
   }
 
   const friendly = (e: unknown): never => {
     const m = String((e as Error)?.message ?? e);
-    if (/FOREIGN KEY/i.test(m)) throw new HttpError(409, 'Ein verknüpfter Datensatz existiert nicht mehr (z. B. der Kontakt wurde gelöscht) – stelle zuerst diesen wieder her');
-    if (/UNIQUE|constraint/i.test(m)) throw new HttpError(409, 'Wiederherstellen geht nicht: Es gibt inzwischen einen Datensatz mit denselben Werten');
+    if (/FOREIGN KEY/i.test(m)) throw new HttpError(409, "A linked record no longer exists (e.g. the contact was deleted); restore that first");
+    if (/UNIQUE|constraint/i.test(m)) throw new HttpError(409, "Cannot restore: there is now a record with the same values");
     if (e instanceof HttpError) throw e;
-    throw new HttpError(500, `Wiederherstellen fehlgeschlagen: ${m}`);
+    throw new HttpError(500, `Restore failed: ${m}`);
   };
 
   /**
@@ -610,12 +610,12 @@ export function createJournal(app: App) {
     const head = load(ctx, entryId);
     guard(ctx, head);
     const group = groupOf(head, !!opts.single).filter((m) => m.restorable);
-    if (!group.length) throw new HttpError(422, 'Diese Änderung lässt sich nicht rückgängig machen');
+    if (!group.length) throw new HttpError(422, "This change cannot be undone");
     if (!opts.force) {
       const pv = preview(ctx, entryId, !!opts.single);
       if (pv.conflict) {
         const first = pv.conflicts[0];
-        throw new HttpError(409, `„${clip(first.label, 80)}“ wurde seit dieser Änderung erneut geändert – trotzdem wiederherstellen?`, {
+        throw new HttpError(409, `“${clip(first.label, 80)}” has been changed again since this change; restore anyway?`, {
           conflict: true,
           diff: pv.conflicts.flatMap((c) => c.diff.map((d) => ({ ...d, label: pv.conflicts.length > 1 ? `${clip(c.label, 40)}: ${d.label}` : d.label }))),
           conflicts: pv.conflicts,
@@ -637,7 +637,7 @@ export function createJournal(app: App) {
           const cur = entity.snapshot(m.entity_id, ctx, m.deep ? 'deep' : 'now');
           entity.restore(target, ctx, cur);
           const nowSnap = entity.snapshot(m.entity_id, ctx, m.deep ? 'deep' : 'now');
-          const again = m.kind === 'undo' ? 'Wiederholt' : 'Rückgängig';
+          const again = m.kind === 'undo' ? 'Wiederholt' : "Undo";
           const entry: Omit<EntryRow, 'seq'> = {
             id: newId(),
             location_id: m.location_id,
@@ -703,10 +703,10 @@ export function createJournal(app: App) {
 
   /** Empty the trash for good (admins): the snapshot goes, so the record can no longer come back. */
   function purge(ctx: Ctx, entryId?: string) {
-    if (!isAdmin(ctx)) throw new HttpError(403, 'Nur Admins können endgültig löschen');
+    if (!isAdmin(ctx)) throw new HttpError(403, "Only admins can delete permanently");
     if (entryId) {
       const e = load(ctx, entryId);
-      if (!e.removes || e.undone_at) throw bad('Das liegt nicht im Papierkorb');
+      if (!e.removes || e.undone_at) throw bad("This is not in the bin");
       db.run('DELETE FROM undo_entries WHERE seq = ?', e.seq);
       return { ok: true, purged: 1 };
     }

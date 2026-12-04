@@ -11,7 +11,7 @@ import { statusesOf } from '../services/pm-core.js';
  * (create task, move status, assign) for flows that start from a contact.
  */
 
-const WORKFLOW_ACTOR: Actor = { id: null, name: 'Workflow', via: 'workflow' };
+const WORKFLOW_ACTOR: Actor = { id: null, name: "workflow", via: 'workflow' };
 
 export const pmAutomationModule: Module = {
   name: 'pm-automation',
@@ -48,14 +48,14 @@ export const pmAutomationModule: Module = {
     /** The task a flow acts on: the one in the trigger's event, or one named in the step. */
     const target = (run: any, step: any, vars: any) => {
       const id = String(render(String(step.task_id ?? ''), vars) || run.event?.task?.id || '');
-      if (!id) throw new Error('Keine Aufgabe im Auslöser – bitte einen Aufgaben-Auslöser verwenden');
+      if (!id) throw new Error("No task in the trigger; please use a task trigger");
       return taskRow(app, run.location_id, id);
     };
     app.services.workflowActions = {
       ...(app.services.workflowActions ?? {}),
       pm_create_task: async (run: any, step: any, vars: any) => {
         const tz = tzOf(app, run.location_id);
-        const base = taskFromTemplate(app, run.location_id, { title: render(String(step.title ?? ''), vars) || 'Aufgabe', description: render(String(step.description ?? ''), vars), priority: step.priority, due_in_days: step.due_in_days === '' || step.due_in_days === undefined ? undefined : Number(step.due_in_days), subtasks: Array.isArray(step.subtasks) ? step.subtasks.map((s: string) => render(String(s), vars)) : undefined }, tz, { project_id: step.project_id || undefined, contact_id: run.contact_id });
+        const base = taskFromTemplate(app, run.location_id, { title: render(String(step.title ?? ''), vars) || "Task", description: render(String(step.description ?? ''), vars), priority: step.priority, due_in_days: step.due_in_days === '' || step.due_in_days === undefined ? undefined : Number(step.due_in_days), subtasks: Array.isArray(step.subtasks) ? step.subtasks.map((s: string) => render(String(s), vars)) : undefined }, tz, { project_id: step.project_id || undefined, contact_id: run.contact_id });
         const assignee = step.assignee && team(app, run.location_id).some((p) => p.id === step.assignee) ? [step.assignee] : undefined;
         const t = createTask(app, run.location_id, { ...base, assignees: assignee }, WORKFLOW_ACTOR);
         return `Aufgabe „${t.title}“ im Projekt ${t.project?.name ?? ''} angelegt`;
@@ -63,16 +63,16 @@ export const pmAutomationModule: Module = {
       pm_move_task: async (run: any, step: any, vars: any) => {
         const t = target(run, step, vars);
         const to = resolveStatus(statusesOf(app, t.project_id!), step);
-        if (!to) throw new Error('Status wählen');
+        if (!to) throw new Error("Choose a status");
         updateTask(app, run.location_id, t.id, { status_id: to.id }, WORKFLOW_ACTOR);
         return `Status „${to.name}“`;
       },
       pm_assign_task: async (run: any, step: any, vars: any) => {
         const t = target(run, step, vars);
         const u = String(step.user_id ?? '');
-        if (!team(app, run.location_id).some((p) => p.id === u)) throw new Error('Person nicht gefunden');
+        if (!team(app, run.location_id).some((p) => p.id === u)) throw new Error("Person not found");
         updateTask(app, run.location_id, t.id, step.mode === 'set' ? { assignees: [u] } : { add_assignees: [u] }, WORKFLOW_ACTOR);
-        return 'Zugewiesen';
+        return "Assigned";
       },
     };
   },

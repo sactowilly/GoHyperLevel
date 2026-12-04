@@ -31,8 +31,8 @@ export const formAnalyticsModule: Module = {
     const trackLimit = limiter(240, 60_000);
 
     router.post('/api/public/forms/:id/track', 'public', (ctx) => {
-      if (trackLimit(ctx.ip)) throw new HttpError(429, 'Zu viele Anfragen');
-      if (ctx.rawBody.length > 8192) throw new HttpError(413, 'Zu groß');
+      if (trackLimit(ctx.ip)) throw new HttpError(429, "Too many requests");
+      if (ctx.rawBody.length > 8192) throw new HttpError(413, "Too large");
       const form = parseJson(db.get<any>('SELECT id, location_id, fields, settings FROM forms WHERE id = ?', ctx.params.id), ['fields', 'settings']);
       if (!form) throw notFound();
       if (form.settings?.analytics === false) return { ok: true };

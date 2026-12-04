@@ -189,7 +189,7 @@ describe('video studio (OpenShorts)', () => {
 
   it('needs a valid osk_ key for the hosted API', async () => {
     expect((await t.api.post('/api/agency/video-studio/test', { url: 'https://api.openshorts.test' })).data.error).toMatch(/osk_/);
-    expect((await t.api.post('/api/agency/video-studio/test', { url: 'https://api.openshorts.test', api_key: 'osk_bad' })).data.error).toMatch(/ungültig/);
+    expect((await t.api.post('/api/agency/video-studio/test', { url: 'https://api.openshorts.test', api_key: 'osk_bad' })).data.error).toMatch(/invalid/i);
     const ok = await t.api.post('/api/agency/video-studio/test', { url: 'https://api.openshorts.test', api_key: 'osk_good' });
     expect(ok.data).toMatchObject({ ok: true, info: { mode: 'hosted', plan: 'pro', minutes_remaining: 90 } });
     expect(fakeOs.last('/api/me')!.headers.authorization).toBe('Bearer osk_good');

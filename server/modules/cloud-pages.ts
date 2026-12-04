@@ -23,7 +23,7 @@ export function pageCtx(app: App): PageCtx {
   return {
     brand: { name: cloudBrand(app), logo_url: b.logo_url, color: b.color },
     status_url: s.status_url,
-    docs_url: s.docs_url || 'https://github.com/BAISESYSTEMS/GoHyperLevel#readme',
+    docs_url: s.docs_url || 'https://github.com/sactowilly/GoHyperLevel#readme',
     support_email: cloudSupport(app),
     legal: LEGAL_DOCS.map((doc) => ({ doc, version: legalCurrent(app, doc).version })),
   };
@@ -71,12 +71,8 @@ export const formTokenOk = (app: App, tok: string, minMs: number = app.services.
     minMs,
   );
 
-/** The visitor's language for the waitlist page: ?lang=, else the browser's first choice (German unless it is English). */
-const langOf = (ctx: Ctx): WlLang => {
-  const q = ctx.query.get('lang');
-  if (q === 'en' || q === 'de') return q;
-  return /^\s*en\b/i.test(String(ctx.req.headers['accept-language'] ?? '')) ? 'en' : 'de';
-};
+/** All hosted cloud pages are served in English. */
+const langOf = (_ctx: Ctx): WlLang => 'en';
 
 export const cloudPagesModule: Module = {
   name: 'cloud-pages',
@@ -84,7 +80,7 @@ export const cloudPagesModule: Module = {
     if (!cloudEnabled(app)) return;
     const { router } = app;
     /** The waitlist form for a page, when the waitlist mode is on. */
-    const waitlist = (ctx: Ctx, back: string, lang: WlLang = 'de'): WaitlistView | undefined =>
+    const waitlist = (ctx: Ctx, back: string, lang: WlLang = 'en'): WaitlistView | undefined =>
       app.services.cloudWaitlist?.enabled() ? app.services.cloudWaitlist.view({ lang, back, plan: ctx.query.get('plan'), state: ctx.query.get('wl'), utm: ctx.query.get('utm_source') }) : undefined;
 
     router.get('/cloud', 'public', (ctx) => servePage(pricingPage(pageCtx(app), { ...pricingData(app), waitlist: waitlist(ctx, '/cloud') })));

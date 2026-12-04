@@ -97,13 +97,13 @@ export const communityGamifyModule: Module = {
     ui.head.push(() => CSS);
     const mustGroup = (loc: string, gid: string) => {
       const g = getGroup(app, loc, gid);
-      if (!g) throw notFound('Gruppe nicht gefunden');
+      if (!g) throw notFound("Group not found");
       return g as unknown as { id: string; location_id: string; name: string; [k: string]: any };
     };
     const badgeOut = (b: any) => ({ ...b, awarded: db.get<{ n: number }>('SELECT COUNT(*) AS n FROM community_badge_awards WHERE badge_id = ?', b.id)!.n });
     const mustBadge = (loc: string, bid: string) => {
       const b = badgeById(app, loc, bid);
-      if (!b) throw notFound('Abzeichen nicht gefunden');
+      if (!b) throw notFound("Badge not found");
       return b;
     };
 
@@ -154,7 +154,7 @@ export const communityGamifyModule: Module = {
     });
     router.post('/api/community/groups/:id/badges', 'location', (ctx) => {
       const g = mustGroup(ctx.locationId, ctx.params.id);
-      if (db.get<{ n: number }>('SELECT COUNT(*) AS n FROM community_badges WHERE group_id = ?', g.id)!.n >= 60) throw bad('Es sind höchstens 60 Abzeichen pro Gruppe möglich');
+      if (db.get<{ n: number }>('SELECT COUNT(*) AS n FROM community_badges WHERE group_id = ?', g.id)!.n >= 60) throw bad("At most 60 badges per group are possible");
       const f = cleanBadge(ctx.body);
       const row = { id: id(), location_id: ctx.locationId, group_id: g.id, description: '', emoji: '🏅', color: '', rule: { type: 'manual', value: 0 }, points: 0, position: db.get<{ n: number }>('SELECT COALESCE(MAX(position), -1) + 1 AS n FROM community_badges WHERE group_id = ?', g.id)!.n, ...f, created_at: now(), updated_at: now() };
       db.insert('community_badges', row);
@@ -181,7 +181,7 @@ export const communityGamifyModule: Module = {
       const b = mustBadge(ctx.locationId, ctx.params.bid);
       const g = mustGroup(ctx.locationId, b.group_id);
       const cid = String(ctx.body?.contact_id ?? '');
-      if (!getContact(app, ctx.locationId, cid)) throw notFound('Kontakt nicht gefunden');
+      if (!getContact(app, ctx.locationId, cid)) throw notFound("Contact not found");
       return { awarded: awardBadge(app, g, cid, b, ctx.user?.name ?? 'Team', String(ctx.body?.reason ?? '')) };
     });
     router.delete('/api/community/badges/:bid/award/:contactId', 'location', (ctx) => {
@@ -200,8 +200,8 @@ export const communityGamifyModule: Module = {
       const g = mustGroup(ctx.locationId, ctx.params.id);
       const cid = String(ctx.body?.contact_id ?? '');
       const pts = Math.round(Number(ctx.body?.points));
-      if (!Number.isFinite(pts) || pts === 0 || Math.abs(pts) > 10_000) throw bad('Punkte: eine Zahl zwischen -10000 und 10000 (nicht 0)');
-      if (!db.get('SELECT 1 FROM community_members WHERE group_id = ? AND contact_id = ?', g.id, cid)) throw notFound('Diese Person ist kein Mitglied der Gruppe');
+      if (!Number.isFinite(pts) || pts === 0 || Math.abs(pts) > 10_000) throw bad("Points: a number between -10000 and 10000 (not 0)");
+      if (!db.get('SELECT 1 FROM community_members WHERE group_id = ? AND contact_id = ?', g.id, cid)) throw notFound("This person is not a member of the group");
       award(app, g, cid, pts, 'manual', String(ctx.body?.reason ?? '').slice(0, 120), ctx.user?.id ?? 'api');
       return { points: memberPoints(app, g.id, cid) };
     });
@@ -209,7 +209,7 @@ export const communityGamifyModule: Module = {
       const g = mustGroup(ctx.locationId, ctx.params.id);
       const type = String(ctx.query.get('type') ?? '') as keyof typeof RULE_LABELS;
       const value = Number(ctx.query.get('value') ?? 0);
-      if (!(type in RULE_LABELS) || type === 'manual') throw bad('Regel unbekannt');
+      if (!(type in RULE_LABELS) || type === 'manual') throw bad("Unknown rule");
       let n = 0;
       for (const m of db.all<{ contact_id: string }>('SELECT contact_id FROM community_members WHERE group_id = ? AND banned_at IS NULL LIMIT 5000', g.id)) if (statOf(app, g, m.contact_id, type) >= value) n++;
       return { qualifying: n };
@@ -219,7 +219,7 @@ export const communityGamifyModule: Module = {
     const perkOut = (p: Perk) => ({ id: p.id, level: p.level, kind: p.kind, title: p.title, body: p.kind === 'file' ? '' : p.body, note: p.note, filename: p.filename, size: p.size, has_file: !!p.file });
     const mustPerk = (loc: string, pid: string) => {
       const p = db.get<Perk>('SELECT * FROM community_perks WHERE id = ? AND location_id = ?', pid, loc);
-      if (!p) throw notFound('Vorteil nicht gefunden');
+      if (!p) throw notFound("Perk not found");
       return p;
     };
     router.get('/api/community/groups/:id/perks', 'location', (ctx) => {
@@ -228,7 +228,7 @@ export const communityGamifyModule: Module = {
     });
     router.post('/api/community/groups/:id/perks', 'location', (ctx) => {
       const g = mustGroup(ctx.locationId, ctx.params.id);
-      if (perksOf(app, g.id).length >= 100) throw bad('Es sind höchstens 100 Vorteile pro Gruppe möglich');
+      if (perksOf(app, g.id).length >= 100) throw bad("At most 100 perks per group are possible");
       const f = cleanPerk(ctx.body, groupSettings(g).levels);
       const row: Perk = { id: id(), location_id: ctx.locationId, group_id: g.id, body: '', note: '', file: '', filename: '', mime: '', size: 0, created_at: now(), ...(f as any) };
       // The file is checked before anything is stored, so a refused file leaves no half-made perk behind.
@@ -246,7 +246,7 @@ export const communityGamifyModule: Module = {
     });
     router.put('/api/community/perks/:pid/file', 'location', (ctx) => {
       const p = mustPerk(ctx.locationId, ctx.params.pid);
-      if (p.kind !== 'file') throw bad('Dieser Vorteil ist kein Download');
+      if (p.kind !== 'file') throw bad("This perk is not a download");
       const saved = savePerkFile(app, p, ctx.body?.name, ctx.body?.data);
       if (p.file && p.file !== saved.file) removePerkFile(app, p);
       db.update('community_perks', p.id, saved);
@@ -271,7 +271,7 @@ export const communityGamifyModule: Module = {
     });
     router.put('/api/community/channels/:cid/rules', 'location', (ctx) => {
       const ch = db.get<any>('SELECT * FROM community_channels WHERE id = ? AND location_id = ?', ctx.params.cid, ctx.locationId);
-      if (!ch) throw notFound('Kanal nicht gefunden');
+      if (!ch) throw notFound("Channel not found");
       const g = mustGroup(ctx.locationId, ch.group_id);
       const r = cleanRule(app, g, ctx.body);
       if (r.min_level <= 1 && !r.tier_ids.length) db.run('DELETE FROM community_channel_rules WHERE channel_id = ?', ch.id);
@@ -313,7 +313,7 @@ export const communityGamifyModule: Module = {
                 let body = '';
                 if (open) {
                   if (pk.kind === 'coupon') body = `<div class="cm-code">${escapeHtml(pk.body)}</div>`;
-                  else if (pk.kind === 'link') body = `<p style="margin:6px 0 0"><a class="btn" href="${escapeHtml(pk.body)}" target="_blank" rel="noopener noreferrer">Öffnen</a></p>`;
+                  else if (pk.kind === 'link') body = `<p style="margin:6px 0 0"><a class="btn" href="${escapeHtml(pk.body)}" target="_blank" rel="noopener noreferrer">Open</a></p>`;
                   else if (pk.kind === 'file') body = pk.file ? `<p style="margin:6px 0 0"><a class="btn" href="${kit.gHref(p, g)}/perks/${encodeURIComponent(pk.id)}/download">Herunterladen${pk.filename ? ` (${escapeHtml(pk.filename)})` : ''}</a></p>` : '';
                   else body = `<div class="prose small">${kit.renderText(p, pk.body, false)}</div>`;
                 }
@@ -340,7 +340,7 @@ export const communityGamifyModule: Module = {
     ui.profileView.push((_p, _m, groups, them) => {
       const e = earnedBy(app, groups.map((g) => g.id), them.id);
       if (!e.length) return '';
-      return `<div class="cm-box" style="margin:0 0 18px"><strong>Abzeichen</strong><div class="cm-badges" style="margin-top:8px">${e.map((x) => `<span class="cm-badge" title="${escapeHtml(x.badge.description)}"><i${x.badge.color ? ` style="background:${escapeHtml(x.badge.color)}"` : ''}>${escapeHtml(x.badge.emoji || '🏅')}</i>${escapeHtml(x.badge.name)}</span>`).join('')}</div></div>`;
+      return `<div class="cm-box" style="margin:0 0 18px"><strong>Badges</strong><div class="cm-badges" style="margin-top:8px">${e.map((x) => `<span class="cm-badge" title="${escapeHtml(x.badge.description)}"><i${x.badge.color ? ` style="background:${escapeHtml(x.badge.color)}"` : ''}>${escapeHtml(x.badge.emoji || '🏅')}</i>${escapeHtml(x.badge.name)}</span>`).join('')}</div></div>`;
     });
     ui.side.push((p, m, g) => {
       const kit = kitOf(app);

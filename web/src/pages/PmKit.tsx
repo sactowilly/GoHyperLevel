@@ -196,7 +196,7 @@ export function useStored<T extends string>(key: string, initial: T): [T, (v: T)
 
 export const PRIORITY_COLORS = ['var(--muted)', '#64748b', '#2563eb', '#ea580c', '#dc2626'];
 /** German labels (message ids of the pm catalog); prioLabel() shows one in the UI language. */
-export const PRIORITY_LABELS = ['Keine', 'Niedrig', 'Normal', 'Hoch', 'Dringend'];
+export const PRIORITY_LABELS = ["None", "Low", 'Normal', 'Hoch', "Urgent"];
 export const prioLabel = (p: number) => {
   const t = tr('pm');
   return t(PRIORITY_LABELS[p] ?? '');
