@@ -344,10 +344,10 @@ describe('demo seed: a thriving company everywhere', () => {
     expect(value('MRR')).toBeGreaterThan(4000);
     expect(value('ARR')).toBeGreaterThan(48_000);
     expect(value('ARR')).toBeCloseTo(value('MRR') * 12, 0);
-    expect(value('Aktive Abos')).toBeGreaterThanOrEqual(25);
-    expect(value('Laufende Testphasen')).toBeGreaterThanOrEqual(5);
-    expect(value('Kündigungen')).toBeGreaterThanOrEqual(1);
-    expect(value('Kündigungen')).toBeLessThan(8);
+    expect(value('Active subscriptions')).toBeGreaterThanOrEqual(25);
+    expect(value('Active trials')).toBeGreaterThanOrEqual(5);
+    expect(value('Cancellations')).toBeGreaterThanOrEqual(1);
+    expect(value('Cancellations')).toBeLessThan(8);
     // the book grew over eleven months and a few subscriptions have ended
     const subs = t.app.db.all(`SELECT created_at, json_extract(recurring, '$.active') a FROM invoices WHERE location_id = ? AND recurring IS NOT NULL ORDER BY created_at`, saas) as any[];
     expect(subs.filter((s) => s.a === 0).length).toBeGreaterThanOrEqual(2);

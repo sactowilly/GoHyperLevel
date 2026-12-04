@@ -43,10 +43,10 @@ export const REVENUE: Record<PlanKey, { perMonth: number; qtyMax: number; custom
 /** Subscriptions besides the SaaS book: product name, how many customers, quantity. */
 export const SUBSCRIPTIONS: Partial<Record<PlanKey, { product: string; n: number; qty?: number }>> = {
   agency: { product: 'Monthly maintenance', n: 12 },
-  physio: { product: 'Monthly preventive care plan', n: 9 },
-  craft: { product: 'Monthly electrical maintenance plan', n: 8 },
+  physio: { product: 'Monthly preventive care pass', n: 9 },
+  craft: { product: 'Monthly electrical system maintenance', n: 8 },
   coach: { product: 'Monthly 1:1 coaching', n: 8 },
-  shop: { product: 'Hafenbohne Espresso (500 g)', n: 9, qty: 4 },
+  shop: { product: 'Hafenbohne espresso (500 g)', n: 9, qty: 4 },
 };
 
 /** A course: modules with lessons [title, text, minutes], a quiz on the first lesson of the second module, enrolments and reviews. */

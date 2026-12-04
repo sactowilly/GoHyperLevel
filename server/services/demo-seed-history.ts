@@ -193,7 +193,7 @@ export async function seedDealHistory(k: Kit, pipe: any, deals: DealRef[]) {
 export async function seedSaasBook(k: Kit, products: any[], pipe: any, jobs: Job[]): Promise<DealRef[]> {
   const refs: DealRef[] = [];
   const by = (prefix: string) => products.find((p) => p.name.startsWith(prefix));
-  const tiers = { starter: by('Taktwerk Starter'), team: by('Taktwerk Team (Monat)'), business: by('Taktwerk Business (Monat)'), teamY: by('Taktwerk Team (Jahr)'), businessY: by('Taktwerk Business (Jahr)') };
+  const tiers = { starter: by('Taktwerk Starter'), team: by('Taktwerk Team (monthly)'), business: by('Taktwerk Business (monthly)'), teamY: by('Taktwerk Team (annual)'), businessY: by('Taktwerk Business (annual)') };
   if (!pipe || Object.values(tiers).some((t) => !t)) return refs;
   const stage = (id: string) => pipe.stages.find((s: any) => s.id === id)?.id ?? pipe.stages[0].id;
   const tagsOf = (c: any, extra: string[]) => [...new Set([...(Array.isArray(c.tags) ? c.tags : []), ...extra])];
@@ -244,7 +244,7 @@ export async function seedSaasBook(k: Kit, products: any[], pipe: any, jobs: Job
       await k.call('PATCH', `/api/contacts/${c.id}`, { tags: tagsOf(c, [tag]) });
       // the plan's own ten deals (demo-seed-data.ts) are the open trials and the first waiting-list entries
       const planned = k.plan.deals[tag === TAG.trial ? i : 8 + i];
-      const name = planned ? planned[0] : `${company(from + i + 11)} – ${tag === TAG.trial ? 'Testphase' : 'Warteliste'}`;
+      const name = planned ? planned[0] : `${company(from + i + 11)} – ${tag === TAG.trial ? 'Trial' : 'Waitlist'}`;
       const value = planned ? planned[1] : tag === TAG.trial ? [1188, 4788, 1188, 588, 4788][i % 5] : [588, 1188, 2388][i % 3];
       const o = await k.call('POST', '/api/opportunities', { contact_id: c.id, pipeline_id: pipe.id, stage_id: stage(st), name, value, source: pickOf(k, k.plan.sources) });
       if (!o?.id) continue;
@@ -256,7 +256,7 @@ export async function seedSaasBook(k: Kit, products: any[], pipe: any, jobs: Job
   }
   for (let i = 0; i < 7; i++) {
     const c = k.contact(N + 14 + i);
-    const name = `${company(N + i + 20)} – Testphase beendet`;
+    const name = `${company(N + i + 20)} – Trial ended`;
     const o = await k.call('POST', '/api/opportunities', { contact_id: c.id, pipeline_id: pipe.id, stage_id: stage(STAGE.trial), name, value: [588, 1188, 1188, 4788][i % 4], status: 'lost', lost_reason: DEFAULT_LOST_REASONS[(i + 2) % DEFAULT_LOST_REASONS.length] });
     if (!o?.id) continue;
     const back = 20 + i * 41;

@@ -38,7 +38,7 @@ describe('local bridge', () => {
   it('normalizes Claude Code and Codex output lines', () => {
     expect(normalizeLine('claude', JSON.stringify({ type: 'assistant', message: { content: [{ type: 'text', text: 'Hi' }, { type: 'tool_use', name: 'mcp__gohigh__ghl_search_contacts' }] } }))).toEqual([
       { kind: 'text', text: 'Hi' },
-      { kind: 'status', text: 'Werkzeug: ghl_search_contacts' },
+      { kind: 'status', text: 'Tool: ghl_search_contacts' },
     ]);
     expect(normalizeLine('claude', JSON.stringify({ type: 'result', subtype: 'success', result: 'Fertig' }))).toEqual([{ kind: 'result', text: 'Fertig' }]);
     expect(normalizeLine('claude', JSON.stringify({ type: 'result', subtype: 'error_max_turns', is_error: true }))[0].kind).toBe('error');

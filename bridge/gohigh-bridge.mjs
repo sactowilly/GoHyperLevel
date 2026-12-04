@@ -60,7 +60,7 @@ export function saveConfig(cfg, file = CONFIG) {
 export function checkServerUrl(raw) {
   const u = new URL(raw);
   const local = ['localhost', '127.0.0.1', '::1', '[::1]'].includes(u.hostname);
-  if (u.protocol !== 'https:' && !(u.protocol === 'http:' && local)) throw new Error('Bitte die https://-Adresse deines HyperLevel angeben.');
+  if (u.protocol !== 'https:' && !(u.protocol === 'http:' && local)) throw new Error('Enter your HyperLevel URL with https://.');
   return u.origin;
 }
 
@@ -135,10 +135,10 @@ export function normalizeLine(cli, line) {
     if (d.type === 'assistant' && Array.isArray(d.message?.content)) {
       for (const b of d.message.content) {
         if (b.type === 'text' && b.text) out.push({ kind: 'text', text: b.text });
-        else if (b.type === 'tool_use') out.push({ kind: 'status', text: `Werkzeug: ${String(b.name).replace(/^mcp__gohigh__/, '')}` });
+        else if (b.type === 'tool_use') out.push({ kind: 'status', text: `Tool: ${String(b.name).replace(/^mcp__gohigh__/, '')}` });
       }
     } else if (d.type === 'result') {
-      if (d.is_error || (d.subtype && d.subtype !== 'success')) out.push({ kind: 'error', text: String(d.result || d.subtype || 'Fehler in Claude Code') });
+      if (d.is_error || (d.subtype && d.subtype !== 'success')) out.push({ kind: 'error', text: String(d.result || d.subtype || 'Error in Claude Code') });
       else out.push({ kind: 'result', text: String(d.result ?? '') });
     }
     return out;
@@ -146,7 +146,7 @@ export function normalizeLine(cli, line) {
   // Codex: newer "item.*"/"turn.*" events and the older {msg: {type}} format.
   const item = d.item ?? {};
   if (d.type === 'item.completed' && (item.type === 'agent_message' || item.item_type === 'assistant_message') && (item.text || item.message)) out.push({ kind: 'text', text: String(item.text ?? item.message) });
-  else if (d.type === 'item.started' && (item.type === 'mcp_tool_call' || item.item_type === 'mcp_tool_call')) out.push({ kind: 'status', text: `Werkzeug: ${item.tool ?? item.name ?? ''}` });
+  else if (d.type === 'item.started' && (item.type === 'mcp_tool_call' || item.item_type === 'mcp_tool_call')) out.push({ kind: 'status', text: `Tool: ${item.tool ?? item.name ?? ''}` });
   else if (d.type === 'turn.failed' || d.type === 'error') out.push({ kind: 'error', text: String(d.error?.message ?? d.message ?? 'Fehler in Codex') });
   else if (d.msg?.type === 'agent_message' && d.msg.message) out.push({ kind: 'text', text: String(d.msg.message) });
   else if (d.msg?.type === 'error') out.push({ kind: 'error', text: String(d.msg.message ?? 'Fehler in Codex') });
@@ -226,7 +226,7 @@ export async function runJob(cfg, jobIn, opts = {}) {
         }
       });
       child.on('error', (e) => {
-        error = e.code === 'ENOENT' ? `${cli === 'codex' ? 'Codex CLI' : 'Claude Code'} ist nicht installiert (Befehl „${bin}“ nicht gefunden).` : e.message;
+        error = e.code === 'ENOENT' ? `${cli === 'codex' ? 'Codex CLI' : 'Claude Code'} is not installed (command “${bin}” not found).` : e.message;
       });
       child.on('close', (code) => {
         clearTimeout(timer);
