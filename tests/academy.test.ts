@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { startTestApp } from './helpers';
 import { GROUPS, JOURNEY, MODULE_TOURS, TOURS, badges, composeSteps, journeyStatus, resumeIndex, searchTours, stepVisible, tourById, toursForPath, tourTargets, visibleTours, type Access } from '../web/src/tour/catalog';
-import { HANDBOOK_FILES, handbookDoc, missingTranslations, unusedTranslations } from '../web/src/tour/handbook';
+import { docTarget, HANDBOOK_FILES, handbookDoc, missingTranslations, unusedTranslations } from '../web/src/tour/handbook';
 import { slug } from '../web/src/tour/slug';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
@@ -38,7 +38,7 @@ function uiTargets() {
     if (/<(Tabs|SettingsTabs|AgencyTabs)\b/.test(src)) for (const m of src.matchAll(/\[\s*'([\w-]+)',\s*\S/g)) tabKeys.add(m[1]);
   }
   const main = readFileSync(join(WEB, 'main.tsx'), 'utf8');
-  const navRoutes = new Set([...main.matchAll(/\[\s*'([\w-]+)',\s*'[\w]+',\s*'[^']+',\s*'[^']*'\s*\]/g)].map((m) => m[1]));
+  const navRoutes = new Set([...main.matchAll(/\[\s*['"]([\w-]+)['"],\s*['"][\w]+['"],\s*['"][^'"\n]*['"],\s*['"][^'"\n]*['"]\s*\]/g)].map((m) => m[1]));
   const exists = (target: string) => {
     if (literal.has(target)) return true;
     return prefixes.some(({ prefix, src }) => {
@@ -112,23 +112,23 @@ describe('tour definitions', () => {
 
   it('docs links point at existing files and headings', () => {
     for (const t of TOURS) {
-      // The academy shows the German README (README.de.md) – the UI is German.
-      const file = t.docs!.file === 'README' ? join(ROOT, 'README.de.md') : join(ROOT, 'docs', `${t.docs!.file}.md`);
+      const target = docTarget(t.docs!, 'en');
+      const [relativeFile, anchor] = target.split('#');
+      const file = join(ROOT, 'docs', relativeFile);
       expect(existsSync(file), `${t.id}: ${file}`).toBe(true);
-      if (t.docs!.anchor) {
+      if (anchor) {
         const anchors = [...readFileSync(file, 'utf8').matchAll(/^#{1,4}\s+(.+)$/gm)].map((m) => slug(m[1]));
-        expect(anchors, `${t.id}: #${t.docs!.anchor}`).toContain(t.docs!.anchor);
+        expect(anchors, `${t.id}: #${anchor}`).toContain(anchor);
       }
     }
   });
 
-  it('docs/handbook.de.md and docs/handbook.md are the generated handbook (run npm run docs:gen after changing the journey)', () => {
+  it('docs/handbook.de.md and docs/handbook.md are the generated English handbook (run npm run docs:gen after changing the journey)', () => {
     const de = readFileSync(join(ROOT, HANDBOOK_FILES.de), 'utf8');
     const en = readFileSync(join(ROOT, HANDBOOK_FILES.en), 'utf8');
     expect(de).toBe(handbookDoc('de'));
     expect(en).toBe(handbookDoc('en'));
-    for (const c of JOURNEY) expect(de).toContain(`## Kapitel ${c.chapter}: ${c.title}`);
-    // the same chapters in both languages
+    for (const c of JOURNEY) expect(de).toContain(`## Chapter ${c.chapter}: ${c.title}`);
     const chapters = (md: string) => [...md.matchAll(/^## (?:Kapitel|Chapter) (\d+):/gm)].map((m) => Number(m[1]));
     expect(chapters(en)).toEqual(chapters(de));
     expect(chapters(en)).toEqual(JOURNEY.map((c) => c.chapter));

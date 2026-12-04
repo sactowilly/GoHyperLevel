@@ -29,7 +29,6 @@ export const HANDBOOK_EN: Record<string, string> = {
   'Ein Häkchen markiert die Aufgabe als erledigt – unten erscheint ein Hinweis mit **Rückgängig**, falls es ein Versehen war (auch Strg+Z).': 'Check the box to complete a task. A **Undo** notice appears below in case it was a mistake (you can also press Ctrl+Z).',
   'Der Reiter „Erledigt heute“ zeigt, was du heute abgehakt hast – einen Klick entfernt, falls du etwas wieder öffnen willst.': 'The “Completed today” tab shows what you checked off today. Click an item to reopen it.',
   'Hier findest du alles, was schon erledigt ist. Mit Todoist lassen sich Aufgaben sogar in beide Richtungen abgleichen (Agentur → Integrationen).': 'Find all completed tasks here. Tasks can also sync both ways with Todoist (Agency → Integrations).',
-  'inbox posteingang nachricht whatsapp sms email chat antworten entwurf': 'inbox messages WhatsApp SMS email chat reply draft',
   'Konversationen filtern (neu, markiert, Entwürfe, Kanal)': 'Filter conversations (new, starred, drafts, channel)',
   'Eine Konversation öffnen und antworten': 'Open a conversation and reply',
   'Antwortvorschläge des KI-Assistenten nutzen': 'Use reply suggestions from the AI assistant',

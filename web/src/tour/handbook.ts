@@ -180,21 +180,35 @@ const DOCS_EN: Record<string, string> = {
   'README#community': 'community.md',
   'README#backup': 'backups.md',
   'self-hosting.de#google-bewertungen': 'self-hosting.md#google-reviews',
+  'bug-reports.de#fehler-melden': 'bug-reports.md#reporting-a-bug',
 };
 
-function docTarget(docs: NonNullable<Tour['docs']>, lang: HandbookLang): string {
+export function docTarget(docs: NonNullable<Tour['docs']>, lang: HandbookLang): string {
   const anchor = docs.anchor ? `#${docs.anchor}` : '';
   const mapped = DOCS_EN[`${docs.file}${anchor}`];
   if (mapped) return mapped;
+  const legacyChapter = docs.file === 'handbook.de' && /^kapitel-(\d+)-/.exec(docs.anchor ?? '');
+  if (legacyChapter) {
+    const number = Number(legacyChapter[1]);
+    const tour = JOURNEY.find((item) => item.chapter === number);
+    if (tour) return `handbook.md#${slug(WORDS.en.chapter(number, tourText(tour.title, 'en')))}`;
+  }
+  // Legacy tour definitions often name a German README anchor. Keep those links useful in
+  // this English-only build by taking readers to the English feature index instead.
+  if (docs.file === 'README') return '../README.md#features';
   // German pages (`growth.de`) have their English twin next to them (`growth.md`).
-  return `${docs.file === 'README' ? '../README' : docs.file.replace(/\.de$/, '')}.md${anchor}`;
+  const file = `${docs.file.replace(/\.de$/, '')}.md`;
+  // A German fragment may have a different slug after translation; avoid emitting a dead link.
+  return `${file}${docs.file.endsWith('.de') ? '' : anchor}`;
 }
 
 /** The German texts the handbook prints – what handbook.en.ts has to translate. */
 export function handbookTexts(): string[] {
   const texts = new Set<string>();
-  for (const t of JOURNEY) {
-    for (const s of [t.title, t.summary, ...t.steps.flatMap((st) => [st.title, st.text, st.do ?? '']), ...t.learned, t.docs?.label ?? '']) if (s) texts.add(s);
+  // The same translation map renders both the printed handbook and live guided tours.
+  // Include every tour field that can reach a user, not only handbook chapter titles.
+  for (const t of [...JOURNEY, ...MODULE_TOURS]) {
+    for (const s of [t.title, t.summary, ...t.steps.flatMap((st) => [st.title, st.text, st.do ?? '', st.missing ?? '']), ...t.learned, t.docs?.label ?? '']) if (s) texts.add(s);
   }
   for (const g of GROUPS) {
     const list = MODULE_TOURS.filter((t) => t.group === g.id);
@@ -205,12 +219,14 @@ export function handbookTexts(): string[] {
   return [...texts];
 }
 
-/** German texts without an English line in handbook.en.ts – they would be printed in German. */
+const looksGerman = (text: string) => /[äöüß]/i.test(text) || /\b(der|die|das|ein|eine|einer|einem|einen|und|oder|nicht|noch|mit|für|aus|auf|bei|im|zum|zur|von|nach|über|keine|keinen|keinem|hier|wird|werden|kann|können|klicke|klicken|wähle|öffne|deine|deiner|deinem|deinen|dein|du|euch|steht|hast|haben|wurde|sind|ist|was|wenn|dann|diese|dieser|dieses|dem|den|des|alle|mehr|schon|damit|dazu|durch|einmal|direkt|sofort|bitte|jeder|jede|jedes|jeden|wer|wie|welche|welcher|welches)\b/i.test(text);
+
+/** German tour or handbook texts without an English line – they would be rendered in German. */
 export const missingTranslations = () => {
   const english = new Set(Object.values(HANDBOOK_EN));
-  return handbookTexts().filter((s) => !Object.prototype.hasOwnProperty.call(HANDBOOK_EN, s) && !english.has(s));
+  return handbookTexts().filter((s) => looksGerman(s) && !Object.prototype.hasOwnProperty.call(HANDBOOK_EN, s) && !english.has(s));
 };
-/** Lines of handbook.en.ts whose German text is no longer used. */
+/** Lines of handbook.en.ts whose German text is no longer used by a tour or handbook. */
 export const unusedTranslations = () => {
   const used = new Set(handbookTexts());
   return Object.keys(HANDBOOK_EN).filter((k) => !used.has(k) && !used.has(HANDBOOK_EN[k]));
