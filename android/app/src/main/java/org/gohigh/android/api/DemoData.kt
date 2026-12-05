@@ -7,7 +7,7 @@ import java.time.LocalTime
 import java.time.ZoneId
 
 /**
- * Realistic sample data relative to "now". Used by the hidden "Demo-Daten" mode (FakeBackend), widget
+ * Realistic sample data relative to "now". Used by the hidden "Demo data" mode (FakeBackend), widget
  * previews in the picker and the screenshot tests – so the app can be tried before the server ships.
  */
 class DemoData(private val nowMs: Long = System.currentTimeMillis(), private val zone: ZoneId = ZoneId.systemDefault()) {
@@ -18,10 +18,10 @@ class DemoData(private val nowMs: Long = System.currentTimeMillis(), private val
     private fun at(day: LocalDate, h: Int, m: Int = 0) = day.atTime(LocalTime.of(h, m)).atZone(zone).toInstant().toString()
 
     val locations = listOf(
-        LocationInfo("loc_maler", "Malerbetrieb Fischer", "#2563eb", "active"),
+        LocationInfo("loc_maler", "Fischer Painting", "#2563eb", "active"),
         LocationInfo("loc_yoga", "Yoga Studio Lotus", "#16a34a", "active"),
-        LocationInfo("loc_kanzlei", "Kanzlei Weber", "#9333ea", "active"),
-        LocationInfo("loc_auto", "Autohaus Krämer", "#ea580c", "active"),
+        LocationInfo("loc_kanzlei", "Weber Law Office", "#9333ea", "active"),
+        LocationInfo("loc_auto", "Krämer Auto Sales", "#ea580c", "active"),
     )
 
     private fun loc(i: Int) = locations[i % locations.size]
@@ -93,10 +93,10 @@ class DemoData(private val nowMs: Long = System.currentTimeMillis(), private val
     }
 
     fun appointments(): List<Appointment> = listOf(
-        Appointment("a1", "Living room walkthrough", at(today, 9), at(today, 10), "confirmed", "k1", "Lena Fischer", "+49 170 1234567", null, "Lindenstraße 12, 50674 Köln", "On-site appointments", loc(0).id, loc(0).name),
+            Appointment("a1", "Living room walkthrough", at(today, 9), at(today, 10), "confirmed", "k1", "Lena Fischer", "+49 170 1234567", null, "12 Linden Street, 50674 Cologne", "On-site appointments", loc(0).id, loc(0).name),
         Appointment("a2", "Vinyasa trial class", at(today, 12, 30), at(today, 13, 30), "confirmed", "k2", "Jonas Becker", "+49 151 2223334", null, null, "Classes", loc(1).id, loc(1).name),
         Appointment("a3", "Initial inheritance law consultation", at(today, 15), at(today, 15, 45), "booked", "k3", "Miriam Koch", "+49 160 5556667", "https://meet.example.com/koch", null, "Consultation", loc(2).id, loc(2).name),
-        Appointment("a4", "Estate car test drive", at(today.plusDays(1), 10), at(today.plusDays(1), 11), "booked", "k4", "Tobias Wagner", "+49 171 9998887", null, "Industriestraße 3, 51149 Köln", "Test drives", loc(3).id, loc(3).name),
+            Appointment("a4", "Estate car test drive", at(today.plusDays(1), 10), at(today.plusDays(1), 11), "booked", "k4", "Tobias Wagner", "+49 171 9998887", null, "3 Industrial Street, 51149 Cologne", "Test drives", loc(3).id, loc(3).name),
         Appointment("a5", "Colour consultation", at(today.plusDays(1), 14), at(today.plusDays(1), 15), "confirmed", "k5", "Sandra Hoffmann", null, "https://meet.example.com/hoffmann", null, "Online", loc(0).id, loc(0).name),
     )
 
@@ -115,7 +115,7 @@ class DemoData(private val nowMs: Long = System.currentTimeMillis(), private val
         top = listOf(
             Deal("d1", "Full renovation of a period building", 1_850_000, stageId = "s3", stageName = "Quote", pipelineId = "p1", contactName = "Familie Braun", locationId = loc(0).id, locationName = loc(0).name, updatedAt = ago(60)),
             Deal("d2", "Office building façade", 1_240_000, stageId = "s4", stageName = "Negotiation", pipelineId = "p1", contactName = "Weber Immobilien", locationId = loc(0).id, locationName = loc(0).name, updatedAt = ago(300)),
-            Deal("d3", "Four-storey stairwell", 680_000, stageId = "s2", stageName = "Contacted", pipelineId = "p1", contactName = "HV Müller", locationId = loc(0).id, locationName = loc(0).name, updatedAt = ago(900)),
+            Deal("d3", "Four-storey stairwell", 680_000, stageId = "s2", stageName = "Contacted", pipelineId = "p1", contactName = "Müller Property Management", locationId = loc(0).id, locationName = loc(0).name, updatedAt = ago(900)),
             Deal("d4", "Living room and hallway", 129_000, stageId = "s1", stageName = "New", pipelineId = "p1", contactName = "Lena Fischer", locationId = loc(0).id, locationName = loc(0).name, updatedAt = ago(30)),
         ),
     )
@@ -131,7 +131,7 @@ class DemoData(private val nowMs: Long = System.currentTimeMillis(), private val
         ProjectItem(loc(1).id, name = loc(1).name, status = "active", website = "https://yoga-lotus.example", uptime = Uptime(true, ago(2), 240), openTasks = 2, unread = 1),
         ProjectItem(loc(2).id, name = loc(2).name, status = "active", website = "https://kanzlei-weber.example", uptime = Uptime(false, ago(4), null), openTasks = 7, unread = 3),
         ProjectItem(loc(3).id, name = loc(3).name, status = "active", website = "https://autohaus-kraemer.example", uptime = Uptime(true, ago(2), 310), openTasks = 1, unread = 4),
-        ProjectItem("loc_baeckerei", name = "Bäckerei Sonnenschein", status = "active", website = null, uptime = null, openTasks = 0, unread = 0),
+        ProjectItem("loc_baeckerei", name = "Sunshine Bakery", status = "active", website = null, uptime = null, openTasks = 0, unread = 0),
     )
 
     fun reviews() = ReviewsResponse(
@@ -187,9 +187,9 @@ class DemoData(private val nowMs: Long = System.currentTimeMillis(), private val
     }
 
     fun wishes(): List<Wish> = listOf(
-        Wish("w1", 51, "Book appointments from an invoice", "Schedule the next appointment while drafting the invoice.", "Umsatz", st("bestaetigt", "Planned", "purple", "planned"), votes = 23, myVote = true, comments = 4),
-        Wish("w2", 48, "Select WhatsApp templates in a workflow", "Select an approved template instead of copying the text.", "Automationen", st("in_arbeit", "In progress", "yellow", "in_progress"), votes = 17, comments = 2),
+        Wish("w1", 51, "Book appointments from an invoice", "Schedule the next appointment while drafting the invoice.", "Revenue", st("bestaetigt", "Planned", "purple", "planned"), votes = 23, myVote = true, comments = 4),
+        Wish("w2", 48, "Select WhatsApp templates in a workflow", "Select an approved template instead of copying the text.", "Automations", st("in_arbeit", "In progress", "yellow", "in_progress"), votes = 17, comments = 2),
         Wish("w3", 55, "Widget for open tickets", "Show open tickets on the home screen.", "App", st("neu", "Idea", "blue", "idea"), votes = 9, mine = true),
-        Wish("w4", 39, "AI summarises calls automatically", "Add a short note to the contact after each call.", "KI", st("ausgeliefert", "Done", "green", "done", true), votes = 31, myVote = true, version = "2.5.0"),
+        Wish("w4", 39, "AI summarises calls automatically", "Add a short note to the contact after each call.", "AI", st("ausgeliefert", "Done", "green", "done", true), votes = 31, myVote = true, version = "2.5.0"),
     )
 }

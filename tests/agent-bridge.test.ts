@@ -45,6 +45,8 @@ describe('local bridge', () => {
     expect(normalizeLine('codex', JSON.stringify({ type: 'item.completed', item: { id: 'i', type: 'agent_message', text: 'Hallo' } }))).toEqual([{ kind: 'text', text: 'Hallo' }]);
     expect(normalizeLine('codex', JSON.stringify({ msg: { type: 'agent_message', message: 'Alt' } }))).toEqual([{ kind: 'text', text: 'Alt' }]);
     expect(normalizeLine('codex', JSON.stringify({ type: 'turn.failed', error: { message: 'Limit' } }))).toEqual([{ kind: 'error', text: 'Limit' }]);
+    expect(normalizeLine('codex', JSON.stringify({ type: 'error' }))).toEqual([{ kind: 'error', text: 'Codex error' }]);
+    expect(normalizeLine('codex', JSON.stringify({ msg: { type: 'error' } }))).toEqual([{ kind: 'error', text: 'Codex error' }]);
     expect(normalizeLine('codex', 'kein json')).toEqual([]);
     // Codex gets HyperLevel's MCP via -c overrides and the token via an env var, read-only sandbox; prompt on stdin
     const cmd = commandFor('codex', { mcp_url: 'https://crm.example.com/api/agent/bridge/mcp', mcp_token: 'ghbj_x' }, '/tmp/x');
