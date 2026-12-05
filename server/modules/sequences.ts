@@ -12,7 +12,7 @@ import { peopleOf } from '../services/team-people.js';
 import type { Tool } from './mcp.js';
 
 /**
- * Sequenzen (docs/sales.md): multi-step outreach from a person's own mailbox – e-mails, tasks, calls, LinkedIn – with delays inside
+ * Sales sequences (docs/sales.md): multi-step outreach from a person's own mailbox – e-mails, tasks, calls, LinkedIn – with delays inside
  * business hours, personal fields, A/B variants, a daily limit per person, and an end as soon as the person answers, books a
  * meeting, a deal moves or they unsubscribe. The logic is in services/sequence-model.ts (pure) and sequence-engine.ts.
  */
@@ -28,38 +28,38 @@ const asHttp = <T>(fn: () => T): T => {
 
 const TOKENS = ['{{contact.first_name}}', '{{contact.last_name}}', '{{contact.company}}', '{{contact.custom.<feld>}}', '{{user.first_name}}', '{{user.name}}', '{{sender.email}}', '{{deal.name}}', '{{deal.value}}', '{{location.name}}'];
 
-const LOC = { location_id: { type: 'string', description: 'Sub-Account/Projekt-ID (aus ghl_list_projects); mit einem Sub-Account-Schlüssel weglassen' } };
+const LOC = { location_id: { type: 'string', description: 'Sub-account/project ID (from ghl_list_projects); omit when using a sub-account key' } };
 const TOOLS: Tool[] = [
   {
     name: 'ghl_sequence_list',
-    title: 'Vertriebs-Sequenzen',
-    description: 'Listet die Sequenzen eines Sub-Accounts (Name, Status, Modus, Schritte) mit Zahlen: aufgenommen, aktiv, Antworten, Termine. Nur lesen.',
+    title: 'Sales sequences',
+    description: 'Lists a sub-account’s sequences (name, status, mode, steps) with counts for enrolled contacts, active contacts, replies, and appointments. Read-only.',
     inputSchema: { type: 'object', properties: { ...LOC }, additionalProperties: false },
     annotations: { readOnlyHint: true, openWorldHint: false },
     run: (call, a) => call.api('GET', '/api/sequences', { location: a.location_id }),
   },
   {
     name: 'ghl_sequence_stats',
-    title: 'Sequenz-Auswertung',
-    description: 'Zahlen einer Sequenz: aufgenommen/aktiv/beendet (und warum), gesendet, geöffnet (nur echte Personen), Antworten, Termine, je Schritt und je A/B-Variante. Nur lesen.',
+    title: 'Sequence analytics',
+    description: 'Sequence counts: enrolled, active, and finished (including reasons), sent, opened (real people only), replies, appointments, by step and A/B variant. Read-only.',
     inputSchema: { type: 'object', properties: { ...LOC, sequence_id: { type: 'string' } }, required: ['sequence_id'], additionalProperties: false },
     annotations: { readOnlyHint: true, openWorldHint: false },
     run: (call, a) => call.api('GET', `/api/sequences/${encodeURIComponent(a.sequence_id)}`, { location: a.location_id }),
   },
   {
     name: 'ghl_sequence_enroll',
-    title: 'Kontakte in eine Sequenz aufnehmen',
-    description: 'Nimmt Kontakte in eine aktive Sequenz auf. Die E-Mails gehen später aus dem Postfach der Person user_id (Pflicht mit einem Schlüssel – sie braucht ein verbundenes Postfach), in deren Sendezeiten und mit Tageslimit. Kontakte ohne E-Mail, mit „Nicht stören“ oder (Modus Werbung) ohne Einwilligung werden übersprungen und genannt.',
-    inputSchema: { type: 'object', properties: { ...LOC, sequence_id: { type: 'string' }, contact_ids: { type: 'array', items: { type: 'string' } }, user_id: { type: 'string', description: 'Absender (Person des Sub-Accounts)' }, deal_id: { type: 'string' } }, required: ['sequence_id', 'contact_ids'], additionalProperties: false },
+    title: 'Enroll contacts in a sequence',
+    description: 'Enrolls contacts in an active sequence. Emails are sent later from the mailbox of user_id (required with a sub-account key; that user needs a connected mailbox), within their sending hours and daily limit. Contacts without an email address, with Do Not Disturb enabled, or without consent in marketing mode are skipped and listed.',
+    inputSchema: { type: 'object', properties: { ...LOC, sequence_id: { type: 'string' }, contact_ids: { type: 'array', items: { type: 'string' } }, user_id: { type: 'string', description: 'Sender (sub-account user)' }, deal_id: { type: 'string' } }, required: ['sequence_id', 'contact_ids'], additionalProperties: false },
     annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: true },
     run: (call, a) => call.api('POST', `/api/sequences/${encodeURIComponent(a.sequence_id)}/enroll`, { location: a.location_id, body: { contact_ids: a.contact_ids, user_id: a.user_id, deal_id: a.deal_id } }),
   },
 ];
 
 const TRIGGERS: TriggerMeta[] = [
-  { type: 'sequence.replied', label: "Reply to a sequence", category: 'sales', summary: 'Ein Kontakt antwortet auf eine Mail oder Nachricht einer Vertriebs-Sequenz (die Sequenz endet dann meist von selbst).', doc: '{{event.sequenceId}} und {{event.enrollmentId}} nennen die Sequenz. Typisch: dem Zuständigen eine Aufgabe „Antwort lesen“ geben oder den Deal weiterschieben.', fields: [], sample: { sequenceId: 's1', enrollmentId: 'e1' }, keywords: 'sequenz antwort reply vertrieb outreach' },
-  { type: 'sequence.finished', label: "Sequence finished", category: 'sales', summary: 'Ein Kontakt hat alle Schritte einer Vertriebs-Sequenz bekommen, ohne zu antworten.', doc: '{{event.sequenceId}} nennt die Sequenz. Typisch: Kontakt in einen Pflege-Workflow schieben oder den Deal als „keine Rückmeldung“ markieren.', fields: [], sample: { sequenceId: 's1', enrollmentId: 'e1' }, keywords: 'sequenz durchlaufen fertig keine antwort vertrieb' },
-  { type: 'sequence.stopped', label: "Sequence stopped", category: 'sales', summary: 'Eine Aufnahme in eine Sequenz endet vorzeitig (Antwort, Termin, Deal geändert, Abmeldung, Fehler …).', doc: '{{event.reason}} nennt den Grund: reply, meeting, stage_change, deal_closed, unsubscribed, consent, manual, send_failed, contact_removed oder paused_user.', fields: [], sample: { sequenceId: 's1', enrollmentId: 'e1', reason: 'reply' }, keywords: 'sequenz beendet gestoppt grund vertrieb' },
+  { type: 'sequence.replied', label: "Reply to a sequence", category: 'sales', summary: 'A contact replies to an email or message in a sales sequence (the sequence usually ends automatically).', doc: '{{event.sequenceId}} and {{event.enrollmentId}} identify the sequence and enrollment. Typical actions: assign the owner a “Review reply” task or move the deal forward.', fields: [], sample: { sequenceId: 's1', enrollmentId: 'e1' }, keywords: 'sequence reply sales outreach' },
+  { type: 'sequence.finished', label: "Sequence finished", category: 'sales', summary: 'A contact received every step in a sales sequence without replying.', doc: '{{event.sequenceId}} identifies the sequence. Typical actions: move the contact into a nurture workflow or mark the deal as “no response.”', fields: [], sample: { sequenceId: 's1', enrollmentId: 'e1' }, keywords: 'sequence completed finished no reply sales' },
+  { type: 'sequence.stopped', label: "Sequence stopped", category: 'sales', summary: 'A sequence enrollment ended early (reply, appointment, deal change, unsubscribe, error, and so on).', doc: '{{event.reason}} gives the reason: reply, meeting, stage_change, deal_closed, unsubscribed, consent, manual, send_failed, contact_removed, or paused_user.', fields: [], sample: { sequenceId: 's1', enrollmentId: 'e1', reason: 'reply' }, keywords: 'sequence ended stopped reason sales' },
 ];
 
 export const sequencesModule: Module = {
@@ -310,7 +310,7 @@ export const sequencesModule: Module = {
     router.post('/api/sequence-enrollments/:id/stop', 'location', (ctx) => {
       const row = db.get('SELECT * FROM sequence_enrollments WHERE id = ? AND location_id = ?', ctx.params.id, ctx.locationId) as EnrollRow | undefined;
       if (!row) throw notFound("Enrolment not found");
-      const stopped = stopEnrollment(app, { ...row, variants: {} } as EnrollRow, 'manual', ctx.user ? `von ${ctx.user.name}` : '');
+      const stopped = stopEnrollment(app, { ...row, variants: {} } as EnrollRow, 'manual', ctx.user ? `by ${ctx.user.name}` : '');
       if (!stopped) throw new HttpError(409, "This enrolment has already ended");
       return { ok: true };
     });
@@ -359,7 +359,7 @@ export const sequencesModule: Module = {
       return { daily_limit: limit, user_limits: per };
     });
 
-    // --- workflows: "Sequenz starten" -----------------------------------------------------------------------------------------------
+    // --- workflows: "Start sequence" -----------------------------------------------------------------------------------------------
     registerActions(app, [
       {
         meta: {
@@ -367,14 +367,14 @@ export const sequencesModule: Module = {
           label: "Enrol in sequence",
           category: 'sales',
           icon: 'workflows',
-          summary: 'Nimmt den Kontakt in eine Vertriebs-Sequenz auf (E-Mails aus dem Postfach der zuständigen Person).',
-          doc: 'Sequenz per Name oder ID. Absender ist die Person aus „Absender“, sonst der Zuständige des Kontakts, sonst wer die Sequenz angelegt hat – sie braucht ein verbundenes Postfach. Kontakte ohne E-Mail, mit „Nicht stören“ oder (Modus Werbung) ohne Einwilligung werden übersprungen.',
-          keywords: 'sequenz sequence vertrieb outreach cadence',
+          summary: 'Enrolls the contact in a sales sequence (emails are sent from the mailbox of the responsible user).',
+          doc: 'Select a sequence by name or ID. The sender is the user selected under “Sender,” otherwise the contact owner, otherwise the sequence creator; that user needs a connected mailbox. Contacts without an email address, with Do Not Disturb enabled, or without consent in marketing mode are skipped.',
+          keywords: 'sequence sales outreach cadence',
           fields: [
-            { key: 'sequence', label: 'Sequenz (Name oder ID)', type: 'text', required: true },
-            { key: 'user_id', label: 'Absender (optional)', type: 'user' },
+            { key: 'sequence', label: 'Sequence (name or ID)', type: 'text', required: true },
+            { key: 'user_id', label: 'Sender (optional)', type: 'user' },
           ],
-          sample: { sequence: 'Neukunden-Folge' },
+          sample: { sequence: 'New customer sequence' },
         },
         run: (run, step) => {
           const ref = String(step.sequence ?? '').trim();
@@ -384,7 +384,7 @@ export const sequencesModule: Module = {
           const contact = getContact(app, run.location_id, run.contact_id);
           const userId = String(step.user_id || contact?.assigned_to || seq.owner_user_id || '') || null;
           const r = enroll(app, seq, [run.contact_id], { userId, source: 'Workflow' });
-          return r.enrolled.length ? `In „${seq.name}“ aufgenommen` : `Nicht aufgenommen: ${r.skipped[0]?.reason ?? 'unbekannt'}`;
+          return r.enrolled.length ? `Enrolled in “${seq.name}”` : `Not enrolled: ${r.skipped[0]?.reason ?? 'Unknown'}`;
         },
       },
     ]);

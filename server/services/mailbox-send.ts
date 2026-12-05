@@ -220,7 +220,7 @@ function record(app: App, mb: MailboxRow, actor: Actor, p: Prepared, ref: SentRe
     attachments: attachmentInfo(p.attachments),
     addrs: { from: { email: own(mb), name: '' }, to: p.to, cc: p.cc },
   });
-  if (kind === 'sent') logActivity(app, actor.locationId, contactId, 'email.sent', `E-Mail über Postfach gesendet: ${p.subject}`.slice(0, 200));
+  if (kind === 'sent') logActivity(app, actor.locationId, contactId, 'email.sent', `Email sent from mailbox: ${p.subject}`.slice(0, 200));
   return { messageId, conversationId, contactId };
 }
 
@@ -389,7 +389,7 @@ export async function sendDraft(app: App, mb: MailboxRow, actor: Actor, messageI
     refreshPreview(app, map.conversation_id);
   });
   const subject = app.db.get<{ subject: string; contact_id: string }>('SELECT subject, contact_id FROM messages WHERE id = ?', map.message_id);
-  if (subject) logActivity(app, actor.locationId, subject.contact_id, 'email.sent', `E-Mail über Postfach gesendet: ${subject.subject}`.slice(0, 200));
+  if (subject) logActivity(app, actor.locationId, subject.contact_id, 'email.sent', `Email sent from mailbox: ${subject.subject}`.slice(0, 200));
   return { message_id: map.message_id, conversation_id: map.conversation_id, status: 'sent' as const };
 }
 
