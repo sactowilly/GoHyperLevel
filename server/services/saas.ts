@@ -24,7 +24,15 @@ export const STOCK_KEYS = ['contacts', 'users', 'funnels', 'courses'] as const;
 export type StockKey = (typeof STOCK_KEYS)[number];
 
 /** Short unit names for messages ("500 E-Mails", "3 Nutzer"). */
-const UNIT: Record<LimitKey, string> = { contacts: "Contacts", users: 'Users', funnels: 'Funnels/websites', courses: "Courses", emails: 'Emails', sms: 'SMS', ai: 'AI requests' };
+const UNIT: Record<LimitKey, [string, string]> = {
+  contacts: ['Contact', 'Contacts'],
+  users: ['User', 'Users'],
+  funnels: ['Funnel/website', 'Funnels/websites'],
+  courses: ['Course', 'Courses'],
+  emails: ['Email', 'Emails'],
+  sms: ['SMS', 'SMS'],
+  ai: ['AI request', 'AI requests'],
+};
 
 /** Areas that are always on: the customer must always reach "Abo & Rechnung". */
 export const ALWAYS_ON: Permission[] = ['settings'];
@@ -97,7 +105,7 @@ const count = (v: unknown, field: string): number | null => {
 
 /**
  * Validates a plan from the browser. Prices arrive in euros (`price_month: "49"`) or cents
- * (`price_month_cents`); limits as numbers or empty for unlimited. Throws German messages.
+ * (`price_month_cents`); limits as numbers or empty for unlimited. Throws English messages.
  */
 export function cleanPlan(b: any, cur?: Partial<Plan>): Omit<Plan, 'id' | 'stripe_product_id' | 'stripe_price_month' | 'stripe_price_year' | 'sync_error'> {
   const name = String(b.name ?? cur?.name ?? '').trim();
@@ -184,7 +192,8 @@ const fmt = (n: number) => n.toLocaleString('en-US');
 
 /** Explain the limit and where to upgrade. */
 export function limitMessage(k: LimitKey, limit: number, planName: string): string {
-  const what = USAGE_KEYS.includes(k as UsageKey) ? `${fmt(limit)} ${UNIT[k]} per month` : `${fmt(limit)} ${UNIT[k]}`;
+  const unit = UNIT[k][limit === 1 ? 0 : 1];
+  const what = `${fmt(limit)} ${unit}${USAGE_KEYS.includes(k as UsageKey) ? ' per month' : ''}`;
   return `Limit reached: your ${planName} plan includes ${what}. Upgrade to a larger plan in Settings → Subscription & Billing to get more.`;
 }
 export function featureMessage(area: Permission, planName: string): string {
