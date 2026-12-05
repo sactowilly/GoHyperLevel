@@ -88,7 +88,7 @@ describe('number registry and purchase', () => {
     const r = await t.api.patch(`/api/telephony/registry/${reg.numbers[0].id}`, { label: 'Hauptnummer' });
     expect(r.data.label).toBe('Hauptnummer');
     expect((await t.api.patch(`/api/telephony/registry/${reg.numbers[0].id}`, { route_kind: 'ivr', route_id: 'nope' })).status).toBe(400);
-    expect((await t.api.patch(`/api/telephony/registry/${reg.numbers[0].id}`, { route_kind: 'forward', route_id: TWILIO_NUMBER })).data.error).toContain('eigene Nummer');
+    expect((await t.api.patch(`/api/telephony/registry/${reg.numbers[0].id}`, { route_kind: 'forward', route_id: TWILIO_NUMBER })).data.error).toContain('same number');
     expect((await t.api.patch(`/api/telephony/registry/${reg.numbers[0].id}`, { route_kind: 'zzz' })).status).toBe(400);
   });
 
@@ -102,7 +102,7 @@ describe('number registry and purchase', () => {
     expect(q.get('AreaCode')).toBe('30');
     expect(q.get('Contains')).toBe('555');
     expect(q.get('VoiceEnabled')).toBe('true');
-    expect((await t.api.get('/api/telephony/numbers/search?country=XX')).data.error).toContain('keine Ortsnummern');
+    expect((await t.api.get('/api/telephony/numbers/search?country=XX')).data.error).toContain('no local numbers');
     expect((await t.api.get('/api/telephony/numbers/search?country=Deutschland')).status).toBe(400);
     expect((await t.api.get('/api/telephony/numbers/search?type=satellit')).status).toBe(400);
     expect((await t.api.get('/api/telephony/numbers/pricing?country=DE')).data.pricing).toEqual({ currency: 'USD', prices: { local: '1.15', toll_free: '25' } });
@@ -118,7 +118,7 @@ describe('number registry and purchase', () => {
   });
 
   it('needs an explicit confirmation and explains a missing address instead of a bare Twilio error', async () => {
-    expect((await t.api.post('/api/telephony/numbers/buy', { phone_number: '+4930555001' })).data.error).toContain('bestätigen');
+    expect((await t.api.post('/api/telephony/numbers/buy', { phone_number: '+4930555001' })).data.error).toContain('confirm');
     expect((await t.api.post('/api/telephony/numbers/buy', { phone_number: '030555', confirm: true })).status).toBe(400);
     expect((await t.api.post('/api/telephony/numbers/buy', { phone_number: '+4930555001', confirm: true, address_sid: 'ADxyz' })).data.error).toContain('Adress-SID');
     const r = await t.api.post('/api/telephony/numbers/buy', { phone_number: '+4930555001', confirm: true });
@@ -149,7 +149,7 @@ describe('number registry and purchase', () => {
 
   it('releases a number only on confirmation and takes it out of the settings', async () => {
     const row = t.app.db.get('SELECT * FROM phone_numbers WHERE number = ?', '+4930555001')!;
-    expect((await t.api.post(`/api/telephony/numbers/${row.id}/release`, {})).data.error).toContain('bestätigen');
+    expect((await t.api.post(`/api/telephony/numbers/${row.id}/release`, {})).data.error).toContain('confirm');
     expect(released).toBe(false);
     const r = await t.api.post(`/api/telephony/numbers/${row.id}/release`, { confirm: true });
     expect(r.data.ok).toBe(true);
@@ -161,7 +161,7 @@ describe('number registry and purchase', () => {
     expect((await t.api.post(`/api/telephony/numbers/${row.id}/release`, { confirm: true })).status).toBe(404);
     // A number that was never bought here cannot be released from here.
     const main = t.app.db.get('SELECT id FROM phone_numbers WHERE number = ?', TWILIO_NUMBER)!;
-    expect((await t.api.post(`/api/telephony/numbers/${main.id}/release`, { confirm: true })).data.error).toContain('Twilio-Konsole');
+    expect((await t.api.post(`/api/telephony/numbers/${main.id}/release`, { confirm: true })).data.error).toContain('Twilio Console');
   });
 
   it('keeps the new routes behind the settings area', () => {
@@ -202,9 +202,9 @@ describe('telephone menu on a phone number', () => {
     const p = await t.api.patch(`/api/telephony/registry/${numberId}`, { route_kind: 'ivr', route_id: flowId });
     expect(p.data).toMatchObject({ route_kind: 'ivr', route_label: 'Hauptmenü' });
     // What is still in use cannot be removed.
-    expect((await t.api.del(`/api/telephony/ivr/${flowId}`)).data.error).toContain('zugeordnet');
-    expect((await t.api.del(`/api/telephony/groups/${groupId}`)).data.error).toContain('Telefonmenü');
-    expect((await t.api.del(`/api/telephony/schedules/${scheduleId}`)).data.error).toContain('benutzt');
+    expect((await t.api.del(`/api/telephony/ivr/${flowId}`)).data.error).toContain('assigned');
+    expect((await t.api.del(`/api/telephony/groups/${groupId}`)).data.error).toContain('phone menu');
+    expect((await t.api.del(`/api/telephony/schedules/${scheduleId}`)).data.error).toContain('still used');
   });
 
   it('refuses a broken flow with a clear message', async () => {
@@ -212,8 +212,9 @@ describe('telephone menu on a phone number', () => {
     (b.flow.nodes[1] as any).options['5'] = 'weg';
     const r = await t.api.put(`/api/telephony/ivr/${flowId}`, b);
     expect(r.status).toBe(400);
-    expect(r.data.error).toContain('„Hauptmenü“, Taste 5: Das Ziel „weg“ gibt es nicht');
-    expect((await t.api.post('/api/telephony/ivr', { name: 'x', flow: { start: 'a', nodes: [{ id: 'a', type: 'forward', numbers: [], users: [] }] } })).data.error).toContain('mindestens eine Nummer');
+    expect(r.data.error).toContain('Hauptmenü');
+    expect(r.data.error).toContain('target “weg” does not exist');
+    expect((await t.api.post('/api/telephony/ivr', { name: 'x', flow: { start: 'a', nodes: [{ id: 'a', type: 'forward', numbers: [], users: [] }] } })).data.error).toContain('at least one number');
   });
 
   it('plays the menu in business hours, runs the dry run and reports the path', async () => {
@@ -271,12 +272,12 @@ describe('telephone menu on a phone number', () => {
     const late = await hook('voice', { CallSid: callSid(25), From: '+4917055555', To: TWILIO_NUMBER });
     expect(late.text).toContain('Wir sind gerade nicht da.');
     expect(late.text).toContain('<Record');
-    expect(callOf(callSid(25)).route_path).toContain('außerhalb der Öffnungszeiten');
+    expect(callOf(callSid(25)).route_path).toContain('Outside opening hours');
     pinClock('2026-12-25T09:00:00Z'); // 1. Weihnachtstag, a Friday
     const holiday = await hook('voice', { CallSid: callSid(26), From: '+4917066666', To: TWILIO_NUMBER });
     expect(holiday.text).toContain('Heute ist Feiertag.');
     expect(holiday.text.indexOf('Heute ist Feiertag.')).toBeLessThan(holiday.text.indexOf('<Record'));
-    expect(callOf(callSid(26)).route_path).toContain('Feiertag: 1. Weihnachtstag');
+    expect(callOf(callSid(26)).route_path).toContain('Holiday: Christmas Day');
     pinClock('2026-10-05T08:00:00Z');
   });
 
@@ -315,7 +316,7 @@ describe('ring groups and queues', () => {
     const dialUrl = `http://localhost/hooks/twilio/group-dial/${loc}?q=${second.id}`;
     // The second member does not answer either: the round is over, a queue holds the caller.
     const r = await post(dialUrl, { CallSid: callSid(31), DialCallStatus: 'busy' });
-    expect(r.text).toContain('Sie sind der nächste Anrufer');
+    expect(r.text).toContain('You are the next caller');
     expect(r.text).toContain(`<Play>http://localhost/hooks/twilio/audio/default-hold.wav</Play>`);
     expect(r.text).toContain(`<Redirect method="POST">http://localhost/hooks/twilio/group-wait/${loc}?q=${second.id}</Redirect>`);
     expect(q(callSid(31)).status).toBe('waiting');
@@ -332,7 +333,7 @@ describe('ring groups and queues', () => {
     await hook('voice', { CallSid: callSid(32), From: '+4917032222', To: TWILIO_NUMBER });
     const behind = q(callSid(32));
     const waiting = await hook('group-wait', { CallSid: callSid(32) }, `?q=${behind.id}`);
-    expect(waiting.text).toContain('Sie sind der 2. Anrufer');
+    expect(waiting.text).toContain('You are caller number 2');
     expect(waiting.text).not.toContain('<Dial');
     // The first caller is answered by Ben → pointer after Ben, wait time and outcome are kept.
     await post(`http://localhost/hooks/twilio/group-dial/${loc}?q=${second.id}`, { CallSid: callSid(31), DialCallStatus: 'busy' });

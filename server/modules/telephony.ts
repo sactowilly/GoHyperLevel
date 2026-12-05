@@ -31,12 +31,12 @@ import type { Tool } from './mcp.js';
 /**
  * Telephony over Twilio Voice: click-to-call (your phone rings first, then the contact is bridged),
  * inbound calls forwarded to your mobile during business hours, voicemail otherwise, and a call log
- * that shows up in Konversationen and the contact timeline. Missed calls, voicemails and finished
+ * that appears in Conversations and the contact timeline. Missed calls, voicemails and finished
  * calls fire workflow triggers (e.g. "missed call text-back" with the existing SMS action).
  */
 
 export const DEFAULT_GREETING =
-  'Hallo, Sie haben {{location.name}} erreicht. Gerade ist leider niemand erreichbar. Bitte hinterlassen Sie nach dem Signalton Ihren Namen und Ihre Nummer – wir rufen zurück.';
+  'Hello, you have reached {{location.name}}. No one is available right now. Please leave your name and phone number after the tone, and we will call you back.';
 
 export interface TelephonySettings {
   account_sid: string;
@@ -541,7 +541,7 @@ export const telephonyModule: Module = {
         trigger: { type: 'call.missed', config: {} },
         settings: { allow_reentry: true },
         steps: [
-          { type: 'send_sms', body: 'Hallo {{contact.first_name|}}, sorry, wir haben deinen Anruf gerade verpasst. Wir rufen so schnell wie möglich zurück – oder antworte einfach hier per SMS. {{location.name}}' },
+          { type: 'send_sms', body: 'Hi {{contact.first_name|}}, sorry we missed your call. We will call you back as soon as possible, or reply here by text. {{location.name}}' },
           { type: 'create_task', title: 'Rückruf: {{contact.name}} ({{contact.phone}})', due_in_days: 0 },
         ],
       },
@@ -624,7 +624,7 @@ export const telephonyModule: Module = {
       const j = await twilioApi(cfg, 'POST', '/Calls.json', [
         ['To', cfg.forward[0]],
         ['From', cfg.numbers[0]],
-        ['Twiml', hangup(`Hallo! Die Telefonie von ${loc.name} ist eingerichtet. Anrufe auf ${cfg.numbers[0].split('').join(' ')} kommen bei dir an.`)],
+        ['Twiml', hangup(`Hello! Phone service for ${loc.name} is set up. Calls to ${cfg.numbers[0].split('').join(' ')} will ring you.`)],
       ]);
       return { ok: true, sid: j.sid };
     });
@@ -892,7 +892,7 @@ export const telephonyModule: Module = {
         db.run('UPDATE calls SET transcription = ?, updated_at = ? WHERE id = ?', String(p.TranscriptionText).slice(0, 5000), now(), call.id);
         syncMessage(app, getCall(app, call.id));
       }
-      return hangup('Vielen Dank für Ihre Nachricht. Auf Wiederhören.');
+      return hangup('Thank you for your message. Goodbye.');
     });
 
     /** Call progress; the final status settles anything the other callbacks didn't. */

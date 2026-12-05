@@ -4,7 +4,7 @@ import { E164, say, twiml, xml } from './twilio.js';
 
 /**
  * Pure building blocks of ring groups and queues: the definition and its validation, who rings next for the
- * strategies "gleichzeitig", "der Reihe nach" and "Round Robin", what happens when nobody answers (hold, try again,
+ * strategies "simultaneous", "sequential", and "round robin", what happens when nobody answers (hold, try again,
  * overflow) and the numbers of the report. No database, no network – modules/telephony-queues.ts feeds it.
  */
 
@@ -12,16 +12,16 @@ export const STRATEGIES = ['simultaneous', 'sequential', 'round_robin'] as const
 export type Strategy = (typeof STRATEGIES)[number];
 export const STRATEGY_LABEL: Record<Strategy, string> = {
   simultaneous: "All at once",
-  sequential: 'Der Reihe nach (feste Reihenfolge)',
-  round_robin: 'Reihum (wer zuletzt dran war, kommt ans Ende)',
+  sequential: 'In order (fixed sequence)',
+  round_robin: 'Round robin (the last member to take a call moves to the end)',
 };
 export const OVERFLOWS = ['default', 'voicemail', 'number', 'group', 'ai', 'hangup'] as const;
 export type OverflowKind = (typeof OVERFLOWS)[number];
 export const OVERFLOW_LABEL: Record<OverflowKind, string> = {
-  default: 'Wie sonst (KI-Telefonagent oder Voicemail)',
-  voicemail: 'Voicemail mit eigener Ansage',
-  number: 'An eine Nummer weiterleiten',
-  group: 'An eine andere Ruf-Gruppe',
+  default: 'Default (AI phone agent or voicemail)',
+  voicemail: 'Voicemail with custom greeting',
+  number: 'Forward to a phone number',
+  group: 'Forward to another call group',
   ai: "AI phone agent",
   hangup: 'Auflegen',
 };
@@ -209,7 +209,7 @@ export function afterNoAnswer(g: Pick<GroupDef, 'kind' | 'max_wait' | 'strategy'
 /** Seconds a caller is held before the next round (a queue keeps trying often, so a free agent is found soon). */
 export const HOLD_SECONDS = 15;
 
-export const positionText = (n: number) => (n <= 1 ? 'Sie sind der nächste Anrufer. Bitte bleiben Sie in der Leitung.' : `Sie sind der ${n}. Anrufer in der Warteschlange. Bitte bleiben Sie in der Leitung.`);
+export const positionText = (n: number) => (n <= 1 ? 'You are the next caller. Please stay on the line.' : `You are caller number ${n} in the queue. Please stay on the line.`);
 
 /** TwiML of the hold segment: position (if wanted), the music once, then back to the next attempt. */
 export function holdTwiml(o: { position?: string; musicUrl: string; redirect: string }): string {

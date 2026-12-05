@@ -36,7 +36,7 @@ import type { RouteHandler } from './telephony-numbers.js';
 /**
  * Telephone menu (IVR): a visual flow of steps – greeting with keys, business-hours and holiday schedules, announcements,
  * forwarding to numbers and people, ring groups and queues, a voicemail per branch, the KI-Telefonagent – assigned to a phone
- * number (Nummern → Ziel). Every key press is one signed webhook: where the caller is lives in the URL (flow, step, attempt),
+ * number (Phone numbers → Destination). Every key press is one signed webhook: where the caller is lives in the URL (flow, step, attempt),
  * nothing is kept between requests, and the path through the menu is written onto the call ("Hauptmenü › 2 Support").
  */
 
@@ -59,7 +59,7 @@ interface Run {
   depth: number;
 }
 
-const DEFAULT_VOICEMAIL_GREETING = 'Bitte hinterlassen Sie nach dem Signalton Ihren Namen, Ihre Nummer und Ihr Anliegen – wir rufen zurück.';
+const DEFAULT_VOICEMAIL_GREETING = 'Please leave your name, phone number, and a message after the tone. We will call you back.';
 
 export const telephonyIvrModule: Module = {
   name: 'telephony-ivr',
@@ -222,7 +222,7 @@ export const telephonyIvrModule: Module = {
         case 'schedule': {
           const s = node.schedule_id ? schedules(r.loc.id)[node.schedule_id] : undefined;
           const state = s ? scheduleState(s, r.loc.timezone) : { state: isOpen(r.cfg.s.hours_mode, r.cfg.s.hours, r.loc.timezone) ? ('open' as const) : ('closed' as const), reason: '' };
-          note(r, node, `${node.label}: ${state.state === 'open' ? 'geöffnet' : state.reason || 'geschlossen'}`);
+          note(r, node, `${node.label}: ${state.state === 'open' ? 'Open' : state.reason || 'Closed'}`);
           return exec(r, state.state === 'open' ? node.open : state.state === 'holiday' ? node.holiday || node.closed : node.closed, hops + 1);
         }
         case 'forward':
@@ -317,7 +317,7 @@ export const telephonyIvrModule: Module = {
         note(run, m, `${d.key}${m.option_labels[d.key] ? ` ${m.option_labels[d.key]}` : ''}`);
         return twiml(exec(run, d.node));
       }
-      if (d.kind === 'repeat') return menuXml(run, m, d.attempt, d.reason === 'invalid' ? say('Diese Eingabe kenne ich nicht.') : '');
+      if (d.kind === 'repeat') return menuXml(run, m, d.attempt, d.reason === 'invalid' ? say('That entry was not recognized.') : '');
       note(run, m, d.reason === 'invalid' ? 'falsche Eingabe' : 'keine Eingabe');
       return d.node ? twiml(exec(run, d.node)) : kit().unanswered(loc, cfg, call);
     });
@@ -347,7 +347,7 @@ export const telephonyIvrModule: Module = {
         location_id: e.locationId,
         contact_id: call.contact_id ?? null,
         title: `Rückruf (Voicemail ${node.box}): ${who}`.slice(0, 200),
-        description: `Voicemail im Telefonmenü, Zweig „${node.box}“.\n${call.route_path ? `Weg: ${call.route_path}\n` : ''}${call.transcription || ''}`.slice(0, 4000),
+        description: `Phone menu voicemail, branch “${node.box}”.\n${call.route_path ? `Route: ${call.route_path}\n` : ''}${call.transcription || ''}`.slice(0, 4000),
         due_at: now(),
         assigned_to: node.assign_user,
         done: 0,

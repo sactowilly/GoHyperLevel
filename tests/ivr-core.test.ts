@@ -106,7 +106,7 @@ describe('schedules and holidays', () => {
   it('is open during the weekly hours in the sub-account timezone', () => {
     const s = week();
     expect(scheduleState(s, tz, at('2026-10-05T08:00:00Z')).state).toBe('open'); // Mo 10:00
-    expect(scheduleState(s, tz, at('2026-10-05T16:30:00Z'))).toMatchObject({ state: 'closed', reason: 'außerhalb der Öffnungszeiten' });
+    expect(scheduleState(s, tz, at('2026-10-05T16:30:00Z'))).toMatchObject({ state: 'closed', reason: 'Outside opening hours' });
     expect(scheduleState(s, tz, at('2026-10-10T09:00:00Z')).state).toBe('closed'); // Sa
   });
 
@@ -123,8 +123,8 @@ describe('schedules and holidays', () => {
   it('closes on the nationwide holidays and on the ones of the chosen state only', () => {
     const s = week();
     const neujahr = scheduleState(s, tz, at('2027-01-01T10:00:00Z')); // Fr
-    expect(neujahr).toMatchObject({ state: 'holiday', reason: 'Feiertag: Neujahr' });
-    expect(scheduleState(s, tz, at('2026-10-03T10:00:00Z'))).toMatchObject({ state: 'holiday', reason: 'Feiertag: Tag der Deutschen Einheit' });
+    expect(neujahr).toMatchObject({ state: 'holiday', reason: 'Holiday: New Year\'s Day' });
+    expect(scheduleState(s, tz, at('2026-10-03T10:00:00Z'))).toMatchObject({ state: 'holiday', reason: 'Holiday: German Unity Day' });
     // Fronleichnam 2026-06-04 (Thursday) is a holiday in Bayern, not in Berlin.
     expect(scheduleState({ ...s, german_holidays: { enabled: true, state: 'BY' } }, tz, at('2026-06-04T09:00:00Z')).state).toBe('holiday');
     expect(scheduleState({ ...s, german_holidays: { enabled: true, state: 'BE' } }, tz, at('2026-06-04T09:00:00Z')).state).toBe('open');
@@ -142,7 +142,7 @@ describe('schedules and holidays', () => {
       },
       week(),
     );
-    expect(scheduleState(s, tz, at('2026-10-05T08:00:00Z'))).toMatchObject({ state: 'holiday', reason: 'Feiertag: Betriebsausflug' });
+    expect(scheduleState(s, tz, at('2026-10-05T08:00:00Z'))).toMatchObject({ state: 'holiday', reason: 'Holiday: Betriebsausflug' });
     expect(scheduleState(s, tz, at('2026-12-24T09:00:00Z'))).toMatchObject({ state: 'open' }); // 10:00, special hours
     expect(scheduleState(s, tz, at('2026-12-24T12:00:00Z')).state).toBe('closed'); // 13:00, after the special hours
     expect(scheduleState(s, tz, at('2027-12-24T09:00:00Z')).state).toBe('open'); // every year
@@ -156,14 +156,14 @@ describe('schedules and holidays', () => {
     expect(easter(2027).toISOString().slice(0, 10)).toBe('2027-03-28');
     expect(easter(2038).toISOString().slice(0, 10)).toBe('2038-04-25');
     const h = germanHolidays(2026, 'BY');
-    expect(h.get('2026-04-03')).toBe('Karfreitag');
-    expect(h.get('2026-04-06')).toBe('Ostermontag');
-    expect(h.get('2026-05-14')).toBe('Christi Himmelfahrt');
-    expect(h.get('2026-05-25')).toBe('Pfingstmontag');
-    expect(h.get('2026-06-04')).toBe('Fronleichnam');
-    expect(h.get('2026-01-06')).toBe('Heilige Drei Könige');
-    expect(h.get('2026-11-01')).toBe('Allerheiligen');
-    expect(germanHolidays(2026, 'SN').get('2026-11-18')).toBe('Buß- und Bettag');
+    expect(h.get('2026-04-03')).toBe('Good Friday');
+    expect(h.get('2026-04-06')).toBe('Easter Monday');
+    expect(h.get('2026-05-14')).toBe('Ascension Day');
+    expect(h.get('2026-05-25')).toBe('Whit Monday');
+    expect(h.get('2026-06-04')).toBe('Corpus Christi');
+    expect(h.get('2026-01-06')).toBe('Epiphany');
+    expect(h.get('2026-11-01')).toBe("All Saints' Day");
+    expect(germanHolidays(2026, 'SN').get('2026-11-18')).toBe('Repentance and Prayer Day');
     expect(germanHolidays(2026, '').size).toBe(9);
     expect(germanHolidays(2026, 'NW').has('2026-06-04')).toBe(true);
     expect(germanHolidays(2026, 'HH').has('2026-06-04')).toBe(false);

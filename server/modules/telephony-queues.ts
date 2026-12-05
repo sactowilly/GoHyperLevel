@@ -150,7 +150,7 @@ export const telephonyQueuesModule: Module = {
       switch (o.kind) {
         case 'voicemail': {
           finish(q, 'voicemail');
-          return kit().voicemail(loc, cfg, callRow(call.id), { greeting: o.say || 'Leider ist gerade niemand erreichbar. Bitte hinterlassen Sie nach dem Signalton eine Nachricht – wir rufen zurück.', box: o.box || g.name, record: true });
+          return kit().voicemail(loc, cfg, callRow(call.id), { greeting: o.say || 'No one is available right now. Please leave a message after the tone, and we will call you back.', box: o.box || g.name, record: true });
         }
         case 'number': {
           finish(q, 'overflow');
@@ -168,7 +168,7 @@ export const telephonyQueuesModule: Module = {
         }
         case 'hangup':
           finish(q, 'overflow');
-          return hangup(o.say || 'Leider ist gerade niemand erreichbar. Bitte rufen Sie später noch einmal an.');
+          return hangup(o.say || 'No one is available right now. Please call back later.');
         default:
           finish(q, 'overflow');
           return unanswered();
