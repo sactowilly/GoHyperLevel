@@ -14,7 +14,7 @@ import { assign, describeTarget, preview, readPath, requireText, resolve, rowsOf
  * anything: results go to run variables (`{{var.name}}`) or contact fields.
  */
 
-const TARGET: FieldDef = { key: 'save_to', label: 'Ergebnis speichern in', type: 'target', default: 'var.result', help: 'Variable (z. B. var.summe → {{var.summe}} in späteren Schritten) oder ein Kontaktfeld.' };
+const TARGET: FieldDef = { key: 'save_to', label: 'Save result to', type: 'target', default: 'var.result', help: 'A variable (for example, var.total → {{var.total}} in later steps) or a contact field.' };
 const opts = (o: Record<string, string>): [string, string][] => Object.entries(o);
 
 function fail(e: unknown): never {
@@ -53,8 +53,8 @@ export function dataActions(app: App): ActionDef[] {
       label: "Set variables",
       category: 'data',
       icon: 'braces',
-      summary: 'Merkt sich Werte für den Rest dieses Durchlaufs ({{var.name}}).',
-      doc: 'Variablen gelten nur für diesen Durchlauf des Kontakts und bleiben über Wartezeiten erhalten. Der Wert darf Platzhalter enthalten (z. B. {{contact.custom.budget}}). Mit „Zahl“ oder „Liste/JSON“ wird der Wert umgewandelt. Spätere Schritte lesen die Variable als {{var.name}}, Bedingungen als Feld „var.name“.',
+      summary: 'Stores values for the rest of this contact run ({{var.name}}).',
+      doc: 'Variables are available only during this contact run and persist through waits. Values may contain placeholders (for example, {{contact.custom.budget}}). Choose Number or List/JSON to convert a value. Later steps can read it as {{var.name}} or use var.name in conditions.',
       keywords: 'variable merken speichern',
       pure: true,
       fields: [
@@ -105,15 +105,15 @@ export function dataActions(app: App): ActionDef[] {
       label: "Format text",
       category: 'data',
       icon: 'text',
-      summary: 'Groß/klein, ersetzen, teilen, extrahieren, kürzen, Telefonnummer vereinheitlichen …',
-      doc: 'Wendet eine Text-Aktion auf einen Wert an und speichert das Ergebnis. „Teilen“ liefert eine Liste (oder – mit Position im zweiten Feld – ein Stück). „Extrahieren“ nimmt einen regulären Ausdruck (Gruppe 1, wenn vorhanden); gefährliche Muster mit verschachtelten Wiederholungen werden abgelehnt. Beispiel: Eingabe {{contact.phone}}, Aktion „Telefonnummer vereinheitlichen“ → +49…',
+      summary: 'Change case, replace, split, extract, truncate, normalize phone numbers, and more.',
+      doc: 'Applies a text operation to a value and saves the result. Split returns a list (or one item when the second field gives an index). Extract uses a regular expression and returns capture group 1 when present; unsafe patterns with nested repetition are rejected. Example: input {{contact.phone}}, operation Normalize phone number → +1…',
       keywords: 'formatter upper lower trim replace split extract regex',
       pure: true,
       fields: [
         { key: 'op', label: "Action", type: 'select', options: opts(TEXT_OPS), default: 'trim', required: true },
         { key: 'input', label: 'Text', type: 'text', default: '{{contact.first_name}}', help: 'Platzhalter erlaubt.' },
-        { key: 'arg1', label: 'Wert 1', type: 'text', help: 'Je nach Aktion: Suchtext, Muster, Trenner, Anzahl, Länge, Text zum Anfügen …', showIf: { field: 'op', in: ['replace', 'regex_replace', 'split', 'extract', 'substring', 'left', 'right', 'truncate', 'pad_left', 'pad_right', 'prepend', 'append', 'default', 'phone', 'repeat'] } },
-        { key: 'arg2', label: 'Wert 2', type: 'text', help: 'Ersetzen durch / Position (split) / Gruppe (extract) / Länge (substring) / Füllzeichen / Endung', showIf: { field: 'op', in: ['replace', 'regex_replace', 'split', 'extract', 'substring', 'truncate', 'pad_left', 'pad_right'] } },
+        { key: 'arg1', label: 'Value 1', type: 'text', help: 'Depends on the operation: search text, pattern, separator, count, length, text to append, and more.', showIf: { field: 'op', in: ['replace', 'regex_replace', 'split', 'extract', 'substring', 'left', 'right', 'truncate', 'pad_left', 'pad_right', 'prepend', 'append', 'default', 'phone', 'repeat'] } },
+        { key: 'arg2', label: 'Value 2', type: 'text', help: 'Replacement / index (split) / group (extract) / length (substring) / padding character / suffix', showIf: { field: 'op', in: ['replace', 'regex_replace', 'split', 'extract', 'substring', 'truncate', 'pad_left', 'pad_right'] } },
         TARGET,
       ],
       sample: { op: 'phone', input: '{{contact.phone}}', save_to: 'phone' },
@@ -138,19 +138,19 @@ export function dataActions(app: App): ActionDef[] {
       label: "Format number",
       category: 'data',
       icon: 'hash',
-      summary: 'Runden, 1.234,56 schreiben, als Währung oder Prozent, Text in Zahl umwandeln.',
-      doc: 'Liest Zahlen auch im deutschen Format („1.234,56“) und gibt sie formatiert zurück. „Als Währung“ gibt z. B. „1.234,56 €“ aus (Währung wählbar). Kaufmännisches Runden, Auf-/Abrunden mit Nachkommastellen.',
+      summary: 'Round, format as currency or percent, and convert text to a number.',
+      doc: 'Reads numbers in common formats such as 1,234.56 and returns a formatted value. Currency formatting uses the selected currency. Supports standard, floor, and ceiling rounding with configurable decimal places.',
       keywords: 'rundung währung euro currency round prozent',
       pure: true,
       fields: [
         { key: 'op', label: "Action", type: 'select', options: opts(NUMBER_OPS), default: 'round', required: true },
         { key: 'input', label: "Number", type: 'text', default: '{{contact.custom.betrag}}' },
-        { key: 'digits', label: 'Nachkommastellen', type: 'number', default: 2, showIf: { field: 'op', in: ['round', 'floor', 'ceil', 'format', 'percent', 'fixed'] } },
-        { key: 'locale', label: 'Schreibweise', type: 'select', options: [['de-DE', '1.234,56 (Deutsch)'], ['en-US', '1,234.56 (US)'], ['de-CH', '1’234.56 (Schweiz)'], ['fr-FR', '1 234,56 (Französisch)']], default: 'de-DE', showIf: { field: 'op', in: ['format', 'currency', 'percent'] } },
+        { key: 'digits', label: 'Decimal places', type: 'number', default: 2, showIf: { field: 'op', in: ['round', 'floor', 'ceil', 'format', 'percent', 'fixed'] } },
+        { key: 'locale', label: 'Number format', type: 'select', options: [['en-US', '1,234.56 (United States)'], ['en-GB', '1,234.56 (United Kingdom)'], ['de-CH', '1’234.56 (Switzerland)'], ['fr-FR', '1 234,56 (France)']], default: 'en-US', showIf: { field: 'op', in: ['format', 'currency', 'percent'] } },
         { key: 'currency', label: "Currency", type: 'text', default: 'EUR', placeholder: 'EUR', showIf: { field: 'op', in: ['currency'] } },
         { key: 'min', label: 'Minimum', type: 'number', showIf: { field: 'op', in: ['clamp'] } },
         { key: 'max', label: 'Maximum', type: 'number', showIf: { field: 'op', in: ['clamp'] } },
-        { key: 'width', label: 'Stellen', type: 'number', default: 3, showIf: { field: 'op', in: ['pad'] } },
+        { key: 'width', label: 'Width', type: 'number', default: 3, showIf: { field: 'op', in: ['pad'] } },
         TARGET,
       ],
       sample: { op: 'currency', input: '{{contact.custom.betrag}}', currency: 'EUR', save_to: 'var.betrag_text' },

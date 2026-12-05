@@ -14,8 +14,8 @@ import { AGENTIC_CSS, academySection, designsSection, jarvisSection, ossSection,
 import { LOGOS_CSS, logosHtml } from './landing-logos.js';
 
 /**
- * Launch landing page (PGHL_LANDING=1), the HTML: `/` (English), `/de`, `/vergleich` and `/vergleich/highlevel` (each also
- * under /de). Server-rendered, no cookies, nothing from third parties; one small inline script (allowed by its hash) makes the
+ * Launch landing page (PGHL_LANDING=1), the HTML: `/`, `/vergleich` and `/vergleich/highlevel`. Server-rendered, no cookies,
+ * nothing from third parties; one small inline script (allowed by its hash) makes the
  * calculator live and the copy button work – without it everything still works (the calculator is a GET form whose URL
  * carries the result). Pure: the module passes everything in.
  * Cloud waitlist mode (`LandingData.waitlist`): self-hosting is the main call to action, the cloud plans are marked as planned, every
@@ -61,7 +61,7 @@ export interface LandingData {
 /** The waitlist form in the look of this page. */
 const WL_CLASSES: WlClasses = { form: 'wlf', row: 'wlf-row', label: 'wlf-l', input: 'wlf-in', check: 'wlf-chk', button: 'btn primary wlf-btn', note: 'wlf-note', ok: 'wlf-ok', err: 'wlf-err', hp: 'wlf-hp' };
 
-/** English is the primary page (X, Reddit, HN link to `/`), German lives under /de. */
+/** Legacy German URLs are redirected to their English equivalents by the route module. */
 const LANG_PREFIX: Record<Lang, string> = { en: '', de: '/de' };
 export const pagePath = (kind: PageKind, lang: Lang) => `${LANG_PREFIX[lang]}${kind === 'home' ? '' : kind === 'compare' ? '/vergleich' : '/vergleich/highlevel'}` || '/';
 
@@ -150,7 +150,7 @@ a:focus-visible,button:focus-visible,summary:focus-visible,input:focus-visible,s
 .rot{display:inline-block;height:1.22em;overflow:hidden;vertical-align:top;color:var(--accent)}
 .rot-in{display:flex;flex-direction:column;animation:rot calc(var(--n) * 2.2s) cubic-bezier(.7,0,.2,1) infinite}
 .rot-in b{font-weight:inherit;height:1.22em;line-height:1.22em;white-space:nowrap;background:linear-gradient(92deg,#ffe3ad,#ffb547 55%,#f59e0b);-webkit-background-clip:text;background-clip:text;color:transparent}
-${rotFrames(COPY.de.hero.rotate.length)}
+${rotFrames(COPY.en.hero.rotate.length)}
 @media (prefers-reduced-motion:reduce){.rot-in{animation:none}}
 .hero h1 .tail{display:block;max-width:30ch;margin-top:.45em;font-size:clamp(21px,2.5vw,31px);line-height:1.2;font-weight:500;letter-spacing:-.012em;color:#dfe3ec}
 /* a slow aurora behind the hero */
@@ -651,7 +651,7 @@ ${mixFields}
 </div>
 </form>
 <script type="application/json" id="calc-data">${JSON.stringify(data).replace(/</g, '\\u003c')}</script>
-<p class="calcfoot">${h(mode === 'mix' || mix.length ? `${c.calc.mixFoot(dateText(c, d.matrix?.as_of ?? HL_AS_OF), String(EUR_USD).replace('.', c.lang === 'de' ? ',' : '.'))} ` : '')}${h(c.calc.foot(dateText(c, HL_AS_OF), String(EUR_USD).replace('.', c.lang === 'de' ? ',' : '.')))}</p>
+<p class="calcfoot">${h(mode === 'mix' || mix.length ? `${c.calc.mixFoot(dateText(c, d.matrix?.as_of ?? HL_AS_OF), String(EUR_USD))} ` : '')}${h(c.calc.foot(dateText(c, HL_AS_OF), String(EUR_USD)))}</p>
 </div></section>`;
 }
 
@@ -781,7 +781,7 @@ function apps(x: Ctx): string {
   const { d, c } = x;
   const a = c.apps.android;
   const i = c.apps.ios;
-  const mb = d.apk ? (d.apk.size / 1024 / 1024).toFixed(1).replace('.', c.lang === 'de' ? ',' : '.') : '';
+  const mb = d.apk ? (d.apk.size / 1024 / 1024).toFixed(1) : '';
   const android = d.apk
     ? `<a class="dl" href="/downloads/hyperlevel.apk" download><img class="appic" src="/icon.svg" alt="" width="44" height="44"><span><b>${h(a.button)}</b><small>${ICON.android}${h(a.sub(d.apk.version, mb))}</small></span></a><p class="sha"><span class="muted">${h(a.sha)}:</span> ${h(d.apk.sha256)}</p>`
     : `<span class="dl off" role="note"><img class="appic" src="/icon.svg" alt="" width="44" height="44"><span><b>${h(a.title)}</b><small>${ICON.android}${h(a.subNone)}</small></span></span><p class="muted" style="margin:0">${h(a.none)}</p>`;
@@ -858,7 +858,7 @@ export function renderLanding(d: LandingData, mixAvailable: MixTool[] = mixTools
   const path = pagePath(d.kind, d.lang);
   const darkTop = (inner: string) => `<div class="dark"><div class="wrap">${header(x)}${inner}</div></div>`;
   const tail = `${footer(x)}\n<script>${SCRIPT}</script>\n</body>\n</html>`;
-  const skip = `<a class="skip" href="#inhalt">${d.lang === 'de' ? 'Zum Inhalt springen' : 'Skip to content'}</a>`;
+  const skip = '<a class="skip" href="#inhalt">Skip to content</a>';
   if (d.kind === 'compare') {
     return `${head(x, { title: c.matrix.pageTitle, description: c.matrix.pageLead, path, extraCss: matrixCss(d.matrix) })}
 <body>${skip}${darkTop(`<div style="padding:30px 0 44px"><p class="kicker">${h(c.hero.eyebrow)}</p><h1 style="font-size:clamp(34px,5.4vw,64px);max-width:22ch">${h(c.matrix.pageTitle)}</h1><p class="sub">${h(c.matrix.pageLead)}</p><p>${starLink(x)}</p></div>`)}

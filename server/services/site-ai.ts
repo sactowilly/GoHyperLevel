@@ -56,7 +56,7 @@ export function cleanBrief(b: any): Brief {
     audience: clipText(b?.audience, LIMITS.audience),
     tone: pick(b?.tone, TONES, 'freundlich'),
     address: b?.address === 'sie' ? 'sie' : 'du',
-    language: pick(b?.language, LANGS, 'de'),
+    language: 'en',
     page_type,
     goal: pick(b?.goal, GOALS, page_type === 'website' ? 'info' : 'leads'),
     pages: (Array.isArray(b?.pages) ? b.pages : typeof b?.pages === 'string' ? b.pages.split(/[,\n]/) : []).map((x: unknown) => clipText(x, 60)).filter(Boolean).slice(0, 8),
@@ -64,9 +64,9 @@ export function cleanBrief(b: any): Brief {
     style: typeof b?.style === 'string' && styleOf(b.style) ? b.style : undefined,
   };
 }
-export const briefProblem = (b: Brief) => (b.business.length + b.offer.length + b.extra.length < 12 ? 'Bitte beschreibe kurz dein Unternehmen und dein Angebot (oder schreibe, was die Seite tun soll).' : null);
+export const briefProblem = (b: Brief) => (b.business.length + b.offer.length + b.extra.length < 12 ? 'Briefly describe your business and offer, or explain what the page should do.' : null);
 
-const LANG_RULE: Record<Lang, string> = { de: 'Alle Texte auf Deutsch.', en: 'All page texts in English (British spelling is fine).' };
+const LANG_RULE: Record<Lang, string> = { de: 'Write all page text in English.', en: 'Write all page text in English.' };
 const ADDRESS_RULE = { du: 'Sprich Besucher mit „du“ an (klein geschrieben).', sie: 'Sprich Besucher mit „Sie“ an.' };
 const TYPE_RULE: Record<PageType, string> = {
   landing: 'Eine Landingpage: eine Seite (optional eine Danke-Seite „danke“) mit genau einem Ziel.',

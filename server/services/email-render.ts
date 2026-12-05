@@ -197,7 +197,7 @@ export function blockDefaults(type: BlockType): { props: Record<string, any>; st
       return { props: { html: "<p style=\"margin:0\">Your own HTML</p>" }, style };
     case 'footer':
       return {
-        props: { company: '{{location.name}}', address: '{{location.address}}', text: "You are receiving this email because you signed up with us.", unsubscribeLabel: 'Abmelden' },
+        props: { company: '{{location.name}}', address: '{{location.address}}', text: "You are receiving this email because you signed up with us.", unsubscribeLabel: 'Unsubscribe', preferencesLabel: 'Preferences' },
         style: { ...style, align: 'center', color: '#6b7280', fontSize: 12, paddingY: 20 },
       };
   }
@@ -277,7 +277,7 @@ function cleanProps(type: BlockType, p: any): Record<string, any> {
     case 'html':
       return { html: text(p.html, 50_000) };
     case 'footer':
-      return { company: text(p.company, 300), address: text(p.address, 500), text: text(p.text, 1000), unsubscribeLabel: text(p.unsubscribeLabel, 80) || 'Abmelden', ...(text(p.preferencesLabel, 80).trim() ? { preferencesLabel: text(p.preferencesLabel, 80).trim() } : {}) };
+      return { company: text(p.company, 300), address: text(p.address, 500), text: text(p.text, 1000), unsubscribeLabel: text(p.unsubscribeLabel, 80) || 'Unsubscribe', ...(text(p.preferencesLabel, 80).trim() ? { preferencesLabel: text(p.preferencesLabel, 80).trim() } : {}) };
   }
 }
 
@@ -603,7 +603,7 @@ function renderBlock(b: Block, ctx: Ctx, inner: number): string {
       const cls = ctx.dark && !st.background ? ' class="pg-muted"' : '';
       const lines = [p.company && `<strong>${escapeHtml(p.company)}</strong>`, p.address && escapeHtml(p.address).replace(/\n/g, '<br>'), p.text && inline(p.text, fc)].filter(Boolean);
       const prefs = p.preferencesLabel ? `<a href="${PREFERENCES_TOKEN}" target="_blank" style="color:${fc};text-decoration:underline;">${escapeHtml(p.preferencesLabel)}</a> · ` : '';
-      const unsub = `${prefs}<a href="${UNSUBSCRIBE_TOKEN}" target="_blank" style="color:${fc};text-decoration:underline;">${escapeHtml(p.unsubscribeLabel || 'Abmelden')}</a>`;
+      const unsub = `${prefs}<a href="${UNSUBSCRIBE_TOKEN}" target="_blank" style="color:${fc};text-decoration:underline;">${escapeHtml(p.unsubscribeLabel || 'Unsubscribe')}</a>`;
       return td(
         [...lines, unsub].map((l, i, all) => `<p style="margin:0 0 ${i === all.length - 1 ? 0 : 6}px;">${l}</p>`).join(''),
         `${font}font-size:${st.fontSize ?? 12}px;line-height:1.5;color:${fc};`,
@@ -682,7 +682,7 @@ export function renderEmailHtml(input: EmailDesign, opts: RenderOptions = {}): s
     ? `<div style="display:none;max-height:0;max-width:0;overflow:hidden;mso-hide:all;font-size:1px;line-height:1px;color:${s.background};opacity:0;">${escapeHtml(s.preheader)}${'&#847;&zwnj;&nbsp;'.repeat(60)}</div>`
     : '';
   const html = `<!doctype html>
-<html lang="de" xmlns="http://www.w3.org/1999/xhtml" xmlns:v="urn:schemas-microsoft-com:vml" xmlns:o="urn:schemas-microsoft-com:office:office">
+<html lang="en" xmlns="http://www.w3.org/1999/xhtml" xmlns:v="urn:schemas-microsoft-com:vml" xmlns:o="urn:schemas-microsoft-com:office:office">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -754,7 +754,7 @@ function blockText(b: Block): string {
     case 'html':
       return htmlToText(cleanHtmlBlock(p.html));
     case 'footer':
-      return ['--', p.company, p.address, p.text && inlinePlain(p.text), p.preferencesLabel && `${p.preferencesLabel}: ${PREFERENCES_TOKEN}`, `${p.unsubscribeLabel || 'Abmelden'}: ${UNSUBSCRIBE_TOKEN}`].filter(Boolean).join('\n');
+      return ['--', p.company, p.address, p.text && inlinePlain(p.text), p.preferencesLabel && `${p.preferencesLabel}: ${PREFERENCES_TOKEN}`, `${p.unsubscribeLabel || 'Unsubscribe'}: ${UNSUBSCRIBE_TOKEN}`].filter(Boolean).join('\n');
   }
 }
 

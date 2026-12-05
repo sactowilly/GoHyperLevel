@@ -30,7 +30,6 @@ export default {
   'Verbinde deinen Claude-, OpenAI- oder OpenRouter-Key': 'Connect your Claude, OpenAI or OpenRouter key',
   'Das AI Studio arbeitet mit deinem eigenen KI-Anbieter: Du zahlst direkt dort, die Kosten jeder Anfrage siehst du hier.': 'AI Studio works with your own AI provider: you pay them directly and see the cost of every request here.',
   'Zu den KI-Anbietern': 'Go to AI providers',
-  Landingpage: 'Landing page',
 
 
   'Neu veröffentlicht': 'Republished',

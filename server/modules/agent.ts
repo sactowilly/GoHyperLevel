@@ -18,11 +18,11 @@ import { PURPOSES } from './ai-assistant.js';
 /**
  * HyperLevel Agent (core): model connections per agency with per-sub-account override, the chat with
  * streaming (SSE), confirmations, conversation history per user, uploads, the agent's notes, usage
- * against the KI-Assistent's monthly limit, and `app.services.agent` – the one entry point the other
+ * against the AI assistant's monthly limit, and `app.services.agent` – the one entry point the other
  * agent modules use (custom agents, automations, MCP, mobile, GPT actions, bridge).
  *
  * Every tool call runs in-process as the calling user (routes, guards, member areas, SaaS plan,
- * audit log as "KI-Agent (im Auftrag von …)", via "agent"); see services/agent-runtime.ts and
+ * audit log as "AI agent (on behalf of …)", via "agent"); see services/agent-runtime.ts and
  * services/agent-safety.ts for the loop and the rules. Test hook: `app.services.agentFetch`.
  */
 
@@ -84,7 +84,7 @@ export const DEFAULT_AGENT: Omit<AgentConfig, 'mode'> = {
   id: null,
   name: 'HyperLevel Agent',
   emoji: '✨',
-  description: 'Allround-Assistent für das ganze CRM: findet, fasst zusammen, legt an und erledigt Aufgaben im Auftrag des Nutzers.',
+  description: 'General assistant for the entire CRM: finds information, summarizes it, and creates or completes tasks for the user.',
   instructions: '',
   confirmSensitive: true,
   tools: null,
@@ -93,7 +93,7 @@ export const DEFAULT_AGENT: Omit<AgentConfig, 'mode'> = {
   maxSteps: 12,
   memory: true,
 };
-export const DEFAULT_STARTERS = ['Was ist heute wichtig?', 'Fasse die ungelesenen Nachrichten zusammen', 'Welche Deals stehen kurz vor dem Abschluss?', 'Lege eine Aufgabe für morgen an'];
+export const DEFAULT_STARTERS = ['What matters today?', 'Summarize unread messages', 'Which deals are close to closing?', 'Create a task for tomorrow'];
 
 /** A user as stored (for automations that act on behalf of the agent's owner). */
 export function userFromRow(row: any): User {
@@ -127,7 +127,7 @@ export function backgroundCtx(user: User, locationId: string): Ctx {
 /** The context tools run under: same user and rights, shown in the audit log as the agent. */
 function agentCtx(base: Ctx | undefined, user: User, locationId: string): Ctx {
   const b = base ?? backgroundCtx(user, locationId);
-  return { ...b, user: { ...user, name: `KI-Agent (im Auftrag von ${user.name})`.slice(0, 200) }, via: 'agent' as Ctx['via'], viaApiKey: false, scope: undefined, locationId, skipAfterWrite: false };
+  return { ...b, user: { ...user, name: `AI agent (on behalf of ${user.name})`.slice(0, 200) }, via: 'agent' as Ctx['via'], viaApiKey: false, scope: undefined, locationId, skipAfterWrite: false };
 }
 
 /** Server-sent events as a streamed response; the run goes on if the browser goes away. */
@@ -325,11 +325,11 @@ export const agentModule: Module = {
     const textPreview = (data: Buffer) => {
       const t = data.toString('utf8');
       const lines = t.split(/\r?\n/);
-      return `${lines.slice(0, 30).join('\n').slice(0, 4000)}${lines.length > 30 ? `\n… (${lines.length} Zeilen insgesamt)` : ''}`;
+      return `${lines.slice(0, 30).join('\n').slice(0, 4000)}${lines.length > 30 ? `\n… (${lines.length} lines total)` : ''}`;
     };
     router.post('/api/agent/files', 'location', (ctx) => {
       const u = ctx.user;
-      if (!u) throw new HttpError(403, 'Nur mit Anmeldung');
+      if (!u) throw new HttpError(403, 'Sign in to continue');
       const name = str(ctx.body?.name, "File name", { required: true, max: 200 }).replace(/[\\/]/g, '_');
       let mime = str(ctx.body?.mime, "Type", { max: 100 }).toLowerCase();
       if (!mime || mime === 'application/octet-stream') mime = /\.csv$/i.test(name) ? 'text/csv' : /\.(md|txt)$/i.test(name) ? 'text/plain' : /\.json$/i.test(name) ? 'application/json' : mime;
@@ -397,7 +397,7 @@ export const agentModule: Module = {
       if (!aw) return;
       for (let i = aw.index; i < aw.calls.length; i++) {
         const c = aw.calls[i];
-        aw.results.push({ type: 'tool_result', id: c.id, name: c.name, content: 'Nicht ausgeführt – der Nutzer hat stattdessen eine neue Nachricht geschrieben.', isError: true, meta: { status: 'rejected' } });
+        aw.results.push({ type: 'tool_result', id: c.id, name: c.name, content: 'Not run because the user sent a new message instead.', isError: true, meta: { status: 'rejected' } });
       }
       history.push({ role: 'user', content: aw.results });
       state.awaiting = null;
@@ -443,8 +443,8 @@ export const agentModule: Module = {
       const contextNote = [
         `[Kontext – nur zur Orientierung: ${formatInTz(new Date(), tz, { weekday: 'long', day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' })} (${tz})`,
         ui?.label || ui?.route ? `; Seite: ${ui.label || ui.route}${ui.label && ui.route?.includes('/') ? ` (${ui.route})` : ''}` : '',
-        ui?.from ? `; geöffnet von: ${ui.from}` : '',
-        ui?.entity ? `; ausgewählt: ${ui.entity.type} „${String(ui.entity.label ?? '').slice(0, 80)}“ (ID ${ui.entity.id})` : '',
+        ui?.from ? `; opened from: ${ui.from}` : '',
+        ui?.entity ? `; selected: ${ui.entity.type} “${String(ui.entity.label ?? '').slice(0, 80)}” (ID ${ui.entity.id})` : '',
         ']',
       ].join('');
       const purpose = o.automatic ? 'agent_auto' : 'agent';
@@ -767,7 +767,7 @@ export const agentModule: Module = {
     });
     router.post('/api/agent/confirm', 'location', (ctx) => {
       const u = ctx.user;
-      if (!u) throw new HttpError(403, 'Nur mit Anmeldung');
+      if (!u) throw new HttpError(403, 'Sign in to continue');
       const b = ctx.body ?? {};
       const pendingId = str(b.pending_id, "Confirmation", { required: true });
       // Fail fast (JSON error) before the stream starts.
@@ -842,7 +842,7 @@ export const agentModule: Module = {
     });
     router.post('/api/agent/approvals/:id', 'location', async (ctx) => {
       const u = ctx.user;
-      if (!u) throw new HttpError(403, 'Nur mit Anmeldung');
+      if (!u) throw new HttpError(403, 'Sign in to continue');
       const row = db.get(`SELECT * FROM agent_pending WHERE id = ? AND location_id = ? AND kind = 'deferred'`, ctx.params.id, ctx.locationId);
       if (!row || (u.role !== 'admin' && row.user_id !== u.id)) throw notFound("Approval not found");
       if (row.status !== 'pending' || row.expires_at < now()) throw new HttpError(409, "Already decided or expired.");
@@ -899,7 +899,7 @@ export const agentModule: Module = {
         total: { calls: all.calls, cost_usd: all.cost / 1e6, tokens: all.tokens },
         limit_usd: s.monthly_limit_usd,
         token_limit: s.monthly_token_limit,
-        by_agent: byAgent.map((a) => ({ agent_id: a.agent_id, name: a.agent_id ? (app.services.agentDefs?.name?.(a.agent_id) ?? 'Gelöschter Agent') : DEFAULT_AGENT.name, runs: a.runs, cost_usd: (a.cost ?? 0) / 1e6, tokens: a.tokens ?? 0 })),
+        by_agent: byAgent.map((a) => ({ agent_id: a.agent_id, name: a.agent_id ? (app.services.agentDefs?.name?.(a.agent_id) ?? 'Deleted agent') : DEFAULT_AGENT.name, runs: a.runs, cost_usd: (a.cost ?? 0) / 1e6, tokens: a.tokens ?? 0 })),
         by_user: byUser.map((a) => ({ user_id: a.user_id, name: a.name ?? '–', runs: a.runs, cost_usd: (a.cost ?? 0) / 1e6 })),
         recent: recent.map((r) => ({ ...r, cost_usd: r.cost_micros / 1e6, agent: r.agent_id ? (app.services.agentDefs?.name?.(r.agent_id) ?? '–') : DEFAULT_AGENT.name })),
       };

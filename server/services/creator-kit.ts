@@ -17,13 +17,13 @@ export const money = (cents: number, currency = 'EUR') => centsToMoney(cents, St
 
 export const clip = (v: unknown, max: number) => String(v ?? '').trim().slice(0, max);
 
-/** Formats an ISO timestamp as a German date in the sub-account's zone. */
+/** Formats an ISO timestamp as an English date in the sub-account's time zone. */
 export function deDate(iso: string | number | Date | null | undefined, tz = 'Europe/Berlin'): string {
   if (iso === null || iso === undefined || iso === '') return '';
   const d = iso instanceof Date ? iso : new Date(typeof iso === 'number' ? iso : iso);
   if (Number.isNaN(d.getTime())) return '';
   try {
-    return new Intl.DateTimeFormat('de-DE', { day: '2-digit', month: '2-digit', year: 'numeric', timeZone: tz }).format(d);
+    return new Intl.DateTimeFormat('en-US', { day: '2-digit', month: '2-digit', year: 'numeric', timeZone: tz }).format(d);
   } catch {
     return d.toISOString().slice(0, 10);
   }

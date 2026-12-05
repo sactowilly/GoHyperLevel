@@ -7,17 +7,17 @@ import { escapeHtml as h } from '../core/template.js';
  */
 
 export const CATEGORIES: Record<string, string> = {
-  phishing: 'Phishing / Abgreifen von Zugangsdaten',
-  spam: 'Spam / unerwünschte Werbung',
-  malware: 'Schadsoftware',
-  fraud: 'Betrug / Fake-Shop',
-  ip: 'Urheber- oder Markenrecht',
-  privacy: 'Persönlichkeitsrecht / Datenschutz',
-  hate: 'Hassrede / strafbare Inhalte',
-  csam: 'Darstellung von Kindesmissbrauch',
+  phishing: 'Phishing / credential theft',
+  spam: 'Spam / unsolicited advertising',
+  malware: 'Malware',
+  fraud: 'Fraud / fake store',
+  ip: 'Copyright or trademark infringement',
+  privacy: 'Personality rights / privacy',
+  hate: 'Hate speech / illegal content',
+  csam: 'Child sexual abuse material',
   other: "Other",
 };
-export const REPORT_STATUS: Record<string, string> = { new: "New", in_review: "In review", actioned: "Actioned", rejected: 'Abgelehnt' };
+export const REPORT_STATUS: Record<string, string> = { new: 'New', in_review: 'In review', actioned: 'Actioned', rejected: 'Rejected' };
 
 export interface ReportInput {
   category: string;
@@ -50,19 +50,19 @@ export function cleanReport(b: Record<string, unknown>): { values: ReportInput; 
     .slice(0, 20);
   const values: ReportInput = { category: s('category', 20), urls, explanation: s('explanation', 5000), name: s('name', 120), email: s('email', 200).toLowerCase(), good_faith: !!b.good_faith };
   const error = !CATEGORIES[values.category]
-    ? 'Bitte eine Art des Verstoßes wählen.'
+    ? 'Please choose a report category.'
     : !urls.length
-      ? 'Bitte die genaue Adresse (URL) des Inhalts angeben.'
+      ? 'Please enter the exact URL of the content.'
       : urls.some((u) => !validUrl(u))
-        ? 'Mindestens eine Adresse ist keine gültige URL.'
+        ? 'At least one address is not a valid URL.'
         : values.explanation.length < 20
-          ? 'Bitte begründe kurz, warum der Inhalt rechtswidrig ist oder gegen die Regeln verstößt (mindestens 20 Zeichen).'
+          ? 'Please briefly explain why the content is illegal or violates the rules (at least 20 characters).'
           : values.category !== 'csam' && (!values.name || !EMAIL.test(values.email))
-            ? 'Bitte Namen und E-Mail-Adresse angeben – wir bestätigen den Eingang und teilen dir unsere Entscheidung mit.'
+            ? 'Please provide your name and email address so we can confirm receipt and share our decision.'
             : values.email && !EMAIL.test(values.email)
-              ? 'Die E-Mail-Adresse ist ungültig.'
+              ? 'The email address is invalid.'
               : !values.good_faith
-                ? 'Bitte bestätige, dass deine Angaben nach bestem Wissen richtig und vollständig sind.'
+                ? 'Please confirm that your information is accurate and complete to the best of your knowledge.'
                 : undefined;
   return { values, error };
 }
@@ -80,14 +80,14 @@ export function sendRates(statuses: string[]): { sent: number; bounced: number; 
   return { sent, bounced, complained, bounceRate: sent ? bounced / sent : 0, complaintRate: sent ? complained / sent : 0 };
 }
 
-const pct = (v: number) => `${(Math.round(v * 1000) / 10).toString().replace('.', ',')} %`;
+const pct = (v: number) => `${(Math.round(v * 1000) / 10).toString()}%`;
 
 /** The reason to pause, or undefined. */
 export function pauseReason(statuses: string[]): string | undefined {
   const r = sendRates(statuses);
   if (r.sent < MIN_SENDS) return undefined;
-  if (r.complaintRate > COMPLAINT_LIMIT) return `Beschwerderate ${pct(r.complaintRate)} (${r.complained} von ${r.sent} E-Mails als Spam gemeldet, erlaubt 0,1 %)`;
-  if (r.bounceRate > BOUNCE_LIMIT) return `Bounce-Rate ${pct(r.bounceRate)} (${r.bounced} von ${r.sent} E-Mails unzustellbar, erlaubt 5 %)`;
+  if (r.complaintRate > COMPLAINT_LIMIT) return `Complaint rate ${pct(r.complaintRate)} (${r.complained} of ${r.sent} emails reported as spam; limit 0.1%)`;
+  if (r.bounceRate > BOUNCE_LIMIT) return `Bounce rate ${pct(r.bounceRate)} (${r.bounced} of ${r.sent} emails undeliverable; limit 5%)`;
   return undefined;
 }
 
@@ -99,16 +99,16 @@ export function reportForm(o: { values?: Partial<ReportInput>; error?: string; t
     .join('');
   return `${o.error ? `<div class="alert" role="alert">${h(o.error)}</div>` : ''}
 <form method="post" action="/abuse" novalidate>
-<label class="f" for="a-cat">Art des Verstoßes</label><select class="in" id="a-cat" name="category" required><option value="">Bitte wählen …</option>${opt}</select>
-<label class="f" for="a-urls">Genaue Adresse(n) des Inhalts (URL, eine pro Zeile)</label><textarea class="in" id="a-urls" name="urls" rows="3" required maxlength="4000">${h((v.urls ?? []).join('\n'))}</textarea>
-<label class="f" for="a-exp">Warum ist der Inhalt rechtswidrig oder verstößt gegen die Regeln?</label><textarea class="in" id="a-exp" name="explanation" rows="6" required maxlength="5000">${h(v.explanation ?? '')}</textarea>
+<label class="f" for="a-cat">Type of violation</label><select class="in" id="a-cat" name="category" required><option value="">Choose one…</option>${opt}</select>
+<label class="f" for="a-urls">Exact URL(s) of the content (one per line)</label><textarea class="in" id="a-urls" name="urls" rows="3" required maxlength="4000">${h((v.urls ?? []).join('\n'))}</textarea>
+<label class="f" for="a-exp">Why is the content illegal or in violation of the rules?</label><textarea class="in" id="a-exp" name="explanation" rows="6" required maxlength="5000">${h(v.explanation ?? '')}</textarea>
 <label class="f" for="a-name">Your name</label><input class="in" id="a-name" name="name" maxlength="120" autocomplete="name" value="${h(v.name ?? '')}">
-<label class="f" for="a-mail">Deine E-Mail-Adresse</label><input class="in" id="a-mail" name="email" type="email" maxlength="200" autocomplete="email" value="${h(v.email ?? '')}">
-<p style="color:var(--muted);font-size:14px">Name und E-Mail brauchen wir für die Eingangsbestätigung und unsere Entscheidung. Bei Darstellungen von Kindesmissbrauch kannst du anonym melden.</p>
+<label class="f" for="a-mail">Your email address</label><input class="in" id="a-mail" name="email" type="email" maxlength="200" autocomplete="email" value="${h(v.email ?? '')}">
+<p style="color:var(--muted);font-size:14px">We need your name and email to confirm receipt and share our decision. You may report child sexual abuse material anonymously.</p>
 <div class="hp" aria-hidden="true"><label for="a-website">Website</label><input id="a-website" name="website" tabindex="-1" autocomplete="off"></div>
 <input type="hidden" name="t" value="${h(o.token)}">
-<label class="chk"><input type="checkbox" name="good_faith" value="1" required${v.good_faith ? ' checked' : ''}><span>Ich bin in gutem Glauben davon überzeugt, dass die Angaben in dieser Meldung richtig und vollständig sind.</span></label>
-<button class="btn wide" type="submit">Meldung absenden</button>
+<label class="chk"><input type="checkbox" name="good_faith" value="1" required${v.good_faith ? ' checked' : ''}><span>I believe in good faith that the information in this report is accurate and complete.</span></label>
+<button class="btn wide" type="submit">Submit report</button>
 </form>
-${o.abuseEmail ? `<p style="color:var(--muted);font-size:14px">Oder per E-Mail an <a href="mailto:${h(o.abuseEmail)}">${h(o.abuseEmail)}</a>.</p>` : ''}`;
+${o.abuseEmail ? `<p style="color:var(--muted);font-size:14px">Or email <a href="mailto:${h(o.abuseEmail)}">${h(o.abuseEmail)}</a>.</p>` : ''}`;
 }

@@ -105,7 +105,7 @@ export const promptLabModule: Module = {
       if (kind === 'agent') {
         const a = agentOf(ctx, targetId);
         if (!a) throw notFound("AI agent not found");
-        return `Du bist der KI-Agent „${a.name}“.\n${a.instructions}`;
+        return `You are the AI agent “${a.name}”.\n${a.instructions}`;
       }
       if (kind === 'voice') {
         const s = await callRoute(app, ctx, 'GET', '/api/voice-ai/settings', {}, { quiet: true });
@@ -120,13 +120,13 @@ export const promptLabModule: Module = {
       const run = ai();
       const out: CaseResult[] = [];
       for (const c of cases) {
-        const r = await run({ locationId: ctx.locationId, purpose: PURPOSE, system: [{ text: `${prompt}\n\nAntworte so, wie du dem Kunden antworten würdest (nur die Antwort).` }], user: c.input, maxTokens: 800, timeoutMs: 60_000, userId: ctx.user?.id ?? null });
+        const r = await run({ locationId: ctx.locationId, purpose: PURPOSE, system: [{ text: `${prompt}\n\nReply to the customer in English (return only the reply).` }], user: c.input, maxTokens: 800, timeoutMs: 60_000, userId: ctx.user?.id ?? null });
         const answer = String(r.text ?? '').trim().slice(0, 4000);
         const g = await run({
           locationId: ctx.locationId,
           purpose: PURPOSE,
-          system: [{ text: 'Du prüfst streng die Antwort eines KI-Agenten. Bewerte nur, ob die Antwort die Erwartung erfüllt (Inhalt, Ton, keine erfundenen Fakten). Antworte als JSON nach dem Schema.' }],
-          user: `Kundennachricht:\n${c.input}\n\nErwartung:\n${c.expect}\n\nAntwort des Agenten:\n${answer}`,
+          system: [{ text: 'Strictly evaluate an AI agent response. Only judge whether it meets the expectation (content, tone, no invented facts). Reply as JSON following the schema.' }],
+          user: `Customer message:\n${c.input}\n\nExpectation:\n${c.expect}\n\nAgent response:\n${answer}`,
           schema: GRADE_SCHEMA,
           maxTokens: 400,
           timeoutMs: 60_000,
@@ -188,8 +188,8 @@ export const promptLabModule: Module = {
       const r = await ai()({
         locationId: ctx.locationId,
         purpose: PURPOSE,
-        system: [{ text: 'Du verbesserst die Anweisungen (System-Prompt) eines KI-Agenten für ein kleines Unternehmen. Behalte alles bei, was funktioniert, ergänze klare Regeln für die fehlgeschlagenen Fälle, erfinde keine Fakten (Preise, Zeiten) – nutze stattdessen Platzhalter wie [PREIS]. Gleiche Sprache wie das Original. Antworte als JSON.' }],
-        user: `Aktuelle Anweisungen:\n"""${prompt}"""\n\nFehlgeschlagene Tests:\n${failed.map((f, i) => `${i + 1}. Nachricht: ${f.input}\n   Erwartung: ${f.expect}\n   Antwort: ${f.answer}\n   Grund: ${f.reason}`).join('\n')}`,
+        system: [{ text: 'Improve the instructions (system prompt) for a small-business AI agent. Preserve what works and add clear rules for the failed cases. Do not invent facts such as prices or times; use placeholders such as [PRICE]. Write the improved instructions and change notes in English. Reply as JSON.' }],
+        user: `Current instructions:\n"""${prompt}"""\n\nFailed tests:\n${failed.map((f, i) => `${i + 1}. Message: ${f.input}\n   Expectation: ${f.expect}\n   Reply: ${f.answer}\n   Reason: ${f.reason}`).join('\n')}`,
         schema: IMPROVE_SCHEMA,
         maxTokens: 3000,
         timeoutMs: 90_000,
@@ -213,16 +213,16 @@ export const promptLabModule: Module = {
     const TOOLS: Tool[] = [
       {
         name: 'ghl_prompt_tests',
-        title: 'Prompt-Tests anzeigen',
-        description: 'Listet die Prompt-Tests (Testfälle für KI-Agenten, KI-Telefonagent oder eigene Prompts) mit dem Ergebnis des letzten Laufs (bestanden/gesamt, Punktzahl, Begründungen).',
+        title: 'View prompt tests',
+        description: 'Lists prompt tests (test cases for AI agents, voice agents, or custom prompts) with the latest run results: passed/total, score, and reasons.',
         inputSchema: { type: 'object', properties: { location_id: { type: 'string' } }, required: ['location_id'], additionalProperties: false },
         annotations: { readOnlyHint: true, openWorldHint: false },
         run: (call, a) => call.api('GET', '/api/prompt-lab', { location: a.location_id }),
       },
       {
         name: 'ghl_prompt_test_run',
-        title: 'Prompt-Test ausführen',
-        description: 'Führt einen Prompt-Test aus: Jeder Testfall wird mit den aktuellen Anweisungen beantwortet und streng bewertet. Kostet KI-Aufrufe (2 je Testfall). Optional prompt = Entwurf testen, ohne zu speichern.',
+        title: 'Run prompt tests',
+        description: 'Runs a prompt test: each test case is answered using the current instructions and strictly evaluated. Uses two AI calls per test case. Optionally pass prompt to test a draft without saving it.',
         inputSchema: { type: 'object', properties: { location_id: { type: 'string' }, suite_id: { type: 'string' }, prompt: { type: 'string' } }, required: ['location_id', 'suite_id'], additionalProperties: false },
         annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: false },
         run: (call, a) => call.api('POST', `/api/prompt-lab/${encodeURIComponent(a.suite_id)}/run`, { location: a.location_id, body: { prompt: a.prompt } }),

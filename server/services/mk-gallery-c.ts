@@ -1,70 +1,70 @@
 import { action, bullets, brand, cards, copy, couponBlock, facts, foot, hero, panel, quoteBlock, scaleBlock, stats, steps, tpl, type GalleryTemplate } from './mk-gallery-kit.js';
 
-/** Template gallery, part 3: B2B & Vertrieb, Coach & Beratung, Handwerk & Dienstleistung, E-Commerce, Feedback & Reaktivierung. */
+/** Template gallery, part 3: B2B and sales, coaching, trades and services, e-commerce, feedback, and re-engagement. */
 
 export const B2B: GalleryTemplate[] = [
   tpl(
-    { key: 'b2b-erstkontakt', name: 'Erstkontakt (kurz und persönlich)', category: 'b2b', description: 'Schlichte Ansprache ohne Bilder, eine konkrete Frage am Ende (Sie-Form)', subject: 'Kurze Frage zu {{contact.company|Ihrem Unternehmen}}', preheader: 'Passt das zu Ihnen? Zwei Minuten Lesezeit.', theme: 'slate', formal: 'sie', tags: 'erstkontakt akquise kaltakquise vertrieb ansprache' },
+    { key: 'b2b-erstkontakt', name: 'First outreach (short and personal)', category: 'b2b', description: 'A simple text-only introduction that ends with one specific question', subject: 'A quick question about {{contact.company|your business}}', preheader: 'Could this be a fit? A two-minute read.', theme: 'slate', formal: 'sie', tags: 'first outreach prospecting sales introduction' },
     (t) => [
-      copy(t, 'Guten Tag {{contact.name|Damen und Herren}},\n\nich habe gesehen, dass {{contact.company|Ihr Unternehmen}} ein ähnliches Thema beschäftigt, bei dem wir anderen Firmen aus Ihrer Branche geholfen haben: weniger Aufwand im Tagesgeschäft, mehr Zeit für das Wesentliche.\n\nKonkret: ein Kunde hat damit pro Woche rund sechs Stunden gespart.\n\n**Wäre ein kurzes Gespräch von 15 Minuten für Sie interessant?** Antworten Sie mir einfach mit „Ja“ – ich schlage Ihnen dann zwei Termine vor.\n\nFreundliche Grüße\n{{location.name}}', { padY: 30 }),
-      foot(t, 'Sie erhalten diese Nachricht als geschäftlicher Kontakt. Wenn Sie keine weiteren Nachrichten wünschen, melden Sie sich hier ab.'),
+      copy(t, 'Hello {{contact.name|there}},\n\nI noticed {{contact.company|your business}} may be dealing with a challenge we have helped other companies in your industry solve: less time on routine work and more time for what matters.\n\nOne customer saved about six hours each week.\n\n**Would a brief 15-minute conversation be useful?** Just reply “Yes” and I’ll suggest a couple of times.\n\nBest regards,\n{{location.name}}', { padY: 30 }),
+      foot(t, 'You’re receiving this message as a business contact. If you do not want further messages, unsubscribe here.'),
     ],
   ),
   tpl(
-    { key: 'b2b-fallstudie', name: 'Fallstudie mit Ergebnissen', category: 'b2b', description: 'Ein Kundenerfolg in drei Zahlen, mit Zitat und Link zur ganzen Geschichte (Sie-Form)', subject: 'Wie ein Unternehmen in Ihrer Branche 30 % Zeit gespart hat', preheader: 'Eine Fallstudie in drei Minuten.', theme: 'ocean', formal: 'sie', tags: 'fallstudie case study referenz kundenerfolg ergebnisse' },
+    { key: 'b2b-fallstudie', name: 'Customer case study', category: 'b2b', description: 'A customer success story with three metrics, a quote, and a link to the full story', subject: 'How a company in your industry saved 30% of its time', preheader: 'A three-minute case study.', theme: 'ocean', formal: 'sie', tags: 'case study customer success results reference' },
     (t) => [
       brand(t),
-      hero(t, { tone: 'deep', kicker: 'Fallstudie', title: '30 % weniger Aufwand in drei Monaten', text: 'Guten Tag {{contact.name|Damen und Herren}}, so hat ein mittelständischer Betrieb seine Abläufe vereinfacht.', align: 'left', padY: 44 }),
-      stats(t, [['−30 %', 'Bearbeitungszeit'], ['+22 %', 'zufriedene Kunden'], ['3 Mon.', 'bis zum Ergebnis']]),
-      panel(t, [quoteBlock(t, 'plain', 'Wir hätten nicht gedacht, dass es so schnell geht. Heute möchte niemand mehr zurück zum alten Verfahren.', 'Geschäftsführung, Maschinenbau-Betrieb')], 'plain', 16),
-      action(t, 'Ganze Fallstudie lesen', 'https://example.com/fallstudie', { align: 'left' }),
-      foot(t, 'Sie erhalten diese Nachricht als geschäftlicher Kontakt.'),
+      hero(t, { tone: 'deep', kicker: 'Case study', title: '30% less time spent in three months', text: 'Hello {{contact.name|there}}, here’s how a mid-sized business streamlined its operations.', align: 'left', padY: 44 }),
+      stats(t, [['−30%', 'processing time'], ['+22%', 'customer satisfaction'], ['3 months', 'to see results']]),
+      panel(t, [quoteBlock(t, 'plain', 'We didn’t expect to see results this quickly. No one wants to go back to the old process.', 'Leadership, manufacturing company')], 'plain', 16),
+      action(t, 'Read the full case study', 'https://example.com/fallstudie', { align: 'left' }),
+      foot(t, 'You’re receiving this message as a business contact.'),
     ],
   ),
   tpl(
-    { key: 'b2b-angebot-nachfassen', name: 'Angebot nachfassen', category: 'b2b', description: 'Freundliche Nachfrage nach einem Angebot – ohne Druck, mit einfacher Antwortmöglichkeit (Sie-Form)', subject: 'Ihr Angebot: haben Sie noch Fragen?', preheader: 'Kurz nachgefragt, ob alles klar ist.', theme: 'teal', formal: 'sie', tags: 'angebot nachfassen follow-up vertrieb nachfrage' },
+    { key: 'b2b-angebot-nachfassen', name: 'Follow up on a quote', category: 'b2b', description: 'A friendly, no-pressure follow-up with simple reply options', subject: 'Your quote: any questions?', preheader: 'Just checking whether everything is clear.', theme: 'teal', formal: 'sie', tags: 'quote follow-up sales check-in' },
     (t) => [
-      copy(t, 'Guten Tag {{contact.name|Damen und Herren}},\n\nvor einigen Tagen haben wir Ihnen unser Angebot geschickt. Ich wollte kurz nachfragen, ob es angekommen ist und ob noch Fragen offen sind.\n\nAm einfachsten antworten Sie mit einer der drei Möglichkeiten:\n\n- **„Passt“** – dann bereite ich alles Weitere vor.\n- **„Fragen“** – dann rufe ich Sie gern an.\n- **„Später“** – dann melde ich mich zu dem Zeitpunkt, den Sie nennen.\n\nFreundliche Grüße\n{{location.name}}', { padY: 28 }),
-      foot(t, 'Sie erhalten diese Nachricht, weil wir Ihnen ein Angebot erstellt haben.'),
+      copy(t, 'Hello {{contact.name|there}},\n\nWe sent you a quote a few days ago. I wanted to check that it arrived and see if you have any questions.\n\nThe easiest way to reply is with one of these options:\n\n- **“Looks good”** — I’ll prepare the next steps.\n- **“I have a question”** — I’ll be happy to call you.\n- **“Later”** — I’ll follow up when you say.\n\nBest regards,\n{{location.name}}', { padY: 28 }),
+      foot(t, 'You’re receiving this message because we prepared a quote for you.'),
     ],
   ),
   tpl(
-    { key: 'b2b-terminanfrage', name: 'Terminanfrage mit Buchungslink', category: 'b2b', description: 'Kurze Einladung zu einem Gespräch, Termin direkt per Link buchen (Sie-Form)', subject: '15 Minuten für ein Gespräch?', preheader: 'Suchen Sie sich einen Termin aus.', theme: 'violet', formal: 'sie', tags: 'termin buchung gespräch kalender vertrieb demo' },
+    { key: 'b2b-terminanfrage', name: 'Meeting request with booking link', category: 'b2b', description: 'A short invitation with a link to book a time directly', subject: '15 minutes for a conversation?', preheader: 'Choose a time that works for you.', theme: 'violet', formal: 'sie', tags: 'meeting booking conversation calendar sales demo' },
     (t) => [
       brand(t),
-      hero(t, { tone: 'soft', title: '15 Minuten, die sich lohnen', text: 'Guten Tag {{contact.name|Damen und Herren}}, wir zeigen Ihnen in einem kurzen Gespräch, was wir für {{contact.company|Ihr Unternehmen}} tun können – unverbindlich.', button: ['Termin auswählen', 'https://example.com/termin'], align: 'left', padY: 38 }),
-      bullets(t, ['Ihre Situation in fünf Minuten besprechen', 'Konkrete Ideen für Ihren Fall', 'Danach entscheiden Sie in Ruhe'], { title: 'So läuft das Gespräch', mark: '✓' }),
-      foot(t, 'Sie erhalten diese Nachricht als geschäftlicher Kontakt.'),
+      hero(t, { tone: 'soft', title: '15 minutes well spent', text: 'Hello {{contact.name|there}}, let’s talk about how we could help {{contact.company|your business}} in a short, no-obligation conversation.', button: ['Choose a time', 'https://example.com/termin'], align: 'left', padY: 38 }),
+      bullets(t, ['Discuss your situation in five minutes', 'Get concrete ideas for your case', 'Decide what to do next at your own pace'], { title: 'What to expect', mark: '✓' }),
+      foot(t, 'You’re receiving this message as a business contact.'),
     ],
   ),
 ];
 
 export const COACH: GalleryTemplate[] = [
   tpl(
-    { key: 'coach-erstgespraech', name: 'Kostenloses Erstgespräch', category: 'coach', description: 'Einladung zum Kennenlernen mit Ablauf in drei Schritten und Buchungsbutton', subject: 'Lass uns kennenlernen – kostenlos und unverbindlich', preheader: '30 Minuten, die dich weiterbringen.', theme: 'berry', tags: 'coaching beratung erstgespräch kennenlernen termin buchen' },
+    { key: 'coach-erstgespraech', name: 'Free introductory call', category: 'coach', description: 'An invitation to meet with a three-step outline and booking button', subject: 'Let’s meet — free, no obligation', preheader: '30 minutes to help you move forward.', theme: 'berry', tags: 'coaching advice intro call meeting booking' },
     (t) => [
       brand(t),
-      hero(t, { tone: 'soft', kicker: 'Kostenloses Erstgespräch', title: 'Du musst nicht alles allein lösen', text: 'Hallo {{contact.first_name|du}}, in 30 Minuten klären wir, wo du stehst, wo du hinwillst – und ob ich dich dabei begleiten kann.', button: ['Gespräch buchen', 'https://example.com/erstgespraech'], padY: 40 }),
-      steps(t, [['Du suchst dir einen Termin', 'Online per Video oder telefonisch.'], ['Wir sprechen offen', 'Du erzählst, ich höre zu und stelle Fragen.'], ['Du entscheidest', 'Ohne Druck – auch „Nein, danke“ ist völlig in Ordnung.']], { title: "How it works" }),
+      hero(t, { tone: 'soft', kicker: 'Free introductory call', title: 'You don’t have to figure it all out alone', text: 'Hi {{contact.first_name|there}}, in 30 minutes we’ll talk about where you are, where you want to go, and whether I can help you get there.', button: ['Book a call', 'https://example.com/erstgespraech'], padY: 40 }),
+      steps(t, [['Choose a time', 'Meet online by video or by phone.'], ['Talk openly', 'You share your story; I listen and ask questions.'], ['You decide', 'No pressure — “No, thank you” is completely fine.']], { title: 'How it works' }),
       foot(t),
     ],
   ),
   tpl(
-    { key: 'coach-impuls', name: 'Wochenimpuls', category: 'coach', description: 'Ein Gedanke, eine kleine Aufgabe – persönlich und ruhig gestaltet', subject: 'Dein Impuls für diese Woche', preheader: 'Eine Frage, die dich weiterbringt.', theme: 'gold', tags: 'impuls wochenimpuls achtsamkeit aufgabe coach newsletter' },
+    { key: 'coach-impuls', name: 'Weekly reflection', category: 'coach', description: 'One thought and a small exercise in a calm, personal style', subject: 'A reflection for your week', preheader: 'A question to help you move forward.', theme: 'gold', tags: 'reflection weekly mindfulness exercise coaching newsletter' },
     (t) => [
       brand(t),
-      copy(t, '„Was würdest du heute tun, wenn du wüsstest, dass es dir gelingt?“', { title: 'Impuls der Woche', level: 1, align: 'center', padY: 28 }),
-      copy(t, 'Hallo {{contact.first_name|du}},\n\nnimm dir heute zehn Minuten und schreib die Antwort auf – ungefiltert, ohne sie zu bewerten. Oft zeigt sich darin der nächste, kleine Schritt.\n\nWenn du magst, erzähl mir, was dabei herauskam. Ich antworte persönlich.\n\nHerzlich\n{{location.name}}', { padY: 12 }),
+      copy(t, '“What would you do today if you knew you would succeed?”', { title: 'This week’s reflection', level: 1, align: 'center', padY: 28 }),
+      copy(t, 'Hi {{contact.first_name|there}},\n\nTake ten minutes today to write down your answer without editing or judging it. Often, the next small step becomes clear.\n\nIf you like, tell me what came up. I’ll reply personally.\n\nWarmly,\n{{location.name}}', { padY: 12 }),
       foot(t),
     ],
   ),
   tpl(
-    { key: 'coach-kundenstimme', name: 'Kundenstimme und Angebot', category: 'coach', description: 'Eine echte Erfahrung als Zitat, darunter das passende Angebot', subject: 'Was {{contact.first_name|andere}} mit unserer Begleitung erlebt haben', preheader: 'Eine Erfahrung – und deine Möglichkeit.', theme: 'teal', tags: 'testimonial kundenstimme bewertung erfahrung referenz angebot' },
+    { key: 'coach-kundenstimme', name: 'Client story and offer', category: 'coach', description: 'A client quote followed by a related offer', subject: 'What {{contact.first_name|others}} experienced with our coaching', preheader: 'One client’s experience — and an opportunity for you.', theme: 'teal', tags: 'testimonial client review experience reference offer' },
     (t) => [
       brand(t),
-      panel(t, [quoteBlock(t, 'soft', 'Ich habe zum ersten Mal das Gefühl, dass ich meinen eigenen Weg gehe. Die Gespräche haben mir Klarheit gegeben, die ich allein nie gefunden hätte.', 'Anna K., Teilnehmerin')], 'soft', 28),
-      copy(t, 'Wenn du dir das auch wünschst: Mein 12-Wochen-Programm startet im nächsten Monat. Es gibt nur wenige Plätze, damit ich mir für jeden Zeit nehmen kann.', { title: 'Das nächste Programm', align: 'center' }),
-      action(t, 'Mehr über das Programm', 'https://example.com/programm'),
+      panel(t, [quoteBlock(t, 'soft', 'For the first time, I feel like I’m following my own path. Our conversations helped me find clarity I never would have found on my own.', 'Anna K., client')], 'soft', 28),
+      copy(t, 'If you want the same support, my 12-week program starts next month. I keep enrollment small so I can make time for everyone.', { title: 'The next program', align: 'center' }),
+      action(t, 'Learn about the program', 'https://example.com/programm'),
       foot(t),
     ],
   ),
@@ -72,43 +72,43 @@ export const COACH: GalleryTemplate[] = [
 
 export const HANDWERK: GalleryTemplate[] = [
   tpl(
-    { key: 'handwerk-termin', name: 'Termin bestätigt', category: 'handwerk', description: 'Terminbestätigung mit Datum, Uhrzeit und Hinweisen für den Besuch (Sie-Form)', subject: 'Ihr Termin bei {{location.name}} ist bestätigt', preheader: 'Alle Angaben auf einen Blick.', theme: 'ember', formal: 'sie', service: true, tags: 'handwerk termin bestätigung monteur besuch anfahrt' },
+    { key: 'handwerk-termin', name: 'Appointment confirmed', category: 'handwerk', description: 'An appointment confirmation with date, time, and visit details', subject: 'Your appointment with {{location.name}} is confirmed', preheader: 'All the details at a glance.', theme: 'ember', formal: 'sie', service: true, tags: 'trades appointment confirmation technician visit directions' },
     (t) => [
       brand(t),
-      hero(t, { tone: 'soft', kicker: 'Termin bestätigt', title: 'Wir kommen zu Ihnen', text: 'Guten Tag {{contact.name|Damen und Herren}}, schön, dass wir Ihnen helfen dürfen. Hier sind die Angaben zu Ihrem Termin.', align: 'left', padY: 34 }),
-      facts(t, [["Date", 'Dienstag, 14. Oktober'], ["Time", 'zwischen 8:00 und 10:00 Uhr'], ['Ort', 'Bei Ihnen vor Ort'], ['Ansprechperson', 'Unser Team-Telefon']], { tone: 'plain' }),
-      bullets(t, ['Bitte sorgen Sie für freien Zugang zum Arbeitsbereich', 'Haustiere bitte während des Besuchs sichern', 'Bei Verspätung rufen wir Sie rechtzeitig an'], { title: 'Zur Vorbereitung', mark: '•' }),
-      foot(t, 'Diese E-Mail betrifft Ihren Termin bei uns.'),
+      hero(t, { tone: 'soft', kicker: 'Appointment confirmed', title: 'We’ll come to you', text: 'Hello {{contact.name|there}}, we’re glad to help. Here are the details for your appointment.', align: 'left', padY: 34 }),
+      facts(t, [['Date', 'Tuesday, October 14'], ['Time', 'Between 8:00 and 10:00 AM'], ['Location', 'At your address'], ['Contact', 'Call our team']], { tone: 'plain' }),
+      bullets(t, ['Please make sure the work area is accessible', 'Please secure pets during the visit', 'We’ll call if we’re running late'], { title: 'Before we arrive', mark: '•' }),
+      foot(t, 'This e-mail is about your appointment with us.'),
     ],
   ),
   tpl(
-    { key: 'handwerk-angebot', name: 'Ihr Angebot ist fertig', category: 'handwerk', description: 'Angebot per Link zur Ansicht und Annahme – mit Gültigkeit und Rückfrage-Hinweis (Sie-Form)', subject: 'Ihr Angebot von {{location.name}}', preheader: 'Zur Ansicht und Annahme online.', theme: 'slate', formal: 'sie', service: true, tags: 'handwerk angebot kostenvoranschlag annahme online' },
+    { key: 'handwerk-angebot', name: 'Your quote is ready', category: 'handwerk', description: 'View and accept a quote online, with its validity date and a contact option', subject: 'Your quote from {{location.name}}', preheader: 'View and accept it online.', theme: 'slate', formal: 'sie', service: true, tags: 'trades quote estimate acceptance online' },
     (t) => [
       brand(t, 'plain', 'left'),
-      copy(t, 'Guten Tag {{contact.name|Damen und Herren}},\n\nvielen Dank für Ihre Anfrage. Wir haben Ihr Angebot vorbereitet. Sie können es online ansehen, als PDF speichern und mit einem Klick annehmen.', { title: 'Ihr Angebot ist fertig', level: 1 }),
-      facts(t, [["Valid until", '31. Oktober'], ['Beginn der Arbeiten', 'nach Absprache']], { tone: 'soft' }),
-      action(t, 'Angebot ansehen', 'https://example.com/angebot', { align: 'left' }),
-      copy(t, 'Wenn Sie Fragen haben oder etwas anpassen möchten, antworten Sie einfach auf diese E-Mail.\n\nFreundliche Grüße\n{{location.name}}'),
-      foot(t, 'Diese E-Mail betrifft Ihre Anfrage bei uns.'),
+      copy(t, 'Hello {{contact.name|there}},\n\nThank you for reaching out. We’ve prepared your quote. View it online, save a PDF, and accept it with one click.', { title: 'Your quote is ready', level: 1 }),
+      facts(t, [['Valid until', 'October 31'], ['Work begins', 'By arrangement']], { tone: 'soft' }),
+      action(t, 'View quote', 'https://example.com/angebot', { align: 'left' }),
+      copy(t, 'If you have questions or would like a change, just reply to this e-mail.\n\nBest regards,\n{{location.name}}'),
+      foot(t, 'This e-mail is about your request.'),
     ],
   ),
   tpl(
-    { key: 'handwerk-wartung', name: 'Wartung ist fällig', category: 'handwerk', description: 'Freundliche Erinnerung an die jährliche Wartung mit Terminlink', subject: 'Zeit für die jährliche Wartung', preheader: 'Damit alles zuverlässig läuft.', theme: 'forest', formal: 'sie', tags: 'wartung inspektion jährlich heizung erinnerung kundenpflege' },
+    { key: 'handwerk-wartung', name: 'Maintenance is due', category: 'handwerk', description: 'A friendly reminder for annual maintenance with a booking link', subject: 'Time for your annual maintenance', preheader: 'Keep everything running reliably.', theme: 'forest', formal: 'sie', tags: 'maintenance inspection annual heating reminder customer care' },
     (t) => [
       brand(t),
-      hero(t, { tone: 'soft', kicker: 'Jährliche Wartung', title: 'Es ist wieder soweit', text: 'Guten Tag {{contact.name|Damen und Herren}}, seit Ihrer letzten Wartung ist ein Jahr vergangen. Eine regelmäßige Prüfung verlängert die Lebensdauer und beugt Ausfällen vor.', button: ['Wartungstermin buchen', 'https://example.com/wartung'], align: 'left', padY: 36 }),
-      bullets(t, ['Prüfung aller wichtigen Bauteile', 'Reinigung und Einstellung', 'Kurzer Bericht mit Empfehlungen'], { title: 'Das ist enthalten', mark: '✓' }),
+      hero(t, { tone: 'soft', kicker: 'Annual maintenance', title: 'It’s time again', text: 'Hello {{contact.name|there}}, it’s been a year since your last maintenance visit. Regular checks help extend equipment life and prevent breakdowns.', button: ['Book maintenance', 'https://example.com/wartung'], align: 'left', padY: 36 }),
+      bullets(t, ['Inspection of all key components', 'Cleaning and adjustment', 'A brief report with recommendations'], { title: 'What’s included', mark: '✓' }),
       foot(t),
     ],
   ),
   tpl(
-    { key: 'handwerk-danke-bewertung', name: 'Danke nach dem Auftrag', category: 'handwerk', description: 'Dank und freundliche Bitte um eine Bewertung nach abgeschlossener Arbeit', subject: 'Danke für Ihren Auftrag – wie zufrieden waren Sie?', preheader: 'Ihre Meinung hilft uns und anderen.', theme: 'ocean', formal: 'sie', tags: 'danke auftrag bewertung google rezension abschluss nachfass' },
+    { key: 'handwerk-danke-bewertung', name: 'Thank you after the job', category: 'handwerk', description: 'A thank-you and friendly review request after work is complete', subject: 'Thank you for your business — how did we do?', preheader: 'Your feedback helps us and others.', theme: 'ocean', formal: 'sie', tags: 'thanks job review google rating completion follow-up' },
     (t) => [
       brand(t),
-      hero(t, { tone: 'deep', title: 'Vielen Dank für Ihr Vertrauen', text: 'Guten Tag {{contact.name|Damen und Herren}}, die Arbeiten sind abgeschlossen. Wir hoffen, Sie sind zufrieden.', align: 'left', padY: 38 }),
-      copy(t, 'Wenn ja, würden wir uns über eine kurze Bewertung freuen. Sie dauert eine Minute und hilft anderen, uns zu finden.', { align: 'center' }),
-      action(t, 'Jetzt bewerten', 'https://example.com/bewertung'),
-      copy(t, 'Ist etwas nicht ganz so gelaufen, wie es sollte? Antworten Sie bitte direkt auf diese E-Mail – wir kümmern uns darum.', { align: 'center' }),
+      hero(t, { tone: 'deep', title: 'Thank you for trusting us', text: 'Hello {{contact.name|there}}, the work is complete. We hope you’re happy with the result.', align: 'left', padY: 38 }),
+      copy(t, 'If you are, we’d appreciate a short review. It takes one minute and helps others find us.', { align: 'center' }),
+      action(t, 'Leave a review', 'https://example.com/bewertung'),
+      copy(t, 'If anything did not go as expected, reply directly to this e-mail and we’ll make it right.', { align: 'center' }),
       foot(t),
     ],
   ),
@@ -116,72 +116,72 @@ export const HANDWERK: GalleryTemplate[] = [
 
 export const ECOMMERCE: GalleryTemplate[] = [
   tpl(
-    { key: 'shop-bestellung', name: 'Bestellbestätigung', category: 'ecommerce', description: 'Dank für die Bestellung mit Übersicht, Lieferhinweis und Kontakt', subject: 'Danke für deine Bestellung', preheader: 'Wir haben sie erhalten und kümmern uns darum.', theme: 'ocean', service: true, tags: 'bestellung bestätigung shop order kauf' },
+    { key: 'shop-bestellung', name: 'Order confirmation', category: 'ecommerce', description: 'A thank-you with order details, delivery information, and contact options', subject: 'Thanks for your order', preheader: 'We’ve received it and are getting it ready.', theme: 'ocean', service: true, tags: 'order confirmation shop purchase' },
     (t) => [
       brand(t),
-      hero(t, { tone: 'soft', kicker: 'Bestellung erhalten', title: 'Danke, {{contact.first_name|du}}!', text: 'Wir packen deine Bestellung gerade sorgfältig ein. Sobald sie unterwegs ist, bekommst du eine weitere E-Mail.', padY: 36 }),
-      facts(t, [["Delivery time", '2 – 4 Werktage'], ['Versand', 'Kostenlos ab 50 €']], { tone: 'plain' }),
-      action(t, 'Bestellung ansehen', 'https://example.com/konto/bestellungen'),
-      copy(t, 'Fragen zur Bestellung? Antworte einfach auf diese E-Mail.', { align: 'center' }),
-      foot(t, 'Diese E-Mail betrifft deine Bestellung bei uns.'),
+      hero(t, { tone: 'soft', kicker: 'Order received', title: 'Thanks, {{contact.first_name|there}}!', text: 'We’re carefully packing your order. You’ll get another e-mail as soon as it ships.', padY: 36 }),
+      facts(t, [['Delivery time', '2–4 business days'], ['Shipping', 'Free on orders over €50']], { tone: 'plain' }),
+      action(t, 'View your order', 'https://example.com/konto/bestellungen'),
+      copy(t, 'Questions about your order? Just reply to this e-mail.', { align: 'center' }),
+      foot(t, 'This e-mail is about your order.'),
     ],
   ),
   tpl(
-    { key: 'shop-warenkorb-1', name: 'Warenkorb: du hast etwas vergessen', category: 'ecommerce', description: 'Erste Erinnerung nach einem abgebrochenen Kauf – freundlich, mit direktem Link', subject: 'Du hast etwas vergessen, {{contact.first_name|}}', preheader: 'Dein Warenkorb wartet auf dich.', theme: 'ocean', tags: 'warenkorb abbruch erinnerung checkout abandoned cart vergessen' },
+    { key: 'shop-warenkorb-1', name: 'Cart reminder: you left something behind', category: 'ecommerce', description: 'A friendly first reminder after an abandoned checkout with a direct link', subject: 'You left something behind, {{contact.first_name|}}', preheader: 'Your cart is waiting for you.', theme: 'ocean', tags: 'cart checkout reminder abandoned purchase' },
     (t) => [
       brand(t),
-      hero(t, { tone: 'soft', kicker: 'Fast geschafft', title: 'Dein Warenkorb wartet', text: 'Hallo {{contact.first_name|du}}, du warst gerade dabei, „{{event.product_name|dein Produkt}}“ zu bestellen. Mit einem Klick geht es dort weiter, wo du aufgehört hast.', button: ['Jetzt abschließen', '{{event.recovery_url}}'], padY: 40 }),
-      bullets(t, ['Sichere Bezahlung', 'Sofort startklar nach dem Kauf', 'Bei Fragen helfen wir dir gern'], { title: 'Gut zu wissen', mark: '✓' }),
+      hero(t, { tone: 'soft', kicker: 'Almost there', title: 'Your cart is waiting', text: 'Hi {{contact.first_name|there}}, you were about to order “{{event.product_name|your item}}”. Pick up where you left off with one click.', button: ['Complete your order', '{{event.recovery_url}}'], padY: 40 }),
+      bullets(t, ['Secure payment', 'Ready to use after purchase', 'We’re happy to help if you have questions'], { title: 'Good to know', mark: '✓' }),
       foot(t),
     ],
   ),
   tpl(
-    { key: 'shop-warenkorb-2', name: 'Warenkorb: noch unsicher?', category: 'ecommerce', description: 'Zweite Erinnerung: Einwände ausräumen und Fragen beantworten', subject: 'Noch Fragen zu „{{event.product_name|deiner Bestellung}}“?', preheader: 'Wir beantworten, was dich noch zögern lässt.', theme: 'teal', tags: 'warenkorb abbruch fragen einwände faq erinnerung zweite' },
+    { key: 'shop-warenkorb-2', name: 'Cart reminder: still deciding?', category: 'ecommerce', description: 'A second reminder that answers questions and addresses common concerns', subject: 'Questions about “{{event.product_name|your order}}”?', preheader: 'We can help with anything holding you back.', theme: 'teal', tags: 'cart abandoned questions objections faq reminder second' },
     (t) => [
       brand(t),
-      copy(t, 'Hallo {{contact.first_name|du}}, vielleicht hast du dir noch eine Frage gestellt, bevor du bestellst. Hier sind die Antworten auf die häufigsten.', { title: 'Noch unsicher?', level: 1 }),
+      copy(t, 'Hi {{contact.first_name|there}}, you may have a question before placing your order. Here are answers to a few common ones.', { title: 'Still deciding?', level: 1 }),
       cards(t, [
-        { title: 'Passt das zu mir?', text: 'Ja, wenn du eine einfache Lösung suchst. Antworte uns kurz, wir beraten dich ehrlich.' },
-        { title: 'Was, wenn es nicht passt?', text: 'Du hast 14 Tage Zeit, es dir in Ruhe anzusehen. Ohne Wenn und Aber.' },
+        { title: 'Is this right for me?', text: 'If you’re looking for a simple solution, probably. Reply and we’ll give you an honest recommendation.' },
+        { title: 'What if it’s not a fit?', text: 'You have 14 days to try it and decide. No hassle.' },
       ], { tone: 'soft' }),
-      action(t, 'Zurück zu meiner Bestellung', '{{event.recovery_url}}'),
+      action(t, 'Return to my order', '{{event.recovery_url}}'),
       foot(t),
     ],
   ),
   tpl(
-    { key: 'shop-warenkorb-3', name: 'Warenkorb: letzte Erinnerung', category: 'ecommerce', description: 'Dritte und letzte Erinnerung – kurz, klar, ohne Druck', subject: 'Letzte Erinnerung: „{{event.product_name|dein Produkt}}“', preheader: 'Danach lassen wir dich in Ruhe.', theme: 'ember', tags: 'warenkorb abbruch letzte erinnerung dritte' },
+    { key: 'shop-warenkorb-3', name: 'Cart reminder: last call', category: 'ecommerce', description: 'A brief, clear, no-pressure third and final reminder', subject: 'Last reminder: “{{event.product_name|your item}}”', preheader: 'We won’t send another reminder.', theme: 'ember', tags: 'cart abandoned final reminder third' },
     (t) => [
       brand(t),
-      hero(t, { tone: 'accent', title: 'Das ist unsere letzte Erinnerung', text: 'Hallo {{contact.first_name|du}}, wir möchten dich nicht nerven. Deshalb ist das hier die letzte E-Mail zu „{{event.product_name|deiner Bestellung}}“.', button: ['Doch noch bestellen', '{{event.recovery_url}}'], padY: 40 }),
-      copy(t, 'Wenn du kein Interesse mehr hast, musst du nichts tun. Wir wünschen dir alles Gute!', { align: 'center' }),
+      hero(t, { tone: 'accent', title: 'This is our last reminder', text: 'Hi {{contact.first_name|there}}, we don’t want to bother you. This is the last e-mail about “{{event.product_name|your order}}”.', button: ['Complete my order', '{{event.recovery_url}}'], padY: 40 }),
+      copy(t, 'If you’re no longer interested, there’s nothing you need to do. Take care!', { align: 'center' }),
       foot(t),
     ],
   ),
   tpl(
-    { key: 'shop-versand', name: 'Dein Paket ist unterwegs', category: 'ecommerce', description: 'Versandbenachrichtigung mit Sendungsnummer und Link zur Verfolgung', subject: 'Dein Paket ist unterwegs', preheader: 'Verfolge die Lieferung live.', theme: 'forest', service: true, tags: 'versand sendungsverfolgung paket tracking dhl lieferung' },
+    { key: 'shop-versand', name: 'Your order is on the way', category: 'ecommerce', description: 'A shipping update with a tracking number and link', subject: 'Your package is on the way', preheader: 'Track your delivery.', theme: 'forest', service: true, tags: 'shipping tracking package delivery' },
     (t) => [
       brand(t),
-      hero(t, { tone: 'soft', kicker: 'Auf dem Weg zu dir', title: 'Dein Paket ist unterwegs', text: 'Hallo {{contact.first_name|du}}, deine Bestellung hat unser Lager verlassen und kommt in den nächsten Tagen bei dir an.', button: ["Track parcel", 'https://example.com/tracking'], padY: 38 }),
-      facts(t, [['Voraussichtliche Lieferung', '2 – 3 Werktage'], ["Tracking number", 'steht im Link oben']], { tone: 'plain' }),
-      foot(t, 'Diese E-Mail betrifft deine Bestellung bei uns.'),
+      hero(t, { tone: 'soft', kicker: 'On its way to you', title: 'Your package is on the way', text: 'Hi {{contact.first_name|there}}, your order has left our warehouse and should arrive in the next few days.', button: ['Track package', 'https://example.com/tracking'], padY: 38 }),
+      facts(t, [['Estimated delivery', '2–3 business days'], ['Tracking number', 'Available at the link above']], { tone: 'plain' }),
+      foot(t, 'This e-mail is about your order.'),
     ],
   ),
   tpl(
-    { key: 'shop-bewertung', name: 'Wie gefällt dir dein Kauf?', category: 'ecommerce', description: 'Bitte um Produktbewertung einige Tage nach der Lieferung', subject: 'Wie gefällt dir {{event.product_name|dein Kauf}}?', preheader: 'Deine Meinung hilft anderen bei der Auswahl.', theme: 'berry', tags: 'bewertung rezension produktbewertung nachkauf feedback sterne' },
+    { key: 'shop-bewertung', name: 'How do you like your purchase?', category: 'ecommerce', description: 'A product review request a few days after delivery', subject: 'How do you like {{event.product_name|your purchase}}?', preheader: 'Your feedback helps others choose.', theme: 'berry', tags: 'review product rating post-purchase feedback stars' },
     (t) => [
       brand(t),
-      hero(t, { tone: 'soft', title: 'Wie gefällt dir dein Kauf?', text: 'Hallo {{contact.first_name|du}}, du hast deine Bestellung jetzt ein paar Tage. Wir würden gern wissen, wie sie dir gefällt.', button: ['Jetzt bewerten', 'https://example.com/bewertung'], padY: 38 }),
-      copy(t, 'Mit deiner Bewertung hilfst du anderen bei der Entscheidung – und uns, besser zu werden. Es dauert nur eine Minute.', { align: 'center' }),
-      copy(t, 'Läuft etwas nicht wie erwartet? Antworte einfach auf diese E-Mail. Wir finden eine Lösung.', { align: 'center' }),
+      hero(t, { tone: 'soft', title: 'How do you like your purchase?', text: 'Hi {{contact.first_name|there}}, you’ve had your order for a few days. We’d love to hear what you think.', button: ['Leave a review', 'https://example.com/bewertung'], padY: 38 }),
+      copy(t, 'Your review helps other customers decide and helps us improve. It only takes a minute.', { align: 'center' }),
+      copy(t, 'If something is not as expected, just reply to this e-mail. We’ll make it right.', { align: 'center' }),
       foot(t),
     ],
   ),
   tpl(
-    { key: 'shop-nachfuellen', name: 'Zeit zum Nachfüllen', category: 'ecommerce', description: 'Erinnerung an Verbrauchsprodukte – kurz bevor sie zur Neige gehen', subject: 'Bald leer? Jetzt nachbestellen', preheader: 'Damit nichts ausgeht.', theme: 'gold', tags: 'nachbestellen nachfüllen wiederkauf verbrauch abo erinnerung' },
+    { key: 'shop-nachfuellen', name: 'Time to restock', category: 'ecommerce', description: 'A reminder for consumable products shortly before you may run out', subject: 'Running low? Reorder now', preheader: 'Keep your supply ready.', theme: 'gold', tags: 'reorder refill repeat purchase consumable subscription reminder' },
     (t) => [
       brand(t),
-      hero(t, { tone: 'deep', kicker: 'Zeit für Nachschub', title: 'Bald geht es zur Neige', text: 'Hallo {{contact.first_name|du}}, nach unserer Erfahrung reicht deine letzte Bestellung etwa vier Wochen. Jetzt ist ein guter Moment, nachzubestellen.', button: ['Nachbestellen', 'https://example.com/shop'], padY: 44 }),
-      panel(t, [couponBlock(t, 'soft', 'NACHSCHUB5', '5 % für Stammkunden bei jeder Nachbestellung.')], 'soft', 18),
+      hero(t, { tone: 'deep', kicker: 'Time to restock', title: 'You may be running low soon', text: 'Hi {{contact.first_name|there}}, your last order usually lasts about four weeks. Now is a good time to restock.', button: ['Reorder now', 'https://example.com/shop'], padY: 44 }),
+      panel(t, [couponBlock(t, 'soft', 'RESTOCK5', 'Loyal customers get 5% off every reorder.')], 'soft', 18),
       foot(t),
     ],
   ),
@@ -189,31 +189,31 @@ export const ECOMMERCE: GalleryTemplate[] = [
 
 export const FEEDBACK: GalleryTemplate[] = [
   tpl(
-    { key: 'feedback-empfehlung', name: 'Wie wahrscheinlich empfiehlst du uns?', category: 'feedback', description: 'NPS-Frage mit zehn Stufen als Links und Raum für ein offenes Feedback', subject: 'Eine Frage: würdest du uns weiterempfehlen?', preheader: 'Eine Antwort, eine halbe Minute.', theme: 'violet', tags: 'nps empfehlung umfrage feedback zufriedenheit net promoter' },
+    { key: 'feedback-empfehlung', name: 'How likely are you to recommend us?', category: 'feedback', description: 'An NPS question with a ten-point scale and room for an open response', subject: 'One question: would you recommend us?', preheader: 'One answer, about 30 seconds.', theme: 'violet', tags: 'nps recommendation survey feedback satisfaction net promoter' },
     (t) => [
       brand(t),
-      copy(t, 'Hallo {{contact.first_name|du}}, wie wahrscheinlich ist es, dass du {{location.name}} einem Freund oder einer Kollegin weiterempfiehlst?', { title: 'Eine kurze Frage', level: 1, align: 'center', padY: 28 }),
+      copy(t, 'Hi {{contact.first_name|there}}, how likely are you to recommend {{location.name}} to a friend or colleague?', { title: 'A quick question', level: 1, align: 'center', padY: 28 }),
       panel(t, [scaleBlock(t, 0, 10, (n) => `https://example.com/nps?s=${n}`)], 'soft', 18),
-      copy(t, '0 = auf keinen Fall · 10 = ganz bestimmt\n\nEin Klick genügt. Danach kannst du uns noch sagen, was wir besser machen können.', { align: 'center' }),
+      copy(t, '0 = not at all · 10 = definitely\n\nOne click is all it takes. You can also tell us what we could do better.', { align: 'center' }),
       foot(t),
     ],
   ),
   tpl(
-    { key: 'reaktivierung-vermisst', name: 'Wir vermissen dich', category: 'feedback', description: 'Reaktivierung für inaktive Kontakte mit einem Anlass zum Zurückkommen', subject: 'Wir haben dich vermisst, {{contact.first_name|du}}', preheader: 'Es hat sich einiges getan – schau vorbei.', theme: 'ocean', tags: 'reaktivierung inaktiv vermissen win-back zurückholen sunset' },
+    { key: 'reaktivierung-vermisst', name: 'We miss you', category: 'feedback', description: 'Re-engage inactive contacts with a reason to come back', subject: 'We’ve missed you, {{contact.first_name|}}', preheader: 'A lot has changed — come take a look.', theme: 'ocean', tags: 're-engagement inactive win-back sunset' },
     (t) => [
       brand(t),
-      hero(t, { tone: 'soft', kicker: 'Lange nichts gehört', title: 'Wir haben dich vermisst', text: 'Hallo {{contact.first_name|du}}, es ist eine Weile her. Seitdem hat sich bei uns einiges getan – und wir würden dir gern zeigen, was.', button: ['Was ist neu?', 'https://example.com/neu'], padY: 40 }),
-      panel(t, [couponBlock(t, 'plain', 'WIEDERDA10', 'Ein kleines Willkommen zurück: 10 % auf deine nächste Bestellung.')], 'plain', 16),
+      hero(t, { tone: 'soft', kicker: 'It’s been a while', title: 'We’ve missed you', text: 'Hi {{contact.first_name|there}}, it’s been a while. A lot has changed, and we’d love to show you what’s new.', button: ['See what’s new', 'https://example.com/neu'], padY: 40 }),
+      panel(t, [couponBlock(t, 'plain', 'WELCOMEBACK10', 'A little welcome back: get 10% off your next order.')], 'plain', 16),
       foot(t),
     ],
   ),
   tpl(
-    { key: 'reaktivierung-bleibst-du', name: 'Bleibst du dabei?', category: 'feedback', description: 'Letzte Mail vor dem Entfernen inaktiver Kontakte – ein Klick, um zu bleiben', subject: 'Möchtest du weiterhin von uns hören?', preheader: 'Ein Klick – sonst nehmen wir dich aus dem Verteiler.', theme: 'slate', tags: 'bestätigung bleiben inaktiv liste bereinigen sunset abmelden letzte' },
+    { key: 'reaktivierung-bleibst-du', name: 'Would you like to stay subscribed?', category: 'feedback', description: 'A final e-mail before removing inactive contacts, with one click to stay', subject: 'Would you like to keep hearing from us?', preheader: 'One click to stay — otherwise we’ll remove you from the list.', theme: 'slate', tags: 'confirmation inactive list cleanup sunset unsubscribe final' },
     (t) => [
       brand(t),
-      copy(t, 'Hallo {{contact.first_name|du}},\n\nwir haben gemerkt, dass du unsere E-Mails seit einiger Zeit nicht mehr öffnest. Das ist völlig in Ordnung – aber wir möchten dich nicht mit Nachrichten belästigen, die dich nicht interessieren.\n\n**Wenn du weiterhin von uns hören möchtest, klicke bitte kurz auf den Button.** Sonst nehmen wir dich in den nächsten Wochen aus unserem Verteiler.', { title: 'Bleibst du dabei?', level: 1, padY: 24 }),
-      action(t, 'Ja, ich möchte dabeibleiben', 'https://example.com/bleiben'),
-      copy(t, 'Du musst nichts tun, wenn du nicht mehr dabei sein möchtest. Danke für die Zeit mit uns!', { align: 'center' }),
+      copy(t, 'Hi {{contact.first_name|there}},\n\nWe noticed that you haven’t opened our e-mails in a while. That’s completely fine — we don’t want to send messages you’re not interested in.\n\n**If you’d still like to hear from us, click the button below.** Otherwise, we’ll remove you from our list in the next few weeks.', { title: 'Would you like to stay?', level: 1, padY: 24 }),
+      action(t, 'Yes, keep me subscribed', 'https://example.com/bleiben'),
+      copy(t, 'If you’d rather not stay subscribed, there’s nothing you need to do. Thanks for being with us!', { align: 'center' }),
       foot(t),
     ],
   ),

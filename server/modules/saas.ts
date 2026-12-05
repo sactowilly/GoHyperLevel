@@ -214,21 +214,21 @@ export function fromStripeSub(app: App, sub: any, cur?: Pick<Subscription, 'stat
   };
 }
 
-const STATUS_LABEL: Record<SubStatus, string> = { trialing: 'Testphase', active: 'aktiv', past_due: 'Zahlung offen', paused: 'pausiert', canceled: 'beendet' };
-const fmtDate = (iso: string | null) => (iso ? new Date(iso).toLocaleDateString('de-DE', { timeZone: 'Europe/Berlin' }) : '');
+const STATUS_LABEL: Record<SubStatus, string> = { trialing: 'Trial', active: 'Active', past_due: 'Past due', paused: 'Paused', canceled: 'Ended' };
+const fmtDate = (iso: string | null) => (iso ? new Date(iso).toLocaleDateString('en-US', { timeZone: 'Europe/Berlin' }) : '');
 
 /** The banner a sub-account shows for its billing state (or null). */
 export function bannerFor(sub: Subscription, plan: Plan): { tone: 'info' | 'warn' | 'error'; text: string; action?: 'portal' | 'undo_cancel' } | null {
   const portal = sub.billing === 'stripe' && !!sub.stripe_customer;
   if (sub.status === 'past_due')
-    return { tone: 'warn', text: `Zahlung fehlgeschlagen. Bitte aktualisiere deine Zahlungsmethode${sub.grace_until ? ` bis ${fmtDate(sub.grace_until)}` : ''} – sonst wird dein Konto pausiert.`, action: portal ? 'portal' : undefined };
+    return { tone: 'warn', text: `Payment failed. Update your payment method${sub.grace_until ? ` by ${fmtDate(sub.grace_until)}` : ''} or your account will be paused.`, action: portal ? 'portal' : undefined };
   // A trial that ran out without payment data: nothing is overdue, a plan has to be chosen.
-  if (sub.status === 'paused' && sub.billing === 'manual' && sub.trial_end) return { tone: 'error', text: 'Deine Testphase ist abgelaufen. Alles bleibt lesbar, Änderungen sind gesperrt, bis du einen Tarif wählst (Einstellungen → Abo & Rechnung).' };
-  if (sub.status === 'paused') return { tone: 'error', text: 'Dein Konto ist pausiert, weil eine Zahlung offen ist. Alles bleibt lesbar, Änderungen sind gesperrt, bis die Zahlung da ist.', action: portal ? 'portal' : undefined };
-  if (sub.status === 'canceled') return { tone: 'error', text: 'Dein Abo ist beendet. Das Konto ist nur noch lesbar.' };
-  if (sub.cancel_at_period_end) return { tone: 'info', text: `Dein Abo „${plan.name}“ endet am ${fmtDate(sub.current_period_end) || 'Ende des Zeitraums'}.`, action: portal ? 'undo_cancel' : undefined };
+  if (sub.status === 'paused' && sub.billing === 'manual' && sub.trial_end) return { tone: 'error', text: 'Your trial has ended. You can still view your data, but changes are disabled until you choose a plan in Settings → Subscription & Billing.' };
+  if (sub.status === 'paused') return { tone: 'error', text: 'Your account is paused because a payment is overdue. You can still view your data, but changes are disabled until payment is received.', action: portal ? 'portal' : undefined };
+  if (sub.status === 'canceled') return { tone: 'error', text: 'Your subscription has ended. This account is now read-only.' };
+  if (sub.cancel_at_period_end) return { tone: 'info', text: `Your ${plan.name} subscription ends on ${fmtDate(sub.current_period_end) || 'the end of the billing period'}.`, action: portal ? 'undo_cancel' : undefined };
   if (sub.status === 'trialing' && sub.trial_end && new Date(sub.trial_end).getTime() - Date.now() < 7 * 864e5)
-    return { tone: 'info', text: sub.billing === 'manual' ? `Deine Testphase endet am ${fmtDate(sub.trial_end)}. Danach ist dein Konto schreibgeschützt – wähle vorher unter Einstellungen → Abo & Rechnung einen Tarif.` : `Deine Testphase endet am ${fmtDate(sub.trial_end)}. Danach läuft „${plan.name}“ automatisch weiter.`, action: portal ? 'portal' : undefined };
+    return { tone: 'info', text: sub.billing === 'manual' ? `Your trial ends on ${fmtDate(sub.trial_end)}. After that, your account will be read-only. Choose a plan in Settings → Subscription & Billing before then.` : `Your trial ends on ${fmtDate(sub.trial_end)}. Your ${plan.name} plan will start automatically afterward.`, action: portal ? 'portal' : undefined };
   return null;
 }
 
@@ -240,8 +240,8 @@ const planOut = (p: Plan) => {
 const TOOLS: Tool[] = [
   {
     name: 'ghl_saas_overview',
-    title: 'SaaS-Übersicht',
-    description: 'SaaS-Modus der Agentur: MRR, Abos nach Status (aktiv, Testphase, Zahlung offen, pausiert, beendet), Churn der letzten 30 Tage, Anzahl je Tarif, anstehende Verlängerungen und alle Kunden-Accounts mit Tarif.',
+    title: 'SaaS overview',
+    description: 'Agency SaaS overview: MRR, subscriptions by status (active, trial, past due, paused, ended), churn over the last 30 days, account counts by plan, upcoming renewals, and all customer accounts with their plan.',
     inputSchema: { type: 'object', properties: {}, additionalProperties: false },
     annotations: { readOnlyHint: true, openWorldHint: false },
     agencyOnly: true,
@@ -249,9 +249,9 @@ const TOOLS: Tool[] = [
   },
   {
     name: 'ghl_set_location_plan',
-    title: 'Tarif eines Sub-Accounts setzen',
+    title: 'Set a sub-account plan',
     description:
-      'Setzt den SaaS-Tarif eines Sub-Accounts (plan: ID oder Name aus ghl_saas_overview). Ohne Stripe-Abo wird der Tarif manuell vergeben (status optional: active|trialing|past_due|paused|canceled); mit laufendem Stripe-Abo wird das Abo bei Stripe auf den neuen Preis umgestellt. plan leer = Tarif entfernen (nur ohne laufendes Stripe-Abo).',
+      'Set the SaaS plan for a sub-account (plan: ID or name from ghl_saas_overview). Without a Stripe subscription, the plan is assigned manually (optional status: active|trialing|past_due|paused|canceled). With an active Stripe subscription, Stripe updates it to the new price. Leave plan empty to remove it (only when there is no active Stripe subscription).',
     inputSchema: {
       type: 'object',
       properties: { location_id: { type: 'string' }, plan: { type: 'string' }, interval: { type: 'string', enum: ['month', 'year'] }, status: { type: 'string' } },
@@ -454,7 +454,7 @@ export const saasModule: Module = {
       let p = plan;
       const field = interval === 'month' ? 'stripe_price_month' : 'stripe_price_year';
       if (!p[field]) p = await syncPlan(plan.id);
-      if (!p[field]) throw bad(p.sync_error ? `Stripe: ${p.sync_error}` : `There is no ${interval === 'month' ? 'Monats' : 'Jahres'} price for “${plan.name}”`);
+      if (!p[field]) throw bad(p.sync_error ? `Stripe: ${p.sync_error}` : `There is no ${interval === 'month' ? 'monthly' : 'annual'} price for “${plan.name}”`);
       return p[field];
     }
     app.services.saasPriceId = priceIdFor;
@@ -615,7 +615,7 @@ export const saasModule: Module = {
         if (!opts.now) throw bad("Without a Stripe subscription there is no end of term; choose “End now”");
         upsertSubscription(app, { location_id: locationId, plan_id: cur.plan_id, ...transition(cur, 'canceled', new Date(), settings().grace_days) });
       }
-      logSaasEvent(app, locationId, opts.undo ? 'cancel_undone' : opts.now ? 'canceled' : 'cancel_scheduled', opts.undo ? 'Kündigung zurückgenommen' : opts.now ? 'Abo sofort beendet' : 'Kündigung zum Laufzeitende');
+      logSaasEvent(app, locationId, opts.undo ? 'cancel_undone' : opts.now ? 'canceled' : 'cancel_scheduled', opts.undo ? 'Cancellation reversed' : opts.now ? 'Subscription ended immediately' : 'Cancellation scheduled for the end of the term');
       return subscriptionOf(app, locationId)!;
     }
     router.post('/api/saas/locations/:id/cancel', 'admin', async (ctx) => {
@@ -718,7 +718,7 @@ export const saasModule: Module = {
       const next = upsertSubscription(app, { ...fields, location_id: cur.location_id, plan_id: fields.plan_id ?? cur.plan_id });
       if (next.status !== cur.status) logSaasEvent(app, cur.location_id, next.status === 'active' && ['past_due', 'paused'].includes(cur.status) ? 'reactivated' : next.status, `Stripe: ${STATUS_LABEL[cur.status]} → ${STATUS_LABEL[next.status]}`);
       if (next.plan_id !== cur.plan_id) logSaasEvent(app, cur.location_id, 'plan_changed', `${planById(app, cur.plan_id)?.name ?? '?'} → ${planById(app, next.plan_id)?.name ?? '?'} (Stripe)`);
-      if (next.cancel_at_period_end !== cur.cancel_at_period_end) logSaasEvent(app, cur.location_id, next.cancel_at_period_end ? 'cancel_scheduled' : 'cancel_undone', next.cancel_at_period_end ? 'Kündigung zum Laufzeitende (Stripe)' : 'Kündigung zurückgenommen (Stripe)');
+      if (next.cancel_at_period_end !== cur.cancel_at_period_end) logSaasEvent(app, cur.location_id, next.cancel_at_period_end ? 'cancel_scheduled' : 'cancel_undone', next.cancel_at_period_end ? 'Cancellation scheduled at period end (Stripe)' : 'Cancellation reversed (Stripe)');
       return { handled: 'subscription_synced', locationId: cur.location_id, status: next.status };
     }
 
@@ -729,11 +729,11 @@ export const saasModule: Module = {
       if (paid) {
         if (!['past_due', 'paused'].includes(cur.status)) return { handled: 'paid' };
         upsertSubscription(app, { location_id: cur.location_id, plan_id: cur.plan_id, ...transition(cur, 'active', new Date(), settings().grace_days) });
-        logSaasEvent(app, cur.location_id, 'reactivated', 'Zahlung eingegangen – Konto wieder aktiv');
+        logSaasEvent(app, cur.location_id, 'reactivated', 'Payment received – account reactivated');
         return { handled: 'reactivated', locationId: cur.location_id };
       }
       const next = upsertSubscription(app, { location_id: cur.location_id, plan_id: cur.plan_id, ...transition(cur, 'past_due', new Date(), settings().grace_days) });
-      if (cur.status !== next.status) logSaasEvent(app, cur.location_id, 'past_due', `Zahlung fehlgeschlagen – Kulanz bis ${fmtDate(next.grace_until)}`);
+      if (cur.status !== next.status) logSaasEvent(app, cur.location_id, 'past_due', `Payment failed – grace period through ${fmtDate(next.grace_until)}`);
       return { handled: 'payment_failed', locationId: cur.location_id, status: next.status };
     }
 
@@ -829,7 +829,7 @@ export const saasModule: Module = {
                   ...(sub.stripe_subscription && sub.status !== 'canceled' ? { subscription: sub.stripe_subscription } : {}),
                   currency: plan.currency.toLowerCase(),
                   amount: c.amount_cents,
-                  description: `Mehrverbrauch ${LIMITS[metric as LimitKey].replace(' pro Monat', '')} ${u.month}: ${c.qty.toLocaleString('de-DE')} über Inklusiv-Kontingent`,
+                  description: `Usage overage for ${LIMITS[metric as LimitKey].replace(' per month', '')} ${u.month}: ${c.qty.toLocaleString('en-US')} above the included amount`,
                   metadata: { saas_location_id: sub.location_id, month: u.month, metric, quantity: String(c.qty) },
                 },
                 { idempotencyKey: `saas-usage-${sub.location_id}-${u.month}-${metric}` },
@@ -863,7 +863,7 @@ export const saasModule: Module = {
       for (const sub of db.all<Subscription>(`SELECT * FROM saas_subscriptions WHERE status = 'past_due' AND grace_until IS NOT NULL AND grace_until <= ?`, at.toISOString())) {
         if (!graceExpired(sub, at)) continue;
         upsertSubscription(app, { location_id: sub.location_id, plan_id: sub.plan_id, ...transition(sub, 'paused', at, settings().grace_days) });
-        logSaasEvent(app, sub.location_id, 'paused', 'Kulanzzeit abgelaufen – Konto pausiert (nur lesen)');
+        logSaasEvent(app, sub.location_id, 'paused', 'Grace period ended – account paused (read-only)');
       }
       if (Date.now() - lastReport < 3600_000) return;
       lastReport = Date.now();

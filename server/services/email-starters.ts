@@ -79,8 +79,8 @@ export const STARTERS: Starter[] = [
           newSection(1, [
             [
               newBlock('image', { alt: 'Event-Bild' }, { paddingX: 0, paddingY: 0 }),
-              newBlock('heading', { text: 'Du bist eingeladen!', level: 1 }, { align: 'center', paddingY: 20 }),
-              newBlock('text', { text: 'Hallo {{contact.first_name|du}},\n\nwir feiern – und du bist herzlich eingeladen. Freu dich auf gute Gespräche, Musik und Essen.' }, { align: 'center' }),
+              newBlock('heading', { text: "You're invited!", level: 1 }, { align: 'center', paddingY: 20 }),
+              newBlock('text', { text: 'Hello {{contact.first_name}},\n\nWe are celebrating, and you are invited. Join us for good conversation, music, and food.' }, { align: 'center' }),
             ],
           ]),
           newSection(2, [

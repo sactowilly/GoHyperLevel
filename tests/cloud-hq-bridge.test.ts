@@ -55,12 +55,12 @@ describe('cloud → HQ bridge', () => {
     const c = await createCustomer({ company: 'Muster Software GmbH', email: 'mia@muster.example', plan: 'solo' });
     // signup with a trial → contact + opportunity in „Testphase“
     let h = hqContact(c.tenantId)!;
-    expect(h.contact).toMatchObject({ location_id: hq, email: 'mia@muster.example', company: 'Muster Software GmbH', first_name: 'Mia', last_name: 'Muster', source: 'Cloud-Anmeldung' });
-    expect(JSON.parse(h.contact.tags)).toContain('status:testphase');
+    expect(h.contact).toMatchObject({ location_id: hq, email: 'mia@muster.example', company: 'Muster Software GmbH', first_name: 'Mia', last_name: 'Muster', source: 'Cloud signup' });
+    expect(JSON.parse(h.contact.tags)).toContain('status:trial');
     const custom = JSON.parse(h.contact.custom);
-    expect(custom).toMatchObject({ plan: 'Solo', intervall: 'Monatlich', cloud_konto: c.tenantId, quelle: 'Cloud-Anmeldung', mrr: 0 });
+    expect(custom).toMatchObject({ plan: 'Solo', intervall: 'Monthly', cloud_konto: c.tenantId, quelle: 'Cloud signup', mrr: 0 });
     expect(custom.testphase_ende).toMatch(/^\d{4}-\d{2}-\d{2}$/);
-    expect(stageName(h.opp)).toBe('Testphase');
+    expect(stageName(h.opp)).toBe('Trial');
     expect(h.opp.value).toBeGreaterThan(0);
     // no other personal data travels
     expect(h.contact.phone).toBe('');
@@ -69,9 +69,9 @@ describe('cloud → HQ bridge', () => {
     db().run(`UPDATE saas_subscriptions SET status = 'active', trial_end = NULL WHERE location_id = ?`, c.loc);
     logCloudEvent(t.app, c.tenantId, 'trial_converted', 'Cloud Solo');
     h = hqContact(c.tenantId)!;
-    expect(stageName(h.opp)).toBe('Kunde');
-    expect(JSON.parse(h.contact.tags)).toEqual(expect.arrayContaining(['status:kunde']));
-    expect(JSON.parse(h.contact.tags)).not.toContain('status:testphase');
+    expect(stageName(h.opp)).toBe('Customer');
+    expect(JSON.parse(h.contact.tags)).toEqual(expect.arrayContaining(['status:customer']));
+    expect(JSON.parse(h.contact.tags)).not.toContain('status:trial');
     expect(JSON.parse(h.contact.custom).mrr).toBe(h.opp.value);
 
     // dunning → tag, recovered → tag gone
@@ -85,8 +85,8 @@ describe('cloud → HQ bridge', () => {
     db().run(`UPDATE cloud_tenants SET cancel_reason = 'price' WHERE id = ?`, c.tenantId);
     logCloudEvent(t.app, c.tenantId, 'canceled', '');
     h = hqContact(c.tenantId)!;
-    expect(stageName(h.opp)).toBe('Gekündigt / Rückgewinnung');
-    expect(JSON.parse(h.contact.tags)).toContain('status:gekuendigt');
+    expect(stageName(h.opp)).toBe('Cancelled / Win-back');
+    expect(JSON.parse(h.contact.tags)).toContain('status:cancelled');
     expect(JSON.parse(h.contact.custom)).toMatchObject({ kuendigungsgrund: 'price', mrr: 0 });
     expect(db().get<{ n: number }>('SELECT COUNT(*) AS n FROM contacts WHERE location_id = ? AND email = ?', hq, 'mia@muster.example')!.n).toBe(1);
     expect(db().get<{ n: number }>('SELECT COUNT(*) AS n FROM opportunities WHERE location_id = ? AND contact_id = ?', hq, h.contact.id)!.n).toBe(1);
@@ -97,11 +97,11 @@ describe('cloud → HQ bridge', () => {
     await eraseTenant(t.app, tenant, 'Test');
     h = hqContact(c.tenantId)!;
     expect(h.contact).toMatchObject({ email: '', company: '', last_name: '', phone: '' });
-    expect(h.contact.first_name).toMatch(/^Gelöschtes Cloud-Konto/);
+    expect(h.contact.first_name).toMatch(/^Deleted cloud account/);
     expect(JSON.stringify(h.contact)).not.toMatch(/Muster|mia@/);
     expect(JSON.parse(h.contact.custom)).toMatchObject({ plan: 'Solo', cloud_konto: c.tenantId });
-    expect(h.opp.name).toMatch(/^Gelöschtes Cloud-Konto/);
-    expect(stageName(h.opp)).toBe('Gekündigt / Rückgewinnung');
+    expect(h.opp.name).toMatch(/^Deleted cloud account/);
+    expect(stageName(h.opp)).toBe('Cancelled / Win-back');
     expect(db().get<{ n: number }>('SELECT COUNT(*) AS n FROM activities WHERE contact_id = ?', h.contact.id)!.n).toBe(0);
   });
 });

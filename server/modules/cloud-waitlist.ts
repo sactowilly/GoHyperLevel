@@ -40,10 +40,10 @@ import { landingConfig } from './landing-waitlist.js';
  *    working: their account, billing and client-account routes are untouched, and a Checkout that was already paid still completes.
  *  - the form: `POST /api/public/cloud-waitlist` (JSON or a plain form post from the landing page, /cloud and /start). With
  *    `PGHL_LANDING_LOCATION` it goes through the landing waitlist hook into that sub-account's form (Double-Opt-in, consent proof,
- *    plan and source „Cloud-Warteliste“); otherwise into the built-in list below – e-mail, optional name, plan, language, the consent
+ *    plan and source “Cloud-Warteliste”); otherwise into the built-in list below – email, optional name, plan, language, consent
  *    text with its time and a hashed IP. Honeypot, time token and rate limits either way; the built-in list never sends mail.
  *  - the list: `GET /api/cloud/waitlist`, `GET /api/cloud/waitlist.csv`, `DELETE /api/cloud/waitlist/:id` (admins only; Agentur → Cloud
- *    → Warteliste) – new entries notify the admins through the push notifications.
+ *    → Waitlist) – new entries notify the admins through push notifications.
  *
  * The pages render the form through `app.services.cloudWaitlist` (`enabled`, `view`); landing.ts and cloud-pages.ts ask it.
  * Only the cloud mode and the landing page show the form, so without both nothing is registered (self-hosters see no route).
@@ -52,7 +52,7 @@ import { landingConfig } from './landing-waitlist.js';
 const MAC_LABEL = 'cloud-waitlist';
 const PER_IP_HOUR = 6;
 const PER_EMAIL_HOUR = 3;
-/** The plan options of the HQ template's „Warteliste & Newsletter“ form (services/hq-template.ts). */
+/** The plan options of the HQ template's “Waitlist & newsletter” form (services/hq-template.ts). */
 const FORM_PLAN: Record<WlPlan, string> = { solo: 'Solo', team: 'Team & Company', agency: 'Agency' };
 
 interface Row {
@@ -171,7 +171,7 @@ export const cloudWaitlistModule: Module = {
           userIds: ids,
           kind: 'cloud_waitlist',
           title: 'New cloud waitlist signup',
-          body: `${entry.plan ? `Tarif: ${WL_TEXT.de.plans[entry.plan]} · ` : ''}${total} ${total === 1 ? "Entry" : "Entries"} insgesamt`,
+          body: `${entry.plan ? `Plan: ${WL_TEXT.en.plans[entry.plan]} · ` : ''}${total} ${total === 1 ? 'entry' : 'entries'} total`,
           url: '/app/agency/cloud?tab=waitlist',
           tag: 'cloud-waitlist',
           urgency: 'low',

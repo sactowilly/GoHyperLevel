@@ -8,8 +8,8 @@ import { Autopilot, Recycling, captureThumb } from './VideoRecycle';
 import { SignupLink } from '../referrals';
 
 /**
- * Video-Studio (Marketing): long video → AI-picked 9:16 shorts via OpenShorts → review → Social
- * Planner. Also the agency card (Agentur → Integrationen → Einrichtung) and the workflow step.
+ * Video studio (Marketing): long video → AI-selected 9:16 shorts via OpenShorts → review → Social
+ * Planner. Also the agency card (Agency → Integrations → Setup) and the workflow step.
  * Content-Recycling and the Autopilot live in VideoRecycle.tsx.
  */
 
@@ -18,24 +18,24 @@ const ACTIVE = ['uploading', 'submitting', 'queued', 'processing', 'finishing'];
 const STATUS_TONE: Record<string, Tone> = { uploading: 'blue', submitting: 'blue', confirm: 'yellow', queued: 'gray', processing: 'blue', finishing: 'purple', completed: 'green', failed: 'red' };
 // Same keys as the server (services/openshorts.ts); labels for the workflow step, which loads nothing.
 const LAYOUTS: [string, string][] = [
-  ['auto', 'Automatisch (KI wählt)'],
-  ['track', 'Gesicht verfolgen'],
-  ['general', 'Ganzes Bild (unscharfer Rand)'],
-  ['split', 'Zwei Sprecher übereinander'],
-  ['screencast', 'Bildschirm + Sprecher'],
+  ['auto', 'Automatic (AI selects)'],
+  ['track', 'Track face'],
+  ['general', 'Full frame (blurred edges)'],
+  ['split', 'Two speakers stacked'],
+  ['screencast', 'Screen + speaker'],
 ];
 const SUBTITLES: [string, string][] = [
   ['default', "Default"],
-  ['hormozi', 'Wort für Wort'],
+  ['hormozi', 'Word by word'],
   ['pill', 'Lila Box'],
-  ['lime', 'Grüne Box'],
-  ['oneword', 'Ein großes Wort'],
+  ['lime', 'Green box'],
+  ['oneword', 'One large word'],
   ['clean', "Subtle"],
   ['off', "None"],
 ];
 const FRAMINGS: [string, string][] = [
-  ['full', 'Ganzes Bild (unscharfer Hintergrund)'],
-  ['track', 'Person verfolgen (Zuschnitt)'],
+  ['full', 'Full frame (blurred background)'],
+  ['track', 'Track person (crop)'],
   ['auto', "Automatic"],
 ];
 
@@ -63,7 +63,7 @@ const pad = (n: number) => String(n).padStart(2, '0');
 const localInput = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
 const mediaSrc = (url: string, extra = '') => `${url}?locationId=${encodeURIComponent(currentLocation())}${extra}`;
 const scoreTone = (s: number | null) => (s === null ? 'none' : s >= 80 ? 'hot' : s >= 60 ? 'good' : 'low');
-const hours = (h: number) => (h >= 48 && h % 24 === 0 ? `${h / 24} Tage` : `${h} Std.`);
+const hours = (h: number) => (h >= 48 && h % 24 === 0 ? `${h / 24} days` : `${h} h`);
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 /** Re-load while something runs on the OpenShorts side. */
@@ -92,9 +92,9 @@ function putChunk(uploadId: string, offset: number, part: Blob, onLoaded: (n: nu
         /* not JSON */
       }
       if (x.status >= 200 && x.status < 300) resolve(data);
-      else reject(new ApiError(x.status, data?.error ?? `Fehler ${x.status}`));
+      else reject(new ApiError(x.status, data?.error ?? `Error ${x.status}`));
     };
-    x.onerror = () => reject(new ApiError(0, 'Verbindung unterbrochen'));
+    x.onerror = () => reject(new ApiError(0, 'Connection interrupted'));
     x.send(part);
   });
 }
@@ -148,7 +148,7 @@ function DropZone({ file, onFile, maxMb }: { file: File | null; onFile: (f: File
         </span>
       ) : (
         <span>
-          Video hierher ziehen oder <u>auswählen</u>
+          Drop a video here or <u>choose a file</u>
           <br />
           <span className="muted small">MP4, MOV, WebM, MKV – bis {maxMb >= 1024 ? `${(maxMb / 1024).toFixed(maxMb % 1024 ? 1 : 0)} GB` : `${maxMb} MB`}</span>
         </span>
@@ -176,21 +176,21 @@ export function VideoStudio({ path = [] }: { path?: string[] }) {
   if (st.error) return <Empty>{st.error}</Empty>;
   if (!st.data) return <Spinner />;
   const s = st.data;
-  const head = <PageHead title="Video studio" sub="Aus langen Videos werden KI-gewählte Shorts mit Untertiteln – prüfen, anpassen und direkt im Social Planner einplanen." />;
+  const head = <PageHead title="Video studio" sub="Turn long videos into AI-selected shorts with captions. Review, edit, and schedule them in Social Planner." />;
   if (!s.configured)
     return (
       <>
         {head}
         <div className="card vs-setup-hint">
           <Icon name="studio" size={28} />
-          <h2>Noch nicht verbunden</h2>
-          <p className="muted">Das Video-Studio schneidet über OpenShorts – selbst gehostet neben HyperLevel oder über openshorts.app.</p>
+          <h2>Not connected yet</h2>
+          <p className="muted">Video studio processes videos through OpenShorts, either self-hosted alongside HyperLevel or through openshorts.app.</p>
           {session.user.role === 'admin' ? (
             <button className="btn" onClick={() => navigate('agency/integrations/setup')}>
               OpenShorts verbinden
             </button>
           ) : (
-            <p className="muted small">Die Agentur richtet das unter Integrationen ein.</p>
+            <p className="muted small">The agency configures this under Integrations.</p>
           )}
         </div>
       </>
@@ -199,7 +199,7 @@ export function VideoStudio({ path = [] }: { path?: string[] }) {
   const tab = sub === 'youtube' || sub === 'ugc' || sub === 'autopilot' ? sub : 'jobs';
   const jobId = sub && tab === 'jobs' ? sub : undefined;
   // YouTube-Studio also shows the descriptions taken over from Content-Recycling.
-  const tabs: [string, string][] = [['jobs', 'Shorts aus Videos'], ['autopilot', 'Autopilot'], ['youtube', 'YouTube-Studio']];
+  const tabs: [string, string][] = [['jobs', 'Video shorts'], ['autopilot', 'Autopilot'], ['youtube', 'YouTube studio']];
   if (s.features.ai_shorts) tabs.push(['ugc', 'KI-Shorts']);
   return (
     <>
@@ -239,7 +239,7 @@ function Jobs({ studio }: { studio: Studio }) {
         ) : jobs.data.length ? (
           jobs.data.map((j) => <JobRow key={j.id} j={j} />)
         ) : (
-          <Empty>Noch keine Shorts. Link einfügen oder Video hochladen – OpenShorts sucht die besten Momente.</Empty>
+          <Empty>No shorts yet. Paste a link or upload a video, and OpenShorts will find the best moments.</Empty>
         )}
       </div>
     </div>
@@ -258,7 +258,7 @@ function JobRow({ j }: { j: any }) {
         <strong>{j.title}</strong>
         <span className="muted small">
           {ago(j.created_at)}
-          {j.origin && j.origin !== 'manuell' ? ` · über ${j.origin}` : ''}
+          {j.origin && j.origin !== 'manuell' ? ` · via ${j.origin}` : ''}
           {j.clips_count ? ` · ${j.clips_count} ${j.clips_count === 1 ? 'Clip' : 'Clips'}` : ''}
           {j.best_score !== null && j.best_score !== undefined ? ` · bester Score ${j.best_score}` : ''}
           {j.planned_count ? ` · ${j.planned_count} eingeplant` : ''}
@@ -295,7 +295,7 @@ function NewJob({ studio, onCreated }: { studio: Studio; onCreated: () => void }
       const [min_seconds, max_seconds] = o.length ? o.length.split('-').map(Number) : [undefined, undefined];
       const { length: _len, ...rest } = o;
       await api.post('/api/video-studio/jobs', { url: mode === 'url' ? url.trim() : undefined, upload_id, title: title.trim() || undefined, options: { ...rest, min_seconds, max_seconds, clips: o.clips ? Number(o.clips) : undefined, dub_language: o.dub_language || undefined } });
-      toast(mode === 'file' ? 'Hochgeladen – OpenShorts legt los' : 'Job gestartet');
+      toast(mode === 'file' ? 'Uploaded — OpenShorts is processing' : 'Job started');
       setUrl('');
       setFile(null);
       setTitle('');
@@ -320,7 +320,7 @@ function NewJob({ studio, onCreated }: { studio: Studio; onCreated: () => void }
         </button>
       </div>
       {mode === 'url' ? (
-        <Field label="Video link" hint={ytBlocked ? <span className="vs-error-text">Diese OpenShorts-Instanz nimmt keine YouTube-Links an – bitte die Datei hochladen.</span> : 'YouTube-Video oder direkte Videodatei (MP4)'}>
+        <Field label="Video link" hint={ytBlocked ? <span className="vs-error-text">This OpenShorts instance does not accept YouTube links. Upload the file instead.</span> : 'YouTube video or direct video file (MP4)'}>
           <Input value={url} onChange={setUrl} placeholder="https://www.youtube.com/watch?v=…" inputMode="url" />
         </Field>
       ) : (
@@ -346,7 +346,7 @@ function NewJob({ studio, onCreated }: { studio: Studio; onCreated: () => void }
             <Field label="Layout">
               <Select value={o.layout} onChange={(v) => set({ layout: v })} options={Object.entries(studio.layouts).map(([k, l]) => [k, l])} />
             </Field>
-            <Field label="Clip-Länge">
+            <Field label="Clip length">
               <Select value={o.length} onChange={(v) => set({ length: v })} options={[['', 'Standard (15–60 s)'], ['15-30', '15–30 s'], ['30-60', '30–60 s'], ['45-90', '45–90 s'], ['60-180', '1–3 Min.']]} />
             </Field>
           </div>
@@ -358,24 +358,24 @@ function NewJob({ studio, onCreated }: { studio: Studio; onCreated: () => void }
               <Select value={o.hook_style} onChange={(v) => set({ hook_style: v })} options={Object.entries(studio.hook_styles).map(([k, l]) => [k, l])} />
             </Field>
           </div>
-          <Check checked={o.hook} onChange={(v) => set({ hook: v })} label="Hook-Text in den ersten Sekunden einblenden" />
+          <Check checked={o.hook} onChange={(v) => set({ hook: v })} label="Show hook text in the first few seconds" />
           {studio.dubbing ? (
-            <Field label="KI-Vertonung (ElevenLabs)" hint="Die Sprache des Videos erkennt OpenShorts selbst; vertont wird danach in die gewählte Sprache.">
-              <Select value={o.dub_language} onChange={(v) => set({ dub_language: v })} options={[['', 'Keine – Originalton'], ...Object.entries(studio.languages).map(([k, l]) => [k, l] as [string, string])]} />
+            <Field label="AI dubbing (ElevenLabs)" hint="OpenShorts detects the video's language, then dubs it into the selected language.">
+              <Select value={o.dub_language} onChange={(v) => set({ dub_language: v })} options={[['', 'None — original audio'], ...Object.entries(studio.languages).map(([k, l]) => [k, l] as [string, string])]} />
             </Field>
           ) : (
-            <p className="muted small">Sprache: erkennt OpenShorts automatisch. KI-Vertonung gibt es mit einem ElevenLabs-Schlüssel (Agentur → Integrationen).</p>
+            <p className="muted small">OpenShorts detects the language automatically. AI dubbing requires an ElevenLabs key (Agency → Integrations).</p>
           )}
         </div>
       )}
-      <Check checked={rights} onChange={setRights} label="Ich habe die Rechte an diesem Video" tour="vs-rights" />
+      <Check checked={rights} onChange={setRights} label="I have the rights to this video" tour="vs-rights" />
       {progress !== null && <Progress value={progress * 100} label={`Hochladen … ${Math.round(progress * 100)} %`} />}
       <button className="btn vs-go" disabled={!ready || busy || ytBlocked} onClick={submit}>
         <Icon name="studio" /> {busy ? (progress !== null ? "Uploading …" : 'Startet …') : 'Shorts erstellen'}
       </button>
       <p className="muted small vs-note">
-        {studio.mode === 'hosted' ? 'Läuft auf openshorts.app (GPU, etwa 1 Minute je 8 Minuten Video).' : 'Läuft auf eurem Server: rechnet mit 5–8 Minuten je 8 Minuten Video.'}
-        {studio.retention_hours ? ` Clips liegen ${hours(studio.retention_hours)} in OpenShorts – rechtzeitig einplanen oder herunterladen.` : ''}
+        {studio.mode === 'hosted' ? 'Runs on openshorts.app (GPU; about 1 minute per 8 minutes of video).' : 'Runs on your server; expect 5–8 minutes per 8 minutes of video.'}
+        {studio.retention_hours ? ` Clips remain in OpenShorts for ${hours(studio.retention_hours)} — schedule or download them in time.` : ''}
       </p>
     </div>
   );
@@ -399,14 +399,14 @@ function JobDetail({ id, studio }: { id: string; studio: Studio }) {
   useEffect(() => {
     if (focus && j) document.getElementById(`clip-${focus}`)?.scrollIntoView({ block: 'center' });
   }, [focus, !!j]);
-  if (job.error) return <Empty action={<Link to="video-studio">Zurück zu allen Jobs</Link>}>{job.error}</Empty>;
+  if (job.error) return <Empty action={<Link to="video-studio">Back to all jobs</Link>}>{job.error}</Empty>;
   if (!j) return <Spinner />;
   const refresh = async () => {
     const r = await act(() => api.post(`/api/video-studio/jobs/${id}/refresh`));
     if (r) job.setData(r);
   };
   const remove = async () => {
-    if (!confirmAsk('Job und Clips aus dem Video-Studio entfernen? Eingeplante Posts bleiben im Social Planner.')) return;
+    if (!confirmAsk('Remove this job and its clips from video studio? Scheduled posts will remain in Social Planner.')) return;
     if (await act(() => api.del(`/api/video-studio/jobs/${id}`), "Deleted")) navigate('video-studio');
   };
   const confirmLow = async () => {
@@ -426,7 +426,7 @@ function JobDetail({ id, studio }: { id: string; studio: Studio }) {
             <div className="muted small">
               {j.source_type === 'url' && j.source_url ? (
                 <a href={j.source_url} target="_blank" rel="noreferrer noopener">
-                  Quelle öffnen <Icon name="external" size={12} />
+                  Open source <Icon name="external" size={12} />
                 </a>
               ) : j.source_type === 'ugc' ? (
                 "AI short"
@@ -472,7 +472,7 @@ function JobDetail({ id, studio }: { id: string; studio: Studio }) {
           ))}
         </div>
       ) : (
-        <Empty>{running ? 'Die ersten Clips erscheinen hier, sobald OpenShorts sie fertig geschnitten hat.' : j.status === 'failed' ? 'Keine Clips.' : 'Noch keine Clips.'}</Empty>
+        <Empty>{running ? 'The first clips will appear here when OpenShorts finishes processing.' : j.status === 'failed' ? 'No clips.' : 'No clips yet.'}</Empty>
       )}
       {edit && <EditClip clip={edit} job={j} studio={studio} onClose={() => setEdit(null)} onSaved={() => (setEdit(null), job.reload())} />}
       {plan && <PlanClip clip={plan} studio={studio} onClose={() => setPlan(null)} onDone={() => (setPlan(null), job.reload())} />}
@@ -482,7 +482,7 @@ function JobDetail({ id, studio }: { id: string; studio: Studio }) {
 
 function ClipCard({ c, focus, studio, onEdit, onPlan, onChange }: { c: any; focus: boolean; studio: Studio; onEdit: () => void; onPlan: () => void; onChange: () => void }) {
   const saveDoc = async () => {
-    if (await act(() => api.post(`/api/video-studio/clips/${c.id}/doc`), 'Im Projekt unter Dokumente gespeichert')) onChange();
+    if (await act(() => api.post(`/api/video-studio/clips/${c.id}/doc`), 'Saved under Documents in the project')) onChange();
   };
   const remove = async () => {
     if (!confirmAsk(`Clip „${c.title}“ entfernen?`)) return;
@@ -498,11 +498,11 @@ function ClipCard({ c, focus, studio, onEdit, onPlan, onChange }: { c: any; focu
       <div className="vs-player">
         <video src={mediaSrc(c.video_url, `&v=${encodeURIComponent(c.updated_at)}`)} controls preload="metadata" playsInline />
         {c.score !== null && (
-          <span className={`vs-score ${scoreTone(c.score)}`} title={`Viralität ${c.score} von 100`}>
+          <span className={`vs-score ${scoreTone(c.score)}`} title={`Virality score: ${c.score} out of 100`}>
             {c.score}
           </span>
         )}
-        {busy && <span className="vs-busy">Wird bearbeitet …</span>}
+        {busy && <span className="vs-busy">Processing…</span>}
       </div>
       <div className="vs-clip-body">
         <strong className="vs-clip-title">{c.title}</strong>
@@ -518,7 +518,7 @@ function ClipCard({ c, focus, studio, onEdit, onPlan, onChange }: { c: any; focu
         <div className="muted small vs-meta">
           {c.duration ? `${Math.round(c.duration)} s` : ''}
           {c.planned ? ` · ${c.planned}× eingeplant` : ''}
-          {c.doc_saved ? ' · als Dokument gespeichert' : ''}
+          {c.doc_saved ? ' · saved as a document' : ''}
         </div>
         {c.op_status === 'failed' && c.op_error && <p className="small vs-error-text">Nachbearbeitung: {c.op_error}</p>}
       </div>
@@ -532,7 +532,7 @@ function ClipCard({ c, focus, studio, onEdit, onPlan, onChange }: { c: any; focu
         <a className="btn small secondary" href={mediaSrc(c.video_url, '&download=1')} download title="Download" aria-label="Download">
           <Icon name="download" />
         </a>
-        <button className="btn small secondary" onClick={saveDoc} title="Als Dokument im Projekt speichern" aria-label="Als Dokument im Projekt speichern">
+        <button className="btn small secondary" onClick={saveDoc} title="Save as a document in the project" aria-label="Save as a document in the project">
           <Icon name="doc" />
         </button>
         <button className="btn small ghost" onClick={remove} title="Clip entfernen" aria-label="Clip entfernen">
@@ -573,24 +573,24 @@ function EditClip({ clip, job, studio, onClose, onSaved }: { clip: any; job: any
           <video src={mediaSrc(clip.video_url, `&v=${encodeURIComponent(clip.updated_at)}`)} controls preload="metadata" playsInline />
         </div>
         <div className="vs-edit-form">
-          <Field label="Title" hint={`${title.length}/100 Zeichen für YouTube`}>
+          <Field label="Title" hint={`${title.length}/100 characters for YouTube`}>
             <Input value={title} onChange={setTitle} maxLength={200} />
           </Field>
           <Field label="Description">
             <Textarea value={desc} onChange={setDesc} rows={4} />
           </Field>
-          <Field label="Hashtags" hint="mit Leerzeichen trennen">
+          <Field label="Hashtags" hint="Separate with spaces">
             <Input value={tags} onChange={setTags} placeholder="#marketing #tipps" />
           </Field>
           {canEdit && (
             <div className="vs-ops">
               <h3>Nachbearbeiten</h3>
-              <p className="muted small">Läuft in OpenShorts; der Clip wird danach ersetzt.</p>
+              <p className="muted small">Runs in OpenShorts; the clip is replaced when it finishes.</p>
               {studio.features.subtitles && (
                 <div className="vs-op">
                   <Icon name="captions" />
                   <Select value={preset} onChange={setPreset} options={SUBTITLES.filter((s) => s[0] !== 'off')} />
-                  <button className="btn small secondary" onClick={() => op({ op: 'subtitles', preset }, 'Untertitel werden neu gesetzt')}>
+                  <button className="btn small secondary" onClick={() => op({ op: 'subtitles', preset }, 'Updating captions…')}>
                     Untertitel setzen
                   </button>
                 </div>
@@ -598,8 +598,8 @@ function EditClip({ clip, job, studio, onClose, onSaved }: { clip: any; job: any
               {studio.dubbing && (
                 <div className="vs-op">
                   <Icon name="languages" />
-                  <Select value={lang} onChange={setLang} placeholder="Sprache wählen" options={Object.entries(studio.languages).map(([k, l]) => [k, l] as [string, string])} />
-                  <button className="btn small secondary" disabled={!lang} onClick={() => op({ op: 'dub', language: lang, subtitles: preset }, 'Wird vertont')}>
+                  <Select value={lang} onChange={setLang} placeholder="Choose a language" options={Object.entries(studio.languages).map(([k, l]) => [k, l] as [string, string])} />
+                  <button className="btn small secondary" disabled={!lang} onClick={() => op({ op: 'dub', language: lang, subtitles: preset }, 'Dubbing…')}>
                     Vertonen
                   </button>
                 </div>
@@ -608,8 +608,8 @@ function EditClip({ clip, job, studio, onClose, onSaved }: { clip: any; job: any
                 <div className="vs-op">
                   <Icon name="crop" />
                   <Select value={framing} onChange={setFraming} options={FRAMINGS} />
-                  <button className="btn small secondary" onClick={() => op({ op: 'framing', framing }, 'Bildausschnitt wird geändert')}>
-                    Ausschnitt ändern
+                  <button className="btn small secondary" onClick={() => op({ op: 'framing', framing }, 'Changing framing…')}>
+                    Change framing
                   </button>
                 </div>
               )}
@@ -639,12 +639,12 @@ function PlanClip({ clip, studio, onClose, onDone }: { clip: any; studio: Studio
   const tooLong = caption.length > limit.limit;
   const hasYoutube = chosen.some((c) => c.identifier === 'youtube');
   const submit = async () => {
-    if (mode === 'now' && !confirmAsk(`Jetzt auf ${chosen.map((c) => c.name).join(', ')} veröffentlichen?`)) return;
+    if (mode === 'now' && !confirmAsk(`Publish to ${chosen.map((c) => c.name).join(', ')} now?`)) return;
     setBusy(true);
     const r = await act(() => api.post(`/api/video-studio/clips/${clip.id}/schedule`, { integration_ids: sel, type: mode, date: new Date(when).toISOString(), caption, title }));
     setBusy(false);
     if (r) {
-      toast(mode === 'now' ? "Publishing" : mode === 'draft' ? 'Als Entwurf im Social Planner' : "Scheduled");
+      toast(mode === 'now' ? "Publishing" : mode === 'draft' ? 'Saved as a draft in Social Planner' : "Scheduled");
       onDone();
     }
   };
@@ -662,11 +662,11 @@ function PlanClip({ clip, studio, onClose, onDone }: { clip: any; studio: Studio
       {!social.data ? (
         <Spinner />
       ) : !social.data.configured ? (
-        <Empty>Der Social Planner ist noch nicht verbunden (Agentur → Integrationen → Postiz).</Empty>
+        <Empty>Social Planner is not connected yet (Agency → Integrations → Postiz).</Empty>
       ) : (
         <>
-          {!studio.public_base && <p className="vs-warn">Postiz holt das Video bei HyperLevel ab – dafür muss HyperLevel öffentlich per https erreichbar sein (PGHL_BASE_URL).</p>}
-          <Field label="Kanäle dieses Sub-Accounts">
+          {!studio.public_base && <p className="vs-warn">Postiz fetches the video from HyperLevel, so HyperLevel must be publicly available over HTTPS (PGHL_BASE_URL).</p>}
+          <Field label="Channels for this sub-account">
             {channels.length ? (
               <div className="social-pick">
                 {channels.map((c) => {
@@ -679,7 +679,7 @@ function PlanClip({ clip, studio, onClose, onDone }: { clip: any; studio: Studio
                 })}
               </div>
             ) : (
-              <p className="muted">Noch keine Kanäle – im Social Planner verbinden (YouTube, TikTok, Instagram …).</p>
+              <p className="muted">No channels yet. Connect them in Social Planner (YouTube, TikTok, Instagram…).</p>
             )}
           </Field>
           {hasYoutube && (
@@ -687,12 +687,12 @@ function PlanClip({ clip, studio, onClose, onDone }: { clip: any; studio: Studio
               <Input value={title} onChange={setTitle} maxLength={100} />
             </Field>
           )}
-          <Field label="Text" hint={<span className={tooLong ? 'vs-error-text' : undefined}>{caption.length}{Number.isFinite(limit.limit) ? ` / ${limit.limit} Zeichen (${limit.label})` : " characters"}</span>}>
+          <Field label="Text" hint={<span className={tooLong ? 'vs-error-text' : undefined}>{caption.length}{Number.isFinite(limit.limit) ? ` / ${limit.limit} characters (${limit.label})` : " characters"}</span>}>
             <Textarea value={caption} onChange={setCaption} rows={5} />
           </Field>
           <div className="grid2">
             <Field label="When">
-              <Select value={mode} onChange={(v) => setMode(v as any)} options={[['schedule', "Schedule"], ['now', 'Sofort veröffentlichen'], ['draft', "As draft (approve in Postiz)"]]} />
+              <Select value={mode} onChange={(v) => setMode(v as any)} options={[['schedule', "Schedule"], ['now', 'Publish now'], ['draft', "As draft (approve in Postiz)"]]} />
             </Field>
             {mode === 'schedule' && (
               <Field label="Time">
@@ -763,7 +763,7 @@ function TaskList({ tasks, sel, onSel }: { tasks: any[]; sel?: string; onSel: (i
         <button key={t.id} type="button" className={`vs-task${sel === t.id ? ' on' : ''}`} onClick={() => onSel(t.id)}>
           <span className="vs-task-title">{t.title}</span>
           <span className="muted small">
-            {ago(t.created_at)} · {t.status === 'analyzing' ? 'analysiert …' : t.status === 'failed' ? 'fehlgeschlagen' : t.busy ? 'arbeitet …' : 'fertig'}
+            {ago(t.created_at)} · {t.status === 'analyzing' ? 'Analyzing…' : t.status === 'failed' ? 'Failed' : t.busy ? 'Working…' : 'Done'}
           </span>
         </button>
       ))}
@@ -779,7 +779,7 @@ function YoutubeStudio({ studio }: { studio: Studio }) {
   usePoll(list.some((t) => t.busy), tasks.reload, 3000);
   const start = async (src: { url?: string; upload_id?: string }) => {
     const t = await api.post<any>('/api/video-studio/youtube', src);
-    toast('Analyse läuft – OpenShorts transkribiert das Video');
+    toast('Analysis started — OpenShorts is transcribing the video');
     setSel(t.id);
     await tasks.reload();
   };
@@ -787,15 +787,15 @@ function YoutubeStudio({ studio }: { studio: Studio }) {
     <div className="vs-layout">
       <div className="card vs-new">
         <h2>Video analysieren</h2>
-        <p className="muted small">Titel-Ideen, Beschreibung mit Kapiteln und KI-Thumbnails für ein langes YouTube-Video.</p>
+        <p className="muted small">Title ideas, a chaptered description, and AI thumbnails for a long YouTube video.</p>
         {studio.features.youtube_studio ? (
           <SourcePicker studio={studio} onStart={start} label="Analysieren" />
         ) : (
-          <p className="muted small">Diese OpenShorts-Version analysiert keine YouTube-Videos. Beschreibungen und Titel aus dem Recycling eines Jobs landen trotzdem hier.</p>
+          <p className="muted small">This OpenShorts version does not analyze YouTube videos. Recycled descriptions and titles from a job still appear here.</p>
         )}
         {list.length > 0 && <TaskList tasks={list} sel={cur?.id} onSel={setSel} />}
       </div>
-      <div className="card">{cur ? <YoutubeTask key={cur.id} t={cur} studio={studio} reload={tasks.reload} /> : <Empty>Noch keine Analyse.</Empty>}</div>
+      <div className="card">{cur ? <YoutubeTask key={cur.id} t={cur} studio={studio} reload={tasks.reload} /> : <Empty>No analysis yet.</Empty>}</div>
     </div>
   );
 }
@@ -813,9 +813,9 @@ function YoutubeTask({ t, studio, reload }: { t: any; studio: Studio; reload: ()
     if (await act(() => api.post(`/api/video-studio/youtube/${t.id}/${path}`, body), ok)) reload();
   };
   const del = async () => {
-    if (confirmAsk('Analyse löschen?') && (await act(() => api.del(`/api/video-studio/tasks/${t.id}`), "Deleted"))) reload();
+    if (confirmAsk('Delete this analysis?') && (await act(() => api.del(`/api/video-studio/tasks/${t.id}`), "Deleted"))) reload();
   };
-  if (t.status === 'analyzing') return <Progress value={30} label="OpenShorts lädt und transkribiert das Video – das dauert ein paar Minuten." />;
+  if (t.status === 'analyzing') return <Progress value={30} label="OpenShorts is loading and transcribing the video. This may take a few minutes." />;
   if (t.status === 'failed')
     return (
       <>
@@ -830,18 +830,18 @@ function YoutubeTask({ t, studio, reload }: { t: any; studio: Studio; reload: ()
     <div className="vs-yt">
       <div className="vs-head-row">
         <h2>{t.title}</h2>
-        <button className="btn small ghost" onClick={del} aria-label="Analyse löschen">
+        <button className="btn small ghost" onClick={del} aria-label="Delete analysis">
           <Icon name="trash" />
         </button>
       </div>
       {!refinable && (
         <p className="muted small">
-          <Badge tone="purple">Aus dem Recycling</Badge> Vom KI-Assistenten aus dem Transkript geschrieben.{' '}
+          <Badge tone="purple">Recycled</Badge> Written from the transcript by the AI assistant.{' '}
           {t.input?.job_id && <Link to={`video-studio/${t.input.job_id}?tab=recycling`}>Zum Job</Link>}
         </p>
       )}
       {t.error && <p className="vs-error-text">{t.error}</p>}
-      {t.busy && <Progress value={60} label={{ titles: 'Neue Titel …', description: 'Beschreibung wird geschrieben …', thumbnails: 'Thumbnails werden gemalt …' }[t.busy as string] ?? "Working …"} />}
+      {t.busy && <Progress value={60} label={{ titles: 'Writing new titles…', description: 'Writing description…', thumbnails: 'Generating thumbnails…' }[t.busy as string] ?? "Working…"} />}
       <h3>Title</h3>
       <div className="vs-titles">
         {(r.titles ?? []).map((x: string) => (
@@ -854,31 +854,31 @@ function YoutubeTask({ t, studio, reload }: { t: any; studio: Studio; reload: ()
       </div>
       {refinable && (
         <div className="vs-inline">
-          <Input value={msg} onChange={setMsg} placeholder="Wunsch, z. B. „kürzer und mit Zahl“" />
+          <Input value={msg} onChange={setMsg} placeholder="Request, e.g. “shorter and include a number”" />
           <button className="btn small secondary" disabled={!msg.trim() || !!t.busy} onClick={() => (run('titles', { message: msg }, 'Neue Titel kommen'), setMsg(''))}>
             Neue Titel
           </button>
         </div>
       )}
-      <Field label="Gewählter Titel">
+      <Field label="Selected title">
         <Input value={title} onChange={setTitle} />
       </Field>
-      <h3>Beschreibung mit Kapiteln</h3>
+      <h3>Chaptered description</h3>
       {r.description ? (
         <>
           <Textarea value={r.description} onChange={() => {}} rows={8} readOnly />
           <div className="vs-inline">
-            <Copy text={r.description} label="Beschreibung kopieren" />
+            <Copy text={r.description} label="Copy description" />
             {refinable && (
-              <button className="btn small secondary" disabled={!title || !!t.busy} onClick={() => run('description', { title }, 'Wird neu geschrieben')}>
+              <button className="btn small secondary" disabled={!title || !!t.busy} onClick={() => run('description', { title }, 'Rewriting…')}>
                 Write again
               </button>
             )}
           </div>
         </>
       ) : refinable ? (
-        <button className="btn small secondary" disabled={!title || !!t.busy} onClick={() => run('description', { title }, 'Wird geschrieben')}>
-          Beschreibung erzeugen
+        <button className="btn small secondary" disabled={!title || !!t.busy} onClick={() => run('description', { title }, 'Writing…')}>
+          Generate description
         </button>
       ) : null}
       {studio.features.thumbnails && refinable && (
@@ -887,7 +887,7 @@ function YoutubeTask({ t, studio, reload }: { t: any; studio: Studio; reload: ()
           <div className="vs-inline">
             <Input value={prompt} onChange={setPrompt} placeholder="Optional: Stil, Farben, Motiv …" />
             <Select value={count} onChange={setCount} options={['1', '2', '3', '4']} />
-            <button className="btn small secondary" disabled={!title || !!t.busy} onClick={() => run('thumbnails', { title, prompt, count: Number(count) }, 'Thumbnails werden gemalt')}>
+            <button className="btn small secondary" disabled={!title || !!t.busy} onClick={() => run('thumbnails', { title, prompt, count: Number(count) }, 'Generating thumbnails…')}>
               Erzeugen
             </button>
           </div>
@@ -924,27 +924,27 @@ function UgcStudio({ studio }: { studio: Studio }) {
   usePoll(list.some((t) => t.busy), tasks.reload, 3000);
   const start = async () => {
     setBusy(true);
-    const t = await act(() => api.post<any>('/api/video-studio/ugc', { ...f, num_scripts: Number(f.num_scripts) }), 'Skripte werden geschrieben');
+    const t = await act(() => api.post<any>('/api/video-studio/ugc', { ...f, num_scripts: Number(f.num_scripts) }), 'Writing scripts');
     setBusy(false);
     if (t) (setSel(t.id), tasks.reload());
   };
   return (
     <div className="vs-layout">
       <div className="card vs-new">
-        <h2>KI-Short aus Produkt</h2>
-        <p className="muted small">OpenShorts schreibt Skripte und erzeugt ein Video mit KI-Darsteller, Stimme, B-Roll und Untertiteln – derzeit auf Englisch oder Spanisch.</p>
-        <Field label="Produkt- oder Website-Link">
+        <h2>AI short from a product</h2>
+        <p className="muted small">OpenShorts writes scripts and generates a video with an AI actor, voice, B-roll, and captions — currently in English or Spanish.</p>
+        <Field label="Product or website link">
           <Input value={f.url} onChange={(v) => setF({ ...f, url: v })} placeholder="https://…" />
         </Field>
-        <Field label="… oder Beschreibung">
-          <Textarea value={f.description} onChange={(v) => setF({ ...f, description: v })} rows={3} placeholder="Was ihr anbietet, für wen, was es besonders macht" />
+        <Field label="… or a description">
+          <Textarea value={f.description} onChange={(v) => setF({ ...f, description: v })} rows={3} placeholder="What you offer, who it is for, and what makes it special" />
         </Field>
         <div className="grid2">
           <Field label="Language">
             <Select value={f.language} onChange={(v) => setF({ ...f, language: v })} options={[['en', "English"], ['es', "Spanish"]]} />
           </Field>
           <Field label="Style">
-            <Select value={f.style} onChange={(v) => setF({ ...f, style: v })} options={[['ugc', 'Echt (UGC)'], ['educational', 'Erklärend'], ['shock', 'Überraschung'], ['story', 'Geschichte'], ['comparison', 'Vorher/Nachher']]} />
+            <Select value={f.style} onChange={(v) => setF({ ...f, style: v })} options={[['ugc', 'Authentic (UGC)'], ['educational', 'Educational'], ['shock', 'Surprise'], ['story', 'Story'], ['comparison', 'Before / after']]} />
           </Field>
           <Field label="Darsteller">
             <Select value={f.actor_gender} onChange={(v) => setF({ ...f, actor_gender: v })} options={[['female', 'Frau'], ['male', 'Mann']]} />
@@ -956,10 +956,10 @@ function UgcStudio({ studio }: { studio: Studio }) {
         <button className="btn" disabled={busy || (!/^https?:\/\/\S+$/i.test(f.url.trim()) && f.description.trim().length < 10)} onClick={start}>
           Skripte schreiben
         </button>
-        {!studio.ai_shorts && <p className="vs-warn small">Zum Erzeugen des Videos braucht OpenShorts fal.ai- und ElevenLabs-Schlüssel (Agentur → Integrationen → OpenShorts). Skripte gehen auch ohne.</p>}
+        {!studio.ai_shorts && <p className="vs-warn small">Video generation requires fal.ai and ElevenLabs keys in OpenShorts (Agency → Integrations → OpenShorts). Scripts can still be generated without them.</p>}
         {list.length > 0 && <TaskList tasks={list} sel={cur?.id} onSel={setSel} />}
       </div>
-      <div className="card">{cur ? <UgcTask key={cur.id} t={cur} studio={studio} reload={tasks.reload} /> : <Empty>Noch keine Skripte.</Empty>}</div>
+      <div className="card">{cur ? <UgcTask key={cur.id} t={cur} studio={studio} reload={tasks.reload} /> : <Empty>No scripts yet.</Empty>}</div>
     </div>
   );
 }
@@ -968,10 +968,10 @@ function UgcTask({ t, studio, reload }: { t: any; studio: Studio; reload: () => 
   const r = t.result ?? {};
   const [modeOf, setModeOf] = useState<Record<number, string>>({});
   const generate = async (i: number) => {
-    const job = await act(() => api.post<any>(`/api/video-studio/ugc/${t.id}/generate`, { script_index: i, video_mode: modeOf[i] ?? 'lowcost' }), 'Video wird erzeugt – erscheint unter „Shorts aus Videos“');
+    const job = await act(() => api.post<any>(`/api/video-studio/ugc/${t.id}/generate`, { script_index: i, video_mode: modeOf[i] ?? 'lowcost' }), 'Generating video — it will appear under “Video shorts”');
     if (job) reload();
   };
-  if (t.status === 'analyzing') return <Progress value={30} label="Skripte werden geschrieben …" />;
+  if (t.status === 'analyzing') return <Progress value={30} label="Writing scripts…" />;
   if (t.status === 'failed') return <p className="vs-error-text">{t.error || "Failed"}</p>;
   return (
     <div className="vs-ugc">
@@ -980,7 +980,7 @@ function UgcTask({ t, studio, reload }: { t: any; studio: Studio; reload: () => 
       {(r.scripts ?? []).map((s: any, i: number) => (
         <div key={i} className="vs-script">
           <div className="vs-head-row">
-            <strong>{s.title || `Skript ${i + 1}`}</strong>
+            <strong>{s.title || `Script ${i + 1}`}</strong>
             {s.duration_seconds && <span className="muted small">ca. {s.duration_seconds} s</span>}
           </div>
           {s.hook_text && <p className="vs-hook">„{s.hook_text}“</p>}
@@ -994,7 +994,7 @@ function UgcTask({ t, studio, reload }: { t: any; studio: Studio; reload: () => 
             </div>
           )}
           <div className="vs-inline">
-            <Select value={modeOf[i] ?? 'lowcost'} onChange={(v) => setModeOf({ ...modeOf, [i]: v })} options={[['lowcost', 'Günstig (ca. 0,65 $)'], ['premium', 'Premium (ca. 2 $)']]} />
+            <Select value={modeOf[i] ?? 'lowcost'} onChange={(v) => setModeOf({ ...modeOf, [i]: v })} options={[['lowcost', 'Low cost (about $0.65)'], ['premium', 'Premium (about $2)']]} />
             <button className="btn small" disabled={!studio.ai_shorts} onClick={() => generate(i)}>
               <Icon name="sparkles" /> Video erzeugen
             </button>
@@ -1055,7 +1055,7 @@ export function OpenShortsSetup() {
   };
   const test = async () => {
     setBusy(true);
-    const r = await act(() => api.post('/api/agency/video-studio/test'), 'Verbindung steht');
+    const r = await act(() => api.post('/api/agency/video-studio/test'), 'Connection successful');
     setBusy(false);
     void r;
     s.reload();
@@ -1076,13 +1076,13 @@ export function OpenShortsSetup() {
       <h2>
         <Icon name="studio" /> OpenShorts (Video-Studio)
       </h2>
-      <p className="muted small">Schneidet aus langen Videos Shorts mit Untertiteln. Selbst gehostet neben HyperLevel (Vorlage: deploy/openshorts/docker-compose.yml) oder die gehostete API von openshorts.app.</p>
-      <Field label="Address" hint="Selbst gehostet: das Backend im Docker-Netz, z. B. http://openshorts:8000 · gehostet: https://api.openshorts.app">
+      <p className="muted small">Creates captioned shorts from long videos. Self-host OpenShorts alongside HyperLevel (template: deploy/openshorts/docker-compose.yml) or use the hosted openshorts.app API.</p>
+      <Field label="Address" hint="Self-hosted: the backend on the Docker network, e.g. http://openshorts:8000 · hosted: https://api.openshorts.app">
         <Input value={url ?? v.url} onChange={setUrl} placeholder="http://openshorts:8000" />
       </Field>
-      <Field label="API-Schlüssel (nur openshorts.app)" hint="openshorts.app → Konto → API keys (osk_…). Selbst gehostet bleibt das leer – dann das Backend nicht öffentlich erreichbar machen.">
+      <Field label="API key (openshorts.app only)" hint="openshorts.app → Account → API keys (osk_…). Leave blank when self-hosting, and do not expose the backend publicly.">
         <div className="vs-inline">
-          <Input type="password" value={key} onChange={setKey} placeholder={v.key_set ? `•••••••• ${v.key_hint} (gespeichert)` : ''} autoComplete="off" />
+          <Input type="password" value={key} onChange={setKey} placeholder={v.key_set ? `•••••••• ${v.key_hint} (saved)` : ''} autoComplete="off" />
           {v.key_set && v.key_hint !== 'Umgebung' && (
             <button className="btn small ghost" onClick={() => clear('api_key')}>
               Remove
@@ -1091,11 +1091,11 @@ export function OpenShortsSetup() {
         </div>
       </Field>
       <details className="vs-details">
-        <summary>Eigene Schlüssel für Vertonung und KI-Shorts (optional)</summary>
-        <p className="muted small">Gemini (bzw. LLM_BASE_URL) steht in der Umgebung von OpenShorts selbst. ElevenLabs und fal.ai nimmt OpenShorts nur pro Anfrage an – HyperLevel schickt sie verschlüsselt gespeichert mit. <SignupLink id="gemini" label="Gemini-Konto anlegen" /></p>
-        <Field label="ElevenLabs-Schlüssel" hint={<>KI-Vertonung in andere Sprachen und Stimmen für KI-Shorts <SignupLink id="elevenlabs" /></>}>
+        <summary>Custom keys for dubbing and AI shorts (optional)</summary>
+        <p className="muted small">Configure Gemini (or LLM_BASE_URL) in the OpenShorts environment. OpenShorts accepts ElevenLabs and fal.ai keys per request; HyperLevel stores them encrypted and sends them securely. <SignupLink id="gemini" label="Create a Gemini account" /></p>
+        <Field label="ElevenLabs key" hint={<>AI dubbing into other languages and voices for AI shorts <SignupLink id="elevenlabs" /></>}>
           <div className="vs-inline">
-            <Input type="password" value={eleven} onChange={setEleven} placeholder={v.elevenlabs_set ? `•••••••• ${v.elevenlabs_hint} (gespeichert)` : ''} autoComplete="off" />
+            <Input type="password" value={eleven} onChange={setEleven} placeholder={v.elevenlabs_set ? `•••••••• ${v.elevenlabs_hint} (saved)` : ''} autoComplete="off" />
             {v.elevenlabs_set && (
               <button className="btn small ghost" onClick={() => clear('elevenlabs_key')}>
                 Remove
@@ -1103,9 +1103,9 @@ export function OpenShortsSetup() {
             )}
           </div>
         </Field>
-        <Field label="fal.ai-Schlüssel" hint={<>KI-Darsteller, Lippensynchron-Video und B-Roll für KI-Shorts <SignupLink id="fal" /></>}>
+        <Field label="fal.ai key" hint={<>AI actors, lip-sync video, and B-roll for AI shorts <SignupLink id="fal" /></>}>
           <div className="vs-inline">
-            <Input type="password" value={fal} onChange={setFal} placeholder={v.fal_set ? `•••••••• ${v.fal_hint} (gespeichert)` : ''} autoComplete="off" />
+            <Input type="password" value={fal} onChange={setFal} placeholder={v.fal_set ? `•••••••• ${v.fal_hint} (saved)` : ''} autoComplete="off" />
             {v.fal_set && (
               <button className="btn small ghost" onClick={() => clear('fal_key')}>
                 Remove
@@ -1115,7 +1115,7 @@ export function OpenShortsSetup() {
         </Field>
       </details>
       <div className="grid2">
-        <Field label="Max. Dateigröße (MB)" hint="OpenShorts nimmt bis 2048 MB">
+        <Field label="Maximum file size (MB)" hint="OpenShorts accepts files up to 2048 MB">
           <Input type="number" min={10} max={2048} value={maxMb ?? v.max_upload_mb} onChange={setMaxMb} />
         </Field>
         <Field label="Laufende Jobs je Sub-Account">
@@ -1128,7 +1128,7 @@ export function OpenShortsSetup() {
         </button>
         {v.configured && (
           <button className="btn secondary" disabled={busy} onClick={test}>
-            Verbindung testen
+            Test connection
           </button>
         )}
       </div>
@@ -1141,7 +1141,7 @@ export function OpenShortsSetup() {
           ) : i ? (
             <>
               <p>
-                <Badge tone="green">connected</Badge> <span className="small">{i.mode === 'hosted' ? `openshorts.app${i.plan ? ` · Tarif ${i.plan}` : ''}${i.minutes_remaining !== null && i.minutes_remaining !== undefined ? ` · ${i.minutes_remaining} Minuten übrig` : ''}` : `Selbst gehostet${i.local_llm ? ` · eigenes LLM ${i.local_llm}` : ''}`}</span>
+                <Badge tone="green">Connected</Badge> <span className="small">{i.mode === 'hosted' ? `openshorts.app${i.plan ? ` · plan ${i.plan}` : ''}${i.minutes_remaining !== null && i.minutes_remaining !== undefined ? ` · ${i.minutes_remaining} minutes remaining` : ''}` : `Self-hosted${i.local_llm ? ` · custom LLM ${i.local_llm}` : ''}`}</span>
               </p>
               <div className="vs-feats">
                 {FEATURE_LABELS.map(([k, l]) => (
@@ -1151,13 +1151,13 @@ export function OpenShortsSetup() {
                 ))}
               </div>
               <p className="muted small">
-                {v.webhooks ? 'Fertig-Meldungen kommen per signiertem Webhook; zusätzlich fragt HyperLevel regelmäßig nach.' : `HyperLevel ist unter ${v.base_url} nicht öffentlich erreichbar – Status kommt per Abfrage (alle 20 s), Postiz kann Clips erst mit https-Adresse abholen.`}
+                {v.webhooks ? 'Completion updates arrive through a signed webhook; HyperLevel also checks periodically.' : `HyperLevel is not publicly reachable at ${v.base_url}. Status is polled every 20 seconds, and Postiz can fetch clips only through an HTTPS address.`}
                 {i.retention_hours ? ` OpenShorts hebt Jobs ${hours(i.retention_hours)} auf (JOB_RETENTION_SECONDS).` : ''}
                 {!i.youtube_urls ? ' YouTube-Links sind in dieser Instanz abgeschaltet.' : ''}
               </p>
             </>
           ) : (
-            <p className="muted small">Noch nicht getestet.</p>
+            <p className="muted small">Not tested yet.</p>
           )}
         </div>
       )}
@@ -1170,11 +1170,11 @@ export function OpenShortsSetup() {
 export function ShortsStep({ step, set }: { step: any; set: (patch: any) => void }) {
   return (
     <>
-      <Field label="Video-Link (Platzhalter erlaubt)" hint="YouTube oder direkte MP4-Adresse">
+      <Field label="Video link (placeholders allowed)" hint="YouTube or a direct MP4 URL">
         <Input value={step.url} onChange={(v) => set({ url: v })} placeholder="{{contact.custom.video_url}}" />
       </Field>
       <Field label="Title (optional)">
-        <Input value={step.title} onChange={(v) => set({ title: v })} placeholder="Video von {{contact.first_name}}" />
+        <Input value={step.title} onChange={(v) => set({ title: v })} placeholder="Video from {{contact.first_name}}" />
       </Field>
       <div className="grid2">
         <Field label="Number of clips">
@@ -1188,10 +1188,10 @@ export function ShortsStep({ step, set }: { step: any; set: (patch: any) => void
         </Field>
         <div className="field">
           <span>&nbsp;</span>
-          <Check checked={step.hook !== false} onChange={(v) => set({ hook: v })} label="Hook-Text einblenden" />
+          <Check checked={step.hook !== false} onChange={(v) => set({ hook: v })} label="Show hook text" />
         </div>
       </div>
-      <p className="muted small">Startet einen Job im Video-Studio dieses Sub-Accounts. Ist er fertig, läuft der Auslöser „Shorts fertig“ für denselben Kontakt.</p>
+      <p className="muted small">Starts a job in this sub-account’s video studio. When it finishes, the “Shorts ready” trigger runs for the same contact.</p>
       <MergeHint />
     </>
   );

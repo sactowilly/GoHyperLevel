@@ -203,7 +203,7 @@ export const courseVideoModule: Module = {
     router.get('/api/courses/videos/:vid/poster', 'location', (ctx) => {
       const v = mustVideo(ctx.locationId, ctx.params.vid);
       const f = posterFile(app, v);
-      if (!v.poster || !existsSync(f)) throw notFound('Kein Titelbild');
+      if (!v.poster || !existsSync(f)) throw notFound('No cover image');
       return { __raw: true, status: 200, headers: { 'content-type': IMG_MIME[v.poster.slice(v.poster.lastIndexOf('.'))] ?? 'image/jpeg', 'cache-control': 'private, no-cache', ...MEDIA_HEADERS }, body: readFileSync(f) } as RawResult;
     });
     /** `{at: seconds}` takes the frame with ffmpeg; `{data: "data:image/…;base64,…"}` is a picture of your own. */
@@ -269,20 +269,20 @@ export const courseVideoModule: Module = {
       const p = kit?.resolve(ctx.params.p);
       if (!p) return plain(404, "Not found");
       const m = kit.memberOf(ctx, p);
-      if (!m) return plain(401, 'Bitte anmelden');
+      if (!m) return plain(401, 'Please sign in');
       const site = String(ctx.req.headers['sec-fetch-site'] ?? '');
-      if (site && site !== 'same-origin') return plain(403, 'Nur im Mitgliederbereich');
+      if (site && site !== 'same-origin') return plain(403, 'This request is only allowed from the member portal');
       const ref = String(ctx.req.headers.referer ?? '');
       if (ref) {
         try {
-          if (new URL(ref).host !== String(ctx.req.headers.host ?? '')) return plain(403, 'Nur im Mitgliederbereich');
+          if (new URL(ref).host !== String(ctx.req.headers.host ?? '')) return plain(403, 'This request is only allowed from the member portal');
         } catch {
-          return plain(403, 'Nur im Mitgliederbereich');
+          return plain(403, 'This request is only allowed from the member portal');
         }
       }
       const raw = String(ctx.query.get('t') ?? '');
       const tok = openMedia(app, raw);
-      if (!tok || tok.v !== ctx.params.vid || tok.c !== m.contact.id || tok.l !== p.locationId) return plain(403, 'Der Link ist abgelaufen – bitte die Lektion neu laden');
+      if (!tok || tok.v !== ctx.params.vid || tok.c !== m.contact.id || tok.l !== p.locationId) return plain(403, 'This link has expired. Please reload the lesson.');
       const allowed = db.get(
         `SELECT 1 AS ok FROM course_lessons l JOIN courses c ON c.id = l.course_id JOIN course_enrollments e ON e.course_id = l.course_id
          WHERE l.video_id = ? AND l.location_id = ? AND l.published = 1 AND c.status = 'published' AND e.contact_id = ? AND e.status = 'active'`,
@@ -338,7 +338,7 @@ export const courseVideoModule: Module = {
       (p: any, m: any, s: any, l: any): string | undefined => {
         if (!l.video_id) return undefined;
         const v = readyVideo(app, p.locationId, l.video_id);
-        if (!v) return '<div class="panel empty"><p class="muted">Dieses Video ist gerade nicht verfügbar.</p></div>';
+        if (!v) return '<div class="panel empty"><p class="muted">This video is currently unavailable.</p></div>';
         const tok = signMedia(app, v.id, m.contact.id, p.locationId);
         const base = `${p.base}/media/${encodeURIComponent(v.id)}`;
         const q = `?t=${encodeURIComponent(tok)}`;
@@ -375,7 +375,7 @@ export const courseVideoModule: Module = {
         if (!rule(l)) return undefined;
         const pb = getPlayback(app, s.enrollment.id, l.id);
         const done = s.done.has(l.id);
-        const note = done ? '<span class="pill ok">✓ Erledigt</span>' : `<span class="muted small">Gesehen: ${watchedPercent(pb)} % von ${l.complete_percent} % – die Lektion schließt sich von selbst ab.</span>`;
+        const note = done ? '<span class="pill ok">✓ Completed</span>' : `<span class="muted small">Watched: ${watchedPercent(pb)}% of ${l.complete_percent}% — this lesson will complete automatically.</span>`;
         return { html: `<p style="margin:22px 0 0">${note}</p>`, hideMark: true };
       },
     ];

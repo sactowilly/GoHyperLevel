@@ -23,7 +23,7 @@ import {
 import type { Tool } from './mcp.js';
 
 /**
- * KI-Workflow-Builder: "Wenn jemand … dann …" in Alltagssprache → ein Workflow. The AI (BYOK, routed under the use "Workflows",
+ * AI workflow builder: describe a workflow in plain language and get a draft. The AI (BYOK, routed under the use "Workflows",
  * falling back to the quick-text connection and then the KI-Assistent's own key) gets the live workflow catalogue and the ids that
  * exist in the sub-account, answers with JSON, and the answer is checked against that catalogue (services/wfai.ts). A failed check
  * goes back to the AI with the error list, up to three attempts. The person sees a preview with a diff and applies it as a DRAFT:
@@ -31,30 +31,30 @@ import type { Tool } from './mcp.js';
  * publishes or activates. Also MCP `ghl_workflow_generate`. Docs: docs/workflow-ai.md.
  */
 
-const LOC = { location_id: { type: 'string', description: 'Sub-Account/Projekt-ID (aus ghl_list_projects)' } };
+const LOC = { location_id: { type: 'string', description: 'Sub-account or project ID (from ghl_list_projects)' } };
 const obj = (props: Record<string, any>, required: string[] = []) => ({ type: 'object', properties: props, required, additionalProperties: false });
 const ATTEMPTS = 3;
 const HOUR = 3600_000;
 
 export const EXAMPLES = [
-  'Wenn jemand das Kontaktformular ausfüllt: Tag „lead“ setzen, Willkommens-Mail senden und nach zwei Tagen nachfassen, falls noch kein Termin gebucht wurde.',
-  'Nach einem Kauf: Danke-Mail, nach sieben Tagen um eine Bewertung bitten.',
-  'Bei einer Bewertung mit höchstens 3 Sternen: Aufgabe für das Team anlegen und das Team per E-Mail benachrichtigen.',
-  'Am Geburtstag um 9 Uhr eine herzliche Glückwunsch-Mail schicken.',
+  'When someone submits the contact form: add the "lead" tag, send a welcome email, and follow up after two days if no appointment has been booked.',
+  'After a purchase: send a thank-you email and ask for a review after seven days.',
+  'When a review has three stars or fewer: create a team task and notify the team by email.',
+  'Send a warm birthday email at 9 a.m. on the contact’s birthday.',
 ];
 
 const TOOLS: Tool[] = [
   {
     name: 'ghl_workflow_generate',
-    title: 'Workflow mit KI entwerfen',
+    title: 'Create a workflow with AI',
     description:
-      'Baut aus einer Beschreibung in Alltagssprache einen Workflow-Entwurf (oder ändert einen bestehenden, mit workflow_id). Die KI nutzt den Workflow-Katalog und die IDs des Sub-Accounts; die Antwort wird gegen den Katalog geprüft (bis zu drei Versuche). Ergebnis: Vorschau mit Zusammenfassung, Hinweisen und Änderungsliste. Mit apply=true wird der Entwurf gespeichert: ein neuer Workflow mit Status „draft“, eine Änderung als Entwurf des bestehenden Workflows – nie veröffentlicht, nie aktiviert. Kostet KI-Tokens (zählt aufs Monatslimit); KI-Anbieter und -Schlüssel kommen aus Einstellungen → KI-Assistent bzw. KI-Anbieter (Verwendung „Workflows“).',
+      'Creates a workflow draft from a plain-language description (or edits an existing workflow when workflow_id is provided). The AI uses the workflow catalogue and sub-account IDs; its response is validated against the catalogue (up to three attempts). The result includes a preview, summary, notes, and change list. With apply=true, the draft is saved: a new workflow with status "draft", or a draft change to the existing workflow. It is never published or activated. Uses AI tokens and counts toward the monthly limit; configure the provider and key in Settings → AI Assistant or AI Providers (use "Workflows").',
     inputSchema: obj(
       {
         ...LOC,
-        prompt: { type: 'string', description: 'Was der Workflow tun soll, z. B. „Wenn jemand das Formular ausfüllt, Tag lead setzen und nach 2 Tagen nachfassen“' },
-        workflow_id: { type: 'string', description: 'Optional: ID eines bestehenden Workflows, der geändert werden soll (statt eines neuen)' },
-        apply: { type: 'boolean', description: 'true: als Entwurf speichern (Standard: nur Vorschau)' },
+        prompt: { type: 'string', description: 'What the workflow should do, e.g. "When someone submits the form, add the lead tag and follow up after 2 days"' },
+        workflow_id: { type: 'string', description: 'Optional: ID of an existing workflow to edit instead of creating a new one' },
+        apply: { type: 'boolean', description: 'true: save as a draft (default: preview only)' },
       },
       ['location_id', 'prompt'],
     ),
@@ -75,7 +75,7 @@ const TOOLS: Tool[] = [
         steps: r.workflow.steps,
         settings: r.workflow.settings,
         applied,
-        hint: applied ? 'Als Entwurf gespeichert – nicht veröffentlicht. Prüfen und veröffentlichen im Workflow-Editor.' : 'Nur eine Vorschau. Mit apply=true (oder im Editor) als Entwurf speichern.',
+        hint: applied ? 'Saved as a draft; not published. Review and publish it in the workflow editor.' : 'Preview only. Set apply=true or save as a draft in the editor.',
       };
     },
   },
@@ -179,10 +179,10 @@ export const wfaiModule: Module = {
       const [{ actions, triggers }, refs] = await Promise.all([loadCatalog(ctx), loadRefs(ctx)]);
       const l = app.location(loc);
       const system = [
-        { text: `${SYSTEM_RULES}${base ? `\n\n${EDIT_RULES}` : ''}\n\nKATALOG\n${catalogText(actions, triggers)}`, cache: true },
-        { text: `KONTEXT DES SUB-ACCOUNTS\n${contextText(refs, { name: l?.name, timezone: l?.timezone })}` },
+        { text: `${SYSTEM_RULES}${base ? `\n\n${EDIT_RULES}` : ''}\n\nCATALOGUE\n${catalogText(actions, triggers)}`, cache: true },
+        { text: `SUB-ACCOUNT CONTEXT\n${contextText(refs, { name: l?.name, timezone: l?.timezone })}` },
       ];
-      const first = `AUFTRAG:\n${input.prompt}${base ? `\n\nBISHERIGER WORKFLOW (JSON):\n${baseJson}` : ''}`;
+      const first = `REQUEST:\n${input.prompt}${base ? `\n\nCURRENT WORKFLOW (JSON):\n${baseJson}` : ''}`;
       let user = first;
       let errors: string[] = [];
       let warnings: string[] = [];
@@ -197,7 +197,7 @@ export const wfaiModule: Module = {
         last = r.text ?? '';
         const raw = parseAnswer(last);
         errors = [];
-        if (!raw) errors.push('Die Antwort war kein einzelnes JSON-Objekt. Antworte ausschließlich mit dem JSON-Objekt.');
+        if (!raw) errors.push('The response was not a single JSON object. Return only the JSON object.');
         else {
           const checked = checkWorkflow(raw, { actions, triggers, refs });
           errors = checked.errors;
@@ -222,7 +222,7 @@ export const wfaiModule: Module = {
         }
         user = retryPrompt(first, last, errors);
       }
-      const message = `Die KI hat nach ${ATTEMPTS} Versuchen keinen gültigen Workflow geliefert: ${errors.slice(0, 4).join(' · ')}`;
+      const message = `The AI did not return a valid workflow after ${ATTEMPTS} attempts: ${errors.slice(0, 4).join(' · ')}`;
       db.insert('wfai_runs', { id: id(), location_id: loc, user_id: ctx.user?.id ?? null, user_name: ctx.user?.name ?? '', workflow_id: base?.id ?? null, mode: base ? 'edit' : 'create', prompt: clip(input.prompt, LIMITS.prompt), status: 'failed', attempts: ATTEMPTS, error: message.slice(0, 1500), model, tokens, result: '{}', applied_workflow_id: null, applied_at: null, created_at: now() });
       throw new HttpError(422, message);
     }
@@ -286,8 +286,8 @@ export const wfaiModule: Module = {
         target = wid;
       }
       db.run(`UPDATE wfai_runs SET status = 'applied', applied_workflow_id = ?, applied_at = ? WHERE id = ?`, target, now(), r.id);
-      auditLog(app, ctx, ctx.locationId, 'workflow_ai.apply', r.mode === 'create' ? `KI-Entwurf „${wf.name}“ als neuen Workflow-Entwurf angelegt` : `KI-Änderung an „${wf.name}“ als Entwurf gespeichert`, target);
-      return { ok: true, mode: r.mode, workflow_id: target, status: r.mode === 'create' ? 'draft' : undefined, replaced_draft: replacedDraft, message: r.mode === 'create' ? 'Als Entwurf angelegt – noch nicht aktiv. Prüfen, testen und dann aktivieren.' : 'Als Entwurf des Workflows gespeichert – veröffentlichen im Editor, wenn alles stimmt.' };
+      auditLog(app, ctx, ctx.locationId, 'workflow_ai.apply', r.mode === 'create' ? `Created AI draft “${wf.name}” as a new workflow draft` : `Saved AI changes to “${wf.name}” as a draft`, target);
+      return { ok: true, mode: r.mode, workflow_id: target, status: r.mode === 'create' ? 'draft' : undefined, replaced_draft: replacedDraft, message: r.mode === 'create' ? 'Saved as a draft; it is not active. Review and test it before activation.' : 'Saved as a workflow draft. Publish it in the editor when it is ready.' };
     });
 
     app.onTick(() => {

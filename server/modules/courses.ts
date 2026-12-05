@@ -34,8 +34,8 @@ const HEX = /^#[0-9a-f]{6}$/i;
 const TOOLS: Tool[] = [
   {
     name: 'ghl_list_courses',
-    title: 'Kurse auflisten',
-    description: 'Kurse eines Projekts mit Status, Lektionen und Teilnehmerzahl sowie die Adresse des Mitgliederbereichs.',
+    title: 'List courses',
+    description: 'List courses in a location, including status, lessons, enrollment count, and member portal URL.',
     inputSchema: { type: 'object', properties: { location_id: { type: 'string', description: 'Sub-Account/Projekt-ID' } }, required: ['location_id'], additionalProperties: false },
     annotations: { readOnlyHint: true, openWorldHint: false },
     run: (call, a) => call.api('GET', '/api/courses', { location: a.location_id }),
@@ -43,7 +43,7 @@ const TOOLS: Tool[] = [
   {
     name: 'ghl_grant_course_access',
     title: "Grant course access",
-    description: 'Schaltet einen Kurs für einen Kontakt frei (contact_id oder email; unbekannte E-Mails werden als Kontakt angelegt). Mit revoke=true wird der Zugang entzogen.',
+    description: 'Grant a contact access to a course (contact_id or email; unknown email addresses create a contact). Set revoke=true to remove access.',
     inputSchema: {
       type: 'object',
       properties: { location_id: { type: 'string' }, course_id: { type: 'string' }, contact_id: { type: 'string' }, email: { type: 'string' }, name: { type: 'string' }, revoke: { type: 'boolean' } },
@@ -184,7 +184,7 @@ export const coursesModule: Module = {
       return {
         slug: row?.slug ?? '',
         settings: { title: '', welcome: '', color: '', logo_url: '', support_email: '', ...(row?.settings ?? {}) },
-        defaults: { title: `${brand.name || l.name} – Mitgliederbereich`, color: brand.color || '#2563eb', logo_url: brand.logo_url || l.logo_url || '', support_email: brand.support_email || l.email || '' },
+        defaults: { title: `${brand.name || l.name} – Member Portal`, color: brand.color || '#2563eb', logo_url: brand.logo_url || l.logo_url || '', support_email: brand.support_email || l.email || '' },
         url: portalUrl(app, loc),
       };
     };
@@ -201,7 +201,7 @@ export const coursesModule: Module = {
       const s = { ...cur.settings };
       const p = b.settings ?? {};
       if (p.title !== undefined) s.title = str(p.title, "Title", { max: 120 });
-      if (p.welcome !== undefined) s.welcome = str(p.welcome, 'Begrüßung', { max: 2000 });
+      if (p.welcome !== undefined) s.welcome = str(p.welcome, 'Welcome message', { max: 2000 });
       if (p.support_email !== undefined) s.support_email = str(p.support_email, "Support email", { max: 200 });
       if (p.logo_url !== undefined) s.logo_url = cleanImage(p.logo_url, 'Logo');
       if (p.color !== undefined) {
@@ -234,7 +234,7 @@ export const coursesModule: Module = {
         title,
         slug,
         description: str(ctx.body.description, "Description", { max: 5000 }),
-        cover_image: cleanImage(ctx.body.cover_image, 'Titelbild'),
+        cover_image: cleanImage(ctx.body.cover_image, 'Cover image'),
         status: 'draft',
         position: pos,
         access: cleanAccess({ tags: [`kurs:${slug}`] }),
@@ -246,9 +246,9 @@ export const coursesModule: Module = {
         db.insert('courses', c);
         // A starting point instead of an empty page.
         if (ctx.body.empty !== true) {
-          const m = { id: id(), location_id: ctx.locationId, course_id: c.id, title: 'Modul 1', position: 0, created_at: now(), updated_at: now() };
+          const m = { id: id(), location_id: ctx.locationId, course_id: c.id, title: 'Module 1', position: 0, created_at: now(), updated_at: now() };
           db.insert('course_modules', m);
-          db.insert('course_lessons', { id: id(), location_id: ctx.locationId, course_id: c.id, module_id: m.id, title: "Welcome", position: 0, body: 'Schön, dass du dabei bist! In diesem Kurs lernst du …', created_at: now(), updated_at: now() });
+          db.insert('course_lessons', { id: id(), location_id: ctx.locationId, course_id: c.id, module_id: m.id, title: 'Welcome', position: 0, body: 'Welcome! In this course, you will learn…', created_at: now(), updated_at: now() });
         }
       });
       return courseOut(getCourse(app, ctx.locationId, c.id));
@@ -264,7 +264,7 @@ export const coursesModule: Module = {
       if (b.title !== undefined) patch.title = str(b.title, "Title", { required: true, max: 160 });
       if (b.slug !== undefined) patch.slug = uniqueSlug(ctx.locationId, String(b.slug || c.title), c.id);
       if (b.description !== undefined) patch.description = str(b.description, "Description", { max: 5000 });
-      if (b.cover_image !== undefined) patch.cover_image = cleanImage(b.cover_image, 'Titelbild');
+      if (b.cover_image !== undefined) patch.cover_image = cleanImage(b.cover_image, 'Cover image');
       if (b.position !== undefined) patch.position = num(b.position);
       if (b.status !== undefined) {
         if (!COURSE_STATUS.includes(b.status)) throw bad("Unknown status");
@@ -339,7 +339,7 @@ export const coursesModule: Module = {
         location_id: ctx.locationId,
         course_id: c.id,
         module_id: m.id,
-        title: str(ctx.body.title, "Title", { max: 160 }) || `Lektion ${pos + 1}`,
+        title: str(ctx.body.title, 'Title', { max: 160 }) || `Lesson ${pos + 1}`,
         position: pos,
         video_url: cleanVideo(ctx.body.video_url),
         video_id: cleanVideoId(app, ctx.locationId, ctx.body.video_id),
@@ -441,7 +441,7 @@ export const coursesModule: Module = {
       if (!contactId) {
         const email = normalizeEmail(ctx.body.email);
         if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) throw bad("Give a contact or a valid email");
-        contactId = upsertContact(app, ctx.locationId, { email, name: str(ctx.body.name, 'Name', { max: 120 }) }, { source: 'Kurse' }).contact.id;
+        contactId = upsertContact(app, ctx.locationId, { email, name: str(ctx.body.name, 'Name', { max: 120 }) }, { source: 'Courses' }).contact.id;
       }
       const source = ctx.viaApiKey ? 'api' : 'manual';
       const r = grantAccess(app, ctx.locationId, c.id, contactId, source, ctx.user?.name ?? '');
@@ -505,12 +505,12 @@ export const coursesModule: Module = {
         const c = getCourse(app, run.location_id, String(step.course_id ?? ''));
         if (!c) throw new Error("Course not found");
         const r = grantAccess(app, run.location_id, c.id, run.contact_id, 'workflow', run.workflow_id);
-        return r.changed ? `Zugang zu „${c.title}“ gegeben` : 'hatte schon Zugang';
+        return r.changed ? `Access to “${c.title}” granted` : 'Already had access';
       },
       course_revoke: async (run: any, step: any) => {
         const c = getCourse(app, run.location_id, String(step.course_id ?? ''));
         if (!c) throw new Error("Course not found");
-        return revokeAccess(app, run.location_id, c.id, run.contact_id, "workflow") ? `Zugang zu „${c.title}“ entzogen` : 'hatte keinen Zugang';
+        return revokeAccess(app, run.location_id, c.id, run.contact_id, 'workflow') ? `Access to “${c.title}” revoked` : 'Did not have access';
       },
     };
   },

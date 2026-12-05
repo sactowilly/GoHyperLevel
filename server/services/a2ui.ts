@@ -33,10 +33,10 @@ export const updateDataModel = (surfaceId: string, p: string, value: unknown) =>
 export const agentFunctionResponse = (functionCallId: string, out: { value: unknown } | { error: { code: string; message: string } }) =>
   msg({ agentFunctionResponse: { functionCallId, ...out } });
 
-/** "Di. 25.11. · 10:00" for a local date and time of a calendar. */
+/** "Tue 11/25 · 10:00" for a local date and time of a calendar. */
 export function slotLabel(date: string, time: string): string {
   const d = new Date(`${date}T12:00:00Z`);
-  const day = Number.isNaN(d.getTime()) ? date : d.toLocaleDateString('de-DE', { weekday: 'short', day: '2-digit', month: '2-digit', timeZone: 'UTC' }).replace(',', '');
+  const day = Number.isNaN(d.getTime()) ? date : d.toLocaleDateString('en-US', { weekday: 'short', month: '2-digit', day: '2-digit', timeZone: 'UTC' });
   return `${day} · ${time}`;
 }
 
@@ -52,7 +52,7 @@ export interface PickerInput {
   maxOptions?: number;
 }
 
-/** The free times as options (value "JJJJ-MM-TTTHH:MM"), spread over the days: a few per day rather than one full morning. */
+/** Free time options (value "YYYY-MM-DDTHH:MM"), spread over the days: a few per day rather than one full morning. */
 export function slotOptions(days: PickerInput['days'], max = 8): { label: string; value: string }[] {
   const out: { label: string; value: string }[] = [];
   const perDay = Math.max(2, Math.ceil(max / Math.max(1, days.length)));

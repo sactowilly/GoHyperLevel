@@ -179,9 +179,9 @@ export function requireTenant(app: App, ctx: Ctx, mustOwn = true): Tenant {
 export function starterContent(app: App, locationId: string) {
   const t = now();
   for (const [name, subject, body] of [
-    ["Welcome", 'Willkommen bei {{company}}', 'Hallo {{first_name}},\n\nschön, dass du da bist. Melde dich einfach, wenn du Fragen hast.\n\nViele Grüße'],
-    ['Terminbestätigung', 'Dein Termin bei {{company}}', 'Hallo {{first_name}},\n\ndein Termin ist bestätigt. Bis bald!\n\nViele Grüße'],
-    ["Follow-up", 'Kurze Rückfrage', 'Hallo {{first_name}},\n\nich wollte kurz nachfragen, ob du noch Fragen zu unserem Angebot hast.\n\nViele Grüße'],
+    ['Welcome', 'Welcome to {{company}}', 'Hello {{first_name}},\n\nWe are glad you are here. Get in touch if you have any questions.\n\nBest regards'],
+    ['Appointment confirmation', 'Your appointment with {{company}}', 'Hello {{first_name}},\n\nyour appointment is confirmed. See you soon!\n\nBest regards'],
+    ['Follow-up', 'A quick follow-up', 'Hello {{first_name}},\n\nI wanted to check whether you have any questions about our offer.\n\nBest regards'],
   ]) app.db.insert('templates', { id: id(), location_id: locationId, name, channel: 'email', subject, body, is_html: 0, created_at: t, updated_at: t });
 }
 
@@ -246,7 +246,7 @@ export function phaseOf(t: Tenant, sub: Subscription | undefined): Phase {
   }
 }
 
-export const PHASE_LABEL: Record<Phase, string> = { trial: 'Testphase', active: 'aktiv', comped: 'geschenkt', past_due: 'Zahlung offen', read_only: 'schreibgeschützt', canceled: 'gekündigt', deletion_scheduled: 'Löschung geplant' };
+export const PHASE_LABEL: Record<Phase, string> = { trial: 'Trial', active: 'Active', comped: 'Comped', past_due: 'Payment overdue', read_only: 'Read-only', canceled: 'Canceled', deletion_scheduled: 'Deletion scheduled' };
 
 // --- links and mails ------------------------------------------------------------------------------------------------
 
@@ -254,7 +254,7 @@ export const cloudBrand = (app: App) => getBranding(app).name || 'HyperLevel';
 export const cloudSupport = (app: App) => cloudSettings(app).support_email || getBranding(app).support_email || cloudSettings(app).operator.email || '';
 export const appLink = (app: App, path = '') => `${app.baseUrl()}${path}`;
 export const billingLink = (app: App) => appLink(app, '/app/settings/cloud');
-export const fmtDay = (iso: string | null | undefined) => (iso ? new Date(iso).toLocaleDateString('de-DE', { timeZone: 'Europe/Berlin' }) : '');
+export const fmtDay = (iso: string | null | undefined) => (iso ? new Date(iso).toLocaleDateString('en-GB', { timeZone: 'Europe/Berlin' }) : '');
 
 /** The sub-account the system mails go out of: the operator's choice, the SaaS one, else the oldest non-tenant sub-account. */
 export function mailSender(app: App) {
@@ -323,7 +323,7 @@ export function legalText(app: App, row: LegalRow, o: { company?: string; email?
   return fillLegal(row.body, {
     operator: s.operator,
     service: cloudBrand(app),
-    company: o.company ?? '[Name deiner Firma]',
+    company: o.company ?? '[Your company name]',
     email: o.email,
     trial_days: s.trial_days,
     grace_days: s.grace_days,
@@ -594,7 +594,7 @@ export const cloudModule: Module = {
       const t = tenantOfLocation(app, locationId);
       if (!t) return;
       const limit = cloudSettings(app).fair_use[tenantPlanKey(app, t)].storage_mb;
-      if (limit !== null && storageUsedBytes(app, locationId) + incoming > limit * MB) throw new HttpError(403, `Storage limit reached: your plan includes ${limit.toLocaleString('de-DE')} MB for media (fair use). Delete files or contact us for more.`);
+      if (limit !== null && storageUsedBytes(app, locationId) + incoming > limit * MB) throw new HttpError(403, `Storage limit reached: your plan includes ${limit.toLocaleString('en-US')} MB for media (fair use). Delete files or contact us for more.`);
     };
     app.services.storageGate = storageGate;
     /** The same meter for gates that answer with their own words (public form uploads: modules/public-upload-quota.ts). */

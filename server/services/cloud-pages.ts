@@ -172,12 +172,11 @@ details.coupon summary{cursor:pointer;color:var(--brand);font-weight:600;padding
 `;
 
 function shell(c: PageCtx, o: { title: string; body: string; description?: string; nav?: boolean; lang?: 'de' | 'en' }): string {
-  const en = true;
   const color = /^#[0-9a-f]{6}$/i.test(c.brand.color) ? c.brand.color : '#2563eb';
   const mark = c.brand.logo_url ? `<img src="${h(c.brand.logo_url)}" alt="${h(c.brand.name)}">` : `<span class="dot" aria-hidden="true">${h(c.brand.name.slice(0, 1).toUpperCase())}</span><span>${h(c.brand.name)}</span>`;
   const legal = c.legal.map((l) => `<a href="/cloud/legal/${l.doc}">${h(LEGAL_TITLE[l.doc].replace(/ \(.*$/, ''))}</a>`);
   return `<!doctype html>
-<html lang="${en ? 'en' : 'de'}">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -188,15 +187,15 @@ ${o.description ? `<meta name="description" content="${h(o.description)}">` : ''
 <style>:root{--brand:${color}}${CSS}</style>
 </head>
 <body>
-<a class="skip" href="#inhalt">${en ? 'Skip to content' : 'Zum Inhalt springen'}</a>
+<a class="skip" href="#inhalt">Skip to content</a>
 <div class="wrap">
 <header class="top"><a class="brand" href="/cloud">${mark}</a>${
     o.nav === false
       ? ''
-      : `<nav class="nav" aria-label="${en ? 'Main menu' : "Main menu"}"><a href="/cloud">${en ? 'Pricing' : "Pricing"}</a>${c.docs_url ? `<a href="${h(c.docs_url)}" rel="noopener">${en ? 'Self-host' : 'Selbst hosten'}</a>` : ''}<a href="/app">${en ? 'Sign in' : "Sign in"}</a></nav>`
+      : `<nav class="nav" aria-label="Main menu"><a href="/cloud">Pricing</a>${c.docs_url ? `<a href="${h(c.docs_url)}" rel="noopener">Self-host</a>` : ''}<a href="/app">Sign in</a></nav>`
   }</header>
 ${o.body.replace('<main', '<main id="inhalt"')}
-<footer class="foot"><span>© ${new Date().getFullYear()} ${h(c.brand.name)}</span>${legal.join('')}<a href="/abuse">${en ? 'Report abuse' : 'Missbrauch melden'}</a>${c.status_url ? `<a href="${h(c.status_url)}" rel="noopener">Status</a>` : ''}${c.support_email ? `<a href="mailto:${h(c.support_email)}">${h(c.support_email)}</a>` : ''}</footer>
+<footer class="foot"><span>© ${new Date().getFullYear()} ${h(c.brand.name)}</span>${legal.join('')}<a href="/abuse">Report abuse</a>${c.status_url ? `<a href="${h(c.status_url)}" rel="noopener">Status</a>` : ''}${c.support_email ? `<a href="mailto:${h(c.support_email)}">${h(c.support_email)}</a>` : ''}</footer>
 </div>
 </body>
 </html>`;
@@ -422,7 +421,7 @@ export function signupPage(c: PageCtx, d: SignupData): string {
     .join('');
   const legalLink = (doc: LegalDoc, label: string) => `<a href="/cloud/legal/${doc}" target="_blank" rel="noopener">${label}</a>`;
   const trial = d.trial_days > 0;
-  const submit = trial ? (d.card_required ? 'Weiter zur Zahlung' : `${d.trial_days} Tage kostenlos testen`) : 'Weiter zur Zahlung';
+  const submit = trial ? (d.card_required ? 'Continue to payment' : `Try it free for ${d.trial_days} days`) : 'Continue to payment';
   const field = (name: string, label: string, type: string, extra = '', val = '') => `<label class="f" for="f-${name}">${label}</label><input class="in" id="f-${name}" name="${name}" type="${type}" value="${h(val)}" ${extra}>`;
   return shell(c, {
     title: "Create account",
@@ -461,14 +460,14 @@ ${d.google ? '<div class="or">or</div><button class="btn wide ghost" type="submi
 export function messagePage(c: PageCtx, o: { title: string; text: string; action?: [string, string]; extra?: string; head?: string; error?: string; method?: { action: string; label: string; fields?: Record<string, string>; /** Asks for a new password (twice): the sign-up's verification in another browser than the form. */ passwords?: boolean } }): string {
   const pw = (id: string, name: string, label: string, focus: boolean) => `<label class="f" for="${id}">${label}</label><input class="in" id="${id}" name="${name}" type="password" minlength="8" maxlength="200" required autocomplete="new-password"${focus ? ' autofocus' : ''}>`;
   const form = o.method
-    ? `<form method="post" action="${h(o.method.action)}">${Object.entries(o.method.fields ?? {}).map(([k, x]) => `<input type="hidden" name="${h(k)}" value="${h(x)}">`).join('')}${o.method.passwords ? `${pw('p1', 'password', 'Passwort (mindestens 8 Zeichen)', true)}${pw('p2', 'password2', 'Passwort wiederholen', false)}<p></p>` : ''}<button class="btn" type="submit">${h(o.method.label)}</button></form>`
+    ? `<form method="post" action="${h(o.method.action)}">${Object.entries(o.method.fields ?? {}).map(([k, x]) => `<input type="hidden" name="${h(k)}" value="${h(x)}">`).join('')}${o.method.passwords ? `${pw('p1', 'password', 'Password (at least 8 characters)', true)}${pw('p2', 'password2', 'Confirm password', false)}<p></p>` : ''}<button class="btn" type="submit">${h(o.method.label)}</button></form>`
     : '';
   const page = shell(c, { title: o.title, body: `<main class="msg"><div class="card"><h1>${h(o.title)}</h1><p>${h(o.text)}</p>${o.error ? `<div class="alert" role="alert">${h(o.error)}</div>` : ''}${o.extra ?? ''}${o.action ? `<p><a class="btn" href="${h(o.action[0])}">${h(o.action[1])}</a></p>` : ''}${form}</div></main>` });
   return o.head ? page.replace('</head>', `${o.head}</head>`) : page;
 }
 
 export function legalPage(c: PageCtx, o: { doc: LegalDoc; html: string; version: number; date: string }): string {
-  return shell(c, { title: LEGAL_TITLE[o.doc], body: `<main class="legal"><h1>${h(LEGAL_TITLE[o.doc])}</h1><p class="meta">Version ${o.version} · Stand ${h(o.date)}</p>${o.html}</main>` });
+  return shell(c, { title: LEGAL_TITLE[o.doc], body: `<main class="legal"><h1>${h(LEGAL_TITLE[o.doc])}</h1><p class="meta">Version ${o.version} · As of ${h(o.date)}</p>${o.html}</main>` });
 }
 
 export { PLAN_KEYS };

@@ -6,25 +6,25 @@ import { B2B, COACH, ECOMMERCE, FEEDBACK, HANDWERK } from './mk-gallery-c.js';
 import type { CategoryKey, GalleryTemplate } from './mk-gallery-kit.js';
 
 /**
- * The template gallery: finished, responsive German e-mail designs in the email builder's own format (so every block can be
+ * The template gallery: finished, responsive English e-mail designs in the email builder's own format (so every block can be
  * edited in the designer), sorted by occasion, with search and a preview filled with sample data. The designs themselves are
  * built in mk-gallery-a/b/c.ts from the parts in mk-gallery-kit.ts.
  */
 
 export const CATEGORIES: { key: CategoryKey; label: string; description: string }[] = [
-  { key: 'newsletter', label: 'Newsletter', description: 'Regelmäßige Post an deine Liste' },
-  { key: 'angebot', label: 'Angebot & Rabatt', description: 'Aktionen, Gutscheine, Sonderpreise' },
-  { key: 'willkommen', label: "Welcome", description: 'Der erste Eindruck nach der Anmeldung' },
-  { key: 'event', label: 'Event & Einladung', description: 'Einladungen, Erinnerungen, Danke-Mails' },
-  { key: 'webinar', label: 'Webinar', description: 'Vom Einladen bis zum Nachfassen' },
-  { key: 'kurs', label: 'Kurs & Training', description: 'Start, Zugang, Motivation, Zertifikat' },
-  { key: 'rechnung', label: 'Rechnung & Zahlung', description: 'Versand, Erinnerung, Mahnung, Bestätigung' },
-  { key: 'feiertage', label: 'Feiertage & Saison', description: 'Grüße, Öffnungszeiten, Aktionstage' },
-  { key: 'b2b', label: 'B2B & Vertrieb', description: 'Ansprache, Fallstudie, Nachfassen' },
-  { key: 'coach', label: 'Coach & Beratung', description: 'Kennenlernen, Impulse, Kundenstimmen' },
-  { key: 'handwerk', label: "Trades & services", description: 'Termin, Angebot, Wartung, Bewertung' },
-  { key: 'ecommerce', label: 'E-Commerce', description: 'Bestellung, Warenkorb, Versand, Nachkauf' },
-  { key: 'feedback', label: 'Feedback & Reaktivierung', description: 'Umfragen und Rückgewinnung' },
+  { key: 'newsletter', label: 'Newsletter', description: 'Regular updates for your audience' },
+  { key: 'angebot', label: 'Offers & discounts', description: 'Promotions, coupons, and special offers' },
+  { key: 'willkommen', label: 'Welcome', description: 'Make a great first impression with new subscribers' },
+  { key: 'event', label: 'Events & invitations', description: 'Invitations, reminders, and thank-you notes' },
+  { key: 'webinar', label: 'Webinar', description: 'From invitation to follow-up' },
+  { key: 'kurs', label: 'Courses & training', description: 'Getting started, access, motivation, and certificates' },
+  { key: 'rechnung', label: 'Invoices & payments', description: 'Delivery, reminders, and payment confirmations' },
+  { key: 'feiertage', label: 'Holidays & seasons', description: 'Seasonal greetings, opening hours, and special dates' },
+  { key: 'b2b', label: 'B2B & sales', description: 'Outreach, case studies, and follow-ups' },
+  { key: 'coach', label: 'Coaching & consulting', description: 'Introductions, insights, and client stories' },
+  { key: 'handwerk', label: 'Trades & services', description: 'Appointments, quotes, maintenance, and reviews' },
+  { key: 'ecommerce', label: 'E-commerce', description: 'Orders, carts, shipping, and follow-up purchases' },
+  { key: 'feedback', label: 'Feedback & re-engagement', description: 'Surveys and win-back campaigns' },
 ];
 
 export const TEMPLATES: GalleryTemplate[] = [...NEWSLETTER, ...ANGEBOT, ...WILLKOMMEN, ...EVENT, ...WEBINAR, ...KURS, ...RECHNUNG, ...FEIERTAGE, ...B2B, ...COACH, ...HANDWERK, ...ECOMMERCE, ...FEEDBACK];

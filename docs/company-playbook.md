@@ -39,8 +39,8 @@ bank account, invoice numbering, small-business rule (Kleinunternehmer) yes/no. 
 
 ### 2. Sales
 
-*Opportunities, Lead-Scoring, Vertrieb.* The pipeline **Kunden (Cloud)** is your customer lifecycle: Warteliste →
-Testphase → Kunde → Gekündigt / Rückgewinnung; **Agentur-Partner** and **Presse & Influencer** track the two channels
+*Opportunities, lead scoring, and sales.* The pipeline **Cloud customers** is your customer lifecycle: Waitlist →
+Trial → Customer → Cancelled / Win-back; **Agency partners** and **Press & influencers** track the two channels
 that compound. Lead scoring tells you whom to call first, sequences send personal follow-ups that stop on reply, quotes
 carry an online signature. Lesson: [Vertrieb](kurs-firma-fuehren.md#lektion-2-vertrieb-pipeline-lead-scoring-sequenzen-angebote).
 
@@ -64,8 +64,8 @@ your tax advisor, and the profit calculator to test prices against real costs. L
 
 ### 6. Projects & time
 
-*Aufgaben, Projekte, Zeit.* The template's project **CEO-Routinen** holds the recurring tasks of this playbook. Keep a
-second project „Roadmap“ (Ideen → Geplant → In Arbeit → Fertig). Track time for one week per quarter to see where your
+*Tasks, projects, and time.* The template's project **CEO routines** holds the recurring tasks of this playbook. Keep a
+second project "Roadmap" (Ideas → Planned → In progress → Done). Track time for one week per quarter to see where your
 hours go. Lesson: [Projekte & Zeit](kurs-firma-fuehren.md#lektion-6-projekte--zeit).
 
 ### 7. AI employees & automation
@@ -76,7 +76,7 @@ write drafts, people send. Set a cost limit, read the log weekly, send customer 
 
 ### 8. KPIs & weekly routine
 
-*Berichte → CEO-Cockpit (SaaS).* MRR, ARR, active subscriptions, running trials, lead → customer, cancellations, leads
+*Reports → CEO dashboard (SaaS).* MRR, ARR, active subscriptions, running trials, lead → customer, cancellations, leads
 per source, support SLA. Schedule it by e-mail for Monday 8:00. Targets: [KPIs](#kpis-and-target-ranges). Lesson:
 [Kennzahlen & Wochen-Routine](kurs-firma-fuehren.md#lektion-8-kennzahlen--wochen-routine).
 
@@ -94,7 +94,7 @@ improved HQ saved as a snapshot, agency partners with their own sub-accounts. Le
 
 ## Routines
 
-The template creates these as recurring tasks in the project **CEO-Routinen**; adjust days and times to your week.
+The template creates these as recurring tasks in the project **CEO routines**; adjust days and times to your week.
 
 ### Daily (15 minutes)
 
@@ -179,20 +179,20 @@ lawyer check the contract (Scheinselbstständigkeit is a real risk in Germany).
 
 | Part | Contents |
 | --- | --- |
-| Pipelines | **Kunden (Cloud)**: Warteliste → Testphase → Kunde → Gekündigt / Rückgewinnung · **Agentur-Partner** · **Presse & Influencer** |
+| Pipelines | **Cloud customers**: Waitlist → Trial → Customer → Cancelled / Win-back · **Agency partners** · **Press & influencers** |
 | Fields | Tarif (plan), MRR, Quelle (source), Betrieb (Cloud / Self-hosted), Testphase endet am, Kündigungsgrund, Abrechnung (interval), Cloud-Konto (ID) |
-| Tags | `status:warteliste`, `status:testphase`, `status:kunde`, `status:gekuendigt`, `plan:*`, `betrieb:*`, `quelle:*`, `roadmap:wunsch`, `support:sla-verletzt`, `newsletter`, `demo-anfrage` … |
-| Forms | Warteliste & Newsletter (Double-Opt-in, always on), Demo-Anfrage, Support (creates tickets), Feature-Wunsch |
+| Tags | `status:waitlist`, `status:trial`, `status:customer`, `status:cancelled`, `plan:*`, `betrieb:*`, `quelle:*`, `roadmap:request`, `support:sla-breached`, `newsletter`, `demo-request` … |
+| Forms | Waitlist & newsletter (double opt-in, always on), Demo request, Support (creates tickets), Feature request |
 | Workflows (drafts) | Waitlist DOI confirmed → welcome series · trial onboarding day 0/1/3/7/12 with a check-in task · trial ends (3 days before) → offer · became customer → clean up · cancellation → thanks, reason, winback after 45 days · SLA at risk → team + task · SLA breached → tag + escalate · feature wish → roadmap tag + thanks · demo request → task |
-| E-mail templates | 14 German mails in a friendly, honest du-tone (the workflows send the same texts) |
+| Email templates | 14 English emails in a friendly, honest tone (the workflows send the same copy) |
 | Products | HyperLevel Cloud Solo, Team & Company, Agency (monthly, 19 % VAT) |
-| Helpdesk | Categories, auto-reply with the SLA promise, help-center title; four draft articles: Cloud vs. Self-Hosting, Preise, Umzug von HighLevel, DSGVO & AVV |
+| Helpdesk | Categories, auto-reply with the SLA promise, Help Center title; four draft articles: Cloud vs. self-hosting, pricing, HighLevel migration, GDPR & data processing agreements |
 | Community | Group „HyperLevel Community“ with eight channels (announcements, introductions, help, self-hosting, moving from HighLevel, templates, feature wishes, agency partners) |
-| Dashboard | **CEO-Cockpit (SaaS)**: MRR, ARR, active subscriptions, running trials, lead → customer, new leads, cancellations, SLA rate, lifecycle funnel, leads per source, MRR per interval, support times |
-| Routines | Project **CEO-Routinen** with recurring tasks: daily round, weekly review, Friday roadmap round, month-end, quarterly review, yearly check |
+| Dashboard | **CEO dashboard (SaaS)**: MRR, ARR, active subscriptions, running trials, lead → customer, new leads, cancellations, SLA rate, lifecycle funnel, leads per source, MRR per interval, support times |
+| Routines | Project **CEO routines** with recurring tasks: daily review, weekly review, Friday roadmap review, month-end close, quarterly review, annual review |
 
-The trial workflows count on two signals: the tag `status:testphase` (set by hand, by the landing page flow or by the
-cloud bridge) and the date field *Testphase endet am*.
+The trial workflows count on two signals: the tag `status:trial` (set by hand, by the landing page flow or by the
+cloud bridge) and the date field *Trial ends on*.
 
 ## Landing page waitlist (dogfooding)
 

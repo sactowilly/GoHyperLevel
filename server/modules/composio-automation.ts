@@ -130,13 +130,13 @@ export const composioAutomationModule: Module = {
       const loc_ = app.location(loc);
       for (let i = 0; i < MAX_AGENT_STEPS; i++) {
         const user = [
-          `Du erledigst eine Aufgabe für „${loc_?.name ?? 'diesen Sub-Account'}“ und darfst dafür Aktionen in verbundenen Apps ausführen – ausschließlich die unten erlaubten.`,
-          `Aufgabe: ${task}`,
+          `You are completing a task for "${loc_?.name ?? 'this sub-account'}" and may use actions in connected apps, limited to those allowed below.`,
+          `Task: ${task}`,
           contact ? `Kontakt: ${contactName(contact)} · E-Mail ${contact.email || '–'} · Telefon ${contact.phone || '–'} · Firma ${contact.company || '–'}` : '',
           tools ? `Erlaubte Aktionen:\n${tools}` : '',
-          apps.length ? `Ganze Apps (Aktionen mit action "search" finden, optional toolkit setzen): ${apps.join(', ')}` : '',
-          history.length ? `Bisherige Schritte:\n${history.map((h, n) => `${n + 1}. ${h}`).join('\n')}` : 'Noch keine Schritte.',
-          `Antworte mit genau einem nächsten Schritt: action "search" (query, toolkit optional), "execute" (tool = Slug, arguments_json = Eingaben als JSON-Objekt-Text) oder "answer" (answer = kurzes Ergebnis auf Deutsch für den Nutzer). Führe nur aus, was die Aufgabe verlangt; erfinde keine Daten. Nicht benötigte Felder als "".${i === MAX_AGENT_STEPS - 1 ? ' Dies ist der letzte Schritt: antworte jetzt mit "answer".' : ''}`,
+          apps.length ? `Full apps (find actions with action "search", optionally set toolkit): ${apps.join(', ')}` : '',
+          history.length ? `Previous steps:\n${history.map((h, n) => `${n + 1}. ${h}`).join('\n')}` : 'No steps yet.',
+          `Respond with exactly one next step: action "search" (query, toolkit optional), "execute" (tool = slug, arguments_json = inputs as a JSON object string), or "answer" (answer = a brief result in English for the user). Do only what the task requests; do not invent data. Use "" for unused fields.${i === MAX_AGENT_STEPS - 1 ? ' This is the final step; return "answer" now.' : ''}`,
         ]
           .filter(Boolean)
           .join('\n\n');

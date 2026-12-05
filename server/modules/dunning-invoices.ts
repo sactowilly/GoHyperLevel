@@ -11,7 +11,7 @@ import { sendToContact } from '../services/messaging.js';
 import { registerActions, registerTriggers, text as fill } from '../services/wfx-kit.js';
 
 /**
- * Mahnstufen for invoices: Zahlungserinnerung, 1. und 2. Mahnung after configurable days past the due date, with a fee per
+ * Invoice reminders: payment reminder, first and final reminder after configurable days past the due date, with a fee per
  * level and default interest (§ 288 BGB: base rate + 5 points for consumers, + 9 for businesses, plus the 40 € flat fee
  * between businesses). Runs by itself ("auto"), asks first ("approval") or stays off; stops the moment the invoice is paid or
  * put on hold. Every notice is an e-mail (optionally SMS) with a link to its PDF; every step is in the audit log.
@@ -193,9 +193,9 @@ export const dunningInvoicesModule: Module = {
         db.run(`UPDATE dunning_notices SET status = 'canceled', error = ?, decided_by = ? WHERE id = ?`, why, by, n.id);
         return db.get<Notice>('SELECT * FROM dunning_notices WHERE id = ?', n.id)!;
       };
-      if (!inv || inv.status === 'paid' || inv.status === 'void') return cancel(inv?.status === 'paid' ? 'Rechnung ist bezahlt' : 'Rechnung ist storniert');
-      if (!unpaid(inv)) return cancel('Rechnung ist nicht offen');
-      if (holdOf(inv.id)) return cancel('Mahnstopp gesetzt');
+      if (!inv || inv.status === 'paid' || inv.status === 'void') return cancel(inv?.status === 'paid' ? 'Invoice has been paid' : 'Invoice has been voided');
+      if (!unpaid(inv)) return cancel('Invoice is not open');
+      if (holdOf(inv.id)) return cancel('Reminder hold is active');
       const contact = n.contact_id ? getContact(app, n.location_id, n.contact_id) : undefined;
       if (!contact) return cancel("Contact is missing");
       const s = settings(n.location_id).inv;
@@ -214,13 +214,13 @@ export const dunningInvoicesModule: Module = {
         if (!ok) error = String(m.error ?? '');
       }
       if (s.sms && contact.phone) {
-        const m = await sendToContact(app, n.location_id, { contactId: contact.id, channel: 'sms', body: `${level.label} zu Rechnung ${inv.number}: ${money(a.total_cents, inv.currency)} bis ${deDate(deadline, app.location(n.location_id)?.timezone)}. ${app.baseUrl()}/i/${inv.public_token}`, source: level.label, ignoreDnd: true });
+        const m = await sendToContact(app, n.location_id, { contactId: contact.id, channel: 'sms', body: `${level.label} for invoice ${inv.number}: ${money(a.total_cents, inv.currency)} due by ${deDate(deadline, app.location(n.location_id)?.timezone)}. ${app.baseUrl()}/i/${inv.public_token}`, source: level.label, ignoreDnd: true });
         channels.push('sms');
         ok = ok || m.status !== 'failed';
       }
       if (!ok) {
-        db.run(`UPDATE dunning_notices SET status = 'failed', error = ?, decided_by = ? WHERE id = ?`, error || 'Kein Kanal erreichbar (E-Mail oder Telefon fehlt)', by, n.id);
-        auditLog(app, undefined, n.location_id, 'dunning.notice_failed', `${level.label} zu ${inv.number} nicht gesendet: ${error || 'kein Kanal'}`, n.id, by);
+        db.run(`UPDATE dunning_notices SET status = 'failed', error = ?, decided_by = ? WHERE id = ?`, error || 'No delivery channel is available (e-mail or phone number required)', by, n.id);
+        auditLog(app, undefined, n.location_id, 'dunning.notice_failed', `${level.label} for ${inv.number} was not sent: ${error || 'no delivery channel'}`, n.id, by);
         return db.get<Notice>('SELECT * FROM dunning_notices WHERE id = ?', n.id)!;
       }
       db.run(
@@ -228,8 +228,8 @@ export const dunningInvoicesModule: Module = {
         now(), JSON.stringify(channels), by, t.subject, t.body, fresh.principal_cents, fresh.prior_fee_cents, fresh.fee_cents, fresh.interest_cents, fresh.flat_fee_cents, fresh.total_cents, fresh.interest_rate, fresh.days_overdue, fresh.deadline_at, n.id,
       );
       const sent = db.get<Notice>('SELECT * FROM dunning_notices WHERE id = ?', n.id)!;
-      logActivity(app, n.location_id, contact.id, 'invoice.dunning', `${level.label} zu Rechnung ${inv.number} gesendet (Forderung ${money(sent.total_cents, sent.currency)}, fällig bis ${deDate(sent.deadline_at, app.location(n.location_id)?.timezone)})`);
-      auditLog(app, undefined, n.location_id, 'dunning.notice_sent', `${level.label} zu ${inv.number} gesendet (${money(sent.total_cents, sent.currency)}, ${channels.join('+')})`, n.id, by);
+      logActivity(app, n.location_id, contact.id, 'invoice.dunning', `${level.label} sent for invoice ${inv.number} (amount due ${money(sent.total_cents, sent.currency)}, due by ${deDate(sent.deadline_at, app.location(n.location_id)?.timezone)})`);
+      auditLog(app, undefined, n.location_id, 'dunning.notice_sent', `${level.label} sent for ${inv.number} (${money(sent.total_cents, sent.currency)}, ${channels.join('+')})`, n.id, by);
       app.events.emit(n.location_id, 'invoice.dunning_sent', {
         contactId: contact.id,
         noticeId: n.id,
@@ -300,12 +300,12 @@ export const dunningInvoicesModule: Module = {
         if (exists) continue;
         const n = create(loc, c.invoice, c.index, o.force ? 'manual' : 'auto');
         created.push({ id: n.id, invoice_id: n.invoice_id, number: c.invoice.number, label: n.label });
-        auditLog(app, undefined, loc, 'dunning.notice_created', `${n.label} zu ${c.invoice.number} angelegt (${mode === 'auto' ? 'Versand' : "awaiting approval"})`, n.id, o.by);
+        auditLog(app, undefined, loc, 'dunning.notice_created', `${n.label} created for ${c.invoice.number} (${mode === 'auto' ? 'sent automatically' : 'awaiting approval'})`, n.id, o.by);
         if (mode === 'auto') {
           const r = await send(n, o.by ?? 'Automatik');
           sent.push({ id: r.id, number: c.invoice.number, label: r.label, status: r.status });
         } else {
-          void Promise.resolve(app.services.pushNotify?.({ locationId: loc, kind: 'payments', title: `${n.label} wartet auf Freigabe`, body: `Rechnung ${c.invoice.number}`, url: '/app/dunning', tag: `dunning-${n.id}` })).catch(() => undefined);
+          void Promise.resolve(app.services.pushNotify?.({ locationId: loc, kind: 'payments', title: `${n.label} is awaiting approval`, body: `Invoice ${c.invoice.number}`, url: '/app/dunning', tag: `dunning-${n.id}` })).catch(() => undefined);
         }
       }
       return { mode: s.mode, created, sent, skipped: list.filter((c) => c.held).length };
@@ -319,7 +319,7 @@ export const dunningInvoicesModule: Module = {
         try {
           if (settings(r.location_id).inv.mode !== 'off') await run(r.location_id);
         } catch (e) {
-          console.error('[dunning] Mahnlauf', (e as Error).message);
+          console.error('[dunning] Reminder run failed', (e as Error).message);
         }
       }
     });
@@ -328,23 +328,23 @@ export const dunningInvoicesModule: Module = {
     app.events.on('invoice.paid', (e) => {
       const inv = e.data.invoice;
       if (!inv?.id) return;
-      const n = db.run(`UPDATE dunning_notices SET status = 'canceled', error = 'Rechnung ist bezahlt' WHERE invoice_id = ? AND status = 'pending'`, inv.id).changes;
-      if (n) auditLog(app, undefined, e.locationId, 'dunning.stopped', `Rechnung ${inv.number} bezahlt – ${n} offene Mahnung(en) zurückgezogen`, inv.id);
+      const n = db.run(`UPDATE dunning_notices SET status = 'canceled', error = 'Invoice has been paid' WHERE invoice_id = ? AND status = 'pending'`, inv.id).changes;
+      if (n) auditLog(app, undefined, e.locationId, 'dunning.stopped', `Invoice ${inv.number} paid — ${n} pending reminder(s) withdrawn`, inv.id);
     });
     // …and when nothing is owed any more for another reason: cancelled by a Storno, or credited (Gutschrift) down to nothing.
     const withdraw = (locationId: string, inv: { id: string; number: string }, why: string) => {
       const n = db.run(`UPDATE dunning_notices SET status = 'canceled', error = ? WHERE invoice_id = ? AND status = 'pending'`, why, inv.id).changes;
-      if (n) auditLog(app, undefined, locationId, 'dunning.stopped', `Rechnung ${inv.number}: ${why} – ${n} offene Mahnung(en) zurückgezogen`, inv.id);
+      if (n) auditLog(app, undefined, locationId, 'dunning.stopped', `Invoice ${inv.number}: ${why} — ${n} pending reminder(s) withdrawn`, inv.id);
     };
     app.events.on('invoice.cancelled', (e) => {
-      if (e.data.invoice?.id) withdraw(e.locationId, e.data.invoice, 'Rechnung ist storniert');
+      if (e.data.invoice?.id) withdraw(e.locationId, e.data.invoice, 'Invoice has been voided');
     });
     app.events.on('invoice.finalised', (e) => {
       const cn = e.data.invoice;
       if (cn?.kind !== 'credit_note' || !cn.ref_id) return;
       const inv = invoiceOf(e.locationId, cn.ref_id);
-      if (inv && !unpaid(inv) && inv.status !== 'paid') withdraw(e.locationId, inv, 'Rechnung ist gutgeschrieben');
-      else if (inv && unpaid(inv) && openCents(inv) <= 0) withdraw(e.locationId, inv, 'nichts mehr offen');
+      if (inv && !unpaid(inv) && inv.status !== 'paid') withdraw(e.locationId, inv, 'Invoice has been credited');
+      else if (inv && unpaid(inv) && openCents(inv) <= 0) withdraw(e.locationId, inv, 'No balance remains');
     });
 
     // --- API ------------------------------------------------------------------------------------------------------------------------
@@ -458,7 +458,7 @@ export const dunningInvoicesModule: Module = {
       const on = ctx.body?.on !== false;
       db.run('DELETE FROM dunning_holds WHERE invoice_id = ?', inv.id);
       if (on) db.insert('dunning_holds', { invoice_id: inv.id, location_id: ctx.locationId, reason: clip(ctx.body?.reason, 200), created_at: now(), user_id: ctx.user?.id ?? null });
-      auditLog(app, ctx, ctx.locationId, 'dunning.hold', `Mahnstopp ${on ? 'gesetzt' : 'aufgehoben'} (${inv.number})${ctx.body?.reason ? `: ${clip(ctx.body.reason, 100)}` : ''}`, inv.id);
+      auditLog(app, ctx, ctx.locationId, 'dunning.hold', `Reminder hold ${on ? 'enabled' : 'removed'} (${inv.number})${ctx.body?.reason ? `: ${clip(ctx.body.reason, 100)}` : ''}`, inv.id);
       return { ok: true, held: on };
     });
 
@@ -476,11 +476,11 @@ export const dunningInvoicesModule: Module = {
         type: 'invoice.dunning_sent',
         label: "Dunning notice for invoice sent",
         category: 'payments',
-        summary: 'Eine Zahlungserinnerung oder Mahnung zu einer überfälligen Rechnung wurde verschickt.',
-        doc: 'Filter: Mahnstufe (Name). {{event.label}}, {{event.level}}, {{event.total_cents}} (Forderung inkl. Gebühren und Zinsen), {{event.deadline_at}} und {{event.invoice.number}} stehen bereit – z. B. für eine Aufgabe „Anrufen“ nach der 2. Mahnung.',
-        fields: [{ key: 'level_key', label: 'Nur Mahnstufe (Schlüssel, z. B. dunning2)', type: 'text' }],
-        sample: { invoice: { id: 'i1', number: 'RE-1001', total_cents: 11900, currency: 'EUR' }, level: 2, level_key: 'dunning1', label: '1. Mahnung', prior_fee_cents: 0, fee_cents: 500, interest_cents: 0, total_cents: 12400 },
-        keywords: 'mahnung zahlungserinnerung rechnung überfällig mahnstufe verzug',
+        summary: 'A payment reminder or dunning notice was sent for an overdue invoice.',
+        doc: 'Filter by reminder stage name. Available values include {{event.label}}, {{event.level}}, {{event.total_cents}} (amount due including fees and interest), {{event.deadline_at}}, and {{event.invoice.number}}. For example, create a call task after the second reminder.',
+        fields: [{ key: 'level_key', label: 'Reminder stage only (key, for example dunning2)', type: 'text' }],
+        sample: { invoice: { id: 'i1', number: 'RE-1001', total_cents: 11900, currency: 'EUR' }, level: 2, level_key: 'dunning1', label: 'First reminder', prior_fee_cents: 0, fee_cents: 500, interest_cents: 0, total_cents: 12400 },
+        keywords: 'reminder payment invoice overdue dunning stage late',
       },
     ]);
     app.services.workflowTriggerFilters = { ...(app.services.workflowTriggerFilters ?? {}), 'invoice.dunning_sent': (c: any, d: any) => !c.level_key || c.level_key === d.level_key };
@@ -491,11 +491,11 @@ export const dunningInvoicesModule: Module = {
           label: "Send dunning notice for invoice",
           category: 'payments',
           icon: 'invoice',
-          summary: 'Legt die nächste Mahnstufe für eine überfällige Rechnung an und sendet sie – oder legt sie zur Freigabe ab.',
-          doc: 'Die Rechnung kommt aus dem Ereignis ({{event.invoice.id}}) oder dem Feld „Rechnung“. Es gilt die nächste Stufe nach den Einstellungen unter Mahnwesen (Gebühren, Zinsen, Fristen). Ist die Rechnung bezahlt oder auf Mahnstopp, passiert nichts.',
+          summary: 'Create and send the next reminder for an overdue invoice, or save it for approval.',
+          doc: 'The invoice comes from the event ({{event.invoice.id}}) or the Invoice field. The next stage follows the dunning settings for fees, interest, and due dates. Nothing happens if the invoice has been paid or a reminder hold is active.',
           fields: [
-            { key: 'invoice_id', label: 'Rechnung (ID, leer = aus dem Ereignis)', type: 'text', placeholder: '{{event.invoice.id}}' },
-            { key: 'mode', label: 'Was tun?', type: 'select', options: [['send', 'Sofort senden'], ['draft', 'Zur Freigabe ablegen']], default: 'send' },
+            { key: 'invoice_id', label: 'Invoice (ID; leave blank to use the event)', type: 'text', placeholder: '{{event.invoice.id}}' },
+            { key: 'mode', label: 'Action', type: 'select', options: [['send', 'Send now'], ['draft', 'Save for approval']], default: 'send' },
           ],
           provides: ['var.dunning_level'],
           sample: { mode: 'draft' },
@@ -505,18 +505,18 @@ export const dunningInvoicesModule: Module = {
           if (!invoiceId) throw new Error("No invoice in the event; please fill in “Invoice”");
           const inv = invoiceOf(run.location_id, invoiceId);
           if (!inv) throw new Error("Invoice not found");
-          if (!unpaid(inv)) return `Rechnung ${inv.number} ist nicht offen – keine Mahnung`;
-          if (holdOf(inv.id)) return `Mahnstopp bei ${inv.number}`;
+          if (!unpaid(inv)) return `Invoice ${inv.number} is not open; no reminder was created`;
+          if (holdOf(inv.id)) return `A reminder hold is active for ${inv.number}`;
           const last = lastNotice(inv.id);
           const s = settings(run.location_id).inv;
-          if ((last?.level ?? 0) >= s.levels.length) return `Alle Mahnstufen für ${inv.number} sind schon durch`;
-          if (last?.status === 'pending') return `Eine Mahnung zu ${inv.number} wartet schon auf Freigabe`;
+          if ((last?.level ?? 0) >= s.levels.length) return `All reminder stages have already been used for ${inv.number}`;
+          if (last?.status === 'pending') return `A reminder for ${inv.number} is already awaiting approval`;
           const n = create(run.location_id, inv, last?.level ?? 0, 'workflow');
-          auditLog(app, undefined, run.location_id, 'dunning.notice_created', `${n.label} zu ${inv.number} angelegt (Workflow)`, n.id, "workflow");
-          if (step.mode === 'draft') return { result: `${n.label} zur Freigabe abgelegt`, vars: { dunning_level: n.level } };
+          auditLog(app, undefined, run.location_id, 'dunning.notice_created', `${n.label} created for ${inv.number} (workflow)`, n.id, "workflow");
+          if (step.mode === 'draft') return { result: `${n.label} saved for approval`, vars: { dunning_level: n.level } };
           const r = await send(n, "workflow");
           if (r.status !== 'sent') throw new Error(r.error || "Not sent");
-          return { result: `${r.label} gesendet`, vars: { dunning_level: r.level } };
+          return { result: `${r.label} sent`, vars: { dunning_level: r.level } };
         },
       },
     ]);

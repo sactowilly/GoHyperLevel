@@ -261,7 +261,6 @@ export default {
   Tags: 'Tags',
 
 
-  Kunde: 'Customer',
 
   'Erste Quelle (Attribution)': 'First source (attribution)',
   Attribution: 'Attribution',

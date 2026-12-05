@@ -287,9 +287,9 @@ export function monthlyValue(app: App, t: Pick<Tier, 'location_id' | 'product_id
   return 0;
 }
 
-/** "19,00 € / Monat" style text. */
+/** English price text for public membership pages. */
 export function priceText(p: ProductInfo): string {
-  return `${centsToMoney(p.gross_cents, p.currency)}${p.recurring === 'month' ? ' / Monat' : p.recurring === 'year' ? ' / Jahr' : ' einmalig'}`;
+  return `${centsToMoney(p.gross_cents, p.currency)}${p.recurring === 'month' ? ' / month' : p.recurring === 'year' ? ' / year' : ' one-time'}`;
 }
 
 export function tiersOf(app: App, groupId: string, activeOnly = false): Tier[] {
@@ -483,7 +483,7 @@ export function activateMembership(app: App, g: G, m: Membership, opts: { trial?
     }
   }
   if (wasWaiting || (was as string) !== status) {
-    log(app, g, contact.id, trialing ? 'community.trial_started' : 'community.activated', trialing ? `Testphase in „${g.name}“ gestartet (Stufe ${tier?.name ?? '–'})` : `Mitglied von „${g.name}“ (Stufe ${tier?.name ?? '–'})`);
+    log(app, g, contact.id, trialing ? 'community.trial_started' : 'community.activated', trialing ? `Trial started in “${g.name}” (tier ${tier?.name ?? '–'})` : `Member of “${g.name}” (tier ${tier?.name ?? '–'})`);
   }
   if (trialing && was !== 'trialing') {
     app.events.emit(g.location_id, 'community.trial_started', { contactId: contact.id, groupId: g.id, group: { id: g.id, name: g.name }, tier: tier ? { id: tier.id, name: tier.name } : null, trial_ends_at: opts.trial!.ends_at });
@@ -504,11 +504,11 @@ export function endMembership(app: App, g: G, m: Membership, reason: string, opt
   app.db.run('DELETE FROM community_members WHERE group_id = ? AND contact_id = ? AND banned_at IS NULL', g.id, contact.id);
   for (const cid of tier?.course_ids ?? []) {
     const e = app.db.get<{ source: string; source_ref: string }>('SELECT source, source_ref FROM course_enrollments WHERE course_id = ? AND contact_id = ? AND status = ?', cid, contact.id, 'active');
-    if (e?.source === 'community' && e.source_ref === refOf(tier)) revokeAccess(app, g.location_id, cid, contact.id, `Community „${g.name}“ verlassen`);
+    if (e?.source === 'community' && e.source_ref === refOf(tier)) revokeAccess(app, g.location_id, cid, contact.id, `Left community “${g.name}”`);
   }
   removeTags(app, g.location_id, contact.id, [memberTag(g, page), ...(tier ? [tierTag(tier)] : [])]);
   if (live) {
-    log(app, g, contact.id, 'community.left', `Community „${g.name}“ verlassen (${reason}${opts.by ? `, ${opts.by}` : ''})`);
+    log(app, g, contact.id, 'community.left', `Left community “${g.name}” (${reason}${opts.by ? `, ${opts.by}` : ''})`);
     app.events.emit(g.location_id, 'community.member_left', { contactId: contact.id, groupId: g.id, group: { id: g.id, name: g.name }, tier: tier ? { id: tier.id, name: tier.name } : null, reason });
   }
   return next;
@@ -519,7 +519,7 @@ export function markPastDue(app: App, g: G, m: Membership): Membership {
   if (m.status === 'past_due' || m.status === 'canceled') return m;
   app.db.update('community_memberships', m.id, { status: 'past_due', past_due_at: now(), updated_at: now() });
   const next = membershipOf(app, g.id, m.contact_id)!;
-  log(app, g, m.contact_id, 'community.past_due', `Zahlung für „${g.name}“ fehlgeschlagen`);
+  log(app, g, m.contact_id, 'community.past_due', `Payment failed for “${g.name}”`);
   if (!grants(app, next)) return endMembership(app, g, next, 'payment_failed');
   return next;
 }
@@ -531,7 +531,7 @@ export function markConverted(app: App, g: G, m: Membership): Membership {
   app.db.update('community_memberships', m.id, { status: 'active', converted_at: wasTrial ? now() : m.converted_at, past_due_at: null, updated_at: now() });
   const next = membershipOf(app, g.id, m.contact_id)!;
   if (wasTrial) {
-    log(app, g, m.contact_id, 'community.trial_converted', `Testphase in „${g.name}“ wurde zur bezahlten Mitgliedschaft`);
+    log(app, g, m.contact_id, 'community.trial_converted', `Trial in “${g.name}” converted to a paid membership`);
     app.events.emit(g.location_id, 'community.trial_converted', { contactId: m.contact_id, groupId: g.id, group: { id: g.id, name: g.name }, tier: tierOf(app, g.id, m.tier_id) ? { id: m.tier_id, name: tierOf(app, g.id, m.tier_id)!.name } : null });
   }
   return next;
@@ -539,7 +539,7 @@ export function markConverted(app: App, g: G, m: Membership): Membership {
 
 export function rejectMembership(app: App, g: G, m: Membership, by = '', note = ''): Membership {
   app.db.update('community_memberships', m.id, { status: 'rejected', note: note.slice(0, 300), approved_by: by, canceled_at: now(), updated_at: now() });
-  log(app, g, m.contact_id, 'community.rejected', `Beitrittsanfrage für „${g.name}“ abgelehnt`);
+  log(app, g, m.contact_id, 'community.rejected', `Membership request for “${g.name}” declined`);
   return membershipOf(app, g.id, m.contact_id)!;
 }
 
@@ -568,7 +568,7 @@ export async function approveMembership(app: App, g: G, m: Membership, by = ''):
     const next = activateMembership(app, g, m, { by });
     if (contact?.email) {
       void app.services.sendMemberLoginLink?.(g.location_id, contact.id)?.catch((e: Error) => console.error('[community] login link', e.message));
-      await communityMail(app, g.location_id, contact.email, `Willkommen in „${g.name}“`, [`Dein Beitritt zu „${g.name}“ wurde freigegeben.`, 'Du bekommst gleich eine zweite E-Mail mit deinem Login-Link.']);
+      await communityMail(app, g.location_id, contact.email, `Welcome to “${g.name}”`, [`Your membership in “${g.name}” has been approved.`, 'You will receive a second email with your sign-in link shortly.']);
     }
     return next;
   }
@@ -576,9 +576,9 @@ export async function approveMembership(app: App, g: G, m: Membership, by = ''):
   const next = membershipOf(app, g.id, m.contact_id)!;
   const url = checkoutUrl(app, next);
   if (contact?.email && url) {
-    await communityMail(app, g.location_id, contact.email, `Dein Beitritt zu „${g.name}“ ist freigegeben`, [`Gute Nachricht: Wir haben deine Anfrage für „${g.name}“ angenommen.`, 'Schließe den Beitritt jetzt mit der Zahlung ab:'], { label: 'Beitritt abschließen', url });
+    await communityMail(app, g.location_id, contact.email, `Your membership in “${g.name}” is approved`, [`Good news: your request to join “${g.name}” was approved.`, 'Complete your membership by paying here:'], { label: 'Complete membership', url });
   }
-  log(app, g, m.contact_id, 'community.approved', `Beitrittsanfrage für „${g.name}“ angenommen`);
+  log(app, g, m.contact_id, 'community.approved', `Membership request for “${g.name}” approved`);
   return next;
 }
 

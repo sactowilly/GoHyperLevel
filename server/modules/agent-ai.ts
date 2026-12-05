@@ -10,7 +10,7 @@ import { PURPOSES } from './ai-assistant.js';
 import type { Tool } from './mcp.js';
 
 /**
- * "KI-Agent mit KI erstellen" (HighLevel's Agent Studio "Build with AI"): a description becomes a custom-agent config – name,
+ * "Build an AI agent" (HighLevel's Agent Studio "Build with AI"): a description becomes a custom-agent config – name,
  * instructions, model, tools picked from the real tool catalogue, knowledge sources, safety mode, max steps, optional schedule –
  * checked against the custom-agent schema and the tool registry (services/agent-ai.ts, up to three attempts), shown for review
  * and saved as a DRAFT agent: private, its schedule switched off and no auto-responder, until the owner switches it on.
@@ -19,18 +19,18 @@ import type { Tool } from './mcp.js';
 
 const PURPOSE = 'agent_builder';
 export const EXAMPLES = [
-  'Ein Vertriebs-Assistent, der neue Leads prüft, fehlende Angaben nachträgt und Nachfass-Aufgaben anlegt.',
-  'Jeden Montag um 8 Uhr ein Bericht über offene Deals und überfällige Aufgaben per E-Mail.',
-  'Ein Support-Agent, der Tickets beantwortet – nur Entwürfe, nichts versenden.',
+  'A sales assistant that reviews new leads, fills in missing details, and creates follow-up tasks.',
+  'Email a report of open deals and overdue tasks every Monday at 8 AM.',
+  'A support agent that answers tickets with drafts only and never sends anything.',
 ];
 
 const TOOLS: Tool[] = [
   {
     name: 'ghl_agent_generate',
-    title: 'KI-Agent mit KI entwerfen',
+    title: 'Design an AI agent',
     description:
-      'Entwirft aus einer Beschreibung einen eigenen KI-Agenten: Name, Anweisungen, Werkzeuge aus dem echten Werkzeug-Katalog, Wissensquellen, Sicherheitsmodus, Schrittlimit und optional einen Zeitplan – geprüft gegen das Agenten-Schema (bis zu drei Versuche). Mit apply=true wird er als ENTWURF gespeichert (privat, Zeitplan aus), sonst nur Vorschau. Braucht eine angemeldete Person (Agenten gehören einer Person); der HyperLevel-Agent selbst entwirft nur – speichern muss die Person. Kostet KI-Tokens (Monatslimit des KI-Assistenten).',
-    inputSchema: { type: 'object', properties: { location_id: { type: 'string', description: 'Sub-Account/Projekt-ID' }, prompt: { type: 'string', description: 'Was der Agent tun soll' }, apply: { type: 'boolean', description: 'true: als Entwurf speichern' } }, required: ['location_id', 'prompt'], additionalProperties: false },
+      'Turn a description into a custom AI agent with a name, instructions, tools from the real tool catalog, knowledge sources, safety mode, step limit, and an optional schedule. The result is checked against the agent schema, with up to three attempts. Set apply=true to save a private draft with its schedule disabled; otherwise, return a preview only. Requires a signed-in user because agents belong to a person. The HyperLevel agent can design the agent, but the user must save it. Uses AI tokens from the AI assistant monthly limit.',
+    inputSchema: { type: 'object', properties: { location_id: { type: 'string', description: 'Sub-account or project ID' }, prompt: { type: 'string', description: 'What the agent should do' }, apply: { type: 'boolean', description: 'true: save as a draft' } }, required: ['location_id', 'prompt'], additionalProperties: false },
     annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: true },
     klassFor: () => 'write',
     run: async (call, a) => {
@@ -77,7 +77,7 @@ export const agentAiModule: Module = {
       if (prompt.length < 12) throw bad("Describe in one or two sentences what the agent should do.");
       const tools = catalogOf(ctx);
       if (!tools.length) throw new HttpError(409, "The AI agent is not available.");
-      const system = [{ text: `${RULES}\n\nWERKZEUG-KATALOG (name · Titel (read = liest, write = ändert, sensitive = versendet/löscht/bezahlt))\n${catalogText(tools)}`, cache: true }];
+      const system = [{ text: `${RULES}\n\nTOOL CATALOG (name · title; read = reads, write = changes, sensitive = sends, deletes, or pays)\n${catalogText(tools)}`, cache: true }];
       const est = estimate(app, ctx.locationId, PURPOSE, user.id, estimateTokens({ mode: 'write', systemChars: system[0].text.length, userChars: prompt.length }));
       if (tooMany(ctx.locationId)) throw new HttpError(429, "Too many AI drafts in a short time; please try again in a few minutes.");
       const ready: string | null = app.services.aiReady?.(ctx.locationId) ?? (app.services.aiRun ? null : "The AI assistant is not available.");
@@ -86,9 +86,9 @@ export const agentAiModule: Module = {
       let extra = { summary: '', notes: [] as string[] };
       const r = await askChecked<AgentDraft>(app, ctx, {
         purpose: PURPOSE,
-        what: 'Agenten-Entwurf',
+        what: 'AI agent draft',
         system,
-        user: `BESCHREIBUNG\n${prompt}`,
+        user: `DESCRIPTION\n${prompt}`,
         maxTokens: 5000,
         timeoutMs: 120_000,
         check: (raw) => {
@@ -113,8 +113,8 @@ export const agentAiModule: Module = {
       const { schedule, ...rest } = c;
       const agent = await callRoute(app, ctx, 'POST', '/api/agents', { ...rest, visibility: 'private', responder: { enabled: false, channels: [], mode: 'draft', outside_hours: false }, schedules: schedule ? [{ ...schedule, enabled: false }] : [] });
       db.run(`UPDATE agent_ai_runs SET status = 'applied', applied_agent_id = ? WHERE id = ?`, agent.id, run.id);
-      auditLog(app, ctx, ctx.locationId, 'agent_ai.apply', `KI-Entwurf „${c.name}“ als privater Agent gespeichert (Zeitplan aus)`, agent.id);
-      return { ...agent, draft: true, message: 'Als Entwurf gespeichert: privat, Zeitplan ausgeschaltet. Prüfen, testen und dann einschalten oder teilen.' };
+      auditLog(app, ctx, ctx.locationId, 'agent_ai.apply', `AI draft “${c.name}” saved as a private agent (schedule disabled)`, agent.id);
+      return { ...agent, draft: true, message: 'Saved as a draft: private, with the schedule disabled. Review and test it before enabling or sharing.' };
     });
 
     app.onTick(() => {

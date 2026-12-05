@@ -98,59 +98,59 @@ export interface WebinarInput {
 
 // --- defaults -------------------------------------------------------------------------------------
 
-export const DEFAULT_LABEL = 'Automatisiertes Webinar';
-export const DEFAULT_REPLAY_LABEL = 'Aufzeichnung';
+export const DEFAULT_LABEL = 'Automated webinar';
+export const DEFAULT_REPLAY_LABEL = 'Recording';
 /** Fixed text on every scripted chat message – not editable. */
-export const SCRIPTED_LABEL = 'Automatische Nachricht';
+export const SCRIPTED_LABEL = 'Automated message';
 
-export const DEFAULT_CONFIRMATION_SUBJECT = 'Du bist angemeldet: {{webinar.title}}';
-export const DEFAULT_CONFIRMATION_BODY = `Hallo {{contact.first_name|du}},
+export const DEFAULT_CONFIRMATION_SUBJECT = 'You are registered: {{webinar.title}}';
+export const DEFAULT_CONFIRMATION_BODY = `Hello {{contact.first_name}},
 
-du bist für das Webinar „{{webinar.title}}“ angemeldet.
+You are registered for the webinar "{{webinar.title}}".
 
-Termin: {{session.start_text}}
+Time: {{session.start_text}}
 
-Hier kommst du in den Webinar-Raum:
+Join the webinar room:
 {{join_url}}
 
-Zum Kalender hinzufügen:
+Add it to your calendar:
 {{ics_url}}
 
-Falls du nicht kannst, sag den Termin hier ab:
+If you cannot attend, cancel here:
 {{cancel_url}}
 
-Das ist ein automatisiertes Webinar: Das Video wird zum Termin abgespielt. Fragen, die du im Raum stellst, beantwortet dir unser Team anschließend per E-Mail.
+This is an automated webinar: the video plays at the scheduled time. Our team will reply to any questions you ask in the room by email afterward.
 
 {{location.name}}`;
 
-const REMINDER_BODY = (when: string) => `Hallo {{contact.first_name|du}},
+const REMINDER_BODY = (when: string) => `Hello {{contact.first_name}},
 
-${when} startet das Webinar „{{webinar.title}}“ ({{session.start_text}}).
+The webinar "{{webinar.title}}" starts ${when} ({{session.start_text}}).
 
-Hier geht es zum Webinar-Raum:
+Join the webinar room:
 {{join_url}}
 
 {{location.name}}`;
 
 export const DEFAULT_REMINDERS: ReminderDef[] = [
-  { key: '24h', offset_min: 1440, email: true, sms: false, subject: 'Morgen: {{webinar.title}}', body: REMINDER_BODY("Tomorrow"), sms_text: '{{webinar.title}} startet morgen, {{session.start_text}}. Raum: {{join_url}}' },
-  { key: '1h', offset_min: 60, email: true, sms: false, subject: 'In einer Stunde: {{webinar.title}}', body: REMINDER_BODY('In einer Stunde'), sms_text: '{{webinar.title}} startet in einer Stunde. Raum: {{join_url}}' },
-  { key: '15m', offset_min: 15, email: true, sms: false, subject: 'In 15 Minuten: {{webinar.title}}', body: REMINDER_BODY('In 15 Minuten'), sms_text: '{{webinar.title}} startet in 15 Minuten. Raum: {{join_url}}' },
-  { key: 'start', offset_min: 0, email: true, sms: false, subject: 'Es geht los: {{webinar.title}}', body: REMINDER_BODY('Jetzt'), sms_text: '{{webinar.title}} startet jetzt. Raum: {{join_url}}' },
+  { key: '24h', offset_min: 1440, email: true, sms: false, subject: 'Tomorrow: {{webinar.title}}', body: REMINDER_BODY("tomorrow"), sms_text: '{{webinar.title}} starts tomorrow at {{session.start_text}}. Join: {{join_url}}' },
+  { key: '1h', offset_min: 60, email: true, sms: false, subject: 'In one hour: {{webinar.title}}', body: REMINDER_BODY('in one hour'), sms_text: '{{webinar.title}} starts in one hour. Join: {{join_url}}' },
+  { key: '15m', offset_min: 15, email: true, sms: false, subject: 'In 15 minutes: {{webinar.title}}', body: REMINDER_BODY('in 15 minutes'), sms_text: '{{webinar.title}} starts in 15 minutes. Join: {{join_url}}' },
+  { key: 'start', offset_min: 0, email: true, sms: false, subject: 'Starting now: {{webinar.title}}', body: REMINDER_BODY('now'), sms_text: '{{webinar.title}} is starting now. Join: {{join_url}}' },
 ];
 
-export const DEFAULT_OFFER: OfferDef = { enabled: false, at_s: 0, title: '', text: '', button_text: 'Zum Angebot', target: { type: 'url', url: '' }, countdown_s: 0, show_in_replay: true };
+export const DEFAULT_OFFER: OfferDef = { enabled: false, at_s: 0, title: '', text: '', button_text: 'View offer', target: { type: 'url', url: '' }, countdown_s: 0, show_in_replay: true };
 
 export function defaultSettings(): WebinarSettings {
   return {
     registration: {
       headline: '',
-      button_text: 'Kostenlos anmelden',
-      consent_text: 'Ich bin einverstanden, dass meine Angaben zur Anmeldung zum Webinar verarbeitet werden und ich Erinnerungen per E-Mail erhalte. Diese Einwilligung kann ich jederzeit widerrufen.',
+      button_text: 'Register for free',
+      consent_text: 'I agree that my details will be processed to register me for the webinar and send me email reminders. I can withdraw this consent at any time.',
       ask_phone: false,
       phone_required: false,
-      sms_consent_text: 'Ich möchte zusätzlich per SMS an den Termin erinnert werden.',
-      thanks_text: 'Danke, du bist angemeldet! Die Bestätigung mit dem Link zum Webinar-Raum ist unterwegs.',
+      sms_consent_text: 'I would also like to receive an SMS reminder for this event.',
+      thanks_text: 'Thank you for registering! Your confirmation with the webinar room link is on its way.',
       redirect_url: '',
       tags: ['webinar-angemeldet'],
       form_ids: [],
@@ -159,8 +159,8 @@ export function defaultSettings(): WebinarSettings {
     room: {
       label: DEFAULT_LABEL,
       replay_label: DEFAULT_REPLAY_LABEL,
-      waiting_text: 'Das Webinar startet gleich. Es ist ein automatisiertes Webinar: Das Video wird zum Termin für alle Angemeldeten abgespielt.',
-      ended_text: 'Das Webinar ist beendet. Danke fürs Zuschauen!',
+      waiting_text: 'The webinar will start shortly. This is an automated webinar: the video plays at the scheduled time for all registered attendees.',
+      ended_text: 'The webinar has ended. Thank you for watching!',
       show_counter: false,
       questions: true,
       scripted_enabled: false,

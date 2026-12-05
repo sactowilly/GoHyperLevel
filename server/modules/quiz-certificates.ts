@@ -29,15 +29,15 @@ const TOOLS: Tool[] = [
     name: 'ghl_certificate_issue',
     title: "Issue certificate",
     description:
-      'Stellt für eine Person ein Zertifikat zu einem Kurs aus (contact_id oder email; unbekannte E-Mails werden als Kontakt angelegt). Das PDF entsteht auf dem Server, die Person bekommt auf Wunsch eine E-Mail. Gibt es schon ein gültiges Zertifikat für Kurs und Person, wird es zurückgegeben (created=false). Gibt die Prüfadresse (verify_url) und die PDF-Adresse zurück.',
+      'Issue a course certificate to a person (contact_id or email; unknown email addresses create a contact). The PDF is generated on the server and can optionally be emailed. If a valid certificate already exists for this course and person, it is returned (created=false). Returns the verification URL (verify_url) and PDF URL.',
     inputSchema: obj({ ...LOC, course_id: { type: 'string' }, contact_id: { type: 'string' }, email: { type: 'string' }, name: { type: 'string' }, template_id: { type: 'string' } }, ['location_id', 'course_id']),
     annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: true },
     run: (call, a) => call.api('POST', '/api/certificates/issue', { body: { course_id: a.course_id, contact_id: a.contact_id, email: a.email, name: a.name, template_id: a.template_id }, location: a.location_id }),
   },
   {
     name: 'ghl_certificate_list',
-    title: 'Ausgestellte Zertifikate',
-    description: 'Ausgestellte Zertifikate eines Sub-Accounts (optional nach Kurs oder Kontakt gefiltert) mit Nummer, Name, Datum und Prüfadresse.',
+    title: 'Issued certificates',
+    description: 'Certificates issued by a sub-account (optionally filtered by course or contact), including number, name, date, and verification URL.',
     inputSchema: obj({ ...LOC, course_id: { type: 'string' }, contact_id: { type: 'string' }, limit: { type: 'integer', minimum: 1, maximum: 200 } }, ['location_id']),
     annotations: { readOnlyHint: true, openWorldHint: false },
     run: (call, a) => {
@@ -119,10 +119,10 @@ export const quizCertificatesModule: Module = {
         type: 'certificate.issued',
         label: "Certificate issued",
         category: 'content',
-        summary: 'Für eine Person wurde ein Kurs-Zertifikat ausgestellt.',
-        doc: '{{event.certificate.url}} ist die öffentliche Prüfseite, {{event.certificate.pdf_url}} das PDF, {{event.certificate.number}} die Nummer. Passend für eine Glückwunsch-Mail, einen LinkedIn-Hinweis oder ein Tag „absolvent“.',
-        fields: [{ key: 'course_id', label: 'Nur für Kurs', type: 'text' }],
-        sample: { certificateId: 'z1', courseId: 'k1', course: { id: 'k1', title: 'Online-Kurs' }, certificate: { id: 'z1', number: 'ZERT-2026-0001', url: 'https://example.com/zertifikat/z1', pdf_url: 'https://example.com/zertifikat/z1/pdf' }, percent: 90, source: 'completion' },
+        summary: 'A course certificate was issued to a person.',
+        doc: '{{event.certificate.url}} is the public verification page, {{event.certificate.pdf_url}} is the PDF, and {{event.certificate.number}} is the certificate number. Use them in a congratulatory email, a LinkedIn reminder, or a “graduate” tag.',
+        fields: [{ key: 'course_id', label: 'Only this course', type: 'text' }],
+        sample: { certificateId: 'z1', courseId: 'k1', course: { id: 'k1', title: 'Online course' }, certificate: { id: 'z1', number: 'ZERT-2026-0001', url: 'https://example.com/zertifikat/z1', pdf_url: 'https://example.com/zertifikat/z1/pdf' }, percent: 90, source: 'completion' },
         keywords: 'zertifikat urkunde abschluss kurs absolvent',
       },
     ]);
@@ -171,7 +171,7 @@ export const quizCertificatesModule: Module = {
     router.get('/api/certificates/templates', 'location', (ctx) => db.all<any>('SELECT * FROM certificate_templates WHERE location_id = ? ORDER BY created_at', ctx.locationId).map((r) => templateOut({ ...r, config: cleanCertConfig(json(r.config, {})) })));
     router.post('/api/certificates/templates', 'location', (ctx) => {
       const f = fieldsOf(ctx);
-      const row = { id: id(), location_id: ctx.locationId, name: str(ctx.body?.name, 'Name', { max: 120 }) || 'Zertifikat', enabled: ctx.body?.enabled === false ? 0 : 1, ...f, created_at: now(), updated_at: now() };
+      const row = { id: id(), location_id: ctx.locationId, name: str(ctx.body?.name, 'Name', { max: 120 }) || 'Certificate', enabled: ctx.body?.enabled === false ? 0 : 1, ...f, created_at: now(), updated_at: now() };
       db.insert('certificate_templates', row);
       return templateOut(templateOf(ctx.locationId, row.id)!);
     });
@@ -179,7 +179,7 @@ export const quizCertificatesModule: Module = {
     router.post('/api/certificates/templates/preview', 'location', (ctx) => {
       const config = cleanCertConfig(ctx.body?.config, { ...DEFAULT_CERT, issuer: brand(ctx.locationId).name });
       for (const k of ['logo_upload_id', 'signature_upload_id'] as const) if (config[k] && !db.get('SELECT 1 FROM uploads WHERE id = ? AND location_id = ?', config[k], ctx.locationId)) config[k] = '';
-      const pdf = renderPdf(ctx.locationId, config, { name: 'Erika Musterfrau', course: clip(ctx.body?.course, 120) || 'Beispiel-Kurs', date: deDate(new Date(), app.location(ctx.locationId)?.timezone), number: `${config.number_prefix}-2026-0001`, score: 92, id: 'vorschau' });
+      const pdf = renderPdf(ctx.locationId, config, { name: 'Erika Morgan', course: clip(ctx.body?.course, 120) || 'Example course', date: new Date().toLocaleDateString('en-US', { timeZone: app.location(ctx.locationId)?.timezone || 'UTC' }), number: `${config.number_prefix}-2026-0001`, score: 92, id: 'preview' });
       return { pdf_base64: pdf.toString('base64') };
     });
     router.patch('/api/certificates/templates/:id', 'location', (ctx) => {
@@ -256,15 +256,15 @@ export const quizCertificatesModule: Module = {
       const cid = id(22);
       const number = nextNumber(loc, config.number_prefix);
       const enrollment = db.get<any>('SELECT id FROM course_enrollments WHERE course_id = ? AND contact_id = ?', course.id, contact.id);
-      const row = { id: cid, location_id: loc, template_id: template?.id ?? null, course_id: course.id, contact_id: contact.id, enrollment_id: enrollment?.id ?? null, number, recipient_name: contactName(contact).trim() || (contact.email ? contact.email.split('@')[0] : 'Teilnehmer:in'), course_title: course.title, score_percent: o.score ?? null, issued_at: now(), config, source: o.source, revoked_at: null, revoked_reason: '', created_at: now() };
+      const row = { id: cid, location_id: loc, template_id: template?.id ?? null, course_id: course.id, contact_id: contact.id, enrollment_id: enrollment?.id ?? null, number, recipient_name: contactName(contact).trim() || (contact.email ? contact.email.split('@')[0] : 'Participant'), course_title: course.title, score_percent: o.score ?? null, issued_at: now(), config, source: o.source, revoked_at: null, revoked_reason: '', created_at: now() };
       db.insert('certificates', row);
       const cert = certOf(loc, cid)!;
       pdfOf(cert);
-      logActivity(app, loc, contact.id, 'certificate.issued', `Zertifikat ${number} für „${course.title}“ ausgestellt`);
-      auditLog(app, o.ctx, loc, 'certificate.issue', `Zertifikat ${number} für ${row.recipient_name} (${course.title}, ${o.source})`, cid, o.ctx ? undefined : (o.by ?? 'System'));
+      logActivity(app, loc, contact.id, 'certificate.issued', `Certificate ${number} issued for “${course.title}”`);
+      auditLog(app, o.ctx, loc, 'certificate.issue', `Certificate ${number} issued to ${row.recipient_name} (${course.title}, ${o.source})`, cid, o.ctx ? undefined : (o.by ?? 'System'));
       app.events.emit(loc, 'certificate.issued', { contactId: contact.id, certificateId: cid, courseId: course.id, course: { id: course.id, title: course.title }, certificate: { id: cid, number, ...urls({ id: cid }) }, percent: o.score ?? null, source: o.source });
       if (config.send_email && contact.email) {
-        void sendToContact(app, loc, { contactId: contact.id, channel: 'email', subject: `Dein Zertifikat für „${course.title}“`, body: `Hallo ${contact.first_name || ''},\n\nglückwunsch! Dein Zertifikat für „${course.title}“ ist fertig.\n\nPDF: ${urls({ id: cid }).pdf_url}\nPrüfseite (zum Teilen): ${urls({ id: cid }).url}\n\n${app.location(loc)?.name ?? ''}`, source: 'Kurse', ignoreDnd: true }).catch(() => undefined);
+        void sendToContact(app, loc, { contactId: contact.id, channel: 'email', subject: `Your certificate for “${course.title}”`, body: `Hello ${contact.first_name || ''},\n\nCongratulations! Your certificate for “${course.title}” is ready.\n\nPDF: ${urls({ id: cid }).pdf_url}\nVerification page (share this link): ${urls({ id: cid }).url}\n\n${app.location(loc)?.name ?? ''}`, source: 'Courses', ignoreDnd: true }).catch(() => undefined);
       }
       return { certificate: cert, created: true };
     }
@@ -311,7 +311,7 @@ export const quizCertificatesModule: Module = {
       if (!contactId) {
         const email = String(b.email ?? '').trim().toLowerCase();
         if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) throw bad("Give a contact or a valid email");
-        contactId = upsertContact(app, ctx.locationId, { email, name: clip(b.name, 120) }, { source: 'Zertifikate' }).contact.id;
+        contactId = upsertContact(app, ctx.locationId, { email, name: clip(b.name, 120) }, { source: 'Certificates' }).contact.id;
       }
       const r = await issue(ctx.locationId, { courseId: clip(b.course_id, 40), contactId, templateId: clip(b.template_id, 40) || undefined, source: 'manual', ctx, fallback: true });
       return { ...certOut(r!.certificate), created: r!.created };
@@ -326,13 +326,13 @@ export const quizCertificatesModule: Module = {
       if (!c) throw notFound("Certificate not found");
       if (c.revoked_at) throw bad("This certificate has already been revoked");
       db.run('UPDATE certificates SET revoked_at = ?, revoked_reason = ? WHERE id = ?', now(), clip(ctx.body?.reason, 300), c.id);
-      logActivity(app, c.location_id, c.contact_id, 'certificate.revoked', `Zertifikat ${c.number} widerrufen`);
+      logActivity(app, c.location_id, c.contact_id, 'certificate.revoked', `Certificate ${c.number} revoked`);
       return certOut(certOf(ctx.locationId, c.id)!);
     });
     router.post('/api/certificates/:id/resend', 'location', async (ctx) => {
       const c = certOf(ctx.locationId, ctx.params.id);
       if (!c || c.revoked_at) throw notFound("Certificate not found");
-      const m = await sendToContact(app, c.location_id, { contactId: c.contact_id, channel: 'email', subject: `Dein Zertifikat für „${c.course_title}“`, body: `Hallo,\n\nhier noch einmal dein Zertifikat für „${c.course_title}“:\nPDF: ${urls(c).pdf_url}\nPrüfseite: ${urls(c).url}\n\n${app.location(c.location_id)?.name ?? ''}`, source: 'Kurse', ignoreDnd: true, userId: ctx.user?.id });
+      const m = await sendToContact(app, c.location_id, { contactId: c.contact_id, channel: 'email', subject: `Your certificate for “${c.course_title}”`, body: `Hello,\n\nHere is your certificate for “${c.course_title}” again:\nPDF: ${urls(c).pdf_url}\nVerification page: ${urls(c).url}\n\n${app.location(c.location_id)?.name ?? ''}`, source: 'Courses', ignoreDnd: true, userId: ctx.user?.id });
       if (m.status === 'failed') throw bad(String(m.error));
       return { ok: true };
     });
@@ -350,28 +350,28 @@ export const quizCertificatesModule: Module = {
       return r ? { ...r, config: cleanCertConfig(json(r.config, {})) } : undefined;
     };
     router.get('/zertifikat/:id', 'public', (ctx) => {
-      if (VERIFY_LIMIT(ctx.ip)) return page("Too many requests", '<h1>Zu viele Anfragen</h1><p class="muted">Bitte in ein paar Minuten noch einmal.</p>', 429);
+      if (VERIFY_LIMIT(ctx.ip)) return page('Too many requests', '<h1>Too many requests</h1><p class="muted">Please try again in a few minutes.</p>', 429);
       const c = publicCert(ctx.params.id);
-      if (!c) return page("Certificate not found", '<h1>Kein Zertifikat gefunden</h1><p class="muted">Zu dieser Adresse gibt es kein Zertifikat. Bitte prüfe den Link oder die Nummer.</p>', 404);
+      if (!c) return page('Certificate not found', '<h1>Certificate not found</h1><p class="muted">There is no certificate at this address. Check the link or certificate number.</p>', 404);
       const loc = app.location(c.location_id);
       const issuer = c.config.issuer || loc?.settings?.branding?.name || loc?.name || '';
-      const date = deDate(c.issued_at, loc?.timezone);
+      const date = new Date(c.issued_at).toLocaleDateString('en-US', { timeZone: loc?.timezone || 'UTC' });
       const color = /^#[0-9a-f]{6}$/i.test(c.config.color) ? c.config.color : undefined;
       if (c.revoked_at) {
-        return page(`Zertifikat ${c.number} (widerrufen)`, `<h1 style="color:#b91c1c">Dieses Zertifikat wurde widerrufen</h1><p>Das Zertifikat <b>${escapeHtml(c.number)}</b> von ${escapeHtml(issuer)} ist nicht mehr gültig.</p><p class="muted">Widerrufen am ${escapeHtml(deDate(c.revoked_at, loc?.timezone))}</p>`, 200, color);
+        return page(`Certificate ${c.number} (revoked)`, `<h1 style="color:#b91c1c">This certificate has been revoked</h1><p>Certificate <b>${escapeHtml(c.number)}</b> issued by ${escapeHtml(issuer)} is no longer valid.</p><p class="muted">Revoked on ${escapeHtml(new Date(c.revoked_at).toLocaleDateString('en-US', { timeZone: loc?.timezone || 'UTC' }))}</p>`, 200, color);
       }
       return page(
-        `Zertifikat ${c.number}`,
-        `<p class="ok" style="display:inline-block;font-weight:700;margin:0 0 14px">✓ Echtes Zertifikat</p>
-<h1 style="margin:0 0 6px">${escapeHtml(c.config.title || 'Zertifikat')}</h1>
+        `Certificate ${c.number}`,
+        `<p class="ok" style="display:inline-block;font-weight:700;margin:0 0 14px">✓ Verified certificate</p>
+<h1 style="margin:0 0 6px">${escapeHtml(c.config.title || 'Certificate of completion')}</h1>
 <p style="font-size:22px;margin:8px 0 2px"><b>${escapeHtml(c.recipient_name)}</b></p>
 <p class="muted" style="margin:0 0 16px">${escapeHtml(c.course_title)}</p>
 <table><tbody><tr><td class="muted">Course</td><td>${escapeHtml(c.course_title)}</td></tr>
-<tr><td class="muted">Ausgestellt am</td><td>${escapeHtml(date)}</td></tr>
-<tr><td class="muted">Ausgestellt von</td><td>${escapeHtml(issuer)}</td></tr>
-<tr><td class="muted">Zertifikat-Nr.</td><td>${escapeHtml(c.number)}</td></tr>
+<tr><td class="muted">Issued on</td><td>${escapeHtml(date)}</td></tr>
+<tr><td class="muted">Issued by</td><td>${escapeHtml(issuer)}</td></tr>
+<tr><td class="muted">Certificate number</td><td>${escapeHtml(c.number)}</td></tr>
 ${c.config.show_score && c.score_percent !== null ? `<tr><td class="muted">Result</td><td>${c.score_percent} %</td></tr>` : ''}</tbody></table>
-<p style="margin-top:20px"><a class="btn" href="/zertifikat/${escapeHtml(c.id)}/pdf">Zertifikat als PDF</a></p>`,
+<p style="margin-top:20px"><a class="btn" href="/zertifikat/${escapeHtml(c.id)}/pdf">Download certificate PDF</a></p>`,
         200,
         color,
       );
@@ -389,8 +389,8 @@ ${c.config.show_score && c.score_percent !== null ? `<tr><td class="muted">Resul
       (p: any, m: any) => {
         const list = db.all<Certificate>('SELECT * FROM certificates WHERE location_id = ? AND contact_id = ? AND revoked_at IS NULL ORDER BY issued_at DESC LIMIT 50', p.locationId, m.contact.id);
         if (!list.length) return '';
-        return `<h2 style="margin:34px 0 12px" id="zertifikate">Meine Zertifikate</h2><div class="grid">${list
-          .map((c) => `<div class="panel"><b>${escapeHtml(c.course_title)}</b><div class="muted small">${escapeHtml(c.number)} · ${escapeHtml(deDate(c.issued_at, p.loc.timezone))}</div><p style="margin:12px 0 0"><a class="btn" href="/zertifikat/${escapeHtml(c.id)}/pdf">PDF öffnen</a> <a class="btn ghost" href="/zertifikat/${escapeHtml(c.id)}">Prüfseite</a></p></div>`)
+        return `<h2 style="margin:34px 0 12px" id="certificates">My certificates</h2><div class="grid">${list
+          .map((c) => `<div class="panel"><b>${escapeHtml(c.course_title)}</b><div class="muted small">${escapeHtml(c.number)} · ${escapeHtml(new Date(c.issued_at).toLocaleDateString('en-US', { timeZone: p.loc.timezone || 'UTC' }))}</div><p style="margin:12px 0 0"><a class="btn" href="/zertifikat/${escapeHtml(c.id)}/pdf">Open PDF</a> <a class="btn ghost" href="/zertifikat/${escapeHtml(c.id)}">Verification page</a></p></div>`)
           .join('')}</div>`;
       },
     ];
@@ -403,11 +403,11 @@ ${c.config.show_score && c.score_percent !== null ? `<tr><td class="muted">Resul
           label: "Issue certificate",
           category: 'content',
           icon: 'courses',
-          summary: 'Stellt dem Kontakt das Zertifikat eines Kurses aus und erzeugt das PDF.',
-          doc: 'Gibt es schon ein gültiges Zertifikat für Kurs und Person, passiert nichts Neues. Ohne gewählte Vorlage gilt die Vorlage des Kurses (oder die Standardvorlage). Danach stehen {{var.certificate_url}} (Prüfseite), {{var.certificate_pdf_url}} und {{var.certificate_number}} bereit; der Auslöser „Zertifikat ausgestellt“ startet außerdem.',
+          summary: 'Issues a course certificate to the contact and creates a PDF.',
+          doc: 'If a valid certificate already exists for the course and person, nothing changes. Without a selected template, the course template (or the default template) is used. The action provides {{var.certificate_url}} (verification page), {{var.certificate_pdf_url}}, and {{var.certificate_number}}; it also triggers “Certificate issued.”',
           fields: [
-            { key: 'course_id', label: 'Kurs (ID, leer = aus dem Ereignis)', type: 'text', placeholder: '{{event.courseId}}' },
-            { key: 'template_id', label: 'Vorlage (ID, optional)', type: 'text' },
+            { key: 'course_id', label: 'Course (ID, blank = from event)', type: 'text', placeholder: '{{event.courseId}}' },
+            { key: 'template_id', label: 'Template (ID, optional)', type: 'text' },
           ],
           provides: ['var.certificate_url', 'var.certificate_pdf_url', 'var.certificate_number'],
           sample: { course_id: '{{event.courseId}}' },
@@ -417,7 +417,7 @@ ${c.config.show_score && c.score_percent !== null ? `<tr><td class="muted">Resul
           requireText(courseId, "Course");
           const r = await issue(run.location_id, { courseId, contactId: run.contact_id, templateId: clip(fill(step.template_id ?? '', vars), 40) || undefined, source: 'workflow', by: "workflow", fallback: true });
           const c = r!.certificate;
-          return { result: r!.created ? `Zertifikat ${c.number} ausgestellt` : `Zertifikat ${c.number} gab es schon`, vars: { certificate_url: urls(c).url, certificate_pdf_url: urls(c).pdf_url, certificate_number: c.number } };
+          return { result: r!.created ? `Certificate ${c.number} issued` : `Certificate ${c.number} already exists`, vars: { certificate_url: urls(c).url, certificate_pdf_url: urls(c).pdf_url, certificate_number: c.number } };
         },
       },
     ]);

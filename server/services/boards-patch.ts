@@ -82,12 +82,12 @@ const fmtValue = (f: ConfigField, v: unknown): string => {
   if (v === null || v === undefined || v === '') return '–';
   if (f.type === 'bool') return v ? "Yes" : "No";
   if (f.type === 'select' && f.options) return f.options.find(([k]) => k === v)?.[1] ?? String(v);
-  if (f.type === 'number') return new Intl.NumberFormat('de-DE').format(Number(v));
+  if (f.type === 'number') return new Intl.NumberFormat('en-US').format(Number(v));
   if (f.type === 'multi' && Array.isArray(v)) return v.join(', ') || '–';
-  if (f.type === 'list') return `${(v as unknown[]).length} Einträge`;
-  if (f.type === 'json') return 'eigene Abfrage';
-  if (f.type === 'textarea') return 'geändert';
-  if (f.type === 'select' && f.optionsFrom) return 'gewählt';
+  if (f.type === 'list') return `${(v as unknown[]).length} items`;
+  if (f.type === 'json') return 'custom query';
+  if (f.type === 'textarea') return 'updated';
+  if (f.type === 'select' && f.optionsFrom) return 'selected';
   return String(v).slice(0, 60);
 };
 
@@ -124,11 +124,11 @@ export function applyPatch(state: BoardState, rawOps: unknown, p: PatchEnv): Pat
   const result = (ok: boolean): PatchResult => ({ ok, errors, state: after, ops: accepted, changes, risk, summary: summarize(changes), touched: [...touched], created });
 
   if (!Array.isArray(rawOps) || !rawOps.length) {
-    errors.push('Keine Änderungen angegeben (ops fehlt oder ist leer)');
+    errors.push('No changes were provided (ops is missing or empty)');
     return result(false);
   }
   if (rawOps.length > LIMITS.ops) {
-    errors.push(`Höchstens ${LIMITS.ops} Änderungen auf einmal`);
+    errors.push(`Maximum ${LIMITS.ops} changes at a time`);
     return result(false);
   }
 
@@ -159,34 +159,34 @@ export function applyPatch(state: BoardState, rawOps: unknown, p: PatchEnv): Pat
 
   for (const [i, raw] of rawOps.entries()) {
     if (!isObj(raw) || typeof raw.op !== 'string' || !(raw.op in OP_KEYS)) {
-      fail(i, `Unbekannte Änderung „${isObj(raw) ? String(raw.op ?? '').slice(0, 30) : '?'}“ (erlaubt: ${OP_NAMES.join(', ')})`);
+      fail(i, `Unknown operation “${isObj(raw) ? String(raw.op ?? '').slice(0, 30) : '?'}” (allowed: ${OP_NAMES.join(', ')})`);
       continue;
     }
     const name = raw.op as OpName;
     const unknown = Object.keys(raw).filter((k) => !OP_KEYS[name].includes(k));
     if (unknown.length) {
-      fail(i, `„${name}“ kennt das Feld „${unknown[0].slice(0, 30)}“ nicht (erlaubt: ${OP_KEYS[name].filter((k) => k !== 'op').join(', ')})`);
+      fail(i, `“${name}” does not accept the field “${unknown[0].slice(0, 30)}” (allowed: ${OP_KEYS[name].filter((k) => k !== 'op').join(', ')})`);
       continue;
     }
     const clean: Op = { ...raw, op: name };
     const bp = (['lg', 'md', 'sm'] as const).find((b) => b === raw.bp) ?? 'lg';
     if (raw.bp !== undefined && raw.bp !== bp) {
-      fail(i, 'bp muss lg, md oder sm sein');
+      fail(i, 'bp must be lg, md, or sm');
       continue;
     }
 
     if (name === 'add') {
       const def = p.reg.get(String(raw.type ?? ''));
       if (!def) {
-        fail(i, `Unbekanntes Widget „${String(raw.type ?? '').slice(0, 30)}“ (verfügbar: ${p.reg.list().map((d) => d.type).join(', ')})`);
+        fail(i, `Unknown widget “${String(raw.type ?? '').slice(0, 30)}” (available: ${p.reg.list().map((d) => d.type).join(', ')})`);
         continue;
       }
       if (spec.widgets.length >= LIMITS.widgets) {
-        fail(i, `Ein Board hat höchstens ${LIMITS.widgets} Widgets`);
+        fail(i, `A board can have at most ${LIMITS.widgets} widgets`);
         continue;
       }
       if (raw.config !== undefined && !isObj(raw.config)) {
-        fail(i, 'config muss ein Objekt sein');
+        fail(i, 'config must be an object');
         continue;
       }
       const cfg = cleanConfig(def, raw.config ?? {}, { strict, where: `„${def.label}“` });
@@ -201,7 +201,7 @@ export function applyPatch(state: BoardState, rawOps: unknown, p: PatchEnv): Pat
       let at: Placement = 'bottom';
       const pl = raw.placement === undefined ? null : parsePlacement(raw.placement);
       if (raw.placement !== undefined && !pl) {
-        fail(i, 'placement: top, bottom, beside:<id>, below:<id> oder above:<id>');
+        fail(i, 'placement: top, bottom, beside:<id>, below:<id>, or above:<id>');
         continue;
       }
       if (pl) {
@@ -209,7 +209,7 @@ export function applyPatch(state: BoardState, rawOps: unknown, p: PatchEnv): Pat
         else {
           const t = widget(pl.target);
           if (!t) {
-            fail(i, `placement: das Widget „${pl.target.slice(0, 30)}“ gibt es nicht`);
+            fail(i, `placement: widget “${pl.target.slice(0, 30)}” was not found`);
             continue;
           }
           at = relPlacement(pl.rel, t.id);
@@ -235,7 +235,7 @@ export function applyPatch(state: BoardState, rawOps: unknown, p: PatchEnv): Pat
       if (raw.name !== undefined) {
         const n = cleanLine(raw.name, LIMITS.name);
         if (!n) {
-          fail(i, 'Der Name darf nicht leer sein');
+          fail(i, 'Name cannot be empty');
           continue;
         }
         if (n !== after.name) changes.push({ kind: 'rename', text: `Board umbenannt: „${after.name}“ → „${n}“` });
@@ -244,7 +244,7 @@ export function applyPatch(state: BoardState, rawOps: unknown, p: PatchEnv): Pat
       }
       if (raw.icon !== undefined) {
         if (!(BOARD_ICONS as readonly string[]).includes(String(raw.icon))) {
-          fail(i, `Unbekanntes Symbol „${String(raw.icon).slice(0, 20)}“`);
+        fail(i, `Unknown icon “${String(raw.icon).slice(0, 20)}”`);
           continue;
         }
         if (raw.icon !== after.icon) changes.push({ kind: 'rename', text: `Symbol: ${String(raw.icon)}` });
@@ -262,10 +262,10 @@ export function applyPatch(state: BoardState, rawOps: unknown, p: PatchEnv): Pat
     if (name === 'theme') {
       const a = cleanAccent(raw.accent);
       if (a === null) {
-        fail(i, `Unbekannte Farbe „${String(raw.accent).slice(0, 20)}“ (erlaubt: ${Object.keys({ blau: 1, grün: 1, violett: 1, orange: 1, rot: 1, türkis: 1, rosa: 1, grau: 1 }).join(', ')} oder #rrggbb)`);
+        fail(i, `Unknown color “${String(raw.accent).slice(0, 20)}” (allowed: ${Object.keys({ blau: 1, grün: 1, violett: 1, orange: 1, rot: 1, türkis: 1, rosa: 1, grau: 1 }).join(', ')} or #rrggbb)`);
         continue;
       }
-      if (a !== after.accent) changes.push({ kind: 'theme', text: a ? `Akzentfarbe: ${accentName(a)}` : 'Akzentfarbe zurückgesetzt' });
+      if (a !== after.accent) changes.push({ kind: 'theme', text: a ? `Accent color: ${accentName(a)}` : 'Accent color reset' });
       after.accent = a;
       accepted.push(clean);
       continue;
@@ -274,7 +274,7 @@ export function applyPatch(state: BoardState, rawOps: unknown, p: PatchEnv): Pat
     // everything below works on an existing widget
     const w = widget(raw.id);
     if (!w) {
-      fail(i, `Das Widget „${String(raw.id ?? '').slice(0, 30)}“ gibt es nicht`);
+      fail(i, `Widget “${String(raw.id ?? '').slice(0, 30)}” was not found`);
       continue;
     }
     const def = p.reg.get(w.type);
@@ -283,7 +283,7 @@ export function applyPatch(state: BoardState, rawOps: unknown, p: PatchEnv): Pat
 
     if (name === 'remove') {
       spec.widgets = spec.widgets.filter((x) => x.id !== w.id);
-      changes.push({ kind: 'remove', widget_id: w.id, text: `Entfernt: „${titleOf(w, p.reg)}“` });
+      changes.push({ kind: 'remove', widget_id: w.id, text: `Removed: “${titleOf(w, p.reg)}”` });
       bump('normal');
       touched.delete(w.id);
       accepted.push(clean);
@@ -292,17 +292,17 @@ export function applyPatch(state: BoardState, rawOps: unknown, p: PatchEnv): Pat
 
     if (name === 'configure') {
       if (raw.config === undefined && raw.title === undefined) {
-        fail(i, 'configure braucht config oder title');
+        fail(i, 'configure requires config or title');
         continue;
       }
       if (!def) {
-        fail(i, `„${w.type}“ ist nicht (mehr) verfügbar und lässt sich nicht ändern`);
+        fail(i, `“${w.type}” is no longer available and cannot be changed`);
         continue;
       }
       let merged = w.config;
       if (raw.config !== undefined) {
         if (!isObj(raw.config)) {
-          fail(i, 'config muss ein Objekt sein');
+          fail(i, 'config must be an object');
           continue;
         }
         const keys = Object.keys(raw.config);
@@ -414,7 +414,7 @@ export function applyPatch(state: BoardState, rawOps: unknown, p: PatchEnv): Pat
   if (errors.length) return result(false);
   after.spec = normalizeSpec(spec, limits);
   if (JSON.stringify(after.spec).length > LIMITS.specBytes) {
-    errors.push('Das Board wird zu groß');
+    errors.push('The board would be too large');
     return result(false);
   }
   return result(true);
@@ -422,7 +422,7 @@ export function applyPatch(state: BoardState, rawOps: unknown, p: PatchEnv): Pat
 
 /** One line for lists and the version history. */
 export function summarize(changes: Change[]): string {
-  if (!changes.length) return 'Keine Änderung';
+  if (!changes.length) return 'No changes';
   const head = changes.slice(0, 3).map((c) => c.text);
   const rest = changes.length - head.length;
   const text = head.join(' · ') + (rest > 0 ? ` · und ${rest} weitere` : '');

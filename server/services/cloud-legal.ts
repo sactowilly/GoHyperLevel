@@ -78,7 +78,7 @@ The Provider may amend these terms with effect for the future. Changes will be c
 
 The laws of Germany apply, excluding the UN Convention on Contracts for the International Sale of Goods. Where legally permitted, the place of jurisdiction is the Provider's registered office.
 
-Stand: {{date}} · Version {{version}}`,
+As of {{date}} · Version {{version}}`,
 
   avv: `${NOTE}
 
@@ -130,13 +130,13 @@ The servers on which the data is processed are operated by {{operator.hosting}}.
 - Hosting: {{operator.hosting}}
 - E-mail delivery for system messages: [Add provider]
 
-Stand: {{date}} · Version {{version}} · Kunde: {{customer.company}}`,
+As of {{date}} · Version {{version}} · Customer: {{customer.company}}`,
 
   datenschutz: `${NOTE}
 
 ## 1. Controller
 
-{{operator.name}}, {{operator.address}} · E-Mail: {{operator.email}}
+{{operator.name}}, {{operator.address}} · Email: {{operator.email}}
 
 ## 2. Data we process and why
 
@@ -158,7 +158,7 @@ Contract data is retained while the account exists and for any period required b
 
 You may request access, rectification, erasure, restriction, and data portability (available as an export in the application), object to processing, and lodge a complaint with a supervisory authority.
 
-Stand: {{date}} · Version {{version}}`,
+As of {{date}} · Version {{version}}`,
 
   impressum: `${NOTE}
 

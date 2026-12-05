@@ -98,22 +98,22 @@ describe('expression language: values and operators', () => {
     expect(run('add_hours("2026-03-28T11:00:00Z", 24)')).toBe('2026-03-29T11:00:00.000Z');
     expect(run('add_business_days("2026-03-27T09:00:00Z", 1)', {}, { tz: 'UTC' })).toBe('2026-03-30T09:00:00.000Z');
     expect(run('diff_days("2026-03-01", "2026-03-31")', {}, { tz: 'Europe/Berlin' })).toBe(30);
-    expect(run('weekday("2026-03-27")', {}, { now })).toBe('Freitag');
+    expect(run('weekday("2026-03-27")', {}, { now })).toBe('Friday');
   });
 });
 
 describe('expression language: errors', () => {
-  it('reports syntax and runtime errors in German with a position', () => {
-    expect(checkSyntax('1 +')).toMatch(/Unerwartet/);
-    expect(checkSyntax('let = 5')).toMatch(/Name der Variable/);
-    expect(checkSyntax('(1 + 2')).toMatch(/„\)“ erwartet/);
-    expect(checkSyntax('"offen')).toMatch(/nicht geschlossen/);
+  it('reports syntax and runtime errors in English with a position', () => {
+    expect(checkSyntax('1 +')).toMatch(/Unexpected/);
+    expect(checkSyntax('let = 5')).toMatch(/variable name/);
+    expect(checkSyntax('(1 + 2')).toMatch(/Expected “\)”/);
+    expect(checkSyntax('"open')).toMatch(/Unterminated string/);
     expect(checkSyntax('1 + 1')).toBeNull();
     expect(() => run('1 / 0')).toThrow(/Division by 0/i);
-    expect(() => run('unbekannt + 1')).toThrow(/„unbekannt“ ist nicht bekannt/);
-    expect(() => run('x = 1')).toThrow(/nicht deklariert/);
-    expect(() => run('let f = x => x; f')).toThrow(/Funktion/);
-    expect(() => run('date("kein datum")')).toThrow(/kein Datum/);
+    expect(() => run('unknown + 1')).toThrow(/“unknown” is not defined/);
+    expect(() => run('x = 1')).toThrow(/not declared/);
+    expect(() => run('let f = x => x; f')).toThrow(/function/);
+    expect(() => run('date("not a date")')).toThrow(/is not a date/i);
     expect(() => run('1 +* 2')).toThrow(ExprError);
   });
 });
@@ -159,10 +159,10 @@ describe('expression language: sandbox', () => {
     for (const src of ['contact.__proto__', 'contact["__proto__"]', 'contact.constructor', 'list.constructor', 'text.constructor', 'contact.hasOwnProperty', 'contact.toString', 'text.__proto__', 'list["constructor"]["constructor"]']) {
       expect(run(src, data), src).toBeNull();
     }
-    expect(() => run('({__proto__: {x: 1}})')).toThrow(/nicht erlaubt/);
-    expect(() => run('let o = {}; o.__proto__ = {x: 1}; o')).toThrow(/nicht beschrieben/);
-    expect(() => run('let o = {}; o["constructor"] = 1')).toThrow(/nicht beschrieben/);
-    expect(() => run('contact.constructor()', data)).toThrow(/gibt es hier nicht als Funktion/);
+    expect(() => run('({__proto__: {x: 1}})')).toThrow(/is not allowed/);
+    expect(() => run('let o = {}; o.__proto__ = {x: 1}; o')).toThrow(/cannot be assigned/);
+    expect(() => run('let o = {}; o["constructor"] = 1')).toThrow(/cannot be assigned/);
+    expect(() => run('contact.constructor()', data)).toThrow(/not available as a function/);
     expect(() => run('text.__lookupGetter__("x")', data)).toThrow(ExprError);
     // pollution attempts leave Object.prototype alone
     try {
@@ -189,37 +189,37 @@ describe('expression language: sandbox', () => {
 
   it('stops endless loops and runaway recursion', () => {
     // (on a busy machine the 150 ms clock can run out before the step budget does)
-    expect(() => run('while (true) {}')).toThrow(/Schritt-Grenze|Zeitgrenze/);
-    expect(() => run('let i = 0; while (i >= 0) { i += 1 }')).toThrow(/Schritt-Grenze|Zeitgrenze/);
-    expect(() => run('for (let a of range(10000)) { for (let b of range(10000)) { 1 } }')).toThrow(/Schritt-Grenze|Zeitgrenze/);
-    expect(() => run('let f = n => f(n + 1); f(0)')).toThrow(/Funktionsaufrufe/);
-    expect(() => run('let f = n => n < 2 ? n : f(n - 1) + f(n - 2); f(30)')).toThrow(/Schritt-Grenze|Zeitgrenze/);
-    expect(() => run('range(1, 1000000)')).toThrow(/zu lang/);
-    expect(() => run('range(0, 10, 0)')).toThrow(/Schritt darf nicht 0/);
+    expect(() => run('while (true) {}')).toThrow(/step limit|time limit/i);
+    expect(() => run('let i = 0; while (i >= 0) { i += 1 }')).toThrow(/step limit|time limit/i);
+    expect(() => run('for (let a of range(10000)) { for (let b of range(10000)) { 1 } }')).toThrow(/step limit|time limit/i);
+    expect(() => run('let f = n => f(n + 1); f(0)')).toThrow(/nested function calls/);
+    expect(() => run('let f = n => n < 2 ? n : f(n - 1) + f(n - 2); f(30)')).toThrow(/step limit|time limit/i);
+    expect(() => run('range(1, 1000000)')).toThrow(/too long/i);
+    expect(() => run('range(0, 10, 0)')).toThrow(/Step cannot be 0/);
   });
 
   it('enforces time and size limits', () => {
     const t = Date.now();
-    expect(() => run('let s = "x"; while (true) { s = s + s }')).toThrow(/Text zu lang/);
-    expect(() => run('repeat("abcdefghij", 100000)')).toThrow(/zu lang/);
-    expect(() => run('let a = [1]; while (true) { a = a + a }')).toThrow(/Liste zu lang|Text zu lang/);
-    expect(() => run('let a = [1]; while (true) { a.push(1) }')).toThrow(/Liste zu lang|Schritt-Grenze/);
+    expect(() => run('let s = "x"; while (true) { s = s + s }')).toThrow(/too long/i);
+    expect(() => run('repeat("abcdefghij", 100000)')).toThrow(/too long/i);
+    expect(() => run('let a = [1]; while (true) { a = a + a }')).toThrow(/list is too long|text is too long/i);
+    expect(() => run('let a = [1]; while (true) { a.push(1) }')).toThrow(/list is too long|step limit/i);
     expect(() => evaluate('1', {}, { limits: { maxSource: 5 } }).value).not.toThrow();
-    expect(() => run('1 + 1 + 1 + 1 + 1 + 1 + 1', {}, { limits: { maxSource: 5 } })).toThrow(/zu lang/);
-    expect(() => run('x'.repeat(DEFAULT_LIMITS.maxSource + 1))).toThrow(/zu lang/);
+    expect(() => run('1 + 1 + 1 + 1 + 1 + 1 + 1', {}, { limits: { maxSource: 5 } })).toThrow(/too long/i);
+    expect(() => run('x'.repeat(DEFAULT_LIMITS.maxSource + 1))).toThrow(/too long/i);
     expect(() => run(`${'['.repeat(200)}${']'.repeat(200)}`)).toThrow(/Nested too deeply/i);
-    expect(() => run(`${'('.repeat(500)}1${')'.repeat(500)}`)).toThrow(/tief verschachtelt/);
-    expect(() => run(`${'1+'.repeat(3000)}1`)).toThrow(/Programm zu groß|zu lang/);
-    expect(() => run('while (true) {}', {}, { limits: { maxSteps: 10_000_000, maxMs: 30 } })).toThrow(/Zeitgrenze/);
+    expect(() => run(`${'('.repeat(500)}1${')'.repeat(500)}`)).toThrow(/Nested too deeply/i);
+    expect(() => run(`${'1+'.repeat(3000)}1`)).toThrow(/Program is too large|too long/i);
+    expect(() => run('while (true) {}', {}, { limits: { maxSteps: 10_000_000, maxMs: 30 } })).toThrow(/time limit/i);
     expect(Date.now() - t).toBeLessThan(4000);
   });
 
   it('refuses regular expressions that could run for very long', () => {
-    expect(() => run('regex_test("aaaaaaaaaaaaaaaaaaaaaaaa!", "(a+)+$")')).toThrow(/verschachtelte Wiederholungen/);
-    expect(() => run('regex_test("x", "(a|aa)+$")')).toThrow(/verschachtelte Wiederholungen/);
-    expect(() => run('regex_test("x", "(a)\\\\1")')).toThrow(/Rückverweise/);
-    expect(() => run(`regex_test("x", "${'a'.repeat(300)}")`)).toThrow(/zu lang/);
-    expect(() => run('regex_test("x", "[")')).toThrow(/Ungültiger/);
+    expect(() => run('regex_test("aaaaaaaaaaaaaaaaaaaaaaaa!", "(a+)+$")')).toThrow(/nested repetitions/i);
+    expect(() => run('regex_test("x", "(a|aa)+$")')).toThrow(/nested repetitions/i);
+    expect(() => run('regex_test("x", "(a)\\\\1")')).toThrow(/backreferences/i);
+    expect(() => run(`regex_test("x", "${'a'.repeat(300)}")`)).toThrow(/too long/i);
+    expect(() => run('regex_test("x", "[")')).toThrow(/invalid/i);
     // long input is cut, so even a plain pattern stays fast
     const t = Date.now();
     run('regex_test(repeat("a", 90000), "a*b")');
@@ -227,8 +227,8 @@ describe('expression language: sandbox', () => {
   });
 
   it('does not return functions or cyclic values', () => {
-    expect(() => run('x => x')).toThrow(/Funktion/);
-    expect(() => run('let a = {}; a.self = a; a')).toThrow(/sich selbst/);
+    expect(() => run('x => x')).toThrow(/function/i);
+    expect(() => run('let a = {}; a.self = a; a')).toThrow(/circular reference/i);
     expect(run('[1, [2, {a: [3]}]]')).toEqual([1, [2, { a: [3] }]]);
     expect(run('2 ** 2000')).toBeNull();
   });
@@ -236,7 +236,7 @@ describe('expression language: sandbox', () => {
   it('documents its functions', () => {
     const docs = functionDocs();
     expect(docs.length).toBeGreaterThan(60);
-    expect(docs.find((d) => d.name === 'map')?.sig).toContain('map(liste');
+    expect(docs.find((d) => d.name === 'map')?.sig).toContain('map(list');
     expect(evaluateCondition('contact.score > 50', { contact: { score: 70 } })).toBe(true);
     expect(evaluateCondition('contact.score > 50', { contact: { score: 10 } })).toBe(false);
   });

@@ -10,12 +10,12 @@ import { grants, type Permission, PERMISSIONS } from '../core/permissions.js';
 /** Countable things a plan can limit. Stock = how many exist now; usage = how many per month. */
 export const LIMITS = {
   contacts: "Contacts",
-  users: 'Nutzer',
+  users: 'Users',
   funnels: "Funnels & websites",
   courses: "Courses",
-  emails: 'E-Mails pro Monat',
-  sms: 'SMS pro Monat',
-  ai: 'KI-Aufrufe pro Monat',
+  emails: 'Emails per month',
+  sms: 'SMS per month',
+  ai: 'AI requests per month',
 } as const;
 export type LimitKey = keyof typeof LIMITS;
 export const USAGE_KEYS = ['emails', 'sms', 'ai'] as const;
@@ -24,7 +24,7 @@ export const STOCK_KEYS = ['contacts', 'users', 'funnels', 'courses'] as const;
 export type StockKey = (typeof STOCK_KEYS)[number];
 
 /** Short unit names for messages ("500 E-Mails", "3 Nutzer"). */
-const UNIT: Record<LimitKey, string> = { contacts: "Contacts", users: 'Nutzer', funnels: 'Funnels/Websites', courses: "Courses", emails: 'E-Mails', sms: 'SMS', ai: 'KI-Aufrufe' };
+const UNIT: Record<LimitKey, string> = { contacts: "Contacts", users: 'Users', funnels: 'Funnels/websites', courses: "Courses", emails: 'Emails', sms: 'SMS', ai: 'AI requests' };
 
 /** Areas that are always on: the customer must always reach "Abo & Rechnung". */
 export const ALWAYS_ON: Permission[] = ['settings'];
@@ -180,20 +180,20 @@ export const limitOf = (plan: Pick<Plan, 'limits'> | undefined, k: LimitKey): nu
   return v === undefined || v === null ? null : Number(v);
 };
 
-const fmt = (n: number) => n.toLocaleString('de-DE');
+const fmt = (n: number) => n.toLocaleString('en-US');
 
-/** "Limit erreicht" with what is included and where to upgrade. */
+/** Explain the limit and where to upgrade. */
 export function limitMessage(k: LimitKey, limit: number, planName: string): string {
-  const what = USAGE_KEYS.includes(k as UsageKey) ? `${fmt(limit)} ${UNIT[k]} pro Monat` : `${fmt(limit)} ${UNIT[k]}`;
-  return `Limit erreicht: Dein Tarif „${planName}“ enthält ${what}. Für mehr bitte auf einen größeren Tarif wechseln (Einstellungen → Abo & Rechnung).`;
+  const what = USAGE_KEYS.includes(k as UsageKey) ? `${fmt(limit)} ${UNIT[k]} per month` : `${fmt(limit)} ${UNIT[k]}`;
+  return `Limit reached: your ${planName} plan includes ${what}. Upgrade to a larger plan in Settings → Subscription & Billing to get more.`;
 }
 export function featureMessage(area: Permission, planName: string): string {
-  return `„${PERMISSIONS[area]}“ ist in deinem Tarif „${planName}“ nicht enthalten. Für diesen Bereich bitte auf einen größeren Tarif wechseln (Einstellungen → Abo & Rechnung).`;
+  return `${PERMISSIONS[area]} is not included in your ${planName} plan. Upgrade to a larger plan in Settings → Subscription & Billing to access it.`;
 }
 export function readOnlyMessage(status: SubStatus): string {
   return status === 'canceled'
-    ? 'Dein Abo ist beendet – das Konto ist nur noch lesbar. Für ein neues Abo melde dich bitte bei deiner Agentur.'
-    : 'Dein Konto ist pausiert, weil eine Zahlung offen ist – alles ist lesbar, Änderungen sind gesperrt. Bitte unter Einstellungen → Abo & Rechnung die Zahlung erledigen.';
+    ? 'Your subscription has ended, so this account is read-only. Contact your agency to start a new subscription.'
+    : 'Your account is paused because a payment is overdue. You can view your data, but changes are disabled. Pay the outstanding invoice in Settings → Subscription & Billing.';
 }
 
 /** Read-only states: everything visible, nothing changeable (for customer logins and keys). */

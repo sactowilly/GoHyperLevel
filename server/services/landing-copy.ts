@@ -578,7 +578,7 @@ const en: Copy = {
     pageLead: 'Features and list prices of HighLevel, HubSpot, ActiveCampaign, ClickFunnels, systeme.io, Kajabi, Keap and more – with source and date for every cell.',
     priceRow: 'Entry price',
     ourPrice: '$0 / from €49.99',
-    priceNote: "Prices in the vendor's currency, monthly; “not stated” means the vendor's pages do not mention it; the research notes are in German",
+    priceNote: "Prices are shown in the vendor's currency per month. “Not stated” means the vendor's pages do not publish a price.",
     notes: 'Notes',
     more: 'Full comparison table',
     hlMore: 'All about HighLevel',

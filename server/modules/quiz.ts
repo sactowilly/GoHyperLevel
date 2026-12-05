@@ -406,7 +406,7 @@ export const quizModule: Module = {
         const gated = new Set([...gatedLessons(s.course.id), ...((app.services.assignmentGates?.(s.course.id) as string[] | undefined) ?? [])]);
         for (let i = 0; i < idx; i++) {
           const e = s.lessons[i];
-          if (gated.has(e.id) && !s.done.has(e.id)) return `Schließe zuerst „${e.title}“ ab, dann geht es hier weiter.`;
+          if (gated.has(e.id) && !s.done.has(e.id)) return `Complete “${e.title}” first to continue.`;
         }
         return undefined;
       },

@@ -241,7 +241,7 @@ export const cloudAccountModule: Module = {
       const brand = app.location(t.location_id)?.settings?.branding ?? {};
       const { app_domain: _d, ...look } = brand;
       const loc = db.tx(() => {
-        const l = createLocation(db, name, tz, { email: str(b.email, 'E-Mail', { max: 200 }), settings: { email: { provider: 'log' }, sms: { provider: 'log' }, ...(Object.keys(look).length ? { branding: look } : {}) } });
+        const l = createLocation(db, name, tz, { email: str(b.email, 'Email', { max: 200 }), settings: { email: { provider: 'log' }, sms: { provider: 'log' }, ...(Object.keys(look).length ? { branding: look } : {}) } });
         db.insert('cloud_locations', { location_id: l.id, tenant_id: t.id, role: 'client', created_at: now() });
         if (t.owner_user_id) grantOwnerHr(app, l.id, t.owner_user_id);
         // Everybody who works in all sub-accounts gets the new one.
@@ -301,7 +301,7 @@ export const cloudAccountModule: Module = {
       readOnly(t);
       applyBranding(app, t, cleanBrand(ctx.body ?? {}));
       logCloudEvent(app, t.id, 'branding_changed', '');
-      app.services.audit?.({ ctx, action: 'cloud.branding', summary: 'White-Label geändert', locationId: t.location_id });
+      app.services.audit?.({ ctx, action: 'cloud.branding', summary: 'White label updated', locationId: t.location_id });
       const { app_domain: _d, ...mine } = app.location(t.location_id)?.settings?.branding ?? {};
       return mine;
     });
@@ -361,9 +361,9 @@ export const cloudAccountModule: Module = {
       }
       const at = new Date(Date.now() + s.self_delete_days * 864e5).toISOString();
       db.run(`UPDATE cloud_tenants SET deletion_at = ?, deletion_reason = 'self', read_only_since = COALESCE(read_only_since, ?), updated_at = ? WHERE id = ?`, at, now(), now(), t.id);
-      logCloudEvent(app, t.id, 'deletion_scheduled', `Löschung auf Wunsch des Kunden am ${at.slice(0, 10)}`);
-      app.services.audit?.({ ctx, action: 'cloud.delete.request', summary: `Löschung am ${at.slice(0, 10)}`, locationId: t.location_id });
-      void sendCloudMail(app, 'self_delete', t.email, { name: ctx.user!.name, company: t.name, delete_at: new Date(at).toLocaleDateString('de-DE', { timeZone: 'Europe/Berlin' }), link: appLink(app, '/app/settings/cloud') });
+      logCloudEvent(app, t.id, 'deletion_scheduled', `Customer requested deletion on ${at.slice(0, 10)}`);
+      app.services.audit?.({ ctx, action: 'cloud.delete.request', summary: `Deletion scheduled for ${at.slice(0, 10)}`, locationId: t.location_id });
+      void sendCloudMail(app, 'self_delete', t.email, { name: ctx.user!.name, company: t.name, delete_at: new Date(at).toLocaleDateString('en-GB', { timeZone: 'Europe/Berlin' }), link: appLink(app, '/app/settings/cloud') });
       syncChildren(app, t);
       const fresh = db.get<Tenant>('SELECT * FROM cloud_tenants WHERE id = ?', t.id)!;
       return tenantSummary(app, fresh);
@@ -385,8 +385,8 @@ export const cloudAccountModule: Module = {
       if (![0, 1, 24, 168, 720].includes(hours)) throw bad("Duration: 0 (off), 1, 24, 168 or 720 hours");
       const until = hours ? new Date(Date.now() + hours * 3600_000).toISOString() : null;
       db.run('UPDATE cloud_tenants SET support_until = ?, updated_at = ? WHERE id = ?', until, now(), t.id);
-      logCloudEvent(app, t.id, 'support_consent', hours ? `${hours} Stunden` : 'widerrufen');
-      app.services.audit?.({ ctx, action: hours ? 'cloud.support.allow' : 'cloud.support.revoke', summary: hours ? `Support-Zugriff für ${hours} Stunden freigegeben` : 'Support-Zugriff widerrufen', locationId: t.location_id });
+      logCloudEvent(app, t.id, 'support_consent', hours ? `${hours} hours` : 'revoked');
+      app.services.audit?.({ ctx, action: hours ? 'cloud.support.allow' : 'cloud.support.revoke', summary: hours ? `Support access allowed for ${hours} hours` : 'Support access revoked', locationId: t.location_id });
       return tenantSummary(app, db.get<Tenant>('SELECT * FROM cloud_tenants WHERE id = ?', t.id)!);
     });
 
@@ -398,7 +398,7 @@ export const cloudAccountModule: Module = {
       const text = legalText(app, row, { company: t.name, email: t.email });
       if (String(ctx.query.get('format')) === 'html') return { __raw: true, status: 200, headers: { 'content-type': 'text/html; charset=utf-8', 'content-disposition': 'attachment; filename="avv.html"' }, body: `<!doctype html><meta charset="utf-8"><title>AVV</title><body style="font-family:sans-serif;max-width:760px;margin:30px auto">${renderMarkdown(text)}</body>` };
       const at = now();
-      const page: PageRow = { id: 'avv', location_id: t.location_id, space_id: '', parent_id: null, position: 0, title: `AVV – ${cloudBrand(app)} und ${t.name}`, icon: '', body: text, text: '', version: row.version, trashed_at: null, kb_article_id: null, kb_version: null, created_by: null, created_by_name: '', updated_by: null, updated_by_name: '', created_at: at, updated_at: at };
+      const page: PageRow = { id: 'avv', location_id: t.location_id, space_id: '', parent_id: null, position: 0, title: `DPA – ${cloudBrand(app)} and ${t.name}`, icon: '', body: text, text: '', version: row.version, trashed_at: null, kb_article_id: null, kb_version: null, created_by: null, created_by_name: '', updated_by: null, updated_by_name: '', created_at: at, updated_at: at };
       const pdf = buildWikiPdf(app, [page], { space: cloudBrand(app), baseUrl: app.baseUrl(), author: '' });
       return { __raw: true, status: 200, headers: { 'content-type': 'application/pdf', 'content-disposition': `attachment; filename="avv-v${row.version}.pdf"`, 'cache-control': 'no-store' }, body: Buffer.from(pdf) };
     });
@@ -423,16 +423,16 @@ export const cloudAccountModule: Module = {
       const sub = tenantSub(app, t);
       const brand = loc.settings?.branding ?? {};
       const items: { key: string; label: string; hint: string; to: string; done: boolean }[] = [
-        { key: 'company', label: "Complete your company details", hint: 'Adresse und Telefon erscheinen auf Rechnungen und in E-Mails.', to: 'settings/company', done: !!(loc.address || loc.phone) },
-        { key: 'email', label: "Set up email sending", hint: 'Damit Nachrichten mit deiner Adresse rausgehen.', to: 'settings/messaging', done: !!loc.settings?.email?.provider && loc.settings.email.provider !== 'log' },
-        { key: 'contacts', label: 'Erste Kontakte anlegen oder importieren', hint: 'Von Hand, per CSV oder aus einem anderen System (Umzug).', to: 'contacts', done: stockCount(app, t.location_id, 'contacts') > 0 },
+        { key: 'company', label: 'Complete your company details', hint: 'Your address and phone number appear on invoices and in emails.', to: 'settings/company', done: !!(loc.address || loc.phone) },
+        { key: 'email', label: 'Set up email sending', hint: 'Send messages from your own address.', to: 'settings/messaging', done: !!loc.settings?.email?.provider && loc.settings.email.provider !== 'log' },
+        { key: 'contacts', label: 'Create or import your first contacts', hint: 'Manually, from a CSV file, or from another system.', to: 'contacts', done: stockCount(app, t.location_id, 'contacts') > 0 },
       ];
-      if (entitlements(key, cloudSettings(app)).users !== 1) items.push({ key: 'team', label: 'Team einladen', hint: 'Unbegrenzt Nutzer – ohne Aufpreis.', to: 'settings/cloud', done: memberRows(t).length > 1 });
+      if (entitlements(key, cloudSettings(app)).users !== 1) items.push({ key: 'team', label: 'Invite your team', hint: 'Unlimited users at no extra cost.', to: 'settings/cloud', done: memberRows(t).length > 1 });
       if (key === 'agency') {
-        items.push({ key: 'branding', label: 'Eigenes Branding festlegen', hint: 'Logo, Farbe und Name für dich und deine Kunden.', to: 'settings/cloud', done: !!(brand.logo_url || brand.color || brand.name) });
-        items.push({ key: 'client', label: 'Ersten Kunden-Account anlegen', hint: 'Jeder Kunde bekommt ein eigenes, getrenntes Konto.', to: 'settings/cloud', done: tenantLocationIds(app, t.id).length > 1 });
+        items.push({ key: 'branding', label: 'Set your brand', hint: 'Set your logo, color, and name for you and your clients.', to: 'settings/cloud', done: !!(brand.logo_url || brand.color || brand.name) });
+        items.push({ key: 'client', label: 'Create your first client account', hint: 'Each client gets a separate account.', to: 'settings/cloud', done: tenantLocationIds(app, t.id).length > 1 });
       }
-      if (sub?.billing === 'manual' && sub.status === 'trialing') items.push({ key: 'payment', label: 'Tarif und Zahlung wählen', hint: 'Damit nach der Testphase alles weiterläuft.', to: 'settings/cloud', done: false });
+      if (sub?.billing === 'manual' && sub.status === 'trialing') items.push({ key: 'payment', label: 'Choose a plan and payment method', hint: 'Keep everything running after your trial.', to: 'settings/cloud', done: false });
       return { items, done: items.filter((i) => i.done).length, total: items.length };
     });
 

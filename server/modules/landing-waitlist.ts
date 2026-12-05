@@ -9,18 +9,18 @@ import { callRoute } from '../services/route-call.js';
  * workflows as any public form. The landing page itself lives elsewhere (it only calls these routes).
  *
  *   PGHL_LANDING_LOCATION  sub-account id that receives the sign-ups (off when empty)
- *   PGHL_LANDING_FORM      form id in that sub-account; empty = its newest form named „Warteliste & Newsletter“
- *                          (the form of the „Software- & SaaS-Firma (HQ)“ template)
+ *   PGHL_LANDING_FORM      form id in that sub-account; empty = its newest form named “Waitlist & newsletter”
+ *                          (the form of the “Software & SaaS Company (HQ)” template)
  *
  * GET  /api/public/landing/waitlist  → { enabled, form_id?, fields? }  what to render
  * POST /api/public/landing/waitlist  → the form's answer ({ ok, id }); body = the form's field names (`email`,
  *      `first_name`, `consent`, …) plus `_hp`/`_ts`/`_attr`/`_page`/UTM keys as for any form. `plan` is accepted for
- *      `custom.plan`, and `source` defaults to „Landingpage“.
+ *      `custom.plan`, and `source` defaults to “Landing page”.
  * Other server code (a server-rendered landing page) uses `app.services.landingWaitlist.config()` / `.submit(ctx, body)`.
  * See docs/company-playbook.md#landing-page-waitlist-dogfooding.
  */
 
-export const LANDING_FORM_NAME = 'Warteliste & Newsletter';
+export const LANDING_FORM_NAME = 'Waitlist & newsletter';
 
 export function landingConfig(app: App): { locationId: string; form: any } | null {
   const locationId = (process.env.PGHL_LANDING_LOCATION ?? '').trim();

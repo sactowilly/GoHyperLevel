@@ -167,7 +167,7 @@ export interface CloudSettings {
   operator: Operator;
 }
 
-export const DEFAULT_OPERATOR: Operator = { name: '', street: '', zip_city: '', country: 'Deutschland', email: '', phone: '', vat_id: '', register: '', representative: '', hosting: '' };
+export const DEFAULT_OPERATOR: Operator = { name: '', street: '', zip_city: '', country: 'Germany', email: '', phone: '', vat_id: '', register: '', representative: '', hosting: '' };
 
 export function defaultSettings(env: NodeJS.ProcessEnv = process.env): CloudSettings {
   const trial = Number(env.PGHL_CLOUD_TRIAL_DAYS ?? 14);
@@ -234,7 +234,7 @@ const url = (v: unknown, label: string): string => {
   return s;
 };
 
-/** Merges a patch from the browser into the current settings; throws German messages. */
+/** Merges a patch from the browser into the current settings; throws English messages. */
 export function cleanSettings(b: any, cur: CloudSettings): CloudSettings {
   const s: CloudSettings = structuredClone(cur);
   const bool = (k: 'signup_open' | 'card_required' | 'stripe_tax' | 'tax_id_collection' | 'b2b_only' | 'block_disposable') => {
@@ -393,10 +393,10 @@ export function entitlements(k: PlanKey, s: Pick<CloudSettings, 'agency_max_clie
 }
 
 export const CANCEL_REASONS: Record<string, string> = {
-  price: 'Zu teuer',
-  features: 'Es fehlt eine Funktion',
-  switched: 'Zu einem anderen Anbieter gewechselt',
-  selfhost: 'Ich hoste selbst',
-  not_needed: 'Brauche ich nicht mehr',
-  other: 'Anderer Grund',
+  price: 'Too expensive',
+  features: 'Missing a feature',
+  switched: 'Switched to another provider',
+  selfhost: 'I self-host now',
+  not_needed: 'I no longer need it',
+  other: 'Other reason',
 };

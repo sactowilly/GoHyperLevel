@@ -35,7 +35,7 @@ const CSS = `<style>
 const nameOf = (c: { first_name?: string; last_name?: string; email?: string }) => {
   const first = String(c.first_name ?? '').trim();
   const last = String(c.last_name ?? '').trim();
-  return first ? `${first}${last ? ` ${last[0].toUpperCase()}.` : ''}` : 'Mitglied';
+  return first ? `${first}${last ? ` ${last[0].toUpperCase()}.` : ''}` : 'Member';
 };
 
 const REVIEW_STATUS = ['pending', 'published', 'rejected'];
@@ -68,27 +68,27 @@ export const courseDiscussModule: Module = {
   ],
   register(app) {
     const { db, router } = app;
-    Object.assign(PUSH_KINDS, { courses: { label: 'Kurse: neue Kommentare und Bewertungen', perm: 'courses' } });
+    Object.assign(PUSH_KINDS, { courses: { label: 'Courses: new comments and reviews', perm: 'courses' } });
     registerTriggers(app, [
       {
         type: 'course.comment_posted',
         label: "Comment on a lesson",
         category: 'content',
-        summary: 'Ein Teilnehmer schreibt einen Kommentar oder eine Antwort unter eine Lektion.',
-        doc: '{{event.lesson.title}} nennt die Lektion, {{event.course.title}} den Kurs. Antworten des Teams starten nichts.',
-        fields: [{ key: 'course_id', label: 'Nur für Kurs', type: 'text' }],
-        sample: { contactId: 'c1', courseId: 'k1', lessonId: 'l1', commentId: 'm1', parentId: null, staff: false, course: { id: 'k1', title: 'Online-Kurs' }, lesson: { id: 'l1', title: 'Einführung' } },
-        keywords: 'kurs kommentar frage diskussion lektion',
+        summary: 'A member comments or replies under a lesson.',
+        doc: '{{event.lesson.title}} is the lesson and {{event.course.title}} is the course. Replies from the team do not trigger this event.',
+        fields: [{ key: 'course_id', label: 'Only this course', type: 'text' }],
+        sample: { contactId: 'c1', courseId: 'k1', lessonId: 'l1', commentId: 'm1', parentId: null, staff: false, course: { id: 'k1', title: 'Online course' }, lesson: { id: 'l1', title: 'Introduction' } },
+        keywords: 'course comment question discussion lesson',
       },
       {
         type: 'course.review_posted',
         label: "Course reviewed",
         category: 'content',
-        summary: 'Ein Teilnehmer bewertet einen Kurs (Sterne und optional Text).',
-        doc: '{{event.rating}} sind die Sterne (1–5), {{event.status}} ist pending oder published. Passend für „bei 5 Sternen um eine Google-Bewertung bitten“.',
-        fields: [{ key: 'course_id', label: 'Nur für Kurs', type: 'text' }, { key: 'min_rating', label: 'Mindestens Sterne', type: 'number' }],
-        sample: { contactId: 'c1', courseId: 'k1', rating: 5, status: 'published', course: { id: 'k1', title: 'Online-Kurs' } },
-        keywords: 'kurs bewertung sterne rezension feedback',
+        summary: 'A member reviews a course (stars and optional text).',
+        doc: '{{event.rating}} is the star rating (1–5); {{event.status}} is pending or published. For example, ask for a Google review after a five-star rating.',
+        fields: [{ key: 'course_id', label: 'Only this course', type: 'text' }, { key: 'min_rating', label: 'Minimum rating', type: 'number' }],
+        sample: { contactId: 'c1', courseId: 'k1', rating: 5, status: 'published', course: { id: 'k1', title: 'Online course' } },
+        keywords: 'course review stars rating feedback',
       },
     ]);
     app.services.workflowTriggerFilters = {
@@ -121,9 +121,9 @@ export const courseDiscussModule: Module = {
       void sendToContact(app, loc, {
         contactId,
         channel: 'email',
-        subject: `Neue Antwort auf deinen Kommentar in „${course.title}“`,
-        body: `Hallo,\n\n${from} hat auf deinen Kommentar in der Lektion „${lesson?.title ?? ''}“ geantwortet:\n\n${clip(text, 400)}\n\nZur Diskussion:\n${lessonUrl(loc, course, lessonId)}#diskussion`,
-        source: 'Kurse',
+        subject: `New reply to your comment in “${course.title}”`,
+        body: `Hello,\n\n${from} replied to your comment on the lesson “${lesson?.title ?? ''}”:\n\n${clip(text, 400)}\n\nJoin the discussion:\n${lessonUrl(loc, course, lessonId)}#diskussion`,
+        source: 'Courses',
         purpose: 'transactional',
       }).catch((e) => console.error('[course-discuss] mail', (e as Error).message));
     };
@@ -159,7 +159,7 @@ export const courseDiscussModule: Module = {
         if (!p) throw notFound("Comment not found");
         parent = replyTarget(db.all('SELECT id, parent_id FROM course_comments WHERE lesson_id = ?', lesson.id), p.id);
       }
-      const body = cleanText(ctx.body?.body, 'Antwort', { min: COMMENT_MIN, max: COMMENT_MAX });
+      const body = cleanText(ctx.body?.body, 'Reply', { min: COMMENT_MIN, max: COMMENT_MAX });
       const row = { id: id(), location_id: ctx.locationId, course_id: c.id, lesson_id: lesson.id, parent_id: parent, contact_id: null, author_name: ctx.user?.name || "Instructor", staff: 1, user_id: ctx.user?.id ?? null, body, status: 'visible', created_at: now(), edited_at: null };
       db.insert('course_comments', row);
       app.events.emit(ctx.locationId, 'course.comment_posted', { courseId: c.id, lessonId: lesson.id, commentId: row.id, parentId: parent, staff: true });
@@ -179,7 +179,7 @@ export const courseDiscussModule: Module = {
       }
       if (ctx.body?.body !== undefined) {
         if (!k.staff) throw bad("Only the team's own answers can be changed");
-        patch.body = cleanText(ctx.body.body, 'Antwort', { min: COMMENT_MIN, max: COMMENT_MAX });
+        patch.body = cleanText(ctx.body.body, 'Reply', { min: COMMENT_MIN, max: COMMENT_MAX });
         patch.edited_at = now();
       }
       if (Object.keys(patch).length) db.update('course_comments', k.id, patch);
@@ -239,9 +239,9 @@ export const courseDiscussModule: Module = {
       }
       const row = { id: id(), location_id: p.locationId, course_id: s.course.id, lesson_id: l.id, parent_id: parent, contact_id: m.contact.id, author_name: nameOf(m.contact), staff: 0, user_id: null, body, status: 'visible', created_at: now(), edited_at: null };
       db.insert('course_comments', row);
-      logActivity(app, p.locationId, m.contact.id, 'course.comment', `Kommentar in „${l.title}“ (${s.course.title})`);
+      logActivity(app, p.locationId, m.contact.id, 'course.comment', `Comment on “${l.title}” (${s.course.title})`);
       app.events.emit(p.locationId, 'course.comment_posted', { contactId: m.contact.id, courseId: s.course.id, lessonId: l.id, commentId: row.id, parentId: parent, staff: false, course: { id: s.course.id, title: s.course.title }, lesson: { id: l.id, title: l.title } });
-      tellTeam(p.locationId, s.course, `Neuer Kommentar in „${s.course.title}“`, `${row.author_name} in „${l.title}“:\n${clip(body, 300)}`, `${lessonUrl(p.locationId, s.course, l.id)}#diskussion`);
+      tellTeam(p.locationId, s.course, `New comment in “${s.course.title}”`, `${row.author_name} on “${l.title}”:\n${clip(body, 300)}`, `${lessonUrl(p.locationId, s.course, l.id)}#diskussion`);
       const target = parent ? db.get<any>('SELECT * FROM course_comments WHERE id = ?', parent) : undefined;
       if (target?.contact_id && target.contact_id !== m.contact.id) tellMember(p.locationId, target.contact_id, s.course, l.id, row.author_name, body);
       return back(p, s, l, '?kommentar=ok');
@@ -256,7 +256,7 @@ export const courseDiscussModule: Module = {
     });
 
     // --- the discussion block under a lesson -----------------------------------------------------------------------------------------
-    const flash: Record<string, string> = { ok: 'Danke – dein Kommentar ist da.', zulang: `Der Kommentar ist zu lang (höchstens ${COMMENT_MAX} Zeichen).`, leer: 'Bitte schreibe etwas (mindestens zwei Zeichen).', zuviele: 'Das waren viele Kommentare in kurzer Zeit – bitte in ein paar Minuten wieder.' };
+    const flash: Record<string, string> = { ok: 'Thanks — your comment has been posted.', zulang: `Your comment is too long (maximum ${COMMENT_MAX} characters).`, leer: 'Please write something (at least two characters).', zuviele: 'You have posted many comments recently. Please try again in a few minutes.' };
     app.services.lessonExtras = [
       ...((app.services.lessonExtras as unknown[] | undefined) ?? []),
       (p: any, m: any, s: any, l: any, query: URLSearchParams) => {
@@ -265,15 +265,15 @@ export const courseDiscussModule: Module = {
         const tree = buildThreads(rows);
         const action = `${kit().lessonHref(p, s.course, l)}/comments`;
         const tz = p.loc.timezone;
-        const item = (c: Threaded<any>): string => `<div class="c" id="k-${escapeHtml(c.id)}"><div class="h"><b>${escapeHtml(c.author_name)}</b>${c.staff ? '<span class="badge">Instructor</span>' : ''}<time datetime="${escapeHtml(c.created_at)}">${escapeHtml(deDate(c.created_at, tz))}</time>${c.contact_id === m.contact.id ? `<form method="post" action="${action}/${escapeHtml(c.id)}/delete" style="margin-left:auto"><button class="x" onclick="return confirm('Kommentar löschen?')">Delete</button></form>` : ''}</div>
+        const item = (c: Threaded<any>): string => `<div class="c" id="k-${escapeHtml(c.id)}"><div class="h"><b>${escapeHtml(c.author_name)}</b>${c.staff ? '<span class="badge">Instructor</span>' : ''}<time datetime="${escapeHtml(c.created_at)}">${escapeHtml(deDate(c.created_at, tz))}</time>${c.contact_id === m.contact.id ? `<form method="post" action="${action}/${escapeHtml(c.id)}/delete" style="margin-left:auto"><button class="x" onclick="return confirm('Delete this comment?')">Delete</button></form>` : ''}</div>
 <p class="t">${escapeHtml(c.body)}</p>
-<details><summary>Antworten</summary><form method="post" action="${action}"><input type="hidden" name="parent" value="${escapeHtml(c.id)}"><textarea name="body" maxlength="${COMMENT_MAX}" required aria-label="Deine Antwort"></textarea><p><button class="btn ghost">Antwort senden</button></p></form></details>
+<details><summary>Replies</summary><form method="post" action="${action}"><input type="hidden" name="parent" value="${escapeHtml(c.id)}"><textarea name="body" maxlength="${COMMENT_MAX}" required aria-label="Your reply"></textarea><p><button class="btn ghost">Reply</button></p></form></details>
 ${c.replies.length ? `<div class="r">${c.replies.map(item).join('')}</div>` : ''}</div>`;
         const msg = flash[query?.get('kommentar') ?? ''];
         return {
-          html: `${CSS}<section class="dc" id="diskussion"><h2>Fragen &amp; Diskussion <span class="n">${rows.filter((r) => r.status === 'visible').length}</span></h2>
-${msg ? `<div class="note" role="status">${escapeHtml(msg)}</div>` : ''}<form method="post" action="${action}"><textarea name="body" maxlength="${COMMENT_MAX}" required placeholder="Frage oder Gedanke zu dieser Lektion …" aria-label="Neuer Kommentar"></textarea><p><button class="btn">Kommentar senden</button></p></form>
-${tree.map(item).join('') || '<p class="muted">Noch keine Kommentare – stell die erste Frage.</p>'}</section>`,
+          html: `${CSS}<section class="dc" id="diskussion"><h2>Questions &amp; discussion <span class="n">${rows.filter((r) => r.status === 'visible').length}</span></h2>
+${msg ? `<div class="note" role="status">${escapeHtml(msg)}</div>` : ''}<form method="post" action="${action}"><textarea name="body" maxlength="${COMMENT_MAX}" required placeholder="Question or thought about this lesson…" aria-label="New comment"></textarea><p><button class="btn">Post comment</button></p></form>
+${tree.map(item).join('') || '<p class="muted">No comments yet — ask the first question.</p>'}</section>`,
         };
       },
     ];
@@ -299,7 +299,7 @@ ${tree.map(item).join('') || '<p class="muted">Noch keine Kommentare – stell d
         patch.status = ctx.body.status;
       }
       if (ctx.body?.reply !== undefined) {
-        patch.reply = cleanText(ctx.body.reply, 'Antwort', { max: 1000 });
+        patch.reply = cleanText(ctx.body.reply, 'Reply', { max: 1000 });
         patch.replied_at = patch.reply ? now() : null;
       }
       db.update('course_reviews', r.id, patch);
@@ -344,9 +344,9 @@ ${tree.map(item).join('') || '<p class="muted">Noch keine Kommentare – stell d
       const status = st.reviews_moderation ? 'pending' : 'published';
       if (cur) db.update('course_reviews', cur.id, { rating, title, body, status, updated_at: now(), author_name: nameOf(m.contact) });
       else db.insert('course_reviews', { id: id(), location_id: p.locationId, course_id: s.course.id, contact_id: m.contact.id, author_name: nameOf(m.contact), rating, title, body, status, reply: '', replied_at: null, created_at: now(), updated_at: now() });
-      logActivity(app, p.locationId, m.contact.id, 'course.review', `Kurs „${s.course.title}“ mit ${rating} Sternen bewertet`);
+      logActivity(app, p.locationId, m.contact.id, 'course.review', `Rated “${s.course.title}” ${rating} stars`);
       app.events.emit(p.locationId, 'course.review_posted', { contactId: m.contact.id, courseId: s.course.id, rating, status, course: { id: s.course.id, title: s.course.title } });
-      tellTeam(p.locationId, s.course, `Neue Bewertung für „${s.course.title}“`, `${nameOf(m.contact)}: ${rating} von 5 Sternen${title ? ` – ${title}` : ''}${st.reviews_moderation ? '\n(wartet auf Freigabe)' : ''}`, `${app.baseUrl()}/app/courses/${s.course.id}`);
+      tellTeam(p.locationId, s.course, `New review for “${s.course.title}”`, `${nameOf(m.contact)}: ${rating} out of 5 stars${title ? ` – ${title}` : ''}${st.reviews_moderation ? '\n(pending moderation)' : ''}`, `${app.baseUrl()}/app/courses/${s.course.id}`);
       return redirect(`${here}?bewertung=ok#bewertungen`, 303);
     });
     router.post('/portal/:p/c/:course/review/delete', 'public', (ctx) => {
@@ -357,7 +357,7 @@ ${tree.map(item).join('') || '<p class="muted">Noch keine Kommentare – stell d
       return redirect(`${kit().courseHref(p, s.course)}#bewertungen`, 303);
     });
 
-    const reviewFlash: Record<string, string> = { ok: 'Danke für deine Bewertung!', fehler: 'Bitte vergib 1 bis 5 Sterne.', zuviele: 'Bitte in ein paar Minuten noch einmal versuchen.' };
+    const reviewFlash: Record<string, string> = { ok: 'Thanks for your review!', fehler: 'Please choose a rating from 1 to 5 stars.', zuviele: 'Please try again in a few minutes.' };
     app.services.courseExtras = [
       ...((app.services.courseExtras as unknown[] | undefined) ?? []),
       (p: any, m: any, s: any, query: URLSearchParams) => {
@@ -371,22 +371,22 @@ ${tree.map(item).join('') || '<p class="muted">Noch keine Kommentare – stell d
         const action = `${kit().courseHref(p, s.course)}/review`;
         const can = s.progress.percent >= st.reviews_min_percent;
         const form = can
-          ? `<form method="post" action="${action}"><fieldset style="border:0;padding:0;margin:0"><legend class="small muted">${mine ? 'Deine Bewertung ändern' : 'Bewerte diesen Kurs'}</legend>
+          ? `<form method="post" action="${action}"><fieldset style="border:0;padding:0;margin:0"><legend class="small muted">${mine ? 'Edit your review' : 'Review this course'}</legend>
 <div class="rate">${[5, 4, 3, 2, 1].map((n) => `<input type="radio" name="rating" id="rt${n}" value="${n}"${mine?.rating === n ? ' checked' : ''} required><label for="rt${n}" title="${n} Sterne" aria-label="${n} Sterne">★</label>`).join('')}</div></fieldset>
-<p><input type="text" name="title" maxlength="100" placeholder="Überschrift (optional)" aria-label="Überschrift" value="${escapeHtml(mine?.title ?? '')}"></p>
-<p><textarea name="body" maxlength="2000" placeholder="Was hat dir gefallen? Was könnte besser sein? (optional)" aria-label="Deine Bewertung">${escapeHtml(mine?.body ?? '')}</textarea></p>
-<p><button class="btn">${mine ? 'Bewertung speichern' : 'Bewertung abschicken'}</button></p></form>${mine ? `<form method="post" action="${action}/delete"><button class="x" onclick="return confirm('Bewertung löschen?')">Meine Bewertung löschen</button></form>` : ''}`
-          : `<p class="muted small">Du kannst den Kurs bewerten, sobald du ${st.reviews_min_percent} % geschafft hast.</p>`;
-        const status = mine ? `<div class="note">${mine.status === 'published' ? 'Deine Bewertung ist veröffentlicht.' : mine.status === 'pending' ? 'Deine Bewertung wartet auf die Freigabe durch das Team.' : 'Deine Bewertung wurde nicht veröffentlicht.'}</div>` : '';
+<p><input type="text" name="title" maxlength="100" placeholder="Title (optional)" aria-label="Title" value="${escapeHtml(mine?.title ?? '')}"></p>
+<p><textarea name="body" maxlength="2000" placeholder="What did you like? What could be better? (optional)" aria-label="Your review">${escapeHtml(mine?.body ?? '')}</textarea></p>
+<p><button class="btn">${mine ? 'Save review' : 'Submit review'}</button></p></form>${mine ? `<form method="post" action="${action}/delete"><button class="x" onclick="return confirm('Delete your review?')">Delete my review</button></form>` : ''}`
+          : `<p class="muted small">You can review the course after completing ${st.reviews_min_percent}%.</p>`;
+        const status = mine ? `<div class="note">${mine.status === 'published' ? 'Your review is published.' : mine.status === 'pending' ? 'Your review is awaiting team approval.' : 'Your review was not published.'}</div>` : '';
         const list = published
           .slice(0, 12)
           .map(
-            (r) => `<div class="c"><div class="h"><span class="stars" aria-label="${r.rating} von 5 Sternen">${stars(r.rating)}</span><b>${escapeHtml(r.author_name)}</b><time datetime="${escapeHtml(r.created_at)}">${escapeHtml(deDate(r.created_at, tz))}</time></div>${r.title ? `<p class="t"><b>${escapeHtml(r.title)}</b></p>` : ''}${r.body ? `<p class="t">${escapeHtml(r.body)}</p>` : ''}${r.reply ? `<div class="r"><div class="h"><b>Antwort der Kursleitung</b><span class="badge">Instructor</span></div><p class="t">${escapeHtml(r.reply)}</p></div>` : ''}</div>`,
+            (r) => `<div class="c"><div class="h"><span class="stars" aria-label="${r.rating} out of 5 stars">${stars(r.rating)}</span><b>${escapeHtml(r.author_name)}</b><time datetime="${escapeHtml(r.created_at)}">${escapeHtml(deDate(r.created_at, tz))}</time></div>${r.title ? `<p class="t"><b>${escapeHtml(r.title)}</b></p>` : ''}${r.body ? `<p class="t">${escapeHtml(r.body)}</p>` : ''}${r.reply ? `<div class="r"><div class="h"><b>Instructor reply</b><span class="badge">Instructor</span></div><p class="t">${escapeHtml(r.reply)}</p></div>` : ''}</div>`,
           )
           .join('');
         const msg = reviewFlash[query?.get('bewertung') ?? ''];
         return {
-          bottom: `${CSS}<section class="dc panel" id="bewertungen" style="margin-top:22px"><h2>Reviews</h2>${sum.count ? `<div class="avg"><b>${String(sum.average).replace('.', ',')}</b><span class="stars" aria-hidden="true">${stars(sum.average)}</span><span class="muted">${sum.count} ${sum.count === 1 ? "Rating" : "Reviews"}</span></div>` : '<p class="muted">Noch keine Bewertungen.</p>'}${msg ? `<div class="note" role="status">${escapeHtml(msg)}</div>` : ''}${status}${form}${list ? `<div style="margin-top:16px">${list}</div>` : ''}</section>`,
+          bottom: `${CSS}<section class="dc panel" id="bewertungen" style="margin-top:22px"><h2>Reviews</h2>${sum.count ? `<div class="avg"><b>${String(sum.average)}</b><span class="stars" aria-hidden="true">${stars(sum.average)}</span><span class="muted">${sum.count} ${sum.count === 1 ? 'Rating' : 'Reviews'}</span></div>` : '<p class="muted">No reviews yet.</p>'}${msg ? `<div class="note" role="status">${escapeHtml(msg)}</div>` : ''}${status}${form}${list ? `<div style="margin-top:16px">${list}</div>` : ''}</section>`,
         };
       },
     ];
@@ -397,7 +397,7 @@ ${tree.map(item).join('') || '<p class="muted">Noch keine Kommentare – stell d
       (_a: App, loc: string, c: { id: string }) => {
         for (const r of db.all<{ id: string }>('SELECT id FROM course_comments WHERE contact_id = ? AND location_id = ?', c.id, loc)) {
           const answered = db.get('SELECT 1 AS x FROM course_comments WHERE parent_id = ? AND location_id = ?', r.id, loc);
-          if (answered) db.run(`UPDATE course_comments SET contact_id = NULL, author_name = 'Gelöscht (DSGVO)', body = '[Kommentar gelöscht]' WHERE id = ?`, r.id);
+          if (answered) db.run(`UPDATE course_comments SET contact_id = NULL, author_name = 'Deleted (GDPR)', body = '[Comment deleted]' WHERE id = ?`, r.id);
         }
       },
     ];

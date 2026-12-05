@@ -95,12 +95,12 @@ export interface ConfigField {
 }
 
 export const CATEGORIES: [key: string, label: string][] = [
-  ['zahlen', 'Zahlen & Diagramme'],
-  ['listen', 'Listen & Pipeline'],
-  ['planung', 'Planung & Posteingang'],
-  ['wissen', 'Wissen & Notizen'],
+  ['zahlen', 'Metrics & charts'],
+  ['listen', 'Lists & pipeline'],
+  ['planung', 'Planning & inbox'],
+  ['wissen', 'Knowledge & notes'],
   ['aktionen', "Actions"],
-  ['extern', 'Einbettungen & Plugins'],
+  ['extern', 'Embeds & plugins'],
 ];
 
 export interface WidgetCtx {
@@ -128,14 +128,14 @@ export interface WidgetDef {
   keywords?: string[];
   /** The API route whose member right and plan decide who sees the data, e.g. '/api/opportunities' */
   access?: string;
-  /** Name of that area for the message "Dafür fehlt dir das Recht …" */
+  /** Name of that area for the permission message. */
   accessLabel?: string;
   /** Default size in grid units (12 columns) and the limits for resizing */
   size: { w: number; h: number } & Partial<Limits>;
   /** `high`: touches the outside (addresses, buttons that start things) – an agent's patch with it always needs a confirmation */
   risk?: 'normal' | 'high';
   fields: ConfigField[];
-  /** More checks on a cleaned config (hosts, report queries …): German problems, empty = fine */
+  /** Additional checks on a cleaned config (hosts, report queries, and similar); an empty list means valid. */
   validate?: (config: Record<string, unknown>, env: { app: App; locationId: string }) => string[];
   data?: (w: WidgetCtx, config: Record<string, unknown>) => View | Promise<View>;
   /** Which module registered it ('core' for the built-in ones) */

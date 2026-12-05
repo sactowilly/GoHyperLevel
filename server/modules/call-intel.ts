@@ -31,7 +31,7 @@ import type { Tool } from './mcp.js';
 import { syncMessage, telephonyConfig } from './telephony.js';
 
 /**
- * Gesprächs-Intelligenz: what was said in a conversation, turned into something the team can use. A recorded call (or an
+ * Conversation intelligence: what was said in a conversation, turned into something the team can use. A recorded call (or an
  * uploaded meeting recording, or a pasted transcript) is transcribed with the sub-account's own speech provider (KI-Anbieter →
  * Transkription), measured – talk-time ratio, longest monologue, interruptions, filler words, questions, keywords – and
  * analysed by the AI assistant: summary, action items (optionally tasks), topics, objections and sentiment. Two-channel
@@ -69,7 +69,7 @@ export const DEFAULT_INTEL: IntelSettings = {
   min_seconds: 30,
   auto_tasks: false,
   ai: true,
-  language: 'de',
+  language: 'en',
   stt_connection_id: '',
   default_scorecard_id: '',
   retention_days: 0,
@@ -116,23 +116,23 @@ const TRIGGERS: TriggerMeta[] = [
     type: 'call.analyzed',
     label: "Call analysed",
     category: 'messages',
-    summary: 'Ein aufgezeichnetes Gespräch wurde transkribiert und ausgewertet (Zusammenfassung, Aufgaben, Stimmung).',
-    doc: 'Startet, wenn die Gesprächs-Intelligenz ein Gespräch fertig ausgewertet hat. {{event.summary}} ist die Zusammenfassung, {{event.next_step}} der nächste Schritt, {{event.sentiment}} die Stimmung (positiv, neutral, negativ, gemischt), {{event.action_items}} die Liste der Aufgaben. Typisch: bei negativer Stimmung die Führungskraft informieren, bei „Preis“ als Thema eine Aufgabe anlegen.',
-    fields: [{ key: 'sentiment', label: 'Stimmung', type: 'select', options: [['', 'Jede'], ['positiv', 'Positiv'], ['neutral', 'Neutral'], ['negativ', 'Negativ'], ['gemischt', 'Gemischt']] }],
-    sample: { summary: 'Kundin möchte ein Angebot für 20 Lizenzen.', next_step: 'Angebot bis Freitag senden', sentiment: 'positiv', topics: ["Quote", "Price"], source: 'call' },
-    keywords: 'gespräch analyse transkript zusammenfassung stimmung aufgaben anruf meeting',
+    summary: 'A recorded conversation was transcribed and analyzed (summary, tasks, sentiment).',
+    doc: 'Fires when Conversation Intelligence finishes analyzing a conversation. {{event.summary}} is the summary, {{event.next_step}} is the next step, {{event.sentiment}} is the sentiment (positive, neutral, negative, mixed), and {{event.action_items}} is the task list. For example, notify a manager about negative sentiment or create a task when “price” is a topic.',
+    fields: [{ key: 'sentiment', label: 'Sentiment', type: 'select', options: [['', 'Any'], ['positiv', 'Positive'], ['neutral', 'Neutral'], ['negativ', 'Negative'], ['gemischt', 'Mixed']] }],
+    sample: { summary: 'Customer wants a quote for 20 licenses.', next_step: 'Send the quote by Friday', sentiment: 'positiv', topics: ["Quote", "Price"], source: 'call' },
+    keywords: 'conversation analysis transcript summary sentiment tasks call meeting',
   },
 ];
 
 const TOOLS: Tool[] = [
   {
     name: 'ghl_call_analyses',
-    title: 'Gesprächsauswertungen',
-    description: 'Ausgewertete Gespräche (Telefonate, hochgeladene Besprechungen) eines Projekts: Titel, Zusammenfassung, Stimmung, Themen, Aufgaben, Redeanteil. Filter: contact_id, sentiment (positiv|neutral|negativ|gemischt), q (Suche), limit. Nur lesen.',
+    title: 'Conversation analyses',
+    description: 'Lists analyzed conversations (calls and uploaded meetings) for a project: title, summary, sentiment, topics, tasks, and talk time. Filters: contact_id, sentiment (positiv|neutral|negativ|gemischt), q (search), limit. Read only.',
     inputSchema: {
       type: 'object',
       properties: {
-        location_id: { type: 'string', description: 'Sub-Account/Projekt-ID (aus ghl_list_projects)' },
+        location_id: { type: 'string', description: 'Sub-account/project ID (from ghl_list_projects)' },
         contact_id: { type: 'string' },
         sentiment: { type: 'string', enum: ['positiv', 'neutral', 'negativ', 'gemischt'] },
         q: { type: 'string' },
@@ -152,8 +152,8 @@ const TOOLS: Tool[] = [
   },
   {
     name: 'ghl_call_analysis',
-    title: 'Gesprächsauswertung lesen',
-    description: 'Eine Gesprächsauswertung mit Transkript, Zusammenfassung, Aufgaben, Themen und Kennzahlen (Redeanteil, Füllwörter). Nur lesen.',
+    title: 'Read a conversation analysis',
+    description: 'Reads a conversation analysis with transcript, summary, tasks, topics, and metrics (talk time, filler words). Read only.',
     inputSchema: { type: 'object', properties: { location_id: { type: 'string' }, id: { type: 'string' } }, required: ['location_id', 'id'], additionalProperties: false },
     annotations: { readOnlyHint: true, openWorldHint: false },
     run: (call, a) => call.api('GET', `/api/call-intel/${encodeURIComponent(a.id)}`, { location: a.location_id }),
@@ -177,7 +177,7 @@ export const callIntelModule: Module = {
         source TEXT NOT NULL, call_id TEXT REFERENCES calls(id) ON DELETE SET NULL,
         contact_id TEXT REFERENCES contacts(id) ON DELETE CASCADE, user_id TEXT,
         title TEXT NOT NULL DEFAULT '', status TEXT NOT NULL DEFAULT 'queued', error TEXT NOT NULL DEFAULT '', ai_error TEXT NOT NULL DEFAULT '',
-        language TEXT NOT NULL DEFAULT 'de', provider TEXT NOT NULL DEFAULT '', audio_file TEXT NOT NULL DEFAULT '', audio_bytes INTEGER NOT NULL DEFAULT 0,
+        language TEXT NOT NULL DEFAULT 'en', provider TEXT NOT NULL DEFAULT '', audio_file TEXT NOT NULL DEFAULT '', audio_bytes INTEGER NOT NULL DEFAULT 0,
         duration_s INTEGER NOT NULL DEFAULT 0, separated INTEGER NOT NULL DEFAULT 0, transcript TEXT NOT NULL DEFAULT '', utterances TEXT NOT NULL DEFAULT '[]',
         summary TEXT NOT NULL DEFAULT '', next_step TEXT NOT NULL DEFAULT '', action_items TEXT NOT NULL DEFAULT '[]', topics TEXT NOT NULL DEFAULT '[]',
         objections TEXT NOT NULL DEFAULT '[]', sentiment TEXT, metrics TEXT NOT NULL DEFAULT '{}', consent_note TEXT NOT NULL DEFAULT '',
@@ -193,22 +193,20 @@ export const callIntelModule: Module = {
   register(app) {
     const { db, router } = app;
     registerTriggers(app, TRIGGERS);
-    PURPOSES.call_intel = 'Gesprächsanalyse';
+    PURPOSES.call_intel = 'Conversation analysis';
     app.services.mcpTools = [...(app.services.mcpTools ?? []), ...TOOLS];
     app.services.workflowTriggerFilters = { ...(app.services.workflowTriggerFilters ?? {}), 'call.analyzed': (c: any, d: any) => !c.sentiment || c.sentiment === d.sentiment };
 
     // --- settings -------------------------------------------------------------------------------------------------------
-    const settingsOf = (locationId: string): IntelSettings => ({ ...DEFAULT_INTEL, ...(parseJson(db.get<any>('SELECT data FROM call_intel_settings WHERE location_id = ?', locationId), ['data'])?.data ?? {}) });
+    const settingsOf = (locationId: string): IntelSettings => ({ ...DEFAULT_INTEL, ...(parseJson(db.get<any>('SELECT data FROM call_intel_settings WHERE location_id = ?', locationId), ['data'])?.data ?? {}), language: 'en' });
     const cleanSettings = (b: any, cur: IntelSettings, locationId: string): IntelSettings => {
       const s: IntelSettings = { ...cur };
       for (const k of ['auto_calls', 'auto_tasks', 'ai', 'timeline', 'channel_swap'] as const) if (b[k] !== undefined) s[k] = !!b[k];
       if (b.min_seconds !== undefined) s.min_seconds = Math.min(Math.max(Math.round(num(b.min_seconds, 30)), 5), 3600);
       if (b.retention_days !== undefined) s.retention_days = Math.min(Math.max(Math.round(num(b.retention_days, 0)), 0), 3650);
-      if (b.language !== undefined) {
-        const l = String(b.language).trim().toLowerCase();
-        if (!/^[a-z]{2}(-[a-z]{2})?$/.test(l)) throw bad("Language as a code (e.g. de or en)");
-        s.language = l;
-      }
+      // Retain the compatibility field while keeping generated analysis English.
+      if (b.language !== undefined && typeof b.language !== 'string') throw bad('Language must be a code such as en');
+      s.language = 'en';
       if (b.stt_connection_id !== undefined) s.stt_connection_id = str(b.stt_connection_id, "Transcription connection", { max: 64 });
       if (b.glossary !== undefined) s.glossary = str(b.glossary, "Terms", { max: 500 });
       if (b.fillers !== undefined) {
@@ -222,7 +220,7 @@ export const callIntelModule: Module = {
       }
       return s;
     };
-    const aiProblem = (locationId: string): string | null => (app.services.aiReady ? (app.services.aiReady(locationId) as string | null) : 'Das Modul KI-Assistent fehlt.');
+    const aiProblem = (locationId: string): string | null => (app.services.aiReady ? (app.services.aiReady(locationId) as string | null) : 'The AI assistant module is unavailable.');
     router.get('/api/call-intel/settings', 'location', (ctx) => {
       const s = settingsOf(ctx.locationId);
       const stt = app.services.aiConnections?.list?.(ctx.locationId, 'stt');
@@ -345,7 +343,7 @@ export const callIntelModule: Module = {
           texts.push(parts.join(' ').trim());
         }
         const utterances: { speaker: string; text: string }[] = roles.map((role, i) => ({ speaker: role as string, text: texts[i] })).filter((u) => u.text);
-        const label = (sp: string) => (sp === 'customer' ? "Customer" : 'Mitarbeiter');
+        const label = (sp: string) => (sp === 'customer' ? "Customer" : 'Agent');
         const talk = talkStats(wav.pcm, wav.rate);
         const ordered = ['customer', 'agent'].flatMap((sp) => utterances.filter((u) => u.speaker === sp));
         return { text: ordered.map((u) => `${label(u.speaker)}: ${u.text}`).join('\n'), utterances, separated: true, talk, roles, provider, seconds: Math.round(talk.total_ms / 1000) };
@@ -357,7 +355,8 @@ export const callIntelModule: Module = {
 
     /** The counted part of an analysis: no AI needed. */
     function measure(text: string, utterances: { speaker: string; text: string }[], heard: Pick<Heard, 'talk' | 'roles'> | null, s: IntelSettings, language: string) {
-      const list = [...(FILLERS[language.slice(0, 2)] ?? FILLERS.de), ...s.fillers];
+      // Transcript speech can be German even though summaries and generated content are always English.
+      const list = [...new Set([...FILLERS.de, ...FILLERS.en, ...s.fillers])];
       const per100 = (n: number, w: number) => (w ? Math.round((n / w) * 1000) / 10 : 0);
       const side = (sp: string) => utterances.filter((u) => u.speaker === sp).map((u) => u.text).join(' ');
       // The speaker labels ("Kunde:") are not words of the conversation.
@@ -406,7 +405,7 @@ export const callIntelModule: Module = {
         const res = await app.services.aiRun({
           locationId: r.location_id,
           purpose: 'call_intel',
-          user: analysisPrompt({ transcript, separated, today: new Intl.DateTimeFormat('de-DE', { timeZone: loc.timezone, weekday: 'long', day: '2-digit', month: '2-digit', year: 'numeric' }).format(new Date()) + ` (${ymdInTz(new Date(), loc.timezone)})`, contact: contactBlock(contact), kind: r.source === 'call' ? 'call' : 'meeting', language: r.language || s.language }),
+          user: analysisPrompt({ transcript, separated, today: new Intl.DateTimeFormat('en-US', { timeZone: loc.timezone, weekday: 'long', month: 'long', day: '2-digit', year: 'numeric' }).format(new Date()) + ` (${ymdInTz(new Date(), loc.timezone)})`, contact: contactBlock(contact), kind: r.source === 'call' ? 'call' : 'meeting', language: 'en' }),
           schema: ANALYSIS_SCHEMA,
           maxTokens: 3000,
           contactId: r.contact_id,
@@ -422,13 +421,13 @@ export const callIntelModule: Module = {
     function effects(r: IntelRow, s: IntelSettings) {
       const fresh = row(r.location_id, r.id)!;
       const loc = app.location(r.location_id)!;
-      if (fresh.contact_id && s.timeline && fresh.summary) logActivity(app, r.location_id, fresh.contact_id, 'call.summary', `Gesprächsauswertung: ${fresh.title || "Conversation"} – ${fresh.summary.slice(0, 220)}`, { intelId: fresh.id, callId: fresh.call_id, sentiment: fresh.sentiment?.overall ?? '' });
+      if (fresh.contact_id && s.timeline && fresh.summary) logActivity(app, r.location_id, fresh.contact_id, 'call.summary', `Conversation analysis: ${fresh.title || "Conversation"} – ${fresh.summary.slice(0, 220)}`, { intelId: fresh.id, callId: fresh.call_id, sentiment: fresh.sentiment?.overall ?? '' });
       if (s.auto_tasks) fresh.action_items.forEach((a, i) => a.owner === 'agent' && makeTask(fresh, i, loc.timezone));
       // The call log and the conversation show the summary where nothing else was transcribed.
       if (fresh.call_id && fresh.summary) {
         const call = db.get<any>('SELECT * FROM calls WHERE id = ?', fresh.call_id);
         if (call && !call.transcription && call.status !== 'voicemail') {
-          db.run('UPDATE calls SET transcription = ?, updated_at = ? WHERE id = ?', `Zusammenfassung: ${fresh.summary}`.slice(0, 1000), now(), call.id);
+          db.run('UPDATE calls SET transcription = ?, updated_at = ? WHERE id = ?', `Summary: ${fresh.summary}`.slice(0, 1000), now(), call.id);
           syncMessage(app, db.get('SELECT * FROM calls WHERE id = ?', call.id)!);
         }
       }
@@ -453,7 +452,7 @@ export const callIntelModule: Module = {
         location_id: r.location_id,
         contact_id: r.contact_id,
         title: item.title.slice(0, 200),
-        description: `Aus der Gesprächsauswertung „${r.title || "Conversation"}“.${r.next_step ? `\nNächster Schritt: ${r.next_step}` : ''}`.slice(0, 4000),
+        description: `From conversation analysis “${r.title || "Conversation"}”.${r.next_step ? `\nNext step: ${r.next_step}` : ''}`.slice(0, 4000),
         due_at: item.due ? zonedToUtc(item.due, '09:00', tz).toISOString() : now(),
         assigned_to: r.user_id,
         done: 0,
@@ -504,7 +503,7 @@ export const callIntelModule: Module = {
         const local = sentimentOf(separated && customerText ? customerText : text);
         setRow(r.id, {
           status: 'done',
-          title: r.title || analysis?.title || (r.source === 'call' ? 'Telefonat' : "Conversation"),
+          title: r.title || analysis?.title || (r.source === 'call' ? 'Phone call' : "Conversation"),
           summary: analysis?.summary ?? '',
           next_step: analysis?.next_step ?? '',
           action_items: analysis?.action_items ?? [],
@@ -665,7 +664,7 @@ export const callIntelModule: Module = {
         audio_file: file,
         audio_bytes: audio.length,
         language: /^[a-z]{2}(-[a-z]{2})?$/.test(language) ? language : settingsOf(ctx.locationId).language,
-        consent_note: `Zustimmung aller Beteiligten bestätigt von ${ctx.user?.name ?? 'API'} am ${now()}`,
+        consent_note: `All participants' consent confirmed by ${ctx.user?.name ?? 'API'} at ${now()}`,
       });
       return out(row(ctx.locationId, rid)!);
     });
@@ -676,7 +675,7 @@ export const callIntelModule: Module = {
       const b = ctx.body ?? {};
       const transcript = str(b.transcript, "Transcript", { required: true, max: 200_000 });
       if (wordCount(transcript) < 20) throw bad("The transcript is too short for an analysis (at least 20 words)");
-      const rid = enqueue({ location_id: ctx.locationId, source: 'text', title: str(b.title, "Title", { max: 120 }), contact_id: contactOf(ctx, b.contact_id), user_id: ctx.user?.id ?? null, transcript, language: String(b.language ?? '').toLowerCase().slice(0, 5) || settingsOf(ctx.locationId).language });
+      const rid = enqueue({ location_id: ctx.locationId, source: 'text', title: str(b.title, "Title", { max: 120 }), contact_id: contactOf(ctx, b.contact_id), user_id: ctx.user?.id ?? null, transcript, language: 'en' });
       return out(row(ctx.locationId, rid)!);
     });
 

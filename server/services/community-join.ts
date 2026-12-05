@@ -52,7 +52,7 @@ export function usableInvite(app: App, groupId: string, code: unknown): Invite |
 export function inviteFull(app: App, inv: Invite, exceptMembership: string | null = null): boolean {
   return !!inv.max_uses && (inv.uses >= inv.max_uses || inv.uses + heldUses(app, inv.location_id, { invite: inv.id }, exceptMembership) >= inv.max_uses);
 }
-export const INVITE_HELD = 'Dieser Einladungslink ist gerade vergeben – jemand bezahlt gerade damit. Wird der Beitritt nicht abgeschlossen, ist er in einer halben Stunde wieder frei.';
+export const INVITE_HELD = 'This invitation link is currently in use while someone completes a payment. If they do not finish joining, the link will be available again in 30 minutes.';
 
 // --- holds: a limited invite or code while somebody pays with it ------------------------------------------------------------
 
@@ -222,7 +222,7 @@ export function usableCoupon(app: App, groupId: string, code: unknown, tierId?: 
 }
 
 export const couponLabel = (c: Coupon, currency = 'EUR') =>
-  `${c.percent_off ? `−${c.percent_off} %` : `−${new Intl.NumberFormat('de-DE', { style: 'currency', currency }).format((c.amount_off_cents ?? 0) / 100)}`}${c.duration === 'once' ? ' auf die erste Zahlung' : c.duration === 'repeating' ? ` für ${c.months} Monate` : ' dauerhaft'}`;
+  `${c.percent_off ? `−${c.percent_off}%` : `−${new Intl.NumberFormat('en-US', { style: 'currency', currency }).format((c.amount_off_cents ?? 0) / 100)}`}${c.duration === 'once' ? ' on the first payment' : c.duration === 'repeating' ? ` for ${c.months} months` : ' ongoing'}`;
 
 /** The Stripe coupon for a code (created once with the sub-account's key, then reused). */
 export async function stripeCouponId(app: App, locationId: string, c: Coupon, currency: string, force = false): Promise<string> {
@@ -342,9 +342,9 @@ export function joinCommunity(app: App, g: G, page: PageRow, input: JoinInput): 
 
   if (needsApproval) {
     const m = openMembership(app, g, contact, { ...base, status: 'pending' });
-    logActivity(app, g.location_id, contact.id, 'community.join_requested', `Beitritt zu „${g.name}“ angefragt (Stufe ${tier.name})`);
+    logActivity(app, g.location_id, contact.id, 'community.join_requested', `Requested to join “${g.name}” (tier ${tier.name})`);
     app.events.emit(g.location_id, 'community.join_requested', { contactId: contact.id, groupId: g.id, group: { id: g.id, name: g.name }, tier: { id: tier.id, name: tier.name }, answers: Object.fromEntries(page.questions.filter((q) => answers[q.id]).map((q) => [q.label, answers[q.id]])) });
-    void notifyStaff(app, g.location_id, `Neue Beitrittsanfrage: ${name} möchte „${g.name}“ beitreten`, `${name} (${email}) hat sich für „${g.name}“ (Stufe ${tier.name}) angemeldet.\n\n${page.questions.filter((q) => answers[q.id]).map((q) => `${q.label}\n→ ${answers[q.id]}`).join('\n\n')}\n\nDie Anfrage prüfst du unter Community → ${g.name} → Beitritt → Anfragen.`);
+    void notifyStaff(app, g.location_id, `New membership request: ${name} wants to join “${g.name}”`, `${name} (${email}) applied to join “${g.name}” (tier: ${tier.name}).\n\n${page.questions.filter((q) => answers[q.id]).map((q) => `${q.label}\n→ ${answers[q.id]}`).join('\n\n')}\n\nReview the request under Community → ${g.name} → Membership → Requests.`);
     return { membership: m, contact, next: 'pending' };
   }
   if (!product) {
@@ -369,5 +369,5 @@ export async function sendWelcome(app: App, g: G, contact: Contact, text?: strin
   } catch (e) {
     console.error('[community] login link', (e as Error).message);
   }
-  if (text) await communityMail(app, g.location_id, contact.email, `Willkommen in „${g.name}“`, [text]);
+  if (text) await communityMail(app, g.location_id, contact.email, `Welcome to “${g.name}”`, [text]);
 }

@@ -116,21 +116,21 @@ export const quizAssignmentsModule: Module = {
         type: 'assignment.submitted',
         label: "Assignment submitted",
         category: 'content',
-        summary: 'Jemand gibt eine Kurs-Aufgabe ab.',
-        doc: '{{event.assignment.title}} nennt die Aufgabe, {{event.attempt}} die Nummer der Abgabe. Passend für eine Benachrichtigung an die Kursleitung oder eine Aufgabe im Team.',
-        fields: [{ key: 'course_id', label: 'Nur für Kurs', type: 'text' }],
-        sample: { assignmentId: 'a1', courseId: 'k1', assignment: { id: 'a1', title: 'Konzept abgeben' }, course: { id: 'k1', title: 'Online-Kurs' }, attempt: 1 },
-        keywords: 'aufgabe abgabe kurs einreichen hausaufgabe',
+        summary: 'A member submits a course assignment.',
+        doc: '{{event.assignment.title}} is the assignment title; {{event.attempt}} is the submission number. Use this to notify the instructor or create a team task.',
+        fields: [{ key: 'course_id', label: 'Only this course', type: 'text' }],
+        sample: { assignmentId: 'a1', courseId: 'k1', assignment: { id: 'a1', title: 'Submit a concept' }, course: { id: 'k1', title: 'Online course' }, attempt: 1 },
+        keywords: 'assignment submission course submit homework',
       },
       {
         type: 'assignment.reviewed',
         label: "Assignment reviewed",
         category: 'content',
-        summary: 'Die Kursleitung hat eine Abgabe bewertet (bestanden, nicht bestanden, bitte überarbeiten).',
-        doc: '{{event.status}} ist passed, failed oder revision; {{event.feedback}} die Rückmeldung.',
-        fields: [{ key: 'course_id', label: 'Nur für Kurs', type: 'text' }, { key: 'status', label: 'Nur Ergebnis', type: 'select', options: [['passed', 'bestanden'], ['failed', "failed"], ['revision', 'überarbeiten']] }],
-        sample: { assignmentId: 'a1', courseId: 'k1', assignment: { id: 'a1', title: 'Konzept abgeben' }, course: { id: 'k1', title: 'Online-Kurs' }, status: 'passed', feedback: 'Sehr gut!' },
-        keywords: 'aufgabe geprüft feedback bestanden überarbeiten',
+        summary: 'The instructor reviewed a submission (passed, failed, or needs revision).',
+        doc: '{{event.status}} is passed, failed, or revision; {{event.feedback}} contains the instructor’s feedback.',
+        fields: [{ key: 'course_id', label: 'Only this course', type: 'text' }, { key: 'status', label: 'Only this result', type: 'select', options: [['passed', 'Passed'], ['failed', 'Failed'], ['revision', 'Needs revision']] }],
+        sample: { assignmentId: 'a1', courseId: 'k1', assignment: { id: 'a1', title: 'Submit a concept' }, course: { id: 'k1', title: 'Online course' }, status: 'passed', feedback: 'Great work!' },
+        keywords: 'assignment review feedback passed needs revision',
       },
     ]);
     app.services.workflowTriggerFilters = {
@@ -195,7 +195,7 @@ export const quizAssignmentsModule: Module = {
     function fileResult(s: SubmissionRow): RawResult {
       const path = join(dir, s.file_path);
       if (!/^[A-Za-z0-9]{10,40}\.[a-z0-9]{2,5}$/.test(s.file_path) || !existsSync(path)) throw notFound("The file no longer exists");
-      const name = (s.file_name || 'abgabe').replace(/[^\w.\- ()äöüÄÖÜß]/g, '_');
+      const name = (s.file_name || 'submission').replace(/[^\w.\- ()äöüÄÖÜß]/g, '_');
       return { __raw: true, status: 200, headers: { 'content-type': s.file_mime, 'content-disposition': `attachment; filename*=UTF-8''${encodeURIComponent(name)}`, 'cache-control': 'private, no-store', 'x-content-type-options': 'nosniff', 'content-security-policy': "default-src 'none'; sandbox" }, body: readFileSync(path) };
     }
 
@@ -236,9 +236,9 @@ export const quizAssignmentsModule: Module = {
       const row = { id: id(), location_id: a.location_id, assignment_id: a.id, enrollment_id: enrollmentId, contact_id: contactId, attempt_no: st.list.length + 1, text: a.kind === 'file' ? '' : text, file_name: f?.name ?? '', file_mime: f?.mime ?? '', file_path: f?.file ?? '', status: 'submitted', feedback: '', reviewer: '', submitted_at: now(), reviewed_at: null };
       db.insert('assignment_submissions', row);
       const course = getCourse(app, a.location_id, a.course_id);
-      logActivity(app, a.location_id, contactId, 'assignment.submitted', `Aufgabe „${a.title}“ abgegeben (${course?.title ?? ''}, Abgabe ${row.attempt_no})`);
+      logActivity(app, a.location_id, contactId, 'assignment.submitted', `Submitted “${a.title}” (${course?.title ?? ''}, submission ${row.attempt_no})`);
       app.events.emit(a.location_id, 'assignment.submitted', { contactId, assignmentId: a.id, courseId: a.course_id, assignment: { id: a.id, title: a.title }, course: { id: a.course_id, title: course?.title ?? '' }, attempt: row.attempt_no, submissionId: row.id });
-      void Promise.resolve(app.services.pushNotify?.({ locationId: a.location_id, kind: 'courses', title: 'Aufgabe wartet auf Prüfung', body: a.title, url: '/app/quizzes/reviews', tag: `assignment-${row.id}` })).catch(() => undefined);
+      void Promise.resolve(app.services.pushNotify?.({ locationId: a.location_id, kind: 'courses', title: 'Assignment awaiting review', body: a.title, url: '/app/quizzes/reviews', tag: `assignment-${row.id}` })).catch(() => undefined);
       return row as SubmissionRow;
     }
 
@@ -247,15 +247,15 @@ export const quizAssignmentsModule: Module = {
       db.run('UPDATE assignment_submissions SET status = ?, feedback = ?, reviewer = ?, reviewed_at = ? WHERE id = ?', status, feedback, by, now(), s.id);
       const course = getCourse(app, a.location_id, a.course_id);
       if (status === 'passed') completeLesson(app, s.enrollment_id, a.lesson_id);
-      logActivity(app, a.location_id, s.contact_id, 'assignment.reviewed', `Aufgabe „${a.title}“: ${status === 'passed' ? 'bestanden' : status === 'failed' ? "failed" : 'bitte überarbeiten'}`);
+      logActivity(app, a.location_id, s.contact_id, 'assignment.reviewed', `Assignment “${a.title}”: ${status === 'passed' ? 'passed' : status === 'failed' ? 'failed' : 'needs revision'}`);
       app.events.emit(a.location_id, 'assignment.reviewed', { contactId: s.contact_id, assignmentId: a.id, courseId: a.course_id, assignment: { id: a.id, title: a.title }, course: { id: a.course_id, title: course?.title ?? '' }, status, feedback, attempt: s.attempt_no, submissionId: s.id });
-      auditLog(app, ctx, a.location_id, 'assignment.review', `Aufgabe „${a.title}“ bewertet: ${status}`, s.id, ctx ? undefined : by);
+      auditLog(app, ctx, a.location_id, 'assignment.review', `Assignment “${a.title}” reviewed: ${status}`, s.id, ctx ? undefined : by);
       void sendToContact(app, a.location_id, {
         contactId: s.contact_id,
         channel: 'email',
-        subject: `Rückmeldung zu deiner Aufgabe „${a.title}“`,
-        body: `Hallo ${getContact(app, a.location_id, s.contact_id)?.first_name || ''},\n\ndeine Abgabe zu „${a.title}“ wurde geprüft: ${status === 'passed' ? 'bestanden – glückwunsch!' : status === 'failed' ? 'leider nicht bestanden.' : 'bitte überarbeite sie noch einmal.'}${feedback ? `\n\nRückmeldung:\n${feedback}` : ''}\n\nZur Lektion: ${portalUrl(app, a.location_id)}/c/${encodeURIComponent(course?.slug ?? '')}/${encodeURIComponent(a.lesson_id)}\n\n${app.location(a.location_id)?.name ?? ''}`,
-        source: 'Kurse',
+        subject: `Feedback on your assignment “${a.title}”`,
+        body: `Hello ${getContact(app, a.location_id, s.contact_id)?.first_name || ''},\n\nYour submission for “${a.title}” has been reviewed: ${status === 'passed' ? 'passed — congratulations!' : status === 'failed' ? 'not passed.' : 'please revise and submit it again.'}${feedback ? `\n\nFeedback:\n${feedback}` : ''}\n\nOpen the lesson: ${portalUrl(app, a.location_id)}/c/${encodeURIComponent(course?.slug ?? '')}/${encodeURIComponent(a.lesson_id)}\n\n${app.location(a.location_id)?.name ?? ''}`,
+        source: 'Courses',
         ignoreDnd: true,
       }).catch(() => undefined);
       return db.get('SELECT * FROM assignment_submissions WHERE id = ?', s.id);

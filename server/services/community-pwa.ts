@@ -58,7 +58,7 @@ export function offlineHtml(p: PwaPortal): string {
 .c{max-width:360px}.i{font-size:54px}h1{font-size:22px;margin:10px 0 6px}p{color:#475569;line-height:1.5;margin:0 0 20px}
 a{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:0 26px;border-radius:12px;background:${color};color:#fff;font-weight:700;text-decoration:none}
 @media (prefers-color-scheme:dark){body{background:#0f1218;color:#e5e7eb}p{color:#9ca3af}}</style></head>
-<body><div class="c"><div class="i" aria-hidden="true">📡</div><h1>Du bist gerade offline</h1><p>${escapeHtml(p.name)} braucht eine Internetverbindung, um Beiträge und Nachrichten zu laden. Sobald du wieder Empfang hast, geht es hier weiter.</p><a href="${escapeHtml(p.base)}/community">Try again</a></div></body></html>`;
+<body><div class="c"><div class="i" aria-hidden="true">📡</div><h1>You are offline</h1><p>${escapeHtml(p.name)} needs an internet connection to load posts and messages. You can continue here when you are back online.</p><a href="${escapeHtml(p.base)}/community">Try again</a></div></body></html>`;
 }
 
 export function swJs(p: PwaPortal): string {

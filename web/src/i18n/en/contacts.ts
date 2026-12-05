@@ -133,7 +133,6 @@ export default {
   MQL: 'MQL',
   SQL: 'SQL',
   Opportunity: 'Opportunity',
-  Kunde: 'Customer',
 
 
   'Score: ab {label} ({min})': 'Score: from {label} ({min})',

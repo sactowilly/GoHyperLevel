@@ -29,7 +29,7 @@ export function pathSteps(items: PathItem[], opts: { sequential: boolean; unlock
     const step: PathStep = {
       ...it,
       state: pct >= 100 ? 'done' : locked ? 'locked' : 'open',
-      reason: locked ? `Schließe zuerst den Kurs „${blocker!.title}“ ab (${blocker!.percent ?? 0} % von ${need} %).` : '',
+      reason: locked ? `Complete the “${blocker!.title}” course first (${blocker!.percent ?? 0}% of ${need}%).` : '',
     };
     if (!blocker && pct < need) blocker = it;
     return step;
