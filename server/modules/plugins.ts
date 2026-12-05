@@ -250,7 +250,7 @@ export const pluginsModule: Module = {
       if (!Array.isArray(ctx.body?.consent) || [...ctx.body.consent.map(String)].sort().join(',') !== [...e.manifest.scopes].sort().join(',')) throw bad("Please confirm the requested permissions.");
       const manifest = manifestOrThrow(e.manifest);
       const p = createPlugin(app, { manifest, ownerLocationId: ctx.locationId, ownerUserId: u.id, origin: 'example' });
-      const { version, verification } = await storeVersion(app, p, { manifest, ui_html: e.ui_html, server_js: e.server_js, steps: e.steps ?? null, changelog: 'Beispiel-Plugin', source: 'example' }, u, ctx.locationId);
+      const { version, verification } = await storeVersion(app, p, { manifest, ui_html: e.ui_html, server_js: e.server_js, steps: e.steps ?? null, changelog: 'Example plugin', source: 'example' }, u, ctx.locationId);
       if (version.status !== 'checked') {
         deletePlugin(app, p.id);
         throw bad(`The example did not pass the check: ${verification.issues.filter((i) => i.level === 'error').map((i) => i.message).join(' ')}`);
@@ -473,7 +473,7 @@ export const pluginsModule: Module = {
         demo: o.demo,
         ops,
         samples: o.demo ? Object.fromEntries(ops.map((op) => [op, sampleFor(op, l?.timezone || 'Europe/Berlin')])) : {},
-        context: { entry: { kind: entry.kind, id: entry.id }, entity: entityOf(ctx.query.get('entity')) ?? (o.demo && entry.kind === 'panel' ? { type: 'contact', id: 'demo-c1' } : null), today: ymdInTz(new Date(), l?.timezone || 'Europe/Berlin'), location: { name: o.demo ? 'Beispiel-Firma' : (l?.name ?? ''), timezone: l?.timezone || 'Europe/Berlin' }, plugin: { name: a.plugin.name, version: a.version.version }, demo: o.demo },
+        context: { entry: { kind: entry.kind, id: entry.id }, entity: entityOf(ctx.query.get('entity')) ?? (o.demo && entry.kind === 'panel' ? { type: 'contact', id: 'demo-c1' } : null), today: ymdInTz(new Date(), l?.timezone || 'Europe/Berlin'), location: { name: o.demo ? 'Example Company' : (l?.name ?? ''), timezone: l?.timezone || 'Europe/Berlin' }, plugin: { name: a.plugin.name, version: a.version.version }, demo: o.demo },
         theme,
         entry: { kind: entry.kind, id: entry.id },
         entity: entityOf(ctx.query.get('entity')),
@@ -495,7 +495,7 @@ export const pluginsModule: Module = {
       const u = user(ctx);
       const demo = ctx.query.get('demo') === '1';
       const a = demo ? demoTarget(u, ctx.locationId, ctx.params.id) : resolveFor(app, ctx.params.id, u, ctx.locationId);
-      if (!a) return page('Dieses Plugin ist hier nicht aktiv.');
+      if (!a) return page('This plugin is not active here.');
       if (!demo) recordEvent(app, a.plugin.id, ctx.locationId, 'open', ctx.query.get('entry') ?? 'page');
       try {
         return hostFor(ctx, a, { demo, locationId: ctx.locationId, frameUrl: `/plugin-frame/${a.version.id}?${frameQuery(ctx, ctx.locationId)}` });
@@ -513,10 +513,10 @@ export const pluginsModule: Module = {
       const u = user(ctx);
       const v = getVersion(app, ctx.params.vid);
       const p = v && getPlugin(app, v.plugin_id);
-      if (!v || !p || p.status !== 'active' || v.status !== 'checked') return page('Nicht verfügbar.');
+      if (!v || !p || p.status !== 'active' || v.status !== 'checked') return page('Not available.');
       const resolved = resolveFor(app, p.id, u, ctx.locationId);
       const ok = resolved?.version.id === v.id || canManage(u, p) || (p.scope === 'marketplace' && p.active_version_id === v.id);
-      if (!ok) return page('Nicht verfügbar.');
+      if (!ok) return page('Not available.');
       return frameFor(v, p, ctx.query.get('theme') === 'dark' ? 'dark' : 'light');
     });
 
@@ -537,13 +537,13 @@ export const pluginsModule: Module = {
     router.get('/plugin-preview/:vid', 'public', (ctx) => {
       const v = getVersion(app, ctx.params.vid);
       const p = v && getPlugin(app, v.plugin_id);
-      if (!v || !p || !tokenOk(v.id, ctx.query.get('t'))) return page('Nicht verfügbar.', 404);
+      if (!v || !p || !tokenOk(v.id, ctx.query.get('t'))) return page('Not available.', 404);
       return hostFor(ctx, { plugin: p, version: v, manifest: v.manifest }, { demo: true, locationId: '', frameUrl: `/plugin-preview-frame/${v.id}?t=${encodeURIComponent(ctx.query.get('t')!)}&theme=${ctx.query.get('theme') === 'dark' ? 'dark' : 'light'}` });
     });
     router.get('/plugin-preview-frame/:vid', 'public', (ctx) => {
       const v = getVersion(app, ctx.params.vid);
       const p = v && getPlugin(app, v.plugin_id);
-      if (!v || !p || !tokenOk(v.id, ctx.query.get('t'))) return page('Nicht verfügbar.', 404);
+      if (!v || !p || !tokenOk(v.id, ctx.query.get('t'))) return page('Not available.', 404);
       return frameFor(v, p, ctx.query.get('theme') === 'dark' ? 'dark' : 'light');
     });
 
@@ -575,7 +575,7 @@ export const pluginsModule: Module = {
         if (c) input.contact = { id: c.id ?? run.contact_id, name: c.name ?? [c.first_name, c.last_name].filter(Boolean).join(' '), email: c.email ?? '' };
         const r = await runLogic(app, { target: { plugin: a.plugin, manifest: a.manifest, code: a.version.server_js, steps: a.version.steps }, kind: 'action', id: action.id, input, user: u, locationId: run.location_id });
         if (!r.ok) throw new Error(`Plugin “${p.name}”: ${r.error}`);
-        return `Plugin „${p.name}“: Aktion „${action.label}“ ausgeführt${r.result ? ` – ${JSON.stringify(r.result).slice(0, 120)}` : ''}`;
+        return `Plugin “${p.name}”: action “${action.label}” completed${r.result ? ` – ${JSON.stringify(r.result).slice(0, 120)}` : ''}`;
       },
     };
     // The step has its own editor in the web app (werkstatt/WorkflowStep.tsx); the catalog only needs its description for the picker.
@@ -585,8 +585,8 @@ export const pluginsModule: Module = {
         label: "Run plugin action",
         category: 'apps',
         icon: 'puzzle',
-        summary: 'Führt eine Aktion eines Plugins aus der Werkstatt oder dem Marktplatz aus.',
-        doc: 'Nur Plugins, die im ganzen Sub-Account aktiv sind (nie ein privates). Die Aktion läuft mit den Rechten der Person, die das Plugin eingerichtet hat; Eingaben dürfen Platzhalter wie {{contact.first_name}} enthalten.',
+        summary: 'Runs an action from a plugin in the Workshop or Marketplace.',
+        doc: 'Only plugins enabled for the entire sub-account can run (not private plugins). The action uses the permissions of the person who set up the plugin. Inputs can contain placeholders such as {{contact.first_name}}.',
         fields: [],
         custom: true,
         keywords: 'plugin werkstatt marktplatz mini-app',
@@ -631,7 +631,7 @@ export const pluginsModule: Module = {
           db.run('UPDATE plugin_job_state SET last_run_at = ?, next_run_at = ? WHERE plugin_id = ? AND location_id = ? AND job_id = ?', at.toISOString(), nextRun(job, tz, at).toISOString(), a.plugin.id, locationId, job.id);
           const u = runAs(a, locationId);
           if (!u) {
-            recordEvent(app, a.plugin.id, locationId, 'error', `${job.id}: Der Nutzer, der das Plugin eingerichtet hat, ist nicht mehr verfügbar.`);
+            recordEvent(app, a.plugin.id, locationId, 'error', `${job.id}: The user who set up the plugin is no longer available.`);
             continue;
           }
           await runLogic(app, { target: { plugin: a.plugin, manifest: a.manifest, code: a.version.server_js, steps: a.version.steps }, kind: 'job', id: job.id, user: u, locationId });

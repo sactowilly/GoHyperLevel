@@ -95,17 +95,17 @@ interface Example {
   installed: string | null;
 }
 
-export const STATUS_LABEL: Record<string, string> = { active: 'aktiv', killed: 'automatisch abgeschaltet', in_core: NAMES.inCore, off: 'aus' };
-const SOURCE_LABEL: Record<string, string> = { ai: "AI", change: "Change", example: 'Beispiel', import: 'Import', manual: "by hand" };
+export const STATUS_LABEL: Record<string, string> = { active: 'Active', killed: 'Automatically disabled', in_core: NAMES.inCore, off: 'Off' };
+const SOURCE_LABEL: Record<string, string> = { ai: "AI", change: "Change", example: 'Example', import: 'Import', manual: "Manual" };
 
 export function entrySummary(e: Entries | null): string[] {
   if (!e) return [];
   const out: string[] = [];
-  if (e.page) out.push(`Seite „${e.page.title}“`);
+  if (e.page) out.push(`Page “${e.page.title}”`);
   for (const p of e.panels ?? []) out.push(`Panel „${p.title}“ (${p.on === 'contact' ? "Contact" : 'Deal'})`);
-  for (const w of e.widgets ?? []) out.push(`Widget „${w.title}“`);
-  for (const a of e.actions ?? []) out.push(`Automations-Schritt „${a.label}“`);
-  for (const j of e.jobs ?? []) out.push(`Job „${j.label}“`);
+  for (const w of e.widgets ?? []) out.push(`Widget “${w.title}”`);
+  for (const a of e.actions ?? []) out.push(`Automation step “${a.label}”`);
+  for (const j of e.jobs ?? []) out.push(`Job “${j.label}”`);
   return out;
 }
 
@@ -132,8 +132,8 @@ function PluginCard({ p }: { p: PluginBrief }) {
         <div className="wk-badges">
           <ScopeBadge scope={p.scope} />
           {p.status !== 'active' && <Badge tone={p.status === 'killed' ? 'red' : 'purple'}>{STATUS_LABEL[p.status] ?? p.status}</Badge>}
-          {p.active_here && !p.enabled_here && <Badge tone="gray">ausgeschaltet</Badge>}
-          {errors > 0 && <Badge tone="yellow">{errors} Fehler (7 Tage)</Badge>}
+          {p.active_here && !p.enabled_here && <Badge tone="gray">Disabled</Badge>}
+          {errors > 0 && <Badge tone="yellow">{errors} errors (7 days)</Badge>}
           {entrySummary(p.entries).slice(0, 2).map((s) => (
             <span key={s} className="muted small">
               {s}
@@ -156,7 +156,7 @@ export function PluginsTab({ me }: { me?: WerkstattMe }) {
   const others = plugins.filter((p) => !p.can_manage);
   const install = async (e: Example) => {
     setBusy(true);
-    const r = await act(() => api.post(`/api/plugins/examples/${e.key}/install`, { consent: e.scopes.map((s) => s.key) }), `„${e.name}“ ist eingerichtet`);
+    const r = await act(() => api.post(`/api/plugins/examples/${e.key}/install`, { consent: e.scopes.map((s) => s.key) }), `“${e.name}” is ready`);
     setBusy(false);
     if (r) {
       setExample(undefined);
@@ -169,7 +169,7 @@ export function PluginsTab({ me }: { me?: WerkstattMe }) {
     <>
       <div className="actions" style={{ justifyContent: 'flex-end', marginBottom: 10 }}>
         <button className="btn secondary" data-tour="wk-import" onClick={() => setImporting(true)}>
-          <Icon name="upload" size={14} /> Plugin importieren
+          <Icon name="upload" size={14} /> Import plugin
         </button>
       </div>
       {list.loading && !list.data ? (
@@ -183,11 +183,11 @@ export function PluginsTab({ me }: { me?: WerkstattMe }) {
               ))}
             </div>
           ) : (
-            <Empty tour="wk-plugins-empty">Du hast noch kein Plugin. Probiere unten ein Beispiel aus oder lass dir einen Wunsch bauen.</Empty>
+            <Empty tour="wk-plugins-empty">You don’t have a plugin yet. Try an example below or request one.</Empty>
           )}
           {others.length > 0 && (
             <>
-              <h3>Von anderen für diesen Sub-Account</h3>
+              <h3>Shared with this sub-account</h3>
               <div className="wk-list">
                 {others.map((p) => (
                   <PluginCard key={p.id} p={p} />
@@ -197,8 +197,8 @@ export function PluginsTab({ me }: { me?: WerkstattMe }) {
           )}
         </>
       )}
-      <h3>Beispiele zum Ausprobieren</h3>
-      <p className="muted small">Fertige Plugins – so sieht ein Ergebnis aus. Sie laufen zuerst nur für dich und lassen sich jederzeit entfernen.{me && !me.can_build ? ` (${me.reason})` : ''}</p>
+      <h3>Try an example</h3>
+      <p className="muted small">Ready-made plugins show what you can build. They are installed for you only and can be removed at any time.{me && !me.can_build ? ` (${me.reason})` : ''}</p>
       <div className="wk-examples" data-tour="wk-examples">
         {(examples.data ?? []).map((e) => (
           <div className="card wk-example" key={e.key}>
@@ -215,7 +215,7 @@ export function PluginsTab({ me }: { me?: WerkstattMe }) {
             <div className="actions" style={{ marginTop: 10 }}>
               {e.installed ? (
                 <Link to={`werkstatt/plugins/${e.installed}`} className="btn secondary small">
-                  Eingerichtet – ansehen
+                  Installed – view
                 </Link>
               ) : (
                 <button className="btn small" disabled={!me?.can_build} onClick={() => setExample(e)}>
@@ -226,7 +226,7 @@ export function PluginsTab({ me }: { me?: WerkstattMe }) {
           </div>
         ))}
       </div>
-      {example && <ConsentModal title={`„${example.name}“ einrichten`} intro={example.wish} scopes={example.scopes} confirm="Einrichten" busy={busy} onConfirm={() => install(example)} onClose={() => setExample(undefined)} />}
+      {example && <ConsentModal title={`Set up “${example.name}”`} intro={example.wish} scopes={example.scopes} confirm="Set up" busy={busy} onConfirm={() => install(example)} onClose={() => setExample(undefined)} />}
       {importing && <ImportModal onClose={() => setImporting(false)} onDone={(id) => (setImporting(false), void refreshPlugins(), navigate(`werkstatt/plugins/${id}`))} />}
     </>
   );
@@ -257,7 +257,7 @@ function ImportModal({ onClose, onDone }: { onClose: () => void; onDone: (id: st
   };
   const check = async () => {
     const bundle = parse();
-    if (!bundle) return void act(async () => Promise.reject(new Error('Das ist kein gültiges JSON.')));
+    if (!bundle) return void act(async () => Promise.reject(new Error('This is not valid JSON.')));
     setBusy(true);
     const r = await act(() => api.post<Preview>('/api/plugins/import/preview', { bundle }));
     setBusy(false);
@@ -268,13 +268,13 @@ function ImportModal({ onClose, onDone }: { onClose: () => void; onDone: (id: st
   const run = async () => {
     if (!pv) return;
     setBusy(true);
-    const r = await act(() => api.post<PluginBrief>('/api/plugins/import', { bundle: parse(), consent: pv.scopes.map((s) => s.key), accept_unverified: pv.signature.state === 'signed' ? undefined : unverified }), 'Plugin importiert');
+    const r = await act(() => api.post<PluginBrief>('/api/plugins/import', { bundle: parse(), consent: pv.scopes.map((s) => s.key), accept_unverified: pv.signature.state === 'signed' ? undefined : unverified }), 'Plugin imported');
     setBusy(false);
     if (r) onDone(r.id);
   };
   return (
     <Modal
-      title="Plugin importieren"
+      title="Import plugin"
       wide
       onClose={onClose}
       footer={
@@ -296,9 +296,9 @@ function ImportModal({ onClose, onDone }: { onClose: () => void; onDone: (id: st
     >
       {!pv ? (
         <>
-          <p className="muted small">Ein Plugin-Paket (.gohigh-plugin.json) von einer anderen Installation. Es wird vor dem Einrichten genauso geprüft wie ein selbst gebautes.</p>
+          <p className="muted small">A plugin package (.gohigh-plugin.json) from another installation. It is checked before setup just like a plugin you build yourself.</p>
           <input type="file" accept=".json,application/json" onChange={(e) => e.target.files?.[0]?.text().then(setText)} />
-          <Field label="oder hier einfügen">
+          <Field label="Or paste it here">
             <Textarea value={text} onChange={setText} rows={8} placeholder='{ "format": "gohigh-plugin", … }' />
           </Field>
         </>
@@ -310,11 +310,11 @@ function ImportModal({ onClose, onDone }: { onClose: () => void; onDone: (id: st
           <p className="muted">{pv.description}</p>
           <p className="muted small">{entrySummary(pv.entries).join(' · ')}</p>
           <SignatureNotice sig={pv.signature} proRequired={pv.pro_required} />
-          {pv.signature.state !== 'signed' && pv.signature.state !== 'invalid' && <Check checked={unverified} onChange={setUnverified} label="Ich weiß, dass dieses Paket ungeprüft ist, und installiere es auf eigene Verantwortung." />}
-          {!pv.intact && <div className="card notice-card">Die Prüfsumme des Pakets stimmt nicht – der Inhalt wurde seit dem Export verändert. Prüfe, woher es kommt.</div>}
-          <h4>Das Plugin darf</h4>
+          {pv.signature.state !== 'signed' && pv.signature.state !== 'invalid' && <Check checked={unverified} onChange={setUnverified} label="I understand that this package is unverified and am installing it at my own risk." />}
+          {!pv.intact && <div className="card notice-card">The package checksum does not match. Its contents have changed since export. Check where it came from.</div>}
+          <h4>Plugin permissions</h4>
           <ScopeList scopes={pv.scopes} />
-          <Check checked={ok} onChange={setOk} label="Ich habe die Berechtigungen gelesen und stimme zu." />
+          <Check checked={ok} onChange={setOk} label="I have read and agree to these permissions." />
         </>
       )}
     </Modal>
@@ -337,7 +337,7 @@ export function PluginDetail({ id }: { id: string }) {
   }, [id]);
   const p = r.data;
   if (r.loading && !p) return <Spinner />;
-  if (!p) return <Empty action={<Link to="werkstatt/plugins">Zu den Plugins</Link>}>{r.error || "Plugin not found."}</Empty>;
+  if (!p) return <Empty action={<Link to="werkstatt/plugins">Back to plugins</Link>}>{r.error || "Plugin not found."}</Empty>;
   const admin = !!me.data?.admin;
   const manage = p.can_manage;
   const done = async (fn: () => Promise<unknown>, ok: string) => {
@@ -348,7 +348,7 @@ export function PluginDetail({ id }: { id: string }) {
   };
   const mf = p.manifest;
   const current = new Set(mf?.scopes ?? []);
-  const activate = (v: VersionBrief, consent?: string[]) => done(() => api.post(`/api/plugins/${p.id}/versions/${v.id}/activate`, { consent: consent ?? v.scopes }), `Version ${v.version} ist aktiv`);
+  const activate = (v: VersionBrief, consent?: string[]) => done(() => api.post(`/api/plugins/${p.id}/versions/${v.id}/activate`, { consent: consent ?? v.scopes }), `Version ${v.version} is active`);
   const rollTo = (v: VersionBrief) => (v.scopes.some((s) => !current.has(s)) ? setRoll(v) : void activate(v));
   const exportIt = async () => {
     const text = await act(() => api.text('GET', `/api/plugins/${p.id}/export`));
@@ -358,7 +358,7 @@ export function PluginDetail({ id }: { id: string }) {
   return (
     <div className="wk-detail">
       <p>
-        <Link to="werkstatt/plugins">← Alle Plugins</Link>
+        <Link to="werkstatt/plugins">← All plugins</Link>
       </p>
       <PageHead title={p.name} sub={p.description}>
         {p.active_here && p.enabled_here && mf?.entries.page && (
@@ -373,25 +373,25 @@ export function PluginDetail({ id }: { id: string }) {
         )}
         {p.active_here && (
           <button className="btn secondary" onClick={() => done(() => api.post(`/api/plugins/${p.id}/toggle`, { enabled: !p.enabled_here }), p.enabled_here ? 'Ausgeschaltet' : 'Eingeschaltet')}>
-            <Icon name="power" size={14} /> {p.enabled_here ? "Turn off" : 'Einschalten'}
+            <Icon name="power" size={14} /> {p.enabled_here ? "Turn off" : 'Turn on'}
           </button>
         )}
       </PageHead>
       <div className="wk-badges" style={{ marginBottom: 12 }}>
         <ScopeBadge scope={p.scope} />
         <Badge tone={p.status === 'active' ? 'green' : p.status === 'killed' ? 'red' : 'purple'}>{STATUS_LABEL[p.status] ?? p.status}</Badge>
-        <span className="muted small">Version {p.version} · {p.origin === 'ai' ? 'von der KI gebaut' : p.origin === 'example' ? 'Beispiel' : p.origin === 'import' ? 'importiert' : "by hand"}</span>
-        {p.core_status && <Badge tone="purple">Kernfeature: {p.core_status === 'shipped' ? NAMES.inCore : 'vorgeschlagen'}</Badge>}
-        {p.owner && <span className="muted small">von {p.owner.user} ({p.owner.location})</span>}
+        <span className="muted small">Version {p.version} · {p.origin === 'ai' ? 'Built by AI' : p.origin === 'example' ? 'Example' : p.origin === 'import' ? 'Imported' : "Built manually"}</span>
+        {p.core_status && <Badge tone="purple">Core feature: {p.core_status === 'shipped' ? NAMES.inCore : 'Proposed'}</Badge>}
+        {p.owner && <span className="muted small">By {p.owner.user} ({p.owner.location})</span>}
       </div>
       {p.status === 'killed' && (
         <div className="card notice-card" data-tour="wk-killed">
-          <strong>Automatisch abgeschaltet.</strong> {p.killed_reason}
+          <strong>Automatically disabled.</strong> {p.killed_reason}
           {(admin || (manage && p.versions.filter((v) => v.status === 'checked').length > 1)) && (
             <p style={{ marginBottom: 0 }} className="actions">
               {manage && p.versions.filter((v) => v.status === 'checked').length > 1 && (
                 <button className="btn small" onClick={() => setModal('rollback')}>
-                  <Icon name="undo" size={14} /> Zurückrollen auf die Vorversion
+                  <Icon name="undo" size={14} /> Roll back to the previous version
                 </button>
               )}
               {admin && (
@@ -403,56 +403,56 @@ export function PluginDetail({ id }: { id: string }) {
           )}
         </div>
       )}
-      {p.status === 'in_core' && <div className="card notice-card">Diese Funktion ist {NAMES.inCore} (ab Version {p.core_version}). Das Plugin ist abgelöst.</div>}
+      {p.status === 'in_core' && <div className="card notice-card">This feature is now part of {NAMES.inCore} (starting in version {p.core_version}). This plugin has been superseded.</div>}
 
       <div className="grid2">
         <div className="card">
-          <h3>Berechtigungen</h3>
+          <h3>Permissions</h3>
           <ScopeList scopes={p.scopes} />
-          <h4>Wo es auftaucht</h4>
+          <h4>Where it appears</h4>
           <ul className="wk-entries">
             {entrySummary(p.manifest?.entries ?? p.entries).map((s) => (
               <li key={s}>{s}</li>
             ))}
-            {mf?.server && <li>Server-Logik: {mf.server.mode === 'script' ? 'Skript in der Sandbox' : 'deklarative Schritte'}</li>}
+            {mf?.server && <li>Server logic: {mf.server.mode === 'script' ? 'Sandbox script' : 'Declarative steps'}</li>}
           </ul>
         </div>
         <div className="card" data-tour="wk-rollout">
-          <h3>Verfügbar für</h3>
+          <h3>Available to</h3>
           <p>
             <ScopeBadge scope={p.scope} />
           </p>
-          <p className="muted small">Privat → Sub-Account → Agentur-weit → {NAMES.marktplatz}. Jede Stufe macht das Plugin für mehr Menschen verfügbar; es läuft immer mit den Rechten der jeweiligen Person.</p>
+          <p className="muted small">Private → Sub-account → Agency-wide → {NAMES.marktplatz}. Each level makes the plugin available to more people. It always runs with each person’s own permissions.</p>
           <div className="actions">
             {manage && p.scope === 'private' && p.status === 'active' && (
-              <button className="btn secondary small" onClick={() => confirmAsk(`„${p.name}“ für alle Personen dieses Sub-Accounts freigeben?`) && done(() => api.post(`/api/plugins/${p.id}/scope`, { scope: 'location' }), 'Für den Sub-Account freigegeben')}>
-                Für den Sub-Account freigeben
+              <button className="btn secondary small" onClick={() => confirmAsk(`Share “${p.name}” with everyone in this sub-account?`) && done(() => api.post(`/api/plugins/${p.id}/scope`, { scope: 'location' }), 'Shared with the sub-account')}>
+                Share with sub-account
               </button>
             )}
             {admin && p.scope === 'location' && p.status === 'active' && (
-              <button className="btn secondary small" onClick={() => confirmAsk(`„${p.name}“ in allen Sub-Accounts der Agentur verfügbar machen?`) && done(() => api.post(`/api/plugins/${p.id}/scope`, { scope: 'agency' }), 'Agentur-weit freigegeben')}>
-                Agentur-weit freigeben
+              <button className="btn secondary small" onClick={() => confirmAsk(`Make “${p.name}” available in every agency sub-account?`) && done(() => api.post(`/api/plugins/${p.id}/scope`, { scope: 'agency' }), 'Shared across the agency')}>
+                Share across agency
               </button>
             )}
             {manage && (p.scope === 'location' || (p.scope === 'agency' && admin)) && (
-              <button className="btn ghost small" onClick={() => done(() => api.post(`/api/plugins/${p.id}/scope`, { scope: 'private' }), 'Wieder privat')}>
-                Wieder privat
+              <button className="btn ghost small" onClick={() => done(() => api.post(`/api/plugins/${p.id}/scope`, { scope: 'private' }), 'Made private')}>
+                Make private
               </button>
             )}
             {admin && p.scope !== 'marketplace' && p.status === 'active' && (
               <button className="btn small" data-tour="wk-publish" onClick={() => setModal('publish')}>
-                <Icon name="store" size={14} /> Im {NAMES.marktplatz} veröffentlichen
+                <Icon name="store" size={14} /> Publish to {NAMES.marktplatz}
                 {me.data && !me.data.license.pro && <ProMark />}
               </button>
             )}
             {p.scope === 'marketplace' && (
               <Link to={`marktplatz/${p.id}`} className="btn secondary small">
-                Im {NAMES.marktplatz} ansehen
+                View in {NAMES.marktplatz}
               </Link>
             )}
             {admin && p.status !== 'in_core' && (
               <button className="btn secondary small" data-tour="wk-core" onClick={() => setModal('core')}>
-                <Icon name="rocket" size={14} /> Als Kernfeature vorschlagen
+                <Icon name="rocket" size={14} /> Propose as a core feature
               </button>
             )}
           </div>
@@ -470,22 +470,22 @@ export function PluginDetail({ id }: { id: string }) {
 
       {manage && h && (
         <div className="card" data-tour="wk-health">
-          <h3>Gesundheit</h3>
+          <h3>Health</h3>
           <SortableGrid id="werkstatt.health" className="stats">
             <Stat label="Installationen" value={h.installs} />
-            <Stat label="Nutzung (30 Tage)" value={h.usage_30d} sub={`${h.usage_7d} in 7 Tagen`} />
-            <Stat label="Fehler (7 Tage)" value={h.errors_7d} sub={`${h.errors_24h} in 24 Std.`} />
-            <Stat label="Votes" value={h.votes} sub={h.rating !== null ? `Bewertung ${h.rating}/5 (${h.reviews})` : 'noch keine Bewertung'} />
-            <Stat label="Antwortzeit (24 Std.)" value={h.avg_ms_24h ? `${h.avg_ms_24h} ms` : '–'} sub={h.error_rate_24h ? `${Math.round(h.error_rate_24h * 100)} % Fehler` : 'keine Fehler'} />
+            <Stat label="Usage (30 days)" value={h.usage_30d} sub={`${h.usage_7d} in 7 days`} />
+            <Stat label="Errors (7 days)" value={h.errors_7d} sub={`${h.errors_24h} in 24 hours`} />
+            <Stat label="Votes" value={h.votes} sub={h.rating !== null ? `Rating ${h.rating}/5 (${h.reviews})` : 'No ratings yet'} />
+            <Stat label="Response time (24 hours)" value={h.avg_ms_24h ? `${h.avg_ms_24h} ms` : '–'} sub={h.error_rate_24h ? `${Math.round(h.error_rate_24h * 100)}% errors` : 'No errors'} />
           </SortableGrid>
           {h.last_error && (
             <p className="muted small">
-              Letzter Fehler {ago(h.last_error_at)}: {h.last_error}
+              Last error {ago(h.last_error_at)}: {h.last_error}
             </p>
           )}
           {p.runs && p.runs.length > 0 && (
             <details>
-              <summary>Letzte Läufe</summary>
+              <summary>Recent runs</summary>
               <div className="table-wrap">
                 <table>
                   <tbody>
@@ -508,12 +508,12 @@ export function PluginDetail({ id }: { id: string }) {
           <p style={{ marginBottom: 0 }} className="actions">
             {manage && p.versions.filter((v) => v.status === 'checked').length > 1 && (
               <button className="btn secondary small" data-tour="wk-rollback" onClick={() => setModal('rollback')}>
-                <Icon name="undo" size={14} /> Zurückrollen auf die Vorversion
+                <Icon name="undo" size={14} /> Roll back to the previous version
               </button>
             )}
             {admin && p.status === 'active' && (
               <button className="btn danger small" onClick={() => setModal('kill')}>
-                Notausschalter: sofort abschalten
+                Emergency stop: disable now
               </button>
             )}
           </p>
@@ -528,9 +528,9 @@ export function PluginDetail({ id }: { id: string }) {
               <thead>
                 <tr>
                   <th>Version</th>
-                  <th>Änderung und Siegel</th>
+                  <th>Changes and signature</th>
                   <th>From</th>
-                  <th>Stand</th>
+                  <th>Date</th>
                   <th />
                 </tr>
               </thead>
@@ -543,7 +543,7 @@ export function PluginDetail({ id }: { id: string }) {
                     <td>
                       {v.changelog || '–'}
                       <DiffList d={v.diff} />
-                      {v.status !== 'checked' && v.issues.length > 0 && <div className="muted small">Prüfung fehlgeschlagen: {v.issues[0]}</div>}
+                      {v.status !== 'checked' && v.issues.length > 0 && <div className="muted small">Validation failed: {v.issues[0]}</div>}
                       <VersionBadges b={v.badges} />
                     </td>
                     <td>{SOURCE_LABEL[v.source] ?? v.source}</td>
@@ -551,7 +551,7 @@ export function PluginDetail({ id }: { id: string }) {
                     <td>
                       {!v.active && v.status === 'checked' && p.status === 'active' && (
                         <button className="btn secondary small" onClick={() => rollTo(v)}>
-                          Zu dieser Version
+                          Use this version
                         </button>
                       )}
                       {v.status !== 'checked' && <Badge tone="red">failed</Badge>}
@@ -570,7 +570,7 @@ export function PluginDetail({ id }: { id: string }) {
           <ul className="wk-entries">
             {p.installs.map((i) => (
               <li key={i.id}>
-                {i.location} · {i.private ? 'nur für die Autorin bzw. den Autor' : "whole sub-account"} {!i.enabled && <Badge tone="gray">off</Badge>}
+                {i.location} · {i.private ? 'Only the author' : "Entire sub-account"} {!i.enabled && <Badge tone="gray">Off</Badge>}
               </li>
             ))}
           </ul>
@@ -579,21 +579,21 @@ export function PluginDetail({ id }: { id: string }) {
 
       <div className="actions" style={{ marginTop: 16 }}>
         <button className="btn secondary small" onClick={exportIt}>
-          <Icon name="download" size={14} /> Exportieren (JSON)
+          <Icon name="download" size={14} /> Export (JSON)
         </button>
         {p.active_here && (
           <button className="btn secondary small" onClick={() => setModal('uninstall')}>
-            Deinstallieren
+            Uninstall
           </button>
         )}
         {manage && (
-          <button className="btn danger small" onClick={() => confirmAsk(`„${p.name}“ mit allen Versionen endgültig löschen?`) && act(() => api.del(`/api/plugins/${p.id}`), "Deleted").then((x) => x && (void refreshPlugins(), navigate('werkstatt/plugins')))}>
+            <button className="btn danger small" onClick={() => confirmAsk(`Permanently delete “${p.name}” and all its versions?`) && act(() => api.del(`/api/plugins/${p.id}`), "Deleted").then((x) => x && (void refreshPlugins(), navigate('werkstatt/plugins')))}>
             Delete
           </button>
         )}
         {p.wish && (
           <Link to={`wishes/${p.wish.id}`} className="btn ghost small">
-            Wunsch: {p.wish.title}
+            Request: {p.wish.title}
           </Link>
         )}
       </div>
@@ -606,10 +606,10 @@ export function PluginDetail({ id }: { id: string }) {
       {modal === 'core' && <CoreProposalModal plugin={{ id: p.id, name: p.name }} onClose={() => setModal(null)} onDone={() => (setModal(null), navigate('werkstatt/core'))} />}
       {roll && (
         <ConsentModal
-          title={`Zu Version ${roll.version} wechseln`}
-          intro="Diese Version fragt zusätzliche Berechtigungen an."
+          title={`Switch to version ${roll.version}`}
+          intro="This version requests additional permissions."
           scopes={scopeInfos(roll.scopes)}
-          confirm="Version aktivieren"
+          confirm="Activate version"
           onConfirm={() => (void activate(roll), setRoll(undefined))}
           onClose={() => setRoll(undefined)}
         />
@@ -638,18 +638,18 @@ function ChangeModal({ p, onClose }: { p: PluginFull; onClose: () => void }) {
             Cancel
           </button>
           <button className="btn" disabled={busy || text.trim().length < 5} onClick={go}>
-            <Icon name="hammer" size={14} /> Neue Version bauen
+            <Icon name="hammer" size={14} /> Build new version
           </button>
         </>
       }
     >
-      <p className="muted small">Beschreibe, was anders sein soll. Es entsteht eine neue Version; die bisherige bleibt in der Versionsliste und lässt sich jederzeit wieder aktivieren.</p>
+      <p className="muted small">Describe what should change. This creates a new version; the current one stays in the version list and can be reactivated at any time.</p>
       <Field label="What should change?">
-        <Textarea value={text} onChange={setText} rows={5} placeholder="z. B. Zeige die Geburtstage der nächsten 30 Tage statt 14." />
+        <Textarea value={text} onChange={setText} rows={5} placeholder="For example: Show birthdays for the next 30 days instead of 14." />
       </Field>
       {est.data && (
         <p className="muted small">
-          Geschätzte KI-Kosten: etwa {usd(est.data.typical_usd)}, höchstens {usd(est.data.max_usd)}. Fragt die neue Version zusätzliche Berechtigungen an, wirst du vor dem Aktivieren gefragt.
+          Estimated AI cost: about {usd(est.data.typical_usd)}, up to {usd(est.data.max_usd)}. If the new version requests additional permissions, you’ll be asked before activating it.
         </p>
       )}
     </Modal>
@@ -664,13 +664,13 @@ function UninstallModal({ p, onClose, onDone }: { p: PluginFull; onClose: () => 
     const r = await act(() => api.post<{ removed: number; failed: number }>(`/api/plugins/${p.id}/uninstall`, { cleanup }));
     setBusy(false);
     if (r) {
-      toast(cleanup ? `Deinstalliert, ${r.removed} Einträge entfernt${r.failed ? `, ${r.failed} nicht` : ''}` : 'Deinstalliert');
+      toast(cleanup ? `Uninstalled; removed ${r.removed} records${r.failed ? `, ${r.failed} could not be removed` : ''}` : 'Uninstalled');
       onDone();
     }
   };
   return (
     <Modal
-      title={`„${p.name}“ deinstallieren`}
+      title={`Uninstall “${p.name}”`}
       onClose={onClose}
       footer={
         <>
@@ -678,13 +678,13 @@ function UninstallModal({ p, onClose, onDone }: { p: PluginFull; onClose: () => 
             Cancel
           </button>
           <button className="btn danger" disabled={busy} onClick={go}>
-            Deinstallieren
+            Uninstall
           </button>
         </>
       }
     >
-      <p>Das Plugin verschwindet aus diesem Sub-Account. Der Code bleibt in der {NAMES.werkstatt}, falls du es wieder brauchst.</p>
-      <Check checked={cleanup} onChange={setCleanup} label={`Auch aufräumen: vom Plugin angelegte Datensätze (${p.created_count ?? 0}) und gespeicherte Plugin-Daten entfernen`} />
+      <p>This removes the plugin from this sub-account. Its code remains in {NAMES.werkstatt} if you need it again.</p>
+      <Check checked={cleanup} onChange={setCleanup} label={`Also remove records created by the plugin (${p.created_count ?? 0}) and its stored data`} />
     </Modal>
   );
 }
@@ -693,21 +693,21 @@ function KillModal({ p, onClose, onDone }: { p: PluginFull; onClose: () => void;
   const [reason, setReason] = useState('');
   return (
     <Modal
-      title="Plugin abschalten"
+      title="Disable plugin"
       onClose={onClose}
       footer={
         <>
           <button className="btn secondary" onClick={onClose}>
             Cancel
           </button>
-          <button className="btn danger" onClick={async () => (await act(() => api.post(`/api/plugins/${p.id}/kill`, { reason }), 'Abgeschaltet')) && onDone()}>
-            Sofort abschalten
+          <button className="btn danger" onClick={async () => (await act(() => api.post(`/api/plugins/${p.id}/kill`, { reason }), 'Disabled')) && onDone()}>
+            Disable now
           </button>
         </>
       }
     >
-      <p>„{p.name}“ wird in allen Sub-Accounts angehalten (Seiten, Panels, Widgets, Jobs, Automations-Schritte). Du kannst es später wieder einschalten.</p>
-      <Field label="Grund (sehen die Betroffenen)">
+      <p>“{p.name}” will be stopped in every sub-account (pages, panels, widgets, jobs, and automation steps). You can turn it back on later.</p>
+      <Field label="Reason (visible to affected users)">
         <Textarea value={reason} onChange={setReason} rows={2} />
       </Field>
     </Modal>
@@ -726,13 +726,13 @@ function RollbackModal({ p, onClose, onDone }: { p: PluginFull; onClose: () => v
     const r = await act(() => api.post<{ from: string; to: string; unpublished: boolean; revived: boolean }>(`/api/plugins/${p.id}/rollback`, {}));
     setBusy(false);
     if (r) {
-      toast(`Zurückgerollt: Version ${r.to} läuft wieder${r.revived ? ' (wieder eingeschaltet)' : ''}${r.unpublished ? `; aus dem ${NAMES.marktplatz} genommen (die ältere Version war dort nie geprüft)` : ''}`);
+      toast(`Rolled back: version ${r.to} is active again${r.revived ? ' (plugin re-enabled)' : ''}${r.unpublished ? `; removed from ${NAMES.marktplatz} (the older version was never reviewed there)` : ''}`);
       onDone();
     }
   };
   return (
     <Modal
-      title={`„${p.name}“ zurückrollen`}
+      title={`Roll back “${p.name}”`}
       onClose={onClose}
       footer={
         <>
@@ -740,7 +740,7 @@ function RollbackModal({ p, onClose, onDone }: { p: PluginFull; onClose: () => v
             Cancel
           </button>
           <button className="btn" data-tour="wk-rollback-ok" disabled={busy || !target} onClick={go}>
-            <Icon name="undo" size={14} /> Zurückrollen
+            <Icon name="undo" size={14} /> Roll back
           </button>
         </>
       }
@@ -748,10 +748,10 @@ function RollbackModal({ p, onClose, onDone }: { p: PluginFull; onClose: () => v
       {target ? (
         <>
           <p>
-            Version <strong>{p.version}</strong> wird durch die Vorversion <strong>{target.version}</strong> ersetzt – für dich, für alle, die das Plugin installiert haben, und im {NAMES.marktplatz}. Ein abgeschaltetes Plugin läuft danach wieder.
+            Version <strong>{p.version}</strong> will be replaced by the previous version <strong>{target.version}</strong> for you, everyone who installed the plugin, and in {NAMES.marktplatz}. A disabled plugin will be re-enabled.
           </p>
           <VersionBadges b={target.badges} />
-          <p className="muted small">Die jetzige Version bleibt in der Versionsliste und lässt sich jederzeit wieder aktivieren. Berechtigungen, die du schon bestätigt hast, werden nicht erneut abgefragt.</p>
+          <p className="muted small">The current version stays in the version list and can be reactivated at any time. You won’t be asked again for permissions you already approved.</p>
         </>
       ) : (
         <p>There is no older checked version to roll back to.</p>
