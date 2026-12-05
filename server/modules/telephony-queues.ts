@@ -106,7 +106,7 @@ export const telephonyQueuesModule: Module = {
 
     app.services.audioUsage ??= [];
     app.services.audioUsage.push((locationId: string, audioId: string): string | undefined => {
-      for (const r of db.all<{ name: string; data: string }>('SELECT name, data FROM call_groups WHERE location_id = ?', locationId)) if (r.data.includes(`"${audioId}"`)) return `Ruf-Gruppe „${r.name}“`;
+      for (const r of db.all<{ name: string; data: string }>('SELECT name, data FROM call_groups WHERE location_id = ?', locationId)) if (r.data.includes(`"${audioId}"`)) return `Ring group “${r.name}”`;
       return undefined;
     });
 

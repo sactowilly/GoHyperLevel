@@ -106,9 +106,9 @@ export const telephonyCallsModule: Module = {
       let contactNote: string | null = null;
       if (call.contact_id && getContact(app, ctx.locationId, call.contact_id)) {
         contactNote = id();
-        const when = at !== null ? ` (nach ${Math.floor(at / 60)}:${String(at % 60).padStart(2, '0')})` : '';
-        db.insert('notes', { id: contactNote, location_id: ctx.locationId, contact_id: call.contact_id, body: `Anrufnotiz${when}: ${body}`, user_id: ctx.user?.id ?? null, created_at: now() });
-        logActivity(app, ctx.locationId, call.contact_id, 'call.note', `Notiz zum Anruf: ${body.slice(0, 140)}`, { callId: call.id });
+        const when = at !== null ? ` (at ${Math.floor(at / 60)}:${String(at % 60).padStart(2, '0')})` : '';
+        db.insert('notes', { id: contactNote, location_id: ctx.locationId, contact_id: call.contact_id, body: `Call note${when}: ${body}`, user_id: ctx.user?.id ?? null, created_at: now() });
+        logActivity(app, ctx.locationId, call.contact_id, 'call.note', `Call note: ${body.slice(0, 140)}`, { callId: call.id });
       }
       db.insert('call_notes', { id: nid, location_id: ctx.locationId, call_id: call.id, contact_id: call.contact_id ?? null, user_id: ctx.user?.id ?? null, note_id: contactNote, body, at_second: at, created_at: now() });
       return noteOut(db.get('SELECT * FROM call_notes WHERE id = ?', nid));
@@ -207,9 +207,9 @@ export const telephonyCallsModule: Module = {
         }
       } else {
         const contact = call.contact_id ? getContact(app, ctx.locationId, call.contact_id) : undefined;
-        const who = contact && (contact.first_name || contact.last_name) ? contactName(contact) : (call.direction === 'in' ? call.from_number : call.to_number) || 'einer unbekannten Nummer';
+        const who = contact && (contact.first_name || contact.last_name) ? contactName(contact) : (call.direction === 'in' ? call.from_number : call.to_number) || 'an unknown number';
         const screening = twiml(
-          `<Gather${attrs({ input: 'dtmf', numDigits: 1, timeout: 10, action: q('accept'), method: 'POST' })}>${say(`Übergabe eines Anrufs ${call.direction === 'in' ? 'von' : 'an'} ${who}.${note ? ` ${note}.` : ''} Drücken Sie die 1, um das Gespräch anzunehmen.`)}</Gather>${say('Es wurde keine Taste gedrückt. Auf Wiederhören.')}<Hangup/>`,
+          `<Gather${attrs({ input: 'dtmf', numDigits: 1, timeout: 10, action: q('accept'), method: 'POST' })}>${say(`Call transfer ${call.direction === 'in' ? 'from' : 'to'} ${who}.${note ? ` ${note}.` : ''} Press 1 to accept the call.`)}</Gather>${say('No key was pressed. Goodbye.')}<Hangup/>`,
         );
         db.insert('call_transfers', t);
         try {
@@ -227,7 +227,7 @@ export const telephonyCallsModule: Module = {
           throw e;
         }
       }
-      if (call.contact_id) logActivity(app, ctx.locationId, call.contact_id, 'call.transfer', `Anruf ${mode === 'cold' ? 'weitergeleitet' : 'mit Ansage übergeben'} an ${label}${note ? ` – ${note}` : ''}`);
+      if (call.contact_id) logActivity(app, ctx.locationId, call.contact_id, 'call.transfer', `Call ${mode === 'cold' ? 'forwarded' : 'transferred with an introduction'} to ${label}${note ? ` – ${note}` : ''}`);
       app.events.emit(ctx.locationId, 'call.transferred', { contactId: call.contact_id ?? undefined, callId: call.id, mode, to: label, by: ctx.user?.id ?? null });
       return transferOut(transferRow(ctx.locationId, t.id)!);
     });
@@ -240,9 +240,9 @@ export const telephonyCallsModule: Module = {
       if (!t) return { id: null };
       // A ring that nobody answered within a minute is over (the colleague's phone stopped ringing).
       if (t.status === 'ringing' && Date.now() - Date.parse(t.created_at) > RING_MS) {
-        setStatus(t, 'failed', 'Niemand hat abgenommen');
+        setStatus(t, 'failed', 'No one answered');
         t.status = 'failed';
-        t.error = 'Niemand hat abgenommen';
+        t.error = 'No one answered';
       }
       return transferOut(t);
     });
@@ -289,8 +289,8 @@ export const telephonyCallsModule: Module = {
           return hangup();
         }
         if (call.ended_at || !pc?.hold) {
-          setStatus(t, 'failed', 'Der Anruf wird nicht mehr gehalten');
-          return hangup('Der Anruf wird nicht mehr gehalten. Auf Wiederhören.');
+          setStatus(t, 'failed', 'The call is no longer on hold');
+          return hangup('The call is no longer on hold. Goodbye.');
         }
         setStatus(t, 'accepted');
         // The caller leaves "hold": the colleague owns the call, and when the room ends the call ends.
@@ -302,7 +302,7 @@ export const telephonyCallsModule: Module = {
       if (step === 'status') {
         const st = String(p.CallStatus ?? '');
         if (t.status === 'ringing') {
-          if (['busy', 'no-answer', 'failed', 'canceled'].includes(st)) setStatus(t, 'failed', st === 'busy' ? "Busy" : st === 'no-answer' ? 'Niemand hat abgenommen' : 'Anruf nicht möglich');
+          if (['busy', 'no-answer', 'failed', 'canceled'].includes(st)) setStatus(t, 'failed', st === 'busy' ? 'Busy' : st === 'no-answer' ? 'No one answered' : 'Call failed');
           else if (st === 'completed') setStatus(t, 'declined');
         } else if (t.status === 'accepted' && st === 'completed') setStatus(t, 'done');
         return twiml('');
@@ -317,11 +317,11 @@ export const telephonyCallsModule: Module = {
         finalizeCall(app, getCall(call.id), 'completed', { duration: secondsSince(getCall(call.id).answered_at) });
         return hangup();
       }
-      setStatus(t, 'failed', st === 'busy' ? "Busy" : 'Niemand hat abgenommen');
+      setStatus(t, 'failed', st === 'busy' ? 'Busy' : 'No one answered');
       // An inbound caller gets the usual voicemail; whom we called ourselves just hears that nobody is there.
       if (call.direction === 'in') return kit().unanswered(loc, cfg, call);
       finalizeCall(app, call, call.answered ? 'completed' : 'no-answer', { duration: call.answered ? secondsSince(call.answered_at) : 0 });
-      return hangup('Leider ist gerade niemand erreichbar. Auf Wiederhören.');
+      return hangup('No one is available right now. Goodbye.');
     });
 
     // --- recordings: retention ------------------------------------------------------------------------------------------------

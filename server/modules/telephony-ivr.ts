@@ -100,7 +100,7 @@ export const telephonyIvrModule: Module = {
     // Files that a menu uses cannot be deleted from under it; neither can the schedules, ring groups and numbers.
     app.services.audioUsage ??= [];
     app.services.audioUsage.push((locationId: string, audioId: string): string | undefined => {
-      for (const r of db.all<{ name: string; flow: string }>('SELECT name, flow FROM ivr_flows WHERE location_id = ?', locationId)) if (r.flow.includes(`"${audioId}"`)) return `Telefonmenü „${r.name}“`;
+      for (const r of db.all<{ name: string; flow: string }>('SELECT name, flow FROM ivr_flows WHERE location_id = ?', locationId)) if (r.flow.includes(`"${audioId}"`)) return `Phone menu “${r.name}”`;
       return undefined;
     });
 
@@ -318,7 +318,7 @@ export const telephonyIvrModule: Module = {
         return twiml(exec(run, d.node));
       }
       if (d.kind === 'repeat') return menuXml(run, m, d.attempt, d.reason === 'invalid' ? say('That entry was not recognized.') : '');
-      note(run, m, d.reason === 'invalid' ? 'falsche Eingabe' : 'keine Eingabe');
+      note(run, m, d.reason === 'invalid' ? 'Invalid input' : 'No input');
       return d.node ? twiml(exec(run, d.node)) : kit().unanswered(loc, cfg, call);
     });
 
@@ -346,7 +346,7 @@ export const telephonyIvrModule: Module = {
         id: id(),
         location_id: e.locationId,
         contact_id: call.contact_id ?? null,
-        title: `Rückruf (Voicemail ${node.box}): ${who}`.slice(0, 200),
+        title: `Callback (voicemail ${node.box}): ${who}`.slice(0, 200),
         description: `Phone menu voicemail, branch “${node.box}”.\n${call.route_path ? `Route: ${call.route_path}\n` : ''}${call.transcription || ''}`.slice(0, 4000),
         due_at: now(),
         assigned_to: node.assign_user,

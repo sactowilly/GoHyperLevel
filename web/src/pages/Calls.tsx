@@ -23,15 +23,15 @@ const { CallScripts } = lazyPages(() => import('./CallScripts'), 'CallScripts');
 type Tone = 'gray' | 'green' | 'red' | 'blue' | 'yellow';
 export const CALL_STATUS: Record<string, [string, Tone]> = {
   initiated: ["connecting", 'blue'],
-  ringing: ['klingelt', 'blue'],
-  'in-progress': ['läuft', 'blue'],
-  completed: ['angenommen', 'green'],
-  missed: ['verpasst', 'red'],
+  ringing: ['Ringing', 'blue'],
+  'in-progress': ['In progress', 'blue'],
+  completed: ['Answered', 'green'],
+  missed: ['Missed', 'red'],
   voicemail: ['Voicemail', 'yellow'],
-  busy: ['besetzt', 'gray'],
+  busy: ['Busy', 'gray'],
   'no-answer': ["no answer", 'gray'],
-  failed: ['fehlgeschlagen', 'red'],
-  canceled: ['abgebrochen', 'gray'],
+  failed: ['Failed', 'red'],
+  canceled: ['Canceled', 'gray'],
 };
 
 export const mmss = (sec: number) => {
@@ -66,7 +66,7 @@ export const resetCallStatus = () => statusCache.clear();
  * Call button: with the browser phone on, the call runs in the browser; otherwise click-to-call
  * (your phone rings first, then Twilio connects the contact). Hidden until telephony is set up.
  */
-export function CallButton({ contactId, phone, label = 'Anrufen', onStarted }: { contactId: string; phone?: string; label?: string; onStarted?: () => void }) {
+export function CallButton({ contactId, phone, label = 'Call', onStarted }: { contactId: string; phone?: string; label?: string; onStarted?: () => void }) {
   const st = useCallStatus();
   const browser = usePhone().status === 'ready';
   const [busy, setBusy] = useState(false);
@@ -75,19 +75,19 @@ export function CallButton({ contactId, phone, label = 'Anrufen', onStarted }: {
     <button
       className="btn small secondary"
       disabled={busy}
-      title={browser ? `${phone} im Browser anrufen` : `Erst klingelt dein Telefon, dann wird ${phone} verbunden`}
+      title={browser ? `Call ${phone} in the browser` : `Your phone rings first, then connects to ${phone}`}
       onClick={async () => {
         if (browser && (await phoneDial(phone, { contactId }))) return onStarted?.();
         setBusy(true);
         const r = await act(() => api.post('/api/calls', { contact_id: contactId }));
         setBusy(false);
         if (r) {
-          toast('Dein Telefon klingelt gleich – nimm ab, dann wird verbunden.');
+          toast('Your phone will ring shortly. Answer to connect the call.');
           onStarted?.();
         }
       }}
     >
-      <Icon name="phone" size={14} /> {busy ? 'Wählt…' : label}
+      <Icon name="phone" size={14} /> {busy ? 'Dialing…' : label}
     </button>
   );
 }
@@ -122,14 +122,14 @@ const TABS: [string, string][] = [
   ['out', "Outgoing"],
 ];
 
-/** Pages behind "Anrufe": the log, the telephone menu builder, numbers (buy, route, track), the power dialer and the conversation analysis. */
+/** Pages behind "Calls": the log, phone menu builder, numbers (buy, route, track), power dialer, and call analysis. */
 const TOP: [string, string, boolean][] = [
-  ['log', 'Anrufliste', false],
+  ['log', 'Call log', false],
   ['dialer', 'Power-Dialer', false],
-  ['intel', 'Gespräche', false],
-  ['scripts', 'Leitfäden', true],
-  ['ivr', 'Telefonmenü', true],
-  ['numbers', 'Nummern', true],
+  ['intel', 'Call analysis', false],
+  ['scripts', 'Scripts', true],
+  ['ivr', 'Phone menu', true],
+  ['numbers', 'Numbers', true],
 ];
 
 export function Calls({ tab, item }: { tab?: string; item?: string }) {
@@ -139,7 +139,7 @@ export function Calls({ tab, item }: { tab?: string; item?: string }) {
   const cur = tops.some(([k]) => k === tab) ? tab! : 'log';
   return (
     <>
-      <PageHead title="Calls" sub="Ein- und ausgehende Anrufe über Twilio – verpasste Anrufe, Telefonmenüs, Nummern, Power-Dialer und Gesprächsauswertung">
+      <PageHead title="Calls" sub="Inbound and outbound calls with Twilio: missed calls, phone menus, numbers, power dialer, and call analysis">
         <PhoneDialButton />
         {canSettings && (
           <Link to="settings/telephony" className="btn secondary">
@@ -178,23 +178,23 @@ function CallLog() {
       {status.data && !status.data.ready && (
         <div className="card call-setup" data-tour="calls-setup">
           <strong>
-            <Icon name="phone" /> Telefonie ist noch nicht eingerichtet.
+            <Icon name="phone" /> Telephony is not set up yet.
           </strong>{' '}
-          Es fehlt: {status.data.missing.join(', ')}. {canSettings ? <Link to="settings/telephony">Jetzt einrichten</Link> : 'Bitte die Agentur fragen.'}
+          Missing: {status.data.missing.join(', ')}. {canSettings ? <Link to="settings/telephony">Set it up</Link> : 'Ask your agency administrator.'}
         </div>
       )}
       {st && (
         <SortableGrid id="calls-stats" className="stats" data-tour="calls-stats">
-          <Stat label={`Anrufe (${st.days} Tage)`} value={st.total} sub={`${st.inbound} eingehend · ${st.outbound} ausgehend`} />
-          <Stat label="Missed" value={st.missed + st.voicemail} sub={`davon ${st.voicemail} mit Voicemail`} />
-          <Stat label="Angenommen" value={st.answered} sub={st.total ? `${Math.round((st.answered / st.total) * 100)} % aller Anrufe` : '–'} />
-          <Stat label="Gesprächszeit" value={`${Math.floor(st.talk_seconds / 3600)}:${String(Math.floor((st.talk_seconds % 3600) / 60)).padStart(2, '0')} h`} />
+          <Stat label={`Calls (${st.days} days)`} value={st.total} sub={`${st.inbound} inbound · ${st.outbound} outbound`} />
+          <Stat label="Missed" value={st.missed + st.voicemail} sub={`${st.voicemail} with voicemail`} />
+          <Stat label="Answered" value={st.answered} sub={st.total ? `${Math.round((st.answered / st.total) * 100)}% of calls` : '–'} />
+          <Stat label="Talk time" value={`${Math.floor(st.talk_seconds / 3600)}:${String(Math.floor((st.talk_seconds % 3600) / 60)).padStart(2, '0')} h`} />
         </SortableGrid>
       )}
       <div className="row" style={{ alignItems: 'center', marginBottom: 10 }}>
         <Tabs tabs={TABS} value={tab} onChange={setTab} />
         <div style={{ width: 260, marginLeft: 'auto' }} data-tour="calls-search">
-          <Input value={q} onChange={setQ} placeholder="Nummer, Name, Transkription…" />
+          <Input value={q} onChange={setQ} placeholder="Number, name, transcript…" />
         </div>
       </div>
       {!list.data ? (
@@ -209,7 +209,7 @@ function CallLog() {
                 <th>Status</th>
                 <th>Duration</th>
                 <th>When</th>
-                <th>Voicemail / Aufnahme</th>
+                <th>Voicemail / recording</th>
                 <th></th>
               </tr>
             </thead>
@@ -219,12 +219,12 @@ function CallLog() {
                 const number = c.direction === 'in' ? c.from_number : c.to_number;
                 return (
                   <tr key={c.id} className={c.missed ? 'missed' : ''}>
-                    <td title={c.direction === 'in' ? 'eingehend' : 'ausgehend'}>
+                    <td title={c.direction === 'in' ? 'Inbound' : 'Outbound'}>
                       <Icon name={callIcon(c)} />
                     </td>
                     <td>
                       {c.contact_id ? <Link to={`contacts/${c.contact_id}`}>{c.contact_name || name(c)}</Link> : <span className="muted">Unknown</span>}
-                      <div className="muted small">{number || 'Nummer unterdrückt'}</div>
+                      <div className="muted small">{number || 'Number withheld'}</div>
                       <CallMeta c={c} />
                     </td>
                     <td>
@@ -235,7 +235,7 @@ function CallLog() {
                           <Badge tone="purple">AI</Badge>
                         </>
                       )}
-                      {c.missed && c.reason === 'closed' && <div className="muted small">außerhalb der Zeiten</div>}
+                      {c.missed && c.reason === 'closed' && <div className="muted small">Outside business hours</div>}
                       {c.error && <div className="muted small">{c.error}</div>}
                     </td>
                     <td>{c.answered ? mmss(c.duration) : c.status === 'voicemail' ? mmss(c.recording_duration) : '–'}</td>
@@ -253,9 +253,9 @@ function CallLog() {
                         {c.has_recording && (
                           <button
                             className="icon-btn"
-                            title="Aufnahme löschen (auch bei Twilio)"
-                            aria-label="Aufnahme löschen"
-                            onClick={async () => confirmAsk('Aufnahme endgültig löschen – auch bei Twilio?') && (await act(() => api.del(`/api/calls/${c.id}/recording`), 'Aufnahme gelöscht')) && list.reload()}
+                            title="Delete recording (including from Twilio)"
+                            aria-label="Delete recording"
+                            onClick={async () => confirmAsk('Delete this recording permanently, including from Twilio?') && (await act(() => api.del(`/api/calls/${c.id}/recording`), 'Recording deleted')) && list.reload()}
                           >
                             <Icon name="trash" size={14} />
                           </button>
@@ -269,7 +269,7 @@ function CallLog() {
           </table>
         </div>
       ) : (
-        <Empty>{tab === 'all' && !q ? 'Noch keine Anrufe. Anrufe auf deine Twilio-Nummer und Klicks auf „Anrufen“ beim Kontakt landen hier.' : 'Keine Anrufe in dieser Ansicht.'}</Empty>
+        <Empty>{tab === 'all' && !q ? 'No calls yet. Calls to your Twilio number and calls started from a contact record will appear here.' : 'No calls in this view.'}</Empty>
       )}
     </>
   );
@@ -324,26 +324,26 @@ export function TelephonySettings() {
       <div className="card" style={{ flex: '1 1 380px' }} data-tour="tel-twilio">
         <div className="row" style={{ justifyContent: 'space-between', alignItems: 'center' }}>
           <h2>
-            <Icon name="phone" size={18} /> Twilio-Zugang <SignupLink id="twilio" />
+          <Icon name="phone" size={18} /> Twilio connection <SignupLink id="twilio" />
           </h2>
-          {d.ready ? <Badge tone="green">Ready</Badge> : <Badge tone="yellow">Es fehlt: {d.missing.join(', ')}</Badge>}
+          {d.ready ? <Badge tone="green">Ready</Badge> : <Badge tone="yellow">Missing: {d.missing.join(', ')}</Badge>}
         </div>
         <p className="muted small">
-          Account SID und Auth Token stehen in der Twilio-Konsole auf der Startseite (deutsche Nummern brauchen einen Adressnachweis).
-          {d.uses_sms_credentials && ' Leer gelassen, nutzt die Telefonie die Twilio-Daten aus „E-Mail & SMS“.'}
+          Find your Account SID and Auth Token on the Twilio Console dashboard. German phone numbers require proof of address.
+          {d.uses_sms_credentials && ' Leave these fields blank to use the Twilio credentials from Email & SMS.'}
         </p>
         <Field label="Account SID">
-          <Input value={s.account_sid} onChange={(v) => set({ account_sid: v })} placeholder={d.uses_sms_credentials ? 'aus den SMS-Einstellungen' : 'AC…'} autoComplete="off" />
+          <Input value={s.account_sid} onChange={(v) => set({ account_sid: v })} placeholder={d.uses_sms_credentials ? 'From SMS settings' : 'AC…'} autoComplete="off" />
         </Field>
         <Field label="Auth token" hint="Stored encrypted and never shown again.">
-          <Input type="password" value={s.auth_token} onChange={(v) => set({ auth_token: v })} placeholder={d.uses_sms_credentials ? 'aus den SMS-Einstellungen' : ''} autoComplete="new-password" />
+          <Input type="password" value={s.auth_token} onChange={(v) => set({ auth_token: v })} placeholder={d.uses_sms_credentials ? 'From SMS settings' : ''} autoComplete="new-password" />
         </Field>
-        <Field label="Twilio-Nummer(n)" hint={d.effective_numbers.length && !s.numbers ? `Aus den SMS-Einstellungen: ${d.effective_numbers.join(', ')}` : 'Mehrere mit Komma trennen; die erste ist Absender bei Klick-Anrufen.'}>
+        <Field label="Twilio phone number(s)" hint={d.effective_numbers.length && !s.numbers ? `From SMS settings: ${d.effective_numbers.join(', ')}` : 'Separate multiple numbers with commas. The first is the caller ID for click-to-call.'}>
           <Input value={s.numbers} onChange={(v) => set({ numbers: v })} placeholder="+4930…" />
         </Field>
         <div className="actions">
           <button className="btn small secondary" disabled={busy === 'numbers'} onClick={loadNumbers}>
-            <Icon name="refresh" size={14} /> Nummern von Twilio laden
+            <Icon name="refresh" size={14} /> Load numbers from Twilio
           </button>
         </div>
         {nums && (
@@ -362,8 +362,8 @@ export function TelephonySettings() {
                       <button
                         className="btn small"
                         onClick={async () => {
-                          if (n.voice_url && !confirmAsk(`Diese Nummer zeigt bisher auf ${n.voice_url}. Auf HyperLevel umstellen?`)) return;
-                          const r = await act(() => api.post(`/api/telephony/numbers/${n.sid}/connect`), 'Webhooks eingetragen');
+                          if (n.voice_url && !confirmAsk(`This number currently points to ${n.voice_url}. Redirect it to HyperLevel?`)) return;
+                          const r = await act(() => api.post(`/api/telephony/numbers/${n.sid}/connect`), 'Webhooks configured');
                           if (r) {
                             data.setData(r.settings);
                             resetCallStatus();
@@ -379,14 +379,14 @@ export function TelephonySettings() {
               ))}
               {!nums.length && (
                 <tr>
-                  <td className="muted">Keine Nummern in diesem Twilio-Konto.</td>
+                  <td className="muted">No numbers in this Twilio account.</td>
                 </tr>
               )}
             </tbody>
           </table>
         )}
-        <MoreFields id="tel-webhooks" label="Webhook-Adressen">
-          <p className="muted small">„Verbinden“ trägt diese Adressen bei der Nummer ein. Von Hand: Twilio → Phone Numbers → Nummer → Voice Configuration.</p>
+        <MoreFields id="tel-webhooks" label="Webhook URLs">
+          <p className="muted small">Connect adds these URLs to the phone number. To configure them manually: Twilio → Phone Numbers → select a number → Voice Configuration.</p>
           <Field label="A call comes in (Webhook, POST)">
             <CodeBox text={d.webhooks.voice} />
           </Field>
@@ -398,85 +398,85 @@ export function TelephonySettings() {
 
       <div className="card" style={{ flex: '1 1 380px' }} data-tour="tel-incoming">
         <h2>
-          <Icon name="callIn" size={18} /> Eingehende Anrufe
+          <Icon name="callIn" size={18} /> Incoming calls
         </h2>
         <div className="grid2">
-          <Field label="Weiterleiten an (dein Handy)" hint="Mehrere Nummern klingeln gleichzeitig.">
+          <Field label="Forward to (your phone)" hint="Multiple numbers ring at the same time.">
             <Input value={s.forward_to} onChange={(v) => set({ forward_to: v })} placeholder="+49151…" />
           </Field>
-          <Field label="Klingeldauer (Sekunden)" hint="Kürzer als deine Handy-Mailbox, sonst nimmt die ab.">
+          <Field label="Ring duration (seconds)" hint="Set this shorter than your mobile voicemail pickup time.">
             <Input type="number" value={s.ring_timeout} onChange={(v) => set({ ring_timeout: Number(v) })} min={5} max={60} />
           </Field>
         </div>
-        <Field label="Erreichbarkeit">
+        <Field label="Call handling">
           <Select
             value={s.hours_mode}
             onChange={(v) => set({ hours_mode: v })}
             options={[
-              ['hours', 'Zu Geschäftszeiten weiterleiten, sonst Voicemail'],
-              ['always', 'Immer weiterleiten'],
-              ['never', 'Nie weiterleiten – immer Voicemail'],
+              ['hours', 'Forward during business hours, voicemail otherwise'],
+              ['always', 'Always forward'],
+              ['never', 'Never forward; always use voicemail'],
             ]}
           />
         </Field>
         {s.hours_mode === 'hours' && (
           <div className="hours">
             <div className="muted small" style={{ marginBottom: 6 }}>
-              Zeitzone: {tz}
+              Time zone: {tz}
             </div>
             {DAYS.map(([k, l]) => (
               <div key={k} className="hours-row">
                 <Check checked={!!s.hours[k]?.open} onChange={(v) => setDay(k, { open: v })} label={l} />
-                <Input type="time" value={s.hours[k]?.from} onChange={(v) => setDay(k, { from: v })} disabled={!s.hours[k]?.open} aria-label={`${l} von`} />
+                <Input type="time" value={s.hours[k]?.from} onChange={(v) => setDay(k, { from: v })} disabled={!s.hours[k]?.open} aria-label={`${l} from`} />
                 <span className="muted">to</span>
-                <Input type="time" value={s.hours[k]?.to} onChange={(v) => setDay(k, { to: v })} disabled={!s.hours[k]?.open} aria-label={`${l} bis`} />
+                <Input type="time" value={s.hours[k]?.to} onChange={(v) => setDay(k, { to: v })} disabled={!s.hours[k]?.open} aria-label={`${l} until`} />
               </div>
             ))}
           </div>
         )}
         <hr />
         <h2 data-tour="tel-voicemail">
-          <Icon name="voicemail" size={18} /> Ansage & Voicemail
+          <Icon name="voicemail" size={18} /> Greeting & voicemail
         </h2>
-        <Field label="Ansage, wenn niemand abnimmt" hint="Platzhalter: {{location.name}}. Wird mit deutscher Computerstimme vorgelesen.">
+        <Field label="Greeting when nobody answers" hint="Placeholder: {{location.name}}. Spoken in English by the computer-generated voice.">
           <Textarea value={s.greeting} onChange={(v) => set({ greeting: v })} rows={3} placeholder={d.default_greeting} />
         </Field>
-        <Check checked={s.voicemail} onChange={(v) => set({ voicemail: v })} label="Nach der Ansage eine Voicemail aufnehmen" />
+        <Check checked={s.voicemail} onChange={(v) => set({ voicemail: v })} label="Record a voicemail after the greeting" />
         {s.voicemail && (
           <MoreFields id="tel-voicemail" values={[s.transcribe]}>
-            <Field label="Höchstlänge (Sekunden)">
+            <Field label="Maximum length (seconds)">
               <Input type="number" value={s.max_length} onChange={(v) => set({ max_length: Number(v) })} min={10} max={600} />
             </Field>
-            <Check checked={s.transcribe} onChange={(v) => set({ transcribe: v })} label="Voicemail transkribieren (Twilio, bis 2 Minuten; zuverlässig nur auf Englisch, kostet extra)" />
+            <Check checked={s.transcribe} onChange={(v) => set({ transcribe: v })} label="Transcribe voicemail (Twilio, up to 2 minutes; reliable only for English; additional cost)" />
           </MoreFields>
         )}
-        <Check checked={s.notify_voicemail} onChange={(v) => set({ notify_voicemail: v })} label="Team per E-Mail über neue Voicemails informieren" />
-        <Check checked={s.notify_missed} onChange={(v) => set({ notify_missed: v })} label="Team auch über verpasste Anrufe ohne Voicemail informieren" />
+        <Check checked={s.notify_voicemail} onChange={(v) => set({ notify_voicemail: v })} label="Email the team about new voicemails" />
+        <Check checked={s.notify_missed} onChange={(v) => set({ notify_missed: v })} label="Also email the team about missed calls without a voicemail" />
         <hr />
         <h2>
-          <Icon name="callOut" size={18} /> Aufzeichnung
+          <Icon name="callOut" size={18} /> Recording
         </h2>
-        <p className="muted small">Gespräche nur aufzeichnen, wenn alle Beteiligten zugestimmt haben (§ 201 StGB, DSGVO). Aufnahmen bleiben bei Twilio und lassen sich in der Anrufliste löschen.</p>
-        <Check checked={s.record_outbound} onChange={(v) => set({ record_outbound: v })} label="Klick-Anrufe aufzeichnen" />
-        <Check checked={s.record_inbound} onChange={(v) => set({ record_inbound: v })} label="Angenommene eingehende Anrufe aufzeichnen" />
+        <p className="muted small">Only record calls with the consent of everyone on the call (§ 201 German Criminal Code, GDPR). Recordings are stored with Twilio and can be deleted from the call log.</p>
+        <Check checked={s.record_outbound} onChange={(v) => set({ record_outbound: v })} label="Record click-to-call calls" />
+        <Check checked={s.record_inbound} onChange={(v) => set({ record_inbound: v })} label="Record answered incoming calls" />
         {(s.record_inbound || s.record_outbound) && (
           <div data-tour="tel-notice">
-            <Check checked={s.record_announce} onChange={(v) => set({ record_announce: v })} label="Vor der Aufzeichnung ansagen, dass das Gespräch aufgezeichnet wird (empfohlen)" />
+            <Check checked={s.record_announce} onChange={(v) => set({ record_announce: v })} label="Announce the recording before it starts (recommended)" />
             {s.record_announce ? (
-              <Field label="Wortlaut des Hinweises" hint="Wird allen Beteiligten vorgelesen, bevor verbunden wird – bei eingehenden Anrufen dem Anrufer, bei ausgehenden der angerufenen Person. Leer: die Standardansage.">
+              <Field label="Recording announcement" hint="Read to everyone before connecting the call: to the caller for incoming calls and to the person being called for outgoing calls. Leave blank to use the default announcement.">
                 <Textarea value={s.record_announce_text} onChange={(v) => set({ record_announce_text: v })} rows={3} maxLength={500} placeholder={d.default_record_notice} />
               </Field>
             ) : (
-              <p className="voice-warn small">Ohne Hinweis dürfen Gespräche nur aufgezeichnet werden, wenn alle Beteiligten vorher zugestimmt haben (§ 201 StGB). Bei Anrufen aus dem Browser-Telefon und beim Power-Dialer gilt dasselbe.</p>
+              <p className="voice-warn small">Without an announcement, calls may only be recorded if everyone has given consent in advance (§ 201 German Criminal Code). This also applies to browser calls and the power dialer.</p>
             )}
           </div>
         )}
-        <MoreFields id="tel-retention" label="Automatisch löschen" values={[s.retention_recordings_days, s.retention_voicemail_days]}>
+        <MoreFields id="tel-retention" label="Automatic deletion" values={[s.retention_recordings_days, s.retention_voicemail_days]}>
         <div className="grid2">
-          <Field label="Aufnahmen löschen nach (Tagen)" hint="0 = nicht automatisch. Die Aufnahme wird auch bei Twilio gelöscht.">
+          <Field label="Delete recordings after (days)" hint="0 = never delete automatically. Recordings are also deleted from Twilio.">
             <Input type="number" min={0} max={3650} value={s.retention_recordings_days} onChange={(v) => set({ retention_recordings_days: Number(v) })} />
           </Field>
-          <Field label="Voicemails löschen nach (Tagen)" hint="0 = nicht automatisch.">
+          <Field label="Delete voicemails after (days)" hint="0 = never delete automatically.">
             <Input type="number" min={0} max={3650} value={s.retention_voicemail_days} onChange={(v) => set({ retention_voicemail_days: Number(v) })} />
           </Field>
         </div>
@@ -491,17 +491,17 @@ export function TelephonySettings() {
           <button
             className="btn secondary"
             disabled={!d.ready || busy === 'test'}
-            title={d.ready ? 'Ruft deine Weiterleitungsnummer an' : 'Erst alles eintragen und speichern'}
+            title={d.ready ? 'Calls your forwarding number' : 'Complete and save the settings first'}
             onClick={async () => {
               setBusy('test');
               const r = await act(() => api.post('/api/telephony/test-call'));
               setBusy('');
-              if (r) toast('Testanruf gestartet – dein Handy klingelt gleich.');
+              if (r) toast('Test call started. Your phone will ring shortly.');
             }}
           >
-            <Icon name="phone" size={14} /> Testanruf an mein Handy
+            <Icon name="phone" size={14} /> Call my phone
           </button>
-          <span className="muted small">Tipp: Workflow-Vorlage „Verpasster Anruf: SMS zurück + Rückruf-Aufgabe“ unter Automationen.</span>
+          <span className="muted small">Tip: Find the “Missed call: text back + create callback task” workflow template under Automations.</span>
         </div>
       </div>
     </div>

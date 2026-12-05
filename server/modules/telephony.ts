@@ -82,7 +82,7 @@ const DEFAULTS: TelephonySettings = {
   retention_voicemail_days: 0,
 };
 
-export const DEFAULT_RECORD_NOTICE = 'Dieses Gespräch wird zur Qualitätssicherung aufgezeichnet. Wenn Sie damit nicht einverstanden sind, beenden Sie bitte jetzt das Gespräch.';
+export const DEFAULT_RECORD_NOTICE = 'This call is being recorded for quality assurance. If you do not agree, please end the call now.';
 /** What is said before a recorded call is connected. */
 export const recordNotice = (s: Pick<TelephonySettings, 'record_announce_text'>) => s.record_announce_text.trim() || DEFAULT_RECORD_NOTICE;
 
@@ -129,8 +129,8 @@ export function telephonyConfig(app: App, locationId: string): Config {
   const missing = [
     !accountSid && 'Account SID',
     !token && "Auth token",
-    !numbers.length && 'Twilio-Nummer',
-    !forward.length && 'Weiterleitungsnummer (dein Handy)',
+    !numbers.length && 'Twilio phone number',
+    !forward.length && 'Forwarding number (your phone)',
   ].filter(Boolean) as string[];
   return { s, accountSid, token, numbers, forward, ownToken: !!row?.auth_token, smsFallback, ready: !missing.length, missing };
 }
@@ -154,7 +154,7 @@ function cleanSettings(b: any, cur: TelephonySettings): TelephonySettings {
     if (v && !ACCOUNT_SID.test(v)) throw bad("Account SID: starts with AC and has 34 characters");
     s.account_sid = v;
   }
-  if (b.numbers !== undefined) s.numbers = phoneList(b.numbers, 'Twilio-Nummer');
+  if (b.numbers !== undefined) s.numbers = phoneList(b.numbers, 'Twilio phone number');
   if (b.forward_to !== undefined) s.forward_to = phoneList(b.forward_to, "Forwarding");
   if (b.ring_timeout !== undefined) s.ring_timeout = clamp(b.ring_timeout, 5, 60, 20);
   if (b.hours_mode !== undefined) {
@@ -185,26 +185,26 @@ type CallRow = Record<string, any>;
 
 function describe(c: CallRow, who: string): { subject: string; body: string } {
   const inbound = c.direction === 'in';
-  const party = inbound ? `von ${c.from_number || 'unbekannter Nummer'}` : `an ${who || c.to_number}`;
+  const party = inbound ? `from ${c.from_number || 'an unknown number'}` : `to ${who || c.to_number}`;
   switch (c.status) {
     case 'missed':
-      return { subject: 'Verpasster Anruf', body: `Verpasster Anruf ${party}${c.reason === 'closed' ? ' (außerhalb der Geschäftszeiten)' : ''}` };
+      return { subject: 'Missed call', body: `Missed call ${party}${c.reason === 'closed' ? ' (outside business hours)' : ''}` };
     case 'voicemail':
       return { subject: `Voicemail (${mmss(c.recording_duration)})`, body: c.transcription || `Voicemail ${party}` };
     case 'completed':
-      return { subject: `${inbound ? 'Eingehender' : 'Ausgehender'} Anruf (${mmss(c.duration)})`, body: c.transcription || `Anruf ${party}${c.recording_sid ? ' · aufgezeichnet' : ''}` };
+      return { subject: `${inbound ? 'Incoming' : 'Outgoing'} call (${mmss(c.duration)})`, body: c.transcription || `Call ${party}${c.recording_sid ? ' · recorded' : ''}` };
     case 'in-progress':
-      return { subject: 'Anruf läuft', body: inbound ? `Anruf ${party}` : `Verbinde ${party}` };
+      return { subject: 'Call in progress', body: inbound ? `Call ${party}` : `Connecting ${party}` };
     case 'busy':
-      return { subject: "Busy", body: `Anruf ${party}: besetzt` };
+      return { subject: 'Busy', body: `Call ${party}: busy` };
     case 'no-answer':
-      return { subject: 'Nicht erreicht', body: c.reason === 'agent' ? `Anruf ${party}: du hast nicht abgenommen` : `Anruf ${party}: keine Antwort` };
+      return { subject: 'No answer', body: c.reason === 'agent' ? `Call ${party}: you did not answer` : `Call ${party}: no answer` };
     case 'failed':
-      return { subject: 'Anruf fehlgeschlagen', body: c.error || `Anruf ${party} fehlgeschlagen` };
+      return { subject: 'Call failed', body: c.error || `Call ${party} failed` };
     case 'canceled':
-      return { subject: 'Anruf abgebrochen', body: `Anruf ${party} abgebrochen` };
+      return { subject: 'Call canceled', body: `Call ${party} was canceled` };
     default:
-      return inbound ? { subject: 'Eingehender Anruf', body: `Anruf ${party}` } : { subject: 'Ausgehender Anruf', body: `Anruf ${party} – dein Telefon klingelt zuerst` };
+      return inbound ? { subject: 'Incoming call', body: `Call ${party}` } : { subject: 'Outgoing call', body: `Call ${party} – your phone rings first` };
   }
 }
 
@@ -230,7 +230,7 @@ export function syncMessage(app: App, c: CallRow, opts: { unread?: boolean } = {
       body,
       status: c.status,
       error: c.error ?? '',
-      source: 'Telefon',
+      source: 'Phone',
       provider_id: c.sid ?? c.id,
       user_id: c.user_id ?? null,
       created_at: c.started_at,
@@ -278,12 +278,12 @@ export function finalizeCall(app: App, call: CallRow, status: string, patch: { d
   const contact = c.contact_id ? getContact(app, c.location_id, c.contact_id) : undefined;
   const who = contact ? contactName(contact) : c.from_number || "Unknown";
   if (missed) {
-    if (c.contact_id) logActivity(app, c.location_id, c.contact_id, 'call.missed', `Verpasster Anruf${c.reason === 'closed' ? ' (außerhalb der Geschäftszeiten)' : ''}`);
+    if (c.contact_id) logActivity(app, c.location_id, c.contact_id, 'call.missed', `Missed call${c.reason === 'closed' ? ' (outside business hours)' : ''}`);
     app.events.emit(c.location_id, 'call.missed', eventData(c));
     const cfg = telephonyConfig(app, c.location_id);
-    if (cfg.s.notify_missed && c.status === 'missed') void notifyTeam(app, c.location_id, `Verpasster Anruf: ${who}`, `${who} (${c.from_number || 'Nummer unterdrückt'}) hat angerufen.\n\n${app.baseUrl()}/app/calls`);
+    if (cfg.s.notify_missed && c.status === 'missed') void notifyTeam(app, c.location_id, `Missed call: ${who}`, `${who} (${c.from_number || 'number withheld'}) called.\n\n${app.baseUrl()}/app/calls`);
   } else if (c.answered) {
-    if (c.contact_id) logActivity(app, c.location_id, c.contact_id, 'call.completed', `${c.direction === 'in' ? 'Eingehender' : 'Ausgehender'} Anruf (${mmss(c.duration)})`);
+    if (c.contact_id) logActivity(app, c.location_id, c.contact_id, 'call.completed', `${c.direction === 'in' ? 'Incoming' : 'Outgoing'} call (${mmss(c.duration)})`);
     app.events.emit(c.location_id, 'call.completed', eventData(c));
   } else if (c.contact_id) {
     logActivity(app, c.location_id, c.contact_id, 'call.failed', describe(c, who).body);
@@ -328,10 +328,10 @@ function storeRecording(app: App, cfg: Config, call: CallRow, p: Record<string, 
   const v = getCall(app, c.id);
   const contact = v.contact_id ? getContact(app, v.location_id, v.contact_id) : undefined;
   const who = contact ? contactName(contact) : v.from_number || "Unknown";
-  if (v.contact_id) logActivity(app, v.location_id, v.contact_id, 'call.voicemail', `Voicemail erhalten (${mmss(v.recording_duration)})`);
+  if (v.contact_id) logActivity(app, v.location_id, v.contact_id, 'call.voicemail', `Voicemail received (${mmss(v.recording_duration)})`);
   app.events.emit(v.location_id, 'call.voicemail', eventData(v));
   app.events.emit(v.location_id, 'call.recorded', { contactId: v.contact_id ?? undefined, callId: v.id, voicemail: true, direction: v.direction, duration: v.recording_duration ?? 0, channels: 1 });
-  if (cfg.s.notify_voicemail) void notifyTeam(app, v.location_id, `Neue Voicemail${v.voicemail_box ? ` (${v.voicemail_box})` : ''}: ${who}`, `${who} (${v.from_number || 'Nummer unterdrückt'}) hat eine Voicemail hinterlassen (${mmss(v.recording_duration)}).\n\nAnhören: ${app.baseUrl()}/app/calls`);
+  if (cfg.s.notify_voicemail) void notifyTeam(app, v.location_id, `New voicemail${v.voicemail_box ? ` (${v.voicemail_box})` : ''}: ${who}`, `${who} (${v.from_number || 'number withheld'}) left a voicemail (${mmss(v.recording_duration)}).\n\nListen: ${app.baseUrl()}/app/calls`);
 }
 
 function callOut(c: CallRow) {
@@ -362,7 +362,7 @@ export async function twilioRequest(app: App, cfg: Pick<Config, 'accountSid' | '
   });
   const j: any = r.status === 204 ? {} : await r.json().catch(() => ({}));
   // Twilio's own error code travels along (21631 = address needed …), so callers can explain it.
-  if (!r.ok) throw new HttpError(502, `Twilio: ${j.message || `Fehler ${r.status}`}`, { twilio_code: j.code ?? null });
+  if (!r.ok) throw new HttpError(502, `Twilio: ${j.message || `Error ${r.status}`}`, { twilio_code: j.code ?? null });
   return j;
 }
 
@@ -440,13 +440,13 @@ const TOOLS: Tool[] = [
     name: 'ghl_list_calls',
     title: "Calls",
     description:
-      'Anrufliste eines Projekts (Twilio-Telefonie): eingehend/ausgehend, Status (completed = angenommen, missed = verpasst, voicemail mit Transkription), Dauer in Sekunden, Kontakt. Filter: contact_id, status (z. B. "missed,voicemail"), direction (in|out), limit.',
+      'Call log for a sub-account (Twilio telephony): inbound/outbound calls, status (completed = answered, missed, voicemail with transcription), duration in seconds, and contact. Filters: contact_id, status (e.g. "missed,voicemail"), direction (in|out), limit.',
     inputSchema: {
       type: 'object',
       properties: {
-        location_id: { type: 'string', description: 'Sub-Account/Projekt-ID (aus ghl_list_projects)' },
+        location_id: { type: 'string', description: 'Sub-account/project ID (from ghl_list_projects)' },
         contact_id: { type: 'string' },
-        status: { type: 'string', description: 'completed, missed, voicemail, no-answer, busy, failed – mehrere mit Komma' },
+        status: { type: 'string', description: 'completed, missed, voicemail, no-answer, busy, failed; separate multiple values with commas' },
         direction: { type: 'string', enum: ['in', 'out'] },
         limit: { type: 'integer', minimum: 1, maximum: 500 },
       },
@@ -537,12 +537,12 @@ export const telephonyModule: Module = {
     app.services.workflowRecipes = {
       ...(app.services.workflowRecipes ?? {}),
       missed_call: {
-        name: 'Verpasster Anruf: SMS zurück + Rückruf-Aufgabe',
+        name: 'Missed call: text back + callback task',
         trigger: { type: 'call.missed', config: {} },
         settings: { allow_reentry: true },
         steps: [
           { type: 'send_sms', body: 'Hi {{contact.first_name|}}, sorry we missed your call. We will call you back as soon as possible, or reply here by text. {{location.name}}' },
-          { type: 'create_task', title: 'Rückruf: {{contact.name}} ({{contact.phone}})', due_in_days: 0 },
+          { type: 'create_task', title: 'Call back: {{contact.name}} ({{contact.phone}})', due_in_days: 0 },
         ],
       },
     };
@@ -721,7 +721,7 @@ export const telephonyModule: Module = {
       const params: [string, string][] = [
         ['To', cfg.forward[0]],
         ['From', from],
-        ['Twiml', bridgeTwiml({ announce: `Verbinde mit ${contactName(contact)}.`, callerId: from, number: to, action: hook('voice-dial', ctx.locationId), record, recordingCallback: `${hook('voice-recording', ctx.locationId)}?kind=dial`, announceUrl: cfg.s.record_announce ? hook('voice-announce', ctx.locationId) : undefined })],
+        ['Twiml', bridgeTwiml({ announce: `Connecting to ${contactName(contact)}.`, callerId: from, number: to, action: hook('voice-dial', ctx.locationId), record, recordingCallback: `${hook('voice-recording', ctx.locationId)}?kind=dial`, announceUrl: cfg.s.record_announce ? hook('voice-announce', ctx.locationId) : undefined })],
         ['StatusCallback', hook('voice-status', ctx.locationId)],
         ['StatusCallbackMethod', 'POST'],
         ...['initiated', 'ringing', 'answered', 'completed'].map((e): [string, string] => ['StatusCallbackEvent', e]),
@@ -736,7 +736,7 @@ export const telephonyModule: Module = {
         finalizeCall(app, getCall(app, row.id), 'failed', { reason: 'api' });
         throw e;
       }
-      logActivity(app, ctx.locationId, contact.id, 'call.started', `Anruf gestartet${ctx.user ? ` von ${ctx.user.name}` : ''}${record ? ' (mit Aufzeichnung)' : ''}`);
+      logActivity(app, ctx.locationId, contact.id, 'call.started', `Call started${ctx.user ? ` by ${ctx.user.name}` : ''}${record ? ' (recording enabled)' : ''}`);
       return callOut(findCall(ctx.locationId, row.id)!);
     });
 
@@ -829,7 +829,7 @@ export const telephonyModule: Module = {
         let contactId: string | null = null;
         if (from) {
           const phone = normalizePhone(from);
-          contactId = db.get('SELECT id FROM contacts WHERE location_id = ? AND phone = ?', loc.id, phone)?.id ?? upsertContact(app, loc.id, { phone }, { source: 'Anruf' }).contact.id;
+          contactId = db.get('SELECT id FROM contacts WHERE location_id = ? AND phone = ?', loc.id, phone)?.id ?? upsertContact(app, loc.id, { phone }, { source: 'Call' }).contact.id;
         }
         const t = now();
         const row: CallRow = { id: id(), location_id: loc.id, contact_id: contactId, sid, direction: 'in', from_number: from, to_number: String(p.To ?? ''), status: 'ringing', started_at: t, updated_at: t };

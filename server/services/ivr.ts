@@ -14,14 +14,14 @@ import { E164, attrs, say, twiml, xml } from './twilio.js';
 export const NODE_TYPES = ['menu', 'schedule', 'say', 'forward', 'group', 'voicemail', 'ai', 'hangup'] as const;
 export type NodeType = (typeof NODE_TYPES)[number];
 export const NODE_LABEL: Record<NodeType, string> = {
-  menu: 'Menü (Tastenauswahl)',
-  schedule: 'Zeitplan (Öffnungszeiten, Feiertage)',
+  menu: 'Menu (keypad selection)',
+  schedule: 'Schedule (business hours, holidays)',
   say: "Announcement",
-  forward: 'Weiterleiten (Nummern, Personen)',
-  group: 'Ruf-Gruppe oder Warteschlange',
+  forward: 'Forward (numbers, people)',
+  group: 'Ring group or queue',
   voicemail: 'Voicemail',
   ai: "AI phone agent",
-  hangup: 'Auflegen',
+  hangup: 'Hang up',
 };
 
 export const MAX_NODES = 60;
@@ -114,9 +114,9 @@ const clampInt = (v: unknown, min: number, max: number, d: number) => {
   return Number.isFinite(n) ? Math.min(max, Math.max(min, n)) : d;
 };
 
-export const emptyFlow = (): IvrFlow => ({ start: 'start', nodes: { start: { id: 'start', type: 'menu', label: "Main menu", say: 'Willkommen. Für den Vertrieb drücken Sie die 1, für den Support die 2.', audio_id: '', options: {}, option_labels: {}, on_timeout: '', on_invalid: '', retries: 2, timeout: 6 } } });
+export const emptyFlow = (): IvrFlow => ({ start: 'start', nodes: { start: { id: 'start', type: 'menu', label: "Main menu", say: 'Welcome. Press 1 for sales or 2 for support.', audio_id: '', options: {}, option_labels: {}, on_timeout: '', on_invalid: '', retries: 2, timeout: 6 } } });
 
-/** Validates a flow from the browser and returns the clean version. Throws a German error naming the node. */
+/** Validates a flow from the browser and returns the clean version. Throws an English error naming the node. */
 export function cleanFlow(raw: unknown, refs: FlowRefs): IvrFlow {
   if (!raw || typeof raw !== 'object') throw bad("Flow is missing");
   const r = raw as { start?: unknown; nodes?: unknown };
@@ -150,7 +150,7 @@ export function cleanFlow(raw: unknown, refs: FlowRefs): IvrFlow {
     const type = n.type as NodeType;
     if (!NODE_TYPES.includes(type)) throw bad(`Step “${id}”: unknown type`);
     const label = str(n.label, 60) || NODE_LABEL[type].split(' (')[0];
-    const where = `„${label}“`;
+    const where = `“${label}”`;
     const pos = n.pos && Number.isFinite(Number(n.pos.x)) && Number.isFinite(Number(n.pos.y)) ? { x: clampInt(n.pos.x, -5000, 5000, 0), y: clampInt(n.pos.y, -5000, 5000, 0) } : undefined;
     const base = { id, label, ...(pos ? { pos } : {}) };
     switch (type) {
@@ -159,27 +159,27 @@ export function cleanFlow(raw: unknown, refs: FlowRefs): IvrFlow {
         const option_labels: Record<string, string> = {};
         for (const [k, v] of Object.entries(n.options ?? {})) {
           if (k.length !== 1 || !KEYS.includes(k)) throw bad(`${where}: key “${k}” does not exist (0–9, * and #)`);
-          options[k] = target(v, `${where}, Taste ${k}`, false);
+          options[k] = target(v, `${where}, key ${k}`, false);
           const l = str(n.option_labels?.[k], 60);
           if (l) option_labels[k] = l;
         }
         const sayText = str(n.say, 1000);
         const audio_id = audio(n.audio_id, where);
         if (!sayText && !audio_id) throw bad(`${where}: please enter an announcement`);
-        nodes[id] = { ...base, type, say: sayText, audio_id, options, option_labels, on_timeout: target(n.on_timeout, `${where}, keine Eingabe`), on_invalid: target(n.on_invalid, `${where}, falsche Eingabe`), retries: clampInt(n.retries, 0, 5, 2), timeout: clampInt(n.timeout, 3, 20, 6) };
+        nodes[id] = { ...base, type, say: sayText, audio_id, options, option_labels, on_timeout: target(n.on_timeout, `${where}, no input`), on_invalid: target(n.on_invalid, `${where}, invalid input`), retries: clampInt(n.retries, 0, 5, 2), timeout: clampInt(n.timeout, 3, 20, 6) };
         break;
       }
       case 'schedule': {
         const sid = str(n.schedule_id, 40);
         if (sid && !refs.schedules.has(sid)) throw bad(`${where}: the schedule no longer exists`);
-        nodes[id] = { ...base, type, schedule_id: sid, open: target(n.open, `${where}, geöffnet`, false), closed: target(n.closed, `${where}, geschlossen`, false), holiday: target(n.holiday, `${where}, Feiertag`) };
+        nodes[id] = { ...base, type, schedule_id: sid, open: target(n.open, `${where}, open`, false), closed: target(n.closed, `${where}, closed`, false), holiday: target(n.holiday, `${where}, holiday`) };
         break;
       }
       case 'say': {
         const sayText = str(n.say, 1000);
         const audio_id = audio(n.audio_id, where);
         if (!sayText && !audio_id) throw bad(`${where}: please enter an announcement`);
-        nodes[id] = { ...base, type, say: sayText, audio_id, next: target(n.next, `${where}, danach`) };
+        nodes[id] = { ...base, type, say: sayText, audio_id, next: target(n.next, `${where}, next`) };
         break;
       }
       case 'forward': {
@@ -204,7 +204,7 @@ export function cleanFlow(raw: unknown, refs: FlowRefs): IvrFlow {
         break;
       }
       case 'ai':
-        nodes[id] = { ...base, type, on_fail: target(n.on_fail, `${where}, KI nicht verfügbar`) };
+        nodes[id] = { ...base, type, on_fail: target(n.on_fail, `${where}, AI unavailable`) };
         break;
       case 'hangup':
         nodes[id] = { ...base, type, say: str(n.say, 500) };
@@ -243,9 +243,9 @@ export function flowIssues(flow: IvrFlow): string[] {
   };
   walk(flow.start);
   for (const n of Object.values(flow.nodes)) {
-    if (!seen.has(n.id)) out.push(`„${n.label}“ ist von keinem Schritt aus erreichbar.`);
-    if (n.type === 'menu' && !Object.keys(n.options).length) out.push(`Das Menü „${n.label}“ hat keine Taste.`);
-    if (n.type === 'schedule' && n.open === n.closed) out.push(`„${n.label}“ führt geöffnet und geschlossen zum selben Schritt.`);
+    if (!seen.has(n.id)) out.push(`“${n.label}” is not reachable from any step.`);
+    if (n.type === 'menu' && !Object.keys(n.options).length) out.push(`Menu “${n.label}” has no keypad options.`);
+    if (n.type === 'schedule' && n.open === n.closed) out.push(`“${n.label}” routes both open and closed calls to the same step.`);
   }
   // A loop of non-interactive steps (say → say …) would never answer the caller.
   for (const n of Object.values(flow.nodes)) {
@@ -254,7 +254,7 @@ export function flowIssues(flow: IvrFlow): string[] {
     let cur: IvrNode | undefined = n;
     while (cur && (cur.type === 'say' || cur.type === 'schedule')) {
       if (visited.has(cur.id)) {
-        out.push(`„${n.label}“ läuft im Kreis, ohne dass jemand etwas drücken kann.`);
+        out.push(`“${n.label}” loops without giving the caller a chance to press a key.`);
         break;
       }
       visited.add(cur.id);
@@ -349,7 +349,7 @@ export function cleanSchedule(raw: any, cur: Schedule = defaultSchedule()): Sche
       const date = String(h?.date ?? '').trim();
       if (!/^(\d{4}-)?(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/.test(date)) throw bad("Bank holiday: date as YYYY-MM-DD or MM-DD");
       const closed = h?.closed !== false;
-      return { date, name: String(h?.name ?? '').trim().slice(0, 60) || 'Feiertag', closed, intervals: closed ? [] : cleanIntervals(h?.intervals, `Feiertag ${date}`) };
+      return { date, name: String(h?.name ?? '').trim().slice(0, 60) || 'Holiday', closed, intervals: closed ? [] : cleanIntervals(h?.intervals, `Holiday ${date}`) };
     });
   }
   if (raw?.german_holidays !== undefined) {
@@ -501,19 +501,19 @@ export function simulate(flow: IvrFlow, o: { keys: string[]; at: Date; tz: strin
     if (!n) return { steps, end: 'default' };
     switch (n.type) {
       case 'menu': {
-        if (!steps.length || steps[steps.length - 1].node !== n.id || attempt === 0) push(n, n.say || 'Aufnahme');
+        if (!steps.length || steps[steps.length - 1].node !== n.id || attempt === 0) push(n, n.say || 'Recording');
         if (!keys.length) return { steps, end: 'waiting' };
         const key = keys.shift()!;
         const d = menuDecision(n, key, attempt);
         if (d.kind === 'go') {
-          steps.push({ node: n.id, label: n.label, type: 'menu', note: `Taste ${d.key}${n.option_labels[d.key] ? ` → ${n.option_labels[d.key]}` : ''}` });
+          steps.push({ node: n.id, label: n.label, type: 'menu', note: `Key ${d.key}${n.option_labels[d.key] ? ` → ${n.option_labels[d.key]}` : ''}` });
           id = d.node;
           attempt = 0;
         } else if (d.kind === 'repeat') {
-          steps.push({ node: n.id, label: n.label, type: 'menu', note: d.reason === 'invalid' ? `Taste ${key || '?'} gibt es nicht – Menü wird wiederholt` : 'Keine Eingabe – Menü wird wiederholt' });
+          steps.push({ node: n.id, label: n.label, type: 'menu', note: d.reason === 'invalid' ? `Key ${key || '?'} is not available; repeating the menu` : 'No input; repeating the menu' });
           attempt = d.attempt;
         } else {
-          steps.push({ node: n.id, label: n.label, type: 'menu', note: d.reason === 'invalid' ? 'Zu viele falsche Eingaben' : 'Keine Eingabe' });
+          steps.push({ node: n.id, label: n.label, type: 'menu', note: d.reason === 'invalid' ? 'Too many invalid inputs' : 'No input' });
           if (!d.node) return { steps, end: 'default' };
           id = d.node;
           attempt = 0;
@@ -523,29 +523,29 @@ export function simulate(flow: IvrFlow, o: { keys: string[]; at: Date; tz: strin
       case 'schedule': {
         const s = n.schedule_id ? o.schedules[n.schedule_id] : undefined;
         const st: ScheduleState = s ? scheduleState(s, o.tz, o.at) : { state: o.defaultOpen ? 'open' : 'closed', reason: o.defaultOpen ? '' : 'Outside opening hours' };
-        push(n, st.state === 'open' ? 'geöffnet' : st.reason || 'geschlossen');
+        push(n, st.state === 'open' ? 'Open' : st.reason || 'Closed');
         id = st.state === 'open' ? n.open : st.state === 'holiday' ? n.holiday || n.closed : n.closed;
         break;
       }
       case 'say':
-        push(n, n.say || 'Aufnahme');
+        push(n, n.say || 'Recording');
         if (!n.next) return { steps, end: 'say' };
         id = n.next;
         break;
       case 'forward':
-        push(n, [...n.numbers, ...n.users.map(() => 'Browser-Telefon')].join(', '));
+        push(n, [...n.numbers, ...n.users.map(() => 'Browser phone')].join(', '));
         return { steps, end: 'forward' };
       case 'group':
-        push(n, 'Ruf-Gruppe');
+        push(n, 'Ring group');
         return { steps, end: 'group' };
       case 'voicemail':
-        push(n, `Voicemail „${n.box}“`);
+        push(n, `Voicemail “${n.box}”`);
         return { steps, end: 'voicemail' };
       case 'ai':
         push(n, "AI phone agent");
         return { steps, end: 'ai' };
       case 'hangup':
-        push(n, n.say || 'Auflegen');
+        push(n, n.say || 'Hang up');
         return { steps, end: 'hangup' };
     }
   }

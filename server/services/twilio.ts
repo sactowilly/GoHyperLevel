@@ -121,7 +121,7 @@ export function voicemailTwiml(o: { greeting: string; record: boolean; maxLength
       recordingStatusCallbackMethod: 'POST',
       transcribe: o.transcribe ? true : undefined,
       transcribeCallback: o.transcribe ? o.action : undefined,
-    })}/>${say('Wir haben keine Nachricht erhalten. Auf Wiederhören.')}<Hangup/>`,
+    })}/>${say('We did not receive a message. Goodbye.')}<Hangup/>`,
   );
 }
 

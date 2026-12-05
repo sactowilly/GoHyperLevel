@@ -120,22 +120,22 @@ describe('recording notice (German law: inform everybody)', () => {
   it('announces the recording before an inbound call is connected and marks the call', async () => {
     await t.api.put('/api/telephony/settings', { record_inbound: true });
     const r = await hook('voice', { CallSid: callSid(10), From: '+4917012345678', To: TWILIO_NUMBER });
-    expect(r.text).toMatch(/<Say[^>]*>Dieses Gespräch wird zur Qualitätssicherung aufgezeichnet[^<]*<\/Say><Dial/);
+    expect(r.text).toMatch(/<Say[^>]*>This call is being recorded for quality assurance[^<]*<\/Say><Dial/);
     expect(r.text).toContain('record="record-from-answer-dual"');
     expect(db().get('SELECT consent_announced FROM calls WHERE sid = ?', callSid(10))!.consent_announced).toBe(1);
   });
 
   it('uses your own wording, and says nothing when the notice is switched off', async () => {
-    await t.api.put('/api/telephony/settings', { record_announce_text: 'Dieses Gespräch wird aufgezeichnet. Bitte legen Sie auf, wenn Sie das nicht wollen.' });
+    await t.api.put('/api/telephony/settings', { record_announce_text: 'This call is being recorded. Please hang up if you do not agree.' });
     const custom = await hook('voice', { CallSid: callSid(11), From: '+4917012345678', To: TWILIO_NUMBER });
-    expect(custom.text).toContain('Bitte legen Sie auf, wenn Sie das nicht wollen.');
-    expect((await hook('voice-announce', {})).text).toContain('Bitte legen Sie auf');
+    expect(custom.text).toContain('Please hang up if you do not agree.');
+    expect((await hook('voice-announce', {})).text).toContain('Please hang up');
     await t.api.put('/api/telephony/settings', { record_announce: false });
     const silent = await hook('voice', { CallSid: callSid(12), From: '+4917012345678', To: TWILIO_NUMBER });
     expect(silent.text).not.toContain('<Say');
     expect(db().get('SELECT consent_announced FROM calls WHERE sid = ?', callSid(12))!.consent_announced).toBe(0);
     await t.api.put('/api/telephony/settings', { record_announce: true, record_announce_text: '', record_inbound: false });
-    expect((await hook('voice-announce', {})).text).toContain('zur Qualitätssicherung aufgezeichnet');
+    expect((await hook('voice-announce', {})).text).toContain('for quality assurance');
   });
 
   it('does not announce a call that is not recorded, and the announcement hook is signed', async () => {
@@ -159,7 +159,7 @@ describe('notes during a call', () => {
     expect(r.data.at_second).toBeGreaterThanOrEqual(95);
     expect(r.data.at_second).toBeLessThan(110);
     const notes = db().all('SELECT body FROM notes WHERE contact_id = ?', contactId);
-    expect(notes.map((n: any) => n.body)).toEqual([expect.stringMatching(/^Anrufnotiz \(nach 1:\d\d\): Will ein Angebot für 3 Plätze$/)]);
+    expect(notes.map((n: any) => n.body)).toEqual([expect.stringMatching(/^Call note \(at 1:\d\d\): Will ein Angebot für 3 Plätze$/)]);
     expect(db().get(`SELECT COUNT(*) n FROM activities WHERE contact_id = ? AND type = 'call.note'`, contactId)!.n).toBe(1);
     expect((await t.api.get(`/api/calls/${callId}/notes`)).data).toHaveLength(1);
   });
@@ -201,7 +201,7 @@ describe('handing a call over: cold', () => {
     requests.length = 0;
     const r = await t.api.post(`/api/phone/calls/${live.id}/transfer`, { to: { type: 'number', id: '12345' }, mode: 'cold' });
     expect(r.status).toBe(400); // not a valid number
-    expect(r.data.error).toContain('Keine gültige Nummer');
+    expect(r.data.error).toContain('Not a valid number');
     const ok = await t.api.post(`/api/phone/calls/${live.id}/transfer`, { to: { type: 'number', id: TARGET }, mode: 'cold', note: 'Buchhaltung' });
     expect(ok.status).toBe(200);
     expect(ok.data).toMatchObject({ mode: 'cold', target_type: 'number', target_label: TARGET, status: 'ringing' });
@@ -233,7 +233,7 @@ describe('handing a call over: cold', () => {
     const twiml = requests.filter((x) => x.path === `/Calls/${live.remote}.json`).at(-1)!.body.get('Twiml')!;
     const r = await hook('phone-transfer', { CallSid: live.remote, DialCallStatus: 'no-answer' }, queryOf(twiml, 'result'));
     expect(r.text).toContain('<Record');
-    expect((await t.api.get(`/api/phone/calls/${live.id}/transfer`)).data).toMatchObject({ status: 'failed', error: 'Niemand hat abgenommen' });
+    expect((await t.api.get(`/api/phone/calls/${live.id}/transfer`)).data).toMatchObject({ status: 'failed', error: 'No one answered' });
     expect(db().get('SELECT hold FROM phone_calls WHERE call_id = ?', live.id)!.hold).toBe(0);
   });
 
@@ -243,7 +243,7 @@ describe('handing a call over: cold', () => {
     const twiml = requests.filter((x) => x.path === `/Calls/${live.remote}.json`).at(-1)!.body.get('Twiml')!;
     expect(twiml).toContain(`callerId="${TWILIO_NUMBER}"`); // our number stays the caller ID
     const r = await hook('phone-transfer', { CallSid: live.remote, DialCallStatus: 'busy' }, queryOf(twiml, 'result'));
-    expect(r.text).toContain('Leider ist gerade niemand erreichbar');
+    expect(r.text).toContain('No one is available right now');
     expect(r.text).not.toContain('<Record');
     expect(db().get('SELECT status, ended_at FROM calls WHERE id = ?', live.id)!.ended_at).not.toBeNull();
   });
@@ -252,9 +252,9 @@ describe('handing a call over: cold', () => {
     const live = liveCall({ direction: 'in' });
     const away = await t.api.post(`/api/phone/calls/${live.id}/transfer`, { to: { type: 'user', id: cemId }, mode: 'cold' });
     expect(away.status).toBe(400);
-    expect(away.data.error).toContain('Cem ist nicht erreichbar');
-    expect((await t.api.post(`/api/phone/calls/${live.id}/transfer`, { to: { type: 'user', id: adminId }, mode: 'cold' })).data.error).toContain('selbst');
-    expect((await t.api.post(`/api/phone/calls/${live.id}/transfer`, { to: { type: 'user', id: 'niemand' }, mode: 'cold' })).data.error).toContain('nicht gefunden');
+    expect(away.data.error).toContain('Cem is not reachable');
+    expect((await t.api.post(`/api/phone/calls/${live.id}/transfer`, { to: { type: 'user', id: adminId }, mode: 'cold' })).data.error).toContain('you');
+    expect((await t.api.post(`/api/phone/calls/${live.id}/transfer`, { to: { type: 'user', id: 'niemand' }, mode: 'cold' })).data.error).toContain('Person not found');
     const ok = await t.api.post(`/api/phone/calls/${live.id}/transfer`, { to: { type: 'user', id: beaId }, mode: 'cold' });
     expect(ok.status).toBe(200);
     const twiml = requests.filter((x) => x.path === `/Calls/${live.remote}.json`).at(-1)!.body.get('Twiml')!;
@@ -267,7 +267,7 @@ describe('handing a call over: cold', () => {
     expect(db().get('SELECT user_id FROM calls WHERE id = ?', live.id)!.user_id).toBe(beaId);
     expect((await t.api.get(`/api/phone/calls/${live.id}/transfer`)).data.status).toBe('accepted');
     // Somebody it was not handed to cannot take it.
-    expect((await cem('POST', '/api/phone/transfers/accepted', { call_id: live.id, agent_sid: callSid(778) })).data.error).toContain('nicht übergeben');
+    expect((await cem('POST', '/api/phone/transfers/accepted', { call_id: live.id, agent_sid: callSid(778) })).data.error).toContain('not transferred to you');
   });
 
   it('does not touch the call when Twilio refuses, and tells the person', async () => {
@@ -283,13 +283,13 @@ describe('handing a call over: cold', () => {
 
   it('refuses own numbers, strangers’ calls and calls that are over', async () => {
     const live = liveCall({ direction: 'in' });
-    expect((await t.api.post(`/api/phone/calls/${live.id}/transfer`, { to: { type: 'number', id: TWILIO_NUMBER } })).data.error).toContain('eigene Nummer');
-    expect((await t.api.post(`/api/phone/calls/${live.id}/transfer`, { to: { type: 'number', id: MOBILE } })).data.error).toContain('eigene Nummer'); // forwarding target
-    expect((await t.api.post(`/api/phone/calls/${live.id}/transfer`, { to: { type: 'gruppe', id: 'x' } })).data.error).toContain('Person oder Nummer');
+    expect((await t.api.post(`/api/phone/calls/${live.id}/transfer`, { to: { type: 'number', id: TWILIO_NUMBER } })).data.error).toContain('own numbers');
+    expect((await t.api.post(`/api/phone/calls/${live.id}/transfer`, { to: { type: 'number', id: MOBILE } })).data.error).toContain('own numbers'); // forwarding target
+    expect((await t.api.post(`/api/phone/calls/${live.id}/transfer`, { to: { type: 'gruppe', id: 'x' } })).data.error).toContain('Target: person or number');
     expect((await bea('POST', `/api/phone/calls/${live.id}/transfer`, { to: { type: 'number', id: TARGET } })).status).toBe(403); // Chef's call
     expect((await t.api.post(`/api/phone/calls/gibtsnicht/transfer`, { to: { type: 'number', id: TARGET } })).status).toBe(404);
     db().run(`UPDATE calls SET ended_at = ?, status = 'completed' WHERE id = ?`, new Date().toISOString(), live.id);
-    expect((await t.api.post(`/api/phone/calls/${live.id}/transfer`, { to: { type: 'number', id: TARGET } })).data.error).toContain('beendet');
+    expect((await t.api.post(`/api/phone/calls/${live.id}/transfer`, { to: { type: 'number', id: TARGET } })).data.error).toContain('already ended');
   });
 
   it('lists the colleagues with their availability', async () => {
@@ -305,7 +305,7 @@ describe('handing a call over: with announcement', () => {
     const live = liveCall({ direction: 'in' });
     const r = await t.api.post(`/api/phone/calls/${live.id}/transfer`, { to: { type: 'user', id: beaId }, mode: 'warm' });
     expect(r.status).toBe(400);
-    expect(r.data.error).toContain('erst das Gespräch halten');
+    expect(r.data.error).toContain('hold the call first');
   });
 
   it('rings the colleague, tells them who it is and joins them with the waiting caller when they press 1', async () => {
@@ -320,9 +320,9 @@ describe('handing a call over: with announcement', () => {
     const screening = create.body.get('Twiml')!;
     expect(screening).toContain('Nora Neu');
     expect(screening).toContain('Frage zur Rechnung 2026-17');
-    expect(screening).toContain('Drücken Sie die 1');
+    expect(screening).toContain('Press 1 to accept the call');
     expect(screening).toContain('numDigits="1"');
-    expect((await t.api.post(`/api/phone/calls/${live.id}/transfer`, { to: { type: 'user', id: beaId }, mode: 'warm' })).data.error).toContain('läuft bereits');
+    expect((await t.api.post(`/api/phone/calls/${live.id}/transfer`, { to: { type: 'user', id: beaId }, mode: 'warm' })).data.error).toContain('already running');
     expect((await t.api.get(`/api/phone/calls/${live.id}/transfer`)).data.status).toBe('ringing');
 
     // Not pressing 1 (or another key) declines.
@@ -361,9 +361,9 @@ describe('handing a call over: with announcement', () => {
     expect(requests.filter((x) => x.path === '/Calls.json').at(-1)!.body.get('To')).toBe(TARGET);
     db().run('UPDATE phone_calls SET hold = 0 WHERE call_id = ?', live.id); // the person took the caller back
     const r = await hook('phone-transfer', { CallSid: callSid(902), Digits: '1' }, queryOf(screening, 'accept'));
-    expect(r.text).toContain('nicht mehr gehalten');
+    expect(r.text).toContain('no longer on hold');
     expect(r.text).not.toContain('Conference');
-    expect((await t.api.get(`/api/phone/calls/${live.id}/transfer`)).data).toMatchObject({ status: 'failed', error: expect.stringContaining('nicht mehr gehalten') });
+    expect((await t.api.get(`/api/phone/calls/${live.id}/transfer`)).data).toMatchObject({ status: 'failed', error: expect.stringContaining('no longer on hold') });
   });
 
   it('marks a hand-over as failed when the colleague’s phone does not answer', async () => {
@@ -371,7 +371,7 @@ describe('handing a call over: with announcement', () => {
     await t.api.post(`/api/phone/calls/${live.id}/transfer`, { to: { type: 'number', id: TARGET }, mode: 'warm' });
     const screening = requests.filter((x) => x.path === '/Calls.json' && x.method === 'POST').at(-1)!.body.get('Twiml')!;
     await hook('phone-transfer', { CallSid: callSid(903), CallStatus: 'no-answer' }, queryOf(screening, 'accept').replace('step=accept', 'step=status'));
-    expect((await t.api.get(`/api/phone/calls/${live.id}/transfer`)).data).toMatchObject({ status: 'failed', error: 'Niemand hat abgenommen' });
+    expect((await t.api.get(`/api/phone/calls/${live.id}/transfer`)).data).toMatchObject({ status: 'failed', error: 'No one answered' });
     // …and the person can try again.
     expect((await t.api.post(`/api/phone/calls/${live.id}/transfer`, { to: { type: 'number', id: TARGET }, mode: 'warm' })).status).toBe(200);
   });

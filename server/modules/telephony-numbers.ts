@@ -32,13 +32,13 @@ import { recordNotice, telephonyConfig, twilioRequest, updateConfiguredNumbers, 
 export const ROUTE_KINDS = ['default', 'ivr', 'group', 'ai', 'voicemail', 'forward', 'user'] as const;
 export type RouteKind = (typeof ROUTE_KINDS)[number];
 export const ROUTE_LABEL: Record<RouteKind, string> = {
-  default: 'Standard (Weiterleitung, Voicemail)',
-  ivr: 'Telefonmenü (IVR)',
-  group: 'Ruf-Gruppe oder Warteschlange',
+  default: 'Default (forwarding, voicemail)',
+  ivr: 'Phone menu (IVR)',
+  group: 'Ring group or queue',
   ai: "AI phone agent",
-  voicemail: 'Direkt auf die Voicemail',
-  forward: 'An eine feste Nummer',
-  user: 'An eine Person (Browser-Telefon)',
+  voicemail: 'Direct to voicemail',
+  forward: 'Forward to a number',
+  user: 'Route to a person (browser phone)',
 };
 export const KINDS = ['main', 'tracking', 'pool'] as const;
 
@@ -113,11 +113,11 @@ export const telephonyNumbersModule: Module = {
     const routeLabel = (locationId: string, kind: string, rid: string): string => {
       switch (kind) {
         case 'ivr':
-          return db.get<{ name: string }>('SELECT name FROM ivr_flows WHERE id = ? AND location_id = ?', rid, locationId)?.name ?? '(gelöscht)';
+          return db.get<{ name: string }>('SELECT name FROM ivr_flows WHERE id = ? AND location_id = ?', rid, locationId)?.name ?? '(deleted)';
         case 'group':
-          return db.get<{ name: string }>('SELECT name FROM call_groups WHERE id = ? AND location_id = ?', rid, locationId)?.name ?? '(gelöscht)';
+          return db.get<{ name: string }>('SELECT name FROM call_groups WHERE id = ? AND location_id = ?', rid, locationId)?.name ?? '(deleted)';
         case 'user':
-          return db.get<{ name: string }>('SELECT name FROM users WHERE id = ?', rid)?.name ?? '(gelöscht)';
+          return db.get<{ name: string }>('SELECT name FROM users WHERE id = ?', rid)?.name ?? '(deleted)';
         case 'forward':
         case 'voicemail':
           return rid;
@@ -239,7 +239,7 @@ export const telephonyNumbersModule: Module = {
         numbers = mapAvailable(j, type);
       } catch (e) {
         if (!twilioNotFound(e)) throw e;
-        throw bad(`Twilio has no ${NUMBER_TYPE_LABEL[type]} numbers for sale in ${country}.`);
+        throw bad(`Twilio has no ${NUMBER_TYPE_LABEL[type]}s for sale in ${country}.`);
       }
       return { country, type, numbers, rule: regulatoryRule(country), types: Object.entries(NUMBER_TYPE_LABEL).map(([key, label]) => ({ key, label })) };
     });
@@ -267,13 +267,13 @@ export const telephonyNumbersModule: Module = {
       try {
         addresses = mapAddresses(await twilioRequest(app, cfg, 'GET', `/Addresses.json?${new URLSearchParams({ IsoCountry: country, PageSize: '50' })}`));
       } catch (e) {
-        problems.push(`Adressen ließen sich nicht laden: ${(e as Error).message}`);
+        problems.push(`Could not load addresses: ${(e as Error).message}`);
       }
       try {
         const nt = type === 'toll_free' ? 'toll-free' : type;
         bundles = mapBundles(await twilioHostRequest(app, cfg, 'numbers', 'GET', '/v2/RegulatoryCompliance/Bundles', [['IsoCountry', country], ['NumberType', nt], ['PageSize', '50']]));
       } catch (e) {
-        problems.push(`Regulatory Bundles ließen sich nicht laden: ${(e as Error).message}`);
+        problems.push(`Could not load Regulatory Bundles: ${(e as Error).message}`);
       }
       const ready = (!rule?.address || addresses.length > 0) && (!rule?.bundle || bundles.some((b) => b.approved));
       return { country, type, rule, addresses, bundles, console: CONSOLE, ready, problems };
