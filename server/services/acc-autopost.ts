@@ -244,7 +244,7 @@ export function syncInvoices(app: App, locationId: string, opts: { invoiceId?: s
         const e = entryBySourceKey(app, locationId, `invoice:${inv.id}:issue`);
         if (e && !e.reversed_by) {
           const storno = inv.storno_id ? app.db.get<{ number: string }>('SELECT number FROM invoices WHERE id = ? AND location_id = ?', inv.storno_id, locationId) : undefined;
-          stornoEntry(app, locationId, e.id, { reason: storno ? `Stornorechnung ${storno.number}` : 'Rechnung storniert', user: { id: null, name: 'Automatik (Rechnung)' } });
+          stornoEntry(app, locationId, e.id, { reason: storno ? `Cancellation invoice ${storno.number}` : 'Invoice cancelled', user: { id: null, name: 'Invoice automation' } });
           out.cancelled++;
         }
         continue;

@@ -429,7 +429,7 @@ export function finaliseInvoice(app: App, loc: string, invoiceId: string, o: Fin
   });
   if (fin.closed?.contact_id) logActivity(app, loc, fin.closed.contact_id, 'invoice.credited', `Rechnung ${fin.closed.number} vollständig gutgeschrieben – geschlossen`);
   const inv = fin.invoice;
-  if (inv.contact_id) logActivity(app, loc, inv.contact_id, 'invoice.finalised', `${inv.kind === 'credit_note' ? (inv.credit_type === 'storno' ? "Cancellation invoice" : "Credit note") : "Invoice"} ${inv.number} festgeschrieben (${centsToMoney(inv.total_cents, inv.currency)})`);
+  if (inv.contact_id) logActivity(app, loc, inv.contact_id, 'invoice.finalised', `${inv.kind === 'credit_note' ? (inv.credit_type === 'storno' ? 'Cancellation invoice' : 'Credit note') : 'Invoice'} ${inv.number} finalized (${centsToMoney(inv.total_cents, inv.currency)})`);
   app.events.emit(loc, 'invoice.finalised', { contactId: inv.contact_id, invoice: stripSnapshot(inv) });
   return { invoice: fin.invoice, warnings: fin.warnings };
 }
@@ -544,10 +544,10 @@ export function stornoInvoice(app: App, loc: string, invoiceId: string, o: { rea
     const fin = finaliseInvoice(app, loc, cn.id, { actor });
     const t = now();
     app.db.run(`UPDATE invoices SET status = 'void', cancelled_at = ?, storno_id = ?, updated_at = ? WHERE id = ? AND status != 'void'`, t, fin.invoice.id, t, orig.id);
-    invAudit(app, loc, orig.id, 'invoice.cancelled', `Stornorechnung ${fin.invoice.number}${reason ? ` · Grund: ${reason}` : ''}`, actor);
+    invAudit(app, loc, orig.id, 'invoice.cancelled', `Cancellation invoice ${fin.invoice.number}${reason ? ` · Reason: ${reason}` : ''}`, actor);
     return { storno: fin.invoice, original: mustInvoice(app, loc, orig.id), warnings: fin.warnings };
   });
-  if (res.original.contact_id) logActivity(app, loc, res.original.contact_id, 'invoice.cancelled', `Rechnung ${res.original.number} storniert (Stornorechnung ${res.storno.number})`);
+  if (res.original.contact_id) logActivity(app, loc, res.original.contact_id, 'invoice.cancelled', `Invoice ${res.original.number} cancelled (cancellation invoice ${res.storno.number})`);
   app.events.emit(loc, 'invoice.cancelled', { contactId: res.original.contact_id, invoice: stripSnapshot(res.original), storno: stripSnapshot(res.storno) });
   return res;
 }

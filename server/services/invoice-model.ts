@@ -367,12 +367,12 @@ export function actionFor(inv: StateInput, to: string): Action {
 export type InvType = 'standard' | 'partial' | 'final';
 export const INV_TYPES: Record<InvType, string> = { standard: "Invoice", partial: "Partial invoice", final: "Final invoice" };
 export type CreditType = 'storno' | 'credit';
-export const CREDIT_TYPES: Record<CreditType, string> = { storno: "Cancellation invoice", credit: 'Rechnungskorrektur / Gutschrift' };
+export const CREDIT_TYPES: Record<CreditType, string> = { storno: 'Cancellation invoice', credit: 'Invoice correction / credit note' };
 
 /** The title of a document, as printed. */
 export function docTitle(inv: { kind: string; inv_type?: string | null; credit_type?: string | null }): string {
   if (inv.kind === 'estimate') return "Quote";
-  if (inv.kind === 'credit_note') return inv.credit_type === 'storno' ? "Cancellation invoice" : 'Gutschrift / Rechnungskorrektur';
+  if (inv.kind === 'credit_note') return inv.credit_type === 'storno' ? 'Cancellation invoice' : 'Credit note / invoice correction';
   return INV_TYPES[(inv.inv_type as InvType) ?? 'standard'] ?? "Invoice";
 }
 

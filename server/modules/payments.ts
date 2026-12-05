@@ -731,7 +731,7 @@ export const paymentsModule: Module = {
       // what changes on a final invoice goes into the trail
       const trail = locked ? ['notes', 'due_at', 'payment_link'].filter((k) => patch[k] !== undefined && String(patch[k] ?? '') !== String(inv![k] ?? '')) : [];
       db.update('invoices', inv.id, patch);
-      for (const k of trail) invAudit(app, ctx.locationId, inv.id, 'invoice.amended', `${k === 'notes' ? "Notice" : k === 'due_at' ? "Due date" : "Payment link"} geändert: ${String(inv[k] ?? '').slice(0, 80)} → ${String(patch[k] ?? '').slice(0, 80)}`, actor);
+      for (const k of trail) invAudit(app, ctx.locationId, inv.id, 'invoice.amended', `${k === 'notes' ? 'Note' : k === 'due_at' ? 'Due date' : 'Payment link'} changed: ${String(inv[k] ?? '').slice(0, 80)} → ${String(patch[k] ?? '').slice(0, 80)}`, actor);
 
       let extra: Record<string, unknown> = {};
       if (body.status !== undefined) {
