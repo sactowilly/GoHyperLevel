@@ -7,15 +7,15 @@ import { sleep } from './http.js';
 /**
  * MCP tools (thin relays onto /api/genmedia – same scoping, checks and audit log as the UI; the
  * in-app agent picks them up from app.services.mcpTools) and the workflow actions
- * „KI-Bild generieren“, „KI-Video generieren“ and „Text in Sprache“.
+ * “Generate AI image,” “Generate AI video,” and “Text to speech.”
  */
 
-const LOC = { location_id: { type: 'string', description: 'Sub-Account/Projekt-ID (aus ghl_list_projects; mit einem Sub-Account-Schlüssel optional)' } };
+const LOC = { location_id: { type: 'string', description: 'Sub-account/project ID (from ghl_list_projects; optional when using a sub-account key)' } };
 const COMMON = {
-  connection_id: { type: 'string', description: 'KI-Verbindung (BYOK) – leer = Standard des Sub-Accounts für diese Art' },
-  model: { type: 'string', description: 'Modell-ID des Anbieters, z. B. fal-ai/flux/dev, google/nano-banana, gpt-image-1, veo-3.1-generate-preview' },
-  params: { type: 'object', description: 'Rohe Anbieter-Parameter, werden zuletzt übernommen' },
-  wait_seconds: { type: 'integer', minimum: 0, maximum: 120, description: 'So lange auf das Ergebnis warten (sonst später ghl_get_media_job)' },
+  connection_id: { type: 'string', description: 'AI provider connection (BYOK); leave empty to use the sub-account default for this capability' },
+  model: { type: 'string', description: 'Provider model ID, for example: fal-ai/flux/dev, google/nano-banana, gpt-image-1, veo-3.1-generate-preview' },
+  params: { type: 'object', description: 'Raw provider parameters, applied last' },
+  wait_seconds: { type: 'integer', minimum: 0, maximum: 120, description: 'How long to wait for the result (otherwise check later with ghl_get_media_job)' },
 };
 const W = { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: true };
 
@@ -54,7 +54,7 @@ function summary(j: any) {
     text: j.text ?? undefined,
     cost: j.cost ?? undefined,
     error: j.error ?? undefined,
-    hint: j.status === 'queued' || j.status === 'running' ? 'Läuft noch – später mit ghl_get_media_job abfragen.' : undefined,
+    hint: j.status === 'queued' || j.status === 'running' ? 'Still running; check later with ghl_get_media_job.' : undefined,
   };
 }
 
@@ -62,10 +62,10 @@ export const GENMEDIA_TOOLS: Tool[] = [
   {
     name: 'ghl_generate_image',
     title: "Generate AI image",
-    description: 'Erzeugt ein Bild mit dem verbundenen KI-Anbieter des Sub-Accounts (BYOK: fal.ai, kie.ai, Replicate, OpenAI, Gemini, Stability, Runway, Luma oder eigene HTTP-Vorlage). Das Ergebnis landet in der Mediathek; url ist dauerhaft. Optional image_url als Referenz (Bild bearbeiten/Variante).',
+    description: 'Generates an image with the sub-account’s connected AI provider (BYOK: fal.ai, kie.ai, Replicate, OpenAI, Gemini, Stability, Runway, Luma, or a custom HTTP template). The result is saved to the media library; its URL is permanent. Optionally pass image_url as a reference for editing or variation.',
     inputSchema: {
       type: 'object',
-      properties: { ...LOC, prompt: { type: 'string' }, negative_prompt: { type: 'string' }, aspect_ratio: { type: 'string', enum: ['1:1', '16:9', '9:16', '4:3', '3:4', '3:2', '2:3', '21:9'] }, seed: { type: 'integer' }, image_url: { type: 'string', description: 'Referenzbild (https)' }, ...COMMON },
+      properties: { ...LOC, prompt: { type: 'string' }, negative_prompt: { type: 'string' }, aspect_ratio: { type: 'string', enum: ['1:1', '16:9', '9:16', '4:3', '3:4', '3:2', '2:3', '21:9'] }, seed: { type: 'integer' }, image_url: { type: 'string', description: 'Reference image (https)' }, ...COMMON },
       required: ['prompt'],
     },
     annotations: W,
@@ -75,10 +75,10 @@ export const GENMEDIA_TOOLS: Tool[] = [
   {
     name: 'ghl_generate_video',
     title: "Generate AI video",
-    description: 'Erzeugt ein kurzes Video (Text oder Bild zu Video, z. B. Veo, Kling, Sora, Runway, Luma) mit dem verbundenen KI-Anbieter. Dauert meist Minuten: ohne wait_seconds kommt sofort die job_id, später mit ghl_get_media_job abfragen.',
+    description: 'Generates a short video (text to video or image to video, for example Veo, Kling, Sora, Runway, or Luma) with the connected AI provider. It usually takes minutes: without wait_seconds, the job_id is returned immediately; check it later with ghl_get_media_job.',
     inputSchema: {
       type: 'object',
-      properties: { ...LOC, prompt: { type: 'string' }, negative_prompt: { type: 'string' }, aspect_ratio: { type: 'string', enum: ['16:9', '9:16', '1:1'] }, duration: { type: 'integer', minimum: 1, maximum: 60, description: 'Sekunden' }, seed: { type: 'integer' }, image_url: { type: 'string', description: 'Startbild (https) für Bild zu Video' }, ...COMMON },
+      properties: { ...LOC, prompt: { type: 'string' }, negative_prompt: { type: 'string' }, aspect_ratio: { type: 'string', enum: ['16:9', '9:16', '1:1'] }, duration: { type: 'integer', minimum: 1, maximum: 60, description: 'Seconds' }, seed: { type: 'integer' }, image_url: { type: 'string', description: 'Starting image (https) for image to video' }, ...COMMON },
       required: ['prompt'],
     },
     annotations: W,
@@ -87,11 +87,11 @@ export const GENMEDIA_TOOLS: Tool[] = [
   },
   {
     name: 'ghl_generate_audio',
-    title: 'KI-Audio erzeugen (Sprache oder Musik)',
-    description: 'kind=tts: Text in Sprache (ElevenLabs, OpenAI, Gemini, fal …; voice = Stimmen-ID). kind=music: Musik/Sound aus einer Beschreibung (Suno über kie.ai, Eleven Music, Lyria, Stable Audio …; duration in Sekunden). Ergebnis als MP3/WAV in der Mediathek.',
+    title: 'Generate AI audio (speech or music)',
+    description: 'kind=tts: convert text to speech (ElevenLabs, OpenAI, Gemini, fal, and others; voice = voice ID). kind=music: generate music or sound from a description (Suno via kie.ai, Eleven Music, Lyria, Stable Audio, and others; duration is in seconds). Results are saved as MP3/WAV files in the media library.',
     inputSchema: {
       type: 'object',
-      properties: { ...LOC, kind: { type: 'string', enum: ['tts', 'music'] }, text: { type: 'string', description: 'tts: der Text; music: die Beschreibung' }, voice: { type: 'string' }, language: { type: 'string' }, duration: { type: 'integer', minimum: 1, maximum: 600 }, ...COMMON },
+      properties: { ...LOC, kind: { type: 'string', enum: ['tts', 'music'] }, text: { type: 'string', description: 'tts: the text to speak; music: the description' }, voice: { type: 'string' }, language: { type: 'string' }, duration: { type: 'integer', minimum: 1, maximum: 600 }, ...COMMON },
       required: ['kind', 'text'],
     },
     annotations: W,
@@ -100,11 +100,11 @@ export const GENMEDIA_TOOLS: Tool[] = [
   },
   {
     name: 'ghl_transcribe',
-    title: 'Sprache in Text (Transkription)',
-    description: 'Transkribiert eine Audio- oder Videodatei (https-Link oder Datei aus der Mediathek per upload_id) mit dem verbundenen Anbieter (OpenAI, ElevenLabs, Gemini, fal Wizper/Whisper, Replicate …).',
+    title: 'Speech to text (transcription)',
+    description: 'Transcribes an audio or video file (https link or media library file via upload_id) using the connected provider (OpenAI, ElevenLabs, Gemini, fal Wizper/Whisper, Replicate, and others).',
     inputSchema: {
       type: 'object',
-      properties: { ...LOC, audio_url: { type: 'string' }, upload_id: { type: 'string', description: 'Datei aus der Mediathek' }, language: { type: 'string', description: 'z. B. de' }, prompt: { type: 'string', description: 'Fachbegriffe/Hinweise' }, ...COMMON },
+      properties: { ...LOC, audio_url: { type: 'string' }, upload_id: { type: 'string', description: 'File from the media library' }, language: { type: 'string', description: 'For example: en' }, prompt: { type: 'string', description: 'Technical terms or hints' }, ...COMMON },
     },
     annotations: W,
     run: (call, a) => startAndWait(call, a, { capability: 'stt', audio_url: a.audio_url, audio_upload_id: a.upload_id, language: a.language, prompt: a.prompt, connection_id: a.connection_id, model: a.model, params: a.params }, 90),
@@ -112,8 +112,8 @@ export const GENMEDIA_TOOLS: Tool[] = [
   },
   {
     name: 'ghl_get_media_job',
-    title: 'KI-Medien-Auftrag abfragen',
-    description: 'Status und Ergebnis (Datei-URLs, Text, Kosten, Fehler) eines KI-Medien-Auftrags; wait_seconds wartet bis zu 120 s auf das Ende.',
+    title: 'Get AI media job',
+    description: 'Gets the status and result (file URLs, text, cost, errors) of an AI media job; wait_seconds waits up to 120 seconds for it to finish.',
     inputSchema: { type: 'object', properties: { ...LOC, job_id: { type: 'string' }, wait_seconds: COMMON.wait_seconds }, required: ['job_id'] },
     annotations: { readOnlyHint: true, openWorldHint: false },
     run: async (call, a) => {
@@ -125,7 +125,7 @@ export const GENMEDIA_TOOLS: Tool[] = [
 
 // --- workflow actions -----------------------------------------------------------------------------------
 
-const TARGET_TEXT: Record<string, string> = { field: 'eigenes Feld', note: 'Notiz am Kontakt', social_draft: 'Social-Entwurf', none: "AI studio" };
+const TARGET_TEXT: Record<string, string> = { field: 'custom field', note: 'contact note', social_draft: 'social draft', none: "AI Studio" };
 
 function action(app: App, capability: 'image' | 'video' | 'audio_tts') {
   return async (run: any, step: any, vars: Record<string, any>) => {
@@ -141,7 +141,7 @@ function action(app: App, capability: 'image' | 'video' | 'audio_tts') {
       body: { capability, prompt, connection_id: step.connection_id || undefined, model: step.model || undefined, aspect_ratio: step.aspect_ratio || undefined, duration: step.duration || undefined, voice: step.voice || undefined, params: step.params || undefined, library: true },
     });
     kick(app, job.id);
-    return `gestartet (${job.model || job.provider}) – Ergebnis kommt in: ${TARGET_TEXT[kind]}`;
+    return `Started (${job.model || job.provider}); result will be added to: ${TARGET_TEXT[kind]}`;
   };
 }
 

@@ -27,9 +27,9 @@ export const elevenlabsAdapter: Adapter = {
   defaultAuth: 'header:xi-api-key',
   models: {
     audio_tts: [
-      { id: 'eleven_multilingual_v2', label: 'Multilingual v2 (beste Qualität)' },
-      { id: 'eleven_v3', label: 'Eleven v3 (ausdrucksstark)' },
-      { id: 'eleven_flash_v2_5', label: 'Flash v2.5 (schnell, günstig)' },
+      { id: 'eleven_multilingual_v2', label: 'Multilingual v2 (best quality)' },
+      { id: 'eleven_v3', label: 'Eleven v3 (expressive)' },
+      { id: 'eleven_flash_v2_5', label: 'Flash v2.5 (fast, low cost)' },
       { id: 'eleven_turbo_v2_5', label: 'Turbo v2.5' },
     ],
     audio_music: [{ id: 'music_v1', label: 'Eleven Music' }],
@@ -67,9 +67,9 @@ export const elevenlabsAdapter: Adapter = {
       const r = await ctx.fetch(`${base}/v1/speech-to-text`, { method: 'POST', headers: { ...headers, 'content-type': form.contentType }, body: form.body, timeoutMs: 300_000 });
       ensureOk(r, 'ElevenLabs');
       const j = r.json();
-      if (typeof j?.text !== 'string') throw new ProviderError('ElevenLabs hat keinen Text geliefert');
+      if (typeof j?.text !== 'string') throw new ProviderError('ElevenLabs returned no text');
       return { status: 'done', outputs: [], text: j.text };
     }
-    throw new ProviderError('ElevenLabs kann das nicht');
+    throw new ProviderError('ElevenLabs does not support this capability');
   },
 };

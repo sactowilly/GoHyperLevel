@@ -183,9 +183,9 @@ export async function createJob(app: App, inp: CreateIn) {
   const prompt = txt(b.prompt ?? b.text, cap === 'audio_tts' ? 'Text' : 'Prompt', cap === 'audio_tts' ? 10_000 : 8000);
   if (!prompt && cap !== 'stt' && !b.kie_task) throw bad(cap === 'audio_tts' ? "Text is missing" : "Prompt is missing");
   const input: GenInput = { prompt };
-  const neg = txt(b.negative_prompt, 'Negativ-Prompt', 2000);
+  const neg = txt(b.negative_prompt, 'Negative prompt', 2000);
   if (neg) input.negative_prompt = neg;
-  const aspect = txt(b.aspect_ratio, 'Seitenverhältnis', 10);
+  const aspect = txt(b.aspect_ratio, 'Aspect ratio', 10);
   if (aspect) {
     if (!ASPECTS.includes(aspect)) throw bad(`Aspect ratio: ${ASPECTS.join(', ')}`);
     input.aspect_ratio = aspect;
@@ -226,12 +226,12 @@ export async function createJob(app: App, inp: CreateIn) {
   input.audio = refOf(app, inp.locationId, b, 'audio') ?? input.audio;
   input.video = refOf(app, inp.locationId, b, 'video') ?? input.video;
   if (cap === 'stt' && !input.audio && input.video) input.audio = input.video;
-  if (cap === 'stt' && !input.audio) throw bad("Please give an audio or video file");
+  if (cap === 'stt' && !input.audio) throw bad("Please provide an audio or video file");
 
   if (b.kie_task) {
     if (adapter.id !== 'kie') throw bad("“Kie task” only works with a kie.ai connection");
     const t = typeof b.kie_task === 'string' ? cleanParams(b.kie_task) : b.kie_task;
-    const endpoint = txt(t?.endpoint, 'Kie-Endpunkt', 200);
+    const endpoint = txt(t?.endpoint, 'Kie endpoint', 200);
     if (!/^\/api\/[\w./-]+$/.test(endpoint) || endpoint.includes('..')) throw bad("Kie endpoint: give a path such as /api/v1/veo/generate");
     const body = cleanParams(t?.body) ?? {};
     const poll = txt(t?.poll_path, 'Abfrage-Pfad', 200);
@@ -388,15 +388,15 @@ export function adapterCtx(app: App, job: any, conn: AiConnection, callbackUrl: 
       const p = localPath(app, ref);
       let data: Buffer;
       if (p) {
-        if (!existsSync(p)) throw new ProviderError('Referenzdatei fehlt auf dem Server');
-        if (statSync(p).size > maxBytes) throw new ProviderError(`Referenzdatei größer als ${Math.round(maxBytes / 1024 / 1024)} MB`);
+        if (!existsSync(p)) throw new ProviderError('Reference file is missing from the server');
+        if (statSync(p).size > maxBytes) throw new ProviderError(`Reference file exceeds ${Math.round(maxBytes / 1024 / 1024)} MB`);
         data = readFileSync(p);
       } else {
-        const r = ensureOk(await gmFetch(app, ref.url, { maxBytes, timeoutMs: 120_000 }), 'Referenzdatei');
+        const r = ensureOk(await gmFetch(app, ref.url, { maxBytes, timeoutMs: 120_000 }), 'Reference file');
         data = r.body;
       }
       const mime = sniff(data, ref.mime ?? '');
-      if (!mime) throw new ProviderError('Referenzdatei ist keine Bild-, Audio- oder Videodatei');
+      if (!mime) throw new ProviderError('Reference file must be an image, audio, or video file');
       return { data, mime };
     },
     template: adapterFor(conn.provider).id === 'custom_http' ? templateOf(app, job, conn) : null,
@@ -413,7 +413,7 @@ export async function processJob(app: App, jobId: string): Promise<void> {
   const job = getJob(app, jobId);
   let phase: Phase = job.status === 'queued' ? 'submit' : 'poll';
   try {
-    if (Date.parse(job.timeout_at) < Date.now()) return void (await finishFailed(app, job, 'Zeitüberschreitung – der Anbieter hat nicht rechtzeitig geliefert'));
+    if (Date.parse(job.timeout_at) < Date.now()) return void (await finishFailed(app, job, 'Timed out: the provider did not respond in time'));
     const conn = await resolveConnection(app, job.location_id, job.capability, job.connection_id);
     const adapter = adapterFor(conn.provider);
     let callbackUrl: string | null = null;
@@ -433,7 +433,7 @@ export async function processJob(app: App, jobId: string): Promise<void> {
       setJob(app, job.id, { status: 'running' });
       step = await adapter.submit(ctx);
     } else {
-      if (!adapter.poll) throw new ProviderError('Dieser Anbieter kann keinen Zwischenstand abfragen');
+      if (!adapter.poll) throw new ProviderError('This provider does not support status polling');
       step = await adapter.poll(ctx, job.provider_state ?? {});
     }
     phase = 'apply';
@@ -461,10 +461,10 @@ async function handleError(app: App, job: any, e: unknown, phase: Phase) {
   const retry = attempts < MAX_ATTEMPTS && transient && (phase !== 'submit' || (!!pe && (pe.status === 429 || pe.status >= 500)));
   if (retry) {
     const wait = Math.min(300_000, 5000 * 2 ** attempts);
-    setJob(app, job.id, { attempts, error: `Versuch ${attempts}: ${err.message}`.slice(0, 500), next_run_at: new Date(Date.now() + wait).toISOString(), ...(phase === 'submit' ? { status: 'queued' } : {}) });
+    setJob(app, job.id, { attempts, error: `Attempt ${attempts}: ${err.message}`.slice(0, 500), next_run_at: new Date(Date.now() + wait).toISOString(), ...(phase === 'submit' ? { status: 'queued' } : {}) });
     return;
   }
-  await finishFailed(app, job, err.message || 'Unbekannter Fehler');
+  await finishFailed(app, job, err.message || 'Unknown error');
 }
 
 async function applyStep(app: App, job: any, step: Step, conn: AiConnection) {
@@ -486,7 +486,7 @@ async function applyStep(app: App, job: any, step: Step, conn: AiConnection) {
     }
     throw e;
   }
-  if (job.capability === 'stt' ? typeof step.text !== 'string' : !results.length) throw new ProviderError(job.capability === 'stt' ? 'Kein Text erhalten' : 'Ergebnis hat ein unerwartetes Format');
+  if (job.capability === 'stt' ? typeof step.text !== 'string' : !results.length) throw new ProviderError(job.capability === 'stt' ? 'No text received' : 'Unexpected result format');
   setJob(app, job.id, { status: 'succeeded', results, result_text: step.text ?? null, cost: step.cost ?? null, error: '', progress: 100, finished_at: now(), next_run_at: null, provider_state: {} });
   const done = getJob(app, job.id);
   if (done.library) addToLibrary(app, done);
@@ -497,7 +497,7 @@ async function applyStep(app: App, job: any, step: Step, conn: AiConnection) {
 
 async function finishFailed(app: App, job: any, error: string) {
   setJob(app, job.id, { status: 'failed', error: String(error).slice(0, 1000), finished_at: now(), next_run_at: null });
-  if (job.target?.type) setJob(app, job.id, { target_result: `Nicht ausgeführt: ${String(error).slice(0, 300)}` });
+  if (job.target?.type) setJob(app, job.id, { target_result: `Not completed: ${String(error).slice(0, 300)}` });
   app.events.emit(job.location_id, 'genmedia.failed', { contactId: job.target?.contactId, jobId: job.id, capability: job.capability, error: String(error).slice(0, 300) });
 }
 
@@ -525,17 +525,17 @@ async function storeOutputs(app: App, job: any, outputs: Output[], conn: AiConne
       const host = checkUrl(o.url).hostname;
       const headers = o.auth && hostIn(host, trusted) ? authFor(conn, adapter.defaultAuth).headers : {};
       const r = await gmFetch(app, o.url, { headers, maxBytes: max, timeoutMs: 300_000 });
-      ensureOk(r, 'Download des Ergebnisses');
+      ensureOk(r, 'Result download');
       data = r.body;
       hint ||= r.headers['content-type'] ?? '';
     }
     if (data.length > max) {
-      rejected = `Ergebnis größer als ${Math.round(max / 1024 / 1024)} MB`;
+      rejected = `Result exceeds ${Math.round(max / 1024 / 1024)} MB`;
       continue;
     }
     const mime = sniff(data, hint);
     if (!mime || !accepts(job.capability, mime)) {
-      rejected = 'Ergebnis hat ein unerwartetes Format';
+      rejected = 'Unexpected result format';
       continue;
     }
     const file = `${id(24)}${EXT[mime] ?? '.bin'}`;
@@ -592,9 +592,9 @@ async function applyTarget(app: App, job: any) {
       if (!db.get('SELECT id FROM contacts WHERE id = ? AND location_id = ?', t.contactId, job.location_id)) throw new Error("Contact not found");
       const label = CAPABILITY_LABEL[job.capability as Capability];
       const links = out.results.map((r: any) => r.library_url ?? r.url).join('\n');
-      const body = job.capability === 'stt' ? `Transkript (KI):\n${value}` : `${label} (KI, ${job.model || job.provider}): ${String(job.input?.prompt ?? '').slice(0, 200)}\n${links}`;
+      const body = job.capability === 'stt' ? `AI transcript:\n${value}` : `${label} (AI, ${job.model || job.provider}): ${String(job.input?.prompt ?? '').slice(0, 200)}\n${links}`;
       db.insert('notes', { id: id(), location_id: job.location_id, contact_id: t.contactId, body: body.slice(0, 10_000), user_id: null, created_at: now() });
-      result = 'Notiz mit Anhang angelegt';
+      result = 'Note with attachment created';
     } else if (t.type === 'social_draft') {
       if (!app.services.socialPost) throw new Error("The Social Planner is not available");
       const video = job.capability === 'video';
@@ -605,12 +605,12 @@ async function applyTarget(app: App, job: any) {
         type: 'draft',
         uploadIds,
         ...(video ? { mediaUrls: out.results.filter((r: any) => r.kind === 'video').map((r: any) => r.library_url ?? r.url), video: true } : {}),
-        source: 'KI-Studio',
+        source: 'AI Studio',
       });
-      result = `Social-Entwurf angelegt (${post?.id ?? 'ok'})`;
+      result = `Social draft created (${post?.id ?? 'ok'})`;
     }
   } catch (e) {
-    result = `Fehler: ${(e as Error).message}`.slice(0, 300);
+    result = `Error: ${(e as Error).message}`.slice(0, 300);
   }
   if (result) setJob(app, job.id, { target_result: result });
 }

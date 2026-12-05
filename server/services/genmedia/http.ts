@@ -29,7 +29,7 @@ export function checkUrl(raw: string, allow = false): URL {
     throw new ProviderError("Invalid address");
   }
   if (u.protocol !== 'https:' && u.protocol !== 'http:') throw new ProviderError("Only http(s) addresses");
-  if (u.username || u.password) throw new ProviderError('Adressen mit Zugangsdaten sind nicht erlaubt');
+  if (u.username || u.password) throw new ProviderError('URLs cannot contain credentials');
   if (allow || allowPrivate()) return u;
   const host = u.hostname.replace(/^\[|\]$/g, '').toLowerCase();
   if (isIP(host) ? isPrivateIp(host) : BLOCKED_NAMES.test(host) || !host.includes('.')) throw new ProviderError("The target is on an internal network and is blocked");
@@ -92,14 +92,14 @@ async function nodeRequest(u: URL, init: GmRequest, redirects: number): Promise<
         let size = 0;
         r.on('data', (c: Buffer) => {
           size += c.length;
-          if (size > maxBytes) return void req.destroy(new ProviderError(`Antwort größer als ${Math.round(maxBytes / 1024 / 1024)} MB`));
+          if (size > maxBytes) return void req.destroy(new ProviderError(`Response exceeds ${Math.round(maxBytes / 1024 / 1024)} MB`));
           chunks.push(c);
         });
         r.on('end', () => resolve({ status: r.statusCode ?? 0, headers: lowerHeaders(r.headers), body: Buffer.concat(chunks) }));
         r.on('error', reject);
       },
     );
-    req.on('timeout', () => req.destroy(new ProviderError('Zeitüberschreitung beim Anbieter', true)));
+    req.on('timeout', () => req.destroy(new ProviderError('Provider request timed out', true)));
     req.on('error', reject);
     if (body) req.write(body);
     req.end();
@@ -122,7 +122,7 @@ export async function gmFetch(app: App, url: string, init: GmRequest = {}): Prom
     if (hook) {
       const r = await hook(u.toString(), { method: init.method ?? 'GET', headers: init.headers ?? {}, body: init.body });
       const buf = Buffer.from(await r.arrayBuffer());
-      if (init.maxBytes && buf.length > init.maxBytes) throw new ProviderError(`Antwort größer als ${Math.round(init.maxBytes / 1024 / 1024)} MB`);
+      if (init.maxBytes && buf.length > init.maxBytes) throw new ProviderError(`Response exceeds ${Math.round(init.maxBytes / 1024 / 1024)} MB`);
       const headers: Record<string, string> = {};
       r.headers.forEach((v, k) => (headers[k.toLowerCase()] = v));
       return response(r.status, headers, buf);
@@ -131,7 +131,7 @@ export async function gmFetch(app: App, url: string, init: GmRequest = {}): Prom
   } catch (e) {
     if (e instanceof ProviderError) throw e;
     const msg = (e as Error).message || 'Netzwerkfehler';
-    throw new ProviderError(/intern/i.test(msg) ? msg : `Anbieter nicht erreichbar: ${msg}`, !/intern/i.test(msg));
+    throw new ProviderError(/intern/i.test(msg) ? msg : `Provider unreachable: ${msg}`, !/intern/i.test(msg));
   }
 }
 
@@ -164,7 +164,7 @@ export function withQuery(url: string, q?: [string, string]): string {
 }
 
 /** Readable message from a provider error body. */
-export function errorText(r: GmResponse, fallback = 'Fehler beim Anbieter'): string {
+export function errorText(r: GmResponse, fallback = 'Provider error'): string {
   const j = r.json();
   const pick = (v: any): string => {
     if (!v) return '';
@@ -180,7 +180,7 @@ export function errorText(r: GmResponse, fallback = 'Fehler beim Anbieter'): str
 export function ensureOk(r: GmResponse, what: string): GmResponse {
   if (r.ok) return r;
   const msg = errorText(r);
-  const hint = r.status === 401 || r.status === 403 ? ' – Schlüssel prüfen' : r.status === 402 ? ' – Guthaben beim Anbieter aufladen' : r.status === 429 ? ' – Limit beim Anbieter erreicht, später erneut' : '';
+  const hint = r.status === 401 || r.status === 403 ? ' – check the API key' : r.status === 402 ? ' – add funds to your provider account' : r.status === 429 ? ' – provider rate limit reached; try again later' : '';
   throw new ProviderError(`${what}: ${msg} (HTTP ${r.status})${hint}`, r.status === 429 || r.status >= 500, r.status);
 }
 
@@ -189,7 +189,7 @@ export async function jsonCall(fetch: (url: string, init?: GmRequest) => Promise
   const r = await fetch(url, { method, headers: { accept: 'application/json', ...(body !== undefined ? { 'content-type': 'application/json' } : {}), ...headers }, body: body !== undefined ? JSON.stringify(body) : undefined, timeoutMs });
   ensureOk(r, what);
   const j = r.json();
-  if (j === null && r.body.length) throw new ProviderError(`${what}: Antwort ist kein JSON`);
+  if (j === null && r.body.length) throw new ProviderError(`${what}: response is not valid JSON`);
   return j ?? {};
 }
 

@@ -222,7 +222,7 @@ export const genmediaModule: Module = {
     router.post('/api/genmedia/jobs/:id/cancel', 'location', async (ctx) => {
       const job = mine(ctx);
       if (TERMINAL.includes(job.status)) return jobOut(app, job);
-      db.run(`UPDATE genmedia_jobs SET status = 'canceled', error = 'Abgebrochen', finished_at = ?, updated_at = ?, next_run_at = NULL WHERE id = ?`, now(), now(), job.id);
+      db.run(`UPDATE genmedia_jobs SET status = 'canceled', error = 'Canceled', finished_at = ?, updated_at = ?, next_run_at = NULL WHERE id = ?`, now(), now(), job.id);
       try {
         const conn = await resolveConnection(app, job.location_id, job.capability, job.connection_id);
         const adapter = adapterFor(conn.provider);
@@ -289,7 +289,7 @@ export const genmediaModule: Module = {
       return { file, name: clean, mime, size: buf.length, url: `${app.baseUrl()}/genmedia/f/${file}` };
     });
 
-    // --- custom HTTP templates ("Eigene Anbieter") ----------------------------------------------------
+    // --- custom HTTP templates ("Custom providers") ---------------------------------------------------
     const tplOut = (r: any) => ({ id: r.id, name: r.name, capability: r.capability, config: JSON.parse(r.config), created_at: r.created_at, updated_at: r.updated_at });
     const tplBody = (ctx: Ctx) => {
       const name = str(ctx.body?.name, 'Name', { required: true, max: 100 });

@@ -1,5 +1,5 @@
 /**
- * AI media generation (KI-Studio) – shared types for the job engine and the provider adapters.
+ * AI media generation (AI Studio) – shared types for the job engine and the provider adapters.
  * Provider keys never live here: they come from the BYOK registry (`app.services.aiConnections`,
  * owned by the agent module) at the moment a call is made and are never stored in a job.
  */
@@ -10,8 +10,8 @@ export const CAPABILITY_LABEL: Record<Capability, string> = {
   image: "Image",
   video: 'Video',
   audio_tts: "Text to speech",
-  audio_music: 'Musik & Sound',
-  stt: 'Sprache in Text',
+  audio_music: 'Music and sound',
+  stt: 'Speech to text',
 };
 
 /** What `app.services.aiConnections.resolve()` hands out (contract with feat/agent). */

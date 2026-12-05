@@ -37,7 +37,7 @@ export const openaiAdapter: Adapter = {
   models: {
     image: [
       { id: 'gpt-image-1', label: 'GPT Image 1' },
-      { id: 'gpt-image-1-mini', label: 'GPT Image 1 mini (günstig)' },
+      { id: 'gpt-image-1-mini', label: 'GPT Image 1 mini (low cost)' },
       { id: 'gpt-image-1.5', label: 'GPT Image 1.5' },
       { id: 'gpt-image-2', label: 'GPT Image 2' },
     ],
@@ -46,7 +46,7 @@ export const openaiAdapter: Adapter = {
       { id: 'sora-2-pro', label: 'Sora 2 Pro' },
     ],
     audio_tts: [
-      { id: 'gpt-4o-mini-tts', label: 'GPT-4o mini TTS (mit Stil-Anweisung)' },
+      { id: 'gpt-4o-mini-tts', label: 'GPT-4o mini TTS (supports style instructions)' },
       { id: 'tts-1', label: 'TTS-1' },
       { id: 'tts-1-hd', label: 'TTS-1 HD' },
     ],
@@ -72,14 +72,14 @@ export const openaiAdapter: Adapter = {
       }
       const r = await jsonCall(ctx.fetch, 'POST', `${b}/images/${ctx.input.image ? 'edits' : 'generations'}`, headers, { ...body, ...p }, 240_000, 'OpenAI');
       const outputs = ((r.data ?? []) as any[]).map((d) => (d.b64_json ? { data: Buffer.from(d.b64_json, 'base64') } : d.url ? { url: d.url } : null)).filter(Boolean) as any[];
-      if (!outputs.length) throw new ProviderError('OpenAI hat kein Bild geliefert');
+      if (!outputs.length) throw new ProviderError('OpenAI returned no image');
       const tokens = Number(r.usage?.total_tokens);
       return { status: 'done', outputs, cost: Number.isFinite(tokens) && tokens > 0 ? { amount: tokens, unit: 'Tokens' } : undefined };
     }
     if (ctx.capability === 'video') {
       const body = { model: ctx.model || 'sora-2', prompt: ctx.input.prompt, seconds: seconds(ctx.input.duration), size: videoSize(ctx.input.aspect_ratio), ...p };
       const v = await jsonCall(ctx.fetch, 'POST', `${b}/videos`, headers, body, 60_000, 'OpenAI');
-      if (!v?.id) throw new ProviderError('OpenAI hat keine Video-ID geliefert');
+      if (!v?.id) throw new ProviderError('OpenAI returned no video ID');
       return { status: 'pending', state: { id: v.id }, pollAfterMs: 10_000 };
     }
     if (ctx.capability === 'audio_tts') {
@@ -115,7 +115,7 @@ export const openaiAdapter: Adapter = {
       const text = typeof j?.text === 'string' ? j.text : r.text();
       return { status: 'done', outputs: [], text };
     }
-    throw new ProviderError('OpenAI kann das nicht');
+    throw new ProviderError('OpenAI does not support this capability');
   },
   async poll(ctx, state): Promise<Step> {
     const { headers } = authFor(ctx.conn, 'bearer');

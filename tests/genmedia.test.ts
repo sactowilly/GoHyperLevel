@@ -101,15 +101,15 @@ describe('BYOK registry', () => {
   it('says what to do when no provider is connected', async () => {
     delete t.app.services.aiConnections;
     const meta = (await t.api.get('/api/genmedia/meta')).data;
-    expect(meta).toMatchObject({ available: false, message: 'Bitte zuerst unter Einstellungen → KI-Anbieter (BYOK) einen Anbieter verbinden' });
+    expect(meta).toMatchObject({ available: false, message: 'Please connect a provider under Settings → AI providers (BYOK) first' });
     expect(meta.providers.map((p: any) => p.id)).toEqual(expect.arrayContaining(['fal', 'kie', 'replicate', 'openai', 'gemini', 'stability', 'elevenlabs', 'runway', 'luma', 'custom_http']));
     const r = await create({ capability: 'image', prompt: 'Ein Hund' });
     expect(r.status).toBe(409);
-    expect(r.data.error).toBe('Bitte zuerst unter Einstellungen → KI-Anbieter (BYOK) einen Anbieter verbinden');
+    expect(r.data.error).toBe('Please connect a provider under Settings → AI providers (BYOK) first');
     // registry present, but nothing connected for this sub-account
     t.app.services.aiConnections = registry;
     allowed = new Set();
-    expect((await create({ capability: 'image', prompt: 'x' })).data.error).toContain('KI-Anbieter (BYOK)');
+    expect((await create({ capability: 'image', prompt: 'x' })).data.error).toContain('AI providers (BYOK)');
     expect((await t.api.get('/api/genmedia/connections?capability=video')).data).toMatchObject({ available: true, connections: [] });
   });
 
@@ -123,7 +123,7 @@ describe('BYOK registry', () => {
     expect((await create({ capability: 'image', prompt: 'x', params: [1] })).status).toBe(400);
     expect((await create({ capability: 'image', prompt: 'x', model: 'a b' })).status).toBe(400);
     expect((await create({ capability: 'image', prompt: 'x', connection_id: 'c-kie', kie_task: { endpoint: 'https://evil.test/x' } })).status).toBe(400);
-    expect((await create({ capability: 'stt', connection_id: 'c-oai' })).data.error).toContain('Audio');
+    expect((await create({ capability: 'stt', connection_id: 'c-oai' })).data.error).toContain('audio or video file');
     expect((await create({ capability: 'image', prompt: 'x', image_url: 'http://10.0.0.5/a.png' })).data.error).toContain('https');
   });
 });
@@ -470,7 +470,7 @@ describe('storage, library and SSRF guard', () => {
     const r = await create({ capability: 'image', connection_id: 'c-fal', model: 'fal-ai/flux/dev', prompt: 'x' });
     const j = await settle(r.data.id);
     expect(j.status).toBe('failed');
-    expect(j.error).toBe('Ergebnis hat ein unerwartetes Format');
+    expect(j.error).toBe('Unexpected result format');
   });
 
   it('blocks result URLs in private networks, allows provider CDNs', async () => {
@@ -486,7 +486,7 @@ describe('storage, library and SSRF guard', () => {
     const r = await create({ capability: 'image', connection_id: 'c-fal', model: 'fal-ai/flux/dev', prompt: 'ssrf' });
     const j = await settle(r.data.id);
     expect(j.status).toBe('failed');
-    expect(j.error).toContain('internen Netz');
+    expect(j.error).toContain('internal network');
     expect(calls.some((c) => c.url.includes('169.254'))).toBe(false);
   });
 
@@ -503,7 +503,7 @@ describe('storage, library and SSRF guard', () => {
     t.app.db.run('UPDATE genmedia_jobs SET timeout_at = ? WHERE id = ?', new Date(Date.now() - 1000).toISOString(), r.data.id);
     const late = await settle(r.data.id, 1);
     expect(late).toMatchObject({ status: 'failed' });
-    expect(late.error).toContain('Zeitüberschreitung');
+    expect(late.error).toMatch(/timed out/i);
   });
 
   it('re-runs, makes variations and cancels', async () => {
@@ -532,7 +532,7 @@ describe('scoping', () => {
     await settle(r.data.id);
     // B has no connection: same message as without any provider
     t.api.setLocation(locB);
-    expect((await create({ capability: 'image', prompt: 'x' })).data.error).toContain('KI-Anbieter (BYOK)');
+    expect((await create({ capability: 'image', prompt: 'x' })).data.error).toContain('AI providers (BYOK)');
     expect((await t.api.get(`/api/genmedia/jobs/${r.data.id}`)).status).toBe(404);
     expect((await t.api.post(`/api/genmedia/jobs/${r.data.id}/library`, {})).status).toBe(404);
     expect((await t.api.get('/api/genmedia/jobs')).data.find((j: any) => j.id === r.data.id)).toBeUndefined();
@@ -566,7 +566,7 @@ describe('workflow actions', () => {
     const act = t.app.services.workflowActions;
     expect(Object.keys(act)).toEqual(expect.arrayContaining(['genmedia_image', 'genmedia_video', 'genmedia_tts']));
     const out = await act.genmedia_image({ location_id: locA, contact_id: c.id }, { prompt: 'Porträt für {{contact.first_name}}', connection_id: 'c-oai', target: 'field', field: 'custom.ki_bild' }, { contact: { first_name: 'Mia' } });
-    expect(out).toContain('eigenes Feld');
+    expect(out).toContain('custom field');
     const job = t.app.db.get(`SELECT id, input FROM genmedia_jobs WHERE source = 'workflow' ORDER BY created_at DESC LIMIT 1`);
     expect(JSON.parse(job.input).prompt).toBe('Porträt für Mia');
     const j = await settle(job.id);
@@ -580,11 +580,11 @@ describe('workflow actions', () => {
     const tj = t.app.db.get(`SELECT id FROM genmedia_jobs WHERE capability = 'audio_tts' AND source = 'workflow' ORDER BY created_at DESC LIMIT 1`);
     await settle(tj.id);
     const note = t.app.db.get('SELECT body FROM notes WHERE contact_id = ? ORDER BY created_at DESC LIMIT 1', c.id);
-    expect(note.body).toContain('Text in Sprache');
+    expect(note.body).toContain('Text to speech');
     expect(note.body).toContain('/uploads/');
     // no connection → the action fails with the BYOK message (shown in the run log)
     allowed = new Set();
-    await expect(act.genmedia_video({ location_id: locA, contact_id: c.id }, { prompt: 'x' }, {})).rejects.toThrow(/KI-Anbieter/);
+    await expect(act.genmedia_video({ location_id: locA, contact_id: c.id }, { prompt: 'x' }, {})).rejects.toThrow(/AI providers/);
   });
 });
 

@@ -38,9 +38,9 @@ export const stabilityAdapter: Adapter = {
     image: [
       { id: 'stable-image-ultra', label: 'Stable Image Ultra (≈ 8 Credits)' },
       { id: 'stable-image-core', label: 'Stable Image Core (≈ 3 Credits)' },
-      { id: 'sd3.5-large', label: 'SD 3.5 Large (≈ 6,5 Credits)' },
+      { id: 'sd3.5-large', label: 'SD 3.5 Large (≈ 6.5 credits)' },
       { id: 'sd3.5-large-turbo', label: 'SD 3.5 Large Turbo (≈ 4 Credits)' },
-      { id: 'sd3.5-medium', label: 'SD 3.5 Medium (≈ 3,5 Credits)' },
+      { id: 'sd3.5-medium', label: 'SD 3.5 Medium (≈ 3.5 credits)' },
     ],
     audio_music: [{ id: 'stable-audio-2.5', label: 'Stable Audio 2.5' }],
   },
@@ -68,6 +68,6 @@ export const stabilityAdapter: Adapter = {
       ensureOk(r, 'Stability AI');
       return { status: 'done', outputs: [{ data: r.body, mime: 'audio/mpeg' }] };
     }
-    throw new ProviderError('Stability AI kann das nicht');
+    throw new ProviderError('Stability AI does not support this capability');
   },
 };
