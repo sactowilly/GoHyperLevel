@@ -15,7 +15,7 @@ import { mappingSummary } from './form-mapping.js';
  */
 
 type Json = Record<string, any>;
-const LOC = { location_id: { type: 'string', description: 'Sub-Account/Projekt-ID (aus ghl_list_projects)' } };
+const LOC = { location_id: { type: 'string', description: 'Sub-account/project ID (from ghl_list_projects)' } };
 const obj = (props: Json, required: string[] = []) => ({ type: 'object', properties: { ...LOC, ...props }, required, additionalProperties: false });
 const RO = { readOnlyHint: true, openWorldHint: false };
 const W = { readOnlyHint: false, destructiveHint: false, openWorldHint: false };
@@ -58,8 +58,8 @@ export const OPS_TOOLS: Tool[] = [
   // --- tasks ---------------------------------------------------------------------------------------------------------------
   {
     name: 'ghl_update_task',
-    title: 'Aufgabe ändern',
-    description: 'Ändert eine Aufgabe: Titel, Beschreibung, Fälligkeit (ISO 8601, leer = keine), zuständige Person (Nutzer-ID) oder erledigt/wieder offen (done).',
+    title: 'Update task',
+    description: 'Update a task: title, description, due date (ISO 8601; blank for none), assignee (user ID), or completion state (done).',
     inputSchema: obj({ task_id: { type: 'string' }, title: { type: 'string' }, description: { type: 'string' }, due_at: { type: 'string' }, assigned_to: { type: 'string' }, done: { type: 'boolean' } }, ['task_id']),
     annotations: { ...W, idempotentHint: true },
     run: (call, a) => {
@@ -71,8 +71,8 @@ export const OPS_TOOLS: Tool[] = [
   // --- appointments --------------------------------------------------------------------------------------------------------
   {
     name: 'ghl_list_appointments',
-    title: 'Termine auflisten',
-    description: 'Termine im Zeitraum (from/to ISO, Standard: 7 Tage zurück bis 60 Tage voraus), optional je Kalender oder Kontakt. Kurzform mit ID, Zeit, Status, Kalender und Kontakt.',
+    title: 'List appointments',
+    description: 'Appointments in a date range (from/to ISO; defaults to 7 days ago through 60 days ahead), optionally filtered by calendar or contact. Returns a summary with ID, time, status, calendar, and contact.',
     inputSchema: obj({ from: { type: 'string' }, to: { type: 'string' }, calendar_id: { type: 'string' }, contact_id: { type: 'string' }, limit: { type: 'integer', minimum: 1, maximum: 200 } }),
     annotations: RO,
     // titles and notes come from the public booking page
@@ -89,7 +89,7 @@ export const OPS_TOOLS: Tool[] = [
   {
     name: 'ghl_create_appointment',
     title: "Create appointment",
-    description: 'Legt einen Termin für einen Kontakt in einem Kalender an (start ISO 8601; die Dauer kommt vom Kalender). force = auch außerhalb freier Zeiten. Der Kontakt bekommt die Terminbestätigung des Kalenders, wenn sie eingeschaltet ist. Für eine reine Blockzeit blocked = true mit title, start, end.',
+    description: 'Create an appointment for a contact in a calendar (start in ISO 8601; duration comes from the calendar). Set force to book outside available hours. The contact receives the calendar confirmation if enabled. For a blocked time, set blocked = true and provide title, start, and end.',
     inputSchema: obj({ calendar_id: { type: 'string' }, contact_id: { type: 'string' }, start: { type: 'string' }, end: { type: 'string' }, notes: { type: 'string' }, force: { type: 'boolean' }, blocked: { type: 'boolean' }, title: { type: 'string' } }, ['calendar_id', 'start']),
     // the contact gets a confirmation – outbound
     annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: true },
@@ -103,8 +103,8 @@ export const OPS_TOOLS: Tool[] = [
   },
   {
     name: 'ghl_update_appointment',
-    title: 'Termin verschieben/ändern',
-    description: 'Verschiebt einen Termin (start ISO 8601; die Dauer bleibt, außer end ist angegeben) oder setzt Status confirmed|showed|noshow, Titel oder Notizen. Absagen: ghl_cancel_appointment.',
+    title: 'Reschedule or update appointment',
+    description: 'Reschedule an appointment (start in ISO 8601; duration stays the same unless end is provided), or set status confirmed|showed|noshow, title, or notes. To cancel, use ghl_cancel_appointment.',
     inputSchema: obj({ appointment_id: { type: 'string' }, start: { type: 'string' }, end: { type: 'string' }, status: { type: 'string', enum: APPT_STATUS }, title: { type: 'string' }, notes: { type: 'string' } }, ['appointment_id']),
     annotations: { ...W, idempotentHint: true },
     // "noshow" sends the calendar's no-show message to the contact right away – outbound, so it asks first (anything else is refused below)
@@ -120,7 +120,7 @@ export const OPS_TOOLS: Tool[] = [
   {
     name: 'ghl_cancel_appointment',
     title: "Cancel appointment",
-    description: 'Sagt einen Termin ab (Status cancelled; der Termin bleibt in der Historie). Automationen zum Statuswechsel laufen an.',
+    description: 'Cancel an appointment (status cancelled; the appointment remains in the history). Workflows triggered by the status change will run.',
     inputSchema: obj({ appointment_id: { type: 'string' } }, ['appointment_id']),
     annotations: { readOnlyHint: false, destructiveHint: true, openWorldHint: false },
     run: (call, a) => call.api('PATCH', `/api/appointments/${enc(a.appointment_id)}`, { location: a.location_id, body: { status: 'cancelled' } }),
@@ -128,15 +128,15 @@ export const OPS_TOOLS: Tool[] = [
   // --- contacts ------------------------------------------------------------------------------------------------------------
   {
     name: 'ghl_update_contact',
-    title: 'Kontakt ändern',
+    title: 'Update contact',
     description:
-      'Ändert Felder eines bestimmten Kontakts (per ID): Name, E-Mail, Telefon, Firma, Adresse, Quelle, zuständige Person (assigned_to), dnd, eigene Felder (custom: {schluessel: wert}). Tags: ghl_tag_contact. ' +
-      'Wiedervorlage: follow_up_at (YYYY-MM-DD oder ISO-Zeitpunkt; null hebt auf) stellt den Kontakt bis dahin zurück, follow_up_note sagt warum; fällige: ghl_follow_ups.',
+      'Update fields on a contact by ID: name, email, phone, company, address, source, assignee (assigned_to), dnd, and custom fields (custom: {key: value}). Use ghl_tag_contact for tags. ' +
+      'Follow-up: follow_up_at (YYYY-MM-DD or ISO timestamp; null clears it) snoozes the contact until that time. Use follow_up_note to explain why. Use ghl_follow_ups to find due follow-ups.',
     inputSchema: obj(
       {
         contact_id: { type: 'string' },
         ...CONTACT_PROPS,
-        follow_up_at: { type: ['string', 'null'], description: 'Wiedervorlage am (YYYY-MM-DD oder ISO), null = aufheben' },
+        follow_up_at: { type: ['string', 'null'], description: 'Follow-up date (YYYY-MM-DD or ISO); null clears it' },
         follow_up_note: { type: 'string' },
       },
       ['contact_id'],
@@ -159,8 +159,8 @@ export const OPS_TOOLS: Tool[] = [
   },
   {
     name: 'ghl_tag_contact',
-    title: 'Tags setzen',
-    description: 'Fügt einem Kontakt Tags hinzu (add) und/oder entfernt welche (remove). Tag-Automationen laufen an.',
+    title: 'Manage contact tags',
+    description: 'Add tags to a contact with add and/or remove tags with remove. Tag automations will run.',
     inputSchema: obj({ contact_id: { type: 'string' }, add: { type: 'array', items: { type: 'string' } }, remove: { type: 'array', items: { type: 'string' } } }, ['contact_id']),
     annotations: { ...W, idempotentHint: true },
     run: async (call, a) => {
@@ -171,8 +171,8 @@ export const OPS_TOOLS: Tool[] = [
   },
   {
     name: 'ghl_merge_contacts',
-    title: 'Kontakte zusammenführen',
-    description: 'Führt zwei Kontakte zusammen: from_id geht in keep_id auf (Nachrichten, Deals, Aufgaben, Notizen ziehen um, from_id wird gelöscht). Kandidaten liefert ghl_contact_duplicates. Nicht rückgängig zu machen.',
+    title: 'Merge contacts',
+    description: 'Merge two contacts: from_id is merged into keep_id (messages, deals, tasks, and notes move, and from_id is deleted). Use ghl_contact_duplicates to find candidates. This cannot be undone.',
     inputSchema: obj({ keep_id: { type: 'string' }, from_id: { type: 'string' } }, ['keep_id', 'from_id']),
     annotations: { readOnlyHint: false, destructiveHint: true, openWorldHint: false },
     run: async (call, a) => {
@@ -183,8 +183,8 @@ export const OPS_TOOLS: Tool[] = [
   // --- conversations -------------------------------------------------------------------------------------------------------
   {
     name: 'ghl_draft_email',
-    title: 'Antwort-Entwurf anlegen',
-    description: 'Legt einen E-Mail-Entwurf an einen Kontakt in seiner Konversation ab (Status Entwurf – es wird nichts verschickt; der Nutzer prüft und sendet ihn im Posteingang). Zum echten Versand: ghl_send_message.',
+    title: 'Create email reply draft',
+    description: 'Create an email draft in a contact’s conversation (draft status; nothing is sent). The user reviews and sends it from the inbox. To send a message, use ghl_send_message.',
     inputSchema: obj({ contact_id: { type: 'string' }, subject: { type: 'string' }, body: { type: 'string' } }, ['contact_id', 'body']),
     annotations: W,
     run: async (call, a) => {
@@ -200,16 +200,16 @@ export const OPS_TOOLS: Tool[] = [
   // --- invoices ------------------------------------------------------------------------------------------------------------
   {
     name: 'ghl_create_invoice',
-    title: 'Rechnung/Angebot entwerfen',
+    title: 'Draft invoice or estimate',
     description:
-      'Legt eine Rechnung (kind invoice) oder ein Angebot (kind estimate) als Entwurf an – nichts wird verschickt oder festgeschrieben (dafür ghl_invoice_finalise). items: [{name, qty, price_cents (netto in Cent), tax_rate?, description?}].',
+      'Create an invoice (kind invoice) or estimate (kind estimate) as a draft. Nothing is sent or finalized; use ghl_invoice_finalise for that. items: [{name, qty, price_cents (net cents), tax_rate?, description?}].',
     inputSchema: obj(
       {
         kind: { type: 'string', enum: ['invoice', 'estimate'] },
         contact_id: { type: 'string' },
         title: { type: 'string' },
         items: { type: 'array', items: { type: 'object', properties: { name: { type: 'string' }, qty: { type: 'number' }, price_cents: { type: 'number' }, tax_rate: { type: 'number' }, description: { type: 'string' } }, required: ['name'] } },
-        currency: { type: 'string', description: 'ISO-Code, Standard EUR' },
+        currency: { type: 'string', description: 'ISO currency code; defaults to EUR' },
         notes: { type: 'string' },
       },
       ['items'],
@@ -225,8 +225,8 @@ export const OPS_TOOLS: Tool[] = [
   // --- campaigns -----------------------------------------------------------------------------------------------------------
   {
     name: 'ghl_list_campaigns',
-    title: 'Kampagnen auflisten',
-    description: 'E-Mail-/SMS-Kampagnen mit Status (draft, scheduled, sending, sent …) und Kennzahlen. Optional status filtern.',
+    title: 'List campaigns',
+    description: 'List email and SMS campaigns with status (draft, scheduled, sending, sent, etc.) and metrics. Optionally filter by status.',
     inputSchema: obj({ status: { type: 'string' }, limit: { type: 'integer', minimum: 1, maximum: 100 } }),
     annotations: RO,
     run: async (call, a) => {
@@ -236,8 +236,8 @@ export const OPS_TOOLS: Tool[] = [
   },
   {
     name: 'ghl_create_campaign',
-    title: 'Kampagne entwerfen',
-    description: 'Legt eine E-Mail- oder SMS-Kampagne als Entwurf an (name, channel, subject, body; filter = Zielgruppe wie in der Kampagnen-Ansicht, z. B. {"tags":["kunde"]}). Verschickt nichts – senden/planen macht der Nutzer in der Kampagne.',
+    title: 'Draft a campaign',
+    description: 'Create an email or SMS campaign draft (name, channel, subject, body; filter = audience filter as used in the campaign view, for example {"tags":["customer"]}). Nothing is sent; the user sends or schedules the campaign from the campaign view.',
     inputSchema: obj({ name: { type: 'string' }, channel: { type: 'string', enum: ['email', 'sms'] }, subject: { type: 'string' }, body: { type: 'string' }, filter: { type: 'object' } }, ['name']),
     annotations: W,
     // a draft is a plain change (the name only sounds outbound): sending stays a separate, confirmed step
@@ -250,8 +250,8 @@ export const OPS_TOOLS: Tool[] = [
   // --- workflows -----------------------------------------------------------------------------------------------------------
   {
     name: 'ghl_list_workflows',
-    title: 'Automationen auflisten',
-    description: 'Workflows (Automationen) mit Status (draft|active|paused), Auslöser und Zahl der Durchläufe.',
+    title: 'List workflows',
+    description: 'List workflows with status (draft|active|paused), trigger, and run count.',
     inputSchema: obj({ status: { type: 'string', enum: ['draft', 'active', 'paused'] } }),
     annotations: RO,
     run: async (call, a) => {
@@ -261,16 +261,16 @@ export const OPS_TOOLS: Tool[] = [
   },
   {
     name: 'ghl_workflow_enroll',
-    title: 'In Automation aufnehmen',
-    description: 'Nimmt Kontakte in einen aktiven Workflow auf (contact_ids). Die Schritte laufen sofort an – auch Nachrichten an die Kontakte.',
+    title: 'Enroll contacts in workflow',
+    description: 'Enroll contacts in an active workflow (contact_ids). Steps start immediately and may send messages to contacts.',
     inputSchema: obj({ workflow_id: { type: 'string' }, contact_ids: { type: 'array', items: { type: 'string' }, maxItems: 100 } }, ['workflow_id', 'contact_ids']),
     annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: true },
     run: (call, a) => call.api('POST', `/api/workflows/${enc(a.workflow_id)}/enroll`, { location: a.location_id, body: { contact_ids: a.contact_ids } }),
   },
   {
     name: 'ghl_workflow_set_status',
-    title: 'Automation pausieren/aktivieren',
-    description: 'Setzt den Status eines Workflows: paused (pausieren), active (aktivieren – reagiert ab dann auf seinen Auslöser und kann Nachrichten senden) oder draft.',
+    title: 'Pause or activate workflow',
+    description: 'Set a workflow status: paused, active (responds to its trigger from then on and may send messages), or draft.',
     inputSchema: obj({ workflow_id: { type: 'string' }, status: { type: 'string', enum: ['active', 'paused', 'draft'] } }, ['workflow_id', 'status']),
     annotations: { ...W, idempotentHint: true },
     // switching on means: from now on it acts (and may send) by itself
@@ -283,8 +283,8 @@ export const OPS_TOOLS: Tool[] = [
   // --- forms, surveys, reviews ---------------------------------------------------------------------------------------------
   {
     name: 'ghl_list_forms',
-    title: 'Formulare auflisten',
-    description: 'Formulare mit Zahl der Einsendungen und öffentlicher Adresse; mapping = wie viele Felder in Firma/Deal/Objekt schreiben (Details: ghl_form_mapping).',
+    title: 'List forms',
+    description: 'List forms with submission counts and public URLs. mapping shows how many fields write to a company, deal, or custom object (see ghl_form_mapping).',
     inputSchema: obj({}),
     annotations: RO,
     run: async (call, a) => list(await call.api('GET', '/api/forms', { location: a.location_id })).slice(0, 100).map((f) => ({ id: f.id, name: f.name, submissions: f.submissions, url: f.url || undefined, link: `forms/${f.id}`, mapping: mappingSummary(f.settings) })),
@@ -292,7 +292,7 @@ export const OPS_TOOLS: Tool[] = [
   {
     name: 'ghl_form_submissions',
     title: "Form submissions",
-    description: 'Die neuesten Einsendungen eines Formulars (Zeit, Kontakt, eingegebene Felder). Inhalte stammen von Besuchern.',
+    description: 'Return the latest form submissions (time, contact, and submitted fields). Content comes from visitors.',
     inputSchema: obj({ form_id: { type: 'string' }, limit: { type: 'integer', minimum: 1, maximum: 100 } }, ['form_id']),
     annotations: RO,
     untrusted: true,
@@ -306,8 +306,8 @@ export const OPS_TOOLS: Tool[] = [
   },
   {
     name: 'ghl_survey_results',
-    title: 'Umfrage-Ergebnisse',
-    description: 'Ohne survey_id: Überblick über Zufriedenheit (CSAT) und NPS der letzten days Tage (Standard 90). Mit survey_id (NPS-Umfrage): die neuesten Antworten mit Wert und Kommentar.',
+    title: 'Survey results',
+    description: 'Without survey_id, return customer satisfaction (CSAT) and NPS for the last days (defaults to 90). With survey_id (NPS survey), return the latest responses with scores and comments.',
     inputSchema: obj({ survey_id: { type: 'string' }, days: { type: 'integer', minimum: 1, maximum: 730 }, limit: { type: 'integer', minimum: 1, maximum: 100 } }),
     annotations: RO,
     untrusted: true,
@@ -319,8 +319,8 @@ export const OPS_TOOLS: Tool[] = [
   },
   {
     name: 'ghl_list_reviews',
-    title: 'Bewertungsanfragen',
-    description: 'Bewertungsanfragen an Kunden mit Sternen, Kommentar und Status (eigene Bewertungen; Google-Rezensionen: ghl_google_reviews).',
+    title: 'Review requests',
+    description: 'List customer review requests with star ratings, comments, and status (your review requests; for Google reviews, use ghl_google_reviews).',
     inputSchema: obj({ limit: { type: 'integer', minimum: 1, maximum: 100 } }),
     annotations: RO,
     untrusted: true,
@@ -333,8 +333,8 @@ export const OPS_TOOLS: Tool[] = [
   // --- settings ------------------------------------------------------------------------------------------------------------
   {
     name: 'ghl_settings_overview',
-    title: 'Firmendaten & Einstellungen',
-    description: 'Stammdaten des Sub-Accounts (Name, E-Mail, Telefon, Adresse, Website, Zeitzone) und welche Versandkanäle eingerichtet sind. Nur lesen; Zugangsdaten werden nie gezeigt.',
+    title: 'Business details and settings',
+    description: 'Sub-account details (name, email, phone, address, website, time zone) and configured sending channels. Read-only; credentials are never shown.',
     inputSchema: obj({}),
     annotations: RO,
     run: async (call, a) => {

@@ -257,7 +257,7 @@ export const werkstattModule: Module = {
           if (parsed.ok) plan = parsed.value;
           else repair = parsed.error;
         }
-        if (!plan) throw new HttpError(502, `Even after ${rounds} attempt(s)${rounds === 1 ? '' : 'en'} the AI did not return a usable plan (${repair}). Please describe the request more precisely, or check under Settings → AI providers whether the chosen model can return structured answers (JSON).`);
+        if (!plan) throw new HttpError(502, `Even after ${rounds} ${rounds === 1 ? 'attempt' : 'attempts'}, the AI did not return a usable plan (${repair}). Please describe the request more precisely, or check under Settings → AI providers whether the chosen model can return structured answers (JSON).`);
         const policy = loadPolicy(app);
         const notes = [...plan.notes];
         const areas = [...new Set(plan.steps.map((s) => s.area).filter((a): a is string => !!a))];
@@ -321,7 +321,7 @@ export const werkstattModule: Module = {
         log(id, `Die Prüfung hat Probleme gefunden:\n${repair}`, 'error');
         if (attempt === rounds - 1) return { error: `Das Plugin hat die automatische Prüfung auch nach ${rounds} Versuch${rounds === 1 ? '' : 'en'} nicht bestanden:\n${repair}`, draft: last, issues: v.issues.filter((i) => i.level === 'error').map((i) => i.message) };
       }
-      return { error: `Even after ${rounds} attempt(s)${rounds === 1 ? '' : 'en'} the AI did not return a usable plugin (${repair}). Check under Settings → AI providers whether the model can return long, structured answers (JSON), or choose a stronger one.`, draft: last };
+      return { error: `Even after ${rounds} ${rounds === 1 ? 'attempt' : 'attempts'}, the AI did not return a usable plugin (${repair}). Check under Settings → AI providers whether the model can return long, structured answers (JSON), or choose a stronger one.`, draft: last };
     };
 
     const buildStage1 = async (id: string, runner: User) => {

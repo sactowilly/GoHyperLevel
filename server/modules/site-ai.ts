@@ -591,8 +591,8 @@ export const siteAiModule: Module = {
         i.automatic
           ? ''
           : [
-              '# Funnels & Websites mit KI',
-              'Soll eine Landingpage, ein Funnel oder eine Website entstehen („bau mir eine Landingpage für …“): ghl_site_generate mit prompt (und page_type, goal, language, falls bekannt). Zeig der Person Plan, Seiten, Hinweise und Kosten; erst nach ihrem Okay mit apply=true – das legt einen unveröffentlichten Entwurf an, den sie im Editor prüft und selbst veröffentlicht. Erfinde keine Fakten, Preise oder Kundenstimmen.',
+              '# AI for funnels and websites',
+              'When the user asks for a landing page, funnel, or website, call ghl_site_generate with a prompt and any known page_type, goal, and language. Show the user the plan, pages, notes, and costs. Only after approval, call it with apply=true to create an unpublished draft for the user to review and publish in the editor. Do not invent facts, prices, or testimonials.',
             ].join('\n'),
     ];
     app.onTick(() => {

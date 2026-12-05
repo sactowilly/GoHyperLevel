@@ -202,7 +202,7 @@ export const agentModule: Module = {
       if (!ctx.user) throw new HttpError(403, "Sign-in required (not an API key)");
       return ctx.user;
     };
-    Object.assign(PURPOSES, { agent: "AI agent", agent_auto: 'KI-Agent (automatisch)' });
+    Object.assign(PURPOSES, { agent: "AI agent", agent_auto: 'AI agent (automated)' });
 
     // The agent never touches identities, keys or its own configuration – whatever the user could do.
     app.guards.push((ctx) => {

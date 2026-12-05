@@ -13,7 +13,7 @@ import type { Tool } from './mcp.js';
  * the tools automatically (app.services.mcpTools) and a short hint on how to use them.
  */
 
-const LOC = { location_id: { type: 'string', description: 'Sub-Account/Projekt-ID (aus ghl_list_projects)' } };
+const LOC = { location_id: { type: 'string', description: 'Sub-account/project ID (from ghl_list_projects)' } };
 const obj = (props: Record<string, unknown>, required: string[] = []) => ({ type: 'object', properties: props, required, additionalProperties: false });
 const RO = { readOnlyHint: true, openWorldHint: false };
 const W = { readOnlyHint: false, destructiveHint: false, openWorldHint: false };
@@ -21,21 +21,21 @@ const link = (id: string) => `/app/boards/${id}`;
 /** Widget types that touch the outside: adding them always needs the person's confirmation. */
 const HIGH = new Set(['embed', 'actions']);
 
-const OPS_DOC = `ops = Liste von Änderungen (höchstens ${LIMITS.ops}), jede ein Objekt mit "op" und nur den passenden Feldern – unbekannte Felder und Typen sind Fehler:
+const OPS_DOC = `ops = list of changes (up to ${LIMITS.ops}), each an object with "op" and only the relevant fields. Unknown fields and types are errors:
 • add: type (Widget-Typ aus ghl_board_widgets), optional title, config {Feld: Wert}, ref (eigene Bezeichnung für spätere Schritte), w/h (Größe im 12-Spalten-Raster), placement ("top", "bottom", "beside:<id|ref>", "below:<id|ref>", "above:<id|ref>") oder x/y
 • remove: id
 • move: id und placement oder x/y (bp: lg|md|sm; sm = Reihenfolge auf dem Handy)
 • resize: id und w/h oder dw/dh (relativ, z. B. dw 2 = zwei Spalten breiter)
 • configure: id und config (nur zu ändernde Felder; null setzt ein Feld zurück) und/oder title
 • rename: name und/oder icon
-• theme: accent (blau, grün, violett, orange, rot, türkis, rosa, grau oder #rrggbb; "" = zurücksetzen)
-Reihenfolge zählt. Mit dry_run: true wird nur geprüft und die Vorschau (changes, risk) zurückgegeben – nichts gespeichert.`;
+• theme: accent (blue, green, purple, orange, red, teal, pink, gray, or #rrggbb; "" = reset)
+Order matters. With dry_run: true, validate and return a preview (changes, risk) without saving anything.`;
 
 export const BOARD_TOOLS: Tool[] = [
   {
     name: 'ghl_board_list',
-    title: 'Living Boards: Liste',
-    description: 'Die Boards (Arbeitsbereiche aus Widgets), die die Person im Sub-Account sehen darf: eigene persönliche und geteilte. Mit Name, Symbol, Zugriff (owner/edit/view), Version, Anzahl Widgets und dem Board, das als Startseite gesetzt ist.',
+    title: 'Living Boards: List',
+    description: 'List personal and shared boards the user can access in the sub-account. Returns name, icon, access (owner/edit/view), version, widget count, and the board set as the home page.',
     inputSchema: obj({ ...LOC }, ['location_id']),
     annotations: RO,
     run: async (call, a) => {
@@ -48,9 +48,9 @@ export const BOARD_TOOLS: Tool[] = [
   },
   {
     name: 'ghl_board_get',
-    title: 'Living Boards: Board lesen',
-    description: 'Ein Board mit allen Widgets: id, Typ, Titel, Einstellungen (config) und Platz im 12-Spalten-Raster (layout.lg: x, y, w, h), Version und Zugriff. Mit with_data: true auch, was die Widgets gerade für die Person zeigen (Zahlen, Listen …) – so lässt sich ein Board zusammenfassen oder erklären.',
-    inputSchema: obj({ ...LOC, board_id: { type: 'string' }, with_data: { type: 'boolean', description: 'Auch die aktuellen Daten der Widgets liefern (Standard false)' } }, ['location_id', 'board_id']),
+    title: 'Living Boards: Read board',
+    description: 'Return a board and all widgets: ID, type, title, settings (config), position in the 12-column grid (layout.lg: x, y, w, h), version, and access. Set with_data: true to include the current widget data (numbers, lists, etc.) so the board can be summarized or explained.',
+    inputSchema: obj({ ...LOC, board_id: { type: 'string' }, with_data: { type: 'boolean', description: 'Include current widget data (defaults to false)' } }, ['location_id', 'board_id']),
     annotations: RO,
     run: async (call, a) => {
       const id = encodeURIComponent(a.board_id);
@@ -74,17 +74,17 @@ export const BOARD_TOOLS: Tool[] = [
   },
   {
     name: 'ghl_board_apply_patch',
-    title: 'Living Boards: Board ändern',
-    description: `Ändert ein Board mit einem validierten Patch: Widgets hinzufügen, entfernen, verschieben, vergrößern, konfigurieren, Board umbenennen, Akzentfarbe setzen. Jede Änderung wird eine Version (die Person kann sie in der Oberfläche sofort rückgängig machen) und erscheint live bei allen, die das Board offen haben. Ungültiges wird mit Gründen abgelehnt, nichts wird halb angewendet. Lies vorher ghl_board_widgets (Typen und Felder) und ghl_board_get (ids, Version); prüfe bei Unsicherheit mit dry_run. Fügst du eine Einbettung (embed) oder Schnellaktions-Knöpfe (actions) hinzu oder änderst sie, frage die Person erst und setze danach confirm_external: true. ${OPS_DOC}`,
+    title: 'Living Boards: Update board',
+    description: `Update a board with a validated patch: add, remove, move, resize, or configure widgets; rename the board; or change its accent color. Each change creates a version the user can undo immediately in the interface and appears live for everyone viewing the board. Invalid changes are rejected with reasons; changes are never partially applied. First read ghl_board_widgets (types and fields) and ghl_board_get (IDs and version). Use dry_run if unsure. Before adding or changing an embed or action button, ask the user and then set confirm_external: true. ${OPS_DOC}`,
     inputSchema: obj(
       {
         ...LOC,
         board_id: { type: 'string' },
-        ops: { type: 'array', items: { type: 'object', properties: { op: { type: 'string', enum: OP_NAMES } }, required: ['op'] }, description: 'Die Änderungen (siehe Beschreibung)' },
-        dry_run: { type: 'boolean', description: 'Nur prüfen und Vorschau liefern' },
-        expected_version: { type: 'integer', description: 'Version aus ghl_board_get: schlägt mit 409 fehl, wenn das Board sich inzwischen geändert hat' },
-        summary: { type: 'string', description: 'Kurzer Satz für den Versionsverlauf (sonst automatisch)' },
-        confirm_external: { type: 'boolean', description: 'Die Person hat bestätigt, dass Adressen eingebettet bzw. Knöpfe angelegt werden dürfen' },
+        ops: { type: 'array', items: { type: 'object', properties: { op: { type: 'string', enum: OP_NAMES } }, required: ['op'] }, description: 'The changes (see description)' },
+        dry_run: { type: 'boolean', description: 'Validate and return a preview only' },
+        expected_version: { type: 'integer', description: 'Version from ghl_board_get; returns 409 if the board changed in the meantime' },
+        summary: { type: 'string', description: 'Short sentence for the version history (generated automatically if omitted)' },
+        confirm_external: { type: 'boolean', description: 'The user approved adding or changing embeds or buttons' },
       },
       ['location_id', 'board_id', 'ops'],
     ),
@@ -99,24 +99,24 @@ export const BOARD_TOOLS: Tool[] = [
   },
   {
     name: 'ghl_board_widgets',
-    title: 'Living Boards: Widget-Katalog',
-    description: 'Alle Widget-Typen, die ein Board enthalten kann – mit Beschreibung, Standardgröße, den Einstellungsfeldern (key, Beschriftung, Art, erlaubte Werte) und dem Bereich, dessen Rechte für die Daten gelten. Module können weitere Typen ergänzen. Grundlage für ghl_board_apply_patch.',
-    inputSchema: obj({ location_id: { type: 'string', description: 'Sub-Account-ID (bei Agentur-Schlüsseln nötig)' } }),
+    title: 'Living Boards: Widget catalog',
+    description: 'List widget types available on a board, including descriptions, default sizes, setting fields (key, label, type, allowed values), and the permission area required to access their data. Modules can add widget types. Used with ghl_board_apply_patch.',
+    inputSchema: obj({ location_id: { type: 'string', description: 'Sub-account ID (required for agency keys)' } }),
     annotations: RO,
     run: async (call, a) => {
       const r = await call.api('GET', '/api/boards/widgets', { location: a.location_id });
       return {
         widgets: (r.widgets as any[]).map((w) => ({ type: w.type, label: w.label, description: w.description, category: w.category_label, size: w.size, risk: w.risk, access: w.access_label || undefined, fields: (w.fields as any[]).filter((f) => !f.hidden || f.type === 'json').map((f) => ({ key: f.key, label: f.label, type: f.type, options: f.options?.map(([v, l]: [string, string]) => `${v || "(empty)"}=${l}`), from: f.optionsFrom, min: f.min, max: f.max, default: f.default, only_if: f.showIf ? `${f.showIf.key} in ${f.showIf.in.join('|')}` : undefined, item: f.item?.map((i: any) => i.key) })) })),
         limits: r.limits,
-        hint: 'ids für Felder wie pipeline_id, report_id, workflow_id liefern die Werkzeuge der jeweiligen Bereiche (ghl_list_pipelines, ghl_list_dashboards …); ohne Angabe gelten Standardwerte.',
+        hint: 'Use tools from the relevant areas to get IDs for fields such as pipeline_id, report_id, and workflow_id (ghl_list_pipelines, ghl_list_dashboards, etc.). Defaults apply when omitted.',
       };
     },
   },
   {
     name: 'ghl_board_create',
-    title: 'Living Boards: Board anlegen',
-    description: 'Legt ein neues Board an – leer oder aus einer Vorlage (solo-cockpit, vertrieb, agentur, service, projekte oder die ID einer eigenen Vorlage des Sub-Accounts). scope personal (nur die Person) oder shared (Team, Standard nur lesen). Danach mit ghl_board_apply_patch anpassen.',
-    inputSchema: obj({ ...LOC, name: { type: 'string' }, template: { type: 'string', description: 'Vorlage: solo-cockpit, vertrieb, agentur, service, projekte oder Vorlagen-ID' }, scope: { type: 'string', enum: ['personal', 'shared'] }, team_access: { type: 'string', enum: ['view', 'edit'] } }, ['location_id']),
+    title: 'Living Boards: Create board',
+    description: 'Create an empty board or one from a template (solo-cockpit, sales, agency, service, projects, or a custom sub-account template ID). Use scope personal (only you) or shared (team; view-only by default). Then customize it with ghl_board_apply_patch.',
+    inputSchema: obj({ ...LOC, name: { type: 'string' }, template: { type: 'string', description: 'Template: solo-cockpit, sales, agency, service, projects, or a template ID' }, scope: { type: 'string', enum: ['personal', 'shared'] }, team_access: { type: 'string', enum: ['view', 'edit'] } }, ['location_id']),
     annotations: W,
     run: async (call, a) => {
       const b = await call.api('POST', '/api/boards', { location: a.location_id, body: { name: a.name, template: a.template, scope: a.scope ?? (call.agency ? 'shared' : 'personal'), team_access: a.team_access } });
@@ -139,8 +139,8 @@ export const boardsToolsModule: Module = {
           ? ''
           : [
               '# Living Boards',
-              'Boards sind Arbeitsbereiche aus Widgets (Kennzahlen, Diagramme, Listen, Pipeline, Termine, Aufgaben …), persönlich oder geteilt. Soll ein Board geändert werden („zeig mir oben die offenen Deals“, „mach die Umsatzkurve größer“): ghl_board_list → ghl_board_get (ids, Version) → ghl_board_widgets (Typen und Felder) → ghl_board_apply_patch. Prüfe unsichere Patches erst mit dry_run und beschreibe der Person in einem Satz, was sich ändert. Jede Änderung ist eine Version; in der Oberfläche macht „Rückgängig“ sie sofort zurück.',
-              'Einbettungen (embed) und Schnellaktions-Knöpfe (actions) berühren die Außenwelt: frage die Person vorher und setze erst dann confirm_external. Kann kein Widget den Wunsch erfüllen, erfinde nichts – schlage vor, ein passendes Widget in der Werkstatt bauen zu lassen (Plugins können Widgets liefern).',
+              'Boards are workspaces made of widgets (metrics, charts, lists, pipelines, appointments, tasks, etc.), either private or shared. To change a board (for example, “show open deals at the top” or “make the revenue chart larger”), use ghl_board_list → ghl_board_get (IDs and version) → ghl_board_widgets (types and fields) → ghl_board_apply_patch. Check risky patches with dry_run first and briefly describe the change. Each change creates a version; the user can undo it in the interface.',
+              'Embeds and action buttons affect external systems. Ask the user first, then set confirm_external. If no widget can meet the request, do not invent one; suggest building a suitable widget in the Workshop (plugins can provide widgets).',
             ].join('\n'),
     ];
 

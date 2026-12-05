@@ -341,10 +341,10 @@ export const dialerModule: Module = {
     router.post('/api/dialer/lists/:id/next', 'location', (ctx) => {
       const l = listRow(ctx.locationId, ctx.params.id);
       if (!l) throw notFound("Call list not found");
-      if (l.status !== 'active') return { item: null, done: false, paused: true, reason: 'Die Liste ist pausiert.', counts: counts(l.id) };
+      if (l.status !== 'active') return { item: null, done: false, paused: true, reason: 'The list is paused.', counts: counts(l.id) };
       const s = settingsOf(ctx.locationId);
       const w = callingWindow(s, tzOf(ctx.locationId));
-      if (!w.open) return { item: null, done: false, waiting: true, reason: `Außerhalb der Anrufzeiten: ${w.reason}.`, next_window: w.next, counts: counts(l.id) };
+      if (!w.open) return { item: null, done: false, waiting: true, reason: `Outside calling hours: ${w.reason}.`, next_window: w.next, counts: counts(l.id) };
       // Record access (modules/record-access.ts): a person who sees only part of the contacts is handed only those.
       const visible = app.services.recordAccess?.contactFilter?.(ctx) as ((contactId: string) => boolean) | undefined;
       for (let n = 0; n < 60; n++) {
@@ -352,7 +352,7 @@ export const dialerModule: Module = {
         const pick = pickNext(items, me(ctx));
         if (!pick) {
           const later = items.find((i) => i.next_at && i.next_at > now());
-          return { item: null, done: !later, waiting: !!later, reason: later ? 'Die übrigen Kontakte sind erst später dran (Rückruf oder Pause nach einem Versuch).' : 'Alle Kontakte sind abgearbeitet.', next_window: later?.next_at ?? null, counts: counts(l.id) };
+          return { item: null, done: !later, waiting: !!later, reason: later ? 'The remaining contacts are scheduled for later (callback or pause between attempts).' : 'All contacts have been processed.', next_window: later?.next_at ?? null, counts: counts(l.id) };
         }
         const item = items.find((i) => i.id === pick.id)!;
         const v = verdictFor(ctx.locationId, item.contact_id, item, s);
@@ -365,17 +365,17 @@ export const dialerModule: Module = {
         db.run('UPDATE dialer_items SET locked_by = ?, locked_until = ?, updated_at = ? WHERE id = ?', me(ctx), new Date(Date.now() + LOCK_MS).toISOString(), now(), item.id);
         return { item: itemOut(itemRow(ctx.locationId, item.id)!, s), counts: counts(l.id), wrap_seconds: s.wrap_seconds };
       }
-      return { item: null, done: false, reason: 'Es ließ sich gerade kein anrufbarer Kontakt finden.', counts: counts(l.id) };
+      return { item: null, done: false, reason: 'No callable contact could be found right now.', counts: counts(l.id) };
     });
 
     /** The server's yes or no before a call is placed from the dialer (the browser phone and click-to-call ask it again). */
     const authorize = (locationId: string, itemId: string, userId: string | null): { ok: boolean; reason?: string; itemId?: string; from?: string } => {
       const item = itemRow(locationId, itemId);
-      if (!item) return { ok: false, reason: 'Eintrag der Anrufliste nicht gefunden' };
+      if (!item) return { ok: false, reason: 'Call list entry not found' };
       const l = listRow(locationId, item.list_id);
-      if (!l || l.status !== 'active') return { ok: false, reason: 'Die Anrufliste ist nicht aktiv' };
-      if (item.status === 'done') return { ok: false, reason: 'Dieser Kontakt ist in der Liste schon abgeschlossen' };
-      if (item.locked_by && userId && item.locked_by !== userId && item.locked_until && item.locked_until > now()) return { ok: false, reason: 'Dieser Kontakt wird gerade von jemand anderem angerufen' };
+      if (!l || l.status !== 'active') return { ok: false, reason: 'The call list is not active' };
+      if (item.status === 'done') return { ok: false, reason: 'This contact is already completed in the list' };
+      if (item.locked_by && userId && item.locked_by !== userId && item.locked_until && item.locked_until > now()) return { ok: false, reason: 'Someone else is calling this contact now' };
       const v = verdictFor(locationId, item.contact_id, { attempts: item.attempts, next_at: null }, settingsOf(locationId));
       // `from`: the list's caller ID (a Twilio number or a verified own number – checked again by modules/caller-ids.ts).
       return v.ok ? { ok: true, itemId: item.id, from: l.from_number || undefined } : { ok: false, reason: v.reason };
@@ -386,7 +386,7 @@ export const dialerModule: Module = {
       const item = itemRow(ctx.locationId, ctx.params.id);
       if (!item) throw notFound("Entry not found");
       const a = authorize(ctx.locationId, item.id, me(ctx));
-      if (!a.ok) throw bad(a.reason ?? 'Nicht erlaubt');
+      if (!a.ok) throw bad(a.reason ?? 'Not allowed');
       const c = getContact(app, ctx.locationId, item.contact_id)!;
       const l = listRow(ctx.locationId, item.list_id)!;
       db.run('UPDATE dialer_items SET locked_by = ?, locked_until = ?, updated_at = ? WHERE id = ?', me(ctx), new Date(Date.now() + LOCK_MS).toISOString(), now(), item.id);
@@ -418,8 +418,8 @@ export const dialerModule: Module = {
             id: taskId,
             location_id: locationId,
             contact_id: contact.id,
-            title: `Rückruf: ${contactName(contact)} (${contact.phone})`.slice(0, 200),
-            description: `Vereinbart im Power-Dialer.${o.note ? `\n${o.note}` : ''}`.slice(0, 4000),
+            title: `Call back: ${contactName(contact)} (${contact.phone})`.slice(0, 200),
+            description: `Scheduled in the power dialer.${o.note ? `\n${o.note}` : ''}`.slice(0, 4000),
             due_at: r.next_at,
             assigned_to: o.callbackUser ?? userId ?? null,
             done: 0,
@@ -437,21 +437,21 @@ export const dialerModule: Module = {
           callId,
           d.kind === 'callback' ? (o.callbackUser ?? userId ?? null) : null,
           taskId,
-          r.exhausted ? `Nach ${r.attempts} Versuchen nicht erreicht` : '',
+          r.exhausted ? `Unreached after ${r.attempts} attempts` : '',
           now(),
           item.id,
         );
         if (callId) db.run('UPDATE calls SET disposition = ?, updated_at = ? WHERE id = ? AND location_id = ?', d.key, now(), callId, locationId);
-        if (o.note) db.insert('notes', { id: id(), location_id: locationId, contact_id: contact.id, body: `Anruf (Power-Dialer) – ${d.label}\n${o.note}`.slice(0, 20_000), user_id: userId, created_at: now() });
+        if (o.note) db.insert('notes', { id: id(), location_id: locationId, contact_id: contact.id, body: `Call (power dialer) – ${d.label}\n${o.note}`.slice(0, 20_000), user_id: userId, created_at: now() });
         logActivity(app, locationId, contact.id, 'dialer.disposition', `Power-Dialer: ${d.label}${o.note ? ` – ${o.note.slice(0, 120)}` : ''}`, { itemId: item.id, listId: item.list_id, disposition: d.key, callId });
       });
       if (d.tag) addTags(app, locationId, contact.id, [d.tag]);
       if (d.dnd) {
         // "Nicht mehr anrufen": the phone consent is withdrawn in the ledger (or, without the module, the contact gets "Nicht stören").
-        if (app.services.consent?.revoke) app.services.consent.revoke({ locationId, contactId: contact.id, channel: 'phone', source: { kind: 'manual', label: 'Power-Dialer' }, note: o.note || 'Will nicht mehr angerufen werden', actor: userId ?? '' });
+        if (app.services.consent?.revoke) app.services.consent.revoke({ locationId, contactId: contact.id, channel: 'phone', source: { kind: 'manual', label: 'Power dialer' }, note: o.note || 'Does not want to be called again', actor: userId ?? '' });
         else db.update('contacts', contact.id, { dnd: 1, updated_at: now() }, locationId);
         // Every other open entry of this contact in any list stops too.
-        db.run(`UPDATE dialer_items SET status = 'blocked', blocked_reason = 'Will nicht mehr angerufen werden', updated_at = ? WHERE contact_id = ? AND status IN ('pending', 'callback')`, now(), contact.id);
+        db.run(`UPDATE dialer_items SET status = 'blocked', blocked_reason = 'Does not want to be called again', updated_at = ? WHERE contact_id = ? AND status IN ('pending', 'callback')`, now(), contact.id);
       }
       app.events.emit(locationId, 'dialer.disposition', { contactId: contact.id, listId: item.list_id, itemId: item.id, callId, disposition: d.key, label: d.label, positive: d.positive, kind: d.kind, note: o.note, callbackAt: r.status === 'callback' ? r.next_at : null, attempts: r.attempts });
       return itemRow(locationId, item.id)!;

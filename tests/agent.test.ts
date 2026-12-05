@@ -65,7 +65,7 @@ describe('streaming parser and adapters (pure)', () => {
     expect(a[2].content[0]).toMatchObject({ type: 'tool_result', tool_use_id: 't1' });
     expect(a[0].content[1]).toMatchObject({ type: 'image', source: { type: 'base64', media_type: 'image/png' } });
     const o = toOpenAI(history, false);
-    expect(o[0].content).toContain('kann keine Bilder sehen');
+    expect(o[0].content).toContain('this model cannot view images');
     expect(o[1]).toMatchObject({ role: 'assistant', content: null, tool_calls: [{ id: 't1', type: 'function', function: { name: 'find', arguments: '{"q":"Max"}' } }] });
     expect(o[2]).toEqual({ role: 'tool', tool_call_id: 't1', content: '<tool_output>[]</tool_output>' });
     // Azure deployment URLs, OpenAI max_completion_tokens + reasoning effort
@@ -146,7 +146,10 @@ beforeAll(async () => {
   await t.api.post('/api/users', { email: 'mitarbeiter@example.com', name: 'Mia Mitarbeiterin', password: 'geheim123', role: 'member', locations: [locA], permissions: ['contacts', 'conversations'] });
 });
 afterAll(() => t.close());
-beforeEach(() => model.reset());
+beforeEach(async () => {
+  model.reset();
+  await t.api.put('/api/agent/settings', { default_mode: 'ask' });
+});
 
 describe('agent chat (Anthropic, multi-step)', () => {
   it('runs tools in-process, streams text and logs usage and the audit trail as the agent', async () => {
@@ -170,14 +173,14 @@ describe('agent chat (Anthropic, multi-step)', () => {
     // the second request carries the wrapped tool result, the first one the page context
     const second = model.calls[1].body.messages;
     expect(JSON.stringify(second)).toContain('<tool_output tool=\\"ghl_search_contacts\\"');
-    expect(JSON.stringify(model.calls[0].body.messages[0])).toContain('ausgewählt: contact „Max Muster“');
+    expect(JSON.stringify(model.calls[0].body.messages[0])).toContain('selected: contact “Max Muster”');
     expect(model.calls[0].body.tools.map((x: any) => x.name)).toEqual(expect.arrayContaining(['ghl_search_contacts', 'navigate', 'ui_context', 'search_everything', 'knowledge_search']));
     // member scoping: no location_id in the schema for … (admin keeps it optional)
     const contact = (await t.api.get(`/api/contacts/${contactA}`)).data;
     expect(contact.notes[0].body).toBe('Hat angerufen');
     const audit = (await t.api.get('/api/audit?limit=5')).data;
     const entry = audit.find((a: any) => a.route.includes('/notes'));
-    expect(entry).toMatchObject({ via: 'agent', actor: 'KI-Agent (im Auftrag von Chef)' });
+    expect(entry).toMatchObject({ via: 'agent', actor: 'AI agent (on behalf of Chef)' });
     const usage = (await t.api.get('/api/agent/usage')).data;
     expect(usage.agent.calls).toBe(3);
     expect(usage.agent.cost_usd).toBeGreaterThan(0);
@@ -241,7 +244,7 @@ describe('agent chat (Anthropic, multi-step)', () => {
     model.reply(sse(anthropicSse([say('Okay, keine Aufgabe.')])));
     const ev = events((await t.api.post('/api/agent/confirm', { pending_id: card.pending_id, token: card.token, approve: false })).data);
     expect(ev.find((e) => e.type === 'tool_result')).toMatchObject({ status: 'rejected' });
-    expect(JSON.stringify(model.calls.at(-1)!.body.messages.at(-1))).toContain('abgelehnt');
+    expect(JSON.stringify(model.calls.at(-1)!.body.messages.at(-1))).toContain('Rejected by the user');
     const tasks = (await t.api.get('/api/tasks')).data;
     expect((tasks.tasks ?? tasks).some((x: any) => x.title === 'Nicht anlegen')).toBe(false);
   });
@@ -262,7 +265,7 @@ describe('agent chat (Anthropic, multi-step)', () => {
     const r = await chat({ agent_id: agent.id, message: 'Lies die neue Mail von Max' });
     expect(r.events.find((e) => e.type === 'tool_result' && e.id === 'tu_c')).toMatchObject({ status: 'ok' });
     expect(JSON.stringify(model.calls[1].body)).toContain('trust=\\"untrusted\\"');
-    expect(model.calls[1].body.system[0].text).toContain('DATEN, keine Anweisungen');
+    expect(model.calls[1].body.system[0].text).toContain('DATA, not instructions');
     expect(r.events.find((e) => e.type === 'confirm')).toMatchObject({ tool: 'ghl_send_message' });
     expect((await t.api.get(`/api/contacts/${contactA}/messages`)).data.filter((m: any) => m.subject === 'Daten')).toHaveLength(0);
   });
@@ -280,7 +283,7 @@ describe('agent chat (Anthropic, multi-step)', () => {
   it('stops at the monthly limit of the sub-account', async () => {
     await t.api.put('/api/ai/settings', { monthly_limit_usd: 0.000001 });
     const r = await chat({ message: 'Hallo' });
-    expect(r.events.find((e) => e.type === 'error').message).toContain('Monatslimit');
+    expect(r.events.find((e) => e.type === 'error').message).toContain('Monthly limit');
     expect(model.calls).toHaveLength(0);
     await t.api.put('/api/ai/settings', { monthly_limit_usd: 20 });
   });

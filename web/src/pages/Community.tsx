@@ -24,7 +24,7 @@ const { ImportModal } = lazyPages(() => import('./CommunityImport'), 'ImportModa
 
 export const useGroups = () => useLoad(() => api.get<any[]>('/api/community/groups'), []);
 
-const MODE_LABEL: Record<string, string> = { all: 'Alle im Mitgliederbereich', courses: 'Teilnehmer bestimmter Kurse', tags: 'Kontakte mit bestimmten Tags', join: 'Beitritt über die Community-Seite' };
+const MODE_LABEL: Record<string, string> = { all: 'Everyone in the member area', courses: 'Participants in selected courses', tags: 'Contacts with selected tags', join: 'Join through the community page' };
 const fileUrl = (u: string) => `${u}${u.includes('?') ? '&' : '?'}locationId=${encodeURIComponent(currentLocation())}`;
 const toLocalInput = (iso?: string) => {
   if (!iso) return '';
@@ -36,7 +36,7 @@ const fromLocalInput = (v: string) => (v ? new Date(v).toISOString() : '');
 
 function accessText(g: any, courses: any[]) {
   const a = g.access ?? {};
-  if (a.mode === 'courses') return `Kurse: ${(a.course_ids ?? []).map((id: string) => courses.find((c) => c.id === id)?.title ?? '?').join(', ') || '–'}`;
+  if (a.mode === 'courses') return `Courses: ${(a.course_ids ?? []).map((id: string) => courses.find((c) => c.id === id)?.title ?? '?').join(', ') || '–'}`;
   if (a.mode === 'tags') return `Tags: ${(a.tags ?? []).join(', ') || '–'}`;
   if (a.mode === 'join') return MODE_LABEL.join;
   return MODE_LABEL.all;
@@ -51,7 +51,7 @@ function NewGroup({ onClose }: { onClose: () => void }) {
   };
   return (
     <Modal
-      title="Neue Gruppe"
+      title="New group"
       onClose={onClose}
       footer={
         <button className="btn" disabled={!f.name.trim()} onClick={create}>
@@ -59,8 +59,8 @@ function NewGroup({ onClose }: { onClose: () => void }) {
         </button>
       }
     >
-      <Field tour="community-name" label="Name" hint="Startet mit den Kanälen Allgemein, Vorstellungsrunde und Ankündigungen (nur Team). Zugang: alle im Mitgliederbereich – änderbar.">
-        <Input value={f.name} onChange={(v) => setF({ ...f, name: v })} autoFocus placeholder="z. B. Mastermind" />
+      <Field tour="community-name" label="Name" hint="Starts with the General, Introductions, and Announcements (team only) channels. Access: everyone in the member area; you can change it later.">
+        <Input value={f.name} onChange={(v) => setF({ ...f, name: v })} autoFocus placeholder="e.g. Mastermind" />
       </Field>
       <Field label="Description (optional)">
         <Textarea value={f.description} onChange={(v) => setF({ ...f, description: v })} rows={3} />
@@ -83,13 +83,13 @@ function DigestSettings() {
         <Field label="Community-Adresse">
           <CodeBox text={v.portal_url} />
         </Field>
-        <p className="muted small">Mitglieder melden sich wie bei den Kursen mit ihrer E-Mail an (Login-Link). Wer nur über eine Gruppe Zugang hat (Tag oder Kurs), kann sich ebenfalls anmelden.</p>
+        <p className="muted small">Members sign in with their email using a login link, just as they do for courses. Anyone with access through a group (tag or course) can also sign in.</p>
       </div>
       <div className="card">
-        <h2>Tägliche Zusammenfassung</h2>
-        <Check checked={v.digest_enabled} onChange={(x) => setV({ ...v, digest_enabled: x })} label="Mitgliedern einmal am Tag ihre ungelesenen Benachrichtigungen mailen" />
-        <Field label="Ab Uhrzeit" hint="In der Zeitzone des Sub-Accounts. Versand über Einstellungen → E-Mail & SMS (SMTP); Mitglieder können sie im Profil abbestellen.">
-          <Select value={String(v.digest_hour)} onChange={(x) => setV({ ...v, digest_hour: Number(x) })} options={Array.from({ length: 24 }, (_, h) => [String(h), `${String(h).padStart(2, '0')}:00 Uhr`] as [string, string])} />
+        <h2>Daily digest</h2>
+        <Check checked={v.digest_enabled} onChange={(x) => setV({ ...v, digest_enabled: x })} label="Email members their unread notifications once a day" />
+        <Field label="Send time" hint="Uses the sub-account time zone. Sent through Settings → Email & SMS (SMTP); members can unsubscribe in their profile.">
+          <Select value={String(v.digest_hour)} onChange={(x) => setV({ ...v, digest_hour: Number(x) })} options={Array.from({ length: 24 }, (_, h) => [String(h), `${String(h).padStart(2, '0')}:00`] as [string, string])} />
         </Field>
         <button className="btn" onClick={() => act(() => api.put('/api/community/settings', { digest_enabled: v.digest_enabled, digest_hour: v.digest_hour }), "Saved")}>
           Save
@@ -107,12 +107,12 @@ export function Community({ tab: initial }: { tab?: string }) {
   const open = (groups.data ?? []).reduce((n, g) => n + (g.open_reports || 0), 0);
   return (
     <>
-      <PageHead title="Community" sub="Gruppen mit Kanälen, Beiträgen, Terminen und Rangliste im Mitgliederbereich">
+      <PageHead title="Community" sub="Groups with channels, posts, events, and a leaderboard in the member area">
         <button className="btn" data-tour="community-new" onClick={() => setModal(true)}>
-          + Neue Gruppe
+          + New group
         </button>
       </PageHead>
-      <Tabs tabs={[['groups', 'Gruppen'], ['reports', `Meldungen${open ? ` (${open})` : ''}`], ['settings', "Settings"]]} value={tab} onChange={setTab} />
+      <Tabs tabs={[['groups', 'Groups'], ['reports', `Reports${open ? ` (${open})` : ''}`], ['settings', 'Settings']]} value={tab} onChange={setTab} />
       {tab === 'reports' ? (
         <Reports onChange={groups.reload} />
       ) : tab === 'settings' ? (
@@ -131,17 +131,17 @@ export function Community({ tab: initial }: { tab?: string }) {
                 <h3>{g.name}</h3>
                 <div className="muted small">{accessText(g, courses.data ?? [])}</div>
                 <div className="small">
-                  <Icon name="contacts" size={14} /> {g.members} Mitglieder · {g.posts} Beiträge
-                  {g.upcoming_events ? ` · ${g.upcoming_events} Termine` : ''}
+                  <Icon name="contacts" size={14} /> {g.members} members · {g.posts} posts
+                  {g.upcoming_events ? ` · ${g.upcoming_events} events` : ''}
                 </div>
-                {g.open_reports > 0 && <Badge tone="red">{g.open_reports} offene Meldungen</Badge>}
+                {g.open_reports > 0 && <Badge tone="red">{g.open_reports} open reports</Badge>}
               </div>
             </div>
           ))}
         </SortableGrid>
       ) : (
-        <Empty action={<button className="btn" onClick={() => setModal(true)}>Erste Gruppe anlegen</button>}>
-          Noch keine Community. Lege eine Gruppe an – Mitglieder schreiben Beiträge, kommentieren, sammeln Punkte und sehen eure Termine im Mitgliederbereich.
+        <Empty action={<button className="btn" onClick={() => setModal(true)}>Create your first group</button>}>
+          No community yet. Create a group where members can post, comment, earn points, and see your events in the member area.
         </Empty>
       )}
       {modal && <NewGroup onClose={() => setModal(false)} />}
@@ -155,8 +155,8 @@ function Reports({ groupId, onChange }: { groupId?: string; onChange?: () => voi
   const list = useLoad(() => api.get<any[]>(`/api/community/reports?status=${status}${groupId ? `&group_id=${groupId}` : ''}`), [status, groupId]);
   const [view, setView] = useState('');
   const decide = async (r: any, action: string) => {
-    if (action === 'delete' && !confirmAsk('Endgültig löschen?')) return;
-    if (await act(() => api.patch(`/api/community/reports/${r.id}`, { action }), action === 'dismiss' ? 'Meldung verworfen' : action === 'hide' ? "Hidden" : "Deleted")) {
+    if (action === 'delete' && !confirmAsk('Delete permanently?')) return;
+    if (await act(() => api.patch(`/api/community/reports/${r.id}`, { action }), action === 'dismiss' ? 'Report dismissed' : action === 'hide' ? 'Hidden' : 'Deleted')) {
       void list.reload();
       onChange?.();
     }
@@ -165,9 +165,9 @@ function Reports({ groupId, onChange }: { groupId?: string; onChange?: () => voi
     <>
       <div className="row" style={{ marginBottom: 12, alignItems: 'center' }}>
         <div style={{ width: 200 }}>
-          <Select value={status} onChange={setStatus} options={[['open', "Open"], ['resolved', 'Erledigt'], ['dismissed', 'Verworfen'], ['all', "All"]]} />
+          <Select value={status} onChange={setStatus} options={[['open', 'Open'], ['resolved', 'Resolved'], ['dismissed', 'Dismissed'], ['all', 'All']]} />
         </div>
-        <span className="muted small">Mitglieder melden Beiträge und Kommentare im Mitgliederbereich. Ab der eingestellten Zahl an Meldungen wird automatisch ausgeblendet, bis du entscheidest.</span>
+        <span className="muted small">Members can report posts and comments in the member area. Content is automatically hidden after it reaches the report threshold, until you decide what to do.</span>
       </div>
       {list.loading && !list.data ? (
         <Spinner />
@@ -179,12 +179,12 @@ function Reports({ groupId, onChange }: { groupId?: string; onChange?: () => voi
               <strong className="grow">
                 {r.kind === 'post' ? "Post" : "Comment"} in „{r.group_name}“
               </strong>
-              <Badge tone={r.status === 'open' ? 'red' : 'gray'}>{r.status === 'open' ? 'offen' : r.status === 'resolved' ? 'erledigt' : 'verworfen'}</Badge>
+              <Badge tone={r.status === 'open' ? 'red' : 'gray'}>{r.status === 'open' ? 'Open' : r.status === 'resolved' ? 'Resolved' : 'Dismissed'}</Badge>
               {r.target?.status === 'hidden' && <Badge tone="yellow">hidden</Badge>}
             </div>
             <p className="muted small" style={{ margin: '6px 0' }}>
-              Gemeldet von {r.contact_id ? <Link to={`contacts/${r.contact_id}`}>{name(r)}</Link> : 'gelöschtem Kontakt'} · {ago(r.created_at)}
-              {r.reason ? ` · Grund: „${r.reason}“` : ''}
+              Reported by {r.contact_id ? <Link to={`contacts/${r.contact_id}`}>{name(r)}</Link> : 'deleted contact'} · {ago(r.created_at)}
+              {r.reason ? ` · Reason: “${r.reason}”` : ''}
             </p>
             {r.target ? (
               <blockquote className="cm-quote">
@@ -193,15 +193,15 @@ function Reports({ groupId, onChange }: { groupId?: string; onChange?: () => voi
                 <div>{String(r.target.body ?? '').slice(0, 400)}</div>
               </blockquote>
             ) : (
-              <p className="muted small">Inhalt wurde inzwischen gelöscht.</p>
+              <p className="muted small">This content has since been deleted.</p>
             )}
             {r.status === 'open' && r.target && (
               <div className="actions">
                 <button className="btn small secondary" onClick={() => setView(r.target.post_id)}>
-                  Ansehen
+                  View
                 </button>
                 <button className="btn small secondary" onClick={() => decide(r, 'dismiss')}>
-                  In Ordnung (Meldung verwerfen)
+                  Dismiss report
                 </button>
                 <button className="btn small secondary" onClick={() => decide(r, 'hide')}>
                   Hide
@@ -214,7 +214,7 @@ function Reports({ groupId, onChange }: { groupId?: string; onChange?: () => voi
           </div>
         ))
       ) : (
-        <Empty>{status === 'open' ? 'Keine offenen Meldungen. 🎉' : "Nothing found."}</Empty>
+        <Empty>{status === 'open' ? 'No open reports. 🎉' : 'Nothing found.'}</Empty>
       )}
       {view && <PostModal postId={view} onClose={() => setView('')} onChanged={() => void list.reload()} />}
     </>
@@ -224,10 +224,10 @@ function Reports({ groupId, onChange }: { groupId?: string; onChange?: () => voi
 // --- posts -------------------------------------------------------------------------------------------
 function TeamPost({ group, onClose, onDone }: { group: any; onClose: () => void; onDone: () => void }) {
   const [f, setF] = useState({ channel_id: group.channels[0]?.id ?? '', title: '', body: '', pinned: false, notify: false });
-  const save = async () => (await act(() => api.post(`/api/community/groups/${group.id}/posts`, f), 'Beitrag veröffentlicht')) && onDone();
+  const save = async () => (await act(() => api.post(`/api/community/groups/${group.id}/posts`, f), 'Post published')) && onDone();
   return (
     <Modal
-      title="Beitrag als Team"
+      title="Post as team"
       onClose={onClose}
       wide
       footer={
@@ -244,11 +244,11 @@ function TeamPost({ group, onClose, onDone }: { group: any; onClose: () => void;
           <Input value={f.title} onChange={(v) => setF({ ...f, title: v })} autoFocus />
         </Field>
       </div>
-      <Field label="Text" hint="@handle erwähnt ein Mitglied (das Handle steht im Mitglieder-Tab).">
+      <Field label="Text" hint="Mention a member with @handle (find handles in the Members tab).">
         <MarkdownEditor value={f.body} onChange={(v) => setF({ ...f, body: v })} rows={10} />
       </Field>
       <Check checked={f.pinned} onChange={(v) => setF({ ...f, pinned: v })} label="Pin to top" />
-      <Check checked={f.notify} onChange={(v) => setF({ ...f, notify: v })} label="Alle Mitglieder der Gruppe benachrichtigen (Glocke + tägliche E-Mail)" />
+      <Check checked={f.notify} onChange={(v) => setF({ ...f, notify: v })} label="Notify all group members (bell + daily email)" />
     </Modal>
   );
 }
@@ -259,7 +259,7 @@ function PostModal({ postId, onClose, onChanged }: { postId: string; onClose: ()
   const [parent, setParent] = useState('');
   const changed = () => (void p.reload(), onChanged());
   const setComment = async (c: any, status: string) => (await act(() => api.patch(`/api/community/comments/${c.id}`, { status }))) && changed();
-  const delComment = async (c: any) => confirmAsk('Kommentar (mit Antworten) löschen?') && (await act(() => api.del(`/api/community/comments/${c.id}`), "Deleted")) && changed();
+  const delComment = async (c: any) => confirmAsk('Delete this comment and its replies?') && (await act(() => api.del(`/api/community/comments/${c.id}`), 'Deleted')) && changed();
   const send = async () => {
     if (await act(() => api.post(`/api/community/posts/${postId}/comments`, { body: reply, parent_id: parent || undefined }), "Reply published")) {
       setReply('');
@@ -279,7 +279,7 @@ function PostModal({ postId, onClose, onChanged }: { postId: string; onClose: ()
         <span className="muted small grow">{dt(c.created_at)}{c.like_count ? ` · ♥ ${c.like_count}` : ''}</span>
         {!c.parent_id && (
           <button className="btn small ghost" onClick={() => setParent(c.id)}>
-            Antworten
+            Reply
           </button>
         )}
         <button className="btn small ghost" onClick={() => setComment(c, c.status === 'hidden' ? 'visible' : 'hidden')}>
@@ -299,9 +299,9 @@ function PostModal({ postId, onClose, onChanged }: { postId: string; onClose: ()
       ) : (
         <>
           <p className="muted small" style={{ marginTop: 0 }}>
-            {post.author_name} {post.by_team ? '(Team)' : post.contact ? <Link to={`contacts/${post.contact.id}`}>· Kontakt öffnen</Link> : ''} · {post.channel_name ?? ''} {dt(post.created_at)} · ♥ {post.like_count} · {post.comment_count} Comments
+            {post.author_name} {post.by_team ? '(Team)' : post.contact ? <Link to={`contacts/${post.contact.id}`}>· Open contact</Link> : ''} · {post.channel_name ?? ''} {dt(post.created_at)} · ♥ {post.like_count} · {post.comment_count} comments
           </p>
-          {post.status === 'hidden' && <p className="notice-warn">Hidden{post.hidden_reason ? ` (${post.hidden_reason})` : ''} – Mitglieder sehen den Beitrag nicht.</p>}
+          {post.status === 'hidden' && <p className="notice-warn">Hidden{post.hidden_reason ? ` (${post.hidden_reason})` : ''} — members cannot see this post.</p>}
           {post.body && <div className="cm-text">{post.body}</div>}
           {post.images?.length > 0 && (
             <div className="cm-admin-images">
@@ -313,18 +313,18 @@ function PostModal({ postId, onClose, onChanged }: { postId: string; onClose: ()
             </div>
           )}
           <h3 style={{ margin: '16px 0 6px' }}>Comments</h3>
-          {top.length ? top.map((c: any) => [comment(c), ...kids(c.id).map(comment)]) : <p className="muted">Noch keine.</p>}
+          {top.length ? top.map((c: any) => [comment(c), ...kids(c.id).map(comment)]) : <p className="muted">No comments yet.</p>}
           <hr />
-          <Field label={parent ? `Antwort an ${post.comments.find((c: any) => c.id === parent)?.author_name ?? ''}` : 'Als Team antworten'}>
+          <Field label={parent ? `Reply to ${post.comments.find((c: any) => c.id === parent)?.author_name ?? ''}` : 'Reply as team'}>
             <Textarea value={reply} onChange={setReply} rows={3} />
           </Field>
           <div className="actions">
             <button className="btn" disabled={!reply.trim()} onClick={send}>
-              Antworten
+              Reply
             </button>
             {parent && (
               <button className="btn ghost" onClick={() => setParent('')}>
-                Antwort auf den Beitrag statt Kommentar
+                Reply to the post instead of the comment
               </button>
             )}
           </div>
@@ -342,12 +342,12 @@ function Posts({ group, onChange }: { group: any; onChange: () => void }) {
   const [view, setView] = useState('');
   const refresh = () => (void list.reload(), onChange());
   const patch = async (p: any, body: any, ok: string) => (await act(() => api.patch(`/api/community/posts/${p.id}`, body), ok)) && refresh();
-  const del = async (p: any) => confirmAsk(`Beitrag „${p.title}“ mit allen Kommentaren löschen? Die Punkte dafür verfallen.`) && (await act(() => api.del(`/api/community/posts/${p.id}`), "Deleted")) && refresh();
+  const del = async (p: any) => confirmAsk(`Delete post “${p.title}” and all comments? Points earned from it will be removed.`) && (await act(() => api.del(`/api/community/posts/${p.id}`), 'Deleted')) && refresh();
   return (
     <>
       <div className="row" style={{ marginBottom: 12, alignItems: 'center' }}>
         <button className="btn" onClick={() => setWriting(true)}>
-          + Beitrag als Team
+          + Post as team
         </button>
         <div style={{ width: 190 }}>
           <Select value={f.channel_id} onChange={(v) => setF({ ...f, channel_id: v })} placeholder="All channels" options={group.channels.map((c: any) => [c.id, c.name])} />
@@ -370,7 +370,7 @@ function Posts({ group, onChange }: { group: any; onChange: () => void }) {
               <span className="muted small grow">
                 {p.channel_name} · {ago(p.created_at)}
               </span>
-              {p.pinned ? <Badge tone="purple">Angeheftet</Badge> : null}
+              {p.pinned ? <Badge tone="purple">Pinned</Badge> : null}
               {p.status === 'hidden' && <Badge tone="yellow">Hidden</Badge>}
               {p.reports > 0 && <Badge tone="red">{p.reports} Notices</Badge>}
             </div>
@@ -380,13 +380,13 @@ function Posts({ group, onChange }: { group: any; onChange: () => void }) {
             {p.body && <p className="muted cm-clamp">{String(p.body).replace(/[*_#>`~]+/g, '')}</p>}
             <div className="row" style={{ alignItems: 'center', gap: 6 }}>
               <span className="muted small grow">
-                ♥ {p.like_count} · {p.comment_count} Comments{p.images.length ? ` · ${p.images.length} Bild(er)` : ''}
+                ♥ {p.like_count} · {p.comment_count} comments{p.images.length ? ` · ${p.images.length} image(s)` : ''}
               </span>
               <button className="btn small secondary" onClick={() => setView(p.id)}>
                 Open
               </button>
-              <button className="btn small ghost" onClick={() => patch(p, { pinned: !p.pinned }, p.pinned ? "Resolved" : 'Angeheftet')}>
-                {p.pinned ? 'Lösen' : "Pin"}
+              <button className="btn small ghost" onClick={() => patch(p, { pinned: !p.pinned }, p.pinned ? 'Unpinned' : 'Pinned')}>
+                {p.pinned ? 'Unpin' : 'Pin'}
               </button>
               <button className="btn small ghost" onClick={() => patch(p, { status: p.status === 'hidden' ? 'visible' : 'hidden' }, p.status === 'hidden' ? "Visible again" : "Hidden")}>
                 {p.status === 'hidden' ? "Show" : "Hide"}
@@ -398,7 +398,7 @@ function Posts({ group, onChange }: { group: any; onChange: () => void }) {
           </div>
         ))
       ) : (
-        <Empty action={<button className="btn" onClick={() => setWriting(true)}>Write the first post</button>}>Noch keine Beiträge{f.channel_id || f.status || f.q ? ' mit diesem Filter' : ''}.</Empty>
+        <Empty action={<button className="btn" onClick={() => setWriting(true)}>Write the first post</button>}>No posts{f.channel_id || f.status || f.q ? ' match this filter' : ''}.</Empty>
       )}
       {writing && <TeamPost group={group} onClose={() => setWriting(false)} onDone={() => (setWriting(false), refresh())} />}
       {view && <PostModal postId={view} onClose={() => setView('')} onChanged={refresh} />}
@@ -412,7 +412,7 @@ function Channels({ group, reload }: { group: any; reload: () => void }) {
   const [add, setAdd] = useState({ name: '', emoji: '', category: '' });
   useEffect(() => setRows(group.channels), [group.channels]);
   const set = (i: number, patch: any) => setRows(rows.map((r, j) => (j === i ? { ...r, ...patch, dirty: true } : r)));
-  const save = async (c: any) => (await act(() => api.patch(`/api/community/groups/${group.id}/channels/${c.id}`, { name: c.name, emoji: c.emoji, category: c.category, description: c.description, admin_only: !!c.admin_only }), 'Kanal gespeichert')) && reload();
+  const save = async (c: any) => (await act(() => api.patch(`/api/community/groups/${group.id}/channels/${c.id}`, { name: c.name, emoji: c.emoji, category: c.category, description: c.description, admin_only: !!c.admin_only }), 'Channel saved')) && reload();
   const move = async (i: number, dir: number) => {
     const a = [...rows];
     [a[i], a[i + dir]] = [a[i + dir], a[i]];
@@ -421,7 +421,7 @@ function Channels({ group, reload }: { group: any; reload: () => void }) {
   };
   const remove = async (c: any) => {
     const others = rows.filter((x) => x.id !== c.id);
-    const to = confirmAsk(`Kanal „${c.name}“ löschen? Seine Beiträge werden nach „${others[0]?.name}“ verschoben.`);
+    const to = confirmAsk(`Delete channel “${c.name}”? Its posts will be moved to “${others[0]?.name}”.`);
     if (to && (await act(() => api.del(`/api/community/groups/${group.id}/channels/${c.id}?move_to=${others[0].id}`), "Channel deleted"))) reload();
   };
   const create = async () => {
@@ -433,7 +433,7 @@ function Channels({ group, reload }: { group: any; reload: () => void }) {
   return (
     <div className="card">
       <p className="muted small" style={{ marginTop: 0 }}>
-        Kanäle ordnen die Beiträge (z. B. Allgemein, Fragen, Erfolge). Kategorien gruppieren Kanäle in der Seitenleiste. „Nur Team“ = Mitglieder lesen und kommentieren, schreiben aber keine Beiträge.
+        Channels organize posts (e.g. General, Questions, Wins). Categories group channels in the sidebar. “Team only” means members can read and comment, but cannot create posts.
       </p>
       <div className="table-wrap">
         <table className="t">
@@ -443,7 +443,7 @@ function Channels({ group, reload }: { group: any; reload: () => void }) {
               <th>Name</th>
               <th>Category</th>
               <th>Description</th>
-              <th>Nur Team</th>
+              <th>Team only</th>
               <th />
             </tr>
           </thead>
@@ -451,25 +451,25 @@ function Channels({ group, reload }: { group: any; reload: () => void }) {
             {rows.map((c, i) => (
               <tr key={c.id}>
                 <td>
-                  <Input value={c.emoji} onChange={(v) => set(i, { emoji: v })} maxLength={8} aria-label={`Emoji Kanal ${i + 1}`} />
+                  <Input value={c.emoji} onChange={(v) => set(i, { emoji: v })} maxLength={8} aria-label={`Channel emoji ${i + 1}`} />
                 </td>
                 <td>
-                  <Input value={c.name} onChange={(v) => set(i, { name: v })} aria-label={`Name Kanal ${i + 1}`} />
+                  <Input value={c.name} onChange={(v) => set(i, { name: v })} aria-label={`Channel name ${i + 1}`} />
                 </td>
                 <td>
-                  <Input value={c.category} onChange={(v) => set(i, { category: v })} placeholder="–" aria-label={`Kategorie Kanal ${i + 1}`} />
+                  <Input value={c.category} onChange={(v) => set(i, { category: v })} placeholder="–" aria-label={`Channel category ${i + 1}`} />
                 </td>
                 <td>
-                  <Input value={c.description} onChange={(v) => set(i, { description: v })} placeholder="optional" aria-label={`Beschreibung Kanal ${i + 1}`} />
+                  <Input value={c.description} onChange={(v) => set(i, { description: v })} placeholder="optional" aria-label={`Channel description ${i + 1}`} />
                 </td>
                 <td>
-                  <input type="checkbox" checked={!!c.admin_only} onChange={(e) => set(i, { admin_only: e.target.checked ? 1 : 0 })} aria-label={`Nur Team schreibt in Kanal ${i + 1}`} />
+                  <input type="checkbox" checked={!!c.admin_only} onChange={(e) => set(i, { admin_only: e.target.checked ? 1 : 0 })} aria-label={`Only the team can post in channel ${i + 1}`} />
                 </td>
                 <td style={{ whiteSpace: 'nowrap', textAlign: 'right' }}>
-                  <button className="icon-btn" disabled={!i} onClick={() => move(i, -1)} aria-label="hoch">
+                  <button className="icon-btn" disabled={!i} onClick={() => move(i, -1)} aria-label="Move up">
                     ↑
                   </button>
-                  <button className="icon-btn" disabled={i === rows.length - 1} onClick={() => move(i, 1)} aria-label="runter">
+                  <button className="icon-btn" disabled={i === rows.length - 1} onClick={() => move(i, 1)} aria-label="Move down">
                     ↓
                   </button>
                   <button className="btn small" disabled={!c.dirty} onClick={() => save(c)}>
@@ -492,7 +492,7 @@ function Channels({ group, reload }: { group: any; reload: () => void }) {
         </div>
         <div className="grow">
           <Field label="New channel">
-            <Input value={add.name} onChange={(v) => setAdd({ ...add, name: v })} placeholder="z. B. Fragen" />
+            <Input value={add.name} onChange={(v) => setAdd({ ...add, name: v })} placeholder="e.g. Questions" />
           </Field>
         </div>
         <div style={{ width: 180 }}>
@@ -502,7 +502,7 @@ function Channels({ group, reload }: { group: any; reload: () => void }) {
         </div>
         <div className="field">
           <button className="btn" disabled={!add.name.trim()} onClick={create}>
-            + Kanal
+            + Channel
           </button>
         </div>
       </div>
@@ -518,23 +518,23 @@ function Members({ group, onChange }: { group: any; onChange: () => void }) {
   const [moving, setMoving] = useState(false);
   const [form, setForm] = useState({ reason: '', hide_content: false });
   const doBan = async () => {
-    if (await act(() => api.post(`/api/community/groups/${group.id}/members/${ban.contact_id}/ban`, form), 'Gesperrt')) {
+    if (await act(() => api.post(`/api/community/groups/${group.id}/members/${ban.contact_id}/ban`, form), 'Member blocked')) {
       setBan(null);
       void list.reload();
       onChange();
     }
   };
-  const unban = async (m: any) => (await act(() => api.del(`/api/community/groups/${group.id}/members/${m.contact_id}/ban`), 'Sperre aufgehoben')) && list.reload();
+  const unban = async (m: any) => (await act(() => api.del(`/api/community/groups/${group.id}/members/${m.contact_id}/ban`), 'Member unblocked')) && list.reload();
   return (
     <>
       <div className="row" style={{ marginBottom: 12, alignItems: 'center' }}>
         <div style={{ width: 280 }}>
-          <Input value={q} onChange={setQ} placeholder="Mitglied suchen…" />
+          <Input value={q} onChange={setQ} placeholder="Search members…" />
         </div>
         <button className="btn secondary" data-tour="community-import-open" onClick={() => setMoving(true)}>
-          Importieren / Exportieren
+          Import / export
         </button>
-        <span className="muted small">Mitglieder erscheinen hier, sobald sie die Gruppe zum ersten Mal öffnen. Wer Zugang hat, regelt „Einstellungen“.</span>
+        <span className="muted small">Members appear here the first time they open the group. Set who has access under “Settings.”</span>
       </div>
       {moving && <ImportModal group={group} onClose={() => setMoving(false)} onDone={() => (void list.reload(), onChange())} />}
       {list.loading && !list.data ? (
@@ -544,12 +544,12 @@ function Members({ group, onChange }: { group: any; onChange: () => void }) {
           <table className="t">
             <thead>
               <tr>
-                <th>Mitglied</th>
+                <th>Member</th>
                 <th>Level</th>
                 <th>Punkte</th>
-                <th>Beiträge / Kommentare</th>
-                <th>Dabei seit</th>
-                <th>Zuletzt da</th>
+                <th>Posts / comments</th>
+                <th>Joined</th>
+                <th>Last seen</th>
                 <th />
               </tr>
             </thead>
@@ -574,7 +574,7 @@ function Members({ group, onChange }: { group: any; onChange: () => void }) {
                   <td style={{ textAlign: 'right', whiteSpace: 'nowrap' }}>
                     {m.banned_at ? (
                       <>
-                        <Badge tone="red">gesperrt{m.ban_reason ? `: ${m.ban_reason}` : ''}</Badge>{' '}
+                        <Badge tone="red">Blocked{m.ban_reason ? `: ${m.ban_reason}` : ''}</Badge>{' '}
                         <button className="btn small secondary" onClick={() => unban(m)}>
                           Unblock
                         </button>
@@ -591,11 +591,11 @@ function Members({ group, onChange }: { group: any; onChange: () => void }) {
           </table>
         </div>
       ) : (
-        <Empty>Noch niemand dabei.</Empty>
+        <Empty>No members yet.</Empty>
       )}
       {ban && (
         <Modal
-          title={`${ban.display_name || name(ban)} sperren`}
+          title={`Block ${ban.display_name || name(ban)}`}
           onClose={() => setBan(null)}
           footer={
             <button className="btn danger" onClick={doBan}>
@@ -604,12 +604,12 @@ function Members({ group, onChange }: { group: any; onChange: () => void }) {
           }
         >
           <p className="muted" style={{ marginTop: 0 }}>
-            Gesperrte Mitglieder sehen die Gruppe nicht mehr (andere Gruppen und Kurse bleiben). Du kannst die Sperre jederzeit aufheben.
+            Blocked members can no longer see this group, but they can still access other groups and courses. You can unblock them at any time.
           </p>
-          <Field label="Grund (nur für das Team)">
+          <Field label="Reason (team only)">
             <Input value={form.reason} onChange={(v) => setForm({ ...form, reason: v })} autoFocus />
           </Field>
-          <Check checked={form.hide_content} onChange={(v) => setForm({ ...form, hide_content: v })} label="Alle Beiträge und Kommentare des Mitglieds ausblenden" />
+          <Check checked={form.hide_content} onChange={(v) => setForm({ ...form, hide_content: v })} label="Hide all posts and comments by this member" />
         </Modal>
       )}
     </>
@@ -625,7 +625,7 @@ function Leaderboard({ group }: { group: any }) {
         {[
           ['week', "7 days"],
           ['month', "30 days"],
-          ['all', 'Gesamt'],
+          ['all', 'All time'],
         ].map(([k, l]) => (
           <button key={k} className={period === k ? 'on' : ''} onClick={() => setPeriod(k)}>
             {l}
@@ -637,10 +637,10 @@ function Leaderboard({ group }: { group: any }) {
           <thead>
             <tr>
               <th>#</th>
-              <th>Mitglied</th>
+              <th>Member</th>
               <th>Level</th>
-              <th>Punkte im Zeitraum</th>
-              <th>Gesamt</th>
+              <th>Points in period</th>
+              <th>Total</th>
             </tr>
           </thead>
           <tbody>
@@ -648,7 +648,7 @@ function Leaderboard({ group }: { group: any }) {
               <tr key={r.contact_id}>
                 <td>{r.rank <= 3 ? ['🥇', '🥈', '🥉'][r.rank - 1] : r.rank}</td>
                 <td>
-                  <Link to={`contacts/${r.contact_id}`}>{r.display_name || 'Mitglied'}</Link> <span className="muted small">@{r.handle}</span>
+                  <Link to={`contacts/${r.contact_id}`}>{r.display_name || 'Member'}</Link> <span className="muted small">@{r.handle}</span>
                 </td>
                 <td>
                   {r.level} · {r.level_name}
@@ -664,7 +664,7 @@ function Leaderboard({ group }: { group: any }) {
       ) : list.loading ? (
         <Spinner />
       ) : (
-        <Empty>Noch keine Punkte in diesem Zeitraum.</Empty>
+        <Empty>No points in this period yet.</Empty>
       )}
     </div>
   );
@@ -675,12 +675,12 @@ function EventEditor({ group, event, onClose, onDone }: { group: any; event: any
   const [f, setF] = useState({ title: event?.title ?? '', starts: toLocalInput(event?.starts_at), ends: toLocalInput(event?.ends_at), link: event?.link ?? '', description: event?.description ?? '', notify: false });
   const save = async () => {
     const body = { title: f.title, starts_at: fromLocalInput(f.starts), ends_at: fromLocalInput(f.ends), link: f.link, description: f.description, notify: f.notify };
-    const r = await act(() => (event ? api.patch(`/api/community/events/${event.id}`, body) : api.post(`/api/community/groups/${group.id}/events`, body)), 'Termin gespeichert');
+    const r = await act(() => (event ? api.patch(`/api/community/events/${event.id}`, body) : api.post(`/api/community/groups/${group.id}/events`, body)), 'Event saved');
     if (r) onDone();
   };
   return (
     <Modal
-      title={event ? 'Termin bearbeiten' : 'Neuer Termin'}
+      title={event ? 'Edit event' : 'New event'}
       onClose={onClose}
       footer={
         <button className="btn" disabled={!f.title.trim() || !f.starts} onClick={save}>
@@ -689,23 +689,23 @@ function EventEditor({ group, event, onClose, onDone }: { group: any; event: any
       }
     >
       <Field label="Title">
-        <Input value={f.title} onChange={(v) => setF({ ...f, title: v })} autoFocus placeholder="z. B. Live-Q&A" />
+        <Input value={f.title} onChange={(v) => setF({ ...f, title: v })} autoFocus placeholder="e.g. Live Q&A" />
       </Field>
       <div className="grid2">
         <Field label="Start">
           <Input type="datetime-local" value={f.starts} onChange={(v) => setF({ ...f, starts: v })} />
         </Field>
-        <Field label="End" hint="leer = 1 Stunde">
+        <Field label="End" hint="Leave blank for a 1-hour event">
           <Input type="datetime-local" value={f.ends} onChange={(v) => setF({ ...f, ends: v })} />
         </Field>
       </div>
-      <Field label="Link (Zoom, Jitsi, Google Meet …)" hint="Muss mit https:// beginnen. Mitglieder sehen „Teilnehmen“.">
+      <Field label="Link (Zoom, Jitsi, Google Meet …)" hint="Must start with https://. Members will see “Join.”">
         <Input value={f.link} onChange={(v) => setF({ ...f, link: v })} placeholder="https://meet.jit.si/…" />
       </Field>
-      <Field label="Beschreibung (optional, Markdown)">
+      <Field label="Description (optional, Markdown)">
         <Textarea value={f.description} onChange={(v) => setF({ ...f, description: v })} rows={3} />
       </Field>
-      {!event && <Check checked={f.notify} onChange={(v) => setF({ ...f, notify: v })} label="Mitglieder der Gruppe benachrichtigen" />}
+      {!event && <Check checked={f.notify} onChange={(v) => setF({ ...f, notify: v })} label="Notify group members" />}
     </Modal>
   );
 }
@@ -719,17 +719,17 @@ function Events({ group, onChange }: { group: any; onChange: () => void }) {
     <>
       <div className="row" style={{ marginBottom: 12, alignItems: 'center' }}>
         <button className="btn" onClick={() => setEdit(null)}>
-          + Termin
+          + Event
         </button>
         <div className="seg">
           <button className={!past ? 'on' : ''} onClick={() => setPast(false)}>
-            Kommend
+            Upcoming
           </button>
           <button className={past ? 'on' : ''} onClick={() => setPast(true)}>
-            Vergangen
+            Past
           </button>
         </div>
-        <span className="muted small">Termine stehen im Kalender der Gruppe, mit „Teilnehmen“-Link und Kalender-Datei (.ics).</span>
+        <span className="muted small">Events appear in the group calendar with a “Join” link and calendar file (.ics).</span>
       </div>
       {list.data?.length ? (
         list.data.map((e) => (
@@ -738,14 +738,14 @@ function Events({ group, onChange }: { group: any; onChange: () => void }) {
             <div className="grow">
               <strong>{e.title}</strong>
               <div className="muted small">
-                {dt(e.starts_at)} – {new Date(e.ends_at).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' })}
+                {dt(e.starts_at)} – {new Date(e.ends_at).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })}
                 {e.link ? ` · ${e.link}` : ''}
               </div>
             </div>
             <button className="btn small secondary" onClick={() => setEdit(e)}>
               Edit
             </button>
-            <button className="btn small ghost" onClick={async () => confirmAsk(`Termin „${e.title}“ löschen?`) && (await act(() => api.del(`/api/community/events/${e.id}`), "Deleted")) && refresh()}>
+            <button className="btn small ghost" onClick={async () => confirmAsk(`Delete event “${e.title}”?`) && (await act(() => api.del(`/api/community/events/${e.id}`), 'Deleted')) && refresh()}>
               Delete
             </button>
           </div>
@@ -753,7 +753,7 @@ function Events({ group, onChange }: { group: any; onChange: () => void }) {
       ) : list.loading ? (
         <Spinner />
       ) : (
-        <Empty>{past ? 'Keine vergangenen Termine.' : 'Keine Termine geplant.'}</Empty>
+        <Empty>{past ? 'No past events.' : 'No events scheduled.'}</Empty>
       )}
       {edit !== undefined && <EventEditor group={group} event={edit} onClose={() => setEdit(undefined)} onDone={() => (setEdit(undefined), refresh())} />}
     </>
@@ -783,24 +783,24 @@ function GroupSettings({ group, onSaved }: { group: any; onSaved: () => void }) 
         <Field label="Address" hint={group.url}>
           <Input value={g.slug} onChange={(v) => setG({ ...g, slug: v })} />
         </Field>
-        <Field label="Description" hint="Markdown; steht im Mitgliederbereich bei „Über die Gruppe“.">
+        <Field label="Description" hint="Markdown; shown under “About this group” in the member area.">
           <Textarea value={g.description} onChange={(v) => setG({ ...g, description: v })} rows={4} />
         </Field>
-        <Field label="Titelbild">
+        <Field label="Cover image">
           <ImagePicker value={g.cover_image} onChange={(v) => setG({ ...g, cover_image: v })} />
         </Field>
         <Field label="Status">
-          <Select value={g.status} onChange={(v) => setG({ ...g, status: v })} options={[['active', "Active"], ['archived', 'Archiviert (für Mitglieder unsichtbar)']]} />
+          <Select value={g.status} onChange={(v) => setG({ ...g, status: v })} options={[['active', 'Active'], ['archived', 'Archived (hidden from members)']]} />
         </Field>
       </div>
       <div className="card">
         <h2>Access</h2>
-        <Field label="Wer sieht die Gruppe?">
+        <Field label="Who can see the group?">
           <Select value={a.mode} onChange={(v) => setA({ mode: v })} options={Object.entries(MODE_LABEL)} />
         </Field>
-        {a.mode === 'join' && <p className="muted small">Mitglieder kommen über die öffentliche Seite herein. Stufen, Preise, Fragen und Freigabe stellst du im Tab „Beitritt“ ein.</p>}
+        {a.mode === 'join' && <p className="muted small">Members join through the public page. Configure tiers, prices, questions, and approvals in the “Join” tab.</p>}
         {a.mode === 'courses' && (
-          <Field label="Teilnehmer dieser Kurse">
+          <Field label="Participants in these courses">
             {(courses.data ?? []).length ? (
               <div className="check-list">
                 {(courses.data ?? []).map((c) => (
@@ -808,32 +808,32 @@ function GroupSettings({ group, onSaved }: { group: any; onSaved: () => void }) 
                 ))}
               </div>
             ) : (
-              <span className="muted small">Noch keine Kurse.</span>
+              <span className="muted small">No courses yet.</span>
             )}
           </Field>
         )}
         {a.mode === 'tags' && (
-          <Field label="Kontakte mit einem dieser Tags" hint="z. B. community – über Formular, Kauf oder Workflow vergeben. Diese Kontakte können sich auch ohne Kurs im Mitgliederbereich anmelden.">
+          <Field label="Contacts with any of these tags" hint="e.g. community — assigned through a form, purchase, or workflow. These contacts can sign in to the member area without a course.">
             <TagInput value={a.tags} onChange={(v) => setA({ tags: v })} suggestions={(tags.data ?? []).map((t) => t.name)} />
           </Field>
         )}
-        {a.mode === 'all' && <p className="muted small">Jeder, der sich im Mitgliederbereich anmelden kann (aktiver Kurszugang oder Zugang zu einer anderen Gruppe per Tag/Kurs).</p>}
+        {a.mode === 'all' && <p className="muted small">Anyone who can sign in to the member area (active course access or access to another group through a tag or course).</p>}
         <MoreFields id="community-moderation" label="Moderation" values={more.moderation}>
           <h2>Moderation</h2>
-          <Field label="Wortfilter" hint="Ganze Wörter, Groß-/Kleinschreibung egal; wort* trifft alle Wörter, die so anfangen.">
-            <TagInput value={s.word_filter} onChange={(v) => setS({ word_filter: v })} placeholder="Wort + Enter" />
+          <Field label="Word filter" hint="Matches whole words, case-insensitive. Use word* to match words that start with it.">
+            <TagInput value={s.word_filter} onChange={(v) => setS({ word_filter: v })} placeholder="Word + Enter" />
           </Field>
           <Field label="Matches">
-            <Select value={s.filter_mode} onChange={(v) => setS({ filter_mode: v })} options={[['mask', 'Mit *** ersetzen'], ['block', 'Beitrag ablehnen']]} />
+            <Select value={s.filter_mode} onChange={(v) => setS({ filter_mode: v })} options={[['mask', 'Replace with ***'], ['block', 'Reject post']]} />
           </Field>
           <div className="grid3">
-            <Field label="Beiträge / Stunde" hint="je Mitglied, 0 = frei">
+            <Field label="Posts per hour" hint="per member; 0 = unlimited">
               <Input type="number" min={0} value={s.posts_per_hour} onChange={(v) => setS({ posts_per_hour: Number(v) })} />
             </Field>
-            <Field label="Kommentare / Stunde" hint="je Mitglied, 0 = frei">
+            <Field label="Comments per hour" hint="per member; 0 = unlimited">
               <Input type="number" min={0} value={s.comments_per_hour} onChange={(v) => setS({ comments_per_hour: Number(v) })} />
             </Field>
-            <Field label="Auto-Ausblenden ab" hint="Meldungen, 0 = nie">
+            <Field label="Auto-hide at" hint="reports; 0 = never">
               <Input type="number" min={0} value={s.auto_hide_reports} onChange={(v) => setS({ auto_hide_reports: Number(v) })} />
             </Field>
           </div>
@@ -844,13 +844,13 @@ function GroupSettings({ group, onSaved }: { group: any; onSaved: () => void }) 
           <div className="card">
             <h2>Punkte & Levels</h2>
             <div className="grid3">
-              <Field label="Punkte pro Beitrag">
+              <Field label="Points per post">
                 <Input type="number" min={0} value={s.points.post} onChange={(v) => setS({ points: { ...s.points, post: Number(v) } })} />
               </Field>
-              <Field label="Punkte pro Kommentar">
+              <Field label="Points per comment">
                 <Input type="number" min={0} value={s.points.comment} onChange={(v) => setS({ points: { ...s.points, comment: Number(v) } })} />
               </Field>
-              <Field label="Punkte pro erhaltenem „Gefällt mir“">
+              <Field label="Points per like received">
                 <Input type="number" min={0} value={s.points.like} onChange={(v) => setS({ points: { ...s.points, like: Number(v) } })} />
               </Field>
             </div>
@@ -863,14 +863,14 @@ function GroupSettings({ group, onSaved }: { group: any; onSaved: () => void }) 
                 </div>
               ))}
             </div>
-            <h3 style={{ margin: '14px 0 6px' }}>Kurs freischalten bei Level (optional)</h3>
+            <h3 style={{ margin: '14px 0 6px' }}>Unlock a course at a level (optional)</h3>
             {s.level_unlocks.map((u: any, i: number) => (
               <div key={i} className="row" style={{ alignItems: 'center', marginBottom: 6 }}>
                 <div style={{ width: 160 }}>
                   <Select value={String(u.level)} onChange={(v) => setS({ level_unlocks: s.level_unlocks.map((x: any, j: number) => (j === i ? { ...x, level: Number(v) } : x)) })} options={s.levels.map((l: any, j: number) => [String(j + 1), `ab ${l.name}`] as [string, string])} />
                 </div>
                 <div className="grow">
-                  <Select value={u.course_id} onChange={(v) => setS({ level_unlocks: s.level_unlocks.map((x: any, j: number) => (j === i ? { ...x, course_id: v } : x)) })} placeholder="Kurs wählen…" options={(courses.data ?? []).map((c) => [c.id, c.title])} />
+                  <Select value={u.course_id} onChange={(v) => setS({ level_unlocks: s.level_unlocks.map((x: any, j: number) => (j === i ? { ...x, course_id: v } : x)) })} placeholder="Choose a course…" options={(courses.data ?? []).map((c) => [c.id, c.title])} />
                 </div>
                 <button className="icon-btn" onClick={() => setS({ level_unlocks: s.level_unlocks.filter((_: any, j: number) => j !== i) })} aria-label="Remove">
                   ✕
@@ -878,9 +878,9 @@ function GroupSettings({ group, onSaved }: { group: any; onSaved: () => void }) 
               </div>
             ))}
             <button className="btn small secondary" onClick={() => setS({ level_unlocks: [...s.level_unlocks, { level: Math.min(3, s.levels.length), course_id: '' }] })}>
-              + Freischaltung
+              + Add unlock
             </button>
-            <p className="muted small">Wer das Level erreicht, bekommt Zugang zum Kurs (Quelle „Community-Level“). Außerdem startet der Workflow-Auslöser „Level erreicht“.</p>
+            <p className="muted small">Members who reach this level get access to the course (source: “Community level”). The “Level reached” workflow trigger also runs.</p>
           </div>
         </MoreFields>
       </div>
@@ -888,8 +888,8 @@ function GroupSettings({ group, onSaved }: { group: any; onSaved: () => void }) 
         <button className="btn" onClick={save}>
           Save
         </button>
-        <button className="btn danger" onClick={async () => confirmAsk(`Gruppe „${group.name}“ mit allen Beiträgen, Punkten und Terminen löschen?`) && (await act(() => api.del(`/api/community/groups/${group.id}`), 'Gruppe gelöscht')) && navigate('community')}>
-          Gruppe löschen
+        <button className="btn danger" onClick={async () => confirmAsk(`Delete group “${group.name}” with all posts, points, and events?`) && (await act(() => api.del(`/api/community/groups/${group.id}`), 'Group deleted')) && navigate('community')}>
+          Delete group
         </button>
       </div>
     </div>
@@ -899,7 +899,7 @@ function GroupSettings({ group, onSaved }: { group: any; onSaved: () => void }) 
 export function CommunityGroup({ id }: { id: string }) {
   const g = useLoad(() => api.get(`/api/community/groups/${id}`), [id]);
   const [tab, setTab] = useState('posts');
-  if (g.error) return <Empty action={<Link to="community" className="btn">Zur Community</Link>}>{g.error}</Empty>;
+  if (g.error) return <Empty action={<Link to="community" className="btn">Back to community</Link>}>{g.error}</Empty>;
   if (!g.data) return <Spinner />;
   const group = g.data;
   const reload = () => void g.reload();
@@ -909,7 +909,7 @@ export function CommunityGroup({ id }: { id: string }) {
         title={group.name}
         sub={
           <>
-            <Badge tone={group.status === 'active' ? 'green' : 'gray'}>{group.status === 'active' ? "Active" : "Archived"}</Badge> · {group.members} Mitglieder · {group.posts} Beiträge ·{' '}
+            <Badge tone={group.status === 'active' ? 'green' : 'gray'}>{group.status === 'active' ? "Active" : "Archived"}</Badge> · {group.members} members · {group.posts} posts ·{' '}
             <a href={group.url} target="_blank" rel="noreferrer">
               in the member portal ↗
             </a>
@@ -917,21 +917,21 @@ export function CommunityGroup({ id }: { id: string }) {
         }
       >
         <Link to="community" className="btn secondary">
-          ← Community
+          ← Back to community
         </Link>
       </PageHead>
       <Tabs
         tabs={[
-          ['posts', 'Beiträge'],
-          ['reports', `Meldungen${group.open_reports ? ` (${group.open_reports})` : ''}`],
+          ['posts', 'Posts'],
+          ['reports', `Reports${group.open_reports ? ` (${group.open_reports})` : ''}`],
           ['channels', "Channels"],
-          ['members', `Mitglieder (${group.members})`],
+          ['members', `Members (${group.members})`],
           ['events', "Appointments"],
-          ['leaderboard', 'Rangliste'],
-          ['join', 'Beitritt'],
+          ['leaderboard', 'Leaderboard'],
+          ['join', 'Join'],
           ['stats', "Numbers"],
-          ['growth', 'Wachstum'],
-          ['engage', 'Aktivierung'],
+          ['growth', 'Growth'],
+          ['engage', 'Engagement'],
           ['messages', "Messages"],
           ['settings', "Settings"],
         ]}
@@ -956,17 +956,17 @@ export function CommunityGroup({ id }: { id: string }) {
 
 // --- used by other pages -------------------------------------------------------------------------------
 
-/** Filters for the community triggers in workflows: group, and the level for „Level erreicht“. */
+/** Filters for community workflow triggers: group and the level for “Level reached.” */
 export function CommunityTriggerFilter({ type, config, set }: { type: string; config: any; set: (patch: any) => void }) {
   const groups = useGroups();
   return (
     <>
       <Field label="Group">
-        <Select value={config.group_id} onChange={(v) => set({ group_id: v })} placeholder="jede Gruppe" options={(groups.data ?? []).map((g) => [g.id, g.name])} />
+        <Select value={config.group_id} onChange={(v) => set({ group_id: v })} placeholder="Any group" options={(groups.data ?? []).map((g) => [g.id, g.name])} />
       </Field>
       {type === 'community.level_reached' && (
-        <Field label="Level (leer = jedes)">
-          <Input type="number" min={1} value={config.level} onChange={(v) => set({ level: v })} placeholder="z. B. 3" />
+        <Field label="Level (leave blank for any)">
+          <Input type="number" min={1} value={config.level} onChange={(v) => set({ level: v })} placeholder="e.g. 3" />
         </Field>
       )}
     </>

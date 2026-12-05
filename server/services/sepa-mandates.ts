@@ -249,7 +249,7 @@ function contactOrFail(app: App, loc: string, contactId: unknown) {
 
 const textFor = (app: App, loc: string, s: SepaSettings, ref: string, scheme: Scheme, kind: MandateKind) => {
   const cr = creditorOf(app, loc, s);
-  return mandateText({ creditor_name: cr.name, creditor_address: cr.address, creditor_id: cr.creditor_id || '(Gläubiger-ID folgt)', reference: ref, scheme, kind, prenotify_days: s.prenotify_days });
+  return mandateText({ creditor_name: cr.name, creditor_address: cr.address, creditor_id: cr.creditor_id || '(creditor ID pending)', reference: ref, scheme, kind, prenotify_days: s.prenotify_days });
 };
 
 /** A mandate signed on paper (or imported): active at once. */
@@ -285,7 +285,7 @@ export function createMandate(app: App, loc: string, body: Record<string, any>, 
     updated_at: t,
   };
   app.db.insert('sepa_mandates', row);
-  logActivity(app, loc, c.id, 'sepa.mandate', `SEPA-Mandat ${ref} erfasst (${SCHEME_LABELS[scheme]}, ${KIND_LABELS[kind].toLowerCase()})`);
+  logActivity(app, loc, c.id, 'sepa.mandate', `SEPA mandate ${ref} recorded (${SCHEME_LABELS[scheme]}, ${KIND_LABELS[kind].toLowerCase()})`);
   app.events.emit(loc, 'sepa.mandate_signed', { contactId: c.id, mandate: { id: row.id, reference: ref, scheme, kind, source: row.source } });
   return mustMandate(app, loc, row.id);
 }
@@ -318,7 +318,7 @@ export function requestMandate(app: App, loc: string, body: Record<string, any>,
     updated_at: t,
   };
   app.db.insert('sepa_mandates', row);
-  logActivity(app, loc, c.id, 'sepa.mandate', `Online-SEPA-Mandat ${ref} angefordert`);
+  logActivity(app, loc, c.id, 'sepa.mandate', `Online SEPA mandate ${ref} requested`);
   return mustMandate(app, loc, row.id);
 }
 
@@ -352,7 +352,7 @@ export function signOnline(app: App, m: MandateRow, input: SignInput, proof: { i
   ).changes;
   if (!changed) throw new HttpError(409, "This mandate has already been granted");
   const out = mustMandate(app, loc, m.id);
-  if (out.contact_id) logActivity(app, loc, out.contact_id, 'sepa.mandate', `SEPA-Mandat ${out.reference} online erteilt (${maskIban(out.iban)})`);
+  if (out.contact_id) logActivity(app, loc, out.contact_id, 'sepa.mandate', `SEPA mandate ${out.reference} authorized online (${maskIban(out.iban)})`);
   app.events.emit(loc, 'sepa.mandate_signed', { contactId: out.contact_id, mandate: { id: out.id, reference: out.reference, scheme: out.scheme, kind: out.kind, source: 'online' } });
   return out;
 }
@@ -383,7 +383,7 @@ export function endMandate(app: App, loc: string, mandateId: string, status: 're
   if (['revoked', 'used', 'final'].includes(m.status) && status === 'revoked') throw new HttpError(409, "This mandate has already ended");
   const t = now();
   app.db.run(`UPDATE sepa_mandates SET status = ?, ended_at = ?, end_reason = ?, capture_token = CASE WHEN ? = 'revoked' THEN NULL ELSE capture_token END, updated_at = ? WHERE id = ?`, status, t, clip(reason, 300), status, t, m.id);
-  if (m.contact_id) logActivity(app, loc, m.contact_id, 'sepa.mandate', `SEPA-Mandat ${m.reference} ${status === 'revoked' ? 'widerrufen' : 'gesperrt'}${reason ? `: ${clip(reason, 120)}` : ''}`);
+  if (m.contact_id) logActivity(app, loc, m.contact_id, 'sepa.mandate', `SEPA mandate ${m.reference} ${status === 'revoked' ? 'revoked' : 'suspended'}${reason ? `: ${clip(reason, 120)}` : ''}`);
   return mustMandate(app, loc, m.id);
 }
 
@@ -402,7 +402,7 @@ export function expireSweep(app: App, todayUtc: string): number {
     return new Date(Date.UTC(y - 3, mo - 1, d)).toISOString().slice(0, 10);
   })();
   return app.db.run(
-    `UPDATE sepa_mandates SET status = 'expired', ended_at = ?, end_reason = '36 Monate ohne Einzug', updated_at = ? WHERE status = 'active' AND substr(COALESCE(last_used_at, signed_at), 1, 10) <= ?`,
+    `UPDATE sepa_mandates SET status = 'expired', ended_at = ?, end_reason = '36 months without a collection', updated_at = ? WHERE status = 'active' AND substr(COALESCE(last_used_at, signed_at), 1, 10) <= ?`,
     now(), now(), cutoff,
   ).changes;
 }

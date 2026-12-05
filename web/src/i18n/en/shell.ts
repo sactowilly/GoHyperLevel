@@ -23,7 +23,6 @@ export default {
   Office: 'Office',
   'Team-Chat': 'Team chat',
   Tickets: 'Tickets',
-  Wissensdatenbank: 'Knowledge base',
 
 
   Automationen: 'Automations',
@@ -165,8 +164,6 @@ export default {
   'Verlauf öffnen': 'Open history',
   Verlauf: 'History',
   Strg: 'Ctrl',
-  '{name} öffnen ({key}+J)': 'Open {name} ({key}+J)',
-  '{name} öffnen': 'Open {name}',
   // the open page from "Mehr" in its fixed slot (theme/Sidebar.tsx)
   '{name} ins Menü heften': 'Pin {name} to the menu',
   'Ins Menü heften': 'Pin to the menu',

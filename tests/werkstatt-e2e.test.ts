@@ -206,8 +206,8 @@ describe('the member flow: wish → plan → approval → private plugin', () =>
     await idle();
     const b = await buildOf(mia, r.data.id);
     expect(b.status).toBe('failed');
-    expect(b.error).toContain('2 Versuchen');
-    expect(b.error).toContain('keinen brauchbaren Plan');
+    expect(b.error).toContain('2 attempts');
+    expect(b.error).toContain('did not return a usable plan');
     expect(b.log.length).toBeGreaterThanOrEqual(3);
     expect(b.log.at(-1).level).toBe('error');
     // the failure is also an in-app note for Mia

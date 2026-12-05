@@ -155,12 +155,12 @@ export function requestMessages(history: Msg[], opts: { contextNote: string; fil
   return history.slice(start).map((m, k) => {
     const i = start + k;
     const content: Part[] = m.content.map((p) => {
-      if (p.type === 'tool_result' && i < lastReal && p.content.length > 1500) return { ...p, content: `${p.content.slice(0, 1500)}\n… (älteres Ergebnis gekürzt)` };
+      if (p.type === 'tool_result' && i < lastReal && p.content.length > 1500) return { ...p, content: `${p.content.slice(0, 1500)}\n… (older result shortened)` };
       if (p.type === 'image') {
-        if (i !== lastReal) return { type: 'text', text: `[Bild „${p.name ?? "Image"}“ aus einer früheren Nachricht]` };
+        if (i !== lastReal) return { type: 'text', text: `[Image “${p.name ?? "Image"}” from an earlier message]` };
         if (!p.data && p.fileId) {
           const f = opts.file(p.fileId);
-          return f ? { ...p, data: f.data.toString('base64') } : { type: 'text', text: `[Bild „${p.name ?? ''}“ nicht mehr verfügbar]` };
+          return f ? { ...p, data: f.data.toString('base64') } : { type: 'text', text: `[Image “${p.name ?? ''}” is no longer available]` };
         }
       }
       return p;
@@ -182,7 +182,7 @@ export function offeredTools(env: Pick<RunEnv, 'tools' | 'agent' | 'connection'>
     .filter((t) => env.agent.mode !== 'read' || t.klass === 'read' || t.klass === 'internal' || canRead(t))
     .map((t) => ({
       name: t.name,
-      description: t.klass === 'sensitive' ? `${t.description} [Braucht Bestätigung durch den Nutzer]` : t.description,
+      description: t.klass === 'sensitive' ? `${t.description} [Requires user approval]` : t.description,
       inputSchema: env.connection.provider === 'gemini' ? simplifySchema(t.inputSchema) : t.inputSchema,
     }));
 }
@@ -195,7 +195,7 @@ const allowFor = (k: Klass): Allow => (k === 'sensitive' ? 'sensitive' : k === '
 export function previewArgs(args: Record<string, unknown>): Record<string, unknown> {
   const cut = (v: unknown, depth: number): unknown => {
     if (typeof v === 'string') return v.length > 600 ? `${v.slice(0, 600)}…` : v;
-    if (Array.isArray(v)) return depth > 2 ? `[${v.length} Einträge]` : v.slice(0, 20).map((x) => cut(x, depth + 1));
+    if (Array.isArray(v)) return depth > 2 ? `[${v.length} items]` : v.slice(0, 20).map((x) => cut(x, depth + 1));
     if (v && typeof v === 'object') return depth > 2 ? '{…}' : Object.fromEntries(Object.entries(v).slice(0, 30).map(([k, x]) => [k, cut(x, depth + 1)]));
     return v;
   };
@@ -210,14 +210,14 @@ const NOISE_KEYS = new Set(['manage_token', 'token_hash', 'key_hash', 'password_
  * left out, secrets dropped, very long texts and lists cut with a note – the same facts in far fewer tokens.
  */
 export function compactResult(v: unknown, locationId?: string, depth = 0): unknown {
-  if (typeof v === 'string') return v.length > 4000 ? `${v.slice(0, 4000)}… (gekürzt)` : v;
+  if (typeof v === 'string') return v.length > 4000 ? `${v.slice(0, 4000)}… (shortened)` : v;
   if (Array.isArray(v)) {
     const out = v.slice(0, 60).map((x) => compactResult(x, locationId, depth + 1));
-    if (v.length > 60) out.push(`… +${v.length - 60} weitere (genauer filtern)`);
+    if (v.length > 60) out.push(`… +${v.length - 60} more (add filters for details)`);
     return out;
   }
   if (v && typeof v === 'object') {
-    if (Buffer.isBuffer(v)) return '(Datei)';
+    if (Buffer.isBuffer(v)) return '(file)';
     const out: Record<string, unknown> = {};
     for (const [k, x] of Object.entries(v)) {
       if (x === null || x === undefined || x === '' || NOISE_KEYS.has(k)) continue;
@@ -295,7 +295,7 @@ export async function execTool(env: RunEnv, state: LoopState, tool: AgentTool, c
     const status = e instanceof HttpError || e instanceof AgentError ? ` (${e.status})` : '';
     const msg = (e as Error).message || "Error";
     env.emit({ type: 'tool_result', id: call.id, status: 'error', error: msg });
-    return { type: 'tool_result', id: call.id, name: tool.name, content: wrapToolOutput(tool.name, `Fehler${status}: ${msg}`, false), isError: true, meta: { status: 'error', error: msg, title: tool.title, klass } };
+      return { type: 'tool_result', id: call.id, name: tool.name, content: wrapToolOutput(tool.name, `Error ${status}: ${msg}`, false), isError: true, meta: { status: 'error', error: msg, title: tool.title, klass } };
   }
 }
 
@@ -317,13 +317,13 @@ async function processCalls(env: RunEnv, history: Msg[], state: LoopState): Prom
     const call = aw.calls[aw.index];
     const tool = env.tools.find((t) => t.name === call.name);
     if (!tool) {
-      aw.results.push(errorResult(call, `Unbekanntes oder für diesen Agenten nicht freigegebenes Werkzeug: ${call.name}`, 'error'));
+      aw.results.push(errorResult(call, `Unknown tool or one not allowed for this agent: ${call.name}`, 'error'));
       env.emit({ type: 'tool_result', id: call.id, status: 'error', error: "Tool not available", name: call.name });
       aw.index++;
       continue;
     }
     if (call.badArgs) {
-      aw.results.push(errorResult(call, 'Die Argumente waren kein gültiges JSON-Objekt. Bitte korrigiert erneut aufrufen.', 'error', tool.title));
+      aw.results.push(errorResult(call, 'The arguments were not a valid JSON object. Please call again with valid arguments.', 'error', tool.title));
       aw.index++;
       continue;
     }
@@ -332,7 +332,7 @@ async function processCalls(env: RunEnv, history: Msg[], state: LoopState): Prom
     // After untrusted content, a request to a host the model names (web page, URL audit, DNS check) could carry data out: ask first.
     if (tool.outbound && state.tainted && decision === 'run') decision = env.agent.mode === 'read' ? 'block' : 'confirm';
     if (decision === 'block') {
-      const why = env.agent.mode === 'read' ? 'Gesperrt: Dieser Agent ist im Modus „Nur lesen“ – nichts wurde geändert. Beschreibe dem Nutzer stattdessen, was du tun würdest.' : 'Gesperrt.';
+      const why = env.agent.mode === 'read' ? 'Blocked: This agent is in read-only mode; no changes were made. Tell the user what you would do instead.' : 'Blocked.';
       env.emit({ type: 'tool', id: call.id, name: tool.name, title: tool.title, klass, args: previewArgs(call.args), status: 'blocked' });
       env.emit({ type: 'tool_result', id: call.id, status: 'blocked', error: why });
       aw.results.push(errorResult(call, why, 'blocked', tool.title));
@@ -345,7 +345,7 @@ async function processCalls(env: RunEnv, history: Msg[], state: LoopState): Prom
       const hash = argsHash(tool.name, call.args);
       if (env.automatic) {
         const p = env.hooks.createPending({ call, tool, klass, deferred: true, summary, target, hash });
-        const note = `Zur Freigabe vorgelegt (Freigabe ${p.id}) – noch NICHT ausgeführt. Ein Mensch entscheidet später.`;
+        const note = `Submitted for approval (approval ${p.id}) — NOT executed yet. A person will review it later.`;
         env.emit({ type: 'tool', id: call.id, name: tool.name, title: tool.title, klass, args: previewArgs(call.args), status: 'deferred' });
         env.emit({ type: 'tool_result', id: call.id, status: 'deferred', error: note, pending_id: p.id });
         aw.results.push({ type: 'tool_result', id: call.id, name: tool.name, content: wrapToolOutput(tool.name, note, false), meta: { status: 'deferred', pending_id: p.id, title: tool.title, klass, summary } });
@@ -373,7 +373,7 @@ export async function resumeLoop(env: RunEnv, history: Msg[], state: LoopState, 
   const tool = env.tools.find((t) => t.name === call.name);
   if (approved && tool) aw.results.push(await execTool(env, state, tool, call, tool.klassFor?.(call.args) ?? tool.klass));
   else {
-    const text = approved ? 'Werkzeug nicht mehr verfügbar.' : 'Vom Nutzer abgelehnt – nicht ausgeführt. Frag nach, was stattdessen passieren soll, oder mach ohne diese Aktion weiter.';
+    const text = approved ? 'Tool is no longer available.' : 'Rejected by the user; not executed. Ask what to do instead or continue without this action.';
     env.emit({ type: 'tool_result', id: call.id, status: approved ? 'error' : 'rejected', error: text });
     aw.results.push(errorResult(call, text, approved ? 'error' : 'rejected', tool?.title));
   }

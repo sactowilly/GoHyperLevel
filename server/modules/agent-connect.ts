@@ -52,9 +52,9 @@ const DEFAULT_ACTIONS = [
 const MCP_TOOLS: Tool[] = [
   {
     name: 'ghl_list_agents',
-    title: 'KI-Agenten auflisten',
-    description: 'Die eigenen KI-Agenten eines Sub-Accounts (id, Name, Rolle, Modus) – für ghl_run_agent. Private Agenten nur für die Person, die sie angelegt hat.',
-    inputSchema: { type: 'object', properties: { location_id: { type: 'string', description: 'Sub-Account/Projekt-ID (aus ghl_list_projects)' } }, required: ['location_id'], additionalProperties: false },
+    title: 'List AI agents',
+    description: 'List custom AI agents in a sub-account (id, name, role, mode) for ghl_run_agent. Private agents are visible only to the person who created them.',
+    inputSchema: { type: 'object', properties: { location_id: { type: 'string', description: 'Sub-account/project ID (from ghl_list_projects)' } }, required: ['location_id'], additionalProperties: false },
     annotations: { readOnlyHint: true, openWorldHint: false },
     run: async (call, a) => (await call.api('GET', '/api/agents', { location: a.location_id })).map((x: any) => ({ id: x.id, name: x.name, emoji: x.emoji, description: x.description, mode: x.mode, starters: x.starters })),
   },
@@ -62,8 +62,8 @@ const MCP_TOOLS: Tool[] = [
     name: 'ghl_run_agent',
     title: "Run AI agent",
     description:
-      'Führt einen eigenen KI-Agenten mit einem Auftrag aus (z. B. „Fasse die offenen Deals zusammen“). Der Agent arbeitet mit den Rechten der Person, die ihn angelegt hat, nur in diesem Sub-Account und in seinem Sicherheitsmodus; Aktionen, die eine Bestätigung brauchen, landen unter KI-Agenten → Freigaben. Kostet Tokens (Monatslimit des Sub-Accounts).',
-    inputSchema: { type: 'object', properties: { location_id: { type: 'string', description: 'Sub-Account/Projekt-ID' }, agent_id: { type: 'string', description: 'aus ghl_list_agents' }, prompt: { type: 'string' } }, required: ['location_id', 'agent_id', 'prompt'], additionalProperties: false },
+      'Run a custom AI agent with a task (for example, “Summarize the open deals”). The agent uses the creator’s permissions, stays within this sub-account, and follows its safety mode. Actions that need approval appear under AI agents → Approvals. Uses tokens from the sub-account monthly limit.',
+    inputSchema: { type: 'object', properties: { location_id: { type: 'string', description: 'Sub-account/project ID' }, agent_id: { type: 'string', description: 'From ghl_list_agents' }, prompt: { type: 'string' } }, required: ['location_id', 'agent_id', 'prompt'], additionalProperties: false },
     annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: true },
     run: async (call, a) => {
       const r = await call.api('POST', '/api/agent/run', { location: a.location_id, body: { agent_id: a.agent_id, prompt: a.prompt } });
@@ -148,15 +148,15 @@ export const agentConnectModule: Module = {
             requestBody: { required: true, content: { 'application/json': { schema } } },
             responses: {
               '200': { description: "Result", content: { 'application/json': { schema: { type: 'object', properties: { result: {} }, additionalProperties: true } } } },
-              '401': { description: 'Schlüssel fehlt oder ungültig' },
-              '403': { description: 'Nicht erlaubt (nur lesen, fehlende Rechte)' },
+              '401': { description: 'Key is missing or invalid' },
+              '403': { description: 'Not allowed (read-only or missing permissions)' },
             },
           },
         };
       }
       return {
         openapi: '3.1.0',
-        info: { title: `HyperLevel – ${locationName}`.slice(0, 100), version: '1.0.0', description: 'CRM-Aktionen für einen Custom GPT: Kontakte, Deals, Aufgaben, Posteingang, Tickets, Berichte. Jede Aktion läuft mit den Rechten des Schlüssels und landet im Protokoll.' },
+        info: { title: `HyperLevel – ${locationName}`.slice(0, 100), version: '1.0.0', description: 'CRM actions for a Custom GPT: contacts, deals, tasks, inbox, tickets, and reports. Each action uses the key’s permissions and is recorded in the activity log.' },
         servers: [{ url: app.baseUrl() }],
         paths,
         components: { securitySchemes: { bearerAuth: { type: 'http', scheme: 'bearer' } }, schemas: {} },
@@ -175,15 +175,15 @@ export const agentConnectModule: Module = {
     router.post('/api/agent/gpt-actions/tools/:name', 'public', async (ctx) => {
       const bearer = String(ctx.req.headers.authorization ?? '').match(/^Bearer\s+(.+)$/i)?.[1] ?? '';
       const fail = (status: number, error: string) => ({ __raw: true as const, status, headers: { 'content-type': 'application/json; charset=utf-8', ...(status === 401 ? { 'www-authenticate': 'Bearer realm="gpt-actions"' } : {}) }, body: JSON.stringify({ error }) });
-      if (!bearer.startsWith(KEY_PREFIX)) return fail(401, 'Authorization: Bearer gha_… fehlt');
+      if (!bearer.startsWith(KEY_PREFIX)) return fail(401, 'Authorization: Bearer gha_… is missing');
       const k = db.get('SELECT * FROM agent_gpt_keys WHERE key_hash = ?', sha256(bearer));
-      if (!k) return fail(401, 'Ungültiger Schlüssel');
+      if (!k) return fail(401, 'Invalid key');
       const tools: string[] = JSON.parse(k.tools);
-      if (!tools.includes(ctx.params.name)) return fail(403, 'Dieses Werkzeug ist für den Schlüssel nicht freigegeben');
+      if (!tools.includes(ctx.params.name)) return fail(403, 'This tool is not enabled for the key');
       const owner = db.get('SELECT * FROM users WHERE id = ?', k.user_id);
-      if (!owner) return fail(401, 'Die Person hinter dem Schlüssel gibt es nicht mehr');
+      if (!owner) return fail(401, 'The user associated with this key no longer exists');
       const full = userFromRow(owner);
-      if (full.role !== 'admin' && !full.locations.includes(k.location_id)) return fail(403, 'Kein Zugriff mehr auf diesen Sub-Account');
+      if (full.role !== 'admin' && !full.locations.includes(k.location_id)) return fail(403, 'You no longer have access to this sub-account');
       const user: User = { ...full, name: `${full.name} (Custom GPT)`, role: 'member', locations: [k.location_id], permissions: full.role === 'admin' ? null : full.permissions };
       db.run('UPDATE agent_gpt_keys SET last_used_at = ? WHERE id = ?', now(), k.id);
       const args = ctx.body && typeof ctx.body === 'object' && !Array.isArray(ctx.body) ? ctx.body : {};

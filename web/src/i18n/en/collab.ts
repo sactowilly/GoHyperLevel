@@ -478,6 +478,5 @@ export default {
 
   Tickets: 'Tickets',
 
-  Dokumente: 'Documents',
 
 } satisfies Catalog;

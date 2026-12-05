@@ -227,7 +227,7 @@ export const videoRecycleModule: Module = {
         const context: rc.RecycleContext = {
           title: job.title,
           sourceUrl: job.source_type === 'url' ? job.source_url : null,
-          language: row.language || 'auto',
+          language: row.language || 'en',
           locationName: loc.name,
           durationSec: null,
           clips: clips.map((c: any) => ({ title: c.title, description: c.description, start: c.start_s, end: c.end_s, score: c.score, hook: c.hook })),
@@ -275,7 +275,7 @@ export const videoRecycleModule: Module = {
       const avail = new Set(availableKinds(job.location_id).filter((k) => k.available).map((k) => k.key));
       const list = [...new Set(kinds)].filter((k) => avail.has(k));
       if (!list.length) throw bad("No suitable content chosen");
-      const language = opts.language && rc.LANGUAGES[opts.language] ? opts.language : 'auto';
+      const language = opts.language && rc.LANGUAGES[opts.language] ? opts.language : 'en';
       for (const kind of list) {
         const cur = db.get('SELECT id, status FROM video_recycle WHERE job_id = ? AND kind = ?', jobId, kind);
         if (cur?.status === 'generating') continue;

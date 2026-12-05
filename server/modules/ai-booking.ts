@@ -231,7 +231,7 @@ export const aiBookingModule: Module = {
       ...(app.services.agentPromptExtras ?? []),
       (i: { locationId: string }) =>
         bookableCalendars(app, i.locationId).length
-          ? 'Termine buchen: Wenn jemand einen Termin möchte, sieh mit ghl_booking_slots freie Zeiten nach, biete zwei, drei davon an und buche erst nach einer klaren Zusage mit ghl_book_appointment (contact_id des Kontakts). Die Bestätigung mit Links zum Verschieben und Absagen schickt das System selbst.'
+          ? 'Booking appointments: When someone asks for an appointment, use ghl_booking_slots to find availability, offer two or three times, and use ghl_book_appointment only after they clearly agree (with the contact_id). The system sends the confirmation with reschedule and cancellation links.'
           : '',
     ];
 

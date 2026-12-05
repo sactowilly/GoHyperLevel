@@ -28,8 +28,8 @@ describe('SEPA checks', () => {
     expect(creditorIdCheck('AT61ZZZ01234567890').valid).toBe(true);
     const wrong = creditorIdCheck('DE97ZZZ09999999999');
     expect(wrong.valid).toBe(false);
-    expect(wrong.reason).toContain('erwartet 98');
-    expect(creditorIdCheck('DE98ZZZ0999999999').reason).toContain('18 Stellen');
+    expect(wrong.reason).toContain('expected 98');
+    expect(creditorIdCheck('DE98ZZZ0999999999').reason).toContain('18 characters');
     expect(creditorIdCheck('US98ZZZ09999999999').valid).toBe(false);
     expect(creditorIdCheck('').valid).toBe(false);
   });
@@ -103,20 +103,20 @@ describe('mandate text', () => {
   const base = { creditor_name: 'Muster GmbH', creditor_address: 'Musterstraße 1, 10115 Berlin', creditor_id: 'DE98ZZZ09999999999', reference: 'M-2026-000001', prenotify_days: 14 };
   it('has the legally required wording for CORE and B2B', () => {
     const core = mandateText({ ...base, scheme: 'CORE', kind: 'RCUR' });
-    expect(core).toContain('SEPA-Lastschriftmandat');
-    expect(core).toContain('Ich ermächtige Muster GmbH, Zahlungen von meinem Konto mittels Lastschrift einzuziehen');
-    expect(core).toContain('innerhalb von acht Wochen');
-    expect(core).toContain('Gläubiger-Identifikationsnummer: DE98ZZZ09999999999');
-    expect(core).toContain('Mandatsreferenz: M-2026-000001');
+    expect(core).toContain('SEPA Direct Debit Mandate');
+    expect(core).toContain('I authorize Muster GmbH to collect payments from my account by direct debit');
+    expect(core).toContain('within eight weeks');
+    expect(core).toContain('Creditor Identifier: DE98ZZZ09999999999');
+    expect(core).toContain('Mandate Reference: M-2026-000001');
     const b2b = mandateText({ ...base, scheme: 'B2B', kind: 'RCUR' });
-    expect(b2b).toContain('SEPA-Firmenlastschrift-Mandat');
-    expect(b2b).toContain('nicht berechtigt, nach der erfolgten Einlösung eine Erstattung');
-    expect(mandateText({ ...base, scheme: 'CORE', kind: 'OOFF' })).toContain('eine Zahlung von meinem Konto');
+    expect(b2b).toContain('SEPA Business Direct Debit Mandate');
+    expect(b2b).toContain('not entitled to a refund of the debited amount');
+    expect(mandateText({ ...base, scheme: 'CORE', kind: 'OOFF' })).toContain('one payment from my account');
   });
 
   it('states a shortened pre-notification period', () => {
-    expect(mandateText({ ...base, scheme: 'CORE', kind: 'RCUR', prenotify_days: 5 })).toContain('auf 5 Tage verkürzt');
-    expect(mandateText({ ...base, scheme: 'CORE', kind: 'RCUR', prenotify_days: 1 })).toContain('auf 1 Tag verkürzt');
+    expect(mandateText({ ...base, scheme: 'CORE', kind: 'RCUR', prenotify_days: 5 })).toContain('shortened to 5 days');
+    expect(mandateText({ ...base, scheme: 'CORE', kind: 'RCUR', prenotify_days: 1 })).toContain('shortened to 1 day');
     expect(mandateText({ ...base, scheme: 'CORE', kind: 'RCUR' })).not.toContain('verkürzt');
   });
 
@@ -127,9 +127,9 @@ describe('mandate text', () => {
   });
 
   it('cleans settings: creditor id with check digits, lead time 1–60 days', () => {
-    expect(() => cleanSettings({ creditor_id: 'DE97ZZZ09999999999' })).toThrow(/Prüfziffern/);
+    expect(() => cleanSettings({ creditor_id: 'DE97ZZZ09999999999' })).toThrow(/check digits/);
     expect(cleanSettings({ creditor_id: 'de98zzz09999999999' }).creditor_id).toBe('DE98ZZZ09999999999');
-    expect(() => cleanSettings({ prenotify_days: 0 })).toThrow(/zwischen 1 und 60/);
+    expect(() => cleanSettings({ prenotify_days: 0 })).toThrow(/between 1 and 60/);
     expect(cleanSettings({ prenotify_days: 1 }).prenotify_days).toBe(1);
     expect(cleanSettings({}).prenotify_days).toBe(14);
     expect(() => cleanSettings({ iban: 'DE00' })).toThrow(/IBAN/);

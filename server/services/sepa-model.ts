@@ -13,17 +13,17 @@ export type { Scheme, SeqType };
 export type MandateKind = 'RCUR' | 'OOFF';
 export type MandateStatus = 'pending' | 'active' | 'suspended' | 'revoked' | 'expired' | 'used' | 'final';
 
-export const SCHEME_LABELS: Record<Scheme, string> = { CORE: 'Basislastschrift (CORE)', B2B: 'Firmenlastschrift (B2B)' };
+export const SCHEME_LABELS: Record<Scheme, string> = { CORE: 'Direct debit (CORE)', B2B: 'Business direct debit (B2B)' };
 export const KIND_LABELS: Record<MandateKind, string> = { RCUR: "Recurring", OOFF: "One-off" };
-export const SEQ_LABELS: Record<SeqType, string> = { FRST: 'Erstlastschrift', RCUR: 'Folgelastschrift', OOFF: 'Einmallastschrift', FNAL: 'Letzte Lastschrift' };
+export const SEQ_LABELS: Record<SeqType, string> = { FRST: 'First collection', RCUR: 'Recurring collection', OOFF: 'One-time collection', FNAL: 'Final collection' };
 export const STATUS_LABELS: Record<MandateStatus, string> = {
-  pending: 'Wartet auf Unterschrift',
+  pending: 'Awaiting signature',
   active: "Active",
-  suspended: 'Gesperrt',
-  revoked: "Revoke",
+  suspended: 'Suspended',
+  revoked: "Revoked",
   expired: "Expired",
-  used: 'Verbraucht (einmalig)',
-  final: 'Beendet (letzte Lastschrift)',
+  used: 'Used (one-time)',
+  final: 'Ended (final collection)',
 };
 export const isScheme = (v: unknown): v is Scheme => v === 'CORE' || v === 'B2B';
 export const isKind = (v: unknown): v is MandateKind => v === 'RCUR' || v === 'OOFF';
@@ -240,29 +240,29 @@ export interface MandateTextInput {
 }
 
 /**
- * The mandate as the debtor agrees to it, in the wording of the German banking industry (Basislastschrift / Firmenlastschrift),
+ * The mandate as the debtor agrees to it, in English wording for direct debit / business direct debit,
  * with the agreed lead time of the pre-notification – shorter than 14 days only because it says so here.
  */
 export function mandateText(i: MandateTextInput): string {
-  const c = i.creditor_name.trim() || 'der Zahlungsempfänger';
+  const c = i.creditor_name.trim() || 'the creditor';
   const b2b = i.scheme === 'B2B';
-  const pay = i.kind === 'OOFF' ? 'eine Zahlung' : 'Zahlungen';
+  const pay = i.kind === 'OOFF' ? 'one payment' : 'payments';
   const out: string[] = [
-    b2b ? 'SEPA-Firmenlastschrift-Mandat' : 'SEPA-Lastschriftmandat',
-    `Zahlungsempfänger: ${c}${i.creditor_address ? `, ${i.creditor_address}` : ''}\nGläubiger-Identifikationsnummer: ${i.creditor_id}\nMandatsreferenz: ${i.reference}\nZahlungsart: ${i.kind === 'OOFF' ? 'Einmalige Zahlung' : 'Wiederkehrende Zahlungen'}`,
+    b2b ? 'SEPA Business Direct Debit Mandate' : 'SEPA Direct Debit Mandate',
+    `Creditor: ${c}${i.creditor_address ? `, ${i.creditor_address}` : ''}\nCreditor Identifier: ${i.creditor_id}\nMandate Reference: ${i.reference}\nPayment Type: ${i.kind === 'OOFF' ? 'One-time payment' : 'Recurring payments'}`,
   ];
   if (b2b) {
-    out.push(`Ich ermächtige / Wir ermächtigen ${c}, ${pay} von meinem / unserem Konto mittels Lastschrift einzuziehen. Zugleich weise ich mein / weisen wir unser Kreditinstitut an, die von ${c} auf mein / unser Konto gezogenen Lastschriften einzulösen.`);
-    out.push('Hinweis: Dieses Lastschriftmandat dient nur dem Einzug von Lastschriften, die auf Konten von Unternehmen gezogen sind. Ich bin / Wir sind nicht berechtigt, nach der erfolgten Einlösung eine Erstattung des belasteten Betrages zu verlangen. Ich bin / Wir sind berechtigt, mein / unser Kreditinstitut bis zum Fälligkeitstag anzuweisen, Lastschriften nicht einzulösen.');
+    out.push(`I/We authorize ${c} to collect ${pay} from my/our account by direct debit. At the same time, I/we instruct my/our bank to honor the direct debits drawn by ${c} on my/our account.`);
+    out.push('Note: This mandate is used only to collect direct debits from business accounts. I/we am/are not entitled to a refund of the debited amount after the payment has been honored. I/we may instruct my/our bank not to honor direct debits up to the due date.');
   } else {
-    out.push(`Ich ermächtige ${c}, ${pay} von meinem Konto mittels Lastschrift einzuziehen. Zugleich weise ich mein Kreditinstitut an, die von ${c} auf mein Konto gezogenen Lastschriften einzulösen.`);
-    out.push('Hinweis: Ich kann innerhalb von acht Wochen, beginnend mit dem Belastungsdatum, die Erstattung des belasteten Betrages verlangen. Es gelten dabei die mit meinem Kreditinstitut vereinbarten Bedingungen.');
+    out.push(`I authorize ${c} to collect ${pay} from my account by direct debit. At the same time, I instruct my bank to honor the direct debits drawn by ${c} on my account.`);
+    out.push('Note: I may request a refund of the debited amount within eight weeks of the debit date. The terms agreed with my bank apply.');
   }
   const d = Math.max(1, Math.round(i.prenotify_days));
   out.push(
     d < 14
-      ? `Vorabankündigung: Betrag und Fälligkeit jeder Lastschrift werden mindestens ${d} ${d === 1 ? 'Tag' : 'Tage'} vor dem Einzug mitgeteilt; die Frist für die Vorabankündigung wird hiermit auf ${d} ${d === 1 ? 'Tag' : 'Tage'} verkürzt.`
-      : `Vorabankündigung: Betrag und Fälligkeit jeder Lastschrift werden mindestens ${d} Tage vor dem Einzug mitgeteilt.`,
+      ? `Pre-notification: The amount and due date of each direct debit will be notified at least ${d} ${d === 1 ? 'day' : 'days'} before collection; the pre-notification period is hereby shortened to ${d} ${d === 1 ? 'day' : 'days'}.`
+      : `Pre-notification: The amount and due date of each direct debit will be notified at least ${d} days before collection.`,
   );
   return out.join('\n\n');
 }
@@ -273,19 +273,19 @@ export const textHash = (text: string) => createHash('sha256').update(normText(t
 
 // --- settings ------------------------------------------------------------------------------------------------------------------------
 
-export const DEFAULT_PRENOTIFY_SUBJECT = 'Vorabankündigung: SEPA-Lastschrift am {{due_date}}';
-export const DEFAULT_PRENOTIFY_BODY = `Hallo {{contact.first_name|}},
+export const DEFAULT_PRENOTIFY_SUBJECT = 'Pre-notification: SEPA direct debit on {{due_date}}';
+export const DEFAULT_PRENOTIFY_BODY = `Hello {{contact.first_name|}},
 
-am {{due_date}} ziehen wir {{total}} per SEPA-Lastschrift von deinem Konto {{iban}} ein:
+On {{due_date}}, we will collect {{total}} from your account {{iban}} by SEPA direct debit:
 
 {{items}}
 
-Mandatsreferenz: {{mandate_reference}}
-Gläubiger-ID: {{creditor_id}}
+Mandate reference: {{mandate_reference}}
+Creditor ID: {{creditor_id}}
 
-Bitte sorge zum Fälligkeitstag für ausreichende Deckung. Bei Fragen antworte einfach auf diese E-Mail.
+Please make sure sufficient funds are available on the due date. If you have questions, reply to this email.
 
-Viele Grüße
+Best regards,
 {{location.name}}`;
 
 export interface SepaSettings {
@@ -350,7 +350,7 @@ export function cleanSettings(patch: Record<string, any>, base: SepaSettings = D
       s.creditor_id = c.normalized;
     } else s.creditor_id = '';
   }
-  if (p.creditor_name !== undefined) s.creditor_name = text(p.creditor_name, 70, 'Name des Zahlungsempfängers');
+  if (p.creditor_name !== undefined) s.creditor_name = text(p.creditor_name, 70, 'Creditor name');
   if (p.iban !== undefined) {
     const raw = String(p.iban ?? '').trim();
     if (raw) {
@@ -364,17 +364,17 @@ export function cleanSettings(patch: Record<string, any>, base: SepaSettings = D
     if (raw && !checkBic(raw)) throw new Error("The BIC is invalid (8 or 11 characters)");
     s.bic = raw;
   }
-  if (p.prenotify_days !== undefined) s.prenotify_days = int(p.prenotify_days, 1, 60, 'Vorlauf der Vorabankündigung (Tage)');
+  if (p.prenotify_days !== undefined) s.prenotify_days = int(p.prenotify_days, 1, 60, 'Pre-notification lead time (days)');
   if (p.prenotify_email !== undefined) s.prenotify_email = !!p.prenotify_email;
-  if (p.prenotify_subject !== undefined) s.prenotify_subject = text(p.prenotify_subject, 200, 'Betreff der Vorabankündigung') || DEFAULT_PRENOTIFY_SUBJECT;
-  if (p.prenotify_body !== undefined) s.prenotify_body = text(p.prenotify_body, 5000, 'Text der Vorabankündigung') || DEFAULT_PRENOTIFY_BODY;
+  if (p.prenotify_subject !== undefined) s.prenotify_subject = text(p.prenotify_subject, 200, 'Pre-notification subject') || DEFAULT_PRENOTIFY_SUBJECT;
+  if (p.prenotify_body !== undefined) s.prenotify_body = text(p.prenotify_body, 5000, 'Pre-notification body') || DEFAULT_PRENOTIFY_BODY;
   if (p.mandate_prefix !== undefined) s.mandate_prefix = cleanPrefix(p.mandate_prefix);
   if (p.batch_booking !== undefined) s.batch_booking = !!p.batch_booking;
-  if (p.capture_days !== undefined) s.capture_days = int(p.capture_days, 1, 365, 'Gültigkeit des Mandats-Links (Tage)');
+  if (p.capture_days !== undefined) s.capture_days = int(p.capture_days, 1, 365, 'Mandate link validity (days)');
   if (p.default_scheme !== undefined) {
     if (!isScheme(p.default_scheme)) throw new Error("Direct debit type: CORE or B2B");
     s.default_scheme = p.default_scheme;
   }
-  if (p.return_fee_cents !== undefined) s.return_fee_cents = int(p.return_fee_cents, 0, 10_000, 'Rücklastschrift-Gebühr (Cent)');
+  if (p.return_fee_cents !== undefined) s.return_fee_cents = int(p.return_fee_cents, 0, 10_000, 'Returned payment fee (cents)');
   return s;
 }

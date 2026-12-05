@@ -302,21 +302,21 @@ export interface Schedule {
 export const DAY_KEYS: DayKey[] = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'];
 export const STATES: [string, string][] = [
   ['BW', 'Baden-Württemberg'],
-  ['BY', 'Bayern'],
+  ['BY', 'Bavaria'],
   ['BE', 'Berlin'],
   ['BB', 'Brandenburg'],
   ['HB', 'Bremen'],
   ['HH', 'Hamburg'],
-  ['HE', 'Hessen'],
-  ['MV', 'Mecklenburg-Vorpommern'],
-  ['NI', 'Niedersachsen'],
-  ['NW', 'Nordrhein-Westfalen'],
-  ['RP', 'Rheinland-Pfalz'],
+  ['HE', 'Hesse'],
+  ['MV', 'Mecklenburg-Western Pomerania'],
+  ['NI', 'Lower Saxony'],
+  ['NW', 'North Rhine-Westphalia'],
+  ['RP', 'Rhineland-Palatinate'],
   ['SL', 'Saarland'],
-  ['SN', 'Sachsen'],
-  ['ST', 'Sachsen-Anhalt'],
+  ['SN', 'Saxony'],
+  ['ST', 'Saxony-Anhalt'],
   ['SH', 'Schleswig-Holstein'],
-  ['TH', 'Thüringen'],
+  ['TH', 'Thuringia'],
 ];
 const HM = /^(?:[01]\d|2[0-3]):[0-5]\d$|^24:00$/;
 
@@ -389,39 +389,39 @@ export function germanHolidays(year: number, state = ''): Map<string, string> {
   const e = easter(year);
   const out = new Map<string, string>();
   const add = (date: string, name: string) => void out.set(date, name);
-  add(`${year}-01-01`, 'Neujahr');
-  add(ymd(plus(e, -2)), 'Karfreitag');
-  add(ymd(plus(e, 1)), 'Ostermontag');
-  add(`${year}-05-01`, 'Tag der Arbeit');
-  add(ymd(plus(e, 39)), 'Christi Himmelfahrt');
-  add(ymd(plus(e, 50)), 'Pfingstmontag');
-  add(`${year}-10-03`, 'Tag der Deutschen Einheit');
-  add(`${year}-12-25`, '1. Weihnachtstag');
-  add(`${year}-12-26`, '2. Weihnachtstag');
+  add(`${year}-01-01`, "New Year's Day");
+  add(ymd(plus(e, -2)), 'Good Friday');
+  add(ymd(plus(e, 1)), 'Easter Monday');
+  add(`${year}-05-01`, 'Labour Day');
+  add(ymd(plus(e, 39)), 'Ascension Day');
+  add(ymd(plus(e, 50)), 'Whit Monday');
+  add(`${year}-10-03`, 'German Unity Day');
+  add(`${year}-12-25`, 'Christmas Day');
+  add(`${year}-12-26`, 'Second Day of Christmas');
   if (!st) return out;
-  if (['BW', 'BY', 'ST'].includes(st)) add(`${year}-01-06`, 'Heilige Drei Könige');
-  if (st === 'BE' || (st === 'MV' && year >= 2023)) add(`${year}-03-08`, 'Internationaler Frauentag');
+  if (['BW', 'BY', 'ST'].includes(st)) add(`${year}-01-06`, 'Epiphany');
+  if (st === 'BE' || (st === 'MV' && year >= 2023)) add(`${year}-03-08`, "International Women's Day");
   if (st === 'BB') {
-    add(ymd(e), 'Ostersonntag');
-    add(ymd(plus(e, 49)), 'Pfingstsonntag');
+    add(ymd(e), 'Easter Sunday');
+    add(ymd(plus(e, 49)), 'Whit Sunday');
   }
-  if (['BW', 'BY', 'HE', 'NW', 'RP', 'SL'].includes(st)) add(ymd(plus(e, 60)), 'Fronleichnam');
-  if (st === 'SL') add(`${year}-08-15`, 'Mariä Himmelfahrt');
-  if (st === 'TH') add(`${year}-09-20`, 'Weltkindertag');
-  if (['BB', 'HB', 'HH', 'MV', 'NI', 'SN', 'ST', 'SH', 'TH'].includes(st)) add(`${year}-10-31`, 'Reformationstag');
-  if (['BW', 'BY', 'NW', 'RP', 'SL'].includes(st)) add(`${year}-11-01`, 'Allerheiligen');
+  if (['BW', 'BY', 'HE', 'NW', 'RP', 'SL'].includes(st)) add(ymd(plus(e, 60)), 'Corpus Christi');
+  if (st === 'SL') add(`${year}-08-15`, 'Assumption Day');
+  if (st === 'TH') add(`${year}-09-20`, "World Children's Day");
+  if (['BB', 'HB', 'HH', 'MV', 'NI', 'SN', 'ST', 'SH', 'TH'].includes(st)) add(`${year}-10-31`, 'Reformation Day');
+  if (['BW', 'BY', 'NW', 'RP', 'SL'].includes(st)) add(`${year}-11-01`, "All Saints' Day");
   if (st === 'SN') {
-    // Buß- und Bettag: the Wednesday before 23 November.
+    // Repentance and Prayer Day: the Wednesday before 23 November.
     const nov23 = new Date(Date.UTC(year, 10, 23, 12));
     const back = ((nov23.getUTCDay() + 7 - 3) % 7) || 7;
-    add(ymd(plus(nov23, -back)), 'Buß- und Bettag');
+    add(ymd(plus(nov23, -back)), 'Repentance and Prayer Day');
   }
   return out;
 }
 
 export interface ScheduleState {
   state: 'open' | 'closed' | 'holiday';
-  /** German reason for the log ("Feiertag: Neujahr", "außerhalb der Zeiten"). */
+  /** English reason for the log ("Holiday: New Year's Day", "outside opening hours"). */
   reason: string;
 }
 
@@ -447,9 +447,9 @@ export function scheduleState(s: Schedule, tz: string, at = new Date()): Schedul
   const prevOwn = s.holidays.find((h) => h.date === prevDay || h.date === prevDay.slice(5));
   const prevHoliday = prevOwn ?? (s.german_holidays.enabled && germanHolidays(Number(prevDay.slice(0, 4)), s.german_holidays.state).has(prevDay) ? { closed: true, intervals: [] as Interval[] } : undefined);
   const carry = (prevHoliday ? (prevHoliday.closed ? [] : prevHoliday.intervals) : prevIntervals).some((iv) => tail(iv, hm));
-  if (carry || intervals.some((iv) => covers(iv, hm))) return { state: 'open', reason: holiday ? `Feiertag mit Sonderzeiten: ${holiday.name}` : '' };
-  if (holiday?.closed) return { state: 'holiday', reason: `Feiertag: ${holiday.name}` };
-  return { state: 'closed', reason: holiday ? `Feiertag: ${holiday.name} (außerhalb der Sonderzeiten)` : 'außerhalb der Öffnungszeiten' };
+  if (carry || intervals.some((iv) => covers(iv, hm))) return { state: 'open', reason: holiday ? `Holiday with special hours: ${holiday.name}` : '' };
+  if (holiday?.closed) return { state: 'holiday', reason: `Holiday: ${holiday.name}` };
+  return { state: 'closed', reason: holiday ? `Holiday: ${holiday.name} (outside special hours)` : 'Outside opening hours' };
 }
 
 // --- TwiML of the interactive nodes -----------------------------------------------------------------------------
@@ -522,7 +522,7 @@ export function simulate(flow: IvrFlow, o: { keys: string[]; at: Date; tz: strin
       }
       case 'schedule': {
         const s = n.schedule_id ? o.schedules[n.schedule_id] : undefined;
-        const st: ScheduleState = s ? scheduleState(s, o.tz, o.at) : { state: o.defaultOpen ? 'open' : 'closed', reason: o.defaultOpen ? '' : 'außerhalb der Öffnungszeiten' };
+        const st: ScheduleState = s ? scheduleState(s, o.tz, o.at) : { state: o.defaultOpen ? 'open' : 'closed', reason: o.defaultOpen ? '' : 'Outside opening hours' };
         push(n, st.state === 'open' ? 'geöffnet' : st.reason || 'geschlossen');
         id = st.state === 'open' ? n.open : st.state === 'holiday' ? n.holiday || n.closed : n.closed;
         break;

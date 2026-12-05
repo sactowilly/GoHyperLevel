@@ -7,17 +7,17 @@ import { Tl, dur, phoneText, useCanSettings } from './CallsKit';
 import { SortableGrid } from '../sortable/Sortable';
 
 /**
- * "Nummern": every number of the project with its label and where it leads (menu, group, person, forwarding, voicemail, KI); buying a
- * number from Twilio (search by country, type and area code; the German address and regulatory bundle are explained and chosen here;
+ * “Numbers”: every number in the project, its label, and where it routes (menu, group, person, forwarding, voicemail, AI); buying a
+ * number from Twilio (search by country, type, and area code; any address and regulatory bundle requirements are explained here;
  * nothing is bought without a confirmation); tracking numbers per campaign; pools of numbers for the website (dynamic number insertion)
- * with the snippet and the report "Anrufe nach Quelle". Docs: docs/telephony.md.
+ * with the snippet and the “Calls by source” report. Docs: docs/telephony.md.
  */
 
-const KIND: Record<string, string> = { main: 'Hauptnummer', tracking: 'Tracking-Nummer', pool: 'Pool-Nummer' };
+const KIND: Record<string, string> = { main: 'Main number', tracking: 'Tracking number', pool: 'Pool number' };
 const TYPES: [string, string][] = [
-  ['local', 'Ortsnummer'],
-  ['mobile', 'Mobilnummer'],
-  ['toll_free', 'Gebührenfrei'],
+  ['local', 'Local number'],
+  ['mobile', 'Mobile number'],
+  ['toll_free', 'Toll-free'],
 ];
 
 // --- one number ----------------------------------------------------------------------------------------------------------------
@@ -38,7 +38,7 @@ function NumberDialog({ n, reg, onClose, onSaved }: { n: any; reg: any; onClose:
   const users: { id: string; name: string }[] = meta.data?.users ?? [];
   return (
     <Modal
-      title={`Nummer ${phoneText(n.number)}`}
+      title={`Number ${phoneText(n.number)}`}
       onClose={onClose}
       footer={
         <button className="btn" onClick={save}>
@@ -46,40 +46,40 @@ function NumberDialog({ n, reg, onClose, onSaved }: { n: any; reg: any; onClose:
         </button>
       }
     >
-      <Field label="Description" hint="Zum Beispiel „Hauptnummer“ oder „Google-Anzeigen Herbst“.">
+      <Field label="Description" hint="For example, “Main number” or “Fall Google ads.”">
         <Input value={s.label} onChange={(v) => set({ label: v })} maxLength={80} />
       </Field>
-      <Field label="Art" hint="Eine Tracking-Nummer gehört fest zu einer Kampagne (Flyer, Anzeige). Pool-Nummern wechselt die Website je Besucher.">
+      <Field label="Type" hint="A tracking number is dedicated to one campaign (flyer, ad). Pool numbers change on your website for each visitor.">
         <Select value={s.kind} onChange={(v) => set({ kind: v })} options={Object.entries(KIND)} />
       </Field>
       {s.kind === 'tracking' && (
         <div className="cr-form-row">
           <Field label="Source">
-            <Input value={s.source} onChange={(v) => set({ source: v })} placeholder="z. B. google" />
+          <Input value={s.source} onChange={(v) => set({ source: v })} placeholder="e.g. google" />
           </Field>
           <Field label="Medium">
-            <Input value={s.medium} onChange={(v) => set({ medium: v })} placeholder="z. B. cpc, flyer" />
+          <Input value={s.medium} onChange={(v) => set({ medium: v })} placeholder="e.g. cpc, flyer" />
           </Field>
           <Field label="Campaign">
-            <Input value={s.campaign} onChange={(v) => set({ campaign: v })} placeholder="z. B. herbst-aktion" />
+          <Input value={s.campaign} onChange={(v) => set({ campaign: v })} placeholder="e.g. fall-campaign" />
           </Field>
         </div>
       )}
       {s.kind === 'pool' && (
         <Field label="Pool">
-          <Select value={s.pool_id} onChange={(v) => set({ pool_id: v })} placeholder="— bitte wählen —" options={reg.pools.map((p: any) => [p.id, p.name])} />
+          <Select value={s.pool_id} onChange={(v) => set({ pool_id: v })} placeholder="— Select a pool —" options={reg.pools.map((p: any) => [p.id, p.name])} />
         </Field>
       )}
-      <Field label="Wohin führt ein Anruf auf diese Nummer?">
+      <Field label="Where should calls to this number go?">
         <Select value={s.route_kind} onChange={(v) => set({ route_kind: v, route_id: '' })} options={reg.route_kinds.map((k: any) => [k.key, k.label])} />
       </Field>
-      {s.route_kind === 'ivr' && <Select value={s.route_id} onChange={(v) => set({ route_id: v })} placeholder="— Telefonmenü wählen —" options={reg.flows.map((f: any) => [f.id, f.name])} />}
-      {s.route_kind === 'group' && <Select value={s.route_id} onChange={(v) => set({ route_id: v })} placeholder="— Gruppe wählen —" options={reg.groups.map((f: any) => [f.id, f.name])} />}
-      {s.route_kind === 'user' && <Select value={s.route_id} onChange={(v) => set({ route_id: v })} placeholder="— Person wählen —" options={users.map((u) => [u.id, u.name])} />}
+      {s.route_kind === 'ivr' && <Select value={s.route_id} onChange={(v) => set({ route_id: v })} placeholder="— Select a phone menu —" options={reg.flows.map((f: any) => [f.id, f.name])} />}
+      {s.route_kind === 'group' && <Select value={s.route_id} onChange={(v) => set({ route_id: v })} placeholder="— Select a group —" options={reg.groups.map((f: any) => [f.id, f.name])} />}
+      {s.route_kind === 'user' && <Select value={s.route_id} onChange={(v) => set({ route_id: v })} placeholder="— Select a person —" options={users.map((u) => [u.id, u.name])} />}
       {s.route_kind === 'forward' && <Input value={s.route_id} onChange={(v) => set({ route_id: v })} placeholder="+49…" />}
-      {s.route_kind === 'voicemail' && <Input value={s.route_id} onChange={(v) => set({ route_id: v })} placeholder="Name des Postfachs, z. B. Vertrieb" maxLength={80} />}
-      {s.route_kind === 'default' && <p className="muted small">Der normale Ablauf: Weiterleitung an dein Handy und die Browser-Telefone zu den Geschäftszeiten, sonst KI-Telefonagent oder Voicemail.</p>}
-      {s.route_kind === 'user' && <p className="muted small">Klingelt im Browser-Telefon dieser Person. Ist es nicht geöffnet, greift der normale Ablauf.</p>}
+      {s.route_kind === 'voicemail' && <Input value={s.route_id} onChange={(v) => set({ route_id: v })} placeholder="Mailbox name, e.g. Sales" maxLength={80} />}
+      {s.route_kind === 'default' && <p className="muted small">Default routing: forward to your mobile and browser phones during business hours; otherwise use the AI phone agent or voicemail.</p>}
+      {s.route_kind === 'user' && <p className="muted small">Rings in this person's browser phone. If it is not open, default routing applies.</p>}
     </Modal>
   );
 }
@@ -119,7 +119,7 @@ function BuyDialog({ reg, onClose, onBought }: { reg: any; onClose: () => void; 
   };
   const buy = async () => {
     setBusy(true);
-    const r = await act(() => api.post('/api/telephony/numbers/buy', { phone_number: pick.phone_number, country: pick.country, type: q.type, price: price?.pricing?.prices?.[q.type] ? `${price.pricing.prices[q.type]} ${price.pricing.currency}/Monat` : '', ...f, confirm: true }), 'Nummer gekauft');
+    const r = await act(() => api.post('/api/telephony/numbers/buy', { phone_number: pick.phone_number, country: pick.country, type: q.type, price: price?.pricing?.prices?.[q.type] ? `${price.pricing.prices[q.type]} ${price.pricing.currency}/month` : '', ...f, confirm: true }), 'Number purchased');
     setBusy(false);
     if (r) {
       onBought();
@@ -129,30 +129,30 @@ function BuyDialog({ reg, onClose, onBought }: { reg: any; onClose: () => void; 
   const monthly = price?.pricing?.prices?.[q.type];
   const needs = res?.rule;
   return (
-    <Modal title="Nummer kaufen" wide onClose={onClose}>
-      <p className="muted small">Die Nummer wird über dein Twilio-Konto gekauft und kostet dort eine monatliche Gebühr. Es wird nichts gekauft, bevor du unten ausdrücklich bestätigst.</p>
+    <Modal title="Buy a number" wide onClose={onClose}>
+      <p className="muted small">The number will be purchased through your Twilio account and will have a monthly fee. Nothing is purchased until you explicitly confirm below.</p>
       <div className="cr-form-row">
-        <Field label="Country" hint="Zwei Buchstaben, z. B. DE, AT, CH">
+        <Field label="Country" hint="Two letters, e.g. US, GB, DE">
           <Input value={q.country} onChange={(v) => setQ({ ...q, country: v.toUpperCase().slice(0, 2) })} maxLength={2} />
         </Field>
-        <Field label="Art">
+        <Field label="Type">
           <Select value={q.type} onChange={(v) => setQ({ ...q, type: v })} options={TYPES} />
         </Field>
-        <Field label="Vorwahl" hint="z. B. 30 für Berlin">
+          <Field label="Area code" hint="e.g. 30 for Berlin">
           <Input value={q.area_code} onChange={(v) => setQ({ ...q, area_code: v.replace(/\D/g, '') })} inputMode="numeric" />
         </Field>
-        <Field label="Enthält Ziffern" hint="Wunschziffern, z. B. 777">
+        <Field label="Contains digits" hint="Digits you'd like, e.g. 777">
           <Input value={q.contains} onChange={(v) => setQ({ ...q, contains: v })} />
         </Field>
       </div>
       <button className="btn" onClick={search} disabled={busy || q.country.length !== 2} data-tour="number-search">
-        <Icon name="search" size={14} /> Nummern suchen
+        <Icon name="search" size={14} /> Search numbers
       </button>
       {res && (
         <div style={{ marginTop: 14 }}>
           {needs && <Callout tone="warn">{needs.text}</Callout>}
           {res.numbers.length ? (
-            <div className="tl-results" role="listbox" aria-label="Verfügbare Nummern">
+            <div className="tl-results" role="listbox" aria-label="Available numbers">
               {res.numbers.map((n: any) => (
                 <button key={n.phone_number} type="button" role="option" aria-selected={pick?.phone_number === n.phone_number} className={`tl-result${pick?.phone_number === n.phone_number ? ' on' : ''}`} onClick={() => choose(n)}>
                   <span>
@@ -162,44 +162,44 @@ function BuyDialog({ reg, onClose, onBought }: { reg: any; onClose: () => void; 
                     {n.capabilities.voice && <Badge tone="green">Language</Badge>}
                     {n.capabilities.sms && <Badge>SMS</Badge>}
                     {n.beta && <Badge tone="yellow">Beta</Badge>}
-                    {monthly && <span className="small">{monthly} {price.pricing.currency}/Monat</span>}
+                    {monthly && <span className="small">{monthly} {price.pricing.currency}/month</span>}
                   </span>
                 </button>
               ))}
             </div>
           ) : (
-            <Empty>Keine Nummern mit diesen Angaben. Lass die Vorwahl oder die Wunschziffern weg.</Empty>
+            <Empty>No numbers match these details. Remove the area code or desired digits and try again.</Empty>
           )}
         </div>
       )}
       {pick && (
         <div style={{ marginTop: 8 }}>
           <h4 style={{ margin: '4px 0 8px' }}>
-            {phoneText(pick.phone_number)} einrichten
+            Set up {phoneText(pick.phone_number)}
           </h4>
           {!regu ? (
             <Spinner />
           ) : (
             <>
               {(regu.rule?.address || regu.addresses.length > 0) && (
-                <Field label="Address" hint={regu.rule?.address && !regu.addresses.length ? 'In diesem Twilio-Konto gibt es noch keine Adresse für dieses Land.' : 'Die Adresse, die Twilio für diese Nummer nachweist.'}>
-                  <Select value={f.address_sid} onChange={(v) => set({ address_sid: v })} placeholder="— keine —" options={regu.addresses.map((a: any) => [a.sid, `${a.name || a.street}, ${a.postal_code} ${a.city}${a.verified ? '' : ' (nicht bestätigt)'}`])} />
+                <Field label="Address" hint={regu.rule?.address && !regu.addresses.length ? 'No address for this country is available in this Twilio account yet.' : 'The address Twilio associates with this number.'}>
+                  <Select value={f.address_sid} onChange={(v) => set({ address_sid: v })} placeholder="— None —" options={regu.addresses.map((a: any) => [a.sid, `${a.name || a.street}, ${a.postal_code} ${a.city}${a.verified ? '' : ' (not verified)'}`])} />
                 </Field>
               )}
               {(regu.rule?.bundle || regu.bundles.length > 0) && (
-                <Field label="Regulatory Bundle" hint={regu.bundles.some((b: any) => b.approved) ? 'Nur genehmigte Bundles können Nummern kaufen.' : 'Es gibt noch kein genehmigtes Bundle – die Prüfung durch Twilio dauert meist einige Werktage.'}>
-                  <Select value={f.bundle_sid} onChange={(v) => set({ bundle_sid: v })} placeholder="— keins —" options={regu.bundles.map((b: any) => [b.sid, `${b.name || b.sid} – ${b.approved ? 'genehmigt' : b.status}`])} />
+                <Field label="Regulatory bundle" hint={regu.bundles.some((b: any) => b.approved) ? 'Only approved bundles can be used to buy numbers.' : 'There is no approved bundle yet. Twilio review usually takes a few business days.'}>
+                  <Select value={f.bundle_sid} onChange={(v) => set({ bundle_sid: v })} placeholder="— None —" options={regu.bundles.map((b: any) => [b.sid, `${b.name || b.sid} – ${b.approved ? 'approved' : b.status}`])} />
                 </Field>
               )}
               {regu.rule && !regu.ready && (
                 <Callout tone="warn">
-                  <p>Dafür fehlt noch etwas in Twilio:</p>
+                  <p>Twilio needs the following before you can continue:</p>
                   <ul>
-                    {regu.rule.address && !regu.addresses.length && <li>eine Adresse im Land {regu.country}</li>}
-                    {regu.rule.bundle && !regu.bundles.some((b: any) => b.approved) && <li>ein genehmigtes Regulatory Bundle</li>}
+                    {regu.rule.address && !regu.addresses.length && <li>An address in {regu.country}</li>}
+                    {regu.rule.bundle && !regu.bundles.some((b: any) => b.approved) && <li>An approved regulatory bundle</li>}
                   </ul>
                   <p>
-                    Lege beides in der Twilio-Konsole an:{' '}
+                    Create both in the Twilio Console:{' '}
                     <a href={regu.console.addresses} target="_blank" rel="noreferrer noopener">
                       Addresses
                     </a>
@@ -207,7 +207,7 @@ function BuyDialog({ reg, onClose, onBought }: { reg: any; onClose: () => void; 
                     <a href={regu.console.bundles} target="_blank" rel="noreferrer noopener">
                       Regulatory Bundles
                     </a>
-                    . Danach diesen Dialog neu öffnen.
+                    . Then reopen this dialog.
                   </p>
                 </Callout>
               )}
@@ -216,14 +216,14 @@ function BuyDialog({ reg, onClose, onBought }: { reg: any; onClose: () => void; 
           )}
           <div className="cr-form-row">
             <Field label="Description">
-              <Input value={f.label} onChange={(v) => set({ label: v })} maxLength={80} placeholder="z. B. Hauptnummer" />
+              <Input value={f.label} onChange={(v) => set({ label: v })} maxLength={80} placeholder="e.g. Main number" />
             </Field>
-            <Field label="Verwendung">
+            <Field label="Use as">
               <Select value={f.kind} onChange={(v) => set({ kind: v })} options={Object.entries(KIND)} />
             </Field>
             {f.kind === 'pool' && (
               <Field label="Pool">
-                <Select value={f.pool_id} onChange={(v) => set({ pool_id: v })} placeholder="— bitte wählen —" options={reg.pools.map((p: any) => [p.id, p.name])} />
+                <Select value={f.pool_id} onChange={(v) => set({ pool_id: v })} placeholder="— Select a pool —" options={reg.pools.map((p: any) => [p.id, p.name])} />
               </Field>
             )}
           </div>
@@ -240,10 +240,10 @@ function BuyDialog({ reg, onClose, onBought }: { reg: any; onClose: () => void; 
               </Field>
             </div>
           )}
-          <Check checked={f.confirm} onChange={(v) => set({ confirm: v })} label={`Ich kaufe ${phoneText(pick.phone_number)} bei Twilio${monthly ? ` für ${monthly} ${price.pricing.currency} im Monat` : ' (monatliche Gebühr laut Twilio-Preisliste)'}.`} />
+          <Check checked={f.confirm} onChange={(v) => set({ confirm: v })} label={`I am purchasing ${phoneText(pick.phone_number)} through Twilio${monthly ? ` for ${monthly} ${price.pricing.currency} per month` : ' (monthly fee according to Twilio pricing)'}.`} />
           <p>
             <button className="btn" disabled={busy || !f.confirm || (f.kind === 'pool' && !f.pool_id)} onClick={buy} data-tour="number-buy">
-              Nummer kaufen
+              Buy number
             </button>
           </p>
         </div>
@@ -270,7 +270,7 @@ function PoolDialog({ initial, reg, onClose, onSaved }: { initial: any | null; r
   };
   return (
     <Modal
-      title={initial ? `Pool: ${initial.name}` : 'Neuer Nummern-Pool'}
+      title={initial ? `Pool: ${initial.name}` : 'New number pool'}
       wide
       onClose={onClose}
       footer={
@@ -280,39 +280,39 @@ function PoolDialog({ initial, reg, onClose, onSaved }: { initial: any | null; r
       }
     >
       <p className="muted small">
-        Ein Pool tauscht auf deiner Website die Telefonnummer je nach Herkunft des Besuchers. Ruft jemand an, wird der Anruf der Kampagne zugeordnet. Mit mehr Nummern im Pool können mehr Besucher gleichzeitig eine eigene Nummer sehen.
+        A pool swaps the phone number on your website based on a visitor's source. Calls are attributed to the campaign. More numbers in the pool let more visitors see a dedicated number at the same time.
       </p>
       <div className="cr-form-row">
         <Field label="Name">
-          <Input value={p.name} onChange={(v) => set({ name: v })} maxLength={80} placeholder="z. B. Website" />
+          <Input value={p.name} onChange={(v) => set({ name: v })} maxLength={80} placeholder="e.g. Website" />
         </Field>
-        <Field label="Nummer, wie sie auf der Website steht" hint="Genau so geschrieben wie im Text der Seite – sie wird ersetzt.">
+        <Field label="Number as it appears on the website" hint="Enter it exactly as written on the page. It will be replaced.">
           <Input value={p.default_number} onChange={(v) => set({ default_number: v })} placeholder="030 123456" />
         </Field>
-        <Field label="Ersatznummer" hint="Wenn kein Pool-Platz frei ist (Anrufe darauf zählen als „ohne Quelle“).">
+        <Field label="Fallback number" hint="Used when no pool number is available (calls are counted as “unknown source”).">
           <Input value={p.fallback_number} onChange={(v) => set({ fallback_number: v })} placeholder="optional" />
         </Field>
       </div>
-      <Field label="Nur für diese Quellen tauschen" hint="Leer = für alle Besucher mit Kampagnen- oder Suchmaschinen-Herkunft. Beispiele: google/cpc, facebook, newsletter.">
-        <TagInput value={p.sources} onChange={(v) => set({ sources: v })} placeholder="Quelle + Enter" />
+      <Field label="Swap numbers only for these sources" hint="Leave blank to apply to all visitors from a campaign or search engine. Examples: google/cpc, facebook, newsletter.">
+        <TagInput value={p.sources} onChange={(v) => set({ sources: v })} placeholder="Source + Enter" />
       </Field>
       <div className="cr-form-row">
-        <Field label="Besuch zählt (Minuten)" hint="So lange gehört eine Nummer einem Besucher.">
+        <Field label="Visitor session (minutes)" hint="How long a number is assigned to a visitor.">
           <Input type="number" min={5} max={240} value={p.session_minutes} onChange={(v) => set({ session_minutes: Number(v) })} />
         </Field>
-        <Field label="Anruf danach noch zuordnen (Minuten)" hint="Wer die Seite verlässt und dann anruft.">
+        <Field label="Call attribution window (minutes)" hint="How long after leaving the page a call is still attributed to the visitor.">
           <Input type="number" min={0} max={1440} value={p.attribution_minutes} onChange={(v) => set({ attribution_minutes: Number(v) })} />
         </Field>
-        <Field label="Wenn alle Nummern vergeben sind">
-          <Select value={p.exhausted} onChange={(v) => set({ exhausted: v })} options={[['fallback', 'Ersatznummer zeigen'], ['oldest', 'Älteste Nummer mitbenutzen']]} />
+        <Field label="When all numbers are in use">
+          <Select value={p.exhausted} onChange={(v) => set({ exhausted: v })} options={[['fallback', 'Show fallback number'], ['oldest', 'Reuse oldest number']]} />
         </Field>
       </div>
-      <Field label="Nur im Bereich (CSS-Selektor, optional)" hint="Zum Beispiel header oder .kontakt – leer: die ganze Seite.">
+      <Field label="Only within this area (optional CSS selector)" hint="For example, header or .contact. Leave blank to apply to the entire page.">
         <Input value={p.selector} onChange={(v) => set({ selector: v })} placeholder="optional" />
       </Field>
-      <Check checked={p.on_funnels} onChange={(v) => set({ on_funnels: v })} label="Auf Funnel- und Landingpages dieses Projekts automatisch einbauen" />
-      <Check checked={p.enabled} onChange={(v) => set({ enabled: v })} label="Pool ist eingeschaltet" />
-      <h4 style={{ margin: '14px 0 8px' }}>Nummern im Pool</h4>
+      <Check checked={p.on_funnels} onChange={(v) => set({ on_funnels: v })} label="Automatically add to this project's funnel and landing pages" />
+      <Check checked={p.enabled} onChange={(v) => set({ enabled: v })} label="Pool is enabled" />
+      <h4 style={{ margin: '14px 0 8px' }}>Numbers in pool</h4>
       {free.length ? (
         <div className="cr-lines">
           {free.map((n: any) => (
@@ -320,7 +320,7 @@ function PoolDialog({ initial, reg, onClose, onSaved }: { initial: any | null; r
           ))}
         </div>
       ) : (
-        <p className="muted">Noch keine Nummer. Kaufe zuerst Nummern (Art „Pool-Nummer“).</p>
+        <p className="muted">No numbers yet. Buy numbers with the “Pool number” type first.</p>
       )}
     </Modal>
   );
@@ -334,13 +334,13 @@ function Pools({ reg, reload }: { reg: any; reload: () => void }) {
   return (
     <>
       <Panel
-        title="Pools für die Website"
-        sub="Die Website zeigt jedem Besucher je nach Herkunft eine eigene Nummer. Anrufe werden so Kampagne, Anzeige oder Suchbegriff zugeordnet."
+        title="Website number pools"
+        sub="Visitors see a number based on their source. Calls are attributed to a campaign, ad, or search term."
         wide
         tour="dni-pools"
         actions={
           <button className="btn" onClick={() => setEdit('new')}>
-            <Icon name="plus" size={14} /> Neuer Pool
+            <Icon name="plus" size={14} /> New pool
           </button>
         }
       >
@@ -353,13 +353,13 @@ function Pools({ reg, reload }: { reg: any; reload: () => void }) {
                 side={
                   <>
                     {!p.enabled && <Badge>off</Badge>}
-                    <Badge tone="blue">{p.numbers.length} Number{p.numbers.length === 1 ? '' : 'n'}</Badge>
+                    <Badge tone="blue">{p.numbers.length} number{p.numbers.length === 1 ? '' : 's'}</Badge>
                     <button
                       className="icon-btn"
-                      aria-label={`${p.name} löschen`}
+                      aria-label={`Delete ${p.name}`}
                       onClick={async (e) => {
                         e.stopPropagation();
-                        if (confirmAsk(`Pool „${p.name}“ löschen? Die Nummern bleiben als Tracking-Nummern erhalten.`) && (await act(() => api.del(`/api/telephony/dni/pools/${p.id}`), "Deleted"))) done();
+                        if (confirmAsk(`Delete pool “${p.name}”? The numbers will remain as tracking numbers.`) && (await act(() => api.del(`/api/telephony/dni/pools/${p.id}`), "Deleted"))) done();
                       }}
                     >
                       <Icon name="trash" size={16} />
@@ -369,7 +369,7 @@ function Pools({ reg, reload }: { reg: any; reload: () => void }) {
               >
                 <strong>{p.name}</strong>
                 <div className="cr-sub">
-                  Ersetzt „{p.default_number || '–'}“ · {p.sessions_active} Besuche aktiv · {p.calls_30d} Anrufe (30 Tage)
+                  Replaces “{p.default_number || '–'}” · {p.sessions_active} active visitors · {p.calls_30d} calls (30 days)
                 </div>
                 <div className="cr-sub">
                   <CodeBox text={p.snippet} />
@@ -378,10 +378,10 @@ function Pools({ reg, reload }: { reg: any; reload: () => void }) {
             ))}
           </div>
         ) : (
-          <Empty>Noch kein Pool. Lege einen an, kaufe Pool-Nummern und baue das Snippet in deine Website ein.</Empty>
+          <Empty>No pools yet. Create a pool, buy pool numbers, and add the snippet to your website.</Empty>
         )}
         <p className="muted small" style={{ marginTop: 10 }}>
-          Das Snippet kommt in den <code>&lt;head&gt;</code> deiner Website. Auf Funnels und Landingpages dieses Projekts wird es automatisch eingebaut, wenn du das oben nicht abschaltest. Besucher ohne Kampagnenherkunft sehen weiter die normale Nummer.
+          Add the snippet to your website's <code>&lt;head&gt;</code>. It is automatically added to this project's funnels and landing pages unless disabled above. Visitors without a campaign source will continue to see the default number.
         </p>
       </Panel>
       {edit && <PoolDialog initial={edit === 'new' ? null : edit} reg={reg} onClose={() => setEdit(null)} onSaved={done} />}
@@ -397,12 +397,12 @@ function Report() {
   const d = rep.data;
   return (
     <Panel
-      title="Anrufe nach Quelle"
-      sub={d ? `${d.from} bis ${d.to}` : "Last 30 days"}
+      title="Calls by source"
+      sub={d ? `${d.from} to ${d.to}` : "Last 30 days"}
       wide
       tour="tracking-report"
       actions={
-        <button className="btn secondary" onClick={() => openAuthed(`/api/telephony/tracking/report.csv?group=${group}`, 'anrufe-nach-quelle.csv')}>
+        <button className="btn secondary" onClick={() => openAuthed(`/api/telephony/tracking/report.csv?group=${group}`, 'calls-by-source.csv')}>
           <Icon name="download" size={14} /> CSV
         </button>
       }
@@ -421,19 +421,19 @@ function Report() {
       ) : d.rows.length ? (
         <>
           <SortableGrid id="calls-numbers.stats" className="stats" style={{ margin: '12px 0' }}>
-            <Stat label="Calls" value={d.totals.calls} sub={`${d.totals.answered} angenommen · ${d.totals.missed} verpasst`} />
-            <Stat label="Besuche mit eigener Nummer" value={d.totals.visits} />
+            <Stat label="Calls" value={d.totals.calls} sub={`${d.totals.answered} answered · ${d.totals.missed} missed`} />
+            <Stat label="Visitors with a dedicated number" value={d.totals.visits} />
           </SortableGrid>
           <div className="table-wrap">
             <table className="tl-report">
               <thead>
                 <tr>
-                  <th>{group === 'number' ? "Number" : group === 'campaign' ? 'Quelle / Medium / Kampagne' : "Source"}</th>
+                  <th>{group === 'number' ? "Number" : group === 'campaign' ? 'Source / medium / campaign' : "Source"}</th>
                   <th className="n">Calls</th>
-                  <th className="n">Angenommen</th>
+                  <th className="n">Answered</th>
                   <th className="n">Missed</th>
-                  <th className="n">Ø Dauer</th>
-                  <th className="n">Anrufer</th>
+                  <th className="n">Avg. duration</th>
+                  <th className="n">Callers</th>
                 </tr>
               </thead>
               <tbody>
@@ -452,7 +452,7 @@ function Report() {
           </div>
         </>
       ) : (
-        <Empty>Noch keine Anrufe mit bekannter Herkunft. Sie erscheinen, sobald jemand eine Tracking- oder Pool-Nummer anruft.</Empty>
+        <Empty>No calls with a known source yet. They will appear when someone calls a tracking or pool number.</Empty>
       )}
     </Panel>
   );
@@ -465,29 +465,29 @@ export function CallsNumbers() {
   const reg = useLoad(() => api.get('/api/telephony/registry'), []);
   const [edit, setEdit] = useState<any>(null);
   const [buy, setBuy] = useState(false);
-  if (!can) return <Empty>Nummern verwalten die Agentur oder Mitglieder mit Zugriff auf die Einstellungen.</Empty>;
+  if (!can) return <Empty>The agency or members with access to settings can manage numbers.</Empty>;
   if (!reg.data) return reg.error ? <Empty>{reg.error}</Empty> : <Spinner />;
   const r = reg.data;
   const release = async (n: any) => {
-    if (!confirmAsk(`${phoneText(n.number)} an Twilio zurückgeben? Die Nummer lässt sich danach nicht zurückholen.`)) return;
-    if (await act(() => api.post(`/api/telephony/numbers/${n.id}/release`, { confirm: true }), 'Nummer freigegeben')) void reg.reload();
+    if (!confirmAsk(`Release ${phoneText(n.number)} back to Twilio? This number cannot be recovered afterward.`)) return;
+    if (await act(() => api.post(`/api/telephony/numbers/${n.id}/release`, { confirm: true }), 'Number released')) void reg.reload();
   };
   return (
     <Tl name="numbers">
       {!r.ready && (
         <Callout tone="warn">
-          Die Telefonie ist noch nicht eingerichtet. Trage zuerst Account SID und Auth Token ein (Einstellungen → Telefonie), dann kannst du Nummern kaufen und zuordnen.
+          Telephony is not set up yet. Add your Account SID and Auth Token under Settings → Telephony before buying or assigning numbers.
         </Callout>
       )}
       <div className="cr-panels">
         <Panel
-          title="Rufnummern"
-          sub="Jede Nummer führt in ein Telefonmenü, zu einer Gruppe, einer Person oder ans Handy – oder in den normalen Ablauf."
+          title="Phone numbers"
+          sub="Each number routes to a phone menu, group, person, mobile phone, or the default call flow."
           wide
           tour="number-list"
           actions={
             <button className="btn" onClick={() => setBuy(true)} disabled={!r.ready}>
-              <Icon name="plus" size={14} /> Nummer kaufen
+              <Icon name="plus" size={14} /> Buy number
             </button>
           }
         >
@@ -500,9 +500,9 @@ export function CallsNumbers() {
                   side={
                     <>
                       <Badge tone={n.kind === 'main' ? 'blue' : 'purple'}>{KIND[n.kind] ?? n.kind}</Badge>
-                      {n.calls_30d > 0 && <Badge>{n.calls_30d} Anrufe / 30 Tage</Badge>}
+                      {n.calls_30d > 0 && <Badge>{n.calls_30d} calls / 30 days</Badge>}
                       {n.managed && (
-                        <button className="icon-btn" aria-label={`${n.number} freigeben`} title="An Twilio zurückgeben" onClick={(e) => (e.stopPropagation(), void release(n))}>
+                        <button className="icon-btn" aria-label={`Release ${n.number}`} title="Release to Twilio" onClick={(e) => (e.stopPropagation(), void release(n))}>
                           <Icon name="trash" size={16} />
                         </button>
                       )}
@@ -511,19 +511,19 @@ export function CallsNumbers() {
                 >
                   <span className="tl-num">{phoneText(n.number)}</span> {n.label && <span className="muted">{n.label}</span>}
                   <div className="cr-sub">
-                    {n.route_kind === 'default' ? 'Normaler Ablauf' : `${r.route_kinds.find((k: any) => k.key === n.route_kind)?.label ?? n.route_kind}${n.route_label ? `: ${n.route_label}` : ''}`}
-                    {n.kind === 'tracking' && (n.source || n.campaign) && ` · Kampagne ${[n.source, n.medium, n.campaign].filter(Boolean).join(' / ')}`}
+                    {n.route_kind === 'default' ? 'Default call flow' : `${r.route_kinds.find((k: any) => k.key === n.route_kind)?.label ?? n.route_kind}${n.route_label ? `: ${n.route_label}` : ''}`}
+                    {n.kind === 'tracking' && (n.source || n.campaign) && ` · Campaign ${[n.source, n.medium, n.campaign].filter(Boolean).join(' / ')}`}
                     {n.price && ` · ${n.price}`}
                   </div>
                 </Item>
               ))}
             </div>
           ) : (
-            <Empty>Noch keine Nummer. Trage deine Twilio-Nummern in den Telefonie-Einstellungen ein oder kaufe hier eine.</Empty>
+            <Empty>No numbers yet. Add your Twilio numbers in Telephony settings or buy one here.</Empty>
           )}
           {r.released.length > 0 && (
             <p className="muted small" style={{ marginTop: 10 }}>
-              Zurückgegeben: {r.released.map((n: any) => phoneText(n.number)).join(', ')}
+              Released: {r.released.map((n: any) => phoneText(n.number)).join(', ')}
             </p>
           )}
         </Panel>

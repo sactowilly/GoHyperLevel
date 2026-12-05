@@ -75,7 +75,7 @@ CREATE INDEX sepa_items_contact ON sepa_items(contact_id);
 `;
 
 /** Reason of the Mahnstopp the module sets while a collection is with the bank (lifted again on return or withdrawal). */
-const HOLD_REASON = 'SEPA-Lastschrift eingereicht';
+const HOLD_REASON = 'SEPA direct debit submitted';
 
 export const sepaModule: Module = {
   name: 'sepa',
@@ -130,9 +130,9 @@ export const sepaModule: Module = {
       const L = app.location(loc)!;
       const c = db.get<{ first_name: string; email: string }>('SELECT first_name, email FROM contacts WHERE id = ? AND location_id = ?', m.contact_id, loc);
       if (!c?.email) return { sent: false, error: "The contact has no email address; please pass on the link yourself" };
-      const body = `Hallo${c.first_name ? ` ${c.first_name}` : ''},\n\n${cr.name || L.name} bittet dich um ein SEPA-Lastschriftmandat (Mandatsreferenz ${m.reference}). Über diesen Link liest du den Mandatstext, trägst dein Konto ein und bestätigst:\n\n${captureUrl(app, m.capture_token)}\n\nDer Link gilt bis ${deDate(m.capture_expires_at, L.timezone || 'Europe/Berlin')}.\n\nViele Grüße\n${L.name}`;
+      const body = `Hello${c.first_name ? ` ${c.first_name}` : ''},\n\n${cr.name || L.name} is requesting a SEPA direct debit mandate (reference ${m.reference}). Use this link to read the mandate, enter your account details, and confirm:\n\n${captureUrl(app, m.capture_token)}\n\nThe link is valid until ${deDate(m.capture_expires_at, L.timezone || 'Europe/Berlin')}.\n\nBest regards,\n${L.name}`;
       try {
-        const r = await sendToContact(app, loc, { contactId: m.contact_id, channel: 'email', subject: `Bitte SEPA-Lastschriftmandat erteilen – ${cr.name || L.name}`, body, source: 'SEPA-Mandat', ignoreDnd: true, purpose: 'transactional' });
+        const r = await sendToContact(app, loc, { contactId: m.contact_id, channel: 'email', subject: `Please authorize SEPA direct debit – ${cr.name || L.name}`, body, source: 'SEPA mandate', ignoreDnd: true, purpose: 'transactional' });
         return r.status === 'failed' ? { sent: false, error: String(r.error ?? 'Versand fehlgeschlagen') } : { sent: true };
       } catch (e) {
         return { sent: false, error: (e as Error).message };
@@ -220,7 +220,7 @@ export const sepaModule: Module = {
     router.get('/api/sepa/runs/:id/xml', 'location', (ctx): RawResult => {
       const run = mustRun(app, ctx.locationId, ctx.params.id);
       if (!run.xml) throw bad("The file is created on submission; please submit the run first");
-      const name = `SEPA-${run.kind === 'debit' ? 'Lastschrift' : 'Ueberweisung'}-${run.exec_date}-${run.msg_id.slice(-6)}.xml`;
+      const name = `SEPA-${run.kind === 'debit' ? 'direct-debit' : 'transfer'}-${run.exec_date}-${run.msg_id.slice(-6)}.xml`;
       return { __raw: true, status: 200, headers: { 'content-type': 'application/xml; charset=utf-8', 'content-disposition': `attachment; filename="${name}"`, 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' }, body: run.xml };
     });
     router.post('/api/sepa/runs/:id/submit', 'location', async (ctx) => {
@@ -272,8 +272,8 @@ export const sepaModule: Module = {
         type: 'sepa.mandate_signed',
         label: "SEPA mandate signed",
         category: 'payments',
-        summary: 'Ein SEPA-Lastschriftmandat wurde erfasst oder online erteilt.',
-        doc: '{{event.mandate.reference}}, {{event.mandate.scheme}} (CORE/B2B), {{event.mandate.kind}} (RCUR/OOFF) und {{event.mandate.source}} (paper/online) stehen bereit – z. B. für eine Willkommens-Mail oder ein Tag „Lastschrift“.',
+        summary: 'A SEPA direct debit mandate was recorded or authorized online.',
+        doc: '{{event.mandate.reference}}, {{event.mandate.scheme}} (CORE/B2B), {{event.mandate.kind}} (RCUR/OOFF), and {{event.mandate.source}} (paper/online) are available – for example, in a welcome email or a “Direct debit” tag.',
         fields: [],
         sample: { mandate: { id: 'm1', reference: 'M-2026-000001', scheme: 'CORE', kind: 'RCUR', source: 'online' } },
         keywords: 'sepa lastschrift mandat einzug bankeinzug',
@@ -282,11 +282,11 @@ export const sepaModule: Module = {
         type: 'sepa.returned',
         label: "SEPA direct debit returned",
         category: 'payments',
-        summary: 'Eine Lastschrift kam zurück (Rücklastschrift) – die Rechnung ist wieder offen.',
-        doc: '{{event.code}} (z. B. AM04), {{event.label}}, {{event.amount_cents}}, {{event.fee_cents}} und {{event.invoice.number}} stehen bereit – z. B. für eine Aufgabe „Kunde anrufen“.',
+        summary: 'A direct debit was returned, and the invoice is open again.',
+        doc: '{{event.code}} (e.g. AM04), {{event.label}}, {{event.amount_cents}}, {{event.fee_cents}}, and {{event.invoice.number}} are available – for example, in a “Call customer” task.',
         fields: [],
         sample: { invoice: { id: 'i1', number: 'RE-1001', total_cents: 11900 }, code: 'AM04', label: "Insufficient funds", amount_cents: 11900, fee_cents: 300, mandate_ref: 'M-2026-000001' },
-        keywords: 'sepa rücklastschrift lastschrift zurück deckung widerspruch',
+        keywords: 'sepa returned direct debit collection insufficient funds objection',
       },
     ]);
 
