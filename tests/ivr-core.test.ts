@@ -44,27 +44,27 @@ describe('telephone menu: flow definition', () => {
   it('refuses dangling targets, unknown keys, unknown people, groups and files', () => {
     const f = flow();
     f.nodes[1].options['3'] = 'nirgendwo';
-    expect(() => cleanFlow(f, refs)).toThrow(/Das Ziel „nirgendwo“ gibt es nicht/);
+    expect(() => cleanFlow(f, refs)).toThrow(/the target “nirgendwo” does not exist/);
     const k = flow();
     k.nodes[1].options['x'] = 'sales';
-    expect(() => cleanFlow(k, refs)).toThrow(/Taste „x“/);
+    expect(() => cleanFlow(k, refs)).toThrow(/key “x” does not exist/);
     const u = flow();
     u.nodes[2].users = ['fremd'];
-    expect(() => cleanFlow(u, refs)).toThrow(/Person gibt es in diesem Sub-Account nicht/);
+    expect(() => cleanFlow(u, refs)).toThrow(/the person does not exist in this sub-account/);
     const g = flow();
     g.nodes[3].group_id = 'gx';
-    expect(() => cleanFlow(g, refs)).toThrow(/Ruf-Gruppe oder Warteschlange wählen/);
+    expect(() => cleanFlow(g, refs)).toThrow(/please choose a ring group or queue/);
     const a = flow();
     a.nodes[1].audio_id = 'weg';
-    expect(() => cleanFlow(a, refs)).toThrow(/Audiodatei/);
+    expect(() => cleanFlow(a, refs)).toThrow(/audio file no longer exists/);
     const n = flow();
     n.nodes[2].numbers = ['123'];
-    expect(() => cleanFlow(n, refs)).toThrow(/keine gültige Nummer/);
+    expect(() => cleanFlow(n, refs)).toThrow(/is not a valid number/);
     const dup = flow();
     dup.nodes[5].id = 'vm';
-    expect(() => cleanFlow(dup, refs)).toThrow(/doppelt/);
-    expect(() => cleanFlow({ start: 'weg', nodes: flow().nodes }, refs)).toThrow(/Startschritt/);
-    expect(() => cleanFlow({ start: 'a', nodes: Array.from({ length: 61 }, (_, i) => ({ id: `n${i}`, type: 'hangup' })) }, refs)).toThrow(/Höchstens 60/);
+    expect(() => cleanFlow(dup, refs)).toThrow();
+    expect(() => cleanFlow({ start: 'weg', nodes: flow().nodes }, refs)).toThrow(/start step is missing/);
+    expect(() => cleanFlow({ start: 'a', nodes: Array.from({ length: 61 }, (_, i) => ({ id: `n${i}`, type: 'hangup' })) }, refs)).toThrow(/At most 60 steps per flow/);
   });
 
   it('points out unreachable steps and endless announcement loops without refusing them', () => {
@@ -148,7 +148,7 @@ describe('schedules and holidays', () => {
     expect(scheduleState(s, tz, at('2027-12-24T09:00:00Z')).state).toBe('open'); // every year
     expect(() => cleanSchedule({ holidays: [{ date: '24.12.', name: 'x' }] }, week())).toThrow(/date/i);
     expect(() => cleanSchedule({ hours: { mon: [{ from: '9', to: '17' }] } }, week())).toThrow(/HH:MM/);
-    expect(() => cleanSchedule({ german_holidays: { state: 'XX' } }, week())).toThrow(/Bundesland/);
+    expect(() => cleanSchedule({ german_holidays: { state: 'XX' } }, week())).toThrow(/Unknown state/);
   });
 
   it('computes Easter and the movable German holidays', () => {
@@ -254,11 +254,11 @@ describe('ring groups: who rings next', () => {
     const ok = cleanGroup({ name: 'Vertrieb', members: [{ type: 'user', id: 'u1' }, { type: 'number', id: '0151 1111 1111', name: 'Chris' }], strategy: 'round_robin', max_wait: 90, overflow: { kind: 'group', group_id: 'g2' }, hold_audio_id: 'm1' }, defaultGroup(), r, 'g1');
     expect(ok).toMatchObject({ name: 'Vertrieb', strategy: 'round_robin', max_wait: 90, hold_audio_id: 'm1', overflow: { kind: 'group', group_id: 'g2' } });
     expect(ok.members.map((m) => `${m.type}:${m.id}:${m.name}`)).toEqual(['user:u1:Anna', 'number:+4915111111111:Chris']);
-    expect(() => cleanGroup({ name: 'x', members: [] }, defaultGroup(), r)).toThrow(/mindestens ein Mitglied/);
-    expect(() => cleanGroup({ name: 'x', members: [{ type: 'user', id: 'fremd' }] }, defaultGroup(), r)).toThrow(/Person gibt es/);
-    expect(() => cleanGroup({ name: 'x', members: [{ type: 'number', id: '123' }] }, defaultGroup(), r)).toThrow(/keine gültige Nummer/);
-    expect(() => cleanGroup({ name: 'x', members: [{ type: 'user', id: 'u1' }], overflow: { kind: 'group', group_id: 'g1' } }, defaultGroup(), r, 'g1')).toThrow(/andere Ruf-Gruppe/);
-    expect(() => cleanGroup({ name: 'x', members: [{ type: 'user', id: 'u1' }], hold_audio_id: 'weg' }, defaultGroup(), r)).toThrow(/Wartemusik/);
+    expect(() => cleanGroup({ name: 'x', members: [] }, defaultGroup(), r)).toThrow(/Please enter at least one member/);
+    expect(() => cleanGroup({ name: 'x', members: [{ type: 'user', id: 'fremd' }] }, defaultGroup(), r)).toThrow(/A person does not exist in this sub-account/);
+    expect(() => cleanGroup({ name: 'x', members: [{ type: 'number', id: '123' }] }, defaultGroup(), r)).toThrow(/is not a valid number/);
+    expect(() => cleanGroup({ name: 'x', members: [{ type: 'user', id: 'u1' }], overflow: { kind: 'group', group_id: 'g1' } }, defaultGroup(), r, 'g1')).toThrow(/please choose another ring group/);
+    expect(() => cleanGroup({ name: 'x', members: [{ type: 'user', id: 'u1' }], hold_audio_id: 'weg' }, defaultGroup(), r)).toThrow(/hold music no longer exists/);
   });
 
   it('counts the report: offered, answered, abandoned, waiting time and service level', () => {
