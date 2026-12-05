@@ -13,7 +13,7 @@ describe('A/B test setup', () => {
   it('needs two variants that differ, e-mail only', () => {
     expect(cleanAbConfig(null, camp)).toBeNull();
     expect(cleanAbConfig({ enabled: false, variants: [{}, { subject: 'x' }] }, camp)).toBeNull();
-    expect(() => cleanAbConfig({ enabled: true, variants: [{}] }, camp)).toThrow(/mindestens zwei/);
+    expect(() => cleanAbConfig({ enabled: true, variants: [{}] }, camp)).toThrow(/at least two/i);
     expect(() => cleanAbConfig({ enabled: true, variants: [{}, {}] }, camp)).toThrow(/unterscheidet sich nicht/);
     expect(() => cleanAbConfig({ enabled: true, variants: [{}, { subject: 'Hauptbetreff' }] }, camp)).toThrow(/unterscheidet sich nicht/);
     expect(() => cleanAbConfig({ enabled: true, variants: [{}, { subject: 'x' }] }, { channel: 'sms' })).toThrow(/nur für E-Mail/);
@@ -124,7 +124,7 @@ describe('resend setup', () => {
     const camp = { channel: 'email', subject: 'Erste Mail' };
     expect(cleanResendConfig(null, camp)).toBeNull();
     expect(cleanResendConfig({ enabled: false }, camp)).toBeNull();
-    expect(() => cleanResendConfig({ enabled: true }, camp)).toThrow(/Betreff fehlt/);
+    expect(() => cleanResendConfig({ enabled: true }, camp)).toThrow(/Subject is missing/i);
     expect(() => cleanResendConfig({ subject: 'Erste Mail' }, camp)).toThrow(/unterscheiden/);
     expect(() => cleanResendConfig({ subject: 'Neu' }, { channel: 'sms', subject: 'x' })).toThrow(/nur für E-Mail/);
     expect(() => cleanResendConfig({ subject: 'Neu' }, { ...camp, parent_id: 'p' })).toThrow(/nicht noch einmal/);

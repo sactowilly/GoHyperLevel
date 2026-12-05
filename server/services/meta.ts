@@ -113,7 +113,7 @@ export function whatsappBody(m: any): { body: string; attachment?: Attachment } 
     case 'audio':
       return { body: m.audio?.voice ? '🎤 Sprachnachricht' : '🎵 Audio', attachment: media('audio', m.audio) };
     case 'document':
-      return { body: withCaption(`📄 ${clip(m.document?.filename || 'Dokument', 200)}`, m.document?.caption), attachment: media('document', m.document) };
+      return { body: withCaption(`📄 ${clip(m.document?.filename || "Document", 200)}`, m.document?.caption), attachment: media('document', m.document) };
     case 'sticker':
       return { body: 'Sticker', attachment: media('sticker', m.sticker) };
     case 'location': {
@@ -280,7 +280,7 @@ export function templateInfo(t: any): TemplateInfo {
     placeholders(header.text).forEach((p, i) => slots.push({ key: `header.${p}`, label: `Kopfzeile {{${p}}}`, kind: 'text', example: ex[i] }));
   } else if (['IMAGE', 'VIDEO', 'DOCUMENT'].includes(format)) {
     const kind = format.toLowerCase() as 'image' | 'video' | 'document';
-    slots.push({ key: 'header.media', label: `${kind === 'image' ? 'Bild' : kind === 'video' ? 'Video' : 'Dokument'} für die Kopfzeile (https-Link)`, kind });
+    slots.push({ key: 'header.media', label: `${kind === 'image' ? "Image" : kind === 'video' ? 'Video' : "Document"} für die Kopfzeile (https-Link)`, kind });
   } else if (format) reason = `Kopfzeile vom Typ ${format} wird hier nicht unterstützt`;
   const bodyEx = body?.example?.body_text?.[0] ?? (body?.example?.body_text_named_params ?? []).map((x: any) => x.example);
   placeholders(body?.text).forEach((p, i) => slots.push({ key: `body.${p}`, label: `Text {{${p}}}`, kind: 'text', example: bodyEx?.[i] }));
@@ -310,8 +310,8 @@ export function buildTemplate(t: TemplateInfo, values: Record<string, string>): 
   const v: Record<string, string> = {};
   for (const s of t.slots) {
     const val = String(values?.[s.key] ?? '').trim();
-    if (!val) throw new Error(`Bitte „${s.label}“ ausfüllen`);
-    if (s.kind !== 'text' && !/^https:\/\/\S+$/.test(val)) throw new Error(`„${s.label}“ muss ein https-Link sein`);
+    if (!val) throw new Error(`Please fill in “${s.label}”`);
+    if (s.kind !== 'text' && !/^https:\/\/\S+$/.test(val)) throw new Error(`“${s.label}” must be an https link`);
     v[s.key] = val.slice(0, s.kind === 'text' ? 1024 : 2000);
   }
   const param = (key: string, p: string) => (/^\d+$/.test(p) ? { type: 'text', text: v[key] } : { type: 'text', parameter_name: p, text: v[key] });
@@ -375,7 +375,7 @@ export function metaErrorText(status: number, e: any): string {
   if (known) return known;
   if (code === 200 || code === 10 || code === 3) return `Fehlende Berechtigung bei Meta${detail ? `: ${detail}` : ''}`;
   if (code === 100) return `Ungültige Angabe: ${detail || 'bitte IDs prüfen'}`;
-  return `Meta (${status}${code ? `/${code}` : ''}): ${detail || 'Fehler'}`;
+  return `Meta (${status}${code ? `/${code}` : ''}): ${detail || "Error"}`;
 }
 
 export async function graphCall<T = any>(f: FetchLike, version: string, token: string, method: string, path: string, body?: unknown, timeoutMs = 15_000): Promise<T> {

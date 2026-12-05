@@ -29,7 +29,7 @@ describe('building blocks', () => {
     expect(withReplyDefaults({ tone: 'unbekannt', formality: 'x', auto_draft: 1 })).toMatchObject({ tone: 'freundlich', formality: 'sie', auto_draft: true });
     const cur = defaultReplySettings();
     expect(cleanReplySettings({ tone: 'herzlich', formality: 'du', auto_draft: true, signature: ' Gruß ' }, cur)).toMatchObject({ tone: 'herzlich', formality: 'du', auto_draft: true, signature: 'Gruß' });
-    expect(() => cleanReplySettings({ tone: 'wütend' }, cur)).toThrow(/Tonfall/);
+    expect(() => cleanReplySettings({ tone: 'wütend' }, cur)).toThrow(/Tone/i);
     expect(() => cleanReplySettings({ formality: 'ihr' }, cur)).toThrow(/Anrede/);
     expect(() => cleanReplySettings({ instructions: 'x'.repeat(2001) }, cur)).toThrow(/zu lang/);
     expect(pickTone(undefined, 'sachlich')).toBe('sachlich');

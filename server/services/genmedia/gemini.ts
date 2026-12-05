@@ -99,7 +99,7 @@ export const geminiAdapter: Adapter = {
       if (/^imagen/.test(model)) {
         const r = await call(ctx, `models/${model}:predict`, { instances: [{ prompt: ctx.input.prompt }], parameters: { sampleCount: 1, ...(ctx.input.aspect_ratio ? { aspectRatio: ctx.input.aspect_ratio } : {}), ...p } });
         const outputs = ((r.predictions ?? []) as any[]).filter((x) => x.bytesBase64Encoded).map((x) => ({ data: Buffer.from(x.bytesBase64Encoded, 'base64'), mime: x.mimeType }));
-        if (!outputs.length) throw new ProviderError('Gemini (Imagen) hat kein Bild geliefert');
+        if (!outputs.length) throw new ProviderError('Gemini (Imagen) returned no image');
         return { status: 'done', outputs };
       }
       const parts: any[] = [{ text: ctx.input.prompt }];
@@ -107,7 +107,7 @@ export const geminiAdapter: Adapter = {
       const generationConfig: Record<string, any> = { responseModalities: ['TEXT', 'IMAGE'], ...(ctx.input.aspect_ratio ? { imageConfig: { aspectRatio: ctx.input.aspect_ratio } } : {}) };
       const r = await call(ctx, `models/${model}:generateContent`, { contents: [{ parts }], generationConfig: { ...generationConfig, ...(p.generationConfig ?? {}) }, ...omit(p, 'generationConfig') });
       const imgs = inlineParts(r).filter((x) => x.mime.startsWith('image/'));
-      if (!imgs.length) throw new ProviderError(blocked(r) ?? 'Gemini hat kein Bild geliefert');
+      if (!imgs.length) throw new ProviderError(blocked(r) ?? 'Gemini returned no image');
       return { status: 'done', outputs: imgs.map((x) => ({ data: x.data, mime: x.mime })), cost: usage(r) };
     }
     if (ctx.capability === 'video') {
@@ -119,32 +119,32 @@ export const geminiAdapter: Adapter = {
       if (ctx.input.duration) parameters.durationSeconds = ctx.input.duration;
       if (ctx.input.seed !== undefined) parameters.seed = ctx.input.seed;
       const r = await call(ctx, `models/${model}:predictLongRunning`, { instances: [{ ...instance, ...(p.instance ?? {}) }], parameters: { ...parameters, ...omit(p, 'instance') } }, 60_000);
-      if (!r?.name) throw new ProviderError('Gemini hat keine Operation geliefert');
+      if (!r?.name) throw new ProviderError('Gemini returned no operation');
       return { status: 'pending', state: { name: String(r.name) }, pollAfterMs: 10_000 };
     }
     if (ctx.capability === 'audio_tts') {
       const speechConfig = { voiceConfig: { prebuiltVoiceConfig: { voiceName: ctx.input.voice || 'Kore' } } };
       const r = await call(ctx, `models/${model}:generateContent`, { contents: [{ parts: [{ text: ctx.input.prompt }] }], generationConfig: { responseModalities: ['AUDIO'], speechConfig, ...(p.generationConfig ?? {}) } });
       const a = inlineParts(r).filter((x) => /audio|pcm|l16/i.test(x.mime));
-      if (!a.length) throw new ProviderError(blocked(r) ?? 'Gemini hat keine Sprachausgabe geliefert');
+      if (!a.length) throw new ProviderError(blocked(r) ?? 'Gemini returned no speech audio');
       return { status: 'done', outputs: a.map(audioOutput) };
     }
     if (ctx.capability === 'audio_music') {
       const r = await call(ctx, `models/${model}:generateContent`, { contents: [{ parts: [{ text: ctx.input.prompt }] }], ...p });
       const a = inlineParts(r).filter((x) => /audio|pcm|l16/i.test(x.mime));
-      if (!a.length) throw new ProviderError(blocked(r) ?? 'Gemini (Lyria) hat keine Musik geliefert');
+      if (!a.length) throw new ProviderError(blocked(r) ?? 'Gemini (Lyria) returned no music');
       return { status: 'done', outputs: a.map(audioOutput) };
     }
     if (ctx.capability === 'stt') {
-      if (!ctx.input.audio) throw new ProviderError('Bitte eine Audio- oder Videodatei angeben');
+      if (!ctx.input.audio) throw new ProviderError("Please give an audio or video file");
       const audio = await inlineRef(ctx, ctx.input.audio);
-      const ask = `Transkribiere diese Aufnahme wortgetreu${ctx.input.language ? ` (Sprache: ${ctx.input.language})` : ''}. Gib nur den Text zurück.${ctx.input.prompt ? ` Hinweis: ${ctx.input.prompt}` : ''}`;
+      const ask = `Transcribe this recording verbatim${ctx.input.language ? ` (language: ${ctx.input.language})` : ''}. Return only the transcript.${ctx.input.prompt ? ` Notes: ${ctx.input.prompt}` : ''}`;
       const r = await call(ctx, `models/${model}:generateContent`, { contents: [{ parts: [{ text: ask }, { inline_data: { mime_type: audio.mimeType, data: audio.data } }] }], ...p });
       const text = textOf(r);
-      if (!text) throw new ProviderError(blocked(r) ?? 'Gemini hat keinen Text geliefert');
+      if (!text) throw new ProviderError(blocked(r) ?? 'Gemini returned no text');
       return { status: 'done', outputs: [], text, cost: usage(r) };
     }
-    throw new ProviderError('Gemini kann das nicht');
+    throw new ProviderError('Gemini does not support this capability');
   },
   async poll(ctx, state): Promise<Step> {
     const { headers } = authFor(ctx.conn, 'header:x-goog-api-key');
@@ -152,7 +152,7 @@ export const geminiAdapter: Adapter = {
     if (!/^[\w./-]+$/.test(name) || name.includes('..')) throw new ProviderError('Ungültige Operation');
     const op = await jsonCall(ctx.fetch, 'GET', `${base(ctx)}/${name}`, headers, undefined, 30_000, 'Gemini');
     if (!op.done) return { status: 'pending', state, pollAfterMs: 12_000 };
-    if (op.error) return { status: 'failed', error: `Gemini: ${String(op.error.message ?? 'Fehler').slice(0, 300)}` };
+    if (op.error) return { status: 'failed', error: `Gemini: ${String(op.error.message ?? "Error").slice(0, 300)}` };
     const res = op.response ?? {};
     const samples = res.generateVideoResponse?.generatedSamples ?? res.generatedVideos ?? res.videos ?? [];
     const outputs: Output[] = [];
@@ -163,7 +163,7 @@ export const geminiAdapter: Adapter = {
     }
     if (!outputs.length) {
       const filtered = res.generateVideoResponse?.raiMediaFilteredReasons?.[0];
-      return { status: 'failed', error: filtered ? `Gemini hat das Video gefiltert: ${filtered}` : 'Gemini hat kein Video geliefert' };
+      return { status: 'failed', error: filtered ? `Gemini filtered the video: ${filtered}` : "Gemini did not return a video" };
     }
     return { status: 'done', outputs };
   },

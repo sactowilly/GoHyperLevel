@@ -298,6 +298,6 @@ describe('File Uploads', () => {
     await fetch(`${t.base}${new URL(first.uploads[0].url).pathname}`, { method: 'PUT', headers: { authorization: `Bearer ${agencyKey}` }, body: bytes });
     const second = (await modern(agencyKey, 'tools/call', { name: 'ghl_upload_file', arguments: args, requestState: first.requestState }, FILES)).json.result;
     expect(second.isError).toBe(true);
-    expect(second.content[0].text).toMatch(/Prüfsumme/);
+    expect(second.content[0].text).toMatch(/checksum/i);
   });
 });

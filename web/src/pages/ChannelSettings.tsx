@@ -12,7 +12,7 @@ import { MoreFields } from '../areas/fields';
 
 type Result = { ok: boolean; info?: string; error?: string } | undefined;
 const KEEP = '•••••• gespeichert – leer lassen zum Behalten';
-const INBOX_CHANNELS: [string, string][] = [['email', 'E-Mail'], ['sms', 'SMS'], ['chat', 'Website-Chat'], ['whatsapp', 'WhatsApp'], ['messenger', 'Messenger'], ['instagram', 'Instagram'], ['telegram', 'Telegram'], ['discord', 'Discord']];
+const INBOX_CHANNELS: [string, string][] = [['email', 'E-Mail'], ['sms', 'SMS'], ['chat', "Website chat"], ['whatsapp', 'WhatsApp'], ['messenger', 'Messenger'], ['instagram', 'Instagram'], ['telegram', 'Telegram'], ['discord', 'Discord']];
 
 function Line({ r }: { r: Result }) {
   if (!r) return null;
@@ -25,7 +25,7 @@ function Head({ icon, title, on, label, children }: { icon: IconName; title: str
       <h2>
         <Icon name={icon} size={18} className={`ico chan-${icon}`} /> {title}
       </h2>
-      {on ? <Badge tone="green">verbunden{label ? ` · ${label}` : ''}</Badge> : <Badge>nicht eingerichtet</Badge>}
+      {on ? <Badge tone="green">connected{label ? ` · ${label}` : ''}</Badge> : <Badge>not set up</Badge>}
       {children}
     </div>
   );
@@ -78,7 +78,7 @@ function TelegramCard() {
   if (!s.data) return <div className="card"><Spinner /></div>;
   const d = s.data;
   const save = async () => {
-    const r = await act(() => api.put('/api/settings/channels/telegram', { ...f, bot_token: f.bot_token || undefined }), 'Gespeichert');
+    const r = await act(() => api.put('/api/settings/channels/telegram', { ...f, bot_token: f.bot_token || undefined }), "Saved");
     if (r) (s.setData({ ...r, webhook_url: d.webhook_url }), setF((x) => ({ ...x, bot_token: '' })));
   };
   const link = d.bot ? `https://t.me/${d.bot.username}${/^[A-Za-z0-9_-]{1,64}$/.test(campaign) ? `?start=${campaign}` : ''}` : '';
@@ -117,7 +117,7 @@ function TelegramCard() {
       </MoreFields>
       <div className="row" data-tour="telegram-actions">
         <button className="btn" onClick={save}>
-          Speichern
+          Save
         </button>
         <button className="btn secondary" disabled={!d.configured} onClick={async () => (await attempt(() => api.post('/api/settings/channels/telegram/webhook'), setRes, () => 'Webhook gesetzt – Nachrichten kommen jetzt an')) && s.reload()}>
           Webhook setzen
@@ -126,8 +126,8 @@ function TelegramCard() {
           Verbindung testen
         </button>
         {d.token_set && (
-          <button className="btn ghost danger-text" onClick={async () => confirmAsk('Telegram trennen? Bisherige Nachrichten bleiben erhalten.') && (await act(() => api.del('/api/settings/channels/telegram'), 'Getrennt')) && s.reload()}>
-            Trennen
+          <button className="btn ghost danger-text" onClick={async () => confirmAsk('Telegram trennen? Bisherige Nachrichten bleiben erhalten.') && (await act(() => api.del('/api/settings/channels/telegram'), "Disconnected")) && s.reload()}>
+            Disconnect
           </button>
         )}
       </div>
@@ -148,7 +148,7 @@ function DiscordCard() {
   const d = s.data;
   const gw = d.gateway?.status;
   const save = async () => {
-    const r = await act(() => api.put('/api/settings/channels/discord', { ...f, bot_token: f.bot_token || undefined }), 'Gespeichert');
+    const r = await act(() => api.put('/api/settings/channels/discord', { ...f, bot_token: f.bot_token || undefined }), "Saved");
     if (r) (s.setData(r), setF((x) => ({ ...x, bot_token: '' })));
   };
   return (
@@ -186,7 +186,7 @@ function DiscordCard() {
       </MoreFields>
       <div className="row" data-tour="discord-actions">
         <button className="btn" onClick={save}>
-          Speichern
+          Save
         </button>
         <button className="btn secondary" disabled={!d.configured} onClick={() => attempt(() => api.post('/api/settings/channels/discord/test'), setRes, (r) => r.info).then(() => s.reload())}>
           Verbindung testen
@@ -195,8 +195,8 @@ function DiscordCard() {
           /support registrieren
         </button>
         {d.token_set && (
-          <button className="btn ghost danger-text" onClick={async () => confirmAsk('Discord trennen? Bisherige Nachrichten bleiben erhalten.') && (await act(() => api.del('/api/settings/channels/discord'), 'Getrennt')) && s.reload()}>
-            Trennen
+          <button className="btn ghost danger-text" onClick={async () => confirmAsk('Discord trennen? Bisherige Nachrichten bleiben erhalten.') && (await act(() => api.del('/api/settings/channels/discord'), "Disconnected")) && s.reload()}>
+            Disconnect
           </button>
         )}
       </div>
@@ -218,7 +218,7 @@ function SlackCard() {
   const save = async () => {
     const body: Record<string, any> = { mode: f.mode, channel: f.channel, channels: f.channels };
     for (const k of ['bot_token', 'signing_secret', 'webhook_url'] as const) if (f[k]) body[k] = f[k];
-    const r = await act(() => api.put('/api/settings/channels/slack', body), 'Gespeichert');
+    const r = await act(() => api.put('/api/settings/channels/slack', body), "Saved");
     if (r) s.setData(r);
   };
   const toggle = (ch: string, on: boolean) => setF({ ...f, channels: on ? [...f.channels, ch] : f.channels.filter((x) => x !== ch) });
@@ -243,7 +243,7 @@ function SlackCard() {
             <Field label="Bot User OAuth Token" tour="slack-token">
               <Input type="password" autoComplete="new-password" value={f.bot_token} onChange={(v) => setF({ ...f, bot_token: v })} placeholder={d.bot_token_set ? KEEP : 'xoxb-…'} />
             </Field>
-            <Field label="Kanal-ID" hint="Kanal → Details → ganz unten; Bot mit /invite in den Kanal holen">
+            <Field label="Channel ID" hint="Kanal → Details → ganz unten; Bot mit /invite in den Kanal holen">
               <Input value={f.channel} onChange={(v) => setF({ ...f, channel: v })} placeholder="C0123ABCD" />
             </Field>
           </div>
@@ -273,14 +273,14 @@ function SlackCard() {
       </MoreFields>
       <div className="row" data-tour="slack-actions">
         <button className="btn" onClick={save}>
-          Speichern
+          Save
         </button>
         <button className="btn secondary" disabled={!d.configured} onClick={() => attempt(() => api.post('/api/settings/channels/slack/test'), setRes, (r) => r.info)}>
           Testnachricht
         </button>
         {d.configured && (
-          <button className="btn ghost danger-text" onClick={async () => confirmAsk('Slack trennen?') && (await act(() => api.del('/api/settings/channels/slack'), 'Getrennt')) && s.reload()}>
-            Trennen
+          <button className="btn ghost danger-text" onClick={async () => confirmAsk('Slack trennen?') && (await act(() => api.del('/api/settings/channels/slack'), "Disconnected")) && s.reload()}>
+            Disconnect
           </button>
         )}
       </div>
@@ -319,8 +319,8 @@ function PushCard() {
       <Field label="Anmelde-Link (auch für E-Mails oder fremde Websites)" hint={`${d.linked} von ${d.subscribers} Anmeldungen gehören schon zu einem Kontakt.`}>
         <CodeBox text={d.subscribe_url} />
       </Field>
-      <button className="btn" onClick={async () => { const r = await act(() => api.put('/api/settings/channels/push', f), 'Gespeichert'); if (r) s.setData(r); }}>
-        Speichern
+      <button className="btn" onClick={async () => { const r = await act(() => api.put('/api/settings/channels/push', f), "Saved"); if (r) s.setData(r); }}>
+        Save
       </button>
     </div>
   );

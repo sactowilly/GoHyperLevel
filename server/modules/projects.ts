@@ -18,48 +18,48 @@ export const PROJECT_STATUSES = ['idee', 'entwicklung', 'beta', 'live', 'pausier
 const cleanList = (v: unknown, max = 30) => (Array.isArray(v) ? v.slice(0, max) : []);
 const url = (v: unknown, label: string) => {
   const s = str(v, label, { max: 500 });
-  if (s && !/^https?:\/\/[^\s]+$/i.test(s)) throw bad(`${label}: bitte mit https:// angeben`);
+  if (s && !/^https?:\/\/[^\s]+$/i.test(s)) throw bad(`${label}: please start with https://`);
   return s;
 };
 
 /** Claude sessions are linked by their claude.ai URL (or a bare session id). */
 const claudeUrl = (v: unknown) => {
-  const s = str(v, 'Claude-Sitzung', { max: 300 });
+  const s = str(v, "Claude session", { max: 300 });
   if (!s) return '';
   if (/^session_[A-Za-z0-9]+$/.test(s)) return `https://claude.ai/code/${s}`;
-  if (!/^https:\/\/(www\.)?claude\.ai\/[^\s]*$/i.test(s)) throw bad('Claude-Sitzung: bitte den Link von claude.ai einfügen');
+  if (!/^https:\/\/(www\.)?claude\.ai\/[^\s]*$/i.test(s)) throw bad("Claude session: please paste the link from claude.ai");
   return s;
 };
 
 /** Codex tasks/environments are linked by their chatgpt.com/codex URL (or a bare task id). */
 export const codexUrl = (v: unknown) => {
-  const s = str(v, 'Codex-Aufgabe', { max: 300 });
+  const s = str(v, "Codex task", { max: 300 });
   if (!s) return '';
   if (/^task_[a-z]_[A-Za-z0-9]+$/.test(s)) return `https://chatgpt.com/codex/tasks/${s}`;
-  if (!/^https:\/\/(www\.)?chatgpt\.com\/codex(\/[^\s]*)?$/i.test(s)) throw bad('Codex: bitte einen Link von chatgpt.com/codex einfügen');
+  if (!/^https:\/\/(www\.)?chatgpt\.com\/codex(\/[^\s]*)?$/i.test(s)) throw bad("Codex: please paste a link from chatgpt.com/codex");
   return s;
 };
 
 function cleanProfile(b: any, cur: any = {}) {
   const out: Record<string, any> = { ...cur };
   if (b.status !== undefined) {
-    if (!PROJECT_STATUSES.includes(b.status)) throw bad('Unbekannter Status');
+    if (!PROJECT_STATUSES.includes(b.status)) throw bad("Unknown status");
     out.status = b.status;
   }
   for (const [k, max] of [['category', 100], ['tagline', 300], ['description', 20_000], ['goals', 20_000], ['notes', 50_000]] as const) if (b[k] !== undefined) out[k] = str(b[k], k, { max });
   if (b.website !== undefined) out.website = url(b.website, 'Website');
   if (b.priority !== undefined) out.priority = Math.max(0, Math.min(5, Math.round(Number(b.priority) || 0)));
-  if (b.links !== undefined) out.links = cleanList(b.links).map((l: any) => ({ label: str(l?.label, 'Link-Name', { max: 100 }) || 'Link', url: url(l?.url, 'Link') })).filter((l: any) => l.url);
+  if (b.links !== undefined) out.links = cleanList(b.links).map((l: any) => ({ label: str(l?.label, "Link name", { max: 100 }) || 'Link', url: url(l?.url, 'Link') })).filter((l: any) => l.url);
   if (b.repos !== undefined) out.repos = cleanList(b.repos).map((r: any) => str(r, 'Repository', { max: 300 })).filter(Boolean);
   if (b.servers !== undefined) out.servers = cleanList(b.servers).map((s: any) => ({ name: str(s?.name, 'Server', { max: 100 }), detail: str(s?.detail, 'Details', { max: 500 }) })).filter((s: any) => s.name);
-  if (b.kpis !== undefined) out.kpis = cleanList(b.kpis, 20).map((k: any) => ({ label: str(k?.label, 'Kennzahl', { max: 100 }), value: str(k?.value, 'Wert', { max: 100 }), target: str(k?.target, 'Ziel', { max: 100 }) })).filter((k: any) => k.label);
+  if (b.kpis !== undefined) out.kpis = cleanList(b.kpis, 20).map((k: any) => ({ label: str(k?.label, 'Kennzahl', { max: 100 }), value: str(k?.value, "Value", { max: 100 }), target: str(k?.target, 'Ziel', { max: 100 }) })).filter((k: any) => k.label);
   if (b.claude_sessions !== undefined)
     out.claude_sessions = cleanList(b.claude_sessions, 20)
-      .map((c: any) => ({ label: str(c?.label, 'Sitzung', { max: 100 }) || 'Claude', url: claudeUrl(c?.url) }))
+      .map((c: any) => ({ label: str(c?.label, "Session", { max: 100 }) || 'Claude', url: claudeUrl(c?.url) }))
       .filter((c: any) => c.url);
   if (b.codex_sessions !== undefined)
     out.codex_sessions = cleanList(b.codex_sessions, 20)
-      .map((c: any) => ({ label: str(c?.label, 'Aufgabe', { max: 100 }) || 'Codex', url: codexUrl(c?.url) }))
+      .map((c: any) => ({ label: str(c?.label, "Task", { max: 100 }) || 'Codex', url: codexUrl(c?.url) }))
       .filter((c: any) => c.url);
   if (b.monitor !== undefined) out.monitor = !!b.monitor;
   return out;
@@ -128,8 +128,8 @@ export async function checkWebsite(app: App, locationId: string) {
   app.db.insert('project_checks', row);
   // Tell the team when the site goes down or comes back.
   if (prev && prev.ok !== row.ok) {
-    const name = app.location(locationId)?.name ?? 'Projekt';
-    void notifyTeam(app, locationId, row.ok ? `✅ ${name} ist wieder online` : `⚠️ ${name} ist nicht erreichbar`, `${p.website}\nStatus: ${status || 'keine Antwort'} (${row.ms} ms)\n\n${app.baseUrl()}/app/project`);
+    const name = app.location(locationId)?.name ?? "Project";
+    void notifyTeam(app, locationId, row.ok ? `✅ ${name} ist wieder online` : `⚠️ ${name} ist nicht erreichbar`, `${p.website}\nStatus: ${status || "no reply"} (${row.ms} ms)\n\n${app.baseUrl()}/app/project`);
     app.events.emit(locationId, row.ok ? 'website.up' : 'website.down', { website: p.website, status, ms: row.ms });
   }
   app.db.run(`DELETE FROM project_checks WHERE location_id = ? AND at < ?`, locationId, new Date(Date.now() - 30 * 864e5).toISOString());

@@ -29,7 +29,7 @@ const HEAD = `<style>
 .ap-tile{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px 16px;text-decoration:none;color:inherit;display:block}.ap-tile:hover{border-color:var(--brand)}
 @media (max-width:600px){.ap-link span{display:none}}
 </style>`;
-const STATUS: Record<string, string> = { confirmed: 'Bestätigt', showed: 'Wahrgenommen', noshow: 'Nicht erschienen', cancelled: 'Abgesagt' };
+const STATUS: Record<string, string> = { confirmed: "Confirmed", showed: 'Wahrgenommen', noshow: "No-show", cancelled: "Cancelled" };
 
 export const portalAppointmentsModule: Module = {
   name: 'portal-appointments',
@@ -37,7 +37,7 @@ export const portalAppointmentsModule: Module = {
     const { db, router } = app;
     const kit = (): Kit => {
       const k = app.services.portalKit;
-      if (!k) throw new HttpError(501, 'Mitgliederbereich nicht verfügbar');
+      if (!k) throw new HttpError(501, "Members' area not available");
       return k;
     };
     const base = (p: Portal) => `${p.base}/appointments`;

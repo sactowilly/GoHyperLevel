@@ -109,7 +109,7 @@ export default {
   Board: 'Board',
   Kalender: 'Calendar',
   Gantt: 'Gantt',
-  Auslastung: 'Workload',
+
   Einstellungen: 'Settings',
   Überfällig: 'Overdue',
   'Diese Woche': 'This week',
@@ -118,10 +118,10 @@ export default {
 
   // PmKit.tsx – priority, people, due chip, link picker, quick add, filters
   Keine: 'None',
-  Niedrig: 'Low',
+
   Normal: 'Normal',
   Hoch: 'High',
-  Dringend: 'Urgent',
+
   'Priorität: {label}': 'Priority: {label}',
   Zuständige: 'Assignees',
   Zuweisen: 'Assign',
@@ -278,10 +278,7 @@ export default {
   Meilenstein: 'Milestone',
   'Balken ziehen = verschieben · Rand ziehen = Dauer · Punkt am Ende auf eine andere Aufgabe ziehen = Abhängigkeit · Folgeaufgaben rücken automatisch nach':
     'Drag a bar = move · drag an edge = duration · drag the dot at the end onto another task = dependency · following tasks move along automatically',
-  'Ende → Start': 'Finish → start',
-  'Start → Start': 'Start → start',
-  'Ende → Ende': 'Finish → finish',
-  'Start → Ende': 'Start → finish',
+
 
   // PmWorkload.tsx
   'Auslastung lädt…': 'Loading workload…',
@@ -435,13 +432,7 @@ export default {
   'An einem Datum': 'On a date',
   Anzahl: 'Number',
   Enddatum: 'End date',
-  Mo: 'Mon',
-  Di: 'Tue',
-  Mi: 'Wed',
-  Do: 'Thu',
-  Fr: 'Fri',
-  Sa: 'Sat',
-  So: 'Sun',
+
 
   // PmSettings.tsx – project settings, statuses, sections, fields, automations, templates, rates
   Allgemein: 'General',
@@ -587,12 +578,8 @@ export default {
   'Projekt dupliziert': 'Project duplicated',
   // automation triggers and actions (server: services/pm-automation.ts)
   'Status geändert': 'Status changed',
-  'Aufgabe erledigt': 'Task completed',
-  'Aufgabe überfällig': 'Task overdue',
-  'Aufgabe angelegt': 'Task created',
-  'Aufgabe zugewiesen': 'Task assigned',
-  'Aufgabe anlegen (aus Vorlage)': 'Create task (from template)',
-  'Tag hinzufügen': 'Add tag',
+
+
   Benachrichtigen: 'Notify',
 
   // PmWorkflow.tsx – the planner's workflow trigger filter and steps
@@ -711,7 +698,7 @@ export default {
   'Stundensätze je Person': 'Hourly rates per person',
   'Gilt in allen Projekten, in denen die Person keinen eigenen Satz hat. Sätze pro Projekt stellst du in den Projekteinstellungen ein.':
     'Applies in all projects where the person has no rate of their own. You set rates per project in the project settings.',
-  Abgegeben: 'Submitted',
+
   Projekt: 'Project',
   Aufgabe: 'Task',
 
@@ -767,8 +754,8 @@ export default {
   'Budget ändern': 'Change budget',
   'Budget festlegen': 'Set budget',
   'Für dieses Projekt ist kein Budget festgelegt. Das macht die Leitung.': 'No budget is set for this project. Managers do that.',
-  'Im Rahmen': 'On track',
-  'Schwelle erreicht': 'Threshold reached',
+
+
   Überschritten: 'Exceeded',
 
   // PmProfit.tsx – profitability, budgets, retainers, cost rates
@@ -868,7 +855,6 @@ export default {
   'Kostensatz {name}': 'Cost rate {name}',
   'Standard ({amount})': 'Default ({amount})',
   'Interne Kostensätze': 'Internal cost rates',
-  'Reststunden verfallen': 'Remaining hours expire',
-  'Übertrag bis zu N Stunden': 'Carry over up to N hours',
-  'Unbegrenzter Übertrag': 'Unlimited carry-over',
+
+
 } satisfies Catalog;

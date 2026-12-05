@@ -10,18 +10,18 @@ import { normalizeEmail, normalizePhone } from '../core/util.js';
 export const PROPERTY_TYPES = {
   text: 'Text',
   textarea: 'Mehrzeiliger Text',
-  number: 'Zahl',
+  number: "Number",
   currency: 'Währung (€)',
-  date: 'Datum',
+  date: "Date",
   datetime: 'Datum & Uhrzeit',
   select: 'Auswahl',
   multiselect: 'Mehrfachauswahl',
   checkbox: 'Checkbox',
   url: 'URL',
   email: 'E-Mail',
-  phone: 'Telefon',
+  phone: "Phone",
   user: 'Nutzer',
-  file: 'Datei',
+  file: "File",
 } as const;
 export type PropertyType = keyof typeof PROPERTY_TYPES;
 
@@ -131,13 +131,13 @@ export function coerceValue(def: Pick<PropertyDef, 'label' | 'type' | 'options'>
     case 'textarea': {
       const s = String(raw).trim();
       const max = def.type === 'text' ? 2000 : 20000;
-      if (s.length > max) throw err(`${L} ist zu lang`);
+      if (s.length > max) throw err(`${L} is too long`);
       return s || null;
     }
     case 'number':
     case 'currency': {
       const n = parseNumber(raw);
-      if (!Number.isFinite(n)) throw err(`${L} muss eine Zahl sein`);
+      if (!Number.isFinite(n)) throw err(`${L} must be a number`);
       return def.type === 'currency' ? Math.round(n * 100) / 100 : n;
     }
     case 'date': {
@@ -186,7 +186,7 @@ export function coerceValue(def: Pick<PropertyDef, 'label' | 'type' | 'options'>
       const s = String(raw).trim().toLowerCase();
       if (['1', 'true', 'ja', 'yes', 'x', 'wahr', 'on'].includes(s)) return true;
       if (['0', 'false', 'nein', 'no', 'falsch', 'off'].includes(s)) return false;
-      throw err(`${L}: ja oder nein`);
+      throw err(`${L}: yes or no`);
     }
     case 'url': {
       let s = String(raw).trim();
@@ -200,7 +200,7 @@ export function coerceValue(def: Pick<PropertyDef, 'label' | 'type' | 'options'>
       } catch {
         throw err(`${L}: ungültige Adresse`);
       }
-      if (s.length > 2000) throw err(`${L} ist zu lang`);
+      if (s.length > 2000) throw err(`${L} is too long`);
       return s;
     }
     case 'email': {
@@ -420,14 +420,14 @@ export function nameFromDomain(domain: string): string {
 
 export const COMPANY_SIZES = ['1-10', '11-50', '51-200', '201-500', '501-1000', '1000+'];
 export const LIFECYCLE_STAGES: [string, string][] = [
-  ['subscriber', 'Abonnent'],
+  ['subscriber', "Subscriber"],
   ['lead', 'Lead'],
   ['mql', 'Marketing-qualifiziert (MQL)'],
   ['sql', 'Vertriebs-qualifiziert (SQL)'],
   ['opportunity', 'Opportunity'],
-  ['customer', 'Kunde'],
-  ['evangelist', 'Fürsprecher'],
-  ['other', 'Sonstiges'],
+  ['customer', "Customer"],
+  ['evangelist', "Evangelist"],
+  ['other', "Other"],
 ];
 
 export interface ObjectInfo {
@@ -442,8 +442,8 @@ export interface ObjectInfo {
 }
 
 export const BUILTIN_OBJECTS: ObjectInfo[] = [
-  { key: 'contact', label: 'Kontakt', plural: 'Kontakte', icon: 'contact', builtin: true },
-  { key: 'company', label: 'Firma', plural: 'Firmen', icon: 'company', builtin: true },
+  { key: 'contact', label: "Contact", plural: "Contacts", icon: 'contact', builtin: true },
+  { key: 'company', label: "Company", plural: "Companies", icon: 'company', builtin: true },
   { key: 'opportunity', label: 'Deal', plural: 'Deals', icon: 'deal', builtin: true },
 ];
 
@@ -451,39 +451,39 @@ type Std = Pick<PropertyDef, 'key' | 'label' | 'type'> & { options?: string[] };
 /** Standard properties of the built-in objects (fixed columns; shown read-only on the properties page). */
 export const STANDARD_PROPS: Record<string, Std[]> = {
   contact: [
-    { key: 'first_name', label: 'Vorname', type: 'text' },
-    { key: 'last_name', label: 'Nachname', type: 'text' },
+    { key: 'first_name', label: "First name", type: 'text' },
+    { key: 'last_name', label: "Last name", type: 'text' },
     { key: 'email', label: 'E-Mail', type: 'email' },
-    { key: 'phone', label: 'Telefon', type: 'phone' },
+    { key: 'phone', label: "Phone", type: 'phone' },
     { key: 'company', label: 'Firma (Text, synchron zur primären Firma)', type: 'text' },
-    { key: 'website', label: 'Webseite', type: 'url' },
-    { key: 'address', label: 'Adresse', type: 'text' },
-    { key: 'postal_code', label: 'PLZ', type: 'text' },
+    { key: 'website', label: "Website", type: 'url' },
+    { key: 'address', label: "Address", type: 'text' },
+    { key: 'postal_code', label: "Postcode", type: 'text' },
     { key: 'city', label: 'Ort', type: 'text' },
-    { key: 'country', label: 'Land', type: 'text' },
-    { key: 'date_of_birth', label: 'Geburtstag', type: 'date' },
-    { key: 'source', label: 'Quelle', type: 'text' },
+    { key: 'country', label: "Country", type: 'text' },
+    { key: 'date_of_birth', label: "Birthday", type: 'date' },
+    { key: 'source', label: "Source", type: 'text' },
   ],
   company: [
     { key: 'name', label: 'Name', type: 'text' },
     { key: 'domain', label: 'Domain', type: 'text' },
-    { key: 'industry', label: 'Branche', type: 'text' },
+    { key: 'industry', label: "Industry", type: 'text' },
     { key: 'size', label: 'Größe (Mitarbeitende)', type: 'select', options: COMPANY_SIZES },
-    { key: 'phone', label: 'Telefon', type: 'phone' },
-    { key: 'website', label: 'Webseite', type: 'url' },
-    { key: 'address', label: 'Adresse', type: 'text' },
-    { key: 'postal_code', label: 'PLZ', type: 'text' },
+    { key: 'phone', label: "Phone", type: 'phone' },
+    { key: 'website', label: "Website", type: 'url' },
+    { key: 'address', label: "Address", type: 'text' },
+    { key: 'postal_code', label: "Postcode", type: 'text' },
     { key: 'city', label: 'Ort', type: 'text' },
-    { key: 'country', label: 'Land', type: 'text' },
+    { key: 'country', label: "Country", type: 'text' },
     { key: 'owner_id', label: 'Zuständig', type: 'user' },
     { key: 'lifecycle_stage', label: 'Lebenszyklusphase', type: 'select', options: LIFECYCLE_STAGES.map(([k]) => k) },
-    { key: 'description', label: 'Beschreibung', type: 'textarea' },
+    { key: 'description', label: "Description", type: 'textarea' },
   ],
   opportunity: [
     { key: 'name', label: 'Name', type: 'text' },
-    { key: 'value', label: 'Wert', type: 'currency' },
+    { key: 'value', label: "Value", type: 'currency' },
     { key: 'status', label: 'Status', type: 'select', options: ['open', 'won', 'lost', 'abandoned'] },
-    { key: 'source', label: 'Quelle', type: 'text' },
+    { key: 'source', label: "Source", type: 'text' },
   ],
 };
 

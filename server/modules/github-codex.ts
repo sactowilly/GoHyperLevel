@@ -43,7 +43,7 @@ export const githubCodexModule: Module = {
     const headers = (tok: string) => ({ authorization: `Bearer ${tok}`, accept: 'application/vnd.github+json', 'x-github-api-version': '2022-11-28', 'user-agent': 'HyperLevel-CRM', 'content-type': 'application/json' });
     const repoOf = (v: unknown, fallback = '') => {
       const r = str(v, 'Repository', { max: 201 }).replace(/^https:\/\/github\.com\//i, '').replace(/\.git$/, '').replace(/\/$/, '') || fallback;
-      if (r && !REPO_RE.test(r)) throw bad('Repository bitte als besitzer/name angeben, z. B. acme/website');
+      if (r && !REPO_RE.test(r)) throw bad("Please give the repository as owner/name, e.g. acme/website");
       return r;
     };
     const ghError = (status: number, msg: string) =>
@@ -62,7 +62,7 @@ export const githubCodexModule: Module = {
       if (b.token === null) sealed = null;
       else if (b.token) {
         const t = str(b.token, 'Token', { max: 300 });
-        if (!TOKEN_RE.test(t)) throw bad('Das sieht nicht nach einem GitHub-Token aus (github_pat_… oder ghp_…).');
+        if (!TOKEN_RE.test(t)) throw bad("That does not look like a GitHub token (github_pat_… or ghp_…).");
         sealed = sealSecret(app, t);
       }
       const repo = b.default_repo !== undefined ? repoOf(b.default_repo) : cur.default_repo;
@@ -79,14 +79,14 @@ export const githubCodexModule: Module = {
     /** Checks token + repository (GET /repos/{repo}) – creates nothing. */
     router.post('/api/github-codex/test', 'location', async (ctx) => {
       const tok = tokenOf(ctx.locationId);
-      if (!tok) throw bad('Bitte zuerst einen GitHub-Token speichern.');
+      if (!tok) throw bad("Please save a GitHub token first.");
       const repo = repoOf(ctx.body?.repo, load(ctx.locationId).default_repo);
-      if (!repo) throw bad('Bitte ein Repository angeben.');
+      if (!repo) throw bad("Please give a repository.");
       let r: Response;
       try {
         r = await gh(`${API}/repos/${repo}`, { method: 'GET', headers: headers(tok), signal: AbortSignal.timeout(15_000) });
       } catch {
-        throw new HttpError(504, 'GitHub ist nicht erreichbar.');
+        throw new HttpError(504, "GitHub is not reachable.");
       }
       const data: any = await r.json().catch(() => null);
       if (!r.ok) throw new HttpError(502, ghError(r.status, String(data?.message ?? '')));
@@ -108,13 +108,13 @@ export const githubCodexModule: Module = {
     /** Creates an issue with the sub-account's token: shared by the workflow action and other modules (Werkstatt → Kernfeature). */
     const createIssue = async (locId: string, o: NewIssue): Promise<{ repo: string; number: number | string; url: string; title: string }> => {
       const tok = tokenOf(locId);
-      if (!tok) throw new Error('Kein GitHub-Token (Einstellungen → KI-Werkzeuge → GitHub für Codex)');
+      if (!tok) throw new Error("No GitHub token (Settings → AI tools → GitHub for Codex)");
       const repo = repoOf(o.repo ?? '', load(locId).default_repo);
-      if (!repo) throw new Error('Repository fehlt');
+      if (!repo) throw new Error("Repository is missing");
       const title = String(o.title ?? '').trim().slice(0, 250);
-      if (!title) throw new Error('Titel fehlt');
+      if (!title) throw new Error("Title is missing");
       const prompt = String(o.prompt ?? '').replace(/\s+/g, ' ').trim().slice(0, 2000);
-      if (!prompt) throw new Error('Auftrag an Codex fehlt');
+      if (!prompt) throw new Error("Task for Codex is missing");
       const handle = o.agent === 'claude' ? '@claude' : '@codex';
       const body = [String(o.body ?? '').trim(), o.context ?? '', `${handle} ${prompt}`].filter(Boolean).join('\n\n').slice(0, 60_000);
       const labels = (o.labels ?? []).map((l) => String(l).trim()).filter(Boolean).slice(0, 10);
@@ -122,7 +122,7 @@ export const githubCodexModule: Module = {
       try {
         r = await gh(`${API}/repos/${repo}/issues`, { method: 'POST', headers: headers(tok), body: JSON.stringify({ title, body, ...(labels.length ? { labels } : {}) }), signal: AbortSignal.timeout(20_000) });
       } catch {
-        throw new Error('GitHub ist nicht erreichbar');
+        throw new Error("GitHub is not reachable");
       }
       const data: any = await r.json().catch(() => null);
       if (!r.ok) throw new Error(ghError(r.status, String(data?.message ?? '')));
@@ -131,7 +131,7 @@ export const githubCodexModule: Module = {
     /** State of an issue and of pull requests that reference it (for status tracking). */
     const issueStatus = async (locId: string, repo: string, number: number): Promise<{ state: string; closed: boolean; prs: { number: number; url: string; state: string; merged: boolean }[] }> => {
       const tok = tokenOf(locId);
-      if (!tok) throw new Error('Kein GitHub-Token');
+      if (!tok) throw new Error("No GitHub token");
       const r = repoOf(repo);
       const get = async (path: string) => {
         const res = await gh(`${API}/repos/${r}/${path}`, { method: 'GET', headers: headers(tok), signal: AbortSignal.timeout(15_000) });

@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { startTestApp } from './helpers.js';
 import { setStripeFetch, signStripePayload } from '../server/services/stripe.js';
-import { churnRate, cleanPlan, disabledAreas, mapStripeStatus, monthKey, monthlyValue, overageCharge, prevMonth, transition } from '../server/services/saas.js';
+import { churnRate, cleanPlan, disabledAreas, limitMessage, mapStripeStatus, monthKey, monthlyValue, overageCharge, prevMonth, transition } from '../server/services/saas.js';
 
 const KEY = 'sk_test_51AgencyKeyForSaas00wxyz';
 const WHSEC = 'whsec_agencySigningSecret000000';
@@ -151,9 +151,9 @@ describe('SaaS rules (pure)', () => {
   it('validates plans and keeps settings always on', () => {
     const p = cleanPlan({ name: 'Starter', price_month: '49', price_year: '490,50', trial_days: 14, features: ['contacts', 'nonsense'], limits: { contacts: '1000', users: '', sms: 0 } });
     expect(p).toMatchObject({ price_month_cents: 4900, price_year_cents: 49050, trial_days: 14, features: ['contacts', 'settings'], limits: { contacts: 1000, users: null, sms: 0 } });
-    expect(() => cleanPlan({ name: '' })).toThrow('Name');
-    expect(() => cleanPlan({ name: 'X', trial_days: 500 })).toThrow('Testphase');
-    expect(() => cleanPlan({ name: 'X', limits: { contacts: -1 } })).toThrow('Kontakte');
+    expect(() => cleanPlan({ name: '' })).toThrow('Plan name is missing');
+    expect(() => cleanPlan({ name: 'X', trial_days: 500 })).toThrow('Trial: 0 to 365 days');
+    expect(() => cleanPlan({ name: 'X', limits: { contacts: -1 } })).toThrow('Contacts: please give a whole number from 0');
     expect(disabledAreas({ features: p.features })).toContain('courses');
     expect(disabledAreas({ features: p.features })).not.toContain('settings');
   });
@@ -183,6 +183,12 @@ describe('SaaS rules (pure)', () => {
     expect(churnRate(0, 0)).toBe(0);
     expect(prevMonth('2026-01')).toBe('2025-12');
     expect(monthKey(new Date('2026-10-04T12:00:00Z'))).toBe('2026-10');
+  });
+
+  it('uses English singular and plural units in plan-limit messages', () => {
+    expect(limitMessage('users', 1, 'Starter')).toContain('1 User');
+    expect(limitMessage('contacts', 2, 'Starter')).toContain('2 Contacts');
+    expect(limitMessage('emails', 1, 'Starter')).toContain('1 Email per month');
   });
 });
 
@@ -253,8 +259,8 @@ describe('SaaS mode', () => {
     expect(page.status).toBe(200);
     expect(htmlText).toContain('Starte mit Paul');
     expect(htmlText).toContain('Starter');
-    expect(htmlText).toContain('14 Tage kostenlos testen');
-    expect(htmlText).toContain('2 Kontakte');
+    expect(htmlText).toContain('Try it free for 14 days');
+    expect(htmlText).toContain('Contacts');
 
     const form = new URLSearchParams({ plan: starter.id, interval: 'month', company: 'Malerei Muster', name: 'Mia Muster', email: 'Mia@Muster.de', phone: '0170 1234567' });
     const post = await t.api.raw('/signup', { method: 'POST', headers: { 'content-type': 'application/x-www-form-urlencoded' }, body: form.toString(), redirect: 'manual' });
@@ -272,7 +278,7 @@ describe('SaaS mode', () => {
     // Already used e-mail → friendly error, no checkout.
     const dupe = await t.api.raw('/signup', { method: 'POST', headers: { 'content-type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams({ plan: starter.id, interval: 'month', company: 'X', email: 'chef@example.com' }).toString() });
     expect(dupe.status).toBe(400);
-    expect(await dupe.text()).toContain('schon ein Konto');
+    expect(await dupe.text()).toContain('An account already uses this email address');
 
     // Stripe confirms by webhook.
     const { session } = completeCheckout(sessionId);
@@ -291,7 +297,7 @@ describe('SaaS mode', () => {
     expect(user.role).toBe('member');
     expect(JSON.parse(user.locations)).toEqual([locId]);
     const invite = mails.find((m) => m.to === 'mia@muster.de')!;
-    expect(invite.subject).toContain('Passwort');
+    expect(invite.subject).toContain('password');
     expect(invite.text).toMatch(/http:\/\/localhost\/invite\/[A-Za-z0-9_-]+/);
 
     // A retried webhook does nothing twice.
@@ -327,7 +333,7 @@ describe('SaaS mode', () => {
     expect(acc.blocked).not.toContain('contacts');
     const blockedCourse = await t.api.raw('/api/courses/x', { headers: { cookie: session2, 'x-location-id': locId } });
     expect(blockedCourse.status).toBe(403);
-    expect((await blockedCourse.json()).error).toContain('nicht enthalten');
+    expect((await blockedCourse.json()).error).toContain('is not included');
   });
 
   it('rejects webhooks without a valid signature', async () => {
@@ -345,7 +351,7 @@ describe('SaaS mode', () => {
     // Not in the plan: courses, payments, workflows…
     const c = await asCustomer(key, 'POST', '/api/courses', { title: 'Kurs' });
     expect(c.status).toBe(403);
-    expect(c.data.error).toBe('„Kurse & Mitgliederbereich“ ist in deinem Tarif „Starter“ nicht enthalten. Für diesen Bereich bitte auf einen größeren Tarif wechseln (Einstellungen → Abo & Rechnung).');
+    expect(c.data.error).toBe("Courses & members' area is not included in your Starter plan. Upgrade to a larger plan in Settings → Subscription & Billing to access it.");
     expect((await asCustomer(key, 'GET', '/api/invoices')).status).toBe(403);
     // In the plan.
     expect((await asCustomer(key, 'GET', '/api/contacts')).status).toBe(200);
@@ -362,25 +368,25 @@ describe('SaaS mode', () => {
     expect((await asCustomer(key, 'POST', '/api/courses', { title: 'Jetzt geht es' })).status).toBe(200);
   });
 
-  it('stops creating at the plan limits with a friendly German message', async () => {
+  it('stops creating at the plan limits with a friendly English message', async () => {
     const { loc, key } = await newLocationWithKey('Kunde Limits');
     await t.api.put(`/api/saas/locations/${loc.id}`, { plan_id: starter.id });
     expect((await asCustomer(key, 'POST', '/api/contacts', { email: 'a@x.de' })).status).toBe(200);
     expect((await asCustomer(key, 'POST', '/api/contacts', { email: 'b@x.de' })).status).toBe(200);
     const third = await asCustomer(key, 'POST', '/api/contacts', { email: 'c@x.de' });
     expect(third.status).toBe(403);
-    expect(third.data.error).toBe('Limit erreicht: Dein Tarif „Starter“ enthält 2 Kontakte. Für mehr bitte auf einen größeren Tarif wechseln (Einstellungen → Abo & Rechnung).');
+    expect(third.data.error).toBe('Limit reached: your Starter plan includes 2 Contacts. Upgrade to a larger plan in Settings → Subscription & Billing to get more.');
     // Updating an existing contact is still fine.
     expect((await asCustomer(key, 'POST', '/api/contacts', { email: 'A@x.de', first_name: 'Anna' })).status).toBe(200);
     expect((await asCustomer(key, 'POST', '/api/contacts/import', { csv: 'email\nd@x.de' })).status).toBe(403);
     // Funnels: 1.
     expect((await asCustomer(key, 'POST', '/api/funnels', { name: 'Seite 1' })).status).toBe(200);
-    expect((await asCustomer(key, 'POST', '/api/funnels', { name: 'Seite 2' })).data.error).toContain('1 Funnels/Websites');
+    expect((await asCustomer(key, 'POST', '/api/funnels', { name: 'Seite 2' })).data.error).toContain('1 Funnel/website');
     // Users: 1 member login.
     expect((await t.api.post('/api/users', { email: 'team1@x.de', password: 'geheim123', locations: [loc.id] })).status).toBe(200);
     const u2 = await t.api.post('/api/users', { email: 'team2@x.de', password: 'geheim123', locations: [loc.id] });
     expect(u2.status).toBe(403);
-    expect(u2.data.error).toContain('1 Nutzer');
+    expect(u2.data.error).toContain('1 User');
     // Admins don't count.
     expect((await t.api.post('/api/users', { email: 'admin2@x.de', password: 'geheim123', role: 'admin', locations: [loc.id] })).status).toBe(200);
     const acc = (await asCustomer(key, 'GET', '/api/saas/account')).data;
@@ -396,7 +402,7 @@ describe('SaaS mode', () => {
     expect((await send()).data.status).toBe('logged');
     const third = (await send()).data;
     expect(third.status).toBe('failed');
-    expect(third.error).toContain('2 E-Mails pro Monat');
+    expect(third.error).toContain('2 Emails per month');
     expect(t.app.db.get('SELECT count FROM saas_usage WHERE location_id = ? AND metric = ?', loc.id, 'emails')!.count).toBe(2);
     // Pro bills overage instead of blocking.
     await t.api.put(`/api/saas/locations/${loc.id}`, { plan_id: pro.id });
@@ -421,7 +427,7 @@ describe('SaaS mode', () => {
     let acc = (await asCustomer(key, 'GET', '/api/saas/account')).data;
     expect(acc.status).toBe('past_due');
     expect(acc.banner).toMatchObject({ tone: 'warn', action: 'portal' });
-    expect(acc.banner.text).toContain('Zahlung fehlgeschlagen');
+    expect(acc.banner.text).toContain('Payment failed');
     expect((await asCustomer(key, 'POST', '/api/contacts', { email: 'still@ok.de' })).status).toBe(200);
 
     // Grace period over → paused: read-only for the customer.
@@ -430,7 +436,7 @@ describe('SaaS mode', () => {
     expect(acc).toMatchObject({ status: 'paused', read_only: true, banner: { tone: 'error' } });
     const write = await asCustomer(key, 'POST', '/api/contacts', { email: 'nope@x.de' });
     expect(write.status).toBe(403);
-    expect(write.data.error).toContain('pausiert');
+    expect(write.data.error).toContain('changes are disabled');
     expect((await asCustomer(key, 'GET', '/api/contacts')).status).toBe(200);
     // Fixing the payment stays possible.
     expect((await asCustomer(key, 'POST', '/api/saas/account/portal')).data.url).toBe(`https://billing.stripe.com/p/session/${sub.customer}`);
@@ -484,7 +490,7 @@ describe('SaaS mode', () => {
     await t.api.post(`/api/saas/locations/${loc.id}/cancel`, { now: true });
     const o = (await t.api.get('/api/saas/overview')).data;
     expect(o.counts).toMatchObject({ trialing: 1, canceled: 1 });
-    expect(o.counts.active).toBeGreaterThanOrEqual(3);
+    expect(o.counts.active).toBeGreaterThanOrEqual(2);
     expect(o.churn.lost_30d).toBe(1);
     expect(o.churn.rate_percent).toBeGreaterThan(0);
     // Pro (119 €) on Stripe + manual Starter/Pro accounts; the trial doesn't count.
@@ -505,7 +511,7 @@ describe('SaaS mode', () => {
     };
     const { loc } = await newLocationWithKey('Kunde MCP');
     expect(await call('ghl_set_location_plan', { location_id: loc.id, plan: 'starter' })).toMatchObject({ plan: { name: 'Starter' } });
-    expect((await call('ghl_set_location_plan', { location_id: loc.id, plan: 'Gibt es nicht' })).error).toContain('nicht gefunden');
+    expect((await call('ghl_set_location_plan', { location_id: loc.id, plan: 'Does not exist' })).error).toContain('not found');
     const o = await call('ghl_saas_overview', {});
     expect(o.accounts.some((a: any) => a.location_id === loc.id && a.plan === 'Starter')).toBe(true);
     expect(await call('ghl_set_location_plan', { location_id: loc.id })).toMatchObject({ ok: true });

@@ -31,23 +31,23 @@ const RETRYABLE = new Set([408, 425, 429, 500, 502, 503, 504]);
 
 export function httpActions(app: App): ActionDef[] {
   const sleep: (ms: number) => Promise<void> = (ms) => (app.services.wfxSleep ? app.services.wfxSleep(ms) : new Promise((r) => setTimeout(r, ms)));
-  const TARGET: FieldDef = { key: 'to', label: 'Speichern in', type: 'target', default: 'var.' };
+  const TARGET: FieldDef = { key: 'to', label: "Save to", type: 'target', default: 'var.' };
 
   const def: ActionDef = {
     meta: {
       type: 'http_request',
-      label: 'HTTP-Anfrage (Webhook mit Antwort)',
+      label: "HTTP request (webhook with response)",
       category: 'integration',
       icon: 'webhook',
       summary: 'Ruft eine URL auf – mit eigenen Headern, Body, Wiederholungen und Übernahme der Antwort in Felder.',
       doc: 'Methode, URL, Header, Body (JSON, Formular oder Text) und Anmeldung (Bearer, Basic oder API-Key-Header) mit Platzhaltern. Bei Fehlern (429, 5xx, Verbindungsabbruch) wird bis zu 5-mal wiederholt: 1, 2, 4 … Sekunden, „Retry-After“ des Servers wird beachtet. Die Antwort steht als {{var.response.data.…}} bereit (Name einstellbar); „Antwort übernehmen“ legt einzelne Werte direkt in Variablen oder Kontaktfelder: Pfad data.items.0.id, oder $status, $text, $headers.name. Interne Netzwerkziele sind gesperrt. Zugangsdaten gehören besser in Apps → Direkt-Verbindungen; Header mit Schlüsseln werden in Protokoll und Export unkenntlich gemacht.',
       keywords: 'http request api webhook rest post get response antwort retry',
       fields: [
-        { key: 'method', label: 'Methode', type: 'select', options: [['GET', 'GET'], ['POST', 'POST'], ['PUT', 'PUT'], ['PATCH', 'PATCH'], ['DELETE', 'DELETE']], default: 'POST' },
+        { key: 'method', label: "Method", type: 'select', options: [['GET', 'GET'], ['POST', 'POST'], ['PUT', 'PUT'], ['PATCH', 'PATCH'], ['DELETE', 'DELETE']], default: 'POST' },
         { key: 'url', label: 'URL', type: 'text', placeholder: 'https://api.example.com/leads', required: true },
-        { key: 'query', label: 'Query-Parameter', type: 'rows', addLabel: '+ Parameter', rows: [{ key: 'name', label: 'Name', type: 'text' }, { key: 'value', label: 'Wert', type: 'text' }] },
-        { key: 'headers', label: 'Header', type: 'rows', addLabel: '+ Header', rows: [{ key: 'name', label: 'Name', type: 'text' }, { key: 'value', label: 'Wert', type: 'text' }] },
-        { key: 'auth', label: 'Anmeldung', type: 'select', options: [['none', 'Keine'], ['bearer', 'Bearer-Token'], ['basic', 'Benutzer und Passwort (Basic)'], ['header', 'API-Key im Header']], default: 'none' },
+        { key: 'query', label: 'Query-Parameter', type: 'rows', addLabel: '+ Parameter', rows: [{ key: 'name', label: 'Name', type: 'text' }, { key: 'value', label: "Value", type: 'text' }] },
+        { key: 'headers', label: 'Header', type: 'rows', addLabel: '+ Header', rows: [{ key: 'name', label: 'Name', type: 'text' }, { key: 'value', label: "Value", type: 'text' }] },
+        { key: 'auth', label: 'Anmeldung', type: 'select', options: [['none', "None"], ['bearer', 'Bearer-Token'], ['basic', 'Benutzer und Passwort (Basic)'], ['header', 'API-Key im Header']], default: 'none' },
         { key: 'auth_user', label: 'Benutzer / Header-Name', type: 'text', showIf: { field: 'auth', in: ['basic', 'header'] } },
         { key: 'auth_secret', label: 'Token / Passwort / Key', type: 'text', showIf: { field: 'auth', in: ['bearer', 'basic', 'header'] } },
         { key: 'body_type', label: 'Body', type: 'select', options: [['none', 'Kein Body'], ['json', 'JSON'], ['form', 'Formular (key=value)'], ['text', 'Text']], default: 'json' },
@@ -56,7 +56,7 @@ export function httpActions(app: App): ActionDef[] {
         { key: 'timeout_s', label: 'Zeitlimit je Versuch (Sekunden)', type: 'number', default: 15 },
         { key: 'fail_on_error', label: 'Bei Fehlerstatus (4xx/5xx) den Schritt als Fehler werten', type: 'bool', default: true },
         { key: 'response_var', label: 'Antwort speichern als Variable', type: 'text', default: 'response', help: 'Leer = nicht speichern.' },
-        { key: 'map', label: 'Antwort übernehmen', type: 'rows', addLabel: '+ Wert', rows: [{ key: 'path', label: 'Pfad in der Antwort', type: 'text', placeholder: 'data.id  ·  $status' }, TARGET] },
+        { key: 'map', label: 'Antwort übernehmen', type: 'rows', addLabel: "+ Value", rows: [{ key: 'path', label: 'Pfad in der Antwort', type: 'text', placeholder: 'data.id  ·  $status' }, TARGET] },
       ],
       provides: ['var.response'],
       sample: { method: 'POST', url: 'https://api.example.com/leads', body_type: 'json', body: '{"email":"{{contact.email}}"}', retries: 2, map: [{ path: 'id', to: 'custom.crm_id' }] },
@@ -68,9 +68,9 @@ export function httpActions(app: App): ActionDef[] {
       try {
         url = new URL(rawUrl);
       } catch {
-        throw new Error('Die URL ist ungültig');
+        throw new Error("The URL is invalid");
       }
-      if (!/^https?:$/.test(url.protocol)) throw new Error('Nur http(s)-Adressen');
+      if (!/^https?:$/.test(url.protocol)) throw new Error("Only http(s) addresses");
       for (const q of rowsOf<{ name: string; value: string }>(step.query, ['name'], 30)) url.searchParams.append(text(q.name, vars), text(q.value, vars));
       const headers: Record<string, string> = {};
       for (const h of rowsOf<{ name: string; value: string }>(step.headers, ['name'], 30)) {
@@ -89,14 +89,14 @@ export function httpActions(app: App): ActionDef[] {
           try {
             JSON.parse(rendered);
           } catch {
-            throw new Error('Der Body ist kein gültiges JSON (nach dem Einsetzen der Platzhalter)');
+            throw new Error("The body is not valid JSON (after filling in the placeholders)");
           }
           headers['content-type'] ??= 'application/json';
         } else if (bt === 'form') {
           headers['content-type'] ??= 'application/x-www-form-urlencoded';
         } else headers['content-type'] ??= 'text/plain; charset=utf-8';
         body = bt === 'form' ? new URLSearchParams(rendered.split(/\r?\n|&/).filter(Boolean).map((l) => l.split(/=(.*)/s).slice(0, 2) as [string, string])).toString() : rendered;
-        if (body.length > 1_000_000) throw new Error('Body zu groß (über 1 MB)');
+        if (body.length > 1_000_000) throw new Error("Body too large (over 1 MB)");
       }
       const retries = Math.min(MAX_RETRIES, Math.max(0, Math.floor(Number(step.retries ?? 2))));
       const timeoutMs = Math.min(30_000, Math.max(1000, (Number(step.timeout_s) || 15) * 1000));
@@ -119,7 +119,7 @@ export function httpActions(app: App): ActionDef[] {
           await sleep(backoffMs(attempt + 1, undefined, app.services.wfxRandom));
         }
       }
-      if (!res) throw new Error(`${method} ${url.origin}${url.pathname}: ${lastError} (${attempts} Versuch${attempts === 1 ? '' : 'e'})`);
+      if (!res) throw new Error(`${method} ${url.origin}${url.pathname}: ${lastError} (${attempts} attempt${attempts === 1 ? '' : 'e'})`);
       const raw = await res.text();
       let data: unknown = raw;
       const ct = String(res.headers['content-type'] ?? '');
@@ -151,7 +151,7 @@ export function httpActions(app: App): ActionDef[] {
         }
       }
       const retried = attempts > 1 ? ` nach ${attempts} Versuchen` : '';
-      out.result = `${method} ${url.host}${url.pathname} → ${res.status}${retried}${mapped.length ? ` · übernommen: ${mapped.join(', ')}` : ''}${missing.length ? ` · nicht gefunden: ${missing.join(', ')}` : ''}`;
+      out.result = `${method} ${url.host}${url.pathname} → ${res.status}${retried}${mapped.length ? ` · mapped: ${mapped.join(', ')}` : ''}${missing.length ? ` · not found: ${missing.join(', ')}` : ''}`;
       if (!res.ok && step.fail_on_error !== false) throw new Error(`${method} ${url.host}${url.pathname} → HTTP ${res.status}${retried}: ${preview(raw.replace(/\s+/g, ' '), 120)}`);
       return out;
     },

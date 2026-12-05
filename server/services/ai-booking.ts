@@ -47,16 +47,16 @@ export function cleanSettings(app: App, locationId: string, b: Record<string, un
   const out = { ...cur };
   if (b.chat_bot !== undefined) out.chat_bot = b.chat_bot === true;
   if (b.calendars !== undefined) {
-    if (!Array.isArray(b.calendars)) throw bad('Kalender: Liste von IDs erwartet');
+    if (!Array.isArray(b.calendars)) throw bad("Calendars: a list of IDs expected");
     const own = new Set(app.db.all<{ id: string }>('SELECT id FROM calendars WHERE location_id = ?', locationId).map((r) => r.id));
     const ids = [...new Set(b.calendars.map(String))];
     const unknown = ids.find((x) => !own.has(x));
-    if (unknown) throw bad('Kalender nicht gefunden');
+    if (unknown) throw bad("Calendar not found");
     out.calendars = ids.slice(0, 50);
   }
   if (b.per_contact_day !== undefined) {
     const n = Math.round(Number(b.per_contact_day));
-    if (!Number.isFinite(n) || n < 1 || n > 10) throw bad('Buchungen je Kontakt und Tag: 1 bis 10');
+    if (!Number.isFinite(n) || n < 1 || n > 10) throw bad("Bookings per contact and day: 1 to 10");
     out.per_contact_day = n;
   }
   return out;
@@ -118,7 +118,7 @@ export function pickCalendar(cals: CalendarRow[], calendarId: unknown): Calendar
 
 /** Free times of one day – or, when nothing is free, the next days that have some (text for the model plus the data). */
 export function checkSlots(app: App, cal: CalendarRow, date: string) {
-  if (!validDay(date)) throw bad('Datum als JJJJ-MM-TT angeben');
+  if (!validDay(date)) throw bad("Give the date as YYYY-MM-DD");
   const day = freeDays(app, cal, date, 1, 16, 1)[0];
   const next = day ? [] : freeDays(app, cal, addDaysYmd(date, 1), 14, 4, 3);
   const text = day

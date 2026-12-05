@@ -55,10 +55,10 @@ describe('settings', () => {
   it('needs a valid creditor identifier and a lead time of at least one day', async () => {
     const before = (await t.api.get('/api/sepa/overview')).data;
     expect(before.ready).toBe(false);
-    expect(before.problems.join(' ')).toContain('Gläubiger-ID');
+    expect(before.problems.join(' ')).toContain('Creditor ID');
     const bad = await t.api.put('/api/sepa/settings', { creditor_id: 'DE97ZZZ09999999999' });
     expect(bad.status).toBe(400);
-    expect(bad.data.error).toContain('Prüfziffern');
+    expect(bad.data.error).toContain('check digits are wrong');
     expect((await t.api.put('/api/sepa/settings', { prenotify_days: 0 })).status).toBe(400);
     const ok = await t.api.put('/api/sepa/settings', { creditor_id: 'de98 zzz0 9999 9999 99' });
     expect(ok.data.settings).toMatchObject({ creditor_id: CREDITOR, prenotify_days: 14, prenotify_email: true });
@@ -66,7 +66,7 @@ describe('settings', () => {
     expect(after).toMatchObject({ ready: true, problems: [], creditor: { creditor_id: CREDITOR, iban_masked: 'DE02 •••• 2051' } });
     const st = (await t.api.get('/api/sepa/settings')).data;
     expect(st.creditor.iban).toBe('DE02120300000000202051');
-    expect(st.return_codes.AM04.label).toContain('Deckung');
+    expect(st.return_codes.AM04.label).toContain('funds');
   });
 });
 
@@ -81,7 +81,7 @@ describe('paper mandates', () => {
     const m = await paper(c, { holder: 'Max Papier', iban: 'DE89 3704 0044 0532 0130 00' });
     expect(m).toMatchObject({ status: 'active', scheme: 'CORE', kind: 'RCUR', next_seq: 'FRST', iban: IBAN, source: 'paper' });
     expect(m.reference).toMatch(/^M-\d{4}-000001$/);
-    expect(m.text).toContain('Ich ermächtige');
+    expect(m.text).toContain('I authorize');
     const second = await paper(c);
     expect(second.reference).toMatch(/-000002$/);
     expect((await t.api.post('/api/sepa/mandates', { contact_id: c, holder: 'X', iban: IBAN, signed_at: '2026-01-15', reference: m.reference })).status).toBe(409);
@@ -110,8 +110,8 @@ describe('online mandate page', () => {
     const page = await (await t.api.raw(`/sepa/m/${tok}`)).text();
     expect(page).toContain(m.reference);
     expect(page).toContain(CREDITOR);
-    expect(page).toContain('Ich ermächtige');
-    expect(page).toContain('acht Wochen');
+    expect(page).toContain('I authorize');
+    expect(page).toContain('eight weeks');
     expect(page).not.toContain(other.data.reference);
     const res = await t.api.raw(`/sepa/m/${tok}`);
     expect(res.headers.get('content-security-policy')).toContain("default-src 'none'");
@@ -126,7 +126,7 @@ describe('online mandate page', () => {
     const base = { text_hash: hash, holder: 'Olga Online', iban: IBAN, bic: '', street: 'Weg 1', postal_code: '10115', city: 'Berlin', country: 'DE', signed_place: 'Berlin' };
     const noTick = await t.api.raw(`/sepa/m/${tok}`, form(base));
     expect(noTick.status).toBe(400);
-    expect(await noTick.text()).toContain('Häkchen');
+    expect(await noTick.text()).toContain('checking the box');
     expect((await t.api.raw(`/sepa/m/${tok}`, form({ ...base, agree: '1', text_hash: 'x' }))).status).toBe(400);
     const wrong = await t.api.raw(`/sepa/m/${tok}`, form({ ...base, agree: '1', iban: 'DE00123' }));
     expect(wrong.status).toBe(400);
@@ -134,7 +134,7 @@ describe('online mandate page', () => {
     const ok = await t.api.raw(`/sepa/m/${tok}`, form({ ...base, agree: '1' }));
     expect(ok.status).toBe(303);
     const done = await (await t.api.raw(`/sepa/m/${tok}`)).text();
-    expect(done).toContain('Mandat erteilt');
+    expect(done).toContain('mandate authorized');
     expect(done).toContain('DE89 •••• 3000');
     expect(done).not.toContain(IBAN);
     const full = (await t.api.get(`/api/sepa/mandates/${m.id}`)).data;
@@ -145,11 +145,11 @@ describe('online mandate page', () => {
     expect(full.text_hash).toBe(hash);
     // signing twice changes nothing
     const again = await t.api.raw(`/sepa/m/${tok}`, form({ ...base, agree: '1', holder: 'Jemand anders' }));
-    expect(await again.text()).toContain('Mandat erteilt');
+    expect(await again.text()).toContain('mandate authorized');
     expect((await t.api.get(`/api/sepa/mandates/${m.id}`)).data.holder).toBe('Olga Online');
     const mails = t.app.db.all<{ subject: string }>(`SELECT subject FROM messages WHERE contact_id = ? ORDER BY created_at`, full.contact_id).map((x) => x.subject);
-    expect(mails.some((s) => s.includes('Bitte SEPA-Lastschriftmandat erteilen'))).toBe(true);
-    expect(mails.some((s) => s.includes(`Dein SEPA-Lastschriftmandat ${m.reference}`))).toBe(true);
+    expect(mails.some((s) => s.includes('Please authorize SEPA direct debit'))).toBe(true);
+    expect(mails.some((s) => s.includes(`Your SEPA direct debit mandate ${m.reference}`))).toBe(true);
   });
 
   it('a revoked or expired link does not work', async () => {
@@ -183,7 +183,7 @@ describe('collection runs', () => {
     expect(cands.items.some((x: any) => x.invoice_id === noMandate.id)).toBe(false);
     const early = await t.api.post('/api/sepa/runs/preview', { invoice_ids: [i1.id], collection_date: '2020-01-02' });
     expect(early.data.ok).toBe(false);
-    expect(early.data.errors.join(' ')).toContain('frühestens');
+    expect(early.data.errors.join(' ')).toContain('earliest collection date');
     const p = (await t.api.post('/api/sepa/runs/preview', { invoice_ids: [i1.id, i2.id, noMandate.id], collection_date: cands.earliest })).data;
     expect(p.ok).toBe(false);
     const ok = (await t.api.post('/api/sepa/runs/preview', { invoice_ids: [i1.id, i2.id], collection_date: cands.earliest })).data;
@@ -197,11 +197,11 @@ describe('collection runs', () => {
     expect(run).toMatchObject({ status: 'draft', kind: 'debit', exec_date: date, tx_count: 2, total_cents: 14280, has_xml: false });
     expect(run.items.every((x: any) => x.notify_status === 'sent' && x.status === 'draft')).toBe(true);
     const mail = t.app.db.get<{ subject: string; body: string }>(`SELECT subject, body FROM messages WHERE contact_id = ? AND source = 'SEPA-Vorabankündigung'`, cA)!;
-    expect(mail.subject).toContain('Vorabankündigung');
+    expect(mail.subject).toContain('Pre-notification');
     expect(mail.body).toContain(mA.reference);
     expect(mail.body).toContain(CREDITOR);
     expect(mail.body).toContain('DE89 •••• 3000');
-    expect(mail.body).toContain('142,80');
+    expect(mail.body).toContain('€142.80');
     // still a draft: no file yet, invoices are no candidates any more
     expect((await t.api.get(`/api/sepa/runs/${runId}/xml`)).status).toBe(400);
     expect((await t.api.get('/api/sepa/candidates')).data.items.some((x: any) => x.invoice_id === i1.id)).toBe(false);
@@ -221,8 +221,8 @@ describe('collection runs', () => {
     expect(textAt(root, 'PmtInf/DrctDbtTxInf/DbtrAgt/FinInstnId/BICFI')).toBe('COBADEFFXXX');
     // the invoice's audit trail says "eingereicht"; dunning holds off meanwhile
     const audit = (await t.api.get(`/api/invoices/${i1.id}/audit`)).data;
-    expect(JSON.stringify(audit)).toContain('SEPA-Lastschrift eingereicht');
-    expect(t.app.db.get<{ reason: string }>('SELECT reason FROM dunning_holds WHERE invoice_id = ?', i1.id)?.reason).toBe('SEPA-Lastschrift eingereicht');
+    expect(JSON.stringify(audit)).toContain('SEPA direct debit submitted');
+    expect(t.app.db.get<{ reason: string }>('SELECT reason FROM dunning_holds WHERE invoice_id = ?', i1.id)?.reason).toBe('SEPA direct debit submitted');
     expect((await t.api.post(`/api/sepa/runs/${runId}/submit`, {})).status).toBe(409);
   });
 
@@ -231,7 +231,7 @@ describe('collection runs', () => {
     expect(m).toMatchObject({ next_seq: 'RCUR', first_used_at: (await t.api.get(`/api/sepa/runs/${runId}`)).data.exec_date });
     const i3 = await invoice(cA, 500);
     const c = (await t.api.get('/api/sepa/candidates')).data.items.find((x: any) => x.invoice_id === i3.id);
-    expect(c).toMatchObject({ seq: 'RCUR', seq_label: 'Folgelastschrift' });
+    expect(c).toMatchObject({ seq: 'RCUR', seq_label: 'Recurring collection' });
   });
 
   it('marks a collection paid through the invoice flow and a return reopens the invoice', async () => {
@@ -241,14 +241,14 @@ describe('collection runs', () => {
     expect(paid.status, JSON.stringify(paid.data)).toBe(200);
     let inv = (await t.api.get(`/api/invoices/${i1.id}`)).data;
     expect(inv).toMatchObject({ status: 'paid', open_cents: 0 });
-    expect(inv.payments.some((p: any) => p.method === 'SEPA-Lastschrift' && p.source === 'sepa' && p.amount_cents === 11900)).toBe(true);
+    expect(inv.payments.some((p: any) => p.method === 'SEPA direct debit' && p.source === 'sepa' && p.amount_cents === 11900)).toBe(true);
     const ret = await t.api.post(`/api/sepa/items/${it1.id}/return`, { code: 'AM04', fee_cents: 350, fee_invoice: true, note: 'Bank meldet' });
     expect(ret.status, JSON.stringify(ret.data)).toBe(200);
     inv = (await t.api.get(`/api/invoices/${i1.id}`)).data;
     expect(inv).toMatchObject({ state: 'open', open_cents: 11900, paid_cents: 0 });
     expect(inv.payments.some((p: any) => p.kind === 'reversal' && p.amount_cents === -11900 && p.note.includes('AM04'))).toBe(true);
     const item = ret.data.items.find((x: any) => x.id === it1.id);
-    expect(item).toMatchObject({ status: 'returned', return_code: 'AM04', return_label: 'Keine ausreichende Deckung', fee_cents: 350 });
+    expect(item).toMatchObject({ status: 'returned', return_code: 'AM04', return_label: 'Insufficient funds', fee_cents: 350 });
     const fee = (await t.api.get(`/api/invoices/${ret.data.fee_invoice_id}`)).data;
     expect(fee).toMatchObject({ status: 'draft', total_cents: 350, contact_id: cA, tax_mode: 'tax_free' });
     expect(t.app.db.get('SELECT 1 AS x FROM dunning_holds WHERE invoice_id = ?', i1.id)).toBeUndefined();
@@ -263,7 +263,7 @@ describe('collection runs', () => {
     const run = (await t.api.get(`/api/sepa/runs/${runId}`)).data;
     const it2 = run.items.find((x: any) => x.invoice_id === i2.id);
     expect(it2.status).toBe('submitted');
-    await t.api.post(`/api/invoices/${i2.id}/payments`, { method: 'Überweisung' });
+    await t.api.post(`/api/invoices/${i2.id}/payments`, { method: 'Transfer' });
     await t.app.events.flush();
     const after = (await t.api.get(`/api/sepa/runs/${runId}`)).data;
     expect(after.items.find((x: any) => x.id === it2.id).status).toBe('paid');
@@ -300,7 +300,7 @@ describe('collection runs', () => {
     expect(back.data.status).toBe('cancelled');
     const mm = (await t.api.get(`/api/sepa/mandates/${m.id}`)).data;
     expect(mm).toMatchObject({ next_seq: 'FRST', first_used_at: null });
-    expect(JSON.stringify((await t.api.get(`/api/invoices/${inv.id}/audit`)).data)).toContain('zurückgezogen');
+    expect(JSON.stringify((await t.api.get(`/api/invoices/${inv.id}/audit`)).data)).toContain('withdrawn');
     expect((await t.api.get('/api/sepa/candidates')).data.items.some((x: any) => x.invoice_id === inv.id)).toBe(true);
   });
 
@@ -311,7 +311,7 @@ describe('collection runs', () => {
     const b = await invoice(c, 1000);
     const cands = (await t.api.get('/api/sepa/candidates')).data.items.filter((x: any) => x.contact_id === c);
     expect(cands.find((x: any) => x.invoice_id === a.id)).toMatchObject({ ok: true, seq: 'OOFF' });
-    expect(cands.find((x: any) => x.invoice_id === b.id).problems.join()).toContain('Einmal-Mandat');
+    expect(cands.find((x: any) => x.invoice_id === b.id).problems.join()).toContain('One-off mandate');
     await submittedRun([a.id]);
     expect((await t.api.get(`/api/sepa/mandates/${m.id}`)).data.status).toBe('used');
   });
@@ -351,7 +351,7 @@ describe('transfers (pain.001.001.09)', () => {
     expect(allAt(root, 'PmtInf/CdtTrfTxInf').map((x) => textAt(x, 'PmtId/EndToEndId'))).toEqual(['ER-4711', 'Provision-Oktober']);
     expect((await t.api.get('/api/sepa/payables')).data.items.some((x: any) => x.receipt_id === 'rcpt1')).toBe(false);
     const runs = (await t.api.get('/api/sepa/runs?kind=transfer')).data;
-    expect(runs[0]).toMatchObject({ id: r.data.id, kind_label: 'Überweisung' });
+    expect(runs[0]).toMatchObject({ id: r.data.id, kind_label: 'Transfer' });
     expect(runs[0].xml).toBeUndefined();
   });
 });

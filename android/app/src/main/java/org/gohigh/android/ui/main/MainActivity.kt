@@ -221,7 +221,7 @@ class MainActivity : ComponentActivity() {
 
     private fun onPairResult(r: Pairing.Result) {
         if (r != Pairing.Result.PAIRED) return
-        android.widget.Toast.makeText(this, "Verbunden – Widgets werden gefüllt", android.widget.Toast.LENGTH_SHORT).show()
+        android.widget.Toast.makeText(this, "Connected. Loading widgets.", android.widget.Toast.LENGTH_SHORT).show()
         if (Build.VERSION.SDK_INT >= 33 && ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
             notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
         }
@@ -239,7 +239,7 @@ class MainActivity : ComponentActivity() {
                 reportBug()
             }
             MenuAction.SHARE -> startActivity(
-                Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, web.url), "Link teilen"),
+                Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, web.url), "Share link"),
             )
             is MenuAction.Quick -> startActivity(
                 org.gohigh.android.widget.Launch.quick(this, action.action, g.settings.defaultLocation, "menu"),
@@ -343,7 +343,7 @@ class MainActivity : ComponentActivity() {
         }
 
         override fun onReceivedError(view: WebView, request: WebResourceRequest, error: WebResourceError) {
-            val text = error.description?.toString() ?: "Seite nicht erreichbar"
+            val text = error.description?.toString() ?: "Page unreachable"
             if (request.isForMainFrame) {
                 ui.loadError = text
                 monitor.mainFrameError(text, request.url.toString())

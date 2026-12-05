@@ -119,7 +119,7 @@ describe('normalisation, hashing and payload (pure)', () => {
   it('reads conversion actions and splits a partial-failure answer per row', () => {
     expect(actionName('customers/123-456-7890/conversionActions/55', '')).toBe('customers/1234567890/conversionActions/55');
     expect(actionName('987654', '1234567890')).toBe('customers/1234567890/conversionActions/987654');
-    expect(() => actionName('987654', '')).toThrow(/Conversion-Aktion/);
+    expect(() => actionName('987654', '')).toThrow(/Conversion action/i);
     expect(() => cleanConfig({ events: { deal_won: { enabled: true } } })).toThrow(/Conversion-Aktion fehlt/);
     const resp = {
       partialFailureError: {

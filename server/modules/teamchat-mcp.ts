@@ -18,7 +18,7 @@ async function channelOf(call: Caller, location: string, wanted: unknown): Promi
   const list: any[] = r.channels ?? [];
   const q = String(wanted ?? '').trim().toLowerCase().replace(/^#/, '');
   const c = list.find((x) => x.id === wanted) ?? list.find((x) => String(x.name).toLowerCase() === q);
-  if (!c) throw new Error(`Kanal „${wanted}“ nicht gefunden${list.length ? ` – verfügbar: ${list.map((x) => `#${x.name}`).join(', ')}` : ' – in diesem Sub-Account gibt es noch keinen öffentlichen Kanal (bitte einmal den Team-Chat öffnen)'}`);
+  if (!c) throw new Error(`Channel “${wanted}” not found${list.length ? ` – verfügbar: ${list.map((x) => `#${x.name}`).join(', ')}` : ' – in diesem Sub-Account gibt es noch keinen öffentlichen Kanal (bitte einmal den Team-Chat öffnen)'}`);
   return { id: c.id, name: c.label ?? `#${c.name}` };
 }
 

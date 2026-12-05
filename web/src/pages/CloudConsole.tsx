@@ -15,47 +15,47 @@ import { SortableGrid } from '../sortable/Sortable';
  */
 
 const EVENTS: Record<string, string> = {
-  provisioned: 'Konto angelegt',
-  trial_started: 'Testphase gestartet',
-  trial_converted: 'Testphase → Abo',
-  trial_expired: 'Testphase abgelaufen',
-  trial_extended: 'Testphase verlängert',
-  subscribed: 'Abo abgeschlossen',
-  checkout_started: 'Bezahlseite geöffnet',
-  payment_failed: 'Zahlung fehlgeschlagen',
-  payment_recovered: 'Zahlung nachgeholt',
-  reactivated: 'Wieder freigeschaltet',
-  read_only: 'Schreibgeschützt',
-  canceled: 'Abo beendet',
-  cancel_scheduled: 'Gekündigt',
-  cancel_undone: 'Kündigung zurückgenommen',
-  plan_changed: 'Tarif geändert',
-  comped: 'Tarif geschenkt',
-  comp_ended: 'Geschenk ausgelaufen',
-  deletion_scheduled: 'Löschung geplant',
-  deletion_undone: 'Löschung zurückgenommen',
-  deleted: 'Gelöscht',
-  export: 'Daten exportiert',
-  support_consent: 'Support-Freigabe',
-  support_open: 'Support hat geöffnet',
-  member_invited: 'Nutzer eingeladen',
-  member_removed: 'Nutzer entfernt',
-  client_created: 'Kunden-Account angelegt',
-  client_deleted: 'Kunden-Account gelöscht',
-  branding_changed: 'White-Label geändert',
-  domain_changed: 'Domain geändert',
-  legal_accepted: 'Bedingungen bestätigt',
-  mail_failed: 'E-Mail fehlgeschlagen',
-  provision_failed: 'Einrichtung fehlgeschlagen',
-  signup_blocked: 'Anmeldung blockiert',
-  b2b_confirmed: 'Unternehmer bestätigt',
-  abuse_reported: 'Missbrauch gemeldet',
-  abuse_sending_paused: 'Versand pausiert',
-  abuse_sending_resumed: 'Versand wieder frei',
-  abuse_sites_offline: 'Websites offline',
-  abuse_sites_online: 'Websites wieder online',
-  abuse_suspended: 'Konto gesperrt',
-  abuse_unsuspended: 'Sperre aufgehoben',
+  provisioned: 'Account created',
+  trial_started: 'Trial started',
+  trial_converted: 'Trial → subscription',
+  trial_expired: 'Trial expired',
+  trial_extended: 'Trial extended',
+  subscribed: 'Subscription started',
+  checkout_started: 'Checkout opened',
+  payment_failed: "Payment failed",
+  payment_recovered: 'Payment recovered',
+  reactivated: "Access restored",
+  read_only: 'Read-only',
+  canceled: "Subscription ended",
+  cancel_scheduled: 'Cancellation scheduled',
+  cancel_undone: 'Cancellation reversed',
+  plan_changed: 'Plan changed',
+  comped: 'Plan comped',
+  comp_ended: 'Comp ended',
+  deletion_scheduled: 'Deletion scheduled',
+  deletion_undone: 'Deletion canceled',
+  deleted: "Deleted",
+  export: 'Data exported',
+  support_consent: 'Support access consent',
+  support_open: 'Support access used',
+  member_invited: 'User invited',
+  member_removed: 'User removed',
+  client_created: 'Customer account created',
+  client_deleted: 'Customer account deleted',
+  branding_changed: 'White label changed',
+  domain_changed: 'Domain changed',
+  legal_accepted: 'Terms accepted',
+  mail_failed: 'Email failed',
+  provision_failed: 'Provisioning failed',
+  signup_blocked: 'Sign-up blocked',
+  b2b_confirmed: 'Business customer confirmed',
+  abuse_reported: 'Abuse reported',
+  abuse_sending_paused: "Sending paused",
+  abuse_sending_resumed: 'Sending resumed',
+  abuse_sites_offline: "Sites offline",
+  abuse_sites_online: "Put sites back online",
+  abuse_suspended: "Account blocked",
+  abuse_unsuspended: 'Account unblocked',
 };
 const PLANS: [string, string][] = [
   ['solo', 'Cloud Solo'],
@@ -63,14 +63,14 @@ const PLANS: [string, string][] = [
   ['agency', 'Cloud Agentur'],
 ];
 const PHASES: [string, string][] = [
-  ['', 'Alle Status'],
-  ['trial', 'Testphase'],
-  ['active', 'Aktiv'],
-  ['comped', 'Geschenkt'],
-  ['past_due', 'Zahlung offen'],
-  ['read_only', 'Schreibgeschützt'],
-  ['canceled', 'Gekündigt'],
-  ['deletion_scheduled', 'Löschung geplant'],
+  ['', "All statuses"],
+  ['trial', 'Trial'],
+  ['active', "Active"],
+  ['comped', 'Comped'],
+  ['past_due', 'Payment overdue'],
+  ['read_only', 'Read-only'],
+  ['canceled', 'Canceled'],
+  ['deletion_scheduled', 'Deletion scheduled'],
 ];
 
 const pct = (n: number | null | undefined) => (n === null || n === undefined ? '–' : `${String(n).replace('.', ',')} %`);
@@ -81,29 +81,29 @@ function Overview({ go }: { go: (t: string) => void }) {
   if (!x) return <Spinner />;
   const h = x.health;
   const checks: [boolean, string, string?][] = [
-    [h.stripe_connected, 'Stripe ist verbunden', 'Schlüssel unter Agentur → SaaS → Einstellungen'],
-    [h.webhook_set, 'Webhook-Secret ist hinterlegt', 'ohne Webhook entstehen keine Konten nach der Zahlung'],
-    [h.signup_open, 'Anmeldung ist offen', 'Einstellungen → Anmeldung'],
-    [h.mail_ready, 'System-Mails werden wirklich verschickt (Absender mit SMTP oder Mail-Dienst, nicht „nur speichern“)', 'Einstellungen → Domain & Mail'],
-    [!h.legal_open, 'Rechtstexte sind vollständig ausgefüllt', `${h.legal_open} Dokument(e) mit offenen Platzhaltern`],
-    [!!h.cloud_domain, 'Cloud-Domain für <name>.domain gesetzt', 'optional – sonst pfadbasiert'],
-    [!h.saas_signup_open, 'Die SaaS-Anmeldeseite (/signup) ist aus', 'im Cloud-Modus laufen Anmeldungen über /start'],
-    [!!h.sites_domain, 'Eigene Domain für Kunden-Websites gesetzt (PGHL_CLOUD_SITES_DOMAIN)', 'sonst sind Kunden-Websites nur über ihre eigene, bestätigte Domain erreichbar – nie unter der Login-Adresse'],
-    [!!h.offsite_backup, 'Off-site-Backup ist eingerichtet', 'PGHL_BACKUP_S3_* und PGHL_BACKUP_KEY – Status unter Agentur → System'],
+    [h.stripe_connected, 'Stripe is connected', 'Key is under Agency → SaaS → Settings'],
+    [h.webhook_set, 'Webhook secret is configured', 'Without a webhook, paid sign-ups will not create accounts'],
+    [h.signup_open, 'Sign-up is open', 'Settings → Sign-up'],
+    [h.mail_ready, 'System emails are being sent (configure an SMTP or email service sender, not “save only”)', 'Settings → Domain & email'],
+    [!h.legal_open, 'Legal documents are complete', `${h.legal_open} document(s) have unresolved placeholders`],
+    [!!h.cloud_domain, 'Cloud domain for <name>.domain is configured', 'Optional – otherwise paths are used'],
+    [!h.saas_signup_open, 'The SaaS sign-up page (/signup) is disabled', 'In Cloud mode, sign-ups use /start'],
+    [!!h.sites_domain, 'Customer website domain is configured (PGHL_CLOUD_SITES_DOMAIN)', 'Otherwise, customer websites are available only on their own verified domain, never on the login domain'],
+    [!!h.offsite_backup, 'Off-site backup is configured', 'PGHL_BACKUP_S3_* and PGHL_BACKUP_KEY – status under Agency → System'],
   ];
   return (
     <>
       <SortableGrid id="cloud-stats" className="stats" data-tour="cloud-stats">
         <Stat label="MRR" value={money(x.mrr_cents, x.currency)} sub={`ARR ${money(x.arr_cents, x.currency)}`} />
-        <Stat label="Zahlende Kunden" value={x.paying} sub={`${x.total} Konten gesamt, ${x.new_30d} neu in 30 Tagen`} />
-        <Stat label="Testphasen" value={x.counts.trial} sub="noch ohne Umsatz" />
-        <Stat label="Testphase → Abo" value={pct(x.trial.conversion_percent)} sub={`${x.trial.converted_90d} umgestiegen, ${x.trial.expired_90d} abgelaufen (90 Tage)`} />
-        <Stat label="Churn (30 Tage)" value={pct(x.churn.rate_percent)} sub={`${x.churn.lost_30d} beendet`} />
-        <Stat label="Zahlung offen" value={x.counts.past_due + x.counts.read_only} sub={`${x.counts.read_only} davon schreibgeschützt`} />
+        <Stat label="Paying customers" value={x.paying} sub={`${x.total} accounts total, ${x.new_30d} new in 30 days`} />
+        <Stat label="Trials" value={x.counts.trial} sub="not yet generating revenue" />
+        <Stat label="Trial → subscription" value={pct(x.trial.conversion_percent)} sub={`${x.trial.converted_90d} converted, ${x.trial.expired_90d} expired (90 days)`} />
+        <Stat label="Churn (30 days)" value={pct(x.churn.rate_percent)} sub={`${x.churn.lost_30d} ended`} />
+        <Stat label="Payment overdue" value={x.counts.past_due + x.counts.read_only} sub={`${x.counts.read_only} read-only`} />
       </SortableGrid>
       <SortableGrid id="cloud.cards" className="grid2 saas-grid">
         <div className="card" data-tour="cloud-health">
-          <h3 style={{ marginTop: 0 }}>Einrichtung</h3>
+          <h3 style={{ marginTop: 0 }}>Setup</h3>
           <ul className="cloud-checks">
             {checks.map(([ok, label, hint]) => (
               <li key={label} className={ok ? 'ok' : 'todo'}>
@@ -116,17 +116,17 @@ function Overview({ go }: { go: (t: string) => void }) {
             ))}
           </ul>
           <button className="btn secondary small" onClick={() => go('settings')}>
-            Zu den Einstellungen
+            Open settings
           </button>
         </div>
         <div className="card">
-          <h3 style={{ marginTop: 0 }}>Kunden je Tarif</h3>
+          <h3 style={{ marginTop: 0 }}>Customers by plan</h3>
           <div className="table-wrap">
 <table className="t">
             <thead>
               <tr>
-                <th>Tarif</th>
-                <th>Konten</th>
+                <th>Plan</th>
+                <th>Accounts</th>
                 <th>MRR</th>
               </tr>
             </thead>
@@ -136,7 +136,7 @@ function Overview({ go }: { go: (t: string) => void }) {
                   <td>{p.name}</td>
                   <td>
                     {p.count}
-                    {p.trialing ? <span className="muted small"> ({p.trialing} Test)</span> : null}
+                    {p.trialing ? <span className="muted small"> ({p.trialing} trial)</span> : null}
                   </td>
                   <td>{money(p.mrr_cents, x.currency)}</td>
                 </tr>
@@ -146,16 +146,16 @@ function Overview({ go }: { go: (t: string) => void }) {
 </div>
           {x.failed_signups > 0 && (
             <p className="notice-warn" style={{ marginTop: 12 }}>
-              {x.failed_signups} Anmeldung(en) mit Zahlung konnten nicht eingerichtet werden.{' '}
+              {x.failed_signups} paid sign-up(s) could not be provisioned.{' '}
               <a href="#" onClick={(e) => (e.preventDefault(), go('signups'))}>
-                Ansehen
+                View
               </a>
             </p>
           )}
         </div>
       </SortableGrid>
       <div className="card">
-        <h3 style={{ marginTop: 0 }}>Letzte Ereignisse</h3>
+        <h3 style={{ marginTop: 0 }}>Recent events</h3>
         {x.events.length ? (
           <div className="table-wrap">
 <table className="t">
@@ -163,7 +163,7 @@ function Overview({ go }: { go: (t: string) => void }) {
               {x.events.map((e: any) => (
                 <tr key={e.id}>
                   <td className="nowrap muted">{dt(e.at)}</td>
-                  <td>{e.tenant_name || <span className="muted">gelöschtes Konto</span>}</td>
+                  <td>{e.tenant_name || <span className="muted">Deleted account</span>}</td>
                   <td>{EVENTS[e.type] ?? e.type}</td>
                   <td className="muted small">{e.detail}</td>
                 </tr>
@@ -172,7 +172,7 @@ function Overview({ go }: { go: (t: string) => void }) {
           </table>
 </div>
         ) : (
-          <Empty>Noch nichts passiert.</Empty>
+          <Empty>Nothing has happened yet.</Empty>
         )}
       </div>
     </>
@@ -195,7 +195,7 @@ function TenantModal({ id, onClose, onChange }: { id: string; onClose: () => voi
     }
   };
   return (
-    <Modal title={x ? x.name : 'Kunde'} wide onClose={onClose}>
+    <Modal title={x ? x.name : "Customer"} wide onClose={onClose}>
       {!x ? (
         <Spinner />
       ) : (
@@ -203,20 +203,20 @@ function TenantModal({ id, onClose, onChange }: { id: string; onClose: () => voi
           <div className="row">
             <div className="grow">
               <p>
-                <Badge tone={PHASE_TONE[x.phase] ?? 'gray'}>{x.phase_label}</Badge> {x.plan.name} · {x.plan.interval === 'year' ? 'jährlich' : 'monatlich'} · {x.billing === 'stripe' ? 'Stripe' : 'ohne Stripe'}
+                <Badge tone={PHASE_TONE[x.phase] ?? 'gray'}>{x.phase_label}</Badge> {x.plan.name} · {x.plan.interval === 'year' ? 'yearly' : 'monthly'} · {x.billing === 'stripe' ? 'Stripe' : 'no Stripe'}
               </p>
               <p className="muted small">
-                {x.email} · angelegt {d(x.created_at)}
-                {x.trial_end && ` · Testphase bis ${d(x.trial_end)}`}
-                {x.current_period_end && ` · Laufzeit bis ${d(x.current_period_end)}`}
-                {x.deletion && ` · Löschung ${d(x.deletion.at)}`}
+                {x.email} · created {d(x.created_at)}
+                {x.trial_end && ` · trial through ${d(x.trial_end)}`}
+                {x.current_period_end && ` · subscription through ${d(x.current_period_end)}`}
+                {x.deletion && ` · deletion ${d(x.deletion.at)}`}
               </p>
               <p className="muted small">
-                {x.users} Nutzer{x.entitlements.client_accounts ? `, ${x.clients} Kunden-Accounts` : ''} · E-Mails {x.meters.emails.used.toLocaleString('de-DE')} · Support-Zugriff {x.support.active ? `bis ${d(x.support.until)}` : 'nicht freigegeben'}
+                {x.users} users{x.entitlements.client_accounts ? `, ${x.clients} customer accounts` : ''} · Emails {x.meters.emails.used.toLocaleString('en-US')} · Support access {x.support.active ? `through ${d(x.support.until)}` : 'not granted'}
               </p>
               {x.cancel_reason && (
                 <p className="muted small">
-                  Kündigungsgrund: {REASONS.find(([k]) => k === x.cancel_reason)?.[1] ?? x.cancel_reason}
+                  Cancellation reason: {REASONS.find(([k]) => k === x.cancel_reason)?.[1] ?? x.cancel_reason}
                   {x.cancel_comment ? ` – „${x.cancel_comment}“` : ''}
                 </p>
               )}
@@ -226,7 +226,7 @@ function TenantModal({ id, onClose, onChange }: { id: string; onClose: () => voi
             <button
               className="btn"
               disabled={!x.support.active}
-              title={x.support.active ? 'Konto im Support öffnen' : 'Der Kunde hat den Support-Zugriff nicht freigegeben'}
+              title={x.support.active ? 'Open account for support' : 'The customer has not granted support access'}
               onClick={async () => {
                 const r = await act(() => api.post<{ location_id: string }>(`/api/cloud/console/tenants/${id}/open`, { reason: 'Support' }));
                 if (r?.location_id) {
@@ -235,44 +235,44 @@ function TenantModal({ id, onClose, onChange }: { id: string; onClose: () => voi
                 }
               }}
             >
-              <Icon name="eye" /> Konto öffnen
+              <Icon name="eye" /> Open account
             </button>
           </div>
           <div className="grid2">
-            <Field label="Testphase verlängern (Tage)">
+            <Field label="Extend trial (days)">
               <div className="row" style={{ flexWrap: 'nowrap' }}>
                 <Input value={days} onChange={setDays} />
-                <button className="btn secondary" onClick={() => run(() => api.post(`/api/cloud/console/tenants/${id}/extend-trial`, { days: Number(days) }), 'Testphase verlängert')}>
-                  Verlängern
+                <button className="btn secondary" onClick={() => run(() => api.post(`/api/cloud/console/tenants/${id}/extend-trial`, { days: Number(days) }), 'Trial extended')}>
+                  Extend
                 </button>
               </div>
             </Field>
-            <Field label="Tarif ändern">
+            <Field label="Change plan">
               <div className="row" style={{ flexWrap: 'nowrap' }}>
                 <Select value={plan} onChange={setPlan} options={PLANS} />
-                <button className="btn secondary" onClick={() => run(() => api.post(`/api/cloud/console/tenants/${id}/plan`, { plan }), 'Tarif geändert')}>
-                  Ändern
+                <button className="btn secondary" onClick={() => run(() => api.post(`/api/cloud/console/tenants/${id}/plan`, { plan }), 'Plan changed')}>
+                  Change
                 </button>
               </div>
             </Field>
-            <Field label="Tarif schenken (Monate, leer = unbefristet)">
+            <Field label="Comp plan (months, leave blank for unlimited)">
               <div className="row" style={{ flexWrap: 'nowrap' }}>
-                <Input value={months} onChange={setMonths} placeholder="z. B. 3" />
-                <button className="btn secondary" onClick={() => run(() => api.post(`/api/cloud/console/tenants/${id}/comp`, { plan, ...(months ? { months: Number(months) } : {}) }), 'Tarif geschenkt')}>
-                  Schenken
+                <Input value={months} onChange={setMonths} placeholder="e.g. 3" />
+                <button className="btn secondary" onClick={() => run(() => api.post(`/api/cloud/console/tenants/${id}/comp`, { plan, ...(months ? { months: Number(months) } : {}) }), 'Plan comped')}>
+                  Comp plan
                 </button>
               </div>
             </Field>
-            <Field label="Notiz (nur für dich)">
+            <Field label="Note (only visible to you)">
               <div className="row" style={{ flexWrap: 'nowrap' }}>
                 <Input value={notes ?? x.notes} onChange={setNotes} />
-                <button className="btn secondary" disabled={notes === null} onClick={() => run(() => api.patch(`/api/cloud/console/tenants/${id}`, { notes }), 'Gespeichert')}>
-                  Speichern
+                <button className="btn secondary" disabled={notes === null} onClick={() => run(() => api.patch(`/api/cloud/console/tenants/${id}`, { notes }), "Saved")}>
+                  Save
                 </button>
               </div>
             </Field>
           </div>
-          <h4>Verlauf</h4>
+          <h4>History</h4>
           <div className="cloud-events">
             <div className="table-wrap">
 <table className="t">
@@ -289,22 +289,22 @@ function TenantModal({ id, onClose, onChange }: { id: string; onClose: () => voi
 </div>
           </div>
           <details style={{ marginTop: 14 }}>
-            <summary>Konto löschen …</summary>
-            <p className="muted small">Löscht alle Daten und Logins sofort und endgültig (der Kunde wird per E-Mail informiert, das Stripe-Abo beendet).</p>
-            <Field label={`Zur Bestätigung „${x.name}“ eintippen`}>
+            <summary>Delete account…</summary>
+            <p className="muted small">Permanently deletes all data and sign-ins immediately. The customer will be notified by email, and the Stripe subscription will be canceled.</p>
+            <Field label={`Type “${x.name}” to confirm`}>
               <div className="row" style={{ flexWrap: 'nowrap' }}>
                 <Input value={confirm} onChange={setConfirm} />
                 <button
                   className="btn danger"
                   disabled={confirm !== x.name}
                   onClick={async () => {
-                    if (await act(() => api.post(`/api/cloud/console/tenants/${id}/delete`, { confirm }), 'Gelöscht')) {
+                    if (await act(() => api.post(`/api/cloud/console/tenants/${id}/delete`, { confirm }), "Deleted")) {
                       onChange();
                       onClose();
                     }
                   }}
                 >
-                  Löschen
+                  Delete
                 </button>
               </div>
             </Field>
@@ -326,8 +326,8 @@ function Customers() {
     <div className="card" data-tour="cloud-customers">
       <div className="row" style={{ alignItems: 'flex-end' }}>
         <div className="grow">
-          <Field label="Suchen">
-            <Input value={q} onChange={setQ} placeholder="Firma, E-Mail …" />
+          <Field label="Search">
+            <Input value={q} onChange={setQ} placeholder="Company, email…" />
           </Field>
         </div>
         <div>
@@ -336,8 +336,8 @@ function Customers() {
           </Field>
         </div>
         <div>
-          <Field label="Tarif">
-            <Select value={plan} onChange={setPlan} options={[['', 'Alle Tarife'], ...PLANS]} />
+          <Field label="Plan">
+            <Select value={plan} onChange={setPlan} options={[['', 'All plans'], ...PLANS]} />
           </Field>
         </div>
         <a className="btn secondary" style={{ marginBottom: 12 }} href="/api/cloud/console/tenants.csv" download>
@@ -351,12 +351,12 @@ function Customers() {
 <table className="t">
           <thead>
             <tr>
-              <th>Firma</th>
-              <th>Tarif</th>
+              <th>Company</th>
+              <th>Plan</th>
               <th>Status</th>
               <th>MRR</th>
-              <th>Testphase / Laufzeit</th>
-              <th>Angelegt</th>
+              <th>Trial / subscription</th>
+              <th>Created</th>
             </tr>
           </thead>
           <tbody>
@@ -368,10 +368,10 @@ function Customers() {
                 </td>
                 <td>
                   {r.plan_name}
-                  <div className="muted small">{r.interval === 'year' ? 'jährlich' : 'monatlich'}</div>
+                  <div className="muted small">{r.interval === 'year' ? 'yearly' : 'monthly'}</div>
                 </td>
                 <td>
-                  <Badge tone={PHASE_TONE[r.phase] ?? 'gray'}>{r.phase_label}</Badge> {r.cancel_at_period_end && <Badge tone="yellow">gekündigt</Badge>} {r.support && <Badge tone="purple">Support frei</Badge>}
+                  <Badge tone={PHASE_TONE[r.phase] ?? 'gray'}>{r.phase_label}</Badge> {r.cancel_at_period_end && <Badge tone="yellow">Canceled</Badge>} {r.support && <Badge tone="purple">Support enabled</Badge>}
                 </td>
                 <td className="nowrap">{r.mrr_cents ? money(r.mrr_cents) : '–'}</td>
                 <td className="nowrap">{d(r.status === 'trialing' ? r.trial_end : r.current_period_end)}</td>
@@ -382,7 +382,7 @@ function Customers() {
         </table>
 </div>
       ) : (
-        <Empty>Keine Kunden gefunden.</Empty>
+        <Empty>No customers found.</Empty>
       )}
       {open && <TenantModal id={open} onClose={() => setOpen(null)} onChange={() => void list.reload()} />}
     </div>
@@ -396,7 +396,7 @@ function Legal() {
   return (
     <div data-tour="cloud-legal">
       <div className="notice-warn">
-        Die Texte sind Vorlagen mit Platzhaltern und <strong>keine Rechtsberatung</strong>. Lass sie prüfen und trage deine Angaben unter Einstellungen → Anbieter ein. Jede Änderung ist eine neue Version; Kunden sehen sie als „bitte bestätigen“. Platzhalter: <code>{'{{operator.name}}'}</code>, <code>{'{{operator.address}}'}</code>, <code>{'{{customer.company}}'}</code>, <code>{'{{service}}'}</code>, <code>{'{{date}}'}</code>, <code>{'{{trial_days}}'}</code> …
+        These texts are templates with placeholders and <strong>are not legal advice</strong>. Have them reviewed and enter your details under Settings → Provider. Each change creates a new version; customers will be asked to accept it. Placeholders: <code>{'{{operator.name}}'}</code>, <code>{'{{operator.address}}'}</code>, <code>{'{{customer.company}}'}</code>, <code>{'{{service}}'}</code>, <code>{'{{date}}'}</code>, <code>{'{{trial_days}}'}</code>…
       </div>
       {l.data.docs.map((x) => {
         const body = edit[x.doc] ?? x.body;
@@ -404,28 +404,28 @@ function Legal() {
           <div className="card" key={x.doc}>
             <div className="saas-subtabs">
               <h3 style={{ marginTop: 0 }}>
-                {x.title} <Badge>Version {x.version}</Badge> {x.open_placeholders.length > 0 && <Badge tone="yellow">{x.open_placeholders.length} Platzhalter offen</Badge>}
+                {x.title} <Badge>Version {x.version}</Badge> {x.open_placeholders.length > 0 && <Badge tone="yellow">{x.open_placeholders.length} unresolved placeholders</Badge>}
               </h3>
               <a href={`/cloud/legal/${x.doc}`} target="_blank" rel="noopener noreferrer">
-                Seite ansehen
+                View page
               </a>
             </div>
-            {x.open_placeholders.length > 0 && <p className="muted small">Offen: {x.open_placeholders.map((p) => `{{${p}}}`).join(', ')}</p>}
+            {x.open_placeholders.length > 0 && <p className="muted small">Open: {x.open_placeholders.map((p) => `{{${p}}}`).join(', ')}</p>}
             <Textarea value={body} onChange={(v) => setEdit({ ...edit, [x.doc]: v })} rows={12} className="mono" />
             <div className="actions" style={{ marginTop: 10 }}>
               <button
                 className="btn"
                 disabled={edit[x.doc] === undefined || edit[x.doc] === x.body}
                 onClick={async () => {
-                  if (await act(() => api.put(`/api/cloud/console/legal/${x.doc}`, { body: edit[x.doc] }), 'Neue Version veröffentlicht')) {
+                if (await act(() => api.put(`/api/cloud/console/legal/${x.doc}`, { body: edit[x.doc] }), 'New version published')) {
                     setEdit({ ...edit, [x.doc]: undefined as any });
                     void l.reload();
                   }
                 }}
               >
-                Als neue Version veröffentlichen
+                Publish as new version
               </button>
-              <span className="muted small">{x.accepted} Kunden haben diese Version bestätigt</span>
+              <span className="muted small">{x.accepted} customers accepted this version</span>
             </div>
           </div>
         );
@@ -439,15 +439,15 @@ function Signups() {
   if (!s.data) return <Spinner />;
   return (
     <div className="card">
-      <p className="muted small" style={{ marginTop: 0 }}>Offene Anmeldungen löscht das System nach 7 Tage, fehlgeschlagene nach 30 Tagen (Datenschutz).</p>
+      <p className="muted small" style={{ marginTop: 0 }}>The system deletes pending sign-ups after 7 days and failed sign-ups after 30 days (privacy).</p>
       {s.data.length ? (
         <div className="table-wrap">
 <table className="t">
           <thead>
             <tr>
-              <th>Wann</th>
-              <th>Firma</th>
-              <th>Tarif</th>
+              <th>When</th>
+              <th>Company</th>
+              <th>Plan</th>
               <th>Status</th>
               <th />
             </tr>
@@ -467,8 +467,8 @@ function Signups() {
                 </td>
                 <td>
                   {r.status === 'failed' && (
-                    <button className="btn small secondary" onClick={async () => (await act(() => api.post(`/api/cloud/console/signups/${r.id}/retry`, {}), 'Erneut versucht')) && s.reload()}>
-                      Erneut einrichten
+                    <button className="btn small secondary" onClick={async () => (await act(() => api.post(`/api/cloud/console/signups/${r.id}/retry`, {}), 'Retry attempted')) && s.reload()}>
+                      Retry provisioning
                     </button>
                   )}
                 </td>
@@ -478,7 +478,7 @@ function Signups() {
         </table>
 </div>
       ) : (
-        <Empty>Keine Anmeldungen.</Empty>
+        <Empty>No sign-ups.</Empty>
       )}
     </div>
   );
@@ -492,23 +492,23 @@ export function CloudConsole() {
       <div className="saas-subtabs">
         <Tabs
           tabs={[
-            ['overview', 'Übersicht'],
-            ['customers', 'Kunden'],
-            ['settings', 'Einstellungen'],
-            ['legal', 'Rechtliches'],
-            ['signups', 'Anmeldungen'],
-            ['abuse', 'Missbrauch'],
-            ['waitlist', 'Warteliste'],
+            ['overview', "Overview"],
+            ['customers', "Customers"],
+            ['settings', "Settings"],
+            ['legal', 'Legal'],
+            ['signups', 'Sign-ups'],
+            ['abuse', 'Abuse'],
+            ['waitlist', 'Waitlist'],
           ]}
           value={tab}
           onChange={setTab}
         />
         <div className="actions">
           <a className="btn small secondary" href="/cloud" target="_blank" rel="noopener noreferrer">
-            Preisseite
+            Pricing page
           </a>
           <a className="btn small secondary" href="/start" target="_blank" rel="noopener noreferrer">
-            Anmeldeseite
+            Sign-up page
           </a>
         </div>
       </div>

@@ -18,11 +18,11 @@ import { PURPOSES } from './ai-assistant.js';
 /**
  * HyperLevel Agent (core): model connections per agency with per-sub-account override, the chat with
  * streaming (SSE), confirmations, conversation history per user, uploads, the agent's notes, usage
- * against the KI-Assistent's monthly limit, and `app.services.agent` – the one entry point the other
+ * against the AI assistant's monthly limit, and `app.services.agent` – the one entry point the other
  * agent modules use (custom agents, automations, MCP, mobile, GPT actions, bridge).
  *
  * Every tool call runs in-process as the calling user (routes, guards, member areas, SaaS plan,
- * audit log as "KI-Agent (im Auftrag von …)", via "agent"); see services/agent-runtime.ts and
+ * audit log as "AI agent (on behalf of …)", via "agent"); see services/agent-runtime.ts and
  * services/agent-safety.ts for the loop and the rules. Test hook: `app.services.agentFetch`.
  */
 
@@ -84,7 +84,7 @@ export const DEFAULT_AGENT: Omit<AgentConfig, 'mode'> = {
   id: null,
   name: 'HyperLevel Agent',
   emoji: '✨',
-  description: 'Allround-Assistent für das ganze CRM: findet, fasst zusammen, legt an und erledigt Aufgaben im Auftrag des Nutzers.',
+  description: 'General assistant for the entire CRM: finds information, summarizes it, and creates or completes tasks for the user.',
   instructions: '',
   confirmSensitive: true,
   tools: null,
@@ -93,7 +93,7 @@ export const DEFAULT_AGENT: Omit<AgentConfig, 'mode'> = {
   maxSteps: 12,
   memory: true,
 };
-export const DEFAULT_STARTERS = ['Was ist heute wichtig?', 'Fasse die ungelesenen Nachrichten zusammen', 'Welche Deals stehen kurz vor dem Abschluss?', 'Lege eine Aufgabe für morgen an'];
+export const DEFAULT_STARTERS = ['What matters today?', 'Summarize unread messages', 'Which deals are close to closing?', 'Create a task for tomorrow'];
 
 /** A user as stored (for automations that act on behalf of the agent's owner). */
 export function userFromRow(row: any): User {
@@ -127,7 +127,7 @@ export function backgroundCtx(user: User, locationId: string): Ctx {
 /** The context tools run under: same user and rights, shown in the audit log as the agent. */
 function agentCtx(base: Ctx | undefined, user: User, locationId: string): Ctx {
   const b = base ?? backgroundCtx(user, locationId);
-  return { ...b, user: { ...user, name: `KI-Agent (im Auftrag von ${user.name})`.slice(0, 200) }, via: 'agent' as Ctx['via'], viaApiKey: false, scope: undefined, locationId, skipAfterWrite: false };
+  return { ...b, user: { ...user, name: `AI agent (on behalf of ${user.name})`.slice(0, 200) }, via: 'agent' as Ctx['via'], viaApiKey: false, scope: undefined, locationId, skipAfterWrite: false };
 }
 
 /** Server-sent events as a streamed response; the run goes on if the browser goes away. */
@@ -199,14 +199,14 @@ export const agentModule: Module = {
     const { db, router } = app;
     /** Routes that act as a person: sub-account API keys get a clean 403 instead of a crash. */
     const userOf = (ctx: Ctx): User => {
-      if (!ctx.user) throw new HttpError(403, 'Nur mit Anmeldung (nicht mit einem API-Schlüssel)');
+      if (!ctx.user) throw new HttpError(403, "Sign-in required (not an API key)");
       return ctx.user;
     };
-    Object.assign(PURPOSES, { agent: 'KI-Agent', agent_auto: 'KI-Agent (automatisch)' });
+    Object.assign(PURPOSES, { agent: "AI agent", agent_auto: 'AI agent (automated)' });
 
     // The agent never touches identities, keys or its own configuration – whatever the user could do.
     app.guards.push((ctx) => {
-      if ((ctx.via as string) === 'agent' && agentForbidden(ctx.path)) throw new HttpError(403, 'Das darf der KI-Agent nicht – bitte selbst in der Oberfläche erledigen.');
+      if ((ctx.via as string) === 'agent' && agentForbidden(ctx.path)) throw new HttpError(403, "The AI agent may not do this; please do it yourself in the interface.");
     });
 
     // --- settings -------------------------------------------------------------------------------
@@ -239,7 +239,7 @@ export const agentModule: Module = {
       const b = ctx.body ?? {};
       const s = locSettings(ctx.locationId);
       if (b.default_mode !== undefined) {
-        if (!MODES.includes(b.default_mode)) throw bad('Modus: read, ask, book oder auto');
+        if (!MODES.includes(b.default_mode)) throw bad("Mode: read, ask, book or auto");
         s.default_mode = b.default_mode;
       }
       if (b.web_fetch !== undefined) s.web_fetch = !!b.web_fetch;
@@ -310,7 +310,7 @@ export const agentModule: Module = {
         list: (): MemoryNote[] => db.all('SELECT id, text, created_at FROM agent_memory WHERE location_id = ? AND agent_key = ? ORDER BY created_at', locId, key),
         add: (text: string): MemoryNote => {
           const n = db.get<{ n: number }>('SELECT COUNT(*) AS n FROM agent_memory WHERE location_id = ? AND agent_key = ?', locId, key)!.n;
-          if (n >= 60) throw bad('Zu viele Notizen – bitte erst alte löschen (remember action delete).');
+          if (n >= 60) throw bad("Too many notes; please delete old ones first (remember action delete).");
           const note = { id: id(), text, created_at: now() };
           db.insert('agent_memory', { ...note, location_id: locId, agent_key: key, created_by: userId });
           return note;
@@ -325,25 +325,25 @@ export const agentModule: Module = {
     const textPreview = (data: Buffer) => {
       const t = data.toString('utf8');
       const lines = t.split(/\r?\n/);
-      return `${lines.slice(0, 30).join('\n').slice(0, 4000)}${lines.length > 30 ? `\n… (${lines.length} Zeilen insgesamt)` : ''}`;
+      return `${lines.slice(0, 30).join('\n').slice(0, 4000)}${lines.length > 30 ? `\n… (${lines.length} lines total)` : ''}`;
     };
     router.post('/api/agent/files', 'location', (ctx) => {
       const u = ctx.user;
-      if (!u) throw new HttpError(403, 'Nur mit Anmeldung');
-      const name = str(ctx.body?.name, 'Dateiname', { required: true, max: 200 }).replace(/[\\/]/g, '_');
-      let mime = str(ctx.body?.mime, 'Typ', { max: 100 }).toLowerCase();
+      if (!u) throw new HttpError(403, 'Sign in to continue');
+      const name = str(ctx.body?.name, "File name", { required: true, max: 200 }).replace(/[\\/]/g, '_');
+      let mime = str(ctx.body?.mime, "Type", { max: 100 }).toLowerCase();
       if (!mime || mime === 'application/octet-stream') mime = /\.csv$/i.test(name) ? 'text/csv' : /\.(md|txt)$/i.test(name) ? 'text/plain' : /\.json$/i.test(name) ? 'application/json' : mime;
-      if (!FILE_TYPES.test(mime)) throw bad('Erlaubt sind Bilder (PNG, JPG, WebP, GIF), CSV, Text, Markdown und JSON.');
+      if (!FILE_TYPES.test(mime)) throw bad("Allowed are images (PNG, JPG, WebP, GIF), CSV, text, Markdown and JSON.");
       const data = Buffer.from(String(ctx.body?.data ?? ''), 'base64');
-      if (!data.length) throw bad('Datei ist leer');
-      if (data.length > MAX_FILE_BYTES) throw bad('Datei zu groß (höchstens 8 MB)');
+      if (!data.length) throw bad("File is empty");
+      if (data.length > MAX_FILE_BYTES) throw bad("File too large (at most 8 MB)");
       const row = { id: id(), location_id: ctx.locationId, user_id: u.id, name, mime, size: data.length, data, created_at: now() };
       db.insert('agent_files', row);
       return { id: row.id, name, mime, size: data.length, image: mime.startsWith('image/'), preview: mime.startsWith('image/') ? '' : textPreview(data).slice(0, 600) };
     });
     router.get('/api/agent/files/:id', 'location', (ctx) => {
       const f = ctx.user && fileFor(ctx.locationId, ctx.user.id)(ctx.params.id);
-      if (!f) throw notFound('Datei nicht gefunden');
+      if (!f) throw notFound("File not found");
       return { __raw: true, status: 200, headers: { 'content-type': f.mime.startsWith('image/') ? f.mime : 'text/plain; charset=utf-8', 'cache-control': 'private, max-age=3600', 'content-disposition': 'inline' }, body: f.data };
     });
     router.get('/api/agent/memory', 'location', (ctx) => {
@@ -363,7 +363,7 @@ export const agentModule: Module = {
     const agentConfig = (agentId: string | null | undefined, user: User, locId: string): { cfg: AgentConfig; connectionId: string | null; model: string; ownerId: string | null } => {
       if (agentId) {
         const custom = app.services.agentDefs?.config(agentId, user, locId);
-        if (!custom) throw notFound('Agent nicht gefunden');
+        if (!custom) throw notFound("Agent not found");
         return custom;
       }
       const s = locSettings(locId);
@@ -376,7 +376,7 @@ export const agentModule: Module = {
     const active = new Map<string, AbortController>();
     const getConv = (cid: string, userId: string, locId: string) => {
       const c = db.get('SELECT * FROM agent_conversations WHERE id = ? AND user_id = ? AND location_id = ?', cid, userId, locId);
-      if (!c) throw notFound('Unterhaltung nicht gefunden');
+      if (!c) throw notFound("Conversation not found");
       return c;
     };
     const storeMessages = (history: Msg[]): string => {
@@ -397,7 +397,7 @@ export const agentModule: Module = {
       if (!aw) return;
       for (let i = aw.index; i < aw.calls.length; i++) {
         const c = aw.calls[i];
-        aw.results.push({ type: 'tool_result', id: c.id, name: c.name, content: 'Nicht ausgeführt – der Nutzer hat stattdessen eine neue Nachricht geschrieben.', isError: true, meta: { status: 'rejected' } });
+        aw.results.push({ type: 'tool_result', id: c.id, name: c.name, content: 'Not run because the user sent a new message instead.', isError: true, meta: { status: 'rejected' } });
       }
       history.push({ role: 'user', content: aw.results });
       state.awaiting = null;
@@ -425,8 +425,8 @@ export const agentModule: Module = {
       // "Mein ChatGPT-Abo": personal, only in the owner's own browser chat (modules/ai-subscriptions.ts decides).
       const own = wanted === 'sub:chatgpt';
       const resolved = own ? (app.services.aiSubscriptions?.resolveFor({ user, locationId: locId, usage: 'agent', automatic: o.automatic, via: o.baseCtx?.via }) as Resolved | null) : resolveTarget(locId, wanted);
-      if (own && !resolved) throw new HttpError(409, 'Dein ChatGPT-Abo ist nicht verbunden, nicht für den Agenten freigegeben oder hier nicht erlaubt (nur du selbst, im Browser-Chat). Prüfe Einstellungen → KI-Anbieter.');
-      if (!resolved) throw new HttpError(409, 'Kein Text-Modell verbunden. Bitte unter Einstellungen → KI-Anbieter (BYOK) eine Verbindung anlegen – z. B. OpenAI, Anthropic, Gemini, OpenRouter, Groq oder ein lokales Modell (Ollama).');
+      if (own && !resolved) throw new HttpError(409, "Your ChatGPT subscription is not connected, not enabled for the agent or not allowed here (only you yourself, in the browser chat). Check Settings → AI providers.");
+      if (!resolved) throw new HttpError(409, "No text model connected. Please add a connection under Settings → AI providers (BYOK), e.g. OpenAI, Anthropic, Gemini, OpenRouter, Groq or a local model (Ollama).");
       // A model picked in the chat beats the agent's own model choice.
       const conn: Resolved = { ...resolved, model: (o.connection ? '' : ac.model) || resolved.model };
       let tools = toolsFor(withExternal(toolCatalog(app, user, { webFetch: cfg.webFetch }), o.external ?? []), cfg.tools, cfg.mode);
@@ -443,8 +443,8 @@ export const agentModule: Module = {
       const contextNote = [
         `[Kontext – nur zur Orientierung: ${formatInTz(new Date(), tz, { weekday: 'long', day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' })} (${tz})`,
         ui?.label || ui?.route ? `; Seite: ${ui.label || ui.route}${ui.label && ui.route?.includes('/') ? ` (${ui.route})` : ''}` : '',
-        ui?.from ? `; geöffnet von: ${ui.from}` : '',
-        ui?.entity ? `; ausgewählt: ${ui.entity.type} „${String(ui.entity.label ?? '').slice(0, 80)}“ (ID ${ui.entity.id})` : '',
+        ui?.from ? `; opened from: ${ui.from}` : '',
+        ui?.entity ? `; selected: ${ui.entity.type} “${String(ui.entity.label ?? '').slice(0, 80)}” (ID ${ui.entity.id})` : '',
         ']',
       ].join('');
       const purpose = o.automatic ? 'agent_auto' : 'agent';
@@ -569,8 +569,8 @@ export const agentModule: Module = {
     /** Bridge connections run the user's own CLI on their computer (modules/agent-bridge.ts). */
     const runBridge = async (o: RunOptions, conv: any, emit: (ev: AgentEvent) => void, signal: AbortSignal): Promise<RunResult> => {
       const bridge = app.services.agentBridge;
-      if (!bridge) throw new HttpError(409, 'Die Bridge ist nicht verfügbar.');
-      if (o.automatic) throw new HttpError(409, 'Die Bridge läuft nur im Chat mit dir selbst – nicht für Automationen.');
+      if (!bridge) throw new HttpError(409, "The bridge is not available.");
+      if (o.automatic) throw new HttpError(409, "The bridge only runs in your own chat, not for automations.");
       const history: Msg[] = JSON.parse(conv.messages || '[]');
       const state: LoopState = { steps: 0, tainted: false, ...JSON.parse(conv.state || '{}') };
       dropAwaiting(conv, history, state);
@@ -595,10 +595,10 @@ export const agentModule: Module = {
     /** One user message → agent run (streams events through `emit`). */
     const run = async (o: RunOptions): Promise<RunResult> => {
       const loc = app.location(o.locationId);
-      if (!loc) throw notFound('Sub-Account nicht gefunden');
-      if (!mayOpen(o.user, o.locationId)) throw new HttpError(403, 'Kein Zugriff auf diesen Sub-Account');
-      if (!locSettings(o.locationId).enabled && !o.automatic) throw new HttpError(409, 'Der KI-Agent ist für diesen Sub-Account ausgeschaltet (Einstellungen → KI-Agent).');
-      const text = str(o.text, 'Nachricht', { max: 20_000 });
+      if (!loc) throw notFound("Sub-account not found");
+      if (!mayOpen(o.user, o.locationId)) throw new HttpError(403, "No access to this sub-account");
+      if (!locSettings(o.locationId).enabled && !o.automatic) throw new HttpError(409, "The AI agent is turned off for this sub-account (Settings → AI agent).");
+      const text = str(o.text, "Message", { max: 20_000 });
       if (!text && !o.files?.length) throw bad('Nachricht fehlt');
       const emit = o.emit ?? (() => {});
       let conv: any = o.conversationId ? getConv(o.conversationId, o.user.id, o.locationId) : null;
@@ -609,7 +609,7 @@ export const agentModule: Module = {
         db.insert('agent_conversations', row);
         conv = db.get('SELECT * FROM agent_conversations WHERE id = ?', row.id);
       }
-      if (active.has(conv.id)) throw new HttpError(409, 'Der Agent arbeitet in dieser Unterhaltung noch – bitte warten oder stoppen.');
+      if (active.has(conv.id)) throw new HttpError(409, "The agent is still working in this conversation; please wait or stop it.");
       // Switching the model in the chat applies from this message on.
       if (o.connection !== undefined && o.connection !== null && o.connection !== conv.connection) {
         db.run('UPDATE agent_conversations SET connection = ? WHERE id = ?', o.connection, conv.id);
@@ -631,7 +631,7 @@ export const agentModule: Module = {
         if (text) content.push({ type: 'text', text });
         for (const fid of (o.files ?? []).slice(0, 6)) {
           const f = db.get('SELECT id, name, mime, data FROM agent_files WHERE id = ? AND location_id = ? AND user_id = ?', String(fid), o.locationId, o.user.id);
-          if (!f) throw bad('Datei nicht gefunden');
+          if (!f) throw bad("File not found");
           if (String(f.mime).startsWith('image/')) content.push({ type: 'image', fileId: f.id, mediaType: f.mime, name: f.name, data: '' });
           else content.push({ type: 'file', fileId: f.id, name: f.name, mime: f.mime, preview: textPreview(Buffer.from(f.data as Uint8Array)) });
         }
@@ -656,17 +656,17 @@ export const agentModule: Module = {
     /** A confirmation click: checks the one-time token (user, arguments, expiry), then resumes the run. */
     const confirm = async (o: { user: User; locationId: string; pendingId: string; token: string; approve: boolean; argsHash?: string; emit?: (ev: AgentEvent) => void; baseCtx?: Ctx; signal?: AbortSignal }): Promise<RunResult> => {
       const row = db.get('SELECT * FROM agent_pending WHERE id = ? AND location_id = ?', o.pendingId, o.locationId);
-      if (!row || row.user_id !== o.user.id) throw new HttpError(403, 'Diese Bestätigung gehört nicht zu dir.');
-      if (row.kind === 'deferred') throw bad('Freigaben aus Automationen bitte unter KI-Agenten → Freigaben entscheiden.');
-      if (row.status !== 'pending') throw new HttpError(409, 'Diese Bestätigung wurde schon verwendet oder ist abgelaufen.');
+      if (!row || row.user_id !== o.user.id) throw new HttpError(403, "This confirmation does not belong to you.");
+      if (row.kind === 'deferred') throw bad("Please decide approvals from automations under AI agents → Approvals.");
+      if (row.status !== 'pending') throw new HttpError(409, "This confirmation has already been used or has expired.");
       if (row.expires_at < now()) {
         db.run(`UPDATE agent_pending SET status = 'expired' WHERE id = ?`, row.id);
-        throw new HttpError(410, 'Die Bestätigung ist abgelaufen – bitte den Auftrag neu geben.');
+        throw new HttpError(410, "The confirmation has expired; please give the task again.");
       }
-      if (!o.token || !safeEqualHex(sha256(String(o.token)), row.token_hash)) throw new HttpError(403, 'Ungültiger Bestätigungs-Code.');
-      if (o.argsHash && o.argsHash !== row.args_hash) throw bad('Die Aktion hat sich geändert – bitte erneut prüfen.');
+      if (!o.token || !safeEqualHex(sha256(String(o.token)), row.token_hash)) throw new HttpError(403, "Invalid confirmation code.");
+      if (o.argsHash && o.argsHash !== row.args_hash) throw bad("The action has changed; please check again.");
       if (row.kind === 'bridge') {
-        if (db.run(`UPDATE agent_pending SET status = ?, decided_at = ?, decided_by = ? WHERE id = ? AND status = 'pending'`, o.approve ? 'approved' : 'rejected', now(), o.user.id, row.id).changes !== 1) throw new HttpError(409, 'Schon entschieden.');
+        if (db.run(`UPDATE agent_pending SET status = ?, decided_at = ?, decided_by = ? WHERE id = ? AND status = 'pending'`, o.approve ? 'approved' : 'rejected', now(), o.user.id, row.id).changes !== 1) throw new HttpError(409, "Already decided.");
         app.services.agentBridge?.decided(row.id, o.approve);
         o.emit?.({ type: 'done', status: 'decided', conversation_id: row.conversation_id });
         return { conversation_id: row.conversation_id, run_id: '', status: 'done', text: '', pending: [], tools: [] };
@@ -674,10 +674,10 @@ export const agentModule: Module = {
       const conv = getConv(row.conversation_id, o.user.id, o.locationId);
       const state: LoopState = JSON.parse(conv.state || '{}');
       const call = state.awaiting?.calls[state.awaiting.index];
-      if (!state.awaiting || state.awaiting.pendingId !== row.id || !call || call.id !== row.call_id || argsHash(call.name, call.args) !== row.args_hash) throw new HttpError(409, 'Diese Bestätigung passt nicht mehr zum Stand der Unterhaltung.');
+      if (!state.awaiting || state.awaiting.pendingId !== row.id || !call || call.id !== row.call_id || argsHash(call.name, call.args) !== row.args_hash) throw new HttpError(409, "This confirmation no longer matches the state of the conversation.");
       // Single use: only the first request flips the row.
-      if (db.run(`UPDATE agent_pending SET status = ?, decided_at = ?, decided_by = ? WHERE id = ? AND status = 'pending'`, o.approve ? 'approved' : 'rejected', now(), o.user.id, row.id).changes !== 1) throw new HttpError(409, 'Diese Bestätigung wurde schon verwendet.');
-      if (active.has(conv.id)) throw new HttpError(409, 'Der Agent arbeitet in dieser Unterhaltung noch.');
+      if (db.run(`UPDATE agent_pending SET status = ?, decided_at = ?, decided_by = ? WHERE id = ? AND status = 'pending'`, o.approve ? 'approved' : 'rejected', now(), o.user.id, row.id).changes !== 1) throw new HttpError(409, "This confirmation has already been used.");
+      if (active.has(conv.id)) throw new HttpError(409, "The agent is still working in this conversation.");
       const emit = o.emit ?? (() => {});
       const controller = new AbortController();
       const onAbort = () => controller.abort();
@@ -712,11 +712,11 @@ export const agentModule: Module = {
     /** Runs one tool directly with the user's identity (GPT actions, approved deferred actions). */
     const runTool = async (o: { user: User; locationId: string; name: string; args: Record<string, unknown>; allow: 'read' | 'write' | 'sensitive'; baseCtx?: Ctx; agentId?: string | null; webFetch?: boolean }) => {
       const tool = withExternal(toolCatalog(app, o.user, { webFetch: !!o.webFetch }), o.name.startsWith('ext_') || o.name.startsWith('nango_') ? await externalTools(app, o.user, o.locationId) : []).find((t) => t.name === o.name);
-      if (!tool) throw notFound(`Werkzeug ${o.name} nicht gefunden`);
+      if (!tool) throw notFound(`Tool ${o.name} not found`);
       const klass: Klass = tool.klassFor?.(o.args) ?? tool.klass;
       const rank = { read: 0, internal: 0, write: 1, sensitive: 2 } as const;
       const allowRank = { read: 0, write: 1, sensitive: 2 } as const;
-      if (rank[klass] > allowRank[o.allow]) throw new HttpError(403, klass === 'sensitive' ? 'Dieses Werkzeug versendet, löscht oder bezahlt – dafür fehlt die Freigabe.' : 'Dieser Zugang darf nur lesen.');
+      if (rank[klass] > allowRank[o.allow]) throw new HttpError(403, klass === 'sensitive' ? "This tool sends, deletes or pays, and the approval for that is missing." : "This access is read-only.");
       const ctx = agentCtx(o.baseCtx, o.user, o.locationId);
       const memory = memoryFor(o.locationId, o.agentId ?? null, o.user.id);
       return tool.run(
@@ -759,7 +759,7 @@ export const agentModule: Module = {
     };
     router.post('/api/agent/chat', 'location', (ctx) => {
       const u = ctx.user;
-      if (!u) throw new HttpError(403, 'Der Agent braucht eine Anmeldung (API-Schlüssel: POST /api/agent/run).');
+      if (!u) throw new HttpError(403, "The agent needs a sign-in (API key: POST /api/agent/run).");
       const b = ctx.body ?? {};
       return sseResponse(ctx, async (emit) => {
         await run({ user: u, locationId: ctx.locationId, agentId: b.agent_id || null, conversationId: b.conversation_id || null, connection: typeof b.connection === 'string' ? b.connection.slice(0, 80) : undefined, text: String(b.message ?? ''), files: Array.isArray(b.files) ? b.files.map(String) : [], ui: await withRecord(cleanUi(b.ui), ctx), source: b.source === 'focus' ? 'focus' : 'chat', automatic: false, emit, baseCtx: ctx });
@@ -767,13 +767,13 @@ export const agentModule: Module = {
     });
     router.post('/api/agent/confirm', 'location', (ctx) => {
       const u = ctx.user;
-      if (!u) throw new HttpError(403, 'Nur mit Anmeldung');
+      if (!u) throw new HttpError(403, 'Sign in to continue');
       const b = ctx.body ?? {};
-      const pendingId = str(b.pending_id, 'Bestätigung', { required: true });
+      const pendingId = str(b.pending_id, "Confirmation", { required: true });
       // Fail fast (JSON error) before the stream starts.
       const row = db.get('SELECT user_id, status, kind FROM agent_pending WHERE id = ? AND location_id = ?', pendingId, ctx.locationId);
-      if (!row || row.user_id !== u.id) throw new HttpError(403, 'Diese Bestätigung gehört nicht zu dir.');
-      if (row.status !== 'pending') throw new HttpError(409, 'Diese Bestätigung wurde schon verwendet oder ist abgelaufen.');
+      if (!row || row.user_id !== u.id) throw new HttpError(403, "This confirmation does not belong to you.");
+      if (row.status !== 'pending') throw new HttpError(409, "This confirmation has already been used or has expired.");
       return sseResponse(ctx, async (emit) => {
         await confirm({ user: u, locationId: ctx.locationId, pendingId, token: String(b.token ?? ''), approve: b.approve === true, argsHash: b.args_hash ? String(b.args_hash) : undefined, emit, baseCtx: ctx });
       });
@@ -784,13 +784,13 @@ export const agentModule: Module = {
       const agentId = str(b.agent_id, 'Agent', { max: 64 }) || null;
       let user = ctx.user;
       if (!user || ctx.viaApiKey) {
-        if (!agentId) throw bad('Mit einem Schlüssel bitte agent_id angeben (der Agent läuft mit den Rechten der Person, die ihn angelegt hat).');
+        if (!agentId) throw bad("With a key, please give agent_id (the agent runs with the permissions of the person who created it).");
         const owner = app.services.agentDefs?.owner(agentId, ctx.locationId, ctx.user ?? null);
-        if (!owner) throw notFound('Agent nicht gefunden oder nicht freigegeben');
+        if (!owner) throw notFound("Agent not found or not enabled");
         user = owner;
       }
       ctx.skipAfterWrite = true;
-      return run({ user: user!, locationId: ctx.locationId, agentId, text: str(b.prompt ?? b.message, 'Auftrag', { required: true, max: 20_000 }), source: ctx.via === 'mcp' ? 'mcp' : 'chat', automatic: true, baseCtx: ctx });
+      return run({ user: user!, locationId: ctx.locationId, agentId, text: str(b.prompt ?? b.message, "Job", { required: true, max: 20_000 }), source: ctx.via === 'mcp' ? 'mcp' : 'chat', automatic: true, baseCtx: ctx });
     });
     router.post('/api/agent/conversations/:id/stop', 'location', (ctx) => {
       const conv = getConv(ctx.params.id, ctx.user?.id ?? '', ctx.locationId);
@@ -842,12 +842,12 @@ export const agentModule: Module = {
     });
     router.post('/api/agent/approvals/:id', 'location', async (ctx) => {
       const u = ctx.user;
-      if (!u) throw new HttpError(403, 'Nur mit Anmeldung');
+      if (!u) throw new HttpError(403, 'Sign in to continue');
       const row = db.get(`SELECT * FROM agent_pending WHERE id = ? AND location_id = ? AND kind = 'deferred'`, ctx.params.id, ctx.locationId);
-      if (!row || (u.role !== 'admin' && row.user_id !== u.id)) throw notFound('Freigabe nicht gefunden');
-      if (row.status !== 'pending' || row.expires_at < now()) throw new HttpError(409, 'Schon entschieden oder abgelaufen.');
+      if (!row || (u.role !== 'admin' && row.user_id !== u.id)) throw notFound("Approval not found");
+      if (row.status !== 'pending' || row.expires_at < now()) throw new HttpError(409, "Already decided or expired.");
       const approve = ctx.body?.approve === true;
-      if (db.run(`UPDATE agent_pending SET status = ?, decided_at = ?, decided_by = ? WHERE id = ? AND status = 'pending'`, approve ? 'approved' : 'rejected', now(), u.id, row.id).changes !== 1) throw new HttpError(409, 'Schon entschieden.');
+      if (db.run(`UPDATE agent_pending SET status = ?, decided_at = ?, decided_by = ? WHERE id = ? AND status = 'pending'`, approve ? 'approved' : 'rejected', now(), u.id, row.id).changes !== 1) throw new HttpError(409, "Already decided.");
       ctx.skipAfterWrite = true;
       if (!approve) return approvalOut(db.get('SELECT * FROM agent_pending WHERE id = ?', row.id));
       try {
@@ -899,7 +899,7 @@ export const agentModule: Module = {
         total: { calls: all.calls, cost_usd: all.cost / 1e6, tokens: all.tokens },
         limit_usd: s.monthly_limit_usd,
         token_limit: s.monthly_token_limit,
-        by_agent: byAgent.map((a) => ({ agent_id: a.agent_id, name: a.agent_id ? (app.services.agentDefs?.name?.(a.agent_id) ?? 'Gelöschter Agent') : DEFAULT_AGENT.name, runs: a.runs, cost_usd: (a.cost ?? 0) / 1e6, tokens: a.tokens ?? 0 })),
+        by_agent: byAgent.map((a) => ({ agent_id: a.agent_id, name: a.agent_id ? (app.services.agentDefs?.name?.(a.agent_id) ?? 'Deleted agent') : DEFAULT_AGENT.name, runs: a.runs, cost_usd: (a.cost ?? 0) / 1e6, tokens: a.tokens ?? 0 })),
         by_user: byUser.map((a) => ({ user_id: a.user_id, name: a.name ?? '–', runs: a.runs, cost_usd: (a.cost ?? 0) / 1e6 })),
         recent: recent.map((r) => ({ ...r, cost_usd: r.cost_micros / 1e6, agent: r.agent_id ? (app.services.agentDefs?.name?.(r.agent_id) ?? '–') : DEFAULT_AGENT.name })),
       };

@@ -18,10 +18,10 @@ export type HubSpotPart = (typeof HUBSPOT_PARTS)[number];
 export const PART_LABELS: Record<HubSpotPart, string> = {
   owners: 'Owner → Nutzer (per E-Mail)',
   contacts: 'Kontakte inkl. Eigenschaften → eigene Felder',
-  companies: 'Firmen',
+  companies: "Companies",
   deals: 'Deals mit Pipelines und Stufen',
-  notes: 'Notizen',
-  tasks: 'Aufgaben',
+  notes: "Notes",
+  tasks: "Tasks",
   engagements: 'Anrufe, E-Mails, Meetings → Aktivitäten',
   tickets: 'Tickets (wenn ein Helpdesk-Modul da ist)',
   lists: 'Listen → Tags',
@@ -211,7 +211,7 @@ const STANDARD_CONTACT: Record<string, string> = {
   date_of_birth: 'date_of_birth',
 };
 /** HubSpot standard properties worth keeping as custom fields. */
-const EXTRA_CUSTOM: Record<string, string> = { jobtitle: 'Position', lifecyclestage: 'Lebenszyklus-Phase', hs_lead_status: 'Lead-Status', industry: 'Branche', state: 'Bundesland', mobilephone: 'Mobiltelefon' };
+const EXTRA_CUSTOM: Record<string, string> = { jobtitle: "Item", lifecyclestage: 'Lebenszyklus-Phase', hs_lead_status: 'Lead-Status', industry: "Industry", state: 'Bundesland', mobilephone: 'Mobiltelefon' };
 
 // --- import runner ---------------------------------------------------------------------------
 
@@ -279,7 +279,7 @@ const firstAssoc = (o: any, kind: string): string[] => (o?.associations?.[kind]?
 async function paged(client: HubSpotClient, path: string, query: Record<string, unknown>, p: HubSpotProgress, hooks: RunHooks, each: (o: any) => void | Promise<void>) {
   let after = p.cursor ?? undefined;
   for (let page = 0; page < 100_000; page++) {
-    if (hooks.cancelled()) throw new Cancelled('Pausiert');
+    if (hooks.cancelled()) throw new Cancelled("Paused");
     const j = await client.req('GET', path, { query: { limit: 100, archived: false, ...query, after } });
     const list: any[] = j.results ?? [];
     for (const o of list) await each(o);
@@ -457,7 +457,7 @@ export async function runHubSpotImport(app: App, locationId: string, client: Hub
           offset = Number(j.offset) || offset + 100;
         }
         for (const l of lists) {
-          if (hooks.cancelled()) throw new Cancelled('Pausiert');
+          if (hooks.cancelled()) throw new Cancelled("Paused");
           const tag = String(l.name ?? `Liste ${l.listId}`).trim().slice(0, 80);
           let after: string | undefined;
           let members = 0;
@@ -549,7 +549,7 @@ export async function runHubSpotImport(app: App, locationId: string, client: Hub
             contactId = deal ? db.get('SELECT contact_id FROM opportunities WHERE id = ?', deal)?.contact_id : undefined;
           }
           if (!contactId) return void skip('notes_no_contact');
-          const body = stripHtml(pr.hs_note_body).slice(0, 20_000) || '(leer)';
+          const body = stripHtml(pr.hs_note_body).slice(0, 20_000) || "(empty)";
           const existing = ids.get('note', o.id)?.local_id;
           if (existing && db.get('SELECT id FROM notes WHERE id = ?', existing)) db.run('UPDATE notes SET body = ?, contact_id = ? WHERE id = ?', body, contactId, existing);
           else {
@@ -568,7 +568,7 @@ export async function runHubSpotImport(app: App, locationId: string, client: Hub
           const done = String(pr.hs_task_status ?? '').toUpperCase() === 'COMPLETED';
           const row = {
             contact_id: contactOf(firstAssoc(o, 'contacts')) ?? null,
-            title: String(pr.hs_task_subject || 'Aufgabe').slice(0, 300),
+            title: String(pr.hs_task_subject || "Task").slice(0, 300),
             description: stripHtml(pr.hs_task_body).slice(0, 5000),
             due_at: toIso(pr.hs_timestamp) ?? null,
             done: done ? 1 : 0,
@@ -591,7 +591,7 @@ export async function runHubSpotImport(app: App, locationId: string, client: Hub
       case 'emails':
       case 'meetings': {
         const cfg = {
-          calls: { props: 'hs_call_title,hs_call_body,hs_call_direction,hs_call_duration,hs_call_status,hs_timestamp', label: 'Anruf', title: 'hs_call_title', body: 'hs_call_body' },
+          calls: { props: 'hs_call_title,hs_call_body,hs_call_direction,hs_call_duration,hs_call_status,hs_timestamp', label: "Call", title: 'hs_call_title', body: 'hs_call_body' },
           emails: { props: 'hs_email_subject,hs_email_text,hs_email_direction,hs_timestamp', label: 'E-Mail', title: 'hs_email_subject', body: 'hs_email_text' },
           meetings: { props: 'hs_meeting_title,hs_meeting_body,hs_meeting_start_time,hs_meeting_end_time,hs_timestamp', label: 'Meeting', title: 'hs_meeting_title', body: 'hs_meeting_body' },
         }[step]!;
@@ -680,8 +680,8 @@ export async function hubspotDryRun(app: App, locationId: string, client: HubSpo
       }
       return n;
     });
-  if (parts.includes('companies')) await add('companies', 'companies', 'Firmen', () => total('companies'), 'company');
-  if (parts.includes('contacts')) await add('contacts', 'contacts', 'Kontakte', () => total('contacts'));
+  if (parts.includes('companies')) await add('companies', 'companies', "Companies", () => total('companies'), 'company');
+  if (parts.includes('contacts')) await add('contacts', 'contacts', "Contacts", () => total('contacts'));
   if (parts.includes('lists'))
     await add('lists', 'lists', 'Listen', async () => {
       const j = await client.req('POST', '/crm/v3/lists/search', { body: { count: 1, offset: 0, query: '' } });
@@ -691,10 +691,10 @@ export async function hubspotDryRun(app: App, locationId: string, client: HubSpo
     await add('deals', 'pipelines', 'Deal-Pipelines', async () => ((await client.req('GET', '/crm/v3/pipelines/deals')).results ?? []).length, 'pipeline');
     await add('deals', 'deals', 'Deals', () => total('deals'));
   }
-  if (parts.includes('notes')) await add('notes', 'notes', 'Notizen', () => total('notes'));
-  if (parts.includes('tasks')) await add('tasks', 'tasks', 'Aufgaben', () => total('tasks'));
+  if (parts.includes('notes')) await add('notes', 'notes', "Notes", () => total('notes'));
+  if (parts.includes('tasks')) await add('tasks', 'tasks', "Tasks", () => total('tasks'));
   if (parts.includes('engagements')) {
-    await add('engagements', 'calls', 'Anrufe', () => total('calls'), 'calls');
+    await add('engagements', 'calls', "Calls", () => total('calls'), 'calls');
     await add('engagements', 'emails', 'E-Mails', () => total('emails'), 'emails');
     await add('engagements', 'meetings', 'Meetings', () => total('meetings'), 'meetings');
   }

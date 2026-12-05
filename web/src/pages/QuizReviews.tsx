@@ -37,15 +37,15 @@ function AssignmentDialog({ assignment, onClose, onSaved }: { assignment?: any; 
   };
   return (
     <Modal
-      title={assignment ? `Aufgabe: ${assignment.title}` : 'Neue Aufgabe'}
+      title={assignment ? `Aufgabe: ${assignment.title}` : "New task"}
       onClose={onClose}
       footer={
         <>
           <button className="btn secondary" onClick={onClose}>
-            Abbrechen
+            Cancel
           </button>
           <button className="btn" disabled={!!problem} title={problem} onClick={save}>
-            Speichern
+            Save
           </button>
         </>
       }
@@ -60,10 +60,10 @@ function AssignmentDialog({ assignment, onClose, onSaved }: { assignment?: any; 
           </Field>
         </div>
       )}
-      <Field label="Titel">
+      <Field label="Title">
         <Input value={title} onChange={setTitle} maxLength={160} placeholder="Praxisaufgabe: Dein Konzept" />
       </Field>
-      <Field label="Anleitung" hint="Markdown ist erlaubt: **fett**, Listen, Links.">
+      <Field label="Guide" hint="Markdown ist erlaubt: **fett**, Listen, Links.">
         <Textarea value={instructions} onChange={setInstructions} rows={7} maxLength={10000} />
       </Field>
       <Field label="Abgabe">
@@ -115,7 +115,7 @@ function SubmissionsDialog({ assignment, onClose, onChanged }: { assignment: any
               {s.text && <p className="cr-pre" style={{ marginTop: 8 }}>{s.text}</p>}
               {s.has_file && (
                 <button className="btn small secondary" onClick={() => openAuthed(`/api/assignments/submissions/${s.id}/file`, s.file_name || 'abgabe')}>
-                  <Icon name="download" /> {s.file_name || 'Datei'} herunterladen
+                  <Icon name="download" /> {s.file_name || "File"} download
                 </button>
               )}
               {s.feedback && <div className="cr-sub">Rückmeldung: {s.feedback}</div>}
@@ -148,7 +148,7 @@ export function AssignmentsTab() {
   };
   return (
     <Panel
-      title="Aufgaben"
+      title="Tasks"
       sub="Teilnehmende geben Text oder eine Datei ab; du prüfst und gibst Rückmeldung."
       wide
       tour="assignment-list"
@@ -186,7 +186,7 @@ export function AssignmentsTab() {
                       void remove(a);
                     }}
                   >
-                    Löschen
+                    Delete
                   </button>
                 </>
               }

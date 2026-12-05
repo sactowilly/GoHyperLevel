@@ -11,7 +11,7 @@ import { PRODUCT_ICON } from '../web/src/theme/brand-icon.js';
 
 /** 'EDEMOBLOCKED' when the guard refused the call somewhere down the error chain (clients re-wrap errors). */
 const errCode = (e: any): string | undefined => {
-  for (let x = e, i = 0; x && i < 5; x = x.cause, i++) if (x.code === 'EDEMOBLOCKED' || String(x.message ?? '').includes('Demo-Modus: Verbindung nach außen gesperrt')) return 'EDEMOBLOCKED';
+  for (let x = e, i = 0; x && i < 5; x = x.cause, i++) if (x.code === 'EDEMOBLOCKED' || String(x.message ?? '').includes('Demo mode: outbound connection blocked')) return 'EDEMOBLOCKED';
   return e?.code ?? e?.cause?.code;
 };
 
@@ -102,7 +102,7 @@ describe('demo mode write rules', () => {
 
   it('marks public pages as a demo, once', () => {
     const out = withDemoNote('<html><body class="x"><h1>Hallo</h1></body></html>');
-    expect(out).toMatch(/^<html><body class="x"><div role="note" data-pghl-demo[^>]*>Demo-Instanz/);
+    expect(out).toMatch(/^<html><body class="x"><div role="note" data-pghl-demo[^>]*>Demo instance/);
     expect(withDemoNote(out)).toBe(out);
     expect(withDemoNote('<p>ohne body</p>')).toContain(DEMO_PAGE_NOTE);
   });
@@ -176,7 +176,7 @@ describe('demo mode (PGHL_DEMO_MODE=1)', () => {
     ] as const) {
       const r = await (t.api as any)[method](path, body);
       expect(r.status, path).toBe(403);
-      expect(r.data.error).toContain('Demo-Modus');
+      expect(r.data.error).toContain('demo mode');
     }
     // Normal work is allowed – and an e-mail to a contact is only stored.
     const c = await t.api.post('/api/contacts', { first_name: 'Probe', email: 'probe@example.com' });
@@ -344,10 +344,10 @@ describe('demo seed: a thriving company everywhere', () => {
     expect(value('MRR')).toBeGreaterThan(4000);
     expect(value('ARR')).toBeGreaterThan(48_000);
     expect(value('ARR')).toBeCloseTo(value('MRR') * 12, 0);
-    expect(value('Aktive Abos')).toBeGreaterThanOrEqual(25);
-    expect(value('Laufende Testphasen')).toBeGreaterThanOrEqual(5);
-    expect(value('Kündigungen')).toBeGreaterThanOrEqual(1);
-    expect(value('Kündigungen')).toBeLessThan(8);
+    expect(value('Active subscriptions')).toBeGreaterThanOrEqual(25);
+    expect(value('Active trials')).toBeGreaterThanOrEqual(5);
+    expect(value('Cancellations')).toBeGreaterThanOrEqual(1);
+    expect(value('Cancellations')).toBeLessThan(8);
     // the book grew over eleven months and a few subscriptions have ended
     const subs = t.app.db.all(`SELECT created_at, json_extract(recurring, '$.active') a FROM invoices WHERE location_id = ? AND recurring IS NOT NULL ORDER BY created_at`, saas) as any[];
     expect(subs.filter((s) => s.a === 0).length).toBeGreaterThanOrEqual(2);

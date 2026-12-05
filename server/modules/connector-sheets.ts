@@ -68,10 +68,10 @@ export const connectorSheetsModule: Module = {
     /** A valid access token for the sub-account (refreshed when it is about to expire). */
     const accessToken = async (loc: string): Promise<string> => {
       const c = conn(loc);
-      if (!c) throw new HttpError(409, 'Google Sheets ist nicht verbunden (Apps → Direkt-Verbindungen).');
+      if (!c) throw new HttpError(409, "Google Sheets is not connected (Apps → Direct connections).");
       if (c.access_token && c.expires_at && Date.parse(c.expires_at) - Date.now() > 60_000) return openSecret(app, c.access_token);
       const cfg = clientConfig(app, 'google');
-      if (!cfg) throw new HttpError(409, 'Die Google-OAuth-App der Agentur fehlt (Agentur → Integrationen).');
+      if (!cfg) throw new HttpError(409, "The agency's Google OAuth app is missing (Agency → Integrations).");
       try {
         const t = await refreshTokens(oauthFetch(), 'google', cfg, { refreshToken: openSecret(app, c.refresh_token), scopes: SCOPES });
         db.run(
@@ -84,7 +84,7 @@ export const connectorSheetsModule: Module = {
         );
         return t.access_token;
       } catch (e) {
-        if (e instanceof OAuthError && e.needsReconnect) throw new HttpError(409, 'Google-Zugriff abgelaufen oder entzogen – bitte Google Sheets neu verbinden.');
+        if (e instanceof OAuthError && e.needsReconnect) throw new HttpError(409, "Google access expired or revoked; please reconnect Google Sheets.");
         throw new HttpError(502, (e as Error).message);
       }
     };
@@ -114,9 +114,9 @@ export const connectorSheetsModule: Module = {
     });
     router.post('/api/sheets/connect', 'location', (ctx) => {
       const sid = ctx.cookies[SESSION_COOKIE];
-      if (!sid || ctx.via !== 'session') throw new HttpError(403, 'Verbinden geht nur angemeldet im Browser.');
+      if (!sid || ctx.via !== 'session') throw new HttpError(403, "Connecting only works when signed in to the browser.");
       const cfg = clientConfig(app, 'google');
-      if (!cfg) throw new HttpError(409, 'Die Agentur hat noch keine Google-OAuth-App hinterlegt (Agentur → Integrationen).');
+      if (!cfg) throw new HttpError(409, "The agency has not added a Google OAuth app yet (Agency → Integrations).");
       const nonce = token(18);
       const { verifier, challenge } = pkcePair();
       db.run('DELETE FROM sheets_pending WHERE expires_at < ?', now());
@@ -129,11 +129,11 @@ export const connectorSheetsModule: Module = {
     router.get('/oauth/google/sheets/callback', 'public', async (ctx) => {
       const sid = ctx.cookies[SESSION_COOKIE];
       const user = sid ? db.get(`SELECT u.id FROM sessions s JOIN users u ON u.id = s.user_id WHERE s.token_hash = ? AND s.expires_at > ?`, sha256(sid), now()) : undefined;
-      if (!user) return html(messagePage('Nicht angemeldet', 'Bitte zuerst anmelden und dann noch einmal verbinden.'), 401);
+      if (!user) return html(messagePage("Not signed in", 'Bitte zuerst anmelden und dann noch einmal verbinden.'), 401);
       let st;
       try {
         st = verifyState(app.config.secret, String(ctx.query.get('state') ?? ''), { sessionHash: sha256(sid!) });
-        if (st.u !== user.id || st.k !== PURPOSE) throw new Error('Ungültige Anfrage (state passt nicht)');
+        if (st.u !== user.id || st.k !== PURPOSE) throw new Error("Invalid request (state does not match)");
       } catch (e) {
         return html(messagePage('Verbinden fehlgeschlagen', (e as Error).message), 400);
       }
@@ -184,7 +184,7 @@ export const connectorSheetsModule: Module = {
       const tag = str(ctx.body.tag, 'Tag', { max: 100 });
       const target = str(ctx.body.spreadsheet, 'Tabelle', { max: 300 });
       const sheetId = target ? spreadsheetId(target) : null;
-      if (target && !sheetId) throw bad('Tabellen-Link oder -ID ungültig');
+      if (target && !sheetId) throw bad("Invalid sheet link or ID");
       const { contacts } = findContacts(app, loc, { tags: tag ? [tag] : undefined, limit: MAX_ROWS, sort: 'name' });
       const rows = contactsToRows(contacts, customFields(loc));
       const stamp = new Date().toLocaleString('de-DE', { timeZone: app.location(loc)?.timezone || 'Europe/Berlin', dateStyle: 'short', timeStyle: 'short' });
@@ -198,7 +198,7 @@ export const connectorSheetsModule: Module = {
       } else {
         const created = await sheets(loc, 'POST', SHEETS, { properties: { title: `${app.location(loc)?.name ?? 'HyperLevel'} – ${tab}` }, sheets: [{ properties: { title: tab } }] });
         idOut = String(created?.spreadsheetId ?? '');
-        if (!idOut) throw new HttpError(502, 'Google hat keine Tabelle angelegt.');
+        if (!idOut) throw new HttpError(502, "Google did not create a sheet.");
         url = String(created?.spreadsheetUrl ?? `https://docs.google.com/spreadsheets/d/${idOut}/edit`);
       }
       const range = `'${tab.replace(/'/g, "''")}'!A1`;
@@ -212,12 +212,12 @@ export const connectorSheetsModule: Module = {
     router.post('/api/sheets/import', 'location', async (ctx) => {
       const loc = ctx.locationId;
       const sid = spreadsheetId(str(ctx.body.spreadsheet, 'Tabelle', { required: true, max: 300 }));
-      if (!sid) throw bad('Tabellen-Link oder -ID ungültig');
-      const sheet = str(ctx.body.sheet, 'Reiter', { max: 100 });
+      if (!sid) throw bad("Invalid sheet link or ID");
+      const sheet = str(ctx.body.sheet, "Tab", { max: 100 });
       const range = sheet ? `'${sheet.replace(/'/g, "''")}'!A1:AZ${MAX_ROWS + 1}` : `A1:AZ${MAX_ROWS + 1}`;
       const data = await sheets(loc, 'GET', `${SHEETS}/${sid}/values/${encodeURIComponent(range)}?majorDimension=ROWS`);
       const parsed = rowsToContacts(Array.isArray(data?.values) ? data.values : [], customFields(loc));
-      if (!parsed.columns.some((c) => c.field === 'email' || c.field === 'phone')) throw bad('Keine Spalte „E-Mail“ oder „Telefon“ in der ersten Zeile gefunden.');
+      if (!parsed.columns.some((c) => c.field === 'email' || c.field === 'phone')) throw bad("No “Email” or “Phone” column found in the first row.");
       const tag = str(ctx.body.tag, 'Tag', { max: 100 });
       if (ctx.body.dry_run) return { dry_run: true, rows: parsed.contacts.length, skipped: parsed.skipped, columns: parsed.columns, sample: parsed.contacts.slice(0, 5) };
       let created = 0;

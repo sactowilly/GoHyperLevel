@@ -62,7 +62,7 @@ export function getContact(app: App, locationId: string, contactId: string): Con
 
 export function contactName(c: Partial<Contact> | undefined): string {
   if (!c) return '';
-  return [c.first_name, c.last_name].filter(Boolean).join(' ') || c.email || c.phone || 'Unbekannt';
+  return [c.first_name, c.last_name].filter(Boolean).join(' ') || c.email || c.phone || "Unknown";
 }
 
 /** Template data for merge fields. */

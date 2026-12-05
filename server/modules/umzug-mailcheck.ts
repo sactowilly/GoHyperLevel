@@ -141,12 +141,12 @@ export const mailcheckModule: Module = {
     const throttle = (loc: string) => {
       const t = Date.now();
       const list = (hits.get(loc) ?? []).filter((x) => t - x < 3_600_000);
-      if (list.length >= 40) throw new HttpError(429, 'Zu viele Prüfungen – bitte in einer Weile wieder versuchen');
+      if (list.length >= 40) throw new HttpError(429, "Too many checks; please try again in a while");
       hits.set(loc, [...list, t]);
     };
 
     async function runCheck(loc: string, r: any): Promise<DomainResult> {
-      if (r.checked_at && Date.now() - new Date(r.checked_at).getTime() < 3000) throw new HttpError(429, 'Gerade erst geprüft – bitte ein paar Sekunden warten');
+      if (r.checked_at && Date.now() - new Date(r.checked_at).getTime() < 3000) throw new HttpError(429, "Only just checked; please wait a few seconds");
       throttle(loc);
       const s = sender(loc);
       const provider = isMailProviderKey(r.provider) ? r.provider : s.provider;
@@ -158,7 +158,7 @@ export const mailcheckModule: Module = {
     function ensureDomain(loc: string, domain: string, provider = '', selector = ''): any {
       const have = db.get<any>('SELECT * FROM mail_domains WHERE location_id = ? AND domain = ?', loc, domain);
       if (have) return have;
-      if (Number(db.get<{ n: number }>('SELECT COUNT(*) n FROM mail_domains WHERE location_id = ?', loc)?.n ?? 0) >= MAX_DOMAINS) throw bad(`Höchstens ${MAX_DOMAINS} Domains je Sub-Account`);
+      if (Number(db.get<{ n: number }>('SELECT COUNT(*) n FROM mail_domains WHERE location_id = ?', loc)?.n ?? 0) >= MAX_DOMAINS) throw bad(`At most ${MAX_DOMAINS} domains per sub-account`);
       const rid = id();
       db.insert('mail_domains', { id: rid, location_id: loc, domain, provider, selector, status: 'new', created_at: now() });
       return db.get<any>('SELECT * FROM mail_domains WHERE id = ?', rid);
@@ -206,11 +206,11 @@ export const mailcheckModule: Module = {
 
     router.post('/api/mail-domains', 'location', (ctx) => {
       const domain = cleanDomain(ctx.body?.domain);
-      if (!domain) throw bad('Das ist keine gültige Domain – z. B. meinefirma.de');
-      const provider = ctx.body?.provider ? (isMailProviderKey(ctx.body.provider) ? ctx.body.provider : (() => { throw bad('Unbekannter Anbieter'); })()) : '';
-      const selector = str(ctx.body?.selector, 'Selektor', { max: 80 }).toLowerCase().replace(/\._domainkey.*$/, '');
-      if (selector && !/^[a-z0-9]([a-z0-9._-]{0,78}[a-z0-9])?$/.test(selector)) throw bad('Der Selektor darf nur Buchstaben, Zahlen, Punkt, Bindestrich und Unterstrich enthalten');
-      if (db.get('SELECT 1 FROM mail_domains WHERE location_id = ? AND domain = ?', ctx.locationId, domain)) throw bad('Diese Domain ist schon in der Liste');
+      if (!domain) throw bad("That is not a valid domain, e.g. mycompany.co.uk");
+      const provider = ctx.body?.provider ? (isMailProviderKey(ctx.body.provider) ? ctx.body.provider : (() => { throw bad("Unknown provider"); })()) : '';
+      const selector = str(ctx.body?.selector, "Selector", { max: 80 }).toLowerCase().replace(/\._domainkey.*$/, '');
+      if (selector && !/^[a-z0-9]([a-z0-9._-]{0,78}[a-z0-9])?$/.test(selector)) throw bad("The selector may only contain letters, numbers, full stops, hyphens and underscores");
+      if (db.get('SELECT 1 FROM mail_domains WHERE location_id = ? AND domain = ?', ctx.locationId, domain)) throw bad("This domain is already on the list");
       return full(ensureDomain(ctx.locationId, domain, provider, selector));
     });
     router.get('/api/mail-domains/:id', 'location', (ctx) => {
@@ -223,12 +223,12 @@ export const mailcheckModule: Module = {
       if (!r) throw notFound();
       const patch: Record<string, any> = {};
       if (ctx.body?.provider !== undefined) {
-        if (ctx.body.provider && !isMailProviderKey(ctx.body.provider)) throw bad('Unbekannter Anbieter');
+        if (ctx.body.provider && !isMailProviderKey(ctx.body.provider)) throw bad("Unknown provider");
         patch.provider = ctx.body.provider || '';
       }
       if (ctx.body?.selector !== undefined) {
-        const selector = str(ctx.body.selector, 'Selektor', { max: 80 }).toLowerCase().replace(/\._domainkey.*$/, '');
-        if (selector && !/^[a-z0-9]([a-z0-9._-]{0,78}[a-z0-9])?$/.test(selector)) throw bad('Der Selektor darf nur Buchstaben, Zahlen, Punkt, Bindestrich und Unterstrich enthalten');
+        const selector = str(ctx.body.selector, "Selector", { max: 80 }).toLowerCase().replace(/\._domainkey.*$/, '');
+        if (selector && !/^[a-z0-9]([a-z0-9._-]{0,78}[a-z0-9])?$/.test(selector)) throw bad("The selector may only contain letters, numbers, full stops, hyphens and underscores");
         patch.selector = selector;
       }
       // A changed setup invalidates the last verdict.
@@ -242,7 +242,7 @@ export const mailcheckModule: Module = {
     /** Adds the domain if needed and checks it – the one call the MCP tool and the "Jetzt prüfen" button of the send dialog use. Without a domain: the sender's. */
     router.post('/api/mail-domains/check', 'location', async (ctx) => {
       const d = ctx.body?.domain ? cleanDomain(ctx.body.domain) : sender(ctx.locationId).domain;
-      if (!d) throw bad(ctx.body?.domain ? 'Das ist keine gültige Domain' : 'Es ist noch keine Absender-Adresse eingestellt (Einstellungen → E-Mail & SMS)');
+      if (!d) throw bad(ctx.body?.domain ? "That is not a valid domain" : "No sender address is set yet (Settings → Email & SMS)");
       const r = ensureDomain(ctx.locationId, d);
       await runCheck(ctx.locationId, r);
       return full(row(ctx.locationId, r.id));

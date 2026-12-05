@@ -43,7 +43,7 @@ describe('Arbeitsfläche: routes', () => {
 
   it('names panels in German, with a fallback', () => {
     expect(routeLabel('conversations')).toBe('Posteingang');
-    expect(routeLabel('contacts/abc')).toBe('Kontakte');
+    expect(routeLabel('contacts/abc')).toBe("Contacts");
     expect(routeLabel('agent')).toBe('KI-Agent');
     expect(routeLabel('help-center')).toBe('Help center');
   });

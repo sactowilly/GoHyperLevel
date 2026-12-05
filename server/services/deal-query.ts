@@ -71,7 +71,7 @@ export function dealListSql(app: App, locationId: string, q: URLSearchParams, de
   const props = dealProps(app, locationId);
   const all = dealFieldExpr(props);
   const expr: FieldExpr = (field) => {
-    if (deny.includes(field)) throw new Error(`Das Feld „${field}“ ist für dich ausgeblendet`);
+    if (deny.includes(field)) throw new Error(`The field “${field}” is hidden for you`);
     return all(field);
   };
   const filters = parseFilters(q.get('filters') ?? '');

@@ -33,7 +33,7 @@ const CATEGORIES: Record<string, (mime: string) => boolean> = {
   office: (m) => /^application\/(msword|vnd\.)/.test(m),
   text: (m) => m === 'text/plain' || m === 'text/csv',
 };
-const CATEGORY_LABEL: Record<string, string> = { images: 'Bilder', pdf: 'PDF', office: 'Office-Dateien', text: 'Text/CSV' };
+const CATEGORY_LABEL: Record<string, string> = { images: "Images", pdf: 'PDF', office: "Office files", text: 'Text/CSV' };
 const ACCEPT: Record<string, string> = { images: 'image/png,image/jpeg,image/gif,image/webp,.heic', pdf: '.pdf', office: '.doc,.docx,.xls,.xlsx,.pptx,.odt,.ods', text: '.txt,.csv' };
 const BY_EXT: Record<string, string> = Object.fromEntries([...Object.entries(DOC_TYPES).map(([m, e]) => [e, m]), ['jpeg', 'image/jpeg']]);
 
@@ -64,7 +64,7 @@ export function cleanSettings(v: any, cur: PortalFileSettings = DEFAULTS): Porta
 /** The file part(s) and text fields of a multipart/form-data body (one small form: a token and a file). */
 export function parseMultipart(buf: Buffer, contentType: string | undefined): { fields: Record<string, string>; files: { field: string; filename: string; data: Buffer }[] } {
   const m = /boundary=(?:"([^"]{1,70})"|([^;\s]{1,70}))/i.exec(String(contentType ?? ''));
-  if (!m || !/multipart\/form-data/i.test(String(contentType))) throw bad('Bitte das Formular verwenden');
+  if (!m || !/multipart\/form-data/i.test(String(contentType))) throw bad("Please use the form");
   const delim = Buffer.from(`--${m[1] ?? m[2]}`);
   const fields: Record<string, string> = {};
   const files: { field: string; filename: string; data: Buffer }[] = [];
@@ -104,10 +104,10 @@ const HEAD = `<style>
 /** Fixed messages after an upload (the redirect carries a code, never text). */
 const ERRORS: Record<string, string> = {
   off: 'Hochladen ist hier nicht möglich.',
-  empty: 'Bitte eine Datei auswählen.',
+  empty: "Please choose a file.",
   type: 'Dieser Dateityp ist nicht erlaubt.',
   content: 'Der Inhalt passt nicht zum Dateityp.',
-  size: 'Die Datei ist zu groß.',
+  size: "The file is too large.",
   quota: 'Dein Speicherplatz für Uploads ist voll.',
   count: 'Für heute sind genug Dateien hochgeladen – bitte morgen weitermachen.',
   form: 'Die Seite war zu lange offen. Bitte neu laden und noch einmal senden.',
@@ -177,7 +177,7 @@ export const portalFilesModule: Module = {
     };
     const kit = (): Kit => {
       const k = app.services.portalKit;
-      if (!k) throw new HttpError(501, 'Mitgliederbereich nicht verfügbar');
+      if (!k) throw new HttpError(501, "Members' area not available");
       return k;
     };
     const csrf = (m: Member) => sha256(`${app.config.secret}:portal-files:${m.sessionHash}`).slice(0, 32);
@@ -210,7 +210,7 @@ export const portalFilesModule: Module = {
     const contactOf = (ctx: Ctx, contactId: string) => {
       const scope = scopeClause(accessOf(app, ctx), 'contacts', 'c');
       const c = db.get<{ id: string }>(`SELECT c.id FROM contacts c WHERE c.id = ? AND c.location_id = ?${scope ? ` AND ${scope.sql}` : ''}`, contactId, ctx.locationId, ...((scope?.params ?? []) as string[]));
-      if (!c) throw notFound('Kontakt nicht gefunden');
+      if (!c) throw notFound("Contact not found");
       return c;
     };
     const teamList = (ctx: Ctx, contactId: string) => {
@@ -234,9 +234,9 @@ export const portalFilesModule: Module = {
       const c = contactOf(ctx, ctx.params.id);
       const d = db.get<any>('SELECT id, private, created_by FROM contact_documents WHERE id = ? AND contact_id = ? AND location_id = ?', ctx.params.docId, c.id, ctx.locationId);
       // A "nur für mich" file of someone else does not exist for this person; one's own private file cannot be shared.
-      if (!d || (d.private && !isAdmin(ctx) && d.created_by !== ctx.user?.id)) throw notFound('Datei nicht gefunden');
+      if (!d || (d.private && !isAdmin(ctx) && d.created_by !== ctx.user?.id)) throw notFound("File not found");
       const shared = ctx.body?.shared !== false && ctx.body?.shared !== 0 && ctx.body?.shared !== '0';
-      if (shared && d.private) throw bad('„Nur für mich“-Dateien lassen sich nicht im Portal freigeben');
+      if (shared && d.private) throw bad("“Only me” files cannot be shared in the portal");
       const row = db.get<any>('SELECT * FROM portal_files WHERE doc_id = ?', d.id);
       if (shared) {
         if (row) db.run('UPDATE portal_files SET shared = 1, shared_at = ?, shared_by = ? WHERE doc_id = ?', now(), ctx.user?.id ?? null, d.id);
@@ -250,7 +250,7 @@ export const portalFilesModule: Module = {
 
     router.get('/api/portal-files/settings', 'location', (ctx) => ({ ...settingsOf(ctx.locationId), max_file_mb: DOC_MAX / MB, categories: Object.keys(CATEGORIES), portal_url: `${portalUrl(app, ctx.locationId)}/documents` }));
     router.put('/api/portal-files/settings', 'location', (ctx) => {
-      if (!isAdmin(ctx) && !(ctx.user && mayUseArea(ctx.user, ctx.locationId, 'settings'))) throw new HttpError(403, 'Nur Admins und Personen mit Zugriff auf die Einstellungen');
+      if (!isAdmin(ctx) && !(ctx.user && mayUseArea(ctx.user, ctx.locationId, 'settings'))) throw new HttpError(403, "Only admins and people with access to the settings");
       const next = cleanSettings(ctx.body ?? {}, settingsOf(ctx.locationId));
       db.run('INSERT INTO portal_file_settings (location_id, settings, updated_at) VALUES (?, ?, ?) ON CONFLICT(location_id) DO UPDATE SET settings = excluded.settings, updated_at = excluded.updated_at', ctx.locationId, JSON.stringify(next), now());
       return { ...next, max_file_mb: DOC_MAX / MB, categories: Object.keys(CATEGORIES), portal_url: `${portalUrl(app, ctx.locationId)}/documents` };
@@ -267,8 +267,8 @@ export const portalFilesModule: Module = {
       (p: Portal, m: Member) => {
         const fresh = filesOf(p.locationId, m.contact.id).filter((f) => f.source === 'team' && !f.downloads);
         if (!fresh.length) return '';
-        const list = fresh.slice(0, 3).map((f) => `<div class="pf-row"><div><div class="n">${escapeHtml(f.name)}</div><div class="pf-st">${size(f.size)}</div></div><a class="btn ghost" href="${base(p)}/${encodeURIComponent(f.id)}">Herunterladen</a></div>`).join('');
-        return `<section class="pf-dash"><h2>${ICON} Neue Dateien für dich (${fresh.length})</h2>${list}<a href="${base(p)}">Alle Dateien</a></section>`;
+        const list = fresh.slice(0, 3).map((f) => `<div class="pf-row"><div><div class="n">${escapeHtml(f.name)}</div><div class="pf-st">${size(f.size)}</div></div><a class="btn ghost" href="${base(p)}/${encodeURIComponent(f.id)}">Download</a></div>`).join('');
+        return `<section class="pf-dash"><h2>${ICON} Neue Dateien für dich (${fresh.length})</h2>${list}<a href="${base(p)}">All files</a></section>`;
       },
     ];
     // A contact the team shared a file with may log in to the portal.
@@ -297,7 +297,7 @@ export const portalFilesModule: Module = {
         const s = settingsOf(p.locationId);
         const files = filesOf(p.locationId, m.contact.id);
         const row = (f: any) =>
-          `<div class="pf-row"><div><div class="n">${escapeHtml(f.name)}</div><div class="pf-st">${size(f.size)} · ${escapeHtml(day(f.shared_at || f.created_at, tz))}</div></div><a class="btn ghost" href="${base(p)}/${encodeURIComponent(f.id)}" download>Herunterladen</a></div>`;
+          `<div class="pf-row"><div><div class="n">${escapeHtml(f.name)}</div><div class="pf-st">${size(f.size)} · ${escapeHtml(day(f.shared_at || f.created_at, tz))}</div></div><a class="btn ghost" href="${base(p)}/${encodeURIComponent(f.id)}" download>Download</a></div>`;
         const team = files.filter((f) => f.source === 'team');
         const mine = files.filter((f) => f.source === 'customer');
         const err = ERRORS[ctx.query.get('error') ?? ''];
@@ -309,7 +309,7 @@ export const portalFilesModule: Module = {
           const accept = s.types.map((t) => ACCEPT[t]).join(',');
           upload = `<section class="pf-up"><h2 class="pf-h">${ICON} Datei an uns senden</h2>
 <p class="pf-st">${escapeHtml(s.types.map((t) => CATEGORY_LABEL[t]).join(', '))} · höchstens ${s.max_mb} MB je Datei · noch ${size(left)} frei</p>
-<form method="post" action="${base(p)}" enctype="multipart/form-data"><input type="hidden" name="csrf" value="${csrf(m)}"><label class="pf-st" for="pf-file">Datei</label><input id="pf-file" type="file" name="file" required accept="${escapeHtml(accept)}"><button class="btn">Hochladen</button></form></section>`;
+<form method="post" action="${base(p)}" enctype="multipart/form-data"><input type="hidden" name="csrf" value="${csrf(m)}"><label class="pf-st" for="pf-file">File</label><input id="pf-file" type="file" name="file" required accept="${escapeHtml(accept)}"><button class="btn">Upload</button></form></section>`;
         }
         const body = `<div class="crumb"><a href="${p.base}">Start</a></div><h1>Meine Dateien</h1>${notice}
 ${team.length ? team.map(row).join('') : '<div class="panel empty"><p class="muted">Noch keine Dateien für dich freigegeben.</p></div>'}

@@ -15,8 +15,8 @@ export const COMPONENTS: { key: string; name: string; source: Source }[] = [
   { key: 'jobs', name: 'Automationen & Versand', source: 'jobs' },
   { key: 'backup', name: 'Datensicherung', source: 'backup' },
 ];
-export const IMPACT_LABEL: Record<string, string> = { minor: 'Eingeschränkt', major: 'Störung', maintenance: 'Wartung' };
-export const STATUS_LABEL: Record<string, string> = { investigating: 'Wird untersucht', identified: 'Ursache gefunden', monitoring: 'Wird beobachtet', resolved: 'Behoben' };
+export const IMPACT_LABEL: Record<string, string> = { minor: "Degraded", major: "Outage", maintenance: "Maintenance" };
+export const STATUS_LABEL: Record<string, string> = { investigating: "Investigating", identified: "Identified", monitoring: "Monitoring", resolved: "Resolved" };
 
 export interface Sample {
   bucket: number;
@@ -76,7 +76,7 @@ export function dailyUptime(samples: Sample[], o: { now: number; first?: number;
 }
 
 export type Current = 'ok' | 'degraded' | 'outage' | 'maintenance' | 'unknown';
-export const CURRENT_LABEL: Record<Current, string> = { ok: 'In Betrieb', degraded: 'Eingeschränkt', outage: 'Störung', maintenance: 'Wartung', unknown: 'Keine Daten' };
+export const CURRENT_LABEL: Record<Current, string> = { ok: "Operational", degraded: "Degraded", outage: "Outage", maintenance: "Maintenance", unknown: "No data" };
 
 /** Status of a component now: an open incident wins, else the newest sample (older than 15 minutes = no data). */
 export function currentStatus(key: string, source: Source, latest: Sample | undefined, open: Incident[], now: number): Current {
@@ -95,7 +95,7 @@ const day = (ymd: string) => `${ymd.slice(8, 10)}.${ymd.slice(5, 7)}.${ymd.slice
 
 export function renderStatusPage(d: { brand: string; now: number; components: { key: string; name: string; current: Current; daily: (number | null)[]; total: number | null }[]; days: string[]; open: Incident[]; past: Incident[]; abuseUrl?: string }): string {
   const worst: Current = d.components.some((c) => c.current === 'outage') ? 'outage' : d.components.some((c) => c.current === 'degraded') ? 'degraded' : d.components.some((c) => c.current === 'maintenance') ? 'maintenance' : d.components.every((c) => c.current === 'unknown') ? 'unknown' : 'ok';
-  const banner: Record<Current, string> = { ok: 'Alle Systeme in Betrieb', degraded: 'Einzelne Dienste eingeschränkt', outage: 'Störung', maintenance: 'Wartungsarbeiten', unknown: 'Noch keine Messwerte' };
+  const banner: Record<Current, string> = { ok: 'Alle Systeme in Betrieb', degraded: 'Einzelne Dienste eingeschränkt', outage: "Outage", maintenance: 'Wartungsarbeiten', unknown: 'Noch keine Messwerte' };
   const incident = (i: Incident) => `<article class="inc ${h(i.impact)}"><h3>${h(i.title)} <span class="tag">${h(IMPACT_LABEL[i.impact] ?? i.impact)}</span></h3>
 <p class="meta">${de(i.started_at)}${i.resolved_at ? ` – ${de(i.resolved_at)}` : ''} · ${h(STATUS_LABEL[i.status] ?? i.status)}${i.components.length ? ` · ${h(i.components.map((k) => COMPONENTS.find((c) => c.key === k)?.name ?? k).join(', '))}` : ''}</p>
 ${i.updates.map((u) => `<div class="upd"><strong>${h(STATUS_LABEL[u.status] ?? u.status)}</strong> <span class="meta">${de(u.at)}</span><p>${h(u.body).replace(/\n/g, '<br>')}</p></div>`).join('')}</article>`;

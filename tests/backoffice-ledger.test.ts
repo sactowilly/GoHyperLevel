@@ -128,7 +128,7 @@ describe('double-entry: every posting expands to balanced lines', () => {
   it('refuses what DATEV would book differently or what makes no sense', () => {
     const { chart, m } = sums('skr03');
     // 8400 is an Automatikkonto for 19 %: 7 % or "no tax" there would double or lose the tax in DATEV.
-    expect(() => normalizePosting({ debit: m.receivable, credit: '8400', amount_cents: 1000, tax_code: 'ust7' }, chart, m)).toThrow(/automatisch/);
+    expect(() => normalizePosting({ debit: m.receivable, credit: '8400', amount_cents: 1000, tax_code: 'ust7' }, chart, m)).toThrow(/automatically/i);
     expect(() => normalizePosting({ debit: m.receivable, credit: '8400', amount_cents: 1000, tax_code: 'none' }, chart, m)).toThrow(/automatisch/);
     expect(() => normalizePosting({ debit: '4930', credit: m.bank, amount_cents: 1000, tax_code: 'ust19' }, chart, m)).toThrow(/Erlöskonto/);
     expect(() => normalizePosting({ debit: m.bank, credit: m.cash, amount_cents: 1000, tax_code: 'vst19' }, chart, m)).toThrow(/Aufwands- oder Anlagekonto/);
@@ -187,7 +187,7 @@ describe('the journal', () => {
     expect(b.entry.id).toBe(a.entry.id);
     const bad = await api().post('/api/accounting/entries', { date: '2025-01-05', text: 'x', postings: [{ debit: '1200', credit: '1200', amount_cents: 100 }] });
     expect(bad.status).toBe(400);
-    expect((await api().post('/api/accounting/entries', { date: '2025-13-45', text: 'x', postings: [{ debit: '1200', credit: '8200', amount_cents: 100 }] })).data.error).toMatch(/JJJJ-MM-TT/);
+    expect((await api().post('/api/accounting/entries', { date: '2025-13-45', text: 'x', postings: [{ debit: '1200', credit: '8200', amount_cents: 100 }] })).data.error).toMatch(/YYYY-MM-DD/i);
     expect((await api().post('/api/accounting/entries', { date: '2025-01-05', text: '', postings: [{ debit: '1200', credit: '8200', amount_cents: 100 }] })).status).toBe(400);
     const ok = await api().post('/api/accounting/entries', { date: '2025-01-05', text: 'Per API', postings: [{ debit: '1200', credit: '8400', amount_cents: 11900, tax_code: 'ust19' }] });
     expect(ok.status).toBe(200);
@@ -217,7 +217,7 @@ describe('the journal', () => {
     expect(detail.reversal.id).toBe(r.data.id);
     expect(db.get<any>('SELECT reversed_by FROM acc_entries WHERE id = ?', e.id)!.reversed_by).toBe(r.data.id);
     // Once cancelled, neither again nor the storno itself.
-    expect((await api().post(`/api/accounting/entries/${e.id}/storno`, {})).data.error).toMatch(/schon storniert/);
+    expect((await api().post(`/api/accounting/entries/${e.id}/storno`, {})).data.error).toMatch(/already been reversed/i);
     expect((await api().post(`/api/accounting/entries/${r.data.id}/storno`, {})).data.error).toMatch(/Storno-Buchung/);
     expect(() => db.run('UPDATE acc_entries SET reversed_by = ? WHERE id = ?', 'other', e.id)).toThrow(/schon storniert/);
     expect(verifyChain(t.app, loc).ok).toBe(true);
@@ -233,7 +233,7 @@ describe('the journal', () => {
     expect(periods.filter((p: any) => p.locked).map((p: any) => p.period)).toEqual(['2025-01', '2025-02', '2025-03', '2025-04']);
     const refused = await api().post('/api/accounting/entries', { date: '2025-04-20', text: 'zu spät', postings: [{ debit: '4930', credit: '1200', amount_cents: 100, tax_code: 'vst19' }] });
     expect(refused.status).toBe(409);
-    expect(refused.data.error).toMatch(/festgeschrieben/);
+    expect(refused.data.error).toMatch(/locked/i);
     // The database itself keeps a locked month locked.
     expect(() => t.app.db.run('UPDATE acc_periods SET locked_at = NULL WHERE location_id = ?', loc)).toThrow(/nicht wieder öffnen/);
     expect(() => t.app.db.run('DELETE FROM acc_periods WHERE location_id = ?', loc)).toThrow(/nicht wieder öffnen/);
@@ -420,7 +420,7 @@ describe('EÜR, USt-Voranmeldung, SuSa and BWA on a fixture year', () => {
     expect(ustva(t2.app, l2, '2025-03').from).toBe('2025-03-01');
     expect(ustva(t2.app, l2, '2025-02').to).toBe('2025-02-28');
     expect(ustva(t2.app, l2, '2025').lines.find((l) => l.kz === '81')!.base_cents).toBe(300000); // A and C are both issued in 2025
-    expect(() => ustva(t2.app, l2, '2025-13')).toThrow(/Zeitraum/);
+    expect(() => ustva(t2.app, l2, '2025-13')).toThrow(/period/i);
     // Ist-Versteuerung: the output tax of B (issued March, paid April) moves from Q1 to Q2.
     expect((await t2.api.put('/api/accounting/settings', { vat_method: 'ist' })).status).toBe(200);
     const ist1 = ustva(t2.app, l2, '2025-Q1');
@@ -536,7 +536,7 @@ describe('DATEV export (EXTF 700, Buchungsstapel)', () => {
     await t3.api.put('/api/accounting/settings', { datev: { berater: '1001', mandant: '1' } });
     const empty = await raw('/api/accounting/datev/export?from=2025-01-01&to=2025-12-31');
     expect(empty.status).toBe(400);
-    expect(((await empty.json()) as any).error).toMatch(/keine Buchungen/);
+    expect(((await empty.json()) as any).error).toMatch(/no bookings/i);
     expect((await t3.api.put('/api/accounting/settings', { datev: { berater: 'abc' } })).status).toBe(400);
     await t3.close();
   });

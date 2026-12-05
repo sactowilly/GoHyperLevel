@@ -44,26 +44,26 @@ export function safeKey(key: string): string {
  * Throws an Error with a German message for anything else that does not fit (wrong types, unknown characters, too much).
  */
 export function cleanTileOrder(input: unknown): TileOrderPatch {
-  if (!input || typeof input !== 'object' || Array.isArray(input)) throw new Error('Kachel-Reihenfolge als Objekt { Raster: [Schlüssel …] }');
+  if (!input || typeof input !== 'object' || Array.isArray(input)) throw new Error("Tile order as an object { grid: [keys …] }");
   const entries = Object.entries(input as Record<string, unknown>);
-  if (entries.length > MAX_GRIDS) throw new Error(`Höchstens ${MAX_GRIDS} Kachel-Reihenfolgen`);
+  if (entries.length > MAX_GRIDS) throw new Error(`At most ${MAX_GRIDS} tile orders`);
   const out: TileOrderPatch = {};
   for (const [grid, list] of entries) {
-    if (!GRID_RE.test(grid)) throw new Error('Ungültige Raster-ID für die Kachel-Reihenfolge');
+    if (!GRID_RE.test(grid)) throw new Error("Invalid grid ID for the tile order");
     if (list === null) {
       out[grid] = null;
       continue;
     }
-    if (!Array.isArray(list)) throw new Error('Kachel-Reihenfolge als Liste von Schlüsseln');
-    if (list.length > MAX_KEYS) throw new Error(`Höchstens ${MAX_KEYS} Kacheln je Reihenfolge`);
+    if (!Array.isArray(list)) throw new Error("Tile order as a list of keys");
+    if (list.length > MAX_KEYS) throw new Error(`At most ${MAX_KEYS} tiles per order`);
     const seen = new Set<string>();
     for (const k of list) {
-      if (typeof k !== 'string' || !KEY_RE.test(k)) throw new Error('Ungültiger Kachel-Schlüssel');
+      if (typeof k !== 'string' || !KEY_RE.test(k)) throw new Error("Invalid tile key");
       seen.add(k);
     }
     out[grid] = [...seen];
   }
-  if (JSON.stringify(out).length > MAX_CHARS) throw new Error('Kachel-Reihenfolgen zu groß');
+  if (JSON.stringify(out).length > MAX_CHARS) throw new Error("Tile orders too large");
   return out;
 }
 

@@ -8,33 +8,33 @@ import { useT } from '../i18n';
 
 const OPS: [string, string][] = [
   ['equals', 'ist'],
-  ['not_equals', 'ist nicht'],
+  ['not_equals', "is not"],
   ['contains', 'enthält'],
-  ['has', 'hat / enthält'],
-  ['not_has', 'hat nicht'],
-  ['empty', 'ist leer'],
-  ['not_empty', 'ist nicht leer'],
-  ['gt', 'größer als'],
-  ['lt', 'kleiner als'],
+  ['has', "has / contains"],
+  ['not_has', "does not have"],
+  ['empty', "is empty"],
+  ['not_empty', "is not empty"],
+  ['gt', "greater than"],
+  ['lt', "less than"],
 ];
 const CONTACT_FIELDS: [string, string][] = [
-  ['source', 'Quelle'],
+  ['source', "Source"],
   ['email', 'E-Mail'],
-  ['phone', 'Telefon'],
+  ['phone', "Phone"],
   ['company', 'Firma (Text)'],
-  ['website', 'Webseite'],
+  ['website', "Website"],
   ['city', 'Ort'],
-  ['postal_code', 'PLZ'],
-  ['country', 'Land'],
-  ['first_name', 'Vorname'],
-  ['last_name', 'Nachname'],
+  ['postal_code', "Postcode"],
+  ['country', "Country"],
+  ['first_name', "First name"],
+  ['last_name', "Last name"],
 ];
 const COMPANY_FIELDS: [string, string][] = [
-  ['company.industry', 'Firma: Branche'],
-  ['company.size', 'Firma: Größe'],
-  ['company.lifecycle_stage', 'Firma: Phase'],
-  ['company.city', 'Firma: Ort'],
-  ['company.country', 'Firma: Land'],
+  ['company.industry', "Company: industry"],
+  ['company.size', "Company: size"],
+  ['company.lifecycle_stage', "Company: stage"],
+  ['company.city', "Company: city"],
+  ['company.country', "Company: country"],
   ['company.domain', 'Firma: Domain'],
 ];
 const ATTR_FIELDS: [string, string][] = [
@@ -87,7 +87,7 @@ function RuleRow({ r, fields, events, tags, onChange, onRemove }: { r: any; fiel
         (r.field === 'tag' ? (
           <Select value={r.value} onChange={(v) => onChange({ ...r, value: v })} placeholder="Tag wählen…" options={tags} />
         ) : (
-          <Input value={r.value ?? ''} onChange={(v) => onChange({ ...r, value: v })} placeholder="Wert" aria-label="Wert" />
+          <Input value={r.value ?? ''} onChange={(v) => onChange({ ...r, value: v })} placeholder="Value" aria-label="Value" />
         ))}
       {pts}
       {del}
@@ -125,11 +125,11 @@ function ModelEditor({ model, meta, onSaved, onDeleted }: { model: any; meta: an
             <div className="grow">
               <Input value={m.name} onChange={(v) => setM({ ...m, name: v })} aria-label="Name des Modells" className="ls-name" />
             </div>
-            <Check checked={m.active} onChange={(v) => setM({ ...m, active: v })} label="Aktiv" />
+            <Check checked={m.active} onChange={(v) => setM({ ...m, active: v })} label="Active" />
             <Check checked={m.is_primary} onChange={(v) => setM({ ...m, is_primary: v || model.is_primary })} label="Haupt-Score (Kontaktliste)" />
           </div>
           <h3 className="ls-h" data-tour="ls-fit">
-            <Icon name="contact" /> Eigenschaften <span className="muted small">– passt der Kontakt?</span>
+            <Icon name="contact" /> Properties <span className="muted small">– passt der Kontakt?</span>
           </h3>
           {fit.map((r) => (
             <RuleRow key={r.id} r={r} fields={fields} events={meta.events} tags={meta.tags} onChange={(x) => setRules(rules.map((y) => (y.id === r.id ? x : y)))} onRemove={() => setRules(rules.filter((y) => y.id !== r.id))} />
@@ -138,7 +138,7 @@ function ModelEditor({ model, meta, onSaved, onDeleted }: { model: any; meta: an
             + Eigenschaft
           </button>
           <h3 className="ls-h" data-tour="ls-engagement">
-            <Icon name="activity" /> Aktivität <span className="muted small">– wie engagiert ist er?</span>
+            <Icon name="activity" /> Activity <span className="muted small">– wie engagiert ist er?</span>
           </h3>
           {eng.map((r) => (
             <RuleRow key={r.id} r={r} fields={fields} events={meta.events} tags={meta.tags} onChange={(x) => setRules(rules.map((y) => (y.id === r.id ? x : y)))} onRemove={() => setRules(rules.filter((y) => y.id !== r.id))} />
@@ -148,14 +148,14 @@ function ModelEditor({ model, meta, onSaved, onDeleted }: { model: any; meta: an
           </button>
           <p className="muted small">Negative Punkte ziehen ab (z. B. Freemail-Adresse, Wettbewerber-Domain). Der Score fällt nie unter 0.</p>
           <div className="actions" style={{ justifyContent: 'flex-end' }}>
-            <button className="btn danger" onClick={async () => confirmAsk(`Modell „${model.name}“ löschen? Alle Scores und der Verlauf gehen verloren.`) && (await act(() => api.del(`/api/lead-scoring/models/${model.id}`), 'Gelöscht')) && onDeleted()}>
-              Löschen
+            <button className="btn danger" onClick={async () => confirmAsk(`Modell „${model.name}“ löschen? Alle Scores und der Verlauf gehen verloren.`) && (await act(() => api.del(`/api/lead-scoring/models/${model.id}`), "Deleted")) && onDeleted()}>
+              Delete
             </button>
             <button className="btn secondary" onClick={() => act(() => api.post(`/api/lead-scoring/models/${model.id}/recalculate`), 'Neu berechnet').then((r) => r && onSaved({ ...model, stats: r }))}>
               <Icon name="refresh" /> Neu berechnen
             </button>
             <button className="btn" data-tour="ls-save" disabled={!dirty} onClick={save}>
-              {dirty ? 'Speichern' : 'Gespeichert ✓'}
+              {dirty ? "Save" : "Saved ✓"}
             </button>
           </div>
         </div>
@@ -182,7 +182,7 @@ function ModelEditor({ model, meta, onSaved, onDeleted }: { model: any; meta: an
           <h2>Zerfall & Grenze</h2>
           <div className="ls-th">
             <span className="muted">−</span>
-            <Input type="number" value={m.decay?.percent ?? 0} onChange={(v) => setM({ ...m, decay: { ...m.decay, percent: Number(v) } })} aria-label="Prozent" className="ls-small" />
+            <Input type="number" value={m.decay?.percent ?? 0} onChange={(v) => setM({ ...m, decay: { ...m.decay, percent: Number(v) } })} aria-label="Percent" className="ls-small" />
             <span className="muted">% je</span>
             <Input type="number" value={m.decay?.days ?? 30} onChange={(v) => setM({ ...m, decay: { ...m.decay, days: Number(v) } })} aria-label="Tage" className="ls-small" />
             <span className="muted">Tage ohne Aktivität</span>
@@ -242,7 +242,7 @@ export function LeadScoring() {
     const m = await act(
       () =>
         api.post('/api/lead-scoring/models', {
-          name: models.length ? `Modell ${models.length + 1}` : 'Lead-Score',
+          name: models.length ? `Modell ${models.length + 1}` : "Lead score",
           rules: [
             { kind: 'event', event: 'form.submitted', points: 10, max_points: 30 },
             { kind: 'event', event: 'email.clicked', points: 5, max_points: 25 },
@@ -258,7 +258,7 @@ export function LeadScoring() {
   };
   return (
     <>
-      <PageHead title="Lead-Scoring" sub="Punkte für passende Eigenschaften und Aktivität – Schwellen wie MQL und SQL starten Workflows">
+      <PageHead title="Lead scoring" sub="Punkte für passende Eigenschaften und Aktivität – Schwellen wie MQL und SQL starten Workflows">
         <button className="btn" data-tour="ls-new" onClick={create}>
           + Modell
         </button>
@@ -306,7 +306,7 @@ export function ContactLeadScore({ contactId }: { contactId: string }) {
     <div className="card lead-score-card" data-tour="contact-lead-score">
       <div className="row" style={{ justifyContent: 'space-between', alignItems: 'center' }}>
         <h2 style={{ margin: 0 }}>
-          <Icon name="gauge" /> Lead-Score
+          <Icon name="gauge" /> Lead score
         </h2>
         <button className="icon-btn" title="Neu berechnen" aria-label="Neu berechnen" onClick={() => act(() => api.post(`/api/lead-scoring/contacts/${contactId}/recalculate`)).then((r) => r && s.setData(r))}>
           <Icon name="refresh" size={15} />
@@ -408,20 +408,20 @@ export function LeadScoreFilter({ value, onChange }: { value: ScoreFilterValue; 
 export function LeadScoreTriggerFilter({ type, config, set }: { type: string; config: any; set: (p: any) => void }) {
   const models = useLoad(() => api.get<any[]>('/api/lead-scoring/models'), []);
   const model = (models.data ?? []).find((m) => m.id === config.model_id) ?? (models.data ?? []).find((m) => m.is_primary);
-  if (models.data && !models.data.length) return <p className="muted small">Erst unter <Link to="lead-scoring">Lead-Scoring</Link> ein Modell anlegen.</p>;
+  if (models.data && !models.data.length) return <p className="muted small">Erst unter <Link to="lead-scoring">Lead scoring</Link> ein Modell anlegen.</p>;
   return (
     <>
-      <Field label="Modell">
+      <Field label="Model">
         <Select value={config.model_id} onChange={(v) => set({ model_id: v, threshold: '' })} placeholder="jedes" options={(models.data ?? []).map((m) => [m.id, m.name] as [string, string])} />
       </Field>
       {type === 'lead_score.threshold_reached' && (
-        <Field label="Schwelle">
+        <Field label="Threshold">
           <Select value={config.threshold} onChange={(v) => set({ threshold: v })} placeholder="jede" options={(model?.thresholds ?? []).map((t: any) => [t.label, `${t.label} (ab ${t.min})`] as [string, string])} />
         </Field>
       )}
       {type === 'lead_score.changed' && (
         <div className="grid2">
-          <Field label="Richtung">
+          <Field label="Direction">
             <Select value={config.direction} onChange={(v) => set({ direction: v })} placeholder="beide" options={[['up', 'gestiegen'], ['down', 'gefallen']]} />
           </Field>
           <Field label="Neuer Score mindestens">
@@ -429,7 +429,7 @@ export function LeadScoreTriggerFilter({ type, config, set }: { type: string; co
           </Field>
         </div>
       )}
-      <p className="muted small">Platzhalter: {'{{event.score}}'}, {'{{event.label}}'}, {'{{event.previous}}'}.</p>
+      <p className="muted small">Placeholders: {'{{event.score}}'}, {'{{event.label}}'}, {'{{event.previous}}'}.</p>
     </>
   );
 }

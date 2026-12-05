@@ -89,13 +89,13 @@ function tokenize(src: string, budget: Budget, depth: number): Tok[] {
     }
     if (c === '/' && src[i + 1] === '*') {
       const end = src.indexOf('*/', i + 2);
-      if (end < 0) throw new ExprError('Kommentar nicht geschlossen', i);
+      if (end < 0) throw new ExprError('Unterminated comment', i);
       i = end + 2;
       continue;
     }
     if (/[0-9]/.test(c) || (c === '.' && /[0-9]/.test(src[i + 1] ?? ''))) {
       const m = /^(?:\d[\d_]*(?:\.\d+)?|\.\d+)(?:[eE][+-]?\d+)?/.exec(src.slice(i, i + 64));
-      if (!m) throw new ExprError('Ungültige Zahl', i);
+      if (!m) throw new ExprError('Invalid number', i);
       toks.push({ t: 'num', v: Number(m[0].replace(/_/g, '')), pos: i });
       i += m[0].length;
       continue;
@@ -116,7 +116,7 @@ function tokenize(src: string, budget: Budget, depth: number): Tok[] {
           const map: Record<string, string> = { n: '\n', t: '\t', r: '\r', '\\': '\\', "'": "'", '"': '"', '`': '`', $: '$' };
           if (e === 'u') {
             const hex = src.slice(j + 2, j + 6);
-            if (!/^[0-9a-fA-F]{4}$/.test(hex)) throw new ExprError('Ungültige \\u-Folge', j);
+            if (!/^[0-9a-fA-F]{4}$/.test(hex)) throw new ExprError('Invalid \\u escape sequence', j);
             out += String.fromCharCode(parseInt(hex, 16));
             j += 6;
             continue;
@@ -126,9 +126,9 @@ function tokenize(src: string, budget: Budget, depth: number): Tok[] {
           continue;
         }
         out += src[j++];
-        if (out.length > budget.limits.maxString) throw new ExprError('Text zu lang', i);
+        if (out.length > budget.limits.maxString) throw new ExprError('Text is too long', i);
       }
-      if (j >= n) throw new ExprError('Text nicht geschlossen', i);
+      if (j >= n) throw new ExprError('Unterminated string', i);
       toks.push({ t: 'str', v: out, pos: i });
       i = j + 1;
       continue;
@@ -160,22 +160,22 @@ function tokenize(src: string, budget: Budget, depth: number): Tok[] {
             else if (ch === '}') d--;
             k++;
           }
-          if (d > 0) throw new ExprError('${ nicht geschlossen', j);
+          if (d > 0) throw new ExprError('Unterminated ${ expression', j);
           parts.push(parseExpression(src.slice(j + 2, k - 1), budget, depth + 1));
           j = k;
           continue;
         }
         cur += src[j++];
-        if (cur.length > budget.limits.maxString) throw new ExprError('Text zu lang', i);
+        if (cur.length > budget.limits.maxString) throw new ExprError('Text is too long', i);
       }
-      if (j >= n) throw new ExprError('Text nicht geschlossen', i);
+      if (j >= n) throw new ExprError('Unterminated template string', i);
       if (cur) parts.push(cur);
       toks.push({ t: 'tpl', v: parts, pos: i });
       i = j + 1;
       continue;
     }
     const op = OPS.find((o) => src.startsWith(o, i));
-    if (!op) throw new ExprError(`Unerwartetes Zeichen „${c}“`, i);
+    if (!op) throw new ExprError(`Unexpected character “${c}”`, i);
     // "a ?.5 : 1" is a ternary, not optional chaining
     if (op === '?.' && /[0-9]/.test(src[i + 2] ?? '')) {
       toks.push({ t: 'op', v: '?', pos: i });
@@ -184,7 +184,7 @@ function tokenize(src: string, budget: Budget, depth: number): Tok[] {
     }
     toks.push({ t: 'op', v: op, pos: i });
     i += op.length;
-    if (toks.length > budget.limits.maxNodes * 3) throw new ExprError('Programm zu groß', i);
+    if (toks.length > budget.limits.maxNodes * 3) throw new ExprError('Program is too large', i);
   }
   toks.push({ t: 'eof', v: '', pos: n });
   return toks;
@@ -228,11 +228,11 @@ class Parser {
     return this.toks[this.i];
   }
   private node<T extends Node>(n: T): T {
-    if (++this.budget.nodes > this.budget.limits.maxNodes) throw new ExprError('Programm zu groß (mehr als 4000 Bausteine)', this.cur.pos);
+    if (++this.budget.nodes > this.budget.limits.maxNodes) throw new ExprError('Program is too large (more than 4,000 nodes)', this.cur.pos);
     return n;
   }
   private enter() {
-    if (++this.depth + this.base > this.budget.limits.maxNesting) throw new ExprError('Zu tief verschachtelt', this.cur.pos);
+    if (++this.depth + this.base > this.budget.limits.maxNesting) throw new ExprError("Nested too deeply", this.cur.pos);
   }
   private leave() {
     this.depth--;
@@ -251,15 +251,15 @@ class Parser {
     return null;
   }
   private expect(v: string) {
-    if (!this.eat(v)) throw new ExprError(`„${v}“ erwartet, gefunden: ${this.describe()}`, this.cur.pos);
+    if (!this.eat(v)) throw new ExprError(`Expected “${v}”, found: ${this.describe()}`, this.cur.pos);
   }
   private describe() {
-    return this.cur.t === 'eof' ? 'Ende' : `„${this.cur.t === 'tpl' ? '`…`' : String(this.cur.v)}“`;
+    return this.cur.t === 'eof' ? "End" : `„${this.cur.t === 'tpl' ? '`…`' : String(this.cur.v)}“`;
   }
 
   /** The whole input must have been read. */
   finish() {
-    if (this.cur.t !== 'eof') throw new ExprError(`Unerwartet: ${this.describe()}`, this.cur.pos);
+    if (this.cur.t !== 'eof') throw new ExprError(`Unexpected: ${this.describe()}`, this.cur.pos);
   }
 
   program(): Node[] {
@@ -276,7 +276,7 @@ class Parser {
       this.enter();
       const out: Node[] = [];
       while (!this.isOp('}')) {
-        if (this.cur.t === 'eof') throw new ExprError('„}“ fehlt', this.cur.pos);
+        if (this.cur.t === 'eof') throw new ExprError('Missing “}”', this.cur.pos);
         out.push(this.statement());
         while (this.eat(';'));
       }
@@ -294,7 +294,7 @@ class Parser {
         const kw = this.cur.v;
         if (kw === 'let' || kw === 'const') {
           this.i++;
-          if (this.cur.t !== 'id' || KEYWORDS.has(this.cur.v)) throw new ExprError('Name der Variable erwartet', this.cur.pos);
+          if (this.cur.t !== 'id' || KEYWORDS.has(this.cur.v)) throw new ExprError('Expected a variable name', this.cur.pos);
           const n = this.toks[this.i++].v as string;
           let v: Node | null = null;
           if (this.eat('=')) v = this.expression();
@@ -317,9 +317,9 @@ class Parser {
           this.i++;
           this.expect('(');
           if (this.isKw('let') || this.isKw('const')) this.i++;
-          if (this.cur.t !== 'id' || KEYWORDS.has(this.cur.v)) throw new ExprError('Name der Schleifenvariable erwartet', this.cur.pos);
+          if (this.cur.t !== 'id' || KEYWORDS.has(this.cur.v)) throw new ExprError('Expected a loop variable name', this.cur.pos);
           const n = this.toks[this.i++].v as string;
-          if (!this.isKw('of')) throw new ExprError('„of“ erwartet: for (let x of liste) { … }', this.cur.pos);
+          if (!this.isKw('of')) throw new ExprError('Expected “of”: for (let x of list) { … }', this.cur.pos);
           this.i++;
           const it = this.expression();
           this.expect(')');
@@ -384,7 +384,7 @@ class Parser {
     const left = this.ternary();
     if (this.cur.t === 'op' && ['=', '+=', '-=', '*=', '/=', '%=', '**='].includes(this.cur.v)) {
       const op = this.toks[this.i++];
-      if (left.k !== 'id' && left.k !== 'mem') throw new ExprError('Zuweisung nur an eine Variable oder ein Feld', op.pos);
+      if (left.k !== 'id' && left.k !== 'mem') throw new ExprError('Assignments are allowed only to a variable or field', op.pos);
       return this.node({ k: 'asg', op: op.v, target: left, v: this.assignment(), pos: op.pos });
     }
     return left;
@@ -483,7 +483,7 @@ class Parser {
           e = this.node({ k: 'mem', o: e, p, opt: true, pos: this.cur.pos });
           continue;
         }
-        if (this.cur.t !== 'id') throw new ExprError('Feldname erwartet nach „.“', this.cur.pos);
+        if (this.cur.t !== 'id') throw new ExprError('Expected a field name after “.”', this.cur.pos);
         const t = this.toks[this.i++];
         e = this.node({ k: 'mem', o: e, p: { k: 'lit', v: t.v }, opt, pos: t.pos });
       } else if (this.isOp('[')) {
@@ -504,7 +504,7 @@ class Parser {
       if (!this.eat(',')) break;
     }
     this.expect(')');
-    if (args.length > 20) throw new ExprError('Zu viele Argumente', t.pos);
+    if (args.length > 20) throw new ExprError('Too many arguments', t.pos);
     return this.node({ k: 'call', f, args, opt, pos: t.pos });
   }
   private primary(): Node {
@@ -518,7 +518,7 @@ class Parser {
       if (t.v === 'false') return this.node({ k: 'lit', v: false });
       if (t.v === 'null') return this.node({ k: 'lit', v: null });
       if (t.v === 'undefined') return this.node({ k: 'lit', v: undefined });
-      if (KEYWORDS.has(t.v)) throw new ExprError(`„${t.v}“ steht hier nicht richtig`, t.pos);
+      if (KEYWORDS.has(t.v)) throw new ExprError(`“${t.v}” is not valid here`, t.pos);
       return this.node({ k: 'id', n: t.v, pos: t.pos });
     }
     if (this.eat('(')) {
@@ -542,23 +542,23 @@ class Parser {
         let key: string;
         if (kt.t === 'id' || kt.t === 'str') key = String(kt.v);
         else if (kt.t === 'num') key = String(kt.v);
-        else throw new ExprError('Feldname erwartet', kt.pos);
+        else throw new ExprError('Expected a field name', kt.pos);
         this.i++;
-        if (BANNED_KEYS.has(key)) throw new ExprError(`Feldname „${key}“ ist nicht erlaubt`, kt.pos);
+        if (BANNED_KEYS.has(key)) throw new ExprError(`Field name “${key}” is not allowed`, kt.pos);
         if (this.eat(':')) props.push([key, this.expression()]);
         else if (kt.t === 'id') props.push([key, this.node({ k: 'id', n: key, pos: kt.pos })]);
-        else throw new ExprError('„:“ erwartet', this.cur.pos);
+        else throw new ExprError('Expected “:”', this.cur.pos);
         if (!this.eat(',')) break;
       }
       this.expect('}');
       return this.node({ k: 'obj', props });
     }
-    throw new ExprError(`Unerwartet: ${this.describe()}`, t.pos);
+    throw new ExprError(`Unexpected: ${this.describe()}`, t.pos);
   }
 }
 
 function parseExpression(src: string, budget: Budget, base: number): Node {
-  if (base > budget.limits.maxNesting) throw new ExprError('Zu tief verschachtelt');
+  if (base > budget.limits.maxNesting) throw new ExprError("Nested too deeply");
   const p = new Parser(tokenize(src, budget, base), budget, base);
   const e = p.expression();
   p.finish();
@@ -567,8 +567,8 @@ function parseExpression(src: string, budget: Budget, base: number): Node {
 
 export function parseProgram(source: string, limits: Partial<ExprLimits> = {}): Node[] {
   const l = { ...DEFAULT_LIMITS, ...limits };
-  if (typeof source !== 'string') throw new ExprError('Kein Text');
-  if (source.length > l.maxSource) throw new ExprError(`Code zu lang (höchstens ${l.maxSource} Zeichen)`);
+  if (typeof source !== 'string') throw new ExprError("No text");
+  if (source.length > l.maxSource) throw new ExprError(`Code is too long (maximum ${l.maxSource} characters)`);
   const budget: Budget = { nodes: 0, limits: l };
   return new Parser(tokenize(source, budget, 0), budget, 0).program();
 }
@@ -579,7 +579,7 @@ export function checkSyntax(source: string, limits: Partial<ExprLimits> = {}): s
     parseProgram(source, limits);
     return null;
   } catch (e) {
-    if (e instanceof ExprError) return e.pos === undefined ? e.message : `${e.message} (Position ${e.pos})`;
+    if (e instanceof ExprError) return e.pos === undefined ? e.message : `${e.message} (position ${e.pos})`;
     return (e as Error).message;
   }
 }
@@ -678,15 +678,15 @@ class Runtime {
     this.now = opts.now ?? new Date();
   }
   tick(pos?: number) {
-    if (++this.steps > this.limits.maxSteps) throw new ExprError(`Schritt-Grenze erreicht (${this.limits.maxSteps}) – Endlosschleife?`, pos);
-    if ((this.steps & 127) === 0 && Date.now() - this.start > this.limits.maxMs) throw new ExprError(`Zeitgrenze erreicht (${this.limits.maxMs} ms)`, pos);
+    if (++this.steps > this.limits.maxSteps) throw new ExprError(`Step limit reached (${this.limits.maxSteps}) — possible infinite loop?`, pos);
+    if ((this.steps & 127) === 0 && Date.now() - this.start > this.limits.maxMs) throw new ExprError(`Time limit reached (${this.limits.maxMs} ms)`, pos);
   }
   checkStr(s: string): string {
-    if (s.length > this.limits.maxString) throw new ExprError('Text zu lang (höchstens 100 000 Zeichen)');
+    if (s.length > this.limits.maxString) throw new ExprError('Text is too long (maximum 100,000 characters)');
     return s;
   }
   checkArr<T>(a: T[]): T[] {
-    if (a.length > this.limits.maxArray) throw new ExprError('Liste zu lang (höchstens 10 000 Einträge)');
+    if (a.length > this.limits.maxArray) throw new ExprError('List is too long (maximum 10,000 items)');
     return a;
   }
 }
@@ -762,7 +762,7 @@ class Interpreter {
     rt.tick();
     if (f instanceof Builtin) return f.fn(args, rt);
     if (f instanceof Lambda) {
-      if (++rt.calls > rt.limits.maxCallDepth) throw new ExprError('Zu viele verschachtelte Funktionsaufrufe');
+      if (++rt.calls > rt.limits.maxCallDepth) throw new ExprError('Too many nested function calls');
       try {
         const env = new Env(f.env);
         f.params.forEach((p, i) => env.vars.set(p, args[i]));
@@ -771,14 +771,14 @@ class Interpreter {
         rt.calls--;
       }
     }
-    throw new ExprError('Das ist keine Funktion');
+    throw new ExprError('This is not a function');
   }
 
   lookup(name: string, env: Env, pos: number): unknown {
     if (env.has(name)) return env.get(name);
     const b = FUNCTIONS[name];
     if (b) return new Builtin(name, b.fn);
-    throw new ExprError(`„${name}“ ist nicht bekannt`, pos);
+    throw new ExprError(`“${name}” is not defined`, pos);
   }
 
   execBlock(body: Node[], env: Env): Signal | undefined {
@@ -850,7 +850,7 @@ class Interpreter {
         case '*=':
           return num(cur) * num(value);
         case '/=':
-          if (num(value) === 0) throw new ExprError('Division durch 0', pos);
+          if (num(value) === 0) throw new ExprError("Division by 0", pos);
           return num(cur) / num(value);
         case '%=':
           return num(cur) % num(value);
@@ -859,7 +859,7 @@ class Interpreter {
       }
     };
     if (target.k === 'id') {
-      if (!env.has(target.n)) throw new ExprError(`„${target.n}“ ist nicht deklariert – mit let anlegen`, target.pos);
+      if (!env.has(target.n)) throw new ExprError(`“${target.n}” is not declared; declare it with let`, target.pos);
       const v = combine(env.get(target.n));
       env.set(target.n, v);
       return v;
@@ -869,7 +869,7 @@ class Interpreter {
       const key = this.eval(target.p, env);
       if (Array.isArray(obj)) {
         const i = typeof key === 'number' ? key : Number(key);
-        if (!Number.isInteger(i) || i < 0 || i > rt.limits.maxArray) throw new ExprError('Ungültiger Listenindex', pos);
+        if (!Number.isInteger(i) || i < 0 || i > rt.limits.maxArray) throw new ExprError('Invalid list index', pos);
         const v = combine(obj[i]);
         obj[i] = v;
         rt.checkArr(obj);
@@ -877,14 +877,14 @@ class Interpreter {
       }
       if (isPlain(obj)) {
         const k = typeof key === 'number' ? String(key) : key;
-        if (typeof k !== 'string' || BANNED_KEYS.has(k)) throw new ExprError('Dieses Feld darf nicht beschrieben werden', pos);
+        if (typeof k !== 'string' || BANNED_KEYS.has(k)) throw new ExprError('This field cannot be assigned', pos);
         const v = combine(Object.prototype.hasOwnProperty.call(obj, k) ? obj[k] : undefined);
         obj[k] = v;
         return v;
       }
-      throw new ExprError('Hier kann nichts zugewiesen werden', pos);
+      throw new ExprError('Nothing can be assigned here', pos);
     }
-    throw new ExprError('Ungültige Zuweisung', pos);
+    throw new ExprError('Invalid assignment', pos);
   }
 
   eval(n: Node, env: Env): unknown {
@@ -936,10 +936,10 @@ class Interpreter {
           case '*':
             return num(a) * num(b);
           case '/':
-            if (num(b) === 0) throw new ExprError('Division durch 0', n.pos);
+            if (num(b) === 0) throw new ExprError("Division by 0", n.pos);
             return num(a) / num(b);
           case '%':
-            if (num(b) === 0) throw new ExprError('Division durch 0', n.pos);
+            if (num(b) === 0) throw new ExprError("Division by 0", n.pos);
             return num(a) % num(b);
           case '**': {
             const r = num(a) ** num(b);
@@ -980,7 +980,7 @@ class Interpreter {
       case 'asg':
         return this.assign(n.target, n.op, this.eval(n.v, env), env, n.pos);
       default:
-        throw new ExprError('Hier ist eine Anweisung nicht erlaubt');
+        throw new ExprError('A statement is not allowed here');
     }
   }
 
@@ -997,7 +997,7 @@ class Interpreter {
         if (m && (m.on === 'any' || (m.on === 'string' && typeof obj === 'string') || (m.on === 'array' && Array.isArray(obj)) || (m.on === 'number' && typeof obj === 'number'))) return m.fn(obj, args, rt);
         if (isPlain(obj) && Object.prototype.hasOwnProperty.call(obj, key) && (obj[key] instanceof Lambda || obj[key] instanceof Builtin)) return this.callValue(obj[key], args);
       }
-      throw new ExprError(`„${toStr(key)}“ gibt es hier nicht als Funktion`, n.pos);
+      throw new ExprError(`“${toStr(key)}” is not available as a function here`, n.pos);
     }
     const f = this.eval(n.f, env);
     if ((f === null || f === undefined) && n.opt) return undefined;
@@ -1015,98 +1015,98 @@ const method = (name: string, on: Method['on'], fn: Method['fn']) => {
 };
 
 // text
-def('upper', 'upper(text)', 'GROSSBUCHSTABEN', ([s]) => toStr(s).toUpperCase());
-def('lower', 'lower(text)', 'kleinbuchstaben', ([s]) => toStr(s).toLowerCase());
-def('trim', 'trim(text)', 'Leerzeichen am Rand entfernen', ([s]) => toStr(s).trim());
-def('capitalize', 'capitalize(text)', 'Ersten Buchstaben groß', ([s]) => textOp('capitalize', s));
-def('title_case', 'title_case(text)', 'Jedes Wort groß', ([s]) => titleCase(toStr(s)));
-def('slug', 'slug(text)', 'URL-Kürzel', ([s]) => slugify(toStr(s)));
-def('len', 'len(text|liste)', 'Länge', ([v]) => (Array.isArray(v) ? v.length : isPlain(v) ? Object.keys(v).length : [...toStr(v)].length));
-def('replace', 'replace(text, suche, ersatz)', 'Ersetzt alle Treffer (ohne regulären Ausdruck)', ([s, a, b], rt) => rt.checkStr(textOp('replace', s, a, b) as string));
-def('substr', 'substr(text, start, länge?)', 'Teilstück', ([s, a, b]) => textOp('substring', s, a, b));
-def('split', 'split(text, trenner)', 'Text in Liste teilen', ([s, sep], rt) => rt.checkArr(textOp('split', s, sep) as string[]));
-def('join', 'join(liste, trenner)', 'Liste zu Text', ([l, sep], rt) => rt.checkStr((Array.isArray(l) ? l : []).map(toStr).join(sep === undefined ? ', ' : toStr(sep))));
-def('contains', 'contains(text|liste, wert)', 'Enthält?', ([h, n]) => (Array.isArray(h) ? h.some((x) => looseEq(x, n)) : toStr(h).includes(toStr(n))));
-def('starts_with', 'starts_with(text, anfang)', 'Beginnt mit?', ([s, a]) => toStr(s).startsWith(toStr(a)));
-def('ends_with', 'ends_with(text, ende)', 'Endet mit?', ([s, a]) => toStr(s).endsWith(toStr(a)));
-def('pad_left', 'pad_left(text, länge, füllzeichen?)', 'Links auffüllen', ([s, n, f]) => textOp('pad_left', s, n, f));
-def('pad_right', 'pad_right(text, länge, füllzeichen?)', 'Rechts auffüllen', ([s, n, f]) => textOp('pad_right', s, n, f));
-def('repeat', 'repeat(text, n)', 'Wiederholen (max. 100 000 Zeichen)', ([s, n]) => textOp('repeat', s, n));
-def('regex_test', 'regex_test(text, muster, optionen?)', 'Passt der reguläre Ausdruck? (gefährliche Muster werden abgelehnt)', ([s, p, f]) => safeRegex(toStr(p), toStr(f).replace(/g/g, '')).test(regexInput(toStr(s))));
-def('regex_match', 'regex_match(text, muster, gruppe?)', 'Erster Treffer (oder Gruppe)', ([s, p, g]) => textOp('extract', s, p, g));
-def('regex_replace', 'regex_replace(text, muster, ersatz)', 'Ersetzt alle Treffer', ([s, p, r], rt) => rt.checkStr(textOp('regex_replace', s, p, r) as string));
-def('strip_html', 'strip_html(text)', 'HTML entfernen', ([s]) => textOp('strip_html', s));
-def('phone', 'phone(text, vorwahl?)', 'Telefonnummer vereinheitlichen', ([s, cc]) => textOp('phone', s, cc));
+def('upper', 'upper(text)', 'Convert to uppercase', ([s]) => toStr(s).toUpperCase());
+def('lower', 'lower(text)', 'Convert to lowercase', ([s]) => toStr(s).toLowerCase());
+def('trim', 'trim(text)', 'Remove whitespace from both ends', ([s]) => toStr(s).trim());
+def('capitalize', 'capitalize(text)', 'Capitalize the first letter', ([s]) => textOp('capitalize', s));
+def('title_case', 'title_case(text)', 'Capitalize each word', ([s]) => titleCase(toStr(s)));
+def('slug', 'slug(text)', 'Convert to a URL-friendly slug', ([s]) => slugify(toStr(s)));
+def('len', 'len(text|list)', "Get the length of text, a list, or an object", ([v]) => (Array.isArray(v) ? v.length : isPlain(v) ? Object.keys(v).length : [...toStr(v)].length));
+def('replace', 'replace(text, search, replacement)', 'Replace all matches without using a regular expression', ([s, a, b], rt) => rt.checkStr(textOp('replace', s, a, b) as string));
+def('substr', 'substr(text, start, length?)', 'Get part of a string', ([s, a, b]) => textOp('substring', s, a, b));
+def('split', 'split(text, separator)', 'Split text into a list', ([s, sep], rt) => rt.checkArr(textOp('split', s, sep) as string[]));
+def('join', 'join(list, separator)', 'Join a list into text', ([l, sep], rt) => rt.checkStr((Array.isArray(l) ? l : []).map(toStr).join(sep === undefined ? ', ' : toStr(sep))));
+def('contains', 'contains(text|list, value)', 'Check whether text or a list contains a value', ([h, n]) => (Array.isArray(h) ? h.some((x) => looseEq(x, n)) : toStr(h).includes(toStr(n))));
+def('starts_with', 'starts_with(text, prefix)', 'Check whether text starts with a prefix', ([s, a]) => toStr(s).startsWith(toStr(a)));
+def('ends_with', 'ends_with(text, suffix)', 'Check whether text ends with a suffix', ([s, a]) => toStr(s).endsWith(toStr(a)));
+def('pad_left', 'pad_left(text, length, character?)', 'Pad text on the left', ([s, n, f]) => textOp('pad_left', s, n, f));
+def('pad_right', 'pad_right(text, length, character?)', 'Pad text on the right', ([s, n, f]) => textOp('pad_right', s, n, f));
+def('repeat', 'repeat(text, n)', 'Repeat text (maximum 100,000 characters)', ([s, n]) => textOp('repeat', s, n));
+def('regex_test', 'regex_test(text, pattern, flags?)', 'Test a regular expression (unsafe patterns are rejected)', ([s, p, f]) => safeRegex(toStr(p), toStr(f).replace(/g/g, '')).test(regexInput(toStr(s))));
+def('regex_match', 'regex_match(text, pattern, group?)', 'Get the first match or capture group', ([s, p, g]) => textOp('extract', s, p, g));
+def('regex_replace', 'regex_replace(text, pattern, replacement)', 'Replace all matches', ([s, p, r], rt) => rt.checkStr(textOp('regex_replace', s, p, r) as string));
+def('strip_html', 'strip_html(text)', 'Remove HTML tags', ([s]) => textOp('strip_html', s));
+def('phone', 'phone(text, country_code?)', 'Normalize a phone number', ([s, cc]) => textOp('phone', s, cc));
 // numbers
-def('number', 'number(wert)', 'Text in Zahl (auch 1.234,56)', ([v]) => {
+def('number', 'number(value)', 'Convert text to a number (also accepts 1,234.56)', ([v]) => {
   const n = parseNumber(v);
   return Number.isNaN(n) ? null : n;
 });
-def('int', 'int(wert)', 'Ganzzahl (schneidet ab)', ([v]) => {
+def('int', 'int(value)', 'Convert to an integer by truncating the decimal part', ([v]) => {
   const n = parseNumber(v);
   return Number.isNaN(n) ? null : Math.trunc(n);
 });
-def('abs', 'abs(zahl)', 'Betrag', ([v]) => Math.abs(num(v)));
-def('floor', 'floor(zahl)', 'Abrunden', ([v]) => Math.floor(num(v)));
-def('ceil', 'ceil(zahl)', 'Aufrunden', ([v]) => Math.ceil(num(v)));
-def('round', 'round(zahl, stellen?)', 'Runden (kaufmännisch)', ([v, d]) => roundTo(num(v), d === undefined ? 0 : num(d)));
-def('min', 'min(a, b, …)', 'Kleinster Wert (auch aus einer Liste)', (args) => {
+def('abs', 'abs(number)', "Get the absolute value", ([v]) => Math.abs(num(v)));
+def('floor', 'floor(number)', 'Round down', ([v]) => Math.floor(num(v)));
+def('ceil', 'ceil(number)', "Round up", ([v]) => Math.ceil(num(v)));
+def('round', 'round(number, decimals?)', 'Round to a number of decimal places', ([v, d]) => roundTo(num(v), d === undefined ? 0 : num(d)));
+def('min', 'min(a, b, …)', 'Get the smallest value (also accepts a list)', (args) => {
   const l = (args.length === 1 && Array.isArray(args[0]) ? args[0] : args).map(num).filter((x) => !Number.isNaN(x));
   return l.length ? Math.min(...l) : null;
 });
-def('max', 'max(a, b, …)', 'Größter Wert (auch aus einer Liste)', (args) => {
+def('max', 'max(a, b, …)', 'Get the largest value (also accepts a list)', (args) => {
   const l = (args.length === 1 && Array.isArray(args[0]) ? args[0] : args).map(num).filter((x) => !Number.isNaN(x));
   return l.length ? Math.max(...l) : null;
 });
-def('sum', 'sum(liste)', 'Summe', ([l]) => (Array.isArray(l) ? l.map(num).reduce((a, b) => a + b, 0) : 0));
-def('avg', 'avg(liste)', 'Durchschnitt', ([l]) => (Array.isArray(l) && l.length ? l.map(num).reduce((a, b) => a + b, 0) / l.length : null));
-def('pow', 'pow(basis, exponent)', 'Potenz', ([a, b]) => {
+def('sum', 'sum(list)', "Add list values", ([l]) => (Array.isArray(l) ? l.map(num).reduce((a, b) => a + b, 0) : 0));
+def('avg', 'avg(list)', 'Calculate the average', ([l]) => (Array.isArray(l) && l.length ? l.map(num).reduce((a, b) => a + b, 0) / l.length : null));
+def('pow', 'pow(base, exponent)', 'Raise a number to a power', ([a, b]) => {
   const r = num(a) ** num(b);
   return Number.isFinite(r) ? r : null;
 });
-def('sqrt', 'sqrt(zahl)', 'Quadratwurzel', ([v]) => (num(v) < 0 ? null : Math.sqrt(num(v))));
-def('clamp', 'clamp(zahl, min, max)', 'Auf Bereich begrenzen', ([v, lo, hi]) => Math.min(num(hi), Math.max(num(lo), num(v))));
-def('random', 'random()', 'Zufallszahl von 0 bis unter 1', () => Math.random());
-def('random_int', 'random_int(von, bis)', 'Zufällige ganze Zahl (inklusive)', ([a, b]) => {
+def('sqrt', 'sqrt(number)', 'Calculate the square root', ([v]) => (num(v) < 0 ? null : Math.sqrt(num(v))));
+def('clamp', 'clamp(number, min, max)', 'Limit a number to a range', ([v, lo, hi]) => Math.min(num(hi), Math.max(num(lo), num(v))));
+def('random', 'random()', 'Get a random number from 0 to less than 1', () => Math.random());
+def('random_int', 'random_int(from, to)', 'Get a random integer (inclusive)', ([a, b]) => {
   const lo = Math.ceil(num(a));
   const hi = Math.floor(num(b));
   return hi < lo ? lo : lo + Math.floor(Math.random() * (hi - lo + 1));
 });
-def('format_number', 'format_number(zahl, stellen?, sprache?)', 'Zahl als Text, z. B. 1.234,50', ([v, d, loc]) => formatNumber(num(v), d === undefined ? undefined : num(d), loc ? toStr(loc) : 'de-DE', { min: 0 }));
-def('format_currency', 'format_currency(zahl, währung?)', 'Als Währung, z. B. 1.234,50 €', ([v, c]) => numberOp('currency', v, { currency: c ? toStr(c) : 'EUR' }));
+def('format_number', 'format_number(number, decimals?, locale?)', 'Format a number as text, for example 1,234.50', ([v, d, loc]) => formatNumber(num(v), d === undefined ? undefined : num(d), loc ? toStr(loc) : 'en-US', { min: 0 }));
+def('format_currency', 'format_currency(number, currency?)', 'Format a number as currency, for example €1,234.50', ([v, c]) => numberOp('currency', v, { currency: c ? toStr(c) : 'EUR' }));
 // types
-def('string', 'string(wert)', 'In Text umwandeln', ([v]) => toStr(v));
-def('bool', 'bool(wert)', 'In ja/nein umwandeln', ([v]) => truthy(typeof v === 'string' && /^(false|nein|no|0)$/i.test(v.trim()) ? false : v));
-def('is_empty', 'is_empty(wert)', 'Leer? (null, "", [], {})', ([v]) => v === null || v === undefined || v === '' || (Array.isArray(v) && !v.length) || (isPlain(v) && !Object.keys(v).length));
-def('is_number', 'is_number(wert)', 'Ist eine Zahl?', ([v]) => !Number.isNaN(parseNumber(v)));
-def('coalesce', 'coalesce(a, b, …)', 'Erster Wert, der nicht leer ist', (args) => args.find((v) => v !== null && v !== undefined && v !== '') ?? null);
-def('iif', 'iif(bedingung, dann, sonst)', 'Wie a ? b : c', ([c, a, b]) => (truthy(c) ? a : b));
-def('json_parse', 'json_parse(text)', 'JSON-Text in Wert (null bei Fehler)', ([s]) => {
+def('string', 'string(value)', 'Convert a value to text', ([v]) => toStr(v));
+def('bool', 'bool(value)', 'Convert a value to true or false', ([v]) => truthy(typeof v === 'string' && /^(false|nein|no|0)$/i.test(v.trim()) ? false : v));
+def('is_empty', 'is_empty(value)', 'Check whether a value is empty (null, "", [], {})', ([v]) => v === null || v === undefined || v === '' || (Array.isArray(v) && !v.length) || (isPlain(v) && !Object.keys(v).length));
+def('is_number', 'is_number(value)', 'Check whether a value is a number', ([v]) => !Number.isNaN(parseNumber(v)));
+def('coalesce', 'coalesce(a, b, …)', 'Return the first non-empty value', (args) => args.find((v) => v !== null && v !== undefined && v !== '') ?? null);
+def('iif', 'iif(condition, then, else)', 'Choose a value based on a condition (like a ? b : c)', ([c, a, b]) => (truthy(c) ? a : b));
+def('json_parse', 'json_parse(text)', 'Parse JSON text into a value (null on error)', ([s]) => {
   try {
     return cloneData(JSON.parse(toStr(s).slice(0, 200_000)));
   } catch {
     return null;
   }
 });
-def('json_stringify', 'json_stringify(wert)', 'Wert als JSON-Text', ([v], rt) => rt.checkStr(JSON.stringify(cloneData(v)) ?? 'null'));
+def('json_stringify', 'json_stringify(value)', 'Convert a value to JSON text', ([v], rt) => rt.checkStr(JSON.stringify(cloneData(v)) ?? 'null'));
 // lists & objects
 const arr = (v: unknown): any[] => (Array.isArray(v) ? v : []);
-def('map', 'map(liste, x => …)', 'Jedes Element umwandeln', ([l, f], rt) => rt.checkArr(arr(l).map((x, i) => rt.interp.callValue(f, [x, i]))));
-def('filter', 'filter(liste, x => …)', 'Elemente behalten, für die die Bedingung gilt', ([l, f], rt) => arr(l).filter((x, i) => truthy(rt.interp.callValue(f, [x, i]))));
-def('find', 'find(liste, x => …)', 'Erstes passendes Element', ([l, f], rt) => arr(l).find((x, i) => truthy(rt.interp.callValue(f, [x, i]))));
-def('some', 'some(liste, x => …)', 'Trifft für mindestens eines zu?', ([l, f], rt) => arr(l).some((x, i) => truthy(rt.interp.callValue(f, [x, i]))));
-def('every', 'every(liste, x => …)', 'Trifft für alle zu?', ([l, f], rt) => arr(l).every((x, i) => truthy(rt.interp.callValue(f, [x, i]))));
-def('reduce', 'reduce(liste, (summe, x) => …, start)', 'Liste auf einen Wert verdichten', ([l, f, init], rt) => arr(l).reduce((acc, x, i) => rt.interp.callValue(f, [acc, x, i]), init));
-def('sort', 'sort(liste, (a, b) => …?)', 'Sortierte Kopie', ([l, f], rt) => {
+def('map', 'map(list, x => …)', 'Transform each item', ([l, f], rt) => rt.checkArr(arr(l).map((x, i) => rt.interp.callValue(f, [x, i]))));
+def('filter', 'filter(list, x => …)', 'Keep items that match a condition', ([l, f], rt) => arr(l).filter((x, i) => truthy(rt.interp.callValue(f, [x, i]))));
+def('find', 'find(list, x => …)', 'Get the first matching item', ([l, f], rt) => arr(l).find((x, i) => truthy(rt.interp.callValue(f, [x, i]))));
+def('some', 'some(list, x => …)', 'Check whether any item matches', ([l, f], rt) => arr(l).some((x, i) => truthy(rt.interp.callValue(f, [x, i]))));
+def('every', 'every(list, x => …)', 'Check whether all items match', ([l, f], rt) => arr(l).every((x, i) => truthy(rt.interp.callValue(f, [x, i]))));
+def('reduce', 'reduce(list, (sum, x) => …, initial)', 'Reduce a list to one value', ([l, f, init], rt) => arr(l).reduce((acc, x, i) => rt.interp.callValue(f, [acc, x, i]), init));
+def('sort', 'sort(list, (a, b) => …?)', 'Return a sorted copy', ([l, f], rt) => {
   const copy = [...arr(l)];
   if (f === undefined) return copy.sort((a, b) => (compare(a, b) || 0));
   return copy.sort((a, b) => num(rt.interp.callValue(f, [a, b])) || 0);
 });
-def('sort_by', 'sort_by(liste, x => schlüssel)', 'Nach Schlüssel sortieren', ([l, f], rt) => {
+def('sort_by', 'sort_by(list, x => key)', 'Sort by a key', ([l, f], rt) => {
   const keyed = arr(l).map((x) => [rt.interp.callValue(f, [x]), x] as const);
   return keyed.sort((a, b) => compare(a[0], b[0]) || 0).map((p) => p[1]);
 });
-def('unique', 'unique(liste)', 'Doppelte entfernen', ([l]) => {
+def('unique', 'unique(list)', 'Remove duplicates', ([l]) => {
   const seen = new Set<string>();
   return arr(l).filter((x) => {
     const k = JSON.stringify(x);
@@ -1115,25 +1115,25 @@ def('unique', 'unique(liste)', 'Doppelte entfernen', ([l]) => {
     return true;
   });
 });
-def('first', 'first(liste)', 'Erstes Element', ([l]) => arr(l)[0]);
-def('last', 'last(liste)', 'Letztes Element', ([l]) => arr(l)[arr(l).length - 1]);
-def('slice', 'slice(liste|text, von, bis?)', 'Ausschnitt', ([l, a, b]) => (typeof l === 'string' ? l.slice(num(a), b === undefined ? undefined : num(b)) : arr(l).slice(num(a), b === undefined ? undefined : num(b))));
-def('concat', 'concat(a, b, …)', 'Listen oder Texte verbinden', (args, rt) => (args.every(Array.isArray) ? rt.checkArr(args.flat()) : rt.checkStr(args.map(toStr).join(''))));
-def('reverse', 'reverse(liste)', 'Umgekehrte Kopie', ([l]) => [...arr(l)].reverse());
-def('flatten', 'flatten(liste)', 'Verschachtelte Listen auflösen (eine Ebene)', ([l], rt) => rt.checkArr(arr(l).flat()));
-def('range', 'range(von, bis, schritt?)', 'Zahlenfolge (bis exklusive, höchstens 10 000)', ([a, b, s], rt) => {
+def('first', 'first(list)', 'Get the first item', ([l]) => arr(l)[0]);
+def('last', 'last(list)', 'Get the last item', ([l]) => arr(l)[arr(l).length - 1]);
+def('slice', 'slice(list|text, from, to?)', 'Get part of a list or string', ([l, a, b]) => (typeof l === 'string' ? l.slice(num(a), b === undefined ? undefined : num(b)) : arr(l).slice(num(a), b === undefined ? undefined : num(b))));
+def('concat', 'concat(a, b, …)', 'Join lists or text', (args, rt) => (args.every(Array.isArray) ? rt.checkArr(args.flat()) : rt.checkStr(args.map(toStr).join(''))));
+def('reverse', 'reverse(list)', 'Return a reversed copy', ([l]) => [...arr(l)].reverse());
+def('flatten', 'flatten(list)', 'Flatten one level of nested lists', ([l], rt) => rt.checkArr(arr(l).flat()));
+def('range', 'range(from, to, step?)', 'Generate numbers up to (but excluding) the end; maximum 10,000', ([a, b, s], rt) => {
   const step = s === undefined ? 1 : num(s);
   const from = b === undefined ? 0 : num(a);
   const to = b === undefined ? num(a) : num(b);
-  if (!step) throw new ExprError('Schritt darf nicht 0 sein');
-  if (Math.abs((to - from) / step) > rt.limits.maxArray) throw new ExprError('Zahlenfolge zu lang (höchstens 10 000)');
+  if (!step) throw new ExprError('Step cannot be 0');
+  if (Math.abs((to - from) / step) > rt.limits.maxArray) throw new ExprError('Sequence is too long (maximum 10,000 items)');
   const out: number[] = [];
   for (let x = from; step > 0 ? x < to : x > to; x += step) out.push(x);
   return out;
 });
-def('keys', 'keys(objekt)', 'Feldnamen', ([o]) => (isPlain(o) ? Object.keys(o) : []));
-def('values', 'values(objekt)', 'Werte', ([o]) => (isPlain(o) ? Object.values(o) : []));
-def('get', 'get(objekt, "pfad.zum.feld", ersatz?)', 'Wert über einen Pfad lesen', ([o, path, d]) => {
+def('keys', 'keys(object)', 'Get field names', ([o]) => (isPlain(o) ? Object.keys(o) : []));
+def('values', 'values(object)', 'Get values', ([o]) => (isPlain(o) ? Object.values(o) : []));
+def('get', 'get(object, "path.to.field", fallback?)', 'Read a value by path', ([o, path, d]) => {
   let cur: unknown = o;
   for (const k of toStr(path).split('.')) {
     if (cur === null || cur === undefined) return d ?? null;
@@ -1141,8 +1141,8 @@ def('get', 'get(objekt, "pfad.zum.feld", ersatz?)', 'Wert über einen Pfad lesen
   }
   return cur === undefined || cur === null ? (d ?? null) : cur;
 });
-def('count_if', 'count_if(liste, x => …)', 'Zählt Treffer', ([l, f], rt) => arr(l).filter((x, i) => truthy(rt.interp.callValue(f, [x, i]))).length);
-def('group_count', 'group_count(liste, x => schlüssel)', 'Zählt je Schlüssel → Objekt', ([l, f], rt) => {
+def('count_if', 'count_if(list, x => …)', 'Count matching items', ([l, f], rt) => arr(l).filter((x, i) => truthy(rt.interp.callValue(f, [x, i]))).length);
+def('group_count', 'group_count(list, x => key)', 'Count items by key and return an object', ([l, f], rt) => {
   const out: Record<string, number> = {};
   for (const x of arr(l)) {
     const k = toStr(rt.interp.callValue(f, [x]));
@@ -1153,22 +1153,22 @@ def('group_count', 'group_count(liste, x => schlüssel)', 'Zählt je Schlüssel 
 // dates
 const dt = (v: unknown, rt: Runtime): Date => {
   const d = parseDate(v === undefined || v === '' ? 'now' : v, rt.tz, rt.now);
-  if (!d) throw new ExprError(`„${toStr(v).slice(0, 40)}“ ist kein Datum`);
+  if (!d) throw new ExprError(`“${toStr(v).slice(0, 40)}” is not a date`);
   return d;
 };
-def('now', 'now()', 'Jetzt (ISO, UTC)', (_a, rt) => rt.now.toISOString());
-def('today', 'today()', 'Heute als YYYY-MM-DD in der Zeitzone des Sub-Accounts', (_a, rt) => ymdInTz(rt.now, rt.tz));
-def('date', 'date(wert)', 'Datum lesen (ISO, TT.MM.JJJJ …) → ISO (UTC)', ([v], rt) => dt(v, rt).toISOString());
-def('add_days', 'add_days(datum, n)', 'Kalendertage addieren (Uhrzeit bleibt, auch bei Zeitumstellung)', ([d, n], rt) => addToDate(dt(d, rt), num(n), 'days', rt.tz).toISOString());
-def('add_hours', 'add_hours(datum, n)', 'Stunden addieren (verstrichene Zeit)', ([d, n], rt) => addToDate(dt(d, rt), num(n), 'hours', rt.tz).toISOString());
-def('add_months', 'add_months(datum, n)', 'Monate addieren (31. Jan + 1 Monat = 28./29. Feb)', ([d, n], rt) => addToDate(dt(d, rt), num(n), 'months', rt.tz).toISOString());
-def('add_business_days', 'add_business_days(datum, n)', 'Werktage (Mo–Fr) addieren', ([d, n], rt) => addToDate(dt(d, rt), num(n), 'business_days', rt.tz).toISOString());
-def('diff_days', 'diff_days(von, bis)', 'Ganze Kalendertage zwischen zwei Daten', ([a, b], rt) => diffDates(dt(a, rt), dt(b, rt), 'days', rt.tz));
-def('diff', 'diff(von, bis, einheit)', 'Differenz in minutes|hours|days|weeks|months|years', ([a, b, u], rt) => diffDates(dt(a, rt), dt(b, rt), toStr(u || 'days'), rt.tz));
-def('format_date', 'format_date(datum, muster?, zeitzone?)', 'Formatiert, z. B. "DD.MM.YYYY HH:mm", "date", "long"', ([d, p, tz], rt) => formatDate(dt(d, rt), toStr(p || 'datetime'), tz ? toStr(tz) : rt.tz));
-def('weekday', 'weekday(datum)', 'Wochentag (Montag …)', ([d], rt) => dateOp('weekday', dt(d, rt).toISOString(), { tz: rt.tz }));
-def('is_weekend', 'is_weekend(datum)', 'Samstag/Sonntag?', ([d], rt) => dateOp('is_business_day', dt(d, rt).toISOString(), { tz: rt.tz }) === 'nein');
-def('add_business', 'add_business(datum, n)', 'Wie add_business_days', ([d, n], rt) => addToDate(dt(d, rt), num(n), 'business_days', rt.tz).toISOString());
+def('now', 'now()', 'Get the current time in ISO UTC format', (_a, rt) => rt.now.toISOString());
+def('today', 'today()', 'Get today as YYYY-MM-DD in the sub-account time zone', (_a, rt) => ymdInTz(rt.now, rt.tz));
+def('date', 'date(value)', 'Parse a date (ISO, MM/DD/YYYY, and more) and return ISO UTC', ([v], rt) => dt(v, rt).toISOString());
+def('add_days', 'add_days(date, n)', 'Add calendar days (preserves local time across daylight saving changes)', ([d, n], rt) => addToDate(dt(d, rt), num(n), 'days', rt.tz).toISOString());
+def('add_hours', 'add_hours(date, n)', 'Add elapsed hours', ([d, n], rt) => addToDate(dt(d, rt), num(n), 'hours', rt.tz).toISOString());
+def('add_months', 'add_months(date, n)', 'Add months (Jan 31 + 1 month = Feb 28 or 29)', ([d, n], rt) => addToDate(dt(d, rt), num(n), 'months', rt.tz).toISOString());
+def('add_business_days', 'add_business_days(date, n)', 'Add weekdays (Mon–Fri)', ([d, n], rt) => addToDate(dt(d, rt), num(n), 'business_days', rt.tz).toISOString());
+def('diff_days', 'diff_days(from, to)', 'Get the whole calendar days between two dates', ([a, b], rt) => diffDates(dt(a, rt), dt(b, rt), 'days', rt.tz));
+def('diff', 'diff(from, to, unit)', 'Get the difference in minutes|hours|days|weeks|months|years', ([a, b, u], rt) => diffDates(dt(a, rt), dt(b, rt), toStr(u || 'days'), rt.tz));
+def('format_date', 'format_date(date, pattern?, time_zone?)', 'Format a date, for example "MM/DD/YYYY HH:mm", "date", or "long"', ([d, p, tz], rt) => formatDate(dt(d, rt), toStr(p || 'datetime'), tz ? toStr(tz) : rt.tz));
+def('weekday', 'weekday(date)', 'Get the weekday name', ([d], rt) => dateOp('weekday', dt(d, rt).toISOString(), { tz: rt.tz }));
+def('is_weekend', 'is_weekend(date)', 'Check whether a date is on a weekend', ([d], rt) => dateOp('is_business_day', dt(d, rt).toISOString(), { tz: rt.tz }) === 'No');
+def('add_business', 'add_business(date, n)', 'Same as add_business_days', ([d, n], rt) => addToDate(dt(d, rt), num(n), 'business_days', rt.tz).toISOString());
 
 // methods (text.upper(), list.map(fn) …)
 const M = (name: string, on: Method['on'], fn: Method['fn']) => method(name, on, fn);
@@ -1212,7 +1212,7 @@ export function evaluate(source: string, data: Record<string, unknown> = {}, opt
   try {
     program = parseProgram(source, limits);
   } catch (e) {
-    if (e instanceof ExprError) throw new ExprError(e.pos === undefined ? e.message : `${e.message} (Position ${e.pos})`, e.pos);
+    if (e instanceof ExprError) throw new ExprError(e.pos === undefined ? e.message : `${e.message} (position ${e.pos})`, e.pos);
     throw new ExprError('Syntaxfehler');
   }
   const rt = new Runtime(limits, opts);
@@ -1232,8 +1232,8 @@ export function evaluate(source: string, data: Record<string, unknown> = {}, opt
   } catch (e) {
     if (e instanceof ExprError) throw e;
     if (e instanceof FormatError) throw new ExprError(e.message);
-    if (e instanceof RangeError) throw new ExprError('Zu tief verschachtelt oder zu groß');
-    throw new ExprError('Fehler bei der Berechnung');
+    if (e instanceof RangeError) throw new ExprError('Too deeply nested or too large');
+    throw new ExprError('Calculation failed');
   }
   const changed: Record<string, unknown> = {};
   for (const [k, v] of Object.entries(vars)) if ((JSON.stringify(v) ?? 'undefined') !== before[k]) changed[k] = v === undefined ? null : v;
@@ -1245,13 +1245,13 @@ export function evaluate(source: string, data: Record<string, unknown> = {}, opt
 function output(v: unknown, limits: ExprLimits): unknown {
   const seen = new Set<unknown>();
   const walk = (x: unknown, depth: number): unknown => {
-    if (depth > 30) throw new ExprError('Ergebnis zu tief verschachtelt');
+    if (depth > 30) throw new ExprError('Result is nested too deeply');
     if (x === undefined || x === null) return null;
-    if (x instanceof Lambda || x instanceof Builtin) throw new ExprError('Das Ergebnis ist eine Funktion – bitte aufrufen');
+    if (x instanceof Lambda || x instanceof Builtin) throw new ExprError('The result is a function; call it');
     if (typeof x === 'number') return Number.isFinite(x) ? x : null;
     if (typeof x === 'string' || typeof x === 'boolean') return x;
     if (typeof x === 'object') {
-      if (seen.has(x)) throw new ExprError('Das Ergebnis verweist auf sich selbst');
+      if (seen.has(x)) throw new ExprError('The result contains a circular reference');
       seen.add(x);
       const r = Array.isArray(x) ? x.map((y) => walk(y, depth + 1)) : Object.fromEntries(Object.entries(x as object).filter(([k]) => !BANNED_KEYS.has(k)).map(([k, y]) => [k, walk(y, depth + 1)]));
       seen.delete(x);
@@ -1260,7 +1260,7 @@ function output(v: unknown, limits: ExprLimits): unknown {
     return null;
   };
   const out = walk(v, 0);
-  if ((JSON.stringify(out) ?? '').length > limits.maxOutput) throw new ExprError('Ergebnis zu groß');
+  if ((JSON.stringify(out) ?? '').length > limits.maxOutput) throw new ExprError('Result is too large');
   return out;
 }
 

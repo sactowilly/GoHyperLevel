@@ -1,5 +1,3 @@
-**English** · [Deutsch](helpdesk.de.md)
-
 # Service: tickets, SLAs, knowledge base, surveys & health score
 
 HyperLevel's helpdesk – comparable to HubSpot Service Hub. The **Service** menu has *Tickets*, *Knowledge base* and *Surveys*; settings are under **Settings → Service**. Permissions: area **Service** (client logins need the “Service” checkbox); the service settings belong to the *Settings* area, health scores to *Contacts*. In SaaS mode, the plan must include the “Service” area (existing plans do not get it automatically – tick it under Agency → SaaS → Plan).
@@ -59,6 +57,8 @@ Published articles flow automatically into the knowledge of the **AI assistant**
 ## Client portal “My requests”
 
 In the member portal (`/portal/<sub-account>/tickets`, link at the top and a card on the home page): customers see their tickets with status (“Waiting for you”), read the team's replies, reply and submit new requests (subject, topic, message). They never see internal notes, assignments or SLA details. Contacts with a ticket (or course/community) may sign in; with “Every contact with an e-mail address may sign in”, every known contact. Forms in the portal are protected against foreign pages (origin + token).
+
+<a id="zufriedenheit-csat--nps"></a>
 
 ## Satisfaction (CSAT) & NPS
 

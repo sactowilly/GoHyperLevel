@@ -163,38 +163,38 @@ export function cleanInvoiceSettings(app: App, loc: string, b: Record<string, an
     const v = String(b.vat_id ?? '').trim();
     if (v) {
       const c = checkVatId(v);
-      if (!c.valid) throw bad(`Deine USt-IdNr.: ${c.reason}`);
+      if (!c.valid) throw bad(`Your VAT number: ${c.reason}`);
       out.vat_id = c.normalized;
     } else out.vat_id = '';
   }
   if (b.contact_email !== undefined) {
     const v = String(b.contact_email ?? '').trim();
-    if (v && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v)) throw bad('E-Mail des Ansprechpartners: bitte eine gültige Adresse angeben');
+    if (v && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v)) throw bad("Contact person's email: please give a valid address");
     out.contact_email = v;
   }
   if (b.iban !== undefined) {
     const v = normalizeIban(b.iban);
-    if (v && !checkIban(v)) throw bad('Die IBAN ist ungültig – bitte prüfen');
+    if (v && !checkIban(v)) throw bad("The IBAN is invalid; please check it");
     out.iban = v;
   }
   if (b.bic !== undefined) {
     const v = String(b.bic ?? '').replace(/\s+/g, '').toUpperCase();
-    if (v && !checkBic(v)) throw bad('Die BIC ist ungültig');
+    if (v && !checkBic(v)) throw bad("The BIC is invalid");
     out.bic = v;
   }
   for (const k of ['tax_rate', 'payment_terms_days'] as const) {
     if (b[k] === undefined) continue;
     const n = Number(b[k]);
-    if (!Number.isFinite(n) || n < 0 || n > (k === 'tax_rate' ? 100 : 365)) throw bad(k === 'tax_rate' ? 'Standard-USt: 0 bis 100 %' : 'Zahlungsziel: 0 bis 365 Tage');
+    if (!Number.isFinite(n) || n < 0 || n > (k === 'tax_rate' ? 100 : 365)) throw bad(k === 'tax_rate' ? "Default VAT: 0 to 100 %" : "Payment terms: 0 to 365 days");
     out[k] = n;
   }
   for (const k of ['small_business', 'vies_check', 'finalise_strict', 'attach_pdf', 'attach_xrechnung', 'attach_zugferd'] as const) if (b[k] !== undefined) out[k] = !!b[k];
   if (b.default_tax_mode !== undefined) {
-    if (!isTaxMode(b.default_tax_mode)) throw bad('Unbekannte Steuerbehandlung');
+    if (!isTaxMode(b.default_tax_mode)) throw bad("Unknown tax treatment");
     out.default_tax_mode = b.default_tax_mode;
   }
   if (b.einvoice_syntax !== undefined) {
-    if (!['cii', 'ubl'].includes(b.einvoice_syntax)) throw bad('E-Rechnungs-Format: cii oder ubl');
+    if (!['cii', 'ubl'].includes(b.einvoice_syntax)) throw bad("E-invoice format: cii or ubl");
     out.einvoice_syntax = b.einvoice_syntax;
   }
   if (b.ranges && typeof b.ranges === 'object') {
@@ -217,12 +217,12 @@ export function cleanInvoiceSettings(app: App, loc: string, b: Record<string, an
 /** Moves the counter of a range forward ("next number"): numbers already given out can never be given out again. */
 function setNextNumber(app: App, loc: string, key: RangeKey, next: unknown) {
   const n = Number(next);
-  if (!Number.isInteger(n) || n < 0 || n > 999_999_999) throw bad('Nächste Nummer: eine ganze Zahl');
+  if (!Number.isInteger(n) || n < 0 || n > 999_999_999) throw bad("Next number: a whole number");
   const cfg = rangeCfg(billingSettings(app, loc), key);
   const year = ymdInTz(new Date(), tzOf(app, loc)).slice(0, 4);
   const period = rangePeriod(cfg, year);
   const row = app.db.get<{ last: number }>('SELECT last FROM invoice_counters WHERE location_id = ? AND range = ? AND period = ?', loc, key, period);
-  if (row && n <= row.last) throw new HttpError(409, `${RANGE_LABELS[key]}: die Nummer ${n} ist schon vergeben – die nächste muss größer als ${row.last} sein (Nummern werden nie zweimal verwendet)`);
+  if (row && n <= row.last) throw new HttpError(409, `${RANGE_LABELS[key]}: the number ${n} is already taken; the next must be greater than ${row.last} (numbers are never used twice)`);
   app.db.run(`INSERT INTO invoice_counters (location_id, range, period, last) VALUES (?, ?, ?, ?) ON CONFLICT(location_id, range, period) DO UPDATE SET last = excluded.last`, loc, key, period, n - 1);
 }
 
@@ -269,7 +269,7 @@ export const invoicingModule: Module = {
     // --- the state changes --------------------------------------------------------------------------------------------------------
     router.post('/api/invoices/:id/finalise', 'location', async (ctx) => {
       const inv = mustInvoice(app, ctx.locationId, ctx.params.id);
-      if (inv.finalised_at) throw new HttpError(409, `Die Rechnung ${inv.number} ist schon festgeschrieben`);
+      if (inv.finalised_at) throw new HttpError(409, `Invoice ${inv.number} is already finalised`);
       const fin = await finaliseChecked(app, ctx.locationId, inv.id, { actor: actorOf(ctx), issued_at: ctx.body?.issued_at, adopt: false });
       return invoiceOut(app, fin.invoice, { warnings: fin.warnings });
     });
@@ -277,7 +277,7 @@ export const invoicingModule: Module = {
     router.get('/api/invoices/:id/precheck', 'location', (ctx) => precheck(app, ctx.locationId, ctx.params.id));
 
     router.post('/api/invoices/:id/storno', 'location', async (ctx) => {
-      const r = stornoInvoice(app, ctx.locationId, ctx.params.id, { reason: str(ctx.body?.reason, 'Grund', { max: 300 }), actor: actorOf(ctx) });
+      const r = stornoInvoice(app, ctx.locationId, ctx.params.id, { reason: str(ctx.body?.reason, "Reason", { max: 300 }), actor: actorOf(ctx) });
       let send_error: string | undefined;
       let storno = r.storno;
       if (ctx.body?.send) {
@@ -308,7 +308,7 @@ export const invoicingModule: Module = {
       const r = recordPayment(app, ctx.locationId, ctx.params.id, ctx.body ?? {}, actorOf(ctx));
       return { ...invoiceOut(app, r.invoice), payment_id: r.payment_id, paid: r.paid };
     });
-    router.post('/api/invoices/:id/payments/:pid/revert', 'location', (ctx) => invoiceOut(app, revertPayment(app, ctx.locationId, ctx.params.id, ctx.params.pid, actorOf(ctx), str(ctx.body?.reason, 'Grund', { max: 300 }))));
+    router.post('/api/invoices/:id/payments/:pid/revert', 'location', (ctx) => invoiceOut(app, revertPayment(app, ctx.locationId, ctx.params.id, ctx.params.pid, actorOf(ctx), str(ctx.body?.reason, "Reason", { max: 300 }))));
 
     // --- files ----------------------------------------------------------------------------------------------------------------------
     router.get('/api/invoices/:id/pdf', 'location', (ctx) => {
@@ -339,7 +339,7 @@ export const invoicingModule: Module = {
       const d = db.get<any>(`SELECT d.*, a.name, a.mime FROM invoice_documents d JOIN acc_documents a ON a.id = d.document_id WHERE d.id = ? AND d.invoice_id = ? AND d.location_id = ?`, ctx.params.docId, ctx.params.id, ctx.locationId);
       if (!d) throw notFound();
       const path = archivedFile(app, { id: d.document_id, mime: d.mime });
-      if (!existsSync(path)) throw new HttpError(410, 'Die archivierte Datei fehlt auf dem Server');
+      if (!existsSync(path)) throw new HttpError(410, "The archived file is missing on the server");
       return attachment(d.name, d.mime, readFileSync(path), false);
     });
 

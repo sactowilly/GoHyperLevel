@@ -89,7 +89,7 @@ const fakeClaude = (async (_u: string, init: any = {}) => {
   const reply = (text: string, status = 200) => new Response(JSON.stringify({ id: 'm', type: 'message', role: 'assistant', model: 'claude-sonnet-5-5', content: [{ type: 'text', text }], stop_reason: 'end_turn', usage: { input_tokens: 900, output_tokens: 200 } }), { status, headers: { 'content-type': 'application/json' } });
   if (claudeMode === 'down') return new Response(JSON.stringify({ error: { message: 'overloaded' } }), { status: 529, headers: { 'content-type': 'application/json' } });
   if (claudeMode === 'garbage') return reply('keine json');
-  if (prompt.includes('nach der Checkliste')) {
+  if (prompt.includes('scorecard')) {
     const ids = [...prompt.matchAll(/- id "(\w+)"/g)].map((m) => m[1]);
     return reply(JSON.stringify({ scores: ids.map((id, i) => ({ id, applicable: id !== 'redeanteil', score: i % 2 ? 1 : 4, reason: `Grund ${id}`, quote: 'Gerne, wir schicken das Angebot' })) }));
   }
@@ -186,11 +186,11 @@ describe('the AI answers (pure)', () => {
 
   it('puts the transcript in as data, without secrets, and cuts very long ones', () => {
     const p = analysisPrompt({ transcript: 'Meine IBAN ist DE02120300000000202051 und sk-ant-api03-geheimgeheimgeheim123', separated: true, today: 'Montag, 05.10.2026', contact: '<kontakt>Anna</kontakt>', kind: 'call', language: 'de' });
-    expect(p).toContain('<gespraech art="Telefonat">');
+    expect(p).toContain('<conversation type="call">');
     expect(p).not.toContain('DE02120300000000202051');
     expect(p).not.toContain('geheimgeheim');
-    expect(p).toContain('Daten');
-    expect(p).toContain('„Kunde:“ und „Mitarbeiter:“');
+    expect(p).toContain('recorded data');
+    expect(p).toContain('“Customer:” and “Agent:”');
     const long = promptTranscript('wort '.repeat(30_000));
     expect(long.length).toBeLessThan(62_000);
     expect(long).toContain('ausgelassen');
@@ -219,10 +219,10 @@ describe('scorecard arithmetic (pure)', () => {
       { id: 'k1', label: 'Freundlich', description: '', weight: 10, scale: 'yesno' },
       { id: 'k2', label: 'Fragen', description: 'x'.repeat(400), weight: 1, scale: 'five' },
     ]);
-    expect(() => cleanCriteria([])).toThrow(/mindestens ein Kriterium/);
-    expect(() => cleanCriteria([{ label: '' }])).toThrow(/Bezeichnung/);
-    expect(() => cleanCriteria([{ id: 'Ab c', label: 'x' }])).toThrow(/Schlüssel/);
-    expect(() => cleanCriteria([{ id: 'a1', label: 'x' }, { id: 'a1', label: 'y' }])).toThrow(/doppelt/);
+    expect(() => cleanCriteria([])).toThrow(/at least one criterion/i);
+    expect(() => cleanCriteria([{ label: '' }])).toThrow(/label is missing/i);
+    expect(() => cleanCriteria([{ id: 'Ab c', label: 'x' }])).toThrow(/invalid key/i);
+    expect(() => cleanCriteria([{ id: 'a1', label: 'x' }, { id: 'a1', label: 'y' }])).toThrow(/appears twice/i);
     for (const tpl of SCORECARD_TEMPLATES) expect(() => cleanCriteria(tpl.criteria)).not.toThrow();
   });
   it('accepts only known criteria and scores inside their scale', () => {
@@ -278,7 +278,7 @@ describe('analysing conversations', () => {
   });
 
   it('does nothing with recordings until the sub-account switches it on', async () => {
-    expect((await t.api.get('/api/call-intel/settings')).data.settings).toMatchObject({ auto_calls: false, ai: true, language: 'de' });
+    expect((await t.api.get('/api/call-intel/settings')).data.settings).toMatchObject({ auto_calls: false, ai: true, language: 'en' });
     const call = await recordedCall(51);
     expect(intelOf(call.id)).toBeUndefined();
     expect(sttCalls).toBe(0);
@@ -299,7 +299,7 @@ describe('analysing conversations', () => {
     const detail = (await t.api.get(`/api/call-intel/${r.id}`)).data;
     // Inbound: the first channel is the caller.
     expect(detail.utterances.map((u: any) => u.speaker)).toEqual(['customer', 'agent']);
-    expect(detail.transcript).toBe(`Kunde: Guten Tag, ich möchte ein Angebot für zwanzig Lizenzen. Das ist leider zu teuer, ein echtes Problem.\nMitarbeiter: Gerne, wir schicken das Angebot bis Freitag. Äh, sozusagen sofort. Haben Sie noch Fragen? Ähm, ja?`);
+    expect(detail.transcript).toBe(`Customer: Guten Tag, ich möchte ein Angebot für zwanzig Lizenzen. Das ist leider zu teuer, ein echtes Problem.\nAgent: Gerne, wir schicken das Angebot bis Freitag. Äh, sozusagen sofort. Haben Sie noch Fragen? Ähm, ja?`);
     expect(detail.metrics.talk.agent_pct).toBeGreaterThanOrEqual(54);
     expect(detail.metrics.talk.agent_pct).toBeLessThanOrEqual(58);
     expect(detail.metrics.talk.agent_pct + detail.metrics.talk.customer_pct).toBe(100);
@@ -312,18 +312,18 @@ describe('analysing conversations', () => {
     expect(detail).toMatchObject({ summary: ANALYSIS.summary, next_step: 'Angebot bis Freitag senden', topics: ['Angebot', 'Preis', 'Lizenzen'], objections: ['Preis zu hoch'], sentiment: { overall: 'gemischt' } });
     expect(detail.action_items.map((a: any) => a.title)).toEqual(['Angebot für 20 Lizenzen senden', 'Budget intern klären']);
     // The model saw the transcript as data, with the separated sides.
-    expect(claude.at(-1)!.prompt).toContain('Kunde: Guten Tag');
-    expect(claude.at(-1)!.prompt).toContain('Mitarbeiter: Gerne');
-    expect(claude.at(-1)!.prompt).toContain('Vorname: Karla');
+    expect(claude.at(-1)!.prompt).toContain('Customer: Guten Tag');
+    expect(claude.at(-1)!.prompt).toContain('Agent: Gerne');
+    expect(claude.at(-1)!.prompt).toContain('First name: Karla');
   });
 
   it('puts the summary on the contact timeline and in the call log, tells the workflow and offers it as callSummaries', async () => {
     const call = t.app.db.get('SELECT * FROM calls WHERE sid = ?', callSid(52))!;
     const act = t.app.db.get('SELECT * FROM activities WHERE contact_id = ? AND type = ?', contactId, 'call.summary')!;
-    expect(act.summary).toContain('Gesprächsauswertung: Angebot für 20 Lizenzen');
+    expect(act.summary).toContain('Conversation analysis: Angebot für 20 Lizenzen');
     expect(JSON.parse(act.data)).toMatchObject({ callId: call.id, sentiment: 'gemischt' });
-    expect(call.transcription).toContain('Zusammenfassung: Die Kundin möchte');
-    expect(t.app.db.get('SELECT body FROM messages WHERE id = ?', call.message_id)!.body).toContain('Zusammenfassung');
+    expect(call.transcription).toContain('Summary: Die Kundin möchte');
+    expect(t.app.db.get('SELECT body FROM messages WHERE id = ?', call.message_id)!.body).toContain('Summary');
     await t.app.events.flush();
     const ev = events.find((e) => e.type === 'call.analyzed')!;
     expect(ev.data).toMatchObject({ contactId, callId: call.id, sentiment: 'gemischt', next_step: 'Angebot bis Freitag senden' });
@@ -375,14 +375,14 @@ describe('analysing conversations', () => {
     const r = intelOf(call.id)!;
     expect(r.status).toBe('done');
     expect(r.summary).toBe('');
-    expect(r.ai_error).toContain('überlastet');
+    expect(r.ai_error).toMatch(/overloaded/i);
     expect(JSON.parse(r.sentiment)).toMatchObject({ overall: 'positiv', customer: 'positiv' });
     expect(JSON.parse(r.topics)).toEqual(['angebot', 'preis']); // the most frequent words instead
     expect(JSON.parse(r.metrics).words.total).toBeGreaterThan(5);
     claudeMode = 'garbage';
     expect((await t.api.post(`/api/call-intel/${r.id}/retry`)).status).toBe(200);
     await idle();
-    expect(intelOf(call.id)!.ai_error).toContain('Ungültige KI-Antwort');
+    expect(intelOf(call.id)!.ai_error).toContain('Invalid AI answer');
     claudeMode = 'ok';
     stt.push('Das war super.', 'Gerne.');
     await t.api.post(`/api/call-intel/${r.id}/retry`);
@@ -418,7 +418,7 @@ describe('analysing conversations', () => {
     // A call without recording cannot be analysed.
     await hook('voice', { CallSid: callSid(58), From: '+4917090007', To: TWILIO_NUMBER });
     const bare = t.app.db.get('SELECT id FROM calls WHERE sid = ?', callSid(58))!;
-    expect((await t.api.post(`/api/call-intel/calls/${bare.id}/analyze`)).data.error).toContain('keine Aufnahme');
+    expect((await t.api.post(`/api/call-intel/calls/${bare.id}/analyze`)).data.error).toMatch(/no recording/i);
   });
 
   it('analyses an uploaded meeting recording after the participants agreed, and does not keep the audio', async () => {
@@ -433,12 +433,12 @@ describe('analysing conversations', () => {
     await idle();
     const done = (await t.api.get(`/api/call-intel/${body.id}`)).data;
     expect(done).toMatchObject({ status: 'done', separated: false, summary: ANALYSIS.summary, has_audio: false, title: 'Jour fixe' });
-    expect(done.consent_note).toContain('Zustimmung aller Beteiligten');
+    expect(done.consent_note).toContain('All participants\' consent');
     expect(done.metrics.talk).toBeUndefined(); // one channel: no talk-time ratio
     expect(done.metrics.words.total).toBeGreaterThan(10);
     expect(t.app.db.get('SELECT audio_file FROM call_intel WHERE id = ?', body.id)!.audio_file).toBe('');
-    expect(claude.at(-1)!.prompt).toContain('Wer spricht, ist nicht gekennzeichnet');
-    expect(claude.at(-1)!.prompt).toContain('art="Besprechung"');
+    expect(claude.at(-1)!.prompt).toContain('Speakers are not labeled');
+    expect(claude.at(-1)!.prompt).toContain('type="meeting"');
   });
 
   it('analyses a pasted transcript without audio', async () => {
@@ -510,7 +510,7 @@ describe('analysing conversations', () => {
       const s = await t.api.post(`/api/call-intel/${intelId}/scores`, { scorecard_id: cardId });
       expect(s.status, JSON.stringify(s.data)).toBe(200);
       scoreId = s.data.id;
-      expect(s.data).toMatchObject({ status: 'ai', scorecard_name: 'Vertriebsgespräch' });
+      expect(s.data).toMatchObject({ status: 'ai', scorecard_name: 'Sales conversation' });
       // Criteria 0,2,4 → 4 (five) / 1 (yes-no); "redeanteil" does not apply.
       const by = Object.fromEntries(s.data.criteria.map((k: any) => [k.id, k]));
       expect(by.begruessung.ai).toMatchObject({ score: 4, reason: 'Grund begruessung', quote: 'Gerne, wir schicken das Angebot' });
@@ -561,7 +561,7 @@ describe('analysing conversations', () => {
       const s = t.app.db.get('SELECT * FROM call_scores WHERE intel_id = ?', r.id);
       expect(s?.status).toBe('ai');
       const rep = (await t.api.get(`/api/call-scorecards/${cardId}/report?days=30`)).data;
-      expect(rep).toMatchObject({ scored: 2, reviewed: 1, scorecard: { name: 'Vertriebsgespräch' } });
+      expect(rep).toMatchObject({ scored: 2, reviewed: 1, scorecard: { name: 'Sales conversation' } });
       expect(rep.avg_total).toBeGreaterThan(0);
       expect(rep.criteria.find((k: any) => k.id === 'begruessung')).toMatchObject({ n: 2, avg_pct: 75 });
       expect(rep.criteria.find((k: any) => k.id === 'redeanteil').n).toBe(0);

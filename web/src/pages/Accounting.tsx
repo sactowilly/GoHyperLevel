@@ -7,19 +7,19 @@ import { AccountsTab, BankTab, ExportTab, ReportsTab, SettingsTab } from './Acco
 import { SortableGrid } from '../sortable/Sortable';
 
 /**
- * Buchhaltung light – Vorbereitung für den Steuerberater (docs/backoffice.md). Not certified software, no GoBD certification,
+ * Lightweight accounting – preparation for your tax advisor (docs/backoffice.md). Not certified software, no GoBD certification,
  * no ELSTER. Tabs: overview, receipts, journal, bank, reports, export & period lock, chart of accounts, settings.
  */
 
 const TABS: [string, string][] = [
-  ['overview', 'Übersicht'],
-  ['receipts', 'Belege'],
-  ['entries', 'Buchungen'],
+  ['overview', "Overview"],
+  ['receipts', 'Receipts'],
+  ['entries', "Bookings"],
   ['bank', 'Bank'],
-  ['reports', 'Auswertungen'],
-  ['export', 'Export & Festschreibung'],
-  ['accounts', 'Konten'],
-  ['settings', 'Einstellungen'],
+  ['reports', 'Reports'],
+  ['export', 'Export & period lock'],
+  ['accounts', 'Accounts'],
+  ['settings', "Settings"],
 ];
 
 export function Accounting({ tab }: { tab?: string }) {
@@ -34,7 +34,7 @@ export function Accounting({ tab }: { tab?: string }) {
   const label = (k: string, l: string) => (k === 'receipts' && c.receipts_inbox ? `${l} (${c.receipts_inbox})` : k === 'bank' && c.bank_open ? `${l} (${c.bank_open})` : l);
   return (
     <>
-      <PageHead title="Buchhaltung" sub={`Buchhaltung light, Vorbereitung für den Steuerberater · ${st.standard.toUpperCase()}${st.vat_mode === 'small' ? ' · Kleinunternehmer' : ''}`} />
+      <PageHead title="Accounting" sub={`Lightweight accounting for your tax advisor · ${st.standard.toUpperCase()}${st.vat_mode === 'small' ? ' · Small business' : ''}`} />
       <Disclaimer compact={t !== 'overview'} text={st.disclaimer} />
       <Tabs tabs={TABS.map(([k, l]) => [k, label(k, l)])} value={t} onChange={(v) => navigate(`accounting/${v}`)} />
       <datalist id="acc-accounts">
@@ -61,23 +61,23 @@ function Setup({ st, onDone }: { st: any; onDone: () => void }) {
   const [vat, setVat] = useState(st.invoice_small_business ? 'small' : 'regular');
   return (
     <>
-      <PageHead title="Buchhaltung" sub="Belege sammeln, Buchungen vorbereiten, Auswertungen und DATEV-Export für den Steuerberater." />
+      <PageHead title="Accounting" sub="Collect receipts, prepare journal entries and reports, and export DATEV files for your tax advisor." />
       <Disclaimer text={st.disclaimer} />
       <div className="card" style={{ maxWidth: 620 }} data-tour="acc-setup">
-        <h2>Buchhaltung einrichten</h2>
+        <h2>Set up accounting</h2>
         <p className="muted">
-          Beim Einrichten wird der Kontenrahmen angelegt. Er lässt sich bis zur ersten Buchung noch wechseln. Rechnungen und Zahlungen aus HyperLevel werden danach automatisch gebucht (in den Einstellungen abschaltbar).
+          Setting up accounting creates the chart of accounts. You can change it until the first journal entry. Invoices and payments from HyperLevel are then posted automatically; you can turn this off in Settings.
         </p>
         <div className="grid2">
-          <Field label="Kontenrahmen" hint="Frag deinen Steuerberater, womit er arbeitet. SKR03 ist in kleinen Betrieben am häufigsten.">
+          <Field label="Chart of accounts" hint="Ask your tax advisor which chart they use. SKR03 is common among small businesses.">
             <Select value={standard} onChange={setStandard} options={[['skr03', 'SKR03 (Prozessgliederung)'], ['skr04', 'SKR04 (Abschlussgliederung)']]} />
           </Field>
-          <Field label="Umsatzsteuer" hint={st.invoice_small_business ? 'In den Rechnungs-Einstellungen ist Kleinunternehmer eingetragen.' : undefined}>
-            <Select value={vat} onChange={setVat} options={[['regular', 'Regelbesteuerung (19 % / 7 %)'], ['small', 'Kleinunternehmer (§ 19 UStG)']]} />
+          <Field label="VAT" hint={st.invoice_small_business ? 'Small business status is enabled in invoice settings.' : undefined}>
+            <Select value={vat} onChange={setVat} options={[['regular', 'Standard VAT (19% / 7%)'], ['small', 'Small business (§ 19 UStG)']]} />
           </Field>
         </div>
-        <button className="btn" onClick={async () => (await act(() => api.post('/api/accounting/setup', { standard, vat_mode: vat }), 'Buchhaltung eingerichtet')) && onDone()}>
-          Einrichten
+        <button className="btn" onClick={async () => (await act(() => api.post('/api/accounting/setup', { standard, vat_mode: vat }), 'Accounting set up')) && onDone()}>
+          Set up
         </button>
       </div>
     </>
@@ -96,55 +96,55 @@ function Overview({ st }: { st: any }) {
   return (
     <>
       <SortableGrid id="acc-stats" className="stats" data-tour="acc-stats">
-        <Stat label={`Erträge ${year}`} value={money(s?.income_cents ?? 0)} sub="netto, nach Buchungsdatum" />
-        <Stat label={`Aufwand ${year}`} value={money(s?.expenses_cents ?? 0)} />
-        <Stat label="Ergebnis" value={signedMoney(s?.result_cents ?? 0)} sub={`${s?.entries ?? 0} Buchungen`} />
-        <Stat label="Offene Forderungen" value={money(s?.open_receivables_cents ?? 0)} />
-        <Stat label="Offene Verbindlichkeiten" value={money(s?.open_payables_cents ?? 0)} />
+        <Stat label={`Income ${year}`} value={money(s?.income_cents ?? 0)} sub="net, by posting date" />
+        <Stat label={`Expenses ${year}`} value={money(s?.expenses_cents ?? 0)} />
+        <Stat label="Result" value={signedMoney(s?.result_cents ?? 0)} sub={`${s?.entries ?? 0} Buchungen`} />
+        <Stat label="Open receivables" value={money(s?.open_receivables_cents ?? 0)} />
+        <Stat label="Open payables" value={money(s?.open_payables_cents ?? 0)} />
       </SortableGrid>
       <div className="row" style={{ marginBottom: 14 }}>
         <div className="card grow" data-tour="acc-todo">
-          <h2>Zu erledigen</h2>
+          <h2>To do</h2>
           <ul className="bo-list">
             <li>
               <a href="#" onClick={(e) => (e.preventDefault(), navigate('accounting/receipts'))}>
-                <Icon name="inbox" /> {c.receipts_inbox} {c.receipts_inbox === 1 ? 'Beleg wartet' : 'Belege warten'} auf Prüfung
+                <Icon name="inbox" /> {c.receipts_inbox} {c.receipts_inbox === 1 ? 'receipt waiting' : 'receipts waiting'} for review
               </a>
             </li>
             <li>
               <a href="#" onClick={(e) => (e.preventDefault(), navigate('accounting/bank'))}>
-                <Icon name="bank" /> {c.bank_open} Bankumsätze ohne Buchung
+                <Icon name="bank" /> {c.bank_open} bank transactions not posted
               </a>
             </li>
             <li>
-              <Icon name="lock" /> Festgeschrieben bis: <strong>{st.locked_through ? `${st.locked_through.slice(5, 7)}/${st.locked_through.slice(0, 4)}` : 'noch nichts'}</strong>
+              <Icon name="lock" /> Locked through: <strong>{st.locked_through ? `${st.locked_through.slice(5, 7)}/${st.locked_through.slice(0, 4)}` : 'Nothing yet'}</strong>
             </li>
             <li>
-              <Icon name="download" /> DATEV: {st.datev_ready ? 'Berater- und Mandantennummer sind eingetragen' : 'Berater-/Mandantennummer fehlen noch (Einstellungen)'}
+              <Icon name="download" /> DATEV: {st.datev_ready ? 'Advisor and client numbers are set' : 'Advisor and client numbers are missing (Settings)'}
             </li>
           </ul>
         </div>
         <div className="card grow" data-tour="acc-verify">
-          <h2>Integrität</h2>
-          <p className="muted small">Buchungen sind unveränderbar und verkettet (SHA-256). Die Prüfung rechnet die Kette nach und meldet den ersten Bruch.</p>
+          <h2>Integrity</h2>
+          <p className="muted small">Journal entries are immutable and linked (SHA-256). Verification recalculates the chain and reports the first break.</p>
           <div className="row" style={{ alignItems: 'center' }}>
             <button className="btn secondary" onClick={async () => setVerify(await act(() => api.get('/api/accounting/verify')))}>
-              <Icon name="ok" /> Kette prüfen
+              <Icon name="ok" /> Verify chain
             </button>
-            <button className="btn secondary" title="Rechnungen, Zahlungen und Stripe-Auszahlungen nachbuchen, falls etwas fehlt" onClick={async () => (await act(() => api.post('/api/accounting/autopost/run'), 'Nachgebucht')) && (void sum.reload(), void audit.reload())}>
-              <Icon name="refresh" /> Automatik nachholen
+            <button className="btn secondary" title="Post missing invoices, payments, and Stripe payouts" onClick={async () => (await act(() => api.post('/api/accounting/autopost/run'), 'Missing items posted')) && (void sum.reload(), void audit.reload())}>
+              <Icon name="refresh" /> Run auto-posting
             </button>
           </div>
           {verify && (
             <p className={verify.ok ? 'bo-ok' : 'bo-bad'}>
-              {verify.ok ? `In Ordnung: ${verify.checked} Buchungen und ${verify.documents} archivierte Belege geprüft.` : `Bruch in der Kette bei ${verify.broken_at}: ${verify.reason}`}
+              {verify.ok ? `All clear: verified ${verify.checked} journal entries and ${verify.documents} archived receipts.` : `Chain break at ${verify.broken_at}: ${verify.reason}`}
             </p>
           )}
         </div>
       </div>
       {!!s?.top_expenses?.length && (
         <div className="card" style={{ marginBottom: 14 }}>
-          <h2>Größte Kostenarten {year}</h2>
+          <h2>Largest expense categories {year}</h2>
           <div className="bo-scroll"><table className="t">
             <tbody>
               {s.top_expenses.map((e: any) => (
@@ -159,8 +159,8 @@ function Overview({ st }: { st: any }) {
         </div>
       )}
       <div className="card" data-tour="acc-audit">
-        <h2>Änderungsprotokoll</h2>
-        <p className="muted small">Wer hat wann was getan – unveränderbar, wird nie gelöscht.</p>
+        <h2>Activity log</h2>
+        <p className="muted small">A permanent record of who did what and when.</p>
         {(audit.data ?? []).length ? (
           <div className="bo-scroll"><table className="t">
             <tbody>
@@ -177,7 +177,7 @@ function Overview({ st }: { st: any }) {
             </tbody>
           </table></div>
         ) : (
-          <Empty>Noch keine Einträge.</Empty>
+          <Empty>No entries yet.</Empty>
         )}
       </div>
     </>
@@ -186,8 +186,8 @@ function Overview({ st }: { st: any }) {
 
 // --- receipts -------------------------------------------------------------------------------------------------------------
 
-const R_STATUS: Record<string, [string, 'gray' | 'green' | 'red' | 'blue' | 'yellow']> = { inbox: ['Neu', 'blue'], review: ['Zu prüfen', 'yellow'], booked: ['Gebucht', 'green'], discarded: ['Verworfen', 'gray'] };
-const METHOD: Record<string, string> = { xrechnung: 'E-Rechnung (exakt gelesen)', zugferd: 'ZUGFeRD (exakt gelesen)', ai: 'KI gelesen – bitte prüfen', manual: 'von Hand' };
+const R_STATUS: Record<string, [string, 'gray' | 'green' | 'red' | 'blue' | 'yellow']> = { inbox: ["New", 'blue'], review: ['Needs review', 'yellow'], booked: ["Booked", 'green'], discarded: ['Discarded', 'gray'] };
+const METHOD: Record<string, string> = { xrechnung: 'E-invoice (parsed exactly)', zugferd: 'ZUGFeRD (parsed exactly)', ai: 'AI extracted – please review', manual: "Manual" };
 
 function Receipts({ accounts, onChange }: { accounts: any[]; onChange: () => void }) {
   const [filter, setFilter] = useState('open');
@@ -199,9 +199,9 @@ function Receipts({ accounts, onChange }: { accounts: any[]; onChange: () => voi
   return (
     <>
       <div className="row" style={{ marginBottom: 12, alignItems: 'center' }}>
-        <FileButton label="Beleg hochladen" accept="application/pdf,image/*,.xml,text/xml" multiple secondary={false} tour="acc-upload" onFile={async (f) => (await api.post('/api/accounting/receipts', { name: f.name, data: f.data }), void list.reload(), later(), onChange())} />
+        <FileButton label="Upload receipt" accept="application/pdf,image/*,.xml,text/xml" multiple secondary={false} tour="acc-upload" onFile={async (f) => (await api.post('/api/accounting/receipts', { name: f.name, data: f.data }), void list.reload(), later(), onChange())} />
         <div className="tabs" style={{ margin: 0, border: 0 }} data-tour="acc-receipt-filter">
-          {[['open', 'Offen'], ['booked', 'Gebucht'], ['discarded', 'Verworfen'], ['all', 'Alle']].map(([k, l]) => (
+          {[['open', "Open"], ['booked', "Booked"], ['discarded', 'Discarded'], ['all', "All"]].map(([k, l]) => (
             <button key={k} className={k === filter ? 'on' : ''} onClick={() => setFilter(k)}>
               {l}
             </button>
@@ -209,7 +209,7 @@ function Receipts({ accounts, onChange }: { accounts: any[]; onChange: () => voi
         </div>
       </div>
       <p className="muted small">
-        PDF, Foto (auch vom Handy), XRechnung oder ZUGFeRD. Jede Datei wird sofort mit Prüfsumme archiviert und nie verändert. E-Rechnungen werden exakt ausgelesen, Fotos und PDFs von der KI (wenn eine Verbindung mit Bilderkennung eingerichtet ist) – sonst trägst du die Werte von Hand ein.
+        PDF, photo (including from your phone), XRechnung, or ZUGFeRD. Every file is immediately archived with a checksum and never modified. E-invoices are parsed exactly. Photos and PDFs are read by AI when an image-capable connection is configured; otherwise, enter the values manually.
       </p>
       {list.loading && !list.data ? (
         <Spinner />
@@ -219,12 +219,12 @@ function Receipts({ accounts, onChange }: { accounts: any[]; onChange: () => voi
             <thead>
               <tr>
                 <th>Status</th>
-                <th>Lieferant</th>
-                <th>Rechnung</th>
-                <th>Datum</th>
-                <th className="num">Brutto</th>
-                <th>Konto</th>
-                <th>Eingang</th>
+                <th>Supplier</th>
+                <th>Invoice</th>
+                <th>Date</th>
+                <th className="num">Gross</th>
+                <th>Account</th>
+                <th>Received</th>
               </tr>
             </thead>
             <tbody>
@@ -241,7 +241,7 @@ function Receipts({ accounts, onChange }: { accounts: any[]; onChange: () => voi
                   <td className="num">{r.gross_cents === null ? '–' : money(r.gross_cents)}</td>
                   <td className="mono">{r.account || '–'}</td>
                   <td className="muted small">
-                    {{ upload: 'Upload', mobile: 'Handy', email: 'E-Mail' }[r.source as string] ?? r.source}, {d(r.created_at)}
+                    {{ upload: 'Upload', mobile: "Phone", email: 'E-Mail' }[r.source as string] ?? r.source}, {d(r.created_at)}
                   </td>
                 </tr>
               ))}
@@ -249,7 +249,7 @@ function Receipts({ accounts, onChange }: { accounts: any[]; onChange: () => voi
           </table>
         </div>
       ) : (
-        <Empty>{filter === 'open' ? 'Keine offenen Belege – lade einen hoch oder leite Rechnungen per E-Mail weiter (Einstellungen).' : 'Nichts gefunden.'}</Empty>
+        <Empty>{filter === 'open' ? 'No open receipts. Upload one or forward invoices by email (Settings).' : "Nothing found."}</Empty>
       )}
       {open && <ReceiptEditor id={open} accounts={accounts} onClose={() => (setOpen(undefined), void list.reload(), onChange())} />}
     </>
@@ -279,7 +279,7 @@ function ReceiptEditor({ id, accounts, onClose }: { id: string; accounts: any[];
       });
   }, [r.data]);
   const x = r.data;
-  if (!x || !f) return <Modal title="Beleg" onClose={onClose}>{r.error ? <p style={{ color: 'var(--red)' }}>{r.error}</p> : <Spinner />}</Modal>;
+  if (!x || !f) return <Modal title="Receipt" onClose={onClose}>{r.error ? <p style={{ color: 'var(--red)' }}>{r.error}</p> : <Spinner />}</Modal>;
   const locked = x.status === 'booked' || x.status === 'discarded';
   const set = (k: string) => (v: any) => setF((s: any) => ({ ...s, [k]: v }));
   const body = () => ({
@@ -301,36 +301,36 @@ function ReceiptEditor({ id, accounts, onClose }: { id: string; accounts: any[];
   const ex = x.extraction ?? {};
   const accountName = accounts.find((a) => a.number === f.account)?.name;
   return (
-    <Modal
+      <Modal
       wide
-      title={x.document?.name ?? 'Beleg'}
+      title={x.document?.name ?? 'Receipt'}
       onClose={onClose}
       footer={
         <>
           {!locked && (
-            <button className="btn ghost danger-text" onClick={async () => confirmAsk('Beleg verwerfen? Die Datei bleibt archiviert.') && (await act(() => api.post(`/api/accounting/receipts/${id}/discard`, {}), 'Verworfen')) && onClose()}>
-              Verwerfen
+              <button className="btn ghost danger-text" onClick={async () => confirmAsk('Discard this receipt? The file will remain archived.') && (await act(() => api.post(`/api/accounting/receipts/${id}/discard`, {}), 'Discarded')) && onClose()}>
+              Discard
             </button>
           )}
           <span style={{ flex: 1 }} />
           {!locked && (
             <>
-              <button className="btn secondary" onClick={async () => (await save()) && toast('Gespeichert')}>
-                Speichern
+              <button className="btn secondary" onClick={async () => (await save()) && toast("Saved")}>
+                Save
               </button>
               <button
                 className="btn"
                 data-tour="acc-book"
                 onClick={async () => {
                   if (!(await save())) return;
-                  if (await act(() => api.post(`/api/accounting/receipts/${id}/book`, { account: f.account, payment: f.payment }), 'Gebucht')) onClose();
+                  if (await act(() => api.post(`/api/accounting/receipts/${id}/book`, { account: f.account, payment: f.payment }), "Booked")) onClose();
                 }}
               >
-                Buchen
+                Book
               </button>
             </>
           )}
-          {locked && <button className="btn secondary" onClick={onClose}>Schließen</button>}
+          {locked && <button className="btn secondary" onClick={onClose}>Close</button>}
         </>
       }
     >
@@ -339,13 +339,13 @@ function ReceiptEditor({ id, accounts, onClose }: { id: string; accounts: any[];
         {ex.method && <Badge tone={ex.method === 'ai' ? 'yellow' : 'green'}>{METHOD[ex.method] ?? ex.method}</Badge>}
         {x.document && (
           <a className="btn small secondary" href={dlHref(x.document.url)} target="_blank" rel="noreferrer">
-            <Icon name="external" /> Original ansehen
+            <Icon name="external" /> View original
           </a>
         )}
-        {x.document?.sha256 && <span className="mono muted" title="SHA-256 der archivierten Datei">SHA-256 {x.document.sha256.slice(0, 16)}…</span>}
+        {x.document?.sha256 && <span className="mono muted" title="SHA-256 checksum of the archived file">SHA-256 {x.document.sha256.slice(0, 16)}…</span>}
         {!locked && (
           <button className="btn small secondary" onClick={async () => (await act(() => api.post(`/api/accounting/receipts/${id}/extract`, { overwrite: true }))) && (setF(undefined), void r.reload())}>
-            <Icon name="ai" /> Neu auslesen
+            <Icon name="ai" /> Extract again
           </button>
         )}
       </div>
@@ -355,51 +355,51 @@ function ReceiptEditor({ id, accounts, onClose }: { id: string; accounts: any[];
       {ex.note && <p className="muted small">{ex.note}</p>}
       {x.entry && (
         <p className="bo-ok">
-          Gebucht als {x.entry.number} vom {germanDate(x.entry.date)}. Zum Ändern die Buchung unter „Buchungen“ stornieren.
+          Posted as {x.entry.number} on {germanDate(x.entry.date)}. To change it, reverse the entry under “Journal.”
         </p>
       )}
       <fieldset disabled={locked} style={{ border: 0, padding: 0, margin: 0 }}>
         <div className="grid2">
-          <Field label="Lieferant">
+          <Field label="Supplier">
             <Input value={f.supplier} onChange={set('supplier')} />
           </Field>
-          <Field label="Rechnungsnummer">
+          <Field label="Invoice number">
             <Input value={f.invoice_no} onChange={set('invoice_no')} />
           </Field>
-          <Field label="Rechnungsdatum">
+          <Field label="Invoice date">
             <Input type="date" value={f.invoice_date} onChange={set('invoice_date')} />
           </Field>
-          <Field label="Fällig am">
+          <Field label="Due on">
             <Input type="date" value={f.due_date} onChange={set('due_date')} />
           </Field>
         </div>
         <div className="grid3">
-          <Field label="Netto (€)">
+          <Field label="Net (€)">
             <EuroInput value={f.net} onChange={set('net')} />
           </Field>
-          <Field label="Steuer (€)">
+          <Field label="Tax (€)">
             <EuroInput value={f.vat} onChange={set('vat')} />
           </Field>
-          <Field label="Brutto (€)">
+          <Field label="Gross (€)">
             <EuroInput value={f.gross} onChange={set('gross')} />
           </Field>
         </div>
         <div className="grid3">
-          <Field label="Steuersatz">
-            <Select value={f.vat_rate} onChange={set('vat_rate')} options={[['19', '19 %'], ['7', '7 %'], ['0', '0 % / ohne']]} />
+          <Field label="Tax rate">
+            <Select value={f.vat_rate} onChange={set('vat_rate')} options={[['19', '19%'], ['7', '7%'], ['0', '0% / none']]} />
           </Field>
-          <Field label="Konto (Aufwand / Anlage)" hint={accountName}>
+          <Field label="Account (expense / asset)" hint={accountName}>
             <Input list="acc-accounts" value={f.account} onChange={set('account')} placeholder="z. B. 4980" />
           </Field>
-          <Field label="Bezahlt">
-            <Select value={f.payment} onChange={set('payment')} options={[['open', 'Noch offen (Verbindlichkeit)'], ['bank', 'Per Bank'], ['cash', 'Bar (Kasse)'], ['private', 'Privat ausgelegt']]} />
+          <Field label="Payment">
+            <Select value={f.payment} onChange={set('payment')} options={[['open', 'Open (payable)'], ['bank', 'Bank transfer'], ['cash', 'Cash'], ['private', 'Paid personally']]} />
           </Field>
         </div>
         <div className="row">
-          <Check checked={f.reverse_charge} onChange={set('reverse_charge')} label="Reverse Charge (§ 13b UStG) – Betrag ist netto, Steuer schuldet der Empfänger" />
-          <Check checked={f.credit_note} onChange={set('credit_note')} label="Gutschrift des Lieferanten" />
+          <Check checked={f.reverse_charge} onChange={set('reverse_charge')} label="Reverse charge (§ 13b UStG): amount is net; the recipient accounts for the tax" />
+          <Check checked={f.credit_note} onChange={set('credit_note')} label="Supplier credit note" />
         </div>
-        <Field label="Notiz">
+        <Field label="Note">
           <Textarea value={f.note} onChange={set('note')} rows={2} />
         </Field>
       </fieldset>
@@ -409,7 +409,7 @@ function ReceiptEditor({ id, accounts, onClose }: { id: string; accounts: any[];
 
 // --- journal --------------------------------------------------------------------------------------------------------------
 
-const SOURCES: Record<string, string> = { manual: 'Von Hand', invoice: 'Rechnung', payment: 'Zahlung', receipt: 'Beleg', bank: 'Bank', stripe: 'Stripe', opening: 'Eröffnung', storno: 'Storno' };
+const SOURCES: Record<string, string> = { manual: 'Manual', invoice: "Invoice", payment: "Payment", receipt: 'Receipt', bank: 'Bank', stripe: 'Stripe', opening: 'Opening balance', storno: 'Reversal' };
 
 function Entries({ accounts, lockedThrough }: { accounts: any[]; lockedThrough: string | null }) {
   const year = new Date().getFullYear();
@@ -427,12 +427,12 @@ function Entries({ accounts, lockedThrough }: { accounts: any[]; lockedThrough: 
     <>
       <div className="row" style={{ alignItems: 'flex-end', marginBottom: 8 }}>
         <div style={{ width: 200 }}>
-          <Field label="Suche">
+          <Field label="Search">
             <Input value={q} onChange={setQ} placeholder="Text, Beleg, Nummer" />
           </Field>
         </div>
         <div style={{ width: 150 }}>
-          <Field label="Von">
+          <Field label="From">
             <Input type="date" value={from} onChange={setFrom} />
           </Field>
         </div>
@@ -442,8 +442,8 @@ function Entries({ accounts, lockedThrough }: { accounts: any[]; lockedThrough: 
           </Field>
         </div>
         <div style={{ width: 150 }}>
-          <Field label="Quelle">
-            <Select value={source} onChange={setSource} placeholder="Alle" options={Object.entries(SOURCES).filter(([k]) => k !== 'storno')} />
+          <Field label="Source">
+            <Select value={source} onChange={setSource} placeholder="All" options={Object.entries(SOURCES).filter(([k]) => k !== 'storno')} />
           </Field>
         </div>
         <div style={{ marginLeft: 'auto', marginBottom: 12, display: 'flex', gap: 8 }}>
@@ -451,7 +451,7 @@ function Entries({ accounts, lockedThrough }: { accounts: any[]; lockedThrough: 
             <Icon name="download" /> Journal (CSV)
           </a>
           <button className="btn" data-tour="acc-new-entry" onClick={() => setModal({ kind: 'new' })}>
-            Neue Buchung
+            New journal entry
           </button>
         </div>
       </div>
@@ -462,11 +462,11 @@ function Entries({ accounts, lockedThrough }: { accounts: any[]; lockedThrough: 
           <table className="t">
             <thead>
               <tr>
-                <th>Nr.</th>
-                <th>Datum</th>
+                <th>No.</th>
+                <th>Date</th>
                 <th>Text</th>
                 <th>Beleg</th>
-                <th>Soll / Haben</th>
+                <th>Debit / credit</th>
                 <th />
               </tr>
             </thead>
@@ -479,7 +479,7 @@ function Entries({ accounts, lockedThrough }: { accounts: any[]; lockedThrough: 
                     <strong>{e.text}</strong>
                     <div className="muted small">
                       {SOURCES[e.source] ?? e.source}
-                      {e.party_name ? ` · ${e.party_name}` : ''} {e.reverses_id && <Badge tone="purple">Storno</Badge>} {e.reversed_by && <Badge tone="red">storniert</Badge>}
+                      {e.party_name ? ` · ${e.party_name}` : ''} {e.reverses_id && <Badge tone="purple">Storno</Badge>} {e.reversed_by && <Badge tone="red">cancelled</Badge>}
                     </div>
                   </td>
                   <td>{e.doc_ref || '–'}</td>
@@ -503,9 +503,9 @@ function Entries({ accounts, lockedThrough }: { accounts: any[]; lockedThrough: 
           </table>
         </div>
       ) : (
-        <Empty>Keine Buchungen im Zeitraum.</Empty>
+        <Empty>No journal entries in this date range.</Empty>
       )}
-      {list.data && list.data.total > rows.length && <p className="muted small">{rows.length} von {list.data.total} Buchungen – Zeitraum oder Suche eingrenzen.</p>}
+      {list.data && list.data.total > rows.length && <p className="muted small">Showing {rows.length} of {list.data.total} journal entries. Narrow the date range or search.</p>}
       {modal?.kind === 'new' && <NewEntry accounts={accounts} lockedThrough={lockedThrough} onClose={() => setModal(undefined)} onDone={done} />}
       {modal?.kind === 'view' && <EntryView entry={modal.entry} accounts={accounts} onClose={() => setModal(undefined)} />}
       {modal?.kind === 'storno' && <StornoModal entry={modal.entry} onClose={() => setModal(undefined)} onDone={done} />}
@@ -522,34 +522,34 @@ function NewEntry({ accounts, lockedThrough, onClose, onDone }: { accounts: any[
   return (
     <Modal
       wide
-      title="Neue Buchung"
+      title="New journal entry"
       onClose={onClose}
       footer={
         <>
-          <button className="btn secondary" onClick={onClose}>Abbrechen</button>
+          <button className="btn secondary" onClick={onClose}>Cancel</button>
           <button
             className="btn"
             onClick={async () => {
               const postings = rows.map((r) => ({ debit: r.debit, credit: r.credit, amount_cents: parseEuro(r.amount), tax_code: r.tax_code, text: r.text }));
-              if (await act(() => api.post('/api/accounting/entries', { ...f, postings }), 'Gebucht')) onDone();
+              if (await act(() => api.post('/api/accounting/entries', { ...f, postings }), "Booked")) onDone();
             }}
           >
-            Buchen
+            Book
           </button>
         </>
       }
     >
       <p className="muted small">
-        Eine Buchung ist danach unveränderbar – Fehler korrigierst du mit einer Storno-Buchung.{lockedThrough ? ` Bis ${lockedThrough.slice(5, 7)}/${lockedThrough.slice(0, 4)} ist festgeschrieben.` : ''}
+        Journal entries cannot be changed after posting. Correct errors with a reversal.{lockedThrough ? ` The period through ${lockedThrough.slice(5, 7)}/${lockedThrough.slice(0, 4)} is locked.` : ''}
       </p>
       <div className="grid3">
         <Field label="Buchungsdatum">
           <Input type="date" value={f.date} onChange={(v) => setF({ ...f, date: v })} />
         </Field>
-        <Field label="Buchungstext">
-          <Input value={f.text} onChange={(v) => setF({ ...f, text: v })} placeholder="z. B. Büromaterial" />
+        <Field label="Booking text">
+          <Input value={f.text} onChange={(v) => setF({ ...f, text: v })} placeholder="e.g. Office supplies" />
         </Field>
-        <Field label="Belegnummer">
+        <Field label="Document number">
           <Input value={f.doc_ref} onChange={(v) => setF({ ...f, doc_ref: v })} />
         </Field>
       </div>
@@ -557,10 +557,10 @@ function NewEntry({ accounts, lockedThrough, onClose, onDone }: { accounts: any[
         <table className="t">
           <thead>
             <tr>
-              <th>Soll</th>
-              <th>Haben</th>
+              <th>Debit</th>
+              <th>Credit</th>
               <th>Betrag (€, brutto)</th>
-              <th>Steuer</th>
+              <th>Tax</th>
               <th />
             </tr>
           </thead>
@@ -579,11 +579,11 @@ function NewEntry({ accounts, lockedThrough, onClose, onDone }: { accounts: any[
                   <EuroInput value={r.amount} onChange={(v) => upd(i, 'amount', v)} />
                 </td>
                 <td>
-                  <Select value={r.tax_code} onChange={(v) => upd(i, 'tax_code', v)} options={(codes.data ?? [{ code: 'none', label: 'ohne Steuer' }]).map((c: any) => [c.code, c.label] as [string, string])} />
+              <Select value={r.tax_code} onChange={(v) => upd(i, 'tax_code', v)} options={(codes.data ?? [{ code: 'none', label: 'No tax' }]).map((c: any) => [c.code, c.label] as [string, string])} />
                 </td>
                 <td>
                   {rows.length > 1 && (
-                    <button className="icon-btn" aria-label="Zeile entfernen" onClick={() => setRows((x) => x.filter((_, j) => j !== i))}>
+                    <button className="icon-btn" aria-label="Remove row" onClick={() => setRows((x) => x.filter((_, j) => j !== i))}>
                       ✕
                     </button>
                   )}
@@ -594,10 +594,10 @@ function NewEntry({ accounts, lockedThrough, onClose, onDone }: { accounts: any[
         </table>
       </div>
       <button className="btn small secondary" style={{ marginTop: 8 }} onClick={() => setRows((r) => [...r, { debit: '', credit: '', amount: '', tax_code: 'none', text: '' }])}>
-        + Zeile
+        + Row
       </button>
       <p className="muted small">
-        Steuerschlüssel: bei Umsatz- und Vorsteuer-Schlüsseln ist der Betrag der Bruttobetrag, die Steuer wird herausgerechnet und auf die Steuerkonten gebucht (Reverse Charge: Betrag netto). Die Buchung muss ausgeglichen sein – das prüft das System.
+        For sales and input tax codes, enter the gross amount. Tax is calculated and posted to the tax accounts (for reverse charge, enter the net amount). Debits and credits must balance; the system checks this.
       </p>
     </Modal>
   );
@@ -614,25 +614,25 @@ function EntryView({ entry, accounts, onClose }: { entry: any; accounts: any[]; 
           <span className="muted">{germanDate(entry.date)} · Beleg {entry.doc_ref || '–'} · {SOURCES[entry.source] ?? entry.source}</span>
         </p>
         <p className="small muted">
-          {entry.reverses_id && <>Storno zu einer früheren Buchung.<br /></>}
-          {entry.reversed_by && <>Diese Buchung wurde storniert.<br /></>}
+          {entry.reverses_id && <>Reversal of an earlier journal entry.<br /></>}
+          {entry.reversed_by && <>This journal entry was reversed.<br /></>}
           Erfasst {dt(entry.created_at)}
         </p>
       </div>
       <table className="t">
         <thead>
           <tr>
-            <th>Konto</th>
-            <th className="num">Soll</th>
-            <th className="num">Haben</th>
-            <th>Steuer</th>
+            <th>Account</th>
+            <th className="num">Debit</th>
+            <th className="num">Credit</th>
+            <th>Tax</th>
           </tr>
         </thead>
         <tbody>
           {entry.lines.map((l: any, i: number) => (
             <tr key={i}>
               <td>
-                <span className="mono">{l.account}</span> {name(l.account)} {l.is_tax ? <Badge>Steuer</Badge> : null}
+                <span className="mono">{l.account}</span> {name(l.account)} {l.is_tax ? <Badge>Tax</Badge> : null}
               </td>
               <td className="num">{l.side === 'S' ? money(l.cents) : ''}</td>
               <td className="num">{l.side === 'H' ? money(l.cents) : ''}</td>
@@ -648,8 +648,8 @@ function EntryView({ entry, accounts, onClose }: { entry: any; accounts: any[]; 
           </a>
         </p>
       )}
-      <p className="mono muted small" title="Jede Buchung trägt den Hash der vorherigen – so fällt jede Änderung auf.">
-        Hash {entry.hash?.slice(0, 24)}… · vorher {entry.prev_hash ? `${entry.prev_hash.slice(0, 12)}…` : '–'}
+      <p className="mono muted small" title="Each entry includes the previous entry's hash, making any change detectable.">
+        Hash {entry.hash?.slice(0, 24)}… · previous {entry.prev_hash ? `${entry.prev_hash.slice(0, 12)}…` : '–'}
       </p>
     </Modal>
   );
@@ -664,21 +664,21 @@ function StornoModal({ entry, onClose, onDone }: { entry: any; onClose: () => vo
       onClose={onClose}
       footer={
         <>
-          <button className="btn secondary" onClick={onClose}>Abbrechen</button>
-          <button className="btn danger" onClick={async () => (await act(() => api.post(`/api/accounting/entries/${entry.id}/storno`, { reason, date }), 'Storniert')) && onDone()}>
-            Stornieren
+          <button className="btn secondary" onClick={onClose}>Cancel</button>
+          <button className="btn danger" onClick={async () => (await act(() => api.post(`/api/accounting/entries/${entry.id}/storno`, { reason, date }), "Cancelled")) && onDone()}>
+            Cancel invoice
           </button>
         </>
       }
     >
       <p>
-        <strong>{entry.text}</strong> wird nicht gelöscht: Es entsteht eine Gegenbuchung (Soll und Haben vertauscht), beide bleiben im Journal sichtbar.
+        <strong>{entry.text}</strong> will not be deleted. A reversing entry will be created with debit and credit swapped; both entries remain in the journal.
       </p>
-      <Field label="Datum der Storno-Buchung" hint="In einem festgeschriebenen Monat ist das nicht möglich – dann bitte im laufenden Monat.">
+      <Field label="Reversal date" hint="You cannot post a reversal in a locked period. Use the current period instead.">
         <Input type="date" value={date} onChange={setDate} />
       </Field>
-      <Field label="Grund">
-        <Input value={reason} onChange={setReason} placeholder="z. B. falsches Konto" />
+      <Field label="Reason">
+        <Input value={reason} onChange={setReason} placeholder="e.g. Incorrect account" />
       </Field>
     </Modal>
   );

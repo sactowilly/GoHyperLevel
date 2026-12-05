@@ -107,6 +107,8 @@ describe('calendars & booking', () => {
     const page = await t.api.get(`/book/${cal.slug}`);
     expect(page.status).toBe(200);
     expect(page.data).toContain('Erstgespräch');
+    expect(page.data).toContain('First name *');
+    expect(page.data).toContain('Book appointment');
     const slots = (await t.api.get(`/api/public/calendars/${cal.slug}/slots?days=2`)).data;
     const start = slots.days.flatMap((d: any) => d.slots)[0];
     expect(start).toBeTruthy();
@@ -118,12 +120,16 @@ describe('calendars & booking', () => {
     expect(appts).toHaveLength(1);
     // Confirmation email went into Bea's conversation ('log' provider records it).
     const msgs = (await t.api.get(`/api/contacts/${appts[0].contact_id}/messages`)).data;
-    expect(msgs[0].subject).toContain('Termin bestätigt');
+    expect(msgs[0].subject).toBe('Appointment confirmed: Erstgespräch');
+    expect(msgs[0].body).toContain('Hi Bea,');
+    expect(msgs[0].body).toContain(`Manage or cancel your appointment: ${book.data.manageUrl}`);
     const ics = await t.api.get(book.data.icsUrl);
     expect(ics.data).toContain('BEGIN:VEVENT');
     const token = book.data.manageUrl.split('/').pop();
+    expect((await t.api.get(`/book/manage/${token}`)).data).toContain('Cancel appointment');
     expect((await t.api.post(`/api/public/appointments/${token}/cancel`)).status).toBe(200);
     expect((await t.api.get('/api/appointments')).data[0].status).toBe('cancelled');
+    expect((await t.api.get(`/book/manage/${token}`)).data).toContain('Book a new appointment');
   });
 });
 

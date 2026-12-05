@@ -199,7 +199,7 @@ describe('provider switch and agency default', () => {
     await t.api.put('/api/agency/ai-provider', { openai_key: null });
     const none = await t.api.post('/api/ai/suggest', { conversation_id: convId });
     expect(none.status).toBe(409);
-    expect(none.data.error).toContain('OpenAI-API-Schlüssel');
+    expect(none.data.error).toContain("OpenAI API key");
     expect(t.app.services.aiReady(t.api.location)).toContain('OpenAI');
     process.env.PGHL_OPENAI_API_KEY = 'sk-env-abcdefghijklmnopqrstuvwxyz0';
     try {

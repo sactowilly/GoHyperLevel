@@ -71,11 +71,11 @@ export async function runLogic(app: App, r: LogicRun): Promise<LogicResult> {
     }
     return out;
   };
-  if (policy.server_logic === 'off') return finish({ ok: false, error: 'Server-Logik für Plugins ist ausgeschaltet (Richtlinie).', logs: [] });
+  if (policy.server_logic === 'off') return finish({ ok: false, error: "Server logic for plugins is turned off (policy).", logs: [] });
   if (mode === 'script') {
-    if (policy.server_logic === 'declarative') return finish({ ok: false, error: 'Skripte sind laut Richtlinie aus – nur deklarative Plugins laufen.', logs: [] });
+    if (policy.server_logic === 'declarative') return finish({ ok: false, error: "Scripts are off by policy; only declarative plugins run.", logs: [] });
     const status = await probeSandbox();
-    if (!status.ok) return finish({ ok: false, error: `Die Skript-Sandbox ist auf diesem Server nicht verfügbar: ${status.reason ?? 'unbekannt'}`, logs: [] });
+    if (!status.ok) return finish({ ok: false, error: `The script sandbox is not available on this server: ${status.reason ?? 'unbekannt'}`, logs: [] });
     const res = await runSandbox({ mode: 'server', code: r.target.code, kind: r.kind, id: r.id, input: r.input ?? {}, ops: opsFor(m.scopes), context: { ...ctx, input: r.input ?? {} }, timeoutMs: r.timeoutMs ?? 10_000, maxCalls: 200, call: (op, args) => bridge.call(op, args) });
     return finish({ ok: res.ok, result: res.result, error: res.error, errorType: res.errorType, logs: res.logs, killed: res.killed });
   }
@@ -87,7 +87,7 @@ export async function runLogic(app: App, r: LogicRun): Promise<LogicResult> {
       return finish({ ok: false, error: (e as Error).message, logs: [] });
     }
   }
-  return finish({ ok: false, error: 'Dieses Plugin hat keine Server-Logik.', logs: [] });
+  return finish({ ok: false, error: "This plugin has no server logic.", logs: [] });
 }
 
 // --- self-test ---------------------------------------------------------------------------------------------------
@@ -133,7 +133,7 @@ export async function selfTest(app: App, files: PluginFiles, locationId: string)
       for (const pt of points) {
         const bridge = new Bridge({ app, plugin, manifest: m, locationId, user: SAMPLE_USER, source: 'selftest', dry: true, quiet: true });
         const res = await runSandbox({ mode: 'ui', scripts, ops: opsFor(m.scopes), context: { ...ctx, entry: { kind: pt.kind, id: pt.id }, entity: pt.entity, plugin: { name: m.name, version: m.version }, demo: true }, timeoutMs: 6000, maxCalls: 60, call: (op, args) => bridge.call(op, args) });
-        const where = `${pt.kind === 'page' ? 'Seite' : pt.kind === 'panel' ? `Panel „${pt.id}“` : `Widget „${pt.id}“`}`;
+        const where = `${pt.kind === 'page' ? "Page" : pt.kind === 'panel' ? `Panel „${pt.id}“` : `Widget „${pt.id}“`}`;
         out.ui.calls += bridge.calls;
         out.ui.errors.push(...(res.errors ?? []));
         if (res.syntax) out.ui.syntax = res.error;

@@ -29,7 +29,7 @@ const val MIN_WEBVIEW_MAJOR = 92
 data class WebViewInfo(val packageName: String?, val versionName: String?) {
     val major: Int? get() = WebViewVersion.major(versionName)
     val tooOld: Boolean get() = WebViewVersion.isTooOld(versionName)
-    val label: String get() = listOfNotNull(packageName?.takeIf { it.isNotBlank() }, versionName?.takeIf { it.isNotBlank() }).joinToString(" ").ifBlank { "unbekannt" }
+    val label: String get() = listOfNotNull(packageName?.takeIf { it.isNotBlank() }, versionName?.takeIf { it.isNotBlank() }).joinToString(" ").ifBlank { "unknown" }
 
     companion object {
         /** When the package is unknown (very old Android, odd ROMs): the Chrome version in the user agent. */
@@ -83,12 +83,12 @@ object RestorePolicy {
 /** What a certificate error means (`SslError.getPrimaryError()`: 0 … 5), in words the user can act on. */
 object SslProblem {
     fun describe(primaryError: Int): String = when (primaryError) {
-        0 -> "Das Zertifikat des Servers ist noch nicht gültig – Datum und Uhrzeit des Handys prüfen."
-        1 -> "Das Zertifikat des Servers ist abgelaufen – Datum und Uhrzeit des Handys prüfen."
-        2 -> "Das Zertifikat passt nicht zum Namen des Servers."
-        3 -> "Dem Zertifikat des Servers wird nicht vertraut."
-        4 -> "Das Datum des Zertifikats ist ungültig."
-        else -> "Das Zertifikat des Servers ist ungültig."
+        0 -> "The server certificate is not yet valid. Check the phone's date and time."
+        1 -> "The server certificate has expired. Check the phone's date and time."
+        2 -> "The certificate does not match the server name."
+        3 -> "The server certificate is untrusted."
+        4 -> "The certificate date is invalid."
+        else -> "The server certificate is invalid."
     }
 }
 
@@ -112,24 +112,24 @@ class RenderCrashTracker(private val windowMs: Long = 60_000, private val limit:
     companion object {
         /** [didCrash] false = the system ended the process (memory), true = the renderer crashed. */
         fun describe(didCrash: Boolean): String =
-            if (didCrash) "Der Web-Prozess der Anzeige ist abgestürzt." else "Das System hat den Web-Prozess der Anzeige beendet (meist zu wenig Arbeitsspeicher)."
+            if (didCrash) "The web renderer crashed." else "The system closed the web renderer, typically because it ran out of memory."
     }
 }
 
 // ------------------------------------------------------------------------------------------------ is the page alive?
 
 enum class LoadState(val label: String) {
-    IDLE("Noch nichts geladen"),
-    LOADING("Lädt …"),
-    OK("Geladen"),
-    EMPTY("Seite leer – die Web-App ist nicht gestartet"),
-    WEB_FALLBACK("Die Web-App meldet: konnte nicht starten"),
-    NO_ANSWER("Web-Ansicht antwortet nicht"),
-    NO_FINISH("Seite wurde nicht fertig geladen"),
-    NET_ERROR("Keine Verbindung"),
-    HTTP_ERROR("Serverfehler"),
-    RENDERER_GONE("Web-Prozess beendet, neu geladen"),
-    RENDERER_LOOP("Web-Prozess fällt wiederholt aus"),
+    IDLE("No page loaded yet"),
+    LOADING("Loading…"),
+    OK("Loaded"),
+    EMPTY("The page is blank. The web app did not start."),
+    WEB_FALLBACK("The web app reported that it could not start"),
+    NO_ANSWER("The web view is not responding"),
+    NO_FINISH("The page did not finish loading"),
+    NET_ERROR("No connection"),
+    HTTP_ERROR("Server error"),
+    RENDERER_GONE("The web renderer stopped. Reloaded the page."),
+    RENDERER_LOOP("The web renderer keeps stopping"),
     ;
 
     /** States that put the error screen in front of the page. */
@@ -383,20 +383,20 @@ data class FallbackInfo(
     val updatePackage: String? get() = if (tooOld) WebViewVersion.playStorePackage(webView.packageName) else null
 
     companion object {
-        const val TITLE = "Die Seite lädt nicht"
+        const val TITLE = "The page isn't loading"
 
         fun reasonFor(state: LoadState, detail: String? = null): String = when (state) {
-            LoadState.EMPTY -> "Die Seite ist geladen, aber die Web-App hat nichts angezeigt."
-            LoadState.WEB_FALLBACK -> "Die Web-App meldet, dass sie nicht starten konnte."
-            LoadState.NO_ANSWER -> "Die Web-Ansicht antwortet nicht."
-            LoadState.NO_FINISH -> "Die Seite wurde auch nach 30 Sekunden nicht fertig geladen."
-            LoadState.RENDERER_LOOP -> detail?.takeIf { it.isNotBlank() }?.let { "$it Zweimal innerhalb einer Minute." } ?: "Der Web-Prozess ist zweimal innerhalb einer Minute ausgefallen."
+            LoadState.EMPTY -> "The page loaded, but the web app did not display anything."
+            LoadState.WEB_FALLBACK -> "The web app reported that it could not start."
+            LoadState.NO_ANSWER -> "The web view is not responding."
+            LoadState.NO_FINISH -> "The page did not finish loading after 30 seconds."
+            LoadState.RENDERER_LOOP -> detail?.takeIf { it.isNotBlank() }?.let { "$it Twice within a minute." } ?: "The web renderer stopped twice within a minute."
             else -> detail?.takeIf { it.isNotBlank() } ?: state.label
         }
     }
 }
 
-/** The text „Diagnose senden“ sends (and the share sheet offers): everything needed, nothing private. */
+/** Diagnostics sent by the app or offered through the share sheet. */
 object DiagnosticsReport {
     fun build(
         appVersion: String,
@@ -411,21 +411,21 @@ object DiagnosticsReport {
         zone: ZoneId = ZoneId.systemDefault(),
     ): String {
         val host = baseUrl.substringAfter("://").substringBefore('/').substringBefore('?').substringBefore('#').ifBlank { baseUrl }
-        val state = if (status.at > 0) "${status.state.label} (vor ${((now - status.at) / 1000).coerceAtLeast(0)} s, ${TIME.format(Instant.ofEpochMilli(status.at).atZone(zone))})" else status.state.label
+        val state = if (status.at > 0) "${status.state.label} (${((now - status.at) / 1000).coerceAtLeast(0)}s ago, ${TIME.format(Instant.ofEpochMilli(status.at).atZone(zone))})" else status.state.label
         return buildString {
-            append("Weiße Seite in der HyperLevel-App: ").appendLine(reason)
+            append("Blank page in the HyperLevel app: ").appendLine(reason)
             appendLine()
             appendLine("App: $appVersion")
-            appendLine("Gerät: $device")
+            appendLine("Device: $device")
             append("WebView: ${webView.label}")
-            if (webView.tooOld) append(" – zu alt (mindestens $MIN_WEBVIEW_MAJOR nötig)")
+            if (webView.tooOld) append(" – unsupported. Version $MIN_WEBVIEW_MAJOR or later is required.")
             appendLine()
             appendLine("Server: $host")
             appendLine("Status: $state")
-            if (status.url.isNotBlank()) appendLine("Seite: ${status.url}")
+            if (status.url.isNotBlank()) appendLine("Page: ${status.url}")
             appendLine()
-            if (lines.isEmpty()) append("Keine Fehler aufgezeichnet.") else {
-                appendLine("Letzte Fehler (neueste zuletzt):")
+            if (lines.isEmpty()) append("No errors recorded.") else {
+                appendLine("Recent errors (most recent last):")
                 lines.forEach { appendLine("- $it") }
             }
         }.trimEnd().take(MAX_REPORT)

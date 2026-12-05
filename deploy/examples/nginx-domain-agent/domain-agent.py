@@ -166,10 +166,10 @@ def ensure(entry):
     ok_dns, ips = resolves_here(domain)
     if not ok_dns:
         want = ', '.join(sorted(SERVER_IPS)) or 'diesen Server'
-        report(domain, 'pending_dns', f"DNS zeigt noch nicht auf {want} (gefunden: {', '.join(sorted(ips)) or 'nichts'})")
+        report(domain, 'pending_dns', f"DNS does not point to {want} yet (found: {', '.join(sorted(ips)) or 'nothing'})")
         return
     if served_elsewhere(domain):
-        report(domain, 'error', 'Die Domain ist auf dem Server schon von einer anderen Seite belegt.')
+        report(domain, 'error', 'This domain is already assigned to another site on the server.')
         return
     names = [domain]
     alias = entry.get('alias')
@@ -178,7 +178,7 @@ def ensure(entry):
 
     if current_names(domain) == names and has_tls(domain):
         if entry.get('status') != 'active':
-            report(domain, 'active', 'HTTPS aktiv: ' + ', '.join(names))
+            report(domain, 'active', 'HTTPS active: ' + ', '.join(names))
         return
     if time.time() - last_attempt.get(domain, 0) < RETRY_AFTER_ERROR and entry.get('status') == 'error':
         return
@@ -198,10 +198,10 @@ def ensure(entry):
     ok, out = run(cmd)
     if ok and has_tls(domain):
         nginx_reload()
-        report(domain, 'active', 'HTTPS aktiv: ' + ', '.join(names))
+        report(domain, 'active', 'HTTPS active: ' + ', '.join(names))
         log('active', names)
     else:
-        report(domain, 'error', 'Zertifikat fehlgeschlagen: ' + out)
+        report(domain, 'error', 'Certificate issuance failed: ' + out)
         log('certbot failed', names, out[-400:])
 
 
@@ -223,7 +223,7 @@ def cleanup(wanted):
 
 def loop():
     if not TOKEN:
-        log('PGHL_AGENT_TOKEN fehlt')
+        log('PGHL_AGENT_TOKEN is missing')
         sys.exit(1)
     log('domain agent started; app', APP, 'server ip', ','.join(sorted(SERVER_IPS)) or '?')
     while True:

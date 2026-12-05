@@ -325,7 +325,7 @@ describe('the builder panel: page and section commands with restore points', () 
     expect(ap.data.restore_point_id).toBeTruthy();
     blocks = ap.data.blocks;
     // still not saved: the editor shows it as unsaved changes
-    expect((await t.api.get(`/api/funnels/${funnelId}`)).data.pages[0].blocks[0].heading).toBe('Überschrift');
+    expect((await t.api.get(`/api/funnels/${funnelId}`)).data.pages[0].blocks[0].heading).toBe("Heading");
     const points = (await t.api.get(`/api/site-ai/restore-points?page_id=${pageId}`)).data;
     expect(points[0]).toMatchObject({ id: ap.data.restore_point_id, blocks_count: 1, label: 'Vor KI-Seitenentwurf' });
     const back = (await t.api.post(`/api/site-ai/restore-points/${ap.data.restore_point_id}/restore`, {})).data;

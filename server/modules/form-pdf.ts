@@ -39,7 +39,7 @@ export function submissionPdf(app: App, sub: Row): Buffer {
     page = new Page();
     pages.push(page);
     page.rect(0, 0, A4.w, 8, { fill: '#1e3a8a' });
-    page.text(A4.w - 60, A4.h - 40, latin(`${loc.name} · ${form?.name ?? 'Formular'} · Seite ${pages.length}`), 8.5, { color: '#94a3b8', anchor: 'end' });
+    page.text(A4.w - 60, A4.h - 40, latin(`${loc.name} · ${form?.name ?? "Form"} · Seite ${pages.length}`), 8.5, { color: '#94a3b8', anchor: 'end' });
     y = 52;
   };
   const lines = (s: string, size: number) => Math.max(1, s.split('\n').reduce((n, part) => n + Math.ceil(Math.max(1, part.length) / Math.max(12, Math.floor(W / (size * 0.52)))), 0));
@@ -52,7 +52,7 @@ export function submissionPdf(app: App, sub: Row): Buffer {
     page.line(L, y - 5, L + W, y - 5, { stroke: '#e2e8f0' });
   };
   fresh();
-  page.text(L, y, latin(form?.name ?? 'Formular'), 19, { bold: true, color: '#1e3a8a' });
+  page.text(L, y, latin(form?.name ?? "Form"), 19, { bold: true, color: '#1e3a8a' });
   y += 30;
   const who = contact ? [contact.first_name, contact.last_name].filter(Boolean).join(' ') || contact.email : '';
   const head = [`Eingegangen am ${formatInTz(sub.created_at, loc.timezone, { weekday: undefined })} Uhr`, who ? `Kontakt: ${who}${contact?.email && who !== contact.email ? ` (${contact.email})` : ''}` : '', `Einsendung ${sub.id}`].filter(Boolean).join('\n');
@@ -60,12 +60,12 @@ export function submissionPdf(app: App, sub: Row): Buffer {
   for (const [k, v] of Object.entries(data)) block(k, answerText(v));
   const extra: [string, unknown][] = [
     ['Punkte', meta.score],
-    ['Ergebnis', meta.result],
-    ['Seite', meta.page],
-    ['Quelle', [meta.utm_source, meta.utm_campaign].filter(Boolean).join(' / ')],
+    ["Result", meta.result],
+    ["Page", meta.page],
+    ["Source", [meta.utm_source, meta.utm_campaign].filter(Boolean).join(' / ')],
   ];
   for (const [k, v] of extra) if (v !== undefined && v !== null && v !== '') block(k, answerText(v));
-  return pdfOf(pages, { title: `${form?.name ?? 'Formular'} – Einsendung` });
+  return pdfOf(pages, { title: `${form?.name ?? "Form"} – Einsendung` });
 }
 
 
@@ -111,7 +111,7 @@ export const formPdfModule: Module = {
     app.services.mcpTools = [...(app.services.mcpTools ?? []), ...FORM_TOOLS];
     app.router.get('/api/forms/:id/submissions/:sid/pdf', 'location', (ctx) => {
       const sub = app.db.get<Row>('SELECT * FROM form_submissions WHERE id = ? AND form_id = ? AND location_id = ?', ctx.params.sid, ctx.params.id, ctx.locationId);
-      if (!sub) throw notFound('Einsendung nicht gefunden');
+      if (!sub) throw notFound("Submission not found");
       const day = sub.created_at.slice(0, 10);
       return {
         __raw: true,
@@ -122,7 +122,7 @@ export const formPdfModule: Module = {
     });
     app.router.get('/api/forms/:id/submissions/:sid', 'location', (ctx) => {
       const sub = app.db.get<Row>('SELECT * FROM form_submissions WHERE id = ? AND form_id = ? AND location_id = ?', ctx.params.sid, ctx.params.id, ctx.locationId);
-      if (!sub) throw notFound('Einsendung nicht gefunden');
+      if (!sub) throw notFound("Submission not found");
       return { ...sub, data: parse(sub.data), meta: parse(sub.meta), pdf_url: `/api/forms/${sub.form_id}/submissions/${sub.id}/pdf` };
     });
   },

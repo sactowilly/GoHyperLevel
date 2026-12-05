@@ -78,7 +78,7 @@ export const telephonyAudioModule: Module = {
 
     const kindOf = (v: unknown): AudioKind => {
       const k = String(v ?? 'greeting');
-      if (!(AUDIO_KINDS as readonly string[]).includes(k)) throw bad('Art: Ansage, Wartemusik oder Voicemail-Drop');
+      if (!(AUDIO_KINDS as readonly string[]).includes(k)) throw bad("Type: announcement, hold music or voicemail drop");
       return k as AudioKind;
     };
 
@@ -87,10 +87,10 @@ export const telephonyAudioModule: Module = {
       const raw = ctx.rawBuffer;
       if (raw?.length) {
         const name = str(ctx.query.get('name'), 'Name', { required: true, max: 80 });
-        if (raw.length > MAX_AUDIO_BYTES) throw bad(`Datei ist zu groß (höchstens ${Math.round(MAX_AUDIO_BYTES / 1024 / 1024)} MB)`);
+        if (raw.length > MAX_AUDIO_BYTES) throw bad(`File is too large (at most ${Math.round(MAX_AUDIO_BYTES / 1024 / 1024)} MB)`);
         // The type comes from the bytes, never from the header.
         const mime = sniff(raw, 'audio/');
-        if (!PLAYABLE[mime]) throw bad('Bitte eine MP3- oder WAV-Datei hochladen (andere Formate spielt Twilio nicht ab)');
+        if (!PLAYABLE[mime]) throw bad("Please upload an MP3 or WAV file (Twilio does not play other formats)");
         return out(app, store(ctx.locationId, name, kindOf(ctx.query.get('kind')), raw, mime));
       }
       const b = ctx.body ?? {};
@@ -98,7 +98,7 @@ export const telephonyAudioModule: Module = {
       const name = str(b.name, 'Name', { required: true, max: 80 });
       try {
         const r = await synthesize(app, { locationId: ctx.locationId, text });
-        if (!PLAYABLE[r.mime]) throw bad('Der Sprachanbieter liefert ein Format, das Twilio nicht abspielt – bitte MP3 oder WAV einstellen oder eine Datei hochladen');
+        if (!PLAYABLE[r.mime]) throw bad("The voice provider delivers a format Twilio does not play; please set MP3 or WAV or upload a file");
         return out(app, store(ctx.locationId, name, kindOf(b.kind), r.data, r.mime, text));
       } catch (e) {
         throw asHttp(e);
@@ -107,17 +107,17 @@ export const telephonyAudioModule: Module = {
 
     router.patch('/api/telephony/audio/:id', 'location', (ctx) => {
       const r = audioOf(app, ctx.locationId, ctx.params.id);
-      if (!r) throw notFound('Audiodatei nicht gefunden');
+      if (!r) throw notFound("Audio file not found");
       if (ctx.body?.name !== undefined) db.run('UPDATE call_audio SET name = ? WHERE id = ?', str(ctx.body.name, 'Name', { required: true, max: 80 }), r.id);
       return out(app, audioOf(app, ctx.locationId, r.id)!);
     });
 
     router.delete('/api/telephony/audio/:id', 'location', (ctx) => {
       const r = audioOf(app, ctx.locationId, ctx.params.id);
-      if (!r) throw notFound('Audiodatei nicht gefunden');
+      if (!r) throw notFound("Audio file not found");
       for (const use of app.services.audioUsage as ((loc: string, audioId: string) => string | undefined)[]) {
         const where = use(ctx.locationId, r.id);
-        if (where) throw bad(`Die Datei wird noch benutzt: ${where}`);
+        if (where) throw bad(`The file is still in use: ${where}`);
       }
       db.run('DELETE FROM call_audio WHERE id = ?', r.id);
       rmSync(join(audioDir(app), r.file), { force: true });

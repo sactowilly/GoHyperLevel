@@ -28,7 +28,7 @@ import type { Tool } from './mcp.js';
  */
 
 const BEATS = new Map<string, number[]>();
-const WIDGET_RANGES: [string, string][] = [['7', 'Letzte 7 Tage'], ['30', 'Letzte 30 Tage'], ['90', 'Letzte 90 Tage']];
+const WIDGET_RANGES: [string, string][] = [['7', "Last 7 days"], ['30', "Last 30 days"], ['90', "Last 90 days"]];
 
 export const siteAnalyticsModule: Module = {
   name: 'site-analytics',
@@ -61,7 +61,7 @@ export const siteAnalyticsModule: Module = {
 
     const funnelOr404 = (ctx: Ctx, fid = ctx.params.id) => {
       const f = parseJson(db.get('SELECT * FROM funnels WHERE id = ? AND location_id = ?', fid, ctx.locationId), ['settings']);
-      if (!f) throw notFound('Website nicht gefunden');
+      if (!f) throw notFound("Website not found");
       return f;
     };
 
@@ -287,7 +287,7 @@ export const siteAnalyticsModule: Module = {
       const { from, to } = rangeFrom(ctx, f.location_id);
       const { steps } = report(f, from, to);
       const csv = toCsv([
-        ['Schritt', 'Seite', 'Aufrufe', 'Besucher', 'Weiter zum nächsten Schritt', 'Absprung', 'Formulare', 'Termine', 'Käufe', 'Conversion', 'Umsatz (EUR)', 'Ø Sekunden', 'Ø Scroll %'],
+        ["Step", "Page", 'Aufrufe', "Visitors", 'Weiter zum nächsten Schritt', 'Absprung', "Forms", "Appointments", "Purchases", "conversion", 'Umsatz (EUR)', 'Ø Sekunden', 'Ø Scroll %'],
         ...steps.map((s, i) => [i + 1, s.name, s.views, s.visitors, s.continued, `${Math.round(s.drop_off * 100)} %`, s.conversions.form, s.conversions.booking, s.conversions.purchase, `${(s.conv_rate * 100).toFixed(1).replace('.', ',')} %`, (s.revenue_cents / 100).toFixed(2).replace('.', ','), s.avg_seconds, s.avg_scroll]),
       ]);
       const r = text(`﻿${csv}`, 'text/csv; charset=utf-8');
@@ -344,9 +344,9 @@ export const siteAnalyticsModule: Module = {
         category: 'zahlen',
         keywords: ['funnel', 'website', 'conversion', 'besucher', 'absprung'],
         access: '/api/funnels',
-        accessLabel: 'Funnels & Websites',
+        accessLabel: "Funnels & websites",
         size: { w: 6, h: 4 },
-        fields: [{ key: 'range', label: 'Zeitraum', type: 'select', options: WIDGET_RANGES, default: '30' }],
+        fields: [{ key: 'range', label: "Period", type: 'select', options: WIDGET_RANGES, default: '30' }],
         data: (w, config): View => {
           const days = Number(config.range) || 30;
           const rows = overview(w.locationId, days).filter((r) => r.views > 0 || r.conversions > 0);
@@ -355,10 +355,10 @@ export const siteAnalyticsModule: Module = {
             title: 'Funnel-Auswertung',
             columns: [
               { key: 'name', label: 'Funnel' },
-              { key: 'visitors', label: 'Besucher', align: 'right' },
+              { key: 'visitors', label: "Visitors", align: 'right' },
               { key: 'reach', label: 'Bis zum Ende', align: 'right' },
-              { key: 'conv', label: 'Conversion', align: 'right' },
-              { key: 'revenue', label: 'Umsatz', align: 'right' },
+              { key: 'conv', label: "conversion", align: 'right' },
+              { key: 'revenue', label: "Revenue", align: 'right' },
             ],
             rows: rows.map((r) => ({ name: r.name, visitors: r.visitors, reach: r.pages > 1 ? rate(r.reach_last) : '–', conv: rate(r.conv_rate), revenue: euro(r.revenue_cents) })),
             empty: 'Noch keine Besucher gezählt – sobald deine Seiten aufgerufen werden, erscheinen sie hier.',

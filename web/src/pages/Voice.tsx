@@ -14,15 +14,15 @@ import { SortableGrid } from '../sortable/Sortable';
  */
 
 const LANGS: [string, string][] = [
-  ['de', 'Deutsch'],
-  ['en', 'Englisch'],
-  ['fr', 'Französisch'],
-  ['es', 'Spanisch'],
-  ['it', 'Italienisch'],
-  ['nl', 'Niederländisch'],
-  ['pl', 'Polnisch'],
-  ['pt', 'Portugiesisch'],
-  ['tr', 'Türkisch'],
+  ['de', "German"],
+  ['en', "English"],
+  ['fr', "French"],
+  ['es', "Spanish"],
+  ['it', "Italian"],
+  ['nl', "Dutch"],
+  ['pl', "Polish"],
+  ['pt', "Portuguese"],
+  ['tr', "Turkish"],
 ];
 /** The language list plus a stored value it does not know (e.g. de-DE). */
 const langOptions = (v: string): [string, string][] => (LANGS.some(([k]) => k === v) ? LANGS : [[v, v], ...LANGS]);
@@ -61,9 +61,9 @@ function VoiceField({ value, onChange, connectionId, language, tour, hint }: { v
   };
   const id = useRef(`voices-${Math.random().toString(36).slice(2)}`).current;
   return (
-    <Field label="Stimme" tour={tour} hint={error || hint || 'Die Stimmen-ID des Anbieters. Leer = Standardstimme des Anbieters.'}>
+    <Field label="Voice" tour={tour} hint={error || hint || 'Die Stimmen-ID des Anbieters. Leer = Standardstimme des Anbieters.'}>
       <div className="row voice-pick">
-        <input list={id} value={value} onChange={(e) => onChange(e.target.value)} placeholder="Standardstimme" aria-label="Stimme" />
+        <input list={id} value={value} onChange={(e) => onChange(e.target.value)} placeholder="Standardstimme" aria-label="Voice" />
         <datalist id={id}>
           {(voices ?? []).map((v) => (
             <option key={v.id} value={v.id}>
@@ -156,7 +156,7 @@ function MicTest({ s }: { s: any }) {
     <div className="voice-test" data-tour="voice-mic-test">
       <div className="row">
         <button type="button" className={`btn small${state === 'recording' ? ' danger' : ' secondary'}`} onClick={toggle} disabled={state === 'working'}>
-          <Icon name={state === 'recording' ? 'micOff' : 'mic'} size={14} /> {state === 'recording' ? 'Aufnahme beenden' : state === 'working' ? 'Erkenne …' : 'Mikrofon testen'}
+          <Icon name={state === 'recording' ? 'micOff' : 'mic'} size={14} /> {state === 'recording' ? "Stop recording" : state === 'working' ? 'Erkenne …' : 'Mikrofon testen'}
         </button>
         {state === 'recording' && <span className="voice-rec small">● Aufnahme läuft – sprich einen Satz</span>}
         {result.text && (
@@ -206,11 +206,11 @@ function Latency({ l }: { l: any }) {
         <table className="voice-turns small">
           <thead>
             <tr>
-              <th>Wann</th>
+              <th>When</th>
               <th>Weg</th>
               <th>Erkennen</th>
-              <th>KI</th>
-              <th>Stimme</th>
+              <th>AI</th>
+              <th>Voice</th>
               <th>Gesamt</th>
             </tr>
           </thead>
@@ -244,7 +244,7 @@ export function VoiceSettingsPage() {
   const plan = d.phone.plan;
   const own = s.phone.engine === 'own';
   const save = async () => {
-    const r = await act(() => api.put('/api/voice/settings', s), 'Gespeichert');
+    const r = await act(() => api.put('/api/voice/settings', s), "Saved");
     if (r) info.setData(r);
   };
   const noProviders = !tts.length && !stt.length;
@@ -272,10 +272,10 @@ export function VoiceSettingsPage() {
           {d.routed.tts ? <Badge tone="green">{d.routed.tts.label}</Badge> : <Badge>nicht verbunden</Badge>}
         </div>
         <div className="grid2">
-          <Field label="Anbieter" hint="Automatisch nimmt die Zuordnung „Sprachausgabe“ unter KI-Anbieter.">
+          <Field label="Provider" hint="Automatisch nimmt die Zuordnung „Sprachausgabe“ unter KI-Anbieter.">
             <ConnSelect value={s.tts.connection_id} onChange={(v) => set('tts', { connection_id: v })} list={tts} routed={d.routed.tts} />
           </Field>
-          <Field label="Sprache">
+          <Field label="Language">
             <Select value={s.tts.language} onChange={(v) => set('tts', { language: v })} options={langOptions(s.tts.language)} />
           </Field>
         </div>
@@ -304,10 +304,10 @@ export function VoiceSettingsPage() {
           {d.routed.stt ? <Badge tone="green">{d.routed.stt.label}</Badge> : <Badge>nicht verbunden</Badge>}
         </div>
         <div className="grid2">
-          <Field label="Anbieter" hint="Automatisch nimmt die Zuordnung „Transkription“ unter KI-Anbieter.">
+          <Field label="Provider" hint="Automatisch nimmt die Zuordnung „Transkription“ unter KI-Anbieter.">
             <ConnSelect value={s.stt.connection_id} onChange={(v) => set('stt', { connection_id: v })} list={stt} routed={d.routed.stt} />
           </Field>
-          <Field label="Sprache">
+          <Field label="Language">
             <Select value={s.stt.language} onChange={(v) => set('stt', { language: v })} options={langOptions(s.stt.language)} />
           </Field>
         </div>
@@ -348,7 +348,7 @@ export function VoiceSettingsPage() {
                 </Field>
                 <Field label="Modelle (optional)">
                   <div className="row">
-                    <Input value={s.phone.tts_model} onChange={(v) => set('phone', { tts_model: v })} placeholder="Stimme" />
+                    <Input value={s.phone.tts_model} onChange={(v) => set('phone', { tts_model: v })} placeholder="Voice" />
                     <Input value={s.phone.stt_model} onChange={(v) => set('phone', { stt_model: v })} placeholder="Erkennung" />
                   </div>
                 </Field>
@@ -422,7 +422,7 @@ export function VoiceSettingsPage() {
 
       <div className="row voice-save">
         <button className="btn" onClick={save}>
-          Speichern
+          Save
         </button>
       </div>
     </div>

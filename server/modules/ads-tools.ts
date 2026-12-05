@@ -96,7 +96,7 @@ const TOOLS = [
     run: async (call: Caller, a: any) => {
       const daily = cents(a.daily_budget);
       const life = cents(a.lifetime_budget);
-      if (!daily && !life) throw new HttpError(400, 'daily_budget oder lifetime_budget angeben');
+      if (!daily && !life) throw new HttpError(400, "Give daily_budget or lifetime_budget");
       const spec = {
         platform: a.platform,
         name: a.name,
@@ -154,7 +154,7 @@ const TOOLS = [
     run: (call: Caller, a: any) => {
       const daily = cents(a.daily_budget);
       const life = cents(a.lifetime_budget);
-      if (!daily && !life) throw new HttpError(400, 'daily_budget oder lifetime_budget angeben');
+      if (!daily && !life) throw new HttpError(400, "Give daily_budget or lifetime_budget");
       return call.api('POST', `/api/ads/campaigns/${encodeURIComponent(a.campaign_id)}/budget`, { location: a.location_id, body: { amount_cents: daily ?? life, type: daily ? 'daily' : 'lifetime' } });
     },
   },
@@ -208,13 +208,13 @@ export const adsToolsModule: Module = {
     };
 
     router.post('/api/ads/suggest', 'location', async (ctx) => {
-      if (!app.services.aiRun) throw new HttpError(409, 'Der KI-Assistent ist nicht verfügbar');
+      if (!app.services.aiRun) throw new HttpError(409, "The AI assistant is not available");
       const b = ctx.body ?? {};
       const platform = b.platform === 'google' ? 'google' : 'meta';
       const goal = (GOALS as readonly string[]).includes(b.goal) ? b.goal : 'leads';
-      const brief = str(b.brief, 'Beschreibung', { max: 1500 });
+      const brief = str(b.brief, "Description", { max: 1500 });
       const page = b.funnel_id ? pageText(ctx.locationId, String(b.funnel_id), String(b.page_id ?? '')) : '';
-      if (!brief && !page) throw bad('Bitte kurz beschreiben, was beworben wird – oder eine Funnel-Seite wählen');
+      if (!brief && !page) throw bad("Please briefly describe what is being advertised, or choose a funnel page");
       const count = Math.min(Math.max(Math.round(Number(b.count ?? 5)) || 5, 1), 8);
       const meta = platform === 'meta';
       const schema = meta
@@ -229,7 +229,7 @@ export const adsToolsModule: Module = {
       try {
         j = JSON.parse(r.text);
       } catch {
-        throw new HttpError(502, 'Die KI hat keine verwertbaren Vorschläge geliefert – bitte noch einmal versuchen');
+        throw new HttpError(502, "The AI did not return usable suggestions; please try again");
       }
       return meta
         ? { primary_texts: fit(j.primary_texts, 125, count), headlines: fit(j.headlines, 40, count), descriptions: fit(j.descriptions, 30, count) }

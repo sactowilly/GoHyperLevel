@@ -363,7 +363,7 @@ describe('properties page', () => {
     // Still a normal custom field for the contact page and the old API.
     expect((await t.api.get('/api/custom-fields')).data.find((x: any) => x.key === 'budget')).toMatchObject({ group_key: 'vertrieb', description: 'Jahresbudget' });
     expect((await t.api.post('/api/properties', { object: 'contact', label: 'Farben', type: 'multiselect', options: ['a'] })).data.error).toMatch(/Typ/);
-    expect((await t.api.post('/api/properties', { object: 'contact', label: 'Groups', group_key: 'gibtsnicht' })).data.error).toMatch(/Gruppe/);
+    expect((await t.api.post('/api/properties', { object: 'contact', label: 'Groups', group_key: 'gibtsnicht' })).data.error).toMatch(/Group/i);
     const deal = (await t.api.post('/api/properties', { object: 'opportunity', label: 'Laufzeit (Monate)', type: 'number', required: false })).data;
     expect(deal.object_key).toBe('opportunity');
     const all = (await t.api.get('/api/properties')).data;

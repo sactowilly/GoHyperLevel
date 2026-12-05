@@ -56,7 +56,7 @@ export interface RecordOpts {
 function checkOwner(app: App, locationId: string, owner: unknown) {
   if (owner === undefined) return undefined;
   if (!owner) return null;
-  if (!schema(app).users(locationId).some((u) => u.id === owner)) throw bad('Zuständig: Nutzer hat keinen Zugriff auf diesen Sub-Account');
+  if (!schema(app).users(locationId).some((u) => u.id === owner)) throw bad("Owner: the user has no access to this sub-account");
   return String(owner);
 }
 
@@ -72,7 +72,7 @@ export function createRecord(app: App, locationId: string, t: any, input: { prop
 
 export function updateRecord(app: App, locationId: string, t: any, rid: string, input: { properties?: Record<string, unknown>; owner_id?: string | null }, opts: RecordOpts = {}) {
   const cur = getRecord(app, locationId, t.id, rid);
-  if (!cur) throw notFound(`${t.singular} nicht gefunden`);
+  if (!cur) throw notFound(`${t.singular} not found`);
   const patch = input.properties !== undefined ? schema(app).validate(locationId, t.key, input.properties, { partial: true, current: cur.properties, recordId: rid }) : {};
   const next = mergeProps(cur.properties, patch);
   const owner = checkOwner(app, locationId, input.owner_id);
@@ -111,7 +111,7 @@ export function upsertRecord(app: App, locationId: string, t: any, input: { id?:
 
 export function deleteRecord(app: App, locationId: string, t: any, rid: string, opts: RecordOpts = {}) {
   const cur = getRecord(app, locationId, t.id, rid);
-  if (!cur) throw notFound(`${t.singular} nicht gefunden`);
+  if (!cur) throw notFound(`${t.singular} not found`);
   // The delete trigger removes associations, notes and activity.
   app.db.run('DELETE FROM object_records WHERE id = ?', rid);
   if (!opts.quiet) app.events.emit(locationId, 'record.deleted', { recordId: rid, objectKey: t.key, objectLabel: t.singular, record: cur });
@@ -222,12 +222,12 @@ export const customObjectsModule: Module = {
       type: (loc: string, key: string) => objectType(app, loc, key),
       upsert: (loc: string, key: string, input: any, opts?: RecordOpts) => {
         const t = objectType(app, loc, key);
-        if (!t) throw notFound('Objekttyp nicht gefunden');
+        if (!t) throw notFound("Object type not found");
         return upsertRecord(app, loc, t, input, opts);
       },
       update: (loc: string, key: string, rid: string, input: any, opts?: RecordOpts) => {
         const t = objectType(app, loc, key);
-        if (!t) throw notFound('Objekttyp nicht gefunden');
+        if (!t) throw notFound("Object type not found");
         return updateRecord(app, loc, t, rid, input, opts);
       },
       get: (loc: string, key: string, rid: string) => {
@@ -236,7 +236,7 @@ export const customObjectsModule: Module = {
       },
       list: (loc: string, key: string, q: any) => {
         const t = objectType(app, loc, key);
-        if (!t) throw notFound('Objekttyp nicht gefunden');
+        if (!t) throw notFound("Object type not found");
         return listRecords(app, loc, t, q);
       },
     };
@@ -244,7 +244,7 @@ export const customObjectsModule: Module = {
     const uid = (ctx: Ctx) => ctx.user?.id ?? null;
     const needType = (ctx: Ctx) => {
       const t = objectType(app, ctx.locationId, ctx.params.key);
-      if (!t) throw notFound('Objekttyp nicht gefunden');
+      if (!t) throw notFound("Object type not found");
       return t;
     };
     const typeOut = (t: any) => ({
@@ -257,19 +257,19 @@ export const customObjectsModule: Module = {
     // --- object types (schema: settings area) --------------------------------------------------
     const cleanIcon = (v: unknown) => {
       const s = String(v ?? '').trim();
-      if (s && !/^[a-zA-Z0-9]{1,30}$/.test(s)) throw bad('Ungültiges Symbol');
+      if (s && !/^[a-zA-Z0-9]{1,30}$/.test(s)) throw bad("Invalid icon");
       return s;
     };
     router.get('/api/object-types', 'location', (ctx) => objectTypes(app, ctx.locationId).map(typeOut));
     router.post('/api/object-types', 'location', (ctx) => {
       const b = ctx.body ?? {};
-      const singular = str(b.singular, 'Name (Einzahl)', { required: true, max: 60 });
-      const plural = str(b.plural, 'Name (Mehrzahl)', { max: 60 }) || singular;
+      const singular = str(b.singular, "Name (singular)", { required: true, max: 60 });
+      const plural = str(b.plural, "Name (plural)", { max: 60 }) || singular;
       const key = String(b.key ?? '').trim() || `p_${keyFromLabel(plural).slice(0, 40)}`;
-      if (!CUSTOM_OBJECT_RE.test(key)) throw bad('Interner Name: p_ und dann a-z, 0-9, _');
-      if (objectType(app, ctx.locationId, key)) throw bad(`Es gibt schon ein Objekt „${key}“`);
-      if (objectTypes(app, ctx.locationId).length >= MAX_TYPES) throw bad(`Höchstens ${MAX_TYPES} eigene Objekte`);
-      const primaryLabel = str(b.primary_label, 'Anzeige-Eigenschaft', { max: 100 }) || 'Name';
+      if (!CUSTOM_OBJECT_RE.test(key)) throw bad("Internal name: p_ followed by a-z, 0-9, _");
+      if (objectType(app, ctx.locationId, key)) throw bad(`There is already an object “${key}”`);
+      if (objectTypes(app, ctx.locationId).length >= MAX_TYPES) throw bad(`At most ${MAX_TYPES} custom objects`);
+      const primaryLabel = str(b.primary_label, "Display property", { max: 100 }) || 'Name';
       const t = {
         id: id(),
         location_id: ctx.locationId,
@@ -278,7 +278,7 @@ export const customObjectsModule: Module = {
         plural,
         icon: cleanIcon(b.icon) || 'layers',
         primary_property: 'name',
-        description: str(b.description, 'Beschreibung', { max: 500 }),
+        description: str(b.description, "Description", { max: 500 }),
         position: db.get<{ n: number }>('SELECT COALESCE(MAX(position), 0) + 1 AS n FROM object_types WHERE location_id = ?', ctx.locationId)!.n,
         created_at: now(),
         updated_at: now(),
@@ -300,17 +300,17 @@ export const customObjectsModule: Module = {
     });
     router.patch('/api/object-types/:id', 'location', (ctx) => {
       const t = objectType(app, ctx.locationId, ctx.params.id);
-      if (!t) throw notFound('Objekttyp nicht gefunden');
+      if (!t) throw notFound("Object type not found");
       const b = ctx.body ?? {};
       const patch: Record<string, unknown> = { updated_at: now() };
-      if (b.singular !== undefined) patch.singular = str(b.singular, 'Name (Einzahl)', { required: true, max: 60 });
-      if (b.plural !== undefined) patch.plural = str(b.plural, 'Name (Mehrzahl)', { required: true, max: 60 });
+      if (b.singular !== undefined) patch.singular = str(b.singular, "Name (singular)", { required: true, max: 60 });
+      if (b.plural !== undefined) patch.plural = str(b.plural, "Name (plural)", { required: true, max: 60 });
       if (b.icon !== undefined) patch.icon = cleanIcon(b.icon) || 'layers';
-      if (b.description !== undefined) patch.description = str(b.description, 'Beschreibung', { max: 500 });
+      if (b.description !== undefined) patch.description = str(b.description, "Description", { max: 500 });
       if (b.position !== undefined) patch.position = Number(b.position) || 0;
       if (b.primary_property !== undefined && b.primary_property !== t.primary_property) {
         const def = S.defs(ctx.locationId, t.key).find((d) => d.key === b.primary_property);
-        if (!def || !PRIMARY_TYPES.includes(def.type)) throw bad('Anzeige-Eigenschaft: eine Text-, E-Mail-, Telefon-, URL-, Zahl- oder Datums-Eigenschaft wählen');
+        if (!def || !PRIMARY_TYPES.includes(def.type)) throw bad("Display property: choose a text, email, phone, URL, number or date property");
         patch.primary_property = def.key;
       }
       db.update('object_types', t.id, patch);
@@ -319,9 +319,9 @@ export const customObjectsModule: Module = {
     });
     router.delete('/api/object-types/:id', 'location', (ctx) => {
       const t = objectType(app, ctx.locationId, ctx.params.id);
-      if (!t) throw notFound('Objekttyp nicht gefunden');
+      if (!t) throw notFound("Object type not found");
       const n = db.get<{ n: number }>('SELECT COUNT(*) AS n FROM object_records WHERE type_id = ?', t.id)!.n;
-      if (n && ctx.query.get('force') !== '1') throw bad(`${t.plural} hat noch ${n} Datensätze – zum Löschen bestätigen (force=1)`);
+      if (n && ctx.query.get('force') !== '1') throw bad(`${t.plural} still has ${n} records; confirm to delete (force=1)`);
       db.tx(() => {
         db.run('DELETE FROM object_types WHERE id = ?', t.id);
         for (const table of ['object_properties', 'property_groups', 'object_views']) db.run(`DELETE FROM ${table} WHERE location_id = ? AND object_key = ?`, ctx.locationId, t.key);
@@ -364,8 +364,8 @@ export const customObjectsModule: Module = {
     router.post('/api/objects/:key/import', 'location', (ctx) => {
       const t = needType(ctx);
       const rows = parseCsv(String(ctx.body.csv ?? ''));
-      if (rows.length < 2) throw bad('CSV braucht eine Kopfzeile und mindestens eine Zeile');
-      if (rows.length > 20001) throw bad('Höchstens 20.000 Zeilen auf einmal');
+      if (rows.length < 2) throw bad("A CSV needs a header row and at least one row");
+      if (rows.length > 20001) throw bad("At most 20,000 rows at once");
       const defs = S.defs(ctx.locationId, t.key);
       const mapping: Record<number, string> = {};
       rows[0].forEach((h, i) => {
@@ -374,7 +374,7 @@ export const customObjectsModule: Module = {
         const def = given ? defs.find((d) => d.key === given) : defs.find((d) => d.key === k || d.label.toLowerCase() === k);
         if (def) mapping[i] = def.key;
       });
-      if (!Object.keys(mapping).length) throw bad(`Keine Spalte passt zu den Eigenschaften (${defs.map((d) => d.label).join(', ')})`);
+      if (!Object.keys(mapping).length) throw bad(`No column matches the properties (${defs.map((d) => d.label).join(', ')})`);
       let created = 0;
       let updated = 0;
       let skipped = 0;
@@ -401,7 +401,7 @@ export const customObjectsModule: Module = {
     router.get('/api/objects/:key/records/:id', 'location', (ctx) => {
       const t = needType(ctx);
       const r = getRecord(app, ctx.locationId, t.id, ctx.params.id);
-      if (!r) throw notFound(`${t.singular} nicht gefunden`);
+      if (!r) throw notFound(`${t.singular} not found`);
       return {
         ...r,
         object: t.key,
@@ -421,8 +421,8 @@ export const customObjectsModule: Module = {
     });
     router.post('/api/objects/:key/records/:id/notes', 'location', (ctx) => {
       const t = needType(ctx);
-      if (!getRecord(app, ctx.locationId, t.id, ctx.params.id)) throw notFound(`${t.singular} nicht gefunden`);
-      return S.addNote(ctx.locationId, t.key, ctx.params.id, str(ctx.body.body, 'Notiz', { required: true, max: 20000 }), uid(ctx));
+      if (!getRecord(app, ctx.locationId, t.id, ctx.params.id)) throw notFound(`${t.singular} not found`);
+      return S.addNote(ctx.locationId, t.key, ctx.params.id, str(ctx.body.body, "Note", { required: true, max: 20000 }), uid(ctx));
     });
   },
 };

@@ -63,7 +63,7 @@ const TOOLS: Tool[] = [
   },
   {
     name: 'ghl_create_ticket',
-    title: 'Ticket anlegen',
+    title: "Create ticket",
     description: 'Legt ein Helpdesk-Ticket an. Kontakt per contact_id oder email (wird bei Bedarf angelegt). priority: niedrig|normal|hoch|dringend. Ohne owner_id greifen die Zuweisungsregeln (Kategorie, Round Robin).',
     inputSchema: obj(
       { ...LOC, subject: { type: 'string' }, description: { type: 'string' }, contact_id: { type: 'string' }, email: { type: 'string' }, name: { type: 'string' }, priority: { type: 'string', enum: [...PRIORITIES] }, category: { type: 'string' }, tags: { type: 'array', items: { type: 'string' } }, owner_id: { type: 'string' }, team_id: { type: 'string' }, source: { type: 'string' } },
@@ -186,7 +186,7 @@ export const ticketsModule: Module = {
     };
     const mustTicket = (loc: string, raw: string) => {
       const t = getTicketRow(app, loc, ticketIdOf(loc, raw));
-      if (!t) throw notFound('Ticket nicht gefunden');
+      if (!t) throw notFound("Ticket not found");
       return t;
     };
     const detail = (loc: string, t: any) => {
@@ -253,7 +253,7 @@ export const ticketsModule: Module = {
 
     router.post('/api/tickets/:id/notes', 'location', (ctx) => {
       const t = mustTicket(ctx.locationId, ctx.params.id);
-      const ev = addTicketEvent(app, t, 'note', { body: str(ctx.body.body, 'Notiz', { required: true, max: 20_000 }), userId: ctx.user?.id ?? null });
+      const ev = addTicketEvent(app, t, 'note', { body: str(ctx.body.body, "Note", { required: true, max: 20_000 }), userId: ctx.user?.id ?? null });
       db.run('UPDATE tickets SET updated_at = ? WHERE id = ?', now(), t.id);
       return ev;
     });
@@ -266,19 +266,19 @@ export const ticketsModule: Module = {
 
     router.post('/api/tickets/bulk', 'location', (ctx) => {
       const ids: string[] = uniq((Array.isArray(ctx.body.ids) ? ctx.body.ids : []).map(String)).slice(0, 500) as string[];
-      if (!ids.length) throw bad('Keine Tickets gewählt');
+      if (!ids.length) throw bad("No tickets chosen");
       const action = String(ctx.body.action ?? '');
       const value = ctx.body.value;
       const actor = actorOf(ctx);
       const mine = ids.filter((x) => db.get('SELECT 1 FROM tickets WHERE id = ? AND location_id = ?', x, ctx.locationId));
       if (action === 'merge') {
-        if (mine.length < 2) throw bad('Mindestens zwei Tickets zum Zusammenführen');
+        if (mine.length < 2) throw bad("At least two tickets to merge");
         const target = String(value || mine[0]);
-        if (!mine.includes(target)) throw bad('Ziel-Ticket gehört nicht zur Auswahl');
+        if (!mine.includes(target)) throw bad("The target ticket is not part of the selection");
         mergeTickets(app, ctx.locationId, target, mine, actor);
         return { count: mine.length, target };
       }
-      if (!['delete', 'status', 'priority', 'owner', 'team', 'category', 'add_tag', 'remove_tag'].includes(action)) throw bad('Unbekannte Aktion');
+      if (!['delete', 'status', 'priority', 'owner', 'team', 'category', 'add_tag', 'remove_tag'].includes(action)) throw bad("Unknown action");
       let count = 0;
       const skipped: { id: string; error: string }[] = [];
       for (const tid of mine) {
@@ -307,17 +307,17 @@ export const ticketsModule: Module = {
 
     /** "Ticket erstellen" in Konversationen: links the thread and starts with the latest customer message. */
     router.post('/api/tickets/from-conversation', 'location', (ctx) => {
-      const conv = db.get('SELECT * FROM conversations WHERE id = ? AND location_id = ?', str(ctx.body.conversation_id, 'Konversation', { required: true }), ctx.locationId);
-      if (!conv) throw notFound('Konversation nicht gefunden');
+      const conv = db.get('SELECT * FROM conversations WHERE id = ? AND location_id = ?', str(ctx.body.conversation_id, "Conversation", { required: true }), ctx.locationId);
+      if (!conv) throw notFound("Conversation not found");
       const last = db.get(`SELECT * FROM messages WHERE conversation_id = ? AND direction = 'in' AND status != 'draft' ORDER BY created_at DESC LIMIT 1`, conv.id);
-      const channelSource: Record<string, string> = { email: 'E-Mail', sms: 'SMS', chat: 'Chat', whatsapp: 'WhatsApp', call: 'Telefon' };
+      const channelSource: Record<string, string> = { email: 'E-Mail', sms: 'SMS', chat: 'Chat', whatsapp: 'WhatsApp', call: "Phone" };
       const linked = last && !db.get('SELECT 1 FROM ticket_events WHERE message_id = ?', last.id) ? last : undefined;
       const t = createTicket(
         app,
         ctx.locationId,
         {
           ...ctx.body,
-          subject: str(ctx.body.subject, 'Betreff', { max: 300 }) || String(last?.subject ?? '').replace(/^\s*(re|aw):\s*/i, '') || undefined,
+          subject: str(ctx.body.subject, "Subject", { max: 300 }) || String(last?.subject ?? '').replace(/^\s*(re|aw):\s*/i, '') || undefined,
           description: ctx.body.description ?? last?.body ?? '',
           contact_id: conv.contact_id,
           conversation_id: conv.id,
@@ -332,16 +332,16 @@ export const ticketsModule: Module = {
 
     /** From a call (Anrufe): contact, transcript/voicemail text and the call are linked. */
     router.post('/api/tickets/from-call', 'location', (ctx) => {
-      const call = db.get('SELECT * FROM calls WHERE id = ? AND location_id = ?', str(ctx.body.call_id, 'Anruf', { required: true }), ctx.locationId);
-      if (!call) throw notFound('Anruf nicht gefunden');
-      if (!call.contact_id) throw bad('Der Anruf hat keinen Kontakt');
+      const call = db.get('SELECT * FROM calls WHERE id = ? AND location_id = ?', str(ctx.body.call_id, "Call", { required: true }), ctx.locationId);
+      if (!call) throw notFound("Call not found");
+      if (!call.contact_id) throw bad("The call has no contact");
       const when = new Date(call.started_at).toLocaleString('de-DE', { timeZone: app.location(ctx.locationId)?.timezone || 'Europe/Berlin' });
       const t = createTicket(
         app,
         ctx.locationId,
         {
           ...ctx.body,
-          subject: str(ctx.body.subject, 'Betreff', { max: 300 }) || `${call.direction === 'in' ? 'Anruf' : 'Rückruf'} vom ${when}`,
+          subject: str(ctx.body.subject, "Subject", { max: 300 }) || `${call.direction === 'in' ? "Call" : 'Rückruf'} vom ${when}`,
           description: ctx.body.description ?? (call.transcription ? `Voicemail/Transkript:\n${call.transcription}` : `Anruf (${call.direction === 'in' ? 'eingehend' : 'ausgehend'}, ${call.status}) am ${when}.`),
           contact_id: call.contact_id,
           source: 'Telefon',
@@ -372,7 +372,7 @@ export const ticketsModule: Module = {
         const gone = (p.stages as any[]).filter((s) => !stages.some((x) => x.id === s.id)).map((s) => s.id);
         if (gone.length) {
           const used = db.get<{ n: number }>(`SELECT COUNT(*) AS n FROM tickets WHERE pipeline_id = ? AND stage_id IN (${gone.map(() => '?').join(',')})`, p.id, ...gone)!.n;
-          if (used) throw bad(`In entfernten Stufen liegen noch ${used} Tickets – bitte erst verschieben`);
+          if (used) throw bad(`There are still ${used} tickets in removed stages; please move them first`);
         }
         patch.stages = stages;
         // Kind changes (e.g. a stage now counts as "Gelöst") apply to the tickets in it.
@@ -383,8 +383,8 @@ export const ticketsModule: Module = {
     });
     router.delete('/api/helpdesk/pipelines/:id', 'location', (ctx) => {
       const all = ticketPipelines(app, ctx.locationId);
-      if (all.length < 2) throw bad('Die letzte Pipeline bleibt');
-      if (db.get('SELECT 1 FROM tickets WHERE pipeline_id = ? LIMIT 1', ctx.params.id)) throw bad('In der Pipeline liegen noch Tickets');
+      if (all.length < 2) throw bad("The last pipeline stays");
+      if (db.get('SELECT 1 FROM tickets WHERE pipeline_id = ? LIMIT 1', ctx.params.id)) throw bad("There are still tickets in the pipeline");
       db.run('DELETE FROM ticket_pipelines WHERE id = ? AND location_id = ?', ctx.params.id, ctx.locationId);
       return { ok: true };
     });
@@ -393,7 +393,7 @@ export const ticketsModule: Module = {
     const cleanMembers = (loc: string, v: unknown) => {
       const allowed = new Set(agentsOf(app, loc).map((a) => a.id));
       const list = uniq((Array.isArray(v) ? v : []).map(String));
-      if (list.some((m) => !allowed.has(m))) throw bad('Mitglied hat keinen Zugriff auf diesen Sub-Account');
+      if (list.some((m) => !allowed.has(m))) throw bad("The member has no access to this sub-account");
       return list;
     };
     router.get('/api/helpdesk/teams', 'location', (ctx) => teamsOf(ctx.locationId));
@@ -437,9 +437,9 @@ export const ticketsModule: Module = {
     const cannedIn = (b: any) => ({
       name: str(b.name, 'Name', { required: true, max: 80 }),
       shortcut: str(b.shortcut, 'Kürzel', { max: 30 }).replace(/^\//, ''),
-      subject: str(b.subject, 'Betreff', { max: 300 }),
+      subject: str(b.subject, "Subject", { max: 300 }),
       body: str(b.body, 'Text', { required: true, max: 20_000 }),
-      category: str(b.category, 'Kategorie', { max: 60 }),
+      category: str(b.category, "Category", { max: 60 }),
     });
     router.get('/api/helpdesk/canned', 'location', (ctx) => db.all('SELECT * FROM helpdesk_canned WHERE location_id = ? ORDER BY name', ctx.locationId));
     router.post('/api/helpdesk/canned', 'location', (ctx) => {
@@ -488,18 +488,18 @@ export const ticketsModule: Module = {
       if (hc.slug) {
         let slug = hc.slug;
         const taken = (s: string) => !!db.get(`SELECT 1 FROM helpdesk_settings WHERE location_id != ? AND json_extract(data, '$.help_center.slug') = ?`, ctx.locationId, s);
-        if (taken(slug) && ctx.body?.help_center?.slug) throw bad('Diese Adresse ist schon vergeben');
+        if (taken(slug) && ctx.body?.help_center?.slug) throw bad("This address is already taken");
         for (let i = 2; taken(slug); i++) slug = `${hc.slug}-${i}`;
         hc.slug = slug;
       }
       if (hc.domain) {
-        if (db.get(`SELECT 1 FROM helpdesk_settings WHERE location_id != ? AND json_extract(data, '$.help_center.domain') = ?`, ctx.locationId, hc.domain)) throw bad('Diese Domain nutzt schon ein anderes Hilfe-Center');
-        if (db.get('SELECT 1 FROM funnels WHERE domain = ?', hc.domain)) throw bad('Diese Domain ist schon mit einer Website verbunden – dort erscheint das Hilfe-Center unter /help');
-        if (hc.domain !== cur.help_center.domain && app.services.domainTaken?.(hc.domain, { helpCenter: ctx.locationId }, ctx)) throw bad('Diese Domain ist schon vergeben');
+        if (db.get(`SELECT 1 FROM helpdesk_settings WHERE location_id != ? AND json_extract(data, '$.help_center.domain') = ?`, ctx.locationId, hc.domain)) throw bad("Another help centre already uses this domain");
+        if (db.get('SELECT 1 FROM funnels WHERE domain = ?', hc.domain)) throw bad("This domain is already connected to a website; the help centre appears there under /help");
+        if (hc.domain !== cur.help_center.domain && app.services.domainTaken?.(hc.domain, { helpCenter: ctx.locationId }, ctx)) throw bad("This domain is already taken");
       }
       for (const r of next.assignment.rules) {
-        if (r.team_id && !db.get('SELECT 1 FROM helpdesk_teams WHERE id = ? AND location_id = ?', r.team_id, ctx.locationId)) throw bad('Unbekanntes Team in einer Regel');
-        if (r.user_id && !agentsOf(app, ctx.locationId).some((a) => a.id === r.user_id)) throw bad('Unbekannter Mitarbeiter in einer Regel');
+        if (r.team_id && !db.get('SELECT 1 FROM helpdesk_teams WHERE id = ? AND location_id = ?', r.team_id, ctx.locationId)) throw bad("Unknown team in a rule");
+        if (r.user_id && !agentsOf(app, ctx.locationId).some((a) => a.id === r.user_id)) throw bad("Unknown staff member in a rule");
       }
       // Turning on "imported mail" starts after the mail already there (no flood of old tickets).
       if (next.email_to_ticket.include_imported && !cur.email_to_ticket.include_imported) setHelpdeskState(app, ctx.locationId, { mail_cursor: db.get<{ n: number }>('SELECT COALESCE(MAX(rowid), 0) AS n FROM messages')!.n });
@@ -515,13 +515,13 @@ export const ticketsModule: Module = {
     /** Mail forwarding for the support address (Cloudflare Email Workers, ImprovMX, Mailgun…): every mail becomes or joins a ticket. */
     router.post('/hooks/:loc/support-email', 'public', (ctx) => {
       const key = helpdeskState(app, ctx.params.loc).support_key;
-      if (!key || !app.location(ctx.params.loc) || !safeEqual(ctx.query.get('key'), key)) throw new HttpError(401, 'Falscher Schlüssel');
+      if (!key || !app.location(ctx.params.loc) || !safeEqual(ctx.query.get('key'), key)) throw new HttpError(401, "Wrong key");
       const b = ctx.body ?? {};
       const rawFrom = String(b.from ?? b.sender ?? b.From ?? '');
       const email = (rawFrom.match(/<([^>]+)>/)?.[1] ?? rawFrom).trim().toLowerCase();
       const name = rawFrom.match(/^"?([^"<]+)"?\s*</)?.[1]?.trim();
       const body = String(b.text ?? b['body-plain'] ?? b.body ?? b.html ?? '').slice(0, 200_000);
-      if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email) || !body.trim()) throw bad('from/text fehlen');
+      if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email) || !body.trim()) throw bad("from/text are missing");
       // A forwarding service that missed our answer sends the mail again: the same Message-Id joins the ticket once.
       if (!firstSeen(app, ctx.params.loc, 'support-hook', inboundMessageId(b))) return { ok: true, duplicate: true, ticket: null };
       const to = String(b.to ?? b.recipient ?? b.To ?? '').slice(0, 1000);
@@ -599,7 +599,7 @@ export const ticketsModule: Module = {
         const ticket = createTicket(
           app,
           run.location_id,
-          { subject: t(step.subject) || 'Neues Ticket', description: t(step.description), contact_id: run.contact_id, priority: step.priority || 'normal', category: step.category || '', team_id: step.team_id || undefined, owner_id: step.owner_id || undefined, pipeline_id: step.pipeline_id || undefined, source: 'Workflow' },
+          { subject: t(step.subject) || "New ticket", description: t(step.description), contact_id: run.contact_id, priority: step.priority || 'normal', category: step.category || '', team_id: step.team_id || undefined, owner_id: step.owner_id || undefined, pipeline_id: step.pipeline_id || undefined, source: 'Workflow' },
           { via: 'workflow' },
         );
         return `Ticket #${ticket.number} angelegt`;

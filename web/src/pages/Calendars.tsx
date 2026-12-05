@@ -19,22 +19,22 @@ const { ServiceMenus } = lazyPages(() => import('./ServiceMenus'), 'ServiceMenus
 const { TicketEvents } = lazyPages(() => import('./TicketEvents'), 'TicketEvents');
 const { Rentals } = lazyPages(() => import('./Rentals'), 'Rentals');
 // Labels below are German message ids of the calendar catalog (shown through t()).
-const TEAM_TABS: [string, string][] = [['team', 'Typ & Team'], ['questions', 'Fragen'], ['payment', 'Zahlung'], ['video', 'Video & Regeln']];
+const TEAM_TABS: [string, string][] = [['team', "Type & team"], ['questions', 'Fragen'], ['payment', "Payment"], ['video', "Video & rules"]];
 
 const DAYS: [string, string][] = [
-  ['mon', 'Montag'],
-  ['tue', 'Dienstag'],
-  ['wed', 'Mittwoch'],
-  ['thu', 'Donnerstag'],
-  ['fri', 'Freitag'],
-  ['sat', 'Samstag'],
-  ['sun', 'Sonntag'],
+  ['mon', "Monday"],
+  ['tue', "Tuesday"],
+  ['wed', "Wednesday"],
+  ['thu', "Thursday"],
+  ['fri', "Friday"],
+  ['sat', "Saturday"],
+  ['sun', "Sunday"],
 ];
 const STATUS: Record<string, [string, any]> = {
   confirmed: ['bestätigt', 'blue'],
   cancelled: ['abgesagt', 'red'],
   showed: ['erschienen', 'green'],
-  noshow: ['nicht erschienen', 'yellow'],
+  noshow: ["no-show", 'yellow'],
   blocked: ['blockiert', 'gray'],
 };
 

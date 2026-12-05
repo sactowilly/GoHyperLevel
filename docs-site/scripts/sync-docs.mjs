@@ -2,10 +2,10 @@
 //
 //   node scripts/sync-docs.mjs      (runs before `astro dev` and `astro build`)
 //
-// - docs/<page>.md → src/content/docs/<page>.md (English, the root locale); docs/<page>.de.md → src/content/docs/de/<page>.md
-// - the first "# Title" becomes the frontmatter title, the language-switcher line at the top is dropped (the site has its own)
+// - docs/<page>.md → src/content/docs/<page>.md; docs/<page>.de.md → src/content/docs/de/<page>.md as English compatibility URLs
+// - the first "# Title" becomes the frontmatter title, and any legacy language-switcher line at the top is dropped
 // - links to other pages become site URLs, links outside docs/ point to the file on GitHub, images move to /assets/
-// - the sidebar comes from docs/README.md (English labels) and docs/README.de.md (German labels): same order, matched by link
+// - the sidebar comes from docs/README.md (English labels); the .de files remain URL aliases, not a second locale
 // - pages marked export-ignore in .gitattributes stay private and are left out
 import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join, posix, relative } from 'node:path';
@@ -15,7 +15,7 @@ const SITE = dirname(dirname(fileURLToPath(import.meta.url)));
 const ROOT = dirname(SITE);
 const DOCS = join(ROOT, 'docs');
 const OUT = join(SITE, 'src', 'content', 'docs');
-const REPO = 'https://github.com/BAISESYSTEMS/GoHyperLevel';
+const REPO = 'https://github.com/sactowilly/GoHyperLevel';
 
 const ignored = new Set(
   readFileSync(join(ROOT, '.gitattributes'), 'utf8')
@@ -54,7 +54,7 @@ const rewrite = (target, from, locale) => {
     const rel = repoRel.slice(5);
     if (ignored.has(repoRel)) return `${REPO}/blob/main/${repoRel}${anchor}`;
     const info = pageInfo(rel);
-    // A German page links to the German version when there is one; the site falls back to English otherwise.
+    // A legacy .de page keeps links inside its alias path; all published copy is English.
     return urlOf(info.slug, info.locale === 'de' ? 'de' : locale) + anchor;
   }
   if (repoRel.startsWith('docs/assets/')) return `/${repoRel.slice(5)}`;

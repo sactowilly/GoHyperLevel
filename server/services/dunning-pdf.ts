@@ -60,7 +60,7 @@ export function dunningPage(i: LetterInput): Page {
   p.text(R, 170, date, 11, { anchor: 'end', color: '#475569' });
 
   y = Math.max(y + 40, 300);
-  p.text(L, y, latin(`${i.levelLabel} – Rechnung ${i.reference.number}`), 17, { bold: true });
+  p.text(L, y, latin(`${i.levelLabel} – Invoice ${i.reference.number}`), 17, { bold: true });
   y += 36;
   y += p.para(L, y, latin(i.body), W, 11.5, { gap: 18 });
 
@@ -72,24 +72,24 @@ export function dunningPage(i: LetterInput): Page {
     y += 22;
   };
   const a = i.amounts;
-  row(`Rechnung ${i.reference.number} vom ${deDate(i.reference.issued_at, i.tz)}, fällig am ${deDate(i.reference.due_at, i.tz)}`, money(a.principal_cents, i.currency));
-  if (a.prior_fee_cents) row('Mahngebühren früherer Schreiben', money(a.prior_fee_cents, i.currency));
-  if (a.fee_cents) row(`Mahngebühr (${i.levelLabel})`, money(a.fee_cents, i.currency));
-  if (a.interest_cents) row(`Verzugszinsen ${String(a.rate).replace('.', ',')} % p. a. für ${a.days} Tage`, money(a.interest_cents, i.currency));
-  if (a.flat_fee_cents) row('Verzugspauschale gem. § 288 Abs. 5 BGB', money(a.flat_fee_cents, i.currency));
-  row('Gesamtforderung', money(a.total_cents, i.currency), { bold: true, line: true });
+  row(`Invoice ${i.reference.number} dated ${deDate(i.reference.issued_at, i.tz)}, due ${deDate(i.reference.due_at, i.tz)}`, money(a.principal_cents, i.currency));
+  if (a.prior_fee_cents) row('Fees from previous reminders', money(a.prior_fee_cents, i.currency));
+  if (a.fee_cents) row(`Reminder fee (${i.levelLabel})`, money(a.fee_cents, i.currency));
+  if (a.interest_cents) row(`Late payment interest ${String(a.rate)}% per year for ${a.days} days`, money(a.interest_cents, i.currency));
+  if (a.flat_fee_cents) row('Statutory flat fee under Section 288(5) BGB', money(a.flat_fee_cents, i.currency));
+  row('Total amount due', money(a.total_cents, i.currency), { bold: true, line: true });
   y += 8;
-  y += p.para(L, y, latin(`Bitte überweisen Sie den Betrag bis zum ${i.deadline}.`), W, 11.5, { bold: true, gap: 8 });
+  y += p.para(L, y, latin(`Please pay the amount by ${i.deadline}.`), W, 11.5, { bold: true, gap: 8 });
   if (i.brand.iban) {
-    const bank = [`Empfänger: ${i.brand.name}`, `IBAN: ${i.brand.iban}${i.brand.bic ? `   BIC: ${i.brand.bic}` : ''}`, i.brand.bank ? `Bank: ${i.brand.bank}` : '', `Verwendungszweck: ${i.reference.number}`].filter(Boolean);
+    const bank = [`Payee: ${i.brand.name}`, `IBAN: ${i.brand.iban}${i.brand.bic ? `   BIC: ${i.brand.bic}` : ''}`, i.brand.bank ? `Bank: ${i.brand.bank}` : '', `Payment reference: ${i.reference.number}`].filter(Boolean);
     for (const line of bank) {
       p.text(L, y, latin(line), 11);
       y += 16;
     }
   }
   y += 10;
-  if (i.invoiceUrl) y += p.para(L, y, latin(`Rechnung online ansehen und bezahlen: ${i.invoiceUrl}`), W, 10, { color: '#1d4ed8' });
-  if (i.smallBusiness) y += p.para(L, y + 6, 'Gemäß § 19 UStG wird keine Umsatzsteuer berechnet.', W, 9, { color: '#64748b' });
+  if (i.invoiceUrl) y += p.para(L, y, latin(`View and pay the invoice online: ${i.invoiceUrl}`), W, 10, { color: '#1d4ed8' });
+  if (i.smallBusiness) y += p.para(L, y + 6, 'VAT is not charged under the small business rule in Section 19 of Germany’s VAT Act.', W, 9, { color: '#64748b' });
 
   p.text(L, A4.h - 56, latin(i.brand.name), 9, { color: '#94a3b8' });
   return p;

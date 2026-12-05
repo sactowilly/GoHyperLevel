@@ -76,7 +76,7 @@ export function VersionBadges({ b }: { b?: VersionBadgesData }) {
         {b.tests === null ? '–' : b.tests ? '✓' : '✗'} Tests
       </Chip>
       <Chip kind={b.review ? tone(b.review.verdict) : 'muted'} title={b.review ? `Sicherheitsprüfung durch ${b.review.model}` : 'Noch nicht geprüft (nur nötig vor dem Veröffentlichen)'}>
-        {b.review ? (b.review.verdict === 'pass' ? '✓' : b.review.verdict === 'warn' ? '!' : '✗') : '–'} Prüfung{b.review ? ` ${VERDICT[b.review.verdict]}` : ''}
+        {b.review ? (b.review.verdict === 'pass' ? '✓' : b.review.verdict === 'warn' ? '!' : '✗') : '–'} Check{b.review ? ` ${VERDICT[b.review.verdict]}` : ''}
       </Chip>
       {b.second_opinion && (
         <Chip kind={tone(b.second_opinion.verdict)} title={`Zweitmeinung von ${b.second_opinion.model}`}>
@@ -115,7 +115,7 @@ export function ModelGateNotice({ gate, compact }: { gate?: ModelGateData; compa
   if (gate.ok) {
     return compact ? null : (
       <p className="wk-ai" data-tour="wk-model">
-        Modell: {gate.model}
+        Model: {gate.model}
         {gate.matched && gate.enabled ? ` (${gate.matched})` : ''} · Denkstufe {gate.effort.label || 'nicht gesendet'}
         {gate.effort.note ? ` – ${gate.effort.note}` : ''}
       </p>
@@ -128,7 +128,7 @@ export function ModelGateNotice({ gate, compact }: { gate?: ModelGateData; compa
       <strong>{text}</strong>
       <div className="actions">
         <Link to={gate.link.replace(/^\/app\//, '')} className="btn secondary small">
-          Zu den KI-Anbietern
+          Go to AI providers
         </Link>
       </div>
       {gate.stage1_normal && <p className="muted small" style={{ margin: '6px 0 0' }}>Einrichtungen (Stufe 1, ohne Code) lassen sich trotzdem planen und bauen.</p>}
@@ -161,7 +161,7 @@ export function SignatureNotice({ sig, proRequired }: { sig?: SignatureData; pro
         </>
       ) : (
         <>
-          <strong>{sig.state === 'invalid' ? 'Signatur ungültig' : 'Ungeprüft'}</strong>
+          <strong>{sig.state === 'invalid' ? "Invalid signature" : 'Ungeprüft'}</strong>
           <div className="small">{sig.warning}</div>
         </>
       )}

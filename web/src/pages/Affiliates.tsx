@@ -8,7 +8,7 @@ import { SortableGrid } from '../sortable/Sortable';
 
 const STATUS: Record<string, [string, 'green' | 'yellow' | 'red' | 'gray' | 'blue']> = {
   active: ['aktiv', 'green'],
-  pending: ['wartet auf Freigabe', 'yellow'],
+  pending: ["awaiting approval", 'yellow'],
   blocked: ['gesperrt', 'red'],
 };
 const C_STATUS: Record<string, [string, 'green' | 'yellow' | 'red' | 'gray' | 'blue']> = {
@@ -18,7 +18,7 @@ const C_STATUS: Record<string, [string, 'green' | 'yellow' | 'red' | 'gray' | 'b
   reversed: ['storniert', 'gray'],
   open: ['offen', 'yellow'],
 };
-const KIND: Record<string, string> = { sale: 'Verkauf', recurring: 'Abo-Verlängerung', clawback: 'Rückbuchung', manual: 'Gutschrift' };
+const KIND: Record<string, string> = { sale: "Sale", recurring: 'Abo-Verlängerung', clawback: "Chargeback", manual: "Credit note" };
 const euroIn = (cents: number) => String((cents || 0) / 100).replace('.', ',');
 const toCents = (v: string) => Math.round(Number(String(v).replace(/\./g, '').replace(',', '.')) * 100) || 0;
 const terms = (p: any) =>
@@ -35,7 +35,7 @@ export function Affiliates({ tab }: { tab?: string }) {
         tabs={[
           ['affiliates', 'Affiliates'],
           ['programs', `Programme (${programs.data.length})`],
-          ['commissions', 'Provisionen'],
+          ['commissions', "Commissions"],
           ['payouts', 'Auszahlungen'],
         ]}
         value={t}
@@ -67,10 +67,10 @@ function AffiliateList({ programs }: { programs: any[] }) {
       {o && (
         <SortableGrid id="affiliates.stats" className="stats">
           <Stat label="Aktive Affiliates" value={o.affiliates} sub={o.pending_affiliates ? `${o.pending_affiliates} warten auf Freigabe` : 'alle freigeschaltet'} />
-          <Stat label="Klicks" value={o.clicks.toLocaleString('de-DE')} sub={`${o.leads} Leads`} />
+          <Stat label="Clicks" value={o.clicks.toLocaleString('de-DE')} sub={`${o.leads} Leads`} />
           <Stat label="Verkäufe" value={o.sales} sub={`Umsatz ${money(o.revenue_cents)} netto`} />
           <Stat label="Provision offen" value={money(o.pending_cents)} sub={`freigegeben ${money(o.approved_cents)}`} />
-          <Stat label="Ausgezahlt" value={money(o.paid_cents)} />
+          <Stat label="Paid out" value={money(o.paid_cents)} />
         </SortableGrid>
       )}
       <div className="actions" style={{ marginBottom: 12 }}>
@@ -88,13 +88,13 @@ function AffiliateList({ programs }: { programs: any[] }) {
                 <th>Affiliate</th>
                 <th>Programm / Code</th>
                 <th>Status</th>
-                <th className="num">Klicks</th>
+                <th className="num">Clicks</th>
                 <th className="num">Leads</th>
                 <th className="num">Verkäufe</th>
-                <th className="num">Umsatz</th>
-                <th className="num">Offen</th>
-                <th className="num">Freigegeben</th>
-                <th className="num">Ausgezahlt</th>
+                <th className="num">Revenue</th>
+                <th className="num">Open</th>
+                <th className="num">Approved</th>
+                <th className="num">Paid out</th>
               </tr>
             </thead>
             <tbody>
@@ -139,7 +139,7 @@ function AffiliateModal({ programs, affiliate, onClose, onSaved }: { programs: a
   const set = (k: string, v: unknown) => setF({ ...f, [k]: v });
   const save = async () => {
     const body = { name: f.name, code: f.code, status: f.status, payout_method: f.payout_method, iban: f.iban, bic: f.bic, paypal_email: f.paypal_email, notes: f.notes };
-    const r = affiliate ? await act(() => api.patch(`/api/affiliates/${affiliate.id}`, body), 'Gespeichert') : await act(() => api.post('/api/affiliates', { ...body, program_id: f.program_id, email: f.email }), 'Angelegt');
+    const r = affiliate ? await act(() => api.patch(`/api/affiliates/${affiliate.id}`, body), "Saved") : await act(() => api.post('/api/affiliates', { ...body, program_id: f.program_id, email: f.email }), "Created");
     if (r) onSaved();
   };
   return (
@@ -152,30 +152,30 @@ function AffiliateModal({ programs, affiliate, onClose, onSaved }: { programs: a
             <button
               className="btn ghost"
               onClick={async () => {
-                if (confirmAsk('Affiliate löschen? Klicks und Provisionen werden mit gelöscht.') && (await act(() => api.del(`/api/affiliates/${affiliate.id}`), 'Gelöscht'))) onSaved();
+                if (confirmAsk('Affiliate löschen? Klicks und Provisionen werden mit gelöscht.') && (await act(() => api.del(`/api/affiliates/${affiliate.id}`), "Deleted"))) onSaved();
               }}
             >
-              Löschen
+              Delete
             </button>
           )}
           <button className="btn secondary" onClick={onClose}>
-            Abbrechen
+            Cancel
           </button>
           <button className="btn" onClick={save}>
-            Speichern
+            Save
           </button>
         </>
       }
     >
       {affiliate ? (
         <>
-          <Field label="Partner-Link">
+          <Field label="Partner link">
             <CodeBox text={affiliate.link} />
           </Field>
           <div className="actions" style={{ marginBottom: 12 }}>
             {affiliate.status === 'pending' && (
               <button className="btn small" onClick={async () => (await act(() => api.patch(`/api/affiliates/${affiliate.id}`, { status: 'active' }), 'Freigeschaltet')) && onSaved()}>
-                Freischalten
+                Grant access
               </button>
             )}
             <button
@@ -186,7 +186,7 @@ function AffiliateModal({ programs, affiliate, onClose, onSaved }: { programs: a
                 else if (r) toast(r.status === 'sent' ? 'Login-Link per E-Mail gesendet' : 'E-Mail-Versand ist nicht eingerichtet – Link wurde nur protokolliert');
               }}
             >
-              <Icon name="email" /> Login-Link senden
+              <Icon name="email" /> Send login link
             </button>
             <a className="btn small secondary" href={affiliate.portal_url} target="_blank" rel="noreferrer">
               <Icon name="external" /> Partnerbereich
@@ -195,7 +195,7 @@ function AffiliateModal({ programs, affiliate, onClose, onSaved }: { programs: a
         </>
       ) : (
         <>
-          <Field label="Programm">
+          <Field label="Programme">
             <Select value={f.program_id} onChange={(v) => set('program_id', v)} options={programs.map((p) => [p.id, p.name] as [string, string])} />
           </Field>
           <Field label="E-Mail">
@@ -238,7 +238,7 @@ function AffiliateModal({ programs, affiliate, onClose, onSaved }: { programs: a
           </>
         )}
       </div>
-      <Field label="Notiz">
+      <Field label="Note">
         <Textarea value={f.notes} onChange={(v) => set('notes', v)} />
       </Field>
     </Modal>
@@ -260,14 +260,14 @@ function Programs({ list, reload }: { list: any[]; reload: () => void }) {
             <div className="row" style={{ justifyContent: 'space-between', alignItems: 'center' }}>
               <div>
                 <h2 style={{ marginBottom: 2 }}>
-                  {p.name} {!p.active && <Badge>pausiert</Badge>}
+                  {p.name} {!p.active && <Badge>paused</Badge>}
                 </h2>
                 <div className="muted small">
                   {terms(p)} · {p.affiliates} Affiliates
                 </div>
               </div>
               <button className="btn small secondary" onClick={() => setEdit(p)}>
-                Bearbeiten
+                Edit
               </button>
             </div>
             <div className="grid2" style={{ marginTop: 12 }}>
@@ -325,7 +325,7 @@ function ProgramModal({ p, onClose, onSaved }: { p: any; onClose: () => void; on
       active: f.active,
       terms: f.terms,
     };
-    const r = p.id ? await act(() => api.patch(`/api/affiliates/programs/${p.id}`, body), 'Gespeichert') : await act(() => api.post('/api/affiliates/programs', body), 'Angelegt');
+    const r = p.id ? await act(() => api.patch(`/api/affiliates/programs/${p.id}`, body), "Saved") : await act(() => api.post('/api/affiliates/programs', body), "Created");
     if (r) onSaved();
   };
   return (
@@ -336,15 +336,15 @@ function ProgramModal({ p, onClose, onSaved }: { p: any; onClose: () => void; on
       footer={
         <>
           {p.id && (
-            <button className="btn ghost" onClick={async () => confirmAsk('Programm mit allen Affiliates und Provisionen löschen?') && (await act(() => api.del(`/api/affiliates/programs/${p.id}`), 'Gelöscht')) && onSaved()}>
-              Löschen
+            <button className="btn ghost" onClick={async () => confirmAsk('Programm mit allen Affiliates und Provisionen löschen?') && (await act(() => api.del(`/api/affiliates/programs/${p.id}`), "Deleted")) && onSaved()}>
+              Delete
             </button>
           )}
           <button className="btn secondary" onClick={onClose}>
-            Abbrechen
+            Cancel
           </button>
           <button className="btn" onClick={save}>
-            Speichern
+            Save
           </button>
         </>
       }
@@ -353,7 +353,7 @@ function ProgramModal({ p, onClose, onSaved }: { p: any; onClose: () => void; on
         <Input value={f.name} onChange={(v) => set('name', v)} placeholder="z. B. Partnerprogramm 2026" />
       </Field>
       <div className="grid3">
-        <Field label="Provision">
+        <Field label="Commission">
           <Select
             value={f.commission_type}
             onChange={(v) => set('commission_type', v)}
@@ -363,7 +363,7 @@ function ProgramModal({ p, onClose, onSaved }: { p: any; onClose: () => void; on
             ]}
           />
         </Field>
-        <Field label={f.commission_type === 'fixed' ? 'Betrag (€)' : 'Prozent'}>
+        <Field label={f.commission_type === 'fixed' ? "Amount (€)" : "Percent"}>
           <Input value={f.value} onChange={(v) => set('value', v)} inputMode="decimal" />
         </Field>
         <Field label="Es zählt der">
@@ -416,11 +416,11 @@ function Commissions() {
             value={status}
             onChange={(v) => (setStatus(v), setSel([]))}
             options={[
-              ['pending', 'Offen'],
-              ['approved', 'Freigegeben'],
-              ['paid', 'Ausgezahlt'],
-              ['reversed', 'Storniert'],
-              ['', 'Alle'],
+              ['pending', "Open"],
+              ['approved', "Approved"],
+              ['paid', "Paid out"],
+              ['reversed', "Cancelled"],
+              ['', "All"],
             ]}
           />
         </div>
@@ -441,14 +441,14 @@ function Commissions() {
             <thead>
               <tr>
                 <th style={{ width: 30 }}>
-                  {status === 'pending' && <input type="checkbox" aria-label="Alle wählen" checked={sel.length === rows.length} onChange={(e) => setSel(e.target.checked ? rows.map((r) => r.id) : [])} />}
+                  {status === 'pending' && <input type="checkbox" aria-label="Select all" checked={sel.length === rows.length} onChange={(e) => setSel(e.target.checked ? rows.map((r) => r.id) : [])} />}
                 </th>
-                <th>Datum</th>
+                <th>Date</th>
                 <th>Affiliate</th>
                 <th>Kunde / Beleg</th>
                 <th>Art</th>
                 <th className="num">Umsatz netto</th>
-                <th className="num">Provision</th>
+                <th className="num">Commission</th>
                 <th>Status</th>
                 <th />
               </tr>
@@ -476,8 +476,8 @@ function Commissions() {
                   </td>
                   <td>
                     {['pending', 'approved'].includes(c.status) && !c.payout_id && (
-                      <button className="btn small ghost" onClick={async () => confirmAsk('Provision stornieren?') && (await act(() => api.post(`/api/affiliates/commissions/${c.id}/reverse`, {}), 'Storniert')) && reload()}>
-                        Stornieren
+                      <button className="btn small ghost" onClick={async () => confirmAsk('Provision stornieren?') && (await act(() => api.post(`/api/affiliates/commissions/${c.id}/reverse`, {}), "Cancelled")) && reload()}>
+                        Cancel invoice
                       </button>
                     )}
                   </td>
@@ -504,10 +504,10 @@ function ManualCommission({ affiliates, onClose, onSaved }: { affiliates: any[];
       footer={
         <>
           <button className="btn secondary" onClick={onClose}>
-            Abbrechen
+            Cancel
           </button>
-          <button className="btn" onClick={async () => (await act(() => api.post('/api/affiliates/commissions', { affiliate_id: f.affiliate_id, amount_cents: toCents(f.amount), note: f.note }), 'Gebucht')) && onSaved()}>
-            Buchen
+          <button className="btn" onClick={async () => (await act(() => api.post('/api/affiliates/commissions', { affiliate_id: f.affiliate_id, amount_cents: toCents(f.amount), note: f.note }), "Booked")) && onSaved()}>
+            Book
           </button>
         </>
       }
@@ -515,10 +515,10 @@ function ManualCommission({ affiliates, onClose, onSaved }: { affiliates: any[];
       <Field label="Affiliate">
         <Select value={f.affiliate_id} onChange={(v) => setF({ ...f, affiliate_id: v })} options={affiliates.map((a) => [a.id, `${a.name || a.email} (${a.code})`] as [string, string])} />
       </Field>
-      <Field label="Betrag (€)" hint="negativ für eine Belastung, z. B. -25">
+      <Field label="Amount (€)" hint="negativ für eine Belastung, z. B. -25">
         <Input value={f.amount} onChange={(v) => setF({ ...f, amount: v })} inputMode="decimal" />
       </Field>
-      <Field label="Grund">
+      <Field label="Reason">
         <Input value={f.note} onChange={(v) => setF({ ...f, note: v })} />
       </Field>
     </Modal>
@@ -569,8 +569,8 @@ function Payouts() {
                 <th>Erstellt</th>
                 <th>Affiliate</th>
                 <th>Verwendungszweck</th>
-                <th>Methode</th>
-                <th className="num">Betrag</th>
+                <th>Method</th>
+                <th className="num">Amount</th>
                 <th>Status</th>
                 <th />
               </tr>
@@ -581,13 +581,13 @@ function Payouts() {
                   <td className="muted">{day(o.created_at)}</td>
                   <td>
                     {o.affiliate_name || o.email}
-                    <div className="muted small">{o.commissions} Provisionen</div>
+                    <div className="muted small">{o.commissions} Commissions</div>
                   </td>
                   <td className="small">
-                    {o.reference} <Copy text={o.reference} label="Kopieren" />
+                    {o.reference} <Copy text={o.reference} label="Copy" />
                   </td>
                   <td>
-                    {o.method === 'paypal' ? 'PayPal' : 'SEPA'} {(o.method === 'paypal' ? !o.has_paypal : !o.has_iban) && <Badge tone="red">Daten fehlen</Badge>}
+                    {o.method === 'paypal' ? 'PayPal' : 'SEPA'} {(o.method === 'paypal' ? !o.has_paypal : !o.has_iban) && <Badge tone="red">Data is missing</Badge>}
                   </td>
                   <td className="num">
                     <strong>{money(o.amount_cents, o.currency)}</strong>
@@ -599,10 +599,10 @@ function Payouts() {
                     {o.status === 'open' && (
                       <div className="actions">
                         <button className="btn small" onClick={async () => (await act(() => api.post(`/api/affiliates/payouts/${o.id}/paid`, {}), 'Als ausgezahlt markiert')) && list.reload()}>
-                          Ausgezahlt
+                          Paid out
                         </button>
-                        <button className="btn small ghost" onClick={async () => confirmAsk('Auszahlung löschen? Die Provisionen bleiben freigegeben.') && (await act(() => api.del(`/api/affiliates/payouts/${o.id}`), 'Gelöscht')) && list.reload()}>
-                          Löschen
+                        <button className="btn small ghost" onClick={async () => confirmAsk('Auszahlung löschen? Die Provisionen bleiben freigegeben.') && (await act(() => api.del(`/api/affiliates/payouts/${o.id}`), "Deleted")) && list.reload()}>
+                          Delete
                         </button>
                       </div>
                     )}

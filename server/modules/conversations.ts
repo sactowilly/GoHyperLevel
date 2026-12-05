@@ -91,13 +91,13 @@ export const conversationsModule: Module = {
       const extras = app.services.messageChannels ?? {};
       if (typeof ctx.body.channel === 'string' && Object.hasOwn(extras, ctx.body.channel)) return extras[ctx.body.channel](ctx);
       const channel = ctx.body.channel === 'sms' ? 'sms' : ctx.body.channel === 'chat' ? 'chat' : 'email';
-      const contactId = str(ctx.body.contact_id, 'Kontakt', { required: true });
-      if (!getContact(app, ctx.locationId, contactId)) throw notFound('Kontakt nicht gefunden');
-      const body = str(ctx.body.body, 'Nachricht', { required: true, max: 100_000 });
+      const contactId = str(ctx.body.contact_id, "Contact", { required: true });
+      if (!getContact(app, ctx.locationId, contactId)) throw notFound("Contact not found");
+      const body = str(ctx.body.body, "Message", { required: true, max: 100_000 });
       return sendToContact(app, ctx.locationId, {
         contactId,
         channel,
-        subject: str(ctx.body.subject, 'Betreff', { max: 300 }),
+        subject: str(ctx.body.subject, "Subject", { max: 300 }),
         body,
         isHtml: !!ctx.body.isHtml,
         userId: ctx.user?.id,
@@ -114,7 +114,7 @@ export const conversationsModule: Module = {
         const body = `Hallo,\n\ndiese Test-E-Mail kommt von ${loc.name}. Der Versand funktioniert.`;
         return await deliverEmail(loc, { to, subject: 'Test-E-Mail', text: body, html: textToHtml(body) });
       } catch (e) {
-        throw bad(`Versand fehlgeschlagen: ${(e as Error).message}`);
+        throw bad(`Sending failed: ${(e as Error).message}`);
       }
     });
 
@@ -132,7 +132,7 @@ export const conversationsModule: Module = {
 
     const checkKey = (locationId: string, key: string | null) => {
       const loc = app.location(locationId);
-      if (!loc || !loc.settings.inbound_key || !safeEqual(key, loc.settings.inbound_key)) throw new HttpError(401, 'Falscher Schlüssel');
+      if (!loc || !loc.settings.inbound_key || !safeEqual(key, loc.settings.inbound_key)) throw new HttpError(401, "Wrong key");
       return loc;
     };
 
@@ -143,7 +143,7 @@ export const conversationsModule: Module = {
       const b = ctx.body ?? {};
       const from = scalar(b.From ?? b.from ?? b.payload?.phoneNumber ?? b.phoneNumber);
       const body = scalar(b.Body ?? b.body ?? b.payload?.message ?? b.message ?? b.text);
-      if (!from || !body) throw bad('from/body fehlen');
+      if (!from || !body) throw bad("from/body are missing");
       const reply = () => (b.From ? text('<Response></Response>', 'text/xml') : { ok: true });
       // Twilio and the SMS gateways resend a message they think was lost: one message id is taken once.
       if (!firstSeen(app, ctx.params.loc, 'sms-hook', inboundMessageId(b))) return reply();
@@ -158,7 +158,7 @@ export const conversationsModule: Module = {
       const email = rawFrom.match(/<([^>]+)>/)?.[1] ?? rawFrom;
       const name = rawFrom.match(/^"?([^"<]+)"?\s*</)?.[1]?.trim();
       const body = scalar(b.text ?? b['body-plain'] ?? b.body ?? b.html ?? '');
-      if (!email.includes('@') || !body) throw bad('from/text fehlen');
+      if (!email.includes('@') || !body) throw bad("from/text are missing");
       // Forwarding services retry when they miss our answer: the same Message-Id is taken once.
       if (!firstSeen(app, ctx.params.loc, 'email-hook', inboundMessageId(b))) return { ok: true, duplicate: true };
       receiveMessage(app, ctx.params.loc, { channel: 'email', from: email.trim(), name, subject: String(b.subject ?? b.Subject ?? ''), body, to: String(b.to ?? b.recipient ?? b.To ?? '').slice(0, 1000) });

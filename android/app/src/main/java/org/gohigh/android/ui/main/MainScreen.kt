@@ -130,12 +130,12 @@ private fun ExpiredBanner(onSignIn: () -> Unit) {
             Icon(painterResource(R.drawable.ic_lock), null, tint = MaterialTheme.colorScheme.onErrorContainer, modifier = Modifier.size(20.dp))
             Spacer(Modifier.width(10.dp))
             Text(
-                "Die App ist abgemeldet. Melde dich neu an, damit Widgets und Mitteilungen wieder laufen.",
+                "The app is signed out. Sign in again to resume widgets and notifications.",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onErrorContainer,
                 modifier = Modifier.weight(1f),
             )
-            TextButton(onClick = onSignIn) { Text("Neu anmelden") }
+            TextButton(onClick = onSignIn) { Text("Sign in again") }
         }
     }
 }
@@ -149,10 +149,10 @@ private fun OfflineScreen(error: String, onRetry: () -> Unit) {
     ) {
         IconCircle(R.drawable.ic_cloud_off, size = 64.dp)
         Spacer(Modifier.height(16.dp))
-        Text("Keine Verbindung", style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onBackground)
+        Text("No connection", style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onBackground)
         Spacer(Modifier.height(6.dp))
         Text(
-            "HyperLevel ist gerade nicht erreichbar. Deine Widgets zeigen weiter die letzten Daten.",
+            "HyperLevel is unavailable. Your widgets still show the last data they received.",
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center,
@@ -160,7 +160,7 @@ private fun OfflineScreen(error: String, onRetry: () -> Unit) {
         Spacer(Modifier.height(4.dp))
         Text(error, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         Spacer(Modifier.height(20.dp))
-        Button(onClick = onRetry) { Text("Erneut versuchen") }
+        Button(onClick = onRetry) { Text("Try again") }
     }
 }
 
@@ -170,7 +170,7 @@ private fun MenuFab(modifier: Modifier, onClick: () -> Unit) {
         modifier = modifier.size(44.dp).shadow(6.dp, CircleShape).clip(CircleShape).background(Brand.Gradient).alpha(0.95f).clickable(onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
-        Icon(painterResource(R.drawable.ic_logo_mark), contentDescription = "HyperLevel-Menü", tint = Color.White, modifier = Modifier.size(24.dp))
+        Icon(painterResource(R.drawable.ic_logo_mark), contentDescription = "HyperLevel menu", tint = Color.White, modifier = Modifier.size(24.dp))
     }
 }
 
@@ -192,20 +192,20 @@ private fun AppMenuSheet(onDismiss: () -> Unit, onAction: (MenuAction) -> Unit) 
             }
             Spacer(Modifier.height(16.dp))
             Row(modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp), horizontalArrangement = Arrangement.SpaceEvenly) {
-                QuickTile(R.drawable.ic_task_alt, "Aufgabe") { onAction(MenuAction.Quick(QuickActivity.TASK)) }
-                QuickTile(R.drawable.ic_person_add, "Kontakt") { onAction(MenuAction.Quick(QuickActivity.CONTACT)) }
-                QuickTile(R.drawable.ic_edit_note, "Notiz") { onAction(MenuAction.Quick(QuickActivity.NOTE)) }
-                QuickTile(R.drawable.ic_mic, "Sprache") { onAction(MenuAction.Quick(QuickActivity.VOICE)) }
-                QuickTile(R.drawable.ic_call, "Anruf") { onAction(MenuAction.Quick(QuickActivity.CALL)) }
+                QuickTile(R.drawable.ic_task_alt, "Task") { onAction(MenuAction.Quick(QuickActivity.TASK)) }
+                QuickTile(R.drawable.ic_person_add, "Contact") { onAction(MenuAction.Quick(QuickActivity.CONTACT)) }
+                QuickTile(R.drawable.ic_edit_note, "Note") { onAction(MenuAction.Quick(QuickActivity.NOTE)) }
+                QuickTile(R.drawable.ic_mic, "Voice") { onAction(MenuAction.Quick(QuickActivity.VOICE)) }
+                QuickTile(R.drawable.ic_call, "Call") { onAction(MenuAction.Quick(QuickActivity.CALL)) }
             }
             Spacer(Modifier.height(12.dp))
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-            MenuRow(R.drawable.ic_home, "Startseite") { onAction(MenuAction.HOME) }
-            MenuRow(R.drawable.ic_refresh, "Neu laden") { onAction(MenuAction.RELOAD) }
-            MenuRow(R.drawable.ic_share, "Link teilen") { onAction(MenuAction.SHARE) }
-            MenuRow(R.drawable.ic_open_in_new, "Im Browser öffnen") { onAction(MenuAction.BROWSER) }
-            MenuRow(R.drawable.ic_bug_report, "Fehler melden") { onAction(MenuAction.REPORT) }
-            MenuRow(R.drawable.ic_settings, "App-Einstellungen") { onAction(MenuAction.SETTINGS) }
+            MenuRow(R.drawable.ic_home, "Home") { onAction(MenuAction.HOME) }
+            MenuRow(R.drawable.ic_refresh, "Reload") { onAction(MenuAction.RELOAD) }
+            MenuRow(R.drawable.ic_share, "Share link") { onAction(MenuAction.SHARE) }
+            MenuRow(R.drawable.ic_open_in_new, "Open in browser") { onAction(MenuAction.BROWSER) }
+            MenuRow(R.drawable.ic_bug_report, "Report a bug") { onAction(MenuAction.REPORT) }
+            MenuRow(R.drawable.ic_settings, "App settings") { onAction(MenuAction.SETTINGS) }
         }
     }
 }

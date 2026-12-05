@@ -68,10 +68,10 @@ interface Review {
 }
 
 export function Stars({ value, count }: { value: number | null; count?: number }) {
-  if (value === null) return <span className="muted small">noch keine Bewertung</span>;
+  if (value === null) return <span className="muted small">No ratings yet</span>;
   return (
-    <span className="wk-stars" aria-label={`${value} von 5 Sternen`}>
-      <span aria-hidden>{'★'.repeat(Math.round(value))}{'☆'.repeat(5 - Math.round(value))}</span> <span className="muted small">{value.toLocaleString('de-DE')}{count !== undefined ? ` (${count})` : ''}</span>
+    <span className="wk-stars" aria-label={`${value} out of 5 stars`}>
+      <span aria-hidden>{'★'.repeat(Math.round(value))}{'☆'.repeat(5 - Math.round(value))}</span> <span className="muted small">{value.toLocaleString('en-US')}{count !== undefined ? ` (${count})` : ''}</span>
     </span>
   );
 }
@@ -94,26 +94,26 @@ function MarktList() {
   const d = l.data;
   return (
     <>
-      <PageHead title={NAMES.marktplatz} sub="Plugins aus der Agentur und der Community – prüfe sie live mit Beispieldaten und installiere sie für deinen Sub-Account.">
+      <PageHead title={NAMES.marktplatz} sub="Plugins from the agency and community. Try them live with sample data and install them for your sub-account.">
         <Link to="werkstatt" className="btn secondary">
           <Icon name="hammer" size={14} /> {NAMES.werkstatt}
         </Link>
       </PageHead>
       <div className="mk-bar" data-tour="mk-search">
-        <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Plugins suchen …" aria-label="Plugins suchen" />
+        <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search plugins…" aria-label="Search plugins" />
         <Select
           value={sort}
           onChange={setSort}
           options={[
-            ['popular', 'Beliebteste'],
-            ['rating', 'Beste Bewertung'],
-            ['new', 'Neueste'],
+            ['popular', 'Most popular'],
+            ['rating', 'Highest rated'],
+            ['new', "Newest"],
           ]}
         />
       </div>
       <div className="chips" data-tour="mk-categories" style={{ marginBottom: 14 }}>
         <button className={`chip${cat === '' ? ' on' : ''}`} onClick={() => setCat('')}>
-          Alle
+          All
         </button>
         {(d?.categories ?? []).map((c) => (
           <button key={c.key} className={`chip${cat === c.key ? ' on' : ''}`} onClick={() => setCat(c.key)} disabled={!c.count && cat !== c.key}>
@@ -125,7 +125,7 @@ function MarktList() {
       {l.loading && !d ? (
         <Spinner />
       ) : !d?.plugins.length ? (
-        <Empty tour="mk-empty">{query || cat ? 'Nichts gefunden.' : `Im ${NAMES.marktplatz} ist noch nichts veröffentlicht. Admins veröffentlichen Plugins aus der ${NAMES.werkstatt}, sobald sie geprüft sind.`}</Empty>
+        <Empty tour="mk-empty">{query || cat ? "Nothing found." : `Nothing has been published in ${NAMES.marktplatz} yet. Admins publish plugins from ${NAMES.werkstatt} after they have been reviewed.`}</Empty>
       ) : (
         <div className="mk-grid" data-tour="mk-grid">
           {d.plugins.map((p) => (
@@ -153,14 +153,14 @@ function MarktCard({ p }: { p: Card }) {
       <p className="mk-desc">{p.description}</p>
       <div className="mk-meta">
         <Stars value={p.rating} count={p.reviews} />
-        <span className="muted small">{p.installs} Installation{p.installs === 1 ? '' : 'en'}</span>
+        <span className="muted small">{p.installs} installation{p.installs === 1 ? '' : 's'}</span>
       </div>
       <div className="wk-badges">
-        {p.installed && <Badge tone="green">installiert</Badge>}
+        {p.installed && <Badge tone="green">Installed</Badge>}
         {p.update_available && <Badge tone="yellow">Update</Badge>}
         {p.in_core && <Badge tone="purple">{NAMES.inCore}</Badge>}
-        {p.killed && <Badge tone="red">abgeschaltet</Badge>}
-        <Badge tone={RISK[p.risk]?.tone ?? 'gray'}>Risiko {RISK[p.risk]?.label ?? p.risk}</Badge>
+        {p.killed && <Badge tone="red">Disabled</Badge>}
+        <Badge tone={RISK[p.risk]?.tone ?? 'gray'}>Risk: {RISK[p.risk]?.label ?? p.risk}</Badge>
       </div>
     </Link>
   );
@@ -178,7 +178,7 @@ function MarktDetail({ id }: { id: string }) {
   const [tab, setTab] = useState('');
   const p = r.data;
   if (r.loading && !p) return <Spinner />;
-  if (!p) return <Empty action={<Link to="marktplatz">Zum {NAMES.marktplatz}</Link>}>{r.error || 'Plugin nicht gefunden.'}</Empty>;
+  if (!p) return <Empty action={<Link to="marktplatz">Back to {NAMES.marktplatz}</Link>}>{r.error || "Plugin not found."}</Empty>;
   const admin = !!me.data?.admin;
   const manage = !!mgmt.data?.can_manage || admin;
   const entries = [
@@ -205,48 +205,48 @@ function MarktDetail({ id }: { id: string }) {
           <h1 style={{ margin: 0 }}>{p.name}</h1>
           <div className="muted">
             {p.category_label} · Version {p.version}
-            {p.published_at ? ` · veröffentlicht ${dateOnly(p.published_at)}` : ''}
+            {p.published_at ? ` · published ${dateOnly(p.published_at)}` : ''}
           </div>
           <div className="mk-meta">
             <Stars value={p.rating} count={p.reviews} />
-            <span className="muted small">{p.installs} Installation{p.installs === 1 ? '' : 'en'}</span>
-            {p.votes > 0 && <span className="muted small">{p.votes} Stimmen aus der Wunschliste</span>}
+            <span className="muted small">{p.installs} installation{p.installs === 1 ? '' : 's'}</span>
+            {p.votes > 0 && <span className="muted small">{p.votes} votes from the wishlist</span>}
           </div>
         </div>
         <div className="actions" data-tour="mk-install">
           {p.in_core ? (
-            <Badge tone="purple">{NAMES.inCore} (ab {p.core_version})</Badge>
+            <Badge tone="purple">{NAMES.inCore} (from {p.core_version})</Badge>
           ) : p.installed ? (
             <>
-              <Badge tone="green">{p.installed_scope === 'private' ? 'nur für dich installiert' : 'im Sub-Account installiert'}</Badge>
+              <Badge tone="green">{p.installed_scope === 'private' ? 'Installed for you only' : 'Installed for the sub-account'}</Badge>
               {p.update_available && (
                 <button className="btn" onClick={() => setModal('update')}>
-                  Update auf {p.update?.to}
+                  Update to {p.update?.to}
                 </button>
               )}
               <Link to={`werkstatt/plugins/${p.id}`} className="btn secondary">
-                Verwalten
+                Manage
               </Link>
             </>
           ) : (
             !p.killed && (
               <button className="btn" onClick={() => setModal('install')}>
-                <Icon name="download" size={14} /> Installieren
+                <Icon name="download" size={14} /> Install
               </button>
             )
           )}
         </div>
       </div>
-      {p.killed && <div className="card notice-card">Dieses Plugin wurde wegen vieler Fehler abgeschaltet und lässt sich nicht installieren.</div>}
+      {p.killed && <div className="card notice-card">This plugin was disabled because of repeated errors and cannot be installed.</div>}
       <p style={{ whiteSpace: 'pre-wrap' }}>{p.description}</p>
 
       {(p.screenshots.length > 0 || manage) && (
         <div className="mk-shots" data-tour="mk-shots">
           {p.screenshots.map((s) => (
             <figure key={s}>
-              <img src={s} alt={`Bildschirmfoto von ${p.name}`} loading="lazy" />
+              <img src={s} alt={`Screenshot of ${p.name}`} loading="lazy" />
               {manage && (
-                <button className="icon-btn" aria-label="Bild entfernen" onClick={() => confirmAsk('Bild entfernen?') && act(() => api.del(s)).then((x) => x && reload())}>
+                <button className="icon-btn" aria-label="Remove image" onClick={() => confirmAsk('Remove image?') && act(() => api.del(s)).then((x) => x && reload())}>
                   ✕
                 </button>
               )}
@@ -255,11 +255,11 @@ function MarktDetail({ id }: { id: string }) {
           {manage && (
             <div className="mk-shot-add">
               <button className="btn secondary small" onClick={() => setModal('shot')}>
-                <Icon name="imageUp" size={13} /> Bild hinzufügen
+                <Icon name="imageUp" size={13} /> Add image
               </button>
               {admin && (
-                <button className="btn secondary small" onClick={() => act(() => api.post(`/api/marktplatz/${p.id}/screenshots/auto`), 'Bild aufgenommen').then((x) => x && reload())}>
-                  Automatisch aufnehmen
+                <button className="btn secondary small" onClick={() => act(() => api.post(`/api/marktplatz/${p.id}/screenshots/auto`), 'Screenshot captured').then((x) => x && reload())}>
+                  Capture automatically
                 </button>
               )}
             </div>
@@ -271,42 +271,42 @@ function MarktDetail({ id }: { id: string }) {
         <div className="card" data-tour="mk-preview">
           <div className="row" style={{ alignItems: 'center' }}>
             <h3 style={{ margin: 0 }} className="grow">
-              Live-Vorschau mit Beispieldaten
+              Live preview with sample data
             </h3>
             {entries.length > 1 && <Select value={entry} onChange={setTab} options={entries.map((e) => [e.key, e.label] as [string, string])} />}
           </div>
-          <p className="muted small">Das Plugin läuft hier in seiner Sandbox, hat aber keinen Zugriff auf deine Daten – alles unten sind erfundene Beispiele.</p>
+          <p className="muted small">The plugin runs in a sandbox and cannot access your data. Everything below is sample data.</p>
           <PluginFrame key={`${p.id}:${entry}`} pluginId={p.id} entry={entry} demo height={entry === 'page' ? 340 : undefined} title={p.name} />
         </div>
       )}
 
       <div className="grid2">
         <div className="card">
-          <h3>Berechtigungen</h3>
+          <h3>Permissions</h3>
           <ScopeList scopes={p.scopes} />
         </div>
         <div className="card">
-          <h3>Was ist drin</h3>
+          <h3>What's included</h3>
           <ul className="wk-entries">
-            {p.entries.page && <li>Seite im Menü: {p.entries.page.title}</li>}
+            {p.entries.page && <li>Page in menu: {p.entries.page.title}</li>}
             {p.entries.panels.map((x) => (
               <li key={x.id}>
-                Panel auf der {x.on === 'contact' ? 'Kontakt' : 'Deal'}-Seite: {x.title}
+                Panel on the {x.on === 'contact' ? "Contact" : 'Deal'} page: {x.title}
               </li>
             ))}
             {p.entries.widgets.map((x) => (
-              <li key={x.id}>Dashboard-Widget: {x.title}</li>
+              <li key={x.id}>Dashboard widget: {x.title}</li>
             ))}
             {p.entries.actions.map((x) => (
-              <li key={x.id}>Automations-Schritt: {x.label}</li>
+              <li key={x.id}>Automation step: {x.label}</li>
             ))}
             {p.entries.jobs.map((x) => (
-              <li key={x.id}>Geplanter Job: {x.label}</li>
+              <li key={x.id}>Scheduled job: {x.label}</li>
             ))}
           </ul>
           {p.changelog.length > 0 && (
             <>
-              <h4>Änderungen</h4>
+              <h4>Changes</h4>
               <ul className="wk-entries" data-tour="mk-changelog">
                 {p.changelog.map((c) => (
                   <li key={c.version}>
@@ -334,23 +334,23 @@ function InstallModal({ p, canLocation, onClose, onDone }: { p: Detail; canLocat
   const [busy, setBusy] = useState(false);
   const go = async () => {
     setBusy(true);
-    const r = await act(() => api.post(`/api/marktplatz/${p.id}/install`, { scope, consent: p.scopes.map((s) => s.key) }), `„${p.name}“ ist installiert`);
+    const r = await act(() => api.post(`/api/marktplatz/${p.id}/install`, { scope, consent: p.scopes.map((s) => s.key) }), `“${p.name}” installed`);
     setBusy(false);
     if (r) onDone();
   };
   return (
-    <ConsentModal title={`„${p.name}“ installieren`} scopes={p.scopes} confirm="Installieren" busy={busy} onConfirm={go} onClose={onClose}>
-      <Field label="Installieren für" tour="mk-install-scope">
+    <ConsentModal title={`Install “${p.name}”`} scopes={p.scopes} confirm="Install" busy={busy} onConfirm={go} onClose={onClose}>
+      <Field label="Install for" tour="mk-install-scope">
         <Select
           value={scope}
           onChange={setScope}
           options={[
-            ...(canLocation ? ([['location', 'den ganzen Sub-Account'] as [string, string]] as [string, string][]) : []),
-            ['private', 'nur mich'],
+            ...(canLocation ? ([['location', 'the entire sub-account'] as [string, string]] as [string, string][]) : []),
+            ['private', 'myself only'],
           ]}
         />
       </Field>
-      {!canLocation && <p className="muted small">Für den ganzen Sub-Account brauchst du das Recht „Einstellungen“.</p>}
+      {!canLocation && <p className="muted small">For the whole sub-account you need the “Settings” permission.</p>}
     </ConsentModal>
   );
 }
@@ -361,14 +361,14 @@ function UpdateModal({ p, onClose, onDone }: { p: Detail; onClose: () => void; o
   const [busy, setBusy] = useState(false);
   const go = async () => {
     setBusy(true);
-    const r = await act(() => api.post(`/api/marktplatz/${p.id}/update`, { consent: p.scopes.map((s) => s.key) }), `Auf Version ${u.to} aktualisiert`);
+    const r = await act(() => api.post(`/api/marktplatz/${p.id}/update`, { consent: p.scopes.map((s) => s.key) }), `Updated to version ${u.to}`);
     setBusy(false);
     if (r) onDone();
   };
   const changes = (
     <>
       <h4>
-        Neu in {u.to} (bisher {u.from})
+        New in {u.to} (previously {u.from})
       </h4>
       <ul className="wk-entries">
         {u.changelog.map((c) => (
@@ -381,26 +381,26 @@ function UpdateModal({ p, onClose, onDone }: { p: Detail; onClose: () => void; o
   );
   if (added)
     return (
-      <ConsentModal title={`Update auf ${u.to}`} intro="Die neue Version fragt zusätzliche Berechtigungen an:" scopes={p.scopes.filter((s) => u.new_scopes.some((n) => n.key === s.key))} confirm="Aktualisieren" busy={busy} onConfirm={go} onClose={onClose}>
+      <ConsentModal title={`Update to ${u.to}`} intro="The new version requests additional permissions:" scopes={p.scopes.filter((s) => u.new_scopes.some((n) => n.key === s.key))} confirm="Update" busy={busy} onConfirm={go} onClose={onClose}>
         {changes}
       </ConsentModal>
     );
   return (
     <Modal
-      title={`Update auf ${u.to}`}
+      title={`Update to ${u.to}`}
       onClose={onClose}
       footer={
         <>
           <button className="btn secondary" onClick={onClose}>
-            Abbrechen
+            Cancel
           </button>
           <button className="btn" disabled={busy} onClick={go}>
-            Aktualisieren
+            Update
           </button>
         </>
       }
     >
-      <p className="muted">Keine neuen Berechtigungen – es gilt, was du schon bestätigt hast.</p>
+      <p className="muted">No new permissions. Your existing approval still applies.</p>
       {changes}
     </Modal>
   );
@@ -410,26 +410,26 @@ function ShotModal({ id, onClose, onDone }: { id: string; onClose: () => void; o
   const [img, setImg] = useState('');
   return (
     <Modal
-      title="Bild hinzufügen"
+      title="Add image"
       onClose={onClose}
       footer={
         <>
           <button className="btn secondary" onClick={onClose}>
-            Abbrechen
+            Cancel
           </button>
-          <button className="btn" disabled={!img} onClick={async () => (await act(() => api.post(`/api/marktplatz/${id}/screenshots`, { image: img }), 'Bild gespeichert')) && onDone()}>
-            Speichern
+          <button className="btn" disabled={!img} onClick={async () => (await act(() => api.post(`/api/marktplatz/${id}/screenshots`, { image: img }), 'Image saved')) && onDone()}>
+            Save
           </button>
         </>
       }
     >
-      <p className="muted small">Ein Bildschirmfoto des Plugins in Aktion – höchstens vier eigene Bilder. Keine echten Kundendaten zeigen.</p>
+      <p className="muted small">A screenshot of the plugin in action. You can add up to four images. Do not include real customer data.</p>
       <ScreenshotPicker value={img} onChange={setImg} />
     </Modal>
   );
 }
 
-/** „Testen und bewerten“ on the plugin's own page: the rating (and the note) is what the admin sees before publishing. */
+/** “Test and rate” on the plugin's own page: the rating and note are shown to admins before publishing. */
 export function RatingCard({ pluginId }: { pluginId: string }) {
   const l = useLoad(() => api.get<Review[]>(`/api/marktplatz/${pluginId}/reviews`).catch(() => [] as Review[]), [pluginId]);
   const mine = (l.data ?? []).find((r) => r.mine);
@@ -441,20 +441,20 @@ export function RatingCard({ pluginId }: { pluginId: string }) {
   }, [mine?.id, mine?.rating, mine?.body]);
   return (
     <div className="card" data-tour="wk-rating">
-      <h3>Testen und bewerten</h3>
-      <p className="muted small">Probiere das Plugin aus und sag, wie nützlich es ist. Die Bewertung hilft dir bei der Entscheidung, ob es für mehr Menschen freigegeben wird.</p>
+      <h3>Test and rate</h3>
+      <p className="muted small">Try the plugin and tell us how useful it is. Your rating helps admins decide whether to make it available to more people.</p>
       <div className="mk-review-form">
         <PickStars value={rating} onChange={setRating} />
-        <Textarea value={text} onChange={setText} rows={2} placeholder="Was funktioniert, was fehlt? (optional)" />
+        <Textarea value={text} onChange={setText} rows={2} placeholder="What works, and what is missing? (optional)" />
         <div className="actions">
-          <button className="btn small" disabled={!rating} onClick={async () => (await act(() => api.put(`/api/marktplatz/${pluginId}/reviews`, { rating, body: text }), 'Bewertung gespeichert')) && void l.reload()}>
-            {mine ? 'Bewertung ändern' : 'Bewerten'}
+          <button className="btn small" disabled={!rating} onClick={async () => (await act(() => api.put(`/api/marktplatz/${pluginId}/reviews`, { rating, body: text }), 'Rating saved')) && void l.reload()}>
+            {mine ? 'Update rating' : 'Rate'}
           </button>
         </div>
       </div>
       {(l.data ?? []).length > 0 && (
         <p className="muted small">
-          {(l.data ?? []).length} Bewertung{(l.data ?? []).length === 1 ? '' : 'en'}, Durchschnitt <Stars value={Math.round(((l.data ?? []).reduce((a, r) => a + r.rating, 0) / (l.data ?? []).length) * 10) / 10} />
+          {(l.data ?? []).length} Rating{(l.data ?? []).length === 1 ? '' : 'en'}, Durchschnitt <Stars value={Math.round(((l.data ?? []).reduce((a, r) => a + r.rating, 0) / (l.data ?? []).length) * 10) / 10} />
         </p>
       )}
     </div>
@@ -463,7 +463,7 @@ export function RatingCard({ pluginId }: { pluginId: string }) {
 
 function PickStars({ value, onChange }: { value: number; onChange: (n: number) => void }) {
   return (
-    <span className="wk-stars pick" role="radiogroup" aria-label="Bewertung">
+    <span className="wk-stars pick" role="radiogroup" aria-label="Rating">
       {[1, 2, 3, 4, 5].map((n) => (
         <button key={n} type="button" role="radio" aria-checked={value === n} className={n <= value ? 'on' : ''} onClick={() => onChange(n)} aria-label={`${n} Stern${n === 1 ? '' : 'e'}`}>
           ★
@@ -478,35 +478,35 @@ function ReviewsCard({ p, reviews, admin, onChange }: { p: Detail; reviews: Revi
   const [text, setText] = useState(p.my_review?.body ?? '');
   return (
     <div className="card" data-tour="mk-reviews">
-      <h3>Bewertungen</h3>
+      <h3>Reviews</h3>
       {p.can_review ? (
         <div className="mk-review-form">
           <PickStars value={rating} onChange={setRating} />
-          <Textarea value={text} onChange={setText} rows={2} placeholder="Wie nützlich ist das Plugin für dich? (optional)" />
+          <Textarea value={text} onChange={setText} rows={2} placeholder="How useful is this plugin to you? (optional)" />
           <div className="actions">
-            <button className="btn small" disabled={!rating} onClick={async () => (await act(() => api.put(`/api/marktplatz/${p.id}/reviews`, { rating, body: text }), 'Bewertung gespeichert')) && onChange()}>
-              {p.my_review ? 'Bewertung ändern' : 'Bewerten'}
+            <button className="btn small" disabled={!rating} onClick={async () => (await act(() => api.put(`/api/marktplatz/${p.id}/reviews`, { rating, body: text }), 'Rating saved')) && onChange()}>
+              {p.my_review ? 'Update rating' : 'Rate'}
             </button>
             {p.my_review && (
-              <button className="btn ghost small" onClick={async () => (await act(() => api.del(`/api/marktplatz/${p.id}/reviews`), 'Bewertung gelöscht')) && (setRating(0), setText(''), onChange())}>
-                Löschen
+              <button className="btn ghost small" onClick={async () => (await act(() => api.del(`/api/marktplatz/${p.id}/reviews`), 'Rating deleted')) && (setRating(0), setText(''), onChange())}>
+                Delete
               </button>
             )}
           </div>
         </div>
       ) : (
-        <p className="muted small">Bewerten kann, wer das Plugin installiert hat.</p>
+        <p className="muted small">Only users who installed the plugin can rate it.</p>
       )}
       {reviews.length === 0 ? (
-        <p className="muted">Noch keine Bewertungen.</p>
+        <p className="muted">No ratings yet.</p>
       ) : (
         <ul className="mk-reviews">
           {reviews.map((x) => (
             <li key={x.id}>
-              <Stars value={x.rating} /> <span className="muted small">{x.author || 'Jemand'} · {ago(x.updated_at)}</span>
+              <Stars value={x.rating} /> <span className="muted small">{x.author || "Someone"} · {ago(x.updated_at)}</span>
               {admin && !x.mine && (
-                <button className="btn ghost small" onClick={() => confirmAsk('Bewertung löschen?') && act(() => api.del(`/api/marktplatz/${p.id}/reviews?review=${x.id}`)).then((r) => r && onChange())}>
-                  Löschen
+                <button className="btn ghost small" onClick={() => confirmAsk('Delete rating?') && act(() => api.del(`/api/marktplatz/${p.id}/reviews?review=${x.id}`)).then((r) => r && onChange())}>
+                  Delete
                 </button>
               )}
               {x.body && <p>{x.body}</p>}
@@ -533,7 +533,7 @@ export interface ReviewRow {
   by: string;
   created_at: string;
 }
-const VERDICT = { pass: { label: 'Bestanden', tone: 'green' as const }, warn: { label: 'Mit Hinweisen', tone: 'yellow' as const }, fail: { label: 'Durchgefallen', tone: 'red' as const } };
+const VERDICT = { pass: { label: 'Passed', tone: 'green' as const }, warn: { label: 'Passed with notes', tone: 'yellow' as const }, fail: { label: 'Failed', tone: 'red' as const } };
 
 export function ReviewView({ r, compact }: { r: ReviewRow; compact?: boolean }) {
   const list = (cs: ReviewRow['checks']) => (
@@ -544,7 +544,7 @@ export function ReviewView({ r, compact }: { r: ReviewRow; compact?: boolean }) 
           <span>
             <strong>{c.label}</strong>
             <br />
-            <span className="muted small">{c.note}{c.source === 'auto' ? ' (automatisch geprüft)' : ''}</span>
+            <span className="muted small">{c.note}{c.source === 'auto' ? ' (automatically checked)' : ''}</span>
           </span>
         </li>
       ))}
@@ -554,12 +554,12 @@ export function ReviewView({ r, compact }: { r: ReviewRow; compact?: boolean }) 
     return (
       <div className="mk-secreview" data-tour="mk-checklist">
         <p>
-          <Badge tone={VERDICT[r.verdict].tone}>{VERDICT[r.verdict].label}</Badge> <span className="muted small">{r.model}{r.effort?.label ? ` · Denkstufe ${r.effort.label}` : ''}</span>
+          <Badge tone={VERDICT[r.verdict].tone}>{VERDICT[r.verdict].label}</Badge> <span className="muted small">{r.model}{r.effort?.label ? ` · Reasoning effort: ${r.effort.label}` : ''}</span>
         </p>
         <p className="small">{r.summary}</p>
         {r.checks.some((c) => !c.ok) && list(r.checks.filter((c) => !c.ok))}
         <details>
-          <summary className="small">Alle {r.checks.length} Punkte der Checkliste</summary>
+          <summary className="small">All {r.checks.length} checklist items</summary>
           {list(r.checks)}
         </details>
       </div>
@@ -567,7 +567,7 @@ export function ReviewView({ r, compact }: { r: ReviewRow; compact?: boolean }) 
   return (
     <div className="mk-secreview" data-tour="mk-checklist">
       <p>
-        <Badge tone={VERDICT[r.verdict].tone}>{VERDICT[r.verdict].label}</Badge> <span className="muted small">Version {r.version} · {ago(r.created_at)}{r.model ? ` · ${r.model}` : ''}{r.effort?.label ? ` · Denkstufe ${r.effort.label}` : ''}</span>
+        <Badge tone={VERDICT[r.verdict].tone}>{VERDICT[r.verdict].label}</Badge> <span className="muted small">Version {r.version} · {ago(r.created_at)}{r.model ? ` · ${r.model}` : ''}{r.effort?.label ? ` · Reasoning effort: ${r.effort.label}` : ''}</span>
       </p>
       <p>{r.summary}</p>
       <ul className="mk-checks">
@@ -577,7 +577,7 @@ export function ReviewView({ r, compact }: { r: ReviewRow; compact?: boolean }) 
             <span>
               <strong>{c.label}</strong>
               <br />
-              <span className="muted small">{c.note}{c.source === 'auto' ? ' (automatisch geprüft)' : ''}</span>
+              <span className="muted small">{c.note}{c.source === 'auto' ? ' (automatically checked)' : ''}</span>
             </span>
           </li>
         ))}
@@ -590,16 +590,16 @@ function AdminCard({ p, onChange }: { p: Detail; onChange: () => void }) {
   const l = useLoad(() => api.get<ReviewRow[]>(`/api/marktplatz/${p.id}/security-reviews`), [p.id]);
   return (
     <div className="card">
-      <h3>Für Admins</h3>
+      <h3>For admins</h3>
       {p.owner && (
         <p className="muted small">
-          Gebaut von {p.owner.user} ({p.owner.location}).
+          Built by {p.owner.user} ({p.owner.location}).
         </p>
       )}
-      {l.data?.[0] ? <ReviewView r={l.data[0]} /> : <p className="muted">Keine Sicherheitsprüfung gespeichert.</p>}
+      {l.data?.[0] ? <ReviewView r={l.data[0]} /> : <p className="muted">No security review saved.</p>}
       <div className="actions">
-        <button className="btn danger small" onClick={() => confirmAsk(`„${p.name}“ aus dem ${NAMES.marktplatz} nehmen? Bestehende Installationen laufen weiter.`) && act(() => api.post(`/api/marktplatz/${p.id}/unpublish`), 'Aus dem Marktplatz genommen').then((x) => x && (onChange(), navigate('marktplatz')))}>
-          Aus dem {NAMES.marktplatz} nehmen
+        <button className="btn danger small" onClick={() => confirmAsk(`Remove “${p.name}” from ${NAMES.marktplatz}? Existing installations will continue to work.`) && act(() => api.post(`/api/marktplatz/${p.id}/unpublish`), 'Removed from marketplace').then((x) => x && (onChange(), navigate('marktplatz')))}>
+          Remove from {NAMES.marktplatz}
         </button>
       </div>
     </div>
@@ -655,32 +655,32 @@ export function PublishModal({ plugin, onClose, onDone }: { plugin: { id: string
   const publish = async () => {
     if (!review) return;
     setBusy(true);
-    const r = await act(() => api.post(`/api/marktplatz/${plugin.id}/publish`, { review_id: review.id, approve: true, accept_warnings: worst === 'warn' ? warned : undefined }), `„${plugin.name}“ ist im ${NAMES.marktplatz}`);
+    const r = await act(() => api.post(`/api/marktplatz/${plugin.id}/publish`, { review_id: review.id, approve: true, accept_warnings: worst === 'warn' ? warned : undefined }), `“${plugin.name}” is now in ${NAMES.marktplatz}`);
     setBusy(false);
     if (r) onDone();
   };
   return (
     <Modal
-      title={`„${plugin.name}“ im ${NAMES.marktplatz} veröffentlichen`}
+      title={`Publish “${plugin.name}” in ${NAMES.marktplatz}`}
       wide
       onClose={onClose}
       footer={
         <>
           <button className="btn secondary" onClick={onClose}>
-            Abbrechen
+            Cancel
           </button>
           {review && (
             <button className="btn secondary" disabled={busy} onClick={run}>
-              Prüfung wiederholen
+              Run review again
             </button>
           )}
           {review ? (
             <button className="btn" data-tour="mk-publish-ok" disabled={busy || worst === 'fail' || !approve || (worst === 'warn' && !warned) || missingSecond} onClick={publish}>
-              <Icon name="store" size={14} /> Veröffentlichen
+              <Icon name="store" size={14} /> Publish
             </button>
           ) : (
             <button className="btn" disabled={busy} onClick={run}>
-              <Icon name="shieldOk" size={14} /> {busy ? 'Die KI prüft …' : 'Sicherheitsprüfung starten'}
+              <Icon name="shieldOk" size={14} /> {busy ? 'AI is reviewing…' : 'Start security review'}
             </button>
           )}
         </>
@@ -689,51 +689,51 @@ export function PublishModal({ plugin, onClose, onDone }: { plugin: { id: string
       {!review ? (
         <>
           <p>
-            Bevor ein Plugin für alle sichtbar wird, prüft eine KI es anhand einer Checkliste (Datenabfluss, verbotene Zugriffe, zu viele Berechtigungen, Robustheit). Dazu kommen automatische Prüfungen des Programms – die können das Urteil nur verschlechtern. Danach entscheidest du.
+            Before a plugin is visible to everyone, AI reviews it against a checklist (data exfiltration, prohibited access, excessive permissions, and reliability). Automated code checks can also lower the verdict. You make the final decision.
           </p>
-          <p className="muted small">Geprüft wird Version {plugin.version}. Die Prüfung kostet etwas KI-Budget und läuft nur mit einem Spitzenmodell.</p>
+          <p className="muted small">Reviewing version {plugin.version} uses some AI budget and runs only with a top-tier model.</p>
           <p className="muted small">
-            Zweitmeinung eines anderen Spitzenmodells <ProMark />: {st?.pro === false ? 'dafür fehlt die Pro-Lizenz.' : st?.available ? `bereit (${st.model}) – du holst sie nach der ersten Prüfung ein.` : st?.reason || 'wird nach der ersten Prüfung angeboten.'}
+            Second opinion from another top-tier model <ProMark />: {st?.pro === false ? 'a Pro license is required.' : st?.available ? `available (${st.model}) – request it after the first review.` : st?.reason || 'available after the first review.'}
           </p>
         </>
       ) : (
         <>
           <div className={so ? 'wk-review-cmp' : ''}>
             <div>
-              {so && <h4>Sicherheitsprüfung</h4>}
+              {so && <h4>Security review</h4>}
               <ReviewView r={review} compact={!!so} />
             </div>
             {so && (
               <div>
                 <h4>
-                  Zweitmeinung <ProMark />
+                  Second opinion <ProMark />
                 </h4>
                 <ReviewView r={so} compact />
               </div>
             )}
           </div>
-          {check?.comparison && <p className={check.comparison.agree ? 'muted small' : 'small'}>{check.comparison.agree ? 'Beide Prüfungen kommen zum selben Ergebnis.' : `Die Prüfungen sehen etwas unterschiedlich: ${check.comparison.differing.length ? `abweichend bei ${check.comparison.differing.join(', ')}.` : 'unterschiedliches Urteil.'}`}</p>}
+          {check?.comparison && <p className={check.comparison.agree ? 'muted small' : 'small'}>{check.comparison.agree ? 'Both reviews reached the same verdict.' : `The reviews differ${check.comparison.differing.length ? ` on ${check.comparison.differing.join(', ')}.` : ' in their verdicts.'}`}</p>}
           {st && !so && (
             <div className="card wk-gate ok" data-tour="mk-second-opinion">
               <strong>
-                Zweitmeinung <ProMark /> {st.required && st.available ? '– vor dem Veröffentlichen nötig' : ''}
+                Second opinion <ProMark /> {st.required && st.available ? '– required before publishing' : ''}
               </strong>
-              <span className="small">{st.available ? `Dieselbe Checkliste, unabhängig beantwortet von ${st.model} – einem anderen Modell als dem, das das Plugin geschrieben und zuerst geprüft hat.` : st.reason}</span>
+              <span className="small">{st.available ? `The same checklist, independently completed by ${st.model} – a different model from the one that wrote and first reviewed the plugin.` : st.reason}</span>
               {st.available && (
                 <div className="actions">
                   <button className="btn secondary small" disabled={busy} onClick={second}>
-                    {busy ? 'Das zweite Modell prüft …' : 'Zweitmeinung einholen'}
+                    {busy ? 'The second model is reviewing…' : 'Request second opinion'}
                   </button>
                 </div>
               )}
             </div>
           )}
           {worst === 'fail' ? (
-            <div className="card notice-card">Durchgefallen – so wird nichts veröffentlicht. Lass das Plugin ändern und prüfe erneut.</div>
+            <div className="card notice-card">Review failed. The plugin cannot be published. Update it and run the review again.</div>
           ) : (
             <>
-              {worst === 'warn' && <Check checked={warned} onChange={setWarned} label="Ich habe die Hinweise gelesen und nehme sie in Kauf." />}
-              <Check checked={approve} onChange={setApprove} label={`Ich gebe das Plugin für den ${NAMES.marktplatz} frei. Es ist danach für alle Sub-Accounts sichtbar und installierbar.`} />
+              {worst === 'warn' && <Check checked={warned} onChange={setWarned} label="I have read the notes and accept them." />}
+              <Check checked={approve} onChange={setApprove} label={`I approve this plugin for ${NAMES.marktplatz}. It will be visible and installable for all sub-accounts.`} />
             </>
           )}
         </>

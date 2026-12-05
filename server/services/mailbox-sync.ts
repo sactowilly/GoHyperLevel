@@ -65,7 +65,7 @@ const FRESH_MS = 48 * 3600_000;
 
 export function apiFor(app: App, mb: Pick<MailboxRow, 'provider' | 'connection_id' | 'shared_address'>): MailApi {
   const oauth = app.services.oauth;
-  if (!oauth) throw new HttpError(503, 'OAuth-Modul fehlt');
+  if (!oauth) throw new HttpError(503, "OAuth module is missing");
   const fetcher: typeof fetch = oauth.fetcher();
   const token = (force?: boolean) => oauth.token(mb.connection_id, force) as Promise<string>;
   return mb.provider === 'google' ? gmailApi(fetcher, token) : graphApi(fetcher, token, mb.shared_address);
@@ -448,7 +448,7 @@ export async function flushOutbox(app: App, mailboxId?: string): Promise<{ done:
         out.done++;
       } catch (e) {
         if (e instanceof OAuthError) {
-          db.run('UPDATE mailboxes SET status = ?, last_error = ?, updated_at = ? WHERE id = ?', 'error', e.needsReconnect ? 'Zugriff abgelaufen oder entzogen – bitte neu verbinden' : e.message.slice(0, 300), now(), mid);
+          db.run('UPDATE mailboxes SET status = ?, last_error = ?, updated_at = ? WHERE id = ?', 'error', e.needsReconnect ? "Access expired or revoked; please reconnect" : e.message.slice(0, 300), now(), mid);
           break;
         }
         const err = e as MailError;
@@ -517,7 +517,7 @@ const failDelay = (fails: number) => Math.min(POLL_MS * 2 ** Math.max(0, fails -
 export async function syncMailbox(app: App, mailboxId: string, opts: SyncOptions = {}): Promise<SyncResult> {
   const { db } = app;
   const first = getMailbox(app, mailboxId);
-  if (!first) throw notFound('Postfach nicht gefunden');
+  if (!first) throw notFound("Inbox not found");
   const counts = zero();
   if (running.has(mailboxId)) return { ...counts, more: false, busy: true };
   if (!canRead(first.access)) {
@@ -599,11 +599,11 @@ export async function syncMailbox(app: App, mailboxId: string, opts: SyncOptions
   } catch (e) {
     const cur = getMailbox(app, mailboxId);
     const fails = Number(cur?.state?.fails ?? 0) + 1;
-    let msg = (e as Error).message || 'Fehler';
+    let msg = (e as Error).message || "Error";
     let nextMs = failDelay(fails);
     if (e instanceof OAuthError) {
       if (e.needsReconnect) {
-        msg = 'Zugriff abgelaufen oder entzogen – bitte neu verbinden';
+        msg = "Access expired or revoked; please reconnect";
         nextMs = 24 * 3600_000;
       }
     } else if (e instanceof MailError && (e.status === 403 || e.status === 401)) nextMs = Math.max(nextMs, 30 * 60_000);

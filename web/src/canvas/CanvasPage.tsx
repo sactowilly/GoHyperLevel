@@ -21,7 +21,7 @@ interface BoardRow extends BoardMeta {
   watching: number;
 }
 
-const ACCESS_LABEL = { owner: 'Besitzer:in', edit: 'Bearbeiten', view: 'Ansehen' } as const;
+const ACCESS_LABEL = { owner: "Owner", edit: "Edit", view: 'View' } as const;
 
 function NewBoard({ onClose }: { onClose: () => void }) {
   const [name, setName] = useState('');
@@ -32,7 +32,7 @@ function NewBoard({ onClose }: { onClose: () => void }) {
   const create = async () => {
     setBusy(true);
     const t = TEMPLATES.find((x) => x.key === template);
-    const r = await act(() => api.post('/api/canvas', { name: name.trim() || t?.name || 'Neues Board', template: template || undefined, team_access: team }));
+    const r = await act(() => api.post('/api/canvas', { name: name.trim() || t?.name || "New board", template: template || undefined, team_access: team }));
     setBusy(false);
     if (r) {
       onClose();
@@ -41,41 +41,41 @@ function NewBoard({ onClose }: { onClose: () => void }) {
   };
   return (
     <Modal
-      title="Neues Board"
+      title="New board"
       onClose={onClose}
       wide
       footer={
         <>
           <button className="btn secondary" onClick={onClose}>
-            Abbrechen
+            Cancel
           </button>
           <button className="btn" onClick={create} disabled={busy} data-tour="canvas-new-create">
-            Board anlegen
+            Create board
           </button>
         </>
       }
     >
       <div className="grid2">
         <Field label="Name">
-          <Input value={name} onChange={setName} placeholder="z. B. Kampagne Herbst" autoFocus maxLength={200} data-tour="canvas-new-name" />
+          <Input value={name} onChange={setName} placeholder="e.g. Fall campaign" autoFocus maxLength={200} data-tour="canvas-new-name" />
         </Field>
-        <Field label="Wer im Projekt darf es sehen?">
+        <Field label="Who on the project can access it?">
           <Select
             value={team}
             onChange={(v) => setTeam(v as typeof team)}
             options={[
-              ['edit', 'Alle dürfen bearbeiten'],
-              ['view', 'Alle dürfen ansehen'],
-              ['none', 'Nur ich (privat)'],
+              ['edit', 'Everyone can edit'],
+              ['view', 'Everyone can view'],
+              ['none', 'Only me (private)'],
             ]}
           />
         </Field>
       </div>
       <div className="cv-tpl-grid small">
         <button className={`cv-tpl${template === '' ? ' on' : ''}`} onClick={() => setTemplate('')}>
-          <div className="cv-preview empty">Leer</div>
-          <b>Leeres Board</b>
-          <span className="muted small">Unendliche Fläche zum Zeichnen.</span>
+          <div className="cv-preview empty">Blank</div>
+          <b>Blank board</b>
+          <span className="muted small">An infinite space for drawing.</span>
         </button>
         {TEMPLATES.map((t) => (
           <button key={t.key} className={`cv-tpl${template === t.key ? ' on' : ''}`} onClick={() => setTemplate(t.key)}>
@@ -112,10 +112,10 @@ function BoardList() {
 
   return (
     <>
-      <PageHead title="Canvas" sub="Unendliche Boards zum Zeichnen, Planen und Gestalten – mit Live-Daten aus dem CRM.">
-        <input className="cv-search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Boards suchen" aria-label="Boards suchen" />
+      <PageHead title="Canvas" sub="Infinite boards for drawing, planning, and designing with live CRM data.">
+        <input className="cv-search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search boards" aria-label="Search boards" />
         <button className="btn" onClick={() => setCreating(true)} data-tour="canvas-new">
-          <Icon name="canvas" /> Neues Board
+          <Icon name="canvas" /> New board
         </button>
       </PageHead>
       <div className="cv-ai-new card" data-tour="canvas-ai-new">
@@ -124,17 +124,17 @@ function BoardList() {
           value={prompt}
           onChange={(e) => setPrompt(e.target.value)}
           onKeyDown={(e) => e.key === 'Enter' && !busy && void drawNew()}
-          placeholder="Neues Board mit KI: „Kundenreise für unseren Onlinekurs“, „Wireframe einer Landingpage“ …"
+          placeholder="New board with AI: “customer journey for our online course,” “webinar landing page wireframe”…"
           disabled={busy}
-          aria-label="Board von der KI zeichnen lassen"
+          aria-label="Create a board with AI"
         />
         <button className="btn" onClick={drawNew} disabled={busy || !prompt.trim()}>
-          {busy ? 'KI zeichnet …' : 'Zeichnen lassen'}
+          {busy ? 'AI is drawing…' : 'Draw with AI'}
         </button>
       </div>
       {!!list.data?.mentions && (
         <p className="cv-mention-note" data-tour="canvas-mentions">
-          <Icon name="chat" /> Du wurdest in {list.data.mentions} offenen Kommentar{list.data.mentions === 1 ? '' : 'en'} erwähnt.
+          <Icon name="chat" /> You were mentioned in {list.data.mentions} open comment{list.data.mentions === 1 ? '' : 's'}.
         </p>
       )}
       {list.loading && !list.data ? (
@@ -146,11 +146,11 @@ function BoardList() {
           tour="canvas-empty-list"
           action={
             <button className="btn" onClick={() => setCreating(true)}>
-              Erstes Board anlegen
+              Create your first board
             </button>
           }
         >
-          {q ? 'Kein Board gefunden.' : 'Noch keine Boards. Starte leer, mit einer Vorlage oder lass die KI etwas zeichnen.'}
+          {q ? 'No boards found.' : 'No boards yet. Start with a blank board, use a template, or ask AI to draw one.'}
         </Empty>
       ) : (
         <div className="cv-board-grid" data-tour="canvas-boards">
@@ -162,9 +162,9 @@ function BoardList() {
                 onClick={(e) => {
                   if (!e.metaKey && !e.ctrlKey) e.preventDefault();
                 }}
-                aria-label={`${b.name} öffnen`}
+                aria-label={`Open ${b.name}`}
               >
-                {b.element_count ? <img src={withLocation(`/api/canvas/${b.id}/svg?thumb=1`)} alt="" loading="lazy" /> : <span className="muted">Leer</span>}
+                {b.element_count ? <img src={withLocation(`/api/canvas/${b.id}/svg?thumb=1`)} alt="" loading="lazy" /> : <span className="muted">Blank</span>}
               </a>
               <div className="cv-board-meta">
                 <b title={b.name}>{b.name}</b>
@@ -174,17 +174,17 @@ function BoardList() {
                 </span>
                 <span className="cv-board-tags">
                   <Badge tone={b.access === 'owner' ? 'blue' : b.access === 'edit' ? 'green' : 'gray'}>{ACCESS_LABEL[b.access]}</Badge>
-                  {b.team_access === 'none' && <Badge tone="purple">Privat</Badge>}
+                  {b.team_access === 'none' && <Badge tone="purple">Private</Badge>}
                   {b.watching > 0 && <Badge tone="green">{b.watching} live</Badge>}
                 </span>
               </div>
               <div className="cv-board-actions" onClick={(e) => e.stopPropagation()}>
                 <button
                   className="icon-btn"
-                  title="Duplizieren"
-                  aria-label={`${b.name} duplizieren`}
+                  title="Duplicate"
+                  aria-label={`Duplicate ${b.name}`}
                   onClick={async () => {
-                    const r = await act(() => api.post(`/api/canvas/${b.id}/duplicate`, {}), 'Board dupliziert');
+                    const r = await act(() => api.post(`/api/canvas/${b.id}/duplicate`, {}), 'Board duplicated');
                     if (r) await list.reload();
                   }}
                 >
@@ -193,11 +193,11 @@ function BoardList() {
                 {b.access === 'owner' && (
                   <button
                     className="icon-btn"
-                    title="Löschen"
-                    aria-label={`${b.name} löschen`}
+                    title="Delete"
+                    aria-label={`Delete ${b.name}`}
                     onClick={async () => {
-                      if (!confirmAsk(`Board „${b.name}“ endgültig löschen? Alle Elemente, Kommentare und Versionen gehen verloren.`)) return;
-                      const r = await act(() => api.del(`/api/canvas/${b.id}`), 'Board gelöscht');
+                      if (!confirmAsk(`Permanently delete board “${b.name}”? All elements, comments, and versions will be lost.`)) return;
+                      const r = await act(() => api.del(`/api/canvas/${b.id}`), 'Board deleted');
                       if (r) await list.reload();
                     }}
                   >
@@ -251,7 +251,7 @@ function BoardView({ id }: { id: string }) {
       <Empty
         action={
           <button className="btn" onClick={() => navigate('canvas')}>
-            Alle Boards
+            All boards
           </button>
         }
       >

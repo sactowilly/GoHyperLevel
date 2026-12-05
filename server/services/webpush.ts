@@ -29,7 +29,7 @@ export function generateVapidKeys(): VapidKeys {
 
 function vapidKeyObject(keys: VapidKeys) {
   const pub = fromB64u(keys.publicKey);
-  if (pub.length !== 65 || pub[0] !== 4) throw new Error('VAPID-Schlüssel ungültig');
+  if (pub.length !== 65 || pub[0] !== 4) throw new Error("Invalid VAPID key");
   return createPrivateKey({ key: { kty: 'EC', crv: 'P-256', d: keys.privateKey, x: b64u(pub.subarray(1, 33)), y: b64u(pub.subarray(33)) }, format: 'jwk' });
 }
 
@@ -55,10 +55,10 @@ const RECORD_SIZE = 4096;
 export function encryptPayload(payload: string | Buffer, p256dh: string, auth: string, opts: { asPrivate?: Buffer; salt?: Buffer } = {}): Buffer {
   const uaPublic = fromB64u(p256dh);
   const authSecret = fromB64u(auth);
-  if (uaPublic.length !== 65 || uaPublic[0] !== 4) throw new Error('Ungültiger Geräteschlüssel (p256dh)');
-  if (authSecret.length < 16) throw new Error('Ungültiges Geräte-Geheimnis (auth)');
+  if (uaPublic.length !== 65 || uaPublic[0] !== 4) throw new Error("Invalid device key (p256dh)");
+  if (authSecret.length < 16) throw new Error("Invalid device secret (auth)");
   const plain = Buffer.concat([Buffer.from(payload), Buffer.from([2])]);
-  if (plain.length + 16 > RECORD_SIZE) throw new Error('Nachricht zu lang für Web Push');
+  if (plain.length + 16 > RECORD_SIZE) throw new Error("Message too long for web push");
 
   const ecdh = createECDH('prime256v1');
   if (opts.asPrivate) ecdh.setPrivateKey(opts.asPrivate);
@@ -115,7 +115,7 @@ export interface PushResult {
 }
 
 export async function sendWebPush(sub: PushSubscriptionKeys, payload: string, keys: VapidKeys, subject: string, opts: { ttl?: number; urgency?: 'very-low' | 'low' | 'normal' | 'high'; topic?: string } = {}): Promise<PushResult> {
-  if (!isPushEndpoint(sub.endpoint)) return { status: 0, gone: true, error: 'Unbekannter Push-Dienst' };
+  if (!isPushEndpoint(sub.endpoint)) return { status: 0, gone: true, error: "Unknown push service" };
   const body = encryptPayload(payload, sub.p256dh, sub.auth);
   const headers: Record<string, string> = {
     authorization: vapidAuthorization(sub.endpoint, subject, keys),

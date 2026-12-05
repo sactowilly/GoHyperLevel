@@ -4,13 +4,13 @@
   "private": true,
   "description": "The open-source, self-hosted alternative to GoHighLevel and HubSpot: CRM, inbox, funnels, automations, AI, Android app and 340+ MCP tools.",
   "license": "AGPL-3.0-only",
-  "homepage": "https://github.com/BAISESYSTEMS/GoHyperLevel#readme",
+  "homepage": "https://github.com/sactowilly/GoHyperLevel#readme",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/BAISESYSTEMS/GoHyperLevel.git"
+    "url": "git+https://github.com/sactowilly/GoHyperLevel.git"
   },
   "bugs": {
-    "url": "https://github.com/BAISESYSTEMS/GoHyperLevel/issues"
+    "url": "https://github.com/sactowilly/GoHyperLevel/issues"
   },
   "keywords": [
     "crm",
@@ -44,6 +44,9 @@
     "oss:check": "node scripts/oss-check.mjs",
     "docs:check": "node scripts/check-docs.mjs",
     "i18n:check": "node scripts/i18n-check.mjs",
+    "i18n:app-wide": "node scripts/i18n-check.mjs --app-wide",
+    "english:audit": "node scripts/english-audit.mjs",
+    "english:check": "node scripts/english-audit.mjs --fail-on-display",
     "docs:gen": "node --no-warnings --import tsx scripts/gen-docs.ts",
     "oss:export": "bash scripts/oss-export.sh",
     "screenshots": "node scripts/screenshots.mjs",

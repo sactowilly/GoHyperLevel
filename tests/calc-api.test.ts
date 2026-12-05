@@ -123,7 +123,7 @@ describe('run', () => {
     expect(r.matrix.unit).toBe('%');
     expect(r.matrix.values).toHaveLength(r.matrix.customers.length);
     expect(r.matrix.values[0]).toHaveLength(r.matrix.columns.length);
-    expect(r.assumptions.plans[0].name).toBe('Auftrag');
+    expect(r.assumptions.plans[0].name).toBe("Job");
     expect(r.assumptions.vat).toBe('19 % USt');
     expect(r.focus.top_levers.length).toBeGreaterThan(0);
     expect(r.focus.waterfall_per_month[0]).toMatchObject({ kind: 'total' });
@@ -337,7 +337,7 @@ describe('scenarios', () => {
     for (let i = n; i < MAX_SCENARIOS; i++) t.app.db.insert('calc_scenarios', { ...row, id: `fill${i}`, name: `Füller ${i}` });
     const over = await t.api.post('/api/calc/scenarios', { name: 'Eins zu viel' });
     expect(over.status).toBe(400);
-    expect(over.data.error).toMatch(/Höchstens 200/);
+    expect(over.data.error).toMatch(/At most 200/i);
     // the other sub-account has its own allowance
     t.api.setLocation(other);
     expect((await t.api.post('/api/calc/scenarios', { name: 'Zweite Firma' })).status).toBe(200);
@@ -491,7 +491,7 @@ describe('MCP tools and the HyperLevel Agent', () => {
   it('a location key cannot reach another sub-account, its scenarios or save there', async () => {
     const foreign = await mcp('ghl_calc_scenarios_list', { location_id: other }, keyA);
     expect(foreign.isError).toBe(true);
-    expect(foreign.text).toMatch(/nur für einen Sub-Account/);
+    expect(foreign.text).toMatch(/only applies to one sub-account/i);
     const run = await mcp('ghl_calc_run', { location_id: other, preset: 'handwerk' }, keyA);
     expect(run.isError).toBe(true);
     const mineElsewhere = await mcp('ghl_calc_scenario_run', { location_id: loc, scenario_id: scenario }, keyB);

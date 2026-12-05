@@ -30,9 +30,9 @@ beforeEach(() => model.reset());
 describe('custom agents', () => {
   it('creates from the template gallery, edits, clones, exports and imports', async () => {
     const templates = (await t.api.get('/api/agents/templates')).data;
-    expect(templates.map((x: any) => x.name)).toEqual(['Vertriebs-Assistent', 'Support-Agent', 'Social-Media-Manager', 'Projekt-Manager', 'Rechnungs-Assistent', 'Onboarding-Coach', 'Daten-Aufräumer', 'Lead-Recherche']);
+    expect(templates.map((x: any) => x.name)).toEqual(['Sales Assistant', 'Support Agent', 'Social Media Manager', 'Project Manager', 'Invoice Assistant', 'Onboarding Coach', 'Data Cleanup Assistant', 'Lead Researcher']);
     const a = (await t.api.post('/api/agents', { template: 'sales' })).data;
-    expect(a).toMatchObject({ name: 'Vertriebs-Assistent', emoji: '💼', mode: 'ask', visibility: 'private', template: 'sales', can_edit: true });
+    expect(a).toMatchObject({ name: 'Sales Assistant', emoji: '💼', mode: 'ask', visibility: 'private', template: 'sales', can_edit: true });
     expect(a.tools).toContain('ghl_list_opportunities');
     expect(a.starters.length).toBeGreaterThan(2);
     const p = (await t.api.patch(`/api/agents/${a.id}`, { name: 'Vertrieb Nord', instructions: 'Nur Norddeutschland.', starters: ['Was ist heute dran?'] })).data;
@@ -61,7 +61,7 @@ describe('custom agents', () => {
     expect((await t.api.post('/api/agents', { name: 'X', confirm_sensitive: false })).status).toBe(403);
     expect((await t.api.post('/api/agents', { name: 'X', visibility: 'team' })).status).toBe(403);
     // a member's private agent runs as the member, chatting with a private agent of someone else fails
-    expect((await t.api.post('/api/agent/chat', { agent_id: mine.id, message: 'Hi' })).data).toContain('Agent nicht gefunden');
+    expect((await t.api.post('/api/agent/chat', { agent_id: mine.id, message: 'Hi' })).data).toContain("Agent not found");
     await login('chef@example.com');
   });
 });

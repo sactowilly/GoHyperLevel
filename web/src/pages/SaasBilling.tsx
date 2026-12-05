@@ -67,7 +67,7 @@ export function SaasBanner({ account, onChange }: { account?: SaasAccount | null
           Kündigung zurücknehmen
         </button>
       )}
-      {b.action !== 'portal' && b.tone !== 'info' && <Link to="settings/subscription">Abo & Rechnung</Link>}
+      {b.action !== 'portal' && b.tone !== 'info' && <Link to="settings/subscription">Subscription &amp; billing</Link>}
     </div>
   );
 }
@@ -87,10 +87,10 @@ export function PlanLocked() {
 }
 
 const METERS: [key: string, label: string, monthly: boolean][] = [
-  ['contacts', 'Kontakte', false],
+  ['contacts', "Contacts", false],
   ['users', 'Nutzer', false],
-  ['funnels', 'Funnels & Websites', false],
-  ['courses', 'Kurse', false],
+  ['funnels', "Funnels & websites", false],
+  ['courses', "Courses", false],
   ['emails', 'E-Mails diesen Monat', true],
   ['sms', 'SMS diesen Monat', true],
   ['ai', 'KI-Aufrufe diesen Monat', true],

@@ -28,22 +28,22 @@ export interface Progress {
 export const emptyProgress = (): Progress => ({ step: '', done_steps: [], cursor: null, processed: 0, total: null, stats: {}, notes: [], steps: [] });
 
 export const STAT_LABELS: Record<string, string> = {
-  custom_fields: 'Eigene Felder',
+  custom_fields: "Custom fields",
   tags: 'Tags',
-  contacts: 'Kontakte',
+  contacts: "Contacts",
   memberships: 'Listen-/Segment-Zuordnungen',
-  smart_lists: 'Smart Lists',
-  companies: 'Firmen',
+  smart_lists: "Smart lists",
+  companies: "Companies",
   pipelines: 'Pipelines',
   deals: 'Deals',
   deals_without_contact: 'Deals ohne Kontakt',
-  notes: 'Notizen',
-  tasks: 'Aufgaben',
+  notes: "Notes",
+  tasks: "Tasks",
   activities: 'Verlauf',
   templates: 'E-Mail-Vorlagen',
-  products: 'Produkte',
-  courses: 'Kurse',
-  lessons: 'Lektionen',
+  products: "Products",
+  courses: "Courses",
+  lessons: "Lessons",
   enrollments: 'Zugänge',
   forms: 'Formulare (Entwürfe)',
   workflows: 'Automationen (Entwürfe)',
@@ -56,17 +56,17 @@ export const STAT_LABELS: Record<string, string> = {
   conversations: 'Gespräche (Postfach)',
   messages: 'Nachrichten im Postfach',
   conversation_notes: 'Notizen aus Gesprächen',
-  projects: 'Projekte',
+  projects: "Projects",
   project_fields: 'Eigene Projektfelder',
   project_tasks: 'Aufgaben in Projekten',
   project_comments: 'Kommentare zu Aufgaben',
-  docs: 'Wiki-Seiten',
-  object_types: 'Eigene Objekte',
+  docs: "Wiki pages",
+  object_types: "Custom objects",
   object_records: 'Datensätze in eigenen Objekten',
   object_links: 'Verknüpfungen zwischen Datensätzen',
   submissions: 'Formular-Antworten',
   calendars: 'Kalender (inaktiv)',
-  appointments: 'Termine',
+  appointments: "Appointments",
 };
 
 /** Where a record that fails is counted (the others use the kind plus "s"). */
@@ -158,7 +158,7 @@ export async function runJob(app: App, job: JobRow, input: JobInput, hooks: { ca
     try {
       let read = 0;
       for await (const batch of step.run(ctx)) {
-        if (hooks.cancelled()) throw new Cancelled('Pausiert');
+        if (hooks.cancelled()) throw new Cancelled("Paused");
         applyBatch(app, writer, batch, p, warn, step.id);
         read += batch.records.length;
         p.processed += batch.records.length;

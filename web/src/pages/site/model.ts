@@ -212,12 +212,12 @@ export function countNodes(tree: Block[]): number {
 
 /** `label` in German – a message id of the sites catalog, shown through t(). */
 export const SECTION_PRESETS: { key: string; label: string; spans: number[] }[] = [
-  { key: '1', label: '1 Spalte', spans: [12] },
-  { key: '2', label: '2 Spalten', spans: [6, 6] },
+  { key: '1', label: "1 column", spans: [12] },
+  { key: '2', label: "2 columns", spans: [6, 6] },
   { key: '1-2', label: '⅓ + ⅔', spans: [4, 8] },
   { key: '2-1', label: '⅔ + ⅓', spans: [8, 4] },
-  { key: '3', label: '3 Spalten', spans: [4, 4, 4] },
-  { key: '4', label: '4 Spalten', spans: [3, 3, 3, 3] },
+  { key: '3', label: "3 columns", spans: [4, 4, 4] },
+  { key: '4', label: "4 columns", spans: [3, 3, 3, 3] },
 ];
 
 /** Short text for a node in the tree. */

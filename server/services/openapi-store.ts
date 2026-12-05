@@ -2,8 +2,8 @@ import type { RouteDoc } from './openapi.js';
 
 /** OpenAPI entries of the online store, gift cards and payment providers (docs/store.md, docs/payment-providers.md) – spread into ROUTE_DOCS. */
 
-const S = 'Online-Shop';
-const G = 'Gutscheine';
+const S = "Online store";
+const G = "Gift cards";
 const P = 'Zahlungsanbieter';
 const str = (description?: string, extra: Record<string, unknown> = {}) => ({ type: 'string', ...(description ? { description } : {}), ...extra });
 const int = (description?: string) => ({ type: 'integer', ...(description ? { description } : {}) });
@@ -30,16 +30,16 @@ export const STORE_DOCS: RouteDoc[] = [
     summary: 'Shop-Felder eines Produkts',
     body: obj({ published: bool(), slug: str(), kind: str(undefined, { enum: ['physical', 'digital', 'gift_card'] }), images: arr(str()), weight_g: int(), collection_ids: arr(str()), variant_prices: obj({}), position: int(), allow_backorder: bool() }),
   },
-  { method: 'get', path: '/api/store/collections', tag: S, summary: 'Kollektionen' },
+  { method: 'get', path: '/api/store/collections', tag: S, summary: "Collections" },
   { method: 'post', path: '/api/store/collections', tag: S, summary: 'Kollektion anlegen', body: obj({ name: str(), slug: str(), description: str(), position: int() }, ['name']) },
   { method: 'patch', path: '/api/store/collections/{id}', tag: S, summary: 'Kollektion ändern', body: obj({ name: str(), slug: str(), description: str(), position: int() }) },
   { method: 'delete', path: '/api/store/collections/{id}', tag: S, summary: 'Kollektion löschen (Produkte bleiben)' },
-  { method: 'get', path: '/api/store/orders', tag: S, summary: 'Bestellungen', query: [q('status', 'pending | paid | cancelled | refunded'), q('fulfilment', 'open | unfulfilled | processing | shipped | delivered | cancelled'), q('q', 'Nummer, E-Mail, Name, Sendungsnummer'), q('limit', 'höchstens 500')] },
+  { method: 'get', path: '/api/store/orders', tag: S, summary: "Orders", query: [q('status', 'pending | paid | cancelled | refunded'), q('fulfilment', 'open | unfulfilled | processing | shipped | delivered | cancelled'), q('q', 'Nummer, E-Mail, Name, Sendungsnummer'), q('limit', 'höchstens 500')] },
   { method: 'get', path: '/api/store/orders/{id}', tag: S, summary: 'Bestellung mit Zahlung, Rechnung und verkauften Gutscheinen' },
   { method: 'patch', path: '/api/store/orders/{id}', tag: S, summary: 'Versandstatus, Versanddienstleister, Sendungsnummer (versendet → E-Mail an den Käufer, Auslöser store.order_shipped)', body: obj({ fulfilment: str(undefined, { enum: ['processing', 'shipped', 'delivered', 'cancelled'] }), carrier: str(), tracking_number: str(), tracking_url: str(), note: str(), notify: bool() }) },
   { method: 'post', path: '/api/store/orders/{id}/refund', tag: S, summary: 'Erstatten über den Zahlungsanbieter (ohne Betrag: alles, Gutschein-Anteil zurück auf den Gutschein)', body: obj({ amount_cents: int() }) },
   { method: 'post', path: '/api/store/orders/{id}/resend', tag: S, summary: 'Bestellbestätigung mit Rechnung erneut senden' },
-  { method: 'get', path: '/api/gift-cards', tag: G, summary: 'Gutscheine', query: [q('q', 'Code, Name, E-Mail'), q('status', 'active | used | disabled')] },
+  { method: 'get', path: '/api/gift-cards', tag: G, summary: "Gift cards", query: [q('q', 'Code, Name, E-Mail'), q('status', 'active | used | disabled')] },
   { method: 'post', path: '/api/gift-cards', tag: G, summary: 'Gutschein ausstellen (optional per E-Mail)', body: obj({ amount_cents: int(), currency: str(), expires_at: str(), contact_id: str(), recipient_name: str(), recipient_email: str(), message: str(), note: str(), code: str('leer = zufällig'), send: bool() }, ['amount_cents']) },
   { method: 'get', path: '/api/gift-cards/{id}', tag: G, summary: 'Gutschein mit Journal und Reservierungen' },
   { method: 'patch', path: '/api/gift-cards/{id}', tag: G, summary: 'Sperren/entsperren, Ablaufdatum, Empfänger, Notiz', body: obj({ status: str(undefined, { enum: ['active', 'disabled'] }), expires_at: str(), recipient_name: str(), recipient_email: str(), note: str() }) },

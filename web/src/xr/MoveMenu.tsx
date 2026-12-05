@@ -60,7 +60,7 @@ export function MoveMenu({ what, targets, current, onMove, title = 'Verschieben 
                   >
                     <span className="sp-move-name">{t.label}</span>
                     {t.hint && <span className="muted small">{t.hint}</span>}
-                    {t.id === current && <span className="small">aktuell</span>}
+                    {t.id === current && <span className="small">current</span>}
                   </button>
                 ))}
               </div>

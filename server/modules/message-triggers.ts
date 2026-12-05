@@ -34,13 +34,13 @@ export function senderOf(m: { user_id?: string | null; source?: string | null })
 const SENDERS: [string, string][] = [
   ['', 'Alle außer Workflows'],
   ['user', 'Teammitglied'],
-  ['workflow', 'Workflow'],
-  ['campaign', 'Kampagne'],
-  ['ai', 'KI'],
+  ['workflow', "workflow"],
+  ['campaign', "Campaign"],
+  ['ai', "AI"],
   ['system', 'System (Termine, Rechnungen …)'],
   ['any', 'Alle, auch Workflows'],
 ];
-const CHANNEL = { key: 'channel', label: 'Kanal', type: 'select' as const, options: [['', 'Jeder'], ['email', 'E-Mail'], ['sms', 'SMS'], ['chat', 'Website-Chat'], ['whatsapp', 'WhatsApp'], ['messenger', 'Messenger'], ['instagram', 'Instagram'], ['telegram', 'Telegram']] as [string, string][] };
+const CHANNEL = { key: 'channel', label: "Channel", type: 'select' as const, options: [['', 'Jeder'], ['email', 'E-Mail'], ['sms', 'SMS'], ['chat', "Website chat"], ['whatsapp', 'WhatsApp'], ['messenger', 'Messenger'], ['instagram', 'Instagram'], ['telegram', 'Telegram']] as [string, string][] };
 const sample = { message: { id: 'm1', channel: 'email', subject: 'Ihr Angebot', body: 'Hallo Erika, anbei das Angebot …', status: 'sent', source: 'manuell', user_id: 'u1' }, sender: 'user', userId: 'u1', userName: 'Anna' };
 
 export const MESSAGE_TRIGGERS: TriggerMeta[] = [
@@ -50,7 +50,7 @@ export const MESSAGE_TRIGGERS: TriggerMeta[] = [
     category: 'messages',
     summary: 'Eine E-Mail, SMS, Chat- oder WhatsApp-Nachricht an den Kontakt ist rausgegangen – von Hand, per Kampagne, KI oder System.',
     doc: '{{event.message.body}}, {{event.message.subject}}, {{event.message.channel}}, {{event.sender}} (user, workflow, campaign, ai, system) und {{event.userName}} stehen zur Verfügung. Nachrichten von Workflows zählen nur mit „Absender: Workflow“ oder „Alle, auch Workflows“ – so stoßen sich Abläufe nicht gegenseitig an. Anrufe haben ihren eigenen Auslöser.',
-    fields: [CHANNEL, { key: 'sender', label: 'Absender', type: 'select', options: SENDERS }],
+    fields: [CHANNEL, { key: 'sender', label: "Sender", type: 'select', options: SENDERS }],
     sample,
     keywords: 'ausgehend gesendet outbound sent nachricht email sms verschickt',
   },

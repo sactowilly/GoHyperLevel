@@ -219,7 +219,7 @@ export class Writer {
       case 'activity':
         return this.activity(rec);
       default:
-        if (!this.extra.apply(rec)) throw new Error(`Unbekannte Art von Datensatz: ${(rec as { kind: string }).kind}`);
+        if (!this.extra.apply(rec)) throw new Error(`Unknown type of record: ${(rec as { kind: string }).kind}`);
     }
   }
 
@@ -440,7 +440,7 @@ export class Writer {
   private pipeline(rec: RPipeline) {
     const name = clip(rec.name, 100).trim() || 'Pipeline';
     const stages = rec.stages.map((s) => ({ id: stageKey(s.ext), name: clip(s.name, 80) || 'Stufe', ...(s.probability !== undefined ? { probability: Math.max(0, Math.min(100, Math.round(s.probability))) } : {}) }));
-    if (!stages.length) stages.push({ id: stageKey('start'), name: 'Neu' });
+    if (!stages.length) stages.push({ id: stageKey('start'), name: "New" });
     const known = this.getId('pipeline', rec.ext);
     const row = known && !known.local.startsWith('dry:') ? parseJson(this.db.get('SELECT * FROM pipelines WHERE id = ? AND location_id = ?', known.local, this.loc), ['stages']) : undefined;
     if (this.env.dry) {
@@ -520,7 +520,7 @@ export class Writer {
   private note(rec: RNote) {
     const contact = this.contactLocal(rec.contact) ?? this.contactOfDeal(rec.deal);
     if (!contact) return void this.stat('notes', 'skipped');
-    const body = clip(rec.body, 20_000).trim() || '(leer)';
+    const body = clip(rec.body, 20_000).trim() || "(empty)";
     const known = this.getId('note', rec.ext);
     if (this.env.dry) {
       this.stat('notes', known ? 'updated' : 'created');
@@ -544,7 +544,7 @@ export class Writer {
       this.stat('tasks', known ? 'updated' : 'created');
       return void this.virtual.add(`task:${rec.ext}`);
     }
-    const title = clip(`${rec.type && !/^task$/i.test(rec.type) ? `${rec.type[0].toUpperCase()}${rec.type.slice(1)}: ` : ''}${rec.title || 'Aufgabe'}`, 300);
+    const title = clip(`${rec.type && !/^task$/i.test(rec.type) ? `${rec.type[0].toUpperCase()}${rec.type.slice(1)}: ` : ''}${rec.title || "Task"}`, 300);
     const row = {
       contact_id: contact && !contact.startsWith('dry:') ? contact : null,
       title,
@@ -600,7 +600,7 @@ export class Writer {
     if (unknownTags.size) this.env.warn(`Vorlage „${clip(rec.name, 60)}“: Platzhalter ohne Entsprechung bleiben stehen: ${[...unknownTags].slice(0, 5).join(', ')}`);
     const isHtml = /<[a-z][\s\S]*>/i.test(html);
     if (isHtml && !html.includes(UNSUB_TOKEN) && /<\/body>/i.test(html)) this.env.warn(`Vorlage „${clip(rec.name, 60)}“ enthält keinen Abmeldelink – HyperLevel fügt beim Versand eine Fußzeile hinzu`);
-    const row = { name: clip(rec.name, 200) || 'Vorlage', channel: 'email', subject: clip(subject, 300), body: html || clip(rec.text, 200_000), is_html: isHtml ? 1 : 0, body_text: clip(rec.text || (isHtml ? stripHtml(html) : ''), 100_000), updated_at: now() };
+    const row = { name: clip(rec.name, 200) || "Template", channel: 'email', subject: clip(subject, 300), body: html || clip(rec.text, 200_000), is_html: isHtml ? 1 : 0, body_text: clip(rec.text || (isHtml ? stripHtml(html) : ''), 100_000), updated_at: now() };
     if (this.env.dry) {
       this.stat('templates', known ? 'updated' : 'created');
       return void this.virtual.add(`template:${rec.ext}`);
@@ -623,7 +623,7 @@ export class Writer {
       return void this.virtual.add(`product:${rec.ext}`);
     }
     const row = {
-      name: clip(rec.name, 200) || 'Produkt',
+      name: clip(rec.name, 200) || "Product",
       description: clip(rec.description, 5000),
       price_cents: Math.max(0, Math.round(rec.price_cents || 0)),
       currency: /^[A-Z]{3}$/.test(rec.currency ?? '') ? rec.currency : 'EUR',
@@ -649,7 +649,7 @@ export class Writer {
       return void this.virtual.add(`form:${rec.ext}`);
     }
     const TYPES = ['text', 'email', 'phone', 'textarea', 'select', 'radio', 'checkbox', 'date', 'number'];
-    const fields = (rec.fields?.length ? rec.fields : [{ label: 'Vorname', type: 'text', required: true }, { label: 'E-Mail', type: 'email', required: true }]).slice(0, 60).map((f, i) => ({
+    const fields = (rec.fields?.length ? rec.fields : [{ label: "First name", type: 'text', required: true }, { label: 'E-Mail', type: 'email', required: true }]).slice(0, 60).map((f, i) => ({
       id: `f${i + 1}`,
       type: TYPES.includes(String(f.type)) ? String(f.type) : 'text',
       label: clip(f.label, 200) || `Feld ${i + 1}`,
@@ -686,7 +686,7 @@ export class Writer {
     }
     let cid = known && this.exists('courses', known.local) ? known.local : '';
     const cover = /^https?:\/\/[^\s]+$/i.test(rec.cover ?? '') ? clip(rec.cover, 1000) : '';
-    const title = clip(rec.title, 160) || 'Kurs';
+    const title = clip(rec.title, 160) || "Course";
     if (cid) {
       this.db.update('courses', cid, { title, description: clip(rec.description, 5000), ...(cover ? { cover_image: cover } : {}), updated_at: now() }, this.loc);
       this.stat('courses', 'updated');

@@ -30,16 +30,16 @@ export function readZip(buf: Buffer, limits: Partial<ZipLimits> = {}): ZipEntry[
       break;
     }
   }
-  if (eocd < 0) throw new Error('Das ist keine gültige ZIP-Datei');
+  if (eocd < 0) throw new Error("This is not a valid ZIP file");
   const count = buf.readUInt16LE(eocd + 10);
   const dirOffset = buf.readUInt32LE(eocd + 16);
-  if (count === 0xffff || dirOffset === 0xffffffff) throw new Error('ZIP64-Archive werden nicht unterstützt – bitte die Dateien einzeln hochladen');
-  if (count > lim.maxEntries) throw new Error(`Das Archiv enthält mehr als ${lim.maxEntries} Dateien`);
+  if (count === 0xffff || dirOffset === 0xffffffff) throw new Error("ZIP64 archives are not supported; please upload the files one by one");
+  if (count > lim.maxEntries) throw new Error(`The archive contains more than ${lim.maxEntries} files`);
   const out: ZipEntry[] = [];
   let total = 0;
   let p = dirOffset;
   for (let n = 0; n < count; n++) {
-    if (p + 46 > buf.length || buf.readUInt32LE(p) !== 0x02014b50) throw new Error('ZIP-Verzeichnis beschädigt');
+    if (p + 46 > buf.length || buf.readUInt32LE(p) !== 0x02014b50) throw new Error("ZIP directory damaged");
     const flags = buf.readUInt16LE(p + 8);
     const method = buf.readUInt16LE(p + 10);
     const csize = buf.readUInt32LE(p + 20);
@@ -54,24 +54,24 @@ export function readZip(buf: Buffer, limits: Partial<ZipLimits> = {}): ZipEntry[
     // Only the file's own name counts: no paths, no resource forks, no hidden files.
     const name = rawName.split(/[\\/]/).pop() ?? '';
     if (!name || name.startsWith('.') || rawName.startsWith('__MACOSX/')) continue;
-    if (flags & 1) throw new Error('Das Archiv ist mit einem Passwort geschützt');
-    if (csize === 0xffffffff || usize === 0xffffffff) throw new Error('ZIP64-Archive werden nicht unterstützt – bitte die Dateien einzeln hochladen');
-    if (usize > lim.maxEntryBytes) throw new Error(`„${name}“ ist größer als ${Math.round(lim.maxEntryBytes / 1048576)} MB`);
-    if (local + 30 > buf.length || buf.readUInt32LE(local) !== 0x04034b50) throw new Error('ZIP-Eintrag beschädigt');
+    if (flags & 1) throw new Error("The archive is password-protected");
+    if (csize === 0xffffffff || usize === 0xffffffff) throw new Error("ZIP64 archives are not supported; please upload the files one by one");
+    if (usize > lim.maxEntryBytes) throw new Error(`“${name}” is larger than ${Math.round(lim.maxEntryBytes / 1048576)} MB`);
+    if (local + 30 > buf.length || buf.readUInt32LE(local) !== 0x04034b50) throw new Error("ZIP entry damaged");
     const start = local + 30 + buf.readUInt16LE(local + 26) + buf.readUInt16LE(local + 28);
     const raw = buf.subarray(start, start + csize);
-    if (raw.length !== csize) throw new Error('ZIP-Datei abgeschnitten');
+    if (raw.length !== csize) throw new Error("ZIP file truncated");
     let data: Buffer;
     if (method === 0) data = Buffer.from(raw);
     else if (method === 8) {
       try {
         data = inflateRawSync(raw, { maxOutputLength: lim.maxEntryBytes });
       } catch {
-        throw new Error(`„${name}“ lässt sich nicht entpacken (beschädigt oder zu groß)`);
+        throw new Error(`“${name}” cannot be unpacked (damaged or too large)`);
       }
-    } else throw new Error(`„${name}“ nutzt ein nicht unterstütztes Packverfahren`);
+    } else throw new Error(`“${name}” uses an unsupported compression method`);
     total += data.length;
-    if (total > lim.maxTotalBytes) throw new Error('Das Archiv ist entpackt zu groß');
+    if (total > lim.maxTotalBytes) throw new Error("The archive is too large when unpacked");
     out.push({ name, data });
   }
   return out;

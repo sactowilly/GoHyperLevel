@@ -35,21 +35,21 @@ export function Contracts() {
   const [modal, setModal] = useState(false);
   return (
     <>
-      <PageHead title="Verträge" sub="Online unterschreiben lassen – mit Prüfsumme und Protokoll">
+      <PageHead title="Contracts" sub="Online unterschreiben lassen – mit Prüfsumme und Protokoll">
         <button
           className="btn"
           data-tour="contracts-new"
           onClick={async () => {
             if (kind === 'template') {
-              const r = await act(() => api.post('/api/contracts', { kind: 'template', title: 'Neue Vorlage', content: STARTER }));
+              const r = await act(() => api.post('/api/contracts', { kind: 'template', title: "New template", content: STARTER }));
               if (r) navigate(`contracts/${r.id}`);
             } else setModal(true);
           }}
         >
-          + {kind === 'template' ? 'Vorlage' : 'Vertrag'}
+          + {kind === 'template' ? "Template" : 'Vertrag'}
         </button>
       </PageHead>
-      <Tabs tabs={[['contract', 'Verträge'], ['template', 'Vorlagen']]} value={kind} onChange={setKind} />
+      <Tabs tabs={[['contract', "Contracts"], ['template', "Templates"]]} value={kind} onChange={setKind} />
       {!list.data ? (
         <Spinner />
       ) : list.data.length ? (
@@ -57,10 +57,10 @@ export function Contracts() {
           <table className="t">
             <thead>
               <tr>
-                <th>Titel</th>
-                {kind === 'contract' && <th>Kunde</th>}
+                <th>Title</th>
+                {kind === 'contract' && <th>Customer</th>}
                 {kind === 'contract' && <th>Status</th>}
-                <th>Geändert</th>
+                <th>Changed</th>
               </tr>
             </thead>
             <tbody>
@@ -103,11 +103,11 @@ function NewContract({ templates, onClose }: { templates: any[]; onClose: () => 
             if (r) navigate(`contracts/${r.id}`);
           }}
         >
-          Anlegen
+          Create
         </button>
       }
     >
-      <Field label="Vorlage">
+      <Field label="Template">
         <Select value={tpl} onChange={setTpl} placeholder="Beispiel-Vertrag" options={templates.map((t) => [t.id, t.title])} />
       </Field>
     </Modal>
@@ -133,7 +133,7 @@ function ContactPick({ value, onChange, disabled }: { value: string | null; onCh
         <Link to={`contacts/${contact.id}`}>{contact.name || name(contact)}</Link> <span className="muted">{contact.email}</span>{' '}
         {!disabled && (
           <a href="#" onClick={(e) => (e.preventDefault(), onChange(null))}>
-            ändern
+            change
           </a>
         )}
       </div>
@@ -158,19 +158,19 @@ export function ContractEditor({ id }: { id: string }) {
   const template = v.kind === 'template';
   const locked = v.status !== 'draft';
   const set = (p: any) => c.setData({ ...v, ...p });
-  const save = () => act(() => api.patch(`/api/contracts/${v.id}`, { title: v.title, content: v.content, contact_id: v.contact_id }), 'Gespeichert');
+  const save = () => act(() => api.patch(`/api/contracts/${v.id}`, { title: v.title, content: v.content, contact_id: v.contact_id }), "Saved");
   return (
     <>
-      <PageHead title={v.title} sub={<Link to="contracts">← {template ? 'Vorlagen' : 'Verträge'}</Link>}>
+      <PageHead title={v.title} sub={<Link to="contracts">← {template ? "Templates" : "Contracts"}</Link>}>
         {!template && <Badge tone={STATUS[v.status]?.[1]}>{STATUS[v.status]?.[0]}</Badge>}
         {!locked && (
           <button className="btn secondary" onClick={save}>
-            Speichern
+            Save
           </button>
         )}
         {!template && ['draft', 'sent', 'viewed'].includes(v.status) && (
           <button className="btn" onClick={async () => (locked || (await save())) && setSend(true)}>
-            {v.status === 'draft' ? 'Senden' : 'Erneut senden'}
+            {v.status === 'draft' ? "Send" : "Send again"}
           </button>
         )}
         {!template && v.status !== 'draft' && (
@@ -180,18 +180,18 @@ export function ContractEditor({ id }: { id: string }) {
         )}
         {!template && ['sent', 'viewed'].includes(v.status) && (
           <button className="btn ghost" onClick={async () => confirmAsk('Vertrag stornieren? Der Link funktioniert dann nicht mehr.') && (await act(() => api.patch(`/api/contracts/${v.id}`, { status: 'void' }))) && c.reload()}>
-            Stornieren
+            Cancel invoice
           </button>
         )}
         {(template || ['draft', 'void'].includes(v.status)) && (
-          <button className="btn ghost" onClick={async () => confirmAsk('Löschen?') && (await act(() => api.del(`/api/contracts/${v.id}`))) && navigate('contracts')}>
-            Löschen
+          <button className="btn ghost" onClick={async () => confirmAsk("Delete?") && (await act(() => api.del(`/api/contracts/${v.id}`))) && navigate('contracts')}>
+            Delete
           </button>
         )}
       </PageHead>
       <div className="row" style={{ alignItems: 'flex-start' }}>
         <div className="card" style={{ flex: '2 1 480px' }}>
-          <Field label="Titel">
+          <Field label="Title">
             <Input value={v.title} onChange={(x) => set({ title: x })} disabled={locked} />
           </Field>
           {!template && (
@@ -208,7 +208,7 @@ export function ContractEditor({ id }: { id: string }) {
             <h2>Status</h2>
             {v.status === 'signed' ? (
               <>
-                <img src={v.signature} alt="Unterschrift" style={{ maxWidth: '100%', background: '#fff', borderRadius: 8 }} />
+                <img src={v.signature} alt="Signature" style={{ maxWidth: '100%', background: '#fff', borderRadius: 8 }} />
                 <div dangerouslySetInnerHTML={{ __html: v.audit }} />
               </>
             ) : v.status === 'declined' ? (
@@ -258,18 +258,18 @@ function SendContract({ contract, onClose, onSent }: { contract: any; onClose: (
           onClick={async () => {
             const r = await act(() => api.post(`/api/contracts/${contract.id}/send`, { channel, subject, body }));
             if (r) {
-              toast(r.message?.status === 'failed' ? `Nicht gesendet: ${r.message.error}` : 'Gesendet');
+              toast(r.message?.status === 'failed' ? `Not sent: ${r.message.error}` : "Sent");
               onSent();
             }
           }}
         >
-          Senden
+          Send
         </button>
       }
     >
       <Tabs tabs={[['email', 'E-Mail'], ['sms', 'SMS']]} value={channel} onChange={setChannel} />
       {channel === 'email' && (
-        <Field label="Betreff">
+        <Field label="Subject">
           <Input value={subject} onChange={setSubject} />
         </Field>
       )}

@@ -78,7 +78,7 @@ export function cleanRule(b: any, fail: (msg: string) => Error): Omit<Rule, 'id'
   const metric = String(b?.metric ?? '') as RuleMetric;
   if (!RULE_METRICS.includes(metric)) throw fail('Kennzahl: cpl, cpc, ctr, spend oder leads');
   const op = b?.op === '<' ? '<' : b?.op === '>' ? '>' : '';
-  if (!op) throw fail('Bedingung: > oder <');
+  if (!op) throw fail('Bedingung: > or <');
   const value = Number(b?.value);
   if (!Number.isFinite(value) || value < 0 || value > 1e9) throw fail('Schwellenwert fehlt');
   const action = (RULE_ACTIONS as readonly string[]).includes(b?.action) ? (b.action as RuleAction) : 'pause';

@@ -217,7 +217,7 @@ export async function googleAuth(app: App, conn: Connection | undefined): Promis
   const g = googleCreds(app, conn);
   if (!g.developerToken) throw new AdsError('Google Ads: Developer-Token fehlt (Anzeigen → Verbindungen → Agentur)');
   if (!g.clientId || !g.clientSecret) throw new AdsError('Google Ads: Die Google-App der Agentur fehlt (Agentur → Integrationen)');
-  if (!g.refreshToken) throw new AdsError('Google Ads ist noch nicht verbunden');
+  if (!g.refreshToken) throw new AdsError("Google Ads is not connected yet");
   const key = `${conn!.location_id}:${g.refreshToken.slice(-12)}`;
   let hit = accessTokens.get(key);
   if (!hit || hit.until < Date.now()) {

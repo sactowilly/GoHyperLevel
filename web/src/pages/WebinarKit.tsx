@@ -22,7 +22,7 @@ export function fileDuration(file: File): Promise<number> {
 }
 
 /** A webinar for the workflow editor's step and trigger forms (field type "webinar"). */
-export function WebinarPicker({ value, onChange, placeholder = 'jedes Webinar' }: { value: string; onChange: (v: string) => void; placeholder?: string }) {
+export function WebinarPicker({ value, onChange, placeholder = "any webinar" }: { value: string; onChange: (v: string) => void; placeholder?: string }) {
   const [list, setList] = useState<{ id: string; title: string; status: string }[]>([]);
   useEffect(() => {
     let on = true;

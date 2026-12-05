@@ -148,7 +148,7 @@ function parseBlock(block: string): { event: string; data: string } | null {
 
 // --- neutral → wire -------------------------------------------------------------------------------
 
-const textOfFile = (p: Extract<Part, { type: 'file' }>) => `[Datei „${p.name}“ (${p.mime}), file_id: ${p.fileId}]\n${p.preview}`;
+const textOfFile = (p: Extract<Part, { type: 'file' }>) => `[File “${p.name}” (${p.mime}), file_id: ${p.fileId}]\n${p.preview}`;
 
 /** Messages in Anthropic's format (tool results first in a user turn, thinking blocks replayed as they came). */
 export function toAnthropic(messages: Msg[], vision: boolean): any[] {
@@ -156,11 +156,11 @@ export function toAnthropic(messages: Msg[], vision: boolean): any[] {
   for (const m of messages) {
     const blocks: any[] = [];
     if (m.role === 'user') {
-      for (const p of m.content) if (p.type === 'tool_result') blocks.push({ type: 'tool_result', tool_use_id: p.id, content: p.content || '(leer)', ...(p.isError ? { is_error: true } : {}) });
+      for (const p of m.content) if (p.type === 'tool_result') blocks.push({ type: 'tool_result', tool_use_id: p.id, content: p.content || "(empty)", ...(p.isError ? { is_error: true } : {}) });
       for (const p of m.content) {
         if (p.type === 'text' && p.text) blocks.push({ type: 'text', text: p.text });
         else if (p.type === 'file') blocks.push({ type: 'text', text: textOfFile(p) });
-        else if (p.type === 'image') blocks.push(vision ? { type: 'image', source: { type: 'base64', media_type: p.mediaType, data: p.data } } : { type: 'text', text: `[Bild „${p.name ?? 'Bild'}“ – dieses Modell kann keine Bilder sehen]` });
+      else if (p.type === 'image') blocks.push(vision ? { type: 'image', source: { type: 'base64', media_type: p.mediaType, data: p.data } } : { type: 'text', text: `[Image “${p.name ?? "Image"}” — this model cannot view images]` });
         else if (p.type === 'document') blocks.push({ type: 'document', source: { type: 'base64', media_type: p.mediaType, data: p.data } });
       }
     } else {
@@ -189,13 +189,13 @@ export function toOpenAI(messages: Msg[], vision: boolean, documents = false): a
       out.push({ role: 'assistant', content: text || (calls.length ? null : '…'), ...(calls.length ? { tool_calls: calls.map((c) => ({ id: c.id, type: 'function', function: { name: c.name, arguments: JSON.stringify(c.args ?? {}) } })) } : {}) });
       continue;
     }
-    for (const p of m.content) if (p.type === 'tool_result') out.push({ role: 'tool', tool_call_id: p.id, content: p.content || '(leer)' });
+    for (const p of m.content) if (p.type === 'tool_result') out.push({ role: 'tool', tool_call_id: p.id, content: p.content || "(empty)" });
     const parts: any[] = [];
     for (const p of m.content) {
       if (p.type === 'text' && p.text) parts.push({ type: 'text', text: p.text });
       else if (p.type === 'file') parts.push({ type: 'text', text: textOfFile(p) });
-      else if (p.type === 'image') parts.push(vision ? { type: 'image_url', image_url: { url: `data:${p.mediaType};base64,${p.data}` } } : { type: 'text', text: `[Bild „${p.name ?? 'Bild'}“ – dieses Modell kann keine Bilder sehen]` });
-      else if (p.type === 'document') parts.push(documents ? { type: 'file', file: { filename: p.name || 'beleg.pdf', file_data: `data:${p.mediaType};base64,${p.data}` } } : { type: 'text', text: `[Dokument „${p.name ?? 'Dokument'}“ – dieses Modell kann keine PDFs lesen]` });
+      else if (p.type === 'image') parts.push(vision ? { type: 'image_url', image_url: { url: `data:${p.mediaType};base64,${p.data}` } } : { type: 'text', text: `[Image “${p.name ?? "Image"}” — this model cannot view images]` });
+      else if (p.type === 'document') parts.push(documents ? { type: 'file', file: { filename: p.name || 'receipt.pdf', file_data: `data:${p.mediaType};base64,${p.data}` } } : { type: 'text', text: `[Document “${p.name ?? "Document"}” — this model cannot read PDFs]` });
     }
     if (!parts.length) continue;
     out.push({ role: 'user', content: parts.every((x) => x.type === 'text') ? parts.map((x) => x.text).join('\n\n') : parts });
@@ -243,7 +243,7 @@ export function openaiBody(req: ChatRequest, ep: ReturnType<typeof chatEndpoint>
   Object.assign(body, effortFields(effortKind(req.connection, 'chat'), effortPlanOf(req, skipEffort)));
   if (req.schema) {
     const p = req.connection.provider;
-    if (p === 'openai' || p === 'azure') body.response_format = { type: 'json_schema', json_schema: { name: 'antwort', schema: req.schema, strict: false } };
+    if (p === 'openai' || p === 'azure') body.response_format = { type: 'json_schema', json_schema: { name: 'answer', schema: req.schema, strict: false } };
     else if (JSON_MODE.has(p)) body.response_format = { type: 'json_object' };
   }
   if (req.stream) {
@@ -318,15 +318,15 @@ export function estimateUsage(req: ChatRequest, outText: string, calls: ToolCall
 
 export function providerError(provider: string, status: number, message: string, label = presetById(provider)?.label ?? provider): AgentError {
   const detail = message ? `: ${message.slice(0, 240)}` : '';
-  if (status === 401) return new AgentError(`${label}: Der Schlüssel ist ungültig. Bitte die Verbindung unter „Modelle verbinden“ prüfen.`, 502, 'auth');
-  if (status === 402) return new AgentError(`${label}: Zahlungsproblem beim Anbieter (Guthaben leer?).`, 502, 'billing');
-  if (status === 403) return new AgentError(`${label}: Dieser Schlüssel darf das Modell nicht nutzen${detail}`, 502, 'permission');
-  if (status === 404) return new AgentError(`${label}: Modell oder Adresse nicht gefunden${detail}`, 502, 'not_found');
-  if (status === 413) return new AgentError(`${label}: Die Anfrage ist zu groß – bitte einen neuen Chat beginnen.`, 502, 'too_large');
-  if (status === 429) return new AgentError(`${label}: Zu viele Anfragen oder Kontingent erschöpft – bitte kurz warten.`, 429, 'rate_limit');
-  if (status === 529 || status === 503) return new AgentError(`${label} ist gerade überlastet – bitte gleich noch einmal versuchen.`, 503, 'overloaded');
-  if (status >= 500) return new AgentError(`${label} hat gerade ein Problem – bitte später erneut versuchen.`, 503, 'server');
-  return new AgentError(`${label} hat die Anfrage abgelehnt (${status})${detail}`, 502, 'invalid_request');
+  if (status === 401) return new AgentError(`${label}: The API key is invalid. Check the connection under “Connect models.”`, 502, 'auth');
+  if (status === 402) return new AgentError(`${label}: The provider reported a billing issue (possibly insufficient credits).`, 502, 'billing');
+  if (status === 403) return new AgentError(`${label}: This key is not allowed to use the model${detail}`, 502, 'permission');
+  if (status === 404) return new AgentError(`${label}: Model or endpoint not found${detail}`, 502, 'not_found');
+  if (status === 413) return new AgentError(`${label}: The request is too large. Start a new chat.`, 502, 'too_large');
+  if (status === 429) return new AgentError(`${label}: Too many requests or quota exhausted. Please wait a moment.`, 429, 'rate_limit');
+  if (status === 529 || status === 503) return new AgentError(`${label} is overloaded. Please try again shortly.`, 503, 'overloaded');
+  if (status >= 500) return new AgentError(`${label} is having a problem. Please try again later.`, 503, 'server');
+  return new AgentError(`${label} rejected the request (${status})${detail}`, 502, 'invalid_request');
 }
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
@@ -340,10 +340,10 @@ export function envelopeError(data: any, label: string): AgentError | null {
   const code = Number(data.code ?? data.status);
   const msg = String(data.msg ?? data.message ?? (typeof data.error === 'string' ? data.error : (data.error?.message ?? '')) ?? '').slice(0, 240);
   if (!msg && !(code >= 400)) return null;
-  if (code === 429 || /rate.?limit|too many/i.test(msg)) return new AgentError(`${label}: Zu viele Anfragen oder Kontingent erschöpft – bitte kurz warten.`, 429, 'rate_limit');
-  if (code === 401 || code === 403) return new AgentError(`${label}: Der Schlüssel ist ungültig oder darf das Modell nicht nutzen${msg ? `: ${msg}` : ''}`, 502, code === 401 ? 'auth' : 'permission');
-  if (code >= 500 || /no_available_account|internal|overloaded|unavailable/i.test(msg)) return new AgentError(`${label} hat gerade ein Problem${msg ? ` (${msg})` : ''} – bitte später erneut versuchen.`, 503, 'upstream');
-  return new AgentError(`${label} hat die Anfrage abgelehnt${msg ? `: ${msg}` : ''}`, 502, 'invalid_request');
+  if (code === 429 || /rate.?limit|too many/i.test(msg)) return new AgentError(`${label}: Too many requests or quota exhausted. Please wait a moment.`, 429, 'rate_limit');
+  if (code === 401 || code === 403) return new AgentError(`${label}: The key is invalid or not allowed to use this model${msg ? `: ${msg}` : ''}`, 502, code === 401 ? 'auth' : 'permission');
+  if (code >= 500 || /no_available_account|internal|overloaded|unavailable/i.test(msg)) return new AgentError(`${label} is having a problem${msg ? ` (${msg})` : ''}. Please try again later.`, 503, 'upstream');
+  return new AgentError(`${label} rejected the request${msg ? `: ${msg}` : ''}`, 502, 'invalid_request');
 }
 
 function errorMessage(data: any, raw: string): string {
@@ -365,7 +365,7 @@ export async function chatWithTools(req: ChatRequest, fetchImpl: FetchLike = (u,
   const started = Date.now();
   const extra = extraWires[req.connection.wire];
   if (extra) return extra(req, fetchImpl);
-  if (req.connection.wire !== 'anthropic' && req.connection.wire !== 'openai') throw new AgentError(`${labelOf(req.connection)} ist kein Text-Modell (kein Chat möglich).`, 400, 'not_text');
+  if (req.connection.wire !== 'anthropic' && req.connection.wire !== 'openai') throw new AgentError(`${labelOf(req.connection)} is not a text model and cannot be used for chat.`, 400, 'not_text');
   const ep = chatEndpoint(req.connection, req.app);
   let skipEffort = false;
   let body = ep.kind === 'anthropic' ? anthropicBody(req) : openaiBody(req, ep);
@@ -376,10 +376,10 @@ export async function chatWithTools(req: ChatRequest, fetchImpl: FetchLike = (u,
     try {
       res = await fetchImpl(ep.url, { method: 'POST', headers: ep.headers, body: JSON.stringify(body), signal });
     } catch (e) {
-      if (req.signal?.aborted) throw new AgentError('Abgebrochen.', 499, 'aborted');
+      if (req.signal?.aborted) throw new AgentError("Cancelled.", 499, 'aborted');
       const name = (e as Error)?.name;
-      if (name === 'TimeoutError' || name === 'AbortError') throw new AgentError('Das Modell hat nicht rechtzeitig geantwortet – bitte erneut versuchen.', 504, 'timeout');
-      throw new AgentError(`${labelOf(req.connection)} ist nicht erreichbar (${(e as Error).message}).`, 504, 'network');
+      if (name === 'TimeoutError' || name === 'AbortError') throw new AgentError('The model did not respond in time. Please try again.', 504, 'timeout');
+      throw new AgentError(`${labelOf(req.connection)} is unreachable (${(e as Error).message}).`, 504, 'network');
     }
     if (res.ok) break;
     const raw = await res.text().catch(() => '');
@@ -402,7 +402,7 @@ export async function chatWithTools(req: ChatRequest, fetchImpl: FetchLike = (u,
         body = ep.kind === 'anthropic' ? anthropicBody(req, true) : openaiBody(req, ep, true);
         continue;
       }
-      throw new AgentError(`${labelOf(req.connection)}: Das Modell „${req.connection.model}“ nimmt die Denkstufe „${plan.applied}“ nicht an (${detail.slice(0, 160)}). Bitte ein anderes Modell wählen oder die Denkstufe unter Einstellungen → KI-Anbieter → Denkstufe ändern.`, 400, 'effort_rejected');
+      throw new AgentError(`${labelOf(req.connection)}: Model “${req.connection.model}” does not support the “${plan.applied}” reasoning effort (${detail.slice(0, 160)}). Choose another model or change the reasoning effort under Settings → AI providers → Reasoning effort.`, 400, 'effort_rejected');
     }
     throw providerError(req.connection.provider, res.status, detail, labelOf(req.connection));
   }
@@ -418,7 +418,7 @@ async function readAnthropic(res: Response, stream: boolean, req: ChatRequest): 
   let blocks: any[] = [];
   if (!stream) {
     const data: any = await res.json().catch(() => null);
-    if (!data || !Array.isArray(data.content)) throw envelopeError(data, labelOf(req.connection)) ?? new AgentError('Unerwartete Antwort von Anthropic.', 502, 'bad_response');
+    if (!data || !Array.isArray(data.content)) throw envelopeError(data, labelOf(req.connection)) ?? new AgentError('Unexpected response from Anthropic.', 502, 'bad_response');
     blocks = data.content;
     usage = readUsage(data.usage);
     model = String(data.model || model);
@@ -473,12 +473,12 @@ async function readAnthropic(res: Response, stream: boolean, req: ChatRequest): 
           break;
         }
         case 'error':
-          throw new AgentError(`Anthropic: ${String(d.error?.message ?? 'Fehler im Stream')}`, d.error?.type === 'overloaded_error' ? 503 : 502, 'stream_error', usage);
+          throw new AgentError(`Anthropic: ${String(d.error?.message ?? 'Stream error')}`, d.error?.type === 'overloaded_error' ? 503 : 502, 'stream_error', usage);
       }
     }
     blocks = blocks.filter(Boolean);
   }
-  if (stopReason === 'refusal') throw new AgentError('Das Modell hat diese Anfrage aus Sicherheitsgründen abgelehnt.', 422, 'refusal', usage);
+  if (stopReason === 'refusal') throw new AgentError('The model refused this request for safety reasons.', 422, 'refusal', usage);
   const parsed = fromAnthropicBlocks(blocks);
   return { ...parsed, stopReason, usage, model };
 }
@@ -492,7 +492,7 @@ async function readOpenAI(res: Response, stream: boolean, req: ChatRequest): Pro
   if (!stream) {
     const data: any = await res.json().catch(() => null);
     const choice = data?.choices?.[0];
-    if (!choice) throw envelopeError(data, labelOf(req.connection)) ?? new AgentError(`Unerwartete Antwort von ${labelOf(req.connection)}.`, 502, 'bad_response');
+    if (!choice) throw envelopeError(data, labelOf(req.connection)) ?? new AgentError(`Unexpected response from ${labelOf(req.connection)}.`, 502, 'bad_response');
     text = typeof choice.message?.content === 'string' ? choice.message.content : Array.isArray(choice.message?.content) ? choice.message.content.map((p: any) => p?.text ?? '').join('') : '';
     if (text) req.onText?.(text);
     for (const tc of choice.message?.tool_calls ?? []) calls.push({ id: String(tc.id ?? ''), name: String(tc.function?.name ?? ''), args: typeof tc.function?.arguments === 'string' ? tc.function.arguments : JSON.stringify(tc.function?.arguments ?? {}) });
@@ -534,7 +534,7 @@ async function readOpenAI(res: Response, stream: boolean, req: ChatRequest): Pro
     }
   }
   const parsed = fromOpenAI(text, calls.filter(Boolean));
-  if (stopReason === 'content_filter' && !parsed.text && !parsed.toolCalls.length) throw new AgentError('Der Anbieter hat die Antwort gefiltert.', 422, 'refusal');
+  if (stopReason === 'content_filter' && !parsed.text && !parsed.toolCalls.length) throw new AgentError('The provider filtered the response.', 422, 'refusal');
   const estimated = !usage;
   return { ...parsed, stopReason, usage: usage ?? estimateUsage(req, parsed.text, parsed.toolCalls), model, ...(estimated ? { estimated: true } : {}) };
 }

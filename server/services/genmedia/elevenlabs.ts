@@ -27,9 +27,9 @@ export const elevenlabsAdapter: Adapter = {
   defaultAuth: 'header:xi-api-key',
   models: {
     audio_tts: [
-      { id: 'eleven_multilingual_v2', label: 'Multilingual v2 (beste Qualität)' },
-      { id: 'eleven_v3', label: 'Eleven v3 (ausdrucksstark)' },
-      { id: 'eleven_flash_v2_5', label: 'Flash v2.5 (schnell, günstig)' },
+      { id: 'eleven_multilingual_v2', label: 'Multilingual v2 (best quality)' },
+      { id: 'eleven_v3', label: 'Eleven v3 (expressive)' },
+      { id: 'eleven_flash_v2_5', label: 'Flash v2.5 (fast, low cost)' },
       { id: 'eleven_turbo_v2_5', label: 'Turbo v2.5' },
     ],
     audio_music: [{ id: 'music_v1', label: 'Eleven Music' }],
@@ -61,15 +61,15 @@ export const elevenlabsAdapter: Adapter = {
       return { status: 'done', outputs: [{ data: r.body, mime: 'audio/mpeg' }] };
     }
     if (ctx.capability === 'stt') {
-      if (!ctx.input.audio) throw new ProviderError('Bitte eine Audio- oder Videodatei angeben');
+      if (!ctx.input.audio) throw new ProviderError("Please give an audio or video file");
       const f = await ctx.bytes(ctx.input.audio, MAX_INPUT_BYTES);
       const form = multipart({ model_id: ctx.model || 'scribe_v2', language_code: ctx.input.language, file: { filename: ctx.input.audio.name || 'audio', contentType: f.mime, data: f.data }, ...Object.fromEntries(Object.entries(p).map(([k, v]) => [k, typeof v === 'object' ? JSON.stringify(v) : (v as any)])) });
       const r = await ctx.fetch(`${base}/v1/speech-to-text`, { method: 'POST', headers: { ...headers, 'content-type': form.contentType }, body: form.body, timeoutMs: 300_000 });
       ensureOk(r, 'ElevenLabs');
       const j = r.json();
-      if (typeof j?.text !== 'string') throw new ProviderError('ElevenLabs hat keinen Text geliefert');
+      if (typeof j?.text !== 'string') throw new ProviderError('ElevenLabs returned no text');
       return { status: 'done', outputs: [], text: j.text };
     }
-    throw new ProviderError('ElevenLabs kann das nicht');
+    throw new ProviderError('ElevenLabs does not support this capability');
   },
 };

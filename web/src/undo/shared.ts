@@ -61,29 +61,29 @@ export interface UndoneInfo {
 
 /** Kinds of records, as the filter and the icons know them. */
 export const ENTITY: Record<string, { name: string; icon: IconName }> = {
-  task: { name: 'Aufgaben', icon: 'tasks' },
-  custom_field: { name: 'Eigene Felder', icon: 'edit' },
-  contact: { name: 'Kontakte', icon: 'contact' },
-  note: { name: 'Notizen', icon: 'note' },
-  company: { name: 'Firmen', icon: 'company' },
+  task: { name: "Tasks", icon: 'tasks' },
+  custom_field: { name: "Custom fields", icon: 'edit' },
+  contact: { name: "Contacts", icon: 'contact' },
+  note: { name: "Notes", icon: 'note' },
+  company: { name: "Companies", icon: 'company' },
   deal: { name: 'Deals', icon: 'deal' },
   pipeline: { name: 'Pipelines', icon: 'opportunities' },
-  appointment: { name: 'Termine', icon: 'schedule' },
-  conversation: { name: 'Konversationen', icon: 'chat' },
-  message: { name: 'Entwürfe', icon: 'email' },
+  appointment: { name: "Appointments", icon: 'schedule' },
+  conversation: { name: "Conversations", icon: 'chat' },
+  message: { name: "Drafts", icon: 'email' },
   ticket: { name: 'Tickets', icon: 'ticket' },
-  product: { name: 'Produkte', icon: 'products' },
+  product: { name: "Products", icon: 'products' },
   invoice: { name: 'Rechnungsentwürfe', icon: 'invoices' },
-  form: { name: 'Formulare', icon: 'forms' },
+  form: { name: "Forms", icon: 'forms' },
   funnel: { name: 'Funnels', icon: 'funnels' },
-  funnel_page: { name: 'Seiten', icon: 'website' },
+  funnel_page: { name: "Pages", icon: 'website' },
   tag: { name: 'Tags', icon: 'tag' },
-  workflow: { name: 'Automationen', icon: 'workflows' },
+  workflow: { name: "Automations", icon: 'workflows' },
   wiki_page: { name: 'Wiki', icon: 'wiki' },
   canvas: { name: 'Canvas', icon: 'canvas' },
   canvas_content: { name: 'Canvas', icon: 'canvas' },
   contact_merge: { name: 'Zusammenführungen', icon: 'merge' },
-  custom_value: { name: 'Custom Values', icon: 'tag' },
+  custom_value: { name: "Custom values", icon: 'tag' },
   tag_category: { name: 'Tag-Kategorien', icon: 'tag' },
   blocked_contact: { name: 'Blockierte Absender', icon: 'shield' },
   call_script: { name: 'Gesprächsleitfäden', icon: 'doc' },
@@ -93,14 +93,14 @@ export const entityIcon = (e: string): IconName => ENTITY[e]?.icon ?? 'edit';
 export const FILTER_TYPES: [string, string][] = Object.entries(ENTITY).filter(([k]) => k !== 'canvas_content').map(([k, v]) => [k, v.name]);
 
 /** Who made the change, when it was not a person in the browser. */
-export const ACTOR_BADGE: Record<string, string> = { agent: 'KI-Agent', api_key: 'API-Schlüssel', mcp: 'MCP', agency_key: 'Agentur-Schlüssel', app: 'App' };
+export const ACTOR_BADGE: Record<string, string> = { agent: "AI agent", api_key: 'API-Schlüssel', mcp: 'MCP', agency_key: 'Agentur-Schlüssel', app: 'App' };
 
 const dayFmt = new Intl.DateTimeFormat('de-DE', { weekday: 'long', day: '2-digit', month: '2-digit' });
 export function dayLabel(iso: string, now = new Date()): string {
   const d = new Date(iso);
   const same = (a: Date, b: Date) => a.toDateString() === b.toDateString();
-  if (same(d, now)) return 'Heute';
-  if (same(d, new Date(now.getTime() - 864e5))) return 'Gestern';
+  if (same(d, now)) return "Today";
+  if (same(d, new Date(now.getTime() - 864e5))) return "Yesterday";
   return dayFmt.format(d);
 }
 export const timeLabel = (iso: string) => new Date(iso).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' });

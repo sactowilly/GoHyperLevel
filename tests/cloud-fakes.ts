@@ -233,7 +233,7 @@ export function cloudKit(app: () => { base: string; api: { raw: (p: string, i?: 
     const tok = /name="t" value="([^"]+)"/.exec(page.text)![1];
     const r = await b.form('/start', { plan: o.plan ?? 'team', interval: o.interval ?? 'month', company: o.company, name: o.name ?? 'Mia Muster', email: o.email, password: o.password ?? 'geheim1234', agb: '1', avv: '1', datenschutz: '1', business: '1', t: tok, via: 'email', ...(o.coupon ? { coupon: o.coupon } : {}) });
     expect(r.status, r.text.slice(0, 300)).toBe(200);
-    const mail = lastMail(o.email, /bestätige/i)!;
+    const mail = lastMail(o.email, /confirm/i)!;
     expect(mail, 'Bestätigungs-Mail').toBeTruthy();
     const link = path(/(https?:\/\/\S+\/start\/verify\/\S+)/.exec(mail.text)![1]);
     return { b, link };

@@ -129,7 +129,7 @@ export const appointmentSeriesModule: Module = {
     router.patch('/api/appointment-series/:id', 'location', (ctx) => updateSeries(app, ctx.locationId, ctx.params.id, ctx.body ?? {}));
     router.post('/api/appointment-series/:id/cancel', 'location', (ctx) => {
       if (!ctx.params.id) throw notFound();
-      if (ctx.body?.scope !== undefined && !['single', 'following', 'all'].includes(ctx.body.scope)) throw bad('scope: single, following oder all');
+      if (ctx.body?.scope !== undefined && !['single', 'following', 'all'].includes(ctx.body.scope)) throw bad("scope: single, following or all");
       return cancelSeries(app, ctx.locationId, ctx.params.id, ctx.body ?? {});
     });
 

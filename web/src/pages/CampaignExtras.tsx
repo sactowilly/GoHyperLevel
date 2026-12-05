@@ -140,7 +140,7 @@ export function SenderHealth({ data, reach }: { data: any; reach?: number }) {
 // --- WhatsApp -------------------------------------------------------------------------------------------------------
 
 /** German labels (message ids of the campaigns catalog), shown through t(). */
-const CATEGORY: Record<string, string> = { MARKETING: 'Werbung', UTILITY: 'Service', AUTHENTICATION: 'Einmalcode' };
+const CATEGORY: Record<string, string> = { MARKETING: "Marketing", UTILITY: 'Service', AUTHENTICATION: "One-time code" };
 
 const fill = (text: string, values: Record<string, string>, prefix: string) => String(text ?? '').replace(/\{\{\s*([A-Za-z0-9_]+)\s*\}\}/g, (_m, p) => values[`${prefix}.${p}`] || `{{${p}}}`);
 

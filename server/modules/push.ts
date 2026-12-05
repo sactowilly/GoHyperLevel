@@ -17,12 +17,12 @@ import { hiddenUser } from '../core/permissions.js';
  */
 
 export const PUSH_KINDS: Record<string, { label: string; perm: string }> = {
-  messages: { label: 'Neue Nachrichten', perm: 'conversations' },
-  uptime: { label: 'Website nicht erreichbar / wieder online', perm: 'dashboard' },
-  tasks: { label: 'Aufgaben (zugewiesen, heute fällig)', perm: 'contacts' },
-  payments: { label: 'Zahlungen und Käufe', perm: 'payments' },
-  feedback: { label: 'Meine Meldungen & Wünsche (Antworten, Status)', perm: '' },
-  canvas: { label: 'Canvas: Erwähnungen in Kommentaren', perm: 'canvas' },
+  messages: { label: "New messages", perm: 'conversations' },
+  uptime: { label: "Website down / back online", perm: 'dashboard' },
+  tasks: { label: "Tasks (assigned, due today)", perm: 'contacts' },
+  payments: { label: "Payments and purchases", perm: 'payments' },
+  feedback: { label: "My reports & wishes (answers, status)", perm: '' },
+  canvas: { label: "Canvas: mentions in comments", perm: 'canvas' },
 };
 
 export interface PushInput {
@@ -106,7 +106,7 @@ export const pushModule: Module = {
 
     async function pushNotify(input: PushInput) {
       const users = (input.userIds ?? (input.locationId ? audience(input.locationId, input.kind) : [])).filter((u) => input.kind === 'test' || prefsOf(u)[input.kind] !== false);
-      const title = str(input.title, 'Titel').slice(0, 120) || 'Benachrichtigung';
+      const title = str(input.title, "Title").slice(0, 120) || 'Benachrichtigung';
       const body = String(input.body ?? '').replace(/\s+/g, ' ').trim().slice(0, 300);
       const url = String(input.url ?? '/app').startsWith('/') ? String(input.url ?? '/app') : '/app';
       const actions = (input.actions ?? [])
@@ -162,11 +162,11 @@ export const pushModule: Module = {
     router.post('/api/push/subscribe', 'user', (ctx) => {
       const sub = ctx.body?.subscription ?? ctx.body ?? {};
       const endpoint = str(sub.endpoint, 'Endpoint', { required: true, max: 1000 });
-      if (!isPushEndpoint(endpoint)) throw bad('Unbekannter Push-Dienst');
+      if (!isPushEndpoint(endpoint)) throw bad("Unknown push service");
       const p256dh = str(sub.keys?.p256dh, 'p256dh', { required: true, max: 200 });
       const auth = str(sub.keys?.auth, 'auth', { required: true, max: 100 });
       const pk = fromB64u(p256dh);
-      if (pk.length !== 65 || pk[0] !== 4 || fromB64u(auth).length < 16) throw bad('Ungültige Geräteschlüssel');
+      if (pk.length !== 65 || pk[0] !== 4 || fromB64u(auth).length < 16) throw bad("Invalid device keys");
       const ua = String(ctx.req.headers['user-agent'] ?? '').slice(0, 300);
       // The same browser signing in as someone else takes the device over.
       db.run(
@@ -193,11 +193,11 @@ export const pushModule: Module = {
       return cur;
     });
     router.post('/api/push/test', 'user', async (ctx) => {
-      if (!db.get('SELECT id FROM push_subscriptions WHERE user_id = ?', ctx.user!.id)) throw bad('Benachrichtigungen sind noch auf keinem Gerät eingeschaltet');
+      if (!db.get('SELECT id FROM push_subscriptions WHERE user_id = ?', ctx.user!.id)) throw bad("Notifications are not turned on on any device yet");
       const r = await pushNotify({ userIds: [ctx.user!.id], kind: 'test', title: 'Test-Benachrichtigung', body: 'So sehen Benachrichtigungen auf diesem Gerät aus.', url: '/app/settings/account', tag: 'test' });
       if (!r.sent) {
         const err = db.get(`SELECT last_error FROM push_subscriptions WHERE user_id = ? AND last_error != '' ORDER BY created_at DESC`, ctx.user!.id)?.last_error;
-        throw bad(`Senden fehlgeschlagen${err ? `: ${err}` : ' – bitte Benachrichtigungen auf dem Gerät neu einschalten'}`);
+        throw bad(`Sending failed${err ? `: ${err}` : ' – bitte Benachrichtigungen auf dem Gerät neu einschalten'}`);
       }
       return r;
     });
@@ -221,8 +221,8 @@ export const pushModule: Module = {
         lastConv.set(conv, Date.now());
         if (lastConv.size > 5000) lastConv.clear();
       }
-      const who = [c.first_name, c.last_name].filter(Boolean).join(' ') || c.email || c.phone || 'Unbekannt';
-      const label = m.channel === 'email' ? 'Neue E-Mail' : m.channel === 'sms' ? 'Neue SMS' : m.channel === 'chat' ? 'Neue Chat-Nachricht' : 'Neue Nachricht';
+      const who = [c.first_name, c.last_name].filter(Boolean).join(' ') || c.email || c.phone || "Unknown";
+      const label = m.channel === 'email' ? 'Neue E-Mail' : m.channel === 'sms' ? 'Neue SMS' : m.channel === 'chat' ? 'Neue Chat-Nachricht' : "New message";
       // Assigned contacts notify their owner only; everyone else's go to the team.
       // A conversation with an assignee (Team-Posteingang) tells only them; otherwise the contact's owner, otherwise the team.
       const owner = (conv ? (app.services.inboxAudience?.(e.locationId, conv) as string[] | undefined) : undefined) ?? (c.assigned_to && mayAccess(c.assigned_to, e.locationId) ? [c.assigned_to as string] : undefined);
@@ -238,12 +238,12 @@ export const pushModule: Module = {
     });
 
     const uptime = (down: boolean) => (e: { locationId: string; data: Record<string, any> }) => {
-      const name = app.location(e.locationId)?.name ?? 'Projekt';
+      const name = app.location(e.locationId)?.name ?? "Project";
       return fire({
         locationId: e.locationId,
         kind: 'uptime',
         title: down ? `⚠️ ${name} ist nicht erreichbar` : `✅ ${name} ist wieder online`,
-        body: `${e.data.website ?? ''} – Status ${e.data.status || 'keine Antwort'}${e.data.ms ? ` (${e.data.ms} ms)` : ''}`,
+        body: `${e.data.website ?? ''} – Status ${e.data.status || "no reply"}${e.data.ms ? ` (${e.data.ms} ms)` : ''}`,
         url: '/app/project',
         tag: `uptime-${e.locationId}`,
         urgency: down ? 'high' : 'normal',

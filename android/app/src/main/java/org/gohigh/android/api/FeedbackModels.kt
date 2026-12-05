@@ -5,7 +5,7 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonElement
 
 /*
- * „Fehler & Wünsche“ (server: docs/bug-reports.md, API: /api/mobile/bug-reports and /api/mobile/wishes).
+ * Bug reports and feature requests (API: /api/mobile/bug-reports and /api/mobile/wishes).
  * Status keys: neu, bestaetigt, in_arbeit, behoben, ausgeliefert, abgelehnt, duplikat; wishes also carry a
  * board key (idea, planned, in_progress, done, declined).
  */
@@ -27,7 +27,7 @@ data class FeedbackRef(
     val url: String? = null,
 )
 
-/** A report as its reporter sees it („Meine Meldungen“). */
+/** A report as it appears in My reports. */
 @Serializable
 data class BugReport(
     @Serializable(LenientStringSerializer::class) val id: String,
@@ -154,8 +154,19 @@ data class ClientErrorDiagnostics(val device: DeviceDiagnostics? = null, @Serial
 @Serializable
 data class ClientErrorsRequest(val errors: List<ClientErrorEntry>, val platform: String = "android", val diagnostics: ClientErrorDiagnostics? = null)
 
-/** Areas of the wish list (same list as the server). */
-val WISH_AREAS = listOf("CRM", "Marketing", "Websites & Funnels", "Automationen", "Service", "Umsatz", "KI", "App", "Agentur", "Sonstiges")
+/** Feature request category keys sent to the server and their English labels. */
+val WISH_AREAS = mapOf(
+    "CRM" to "CRM",
+    "Marketing" to "Marketing",
+    "Websites & Funnels" to "Websites & Funnels",
+    "Automationen" to "Automations",
+    "Service" to "Service",
+    "Umsatz" to "Revenue",
+    "KI" to "AI",
+    "App" to "App",
+    "Agentur" to "Agency",
+    "Sonstiges" to "Other",
+)
 
 /** Severity keys with labels for the form. */
-val SEVERITIES = listOf("gering" to "Kleinigkeit", "mittel" to "Stört bei der Arbeit", "hoch" to "Blockiert mich", "kritisch" to "Kritisch")
+val SEVERITIES = listOf("gering" to "Minor", "mittel" to "Disrupts my work", "hoch" to "Blocks my work", "kritisch" to "Critical")

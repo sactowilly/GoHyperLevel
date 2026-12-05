@@ -1,75 +1,73 @@
-[English](README.md) · **Deutsch**
+# HyperLevel documentation
 
-# HyperLevel-Dokumentation
+Everything about running, using and extending HyperLevel – the open-source business OS your AI agents run on.
+New here? Start with the [quick start](../README.md#quick-start) or try the [live demo](https://demo.gohyperlevel.com/demo).
 
-Alles zum Betreiben, Nutzen und Erweitern von HyperLevel – dem Open-Source-Business-OS, auf dem deine KI-Agenten arbeiten.
-Neu hier? Starte mit [Auf den Server](../README.de.md#auf-den-server) oder probiere die [Live-Demo](https://demo.gohyperlevel.com/demo).
+Pages marked **(DE)** are only available in German for now – translations are welcome ([how to contribute](../CONTRIBUTING.md)).
 
-Seiten mit deutscher Fassung öffnen hier auf Deutsch, die übrigen auf Englisch; **(DE)** heißt: bisher nur auf Deutsch. Übersetzungen sind willkommen ([so machst du mit](../CONTRIBUTING.md)).
+## Get started
 
-## Loslegen
+- [Quick start](../README.md#quick-start) – running in five minutes with Docker
+- [Deploy options](deploy/README.md) – Docker Compose, Hostinger, Coolify, Railway/Render, plain Node.js
+- [Self-hosting reference](self-hosting.md) – every setting, domains, mail, updates
+- [Demo mode](demo-mode.md) · [Hosted cloud](cloud.md) · [Landing page](landing.md)
 
-- [Auf den Server](../README.de.md#auf-den-server) – in fünf Minuten mit Docker · [Lokal starten](../README.de.md#lokal-starten)
-- [Installationswege](deploy/README.md) – Docker Compose, Hostinger, Coolify, Railway/Render, Node.js ohne Docker
-- [Selbst hosten – Referenz](self-hosting.de.md) – alle Einstellungen, Domains, Mail, Updates
-- [Demo-Modus](demo-mode.md) · [Gehostete Cloud](cloud.md) · [Landingpage](landing.md)
+## AI & agents
 
-## KI & Agenten
+- [HyperLevel Agent](agent.md) · [AI tools: Claude Code, Codex, Cursor, ChatGPT](ai-tools.md) · [External MCP servers](mcp-client.md)
+- [AI providers – bring your own key](ai-providers.md) · [AI assistant](ai-assistant.md) · [AI workflow builder](workflow-ai.md)
+- [AI Studio](ai-studio.md) · [AI media generation](genmedia.md) · [Funnel & website AI](site-ai.md) · [Voice](voice.md) · [Knowledge memory (Cognee)](cognee.md)
 
-- [HyperLevel Agent](agent.md) · [KI-Werkzeuge: Claude Code, Codex, Cursor, ChatGPT](ai-tools.md) · [Externe MCP-Server](mcp-client.md)
-- [KI-Anbieter mit eigenem Schlüssel](ai-providers.md) · [KI-Assistent](ai-assistant.de.md) · [KI-Workflow-Builder](workflow-ai.md)
-- [AI Studio](ai-studio.md) · [KI-Medien](genmedia.md) · [Funnel- & Website-KI](site-ai.md) · [Stimme](voice.md) · [Wissensgedächtnis (Cognee)](cognee.md)
+## API & integrations
 
-## API & Integrationen
+- [REST API & MCP](api.md) · OpenAPI at `/api/openapi.json` · [Workflow actions & triggers](workflow-actions.md)
+- [Integrations: Zapier, Make, n8n, REST hooks](integrations.md) · [Connectors & Composio](connectors.md) · [Nango](nango.md)
+- [Channels & providers](channels.md) · [WhatsApp, Messenger & Instagram](meta-channels.md) · [Mailbox sync](mailbox-sync.md)
+- [Payment providers](payment-providers.md) · [Stripe](stripe.md) · [Todoist](todoist.md) · [Social comments](social-comments.md) · [Comment to DM](comment-to-dm.md)
 
-- [REST-API & MCP](api.md) · OpenAPI unter `/api/openapi.json` · [Workflow-Aktionen & Auslöser](workflow-actions.md)
-- [Integrationen: Zapier, Make, n8n, REST-Hooks](integrations.de.md) · [Konnektoren & Composio](connectors.md) · [Nango](nango.md)
-- [Kanäle & Anbieter](channels.md) · [WhatsApp, Messenger & Instagram](meta-channels.de.md) · [Postfach-Abgleich](mailbox-sync.md)
-- [Zahlungsanbieter](payment-providers.md) · [Stripe](stripe.de.md) · [Todoist](todoist.de.md) · [Social-Kommentare](social-comments.md) · [Kommentar-zu-DM](comment-to-dm.md)
+## CRM, sales & teamwork
 
-## CRM, Vertrieb & Zusammenarbeit
-
-- [Vertrieb](sales.md) · [Firmen, eigene Objekte & Lead-Scoring](objects.de.md) · [Custom Values](custom-values.md) · [Projekte & Zeiterfassung](projects.md)
-- [Team-Postfach](team-inbox.md) · [Team-Kalender](team-calendars.md) · [Buchungsregeln](booking.md) · [A2UI-Termin-Auswahl](a2ui.md) · [Telefonie](telephony.md) · [Bewertungen](reputation.md)
-- [Team-Chat](team-chat.md) · [Live-Zusammenarbeit](collaboration.de.md) · [Wiki](wiki.md) · [Canvas](canvas.md) · [Living Boards](living-boards.md) · [Office](office.de.md) · [XR](xr.md)
-- [Rückgängig, Verlauf & Papierkorb](undo.md)
+- [Sales](sales.md) · [Companies, custom objects & lead scoring](objects.md) · [Custom values](custom-values.md) · [Projects & time tracking](projects.md)
+- [Team inbox](team-inbox.md) · [Team calendars](team-calendars.md) · [Booking rules](booking.md) · [A2UI appointment picker](a2ui.md) · [Telephony](telephony.md) · [Reputation](reputation.md)
+- [Team chat](team-chat.md) · [Live collaboration](collaboration.md) · [Wiki](wiki.md) · [Canvas](canvas.md) · [Living Boards](living-boards.md) · [Office](office.md) · [XR](xr.md)
+- [Undo, history & trash](undo.md)
 
 ## Marketing
 
-- [E-Mail-Marketing](email-marketing.de.md) · [E-Mail-Designer](email-builder.de.md) · [E-Mail-Tracking](email-tracking.md) · [Zustellbarkeit](deliverability.md)
-- [Website-Baukasten](sites.de.md) · [Formulare](forms.md) · [Social Planner](social-planner.de.md) · [Werbeanzeigen](ads-manager.md)
-- [Wachstum: Attribution, Affiliates & Werbeberichte](growth.de.md) · [Empfehlungs- & Partnerlinks](referrals.md) · [Webinare](webinars.md) · [Video-Studio](video-studio.de.md)
-- [Einwilligungen & Recht](consent.md)
+- [E-mail marketing](email-marketing.md) · [E-mail designer](email-builder.md) · [E-mail tracking](email-tracking.md) · [Deliverability](deliverability.md)
+- [Website builder](sites.md) · [Forms](forms.md) · [Social planner](social-planner.md) · [Ads manager](ads-manager.md)
+- [Growth: attribution, affiliates & ad reports](growth.md) · [Referrals & partner links](referrals.md) · [Webinars](webinars.md) · [Video studio](video-studio.md)
+- [Consent & legal](consent.md)
 
-## Verkaufen & Abrechnen
+## Selling & billing
 
-- [Rechnungen](invoicing.md) · [Mahnwesen](dunning.md) · [SEPA](sepa.md) · [Ratenzahlung](payment-plans.md)
-- [Onlineshop & Gutscheine](store.md) · [SaaS-Modus](saas.de.md) · [Gewinnrechner](gewinnrechner.md) · [Back-Office](backoffice.md)
+- [Invoicing](invoicing.md) · [Dunning](dunning.md) · [SEPA](sepa.md) · [Payment plans](payment-plans.md)
+- [Online store & gift cards](store.md) · [SaaS mode](saas.md) · [Profit calculator](gewinnrechner.md) · [Back office](backoffice.md)
 
-## Kurse, Community & Service
+## Courses, community & service
 
-- [Kurse](courses.md) · [Quizze & Zertifikate](quizzes-certificates.md) · [Community](community.md) · [Akademie](academy.de.md)
-- [Helpdesk: Tickets, SLAs, Wissensdatenbank](helpdesk.de.md) · [Fehler & Wünsche](bug-reports.de.md) · [Berichte & Dashboards](reports.de.md)
+- [Courses](courses.md) · [Quizzes & certificates](quizzes-certificates.md) · [Community](community.md) · [Academy](academy.md)
+- [Helpdesk: tickets, SLAs, knowledge base](helpdesk.md) · [Bug reports & wishes](bug-reports.md) · [Reports & dashboards](reports.md)
 
 ## Apps
 
-- [Android-App](android-app.de.md) · [App installieren & Push](app.de.md) · [Gray-Label- & eigene Apps](apps.md) · [iPhone, iPad & Foldables](ios-web-app.md)
+- [Android app](android-app.md) · [Install the app & push](app.md) · [Gray-label & own-brand apps](apps.md) · [iPhone, iPad & foldables](ios-web-app.md)
 
-## Betrieb & Sicherheit
+## Operate & secure
 
-- [Backups, Alarme & Statusseite](backups.md) · [Notfall-Runbook](incident-runbook.md) · [Performance & Dimensionierung](performance.md)
-- [Sicherheit](security.md) · [Sicherheitsprüfung Oktober 2026](security-review-2026-10.md) · [Anmeldung, SSO & Passkeys](auth.md)
-- [Umzug: Importe aus anderen Systemen](umzug.md)
+- [Backups, alerts & status page](backups.md) · [Incident runbook](incident-runbook.md) · [Performance & sizing](performance.md)
+- [Security](security.md) · [Security review, October 2026](security-review-2026-10.md) · [Sign-in, SSO & passkeys](auth.md)
+- [Switch-over importers (Umzug)](umzug.md)
 
-## Anpassen & Erweitern
+## Customize & extend
 
-- [Aussehen & Themes](theming.md) · [Sprache der Oberfläche & Übersetzen](translating.md) · [Werkstatt, Plugins & Marktplatz](werkstatt.md)
+- [Appearance & themes](theming.md) · [UI language & translating](translating.md) · [Werkstatt, plugins & Marktplatz](werkstatt.md)
 
-## Die eigene Firma mit HyperLevel führen
+## Run your company on HyperLevel
 
-- [Company Playbook](company-playbook.md) · [Handbuch](handbook.de.md) · [Kurs: Deine Firma führen](kurs-firma-fuehren.de.md) · [Partnerprogramm](partner-program.de.md)
+- [Company playbook](company-playbook.md) · [Handbook](handbook.md) · [Course: run your company](kurs-firma-fuehren.md) · [Partner program](partner-program.md)
 
-## Projekt
+## Project
 
-- [Roadmap](roadmap.md) · [Changelog](../CHANGELOG.md) · [Mitmachen](../CONTRIBUTING.md) · [Sicherheitsrichtlinie](../SECURITY.md)
-- Fragen und Ideen: [GitHub Discussions](https://github.com/BAISESYSTEMS/GoHyperLevel/discussions)
+- [Roadmap](roadmap.md) · [Changelog](../CHANGELOG.md) · [Contributing](../CONTRIBUTING.md) · [Security policy](../SECURITY.md)
+- Questions and ideas: [GitHub Discussions](https://github.com/sactowilly/GoHyperLevel/discussions)

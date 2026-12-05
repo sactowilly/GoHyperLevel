@@ -52,7 +52,7 @@ describe('dataset names and the opt-in defaults', () => {
     expect(cleanBaseUrl('https://cognee.example.com/')).toBe('https://cognee.example.com');
     expect(cleanBaseUrl('http://cognee:8000')).toBe('http://cognee:8000');
     expect(cleanBaseUrl('http://192.168.1.20:8000/prefix/')).toBe('http://192.168.1.20:8000/prefix');
-    expect(() => cleanBaseUrl('')).toThrow(/fehlt/);
+    expect(() => cleanBaseUrl('')).toThrow(/missing/i);
     expect(() => cleanBaseUrl('ftp://x.example.com')).toThrow();
     expect(() => cleanBaseUrl('http://cognee.example.com')).toThrow(/https/);
     expect(() => cleanBaseUrl('https://user:pw@cognee.example.com')).toThrow(/Zugangsdaten/);

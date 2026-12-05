@@ -12,10 +12,10 @@ import java.util.Locale
 import kotlin.math.abs
 import kotlin.math.roundToLong
 
-/** German formatting for money, numbers and relative times. */
+/** English formatting for money, numbers and relative times. */
 object Fmt {
-    private val DE = Locale.GERMANY
-    private val symbols = DecimalFormatSymbols(DE)
+    private val ENGLISH = Locale.UK
+    private val symbols = DecimalFormatSymbols(ENGLISH)
 
     private fun currencySymbol(currency: String) = when (currency.uppercase()) {
         "EUR", "" -> "€"
@@ -25,7 +25,7 @@ object Fmt {
         else -> currency.uppercase()
     }
 
-    /** 1.234,56 € (cents shown only below 100 € or when [cents] is true). */
+    /** 1,234.56 € (cents shown only below 100 € or when cents2 is true). */
     fun money(cents: Long, currency: String = "EUR", cents2: Boolean? = null): String {
         val euros = cents / 100.0
         val showCents = cents2 ?: (abs(cents) < 10_000 && cents % 100 != 0L)
@@ -34,13 +34,13 @@ object Fmt {
         return DecimalFormat(pattern, symbols).format(value) + " " + currencySymbol(currency)
     }
 
-    /** Short money for tight widgets: 980 €, 12,3k €, 1,2 Mio. € */
+    /** Short money for compact widgets, such as 980 €, 12.3k € or 1.2m €. */
     fun moneyShort(cents: Long, currency: String = "EUR"): String {
         val euros = cents / 100.0
         val sym = currencySymbol(currency)
         val a = abs(euros)
         return when {
-            a >= 1_000_000 -> DecimalFormat("#,##0.#", symbols).format(euros / 1_000_000) + " Mio. $sym"
+            a >= 1_000_000 -> DecimalFormat("#,##0.#", symbols).format(euros / 1_000_000) + "m $sym"
             a >= 10_000 -> DecimalFormat("#,##0", symbols).format(euros / 1_000) + "k $sym"
             a >= 1_000 -> DecimalFormat("#,##0.#", symbols).format(euros / 1_000) + "k $sym"
             else -> DecimalFormat("#,##0", symbols).format(euros) + " $sym"
@@ -54,40 +54,40 @@ object Fmt {
 
     fun parseInstant(iso: String?): Instant? = iso?.let { runCatching { Instant.parse(it) }.getOrNull() }
 
-    /** "gerade eben", "vor 5 Min.", "vor 2 Std.", "vor 3 Tagen". */
+    /** Compact labels such as "just now", "5 min ago", "2 hr ago" or "3 days ago". */
     fun ago(thenMs: Long, nowMs: Long): String {
         val d = Duration.ofMillis((nowMs - thenMs).coerceAtLeast(0))
         return when {
-            d.toMinutes() < 1 -> "gerade eben"
-            d.toMinutes() < 60 -> "vor ${d.toMinutes()} Min."
-            d.toHours() < 24 -> "vor ${d.toHours()} Std."
-            d.toDays() == 1L -> "vor 1 Tag"
-            else -> "vor ${d.toDays()} Tagen"
+            d.toMinutes() < 1 -> "just now"
+            d.toMinutes() < 60 -> "${d.toMinutes()} min ago"
+            d.toHours() < 24 -> "${d.toHours()} hr ago"
+            d.toDays() == 1L -> "1 day ago"
+            else -> "${d.toDays()} days ago"
         }
     }
 
-    /** Compact time for list rows: 14:30 today, "gestern", "Mo", or 12.10. */
+    /** Compact time for list rows, such as 14:30, "yesterday", "Mon" or "12 Oct". */
     fun shortTime(iso: String?, nowMs: Long, zone: ZoneId = ZoneId.systemDefault()): String {
         val t = parseInstant(iso)?.atZone(zone) ?: return ""
         val today = Instant.ofEpochMilli(nowMs).atZone(zone).toLocalDate()
         val day = t.toLocalDate()
         return when {
             day == today -> t.format(HHMM)
-            day == today.minusDays(1) -> "gestern"
-            day.isAfter(today.minusDays(7)) && day.isBefore(today) -> t.format(DateTimeFormatter.ofPattern("EE", DE)).trimEnd('.')
-            else -> t.format(DateTimeFormatter.ofPattern("dd.MM.", DE))
+            day == today.minusDays(1) -> "yesterday"
+            day.isAfter(today.minusDays(7)) && day.isBefore(today) -> t.format(DateTimeFormatter.ofPattern("EEE", ENGLISH))
+            else -> t.format(DateTimeFormatter.ofPattern("d MMM", ENGLISH))
         }
     }
 
     fun clock(iso: String?, zone: ZoneId = ZoneId.systemDefault()): String =
         parseInstant(iso)?.atZone(zone)?.format(HHMM) ?: ""
 
-    /** "Heute", "Morgen", "Gestern" or "Mo, 12.10." */
+    /** "Today", "Tomorrow", "Yesterday" or "Mon, 12 Oct". */
     fun dayLabel(date: LocalDate, today: LocalDate): String = when (date) {
-        today -> "Heute"
-        today.plusDays(1) -> "Morgen"
-        today.minusDays(1) -> "Gestern"
-        else -> date.format(DateTimeFormatter.ofPattern("EE, dd.MM.", DE))
+        today -> "Today"
+        today.plusDays(1) -> "Tomorrow"
+        today.minusDays(1) -> "Yesterday"
+        else -> date.format(DateTimeFormatter.ofPattern("EEE, d MMM", ENGLISH))
     }
 
     /** The server stores date-only due dates as UTC midnight ("2026-10-04T00:00:00.000Z"). */
@@ -97,7 +97,7 @@ object Fmt {
         if (isDateOnly(iso)) runCatching { LocalDate.parse(iso.substring(0, 10)) }.getOrNull()
         else parseInstant(iso)?.atZone(zone)?.toLocalDate()
 
-    /** Due label for tasks: "überfällig", "heute 14:00", "morgen", "Fr 12.10." */
+    /** Task due labels such as "overdue", "today 14:00", "tomorrow" or "Fri 16 Oct". */
     fun due(iso: String?, nowMs: Long, zone: ZoneId = ZoneId.systemDefault()): String {
         if (iso == null) return ""
         val day = dueDate(iso, zone) ?: return ""
@@ -106,10 +106,10 @@ object Fmt {
         val time: ZonedDateTime? = if (isDateOnly(iso)) null else parseInstant(iso)?.atZone(zone)
         val t = time?.format(HHMM)
         return when {
-            day.isBefore(today) -> "überfällig"
-            day == today -> if (t != null) "heute $t" else "heute"
-            day == today.plusDays(1) -> if (t != null) "morgen $t" else "morgen"
-            else -> day.format(DateTimeFormatter.ofPattern("EE dd.MM.", DE))
+            day.isBefore(today) -> "overdue"
+            day == today -> if (t != null) "today $t" else "today"
+            day == today.plusDays(1) -> if (t != null) "tomorrow $t" else "tomorrow"
+            else -> day.format(DateTimeFormatter.ofPattern("EEE d MMM", ENGLISH))
         }
     }
 
@@ -125,7 +125,7 @@ object Fmt {
 
     fun duration(seconds: Int?): String {
         val s = seconds ?: return ""
-        return if (s < 60) "${s}s" else "${s / 60}:${"%02d".format(s % 60)} Min."
+        return if (s < 60) "${s}s" else "${s / 60}:${"%02d".format(ENGLISH, s % 60)} min"
     }
 
     /** Percentage change label like "+12 %" (null when not computable). */
@@ -136,6 +136,6 @@ object Fmt {
         return (if (r > 0) "+" else "") + r + " %"
     }
 
-    private val HHMM = DateTimeFormatter.ofPattern("HH:mm", DE)
+    private val HHMM = DateTimeFormatter.ofPattern("HH:mm", ENGLISH)
     private val DATE_ONLY = Regex("""^\d{4}-\d{2}-\d{2}(T00:00(:00(\.0+)?)?Z)?$""")
 }

@@ -146,19 +146,19 @@ abstract class GoHighWidget<S>(val kind: WidgetKind) : GlanceAppWidget() {
 }
 
 enum class WidgetKind(val title: String, val description: String, val icon: Int, val supportsLocation: Boolean) {
-    COCKPIT("Cockpit", "Leads, Deals, Umsatz, Ungelesen und Aufgaben", R.drawable.ic_speed, true),
-    INBOX("Posteingang", "Neueste Nachrichten mit Direkt-Antwort", R.drawable.ic_inbox, true),
-    TASKS("Aufgaben", "Heute und überfällig – direkt abhaken", R.drawable.ic_task_alt, true),
-    APPOINTMENTS("Termine", "Termine von heute und morgen", R.drawable.ic_event, true),
-    PIPELINE("Pipeline", "Phasen und Top-Deals", R.drawable.ic_view_kanban, true),
-    PROJECTS("Projekte", "Alle Projekte mit Website-Status", R.drawable.ic_grid_view, false),
-    QUICK("Schnellaktionen", "Kontakt, Aufgabe, Notiz, Anruf …", R.drawable.ic_bolt, true),
-    REVENUE("Umsatz", "Heute, Monat, offene Rechnungen", R.drawable.ic_euro, true),
-    CALLS("Anrufe", "Verpasste Anrufe mit Rückruf", R.drawable.ic_phone_missed, true),
-    REVIEWS("Bewertungen", "Sterne, Anzahl und neueste Bewertung", R.drawable.ic_star, true),
-    VOICE("Sprach-Notiz", "Sprechen – wird Aufgabe oder Notiz", R.drawable.ic_mic, true),
-    KPI("Zahl", "Eine Kennzahl mit Trend", R.drawable.ic_monitoring, true),
-    SOCIAL("Social", "Nächste geplante Beiträge", R.drawable.ic_campaign, true);
+    COCKPIT("Cockpit", "Leads, deals, revenue, unread messages and tasks", R.drawable.ic_speed, true),
+    INBOX("Inbox", "Latest messages with quick reply", R.drawable.ic_inbox, true),
+    TASKS("Tasks", "Tasks due today and overdue, with one-tap completion", R.drawable.ic_task_alt, true),
+    APPOINTMENTS("Appointments", "Today's and tomorrow's appointments", R.drawable.ic_event, true),
+    PIPELINE("Pipeline", "Stages and top deals", R.drawable.ic_view_kanban, true),
+    PROJECTS("Projects", "All projects and their website status", R.drawable.ic_grid_view, false),
+    QUICK("Quick actions", "Contact, task, note, call and more", R.drawable.ic_bolt, true),
+    REVENUE("Revenue", "Today's revenue, monthly revenue and open invoices", R.drawable.ic_euro, true),
+    CALLS("Calls", "Missed calls with a callback button", R.drawable.ic_phone_missed, true),
+    REVIEWS("Reviews", "Stars, count and latest review", R.drawable.ic_star, true),
+    VOICE("Voice note", "Dictate a task or note", R.drawable.ic_mic, true),
+    KPI("Metric", "A metric of your choice and its trend", R.drawable.ic_monitoring, true),
+    SOCIAL("Social", "Upcoming scheduled posts", R.drawable.ic_campaign, true);
 
     fun widget(): GoHighWidget<*> = when (this) {
         COCKPIT -> CockpitWidget()

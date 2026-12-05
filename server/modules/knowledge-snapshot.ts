@@ -50,7 +50,7 @@ const euro = (cents: number) => `${Math.round(cents / 100).toLocaleString('de-DE
 export function learningsMarkdown(app: App, locationId: string): string {
   const db = app.db;
   const loc = app.location(locationId);
-  const lines: string[] = [`Stand ${new Date().toISOString().slice(0, 10)} · aus „${loc?.name ?? 'Sub-Account'}“. Erzeugt beim Erstellen des Snapshots – Zahlen, keine Meinungen.`, ''];
+  const lines: string[] = [`Stand ${new Date().toISOString().slice(0, 10)} · aus „${loc?.name ?? "Sub-account"}“. Erzeugt beim Erstellen des Snapshots – Zahlen, keine Meinungen.`, ''];
 
   const camps = db.all<{ id: string; name: string; subject: string; sent: number; opened: number; clicked: number }>(
     `SELECT c.id, c.name, c.subject,
@@ -92,7 +92,7 @@ export function learningsMarkdown(app: App, locationId: string): string {
   if (channels.length) {
     lines.push('| Kanal | Eingehend | Ausgehend | Antwortquote |', '|---|---|---|---|');
     for (const c of channels) lines.push(`| ${c.channel} | ${c.inbound} | ${c.outbound} | ${c.outbound ? `${pct(c.inbound, c.outbound)} %` : '–'} |`);
-  } else lines.push('Noch keine Nachrichten.');
+  } else lines.push("No messages yet.");
   lines.push('', '## Für Agenten', '', 'Nutze diese Zahlen als Startwerte im neuen Markt: übernimm die Muster der besten Betreffzeilen und Kanäle, prüfe sie dort neu und ersetze diese Seite, sobald eigene Zahlen da sind.');
   return lines.join('\n');
 }
@@ -105,7 +105,7 @@ function insertPage(app: App, locationId: string, spaceId: string, parentId: str
     space_id: spaceId,
     parent_id: parentId,
     position: Number(p.position) || 0,
-    title: s(p.title, 200) || 'Seite',
+    title: s(p.title, 200) || "Page",
     icon: s(p.icon, 16),
     body: s(p.body, 500_000),
     text: markdownToText(s(p.body, 500_000)),
@@ -126,7 +126,7 @@ function insertPage(app: App, locationId: string, spaceId: string, parentId: str
 }
 
 function insertSpace(app: App, locationId: string, sp: { name: string; icon?: string; description?: string; team_access?: string; position?: number }): string {
-  const row = { id: id(), location_id: locationId, name: s(sp.name, 120) || 'Wissen', icon: s(sp.icon, 16), description: s(sp.description, 2000), team_access: ['edit', 'view', 'none'].includes(String(sp.team_access)) ? sp.team_access : 'edit', owner_id: null, owner_name: '', position: Number(sp.position) || 0, created_at: now(), updated_at: now() };
+  const row = { id: id(), location_id: locationId, name: s(sp.name, 120) || "Knowledge", icon: s(sp.icon, 16), description: s(sp.description, 2000), team_access: ['edit', 'view', 'none'].includes(String(sp.team_access)) ? sp.team_access : 'edit', owner_id: null, owner_name: '', position: Number(sp.position) || 0, created_at: now(), updated_at: now() };
   app.db.insert('wiki_spaces', row);
   return row.id;
 }
@@ -270,13 +270,13 @@ export function knowledgeParts(app: App): SnapshotPart[] {
       };
       let n = 0;
       for (const x of items.filter((i) => i.type === 'category').slice(0, MAX.categories)) {
-        const row = { id: id(), location_id: loc, name: s(x.name, 120) || 'Kategorie', slug: slug('kb_categories', x.slug || x.name), description: s(x.description, 2000), position: Number(x.position) || 0, created_at: now(), updated_at: now() };
+        const row = { id: id(), location_id: loc, name: s(x.name, 120) || "Category", slug: slug('kb_categories', x.slug || x.name), description: s(x.description, 2000), position: Number(x.position) || 0, created_at: now(), updated_at: now() };
         db.insert('kb_categories', row);
         cats.set(String(x.id), row.id);
       }
       for (const x of items.filter((i) => i.type === 'article').slice(0, MAX.articles)) {
         // drafts: a copied help centre is checked before it goes public under the new brand
-        db.insert('kb_articles', { id: id(), location_id: loc, category_id: cats.get(String(x.category_id)) ?? null, title: s(x.title, 200) || 'Artikel', slug: slug('kb_articles', x.slug || x.title), body: s(x.body, 200_000), excerpt: s(x.excerpt, 500), status: 'draft', tags: JSON.stringify(Array.isArray(x.tags) ? x.tags : []), seo: '{}', position: Number(x.position) || 0, created_at: now(), updated_at: now() });
+        db.insert('kb_articles', { id: id(), location_id: loc, category_id: cats.get(String(x.category_id)) ?? null, title: s(x.title, 200) || "Items", slug: slug('kb_articles', x.slug || x.title), body: s(x.body, 200_000), excerpt: s(x.excerpt, 500), status: 'draft', tags: JSON.stringify(Array.isArray(x.tags) ? x.tags : []), seo: '{}', position: Number(x.position) || 0, created_at: now(), updated_at: now() });
         n++;
       }
       c.created.knowledge_kb = n;
@@ -340,9 +340,9 @@ const TRANSLATE_SCHEMA = { type: 'object', properties: { texts: { type: 'array',
  * {{placeholders}} stay as they are. Returns how many texts were translated; throws when the assistant is not set up.
  */
 export async function translateKnowledge(app: App, d: SnapshotData, locationId: string, language: string, userId: string | null): Promise<number> {
-  if (!app.services.aiRun) throw new Error('Der KI-Assistent ist auf diesem Server nicht verfügbar');
+  if (!app.services.aiRun) throw new Error("The AI assistant is not available on this server");
   const why: string | null = app.services.aiReady?.(locationId) ?? null;
-  if (why) throw new Error(`${why} (Einstellungen → KI-Assistent)`);
+  if (why) throw new Error(`${why} (Settings → AI assistant)`);
   const texts = knowledgeTexts(d);
   const batches: (typeof texts)[] = [];
   let cur: typeof texts = [];

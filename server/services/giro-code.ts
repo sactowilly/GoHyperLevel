@@ -23,17 +23,17 @@ const MAX_BYTES = 331;
 /** The payload text of the QR code. Throws a German message when the data cannot form a valid code. */
 export function epcPayload(i: EpcInput): string {
   const iban = normalizeIban(i.iban);
-  if (!checkIban(iban)) throw new Error('Die IBAN ist ungültig – kein GiroCode möglich');
+  if (!checkIban(iban)) throw new Error("The IBAN is invalid; no GiroCode possible");
   const name = String(i.name ?? '').replace(/\s+/g, ' ').trim().slice(0, 70);
-  if (!name) throw new Error('Empfängername fehlt – kein GiroCode möglich');
-  if (!Number.isInteger(i.amount_cents) || i.amount_cents < 1 || i.amount_cents > 99_999_999_999) throw new Error('Der Betrag muss zwischen 0,01 und 999 999 999,99 Euro liegen');
+  if (!name) throw new Error("Recipient name is missing; no GiroCode possible");
+  if (!Number.isInteger(i.amount_cents) || i.amount_cents < 1 || i.amount_cents > 99_999_999_999) throw new Error("The amount must be between 0.01 and 999,999,999.99 euros");
   const bic = String(i.bic ?? '').replace(/\s+/g, '').toUpperCase();
-  if (bic && !/^[A-Z]{4}[A-Z]{2}[A-Z0-9]{2}([A-Z0-9]{3})?$/.test(bic)) throw new Error('Die BIC ist ungültig');
+  if (bic && !/^[A-Z]{4}[A-Z]{2}[A-Z0-9]{2}([A-Z0-9]{3})?$/.test(bic)) throw new Error("The BIC is invalid");
   const remittance = String(i.remittance ?? '').replace(/[\r\n]+/g, ' ').trim().slice(0, 140);
   const amount = `EUR${Math.floor(i.amount_cents / 100)}.${String(i.amount_cents % 100).padStart(2, '0')}`;
   // service tag, version, character set (1 = UTF-8), identification, BIC, name, IBAN, amount, purpose, structured reference, unstructured reference
   const text = ['BCD', '002', '1', 'SCT', bic, name, iban, amount, '', '', remittance].join('\n');
-  if (Buffer.byteLength(text, 'utf8') > MAX_BYTES) throw new Error('Die Zahlungsdaten sind für einen GiroCode zu lang');
+  if (Buffer.byteLength(text, 'utf8') > MAX_BYTES) throw new Error("The payment details are too long for a GiroCode");
   return text;
 }
 

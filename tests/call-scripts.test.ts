@@ -27,7 +27,7 @@ describe('call scripts', () => {
     const out = cleanSteps([{ title: '', text: 'x', options: [{ label: '', next: 'a' }, { label: 'Ja', next: 'nope' }] }]);
     expect(out[0].title).toBe('Schritt 1');
     expect(out[0].options).toEqual([{ label: 'Ja', next: '' }]);
-    expect(() => cleanSteps([])).toThrow(/Mindestens/);
+    expect(() => cleanSteps([])).toThrow(/At least/i);
   });
 
   it('creates scripts; references into other sub-accounts are dropped', async () => {

@@ -58,7 +58,7 @@ class Pairing(private val context: Context, private val g: AppGraph = AppGraph.g
         fun deviceName(): String {
             val maker = Build.MANUFACTURER.orEmpty().replaceFirstChar { it.uppercase() }
             val model = Build.MODEL.orEmpty()
-            return if (model.startsWith(maker, ignoreCase = true)) model else "$maker $model".trim().ifBlank { "Android-Gerät" }
+            return if (model.startsWith(maker, ignoreCase = true)) model else "$maker $model".trim().ifBlank { "Android device" }
         }
     }
 }

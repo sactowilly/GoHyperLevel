@@ -41,13 +41,13 @@ class WidgetConfigStore(context: Context) {
 
 /** Buttons of the "Schnellaktionen" widget (and app shortcuts). */
 enum class QuickAction(val key: String, val label: String, val icon: Int, val short: String = label) {
-    CONTACT("contact", "Kontakt", R.drawable.ic_person_add),
-    TASK("task", "Aufgabe", R.drawable.ic_task_alt),
-    NOTE("note", "Notiz", R.drawable.ic_edit_note),
-    CALL("call", "Anruf", R.drawable.ic_call),
-    VOICE("voice", "Sprach-Notiz", R.drawable.ic_mic, "Sprache"),
-    INVOICE("invoice", "Rechnung", R.drawable.ic_receipt_long),
-    INBOX("inbox", "Posteingang", R.drawable.ic_inbox, "Eingang");
+    CONTACT("contact", "Contact", R.drawable.ic_person_add),
+    TASK("task", "Task", R.drawable.ic_task_alt),
+    NOTE("note", "Note", R.drawable.ic_edit_note),
+    CALL("call", "Call", R.drawable.ic_call),
+    VOICE("voice", "Voice note", R.drawable.ic_mic, "Voice"),
+    INVOICE("invoice", "Invoice", R.drawable.ic_receipt_long),
+    INBOX("inbox", "Inbox", R.drawable.ic_inbox, "Inbox");
 
     companion object {
         val DEFAULTS = listOf(CONTACT, TASK, NOTE, VOICE, CALL, INVOICE, INBOX)
@@ -56,9 +56,9 @@ enum class QuickAction(val key: String, val label: String, val icon: Int, val sh
 }
 
 enum class TaskFilter(val key: String, val label: String) {
-    TODAY_OVERDUE("today_overdue", "Heute & überfällig"),
-    WEEK("week", "Diese Woche"),
-    OPEN("open", "Alle offenen");
+    TODAY_OVERDUE("today_overdue", "Today and overdue"),
+    WEEK("week", "This week"),
+    OPEN("open", "All open tasks");
 
     companion object {
         fun of(key: String) = entries.firstOrNull { it.key == key } ?: TODAY_OVERDUE
@@ -67,18 +67,18 @@ enum class TaskFilter(val key: String, val label: String) {
 
 /** KPIs the "Zahl" widget can show. [higherIsBetter] decides the trend arrow colour. */
 enum class KpiMetric(val key: String, val label: String, val short: String, val icon: Int, val money: Boolean = false, val higherIsBetter: Boolean = true, val tiny: String = short) {
-    LEADS_TODAY("leads_today", "Neue Leads heute", "Leads heute", R.drawable.ic_person_add, tiny = "Leads"),
-    LEADS_7D("leads_7d", "Leads (7 Tage)", "Leads 7 T.", R.drawable.ic_person_add, tiny = "Leads 7T"),
-    OPEN_DEALS("open_deals", "Offene Deals (€)", "Offene Deals", R.drawable.ic_view_kanban, money = true, tiny = "Deals"),
-    WON_MONTH("won_month", "Gewonnen im Monat", "Gewonnen", R.drawable.ic_emoji_events, money = true, tiny = "Gewonnen"),
-    REVENUE_TODAY("revenue_today", "Umsatz heute", "Umsatz heute", R.drawable.ic_euro, money = true, tiny = "Heute"),
-    REVENUE_MONTH("revenue_month", "Umsatz Monat", "Umsatz Monat", R.drawable.ic_euro, money = true, tiny = "Monat"),
-    OPEN_INVOICES("open_invoices", "Offene Rechnungen", "Offen", R.drawable.ic_receipt_long, money = true, higherIsBetter = false),
-    UNREAD("unread", "Ungelesene Nachrichten", "Ungelesen", R.drawable.ic_inbox, higherIsBetter = false),
-    TASKS_DUE("tasks_due", "Aufgaben fällig", "Aufgaben", R.drawable.ic_task_alt, higherIsBetter = false),
-    APPOINTMENTS("appointments", "Termine heute", "Termine", R.drawable.ic_event),
-    MISSED_CALLS("missed_calls", "Verpasste Anrufe", "Verpasst", R.drawable.ic_phone_missed, higherIsBetter = false),
-    RATING("rating", "Bewertung (Sterne)", "Sterne", R.drawable.ic_star, tiny = "Sterne"),
+    LEADS_TODAY("leads_today", "New leads today", "Leads today", R.drawable.ic_person_add, tiny = "Leads"),
+    LEADS_7D("leads_7d", "Leads (7 days)", "Leads 7 days", R.drawable.ic_person_add, tiny = "7d leads"),
+    OPEN_DEALS("open_deals", "Open deals (€)", "Open deals", R.drawable.ic_view_kanban, money = true, tiny = "Deals"),
+    WON_MONTH("won_month", "Won this month", "Won", R.drawable.ic_emoji_events, money = true, tiny = "Won"),
+    REVENUE_TODAY("revenue_today", "Revenue today", "Revenue today", R.drawable.ic_euro, money = true, tiny = "Today"),
+    REVENUE_MONTH("revenue_month", "Monthly revenue", "Monthly revenue", R.drawable.ic_euro, money = true, tiny = "Month"),
+    OPEN_INVOICES("open_invoices", "Open invoices", "Open", R.drawable.ic_receipt_long, money = true, higherIsBetter = false),
+    UNREAD("unread", "Unread messages", "Unread", R.drawable.ic_inbox, higherIsBetter = false),
+    TASKS_DUE("tasks_due", "Tasks due", "Tasks", R.drawable.ic_task_alt, higherIsBetter = false),
+    APPOINTMENTS("appointments", "Appointments today", "Appointments", R.drawable.ic_event),
+    MISSED_CALLS("missed_calls", "Missed calls", "Missed", R.drawable.ic_phone_missed, higherIsBetter = false),
+    RATING("rating", "Rating (stars)", "Stars", R.drawable.ic_star, tiny = "Stars"),
     WEBSITES_DOWN("websites_down", "Websites offline", "Offline", R.drawable.ic_language, higherIsBetter = false);
 
     fun value(s: Summary): Double = when (this) {

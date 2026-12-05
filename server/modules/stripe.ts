@@ -150,9 +150,9 @@ export const stripeModule: Module = {
         checked_at: cur?.checked_at ?? null,
         updated_at: now(),
       };
-      const key = str(b.secret_key, 'Secret Key', { max: 300 });
+      const key = str(b.secret_key, "Secret key", { max: 300 });
       if (key && key !== '••••••') {
-        if (!isSecretKey(key)) throw bad('Secret Key: beginnt mit sk_live_, sk_test_ oder rk_… (Stripe → Entwickler → API-Schlüssel)');
+        if (!isSecretKey(key)) throw bad("Secret key: starts with sk_live_, sk_test_ or rk_… (Stripe → Developers → API keys)");
         const acc = await testKey(key).catch((e) => {
           throw stripeFail(e);
         });
@@ -160,13 +160,13 @@ export const stripeModule: Module = {
       }
       const wh = str(b.webhook_secret, 'Signing Secret', { max: 300 });
       if (wh && wh !== '••••••') {
-        if (!isWebhookSecret(wh)) throw bad('Signing Secret: beginnt mit whsec_ (Stripe → Webhooks → Endpunkt → Signing Secret)');
+        if (!isWebhookSecret(wh)) throw bad("Signing secret: starts with whsec_ (Stripe → Webhooks → Endpoint → Signing secret)");
         row.webhook_secret = sealSecret(app, wh);
       }
       if (b.options && typeof b.options === 'object') {
         if (b.options.auto_send_receipt !== undefined) row.options.auto_send_receipt = !!b.options.auto_send_receipt;
       }
-      if (!row.secret_key && !cur) throw bad('Bitte zuerst den Secret Key eintragen');
+      if (!row.secret_key && !cur) throw bad("Please enter the secret key first");
       db.run(
         `INSERT INTO stripe_accounts (location_id, secret_key, webhook_secret, key_hint, account_id, account_name, livemode, options, checked_at, updated_at)
          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
@@ -178,10 +178,10 @@ export const stripeModule: Module = {
       return status(ctx.locationId);
     });
     router.post('/api/stripe/test', 'location', async (ctx) => {
-      const typed = str(ctx.body?.secret_key, 'Secret Key', { max: 300 });
+      const typed = str(ctx.body?.secret_key, "Secret key", { max: 300 });
       const key = typed && typed !== '••••••' ? typed : secretOf(account(ctx.locationId));
-      if (!key) throw bad('Noch kein Secret Key gespeichert');
-      if (!isSecretKey(key)) throw bad('Secret Key: beginnt mit sk_live_, sk_test_ oder rk_…');
+      if (!key) throw bad("No secret key saved yet");
+      if (!isSecretKey(key)) throw bad("Secret key: starts with sk_live_, sk_test_ or rk_…");
       try {
         const acc = await testKey(key);
         if (!typed) db.run('UPDATE stripe_accounts SET account_id = ?, account_name = ?, checked_at = ? WHERE location_id = ?', acc.id, acc.name, now(), ctx.locationId);
@@ -226,11 +226,11 @@ export const stripeModule: Module = {
       if (!p) throw notFound();
       const b = ctx.body ?? {};
       const slug = b.slug ? slugify(String(b.slug)) : '';
-      if (slug && slug.length < 3) throw bad('Kurzname: mindestens 3 Zeichen');
-      if (slug && db.get('SELECT product_id FROM stripe_product_links WHERE slug = ? AND product_id != ?', slug, p.id)) throw bad('Kurzname schon vergeben');
-      if (slug && db.get('SELECT id FROM products WHERE id = ?', slug)) throw bad('Kurzname nicht möglich');
-      const redirectUrl = str(b.redirect_url, 'Weiterleitung', { max: 500 });
-      if (redirectUrl && !/^https:\/\/[^\s]+$/i.test(redirectUrl)) throw bad('Weiterleitung: bitte mit https:// angeben');
+      if (slug && slug.length < 3) throw bad("Short name: at least 3 characters");
+      if (slug && db.get('SELECT product_id FROM stripe_product_links WHERE slug = ? AND product_id != ?', slug, p.id)) throw bad("Short name already taken");
+      if (slug && db.get('SELECT id FROM products WHERE id = ?', slug)) throw bad("Short name not possible");
+      const redirectUrl = str(b.redirect_url, "Forwarding", { max: 500 });
+      if (redirectUrl && !/^https:\/\/[^\s]+$/i.test(redirectUrl)) throw bad("Forwarding: please start with https://");
       const tag = str(b.tag, 'Tag', { max: 100 });
       db.run(
         `INSERT INTO stripe_product_links (product_id, location_id, slug, enabled, redirect_url, tag, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?)
@@ -347,7 +347,7 @@ export const stripeModule: Module = {
         row = parseJson(db.get('SELECT * FROM stripe_checkouts WHERE id = ?', session.id), ['meta'])!;
       }
       const product = db.get('SELECT * FROM products WHERE id = ? AND location_id = ?', md.product_id, locationId);
-      const name = String(product?.name ?? md.product_name ?? 'Produkt');
+      const name = String(product?.name ?? md.product_name ?? "Product");
       let contactId: string | null = row.contact_id;
       if (!contactId) {
         contactId = findOrCreateContact(locationId, email, String(session.customer_details?.name ?? ''), String(session.customer_details?.phone ?? ''));
@@ -379,7 +379,7 @@ export const stripeModule: Module = {
       db.run(`UPDATE stripe_checkouts SET status = 'paid', paid_at = ?, payment_intent = ?, subscription = ? WHERE id = ?`, now(), session.payment_intent ?? null, session.subscription ?? null, session.id);
       if (contactId) logActivity(app, locationId, contactId, 'product.purchased', `Gekauft: ${name} (${money(amount, currency)}) über ${via}`);
       app.events.emit(locationId, 'product.purchased', { contactId, productId: md.product_id, product: { id: md.product_id, name }, invoiceId, amount_cents: amount, currency, tag, sessionId: session.id, metadata: md });
-      push(locationId, `Neuer Kauf: ${name}`, `${email || 'Unbekannt'} · ${money(amount, currency)}`, `/app/invoices/${invoiceId}`);
+      push(locationId, `Neuer Kauf: ${name}`, `${email || "Unknown"} · ${money(amount, currency)}`, `/app/invoices/${invoiceId}`);
       if (contactId && account(locationId)?.options?.auto_send_receipt !== false) {
         const inv = parseJson(db.get('SELECT * FROM invoices WHERE id = ?', invoiceId), ['items']);
         void sendInvoice(app, locationId, inv, {
@@ -405,7 +405,7 @@ export const stripeModule: Module = {
       const row = db.get('SELECT * FROM stripe_checkouts WHERE id = ?', sinv.id)!;
       if (!fresh && row.status === 'paid') return { handled: 'duplicate' };
       const product = db.get('SELECT * FROM products WHERE id = ? AND location_id = ?', md.product_id, locationId);
-      const name = String(product?.name ?? md.product_name ?? 'Abo');
+      const name = String(product?.name ?? md.product_name ?? "Subscription");
       const contactId = row.contact_id ?? findOrCreateContact(locationId, normalizeEmail(sinv.customer_email ?? ''), String(sinv.customer_name ?? ''), '');
       let invoiceId = row.invoice_id;
       if (!invoiceId) {
@@ -533,16 +533,16 @@ export const stripeModule: Module = {
     router.post('/hooks/stripe/:locationId', 'public', (ctx) => {
       const locationId = ctx.params.locationId;
       const acc = account(locationId);
-      if (!acc?.webhook_secret) throw notFound('Stripe ist für diesen Account nicht eingerichtet');
+      if (!acc?.webhook_secret) throw notFound("Stripe is not set up for this account");
       const check = verifyStripeSignature(ctx.rawBody, String(ctx.req.headers['stripe-signature'] ?? ''), openSecret(app, acc.webhook_secret));
-      if (!check.ok) throw bad(`Ungültige Stripe-Signatur: ${check.reason}`);
+      if (!check.ok) throw bad(`Invalid Stripe signature: ${check.reason}`);
       let event: any;
       try {
         event = JSON.parse(ctx.rawBody);
       } catch {
-        throw bad('Ungültiges JSON');
+        throw bad("Invalid JSON");
       }
-      if (typeof event?.id !== 'string' || typeof event?.type !== 'string') throw bad('Kein Stripe-Ereignis');
+      if (typeof event?.id !== 'string' || typeof event?.type !== 'string') throw bad("Not a Stripe event");
       if (!db.run('INSERT OR IGNORE INTO stripe_events (location_id, id, type, received_at) VALUES (?, ?, ?, ?)', locationId, event.id, event.type, now()).changes) return { received: true, duplicate: true };
       try {
         return { received: true, ...handleEvent(locationId, event) };
@@ -602,13 +602,13 @@ export const stripeModule: Module = {
     async function newInvoiceCheckout(inv: any): Promise<string> {
       const acc = account(inv.location_id);
       const key = secretOf(acc);
-      if (!key) throw bad('Online-Zahlung ist nicht eingerichtet');
+      if (!key) throw bad("Online payment is not set up");
       if (!payable(inv)) throw bad(notPayable(inv));
       if (paymentInProgress(inv)) throw new HttpError(409, IN_PROGRESS);
       const open = openCents(inv);
       const lines = invoiceLineItems(inv);
       // the page charges exactly what is open – a line set that adds up to anything else is never sent
-      if (lines.reduce((n, l) => n + l.unit_amount * l.quantity, 0) !== open) throw new HttpError(500, 'Der Betrag der Bezahlseite stimmt nicht mit dem offenen Betrag überein');
+      if (lines.reduce((n, l) => n + l.unit_amount * l.quantity, 0) !== open) throw new HttpError(500, "The payment page amount does not match the open amount");
       // Someone clicking twice gets the same Checkout page instead of a new session (only while the open amount is the same).
       const recent = db.get(
         `SELECT url FROM stripe_checkouts WHERE invoice_id = ? AND status = 'open' AND amount_cents = ? AND currency = ? AND url != '' AND created_at > ? ORDER BY created_at DESC LIMIT 1`,
@@ -630,21 +630,21 @@ export const stripeModule: Module = {
       }).catch((e) => {
         throw stripeFail(e);
       });
-      if (!session?.id || !session?.url) throw new HttpError(502, 'Stripe hat keine Bezahlseite geliefert');
+      if (!session?.id || !session?.url) throw new HttpError(502, "Stripe did not return a payment page");
       db.insert('stripe_checkouts', { id: session.id, location_id: inv.location_id, kind: 'invoice', invoice_id: inv.id, contact_id: inv.contact_id, url: session.url, mode: 'payment', amount_cents: open, currency: inv.currency, status: 'open', email: contact?.email ?? '', meta, created_at: now() });
       return session.url;
     }
 
     const errorPage = (title: string, msg: string, back?: string, status = 400) =>
-      html(publicPage({ title, body: `<div class="wrap"><div class="card"><h1>${escapeHtml(title)}</h1><p class="muted">${escapeHtml(msg)}</p>${back ? `<p><a class="btn secondary" href="${escapeHtml(back)}">Zurück</a></p>` : ''}</div></div>` }), status);
+      html(publicPage({ title, body: `<div class="wrap"><div class="card"><h1>${escapeHtml(title)}</h1><p class="muted">${escapeHtml(msg)}</p>${back ? `<p><a class="btn secondary" href="${escapeHtml(back)}">Back</a></p>` : ''}</div></div>` }), status);
 
     const invByToken = (token: string) => parseJson(db.get('SELECT * FROM invoices WHERE public_token = ?', token), ['items']);
 
     router.post('/i/:token/pay', 'public', async (ctx) => {
       const inv = invByToken(ctx.params.token);
-      if (!inv || inv.status === 'draft') return errorPage('Nicht gefunden', 'Dieses Dokument gibt es nicht.', undefined, 404);
+      if (!inv || inv.status === 'draft') return errorPage("Not found", 'Dieses Dokument gibt es nicht.', undefined, 404);
       const back = `/i/${encodeURIComponent(inv.public_token)}`;
-      if (throttled(ctx.ip)) return errorPage('Bitte kurz warten', 'Zu viele Versuche – bitte in ein paar Minuten noch einmal.', back, 429);
+      if (throttled(ctx.ip)) return errorPage("Please wait a moment", 'Zu viele Versuche – bitte in ein paar Minuten noch einmal.', back, 429);
       try {
         return redirect(await invoiceCheckout(inv), 303);
       } catch (e) {
@@ -655,7 +655,7 @@ export const stripeModule: Module = {
     /** Back from Stripe: confirm right away (the webhook may be slower or not set up). */
     router.get('/i/:token/stripe', 'public', async (ctx) => {
       const inv = invByToken(ctx.params.token);
-      if (!inv) return errorPage('Nicht gefunden', 'Dieses Dokument gibt es nicht.', undefined, 404);
+      if (!inv) return errorPage("Not found", 'Dieses Dokument gibt es nicht.', undefined, 404);
       const back = `/i/${encodeURIComponent(inv.public_token)}`;
       const sid = String(ctx.query.get('session_id') ?? '');
       const row = /^cs_[A-Za-z0-9_]+$/.test(sid) ? db.get(`SELECT * FROM stripe_checkouts WHERE id = ? AND invoice_id = ?`, sid, inv.id) : undefined;
@@ -682,7 +682,7 @@ export const stripeModule: Module = {
       html(
         publicPage({
           title: 'Danke!',
-          body: `<div class="wrap"><div class="card"><h1>Danke!</h1><p>Deine Zahlung wird bearbeitet (z. B. SEPA-Lastschrift). Sobald sie bestätigt ist, bekommst du Bescheid.</p><p><a class="btn secondary" href="${escapeHtml(back)}">Zurück</a></p></div></div>`,
+          body: `<div class="wrap"><div class="card"><h1>Danke!</h1><p>Deine Zahlung wird bearbeitet (z. B. SEPA-Lastschrift). Sobald sie bestätigt ist, bekommst du Bescheid.</p><p><a class="btn secondary" href="${escapeHtml(back)}">Back</a></p></div></div>`,
         }),
       );
 
@@ -746,7 +746,7 @@ export const stripeModule: Module = {
     const sellable = (p: any) => !!account(p.location_id)?.secret_key || (!p.recurring && (app.services.payRegistry?.ready(p.location_id) ?? []).some((x: string) => x !== 'stripe'));
     router.get('/buy/:key', 'public', (ctx) => {
       const found = resolveProduct(ctx.params.key);
-      if (!found || !sellable(found.p)) return errorPage('Nicht verfügbar', 'Dieses Angebot gibt es (gerade) nicht.', undefined, 404);
+      if (!found || !sellable(found.p)) return errorPage("Not available", 'Dieses Angebot gibt es (gerade) nicht.', undefined, 404);
       // Visit with UTM / ?ref= (attribution & affiliates); the token rides along to the checkout.
       const r = buyPage(ctx, found.p, ctx.params.key, app.services.attribution?.visit(ctx, found.p.location_id) ?? '');
       r.headers['cache-control'] = 'private, no-cache';
@@ -758,16 +758,16 @@ export const stripeModule: Module = {
       // Another provider chosen on the page (PayPal, Mollie …): the payment registry takes over with the same hooks (modules/pay-registry.ts).
       const provider = String(ctx.body?.provider ?? '');
       if (found && provider && provider !== 'stripe' && app.services.payBuy) {
-        if (throttled(ctx.ip)) return errorPage('Bitte kurz warten', 'Zu viele Versuche – bitte in ein paar Minuten noch einmal.', `/buy/${encodeURIComponent(ctx.params.key)}`, 429);
+        if (throttled(ctx.ip)) return errorPage("Please wait a moment", 'Zu viele Versuche – bitte in ein paar Minuten noch einmal.', `/buy/${encodeURIComponent(ctx.params.key)}`, 429);
         return app.services.payBuy(ctx, found, ctx.params.key);
       }
       const key = secretOf(found ? account(found.p.location_id) : undefined);
-      if (!found || !key) return errorPage('Nicht verfügbar', 'Dieses Angebot gibt es (gerade) nicht.', undefined, 404);
+      if (!found || !key) return errorPage("Not available", 'Dieses Angebot gibt es (gerade) nicht.', undefined, 404);
       const { p, link } = found;
       const back = `/buy/${encodeURIComponent(ctx.params.key)}`;
-      if (throttled(ctx.ip)) return errorPage('Bitte kurz warten', 'Zu viele Versuche – bitte in ein paar Minuten noch einmal.', back, 429);
+      if (throttled(ctx.ip)) return errorPage("Please wait a moment", 'Zu viele Versuche – bitte in ein paar Minuten noch einmal.', back, 429);
       const { tax, gross } = grossOf(p);
-      if (gross < MIN_AMOUNT_CENTS) return errorPage('Nicht verfügbar', 'Der Preis ist zu klein für eine Online-Zahlung.', back);
+      if (gross < MIN_AMOUNT_CENTS) return errorPage("Not available", 'Der Preis ist zu klein für eine Online-Zahlung.', back);
       const recurring = p.recurring === 'month' || p.recurring === 'year' ? (p.recurring as 'month' | 'year') : undefined;
       const email = normalizeEmail(ctx.body?.email ?? '');
       const meta: Record<string, any> = { location_id: p.location_id, product_id: p.id, product_name: String(p.name).slice(0, 200), price_cents: p.price_cents, tax_rate: tax, qty: 1, tag: tagOf(p, link).slice(0, 200) };
@@ -788,7 +788,7 @@ export const stripeModule: Module = {
         for (const fn of app.services.buyCheckout ?? []) await fn(ctx, { product: p, link, params, meta, key: ctx.params.key });
         const amount = (params.line_items as any[]).reduce((sum, l) => sum + Number(l.quantity) * Number(l.price_data?.unit_amount ?? 0), 0);
         const session = await stripeRequest(key, 'POST', '/v1/checkout/sessions', params);
-        if (!session?.url) throw new Error('Stripe hat keine Bezahlseite geliefert');
+        if (!session?.url) throw new Error("Stripe did not return a payment page");
         db.insert('stripe_checkouts', { id: session.id, location_id: p.location_id, kind: 'product', product_id: p.id, url: session.url, mode: recurring ? 'subscription' : 'payment', amount_cents: amount, currency: p.currency, status: 'open', email, meta, created_at: now() });
         app.services.attribution?.checkout(ctx, p.location_id, session.id, ctx.body?._a);
         return redirect(session.url, 303);

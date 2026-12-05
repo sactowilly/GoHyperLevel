@@ -114,10 +114,10 @@ registerReviewAdapter({
   id: 'facebook',
   label: 'Facebook',
   kind: 'api',
-  hint: 'Bewertungen/Empfehlungen der Seite über die Graph-API mit dem Seiten-Token aus Einstellungen → Kanäle (Berechtigung pages_read_user_content, zum Antworten pages_manage_engagement).',
-  fields: [{ key: 'page_id', label: 'Seiten-ID', required: true, placeholder: 'z. B. 104…', help: 'Eine der unter Einstellungen → Kanäle verbundenen Seiten' }],
+  hint: "The page’s ratings/recommendations through the Graph API with the page token from Settings → Channels (permission pages_read_user_content, pages_manage_engagement to reply).",
+  fields: [{ key: 'page_id', label: "Page ID", required: true, placeholder: 'z. B. 104…', help: "One of the pages connected under Settings → Channels" }],
   async fetch(ctx) {
-    if (!ctx.graph) throw new Error('Facebook-Seite ist nicht verbunden (Einstellungen → Kanäle)');
+    if (!ctx.graph) throw new Error("Facebook page is not connected (Settings → Channels)");
     const page = ctx.config.page_id;
     const info = await ctx.graph('GET', `${page}?fields=name,overall_star_rating,rating_count,link`);
     const j = await ctx.graph('GET', `${page}/ratings?fields=created_time,recommendation_type,review_text,rating,reviewer{id,name},open_graph_story{id}&limit=50`);
@@ -140,7 +140,7 @@ registerReviewAdapter({
   },
   canReply: (_ctx, r) => /^\d+(_\d+)?$/.test(r.external_id),
   async reply(ctx, r, text) {
-    if (!ctx.graph) throw new Error('Facebook-Seite ist nicht verbunden');
+    if (!ctx.graph) throw new Error("Facebook page is not connected");
     await ctx.graph('POST', `${r.external_id}/comments`, { message: text });
   },
   replyLink: (c, r) => r.link || `https://www.facebook.com/${encodeURIComponent(c.page_id ?? '')}/reviews`,
@@ -151,23 +151,23 @@ registerReviewAdapter({
 const TP = 'https://api.trustpilot.com/v1';
 async function trustpilotUnit(ctx: AdapterCtx): Promise<string> {
   if (ctx.config.business_unit_id) return ctx.config.business_unit_id;
-  if (!ctx.config.domain) throw new Error('Trustpilot: Business-Unit-ID oder Domain fehlt');
+  if (!ctx.config.domain) throw new Error("Trustpilot: business unit ID or domain is missing");
   const j = must(await ctx.http(`${TP}/business-units/find?name=${encodeURIComponent(ctx.config.domain)}`, { headers: { apikey: ctx.secrets.api_key } }), 'Trustpilot');
-  if (!j?.id) throw new Error('Trustpilot: Firma zu dieser Domain nicht gefunden');
+  if (!j?.id) throw new Error("Trustpilot: no company found for this domain");
   return String(j.id);
 }
 registerReviewAdapter({
   id: 'trustpilot',
   label: 'Trustpilot',
   kind: 'api',
-  hint: 'Öffentliche Bewertungen über die Trustpilot Business API (API-Key). Mit API-Secret und dem Login eines Business-Users antwortet HyperLevel direkt.',
+  hint: "Public reviews through the Trustpilot Business API (API key). With the API secret and a business user’s login HyperLevel replies directly.",
   fields: [
-    { key: 'domain', label: 'Domain bei Trustpilot', placeholder: 'beispiel.de' },
-    { key: 'business_unit_id', label: 'Business-Unit-ID (optional)', help: 'Wird sonst über die Domain gesucht' },
+    { key: 'domain', label: "Domain on Trustpilot", placeholder: 'beispiel.de' },
+    { key: 'business_unit_id', label: "Business unit ID (optional)", help: "Otherwise looked up by the domain" },
     { key: 'api_key', label: 'API-Key', secret: true, required: true },
-    { key: 'api_secret', label: 'API-Secret (zum Antworten)', secret: true },
-    { key: 'username', label: 'Business-User (E-Mail, zum Antworten)' },
-    { key: 'password', label: 'Passwort des Business-Users', secret: true },
+    { key: 'api_secret', label: "API secret (to reply)", secret: true },
+    { key: 'username', label: "Business user (e-mail, to reply)" },
+    { key: 'password', label: "Business user’s password", secret: true },
   ],
   async fetch(ctx) {
     const unit = await trustpilotUnit(ctx);
@@ -199,7 +199,7 @@ registerReviewAdapter({
       }),
       'Trustpilot-Anmeldung',
     );
-    if (!tok?.access_token) throw new Error('Trustpilot-Anmeldung: kein Zugriffstoken');
+    if (!tok?.access_token) throw new Error("Trustpilot sign-in: no access token");
     must(await ctx.http(`${TP}/private/reviews/${encodeURIComponent(r.external_id)}/reply`, { method: 'POST', headers: { authorization: `Bearer ${tok.access_token}` }, json: { message: text } }), 'Trustpilot');
   },
   replyLink: (_c, r) => `https://businessapp.b2b.trustpilot.com/reviews/${encodeURIComponent(r.external_id)}`,
@@ -211,15 +211,15 @@ registerReviewAdapter({
   id: 'provenexpert',
   label: 'ProvenExpert',
   kind: 'api',
-  hint: 'Die ProvenExpert-API liefert Gesamtnote und Anzahl (Widget, Statistik). Einzelne Bewertungen kommen über den Import (CSV-Export von ProvenExpert); geantwortet wird auf ProvenExpert.',
+  hint: "The ProvenExpert API delivers the overall rating and count (widget, statistics). Single reviews come through the import (ProvenExpert’s CSV export); replies are written on ProvenExpert.",
   fields: [
     { key: 'api_id', label: 'API-ID', required: true },
     { key: 'api_key', label: 'API-Key', secret: true, required: true },
-    { key: 'profile_url', label: 'Profil-Link', placeholder: 'https://www.provenexpert.com/…' },
+    { key: 'profile_url', label: "Profile link", placeholder: 'https://www.provenexpert.com/…' },
   ],
   async fetch(ctx) {
     const j = must(await ctx.http('https://www.provenexpert.com/api/v1/rating/summary/get', { method: 'POST', headers: { authorization: basic(ctx.config.api_id, ctx.secrets.api_key) }, json: {} }), 'ProvenExpert');
-    if (j?.status === 'error') throw new Error(`ProvenExpert: ${clip(j?.errors?.[0] ?? j?.message, 200) || 'Fehler'}`);
+    if (j?.status === 'error') throw new Error(`ProvenExpert: ${clip(j?.errors?.[0] ?? j?.message, 200) || "Error"}`);
     const d = j?.ratingSummary ?? j?.data ?? j;
     return { reviews: [], rating: round1(num(d?.ratingValue ?? d?.rating ?? d?.averageRating)), total: num(d?.reviewCount ?? d?.ratingCount ?? d?.count), profileUrl: https(ctx.config.profile_url) || https(d?.profileUrl) };
   },
@@ -234,9 +234,9 @@ registerReviewAdapter({
   label: 'Yelp',
   kind: 'api',
   mirror: true,
-  hint: 'Yelp Fusion API (API-Key): Note, Anzahl und die neuesten Auszüge – nur lesen. Yelp erlaubt kein dauerhaftes Speichern: HyperLevel behält nur, was der letzte Abruf geliefert hat. Antworten auf biz.yelp.com.',
+  hint: "Yelp Fusion API (API key): rating, count and the newest excerpts – read only. Yelp does not allow keeping them: HyperLevel only keeps what the latest fetch returned. Reply on biz.yelp.com.",
   fields: [
-    { key: 'business_id', label: 'Business-ID oder Alias', required: true, placeholder: 'malerei-muster-berlin' },
+    { key: 'business_id', label: "Business ID or alias", required: true, placeholder: 'malerei-muster-berlin' },
     { key: 'api_key', label: 'API-Key', secret: true, required: true },
   ],
   async fetch(ctx) {
@@ -266,11 +266,11 @@ registerReviewAdapter({
   label: 'Tripadvisor',
   kind: 'api',
   mirror: true,
-  hint: 'Tripadvisor Content API (API-Key, Domain in der Freigabeliste): Note, Anzahl und die fünf neuesten Bewertungen – nur lesen. Antworten im Tripadvisor Management Center.',
+  hint: "Tripadvisor Content API (API key, domain on the allow-list): rating, count and the five newest reviews – read only. Reply in the Tripadvisor Management Center.",
   fields: [
     { key: 'location_id', label: 'Location-ID', required: true, placeholder: 'z. B. 1234567' },
     { key: 'api_key', label: 'API-Key', secret: true, required: true },
-    { key: 'language', label: 'Sprache', placeholder: 'de' },
+    { key: 'language', label: "Language", placeholder: 'de' },
   ],
   async fetch(ctx) {
     const lang = /^[a-z]{2}(_[A-Z]{2})?$/.test(ctx.config.language ?? '') ? ctx.config.language : 'de';
@@ -372,17 +372,17 @@ export function reviewsFromFeed(xml: string): ReviewIn[] {
 
 registerReviewAdapter({
   id: 'import',
-  label: 'Import (CSV, RSS, Web-Hook)',
+  label: "Import (CSV, RSS, web hook)",
   kind: 'import',
-  hint: 'Für Plattformen ohne offizielle API (Jameda, Kununu, Golocal, …): CSV hochladen, einen RSS-/Atom-Feed abonnieren oder Bewertungen per Web-Hook schicken (z. B. aus Zapier/Make). Geantwortet wird auf der Plattform.',
+  hint: "For platforms without an official API (Jameda, Kununu, Golocal, …): upload a CSV, subscribe to an RSS/Atom feed or send reviews by web hook (e.g. from Zapier/Make). Replies are written on the platform.",
   fields: [
-    { key: 'platform_label', label: 'Plattform', required: true, placeholder: 'Jameda' },
-    { key: 'profile_url', label: 'Profil-Link (zum Antworten)', placeholder: 'https://www.jameda.de/…' },
-    { key: 'rss_url', label: 'RSS-/Atom-Feed (optional)', placeholder: 'https://…/feed.xml' },
+    { key: 'platform_label', label: "Platform", required: true, placeholder: 'Jameda' },
+    { key: 'profile_url', label: "Profile link (to reply)", placeholder: 'https://www.jameda.de/…' },
+    { key: 'rss_url', label: "RSS/Atom feed (optional)", placeholder: 'https://…/feed.xml' },
   ],
   async fetch(ctx) {
     if (!ctx.config.rss_url) return { reviews: [] };
-    if (!ctx.fetchUrl) throw new Error('Feed kann nicht geladen werden');
+    if (!ctx.fetchUrl) throw new Error("The feed cannot be loaded");
     return { reviews: reviewsFromFeed(await ctx.fetchUrl(ctx.config.rss_url)), profileUrl: https(ctx.config.profile_url) };
   },
   canReply: () => false,

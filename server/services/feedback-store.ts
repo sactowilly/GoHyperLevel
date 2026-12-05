@@ -242,7 +242,7 @@ export function readFile(app: App, fileRow: any): Buffer | null {
   return existsSync(path) ? readFileSync(path) : null;
 }
 
-const SEVERITY_TEXT: Record<string, string> = { gering: 'Kleinigkeit', mittel: 'Stört bei der Arbeit', hoch: 'Blockiert mich', kritisch: 'Kritisch' };
+const SEVERITY_TEXT: Record<string, string> = { gering: "Minor", mittel: 'Stört bei der Arbeit', hoch: 'Blockiert mich', kritisch: "Critical" };
 
 /** Creates the ticket in the support sub-account and the feedback row. */
 export function createItem(app: App, input: NewItem): FeedbackRow {
@@ -251,12 +251,12 @@ export function createItem(app: App, input: NewItem): FeedbackRow {
   const loc = support.locationId;
   const user = input.user ?? null;
   const kind = input.kind;
-  const body = str(input.body, kind === 'wish' ? 'Beschreibung' : 'Was ist passiert?', { max: 20_000 });
-  const expected = str(input.expected, 'Was hast du erwartet?', { max: 10_000 });
-  const steps = str(input.steps, 'Schritte', { max: 10_000 });
-  let title = str(input.title, 'Titel', { max: 200 });
+  const body = str(input.body, kind === 'wish' ? "Description" : "What happened?", { max: 20_000 });
+  const expected = str(input.expected, "What did you expect?", { max: 10_000 });
+  const steps = str(input.steps, "Steps", { max: 10_000 });
+  let title = str(input.title, "Title", { max: 200 });
   if (!title) title = subjectOf(body);
-  if (!title) throw bad(kind === 'wish' ? 'Titel fehlt' : 'Bitte beschreibe kurz, was passiert ist');
+  if (!title) throw bad(kind === 'wish' ? "Title is missing" : "Please describe briefly what happened");
   const origin = input.originLocationId ? app.location(input.originLocationId) : undefined;
   const severity = kind === 'bug' ? input.severity || 'mittel' : '';
   const diag = input.diagnostics ?? {};
@@ -267,7 +267,7 @@ export function createItem(app: App, input: NewItem): FeedbackRow {
   else {
     lines.push(body || title);
     if (expected) lines.push('', 'Erwartet:', expected);
-    if (steps) lines.push('', 'Schritte:', steps);
+    if (steps) lines.push('', "Steps:", steps);
     lines.push('', '—');
     if (user) lines.push(`Gemeldet von ${user.name || user.email} (${ROLE_LABEL(user)})${origin ? ` · Sub-Account „${origin.name}“` : ''}`);
     const where = [diag.route || diag.url ? `Seite: ${diag.route || diag.url}` : '', severity ? `Schweregrad: ${SEVERITY_TEXT[severity] ?? severity}` : '', input.area && kind === 'wish' ? `Bereich: ${input.area}` : '', input.platform === 'android' ? 'aus der Android-App' : ''].filter(Boolean);
@@ -306,7 +306,7 @@ export function createItem(app: App, input: NewItem): FeedbackRow {
     expected,
     steps,
     severity,
-    area: kind === 'wish' ? (input.area ?? 'Sonstiges') : '',
+    area: kind === 'wish' ? (input.area ?? "Other") : '',
     platform: input.platform ?? 'web',
     diagnostics: diag,
     fingerprint: input.fingerprint ?? null,
@@ -350,7 +350,7 @@ export const isLinked = (app: App, feedbackId: string, userId: string) => !!app.
 
 /** Status of an item as the reporter sees it. */
 export function statusOf(app: App, f: FeedbackRow, t = ticketOf(app, f)) {
-  if (!t) return { key: 'abgelehnt' as StatusKey, board: f.kind === 'wish' ? 'declined' : '', label: 'Entfernt', tone: 'gray', done: true };
+  if (!t) return { key: 'abgelehnt' as StatusKey, board: f.kind === 'wish' ? 'declined' : '', label: "Removed", tone: 'gray', done: true };
   return publicStatus(f.kind, t.stage_id, t.status_kind);
 }
 
@@ -380,16 +380,16 @@ export function publicThread(app: App, f: FeedbackRow, viewer: { id: string; rol
     const uid = d.user_id ?? null;
     const mine = !!uid && uid === viewer.id;
     const authorRole = uid ? app.db.get('SELECT role, name FROM users WHERE id = ?', uid) : null;
-    const author = mine ? 'Du' : admin ? (d.user_name ?? authorRole?.name ?? 'Melder') : authorRole?.role === 'admin' ? 'Team' : f.kind === 'wish' ? 'Nutzer' : 'Melder';
+    const author = mine ? 'You' : admin ? (d.user_name ?? authorRole?.name ?? 'Reporter') : authorRole?.role === 'admin' ? 'Team' : f.kind === 'wish' ? 'User' : 'Reporter';
     return { id: e.id, type: authorRole?.role === 'admin' && !mine && f.kind === 'wish' ? 'team' : 'user', body: e.body, author, mine, at: e.created_at };
   });
 }
 
 /** A comment (wish) or more information (report) from a user – lands on the ticket timeline. */
 export function addUserMessage(app: App, f: FeedbackRow, user: User, body: unknown, screenshot?: unknown) {
-  const text = str(body, 'Nachricht', { required: !screenshot, max: 10_000 }) || '(Screenshot)';
+  const text = str(body, "Message", { required: !screenshot, max: 10_000 }) || '(Screenshot)';
   const t = ticketOf(app, f);
-  if (!t) throw notFound('Diese Meldung gibt es nicht mehr');
+  if (!t) throw notFound("This report no longer exists");
   let fileNote = '';
   if (screenshot) {
     saveFile(app, f.id, user.id, screenshot);
@@ -511,13 +511,13 @@ const stageNow = (app: App, f: FeedbackRow) => {
 /** Moves the ticket to one of our stages (other pipelines: by kind). Notifications follow from the status event. */
 export function setStatus(app: App, f: FeedbackRow, key: StatusKey, actor: Actor, opts: { reason?: string; note?: string } = {}) {
   const t = ticketOf(app, f);
-  if (!t) throw notFound('Ticket nicht gefunden');
-  if (key === 'duplikat') throw bad('„Duplikat“ bitte über „Als Duplikat von …“ setzen');
-  if (opts.reason !== undefined) app.db.run('UPDATE feedback_items SET public_note = ?, updated_at = ? WHERE id = ?', str(opts.reason, 'Begründung', { max: 2000 }), now(), f.id);
+  if (!t) throw notFound("Ticket not found");
+  if (key === 'duplikat') throw bad("Please set “Duplicate” via “As a duplicate of …”");
+  if (opts.reason !== undefined) app.db.run('UPDATE feedback_items SET public_note = ?, updated_at = ? WHERE id = ?', str(opts.reason, "Reason", { max: 2000 }), now(), f.id);
   const pipe = app.db.get('SELECT stages FROM ticket_pipelines WHERE id = ?', t.pipeline_id);
   const stages: any[] = pipe ? JSON.parse(pipe.stages) : [];
   const target = stages.find((s) => s.id === key)?.id ?? stages.find((s) => s.kind === feedbackStages().find((x) => x.id === key)!.kind)?.id;
-  if (!target) throw bad('Diese Stufe gibt es in der Pipeline des Tickets nicht');
+  if (!target) throw bad("This stage does not exist in the ticket's pipeline");
   return updateTicket(app, f.support_location_id, t.id, { status: target, ...(opts.note ? { note: opts.note } : {}) }, actor);
 }
 
@@ -525,7 +525,7 @@ export function setStatus(app: App, f: FeedbackRow, key: StatusKey, actor: Actor
 export async function publicReply(app: App, f: FeedbackRow, body: unknown, actor: Actor) {
   const text = str(body, 'Antwort', { required: true, max: 20_000 });
   const t = ticketOf(app, f);
-  if (!t) throw notFound('Ticket nicht gefunden');
+  if (!t) throw notFound("Ticket not found");
   addTicketEvent(app, t, 'reply', { body: text, userId: actor.userId ?? null, data: { channel: 'app', status: 'sent', via: actor.via ?? 'user' } });
   app.db.run('UPDATE tickets SET last_agent_at = ?, first_response_at = COALESCE(first_response_at, ?), updated_at = ? WHERE id = ?', now(), now(), now(), t.id);
   // Neu → Bestätigt after the first answer, like the helpdesk does.
@@ -544,12 +544,12 @@ export async function notifyReply(app: App, f: FeedbackRow, text: string, alread
 /** „Behoben in Version …“: version (+ public changelog line), stage Behoben/Ausgeliefert, everyone linked hears about it. */
 export async function markFixed(app: App, f: FeedbackRow, input: { version: unknown; note?: unknown; shipped?: boolean }, actor: Actor) {
   const version = str(input.version, 'Version', { required: true, max: 40 });
-  const note = input.note === undefined ? undefined : str(input.note, 'Text für „Was ist neu“', { max: 500 });
+  const note = input.note === undefined ? undefined : str(input.note, "Text for “What's new”", { max: 500 });
   const t = ticketOf(app, f);
-  if (!t) throw notFound('Ticket nicht gefunden');
+  if (!t) throw notFound("Ticket not found");
   app.db.run('UPDATE feedback_items SET version = ?, public_note = COALESCE(?, public_note), fixed_at = ?, updated_at = ? WHERE id = ?', version, note ?? null, now(), now(), f.id);
   const key: StatusKey = input.shipped === false ? 'behoben' : 'ausgeliefert';
-  addTicketEvent(app, t, 'released', { body: `${f.kind === 'wish' ? 'Umgesetzt' : 'Behoben'} in Version ${version}`, userId: actor.userId ?? null, data: { version, via: actor.via ?? 'user' } });
+  addTicketEvent(app, t, 'released', { body: `${f.kind === 'wish' ? 'Umgesetzt' : "Resolved"} in Version ${version}`, userId: actor.userId ?? null, data: { version, via: actor.via ?? 'user' } });
   const before = stageNow(app, f);
   if (before === key) {
     const fresh = getItem(app, f.id)!;
@@ -563,11 +563,11 @@ export async function markFixed(app: App, f: FeedbackRow, input: { version: unkn
 export async function markDuplicate(app: App, f: FeedbackRow, target: FeedbackRow, actor: Actor) {
   const { db } = app;
   const into = canonical(app, target);
-  if (into.id === f.id) throw bad('Ein Eintrag kann kein Duplikat von sich selbst sein');
-  if (f.duplicate_of) throw bad('Schon als Duplikat markiert');
+  if (into.id === f.id) throw bad("An entry cannot be a duplicate of itself");
+  if (f.duplicate_of) throw bad("Already marked as a duplicate");
   const src = ticketOf(app, f);
   const dst = ticketOf(app, into);
-  if (!src || !dst) throw notFound('Ticket nicht gefunden');
+  if (!src || !dst) throw notFound("Ticket not found");
   const moved = audienceOf(app, f, { autoFixed: true, wishAll: true });
   db.tx(() => {
     db.run('UPDATE feedback_items SET duplicate_of = ?, updated_at = ? WHERE id = ?', into.id, now(), f.id);

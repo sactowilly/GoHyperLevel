@@ -40,7 +40,7 @@ export function InvoiceSettings() {
         }),
       ),
     };
-    const r = await act(() => api.put<any>('/api/invoice-settings', body), 'Gespeichert');
+    const r = await act(() => api.put<any>('/api/invoice-settings', body), "Saved");
     if (r) cfg.setData(r);
   };
 
@@ -55,13 +55,13 @@ export function InvoiceSettings() {
           <Input value={s.street} onChange={(v) => set({ street: v })} />
         </Field>
         <div className="grid3">
-          <Field label="PLZ">
+          <Field label="Postcode">
             <Input value={s.postal_code} onChange={(v) => set({ postal_code: v })} />
           </Field>
           <Field label="Ort">
             <Input value={s.city} onChange={(v) => set({ city: v })} />
           </Field>
-          <Field label="Land" hint="Name oder Kürzel, z. B. DE">
+          <Field label="Country" hint="Name oder Kürzel, z. B. DE">
             <Input value={s.country} onChange={(v) => set({ country: v })} placeholder="DE" />
           </Field>
         </div>
@@ -85,7 +85,7 @@ export function InvoiceSettings() {
             <Input value={s.contact_phone} onChange={(v) => set({ contact_phone: v })} />
           </Field>
         </div>
-        <Field label="Fußzeile">
+        <Field label="Footer">
           <Input value={s.footer} onChange={(v) => set({ footer: v })} placeholder="Geschäftsführer, Registergericht, Handelsregisternummer …" />
         </Field>
         </MoreFields>
@@ -168,7 +168,7 @@ export function InvoiceSettings() {
             <div key={k} style={{ borderTop: '1px solid var(--line)', paddingTop: 10, marginTop: 10 }}>
               <strong>{r.label}</strong> <span className="muted small">· nächste Nummer: {exampleOf(r, Number(r.next) || 0)}</span>
               <div className="grid3" style={{ marginTop: 6 }}>
-                <Field label="Präfix">
+                <Field label="Prefix">
                   <Input value={r.prefix} onChange={(v) => setRange(k, { prefix: v })} />
                 </Field>
                 <Field label="Stellen (0 = keine Füllnullen)">
@@ -200,7 +200,7 @@ export function InvoiceSettings() {
             void save();
           }}
         >
-          Speichern
+          Save
         </button>
       </div>
     </div>

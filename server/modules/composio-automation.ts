@@ -69,14 +69,14 @@ export const composioAutomationModule: Module = {
   register(app) {
     const composio = (): ComposioApi => {
       const c = app.services.composio as ComposioApi | undefined;
-      if (!c) throw new HttpError(404, 'Das Composio-Modul ist nicht installiert.');
+      if (!c) throw new HttpError(404, "The Composio module is not installed.");
       return c;
     };
 
     // --- workflow action: run one app action -------------------------------------------------------
     const runAction = async (run: any, step: any, vars: Record<string, any>): Promise<string> => {
       const tool = String(step.tool ?? '').trim();
-      if (!tool) throw new Error('Keine App-Aktion gewählt');
+      if (!tool) throw new Error("No app action chosen");
       const r = await composio().execute(run.location_id, tool, step.arguments ?? {}, { vars, source: 'workflow' });
       if (!r.successful) throw new Error(`${r.tool}: ${r.error ?? 'von der App abgelehnt'}`);
       // Later steps read the result as {{event.app_result.…}}.
@@ -118,9 +118,9 @@ export const composioAutomationModule: Module = {
     const runAgent = async (loc: string, task: string, opts: { contactId?: string | null; userId?: string | null; purpose: string }) => {
       const c = composio();
       const aiRun = app.services.aiRun as ((i: Record<string, unknown>) => Promise<{ text: string; model: string }>) | undefined;
-      if (!aiRun) throw new HttpError(409, 'Der KI-Assistent ist nicht installiert.');
+      if (!aiRun) throw new HttpError(409, "The AI assistant is not installed.");
       const allow = c.allowOf(loc);
-      if (!allow.length) throw new HttpError(409, 'Für die KI ist noch keine App-Aktion freigegeben (Apps → Composio → KI & MCP).');
+      if (!allow.length) throw new HttpError(409, "No app action has been permitted for the AI yet (Apps → Composio → AI & MCP).");
       const explicit = allow.filter((a) => !a.endsWith(':*'));
       const apps = allow.filter((a) => a.endsWith(':*')).map((a) => a.slice(0, -2));
       const contact = opts.contactId ? getContact(app, loc, opts.contactId) : undefined;
@@ -130,13 +130,13 @@ export const composioAutomationModule: Module = {
       const loc_ = app.location(loc);
       for (let i = 0; i < MAX_AGENT_STEPS; i++) {
         const user = [
-          `Du erledigst eine Aufgabe für „${loc_?.name ?? 'diesen Sub-Account'}“ und darfst dafür Aktionen in verbundenen Apps ausführen – ausschließlich die unten erlaubten.`,
-          `Aufgabe: ${task}`,
+          `You are completing a task for "${loc_?.name ?? 'this sub-account'}" and may use actions in connected apps, limited to those allowed below.`,
+          `Task: ${task}`,
           contact ? `Kontakt: ${contactName(contact)} · E-Mail ${contact.email || '–'} · Telefon ${contact.phone || '–'} · Firma ${contact.company || '–'}` : '',
           tools ? `Erlaubte Aktionen:\n${tools}` : '',
-          apps.length ? `Ganze Apps (Aktionen mit action "search" finden, optional toolkit setzen): ${apps.join(', ')}` : '',
-          history.length ? `Bisherige Schritte:\n${history.map((h, n) => `${n + 1}. ${h}`).join('\n')}` : 'Noch keine Schritte.',
-          `Antworte mit genau einem nächsten Schritt: action "search" (query, toolkit optional), "execute" (tool = Slug, arguments_json = Eingaben als JSON-Objekt-Text) oder "answer" (answer = kurzes Ergebnis auf Deutsch für den Nutzer). Führe nur aus, was die Aufgabe verlangt; erfinde keine Daten. Nicht benötigte Felder als "".${i === MAX_AGENT_STEPS - 1 ? ' Dies ist der letzte Schritt: antworte jetzt mit "answer".' : ''}`,
+          apps.length ? `Full apps (find actions with action "search", optionally set toolkit): ${apps.join(', ')}` : '',
+          history.length ? `Previous steps:\n${history.map((h, n) => `${n + 1}. ${h}`).join('\n')}` : 'No steps yet.',
+          `Respond with exactly one next step: action "search" (query, toolkit optional), "execute" (tool = slug, arguments_json = inputs as a JSON object string), or "answer" (answer = a brief result in English for the user). Do only what the task requests; do not invent data. Use "" for unused fields.${i === MAX_AGENT_STEPS - 1 ? ' This is the final step; return "answer" now.' : ''}`,
         ]
           .filter(Boolean)
           .join('\n\n');
@@ -186,15 +186,15 @@ export const composioAutomationModule: Module = {
     app.services.composioAgent = runAgent;
 
     app.router.post('/api/composio/ai', 'location', async (ctx) => {
-      const prompt = str(ctx.body.prompt, 'Aufgabe', { required: true, max: 4000 });
-      const contactId = str(ctx.body.contact_id, 'Kontakt', { max: 64 }) || null;
-      if (contactId && !getContact(app, ctx.locationId, contactId)) throw notFound('Kontakt nicht gefunden');
+      const prompt = str(ctx.body.prompt, "Task", { required: true, max: 4000 });
+      const contactId = str(ctx.body.contact_id, "Contact", { max: 64 }) || null;
+      if (contactId && !getContact(app, ctx.locationId, contactId)) throw notFound("Contact not found");
       return runAgent(ctx.locationId, prompt, { contactId, userId: ctx.user?.id ?? null, purpose: 'app_agent' });
     });
 
     const runAgentStep = async (run: any, step: any, vars: Record<string, any>): Promise<string> => {
       const prompt = render(String(step.prompt ?? ''), vars).trim();
-      if (!prompt) throw new Error('Keine Aufgabe für die KI');
+      if (!prompt) throw new Error("No task for the AI");
       const r = await runAgent(run.location_id, prompt, { contactId: run.contact_id, purpose: 'workflow' });
       const field = String(step.save_field ?? '');
       if (field.startsWith('custom.') && /^custom\.[\w-]{1,60}$/.test(field)) {
@@ -256,10 +256,10 @@ function mcpTools(): Tool[] {
           };
         }
         if (a.mode === 'execute') {
-          if (!a.tool) throw new HttpError(400, 'tool fehlt (Slug aus mode=search)');
+          if (!a.tool) throw new HttpError(400, "tool is missing (slug from mode=search)");
           return call.api('POST', '/api/composio/execute', { location, body: { tool: a.tool, arguments: a.arguments ?? {} } });
         }
-        throw new HttpError(400, 'mode muss connections, search oder execute sein');
+        throw new HttpError(400, "mode must be connections, search or execute");
       },
     },
   ];

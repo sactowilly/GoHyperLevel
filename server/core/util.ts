@@ -56,7 +56,7 @@ let running = 0;
 const waiting: (() => void)[] = [];
 async function slot<T>(fn: () => Promise<T>): Promise<T> {
   if (running >= 4) {
-    if (waiting.length >= 200) throw new Error('Server ausgelastet – bitte gleich noch einmal');
+    if (waiting.length >= 200) throw new Error("Server busy; please try again in a moment");
     await new Promise<void>((r) => waiting.push(r));
   }
   running++;
@@ -132,5 +132,5 @@ export function uniq<T>(xs: T[]): T[] {
 }
 
 export function centsToMoney(cents: number, currency = 'EUR'): string {
-  return new Intl.NumberFormat('de-DE', { style: 'currency', currency }).format((cents || 0) / 100);
+  return new Intl.NumberFormat('en-GB', { style: 'currency', currency }).format((cents || 0) / 100);
 }

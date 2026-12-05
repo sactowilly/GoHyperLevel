@@ -84,7 +84,7 @@ export async function fetchJson(fetcher: Fetcher, url: string, init?: Parameters
   } catch {
     throw new OidcError(`Anbieter antwortet nicht mit JSON (HTTP ${r.status})`);
   }
-  if (!r.ok) throw new OidcError(`Anbieter: ${String(j?.error_description || j?.error || `HTTP ${r.status}`).slice(0, 300)}`);
+  if (!r.ok) throw new OidcError(`Provider: ${String(j?.error_description || j?.error || `HTTP ${r.status}`).slice(0, 300)}`);
   return j;
 }
 
@@ -152,7 +152,7 @@ export async function exchangeCode(fetcher: Fetcher, endpoint: string, p: { code
     if (p.auth === 'post') form.client_secret = p.clientSecret ?? '';
   }
   const j = await fetchJson(fetcher, endpoint, { method: 'POST', headers, body: new URLSearchParams(form).toString() });
-  if (!j.access_token && !j.id_token) throw new OidcError(`Anbieter: ${String(j.error_description || j.error || 'keine Tokens erhalten').slice(0, 300)}`);
+  if (!j.access_token && !j.id_token) throw new OidcError(`Provider: ${String(j.error_description || j.error || 'keine Tokens erhalten').slice(0, 300)}`);
   return { access_token: String(j.access_token ?? ''), id_token: j.id_token ? String(j.id_token) : undefined, token_type: j.token_type, scope: j.scope };
 }
 

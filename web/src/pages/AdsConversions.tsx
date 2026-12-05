@@ -15,7 +15,7 @@ const STATUS: Record<string, [string, 'gray' | 'green' | 'red' | 'blue' | 'yello
   retry: ['neuer Versuch geplant', 'yellow'],
   sent: ['hochgeladen', 'green'],
   duplicate: ['war schon da', 'green'],
-  failed: ['Fehler', 'red'],
+  failed: ["Error", 'red'],
   blocked: ['ohne Einwilligung', 'gray'],
   skipped: ['übersprungen', 'gray'],
 };
@@ -52,7 +52,7 @@ export function GoogleConversions() {
     <div className="card gconv" data-tour="ads-gconv">
       <div className="gconv-head">
         <h2 style={{ margin: 0 }}>Google Ads: Offline-Conversions</h2>
-        {!s.google.connected ? <Badge>Google Ads nicht verbunden</Badge> : s.enabled ? <Badge tone={s.last_error ? 'red' : 'green'}>{s.last_error ? 'Fehler' : 'aktiv'}</Badge> : <Badge>aus</Badge>}
+        {!s.google.connected ? <Badge>Google Ads nicht verbunden</Badge> : s.enabled ? <Badge tone={s.last_error ? 'red' : 'green'}>{s.last_error ? "Error" : 'aktiv'}</Badge> : <Badge>off</Badge>}
       </div>
       <p className="muted small">
         Gewonnene Deals, Formulare, Termine und bezahlte Rechnungen gehen als Conversion an Google zurück – mit der Klick-ID (gclid, gbraid, wbraid) des Kontakts und auf Wunsch als erweiterte Conversions für Leads (E-Mail und Telefon nur als SHA-256-Hash). <strong>Nur Kontakte mit Einwilligung für Marketing</strong> (Einwilligungen → Tracking & Cookies) werden hochgeladen.
@@ -97,8 +97,8 @@ export function GoogleConversions() {
         </Field>
       </div>
       <div className="actions gconv-actions">
-        <button className="btn" disabled={!!busy} onClick={async () => (await run('save', () => api.put('/api/ads/conversions', { enabled, config: f }), 'Gespeichert')) && (st.reload(), log.reload())}>
-          Speichern
+        <button className="btn" disabled={!!busy} onClick={async () => (await run('save', () => api.put('/api/ads/conversions', { enabled, config: f }), "Saved")) && (st.reload(), log.reload())}>
+          Save
         </button>
         <button className="btn secondary" disabled={!!busy || !s.google.connected} onClick={async () => {
           const r = await run('check', () => api.post<Json>('/api/ads/conversions/validate'));
@@ -122,9 +122,9 @@ export function GoogleConversions() {
             <table className="t">
               <thead>
                 <tr>
-                  <th>Zeit</th>
-                  <th>Ereignis</th>
-                  <th>Kontakt</th>
+                  <th>Time</th>
+                  <th>Event</th>
+                  <th>Contact</th>
                   <th>Status</th>
                   <th />
                 </tr>
@@ -163,7 +163,7 @@ export function GoogleConversions() {
           <ul className="gconv-check">
             {(check.results as Json[]).map((r, i) => (
               <li key={i}>
-                <Badge tone={r.ok ? 'green' : 'red'}>{r.ok ? 'ok' : r.code || 'Fehler'}</Badge> {r.order_id} {r.message && <span className="muted small">– {r.message}</span>}
+                <Badge tone={r.ok ? 'green' : 'red'}>{r.ok ? 'ok' : r.code || "Error"}</Badge> {r.order_id} {r.message && <span className="muted small">– {r.message}</span>}
               </li>
             ))}
           </ul>

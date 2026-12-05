@@ -27,9 +27,9 @@ export interface CertConfig {
 }
 
 export const DEFAULT_CERT: CertConfig = {
-  title: 'Zertifikat',
-  subtitle: 'Hiermit wird bestätigt, dass',
-  body: 'den Kurs erfolgreich abgeschlossen hat.',
+  title: 'Certificate of completion',
+  subtitle: 'This certifies that',
+  body: 'has successfully completed the course.',
   color: '#1e3a8a',
   accent: '#b45309',
   bg: '#ffffff',
@@ -153,9 +153,9 @@ export function certificatePdf(i: CertInput): Buffer {
   if (c.signer_name) p.text(sx, base + 6, latin(c.signer_name), 14, { bold: true, font: 'serif' });
   if (c.signer_title || c.issuer) p.text(sx, base + 26, latin([c.signer_title, c.issuer].filter(Boolean).join(' · ').slice(0, 60)), 11.5, { color: '#475569', font: 'serif' });
   const rx = W - (land ? 110 : 90);
-  p.text(rx, base - 18, latin(`Ausgestellt am ${i.date}`), 14, { anchor: 'end', font: 'serif' });
-  p.text(rx, base + 6, latin(`Zertifikat-Nr. ${i.number}`), 12, { anchor: 'end', color: '#475569' });
-  p.text(rx, base + 24, latin(`Echtheit prüfen: ${i.verifyUrl}`.slice(0, 90)), 9.5, { anchor: 'end', color: '#64748b' });
+  p.text(rx, base - 18, latin(`Issued on ${i.date}`), 14, { anchor: 'end', font: 'serif' });
+  p.text(rx, base + 6, latin(`Certificate no. ${i.number}`), 12, { anchor: 'end', color: '#475569' });
+  p.text(rx, base + 24, latin(`Verify: ${i.verifyUrl}`.slice(0, 90)), 9.5, { anchor: 'end', color: '#64748b' });
   if (c.footer) p.text(cx, H - 78, latin(c.footer), 10, { anchor: 'middle', color: '#94a3b8' });
   return pdfOf([p], { images, title: latin(`${c.title} ${i.name}`) });
 }

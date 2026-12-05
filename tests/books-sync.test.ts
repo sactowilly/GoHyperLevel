@@ -178,7 +178,7 @@ describe('mapping (pure)', () => {
 
   it('validates the mapping options and spaces the retries', () => {
     expect(cleanOptions({ contact_match: 'collective', attach_pdf: false })).toMatchObject({ contact_match: 'collective', attach_pdf: false, pull_payments: true });
-    expect(() => cleanOptions({ contact_match: 'random' })).toThrow(/Kontakt-Abgleich/);
+    expect(() => cleanOptions({ contact_match: 'random' })).toThrow(/Contact matching/i);
     expect(() => cleanOptions({ category_id: 'nope' })).toThrow(/Buchungskategorie/);
     expect(() => cleanOptions({ sev_user_id: 'abc' })).toThrow(/nur Ziffern/);
     expect(backoffMs(1)).toBe(60_000);

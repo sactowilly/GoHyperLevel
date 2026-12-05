@@ -103,20 +103,20 @@ export const serviceMenuModule: Module = {
     const load = (locationId: string, mid: string) => db.get<any>('SELECT * FROM service_menus WHERE id = ? AND location_id = ?', mid, locationId);
 
     function cleanCats(locationId: string, raw: unknown): Category[] {
-      if (!Array.isArray(raw)) throw bad('Kategorien fehlen');
-      if (raw.length > MAX_CATS) throw bad(`Höchstens ${MAX_CATS} Kategorien`);
+      if (!Array.isArray(raw)) throw bad("Categories are missing");
+      if (raw.length > MAX_CATS) throw bad(`At most ${MAX_CATS} categories`);
       return raw.map((c: any, i) => {
-        if (!c || typeof c !== 'object') throw bad(`Kategorie ${i + 1}: ungültig`);
+        if (!c || typeof c !== 'object') throw bad(`Category ${i + 1}: invalid`);
         const ids: string[] = Array.isArray(c.calendar_ids) ? [...new Set<string>(c.calendar_ids.map(String))] : [];
-        if (ids.length > MAX_ITEMS) throw bad(`Kategorie ${i + 1}: höchstens ${MAX_ITEMS} Leistungen`);
-        for (const cid of ids) if (!db.get('SELECT 1 FROM calendars WHERE id = ? AND location_id = ?', cid, locationId)) throw bad(`Kategorie ${i + 1}: Kalender „${cid}“ gibt es nicht`);
-        return { name: str(c.name, `Kategorie ${i + 1}: Name`, { required: true, max: 80 }), calendar_ids: ids as string[] };
+        if (ids.length > MAX_ITEMS) throw bad(`Category ${i + 1}: at most ${MAX_ITEMS} services`);
+        for (const cid of ids) if (!db.get('SELECT 1 FROM calendars WHERE id = ? AND location_id = ?', cid, locationId)) throw bad(`Category ${i + 1}: calendar “${cid}” does not exist`);
+        return { name: str(c.name, `Category ${i + 1}: name`, { required: true, max: 80 }), calendar_ids: ids as string[] };
       });
     }
     function cleanSlug(raw: unknown, except?: string): string {
       const slug = String(raw ?? '').trim().toLowerCase();
-      if (!SLUG.test(slug)) throw bad('Kurzname: nur a–z, 0–9 und Bindestrich (bis 60 Zeichen)');
-      if (db.get('SELECT 1 FROM service_menus WHERE slug = ? AND id != ?', slug, except ?? '')) throw new HttpError(409, 'Dieser Kurzname ist schon vergeben');
+      if (!SLUG.test(slug)) throw bad("Short name: only a–z, 0–9 and hyphens (up to 60 characters)");
+      if (db.get('SELECT 1 FROM service_menus WHERE slug = ? AND id != ?', slug, except ?? '')) throw new HttpError(409, "This short name is already taken");
       return slug;
     }
     const slugify = (s: string) =>
@@ -150,7 +150,7 @@ export const serviceMenuModule: Module = {
         location_id: ctx.locationId,
         slug,
         name,
-        intro: str(b.intro, 'Einleitung', { max: 2000 }),
+        intro: str(b.intro, "Introduction", { max: 2000 }),
         categories: JSON.stringify(b.categories === undefined ? [] : cleanCats(ctx.locationId, b.categories)),
         staff_choice: b.staff_choice === false ? 0 : 1,
         active: b.active === false ? 0 : 1,
@@ -167,7 +167,7 @@ export const serviceMenuModule: Module = {
       const patch: Record<string, unknown> = { updated_at: now() };
       if (b.name !== undefined) patch.name = str(b.name, 'Name', { required: true, max: 120 });
       if (b.slug !== undefined) patch.slug = cleanSlug(b.slug, m.id);
-      if (b.intro !== undefined) patch.intro = str(b.intro, 'Einleitung', { max: 2000 });
+      if (b.intro !== undefined) patch.intro = str(b.intro, "Introduction", { max: 2000 });
       if (b.categories !== undefined) patch.categories = JSON.stringify(cleanCats(ctx.locationId, b.categories));
       if (b.staff_choice !== undefined) patch.staff_choice = b.staff_choice ? 1 : 0;
       if (b.active !== undefined) patch.active = b.active ? 1 : 0;
@@ -184,7 +184,7 @@ export const serviceMenuModule: Module = {
     // --- public -------------------------------------------------------------------------------------------------------------
     const activeMenu = (slug: string) => {
       const m = db.get<any>('SELECT * FROM service_menus WHERE slug = ? AND active = 1', slug);
-      if (!m) throw notFound('Dieses Leistungsmenü gibt es nicht (mehr)');
+      if (!m) throw notFound("This service menu no longer exists");
       return m;
     };
     /** The services of a menu: active calendars of its sub-account, with what the visitor needs to choose. */
@@ -220,14 +220,14 @@ export const serviceMenuModule: Module = {
     const serviceOf = (m: any, cid: string) => {
       const inMenu = parseCats(m.categories).some((c) => c.calendar_ids.includes(cid));
       const cal = inMenu ? calendarById(app, cid) : undefined;
-      if (!cal || cal.location_id !== m.location_id || !cal.active) throw notFound('Diese Leistung gibt es hier nicht');
+      if (!cal || cal.location_id !== m.location_id || !cal.active) throw notFound("This service does not exist here");
       return cal;
     };
     const hostOf = (m: any, cal: CalendarRow, hostId: unknown) => {
       const h = String(hostId ?? '');
       if (!h) return undefined;
       const cfg = getConfig(app, cal.id);
-      if (!m.staff_choice || cfg.kind !== 'round_robin' || !membersOf(app, cal.id).some((x) => x.user_id === h)) throw bad('Diese Person bietet die Leistung nicht an');
+      if (!m.staff_choice || cfg.kind !== 'round_robin' || !membersOf(app, cal.id).some((x) => x.user_id === h)) throw bad("This person does not offer this service");
       return h;
     };
 
@@ -257,8 +257,8 @@ export const serviceMenuModule: Module = {
     router.post('/api/public/service-menus/:slug/book', 'public', async (ctx) => {
       const m = activeMenu(ctx.params.slug);
       const b = ctx.body ?? {};
-      if (String(b.website ?? '').trim()) throw bad('Das hat nicht geklappt – bitte noch einmal versuchen');
-      if (throttled(ctx.ip)) throw new HttpError(429, 'Zu viele Buchungsversuche – bitte in ein paar Minuten noch einmal');
+      if (String(b.website ?? '').trim()) throw bad("That did not work; please try again");
+      if (throttled(ctx.ip)) throw new HttpError(429, "Too many booking attempts; please try again in a few minutes");
       const cal = serviceOf(m, String(b.calendar_id ?? ''));
       const hostId = hostOf(m, cal, b.host_id);
       const r = await bookTeam(
@@ -269,12 +269,12 @@ export const serviceMenuModule: Module = {
       );
       if (r.status === 'confirmed') return { status: 'confirmed', start_at: r.appointment.start_at, manageUrl: r.manage_url, icsUrl: r.ics_url, meetingUrl: r.meeting_url, hosts: r.hosts.map((h) => h.name) };
       if (r.status === 'payment_required') return { status: r.status, checkout_url: r.checkout_url, expires_at: r.expires_at, due_cents: r.due_cents, currency: r.currency };
-      throw bad('Diese Leistung ist ausgebucht');
+      throw bad("This service is fully booked");
     });
 
     router.get('/book/s/:slug', 'public', (ctx) => {
       const m = db.get<any>('SELECT * FROM service_menus WHERE slug = ? AND active = 1', ctx.params.slug);
-      if (!m) return html(messagePage('Nicht gefunden', 'Dieses Leistungsmenü gibt es nicht (mehr).'), 404);
+      if (!m) return html(messagePage("Not found", 'Dieses Leistungsmenü gibt es nicht (mehr).'), 404);
       const loc = app.location(m.location_id)!;
       return html(menuPage(m, loc, ctx.query.get('embed') === '1'));
     });

@@ -167,8 +167,8 @@ export const communityDmModule: Module = {
         return kit.frame(
           p,
           m,
-          'Nachrichten',
-          `<div class="crumb"><a href="${kit.cbase(p)}">Community</a></div><div class="cm-row" style="margin-bottom:14px"><h1 class="grow" style="margin:0">Nachrichten</h1>${allowed ? `<a class="btn ghost" href="${kit.cbase(p)}/messages/${TEAM}">Team schreiben</a>` : ''}</div>
+          "Messages",
+          `<div class="crumb"><a href="${kit.cbase(p)}">Community</a></div><div class="cm-row" style="margin-bottom:14px"><h1 class="grow" style="margin:0">Messages</h1>${allowed ? `<a class="btn ghost" href="${kit.cbase(p)}/messages/${TEAM}">Team schreiben</a>` : ''}</div>
 <div class="cm-box" style="padding:0;max-width:760px;overflow:hidden">${rows ? `<ul class="dm-list">${rows}</ul>` : `<p class="cm-empty">${allowed ? 'Noch keine Nachrichten. Öffne ein Profil oder das Mitgliederverzeichnis und schreib jemandem.' : 'Nachrichten sind in deinen Gruppen ausgeschaltet.'}</p>`}</div>`,
         );
       }),
@@ -202,18 +202,18 @@ export const communityDmModule: Module = {
       const menu = team
         ? ''
         : `<details class="dm-menu"><summary aria-label="Mehr">⋯</summary><div class="pop">
-<form method="post" action="${base}/${blocked ? 'unblock' : 'block'}">${kit.tokenInput(m)}<button>${blocked ? 'Blockierung aufheben' : 'Blockieren'}</button></form>
+<form method="post" action="${base}/${blocked ? 'unblock' : 'block'}">${kit.tokenInput(m)}<button>${blocked ? 'Blockierung aufheben' : "Block"}</button></form>
 ${msgs.filter((x) => x.sender_id === other).slice(-1).map((x) => `<form method="post" action="${base}/report" data-confirm="Die letzte Nachricht von ${escapeHtml(name)} ans Team melden?">${kit.tokenInput(m)}<input type="hidden" name="message_id" value="${escapeHtml(x.id)}"><button>Letzte Nachricht melden</button></form>`).join('')}
 <a class="cm-link" style="display:block;padding:10px 12px" href="${kit.cbase(p)}/u/${encodeURIComponent(handle)}">Profil ansehen</a></div></details>`;
       return kit.frame(
         p,
         m,
         `Nachricht an ${name}`,
-        `<div class="crumb"><a href="${kit.cbase(p)}/messages">Nachrichten</a></div>
+        `<div class="crumb"><a href="${kit.cbase(p)}/messages">Messages</a></div>
 <div class="dm-head">${team ? `<span class="av" style="background:var(--brand)" aria-hidden="true">★</span>` : kit.avatar(p, name, pr)}<div><h1>${escapeHtml(name)}</h1>${online ? '<div class="muted small"><span class="dot on"></span> online</div>' : ''}</div>${menu}</div>
 ${opts.error ? `<div class="cm-err" role="alert">${escapeHtml(opts.error)}</div>` : ''}
 <div data-dm-thread data-poll="${base}/poll" data-last="${escapeHtml(last)}" data-scroll><div class="dm-thread" data-dm-list>${list || '<p class="muted">Noch keine Nachrichten – schreib die erste.</p>'}</div>
-${why ? `<p class="cm-hint" style="margin-top:14px">${escapeHtml(why)}</p>` : `<form class="dm-compose" method="post" action="${base}">${kit.tokenInput(m)}<textarea name="body" required maxlength="4000" rows="2" placeholder="Nachricht schreiben … (Enter sendet, Umschalt+Enter für eine neue Zeile)" aria-label="Nachricht">${escapeHtml(opts.draft ?? '')}</textarea><button class="btn">Senden</button></form>`}</div>`,
+${why ? `<p class="cm-hint" style="margin-top:14px">${escapeHtml(why)}</p>` : `<form class="dm-compose" method="post" action="${base}">${kit.tokenInput(m)}<textarea name="body" required maxlength="4000" rows="2" placeholder="Nachricht schreiben … (Enter sendet, Umschalt+Enter für eine neue Zeile)" aria-label="Nachricht">${escapeHtml(opts.draft ?? '')}</textarea><button class="btn">Send</button></form>`}</div>`,
         opts.status,
       );
     };
@@ -273,7 +273,7 @@ ${why ? `<p class="cm-hint" style="margin-top:14px">${escapeHtml(why)}</p>` : `<
           if (e instanceof HttpError) return kit.errorPage(p, m, e.message, e.status);
           throw e;
         }
-        return kit.frame(p, m, 'Danke', `<div class="cm-box cm-empty" style="max-width:560px"><p><strong>Danke – das Team schaut sich die Nachricht an.</strong></p><p class="small">Du kannst die Person zusätzlich blockieren.</p><p><a class="btn" href="${kit.cbase(p)}/messages/${encodeURIComponent(ctx.params.handle)}">Zurück</a></p></div>`);
+        return kit.frame(p, m, "Thank you", `<div class="cm-box cm-empty" style="max-width:560px"><p><strong>Danke – das Team schaut sich die Nachricht an.</strong></p><p class="small">Du kannst die Person zusätzlich blockieren.</p><p><a class="btn" href="${kit.cbase(p)}/messages/${encodeURIComponent(ctx.params.handle)}">Back</a></p></div>`);
       }),
     );
 
@@ -306,8 +306,8 @@ ${why ? `<p class="cm-hint" style="margin-top:14px">${escapeHtml(why)}</p>` : `<
     });
     /** The team writes to one member (shown as the sender "Team" or the name given). */
     router.post('/api/community/messages/:contactId', 'location', (ctx) => {
-      if (!getContact(app, ctx.locationId, ctx.params.contactId)) throw notFound('Kontakt nicht gefunden');
-      const name = str(ctx.body?.from_name, 'Absender', { max: 60 }) || 'Team';
+      if (!getContact(app, ctx.locationId, ctx.params.contactId)) throw notFound("Contact not found");
+      const name = str(ctx.body?.from_name, "Sender", { max: 60 }) || 'Team';
       const sent = sendDm(app, ctx.locationId, TEAM, ctx.params.contactId, ctx.body?.body, { fromName: name, skipLimits: true });
       return { id: sent.message.id, thread_id: sent.thread.id };
     });
@@ -335,9 +335,9 @@ ${why ? `<p class="cm-hint" style="margin-top:14px">${escapeHtml(why)}</p>` : `<
     });
     router.patch('/api/community/dm-reports/:id', 'location', (ctx) => {
       const r = db.get<any>('SELECT * FROM community_dm_reports WHERE id = ? AND location_id = ?', ctx.params.id, ctx.locationId);
-      if (!r) throw notFound('Meldung nicht gefunden');
+      if (!r) throw notFound("Report not found");
       const action = String(ctx.body?.action ?? '');
-      if (!['dismiss', 'remove', 'ban'].includes(action)) throw bad('Aktion: dismiss, remove oder ban');
+      if (!['dismiss', 'remove', 'ban'].includes(action)) throw bad("Action: dismiss, remove or ban");
       const msg = db.get<Message>('SELECT * FROM community_dm_messages WHERE id = ?', r.message_id);
       if (action !== 'dismiss' && msg) db.run(`UPDATE community_dm_messages SET status = 'removed' WHERE id = ?`, msg.id);
       if (action === 'ban' && msg && msg.sender_id !== TEAM) {

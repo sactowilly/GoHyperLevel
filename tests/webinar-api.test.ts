@@ -80,7 +80,7 @@ describe('create, edit, publish', () => {
   });
 
   it('refuses nonsense in German and publishing before it is ready', async () => {
-    expect((await t.api.post('/api/webinars', {})).data.error).toMatch(/Titel/);
+    expect((await t.api.post('/api/webinars', {})).data.error).toMatch(/Title/i);
     expect((await t.api.post('/api/webinars', { title: 'X', status: 'published' })).data.error).toMatch(/als Entwurf/);
     expect((await t.api.post('/api/webinars', { title: 'X', schedule: { fixed: { enabled: true, times: ['abc'] } } })).data.error).toMatch(/HH:MM/);
     expect((await t.api.post('/api/webinars', { title: 'X', video: { type: 'url', url: 'http://unsicher.example.com/a.mp4' } })).data.error).toMatch(/https/);

@@ -27,7 +27,7 @@ function Checklist() {
   return (
     <div className="card cloud-check" data-tour="cloud-checklist">
       <h3 style={{ marginTop: 0 }}>
-        Los geht’s <span className="muted small">{x.done} von {x.total} erledigt</span>
+        Let’s go <span className="muted small">{x.done} von {x.total} erledigt</span>
       </h3>
       <ul>
         {x.items.map((i) => (
@@ -39,7 +39,7 @@ function Checklist() {
             </div>
             {!i.done && (
               <button className="btn small secondary" onClick={() => navigate(i.to)}>
-                Öffnen
+                Open
               </button>
             )}
           </li>
@@ -134,7 +134,7 @@ function CancelModal({ t, onClose, onDone }: { t: Tenant; onClose: () => void; o
       footer={
         <>
           <button className="btn secondary" onClick={onClose}>
-            Abbrechen
+            Cancel
           </button>
           <button className="btn danger" onClick={async () => (await act(() => api.post('/api/cloud/cancel', { reason, comment }), 'Gekündigt')) && (onDone(), onClose())}>
             Zum Ende des Zeitraums kündigen
@@ -184,10 +184,10 @@ function PlanTab({ me, reload }: { me: CloudMe; reload: () => void }) {
     <>
       <div className="cloud-interval" role="group" aria-label="Abrechnung">
         <button className={interval === 'month' ? 'on' : ''} onClick={() => setInterval('month')}>
-          Monatlich
+          Monthly
         </button>
         <button className={interval === 'year' ? 'on' : ''} onClick={() => setInterval('year')}>
-          Jährlich {plans.data.yearly_discount_percent > 0 && <Badge tone="green">-{plans.data.yearly_discount_percent} %</Badge>}
+          Yearly {plans.data.yearly_discount_percent > 0 && <Badge tone="green">-{plans.data.yearly_discount_percent} %</Badge>}
         </button>
       </div>
       <div className="cloud-plans" data-tour="cloud-plans">
@@ -197,7 +197,7 @@ function PlanTab({ me, reload }: { me: CloudMe; reload: () => void }) {
           return (
             <div key={c.key} className={`card cloud-plan${current ? ' current' : ''}`}>
               <h3>
-                {c.name} {current && <Badge tone="blue">aktuell</Badge>}
+                {c.name} {current && <Badge tone="blue">current</Badge>}
               </h3>
               <p className="muted small">{c.tagline}</p>
               <div className="cloud-price">
@@ -216,7 +216,7 @@ function PlanTab({ me, reload }: { me: CloudMe; reload: () => void }) {
                 </button>
               ) : (
                 <button className={`btn${current && interval === t.plan.interval ? ' secondary' : ''}`} disabled={(current && interval === t.plan.interval) || t.read_only} onClick={() => choose(c)}>
-                  {current && interval === t.plan.interval ? 'Dein Tarif' : current ? 'Intervall ändern' : 'Wechseln'}
+                  {current && interval === t.plan.interval ? 'Dein Tarif' : current ? 'Intervall ändern' : "Switch"}
                 </button>
               )}
             </div>
@@ -248,15 +248,15 @@ function PlanTab({ me, reload }: { me: CloudMe; reload: () => void }) {
         )}
       </div>
       <div className="card" data-tour="cloud-invoices">
-        <h3 style={{ marginTop: 0 }}>Rechnungen</h3>
+        <h3 style={{ marginTop: 0 }}>Invoices</h3>
         {invoices.data?.items.length ? (
           <div className="table-wrap">
 <table className="t">
             <thead>
               <tr>
-                <th>Nummer</th>
-                <th>Datum</th>
-                <th>Betrag</th>
+                <th>Number</th>
+                <th>Date</th>
+                <th>Amount</th>
                 <th>Status</th>
                 <th />
               </tr>
@@ -267,7 +267,7 @@ function PlanTab({ me, reload }: { me: CloudMe; reload: () => void }) {
                   <td>{i.number || '–'}</td>
                   <td>{d(i.created)}</td>
                   <td>{money(i.amount_cents, i.currency)}</td>
-                  <td>{i.status === 'paid' ? <Badge tone="green">bezahlt</Badge> : i.status === 'open' ? <Badge tone="yellow">offen</Badge> : <Badge>{i.status}</Badge>}</td>
+                  <td>{i.status === 'paid' ? <Badge tone="green">paid</Badge> : i.status === 'open' ? <Badge tone="yellow">open</Badge> : <Badge>{i.status}</Badge>}</td>
                   <td className="nowrap">
                     {i.hosted_url && (
                       <a href={i.hosted_url} target="_blank" rel="noopener noreferrer">
@@ -320,7 +320,7 @@ export function CloudAccount({ fallback }: { fallback?: ReactNode }) {
   const t = m.tenant;
   const owner = m.role === 'owner';
   const tabs: [string, string][] = [
-    ['overview', 'Übersicht'],
+    ['overview', "Overview"],
     ...(owner ? ([['plan', 'Tarif & Rechnungen']] as [string, string][]) : []),
     ['team', 'Team'],
     ...(t.entitlements.client_accounts ? ([['clients', 'Kunden & White-Label']] as [string, string][]) : []),
@@ -359,8 +359,8 @@ export function CloudAccount({ fallback }: { fallback?: ReactNode }) {
           <a href="/cloud/legal/agb" target="_blank" rel="noopener noreferrer">
             Lesen
           </a>
-          <button className="btn small" onClick={async () => (await act(() => api.post('/api/cloud/legal/accept', {}), 'Danke')) && reload()}>
-            Bestätigen
+          <button className="btn small" onClick={async () => (await act(() => api.post('/api/cloud/legal/accept', {}), "Thank you")) && reload()}>
+            Confirm
           </button>
         </div>
       )}

@@ -116,7 +116,7 @@ describe('safe defaults and clear errors before anything is set up', () => {
   it('without an AI connection the member sees a readable reason and how to fix it – and nothing starts', async () => {
     const me = (await mia('GET', '/api/werkstatt/me')).data;
     expect(me.ai_problem).toBeTruthy();
-    expect(me.ai_hint).toContain('KI-Anbieter');
+    expect(me.ai_hint).toContain("AI provider");
     const r = await mia('POST', '/api/werkstatt/builds', { text: 'Ich möchte meine Deals als Ampel sehen.' });
     expect(r.status).toBe(409);
     expect(r.data.error).toContain('KI');
@@ -206,8 +206,8 @@ describe('the member flow: wish → plan → approval → private plugin', () =>
     await idle();
     const b = await buildOf(mia, r.data.id);
     expect(b.status).toBe('failed');
-    expect(b.error).toContain('2 Versuchen');
-    expect(b.error).toContain('keinen brauchbaren Plan');
+    expect(b.error).toContain('2 attempts');
+    expect(b.error).toContain('did not return a usable plan');
     expect(b.log.length).toBeGreaterThanOrEqual(3);
     expect(b.log.at(-1).level).toBe('error');
     // the failure is also an in-app note for Mia

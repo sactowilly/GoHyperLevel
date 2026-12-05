@@ -135,7 +135,7 @@ object CrashReporter {
             return
         }
         try {
-            g.api.clientErrors(ClientErrorsRequest(listOf(entry), diagnostics = ClientErrorDiagnostics(device = deviceDiagnostics(), appVersion = deviceDiagnostics().appVersion, route = "Absturz")))
+            g.api.clientErrors(ClientErrorsRequest(listOf(entry), diagnostics = ClientErrorDiagnostics(device = deviceDiagnostics(), appVersion = deviceDiagnostics().appVersion, route = "Crash")))
             f.delete()
         } catch (e: ApiException.Network) {
             // try again next start

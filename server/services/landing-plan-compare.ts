@@ -58,7 +58,7 @@ const COPY: Record<'de' | 'en', CompareCopy> = {
         ],
       },
       {
-        title: 'Betrieb',
+        title: "Operations",
         rows: [
           ['Hosting, Updates und Backups', 'machst du', 'y', 'y', 'y'],
           ['Serverstandort', 'dein Server', 'Frankfurt', 'Frankfurt', 'Frankfurt'],

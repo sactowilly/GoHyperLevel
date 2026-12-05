@@ -91,8 +91,8 @@ export const teamCalModule: Module = {
       if (!tc) {
         // The public API and the old booking page: nothing that needs a payment or answers may go through here.
         const publicCaller = !input.source || input.source === 'Buchungsseite';
-        if (publicCaller && cfg.payment.mode !== 'none') throw bad(`Dieser Termin ist kostenpflichtig – bitte über die Buchungsseite buchen: ${app.baseUrl()}/book/${cal.slug}`);
-        if (publicCaller && cfg.questions.some((q) => q.required)) throw bad(`Bitte über die Buchungsseite buchen – es gibt Pflichtfragen: ${app.baseUrl()}/book/${cal.slug}`);
+        if (publicCaller && cfg.payment.mode !== 'none') throw bad(`This appointment has a fee; please book via the booking page: ${app.baseUrl()}/book/${cal.slug}`);
+        if (publicCaller && cfg.questions.some((q) => q.required)) throw bad(`Please book via the booking page; there are required questions: ${app.baseUrl()}/book/${cal.slug}`);
       }
       if (cfg.kind === 'single') return { extra: {}, checked: false };
       if (tc?.checked) return { extra: {}, checked: true };
@@ -183,7 +183,7 @@ export const teamCalModule: Module = {
     // --- the team's routes ------------------------------------------------------------------------------------------
     const calOf = (ctx: Ctx, cid = ctx.params.id): CalendarRow => {
       const cal = calendarById(app, cid);
-      if (!cal || cal.location_id !== ctx.locationId) throw notFound('Kalender nicht gefunden');
+      if (!cal || cal.location_id !== ctx.locationId) throw notFound("Calendar not found");
       return cal;
     };
     const connections = (userId: string, calId?: string) => {
@@ -243,10 +243,10 @@ export const teamCalModule: Module = {
       const cur = getConfig(app, cal.id);
       const next: TeamCalConfig = b.config !== undefined ? cleanConfig(b.config, cur) : cur;
       const warnings: string[] = [];
-      if (next.payment.mode !== 'none' && !app.services.stripeKey?.(ctx.locationId)) throw bad('Für Zahlung bei Buchung muss Stripe eingerichtet sein (Einstellungen → Stripe)');
+      if (next.payment.mode !== 'none' && !app.services.stripeKey?.(ctx.locationId)) throw bad("Payment at booking needs Stripe to be set up (Settings → Stripe)");
       if (b.members !== undefined) setMembers(app, ctx.locationId, cal.id, b.members);
       const members = membersOf(app, cal.id);
-      if ((next.kind === 'round_robin' || next.kind === 'collective') && !members.length) throw bad('Round Robin und Kollektiv brauchen mindestens eine Person');
+      if ((next.kind === 'round_robin' || next.kind === 'collective') && !members.length) throw bad("Round robin and collective need at least one person");
       if (next.kind === 'collective' && members.length < 2) warnings.push('Ein Kollektiv-Termin mit nur einer Person verhält sich wie ein Einzeltermin.');
       if (next.video === 'zoom' && !app.services.connectorConfig?.(ctx.locationId, 'zoom')) warnings.push('Zoom ist noch nicht eingerichtet (Apps → Direkt-Verbindungen) – bis dahin gibt es keinen Link.');
       if (next.video === 'meet' || next.video === 'teams') {
@@ -261,9 +261,9 @@ export const teamCalModule: Module = {
     router.post('/api/team-calendars/:id/link-me', 'location', (ctx) => {
       const cal = calOf(ctx);
       const me = ctx.user;
-      if (!me || ctx.viaApiKey) throw new HttpError(403, 'Das geht nur mit persönlicher Anmeldung');
+      if (!me || ctx.viaApiKey) throw new HttpError(403, "This only works with a personal sign-in");
       const rows = db.all<{ id: string }>(`SELECT id FROM oauth_connections WHERE purpose = 'calendar' AND user_id = ?`, me.id);
-      if (!rows.length) throw bad('Du hast noch keinen Google- oder Outlook-Kalender verbunden (Einstellungen → Mein Konto)');
+      if (!rows.length) throw bad("You have not connected a Google or Outlook calendar yet (Settings → My account)");
       for (const r of rows) {
         if (ctx.body?.link === false) db.run('DELETE FROM oauth_calendar_links WHERE connection_id = ? AND calendar_id = ?', r.id, cal.id);
         else db.run('INSERT OR IGNORE INTO oauth_calendar_links (connection_id, calendar_id, created_at) VALUES (?, ?, ?)', r.id, cal.id, now());
@@ -323,13 +323,13 @@ export const teamCalModule: Module = {
     // --- routing forms ("Wobei können wir helfen?") ---------------------------------------------------------------------
     const routeOut = (r: any) => ({ ...r, options: parse<any[]>(r.options, []), active: !!r.active, url: `${app.baseUrl()}/book/r/${r.slug}` });
     const cleanOptions = (v: unknown, locationId: string) => {
-      if (!Array.isArray(v) || !v.length) throw bad('Mindestens eine Antwortmöglichkeit');
-      if (v.length > 12) throw bad('Höchstens 12 Antwortmöglichkeiten');
+      if (!Array.isArray(v) || !v.length) throw bad("At least one answer option");
+      if (v.length > 12) throw bad("At most 12 answer options");
       return v.map((o: any, i: number) => {
         const label = String(o?.label ?? '').trim().slice(0, 120);
-        if (!label) throw bad('Jede Antwortmöglichkeit braucht einen Text');
+        if (!label) throw bad("Every answer option needs text");
         const calendar_id = String(o?.calendar_id ?? '');
-        if (!db.get('SELECT 1 FROM calendars WHERE id = ? AND location_id = ?', calendar_id, locationId)) throw bad(`„${label}“: Kalender nicht gefunden`);
+        if (!db.get('SELECT 1 FROM calendars WHERE id = ? AND location_id = ?', calendar_id, locationId)) throw bad(`“${label}”: calendar not found`);
         return { id: /^[A-Za-z0-9_-]{2,30}$/.test(String(o?.id ?? '')) ? String(o.id) : `o${i + 1}${Math.random().toString(36).slice(2, 6)}`, label, calendar_id };
       });
     };
@@ -343,7 +343,7 @@ export const teamCalModule: Module = {
     router.post('/api/team-routing', 'location', (ctx) => {
       const b = ctx.body ?? {};
       const name = String(b.name ?? '').trim().slice(0, 120);
-      if (!name) throw bad('Name fehlt');
+      if (!name) throw bad("Name is missing");
       const row = {
         id: Math.random().toString(36).slice(2, 14) + Date.now().toString(36),
         location_id: ctx.locationId,

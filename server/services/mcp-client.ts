@@ -143,7 +143,7 @@ const parseMessages = (raw: string, type: string): any[] => {
 const rpcResult = (msgs: any[], id: number, method: string) => {
   const m = msgs.find((x) => x && x.jsonrpc === '2.0' && x.id === id && ('result' in x || 'error' in x));
   if (!m) throw new McpError(`Der MCP-Server hat auf ${method} nicht geantwortet.`, 'protocol', 502);
-  if (m.error) throw new McpError(`MCP-Server: ${stripControl(String(m.error.message ?? 'Fehler')).slice(0, 300)}`, 'rpc', 502, { rpcCode: Number(m.error.code) || 0 });
+  if (m.error) throw new McpError(`MCP-Server: ${stripControl(String(m.error.message ?? "Error")).slice(0, 300)}`, 'rpc', 502, { rpcCode: Number(m.error.code) || 0 });
   return m.result;
 };
 
@@ -239,10 +239,10 @@ function openStream(url: string, headers: Record<string, string>, o: { allowPriv
   try {
     u = new URL(url);
   } catch {
-    throw new McpError('Ungültige URL', 'protocol', 400);
+    throw new McpError("Invalid URL", 'protocol', 400);
   }
-  if (u.protocol !== 'http:' && u.protocol !== 'https:') throw new McpError('Nur http(s)-Adressen', 'protocol', 400);
-  if (!o.allowPrivate && process.env.PGHL_ALLOW_PRIVATE_FETCH !== '1' && isPrivateIp(u.hostname)) throw netError(new Error('Ziel liegt in einem internen Netz und ist gesperrt'));
+  if (u.protocol !== 'http:' && u.protocol !== 'https:') throw new McpError("Only http(s) addresses", 'protocol', 400);
+  if (!o.allowPrivate && process.env.PGHL_ALLOW_PRIVATE_FETCH !== '1' && isPrivateIp(u.hostname)) throw netError(new Error("The target is on an internal network and is blocked"));
   let size = 0;
   let buf = '';
   let ended = false;
@@ -469,7 +469,7 @@ export function cleanCallResult(r: any, max = LIMITS.resultChars): CallResult {
   const content = Array.isArray(r?.content) ? r.content.slice(0, 100) : [];
   for (const c of content) {
     if (c?.type === 'text') parts.push(String(c.text ?? ''));
-    else if (c?.type === 'image' || c?.type === 'audio') parts.push(`[${c.type === 'image' ? 'Bild' : 'Audio'} ${String(c.mimeType ?? '').slice(0, 40)} – nicht übernommen]`);
+    else if (c?.type === 'image' || c?.type === 'audio') parts.push(`[${c.type === 'image' ? "Image" : 'Audio'} ${String(c.mimeType ?? '').slice(0, 40)} – not transferred]`);
     else if (c?.type === 'resource') parts.push(typeof c.resource?.text === 'string' ? c.resource.text : `[Ressource ${String(c.resource?.uri ?? '').slice(0, 200)}]`);
     else if (c?.type === 'resource_link') parts.push(`[Link ${String(c.uri ?? '').slice(0, 300)}]`);
   }
@@ -768,17 +768,17 @@ export async function tokenRequest(as: AuthServerMeta, client: OAuthClient, para
 /** MCP server URL: http(s), no credentials or fragment, max 2000 characters. */
 export function cleanServerUrl(v: unknown): string {
   const s = String(v ?? '').trim();
-  if (!s || s.length > 2000) throw new Error('Adresse fehlt oder ist zu lang');
-  if (/[<>]/.test(s)) throw new Error('Die Adresse enthält noch Platzhalter wie <zone> – bitte ersetzen.');
+  if (!s || s.length > 2000) throw new Error("Address missing or too long");
+  if (/[<>]/.test(s)) throw new Error("The address still contains placeholders such as <zone>; please replace them.");
   let u: URL;
   try {
     u = new URL(s);
   } catch {
-    throw new Error('Adresse ungültig (z. B. https://mcp.example.com/mcp)');
+    throw new Error("Invalid address (e.g. https://mcp.example.com/mcp)");
   }
-  if (u.protocol !== 'https:' && u.protocol !== 'http:') throw new Error('Nur http(s)-Adressen');
-  if (u.username || u.password) throw new Error('Zugangsdaten gehören nicht in die Adresse – als Token eintragen');
-  if (u.hash) throw new Error('Adresse ohne #');
+  if (u.protocol !== 'https:' && u.protocol !== 'http:') throw new Error("Only http(s) addresses");
+  if (u.username || u.password) throw new Error("Credentials do not belong in the address; enter them as a token");
+  if (u.hash) throw new Error("Address without #");
   return u.toString();
 }
 

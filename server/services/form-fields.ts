@@ -104,21 +104,21 @@ export function cleanRule(r: any, what: string): Rule | null {
 
 /** The editor's field list → fields the platform understands. Throws a German message for the first thing that cannot work. */
 export function cleanFields(input: unknown, ctx: CleanContext = {}): FormField[] {
-  if (!Array.isArray(input)) throw bad('Felder fehlen');
+  if (!Array.isArray(input)) throw bad("Fields are missing");
   const fields: FormField[] = input.slice(0, MAX_FIELDS).map((f: any, i) => {
     const type: FieldType = (FIELD_TYPES as readonly string[]).includes(f?.type) ? f.type : 'text';
     const out: FormField = {
       id: String(f?.id || `f${i + 1}`).replace(/[^\w-]/g, '_').slice(0, 40),
       type,
-      label: str(f?.label, 'Feldname', { max: 500 }),
+      label: str(f?.label, "Field name", { max: 500 }),
       name: String(f?.name || `field_${i + 1}`).replace(/[^\w.]/g, '_').slice(0, 60),
       required: !!f?.required,
       options: Array.isArray(f?.options) ? f.options.map((o: unknown) => String(o).trim().slice(0, 200)).filter(Boolean).slice(0, 100) : [],
-      placeholder: str(f?.placeholder, 'Platzhalter', { max: 200 }),
-      value: str(f?.value, 'Wert', { max: 500 }),
-      show_if: f?.show_if?.field && RULE_OPS.includes(f.show_if.op) ? { field: String(f.show_if.field).slice(0, 60), op: f.show_if.op, value: str(f.show_if.value, 'Bedingung', { max: 200 }) } : null,
+      placeholder: str(f?.placeholder, "Placeholder", { max: 200 }),
+      value: str(f?.value, "Value", { max: 500 }),
+      show_if: f?.show_if?.field && RULE_OPS.includes(f.show_if.op) ? { field: String(f.show_if.field).slice(0, 60), op: f.show_if.op, value: str(f.show_if.value, "Condition", { max: 200 }) } : null,
     };
-    const hint = str(f?.hint, 'Hinweis', { max: 300 });
+    const hint = str(f?.hint, "Note", { max: 300 });
     if (hint) out.hint = hint;
     const jumps = (Array.isArray(f?.jumps) ? f.jumps : []).slice(0, 20).flatMap((j: any) => {
       const rule = cleanRule(j, 'Sprung-Bedingung');
@@ -137,7 +137,7 @@ export function cleanFields(input: unknown, ctx: CleanContext = {}): FormField[]
         out.style = f?.style === 'slider' ? 'slider' : 'buttons';
       }
       const l = Array.isArray(f?.labels) ? f.labels : [];
-      const labels: [string, string] = [str(l[0], 'Beschriftung', { max: 60 }), str(l[1], 'Beschriftung', { max: 60 })];
+      const labels: [string, string] = [str(l[0], "Label", { max: 60 }), str(l[1], "Label", { max: 60 })];
       if (labels[0] || labels[1]) out.labels = labels;
     }
     if (type === 'picture_choice') {
@@ -158,11 +158,11 @@ export function cleanFields(input: unknown, ctx: CleanContext = {}): FormField[]
       if (Number.isFinite(w) && w !== 0) out.weight = Math.min(Math.max(w, -1000), 1000);
     }
     if (type === 'payment') {
-      out.product_id = str(f?.product_id, 'Produkt', { max: 60 });
-      if (out.product_id && ctx.productOk && !ctx.productOk(out.product_id)) throw bad('Produkt nicht gefunden');
+      out.product_id = str(f?.product_id, "Product", { max: 60 });
+      if (out.product_id && ctx.productOk && !ctx.productOk(out.product_id)) throw bad("Product not found");
     }
     if (type === 'calculator') {
-      out.formula = str(f?.formula, 'Formel', { max: 300 });
+      out.formula = str(f?.formula, "Formula", { max: 300 });
       out.format = ['number', 'currency', 'percent'].includes(f?.format) ? f.format : 'number';
     }
     if (type === 'number') {
@@ -179,17 +179,17 @@ export function cleanFields(input: unknown, ctx: CleanContext = {}): FormField[]
 export function checkLogic(fields: FormField[], mode: FormMode): void {
   const ids = new Set<string>();
   for (const f of fields) {
-    if (ids.has(f.id)) throw bad(`Zwei Felder haben dieselbe ID „${f.id}“`);
+    if (ids.has(f.id)) throw bad(`Two fields have the same ID “${f.id}”`);
     ids.add(f.id);
   }
-  if (fields.filter((f) => f.type === 'payment').length > 1) throw bad('Ein Formular kann nur ein Zahlungsfeld haben');
+  if (fields.filter((f) => f.type === 'payment').length > 1) throw bad("A form can only have one payment field");
   const screens = buildScreens(fields, mode);
   const screenOf = (id: string) => screens.findIndex((s) => s.fields.some((f) => f.id === id));
   for (const f of fields) {
     for (const j of f.jumps ?? []) {
       const t = resolveTarget(j.goto, screens, fields);
-      if (t === undefined) throw bad(`„${f.label || f.name}“: das Sprungziel gibt es nicht`);
-      if (t <= screenOf(f.id)) throw bad(`„${f.label || f.name}“: ein Sprung kann nur vorwärts gehen`);
+      if (t === undefined) throw bad(`“${f.label || f.name}”: the jump target does not exist`);
+      if (t <= screenOf(f.id)) throw bad(`“${f.label || f.name}”: a jump can only go forwards`);
     }
   }
   const known = new Set<string>(['score']);
@@ -199,7 +199,7 @@ export function checkLogic(fields: FormField[], mode: FormMode): void {
   }
   for (const f of fields) {
     if (f.type !== 'calculator') continue;
-    if (!f.formula) throw bad(`„${f.label || f.name}“: die Formel fehlt`);
+    if (!f.formula) throw bad(`“${f.label || f.name}”: the formula is missing`);
     checkFormula(f.formula, known, f.label || f.name);
   }
 }
@@ -222,7 +222,7 @@ export function cleanFormSettings(input: Record<string, any>, fields: FormField[
   for (const k of ['show_progress', 'auto_advance', 'show_result'] as const) if (input[k] !== undefined) out[k] = !!input[k];
   if (input.welcome !== undefined) {
     const w = input.welcome;
-    out.welcome = w && (w.title || w.text) ? { title: str(w.title, 'Titel', { max: 160 }), text: str(w.text, 'Text', { max: 1000 }), button: str(w.button, 'Button', { max: 40 }) || 'Los geht’s' } : null;
+    out.welcome = w && (w.title || w.text) ? { title: str(w.title, "Title", { max: 160 }), text: str(w.text, 'Text', { max: 1000 }), button: str(w.button, 'Button', { max: 40 }) || "Let’s go" } : null;
   }
   const known = new Set<string>(['score']);
   for (const f of fields) {
@@ -230,12 +230,12 @@ export function cleanFormSettings(input: Record<string, any>, fields: FormField[
     known.add(varName(f.name));
   }
   if (input.variables !== undefined) {
-    if (!Array.isArray(input.variables)) throw bad('Variablen: Liste erwartet');
+    if (!Array.isArray(input.variables)) throw bad("Variables: a list expected");
     const seen = new Set<string>();
     out.variables = input.variables.slice(0, 20).map((v: any) => {
       const name = String(v?.name ?? '').trim();
-      if (!/^[A-Za-z_][A-Za-z0-9_]{0,30}$/.test(name)) throw bad('Variablen-Namen: Buchstaben, Ziffern und „_“, nicht mit einer Ziffer beginnen');
-      if (seen.has(name)) throw bad(`Die Variable „${name}“ gibt es doppelt`);
+      if (!/^[A-Za-z_][A-Za-z0-9_]{0,30}$/.test(name)) throw bad("Variable names: letters, digits and “_”, not starting with a digit");
+      if (seen.has(name)) throw bad(`The variable “${name}” appears twice`);
       seen.add(name);
       checkFormula(String(v?.formula ?? ''), new Set([...known, ...seen]), `Variable „${name}“`);
       known.add(name);
@@ -243,18 +243,18 @@ export function cleanFormSettings(input: Record<string, any>, fields: FormField[
     });
   }
   if (input.endings !== undefined) {
-    if (!Array.isArray(input.endings)) throw bad('Ergebnisse: Liste erwartet');
+    if (!Array.isArray(input.endings)) throw bad("Results: a list expected");
     const names = new Set<string>([...known, ...((out.variables ?? input.variables ?? []) as Variable[]).map((v) => v.name)]);
     out.endings = input.endings.slice(0, 20).map((e: any): Ending => {
-      const bound = (v: unknown) => (v === '' || v === null || v === undefined ? null : Number.isFinite(Number(v)) ? Number(v) : (() => { throw bad('Ergebnisse: Grenzen müssen Zahlen sein'); })());
+      const bound = (v: unknown) => (v === '' || v === null || v === undefined ? null : Number.isFinite(Number(v)) ? Number(v) : (() => { throw bad("Results: boundaries must be numbers"); })());
       const variable = String(e?.var || 'score').trim();
-      if (!names.has(variable) && !names.has(varName(variable))) throw bad(`Ergebnisse: die Variable „${variable}“ gibt es nicht`);
+      if (!names.has(variable) && !names.has(varName(variable))) throw bad(`Results: the variable “${variable}” does not exist`);
       const min = bound(e?.min);
       const max = bound(e?.max);
-      if (min !== null && max !== null && min > max) throw bad('Ergebnisse: „von“ ist größer als „bis“');
+      if (min !== null && max !== null && min > max) throw bad("Results: “from” is greater than “to”");
       const redirect = String(e?.redirect_url ?? '').trim();
-      if (redirect && !/^https?:\/\/[^\s]+$/i.test(redirect)) throw bad('Ergebnisse: Weiterleitung muss mit https:// beginnen');
-      return { var: variable, min, max, title: str(e?.title, 'Titel', { max: 160 }), text: str(e?.text, 'Text', { max: 2000 }), redirect_url: redirect, tag: str(e?.tag, 'Tag', { max: 80 }) };
+      if (redirect && !/^https?:\/\/[^\s]+$/i.test(redirect)) throw bad("Results: forwarding must start with https://");
+      return { var: variable, min, max, title: str(e?.title, "Title", { max: 160 }), text: str(e?.text, 'Text', { max: 2000 }), redirect_url: redirect, tag: str(e?.tag, 'Tag', { max: 80 }) };
     });
   }
   if (input.captcha !== undefined) out.captcha = { enabled: !!input.captcha?.enabled };
@@ -278,14 +278,14 @@ export function cleanAnswer(f: FormField, v: unknown): string | string[] {
   switch (f.type) {
     case 'email': {
       const s = one(v).slice(0, 320);
-      if (!EMAIL.test(s)) throw bad(`„${label}“: bitte eine gültige E-Mail-Adresse angeben`);
+      if (!EMAIL.test(s)) throw bad(`“${label}”: please enter a valid email address`);
       return s;
     }
     case 'number': {
       const n = Number(one(v).replace(',', '.'));
-      if (!Number.isFinite(n)) throw bad(`„${label}“: bitte eine Zahl angeben`);
-      if (f.min !== undefined && n < f.min) throw bad(`„${label}“: mindestens ${f.min}`);
-      if (f.max !== undefined && n > f.max) throw bad(`„${label}“: höchstens ${f.max}`);
+      if (!Number.isFinite(n)) throw bad(`“${label}”: please enter a number`);
+      if (f.min !== undefined && n < f.min) throw bad(`“${label}”: at least ${f.min}`);
+      if (f.max !== undefined && n > f.max) throw bad(`“${label}”: at most ${f.max}`);
       return String(n);
     }
     case 'rating':
@@ -294,24 +294,24 @@ export function cleanAnswer(f: FormField, v: unknown): string | string[] {
       const lo = f.type === 'rating' ? 1 : f.min ?? (f.type === 'nps' ? 0 : 1);
       const hi = f.type === 'rating' ? f.max ?? 5 : f.max ?? 10;
       const n = Number(one(v));
-      if (!Number.isInteger(n) || n < lo || n > hi) throw bad(`„${label}“: bitte einen Wert von ${lo} bis ${hi} wählen`);
-      if (f.type === 'scale' && f.step && f.step > 1 && (n - lo) % f.step !== 0) throw bad(`„${label}“: ungültiger Wert`);
+      if (!Number.isInteger(n) || n < lo || n > hi) throw bad(`“${label}”: please choose a value from ${lo} to ${hi}`);
+      if (f.type === 'scale' && f.step && f.step > 1 && (n - lo) % f.step !== 0) throw bad(`“${label}”: invalid value`);
       return String(n);
     }
     case 'date': {
       const s = one(v);
-      if (!validDate(s)) throw bad(`„${label}“: bitte ein Datum angeben`);
+      if (!validDate(s)) throw bad(`“${label}”: please enter a date`);
       return s;
     }
     case 'date_range': {
       const m = /^(\d{4}-\d{2}-\d{2})\/(\d{4}-\d{2}-\d{2})$/.exec(one(v));
-      if (!m || !validDate(m[1]) || !validDate(m[2]) || m[1] > m[2]) throw bad(`„${label}“: bitte einen Zeitraum angeben (Von vor Bis)`);
+      if (!m || !validDate(m[1]) || !validDate(m[2]) || m[1] > m[2]) throw bad(`“${label}”: please enter a period (from before to)`);
       return `${deDate(m[1])} – ${deDate(m[2])}`;
     }
     case 'ranking': {
       const list = (Array.isArray(v) ? v : [v]).map((x) => String(x).trim());
       const opts = f.options ?? [];
-      if (list.length !== opts.length || new Set(list).size !== list.length || !list.every((x) => opts.includes(x))) throw bad(`„${label}“: bitte alle Punkte in eine Reihenfolge bringen`);
+      if (list.length !== opts.length || new Set(list).size !== list.length || !list.every((x) => opts.includes(x))) throw bad(`“${label}”: please put all items in order`);
       return list;
     }
     case 'picture_choice':
@@ -320,7 +320,7 @@ export function cleanAnswer(f: FormField, v: unknown): string | string[] {
       const list = (Array.isArray(v) ? v : [v]).map((x) => String(x).trim()).filter(Boolean);
       const multi = f.type === 'picture_choice' && f.multiple;
       if (f.type === 'picture_choice') {
-        if (!list.length || (!multi && list.length > 1) || !list.every((x) => (f.options ?? []).includes(x))) throw bad(`„${label}“: bitte eine Auswahl treffen`);
+        if (!list.length || (!multi && list.length > 1) || !list.every((x) => (f.options ?? []).includes(x))) throw bad(`“${label}”: please make a choice`);
         return multi ? list : list[0];
       }
       return list.length > 1 ? list.map((x) => x.slice(0, 1000)) : String(list[0] ?? '').slice(0, 10000);

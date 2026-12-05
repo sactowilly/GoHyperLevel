@@ -19,7 +19,7 @@ export function CallTools({ callId, open, onTransfer }: { callId: string; open: 
       <div className="phone-controls">
         <button className={`phone-ctl${notes ? ' on' : ''}`} onClick={() => setNotes(!notes)} aria-pressed={notes} title="Notiz zum Gespräch">
           <Icon name="note" size={18} />
-          <span>Notiz</span>
+          <span>Note</span>
         </button>
         <button className="phone-ctl" onClick={onTransfer} disabled={!open || !callId} title={callId ? 'An eine Kollegin, einen Kollegen oder eine Nummer übergeben' : 'Übergeben geht, sobald der Anruf verbunden ist'}>
           <Icon name="callOut" size={18} />
@@ -84,7 +84,7 @@ export function TransferModal({ callId, held, name, ensureHold, onAccepted, onCl
       footer={
         status ? (
           <button className="btn" onClick={onClose}>
-            Schließen
+            Close
           </button>
         ) : (
           <button className="btn" disabled={busy || !ready} onClick={go}>
@@ -111,7 +111,7 @@ export function TransferModal({ callId, held, name, ensureHold, onAccepted, onCl
             />
           </Field>
           {!to && (
-            <Field label="Nummer" hint="Mit Ländervorwahl, z. B. +49151…">
+            <Field label="Number" hint="Mit Ländervorwahl, z. B. +49151…">
               <Input value={number} onChange={setNumber} placeholder="+49…" inputMode="tel" />
             </Field>
           )}

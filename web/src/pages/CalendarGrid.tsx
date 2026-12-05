@@ -46,7 +46,7 @@ export interface Drop {
 
 type Drag = { id: string; mode: 'move' | 'resize'; x: number; y: number; col: number; from: number; to: number; dMin: number; dCol: number; moved: boolean };
 
-const statusText: Record<string, string> = { confirmed: 'bestätigt', showed: 'erschienen', noshow: 'nicht erschienen', cancelled: 'abgesagt', blocked: 'blockiert' };
+const statusText: Record<string, string> = { confirmed: 'bestätigt', showed: 'erschienen', noshow: "no-show", cancelled: 'abgesagt', blocked: 'blockiert' };
 
 function useNow(intervalMs = 60_000) {
   const [now, setNow] = useState(() => Date.now());

@@ -48,8 +48,8 @@ const EXT: Record<string, string> = { 'audio/mpeg': 'mp3', 'audio/wav': 'wav', '
 
 /** A Twilio recording (needs the account's credentials; Twilio answers with a redirect to its media storage). */
 export async function twilioRecording(app: App, cfg: Pick<Config, 'accountSid' | 'token'>, recordingSid: string, ext: 'wav' | 'mp3', tries = 3): Promise<Buffer> {
-  if (!ACCOUNT_SID.test(cfg.accountSid) || !cfg.token) throw new Error('Twilio-Zugangsdaten fehlen');
-  if (!RECORDING_SID.test(recordingSid)) throw new Error('Ungültige Aufnahme');
+  if (!ACCOUNT_SID.test(cfg.accountSid) || !cfg.token) throw new Error("Twilio credentials are missing");
+  if (!RECORDING_SID.test(recordingSid)) throw new Error("Invalid recording");
   const fetcher: typeof fetch = app.services.twilioFetch ?? fetch;
   let status = 0;
   for (let i = 0; i < tries; i++) {
@@ -60,14 +60,14 @@ export async function twilioRecording(app: App, cfg: Pick<Config, 'accountSid' |
     status = r.status;
     if (r.ok) {
       const buf = Buffer.from(await r.arrayBuffer());
-      if (buf.length > MAX_RECORDING) throw new Error('Aufnahme ist zu groß');
+      if (buf.length > MAX_RECORDING) throw new Error("The recording is too large");
       return buf;
     }
     // Twilio may need a moment before a fresh recording can be fetched.
     if (r.status === 404 && i < tries - 1) await sleep(400);
     else break;
   }
-  throw new Error(`Twilio: Aufnahme nicht abrufbar (HTTP ${status})`);
+  throw new Error(`Twilio: recording not retrievable (HTTP ${status})`);
 }
 
 export const voicePhoneModule: Module = {
@@ -239,11 +239,11 @@ export const voicePhoneModule: Module = {
       try {
         url = new URL(p.RecordingUrl);
       } catch {
-        throw new Error('Aufnahme-Adresse ungültig');
+        throw new Error("Invalid recording address");
       }
       const m = /^\/2010-04-01\/Accounts\/(AC[0-9a-f]{32})\/Recordings\/(RE[0-9a-f]{32})$/i.exec(url.pathname.replace(/\.(wav|mp3)$/i, ''));
       // Only our own account's recordings are fetched with its credentials.
-      if (url.hostname !== 'api.twilio.com' || !m || m[1] !== cfg.accountSid) throw new Error('Aufnahme gehört nicht zu diesem Twilio-Konto');
+      if (url.hostname !== 'api.twilio.com' || !m || m[1] !== cfg.accountSid) throw new Error("The recording does not belong to this Twilio account");
       const vs = loadVoiceSettings(app, loc.id);
       const bytes = await twilioRecording(app, cfg, m[2], 'wav');
       // The caller's voice does not stay at Twilio longer than necessary.

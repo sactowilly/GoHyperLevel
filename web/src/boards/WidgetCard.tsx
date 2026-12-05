@@ -31,10 +31,10 @@ export function WidgetCard({ w, type, data, loading, part, edit, selected, fresh
           {edit && (
             <>
               {moveMenu}
-              <button type="button" className="bd-iconbtn" onClick={onSettings} aria-label={`${title}: Einstellungen`} title="Einstellungen" data-tour="board-widget-settings">
+              <button type="button" className="bd-iconbtn" onClick={onSettings} aria-label={`${title}: Einstellungen`} title="Settings" data-tour="board-widget-settings">
                 <Icon name="properties" size={15} />
               </button>
-              <button type="button" className="bd-iconbtn danger" onClick={onRemove} aria-label={`${title} entfernen`} title="Entfernen">
+              <button type="button" className="bd-iconbtn danger" onClick={onRemove} aria-label={`${title} entfernen`} title="Remove">
                 <Icon name="trash" size={15} />
               </button>
             </>

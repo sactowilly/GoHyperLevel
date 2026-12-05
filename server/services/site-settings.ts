@@ -47,7 +47,7 @@ export function cleanMenus(v: unknown): Record<string, MenuItem[]> {
   if (!v || typeof v !== 'object') return {};
   const out: Record<string, MenuItem[]> = {};
   for (const [name, items] of Object.entries(v as Record<string, unknown>).slice(0, 8)) {
-    if (!MENU_NAME.test(name)) throw bad(`Menü-Name „${name}“: nur Kleinbuchstaben, Ziffern, - und _`);
+    if (!MENU_NAME.test(name)) throw bad(`Menu name “${name}”: only lower-case letters, digits, - and _`);
     out[name] = cleanMenuItems(items);
   }
   return out;
@@ -80,13 +80,13 @@ export function cleanFooter(v: any, cur: Record<string, any> = {}) {
 }
 
 export function cleanLanguages(v: any) {
-  const def = LANG.test(String(v?.default ?? '')) ? String(v.default) : 'de';
+  const def = LANG.test(String(v?.default ?? '')) ? String(v.default) : 'en';
   const seen = new Set<string>();
   const list = (Array.isArray(v?.list) ? v.list : [])
     .slice(0, 8)
     .map((l: any) => ({ code: String(l?.code ?? '').trim(), label: str(l?.label, 30) }))
     .filter((l: any) => LANG.test(l.code) && !seen.has(l.code) && (seen.add(l.code), true));
-  if (!list.some((l: any) => l.code === def)) list.unshift({ code: def, label: def === 'de' ? 'Deutsch' : def.toUpperCase() });
+  if (!list.some((l: any) => l.code === def)) list.unshift({ code: def, label: def === 'en' ? 'English' : def === 'de' ? 'German' : def.toUpperCase() });
   return { default: def, list };
 }
 
@@ -95,7 +95,7 @@ export function cleanLanguages(v: any) {
  * Returns the patch to merge into the settings.
  */
 export function cleanSiteSettings(patch: Record<string, any>, current: Record<string, any> = {}): Record<string, any> {
-  if (!patch || typeof patch !== 'object' || Array.isArray(patch)) throw bad('Einstellungen: ein Objekt erwartet');
+  if (!patch || typeof patch !== 'object' || Array.isArray(patch)) throw bad("Settings: an object expected");
   const out: Record<string, any> = { ...patch };
   if ('tokens' in patch) {
     if (patch.tokens === null) out.tokens = undefined;

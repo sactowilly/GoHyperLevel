@@ -22,7 +22,7 @@ describe('speed (pure)', () => {
     expect(cleanSpeed('250')).toBe(250);
     expect(cleanSpeed(10)).toBe(10);
     expect(cleanSpeed(50_000)).toBe(50_000);
-    expect(() => cleanSpeed(9)).toThrow(/zwischen 10 und 50\.000/);
+    expect(() => cleanSpeed(9)).toThrow(/between 10 and 50\.000/i);
     expect(() => cleanSpeed(50_001)).toThrow(/zwischen/);
     expect(() => cleanSpeed(12.5)).toThrow(/ganze Zahl/);
     expect(() => cleanSpeed('schnell')).toThrow(/ganze Zahl/);

@@ -53,7 +53,7 @@ function coerce(v: unknown, s: JsonSchema, path: string, errors: string[], depth
     case 'number': {
       const n = typeof v === 'number' ? v : Number(String(v).trim().replace(',', '.'));
       if (!Number.isFinite(n)) {
-        errors.push(`${path}: Zahl erwartet`);
+        errors.push(`${path}: a number expected`);
         return undefined;
       }
       if (t === 'integer' && !Number.isInteger(n)) {
@@ -105,7 +105,7 @@ function coerce(v: unknown, s: JsonSchema, path: string, errors: string[], depth
         }
       }
       if (!o || typeof o !== 'object' || Array.isArray(o)) {
-        errors.push(`${path}: Objekt erwartet`);
+        errors.push(`${path}: an object expected`);
         return undefined;
       }
       out = s.properties && depth < 6 ? coerceObject(s, o as Record<string, unknown>, errors, `${path}.`, depth + 1) : o;

@@ -352,7 +352,7 @@ describe('team chat: files', () => {
     expect(up.data).toMatchObject({ name: 'foto.png', mime: 'image/png', image: true });
     // checks like the media library: real content, no SVG/HTML, size
     const html = `data:image/png;base64,${Buffer.from('<html><script>alert(1)</script>').toString('base64')}`;
-    expect((await maria('POST', `/api/team-chat/channels/${priv.id}/files`, { name: 'x.png', data: html })).data.error).toContain('passt nicht');
+    expect((await maria('POST', `/api/team-chat/channels/${priv.id}/files`, { name: 'x.png', data: html })).data.error).toContain("does not match");
     expect((await maria('POST', `/api/team-chat/channels/${priv.id}/files`, { name: 'x.svg', data: `data:image/svg+xml;base64,${Buffer.from('<svg onload="alert(1)"/>').toString('base64')}` })).status).toBe(400);
     expect((await maria('POST', `/api/team-chat/channels/${priv.id}/files`, { name: 'x.exe', data: `data:application/octet-stream;base64,${Buffer.from('MZ').toString('base64')}` })).status).toBe(400);
     expect((await maria('POST', `/api/team-chat/channels/${priv.id}/files`, { name: 'x.png', data: 'data:image/png;base64,' })).status).toBe(400);
@@ -846,7 +846,7 @@ describe('team chat: slash commands /aufgabe and /kontakt', () => {
     const before = (await admin('GET', `/api/team-chat/channels/${ch.id}/messages`)).data.messages.length;
     const bad = await admin('POST', `/api/team-chat/channels/${ch.id}/messages`, { body: '/aufgabe morgen' });
     expect(bad.status).toBe(400);
-    expect(bad.data.error).toContain('Titel');
+    expect(bad.data.error).toContain("Title");
     expect((await admin('GET', `/api/team-chat/channels/${ch.id}/messages`)).data.messages.length).toBe(before);
     // people without the CRM's task right cannot create tasks from the chat (the regular guard applies)
     await vera('POST', `/api/team-chat/channels/${ch.id}/join`);

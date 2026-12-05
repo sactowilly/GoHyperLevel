@@ -16,11 +16,11 @@ export const ABANDONED_TAG = 'warenkorbabbruch';
 
 const TRIGGER: TriggerMeta = {
   type: 'checkout.abandoned',
-  label: 'Checkout abgebrochen (Warenkorbabbruch)',
+  label: "Checkout abandoned (abandoned cart)",
   category: 'payments',
   summary: 'Jemand hat die Stripe-Bezahlseite eines Produkts geöffnet, aber nicht bezahlt – die Sitzung ist abgelaufen.',
   doc: 'Stripe schließt eine unbezahlte Bezahlseite nach 24 Stunden und meldet „checkout.session.expired“ (das Ereignis muss im Stripe-Webhook aktiviert sein). Der Kontakt wird an seiner E-Mail-Adresse erkannt – bekannt ist sie, wenn er sie auf der Bezahlseite eingegeben hat oder der Kauf-Link zu einem Kontakt gehört. Unbekannte Adressen legen nur dann einen Kontakt an, wenn das unter Kampagnen → Zustellbarkeit → Einstellungen erlaubt ist. Der Kontakt bekommt den Tag „warenkorbabbruch“ (er wird beim Kauf wieder entfernt). Werbe-Mails brauchen auch hier eine gültige Einwilligung. {{event.product_name}}, {{event.recovery_url}} (Link zur Kaufseite), {{event.amount_cents}} und {{event.currency}} stehen im Ereignis.',
-  fields: [{ key: 'product_id', label: 'Produkt', type: 'text', help: 'Produkt-ID, leer = jedes' }],
+  fields: [{ key: 'product_id', label: "Product", type: 'text', help: 'Produkt-ID, leer = jedes' }],
   sample: { productId: 'p1', product_name: 'Online-Kurs', amount_cents: 19700, currency: 'EUR', recovery_url: 'https://example.com/buy/online-kurs', checkoutId: 'cs_test_1' },
   keywords: 'warenkorbabbruch abandoned cart checkout abgebrochen stripe kauf',
 };
@@ -67,7 +67,7 @@ export const mkAbandonedModule: Module = {
       const bought = db.get('SELECT 1 FROM stripe_checkouts WHERE location_id = ? AND contact_id = ? AND product_id = ? AND status = ? AND paid_at >= ? LIMIT 1', locationId, contactId, md.product_id, 'paid', row?.created_at ?? '');
       if (bought) return;
       const product = db.get<{ name: string }>('SELECT name FROM products WHERE id = ? AND location_id = ?', md.product_id, locationId);
-      const name = String(product?.name ?? md.product_name ?? 'Produkt');
+      const name = String(product?.name ?? md.product_name ?? "Product");
       const amount = Number(session.amount_total ?? row?.amount_cents ?? 0);
       const currency = String(session.currency ?? row?.currency ?? 'eur').toUpperCase();
       addTags(app, locationId, contactId, [ABANDONED_TAG]);

@@ -72,7 +72,7 @@ describe('community member experience', () => {
 
   it('checks polls, GIF and video links before they are stored', () => {
     expect(cleanPoll(undefined)).toBeNull();
-    expect(() => cleanPoll({ question: 'Fragen?', options: ['Nur eine'] })).toThrow(/mindestens zwei/i);
+    expect(() => cleanPoll({ question: 'Fragen?', options: ['Nur eine'] })).toThrow(/at least two/i);
     expect(() => cleanPoll({ question: '', options: ['a', 'b'] })).toThrow();
     const poll = cleanPoll({ question: 'Wann treffen wir uns?', options: ['Mo', 'Di', '', 'Mi'], days: '3' });
     expect(poll!.options).toEqual(['Mo', 'Di', 'Mi']);

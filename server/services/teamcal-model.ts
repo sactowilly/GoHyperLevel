@@ -11,10 +11,10 @@ import type { Windows } from './team-people.js';
 
 export const KINDS = ['single', 'round_robin', 'collective', 'group'] as const;
 export type Kind = (typeof KINDS)[number];
-export const KIND_LABEL: Record<Kind, string> = { single: 'Einzeln', round_robin: 'Round Robin', collective: 'Kollektiv', group: 'Gruppe / Klasse' };
+export const KIND_LABEL: Record<Kind, string> = { single: 'One-on-one', round_robin: 'Round robin', collective: 'Collective', group: 'Group / class' };
 export const VIDEO = ['none', 'meet', 'zoom', 'teams', 'static'] as const;
 export type Video = (typeof VIDEO)[number];
-export const VIDEO_LABEL: Record<Video, string> = { none: 'Kein Video-Link', meet: 'Google Meet', zoom: 'Zoom', teams: 'Microsoft Teams', static: 'Fester Ort oder Link' };
+export const VIDEO_LABEL: Record<Video, string> = { none: 'No video link', meet: 'Google Meet', zoom: 'Zoom', teams: 'Microsoft Teams', static: 'Fixed location or link' };
 
 export interface Question {
   id: string;
@@ -23,10 +23,10 @@ export interface Question {
   required: boolean;
   options: string[];
   help: string;
-  /** Conditional logic: only asked when an earlier choice/multi/checkbox question was answered with one of `values` (checkbox: "Ja"). */
+  /** Conditional logic: only asked when an earlier choice/multi/checkbox question was answered with one of `values` (checkbox: "Yes"). */
   show_if?: { id: string; values: string[] };
 }
-export const QUESTION_TYPES: Record<Question['type'], string> = { text: 'Kurze Antwort', textarea: 'Langer Text', choice: 'Auswahl (eine)', multi: 'Auswahl (mehrere)', checkbox: 'Kontrollkästchen' };
+export const QUESTION_TYPES: Record<Question['type'], string> = { text: 'Short answer', textarea: 'Long answer', choice: 'Single choice', multi: 'Multiple choice', checkbox: 'Checkbox' };
 
 export interface PaymentCfg {
   mode: 'none' | 'full' | 'deposit';
@@ -90,7 +90,7 @@ export const defaultConfig = (): TeamCalConfig => ({
   allow_reschedule: true,
   cancel_cutoff_hours: 0,
   reschedule_cutoff_hours: 0,
-  consent_text: 'Ich bin einverstanden, dass meine Angaben zur Terminvereinbarung gespeichert werden.',
+  consent_text: 'I agree to the storage of my information for scheduling this appointment.',
   show_hosts: true,
   guests_max: 0,
   durations: [],
@@ -108,9 +108,9 @@ export function cleanQuestion(v: unknown): Question {
   const q = obj(v);
   const type = (Object.keys(QUESTION_TYPES) as Question['type'][]).includes(q.type) ? (q.type as Question['type']) : 'text';
   const label = String(q.label ?? '').trim().slice(0, 200);
-  if (!label) throw bad('Jede Frage braucht einen Text');
+  if (!label) throw bad("Every question needs text");
   const options = type === 'choice' || type === 'multi' ? [...new Set((Array.isArray(q.options) ? q.options : String(q.options ?? '').split('\n')).map((o: unknown) => String(o ?? '').trim().slice(0, 120)).filter(Boolean))].slice(0, 20) : [];
-  if ((type === 'choice' || type === 'multi') && options.length < 2) throw bad(`Frage „${label}“: mindestens zwei Antwortmöglichkeiten`);
+  if ((type === 'choice' || type === 'multi') && options.length < 2) throw bad(`Question “${label}”: at least two answer options`);
   const cond = obj(q.show_if);
   const values = (Array.isArray(cond.values) ? cond.values : cond.value !== undefined ? [cond.value] : []).map((x: unknown) => String(x ?? '').trim().slice(0, 120)).filter(Boolean).slice(0, 20);
   const show_if = /^[A-Za-z0-9_-]{4,40}$/.test(String(cond.id ?? '')) && values.length ? { id: String(cond.id), values } : undefined;
@@ -122,9 +122,10 @@ export function checkConditions(questions: Question[]): Question[] {
   questions.forEach((q, i) => {
     if (!q.show_if) return;
     const ref = questions.slice(0, i).find((x) => x.id === q.show_if!.id);
-    if (!ref || !['choice', 'multi', 'checkbox'].includes(ref.type)) throw bad(`Frage „${q.label}“: Die Bedingung muss auf eine frühere Auswahl- oder Ja/Nein-Frage zeigen`);
-    const allowed = ref.type === 'checkbox' ? ['Ja', 'Nein'] : ref.options;
-    if (q.show_if.values.some((v) => !allowed.includes(v))) throw bad(`Frage „${q.label}“: Die Bedingung nennt eine Antwort, die es bei „${ref.label}“ nicht gibt`);
+    if (!ref || !['choice', 'multi', 'checkbox'].includes(ref.type)) throw bad(`Question “${q.label}”: the condition must point to an earlier choice or yes/no question`);
+    if (ref.type === 'checkbox') q.show_if!.values = q.show_if!.values.map((v) => v === 'Ja' ? 'Yes' : v === 'Nein' ? 'No' : v);
+    const allowed = ref.type === 'checkbox' ? ['Yes', 'No'] : ref.options;
+    if (q.show_if.values.some((v) => !allowed.includes(v))) throw bad(`Question “${q.label}”: the condition names an answer that does not exist for “${ref.label}”`);
   });
   return questions;
 }
@@ -135,7 +136,7 @@ export function questionShown(q: Question, questions: Question[], given: Record<
   const ref = questions.find((x) => x.id === q.show_if!.id);
   if (!ref || !shown.has(ref.id)) return false;
   const raw = given[ref.id];
-  const vals = ref.type === 'checkbox' ? [raw === true || raw === 'true' || raw === 'on' || raw === 1 || raw === 'Ja' ? 'Ja' : 'Nein'] : (Array.isArray(raw) ? raw : raw ? [raw] : []).map((x) => String(x));
+  const vals = ref.type === 'checkbox' ? [raw === true || raw === 'true' || raw === 'on' || raw === 1 || raw === 'Ja' ? 'Yes' : 'No'] : (Array.isArray(raw) ? raw : raw ? [raw] : []).map((x) => String(x));
   return vals.some((v) => q.show_if!.values.includes(v));
 }
 
@@ -143,26 +144,26 @@ export function cleanPayment(v: unknown, cur: PaymentCfg): PaymentCfg {
   const p = obj(v);
   const out = { ...cur };
   if (p.mode !== undefined) {
-    if (!['none', 'full', 'deposit'].includes(p.mode)) throw bad('Zahlung: none, full oder deposit');
+    if (!['none', 'full', 'deposit'].includes(p.mode)) throw bad("Payment: none, full or deposit");
     out.mode = p.mode;
   }
   if (p.amount_cents !== undefined) out.amount_cents = int(p.amount_cents, 0, 0, 10_000_000);
   if (p.deposit_cents !== undefined) out.deposit_cents = int(p.deposit_cents, 0, 0, 10_000_000);
   if (p.currency !== undefined) {
     const c = String(p.currency).toUpperCase();
-    if (!/^[A-Z]{3}$/.test(c)) throw bad('Währung als dreistelliger Code (EUR)');
+    if (!/^[A-Z]{3}$/.test(c)) throw bad("Currency as a three-letter code (GBP)");
     out.currency = c;
   }
   if (p.tax_rate !== undefined) out.tax_rate = p.tax_rate === null || p.tax_rate === '' ? null : Math.min(100, Math.max(0, Number(p.tax_rate) || 0));
   if (p.title !== undefined) out.title = String(p.title ?? '').trim().slice(0, 200);
   if (p.hold_minutes !== undefined) out.hold_minutes = int(p.hold_minutes, 30, 30, 24 * 60);
   if (p.refund !== undefined) {
-    if (!['none', 'auto', 'manual'].includes(p.refund)) throw bad('Rückerstattung: none, auto oder manual');
+    if (!['none', 'auto', 'manual'].includes(p.refund)) throw bad("Refund: none, auto or manual");
     out.refund = p.refund;
   }
   if (out.mode !== 'none') {
-    if (out.amount_cents < 50) throw bad('Der Preis muss mindestens 0,50 betragen (Stripe-Mindestbetrag)');
-    if (out.mode === 'deposit' && (out.deposit_cents < 50 || out.deposit_cents >= out.amount_cents)) throw bad('Die Anzahlung muss mindestens 0,50 und kleiner als der Preis sein');
+    if (out.amount_cents < 50) throw bad("The price must be at least 0.50 (Stripe minimum)");
+    if (out.mode === 'deposit' && (out.deposit_cents < 50 || out.deposit_cents >= out.amount_cents)) throw bad("The deposit must be at least 0.50 and less than the price");
   }
   return out;
 }
@@ -172,23 +173,23 @@ export function cleanConfig(body: unknown, cur: TeamCalConfig): TeamCalConfig {
   const b = obj(body);
   const out: TeamCalConfig = JSON.parse(JSON.stringify(cur));
   if (b.kind !== undefined) {
-    if (!(KINDS as readonly string[]).includes(b.kind)) throw bad(`Unbekannter Kalendertyp – möglich: ${KINDS.join(', ')}`);
+    if (!(KINDS as readonly string[]).includes(b.kind)) throw bad(`Unknown calendar type; possible: ${KINDS.join(', ')}`);
     out.kind = b.kind;
   }
   if (b.strategy !== undefined) {
-    if (!['availability', 'equal'].includes(b.strategy)) throw bad('Strategie: availability oder equal');
+    if (!['availability', 'equal'].includes(b.strategy)) throw bad("Strategy: availability or equal");
     out.strategy = b.strategy;
   }
   if (b.distribution !== undefined) {
-    if (!['even', 'weighted'].includes(b.distribution)) throw bad('Verteilung: even oder weighted');
+    if (!['even', 'weighted'].includes(b.distribution)) throw bad("Distribution: even or weighted");
     out.distribution = b.distribution;
   }
   if (b.capacity !== undefined) out.capacity = int(b.capacity, 1, 1, 500);
   if (b.waitlist !== undefined) out.waitlist = bool(b.waitlist, false);
   for (const k of ['buffer_before', 'buffer_after'] as const) if (b[k] !== undefined) out[k] = b[k] === null || b[k] === '' ? null : int(b[k], 0, 0, 24 * 60);
   if (b.questions !== undefined) {
-    if (!Array.isArray(b.questions)) throw bad('Fragen als Liste');
-    if (b.questions.length > 20) throw bad('Höchstens 20 Fragen');
+    if (!Array.isArray(b.questions)) throw bad("Questions as a list");
+    if (b.questions.length > 20) throw bad("At most 20 questions");
     out.questions = checkConditions(b.questions.map(cleanQuestion));
   }
   if (b.payment !== undefined) out.payment = cleanPayment(b.payment, out.payment);
@@ -206,9 +207,9 @@ export function cleanConfig(body: unknown, cur: TeamCalConfig): TeamCalConfig {
     out.durations = [...new Set<number>(list)].sort((x, y) => x - y).slice(0, 6);
   }
   if (b.multi_max !== undefined) out.multi_max = int(b.multi_max, 0, 0, 5);
-  if (out.multi_max > 1 && out.payment.mode !== 'none') throw bad('Mehrere Termine auf einmal gehen nur bei Kalendern ohne Zahlung');
-  if (out.durations.length && out.payment.mode !== 'none') throw bad('Mehrere Termindauern gehen nur bei Kalendern ohne Zahlung');
-  if (out.durations.length && out.kind === 'group') throw bad('Gruppen und Klassen haben eine feste Dauer');
+  if (out.multi_max > 1 && out.payment.mode !== 'none') throw bad("Several appointments at once only work for calendars without payment");
+  if (out.durations.length && out.payment.mode !== 'none') throw bad("Several appointment durations only work for calendars without payment");
+  if (out.durations.length && out.kind === 'group') throw bad("Groups and classes have a fixed duration");
   return out;
 }
 
@@ -259,18 +260,18 @@ export function validateAnswers(questions: Question[], given: unknown, o: { leni
     let value = '';
     if (q.type === 'checkbox') {
       const on = raw === true || raw === 'true' || raw === 'on' || raw === 1 || raw === 'Ja';
-      if (q.required && !on && !o.lenient) throw bad(`Bitte bestätigen: ${q.label}`);
-      value = on ? 'Ja' : o.lenient ? '' : 'Nein';
+      if (q.required && !on && !o.lenient) throw bad(`Please confirm: ${q.label}`);
+      value = on ? "Yes" : o.lenient ? '' : "No";
     } else if (q.type === 'multi') {
       const list = (Array.isArray(raw) ? raw : raw ? [raw] : []).map((x: unknown) => String(x));
-      if (list.some((x: string) => !q.options.includes(x))) throw bad(`Ungültige Auswahl bei „${q.label}“`);
-      if (q.required && !list.length && !o.lenient) throw bad(`Bitte beantworten: ${q.label}`);
+      if (list.some((x: string) => !q.options.includes(x))) throw bad(`Invalid choice for “${q.label}”`);
+      if (q.required && !list.length && !o.lenient) throw bad(`Please answer: ${q.label}`);
       value = [...new Set(list)].join(', ');
     } else {
       const s = String(raw ?? '').trim();
-      if (s.length > (q.type === 'textarea' ? 5000 : 500)) throw bad(`Die Antwort bei „${q.label}“ ist zu lang`);
-      if (q.type === 'choice' && s && !q.options.includes(s)) throw bad(`Ungültige Auswahl bei „${q.label}“`);
-      if (q.required && !s && !o.lenient) throw bad(`Bitte beantworten: ${q.label}`);
+      if (s.length > (q.type === 'textarea' ? 5000 : 500)) throw bad(`The answer for “${q.label}” is too long`);
+      if (q.type === 'choice' && s && !q.options.includes(s)) throw bad(`Invalid choice for “${q.label}”`);
+      if (q.required && !s && !o.lenient) throw bad(`Please answer: ${q.label}`);
       value = s;
     }
     if (value !== '') out.push({ id: q.id, label: q.label, value });

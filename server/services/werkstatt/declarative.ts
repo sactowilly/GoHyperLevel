@@ -100,7 +100,7 @@ export interface RunOutcome {
 /** Runs one action or job. `call` is the bridge (scopes and user rights are checked there). */
 export async function runSteps(spec: StepsSpec, kind: 'actions' | 'jobs', id: string, vars: Record<string, unknown>, call: (op: string, args: Record<string, unknown>) => Promise<unknown>): Promise<RunOutcome> {
   const steps = spec[kind]?.[id];
-  if (!Array.isArray(steps)) throw new Error(`Keine Schritte für „${id}“.`);
+  if (!Array.isArray(steps)) throw new Error(`No steps for “${id}”.`);
   const log: string[] = [];
   const scope: Record<string, unknown> = { ...vars };
   let result: unknown = null;
@@ -108,7 +108,7 @@ export async function runSteps(spec: StepsSpec, kind: 'actions' | 'jobs', id: st
   const exec = async (list: Step[]): Promise<void> => {
     for (const st of list) {
       if (st.op !== undefined) {
-        if (++calls > STEP_LIMITS.calls) throw new Error(`Zu viele Aufrufe (höchstens ${STEP_LIMITS.calls}).`);
+        if (++calls > STEP_LIMITS.calls) throw new Error(`Too many calls (at most ${STEP_LIMITS.calls}).`);
         const out = await call(String(st.op), (resolve(st.args ?? {}, scope) ?? {}) as Record<string, unknown>);
         if (st.as) scope[String(st.as)] = out;
         log.push(`${st.op} ✓`);

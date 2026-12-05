@@ -529,7 +529,7 @@ describe('signed bundles: HyperLevel-signed = installable with Pro, everything e
     expect(pre.signature.state).toBe('invalid');
     const r = await other('POST', '/api/plugins/import', { bundle: evil, consent: ['opportunities:read'], accept_unverified: true });
     expect(r.status).toBe(400);
-    expect(r.data.error).toContain('verändert');
+    expect(r.data.error).toContain("changed");
   });
 
   it('the built-in HyperLevel keys win: "von HyperLevel signiert" – nobody can claim the id through the settings', async () => {

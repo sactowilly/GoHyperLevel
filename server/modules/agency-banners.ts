@@ -18,7 +18,7 @@ const safeLink = (v: unknown) => {
 const isoOrNull = (v: unknown, field: string) => {
   if (v === undefined || v === null || v === '') return null;
   const d = new Date(String(v));
-  if (Number.isNaN(d.getTime())) throw bad(`${field} ungültig`);
+  if (Number.isNaN(d.getTime())) throw bad(`${field} is not valid`);
   return d.toISOString();
 };
 
@@ -43,23 +43,23 @@ export const agencyBannersModule: Module = {
     const all = () => parseRows(db.all<any>('SELECT * FROM agency_banners ORDER BY created_at DESC'), ['location_ids']).map((b: any) => ({ ...b, active: !!b.active, dismissible: !!b.dismissible }) as Record<string, any>);
     const clean = (body: any, base: any = {}) => {
       const b: Record<string, any> = {};
-      if (body.title !== undefined || !base.id) b.title = str(body.title, 'Titel', { required: true, max: 120 });
+      if (body.title !== undefined || !base.id) b.title = str(body.title, "Title", { required: true, max: 120 });
       if (body.message !== undefined) b.message = str(body.message, 'Text', { max: 600 });
       if (body.link_url !== undefined) {
         b.link_url = safeLink(body.link_url);
-        if (body.link_url && !b.link_url) throw bad('Link muss mit https:// oder / beginnen');
+        if (body.link_url && !b.link_url) throw bad("The link must start with https:// or /");
       }
-      if (body.link_label !== undefined) b.link_label = str(body.link_label, 'Link-Text', { max: 40 });
+      if (body.link_label !== undefined) b.link_label = str(body.link_label, "Link text", { max: 40 });
       if (body.tone !== undefined) b.tone = TONES.includes(body.tone) ? body.tone : 'info';
       // null = every sub-account, a list = only those.
       if (body.location_ids !== undefined) b.location_ids = Array.isArray(body.location_ids) && body.location_ids.length ? body.location_ids.map(String).slice(0, 500) : null;
-      if (body.starts_at !== undefined) b.starts_at = isoOrNull(body.starts_at, 'Beginn');
-      if (body.ends_at !== undefined) b.ends_at = isoOrNull(body.ends_at, 'Ende');
+      if (body.starts_at !== undefined) b.starts_at = isoOrNull(body.starts_at, "Start");
+      if (body.ends_at !== undefined) b.ends_at = isoOrNull(body.ends_at, "End");
       if (body.dismissible !== undefined) b.dismissible = body.dismissible ? 1 : 0;
       if (body.active !== undefined) b.active = body.active ? 1 : 0;
       const s = b.starts_at ?? base.starts_at;
       const e = b.ends_at ?? base.ends_at;
-      if (s && e && e <= s) throw bad('Das Ende liegt vor dem Beginn');
+      if (s && e && e <= s) throw bad("The end is before the start");
       return b;
     };
 
@@ -71,12 +71,12 @@ export const agencyBannersModule: Module = {
     });
     router.patch('/api/agency/banners/:id', 'admin', (ctx) => {
       const cur = db.get<any>('SELECT * FROM agency_banners WHERE id = ?', ctx.params.id);
-      if (!cur) throw notFound('Ankündigung nicht gefunden');
+      if (!cur) throw notFound("Announcement not found");
       db.update('agency_banners', cur.id, { ...clean(ctx.body ?? {}, cur), updated_at: now() });
       return all().find((b) => b.id === cur.id);
     });
     router.delete('/api/agency/banners/:id', 'admin', (ctx) => {
-      if (!db.run('DELETE FROM agency_banners WHERE id = ?', ctx.params.id).changes) throw notFound('Ankündigung nicht gefunden');
+      if (!db.run('DELETE FROM agency_banners WHERE id = ?', ctx.params.id).changes) throw notFound("Announcement not found");
       return { ok: true };
     });
 
@@ -98,8 +98,8 @@ export const agencyBannersModule: Module = {
     };
     router.get('/api/agency-banners/active', 'location', (ctx: Ctx) => activeFor(ctx.locationId, ctx.user?.id));
     router.post('/api/agency-banners/:id/dismiss', 'location', (ctx) => {
-      if (!ctx.user) throw bad('Nur für angemeldete Personen');
-      if (!db.get('SELECT id FROM agency_banners WHERE id = ? AND dismissible = 1', ctx.params.id)) throw notFound('Ankündigung nicht gefunden');
+      if (!ctx.user) throw bad("Only for signed-in people");
+      if (!db.get('SELECT id FROM agency_banners WHERE id = ? AND dismissible = 1', ctx.params.id)) throw notFound("Announcement not found");
       db.run('INSERT OR IGNORE INTO agency_banner_dismissals (banner_id, user_id, at) VALUES (?, ?, ?)', ctx.params.id, ctx.user.id, now());
       return { ok: true };
     });

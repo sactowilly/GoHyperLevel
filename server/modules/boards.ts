@@ -99,7 +99,7 @@ export const boardsModule: Module = {
 
     // --- helpers ---------------------------------------------------------------------------------------------------------
     const person = (ctx: Ctx) => {
-      if (!ctx.user || ctx.via === 'agency_key' || ctx.via === 'api_key') throw new HttpError(403, 'Das geht nur mit persönlicher Anmeldung');
+      if (!ctx.user || ctx.via === 'agency_key' || ctx.via === 'api_key') throw new HttpError(403, "This only works with a personal sign-in");
       return ctx.user;
     };
     const userRow = (id: string | null) => {
@@ -154,7 +154,7 @@ export const boardsModule: Module = {
     // --- the service other modules use ------------------------------------------------------------------------------------
     /** Applies a patch to a board for a caller and saves it as a version (or just checks it with dryRun). */
     const apply = (ctx: Ctx, board: BoardRow, ops: unknown, o: { dryRun?: boolean; expectedVersion?: number; strict?: boolean; summary?: string; prompt?: string; clientId?: string; kind?: VersionKind } = {}) => {
-      if (o.expectedVersion !== undefined && o.expectedVersion !== board.head) throw new HttpError(409, `Das Board hat sich inzwischen geändert (jetzt Version ${board.head}) – bitte lade es neu und versuche es noch einmal.`);
+      if (o.expectedVersion !== undefined && o.expectedVersion !== board.head) throw new HttpError(409, `The board has changed in the meantime (now version ${board.head}); please reload it and try again.`);
       const strict = o.strict ?? actorOf(app, ctx).via !== 'session';
       const r: PatchResult = applyPatch(stateOf(board), ops, { ...env(board.location_id), strict });
       if (o.dryRun || !r.ok) return { result: r, saved: null as null | ReturnType<typeof saveState> };
@@ -244,18 +244,18 @@ export const boardsModule: Module = {
           return { options: options.filter((o) => !q || o.label.toLowerCase().includes(q)) };
         }
         default:
-          throw notFound('Unbekannte Quelle');
+          throw notFound("Unknown source");
       }
     });
 
     router.get('/api/boards/embed-hosts', 'location', (ctx) => ({ defaults: DEFAULT_EMBED_HOSTS, custom: customHosts(), can_edit: ctx.user?.role === 'admin' }));
     router.put('/api/boards/embed-hosts', 'admin', (ctx) => {
       const raw = ctx.body?.hosts;
-      if (!Array.isArray(raw)) throw bad('hosts als Liste angeben');
+      if (!Array.isArray(raw)) throw bad("Give hosts as a list");
       const hosts: string[] = [];
       for (const h of raw.slice(0, 40)) {
         const c = cleanHost(h);
-        if (!c) throw bad(`„${String(h).slice(0, 60)}“ ist kein gültiger Host-Name (z. B. berichte.example.org)`);
+        if (!c) throw bad(`“${String(h).slice(0, 60)}” is not a valid host name (e.g. reports.example.org)`);
         if (!DEFAULT_EMBED_HOSTS.includes(c) && !hosts.includes(c)) hosts.push(c);
       }
       db.run('INSERT INTO agency_settings (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value', HOSTS_KEY, JSON.stringify(hosts));
@@ -307,7 +307,7 @@ export const boardsModule: Module = {
     router.put('/api/boards/prefs', 'location', (ctx) => {
       person(ctx);
       const v = String(ctx.body?.auto_apply ?? '');
-      if (!['off', 'layout'].includes(v)) throw bad('auto_apply: off oder layout');
+      if (!['off', 'layout'].includes(v)) throw bad("auto_apply: off or layout");
       savePrefs(ctx, { auto_apply: v });
       return { auto_apply: v };
     });
@@ -334,12 +334,12 @@ export const boardsModule: Module = {
       if (!key) return { state: blank, template: '', summary: 'Board angelegt' };
       const starter = starterByKey(key);
       const saved = starter ? undefined : db.get<{ id: string; name: string; icon: string; accent: string; widgets: string; scope: string; location_id: string }>('SELECT id, name, icon, accent, widgets, scope, location_id FROM board_templates WHERE id = ?', key);
-      if (!starter && !saved) throw notFound('Vorlage nicht gefunden');
+      if (!starter && !saved) throw notFound("Template not found");
       // A saved template belongs to its sub-account; only marketplace templates travel (and those need the consent route).
-      if (saved && saved.location_id !== ctx.locationId) throw notFound('Vorlage nicht gefunden');
+      if (saved && saved.location_id !== ctx.locationId) throw notFound("Template not found");
       const src = starter ?? { name: saved!.name, icon: saved!.icon, accent: saved!.accent, widgets: JSON.parse(saved!.widgets) };
       const r = stateFromTemplate({ name, icon: src.icon, accent: src.accent, widgets: src.widgets }, { ...env(ctx.locationId), strict: false });
-      if (r.errors.length) throw bad(`Die Vorlage lässt sich hier nicht anlegen: ${r.errors[0]}`);
+      if (r.errors.length) throw bad(`The template cannot be created here: ${r.errors[0]}`);
       return { state: r.state, template: key, summary: `Aus Vorlage „${src.name}“ angelegt` };
     };
     app.services.boardsStart = startFor;
@@ -347,14 +347,14 @@ export const boardsModule: Module = {
     router.post('/api/boards', 'location', (ctx) => {
       const b = ctx.body ?? {};
       const scope = b.scope === 'shared' ? 'shared' : 'personal';
-      if (ctx.viaApiKey && !ctx.user && scope === 'personal') throw bad('Mit einem Schlüssel lassen sich nur geteilte Boards anlegen (scope: shared)');
+      if (ctx.viaApiKey && !ctx.user && scope === 'personal') throw bad("With a key, only shared boards can be created (scope: shared)");
       const starter = b.template ? starterByKey(String(b.template)) : undefined;
-      const name = cleanLine(str(b.name, 'Name', { max: LIMITS.name * 2 }), LIMITS.name) || starter?.name || 'Neues Board';
+      const name = cleanLine(str(b.name, 'Name', { max: LIMITS.name * 2 }), LIMITS.name) || starter?.name || "New board";
       const total = db.get<{ n: number }>('SELECT COUNT(*) AS n FROM boards WHERE location_id = ?', ctx.locationId)!.n;
-      if (total >= LIMITS.boardsPerLocation) throw bad(`Ein Sub-Account hat höchstens ${LIMITS.boardsPerLocation} Boards`);
+      if (total >= LIMITS.boardsPerLocation) throw bad(`A sub-account has at most ${LIMITS.boardsPerLocation} boards`);
       if (ctx.user) {
         const mine = db.get<{ n: number }>("SELECT COUNT(*) AS n FROM boards WHERE location_id = ? AND owner_id = ? AND scope = 'personal'", ctx.locationId, ctx.user.id)!.n;
-        if (scope === 'personal' && mine >= LIMITS.personalPerUser) throw bad(`Du kannst höchstens ${LIMITS.personalPerUser} persönliche Boards haben`);
+        if (scope === 'personal' && mine >= LIMITS.personalPerUser) throw bad(`You can have at most ${LIMITS.personalPerUser} personal boards`);
       }
       const start = startFor(ctx, b, name);
       const { board } = createBoard(app, ctx, { name, scope, team_access: b.team_access === 'edit' ? 'edit' : 'view', state: { ...start.state, name }, template_key: start.template, kind: start.template ? 'template' : 'create', summary: start.summary });
@@ -381,9 +381,9 @@ export const boardsModule: Module = {
       }
       // … who may see and change it is not.
       if (b.scope !== undefined || b.team_access !== undefined) {
-        if (access !== 'owner') throw new HttpError(403, 'Nur die Besitzerin bzw. der Besitzer des Boards (oder die Agentur) darf das');
-        if (b.scope !== undefined && !['personal', 'shared'].includes(b.scope)) throw bad('scope: personal oder shared');
-        if (b.team_access !== undefined && !['view', 'edit'].includes(b.team_access)) throw bad('team_access: view oder edit');
+        if (access !== 'owner') throw new HttpError(403, "Only the board's owner (or the agency) may do this");
+        if (b.scope !== undefined && !['personal', 'shared'].includes(b.scope)) throw bad("scope: personal or shared");
+        if (b.team_access !== undefined && !['view', 'edit'].includes(b.team_access)) throw bad("team_access: view or edit");
         const scope = b.scope ?? cur.scope;
         const teamAccess = b.team_access ?? cur.team_access;
         db.run('UPDATE boards SET scope = ?, team_access = ?, updated_at = ? WHERE id = ? AND location_id = ?', scope, teamAccess, now(), cur.id, cur.location_id);
@@ -408,9 +408,9 @@ export const boardsModule: Module = {
       const { board } = loadBoard(app, ctx, ctx.params.id);
       const name = cleanLine(str(ctx.body?.name, 'Name', { max: 200 }), LIMITS.name) || `${board.name} (Kopie)`.slice(0, LIMITS.name);
       const total = db.get<{ n: number }>('SELECT COUNT(*) AS n FROM boards WHERE location_id = ?', ctx.locationId)!.n;
-      if (total >= LIMITS.boardsPerLocation) throw bad(`Ein Sub-Account hat höchstens ${LIMITS.boardsPerLocation} Boards`);
+      if (total >= LIMITS.boardsPerLocation) throw bad(`A sub-account has at most ${LIMITS.boardsPerLocation} boards`);
       const scope = ctx.body?.scope === 'shared' ? 'shared' : 'personal';
-      if (!ctx.user && scope === 'personal') throw bad('Mit einem Schlüssel lassen sich nur geteilte Boards anlegen (scope: shared)');
+      if (!ctx.user && scope === 'personal') throw bad("With a key, only shared boards can be created (scope: shared)");
       const start = startFor(ctx, { copy_of: board.id }, name);
       const made = createBoard(app, ctx, { name, scope, team_access: 'view', state: { ...start.state, name }, kind: 'create', summary: start.summary });
       return full(ctx, made.board, 'owner');
@@ -421,13 +421,13 @@ export const boardsModule: Module = {
       const b = ctx.body ?? {};
       const { board, access } = loadBoard(app, ctx, ctx.params.id, b.dry_run ? 'view' : 'edit');
       const expected = b.expected_version === undefined || b.expected_version === null ? undefined : Number(b.expected_version);
-      if (expected !== undefined && !Number.isInteger(expected)) throw bad('expected_version muss eine ganze Zahl sein');
+      if (expected !== undefined && !Number.isInteger(expected)) throw bad("expected_version must be a whole number");
       // Whatever touches the outside (an embedded address, buttons that start things) is never changed by an agent, MCP or key
       // on its own: the caller has to say the person has confirmed it (confirm_external) – a second line behind the agent's cards.
       const veto = !b.dry_run && actorOf(app, ctx).via !== 'session' && b.confirm_external !== true;
       const r = apply(ctx, board, b.ops, { dryRun: !!b.dry_run || veto, expectedVersion: expected, strict: typeof b.strict === 'boolean' ? b.strict : undefined, summary: b.summary ? cleanLine(b.summary, 300) : undefined, clientId: String(b.client_id ?? '') });
       const res = r.result;
-      if (veto && res.ok && res.risk === 'high') throw new HttpError(409, 'Dieses Update bettet eine Adresse ein oder legt Schnellaktions-Knöpfe an. Bitte frage die Person und bestätige das mit confirm_external: true.');
+      if (veto && res.ok && res.risk === 'high') throw new HttpError(409, "This update embeds an address or creates quick action buttons. Please ask the person and confirm with confirm_external: true.");
       if (veto && res.ok) {
         // not risky after all: apply for real
         const again = apply(ctx, board, b.ops, { expectedVersion: expected, strict: typeof b.strict === 'boolean' ? b.strict : undefined, summary: b.summary ? cleanLine(b.summary, 300) : undefined, clientId: String(b.client_id ?? '') });
@@ -468,7 +468,7 @@ export const boardsModule: Module = {
     router.post('/api/boards/:id/reset-layout', 'location', (ctx) => {
       const { board, access } = loadBoard(app, ctx, ctx.params.id, 'edit');
       const want = ctx.body?.bp;
-      if (want !== 'md' && want !== 'sm') throw bad('bp: md oder sm');
+      if (want !== 'md' && want !== 'sm') throw bad("bp: md or sm");
       const bp: 'md' | 'sm' = want;
       const st = stateOf(board);
       if (!st.spec.custom?.[bp]) return full(ctx, board, access);
@@ -480,7 +480,7 @@ export const boardsModule: Module = {
         return { ...w, layout };
       });
       const spec = normalizeSpec({ ...st.spec, widgets, ...(Object.keys(custom).length ? { custom } : { custom: undefined }) }, (t) => reg.limits(t));
-      const summary = `Anordnung für ${bp === 'md' ? 'Tablet' : 'Handy'} zurückgesetzt`;
+      const summary = `Anordnung für ${bp === 'md' ? 'Tablet' : "Phone"} zurückgesetzt`;
       const saved = saveState(app, ctx, board, { ...st, spec }, { kind: kindOf(ctx), summary, ops: [] });
       publish(saved.board, ctx, saved.version.kind, summary, String(ctx.body?.client_id ?? ''));
       audit(ctx, 'boards.patch', saved.board, summary);
@@ -494,7 +494,7 @@ export const boardsModule: Module = {
     router.get('/api/boards/:id/versions/:n', 'location', (ctx) => {
       const { board } = loadBoard(app, ctx, ctx.params.id);
       const v = versionRow(app, board.id, Number(ctx.params.n));
-      if (!v) throw notFound('Version nicht gefunden');
+      if (!v) throw notFound("Version not found");
       const st = JSON.parse(v.state) as BoardState;
       return { version: versionOut(v, board.head), state: { name: st.name, icon: st.icon, accent: st.accent, spec: parseSpec(st.spec) }, ops: JSON.parse(v.ops || '[]') };
     });
@@ -519,10 +519,10 @@ export const boardsModule: Module = {
       const u = person(ctx);
       const { board } = loadBoard(app, ctx, ctx.params.id);
       const clientId = String(ctx.query.get('clientId') ?? '');
-      if (!/^[A-Za-z0-9_-]{6,64}$/.test(clientId)) throw bad('clientId fehlt');
+      if (!/^[A-Za-z0-9_-]{6,64}$/.test(clientId)) throw bad("clientId is missing");
       const stream = hub.subscribe({ clientId, boardId: board.id, locationId: ctx.locationId, userId: u.id, name: u.name, alive: loginOf(app, ctx) });
       // not a 200 stream that ends at once: the browser's EventSource gives up instead of retrying every few seconds
-      if (!stream) throw new HttpError(503, 'Zu viele Live-Verbindungen – bitte später noch einmal');
+      if (!stream) throw new HttpError(503, "Too many live connections; please try again later");
       return { __raw: true, status: 200, headers: { 'content-type': 'text/event-stream; charset=utf-8', 'cache-control': 'no-cache, no-transform', 'x-accel-buffering': 'no' }, body: stream };
     });
 

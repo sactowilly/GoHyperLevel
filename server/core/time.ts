@@ -75,7 +75,7 @@ export function localDayStart(tz: string, at: Date = new Date(), offsetDays = 0)
 }
 
 export function formatInTz(at: Date | string, tz: string, opts: Intl.DateTimeFormatOptions = {}): string {
-  return format('de-DE', {
+  return format('en-GB', {
     timeZone: tz,
     weekday: 'short',
     day: '2-digit',

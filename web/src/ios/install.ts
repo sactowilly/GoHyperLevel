@@ -52,7 +52,7 @@ export function installOffer(env: InstallEnv, state: InstallState, now: number):
 
 /** The steps, as words (the sheet draws the share icon next to the first). `ipad`: the share button sits at the top there. */
 export function installSteps(method: InstallMethod, ipad: boolean): string[] {
-  if (method === 'in-app') return ['Öffne diese Seite in Safari (Link kopieren oder „In Safari öffnen“ im Menü dieser App).', 'Danach: Teilen → „Zum Home-Bildschirm“.'];
-  const share = method === 'safari' ? (ipad ? 'Tippe oben rechts auf Teilen (Quadrat mit Pfeil nach oben).' : 'Tippe unten auf Teilen (Quadrat mit Pfeil nach oben). Fehlt es, steht es unter ⋯.') : 'Tippe im Browser auf Teilen (Quadrat mit Pfeil nach oben) oder ⋯.';
-  return [share, 'Wische nach unten und wähle „Zum Home-Bildschirm“.', 'Lass „Als Web-App öffnen“ eingeschaltet und tippe auf „Hinzufügen“.', 'Öffne die App künftig vom Home-Bildschirm – nur dort gibt es Mitteilungen und Badge.'];
+  if (method === 'in-app') return ["Open this page in Safari (copy the link or “Open in Safari” in the menu of this app).", "Then: Share → “Add to Home Screen”."];
+  const share = method === 'safari' ? (ipad ? "Tap Share at the top right (square with an arrow pointing up)." : "Tap Share at the bottom (square with an arrow pointing up). If it is missing, it is under ⋯.") : "In the browser, tap Share (square with an arrow pointing up) or ⋯.";
+  return [share, "Swipe down and choose “Add to Home Screen”.", "Leave “Open as Web App” on and tap “Add”.", "From now on, open the app from the home screen – only there do notifications and the badge work."];
 }

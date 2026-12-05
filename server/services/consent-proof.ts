@@ -62,7 +62,7 @@ export interface Proof {
 export function buildProof(app: App, locationId: string, contactId: string): Proof {
   const contact = getContact(app, locationId, contactId);
   const loc = app.location(locationId);
-  if (!contact || !loc) throw notFound('Kontakt nicht gefunden');
+  if (!contact || !loc) throw notFound("Contact not found");
   const tz = loc.timezone || 'Europe/Berlin';
   const rows = eventsOf(app, contactId);
   const texts = new Map<string, string>();
@@ -119,7 +119,7 @@ export function buildProof(app: App, locationId: string, contactId: string): Pro
 }
 
 export function proofCsv(p: Proof): string {
-  const head = ['Zeitpunkt', 'Kanal', 'Zweck', 'Ereignis', 'Quelle', 'Einwilligungstext', 'Textversion', 'Text-Fingerabdruck', 'IP-Netz', 'Browser-Fingerabdruck', 'Nachweis-Link', 'Notiz', 'Bestätigungs-ID'];
+  const head = ["Time", "Channel", 'Zweck', "Event", "Source", "Consent text", 'Textversion', 'Text-Fingerabdruck', 'IP-Netz', 'Browser-Fingerabdruck', 'Nachweis-Link', "Note", 'Bestätigungs-ID'];
   return (
     '﻿' +
     toCsv([
@@ -196,7 +196,7 @@ export function proofPdf(p: Proof): Buffer {
     y += 8;
     para('Versendete Nachrichten (Zweck / Grundlage)', 13, { bold: true, gap: 4 });
     const basis: Record<string, string> = { confirmed: 'bestätigte Einwilligung', legacy: 'Altbestand ohne Nachweis', exempt: 'Service/Vertrag (keine Einwilligung nötig)', override: 'bewusst überschrieben (Test/Hand)', blocked: 'blockiert', '': '–' };
-    for (const m of p.messages) para(`${m.purpose === 'marketing' ? 'Werbung' : m.purpose === 'transactional' ? 'Service/Vertrag' : 'Gespräch'}: ${m.count} × ${basis[m.basis] ?? m.basis}`, 10);
+    for (const m of p.messages) para(`${m.purpose === 'marketing' ? "Marketing" : m.purpose === 'transactional' ? 'Service/Vertrag' : "Conversation"}: ${m.count} × ${basis[m.basis] ?? m.basis}`, 10);
   }
   room(50);
   y += 10;

@@ -18,7 +18,7 @@ import { render } from '../core/template.js';
  */
 
 const FACES = ['😞', '🙁', '😐', '🙂', '😄'];
-const CSAT_LABELS = ['Sehr unzufrieden', 'Unzufrieden', 'Neutral', 'Zufrieden', 'Sehr zufrieden'];
+const CSAT_LABELS = ['Sehr unzufrieden', 'Unzufrieden', 'Neutral', "Satisfied", 'Sehr zufrieden'];
 const PER_TICK = 50;
 /** An NPS recipient stays 'sending' only while the message is on its way; one older than this was left behind by a restart. */
 const NPS_SENDING_STALE_MS = 30 * 60_000;
@@ -96,7 +96,7 @@ export const csatModule: Module = {
       const t = getTicketRow(app, loc, ticketId);
       if (!t || !t.contact_id || t.merged_into) return { status: 'skipped', reason: 'kein Kontakt' };
       if (csatSending.has(t.id)) {
-        if (force) throw new HttpError(409, 'Die Umfrage wird gerade gesendet');
+        if (force) throw new HttpError(409, "The survey is being sent right now");
         return { status: 'skipped', reason: 'wird gerade gesendet' };
       }
       if (t.csat_sent_at && !force) return { status: 'skipped', reason: 'schon gesendet' };
@@ -108,7 +108,7 @@ export const csatModule: Module = {
       if (!channel) return { status: 'skipped', reason: 'keine E-Mail/Telefonnummer' };
       // A satisfaction survey is advertising in German law (BGH VI ZR 225/17), like the NPS: "Nicht stören", a withdrawal or a
       // missing consent (under the sub-account's policy) means no survey – also when it is sent again by hand.
-      if (contact.dnd) return { status: 'skipped', reason: 'Kontakt hat „Nicht stören“ aktiv' };
+      if (contact.dnd) return { status: 'skipped', reason: "The contact has “Do not disturb” on" };
       const verdict = app.services.consent?.allowMarketing?.(loc, contact, channel) as { allow: boolean; reason: string } | undefined;
       if (verdict && !verdict.allow) return { status: 'skipped', reason: verdict.reason };
       const link = csatLink(t.id);
@@ -136,7 +136,7 @@ export const csatModule: Module = {
       } finally {
         csatSending.delete(t.id);
       }
-      addTicketEvent(app, t, 'csat_sent', { body: 'Zufriedenheits-Umfrage gesendet', messageId: msg.id, data: { channel, status: msg.status } });
+      addTicketEvent(app, t, 'csat_sent', { body: "Satisfaction survey sent", messageId: msg.id, data: { channel, status: msg.status } });
       return { status: msg.status, error: msg.error || undefined };
     };
     app.services.sendCsat = sendCsat;
@@ -175,7 +175,7 @@ export const csatModule: Module = {
         'Wie zufrieden warst du?',
         `<h1>Wie zufrieden warst du mit unserer Hilfe?</h1><p class="muted">Anfrage #${t.number}: ${escapeHtml(t.subject)} · ${escapeHtml(loc?.settings?.branding?.name || loc?.name || '')}</p>
 <form method="post"><div class="scale" role="radiogroup" aria-label="Zufriedenheit">${FACES.map((f, i) => `<label><input type="radio" name="score" value="${i + 1}"${pre === i + 1 ? ' checked' : ''} required><span><b aria-hidden="true">${f}</b>${CSAT_LABELS[i]}</span></label>`).join('')}</div>
-${err ? `<p class="err">${escapeHtml(err)}</p>` : ''}<label for="c" class="muted" style="display:block;margin:14px 0 6px">Möchtest du uns noch etwas sagen? (optional)</label><textarea id="c" name="comment" maxlength="2000">${escapeHtml(t.csat_comment || '')}</textarea><button>Absenden</button></form>`,
+${err ? `<p class="err">${escapeHtml(err)}</p>` : ''}<label for="c" class="muted" style="display:block;margin:14px 0 6px">Möchtest du uns noch etwas sagen? (optional)</label><textarea id="c" name="comment" maxlength="2000">${escapeHtml(t.csat_comment || '')}</textarea><button>Submit</button></form>`,
         colorOf(t.location_id),
       );
     };
@@ -208,7 +208,7 @@ ${err ? `<p class="err">${escapeHtml(err)}</p>` : ''}<label for="c" class="muted
     });
 
     router.post('/api/surveys/csat/:ticketId/send', 'location', async (ctx) => {
-      if (!getTicketRow(app, ctx.locationId, ctx.params.ticketId)) throw notFound('Ticket nicht gefunden');
+      if (!getTicketRow(app, ctx.locationId, ctx.params.ticketId)) throw notFound("Ticket not found");
       return sendCsat(ctx.locationId, ctx.params.ticketId, true);
     });
 
@@ -245,21 +245,21 @@ ${err ? `<p class="err">${escapeHtml(err)}</p>` : ''}<label for="c" class="muted
     const campaignIn = (b: any, cur: any | null, who: ListReader) => {
       const out: Record<string, any> = {};
       if (b.name !== undefined || !cur) out.name = str(b.name, 'Name', { required: true, max: 120 });
-      if (b.question !== undefined || !cur) out.question = str(b.question, 'Frage', { max: 300 }) || 'Wie wahrscheinlich ist es, dass du uns Freunden oder Kollegen empfiehlst?';
+      if (b.question !== undefined || !cur) out.question = str(b.question, "Question", { max: 300 }) || 'Wie wahrscheinlich ist es, dass du uns Freunden oder Kollegen empfiehlst?';
       if (b.channel !== undefined) {
-        if (!['email', 'sms'].includes(b.channel)) throw bad('Kanal: email oder sms');
+        if (!['email', 'sms'].includes(b.channel)) throw bad("Channel: email or sms");
         out.channel = b.channel;
       }
-      if (b.subject !== undefined || !cur) out.subject = str(b.subject, 'Betreff', { max: 300 }) || 'Kurze Frage: Würdest du uns weiterempfehlen?';
+      if (b.subject !== undefined || !cur) out.subject = str(b.subject, "Subject", { max: 300 }) || 'Kurze Frage: Würdest du uns weiterempfehlen?';
       if (b.body !== undefined || !cur) {
         const body = str(b.body, 'Text', { max: 10_000 }) || 'Hallo {{contact.first_name|}},\n\nwie wahrscheinlich ist es, dass du uns weiterempfiehlst? Eine Antwort dauert 10 Sekunden:\n\n{{nps_link}}\n\nDanke!\n{{location.name}}';
-        if (!body.includes('{{nps_link}}')) throw bad('Der Text braucht den Platzhalter {{nps_link}}');
+        if (!body.includes('{{nps_link}}')) throw bad("The text needs the placeholder {{nps_link}}");
         out.body = body;
       }
       if (b.tags !== undefined) out.tags = (Array.isArray(b.tags) ? b.tags : String(b.tags).split(',')).map((t: unknown) => String(t).trim()).filter(Boolean).slice(0, 20);
       if (b.smart_list_id !== undefined) {
-        const sl = str(b.smart_list_id, 'Smart List', { max: 40 }) || null;
-        if (sl && !smartListById(app, cur?.location_id ?? b.__loc, sl, who)) throw bad('Unbekannte Smart List');
+        const sl = str(b.smart_list_id, "Smart list", { max: 40 }) || null;
+        if (sl && !smartListById(app, cur?.location_id ?? b.__loc, sl, who)) throw bad("Unknown smart list");
         out.smart_list_id = sl;
       }
       return out;
@@ -269,11 +269,11 @@ ${err ? `<p class="err">${escapeHtml(err)}</p>` : ''}<label for="c" class="muted
       if (c.smart_list_id) {
         // A deleted list – or another person's private one – selects nobody (never everybody).
         const sl = smartListById(app, loc, c.smart_list_id, who);
-        if (!sl) throw bad('Unbekannte Smart List');
+        if (!sl) throw bad("Unknown smart list");
         f = sl.filter;
       }
       const tags: string[] = JSON.parse(c.tags || '[]');
-      if (!c.smart_list_id && !tags.length) throw bad('Bitte Tags oder eine Smart List wählen');
+      if (!c.smart_list_id && !tags.length) throw bad("Please choose tags or a smart list");
       return findContacts(app, loc, { tags: f.tags ?? [], anyTags: [...(f.anyTags ?? []), ...tags], excludeTags: f.excludeTags ?? [], q: f.q ?? '', limit: 20_000, extra: f }).contacts.filter((x) => !x.dnd);
     };
     const campaignOut = (c: any) => ({
@@ -367,7 +367,7 @@ ${err ? `<p class="err">${escapeHtml(err)}</p>` : ''}<label for="c" class="muted
         x.c.name,
         `<h1>${escapeHtml(x.c.question)}</h1><p class="muted">0 = gar nicht wahrscheinlich, 10 = äußerst wahrscheinlich</p>
 <form method="post"><div class="scale nps" role="radiogroup" aria-label="Bewertung 0 bis 10">${Array.from({ length: 11 }, (_, i) => `<label><input type="radio" name="score" value="${i}"${sel === i ? ' checked' : ''} required><span><b>${i}</b></span></label>`).join('')}</div>
-${err ? `<p class="err">${escapeHtml(err)}</p>` : ''}<label for="c" class="muted" style="display:block;margin:14px 0 6px">Was ist der wichtigste Grund für deine Bewertung? (optional)</label><textarea id="c" name="comment" maxlength="2000">${escapeHtml(prev?.comment ?? '')}</textarea><button>Absenden</button></form>`,
+${err ? `<p class="err">${escapeHtml(err)}</p>` : ''}<label for="c" class="muted" style="display:block;margin:14px 0 6px">Was ist der wichtigste Grund für deine Bewertung? (optional)</label><textarea id="c" name="comment" maxlength="2000">${escapeHtml(prev?.comment ?? '')}</textarea><button>Submit</button></form>`,
         colorOf(x.c.location_id),
       );
     };

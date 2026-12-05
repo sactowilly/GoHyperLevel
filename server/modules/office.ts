@@ -25,9 +25,9 @@ export function bytesOf(ctx: Ctx): Buffer | null {
   if (ctx.rawBuffer) return ctx.rawBuffer;
   const raw = ctx.body?.data;
   if (raw === undefined || raw === null || raw === '') return null;
-  if (typeof raw !== 'string') throw bad('data muss Base64-Text sein');
+  if (typeof raw !== 'string') throw bad("data must be Base64 text");
   const b64 = raw.replace(/^data:[\w/+.-]*;base64,/, '').replace(/\s+/g, '');
-  if (!/^[A-Za-z0-9+/]*={0,2}$/.test(b64)) throw bad('data ist kein gültiges Base64');
+  if (!/^[A-Za-z0-9+/]*={0,2}$/.test(b64)) throw bad("data is not valid Base64");
   return Buffer.from(b64, 'base64');
 }
 
@@ -41,17 +41,17 @@ function links(app: App, ctx: Ctx, get: (k: string) => unknown): Partial<Pick<Fi
     const v = get(k);
     if (v === undefined) return undefined;
     if (v === null || v === '') return null;
-    if (typeof v !== 'string' || v.length > 64) throw bad(`${k} ist ungültig`);
+    if (typeof v !== 'string' || v.length > 64) throw bad(`${k} is invalid`);
     return v;
   };
   const c = read('contact_id');
   if (c !== undefined) {
-    if (c && !getContact(app, ctx.locationId, c)) throw bad('Kontakt nicht gefunden');
+    if (c && !getContact(app, ctx.locationId, c)) throw bad("Contact not found");
     out.contact_id = c;
   }
   const d = read('deal_id');
   if (d !== undefined) {
-    if (d && !app.db.get('SELECT id FROM opportunities WHERE id = ? AND location_id = ?', d, ctx.locationId)) throw bad('Deal nicht gefunden');
+    if (d && !app.db.get('SELECT id FROM opportunities WHERE id = ? AND location_id = ?', d, ctx.locationId)) throw bad("Deal not found");
     out.deal_id = d;
   }
   const p = read('project_id');
@@ -62,7 +62,7 @@ function links(app: App, ctx: Ctx, get: (k: string) => unknown): Partial<Pick<Fi
     } catch {
       ok = false;
     }
-    if (!ok) throw bad('Projekt nicht gefunden');
+    if (!ok) throw bad("Project not found");
     out.project_id = p;
   }
   return out;
@@ -119,7 +119,7 @@ export function saveVersion(app: App, ctx: Ctx, file: FileRow, buf: Buffer, o: {
   const actor = o.actor ?? actorOf(app, ctx);
   assertWritable(app, file, actor);
   if (o.baseVersion && o.baseVersion !== file.version && !o.force) {
-    throw new HttpError(409, `Seit dem Öffnen gibt es eine neuere Version (${file.version}, von ${file.updated_by_name || 'jemandem'}). Trotzdem als neue Version speichern?`, { current_version: file.version, updated_by: file.updated_by_name });
+    throw new HttpError(409, `There is a newer version since you opened it (${file.version}, by ${file.updated_by_name || 'jemandem'}). Save as a new version anyway?`, { current_version: file.version, updated_by: file.updated_by_name });
   }
   let v;
   app.db.tx(() => {
@@ -221,7 +221,7 @@ export const officeModule: Module = {
       const args: unknown[] = [ctx.locationId];
       const kind = ctx.query.get('kind');
       if (kind) {
-        if (!isKind(kind)) throw bad('Unbekannte Art (docx, xlsx, pptx, pdf)');
+        if (!isKind(kind)) throw bad("Unknown type (docx, xlsx, pptx, pdf)");
         where.push('f.kind = ?');
         args.push(kind);
       }
@@ -254,20 +254,20 @@ export const officeModule: Module = {
       const buf = bytesOf(ctx);
       const name = param(ctx, 'name');
       const linked = links(app, ctx, (k) => param(ctx, k));
-      if (name !== undefined && typeof name !== 'string') throw bad('name muss Text sein');
-      if (typeof name === 'string' && name.length > 400) throw bad('Name ist zu lang');
+      if (name !== undefined && typeof name !== 'string') throw bad("name must be text");
+      if (typeof name === 'string' && name.length > 400) throw bad("The name is too long");
       if (buf) {
         const claimed = param(ctx, 'kind');
         const kind = isKind(claimed) ? claimed : kindOf(param(ctx, 'mime'), name);
-        if (!kind) throw bad('Nur Word- (.docx), Excel- (.xlsx), PowerPoint- (.pptx) oder PDF-Dateien');
+        if (!kind) throw bad("Only Word (.docx), Excel (.xlsx), PowerPoint (.pptx) or PDF files");
         return fileOut(app, createFile(app, ctx, { kind, name, bytes: buf, links: linked, message: 'Hochgeladen' }) as FileRow & Record<string, unknown>);
       }
       const kind = param(ctx, 'kind');
-      if (!isKind(kind)) throw bad('Art fehlt: docx, xlsx, pptx oder pdf');
+      if (!isKind(kind)) throw bad("Type is missing: docx, xlsx, pptx or pdf");
       const text = ctx.body?.text;
-      if (text !== undefined && (typeof text !== 'string' || text.length > 200_000)) throw bad('text muss Text sein (höchstens 200.000 Zeichen)');
+      if (text !== undefined && (typeof text !== 'string' || text.length > 200_000)) throw bad("text must be text (at most 200,000 characters)");
       const rows = ctx.body?.rows;
-      if (rows !== undefined && (!Array.isArray(rows) || !rows.every((r: unknown) => Array.isArray(r)))) throw bad('rows muss eine Liste von Zeilen sein');
+      if (rows !== undefined && (!Array.isArray(rows) || !rows.every((r: unknown) => Array.isArray(r)))) throw bad("rows must be a list of rows");
       const bytes = blankFile(kind, { text, rows });
       return fileOut(app, createFile(app, ctx, { kind, name, bytes, links: linked, message: 'Neu angelegt' }) as FileRow & Record<string, unknown>);
     });
@@ -300,8 +300,8 @@ export const officeModule: Module = {
       const b = ctx.body ?? {};
       const patch: Record<string, unknown> = { ...links(app, ctx, (k) => b[k]) };
       if (b.name !== undefined) {
-        if (typeof b.name !== 'string' || !b.name.trim()) throw bad('Name fehlt');
-        if (b.name.length > 400) throw bad('Name ist zu lang');
+        if (typeof b.name !== 'string' || !b.name.trim()) throw bad("Name is missing");
+        if (b.name.length > 400) throw bad("The name is too long");
         patch.name = cleanName(b.name, f.kind);
       }
       if (!Object.keys(patch).length) return fileOut(app, f as FileRow & Record<string, unknown>);
@@ -324,7 +324,7 @@ export const officeModule: Module = {
       const v = ctx.query.get('version');
       if (!v) return null;
       const n = Number(v);
-      if (!Number.isInteger(n) || n < 1) throw bad('version muss eine Versionsnummer sein');
+      if (!Number.isInteger(n) || n < 1) throw bad("version must be a version number");
       return n;
     };
     /** Download (audit log: "download" is an export). */
@@ -340,7 +340,7 @@ export const officeModule: Module = {
     /** The signed link of the PDF editor (public: the editor runs without HyperLevel's cookies). */
     router.get('/office/blob/:token/:name', 'public', (ctx) => {
       const t = readBlobToken(app, ctx.params.token);
-      if (!t) throw notFound('Link abgelaufen');
+      if (!t) throw notFound("Link expired");
       const f = db.get<FileRow>('SELECT * FROM office_files WHERE id = ? AND location_id = ?', t.fileId, t.locationId);
       if (!f) throw notFound();
       const r = fileBody(f, readVersion(app, getVersion(app, f, t.version)), true);
@@ -359,8 +359,8 @@ export const officeModule: Module = {
     router.post('/api/office/files/:id/versions', 'location', (ctx) => {
       const f = getFile(app, ctx.locationId, ctx.params.id);
       const buf = bytesOf(ctx);
-      if (!buf) throw bad('Dateiinhalt fehlt');
-      const message = str(param(ctx, 'message'), 'Notiz', { max: LIMITS.message }) || 'Gespeichert';
+      if (!buf) throw bad("File content is missing");
+      const message = str(param(ctx, 'message'), "Note", { max: LIMITS.message }) || "Saved";
       const base = Number(param(ctx, 'base_version') ?? 0);
       const force = [true, 'true', '1', 1].includes(param(ctx, 'force') as never);
       const v = saveVersion(app, ctx, f, buf, { message, baseVersion: Number.isInteger(base) && base > 0 ? base : null, force });
@@ -371,9 +371,9 @@ export const officeModule: Module = {
     router.post('/api/office/files/:id/versions/:version/restore', 'location', (ctx) => {
       const f = getFile(app, ctx.locationId, ctx.params.id);
       const n = Number(ctx.params.version);
-      if (!Number.isInteger(n) || n < 1) throw bad('Ungültige Versionsnummer');
+      if (!Number.isInteger(n) || n < 1) throw bad("Invalid version number");
       const old = getVersion(app, f, n);
-      if (old.version === f.version) throw bad('Das ist schon die aktuelle Version');
+      if (old.version === f.version) throw bad("This is already the current version");
       const v = saveVersion(app, ctx, f, readVersion(app, old), { message: `Version ${old.version} wiederhergestellt`, restoredFrom: old.version });
       return { ...fileOut(app, f as FileRow & Record<string, unknown>), saved_version: v.version };
     });

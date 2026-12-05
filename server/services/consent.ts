@@ -134,7 +134,7 @@ export interface TextRow {
 /** The version of a consent text: the same wording gives back the version it already has, new wording a new version. */
 export function ensureText(app: App, locationId: string, key: string, text: string): TextRow {
   const body = String(text ?? '').trim().slice(0, 4000);
-  if (!body) throw bad('Text der Einwilligung fehlt');
+  if (!body) throw bad("Consent text is missing");
   const k = clip(key, 120);
   const digest = textDigest(body);
   const last = app.db.get<TextRow>('SELECT * FROM consent_texts WHERE location_id = ? AND key = ? ORDER BY version DESC LIMIT 1', locationId, k);
@@ -197,7 +197,7 @@ export const eventsOf = (app: App, contactId: string, channel?: string): EventRo
 /** Status of every channel of one contact (the contact must belong to the sub-account). */
 export function statusOf(app: App, locationId: string, contactId: string): Record<ConsentChannel, ChannelState> {
   const c = getContact(app, locationId, contactId);
-  if (!c) throw notFound('Kontakt nicht gefunden');
+  if (!c) throw notFound("Contact not found");
   return deriveAll(eventsOf(app, contactId), { dnd: !!c.dnd });
 }
 
@@ -256,12 +256,12 @@ const validPurposes = (channel: ConsentChannel, purposes: string[]) => [...new S
  */
 export function grantConsent(app: App, i: GrantInput): GrantResult {
   const contact = getContact(app, i.locationId, i.contactId);
-  if (!contact) throw notFound('Kontakt nicht gefunden');
-  if (!(CHANNELS as readonly string[]).includes(i.channel)) throw bad('Unbekannter Kanal');
+  if (!contact) throw notFound("Contact not found");
+  if (!(CHANNELS as readonly string[]).includes(i.channel)) throw bad("Unknown channel");
   const purposes = validPurposes(i.channel, i.purposes);
-  if (!purposes.length) throw bad('Unbekannter Zweck für diesen Kanal');
-  if (i.doi && i.channel !== 'email') throw bad('Double-Opt-in gibt es nur für E-Mail');
-  if (i.doi && !contact.email) throw bad('Für Double-Opt-in braucht der Kontakt eine E-Mail-Adresse');
+  if (!purposes.length) throw bad("Unknown purpose for this channel");
+  if (i.doi && i.channel !== 'email') throw bad("Double opt-in only exists for email");
+  if (i.doi && !contact.email) throw bad("For double opt-in the contact needs an email address");
   const text = i.text?.text?.trim() ? ensureText(app, i.locationId, i.text.key, i.text.text) : null;
   const base = { locationId: i.locationId, contactId: i.contactId, channel: i.channel, source: i.source, text, proofUrl: i.proofUrl, note: i.note, actor: i.actor ?? '', meta: i.meta ?? NO_META };
 
@@ -339,7 +339,7 @@ export interface RevokeInput {
 /** Records "no": events, pending confirmations of that channel are cancelled, timeline entry, `consent.revoked`. */
 export function revokeConsent(app: App, i: RevokeInput): EventRow[] {
   const contact = getContact(app, i.locationId, i.contactId);
-  if (!contact) throw notFound('Kontakt nicht gefunden');
+  if (!contact) throw notFound("Contact not found");
   const channels: ConsentChannel[] = i.channel === 'all' ? ['email', 'sms', 'whatsapp', 'phone'] : [i.channel];
   const events: EventRow[] = [];
   app.db.tx(() => {
@@ -363,7 +363,7 @@ export function revokeConsent(app: App, i: RevokeInput): EventRow[] {
 /** "Nicht stören" was lifted by hand: the revocations before it no longer count (status back to unknown, without proof). */
 export function resetConsent(app: App, locationId: string, contactId: string, source: SourceInfo, o: { actor?: string; note?: string } = {}) {
   const contact = getContact(app, locationId, contactId);
-  if (!contact) throw notFound('Kontakt nicht gefunden');
+  if (!contact) throw notFound("Contact not found");
   const channels: ConsentChannel[] = ['email', 'sms', 'whatsapp', 'phone'];
   const events: EventRow[] = [];
   app.db.tx(() => {
@@ -419,7 +419,7 @@ export async function sendDoiMail(app: App, d: DoiRow, reminder = false): Promis
   const body = (reminder ? 'Das ist eine kurze Erinnerung – du hast die Bestätigung noch nicht abgeschlossen.\n\n' : '') + render(s.doi.body, vars);
   // A reply to the person's own sign-up: no gate, no DND check – it is the one mail that asks for the consent. Before that consent
   // nothing is measured (no pixel, no tracked links – § 25 TDDDG) and there is no "Abmelden" (service mail, nothing to unsubscribe from).
-  const m = await sendToContact(app, d.location_id, { contactId: contact.id, channel: 'email', subject, body, source: reminder ? 'Double-Opt-in Erinnerung' : 'Double-Opt-in', ignoreDnd: true, purpose: 'transactional', track: false });
+  const m = await sendToContact(app, d.location_id, { contactId: contact.id, channel: 'email', subject, body, source: reminder ? 'Double-Opt-in Erinnerung' : "Double opt-in", ignoreDnd: true, purpose: 'transactional', track: false });
   return m.status !== 'failed';
 }
 

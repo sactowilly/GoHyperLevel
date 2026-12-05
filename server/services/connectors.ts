@@ -60,7 +60,7 @@ export function registerConnector(app: App, def: ConnectorDef) {
   for (const [type, fn] of Object.entries(def.actions ?? {})) {
     wrapped[type] = async (run, step, vars) => {
       const cfg: ConnectorConfig | null = app.services.connectorConfig?.(run.location_id, def.key) ?? null;
-      if (!cfg) throw new Error(`${def.name} ist in diesem Sub-Account nicht eingerichtet (Apps → Direkt-Verbindungen).`);
+      if (!cfg) throw new Error(`${def.name} is not set up in this sub-account (Apps → Direct connections).`);
       return fn(app, cfg, run, step, vars);
     };
   }
@@ -94,10 +94,10 @@ export async function readJson(r: SafeResponse, service: string): Promise<any> {
   }
   if (r.ok) return data;
   const msg = String(data?.message ?? data?.error?.message ?? data?.error ?? raw ?? '').slice(0, 200);
-  if (r.status === 401 || r.status === 403) throw new Error(`${service}: Zugriff verweigert (${r.status}) – Token/Freigabe prüfen${msg ? `: ${msg}` : ''}`);
-  if (r.status === 404 || r.status === 410) throw new Error(`${service}: nicht gefunden (${r.status})${msg ? ` – ${msg}` : ''}`);
-  if (r.status === 429) throw new Error(`${service}: zu viele Anfragen – bitte später erneut`);
-  throw new Error(`${service} antwortet ${r.status}${msg ? `: ${msg}` : ''}`);
+  if (r.status === 401 || r.status === 403) throw new Error(`${service}: access denied (${r.status}); check the token/permission${msg ? `: ${msg}` : ''}`);
+  if (r.status === 404 || r.status === 410) throw new Error(`${service}: not found (${r.status})${msg ? ` – ${msg}` : ''}`);
+  if (r.status === 429) throw new Error(`${service}: too many requests; please try again later`);
+  throw new Error(`${service} answers ${r.status}${msg ? `: ${msg}` : ''}`);
 }
 
 // --- Slack & Discord (pure) ----------------------------------------------------------------------
@@ -108,13 +108,13 @@ export const DISCORD_WEBHOOK = /^https:\/\/(discord|discordapp)\.com\/api\/webho
 /** Slack incoming webhook body: text (mrkdwn), optional bold title. */
 export function slackPayload(text: string, title?: string) {
   const body = (title ? `*${title.trim()}*\n${text}` : text).trim().slice(0, 3900);
-  return { text: body || '(leer)' };
+  return { text: body || "(empty)" };
 }
 
 /** Discord webhook body: content up to 2000 characters, no @everyone pings. */
 export function discordPayload(text: string, title?: string, username?: string) {
   const body = (title ? `**${title.trim()}**\n${text}` : text).trim().slice(0, 2000);
-  return { content: body || '(leer)', allowed_mentions: { parse: [] as string[] }, ...(username ? { username: username.slice(0, 80) } : {}) };
+  return { content: body || "(empty)", allowed_mentions: { parse: [] as string[] }, ...(username ? { username: username.slice(0, 80) } : {}) };
 }
 
 // --- Notion (pure) ---------------------------------------------------------------------------------
@@ -199,19 +199,19 @@ export function rowsToContacts(values: unknown[][], custom: { key: string; label
 }
 
 export const EXPORT_COLUMNS: [string, string][] = [
-  ['first_name', 'Vorname'],
-  ['last_name', 'Nachname'],
+  ['first_name', "First name"],
+  ['last_name', "Last name"],
   ['email', 'E-Mail'],
-  ['phone', 'Telefon'],
-  ['company', 'Firma'],
-  ['address', 'Adresse'],
-  ['postal_code', 'PLZ'],
+  ['phone', "Phone"],
+  ['company', "Company"],
+  ['address', "Address"],
+  ['postal_code', "Postcode"],
   ['city', 'Stadt'],
-  ['country', 'Land'],
+  ['country', "Country"],
   ['website', 'Website'],
-  ['source', 'Quelle'],
+  ['source', "Source"],
   ['tags', 'Tags'],
-  ['created_at', 'Angelegt'],
+  ['created_at', "Created"],
 ];
 
 /** Contacts → sheet rows (header + one row each), custom fields as extra columns. */

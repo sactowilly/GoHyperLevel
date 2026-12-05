@@ -557,7 +557,7 @@ describe('wiki: import, export, media', () => {
     expect(ok.data).toMatchObject({ image: true, mime: 'image/png', markdown: expect.stringMatching(/^!\[pixel\.png\]\(\/uploads\/[A-Za-z0-9]+\.png\)$/) });
     expect(existsSync(join(t.app.config.dataDir, 'uploads', ok.data.src.split('/').pop()))).toBe(true);
     const asHtml = `data:image/png;base64,${Buffer.from('<html><script>alert(1)</script></html>').toString('base64')}`;
-    expect((await admin('POST', '/api/wiki/media', { name: 'evil.png', data: asHtml })).data.error).toContain('passt nicht');
+    expect((await admin('POST', '/api/wiki/media', { name: 'evil.png', data: asHtml })).data.error).toContain("does not match");
     const svg = `data:image/svg+xml;base64,${Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" onload="alert(1)"/>').toString('base64')}`;
     expect((await admin('POST', '/api/wiki/media', { name: 'x.svg', data: svg })).status).toBe(400);
     expect((await admin('POST', '/api/wiki/media', { name: 'x.html', data: `data:text/html;base64,${Buffer.from('<b>x</b>').toString('base64')}` })).status).toBe(400);

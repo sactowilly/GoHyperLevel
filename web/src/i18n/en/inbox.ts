@@ -47,12 +47,11 @@ export default {
   'Wartet auf Kontakt': 'Waiting for contact',
   Erledigt: 'Done',
   Zurückgestellt: 'Snoozed',
-  'SLA gefährdet': 'SLA at risk',
-  Erwähnungen: 'Mentions',
-  Niedrig: 'Low',
+
+
   Normal: 'Normal',
   Hoch: 'High',
-  Dringend: 'Urgent',
+
   Wartet: 'Waiting',
   jetzt: 'now',
   '{n} Min.': '{n} min',
@@ -70,12 +69,8 @@ export default {
   'bis {date}': 'until {date}',
   Zurückstellen: 'Snooze',
   'Zurückstellung aufheben': 'Unsnooze',
-  'In 1 Stunde': 'In 1 hour',
-  'In 3 Stunden': 'In 3 hours',
-  'Heute Abend (17:00)': 'This evening (17:00)',
-  'Morgen früh (8:00)': 'Tomorrow morning (8:00)',
-  'Nächsten Montag (8:00)': 'Next Monday (8:00)',
-  'In einer Woche': 'In a week',
+
+
   'Eigene Zeit': 'Custom time',
   Niemand: 'Nobody',
   Personen: 'People',
@@ -116,12 +111,8 @@ export default {
   'Zuweisen an…': 'Assign to…',
   Aufgehoben: 'Unsnoozed',
   'Auswahl aufheben': 'Clear selection',
-  'Nächste / vorherige Konversation': 'Next / previous conversation',
-  'Erledigt (oder wieder öffnen)': 'Done (or reopen)',
-  'Antwort schreiben': 'Write a reply',
-  'Konversation für Sammelaktionen markieren': 'Select the conversation for bulk actions',
-  Suchen: 'Search',
-  'Diese Übersicht': 'This overview',
+
+
   'Tastaturkürzel im Posteingang': 'Keyboard shortcuts in the inbox',
   'Die Kürzel gelten, solange kein Eingabefeld aktiv ist.': 'The shortcuts work as long as no input field is active.',
   // channel filter (pages/MetaInbox.tsx) and the ticket button (pages/Tickets.tsx)
@@ -129,14 +120,14 @@ export default {
   'Alle Kanäle': 'All channels',
   'E-Mail': 'Email',
   SMS: 'SMS',
-  'Website-Chat': 'Website chat',
+
   Anruf: 'Call',
   WhatsApp: 'WhatsApp',
   Messenger: 'Messenger',
   Instagram: 'Instagram',
   Telegram: 'Telegram',
   Discord: 'Discord',
-  Kommentare: 'Comments',
+
   Push: 'Push',
   'Ticket #{n}': 'Ticket #{n}',
   'Ticket erstellen': 'Create ticket',

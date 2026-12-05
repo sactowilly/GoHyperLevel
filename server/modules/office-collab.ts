@@ -46,12 +46,12 @@ export const officeCollabModule: Module = {
     router.post('/api/office/files/:id/lock', 'location', (ctx) => {
       const f = getFile(app, ctx.locationId, ctx.params.id);
       const u = ctx.user;
-      if (!u || ctx.viaApiKey) throw new HttpError(403, 'Nur angemeldete Personen können eine Datei zum Bearbeiten sperren');
+      if (!u || ctx.viaApiKey) throw new HttpError(403, "Only signed-in people can lock a file for editing");
       const cur = activeLock(db.get<LockRow>('SELECT * FROM office_locks WHERE file_id = ?', f.id));
       const takeOver = ctx.body?.take_over === true;
       if (cur && cur.user_id !== u.id) {
         if (!takeOver) throw new HttpError(423, lockMessage(cur), { locked_by: cur.user_name, locked_until: cur.expires_at });
-        if (u.role !== 'admin') throw new HttpError(403, 'Nur Admins können die Sperre eines anderen übernehmen');
+        if (u.role !== 'admin') throw new HttpError(403, "Only admins can take over someone else's lock");
       }
       const at = new Date();
       const row: LockRow & { location_id: string } = {
@@ -79,7 +79,7 @@ export const officeCollabModule: Module = {
     router.delete('/api/office/files/:id/lock', 'location', (ctx) => {
       const f = getFile(app, ctx.locationId, ctx.params.id);
       const cur = activeLock(db.get<LockRow>('SELECT * FROM office_locks WHERE file_id = ?', f.id));
-      if (cur && cur.user_id !== ctx.user?.id && ctx.user?.role !== 'admin') throw new HttpError(403, 'Die Sperre gehört jemand anderem');
+      if (cur && cur.user_id !== ctx.user?.id && ctx.user?.role !== 'admin') throw new HttpError(403, "The lock belongs to someone else");
       db.run('DELETE FROM office_locks WHERE file_id = ?', f.id);
       return { ok: true, name: f.name };
     });
@@ -101,16 +101,16 @@ export const officeCollabModule: Module = {
     router.post('/api/office/files/:id/comments', 'location', (ctx) => {
       const f = getFile(app, ctx.locationId, ctx.params.id);
       const b = ctx.body ?? {};
-      const body = str(b.body, 'Kommentar', { required: true, max: LIMITS.comment });
+      const body = str(b.body, "Comment", { required: true, max: LIMITS.comment });
       let version: number | null = null;
       if (b.version !== undefined && b.version !== null && b.version !== '') {
         version = Number(b.version);
-        if (!Number.isInteger(version) || !db.get('SELECT 1 FROM office_versions WHERE file_id = ? AND version = ?', f.id, version)) throw bad('Version nicht gefunden');
+        if (!Number.isInteger(version) || !db.get('SELECT 1 FROM office_versions WHERE file_id = ? AND version = ?', f.id, version)) throw bad("Version not found");
       }
       let parent: CommentRow | undefined;
       if (b.parent_id) {
         parent = db.get<CommentRow>('SELECT * FROM office_comments WHERE id = ? AND file_id = ?', String(b.parent_id), f.id);
-        if (!parent) throw bad('Kommentar, auf den geantwortet wird, nicht gefunden');
+        if (!parent) throw bad("The comment being replied to was not found");
       }
       const actor = actorOf(app, ctx);
       const team = teamUsers(app, ctx.locationId, 'office');
@@ -135,16 +135,16 @@ export const officeCollabModule: Module = {
     router.patch('/api/office/files/:id/comments/:cid', 'location', (ctx) => {
       const f = getFile(app, ctx.locationId, ctx.params.id);
       const c = db.get<CommentRow>('SELECT * FROM office_comments WHERE id = ? AND file_id = ?', ctx.params.cid, f.id);
-      if (!c) throw notFound('Kommentar nicht gefunden');
+      if (!c) throw notFound("Comment not found");
       const b = ctx.body ?? {};
       const patch: Record<string, unknown> = {};
       if (b.resolved !== undefined) {
-        if (typeof b.resolved !== 'boolean') throw bad('resolved muss wahr oder falsch sein');
+        if (typeof b.resolved !== 'boolean') throw bad("resolved must be true or false");
         patch.resolved_at = b.resolved ? now() : null;
       }
       if (b.body !== undefined) {
-        if (!ctx.user || c.author_id !== ctx.user.id) throw new HttpError(403, 'Nur eigene Kommentare lassen sich ändern');
-        patch.body = str(b.body, 'Kommentar', { required: true, max: LIMITS.comment });
+        if (!ctx.user || c.author_id !== ctx.user.id) throw new HttpError(403, "Only your own comments can be changed");
+        patch.body = str(b.body, "Comment", { required: true, max: LIMITS.comment });
       }
       if (!Object.keys(patch).length) return commentOut(c);
       patch.updated_at = now();
@@ -155,8 +155,8 @@ export const officeCollabModule: Module = {
     router.delete('/api/office/files/:id/comments/:cid', 'location', (ctx) => {
       const f = getFile(app, ctx.locationId, ctx.params.id);
       const c = db.get<CommentRow>('SELECT * FROM office_comments WHERE id = ? AND file_id = ?', ctx.params.cid, f.id);
-      if (!c) throw notFound('Kommentar nicht gefunden');
-      if (c.author_id !== ctx.user?.id && ctx.user?.role !== 'admin') throw new HttpError(403, 'Nur eigene Kommentare lassen sich löschen');
+      if (!c) throw notFound("Comment not found");
+      if (c.author_id !== ctx.user?.id && ctx.user?.role !== 'admin') throw new HttpError(403, "Only your own comments can be deleted");
       db.run('DELETE FROM office_comments WHERE (id = ? OR parent_id = ?) AND file_id = ?', c.id, c.id, f.id);
       return { ok: true, name: f.name };
     });

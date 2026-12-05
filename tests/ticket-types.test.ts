@@ -55,7 +55,7 @@ afterAll(async () => t?.close());
 
 describe('rules (ticket-events-model)', () => {
   it('cleans types and knows the sale state', () => {
-    expect(() => cleanType({ name: '' })).toThrow(/fehlt/);
+    expect(() => cleanType({ name: '' })).toThrow(/missing/i);
     expect(() => cleanType({ name: 'A', price_cents: 20 })).toThrow(/mindestens/);
     expect(() => cleanType({ name: 'A', sale_start: '2026-11-02T10:00:00Z', sale_end: '2026-11-01T10:00:00Z' })).toThrow(/Verkaufsende/);
     expect(cleanType({ name: 'Frei' })).toMatchObject({ price_cents: 0, quota: null, max_per_order: null, active: 1 });

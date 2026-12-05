@@ -99,7 +99,7 @@ describe('project files (REST)', () => {
       expect(r.status, path).toBe(400);
     }
     expect(cleanPath('/repo//src\\main.ts')).toBe('repo/src/main.ts');
-    expect(() => cleanPath('src/../../x')).toThrow(/ungültig/);
+    expect(() => cleanPath('src/../../x')).toThrow(/invalid/i);
     expect(guessMime('src/app.tsx', false)).toBe('text/plain');
     expect(guessMime('blob', false)).toBe('application/octet-stream');
     // a batch is all or nothing
@@ -280,7 +280,7 @@ describe('ghl_api', () => {
     expect(contacts.ok, contacts.text).toBe(true);
     const list = await rpc(agencyKey, 'ghl_api', { method: 'GET', path: '/api/contacts?q=api@example.com', location_id: A });
     expect(list.data.contacts[0].email).toBe('api@example.com');
-    expect((await rpc(agencyKey, 'ghl_api', { method: 'GET', path: '/api/contacts' })).text).toContain('location_id fehlt');
+    expect((await rpc(agencyKey, 'ghl_api', { method: 'GET', path: '/api/contacts' })).text).toContain("location_id is missing");
     expect((await rpc(agencyKey, 'ghl_api', { method: 'GET', path: '/api/agency/projects' })).ok).toBe(true);
     // denied routes
     const users = await rpc(agencyKey, 'ghl_api', { method: 'GET', path: '/api/users' });

@@ -153,7 +153,7 @@ export const inboxFiltersModule: Module = {
     // --- full-text search -----------------------------------------------------------------------------------------------------
     router.get('/api/conversations/search', 'location', (ctx) => {
       const q = String(ctx.query.get('q') ?? '').trim().slice(0, 200);
-      if (q.length < 2) throw bad('q: mindestens zwei Zeichen');
+      if (q.length < 2) throw bad("q: at least two characters");
       const limit = clampLimit(ctx.query.get('limit'), 30, 100);
       const where = ['v.location_id = ?'];
       const params: unknown[] = [ctx.locationId];

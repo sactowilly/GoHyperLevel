@@ -1,5 +1,3 @@
-**English** · [Deutsch](README.de.md)
-
 # HyperLevel documentation
 
 Everything about running, using and extending HyperLevel – the open-source business OS your AI agents run on.
@@ -72,4 +70,4 @@ Pages marked **(DE)** are only available in German for now – translations are 
 ## Project
 
 - [Roadmap](roadmap.md) · [Changelog](../CHANGELOG.md) · [Contributing](../CONTRIBUTING.md) · [Security policy](../SECURITY.md)
-- Questions and ideas: [GitHub Discussions](https://github.com/BAISESYSTEMS/GoHyperLevel/discussions)
+- Questions and ideas: [GitHub Discussions](https://github.com/sactowilly/GoHyperLevel/discussions)

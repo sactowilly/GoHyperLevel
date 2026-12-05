@@ -23,8 +23,8 @@ const HOUR = 3600_000;
 export function cleanSpeed(v: unknown): number | null {
   if (v === null || v === undefined || v === '' || v === 0 || v === '0') return null;
   const n = Number(v);
-  if (!Number.isFinite(n) || !Number.isInteger(n)) throw bad('Versandgeschwindigkeit: ganze Zahl (Nachrichten pro Stunde)');
-  if (n < MIN_SPEED || n > MAX_SPEED) throw bad(`Versandgeschwindigkeit: zwischen ${MIN_SPEED} und ${MAX_SPEED.toLocaleString('de-DE')} pro Stunde (leer = Standard)`);
+  if (!Number.isFinite(n) || !Number.isInteger(n)) throw bad("Sending speed: a whole number (messages per hour)");
+  if (n < MIN_SPEED || n > MAX_SPEED) throw bad(`Sending speed: between ${MIN_SPEED} and ${MAX_SPEED.toLocaleString('de-DE')} per hour (empty = default)`);
   return n;
 }
 

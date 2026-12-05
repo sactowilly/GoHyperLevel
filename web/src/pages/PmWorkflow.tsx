@@ -7,8 +7,8 @@ import { useT } from '../i18n';
 
 // German labels (message ids of the pm catalog), shown through t()
 const CATEGORIES: [string, string][] = [
-  ['todo', 'Zu erledigen'],
-  ['active', 'In Arbeit'],
+  ['todo', "To do"],
+  ['active', "In progress"],
   ['done', 'Erledigt'],
 ];
 

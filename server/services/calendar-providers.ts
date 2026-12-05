@@ -86,7 +86,7 @@ async function request(label: string, fetcher: typeof fetch, token: TokenFn, url
         signal: AbortSignal.timeout(20_000),
       });
     } catch (e) {
-      throw new ProviderError(`${label} nicht erreichbar: ${(e as Error).message}`, 0);
+      throw new ProviderError(`${label} not reachable: ${(e as Error).message}`, 0);
     }
     if (r.status === 401 && attempt === 0) continue;
     const json: Json = r.status === 204 ? {} : await r.json().catch(() => ({}));
@@ -150,7 +150,7 @@ export function fromGoogleEvent(ev: Json): ExtEvent {
 const EVENT_FIELDS = 'id,status,start,end,updated,etag,extendedProperties';
 
 export function googleCalendar(fetcher: typeof fetch, token: TokenFn): CalendarApi {
-  const req = (url: string, init?: Parameters<typeof request>[4], allow?: number[]) => request('Google Kalender', fetcher, token, url, init, allow);
+  const req = (url: string, init?: Parameters<typeof request>[4], allow?: number[]) => request("Google Calendar", fetcher, token, url, init, allow);
   const cal = (id: string) => `${GOOGLE}/calendars/${encodeURIComponent(id)}`;
   return {
     async listCalendars() {
@@ -277,7 +277,7 @@ export function fromGraphEvent(ev: Json): ExtEvent {
 const graphLink = (u: unknown) => (typeof u === 'string' && u.startsWith(`${GRAPH}/`) ? u : '');
 
 export function graphCalendar(fetcher: typeof fetch, token: TokenFn): CalendarApi {
-  const req = (url: string, init?: Parameters<typeof request>[4], allow?: number[]) => request('Outlook-Kalender', fetcher, token, url, { ...init, headers: { ...UTC, ...(init?.headers ?? {}) } }, allow);
+  const req = (url: string, init?: Parameters<typeof request>[4], allow?: number[]) => request("Outlook calendar", fetcher, token, url, { ...init, headers: { ...UTC, ...(init?.headers ?? {}) } }, allow);
   const expand = `$expand=${encodeURIComponent(`singleValueExtendedProperties($filter=id eq '${GRAPH_PROP}')`)}`;
   return {
     async listCalendars() {

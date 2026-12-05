@@ -35,7 +35,7 @@ export interface Selection {
 
 export const QUOTE_STATUSES = ['draft', 'sent', 'viewed', 'accepted', 'declined', 'expired', 'void'] as const;
 export type QuoteStatus = (typeof QUOTE_STATUSES)[number];
-export const QUOTE_STATUS_LABEL: Record<QuoteStatus, string> = { draft: 'Entwurf', sent: 'Gesendet', viewed: 'Angesehen', accepted: 'Angenommen', declined: 'Abgelehnt', expired: 'Abgelaufen', void: 'Zurückgezogen' };
+export const QUOTE_STATUS_LABEL: Record<QuoteStatus, string> = { draft: 'Entwurf', sent: "Sent", viewed: 'Angesehen', accepted: 'Angenommen', declined: 'Abgelehnt', expired: "Expired", void: "Withdrawn" };
 /** Quotes the customer can still answer. */
 export const OPEN_STATUSES: QuoteStatus[] = ['sent', 'viewed'];
 
@@ -176,7 +176,7 @@ export function quoteContractText(q: {
     const off = a.discount_cents ? `, Rabatt ${money(a.discount_cents)}` : '';
     return `- ${l.name}: ${qty} × ${money(l.price_cents)}${off} = ${money(a.net_cents)}`;
   });
-  const out = [`# Angebot ${q.number}`, '', `**${q.title || 'Angebot'}**`, `Für: ${q.customer}`, `Von: ${q.seller}`];
+  const out = [`# Angebot ${q.number}`, '', `**${q.title || "Quote"}**`, `Für: ${q.customer}`, `Von: ${q.seller}`];
   if (q.valid_until) out.push(`Gültig bis: ${deYmd(q.valid_until)}`);
   if (q.intro.trim()) out.push('', q.intro.trim());
   if (option) out.push('', `## Gewählte Variante: ${option.name}`, ...(option.description ? [option.description] : []));

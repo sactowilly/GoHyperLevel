@@ -14,7 +14,7 @@ export interface PwaPortal {
 const HEX = /^#[0-9a-f]{6}$/i;
 
 export function manifestOf(p: PwaPortal, lang = 'de') {
-  const name = p.name.trim() || 'Mitgliederbereich';
+  const name = p.name.trim() || "Member portal";
   return {
     id: `${p.base}/community`,
     name,
@@ -35,8 +35,8 @@ export function manifestOf(p: PwaPortal, lang = 'de') {
       { src: `${p.base}/icon/maskable.png`, sizes: '512x512', type: 'image/png', purpose: 'maskable' },
     ],
     shortcuts: [
-      { name: 'Nachrichten', url: `${p.base}/community/messages`, icons: [{ src: `${p.base}/icon/192.png`, sizes: '192x192', type: 'image/png' }] },
-      { name: 'Benachrichtigungen', url: `${p.base}/community/notifications`, icons: [{ src: `${p.base}/icon/192.png`, sizes: '192x192', type: 'image/png' }] },
+      { name: "Messages", url: `${p.base}/community/messages`, icons: [{ src: `${p.base}/icon/192.png`, sizes: '192x192', type: 'image/png' }] },
+      { name: "Notifications", url: `${p.base}/community/notifications`, icons: [{ src: `${p.base}/icon/192.png`, sizes: '192x192', type: 'image/png' }] },
     ],
   };
 }
@@ -58,7 +58,7 @@ export function offlineHtml(p: PwaPortal): string {
 .c{max-width:360px}.i{font-size:54px}h1{font-size:22px;margin:10px 0 6px}p{color:#475569;line-height:1.5;margin:0 0 20px}
 a{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:0 26px;border-radius:12px;background:${color};color:#fff;font-weight:700;text-decoration:none}
 @media (prefers-color-scheme:dark){body{background:#0f1218;color:#e5e7eb}p{color:#9ca3af}}</style></head>
-<body><div class="c"><div class="i" aria-hidden="true">📡</div><h1>Du bist gerade offline</h1><p>${escapeHtml(p.name)} braucht eine Internetverbindung, um Beiträge und Nachrichten zu laden. Sobald du wieder Empfang hast, geht es hier weiter.</p><a href="${escapeHtml(p.base)}/community">Erneut versuchen</a></div></body></html>`;
+<body><div class="c"><div class="i" aria-hidden="true">📡</div><h1>You are offline</h1><p>${escapeHtml(p.name)} needs an internet connection to load posts and messages. You can continue here when you are back online.</p><a href="${escapeHtml(p.base)}/community">Try again</a></div></body></html>`;
 }
 
 export function swJs(p: PwaPortal): string {
@@ -116,7 +116,7 @@ export const PWA_JS = `(function(){
   }
   window.addEventListener('beforeinstallprompt',function(e){e.preventDefault();deferred=e;setTimeout(function(){banner('<strong>Als App installieren</strong><br><span>Schneller öffnen, Benachrichtigungen erhalten.</span>',function(){deferred.prompt();deferred=null;},'Installieren');},4000);});
   window.addEventListener('appinstalled',function(){var b=document.querySelector('.cm-install');if(b)b.remove();});
-  if(ios&&!standalone){setTimeout(function(){banner('<strong>Als App auf dem iPhone</strong><br><span>Tippe auf <b>Teilen</b> und dann auf <b>„Zum Home-Bildschirm“</b>.</span>');},5000);}
+  if(ios&&!standalone){setTimeout(function(){banner('<strong>Als App auf dem iPhone</strong><br><span>Tippe auf <b>Share</b> und dann auf <b>„Zum Home-Bildschirm“</b>.</span>');},5000);}
 
   // --- push ----------------------------------------------------------------------------------------------------------------------
   function b64(s){s=s.replace(/-/g,'+').replace(/_/g,'/');var r=atob(s+'==='.slice((s.length+3)%4)),a=new Uint8Array(r.length);for(var i=0;i<r.length;i++)a[i]=r.charCodeAt(i);return a;}

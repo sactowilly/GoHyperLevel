@@ -115,11 +115,11 @@ describe('community join rules', () => {
 
   it('validates the page: address, video, links, three questions at most', () => {
     const g = { id: 'g1', location_id: loc, slug: 'x', name: 'X' };
-    expect(() => cleanPage(t.app, g, { slug: 'a' })).toThrow(/Adresse/);
-    expect(() => cleanPage(t.app, g, { slug: 'api' })).toThrow(/reserviert/);
+    expect(() => cleanPage(t.app, g, { slug: 'a' })).toThrow(/Address/i);
+    expect(() => cleanPage(t.app, g, { slug: 'api' })).toThrow(/reserved/i);
     expect(() => cleanPage(t.app, g, { slug: 'gute-seite', video_url: 'https://example.com/page' })).toThrow(/Video/);
     expect(() => cleanPage(t.app, g, { slug: 'gute-seite', terms_url: 'http://insecure.example' })).toThrow(/https/);
-    expect(() => cleanPage(t.app, g, { slug: 'gute-seite', questions: [{ label: 'a' }, { label: 'b' }, { label: 'c' }, { label: 'd' }] })).toThrow(/Höchstens 3/);
+    expect(() => cleanPage(t.app, g, { slug: 'gute-seite', questions: [{ label: 'a' }, { label: 'b' }, { label: 'c' }, { label: 'd' }] })).toThrow(/at most 3/i);
     const ok = cleanPage(t.app, g, { slug: 'Gute Seite', video_url: 'https://youtu.be/dQw4w9WgXcQ', questions: [{ label: 'Wer bist du?', required: true }] });
     expect(ok).toMatchObject({ slug: 'gute-seite', enabled: 0, indexable: 1, questions: [{ label: 'Wer bist du?', required: true, id: 'q1' }] });
   });
@@ -129,8 +129,8 @@ describe('community join rules', () => {
     expect(() => cleanCoupon(t.app, g, { code: 'x' })).toThrow(/Code/);
     expect(() => cleanCoupon(t.app, g, { code: 'FRUEH', percent_off: 150 })).toThrow(/100/);
     expect(cleanCoupon(t.app, g, { code: 'frueh 20', percent_off: 20, duration: 'repeating', months: 3 })).toMatchObject({ code: 'FRUEH20', percent_off: 20, duration: 'repeating', months: 3 });
-    expect(couponLabel({ percent_off: 20, amount_off_cents: null, duration: 'repeating', months: 3 } as any)).toBe('−20 % für 3 Monate');
-    expect(couponLabel({ percent_off: null, amount_off_cents: 500, duration: 'once' } as any)).toContain('auf die erste Zahlung');
+    expect(couponLabel({ percent_off: 20, amount_off_cents: null, duration: 'repeating', months: 3 } as any)).toBe('−20% for 3 months');
+    expect(couponLabel({ percent_off: null, amount_off_cents: 500, duration: 'once' } as any)).toContain('on the first payment');
   });
 });
 
@@ -168,7 +168,7 @@ describe('community join', () => {
     // A default free tier is created with the page.
     expect(saved.data.tiers).toHaveLength(1);
     free = saved.data.tiers[0];
-    expect(free).toMatchObject({ name: 'Mitglied', billings: ['free'] });
+    expect(free).toMatchObject({ name: 'Member', billings: ['free'] });
 
     // Another group can't take the address.
     const other = (await t.api.post('/api/community/groups', { name: 'Anderer Club' })).data;
@@ -198,9 +198,9 @@ describe('community join', () => {
     expect(r.html).toContain('Gemeinsam schneller wachsen');
     expect(r.html).toContain('<strong>Live-Calls</strong>');
     expect(r.html).toContain('youtube-nocookie.com/embed/dQw4w9WgXcQ');
-    expect(r.html).toContain('Kostenlos'); // the free tier
-    expect(r.html).toContain('19,00');
-    expect(r.html).toContain('7 Tage kostenlos testen');
+    expect(r.html).toContain('Free'); // the free tier
+    expect(r.html).toContain('€19.00');
+    expect(r.html).toContain('7-day free trial');
     expect(r.html).toContain('index, follow');
     expect(r.headers.get('content-security-policy')).toContain("frame-ancestors 'none'");
     expect(r.html).not.toContain('chef@example.com');
@@ -220,21 +220,21 @@ describe('community join', () => {
     expect(r.status).toBe(200);
     expect(r.html).toContain('Wachstum Club');
     expect(r.html).not.toContain('Versteckter Club');
-    expect((await getPage('/communities?q=nichts-passendes')).html).toContain('Keine Community gefunden');
+    expect((await getPage('/communities?q=nichts-passendes')).html).toContain('No communities found');
     expect((await getPage('/communities?q=wachstum')).html).toContain('Wachstum Club');
   });
 
   it('lets somebody join for free: contact, answers on the contact, tags, login link, access', async () => {
     const r = await join(SLUG, { name: 'Anna Beispiel', email: 'Anna@Example.DE', tier: free.id, q_q1: 'Ein Online-Kurs', q_q2: 'Mehr Kunden', consent: '1', terms: '1' });
     expect(r.status).toBe(200);
-    expect(r.html).toContain('schau in dein Postfach');
+    expect(r.html).toContain('check your inbox');
     await settle();
     const contact = t.app.db.get<any>(`SELECT * FROM contacts WHERE location_id = ? AND email = 'anna@example.de'`, loc)!;
     expect(contact.first_name).toBe('Anna');
     const tags = JSON.parse(contact.tags);
-    expect(tags).toEqual(expect.arrayContaining(['community', `community:${SLUG}`, 'stufe:mitglied']));
+    expect(tags).toEqual(expect.arrayContaining(['community', `community:${SLUG}`, 'stufe:member']));
     expect(JSON.parse(contact.custom)).toMatchObject({ frage_woran_arbeitest_du_gerade: 'Ein Online-Kurs', frage_dein_ziel: 'Mehr Kunden' });
-    expect(mails.find((m) => m.to === 'anna@example.de' && /Login-Link/.test(m.subject))).toBeTruthy();
+    expect(mails.find((m) => m.to === 'anna@example.de' && /sign-in link/i.test(m.subject))).toBeTruthy();
     expect(events.find((e) => e.type === 'community.member_joined' && e.data.contactId === contact.id)).toBeTruthy();
     const m = t.app.db.get<any>('SELECT * FROM community_memberships WHERE contact_id = ?', contact.id)!;
     expect(m).toMatchObject({ status: 'active', billing: 'free', consent: 1 });
@@ -245,15 +245,15 @@ describe('community join', () => {
     expect((await getPage(`/portal/${loc}/community/g/wachstum-club`, memberCookie(stranger.id))).status).toBe(404);
     // Joining again changes nothing (and sends another link, never an instant session).
     const again = await join(SLUG, { name: 'Anna Beispiel', email: 'anna@example.de', tier: free.id, q_q1: 'x', terms: '1' });
-    expect(again.html).toContain('schau in dein Postfach');
+    expect(again.html).toContain('check your inbox');
     expect(t.app.db.get<any>('SELECT COUNT(*) AS n FROM community_memberships WHERE contact_id = ?', contact.id)!.n).toBe(1);
   });
 
   it('refuses incomplete, forged and robotic submissions', async () => {
     // A required question left empty, a missing consent to the privacy notice, a missing token.
     expect((await join(SLUG, { name: 'Ben', email: 'ben@example.de', tier: free.id, terms: '1' })).status).toBe(400);
-    expect((await join(SLUG, { name: 'Ben', email: 'ben@example.de', tier: free.id, q_q1: 'x' })).html).toContain('Datenschutz');
-    expect((await join(SLUG, { name: 'Ben', email: 'kaputt', tier: free.id, q_q1: 'x', terms: '1' })).html).toContain('E-Mail');
+    expect((await join(SLUG, { name: 'Ben', email: 'ben@example.de', tier: free.id, q_q1: 'x' })).html).toContain('Privacy Policy');
+    expect((await join(SLUG, { name: 'Ben', email: 'kaputt', tier: free.id, q_q1: 'x', terms: '1' })).html).toContain('Email address');
     expect((await formPost(`/c/${SLUG}/join`, { name: 'Ben', email: 'ben@example.de', tier: free.id, q_q1: 'x', terms: '1' })).status).toBe(400);
     expect((await formPost(`/c/${SLUG}/join`, { _t: '1.abc', name: 'Ben', email: 'ben@example.de', tier: free.id, q_q1: 'x', terms: '1' })).status).toBe(400);
     // A form from another site.
@@ -278,7 +278,7 @@ describe('community join', () => {
   it('puts requests in a queue when approval is on, and lets the team decide', async () => {
     await t.api.put(`/api/community/groups/${group.id}/join/page`, { approval: true });
     const r = await join(SLUG, { name: 'Cora Wartet', email: 'cora@example.de', tier: free.id, q_q1: 'Podcast', terms: '1' });
-    expect(r.html).toContain('Anfrage eingegangen');
+    expect(r.html).toContain('Request received');
     await settle();
     const cora = t.app.db.get<any>(`SELECT id FROM contacts WHERE email = 'cora@example.de'`)!;
     expect(events.find((e) => e.type === 'community.join_requested' && e.data.contactId === cora.id)?.data.answers).toEqual({ 'Woran arbeitest du gerade?': 'Podcast' });
@@ -287,11 +287,11 @@ describe('community join', () => {
     expect(mails.some((m) => m.to === 'cora@example.de')).toBe(false);
     const queue = (await t.api.get('/api/community/requests')).data;
     expect(queue).toHaveLength(1);
-    expect(queue[0]).toMatchObject({ email: 'cora@example.de', status: 'pending', tier_name: 'Mitglied', group_name: 'Wachstum Club', answers: [{ question: 'Woran arbeitest du gerade?', answer: 'Podcast' }] });
+    expect(queue[0]).toMatchObject({ email: 'cora@example.de', status: 'pending', tier_name: 'Member', group_name: 'Wachstum Club', answers: [{ question: 'Woran arbeitest du gerade?', answer: 'Podcast' }] });
     const done = await t.api.patch(`/api/community/memberships/${queue[0].id}`, { action: 'approve' });
     expect(done.status).toBe(200);
     expect(done.data.status).toBe('active');
-    expect(mails.some((m) => m.to === 'cora@example.de' && /Login-Link/.test(m.subject))).toBe(true);
+    expect(mails.some((m) => m.to === 'cora@example.de' && /sign-in link/i.test(m.subject))).toBe(true);
     expect((await getPage(`/portal/${loc}/community/g/wachstum-club`, memberCookie(cora.id))).status).toBe(200);
     // Decided requests can't be decided again; a rejection mails the person and keeps them out.
     expect((await t.api.patch(`/api/community/memberships/${queue[0].id}`, { action: 'reject' })).status).toBe(400);
@@ -307,9 +307,9 @@ describe('community join', () => {
     await t.api.post(`/api/community/groups/${group.id}/coupons`, { code: 'start20', percent_off: 20, duration: 'repeating', months: 3 });
     const bad = await join(SLUG, { name: 'Eva Zahlt', email: 'eva@example.de', tier: paid.id, billing: 'month', q_q1: 'Shop', terms: '1', coupon: 'GIBTSNICHT' });
     expect(bad.status).toBe(400);
-    expect(bad.html).toContain('Rabattcode');
+    expect(bad.html).toContain('Apply discount code');
     const r = await join(SLUG, { name: 'Eva Zahlt', email: 'eva@example.de', tier: paid.id, billing: 'month', q_q1: 'Shop', terms: '1', coupon: 'start20' });
-    expect(r.status).toBe(303);
+    expect(r.status, r.html).toBe(303);
     expect(r.location).toMatch(new RegExp(`^http://localhost/buy/${monthly.id}\\?cm=`));
     const eva = t.app.db.get<any>(`SELECT id FROM contacts WHERE email = 'eva@example.de'`)!;
     const m0 = t.app.db.get<any>('SELECT * FROM community_memberships WHERE contact_id = ?', eva.id)!;
@@ -322,8 +322,8 @@ describe('community join', () => {
     const buy = await getPage(buyPath);
     expect(buy.status).toBe(200);
     expect(buy.html).toContain('name="_cm"');
-    expect(buy.html).toContain('Beitritt zu <strong>Wachstum Club</strong>');
-    expect(buy.html).toContain('7 Tage kostenlos testen');
+    expect(buy.html).toContain('Joining <strong>Wachstum Club</strong>');
+    expect(buy.html).toContain('7-day free trial');
     const cm = buy.html.match(/name="_cm" value="([^"]+)"/)![1];
 
     // A forged or foreign token is refused at checkout.
@@ -362,10 +362,10 @@ describe('community join', () => {
     // The first invoice of a trial is a free one, labelled so.
     const inv = t.app.db.get<any>(`SELECT * FROM invoices WHERE contact_id = ? ORDER BY created_at DESC LIMIT 1`, eva.id)!;
     expect(inv.total_cents).toBe(0);
-    expect(inv.items).toContain('Testphase');
+    expect(inv.items).toContain('Free trial');
     // Back from Stripe: the welcome page takes the person on (login link by mail).
     const welcome = await getPage(`/c/${SLUG}/willkommen?cm=${encodeURIComponent(cm)}`);
-    expect(welcome.html).toContain('Deine Testphase läuft');
+    expect(welcome.html).toContain('Your trial is active');
 
     // The first real payment after the trial → converted.
     const props = (a: any) => ({ location_id: loc, product_id: monthly.id, price_cents: '1900', ...a });
@@ -384,7 +384,7 @@ describe('community join', () => {
     expect(m.left_reason).toBe('payment_failed');
     expect((await getPage(`/portal/${loc}/community/g/wachstum-club`, memberCookie(eva.id))).status).toBe(404);
     expect(events.find((e) => e.type === 'community.member_left' && e.data.contactId === eva.id)?.data.reason).toBe('payment_failed');
-    expect(mails.some((x) => x.to === 'eva@example.de' && /fehlgeschlagen/.test(x.subject))).toBe(true);
+    expect(mails.some((x) => x.to === 'eva@example.de' && /payment failed/i.test(x.subject))).toBe(true);
     // …and paying again (the renewal comes through) brings her back as a new membership.
     const again = await join(SLUG, { name: 'Eva Zahlt', email: 'eva@example.de', tier: paid.id, billing: 'month', q_q1: 'Shop', terms: '1' });
     expect(again.status).toBe(303);
@@ -466,7 +466,7 @@ describe('community join', () => {
     expect((await raw(new URL(made.url).pathname)).headers.get('location')).toBe(`/c/${SLUG}/join?i=${made.code}`);
     const r = await join(SLUG, { name: 'Ida Eingeladen', email: 'ida@example.de', tier: free.id, q_q1: 'x', terms: '1', invite: made.code }, `?i=${made.code}`);
     expect(r.status).toBe(200);
-    expect(r.html).toContain('schau in dein Postfach');
+    expect(r.html).toContain('check your inbox');
     const list = (await t.api.get(`/api/community/groups/${group.id}/invites`)).data;
     expect(list[0]).toMatchObject({ uses: 1, members: 1, pending: 0, label: 'Newsletter Oktober' });
     const ida = t.app.db.get<any>(`SELECT * FROM community_memberships WHERE invite_id = ?`, made.id)!;

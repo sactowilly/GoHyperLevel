@@ -100,7 +100,7 @@ const clean = (v: unknown, max: number) =>
 
 /** RFC 7591 registration request → stored metadata, or an `invalid_*` error. */
 export function cleanClientMeta(b: any): { ok: true; value: ClientMeta } | { ok: false; error: 'invalid_redirect_uri' | 'invalid_client_metadata'; description: string } {
-  if (!b || typeof b !== 'object') return { ok: false, error: 'invalid_client_metadata', description: 'JSON-Objekt erwartet' };
+  if (!b || typeof b !== 'object') return { ok: false, error: 'invalid_client_metadata', description: "A JSON object is expected" };
   const uris = b.redirect_uris;
   if (!Array.isArray(uris) || !uris.length) return { ok: false, error: 'invalid_redirect_uri', description: 'redirect_uris fehlt' };
   if (uris.length > 10) return { ok: false, error: 'invalid_redirect_uri', description: 'Höchstens 10 redirect_uris' };

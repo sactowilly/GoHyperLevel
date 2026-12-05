@@ -34,7 +34,7 @@ const REQUIRED = ['PGHL_BACKUP_S3_ENDPOINT', 'PGHL_BACKUP_S3_BUCKET', 'PGHL_BACK
 export function offsiteConfig(env: NodeJS.ProcessEnv = process.env): { config?: OffsiteConfig; missing: string[]; error?: string } {
   const missing = REQUIRED.filter((k) => !String(env[k] ?? '').trim());
   if (missing.length === REQUIRED.length) return { missing };
-  if (missing.length) return { missing, error: `Off-site-Backup unvollständig eingerichtet – es fehlt: ${missing.join(', ')}` };
+  if (missing.length) return { missing, error: `Off-site backup not fully set up; missing: ${missing.join(', ')}` };
   let keys: BackupKey[];
   try {
     keys = backupKeys(env);
@@ -42,7 +42,7 @@ export function offsiteConfig(env: NodeJS.ProcessEnv = process.env): { config?: 
     return { missing: [], error: (e as Error).message };
   }
   const endpoint = String(env.PGHL_BACKUP_S3_ENDPOINT).trim();
-  if (!/^https?:\/\/[^/\s]+/i.test(endpoint)) return { missing: [], error: 'PGHL_BACKUP_S3_ENDPOINT: bitte als Adresse mit https:// angeben' };
+  if (!/^https?:\/\/[^/\s]+/i.test(endpoint)) return { missing: [], error: "PGHL_BACKUP_S3_ENDPOINT: please give it as an address starting with https://" };
   const prefix = String(env.PGHL_BACKUP_S3_PREFIX ?? '').trim().replace(/^\/+/, '');
   const interval = Number(env.PGHL_BACKUP_INTERVAL_MIN ?? 60);
   return {
@@ -211,7 +211,7 @@ export interface RestoreResult {
 export async function restoreSnapshot(cfg: OffsiteConfig, o: { stamp?: string; dir: string; files?: boolean; sampleFiles?: number; s3?: S3Client }): Promise<RestoreResult> {
   const s3 = o.s3 ?? new S3Client(cfg.s3);
   const stamp = o.stamp && o.stamp !== 'latest' ? o.stamp : (await listSnapshots(s3, cfg))[0]?.stamp;
-  if (!stamp) throw new Error('Im Bucket liegt noch keine Sicherung');
+  if (!stamp) throw new Error("There is no backup in the bucket yet");
   mkdirSync(o.dir, { recursive: true });
   const problems: string[] = [];
   let manifest: Manifest | undefined;

@@ -26,7 +26,7 @@ export const reportsModule: Module = {
     const range = (q: URLSearchParams, loc: string) => {
       const year = q.get('year');
       if (year) {
-        if (!/^\d{4}$/.test(year)) throw bad('Jahr ungültig');
+        if (!/^\d{4}$/.test(year)) throw bad("Invalid year");
         return { from: `${year}-01-01`, to: `${year}-12-31` };
       }
       return cleanRange(q.get('from'), q.get('to'), localYear(loc));
@@ -38,7 +38,7 @@ export const reportsModule: Module = {
       const out = susa(app, ctx.locationId, r.from, r.to);
       if (ctx.query.get('format') === 'csv') {
         exported(ctx, 'reports/susa', `${r.from} bis ${r.to}`);
-        return file(`SuSa_${r.from}_${r.to}.csv`, 'text/csv; charset=utf-8', csv([['Konto', 'Bezeichnung', 'Anfangssaldo', 'Soll', 'Haben', 'Endsaldo'], ...out.rows.map((x) => [x.account, x.name, money(x.opening_cents), money(x.debit_cents), money(x.credit_cents), money(x.closing_cents)])]));
+        return file(`SuSa_${r.from}_${r.to}.csv`, 'text/csv; charset=utf-8', csv([['Konto', "Description", 'Anfangssaldo', 'Soll', 'Haben', 'Endsaldo'], ...out.rows.map((x) => [x.account, x.name, money(x.opening_cents), money(x.debit_cents), money(x.credit_cents), money(x.closing_cents)])]));
       }
       return out;
     });
@@ -76,7 +76,7 @@ export const reportsModule: Module = {
       return file(
         `Buchungsjournal_${r.from}_${r.to}.csv`,
         'text/csv; charset=utf-8',
-        csv([['Nr', 'Buchungsdatum', 'Belegdatum', 'Belegnummer', 'Text', 'Partner', 'Quelle', 'Konto', 'Kontoname', 'Soll', 'Haben', 'Steuerschlüssel'], ...rows.map((x) => [x.number, x.date, x.doc_date, x.doc_ref, x.text, x.party_name, x.source, x.account, chart.get(x.account)?.name ?? '', x.side === 'S' ? money(x.cents) : '', x.side === 'H' ? money(x.cents) : '', x.tax_code])]),
+        csv([['Nr', 'Buchungsdatum', 'Belegdatum', "Document number", 'Text', 'Partner', "Source", 'Konto', 'Kontoname', 'Soll', 'Haben', 'Steuerschlüssel'], ...rows.map((x) => [x.number, x.date, x.doc_date, x.doc_ref, x.text, x.party_name, x.source, x.account, chart.get(x.account)?.name ?? '', x.side === 'S' ? money(x.cents) : '', x.side === 'H' ? money(x.cents) : '', x.tax_code])]),
       );
     });
 
@@ -111,9 +111,9 @@ export const reportsModule: Module = {
     router.get('/api/accounting/datev/export', 'location', (ctx) => {
       const settings = requireEnabled(app, ctx.locationId);
       const r = cleanRange(ctx.query.get('from'), ctx.query.get('to'), localYear(ctx.locationId));
-      if (!settings.datev.berater || !settings.datev.mandant) throw bad('Bitte zuerst Beraternummer und Mandantennummer eintragen (Buchhaltung → Einstellungen → DATEV)');
+      if (!settings.datev.berater || !settings.datev.mandant) throw bad("Please enter the adviser number and client number first (Accounting → Settings → DATEV)");
       const entries = entriesIn(ctx.locationId, r.from, r.to);
-      if (!entries.length) throw bad('Im Zeitraum gibt es keine Buchungen');
+      if (!entries.length) throw bad("There are no bookings in this period");
       const built = buildExtf({
         entries,
         chart: chartMap(app, ctx.locationId),
@@ -130,7 +130,7 @@ export const reportsModule: Module = {
       });
       // Sanity check before the file leaves: every data row has exactly the 125 fields.
       const rows = parseExtf(built.text);
-      if (rows.slice(2).some((x) => x.length !== EXTF_FIELDS)) throw new Error('Interner Fehler: Zeilenlänge im DATEV-Export');
+      if (rows.slice(2).some((x) => x.length !== EXTF_FIELDS)) throw new Error("Internal error: line length in the DATEV export");
       const a = actor(ctx);
       trail(app, ctx.locationId, a, 'datev.export', null, `${r.from} bis ${r.to}: ${entries.length} Buchungen, ${built.rows} Zeilen`);
       return file(`EXTF_Buchungsstapel_${r.from}_${r.to}.csv`, 'text/csv; charset=windows-1252', encodeCp1252(built.text));

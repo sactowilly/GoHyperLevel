@@ -61,7 +61,7 @@ async function describe(h: VendorHttp, parts: PartKey[]) {
   if (parts.includes('contacts')) {
     await count('contacts', 'subscribers', 'Abonnenten', () => countAll('/subscribers', 'subscribers', { status: 'all' }));
     await count('contacts', 'tags', 'Tags', () => countAll('/tags', 'tags'));
-    fields.push({ ref: 'email_address', label: 'E-Mail', type: 'email', std: 'email', group: 'standard' }, { ref: 'first_name', label: 'Vorname', type: 'text', std: 'first_name', group: 'standard' });
+    fields.push({ ref: 'email_address', label: 'E-Mail', type: 'email', std: 'email', group: 'standard' }, { ref: 'first_name', label: "First name", type: 'text', std: 'first_name', group: 'standard' });
     try {
       for (const d of await everything(h, '/custom_fields', 'custom_fields', stub)) {
         const std = /^last[_ ]?name$/i.test(String(d.key ?? d.label)) ? 'last_name' : /^(phone|telefon)/i.test(String(d.key ?? d.label)) ? 'phone' : /^(company|firma)$/i.test(String(d.key ?? d.label)) ? 'company' : undefined;
@@ -72,7 +72,7 @@ async function describe(h: VendorHttp, parts: PartKey[]) {
       warnings.push(`Eigene Felder nicht lesbar: ${e.message}`);
     }
   }
-  if (parts.includes('forms')) await count('forms', 'forms', 'Formulare', () => countAll('/forms', 'forms'));
+  if (parts.includes('forms')) await count('forms', 'forms', "Forms", () => countAll('/forms', 'forms'));
   if (parts.includes('automations')) await count('automations', 'sequences', 'Sequenzen', () => countAll('/sequences', 'sequences'));
   if (parts.includes('templates')) await count('templates', 'broadcasts', 'Broadcasts', () => countAll('/broadcasts', 'broadcasts'));
   return { counts, fields, warnings };
@@ -130,7 +130,7 @@ const steps = (): StepDef[] => [
     part: 'forms',
     async *run(ctx): AsyncGenerator<Batch> {
       const forms = await everything(ctx.http, '/forms', 'forms', ctx);
-      const records: RForm[] = forms.map((f) => ({ kind: 'form', ext: `f:${f.id}`, name: String(f.name ?? `Formular ${f.id}`), note: `Kit-${f.type === 'hosted' ? 'Landing Page' : 'Formular'}${f.archived ? ' (archiviert)' : ''}: Aufbau und Design liefert die API nicht – nur Name und Standardfelder (Vorname, E-Mail)` }));
+      const records: RForm[] = forms.map((f) => ({ kind: 'form', ext: `f:${f.id}`, name: String(f.name ?? `Formular ${f.id}`), note: `Kit-${f.type === 'hosted' ? 'Landing Page' : "Form"}${f.archived ? ' (archiviert)' : ''}: Aufbau und Design liefert die API nicht – nur Name und Standardfelder (Vorname, E-Mail)` }));
       if (forms.length) ctx.warn('Kit-Formulare: übernommen wurden Name und Standardfelder; Design, eingebettete Skripte und Landing-Pages musst du neu bauen.');
       yield { records, cursor: undefined };
     },

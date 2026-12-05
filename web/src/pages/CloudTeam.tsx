@@ -40,7 +40,7 @@ function InviteModal({ me, locations, onClose, onDone }: { me: CloudMe; location
       footer={
         <>
           <button className="btn secondary" onClick={onClose}>
-            Abbrechen
+            Cancel
           </button>
           <button className="btn" disabled={!email.includes('@')} onClick={save}>
             Einladung senden
@@ -56,7 +56,7 @@ function InviteModal({ me, locations, onClose, onDone }: { me: CloudMe; location
       </Field>
       <Check checked={hr} onChange={setHr} label="Darf den Bereich Personal sehen (Gehälter, Abwesenheiten)" />
       {agency && (
-        <Field label="Zugriff auf" hint="Leer = alle Sub-Accounts. Ein Login nur für einen Kunden bekommt die üblichen Kunden-Bereiche.">
+        <Field label="Access to" hint="Leer = alle Sub-Accounts. Ein Login nur für einen Kunden bekommt die üblichen Kunden-Bereiche.">
           <div className="cloud-locs">
             {locations.map((l) => (
               <Check key={l.id} checked={only.includes(l.id)} onChange={(v) => setOnly(v ? [...only, l.id] : only.filter((x) => x !== l.id))} label={l.name + (l.primary ? ' (Haupt-Konto)' : '')} />
@@ -95,7 +95,7 @@ export function CloudTeam({ me, owner, reload }: { me: CloudMe; owner: boolean; 
           <tr>
             <th>Name</th>
             <th>E-Mail</th>
-            <th>Rolle</th>
+            <th>Role</th>
             <th />
           </tr>
         </thead>
@@ -125,13 +125,13 @@ export function CloudTeam({ me, owner, reload }: { me: CloudMe; owner: boolean; 
                     className="btn small ghost"
                     onClick={async () => {
                       if (!window.confirm(`${m.name || m.email} entfernen? Der Login wird gelöscht.`)) return;
-                      if (await act(() => api.del(`/api/cloud/team/${m.id}`), 'Entfernt')) {
+                      if (await act(() => api.del(`/api/cloud/team/${m.id}`), "Removed")) {
                         void team.reload();
                         reload();
                       }
                     }}
                   >
-                    Entfernen
+                    Remove
                   </button>
                 )}
               </td>
@@ -164,7 +164,7 @@ const BRAND_FIELDS: [string, string, string][] = [
   ['color', 'Akzentfarbe (#rrggbb)', '#2563eb'],
   ['login_title', 'Überschrift auf der Anmeldeseite', ''],
   ['login_text', 'Text auf der Anmeldeseite', ''],
-  ['support_email', 'Support-E-Mail', ''],
+  ['support_email', "Support email", ''],
 ];
 
 function NewClient({ onClose, onDone }: { onClose: () => void; onDone: () => void }) {
@@ -176,7 +176,7 @@ function NewClient({ onClose, onDone }: { onClose: () => void; onDone: () => voi
       footer={
         <>
           <button className="btn secondary" onClick={onClose}>
-            Abbrechen
+            Cancel
           </button>
           <button
             className="btn"
@@ -188,7 +188,7 @@ function NewClient({ onClose, onDone }: { onClose: () => void; onDone: () => voi
               }
             }}
           >
-            Anlegen
+            Create
           </button>
         </>
       }
@@ -209,19 +209,19 @@ function DeleteClient({ c, onClose, onDone }: { c: Client; onClose: () => void; 
       footer={
         <>
           <button className="btn secondary" onClick={onClose}>
-            Abbrechen
+            Cancel
           </button>
           <button
             className="btn danger"
             disabled={confirm !== c.name}
             onClick={async () => {
-              if (await act(() => api.post(`/api/cloud/clients/${c.id}/delete`, { confirm }), 'Gelöscht')) {
+              if (await act(() => api.post(`/api/cloud/clients/${c.id}/delete`, { confirm }), "Deleted")) {
                 onDone();
                 onClose();
               }
             }}
           >
-            Endgültig löschen
+            Delete permanently
           </button>
         </>
       }
@@ -243,7 +243,7 @@ function Branding({ reload }: { reload: () => void }) {
   const cur = v ?? b.data;
   return (
     <div className="card" data-tour="cloud-branding">
-      <h3 style={{ marginTop: 0 }}>White-Label</h3>
+      <h3 style={{ marginTop: 0 }}>White label</h3>
       <p className="muted small" style={{ marginTop: 0 }}>Gilt für dein Konto und alle Kunden-Accounts: Name, Logo und Farbe erscheinen statt der Marke des Anbieters.</p>
       <div className="grid2">
         {BRAND_FIELDS.map(([k, label, ph]) => (
@@ -256,14 +256,14 @@ function Branding({ reload }: { reload: () => void }) {
         className="btn"
         disabled={!v}
         onClick={async () => {
-          if (await act(() => api.put('/api/cloud/branding', v), 'Gespeichert')) {
+          if (await act(() => api.put('/api/cloud/branding', v), "Saved")) {
             setV(null);
             void b.reload();
             reload();
           }
         }}
       >
-        Speichern
+        Save
       </button>
     </div>
   );
@@ -278,18 +278,18 @@ function DomainModal({ c, onClose, onDone }: { c: Client; onClose: () => void; o
       footer={
         <>
           <button className="btn secondary" onClick={onClose}>
-            Abbrechen
+            Cancel
           </button>
           <button
             className="btn"
             onClick={async () => {
-              if (await act(() => api.put('/api/cloud/domain', { location_id: c.id, domain }), 'Gespeichert')) {
+              if (await act(() => api.put('/api/cloud/domain', { location_id: c.id, domain }), "Saved")) {
                 onDone();
                 onClose();
               }
             }}
           >
-            Speichern
+            Save
           </button>
         </>
       }
@@ -336,7 +336,7 @@ export function CloudClients({ me, owner, reload }: { me: CloudMe; owner: boolea
           <thead>
             <tr>
               <th>Account</th>
-              <th>Kontakte</th>
+              <th>Contacts</th>
               <th>Nutzer</th>
               <th>E-Mails</th>
               <th>Domain</th>
@@ -358,7 +358,7 @@ export function CloudClients({ me, owner, reload }: { me: CloudMe; owner: boolea
                 <td className="nowrap" style={{ textAlign: 'right' }}>
                   {c.id !== session.locationId && (
                     <button className="btn small secondary" onClick={() => session.switchLocation(c.id)}>
-                      Öffnen
+                      Open
                     </button>
                   )}{' '}
                   {owner && me.tenant.entitlements.custom_domain && (
@@ -368,7 +368,7 @@ export function CloudClients({ me, owner, reload }: { me: CloudMe; owner: boolea
                   )}{' '}
                   {owner && !c.primary && (
                     <button className="btn small ghost" onClick={() => setDel(c)}>
-                      Löschen
+                      Delete
                     </button>
                   )}
                 </td>

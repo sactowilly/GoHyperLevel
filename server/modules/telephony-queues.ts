@@ -106,7 +106,7 @@ export const telephonyQueuesModule: Module = {
 
     app.services.audioUsage ??= [];
     app.services.audioUsage.push((locationId: string, audioId: string): string | undefined => {
-      for (const r of db.all<{ name: string; data: string }>('SELECT name, data FROM call_groups WHERE location_id = ?', locationId)) if (r.data.includes(`"${audioId}"`)) return `Ruf-Gruppe „${r.name}“`;
+      for (const r of db.all<{ name: string; data: string }>('SELECT name, data FROM call_groups WHERE location_id = ?', locationId)) if (r.data.includes(`"${audioId}"`)) return `Ring group “${r.name}”`;
       return undefined;
     });
 
@@ -150,7 +150,7 @@ export const telephonyQueuesModule: Module = {
       switch (o.kind) {
         case 'voicemail': {
           finish(q, 'voicemail');
-          return kit().voicemail(loc, cfg, callRow(call.id), { greeting: o.say || 'Leider ist gerade niemand erreichbar. Bitte hinterlassen Sie nach dem Signalton eine Nachricht – wir rufen zurück.', box: o.box || g.name, record: true });
+          return kit().voicemail(loc, cfg, callRow(call.id), { greeting: o.say || 'No one is available right now. Please leave a message after the tone, and we will call you back.', box: o.box || g.name, record: true });
         }
         case 'number': {
           finish(q, 'overflow');
@@ -168,7 +168,7 @@ export const telephonyQueuesModule: Module = {
         }
         case 'hangup':
           finish(q, 'overflow');
-          return hangup(o.say || 'Leider ist gerade niemand erreichbar. Bitte rufen Sie später noch einmal an.');
+          return hangup(o.say || 'No one is available right now. Please call back later.');
         default:
           finish(q, 'overflow');
           return unanswered();
@@ -328,29 +328,29 @@ export const telephonyQueuesModule: Module = {
     });
     router.get('/api/telephony/groups/:id', 'location', (ctx) => {
       const g = groupRow(ctx.locationId, ctx.params.id);
-      if (!g) throw notFound('Ruf-Gruppe nicht gefunden');
+      if (!g) throw notFound("Ring group not found");
       return out(g);
     });
     router.put('/api/telephony/groups/:id', 'location', (ctx) => {
       const g = groupRow(ctx.locationId, ctx.params.id);
-      if (!g) throw notFound('Ruf-Gruppe nicht gefunden');
+      if (!g) throw notFound("Ring group not found");
       const data = cleanGroup(ctx.body ?? {}, g.data, refs(ctx.locationId, g.id), g.id);
       db.update('call_groups', g.id, { name: data.name, kind: data.kind, data, updated_at: now() }, ctx.locationId);
       return out(groupRow(ctx.locationId, g.id)!);
     });
     router.delete('/api/telephony/groups/:id', 'location', (ctx) => {
       const g = groupRow(ctx.locationId, ctx.params.id);
-      if (!g) throw notFound('Ruf-Gruppe nicht gefunden');
+      if (!g) throw notFound("Ring group not found");
       const num = db.get<{ number: string }>(`SELECT number FROM phone_numbers WHERE location_id = ? AND route_kind = 'group' AND route_id = ? AND status = 'active'`, ctx.locationId, g.id);
-      if (num) throw bad(`Die Gruppe ist noch der Nummer ${num.number} zugeordnet`);
-      for (const f of db.all<{ name: string; flow: string }>('SELECT name, flow FROM ivr_flows WHERE location_id = ?', ctx.locationId)) if (f.flow.includes(`"group_id":"${g.id}"`)) throw bad(`Die Gruppe wird noch im Telefonmenü „${f.name}“ benutzt`);
-      for (const o of db.all<{ name: string; data: string }>('SELECT name, data FROM call_groups WHERE location_id = ? AND id <> ?', ctx.locationId, g.id)) if (o.data.includes(`"group_id":"${g.id}"`)) throw bad(`Die Gruppe ist der Überlauf von „${o.name}“`);
+      if (num) throw bad(`The group is still assigned to the number ${num.number}`);
+      for (const f of db.all<{ name: string; flow: string }>('SELECT name, flow FROM ivr_flows WHERE location_id = ?', ctx.locationId)) if (f.flow.includes(`"group_id":"${g.id}"`)) throw bad(`The group is still used in the phone menu “${f.name}”`);
+      for (const o of db.all<{ name: string; data: string }>('SELECT name, data FROM call_groups WHERE location_id = ? AND id <> ?', ctx.locationId, g.id)) if (o.data.includes(`"group_id":"${g.id}"`)) throw bad(`The group is the overflow of “${o.name}”`);
       db.run('DELETE FROM call_groups WHERE id = ?', g.id);
       return { ok: true };
     });
     router.get('/api/telephony/groups/:id/stats', 'location', (ctx) => {
       const g = groupRow(ctx.locationId, ctx.params.id);
-      if (!g) throw notFound('Ruf-Gruppe nicht gefunden');
+      if (!g) throw notFound("Ring group not found");
       const days = Math.min(Math.max(1, Math.round(Number(ctx.query.get('days') ?? 30))), 365);
       const rows = db.all<{ outcome: string; wait_seconds: number; answered_by: string }>(`SELECT outcome, wait_seconds, answered_by FROM queue_calls WHERE group_id = ? AND location_id = ? AND status = 'done' AND enqueued_at >= ?`, g.id, ctx.locationId, new Date(Date.now() - days * 864e5).toISOString());
       const stats = queueStats(rows);

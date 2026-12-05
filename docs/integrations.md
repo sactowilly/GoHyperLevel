@@ -1,5 +1,3 @@
-**English** · [Deutsch](integrations.de.md)
-
 # Integrations: Zapier, Make, n8n, REST hooks, inbound webhooks, HubSpot migration, Lexware Office/sevDesk
 
 Everything HubSpot users know from “Apps & integrations” – self-hosted, without a marketplace. Overview with live status:
@@ -50,6 +48,8 @@ A custom app as JSON in `integrations/make/` (base, connection, dedicated webhoo
 ## n8n
 
 Importable templates in `integrations/n8n/` (only webhook, HTTP request and manual trigger nodes): create a subscription, receive events, form → deal, deal won → invoice draft, lead from outside, missed call → callback. Access in n8n: header auth “HyperLevel API” with `Authorization: Bearer pghl_…`. [integrations/n8n/README.md](../integrations/n8n/README.md).
+
+<a id="eingehende-webhooks"></a>
 
 ## Inbound webhooks
 

@@ -50,12 +50,12 @@ export const werkstattCoreModule: Module = {
     const { db, router } = app;
     /** Admin routes that act in a sub-account (AI budget, GitHub token) take x-location-id like every other route. */
     const adminOnly = (ctx: Ctx) => {
-      if (ctx.user?.role !== 'admin') throw new HttpError(403, 'Nur für Admins');
+      if (ctx.user?.role !== 'admin') throw new HttpError(403, "Admins only");
     };
     const issues = () => app.services.githubIssues as { create: Function; status: Function; hasToken: (l: string) => boolean; defaultRepo: (l: string) => string } | undefined;
     const get = (id: string): Row => {
       const r = db.get('SELECT * FROM plugin_core WHERE id = ?', id);
-      if (!r) throw notFound('Vorschlag nicht gefunden');
+      if (!r) throw notFound("Suggestion not found");
       return r;
     };
     const set = (id: string, patch: Row) => {
@@ -110,7 +110,7 @@ export const werkstattCoreModule: Module = {
       const ready = githubStatus(current, r.repo);
       if (!gh || !p || !ready.ready) {
         set(r.id, { error: '' });
-        return { ok: false, error: ready.hint || 'GitHub ist nicht eingerichtet.' };
+        return { ok: false, error: ready.hint || "GitHub is not set up." };
       }
       const locId = r.github_location_id || githubLocation(current);
       const { body, prompt } = issueBody(p, r.spec, r.flag);
@@ -139,20 +139,20 @@ export const werkstattCoreModule: Module = {
     router.post('/api/werkstatt/plugins/:id/core-proposal', 'location', async (ctx) => {
       adminOnly(ctx);
       const p = getPlugin(app, ctx.params.id);
-      if (!p) throw notFound('Plugin nicht gefunden');
-      if (p.status === 'in_core') throw bad('Das Plugin ist schon im Kern enthalten.');
+      if (!p) throw notFound("Plugin not found");
+      if (p.status === 'in_core') throw bad("The plugin is already part of the core.");
       const v = getVersion(app, p.market_version_id ?? p.active_version_id);
-      if (!v) throw bad('Das Plugin hat keine Version.');
-      if (db.get(`SELECT 1 FROM plugin_core WHERE plugin_id = ? AND status IN ('spec', 'issue_open', 'in_progress', 'merged')`, p.id)) throw bad('Für dieses Plugin läuft schon ein Vorschlag.');
+      if (!v) throw bad("The plugin has no version.");
+      if (db.get(`SELECT 1 FROM plugin_core WHERE plugin_id = ? AND status IN ('spec', 'issue_open', 'in_progress', 'merged')`, p.id)) throw bad("A proposal for this plugin is already running.");
       const policy = loadPolicy(app);
       const agent = ctx.body?.agent === 'claude' || ctx.body?.agent === 'codex' ? ctx.body.agent : policy.core.agent;
       const repo = String(ctx.body?.repo ?? policy.core.repo ?? '').trim().replace(/^https:\/\/github\.com\//i, '').replace(/\.git$/, '');
       const targetVersion = String(ctx.body?.target_version ?? '').trim();
-      if (targetVersion && !VERSION_RE.test(targetVersion)) throw bad('Zielversion bitte als 0.0.25 angeben.');
+      if (targetVersion && !VERSION_RE.test(targetVersion)) throw bad("Please give the target version as 0.0.25.");
       const coreAction = ctx.body?.core_action === 'retire' ? 'retire' : 'migrate';
       const run = app.services.aiRun as ((i: Record<string, unknown>) => Promise<{ text: string; usage?: any; costMicros?: number }>) | undefined;
-      const problem = (app.services.aiReady?.(ctx.locationId) as string | null | undefined) ?? (run ? null : 'Die KI ist nicht eingerichtet.');
-      if (problem) throw new HttpError(409, `Die Spezifikation braucht die KI: ${problem}`);
+      const problem = (app.services.aiReady?.(ctx.locationId) as string | null | undefined) ?? (run ? null : "AI is not set up.");
+      if (problem) throw new HttpError(409, `The specification needs the AI: ${problem}`);
       const over = budgetProblem(app, policy, ctx.locationId, 0);
       if (over) throw new HttpError(409, over);
       const refused = gateProblem(app, ctx.locationId, 'werkstatt_spec', ctx.user ?? undefined);
@@ -163,7 +163,7 @@ export const werkstattCoreModule: Module = {
       const r = await run!({ locationId: ctx.locationId, purpose: 'werkstatt_spec', system: [{ text: SPEC_SYSTEM, cache: true }], user: specUser({ wish: wish ? `${wish.title}\n${wish.body}` : `(kein Wunsch verknüpft) ${p.description}`, manifest: v.manifest, ui_html: v.ui_html, server_js: v.server_js, steps: v.steps, usage }), schema: SPEC_SCHEMA, maxTokens: 6000, timeoutMs: 240_000, userId: ctx.user!.id });
       callCost(app, ctx.locationId, r);
       const parsed = parseSpec(r.text);
-      if (!parsed.ok) throw new HttpError(502, `Die KI hat keine brauchbare Spezifikation geliefert (${parsed.error}).`);
+      if (!parsed.ok) throw new HttpError(502, `The AI did not return a usable specification (${parsed.error}).`);
       const flag = `core.${p.slug}`.slice(0, 59);
       (app.services.flags as { define?: Function } | undefined)?.define?.(flag, { description: `Kernfeature aus dem Plugin „${p.name}“` });
       const row = { id: newId(), plugin_id: p.id, status: 'spec', repo, agent, github_location_id: '', issue_number: null, issue_url: '', title: parsed.value.title, spec: parsed.value.spec, flag, prs: '[]', target_version: targetVersion, shipped_version: '', core_action: coreAction, error: '', last_checked_at: null, created_by: (ctx.user as User).id, created_at: now(), updated_at: now() };
@@ -174,7 +174,7 @@ export const werkstattCoreModule: Module = {
     router.post('/api/werkstatt/core/:id/issue', 'location', async (ctx) => {
       adminOnly(ctx);
       const r = get(ctx.params.id);
-      if (r.issue_number) throw bad('Das Issue gibt es schon.');
+      if (r.issue_number) throw bad("The issue already exists.");
       const res = await createIssue(r, ctx.locationId);
       return { ...out(get(r.id)), issue_error: res.ok ? '' : res.error };
     });
@@ -183,7 +183,7 @@ export const werkstattCoreModule: Module = {
       const patch: Row = {};
       if (ctx.body?.target_version !== undefined) {
         const t = String(ctx.body.target_version).trim();
-        if (t && !VERSION_RE.test(t)) throw bad('Zielversion bitte als 0.0.25 angeben.');
+        if (t && !VERSION_RE.test(t)) throw bad("Please give the target version as 0.0.25.");
         patch.target_version = t;
       }
       if (ctx.body?.core_action !== undefined) patch.core_action = ctx.body.core_action === 'retire' ? 'retire' : 'migrate';
@@ -229,7 +229,7 @@ export const werkstattCoreModule: Module = {
     router.post('/api/werkstatt/core/:id/ship', 'admin', (ctx) => {
       const r = get(ctx.params.id);
       const version = String(ctx.body?.version ?? '').trim();
-      if (!VERSION_RE.test(version)) throw bad('Version bitte als 0.0.25 angeben.');
+      if (!VERSION_RE.test(version)) throw bad("Please give the version as 0.0.25.");
       ship(r, version, ctx.body?.action === 'retire' ? 'retire' : 'migrate');
       return out(get(r.id));
     });

@@ -107,7 +107,7 @@ describe('API keys bound to a team user', () => {
     };
     expect(await mcp('ghl_search_contacts', { location_id: t.api.location, query: 'Anna' })).toContain('Anna');
     const write = await mcp('ghl_upsert_contact', { location_id: t.api.location, first_name: 'Darf', email: 'darf@nicht.test' });
-    expect(write).toContain('nur lesen');
+    expect(write).toContain("read-only");
     expect((await t.api.get('/api/contacts?q=darf')).data.contacts).toEqual([]);
   });
 });

@@ -105,7 +105,7 @@ export class VendorHttp {
       try {
         r = await f(url, { method, headers: { accept: 'application/json', ...this.o.headers(), ...type }, body });
       } catch (e) {
-        if (attempt >= max) throw new UmzugError(0, `${this.o.vendor} nicht erreichbar: ${(e as Error).message}`, where);
+        if (attempt >= max) throw new UmzugError(0, `${this.o.vendor} not reachable: ${(e as Error).message}`, where);
         const wait = Math.min(1000 * 2 ** attempt, 30_000);
         this.waits.push(wait);
         await sleep(wait);

@@ -138,7 +138,7 @@ describe('the arithmetic (store-model)', () => {
 
 describe('admin: settings, products, collections', () => {
   it('sets up the store', async () => {
-    expect((await t.api.put('/api/store/settings', { slug: 'x' })).data.error).toMatch(/Kurzname/);
+    expect((await t.api.put('/api/store/settings', { slug: 'x' })).data.error).toMatch(/Short name/i);
     const r = await t.api.put('/api/store/settings', {
       enabled: true,
       slug: 'laden',

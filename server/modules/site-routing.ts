@@ -51,11 +51,11 @@ export const siteRoutingModule: Module = {
 
     const funnelOr404 = (ctx: Ctx, fid = ctx.params.id) => {
       const f = parseJson(db.get('SELECT * FROM funnels WHERE id = ? AND location_id = ?', fid, ctx.locationId), ['settings']);
-      if (!f) throw notFound('Website nicht gefunden');
+      if (!f) throw notFound("Website not found");
       return f;
     };
     const writable = (ctx: Ctx) => {
-      if (ctx.scope === 'read') throw new HttpError(403, 'Dieser Schlüssel darf nur lesen');
+      if (ctx.scope === 'read') throw new HttpError(403, "This key is read-only");
     };
 
     // --- redirect rules ---------------------------------------------------------------------------------------------------
@@ -156,8 +156,8 @@ export const siteRoutingModule: Module = {
       const f = funnelOr404(ctx);
       const b = ctx.body ?? {};
       const fields = ruleFields(b);
-      if (db.get<{ n: number }>('SELECT COUNT(*) AS n FROM site_redirects WHERE funnel_id = ?', f.id)!.n >= MAX_RULES) throw bad(`Höchstens ${MAX_RULES} Umleitungen je Website`);
-      if (db.get('SELECT id FROM site_redirects WHERE funnel_id = ? AND source = ?', f.id, fields.source)) throw bad('Für diese Quelle gibt es schon eine Umleitung');
+      if (db.get<{ n: number }>('SELECT COUNT(*) AS n FROM site_redirects WHERE funnel_id = ?', f.id)!.n >= MAX_RULES) throw bad(`At most ${MAX_RULES} redirects per website`);
+      if (db.get('SELECT id FROM site_redirects WHERE funnel_id = ? AND source = ?', f.id, fields.source)) throw bad("There is already a redirect for this source");
       const row = { id: id(), location_id: ctx.locationId, funnel_id: f.id, keep_query: 1, note: '', position: db.get<{ n: number }>('SELECT COALESCE(MAX(position), -1) + 1 AS n FROM site_redirects WHERE funnel_id = ?', f.id)!.n, hits: 0, created_at: now(), updated_at: now(), ...fields } as any;
       assertNoLoop(f.id, row);
       db.insert('site_redirects', row);
@@ -167,9 +167,9 @@ export const siteRoutingModule: Module = {
     router.patch('/api/site-redirects/:id', 'location', (ctx) => {
       writable(ctx);
       const cur = db.get('SELECT * FROM site_redirects WHERE id = ? AND location_id = ?', ctx.params.id, ctx.locationId);
-      if (!cur) throw notFound('Umleitung nicht gefunden');
+      if (!cur) throw notFound("Redirect not found");
       const fields = ruleFields(ctx.body ?? {}, cur);
-      if (fields.source && fields.source !== cur.source && db.get('SELECT id FROM site_redirects WHERE funnel_id = ? AND source = ? AND id != ?', cur.funnel_id, fields.source, cur.id)) throw bad('Für diese Quelle gibt es schon eine Umleitung');
+      if (fields.source && fields.source !== cur.source && db.get('SELECT id FROM site_redirects WHERE funnel_id = ? AND source = ? AND id != ?', cur.funnel_id, fields.source, cur.id)) throw bad("There is already a redirect for this source");
       assertNoLoop(cur.funnel_id, { ...cur, ...fields } as any);
       db.update('site_redirects', cur.id, { ...fields, updated_at: now() });
       changed(cur.funnel_id);
@@ -178,14 +178,14 @@ export const siteRoutingModule: Module = {
     router.delete('/api/site-redirects/:id', 'location', (ctx) => {
       writable(ctx);
       const cur = db.get('SELECT funnel_id FROM site_redirects WHERE id = ? AND location_id = ?', ctx.params.id, ctx.locationId);
-      if (!cur) throw notFound('Umleitung nicht gefunden');
+      if (!cur) throw notFound("Redirect not found");
       db.run('DELETE FROM site_redirects WHERE id = ?', ctx.params.id);
       changed(cur.funnel_id);
       return { ok: true };
     });
     router.post('/api/funnels/:id/redirects/test', 'location', (ctx) => {
       const f = funnelOr404(ctx);
-      const path = str(ctx.body?.path, 'Pfad', { required: true, max: 300 });
+      const path = str(ctx.body?.path, "Path", { required: true, max: 300 });
       const m = matchRedirect(rulesOf(f.id), path);
       if (!m) return { match: null };
       return { match: { id: m.rule.id, source: m.rule.source, code: m.rule.code }, url: resolveTarget(m.to, pageUrl(app, f), '', false) };
@@ -247,15 +247,15 @@ export const siteRoutingModule: Module = {
     router.post('/api/funnel-pages/:id/translation', 'location', (ctx) => {
       writable(ctx);
       const p = parseJson(db.get('SELECT * FROM funnel_pages WHERE id = ? AND location_id = ?', ctx.params.id, ctx.locationId), ['blocks', 'seo', 'layout']);
-      if (!p) throw notFound('Seite nicht gefunden');
+      if (!p) throw notFound("Page not found");
       const f = funnelOr404(ctx, p.funnel_id);
       const lang = String(ctx.body?.lang ?? '').trim().toLowerCase();
-      if (!/^[a-z]{2,3}(-[a-z]{2,4})?$/.test(lang)) throw bad('Sprache: ein Kürzel wie en oder fr');
+      if (!/^[a-z]{2,3}(-[a-z]{2,4})?$/.test(lang)) throw bad("Language: a code such as en or fr");
       const group = String(p.layout?.group || id(8));
       const taken = pagesIn(f.id);
-      if (taken.some((x) => String(x.layout?.group ?? '') === group && x.layout?.lang === lang)) throw bad('Für diese Sprache gibt es die Seite schon');
+      if (taken.some((x) => String(x.layout?.group ?? '') === group && x.layout?.lang === lang)) throw bad("The page already exists for this language");
       const own = String(p.layout?.lang || f.settings?.languages?.default || 'de');
-      if (lang === own) throw bad('Das ist die Sprache dieser Seite');
+      if (lang === own) throw bad("This is the language of this page");
       let slug = slugify(String(ctx.body?.slug || `${p.slug}-${lang}`));
       for (let i = 2; db.get('SELECT id FROM funnel_pages WHERE funnel_id = ? AND slug = ?', f.id, slug); i++) slug = `${slugify(String(ctx.body?.slug || `${p.slug}-${lang}`))}-${i}`;
       const pos = db.get<{ n: number }>('SELECT COALESCE(MAX(position), -1) + 1 AS n FROM funnel_pages WHERE funnel_id = ?', f.id)!.n;
@@ -267,7 +267,7 @@ export const siteRoutingModule: Module = {
       // The site knows the language afterwards (header switcher, hreflang labels).
       const langs = f.settings?.languages ?? { default: own, list: [] };
       if (!langs.list?.some((l: any) => l.code === lang)) {
-        const known: { code: string; label: string }[] = langs.list?.length ? langs.list : [{ code: own, label: own === 'de' ? 'Deutsch' : own.toUpperCase() }];
+        const known: { code: string; label: string }[] = langs.list?.length ? langs.list : [{ code: own, label: own === 'de' ? "German" : own.toUpperCase() }];
         db.update('funnels', f.id, { settings: { ...f.settings, languages: { default: langs.default || own, list: [...known, { code: lang, label: lang.toUpperCase() }].slice(0, 8) } }, updated_at: now() });
       }
       return { ...copy, url: pageUrl(app, f, copy) };
@@ -286,7 +286,7 @@ export const siteRoutingModule: Module = {
         const pages = parseRows(db.all('SELECT id, name, slug, seo, blocks, layout FROM funnel_pages WHERE funnel_id = ? ORDER BY position, created_at LIMIT 300', f.id), ['seo', 'blocks', 'layout']);
         pages.forEach((p, i) => {
           if (p.seo?.noindex || p.slug === '404' || p.layout?.hide_search || hidden.has(p.id)) return;
-          docs.push({ kind: 'page', title: String(p.seo?.title || p.name), url: pageUrl(app, f, p, i === 0), text: `${p.seo?.description ?? ''} ${pageText(p.blocks)}`.trim(), label: 'Seite' });
+          docs.push({ kind: 'page', title: String(p.seo?.title || p.name), url: pageUrl(app, f, p, i === 0), text: `${p.seo?.description ?? ''} ${pageText(p.blocks)}`.trim(), label: "Page" });
         });
         // Blog posts, CMS items and others: app.services.siteSearchDocs = [(funnel) => SearchDoc[]].
         for (const fn of (app.services.siteSearchDocs ?? []) as ((f: any) => SearchDoc[])[]) {
@@ -313,9 +313,9 @@ export const siteRoutingModule: Module = {
       const hits = q && !limited(ctx.ip) ? runSearch(docsOf(f), q, 20) : [];
       const page = {
         id: 'search',
-        name: 'Suche',
+        name: "Search",
         slug: 'search',
-        seo: { title: q ? `Suche: ${q}` : 'Suche' },
+        seo: { title: q ? `Suche: ${q}` : "Search" },
         layout: {},
         blocks: [{ id: 'search1', type: 'search', q, results: hits.map((h) => ({ title: h.title, url: h.url, snippet: h.snippet, label: h.label })), padding: 56 }],
       };
@@ -338,7 +338,7 @@ export const siteRoutingModule: Module = {
             ? `<ul class="sres">${results.slice(0, 20).map((r: any) => `<li><a href="${escapeHtml(String(r.url ?? '#'))}">${escapeHtml(String(r.title ?? ''))}</a>${r.label ? `<small>${escapeHtml(String(r.label))}</small>` : ''}${r.snippet ? `<p>${escapeHtml(String(r.snippet))}</p>` : ''}</li>`).join('')}</ul>`
             : `<p class="muted">Nichts gefunden${q ? ` zu „${escapeHtml(q)}“` : ''}. Versuch es mit einem anderen Wort.</p>`
           : '';
-        return wrap(env, b, o.bare, `${b.heading ? `<h1>${escapeHtml(String(b.heading))}</h1>` : results ? '<h1>Suche</h1>' : ''}<form class="sform" role="search" action="${escapeHtml(action)}" method="get"><input type="search" name="q" value="${escapeHtml(q)}" aria-label="Suchbegriff" placeholder="${escapeHtml(String(b.placeholder || 'Suchen …'))}" maxlength="80"><button type="submit">Suchen</button></form>${list}`);
+        return wrap(env, b, o.bare, `${b.heading ? `<h1>${escapeHtml(String(b.heading))}</h1>` : results ? '<h1>Search</h1>' : ''}<form class="sform" role="search" action="${escapeHtml(action)}" method="get"><input type="search" name="q" value="${escapeHtml(q)}" aria-label="Suchbegriff" placeholder="${escapeHtml(String(b.placeholder || "Search …"))}" maxlength="80"><button type="submit">Search</button></form>${list}`);
       },
     });
   },

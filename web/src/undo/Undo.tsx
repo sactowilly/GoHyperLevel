@@ -18,7 +18,7 @@ import { useT } from '../i18n';
 
 const SHOW_MS = 8000;
 const isMac = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform);
-const MOD = isMac ? '⌘' : 'Strg';
+const MOD = isMac ? '⌘' : "Ctrl";
 
 interface ToastItem {
   key: string;
@@ -107,7 +107,7 @@ function ConflictDialog({ c, onClose }: { c: UndoConflict; onClose: () => void }
       footer={
         <>
           <button className="btn secondary undo-big" onClick={onClose} data-tour="undo-conflict-cancel">
-            Abbrechen
+            Cancel
           </button>
           <button
             className="btn undo-big"
@@ -131,7 +131,7 @@ function ConflictDialog({ c, onClose }: { c: UndoConflict; onClose: () => void }
         <table className="undo-diff">
           <thead>
             <tr>
-              <th>Feld</th>
+              <th>Field</th>
               <th>Nach der Änderung</th>
               <th>Jetzt</th>
               <th>Nach dem Wiederherstellen</th>
@@ -175,7 +175,7 @@ function Changes({ changes }: { changes: UndoChange[] }) {
 function Row({ e, onDone }: { e: UndoEntry; onDone: () => void }) {
   const [busy, setBusy] = useState(false);
   const badge = ACTOR_BADGE[e.actor_kind];
-  const verb = e.is_redo ? 'Wiederholen' : 'Wiederherstellen';
+  const verb = e.is_redo ? 'Wiederholen' : "Restore";
   return (
     <li className={`undo-row${e.undone_at ? ' undone' : ''}`} data-tour="history-entry">
       <span className="undo-ico">
@@ -186,7 +186,7 @@ function Row({ e, onDone }: { e: UndoEntry; onDone: () => void }) {
         <div className="undo-row-meta muted small">
           {timeLabel(e.at)} · {e.mine ? 'du' : e.actor}
           {badge && <span className="undo-badge">{badge}</span>}
-          {e.count > 1 && <span className="undo-badge">{e.count} Einträge</span>}
+          {e.count > 1 && <span className="undo-badge">{e.count} Entries</span>}
           {e.undone_at && <span className="undo-badge gray">rückgängig gemacht</span>}
         </div>
         <Changes changes={e.changes} />
@@ -280,7 +280,7 @@ function HistoryPanel({ onClose }: { onClose: () => void }) {
   }, [items]);
 
   return (
-    <Modal title="Verlauf" onClose={onClose} wide className="undo-modal undo-history" footer={<span className="muted small">Änderungen bleiben {days} Tage im Verlauf. {isMac ? '⌘' : 'Strg'}+Z macht die letzte rückgängig.</span>}>
+    <Modal title="Verlauf" onClose={onClose} wide className="undo-modal undo-history" footer={<span className="muted small">Änderungen bleiben {days} Tage im Verlauf. {isMac ? '⌘' : "Ctrl"}+Z macht die letzte rückgängig.</span>}>
       <div className="undo-filters" data-tour="history-filters">
         <input type="search" className="undo-search" placeholder="Suchen: Aufgabe, Kontakt, Deal …" aria-label="Im Verlauf suchen" value={q} onChange={(e) => setQ(e.target.value)} autoFocus data-tour="history-search" />
         <select value={entity} onChange={(e) => setEntity(e.target.value)} aria-label="Nach Art filtern" data-tour="history-type">

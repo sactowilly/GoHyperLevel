@@ -27,12 +27,12 @@ interface Loop {
 }
 
 const LABELS: Record<string, string> = {
-  locations: 'Sub-Accounts',
-  contacts: 'Kontakte',
+  locations: "Sub-accounts",
+  contacts: "Contacts",
   opportunities: 'Deals',
-  messages: 'Nachrichten',
-  tasks: 'Aufgaben',
-  invoices: 'Rechnungen',
+  messages: "Messages",
+  tasks: "Tasks",
+  invoices: "Invoices",
   workflow_runs: 'Automations-Läufe',
 };
 
@@ -72,7 +72,7 @@ export function SystemHealth() {
       <SortableGrid id="system-stats" className="grid" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(190px, 1fr))', gap: 12, marginBottom: 18 }} data-tour="system-stats">
         <Stat label="Event-Loop-Verzögerung p99" value={`${loop.p99_ms} ms`} sub={`Maximal ${loop.max_ms} ms · Auslastung ${Math.round(loop.utilization * 100)} %`} badge={tone(loop.p99_ms, 50, 200)} />
         <Stat label="Speicher (RSS)" value={`${d.memory_mb.rss} MB`} sub={`Heap ${d.memory_mb.heap_used} / ${d.memory_mb.heap_total} MB`} />
-        <Stat label="Datenbank" value={`${d.database.file_mb} MB`} sub={`WAL ${d.database.wal_mb} MB`} />
+        <Stat label="Database" value={`${d.database.file_mb} MB`} sub={`WAL ${d.database.wal_mb} MB`} />
         <Stat label="Anfragen seit Start" value={n(d.requests.total)} sub={`Laufzeit ${uptime(d.uptime_s)} · Node ${d.node}`} />
       </SortableGrid>
 
@@ -94,7 +94,7 @@ export function SystemHealth() {
             <thead>
               <tr>
                 <th>Route</th>
-                <th>Anfragen</th>
+                <th>Enquiries</th>
                 <th>Ø ms</th>
                 <th>Max ms</th>
                 <th>Langsam</th>
@@ -153,7 +153,7 @@ export function SystemHealth() {
           <table className="t">
             <thead>
               <tr>
-                <th>Modul</th>
+                <th>Modules</th>
                 <th>Läufe</th>
                 <th>Ø ms</th>
                 <th>Max ms</th>

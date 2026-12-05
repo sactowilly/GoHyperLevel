@@ -136,7 +136,7 @@ export async function serveStatic(req: IncomingMessage, res: ServerResponse, o: 
   try {
     decoded = decodeURIComponent(o.path);
   } catch {
-    return plain(res, 400, 'Ungültige Adresse');
+    return plain(res, 400, "Invalid address");
   }
   let file = normalize(join(root, decoded));
   // Inside the web folder only (a sibling like dist-web.bak shares the prefix but is not inside).
@@ -145,7 +145,7 @@ export async function serveStatic(req: IncomingMessage, res: ServerResponse, o: 
   if (!st || !st.isFile()) {
     // A missing hashed file (an old tab asking for a chunk of the previous build) must not get the
     // HTML page with status 200 – the browser would try to run it and cache it for a year.
-    if (decoded.startsWith('/assets/')) return plain(res, 404, 'Nicht gefunden');
+    if (decoded.startsWith('/assets/')) return plain(res, 404, "Not found");
     file = join(root, 'index.html');
     st = statSync(file, { throwIfNoEntry: false });
   }

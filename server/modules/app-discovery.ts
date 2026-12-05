@@ -85,7 +85,7 @@ export const appDiscoveryModule: Module = {
       const q = ctx.query;
       const code = cleanCode(q.get('code'));
       const domain = emailDomain(q.get('email')) || cleanDomain(q.get('domain'));
-      if (!code && !domain) throw bad('email, domain oder code angeben');
+      if (!code && !domain) throw bad("Give email, domain or code");
       // A sub-domain falls back to its parent ("mail.agentur.de" → "agentur.de").
       const parts = domain.split('.');
       const keys = code ? [['code', code]] : parts.slice(0, -1).map((_, i) => ['domain', parts.slice(i).join('.')]);
@@ -93,18 +93,18 @@ export const appDiscoveryModule: Module = {
         const r = db.get('SELECT * FROM app_directory WHERE kind = ? AND key = ?', kind, key);
         if (r) return json({ instance_url: r.instance_url, name: r.name, matched: { kind, key } });
       }
-      return json({ error: 'Keine Instanz für diese Adresse gefunden' }, 0, 404);
+      return json({ error: "No instance found for this address" }, 0, 404);
     });
     router.add('OPTIONS', '/api/app-directory/lookup', 'public', () => ({ __raw: true, status: 204, headers: CORS, body: '' }));
 
     router.get('/api/app-directory', 'admin', () => db.all('SELECT * FROM app_directory ORDER BY kind, key').map(out));
     router.post('/api/app-directory', 'admin', (ctx) => {
       const kind = ctx.body?.kind === 'code' ? 'code' : ctx.body?.kind === 'domain' ? 'domain' : '';
-      if (!kind) throw bad('kind: domain oder code');
+      if (!kind) throw bad("kind: domain or code");
       const key = kind === 'code' ? cleanCode(ctx.body?.key) : cleanDomain(ctx.body?.key);
-      if (!key) throw bad(kind === 'code' ? 'Code: 3–32 Zeichen, Buchstaben, Ziffern und -' : 'Ungültige Domain');
+      if (!key) throw bad(kind === 'code' ? "Code: 3–32 characters, letters, digits and -" : "Invalid domain");
       const instance = cleanInstanceUrl(ctx.body?.instance_url);
-      if (!instance) throw bad('instance_url: https://… ohne Pfad');
+      if (!instance) throw bad("instance_url: https://… without a path");
       const row = { id: id(), kind, key, instance_url: instance, name: str(ctx.body?.name, 'name', { max: 100 }), source: 'admin', created_at: now(), verified_at: now() };
       db.run(
         `INSERT INTO app_directory (id, kind, key, instance_url, name, source, created_at, verified_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
@@ -126,7 +126,7 @@ export const appDiscoveryModule: Module = {
       if (!limiter.take(`c:${ctx.ip}`, 10)) throw new HttpError(429, 'Zu viele Anfragen – bitte kurz warten');
       const domain = cleanDomain(ctx.body?.domain);
       const instance = cleanInstanceUrl(ctx.body?.instance_url);
-      if (!domain || !instance) throw bad('domain und instance_url (https://…) angeben');
+      if (!domain || !instance) throw bad("Give domain and instance_url (https://…)");
       const want = `gohyperlevel-app=${instance}`;
       let records: string[][] = [];
       try {
@@ -134,7 +134,7 @@ export const appDiscoveryModule: Module = {
       } catch {
         /* no record */
       }
-      if (!records.some((parts) => parts.join('').trim() === want)) throw bad(`TXT-Eintrag fehlt: ${TXT_PREFIX}.${domain} → "${want}"`);
+      if (!records.some((parts) => parts.join('').trim() === want)) throw bad(`TXT record missing: ${TXT_PREFIX}.${domain} → "${want}"`);
       let cfg: any;
       try {
         const r = await fetchFn()(`${instance}/.well-known/gohyperlevel-app.json`, { signal: AbortSignal.timeout(10_000), headers: { accept: 'application/json' } });
@@ -142,9 +142,9 @@ export const appDiscoveryModule: Module = {
       } catch {
         cfg = null;
       }
-      if (!cfg || cfg.schema !== 1 || typeof cfg.api_base !== 'string') throw bad('Die Instanz antwortet nicht mit /.well-known/gohyperlevel-app.json');
+      if (!cfg || cfg.schema !== 1 || typeof cfg.api_base !== 'string') throw bad("The instance does not answer with /.well-known/gohyperlevel-app.json");
       const prev = db.get(`SELECT * FROM app_directory WHERE kind = 'domain' AND key = ?`, domain);
-      if (prev?.source === 'admin' && prev.instance_url !== instance) throw new HttpError(409, 'Diese Domain wurde vom Betreiber vergeben – bitte an den Support wenden');
+      if (prev?.source === 'admin' && prev.instance_url !== instance) throw new HttpError(409, "This domain was assigned by the operator; please contact support");
       db.run(
         `INSERT INTO app_directory (id, kind, key, instance_url, name, source, created_at, verified_at) VALUES (?, 'domain', ?, ?, ?, 'dns', ?, ?)
          ON CONFLICT(kind, key) DO UPDATE SET instance_url = excluded.instance_url, name = excluded.name, verified_at = excluded.verified_at`,

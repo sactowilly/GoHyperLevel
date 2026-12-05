@@ -1,5 +1,3 @@
-**English** · [Deutsch](self-hosting.de.md)
-
 # Self-hosting
 
 > Step-by-step guides for every way to run HyperLevel (Docker, Coolify, Railway/Render, Hostinger, plain Node): [docs/deploy/](deploy/README.md). Every variable with an explanation: [`.env.example`](../.env.example).
@@ -128,7 +126,7 @@ All variables are optional except `PGHL_BASE_URL`; much of it can also be set in
 ## With Docker (recommended)
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/BAISESYSTEMS/GoHyperLevel/main/scripts/install.sh | bash
+curl -fsSL https://raw.githubusercontent.com/sactowilly/GoHyperLevel/main/scripts/install.sh | bash
 ```
 
 The script asks for the domain and the admin e-mail, generates a password and `PGHL_SECRET`, writes `.env` and starts `docker-compose.yml` with Caddy (automatic HTTPS). By hand: `cp .env.example .env`, set the values, `docker compose --profile caddy up -d`. Without `PGHL_ADMIN_EMAIL`/`PGHL_ADMIN_PASSWORD` you create the first account in the browser (setup page).

@@ -38,7 +38,7 @@ export function Picker({ catalogue, onPick, onClose, full }: { catalogue: Catalo
     </button>
   );
   return (
-    <Modal title="Widget hinzufügen" onClose={onClose} wide className="bd-picker-modal">
+    <Modal title="Add widget" onClose={onClose} wide className="bd-picker-modal">
       <div className="bd-picker" data-tour="board-picker">
         <div className="bd-picker-bar">
           <label className="bd-search">
@@ -57,9 +57,9 @@ export function Picker({ catalogue, onPick, onClose, full }: { catalogue: Catalo
               aria-label="Widgets durchsuchen"
             />
           </label>
-          <div className="chips" role="group" aria-label="Kategorie">
+          <div className="chips" role="group" aria-label="Category">
             <button type="button" className={`chip${cat === '' ? ' on' : ''}`} onClick={() => setCat('')}>
-              Alle
+              All
             </button>
             {catalogue.categories.map((c) => (
               <button key={c.key} type="button" className={`chip${cat === c.key ? ' on' : ''}`} onClick={() => setCat(cat === c.key ? '' : c.key)}>

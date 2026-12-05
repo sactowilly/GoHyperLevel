@@ -24,7 +24,7 @@ export const legacyKey = (secret: string) => createHash('sha256').update(`${secr
 
 const hexKey = (hex: string) => {
   const k = Buffer.from(hex.trim(), 'hex');
-  if (k.length !== 32) throw new Error('Datenschlüssel muss 32 Byte (64 Hex-Zeichen) lang sein');
+  if (k.length !== 32) throw new Error("The data key must be 32 bytes (64 hex characters) long");
   return k;
 };
 
@@ -78,11 +78,11 @@ export function openWith(cfg: KeyConfig, sealed: string): string {
   const parts = String(sealed).split(':');
   if (parts[0] === 'v2') {
     const key = r.byKid.get(parts[1]);
-    if (!key) throw new Error('Unbekannter Datenschlüssel – fehlt data.key.previous?');
+    if (!key) throw new Error("Unknown data key; is data.key.previous missing?");
     return decrypt(key, parts[2], parts[3], parts[4]);
   }
   if (parts[0] === 'v1') return decrypt(r.legacy, parts[1], parts[2], parts[3]);
-  throw new Error('Kein versiegelter Wert');
+  throw new Error("Not a sealed value");
 }
 
 export const sealSecret = (app: { config: KeyConfig }, plain: string) => sealWith(app.config, plain);

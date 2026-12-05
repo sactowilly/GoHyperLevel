@@ -1,5 +1,3 @@
-**English** · [Deutsch](video-studio.de.md)
-
 # Video studio (OpenShorts)
 
 A long video (podcast, webinar, interview, livestream) becomes AI-picked 9:16 shorts with subtitles and hook text. In the sub-account under **Marketing → Video studio**: paste a link or upload a file, review and adjust the clips, then schedule them directly in the **Social Planner** (Postiz) on this sub-account's channels.

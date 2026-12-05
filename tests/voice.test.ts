@@ -153,7 +153,7 @@ describe('settings API', () => {
     await admin();
     const r = await t.api.put('/api/voice/settings', { tts: { connection_id: bConn } });
     expect(r.status).toBe(400);
-    expect(r.data.error).toMatch(/gibt es nicht/);
+    expect(r.data.error).toMatch(/does not exist/i);
     expect((await t.api.get('/api/voice/settings')).data.settings.tts.connection_id).toBe('');
   });
 

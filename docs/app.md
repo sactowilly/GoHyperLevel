@@ -1,5 +1,3 @@
-**English** · [Deutsch](app.de.md)
-
 # Installing the app & push notifications
 
 Two ways onto your phone: the installable web app (below) or the native [Android app](#android-app).

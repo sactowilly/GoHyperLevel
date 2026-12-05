@@ -196,11 +196,11 @@ export const mcpOAuthModule: Module = {
       return u.toString();
     };
     router.get('/oauth/authorize', 'public', (ctx) => {
-      if (limited('authorize', ctx.ip)) return errorPage('Zu viele Anfragen', 'Bitte kurz warten und in der App erneut verbinden.');
+      if (limited('authorize', ctx.ip)) return errorPage("Too many requests", 'Bitte kurz warten und in der App erneut verbinden.');
       const q = ctx.query;
       const client = db.get('SELECT * FROM mcp_oauth_clients WHERE id = ?', q.get('client_id') ?? '');
       // Without a known client and an exactly registered redirect URI nothing is sent anywhere.
-      if (!client) return errorPage('Unbekannte App', 'Diese App ist nicht (mehr) registriert. Bitte die Verbindung in der App neu einrichten.');
+      if (!client) return errorPage("Unknown app", 'Diese App ist nicht (mehr) registriert. Bitte die Verbindung in der App neu einrichten.');
       const uris: string[] = JSON.parse(client.redirect_uris);
       const given = q.get('redirect_uri');
       const redirectUri = given ?? (uris.length === 1 ? uris[0] : null);
@@ -223,12 +223,12 @@ export const mcpOAuthModule: Module = {
     // --- consent (the app's login) --------------------------------------------------------
     const sessionUser = (ctx: Ctx): User => {
       // Only a person signed in to the app may consent – never a key or token.
-      if (ctx.via !== 'session' || !ctx.user) throw new HttpError(403, 'Nur mit Anmeldung im Browser');
+      if (ctx.via !== 'session' || !ctx.user) throw new HttpError(403, "Only when signed in to the browser");
       return ctx.user;
     };
     const pending = (reqId: string) => {
       const r = db.get('SELECT r.*, c.name AS client_name, c.client_uri FROM mcp_oauth_requests r JOIN mcp_oauth_clients c ON c.id = r.client_id WHERE r.id = ?', reqId);
-      if (!r || r.expires_at <= now()) throw notFound('Diese Anfrage ist abgelaufen – bitte in der App neu verbinden.');
+      if (!r || r.expires_at <= now()) throw notFound("This request has expired; please reconnect in the app.");
       return r;
     };
     /** Sub-accounts this login may connect: members only their own with the settings area, admins all. */
@@ -261,10 +261,10 @@ export const mcpOAuthModule: Module = {
       const target = str(ctx.body?.target, 'Ziel', { required: true, max: 64 });
       let locationId: string | null = null;
       if (target === 'agency') {
-        if (u.role !== 'admin') throw new HttpError(403, 'Nur Admins dürfen Zugriff auf die ganze Agentur geben');
+        if (u.role !== 'admin') throw new HttpError(403, "Only admins may give access to the whole agency");
       } else {
-        if (!app.location(target)) throw notFound('Sub-Account nicht gefunden');
-        if (!canManageLocation(u, target)) throw new HttpError(403, 'Für diesen Sub-Account fehlt dir das Recht „Einstellungen“');
+        if (!app.location(target)) throw notFound("Sub-account not found");
+        if (!canManageLocation(u, target)) throw new HttpError(403, "You lack the “Settings” permission for this sub-account");
         locationId = target;
       }
       // "nur lesen" requested by the app cannot be widened here.
@@ -274,7 +274,7 @@ export const mcpOAuthModule: Module = {
       const code = token(32);
       db.insert('mcp_oauth_codes', { code_hash: sha256(code), grant_id: grantId, client_id: r.client_id, redirect_uri: r.redirect_uri, redirect_given: r.redirect_given, code_challenge: r.code_challenge, resource: r.resource, expires_at: iso(CODE_TTL_S) });
       db.run('DELETE FROM mcp_oauth_requests WHERE id = ?', r.id);
-      audit({ ctx, action: 'mcp_oauth.consent', summary: `${r.client_name}: ${locationId ? app.location(locationId)!.name : 'ganze Agentur'} (${access === 'read' ? 'nur lesen' : 'lesen & schreiben'})`, locationId, entityId: grantId });
+      audit({ ctx, action: 'mcp_oauth.consent', summary: `${r.client_name}: ${locationId ? app.location(locationId)!.name : 'ganze Agentur'} (${access === 'read' ? "read only" : 'lesen & schreiben'})`, locationId, entityId: grantId });
       return { redirect: back(r.redirect_uri, { code, state: r.state, iss: r.issuer }) };
     });
     router.post('/api/mcp-oauth/requests/:id/deny', 'user', (ctx) => {
@@ -440,22 +440,22 @@ export const mcpOAuthModule: Module = {
     app.bearerAuth.push((ctx, tok, auth) => {
       if (!tok.startsWith(ACCESS_PREFIX)) return false;
       const r = resolveAccess(tok);
-      if (!r) throw new HttpError(401, 'Ungültiges oder abgelaufenes Token');
-      if (!isRelay(ctx)) throw new HttpError(403, 'OAuth-Tokens gelten nur für den MCP-Server (/mcp)');
-      if (r.grant.access === 'read' && ctx.method !== 'GET' && !isReadOnlyToolRelay(ctx)) throw new HttpError(403, 'Diese Verbindung darf nur lesen');
+      if (!r) throw new HttpError(401, "Invalid or expired token");
+      if (!isRelay(ctx)) throw new HttpError(403, "OAuth tokens only work for the MCP server (/mcp)");
+      if (r.grant.access === 'read' && ctx.method !== 'GET' && !isReadOnlyToolRelay(ctx)) throw new HttpError(403, "This connection is read-only");
       ctx.viaApiKey = true;
       ctx.via = 'mcp';
       ctx.scope = r.grant.access;
       if (r.grant.location_id) {
-        if (auth !== 'location') throw new HttpError(403, 'Diese Verbindung gilt nur für einen Sub-Account');
+        if (auth !== 'location') throw new HttpError(403, "This connection only applies to one sub-account");
         ctx.locationId = r.grant.location_id;
         return true;
       }
       ctx.user = { ...r.user, name: `${r.user.name} (${r.grant.client_name})`, locations: [], permissions: null };
       if (auth === 'location') {
         const loc = String(ctx.req.headers['x-location-id'] ?? ctx.query.get('locationId') ?? '');
-        if (!loc) throw new HttpError(400, 'Kein Sub-Account gewählt (x-location-id)');
-        if (!app.location(loc)) throw new HttpError(404, 'Sub-Account nicht gefunden');
+        if (!loc) throw new HttpError(400, "No sub-account selected (x-location-id)");
+        if (!app.location(loc)) throw new HttpError(404, "Sub-account not found");
         ctx.locationId = loc;
       }
       return true;

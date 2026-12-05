@@ -13,26 +13,32 @@ import type { Stage } from './helpdesk.js';
 export type FeedbackKind = 'bug' | 'question' | 'wish' | 'auto';
 
 /** Ticket category (in the support sub-account) ↔ kind. */
-export const CATEGORY_OF: Record<FeedbackKind, string> = { bug: 'Fehler', question: 'Frage', wish: 'Verbesserungswunsch', auto: 'Fehler' };
-export const KIND_OF_CATEGORY: Record<string, FeedbackKind> = { fehler: 'bug', bug: 'bug', frage: 'question', question: 'question', verbesserungswunsch: 'wish', wunsch: 'wish', wish: 'wish' };
-export const FEEDBACK_CATEGORIES = ['Fehler', 'Verbesserungswunsch', 'Frage'];
+export const CATEGORY_OF: Record<FeedbackKind, string> = { bug: 'Error', question: 'Question', wish: 'Feature request', auto: 'Error' };
+export const KIND_OF_CATEGORY: Record<string, FeedbackKind> = { fehler: 'bug', error: 'bug', bug: 'bug', frage: 'question', question: 'question', verbesserungswunsch: 'wish', 'feature request': 'wish', wunsch: 'wish', wish: 'wish' };
+export const FEEDBACK_CATEGORIES = ['Error', 'Feature request', 'Question'];
 export const kindOfCategory = (v: unknown): FeedbackKind => KIND_OF_CATEGORY[String(v ?? '').trim().toLowerCase()] ?? 'bug';
 
 /** Severity → label and ticket priority (drives the helpdesk SLA). */
 export const SEVERITIES: [key: string, label: string, priority: string][] = [
-  ['gering', 'Kleinigkeit', 'niedrig'],
-  ['mittel', 'Stört bei der Arbeit', 'normal'],
-  ['hoch', 'Blockiert mich', 'hoch'],
-  ['kritisch', 'Kritisch – Daten falsch oder alle betroffen', 'dringend'],
+  ['gering', "Minor", 'niedrig'],
+  ['mittel', 'Disrupts my work', 'normal'],
+  ['hoch', 'Blocks my work', 'hoch'],
+  ['kritisch', 'Critical – incorrect data or everyone affected', 'dringend'],
 ];
 export const severityPriority = (s: string) => SEVERITIES.find((x) => x[0] === s)?.[2] ?? 'normal';
 export const cleanSeverity = (v: unknown) => (SEVERITIES.some((x) => x[0] === v) ? String(v) : 'mittel');
 
 /** Areas of the wish list (filter). */
 export const AREAS = ['CRM', 'Marketing', 'Websites & Funnels', 'Automationen', 'Service', 'Umsatz', 'KI', 'App', 'Agentur', 'Sonstiges'];
+/** Preserve established request/storage keys while showing English labels. */
+export const AREA_LABELS: Record<string, string> = {
+  CRM: 'CRM', Marketing: 'Marketing', 'Websites & Funnels': 'Websites & funnels',
+  Automationen: 'Automations', Service: 'Service', Umsatz: 'Revenue', KI: 'AI',
+  App: 'App', Agentur: 'Agency', Sonstiges: 'Other',
+};
 export const cleanArea = (v: unknown) => {
   const s = String(v ?? '').trim().toLowerCase();
-  return AREAS.find((a) => a.toLowerCase() === s) ?? 'Sonstiges';
+  return AREAS.find((a) => a.toLowerCase() === s) ?? AREAS.find((a) => AREA_LABELS[a].toLowerCase() === s) ?? 'Sonstiges';
 };
 
 // --- pipeline & status ------------------------------------------------------------------------
@@ -41,10 +47,10 @@ export const PIPELINE_NAME = 'Fehler & Wünsche';
 
 /** The dedicated ticket pipeline in the support sub-account. Stage ids are what the feature relies on. */
 export const feedbackStages = (): Stage[] => [
-  { id: 'neu', name: 'Neu', kind: 'new' },
-  { id: 'bestaetigt', name: 'Bestätigt', kind: 'open' },
-  { id: 'in_arbeit', name: 'In Arbeit', kind: 'open' },
-  { id: 'behoben', name: 'Behoben', kind: 'resolved' },
+  { id: 'neu', name: "New", kind: 'new' },
+  { id: 'bestaetigt', name: "Confirmed", kind: 'open' },
+  { id: 'in_arbeit', name: "In progress", kind: 'open' },
+  { id: 'behoben', name: "Resolved", kind: 'resolved' },
   { id: 'ausgeliefert', name: 'Ausgeliefert', kind: 'closed' },
   { id: 'abgelehnt', name: 'Abgelehnt', kind: 'closed' },
   { id: 'duplikat', name: 'Duplikat', kind: 'closed' },
@@ -53,12 +59,12 @@ export const STAGE_IDS = feedbackStages().map((s) => s.id);
 
 /** Public status keys. Bugs show the stage names; wishes their own board (Idee → Geplant → In Arbeit → Fertig). */
 export type StatusKey = 'neu' | 'bestaetigt' | 'in_arbeit' | 'behoben' | 'ausgeliefert' | 'abgelehnt' | 'duplikat';
-const BUG_LABEL: Record<StatusKey, string> = { neu: 'Neu', bestaetigt: 'Bestätigt', in_arbeit: 'In Arbeit', behoben: 'Behoben', ausgeliefert: 'Ausgeliefert', abgelehnt: 'Abgelehnt', duplikat: 'Duplikat' };
+const BUG_LABEL: Record<StatusKey, string> = { neu: "New", bestaetigt: "Confirmed", in_arbeit: "In progress", behoben: "Resolved", ausgeliefert: 'Ausgeliefert', abgelehnt: 'Abgelehnt', duplikat: 'Duplikat' };
 export const WISH_BOARD: [key: string, label: string][] = [
-  ['idea', 'Idee'],
+  ['idea', "Idea"],
   ['planned', 'Geplant'],
-  ['in_progress', 'In Arbeit'],
-  ['done', 'Fertig'],
+  ['in_progress', "In progress"],
+  ['done', "Done"],
   ['declined', 'Abgelehnt'],
 ];
 const WISH_OF: Record<StatusKey, string> = { neu: 'idea', bestaetigt: 'planned', in_arbeit: 'in_progress', behoben: 'done', ausgeliefert: 'done', abgelehnt: 'declined', duplikat: 'duplicate' };
@@ -80,10 +86,10 @@ export function publicStatus(kind: FeedbackKind, stageId: string | null | undefi
   const done = ['behoben', 'ausgeliefert', 'abgelehnt', 'duplikat'].includes(key);
   if (kind === 'wish') {
     const w = WISH_OF[key];
-    return { key, board: w, label: w === 'duplicate' ? 'Zusammengeführt' : (WISH_BOARD.find((b) => b[0] === w)?.[1] ?? 'Idee'), tone: TONE[key], done };
+    return { key, board: w, label: w === 'duplicate' ? "Merged" : (WISH_BOARD.find((b) => b[0] === w)?.[1] ?? "Idea"), tone: TONE[key], done };
   }
   // A question is answered rather than fixed.
-  const label = kind === 'question' && (key === 'behoben' || key === 'ausgeliefert') ? 'Beantwortet' : BUG_LABEL[key];
+  const label = kind === 'question' && (key === 'behoben' || key === 'ausgeliefert') ? "Answered" : BUG_LABEL[key];
   return { key, board: '', label, tone: TONE[key], done };
 }
 
@@ -289,14 +295,14 @@ export const EXT: Record<string, string> = { 'image/png': 'png', 'image/jpeg': '
 /** A screenshot as data URL → bytes. PNG, JPEG or WebP, at most 3 MB, and the bytes must match the type. */
 export function parseScreenshot(input: unknown, max = SCREENSHOT_MAX): { mime: string; buf: Buffer } {
   const m = String(input ?? '').match(/^data:([\w/+.-]+);base64,([A-Za-z0-9+/=\s]+)$/);
-  if (!m) throw bad('Screenshot bitte als Bild (data:-URL)');
+  if (!m) throw bad("Screenshot please as an image (data: URL)");
   const mime = m[1].toLowerCase() === 'image/jpg' ? 'image/jpeg' : m[1].toLowerCase();
-  if (!MAGIC[mime]) throw bad('Screenshot nur als PNG, JPG oder WebP');
+  if (!MAGIC[mime]) throw bad("Screenshot only as PNG, JPG or WebP");
   // Base64 is 4/3 of the bytes – refuse oversized input before decoding it.
-  if (m[2].length > Math.ceil((max * 4) / 3) + 8) throw bad(`Screenshot ist größer als ${Math.round(max / 1024 / 1024)} MB`);
+  if (m[2].length > Math.ceil((max * 4) / 3) + 8) throw bad(`Screenshot is larger than ${Math.round(max / 1024 / 1024)} MB`);
   const buf = Buffer.from(m[2], 'base64');
-  if (buf.length > max) throw bad(`Screenshot ist größer als ${Math.round(max / 1024 / 1024)} MB`);
-  if (buf.length < 16 || !MAGIC[mime](buf)) throw bad('Dateiinhalt passt nicht zum Bildtyp');
+  if (buf.length > max) throw bad(`Screenshot is larger than ${Math.round(max / 1024 / 1024)} MB`);
+  if (buf.length < 16 || !MAGIC[mime](buf)) throw bad("The file content does not match the image type");
   return { mime, buf };
 }
 

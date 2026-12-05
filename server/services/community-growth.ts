@@ -34,12 +34,12 @@ export function cleanSegment(app: App, g: { id: string; location_id: string }, i
   if (Array.isArray(s.tier_ids) && s.tier_ids.length) {
     const ok = new Set(tiersOf(app, g.id).map((t) => t.id));
     out.tier_ids = [...new Set<string>(s.tier_ids.map(String))];
-    if (out.tier_ids.some((t) => !ok.has(t))) throw bad('Eine der Stufen gehört nicht zu dieser Gruppe');
+    if (out.tier_ids.some((t) => !ok.has(t))) throw bad("One of the levels does not belong to this group");
   }
   const n = (v: unknown, what: string, max: number) => {
     if (v === undefined || v === null || v === '') return undefined;
     const x = Math.round(Number(v));
-    if (!Number.isFinite(x) || x < 1 || x > max) throw bad(`${what}: 1 bis ${max}`);
+    if (!Number.isFinite(x) || x < 1 || x > max) throw bad(`${what}: 1 to ${max}`);
     return x;
   };
   out.min_level = n(s.min_level, 'Mindest-Level', 50);
@@ -256,7 +256,7 @@ export function welcomeMember(app: App, g: any, contactId: string): { dm: boolea
       }
     }
   }
-  if (out.dm || out.post) logActivity(app, g.location_id, contactId, 'community.welcomed', `Willkommen in „${g.name}“ (${[out.dm && 'Nachricht', out.post && 'Beitrag'].filter(Boolean).join(' und ')})`);
+  if (out.dm || out.post) logActivity(app, g.location_id, contactId, 'community.welcomed', `Willkommen in „${g.name}“ (${[out.dm && "Message", out.post && "Post"].filter(Boolean).join(' und ')})`);
   return out;
 }
 
@@ -306,13 +306,13 @@ export type BroadcastChannel = keyof typeof BROADCAST_CHANNELS;
 export function cleanBroadcast(app: App, g: { id: string; location_id: string }, input: any) {
   const b = input ?? {};
   const channels = [...new Set<string>(Array.isArray(b.channels) && b.channels.length ? b.channels.map(String) : ['email', 'bell'])] as BroadcastChannel[];
-  if (channels.some((c) => !(c in BROADCAST_CHANNELS))) throw bad(`Kanäle: ${Object.keys(BROADCAST_CHANNELS).join(', ')}`);
-  const subject = str(b.subject, 'Betreff', { required: true, max: 140 });
+  if (channels.some((c) => !(c in BROADCAST_CHANNELS))) throw bad(`Channels: ${Object.keys(BROADCAST_CHANNELS).join(', ')}`);
+  const subject = str(b.subject, "Subject", { required: true, max: 140 });
   const body = str(b.body, 'Text', { required: true, max: 20_000 });
   let scheduled_at: string | null = null;
   if (b.scheduled_at) {
     const t = Date.parse(String(b.scheduled_at));
-    if (Number.isNaN(t)) throw bad('Zeitpunkt: ungültig');
+    if (Number.isNaN(t)) throw bad("Time: invalid");
     if (t > Date.now() + 60_000) scheduled_at = new Date(t).toISOString();
   }
   return { channels, subject, body, segment: cleanSegment(app, g, b.segment), scheduled_at };
@@ -344,7 +344,7 @@ export async function sendBroadcast(app: App, g: any, input: ReturnType<typeof c
   const bid = id();
   const url = `${app.baseUrl()}/portal/${encodeURIComponent(g.location_id)}/community/g/${encodeURIComponent(g.slug)}`;
   const res: BroadcastResult = { id: bid, recipients: ids.length, email: null, push: null, bell: 0, scheduled: !!input.scheduled_at };
-  if (!ids.length) throw bad('Dieses Segment enthält niemanden');
+  if (!ids.length) throw bad("This segment contains nobody");
   let campaignId = '';
   if (input.channels.includes('email')) {
     campaignId = id();

@@ -43,11 +43,11 @@ export function cleanPresencePrefs(input: unknown): Partial<PresencePrefs> {
   const out: Partial<PresencePrefs> = {};
   for (const k of ['invisible', 'menu'] as const) {
     if (!(k in src)) continue;
-    if (typeof src[k] !== 'boolean') throw new Error(`${k} muss wahr oder falsch sein`);
+    if (typeof src[k] !== 'boolean') throw new Error(`${k} must be true or false`);
     out[k] = src[k] as boolean;
   }
   if ('cursors' in src) {
-    if (!CURSOR_MODES.includes(src.cursors as CursorMode)) throw new Error('cursors muss boards, all oder off sein');
+    if (!CURSOR_MODES.includes(src.cursors as CursorMode)) throw new Error("cursors must be boards, all or off");
     out.cursors = src.cursors as CursorMode;
   }
   return out;

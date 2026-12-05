@@ -79,7 +79,7 @@ private fun HeroSparkline(values: List<Number>, width: Dp, height: Dp, modifier:
         values, (width.value * d).toInt(), (height.value * d).toInt(),
         lineColor = 0xFFFFFFFF.toInt(), fillTop = 0x55FFFFFF, fillBottom = 0x00FFFFFF, strokePx = 2.2f * d, dotColor = 0x66FFFFFF,
     )
-    Image(ImageProvider(bmp), contentDescription = "Verlauf", modifier = modifier, contentScale = ContentScale.FillBounds)
+    Image(ImageProvider(bmp), contentDescription = "History", modifier = modifier, contentScale = ContentScale.FillBounds)
 }
 
 // ---------------------------------------------------------------- Cockpit
@@ -110,18 +110,18 @@ class CockpitWidget : GoHighWidget<Loaded<Summary>>(WidgetKind.COCKPIT) {
         val tasks = s.tasksDueToday + s.tasksOverdue
         when {
             size.width < 180.dp -> Column(modifier = GlanceModifier.fillMaxSize()) {
-                HeroStatRow(R.drawable.ic_person_add, "Leads heute", Fmt.number(s.leadsToday.toLong()))
-                HeroStatRow(R.drawable.ic_inbox, "Ungelesen", Fmt.number(s.unreadConversations.toLong()))
-                HeroStatRow(R.drawable.ic_task_alt, "Aufgaben", Fmt.number(tasks.toLong()), alert = s.tasksOverdue > 0)
-                HeroStatRow(R.drawable.ic_euro, "Umsatz", Fmt.moneyShort(s.revenueMonthCents, s.currency))
+                HeroStatRow(R.drawable.ic_person_add, "Leads today", Fmt.number(s.leadsToday.toLong()))
+                HeroStatRow(R.drawable.ic_inbox, "Unread", Fmt.number(s.unreadConversations.toLong()))
+                HeroStatRow(R.drawable.ic_task_alt, "Tasks", Fmt.number(tasks.toLong()), alert = s.tasksOverdue > 0)
+                HeroStatRow(R.drawable.ic_euro, "Revenue", Fmt.moneyShort(s.revenueMonthCents, s.currency))
             }
             size.height < 180.dp -> Column(modifier = GlanceModifier.fillMaxSize()) {
                 val stats = listOf(
-                    Triple(Fmt.number(s.leadsToday.toLong()), "Leads heute", false),
-                    Triple(Fmt.moneyShort(s.openDealsValueCents, s.currency), "Offene Deals", false),
-                    Triple(Fmt.moneyShort(s.revenueMonthCents, s.currency), "Umsatz Mon.", false),
-                    Triple(Fmt.number(s.unreadConversations.toLong()), "Ungelesen", false),
-                    Triple(Fmt.number(tasks.toLong()), "Aufgaben", s.tasksOverdue > 0),
+                    Triple(Fmt.number(s.leadsToday.toLong()), "Leads today", false),
+                    Triple(Fmt.moneyShort(s.openDealsValueCents, s.currency), "Open deals", false),
+                    Triple(Fmt.moneyShort(s.revenueMonthCents, s.currency), "Monthly rev.", false),
+                    Triple(Fmt.number(s.unreadConversations.toLong()), "Unread", false),
+                    Triple(Fmt.number(tasks.toLong()), "Tasks", s.tasksOverdue > 0),
                 ).take(
                     when {
                         size.width >= 320.dp -> 5
@@ -140,25 +140,25 @@ class CockpitWidget : GoHighWidget<Loaded<Summary>>(WidgetKind.COCKPIT) {
             }
             else -> Column(modifier = GlanceModifier.fillMaxSize()) {
                 Row(modifier = GlanceModifier.fillMaxWidth()) {
-                    HeroTile(Fmt.number(s.leadsToday.toLong()), "Neue Leads heute", GlanceModifier.defaultWeight(), big = true)
+                    HeroTile(Fmt.number(s.leadsToday.toLong()), "New leads today", GlanceModifier.defaultWeight(), big = true)
                     HSpace(6.dp)
-                    HeroTile(Fmt.moneyShort(s.openDealsValueCents, s.currency), "Offene Deals (${s.openDealsCount})", GlanceModifier.defaultWeight(), big = true)
+                    HeroTile(Fmt.moneyShort(s.openDealsValueCents, s.currency), "Open deals (${s.openDealsCount})", GlanceModifier.defaultWeight(), big = true)
                     HSpace(6.dp)
-                    HeroTile(Fmt.moneyShort(s.revenueMonthCents, s.currency), "Umsatz Monat", GlanceModifier.defaultWeight(), big = true)
+                    HeroTile(Fmt.moneyShort(s.revenueMonthCents, s.currency), "Monthly revenue", GlanceModifier.defaultWeight(), big = true)
                 }
                 VSpace(6.dp)
                 Row(modifier = GlanceModifier.fillMaxWidth()) {
-                    HeroTile(Fmt.number(s.unreadConversations.toLong()), "Ungelesen", GlanceModifier.defaultWeight())
+                    HeroTile(Fmt.number(s.unreadConversations.toLong()), "Unread", GlanceModifier.defaultWeight())
                     HSpace(6.dp)
-                    HeroTile(Fmt.number(tasks.toLong()), if (s.tasksOverdue > 0) "Aufgaben · ${s.tasksOverdue} überf." else "Aufgaben fällig", GlanceModifier.defaultWeight(), alert = s.tasksOverdue > 0)
+                    HeroTile(Fmt.number(tasks.toLong()), if (s.tasksOverdue > 0) "Tasks · ${s.tasksOverdue} overdue" else "Tasks due", GlanceModifier.defaultWeight(), alert = s.tasksOverdue > 0)
                     HSpace(6.dp)
-                    HeroTile(Fmt.number(s.appointmentsToday.toLong()), "Termine heute", GlanceModifier.defaultWeight())
+                    HeroTile(Fmt.number(s.appointmentsToday.toLong()), "Appointments today", GlanceModifier.defaultWeight())
                 }
                 VSpace(8.dp)
                 Row(modifier = GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    Text("Umsatz 30 Tage", style = style(WC.onHeroMuted, WT.small, medium = true))
+                    Text("Revenue past 30 days", style = style(WC.onHeroMuted, WT.small, medium = true))
                     Spacer(GlanceModifier.defaultWeight())
-                    Text("heute " + Fmt.moneyShort(s.revenueTodayCents, s.currency), style = style(WC.onHero, WT.small, bold = true))
+                    Text("today " + Fmt.moneyShort(s.revenueTodayCents, s.currency), style = style(WC.onHero, WT.small, bold = true))
                 }
                 HeroSparkline(s.sparkRevenue30d, size.width, 48.dp, GlanceModifier.fillMaxWidth().defaultWeight())
             }
@@ -218,13 +218,13 @@ class RevenueWidget : GoHighWidget<RevenueState>(WidgetKind.REVENUE) {
         val ctx = LocalContext.current
         val size = LocalSize.current
         HeroFrame(onClick = actionStartActivity(Launch.web(ctx, DeepLinks.invoices(env.base, env.loc)))) {
-            HeroHeader("Umsatz", R.drawable.ic_euro, env, state.payments.fetchedAt, showAgo = size.width >= 180.dp)
+            HeroHeader("Revenue", R.drawable.ic_euro, env, state.payments.fetchedAt, showAgo = size.width >= 180.dp)
             VSpace(4.dp)
             Gate(env, state.payments, hero = true, compact = size.width < 180.dp) { p ->
                 if (size.width < 250.dp) {
                     Column(modifier = GlanceModifier.fillMaxSize()) {
                         Text(Fmt.moneyShort(p.monthCents, p.currency), style = style(WC.onHero, if (size.width < 180.dp) 24.sp else 28.sp, bold = true), maxLines = 1)
-                        Text("Monat · heute ${Fmt.moneyShort(p.todayCents, p.currency)}", style = style(WC.onHeroMuted, WT.small), maxLines = 1)
+                        Text("This month · today ${Fmt.moneyShort(p.todayCents, p.currency)}", style = style(WC.onHeroMuted, WT.small), maxLines = 1)
                         VSpace(4.dp)
                         HeroSparkline(state.spark, size.width, 30.dp, GlanceModifier.fillMaxWidth().defaultWeight())
                         if (size.width >= 180.dp) OpenInvoices(p)
@@ -233,9 +233,9 @@ class RevenueWidget : GoHighWidget<RevenueState>(WidgetKind.REVENUE) {
                     Row(modifier = GlanceModifier.fillMaxSize()) {
                         Column(modifier = GlanceModifier.defaultWeight().fillMaxHeight()) {
                             Text(Fmt.moneyShort(p.monthCents, p.currency), style = style(WC.onHero, WT.hero, bold = true), maxLines = 1)
-                            Text("Umsatz Monat", style = style(WC.onHeroMuted, WT.small), maxLines = 1)
+                            Text("Monthly revenue", style = style(WC.onHeroMuted, WT.small), maxLines = 1)
                             Spacer(GlanceModifier.defaultWeight())
-                            Text("Heute " + Fmt.money(p.todayCents, p.currency), style = style(WC.onHero, WT.body, bold = true), maxLines = 1)
+                            Text("Today " + Fmt.money(p.todayCents, p.currency), style = style(WC.onHero, WT.body, bold = true), maxLines = 1)
                             OpenInvoices(p)
                         }
                         HSpace(8.dp)
@@ -251,8 +251,8 @@ class RevenueWidget : GoHighWidget<RevenueState>(WidgetKind.REVENUE) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Icon(R.drawable.ic_receipt_long, WC.onHeroMuted, 13.dp)
             HSpace(4.dp)
-            val overdue = if (p.overdueCount > 0) " · ${p.overdueCount} überfällig" else ""
-            Text("Offen ${Fmt.moneyShort(p.openInvoicesCents, p.currency)}$overdue", style = style(WC.onHeroMuted, WT.small), maxLines = 1)
+            val overdue = if (p.overdueCount > 0) " · ${p.overdueCount} overdue" else ""
+            Text("Open ${Fmt.moneyShort(p.openInvoicesCents, p.currency)}$overdue", style = style(WC.onHeroMuted, WT.small), maxLines = 1)
         }
     }
 }
@@ -353,20 +353,20 @@ class VoiceWidget : GoHighWidget<Unit>(WidgetKind.VOICE) {
             if (size.width < 110.dp) {
                 Column(modifier = GlanceModifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally, verticalAlignment = Alignment.CenterVertically) {
                     Box(modifier = GlanceModifier.size(36.dp).background(ImageProvider(R.drawable.widget_tile_bg)), contentAlignment = Alignment.Center) {
-                        Icon(R.drawable.ic_mic, WC.onHero, 22.dp, description = "Sprach-Notiz")
+                        Icon(R.drawable.ic_mic, WC.onHero, 22.dp, description = "Voice note")
                     }
                     VSpace(2.dp)
-                    Text("Notiz", style = style(WC.onHero, 10.sp, bold = true, center = true), maxLines = 1)
+                    Text("Note", style = style(WC.onHero, 10.sp, bold = true, center = true), maxLines = 1)
                 }
             } else {
                 Row(modifier = GlanceModifier.fillMaxSize().padding(horizontal = 6.dp), verticalAlignment = Alignment.CenterVertically) {
                     Box(modifier = GlanceModifier.size(36.dp).background(ImageProvider(R.drawable.widget_tile_bg)), contentAlignment = Alignment.Center) {
-                        Icon(R.drawable.ic_mic, WC.onHero, 22.dp, description = "Sprach-Notiz")
+                        Icon(R.drawable.ic_mic, WC.onHero, 22.dp, description = "Voice note")
                     }
                     HSpace(8.dp)
                     Column {
-                        Text("Sprach-Notiz", style = style(WC.onHero, WT.body, bold = true), maxLines = 1)
-                        Text(env.locationName ?: "Antippen", style = style(WC.onHeroMuted, WT.small), maxLines = 1)
+                        Text("Voice note", style = style(WC.onHero, WT.body, bold = true), maxLines = 1)
+                        Text(env.locationName ?: "Tap", style = style(WC.onHeroMuted, WT.small), maxLines = 1)
                     }
                 }
             }

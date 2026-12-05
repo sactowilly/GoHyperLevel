@@ -38,13 +38,15 @@ describe('local bridge', () => {
   it('normalizes Claude Code and Codex output lines', () => {
     expect(normalizeLine('claude', JSON.stringify({ type: 'assistant', message: { content: [{ type: 'text', text: 'Hi' }, { type: 'tool_use', name: 'mcp__gohigh__ghl_search_contacts' }] } }))).toEqual([
       { kind: 'text', text: 'Hi' },
-      { kind: 'status', text: 'Werkzeug: ghl_search_contacts' },
+      { kind: 'status', text: 'Tool: ghl_search_contacts' },
     ]);
     expect(normalizeLine('claude', JSON.stringify({ type: 'result', subtype: 'success', result: 'Fertig' }))).toEqual([{ kind: 'result', text: 'Fertig' }]);
     expect(normalizeLine('claude', JSON.stringify({ type: 'result', subtype: 'error_max_turns', is_error: true }))[0].kind).toBe('error');
     expect(normalizeLine('codex', JSON.stringify({ type: 'item.completed', item: { id: 'i', type: 'agent_message', text: 'Hallo' } }))).toEqual([{ kind: 'text', text: 'Hallo' }]);
     expect(normalizeLine('codex', JSON.stringify({ msg: { type: 'agent_message', message: 'Alt' } }))).toEqual([{ kind: 'text', text: 'Alt' }]);
     expect(normalizeLine('codex', JSON.stringify({ type: 'turn.failed', error: { message: 'Limit' } }))).toEqual([{ kind: 'error', text: 'Limit' }]);
+    expect(normalizeLine('codex', JSON.stringify({ type: 'error' }))).toEqual([{ kind: 'error', text: 'Codex error' }]);
+    expect(normalizeLine('codex', JSON.stringify({ msg: { type: 'error' } }))).toEqual([{ kind: 'error', text: 'Codex error' }]);
     expect(normalizeLine('codex', 'kein json')).toEqual([]);
     // Codex gets HyperLevel's MCP via -c overrides and the token via an env var, read-only sandbox; prompt on stdin
     const cmd = commandFor('codex', { mcp_url: 'https://crm.example.com/api/agent/bridge/mcp', mcp_token: 'ghbj_x' }, '/tmp/x');

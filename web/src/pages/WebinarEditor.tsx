@@ -11,11 +11,11 @@ import { BasicsTab, RegistrationTab, ScheduleTab } from './WebinarTabs';
 /** The tabs (the academy finds their `data-tour="tab-…"` keys from this list). */
 const TABS: [string, string][] = [
   ['basics', 'Grunddaten'],
-  ['schedule', 'Termine'],
+  ['schedule', "Appointments"],
   ['registration', 'Anmeldung'],
   ['room', 'Raum & Angebot'],
   ['reminders', 'Erinnerungen'],
-  ['stats', 'Auswertung'],
+  ['stats', "Analytics"],
 ];
 
 const FIELDS = ['title', 'slug', 'description', 'presenter_name', 'presenter_photo', 'video', 'duration_s', 'schedule', 'settings'] as const;
@@ -55,7 +55,7 @@ export function WebinarEditor({ id, tab = 'basics' }: { id: string; tab?: string
     setForm(pick(fresh));
     setSaved(pick(fresh));
   };
-  const save = async (extra: Record<string, unknown> = {}, ok = 'Gespeichert') => {
+  const save = async (extra: Record<string, unknown> = {}, ok = "Saved") => {
     setBusy(true);
     const r = await act(() => api.patch(`/api/webinars/${id}`, { ...(extra.status === 'draft' ? {} : form), ...extra }), ok);
     setBusy(false);
@@ -78,7 +78,7 @@ export function WebinarEditor({ id, tab = 'basics' }: { id: string; tab?: string
         title={form.title || 'Webinar'}
         sub={
           <>
-            <Badge tone={published ? 'green' : 'gray'}>{published ? 'Veröffentlicht' : 'Entwurf'}</Badge> <a href={w.urls.page} target="_blank" rel="noreferrer">{w.urls.page}</a>
+            <Badge tone={published ? 'green' : 'gray'}>{published ? "Published" : 'Entwurf'}</Badge> <a href={w.urls.page} target="_blank" rel="noreferrer">{w.urls.page}</a>
           </>
         }
       >
@@ -86,15 +86,15 @@ export function WebinarEditor({ id, tab = 'basics' }: { id: string; tab?: string
           ← Alle Webinare
         </button>
         <button className="btn secondary" data-tour="webinar-save" disabled={!dirty || busy} onClick={() => save()}>
-          {dirty ? 'Speichern' : 'Gespeichert ✓'}
+          {dirty ? "Save" : "Saved ✓"}
         </button>
         {published ? (
           <button className="btn secondary" disabled={busy} onClick={() => save({ status: 'draft' }, 'Zurück im Entwurf – die Seite ist nicht mehr erreichbar')}>
             Zurück zum Entwurf
           </button>
         ) : (
-          <button className="btn" data-tour="webinar-publish" disabled={busy} onClick={() => save({ status: 'published' }, 'Veröffentlicht')}>
-            Veröffentlichen
+          <button className="btn" data-tour="webinar-publish" disabled={busy} onClick={() => save({ status: 'published' }, "Published")}>
+            Publish
           </button>
         )}
       </PageHead>
@@ -123,7 +123,7 @@ export function WebinarEditor({ id, tab = 'basics' }: { id: string; tab?: string
         <div className="wb-savebar" role="status">
           <span>Ungespeicherte Änderungen</span>
           <button className="btn" disabled={busy} onClick={() => save()}>
-            Speichern
+            Save
           </button>
         </div>
       )}

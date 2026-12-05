@@ -110,7 +110,7 @@ export const campaignsModule: Module = {
     // Array.prototype.filter) and ended as a 500; top-level arrays stay allowed elsewhere (webhooks), so the check lives here.
     app.guards.push((ctx) => {
       if (!['POST', 'PUT', 'PATCH'].includes(ctx.method) || !/^\/api\/(campaigns|templates)(\/|$)/.test(ctx.path)) return;
-      if (typeof ctx.body !== 'object' || ctx.body === null || Array.isArray(ctx.body)) throw bad('Ungültige Daten: bitte ein JSON-Objekt senden');
+      if (typeof ctx.body !== 'object' || ctx.body === null || Array.isArray(ctx.body)) throw bad("Invalid data: please send a JSON object");
     });
     // `design` (email builder) is rendered into body/body_text on save, see services/email-design.ts.
     const get = (loc: string, cid: string) => parseCampaign(db.get('SELECT * FROM campaigns WHERE id = ? AND location_id = ?', cid, loc));
@@ -122,7 +122,7 @@ export const campaignsModule: Module = {
     /** A smart list in the audience must be one the person may load – another person's private list counts as missing. */
     const checkList = <T,>(ctx: Ctx, filter: T): T => {
       const sid = (filter as any)?.smart_list_id;
-      if (sid && !smartListById(app, ctx.locationId, sid, ctx)) throw bad('Smart List nicht gefunden');
+      if (sid && !smartListById(app, ctx.locationId, sid, ctx)) throw bad("Smart list not found");
       return filter;
     };
     router.get('/api/campaigns', 'location', (ctx) =>
@@ -156,7 +156,7 @@ export const campaignsModule: Module = {
     router.put('/api/campaigns/:id/speed', 'location', (ctx) => {
       const c = get(ctx.locationId, ctx.params.id);
       if (!c) throw notFound();
-      if (!['draft', 'scheduled', 'sending'].includes(c.status)) throw bad('Diese Kampagne ist schon versendet');
+      if (!['draft', 'scheduled', 'sending'].includes(c.status)) throw bad("This campaign has already been sent");
       const speed = cleanSpeed(ctx.body?.speed_per_hour);
       db.run('UPDATE campaigns SET speed_per_hour = ?, throttle_at = ?, throttle_sent = ?, updated_at = ? WHERE id = ?', speed, now(), handled(app, c.id), now(), c.id);
       const next = get(ctx.locationId, c.id);
@@ -169,7 +169,7 @@ export const campaignsModule: Module = {
         location_id: ctx.locationId,
         name: str(ctx.body.name, 'Name', { required: true, max: 200 }),
         channel,
-        subject: str(ctx.body.subject, 'Betreff', { max: 300 }),
+        subject: str(ctx.body.subject, "Subject", { max: 300 }),
         body: str(ctx.body.body, 'Text', { max: 200_000 }),
         is_html: ctx.body.is_html ? 1 : 0,
         filter: checkList(ctx, ctx.body.filter ?? {}),
@@ -190,7 +190,7 @@ export const campaignsModule: Module = {
     router.patch('/api/campaigns/:id', 'location', (ctx) => {
       const c = get(ctx.locationId, ctx.params.id);
       if (!c) throw notFound();
-      if (!['draft', 'scheduled'].includes(c.status)) throw bad('Versendete Kampagnen lassen sich nicht ändern');
+      if (!['draft', 'scheduled'].includes(c.status)) throw bad("Sent campaigns cannot be changed");
       const patch: Record<string, any> = { updated_at: now() };
       for (const k of ['name', 'subject', 'body']) if (ctx.body[k] !== undefined) patch[k] = str(ctx.body[k], k, { max: 200_000 });
       if (ctx.body.channel !== undefined) patch.channel = channelOf(ctx.body.channel);
@@ -255,14 +255,14 @@ export const campaignsModule: Module = {
     router.post('/api/campaigns/:id/send', 'location', async (ctx) => {
       const c = get(ctx.locationId, ctx.params.id);
       if (!c) throw notFound();
-      if (!['draft', 'scheduled'].includes(c.status)) throw bad('Schon versendet');
+      if (!['draft', 'scheduled'].includes(c.status)) throw bad("Already sent");
       if (c.channel === 'whatsapp') {
         // The template must exist and be approved; its category (read from Meta) decides whether the consent gate applies.
         const wa = await resolveWaTemplate(app, ctx.locationId, c.wa_template);
         c.wa_template = { name: wa.name, language: wa.language, category: wa.category, values: wa.values };
         db.update('campaigns', c.id, { wa_template: c.wa_template });
-      } else if (!c.body) throw bad('Text fehlt');
-      if (c.channel === 'email' && !c.subject) throw bad('Betreff fehlt');
+      } else if (!c.body) throw bad("Text is missing");
+      if (c.channel === 'email' && !c.subject) throw bad("Subject is missing");
       if (c.channel === 'email') {
         assertCampaignDesign(c.design, { location: app.location(ctx.locationId) });
         for (const v of c.ab?.enabled ? c.ab.variants : []) if (v.design) assertCampaignDesign(v.design, { location: app.location(ctx.locationId) });
@@ -270,7 +270,7 @@ export const campaignsModule: Module = {
       checkList(ctx, c.filter);
       if (ctx.body.scheduled_at) {
         const at = new Date(ctx.body.scheduled_at);
-        if (Number.isNaN(at.getTime())) throw bad('Ungültiger Zeitpunkt');
+        if (Number.isNaN(at.getTime())) throw bad("Invalid time");
         db.run(`UPDATE campaigns SET status = 'scheduled', scheduled_at = ? WHERE id = ?`, at.toISOString(), c.id);
         return get(ctx.locationId, c.id);
       }
@@ -288,8 +288,8 @@ export const campaignsModule: Module = {
     router.post('/api/campaigns/:id/test', 'location', async (ctx) => {
       const c = get(ctx.locationId, ctx.params.id);
       if (!c) throw notFound();
-      const contact = getContact(app, ctx.locationId, str(ctx.body.contact_id, 'Testkontakt', { required: true }));
-      if (!contact) throw notFound('Kontakt nicht gefunden');
+      const contact = getContact(app, ctx.locationId, str(ctx.body.contact_id, "Test contact", { required: true }));
+      if (!contact) throw notFound("Contact not found");
       const vars = { contact: contactVars(contact), location: app.location(ctx.locationId) };
       if (c.channel === 'whatsapp') {
         const wa = await resolveWaTemplate(app, ctx.locationId, c.wa_template);
@@ -329,9 +329,9 @@ export const campaignsModule: Module = {
     router.post('/api/campaigns/:id/ab/winner', 'location', (ctx) => {
       const c = get(ctx.locationId, ctx.params.id);
       if (!c) throw notFound();
-      if (!c.ab?.enabled || c.status !== 'testing' || c.ab.phase !== 'waiting') throw bad('Der Gewinner lässt sich nur wählen, solange der Test auf die Entscheidung wartet');
+      if (!c.ab?.enabled || c.status !== 'testing' || c.ab.phase !== 'waiting') throw bad("The winner can only be chosen while the test is waiting for the decision");
       const key = ctx.body?.key === undefined || ctx.body?.key === '' ? undefined : String(ctx.body.key);
-      if (key && !c.ab.variants.some((v: { key: string }) => v.key === key)) throw bad('Unbekannte Variante');
+      if (key && !c.ab.variants.some((v: { key: string }) => v.key === key)) throw bad("Unknown variant");
       const r = releaseWinner(app, c, key ? 'manual' : 'auto', key);
       return { ...r, ...abResults(app, get(ctx.locationId, c.id)) };
     });
@@ -344,13 +344,13 @@ export const campaignsModule: Module = {
     router.post('/api/campaigns/:id/resend', 'location', (ctx) => {
       const c = get(ctx.locationId, ctx.params.id);
       if (!c) throw notFound();
-      if (c.channel !== 'email') throw bad('„Erneut an Nicht-Öffner“ gibt es nur für E-Mail-Kampagnen');
-      if (!['sent', 'sending', 'testing'].includes(c.status)) throw bad('Für Entwürfe und geplante Kampagnen den Betreff direkt in der Kampagne einstellen');
-      if (c.resend?.status === 'created') throw bad('Die Erinnerung ist schon erstellt');
+      if (c.channel !== 'email') throw bad("“Resend to non-openers” only exists for email campaigns");
+      if (!['sent', 'sending', 'testing'].includes(c.status)) throw bad("For drafts and scheduled campaigns, set the subject directly in the campaign");
+      if (c.resend?.status === 'created') throw bad("The reminder has already been created");
       const cfg = cleanResendConfig({ ...ctx.body, enabled: true }, { channel: c.channel, subject: c.subject, parent_id: c.parent_id })!;
       db.run('UPDATE campaigns SET resend = ? WHERE id = ?', JSON.stringify(cfg), c.id);
       if (ctx.body?.now === true) {
-        if (c.status !== 'sent') throw bad('Die Erinnerung geht erst, wenn die Kampagne fertig versendet ist');
+        if (c.status !== 'sent') throw bad("The reminder only goes out once the campaign has finished sending");
         const child = createResend(app, { ...c, resend: cfg });
         return { ...extrasOf(get(ctx.locationId, c.id)), child_id: child };
       }
@@ -359,7 +359,7 @@ export const campaignsModule: Module = {
     router.delete('/api/campaigns/:id/resend', 'location', (ctx) => {
       const c = get(ctx.locationId, ctx.params.id);
       if (!c) throw notFound();
-      if (c.resend?.status === 'created') throw bad('Die Erinnerung ist schon erstellt');
+      if (c.resend?.status === 'created') throw bad("The reminder has already been created");
       db.run('UPDATE campaigns SET resend = NULL WHERE id = ?', c.id);
       return { ok: true };
     });
@@ -373,7 +373,7 @@ export const campaignsModule: Module = {
       return t;
     });
     router.post('/api/templates', 'location', (ctx) => {
-      const row = { id: id(), location_id: ctx.locationId, name: str(ctx.body.name, 'Name', { required: true }), channel: ctx.body.channel === 'sms' ? 'sms' : 'email', subject: str(ctx.body.subject, 'Betreff'), body: str(ctx.body.body, 'Text', { max: 200_000 }), is_html: ctx.body.is_html ? 1 : 0, created_at: now(), updated_at: now(), ...(ctx.body.channel === 'sms' ? {} : designPatch(ctx.body)) };
+      const row = { id: id(), location_id: ctx.locationId, name: str(ctx.body.name, 'Name', { required: true }), channel: ctx.body.channel === 'sms' ? 'sms' : 'email', subject: str(ctx.body.subject, "Subject"), body: str(ctx.body.body, 'Text', { max: 200_000 }), is_html: ctx.body.is_html ? 1 : 0, created_at: now(), updated_at: now(), ...(ctx.body.channel === 'sms' ? {} : designPatch(ctx.body)) };
       db.insert('templates', row);
       return row;
     });

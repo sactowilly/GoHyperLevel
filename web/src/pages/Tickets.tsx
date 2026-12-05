@@ -14,10 +14,10 @@ import { SortableGrid } from '../sortable/Sortable';
 
 type Tone = 'gray' | 'green' | 'red' | 'blue' | 'yellow' | 'purple';
 // German labels (message ids of the helpdesk catalog), shown through t()
-export const PRIORITY: Record<string, [string, Tone]> = { niedrig: ['Niedrig', 'gray'], normal: ['Normal', 'blue'], hoch: ['Hoch', 'yellow'], dringend: ['Dringend', 'red'] };
+export const PRIORITY: Record<string, [string, Tone]> = { niedrig: ["Low", 'gray'], normal: ['Normal', 'blue'], hoch: ['Hoch', 'yellow'], dringend: ["Urgent", 'red'] };
 const KIND_TONE: Record<string, Tone> = { new: 'blue', open: 'purple', waiting: 'yellow', resolved: 'green', closed: 'gray' };
 // German labels (message ids of the helpdesk catalog), shown through t()
-const CHANNELS: [string, string][] = [['email', 'E-Mail'], ['sms', 'SMS'], ['chat', 'Live-Chat'], ['whatsapp', 'WhatsApp']];
+const CHANNELS: [string, string][] = [['email', 'E-Mail'], ['sms', 'SMS'], ['chat', "Live chat"], ['whatsapp', 'WhatsApp']];
 
 export function PriorityBadge({ p }: { p: string }) {
   const t = useT('helpdesk');

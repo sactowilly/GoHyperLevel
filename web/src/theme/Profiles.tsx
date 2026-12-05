@@ -63,7 +63,7 @@ export function ProfilePickerModal({ onClose, intro }: { onClose: () => void; in
       footer={
         <>
           <button className="btn secondary" onClick={onClose}>
-            Später
+            Later
           </button>
           <button
             className="btn"
@@ -74,7 +74,7 @@ export function ProfilePickerModal({ onClose, intro }: { onClose: () => void; in
             }}
             data-tour="profile-apply"
           >
-            Übernehmen
+            Apply
           </button>
         </>
       }
@@ -82,7 +82,7 @@ export function ProfilePickerModal({ onClose, intro }: { onClose: () => void; in
       <p className="muted" style={{ marginTop: 0 }}>
         {intro ?? 'Wähle ein Starter-Profil – der Rest des Menüs wird ausgeblendet. Das ist nur eine Ansicht: nichts wird gelöscht, die Rechte bleiben gleich, und über „Alle Bereiche anzeigen“ ist alles wieder da.'}
       </p>
-      {locked && <p className="ap-lock">Von deiner Agentur festgelegt</p>}
+      {locked && <p className="ap-lock">Set by your agency</p>}
       <ProfileGrid value={pick.id} onPick={setPick} disabled={locked} />
       <ProfilePreview profile={pick} />
     </Modal>

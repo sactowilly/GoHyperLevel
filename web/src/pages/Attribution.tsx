@@ -11,17 +11,17 @@ const { GoogleConversions } = lazyPages(() => import('./AdsConversions'), 'Googl
 
 /** Attribution: where leads, deals and revenue come from (report, ads, tracking settings), plus the contact card and list filter. */
 
-export const srcLabel = (v: string | null | undefined) => (v === 'direct' ? '(direkt)' : v === '(none)' ? '(keins)' : v || '(unbekannt)');
-const KIND: Record<string, string> = { visit: 'Besuch', form: 'Formular', booking: 'Termin', chat: 'Chat', purchase: 'Kauf', buy: 'Kauf' };
+export const srcLabel = (v: string | null | undefined) => (v === 'direct' ? "(direct)" : v === '(none)' ? "(none)" : v || "(unknown)");
+const KIND: Record<string, string> = { visit: "Visit", form: "Form", booking: 'Termin', chat: 'Chat', purchase: 'Kauf', buy: 'Kauf' };
 const GROUPS: [string, string][] = [
-  ['source', 'Quelle'],
+  ['source', "Source"],
   ['source_medium', 'Quelle / Medium'],
-  ['campaign', 'Kampagne'],
+  ['campaign', "Campaign"],
   ['funnel', 'Funnel'],
 ];
 const MODELS: [string, string][] = [
-  ['first', 'Erster Kontakt'],
-  ['last', 'Letzter Kontakt'],
+  ['first', "First touch"],
+  ['last', "Last touch"],
 ];
 
 export function Attribution({ tab }: { tab?: string }) {
@@ -32,7 +32,7 @@ export function Attribution({ tab }: { tab?: string }) {
       <PageHead title="Attribution" sub="Woher Leads, Kunden und Umsatz kommen – erster und letzter Kontaktpunkt, ganz ohne Fremd-Tracking." />
       <Tabs
         tabs={[
-          ['report', 'Bericht'],
+          ['report', "Report"],
           ['ads', 'Werbung: CPL & ROAS'],
           ['settings', 'Tracking & Werbekonten'],
         ]}
@@ -69,7 +69,7 @@ function Report({ range, setRange }: { range: { from: string; to: string }; setR
     <>
       <RangePicker from={range.from} to={range.to} onChange={setRange}>
         <div style={{ width: 168 }}>
-          <Field label="Gruppieren nach" tour="attribution-group">
+          <Field label="Group by" tour="attribution-group">
             <Select value={group} onChange={setGroup} options={GROUPS} />
           </Field>
         </div>
@@ -88,10 +88,10 @@ function Report({ range, setRange }: { range: { from: string; to: string }; setR
       ) : (
         <>
           <SortableGrid id="attribution.stats" className="stats">
-            <Stat label="Neue Leads" value={tot?.leads ?? 0} sub="Kontakte, die im Zeitraum dazukamen" />
-            <Stat label="Gewonnene Deals" value={tot?.deals_won ?? 0} sub={`Deal-Wert ${euro(tot?.deal_value ?? 0)}`} />
+            <Stat label="New leads" value={tot?.leads ?? 0} sub="Kontakte, die im Zeitraum dazukamen" />
+            <Stat label="Won deals" value={tot?.deals_won ?? 0} sub={`Deal-Wert ${euro(tot?.deal_value ?? 0)}`} />
             <Stat label="Zahlende Kunden" value={tot?.customers ?? 0} sub="mit bezahlter Rechnung" />
-            <Stat label="Umsatz" value={money(tot?.revenue_cents ?? 0)} sub="bezahlte Rechnungen inkl. Stripe" />
+            <Stat label="Revenue" value={money(tot?.revenue_cents ?? 0)} sub="bezahlte Rechnungen inkl. Stripe" />
           </SortableGrid>
           {rows.length ? (
             <div className="table-wrap">
@@ -102,8 +102,8 @@ function Report({ range, setRange }: { range: { from: string; to: string }; setR
                     <th className="num">Leads</th>
                     <th className="num">Deals</th>
                     <th className="num">Deal-Wert</th>
-                    <th className="num">Kunden</th>
-                    <th className="num">Umsatz</th>
+                    <th className="num">Customers</th>
+                    <th className="num">Revenue</th>
                     <th style={{ width: '24%' }}>{metric === 'revenue_cents' ? 'Anteil am Umsatz' : 'Anteil an Leads'}</th>
                   </tr>
                 </thead>
@@ -152,7 +152,7 @@ function TrackingSettings() {
   }, [s.data]);
   if (!f) return <Spinner />;
   const save = async () => {
-    const r = await act(() => api.put('/api/attribution/settings', { enabled: f.enabled, cookie: f.cookie, cookie_days: Number(f.cookie_days), banner: f.banner, banner_text: f.banner_text }), 'Gespeichert');
+    const r = await act(() => api.put('/api/attribution/settings', { enabled: f.enabled, cookie: f.cookie, cookie_days: Number(f.cookie_days), banner: f.banner, banner_text: f.banner_text }), "Saved");
     if (r) s.setData({ ...s.data, ...r });
   };
   return (
@@ -170,7 +170,7 @@ function TrackingSettings() {
             options={[
               ['consent', 'Nur mit Einwilligung (empfohlen)'],
               ['always', 'Immer – nur mit eigener Rechtsgrundlage'],
-              ['never', 'Nie'],
+              ['never', "Never"],
             ]}
           />
         </Field>
@@ -186,7 +186,7 @@ function TrackingSettings() {
       )}
       <p>
         <button className="btn" onClick={save}>
-          Speichern
+          Save
         </button>
       </p>
       <hr />

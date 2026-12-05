@@ -71,8 +71,8 @@ export interface Buyer {
 export function cleanBuyer(b: Record<string, any>): Buyer {
   const name = String(b.name ?? '').trim().slice(0, 200);
   const email = normalizeEmail(b.email);
-  if (!name) throw bad('Bitte deinen Namen angeben');
-  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email) || email.length > 200) throw bad('Bitte eine gültige E-Mail-Adresse angeben');
+  if (!name) throw bad("Please give your name");
+  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email) || email.length > 200) throw bad("Please enter a valid email address");
   return { name, email };
 }
 
@@ -106,7 +106,7 @@ export const ticketUrl = (app: App, tok: string) => `${app.baseUrl()}/book/event
  * sold out or over its per-order limit. Free orders are valid at once; paid ones are held until the payment arrives.
  */
 export function placeOrder(app: App, ev: TicketEventRow, body: Record<string, any>, buyer: Buyer): OrderRow {
-  if (!ev.active) throw new HttpError(409, 'Für dieses Event gibt es keine Tickets mehr');
+  if (!ev.active) throw new HttpError(409, "There are no more tickets for this event");
   const picks = cleanPicks(body);
   return app.db.tx(() => {
     const at = new Date();
@@ -114,14 +114,14 @@ export function placeOrder(app: App, ev: TicketEventRow, body: Record<string, an
     let total = 0;
     for (const p of picks) {
       const t = types.get(p.type_id);
-      if (!t) throw bad('Unbekannte Ticketart');
+      if (!t) throw bad("Unknown ticket type");
       if (t.state !== 'on_sale') throw new HttpError(409, `„${t.name}“: ${t.state_label}`);
-      if (t.left !== null && p.qty > t.left) throw new HttpError(409, `„${t.name}“: nur noch ${t.left} verfügbar`);
-      if (p.qty > t.max_pick) throw new HttpError(409, `„${t.name}“: höchstens ${t.max_pick} je Bestellung`);
+      if (t.left !== null && p.qty > t.left) throw new HttpError(409, `“${t.name}”: only ${t.left} left`);
+      if (p.qty > t.max_pick) throw new HttpError(409, `“${t.name}”: at most ${t.max_pick} per order`);
       total += p.qty * t.price_cents;
     }
-    if (total > 0 && total < MIN_CENTS) throw bad('Der Betrag ist zu klein für eine Online-Zahlung');
-    if (total > 0 && !(app.services.payRegistry?.ready(ev.location_id)?.length > 0)) throw new HttpError(409, 'Die Online-Zahlung ist für dieses Event noch nicht eingerichtet (Einstellungen → Stripe & Zahlungen)');
+    if (total > 0 && total < MIN_CENTS) throw bad("The amount is too small for an online payment");
+    if (total > 0 && !(app.services.payRegistry?.ready(ev.location_id)?.length > 0)) throw new HttpError(409, "Online payment is not set up for this event yet (Settings → Stripe & payments)");
     const [first, ...rest] = buyer.name.split(/\s+/);
     const contact = upsertContact(app, ev.location_id, { first_name: first, last_name: rest.join(' '), email: buyer.email }, { source: `Event-Tickets: ${ev.name}`, publicInput: true }).contact;
     const t0 = now();
@@ -303,10 +303,10 @@ export const ticketById = (app: App, ticketId: string) =>
 /** Checks a ticket in once (a second scan answers "already" with the time). Unpaid or cancelled tickets are refused. */
 export function checkIn(app: App, locationId: string, code: string, userId: string | null) {
   const t = findTicket(app, locationId, code);
-  if (!t) throw notFound('Kein Ticket mit diesem Code');
+  if (!t) throw notFound("No ticket with this code");
   const out = { kind: 'event_ticket', ticket_id: t.id, code: t.code, name: t.holder, email: t.email, event: t.event_name, event_id: t.event_id, type: t.type_name, type_id: t.type_id, start_at: t.starts_at };
-  if (t.status === 'held') throw new HttpError(409, `Nicht bezahlt: ${t.holder} – ${t.type_name}`);
-  if (t.status !== 'valid') throw new HttpError(409, `Storniert: ${t.holder} – ${t.type_name}`);
+  if (t.status === 'held') throw new HttpError(409, `Not paid: ${t.holder}, ${t.type_name}`);
+  if (t.status !== 'valid') throw new HttpError(409, `Cancelled: ${t.holder}, ${t.type_name}`);
   if (t.checked_in_at) return { ...out, status: 'already', checked_in_at: t.checked_in_at };
   const at = now();
   if (!app.db.run('UPDATE tix_tickets SET checked_in_at = ?, checked_in_by = ? WHERE id = ? AND checked_in_at IS NULL', at, userId, t.id).changes) {

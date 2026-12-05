@@ -120,7 +120,7 @@ export function testimonials(title: string, items: [quote: string, author: strin
 export const pricing = (title: string, plans: { name: string; price: string; features: string; button: string; to: string }[], o: B = {}): B =>
   section(row([col(12, [{ type: 'pricing', heading: title, align: 'center', padding: 0, items: plans.map((x) => ({ name: x.name, price: x.price, features: x.features, button_text: x.button, button_url: x.to })) }])]), { bg: o.bg ?? 'token:bg', ...o });
 
-export const faq = (items: [string, string][], title = 'Häufige Fragen', o: B = {}): B =>
+export const faq = (items: [string, string][], title = "Frequently asked questions", o: B = {}): B =>
   section(row([col(12, [{ type: 'faq', heading: title, padding: 0, items: items.map(([q, a]) => ({ q, a })) }])]), { width: 'narrow', bg: o.bg ?? 'token:bg', ...o });
 
 export const ctaBand = (title: string, text: string, button: [string, string], o: B = {}): B =>
@@ -143,7 +143,7 @@ export const card = (blocks: B[], o: B = {}): B => ({ bg: 'token:surface', pad: 
 // --- legal pages ---------------------------------------------------------------------------------------------------------
 
 /** Placeholder pages the legal generator recognises and fills from the company data (modules/legal-pages.ts). */
-export const IMPRESSUM: TemplatePage = { name: 'Impressum', slug: 'impressum', seo: { title: 'Impressum', noindex: false }, blocks: [h('Impressum', 1), p('Angaben gemäß § 5 DDG\n\nName\nStraße\nPLZ Ort')] };
-export const DATENSCHUTZ: TemplatePage = { name: 'Datenschutz', slug: 'datenschutz', seo: { title: 'Datenschutzerklärung' }, blocks: [h('Datenschutzerklärung', 1), p('Hier deine Datenschutzerklärung einfügen.')] };
-export const WIDERRUF: TemplatePage = { name: 'Widerruf', slug: 'widerruf', seo: { title: 'Widerrufsbelehrung' }, blocks: [h('Widerrufsbelehrung', 1), p('Hier deine Widerrufsbelehrung einfügen.')] };
+export const IMPRESSUM: TemplatePage = { name: 'Legal notice', slug: 'impressum', seo: { title: 'Legal notice', noindex: false }, blocks: [h('Legal notice', 1), p('Details under § 5 DDG\n\nName\nStreet\nPostal code, City')] };
+export const DATENSCHUTZ: TemplatePage = { name: 'Privacy policy', slug: 'datenschutz', seo: { title: 'Privacy policy' }, blocks: [h('Privacy policy', 1), p('Insert your privacy policy here.')] };
+export const WIDERRUF: TemplatePage = { name: 'Cancellation rights', slug: 'widerruf', seo: { title: 'Cancellation rights' }, blocks: [h('Cancellation rights', 1), p('Insert your cancellation policy here.')] };
 export const legalPages = (withdrawal = false): TemplatePage[] => [IMPRESSUM, DATENSCHUTZ, ...(withdrawal ? [WIDERRUF] : [])];

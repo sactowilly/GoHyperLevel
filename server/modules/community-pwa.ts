@@ -39,7 +39,7 @@ export const communityPwaModule: Module = {
     // --- files of the app -----------------------------------------------------------------------------------------------------------------
     const portalOf = (key: string): PortalCtx => {
       const p = kitOf(app).portal.resolve(key);
-      if (!p) throw new HttpError(404, 'Diesen Mitgliederbereich gibt es nicht');
+      if (!p) throw new HttpError(404, "This members' area does not exist");
       return p;
     };
     router.get('/portal/:p/manifest.webmanifest', 'public', (ctx) => {
@@ -61,7 +61,7 @@ export const communityPwaModule: Module = {
     router.get('/portal/:p/icon/:file', 'public', (ctx): RawResult => {
       const p = portalOf(ctx.params.p);
       const kind = String(ctx.params.file).replace(/\.png$/, '') as IconKind;
-      if (!(kind in ICON_KINDS)) throw new HttpError(404, 'Symbol nicht gefunden');
+      if (!(kind in ICON_KINDS)) throw new HttpError(404, "Icon not found");
       return { __raw: true, status: 200, headers: { 'content-type': 'image/png', 'cache-control': 'public, max-age=3600', 'x-content-type-options': 'nosniff' }, body: iconPng({ name: pwa(p).name, color: pwa(p).color, logo: String(p.logo ?? '') }, kind) };
     });
     router.get(`/portal/:p/${OFFLINE_PATH}`, 'public', (ctx) => {
@@ -83,9 +83,9 @@ export const communityPwaModule: Module = {
       const p = kit.portal.resolve(ctx.params.p);
       const m = p && kit.portal.memberOf(ctx, p);
       const k = raw();
-      if (!p || !m) throw new HttpError(401, 'Bitte neu anmelden');
-      if (!k) throw new HttpError(503, 'Benachrichtigungen sind auf diesem Server nicht eingerichtet');
-      if (ctx.req.headers['x-community-pwa'] !== '1' || (ctx.req.headers['sec-fetch-site'] && ctx.req.headers['sec-fetch-site'] !== 'same-origin')) throw new HttpError(403, 'Anfrage abgelehnt');
+      if (!p || !m) throw new HttpError(401, "Please sign in again");
+      if (!k) throw new HttpError(503, "Notifications are not set up on this server");
+      if (ctx.req.headers['x-community-pwa'] !== '1' || (ctx.req.headers['sec-fetch-site'] && ctx.req.headers['sec-fetch-site'] !== 'same-origin')) throw new HttpError(403, "Request rejected");
       return fn(p, m.contact.id, k);
     };
     router.post('/portal/:p/community/push', 'public', (ctx) =>
@@ -141,7 +141,7 @@ export const communityPwaModule: Module = {
       if (!pushPrefs(app, e.locationId, d.contactId).dms) return;
       const g = db.get<any>(`SELECT g.* FROM community_groups g JOIN community_members m ON m.group_id = g.id AND m.contact_id = ? AND m.banned_at IS NULL WHERE g.location_id = ? AND g.status = 'active' ORDER BY g.position LIMIT 1`, d.contactId, e.locationId);
       if (!g) return;
-      fire(e.locationId, d.contactId, String(d.from?.name ?? 'Neue Nachricht'), String(d.message?.text ?? ''), urlOf(g, d.contactId, { kind: 'dm', postId: d.threadId }), `dm-${d.threadId}`);
+      fire(e.locationId, d.contactId, String(d.from?.name ?? "New message"), String(d.message?.text ?? ''), urlOf(g, d.contactId, { kind: 'dm', postId: d.threadId }), `dm-${d.threadId}`);
     });
 
     // New posts for members who asked for all of them (off by default).
@@ -152,7 +152,7 @@ export const communityPwaModule: Module = {
       const by = e.data.contactId ? db.get<{ display_name: string }>('SELECT display_name FROM community_profiles WHERE location_id = ? AND contact_id = ?', e.locationId, String(e.data.contactId))?.display_name : undefined;
       for (const m of db.all<{ contact_id: string }>('SELECT m.contact_id FROM community_members m JOIN community_push_prefs p ON p.location_id = m.location_id AND p.contact_id = m.contact_id AND p.posts = 1 WHERE m.group_id = ? AND m.banned_at IS NULL', g.id)) {
         if (m.contact_id === e.data.contactId || closed(m.contact_id)) continue;
-        fire(e.locationId, m.contact_id, g.name, `${by ?? 'Team'}: ${String(e.data.post?.title ?? 'Neuer Beitrag')}`.slice(0, 200), urlOf(g, m.contact_id, { kind: 'post', postId: String(e.data.postId) }), `post-${e.data.postId}`);
+        fire(e.locationId, m.contact_id, g.name, `${by ?? 'Team'}: ${String(e.data.post?.title ?? "New post")}`.slice(0, 200), urlOf(g, m.contact_id, { kind: 'post', postId: String(e.data.postId) }), `post-${e.data.postId}`);
       }
     });
   },

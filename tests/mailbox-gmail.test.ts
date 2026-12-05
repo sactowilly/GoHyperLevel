@@ -385,7 +385,7 @@ describe('sending through the mailbox', () => {
     const send = (b: any) => t.api.post('/api/mail/send', { mailbox_id: mb, ...b });
     expect((await send({ to: 'kaputt', body: 'x' })).status).toBe(400);
     expect((await send({ to: 'a@b.de' })).status).toBe(400);
-    expect((await send({ body: 'x' })).data.error).toBe('Empfänger fehlt');
+    expect((await send({ body: 'x' })).data.error).toBe("Recipient is missing");
     // Together over 8 MB (the request itself stays under the 12 MB body limit).
     const big = Buffer.alloc(4_400_000).toString('base64');
     const tooBig = await send({ to: 'a@b.de', body: 'x', attachments: [{ filename: 'eins.bin', content_base64: big }, { filename: 'zwei.bin', content_base64: big }] });

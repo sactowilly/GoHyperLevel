@@ -150,16 +150,16 @@ export function InstallHint() {
   };
   if (hidden || !prompt) return null;
   return (
-    <div className="install-hint" role="dialog" aria-label="App installieren">
+    <div className="install-hint" role="dialog" aria-label="Install app">
       <img src="/pwa/icon/icon-180.png" alt="" width={40} height={40} />
       <div className="install-text">
-        <strong>App installieren</strong>
+        <strong>Install app</strong>
         <span className="muted small">Startet wie eine App und meldet neue Nachrichten aufs Gerät.</span>
       </div>
       <button className="btn small" onClick={async () => ((await promptInstall()) ? setHidden(true) : close())}>
         Installieren
       </button>
-      <button className="icon-btn" onClick={close} aria-label="Schließen">
+      <button className="icon-btn" onClick={close} aria-label="Close">
         ✕
       </button>
     </div>

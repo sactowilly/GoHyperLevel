@@ -20,10 +20,10 @@ export function importUrl(raw: string): string {
   try {
     url = new URL(u);
   } catch {
-    throw new Error(`Keine gültige Adresse: ${raw}`);
+    throw new Error(`Not a valid address: ${raw}`);
   }
-  if (url.protocol !== 'https:') throw new Error('Nur https://- oder webcal://-Adressen');
-  if (/^(localhost|127\.|10\.|192\.168\.|169\.254\.|172\.(1[6-9]|2\d|3[01])\.|\[?::1)/.test(url.hostname)) throw new Error('Interne Adressen sind nicht erlaubt');
+  if (url.protocol !== 'https:') throw new Error("Only https:// or webcal:// addresses");
+  if (/^(localhost|127\.|10\.|192\.168\.|169\.254\.|172\.(1[6-9]|2\d|3[01])\.|\[?::1)/.test(url.hostname)) throw new Error("Internal addresses are not allowed");
   return url.toString();
 }
 
@@ -33,7 +33,7 @@ const guardedFetch: IcsFetch = (url, init) => safeFetch(url, { headers: init.hea
 
 export async function syncCalendar(app: App, calId: string, fetchImpl: IcsFetch = guardedFetch) {
   const cal = parseJson(app.db.get('SELECT * FROM calendars WHERE id = ?', calId), ['settings']);
-  if (!cal) throw new Error('Kalender nicht gefunden');
+  if (!cal) throw new Error("Calendar not found");
   const urls: string[] = (cal.settings.ical_import ?? []).filter(Boolean);
   const from = new Date(Date.now() - 864e5);
   const to = new Date(Date.now() + (Number(cal.max_days) + 2) * 864e5);
@@ -45,8 +45,8 @@ export async function syncCalendar(app: App, calId: string, fetchImpl: IcsFetch 
       const r = await fetchImpl(url, { headers: { accept: 'text/calendar' } });
       if (!r.ok) throw new Error(`HTTP ${r.status}`);
       const body = await r.text();
-      if (body.length > MAX_BYTES) throw new Error('Kalender zu groß');
-      if (!body.includes('BEGIN:VCALENDAR')) throw new Error('Keine iCal-Datei');
+      if (body.length > MAX_BYTES) throw new Error("Calendar too large");
+      if (!body.includes('BEGIN:VCALENDAR')) throw new Error("Not an iCal file");
       for (const e of parseIcsBusy(body, from, to, cal.timezone)) rows.push({ ...e, source: url });
     } catch (e) {
       errors.push(`${raw.slice(0, 60)}…: ${(e as Error).message}`);

@@ -112,19 +112,19 @@ export const tagBulkModule: Module = {
 
     router.post('/api/tags/bulk', 'location', (ctx) => {
       const action = String(ctx.body?.action ?? '') as Action;
-      if (!ACTIONS.includes(action)) throw bad(`Unbekannte Aktion (${ACTIONS.join(', ')})`);
+      if (!ACTIONS.includes(action)) throw bad(`Unknown action (${ACTIONS.join(', ')})`);
       const ids = bodyIds(ctx.body);
-      if (!ids.length) throw bad('ids: die gewählten Tags angeben');
+      if (!ids.length) throw bad("ids: give the chosen tags");
       const tags = tagsOf(ctx.locationId, ids);
-      if (tags.length !== ids.length) throw bad('Unbekannter Tag');
+      if (tags.length !== ids.length) throw bad("Unknown tag");
       const loc = ctx.locationId;
 
       if (action === 'rename') {
-        if (tags.length !== 1) throw bad('Umbenennen geht für genau einen Tag');
+        if (tags.length !== 1) throw bad("Renaming works for exactly one tag");
         const name = str(ctx.body.name, 'Name', { required: true, max: 80 });
         const old = tags[0];
         if (name === old.name) return { count: 0, tags: tagsOf(loc, ids) };
-        if (db.get('SELECT 1 AS x FROM tags WHERE location_id = ? AND name = ?', loc, name)) throw bad(`„${name}“ gibt es schon – zum Zusammenlegen „Zusammenführen“ nehmen`);
+        if (db.get('SELECT 1 AS x FROM tags WHERE location_id = ? AND name = ?', loc, name)) throw bad(`“${name}” already exists; use “Merge” to combine them`);
         let contacts = 0;
         db.tx(() => {
           contacts = db.run(renameSql([old.name]), old.name, name, loc, old.name).changes;
@@ -135,9 +135,9 @@ export const tagBulkModule: Module = {
 
       if (action === 'merge') {
         const into = tagsOf(loc, [String(ctx.body.into ?? '')])[0];
-        if (!into) throw bad('into: den Ziel-Tag angeben');
+        if (!into) throw bad("into: give the target tag");
         const sources = tags.filter((t) => t.id !== into.id);
-        if (!sources.length) throw bad('Mindestens einen anderen Tag zum Zusammenführen wählen');
+        if (!sources.length) throw bad("Choose at least one other tag to merge");
         const names = sources.map((t) => t.name);
         let contacts = 0;
         db.tx(() => {
@@ -174,7 +174,7 @@ export const tagBulkModule: Module = {
 
       // category
       const cid = ctx.body.category_id ? String(ctx.body.category_id) : null;
-      if (cid && !db.get('SELECT 1 AS x FROM tag_categories WHERE id = ? AND location_id = ?', cid, loc)) throw bad('Kategorie nicht gefunden');
+      if (cid && !db.get('SELECT 1 AS x FROM tag_categories WHERE id = ? AND location_id = ?', cid, loc)) throw bad("Category not found");
       db.tx(() => {
         for (const t of tags) db.run('UPDATE tags SET category_id = ? WHERE id = ?', cid, t.id);
       });

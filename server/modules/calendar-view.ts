@@ -38,7 +38,7 @@ const mayArea = (ctx: Ctx, area: string) => (ctx.user ? ctx.user.role === 'admin
 
 const isoOf = (v: unknown, what: string): Date => {
   const d = new Date(String(v ?? ''));
-  if (Number.isNaN(d.getTime())) throw bad(`${what}: ungültige Zeit`);
+  if (Number.isNaN(d.getTime())) throw bad(`${what}: invalid time`);
   return d;
 };
 const parseList = <T>(v: unknown, fallback: T): T => {
@@ -59,7 +59,7 @@ const list = (v: string | null, max = 100) =>
 
 function calOf(app: App, locationId: string, calendarId: unknown): CalendarRow {
   const cal = parseJson(app.db.get<CalendarRow>('SELECT * FROM calendars WHERE id = ? AND location_id = ?', String(calendarId ?? ''), locationId), ['availability', 'settings']);
-  if (!cal) throw bad('Kalender fehlt');
+  if (!cal) throw bad("Calendar is missing");
   return cal;
 }
 
@@ -101,15 +101,15 @@ export const calendarViewModule: Module = {
 
     const apptOf = (ctx: Ctx) => {
       const a = db.get<any>('SELECT * FROM appointments WHERE id = ? AND location_id = ?', ctx.params.id, ctx.locationId);
-      if (!a) throw notFound('Termin nicht gefunden');
+      if (!a) throw notFound("Appointment not found");
       return a;
     };
 
     router.get('/api/calendar-view', 'location', (ctx) => {
       const q = ctx.query;
-      const from = isoOf(q.get('from') || new Date(Date.now() - 7 * 864e5).toISOString(), 'Von');
+      const from = isoOf(q.get('from') || new Date(Date.now() - 7 * 864e5).toISOString(), "From");
       const to = isoOf(q.get('to') || new Date(Date.now() + 7 * 864e5).toISOString(), 'Bis');
-      if (to <= from) throw bad('„Bis“ muss nach „Von“ liegen');
+      if (to <= from) throw bad("“To” must be after “From”");
       const statuses = list(q.get('status'), 10)?.filter((s) => ['confirmed', 'showed', 'noshow', 'cancelled', 'blocked'].includes(s));
       // Overlays: busy times of connected calendars and absences by default; `layers=` (empty) switches both off.
       const layers = new Set(q.has('layers') ? (list(q.get('layers'), 10) ?? []) : ['busy', 'absences']);
@@ -120,14 +120,14 @@ export const calendarViewModule: Module = {
     router.post('/api/calendar-view/check', 'location', (ctx) => {
       const b = ctx.body ?? {};
       const cal = calOf(app, ctx.locationId, b.calendar_id);
-      const start = isoOf(b.start, 'Beginn');
-      const end = b.end ? isoOf(b.end, 'Ende') : new Date(start.getTime() + cal.duration * 60_000);
-      if (end <= start) throw bad('Das Ende muss nach dem Beginn liegen');
+      const start = isoOf(b.start, "Start");
+      const end = b.end ? isoOf(b.end, "End") : new Date(start.getTime() + cal.duration * 60_000);
+      if (end <= start) throw bad("The end must be after the start");
       let people: string[] = [];
       let except: string | undefined;
       if (b.appointment_id) {
         const a = db.get<any>('SELECT * FROM appointments WHERE id = ? AND location_id = ?', String(b.appointment_id), ctx.locationId);
-        if (!a) throw notFound('Termin nicht gefunden');
+        if (!a) throw notFound("Appointment not found");
         except = a.id;
         people = peopleOfAppt(a, membersByCalendar(app, ctx.locationId));
       } else people = peopleOfAppt({ calendar_id: cal.id }, membersByCalendar(app, ctx.locationId));
@@ -139,10 +139,10 @@ export const calendarViewModule: Module = {
     router.post('/api/calendar-view/book', 'location', async (ctx) => {
       const b = ctx.body ?? {};
       const cal = calOf(app, ctx.locationId, b.calendar_id);
-      const start = isoOf(b.start, 'Beginn');
-      const end = b.end ? isoOf(b.end, 'Ende') : new Date(start.getTime() + cal.duration * 60_000);
-      if (end <= start) throw bad('Das Ende muss nach dem Beginn liegen');
-      if (end.getTime() - start.getTime() > 24 * 3600_000) throw bad('Höchstens 24 Stunden am Stück');
+      const start = isoOf(b.start, "Start");
+      const end = b.end ? isoOf(b.end, "End") : new Date(start.getTime() + cal.duration * 60_000);
+      if (end <= start) throw bad("The end must be after the start");
+      if (end.getTime() - start.getTime() > 24 * 3600_000) throw bad("At most 24 hours in one go");
       const blocked = b.blocked === true;
       const people = peopleOfAppt({ calendar_id: cal.id }, membersByCalendar(app, ctx.locationId));
       const issues = checkTime(app, cal, start.toISOString(), end.toISOString(), { people }).filter((i) => !blocked || ['appointment', 'blocked', 'person'].includes(i.kind));
@@ -150,8 +150,8 @@ export const calendarViewModule: Module = {
       // The regular routes do the writing (guards, audit log, undo, events) – this route only adds the check.
       ctx.skipAfterWrite = true;
       if (blocked)
-        return callRoute(app, ctx, 'POST', '/api/appointments', { calendar_id: cal.id, blocked: true, title: str(b.title, 'Titel', { max: 300 }), start: start.toISOString(), end: end.toISOString() });
-      if (!b.contact_id && !(b.contact && typeof b.contact === 'object')) throw bad('Kontakt fehlt');
+        return callRoute(app, ctx, 'POST', '/api/appointments', { calendar_id: cal.id, blocked: true, title: str(b.title, "Title", { max: 300 }), start: start.toISOString(), end: end.toISOString() });
+      if (!b.contact_id && !(b.contact && typeof b.contact === 'object')) throw bad("Contact is missing");
       const appt = await callRoute(app, ctx, 'POST', '/api/appointments', {
         calendar_id: cal.id,
         start: start.toISOString(),
@@ -173,13 +173,13 @@ export const calendarViewModule: Module = {
     router.post('/api/calendar-view/appointments/:id/move', 'location', async (ctx) => {
       const a = apptOf(ctx);
       const b = ctx.body ?? {};
-      if (a.status === 'cancelled') throw new HttpError(409, 'Abgesagte Termine lassen sich nicht verschieben');
+      if (a.status === 'cancelled') throw new HttpError(409, "Cancelled appointments cannot be moved");
       const cal = calOf(app, ctx.locationId, a.calendar_id);
-      const start = b.start ? isoOf(b.start, 'Beginn') : new Date(a.start_at);
+      const start = b.start ? isoOf(b.start, "Start") : new Date(a.start_at);
       const length = Date.parse(a.end_at) - Date.parse(a.start_at);
-      const end = b.end ? isoOf(b.end, 'Ende') : new Date(start.getTime() + length);
-      if (end <= start) throw bad('Das Ende muss nach dem Beginn liegen');
-      if (end.getTime() - start.getTime() > 24 * 3600_000) throw bad('Höchstens 24 Stunden am Stück');
+      const end = b.end ? isoOf(b.end, "End") : new Date(start.getTime() + length);
+      if (end <= start) throw bad("The end must be after the start");
+      if (end.getTime() - start.getTime() > 24 * 3600_000) throw bad("At most 24 hours in one go");
       if (start.toISOString() === a.start_at && end.toISOString() === a.end_at) return { appointment: a, via: 'unchanged', notified: false, issues: [] };
       const notify = b.notify !== false;
       const force = b.force === true;
@@ -246,11 +246,11 @@ export const calendarViewModule: Module = {
 
     /** "Rechnung anlegen": an invoice draft for the appointment's contact, linked to it (price from a paid team calendar, else 0 to fill in). */
     router.post('/api/calendar-view/appointments/:id/invoice', 'location', async (ctx) => {
-      if (!mayArea(ctx, 'payments')) throw new HttpError(403, 'Kein Zugriff auf Rechnungen');
+      if (!mayArea(ctx, 'payments')) throw new HttpError(403, "No access to invoices");
       const a = apptOf(ctx);
-      if (!a.contact_id) throw bad('Termin ohne Kontakt – keine Rechnung möglich');
+      if (!a.contact_id) throw bad("Appointment without a contact; no invoice possible");
       const have = db.get<{ invoice_id: string }>('SELECT invoice_id FROM appointment_invoices WHERE appointment_id = ?', a.id);
-      if (have && db.get('SELECT id FROM invoices WHERE id = ?', have.invoice_id)) throw new HttpError(409, 'Für diesen Termin gibt es schon eine Rechnung', { invoice_id: have.invoice_id });
+      if (have && db.get('SELECT id FROM invoices WHERE id = ?', have.invoice_id)) throw new HttpError(409, "There is already an invoice for this appointment", { invoice_id: have.invoice_id });
       const cal = calOf(app, ctx.locationId, a.calendar_id);
       let price = 0;
       try {

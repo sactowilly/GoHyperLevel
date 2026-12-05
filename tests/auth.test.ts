@@ -139,7 +139,7 @@ describe('generic OIDC (Keycloak-like) with JIT, groups and enforced SSO', () =>
     const test = await w.t.api.post(`/api/agency/sso/${providerId}/test`);
     expect(test.data).toMatchObject({ ok: true, issuer: ISSUER, keys: 2, pkce: true });
     expect((await w.t.api.post('/api/agency/sso', { name: 'X', slug: 'google', issuer: ISSUER, client_id: 'x' })).status).toBe(400);
-    expect((await w.t.api.post('/api/agency/sso', { name: 'X', slug: 'x2', issuer: ISSUER, client_id: 'x', config: { enforce_domains: ['acme.test'] } })).data.error).toMatch(/schon/);
+    expect((await w.t.api.post('/api/agency/sso', { name: 'X', slug: 'x2', issuer: ISSUER, client_id: 'x', config: { enforce_domains: ['acme.test'] } })).data.error).toMatch(/already/i);
     expect((await w.t.api.post('/api/agency/sso', { name: 'G', slug: 'gws', preset: 'google', issuer: 'https://accounts.google.com', client_id: 'x' })).data.error).toMatch(/Domains/);
     const methods = await w.browser().get('/api/auth/methods');
     expect(methods.data.providers).toEqual([{ id: `oidc:${providerId}`, label: 'Acme SSO', icon: 'key' }]);
@@ -250,7 +250,7 @@ describe('generic OIDC (Keycloak-like) with JIT, groups and enforced SSO', () =>
     w.t.app.services.ssoFetch = r2.fetch;
     const p = await w.t.api.post('/api/agency/sso', { name: 'Kunde B Login', slug: 'kunde-b', issuer: 'https://idp-b.test', client_id: 'b', client_secret: 'b-secret', location_id: other.id, config: { jit: true, group_rules: [{ group: 'x', locations: [w.locId] }] } });
     expect(p.status).toBe(200);
-    expect((await w.t.api.patch(`/api/agency/sso/${p.data.id}`, { config: { default_role: 'admin', group_rules: [{ group: 'x', role: 'admin' }] } })).data.error).toMatch(/Agentur-Admins/);
+    expect((await w.t.api.patch(`/api/agency/sso/${p.data.id}`, { config: { default_role: 'admin', group_rules: [{ group: 'x', role: 'admin' }] } })).data.error).toMatch(/agency admins/i);
     // asserting the agency admin's address does not reach that account
     let r = await sso(w.browser(), `oidc:${p.data.id}`, kc2, { sub: 'b-1', email: 'chef@example.com', email_verified: true });
     expect(r.poll.data.error).toMatch(/nicht über/);
@@ -361,7 +361,7 @@ describe('social login, linking and the Android app', () => {
     const s2 = await mia.post('/api/me/identities/link', { provider: 'github' });
     const a2 = w.gh.authorize(s2.data.url, { id: 77, login: 'olga-gh' }, [{ email: 'olga-private@example.org', primary: true, verified: true }]);
     await mia.get(`/auth/sso/github/callback?code=${a2.code}&state=${a2.state}`);
-    expect((await mia.post('/api/auth/sso/poll')).data.error).toMatch(/anderen Login/);
+    expect((await mia.post('/api/auth/sso/poll')).data.error).toMatch(/another login/i);
     // unlink: one goes, the last one stays until there is a password
     const [g, gh] = ids.identities;
     expect((await b.del(`/api/me/identities/${g.id}`)).status).toBe(200);
@@ -421,6 +421,9 @@ describe('magic links', () => {
     const r = await b.post('/api/auth/magic-link', { email: 'mo@example.com', next: '/app/tasks' });
     expect(r.data.ok).toBe(true);
     expect(w.mails).toHaveLength(1);
+    expect(w.mails[0].subject).toMatch(/^Your sign-in link for /);
+    expect(w.mails[0].text).toContain('This link expires in 15 minutes and can be used once.');
+    expect(w.mails[0].html).toContain('>Sign in</a>');
     expect(w.mails[0].text).toContain('http://localhost/app/?magic=');
     const tk = tokenOf(w.mails[0].text);
     expect((await b.post('/api/auth/magic-link/peek', { token: tk })).data).toEqual({ email: 'mo@example.com', invite: false });
@@ -466,11 +469,11 @@ describe('magic links', () => {
   });
 
   it('invites create the account on first use (sign-up „invite“)', async () => {
-    expect((await w.t.api.post('/api/agency/login/invites', { email: 'neu@example.com', locations: [w.locId] })).data.error).toMatch(/geschlossen/);
+    expect((await w.t.api.post('/api/agency/login/invites', { email: 'neu@example.com', locations: [w.locId] })).data.error).toMatch(/Invitation only/);
     await w.t.api.put('/api/agency/login', { signup: { mode: 'invite' } });
     const inv = await w.t.api.post('/api/agency/login/invites', { email: 'neu@example.com', locations: [w.locId], permissions: ['contacts'], send: true });
     expect(inv.data).toMatchObject({ email: 'neu@example.com', mail: 'sent' });
-    expect(w.mails.at(-1)!.subject).toMatch(/Einladung/);
+    expect(w.mails.at(-1)!.subject).toMatch(/^Invitation to /);
     const b = w.browser();
     const r = await b.post('/api/auth/magic-link/consume', { token: tokenOf(w.mails.at(-1)!.text) });
     expect(r.data.user).toMatchObject({ email: 'neu@example.com', role: 'member' });
@@ -502,7 +505,7 @@ describe('passkeys and policies', () => {
     expect(reg.data).toMatchObject({ name: 'Laptop', rp_id: 'localhost' });
     expect((await b.get('/api/me/passkeys')).data).toMatchObject([{ name: 'Laptop', here: true }]);
     // the same authenticator can't be registered twice
-    expect((await register(b, auth)).data.error).toMatch(/schon registriert/);
+    expect((await register(b, auth)).data.error).toMatch(/already registered/i);
 
     const fresh = w.browser();
     const o = await fresh.post('/api/auth/passkey/options');

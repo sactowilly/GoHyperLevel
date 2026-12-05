@@ -24,10 +24,10 @@ export const isMarketing = (cfg: Pick<WaTemplateCfg, 'category'> | null | undefi
 /** The setting from the browser, cleaned. `null` removes it. */
 export function cleanWaTemplate(input: unknown): WaTemplateCfg | null {
   if (input === null || input === undefined || input === false) return null;
-  if (typeof input !== 'object') throw bad('WhatsApp-Vorlage: ungültige Angaben');
+  if (typeof input !== 'object') throw bad("WhatsApp template: invalid details");
   const o = input as Record<string, any>;
   const name = String(o.name ?? '').trim().slice(0, 512);
-  if (!name) throw bad('WhatsApp-Vorlage: Name fehlt');
+  if (!name) throw bad("WhatsApp template: name is missing");
   const values: Record<string, string> = {};
   if (o.values && typeof o.values === 'object') {
     for (const [k, v] of Object.entries(o.values as Record<string, unknown>).slice(0, 30)) {
@@ -43,19 +43,19 @@ export function cleanWaTemplate(input: unknown): WaTemplateCfg | null {
  * Throws a German error for everything that would fail on the way: not connected, unknown or unapproved template, missing values.
  */
 export async function resolveWaTemplate(app: App, locationId: string, cfg: WaTemplateCfg | null): Promise<WaTemplateCfg & { category: string; info: TemplateInfo }> {
-  if (!cfg) throw bad('WhatsApp-Vorlage fehlt');
+  if (!cfg) throw bad("WhatsApp template is missing");
   const list: ((loc: string, fresh?: boolean) => Promise<TemplateInfo[]>) | undefined = app.services.metaTemplates;
-  if (!list) throw bad('WhatsApp ist nicht eingerichtet (Einstellungen → Kanäle)');
+  if (!list) throw bad("WhatsApp is not set up (Settings → Channels)");
   const find = (l: TemplateInfo[]) => l.find((t) => t.name === cfg.name && (!cfg.language || t.language === cfg.language));
   const info = find(await list(locationId)) ?? find(await list(locationId, true));
-  if (!info) throw bad(`WhatsApp-Vorlage „${cfg.name}“${cfg.language ? ` (${cfg.language})` : ''} nicht gefunden oder noch nicht freigegeben`);
-  if (!info.supported) throw bad(`WhatsApp-Vorlage „${cfg.name}“: ${info.reason ?? 'wird hier nicht unterstützt'}`);
+  if (!info) throw bad(`WhatsApp template “${cfg.name}”${cfg.language ? ` (${cfg.language})` : ''} not found or not approved yet`);
+  if (!info.supported) throw bad(`WhatsApp template “${cfg.name}”: ${info.reason ?? 'wird hier nicht unterstützt'}`);
   const category = String(info.category ?? '').toUpperCase();
-  if (category === 'AUTHENTICATION') throw bad('Authentifizierungs-Vorlagen (Einmalcodes) lassen sich nicht als Kampagne senden');
+  if (category === 'AUTHENTICATION') throw bad("Authentication templates (one-time codes) cannot be sent as a campaign");
   for (const s of info.slots) {
     const v = String(cfg.values[s.key] ?? '').trim();
-    if (!v) throw bad(`WhatsApp-Vorlage: bitte „${s.label}“ ausfüllen`);
-    if (s.kind !== 'text' && !v.includes('{{') && !/^https:\/\/\S+$/.test(v)) throw bad(`WhatsApp-Vorlage: „${s.label}“ muss ein https-Link sein`);
+    if (!v) throw bad(`WhatsApp template: please fill in “${s.label}”`);
+    if (s.kind !== 'text' && !v.includes('{{') && !/^https:\/\/\S+$/.test(v)) throw bad(`WhatsApp template: “${s.label}” must be an https link`);
   }
   return { ...cfg, language: info.language, category, info };
 }

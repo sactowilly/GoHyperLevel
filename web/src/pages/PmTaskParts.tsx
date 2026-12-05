@@ -666,8 +666,8 @@ export function TimePanel({ task, billable, tz, onChange }: { task: Task; billab
 // --- recurrence ---------------------------------------------------------------------------------------------------------
 
 // German labels (message ids of the pm catalog), shown through t()
-const WEEKDAYS: [number, string][] = [[1, 'Mo'], [2, 'Di'], [3, 'Mi'], [4, 'Do'], [5, 'Fr'], [6, 'Sa'], [0, 'So']];
-const DAY_SHORT = ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'];
+const WEEKDAYS: [number, string][] = [[1, "Mon"], [2, "Tue"], [3, "Wed"], [4, "Thu"], [5, "Fri"], [6, "Sat"], [0, "Sun"]];
+const DAY_SHORT = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 
 /** A rule in words, in the UI language – the same text as describeRecurrence() of server/services/pm-recur.ts in German. */
 function recurText(rule: Recurrence): string {

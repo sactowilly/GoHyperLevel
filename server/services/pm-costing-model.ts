@@ -6,7 +6,7 @@
 
 export const ROLLOVERS = ['none', 'capped', 'unlimited'] as const;
 export type Rollover = (typeof ROLLOVERS)[number];
-export const ROLLOVER_LABEL: Record<Rollover, string> = { none: 'Verfallen', capped: 'Übertrag bis zu N Stunden', unlimited: 'Unbegrenzter Übertrag' };
+export const ROLLOVER_LABEL: Record<Rollover, string> = { none: 'Verfallen', capped: "Carry over up to N hours", unlimited: "Unlimited carry-over" };
 
 export const round2 = (n: number): number => Math.round((Number(n) || 0) * 100) / 100;
 export const round1 = (n: number): number => Math.round((Number(n) || 0) * 10) / 10;
@@ -41,7 +41,7 @@ export function cleanThresholds(v: unknown): number[] {
   if (v === undefined || v === null || v === '') return [...DEFAULT_THRESHOLDS];
   const list = Array.isArray(v) ? v : String(v).split(/[,;\s]+/);
   const out = [...new Set(list.map((x) => Math.round(Number(x))).filter((n) => Number.isFinite(n) && n >= 1 && n <= 500))].sort((a, b) => a - b);
-  if (out.length > 5) throw new Error('Höchstens fünf Schwellen');
+  if (out.length > 5) throw new Error("At most five thresholds");
   return out.length ? out : [...DEFAULT_THRESHOLDS];
 }
 

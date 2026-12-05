@@ -26,7 +26,7 @@ describe('GiroCode (EPC069-12)', () => {
 
   it('refuses what the standard does not allow', () => {
     expect(() => epcPayload({ ...base, iban: 'DE02120300000000202052' })).toThrow(/IBAN/);
-    expect(() => epcPayload({ ...base, amount_cents: 0 })).toThrow(/Betrag/);
+    expect(() => epcPayload({ ...base, amount_cents: 0 })).toThrow(/Amount/i);
     expect(() => epcPayload({ ...base, amount_cents: -100 })).toThrow(/Betrag/);
     expect(() => epcPayload({ ...base, amount_cents: 100_000_000_000 })).toThrow(/Betrag/);
     expect(() => epcPayload({ ...base, name: '  ' })).toThrow(/name/i);

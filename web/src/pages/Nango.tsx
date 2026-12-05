@@ -27,7 +27,7 @@ interface AllowEntry {
 
 const STATUS: Record<string, [string, 'green' | 'yellow' | 'red' | 'gray' | 'blue']> = {
   active: ['verbunden', 'green'],
-  error: ['neu verbinden', 'yellow'],
+  error: ["reconnect", 'yellow'],
 };
 const clip = (s: unknown, n: number) => {
   const t = String(s ?? '');
@@ -102,10 +102,10 @@ export function NangoAgencySetup() {
             const body: Json = { base_url: f.base_url, connect_url: f.connect_url, allow_private: f.allow_private };
             if (f.secret_key) body.secret_key = f.secret_key;
             if (f.webhook_key) body.webhook_key = f.webhook_key;
-            if (await act(() => api.put('/api/agency/nango', body), 'Gespeichert')) (set({ secret_key: '', webhook_key: '' }), s.reload());
+            if (await act(() => api.put('/api/agency/nango', body), "Saved")) (set({ secret_key: '', webhook_key: '' }), s.reload());
           }}
         >
-          Speichern
+          Save
         </button>
         {v.configured && (
           <button className="btn secondary" onClick={async () => setTest((await act(() => api.post('/api/agency/nango/test'))) ?? null)}>
@@ -113,14 +113,14 @@ export function NangoAgencySetup() {
           </button>
         )}
         {v.configured && v.source !== 'env' && (
-          <button className="btn ghost" onClick={async () => confirmAsk('Nango-Zugang der Agentur entfernen? Verbundene Apps der Sub-Accounts funktionieren dann nicht mehr.') && (await act(() => api.del('/api/agency/nango'), 'Entfernt')) && (setF(null), s.reload())}>
-            Entfernen
+          <button className="btn ghost" onClick={async () => confirmAsk('Nango-Zugang der Agentur entfernen? Verbundene Apps der Sub-Accounts funktionieren dann nicht mehr.') && (await act(() => api.del('/api/agency/nango'), "Removed")) && (setF(null), s.reload())}>
+            Remove
           </button>
         )}
       </div>
       {test && (
         <p className="small">
-          <Badge tone="green">verbunden</Badge> {test.integrations} Integration{test.integrations === 1 ? '' : 'en'} in Nango{test.names?.length ? `: ${test.names.join(', ')}` : ' – leg im Nango-Dashboard die erste an'}
+          <Badge tone="green">connected</Badge> {test.integrations} Integration{test.integrations === 1 ? '' : 'en'} in Nango{test.names?.length ? `: ${test.names.join(', ')}` : ' – leg im Nango-Dashboard die erste an'}
         </p>
       )}
       <p className="muted small">
@@ -185,7 +185,7 @@ export function NangoApps() {
       <div className="card" data-tour="apps-nango-status">
         <div className="row" style={{ justifyContent: 'space-between', alignItems: 'center' }}>
           <h2 style={{ margin: 0 }}>Nango</h2>
-          {v.configured ? <Badge tone="green">eingerichtet</Badge> : <Badge>nicht eingerichtet</Badge>}
+          {v.configured ? <Badge tone="green">eingerichtet</Badge> : <Badge>not set up</Badge>}
         </div>
         <p className="muted small">
           Apps mit Anmeldung über Nango – mit den eigenen OAuth-Apps der Agentur. Dieser Sub-Account ist bei Nango der Nutzer <code>{v.end_user_id}</code>; seine Verbindungen sind von anderen Sub-Accounts getrennt. „Verbinden“ führt direkt zur Anmeldung der App (kein Popup) – danach mit „Zurück“ oder durch Schließen des Tabs wieder hierher, die Verbindung erscheint automatisch.
@@ -206,7 +206,7 @@ export function NangoApps() {
           <div className="row" style={{ justifyContent: 'space-between', alignItems: 'center' }}>
             <h2 style={{ margin: 0 }}>Integrationen in Nango</h2>
             <div style={{ width: 240 }}>
-              <Input value={q} onChange={setQ} placeholder="Suchen …" />
+              <Input value={q} onChange={setQ} placeholder="Search …" />
             </div>
           </div>
           {list.error ? (
@@ -220,7 +220,7 @@ export function NangoApps() {
               ))}
             </div>
           ) : (
-            <p className="muted">{list.data.length ? 'Nichts gefunden.' : 'In Nango ist noch keine Integration angelegt – das macht die Agentur einmal im Nango-Dashboard (eigene OAuth-App je Anbieter).'}</p>
+            <p className="muted">{list.data.length ? "Nothing found." : 'In Nango ist noch keine Integration angelegt – das macht die Agentur einmal im Nango-Dashboard (eigene OAuth-App je Anbieter).'}</p>
           )}
         </div>
       )}
@@ -251,7 +251,7 @@ function NangoCard({ i }: { i: Integration }) {
           <Badge tone={st[1]}>{st[0]}</Badge>
         ) : (
           <button className="btn small" onClick={() => void connect(i.key)}>
-            {i.connection ? 'Neu verbinden' : 'Verbinden'}
+            {i.connection ? "Reconnect" : "Connect"}
           </button>
         )}
       </div>
@@ -294,11 +294,11 @@ function NangoConnections({ conns, onChange }: { conns: Json[]; onChange: () => 
                 <Badge tone={s[1]}>{s[0]}</Badge>
                 {c.status !== 'active' && (
                   <button className="btn small" onClick={() => void connect(c.integration)}>
-                    Neu verbinden
+                    Reconnect
                   </button>
                 )}
-                <button className="btn small ghost" onClick={async () => confirmAsk(`${c.integration} trennen? Die Verbindung wird auch in Nango gelöscht; Workflows damit schlagen dann fehl.`) && (await act(() => api.del(`/api/nango/connections/${c.id}`), 'Getrennt')) && onChange()}>
-                  Trennen
+                <button className="btn small ghost" onClick={async () => confirmAsk(`${c.integration} trennen? Die Verbindung wird auch in Nango gelöscht; Workflows damit schlagen dann fehl.`) && (await act(() => api.del(`/api/nango/connections/${c.id}`), "Disconnected")) && onChange()}>
+                  Disconnect
                 </button>
               </div>
             );
@@ -343,7 +343,7 @@ function NangoAllow({ allow, conns, onChange }: { allow: AllowEntry[]; conns: Js
       ) : (
         <p className="muted">Erst eine Integration verbinden.</p>
       )}
-      <button className="btn small" onClick={async () => (await act(() => api.put('/api/nango/allow', { allow: list }), 'Gespeichert')) && onChange()}>
+      <button className="btn small" onClick={async () => (await act(() => api.put('/api/nango/allow', { allow: list }), "Saved")) && onChange()}>
         Freigaben speichern
       </button>
     </div>
@@ -368,7 +368,7 @@ function NangoCalls() {
                     {c.integration} {c.method} {clip(c.path, 60)}
                   </code>
                 </td>
-                <td>{c.ok ? <Badge tone="green">{c.status}</Badge> : <Badge tone="red">{c.status || 'Fehler'}</Badge>}</td>
+                <td>{c.ok ? <Badge tone="green">{c.status}</Badge> : <Badge tone="red">{c.status || "Error"}</Badge>}</td>
                 <td className="muted small">
                   {c.source} · {c.ms} ms{c.error ? ` · ${clip(c.error, 80)}` : ''}
                 </td>
@@ -414,14 +414,14 @@ export function NangoSuggestions({ q }: { q: string }) {
 
 const CONTACT_TARGETS: [string, string][] = [
   ['email', 'E-Mail'],
-  ['phone', 'Telefon'],
-  ['first_name', 'Vorname'],
-  ['last_name', 'Nachname'],
-  ['company', 'Firma'],
-  ['address', 'Adresse'],
+  ['phone', "Phone"],
+  ['first_name', "First name"],
+  ['last_name', "Last name"],
+  ['company', "Company"],
+  ['address', "Address"],
   ['city', 'Ort'],
-  ['postal_code', 'PLZ'],
-  ['country', 'Land'],
+  ['postal_code', "Postcode"],
+  ['country', "Country"],
   ['website', 'Website'],
 ];
 
@@ -447,11 +447,11 @@ export function NangoRequestStep({ step, set, customFields }: { step: Json; set:
       <div className="row">
         <div className="grow">
           <Field label="Integration">
-            <Select value={step.integration} onChange={(v) => set({ integration: v })} placeholder="wählen…" options={keys} />
+            <Select value={step.integration} onChange={(v) => set({ integration: v })} placeholder="choose…" options={keys} />
           </Field>
         </div>
         <div style={{ width: 130 }}>
-          <Field label="Methode">
+          <Field label="Method">
             <Select value={method} onChange={(v) => set({ method: v })} options={['GET', 'POST', 'PUT', 'PATCH', 'DELETE']} />
           </Field>
         </div>
@@ -470,7 +470,7 @@ export function NangoRequestStep({ step, set, customFields }: { step: Json; set:
       <MergeHint />
       <h4 className="integ-h">Ergebnis übernehmen (optional)</h4>
       <p className="muted small">
-        Pfad in der Antwort → Kontaktfeld, z. B. <code>id</code> oder <code>items.0.name</code>. Spätere Schritte lesen die Antwort als <code>{'{{event.nango_result.data.<pfad>}}'}</code>.
+        Pfad in der Antwort → Kontaktfeld, z. B. <code>id</code> or <code>items.0.name</code>. Spätere Schritte lesen die Antwort als <code>{'{{event.nango_result.data.<pfad>}}'}</code>.
       </p>
       {map.map((m, i) => (
         <div key={i} className="row" style={{ marginBottom: 6 }}>
@@ -478,9 +478,9 @@ export function NangoRequestStep({ step, set, customFields }: { step: Json; set:
             <Input value={m.from} onChange={(v) => set({ map: map.map((x, j) => (j === i ? { ...x, from: v } : x)) })} placeholder="z. B. id" />
           </div>
           <div className="grow">
-            <Select value={m.to} onChange={(v) => set({ map: map.map((x, j) => (j === i ? { ...x, to: v } : x)) })} placeholder="Kontaktfeld" options={targets} />
+            <Select value={m.to} onChange={(v) => set({ map: map.map((x, j) => (j === i ? { ...x, to: v } : x)) })} placeholder="Contact field" options={targets} />
           </div>
-          <button className="icon-btn" aria-label="Entfernen" onClick={() => set({ map: map.filter((_, j) => j !== i) })}>
+          <button className="icon-btn" aria-label="Remove" onClick={() => set({ map: map.filter((_, j) => j !== i) })}>
             ✕
           </button>
         </div>

@@ -19,8 +19,8 @@ const CREDIT_DOC: AccKind[] = ['receivable', 'payable'];
 export const cleanRange = (from: unknown, to: unknown, fallbackYear = new Date().getUTCFullYear()): { from: string; to: string } => {
   const f = String(from ?? '') || `${fallbackYear}-01-01`;
   const t = String(to ?? '') || `${fallbackYear}-12-31`;
-  for (const d of [f, t]) if (!/^\d{4}-\d{2}-\d{2}$/.test(d)) throw bad('Zeitraum: Datum als JJJJ-MM-TT angeben');
-  if (f > t) throw bad('Der Zeitraum beginnt nach seinem Ende');
+  for (const d of [f, t]) if (!/^\d{4}-\d{2}-\d{2}$/.test(d)) throw bad("Period: give the date as YYYY-MM-DD");
+  if (f > t) throw bad("The period starts after its end");
   return { from: f, to: t };
 };
 
@@ -333,7 +333,7 @@ export function vatPeriod(period: string): { from: string; to: string; label: st
   }
   m = /^(\d{4})$/.exec(period);
   if (m) return { from: `${m[1]}-01-01`, to: `${m[1]}-12-31`, label: m[1] };
-  throw bad('Zeitraum als JJJJ-MM, JJJJ-Q1 … JJJJ-Q4 oder JJJJ angeben');
+  throw bad("Give the period as YYYY-MM, YYYY-Q1 … YYYY-Q4 or YYYY");
 }
 
 /**

@@ -40,7 +40,7 @@ const jsonOr = <T>(s: unknown, fallback: T): T => {
   }
 };
 const LOG_MAX = 200;
-const STATUS_LABELS: Record<string, string> = { planning: 'Wird analysiert', planned: 'Plan liegt vor', awaiting_approval: 'Wartet auf Freigabe', building: 'Wird gebaut', done: 'Fertig', failed: 'Fehlgeschlagen', cancelled: 'Abgebrochen', rejected: 'Abgelehnt', undone: 'Rückgängig gemacht' };
+const STATUS_LABELS: Record<string, string> = { planning: 'Wird analysiert', planned: 'Plan liegt vor', awaiting_approval: "Awaiting approval", building: 'Wird gebaut', done: "Done", failed: "Failed", cancelled: 'Abgebrochen', rejected: 'Abgelehnt', undone: "Undone" };
 
 export const werkstattModule: Module = {
   name: 'werkstatt',
@@ -125,7 +125,7 @@ export const werkstattModule: Module = {
     /** One AI call for a build: budget check first, cost and tokens added to the build afterwards. */
     const ask = async (b: Row, purpose: string, system: SystemBlock[], userText: string, schema: Record<string, unknown>, maxTokens: number): Promise<CallResult> => {
       const run = app.services.aiRun as ((i: Record<string, unknown>) => Promise<CallResult>) | undefined;
-      if (!run) throw new HttpError(409, 'Die KI ist nicht eingerichtet (Einstellungen → KI-Assistent).');
+      if (!run) throw new HttpError(409, "The AI is not set up (Settings → AI assistant).");
       const over = budgetProblem(app, loadPolicy(app), b.location_id, 0);
       if (over) throw new HttpError(409, over);
       // Only a top model writes code and reviews it: refuse before anything is spent.
@@ -210,7 +210,7 @@ export const werkstattModule: Module = {
     };
     const mine = (ctx: Ctx, b: Row | undefined): Row => {
       const u = user(ctx);
-      if (!b || b.location_id !== ctx.locationId || !(isAdmin(u) || (u && b.user_id === u.id) || (!u && !b.user_id))) throw notFound('Auftrag nicht gefunden');
+      if (!b || b.location_id !== ctx.locationId || !(isAdmin(u) || (u && b.user_id === u.id) || (!u && !b.user_id))) throw notFound("Job not found");
       return b;
     };
     const owner = (b: Row) => loadUser(b.user_id);
@@ -225,11 +225,11 @@ export const werkstattModule: Module = {
         }
       };
       return [
-        ['Automationen', names('SELECT name AS n FROM workflows WHERE location_id = ? ORDER BY updated_at DESC LIMIT 15')],
+        ["Automations", names('SELECT name AS n FROM workflows WHERE location_id = ? ORDER BY updated_at DESC LIMIT 15')],
         ['Eigene Kontaktfelder', names('SELECT label AS n FROM custom_fields WHERE location_id = ? LIMIT 15')],
-        ['Eigene Objekte', names('SELECT plural AS n FROM object_types WHERE location_id = ? LIMIT 15')],
+        ["Custom objects", names('SELECT plural AS n FROM object_types WHERE location_id = ? LIMIT 15')],
         ['Pipelines', names('SELECT name AS n FROM pipelines WHERE location_id = ? LIMIT 15')],
-        ['Formulare', names('SELECT name AS n FROM forms WHERE location_id = ? LIMIT 15')],
+        ["Forms", names('SELECT name AS n FROM forms WHERE location_id = ? LIMIT 15')],
         ['Tags', names('SELECT name AS n FROM tags WHERE location_id = ? LIMIT 15')],
       ]
         .filter(([, v]) => v)
@@ -257,7 +257,7 @@ export const werkstattModule: Module = {
           if (parsed.ok) plan = parsed.value;
           else repair = parsed.error;
         }
-        if (!plan) throw new HttpError(502, `Die KI hat auch nach ${rounds} Versuch${rounds === 1 ? '' : 'en'} keinen brauchbaren Plan geliefert (${repair}). Bitte beschreibe den Wunsch genauer – oder prüfe unter Einstellungen → KI-Anbieter, ob das gewählte Modell strukturierte Antworten (JSON) liefern kann.`);
+        if (!plan) throw new HttpError(502, `Even after ${rounds} ${rounds === 1 ? 'attempt' : 'attempts'}, the AI did not return a usable plan (${repair}). Please describe the request more precisely, or check under Settings → AI providers whether the chosen model can return structured answers (JSON).`);
         const policy = loadPolicy(app);
         const notes = [...plan.notes];
         const areas = [...new Set(plan.steps.map((s) => s.area).filter((a): a is string => !!a))];
@@ -279,7 +279,7 @@ export const werkstattModule: Module = {
         log(id, `Plan: ${STAGE_LABELS[plan.stage]} – ${plan.title}`);
         notify({ userIds: [b.user_id], kind: 'plan', title: `${NAMES.werkstatt}: Dein Plan liegt vor`, body: plan.title, path: `/app/werkstatt/${id}`, buildId: id, locationId: b.location_id });
       } catch (e) {
-        const msg = (e as Error).message || 'Fehler';
+        const msg = (e as Error).message || "Error";
         log(id, `Analyse fehlgeschlagen: ${msg}`, 'error');
         set(id, { status: 'failed', error: msg, finished_at: now(), progress: {} });
         const b2 = get(id);
@@ -291,7 +291,7 @@ export const werkstattModule: Module = {
     const finish = (id: string, status: 'done' | 'failed', patch: Row = {}) => {
       set(id, { status, finished_at: now(), progress: {}, ...patch });
       const b = get(id)!;
-      notify({ userIds: [b.user_id], kind: status === 'done' ? 'done' : 'failed', title: status === 'done' ? `${NAMES.werkstatt}: „${b.title}“ ist fertig` : `${NAMES.werkstatt}: Bau fehlgeschlagen`, body: status === 'done' ? 'Jetzt ansehen' : String(b.error).slice(0, 200), path: `/app/werkstatt/${id}`, buildId: id, locationId: b.location_id });
+      notify({ userIds: [b.user_id], kind: status === 'done' ? 'done' : 'failed', title: status === 'done' ? `${NAMES.werkstatt}: „${b.title}“ ist fertig` : `${NAMES.werkstatt}: Bau fehlgeschlagen`, body: status === 'done' ? "Take a look" : String(b.error).slice(0, 200), path: `/app/werkstatt/${id}`, buildId: id, locationId: b.location_id });
     };
 
     /** Writes the plugin with the AI, repairing up to twice until the checks and the sandbox self-test pass. */
@@ -321,7 +321,7 @@ export const werkstattModule: Module = {
         log(id, `Die Prüfung hat Probleme gefunden:\n${repair}`, 'error');
         if (attempt === rounds - 1) return { error: `Das Plugin hat die automatische Prüfung auch nach ${rounds} Versuch${rounds === 1 ? '' : 'en'} nicht bestanden:\n${repair}`, draft: last, issues: v.issues.filter((i) => i.level === 'error').map((i) => i.message) };
       }
-      return { error: `Die KI hat auch nach ${rounds} Versuch${rounds === 1 ? '' : 'en'} kein brauchbares Plugin geliefert (${repair}). Prüfe unter Einstellungen → KI-Anbieter, ob das Modell lange, strukturierte Antworten (JSON) liefern kann – oder wähle ein stärkeres.`, draft: last };
+      return { error: `Even after ${rounds} ${rounds === 1 ? 'attempt' : 'attempts'}, the AI did not return a usable plugin (${repair}). Check under Settings → AI providers whether the model can return long, structured answers (JSON), or choose a stronger one.`, draft: last };
     };
 
     const buildStage1 = async (id: string, runner: User) => {
@@ -339,7 +339,7 @@ export const werkstattModule: Module = {
       const plan = jsonOr<Row>(b.plan, {});
       const manifest: Manifest = plan.manifest;
       const policy = loadPolicy(app);
-      if (policy.server_logic === 'off' && (manifest.entries.actions?.length || manifest.entries.jobs?.length)) return finish(id, 'failed', { error: 'Server-Logik ist laut Richtlinie ausgeschaltet – Aktionen und Jobs lassen sich nicht bauen.' });
+      if (policy.server_logic === 'off' && (manifest.entries.actions?.length || manifest.entries.jobs?.length)) return finish(id, 'failed', { error: "Server logic is turned off by policy; actions and jobs cannot be built." });
       const [title, ...rest] = String(b.text).split('\n');
       const planText = JSON.stringify({ title: plan.title, summary: plan.summary, manifest }, null, 1);
       const res = await generate(id, (repair) => ({ user: pluginUser({ title: b.title && b.wish_id ? b.title : title, body: rest.join('\n').trim(), plan: planText, repair }) }), '1.0.0', undefined);
@@ -361,7 +361,7 @@ export const werkstattModule: Module = {
       const plan = jsonOr<Row>(b.plan, {});
       const p = b.plugin_id ? getPlugin(app, b.plugin_id) : undefined;
       const cur = p && getVersion(app, p.active_version_id);
-      if (!p || !cur) return finish(id, 'failed', { error: 'Das Plugin gibt es nicht mehr.' });
+      if (!p || !cur) return finish(id, 'failed', { error: "The plugin no longer exists." });
       const version = nextVersion(app, p.id, versionsOf(app, p.id)[0]?.version ?? cur.version);
       const res = await generate(id, (repair) => ({ user: changeUser({ feedback: b.text, manifest: cur.manifest, ui_html: cur.ui_html, server_js: cur.server_js, steps: cur.steps, repair }) }), version, { slug: p.slug });
       if ('error' in res) return finish(id, 'failed', { error: res.error });
@@ -387,15 +387,15 @@ export const werkstattModule: Module = {
         else if (b.stage === 1) await buildStage1(id, runner);
         else await buildStage2(id, runner);
       } catch (e) {
-        const msg = (e as Error).message || 'Fehler';
+        const msg = (e as Error).message || "Error";
         log(id, `Bau fehlgeschlagen: ${msg}`, 'error');
         finish(id, 'failed', { error: msg });
       }
     };
 
     // --- creating builds -------------------------------------------------------------------------------------------------
-    const AI_HINT = 'Die KI wird pro Sub-Account freigeschaltet: Einstellungen → KI-Assistent einschalten und unter „KI-Anbieter“ eine Verbindung hinterlegen (Anthropic, OpenAI oder jeder OpenAI-kompatible Dienst wie OpenRouter) – oder die Agentur hinterlegt eine Verbindung für alle.';
-    const aiProblem = (locId: string): string | null => (app.services.aiReady?.(locId) as string | null | undefined) ?? (app.services.aiRun ? null : 'Die KI ist nicht eingerichtet.');
+    const AI_HINT = "AI is enabled per sub-account: switch on Settings → AI assistant and add a connection under “AI providers” (Anthropic, OpenAI or any OpenAI-compatible service such as OpenRouter), or the agency adds a connection for everyone.";
+    const aiProblem = (locId: string): string | null => (app.services.aiReady?.(locId) as string | null | undefined) ?? (app.services.aiRun ? null : "AI is not set up.");
     const gate = (ctx: Ctx) => {
       const policy = loadPolicy(app);
       const can = mayBuild(policy, user(ctx), ctx.locationId);
@@ -417,22 +417,22 @@ export const werkstattModule: Module = {
     router.post('/api/werkstatt/builds', 'location', (ctx) => {
       const policy = gate(ctx);
       const u = user(ctx);
-      let text = str(ctx.body?.text, 'Wunsch', { max: 4000 });
-      let title = str(ctx.body?.title, 'Titel', { max: 150 });
+      let text = str(ctx.body?.text, "Request", { max: 4000 });
+      let title = str(ctx.body?.title, "Title", { max: 150 });
       let wishId: string | null = null;
       if (ctx.body?.wish_id) {
         const f = getItem(app, String(ctx.body.wish_id));
-        if (!f || f.kind !== 'wish' || (f.hidden && !isAdmin(u))) throw notFound('Wunsch nicht gefunden');
+        if (!f || f.kind !== 'wish' || (f.hidden && !isAdmin(u))) throw notFound("Request not found");
         wishId = f.id;
         title = title || f.title;
         text = text || [f.title, f.body].filter(Boolean).join('\n');
       }
-      if (text.trim().length < 8) throw bad('Bitte beschreibe den Wunsch in ein bis zwei Sätzen.');
+      if (text.trim().length < 8) throw bad("Please describe the request in one or two sentences.");
       // Planning costs a little too: stop early when the month's budget is gone.
       const over = budgetProblem(app, policy, ctx.locationId, 0);
       if (over) throw new HttpError(409, over);
       const open = db.get<{ n: number }>(`SELECT COUNT(*) AS n FROM werkstatt_builds WHERE location_id = ? AND user_id IS ? AND status IN ('planning', 'building')`, ctx.locationId, u?.id ?? null)!.n;
-      if (open >= 2) throw new HttpError(429, 'Es laufen schon zwei Aufträge – bitte warte, bis einer fertig ist.');
+      if (open >= 2) throw new HttpError(429, "Two jobs are already running; please wait until one is finished.");
       const id = create(ctx, { kind: 'new', text: wishId && !ctx.body?.text ? text : [title, text].filter((x, i, a) => x && a.indexOf(x) === i).join('\n'), title, wishId });
       log(id, 'Auftrag angelegt.');
       detach(analyze(id));
@@ -452,17 +452,17 @@ export const werkstattModule: Module = {
     };
     /** The requester (or an admin) accepts the plan; by policy it then waits for an admin's approval before anything is built. */
     const confirm = (ctx: Ctx, b: Row, accept: { scopes?: unknown; areas?: unknown }) => {
-      if (b.status !== 'planned') throw bad('Dieser Auftrag wartet nicht auf eine Bestätigung.');
+      if (b.status !== 'planned') throw bad("This job is not waiting for a confirmation.");
       const u = user(ctx);
       const plan = jsonOr<Row>(b.plan, {});
       const policy = loadPolicy(app);
-      if (plan.missing_areas?.length && !isAdmin(u)) throw new HttpError(403, `Dir fehlt das Recht für: ${plan.missing_areas.join(', ')}. Ein Admin kann den Plan bestätigen.`);
+      if (plan.missing_areas?.length && !isAdmin(u)) throw new HttpError(403, `You lack the permission for: ${plan.missing_areas.join(', ')}. An admin can confirm the plan.`);
       // Consent: the confirm lists exactly the permissions the plan shows.
       const wantScopes = [...(plan.scopes ?? [])].sort().join(',');
       const wantAreas = [...(plan.areas ?? [])].sort().join(',');
       if (b.kind !== 'change') {
-        if (!Array.isArray(accept.scopes) || [...accept.scopes.map(String)].sort().join(',') !== wantScopes) throw bad('Bitte bestätige die Berechtigungen des Plans.');
-        if (!Array.isArray(accept.areas) || [...accept.areas.map(String)].sort().join(',') !== wantAreas) throw bad('Bitte bestätige die Bereiche, die der Plan anlegt.');
+        if (!Array.isArray(accept.scopes) || [...accept.scopes.map(String)].sort().join(',') !== wantScopes) throw bad("Please confirm the plan's permissions.");
+        if (!Array.isArray(accept.areas) || [...accept.areas.map(String)].sort().join(',') !== wantAreas) throw bad("Please confirm the areas the plan creates.");
       }
       if (b.stage === 2 || b.kind === 'change') {
         const refused = gateProblem(app, b.location_id, 'werkstatt_build', u);
@@ -488,7 +488,7 @@ export const werkstattModule: Module = {
       } else {
         // An admin confirming runs it under their own name; a member (no approval needed) under theirs.
         const runner = u ?? owner(b);
-        if (!runner) throw new HttpError(403, 'Bauen braucht eine Anmeldung (nicht einen API-Schlüssel).');
+        if (!runner) throw new HttpError(403, "Building needs a sign-in (not an API key).");
         start(b.id, runner);
       }
       return out(get(b.id)!, true);
@@ -501,7 +501,7 @@ export const werkstattModule: Module = {
     /** "Plan neu erstellen": the same wish planned again – e.g. after the admin connected a top model. */
     router.post('/api/werkstatt/builds/:id/replan', 'location', (ctx) => {
       const b = mine(ctx, get(ctx.params.id));
-      if (b.kind !== 'new' || !['planned', 'failed'].includes(b.status)) throw bad('Nur ein fertiger oder fehlgeschlagener Plan lässt sich neu erstellen.');
+      if (b.kind !== 'new' || !['planned', 'failed'].includes(b.status)) throw bad("Only a finished or failed plan can be recreated.");
       const policy = gate(ctx);
       const over = budgetProblem(app, policy, ctx.locationId, 0);
       if (over) throw new HttpError(409, over);
@@ -516,16 +516,16 @@ export const werkstattModule: Module = {
     });
     router.post('/api/werkstatt/builds/:id/cancel', 'location', (ctx) => {
       const b = mine(ctx, get(ctx.params.id));
-      if (!['planning', 'planned', 'awaiting_approval'].includes(b.status)) throw bad('Dieser Auftrag läuft schon oder ist beendet.');
+      if (!['planning', 'planned', 'awaiting_approval'].includes(b.status)) throw bad("This job is already running or has finished.");
       set(b.id, { status: 'cancelled', finished_at: now() });
-      log(b.id, 'Abgebrochen.');
+      log(b.id, "Cancelled.");
       return out(get(b.id)!, true);
     });
 
     // --- approval (admins) -----------------------------------------------------------------------------------------------
     const pending = (id: string) => {
       const b = get(id);
-      if (!b || b.status !== 'awaiting_approval') throw bad('Dieser Auftrag wartet nicht auf eine Freigabe.');
+      if (!b || b.status !== 'awaiting_approval') throw bad("This job is not waiting for approval.");
       return b;
     };
     router.post('/api/werkstatt/builds/:id/approve', 'admin', (ctx) => {
@@ -536,7 +536,7 @@ export const werkstattModule: Module = {
       if (over) throw new HttpError(409, over);
       // It runs under the requester's rights (they consented), or the admin's when they are gone.
       const runner = owner(b) ?? ctx.user!;
-      set(b.id, { approval_by: ctx.user!.id, approval_at: now(), approval_note: str(ctx.body?.note, 'Notiz', { max: 300 }) });
+      set(b.id, { approval_by: ctx.user!.id, approval_at: now(), approval_note: str(ctx.body?.note, "Note", { max: 300 }) });
       log(b.id, `Freigegeben von ${ctx.user!.name}.`);
       notify({ userIds: [b.user_id], kind: 'decision', title: `${NAMES.werkstatt}: Freigegeben – „${b.title || b.text.slice(0, 60)}“ wird gebaut`, body: `${ctx.user!.name} hat den Auftrag freigegeben.`, path: `/app/werkstatt/${b.id}`, buildId: b.id, locationId: b.location_id, email: true });
       start(b.id, runner);
@@ -544,8 +544,8 @@ export const werkstattModule: Module = {
     });
     router.post('/api/werkstatt/builds/:id/reject', 'admin', (ctx) => {
       const b = pending(ctx.params.id);
-      const note = str(ctx.body?.note, 'Begründung', { max: 300 });
-      set(b.id, { status: 'rejected', approval_by: ctx.user!.id, approval_at: now(), approval_note: note, finished_at: now(), error: note ? `Abgelehnt: ${note}` : 'Abgelehnt.' });
+      const note = str(ctx.body?.note, "Reason", { max: 300 });
+      set(b.id, { status: 'rejected', approval_by: ctx.user!.id, approval_at: now(), approval_note: note, finished_at: now(), error: note ? `Rejected: ${note}` : "Rejected." });
       log(b.id, `Abgelehnt von ${ctx.user!.name}${note ? `: ${note}` : ''}.`);
       notify({ userIds: [b.user_id], kind: 'decision', title: `${NAMES.werkstatt}: Abgelehnt – „${b.title || b.text.slice(0, 60)}“`, body: note || `${ctx.user!.name} hat den Auftrag abgelehnt.`, path: `/app/werkstatt/${b.id}`, buildId: b.id, locationId: b.location_id, email: true });
       return out(get(b.id)!, true);
@@ -556,8 +556,8 @@ export const werkstattModule: Module = {
       const b = mine(ctx, get(ctx.params.id));
       const u = user(ctx);
       if (!u) throw new HttpError(403, 'Nur mit Anmeldung');
-      if (b.stage !== 1) throw bad('Rückgängig machen gibt es für Einrichtungen – ein Plugin entfernst du beim Plugin.');
-      if (!['done', 'failed'].includes(b.status)) throw bad('Dieser Auftrag läuft noch.');
+      if (b.stage !== 1) throw bad("Undo exists for set-ups; you remove a plugin from the plugin itself.");
+      if (!['done', 'failed'].includes(b.status)) throw bad("This job is still running.");
       const r = await undoCreated(app, { user: u, locationId: b.location_id, baseCtx: ctx, created: jsonOr<Created[]>(b.created, []), label: NAMES.werkstatt });
       set(b.id, { created: r.created, ...(r.created.every((c) => c.undone) ? { status: 'undone' } : {}) });
       log(b.id, `Rückgängig gemacht: ${r.removed} entfernt${r.failed ? `, ${r.failed} konnten nicht entfernt werden` : ''}.`);
@@ -570,11 +570,11 @@ export const werkstattModule: Module = {
       const u = user(ctx);
       if (!u) throw new HttpError(403, 'Nur mit Anmeldung');
       const p = getPlugin(app, ctx.params.id);
-      if (!p || !canManage(u, p)) throw notFound('Plugin nicht gefunden');
-      if (p.status !== 'active') throw bad('Das Plugin ist abgeschaltet.');
-      if (!getVersion(app, p.active_version_id)) throw bad('Das Plugin hat noch keine aktive Version.');
-      const feedback = str(ctx.body?.feedback, 'Änderungswunsch', { required: true, max: 3000 });
-      if (feedback.length < 5) throw bad('Bitte beschreibe die Änderung genauer.');
+      if (!p || !canManage(u, p)) throw notFound("Plugin not found");
+      if (p.status !== 'active') throw bad("The plugin is disabled.");
+      if (!getVersion(app, p.active_version_id)) throw bad("The plugin has no active version yet.");
+      const feedback = str(ctx.body?.feedback, "Change request", { required: true, max: 3000 });
+      if (feedback.length < 5) throw bad("Please describe the change more precisely.");
       const refused = gateProblem(app, ctx.locationId, 'werkstatt_build', u);
       if (refused) throw new HttpError(409, refused);
       const est = estimate(ctx.locationId, 'change');
@@ -701,7 +701,7 @@ export const werkstattModule: Module = {
 
     // Stale work after a restart: a build that was running cannot continue, say so instead of hanging.
     for (const b of db.all(`SELECT id FROM werkstatt_builds WHERE status IN ('planning', 'building')`)) {
-      set(b.id, { status: 'failed', error: 'Der Server wurde während des Baus neu gestartet – bitte den Auftrag noch einmal starten.', finished_at: now() });
+      set(b.id, { status: 'failed', error: "The server was restarted during the build; please start the job again.", finished_at: now() });
     }
   },
 };

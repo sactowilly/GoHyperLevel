@@ -22,23 +22,23 @@ import './nav-palette.css';
 
 /** Settings sections Ctrl+K finds directly (labels as on the settings page, keywords from areas/settings-nav.ts). */
 const SETTINGS_PAGES: [string, string][] = [
-  ['company', 'Firma'],
-  ['messaging', 'E-Mail & SMS'],
-  ['deliverability', 'E-Mail-Zustellung'],
-  ['channels', 'Kanäle'],
-  ['telephony', 'Telefonie'],
-  ['billing', 'Rechnungen'],
-  ['stripe', 'Stripe & Zahlungen'],
-  ['chat', 'Live-Chat'],
-  ['ai', 'KI-Assistent'],
-  ['ai-providers', 'KI-Anbieter (BYOK)'],
-  ['voice', 'Stimme'],
-  ['fields', 'Felder & Tags'],
-  ['api', 'API & Webhooks'],
+  ['company', "Company"],
+  ['messaging', "Email & SMS"],
+  ['deliverability', "Email deliverability"],
+  ['channels', "Channels"],
+  ['telephony', "Telephony"],
+  ['billing', "Invoices"],
+  ['stripe', "Stripe & payments"],
+  ['chat', "Live chat"],
+  ['ai', "AI assistant"],
+  ['ai-providers', "AI providers (BYOK)"],
+  ['voice', "Voice"],
+  ['fields', "Fields & tags"],
+  ['api', "API & webhooks"],
   ['import', 'Import'],
   ['team', 'Team'],
   ['appearance', 'Darstellung'],
-  ['account', 'Mein Konto'],
+  ['account', "My account"],
 ];
 
 interface Cmd {
@@ -122,11 +122,11 @@ export function PaletteDialog({ nav, close }: { nav: [string, IconName, string, 
     for (const d of docs) out.push({ key: `d${d.id}`, label: d.title, hint: d.project ?? t('Eingang'), icon: d.source === 'Codex' ? 'codex' : d.kind === 'artifact' ? 'artifact' : 'doc', rank: 7, run: () => window.open(d.url, '_blank', 'noopener') });
     if (session.user.role === 'admin')
       for (const [page, label, icon] of [
-        ['projects', 'Alle Projekte', 'project'],
-        ['contacts', 'Alle Kontakte', 'contacts'],
-        ['deals', 'Alle Deals', 'opportunities'],
-        ['tasks', 'Alle Aufgaben', 'tasks'],
-        ['docs', 'Alle Dokumente & Artefakte', 'doc'],
+        ['projects', "All projects", 'project'],
+        ['contacts', "All contacts", 'contacts'],
+        ['deals', "All deals", 'opportunities'],
+        ['tasks', "All tasks", 'tasks'],
+        ['docs', "All documents & artifacts", 'doc'],
       ] as [string, string, IconName][])
         out.push({ key: `a${page}`, label: t(label), hint: t('Agentur'), icon, rank: 5, run: () => navigate(`agency/${page}`) });
     return out;

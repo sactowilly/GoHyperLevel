@@ -26,7 +26,7 @@ export const coursePwaModule: Module = {
       ...((app.services.memberAppManifest as unknown[] | undefined) ?? []),
       (m: any, p: { locationId: string; base: string; name?: string; title?: string }) => {
         if (!hasCourses(p.locationId)) return;
-        const name = String(p.name ?? p.title ?? '').trim() || 'Mitgliederbereich';
+        const name = String(p.name ?? p.title ?? '').trim() || "Member portal";
         m.start_url = `${p.base}/?source=app`;
         m.description = `Kurse und Community von ${name}`;
         m.categories = ['education', 'social'];

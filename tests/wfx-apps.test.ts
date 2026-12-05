@@ -52,8 +52,8 @@ describe('pure helpers', () => {
     expect(mailchimpHash(' Ida@Example.com ')).toBe(mailchimpHash('ida@example.com'));
     expect(mailchimpHash('ida@example.com')).toMatch(/^[a-f0-9]{32}$/);
     expect(mailchimpDc('0123456789abcdef0123456789abcdef-us21')).toBe('us21');
-    expect(() => mailchimpDc('abc-evil.example.com/x')).toThrow(/Rechenzentrum/);
-    expect(() => mailchimpDc('nodash')).toThrow(/Rechenzentrum/);
+    expect(() => mailchimpDc('abc-evil.example.com/x')).toThrow(/data center/);
+    expect(() => mailchimpDc('nodash')).toThrow(/data center/);
   });
 
   it('Calendly event ids, Typeform answers, Shopify order references and generated discount codes', () => {
@@ -63,18 +63,18 @@ describe('pure helpers', () => {
     expect(calendlyEventId(id.toUpperCase())).toBe(id);
     expect(calendlyEventId('https://evil.example.com/../x')).toBeNull();
     expect(typeformAnswer({ type: 'choices', choices: { labels: ['A', 'B'], other: 'C' } })).toBe('A, B, C');
-    expect(typeformAnswer({ type: 'boolean', boolean: false })).toBe('Nein');
+    expect(typeformAnswer({ type: 'boolean', boolean: false })).toBe('No');
     expect(typeformAnswer({ type: 'unbekannt' })).toBe('');
-    const a = typeformAnswers({ answers: [{ field: { id: 'f1', ref: 'name' }, type: 'text', text: 'Ida' }, { field: { id: 'f2', ref: 'budget' }, type: 'number', number: 500 }, { type: 'text', text: 'ohne Feld' }] }, { f1: 'Wie heißt du?' });
+    const a = typeformAnswers({ answers: [{ field: { id: 'f1', ref: 'name' }, type: 'text', text: 'Ida' }, { field: { id: 'f2', ref: 'budget' }, type: 'number', number: 500 }, { type: 'text', text: 'without field' }] }, { f1: 'What is your name?' });
     expect(a.byRef).toEqual({ name: 'Ida', budget: '500' });
-    expect(a.lines).toBe('Wie heißt du?: Ida\nbudget: 500');
+    expect(a.lines).toBe('What is your name?: Ida\nbudget: 500');
     expect(shopifyOrderRef('#1001')).toEqual({ query: 'name:#1001' });
     expect(shopifyOrderRef('1001')).toEqual({ query: 'name:#1001' });
     expect(shopifyOrderRef('5551234567890')).toEqual({ id: 'gid://shopify/Order/5551234567890' });
     expect(shopifyOrderRef('gid://shopify/Order/123')).toEqual({ id: 'gid://shopify/Order/123' });
     // no way to smuggle search operators into the query
-    expect(() => shopifyOrderRef('1001 OR status:any')).toThrow(/ungültig/);
-    expect(() => shopifyOrderRef('')).toThrow(/fehlt/);
+    expect(() => shopifyOrderRef('1001 OR status:any')).toThrow(/Invalid order number/);
+    expect(() => shopifyOrderRef('')).toThrow(/Order is required/);
     expect(autoDiscountCode('run:step')).toBe(autoDiscountCode('run:step'));
     expect(autoDiscountCode('run:step')).toMatch(/^GH[A-F0-9]{8}$/);
   });
@@ -90,39 +90,39 @@ describe('pure helpers', () => {
       Frist: { date: { start: '2026-12-01' } },
       Mail: { email: 'a@b.de' },
     });
-    expect(() => notionProperties(schema, [{ property: 'Gibtsnicht', value: 'x' }])).toThrow(/keine Spalte „Gibtsnicht“ \(vorhanden: Name/);
-    expect(() => notionProperties(schema, [{ property: 'Formel', value: 'x' }])).toThrow(/Typ formula/);
-    expect(() => notionValue({ type: 'number' }, 'viel', 'Budget')).toThrow(/keine Zahl/);
-    expect(() => notionProperties({ A: { type: 'number' } }, [], 'Titel')).toThrow(/keine Titel-Spalte/);
+    expect(() => notionProperties(schema, [{ property: 'Gibtsnicht', value: 'x' }])).toThrow(/no column “Gibtsnicht” \(present: Name/);
+    expect(() => notionProperties(schema, [{ property: 'Formel', value: 'x' }])).toThrow(/cannot be filled here/);
+    expect(() => notionValue({ type: 'number' }, 'viel', 'Budget')).toThrow(/is not a number/);
+    expect(() => notionProperties({ A: { type: 'number' } }, [], 'Titel')).toThrow(/no title column/);
     expect(airtableMatch('E-Mail', 'a"b\\c@x.de')).toBe('{E-Mail}="a\\"b\\\\c@x.de"');
     expect(airtableMatch('{Feld}', 'x')).toBe('{Feld}="x"');
     expect(['A', 'Z', 'AA', 'AZ', 'BA'].map(colIndex)).toEqual([0, 25, 26, 51, 52]);
     expect([0, 25, 26, 51, 52, 701].map(colLetters)).toEqual(['A', 'Z', 'AA', 'AZ', 'BA', 'ZZ']);
-    expect(() => colIndex('3')).toThrow(/keine Spalte/);
+    expect(() => colIndex('3')).toThrow(/not a column/);
     expect(a1("Mein 'Tab'", 'A1')).toBe("'Mein ''Tab'''!A1");
     expect(a1('', 'A1')).toBe('A1');
   });
 });
 
 describe('Slack and Teams', () => {
-  it('posts with the bot token, uses the default channel and explains Slack errors in German', async () => {
+  it('posts with the bot token, uses the default channel and explains Slack errors in English', async () => {
     expect((await t.api.put('/api/connectors/slack_bot', { values: { token: 'falsch' } })).status).toBe(400);
     await save('slack_bot', { token: 'xoxb-1234567890-abcdefghij', default_channel: '#vertrieb' });
     reply = () => ({ body: { ok: true, ts: '1712.5', channel: 'C01' } });
     const r = await first([{ type: 'slack_post_message', title: 'Neu', text: 'Lead {{contact.name}}', thread_ts: '1700.1' }]);
-    expect(r.msg).toBe('Slack: in #vertrieb gepostet');
+    expect(r.msg).toBe('Slack: posted to #vertrieb');
     expect(seen[0]).toMatchObject({ url: 'https://slack.com/api/chat.postMessage', method: 'POST', headers: { authorization: 'Bearer xoxb-1234567890-abcdefghij' }, body: { channel: '#vertrieb', text: '*Neu*\nLead Ida Kurz', thread_ts: '1700.1' } });
     expect(r.vars).toMatchObject({ slack_ts: '1712.5', slack_channel: 'C01' });
     reply = () => ({ body: { ok: false, error: 'not_in_channel' } });
-    expect((await first([{ type: 'slack_post_message', channel: '#geheim', text: 'x' }])).msg).toMatch(/Bot ist nicht im Kanal/);
-    expect((await first([{ type: 'slack_post_message', channel: '#a', text: '  ' }])).msg).toBe('Kein Text');
+    expect((await first([{ type: 'slack_post_message', channel: '#geheim', text: 'x' }])).msg).toMatch(/bot is not in this channel/i);
+    expect((await first([{ type: 'slack_post_message', channel: '#a', text: '  ' }])).msg).toBe("No text");
     // the token never shows up in the run log
     const logged = await run([{ type: 'slack_post_message', channel: '#a', text: 'x', token: 'xoxb-zzzz' }]);
     expect(JSON.stringify(logged.log)).not.toContain('xoxb-zzzz');
     seen = [];
     reply = () => ({ body: { ok: true, user: 'gohigh', team: 'Muster AG' } });
     const test = await t.api.post('/api/connectors/slack_bot/test');
-    expect(test.data.detail).toBe('Verbunden als gohigh in Muster AG');
+    expect(test.data.detail).toBe('Connected as gohigh in Muster AG');
     expect(seen[0].url).toBe('https://slack.com/api/auth.test');
   });
 
@@ -131,16 +131,16 @@ describe('Slack and Teams', () => {
     expect((await t.api.put('/api/connectors/teams', { values: { webhook_url: 'https://contoso.webhook.office.com.evil.com/webhookb2/abcdefghijklmnop' } })).status).toBe(400);
     const url = 'https://contoso.webhook.office.com/webhookb2/11111111-2222@33333333-4444/IncomingWebhook/abcdef/9999';
     await save('teams', { webhook_url: url });
-    const r = await first([{ type: 'teams_post', title: 'Lead', text: '{{contact.name}}', link_url: 'https://crm.example.com/c/1', link_title: 'Öffnen' }]);
-    expect(r.msg).toBe('Teams: gesendet');
+    const r = await first([{ type: 'teams_post', title: 'Lead', text: '{{contact.name}}', link_url: 'https://crm.example.com/c/1', link_title: 'Open' }]);
+    expect(r.msg).toBe('Teams: sent');
     expect(seen[0].url).toBe(url);
     const card = seen[0].body.attachments[0].content;
     expect(card.body.map((b: any) => b.text)).toEqual(['Lead', 'Ida Kurz']);
     expect(card.actions[0]).toMatchObject({ type: 'Action.OpenUrl', url: 'https://crm.example.com/c/1' });
     expect((await first([{ type: 'teams_post', text: 'x', link_url: 'http://insecure.example.com' }])).msg).toMatch(/https:\/\//);
-    expect((await first([{ type: 'teams_post', text: 'x', webhook_url: 'https://evil.example.com/x/aaaaaaaaaaaa' }])).msg).toMatch(/Teams-Webhook-URL ungültig/);
+    expect((await first([{ type: 'teams_post', text: 'x', webhook_url: 'https://evil.example.com/x/aaaaaaaaaaaa' }])).msg).toMatch(/Invalid Teams webhook URL/);
     reply = () => ({ status: 404, body: 'gone' });
-    expect((await first([{ type: 'teams_post', text: 'x' }])).msg).toMatch(/gibt es nicht mehr/);
+    expect((await first([{ type: 'teams_post', text: 'x' }])).msg).toMatch(/webhook no longer exists/);
   });
 });
 
@@ -148,26 +148,26 @@ describe('Trello, Asana, ClickUp', () => {
   it('Trello: card with key and token in the query, due date and variables', async () => {
     await save('trello', { api_key: 'a'.repeat(32), token: 'T'.repeat(40), default_list_id: 'b'.repeat(24) });
     reply = () => ({ body: { id: 'card1', shortUrl: 'https://trello.com/c/xyz' } });
-    const r = await first([{ type: 'trello_create_card', name: 'Auftrag {{contact.last_name}}', desc: '{{contact.email}}', due_in_days: 3, labels: 'l1, l2', save_to: 'var.karte' }]);
-    expect(r.msg).toBe('Trello-Karte angelegt: Auftrag Kurz');
+    const r = await first([{ type: 'trello_create_card', name: 'Task {{contact.last_name}}', desc: '{{contact.email}}', due_in_days: 3, labels: 'l1, l2', save_to: 'var.karte' }]);
+    expect(r.msg).toBe('Trello card created: Task Kurz');
     const u = new URL(seen[0].url);
     expect(u.origin + u.pathname).toBe('https://api.trello.com/1/cards');
-    expect(Object.fromEntries(u.searchParams)).toMatchObject({ key: 'a'.repeat(32), token: 'T'.repeat(40), idList: 'b'.repeat(24), name: 'Auftrag Kurz', desc: 'ida@example.com', idLabels: 'l1,l2', pos: 'top' });
+    expect(Object.fromEntries(u.searchParams)).toMatchObject({ key: 'a'.repeat(32), token: 'T'.repeat(40), idList: 'b'.repeat(24), name: 'Task Kurz', desc: 'ida@example.com', idLabels: 'l1,l2', pos: 'top' });
     expect(Date.parse(u.searchParams.get('due')!)).toBeGreaterThan(Date.now() + 2 * 86_400_000);
     expect(r.vars).toMatchObject({ trello_card_id: 'card1', trello_card_url: 'https://trello.com/c/xyz', karte: 'https://trello.com/c/xyz' });
     expect(JSON.stringify(r.log)).not.toContain('T'.repeat(40));
-    expect((await first([{ type: 'trello_create_card', name: ' ', list_id: 'x' }])).msg).toBe('Kartentitel fehlt');
-    expect((await first([{ type: 'trello_create_card', name: 'a', due: 'irgendwann' }])).msg).toMatch(/ist kein Datum/);
+    expect((await first([{ type: 'trello_create_card', name: ' ', list_id: 'x' }])).msg).toBe('Card title is missing');
+    expect((await first([{ type: 'trello_create_card', name: 'a', due: 'someday' }])).msg).toMatch(/is not a date/);
     expect((await t.api.put('/api/connectors/trello', { values: { api_key: 'kurz' } })).status).toBe(400);
   });
 
   it('Asana: task with project, workspace fallback and assignee', async () => {
     await save('asana', { token: '1/1234567890:abcdefghijklmnopqrstuv', default_project_gid: '123456789' });
     reply = () => ({ body: { data: { gid: '777', permalink_url: 'https://app.asana.com/0/1/777' } } });
-    const r = await first([{ type: 'asana_create_task', name: 'Rückruf {{contact.first_name}}', notes: 'Tel {{contact.phone}}', due: '2026-12-24', assignee: 'me' }]);
-    expect(r.msg).toBe('Asana-Aufgabe angelegt: Rückruf Ida');
+    const r = await first([{ type: 'asana_create_task', name: 'Call {{contact.first_name}}', notes: 'Phone {{contact.phone}}', due: '2026-12-24', assignee: 'me' }]);
+    expect(r.msg).toBe('Asana task created: Call Ida');
     expect(seen[0]).toMatchObject({ url: 'https://app.asana.com/api/1.0/tasks', method: 'POST', headers: { authorization: 'Bearer 1/1234567890:abcdefghijklmnopqrstuv' } });
-    expect(seen[0].body.data).toEqual({ name: 'Rückruf Ida', notes: 'Tel +491701234567', projects: ['123456789'], due_on: '2026-12-24', assignee: 'me' });
+    expect(seen[0].body.data).toEqual({ name: 'Call Ida', notes: 'Phone +491701234567', projects: ['123456789'], due_on: '2026-12-24', assignee: 'me' });
     expect(r.vars.asana_task_url).toBe('https://app.asana.com/0/1/777');
     await save('asana', { token: '1/1234567890:abcdefghijklmnopqrstuv', default_project_gid: '', workspace_gid: '99999999' });
     seen = [];
@@ -179,13 +179,13 @@ describe('Trello, Asana, ClickUp', () => {
   it('ClickUp: raw token header, priority, millisecond due date, numeric assignees and tags', async () => {
     await save('clickup', { token: 'pk_1234567890_ABCDEFGHIJKLMNOP', default_list_id: '90120' });
     reply = () => ({ body: { id: 'abc', url: 'https://app.clickup.com/t/abc' } });
-    const r = await first([{ type: 'clickup_create_task', name: 'Neuer Auftrag', due: '2026-12-24 10:00', priority: '2', assignees: '123, abc, 456', tags: 'vip, neu' }]);
-    expect(r.msg).toBe('ClickUp-Aufgabe angelegt: Neuer Auftrag');
+    const r = await first([{ type: 'clickup_create_task', name: 'New task', due: '2026-12-24 10:00', priority: '2', assignees: '123, abc, 456', tags: 'vip, new' }]);
+    expect(r.msg).toBe('ClickUp task created: New task');
     expect(seen[0]).toMatchObject({ url: 'https://api.clickup.com/api/v2/list/90120/task', headers: { authorization: 'pk_1234567890_ABCDEFGHIJKLMNOP' } });
-    expect(seen[0].body).toMatchObject({ name: 'Neuer Auftrag', priority: 2, assignees: [123, 456], tags: ['vip', 'neu'], due_date_time: true });
+    expect(seen[0].body).toMatchObject({ name: 'New task', priority: 2, assignees: [123, 456], tags: ['vip', 'new'], due_date_time: true });
     expect(seen[0].body.due_date).toBe(Date.parse('2026-12-24T09:00:00Z'));
     expect(r.vars.clickup_task_url).toBe('https://app.clickup.com/t/abc');
-    expect((await first([{ type: 'clickup_create_task', name: 'x', list_id: 'abc' }])).msg).toMatch(/Liste fehlt oder ist ungültig/);
+    expect((await first([{ type: 'clickup_create_task', name: 'x', list_id: 'abc' }])).msg).toMatch(/List missing or invalid/);
   });
 });
 
@@ -195,14 +195,14 @@ describe('Airtable, Notion, Sheets, Google Calendar', () => {
     reply = () => ({ body: { id: 'rec1', fields: {} } });
     const rows = [{ field: 'E-Mail', value: '{{contact.email}}' }, { field: 'Name', value: '{{contact.name}}' }];
     const c = await first([{ type: 'airtable_create_record', table: 'Leads', rows }]);
-    expect(c.msg).toBe('Airtable: Datensatz rec1 angelegt');
+    expect(c.msg).toBe('Airtable: created record rec1');
     expect(seen[0]).toMatchObject({ url: 'https://api.airtable.com/v0/appABCDEFGHIJKL/Leads', method: 'POST', body: { fields: { 'E-Mail': 'ida@example.com', Name: 'Ida Kurz' }, typecast: true } });
-    expect((await first([{ type: 'airtable_create_record', table: 'Leads', rows: [] }])).msg).toBe('Keine Felder angegeben');
+    expect((await first([{ type: 'airtable_create_record', table: 'Leads', rows: [] }])).msg).toBe("No fields given");
     // update: lookup by formula, then PATCH
     seen = [];
     reply = (r) => (r.method === 'GET' ? { body: { records: [{ id: 'recFound' }] } } : { body: { id: 'recFound', fields: { Status: 'Kunde' } } });
     const u = await first([{ type: 'airtable_update_record', table: 'Leads Neu', match_field: 'E-Mail', match_value: '{{contact.email}}', rows: [{ field: 'Status', value: 'Kunde' }] }]);
-    expect(u.msg).toBe('Airtable: Datensatz recFound aktualisiert');
+    expect(u.msg).toBe('Airtable: updated record recFound');
     const get = new URL(seen[0].url);
     expect(get.pathname).toBe('/v0/appABCDEFGHIJKL/Leads%20Neu');
     expect(get.searchParams.get('filterByFormula')).toBe('{E-Mail}="ida@example.com"');
@@ -212,10 +212,10 @@ describe('Airtable, Notion, Sheets, Google Calendar', () => {
     seen = [];
     reply = (r) => (r.method === 'GET' ? { body: { records: [] } } : { body: { id: 'recNew' } });
     const none = await first([{ type: 'airtable_update_record', table: 'Leads', match_field: 'E-Mail', match_value: 'x@y.de', rows: [{ field: 'A', value: '1' }] }]);
-    expect(none.msg).toMatch(/kein Datensatz/);
+    expect(none.msg).toMatch(/no record found/);
     expect(none.vars.airtable_found).toBe(false);
     const up = await first([{ type: 'airtable_update_record', table: 'Leads', match_field: 'E-Mail', match_value: 'x@y.de', create_if_missing: true, rows: [{ field: 'A', value: '1' }] }]);
-    expect(up.msg).toBe('Airtable: Datensatz recNew neu angelegt');
+    expect(up.msg).toBe('Airtable: created new record recNew');
     expect(seen.at(-1)!.body.fields).toEqual({ A: '1', 'E-Mail': 'x@y.de' });
   });
 
@@ -225,17 +225,17 @@ describe('Airtable, Notion, Sheets, Google Calendar', () => {
     await save('notion', { token, page_id: 'https://www.notion.so/team/Seite-1234567890abcdef1234567890abcdef' });
     reply = (r) => (r.method === 'GET' ? { body: { properties: { Name: { type: 'title' }, Budget: { type: 'number' }, Phase: { type: 'select' } } } } : { body: { id: 'p1', url: 'https://www.notion.so/p1' } });
     const r = await first([{ type: 'notion_create_item', database_id: `https://www.notion.so/team/Leads-${db.replace(/-/g, '')}?v=1`, title: '{{contact.name}}', rows: [{ property: 'budget', value: '1.200,00' }, { property: 'Phase', value: 'Neu' }] }]);
-    expect(r.msg).toContain('Notion: Eintrag angelegt');
+    expect(r.msg).toContain('Notion: item created');
     expect(seen[0]).toMatchObject({ url: `https://api.notion.com/v1/databases/${db}`, headers: { authorization: `Bearer ${token}`, 'notion-version': '2022-06-28' } });
     expect(seen[1]).toMatchObject({ method: 'POST', url: 'https://api.notion.com/v1/pages' });
     expect(seen[1].body).toEqual({ parent: { database_id: db }, properties: { Name: { title: [{ text: { content: 'Ida Kurz' } }] }, Budget: { number: 1200 }, Phase: { select: { name: 'Neu' } } } });
     expect(r.vars.notion_page_url).toBe('https://www.notion.so/p1');
     seen = [];
-    expect((await first([{ type: 'notion_create_item', database_id: db, rows: [{ property: 'Gibtsnicht', value: 'x' }] }])).msg).toMatch(/keine Spalte/);
+    expect((await first([{ type: 'notion_create_item', database_id: db, rows: [{ property: 'Gibtsnicht', value: 'x' }] }])).msg).toMatch(/no column/);
     expect(seen).toHaveLength(1); // nothing was written
-    expect((await first([{ type: 'notion_create_item', database_id: 'kaputt' }])).msg).toMatch(/Datenbank-Link/);
+    expect((await first([{ type: 'notion_create_item', database_id: 'kaputt' }])).msg).toMatch(/Database link or ID/);
     await t.api.del('/api/connectors/notion');
-    expect((await first([{ type: 'notion_create_item', database_id: db }])).msg).toMatch(/Notion ist in diesem Sub-Account nicht eingerichtet/);
+    expect((await first([{ type: 'notion_create_item', database_id: db }])).msg).toMatch(/Notion is not set up in this sub-account/);
   });
 
   it('Google Sheets: appends a row and updates or upserts a row found by a column value', async () => {
@@ -249,15 +249,15 @@ describe('Airtable, Notion, Sheets, Google Calendar', () => {
     };
     const SID = '1AbCdEfGhIjKlMnOpQrStUvWxYz0123456789';
     const append = await first([{ type: 'gsheets_append_row', spreadsheet: `https://docs.google.com/spreadsheets/d/${SID}/edit`, sheet: 'Leads 2026', columns: [{ value: '{{contact.name}}' }, { value: '' }, { value: '=1+1' }] }]);
-    expect(append.msg).toBe('Google Sheets: Zeile angehängt (Tabelle1!A9:C9)');
+    expect(append.msg).toBe('Google Sheets: row appended (Tabelle1!A9:C9)');
     expect(calls[0].url).toBe(`https://sheets.googleapis.com/v4/spreadsheets/${SID}/values/${encodeURIComponent("'Leads 2026'!A1")}:append?valueInputOption=RAW&insertDataOption=INSERT_ROWS`);
     expect(calls[0].body.values).toEqual([['Ida Kurz', '', '=1+1']]); // RAW: a leading "=" is text, not a formula
-    expect((await first([{ type: 'gsheets_append_row', spreadsheet: 'kaputt', columns: [{ value: 'x' }] }])).msg).toMatch(/Tabellen-Link/);
-    expect((await first([{ type: 'gsheets_append_row', spreadsheet: SID, columns: [{ value: '' }] }])).msg).toBe('Keine Spalten angegeben');
+    expect((await first([{ type: 'gsheets_append_row', spreadsheet: 'kaputt', columns: [{ value: 'x' }] }])).msg).toMatch(/Sheet link or ID/);
+    expect((await first([{ type: 'gsheets_append_row', spreadsheet: SID, columns: [{ value: '' }] }])).msg).toBe('No columns given');
     // update row 2 (found case-insensitively in column A)
     calls.length = 0;
     const upd = await first([{ type: 'gsheets_update_row', spreadsheet: SID, key_column: 'A', key_value: 'IDA@example.com', cells: [{ column: 'C', value: 'Kunde' }, { column: 'D', value: '{{contact.company}}' }] }]);
-    expect(upd.msg).toBe('Google Sheets: Zeile 2 aktualisiert (2 Zellen)');
+    expect(upd.msg).toBe('Google Sheets: updated row 2 (2 cells)');
     expect(calls[0].url).toContain(`values/A1%3AA5000?majorDimension=COLUMNS`);
     expect(calls[1]).toMatchObject({ method: 'POST', url: `https://sheets.googleapis.com/v4/spreadsheets/${SID}/values:batchUpdate` });
     expect(calls[1].body).toEqual({ valueInputOption: 'RAW', data: [{ range: 'C2', values: [['Kunde']] }, { range: 'D2', values: [['Kurz GmbH']] }] });
@@ -265,43 +265,43 @@ describe('Airtable, Notion, Sheets, Google Calendar', () => {
     // not found: message, or append with the key in its column
     calls.length = 0;
     const none = await first([{ type: 'gsheets_update_row', spreadsheet: SID, key_column: 'B', key_value: 'neu@example.com', cells: [{ column: 'C', value: 'x' }] }]);
-    expect(none.msg).toMatch(/keine Zeile mit neu@example.com in Spalte B/);
+    expect(none.msg).toMatch(/no row found with neu@example.com in column B/);
     calls.length = 0;
     await first([{ type: 'gsheets_update_row', spreadsheet: SID, key_column: 'B', key_value: 'neu@example.com', append_if_missing: true, cells: [{ column: 'D', value: 'x' }] }]);
     expect(calls[1].body.values).toEqual([['', 'neu@example.com', '', 'x']]);
     // without a Google connection the step says so
     delete t.app.services.sheetsApi;
-    expect((await first([{ type: 'gsheets_append_row', spreadsheet: SID, columns: [{ value: 'x' }] }])).msg).toBe('Google Sheets ist nicht verfügbar');
+    expect((await first([{ type: 'gsheets_append_row', spreadsheet: SID, columns: [{ value: 'x' }] }])).msg).toBe('Google Sheets is not available');
   });
 
   it('Google Calendar: creates a repeat-safe event through a connected calendar, or through Nango', async () => {
     const owner = t.app.db.get<any>(`SELECT id FROM users WHERE role = 'admin' ORDER BY created_at LIMIT 1`)!;
     const none = await first([{ type: 'gcal_create_event', title: 'Termin' }]);
-    expect(none.msg).toMatch(/Kein Google-Kalender verbunden/);
+    expect(none.msg).toMatch(/No Google calendar connected/);
     const now = new Date().toISOString();
     t.app.db.run(`INSERT INTO oauth_connections (id, provider, purpose, user_id, account_email, status, created_at, updated_at) VALUES ('conn_g1', 'google', 'calendar', ?, 'chef@example.com', 'ok', ?, ?)`, owner.id, now, now);
     t.app.services.oauth = { ...(t.app.services.oauth ?? {}), token: async (id: string) => (id === 'conn_g1' ? 'g-access' : '') };
     expect((await t.api.get('/api/connector-apps/google-calendars')).data).toEqual([{ id: 'conn_g1', account_email: 'chef@example.com', status: 'ok' }]);
     reply = () => ({ body: { id: 'ev1', htmlLink: 'https://calendar.google.com/event?eid=1' } });
-    const r = await first([{ type: 'gcal_create_event', title: 'Gespräch {{contact.name}}', when: 'at', date: '2026-12-01 14:00', time: '', duration: 45, attendee: '{{contact.email}}', location: 'Zoom' }]);
-    expect(r.msg).toContain('Google Kalender: Termin „Gespräch Ida Kurz“');
+    const r = await first([{ type: 'gcal_create_event', title: 'Conversation with {{contact.name}}', when: 'at', date: '2026-12-01 14:00', time: '', duration: 45, attendee: '{{contact.email}}', location: 'Zoom' }]);
+    expect(r.msg).toContain('Google Calendar: created “Conversation with Ida Kurz”');
     const u = new URL(seen[0].url);
     expect(u.origin + u.pathname).toBe('https://www.googleapis.com/calendar/v3/calendars/primary/events');
     expect(u.searchParams.get('sendUpdates')).toBe('all');
     expect(seen[0].headers.authorization).toBe('Bearer g-access');
-    expect(seen[0].body).toMatchObject({ summary: 'Gespräch Ida Kurz', start: { dateTime: '2026-12-01T13:00:00.000Z' }, end: { dateTime: '2026-12-01T13:45:00.000Z' }, attendees: [{ email: 'ida@example.com' }], location: 'Zoom' });
+    expect(seen[0].body).toMatchObject({ summary: 'Conversation with Ida Kurz', start: { dateTime: '2026-12-01T13:00:00.000Z' }, end: { dateTime: '2026-12-01T13:45:00.000Z' }, attendees: [{ email: 'ida@example.com' }], location: 'Zoom' });
     expect(seen[0].body.id).toMatch(/^pghl[0-9a-f]{28}$/);
     expect(r.vars).toMatchObject({ gcal_event_id: 'ev1', gcal_event_url: 'https://calendar.google.com/event?eid=1' });
     // the same run and step always ask for the same event id; a "409 exists" is a success
     seen = [];
     reply = () => ({ status: 409, body: { error: { message: 'duplicate' } } });
     const again = await first([{ type: 'gcal_create_event', title: 'x', when: 'in', amount: 1, unit: 'days', time: '09:30' }]);
-    expect(again.msg).toContain('angelegt');
+    expect(again.msg).toContain('created');
     expect(seen[0].body.start.dateTime).toMatch(/T0[78]:30:00\.000Z$/);
     expect(new URL(seen[0].url).searchParams.get('sendUpdates')).toBe('none');
-    expect((await first([{ type: 'gcal_create_event', title: 'x', when: 'at', date: 'kein datum' }])).msg).toBe('Datum/Zeit ist ungültig');
+    expect((await first([{ type: 'gcal_create_event', title: 'x', when: 'at', date: 'not a date' }])).msg).toBe('Invalid date/time');
     // a connection of someone else's sub-account is never offered
-    expect((await first([{ type: 'gcal_create_event', title: 'x', connection_id: 'conn_fremd' }])).msg).toMatch(/Kein Google-Kalender|auswählen/);
+    expect((await first([{ type: 'gcal_create_event', title: 'x', connection_id: 'conn_fremd' }])).msg).toMatch(/No Google calendar|choose one/i);
   });
 });
 
@@ -312,7 +312,7 @@ describe('HubSpot, Mailchimp, Brevo', () => {
     reply = () => ({ status: 201, body: { id: '501' } });
     const rows = [{ property: 'lifecyclestage', value: 'lead' }];
     const c = await first([{ type: 'hubspot_create_contact', email: '{{contact.email}}', first_name: '{{contact.first_name}}', last_name: '', company: '{{contact.company}}', rows }]);
-    expect(c.msg).toBe('HubSpot: Kontakt 501 angelegt');
+    expect(c.msg).toBe('HubSpot: created contact 501');
     expect(seen[0]).toMatchObject({ url: 'https://api.hubapi.com/crm/v3/objects/contacts', method: 'POST', headers: { authorization: 'Bearer pat-eu1-12345678-aaaa-bbbb-cccc-1234567890ab' } });
     expect(seen[0].body).toEqual({ properties: { email: 'ida@example.com', firstname: 'Ida', company: 'Kurz GmbH', lifecyclestage: 'lead' } }); // the empty last name is not sent
     expect(c.vars).toMatchObject({ hubspot_contact_id: '501', hubspot_created: true });
@@ -320,19 +320,19 @@ describe('HubSpot, Mailchimp, Brevo', () => {
     seen = [];
     reply = (r) => (r.method === 'POST' ? { status: 409, body: { message: 'Contact already exists. Existing ID: 777' } } : { body: { id: '777' } });
     const u = await first([{ type: 'hubspot_create_contact', email: 'ida@example.com', rows }]);
-    expect(u.msg).toBe('HubSpot: vorhandenen Kontakt 777 aktualisiert');
+    expect(u.msg).toBe('HubSpot: updated existing contact 777');
     expect(seen[1]).toMatchObject({ method: 'PATCH', url: 'https://api.hubapi.com/crm/v3/objects/contacts/777' });
     expect(u.vars.hubspot_created).toBe(false);
     seen = [];
-    expect((await first([{ type: 'hubspot_create_contact', email: 'ida@example.com', update_existing: false }])).msg).toBe('HubSpot: Kontakt 777 existiert bereits (nicht geändert)');
+    expect((await first([{ type: 'hubspot_create_contact', email: 'ida@example.com', update_existing: false }])).msg).toBe('HubSpot: contact 777 already exists (unchanged)');
     expect(seen).toHaveLength(1);
-    expect((await first([{ type: 'hubspot_create_contact', email: '' }])).msg).toBe('E-Mail fehlt');
-    expect((await first([{ type: 'hubspot_create_contact', email: 'a@b.de', rows: [{ property: 'Life Cycle', value: 'x' }] }])).msg).toMatch(/Eigenschaft „Life Cycle“ ist ungültig/);
+    expect((await first([{ type: 'hubspot_create_contact', email: '' }])).msg).toBe('Email is required');
+    expect((await first([{ type: 'hubspot_create_contact', email: 'a@b.de', rows: [{ property: 'Life Cycle', value: 'x' }] }])).msg).toMatch(/HubSpot property “Life Cycle” is invalid/);
     // update by e-mail
     seen = [];
     reply = () => ({ body: { id: '501' } });
     const up = await first([{ type: 'hubspot_update_contact', email: 'ida+x@example.com', rows: [{ property: 'lifecyclestage', value: 'customer' }] }]);
-    expect(up.msg).toBe('HubSpot: Kontakt 501 aktualisiert');
+    expect(up.msg).toBe('HubSpot: updated contact 501');
     const pu = new URL(seen[0].url);
     expect(pu.pathname).toBe('/crm/v3/objects/contacts/ida%2Bx%40example.com');
     expect(pu.searchParams.get('idProperty')).toBe('email');
@@ -341,13 +341,13 @@ describe('HubSpot, Mailchimp, Brevo', () => {
     seen = [];
     reply = (r) => (r.method === 'PATCH' ? { status: 404, body: { message: 'resource not found' } } : { status: 201, body: { id: '900' } });
     const miss = await first([{ type: 'hubspot_update_contact', email: 'neu@example.com', rows: [{ property: 'lifecyclestage', value: 'lead' }] }]);
-    expect(miss.msg).toMatch(/kein Kontakt gefunden/);
+    expect(miss.msg).toMatch(/no contact found/);
     expect(miss.vars.hubspot_found).toBe(false);
     const made = await first([{ type: 'hubspot_update_contact', email: 'neu@example.com', create_if_missing: true, rows: [{ property: 'lifecyclestage', value: 'lead' }] }]);
-    expect(made.msg).toBe('HubSpot: Kontakt 900 neu angelegt');
+    expect(made.msg).toBe('HubSpot: created contact 900');
     expect(seen.at(-1)!.body.properties).toEqual({ lifecyclestage: 'lead', email: 'neu@example.com' });
-    expect((await first([{ type: 'hubspot_update_contact', email: 'a@b.de' }])).msg).toBe('Keine Eigenschaften zum Ändern angegeben');
-    expect((await first([{ type: 'hubspot_update_contact', contact_id: '12ab', rows: [{ property: 'a', value: 'b' }] }])).msg).toMatch(/nur Ziffern/);
+    expect((await first([{ type: 'hubspot_update_contact', email: 'a@b.de' }])).msg).toBe('No properties to update were provided');
+    expect((await first([{ type: 'hubspot_update_contact', contact_id: '12ab', rows: [{ property: 'a', value: 'b' }] }])).msg).toMatch(/digits only/);
   });
 
   it('Mailchimp: upserts a member by hash without resubscribing, merges fields and tags', async () => {
@@ -355,16 +355,16 @@ describe('HubSpot, Mailchimp, Brevo', () => {
     expect((await t.api.put('/api/connectors/mailchimp', { values: { api_key: 'abc-evil.com' } })).status).toBe(400);
     await save('mailchimp', { api_key: key, default_list_id: 'abc123def4' });
     reply = (r) => (r.url.endsWith('/tags') ? { status: 204, body: '' } : { body: { id: mailchimpHash('ida@example.com'), status: 'pending' } });
-    const r = await first([{ type: 'mailchimp_add_member', email: '{{contact.email}}', first_name: '{{contact.first_name}}', phone: '{{contact.phone}}', status: 'pending', tags: 'kunde, newsletter', rows: [{ tag: 'company', value: '{{contact.company}}' }] }]);
+    const r = await first([{ type: 'mailchimp_add_member', email: '{{contact.email}}', first_name: '{{contact.first_name}}', phone: '{{contact.phone}}', status: 'pending', tags: 'customer, newsletter', rows: [{ tag: 'company', value: '{{contact.company}}' }] }]);
     const hash = mailchimpHash('ida@example.com');
-    expect(r.msg).toBe('Mailchimp: ida@example.com (pending), 2 Tag(s)');
+    expect(r.msg).toBe('Mailchimp: ida@example.com (pending), 2 tag(s)');
     expect(seen[0]).toMatchObject({ method: 'PUT', url: `https://us21.api.mailchimp.com/3.0/lists/abc123def4/members/${hash}`, headers: { authorization: `Basic ${Buffer.from(`gohigh:${key}`).toString('base64')}` } });
     expect(seen[0].body).toEqual({ email_address: 'ida@example.com', status_if_new: 'pending', merge_fields: { FNAME: 'Ida', PHONE: '+491701234567', COMPANY: 'Kurz GmbH' } });
-    expect(seen[1]).toMatchObject({ method: 'POST', url: `https://us21.api.mailchimp.com/3.0/lists/abc123def4/members/${hash}/tags`, body: { tags: [{ name: 'kunde', status: 'active' }, { name: 'newsletter', status: 'active' }] } });
+    expect(seen[1]).toMatchObject({ method: 'POST', url: `https://us21.api.mailchimp.com/3.0/lists/abc123def4/members/${hash}/tags`, body: { tags: [{ name: 'customer', status: 'active' }, { name: 'newsletter', status: 'active' }] } });
     expect(r.vars.mailchimp_status).toBe('pending');
     expect(JSON.stringify(r.log)).not.toContain(key);
-    expect((await first([{ type: 'mailchimp_add_member', email: 'kein-mail' }])).msg).toBe('E-Mail ist ungültig');
-    expect((await first([{ type: 'mailchimp_add_member', email: 'a@b.de', list_id: 'x/../y' }])).msg).toMatch(/Audience fehlt oder ist ungültig/);
+    expect((await first([{ type: 'mailchimp_add_member', email: 'not-an-email' }])).msg).toBe('Email address is invalid');
+    expect((await first([{ type: 'mailchimp_add_member', email: 'a@b.de', list_id: 'x/../y' }])).msg).toMatch(/Audience ID is missing or invalid/);
     reply = () => ({ status: 400, body: { title: 'Member In Compliance State', detail: 'ida@example.com is in a compliance state due to unsubscribe.' } });
     expect((await first([{ type: 'mailchimp_add_member', email: 'ida@example.com' }])).msg).toContain('compliance state');
     reply = () => ({ body: { health_status: "Everything's Chimpy!" } });
@@ -375,16 +375,16 @@ describe('HubSpot, Mailchimp, Brevo', () => {
     await save('brevo', { api_key: 'xkeysib-' + 'a'.repeat(40), default_list_ids: '3' });
     reply = () => ({ status: 201, body: { id: 42 } });
     const r = await first([{ type: 'brevo_add_contact', email: 'IDA@example.com', first_name: 'Ida', phone: '0170 1234567', rows: [{ attribute: 'company', value: 'Kurz GmbH' }] }]);
-    expect(r.msg).toBe('Brevo: ida@example.com angelegt (Liste 3)');
+    expect(r.msg).toBe('Brevo: ida@example.com created (list 3)');
     expect(seen[0]).toMatchObject({ url: 'https://api.brevo.com/v3/contacts', headers: { 'api-key': 'xkeysib-' + 'a'.repeat(40) } });
     expect(seen[0].body).toEqual({ email: 'ida@example.com', attributes: { FIRSTNAME: 'Ida', SMS: '+491701234567', COMPANY: 'Kurz GmbH' }, listIds: [3], updateEnabled: true });
     expect(r.vars.brevo_contact_id).toBe(42);
     reply = () => ({ status: 204, body: '' });
     const upd = await first([{ type: 'brevo_add_contact', email: 'ida@example.com', list_ids: '5, 7, x', update_existing: false }]);
-    expect(upd.msg).toBe('Brevo: ida@example.com aktualisiert (Liste 5, 7)');
+    expect(upd.msg).toBe('Brevo: ida@example.com updated (list 5, 7)');
     expect(seen.at(-1)!.body).toMatchObject({ listIds: [5, 7], updateEnabled: false });
-    expect((await first([{ type: 'brevo_add_contact', email: 'x', rows: [] }])).msg).toBe('E-Mail ist ungültig');
-    expect((await first([{ type: 'brevo_add_contact', email: 'a@b.de', rows: [{ attribute: 'meine firma', value: 'x' }] }])).msg).toMatch(/Brevo-Attribut/);
+    expect((await first([{ type: 'brevo_add_contact', email: 'x', rows: [] }])).msg).toBe('Email address is invalid');
+    expect((await first([{ type: 'brevo_add_contact', email: 'a@b.de', rows: [{ attribute: 'my company', value: 'x' }] }])).msg).toMatch(/Brevo attribute/);
   });
 });
 
@@ -397,7 +397,7 @@ describe('Shopify and WooCommerce', () => {
     await save('shopify', { shop: 'mein-shop.myshopify.com', token: 'shpat_' + 'a'.repeat(32) });
     reply = () => ({ body: { data: { discountCodeBasicCreate: { codeDiscountNode: { id: 'gid://shopify/DiscountCodeNode/1' }, userErrors: [] } } } });
     const r = await first([{ type: 'shopify_create_discount', code: 'willkommen10', kind: 'percent', value: '10', valid_days: 14, minimum: '50', usage_limit: 100 }]);
-    expect(r.msg).toBe('Shopify: Rabattcode WILLKOMMEN10 erstellt (10 %)');
+    expect(r.msg).toBe('Shopify: created discount code WILLKOMMEN10 (10%)');
     expect(seen[0]).toMatchObject({ url: 'https://mein-shop.myshopify.com/admin/api/2026-04/graphql.json', method: 'POST', headers: { 'x-shopify-access-token': 'shpat_' + 'a'.repeat(32) } });
     const d = gql(seen[0]).variables.d;
     expect(d).toMatchObject({ code: 'WILLKOMMEN10', appliesOncePerCustomer: true, usageLimit: 100, customerSelection: { all: true }, customerGets: { value: { percentage: 0.1 }, items: { all: true } }, minimumRequirement: { subtotal: { greaterThanOrEqualToSubtotal: '50.00' } } });
@@ -410,11 +410,11 @@ describe('Shopify and WooCommerce', () => {
     expect(fixed.vars.discount_code).toMatch(/^GH[A-F0-9]{8}$/);
     // a taken generated code (retry of the same step) is a success, a taken chosen code is an error
     reply = () => ({ body: { data: { discountCodeBasicCreate: { codeDiscountNode: null, userErrors: [{ field: ['basicCodeDiscount', 'code'], message: 'Code must be unique.', code: 'TAKEN' }] } } } });
-    expect((await first([{ type: 'shopify_create_discount', value: '5' }])).msg).toMatch(/gab es schon \(Wiederholung\)/);
+    expect((await first([{ type: 'shopify_create_discount', value: '5' }])).msg).toMatch(/already exists \(retry\)/);
     expect((await first([{ type: 'shopify_create_discount', code: 'DOPPELT', value: '5' }])).msg).toBe('Shopify: Code must be unique.');
-    expect((await first([{ type: 'shopify_create_discount', value: '150' }])).msg).toBe('Prozent-Rabatt höchstens 100');
-    expect((await first([{ type: 'shopify_create_discount', value: '0' }])).msg).toBe('Rabattwert muss größer als 0 sein');
-    expect((await first([{ type: 'shopify_create_discount', code: 'a b', value: '5' }])).msg).toMatch(/Rabattcode ungültig/);
+    expect((await first([{ type: 'shopify_create_discount', value: '150' }])).msg).toBe('Percentage discount cannot exceed 100');
+    expect((await first([{ type: 'shopify_create_discount', value: '0' }])).msg).toBe('Discount value must be greater than 0');
+    expect((await first([{ type: 'shopify_create_discount', code: 'a b', value: '5' }])).msg).toMatch(/Discount code is invalid/);
     reply = () => ({ body: { errors: [{ message: 'Access denied for discountCodeBasicCreate field.' }] } });
     expect((await first([{ type: 'shopify_create_discount', value: '5' }])).msg).toContain('Access denied');
   });
@@ -423,7 +423,7 @@ describe('Shopify and WooCommerce', () => {
     const node = { id: 'gid://shopify/Order/1', name: '#1001', email: 'ida@example.com', cancelledAt: null, displayFinancialStatus: 'PAID', displayFulfillmentStatus: 'UNFULFILLED', totalPriceSet: { shopMoney: { amount: '59.90', currencyCode: 'EUR' } }, lineItems: { nodes: [{ title: 'Tasse', quantity: 2 }, { title: 'Kappe', quantity: 1 }] } };
     reply = () => ({ body: { data: { orders: { nodes: [node] } } } });
     const r = await first([{ type: 'shopify_get_order', order: '1001' }]);
-    expect(r.msg).toBe('Shopify: Bestellung #1001 – PAID, UNFULFILLED, 59.90 EUR');
+    expect(r.msg).toBe('Shopify: order #1001 — PAID, UNFULFILLED, 59.90 EUR');
     expect(gql(seen[0]).variables).toEqual({ q: 'name:#1001' });
     expect(r.vars).toMatchObject({ shopify_found: true, shopify_order_status: 'paid', shopify_fulfillment: 'unfulfilled', shopify_order_total: '59.90', shopify_order_items: '2× Tasse, 1× Kappe', shopify_order_email: 'ida@example.com', shopify_order_cancelled: false });
     seen = [];
@@ -432,10 +432,10 @@ describe('Shopify and WooCommerce', () => {
     expect(gql(seen[0]).variables).toEqual({ id: 'gid://shopify/Order/5551234567890' });
     reply = () => ({ body: { data: { orders: { nodes: [] } } } });
     const miss = await first([{ type: 'shopify_get_order', order: '#9999' }, { type: 'set_variable', rows: [{ name: 'weiter', value: 'ja' }] }]);
-    expect(miss.msg).toMatch(/keine Bestellung gefunden/);
+    expect(miss.msg).toMatch(/no order found/);
     expect(miss.vars).toMatchObject({ shopify_found: false, weiter: 'ja' });
     reply = () => ({ status: 429, body: '' });
-    expect((await first([{ type: 'shopify_get_order', order: '1' }])).msg).toMatch(/zu viele Anfragen/);
+    expect((await first([{ type: 'shopify_get_order', order: '1' }])).msg).toMatch(/too many requests/);
     const test = await t.api.post('/api/connectors/shopify/test');
     expect(test.status).toBe(400);
   });
@@ -445,17 +445,17 @@ describe('Shopify and WooCommerce', () => {
     await save('woocommerce', { store_url: 'https://shop.example.com/', consumer_key: 'ck_' + 'a'.repeat(30), consumer_secret: 'cs_' + 'b'.repeat(30) });
     reply = () => ({ body: { id: 1234, status: 'processing', total: '59.90', currency: 'EUR', billing: { email: 'ida@example.com' }, payment_method_title: 'PayPal', date_created_gmt: '2026-10-01T10:00:00', line_items: [{ name: 'Tasse', quantity: 2 }] } });
     const r = await first([{ type: 'woocommerce_get_order', order_id: '#1234' }]);
-    expect(r.msg).toBe('WooCommerce: Bestellung 1234 – processing, 59.90 EUR');
+    expect(r.msg).toBe('WooCommerce: order 1234 — processing, 59.90 EUR');
     expect(seen[0]).toMatchObject({ url: 'https://shop.example.com/wp-json/wc/v3/orders/1234', headers: { authorization: `Basic ${Buffer.from(`ck_${'a'.repeat(30)}:cs_${'b'.repeat(30)}`).toString('base64')}` } });
     expect(r.vars).toMatchObject({ woo_found: true, woo_order_status: 'processing', woo_order_total: '59.90', woo_order_items: '2× Tasse', woo_payment_method: 'PayPal', woo_order_email: 'ida@example.com' });
     expect(JSON.stringify(r.log)).not.toContain('b'.repeat(30));
     reply = () => ({ status: 404, body: { code: 'woocommerce_rest_shop_order_invalid_id' } });
     const miss = await first([{ type: 'woocommerce_get_order', order_id: '99' }]);
-    expect(miss.msg).toBe('WooCommerce: keine Bestellung 99');
+    expect(miss.msg).toBe('WooCommerce: order 99 not found');
     expect(miss.vars.woo_found).toBe(false);
-    expect((await first([{ type: 'woocommerce_get_order', order_id: '../etc' }])).msg).toMatch(/Bestellnummer ungültig/);
+    expect((await first([{ type: 'woocommerce_get_order', order_id: '../etc' }])).msg).toMatch(/Order number is invalid/);
     reply = () => ({ status: 401, body: { message: 'Invalid signature' } });
-    expect((await first([{ type: 'woocommerce_get_order', order_id: '1' }])).msg).toMatch(/Zugriff verweigert/);
+    expect((await first([{ type: 'woocommerce_get_order', order_id: '1' }])).msg).toMatch(/access denied/);
   });
 });
 
@@ -478,11 +478,11 @@ describe('Stripe', () => {
 
   it('refuses without a Stripe connection and reuses an existing customer', async () => {
     t.app.services.stripeKey = () => '';
-    expect((await first([{ type: 'stripe_create_customer', email: 'x@y.de' }])).msg).toMatch(/Stripe ist in diesem Sub-Account nicht verbunden/);
+    expect((await first([{ type: 'stripe_create_customer', email: 'x@y.de' }])).msg).toMatch(/Stripe is not connected for this sub-account/);
     t.app.services.stripeKey = () => 'sk_test_abcdefghijklmnop';
     stripeReply.fn = (c) => (c.method === 'GET' ? { body: { data: [{ id: 'cus_old' }] } } : { body: { id: 'cus_new' } });
     const reuse = await first([{ type: 'stripe_create_customer', email: '{{contact.email}}' }]);
-    expect(reuse.msg).toBe('Stripe: Kunde cus_old gab es schon');
+    expect(reuse.msg).toBe('Stripe: customer cus_old already exists');
     expect(stripeCalls).toHaveLength(1);
     expect(stripeCalls[0].url).toBe('https://api.stripe.com/v1/customers?email=ida%40example.com&limit=1');
     expect(stripeCalls[0].headers.authorization).toBe('Bearer sk_test_abcdefghijklmnop');
@@ -490,34 +490,34 @@ describe('Stripe', () => {
     stripeCalls.length = 0;
     stripeReply.fn = (c) => (c.method === 'GET' ? { body: { data: [] } } : { body: { id: 'cus_new' } });
     const created = await first([{ type: 'stripe_create_customer', email: '{{contact.email}}', name: '{{contact.name}}', phone: '{{contact.phone}}', save_to: 'custom.stripe_id' }]);
-    expect(created.msg).toBe('Stripe: Kunde cus_new angelegt');
+    expect(created.msg).toBe('Stripe: created customer cus_new');
     const post = stripeCalls[1];
     expect(Object.fromEntries(post.body)).toMatchObject({ email: 'ida@example.com', name: 'Ida Kurz', phone: '+491701234567', 'metadata[ghl_contact_id]': created.contact.id });
     expect(post.headers['idempotency-key']).toMatch(/^ghl-cus-[0-9a-f]{32}$/);
     expect((await t.api.get(`/api/contacts/${created.contact.id}`)).data.custom.stripe_id).toBe('cus_new');
     stripeReply.fn = () => ({ status: 401, body: { error: { message: 'Invalid API Key' } } });
     expect((await first([{ type: 'stripe_create_customer', email: 'a@b.de', reuse_existing: false }])).msg).toMatch(/Stripe lehnt den Schlüssel ab/);
-    expect((await first([{ type: 'stripe_create_customer' }])).msg).toBe('E-Mail oder Name fehlt');
+    expect((await first([{ type: 'stripe_create_customer' }])).msg).toBe('Email or name is required');
   });
 
   it('creates product, price and payment link with idempotency keys; validates amount and redirect', async () => {
     t.app.services.stripeKey = () => 'sk_test_abcdefghijklmnop';
     stripeReply.fn = (c) => ({ body: c.url.endsWith('/products') ? { id: 'prod_1' } : c.url.endsWith('/prices') ? { id: 'price_1' } : { id: 'plink_1', url: 'https://buy.stripe.com/test_abc' } });
-    const r = await first([{ type: 'stripe_create_payment_link', name: 'Beratung {{contact.last_name}}', amount: '49,90', currency: 'EUR', interval: 'month', max_quantity: 5, redirect_url: 'https://example.com/danke' }]);
-    expect(r.msg).toBe('Stripe: Zahlungslink https://buy.stripe.com/test_abc (49.90 EUR)');
+    const r = await first([{ type: 'stripe_create_payment_link', name: 'Consulting {{contact.last_name}}', amount: '49,90', currency: 'EUR', interval: 'month', max_quantity: 5, redirect_url: 'https://example.com/thanks' }]);
+    expect(r.msg).toBe('Stripe: payment link https://buy.stripe.com/test_abc (49.90 EUR)');
     expect(stripeCalls.map((c) => c.url.replace('https://api.stripe.com', ''))).toEqual(['/v1/products', '/v1/prices', '/v1/payment_links']);
-    expect(Object.fromEntries(stripeCalls[0].body)).toMatchObject({ name: 'Beratung Kurz' });
+    expect(Object.fromEntries(stripeCalls[0].body)).toMatchObject({ name: 'Consulting Kurz' });
     expect(Object.fromEntries(stripeCalls[1].body)).toMatchObject({ product: 'prod_1', unit_amount: '4990', currency: 'eur', 'recurring[interval]': 'month' });
-    expect(Object.fromEntries(stripeCalls[2].body)).toMatchObject({ 'line_items[0][price]': 'price_1', 'line_items[0][quantity]': '1', 'line_items[0][adjustable_quantity][maximum]': '5', 'after_completion[type]': 'redirect', 'after_completion[redirect][url]': 'https://example.com/danke' });
+    expect(Object.fromEntries(stripeCalls[2].body)).toMatchObject({ 'line_items[0][price]': 'price_1', 'line_items[0][quantity]': '1', 'line_items[0][adjustable_quantity][maximum]': '5', 'after_completion[type]': 'redirect', 'after_completion[redirect][url]': 'https://example.com/thanks' });
     const keys = stripeCalls.map((c) => c.headers['idempotency-key']);
     expect(new Set(keys).size).toBe(3);
     expect(keys.every((k) => /^ghl-(prod|price|link)-[0-9a-f]{32}$/.test(k))).toBe(true);
     expect(r.vars).toMatchObject({ stripe_payment_link: 'https://buy.stripe.com/test_abc', stripe_payment_link_id: 'plink_1' });
-    expect((await first([{ type: 'stripe_create_payment_link', name: 'x', amount: '0,10' }])).msg).toBe('Betrag ungültig (mindestens 0,50)');
-    expect((await first([{ type: 'stripe_create_payment_link', name: 'x', amount: 'viel' }])).msg).toBe('Betrag ungültig (mindestens 0,50)');
-    expect((await first([{ type: 'stripe_create_payment_link', name: 'x', amount: '5', currency: 'euro' }])).msg).toBe('Währung ungültig (z. B. eur)');
+    expect((await first([{ type: 'stripe_create_payment_link', name: 'x', amount: '0,10' }])).msg).toBe('Invalid amount (minimum 0.50)');
+    expect((await first([{ type: 'stripe_create_payment_link', name: 'x', amount: 'much' }])).msg).toBe('Invalid amount (minimum 0.50)');
+    expect((await first([{ type: 'stripe_create_payment_link', name: 'x', amount: '5', currency: 'euro' }])).msg).toBe('Invalid currency (for example, eur)');
     expect((await first([{ type: 'stripe_create_payment_link', name: 'x', amount: '5', redirect_url: 'javascript:alert(1)' }])).msg).toMatch(/https:\/\//);
-    expect((await first([{ type: 'stripe_create_payment_link', name: '', amount: '5' }])).msg).toBe('Produktname fehlt');
+    expect((await first([{ type: 'stripe_create_payment_link', name: '', amount: '5' }])).msg).toBe('Product name is missing');
   });
 });
 
@@ -528,12 +528,12 @@ describe('Calendly, Typeform, Zoom', () => {
     await save('calendly', { token: 'a'.repeat(40) });
     reply = () => ({ status: 201, body: { resource: { canceled_by: 'Chef' } } });
     const r = await first([{ type: 'calendly_cancel_event', event: `https://api.calendly.com/scheduled_events/${EV}`, reason: 'Wir müssen verschieben, {{contact.first_name}}.' }]);
-    expect(r.msg).toBe('Calendly: Termin 0b8a5c36… abgesagt');
+    expect(r.msg).toBe('Calendly: canceled event 0b8a5c36…');
     expect(seen[0]).toMatchObject({ url: `https://api.calendly.com/scheduled_events/${EV}/cancellation`, method: 'POST', body: { reason: 'Wir müssen verschieben, Ida.' } });
     expect(r.vars.calendly_cancelled).toBe(true);
-    expect((await first([{ type: 'calendly_cancel_event', event: 'https://evil.example.com/x' }])).msg).toMatch(/Termin-ID fehlt oder ist ungültig/);
+    expect((await first([{ type: 'calendly_cancel_event', event: 'https://evil.example.com/x' }])).msg).toMatch(/Event ID is missing or invalid/);
     reply = () => ({ status: 403, body: { message: 'You do not have permission' } });
-    expect((await first([{ type: 'calendly_cancel_event', event: EV }])).msg).toMatch(/Zugriff verweigert/);
+    expect((await first([{ type: 'calendly_cancel_event', event: EV }])).msg).toMatch(/access denied/);
   });
 
   it('Typeform: fetches a response by id, by search or the latest, with question titles', async () => {
@@ -541,7 +541,7 @@ describe('Calendly, Typeform, Zoom', () => {
     await save('typeform', { token: 'tfp_' + 'a'.repeat(30), base_url: 'https://api.eu.typeform.com' });
     reply = (r) => (r.url.includes('/responses') ? { body: { items: [{ response_id: 'resp1', submitted_at: '2026-10-01T10:00:00Z', hidden: { quelle: 'ads' }, answers: [{ field: { id: 'f1', ref: 'name', type: 'short_text' }, type: 'text', text: 'Ida' }, { field: { id: 'f2', ref: 'interesse', type: 'multiple_choice' }, type: 'choice', choice: { label: 'Beratung' } }] }] } } : { body: { fields: [{ id: 'f1', title: 'Wie heißt du?' }, { id: 'f2', title: 'Wofür interessierst du dich?' }] } });
     const r = await first([{ type: 'typeform_get_response', form_id: 'AbC123xY', response_id: 'resp1' }]);
-    expect(r.msg).toBe('Typeform: Antwort resp1 (2 Antworten)');
+    expect(r.msg).toBe('Typeform: response resp1 (2 answers)');
     expect(seen[0].url).toBe('https://api.eu.typeform.com/forms/AbC123xY/responses?page_size=1&included_response_ids=resp1');
     expect(seen[1].url).toBe('https://api.eu.typeform.com/forms/AbC123xY');
     expect(r.vars).toMatchObject({ typeform_found: true, typeform: { name: 'Ida', interesse: 'Beratung' }, typeform_text: 'Wie heißt du?: Ida\nWofür interessierst du dich?: Beratung', typeform_response_id: 'resp1', typeform_hidden: { quelle: 'ads' } });
@@ -558,9 +558,9 @@ describe('Calendly, Typeform, Zoom', () => {
     expect((await first([{ type: 'typeform_get_response', form_id: 'AbC123xY' }])).vars.typeform_text).toBe('name: Ben');
     reply = () => ({ body: { items: [] } });
     const none = await first([{ type: 'typeform_get_response', form_id: 'AbC123xY', response_id: 'weg' }]);
-    expect(none.msg).toMatch(/keine Antwort gefunden/);
+    expect(none.msg).toMatch(/no response found/);
     expect(none.vars.typeform_found).toBe(false);
-    expect((await first([{ type: 'typeform_get_response', form_id: '../x' }])).msg).toMatch(/Formular-ID/);
+    expect((await first([{ type: 'typeform_get_response', form_id: '../x' }])).msg).toMatch(/Form ID/);
   });
 
   it('Zoom: fetches one server-to-server token for several meetings and returns the join link', async () => {
@@ -575,7 +575,7 @@ describe('Calendly, Typeform, Zoom', () => {
     };
     const step = { type: 'zoom_create_meeting', topic: 'Gespräch mit {{contact.name}}', when: 'at', date: '2026-12-01 14:00', time: '', duration: 45, agenda: 'Kennenlernen' };
     const r = await first([step]);
-    expect(r.msg).toContain('Zoom: Meeting 987654321 am 2026-12-01T13:00:00.000Z angelegt');
+    expect(r.msg).toContain('Zoom: created meeting 987654321 at 2026-12-01T13:00:00.000Z');
     expect(seen[0]).toMatchObject({ method: 'POST', headers: { authorization: `Basic ${Buffer.from('ClIeNt1234567:SeCrEt1234567890').toString('base64')}` } });
     expect(new URL(seen[0].url).searchParams.get('account_id')).toBe('AcCoUnT123456');
     expect(seen[1]).toMatchObject({ url: 'https://api.zoom.us/v2/users/chef%40example.com/meetings', headers: { authorization: 'Bearer zoom-access' } });
@@ -587,7 +587,7 @@ describe('Calendly, Typeform, Zoom', () => {
     expect(tokens).toBe(1);
     expect(seen.at(-1)!.url).toContain('/users/kollege%40example.com/meetings');
     expect(seen.at(-1)!.body.settings.waiting_room).toBe(false);
-    expect((await first([{ ...step, host: '../admin' }])).msg).toMatch(/Gastgeber ungültig/);
+    expect((await first([{ ...step, host: '../admin' }])).msg).toMatch(/Host is invalid/);
     reply = (r2) => (r2.url.startsWith('https://zoom.us/oauth/token') ? { status: 401, body: { reason: 'Invalid client_id or client_secret' } } : { body: {} });
     expect((await t.api.post('/api/connectors/zoom/test')).status).toBe(400);
   });
@@ -608,18 +608,18 @@ describe('Nango instead of a token', () => {
     await t.api.put('/api/connectors/trello', { values: { api_key: '', token: '', default_list_id: 'b'.repeat(24), nango_integration: 'trello-oauth' } });
     seen = [];
     const r = await first([{ type: 'trello_create_card', name: 'Via Nango' }]);
-    expect(r.msg).toBe('Trello-Karte angelegt: Via Nango');
+    expect(r.msg).toBe('Trello card created: Via Nango');
     expect(seen).toHaveLength(0);
     expect(calls[0].input).toMatchObject({ integration: 'trello-oauth', method: 'POST', path: '/1/cards', query: { idList: 'b'.repeat(24), name: 'Via Nango', pos: 'top' } });
     expect(calls[0].input.query.desc).toBeUndefined(); // empty values are dropped
     expect(calls[0].opts).toEqual({ source: 'workflow' });
     expect(r.vars.trello_card_url).toBe('https://trello.com/c/n');
-    // errors of the app come back in German with the app's name
+    // Connector errors retain the app name and provider request details.
     t.app.services.nango.request = async () => ({ ok: false, status: 404, data: { message: 'list not found' } });
     expect((await first([{ type: 'trello_create_card', name: 'x' }])).msg).toMatch(/Trello \(Nango\): POST \/cards → HTTP 404/);
     // without Nango set up the step says what to do
     t.app.services.nango = { config: () => null };
-    expect((await first([{ type: 'trello_create_card', name: 'x' }])).msg).toMatch(/Nango ist nicht eingerichtet/);
+    expect((await first([{ type: 'trello_create_card', name: 'x' }])).msg).toMatch(/Nango is not set up/);
     await t.api.del('/api/connectors/trello');
   });
 
@@ -635,7 +635,7 @@ describe('Nango instead of a token', () => {
 describe('catalogue and editor metadata', () => {
   const APP_STEPS = ['slack_post_message', 'teams_post', 'trello_create_card', 'asana_create_task', 'clickup_create_task', 'airtable_create_record', 'airtable_update_record', 'notion_create_item', 'gsheets_append_row', 'gsheets_update_row', 'gcal_create_event', 'hubspot_create_contact', 'hubspot_update_contact', 'mailchimp_add_member', 'brevo_add_contact', 'shopify_create_discount', 'shopify_get_order', 'woocommerce_get_order', 'stripe_create_customer', 'stripe_create_payment_link', 'calendly_cancel_event', 'typeform_get_response', 'zoom_create_meeting'];
 
-  it('every app step is registered with a handler, German help and a note on what to set up first', async () => {
+  it('every app step is registered with a handler, English help and a note on what to set up first', async () => {
     const cat = (await t.api.get('/api/workflow-catalog?category=apps')).data;
     const byType = Object.fromEntries(cat.actions.map((a: any) => [a.type, a]));
     for (const type of APP_STEPS) {
@@ -643,7 +643,7 @@ describe('catalogue and editor metadata', () => {
       const a = byType[type];
       expect(a, type).toBeTruthy();
       expect(a).toMatchObject({ category: 'apps' });
-      expect(a.needs, type).toMatch(/Direkt-Verbindungen|Kalender|Stripe/);
+      expect(a.needs, type).toMatch(/Direct connections|Calendar|Stripe/i);
       expect(a.doc.length, type).toBeGreaterThan(60);
       expect(a.fields.length, type).toBeGreaterThan(0);
       expect(a.app, type).toBeTruthy();

@@ -97,7 +97,7 @@ describe('building a sequence', () => {
     const cid = await contact();
     const r = await other.post(`/api/sequences/${sid}/enroll`, { contact_ids: [cid] });
     expect(r.status).toBe(409);
-    expect(r.data.error).toMatch(/Ohne Postfach.*Postfach/);
+    expect(r.data.error).toMatch(/has not connected a mailbox/i);
     expect(enrollment(sid, cid)).toBeUndefined();
     // A person can only enrol for themselves; the admin can name somebody else (who has no mailbox either).
     expect((await other.post(`/api/sequences/${sid}/enroll`, { contact_ids: [cid], user_id: adminId })).status).toBe(403);
@@ -133,7 +133,7 @@ describe('sending', () => {
     expect(first.parsed.text).toContain(`/u/${cid}/${unsubscribeToken(t.app, cid)}`);
     const m1 = t.app.db.get(`SELECT * FROM messages WHERE contact_id = ? AND direction = 'out' ORDER BY created_at DESC`, cid) as any;
     // Greta has no recorded consent: the policy lets her through as legacy, and the proof says so (not "confirmed").
-    expect(m1).toMatchObject({ source: 'Sequenz', purpose: 'marketing', consent_basis: 'legacy', user_id: null, channel: 'email' });
+    expect(m1).toMatchObject({ source: 'Sequence', purpose: 'marketing', consent_basis: 'legacy', user_id: null, channel: 'email' });
     // tracking is on for this mailbox: the HTML carries the pixel
     expect(first.parsed.html).toContain('/t/o/');
 
@@ -160,7 +160,7 @@ describe('sending', () => {
     expect(enrollment(sid, cid)).toMatchObject({ status: 'finished', finished_at: expect.any(String) });
     expect(events(sid).map((x) => x.kind)).toEqual(['enrolled', 'sent', 'sent', 'task', 'finished']);
     const acts = (await t.api.get(`/api/contacts/${cid}`)).data;
-    expect(JSON.stringify(acts)).toContain('Sequenz');
+    expect(JSON.stringify(acts)).toContain('Sequence “Folge 7”');
     // the contact page shows the run
     const mine = (await t.api.get(`/api/sequence-enrollments?contact_id=${cid}`)).data;
     expect(mine).toMatchObject([{ sequence_id: sid, status: 'finished', sent: 2 }]);
@@ -192,7 +192,7 @@ describe('sending', () => {
     const e = enrollment(sid, cid);
     expect(e.status).toBe('active');
     expect(Date.parse(e.next_at)).toBeGreaterThan(sat.getTime());
-    expect(e.note).toMatch(/Sendezeit/);
+    expect(e.note).toMatch(/Outside sending hours/i);
     // Monday morning, in the window: it goes
     const mon = plus(tue(2, '10:00'), 6);
     expect(await runDue(mon)).toMatchObject({ sent: 1 });
@@ -434,7 +434,7 @@ describe('what ends an enrolment', () => {
     expect(enrollment(b, cid)).toMatchObject({ status: 'stopped', stop_reason: 'unsubscribed' });
     // and the person cannot be enrolled again
     const r = await enroll(a, [cid]);
-    expect(r.data).toMatchObject({ enrolled: 0, skipped: [{ contact_id: cid, reason: expect.stringMatching(/Nicht stören/) }] });
+      expect(r.data).toMatchObject({ enrolled: 0, skipped: [{ contact_id: cid, reason: expect.stringMatching(/Do Not Disturb/i) }] });
 
     // "Nicht stören" set by hand between two steps: the due mail is not sent
     const c2 = await contact();
@@ -474,10 +474,10 @@ describe('what ends an enrolment', () => {
     expect((await t.api.post(`/api/sequence-enrollments/${e.id}/stop`, {})).status).toBe(200);
     expect(enrollment(sid, cid)).toMatchObject({ status: 'stopped', stop_reason: 'manual' });
     expect((await t.api.post(`/api/sequence-enrollments/${e.id}/stop`, {})).status).toBe(409);
-    expect((await t.api.get(`/api/sequences/${sid}/enrollments?status=stopped`)).data).toMatchObject([{ contact_id: cid, stop_label: 'Von Hand beendet' }]);
+    expect((await t.api.get(`/api/sequences/${sid}/enrollments?status=stopped`)).data).toMatchObject([{ contact_id: cid, stop_label: 'Stopped manually' }]);
     // enrolled again afterwards (the old run is over)
     expect((await enroll(sid, [cid])).data.enrolled).toBe(1);
-    expect((await enroll(sid, [cid])).data.skipped[0].reason).toMatch(/schon/);
+    expect((await enroll(sid, [cid])).data.skipped[0].reason).toMatch(/Already in this sequence/i);
   });
 });
 
@@ -494,7 +494,7 @@ describe('consent gate and Einzelkorrespondenz', () => {
       // individual: refused without the explicit confirmation …
       const bad = await t.api.post('/api/sequences', { name: 'Persönlich', mode: 'individual', steps: [mail()] });
       expect(bad.status).toBe(400);
-      expect(bad.data.error).toMatch(/Einzelkorrespondenz/);
+      expect(bad.data.error).toMatch(/one-to-one correspondence/i);
       // … and with it the sequence records who confirmed and when
       const personal = await t.api.post('/api/sequences', { name: 'Persönlich', mode: 'individual', legal_ack: true, steps: [mail()] });
       expect(personal.status).toBe(200);
@@ -503,7 +503,7 @@ describe('consent gate and Einzelkorrespondenz', () => {
       expect((await enroll(personal.data.id, [noConsent])).data.enrolled).toBe(1);
       expect(await runDue(tue(18))).toMatchObject({ sent: 1 });
       const m = t.app.db.get(`SELECT purpose, consent_basis, source FROM messages WHERE contact_id = ? AND direction = 'out'`, noConsent) as any;
-      expect(m).toMatchObject({ purpose: 'conversation', consent_basis: '', source: 'Sequenz' });
+      expect(m).toMatchObject({ purpose: 'conversation', consent_basis: '', source: 'Sequence' });
       // switching an existing advertising sequence to individual needs the confirmation as well
       expect((await t.api.patch(`/api/sequences/${marketing}`, { mode: 'individual' })).status).toBe(400);
       expect((await t.api.patch(`/api/sequences/${marketing}`, { mode: 'individual', legal_ack: true })).data).toMatchObject({ mode: 'individual', legal_ack_by: adminId });
@@ -579,7 +579,7 @@ describe('task, call and LinkedIn steps', () => {
     const cid = await contact({ email: '' });
     // the sequence has an e-mail step, so a person without an address is refused up front
     const r = await enroll(sid, [cid]);
-    expect(r.data).toMatchObject({ enrolled: 0, skipped: [{ reason: 'Keine E-Mail-Adresse' }] });
+    expect(r.data).toMatchObject({ enrolled: 0, skipped: [{ reason: 'No email address' }] });
   });
 });
 
@@ -597,7 +597,7 @@ describe('enrolling', () => {
     expect(again.data.skipped).toHaveLength(2);
     expect((await t.api.post(`/api/sequences/${sid}/enroll`, {})).status).toBe(400);
     expect((await t.api.post(`/api/sequences/${sid}/enroll`, { smart_list_id: 'gibtsnicht' })).status).toBe(404);
-    expect((await t.api.post(`/api/sequences/${sid}/enroll`, { contact_ids: ['gibtsnicht'] })).data.skipped).toMatchObject([{ reason: 'Kontakt nicht gefunden' }]);
+    expect((await t.api.post(`/api/sequences/${sid}/enroll`, { contact_ids: ['gibtsnicht'] })).data.skipped).toMatchObject([{ reason: 'Contact not found' }]);
   });
 
   it('from a workflow ("In Sequenz aufnehmen"): the sender is the contact’s owner, else the sequence’s author', async () => {
@@ -605,13 +605,13 @@ describe('enrolling', () => {
     const cat = await t.api.get('/api/workflow-catalog');
     expect(JSON.stringify(cat.data)).toContain('sequence_enroll');
     const r = await runWorkflow(t, [{ type: 'sequence_enroll', sequence: 'Workflow-Folge' }]);
-    expect(results(r.log)).toEqual(['In „Workflow-Folge“ aufgenommen']);
+    expect(results(r.log)).toEqual(['Enrolled in “Workflow-Folge”']);
     expect(enrollment(sid, r.contact.id)).toMatchObject({ source: 'Workflow', user_id: adminId, status: 'active' });
     // an unknown sequence is a step error, a person already in it is named
     const bad = await runWorkflow(t, [{ type: 'sequence_enroll', sequence: 'Gibt es nicht' }]);
-    expect(JSON.stringify(bad.log)).toContain('nicht gefunden');
+    expect(JSON.stringify(bad.log)).toContain('not found');
     const noMail = await runWorkflow(t, [{ type: 'sequence_enroll', sequence: 'Workflow-Folge' }], { contact: { email: '' } });
-    expect(results(noMail.log)[0]).toMatch(/Nicht aufgenommen: Keine E-Mail-Adresse/);
+    expect(results(noMail.log)[0]).toMatch(/Not enrolled: No email address/i);
   });
 
   it('through the API key, with the sender named (a key is nobody)', async () => {

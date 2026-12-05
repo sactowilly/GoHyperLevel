@@ -228,12 +228,12 @@ export function credentialsOf(data: any, previous?: Credentials, now = Date.now(
   const bad = (m: string) => new OAuthError(m, 'invalid_token_response', 502);
   // On a refresh OAuth may leave out "scope" when nothing changed.
   const scope = typeof data.scope === 'string' ? data.scope : previous ? previous.scopes.join(' ') : '';
-  if (!scope) throw bad('ChatGPT hat die erteilten Berechtigungen nicht bestätigt. Bitte erneut anmelden.');
+  if (!scope) throw bad("ChatGPT did not confirm the permissions granted. Please sign in again.");
   const expiresIn = Number(data.expires_in);
-  if (typeof data.access_token !== 'string' || !data.access_token || String(data.token_type ?? '').toLowerCase() !== 'bearer' || !Number.isFinite(expiresIn) || expiresIn <= 0) throw bad('ChatGPT hat unvollständige Zugangsdaten geschickt. Bitte erneut anmelden.');
+  if (typeof data.access_token !== 'string' || !data.access_token || String(data.token_type ?? '').toLowerCase() !== 'bearer' || !Number.isFinite(expiresIn) || expiresIn <= 0) throw bad("ChatGPT sent incomplete credentials. Please sign in again.");
   const scopes = scope.split(/\s+/).filter(Boolean);
   const refreshToken = typeof data.refresh_token === 'string' && data.refresh_token ? data.refresh_token : previous?.refreshToken;
-  if (!refreshToken) throw bad('ChatGPT hat kein Erneuerungs-Token geschickt (offline_access fehlt). Bitte erneut anmelden.');
+  if (!refreshToken) throw bad("ChatGPT did not send a refresh token (offline_access missing). Please sign in again.");
   return { accessToken: data.access_token, refreshToken, idToken: typeof data.id_token === 'string' && data.id_token ? data.id_token : (previous?.idToken ?? ''), expiresAt: now + expiresIn * 1000, scopes };
 }
 

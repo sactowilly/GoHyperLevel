@@ -74,9 +74,9 @@ export class ObjectsWriter {
       key = there.key;
       this.host.stat('object_types', 'updated');
     } else {
-      const singular = clip(rec.singular, 60).trim() || 'Eintrag';
+      const singular = clip(rec.singular, 60).trim() || "Entry";
       const plural = clip(rec.plural || rec.singular, 60).trim() || singular;
-      if (Number(this.db.get<{ n: number }>('SELECT COUNT(*) AS n FROM object_types WHERE location_id = ?', this.loc)?.n) >= MAX_TYPES) throw new Error(`Höchstens ${MAX_TYPES} eigene Objekte – „${plural}“ passt nicht mehr hinein`);
+      if (Number(this.db.get<{ n: number }>('SELECT COUNT(*) AS n FROM object_types WHERE location_id = ?', this.loc)?.n) >= MAX_TYPES) throw new Error(`At most ${MAX_TYPES} custom objects; “${plural}” no longer fits`);
       const base = `p_${keyFromLabel(plural)}`.slice(0, 38);
       key = base;
       for (let i = 2; this.db.get('SELECT 1 FROM object_types WHERE location_id = ? AND key = ?', this.loc, key); i++) key = `${base}_${i}`;

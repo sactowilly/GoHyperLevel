@@ -20,7 +20,7 @@ export type Metric = 'bounce' | 'complaint' | 'unsubscribe';
 /** Rates (0..1) from which a metric warns or is critical. Gmail/Yahoo/Microsoft ask for complaints below 0.3 % (aim for 0.1 %). */
 export const THRESHOLDS: Record<Metric, { warn: number; critical: number; label: string }> = {
   bounce: { warn: 0.02, critical: 0.05, label: 'Bounce-Rate' },
-  complaint: { warn: 0.001, critical: 0.003, label: 'Spam-Beschwerden' },
+  complaint: { warn: 0.001, critical: 0.003, label: "Spam complaints" },
   unsubscribe: { warn: 0.005, critical: 0.01, label: 'Abmelderate' },
 };
 /** Below this many sent mails a rate says little; the level is "few" (unless complaints already pile up). */
@@ -78,7 +78,7 @@ export function judge(c: Counts): { level: Level; issues: Issue[]; rates: Rates 
 const ORDER: Record<Level, number> = { ok: 0, few: 1, warn: 2, critical: 3 };
 export const worse = (a: Level, b: Level): Level => (ORDER[a] >= ORDER[b] ? a : b);
 
-export const LEVEL_LABEL: Record<Level, string> = { ok: 'in Ordnung', few: 'zu wenig Daten', warn: 'Warnung', critical: 'kritisch' };
+export const LEVEL_LABEL: Record<Level, string> = { ok: "OK", few: "too little data", warn: "Warning", critical: 'kritisch' };
 
 // --- the numbers from the database ----------------------------------------------------------------------
 
@@ -132,7 +132,7 @@ export function buildReport(app: App, locationId: string, opts: { days?: number 
   const campaigns = new Map<string, { name: string; sent_at: string | null; c: Counts }>();
   for (const r of db.all(`SELECT r.campaign_id id, k.name name, k.sent_at sent_at, ${cols} ${base} GROUP BY r.campaign_id`, locationId, since)) campaigns.set(r.id, { name: r.name, sent_at: r.sent_at, c: counts(r) });
   const domains = new Map<string, Counts>();
-  for (const r of db.all(`SELECT lower(substr(c.email, instr(c.email, '@') + 1)) d, ${cols} ${base} GROUP BY d`, locationId, since)) domains.set(String(r.d || '(ohne)'), counts(r));
+  for (const r of db.all(`SELECT lower(substr(c.email, instr(c.email, '@') + 1)) d, ${cols} ${base} GROUP BY d`, locationId, since)) domains.set(String(r.d || "(none)"), counts(r));
   const weeks = new Map<string, { from: string; c: Counts }>();
   for (const r of db.all(`SELECT strftime('%Y-%W', m.created_at) w, MIN(substr(m.created_at, 1, 10)) f, ${cols} ${base} GROUP BY w`, locationId, since)) weeks.set(String(r.w), { from: String(r.f), c: counts(r) });
 
@@ -150,7 +150,7 @@ export function buildReport(app: App, locationId: string, opts: { days?: number 
     if (!m) continue;
     const camp = campaigns.get(m.campaign_id);
     if (camp) camp.c.unsubscribed++;
-    const dom = domains.get(String(m.email.split('@')[1] ?? '').toLowerCase() || '(ohne)');
+    const dom = domains.get(String(m.email.split('@')[1] ?? '').toLowerCase() || "(none)");
     if (dom) dom.unsubscribed++;
     const wk = weeks.get(weekKey(m.created_at));
     if (wk) wk.c.unsubscribed++;

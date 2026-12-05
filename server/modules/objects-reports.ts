@@ -36,22 +36,22 @@ function propertyFields(defs: { key: string; label: string; type: string; option
         out.push({ key, label: d.label, type: 'date', sql, ...g });
         break;
       case 'select':
-        out.push({ key, label: d.label, type: 'enum', sql, options: options(d.options ?? []), empty: '(leer)', ...g });
+        out.push({ key, label: d.label, type: 'enum', sql, options: options(d.options ?? []), empty: "(empty)", ...g });
         break;
       case 'multiselect':
         out.push({ key, label: d.label, type: 'tags', sql: `COALESCE(${sql}, '[]')`, ...g });
         break;
       case 'checkbox':
-        out.push({ key, label: d.label, type: 'boolean', sql: `(CASE WHEN ${sql} = 1 THEN 1 ELSE 0 END)`, options: { 1: 'Ja', 0: 'Nein' }, ...g });
+        out.push({ key, label: d.label, type: 'boolean', sql: `(CASE WHEN ${sql} = 1 THEN 1 ELSE 0 END)`, options: { 1: "Yes", 0: "No" }, ...g });
         break;
       case 'user':
-        out.push({ key, label: d.label, type: 'string', sql, lookup: userLookup, empty: 'Niemand', ...g });
+        out.push({ key, label: d.label, type: 'string', sql, lookup: userLookup, empty: "Nobody", ...g });
         break;
       case 'textarea':
       case 'file':
         break;
       default:
-        out.push({ key, label: d.label, type: 'string', sql, empty: '(leer)', ...g });
+        out.push({ key, label: d.label, type: 'string', sql, empty: "(empty)", ...g });
     }
   }
   return out;
@@ -75,36 +75,36 @@ export function companySource(app: App): ReportSource {
   const custom = defsByObject(app).get('company') ?? [];
   return {
     key: 'companies',
-    label: 'Firmen',
-    description: 'Firmen mit Branche, Größe, Phase, Zuständigem und dem Wert der verknüpften Deals',
+    label: "Companies",
+    description: "Companies with industry, size, stage, owner and the value of linked deals",
     area: 'contacts',
     from: 'companies c',
     location: 'c.location_id',
     dateField: 'created_at',
-    countLabel: 'Anzahl Firmen',
+    countLabel: "Number of companies",
     requires: ['companies', 'associations'],
     fields: [
-      { key: 'created_at', label: 'Angelegt am', type: 'date', sql: 'c.created_at' },
-      { key: 'updated_at', label: 'Geändert am', type: 'date', sql: 'c.updated_at' },
+      { key: 'created_at', label: "Created on", type: 'date', sql: 'c.created_at' },
+      { key: 'updated_at', label: "Changed on", type: 'date', sql: 'c.updated_at' },
       { key: 'name', label: 'Name', type: 'string', sql: 'c.name', noGroup: true },
-      { key: 'industry', label: 'Branche', type: 'string', sql: 'c.industry', empty: 'Ohne Branche' },
-      { key: 'size', label: 'Größe', type: 'enum', sql: 'c.size', options: options(COMPANY_SIZES), empty: 'Unbekannt' },
-      { key: 'lifecycle_stage', label: 'Phase', type: 'enum', sql: 'c.lifecycle_stage', options: Object.fromEntries(LIFECYCLE_STAGES), empty: 'Ohne Phase' },
-      { key: 'owner', label: 'Zuständig', type: 'string', sql: 'c.owner_id', lookup: userLookup, empty: 'Nicht zugewiesen' },
-      { key: 'city', label: 'Ort', type: 'string', sql: 'c.city', empty: 'Unbekannt' },
-      { key: 'country', label: 'Land', type: 'string', sql: 'c.country', empty: 'Unbekannt' },
-      { key: 'source', label: 'Quelle', type: 'string', sql: 'c.source', empty: 'Unbekannt' },
+      { key: 'industry', label: "Industry", type: 'string', sql: 'c.industry', empty: "No industry" },
+      { key: 'size', label: "Size", type: 'enum', sql: 'c.size', options: options(COMPANY_SIZES), empty: "Unknown" },
+      { key: 'lifecycle_stage', label: "Stage", type: 'enum', sql: 'c.lifecycle_stage', options: Object.fromEntries(LIFECYCLE_STAGES), empty: "No stage" },
+      { key: 'owner', label: 'Zuständig', type: 'string', sql: 'c.owner_id', lookup: userLookup, empty: "Unassigned" },
+      { key: 'city', label: 'Ort', type: 'string', sql: 'c.city', empty: "Unknown" },
+      { key: 'country', label: "Country", type: 'string', sql: 'c.country', empty: "Unknown" },
+      { key: 'source', label: "Source", type: 'string', sql: 'c.source', empty: "Unknown" },
       { key: 'domain', label: 'Domain', type: 'string', sql: 'c.domain', noGroup: true },
-      { key: 'deals_value', label: 'Deal-Wert (ohne verlorene)', type: 'number', sql: DEAL_SUM(`o.status != 'lost'`), format: 'money' },
-      { key: 'won_value', label: 'Gewonnener Deal-Wert', type: 'number', sql: DEAL_SUM(`o.status = 'won'`), format: 'money' },
-      { key: 'open_value', label: 'Offener Deal-Wert', type: 'number', sql: DEAL_SUM(`o.status = 'open'`), format: 'money' },
-      { key: 'deals_count', label: 'Anzahl Deals', type: 'number', sql: LINK_COUNT('opportunity'), format: 'number' },
-      { key: 'contacts_count', label: 'Anzahl Kontakte', type: 'number', sql: LINK_COUNT('contact'), format: 'number' },
-      ...propertyFields(custom, 'c.custom', 'custom_', 'Eigene Eigenschaften'),
+      { key: 'deals_value', label: "Deal value (without lost)", type: 'number', sql: DEAL_SUM(`o.status != 'lost'`), format: 'money' },
+      { key: 'won_value', label: "Won deal value", type: 'number', sql: DEAL_SUM(`o.status = 'won'`), format: 'money' },
+      { key: 'open_value', label: "Open deal value", type: 'number', sql: DEAL_SUM(`o.status = 'open'`), format: 'money' },
+      { key: 'deals_count', label: "Number of deals", type: 'number', sql: LINK_COUNT('opportunity'), format: 'number' },
+      { key: 'contacts_count', label: "Number of contacts", type: 'number', sql: LINK_COUNT('contact'), format: 'number' },
+      ...propertyFields(custom, 'c.custom', 'custom_', "Custom properties"),
     ],
     calcs: [
-      { key: 'avg_deal_value', label: 'Ø Deal-Wert je Firma', sql: `AVG(${DEAL_SUM(`o.status != 'lost'`)})`, format: 'money' },
-      { key: 'with_deals', label: 'Firmen mit Deals', sql: `SUM(CASE WHEN ${LINK_COUNT('opportunity')} > 0 THEN 1 ELSE 0 END)`, format: 'number' },
+      { key: 'avg_deal_value', label: "Avg. deal value per company", sql: `AVG(${DEAL_SUM(`o.status != 'lost'`)})`, format: 'money' },
+      { key: 'with_deals', label: "Companies with deals", sql: `SUM(CASE WHEN ${LINK_COUNT('opportunity')} > 0 THEN 1 ELSE 0 END)`, format: 'number' },
     ],
   };
 }
@@ -132,11 +132,11 @@ export function recordSources(app: App): ReportSource[] {
       countLabel: `Anzahl ${t.plural}`,
       requires: ['object_records'],
       fields: [
-        { key: 'created_at', label: 'Angelegt am', type: 'date', sql: 'r.created_at' },
-        { key: 'updated_at', label: 'Geändert am', type: 'date', sql: 'r.updated_at' },
+        { key: 'created_at', label: "Created on", type: 'date', sql: 'r.created_at' },
+        { key: 'updated_at', label: "Changed on", type: 'date', sql: 'r.updated_at' },
         { key: 'display', label: t.singular, type: 'string', sql: 'r.display', noGroup: true },
-        { key: 'owner', label: 'Zuständig', type: 'string', sql: 'r.owner_id', lookup: userLookup, empty: 'Nicht zugewiesen' },
-        { key: 'contacts_count', label: 'Verknüpfte Kontakte', type: 'number', sql: `(SELECT COUNT(*) FROM associations a WHERE (a.a_id = r.id AND a.b_type = 'contact') OR (a.b_id = r.id AND a.a_type = 'contact'))`, format: 'number' },
+        { key: 'owner', label: 'Zuständig', type: 'string', sql: 'r.owner_id', lookup: userLookup, empty: "Unassigned" },
+        { key: 'contacts_count', label: "Linked contacts", type: 'number', sql: `(SELECT COUNT(*) FROM associations a WHERE (a.a_id = r.id AND a.b_type = 'contact') OR (a.b_id = r.id AND a.a_type = 'contact'))`, format: 'number' },
         ...propertyFields(defs.get(t.key) ?? [], 'r.properties', 'p_'),
       ],
     });
@@ -148,29 +148,29 @@ export function leadScoreSource(): ReportSource {
   const sc = contactJoin('s.contact_id');
   return {
     key: 'lead_scores',
-    label: 'Lead-Scores',
-    description: 'Aktueller Score je Kontakt und Modell mit Schwelle (z. B. MQL/SQL)',
+    label: "Lead scores",
+    description: "Current score per contact and model with threshold (e.g. MQL/SQL)",
     area: 'contacts',
     from: 'lead_scores s JOIN lead_score_models m ON m.id = s.model_id',
     location: 's.location_id',
     dateField: 'changed_at',
-    countLabel: 'Bewertete Kontakte',
+    countLabel: "Scored contacts",
     requires: ['lead_scores'],
     joins: sc.joins,
     fields: [
-      { key: 'model', label: 'Modell', type: 'string', sql: 's.model_id', lookup: lookupTable('lead_score_models', 'name') },
-      { key: 'label', label: 'Schwelle', type: 'string', sql: 's.label', empty: 'Unter allen Schwellen' },
+      { key: 'model', label: "Model", type: 'string', sql: 's.model_id', lookup: lookupTable('lead_score_models', 'name') },
+      { key: 'label', label: "Threshold", type: 'string', sql: 's.label', empty: "Below all thresholds" },
       { key: 'score', label: 'Score', type: 'number', sql: 's.score', format: 'number' },
-      { key: 'primary', label: 'Haupt-Score', type: 'boolean', sql: '(CASE WHEN m.is_primary = 1 THEN 1 ELSE 0 END)', options: { 1: 'Ja', 0: 'Nein' } },
-      { key: 'changed_at', label: 'Zuletzt geändert', type: 'date', sql: 's.changed_at' },
-      { key: 'calculated_at', label: 'Berechnet am', type: 'date', sql: 's.calculated_at' },
-      { key: 'last_engagement_at', label: 'Letzte Aktivität', type: 'date', sql: 's.last_engagement_at' },
+      { key: 'primary', label: "Main score", type: 'boolean', sql: '(CASE WHEN m.is_primary = 1 THEN 1 ELSE 0 END)', options: { 1: "Yes", 0: "No" } },
+      { key: 'changed_at', label: "Last changed", type: 'date', sql: 's.changed_at' },
+      { key: 'calculated_at', label: "Calculated on", type: 'date', sql: 's.calculated_at' },
+      { key: 'last_engagement_at', label: "Last activity", type: 'date', sql: 's.last_engagement_at' },
       ...sc.fields,
     ],
     calcs: [
-      { key: 'avg_score', label: 'Ø Score', sql: 'AVG(s.score)', format: 'number' },
-      { key: 'qualified', label: 'Über einer Schwelle', sql: `SUM(CASE WHEN s.label != '' THEN 1 ELSE 0 END)`, format: 'number' },
-      { key: 'qualified_rate', label: 'Anteil über einer Schwelle', sql: `100.0 * SUM(CASE WHEN s.label != '' THEN 1 ELSE 0 END) / NULLIF(COUNT(*), 0)`, format: 'percent' },
+      { key: 'avg_score', label: "Avg. score", sql: 'AVG(s.score)', format: 'number' },
+      { key: 'qualified', label: "Above a threshold", sql: `SUM(CASE WHEN s.label != '' THEN 1 ELSE 0 END)`, format: 'number' },
+      { key: 'qualified_rate', label: "Share above a threshold", sql: `100.0 * SUM(CASE WHEN s.label != '' THEN 1 ELSE 0 END) / NULLIF(COUNT(*), 0)`, format: 'percent' },
     ],
   };
 }

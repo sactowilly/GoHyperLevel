@@ -69,7 +69,7 @@ export const composioTriggersModule: Module = {
 
     const composio = (): ComposioApi => {
       const c = app.services.composio as ComposioApi | undefined;
-      if (!c) throw new HttpError(404, 'Das Composio-Modul ist nicht installiert.');
+      if (!c) throw new HttpError(404, "The Composio module is not installed.");
       return c;
     };
     const out = (r: any) => ({
@@ -89,7 +89,7 @@ export const composioTriggersModule: Module = {
     });
     const getRow = (loc: string, tid: string) => {
       const r = db.get('SELECT * FROM composio_triggers WHERE id = ? AND location_id = ?', tid, loc);
-      if (!r) throw notFound('Auslöser nicht gefunden');
+      if (!r) throw notFound("Trigger not found");
       return r;
     };
     const customKeys = (loc: string) => db.all('SELECT key FROM custom_fields WHERE location_id = ?', loc).map((r) => String(r.key));
@@ -108,7 +108,7 @@ export const composioTriggersModule: Module = {
 
     router.get('/api/composio/triggers/types', 'location', async (ctx) => {
       const toolkit = str(ctx.query.get('toolkit'), 'App', { required: true, max: 80 }).toLowerCase();
-      if (!TOOLKIT_RE.test(toolkit)) throw bad('Unbekannte App');
+      if (!TOOLKIT_RE.test(toolkit)) throw bad("Unknown app");
       const c = composio();
       const info = c.requireKey(ctx.locationId);
       const types = await c.call(() => c.client(info).listTriggerTypes(toolkit));
@@ -125,16 +125,16 @@ export const composioTriggersModule: Module = {
     router.post('/api/composio/triggers', 'location', async (ctx) => {
       const loc = ctx.locationId;
       const toolkit = str(ctx.body.toolkit, 'App', { required: true, max: 80 }).toLowerCase();
-      const slug = str(ctx.body.trigger_slug, 'Ereignis', { required: true, max: 150 }).toUpperCase();
-      if (!TOOLKIT_RE.test(toolkit) || !SLUG_RE.test(slug)) throw bad('Unbekanntes App-Ereignis');
+      const slug = str(ctx.body.trigger_slug, "Event", { required: true, max: 150 }).toUpperCase();
+      if (!TOOLKIT_RE.test(toolkit) || !SLUG_RE.test(slug)) throw bad("Unknown app event");
       const c = composio();
       const info = c.requireKey(loc);
       const conn = c.activeConnection(loc, toolkit, info.scope);
-      if (!conn) throw new HttpError(409, 'Diese App ist in diesem Sub-Account nicht verbunden (Apps → Composio → Verbinden).');
+      if (!conn) throw new HttpError(409, "This app is not connected in this sub-account (Apps → Composio → Connect).");
       const type = await c.call(() => c.client(info).getTriggerType(slug));
-      if (type.toolkit && type.toolkit.toLowerCase() !== toolkit) throw bad('Das Ereignis gehört zu einer anderen App.');
+      if (type.toolkit && type.toolkit.toLowerCase() !== toolkit) throw bad("The event belongs to another app.");
       const { args: config, errors } = coerceArgs(type.config, ctx.body.config ?? {});
-      if (errors.length) throw bad(`Einstellungen passen nicht: ${errors.slice(0, 6).join('; ')}`);
+      if (errors.length) throw bad(`Settings do not fit: ${errors.slice(0, 6).join('; ')}`);
       const mapping = mappingOf(loc, ctx.body.mapping);
       const hook = await c.ensureWebhook(loc);
       const composioId = await c.client(info).upsertTrigger(slug, { userId: userIdFor(loc), connectedAccountId: conn.connected_account_id, config, egressUrl: hook.egress }).catch(fail);
@@ -167,7 +167,7 @@ export const composioTriggersModule: Module = {
       if (ctx.body.mapping !== undefined) patch.mapping = JSON.stringify(mappingOf(ctx.locationId, ctx.body.mapping));
       if (ctx.body.tags !== undefined) patch.tags = JSON.stringify(cleanTags(ctx.body.tags));
       if (ctx.body.status !== undefined) {
-        if (!['active', 'paused'].includes(ctx.body.status)) throw bad('Unbekannter Status');
+        if (!['active', 'paused'].includes(ctx.body.status)) throw bad("Unknown status");
         const c = composio();
         const info = c.requireKey(ctx.locationId);
         if (r.composio_id) await c.client(info).setTriggerStatus(r.composio_id, ctx.body.status === 'active').catch(fail);
@@ -258,7 +258,7 @@ export const composioTriggersModule: Module = {
       const h = { id: String(ctx.req.headers['webhook-id'] ?? ''), timestamp: String(ctx.req.headers['webhook-timestamp'] ?? ''), signature: String(ctx.req.headers['webhook-signature'] ?? '') };
       let ok = verifyWebhook(secret, h, ctx.rawBody);
       if (!ok && h.signature && (await c.refreshWebhookSecret(sk))) ok = verifyWebhook(c.webhookSecret(sk) ?? '', h, ctx.rawBody);
-      if (!ok) throw new HttpError(401, 'Signatur ungültig');
+      if (!ok) throw new HttpError(401, "Invalid signature");
 
       const msgId = `${sk}:${h.id}`.slice(0, 300);
       // Composio retries deliveries: the webhook-id is processed once.
@@ -288,7 +288,7 @@ export const composioTriggersModule: Module = {
         }
         const row = ev.triggerId ? db.get('SELECT * FROM composio_triggers WHERE composio_id = ?', ev.triggerId) : undefined;
         if (!row || !inScope(row.scope, row.location_id)) {
-          record(msgId, { type: ev.triggerSlug || ev.type, status: 'ignored', detail: 'Unbekannter Auslöser' });
+          record(msgId, { type: ev.triggerSlug || ev.type, status: 'ignored', detail: "Unknown trigger" });
           return { ok: true, ignored: true };
         }
         if (ev.userId && ev.userId !== userIdFor(row.location_id)) {

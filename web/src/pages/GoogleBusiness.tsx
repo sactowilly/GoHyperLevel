@@ -9,8 +9,8 @@ import { SuggestBar, isAiDraft, type ReplyCfg } from './ReviewReplies';
 /** Google Business Profile: connection (Einstellungen → Bewertungen), replies, posts and the workflow step. */
 
 const CTA: [string, string][] = [
-  ['LEARN_MORE', 'Mehr erfahren'],
-  ['BOOK', 'Buchen'],
+  ['LEARN_MORE', "Learn more"],
+  ['BOOK', "Book"],
   ['ORDER', 'Bestellen'],
   ['SHOP', 'Kaufen'],
   ['SIGN_UP', 'Registrieren'],
@@ -48,7 +48,7 @@ export function GoogleBusinessSettings() {
   return (
     <div className="card" style={{ maxWidth: 720 }} data-tour="google-business">
       <h2>
-        <Icon name="place" size={18} /> Google-Unternehmensprofil {v.ready ? <Badge tone="green">verbunden</Badge> : v.connected ? <Badge tone="yellow">Standort wählen</Badge> : null}
+        <Icon name="place" size={18} /> Google Business Profile {v.ready ? <Badge tone="green">connected</Badge> : v.connected ? <Badge tone="yellow">Standort wählen</Badge> : null}
       </h2>
       <p className="muted small">
         Mit dem Google-Konto, das dein Unternehmensprofil verwaltet: alle Bewertungen samt Antworten abrufen, direkt hier antworten (auch ändern und löschen) und Beiträge veröffentlichen – auch per Workflow. Ohne
@@ -59,7 +59,7 @@ export function GoogleBusinessSettings() {
           Die Agentur hat noch keine Google-App hinterlegt{session.user.role === 'admin' ? (
             <>
               {' '}
-              (<Link to="agency/integrations">Agentur → Integrationen</Link>)
+              (<Link to="agency/integrations">Agency → Integrations</Link>)
             </>
           ) : null}
           .
@@ -67,7 +67,7 @@ export function GoogleBusinessSettings() {
       )}
       {v.configured && !v.connected && (
         <button className="btn" onClick={() => startOAuth('google', 'business', session.locationId)}>
-          Mit Google verbinden
+          Connect with Google
         </button>
       )}
       {v.connected && (
@@ -86,14 +86,14 @@ export function GoogleBusinessSettings() {
             <div className="row" style={{ alignItems: 'flex-end' }}>
               <div className="grow">
                 <Field label="Standort">
-                  <Select value={pick} onChange={setPick} placeholder="– wählen –" options={locs.map((l) => [`${l.account}|${l.name}`, `${l.title}${l.address ? ` – ${l.address}` : ''}${locs.some((x) => x.account !== l.account) ? ` (${l.account_title})` : ''}`])} />
+                  <Select value={pick} onChange={setPick} placeholder="– choose –" options={locs.map((l) => [`${l.account}|${l.name}`, `${l.title}${l.address ? ` – ${l.address}` : ''}${locs.some((x) => x.account !== l.account) ? ` (${l.account_title})` : ''}`])} />
                 </Field>
               </div>
               <button className="btn" disabled={!pick || busy} onClick={choose} style={{ marginBottom: 12 }}>
-                Übernehmen
+                Apply
               </button>
               <button className="btn ghost" onClick={() => setLocs(null)} style={{ marginBottom: 12 }}>
-                Abbrechen
+                Cancel
               </button>
             </div>
           ) : null}
@@ -101,7 +101,7 @@ export function GoogleBusinessSettings() {
           <div className="actions">
             {v.needs_reconnect ? (
               <button className="btn" onClick={() => startOAuth('google', 'business', session.locationId)}>
-                Neu verbinden
+                Reconnect
               </button>
             ) : (
               !locs && (
@@ -112,9 +112,9 @@ export function GoogleBusinessSettings() {
             )}
             <button
               className="btn danger"
-              onClick={async () => confirmAsk('Unternehmensprofil trennen? Gespeicherte Bewertungen bleiben, Antworten und Beiträge gehen dann nur noch bei Google.') && (await act(() => api.del(`/api/oauth/connections/${v.connection.id}`), 'Getrennt')) && s.reload()}
+              onClick={async () => confirmAsk('Unternehmensprofil trennen? Gespeicherte Bewertungen bleiben, Antworten und Beiträge gehen dann nur noch bei Google.') && (await act(() => api.del(`/api/oauth/connections/${v.connection.id}`), "Disconnected")) && s.reload()}
             >
-              Trennen
+              Disconnect
             </button>
           </div>
         </>
@@ -134,7 +134,7 @@ export function GoogleReply({ review, onSaved, cfg }: { review: any; onSaved: (r
   const [busy, setBusy] = useState(false);
   const save = async () => {
     setBusy(true);
-    const r = await act(() => api.post(`/api/google-reviews/${review.id}/reply`, { comment: text }), 'Antwort veröffentlicht');
+    const r = await act(() => api.post(`/api/google-reviews/${review.id}/reply`, { comment: text }), "Reply published");
     setBusy(false);
     if (r) {
       setEdit(false);
@@ -143,7 +143,7 @@ export function GoogleReply({ review, onSaved, cfg }: { review: any; onSaved: (r
   };
   const saveDraft = async () => {
     setBusy(true);
-    const r = await act(() => api.put(`/api/google-reviews/${review.id}/reply-draft`, { text }), 'Entwurf gespeichert');
+    const r = await act(() => api.put(`/api/google-reviews/${review.id}/reply-draft`, { text }), "Draft saved");
     setBusy(false);
     if (r) onSaved(r);
   };
@@ -175,24 +175,24 @@ export function GoogleReply({ review, onSaved, cfg }: { review: any; onSaved: (r
             {isAiDraft(review, text) ? <Badge tone="purple">KI-Entwurf – bitte prüfen</Badge> : <Badge>Entwurf</Badge>} Noch nicht veröffentlicht.
           </div>
         )}
-        <Textarea value={text} onChange={setText} rows={4} placeholder={`Hallo ${review.author.split(' ')[0]}, danke für …`} autoFocus aria-label="Antwort auf die Bewertung" />
+        <Textarea value={text} onChange={setText} rows={4} placeholder={`Hallo ${review.author.split(' ')[0]}, danke für …`} autoFocus aria-label="Reply to the review" />
         <div className="actions" style={{ marginTop: 6 }}>
           <button className="btn small" disabled={busy || !text.trim()} onClick={save}>
-            Öffentlich antworten
+            Reply publicly
           </button>
           {!review.reply_text && (
             <button className="btn small secondary" disabled={busy || !text.trim() || text.trim() === draft.trim()} onClick={saveDraft}>
-              Entwurf speichern
+              Save draft
             </button>
           )}
-          <SuggestBar review={review} cfg={cfg} hasText={!!text.trim() && text !== review.reply_text} onText={(t, r) => (setText(t), onSaved(r))} label={text.trim() ? 'Neuer KI-Vorschlag' : 'KI-Antwort vorschlagen'} />
+          <SuggestBar review={review} cfg={cfg} hasText={!!text.trim() && text !== review.reply_text} onText={(t, r) => (setText(t), onSaved(r))} label={text.trim() ? 'Neuer KI-Vorschlag' : "Suggest AI reply"} />
           {!review.reply_text && draft && (
             <button className="btn small ghost" onClick={dropDraft}>
               Entwurf verwerfen
             </button>
           )}
           <button className="btn small ghost" onClick={cancel}>
-            Abbrechen
+            Cancel
           </button>
           <span className="muted small">{text.length}/4096 · sichtbar für alle auf Google</span>
         </div>
@@ -212,10 +212,10 @@ export function GoogleReply({ review, onSaved, cfg }: { review: any; onSaved: (r
       <div className="muted small">
         Deine Antwort{review.reply_at ? ` · ${day(review.reply_at)}` : ''}{' '}
         <button className="btn small ghost" onClick={() => setEdit(true)}>
-          Bearbeiten
+          Edit
         </button>
         <button className="btn small ghost" onClick={remove}>
-          Löschen
+          Delete
         </button>
       </div>
       <p style={{ margin: '2px 0 0', whiteSpace: 'pre-wrap' }}>{review.reply_text}</p>
@@ -254,13 +254,13 @@ export function GooglePostsPanel() {
           <Select value={f.cta_type} onChange={(v) => setF({ ...f, cta_type: v })} placeholder="kein Button" options={CTA} />
         </Field>
         {f.cta_type && f.cta_type !== 'CALL' && (
-          <Field label="Button-Link">
+          <Field label="Button link">
             <Input value={f.cta_url} onChange={(v) => setF({ ...f, cta_url: v })} placeholder="https://…" />
           </Field>
         )}
       </div>
       <button className="btn" disabled={busy || !f.summary.trim()} onClick={publish}>
-        Jetzt veröffentlichen
+        Publish now
       </button>
       {posts.data?.length ? (
         <table className="t" style={{ marginTop: 12 }}>
@@ -285,8 +285,8 @@ export function GooglePostsPanel() {
                       <Icon name="external" size={14} />
                     </a>
                   )}
-                  <button className="btn small ghost" onClick={async () => confirmAsk('Beitrag bei Google löschen?') && (await act(() => api.del(`/api/google-reviews/posts/${p.id}`), 'Gelöscht')) && posts.reload()}>
-                    Löschen
+                  <button className="btn small ghost" onClick={async () => confirmAsk('Beitrag bei Google löschen?') && (await act(() => api.del(`/api/google-reviews/posts/${p.id}`), "Deleted")) && posts.reload()}>
+                    Delete
                   </button>
                 </td>
               </tr>

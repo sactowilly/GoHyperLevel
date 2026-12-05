@@ -57,12 +57,12 @@ interface Settings {
 }
 
 const ACTIONS: Record<string, { label: string; event: string; mail?: (reason: string) => string[] }> = {
-  pause_sending: { label: 'Versand pausiert', event: 'abuse_sending_paused', mail: (r) => ['wir haben den E-Mail- und SMS-Versand deines Kontos vorübergehend pausiert.', `Grund: ${r}`, 'Alles andere funktioniert weiter. Antworte auf diese Nachricht, wenn du die Gründe klären möchtest – wir prüfen das umgehend.'] },
-  resume_sending: { label: 'Versand wieder frei', event: 'abuse_sending_resumed', mail: () => ['der E-Mail- und SMS-Versand deines Kontos ist wieder freigegeben.'] },
-  unpublish_sites: { label: 'Websites offline', event: 'abuse_sites_offline', mail: (r) => ['wir haben die Websites und Formulare deines Kontos vorübergehend offline genommen.', `Grund: ${r}`, 'Du kannst weiter arbeiten und die Inhalte bearbeiten. Antworte auf diese Nachricht, um die Entscheidung prüfen zu lassen.'] },
-  publish_sites: { label: 'Websites wieder online', event: 'abuse_sites_online', mail: () => ['deine Websites und Formulare sind wieder online.'] },
-  suspend: { label: 'Konto gesperrt', event: 'abuse_suspended', mail: (r) => ['wir haben dein Konto gesperrt. Websites, Formulare und der Versand sind offline, die Anmeldung ist bis auf den Datenexport gesperrt.', `Grund: ${r}`, 'Du kannst gegen diese Entscheidung Widerspruch einlegen – antworte einfach auf diese Nachricht.'] },
-  unsuspend: { label: 'Sperre aufgehoben', event: 'abuse_unsuspended', mail: () => ['die Sperre deines Kontos ist aufgehoben.'] },
+  pause_sending: { label: 'Sending paused', event: 'abuse_sending_paused', mail: (r) => ['We have temporarily paused email and SMS sending from your account.', `Reason: ${r}`, 'Everything else is still available. Reply to this message if you would like to discuss the reason; we will review it promptly.'] },
+  resume_sending: { label: 'Sending resumed', event: 'abuse_sending_resumed', mail: () => ['Email and SMS sending from your account has been restored.'] },
+  unpublish_sites: { label: 'Sites taken offline', event: 'abuse_sites_offline', mail: (r) => ['We have temporarily taken your websites and forms offline.', `Reason: ${r}`, 'You can continue working and editing your content. Reply to this message to request a review.'] },
+  publish_sites: { label: 'Sites restored', event: 'abuse_sites_online', mail: () => ['Your websites and forms are back online.'] },
+  suspend: { label: 'Account suspended', event: 'abuse_suspended', mail: (r) => ['We have suspended your account. Websites, forms, and sending are offline, and sign-in is disabled except for data export.', `Reason: ${r}`, 'You can appeal this decision by replying to this message.'] },
+  unsuspend: { label: 'Suspension lifted', event: 'abuse_unsuspended', mail: () => ['The suspension on your account has been lifted.'] },
 };
 
 /** What a suspended customer may still reach: their own login (profile, sessions, 2FA), branding, the cloud account summary, the data export, signing out. */
@@ -109,13 +109,13 @@ export const cloudAbuseModule: Module = {
     const support = () => cloudSupport(app);
     const sendingBlocked = (lid: string): string | undefined => {
       const f = flagsOfLocation(lid);
-      if (f?.suspended_at) return `Konto gesperrt: ${f.suspend_reason}`;
-      if (f?.sending_paused_at) return `Versand pausiert: ${f.sending_reason}${support() ? ` – Fragen an ${support()}` : ''}`;
+      if (f?.suspended_at) return `Account suspended: ${f.suspend_reason}`;
+      if (f?.sending_paused_at) return `Sending paused: ${f.sending_reason}${support() ? ` – Contact ${support()} with questions` : ''}`;
       return undefined;
     };
     const sitesBlocked = (lid: string): string | undefined => {
       const f = flagsOfLocation(lid);
-      return f?.suspended_at ? f.suspend_reason || 'gesperrt' : f?.sites_offline_at ? f.sites_reason || 'offline' : undefined;
+      return f?.suspended_at ? f.suspend_reason || 'suspended' : f?.sites_offline_at ? f.sites_reason || 'offline' : undefined;
     };
     app.services.cloudAbuse = { flags: flagsOf, sendingBlocked, sitesBlocked, settings };
 
@@ -133,12 +133,12 @@ export const cloudAbuseModule: Module = {
       if (!t) return;
       const f = flagsOf(t.id);
       if (!f?.suspended_at || SUSPENDED_OPEN.test(ctx.path)) return;
-      throw new HttpError(403, `Dieses Konto ist gesperrt: ${f.suspend_reason}.${support() ? ` Fragen und Widerspruch: ${support()}.` : ''} Deine Daten kannst du weiter exportieren.`);
+      throw new HttpError(403, `This account is suspended: ${f.suspend_reason}.${support() ? ` Fragen und Widerspruch: ${support()}.` : ''} You can still export your data.`);
     });
 
     // --- sites and forms offline: the public routes of a blocked customer answer 410 --------------------------------
     const offlinePage = () => {
-      const r = servePage(messagePage(pageCtx(app), { title: 'Nicht verfügbar', text: 'Diese Seite ist derzeit nicht verfügbar.' }), 410);
+      const r = servePage(messagePage(pageCtx(app), { title: 'Not available', text: 'This page is currently unavailable.' }), 410);
       r.headers['x-robots-tag'] = 'noindex';
       return r;
     };
@@ -160,9 +160,9 @@ export const cloudAbuseModule: Module = {
     /** Applies one action; returns the flags. `auto` marks the automatic pause. */
     async function act(t: Tenant, action: string, reason: string, o: { by: string; notify?: boolean; auto?: boolean } = { by: 'Betreiber' }) {
       const a = ACTIONS[action];
-      if (!a) throw bad(`Unbekannte Maßnahme (${Object.keys(ACTIONS).join(', ')})`);
+      if (!a) throw bad(`Unknown measure (${Object.keys(ACTIONS).join(', ')})`);
       const needsReason = ['pause_sending', 'unpublish_sites', 'suspend'].includes(action);
-      if (needsReason && reason.length < 5) throw bad('Bitte den Grund angeben – der Kunde bekommt ihn mitgeteilt (DSA Art. 17).');
+      if (needsReason && reason.length < 5) throw bad("Please give the reason; the customer will be told (DSA Art. 17).");
       const at = now();
       if (action === 'pause_sending') setFlags(t.id, { sending_paused_at: at, sending_reason: reason, sending_auto: o.auto ? 1 : 0 });
       else if (action === 'resume_sending') setFlags(t.id, { sending_paused_at: null, sending_reason: '', sending_auto: 0, window_from: at });
@@ -173,7 +173,7 @@ export const cloudAbuseModule: Module = {
       logCloudEvent(app, t.id, a.event, `${o.auto ? 'Automatisch: ' : ''}${reason || a.label}`);
       app.services.audit?.({ action: `cloud.${a.event}`, summary: `${t.name}: ${a.label}${reason ? ` – ${reason}` : ''}`, actor: o.by, entityId: t.id });
       if (o.notify !== false && a.mail && t.email) {
-        await sendCloudMail(app, 'notice', t.email, { subject: `${a.label} – ${t.name}`, name: t.name, lines: ['Hallo,', ...a.mail(reason)], company: t.name }, { tenantId: t.id });
+        await sendCloudMail(app, 'notice', t.email, { subject: `${a.label} – ${t.name}`, name: t.name, lines: ['Hello,', ...a.mail(reason)], company: t.name }, { tenantId: t.id });
       }
       return flagsOf(t.id);
     }
@@ -196,9 +196,9 @@ export const cloudAbuseModule: Module = {
         );
         const reason = pauseReason(rows.map((r) => r.status));
         if (!reason) continue;
-        await act(t, 'pause_sending', reason, { by: 'Automatisch', auto: true });
+        await act(t, 'pause_sending', reason, { by: "Automatic", auto: true });
         paused.push({ tenant: t.id, reason });
-        app.services.opsAlert?.event({ key: `abuse_autopause:${t.id}`, severity: 'warning', title: `Versand von „${t.name}“ automatisch pausiert`, body: `${reason}. Prüfen unter Agentur → Cloud → Missbrauch.` });
+        app.services.opsAlert?.event({ key: `abuse_autopause:${t.id}`, severity: 'warning', title: `Sending automatically paused for “${t.name}”`, body: `${reason}. Review in Agency → Cloud → Abuse.` });
       }
       return paused;
     }
@@ -245,18 +245,18 @@ export const cloudAbuseModule: Module = {
       hits.set(key, list);
       return list.length > max;
     };
-    const intro = 'Melde Inhalte auf Websites, Formularen oder E-Mails unserer Kunden, die du für rechtswidrig hältst oder die gegen unsere Regeln verstoßen (z. B. Phishing, Spam, Betrug). Wir prüfen jede Meldung und teilen dir unsere Entscheidung mit.';
+    const intro = 'Report content on our customers’ websites, forms, or emails that you believe is illegal or violates our rules (for example, phishing, spam, or fraud). We review every report and share our decision with you.';
     const formPage = (o: { values?: ReturnType<typeof cleanReport>['values']; error?: string } = {}, status = 200) =>
-      servePage(messagePage(pageCtx(app), { title: 'Missbrauch melden', text: intro, extra: reportForm({ ...o, token: formToken(app), abuseEmail: settings().abuse_email }) }), status);
+      servePage(messagePage(pageCtx(app), { title: 'Report abuse', text: intro, extra: reportForm({ ...o, token: formToken(app), abuseEmail: settings().abuse_email }) }), status);
 
     router.get('/abuse', 'public', () => formPage());
     router.post('/abuse', 'public', async (ctx) => {
       const b = ctx.body ?? {};
-      if (String(b.website ?? '').trim()) return servePage(messagePage(pageCtx(app), { title: 'Danke', text: 'Deine Meldung ist eingegangen.' }));
+      if (String(b.website ?? '').trim()) return servePage(messagePage(pageCtx(app), { title: 'Thank you', text: 'Your report has been received.' }));
       const { values, error } = cleanReport(b);
       if (error) return formPage({ values, error }, 400);
-      if (!formTokenOk(app, String(b.t ?? ''))) return formPage({ values, error: 'Das ging zu schnell oder die Seite ist veraltet – bitte noch einmal absenden.' }, 400);
-      if (throttled(`abuse:${ctx.ip}`, 10)) return formPage({ values, error: 'Zu viele Meldungen von dieser Adresse – bitte in einer Stunde noch einmal oder per E-Mail.' }, 429);
+      if (!formTokenOk(app, String(b.t ?? ''))) return formPage({ values, error: "That was too quick or the page is out of date; please submit it again." }, 400);
+      if (throttled(`abuse:${ctx.ip}`, 10)) return formPage({ values, error: "Too many reports from this address; please try again in an hour or by email." }, 429);
       const tenant = values.urls.map(tenantForUrl).find(Boolean) ?? null;
       const rid = id(10);
       db.insert('abuse_reports', {
@@ -272,20 +272,20 @@ export const cloudAbuseModule: Module = {
         ip_hash: sha256(`${app.config.secret}:${ctx.ip}`).slice(0, 16),
         created_at: now(),
       });
-      if (tenant) logCloudEvent(app, tenant, 'abuse_reported', `${CATEGORIES[values.category]} (Meldung ${rid})`);
+      if (tenant) logCloudEvent(app, tenant, 'abuse_reported', `${CATEGORIES[values.category]} (report ${rid})`);
       const t = tenant ? tenantById(app, tenant) : undefined;
       app.services.opsAlert?.event({
         key: `abuse_report:${rid}`,
         severity: values.category === 'phishing' || values.category === 'csam' || values.category === 'malware' ? 'critical' : 'warning',
-        title: `Missbrauchsmeldung: ${CATEGORIES[values.category]}`,
-        body: `${values.urls.slice(0, 3).join(' ')}${t ? ` – Kunde „${t.name}“` : ' – kein Kunde zugeordnet'}. Prüfen unter Agentur → Cloud → Missbrauch (Meldung ${rid}).`,
+        title: `Abuse report: ${CATEGORIES[values.category]}`,
+        body: `${values.urls.slice(0, 3).join(' ')}${t ? ` – customer “${t.name}”` : ' – no matching customer'}. Review in Agency → Cloud → Abuse (report ${rid}).`,
       });
       if (values.email)
         void sendCloudMail(app, 'notice', values.email, {
-          subject: `Eingang deiner Meldung ${rid}`,
-          lines: [`Hallo ${values.name || ''}`.trim() + ',', `wir haben deine Meldung (${CATEGORIES[values.category]}) am ${new Date().toLocaleString('de-DE', { timeZone: 'Europe/Berlin' })} erhalten und prüfen sie. Aktenzeichen: ${rid}.`, 'Über unsere Entscheidung informieren wir dich per E-Mail.'],
+          subject: `We received your report ${rid}`,
+          lines: [`Hello ${values.name || ''}`.trim() + ',', `We received your report (${CATEGORIES[values.category]}) on ${new Date().toLocaleString('en-US', { timeZone: 'America/Los_Angeles' })} and are reviewing it. Reference: ${rid}.`, 'We will email you with our decision.'],
         });
-      return servePage(messagePage(pageCtx(app), { title: 'Danke für deine Meldung', text: `Deine Meldung ist eingegangen (Aktenzeichen ${rid}). ${values.email ? 'Du bekommst eine Eingangsbestätigung per E-Mail; ' : ''}wir prüfen sie und handeln, wenn der Inhalt gegen Recht oder unsere Regeln verstößt.` }));
+      return servePage(messagePage(pageCtx(app), { title: 'Thank you for your report', text: `We received your report (reference ${rid}). ${values.email ? 'You will receive an email confirmation; ' : ''}we will review it and take action if the content violates the law or our rules.` }));
     });
 
     // --- operator console ---------------------------------------------------------------------------------------------
@@ -305,20 +305,20 @@ export const cloudAbuseModule: Module = {
     }));
     router.patch('/api/cloud/console/abuse/:id', 'admin', async (ctx) => {
       const r = db.get<Report>('SELECT * FROM abuse_reports WHERE id = ?', ctx.params.id);
-      if (!r) throw notFound('Meldung nicht gefunden');
+      if (!r) throw notFound("Report not found");
       const b = ctx.body ?? {};
       const status = b.status !== undefined ? String(b.status) : r.status;
-      if (!REPORT_STATUS[status]) throw bad('Unbekannter Status');
-      const decision = b.decision !== undefined ? str(b.decision, 'Begründung', { max: 4000 }) : r.decision;
+      if (!REPORT_STATUS[status]) throw bad("Unknown status");
+      const decision = b.decision !== undefined ? str(b.decision, "Reason", { max: 4000 }) : r.decision;
       const tenant = b.tenant_id !== undefined ? (b.tenant_id ? (tenantById(app, String(b.tenant_id))?.id ?? null) : null) : r.tenant_id;
-      if (b.tenant_id && !tenant) throw bad('Kunde nicht gefunden');
+      if (b.tenant_id && !tenant) throw bad("Customer not found");
       const closing = (status === 'actioned' || status === 'rejected') && r.status !== status;
-      if (closing && decision.length < 5) throw bad('Bitte die Entscheidung kurz begründen – der Meldende bekommt sie mitgeteilt (DSA Art. 16 Abs. 5).');
+      if (closing && decision.length < 5) throw bad("Please give a short reason for the decision; the reporter will be told (DSA Art. 16(5)).");
       db.run('UPDATE abuse_reports SET status = ?, decision = ?, tenant_id = ?, decided_at = ?, decided_by = ? WHERE id = ?', status, decision, tenant, closing ? now() : r.decided_at, closing ? ctx.user?.name ?? '' : r.decided_by, r.id);
       if (closing && r.reporter_email && b.notify !== false) {
         await sendCloudMail(app, 'notice', r.reporter_email, {
-          subject: `Entscheidung zu deiner Meldung ${r.id}`,
-          lines: [`Hallo ${r.reporter_name || ''}`.trim() + ',', status === 'actioned' ? 'wir haben deine Meldung geprüft und Maßnahmen ergriffen.' : 'wir haben deine Meldung geprüft und keinen Verstoß festgestellt, der eine Maßnahme rechtfertigt.', `Begründung: ${decision}`, 'Gegen diese Entscheidung kannst du dich an uns wenden (Antwort auf diese E-Mail) oder den Rechtsweg beschreiten.'],
+          subject: `Decision on your report ${r.id}`,
+          lines: [`Hello ${r.reporter_name || ''}`.trim() + ',', status === 'actioned' ? 'We reviewed your report and took action.' : 'We reviewed your report and found no violation that warrants action.', `Reason: ${decision}`, 'You can contact us about this decision by replying to this email or pursue legal remedies.'],
         });
       }
       return reportOut(db.get<Report>('SELECT * FROM abuse_reports WHERE id = ?', r.id)!);
@@ -326,21 +326,21 @@ export const cloudAbuseModule: Module = {
     router.put('/api/cloud/console/abuse/settings', 'admin', (ctx) => {
       const b = ctx.body ?? {};
       const cur = settings();
-      const email = b.abuse_email !== undefined ? str(b.abuse_email, 'Abuse-Adresse', { max: 200 }).toLowerCase() : cur.abuse_email;
-      if (email && !/^[^\s@<>"]+@[^\s@<>"]+\.[^\s@<>"]{2,}$/.test(email)) throw bad('Die Abuse-Adresse ist ungültig');
+      const email = b.abuse_email !== undefined ? str(b.abuse_email, "Abuse address", { max: 200 }).toLowerCase() : cur.abuse_email;
+      if (email && !/^[^\s@<>"]+@[^\s@<>"]+\.[^\s@<>"]{2,}$/.test(email)) throw bad("The abuse address is not valid");
       const next: Settings = { abuse_email: email, auto_pause: b.auto_pause !== undefined ? !!b.auto_pause : cur.auto_pause };
       db.run('INSERT INTO agency_settings (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value', 'cloud_abuse', JSON.stringify(next));
       return next;
     });
     router.post('/api/cloud/console/tenants/:id/abuse', 'admin', async (ctx) => {
       const t = tenantById(app, ctx.params.id);
-      if (!t) throw notFound('Kunde nicht gefunden');
-      const reason = str(ctx.body?.reason, 'Grund', { max: 1000 });
+      if (!t) throw notFound("Customer not found");
+      const reason = str(ctx.body?.reason, "Reason", { max: 1000 });
       return { flags: await act(t, String(ctx.body?.action ?? ''), reason, { by: ctx.user?.name || 'Betreiber', notify: ctx.body?.notify !== false }) };
     });
     router.get('/api/cloud/console/tenants/:id/abuse', 'admin', (ctx) => {
       const t = tenantById(app, ctx.params.id);
-      if (!t) throw notFound('Kunde nicht gefunden');
+      if (!t) throw notFound("Customer not found");
       return { flags: flagsOf(t.id) ?? null, reports: db.all<Report>('SELECT * FROM abuse_reports WHERE tenant_id = ? ORDER BY created_at DESC LIMIT 50', t.id).map(reportOut) };
     });
   },

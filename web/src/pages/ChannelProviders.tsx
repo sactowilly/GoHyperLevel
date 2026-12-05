@@ -73,7 +73,7 @@ export function ProviderPanel({ kind, provider, onSaved }: { kind: 'mail' | 'sms
         <strong>{d.label}</strong>
         <SignupLink id={provider} />
         {d.configured ? <Badge tone="green">eingerichtet</Badge> : <Badge>unvollständig</Badge>}
-        {s.data.active === provider && <Badge tone="blue">aktiv</Badge>}
+        {s.data.active === provider && <Badge tone="blue">active</Badge>}
       </div>
       <div className="grid2">
         {d.fields.secrets.map((x: any) => (
@@ -88,13 +88,13 @@ export function ProviderPanel({ kind, provider, onSaved }: { kind: 'mail' | 'sms
         ))}
         {kind === 'mail' && (
           <>
-            <Field label="Absendername">
+            <Field label="Sender name">
               <Input value={f.fromName ?? ''} onChange={(v) => set('fromName', v)} />
             </Field>
             <Field label="Absender-E-Mail (beim Anbieter bestätigt)">
               <Input value={f.fromEmail ?? ''} onChange={(v) => set('fromEmail', v)} placeholder="info@deine-domain.de" />
             </Field>
-            <Field label="Antwort an (optional)">
+            <Field label="Reply to (optional)">
               <Input value={f.replyTo ?? ''} onChange={(v) => set('replyTo', v)} />
             </Field>
           </>
@@ -115,7 +115,7 @@ export function ProviderPanel({ kind, provider, onSaved }: { kind: 'mail' | 'sms
           Verbindung testen
         </button>
         {d.configured && (
-          <button className="btn ghost danger-text" onClick={async () => confirmAsk(`${d.label}-Zugang löschen?`) && (await act(() => api.del(`/api/settings/channels/${kind}/${provider}`), 'Gelöscht')) && (s.reload(), s.data.active === provider && onSaved({ provider: 'log' }))}>
+          <button className="btn ghost danger-text" onClick={async () => confirmAsk(`${d.label}-Zugang löschen?`) && (await act(() => api.del(`/api/settings/channels/${kind}/${provider}`), "Deleted")) && (s.reload(), s.data.active === provider && onSaved({ provider: 'log' }))}>
             Zugang löschen
           </button>
         )}

@@ -46,13 +46,13 @@ export function CloudWaitlist() {
   if (!x) return <Spinner />;
   const remove = async (it: Item) => {
     if (!window.confirm(`${it.email} von der Warteliste löschen? Das lässt sich nicht rückgängig machen.`)) return;
-    if (await act(() => api.del(`/api/cloud/waitlist/${it.id}`), 'Gelöscht')) d.reload();
+    if (await act(() => api.del(`/api/cloud/waitlist/${it.id}`), "Deleted")) d.reload();
   };
   return (
     <>
       <div className="card">
         <h3 style={{ marginTop: 0 }}>
-          Warteliste {x.enabled ? <Badge tone="green">aktiv</Badge> : <Badge tone="gray">aus</Badge>}
+          Warteliste {x.enabled ? <Badge tone="green">active</Badge> : <Badge tone="gray">off</Badge>}
         </h3>
         {x.enabled ? (
           <p style={{ margin: 0 }}>
@@ -70,7 +70,7 @@ export function CloudWaitlist() {
         </p>
       </div>
       <SortableGrid id="cloud-waitlist.stats" className="stats" style={{ margin: '12px 0' }}>
-        <Stat label="Einträge" value={x.total} />
+        <Stat label="Entries" value={x.total} />
         {Object.entries(PLAN).map(([k, n]) => (
           <Stat key={k} label={n} value={x.by_plan[k] ?? 0} />
         ))}
@@ -82,7 +82,7 @@ export function CloudWaitlist() {
             <Input value={q} onChange={setQ} placeholder="Suchen (E-Mail oder Name)" aria-label="Warteliste durchsuchen" />
           </div>
           <a className="btn small secondary" href="/api/cloud/waitlist.csv" download>
-            CSV exportieren
+            Export CSV
           </a>
         </div>
         {x.items.length ? (
@@ -90,11 +90,11 @@ export function CloudWaitlist() {
             <table className="t">
               <thead>
                 <tr>
-                  <th>Eingetragen</th>
+                  <th>Booked</th>
                   <th>E-Mail</th>
-                  <th>Tarif</th>
-                  <th>Sprache</th>
-                  <th>Einwilligung</th>
+                  <th>Plan</th>
+                  <th>Language</th>
+                  <th>Consent</th>
                   <th />
                 </tr>
               </thead>
@@ -107,13 +107,13 @@ export function CloudWaitlist() {
                       {it.name && <div className="muted small">{it.name}</div>}
                     </td>
                     <td>{PLAN[it.plan] ?? '–'}</td>
-                    <td>{it.lang === 'en' ? 'Englisch' : 'Deutsch'}</td>
+                    <td>{it.lang === 'en' ? "English" : "German"}</td>
                     <td className="nowrap" title={it.consent_text}>
                       {dt(it.consent_at)}
                     </td>
                     <td>
                       <button className="btn small secondary" onClick={() => remove(it)}>
-                        Löschen
+                        Delete
                       </button>
                     </td>
                   </tr>
@@ -122,7 +122,7 @@ export function CloudWaitlist() {
             </table>
           </div>
         ) : (
-          <Empty>{q ? 'Nichts gefunden.' : 'Noch niemand auf der Warteliste.'}</Empty>
+          <Empty>{q ? "Nothing found." : 'Noch niemand auf der Warteliste.'}</Empty>
         )}
         <p className="muted small" style={{ marginBottom: 0 }}>
           Auskunft und Löschung (DSGVO): Einträge einzeln löschen; der Export und jede Löschung stehen im Protokoll. Die eingebaute Liste sammelt ohne Double-Opt-in und sendet nie selbst – die Nachricht zum Start verschickst du einmal selbst, ohne weitere Werbung.

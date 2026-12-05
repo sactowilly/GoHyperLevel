@@ -6,15 +6,15 @@ import { Badge, Check, Field, Input, Spinner, act, confirmAsk, navigate, useLoad
 
 const STEP_LABELS: Record<string, string> = {
   owners: 'Owner',
-  properties: 'Eigenschaften',
-  companies: 'Firmen',
-  contacts: 'Kontakte',
+  properties: "Properties",
+  companies: "Companies",
+  contacts: "Contacts",
   lists: 'Listen',
   pipelines: 'Pipelines',
   deals: 'Deals',
-  notes: 'Notizen',
-  tasks: 'Aufgaben',
-  calls: 'Anrufe',
+  notes: "Notes",
+  tasks: "Tasks",
+  calls: "Calls",
   emails: 'E-Mails',
   meetings: 'Meetings',
   tickets: 'Tickets',
@@ -84,13 +84,13 @@ export function HubSpotImport() {
 
       {s.connection.connected ? (
         <div className="row hs-conn">
-          <Badge tone="green">verbunden</Badge>
+          <Badge tone="green">connected</Badge>
           <span>
             HubSpot-Portal <strong>{s.connection.portal_id}</strong> · Token {s.connection.token_hint}
             {s.connection.time_zone ? ` · ${s.connection.time_zone}` : ''}
           </span>
-          <button className="btn small ghost" disabled={job?.status === 'running'} onClick={() => confirmAsk('HubSpot-Token entfernen? Importierte Daten bleiben.') && run('disconnect', () => api.del('/api/import/hubspot/connection'), 'Getrennt').then(st.reload)}>
-            Trennen
+          <button className="btn small ghost" disabled={job?.status === 'running'} onClick={() => confirmAsk('HubSpot-Token entfernen? Importierte Daten bleiben.') && run('disconnect', () => api.del('/api/import/hubspot/connection'), "Disconnected").then(st.reload)}>
+            Disconnect
           </button>
         </div>
       ) : (
@@ -100,8 +100,8 @@ export function HubSpotImport() {
               <Input type="password" value={token} onChange={setToken} placeholder="pat-eu1-…" autoComplete="off" />
             </Field>
           </div>
-          <button className="btn" style={{ marginBottom: 12 }} disabled={!token || !!busy} onClick={() => run('connect', () => api.put('/api/import/hubspot/connection', { token }), 'Verbunden').then((r) => r && (setToken(''), st.reload()))}>
-            Verbinden
+          <button className="btn" style={{ marginBottom: 12 }} disabled={!token || !!busy} onClick={() => run('connect', () => api.put('/api/import/hubspot/connection', { token }), "Connected").then((r) => r && (setToken(''), st.reload()))}>
+            Connect
           </button>
         </div>
       )}
@@ -121,7 +121,7 @@ export function HubSpotImport() {
           {busy === 'dry' ? 'Zählt …' : 'Probelauf'}
         </button>
         <button className="btn" disabled={!s.connection.connected || !parts.length || !!busy || job?.status === 'running'} onClick={() => run('start', () => api.post('/api/import/hubspot/start', { parts }), 'Import gestartet').then((r) => r && setJob(r))}>
-          Import starten
+          Start import
         </button>
       </div>
 
@@ -135,7 +135,7 @@ export function HubSpotImport() {
                   <th>Bereich</th>
                   <th className="num">In HubSpot</th>
                   <th className="num">Schon importiert</th>
-                  <th className="num">Neu</th>
+                  <th className="num">New</th>
                 </tr>
               </thead>
               <tbody>
@@ -167,17 +167,17 @@ export function HubSpotImport() {
             <div className="row" style={{ gap: 6 }}>
               {job.status === 'running' && (
                 <button className="btn small secondary" onClick={() => act(() => api.post(`/api/import/hubspot/jobs/${job.id}/pause`, {}), 'Wird nach dieser Seite pausiert')}>
-                  Pausieren
+                  Pause
                 </button>
               )}
               {['failed', 'interrupted'].includes(job.status) && (
                 <button className="btn small" onClick={() => run('resume', () => api.post(`/api/import/hubspot/jobs/${job.id}/resume`, {})).then((r) => r && setJob(r))}>
-                  Fortsetzen
+                  Resume
                 </button>
               )}
               {job.status === 'done' && (
                 <button className="btn small secondary" onClick={() => navigate('contacts')}>
-                  Zu den Kontakten
+                  Go to contacts
                 </button>
               )}
             </div>
@@ -208,7 +208,7 @@ export function HubSpotImport() {
             </ul>
           )}
           <details>
-            <summary className="small">Protokoll</summary>
+            <summary className="small">Log</summary>
             <pre className="hook-pre">{(job.log ?? []).join('\n')}</pre>
           </details>
         </div>

@@ -42,7 +42,7 @@ export const storePublicModule: Module = {
     const money = (c: number, cur: string) => centsToMoney(c, cur);
     const open = (key: string) => {
       const s = storeByKey(app, key);
-      if (!s) throw notFound('Diesen Shop gibt es nicht (mehr)');
+      if (!s) throw notFound("This shop no longer exists");
       return s;
     };
     const smallBusiness = (loc: string) => invoiceSettings(app, loc).tax_mode === 'small_business';
@@ -98,7 +98,7 @@ export const storePublicModule: Module = {
       let gift = Math.min(c.available_cents, total);
       const rest = total - gift;
       if (rest > 0 && rest < MIN_CENTS) gift = Math.max(0, total - MIN_CENTS);
-      return { gift_cents: gift, gift_error: gift > 0 ? '' : 'Der Gutschein lässt sich für diesen kleinen Betrag nicht einlösen' };
+      return { gift_cents: gift, gift_error: gift > 0 ? '' : "The gift card cannot be used for this small amount" };
     }
     const providersOf = (loc: string) => readyProviders(app, loc).map((p) => ({ id: p.id, label: p.label, methods: p.methods(app, loc) }));
 
@@ -114,7 +114,7 @@ export const storePublicModule: Module = {
       const raw = Array.isArray(b.items) && (b.items.length || !cart) ? b.items : (cart?.items ?? []);
       const { items, removed } = cleanItems(products, raw);
       const email = b.email !== undefined ? normalizeEmail(b.email) : (cart?.email ?? '');
-      if (email && !EMAIL.test(email)) throw bad('Bitte eine gültige E-Mail-Adresse eingeben');
+      if (email && !EMAIL.test(email)) throw bad("Please enter a valid email address");
       if (!cart && items.length) {
         cart = { id: token(18), location_id: loc, items, email, country: '', status: 'open', created_at: now(), updated_at: now() };
         db.insert('store_carts', cart);
@@ -131,7 +131,7 @@ export const storePublicModule: Module = {
       const b = ctx.body ?? {};
       const products = catalog(app, loc, { publishedOnly: true });
       const { items } = cleanItems(products, b.items);
-      if (!items.length) throw bad('Der Warenkorb ist leer');
+      if (!items.length) throw bad("The basket is empty");
       const { quote, vat } = quoteOf(loc, settings, products, items, { country: b.country, shipping_id: b.shipping_id, vat_id: b.company ? b.vat_id : '' });
       const gift = giftPreview(loc, String(b.gift_code ?? '').slice(0, 40), quote.total_cents, settings.currency);
       return { ...quote, items: undefined, ...gift, due_cents: quote.total_cents - gift.gift_cents, vat_id: vat, providers: providersOf(loc), currency: settings.currency };
@@ -140,34 +140,34 @@ export const storePublicModule: Module = {
     // --- checkout: the order, then the payment ------------------------------------------------------------------------------------
     router.post('/api/public/store/:key/checkout', 'public', async (ctx) => {
       const { locationId: loc, settings } = open(ctx.params.key);
-      if (throttled(`checkout:${ctx.ip}`, 30)) throw new HttpError(429, 'Zu viele Bestellversuche – bitte in einer Stunde noch einmal');
+      if (throttled(`checkout:${ctx.ip}`, 30)) throw new HttpError(429, "Too many order attempts; please try again in an hour");
       const b = ctx.body ?? {};
       const products = catalog(app, loc, { publishedOnly: true });
       const { items } = cleanItems(products, b.items);
-      if (!items.length) throw bad('Der Warenkorb ist leer');
+      if (!items.length) throw bad("The basket is empty");
       const email = normalizeEmail(b.email);
-      if (!EMAIL.test(email)) throw bad('Bitte eine gültige E-Mail-Adresse eingeben');
-      const first = str(b.first_name, 'Vorname', { required: true, max: 80 });
-      const last = str(b.last_name, 'Nachname', { required: true, max: 80 });
+      if (!EMAIL.test(email)) throw bad("Please enter a valid email address");
+      const first = str(b.first_name, "First name", { required: true, max: 80 });
+      const last = str(b.last_name, "Last name", { required: true, max: 80 });
       const country = String(b.country ?? '').toUpperCase().slice(0, 2);
-      if (!settings.countries.includes(country)) throw bad('In dieses Land liefern wir leider nicht');
-      const company = str(b.company, 'Firma', { max: 120 });
+      if (!settings.countries.includes(country)) throw bad("Sorry, we do not deliver to this country");
+      const company = str(b.company, "Company", { max: 120 });
       const { quote, vat } = quoteOf(loc, settings, products, items, { country, shipping_id: b.shipping_id, vat_id: company ? b.vat_id : '' });
       if (quote.problems.length) throw bad(quote.problems[0]);
-      const address = { company, street: str(b.street, 'Straße', { required: quote.needs_shipping, max: 150 }), postal_code: str(b.postal_code, 'PLZ', { required: quote.needs_shipping, max: 12 }), city: str(b.city, 'Ort', { required: quote.needs_shipping, max: 80 }), country };
+      const address = { company, street: str(b.street, "Street", { required: quote.needs_shipping, max: 150 }), postal_code: str(b.postal_code, "Postcode", { required: quote.needs_shipping, max: 12 }), city: str(b.city, 'Ort', { required: quote.needs_shipping, max: 80 }), country };
       const l = law(loc);
-      if (l.terms_url && settings.terms_required && b.accept_terms !== true) throw bad('Bitte die AGB akzeptieren');
+      if (l.terms_url && settings.terms_required && b.accept_terms !== true) throw bad("Please accept the terms");
       const giftCode = String(b.gift_code ?? '').slice(0, 40);
       const gift = giftPreview(loc, giftCode, quote.total_cents, settings.currency);
       if (giftCode && gift.gift_error) throw bad(gift.gift_error);
       const due = quote.total_cents - gift.gift_cents;
       const providerId = String(b.provider ?? '');
-      if (due > 0 && !readyProviders(app, loc).some((p) => p.id === providerId)) throw bad('Bitte eine Zahlungsart wählen');
-      if (due > 0 && due < MIN_CENTS) throw bad('Der Betrag ist zu klein für eine Online-Zahlung');
+      if (due > 0 && !readyProviders(app, loc).some((p) => p.id === providerId)) throw bad("Please choose a payment method");
+      if (due > 0 && due < MIN_CENTS) throw bad("The amount is too small for an online payment");
       const recipientEmail = normalizeEmail(b.gift_recipient_email);
-      if (recipientEmail && !EMAIL.test(recipientEmail)) throw bad('Die E-Mail für den Gutschein ist ungültig');
+      if (recipientEmail && !EMAIL.test(recipientEmail)) throw bad("The email for the gift card is invalid");
       const name = `${first} ${last}`;
-      const phone = str(b.phone, 'Telefon', { max: 40 });
+      const phone = str(b.phone, "Phone", { max: 40 });
       const contact = upsertContact(app, loc, { email, first_name: first, last_name: last, phone: phone || undefined, company: company || undefined, address: address.street || undefined, postal_code: address.postal_code || undefined, city: address.city || undefined, country }, { source: 'Online-Shop', publicInput: true }).contact;
       const cartId = typeof b.token === 'string' && db.get('SELECT 1 AS x FROM store_carts WHERE id = ? AND location_id = ?', b.token, loc) ? b.token : null;
       if (cartId) db.run('UPDATE store_carts SET email = ?, contact_id = ?, updated_at = ? WHERE id = ?', email, contact.id, now(), cartId);
@@ -201,10 +201,10 @@ export const storePublicModule: Module = {
           status: 'pending',
           fulfilment: 'unfulfilled',
           cart_id: cartId,
-          note: str(b.note, 'Anmerkung', { max: 1000 }),
+          note: str(b.note, "Remark", { max: 1000 }),
           meta: {
             ...(vat ? { vat_id: vat } : {}),
-            ...(recipientEmail || b.gift_message ? { gift_recipient: { name: str(b.gift_recipient_name, 'Empfänger', { max: 120 }), email: recipientEmail, message: str(b.gift_message, 'Nachricht', { max: 500 }) } } : {}),
+            ...(recipientEmail || b.gift_message ? { gift_recipient: { name: str(b.gift_recipient_name, 'Empfänger', { max: 120 }), email: recipientEmail, message: str(b.gift_message, "Message", { max: 500 }) } } : {}),
             ...(l.terms_url && b.accept_terms === true ? { terms_url: l.terms_url, terms_accepted_at: now() } : {}),
             button_text: l.button_text,
           },
@@ -256,7 +256,7 @@ export const storePublicModule: Module = {
 
     router.get('/store/:key/checkout', 'public', (ctx) => {
       const found = storeByKey(app, ctx.params.key);
-      if (!found) return html(publicPage({ title: 'Nicht gefunden', body: '<div class="wrap"><div class="card"><h1>Nicht gefunden</h1><p class="muted">Diesen Shop gibt es nicht (mehr).</p></div></div>' }), 404);
+      if (!found) return html(publicPage({ title: "Not found", body: '<div class="wrap"><div class="card"><h1>Not found</h1><p class="muted">Diesen Shop gibt es nicht (mehr).</p></div></div>' }), 404);
       const { locationId: loc, settings } = found;
       const location = app.location(loc)!;
       const l = law(loc);
@@ -289,10 +289,10 @@ export const storePublicModule: Module = {
 <label for="country">Land *</label><select id="country" autocomplete="country"></select>
 <label for="phone">Telefon (optional)</label><input id="phone" type="tel" autocomplete="tel">
 <div id="giftfor" hidden><h2>Gutschein verschenken (optional)</h2><p class="muted" style="margin:0">Ohne Angabe schicken wir den Gutschein an dich.</p>
-<div class="grid2"><div><label for="gr_name">Name</label><input id="gr_name"></div><div><label for="gr_email">E-Mail</label><input id="gr_email" type="email"></div></div><label for="gr_msg">Nachricht</label><input id="gr_msg" maxlength="300"></div>
+<div class="grid2"><div><label for="gr_name">Name</label><input id="gr_name"></div><div><label for="gr_email">E-Mail</label><input id="gr_email" type="email"></div></div><label for="gr_msg">Message</label><input id="gr_msg" maxlength="300"></div>
 <div id="ship-box"><h2>Versand</h2><div id="ship" role="radiogroup" aria-label="Versandart"></div></div>
-<div id="gift-box"><h2>Gutschein</h2><div class="row"><input id="gift" placeholder="Gutscheincode" autocomplete="off" aria-label="Gutscheincode"><button type="button" class="btn secondary" id="gift-btn" style="flex:0 0 auto">Einlösen</button></div><p id="gift-msg" class="muted" style="margin:6px 0 0"></p></div>
-<div id="pay-box"><h2>Zahlung</h2><div id="pay" role="radiogroup" aria-label="Zahlungsart"></div></div>
+<div id="gift-box"><h2>Gift card</h2><div class="row"><input id="gift" placeholder="Gutscheincode" autocomplete="off" aria-label="Gutscheincode"><button type="button" class="btn secondary" id="gift-btn" style="flex:0 0 auto">Einlösen</button></div><p id="gift-msg" class="muted" style="margin:6px 0 0"></p></div>
+<div id="pay-box"><h2>Payment</h2><div id="pay" role="radiogroup" aria-label="Zahlungsart"></div></div>
 <label for="note">Anmerkung zur Bestellung (optional)</label><input id="note" maxlength="500">
 <p class="muted" id="ck-note" style="font-size:14px"></p>
 <div id="terms-row" hidden><label class="check"><input type="checkbox" id="terms"> <span>Ich habe die <a id="terms-link" target="_blank" rel="noopener">Allgemeinen Geschäftsbedingungen</a> gelesen und akzeptiere sie.</span></label></div>
@@ -311,7 +311,7 @@ export const storePublicModule: Module = {
     router.get('/store/:key/order/:token', 'public', async (ctx) => {
       const found = storeByKey(app, ctx.params.key);
       let o = found ? parseJson(db.get<any>('SELECT * FROM store_orders WHERE token = ? AND location_id = ?', ctx.params.token, found.locationId), ['items', 'address', 'shipping', 'meta']) : undefined;
-      if (!found || !o) return html(publicPage({ title: 'Nicht gefunden', body: '<div class="wrap"><div class="card"><h1>Nicht gefunden</h1><p class="muted">Diese Bestellung gibt es nicht.</p></div></div>' }), 404);
+      if (!found || !o) return html(publicPage({ title: "Not found", body: '<div class="wrap"><div class="card"><h1>Not found</h1><p class="muted">Diese Bestellung gibt es nicht.</p></div></div>' }), 404);
       // Back from the provider before its webhook: ask once in a while.
       if (o.status === 'pending' && o.pay_session_id && !throttled(`ord:${ctx.ip}`, 120)) {
         const s = getSession(app, o.pay_session_id);
@@ -330,13 +330,13 @@ export const storePublicModule: Module = {
               : `<p>Die Zahlung steht noch aus.</p>${s && s.status === 'open' ? `<p><a class="btn" href="/pay/${escapeHtml(s.id)}">Jetzt bezahlen</a></p>` : ''}`
             : `<p class="muted">Diese Bestellung ist ${o.status === 'refunded' ? 'erstattet' : 'abgebrochen'}.</p>`;
       const rows = o.items.map((x: any) => `<tr><td>${x.qty} × ${escapeHtml(x.name)}${x.variant ? ` <span class="muted">(${escapeHtml(x.variant)})</span>` : ''}</td><td style="text-align:right">${escapeHtml(money(x.total_cents, o.currency))}</td></tr>`).join('');
-      const tracking = o.tracking_number ? `<p>Sendungsnummer: <strong>${escapeHtml(o.tracking_number)}</strong>${o.tracking_url ? ` – <a href="${escapeHtml(o.tracking_url)}" target="_blank" rel="noopener">Sendung verfolgen</a>` : ''}</p>` : '';
+      const tracking = o.tracking_number ? `<p>Sendungsnummer: <strong>${escapeHtml(o.tracking_number)}</strong>${o.tracking_url ? ` – <a href="${escapeHtml(o.tracking_url)}" target="_blank" rel="noopener">Track parcel</a>` : ''}</p>` : '';
       const body = `<div class="wrap" style="max-width:640px"><div class="card">
 ${location.logo_url ? `<img src="${escapeHtml(location.logo_url)}" alt="" style="max-height:44px;margin-bottom:10px">` : `<p class="muted" style="margin:0 0 6px">${escapeHtml(location.name)}</p>`}
 <h1>Bestellung ${escapeHtml(o.number)}</h1>${state}${tracking}
 <table>${rows}${o.shipping?.name ? `<tr><td>Versand: ${escapeHtml(o.shipping.name)}</td><td style="text-align:right">${escapeHtml(money(o.shipping_cents, o.currency))}</td></tr>` : ''}
 <tr><td><strong>Gesamt</strong></td><td style="text-align:right"><strong>${escapeHtml(money(o.total_cents, o.currency))}</strong></td></tr>
-${o.gift_cents ? `<tr><td class="muted">davon mit Gutschein</td><td style="text-align:right" class="muted">${escapeHtml(money(o.gift_cents, o.currency))}</td></tr>` : ''}</table>
+${o.gift_cents ? `<tr><td class="muted">of which by gift card</td><td style="text-align:right" class="muted">${escapeHtml(money(o.gift_cents, o.currency))}</td></tr>` : ''}</table>
 ${inv?.finalised_at ? `<p><a class="btn secondary" href="/i/${escapeHtml(inv.public_token)}">Rechnung ${escapeHtml(inv.number)} ansehen</a></p>` : ''}
 </div></div>`;
       const r = html(publicPage({ title: `Bestellung ${o.number}`, body, color: location.settings?.branding?.color || undefined }));
@@ -372,11 +372,11 @@ ${inv?.finalised_at ? `<p><a class="btn secondary" href="/i/${escapeHtml(inv.pub
     const soldOut = (p: CatalogProduct) => p.kind !== 'gift_card' && !p.allow_backorder && (p.variants.length ? p.variants.every((v) => v.stock !== null && v.stock <= 0) : p.stock !== null && p.stock <= 0);
     const variantSelect = (p: CatalogProduct, idp: string) =>
       p.variants.length
-        ? `<label class="sr-only" for="${idp}">Variante</label><select id="${idp}" name="add_variant" required aria-label="Variante">${p.variants.map((v) => `<option value="${escapeHtml(v.article_id)}"${!p.allow_backorder && v.stock !== null && v.stock <= 0 ? ' disabled' : ''}>${escapeHtml(v.label)}${!p.allow_backorder && v.stock !== null && v.stock <= 0 ? ' – ausverkauft' : ''}</option>`).join('')}</select>`
+        ? `<label class="sr-only" for="${idp}">Variant</label><select id="${idp}" name="add_variant" required aria-label="Variante">${p.variants.map((v) => `<option value="${escapeHtml(v.article_id)}"${!p.allow_backorder && v.stock !== null && v.stock <= 0 ? ' disabled' : ''}>${escapeHtml(v.label)}${!p.allow_backorder && v.stock !== null && v.stock <= 0 ? ' – ausverkauft' : ''}</option>`).join('')}</select>`
         : '';
     const addForm = (url: string, p: CatalogProduct, inner: string, label: string) =>
       soldOut(p)
-        ? '<p class="sout">Ausverkauft</p>'
+        ? '<p class="sout">Sold out</p>'
         : `<form method="get" action="${escapeHtml(url)}" target="_top"><input type="hidden" name="add_product" value="${escapeHtml(p.id)}">${inner}<button type="submit" class="btn">${escapeHtml(label)}</button></form>`;
     const hint = (env: BlockEnv, b: any, o: { bare: boolean }, text: string) => (env.preview ? wrap(env, b, o.bare, `<p class="muted" style="text-align:center">${escapeHtml(text)}</p>`) : '');
 
@@ -400,7 +400,7 @@ ${inv?.finalised_at ? `<p><a class="btn secondary" href="/i/${escapeHtml(inv.pub
           .map((p, i) => {
             const link = detail ? `${resolveHref(env, detail)}${resolveHref(env, detail).includes('?') ? '&' : '?'}product=${encodeURIComponent(p.slug)}` : '';
             const image = p.images[0] ? imgTag(env, { src: p.images[0], alt: p.name, sizes: '(max-width:480px) 100vw, 33vw' }) : '';
-            return `<article class="scard"><div class="simg">${link ? `<a href="${escapeHtml(link)}" tabindex="-1" aria-hidden="true">${image}</a>` : image}</div><div class="sbody"><h3>${link ? `<a href="${escapeHtml(link)}">${escapeHtml(p.name)}</a>` : escapeHtml(p.name)}</h3><p class="sprice">${escapeHtml(priceOf(env, p))}</p><p class="stax">${escapeHtml(taxNote(env, p, p.kind === 'physical'))}</p>${addForm(store.url, p, variantSelect(p, `v-${b.id}-${i}`), String(b.button_text || 'In den Warenkorb'))}</div></article>`;
+            return `<article class="scard"><div class="simg">${link ? `<a href="${escapeHtml(link)}" tabindex="-1" aria-hidden="true">${image}</a>` : image}</div><div class="sbody"><h3>${link ? `<a href="${escapeHtml(link)}">${escapeHtml(p.name)}</a>` : escapeHtml(p.name)}</h3><p class="sprice">${escapeHtml(priceOf(env, p))}</p><p class="stax">${escapeHtml(taxNote(env, p, p.kind === 'physical'))}</p>${addForm(store.url, p, variantSelect(p, `v-${b.id}-${i}`), String(b.button_text || "Add to cart"))}</div></article>`;
           })
           .join('');
         return wrap(env, b, o.bare, `${b.heading ? `<h2>${escapeHtml(String(b.heading))}</h2>` : ''}<div class="sgrid" style="--cols:${cols}">${cards}</div>`, { wide: true });
@@ -424,7 +424,7 @@ ${inv?.finalised_at ? `<p><a class="btn secondary" href="/i/${escapeHtml(inv.pub
         const body = `<div class="sdetail"><div class="sgal">${imgs[0] ?? ''}${imgs.length > 1 ? `<div class="sthumbs">${imgs.slice(1, 6).join('')}</div>` : ''}</div><div>
 <${level}>${escapeHtml(String(b.heading || p.name))}</${level}><p class="sprice">${escapeHtml(priceOf(env, p))}</p><p class="stax">${escapeHtml(taxNote(env, p, p.kind === 'physical'))}</p>${stock}
 ${b.show_description === false || !p.description ? '' : `<div class="sdesc">${miniMarkdown(p.description)}</div>`}
-${addForm(store.url, p, `${variantSelect(p, `v-${b.id}`)}<div class="sqty"><label for="q-${b.id}">Menge</label><input id="q-${b.id}" type="number" name="qty" min="1" max="99" value="1"></div>`, String(b.button_text || 'In den Warenkorb'))}</div></div>`;
+${addForm(store.url, p, `${variantSelect(p, `v-${b.id}`)}<div class="sqty"><label for="q-${b.id}">Menge</label><input id="q-${b.id}" type="number" name="qty" min="1" max="99" value="1"></div>`, String(b.button_text || "Add to cart"))}</div></div>`;
         return wrap(env, b, o.bare, body, { wide: true });
       },
     });

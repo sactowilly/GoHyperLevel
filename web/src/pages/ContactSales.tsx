@@ -32,19 +32,19 @@ export function ContactSequences({ contactId }: { contactId: string }) {
           <div className="grow">
             <b>{e.sequence_name}</b>
             <div className="muted small">
-              {e.status === 'active' ? `Schritt ${e.step_index + 1}${e.next_at ? ` · weiter am ${d(e.next_at)}` : ''}` : e.stop_label || `seit ${d(e.enrolled_at)}`} · {e.sent} gesendet
+              {e.status === 'active' ? `Schritt ${e.step_index + 1}${e.next_at ? ` · weiter am ${d(e.next_at)}` : ''}` : e.stop_label || `seit ${d(e.enrolled_at)}`} · {e.sent} sent
             </div>
           </div>
           <Badge tone={TONE[e.status] ?? 'gray'}>{LABEL[e.status] ?? e.status}</Badge>
           {(e.status === 'active' || e.status === 'paused') && (
-            <button className="icon-btn" aria-label="Sequenz für diese Person beenden" title="Beenden" onClick={async () => confirmAsk('Sequenz für diese Person beenden?') && (await act(() => api.post(`/api/sequence-enrollments/${e.id}/stop`, {}), 'Beendet')) && list.reload()}>
+            <button className="icon-btn" aria-label="Sequenz für diese Person beenden" title="End" onClick={async () => confirmAsk('Sequenz für diese Person beenden?') && (await act(() => api.post(`/api/sequence-enrollments/${e.id}/stop`, {}), "Ended")) && list.reload()}>
               ✕
             </button>
           )}
         </div>
       ))}
       <button className="btn small secondary" onClick={() => setEnroll(true)}>
-        In Sequenz aufnehmen
+        Enrol in sequence
       </button>
       {enroll && <EnrollContact contactId={contactId} onClose={() => setEnroll(false)} onDone={() => (setEnroll(false), list.reload())} />}
     </div>

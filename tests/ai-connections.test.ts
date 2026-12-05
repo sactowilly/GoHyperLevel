@@ -208,7 +208,7 @@ describe('registry API', () => {
     net.reply(json({ error: { message: 'invalid api key' } }, 401));
     const bad = await t.api.post('/api/ai-connections/test', { id: c.id });
     expect(bad.status).toBe(502);
-    expect(bad.data.error).toContain('Schlüssel ist ungültig');
+    expect(bad.data.error).toContain('API key is invalid');
     expect((await t.api.get('/api/ai-connections')).data.connections.find((x: any) => x.id === c.id).status).toBe('error');
   });
 

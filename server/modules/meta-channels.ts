@@ -119,7 +119,7 @@ const TOOLS = [
   },
   {
     name: 'ghl_send_whatsapp',
-    title: 'WhatsApp senden',
+    title: "Send WhatsApp",
     description:
       'Sendet eine WhatsApp-Nachricht an einen Kontakt: freien Text (body, nur innerhalb von 24 h nach der letzten Nachricht des Kontakts) oder eine freigegebene Vorlage (template: {name, language, values: {"body.1": "Anna"}}). Verschickt echt; Messenger/Instagram gehen über ghl_send_message.',
     inputSchema: obj(
@@ -400,8 +400,8 @@ export const metaChannelsModule: Module = {
     router.get('/hooks/meta/:loc', 'public', (ctx) => {
       const a = account(ctx.params.loc);
       const challenge = ctx.query.get('hub.challenge') ?? '';
-      if (!a || ctx.query.get('hub.mode') !== 'subscribe' || !sameSecret(ctx.query.get('hub.verify_token') ?? '', a.verify_token)) throw new HttpError(403, 'Verify-Token stimmt nicht');
-      if (!/^[\w.-]{1,200}$/.test(challenge)) throw bad('hub.challenge fehlt');
+      if (!a || ctx.query.get('hub.mode') !== 'subscribe' || !sameSecret(ctx.query.get('hub.verify_token') ?? '', a.verify_token)) throw new HttpError(403, "Verify token does not match");
+      if (!/^[\w.-]{1,200}$/.test(challenge)) throw bad("hub.challenge is missing");
       return text(challenge);
     });
 
@@ -409,9 +409,9 @@ export const metaChannelsModule: Module = {
       const hook = account(ctx.params.loc);
       if (!hook) throw notFound();
       const appSecret = open(hook.app_secret);
-      if (!appSecret) throw new HttpError(403, 'App-Secret fehlt (Einstellungen → Kanäle)');
+      if (!appSecret) throw new HttpError(403, "App secret is missing (Settings → Channels)");
       // HMAC over the exact bytes Meta sent (the core keeps the body as UTF-8 text, which round-trips for JSON).
-      if (!verifySignature(ctx.rawBody, ctx.req.headers['x-hub-signature-256'], appSecret)) throw new HttpError(401, 'Signatur ungültig');
+      if (!verifySignature(ctx.rawBody, ctx.req.headers['x-hub-signature-256'], appSecret)) throw new HttpError(401, "Invalid signature");
       db.run('UPDATE meta_accounts SET last_webhook_at = ? WHERE location_id = ?', now(), hook.location_id);
       // Other modules share this callback address (a Meta app has one per object), e.g. Lead Ads (modules/ads-leads.ts).
       for (const h of (app.services.metaWebhookHooks ?? []) as ((e: { payload: any; secret: string; locationId: string }) => Promise<void> | void)[]) {
@@ -451,8 +451,8 @@ export const metaChannelsModule: Module = {
     const tplCache = new Map<string, { at: number; list: TemplateInfo[] }>();
     const templates = async (loc: string, fresh = false): Promise<TemplateInfo[]> => {
       const a = account(loc);
-      if (!configured(a, 'whatsapp')) throw bad('WhatsApp ist nicht eingerichtet (Einstellungen → Kanäle)');
-      if (!a!.wa_business_account_id) throw bad('WhatsApp-Business-Konto-ID fehlt (Einstellungen → Kanäle)');
+      if (!configured(a, 'whatsapp')) throw bad("WhatsApp is not set up (Settings → Channels)");
+      if (!a!.wa_business_account_id) throw bad("WhatsApp Business account ID is missing (Settings → Channels)");
       const hit = tplCache.get(loc);
       if (!fresh && hit && Date.now() - hit.at < TEMPLATE_TTL) return hit.list;
       const r = await relay(() => graph<any>(a!, 'whatsapp', 'GET', `${a!.wa_business_account_id}/message_templates?fields=name,language,status,category,components&limit=250`));
@@ -471,7 +471,7 @@ export const metaChannelsModule: Module = {
       const ident = identityOfContact(loc, c.id, ch);
       if (ch === 'whatsapp') {
         const to = ident?.external_id || waRecipient(c.phone);
-        return to ? { to } : { to: '', reason: 'Kontakt hat keine gültige Telefonnummer' };
+        return to ? { to } : { to: '', reason: "The contact has no valid phone number" };
       }
       if (!ident) return { to: '', reason: `Kontakt hat noch nicht über ${CHANNEL_LABEL[ch]} geschrieben` };
       // Identities from before several pages existed carry no account: they belong to the (then only) primary page.
@@ -482,12 +482,12 @@ export const metaChannelsModule: Module = {
 
     const sendMeta = async (loc: string, input: MetaSendInput) => {
       const ch = input.channel;
-      if (!META_CHANNELS.includes(ch)) throw bad('Unbekannter Kanal');
+      if (!META_CHANNELS.includes(ch)) throw bad("Unknown channel");
       const label = CHANNEL_LABEL[ch];
       const a = account(loc);
-      if (!a || !configured(a, ch)) throw bad(`${label} ist nicht eingerichtet (Einstellungen → Kanäle)`);
+      if (!a || !configured(a, ch)) throw bad(`${label} is not set up (Settings → Channels)`);
       const c = getContact(app, loc, input.contactId);
-      if (!c) throw notFound('Kontakt nicht gefunden');
+      if (!c) throw notFound("Contact not found");
       const { to, reason, page } = recipient(loc, c, ch);
       if (!to) throw bad(reason!);
       const win = windowState(loc, c.id, ch);
@@ -498,13 +498,13 @@ export const metaChannelsModule: Module = {
       // A business-started template of category MARKETING is advertising (consent gate, modules/consent.ts); replies inside the window are not.
       let marketing = false;
       if (input.template) {
-        if (ch !== 'whatsapp') throw bad('Vorlagen gibt es nur bei WhatsApp');
-        const name = str(input.template.name, 'Vorlage', { required: true, max: 512 });
-        const lang = str(input.template.language, 'Sprache', { max: 20 });
+        if (ch !== 'whatsapp') throw bad("Templates only exist for WhatsApp");
+        const name = str(input.template.name, "Template", { required: true, max: 512 });
+        const lang = str(input.template.language, "Language", { max: 20 });
         const pick = (list: TemplateInfo[]) => list.find((t) => t.name === name && (!lang || t.language === lang));
         const t = pick(await templates(loc)) ?? pick(await templates(loc, true));
-        if (!t) throw bad(`Vorlage „${name}“${lang ? ` (${lang})` : ''} nicht gefunden oder nicht freigegeben`);
-        if (!t.supported) throw bad(`Vorlage „${name}“: ${t.reason}`);
+        if (!t) throw bad(`Template “${name}”${lang ? ` (${lang})` : ''} not found or not approved`);
+        if (!t.supported) throw bad(`Template “${name}”: ${t.reason}`);
         let built: ReturnType<typeof buildTemplate>;
         try {
           built = buildTemplate(t, input.template.values && typeof input.template.values === 'object' ? input.template.values : {});
@@ -518,12 +518,12 @@ export const metaChannelsModule: Module = {
       } else {
         body = String(input.body ?? '').trim();
         if (!body) throw bad('Nachricht fehlt');
-        if (body.length > TEXT_LIMITS[ch]) throw bad(`Zu lang für ${label}: ${body.length} von max. ${TEXT_LIMITS[ch]} Zeichen`);
+        if (body.length > TEXT_LIMITS[ch]) throw bad(`Too long for ${label}: ${body.length} of max. ${TEXT_LIMITS[ch]} characters`);
         if (!win.open) {
           throw bad(
             ch === 'whatsapp'
-              ? 'Das 24-Stunden-Fenster ist geschlossen – bitte eine freigegebene Vorlage senden'
-              : `Das 24-Stunden-Fenster ist geschlossen – über ${label} geht es erst weiter, wenn der Kontakt wieder schreibt`,
+              ? "The 24-hour window is closed; please send an approved template"
+              : `The 24-hour window is closed; ${label} only continues once the contact writes again`,
           );
         }
         payload =
@@ -541,7 +541,7 @@ export const metaChannelsModule: Module = {
         db.run(`UPDATE messages SET status = 'failed', error = ? WHERE id = ?`, error, msg.id);
         return { ...msg, status: 'failed', error };
       };
-      if (c.dnd && !input.ignoreDnd) return fail('Kontakt hat „Nicht stören“ aktiv');
+      if (c.dnd && !input.ignoreDnd) return fail("The contact has “Do not disturb” on");
       // „Nicht stören“ for this one channel (workflow step "DND je Kanal") counts like for e-mail and SMS.
       const channelDnd: string | undefined = input.ignoreDnd ? undefined : app.services.channelDnd?.(loc, c.id, ch);
       if (channelDnd) return fail(channelDnd);
@@ -586,11 +586,11 @@ export const metaChannelsModule: Module = {
       /** A Graph call with the sub-account's token; `accountId` (page ID or Instagram account ID) picks the page, else the primary one. */
       graph: (loc: string, channel: MetaChannel, method: string, path: string, body?: unknown, accountId?: string) => {
         const a = account(loc);
-        if (!a || !configured(a, channel)) throw bad(`${CHANNEL_LABEL[channel]} ist nicht eingerichtet (Einstellungen → Kanäle)`);
+        if (!a || !configured(a, channel)) throw bad(`${CHANNEL_LABEL[channel]} is not set up (Settings → Channels)`);
         let page: Page | undefined;
         if (channel !== 'whatsapp' && accountId) {
           page = pageByAccount(loc, channel, accountId) ?? pageByAccount(loc, channel === 'instagram' ? 'messenger' : 'instagram', accountId);
-          if (!pageOk(page, channel)) throw bad(`${CHANNEL_LABEL[channel]}: Konto ${accountId.slice(0, 40)} ist nicht verbunden (Einstellungen → Kanäle)`);
+          if (!pageOk(page, channel)) throw bad(`${CHANNEL_LABEL[channel]}: account ${accountId.slice(0, 40)} is not connected (Settings → Channels)`);
         }
         return relay(() => graph<any>(a, channel, method, path, body, undefined, page));
       },
@@ -599,9 +599,9 @@ export const metaChannelsModule: Module = {
 
     const sendFromRequest = (ctx: Ctx, channel: MetaChannel) =>
       sendMeta(ctx.locationId, {
-        contactId: str(ctx.body.contact_id, 'Kontakt', { required: true }),
+        contactId: str(ctx.body.contact_id, "Contact", { required: true }),
         channel,
-        body: ctx.body.body === undefined ? undefined : str(ctx.body.body, 'Nachricht', { max: 10_000 }),
+        body: ctx.body.body === undefined ? undefined : str(ctx.body.body, "Message", { max: 10_000 }),
         template: ctx.body.template && typeof ctx.body.template === 'object' ? ctx.body.template : undefined,
         userId: ctx.user?.id,
         ignoreDnd: !!ctx.body.ignoreDnd,
@@ -613,14 +613,14 @@ export const metaChannelsModule: Module = {
     };
 
     router.post('/api/messages/meta', 'location', (ctx) => {
-      if (!META_CHANNELS.includes(ctx.body.channel)) throw bad('Kanal: whatsapp, messenger oder instagram');
+      if (!META_CHANNELS.includes(ctx.body.channel)) throw bad("Channel: whatsapp, messenger or instagram");
       return sendFromRequest(ctx, ctx.body.channel);
     });
 
     /** What the composer may offer for this contact: configured channels, recipient, 24-hour window. */
     router.get('/api/messages/meta/status', 'location', (ctx) => {
-      const c = getContact(app, ctx.locationId, str(ctx.query.get('contact_id'), 'Kontakt', { required: true }));
-      if (!c) throw notFound('Kontakt nicht gefunden');
+      const c = getContact(app, ctx.locationId, str(ctx.query.get('contact_id'), "Contact", { required: true }));
+      if (!c) throw notFound("Contact not found");
       const a = account(ctx.locationId);
       const channels: Record<string, any> = {};
       for (const ch of META_CHANNELS) {
@@ -648,8 +648,8 @@ export const metaChannelsModule: Module = {
       const headers: Record<string, string> = {};
       if (att.media_id) {
         const a = account(ctx.locationId);
-        if (!a || !configured(a, 'whatsapp')) throw new HttpError(409, 'WhatsApp ist nicht mehr verbunden');
-        if (!/^\d{1,40}$/.test(String(att.media_id))) throw bad('Ungültige Medien-ID');
+        if (!a || !configured(a, 'whatsapp')) throw new HttpError(409, "WhatsApp is no longer connected");
+        if (!/^\d{1,40}$/.test(String(att.media_id))) throw bad("Invalid media ID");
         const info = await relay(() => graph<any>(a, 'whatsapp', 'GET', String(att.media_id)));
         url = String(info?.url ?? '');
         mime = String(info?.mime_type ?? mime);
@@ -659,22 +659,22 @@ export const metaChannelsModule: Module = {
       let r: Response | undefined;
       const firstHost = isMetaMediaHost(url) ? new URL(url).host : '';
       for (let hop = 0; hop < 4; hop++) {
-        if (!isMetaMediaHost(url)) throw bad('Unerwartete Medien-Adresse');
+        if (!isMetaMediaHost(url)) throw bad("Unexpected media address");
         try {
           r = await fetcher()(url, { headers: new URL(url).host === firstHost ? headers : {}, redirect: 'manual', signal: AbortSignal.timeout(20_000) });
         } catch (e) {
-          throw new HttpError(502, `Datei nicht abrufbar: ${(e as Error).message}`);
+          throw new HttpError(502, `File not retrievable: ${(e as Error).message}`);
         }
         const next = r.status >= 300 && r.status < 400 ? r.headers.get('location') : null;
         if (!next) break;
         url = new URL(next, url).toString();
         r = undefined;
       }
-      if (!r) throw new HttpError(502, 'Datei nicht abrufbar (zu viele Weiterleitungen)');
-      if (!r.ok) throw new HttpError(r.status === 404 ? 404 : 502, r.status === 404 ? 'Datei bei Meta nicht mehr verfügbar' : `Datei nicht abrufbar (${r.status})`);
-      if (Number(r.headers.get('content-length') || 0) > MEDIA_MAX) throw new HttpError(413, 'Datei zu groß für die Vorschau');
+      if (!r) throw new HttpError(502, "File not retrievable (too many redirects)");
+      if (!r.ok) throw new HttpError(r.status === 404 ? 404 : 502, r.status === 404 ? "File no longer available at Meta" : `File not retrievable (${r.status})`);
+      if (Number(r.headers.get('content-length') || 0) > MEDIA_MAX) throw new HttpError(413, "File too large for the preview");
       const buf = Buffer.from(await r.arrayBuffer());
-      if (buf.length > MEDIA_MAX) throw new HttpError(413, 'Datei zu groß für die Vorschau');
+      if (buf.length > MEDIA_MAX) throw new HttpError(413, "File too large for the preview");
       const type = (mime || r.headers.get('content-type') || 'application/octet-stream').split(';')[0].trim().toLowerCase();
       const inline = inlineMime(type);
       const filename = String(att.filename || att.kind || 'datei').replace(/[^\w.\- ]+/g, '_').slice(0, 100);
@@ -689,17 +689,17 @@ export const metaChannelsModule: Module = {
     // --- settings (Einstellungen → Kanäle) ---------------------------------------------------
     router.get('/api/settings/meta', 'location', (ctx) => out(ensureAccount(ctx.locationId)));
 
-    const ID_LABEL: Record<string, string> = { wa_phone_number_id: 'Telefonnummer-ID', wa_business_account_id: 'WhatsApp-Business-Konto-ID', page_id: 'Seiten-ID', ig_account_id: 'Instagram-Konto-ID' };
+    const ID_LABEL: Record<string, string> = { wa_phone_number_id: 'Telefonnummer-ID', wa_business_account_id: 'WhatsApp-Business-Konto-ID', page_id: "Page ID", ig_account_id: 'Instagram-Konto-ID' };
     const cleanId = (b: any, f: string) => {
       const v = str(b[f], f, { max: 40 }).replace(/\s+/g, '');
-      if (v && !/^\d{3,40}$/.test(v)) throw bad(`${ID_LABEL[f]}: nur Ziffern`);
+      if (v && !/^\d{3,40}$/.test(v)) throw bad(`${ID_LABEL[f]}: digits only`);
       return v;
     };
     const cleanSecret = (b: any, f: string): string | undefined => {
       if (b[f] === null) return '';
       if (b[f] === undefined || b[f] === '' || b[f] === MASK) return undefined;
       const v = str(b[f], f, { max: 1000 });
-      if (!/^[\w|.-]{16,1000}$/.test(v)) throw bad(`${f === 'app_secret' ? 'App-Secret' : 'Zugriffstoken'} sieht ungültig aus`);
+      if (!/^[\w|.-]{16,1000}$/.test(v)) throw bad(`${f === 'app_secret' ? 'App-Secret' : 'Zugriffstoken'} looks invalid`);
       return sealSecret(app, v);
     };
     /** The page fields of a request (page_id, ig_account_id, page_token) as a patch of one meta_pages row. */
@@ -711,7 +711,7 @@ export const metaChannelsModule: Module = {
       // A page or Instagram account belongs to one entry of the list.
       for (const f of PAGE_ID_FIELDS) {
         if (!patch[f] || patch[f] === cur?.[f]) continue;
-        if (db.get(`SELECT 1 FROM meta_pages WHERE location_id = ? AND ${f} = ? AND id != ?`, loc, patch[f], cur?.id ?? '')) throw bad(`${ID_LABEL[f]} ${patch[f]} ist schon verbunden`);
+        if (db.get(`SELECT 1 FROM meta_pages WHERE location_id = ? AND ${f} = ? AND id != ?`, loc, patch[f], cur?.id ?? '')) throw bad(`${ID_LABEL[f]} ${patch[f]} is already connected`);
       }
       // Names read from Meta belong to the old IDs.
       if (patch.page_id !== undefined && patch.page_id !== cur?.page_id) patch.page_name = '';
@@ -724,7 +724,7 @@ export const metaChannelsModule: Module = {
         if (keys.length) db.run(`UPDATE meta_pages SET ${keys.map((k) => `${k} = ?`).join(', ')}, updated_at = ? WHERE id = ?`, ...keys.map((k) => patch[k]), now(), cur.id);
         return db.get<Page>('SELECT * FROM meta_pages WHERE id = ?', cur.id)!;
       }
-      if (db.get<{ n: number }>('SELECT COUNT(*) n FROM meta_pages WHERE location_id = ?', loc)!.n >= MAX_PAGES) throw bad(`Höchstens ${MAX_PAGES} Seiten je Sub-Account`);
+      if (db.get<{ n: number }>('SELECT COUNT(*) n FROM meta_pages WHERE location_id = ?', loc)!.n >= MAX_PAGES) throw bad(`At most ${MAX_PAGES} pages per sub-account`);
       const row = { id: id(), location_id: loc, page_id: '', page_name: '', page_token: '', ig_account_id: '', ig_username: '', ...patch, created_at: now(), updated_at: now() };
       db.insert('meta_pages', row);
       return row as Page;
@@ -742,12 +742,12 @@ export const metaChannelsModule: Module = {
       if (b.regenerate_verify_token) patch.verify_token = token(18);
       else if (b.verify_token !== undefined && b.verify_token !== cur.verify_token) {
         const v = str(b.verify_token, 'Verify-Token', { max: 100 });
-        if (!/^[\w.~-]{8,100}$/.test(v)) throw bad('Verify-Token: 8–100 Zeichen, nur Buchstaben, Ziffern und - _ . ~');
+        if (!/^[\w.~-]{8,100}$/.test(v)) throw bad("Verify token: 8–100 characters, only letters, digits and - _ . ~");
         patch.verify_token = v;
       }
       if (b.api_version !== undefined) {
         const v = str(b.api_version, 'API-Version', { max: 10 }) || DEFAULT_GRAPH_VERSION;
-        if (!/^v\d{2}\.\d$/.test(v) || Number(v.slice(1)) < 21) throw bad('API-Version wie v21.0 (mindestens v21.0)');
+        if (!/^v\d{2}\.\d$/.test(v) || Number(v.slice(1)) < 21) throw bad("API version such as v21.0 (at least v21.0)");
         patch.api_version = v;
       }
       // The single-page fields of earlier versions edit the first page of the list (or create it).
@@ -780,15 +780,15 @@ export const metaChannelsModule: Module = {
     // --- several pages / Instagram accounts ---------------------------------------------------
     const pageOf = (loc: string, key: string) => {
       const p = db.get<Page>('SELECT * FROM meta_pages WHERE id = ? AND location_id = ?', key, loc);
-      if (!p) throw notFound('Seite nicht gefunden');
+      if (!p) throw notFound("Page not found");
       return p;
     };
     router.get('/api/settings/meta/pages', 'location', (ctx) => pagesOf(ctx.locationId).map(pageOut));
     router.post('/api/settings/meta/pages', 'location', (ctx) => {
       ensureAccount(ctx.locationId);
       const patch = pagePatch(ctx.locationId, ctx.body ?? {});
-      if (!patch.page_id && !patch.ig_account_id) throw bad('Seiten-ID oder Instagram-Konto-ID fehlt');
-      if (!patch.page_token) throw bad('Seiten-Token fehlt');
+      if (!patch.page_id && !patch.ig_account_id) throw bad("Page ID or Instagram account ID is missing");
+      if (!patch.page_token) throw bad("Page token is missing");
       return pageOut(writePage(ctx.locationId, patch));
     });
     router.patch('/api/settings/meta/pages/:id', 'location', (ctx) => {
@@ -844,8 +844,8 @@ export const metaChannelsModule: Module = {
           });
         }
       }
-      if (!Object.keys(res).length) throw bad('Noch kein Kanal vollständig eingetragen (ID + Token)');
-      if (!a.app_secret) res.webhook = { ok: false, error: 'App-Secret fehlt – ohne es werden eingehende Nachrichten abgelehnt' };
+      if (!Object.keys(res).length) throw bad("No channel has been fully entered yet (ID + token)");
+      if (!a.app_secret) res.webhook = { ok: false, error: "App secret is missing; without it incoming messages are rejected" };
       return { results: res, settings: out(account(ctx.locationId)!) };
     });
 
@@ -855,8 +855,8 @@ export const metaChannelsModule: Module = {
       const res: Record<string, { ok: boolean; info?: string; error?: string }> = {};
       const url = `${app.baseUrl()}/hooks/meta/${a.location_id}`;
       if (configured(a, 'whatsapp')) {
-        if (!a.wa_business_account_id) res.whatsapp = { ok: false, error: 'WhatsApp-Business-Konto-ID fehlt' };
-        else if (!url.startsWith('https://')) res.whatsapp = { ok: false, error: 'Braucht eine öffentliche https-Adresse (PGHL_BASE_URL)' };
+        if (!a.wa_business_account_id) res.whatsapp = { ok: false, error: "WhatsApp Business account ID is missing" };
+        else if (!url.startsWith('https://')) res.whatsapp = { ok: false, error: "Needs a public https address (PGHL_BASE_URL)" };
         else {
           try {
             await graph(a, 'whatsapp', 'POST', `${a.wa_business_account_id}/subscribed_apps`, { override_callback_uri: url, verify_token: a.verify_token });
@@ -876,7 +876,7 @@ export const metaChannelsModule: Module = {
           res[key] = { ok: false, error: (e as Error).message };
         }
       }
-      if (!Object.keys(res).length) throw bad('Noch kein Kanal vollständig eingetragen (ID + Token)');
+      if (!Object.keys(res).length) throw bad("No channel has been fully entered yet (ID + token)");
       return { results: res };
     });
 
@@ -889,7 +889,7 @@ export const metaChannelsModule: Module = {
         const mode = step.mode === 'template' || step.mode === 'text' ? step.mode : 'auto';
         const open = windowState(run.location_id, run.contact_id, 'whatsapp').open;
         const useText = mode === 'text' || (mode === 'auto' && open && !!String(step.body ?? '').trim());
-        if (!useText && !step.template) throw new Error(open ? 'Kein Text und keine Vorlage gewählt' : 'Außerhalb des 24-Stunden-Fensters und keine Vorlage gewählt');
+        if (!useText && !step.template) throw new Error(open ? "No text and no template chosen" : "Outside the 24-hour window and no template chosen");
         const values = Object.fromEntries(Object.entries(step.values ?? {}).map(([k, v]) => [k, t(v)]));
         const r = await sendMeta(run.location_id, {
           contactId: run.contact_id,

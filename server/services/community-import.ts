@@ -24,7 +24,7 @@ const EMAIL_RE = /^[^\s@<>"]+@[^\s@<>"]+\.[^\s@<>"]{2,}$/;
 /** RFC 4180 with quotes, doubled quotes and line breaks inside fields; delimiter , ; or tab; BOM allowed. */
 export function parseCsv(input: string): string[][] {
   let text = String(input ?? '');
-  if (text.length > MAX_CSV_BYTES) throw bad('Die Datei ist zu groß (höchstens 6 MB)');
+  if (text.length > MAX_CSV_BYTES) throw bad("The file is too large (at most 6 MB)");
   if (text.charCodeAt(0) === 0xfeff) text = text.slice(1);
   const first = text.split(/\r?\n/, 1)[0] ?? '';
   const count = (ch: string) => {
@@ -57,10 +57,10 @@ export function parseCsv(input: string): string[][] {
       field = '';
       if (row.some((x) => x.trim() !== '')) rows.push(row);
       row = [];
-      if (rows.length > MAX_ROWS + 1) throw bad(`Zu viele Zeilen (höchstens ${MAX_ROWS} Mitglieder pro Import)`);
+      if (rows.length > MAX_ROWS + 1) throw bad(`Too many rows (at most ${MAX_ROWS} members per import)`);
     } else field += c;
   }
-  if (quoted) throw bad('Die CSV-Datei ist unvollständig (ein Anführungszeichen wurde nicht geschlossen)');
+  if (quoted) throw bad("The CSV file is incomplete (a quotation mark was not closed)");
   row.push(field);
   if (row.some((x) => x.trim() !== '')) rows.push(row);
   return rows;
@@ -93,7 +93,7 @@ export function detectColumns(header: string[], mapping: Partial<Record<Field, s
     const want = mapping[f];
     if (want) {
       const i = h.indexOf(norm(want));
-      if (i < 0) throw bad(`Die Spalte „${want}“ gibt es in der Datei nicht`);
+      if (i < 0) throw bad(`The column “${want}” does not exist in the file`);
       out[f] = i;
       continue;
     }
@@ -183,7 +183,7 @@ export interface MemberInput {
 
 export function planMembers(app: App, g: any, input: MemberInput): MemberPlan {
   const rows = parseCsv(String(input.csv ?? ''));
-  if (rows.length < 2) throw bad('Die Datei braucht eine Kopfzeile und mindestens eine Zeile mit einem Mitglied');
+  if (rows.length < 2) throw bad("The file needs a header row and at least one row with a member");
   const header = rows[0].map((x) => x.trim());
   const cols = detectColumns(header, input.mapping ?? {});
   if (cols.email === undefined) throw bad('In der Datei fehlt eine E-Mail-Spalte (z. B. „Email“). Die Kopfzeile lautet: ' + header.join(', '));
@@ -191,11 +191,11 @@ export function planMembers(app: App, g: any, input: MemberInput): MemberPlan {
   const tiers = tiersOf(app, g.id);
   const byName = new Map(tiers.map((t) => [norm(t.name), t]));
   const defaultTier = input.tier_id ? tiers.find((t) => t.id === input.tier_id) : tiers.find((t) => !t.product_id && !t.annual_product_id) ?? tiers[0];
-  if (input.tier_id && !defaultTier) throw bad('Die gewählte Stufe gehört nicht zu dieser Gruppe');
+  if (input.tier_id && !defaultTier) throw bad("The chosen level does not belong to this group");
   const map = new Map<string, Tier>();
   for (const [from, to] of Object.entries(input.tier_map ?? {})) {
     const t = tiers.find((x) => x.id === to);
-    if (!t) throw bad('Eine zugeordnete Stufe gehört nicht zu dieser Gruppe');
+    if (!t) throw bad("An assigned level does not belong to this group");
     map.set(norm(from), t);
   }
   const cell = (r: string[], f: Field) => (cols[f] === undefined ? '' : String(r[cols[f]!] ?? '').trim());
@@ -229,7 +229,7 @@ export function planMembers(app: App, g: any, input: MemberInput): MemberPlan {
       tier_id: (match ?? defaultTier)?.id ?? null,
       tier_match: match ? 'exact' : defaultTier ? 'default' : 'none',
     };
-    if (!EMAIL_RE.test(email) || email.length > 200) return { ...item, state: 'invalid', reason: email ? 'Keine gültige E-Mail-Adresse' : 'E-Mail fehlt' };
+    if (!EMAIL_RE.test(email) || email.length > 200) return { ...item, state: 'invalid', reason: email ? 'Keine gültige E-Mail-Adresse' : "Email is missing" };
     if (seen.has(email)) return { ...item, state: 'duplicate', reason: 'Steht schon weiter oben in der Datei' };
     seen.add(email);
     if (cell(r, 'joined') && !item.joined_at) item.reason = `Datum „${cell(r, 'joined')}“ nicht erkannt – es gilt heute`;
@@ -281,7 +281,7 @@ export interface RunResult {
 
 /** Writes the plan. Quiet by default: no event "member joined", no welcome message, no points unless asked. */
 export async function runMembers(app: App, g: any, plan: MemberPlan, opts: RunOptions = {}): Promise<RunResult> {
-  if (plan.access_mode !== 'join' && plan.access_mode !== 'tags') throw bad('Bitte stelle die Gruppe zuerst auf „Beitritt über die Community-Seite“ um');
+  if (plan.access_mode !== 'join' && plan.access_mode !== 'tags') throw bad("Please switch the group to “Join via the community page” first");
   const { db } = app;
   const page = db.get<{ slug: string }>('SELECT slug FROM community_pages WHERE group_id = ?', g.id);
   const slug = page?.slug ?? g.slug;
@@ -327,7 +327,7 @@ export async function runMembers(app: App, g: any, plan: MemberPlan, opts: RunOp
     if (opts.send_mail && it.email && !contact.dnd) mailTo.push({ email: it.email, first: it.first_name });
   }
   for (const m of mailTo.slice(0, 2000)) {
-    const ok = await communityMail(app, g.location_id, m.email, `Willkommen in der Community „${g.name}“`, [`${m.first ? `Hallo ${m.first}` : 'Hallo'},`, `deine Mitgliedschaft in „${g.name}“ ist umgezogen – du bist schon drin. Melde dich einfach mit dieser E-Mail-Adresse an: du bekommst einen Link per Mail, ein Passwort brauchst du nicht.`], { label: 'Zur Community', url: portalCommunityUrl(app, g) });
+    const ok = await communityMail(app, g.location_id, m.email, `Willkommen in der Community „${g.name}“`, [`${m.first ? `Hallo ${m.first}` : "Hello"},`, `deine Mitgliedschaft in „${g.name}“ ist umgezogen – du bist schon drin. Melde dich einfach mit dieser E-Mail-Adresse an: du bekommst einen Link per Mail, ein Passwort brauchst du nicht.`], { label: 'Zur Community', url: portalCommunityUrl(app, g) });
     if (ok) res.mails++;
   }
   return res;
@@ -372,12 +372,12 @@ export function parseMarkdownPost(name: string, content: string): { meta: Record
 
 export function planPosts(app: App, g: any, input: { files?: unknown; channel_id?: string; keep_dates?: boolean }): PostPlanItem[] {
   const files = Array.isArray(input.files) ? (input.files as PostFile[]) : [];
-  if (!files.length) throw bad('Bitte mindestens eine Markdown-Datei angeben');
-  if (files.length > MAX_POST_FILES) throw bad(`Zu viele Dateien (höchstens ${MAX_POST_FILES})`);
+  if (!files.length) throw bad("Please give at least one Markdown file");
+  if (files.length > MAX_POST_FILES) throw bad(`Too many files (at most ${MAX_POST_FILES})`);
   const channels = app.db.all<{ id: string; name: string; slug: string; admin_only: number }>('SELECT id, name, slug, admin_only FROM community_channels WHERE group_id = ? ORDER BY position, created_at', g.id);
   const fallback = (input.channel_id && channels.find((c) => c.id === input.channel_id)) || channels.find((c) => !c.admin_only) || channels[0];
-  if (input.channel_id && !channels.some((c) => c.id === input.channel_id)) throw bad('Kanal nicht gefunden');
-  if (!fallback) throw bad('Die Gruppe hat keinen Kanal');
+  if (input.channel_id && !channels.some((c) => c.id === input.channel_id)) throw bad("Channel not found");
+  if (!fallback) throw bad("The group has no channel");
   const members = new Map(app.db.all<{ email: string; contact_id: string; display_name: string }>(`SELECT k.email, m.contact_id, p.display_name FROM community_members m JOIN contacts k ON k.id = m.contact_id LEFT JOIN community_profiles p ON p.location_id = m.location_id AND p.contact_id = m.contact_id WHERE m.group_id = ? AND m.banned_at IS NULL`, g.id).map((r) => [r.email, r]));
   return files.map((f, i) => {
     const name = String(f?.name ?? `Datei ${i + 1}`).slice(0, 200);

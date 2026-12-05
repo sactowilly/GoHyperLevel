@@ -48,9 +48,9 @@ async function describe(h: VendorHttp, parts: PartKey[]) {
   };
   if (parts.includes('contacts')) {
     await total('contacts', 'users', 'Teilnehmer', '/users', 'users');
-    fields.push({ ref: 'email', label: 'E-Mail', type: 'email', std: 'email', group: 'standard' }, { ref: 'first_name', label: 'Vorname', type: 'text', std: 'first_name', group: 'standard' }, { ref: 'last_name', label: 'Nachname', type: 'text', std: 'last_name', group: 'standard' }, { ref: 'role', label: 'Rolle', type: 'text', preset: '', group: 'custom' }, { ref: 'src', label: 'Anmelde-Quelle', type: 'text', std: 'source', group: 'standard' });
+    fields.push({ ref: 'email', label: 'E-Mail', type: 'email', std: 'email', group: 'standard' }, { ref: 'first_name', label: "First name", type: 'text', std: 'first_name', group: 'standard' }, { ref: 'last_name', label: "Last name", type: 'text', std: 'last_name', group: 'standard' }, { ref: 'role', label: "Role", type: 'text', preset: '', group: 'custom' }, { ref: 'src', label: 'Anmelde-Quelle', type: 'text', std: 'source', group: 'standard' });
   }
-  if (parts.includes('courses')) await total('courses', 'courses', 'Kurse', '/courses', 'courses');
+  if (parts.includes('courses')) await total('courses', 'courses', "Courses", '/courses', 'courses');
   if (parts.includes('products')) await total('products', 'pricing_plans', 'Preispläne', '/pricing_plans', 'pricing_plans');
   if (parts.includes('students')) counts.push({ part: 'students', key: 'enrollments', label: 'Einschreibungen (je Kurs gezählt)', total: null });
   return { counts, fields, warnings: [] as string[] };
@@ -70,7 +70,7 @@ export function lectureLesson(l: any, attachments: any[]): RLesson {
     const url = a.url ?? a.file_url ?? a.embed_url;
     if (/video/.test(kind) && !video && typeof url === 'string' && /^https?:\/\//i.test(url)) video = url;
     else if (/text|rich|html/.test(kind)) parts.push(String(a.text ?? a.body ?? a.content ?? ''));
-    else if (/pdf|file|image|audio|download|code/.test(kind) && typeof url === 'string') parts.push(`[${a.name ?? 'Datei'}](${url})`);
+    else if (/pdf|file|image|audio|download|code/.test(kind) && typeof url === 'string') parts.push(`[${a.name ?? "File"}](${url})`);
     else if (/quiz/.test(kind)) parts.push(`*Quiz „${a.name ?? 'Quiz'}“ – in Teachable angelegt, Fragen bitte neu erstellen.*`);
     else if (/video/.test(kind)) parts.push(`*Video „${a.name ?? 'Video'}“ liegt bei Teachable – Link bitte ergänzen.*`);
   }

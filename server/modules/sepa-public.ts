@@ -46,9 +46,9 @@ export const sepaPublicModule: Module = {
     };
 
     const done = (loc: LocationRow | undefined, m: MandateRow) =>
-      shell(loc, 'Mandat erteilt', `<h1>Danke – Mandat erteilt</h1><p>Dein SEPA-Lastschriftmandat für <strong>${escapeHtml(creditorOf(app, m.location_id).name)}</strong> ist gespeichert.</p>
-<p class="muted">Mandatsreferenz: <strong>${escapeHtml(m.reference)}</strong><br>Konto: ${escapeHtml(maskIban(m.iban))}${m.signed_at ? `<br>Erteilt am: ${escapeHtml(m.signed_at.split('-').reverse().join('.'))}` : ''}</p>
-<p class="muted small">Vor jedem Einzug bekommst du eine Vorabankündigung mit Betrag und Datum. Eine Kopie des Mandats haben wir dir per E-Mail geschickt, sofern eine Adresse hinterlegt ist.</p>`);
+      shell(loc, 'Mandate authorized', `<h1>Thank you – mandate authorized</h1><p>Your SEPA direct debit mandate for <strong>${escapeHtml(creditorOf(app, m.location_id).name)}</strong> has been saved.</p>
+<p class="muted">Mandate reference: <strong>${escapeHtml(m.reference)}</strong><br>Account: ${escapeHtml(maskIban(m.iban))}${m.signed_at ? `<br>Authorized on: ${escapeHtml(m.signed_at)}` : ''}</p>
+<p class="muted small">Before each collection, you will receive a pre-notification with the amount and date. A copy of the mandate was emailed to you if an email address is on file.</p>`);
 
     const gone = (loc: LocationRow | undefined, title: string, text: string, status = 410) => shell(loc, title, `<h1>${escapeHtml(title)}</h1><p class="muted">${escapeHtml(text)}</p>`, status);
 
@@ -58,33 +58,33 @@ export const sepaPublicModule: Module = {
       const val = (k: string, fallback = '') => escapeHtml(v[k] ?? fallback);
       const field = (name: string, label: string, opts: { value?: string; required?: boolean; max?: number; auto?: string; hint?: string } = {}) =>
         `<label for="f-${name}">${escapeHtml(label)}${opts.required ? '' : ' <span class="muted">(optional)</span>'}</label><input id="f-${name}" name="${name}" value="${val(name, opts.value)}"${opts.required ? ' required' : ''} maxlength="${opts.max ?? 70}"${opts.auto ? ` autocomplete="${opts.auto}"` : ''} spellcheck="false">${opts.hint ? `<small class="muted">${escapeHtml(opts.hint)}</small>` : ''}`;
-      const inner = `<h1>SEPA-Lastschriftmandat</h1>
-<p class="muted">${escapeHtml(creditorOf(app, m.location_id).name || loc.name)} bittet dich um ein ${m.scheme === 'B2B' ? 'SEPA-Firmenlastschrift-Mandat' : 'SEPA-Lastschriftmandat'}. Lies den Text, trag dein Konto ein und bestätige unten.</p>
+      const inner = `<h1>SEPA direct debit mandate</h1>
+<p class="muted">${escapeHtml(creditorOf(app, m.location_id).name || loc.name)} is requesting a ${m.scheme === 'B2B' ? 'SEPA business direct debit mandate' : 'SEPA direct debit mandate'}. Read the text, enter your account details, and confirm below.</p>
 <div class="mandate">${para(text)}</div>
 ${error ? `<p class="error" role="alert">${escapeHtml(error)}</p>` : ''}
 <form method="post" action="/sepa/m/${escapeHtml(encodeURIComponent(ctx.params.token))}">
 <input type="hidden" name="text_hash" value="${escapeHtml(textHash(text))}">
-${field('holder', 'Kontoinhaber', { value: m.holder, required: true, auto: 'name' })}
-${field('iban', 'IBAN', { required: true, max: 42, auto: 'off', hint: 'z. B. DE89 3704 0044 0532 0130 00' })}
-${field('bic', 'BIC', { max: 11, auto: 'off', hint: 'nur für Konten außerhalb des EWR nötig (z. B. Schweiz, Großbritannien)' })}
-${field('street', 'Straße und Hausnummer', { value: c?.address ?? '', auto: 'street-address' })}
-<div class="row"><div>${field('postal_code', 'PLZ', { value: c?.postal_code ?? '', max: 16, auto: 'postal-code' })}</div><div>${field('city', 'Ort', { value: c?.city ?? '', max: 35, auto: 'address-level2' })}</div><div>${field('country', 'Land (Kürzel)', { value: /^[A-Z]{2}$/i.test(c?.country ?? '') ? String(c.country).toUpperCase() : 'DE', max: 2, auto: 'country' })}</div></div>
-${field('signed_place', 'Ort der Unterschrift', { value: c?.city ?? '', max: 60 })}
-<label class="check" style="margin-top:16px"><input type="checkbox" name="agree" value="1" required> <span>Ich erteile dieses SEPA-Lastschriftmandat. Ich bin berechtigt, über das Konto zu verfügen, und meine Angaben stimmen.</span></label>
-<p style="margin-top:16px"><button type="submit" style="width:100%;min-height:48px">Mandat verbindlich erteilen</button></p>
+${field('holder', 'Account holder', { value: m.holder, required: true, auto: 'name' })}
+${field('iban', 'IBAN', { required: true, max: 42, auto: 'off', hint: 'e.g. DE89 3704 0044 0532 0130 00' })}
+${field('bic', 'BIC', { max: 11, auto: 'off', hint: 'Required only for accounts outside the EEA (e.g. Switzerland, United Kingdom)' })}
+${field('street', 'Street address', { value: c?.address ?? '', auto: 'street-address' })}
+<div class="row"><div>${field('postal_code', "Postal code", { value: c?.postal_code ?? '', max: 16, auto: 'postal-code' })}</div><div>${field('city', 'City', { value: c?.city ?? '', max: 35, auto: 'address-level2' })}</div><div>${field('country', 'Country code', { value: /^[A-Z]{2}$/i.test(c?.country ?? '') ? String(c.country).toUpperCase() : 'DE', max: 2, auto: 'country' })}</div></div>
+${field('signed_place', 'Place of signature', { value: c?.city ?? '', max: 60 })}
+<label class="check" style="margin-top:16px"><input type="checkbox" name="agree" value="1" required> <span>I authorize this SEPA direct debit mandate. I am authorized to use this account, and my information is accurate.</span></label>
+<p style="margin-top:16px"><button type="submit" style="width:100%;min-height:48px">Authorize mandate</button></p>
 </form>
-<p class="muted small">Als Nachweis speichern wir den Zeitpunkt, das IP-Netz (nicht die volle Adresse), einen Fingerabdruck des Browsers und eine Prüfsumme dieses Textes. Der Link gilt nur für dieses Mandat.</p>`;
-      return shell(loc, 'SEPA-Lastschriftmandat', inner, error ? 400 : 200);
+<p class="muted small">As proof, we store the time, IP network (not the full address), a browser fingerprint, and a checksum of this text. This link is valid only for this mandate.</p>`;
+      return shell(loc, 'SEPA direct debit mandate', inner, error ? 400 : 200);
     };
 
     /** What the token may show: the form (pending), the confirmation (signed) or why it does not work any more. */
     const state = (m: MandateRow | undefined): { loc?: LocationRow; page?: RawResult } => {
-      if (!m) return { page: gone(undefined, 'Link ungültig', 'Dieser Link ist nicht gültig.', 404) };
+      if (!m) return { page: gone(undefined, 'Link ungültig', "This link is not valid.", 404) };
       const loc = app.location(m.location_id);
-      if (!loc) return { page: gone(undefined, 'Link ungültig', 'Dieser Link ist nicht gültig.', 404) };
+      if (!loc) return { page: gone(undefined, 'Link ungültig', "This link is not valid.", 404) };
       if (m.status === 'active' || m.status === 'used' || m.status === 'final') return { loc, page: done(loc, m) };
-      if (m.status !== 'pending') return { loc, page: gone(loc, 'Nicht mehr gültig', 'Dieses Mandat wurde zurückgezogen. Es ist nichts weiter zu tun.') };
-      if (!m.capture_expires_at || m.capture_expires_at <= new Date().toISOString()) return { loc, page: gone(loc, 'Link abgelaufen', `Der Link ist abgelaufen. Bitte frag bei ${loc.name} nach einem neuen.`) };
+      if (m.status !== 'pending') return { loc, page: gone(loc, 'No longer valid', 'This mandate has been withdrawn. No further action is needed.') };
+      if (!m.capture_expires_at || m.capture_expires_at <= new Date().toISOString()) return { loc, page: gone(loc, "Link expired", `This link has expired. Please ask ${loc.name} for a new one.`) };
       return { loc };
     };
 
@@ -95,14 +95,14 @@ ${field('signed_place', 'Ort der Unterschrift', { value: c?.city ?? '', max: 60 
     });
 
     router.post('/sepa/m/:token', 'public', async (ctx) => {
-      if (tooMany(ctx.ip || 'x')) return gone(undefined, 'Zu viele Versuche', 'Bitte warte ein paar Minuten und versuch es dann noch einmal.', 429);
+      if (tooMany(ctx.ip || 'x')) return gone(undefined, 'Too many attempts', 'Please wait a few minutes and try again.', 429);
       const m = find(ctx.params.token);
       const s = state(m);
       if (s.page) return s.page;
       const b = (ctx.body ?? {}) as Record<string, string>;
       const v = Object.fromEntries(['holder', 'iban', 'bic', 'street', 'postal_code', 'city', 'country', 'signed_place'].map((k) => [k, String(b[k] ?? '').slice(0, 100)]));
-      if (b.agree !== '1' && (b.agree as unknown) !== true) return form(ctx, m!, s.loc!, 'Bitte bestätige das Mandat mit dem Häkchen.', v);
-      if (String(b.text_hash ?? '') !== textHash(textOf(m!))) return form(ctx, m!, s.loc!, 'Der Mandatstext wurde inzwischen geändert – bitte lies ihn noch einmal und bestätige dann.', v);
+      if (b.agree !== '1' && (b.agree as unknown) !== true) return form(ctx, m!, s.loc!, 'Please confirm the mandate by checking the box.', v);
+      if (String(b.text_hash ?? '') !== textHash(textOf(m!))) return form(ctx, m!, s.loc!, 'The mandate text has changed. Please read it again and confirm.', v);
       let signed: MandateRow;
       try {
         signed = signOnline(app, m!, v, { ...metaOf(ctx), url: `${app.baseUrl()}/sepa/m` });
@@ -111,13 +111,13 @@ ${field('signed_place', 'Ort der Unterschrift', { value: c?.city ?? '', max: 60 
         if (e instanceof HttpError && e.status === 409) return redirect(`/sepa/m/${encodeURIComponent(ctx.params.token)}`, 303);
         throw e;
       }
-      auditLog(app, undefined, signed.location_id, 'sepa.mandate_signed', `SEPA-Mandat ${signed.reference} online erteilt (${maskIban(signed.iban)})`, signed.id, 'Kontoinhaber');
+      auditLog(app, undefined, signed.location_id, 'sepa.mandate_signed', `SEPA mandate ${signed.reference} authorized online (${maskIban(signed.iban)})`, signed.id, 'Account holder');
       if (signed.contact_id) {
         const c = db.get<{ first_name: string; email: string }>('SELECT first_name, email FROM contacts WHERE id = ?', signed.contact_id);
         if (c?.email) {
           const cr = creditorOf(app, signed.location_id);
-          const body = `Hallo${c.first_name ? ` ${c.first_name}` : ''},\n\nvielen Dank – dein SEPA-Lastschriftmandat für ${cr.name} ist erteilt.\n\nMandatsreferenz: ${signed.reference}\nGläubiger-ID: ${cr.creditor_id}\nKonto: ${maskIban(signed.iban)}\n\nDer Text, dem du zugestimmt hast:\n\n${signed.text}\n\nViele Grüße\n${s.loc!.name}`;
-          await sendToContact(app, signed.location_id, { contactId: signed.contact_id, channel: 'email', subject: `Dein SEPA-Lastschriftmandat ${signed.reference}`, body, source: 'SEPA-Mandat', ignoreDnd: true, purpose: 'transactional' }).catch((e) => console.error('[sepa] Bestätigung', (e as Error).message));
+          const body = `Hello${c.first_name ? ` ${c.first_name}` : ''},\n\nThank you – your SEPA direct debit mandate for ${cr.name} is authorized.\n\nMandate reference: ${signed.reference}\nCreditor ID: ${cr.creditor_id}\nAccount: ${maskIban(signed.iban)}\n\nThe text you agreed to:\n\n${signed.text}\n\nBest regards,\n${s.loc!.name}`;
+          await sendToContact(app, signed.location_id, { contactId: signed.contact_id, channel: 'email', subject: `Your SEPA direct debit mandate ${signed.reference}`, body, source: 'SEPA mandate', ignoreDnd: true, purpose: 'transactional' }).catch((e) => console.error('[sepa] Confirmation', (e as Error).message));
         }
       }
       return redirect(`/sepa/m/${encodeURIComponent(ctx.params.token)}`, 303);

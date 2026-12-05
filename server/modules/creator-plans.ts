@@ -154,7 +154,7 @@ export const creatorPlansModule: Module = {
     registerTriggers(app, [
       {
         type: 'payment_plan.completed',
-        label: 'Ratenzahlung abgeschlossen',
+        label: "Payment plan completed",
         category: 'payments',
         summary: 'Die letzte Rate eines Ratenzahlungsplans ist bezahlt.',
         doc: 'Läuft einmal je Kauf, sobald alle Raten bezahlt sind. {{event.plan.name}}, {{event.paid_cents}}, {{event.installments}} und {{event.product.name}} stehen bereit. Der Zugang bleibt dauerhaft – ein guter Moment für eine Dankes-Mail oder ein Upsell.',
@@ -164,7 +164,7 @@ export const creatorPlansModule: Module = {
       },
       {
         type: 'payment_plan.defaulted',
-        label: 'Ratenzahlung ausgefallen',
+        label: "Payment plan defaulted",
         category: 'payments',
         summary: 'Eine Rate konnte nicht eingezogen werden und der Plan ist ausgefallen oder wurde gekündigt.',
         doc: 'Läuft, wenn Stripe die Rate nach allen Versuchen nicht einziehen konnte (oder der Kunde den Plan beendet). {{event.reason}} nennt den Grund (payment_failed, unpaid, canceled), {{event.access}} was mit dem Zugang passiert ist (paused, revoked, active), {{event.open_cents}} den offenen Rest.',
@@ -201,7 +201,7 @@ export const creatorPlansModule: Module = {
     };
     const mustProduct = (loc: string, pid: unknown) => {
       const p = db.get<any>('SELECT * FROM products WHERE id = ? AND location_id = ?', String(pid ?? ''), loc);
-      if (!p) throw notFound('Produkt nicht gefunden');
+      if (!p) throw notFound("Product not found");
       return p;
     };
 
@@ -213,16 +213,16 @@ export const creatorPlansModule: Module = {
     });
     router.post('/api/payment-plans', 'location', (ctx) => {
       const p = mustProduct(ctx.locationId, ctx.body?.product_id);
-      if (p.recurring) throw bad('Ratenzahlung gibt es nur für Einmal-Produkte (kein Abo)');
+      if (p.recurring) throw bad("Instalments are only available for one-off products (no subscription)");
       const f = cleanPlan(ctx.body);
-      if (db.get<{ n: number }>('SELECT COUNT(*) AS n FROM payment_plans WHERE product_id = ?', p.id)!.n >= 6) throw bad('Höchstens 6 Pläne je Produkt');
+      if (db.get<{ n: number }>('SELECT COUNT(*) AS n FROM payment_plans WHERE product_id = ?', p.id)!.n >= 6) throw bad("At most 6 plans per product");
       const row = { id: id(), location_id: ctx.locationId, product_id: p.id, ...f, active: ctx.body?.active === false ? 0 : 1, position: db.get<{ n: number }>('SELECT COALESCE(MAX(position), -1) + 1 AS n FROM payment_plans WHERE product_id = ?', p.id)!.n, created_at: now(), updated_at: now() };
       db.insert('payment_plans', row);
       return planOut(row, p.currency);
     });
     router.patch('/api/payment-plans/:id', 'location', (ctx) => {
       const cur = db.get<any>('SELECT * FROM payment_plans WHERE id = ? AND location_id = ?', ctx.params.id, ctx.locationId);
-      if (!cur) throw notFound('Plan nicht gefunden');
+      if (!cur) throw notFound("Plan not found");
       const f = cleanPlan(ctx.body, cur);
       db.update('payment_plans', cur.id, { ...f, active: ctx.body?.active === undefined ? cur.active : ctx.body.active ? 1 : 0, updated_at: now() }, ctx.locationId);
       const p = db.get<any>('SELECT currency FROM products WHERE id = ?', cur.product_id);
@@ -230,7 +230,7 @@ export const creatorPlansModule: Module = {
     });
     router.delete('/api/payment-plans/:id', 'location', (ctx) => {
       // Purchases keep the terms they were bought with (a snapshot in plan_subscriptions).
-      if (!db.run('DELETE FROM payment_plans WHERE id = ? AND location_id = ?', ctx.params.id, ctx.locationId).changes) throw notFound('Plan nicht gefunden');
+      if (!db.run('DELETE FROM payment_plans WHERE id = ? AND location_id = ?', ctx.params.id, ctx.locationId).changes) throw notFound("Plan not found");
       return { ok: true };
     });
 
@@ -258,7 +258,7 @@ export const creatorPlansModule: Module = {
     });
     const mustSub = (ctx: Ctx) => {
       const s = db.get<PlanSub>('SELECT * FROM plan_subscriptions WHERE id = ? AND location_id = ?', ctx.params.id, ctx.locationId);
-      if (!s) throw notFound('Kauf nicht gefunden');
+      if (!s) throw notFound("Purchase not found");
       return s;
     };
     router.get('/api/payment-plans/subscriptions/:id', 'location', (ctx) => {
@@ -268,7 +268,7 @@ export const creatorPlansModule: Module = {
     });
     router.post('/api/payment-plans/subscriptions/:id/access', 'location', (ctx) => {
       const s = mustSub(ctx);
-      if (!s.contact_id) throw bad('Dem Kauf ist noch kein Kontakt zugeordnet');
+      if (!s.contact_id) throw bad("No contact has been assigned to the purchase yet");
       const on = ctx.body?.on !== false;
       setAccess(s, on, on ? 'manuell fortgesetzt' : 'manuell pausiert');
       auditLog(app, ctx, s.location_id, 'payment_plan.access', `Zugang ${on ? 'fortgesetzt' : 'pausiert'} (${s.plan_name})`, s.id);
@@ -276,7 +276,7 @@ export const creatorPlansModule: Module = {
     });
     router.post('/api/payment-plans/subscriptions/:id/cancel', 'location', async (ctx) => {
       const s = mustSub(ctx);
-      if (s.status === 'completed' || s.status === 'canceled') throw bad('Dieser Plan ist schon beendet');
+      if (s.status === 'completed' || s.status === 'canceled') throw bad("This plan has already ended");
       db.run(`UPDATE plan_subscriptions SET status = 'canceled', default_reason = 'by_admin', defaulted_at = ?, updated_at = ? WHERE id = ?`, now(), now(), s.id);
       await stripeCall(app, s.location_id, 'DELETE', `/v1/subscriptions/${encodeURIComponent(s.stripe_subscription)}`).catch((e) => {
         // Stripe no longer knows it (already ended): the plan is canceled here all the same.
@@ -312,9 +312,9 @@ ${plans.map((x) => radio(x.id, x.name || planLabel(x, p.currency), `${x.name ? `
         const planId = clip(ctx.body?.plan, 40);
         if (!planId) return;
         const plan = db.get<any>('SELECT * FROM payment_plans WHERE id = ? AND product_id = ? AND location_id = ? AND active = 1', planId, p.id, p.location_id);
-        if (!plan || !sb()) throw bad('Diesen Zahlungsplan gibt es nicht (mehr)');
-        if (p.recurring) throw bad('Ratenzahlung gibt es nur für Einmal-Produkte');
-        if (meta.coupon_code) throw bad('Rabattcodes gelten nicht bei Ratenzahlung – bitte „einmalig“ wählen oder den Code weglassen');
+        if (!plan || !sb()) throw bad("This payment plan no longer exists");
+        if (p.recurring) throw bad("Instalments are only available for one-off products");
+        if (meta.coupon_code) throw bad("Discount codes do not apply to instalments; please choose “one-off” or leave out the code");
         const currency = String(p.currency).toLowerCase();
         const tax = taxOf(p);
         const label = planLabel(plan, p.currency);

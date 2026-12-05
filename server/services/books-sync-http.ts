@@ -80,7 +80,7 @@ export class BooksClient {
       try {
         r = await this.deps.fetch(u.toString(), { method, headers, body, timeoutMs: 30_000, maxBytes: 8 * 1024 * 1024 });
       } catch (e) {
-        if (attempt >= RETRIES) throw new BooksApiError(0, `${this.vendor} nicht erreichbar: ${(e as Error).message}`);
+        if (attempt >= RETRIES) throw new BooksApiError(0, `${this.vendor} not reachable: ${(e as Error).message}`);
         await this.deps.sleep(Math.min(1000 * 2 ** attempt, 10_000));
         continue;
       }

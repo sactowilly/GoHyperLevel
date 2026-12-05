@@ -64,12 +64,12 @@ export const wfxActionsModule: Module = {
       '*': (step: any) => {
         if (typeof step.expression === 'string' && step.expression.trim()) {
           const err = checkSyntax(step.expression);
-          if (err) throw bad(`Ausdruck in „${step.name || step.type}“: ${err}`);
+          if (err) throw bad(`Expression in “${step.name || step.type}”: ${err}`);
         }
       },
       code: (step: any) => {
         const err = checkSyntax(String(step.code ?? ''));
-        if (err) throw bad(`Code-Schritt: ${err}`);
+        if (err) throw bad(`Code step: ${err}`);
       },
       goto: (step: any) => void (step.max_jumps = clamp(step.max_jumps, 1, HARD_MAX_JUMPS, 10)),
       goal_jump: (step: any) => void (step.max_jumps = clamp(step.max_jumps, 1, HARD_MAX_JUMPS, 10)),

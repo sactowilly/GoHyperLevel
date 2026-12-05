@@ -43,7 +43,7 @@ export function ensureVoiceAdapters() {
 export const asHttp = (e: unknown): HttpError => {
   if (e instanceof HttpError) return e;
   if (e instanceof VoiceError || e instanceof ProviderError) return new HttpError(502, e.message);
-  return new HttpError(500, (e as Error)?.message || 'Fehler');
+  return new HttpError(500, (e as Error)?.message || "Error");
 };
 
 // --- settings (table of modules/voice.ts) ------------------------------------------------------------------------
@@ -66,10 +66,10 @@ export async function voiceConnection(app: App, locationId: string, cap: VoiceCa
   const none = cap === 'audio_tts' ? NO_TTS : NO_STT;
   if (!reg) throw new HttpError(409, none);
   const conn = (await reg.resolve(locationId, cap, connectionId || undefined)) as AiConnection | null;
-  if (!conn) throw new HttpError(409, connectionId ? 'Diese KI-Verbindung gibt es nicht (mehr) oder sie kann das nicht – bitte unter Einstellungen → KI-Anbieter prüfen' : none);
+  if (!conn) throw new HttpError(409, connectionId ? "This AI connection no longer exists or cannot do this; please check under Settings → AI providers" : none);
   // Local speech servers (Kokoro, Whisper …) need no key; every hosted provider does.
   const preset = presetById(conn.provider);
-  if (!conn.apiKey && (preset ? preset.keyRequired : conn.provider !== 'custom_http')) throw new HttpError(409, 'Für diese KI-Verbindung ist kein Schlüssel hinterlegt');
+  if (!conn.apiKey && (preset ? preset.keyRequired : conn.provider !== 'custom_http')) throw new HttpError(409, "No key is saved for this AI connection");
   return conn;
 }
 
@@ -156,8 +156,8 @@ export function ttsDefaults(app: App, locationId: string, o: Pick<SpeakIn, 'conn
 /** Text → audio file bytes (mp3 or whatever the provider answers; the type is decided from the bytes). */
 export async function synthesize(app: App, o: SpeakIn): Promise<SpeakOut> {
   const text = clean(o.text);
-  if (!text) throw new HttpError(400, 'Text fehlt');
-  if (text.length > MAX_TTS_CHARS) throw new HttpError(400, `Text ist zu lang (höchstens ${MAX_TTS_CHARS} Zeichen)`);
+  if (!text) throw new HttpError(400, "Text is missing");
+  if (text.length > MAX_TTS_CHARS) throw new HttpError(400, `The text is too long (at most ${MAX_TTS_CHARS} characters)`);
   const d = ttsDefaults(app, o.locationId, o);
   const conn = await voiceConnection(app, o.locationId, 'audio_tts', d.connectionId);
   const model = d.model || conn.model || '';
@@ -204,11 +204,11 @@ export interface ListenOut {
 
 /** Recording → text. */
 export async function transcribe(app: App, o: ListenIn): Promise<ListenOut> {
-  if (!o.audio?.length) throw new HttpError(400, 'Aufnahme fehlt');
-  if (o.audio.length > MAX_STT_BYTES) throw new HttpError(413, `Aufnahme ist zu groß (höchstens ${Math.round(MAX_STT_BYTES / 1024 / 1024)} MB)`);
+  if (!o.audio?.length) throw new HttpError(400, "Recording is missing");
+  if (o.audio.length > MAX_STT_BYTES) throw new HttpError(413, `Recording is too large (at most ${Math.round(MAX_STT_BYTES / 1024 / 1024)} MB)`);
   // The type comes from the bytes, never from the upload's header; WebM/MP4 count as audio here.
   const mime = sniff(o.audio, 'audio/');
-  if (!mime.startsWith('audio/')) throw new HttpError(400, 'Das ist keine Audioaufnahme (erlaubt: WebM, Ogg, MP3, WAV, M4A, FLAC)');
+  if (!mime.startsWith('audio/')) throw new HttpError(400, "That is not an audio recording (allowed: WebM, Ogg, MP3, WAV, M4A, FLAC)");
   const s = loadVoiceSettings(app, o.locationId).stt;
   const conn = await voiceConnection(app, o.locationId, 'stt', o.connectionId || s.connection_id || null);
   const model = o.model || s.model || conn.model || '';

@@ -16,49 +16,49 @@ import { DRAW_KINDS, DRAW_SCHEMA, EXPLAIN_SCHEMA, SYSTEM, TASKS_SCHEMA, drawToGr
  */
 
 const STEP_TEXT: Record<string, string> = {
-  send_email: 'E-Mail senden',
-  send_sms: 'SMS senden',
-  wait: 'Warten',
-  if: 'Wenn / Sonst',
-  goal: 'Ziel erreicht?',
-  add_tag: 'Tag hinzufügen',
-  remove_tag: 'Tag entfernen',
-  update_field: 'Feld setzen',
-  set_dnd: 'Nicht stören',
-  create_opportunity: 'Opportunity anlegen',
-  move_opportunity: 'Opportunity verschieben',
-  set_opportunity_status: 'Opportunity-Status',
-  create_task: 'Aufgabe anlegen',
-  add_note: 'Notiz hinzufügen',
-  notify: 'Team benachrichtigen',
-  webhook: 'Webhook aufrufen',
-  review_request: 'Bewertung anfragen',
-  add_to_workflow: 'In anderen Workflow',
-  remove_from_workflow: 'Aus Workflow entfernen',
-  social_post: 'Social-Post erstellen',
-  ai_text: 'KI-Text erzeugen',
-  whatsapp_send: 'WhatsApp senden',
-  ticket_create: 'Ticket anlegen',
-  end: 'Ende',
+  send_email: "Send email",
+  send_sms: "Send SMS",
+  wait: "Wait",
+  if: "If / else",
+  goal: 'Goal reached?',
+  add_tag: "Add tag",
+  remove_tag: "Remove tag",
+  update_field: "Set field",
+  set_dnd: "Do not disturb",
+  create_opportunity: "Create opportunity",
+  move_opportunity: "Move opportunity",
+  set_opportunity_status: "Opportunity status",
+  create_task: 'Create task',
+  add_note: "Add note",
+  notify: "Notify team",
+  webhook: "Call webhook",
+  review_request: "Request a review",
+  add_to_workflow: "Add to another workflow",
+  remove_from_workflow: "Remove from workflow",
+  social_post: "Create social post",
+  ai_text: "Generate AI text",
+  whatsapp_send: "Send WhatsApp",
+  ticket_create: "Create ticket",
+  end: "End",
 };
 const TRIGGER_TEXT: Record<string, string> = {
-  'contact.created': 'Kontakt angelegt',
-  'contact.tag_added': 'Tag hinzugefügt',
-  'contact.tag_removed': 'Tag entfernt',
-  'contact.updated': 'Kontakt geändert',
-  'form.submitted': 'Formular ausgefüllt',
-  'appointment.booked': 'Termin gebucht',
-  'opportunity.created': 'Opportunity angelegt',
-  'opportunity.stage_changed': 'Pipeline-Stufe geändert',
-  'message.inbound': 'Nachricht eingegangen',
-  'product.purchased': 'Produkt gekauft',
-  'ticket.created': 'Ticket angelegt',
+  'contact.created': "Contact created",
+  'contact.tag_added': "Tag added",
+  'contact.tag_removed': "Tag removed",
+  'contact.updated': "Contact updated",
+  'form.submitted': "Form submitted",
+  'appointment.booked': 'Appointment booked',
+  'opportunity.created': "Opportunity created",
+  'opportunity.stage_changed': "Pipeline stage changed",
+  'message.inbound': 'Incoming message',
+  'product.purchased': "Product purchased",
+  'ticket.created': "Ticket created",
 };
 
 function stepLabel(s: any): string {
   const base = STEP_TEXT[s.type] ?? String(s.type).replace(/_/g, ' ');
   const detail =
-    s.type === 'send_email' ? s.subject : s.type === 'send_sms' ? s.body : s.type === 'wait' ? (s.mode && s.mode !== 'delay' ? s.mode : `${s.amount ?? ''} ${s.unit === 'days' ? 'Tage' : s.unit === 'hours' ? 'Stunden' : 'Minuten'}`) : s.type === 'add_tag' || s.type === 'remove_tag' ? (s.tags ?? []).join(', ') : s.type === 'create_task' ? s.title : s.type === 'notify' ? s.subject : '';
+    s.type === 'send_email' ? s.subject : s.type === 'send_sms' ? s.body : s.type === 'wait' ? (s.mode && s.mode !== 'delay' ? s.mode : `${s.amount ?? ''} ${s.unit === 'days' ? 'days' : s.unit === 'hours' ? "hours" : "minutes"}`) : s.type === 'add_tag' || s.type === 'remove_tag' ? (s.tags ?? []).join(', ') : s.type === 'create_task' ? s.title : s.type === 'notify' ? s.subject : '';
   const d = String(detail ?? '').replace(/\s+/g, ' ').trim();
   return d ? `${base}: ${d.length > 60 ? `${d.slice(0, 59)}…` : d}` : base;
 }
@@ -70,7 +70,7 @@ export function workflowGraph(wf: any): { nodes: GraphNode[]; edges: GraphEdge[]
   let n = 0;
   const trig = wf.trigger?.type ?? '';
   const start = `n${n++}`;
-  nodes.push({ id: start, label: `Auslöser: ${TRIGGER_TEXT[trig] ?? trig}`, shape: 'pill', fill: '#ebfbee', stroke: '#2f9e44' });
+  nodes.push({ id: start, label: `Trigger: ${TRIGGER_TEXT[trig] ?? trig}`, shape: 'pill', fill: '#ebfbee', stroke: '#2f9e44' });
   /** Adds a list of steps after `from` nodes; returns the open ends (node ids + optional edge label). */
   const walk = (steps: any[], from: { id: string; label?: string }[], depth: number): { id: string; label?: string }[] => {
     let ends = from;
@@ -82,14 +82,14 @@ export function workflowGraph(wf: any): { nodes: GraphNode[]; edges: GraphEdge[]
       for (const e of ends) edges.push({ from: e.id, to: nid, ...(e.label ? { label: e.label } : {}) });
       if (s.type === 'end') return [];
       if (s.type === 'if') {
-        const yes = (s.then ?? []).length ? walk(s.then, [{ id: nid, label: 'Ja' }], depth + 1) : [{ id: nid, label: 'Ja' }];
-        const no = (s.else ?? []).length ? walk(s.else, [{ id: nid, label: 'Nein' }], depth + 1) : [{ id: nid, label: 'Nein' }];
+        const yes = (s.then ?? []).length ? walk(s.then, [{ id: nid, label: "Yes" }], depth + 1) : [{ id: nid, label: "Yes" }];
+        const no = (s.else ?? []).length ? walk(s.else, [{ id: nid, label: "No" }], depth + 1) : [{ id: nid, label: "No" }];
         ends = [...yes, ...no];
       } else if (s.type === 'goal') {
         const endId = `n${n++}`;
-        nodes.push({ id: endId, label: 'Ziel erreicht → Ende', shape: 'ellipse', fill: '#fff5f5', stroke: '#e03131' });
-        edges.push({ from: nid, to: endId, label: 'Ja' });
-        ends = [{ id: nid, label: 'Nein' }];
+        nodes.push({ id: endId, label: 'Goal reached → End', shape: 'ellipse', fill: '#fff5f5', stroke: '#e03131' });
+        edges.push({ from: nid, to: endId, label: "Yes" });
+        ends = [{ id: nid, label: "No" }];
       } else ends = [{ id: nid }];
     }
     return ends;
@@ -106,12 +106,12 @@ function stepFor(text: string): Record<string, any> {
   const num = Number(t.match(/(\d+)/)?.[1] ?? 1) || 1;
   if (has(t, /\b(warte|warten|wait|pause)\b/)) return { type: 'wait', mode: 'delay', amount: num, unit: has(t, /stunde|hour/) ? 'hours' : has(t, /minute/) ? 'minutes' : 'days' };
   if (has(t, /\bsms\b/)) return { type: 'send_sms', body: t };
-  if (has(t, /e-?mail|newsletter|mail\b/)) return { type: 'send_email', subject: t, body: `Hallo {{contact.first_name|du}},\n\n${t}` };
+  if (has(t, /e-?mail|newsletter|mail\b/)) return { type: 'send_email', subject: t, body: `Hello {{contact.first_name}},\n\n${t}` };
   if (has(t, /\btag\b|taggen|markier/)) return { type: 'add_tag', tags: [t.replace(/^.*?tag\s*:?\s*/i, '').slice(0, 40) || 'canvas'] };
   if (has(t, /notiz|note/)) return { type: 'add_note', body: t };
-  if (has(t, /benachrichtig|informier|notify/)) return { type: 'notify', subject: t, body: 'Aus einem Canvas-Flussdiagramm' };
+  if (has(t, /benachrichtig|informier|notify/)) return { type: 'notify', subject: t, body: 'Created from a Canvas flowchart' };
   if (has(t, /^(ende|end|fertig|abschluss)$/)) return { type: 'end' };
-  return { type: 'create_task', title: t.slice(0, 200), description: 'Aus einem Canvas-Flussdiagramm' };
+  return { type: 'create_task', title: t.slice(0, 200), description: 'Created from a Canvas flowchart' };
 }
 
 function triggerFor(text: string): { type: string; config: Record<string, unknown> } {
@@ -138,7 +138,7 @@ export function flowchartToWorkflow(els: CanvasElement[]): { trigger: { type: st
     indeg.set(a.end!.id, (indeg.get(a.end!.id) ?? 0) + 1);
   }
   const candidates = g.nodes.filter((n) => !indeg.get(n.id) && out.has(n.id));
-  if (!candidates.length) throw bad('Kein Startpunkt gefunden – das Flussdiagramm braucht Formen mit Pfeilen und einen Start ohne eingehenden Pfeil');
+  if (!candidates.length) throw bad("No starting point found; the flowchart needs shapes with arrows and a start without an incoming arrow");
   const start = candidates.find((n) => byId.get(n.id)?.type === 'ellipse') ?? candidates[0];
   const seen = new Set<string>([start.id]);
   const chain = (from: string, depth: number): any[] => {
@@ -151,7 +151,7 @@ export function flowchartToWorkflow(els: CanvasElement[]): { trigger: { type: st
       if (el?.type === 'diamond' && next.length > 1 && cur !== from) break;
       const target = next[0].to;
       if (seen.has(target)) {
-        notes.push(`Schleife zu „${label(target) || target}“ ausgelassen`);
+        notes.push(`Skipped loop to “${label(target) || target}”`);
         break;
       }
       seen.add(target);
@@ -175,7 +175,7 @@ export function flowchartToWorkflow(els: CanvasElement[]): { trigger: { type: st
     return steps;
   };
   const steps = chain(start.id, 0);
-  if (!steps.length) throw bad('Das Flussdiagramm hat nach dem Start keine Schritte');
+  if (!steps.length) throw bad("The flowchart has no steps after the start");
   return { trigger: triggerFor(label(start.id)), steps, notes };
 }
 
@@ -193,7 +193,7 @@ function frameBlocks(frame: CanvasElement, els: CanvasElement[], base: string): 
     } else if ((e.type === 'rect' || e.type === 'ellipse') && text && e.h <= 100 && e.fill && e.fill !== 'transparent' && e.fill !== '#ffffff') blocks.push({ type: 'button', text, url: '' });
     else if ((e.type === 'sticky' || e.type === 'rect') && text) blocks.push({ type: 'text', text });
   }
-  return blocks.length ? blocks : [{ type: 'hero', heading: frame.name ?? 'Seite', subheading: '', align: 'center' }];
+  return blocks.length ? blocks : [{ type: 'hero', heading: frame.name ?? "Page", subheading: '', align: 'center' }];
 }
 
 export const canvasIntegrationsModule: Module = {
@@ -215,12 +215,12 @@ export const canvasIntegrationsModule: Module = {
       const { board } = loadBoard(app, ctx, ctx.params.id, 'edit');
       const b = ctx.body ?? {};
       const to = b.to === 'deal' ? 'deal' : b.to === 'task' ? 'task' : '';
-      if (!to) throw bad('to: task oder deal');
+      if (!to) throw bad("to: task or deal");
       const els = boardElements(app, board.id);
       const sel = pick(els, b.element_ids).filter((e) => (e.text ?? '').trim());
-      if (!sel.length) throw bad('Bitte Notizen oder Formen mit Text auswählen');
-      if (sel.length > 50) throw bad('Höchstens 50 auf einmal');
-      if (to === 'deal' && !b.pipeline_id) throw bad('pipeline_id fehlt');
+      if (!sel.length) throw bad("Please select notes or shapes with text");
+      if (sel.length > 50) throw bad("At most 50 at once");
+      if (to === 'deal' && !b.pipeline_id) throw bad("pipeline_id is missing");
       const created: { element_id: string; kind: string; id: string; title: string }[] = [];
       const list: OpIn[] = [];
       for (const e of sel) {
@@ -288,8 +288,8 @@ export const canvasIntegrationsModule: Module = {
       const els = boardElements(app, board.id);
       let frames = els.filter((e) => e.type === 'frame' && !e.hidden);
       if (Array.isArray(b.frame_ids) && b.frame_ids.length) frames = pick(frames, b.frame_ids);
-      if (!frames.length) throw bad('Keine Rahmen gefunden – lege Rahmen (z. B. „Mobile 390“) für jede Seite an');
-      if (frames.length > 20) throw bad('Höchstens 20 Seiten auf einmal');
+      if (!frames.length) throw bad("No frames found; create a frame (e.g. “Mobile 390”) for each page");
+      if (frames.length > 20) throw bad("At most 20 pages at once");
       frames.sort((p, q) => p.x - q.x || p.y - q.y);
       const base = app.baseUrl();
       let funnelId = isId(b.funnel_id) ? b.funnel_id : '';
@@ -322,12 +322,12 @@ export const canvasIntegrationsModule: Module = {
       const sel = pick(els, b.ids);
       const userId = ctx.user?.id ?? null;
       const run = async (user: string, schema: Record<string, unknown>, maxTokens = 4000): Promise<any> => {
-        if (!app.services.aiRun) throw new HttpError(409, 'Der KI-Assistent ist nicht verfügbar');
+        if (!app.services.aiRun) throw new HttpError(409, "The AI assistant is not available");
         const r = await app.services.aiRun({ locationId: ctx.locationId, purpose: 'canvas', user, system: [{ text: SYSTEM }], schema, maxTokens, userId, timeoutMs: 120_000 });
         try {
           return JSON.parse(r.text);
         } catch {
-          throw new HttpError(502, 'Die KI hat keine gültige Antwort geliefert – bitte noch einmal versuchen');
+          throw new HttpError(502, "The AI did not give a valid answer; please try again");
         }
       };
       if (mode === 'tidy') {
@@ -338,14 +338,14 @@ export const canvasIntegrationsModule: Module = {
         const tree = g.edges.length > 0 && [...indeg.values()].every((v) => v <= 1);
         const kind = b.kind && ['flow', 'tree', 'mindmap', 'radial', 'grid'].includes(b.kind) ? b.kind : !g.edges.length ? 'grid' : tree ? 'tree' : 'flow';
         const r = applyOps(app, ctx, board, relayoutOps(els, sel.length > 1 ? sel.map((e) => e.id) : undefined, { kind, direction: kind === 'flow' ? 'right' : undefined }), { clientId: b.clientId });
-        return result(board, { mode, kind, seq: r.seq, changed: r.elements.length, summary: `Layout aufgeräumt (${kind === 'grid' ? 'Raster' : kind === 'tree' ? 'Baum' : 'Fluss'})` });
+        return result(board, { mode, kind, seq: r.seq, changed: r.elements.length, summary: `Layout tidied (${kind === 'grid' ? 'grid' : kind === 'tree' ? 'tree' : 'flow'})` });
       }
       if (mode === 'explain' || mode === 'tasks') {
         const scope = sel.length ? sel : els;
-        if (!scope.length) throw bad('Das Board ist leer');
+        if (!scope.length) throw bad("The board is empty");
         const outline = sceneOutline(scope, board.name).slice(0, 30_000);
         if (mode === 'explain') {
-          const d = await run(`Erkläre und fasse diese Auswahl eines Whiteboards zusammen (2–3 Sätze Zusammenfassung, dann 3–6 Stichpunkte mit den wichtigsten Aussagen oder nächsten Schritten).${b.prompt ? `\nHinweis: ${cleanText(b.prompt, 1000)}` : ''}\n\n${outline}`, EXPLAIN_SCHEMA, 1500);
+          const d = await run(`Explain and summarise this whiteboard selection. Provide a 2–3 sentence summary followed by 3–6 bullets with the key points or next steps.${b.prompt ? `\nNote: ${cleanText(b.prompt, 1000)}` : ''}\n\n${outline}`, EXPLAIN_SCHEMA, 1500);
           const text = [String(d.summary ?? ''), ...(Array.isArray(d.bullets) ? d.bullets.map((x: unknown) => `• ${String(x)}`) : [])].filter(Boolean).join('\n');
           let seq = board.seq;
           let created: string[] = [];
@@ -360,7 +360,7 @@ export const canvasIntegrationsModule: Module = {
           }
           return result(board, { mode, summary: String(d.summary ?? ''), bullets: d.bullets ?? [], text, seq, created });
         }
-        const d = await run(`Leite aus dieser Auswahl eines Whiteboards konkrete Aufgaben ab (höchstens 15, jede mit klarem Titel, kurzer Beschreibung und realistischer Fälligkeit in Tagen).${b.prompt ? `\nHinweis: ${cleanText(b.prompt, 1000)}` : ''}\n\n${outline}`, TASKS_SCHEMA, 2500);
+        const d = await run(`Derive concrete tasks from this whiteboard selection (up to 15, each with a clear title, short description, and realistic due date in days).${b.prompt ? `\nNote: ${cleanText(b.prompt, 1000)}` : ''}\n\n${outline}`, TASKS_SCHEMA, 2500);
         const tasks: any[] = (Array.isArray(d.tasks) ? d.tasks : []).slice(0, 15);
         const created: { id: string; title: string }[] = [];
         const list: OpIn[] = [];
@@ -369,28 +369,28 @@ export const canvasIntegrationsModule: Module = {
         const today = ymdInTz(new Date(), app.location(ctx.locationId)?.timezone || 'Europe/Berlin');
         for (const [i, t] of tasks.entries()) {
           const due = Number(t.due_in_days) >= 0 ? `${addDaysYmd(today, Math.trunc(Number(t.due_in_days)))}T00:00:00.000Z` : null;
-          const rec = await callRoute(app, ctx, 'POST', '/api/tasks', { title: String(t.title ?? '').slice(0, 200) || 'Aufgabe', description: String(t.description ?? '').slice(0, 5000), due_at: due });
+          const rec = await callRoute(app, ctx, 'POST', '/api/tasks', { title: String(t.title ?? '').slice(0, 200) || "Task", description: String(t.description ?? '').slice(0, 5000), due_at: due });
           created.push({ id: rec.id, title: rec.title });
           const [w, h] = CARD_SIZE.task;
           list.push({ op: 'add', element: { type: 'card', card: { kind: 'task', id: rec.id }, x: pos.x + (i % 3) * (w + 24), y: pos.y + Math.floor(i / 3) * (h + 24), w, h, name: rec.title } });
         }
         const r = list.length ? applyOps(app, ctx, board, list, { clientId: b.clientId }) : null;
-        return result(board, { mode, tasks: created, seq: r?.seq ?? board.seq, summary: `${created.length} Aufgaben angelegt` });
+        return result(board, { mode, tasks: created, seq: r?.seq ?? board.seq, summary: `${created.length} tasks created` });
       }
       // draw
-      const prompt = str(b.prompt, 'Beschreibung', { required: true, max: 4000 });
+      const prompt = str(b.prompt, "Description", { required: true, max: 4000 });
       const kind = (DRAW_KINDS as readonly string[]).includes(b.kind) ? b.kind : 'auto';
-      const context = sel.length ? `\n\nBezug (ausgewählte Elemente):\n${sceneOutline(sel, board.name).slice(0, 8000)}` : '';
-      const d = await run(`Zeichne: ${prompt}\nArt: ${kind === 'auto' ? 'wähle die passendste (flowchart, mindmap, orgchart, diagram oder wireframe)' : kind}${context}`, DRAW_SCHEMA, 6000);
+      const context = sel.length ? `\n\nContext (selected items):\n${sceneOutline(sel, board.name).slice(0, 8000)}` : '';
+      const d = await run(`Draw: ${prompt}\nType: ${kind === 'auto' ? 'choose the best fit (flowchart, mind map, organization chart, diagram, or wireframe)' : kind}${context}`, DRAW_SCHEMA, 6000);
       const origin = b.x !== undefined && b.y !== undefined ? { x: Number(b.x) || 0, y: Number(b.y) || 0 } : freeSpot(els);
       let list: OpIn[];
       if (d.kind === 'wireframe' || kind === 'wireframe') {
         const w = wireframeElements(d.screens ?? [], () => id(12), { x: origin.x, y: origin.y + 70 });
-        if (!w.length) throw new HttpError(502, 'Die KI hat keinen Bildschirm geliefert – bitte genauer beschreiben');
+        if (!w.length) throw new HttpError(502, "The AI did not return a screen; please describe it more precisely");
         list = liftZ(els, w).map((e) => ({ op: 'add', element: e }));
       } else {
         const spec = drawToGraph(d);
-        if (!spec.nodes.length) throw new HttpError(502, 'Die KI hat nichts gezeichnet – bitte genauer beschreiben');
+        if (!spec.nodes.length) throw new HttpError(502, "The AI did not draw anything; please describe it more precisely");
         list = graphOps(els, { ...spec, sketch: !!b.sketch }, { x: origin.x, y: origin.y + 70 }).ops;
       }
       if (d.title) list.unshift({ op: 'add', element: { type: 'text', x: origin.x, y: origin.y, text: String(d.title).slice(0, 200), fontSize: 30, bold: true, meta: { ai: 'draw' } } });

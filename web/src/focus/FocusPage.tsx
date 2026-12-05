@@ -47,7 +47,7 @@ import '../companion/companion.css';
  */
 
 /** German texts are the message ids – the chips send the question in the UI language. */
-const CHIPS = ['Was brennt?', 'Offene Deals', 'Umsatz diesen Monat', 'Was ist überfällig?', 'Termine heute', 'Neue Kontakte diese Woche', 'Ungelesene Nachrichten'];
+const CHIPS = ["What’s burning?", "Open deals", "Revenue this month", "What is overdue?", "Appointments today", "New contacts this week", "Unread messages"];
 const MAX_HISTORY = 8;
 const READ_KEY = 'pghl.focus.read';
 const historyKey = (loc: string) => `pghl.focus.history.${loc}`;

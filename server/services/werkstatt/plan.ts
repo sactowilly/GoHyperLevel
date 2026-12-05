@@ -34,19 +34,19 @@ export interface BlockDef {
 
 const str = (v: unknown, field: string, max = 200, required = true): string => {
   const s = String(v ?? '').trim();
-  if (required && !s) throw bad(`„${field}“ fehlt.`);
+  if (required && !s) throw bad(`“${field}” is missing.`);
   return s.slice(0, max);
 };
 const obj = (v: unknown, field: string): P => {
-  if (!v || typeof v !== 'object' || Array.isArray(v)) throw bad(`„${field}“ muss ein Objekt sein.`);
+  if (!v || typeof v !== 'object' || Array.isArray(v)) throw bad(`“${field}” must be an object.`);
   return v as P;
 };
 const list = (v: unknown, field: string, max: number, required = false): any[] => {
   if (v === undefined || v === null) {
-    if (required) throw bad(`„${field}“ fehlt.`);
+    if (required) throw bad(`“${field}” is missing.`);
     return [];
   }
-  if (!Array.isArray(v)) throw bad(`„${field}“ muss eine Liste sein.`);
+  if (!Array.isArray(v)) throw bad(`“${field}” must be a list.`);
   return v.slice(0, max);
 };
 const textList = (v: unknown, field: string, max = 50) => list(v, field, max).map((x) => String(x).slice(0, 100));
@@ -83,7 +83,7 @@ export const BLOCKS: Record<string, BlockDef> = {
     undo: (id) => `/api/properties/${id}`,
   },
   report: {
-    label: 'Bericht',
+    label: "Report",
     doc: 'report: { name, description?, viz: table|bar|line|pie|kpi, query:{source, measures:["count"|"sum:feld"|"avg:feld"], group_by?:["feld" oder "created_at:month"], filters?:[], range?:"last_30_days"|"last_month"|"this_year"|"all"} } – Quellen z. B. contacts, opportunities, tasks, tickets, invoices (genaue Felder liefert das Werkzeug create_report_from_question). Beispiel: {"name":"Leads je Quelle","viz":"bar","query":{"source":"contacts","measures":["count"],"group_by":["source"],"range":"last_30_days"}}',
     build: (p) => ({ method: 'POST', path: '/api/reports/library', body: { name: str(p.name, 'name', 120), description: str(p.description, 'description', 1000, false), config: { viz: str(p.viz || 'table', 'viz', 20), query: obj(p.query, 'query') }, visibility: 'private' } }),
     result: (r) => ({ id: idOf(r), name: String(r?.name ?? ''), url: `reports/r/${idOf(r)}` }),
@@ -108,7 +108,7 @@ export const BLOCKS: Record<string, BlockDef> = {
     undo: (id) => `/api/reports/dashboards/${id}`,
   },
   agent: {
-    label: 'KI-Agent',
+    label: "AI agent",
     note: 'wird privat angelegt, ohne Auto-Antwort und Zeitplan',
     doc: 'agent: { name, emoji?, description (Rolle), instructions (Anweisungen), mode?: "read"|"ask" (Standard ask), starters?:[Startfragen] } – Beispiel: {"name":"Angebots-Helfer","emoji":"📝","description":"Hilft beim Formulieren von Angeboten","instructions":"Fasse Kundenwünsche zusammen und schlage Angebotstexte vor.","mode":"ask"}',
     build: (p) => ({
@@ -127,7 +127,7 @@ export const BLOCKS: Record<string, BlockDef> = {
     undo: (id) => `/api/templates/${id}`,
   },
   form: {
-    label: 'Formular',
+    label: "Form",
     doc: 'form: { name, kind?: "form"|"survey", fields:[{type: text|email|phone|textarea|select|checkbox|consent, label, name, required?, options?:[…]}], settings?:{thank_you?} } – name ist der interne Name (first_name, last_name, email, phone, message, company wirken auf den Kontakt). Beispiel: {"name":"Rückruf-Wunsch","fields":[{"type":"text","label":"Vorname","name":"first_name","required":true},{"type":"phone","label":"Telefon","name":"phone","required":true}]}',
     build: (p) => ({ method: 'POST', path: '/api/forms', body: { name: str(p.name, 'name', 120), kind: p.kind === 'survey' ? 'survey' : 'form', fields: list(p.fields, 'fields', 40, true).map((f) => obj(f, 'fields[]')), ...(p.settings && typeof p.settings === 'object' ? { settings: { thank_you: str((p.settings as P).thank_you, 'thank_you', 500, false) || undefined } } : {}) } }),
     result: (r) => ({ id: idOf(r), name: String(r?.name ?? ''), url: `forms/${idOf(r)}` }),
@@ -163,7 +163,7 @@ export interface PlanStep {
 export function checkStep(raw: { block?: unknown; title?: unknown; params?: unknown }): PlanStep {
   const key = String(raw.block ?? '');
   const def = BLOCKS[key];
-  if (!def) throw bad(`Unbekannter Baustein „${key}“ – möglich sind: ${BLOCK_KEYS.join(', ')}.`);
+  if (!def) throw bad(`Unknown building block “${key}”; possible: ${BLOCK_KEYS.join(', ')}.`);
   const params = obj(raw.params, 'params');
   const call = def.build(params);
   return { block: key, title: String(raw.title ?? '').trim().slice(0, 140) || def.label, params, area: requiredPermission(call.method, call.path.split('?')[0]) ?? null };
@@ -209,9 +209,9 @@ export async function executeSteps(app: App, o: { user: User; locationId: string
       created.push({ block: step.block, ...res });
       o.log(`Schritt ${i + 1}/${o.steps.length}: ${def.label} „${res.name}“ angelegt.`);
     } catch (e) {
-      const msg = (e as Error).message || 'Fehler';
+      const msg = (e as Error).message || "Error";
       o.log(`Schritt ${i + 1}/${o.steps.length} (${def.label}) fehlgeschlagen: ${msg}`, 'error');
-      return { created, error: `Schritt ${i + 1} (${step.title}): ${msg}` };
+      return { created, error: `Step ${i + 1} (${step.title}): ${msg}` };
     }
   }
   return { created };

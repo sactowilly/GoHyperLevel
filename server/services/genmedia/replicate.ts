@@ -43,16 +43,16 @@ function outcome(ctx: AdapterCtx, p: any): Step {
   const secs = Number(p?.metrics?.predict_time);
   const cost = Number.isFinite(secs) && secs > 0 ? { note: `${secs.toFixed(1).replace('.', ',')} s Rechenzeit (GPU)` } : undefined;
   if (p.status === 'failed') return { status: 'failed', error: `Replicate: ${String(p.error ?? 'fehlgeschlagen').slice(0, 300)}` };
-  if (p.status === 'canceled') return { status: 'failed', error: 'Replicate: abgebrochen' };
+  if (p.status === 'canceled') return { status: 'failed', error: "Replicate: cancelled" };
   if (p.status !== 'succeeded') return { status: 'pending', state: { id: p.id, get: p.urls?.get }, pollAfterMs: ctx.capability === 'video' ? 8000 : 2500 };
   const o = p.output;
   if (ctx.capability === 'stt') {
     const text = typeof o === 'string' ? o : (o?.transcription ?? o?.text ?? (Array.isArray(o?.segments) ? o.segments.map((s: any) => s.text).join(' ') : undefined));
-    return typeof text === 'string' ? { status: 'done', outputs: [], text: text.trim(), cost } : { status: 'failed', error: 'Replicate hat keinen Text geliefert' };
+    return typeof text === 'string' ? { status: 'done', outputs: [], text: text.trim(), cost } : { status: 'failed', error: "Replicate did not return any text" };
   }
   let all = urlsIn(o);
   if (!all.length && o && typeof o === 'object' && !Array.isArray(o)) all = urlsIn(Object.values(o));
-  if (!all.length) return { status: 'failed', error: 'Replicate hat keine Datei geliefert' };
+  if (!all.length) return { status: 'failed', error: "Replicate did not return a file" };
   // Replicate's file URLs may require the token – only its own hosts get it (see trustedHosts).
   return { status: 'done', outputs: all.map((url) => ({ url, auth: true })), cost };
 }
@@ -159,7 +159,7 @@ export const replicateAdapter: Adapter = {
       const v = Buffer.from(s.slice(s.indexOf(',') + 1));
       return v.length === expected.length && timingSafeEqual(v, expected);
     });
-    if (!ok) throw new ProviderError('Signatur ungültig', false, 401);
+    if (!ok) throw new ProviderError("Invalid signature", false, 401);
     if (state.id && req.body?.id !== state.id) throw new ProviderError('Falscher Auftrag', false, 401);
     const step = outcome(ctx, req.body ?? {});
     return step.status === 'pending' ? null : step;

@@ -259,7 +259,7 @@ export function composioClient(o: ClientOptions) {
         body: { user_id: p.userId, ...(p.connectedAccountId ? { connected_account_id: p.connectedAccountId } : {}), arguments: p.arguments },
         timeoutMs: 120_000,
       });
-      return { successful: r?.successful !== false && !r?.error, data: r?.data ?? null, error: r?.error ? String(r.error) : r?.successful === false ? 'Die App hat die Aktion abgelehnt.' : null, log_id: String(r?.log_id ?? '') };
+      return { successful: r?.successful !== false && !r?.error, data: r?.data ?? null, error: r?.error ? String(r.error) : r?.successful === false ? "The app rejected the action." : null, log_id: String(r?.log_id ?? '') };
     },
 
     // --- triggers --------------------------------------------------------------------------
@@ -493,20 +493,20 @@ export function signLinkState(secret: string, p: LinkState): string {
 
 export function verifyLinkState(secret: string, state: string, sessionHash: string, nowMs = Date.now()): LinkState {
   const [data, mac] = String(state ?? '').split('.');
-  if (!data || !mac) throw new Error('Ungültige Rückkehr von Composio (state fehlt)');
+  if (!data || !mac) throw new Error("Invalid return from Composio (state missing)");
   const want = Buffer.from(stateMac(secret, data));
   const got = Buffer.from(mac);
-  if (want.length !== got.length || !timingSafeEqual(want, got)) throw new Error('Ungültige Rückkehr von Composio (state passt nicht)');
+  if (want.length !== got.length || !timingSafeEqual(want, got)) throw new Error("Invalid return from Composio (state does not match)");
   let p: LinkState;
   try {
     p = JSON.parse(Buffer.from(data, 'base64url').toString('utf8'));
   } catch {
-    throw new Error('Ungültige Rückkehr von Composio');
+    throw new Error("Invalid return from Composio");
   }
-  if (!p || typeof p.e !== 'number' || p.e < nowMs) throw new Error('Das Verbinden hat zu lange gedauert – bitte noch einmal starten');
+  if (!p || typeof p.e !== 'number' || p.e < nowMs) throw new Error("Connecting took too long; please start again");
   const a = Buffer.from(String(p.s ?? ''));
   const b = Buffer.from(sessionHash);
-  if (a.length !== b.length || !timingSafeEqual(a, b)) throw new Error('Das Verbinden gehört zu einer anderen Anmeldung – bitte noch einmal starten');
+  if (a.length !== b.length || !timingSafeEqual(a, b)) throw new Error("The connection belongs to another sign-in; please start again");
   return p;
 }
 
@@ -518,13 +518,13 @@ export function isAllowed(allow: string[], tool: string, toolkit: string): boole
 }
 
 export function cleanAllow(input: unknown): string[] {
-  if (!Array.isArray(input)) throw new Error('allow muss eine Liste sein');
+  if (!Array.isArray(input)) throw new Error("allow must be a list");
   const out = new Set<string>();
   for (const raw of input.slice(0, 500)) {
     const s = String(raw ?? '').trim();
     if (/^[a-z0-9_-]{1,80}:\*$/i.test(s)) out.add(s.toLowerCase());
     else if (/^[A-Za-z0-9_]{2,150}$/.test(s)) out.add(s.toUpperCase());
-    else if (s) throw new Error(`Ungültiger Eintrag: ${s.slice(0, 60)}`);
+    else if (s) throw new Error(`Invalid entry: ${s.slice(0, 60)}`);
   }
   return [...out];
 }

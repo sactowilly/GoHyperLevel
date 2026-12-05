@@ -39,7 +39,7 @@ export interface Session {
 
 export const LATE_ANYTIME = 9999;
 export const DAYS: DayKey[] = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'];
-export const DAY_LABELS: Record<DayKey, string> = { mon: 'Montag', tue: 'Dienstag', wed: 'Mittwoch', thu: 'Donnerstag', fri: 'Freitag', sat: 'Samstag', sun: 'Sonntag' };
+export const DAY_LABELS: Record<DayKey, string> = { mon: "Monday", tue: "Tuesday", wed: "Wednesday", thu: "Thursday", fri: "Friday", sat: "Saturday", sun: "Sunday" };
 
 export const DEFAULT_SCHEDULE: Schedule = {
   tz: '',
@@ -76,7 +76,7 @@ const bool = (v: unknown, fallback: boolean) => (v === undefined || v === null ?
 const int = (v: unknown, fallback: number, min: number, max: number, what: string) => {
   if (v === undefined || v === null || v === '') return fallback;
   const n = Math.round(Number(v));
-  if (!Number.isFinite(n) || n < min || n > max) throw new ScheduleError(`${what}: Zahl von ${min} bis ${max} erwartet`);
+  if (!Number.isFinite(n) || n < min || n > max) throw new ScheduleError(`${what}: a number from ${min} to ${max} expected`);
   return n;
 };
 

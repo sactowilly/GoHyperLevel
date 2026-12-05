@@ -278,19 +278,19 @@ export function kidCounts(kids: Record<string, Row[]> | undefined): Record<strin
 }
 
 export const KID_NOUNS: Record<string, [string, string]> = {
-  notes: ['Notiz', 'Notizen'],
-  tasks: ['Aufgabe', 'Aufgaben'],
+  notes: ["Note", "Notes"],
+  tasks: ["Task", "Tasks"],
   opportunities: ['Deal', 'Deals'],
-  appointments: ['Termin', 'Termine'],
-  conversations: ['Konversation', 'Konversationen'],
-  messages: ['Nachricht', 'Nachrichten'],
-  activities: ['Aktivität', 'Aktivitäten'],
-  form_submissions: ['Formular-Einsendung', 'Formular-Einsendungen'],
-  funnel_pages: ['Seite', 'Seiten'],
-  workflow_versions: ['Version', 'Versionen'],
+  appointments: ['Termin', "Appointments"],
+  conversations: ["Conversation", "Conversations"],
+  messages: ["Message", "Messages"],
+  activities: ["Activity", 'Aktivitäten'],
+  form_submissions: ['Formular-Einsendung', "Form submissions"],
+  funnel_pages: ["Page", "Pages"],
+  workflow_versions: ['Version', "Versions"],
   workflow_runs: ['Workflow-Lauf', 'Workflow-Läufe'],
   canvas_elements: ['Element', 'Elemente'],
-  invoices: ['Rechnung', 'Rechnungen'],
+  invoices: ["Invoice", "Invoices"],
   tickets: ['Ticket', 'Tickets'],
 };
 

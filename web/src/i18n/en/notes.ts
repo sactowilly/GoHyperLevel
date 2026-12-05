@@ -2,13 +2,8 @@ import type { Catalog } from '../registry';
 
 /** English – better notes (pages/NotesPlus.tsx). */
 export default {
-  'Ohne Farbe': 'No colour',
-  Gelb: 'Yellow',
-  Grün: 'Green',
-  Blau: 'Blue',
-  Rot: 'Red',
-  Lila: 'Purple',
-  Grau: 'Grey',
+
+
   Farbe: 'Colour',
   'Titel (optional)': 'Title (optional)',
   Titel: 'Title',

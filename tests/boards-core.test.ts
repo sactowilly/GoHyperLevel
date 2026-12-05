@@ -118,7 +118,7 @@ describe('widget registry and config', () => {
 
   it('rejects bad registrations and keeps the built-in types', () => {
     const r = new WidgetRegistry();
-    expect(() => r.register({ type: 'Bad Type', label: 'x', description: 'y', icon: 'x', category: 'zahlen', size: { w: 2, h: 2 }, fields: [] })).toThrow(/ungültig/);
+    expect(() => r.register({ type: 'Bad Type', label: 'x', description: 'y', icon: 'x', category: 'zahlen', size: { w: 2, h: 2 }, fields: [] })).toThrow(/invalid/i);
     expect(() => r.register({ type: 'ok_type', label: 'x', description: 'y', icon: 'x', category: 'nope', size: { w: 2, h: 2 }, fields: [] })).toThrow(/Kategorie/);
     expect(() => r.register({ type: 'ok_type', label: 'x', description: 'y', icon: 'x', category: 'zahlen', size: { w: 20, h: 2 }, fields: [] })).toThrow(/size/);
     expect(() => r.register({ type: 'ok_type', label: 'x', description: 'y', icon: 'x', category: 'zahlen', size: { w: 2, h: 2 }, fields: [{ key: 's', label: 'S', type: 'select' }] })).toThrow(/options/);
@@ -137,7 +137,7 @@ describe('widget registry and config', () => {
     const ok = cleanConfig(list, { entity: 'deals', min_value: '5000', limit: 8 }, { strict: true });
     expect(ok.errors).toEqual([]);
     expect(ok.config).toMatchObject({ entity: 'deals', min_value: 5000, status: 'open', limit: 8 });
-    expect(cleanConfig(list, { entity: 'nope' }, { strict: true }).errors[0]).toMatch(/nicht erlaubt/);
+    expect(cleanConfig(list, { entity: 'nope' }, { strict: true }).errors[0]).toMatch(/not allowed/i);
     expect(cleanConfig(list, { limit: 500 }, { strict: true }).errors[0]).toMatch(/zwischen 3 und 30/);
     expect(cleanConfig(list, { limit: 500 }).config.limit).toBe(30);
     expect(cleanConfig(list, { foo: 1 }, { strict: true }).errors[0]).toMatch(/unbekanntes Feld/);
@@ -241,7 +241,7 @@ describe('board patch', () => {
     expect(err([{ op: 'explode' }])).toMatch(/Unbekannte Änderung/);
     expect(err([{ op: 'add', type: 'hologramm' }])).toMatch(/Unbekanntes Widget „hologramm“/);
     expect(err([{ op: 'add', type: 'kpi', color: 'red' }])).toMatch(/kennt das Feld „color“ nicht/);
-    expect(err([{ op: 'add', type: 'kpi', config: { preset: 'gibt_es_nicht' } }])).toMatch(/nicht erlaubt/);
+    expect(err([{ op: 'add', type: 'kpi', config: { preset: 'gibt_es_nicht' } }])).toMatch(/not allowed/i);
     expect(err([{ op: 'add', type: 'kpi', config: { magic: 1 } }])).toMatch(/unbekanntes Feld/);
     expect(err([{ op: 'add', type: 'kpi', placement: 'beside:nirgends' }])).toMatch(/gibt es nicht/);
     expect(err([{ op: 'add', type: 'kpi', placement: 'irgendwo' }])).toMatch(/placement/);

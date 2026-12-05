@@ -9,18 +9,18 @@ import { callRoute } from '../services/route-call.js';
  * workflows as any public form. The landing page itself lives elsewhere (it only calls these routes).
  *
  *   PGHL_LANDING_LOCATION  sub-account id that receives the sign-ups (off when empty)
- *   PGHL_LANDING_FORM      form id in that sub-account; empty = its newest form named „Warteliste & Newsletter“
- *                          (the form of the „Software- & SaaS-Firma (HQ)“ template)
+ *   PGHL_LANDING_FORM      form id in that sub-account; empty = its newest form named “Waitlist & newsletter”
+ *                          (the form of the “Software & SaaS Company (HQ)” template)
  *
  * GET  /api/public/landing/waitlist  → { enabled, form_id?, fields? }  what to render
  * POST /api/public/landing/waitlist  → the form's answer ({ ok, id }); body = the form's field names (`email`,
  *      `first_name`, `consent`, …) plus `_hp`/`_ts`/`_attr`/`_page`/UTM keys as for any form. `plan` is accepted for
- *      `custom.plan`, and `source` defaults to „Landingpage“.
+ *      `custom.plan`, and `source` defaults to “Landing page”.
  * Other server code (a server-rendered landing page) uses `app.services.landingWaitlist.config()` / `.submit(ctx, body)`.
  * See docs/company-playbook.md#landing-page-waitlist-dogfooding.
  */
 
-export const LANDING_FORM_NAME = 'Warteliste & Newsletter';
+export const LANDING_FORM_NAME = 'Waitlist & newsletter';
 
 export function landingConfig(app: App): { locationId: string; form: any } | null {
   const locationId = (process.env.PGHL_LANDING_LOCATION ?? '').trim();
@@ -34,11 +34,11 @@ export function landingConfig(app: App): { locationId: string; form: any } | nul
 
 async function submit(app: App, ctx: Ctx, body: Record<string, any>) {
   const cfg = landingConfig(app);
-  if (!cfg) throw new HttpError(404, 'Die Warteliste ist gerade nicht verfügbar');
+  if (!cfg) throw new HttpError(404, "The waiting list is not available right now");
   const names = new Set<string>((cfg.form.fields ?? []).map((f: any) => String(f.name)));
   const raw: Record<string, any> = { ...(body ?? {}) };
   if (raw.plan !== undefined && names.has('custom.plan') && raw['custom.plan'] === undefined) raw['custom.plan'] = raw.plan;
-  if (names.has('source') && !raw.source) raw.source = 'Landingpage';
+  if (names.has('source') && !raw.source) raw.source = "Landing page";
   return callRoute(app, ctx, 'POST', `/api/public/forms/${encodeURIComponent(cfg.form.id)}/submit`, raw);
 }
 

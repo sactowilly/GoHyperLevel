@@ -65,7 +65,7 @@ export function domainList(v: unknown): string[] {
   for (const x of raw) {
     const d = String(x ?? '').trim().toLowerCase().replace(/^@/, '');
     if (!d) continue;
-    if (!DOMAIN.test(d)) throw new PolicyError(`Domain ungültig: ${d.slice(0, 80)}`);
+    if (!DOMAIN.test(d)) throw new PolicyError(`Invalid domain: ${d.slice(0, 80)}`);
     out.push(d);
   }
   return [...new Set(out)].slice(0, 100);
@@ -125,38 +125,38 @@ export function readPolicy(raw: any): LoginPolicy {
 
 /**
  * Applies a patch from the settings page. Secrets are handled by the caller (sealed before this);
- * `masked` values keep what is stored. Throws PolicyError with a German message.
+ * `masked` values keep what is stored. Throws PolicyError with an English message.
  */
 export function patchPolicy(cur: LoginPolicy, b: any, o: { locationExists: (id: string) => boolean }): LoginPolicy {
   const next: LoginPolicy = JSON.parse(JSON.stringify(cur));
   for (const k of ['password', 'magic_link', 'passkey', 'link_by_email', 'require_2fa_admins'] as const) if (typeof b?.[k] === 'boolean') next[k] = b[k];
   if (b?.session_days !== undefined) {
     const d = Number(b.session_days);
-    if (!Number.isFinite(d) || d < 1 || d > 365) throw new PolicyError('Sitzungsdauer: 1 bis 365 Tage');
+    if (!Number.isFinite(d) || d < 1 || d > 365) throw new PolicyError('Session duration: 1 to 365 days');
     next.session_days = Math.round(d);
   }
   if (b?.mail_location_id !== undefined) {
     const id = s(b.mail_location_id, 40);
-    if (id && !o.locationExists(id)) throw new PolicyError('Sub-Account für den Mail-Versand nicht gefunden');
+    if (id && !o.locationExists(id)) throw new PolicyError("Sub-account for sending emails not found");
     next.mail_location_id = id;
   }
   if (b?.signup && typeof b.signup === 'object') {
     if (b.signup.mode !== undefined) {
-      if (!['closed', 'invite', 'domains'].includes(b.signup.mode)) throw new PolicyError('Registrierung: unbekannte Einstellung');
+      if (!['closed', 'invite', 'domains'].includes(b.signup.mode)) throw new PolicyError('Registration: unknown setting');
       next.signup.mode = b.signup.mode;
     }
     if (b.signup.domains !== undefined) next.signup.domains = domainList(b.signup.domains);
     if (b.signup.locations !== undefined) {
-      if (!Array.isArray(b.signup.locations)) throw new PolicyError('Sub-Accounts als Liste');
-      for (const id of b.signup.locations) if (!o.locationExists(String(id))) throw new PolicyError('Sub-Account für neue Konten nicht gefunden');
+      if (!Array.isArray(b.signup.locations)) throw new PolicyError('Sub-accounts must be a list');
+      for (const id of b.signup.locations) if (!o.locationExists(String(id))) throw new PolicyError('Sub-account for new accounts not found');
       next.signup.locations = b.signup.locations.map(String);
     }
     if (b.signup.permissions !== undefined) next.signup.permissions = cleanPerms(b.signup.permissions);
-    if (next.signup.mode === 'domains' && !next.signup.domains.length) throw new PolicyError('Registrierung per Domain: mindestens eine Domain eintragen');
+    if (next.signup.mode === 'domains' && !next.signup.domains.length) throw new PolicyError('Domain registration: enter at least one domain');
   }
   if (b?.clients && typeof b.clients === 'object') {
     for (const [id, v] of Object.entries(b.clients)) {
-      if (!o.locationExists(id)) throw new PolicyError('Sub-Account nicht gefunden');
+      if (!o.locationExists(id)) throw new PolicyError("Sub-account not found");
       if (v === null) delete next.clients[id];
       else next.clients[id] = cleanClient(v);
     }
@@ -189,5 +189,5 @@ export function hostMethods(p: LoginPolicy, locationId?: string): ClientLogin {
 
 /** Never lock everyone out: at least one way in must stay on. */
 export function assertUsable(p: LoginPolicy, providersAvailable: number): void {
-  if (!p.password && !p.magic_link && !p.passkey && providersAvailable === 0) throw new PolicyError('Mindestens eine Anmeldeart muss eingeschaltet bleiben');
+  if (!p.password && !p.magic_link && !p.passkey && providersAvailable === 0) throw new PolicyError('At least one sign-in method must remain enabled');
 }

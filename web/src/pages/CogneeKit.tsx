@@ -37,7 +37,7 @@ export function PurgeDialog({ types, labels, url, onClose }: { types: string[]; 
       footer={
         <>
           <button className="btn secondary" onClick={() => onClose()}>
-            Später
+            Later
           </button>
           <button
             className="btn danger"
@@ -47,7 +47,7 @@ export function PurgeDialog({ types, labels, url, onClose }: { types: string[]; 
               const r = await act(() => api.post<Json>(url, { types, confirm: true }));
               setBusy(false);
               if (r) {
-                toast(`Löschung angestoßen (${r.items} ${r.items === 1 ? 'Eintrag' : 'Einträge'})`);
+                toast(`Löschung angestoßen (${r.items} ${r.items === 1 ? "Entry" : "Entries"})`);
                 onClose(true);
               }
             }}

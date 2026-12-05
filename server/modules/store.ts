@@ -127,7 +127,7 @@ export const storeModule: Module = {
     app.services.workflowTriggerFilters = filters;
     const mine = (ctx: Ctx) => {
       const o = loadOrder(app, ctx.locationId, ctx.params.id);
-      if (!o) throw notFound('Bestellung nicht gefunden');
+      if (!o) throw notFound("Order not found");
       return o;
     };
     const event = (o: any) => ({ id: o.id, number: o.number, total_cents: o.total_cents, currency: o.currency, items: o.items, status: o.status, fulfilment: o.fulfilment, carrier_label: CARRIERS.find(([k]) => k === o.carrier)?.[1] ?? o.carrier, tracking_number: o.tracking_number, tracking_url: o.tracking_url, status_url: orderUrl(app, o) });
@@ -145,9 +145,9 @@ export const storeModule: Module = {
     router.get('/api/store/settings', 'location', (ctx) => settingsOut(ctx.locationId));
     router.put('/api/store/settings', 'location', (ctx) => {
       const next = cleanSettings(ctx.body ?? {}, settingsOf(app, ctx.locationId));
-      if (ctx.body?.slug !== undefined && ctx.body.slug !== '' && !next.slug) throw bad('Kurzname: 3–60 Zeichen, Kleinbuchstaben, Ziffern und Bindestriche');
-      if (next.slug && db.get('SELECT 1 AS x FROM store_settings WHERE slug = ? AND location_id != ?', next.slug, ctx.locationId)) throw bad('Dieser Kurzname ist schon vergeben');
-      if (!next.countries.length) throw bad('Mindestens ein Lieferland');
+      if (ctx.body?.slug !== undefined && ctx.body.slug !== '' && !next.slug) throw bad("Short name: 3–60 characters, lower-case letters, digits and hyphens");
+      if (next.slug && db.get('SELECT 1 AS x FROM store_settings WHERE slug = ? AND location_id != ?', next.slug, ctx.locationId)) throw bad("This short name is already taken");
+      if (!next.countries.length) throw bad("At least one delivery country");
       db.run(
         `INSERT INTO store_settings (location_id, data, slug, updated_at) VALUES (?, ?, ?, ?) ON CONFLICT(location_id) DO UPDATE SET data = excluded.data, slug = excluded.slug, updated_at = excluded.updated_at`,
         ctx.locationId, JSON.stringify(next), next.slug || null, now(),
@@ -159,22 +159,22 @@ export const storeModule: Module = {
     router.get('/api/store/products', 'location', (ctx) => catalog(app, ctx.locationId));
     router.put('/api/store/products/:id', 'location', (ctx) => {
       const p = db.get<{ id: string; name: string; recurring: string | null }>('SELECT id, name, recurring FROM products WHERE id = ? AND location_id = ?', ctx.params.id, ctx.locationId);
-      if (!p) throw notFound('Produkt nicht gefunden');
+      if (!p) throw notFound("Product not found");
       const b = ctx.body ?? {};
       const cur = parseJson(db.get<any>('SELECT * FROM store_products WHERE product_id = ?', p.id), ['images', 'collection_ids', 'variant_prices']);
       const published = b.published === undefined ? !!cur?.published : !!b.published;
-      if (published && p.recurring) throw bad('Abo-Produkte gibt es nur über Kauf-Links (Stripe-Abo), nicht im Warenkorb');
+      if (published && p.recurring) throw bad("Subscription products are only available via purchase links (Stripe subscription), not in the basket");
       const slug = b.slug !== undefined ? slugify(String(b.slug)) : (cur?.slug ?? slugify(p.name));
-      if (slug && db.get('SELECT 1 AS x FROM store_products WHERE location_id = ? AND slug = ? AND product_id != ?', ctx.locationId, slug, p.id)) throw bad('Diesen Kurznamen hat schon ein anderes Produkt');
+      if (slug && db.get('SELECT 1 AS x FROM store_products WHERE location_id = ? AND slug = ? AND product_id != ?', ctx.locationId, slug, p.id)) throw bad("Another product already has this short name");
       const images = b.images !== undefined ? (Array.isArray(b.images) ? b.images : []).map((x: unknown) => String(x).trim()).filter((x: string) => /^(https:\/\/|\/uploads)/.test(x) && x.length < 1000).slice(0, 12) : (cur?.images ?? []);
       const collections = b.collection_ids !== undefined ? (Array.isArray(b.collection_ids) ? b.collection_ids.map(String) : []) : (cur?.collection_ids ?? []);
-      for (const c of collections) if (!db.get('SELECT 1 AS x FROM store_collections WHERE id = ? AND location_id = ?', c, ctx.locationId)) throw bad('Diese Kollektion gibt es nicht');
+      for (const c of collections) if (!db.get('SELECT 1 AS x FROM store_collections WHERE id = ? AND location_id = ?', c, ctx.locationId)) throw bad("This collection does not exist");
       const prices: Record<string, number> = {};
       const rawPrices = b.variant_prices !== undefined ? b.variant_prices : (cur?.variant_prices ?? {});
       for (const [k, v] of Object.entries(rawPrices && typeof rawPrices === 'object' ? rawPrices : {})) {
         if (v === '' || v === null || v === undefined) continue;
         const n = Math.round(Number(v));
-        if (!Number.isInteger(n) || n < 0) throw bad('Variantenpreis ungültig');
+        if (!Number.isInteger(n) || n < 0) throw bad("Invalid variant price");
         if (db.get('SELECT 1 AS x FROM inv_articles WHERE id = ? AND location_id = ?', k, ctx.locationId)) prices[k] = n;
       }
       const kind = b.kind !== undefined ? (['physical', 'digital', 'gift_card'].includes(b.kind) ? b.kind : 'physical') : (cur?.kind ?? 'physical');
@@ -202,9 +202,9 @@ export const storeModule: Module = {
     const cleanCollection = (loc: string, b: any, curId = '') => {
       const name = str(b.name, 'Name', { required: true, max: 80 });
       const slug = slugify(b.slug || name);
-      if (!slug) throw bad('Kurzname fehlt');
-      if (db.get('SELECT 1 AS x FROM store_collections WHERE location_id = ? AND slug = ? AND id != ?', loc, slug, curId)) throw bad('Diesen Kurznamen hat schon eine Kollektion');
-      return { name, slug, description: str(b.description, 'Beschreibung', { max: 1000 }), position: Math.round(num(b.position, 0)) };
+      if (!slug) throw bad("Short name is missing");
+      if (db.get('SELECT 1 AS x FROM store_collections WHERE location_id = ? AND slug = ? AND id != ?', loc, slug, curId)) throw bad("A collection already has this short name");
+      return { name, slug, description: str(b.description, "Description", { max: 1000 }), position: Math.round(num(b.position, 0)) };
     };
     router.post('/api/store/collections', 'location', (ctx) => {
       const row = { id: id(), location_id: ctx.locationId, ...cleanCollection(ctx.locationId, ctx.body ?? {}), created_at: now(), updated_at: now() };
@@ -213,7 +213,7 @@ export const storeModule: Module = {
     });
     router.patch('/api/store/collections/:id', 'location', (ctx) => {
       const cur = db.get<any>('SELECT * FROM store_collections WHERE id = ? AND location_id = ?', ctx.params.id, ctx.locationId);
-      if (!cur) throw notFound('Kollektion nicht gefunden');
+      if (!cur) throw notFound("Collection not found");
       db.update('store_collections', cur.id, { ...cleanCollection(ctx.locationId, { ...cur, ...(ctx.body ?? {}) }, cur.id), updated_at: now() }, ctx.locationId);
       return db.get('SELECT * FROM store_collections WHERE id = ?', cur.id);
     });
@@ -256,19 +256,19 @@ export const storeModule: Module = {
       const b = ctx.body ?? {};
       const patch: Record<string, unknown> = { updated_at: now() };
       if (b.carrier !== undefined) patch.carrier = CARRIERS.some(([k]) => k === b.carrier) ? b.carrier : '';
-      if (b.tracking_number !== undefined) patch.tracking_number = str(b.tracking_number, 'Sendungsnummer', { max: 60 }).replace(/\s+/g, '');
-      if (b.note !== undefined) patch.note = str(b.note, 'Notiz', { max: 2000 });
+      if (b.tracking_number !== undefined) patch.tracking_number = str(b.tracking_number, "Tracking number", { max: 60 }).replace(/\s+/g, '');
+      if (b.note !== undefined) patch.note = str(b.note, "Note", { max: 2000 });
       const carrier = String(patch.carrier ?? o.carrier);
       const tracking = String(patch.tracking_number ?? o.tracking_number);
       if (b.tracking_url !== undefined) {
-        const u = str(b.tracking_url, 'Tracking-Link', { max: 500 });
-        if (u && !/^https:\/\/\S+$/.test(u)) throw bad('Tracking-Link: bitte mit https:// angeben');
+        const u = str(b.tracking_url, "Tracking link", { max: 500 });
+        if (u && !/^https:\/\/\S+$/.test(u)) throw bad("Tracking link: please start with https://");
         patch.tracking_url = u;
       } else if (patch.carrier !== undefined || patch.tracking_number !== undefined) patch.tracking_url = trackingUrl(carrier, tracking);
       let shipped = false;
       if (b.fulfilment !== undefined) {
-        if (!(FULFILMENT as readonly string[]).includes(b.fulfilment)) throw bad('Unbekannter Versandstatus');
-        if (b.fulfilment !== 'cancelled' && o.status !== 'paid') throw new HttpError(409, 'Erst wenn die Bestellung bezahlt ist, lässt sie sich versenden');
+        if (!(FULFILMENT as readonly string[]).includes(b.fulfilment)) throw bad("Unknown delivery status");
+        if (b.fulfilment !== 'cancelled' && o.status !== 'paid') throw new HttpError(409, "The order can only be shipped once it is paid");
         patch.fulfilment = b.fulfilment;
         if (b.fulfilment === 'shipped' && o.fulfilment !== 'shipped') {
           patch.shipped_at = now();
@@ -292,9 +292,9 @@ export const storeModule: Module = {
     });
     router.post('/api/store/orders/:id/refund', 'location', async (ctx) => {
       const o = mine(ctx);
-      if (o.status !== 'paid') throw new HttpError(409, 'Nur bezahlte Bestellungen lassen sich erstatten');
+      if (o.status !== 'paid') throw new HttpError(409, "Only paid orders can be refunded");
       const reg = app.services.payRegistry;
-      if (!o.pay_session_id || !reg) throw new HttpError(409, 'Zu dieser Bestellung gibt es keine Online-Zahlung');
+      if (!o.pay_session_id || !reg) throw new HttpError(409, "There is no online payment for this order");
       const partial = ctx.body?.amount_cents !== undefined && ctx.body.amount_cents !== '';
       const r = partial ? { ...(await reg.refund(o.pay_session_id, Math.round(num(ctx.body.amount_cents)))), gift_cents: 0 } : await reg.refundAll(o.pay_session_id);
       const back = r.amount_cents + r.gift_cents;
@@ -308,7 +308,7 @@ export const storeModule: Module = {
     });
     router.post('/api/store/orders/:id/resend', 'location', async (ctx) => {
       const o = mine(ctx);
-      if (o.status !== 'paid' || !o.invoice_id) throw new HttpError(409, 'Die Bestätigung gibt es erst, wenn die Bestellung bezahlt ist');
+      if (o.status !== 'paid' || !o.invoice_id) throw new HttpError(409, "The confirmation is only available once the order is paid");
       await confirmationMail(o);
       return { ok: true };
     });
@@ -329,7 +329,7 @@ export const storeModule: Module = {
     async function shippedMail(o: any) {
       const carrier = CARRIERS.find(([k]) => k === o.carrier)?.[1] ?? '';
       const c = getContact(app, o.location_id, o.contact_id);
-      const body = `Hallo ${plain(c?.first_name ?? '')},\n\ndeine Bestellung ${o.number} ist unterwegs.${carrier || o.tracking_number ? `\n${carrier ? `Versand mit ${carrier}` : 'Sendungsnummer'}${o.tracking_number ? `${carrier ? ', Sendungsnummer' : ''}: ${o.tracking_number}` : ''}` : ''}${o.tracking_url ? `\nSendung verfolgen: ${o.tracking_url}` : ''}\n\nBestellstatus: ${orderUrl(app, o)}\n\nViele Grüße\n${app.location(o.location_id)?.name ?? ''}`;
+      const body = `Hallo ${plain(c?.first_name ?? '')},\n\ndeine Bestellung ${o.number} ist unterwegs.${carrier || o.tracking_number ? `\n${carrier ? `Versand mit ${carrier}` : "Tracking number"}${o.tracking_number ? `${carrier ? ', Sendungsnummer' : ''}: ${o.tracking_number}` : ''}` : ''}${o.tracking_url ? `\nSendung verfolgen: ${o.tracking_url}` : ''}\n\nBestellstatus: ${orderUrl(app, o)}\n\nViele Grüße\n${app.location(o.location_id)?.name ?? ''}`;
       return sendToContact(app, o.location_id, { contactId: o.contact_id, channel: 'email', subject: `Deine Bestellung ${o.number} ist unterwegs`, body, source: 'Online-Shop', purpose: 'transactional', ignoreDnd: true });
     }
 
@@ -442,7 +442,7 @@ export const storeModule: Module = {
         contactId,
         productId: first?.id ?? '',
         product: { id: first?.id ?? '', name: first?.name ?? 'Warenkorb' },
-        product_name: items.length > 1 ? `${first?.name ?? 'Produkt'} und ${items.length - 1} weitere` : (first?.name ?? 'Warenkorb'),
+        product_name: items.length > 1 ? `${first?.name ?? "Product"} und ${items.length - 1} weitere` : (first?.name ?? 'Warenkorb'),
         amount_cents: amount,
         currency: settings.currency,
         checkoutId: cart.id,

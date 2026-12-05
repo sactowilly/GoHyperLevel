@@ -189,7 +189,7 @@ describe('honest wording', () => {
 
 describe('cleaning a webinar', () => {
   it('needs a title and validates the parts', () => {
-    expect(() => cleanWebinar({})).toThrow(/Titel/);
+    expect(() => cleanWebinar({})).toThrow(/Title/i);
     expect(() => cleanWebinar({ title: '  ' })).toThrow(/Titel/);
     expect(() => cleanWebinar({ title: 'A', status: 'archived' })).toThrow(/Status/);
     expect(() => cleanWebinar({ title: 'A', presenter_photo: 'http://example.com/a.jpg' })).toThrow(/https/);

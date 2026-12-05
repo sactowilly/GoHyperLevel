@@ -58,7 +58,7 @@ export const consentPagesModule: Module = {
       const { d, v } = f;
       const loc = app.location(d.location_id)!;
       const s = settingsOf(app, d.location_id).doi.page;
-      const vars = pageVars(d) ?? { location: { name: loc.name }, purpose_text: 'Nachrichten' };
+      const vars = pageVars(d) ?? { location: { name: loc.name }, purpose_text: "Messages" };
       if (d.status === 'confirmed') return shell(loc, s.success_title, `<h1>${escapeHtml(render(s.success_title, vars))}</h1><p>${escapeHtml(render(s.success_text, vars))}</p>`);
       if (d.status === 'cancelled') return shell(loc, 'Nicht mehr gültig', '<h1>Nicht mehr gültig</h1><p class="muted">Diese Anfrage wurde zurückgezogen. Es ist keine Bestätigung nötig.</p>', 410);
       if (v.expired || d.status === 'expired' || Date.parse(d.expires_at) <= Date.now()) return shell(loc, s.expired_title, `<h1>${escapeHtml(render(s.expired_title, vars))}</h1><p class="muted">${escapeHtml(render(s.expired_text, vars))}</p>`, 410);
@@ -72,7 +72,7 @@ export const consentPagesModule: Module = {
       if (!f) return plain('Link ungültig', 'Dieser Bestätigungslink ist nicht gültig.', 404);
       const loc = app.location(f.d.location_id)!;
       const s = settingsOf(app, f.d.location_id).doi.page;
-      const vars = pageVars(f.d) ?? { location: { name: loc.name }, purpose_text: 'Nachrichten' };
+      const vars = pageVars(f.d) ?? { location: { name: loc.name }, purpose_text: "Messages" };
       if (f.v.expired) return shell(loc, s.expired_title, `<h1>${escapeHtml(render(s.expired_title, vars))}</h1><p class="muted">${escapeHtml(render(s.expired_text, vars))}</p>`, 410);
       const r = confirmDoi(app, f.d.id, metaOf(ctx));
       if (!r.ok) {
@@ -122,7 +122,7 @@ ${note ? `<p class="ok">${escapeHtml(note)}</p>` : ''}
 ${c.dnd ? '<p class="muted"><strong>Aktuell bekommst du von uns keine Werbung</strong> (abgemeldet). Wenn du etwas wieder aktivierst, schicken wir dir wieder Nachrichten.</p>' : ''}
 <form method="post" action="${escapeHtml(base)}">
 ${body || '<p class="muted">Es gibt nichts einzustellen – zu deinem Kontakt sind keine Kanäle gespeichert.</p>'}
-<div class="row" style="margin-top:18px"><button type="submit" name="do" value="save">Speichern</button><button type="submit" name="do" value="none" class="btn secondary" style="background:#fff;color:#111827;border:1px solid #e5e7eb">Alles abbestellen</button></div>
+<div class="row" style="margin-top:18px"><button type="submit" name="do" value="save">Save</button><button type="submit" name="do" value="none" class="btn secondary" style="background:#fff;color:#111827;border:1px solid #e5e7eb">Alles abbestellen</button></div>
 </form>
 <p class="muted" style="font-size:12px;margin-bottom:0">Service-Nachrichten zu deinen Aufträgen und Terminen (Rechnung, Terminbestätigung) bekommst du weiterhin – sie sind keine Werbung.</p>`;
       return shell(loc, 'Deine Einstellungen', inner);
@@ -130,13 +130,13 @@ ${body || '<p class="muted">Es gibt nichts einzustellen – zu deinem Kontakt si
 
     router.get('/consent/p/:id/:token', 'public', (ctx) => {
       const f = lookup(ctx);
-      if (!f) return plain('Link ungültig', 'Dieser Link ist nicht gültig.', 404);
+      if (!f) return plain('Link ungültig', "This link is not valid.", 404);
       return prefPage(ctx, f.c, f.loc, ctx.query.get('saved') === '1' ? 'Gespeichert.' : ctx.query.get('none') === '1' ? 'Du bekommst keine Werbung mehr von uns.' : '');
     });
 
     router.post('/consent/p/:id/:token', 'public', (ctx) => {
       const f = lookup(ctx);
-      if (!f) return plain('Link ungültig', 'Dieser Link ist nicht gültig.', 404);
+      if (!f) return plain('Link ungültig', "This link is not valid.", 404);
       const { c, loc } = f;
       const back = `/consent/p/${encodeURIComponent(c.id)}/${encodeURIComponent(ctx.params.token)}`;
       const meta = metaOf(ctx);
@@ -150,7 +150,7 @@ ${body || '<p class="muted">Es gibt nichts einzustellen – zu deinem Kontakt si
       }
       const events = eventsOf(app, c.id);
       const offered = rows(c);
-      if (!offered.length) throw bad('Nichts zu speichern');
+      if (!offered.length) throw bad("Nothing to save");
       for (const [ch, p] of offered) {
         const want = ctx.body?.[`p__${ch}__${p}`] === '1';
         const cur = deriveChannel(events, ch, { dnd: false }).purposes[p].status;
@@ -170,7 +170,7 @@ ${body || '<p class="muted">Es gibt nichts einzustellen – zu deinem Kontakt si
       const row = db.get<{ id: string; location_id: string }>('SELECT id, location_id FROM contacts WHERE id = ?', contactId);
       const loc = row ? app.location(row.location_id) : undefined;
       if (!row || !loc) return undefined;
-      return shell(loc, 'Abgemeldet', `<h1>Abgemeldet</h1><p class="muted">Du bekommst von uns keine Nachrichten mehr.</p><p><a class="btn secondary" href="/consent/p/${escapeHtml(encodeURIComponent(row.id))}/${prefToken(app.config.secret, row.id)}">Doch etwas behalten oder wieder anmelden</a></p>`);
+      return shell(loc, "Signed out", `<h1>Signed out</h1><p class="muted">Du bekommst von uns keine Nachrichten mehr.</p><p><a class="btn secondary" href="/consent/p/${escapeHtml(encodeURIComponent(row.id))}/${prefToken(app.config.secret, row.id)}">Doch etwas behalten oder wieder anmelden</a></p>`);
     };
 
     /** Link for the footer of marketing mails ('' when the sub-account turned it off). */

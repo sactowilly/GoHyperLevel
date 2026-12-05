@@ -4,8 +4,8 @@ import type { Tour } from '../types';
 export const XR_TOURS: Tour[] = [
   {
     id: 'xr',
-    title: 'Raum-Modus und XR: mit Blick, Pinch und Brille arbeiten',
-    summary: 'Große Ziele für Vision Pro, Quest und Android XR, vier Seiten nebeneinander auf dem Riesen-Bildschirm der Brille – und Boards als schwebende Panels im Raum.',
+    title: "Spatial mode and XR: working with gaze, pinch and headset",
+    summary: "Large targets for Vision Pro, Quest and Android XR, four pages side by side on the headset's giant screen – and boards as floating panels in the room.",
     icon: 'glasses',
     group: 'settings',
     minutes: 5,
@@ -22,7 +22,7 @@ export const XR_TOURS: Tour[] = [
       { title: 'Auswahl verknüpfen', target: 'ws-sync', text: 'Ein Klick im Posteingang oder in der Pipeline zeigt den Kontakt sofort im Kontakt-Panel. Ein Link in einem Panel öffnet sich dort, wo diese Art Seite schon offen ist.' },
       { title: 'In XR öffnen', route: 'boards', target: 'xr-open', optional: true, missing: 'Öffne ein Board oder ein Canvas: oben steht „In XR öffnen“ (ohne WebXR „3D-Vorschau“).', text: 'Die Widgets eines Boards schweben als Panels auf einem Bogen um dich, ein Canvas hängt als große Fläche im Raum. Mit Controllern oder der Hand greifst du ein Panel und schiebst es – deine Anordnung wird gespeichert.' },
       { title: 'Sprechen im Headset', text: 'Im Headset hältst du „Sprechen“ und sagst zum Beispiel „Zeig mir die offenen Angebote“. Der Wunsch geht wie getippt an das Board; Änderungen übernimmst du mit „Übernehmen“ – gesprochen wird nie etwas bestätigt. Erlaube das Mikrofon vorher auf der Seite.' },
-      { title: 'App installieren', text: 'Auf Quest, Vision Pro und Android XR öffnet sich {brand} installiert in einem eigenen Fenster – ohne Browserleisten. Die Schritte pro Gerät stehen in der Karte „Raum-Modus“ unter „App auf dem Headset installieren“.' },
+      { title: "Install app", text: 'Auf Quest, Vision Pro und Android XR öffnet sich {brand} installiert in einem eigenen Fenster – ohne Browserleisten. Die Schritte pro Gerät stehen in der Karte „Raum-Modus“ unter „App auf dem Headset installieren“.' },
     ],
   },
 ];

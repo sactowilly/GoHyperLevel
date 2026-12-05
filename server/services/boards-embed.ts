@@ -67,7 +67,7 @@ function embeddable(u: URL): string {
 /** Is this address fine to show in a frame, and what exactly is shown? */
 export function checkEmbedUrl(input: unknown, allowed: string[]): EmbedCheck {
   const raw = String(input ?? '').trim();
-  if (!raw) return { ok: false, problem: 'Adresse fehlt' };
+  if (!raw) return { ok: false, problem: "Address is missing" };
   let u: URL;
   try {
     u = new URL(raw);

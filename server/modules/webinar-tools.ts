@@ -70,7 +70,7 @@ export const WEBINAR_TOOLS: Tool[] = [
   },
   {
     name: 'ghl_webinar_register',
-    title: 'Kontakt für Webinar anmelden',
+    title: "Register contact for webinar",
     description: `Meldet einen Kontakt für ein veröffentlichtes Webinar an: entweder mit contact_id (bestehender Kontakt mit E-Mail) oder mit email + first_name (der Kontakt wird angelegt bzw. zusammengeführt). Ohne session gilt der nächste freie Termin; session ist der ISO-Start aus ghl_webinar_get (upcoming_sessions) oder „ondemand“ für einen eigenen Termin ab jetzt. Der Kontakt bekommt die Bestätigung mit Kalenderdatei und persönlichem Link, danach die Erinnerungen – frage vorher, ob das gewollt ist. Mehrfaches Anmelden für denselben Termin legt nichts doppelt an. ${NOTE}`,
     inputSchema: obj(
       {
@@ -119,8 +119,8 @@ export const webinarToolsModule: Module = {
       if (want !== 'all') {
         const loc = visible.find((l) => l.id === want);
         if (!loc) {
-          if (!app.db.get('SELECT id FROM locations WHERE id = ?', want)) throw notFound('Sub-Account nicht gefunden');
-          throw new HttpError(403, 'Kein Zugriff auf diesen Sub-Account');
+          if (!app.db.get('SELECT id FROM locations WHERE id = ?', want)) throw notFound("Sub-account not found");
+          throw new HttpError(403, "No access to this sub-account");
         }
         return [{ loc, data: await fn(loc) }];
       }
@@ -142,7 +142,7 @@ export const webinarToolsModule: Module = {
       const rows = await each(ctx, (loc) => callRoute<any[]>(app, ctx, 'GET', '/api/webinars', { locationId: loc.id }));
       const limit = clampLimit(ctx.query.get('limit'), 20, 50);
       const status = String(ctx.query.get('status') ?? '').trim();
-      if (status && status !== 'draft' && status !== 'published') throw bad('status: draft oder published');
+      if (status && status !== 'draft' && status !== 'published') throw bad("status: draft or published");
       const webinars = rows
         .flatMap((r) => r.data.map((w) => ({ location_id: r.loc.id, location_name: r.loc.name, id: w.id, title: w.title, status: w.status, duration_s: w.duration_s, next_session: w.next_session, registrations: w.registrations, attended: w.attended, upcoming_registrations: w.upcoming_registrations, url: w.url, updated_at: w.updated_at })))
         .filter((w) => !status || w.status === status)
@@ -152,7 +152,7 @@ export const webinarToolsModule: Module = {
     });
 
     router.get('/api/mobile/webinars/:id', 'user', async (ctx) => {
-      const loc = ownLocation(app, ctx, 'webinars', ctx.params.id, 'Webinar nicht gefunden');
+      const loc = ownLocation(app, ctx, 'webinars', ctx.params.id, "Webinar not found");
       const w = await callRoute<any>(app, ctx, 'GET', `/api/webinars/${encodeURIComponent(ctx.params.id)}`, { locationId: loc.id });
       return {
         location_id: loc.id,
@@ -172,7 +172,7 @@ export const webinarToolsModule: Module = {
     });
 
     router.get('/api/mobile/webinars/:id/stats', 'user', async (ctx) => {
-      const loc = ownLocation(app, ctx, 'webinars', ctx.params.id, 'Webinar nicht gefunden');
+      const loc = ownLocation(app, ctx, 'webinars', ctx.params.id, "Webinar not found");
       const s = await callRoute<any>(app, ctx, 'GET', `/api/webinars/${encodeURIComponent(ctx.params.id)}/stats`, { locationId: loc.id });
       return { location_id: loc.id, totals: s.totals, sessions: s.sessions.slice(0, 20), dropoff: s.dropoff };
     });

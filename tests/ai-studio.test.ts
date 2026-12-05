@@ -36,7 +36,7 @@ describe('workspace (pure)', () => {
     const chunk = 'x'.repeat(500 * 1024);
     expect(() => {
       for (let i = 0; i < Math.ceil(QUOTA_BYTES / chunk.length) + 1; i++) a.write(`f${i}.txt`, chunk);
-    }).toThrow(/Speicher/);
+    }).toThrow(/storage/i);
     expect(a.usage().bytes).toBeLessThanOrEqual(QUOTA_BYTES);
   });
 });

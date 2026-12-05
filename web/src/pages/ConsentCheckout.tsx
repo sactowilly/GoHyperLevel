@@ -23,7 +23,7 @@ export function CheckoutLaw() {
   if (!s) return <Spinner />;
   const set = (patch: any) => setS({ ...s, ...patch });
   const save = async () => {
-    const r = await act(() => api.put('/api/checkout-law/settings', s), 'Gespeichert');
+    const r = await act(() => api.put('/api/checkout-law/settings', s), "Saved");
     if (r) (setS(r.settings), void reload());
   };
   const productType = (id: string) => s.products[id] ?? '';
@@ -70,7 +70,7 @@ export function CheckoutLaw() {
           <h3>Pro Produkt abweichen</h3>
           <div className="table-wrap">
             <table className="t">
-              <thead><tr><th>Produkt</th><th>Art</th></tr></thead>
+              <thead><tr><th>Product</th><th>Art</th></tr></thead>
               <tbody>
                 {data.products.map((p: any) => (
                   <tr key={p.id}>
@@ -83,7 +83,7 @@ export function CheckoutLaw() {
           </div>
         </div>
       )}
-      <p><button className="btn" onClick={save} data-tour="law-save">Speichern</button></p>
+      <p><button className="btn" onClick={save} data-tour="law-save">Save</button></p>
 
       <div className="card" data-tour="law-acceptances">
         <h3>Gespeicherte Zustimmungen</h3>
@@ -92,7 +92,7 @@ export function CheckoutLaw() {
         ) : (
           <div className="table-wrap">
             <table className="t">
-              <thead><tr><th>Wann</th><th>Produkt</th><th>E-Mail</th><th>AGB</th><th>Widerrufsverzicht</th></tr></thead>
+              <thead><tr><th>When</th><th>Product</th><th>E-Mail</th><th>AGB</th><th>Widerrufsverzicht</th></tr></thead>
               <tbody>
                 {list.data.map((a) => (
                   <tr key={a.id}>

@@ -444,7 +444,7 @@ function kanban(ctx: Ctx, r: Rect, t: XrTheme, v: Extract<View, { kind: 'kanban'
 }
 
 function agenda(ctx: Ctx, r: Rect, t: XrTheme, v: Extract<View, { kind: 'agenda' }>) {
-  if (!v.days.length) return quiet(ctx, r, t, v.empty ?? 'Keine Termine.');
+  if (!v.days.length) return quiet(ctx, r, t, v.empty ?? "No appointments.");
   let y = r.y;
   ctx.textBaseline = 'alphabetic';
   ctx.textAlign = 'left';
@@ -523,7 +523,7 @@ function report(ctx: Ctx, r: Rect, t: XrTheme, viz: string, result: any) {
     if (viz === 'kpi') return bigNumber(ctx, r, t, { kind: 'number', value: typeof v === 'number' ? v : null, label: result?.measures?.[0]?.label, format: (result?.measures?.[0]?.format ?? 'number') as NumberFormat });
   }
   const { points, format, measure } = reportPoints(result);
-  if (!points.length) return quiet(ctx, r, t, 'Keine Daten im Zeitraum.');
+  if (!points.length) return quiet(ctx, r, t, "No data in this period.");
   const top = r.y + 24;
   const bottom = r.y + r.h - 34;
   const left = r.x + 6;
@@ -606,7 +606,7 @@ export interface HudState {
   hover?: HudButton | null;
 }
 
-const BUTTON_LABEL: Record<HudButton, string> = { mic: 'Sprechen', apply: 'Übernehmen', reject: 'Verwerfen', reset: 'Neu anordnen', exit: 'Beenden', refresh: 'Aktualisieren', theme: 'Hell / Dunkel' };
+const BUTTON_LABEL: Record<HudButton, string> = { mic: 'Sprechen', apply: "Apply", reject: "Discard", reset: 'Neu anordnen', exit: "End", refresh: 'Aktualisieren', theme: 'Hell / Dunkel' };
 
 /** Draws the control panel and returns where its buttons are (texture pixels), for pointing at them. */
 export function drawHud(ctx: Ctx, W: number, H: number, s: HudState, t: XrTheme): HudRegion[] {
@@ -675,7 +675,7 @@ export function drawHud(ctx: Ctx, W: number, H: number, s: HudState, t: XrTheme)
     ctx.fillStyle = recording || primary ? '#ffffff' : t.text;
     ctx.font = font(18, 700);
     ctx.textAlign = 'center';
-    const label = id === 'mic' ? (s.mic === 'recording' ? 'Ich höre zu …' : s.mic === 'working' ? 'Ich schreibe mit …' : '🎤 Sprechen') : BUTTON_LABEL[id];
+    const label = id === 'mic' ? (s.mic === 'recording' ? "Listening …" : s.mic === 'working' ? "Transcribing …" : '🎤 Sprechen') : BUTTON_LABEL[id];
     ctx.fillText(ellipsize(ctx, label, bw - 14), x + bw / 2, y + bh / 2 + 6);
     regions.push({ id, x: x * DESIGN_SCALE, y: y * DESIGN_SCALE, w: bw * DESIGN_SCALE, h: bh * DESIGN_SCALE });
     x += bw + gap;

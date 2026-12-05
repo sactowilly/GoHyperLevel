@@ -1,13 +1,13 @@
 /** Pure helpers of the Webinare pages (no React, no browser): fields that take minutes or mm:ss, deep edits, labels. Tested in tests/webinar-ui.test.ts. */
 
 export const WEEKDAYS: [string, string][] = [
-  ['mon', 'Mo'],
-  ['tue', 'Di'],
-  ['wed', 'Mi'],
-  ['thu', 'Do'],
-  ['fri', 'Fr'],
-  ['sat', 'Sa'],
-  ['sun', 'So'],
+  ['mon', "Mon"],
+  ['tue', "Tue"],
+  ['wed', "Wed"],
+  ['thu', "Thu"],
+  ['fri', "Fri"],
+  ['sat', "Sat"],
+  ['sun', "Sun"],
 ];
 
 /** "45" → 2700 s, "45:30" → 2730, "1:05:00" → 3900, "90 min" → 5400; anything else → null. */

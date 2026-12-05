@@ -143,7 +143,7 @@ describe('form mapping', () => {
     await settle();
     expect(JSON.parse(db().get('SELECT properties FROM object_records WHERE id = ?', rec.id).properties).kilometer).toBe(15000);
     expect(links(contactByEmail('eve@gmail.com').id, car.key)).toHaveLength(0);
-    expect(JSON.parse(db().get('SELECT meta FROM form_submissions WHERE id = ?', s.data.id).meta).mapping.errors[0]).toMatch(/anderen Datensatz/);
+    expect(JSON.parse(db().get('SELECT meta FROM form_submissions WHERE id = ?', s.data.id).meta).mapping.errors[0]).toMatch(/another record/i);
   });
 
   it('refuses protected columns and unknown targets at save', async () => {
@@ -184,7 +184,7 @@ describe('form mapping', () => {
       for (const type of ['text', 'hidden']) {
         const r = await mk('Owner', [...BASE, { id: 'x', type, label: 'X', name, value: owner }]);
         expect(r.status, `${type} ${name}`).toBe(400);
-        expect(r.data.error).toMatch(/geschützt/);
+        expect(r.data.error).toMatch(/protected/i);
       }
     }
     // also when the fields are changed later

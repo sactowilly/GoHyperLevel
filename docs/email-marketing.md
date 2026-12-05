@@ -1,5 +1,3 @@
-**English** · [Deutsch](email-marketing.de.md)
-
 # E-mail marketing: tests, segments, templates and deliverability
 
 Campaigns with the depth of Klaviyo, ActiveCampaign or Brevo – without extra services. Everything is under **Campaigns**: the tab *Campaigns* (with A/B test, reminder and send time in the draft), *Segments*, *Template gallery*, *Templates*, *Deliverability* and *Trigger links*. The pages load on their own, so the rest of the app doesn't get any bigger.
@@ -172,6 +170,8 @@ In every e-mail, SMS, workflow message and document with placeholders, you can t
 | `POST /api/email-validation/check` `{emails}`, `GET …/summary`, `POST …/scan`, `GET …/issues?verdict=`, `POST …/tag` | Address check |
 
 MCP tools: `ghl_campaign_ab_results` (A/B result and reminder), `ghl_list_segments`, `ghl_segment_count`, `ghl_save_segment`, `ghl_email_gallery` (list, search, take over a template), `ghl_deliverability_report`. Permissions: area *Campaigns*; segments and gallery can be viewed by everyone with read access.
+
+<a id="für-entwickler"></a>
 
 ## For developers
 

@@ -18,7 +18,7 @@ import { MoveMenu } from '../xr/MoveMenu';
 import { XrButton } from '../xr/XrButton';
 import type { Widget, WidgetType } from './types';
 
-const BP_NAME = { lg: 'Desktop', md: 'Tablet', sm: 'Handy' } as const;
+const BP_NAME = { lg: 'Desktop', md: 'Tablet', sm: "Phone" } as const;
 const WIDGET_MOVES = [
   { id: 'top', label: 'Ganz nach oben' },
   { id: 'up', label: 'Eine Zeile höher' },
@@ -238,7 +238,7 @@ export function BoardView({ id }: { id: string }) {
           </span>
           {board.home && (
             <span className="bd-badge tone-green" title="Deine Startseite">
-              <Icon name="house" size={12} /> Startseite
+              <Icon name="house" size={12} /> Start page
             </span>
           )}
           {!canEdit && (
@@ -259,7 +259,7 @@ export function BoardView({ id }: { id: string }) {
           {!online && <span className="bd-badge tone-yellow">Verbindung wird neu aufgebaut …</span>}
           {canEdit && (
             <>
-              <button type="button" className="bd-iconbtn lg" onClick={() => void undo()} disabled={!board.can_undo} aria-label="Rückgängig (Strg+Z)" title="Rückgängig (Strg+Z)">
+              <button type="button" className="bd-iconbtn lg" onClick={() => void undo()} disabled={!board.can_undo} aria-label="Undo (Ctrl+Z)" title="Undo (Ctrl+Z)">
                 <Icon name="undo" size={16} />
               </button>
               <button type="button" className="bd-iconbtn lg" onClick={() => void redo()} disabled={!board.can_redo} aria-label="Wiederholen (Strg+Umschalt+Z)" title="Wiederholen (Strg+Umschalt+Z)">
@@ -272,11 +272,11 @@ export function BoardView({ id }: { id: string }) {
             <Icon name="history" size={14} /> Verlauf
           </button>
           <button type="button" className="btn secondary small" onClick={() => setCfg(true)} aria-label="Board-Einstellungen" data-tour="board-config">
-            <Icon name="settings" size={14} /> <span className="bd-hide-s">Einstellungen</span>
+            <Icon name="settings" size={14} /> <span className="bd-hide-s">Settings</span>
           </button>
           {canEdit && (
             <button type="button" className={`btn small${edit ? '' : ' secondary'}`} onClick={() => setEdit(!edit)} aria-pressed={edit} data-tour="board-edit">
-              <Icon name={edit ? 'check' : 'edit'} size={14} /> {edit ? 'Fertig' : 'Anpassen'}
+              <Icon name={edit ? 'check' : 'edit'} size={14} /> {edit ? "Done" : "Customise"}
             </button>
           )}
         </div>
@@ -294,7 +294,7 @@ export function BoardView({ id }: { id: string }) {
       {edit && (
         <div className="bd-editbar" data-tour="board-editbar">
           <button type="button" className="btn small" onClick={() => setPicker(true)} data-tour="board-add">
-            <Icon name="plus" size={14} /> Widget hinzufügen
+            <Icon name="plus" size={14} /> Add widget
           </button>
           <span className="muted small bd-editbar-tip">
             {bp === 'sm' ? 'Mit den Pfeilen sortierst du die Widgets.' : 'Am Griff ziehen, an der Ecke unten rechts die Größe ändern. Tastatur: Griff wählen, Leertaste, Pfeile (Umschalt = Größe), Leertaste.'} Du bearbeitest die Ansicht „{BP_NAME[bp]}“.
@@ -328,10 +328,10 @@ export function BoardView({ id }: { id: string }) {
             {canEdit && (
               <div className="bd-empty-actions">
                 <button type="button" className="btn" onClick={() => (setEdit(true), setPicker(true))}>
-                  <Icon name="plus" size={15} /> Widget hinzufügen
+                  <Icon name="plus" size={15} /> Add widget
                 </button>
                 <Link to="boards/vorlagen" className="btn secondary">
-                  <Icon name="template" size={15} /> Vorlagen ansehen
+                  <Icon name="template" size={15} /> Browse templates
                 </Link>
               </div>
             )}
@@ -370,7 +370,7 @@ export function BoardView({ id }: { id: string }) {
               await undo();
             }}
           >
-            <Icon name="undo" size={14} /> Rückgängig
+            <Icon name="undo" size={14} /> Undo
           </button>
         </div>
       )}

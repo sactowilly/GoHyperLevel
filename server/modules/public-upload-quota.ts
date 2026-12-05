@@ -87,7 +87,7 @@ export const publicUploadQuotaModule: Module = {
         rearm(locationId, m);
         if (after > m.limit) {
           alert(locationId, m, 100);
-          throw new HttpError(413, 'Die Datei kann gerade nicht angenommen werden: der Speicherplatz für Uploads ist voll. Bitte sende das Formular ohne Datei oder melde dich direkt beim Anbieter.');
+          throw new HttpError(413, "The file cannot be accepted right now: the upload storage is full. Please send the form without the file or contact the provider directly.");
         }
         if (after >= m.limit * 0.9) alert(locationId, m, 90);
       }

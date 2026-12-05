@@ -95,14 +95,14 @@ export const telegramModule: Module = {
         info = {};
       } else if (b.bot_token !== undefined && b.bot_token !== '' && b.bot_token !== '••••••') {
         const t = str(b.bot_token, 'Bot-Token', { max: 100 }).replace(/\s+/g, '');
-        if (!BOT_TOKEN.test(t)) throw bad('Bot-Token sieht ungültig aus (Format 123456789:ABC… von @BotFather)');
+        if (!BOT_TOKEN.test(t)) throw bad("The bot token looks invalid (format 123456789:ABC… from @BotFather)");
         let me: any;
         try {
           me = await tgCall(fetcher(), t, 'getMe', undefined, 10_000);
         } catch (e) {
-          throw bad(`Telegram lehnt den Token ab: ${(e as Error).message}`);
+          throw bad(`Telegram rejects the token: ${(e as Error).message}`);
         }
-        if (!me?.is_bot) throw bad('Der Token gehört zu keinem Bot');
+        if (!me?.is_bot) throw bad("The token does not belong to a bot");
         secrets.bot_token = t;
         // A new bot needs its webhook set again.
         info = { id: String(me.id), username: String(me.username ?? '').replace(/[^\w]/g, ''), name: String(me.first_name ?? '').slice(0, 120) };
@@ -124,7 +124,7 @@ export const telegramModule: Module = {
       const a = getAccount(app, ctx.locationId, CH);
       if (!configured(a)) throw bad(SETUP);
       const url = `${app.baseUrl()}/hooks/telegram/${ctx.locationId}`;
-      if (!url.startsWith('https://')) throw bad('Telegram braucht eine öffentliche https-Adresse (PGHL_BASE_URL)');
+      if (!url.startsWith('https://')) throw bad("Telegram needs a public https address (PGHL_BASE_URL)");
       try {
         await call(a, 'setWebhook', { url, secret_token: a.secrets.webhook_secret, allowed_updates: ['message'], max_connections: 20 });
       } catch (e) {
@@ -156,8 +156,8 @@ export const telegramModule: Module = {
     router.get('/api/settings/channels/telegram/link', 'location', (ctx) => {
       const a = getAccount(app, ctx.locationId, CH);
       if (!a?.info.username) throw bad(SETUP);
-      const campaign = str(ctx.query.get('campaign'), 'Kampagne', { max: 64 });
-      if (campaign && !/^[A-Za-z0-9_-]{1,64}$/.test(campaign)) throw bad('Kampagne: 1–64 Zeichen, nur A–Z, a–z, 0–9, _ und -');
+      const campaign = str(ctx.query.get('campaign'), "Campaign", { max: 64 });
+      if (campaign && !/^[A-Za-z0-9_-]{1,64}$/.test(campaign)) throw bad("Campaign: 1–64 characters, only A–Z, a–z, 0–9, _ and -");
       return { link: deepLink(a.info.username, campaign), bot: a.info.username, campaign };
     });
 
@@ -166,18 +166,18 @@ export const telegramModule: Module = {
       const a = getAccount(app, loc, CH);
       if (!configured(a)) throw bad(SETUP);
       const c = getContact(app, loc, input.contactId);
-      if (!c) throw notFound('Kontakt nicht gefunden');
+      if (!c) throw notFound("Contact not found");
       const ident = identityOfContact(app, loc, c.id, CH);
-      if (!ident?.chat_id) throw bad('Kontakt hat den Telegram-Bot noch nicht gestartet');
+      if (!ident?.chat_id) throw bad("The contact has not started the Telegram bot yet");
       const body = String(input.body ?? '').trim();
       const mediaUrl = String(input.mediaUrl ?? '').trim();
       if (!body && !mediaUrl) throw bad('Nachricht fehlt');
-      if (mediaUrl && (!/^https:\/\/[^\s]+$/i.test(mediaUrl) || mediaUrl.length > 2000)) throw bad('Datei-Link muss mit https:// beginnen');
+      if (mediaUrl && (!/^https:\/\/[^\s]+$/i.test(mediaUrl) || mediaUrl.length > 2000)) throw bad("File link must start with https://");
       const limit = mediaUrl ? CAPTION_LIMIT : TEXT_LIMIT;
-      if (body.length > limit) throw bad(`Zu lang für Telegram: ${body.length} von max. ${limit} Zeichen${mediaUrl ? ' (Bildunterschrift)' : ''}`);
+      if (body.length > limit) throw bad(`Too long for Telegram: ${body.length} of max. ${limit} characters${mediaUrl ? ' (Bildunterschrift)' : ''}`);
       const m = mediaUrl ? sendMethodFor(mediaUrl) : null;
       const rec = recordOutbound(app, loc, c, CH, body || (m ? `📎 ${mediaUrl.split(/[?#]/)[0].split('/').pop()}` : ''), { userId: input.userId, source: input.source, media: m ? { kind: m.kind, url: mediaUrl } : null });
-      if (c.dnd && !input.ignoreDnd) return finishOutbound(app, rec, { ok: false, error: 'Kontakt hat „Nicht stören“ aktiv' });
+      if (c.dnd && !input.ignoreDnd) return finishOutbound(app, rec, { ok: false, error: "The contact has “Do not disturb” on" });
       try {
         const r = m
           ? await call(a, m.method, { chat_id: ident.chat_id, [m.field]: mediaUrl, ...(body ? { caption: body } : {}) })
@@ -192,9 +192,9 @@ export const telegramModule: Module = {
 
     const fromRequest = (ctx: Ctx) =>
       sendTelegram(ctx.locationId, {
-        contactId: str(ctx.body?.contact_id, 'Kontakt', { required: true }),
-        body: ctx.body?.body === undefined ? undefined : str(ctx.body.body, 'Nachricht', { max: 10_000 }),
-        mediaUrl: ctx.body?.media_url === undefined ? undefined : str(ctx.body.media_url, 'Datei-Link', { max: 2000 }),
+        contactId: str(ctx.body?.contact_id, "Contact", { required: true }),
+        body: ctx.body?.body === undefined ? undefined : str(ctx.body.body, "Message", { max: 10_000 }),
+        mediaUrl: ctx.body?.media_url === undefined ? undefined : str(ctx.body.media_url, "File link", { max: 2000 }),
         userId: ctx.user?.id,
         source: typeof ctx.body?.source === 'string' ? ctx.body.source.slice(0, 60) : undefined,
         ignoreDnd: !!ctx.body?.ignoreDnd,
@@ -207,7 +207,7 @@ export const telegramModule: Module = {
         const a = getAccount(app, loc, CH);
         if (!configured(a)) return { configured: false };
         const ident = identityOfContact(app, loc, c.id, CH);
-        return { configured: true, reachable: !!ident?.chat_id, reason: ident?.chat_id ? undefined : 'Kontakt hat den Telegram-Bot noch nicht gestartet', limit: TEXT_LIMIT, media: true, handle: ident?.handle ? `@${ident.handle}` : ident?.name ?? '', bot: a.info.username ?? '' };
+        return { configured: true, reachable: !!ident?.chat_id, reason: ident?.chat_id ? undefined : "The contact has not started the Telegram bot yet", limit: TEXT_LIMIT, media: true, handle: ident?.handle ? `@${ident.handle}` : ident?.name ?? '', bot: a.info.username ?? '' };
       },
     };
 
@@ -216,7 +216,7 @@ export const telegramModule: Module = {
       telegram: async (loc: string, media: any) => {
         if (!media.file_id || !/^[\w-]{10,300}$/.test(String(media.file_id))) throw notFound();
         const a = getAccount(app, loc, CH);
-        if (!configured(a)) throw new HttpError(409, 'Telegram ist nicht mehr verbunden');
+        if (!configured(a)) throw new HttpError(409, "Telegram is no longer connected");
         let file: any;
         try {
           file = await call(a, 'getFile', { file_id: media.file_id }, 10_000);
@@ -224,7 +224,7 @@ export const telegramModule: Module = {
           throw new HttpError(502, (e as Error).message);
         }
         const path = String(file?.file_path ?? '');
-        if (!/^[\w./-]{1,300}$/.test(path) || path.includes('..')) throw new HttpError(502, 'Datei bei Telegram nicht verfügbar (über 20 MB?)');
+        if (!/^[\w./-]{1,300}$/.test(path) || path.includes('..')) throw new HttpError(502, "File not available at Telegram (over 20 MB?)");
         return serveMedia(fetcher(), `${TG_API}/file/bot${a.secrets.bot_token}/${path}`, { allowHost: (h) => h === 'api.telegram.org', mime: media.mime, filename: media.filename || path.split('/').pop() });
       },
     };
@@ -256,7 +256,7 @@ export const telegramModule: Module = {
     router.post('/hooks/telegram/:loc', 'public', async (ctx) => {
       const a = getAccount(app, ctx.params.loc, CH);
       if (!a || !a.secrets.webhook_secret) throw notFound();
-      if (!safeEqual(header(ctx.req.headers, 'x-telegram-bot-api-secret-token'), a.secrets.webhook_secret)) throw new HttpError(401, 'Secret-Token stimmt nicht');
+      if (!safeEqual(header(ctx.req.headers, 'x-telegram-bot-api-secret-token'), a.secrets.webhook_secret)) throw new HttpError(401, "Secret token does not match");
       noteWebhook(app, a.location_id, CH);
       if (!a.enabled) return { ok: true, skipped: 'aus' };
       const m = parseUpdate(ctx.body);

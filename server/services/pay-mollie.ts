@@ -114,7 +114,7 @@ export const mollieProvider: PayProvider = {
       '/payments',
       {
         amount: { currency: s.currency, value: amountValue(s.amount_cents) },
-        description: s.description.slice(0, 255) || 'Zahlung',
+        description: s.description.slice(0, 255) || "Payment",
         redirectUrl: `${base}/pay/${s.id}/return`,
         cancelUrl: `${base}/pay/${s.id}/cancel`,
         webhookUrl: `${base}/hooks/mollie/${s.location_id}`,

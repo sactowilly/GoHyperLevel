@@ -43,7 +43,7 @@ export const ticketEventsPublicModule: Module = {
 
     /** Places the order and says where the buyer goes: the tickets (free) or the payment. */
     async function order(ctx: Ctx, ev: TicketEventRow) {
-      if (throttled(`${ctx.ip}:${ev.id}`, 40)) throw new HttpError(429, 'Zu viele Bestellungen – bitte später noch einmal versuchen');
+      if (throttled(`${ctx.ip}:${ev.id}`, 40)) throw new HttpError(429, "Too many orders; please try again later");
       const b = ctx.body ?? {};
       const buyer = cleanBuyer(b);
       const o = placeOrder(app, ev, b, buyer);
@@ -77,7 +77,7 @@ ${error ? `<p class="error" role="alert">${escapeHtml(error)}</p>` : ''}
 ${
   types.length
     ? `<form method="post" action="/book/event/${escapeHtml(ev.slug)}">
-<table><thead><tr><th>Ticket</th><th>Preis</th><th>Anzahl</th></tr></thead><tbody>${rows}</tbody></table>
+<table><thead><tr><th>Ticket</th><th>Price</th><th>Anzahl</th></tr></thead><tbody>${rows}</tbody></table>
 ${
   onSale
     ? `<label for="tn">Name</label><input id="tn" name="name" autocomplete="name" required maxlength="200" value="${escapeHtml(String(values.name ?? ''))}">
@@ -95,12 +95,12 @@ ${
 
     router.get('/book/event/:slug', 'public', (ctx) => {
       const ev = activeEvent(ctx.params.slug);
-      if (!ev) return html(messagePage('Nicht gefunden', 'Dieses Event gibt es nicht (mehr).'), 404);
+      if (!ev) return html(messagePage("Not found", 'Dieses Event gibt es nicht (mehr).'), 404);
       return eventPage(ev);
     });
     router.post('/book/event/:slug', 'public', async (ctx) => {
       const ev = activeEvent(ctx.params.slug);
-      if (!ev) return html(messagePage('Nicht gefunden', 'Dieses Event gibt es nicht (mehr).'), 404);
+      if (!ev) return html(messagePage("Not found", 'Dieses Event gibt es nicht (mehr).'), 404);
       try {
         const r = await order(ctx, ev);
         return redirect(r.next, 303);
@@ -112,7 +112,7 @@ ${
 
     router.get('/api/public/ticket-events/:slug', 'public', (ctx) => {
       const ev = activeEvent(ctx.params.slug);
-      if (!ev) throw notFound('Event nicht gefunden');
+      if (!ev) throw notFound("Event not found");
       return {
         name: ev.name,
         starts_at: ev.starts_at,
@@ -127,14 +127,14 @@ ${
     });
     router.post('/api/public/ticket-events/:slug/order', 'public', async (ctx) => {
       const ev = activeEvent(ctx.params.slug);
-      if (!ev) throw notFound('Event nicht gefunden');
+      if (!ev) throw notFound("Event not found");
       const { o, next } = await order(ctx, ev);
       return { status: o.status, order_token: o.token, order_url: orderUrl(app, o), total_cents: o.total_cents, currency: o.currency, pay_url: o.status === 'pending' ? next : null, tickets: ticketsOut(o) };
     });
 
     router.get('/book/event-order/:token', 'public', async (ctx) => {
       let o = orderByToken(app, ctx.params.token);
-      if (!o) return html(messagePage('Nicht gefunden', 'Diese Bestellung gibt es nicht.'), 404);
+      if (!o) return html(messagePage("Not found", 'Diese Bestellung gibt es nicht.'), 404);
       // Back from the provider before its webhook: ask once in a while.
       if (o.status === 'pending' && o.pay_session_id && !throttled(`ord:${ctx.ip}`, 120)) {
         const s = getSession(app, o.pay_session_id);
@@ -182,7 +182,7 @@ ${list}
          JOIN tix_types y ON y.id = t.type_id JOIN tix_events e ON e.id = t.event_id JOIN tix_orders o ON o.id = t.order_id WHERE t.token = ?`,
         ctx.params.token,
       );
-      if (!t || t.status === 'held') return html(messagePage('Nicht gefunden', 'Dieses Ticket gibt es nicht (oder es ist noch nicht bezahlt).'), 404);
+      if (!t || t.status === 'held') return html(messagePage("Not found", 'Dieses Ticket gibt es nicht (oder es ist noch nicht bezahlt).'), 404);
       const ev = db.get<TicketEventRow>('SELECT * FROM tix_events WHERE id = ?', t.event_id)!;
       const tz = tzOf(t.loc);
       const svg = String(await renderQr(ticketUrl(app, t.token), { format: 'svg', size: 260, margin: 2, ec: 'M', fg: '#111827', bg: '#ffffff' }));

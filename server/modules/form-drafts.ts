@@ -98,11 +98,11 @@ export const formDraftsModule: Module = {
     });
 
     router.post('/api/public/forms/:id/draft', 'public', async (ctx) => {
-      if (throttled(ctx.ip)) throw new HttpError(429, 'Zu viele Anfragen – bitte in ein paar Minuten noch einmal');
+      if (throttled(ctx.ip)) throw new HttpError(429, "Too many requests; please try again in a few minutes");
       const f = formOf(ctx.params.id);
       if (!enabled(f)) throw notFound();
       const email = normalizeEmail(ctx.body?.email);
-      if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) throw bad('Bitte eine gültige E-Mail-Adresse angeben');
+      if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) throw bad("Please enter a valid email address");
       const names = new Set(keptNames(f!.fields));
       const raw = ctx.body?.data && typeof ctx.body.data === 'object' && !Array.isArray(ctx.body.data) ? ctx.body.data : {};
       const data: Record<string, string | string[]> = {};
@@ -112,7 +112,7 @@ export const formDraftsModule: Module = {
         else if (Array.isArray(v)) data[k] = v.slice(0, 50).map((x) => String(x).slice(0, 500));
       }
       const json = JSON.stringify(data);
-      if (json.length > MAX_BYTES) throw bad('Zu viele Angaben für einen Entwurf');
+      if (json.length > MAX_BYTES) throw bad("Too many details for one draft");
       const tok = token(24);
       db.insert('form_drafts', { id: sha256(tok), location_id: f!.location_id, form_id: f!.id, email, data: json, created_at: now(), expires_at: new Date(Date.now() + DAYS * 86_400_000).toISOString() });
       const loc = app.location(f!.location_id)!;
@@ -124,7 +124,7 @@ export const formDraftsModule: Module = {
     const draftOf = (fid: string, tok: string) => db.get<any>('SELECT * FROM form_drafts WHERE id = ? AND form_id = ? AND expires_at > ?', sha256(tok), fid, now());
     router.get('/api/public/forms/:id/draft/:token', 'public', (ctx) => {
       const d = draftOf(ctx.params.id, ctx.params.token);
-      if (!d) throw notFound('Dieser Link ist abgelaufen');
+      if (!d) throw notFound("This link has expired");
       return { data: JSON.parse(d.data), expires_at: d.expires_at };
     });
     router.delete('/api/public/forms/:id/draft/:token', 'public', (ctx) => {

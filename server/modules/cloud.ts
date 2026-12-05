@@ -147,7 +147,7 @@ export function ensureCloudPlans(app: App) {
     );
   const before = new Map(app.db.all<{ id: string; price_month_cents: number; price_year_cents: number }>(`SELECT id, price_month_cents, price_year_cents FROM saas_plans WHERE id LIKE 'cloud-%'`).map((r) => [r.id, r]));
   PLAN_KEYS.forEach((k, i) => upsert(planIdOf(k), PLAN_INFO[k].name, PLAN_INFO[k].tagline, s.prices[k], yearlyCents(s.prices[k], s.yearly_discount_percent), PLAN_INFO[k].users, s.fair_use[k], 900 + i));
-  upsert(CLIENT_PLAN_ID, 'Cloud Agentur – Kunden-Account', 'Inklusive in deinem Agentur-Tarif.', 0, 0, null, s.fair_use.agency, 990);
+  upsert(CLIENT_PLAN_ID, 'Cloud Agency – client account', 'Included in your Agency plan.', 0, 0, null, s.fair_use.agency, 990);
   // A changed price needs a new Stripe price (the old one is archived by the SaaS sync).
   for (const k of PLAN_KEYS) {
     const old = before.get(planIdOf(k));
@@ -168,10 +168,10 @@ export const tenantOfUser = (app: App, userId: string): { tenant: Tenant; role: 
 /** The tenant of the signed-in customer (owner only for changes). */
 export function requireTenant(app: App, ctx: Ctx, mustOwn = true): Tenant {
   const m = ctx.user ? tenantOfUser(app, ctx.user.id) : undefined;
-  if (!m) throw new HttpError(403, 'Dieses Konto gehört zu keinem Cloud-Tarif');
+  if (!m) throw new HttpError(403, "This account does not belong to a cloud plan");
   // A login for one client account of an Agentur sees nothing of the tenant around it.
-  if (m.role !== 'owner' && !m.all_locations) throw new HttpError(403, 'Dieser Login gehört zu einem einzelnen Kunden-Account – die Verwaltung liegt bei deiner Agentur.');
-  if (mustOwn && m.role !== 'owner') throw new HttpError(403, 'Das darf nur die Inhaberin bzw. der Inhaber des Kontos');
+  if (m.role !== 'owner' && !m.all_locations) throw new HttpError(403, "This login belongs to a single client account; your agency manages it.");
+  if (mustOwn && m.role !== 'owner') throw new HttpError(403, "Only the account owner may do this");
   return m.tenant;
 }
 
@@ -179,9 +179,9 @@ export function requireTenant(app: App, ctx: Ctx, mustOwn = true): Tenant {
 export function starterContent(app: App, locationId: string) {
   const t = now();
   for (const [name, subject, body] of [
-    ['Willkommen', 'Willkommen bei {{company}}', 'Hallo {{first_name}},\n\nschön, dass du da bist. Melde dich einfach, wenn du Fragen hast.\n\nViele Grüße'],
-    ['Terminbestätigung', 'Dein Termin bei {{company}}', 'Hallo {{first_name}},\n\ndein Termin ist bestätigt. Bis bald!\n\nViele Grüße'],
-    ['Nachfassen', 'Kurze Rückfrage', 'Hallo {{first_name}},\n\nich wollte kurz nachfragen, ob du noch Fragen zu unserem Angebot hast.\n\nViele Grüße'],
+    ['Welcome', 'Welcome to {{company}}', 'Hello {{first_name}},\n\nWe are glad you are here. Get in touch if you have any questions.\n\nBest regards'],
+    ['Appointment confirmation', 'Your appointment with {{company}}', 'Hello {{first_name}},\n\nyour appointment is confirmed. See you soon!\n\nBest regards'],
+    ['Follow-up', 'A quick follow-up', 'Hello {{first_name}},\n\nI wanted to check whether you have any questions about our offer.\n\nBest regards'],
   ]) app.db.insert('templates', { id: id(), location_id: locationId, name, channel: 'email', subject, body, is_html: 0, created_at: t, updated_at: t });
 }
 
@@ -246,7 +246,7 @@ export function phaseOf(t: Tenant, sub: Subscription | undefined): Phase {
   }
 }
 
-export const PHASE_LABEL: Record<Phase, string> = { trial: 'Testphase', active: 'aktiv', comped: 'geschenkt', past_due: 'Zahlung offen', read_only: 'schreibgeschützt', canceled: 'gekündigt', deletion_scheduled: 'Löschung geplant' };
+export const PHASE_LABEL: Record<Phase, string> = { trial: 'Trial', active: 'Active', comped: 'Comped', past_due: 'Payment overdue', read_only: 'Read-only', canceled: 'Canceled', deletion_scheduled: 'Deletion scheduled' };
 
 // --- links and mails ------------------------------------------------------------------------------------------------
 
@@ -254,7 +254,7 @@ export const cloudBrand = (app: App) => getBranding(app).name || 'HyperLevel';
 export const cloudSupport = (app: App) => cloudSettings(app).support_email || getBranding(app).support_email || cloudSettings(app).operator.email || '';
 export const appLink = (app: App, path = '') => `${app.baseUrl()}${path}`;
 export const billingLink = (app: App) => appLink(app, '/app/settings/cloud');
-export const fmtDay = (iso: string | null | undefined) => (iso ? new Date(iso).toLocaleDateString('de-DE', { timeZone: 'Europe/Berlin' }) : '');
+export const fmtDay = (iso: string | null | undefined) => (iso ? new Date(iso).toLocaleDateString('en-GB', { timeZone: 'Europe/Berlin' }) : '');
 
 /** The sub-account the system mails go out of: the operator's choice, the SaaS one, else the oldest non-tenant sub-account. */
 export function mailSender(app: App) {
@@ -323,7 +323,7 @@ export function legalText(app: App, row: LegalRow, o: { company?: string; email?
   return fillLegal(row.body, {
     operator: s.operator,
     service: cloudBrand(app),
-    company: o.company ?? '[Name deiner Firma]',
+    company: o.company ?? '[Your company name]',
     email: o.email,
     trial_days: s.trial_days,
     grace_days: s.grace_days,
@@ -594,7 +594,7 @@ export const cloudModule: Module = {
       const t = tenantOfLocation(app, locationId);
       if (!t) return;
       const limit = cloudSettings(app).fair_use[tenantPlanKey(app, t)].storage_mb;
-      if (limit !== null && storageUsedBytes(app, locationId) + incoming > limit * MB) throw new HttpError(403, `Speicher-Limit erreicht: dein Tarif enthält ${limit.toLocaleString('de-DE')} MB für Medien (Fair Use). Lösche Dateien oder schreib uns für mehr.`);
+      if (limit !== null && storageUsedBytes(app, locationId) + incoming > limit * MB) throw new HttpError(403, `Storage limit reached: your plan includes ${limit.toLocaleString('en-US')} MB for media (fair use). Delete files or contact us for more.`);
     };
     app.services.storageGate = storageGate;
     /** The same meter for gates that answer with their own words (public form uploads: modules/public-upload-quota.ts). */
@@ -605,7 +605,7 @@ export const cloudModule: Module = {
       return { used: storageUsedBytes(app, locationId), limit: limit === null ? null : limit * MB };
     };
     const AGENCY_CONTENT = /^\/api\/agency\/(contacts|opportunities|tasks|docs|invoices|privacy\/export|privacy\/erase)$/;
-    const noConsent = () => new HttpError(403, 'Dieses Kunden-Konto ist nicht für den Support freigegeben. Der Kunde schaltet den Zugriff unter Einstellungen → Cloud-Konto frei.');
+    const noConsent = () => new HttpError(403, "This client account is not enabled for support. The customer enables access under Settings → Cloud account.");
     app.guards.push((ctx: Ctx, auth: Auth) => {
       const u = ctx.user;
       if (!u) return;
@@ -627,7 +627,7 @@ export const cloudModule: Module = {
         }
         if (auth === 'admin' && AGENCY_CONTENT.test(ctx.path)) {
           const lid = String(ctx.query.get('location_id') ?? ctx.body?.location_id ?? '');
-          if (!lid) throw new HttpError(403, 'Im Cloud-Modus zeigt diese Liste nur einen Sub-Account: bitte einen auswählen (Kundendaten sind getrennt).');
+          if (!lid) throw new HttpError(403, "In cloud mode this list only shows one sub-account: please choose one (customer data is kept separate).");
           const t = tenantOfLocation(app, lid);
           if (t && !supportActive(t)) throw noConsent();
         }

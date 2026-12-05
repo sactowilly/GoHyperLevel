@@ -80,7 +80,7 @@ function TaskRedirect({ id }: { id: string }) {
 // --- projects home ---------------------------------------------------------------------------------------------------
 
 // German labels (message ids of the pm catalog), shown through t()
-const STATE_LABEL: Record<string, string> = { active: 'Aktiv', paused: 'Pausiert', done: 'Abgeschlossen', archived: 'Archiviert' };
+const STATE_LABEL: Record<string, string> = { active: "Active", paused: "Paused", done: "Completed", archived: "Archived" };
 
 function PmHome() {
   const t = useT('pm');
@@ -259,12 +259,12 @@ function NewProject({ meta, onClose }: { meta?: Meta; onClose: () => void }) {
 
 // German labels (message ids of the pm catalog), shown through t()
 const VIEWS: [string, string, string][] = [
-  ['list', 'Liste', 'list'],
+  ['list', "List", 'list'],
   ['board', 'Board', 'kanban'],
-  ['calendar', 'Kalender', 'calendars'],
+  ['calendar', "Calendars", 'calendars'],
   ['gantt', 'Gantt', 'gantt'],
-  ['workload', 'Auslastung', 'gauge'],
-  ['settings', 'Einstellungen', 'settings'],
+  ['workload', "Workload", 'gauge'],
+  ['settings', "Settings", 'settings'],
 ];
 
 interface SavedView {
@@ -537,11 +537,11 @@ interface My {
 
 // German labels (message ids of the pm catalog), shown through t()
 const BUCKETS: ['overdue' | 'today' | 'week' | 'later' | 'nodate', string][] = [
-  ['overdue', 'Überfällig'],
-  ['today', 'Heute'],
-  ['week', 'Diese Woche'],
-  ['later', 'Später'],
-  ['nodate', 'Ohne Datum'],
+  ['overdue', "Overdue"],
+  ['today', "Today"],
+  ['week', "This week"],
+  ['later', "Later"],
+  ['nodate', "No date"],
 ];
 
 function PmMy() {

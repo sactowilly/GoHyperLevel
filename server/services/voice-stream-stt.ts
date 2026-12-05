@@ -87,7 +87,7 @@ export const deepgramOpen: SttOpener = (ctx, o, h) => {
       } else if (t) h.onPartial?.(`${text} ${t}`.trim());
     } else if (m.type === 'UtteranceEnd') emit(true);
     else if (m.type === 'SpeechStarted') h.onSpeechStarted?.();
-    else if (m.type === 'Error' || m.err_code) h.onError(new VoiceError(`Deepgram: ${String(m.description ?? m.err_msg ?? m.message ?? 'Fehler').slice(0, 200)}`, false, 0, 'deepgram'));
+    else if (m.type === 'Error' || m.err_code) h.onError(new VoiceError(`Deepgram: ${String(m.description ?? m.err_msg ?? m.message ?? "Error").slice(0, 200)}`, false, 0, 'deepgram'));
   };
   sock.onerror = () => {
     if (!closed) h.onError(new VoiceError('Deepgram: WebSocket-Fehler', true, 0, 'deepgram'));

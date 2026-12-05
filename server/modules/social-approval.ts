@@ -16,7 +16,7 @@ import type { Tool } from './mcp.js';
 
 const DAYS = 30;
 type Status = 'pending' | 'approved' | 'changes' | 'rejected' | 'scheduled';
-const LABEL: Record<Status, string> = { pending: 'Wartet auf Freigabe', approved: 'Freigegeben', changes: 'Änderung gewünscht', rejected: 'Abgelehnt', scheduled: 'Freigegeben & eingeplant' };
+const LABEL: Record<Status, string> = { pending: "Awaiting approval", approved: "Approved", changes: "Changes requested", rejected: 'Abgelehnt', scheduled: "Approved & scheduled" };
 
 export const socialApprovalModule: Module = {
   name: 'social-approval',
@@ -46,7 +46,7 @@ export const socialApprovalModule: Module = {
     /** Hands an approved post to the social planner; on failure the reason is kept and the post stays approved. */
     const schedule = async (a: any): Promise<void> => {
       if (!app.services.socialPost) {
-        db.run("UPDATE social_approvals SET error = ?, updated_at = ? WHERE id = ?", 'Social Planner nicht verfügbar', now(), a.id);
+        db.run("UPDATE social_approvals SET error = ?, updated_at = ? WHERE id = ?", "Social Planner not available", now(), a.id);
         return;
       }
       try {
@@ -62,14 +62,14 @@ export const socialApprovalModule: Module = {
     router.get('/api/social-approvals', 'location', (ctx) => rows('a.location_id = ?', ctx.locationId).reverse().slice(0, 200).map(out));
     /** `{ title?, posts: [{ content, integration_ids, date?, upload_ids? }] }` (or one post's fields directly) → one link for all. */
     router.post('/api/social-approvals', 'location', (ctx) => {
-      if (ctx.scope === 'read') throw new HttpError(403, 'Dieser Schlüssel darf nur lesen');
+      if (ctx.scope === 'read') throw new HttpError(403, "This key is read-only");
       const list: any[] = Array.isArray(ctx.body?.posts) ? ctx.body.posts : [ctx.body ?? {}];
-      if (!list.length || list.length > 30) throw bad('1 bis 30 Posts je Freigabe-Link');
+      if (!list.length || list.length > 30) throw bad("1 to 30 posts per approval link");
       const posts = list.map((p, i) => {
-        const content = str(p?.content, `Text (Post ${i + 1})`, { required: true, max: 63_000 });
+        const content = str(p?.content, `Text (post ${i + 1})`, { required: true, max: 63_000 });
         const integration_ids = Array.isArray(p?.integration_ids) ? p.integration_ids.map(String).slice(0, 20) : [];
         const date = p?.date ? new Date(String(p.date)) : null;
-        if (date && Number.isNaN(date.getTime())) throw bad(`Zeitpunkt ungültig (Post ${i + 1})`);
+        if (date && Number.isNaN(date.getTime())) throw bad(`Invalid time (post ${i + 1})`);
         return { content, integration_ids, upload_ids: Array.isArray(p?.upload_ids) ? p.upload_ids.map(String).slice(0, 4) : [], publish_at: date ? date.toISOString() : null };
       });
       const raw = token(24);
@@ -82,13 +82,13 @@ export const socialApprovalModule: Module = {
     });
     router.post('/api/social-approvals/:id/schedule', 'location', async (ctx) => {
       const a = rows('a.id = ? AND a.location_id = ?', ctx.params.id, ctx.locationId)[0];
-      if (!a) throw notFound('Freigabe nicht gefunden');
-      if (a.status !== 'approved') throw bad('Nur freigegebene Posts lassen sich einplanen');
+      if (!a) throw notFound("Approval not found");
+      if (a.status !== 'approved') throw bad("Only approved posts can be scheduled");
       await schedule(a);
       return out(rows('a.id = ?', a.id)[0]);
     });
     router.delete('/api/social-approvals/:id', 'location', (ctx) => {
-      if (!db.run('DELETE FROM social_approvals WHERE id = ? AND location_id = ?', ctx.params.id, ctx.locationId).changes) throw notFound('Freigabe nicht gefunden');
+      if (!db.run('DELETE FROM social_approvals WHERE id = ? AND location_id = ?', ctx.params.id, ctx.locationId).changes) throw notFound("Approval not found");
       db.run('DELETE FROM social_approval_links WHERE location_id = ? AND id NOT IN (SELECT link_id FROM social_approvals)', ctx.locationId);
       return { ok: true };
     });
@@ -98,7 +98,7 @@ export const socialApprovalModule: Module = {
       const l = db.get<any>('SELECT * FROM social_approval_links WHERE token_hash = ?', sha256(String(raw ?? '')));
       return l && l.expires_at > now() ? l : undefined;
     };
-    const fmt = (iso: string | null, tz: string) => (iso ? new Intl.DateTimeFormat('de-DE', { dateStyle: 'medium', timeStyle: 'short', timeZone: tz }).format(new Date(iso)) : 'Zeitpunkt offen');
+    const fmt = (iso: string | null, tz: string) => (iso ? new Intl.DateTimeFormat('de-DE', { dateStyle: 'medium', timeStyle: 'short', timeZone: tz }).format(new Date(iso)) : "No date yet");
     const reviewPage = (raw: string, l: any, notice = '') => {
       const loc = app.location(l.location_id);
       const tz = loc?.timezone || 'Europe/Berlin';
@@ -120,12 +120,12 @@ ${done ? '' : `<form method="post" action="/social-review/${escapeHtml(raw)}/${e
         })
         .join('');
       const body = `<div class="wrap" style="max-width:640px"><h1>${escapeHtml(l.title || 'Social-Posts zur Freigabe')}</h1><p class="muted">${escapeHtml(loc?.name ?? '')} bittet dich, diese Posts zu prüfen.</p>${notice ? `<p role="status"><strong>${escapeHtml(notice)}</strong></p>` : ''}${cards || '<p>Keine Posts mehr offen.</p>'}</div>`;
-      const r = html(publicPage({ title: 'Freigabe', body, head: '<meta name="robots" content="noindex, nofollow">' }));
+      const r = html(publicPage({ title: "Approval", body, head: '<meta name="robots" content="noindex, nofollow">' }));
       r.headers['cache-control'] = 'no-store';
       r.headers['referrer-policy'] = 'no-referrer';
       return r;
     };
-    const gone = () => html(publicPage({ title: 'Link abgelaufen', body: '<div class="wrap"><div class="card"><h1>Link abgelaufen</h1><p class="muted">Bitte frag nach einem neuen Freigabe-Link.</p></div></div>' }), 404);
+    const gone = () => html(publicPage({ title: "Link expired", body: '<div class="wrap"><div class="card"><h1>Link expired</h1><p class="muted">Bitte frag nach einem neuen Freigabe-Link.</p></div></div>' }), 404);
     router.get('/social-review/:token', 'public', (ctx) => {
       const l = linkOf(ctx.params.token);
       return l ? reviewPage(ctx.params.token, l) : gone();

@@ -17,7 +17,7 @@ import { callRoute } from '../services/route-call.js';
  */
 
 const HOURLY = 40;
-const week = (d: Date) => ['Sonntag', 'Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag'][d.getDay()];
+const week = (d: Date) => ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"][d.getDay()];
 
 export const boardsComposeModule: Module = {
   name: 'boards-compose',
@@ -82,14 +82,14 @@ export const boardsComposeModule: Module = {
 
     /** Asks the model; one repair round when the patch does not validate. */
     const ask = async (ctx: Ctx, board: BoardRow, request: string) => {
-      if (!app.services.aiRun) throw new HttpError(409, 'Der KI-Assistent ist nicht verfügbar');
+      if (!app.services.aiRun) throw new HttpError(409, "The AI assistant is not available");
       const reg = B().registry;
       const tz = app.location(ctx.locationId)?.timezone || 'Europe/Berlin';
       const state = stateOf(board);
       const context = await viewerContext(ctx);
       const system = SYSTEM.replace('{brand}', String(app.services.brandName?.() ?? 'HyperLevel'));
       const today = `${ymdInTz(new Date(), tz)}, ${week(new Date())}`;
-      const base = { today, tz, person: ctx.user?.name ?? 'Unbekannt', catalogue: reg.catalogue(), context, state, version: board.head, reg, request };
+      const base = { today, tz, person: ctx.user?.name ?? "Unknown", catalogue: reg.catalogue(), context, state, version: board.head, reg, request };
       let previous: string | undefined;
       let errors: string[] = [];
       let answer = null as ReturnType<typeof parseAnswer>;
@@ -123,23 +123,23 @@ export const boardsComposeModule: Module = {
     /** Applies a stored proposal to the board as it is now. */
     const applyProposal = (ctx: Ctx, board: BoardRow, p: ProposalRow) => {
       const r = B().apply(ctx, board, JSON.parse(p.ops), { strict: true, kind: 'agent', prompt: p.prompt, clientId: String(ctx.body?.client_id ?? '') }) as { result: PatchResult; saved: { board: BoardRow } | null };
-      if (!r.result.ok) throw new HttpError(409, 'Das Board hat sich seit dem Vorschlag geändert und der Vorschlag passt nicht mehr – bitte formuliere den Wunsch noch einmal.');
+      if (!r.result.ok) throw new HttpError(409, "The board has changed since the suggestion and the suggestion no longer fits; please phrase your request again.");
       db.run("UPDATE board_proposals SET status = 'applied', decided_at = ? WHERE id = ?", now(), p.id);
       return r;
     };
 
     router.post('/api/boards/:id/compose', 'location', async (ctx) => {
       const { board, access } = B().load(ctx, ctx.params.id, 'edit') as { board: BoardRow; access: string };
-      const request = str(ctx.body?.prompt, 'Wunsch', { required: true, max: LIMITS.prompt });
-      if (request.length < 3) throw bad('Bitte beschreibe kurz, was du sehen möchtest.');
+      const request = str(ctx.body?.prompt, "Request", { required: true, max: LIMITS.prompt });
+      if (request.length < 3) throw bad("Please briefly describe what you would like to see.");
       const used = db.get<{ n: number }>("SELECT COUNT(*) AS n FROM ai_calls WHERE location_id = ? AND purpose = 'boards' AND user_id IS ? AND created_at > ?", ctx.locationId, ctx.user?.id ?? null, new Date(Date.now() - 3600_000).toISOString())!.n;
-      if (used >= HOURLY) throw new HttpError(429, `Du hast in der letzten Stunde schon ${HOURLY} Board-Wünsche gestellt – bitte warte etwas.`);
+      if (used >= HOURLY) throw new HttpError(429, `You have already made ${HOURLY} board requests in the last hour; please wait a little.`);
       const voice = ctx.body?.voice === true;
       // The wish itself is worth a line in the log (who asked for what); the change, if it is made, has its own.
       ctx.skipAfterWrite = true;
       app.services.audit?.({ ctx, action: 'boards.compose', route: 'POST /api/boards/:id/compose', entityId: board.id, summary: `${board.name}: Wunsch${voice ? ' (gesprochen)' : ''} „${request.slice(0, 160)}“` });
       const { answer, result, errors } = await ask(ctx, board, request);
-      if (!answer) throw new HttpError(502, 'Die KI hat keine verwertbare Antwort geliefert – bitte versuche es noch einmal.');
+      if (!answer) throw new HttpError(502, "The AI did not give a usable answer; please try again.");
       const unsupported = answer.unsupported;
       if (!answer.ops.length) {
         // nothing to change: a question the board cannot answer, or a wish no widget fulfils
@@ -158,16 +158,16 @@ export const boardsComposeModule: Module = {
 
     const mine = (ctx: Ctx, board: BoardRow, pid: string): ProposalRow => {
       const p = db.get<ProposalRow>('SELECT * FROM board_proposals WHERE id = ? AND board_id = ? AND location_id = ?', pid, board.id, ctx.locationId);
-      if (!p) throw new HttpError(404, 'Vorschlag nicht gefunden');
+      if (!p) throw new HttpError(404, "Suggestion not found");
       // Only the person who asked confirms – never somebody else, never a key.
-      if (!ctx.user || p.user_id !== ctx.user.id) throw new HttpError(403, 'Nur die Person, die den Wunsch gestellt hat, kann den Vorschlag bestätigen');
+      if (!ctx.user || p.user_id !== ctx.user.id) throw new HttpError(403, "Only the person who made the request can confirm the suggestion");
       return p;
     };
     const live = (p: ProposalRow) => {
-      if (p.status !== 'pending') throw new HttpError(409, p.status === 'applied' ? 'Der Vorschlag wurde schon übernommen.' : 'Der Vorschlag ist nicht mehr aktuell.');
+      if (p.status !== 'pending') throw new HttpError(409, p.status === 'applied' ? "The suggestion has already been applied." : "The suggestion is no longer current.");
       if (p.expires_at < now()) {
         db.run("UPDATE board_proposals SET status = 'expired' WHERE id = ?", p.id);
-        throw new HttpError(409, 'Der Vorschlag ist abgelaufen – bitte stelle den Wunsch noch einmal.');
+        throw new HttpError(409, "The suggestion has expired; please make your request again.");
       }
     };
 

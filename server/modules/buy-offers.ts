@@ -115,12 +115,12 @@ export const buyOffersModule: Module = {
 
     function checkCoupon(product: any, raw: unknown): { coupon: any } | { error: string } {
       const code = normCode(raw);
-      if (product.recurring) return { error: 'Rabattcodes gelten nur für Einmalkäufe' };
+      if (product.recurring) return { error: "Discount codes only apply to one-off purchases" };
       const c = CODE.test(code) ? db.get('SELECT * FROM buy_coupons WHERE product_id = ? AND code = ?', product.id, code) : undefined;
-      if (!c || !c.active) return { error: 'Diesen Rabattcode gibt es nicht' };
-      if (c.expires_at && c.expires_at < now()) return { error: 'Dieser Rabattcode ist abgelaufen' };
-      if (c.max_uses && c.uses >= c.max_uses) return { error: 'Dieser Rabattcode ist schon aufgebraucht' };
-      if (c.max_uses && c.uses + heldUses(c) >= c.max_uses) return { error: 'Dieser Rabattcode ist gerade aufgebraucht – jemand bezahlt gerade damit. Wird der Kauf nicht abgeschlossen, ist er in einer halben Stunde wieder frei.' };
+      if (!c || !c.active) return { error: "This discount code does not exist" };
+      if (c.expires_at && c.expires_at < now()) return { error: "This discount code has expired" };
+      if (c.max_uses && c.uses >= c.max_uses) return { error: "This discount code has been used up" };
+      if (c.max_uses && c.uses + heldUses(c) >= c.max_uses) return { error: "This discount code is used up right now: someone is paying with it. If the purchase is not completed, it will be free again in half an hour." };
       return { coupon: c };
     }
     const couponLabel = (c: any, currency: string) => (c.kind === 'amount' ? `−${money(c.value, currency)}` : `−${c.value} %`);
@@ -183,7 +183,7 @@ if(code)code.addEventListener('keydown',(e)=>{if(e.key==='Enter'){e.preventDefau
       if ('error' in r) return { ok: false, error: r.error };
       const { unit } = discounted(found.p, r.coupon);
       const base = sb()!.grossOf(found.p).gross;
-      if (unit < MIN_AMOUNT_CENTS) return { ok: false, error: 'Dieser Rabatt ist zu hoch für eine Online-Zahlung' };
+      if (unit < MIN_AMOUNT_CENTS) return { ok: false, error: "This discount is too high for an online payment" };
       return { ok: true, code: r.coupon.code, label: couponLabel(r.coupon, found.p.currency), discount_cents: base - unit, total_cents: unit };
     });
 
@@ -199,7 +199,7 @@ if(code)code.addEventListener('keydown',(e)=>{if(e.key==='Enter'){e.preventDefau
           const r = checkCoupon(p, code);
           if ('error' in r) throw bad(r.error);
           const { disc, unit } = discounted(p, r.coupon);
-          if (unit < MIN_AMOUNT_CENTS) throw bad('Dieser Rabatt ist zu hoch für eine Online-Zahlung');
+          if (unit < MIN_AMOUNT_CENTS) throw bad("This discount is too high for an online payment");
           const line = params.line_items[0];
           const label = couponLabel(r.coupon, p.currency);
           line.price_data.unit_amount = unit;
@@ -320,7 +320,7 @@ if(code)code.addEventListener('keydown',(e)=>{if(e.key==='Enter'){e.preventDefau
     const getUpsell = (token: string) => parseJson(/^[A-Za-z0-9]{24}$/.test(token) ? db.get('SELECT * FROM buy_upsells WHERE id = ?', token) : undefined, ['carry']);
     const expired = (u: any) => Date.now() - new Date(u.created_at).getTime() > UPSELL_TTL_MS;
     const page = (title: string, body: string, status = 200) => html(publicPage({ title, body: `<div class="wrap" style="max-width:560px"><div class="card">${body}</div></div>` }), status);
-    const gone = () => page('Nicht gefunden', '<h1>Nicht gefunden</h1><p class="muted">Dieses Angebot gibt es nicht (mehr).</p>', 404);
+    const gone = () => page("Not found", '<h1>Not found</h1><p class="muted">Dieses Angebot gibt es nicht (mehr).</p>', 404);
 
     router.get('/upsell/:token', 'public', (ctx) => {
       const u = getUpsell(ctx.params.token);
@@ -369,7 +369,7 @@ if(code)code.addEventListener('keydown',(e)=>{if(e.key==='Enter'){e.preventDefau
       const key = stripe?.secretKey(u.location_id) ?? '';
       const up = db.get('SELECT * FROM products WHERE id = ? AND location_id = ? AND active = 1', u.upsell_product_id, u.location_id);
       if (!stripe || !key || !up) {
-        set({ status: 'failed', error: 'Stripe oder Produkt nicht verfügbar', done_at: now() });
+        set({ status: 'failed', error: "Stripe or the product is not available", done_at: now() });
         return redirect(u.continue_url, 303);
       }
       const { tax, gross } = stripe.grossOf(up);
@@ -406,7 +406,7 @@ if(code)code.addEventListener('keydown',(e)=>{if(e.key==='Enter'){e.preventDefau
           set({ status: 'pending', upsell_payment_intent: pi.id });
           return page(
             'Danke!',
-            `<h1>Danke!</h1><p>Die Zahlung für „${escapeHtml(up.name)}“ wird bearbeitet. Sobald sie bestätigt ist, bekommst du deine Rechnung per E-Mail.</p><p><a class="btn" href="${escapeHtml(u.continue_url)}">Weiter</a></p>`,
+            `<h1>Danke!</h1><p>Die Zahlung für „${escapeHtml(up.name)}“ wird bearbeitet. Sobald sie bestätigt ist, bekommst du deine Rechnung per E-Mail.</p><p><a class="btn" href="${escapeHtml(u.continue_url)}">Next</a></p>`,
           );
         }
         // Needs the buyer (3-D Secure) or another card: cancel this attempt, go through Checkout.
@@ -418,7 +418,7 @@ if(code)code.addEventListener('keydown',(e)=>{if(e.key==='Enter'){e.preventDefau
           set({ status: 'open', error: e.message });
           return page(
             'Gerade nicht möglich',
-            `<h1>Gerade nicht möglich</h1><p class="muted">Stripe ist gerade nicht erreichbar. Bitte versuche es gleich noch einmal.</p><p><a class="btn" href="/upsell/${escapeHtml(u.id)}">Noch einmal</a> <a class="btn secondary" href="${escapeHtml(u.continue_url)}">Ohne weiter</a></p>`,
+            `<h1>Gerade nicht möglich</h1><p class="muted">Stripe ist gerade nicht erreichbar. Bitte versuche es gleich noch einmal.</p><p><a class="btn" href="/upsell/${escapeHtml(u.id)}">Try again</a> <a class="btn secondary" href="${escapeHtml(u.continue_url)}">Ohne weiter</a></p>`,
             502,
           );
         }
@@ -452,13 +452,13 @@ if(code)code.addEventListener('keydown',(e)=>{if(e.key==='Enter'){e.preventDefau
           },
           { idempotencyKey: `upsell-fallback-${u.id}` },
         );
-        if (!session?.url) throw new Error('Stripe hat keine Bezahlseite geliefert');
+        if (!session?.url) throw new Error("Stripe did not return a payment page");
         stripe.recordCheckout({ id: session.id, location_id: u.location_id, product_id: up.id, url: session.url, amount_cents: gross, currency: up.currency, email: u.email, meta });
         db.update('buy_upsells', u.id, { status: 'fallback', fallback_session: session.id, error: String(reason).slice(0, 300) });
         return redirect(session.url, 303);
       } catch (e) {
         db.update('buy_upsells', u.id, { status: 'failed', error: String((e as Error).message).slice(0, 300), done_at: now() });
-        return page('Nicht möglich', `<h1>Hat leider nicht geklappt</h1><p class="muted">${escapeHtml((e as Error).message)}</p><p><a class="btn" href="${escapeHtml(u.continue_url)}">Weiter</a></p>`, 400);
+        return page('Nicht möglich', `<h1>Hat leider nicht geklappt</h1><p class="muted">${escapeHtml((e as Error).message)}</p><p><a class="btn" href="${escapeHtml(u.continue_url)}">Next</a></p>`, 400);
       }
     }
 
@@ -487,7 +487,7 @@ if(code)code.addEventListener('keydown',(e)=>{if(e.key==='Enter'){e.preventDefau
     // --- settings (Kauf-Link dialog) ----------------------------------------------------------
     const productOr404 = (ctx: Ctx) => {
       const p = db.get('SELECT * FROM products WHERE id = ? AND location_id = ?', ctx.params.id, ctx.locationId);
-      if (!p) throw notFound('Produkt nicht gefunden');
+      if (!p) throw notFound("Product not found");
       return p;
     };
     const offerOut = (p: any) => {
@@ -515,24 +515,24 @@ if(code)code.addEventListener('keydown',(e)=>{if(e.key==='Enter'){e.preventDefau
         const pid = str(b[field], label, { max: 40 });
         if (!pid) return null;
         const x = db.get('SELECT * FROM products WHERE id = ? AND location_id = ?', pid, ctx.locationId);
-        if (!x) throw bad(`${label}: Produkt nicht gefunden`);
-        if (x.id === p.id) throw bad(`${label}: bitte ein anderes Produkt wählen`);
-        if (x.recurring) throw bad(`${label}: nur Einmal-Produkte (kein Abo)`);
-        if (x.currency !== p.currency) throw bad(`${label}: gleiche Währung wie das Produkt nötig`);
+        if (!x) throw bad(`${label}: product not found`);
+        if (x.id === p.id) throw bad(`${label}: please choose another product`);
+        if (x.recurring) throw bad(`${label}: one-off products only (no subscription)`);
+        if (x.currency !== p.currency) throw bad(`${label}: must be in the same currency as the product`);
         return x.id;
       };
       const bump = pick('bump_product_id', 'Order-Bump');
       const upsell = pick('upsell_product_id', 'Upsell');
-      if (upsell && p.recurring) throw bad('Upsell: geht nur nach Einmalkäufen (nicht nach Abos)');
+      if (upsell && p.recurring) throw bad("Upsell: only works after one-off purchases (not after subscriptions)");
       const row = {
         product_id: p.id,
         location_id: ctx.locationId,
         bump_product_id: bump,
-        bump_title: str(b.bump_title, 'Bump-Überschrift', { max: 200 }),
-        bump_text: str(b.bump_text, 'Bump-Text', { max: 600 }),
+        bump_title: str(b.bump_title, "Bump heading", { max: 200 }),
+        bump_text: str(b.bump_text, "Bump text", { max: 600 }),
         upsell_product_id: upsell,
-        upsell_title: str(b.upsell_title, 'Upsell-Überschrift', { max: 200 }),
-        upsell_text: str(b.upsell_text, 'Upsell-Text', { max: 2000 }),
+        upsell_title: str(b.upsell_title, "Upsell heading", { max: 200 }),
+        upsell_text: str(b.upsell_text, "Upsell text", { max: 2000 }),
         stripe_promo: b.stripe_promo ? 1 : 0,
         updated_at: now(),
       };
@@ -542,31 +542,31 @@ if(code)code.addEventListener('keydown',(e)=>{if(e.key==='Enter'){e.preventDefau
     });
     router.post('/api/buy-offers/:id/coupons', 'location', (ctx) => {
       const p = productOr404(ctx);
-      if (p.recurring) throw bad('Rabattcodes gehen nur für Einmal-Produkte – für Abos die Stripe-Gutscheine nutzen');
+      if (p.recurring) throw bad("Discount codes only work for one-off products; for subscriptions use Stripe coupons");
       const b = ctx.body ?? {};
       const code = normCode(b.code);
-      if (!CODE.test(code)) throw bad('Code: 2–40 Zeichen, nur Buchstaben, Ziffern, - und _');
+      if (!CODE.test(code)) throw bad("Code: 2–40 characters, only letters, digits, - and _");
       const kind = b.kind === 'amount' ? 'amount' : 'percent';
       const value = Math.round(num(b.value, 0));
-      if (kind === 'percent' && (value < 1 || value > 100)) throw bad('Rabatt: 1 bis 100 %');
-      if (kind === 'amount' && value < 1) throw bad('Rabatt: Betrag fehlt');
+      if (kind === 'percent' && (value < 1 || value > 100)) throw bad("Discount: 1 to 100 %");
+      if (kind === 'amount' && value < 1) throw bad("Discount: amount is missing");
       const maxUses = b.max_uses ? Math.round(num(b.max_uses, 0)) : null;
-      if (maxUses !== null && maxUses < 1) throw bad('Höchstens: mindestens 1');
+      if (maxUses !== null && maxUses < 1) throw bad("Maximum: at least 1");
       const exp = b.expires_at ? new Date(b.expires_at) : null;
-      if (exp && Number.isNaN(exp.getTime())) throw bad('Ablaufdatum ungültig');
-      if (db.get('SELECT id FROM buy_coupons WHERE product_id = ? AND code = ?', p.id, code)) throw bad('Diesen Code gibt es schon');
+      if (exp && Number.isNaN(exp.getTime())) throw bad("Invalid expiry date");
+      if (db.get('SELECT id FROM buy_coupons WHERE product_id = ? AND code = ?', p.id, code)) throw bad("This code already exists");
       db.insert('buy_coupons', { id: id(), location_id: ctx.locationId, product_id: p.id, code, kind, value, max_uses: maxUses, expires_at: exp ? exp.toISOString() : null, active: 1, created_at: now() });
       return offerOut(p);
     });
     router.patch('/api/buy-coupons/:id', 'location', (ctx) => {
       const c = db.get('SELECT * FROM buy_coupons WHERE id = ? AND location_id = ?', ctx.params.id, ctx.locationId);
-      if (!c) throw notFound('Code nicht gefunden');
+      if (!c) throw notFound("Code not found");
       if (ctx.body.active !== undefined) db.run('UPDATE buy_coupons SET active = ? WHERE id = ?', ctx.body.active ? 1 : 0, c.id);
       return offerOut(db.get('SELECT * FROM products WHERE id = ?', c.product_id));
     });
     router.delete('/api/buy-coupons/:id', 'location', (ctx) => {
       const c = db.get('SELECT * FROM buy_coupons WHERE id = ? AND location_id = ?', ctx.params.id, ctx.locationId);
-      if (!c) throw notFound('Code nicht gefunden');
+      if (!c) throw notFound("Code not found");
       db.run('DELETE FROM buy_coupons WHERE id = ?', c.id);
       return offerOut(db.get('SELECT * FROM products WHERE id = ?', c.product_id));
     });

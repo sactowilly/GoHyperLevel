@@ -65,7 +65,7 @@ describe('articles and places', () => {
     const l = await art({ sku: 'SHIRT-L', name: 'T-Shirt', variant: 'Größe L', parent_id: shirt.id, ean: '4006381333931', min_stock: 3, initial_qty: 12, initial_cost_cents: 800 });
     expect(l).toMatchObject({ qty: 12, avg_cost_cents: 800, value_cents: 9600, variant: 'Größe L', parent_id: shirt.id, ean: '4006381333931' });
     expect((await stockOf(shirt.id)).variants.map((v: any) => v.sku)).toEqual(['SHIRT-L']);
-    expect((await t.api.post('/api/inventory/articles', { sku: 'shirt-l', name: 'Doppelt' })).data.error).toMatch(/gibt es schon/);
+    expect((await t.api.post('/api/inventory/articles', { sku: 'shirt-l', name: 'Doppelt' })).data.error).toMatch(/already exists/i);
     expect((await t.api.post('/api/inventory/articles', { sku: 'X1', name: 'Falsche EAN', ean: '4006381333932' })).data.error).toMatch(/EAN/);
     expect((await t.api.post('/api/inventory/articles', { sku: 'X2', name: '' })).status).toBe(400);
     expect((await t.api.post('/api/inventory/articles', { sku: 'X3', name: 'Minus', min_stock: -1 })).status).toBe(400);
@@ -87,7 +87,7 @@ describe('articles and places', () => {
     expect((await t.api.post('/api/inventory/articles/from-product', { product_id: 'gibtsnicht' })).status).toBe(404);
     expect((await t.api.post('/api/inventory/articles', { sku: 'P2', name: 'x', product_id: 'gibtsnicht' })).status).toBe(400);
     const regal = (await t.api.post('/api/inventory/places', { name: 'Regal B', code: 'RB' })).data;
-    expect((await t.api.post('/api/inventory/places', { name: 'Regal B' })).data.error).toMatch(/gibt es schon/);
+    expect((await t.api.post('/api/inventory/places', { name: 'Regal B' })).data.error).toMatch(/already exists/i);
     expect((await t.api.patch(`/api/inventory/places/${regal.id}`, { name: 'Regal B2' })).data.name).toBe('Regal B2');
     await move({ article_id: a.id, type: 'receipt', qty: 4, place_id: regal.id });
     expect((await t.api.patch(`/api/inventory/places/${regal.id}`, { active: false })).data.error).toMatch(/noch Ware/);
@@ -128,7 +128,7 @@ describe('stock movements, moving-average cost and valuation', () => {
     expect(pair.map((m: any) => m.type).sort()).toEqual(['transfer_in', 'transfer_out']);
     expect(moves.every((m: any) => typeof m.type_label === 'string')).toBe(true);
     expect((await t.api.post('/api/inventory/transfers', { article_id: a.id, from_place_id: main.id, to_place_id: main.id, qty: 1 })).status).toBe(400);
-    expect((await t.api.post('/api/inventory/transfers', { article_id: a.id, from_place_id: lager2.id, to_place_id: main.id, qty: 7 })).data.error).toMatch(/nicht ausreichend/);
+    expect((await t.api.post('/api/inventory/transfers', { article_id: a.id, from_place_id: lager2.id, to_place_id: main.id, qty: 7 })).data.error).toMatch(/Not enough stock/i);
     // Corrections may be negative.
     expect((await move({ article_id: a.id, type: 'correction', qty: -2, note: 'Bruch' })).data.balance).toBe(13);
     expect((await move({ article_id: a.id, type: 'correction', qty: 0 })).status).toBe(400);
@@ -236,7 +236,7 @@ describe('inventory count', () => {
     const start = await t.api.post('/api/inventory/counts', { name: 'Jahresinventur', place_id: main.id });
     expect(start.status, JSON.stringify(start.data)).toBe(200);
     const id = start.data.id;
-    expect((await t.api.post('/api/inventory/counts', { name: 'Noch eine' })).data.error).toMatch(/läuft schon/);
+    expect((await t.api.post('/api/inventory/counts', { name: 'Noch eine' })).data.error).toMatch(/already running/i);
     const line = (sku: string) => start.data.lines.find((l: any) => l.sku === sku);
     expect(line('CNT-1')).toMatchObject({ expected: 10, counted: null });
     // Something moves while counting: the difference is taken against the stock at closing time.
@@ -271,7 +271,7 @@ describe('purchase orders', () => {
     const sid = supplier.id ?? supplier.contact?.id;
     const a = await art({ sku: 'PO-1', name: 'Bestellartikel', initial_qty: 10, initial_cost_cents: 1000 });
     const b = await art({ sku: 'PO-2', name: 'Bestellartikel 2' });
-    expect((await t.api.post('/api/inventory/orders', { lines: [{ article_id: a.id, qty: 5 }] })).data.error).toMatch(/Lieferanten/);
+    expect((await t.api.post('/api/inventory/orders', { lines: [{ article_id: a.id, qty: 5 }] })).data.error).toMatch(/supplier/i);
     expect((await t.api.post('/api/inventory/orders', { supplier_name: 'X', lines: [] })).status).toBe(400);
     expect((await t.api.post('/api/inventory/orders', { supplier_name: 'X', lines: [{ article_id: a.id, qty: 0 }] })).status).toBe(400);
     expect((await t.api.post('/api/inventory/orders', { contact_id: 'nope', lines: [{ article_id: a.id, qty: 1 }] })).status).toBe(400);
@@ -330,7 +330,7 @@ describe('purchase orders', () => {
     expect(msg.body).toContain('PO-MAIL – Mailartikel: 3 Stk');
     expect(msg.body).toContain('12,50');
     const noContact = (await t.api.post('/api/inventory/orders', { supplier_name: 'Ohne Kontakt', lines: [{ article_id: a.id, qty: 1 }] })).data;
-    expect((await t.api.post(`/api/inventory/orders/${noContact.id}/send`, {})).data.error).toMatch(/Kontakten/);
+    expect((await t.api.post(`/api/inventory/orders/${noContact.id}/send`, {})).data.error).toMatch(/contacts/i);
     const noMail = (await t.api.post('/api/contacts', { first_name: 'Ohne', last_name: 'Mail' })).data;
     const nm = (await t.api.post('/api/inventory/orders', { contact_id: noMail.id ?? noMail.contact?.id, lines: [{ article_id: a.id, qty: 1 }] })).data;
     expect((await t.api.post(`/api/inventory/orders/${nm.id}/send`, {})).data.error).toMatch(/E-Mail-Adresse/);

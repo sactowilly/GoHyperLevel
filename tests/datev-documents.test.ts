@@ -195,6 +195,6 @@ describe('EXTF ↔ document.xml', () => {
     expect((await t.api.raw('/api/accounting/setup', { method: 'POST', headers: hdr, body: JSON.stringify({ standard: 'skr03' }) })).status).toBe(200);
     const res = await t.api.raw(`/api/accounting/datev/documents?${RANGE}`, { headers: hdr });
     expect(res.status).toBe(400);
-    expect(((await res.json()) as any).error).toMatch(/keine Belege/);
+    expect(((await res.json()) as any).error).toMatch(/no documents/i);
   });
 });

@@ -55,7 +55,7 @@ const hostGet = (host: string, path: string) =>
 
 describe('B2B-only signup', () => {
   it('checks VAT ID or the business confirmation (pure)', () => {
-    expect(checkBusiness({}, true).error).toMatch(/nur an Unternehmen/);
+    expect(checkBusiness({}, true).error).toMatch(/businesses only/i);
     expect(checkBusiness({ vat_id: 'DE 123.456.789' }, true).data).toEqual({ vat_id: 'DE123456789', confirmed: false });
     expect(checkBusiness({ vat_id: '12345' }, true).error).toMatch(/USt-IdNr/);
     expect(checkBusiness({ business: '1' }, true).data).toEqual({ vat_id: '', confirmed: true });

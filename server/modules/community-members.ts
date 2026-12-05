@@ -59,12 +59,12 @@ export const communityMembersModule: Module = {
       const pp = pushPrefs(app, p.locationId, m.contact.id);
       const links = [...e.links, ...Array.from({ length: 5 }, () => ({ label: '', url: '' }))].slice(0, 5);
       const box = (name: string, on: boolean, label: string) => `<label class="cm-check"><input type="hidden" name="${name}" value="0"><input type="checkbox" name="${name}" value="1"${on ? ' checked' : ''}> ${label}</label>`;
-      return `<label for="hl">Kurzbeschreibung</label><input id="hl" type="text" name="headline" maxlength="80" placeholder="z. B. Coach für Selbstständige" value="${escapeHtml(e.headline)}">
-<div class="cm-row"><div class="grow"><label for="ci">Stadt</label><input id="ci" type="text" name="city" maxlength="80" value="${escapeHtml(e.city)}" autocomplete="address-level2"></div><div class="grow"><label for="co">Land</label><input id="co" type="text" name="country" maxlength="60" value="${escapeHtml(e.country)}" autocomplete="country-name"></div></div>
-${anyMap(m, p.locationId) ? box('show_on_map', e.show_on_map, 'Mich auf der Mitglieder-Karte zeigen (nur die Stadt, nie die genaue Adresse)') : ''}
-<fieldset class="cm-fieldset"><legend>Links auf deinem Profil</legend>${links.map((l, i) => `<div class="cm-row" style="margin-bottom:6px"><input type="text" name="link_label" maxlength="40" placeholder="Name (z. B. Website)" value="${escapeHtml(l.label)}" style="max-width:200px" aria-label="Link ${i + 1}: Name"><input type="text" name="link_url" maxlength="300" placeholder="https://…" value="${escapeHtml(l.url)}" class="grow" aria-label="Link ${i + 1}: Adresse"></div>`).join('')}</fieldset>
-<fieldset class="cm-fieldset"><legend>Was andere sehen</legend>${box('show_online', e.show_online, 'Zeigen, wenn ich gerade online bin')}${box('show_activity', e.show_activity, 'Meine Aktivität (Kalender) auf dem Profil zeigen')}</fieldset>
-<fieldset class="cm-fieldset"><legend>Benachrichtigungen aufs Gerät</legend><p class="cm-hint" style="margin:0 0 6px">Pushmitteilungen kommen nur auf Geräten an, auf denen du sie erlaubt hast.</p><div data-push-box></div>${box('push_dms', pp.dms, 'Neue Nachrichten')}${box('push_mentions', pp.mentions, 'Wenn mich jemand erwähnt')}${box('push_replies', pp.replies, 'Antworten auf meine Kommentare')}${box('push_announcements', pp.announcements, 'Ankündigungen des Teams')}${box('push_posts', pp.posts, 'Alle neuen Beiträge')}</fieldset>`;
+      return `<label for="hl">Summary</label><input id="hl" type="text" name="headline" maxlength="80" placeholder="e.g. Coach for entrepreneurs" value="${escapeHtml(e.headline)}">
+<div class="cm-row"><div class="grow"><label for="ci">City</label><input id="ci" type="text" name="city" maxlength="80" value="${escapeHtml(e.city)}" autocomplete="address-level2"></div><div class="grow"><label for="co">Country</label><input id="co" type="text" name="country" maxlength="60" value="${escapeHtml(e.country)}" autocomplete="country-name"></div></div>
+${anyMap(m, p.locationId) ? box('show_on_map', e.show_on_map, 'Show me on the member map (city only, never my exact address)') : ''}
+<fieldset class="cm-fieldset"><legend>Profile links</legend>${links.map((l, i) => `<div class="cm-row" style="margin-bottom:6px"><input type="text" name="link_label" maxlength="40" placeholder="Name (e.g. website)" value="${escapeHtml(l.label)}" style="max-width:200px" aria-label="Link ${i + 1}: name"><input type="text" name="link_url" maxlength="300" placeholder="https://…" value="${escapeHtml(l.url)}" class="grow" aria-label="Link ${i + 1}: URL"></div>`).join('')}</fieldset>
+<fieldset class="cm-fieldset"><legend>What others can see</legend>${box('show_online', e.show_online, 'Show when I am online')}${box('show_activity', e.show_activity, 'Show my activity calendar on my profile')}</fieldset>
+<fieldset class="cm-fieldset"><legend>Push notifications</legend><p class="cm-hint" style="margin:0 0 6px">Push notifications are sent only to devices where you have allowed them.</p><div data-push-box></div>${box('push_dms', pp.dms, "New messages")}${box('push_mentions', pp.mentions, 'When someone mentions me')}${box('push_replies', pp.replies, 'Replies to my comments')}${box('push_announcements', pp.announcements, 'Team announcements')}${box('push_posts', pp.posts, 'All new posts')}</fieldset>`;
     });
     ui.profileSave.push((p, m, b, forms) => {
       const flag = (name: string) => forms(name).includes('1');
@@ -93,7 +93,7 @@ ${anyMap(m, p.locationId) ? box('show_on_map', e.show_on_map, 'Mich auf der Mitg
       const total = [...map.values()].reduce((a, b) => a + b, 0);
       const today = ymdInTz(new Date(), tz);
       const streak = currentStreak(map, today);
-      return `<div class="cm-box" style="margin:0 0 18px"><div class="cm-row" style="margin-bottom:6px"><strong class="grow">Aktivität</strong><span class="muted small">${total} ${total === 1 ? 'Beitrag' : 'Beiträge'} in den letzten 12 Monaten${streak > 1 ? ` · ${streak} Tage am Stück` : ''}</span></div>${heatmapSvg(map, today)}${self && !e.show_activity ? '<p class="cm-hint" style="margin:6px 0 0">Nur du siehst das, du hast es im Profil ausgeblendet.</p>' : ''}</div>`;
+      return `<div class="cm-box" style="margin:0 0 18px"><div class="cm-row" style="margin-bottom:6px"><strong class="grow">Activity</strong><span class="muted small">${total} ${total === 1 ? "post" : 'posts'} in the last 12 months${streak > 1 ? ` · ${streak} days in a row` : ''}</span></div>${heatmapSvg(map, today)}${self && !e.show_activity ? '<p class="cm-hint" style="margin:6px 0 0">Only you can see this because you hid it on your profile.</p>' : ''}</div>`;
     });
 
     // --- "online now" in the side column ----------------------------------------------------------------------------------------------------
@@ -105,7 +105,7 @@ ${anyMap(m, p.locationId) ? box('show_on_map', e.show_on_map, 'Mich auf der Mitg
       const on = [...onlineIds(app, p.locationId, ids)];
       const shown = on.filter((c) => c !== m.contact.id).slice(0, 8);
       const others = on.length - (on.includes(m.contact.id) ? 1 : 0);
-      return `<div class="cm-box"><h3><span class="dot on"></span> Online jetzt (${on.length})</h3>${shown.length ? `<div class="cm-online">${shown.map((cid) => { const pr = kit.profile(p, cid); return pr ? `<a href="${kit.cbase(p)}/u/${encodeURIComponent(pr.handle)}" title="${escapeHtml(pr.display_name)}">${kit.avatar(p, pr.display_name, pr, 's')}</a>` : ''; }).join('')}</div>${others > shown.length ? `<p class="muted small" style="margin:8px 0 0">und ${others - shown.length} weitere</p>` : ''}` : '<p class="muted small" style="margin:0">Gerade bist nur du hier.</p>'}</div>`;
+      return `<div class="cm-box"><h3><span class="dot on"></span> Online now (${on.length})</h3>${shown.length ? `<div class="cm-online">${shown.map((cid) => { const pr = kit.profile(p, cid); return pr ? `<a href="${kit.cbase(p)}/u/${encodeURIComponent(pr.handle)}" title="${escapeHtml(pr.display_name)}">${kit.avatar(p, pr.display_name, pr, 's')}</a>` : ''; }).join('')}</div>${others > shown.length ? `<p class="muted small" style="margin:8px 0 0">and ${others - shown.length} more</p>` : ''}` : '<p class="muted small" style="margin:0">You are the only one here right now.</p>'}</div>`;
     });
 
     // --- moderation by members with a role -----------------------------------------------------------------------------------------------------
@@ -127,20 +127,20 @@ ${anyMap(m, p.locationId) ? box('show_on_map', e.show_on_map, 'Mich auf der Mitg
       if (!CAN.moderate(role)) return '';
       const href = `${kitOf(app).postHref(p, g, post.id)}/mod`;
       const own = post.contact_id === m.contact.id;
-      return `<span class="cm-modbar" aria-label="Moderation">${modBtn(href, csrf, post.pinned ? 'unpin' : 'pin', post.pinned ? 'Lösen' : 'Anheften')}${own ? '' : `${modBtn(href, csrf, 'hide', 'Ausblenden', 'Beitrag für alle ausblenden?')}${modBtn(href, csrf, 'delete', 'Löschen', 'Beitrag mit allen Kommentaren endgültig löschen?')}`}</span>`;
+      return `<span class="cm-modbar" aria-label="Moderation">${modBtn(href, csrf, post.pinned ? 'unpin' : 'pin', post.pinned ? 'Unpin' : "Pin")}${own ? '' : `${modBtn(href, csrf, 'hide', "Hide", 'Hide this post from everyone?')}${modBtn(href, csrf, 'delete', "Delete", 'Permanently delete this post and all comments?')}`}</span>`;
     });
     ui.commentActions.push((p, m, g, post, c, csrf) => {
       const role = roleOfM(g, m);
       if (!CAN.moderate(role) || c.contact_id === m.contact.id || !c.contact_id) return '';
       const href = `${kitOf(app).gHref(p, g)}/c/${encodeURIComponent(c.id)}/mod`;
       void post;
-      return `<span class="cm-modbar">${modBtn(href, csrf, 'hide', 'Ausblenden')}${modBtn(href, csrf, 'delete', 'Löschen', 'Kommentar löschen?')}</span>`;
+      return `<span class="cm-modbar">${modBtn(href, csrf, 'hide', "Hide")}${modBtn(href, csrf, 'delete', "Delete", 'Delete this comment?')}</span>`;
     });
 
     router.post('/portal/:p/community/g/:group/p/:post/mod', 'public', (ctx) =>
       kitOf(app).withPost(ctx, (p, m, g, post) => {
         const kit = kitOf(app);
-        if (!CAN.moderate(roleOfM(g, m))) return kit.errorPage(p, m, 'Das dürfen nur Moderatorinnen, Moderatoren und Admins.', 403);
+        if (!CAN.moderate(roleOfM(g, m))) return kit.errorPage(p, m, 'Only moderators and admins can do that.', 403);
         const action = String(ctx.body?.action ?? '');
         const href = kit.gHref(p, g);
         if (action === 'pin' || action === 'unpin') {
@@ -155,17 +155,17 @@ ${anyMap(m, p.locationId) ? box('show_on_map', e.show_on_map, 'Mich auf der Mitg
           deletePost(app, post);
           return redirect(href, 303);
         }
-        return kit.errorPage(p, m, 'Unbekannte Aktion.', 400);
+        return kit.errorPage(p, m, "Unknown action.", 400);
       }),
     );
     router.post('/portal/:p/community/g/:group/c/:comment/mod', 'public', (ctx) =>
       kitOf(app).withComment(ctx, (p, m, g, c, post) => {
         const kit = kitOf(app);
-        if (!CAN.moderate(roleOfM(g, m))) return kit.errorPage(p, m, 'Das dürfen nur Moderatorinnen, Moderatoren und Admins.', 403);
+        if (!CAN.moderate(roleOfM(g, m))) return kit.errorPage(p, m, 'Only moderators and admins can do that.', 403);
         const action = String(ctx.body?.action ?? '');
         if (action === 'hide') setHidden(app, 'comment', c, true);
         else if (action === 'delete') deleteComment(app, c);
-        else return kit.errorPage(p, m, 'Unbekannte Aktion.', 400);
+        else return kit.errorPage(p, m, "Unknown action.", 400);
         return redirect(`${kit.postHref(p, g, post.id)}#kommentare`, 303);
       }),
     );
@@ -174,7 +174,7 @@ ${anyMap(m, p.locationId) ? box('show_on_map', e.show_on_map, 'Mich auf der Mitg
       kitOf(app).withGroup(ctx, (p, m, g) => {
         const kit = kitOf(app);
         const role = roleOfM(g, m);
-        if (!CAN.moderate(role)) return kit.errorPage(p, m, 'Dieser Bereich ist für Moderatorinnen, Moderatoren und Admins.', 403);
+        if (!CAN.moderate(role)) return kit.errorPage(p, m, 'This area is for moderators and admins.', 403);
         const csrf = kit.csrf(m);
         const reports = db.all<any>(`SELECT * FROM community_reports WHERE group_id = ? AND status = 'open' ORDER BY created_at DESC LIMIT 50`, g.id);
         const repHtml = reports
@@ -182,7 +182,7 @@ ${anyMap(m, p.locationId) ? box('show_on_map', e.show_on_map, 'Mich auf der Mitg
             const t = r.kind === 'post' ? db.get<any>('SELECT id, title, body, author_name FROM community_posts WHERE id = ?', r.target_id) : db.get<any>('SELECT id, body, author_name, post_id FROM community_comments WHERE id = ?', r.target_id);
             if (!t) return '';
             const link = r.kind === 'post' ? kit.postHref(p, g, t.id) : `${kit.postHref(p, g, t.post_id)}#c-${t.id}`;
-            return `<div class="cm-box" style="margin-bottom:10px"><div class="muted small">${r.kind === 'post' ? 'Beitrag' : 'Kommentar'} von ${escapeHtml(t.author_name)} · gemeldet ${relTime(r.created_at)}${r.reason ? ` · „${escapeHtml(r.reason)}“` : ''}</div><p style="margin:6px 0"><a href="${link}"><strong>${escapeHtml(t.title ?? excerptOf(stripMarkdown(t.body), 60))}</strong></a></p><p class="cm-excerpt">${escapeHtml(excerptOf(stripMarkdown(t.body), 220))}</p><div class="cm-modbar" style="gap:12px">${modBtn(`${kit.gHref(p, g)}/mod/report/${encodeURIComponent(r.id)}`, csrf, 'dismiss', 'In Ordnung')}${modBtn(`${kit.gHref(p, g)}/mod/report/${encodeURIComponent(r.id)}`, csrf, 'hide', 'Ausblenden')}${modBtn(`${kit.gHref(p, g)}/mod/report/${encodeURIComponent(r.id)}`, csrf, 'delete', 'Löschen', 'Endgültig löschen?')}</div></div>`;
+            return `<div class="cm-box" style="margin-bottom:10px"><div class="muted small">${r.kind === 'post' ? "Post" : "Comment"} by ${escapeHtml(t.author_name)} · reported ${relTime(r.created_at)}${r.reason ? ` · “${escapeHtml(r.reason)}”` : ''}</div><p style="margin:6px 0"><a href="${link}"><strong>${escapeHtml(t.title ?? excerptOf(stripMarkdown(t.body), 60))}</strong></a></p><p class="cm-excerpt">${escapeHtml(excerptOf(stripMarkdown(t.body), 220))}</p><div class="cm-modbar" style="gap:12px">${modBtn(`${kit.gHref(p, g)}/mod/report/${encodeURIComponent(r.id)}`, csrf, 'dismiss', "OK")}${modBtn(`${kit.gHref(p, g)}/mod/report/${encodeURIComponent(r.id)}`, csrf, 'hide', "Hide")}${modBtn(`${kit.gHref(p, g)}/mod/report/${encodeURIComponent(r.id)}`, csrf, 'delete', "Delete", 'Permanently delete?')}</div></div>`;
           })
           .join('');
         const joins = CAN.admin(role) ? db.all<any>(`SELECT m.*, k.first_name, k.last_name, k.email FROM community_memberships m JOIN contacts k ON k.id = m.contact_id WHERE m.group_id = ? AND m.status = 'pending' ORDER BY m.requested_at LIMIT 50`, g.id) : [];
@@ -192,16 +192,16 @@ ${anyMap(m, p.locationId) ? box('show_on_map', e.show_on_map, 'Mich auf der Mitg
           .map((j) => {
             const answers = parseJson(j, ['answers']).answers as Record<string, string>;
             const qa = (page?.questions ?? []).filter((q) => answers[q.id]).map((q) => `<div class="small"><span class="muted">${escapeHtml(q.label)}</span><br>${escapeHtml(answers[q.id])}</div>`).join('');
-            return `<div class="cm-box" style="margin-bottom:10px"><strong>${escapeHtml([j.first_name, j.last_name].filter(Boolean).join(' ') || j.email)}</strong> <span class="muted small">· ${escapeHtml(tiers.get(j.tier_id) ?? '')} · ${relTime(j.requested_at)}</span>${qa}<div class="cm-modbar" style="gap:12px;margin-top:8px">${modBtn(`${kit.gHref(p, g)}/mod/join/${encodeURIComponent(j.id)}`, csrf, 'approve', 'Aufnehmen')}${modBtn(`${kit.gHref(p, g)}/mod/join/${encodeURIComponent(j.id)}`, csrf, 'reject', 'Ablehnen', 'Anfrage ablehnen?')}</div></div>`;
+            return `<div class="cm-box" style="margin-bottom:10px"><strong>${escapeHtml([j.first_name, j.last_name].filter(Boolean).join(' ') || j.email)}</strong> <span class="muted small">· ${escapeHtml(tiers.get(j.tier_id) ?? '')} · ${relTime(j.requested_at)}</span>${qa}<div class="cm-modbar" style="gap:12px;margin-top:8px">${modBtn(`${kit.gHref(p, g)}/mod/join/${encodeURIComponent(j.id)}`, csrf, 'approve', 'Approve')}${modBtn(`${kit.gHref(p, g)}/mod/join/${encodeURIComponent(j.id)}`, csrf, 'reject', 'Reject', 'Reject this request?')}</div></div>`;
           })
           .join('');
         return kit.frame(
           p,
           m,
           `Moderation · ${g.name}`,
-          `<div class="crumb"><a href="${kit.gHref(p, g)}">${escapeHtml(g.name)}</a></div><h1>Moderation</h1><p class="muted">Du bist ${role === 'admin' ? 'Admin' : 'Moderator'} in dieser Gruppe.</p>
-<h2>Meldungen (${reports.length})</h2>${repHtml || '<div class="cm-box cm-empty">Keine offenen Meldungen. 🎉</div>'}
-${CAN.admin(role) ? `<h2>Beitrittsanfragen (${joins.length})</h2>${joinHtml || '<div class="cm-box cm-empty">Keine offenen Anfragen.</div>'}` : ''}`,
+          `<div class="crumb"><a href="${kit.gHref(p, g)}">${escapeHtml(g.name)}</a></div><h1>Moderation</h1><p class="muted">You are a ${role === 'admin' ? 'admin' : 'moderator'} in this group.</p>
+<h2>Reports (${reports.length})</h2>${repHtml || '<div class="cm-box cm-empty">No open reports. 🎉</div>'}
+${CAN.admin(role) ? `<h2>Join requests (${joins.length})</h2>${joinHtml || '<div class="cm-box cm-empty">No open requests.</div>'}` : ''}`,
         );
       });
     router.get('/portal/:p/community/g/:group/mod', 'public', modPage);
@@ -209,11 +209,11 @@ ${CAN.admin(role) ? `<h2>Beitrittsanfragen (${joins.length})</h2>${joinHtml || '
     router.post('/portal/:p/community/g/:group/mod/report/:rid', 'public', (ctx) =>
       kitOf(app).withGroup(ctx, (p, m, g) => {
         const kit = kitOf(app);
-        if (!CAN.moderate(roleOfM(g, m))) return kit.errorPage(p, m, 'Das dürfen nur Moderatorinnen, Moderatoren und Admins.', 403);
+        if (!CAN.moderate(roleOfM(g, m))) return kit.errorPage(p, m, 'Only moderators and admins can do that.', 403);
         const r = db.get<any>('SELECT * FROM community_reports WHERE id = ? AND group_id = ?', ctx.params.rid, g.id);
-        if (!r) return kit.errorPage(p, m, 'Meldung nicht gefunden.', 404);
+        if (!r) return kit.errorPage(p, m, 'Report not found.', 404);
         const action = String(ctx.body?.action ?? '');
-        if (!['dismiss', 'hide', 'delete'].includes(action)) return kit.errorPage(p, m, 'Unbekannte Aktion.', 400);
+        if (!['dismiss', 'hide', 'delete'].includes(action)) return kit.errorPage(p, m, "Unknown action.", 400);
         const table = r.kind === 'post' ? 'community_posts' : 'community_comments';
         const target = db.get<any>(`SELECT * FROM ${table} WHERE id = ?`, r.target_id);
         const settle = (status: string) => db.run(`UPDATE community_reports SET status = ?, action = ?, resolved_at = ?, resolved_by = ? WHERE target_id = ? AND status = 'open'`, status, action, now(), m.contact.first_name || 'Moderation', r.target_id);
@@ -222,7 +222,7 @@ ${CAN.admin(role) ? `<h2>Beitrittsanfragen (${joins.length})</h2>${joinHtml || '
           if (target?.status === 'hidden') setHidden(app, r.kind, target, false);
         } else if (action === 'hide') {
           settle('resolved');
-          if (target) setHidden(app, r.kind, target, true, 'nach Meldung');
+          if (target) setHidden(app, r.kind, target, true, 'after report');
         } else {
           settle('resolved');
           if (target) r.kind === 'post' ? deletePost(app, parseJson(target, ['images'])) : deleteComment(app, target);
@@ -233,19 +233,19 @@ ${CAN.admin(role) ? `<h2>Beitrittsanfragen (${joins.length})</h2>${joinHtml || '
     router.post('/portal/:p/community/g/:group/mod/join/:mid', 'public', (ctx) =>
       kitOf(app).withGroup(ctx, async (p, m, g) => {
         const kit = kitOf(app);
-        if (!CAN.admin(roleOfM(g, m))) return kit.errorPage(p, m, 'Beitrittsanfragen beantworten nur Admins.', 403);
+        if (!CAN.admin(roleOfM(g, m))) return kit.errorPage(p, m, 'Only admins can respond to join requests.', 403);
         const row = membershipById(app, p.locationId, ctx.params.mid);
-        if (!row || row.group_id !== g.id) return kit.errorPage(p, m, 'Anfrage nicht gefunden.', 404);
+        if (!row || row.group_id !== g.id) return kit.errorPage(p, m, 'Request not found.', 404);
         try {
           const action = String(ctx.body?.action ?? '');
           const by = m.contact.first_name || 'Admin';
           if (action === 'approve') await approveMembership(app, g as any, row, by);
           else if (action === 'reject') {
-            if (row.status !== 'pending') throw bad('Diese Anfrage ist nicht mehr offen');
+            if (row.status !== 'pending') throw bad("This request is no longer open");
             rejectMembership(app, g as any, row, by);
             const c = getContact(app, p.locationId, row.contact_id);
-            if (c?.email) await communityMail(app, p.locationId, c.email, `Dein Beitritt zu „${g.name}“`, [`Leider können wir deine Anfrage für „${g.name}“ im Moment nicht annehmen.`]);
-          } else throw bad('Unbekannte Aktion');
+            if (c?.email) await communityMail(app, p.locationId, c.email, `Your request to join “${g.name}”`, [`Unfortunately, we cannot accept your request to join “${g.name}” at this time.`]);
+          } else throw bad("Unknown action");
         } catch (e) {
           if (e instanceof HttpError) return kit.errorPage(p, m, e.message, e.status);
           throw e;

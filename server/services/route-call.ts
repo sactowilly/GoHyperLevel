@@ -9,7 +9,7 @@ import { HttpError, type Ctx } from '../core/http.js';
 export async function callRoute(app: App, parent: Ctx, method: string, path: string, body: Record<string, any> = {}, opts: { locationId?: string; /** A read-only call (a report run): no audit entry. */ quiet?: boolean } = {}): Promise<any> {
   const url = new URL(path, 'http://local');
   const found = app.router.match(method, url.pathname);
-  if (!found) throw new HttpError(404, `Nicht verfügbar: ${method} ${url.pathname}`);
+  if (!found) throw new HttpError(404, `Not available: ${method} ${url.pathname}`);
   const auth = found.route.auth;
   const ctx: Ctx = {
     ...parent,
@@ -22,15 +22,15 @@ export async function callRoute(app: App, parent: Ctx, method: string, path: str
     rawBody: method === 'GET' ? '' : JSON.stringify(body),
     locationId: opts.locationId ?? parent.locationId,
   };
-  if (auth === 'admin' && ctx.user?.role !== 'admin') throw new HttpError(403, 'Nur für Admins');
+  if (auth === 'admin' && ctx.user?.role !== 'admin') throw new HttpError(403, "Admins only");
   if (auth === 'user' && !ctx.user) throw new HttpError(403, 'Nur mit Anmeldung');
-  if (auth === 'location' && !ctx.locationId) throw new HttpError(400, 'Kein Sub-Account gewählt (x-location-id)');
+  if (auth === 'location' && !ctx.locationId) throw new HttpError(400, "No sub-account selected (x-location-id)");
   // Another sub-account than the caller's: same membership check as a request with x-location-id.
   if (auth === 'location' && ctx.locationId !== parent.locationId) {
     const u = ctx.user;
-    if (!u || parent.via === 'api_key') throw new HttpError(403, 'Kein Zugriff auf diesen Sub-Account');
-    if (u.role !== 'admin' && !u.locations.includes(ctx.locationId)) throw new HttpError(403, 'Kein Zugriff auf diesen Sub-Account');
-    if (!app.db.get('SELECT id FROM locations WHERE id = ?', ctx.locationId)) throw new HttpError(404, 'Sub-Account nicht gefunden');
+    if (!u || parent.via === 'api_key') throw new HttpError(403, "No access to this sub-account");
+    if (u.role !== 'admin' && !u.locations.includes(ctx.locationId)) throw new HttpError(403, "No access to this sub-account");
+    if (!app.db.get('SELECT id FROM locations WHERE id = ?', ctx.locationId)) throw new HttpError(404, "Sub-account not found");
   }
   if (auth !== 'public') for (const g of app.guards) g(ctx, auth);
   const result = await found.route.handler(ctx);

@@ -14,7 +14,7 @@ import { BOT_TOKEN, CHANNEL_ID, SIGNING_SECRET, fromSlack, isSlackWebhook, slack
  */
 
 const CH = 'slack';
-const LABELS: Record<string, string> = { email: 'E-Mail', sms: 'SMS', chat: 'Website-Chat', whatsapp: 'WhatsApp', messenger: 'Messenger', instagram: 'Instagram', telegram: 'Telegram', discord: 'Discord' };
+const LABELS: Record<string, string> = { email: 'E-Mail', sms: 'SMS', chat: "Website chat", whatsapp: 'WhatsApp', messenger: 'Messenger', instagram: 'Instagram', telegram: 'Telegram', discord: 'Discord' };
 const label = (ch: string) => LABELS[ch] ?? ch;
 
 export const slackBridgeModule: Module = {
@@ -135,7 +135,7 @@ export const slackBridgeModule: Module = {
     router.post('/hooks/slack/:loc', 'public', async (ctx) => {
       const a = getAccount(app, ctx.params.loc, CH);
       if (!a?.secrets.signing_secret) throw notFound();
-      if (!verifySlack(ctx.rawBody, header(ctx.req.headers, 'x-slack-request-timestamp'), header(ctx.req.headers, 'x-slack-signature'), a.secrets.signing_secret)) throw new HttpError(401, 'Signatur ungültig');
+      if (!verifySlack(ctx.rawBody, header(ctx.req.headers, 'x-slack-request-timestamp'), header(ctx.req.headers, 'x-slack-signature'), a.secrets.signing_secret)) throw new HttpError(401, "Invalid signature");
       const b = ctx.body ?? {};
       // Slack checks the address once when it is entered under Event Subscriptions.
       if (b.type === 'url_verification') return { challenge: String(b.challenge ?? '').slice(0, 200) };
@@ -163,8 +163,8 @@ export const slackBridgeModule: Module = {
       const config: Record<string, any> = {};
       if (b.mode !== undefined) config.mode = b.mode === 'webhook' ? 'webhook' : 'bot';
       if (b.channel !== undefined) {
-        const c = str(b.channel, 'Kanal-ID', { max: 30 }).toUpperCase();
-        if (c && !CHANNEL_ID.test(c)) throw bad('Kanal-ID wie C0123ABCD (Kanal → Details → ganz unten)');
+        const c = str(b.channel, "Channel ID", { max: 30 }).toUpperCase();
+        if (c && !CHANNEL_ID.test(c)) throw bad("Channel ID such as C0123ABCD (channel → details → at the bottom)");
         config.channel = c;
       }
       if (b.channels !== undefined) config.channels = (Array.isArray(b.channels) ? b.channels : []).map((x: unknown) => String(x)).filter((x: string) => /^[a-z]{2,20}$/.test(x)).slice(0, 20);
@@ -186,12 +186,12 @@ export const slackBridgeModule: Module = {
         info = {};
       } else if (b.bot_token !== undefined && b.bot_token !== '' && b.bot_token !== '••••••') {
         const t = str(b.bot_token, 'Bot-Token', { max: 300 });
-        if (!BOT_TOKEN.test(t)) throw bad('Bot-Token wie xoxb-… (OAuth & Permissions → Bot User OAuth Token)');
+        if (!BOT_TOKEN.test(t)) throw bad("Bot token such as xoxb-… (OAuth & Permissions → Bot User OAuth Token)");
         try {
           const r = await slackCall(fetcher(), t, 'auth.test');
           info = { team: String(r.team ?? '').slice(0, 80), bot_user_id: String(r.user_id ?? ''), bot: String(r.user ?? '').slice(0, 80) };
         } catch (e) {
-          throw bad(`Slack lehnt den Token ab: ${(e as Error).message}`);
+          throw bad(`Slack rejects the token: ${(e as Error).message}`);
         }
         secrets.bot_token = t;
       }
@@ -205,7 +205,7 @@ export const slackBridgeModule: Module = {
 
     router.post('/api/settings/channels/slack/test', 'location', async (ctx) => {
       const a = getAccount(app, ctx.locationId, CH);
-      if (!ready(a)) throw bad('Slack ist noch nicht vollständig eingerichtet');
+      if (!ready(a)) throw bad("Slack is not fully set up yet");
       const text = `:white_check_mark: Test von ${slackEscape(app.location(ctx.locationId)?.name ?? 'HyperLevel')}: Neue Nachrichten aus dem Posteingang erscheinen hier.`;
       try {
         if (mode(a) === 'webhook') await postWebhook(a, text);

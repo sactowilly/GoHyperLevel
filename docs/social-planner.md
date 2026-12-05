@@ -1,5 +1,3 @@
-**English** · [Deutsch](social-planner.de.md)
-
 # Social Planner: client approval and evergreen categories
 
 The Social Planner schedules posts for the channels of a sub-account through a self-hosted Postiz instance (set it up under *Agency → Integrations*, see [self-hosting.md](self-hosting.md) and [api.md](api.md)). This page describes two extensions: **client approval by link** and **evergreen categories**.

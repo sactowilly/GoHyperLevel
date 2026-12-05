@@ -8,7 +8,7 @@ import { parseWav, wavFromPcm } from './voice-audio.js';
 export const MAX_AUDIO_BYTES = 5 * 1024 * 1024;
 export const AUDIO_KINDS = ['greeting', 'hold', 'drop'] as const;
 export type AudioKind = (typeof AUDIO_KINDS)[number];
-export const AUDIO_KIND_LABEL: Record<AudioKind, string> = { greeting: 'Ansage', hold: 'Wartemusik', drop: 'Voicemail-Drop' };
+export const AUDIO_KIND_LABEL: Record<AudioKind, string> = { greeting: "Announcement", hold: 'Wartemusik', drop: 'Voicemail-Drop' };
 
 /** What <Play> can play: the types we accept. */
 export const PLAYABLE: Record<string, string> = { 'audio/mpeg': '.mp3', 'audio/wav': '.wav' };

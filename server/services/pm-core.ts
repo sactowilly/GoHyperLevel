@@ -14,19 +14,19 @@ import { grants, hiddenUser } from '../core/permissions.js';
  * `tasks` table, extended by the `pm` module's migration).
  */
 
-export const PRIORITY_LABELS = ['Keine', 'Niedrig', 'Normal', 'Hoch', 'Dringend'];
+export const PRIORITY_LABELS = ["None", "Low", 'Normal', 'Hoch', "Urgent"];
 const PRIORITY_NAMES: Record<string, number> = { none: 0, keine: 0, low: 1, niedrig: 1, normal: 2, medium: 2, high: 3, hoch: 3, urgent: 4, dringend: 4 };
 export const STATUS_CATEGORIES = ['todo', 'active', 'done'] as const;
 export type StatusCategory = (typeof STATUS_CATEGORIES)[number];
-export const CATEGORY_LABELS: Record<StatusCategory, string> = { todo: 'Zu erledigen', active: 'In Arbeit', done: 'Erledigt' };
+export const CATEGORY_LABELS: Record<StatusCategory, string> = { todo: "To do", active: "In progress", done: 'Erledigt' };
 export const PROJECT_STATES = ['active', 'paused', 'done', 'archived'] as const;
 export const DEFAULT_STATUSES: { name: string; category: StatusCategory; color: string }[] = [
-  { name: 'Offen', category: 'todo', color: '#94a3b8' },
-  { name: 'In Arbeit', category: 'active', color: '#3b82f6' },
-  { name: 'In Prüfung', category: 'active', color: '#f59e0b' },
+  { name: "Open", category: 'todo', color: '#94a3b8' },
+  { name: "In progress", category: 'active', color: '#3b82f6' },
+  { name: "In review", category: 'active', color: '#f59e0b' },
   { name: 'Erledigt', category: 'done', color: '#10b981' },
 ];
-export const DEFAULT_PROJECT_NAME = 'Allgemein';
+export const DEFAULT_PROJECT_NAME = "General";
 export const FIELD_TYPES = ['text', 'number', 'date', 'select', 'checkbox', 'url'] as const;
 const COLOR = /^#[0-9a-f]{6}$/i;
 
@@ -60,11 +60,11 @@ export function normDate(v: unknown, label: string): string | null {
   if (v === null || v === undefined || v === '') return null;
   const s = String(v).trim();
   if (/^\d{4}-\d{2}-\d{2}$/.test(s)) {
-    if (!isYmd(s)) throw bad(`${label}: ungültiges Datum`);
+    if (!isYmd(s)) throw bad(`${label}: invalid date`);
     return `${s}T00:00:00.000Z`;
   }
   const t = Date.parse(s);
-  if (!Number.isFinite(t)) throw bad(`${label}: ungültiges Datum`);
+  if (!Number.isFinite(t)) throw bad(`${label}: invalid date`);
   return new Date(t).toISOString();
 }
 
@@ -90,7 +90,7 @@ export function cleanPriority(v: unknown): number {
   if (v === undefined || v === null || v === '') return 0;
   if (typeof v === 'string' && v.trim().toLowerCase() in PRIORITY_NAMES) return PRIORITY_NAMES[v.trim().toLowerCase()];
   const n = Math.round(Number(v));
-  if (!Number.isFinite(n) || n < 0 || n > 4) throw bad('Priorität: keine, niedrig, normal, hoch oder dringend');
+  if (!Number.isFinite(n) || n < 0 || n > 4) throw bad("Priority: none, low, normal, high or urgent");
   return n;
 }
 
@@ -102,7 +102,7 @@ export function cleanTags(v: unknown): string[] {
     const s = String(t ?? '').trim().replace(/\s+/g, ' ').slice(0, 40);
     if (s && !out.some((x) => x.toLowerCase() === s.toLowerCase())) out.push(s);
   }
-  if (out.length > 20) throw bad('Höchstens 20 Tags je Aufgabe');
+  if (out.length > 20) throw bad("At most 20 tags per task");
   return out;
 }
 
@@ -130,16 +130,16 @@ export const isTeamMember = (app: App, locationId: string, userId: string) => te
 /** Keeps only people who can work here; unknown ids are an error (a typo must not silently drop an assignee). */
 export function cleanPeople(app: App, locationId: string, v: unknown, label: string, max = 20): string[] {
   if (v === undefined || v === null) return [];
-  if (!Array.isArray(v)) throw bad(`${label}: Liste von Nutzer-IDs erwartet`);
+  if (!Array.isArray(v)) throw bad(`${label}: a list of user IDs expected`);
   const known = new Set(team(app, locationId).map((p) => p.id));
   const out: string[] = [];
   for (const raw of v) {
     const u = String(raw ?? '');
     if (!u || out.includes(u)) continue;
-    if (!known.has(u)) throw bad(`${label}: Nutzer nicht gefunden oder ohne Zugriff`);
+    if (!known.has(u)) throw bad(`${label}: user not found or without access`);
     out.push(u);
   }
-  if (out.length > max) throw bad(`${label}: höchstens ${max} Personen`);
+  if (out.length > max) throw bad(`${label}: at most ${max} people`);
   return out;
 }
 
@@ -173,18 +173,18 @@ export function saveSettings(app: App, locationId: string, body: any): PmSetting
   const next: PmSettings = { ...cur };
   const int = (v: unknown, label: string, min: number, max: number) => {
     const n = Math.round(Number(v));
-    if (!Number.isFinite(n) || n < min || n > max) throw bad(`${label}: Zahl zwischen ${min} und ${max}`);
+    if (!Number.isFinite(n) || n < min || n > max) throw bad(`${label}: a number between ${min} and ${max}`);
     return n;
   };
-  if (body.capacity_hours !== undefined) next.capacity_hours = int(body.capacity_hours, 'Wochenkapazität', 1, 168);
+  if (body.capacity_hours !== undefined) next.capacity_hours = int(body.capacity_hours, "Weekly capacity", 1, 168);
   if (body.approval_required !== undefined) next.approval_required = !!body.approval_required;
   if (body.allow_overlap !== undefined) next.allow_overlap = !!body.allow_overlap;
   if (body.round_up_minutes !== undefined) {
-    const n = int(body.round_up_minutes, 'Aufrunden', 0, 240);
+    const n = int(body.round_up_minutes, "Round up", 0, 240);
     next.round_up_minutes = n;
   }
-  if (body.default_rate_cents !== undefined) next.default_rate_cents = int(body.default_rate_cents, 'Standard-Stundensatz', 0, 10_000_000);
-  if (body.max_timer_hours !== undefined) next.max_timer_hours = int(body.max_timer_hours, 'Timer-Höchstdauer', 1, 72);
+  if (body.default_rate_cents !== undefined) next.default_rate_cents = int(body.default_rate_cents, "Default hourly rate", 0, 10_000_000);
+  if (body.max_timer_hours !== undefined) next.max_timer_hours = int(body.max_timer_hours, "Timer maximum", 1, 72);
   if (body.tax_rate !== undefined) next.tax_rate = body.tax_rate === null || body.tax_rate === '' ? null : Math.max(0, Math.min(100, Number(body.tax_rate) || 0));
   app.db.run('INSERT INTO pm_settings (location_id, data, updated_at) VALUES (?, ?, ?) ON CONFLICT(location_id) DO UPDATE SET data = excluded.data, updated_at = excluded.updated_at', locationId, JSON.stringify(next), now());
   return next;
@@ -264,7 +264,7 @@ export function ensureDefaultProject(app: App, locationId: string): string {
 
 export function getProject(app: App, locationId: string, projectId: string): ProjectRow {
   const p = app.db.get<ProjectRow>('SELECT * FROM pm_projects WHERE id = ? AND location_id = ?', String(projectId ?? ''), locationId);
-  if (!p) throw notFound('Projekt nicht gefunden');
+  if (!p) throw notFound("Project not found");
   return p;
 }
 
@@ -282,15 +282,15 @@ export function cleanLinks(app: App, locationId: string, b: any, cur: Partial<Pr
   const out: { contact_id: string | null; company_id: string | null; opportunity_id: string | null } = { contact_id: cur.contact_id ?? null, company_id: cur.company_id ?? null, opportunity_id: cur.opportunity_id ?? null };
   if (b.contact_id !== undefined) {
     out.contact_id = b.contact_id ? String(b.contact_id) : null;
-    if (out.contact_id && !app.db.get('SELECT 1 AS x FROM contacts WHERE id = ? AND location_id = ?', out.contact_id, locationId)) throw bad('Kontakt nicht gefunden');
+    if (out.contact_id && !app.db.get('SELECT 1 AS x FROM contacts WHERE id = ? AND location_id = ?', out.contact_id, locationId)) throw bad("Contact not found");
   }
   if (b.company_id !== undefined) {
     out.company_id = b.company_id ? String(b.company_id) : null;
-    if (out.company_id && (!tableExists(app, 'companies') || !app.db.get('SELECT 1 AS x FROM companies WHERE id = ? AND location_id = ?', out.company_id, locationId))) throw bad('Firma nicht gefunden');
+    if (out.company_id && (!tableExists(app, 'companies') || !app.db.get('SELECT 1 AS x FROM companies WHERE id = ? AND location_id = ?', out.company_id, locationId))) throw bad("Company not found");
   }
   if (b.opportunity_id !== undefined) {
     out.opportunity_id = b.opportunity_id ? String(b.opportunity_id) : null;
-    if (out.opportunity_id && !app.db.get('SELECT 1 AS x FROM opportunities WHERE id = ? AND location_id = ?', out.opportunity_id, locationId)) throw bad('Deal nicht gefunden');
+    if (out.opportunity_id && !app.db.get('SELECT 1 AS x FROM opportunities WHERE id = ? AND location_id = ?', out.opportunity_id, locationId)) throw bad("Deal not found");
   }
   return out;
 }
@@ -332,12 +332,12 @@ export function fieldsFor(app: App, locationId: string, projectId: string | null
 /** Validates custom field values against the field definitions; `null` clears a value. Unknown keys are refused. */
 export function cleanCustom(app: App, locationId: string, projectId: string | null, input: unknown, cur: Record<string, any> = {}): Record<string, any> {
   if (input === undefined) return cur;
-  if (!input || typeof input !== 'object' || Array.isArray(input)) throw bad('Eigene Felder: Objekt {schlüssel: wert} erwartet');
+  if (!input || typeof input !== 'object' || Array.isArray(input)) throw bad("Custom fields: an object {key: value} expected");
   const defs = new Map(fieldsFor(app, locationId, projectId).map((f) => [f.key, f]));
   const out = { ...cur };
   for (const [k, v] of Object.entries(input as Record<string, unknown>)) {
     const f = defs.get(k);
-    if (!f) throw bad(`Eigenes Feld „${k}“ gibt es in diesem Projekt nicht`);
+    if (!f) throw bad(`Custom field “${k}” does not exist in this project`);
     if (v === null || v === '') {
       delete out[k];
       continue;
@@ -345,23 +345,23 @@ export function cleanCustom(app: App, locationId: string, projectId: string | nu
     switch (f.type) {
       case 'number': {
         const n = Number(v);
-        if (!Number.isFinite(n)) throw bad(`${f.label}: Zahl erwartet`);
+        if (!Number.isFinite(n)) throw bad(`${f.label}: a number expected`);
         out[k] = n;
         break;
       }
       case 'date':
-        if (!isYmd(String(v))) throw bad(`${f.label}: Datum als JJJJ-MM-TT erwartet`);
+        if (!isYmd(String(v))) throw bad(`${f.label}: date as YYYY-MM-DD expected`);
         out[k] = String(v);
         break;
       case 'select':
-        if (!f.options.includes(String(v))) throw bad(`${f.label}: Wert nicht in der Auswahl`);
+        if (!f.options.includes(String(v))) throw bad(`${f.label}: value not in the selection`);
         out[k] = String(v);
         break;
       case 'checkbox':
         out[k] = v === true || v === 'true' || v === 1 || v === '1';
         break;
       case 'url':
-        if (!/^https?:\/\/[^\s]+$/i.test(String(v))) throw bad(`${f.label}: Link mit https:// erwartet`);
+        if (!/^https?:\/\/[^\s]+$/i.test(String(v))) throw bad(`${f.label}: link with https:// expected`);
         out[k] = String(v).slice(0, 1000);
         break;
       default:
@@ -449,7 +449,7 @@ export function removeFiles(app: App, files: (string | null | undefined)[]) {
 
 export function requireText(v: unknown, label: string, max: number): string {
   const s = str(v, label, { required: true, max });
-  if (!s) throw bad(`${label} fehlt`);
+  if (!s) throw bad(`${label} is missing`);
   return s;
 }
 

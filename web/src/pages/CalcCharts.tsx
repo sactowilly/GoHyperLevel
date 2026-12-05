@@ -149,7 +149,7 @@ export function TornadoChart({ t, title, caption }: { t: Tornado; title: string;
   const x0 = labelW + pad;
   const x1 = w - pad;
   const x = (v: number) => x0 + ((v - lo) / span) * (x1 - x0);
-  const alt = bars.map((b) => `${b.label}: ${eur(Math.min(b.low, b.high))} bis ${eur(Math.max(b.low, b.high))}`).join('; ');
+  const alt = bars.map((b) => `${b.label}: ${eur(Math.min(b.low, b.high))} to ${eur(Math.max(b.low, b.high))}`).join('; ');
   if (!bars.length) return <p className="muted small">Keine Hebel mit Wirkung – es gibt nichts zu vergleichen.</p>;
   return (
     <Figure title={title} caption={caption} tour="calc-tornado">
@@ -157,7 +157,7 @@ export function TornadoChart({ t, title, caption }: { t: Tornado; title: string;
         <svg width={w} height={H} role="img" aria-label={`${title}. Basis ${eur(t.base)} pro Jahr. ${alt}`}>
           <title>{title}</title>
           <text x={x(t.base)} y={11} textAnchor="middle" fontSize={11} fill="var(--viz-ink2)">
-            Basis {eur(t.base)}
+            Basic {eur(t.base)}
           </text>
           <line x1={x(t.base)} x2={x(t.base)} y1={16} y2={H - 2} stroke="var(--viz-axis)" strokeWidth={1.5} />
           {spans.map(({ b, lo: l, hi: h, lowIsMinus }, i) => {

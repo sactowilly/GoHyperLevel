@@ -143,20 +143,20 @@ export const cleanHttps = (v: unknown, what: string, opts: { allowRelative?: boo
   const s = str(v, 1000);
   if (!s) return '';
   if (opts.allowRelative && /^\/[^\s/][^\s]*$/.test(s)) return s;
-  if (!/^https:\/\/[^\s]+$/i.test(s)) throw bad(`${what}: bitte eine Adresse mit https:// angeben`);
+  if (!/^https:\/\/[^\s]+$/i.test(s)) throw bad(`${what}: please give an address with https://`);
   return s;
 };
 
 export function cleanQuestions(v: unknown, cur: Question[] = []): Question[] {
   if (v === undefined) return cur;
-  if (!Array.isArray(v)) throw bad('Fragen: Liste erwartet');
+  if (!Array.isArray(v)) throw bad("Questions: a list expected");
   const out: Question[] = [];
   for (const raw of v) {
     const label = str(raw?.label, 150);
     if (!label) continue;
-    if (out.length >= QUESTION_MAX) throw bad(`Höchstens ${QUESTION_MAX} Fragen`);
+    if (out.length >= QUESTION_MAX) throw bad(`At most ${QUESTION_MAX} questions`);
     const key = str(raw?.field_key, 60).toLowerCase().replace(/-/g, '_');
-    if (key && !/^[a-z][a-z0-9_]{1,59}$/.test(key)) throw bad('Kontaktfeld: nur a–z, 0–9 und _');
+    if (key && !/^[a-z][a-z0-9_]{1,59}$/.test(key)) throw bad("Contact field: only a–z, 0–9 and _");
     out.push({ id: str(raw?.id, 20).replace(/[^a-z0-9_-]/gi, '') || `q${out.length + 1}`, label, required: raw?.required === true || raw?.required === 1, field_key: key });
   }
   const seen = new Set<string>();
@@ -184,14 +184,14 @@ export function cleanPage(app: App, g: { id: string; location_id: string; slug: 
   let slug = cur?.slug ?? '';
   if (b.slug !== undefined || !cur) {
     slug = slugify(String(b.slug ?? g.slug ?? g.name));
-    if (!SLUG.test(slug)) throw bad('Adresse: 3–50 Zeichen, a–z, 0–9 und -');
-    if (['new', 'api', 'i', 'app'].includes(slug)) throw bad('Diese Adresse ist reserviert');
+    if (!SLUG.test(slug)) throw bad("Address: 3–50 characters, a–z, 0–9 and -");
+    if (['new', 'api', 'i', 'app'].includes(slug)) throw bad("This address is reserved");
     const taken = app.db.get('SELECT group_id FROM community_pages WHERE slug = ? AND group_id != ?', slug, g.id);
-    if (taken) throw bad('Diese Adresse ist schon vergeben – bitte eine andere wählen');
+    if (taken) throw bad("This address is already taken; please choose another");
   }
   const pick = <K extends keyof PageRow>(k: K, fn: (v: unknown) => any, fallback: PageRow[K]) => (b[k] === undefined ? (cur?.[k] ?? fallback) : fn(b[k]));
   const video = b.video_url === undefined ? (cur?.video_url ?? '') : cleanHttps(b.video_url, 'Video');
-  if (video && !videoEmbed(video)) throw bad('Video: YouTube, Vimeo, Loom oder eine direkte MP4-Datei (https://)');
+  if (video && !videoEmbed(video)) throw bad("Video: YouTube, Vimeo, Loom or a direct MP4 file (https://)");
   return {
     group_id: g.id,
     location_id: g.location_id,
@@ -207,8 +207,8 @@ export function cleanPage(app: App, g: { id: string; location_id: string; slug: 
     seo_description: pick('seo_description', (v) => str(v, 160), ''),
     questions: cleanQuestions(b.questions, cur?.questions ?? []),
     approval: pick('approval', (v) => (v ? 1 : 0), 0),
-    terms_url: b.terms_url === undefined ? (cur?.terms_url ?? '') : cleanHttps(b.terms_url, 'AGB-Link'),
-    privacy_url: b.privacy_url === undefined ? (cur?.privacy_url ?? '') : cleanHttps(b.privacy_url, 'Datenschutz-Link'),
+    terms_url: b.terms_url === undefined ? (cur?.terms_url ?? '') : cleanHttps(b.terms_url, "Terms link"),
+    privacy_url: b.privacy_url === undefined ? (cur?.privacy_url ?? '') : cleanHttps(b.privacy_url, "Privacy link"),
     consent_text: pick('consent_text', (v) => str(v, 300), ''),
     success_text: pick('success_text', (v) => str(v, 500), ''),
     show_admins: pick('show_admins', (v) => (v ? 1 : 0), 1),
@@ -287,9 +287,9 @@ export function monthlyValue(app: App, t: Pick<Tier, 'location_id' | 'product_id
   return 0;
 }
 
-/** "19,00 € / Monat" style text. */
+/** English price text for public membership pages. */
 export function priceText(p: ProductInfo): string {
-  return `${centsToMoney(p.gross_cents, p.currency)}${p.recurring === 'month' ? ' / Monat' : p.recurring === 'year' ? ' / Jahr' : ' einmalig'}`;
+  return `${centsToMoney(p.gross_cents, p.currency)}${p.recurring === 'month' ? ' / month' : p.recurring === 'year' ? ' / year' : ' one-time'}`;
 }
 
 export function tiersOf(app: App, groupId: string, activeOnly = false): Tier[] {
@@ -307,7 +307,7 @@ export function cleanTier(app: App, locationId: string, input: any, cur?: Tier) 
   const out: Record<string, any> = {};
   if (b.name !== undefined || !cur) {
     const name = str(b.name, 60);
-    if (!name) throw bad('Name der Stufe fehlt');
+    if (!name) throw bad("Level name is missing");
     out.name = name;
   }
   if (b.description !== undefined) out.description = str(b.description, 500);
@@ -315,7 +315,7 @@ export function cleanTier(app: App, locationId: string, input: any, cur?: Tier) 
   if (b.tags !== undefined) out.tags = list(b.tags, 10, 60);
   if (b.course_ids !== undefined) {
     const ids = list(b.course_ids, 20, 40);
-    for (const cid of ids) if (!app.db.get('SELECT id FROM courses WHERE id = ? AND location_id = ?', cid, locationId)) throw bad('Kurs nicht gefunden');
+    for (const cid of ids) if (!app.db.get('SELECT id FROM courses WHERE id = ? AND location_id = ?', cid, locationId)) throw bad("Course not found");
     out.course_ids = ids;
   }
   for (const k of ['active', 'highlight'] as const) if (b[k] !== undefined) out[k] = b[k] ? 1 : 0;
@@ -323,22 +323,22 @@ export function cleanTier(app: App, locationId: string, input: any, cur?: Tier) 
   if (b.grace_days !== undefined) out.grace_days = Math.min(Math.max(Math.round(Number(b.grace_days) || 0), 0), 30);
   const productId = b.product_id === undefined ? (cur?.product_id ?? null) : b.product_id || null;
   const annualId = b.annual_product_id === undefined ? (cur?.annual_product_id ?? null) : b.annual_product_id || null;
-  for (const [pid, what] of [[productId, 'Produkt'], [annualId, 'Jahres-Produkt']] as const) {
-    if (pid && !app.db.get('SELECT id FROM products WHERE id = ? AND location_id = ?', pid, locationId)) throw bad(`${what} nicht gefunden`);
+  for (const [pid, what] of [[productId, "Product"], [annualId, 'Jahres-Produkt']] as const) {
+    if (pid && !app.db.get('SELECT id FROM products WHERE id = ? AND location_id = ?', pid, locationId)) throw bad(`${what} not found`);
   }
   const main = productInfo(app, locationId, productId);
   const annual = productInfo(app, locationId, annualId);
-  if (productId && main && main.price_cents <= 0) throw bad('Das Produkt braucht einen Preis über 0 – kostenlose Stufen haben kein Produkt');
+  if (productId && main && main.price_cents <= 0) throw bad("The product needs a price above 0; free levels have no product");
   if (annualId) {
-    if (!productId) throw bad('Das Jahres-Produkt braucht zusätzlich ein Monats-Produkt');
-    if (annual?.recurring !== 'year') throw bad('Jahres-Produkt: bitte ein Produkt mit „jährlich“ als Zahlungsweise wählen');
-    if (main?.recurring !== 'month') throw bad('Monats-Produkt: bitte ein Produkt mit „monatlich“ als Zahlungsweise wählen (oder das Jahres-Produkt weglassen)');
+    if (!productId) throw bad("The yearly product also needs a monthly product");
+    if (annual?.recurring !== 'year') throw bad("Yearly product: please choose a product with “yearly” billing");
+    if (main?.recurring !== 'month') throw bad("Monthly product: please choose a product with “monthly” billing (or leave out the yearly product)");
   }
   out.product_id = productId;
   out.annual_product_id = annualId;
   if (b.trial_days !== undefined || (!cur && productId)) {
     const days = Math.min(Math.max(Math.round(Number(b.trial_days) || 0), 0), 90);
-    if (days && !(main?.recurring || annual?.recurring)) throw bad('Eine Testphase gibt es nur bei monatlicher oder jährlicher Zahlung');
+    if (days && !(main?.recurring || annual?.recurring)) throw bad("A trial only exists with monthly or yearly billing");
     out.trial_days = days;
   }
   return out;
@@ -445,9 +445,9 @@ export function openMembership(app: App, g: G, contact: Contact, fields: Partial
  */
 export function activateMembership(app: App, g: G, m: Membership, opts: { trial?: { ends_at: string }; by?: string; subscription?: string | null; quiet?: boolean } = {}): Membership {
   const contact = getContact(app, g.location_id, m.contact_id);
-  if (!contact) throw new HttpError(404, 'Kontakt nicht gefunden');
+  if (!contact) throw new HttpError(404, "Contact not found");
   const ban = app.db.get<{ banned_at: string | null }>('SELECT banned_at FROM community_members WHERE group_id = ? AND contact_id = ?', g.id, contact.id);
-  if (ban?.banned_at) throw new HttpError(403, 'Dieses Mitglied ist gesperrt');
+  if (ban?.banned_at) throw new HttpError(403, "This member is blocked");
   const was: MStatus = m.status;
   const wasWaiting = was === 'pending' || was === 'awaiting_payment';
   const trialing = !!opts.trial;
@@ -483,7 +483,7 @@ export function activateMembership(app: App, g: G, m: Membership, opts: { trial?
     }
   }
   if (wasWaiting || (was as string) !== status) {
-    log(app, g, contact.id, trialing ? 'community.trial_started' : 'community.activated', trialing ? `Testphase in „${g.name}“ gestartet (Stufe ${tier?.name ?? '–'})` : `Mitglied von „${g.name}“ (Stufe ${tier?.name ?? '–'})`);
+    log(app, g, contact.id, trialing ? 'community.trial_started' : 'community.activated', trialing ? `Trial started in “${g.name}” (tier ${tier?.name ?? '–'})` : `Member of “${g.name}” (tier ${tier?.name ?? '–'})`);
   }
   if (trialing && was !== 'trialing') {
     app.events.emit(g.location_id, 'community.trial_started', { contactId: contact.id, groupId: g.id, group: { id: g.id, name: g.name }, tier: tier ? { id: tier.id, name: tier.name } : null, trial_ends_at: opts.trial!.ends_at });
@@ -504,11 +504,11 @@ export function endMembership(app: App, g: G, m: Membership, reason: string, opt
   app.db.run('DELETE FROM community_members WHERE group_id = ? AND contact_id = ? AND banned_at IS NULL', g.id, contact.id);
   for (const cid of tier?.course_ids ?? []) {
     const e = app.db.get<{ source: string; source_ref: string }>('SELECT source, source_ref FROM course_enrollments WHERE course_id = ? AND contact_id = ? AND status = ?', cid, contact.id, 'active');
-    if (e?.source === 'community' && e.source_ref === refOf(tier)) revokeAccess(app, g.location_id, cid, contact.id, `Community „${g.name}“ verlassen`);
+    if (e?.source === 'community' && e.source_ref === refOf(tier)) revokeAccess(app, g.location_id, cid, contact.id, `Left community “${g.name}”`);
   }
   removeTags(app, g.location_id, contact.id, [memberTag(g, page), ...(tier ? [tierTag(tier)] : [])]);
   if (live) {
-    log(app, g, contact.id, 'community.left', `Community „${g.name}“ verlassen (${reason}${opts.by ? `, ${opts.by}` : ''})`);
+    log(app, g, contact.id, 'community.left', `Left community “${g.name}” (${reason}${opts.by ? `, ${opts.by}` : ''})`);
     app.events.emit(g.location_id, 'community.member_left', { contactId: contact.id, groupId: g.id, group: { id: g.id, name: g.name }, tier: tier ? { id: tier.id, name: tier.name } : null, reason });
   }
   return next;
@@ -519,7 +519,7 @@ export function markPastDue(app: App, g: G, m: Membership): Membership {
   if (m.status === 'past_due' || m.status === 'canceled') return m;
   app.db.update('community_memberships', m.id, { status: 'past_due', past_due_at: now(), updated_at: now() });
   const next = membershipOf(app, g.id, m.contact_id)!;
-  log(app, g, m.contact_id, 'community.past_due', `Zahlung für „${g.name}“ fehlgeschlagen`);
+  log(app, g, m.contact_id, 'community.past_due', `Payment failed for “${g.name}”`);
   if (!grants(app, next)) return endMembership(app, g, next, 'payment_failed');
   return next;
 }
@@ -531,7 +531,7 @@ export function markConverted(app: App, g: G, m: Membership): Membership {
   app.db.update('community_memberships', m.id, { status: 'active', converted_at: wasTrial ? now() : m.converted_at, past_due_at: null, updated_at: now() });
   const next = membershipOf(app, g.id, m.contact_id)!;
   if (wasTrial) {
-    log(app, g, m.contact_id, 'community.trial_converted', `Testphase in „${g.name}“ wurde zur bezahlten Mitgliedschaft`);
+    log(app, g, m.contact_id, 'community.trial_converted', `Trial in “${g.name}” converted to a paid membership`);
     app.events.emit(g.location_id, 'community.trial_converted', { contactId: m.contact_id, groupId: g.id, group: { id: g.id, name: g.name }, tier: tierOf(app, g.id, m.tier_id) ? { id: m.tier_id, name: tierOf(app, g.id, m.tier_id)!.name } : null });
   }
   return next;
@@ -539,7 +539,7 @@ export function markConverted(app: App, g: G, m: Membership): Membership {
 
 export function rejectMembership(app: App, g: G, m: Membership, by = '', note = ''): Membership {
   app.db.update('community_memberships', m.id, { status: 'rejected', note: note.slice(0, 300), approved_by: by, canceled_at: now(), updated_at: now() });
-  log(app, g, m.contact_id, 'community.rejected', `Beitrittsanfrage für „${g.name}“ abgelehnt`);
+  log(app, g, m.contact_id, 'community.rejected', `Membership request for “${g.name}” declined`);
   return membershipOf(app, g.id, m.contact_id)!;
 }
 
@@ -560,7 +560,7 @@ export const portalCommunityUrl = (app: App, g: { location_id: string; slug: str
 
 /** Approving a request: free tiers are in at once, paid ones get the checkout link by mail. */
 export async function approveMembership(app: App, g: G, m: Membership, by = ''): Promise<Membership> {
-  if (m.status !== 'pending') throw bad('Diese Anfrage ist nicht mehr offen');
+  if (m.status !== 'pending') throw bad("This request is no longer open");
   const tier = tierOf(app, g.id, m.tier_id);
   const prices = tier ? tierPrices(app, tier) : ({ free: true } as TierPrices);
   const contact = getContact(app, g.location_id, m.contact_id);
@@ -568,7 +568,7 @@ export async function approveMembership(app: App, g: G, m: Membership, by = ''):
     const next = activateMembership(app, g, m, { by });
     if (contact?.email) {
       void app.services.sendMemberLoginLink?.(g.location_id, contact.id)?.catch((e: Error) => console.error('[community] login link', e.message));
-      await communityMail(app, g.location_id, contact.email, `Willkommen in „${g.name}“`, [`Dein Beitritt zu „${g.name}“ wurde freigegeben.`, 'Du bekommst gleich eine zweite E-Mail mit deinem Login-Link.']);
+      await communityMail(app, g.location_id, contact.email, `Welcome to “${g.name}”`, [`Your membership in “${g.name}” has been approved.`, 'You will receive a second email with your sign-in link shortly.']);
     }
     return next;
   }
@@ -576,9 +576,9 @@ export async function approveMembership(app: App, g: G, m: Membership, by = ''):
   const next = membershipOf(app, g.id, m.contact_id)!;
   const url = checkoutUrl(app, next);
   if (contact?.email && url) {
-    await communityMail(app, g.location_id, contact.email, `Dein Beitritt zu „${g.name}“ ist freigegeben`, [`Gute Nachricht: Wir haben deine Anfrage für „${g.name}“ angenommen.`, 'Schließe den Beitritt jetzt mit der Zahlung ab:'], { label: 'Beitritt abschließen', url });
+    await communityMail(app, g.location_id, contact.email, `Your membership in “${g.name}” is approved`, [`Good news: your request to join “${g.name}” was approved.`, 'Complete your membership by paying here:'], { label: 'Complete membership', url });
   }
-  log(app, g, m.contact_id, 'community.approved', `Beitrittsanfrage für „${g.name}“ angenommen`);
+  log(app, g, m.contact_id, 'community.approved', `Membership request for “${g.name}” approved`);
   return next;
 }
 

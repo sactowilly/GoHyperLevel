@@ -185,7 +185,7 @@ describe('Google Sheets', () => {
     expect(nora).toMatchObject({ first_name: 'Nora', source: 'Google Sheets' });
     expect(nora.tags).toContain('aus-sheets');
     sheet.read = [['Name', 'Notiz'], ['A', 'b']];
-    expect((await t.api.post('/api/sheets/import', { spreadsheet: 'sheet1234567890abcdefghij' })).data.error).toContain('E-Mail');
+    expect((await t.api.post('/api/sheets/import', { spreadsheet: 'sheet1234567890abcdefghij' })).data.error).toContain("Email");
 
     expect((await t.api.del('/api/sheets')).status).toBe(200);
     expect(oauth.g.revoked).toContain(oauth.g.refresh);

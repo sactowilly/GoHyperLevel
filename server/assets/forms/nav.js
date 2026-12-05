@@ -9,7 +9,7 @@ function progress(){
 // the button says what comes next; the last screen submits
 function nav(){
   var last=$.nextShown(S,$.raw(),$.cur)>=S.length;
-  $.btn.textContent=last?(CFG.submit||'Absenden'):(CFG.tf?'OK':'Weiter');
+  $.btn.textContent=last?(CFG.submit||'Absenden'):(CFG.tf?'OK':"Next");
   if(back)back.hidden=!hist.length;
   $.emit('nav',last)}
 function show(i,dir){

@@ -138,7 +138,7 @@ describe('authorization endpoint', () => {
     const unknown = await authorize({ ...base(), client_id: 'ghc_nope' });
     expect(unknown.status).toBe(400);
     expect(unknown.location).toBe('');
-    expect(unknown.text).toContain('Unbekannte App');
+    expect(unknown.text).toContain("Unknown app");
     const other = await authorize({ ...base(), redirect_uri: `${CB}/x` });
     expect(other.status).toBe(400);
     expect(other.location).toBe('');
@@ -236,7 +236,7 @@ describe('full flow', () => {
     expect((await call(ro.access_token, 'ghl_search_contacts', { location_id: loc1 })).isError).toBe(false);
     const w = await call(ro.access_token, 'ghl_upsert_contact', { location_id: loc1, first_name: 'X', email: 'x@example.com' });
     expect(w.isError).toBe(true);
-    expect(w.content[0].text).toContain('nur lesen');
+    expect(w.content[0].text).toContain("read-only");
     // an app asking for mcp:read cannot be widened on the consent screen
     const ro2 = await connect(publicClient, { target: loc1, access: 'write' }, { scope: 'mcp:read' });
     expect(ro2.scope).toBe('mcp:read');

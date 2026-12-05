@@ -203,7 +203,7 @@ Warum jetzt? Was ist der Auslöser?
     name: 'Leere Seite',
     description: 'Ohne Vorgabe starten.',
     icon: '📄',
-    title: 'Neue Seite',
+    title: "New page",
     body: '',
   },
 ];

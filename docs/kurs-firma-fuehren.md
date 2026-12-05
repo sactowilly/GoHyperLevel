@@ -1,5 +1,3 @@
-**English** · [Deutsch](kurs-firma-fuehren.de.md)
-
 # Course: Run your company with HyperLevel
 
 10 lessons for founders who run their own company with HyperLevel – about 3 hours in total. Every lesson ends with a **10-minute task** in the real app. In HyperLevel you will find the course under *Academy → Course: Run your company*; there the tour highlights every spot and waits until you have tried it out.

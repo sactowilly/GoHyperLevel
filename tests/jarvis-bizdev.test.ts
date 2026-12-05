@@ -263,6 +263,13 @@ afterAll(async () => {
 beforeEach(() => model.reset());
 
 describe('GET /api/companion/growth and the sub-account wall', () => {
+  it.each(['', '&lang=de'])('returns an English weekly review for the default and legacy requests (%s)', async (locale) => {
+    const r = await t.api.get(`/api/companion/growth?kind=weekly${locale}`);
+
+    expect(r.status).toBe(200);
+    expect(r.data.say).toContain('revenue');
+  });
+
   it('reads the review from the sub-account’s data with € impact', async () => {
     const r = await t.api.get('/api/companion/growth');
     expect(r.status, JSON.stringify(r.data)).toBe(200);

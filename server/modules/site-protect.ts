@@ -55,9 +55,9 @@ ${o.error ? `<p role="alert" style="color:#b91c1c">${escapeHtml(o.error)}</p>` :
 <form method="post" action="/api/site-unlock">
 <input type="hidden" name="lock" value="${escapeHtml(o.lockId)}">
 <input type="hidden" name="back" value="${escapeHtml(o.back)}">
-<label for="pw">Passwort</label>
+<label for="pw">Password</label>
 <input id="pw" name="password" type="password" required autocomplete="current-password" autofocus>
-<button type="submit" style="margin-top:12px">Öffnen</button>
+<button type="submit" style="margin-top:12px">Open</button>
 </form></div></div>`;
   return publicPage({ title: o.title, body, color: o.color, head: '<meta name="robots" content="noindex, nofollow">' });
 }
@@ -88,7 +88,7 @@ export const siteProtectModule: Module = {
 
     const funnelOr404 = (ctx: Ctx) => {
       const f = parseJson(db.get('SELECT * FROM funnels WHERE id = ? AND location_id = ?', ctx.params.id, ctx.locationId), ['settings']);
-      if (!f) throw notFound('Website nicht gefunden');
+      if (!f) throw notFound("Website not found");
       return f;
     };
     const out = (l: any) => ({ id: l.id, page_id: l.page_id ?? null, hint: l.hint, updated_at: l.updated_at });
@@ -97,10 +97,10 @@ export const siteProtectModule: Module = {
     router.get('/api/funnels/:id/locks', 'location', (ctx) => list(funnelOr404(ctx).id));
     /** Sets (or changes) the password of a page – or of the whole site without `page_id`. */
     router.put('/api/funnels/:id/locks', 'location', async (ctx) => {
-      if (ctx.scope === 'read') throw new HttpError(403, 'Dieser Schlüssel darf nur lesen');
+      if (ctx.scope === 'read') throw new HttpError(403, "This key is read-only");
       const f = funnelOr404(ctx);
       const pageId = ctx.body?.page_id ? String(ctx.body.page_id) : null;
-      if (pageId && !db.get('SELECT id FROM funnel_pages WHERE id = ? AND funnel_id = ?', pageId, f.id)) throw notFound('Seite nicht gefunden');
+      if (pageId && !db.get('SELECT id FROM funnel_pages WHERE id = ? AND funnel_id = ?', pageId, f.id)) throw notFound("Page not found");
       const password = String(ctx.body?.password ?? '');
       const hint = String(ctx.body?.hint ?? '').trim().slice(0, 200);
       const existing = db.get<any>('SELECT * FROM site_locks WHERE funnel_id = ? AND COALESCE(page_id, \'\') = ?', f.id, pageId ?? '');
@@ -108,7 +108,7 @@ export const siteProtectModule: Module = {
         db.run('UPDATE site_locks SET hint = ?, updated_at = ? WHERE id = ?', hint, now(), existing.id);
         return list(f.id);
       }
-      if (password.length < 4 || password.length > 200) throw bad('Das Passwort braucht mindestens 4 Zeichen');
+      if (password.length < 4 || password.length > 200) throw bad("The password needs at least 4 characters");
       const hash = await hashPasswordAsync(password);
       if (existing) db.run('UPDATE site_locks SET password_hash = ?, hint = ?, version = version + 1, updated_at = ? WHERE id = ?', hash, hint, now(), existing.id);
       else db.insert('site_locks', { id: id(), location_id: ctx.locationId, funnel_id: f.id, page_id: pageId, password_hash: hash, hint, version: 1, updated_at: now() });
@@ -116,7 +116,7 @@ export const siteProtectModule: Module = {
     });
     router.delete('/api/funnels/:id/locks/:lock', 'location', (ctx) => {
       const f = funnelOr404(ctx);
-      if (!db.run('DELETE FROM site_locks WHERE id = ? AND funnel_id = ?', ctx.params.lock, f.id).changes) throw notFound('Kein Passwortschutz');
+      if (!db.run('DELETE FROM site_locks WHERE id = ? AND funnel_id = ?', ctx.params.lock, f.id).changes) throw notFound("No password protection");
       return list(f.id);
     });
 
@@ -136,13 +136,13 @@ export const siteProtectModule: Module = {
       const title = lock.page_name || lock.site_name || 'Geschützte Seite';
       // Counted before the comparison (see tooMany); verifyPasswordAsync compares in constant time.
       if (tooMany(key)) {
-        const r = html(lockForm({ lockId: lock.id, back, hint: lock.hint, title, color, error: 'Zu viele Versuche – bitte in einigen Minuten erneut.' }), 429);
+        const r = html(lockForm({ lockId: lock.id, back, hint: lock.hint, title, color, error: "Too many attempts; please try again in a few minutes." }), 429);
         r.headers['cache-control'] = 'no-store';
         return r;
       }
       const ok = await verifyPasswordAsync(String(ctx.body?.password ?? ''), lock.password_hash);
       if (!ok) {
-        const r = html(lockForm({ lockId: lock.id, back, hint: lock.hint, title, color, error: 'Das Passwort stimmt nicht.' }), 401);
+        const r = html(lockForm({ lockId: lock.id, back, hint: lock.hint, title, color, error: "The password is wrong." }), 401);
         r.headers['cache-control'] = 'no-store';
         return r;
       }

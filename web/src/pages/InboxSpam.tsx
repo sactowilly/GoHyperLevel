@@ -12,8 +12,8 @@ import { act, Badge, Field, Modal, Select, Textarea, useLoad } from '../ui';
 
 const REASONS: [string, string][] = [
   ['spam', 'Spam'],
-  ['harassment', 'Belästigung'],
-  ['other', 'Sonstiges'],
+  ['harassment', "Harassment"],
+  ['other', "Other"],
 ];
 
 export function SpamButton({ contactId, onChanged }: { contactId: string; onChanged: () => void }) {

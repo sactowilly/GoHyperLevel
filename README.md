@@ -1,3 +1,5 @@
+> **English-only fork:** this repository is being converted to English throughout. See the [translation policy](docs/translating.md), [coverage audit](docs/english-coverage.md), and [Oracle ARM64 / Coolify deployment guide](docs/coolify-oracle-arm64.md). The conversion is still in progress.
+
 <div align="center">
 
 <a href="#quick-start">
@@ -14,10 +16,10 @@ the tools solopreneurs, agencies and small businesses rent for hundreds a month,
 
 <p>
   <a href="LICENSE"><img alt="License: AGPL-3.0" src="https://img.shields.io/badge/license-AGPL--3.0-2563eb?style=for-the-badge"></a>
-  <a href="https://github.com/BAISESYSTEMS/GoHyperLevel/actions/workflows/ci.yml"><img alt="CI" src="https://img.shields.io/github/actions/workflow/status/BAISESYSTEMS/GoHyperLevel/ci.yml?branch=main&style=for-the-badge&label=CI"></a>
-  <a href="https://github.com/BAISESYSTEMS/GoHyperLevel/stargazers"><img alt="GitHub stars" src="https://img.shields.io/github/stars/BAISESYSTEMS/GoHyperLevel?style=for-the-badge&color=8b5cf6"></a>
+  <a href="https://github.com/sactowilly/GoHyperLevel/actions/workflows/ci.yml"><img alt="CI" src="https://img.shields.io/github/actions/workflow/status/sactowilly/GoHyperLevel/ci.yml?branch=main&style=for-the-badge&label=CI"></a>
+  <a href="https://github.com/sactowilly/GoHyperLevel/stargazers"><img alt="GitHub stars" src="https://img.shields.io/github/stars/sactowilly/GoHyperLevel?style=for-the-badge&color=8b5cf6"></a>
   <a href="CONTRIBUTING.md"><img alt="PRs welcome" src="https://img.shields.io/badge/PRs-welcome-22c55e?style=for-the-badge"></a>
-  <a href="https://github.com/BAISESYSTEMS/GoHyperLevel/pkgs/container/hyperlevel"><img alt="Docker image" src="https://img.shields.io/badge/docker-ghcr.io-0ea5e9?style=for-the-badge&logo=docker&logoColor=white"></a>
+  <a href="https://github.com/sactowilly/GoHyperLevel/pkgs/container/hyperlevel"><img alt="Docker image" src="https://img.shields.io/badge/docker-ghcr.io-0ea5e9?style=for-the-badge&logo=docker&logoColor=white"></a>
 </p>
 
 <p>
@@ -30,7 +32,6 @@ the tools solopreneurs, agencies and small businesses rent for hundreds a month,
   <a href="#ai--mcp"><b>AI & MCP</b></a> ·
   <a href="#open-for-contributions"><b>Contribute</b></a> ·
   <a href="docs/roadmap.md"><b>Roadmap</b></a> ·
-  <a href="README.de.md"><b>Deutsch</b></a>
 </p>
 
 <picture>
@@ -53,7 +54,7 @@ the tools solopreneurs, agencies and small businesses rent for hundreds a month,
 
 > [!TIP]
 > **Open for contributions – come build with us.** Every module, every screen and every workflow step is open source and
-> meant to be extended. Pick a [good first issue](https://github.com/BAISESYSTEMS/GoHyperLevel/issues?q=is%3Aopen+label%3A%22good+first+issue%22),
+> meant to be extended. Pick a [good first issue](https://github.com/sactowilly/GoHyperLevel/issues?q=is%3Aopen+label%3A%22good+first+issue%22),
 > request a connector, translate the UI or ship a whole module – [here's how](#open-for-contributions).
 
 ## Made for agentic solopreneurs, agencies, small businesses & startups
@@ -66,7 +67,7 @@ the tools solopreneurs, agencies and small businesses rent for hundreds a month,
         <li><b>One app instead of ten subscriptions</b> – CRM, funnels, e-mail, booking, courses, invoices.</li>
         <li><b>An AI business developer</b> (your assistant – you give it a name) that reads your numbers every morning, spots the deal you forgot and drafts the follow-up.</li>
         <li><b>Runs on a 5 € server</b> – one Node.js process, one SQLite file, backups with <code>cp</code>.</li>
-        <li><b>German & English UI</b>, GDPR-friendly, e-invoices (ZUGFeRD / XRechnung), SEPA.</li>
+        <li><b>English interface</b>, GDPR-friendly, e-invoices (ZUGFeRD / XRechnung), SEPA.</li>
       </ul>
     </td>
     <td width="33%" valign="top">
@@ -102,19 +103,16 @@ is the full product, not a demo.
 | <img src="docs/assets/readme/icons/plug.svg" width="20" height="20" alt="" align="top"> **Connect anything** | REST API with OpenAPI, webhooks, 340+ MCP tools, 250+ app connectors, Zapier / Make / n8n, external MCP servers ([API](docs/api.md)). |
 | <img src="docs/assets/readme/icons/cpu.svg" width="20" height="20" alt="" align="top"> **Bring your own AI** | Claude, OpenAI, Gemini, kie.ai or any OpenAI-compatible model – your keys, or your own Claude / ChatGPT subscription for your personal chats ([AI providers](docs/ai-providers.md)). |
 | <img src="docs/assets/readme/icons/database.svg" width="20" height="20" alt="" align="top"> **Own your data** | One SQLite file on your server, export everything, no telemetry, no vendor lock-in. |
-| <img src="docs/assets/readme/icons/languages.svg" width="20" height="20" alt="" align="top"> **Translate it** | The UI is German and English – adding a language is a set of plain files ([translating](docs/translating.md)). |
+| <img src="docs/assets/readme/icons/languages.svg" width="20" height="20" alt="" align="top"> **English-only fork** | English defaults, retained technical message identifiers, and a whole-app coverage audit ([translation policy](docs/translating.md)). |
 
 <details>
 <summary><b>Status & languages</b></summary>
 
 > **Status:** HyperLevel is in daily production use, ships often (`0.0.N`, one step per deploy) and is now open source.
-> The UI is **German and English**: the English UI covers the app shell, sign-in, dashboard, contacts,
-> opportunities, inbox, calendar, settings (company, team, your account) and invoices (phase 1), and workflows, email
-> marketing and the email designer, funnels/websites, forms, tasks and projects with time tracking, reports, the
-> helpdesk, the social planner, wiki and team chat, and courses (phase 2) – everything else still shows German
-> ([what is translated, how to add a language](docs/translating.md)). Each person picks the language in
-> *Einstellungen → Mein Konto* or the sidebar; the login page follows the browser. The docs for self-hosters are in
-> English.
+> This fork offers **English only**. English is the default for sign-in and saved profiles, and server errors are
+> translated independently of language headers. The full content conversion is in progress, including modules,
+> templates, generated content, public pages and Android. The [whole-app audit](docs/english-coverage.md) reports
+> remaining candidates; the registered namespace check alone does not prove complete coverage.
 
 </details>
 
@@ -144,13 +142,13 @@ sub-accounts.
 On any Linux server with Docker and a domain pointing at it – **one command**, with automatic HTTPS:
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/BAISESYSTEMS/GoHyperLevel/main/scripts/install.sh | bash
+curl -fsSL https://raw.githubusercontent.com/sactowilly/GoHyperLevel/main/scripts/install.sh | bash
 ```
 
 Or by hand, in **three commands**:
 
 ```bash
-git clone https://github.com/BAISESYSTEMS/GoHyperLevel.git hyperlevel && cd hyperlevel
+git clone https://github.com/sactowilly/GoHyperLevel.git hyperlevel && cd hyperlevel
 cp .env.example .env                    # set PGHL_BASE_URL and PGHL_DOMAIN
 docker compose --profile caddy up -d    # HyperLevel + Caddy (Let's Encrypt)
 ```
@@ -168,10 +166,12 @@ PGHL_DATA_DIR=./demo-data npm start     # http://localhost:4700 · demo@example.
 ```
 
 <p>
-  <a href="https://render.com/deploy?repo=https://github.com/BAISESYSTEMS/GoHyperLevel"><img src="https://render.com/images/deploy-to-render-button.svg" alt="Deploy to Render" height="32"></a>
+  <a href="https://render.com/deploy?repo=https://github.com/sactowilly/GoHyperLevel"><img src="https://render.com/images/deploy-to-render-button.svg" alt="Deploy to Render" height="32"></a>
 </p>
 
 More ways to deploy – Coolify, Railway, Render, Hostinger, plain Node: **[docs/deploy](docs/deploy/README.md)**.
+
+For this fork on Oracle Cloud, follow the [Coolify ARM64 deployment guide](docs/coolify-oracle-arm64.md).
 A public try-it-out instance: **[demo mode](docs/demo-mode.md)** (`PGHL_DEMO_MODE=1` – seeded data, nightly
 reset, nothing ever leaves the server).
 
@@ -443,15 +443,15 @@ HyperLevel is built in the open and **we'd love your help** – whether you fix 
 
 | You want to … | Start here |
 | --- | --- |
-| <img src="docs/assets/readme/icons/bug.svg" width="20" height="20" alt="" align="top"> Report a bug or suggest a feature | [Open an issue](https://github.com/BAISESYSTEMS/GoHyperLevel/issues/new/choose) |
-| <img src="docs/assets/readme/icons/sprout.svg" width="20" height="20" alt="" align="top"> Make your first contribution | [Good first issues](https://github.com/BAISESYSTEMS/GoHyperLevel/issues?q=is%3Aopen+label%3A%22good+first+issue%22) · [help wanted](https://github.com/BAISESYSTEMS/GoHyperLevel/issues?q=is%3Aopen+label%3A%22help+wanted%22) |
-| <img src="docs/assets/readme/icons/plug.svg" width="20" height="20" alt="" align="top"> Add an integration | [Connector request](https://github.com/BAISESYSTEMS/GoHyperLevel/issues/new?template=connector_request.yml) · [how connectors work](docs/connectors.md) |
+| <img src="docs/assets/readme/icons/bug.svg" width="20" height="20" alt="" align="top"> Report a bug or suggest a feature | [Open an issue](https://github.com/sactowilly/GoHyperLevel/issues/new/choose) |
+| <img src="docs/assets/readme/icons/sprout.svg" width="20" height="20" alt="" align="top"> Make your first contribution | [Good first issues](https://github.com/sactowilly/GoHyperLevel/issues?q=is%3Aopen+label%3A%22good+first+issue%22) · [help wanted](https://github.com/sactowilly/GoHyperLevel/issues?q=is%3Aopen+label%3A%22help+wanted%22) |
+| <img src="docs/assets/readme/icons/plug.svg" width="20" height="20" alt="" align="top"> Add an integration | [Connector request](https://github.com/sactowilly/GoHyperLevel/issues/new?template=connector_request.yml) · [how connectors work](docs/connectors.md) |
 | <img src="docs/assets/readme/icons/puzzle.svg" width="20" height="20" alt="" align="top"> Build a module | [CONTRIBUTING.md](CONTRIBUTING.md) – dev setup, tests, the module/registry rules |
 | <img src="docs/assets/readme/icons/languages.svg" width="20" height="20" alt="" align="top"> Translate the UI | [docs/translating.md](docs/translating.md) |
-| <img src="docs/assets/readme/icons/chat.svg" width="20" height="20" alt="" align="top"> Ask, discuss, show what you built | [GitHub Discussions](https://github.com/BAISESYSTEMS/GoHyperLevel/discussions) |
+| <img src="docs/assets/readme/icons/chat.svg" width="20" height="20" alt="" align="top"> Ask, discuss, show what you built | [GitHub Discussions](https://github.com/sactowilly/GoHyperLevel/discussions) |
 
 ```bash
-git clone https://github.com/BAISESYSTEMS/GoHyperLevel.git hyperlevel && cd hyperlevel
+git clone https://github.com/sactowilly/GoHyperLevel.git hyperlevel && cd hyperlevel
 npm ci && npm run build && npm run demo:seed -- --data-dir ./demo-data
 PGHL_DATA_DIR=./demo-data npm run dev     # hack away – demo@example.com / demo1234
 ```
@@ -460,8 +460,8 @@ Please read the [Code of Conduct](CODE_OF_CONDUCT.md). Pull requests need a one-
 Assistant asks on your first PR). Found a vulnerability? Please report it privately: [SECURITY.md](SECURITY.md).
 Recommending, hosting or setting up HyperLevel for others: [partner program](docs/partner-program.md).
 
-<a href="https://github.com/BAISESYSTEMS/GoHyperLevel/graphs/contributors">
-  <img src="https://contrib.rocks/image?repo=BAISESYSTEMS/GoHyperLevel" alt="Contributors">
+<a href="https://github.com/sactowilly/GoHyperLevel/graphs/contributors">
+  <img src="https://contrib.rocks/image?repo=sactowilly/GoHyperLevel" alt="Contributors">
 </a>
 
 > **Partner links:** Some "Konto anlegen" links are referral links of the maintainer; replace or disable them under **Agentur → Partner-Links** or with `PGHL_REFERRALS_DISABLED=1`. They are always labelled "Partner-Link" and only clicks per provider are counted – details in [docs/referrals.md](docs/referrals.md).
@@ -476,10 +476,10 @@ publish your changes under the same license. Third-party notices: [NOTICE](NOTIC
 
 <div align="center">
 
-<a href="https://star-history.com/#BAISESYSTEMS/GoHyperLevel&Date">
+<a href="https://star-history.com/#sactowilly/GoHyperLevel&Date">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/svg?repos=BAISESYSTEMS/GoHyperLevel&type=Date&theme=dark">
-    <img alt="Star history" src="https://api.star-history.com/svg?repos=BAISESYSTEMS/GoHyperLevel&type=Date" width="600">
+    <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/svg?repos=sactowilly/GoHyperLevel&type=Date&theme=dark">
+    <img alt="Star history" src="https://api.star-history.com/svg?repos=sactowilly/GoHyperLevel&type=Date" width="600">
   </picture>
 </a>
 

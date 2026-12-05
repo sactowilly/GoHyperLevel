@@ -71,7 +71,7 @@ export function cleanGroupSettings(input: any, cur: Partial<GroupSettings> = {})
   const pts = { ...DEFAULT_SETTINGS.points, ...base.points, ...(v.points ?? {}) };
   let levels: Level[] = Array.isArray(v.levels) && v.levels.length ? v.levels : base.levels;
   levels = levels.slice(0, 12).map((l: any, i: number) => ({ name: String(l?.name ?? '').trim().slice(0, 40) || `Level ${i + 1}`, points: i === 0 ? 0 : int(l?.points, 1, 10_000_000, 0) }));
-  for (let i = 1; i < levels.length; i++) if (levels[i].points <= levels[i - 1].points) throw new Error(`Level ${i + 1} braucht mehr Punkte als Level ${i}`);
+  for (let i = 1; i < levels.length; i++) if (levels[i].points <= levels[i - 1].points) throw new Error(`Level ${i + 1} needs more points than level ${i}`);
   return {
     word_filter: list(v.word_filter, 300, 60).map((w) => w.toLowerCase()),
     filter_mode: v.filter_mode === 'block' ? 'block' : 'mask',
@@ -130,7 +130,7 @@ export function mentionHandles(text: string): string[] {
 }
 
 /** Members can't embed outside images (tracking pixels); their ![x](url) turns into a plain link. */
-export const stripMarkdownImages = (md: string) => String(md ?? '').replace(/!\[([^\]]*)\]\(((?:[^()\s]|\([^()\s]*\))+)\)/g, (_m, alt, u) => `[${alt || 'Bild'}](${u})`);
+export const stripMarkdownImages = (md: string) => String(md ?? '').replace(/!\[([^\]]*)\]\(((?:[^()\s]|\([^()\s]*\))+)\)/g, (_m, alt, u) => `[${alt || "Image"}](${u})`);
 
 /** "vor 5 Min." – short German relative time. */
 export function relTime(iso: string | null | undefined, at = Date.now()): string {
@@ -164,14 +164,14 @@ export function sniffImage(buf: Buffer): (typeof IMAGE_TYPES)[number] | null {
 /** A `data:image/…;base64,…` upload → bytes, checked for size and real type. Throws a German message. */
 export function decodeImage(dataUrl: string, maxBytes = MAX_IMAGE_BYTES): { mime: string; buf: Buffer; ext: string } {
   const m = String(dataUrl ?? '').match(/^data:([\w/+.-]+);base64,([A-Za-z0-9+/=\s]+)$/);
-  if (!m) throw new Error('Bild konnte nicht gelesen werden');
-  if (!(IMAGE_TYPES as readonly string[]).includes(m[1])) throw new Error('Nur Bilder als PNG, JPG, GIF oder WebP');
+  if (!m) throw new Error("The image could not be read");
+  if (!(IMAGE_TYPES as readonly string[]).includes(m[1])) throw new Error("Only images as PNG, JPG, GIF or WebP");
   // Rough size check before decoding (base64 is 4/3 of the bytes).
-  if (m[2].length * 0.74 > maxBytes + 1024) throw new Error(`Bild größer als ${Math.round(maxBytes / 1024 / 1024)} MB`);
+  if (m[2].length * 0.74 > maxBytes + 1024) throw new Error(`Image larger than ${Math.round(maxBytes / 1024 / 1024)} MB`);
   const buf = Buffer.from(m[2], 'base64');
-  if (buf.length > maxBytes) throw new Error(`Bild größer als ${Math.round(maxBytes / 1024 / 1024)} MB`);
+  if (buf.length > maxBytes) throw new Error(`Image larger than ${Math.round(maxBytes / 1024 / 1024)} MB`);
   const real = sniffImage(buf);
-  if (!real || real !== m[1]) throw new Error('Dateiinhalt passt nicht zum Bildtyp');
+  if (!real || real !== m[1]) throw new Error("The file content does not match the image type");
   return { mime: real, buf, ext: { 'image/png': '.png', 'image/jpeg': '.jpg', 'image/gif': '.gif', 'image/webp': '.webp' }[real] };
 }
 

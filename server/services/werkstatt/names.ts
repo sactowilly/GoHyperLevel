@@ -4,8 +4,8 @@
  * messages and the web app follow. Pure data – the web app imports this file too.
  */
 export const NAMES = {
-  werkstatt: 'Werkstatt',
-  marktplatz: 'Marktplatz',
+  werkstatt: "Workshop",
+  marktplatz: "Marketplace",
   plugin: 'Plugin',
   plugins: 'Plugins',
   build: 'Bauen lassen',
@@ -27,7 +27,7 @@ export const PLUGIN_SCOPES = ['private', 'location', 'agency', 'marketplace'] as
 export type PluginScope = (typeof PLUGIN_SCOPES)[number];
 export const SCOPE_LABELS: Record<PluginScope, string> = {
   private: 'Privat (nur du)',
-  location: 'Sub-Account',
+  location: "Sub-account",
   agency: 'Agentur-weit',
   marketplace: NAMES.marktplatz,
 };

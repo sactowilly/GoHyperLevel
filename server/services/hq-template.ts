@@ -35,7 +35,7 @@ export interface BuiltinTemplate {
 
 const LIFECYCLE = 'p-lifecycle';
 /** The lifecycle pipeline's name – the cloud → HQ bridge (modules/cloud-hq-bridge.ts) finds it by this name. */
-export const LIFECYCLE_PIPELINE = 'Kunden (Cloud)';
+export const LIFECYCLE_PIPELINE = 'Cloud customers';
 export const STAGE = { wait: 's-warteliste', trial: 's-testphase', customer: 's-kunde', churn: 's-gekuendigt' } as const;
 
 const pipelines: SnapshotData['pipelines'] = [
@@ -43,32 +43,32 @@ const pipelines: SnapshotData['pipelines'] = [
     id: LIFECYCLE,
     name: LIFECYCLE_PIPELINE,
     stages: [
-      { id: STAGE.wait, name: 'Warteliste' },
-      { id: STAGE.trial, name: 'Testphase' },
-      { id: STAGE.customer, name: 'Kunde' },
-      { id: STAGE.churn, name: 'Gekündigt / Rückgewinnung' },
+      { id: STAGE.wait, name: 'Waitlist' },
+      { id: STAGE.trial, name: 'Trial' },
+      { id: STAGE.customer, name: "Customer" },
+      { id: STAGE.churn, name: 'Cancelled / Win-back' },
     ],
   },
   {
     id: 'p-partner',
-    name: 'Agentur-Partner',
+    name: 'Agency partners',
     stages: [
-      { id: 'ap-1', name: 'Interessiert' },
-      { id: 'ap-2', name: 'Erstgespräch' },
-      { id: 'ap-3', name: 'Pilot-Kunde' },
-      { id: 'ap-4', name: 'Partner aktiv' },
-      { id: 'ap-5', name: 'Pausiert' },
+      { id: 'ap-1', name: 'Interested' },
+      { id: 'ap-2', name: "Discovery call" },
+      { id: 'ap-3', name: 'Pilot customer' },
+      { id: 'ap-4', name: 'Active partner' },
+      { id: 'ap-5', name: "Paused" },
     ],
   },
   {
     id: 'p-press',
-    name: 'Presse & Influencer',
+    name: 'Press & influencers',
     stages: [
-      { id: 'pr-1', name: 'Recherchiert' },
-      { id: 'pr-2', name: 'Kontaktiert' },
-      { id: 'pr-3', name: 'Im Gespräch' },
-      { id: 'pr-4', name: 'Veröffentlicht' },
-      { id: 'pr-5', name: 'Kein Interesse' },
+      { id: 'pr-1', name: 'Researched' },
+      { id: 'pr-2', name: 'Contacted' },
+      { id: 'pr-3', name: 'In discussion' },
+      { id: 'pr-4', name: "Published" },
+      { id: 'pr-5', name: 'Not interested' },
     ],
   },
 ];
@@ -77,26 +77,26 @@ const pipelines: SnapshotData['pipelines'] = [
 
 /** Plan names only – the prices live in the products (and in the cloud's plan catalogue). */
 export const PLANS = ['Solo', 'Team & Company', 'Agency', 'Self-hosted'];
-const SOURCES = ['Landingpage', 'Warteliste', 'Empfehlung', 'Agentur-Partner', 'Presse', 'Social Media', 'Community', 'GitHub', 'Umzug von HighLevel', 'Cloud-Anmeldung', 'Sonstiges'];
+const SOURCES = ['Landing page', 'Waitlist', 'Referral', 'Agency partner', 'Press', 'Social media', 'Community', 'GitHub', 'HighLevel migration', 'Cloud signup', 'Other'];
 
 const custom_fields: SnapshotData['custom_fields'] = [
-  { key: 'plan', label: 'Tarif', type: 'select', options: PLANS, position: 0 },
-  { key: 'mrr', label: 'MRR (€ / Monat)', type: 'number', options: [], position: 1 },
-  { key: 'quelle', label: 'Quelle', type: 'select', options: SOURCES, position: 2 },
-  { key: 'betrieb', label: 'Betrieb', type: 'select', options: ['Cloud', 'Self-hosted'], position: 3 },
-  { key: 'testphase_ende', label: 'Testphase endet am', type: 'date', options: [], position: 4 },
-  { key: 'kuendigungsgrund', label: 'Kündigungsgrund', type: 'text', options: [], position: 5 },
-  { key: 'intervall', label: 'Abrechnung', type: 'select', options: ['Monatlich', 'Jährlich'], position: 6 },
-  { key: 'cloud_konto', label: 'Cloud-Konto (ID)', type: 'text', options: [], position: 7 },
+  { key: 'plan', label: "Plan", type: 'select', options: PLANS, position: 0 },
+  { key: 'mrr', label: 'MRR (€ / month)', type: 'number', options: [], position: 1 },
+  { key: 'quelle', label: "Source", type: 'select', options: SOURCES, position: 2 },
+  { key: 'betrieb', label: "Operations", type: 'select', options: ['Cloud', 'Self-hosted'], position: 3 },
+  { key: 'testphase_ende', label: 'Trial ends on', type: 'date', options: [], position: 4 },
+  { key: 'kuendigungsgrund', label: 'Cancellation reason', type: 'text', options: [], position: 5 },
+  { key: 'intervall', label: 'Abrechnung', type: 'select', options: ["Monthly", "Yearly"], position: 6 },
+  { key: 'cloud_konto', label: 'Cloud account (ID)', type: 'text', options: [], position: 7 },
 ];
 
 export const TAG = {
-  wait: 'status:warteliste',
-  trial: 'status:testphase',
-  customer: 'status:kunde',
-  churn: 'status:gekuendigt',
-  roadmap: 'roadmap:wunsch',
-  sla: 'support:sla-verletzt',
+  wait: 'status:waitlist',
+  trial: 'status:trial',
+  customer: 'status:customer',
+  churn: 'status:cancelled',
+  roadmap: 'roadmap:request',
+  sla: 'support:sla-breached',
 } as const;
 
 const tags = [
@@ -106,12 +106,12 @@ const tags = [
   'plan:agency',
   'betrieb:cloud',
   'betrieb:selfhosted',
-  'quelle:landingpage',
-  'quelle:empfehlung',
-  'quelle:partner',
-  'quelle:presse',
+  'source:landing-page',
+  'source:referral',
+  'source:partner',
+  'source:press',
   'newsletter',
-  'demo-anfrage',
+  'demo-request',
   'partner:agentur',
   'presse',
 ];
@@ -120,26 +120,26 @@ const tags = [
 
 const F = { waitlist: 'f-warteliste', demo: 'f-demo', support: 'f-support', feature: 'f-feature' } as const;
 const field = (id: string, type: string, label: string, name: string, extra: Record<string, any> = {}) => ({ id, type, label, name, required: false, options: [], ...extra });
-const first = (id = 'f1') => field(id, 'text', 'Vorname', 'first_name', { required: true });
-const mail = (id = 'f2') => field(id, 'email', 'E-Mail', 'email', { required: true });
-const privacy = (id: string) => field(id, 'consent', 'Ich habe die Datenschutzerklärung gelesen und bin einverstanden, dass meine Angaben zur Bearbeitung gespeichert werden.', 'consent', { required: true });
+const first = (id = 'f1') => field(id, 'text', "First name", 'first_name', { required: true });
+const mail = (id = 'f2') => field(id, 'email', 'Email', 'email', { required: true });
+const privacy = (id: string) => field(id, 'consent', 'I have read the privacy notice and agree that my information will be stored to process my request.', 'consent', { required: true });
 
 const forms: SnapshotData['forms'] = [
   {
     id: F.waitlist,
-    name: 'Warteliste & Newsletter',
+    name: 'Waitlist & newsletter',
     kind: 'form',
     fields: [
       first(),
       mail(),
-      field('f3', 'select', 'Welcher Tarif interessiert dich?', 'custom.plan', { options: PLANS }),
-      field('f4', 'hidden', 'Quelle', 'source'),
-      field('f5', 'consent', 'Ja, ich möchte auf die Warteliste und den Newsletter (ca. 1 Mail pro Woche) erhalten. Abmelden geht jederzeit.', 'consent', { required: true }),
+      field('f3', 'select', 'Which plan are you interested in?', 'custom.plan', { options: PLANS }),
+      field('f4', 'hidden', "Source", 'source'),
+      field('f5', 'consent', 'Yes, I want to join the waitlist and receive the newsletter (about one email per week). I can unsubscribe at any time.', 'consent', { required: true }),
     ],
     settings: {
-      title: 'Auf die Warteliste',
-      submit_text: 'Eintragen',
-      thank_you: 'Fast geschafft – bitte bestätige deine Anmeldung in der E-Mail, die wir dir gerade geschickt haben.',
+      title: 'Join the waitlist',
+      submit_text: 'Join waitlist',
+      thank_you: 'Almost there. Please confirm your signup using the email we just sent you.',
       tags: [TAG.wait, 'newsletter'],
       // Double opt-in, always: the welcome sequence only starts after the confirmation (consent.confirmed).
       consent: { marketing: true, field: 'consent', purposes: ['newsletter'], channels: [], doi: 'on' },
@@ -147,17 +147,17 @@ const forms: SnapshotData['forms'] = [
   },
   {
     id: F.demo,
-    name: 'Demo-Anfrage',
+    name: 'Demo request',
     kind: 'form',
     fields: [
       first(),
       mail(),
-      field('f3', 'text', 'Firma', 'company'),
-      field('f4', 'select', 'Wie groß ist dein Team?', 'team_groesse', { options: ['Nur ich', '2–5', '6–20', 'Mehr als 20', 'Agentur mit Kunden'] }),
-      field('f5', 'textarea', 'Was möchtest du in der Demo sehen?', 'wunsch'),
+      field('f3', 'text', "Company", 'company'),
+      field('f4', 'select', 'How large is your team?', 'team_groesse', { options: ['Only me', '2–5', '6–20', 'More than 20', 'Agency with clients'] }),
+      field('f5', 'textarea', 'What would you like to see in the demo?', 'wunsch'),
       privacy('f6'),
     ],
-    settings: { title: 'Demo anfragen', submit_text: 'Demo anfragen', thank_you: 'Danke! Wir melden uns innerhalb eines Werktags mit Terminvorschlägen.', tags: ['demo-anfrage'] },
+    settings: { title: 'Request a demo', submit_text: 'Request a demo', thank_you: 'Thank you! We will get back to you within one business day with suggested times.', tags: ['demo-anfrage'] },
   },
   {
     id: F.support,
@@ -166,27 +166,27 @@ const forms: SnapshotData['forms'] = [
     fields: [
       first(),
       mail(),
-      field('f3', 'select', 'Worum geht es?', 'kategorie', { options: ['Technik', 'Rechnung & Tarif', 'Umzug', 'Self-Hosting', 'Datenschutz'] }),
-      field('f4', 'text', 'Betreff', 'betreff', { required: true }),
-      field('f5', 'textarea', 'Beschreibe dein Anliegen', 'anliegen', { required: true }),
+      field('f3', 'select', 'What is it about?', 'kategorie', { options: ['Technical issue', 'Billing & plan', 'Migration', 'Self-hosting', 'Privacy'] }),
+      field('f4', 'text', "Subject", 'betreff', { required: true }),
+      field('f5', 'textarea', 'Describe your request', 'anliegen', { required: true }),
       privacy('f6'),
     ],
     // Every submission becomes a ticket (modules/tickets.ts) – with SLA, auto-reply and the SLA workflows below.
-    settings: { title: 'Support', submit_text: 'Absenden', thank_you: 'Danke – dein Ticket ist angelegt. Du bekommst gleich eine Bestätigung per E-Mail.', create_ticket: true, ticket_priority: 'normal', ticket_category: 'Technik' },
+    settings: { title: 'Support', submit_text: 'Submit', thank_you: 'Thank you – your ticket has been created. You will receive an email confirmation shortly.', create_ticket: true, ticket_priority: 'normal', ticket_category: 'Technical issue' },
   },
   {
     id: F.feature,
-    name: 'Feature-Wunsch',
+    name: 'Feature request',
     kind: 'form',
     fields: [
       first(),
       mail(),
-      field('f3', 'text', 'Was wünschst du dir?', 'wunsch', { required: true }),
-      field('f4', 'textarea', 'Welches Problem würde das für dich lösen?', 'problem'),
-      field('f5', 'radio', 'Wie wichtig ist es dir?', 'wichtigkeit', { options: ['Nice to have', 'Wichtig', 'Ohne das kann ich nicht wechseln'] }),
+      field('f3', 'text', 'What would you like us to add?', 'wunsch', { required: true }),
+      field('f4', 'textarea', 'What problem would this solve for you?', 'problem'),
+      field('f5', 'radio', 'How important is this to you?', 'wichtigkeit', { options: ['Nice to have', 'Important', 'I cannot switch without it'] }),
       privacy('f6'),
     ],
-    settings: { title: 'Feature-Wunsch', submit_text: 'Wunsch abschicken', thank_you: 'Danke! Dein Wunsch landet auf unserer Roadmap-Liste.' },
+    settings: { title: 'Feature request', submit_text: 'Submit request', thank_you: 'Thank you! Your request has been added to our roadmap.' },
   },
 ];
 
@@ -206,8 +206,8 @@ const untilCustomer = () => ({ id: sid(), type: 'goal', conditions: [{ field: 't
 const flow = (id: string, name: string, trigger: Record<string, any>, steps: any[]) => ({ id, name, status: 'active', trigger, steps, settings: {} });
 
 const workflows: SnapshotData['workflows'] = [
-  flow('w-waitlist', 'Warteliste: Double-Opt-in bestätigt → Willkommens-Serie', { type: 'consent.confirmed', config: { channel: 'email', purpose: 'newsletter', filters: [{ field: 'tag', op: 'has', value: TAG.wait }] } }, [stage(STAGE.wait), send('waitlistWelcome'), wait(3), send('waitlistWhy')]),
-  flow('w-trial', 'Testphase: Onboarding (Tag 0/1/3/7/12) mit Check-in', { type: 'contact.tag_added', config: { tag: TAG.trial } }, [
+  flow('w-waitlist', 'Waitlist: confirmed double opt-in → welcome series', { type: 'consent.confirmed', config: { channel: 'email', purpose: 'newsletter', filters: [{ field: 'tag', op: 'has', value: TAG.wait }] } }, [stage(STAGE.wait), send('waitlistWelcome'), wait(3), send('waitlistWhy')]),
+  flow('w-trial', 'Trial onboarding (days 0/1/3/7/12) with check-in', { type: 'contact.tag_added', config: { tag: TAG.trial } }, [
     removeTag(TAG.wait),
     stage(STAGE.trial),
     send('trialDay0'),
@@ -220,33 +220,33 @@ const workflows: SnapshotData['workflows'] = [
     wait(4),
     untilCustomer(),
     send('trialDay7'),
-    task('Check-in-Anruf: {{contact.first_name}} {{contact.last_name}}', 'Halbzeit der Testphase. 15 Minuten: Was klappt, was fehlt, passt der Tarif? Ergebnis als Notiz am Kontakt festhalten.', 1),
+    task('Trial check-in call: {{contact.first_name}} {{contact.last_name}}', 'Midpoint of the trial. Spend 15 minutes reviewing what works, what is missing, and whether the plan fits. Save the outcome as a contact note.', 1),
     wait(5),
     untilCustomer(),
     send('trialDay12'),
   ]),
-  flow('w-trial-end', 'Testphase endet (3 Tage vorher) → Angebot', { type: 'date.reached', config: { field: 'custom.testphase_ende', offset_days: -3, yearly: false, time: '09:00' } }, [
+  flow('w-trial-end', 'Trial ending (3 days before) → offer', { type: 'date.reached', config: { field: 'custom.testphase_ende', offset_days: -3, yearly: false, time: '09:00' } }, [
     untilCustomer(),
     send('trialOffer'),
-    task('Testphase endet: {{contact.first_name}} nachfassen', 'Hat das Angebot gepasst? Bei Fragen anrufen, sonst Status setzen (Kunde oder Gekündigt).', 2),
+    task('Follow up before trial ends: {{contact.first_name}}', 'Did the offer work for them? Call if they have questions; otherwise, update the status to Customer or Cancelled.', 2),
   ]),
-  flow('w-customer', 'Kunde geworden → Pipeline & Tags aufräumen', { type: 'contact.tag_added', config: { tag: TAG.customer } }, [removeTag(TAG.trial, TAG.wait, TAG.churn), stage(STAGE.customer), notify('Neuer Kunde: {{contact.first_name}} {{contact.last_name}}', 'Tarif: {{contact.custom.plan|unbekannt}} – MRR: {{contact.custom.mrr|?}} €')]),
-  flow('w-churn', 'Kündigung → Danke, Grund erfragen, Rückgewinnung nach 45 Tagen', { type: 'contact.tag_added', config: { tag: TAG.churn } }, [
+  flow('w-customer', 'New customer → clean up pipeline and tags', { type: 'contact.tag_added', config: { tag: TAG.customer } }, [removeTag(TAG.trial, TAG.wait, TAG.churn), stage(STAGE.customer), notify('New customer: {{contact.first_name}} {{contact.last_name}}', 'Plan: {{contact.custom.plan|unknown}} – MRR: €{{contact.custom.mrr|?}}')]),
+  flow('w-churn', 'Cancellation → thank them, ask why, and win them back after 45 days', { type: 'contact.tag_added', config: { tag: TAG.churn } }, [
     removeTag(TAG.customer),
     stage(STAGE.churn),
     send('churnSorry'),
-    task('Kündigungsgrund eintragen: {{contact.first_name}} {{contact.last_name}}', 'Grund ins Feld „Kündigungsgrund“ schreiben – er zählt in der Monatsauswertung.', 3),
+    task('Record cancellation reason: {{contact.first_name}} {{contact.last_name}}', 'Enter the reason in the Cancellation reason field; it is included in the monthly report.', 3),
     wait(45),
     { id: sid(), type: 'goal', conditions: [{ field: 'tag', op: 'has', value: TAG.customer }], match: 'all' },
     send('winback'),
   ]),
-  flow('w-sla-warning', 'Support: SLA in Gefahr → Team informieren', { type: 'sla.warning', config: {} }, [
-    notify('SLA in Gefahr: {{event.ticket.subject|Ticket}}', 'Ein Ticket nähert sich seiner Frist. Bitte jetzt antworten oder neu zuweisen.'),
-    task('SLA in Gefahr: {{event.ticket.subject|Ticket}}', 'Kunden antworten (auch ein Zwischenstand zählt) oder das Ticket neu zuweisen.', 0),
+  flow('w-sla-warning', 'Support: SLA at risk → notify the team', { type: 'sla.warning', config: {} }, [
+    notify('SLA at risk: {{event.ticket.subject|Ticket}}', 'A ticket is approaching its deadline. Reply now or reassign it.'),
+    task('SLA at risk: {{event.ticket.subject|Ticket}}', 'Reply to the customer (an update is enough) or reassign the ticket.', 0),
   ]),
-  flow('w-sla-breached', 'Support: SLA verletzt → markieren & eskalieren', { type: 'sla.breached', config: {} }, [addTag(TAG.sla), notify('SLA verletzt: {{event.ticket.subject|Ticket}}', 'Die Frist ist überschritten. Kurz beim Kunden entschuldigen und den Grund in der Wochen-Runde besprechen.')]),
-  flow('w-feature', 'Feature-Wunsch → Roadmap-Tag & Danke', { type: 'form.submitted', config: { form_id: F.feature } }, [addTag(TAG.roadmap), send('featureThanks'), notify('Neuer Feature-Wunsch von {{contact.first_name}}', 'Steht in den Formular-Einsendungen „Feature-Wunsch“. Freitags in der Roadmap-Runde sichten.')]),
-  flow('w-demo', 'Demo-Anfrage → Aufgabe für Terminvorschläge', { type: 'form.submitted', config: { form_id: F.demo } }, [task('Demo vereinbaren: {{contact.first_name}} ({{contact.company|ohne Firma}})', 'Innerhalb eines Werktags zwei Terminvorschläge schicken.', 1)]),
+  flow('w-sla-breached', 'Support: SLA breached → tag and escalate', { type: 'sla.breached', config: {} }, [addTag(TAG.sla), notify('SLA breached: {{event.ticket.subject|Ticket}}', 'The deadline has passed. Apologize to the customer and discuss the reason in the weekly review.')]),
+  flow('w-feature', 'Feature request → add roadmap tag and say thanks', { type: 'form.submitted', config: { form_id: F.feature } }, [addTag(TAG.roadmap), send('featureThanks'), notify('New feature request from {{contact.first_name}}', 'See the Feature request form submissions. Review it in the Friday roadmap meeting.')]),
+  flow('w-demo', 'Demo request → task to suggest meeting times', { type: 'form.submitted', config: { form_id: F.demo } }, [task('Schedule demo: {{contact.first_name}} ({{contact.company|no company}})', 'Send two suggested meeting times within one business day.', 1)]),
 ];
 
 // --- templates, products, community ----------------------------------------------------------------------------
@@ -254,9 +254,9 @@ const workflows: SnapshotData['workflows'] = [
 const templates: SnapshotData['templates'] = Object.values(HQ_MAILS).map((m) => ({ name: m.name, channel: 'email', subject: m.subject, body: m.body, is_html: 0 }));
 
 const products: SnapshotData['products'] = [
-  { id: 'pr-solo', name: 'HyperLevel Cloud – Solo', description: 'Für Selbstständige: ein Login, alle Bereiche.', price_cents: 4999, currency: 'EUR', tax_rate: 19, recurring: 'month' },
-  { id: 'pr-team', name: 'HyperLevel Cloud – Team & Company', description: 'Für Teams und kleine Firmen.', price_cents: 9999, currency: 'EUR', tax_rate: 19, recurring: 'month' },
-  { id: 'pr-agency', name: 'HyperLevel Cloud – Agency', description: 'Für Agenturen mit Kunden-Sub-Accounts.', price_cents: 19900, currency: 'EUR', tax_rate: 19, recurring: 'month' },
+  { id: 'pr-solo', name: 'HyperLevel Cloud – Solo', description: 'For independent professionals: one login, every feature.', price_cents: 4999, currency: 'EUR', tax_rate: 19, recurring: 'month' },
+  { id: 'pr-team', name: 'HyperLevel Cloud – Team & Company', description: 'For teams and small businesses.', price_cents: 9999, currency: 'EUR', tax_rate: 19, recurring: 'month' },
+  { id: 'pr-agency', name: 'HyperLevel Cloud – Agency', description: 'For agencies with client sub-accounts.', price_cents: 19900, currency: 'EUR', tax_rate: 19, recurring: 'month' },
 ];
 
 const community_groups = [
@@ -264,20 +264,20 @@ const community_groups = [
     id: 'cg-hq',
     name: 'HyperLevel Community',
     slug: 'community',
-    description: 'Austausch für Kundinnen, Self-Hoster und Agentur-Partner: Fragen, Tipps, Vorlagen und Wünsche.',
+    description: 'A place for customers, self-hosters, and agency partners to share questions, tips, templates, and requests.',
     status: 'active',
     position: 0,
     access: { mode: 'join' },
     settings: {},
     channels: [
-      { name: 'Ankündigungen', emoji: '📣', admin_only: 1, position: 0 },
-      { name: 'Willkommen & Vorstellung', emoji: '👋', position: 1 },
-      { name: 'Fragen & Hilfe', emoji: '❓', category: 'Hilfe', position: 2 },
-      { name: 'Self-Hosting', emoji: '🖥️', category: 'Hilfe', position: 3 },
-      { name: 'Umzug von HighLevel', emoji: '🚚', category: 'Hilfe', position: 4 },
-      { name: 'Vorlagen & Automationen', emoji: '🧩', category: 'Austausch', position: 5 },
-      { name: 'Feature-Wünsche', emoji: '💡', category: 'Austausch', position: 6 },
-      { name: 'Agentur-Partner', emoji: '🤝', category: 'Austausch', position: 7 },
+      { name: 'Announcements', emoji: '📣', admin_only: 1, position: 0 },
+      { name: 'Welcome & introductions', emoji: '👋', position: 1 },
+      { name: 'Questions & help', emoji: '❓', category: 'Help', position: 2 },
+      { name: 'Self-hosting', emoji: '🖥️', category: 'Help', position: 3 },
+      { name: 'HighLevel migration', emoji: '🚚', category: 'Help', position: 4 },
+      { name: 'Templates & automations', emoji: '🧩', category: 'Community', position: 5 },
+      { name: "Feature requests", emoji: '💡', category: 'Community', position: 6 },
+      { name: 'Agency partners', emoji: '🤝', category: 'Community', position: 7 },
     ],
   },
 ];
@@ -288,49 +288,49 @@ const article = (title: string, excerpt: string, body: string, tags: string[] = 
 
 const kb: TemplateExtras['kb'] = [
   {
-    name: 'Cloud oder selbst hosten',
-    description: 'Was der Unterschied ist und was zu dir passt.',
+    name: 'Cloud vs. self-hosting',
+    description: 'Learn the difference and choose the right option for you.',
     articles: [
       article(
-        'Cloud oder Self-Hosting – was passt zu mir?',
-        'HyperLevel gibt es gehostet (Cloud) oder zum Selbstbetrieb. Funktionen sind gleich, der Aufwand nicht.',
-        `## Kurz gesagt\n\n- **Cloud:** Wir betreiben Server, Updates, Backups und Zustellbarkeit. Du zahlst monatlich.\n- **Self-Hosting:** Du betreibst HyperLevel auf deinem eigenen Server (Docker). Die Software ist Open Source (AGPL) und kostenlos – Server, Wartung und Backups liegen bei dir.\n\n## Wann Cloud?\n\nWenn du dich um dein Geschäft kümmern willst und nicht um Server.\n\n## Wann selbst hosten?\n\nWenn du Erfahrung mit Servern hast oder deine Daten zwingend im eigenen Haus liegen müssen.\n\n## Wechseln\n\nDu kannst jederzeit wechseln – der Datenexport nimmt alles mit.`,
+        'Cloud or self-hosting – which is right for me?',
+        'Use HyperLevel as a hosted cloud service or run it yourself. The features are the same, but the work is different.',
+        `## In short\n\n- **Cloud:** We manage servers, updates, backups, and email delivery. You pay monthly.\n- **Self-hosting:** You run HyperLevel on your own server with Docker. The software is open source (AGPL) and free; you manage the server, maintenance, and backups.\n\n## When should I choose the cloud?\n\nWhen you want to focus on your business instead of managing servers.\n\n## When should I self-host?\n\nWhen you have server experience or your data must stay on your own infrastructure.\n\n## Switching\n\nYou can switch at any time. The data export includes everything.`,
         ['cloud', 'self-hosting'],
       ),
     ],
   },
   {
-    name: 'Preise & Tarife',
-    description: 'Tarife, Testphase, Kündigung.',
+    name: 'Pricing & plans',
+    description: 'Plans, trials, and cancellations.',
     articles: [
       article(
-        'Was kostet HyperLevel?',
-        'Solo 49,99 €, Team & Company 99,99 €, Agency 199 € pro Monat. Selbst hosten ist kostenlos.',
-        `| Tarif | Preis pro Monat | Für wen |\n| --- | --- | --- |\n| Solo | 49,99 € | Selbstständige |\n| Team & Company | 99,99 € | Teams und kleine Firmen |\n| Agency | 199 € | Agenturen mit Kunden-Sub-Accounts |\n| Self-hosted | 0 € | Wer selbst betreibt |\n\nBitte vor dem Veröffentlichen prüfen: Netto oder brutto, Jahresrabatt, Kündigungsfrist – so, wie es auf deiner Preisseite steht.\n\n## Testphase\n\n14 Tage kostenlos, ohne Kreditkarte. Danach entscheidest du.`,
+        'How much does HyperLevel cost?',
+        'Solo €49.99, Team & Company €99.99, and Agency €199 per month. Self-hosting is free.',
+        `| Plan | Monthly price | For |\n| --- | --- | --- |\n| Solo | €49.99 | Independent professionals |\n| Team & Company | €99.99 | Teams and small businesses |\n| Agency | €199 | Agencies with client sub-accounts |\n| Self-hosted | €0 | Self-hosters |\n\nBefore publishing, confirm whether prices include tax, the annual discount, and cancellation terms against your pricing page.\n\n## Trial\n\n14 days free, no credit card required. You decide what to do afterward.`,
         ['preise'],
       ),
     ],
   },
   {
-    name: 'Umzug',
-    description: 'Von HighLevel, HubSpot und anderen Tools wechseln.',
+    name: 'Migration',
+    description: 'Move from HighLevel, HubSpot, and other tools.',
     articles: [
       article(
-        'Umzug von HighLevel',
-        'Kontakte, Pipelines, Termine und mehr mit Vorschau übernehmen – und was du danach prüfen solltest.',
-        `## So geht's\n\n1. In HyperLevel **Umzug** öffnen und HighLevel wählen.\n2. API-Schlüssel des HighLevel-Sub-Accounts eintragen.\n3. Vorschau ansehen, Zuordnung prüfen, Umzug starten. Ein Umzug lässt sich rückgängig machen.\n\n## Danach prüfen\n\n- Workflows: Sie kommen als Entwurf und werden erst nach dem Testen aktiviert.\n- Domains und E-Mail-Versand neu verbinden.\n- Einwilligungen: Was in HighLevel nicht nachweisbar war, ist auch hier nicht nachweisbar.\n\nHilfe beim Umzug? Schreib uns über das Support-Formular.`,
+        'Migrate from HighLevel',
+        'Import contacts, pipelines, appointments, and more with a preview, then review the imported data.',
+        `## How to migrate\n\n1. In HyperLevel, open **Migration** and choose HighLevel.\n2. Enter the API key for your HighLevel sub-account.\n3. Review the preview and field mapping, then start the migration. You can undo a migration.\n\n## Review after migration\n\n- Workflows arrive as drafts and should be tested before activation.\n- Reconnect domains and email delivery.\n- Consent records that could not be verified in HighLevel cannot be verified here either.\n\nNeed help migrating? Contact us through the support form.`,
         ['umzug', 'highlevel'],
       ),
     ],
   },
   {
-    name: 'Datenschutz',
-    description: 'DSGVO, AVV und wo deine Daten liegen.',
+    name: 'Privacy',
+    description: 'GDPR, data processing agreements, and where your data is stored.',
     articles: [
       article(
-        'DSGVO & Auftragsverarbeitung (AVV)',
-        'Wo die Daten liegen, wie du einen AVV bekommst und was HyperLevel für dich protokolliert.',
-        `## Wo liegen meine Daten?\n\nCloud: auf Servern in der EU (bitte den konkreten Anbieter und Standort hier eintragen). Self-Hosting: dort, wo du betreibst.\n\n## AVV\n\nFür die Cloud schließen wir mit dir einen Vertrag zur Auftragsverarbeitung nach Art. 28 DSGVO. Du bekommst ihn bei Abschluss bzw. auf Anfrage über das Support-Formular.\n\n## Was die App für dich mitbringt\n\nDouble-Opt-in mit Nachweis, Einwilligungs-Protokoll, Datenexport und Löschung je Kontakt, Aufbewahrungsfristen, Protokoll aller Änderungen.\n\n*Hinweis: Dieser Artikel ersetzt keine Rechtsberatung.*`,
+        'GDPR & data processing agreements',
+        'Where your data is stored, how to request a data processing agreement, and what HyperLevel records.',
+        `## Where is my data stored?\n\nCloud: on EU servers (add the specific provider and location here). Self-hosting: on the infrastructure you operate.\n\n## Data processing agreement\n\nFor the cloud service, we enter into a data processing agreement under Article 28 of the GDPR. You receive it when you subscribe or can request it through the support form.\n\n## What the app provides\n\nDouble opt-in records, a consent log, contact-level data export and deletion, retention periods, and a log of changes.\n\n*This article is not legal advice.*`,
         ['dsgvo', 'avv'],
       ),
     ],
@@ -343,50 +343,50 @@ const chart = (title: string, viz: string, query: Record<string, any>, fixed = f
 
 const dashboards: TemplateExtras['dashboards'] = [
   {
-    name: 'CEO-Cockpit (SaaS)',
+    name: 'CEO dashboard (SaaS)',
     range: 'last_30_days',
     widgets: [
       kpi('MRR', { source: 'subscriptions', measures: ['calc:mrr'], range: 'all' }, true),
       kpi('ARR', { source: 'subscriptions', measures: ['calc:arr'], range: 'all' }, true),
-      kpi('Aktive Abos', { source: 'subscriptions', measures: ['calc:active_count'], range: 'all' }, true),
-      kpi('Laufende Testphasen', { source: 'contacts', measures: ['count'], filters: [{ field: 'tags', op: 'has', value: TAG.trial }], range: 'all' }, true),
-      kpi('Lead → Kunde', { source: 'contacts', measures: ['calc:customer_rate'] }),
-      kpi('Neue Leads', { source: 'contacts', measures: ['count'] }),
-      kpi('Kündigungen', { source: 'opportunities', measures: ['count'], filters: [{ field: 'pipeline', op: 'eq', value: PIPE }, { field: 'stage', op: 'eq', value: STAGE.churn }], date_field: 'stage_changed_at' }),
-      kpi('SLA-Quote Support', { source: 'tickets', measures: ['calc:sla_rate'] }),
-      chart('Kunden-Lebenszyklus', 'funnel', { source: 'opportunities', measures: ['count'], group_by: ['stage'], filters: [{ field: 'pipeline', op: 'eq', value: PIPE }], range: 'all' }, true),
-      chart('Leads je Quelle', 'hbar', { source: 'contacts', measures: ['count'], group_by: ['source'], limit: 10 }),
-      chart('MRR je Intervall', 'donut', { source: 'subscriptions', measures: ['calc:mrr'], group_by: ['interval'], range: 'all' }, true),
-      chart('Support: erste Antwort und Lösung', 'table', { source: 'tickets', measures: ['count', 'calc:avg_first_response', 'calc:avg_resolution', 'calc:sla_rate'], group_by: ['category'] }),
+      kpi("Active subscriptions", { source: 'subscriptions', measures: ['calc:active_count'], range: 'all' }, true),
+      kpi('Active trials', { source: 'contacts', measures: ['count'], filters: [{ field: 'tags', op: 'has', value: TAG.trial }], range: 'all' }, true),
+      kpi("Lead → customer", { source: 'contacts', measures: ['calc:customer_rate'] }),
+      kpi("New leads", { source: 'contacts', measures: ['count'] }),
+      kpi('Cancellations', { source: 'opportunities', measures: ['count'], filters: [{ field: 'pipeline', op: 'eq', value: PIPE }, { field: 'stage', op: 'eq', value: STAGE.churn }], date_field: 'stage_changed_at' }),
+      kpi('Support SLA rate', { source: 'tickets', measures: ['calc:sla_rate'] }),
+      chart('Customer lifecycle', 'funnel', { source: 'opportunities', measures: ['count'], group_by: ['stage'], filters: [{ field: 'pipeline', op: 'eq', value: PIPE }], range: 'all' }, true),
+      chart("Leads per source", 'hbar', { source: 'contacts', measures: ['count'], group_by: ['source'], limit: 10 }),
+      chart("MRR per interval", 'donut', { source: 'subscriptions', measures: ['calc:mrr'], group_by: ['interval'], range: 'all' }, true),
+      chart('Support: first response and resolution', 'table', { source: 'tickets', measures: ['count', 'calc:avg_first_response', 'calc:avg_resolution', 'calc:sla_rate'], group_by: ['category'] }),
     ],
   },
 ];
 
 const weekly = (weekday: number) => ({ freq: 'weekly', interval: 1, weekdays: [weekday], mode: 'due', end: { type: 'never' } });
 const routines: TemplateExtras['routines'] = {
-  project: 'CEO-Routinen',
-  description: 'Die wiederkehrenden Aufgaben aus docs/company-playbook.md – täglich, wöchentlich, monatlich, quartalsweise, jährlich.',
+  project: 'CEO routines',
+  description: 'Recurring tasks from docs/company-playbook.md: daily, weekly, monthly, quarterly, and yearly.',
   tasks: [
-    { title: 'Morgenrunde (15 Min.): Posteingang, Tickets mit SLA, Aufgaben, Testphasen', description: 'Reihenfolge: SLA-gefährdete Tickets → neue Nachrichten → heute fällige Aufgaben → Testphasen, die heute Tag 3/7/12 haben.', due_in_days: 1, recurrence: { freq: 'daily', interval: 1, mode: 'due', end: { type: 'never' } } },
-    { title: 'Wochen-Review (30 Min.) mit dem CEO-Cockpit', description: 'MRR, Testphasen, Lead → Kunde, Kündigungen, SLA-Quote. Drei Entscheidungen für die Woche notieren.', due_in_days: 1, recurrence: weekly(1) },
-    { title: 'Roadmap-Runde: Feature-Wünsche sichten', description: 'Kontakte mit Tag roadmap:wunsch und die Einsendungen „Feature-Wunsch“ durchgehen, Top 3 festhalten, Antworten schicken.', due_in_days: 4, recurrence: weekly(5) },
-    { title: 'Monatsabschluss: Rechnungen, Mahnungen, DATEV-Export, Kennzahlen', description: 'Offene Rechnungen und Mahnstufen prüfen, Belege vollständig, Export an die Steuerberatung, Monatszahlen ins Wiki.', due_in_days: 3, recurrence: { freq: 'monthly', interval: 1, day_of_month: 3, mode: 'due', end: { type: 'never' } } },
-    { title: 'Quartals-Review: Preise, Kanäle, Ziele, Rechte', description: 'Gewinnrechner mit echten Zahlen aktualisieren, Kanäle nach Kosten je Kunde bewerten, Ziele fürs nächste Quartal, Team-Rechte und API-Schlüssel prüfen.', due_in_days: 30, recurrence: { freq: 'monthly', interval: 3, mode: 'due', end: { type: 'never' } } },
-    { title: 'Jahres-Check: Jahresabschluss, AVV, Aufbewahrung, Versicherungen', description: 'Unterlagen an die Steuerberatung, Auftragsverarbeitungsverträge und Löschfristen prüfen, Datenschutz-Dokumentation aktualisieren.', due_in_days: 60, recurrence: { freq: 'yearly', interval: 1, mode: 'due', end: { type: 'never' } } },
+    { title: 'Morning review (15 min): inbox, SLA tickets, tasks, trials', description: 'Order: tickets nearing SLA → new messages → tasks due today → trials at days 3, 7, or 12 today.', due_in_days: 1, recurrence: { freq: 'daily', interval: 1, mode: 'due', end: { type: 'never' } } },
+    { title: 'Weekly review (30 min) with the CEO dashboard', description: 'Review MRR, trials, lead-to-customer conversion, cancellations, and SLA rate. Record three decisions for the week.', due_in_days: 1, recurrence: weekly(1) },
+    { title: 'Roadmap review: feature requests', description: 'Review contacts tagged roadmap:request and Feature request submissions, choose the top three, and send replies.', due_in_days: 4, recurrence: weekly(5) },
+    { title: 'Month-end close: invoices, reminders, DATEV export, metrics', description: 'Review open invoices and reminder stages, check that receipts are complete, export records for accounting, and add monthly metrics to the wiki.', due_in_days: 3, recurrence: { freq: 'monthly', interval: 1, day_of_month: 3, mode: 'due', end: { type: 'never' } } },
+    { title: 'Quarterly review: pricing, channels, goals, permissions', description: 'Update the profit calculator with actual figures, compare channels by cost per customer, set goals for next quarter, and review team permissions and API keys.', due_in_days: 30, recurrence: { freq: 'monthly', interval: 3, mode: 'due', end: { type: 'never' } } },
+    { title: 'Annual review: financial close, data processing agreements, retention, insurance', description: 'Send documents to accounting, review data processing agreements and deletion deadlines, and update privacy documentation.', due_in_days: 60, recurrence: { freq: 'yearly', interval: 1, mode: 'due', end: { type: 'never' } } },
   ],
 };
 
 const helpdesk: TemplateExtras['helpdesk'] = {
-  categories: ['Technik', 'Rechnung & Tarif', 'Umzug', 'Self-Hosting', 'Datenschutz', 'Feature-Wunsch'],
+  categories: ['Technical issue', 'Billing & plan', 'Migration', 'Self-hosting', 'Privacy', 'Feature request'],
   auto_reply: { enabled: true, subject: `${HQ_MAILS.supportReceived.subject} [Ticket #{{ticket.number}}]`, body: HQ_MAILS.supportReceived.body },
-  help_center: { title: 'Hilfe-Center', intro: 'Wie können wir helfen? Antworten zu Cloud, Self-Hosting, Preisen, Umzug und Datenschutz.' },
+  help_center: { title: 'Help Center', intro: 'How can we help? Find answers about cloud, self-hosting, pricing, migration, and privacy.' },
 };
 
 export const HQ_TEMPLATE: BuiltinTemplate = {
   id: 'saas-hq',
-  name: 'Software- & SaaS-Firma (HQ)',
+  name: 'Software & SaaS Company (HQ)',
   description:
-    'Für eine kleine Software-Firma, die sich selbst mit der App führt: Kunden-Pipeline (Warteliste → Testphase → Kunde → Gekündigt), Agentur-Partner und Presse, Formulare mit Double-Opt-in, Onboarding- und Rückgewinnungs-Workflows, Support mit SLA und Hilfe-Center, Community, CEO-Cockpit und wiederkehrende Routinen.',
+    'For a small software company that runs itself with the app: customer lifecycle (waitlist → trial → customer → cancelled), agency partners and press, forms with double opt-in, onboarding and win-back workflows, support SLAs and a Help Center, community, CEO dashboard, and recurring routines.',
   snapshot: { version: 1, custom_fields, tags, pipelines, calendars: [], forms, funnels: [], workflows, templates, products, community_groups },
   extras: { helpdesk, kb, dashboards, routines },
 };

@@ -55,7 +55,7 @@ async function everything(h: VendorHttp, path: string, query: Record<string, unk
 const PROFILE_QUERY = { 'page[size]': PROFILE_PAGE, 'additional-fields[profile]': 'subscriptions', sort: 'created' };
 const MEMBER_QUERY = { 'page[size]': PROFILE_PAGE, 'fields[profile]': 'email' };
 
-const SUPPRESSION: Record<string, string> = { UNSUBSCRIBE: 'hat sich abgemeldet', USER_SUPPRESSED: 'manuell gesperrt', HARD_BOUNCE: 'E-Mail unzustellbar', INVALID_EMAIL: 'E-Mail-Adresse ungültig', SPAM_COMPLAINT: 'Spam-Beschwerde' };
+const SUPPRESSION: Record<string, string> = { UNSUBSCRIBE: 'hat sich abgemeldet', USER_SUPPRESSED: 'manuell gesperrt', HARD_BOUNCE: 'E-Mail unzustellbar', INVALID_EMAIL: "Invalid email address", SPAM_COMPLAINT: 'Spam-Beschwerde' };
 const EXPLICIT = /form|checkout|preference|shopify|popup|pop-up|landing|embed|survey/i;
 
 /** The e-mail and SMS statements of a profile → contact consent (DND, tag) and ledger lines. */
@@ -110,18 +110,18 @@ async function describe(h: VendorHttp, parts: PartKey[]) {
     await count('contacts', 'lists', 'Listen (werden zu Tags „Liste: …“)', async () => (await walkCount(pages(h, '/lists/', {}, s))).n);
     fields.push(
       { ref: 'email', label: 'E-Mail', type: 'email', std: 'email', group: 'standard' },
-      { ref: 'phone_number', label: 'Telefon', type: 'phone', std: 'phone', group: 'standard' },
-      { ref: 'first_name', label: 'Vorname', type: 'text', std: 'first_name', group: 'standard' },
-      { ref: 'last_name', label: 'Nachname', type: 'text', std: 'last_name', group: 'standard' },
-      { ref: 'organization', label: 'Firma', type: 'text', std: 'company', group: 'standard' },
-      { ref: 'title', label: 'Position', type: 'text', group: 'custom' },
-      { ref: 'address1', label: 'Straße', type: 'text', std: 'address', group: 'standard' },
+      { ref: 'phone_number', label: "Phone", type: 'phone', std: 'phone', group: 'standard' },
+      { ref: 'first_name', label: "First name", type: 'text', std: 'first_name', group: 'standard' },
+      { ref: 'last_name', label: "Last name", type: 'text', std: 'last_name', group: 'standard' },
+      { ref: 'organization', label: "Company", type: 'text', std: 'company', group: 'standard' },
+      { ref: 'title', label: "Item", type: 'text', group: 'custom' },
+      { ref: 'address1', label: "Street", type: 'text', std: 'address', group: 'standard' },
       { ref: 'city', label: 'Ort', type: 'text', std: 'city', group: 'standard' },
-      { ref: 'zip', label: 'PLZ', type: 'text', std: 'postal_code', group: 'standard' },
-      { ref: 'country', label: 'Land', type: 'text', std: 'country', group: 'standard' },
+      { ref: 'zip', label: "Postcode", type: 'text', std: 'postal_code', group: 'standard' },
+      { ref: 'country', label: "Country", type: 'text', std: 'country', group: 'standard' },
       { ref: 'region', label: 'Bundesland / Region', type: 'text', group: 'custom' },
-      { ref: 'locale', label: 'Sprache', type: 'text', preset: '', group: 'custom' },
-      { ref: 'external_id', label: 'Externe ID', type: 'text', preset: '', group: 'custom' },
+      { ref: 'locale', label: "Language", type: 'text', preset: '', group: 'custom' },
+      { ref: 'external_id', label: "External ID", type: 'text', preset: '', group: 'custom' },
     );
     // Klaviyo has no schema for profile properties: the first profiles show which ones are in use.
     try {
@@ -145,14 +145,14 @@ async function describe(h: VendorHttp, parts: PartKey[]) {
       warnings.push(`Profil-Eigenschaften nicht lesbar: ${e.message}`);
     }
   }
-  if (parts.includes('segments')) await count('segments', 'segments', 'Segmente', async () => (await walkCount(pages(h, '/segments/', {}, s))).n);
+  if (parts.includes('segments')) await count('segments', 'segments', "Segments", async () => (await walkCount(pages(h, '/segments/', {}, s))).n);
   if (parts.includes('templates')) await count('templates', 'templates', 'E-Mail-Vorlagen', () => walkCount(pages(h, '/templates/', { 'page[size]': 10 }, s)));
   if (parts.includes('reference')) await count('reference', 'flows', 'Flows', async () => (await walkCount(pages(h, '/flows/', { 'page[size]': 50 }, s))).n);
   return { counts, fields, warnings };
 }
 
-const TRIGGER: Record<string, string> = { metric: 'Ereignis (Metrik)', list: 'Zu Liste hinzugefügt', segment: 'Segment betreten', 'date based': 'Datum', 'price drop': 'Preissenkung', 'low inventory': 'Niedriger Bestand', unconfigured: 'nicht eingerichtet' };
-const ACTION: Record<string, string> = { SEND_EMAIL: 'E-Mail', SEND_SMS: 'SMS', SEND_PUSH: 'Push', TIME_DELAY: 'Warten', CONDITIONAL_SPLIT: 'Verzweigung', TRIGGER_SPLIT: 'Verzweigung', AB_TEST: 'A/B-Test', UPDATE_PROFILE: 'Profil ändern', WEBHOOK: 'Webhook', BACK_IN_STOCK_DELAY: 'Warten', LIST_UPDATE: 'Listen ändern', FLOW_REFERENCE: 'Flow-Verweis', NOTIFICATION: 'Benachrichtigung' };
+const TRIGGER: Record<string, string> = { metric: 'Ereignis (Metrik)', list: 'Zu Liste hinzugefügt', segment: 'Segment betreten', 'date based': "Date", 'price drop': 'Preissenkung', 'low inventory': 'Niedriger Bestand', unconfigured: "not set up" };
+const ACTION: Record<string, string> = { SEND_EMAIL: 'E-Mail', SEND_SMS: 'SMS', SEND_PUSH: 'Push', TIME_DELAY: "Wait", CONDITIONAL_SPLIT: 'Verzweigung', TRIGGER_SPLIT: 'Verzweigung', AB_TEST: "A/B test", UPDATE_PROFILE: 'Profil ändern', WEBHOOK: 'Webhook', BACK_IN_STOCK_DELAY: "Wait", LIST_UPDATE: 'Listen ändern', FLOW_REFERENCE: 'Flow-Verweis', NOTIFICATION: 'Benachrichtigung' };
 
 const steps = (): StepDef[] => [
   {
@@ -251,7 +251,7 @@ const steps = (): StepDef[] => [
           const kinds = acts.map((x) => ACTION[String(x.attributes?.action_type)] ?? String(x.attributes?.action_type ?? '?'));
           const count = (k: string) => kinds.filter((x) => x === k).length;
           const status = a.archived ? 'archiviert' : String(a.status ?? '–');
-          rows.push(`| ${cell(a.name) || f.id} | ${cell(status)} | ${cell(TRIGGER[String(a.trigger_type ?? '').toLowerCase()] ?? a.trigger_type ?? '–')} | ${count('E-Mail')} E-Mail${count('E-Mail') === 1 ? '' : 's'}, ${count('SMS')} SMS, ${count('Warten')}× Warten, ${count('Verzweigung')}× Verzweigung | ${cell(kinds.join(' → ')) || '–'} |`);
+          rows.push(`| ${cell(a.name) || f.id} | ${cell(status)} | ${cell(TRIGGER[String(a.trigger_type ?? '').toLowerCase()] ?? a.trigger_type ?? '–')} | ${count('E-Mail')} E-Mail${count('E-Mail') === 1 ? '' : 's'}, ${count('SMS')} SMS, ${count("Wait")}× Warten, ${count('Verzweigung')}× Verzweigung | ${cell(kinds.join(' → ')) || '–'} |`);
         }
       }
       const body = [

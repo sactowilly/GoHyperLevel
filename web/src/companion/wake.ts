@@ -149,7 +149,7 @@ export class WakeListener {
 
   private open() {
     const Ctor = (window as any).SpeechRecognition ?? (window as any).webkitSpeechRecognition;
-    if (!Ctor) return this.fail('Dieser Browser hat keine eigene Spracherkennung.');
+    if (!Ctor) return this.fail("This browser has no speech recognition of its own.");
     const rec: Recognition = new Ctor();
     rec.lang = this.o.lang();
     rec.continuous = true;
@@ -157,8 +157,8 @@ export class WakeListener {
     rec.onresult = (e) => this.heard(e);
     rec.onerror = (e) => {
       const err = String(e?.error ?? '');
-      if (err === 'not-allowed' || err === 'service-not-allowed') this.fail('Der Browser darf das Mikrofon nicht benutzen – bitte in den Seiteneinstellungen erlauben.');
-      else if (err === 'audio-capture') this.fail('Kein Mikrofon gefunden.');
+      if (err === 'not-allowed' || err === 'service-not-allowed') this.fail("The browser may not use the microphone – please allow it in the site settings.");
+      else if (err === 'audio-capture') this.fail("No microphone found.");
       // no-speech, aborted, network: onend restarts (with a growing pause after quick failures)
     };
     rec.onend = () => {
@@ -166,7 +166,7 @@ export class WakeListener {
       this.rec = null;
       if (!this.running || this.paused) return;
       this.quickEnds = Date.now() - this.startedAt < 2000 ? this.quickEnds + 1 : 0;
-      if (this.quickEnds > 6) return this.fail('Die Spracherkennung des Browsers startet nicht mehr – bitte das Weckwort aus- und wieder einschalten.');
+      if (this.quickEnds > 6) return this.fail("The browser’s speech recognition no longer starts – please turn the wake word off and on again.");
       this.restartTimer = setTimeout(() => this.running && !this.paused && this.open(), Math.min(30_000, 250 * 2 ** this.quickEnds));
     };
     this.rec = rec;

@@ -8,10 +8,10 @@ import type { CloudMe } from './CloudKit';
 
 const SUPPORT: [string, string][] = [
   ['0', 'Aus – niemand vom Support kann mein Konto öffnen'],
-  ['1', '1 Stunde'],
-  ['24', '24 Stunden'],
-  ['168', '7 Tage'],
-  ['720', '30 Tage'],
+  ['1', "1 hour"],
+  ['24', "24 hours"],
+  ['168', "7 days"],
+  ['720', "30 days"],
 ];
 
 function DeleteModal({ me, onClose, onDone }: { me: CloudMe; onClose: () => void; onDone: () => void }) {
@@ -25,7 +25,7 @@ function DeleteModal({ me, onClose, onDone }: { me: CloudMe; onClose: () => void
       footer={
         <>
           <button className="btn secondary" onClick={onClose}>
-            Abbrechen
+            Cancel
           </button>
           <button
             className="btn danger"
@@ -48,7 +48,7 @@ function DeleteModal({ me, onClose, onDone }: { me: CloudMe; onClose: () => void
       <Field label={`Zur Bestätigung „${t.name}“ eintippen`}>
         <Input value={confirm} onChange={setConfirm} autoFocus />
       </Field>
-      <Field label="Passwort" hint="Bei Anmeldung nur mit Google bleibt das Feld leer.">
+      <Field label="Password" hint="Bei Anmeldung nur mit Google bleibt das Feld leer.">
         <Input type="password" value={password} onChange={setPassword} autoComplete="current-password" />
       </Field>
     </Modal>
@@ -75,22 +75,22 @@ export function CloudData({ me, reload }: { me: CloudMe; reload: () => void }) {
 
       <div className="card" data-tour="cloud-support">
         <h3 style={{ marginTop: 0 }}>
-          Support-Zugriff {t.support.active ? <Badge tone="yellow">freigegeben bis {d(t.support.until)}</Badge> : <Badge>aus</Badge>}
+          Support-Zugriff {t.support.active ? <Badge tone="yellow">freigegeben bis {d(t.support.until)}</Badge> : <Badge>off</Badge>}
         </h3>
         <p className="muted">
           Standardmäßig kann niemand vom Anbieter dein Konto öffnen. Wenn du Hilfe möchtest, gib den Zugriff für eine Zeit frei. Jeder Zugriff steht in deinem Protokoll (Einstellungen → Protokoll).
         </p>
         <div className="row" style={{ alignItems: 'flex-end' }}>
           <div className="grow">
-            <Field label="Freigabe">
+            <Field label="Approval">
               <Select value={support} onChange={setSupport} options={SUPPORT} />
             </Field>
           </div>
-          <button className="btn" style={{ marginBottom: 12 }} onClick={async () => (await act(() => api.put('/api/cloud/support', { hours: Number(support) }), Number(support) ? 'Freigegeben' : 'Widerrufen')) && reload()}>
-            Speichern
+          <button className="btn" style={{ marginBottom: 12 }} onClick={async () => (await act(() => api.put('/api/cloud/support', { hours: Number(support) }), Number(support) ? "Approved" : "Revoke")) && reload()}>
+            Save
           </button>
           {t.support.active && (
-            <button className="btn secondary" style={{ marginBottom: 12 }} onClick={async () => (await act(() => api.put('/api/cloud/support', { hours: 0 }), 'Widerrufen')) && reload()}>
+            <button className="btn secondary" style={{ marginBottom: 12 }} onClick={async () => (await act(() => api.put('/api/cloud/support', { hours: 0 }), "Revoke")) && reload()}>
               Jetzt widerrufen
             </button>
           )}
@@ -98,7 +98,7 @@ export function CloudData({ me, reload }: { me: CloudMe; reload: () => void }) {
       </div>
 
       <div className="card" data-tour="cloud-contracts">
-        <h3 style={{ marginTop: 0 }}>Verträge</h3>
+        <h3 style={{ marginTop: 0 }}>Contracts</h3>
         <p className="muted">Der Auftragsverarbeitungsvertrag (AVV) mit deiner Firma, in der Version, der du zugestimmt hast.</p>
         <div className="actions">
           <a className="btn secondary" href="/api/cloud/avv" download>

@@ -54,10 +54,10 @@ export const pushRelayModule: Module = {
     /** The calling instance from its `ghr_` token; revoked instances get 403 with the reason. */
     const instanceOf = (ctx: Ctx) => {
       const tok = String(ctx.req.headers.authorization ?? '').match(/^Bearer\s+(ghr_[\w-]+)$/i)?.[1];
-      if (!tok) throw new HttpError(401, 'Relay-Token fehlt (Authorization: Bearer ghr_…)');
+      if (!tok) throw new HttpError(401, "Relay token is missing (Authorization: Bearer ghr_…)");
       const row = db.get('SELECT * FROM push_relay_instances WHERE token_hash = ?', sha256(tok));
-      if (!row) throw new HttpError(401, 'Unbekannter Relay-Token');
-      if (row.status !== 'active') throw new HttpError(403, `Relay-Zugang gesperrt${row.revoked_reason ? `: ${row.revoked_reason}` : ''}`);
+      if (!row) throw new HttpError(401, "Unknown relay token");
+      if (row.status !== 'active') throw new HttpError(403, `Relay access blocked${row.revoked_reason ? `: ${row.revoked_reason}` : ''}`);
       return row;
     };
     const instanceOut = (r: any) => ({
@@ -79,11 +79,11 @@ export const pushRelayModule: Module = {
     router.post('/api/push-relay/instances', 'public', (ctx) => {
       const t = Date.now();
       const recent = (registrations.get(ctx.ip) ?? []).filter((x) => t - x < 3600_000);
-      if (recent.length >= REGISTRATIONS_PER_IP_HOUR) throw new HttpError(429, 'Zu viele Registrierungen von dieser Adresse – bitte später erneut');
+      if (recent.length >= REGISTRATIONS_PER_IP_HOUR) throw new HttpError(429, "Too many registrations from this address; please try again later");
       registrations.set(ctx.ip, [...recent, t]);
       if (registrations.size > 10_000) registrations.clear();
       const url = str(ctx.body?.url, 'url', { required: true, max: 300 }).replace(/\/+$/, '');
-      if (!/^https?:\/\/[^\s/]+/i.test(url)) throw bad('url muss die Adresse der Instanz sein (https://…)');
+      if (!/^https?:\/\/[^\s/]+/i.test(url)) throw bad("url must be the instance's address (https://…)");
       const raw = `${TOKEN_PREFIX}${token(32)}`;
       const row = {
         id: `ri_${id(16)}`,
@@ -110,9 +110,9 @@ export const pushRelayModule: Module = {
     router.post('/api/push-relay/devices', 'public', (ctx) => {
       const inst = instanceOf(ctx);
       const provider = String(ctx.body?.provider ?? '') as PushProvider;
-      if (provider !== 'fcm' && provider !== 'apns') throw bad('provider muss fcm oder apns sein');
+      if (provider !== 'fcm' && provider !== 'apns') throw bad("provider must be fcm or apns");
       const tok = str(ctx.body?.token, 'token', { required: true, max: 4096 });
-      if (!/^[\w:.-]{20,4096}$/.test(tok)) throw bad('Ungültiger Geräte-Token');
+      if (!/^[\w:.-]{20,4096}$/.test(tok)) throw bad("Invalid device token");
       const hash = sha256(`${provider}:${tok}`);
       const have = db.get('SELECT handle FROM push_relay_devices WHERE instance_id = ? AND token_hash = ?', inst.id, hash);
       if (have) return { handle: have.handle };
@@ -131,12 +131,12 @@ export const pushRelayModule: Module = {
       const inst = instanceOf(ctx);
       const b = ctx.body ?? {};
       const handles = [...new Set((Array.isArray(b.handles) ? b.handles : []).map(String))].slice(0, MAX_HANDLES_PER_SEND + 1) as string[];
-      if (!handles.length) throw bad('handles fehlt');
-      if (handles.length > MAX_HANDLES_PER_SEND) throw bad(`Höchstens ${MAX_HANDLES_PER_SEND} Geräte je Aufruf`);
+      if (!handles.length) throw bad("handles is missing");
+      if (handles.length > MAX_HANDLES_PER_SEND) throw bad(`At most ${MAX_HANDLES_PER_SEND} devices per call`);
       const limit = Number(inst.rate_per_min ?? defaultRate());
       if (!limiter.take(`i:${inst.id}`, limit, handles.length)) {
         db.run('UPDATE push_relay_instances SET rejected = rejected + ? WHERE id = ?', handles.length, inst.id);
-        throw new HttpError(429, `Limit erreicht (${limit} Mitteilungen je Minute) – bitte kurz warten`);
+        throw new HttpError(429, `Limit reached (${limit} notifications per minute); please wait a moment`);
       }
       const mode: ContentMode = b.content === 'preview' ? 'preview' : 'generic';
       const msg = minimalMessage(b, mode);
@@ -148,7 +148,7 @@ export const pushRelayModule: Module = {
           continue;
         }
         if (!limiter.take(`d:${handle}`, PER_DEVICE_PER_MIN)) {
-          results.push({ handle, ok: false, error: 'Limit je Gerät erreicht' });
+          results.push({ handle, ok: false, error: "Per-device limit reached" });
           continue;
         }
         let tok = '';
@@ -157,7 +157,7 @@ export const pushRelayModule: Module = {
         } catch {
           /* key rotated away: treat as gone */
         }
-        const r = tok ? await transport().send({ provider: d.provider, token: tok }, msg) : { ok: false, gone: true, error: 'Token nicht lesbar' };
+        const r = tok ? await transport().send({ provider: d.provider, token: tok }, msg) : { ok: false, gone: true, error: "Token not readable" };
         if (r.gone) db.run('DELETE FROM push_relay_devices WHERE handle = ?', handle);
         else if (r.ok) db.run('UPDATE push_relay_devices SET last_ok_at = ? WHERE handle = ?', now(), handle);
         results.push({ handle, ok: r.ok, ...(r.gone ? { gone: true } : {}), ...(r.error ? { error: r.error } : {}) });
@@ -170,7 +170,7 @@ export const pushRelayModule: Module = {
     router.get('/api/push-relay/admin/instances', 'admin', () => db.all('SELECT * FROM push_relay_instances ORDER BY created_at DESC LIMIT 1000').map(instanceOut));
     const setStatus = (status: 'active' | 'revoked') => (ctx: Ctx) => {
       const r = db.get('SELECT * FROM push_relay_instances WHERE id = ?', ctx.params.id);
-      if (!r) throw notFound('Instanz nicht gefunden');
+      if (!r) throw notFound("Instance not found");
       db.run('UPDATE push_relay_instances SET status = ?, revoked_reason = ? WHERE id = ?', status, status === 'revoked' ? str(ctx.body?.reason, 'reason', { max: 200 }) : '', r.id);
       return instanceOut(db.get('SELECT * FROM push_relay_instances WHERE id = ?', r.id));
     };
@@ -178,10 +178,10 @@ export const pushRelayModule: Module = {
     router.post('/api/push-relay/admin/instances/:id/restore', 'admin', setStatus('active'));
     router.patch('/api/push-relay/admin/instances/:id', 'admin', (ctx) => {
       const r = db.get('SELECT * FROM push_relay_instances WHERE id = ?', ctx.params.id);
-      if (!r) throw notFound('Instanz nicht gefunden');
+      if (!r) throw notFound("Instance not found");
       const rate = ctx.body?.rate_per_min;
       const v = rate === null ? null : Math.round(Number(rate));
-      if (v !== null && !(v >= 1 && v <= 100_000)) throw bad('rate_per_min: 1 bis 100000 (oder null für den Standard)');
+      if (v !== null && !(v >= 1 && v <= 100_000)) throw bad("rate_per_min: 1 to 100000 (or null for the default)");
       db.run('UPDATE push_relay_instances SET rate_per_min = ? WHERE id = ?', v, r.id);
       return instanceOut(db.get('SELECT * FROM push_relay_instances WHERE id = ?', r.id));
     });

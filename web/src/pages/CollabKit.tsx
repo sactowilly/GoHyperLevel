@@ -250,7 +250,7 @@ export interface EmbedCard {
 }
 
 /** German labels (message ids of the collab catalog), shown through t(). */
-export const KIND_LABEL: Record<string, string> = { contact: 'Kontakt', company: 'Firma', deal: 'Deal', pipeline: 'Pipeline', task: 'Aufgabe', ticket: 'Ticket', canvas: 'Canvas-Board', doc: 'Dokument', wiki: 'Wiki-Seite' };
+export const KIND_LABEL: Record<string, string> = { contact: "Contact", company: "Company", deal: 'Deal', pipeline: 'Pipeline', task: "Task", ticket: 'Ticket', canvas: "Canvas board", doc: "Document", wiki: "Wiki page" };
 
 /** Looks cards up in batches (one request for everything a page or a chat window asks for within a moment) and keeps them. */
 export class CardStore {
@@ -680,14 +680,14 @@ export interface Picked {
 }
 // German labels (message ids of the collab catalog), shown through t()
 const PICK_KINDS: [string, string][] = [
-  ['contact', 'Kontakte'],
-  ['company', 'Firmen'],
+  ['contact', "Contacts"],
+  ['company', "Companies"],
   ['deal', 'Deals'],
-  ['task', 'Aufgaben'],
+  ['task', "Tasks"],
   ['ticket', 'Tickets'],
-  ['canvas', 'Canvas-Boards'],
-  ['doc', 'Dokumente'],
-  ['wiki', 'Wiki-Seiten'],
+  ['canvas', "Canvas boards"],
+  ['doc', "Documents"],
+  ['wiki', "Wiki pages"],
 ];
 
 /** Choose a record, board, document or wiki page (read with the caller's own rights on the server). */

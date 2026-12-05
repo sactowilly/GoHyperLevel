@@ -7,24 +7,24 @@ import { id, now, sha256, token } from '../core/util.js';
 import { createLocation } from './core.js';
 
 /**
- * Akademie: guided in-app tours. The tours themselves live in the web app (web/src/tour/*);
+ * Academy: guided in-app tours. The tours themselves live in the web app (web/src/tour/*);
  * the server keeps each user's progress (step, furthest step, done), the tour that was running
  * when the page was left (so a reload resumes it) and the agency's practice sub-account
- * ("Übungs-Firma") with demo data, so nobody practises on real customers.
+ * with demo data, so nobody practises on real customers.
  */
 
 const TOUR_ID = /^[a-z0-9][a-z0-9-]{1,63}$/;
-export const SANDBOX_NAME = 'Übungs-Firma (Akademie)';
+export const SANDBOX_NAME = 'Practice Company (Academy)';
 
 function tourId(v: unknown): string {
   const s = String(v ?? '');
-  if (!TOUR_ID.test(s)) throw bad('Unbekannte Tour');
+  if (!TOUR_ID.test(s)) throw bad("Unknown tour");
   return s;
 }
 
 function int(v: unknown, field: string, min: number, max: number): number {
   const n = Number(v);
-  if (!Number.isInteger(n) || n < min || n > max) throw bad(`${field} ungültig`);
+  if (!Number.isInteger(n) || n < min || n > max) throw bad(`${field} is not valid`);
   return n;
 }
 
@@ -44,7 +44,7 @@ export function sandboxOf(app: App): { id: string; name: string } | null {
   return loc;
 }
 
-/** Docs a member (client login) may read – each with its German version `<page>.de`; the agency reads all of docs/ (they include server details). */
+/** Docs accessible to members. Agency admins can also read guides with server details. */
 const MEMBER_DOCS = ['academy', 'handbook', 'app', 'ios-web-app', 'email-builder', 'email-marketing', 'growth', 'ai-assistant', 'meta-channels', 'stripe', 'helpdesk', 'reports', 'objects', 'integrations', 'genmedia', 'canvas', 'backoffice', 'mailbox-sync', 'wiki', 'team-chat', 'werkstatt', 'README'];
 const memberDoc = (name: string) => MEMBER_DOCS.includes(name.replace(/\.de$/, ''));
 
@@ -57,11 +57,10 @@ function docsDir(): string | undefined {
 
 function docFile(name: string): string | undefined {
   const dir = docsDir();
-  // `<page>.de` is the German version next to the English page (docs/self-hosting.de.md)
   if (!dir || !/^[A-Za-z0-9-]{1,60}(\.de)?$/.test(name)) return undefined;
-  // The UI is German: prefer the German README (README.de.md) next to the English one.
-  const readme = [resolve(dir, '..', 'README.de.md'), resolve(dir, '..', 'README.md')].find((f) => existsSync(f)) ?? resolve(dir, '..', 'README.md');
-  const file = name === 'README' ? readme : join(dir, `${name}.md`);
+  // Resolve legacy tour links ending in .de to the English page.
+  const page = name.replace(/\.de$/, '');
+  const file = page === 'README' ? resolve(dir, '..', 'README.md') : join(dir, `${page}.md`);
   return existsSync(file) ? file : undefined;
 }
 
@@ -75,12 +74,12 @@ const day = (offset: number, hour = 10) => {
 /**
  * Fills the practice sub-account through its own REST API (in-process, with a throw-away API key),
  * so the demo data always matches what the real screens create. Every part is optional: one failing
- * call never stops the rest. Nothing leaves the server – e-mail and SMS stay on "nur speichern".
+ * call never stops the rest. Email and SMS use the log provider.
  */
 export async function seedSandbox(app: App, locationId: string): Promise<number> {
   const key = `pghl_${token(24)}`;
   const keyId = id();
-  app.db.insert('api_keys', { id: keyId, location_id: locationId, name: 'Akademie (Demo-Daten)', key_hash: sha256(key), prefix: key.slice(0, 10), created_at: now() });
+  app.db.insert('api_keys', { id: keyId, location_id: locationId, name: 'Academy demo data', key_hash: sha256(key), prefix: key.slice(0, 10), created_at: now() });
   let ok = 0;
   const call = async (method: string, path: string, body?: unknown): Promise<any> => {
     try {
@@ -98,23 +97,23 @@ export async function seedSandbox(app: App, locationId: string): Promise<number>
     }
   };
   try {
-    await call('PUT', '/api/project', { status: 'idee', category: 'Übung', tagline: 'Spielwiese der Akademie – keine echten Kunden, alles darf ausprobiert werden.', description: 'Diese Firma hat die Akademie angelegt. Alle Kontakte, Deals und Rechnungen sind erfunden (…@example.com). E-Mails und SMS werden hier nur gespeichert, nie verschickt. Du kannst sie in der Akademie jederzeit wieder löschen.' });
+    await call('PUT', '/api/project', { status: 'idee', category: 'Practice', tagline: 'Practice using HyperLevel with sample data.', description: 'The Academy created this company with fictional contacts, deals and invoices. All contact emails use example.com. Email and SMS are saved to the log. You can delete this company from the Academy at any time.' });
     const people = [
-      ['Anna', 'Beispiel', 'Bäckerei Beispiel', ['Neukunde', 'VIP'], 'Website'],
-      ['Ben', 'Muster', 'Muster & Söhne GmbH', ['Interessent'], 'Empfehlung'],
-      ['Clara', 'Probe', 'Probe Design', ['Interessent'], 'Google'],
-      ['David', 'Test', '', ['Neukunde'], 'Instagram'],
-      ['Eva', 'Demo', 'Demo Immobilien', ['Interessent', 'Newsletter'], 'Formular'],
-      ['Felix', 'Übung', 'Übung Handwerk', ['Newsletter'], 'Messe'],
-      ['Greta', 'Fiktiv', 'Fiktiv Coaching', ['VIP'], 'Empfehlung'],
-      ['Hannes', 'Platzhalter', '', ['Interessent'], 'Live-Chat'],
+      ['Anna', 'Baker', 'Baker Street Bakery', ['New customer', 'VIP'], 'Website'],
+      ['Ben', 'Miller', 'Miller & Sons', ['Prospect'], 'Referral'],
+      ['Clara', 'Brooks', 'Brooks Design', ['Prospect'], 'Google'],
+      ['David', 'Reed', '', ['New customer'], 'Instagram'],
+      ['Eva', 'Taylor', 'Taylor Real Estate', ['Prospect', 'Newsletter'], 'Form'],
+      ['Felix', 'Mason', 'Mason Renovations', ['Newsletter'], 'Trade show'],
+      ['Greta', 'Wells', 'Wells Coaching', ['VIP'], 'Referral'],
+      ['Hannes', 'Stone', '', ['Prospect'], 'Live chat'],
     ] as const;
     const contacts: any[] = [];
     for (const [i, [first, last, company, tags, source]] of people.entries()) {
       const c = await call('POST', '/api/contacts', {
         first_name: first,
         last_name: last,
-        email: `${first.toLowerCase().replace('ü', 'ue')}.${last.toLowerCase().replace('ü', 'ue')}@example.com`,
+        email: `${first.toLowerCase()}.${last.toLowerCase()}@example.com`,
         phone: `+49 151 0000 00${String(i + 10)}`,
         company,
         tags: [...tags],
@@ -123,77 +122,77 @@ export async function seedSandbox(app: App, locationId: string): Promise<number>
       if (c?.id) contacts.push(c);
     }
     const [anna, ben, clara, david, eva] = contacts;
-    if (anna) await call('POST', `/api/contacts/${anna.id}/notes`, { body: 'Möchte im Frühjahr eine neue Website. Ruft am liebsten vormittags an. (Übungsnotiz)' });
+    if (anna) await call('POST', `/api/contacts/${anna.id}/notes`, { body: 'Wants a new website in the spring. Prefers calls in the morning. (Practice note)' });
 
     const pipelines = await call('GET', '/api/pipelines');
     const pipe = Array.isArray(pipelines) ? pipelines[0] : undefined;
     if (pipe) {
       const deals = [
-        [ben, 'Website-Relaunch', 480000, 1],
-        [clara, 'Logo + Visitenkarten', 90000, 2],
-        [eva, 'Social-Media-Betreuung (12 Monate)', 360000, 3],
-        [anna, 'Online-Shop', 650000, 0],
+        [ben, 'Website relaunch', 480000, 1],
+        [clara, 'Logo and business cards', 90000, 2],
+        [eva, 'Social media management (12 months)', 360000, 3],
+        [anna, 'Online store', 650000, 0],
       ] as const;
       for (const [c, name, cents, stage] of deals) {
         if (!c) continue;
         await call('POST', '/api/opportunities', { contact_id: c.id, pipeline_id: pipe.id, stage_id: pipe.stages[Math.min(stage, pipe.stages.length - 1)]?.id, name, value: cents / 100 });
       }
     }
-    await call('POST', '/api/tasks', { title: 'Angebot an Ben Muster schicken', contact_id: ben?.id, due_at: day(-1) });
-    await call('POST', '/api/tasks', { title: 'Clara wegen Logo-Entwürfen anrufen', contact_id: clara?.id, due_at: day(0, 15) });
-    await call('POST', '/api/tasks', { title: 'Newsletter für nächsten Monat vorbereiten', due_at: day(6) });
+    await call('POST', '/api/tasks', { title: 'Send a quote to Ben Miller', contact_id: ben?.id, due_at: day(-1) });
+    await call('POST', '/api/tasks', { title: 'Call Clara about the logo drafts', contact_id: clara?.id, due_at: day(0, 15) });
+    await call('POST', '/api/tasks', { title: 'Prepare next month’s newsletter', due_at: day(6) });
 
-    const cal = await call('POST', '/api/calendars', { name: 'Erstgespräch (Übung)', duration: 30, description: 'Kostenloses Kennenlernen – 30 Minuten per Telefon oder Video.' });
-    if (cal?.id && anna) await call('POST', '/api/appointments', { calendar_id: cal.id, contact_id: anna.id, start: day(2, 10), notes: 'Übungstermin', force: true });
+    const cal = await call('POST', '/api/calendars', { name: 'Introductory call (practice)', duration: 30, description: 'Free 30-minute introductory call by phone or video.' });
+    if (cal?.id && anna) await call('POST', '/api/appointments', { calendar_id: cal.id, contact_id: anna.id, start: day(2, 10), notes: 'Practice appointment', force: true });
 
-    await call('POST', '/api/forms', { name: 'Kontaktformular (Übung)' });
-    await call('POST', '/api/funnels', { name: 'Übungs-Website', kind: 'website' });
+    await call('POST', '/api/forms', { name: 'Contact form (practice)' });
+    await call('POST', '/api/funnels', { name: 'Practice website', kind: 'website' });
 
-    const product = await call('POST', '/api/products', { name: 'Beratungspaket', description: '3 Stunden Beratung inkl. Protokoll', price_cents: 49000, tax_rate: 19 });
-    await call('POST', '/api/products', { name: 'Website-Check', description: 'Kurzer Check von Technik, Texten und SEO', price_cents: 9900, tax_rate: 19 });
-    if (ben) await call('POST', '/api/invoices', { contact_id: ben.id, title: 'Beratung (Übung)', items: [{ name: product?.name ?? 'Beratungspaket', qty: 1, price_cents: 49000, tax_rate: 19 }] });
+    const product = await call('POST', '/api/products', { name: 'Consulting package', description: 'Three hours of consulting with a written summary', price_cents: 49000, tax_rate: 19 });
+    await call('POST', '/api/products', { name: 'Website review', description: 'Quick review of site performance, copy and SEO', price_cents: 9900, tax_rate: 19 });
+    if (ben) await call('POST', '/api/invoices', { contact_id: ben.id, title: 'Consulting (practice)', items: [{ name: product?.name ?? 'Consulting package', qty: 1, price_cents: 49000, tax_rate: 19 }] });
 
-    await call('POST', '/api/courses', { title: 'Kundenschulung (Übung)' });
-    await call('POST', '/api/community/groups', { name: 'Übungs-Community', description: 'Zum Ausprobieren – hier schreibt niemand Echtes.' });
-    await call('POST', '/api/contracts', { kind: 'template', title: 'Dienstleistungsvertrag (Übung)', content: '# Dienstleistungsvertrag\n\nZwischen {{location.name}} und {{contact.first_name}} {{contact.last_name}}.\n\n## Leistung\nBeratung wie besprochen.\n\nOrt, Datum: ________________' });
-    await call('POST', '/api/campaigns', { name: 'Newsletter Herbst (Übung)', channel: 'email', subject: 'Neuigkeiten aus der Übungs-Firma', body: 'Hallo {{contact.first_name|du}},\n\nhier sind unsere Neuigkeiten …', filter: { tags: ['Newsletter'] } });
-    await call('POST', '/api/workflows', { name: 'Willkommens-Strecke (Übung)', trigger: { type: 'contact.tag_added', config: { tag: 'Neukunde' } }, steps: [] });
-    if (david) await call('POST', '/api/messages', { contact_id: david.id, channel: 'email', subject: 'Willkommen!', body: 'Hallo David, schön, dass du da bist. (Übungsnachricht – wird nicht verschickt.)' });
+    await call('POST', '/api/courses', { title: 'Customer training (practice)' });
+    await call('POST', '/api/community/groups', { name: 'Practice community', description: 'Try community features with sample members.' });
+    await call('POST', '/api/contracts', { kind: 'template', title: 'Service agreement (practice)', content: '# Service agreement\n\nBetween {{location.name}} and {{contact.first_name}} {{contact.last_name}}.\n\n## Services\nConsulting as agreed.\n\nPlace and date: ________________' });
+    await call('POST', '/api/campaigns', { name: 'Autumn newsletter (practice)', channel: 'email', subject: 'News from the practice company', body: 'Hi {{contact.first_name|there}},\n\nHere are our latest updates…', filter: { tags: ['Newsletter'] } });
+    await call('POST', '/api/workflows', { name: 'Welcome sequence (practice)', trigger: { type: 'contact.tag_added', config: { tag: 'New customer' } }, steps: [] });
+    if (david) await call('POST', '/api/messages', { contact_id: david.id, channel: 'email', subject: 'Welcome!', body: 'Hi David, glad you are here. (Practice message saved to the log.)' });
 
-    // Service: two tickets and a help article (the companies come from the contacts' „Firma“ field).
-    if (anna) await call('POST', '/api/tickets', { subject: 'Rechnung nicht angekommen (Übung)', description: 'Hallo, die letzte Rechnung ist bei mir nicht angekommen. Können Sie sie noch einmal schicken?', contact_id: anna.id, priority: 'hoch' });
-    if (clara) await call('POST', '/api/tickets', { subject: 'Frage zu den Logo-Entwürfen (Übung)', description: 'Kann ich die Entwürfe auch als PDF bekommen?', contact_id: clara.id });
-    const kbCat = await call('POST', '/api/kb/categories', { name: 'Erste Schritte (Übung)', description: 'Antworten auf die häufigsten Fragen.' });
+    // Service: two tickets and a help article linked to the practice contacts.
+    if (anna) await call('POST', '/api/tickets', { subject: 'Missing invoice (practice)', description: 'I did not receive the last invoice. Could you send it again?', contact_id: anna.id, priority: 'hoch' });
+    if (clara) await call('POST', '/api/tickets', { subject: 'Question about the logo drafts (practice)', description: 'Could you send the drafts as a PDF?', contact_id: clara.id });
+    const kbCat = await call('POST', '/api/kb/categories', { name: 'Getting started (practice)', description: 'Answers to frequently asked questions.' });
     await call('POST', '/api/kb/articles', {
-      title: 'So buchst du einen Termin (Übung)',
+      title: 'How to book an appointment (practice)',
       category_id: kbCat?.id,
       status: 'published',
-      tags: ['Termin', 'Buchung'],
-      body: '## Termin buchen\n\n1. Öffne unsere Buchungsseite.\n2. Wähle einen freien Termin.\n3. Trag Name und E-Mail ein – fertig.\n\n> Du bekommst sofort eine Bestätigung per E-Mail.',
+      tags: ['Appointment', 'Getting started'],
+      body: '## Book an appointment\n\n1. Open our booking page.\n2. Choose an available time.\n3. Enter your name and email address.\n\n> We will email you a confirmation right away.',
     });
 
     // Companies, custom objects & lead scoring.
-    await call('POST', '/api/association-labels', { a_type: 'contact', b_type: 'company', name: 'Entscheider' });
-    await call('POST', '/api/association-labels', { a_type: 'contact', b_type: 'company', name: 'Rechnungsempfänger' });
+    await call('POST', '/api/association-labels', { a_type: 'contact', b_type: 'company', name: 'Decision maker' });
+    await call('POST', '/api/association-labels', { a_type: 'contact', b_type: 'company', name: 'Billing contact' });
     const projects = await call('POST', '/api/object-types', {
-      singular: 'Projekt',
-      plural: 'Projekte',
-      description: 'Kundenprojekte (Übung)',
+      singular: 'Project',
+      plural: 'Projects',
+      description: 'Customer projects (practice)',
       properties: [
-        { label: 'Status', type: 'select', options: ['Angebot', 'Läuft', 'Fertig'] },
+        { label: 'Status', type: 'select', options: ['Quote', 'In progress', 'Done'] },
         { label: 'Budget', type: 'number' },
       ],
     });
     if (projects?.key) {
-      if (ben) await call('POST', `/api/objects/${projects.key}/records`, { properties: { name: 'Website-Relaunch Muster', status: 'Läuft', budget: 4800 }, associations: [{ type: 'contact', id: ben.id }] });
-      if (eva) await call('POST', `/api/objects/${projects.key}/records`, { properties: { name: 'Social Media Demo Immobilien', status: 'Angebot', budget: 3600 }, associations: [{ type: 'contact', id: eva.id }] });
+      if (ben) await call('POST', `/api/objects/${projects.key}/records`, { properties: { name: 'Miller & Sons website relaunch', status: 'In progress', budget: 4800 }, associations: [{ type: 'contact', id: ben.id }] });
+      if (eva) await call('POST', `/api/objects/${projects.key}/records`, { properties: { name: 'Taylor Real Estate social media', status: 'Quote', budget: 3600 }, associations: [{ type: 'contact', id: eva.id }] });
     }
     await call('POST', '/api/lead-scoring/models', {
-      name: 'Lead-Score (Übung)',
+      name: 'Lead score (practice)',
       rules: [
         { kind: 'property', field: 'tag', op: 'has', value: 'VIP', points: 40 },
-        { kind: 'property', field: 'tag', op: 'has', value: 'Interessent', points: 20 },
-        { kind: 'property', field: 'source', op: 'equals', value: 'Empfehlung', points: 20 },
+        { kind: 'property', field: 'tag', op: 'has', value: 'Prospect', points: 20 },
+        { kind: 'property', field: 'source', op: 'equals', value: 'Referral', points: 20 },
         { kind: 'event', event: 'form.submitted', points: 10, max_points: 30 },
         { kind: 'event', event: 'email.clicked', points: 5, max_points: 25 },
         { kind: 'event', event: 'appointment.booked', points: 25 },
@@ -253,7 +252,7 @@ export const academyModule: Module = {
   register(app) {
     const { db, router } = app;
     const user = (ctx: Ctx) => {
-      if (!ctx.user) throw new HttpError(401, 'Nicht angemeldet');
+      if (!ctx.user) throw new HttpError(401, "Not signed in");
       return ctx.user;
     };
     const overview = (ctx: Ctx) => {
@@ -273,13 +272,13 @@ export const academyModule: Module = {
       const u = user(ctx);
       const tid = tourId(ctx.params.id);
       const b = ctx.body ?? {};
-      const total = int(b.total, 'Schrittzahl', 1, 999);
-      const step = int(b.step ?? 0, 'Schritt', 0, total);
+      const total = int(b.total, "Number of steps", 1, 999);
+      const step = int(b.step ?? 0, "Step", 0, total);
       const done = b.done === true;
       const cur = db.get('SELECT * FROM academy_progress WHERE user_id = ? AND tour_id = ?', u.id, tid);
       const t = now();
       if (!cur) {
-        if (db.get<{ n: number }>('SELECT COUNT(*) n FROM academy_progress WHERE user_id = ?', u.id)!.n >= 500) throw bad('Zu viele Touren');
+        if (db.get<{ n: number }>('SELECT COUNT(*) n FROM academy_progress WHERE user_id = ?', u.id)!.n >= 500) throw bad("Too many tours");
         db.insert('academy_progress', { user_id: u.id, tour_id: tid, step, max_step: step, total, done: done ? 1 : 0, started_at: t, updated_at: t, completed_at: done ? t : null });
       } else {
         db.run(
@@ -317,14 +316,14 @@ export const academyModule: Module = {
     /** Documentation inside the app (linked at the end of every tour). */
     router.get('/api/academy/docs', 'user', (ctx) => {
       const dir = docsDir();
-      const names = dir ? ['README', ...readdirSync(dir).filter((f) => f.endsWith('.md')).map((f) => f.slice(0, -3))] : [];
+      const names = dir ? ['README', ...readdirSync(dir).filter((f) => f.endsWith('.md') && !f.endsWith('.de.md')).map((f) => f.slice(0, -3))] : [];
       return names.filter((n) => user(ctx).role === 'admin' || memberDoc(n)).filter((n) => docFile(n));
     });
     router.get('/api/academy/docs/:name', 'user', (ctx) => {
       const name = ctx.params.name;
-      if (user(ctx).role !== 'admin' && !memberDoc(name)) throw new HttpError(403, 'Diese Anleitung ist nur für die Agentur');
+      if (user(ctx).role !== 'admin' && !memberDoc(name)) throw new HttpError(403, "This guide is for the agency only");
       const file = docFile(name);
-      if (!file) throw notFound('Anleitung nicht gefunden');
+      if (!file) throw notFound("Guide not found");
       const markdown = readFileSync(file, 'utf8');
       return { name, title: markdown.match(/^#\s+(.+)$/m)?.[1]?.trim() ?? name, markdown };
     });
@@ -332,7 +331,7 @@ export const academyModule: Module = {
     router.post('/api/academy/sandbox', 'admin', async (ctx) => {
       const have = sandboxOf(app);
       if (have) return { ...have, created: false };
-      const loc = createLocation(db, SANDBOX_NAME, 'Europe/Berlin', { email: 'uebung@example.com', website: '' });
+      const loc = createLocation(db, SANDBOX_NAME, 'Europe/Berlin', { email: 'practice@example.com', website: '' });
       db.run('INSERT INTO academy_meta (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value', 'sandbox', loc.id);
       const seeded = ctx.body?.demo === false ? 0 : await seedSandbox(app, loc.id);
       return { id: loc.id, name: loc.name, created: true, seeded };
@@ -340,7 +339,7 @@ export const academyModule: Module = {
 
     router.delete('/api/academy/sandbox', 'admin', () => {
       const sb = sandboxOf(app);
-      if (!sb) throw notFound('Keine Übungs-Firma vorhanden');
+      if (!sb) throw notFound("No practice company available");
       db.run('DELETE FROM locations WHERE id = ?', sb.id);
       db.run(`DELETE FROM academy_meta WHERE key = 'sandbox'`);
       return { ok: true };

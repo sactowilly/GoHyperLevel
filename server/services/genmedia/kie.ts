@@ -223,7 +223,7 @@ export function kieRecord(ctx: AdapterCtx, d: any): Step {
 /** kie wraps everything in {code, msg, data}; code 200 = ok. */
 function unwrap(r: any, what: string): any {
   const code = Number(r?.code ?? 200);
-  if (code !== 200) throw new ProviderError(`kie.ai (${what}): ${String(r?.msg ?? 'Fehler').slice(0, 300)} (Code ${code})${code === 402 ? ' – Guthaben aufladen' : code === 401 ? ' – Schlüssel prüfen' : ''}`, code === 429 || code >= 500, code);
+  if (code !== 200) throw new ProviderError(`kie.ai (${what}): ${String(r?.msg ?? "Error").slice(0, 300)} (Code ${code})${code === 402 ? ' – Guthaben aufladen' : code === 401 ? ' – Schlüssel prüfen' : ''}`, code === 429 || code >= 500, code);
   return r?.data;
 }
 
@@ -299,7 +299,7 @@ export const kieAdapter: Adapter = {
       body = { model, input: kieMarketInput({ ...ctx, model }) };
     }
     if (ctx.callbackUrl && !body.callBackUrl) body.callBackUrl = ctx.callbackUrl;
-    const data = unwrap(await jsonCall(ctx.fetch, 'POST', `${base}${create}`, headers, body, 60_000, 'kie.ai'), 'Auftrag');
+    const data = unwrap(await jsonCall(ctx.fetch, 'POST', `${base}${create}`, headers, body, 60_000, 'kie.ai'), "Job");
     const taskId = data?.taskId ?? data?.task_id ?? data?.id;
     if (!taskId) throw new ProviderError('kie.ai hat keine Task-ID geliefert');
     // speech is short and someone is waiting for it (Jarvis, "Stimme testen") – ask again quickly
@@ -328,7 +328,7 @@ export const kieAdapter: Adapter = {
     if (!taskId || taskId !== state.task_id) throw new ProviderError('Falscher Auftrag', false, 401);
     if (Math.abs(Date.now() / 1000 - Number(ts)) > 600) throw new ProviderError('Signatur abgelaufen', false, 401);
     const expected = createHmac('sha256', secret).update(`${taskId}.${ts}`).digest('base64');
-    if (expected.length !== sig.length || !timingSafeEqual(Buffer.from(expected), Buffer.from(sig))) throw new ProviderError('Signatur ungültig', false, 401);
+    if (expected.length !== sig.length || !timingSafeEqual(Buffer.from(expected), Buffer.from(sig))) throw new ProviderError("Invalid signature", false, 401);
     // Signed – still fetch the record: callback bodies differ per model, the record does not.
     return null;
   },

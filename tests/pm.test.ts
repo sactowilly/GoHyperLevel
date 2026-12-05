@@ -573,7 +573,7 @@ describe('attachments', () => {
 
     // disguised or unsupported content is refused
     const html = Buffer.from('<html><script>alert(1)</script></html>').toString('base64');
-    expect((await api().post(`/api/pm/tasks/${x.id}/attachments/file`, { name: 'x.png', mime: 'image/png', data: html })).data.error).toContain('passt nicht');
+    expect((await api().post(`/api/pm/tasks/${x.id}/attachments/file`, { name: 'x.png', mime: 'image/png', data: html })).data.error).toContain("does not match");
     expect((await api().post(`/api/pm/tasks/${x.id}/attachments/file`, { name: 'x.html', mime: 'text/html', data: html })).status).toBe(400);
     expect((await api().post(`/api/pm/tasks/${x.id}/attachments/file`, { name: 'x.svg', mime: 'image/svg+xml', data: html })).status).toBe(400);
     expect((await api().post(`/api/pm/tasks/${x.id}/attachments/file`, { name: 'leer.png', mime: 'image/png', data: '' })).status).toBe(400);

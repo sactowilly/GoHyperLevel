@@ -8,11 +8,11 @@ import { createHash } from 'node:crypto';
 
 export type FlagStage = 'off' | 'private' | 'location' | 'percent' | 'all';
 export const FLAG_STAGES: [FlagStage, string][] = [
-  ['off', 'Aus'],
+  ['off', "Off"],
   ['private', 'Privat (ausgewählte Nutzer)'],
   ['location', 'Sub-Accounts (ausgewählte)'],
   ['percent', 'Prozent der Sub-Accounts'],
-  ['all', 'Alle'],
+  ['all', "All"],
 ];
 
 export interface FlagRow {

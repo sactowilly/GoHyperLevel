@@ -71,7 +71,7 @@ export const communityGrowthModule: Module = {
     ui.head.push(() => CSS);
     const mustGroup = (loc: string, gid: string) => {
       const g = getGroup(app, loc, gid);
-      if (!g) throw notFound('Gruppe nicht gefunden');
+      if (!g) throw notFound("Group not found");
       return g as unknown as { id: string; location_id: string; name: string; slug: string; [k: string]: any };
     };
 
@@ -129,8 +129,8 @@ export const communityGrowthModule: Module = {
     });
     router.delete('/api/community/broadcasts/:bid', 'location', (ctx) => {
       const b = db.get<any>('SELECT * FROM community_broadcasts WHERE id = ? AND location_id = ?', ctx.params.bid, ctx.locationId);
-      if (!b) throw notFound('Rundschreiben nicht gefunden');
-      if (b.status !== 'scheduled') throw bad('Nur geplante Rundschreiben lassen sich zurücknehmen');
+      if (!b) throw notFound("Newsletter not found");
+      if (b.status !== 'scheduled') throw bad("Only scheduled newsletters can be withdrawn");
       db.run('DELETE FROM community_broadcast_queue WHERE broadcast_id = ?', b.id);
       if (b.campaign_id) db.run(`UPDATE campaigns SET status = 'draft' WHERE id = ? AND status = 'scheduled'`, b.campaign_id);
       db.run(`UPDATE community_broadcasts SET status = 'canceled' WHERE id = ?`, b.id);
@@ -158,7 +158,7 @@ export const communityGrowthModule: Module = {
       const pid = String(ctx.body?.program_id ?? '');
       if (pid) {
         const p = kit()?.programOf(pid, g.location_id);
-        if (!p) throw notFound('Partnerprogramm nicht gefunden');
+        if (!p) throw notFound("Partner programme not found");
         const page = db.get<{ slug: string }>('SELECT slug FROM community_pages WHERE group_id = ? AND enabled = 1', g.id);
         if (ctx.body?.point_links && page) db.run('UPDATE affiliate_programs SET landing_url = ? WHERE id = ?', `${app.baseUrl()}/c/${page.slug}`, p.id);
       }
@@ -174,12 +174,12 @@ export const communityGrowthModule: Module = {
       const parts: string[] = [];
       const sp = ext.start_here.post_id ? db.get<{ id: string; title: string; status: string }>('SELECT id, title, status FROM community_posts WHERE id = ? AND group_id = ?', ext.start_here.post_id, g.id) : undefined;
       if (sp && sp.status === 'visible' && !db.get('SELECT 1 FROM community_reads WHERE post_id = ? AND contact_id = ?', sp.id, m.contact.id)) {
-        parts.push(`<div class="cm-box cm-start"><span style="font-size:30px" aria-hidden="true">📌</span><div class="grow"><strong>${escapeHtml(ext.start_here.label)}</strong><div class="muted small">${escapeHtml(sp.title)}</div></div><a class="btn" href="${k.postHref(p, g, sp.id)}">Los geht’s</a></div>`);
+        parts.push(`<div class="cm-box cm-start"><span style="font-size:30px" aria-hidden="true">📌</span><div class="grow"><strong>${escapeHtml(ext.start_here.label)}</strong><div class="muted small">${escapeHtml(sp.title)}</div></div><a class="btn" href="${k.postHref(p, g, sp.id)}">Let’s go</a></div>`);
       }
       const cl = checklistOf(app, g, m.contact.id, { profile: `${k.cbase(p)}/profile`, compose: `${gh}#schreiben`, start: sp ? k.postHref(p, g, sp.id) : gh, challenges: `${gh}/challenges`, feed: gh });
       if (cl && cl.window_open && !cl.dismissed && cl.done < cl.total) {
         const csrf = k.tokenInput(m);
-        parts.push(`<div class="cm-box cm-onb"><div class="cm-row"><h3 class="grow">So startest du <span class="muted small">· ${cl.done} von ${cl.total}</span></h3><form method="post" action="${gh}/checklist/dismiss">${csrf}<button class="x" title="Checkliste ausblenden" aria-label="Checkliste ausblenden">Ausblenden</button></form></div><div class="bar"><i style="width:${Math.round((cl.done / cl.total) * 100)}%"></i></div><ul>${cl.items
+        parts.push(`<div class="cm-box cm-onb"><div class="cm-row"><h3 class="grow">So startest du <span class="muted small">· ${cl.done} von ${cl.total}</span></h3><form method="post" action="${gh}/checklist/dismiss">${csrf}<button class="x" title="Checkliste ausblenden" aria-label="Checkliste ausblenden">Hide</button></form></div><div class="bar"><i style="width:${Math.round((cl.done / cl.total) * 100)}%"></i></div><ul>${cl.items
           .map((it) => `<li class="${it.done ? 'done' : ''}"><span class="ck" aria-hidden="true">${it.done ? '✓' : ''}</span>${it.kind === 'custom' ? (it.done ? `<span class="t">${escapeHtml(it.label)}</span>` : `<form method="post" action="${gh}/checklist/${encodeURIComponent(it.id)}/done" style="flex:1">${csrf}<button class="cm-link" style="background:none;border:0;padding:8px 0;font:inherit;text-align:left;cursor:pointer;min-height:44px;font-weight:500;color:inherit">${escapeHtml(it.label)} – erledigt</button></form>`) : it.done ? `<span class="t">${escapeHtml(it.label)}</span>` : `<a href="${escapeHtml(it.href)}">${escapeHtml(it.label)}</a>`}</li>`)
           .join('')}</ul></div>`);
       }
@@ -220,7 +220,7 @@ export const communityGrowthModule: Module = {
           : aff.status !== 'active'
             ? '<p><strong>Deine Anmeldung wird geprüft.</strong> Sobald sie freigegeben ist, zählen deine Klicks und Verkäufe.</p>'
             : `<p>Dein persönlicher Link – jeder, der darüber beitritt und kauft, bringt dir Provision (<strong>${escapeHtml(terms)}</strong>).</p><input class="cm-in" readonly value="${escapeHtml(kit()!.linkOf(prog, aff))}" aria-label="Dein Partner-Link" onfocus="this.select()" style="width:100%">
-<div class="cm-pr" style="margin-top:14px"><div><b>${s?.clicks ?? 0}</b><span class="muted small">Klicks</span></div><div><b>${s?.leads ?? 0}</b><span class="muted small">Anmeldungen</span></div><div><b>${s?.sales ?? 0}</b><span class="muted small">Verkäufe</span></div><div><b>${money((s?.pending_cents ?? 0) + (s?.approved_cents ?? 0))}</b><span class="muted small">offen</span></div><div><b>${money(s?.paid_cents ?? 0)}</b><span class="muted small">ausgezahlt</span></div></div>
+<div class="cm-pr" style="margin-top:14px"><div><b>${s?.clicks ?? 0}</b><span class="muted small">Clicks</span></div><div><b>${s?.leads ?? 0}</b><span class="muted small">Anmeldungen</span></div><div><b>${s?.sales ?? 0}</b><span class="muted small">Verkäufe</span></div><div><b>${money((s?.pending_cents ?? 0) + (s?.approved_cents ?? 0))}</b><span class="muted small">open</span></div><div><b>${money(s?.paid_cents ?? 0)}</b><span class="muted small">ausgezahlt</span></div></div>
 <p style="margin-top:14px"><a class="btn ghost" href="${escapeHtml(kit()!.portalUrl(prog))}" target="_blank" rel="noopener noreferrer">Auszahlung &amp; Details im Partnerbereich</a></p>`;
         return k.frame(p, m, `Partner · ${g.name}`, `${k.groupHead(p, g)}${k.groupTabs(p, m, g, 'partner')}<div class="cm-box" style="max-width:720px"><h2 style="margin-top:0">Partner-Programm</h2>${flash ? `<div class="cm-ok">${escapeHtml(flash)}</div>` : ''}${body}</div>`);
       });

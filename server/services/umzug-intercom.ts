@@ -89,14 +89,14 @@ async function describe(h: VendorHttp, parts: PartKey[]) {
     await count('contacts', 'tags', 'Tags', async () => (((await h.get('/tags'))?.data ?? []) as unknown[]).length);
     fields.push(
       { ref: 'email', label: 'E-Mail', type: 'email', std: 'email', group: 'standard' },
-      { ref: 'first_name', label: 'Vorname', type: 'text', std: 'first_name', group: 'standard' },
-      { ref: 'last_name', label: 'Nachname', type: 'text', std: 'last_name', group: 'standard' },
-      { ref: 'phone', label: 'Telefon', type: 'phone', std: 'phone', group: 'standard' },
+      { ref: 'first_name', label: "First name", type: 'text', std: 'first_name', group: 'standard' },
+      { ref: 'last_name', label: "Last name", type: 'text', std: 'last_name', group: 'standard' },
+      { ref: 'phone', label: "Phone", type: 'phone', std: 'phone', group: 'standard' },
       { ref: 'city', label: 'Ort', type: 'text', std: 'city', group: 'standard' },
-      { ref: 'country', label: 'Land', type: 'text', std: 'country', group: 'standard' },
-      { ref: 'org_name', label: 'Unternehmen', type: 'text', std: 'company', group: 'standard' },
+      { ref: 'country', label: "Country", type: 'text', std: 'country', group: 'standard' },
+      { ref: 'org_name', label: "Business", type: 'text', std: 'company', group: 'standard' },
       { ref: 'external_id', label: 'Externe ID (Nutzer-ID aus deiner App)', type: 'text', preset: '', group: 'custom' },
-      { ref: 'language', label: 'Sprache', type: 'text', preset: '', group: 'custom' },
+      { ref: 'language', label: "Language", type: 'text', preset: '', group: 'custom' },
       { ref: 'signed_up_at', label: 'Angemeldet am', type: 'date', preset: '', group: 'custom' },
       { ref: 'last_seen_at', label: 'Zuletzt gesehen', type: 'date', preset: '', group: 'custom' },
     );
@@ -107,12 +107,12 @@ async function describe(h: VendorHttp, parts: PartKey[]) {
       warnings.push(`Eigene Attribute nicht lesbar: ${e.message}`);
     }
   }
-  if (parts.includes('companies')) await count('companies', 'companies', 'Unternehmen', () => totalOf(h, '/companies'));
+  if (parts.includes('companies')) await count('companies', 'companies', "Business", () => totalOf(h, '/companies'));
   if (parts.includes('conversations')) {
     await count('conversations', 'conversations', 'Gespräche (mit allen Nachrichten)', () => totalOf(h, '/conversations'));
     warnings.push('Zu jedem Gespräch liest HyperLevel die Nachrichten einzeln (eine Anfrage je Gespräch); Intercom erlaubt viele Anfragen pro Minute, bei Tausenden Gesprächen dauert es trotzdem. Der Probelauf liest nur die ersten.');
   }
-  if (parts.includes('articles')) await count('articles', 'articles', 'Hilfe-Artikel', () => totalOf(h, '/articles'));
+  if (parts.includes('articles')) await count('articles', 'articles', "Help articles", () => totalOf(h, '/articles'));
   return { counts, fields, warnings };
 }
 
@@ -121,7 +121,7 @@ const text = (html: unknown) => stripHtml(String(html ?? '')).trim();
 const steps = (): StepDef[] => [
   {
     id: 'companies',
-    label: 'Unternehmen',
+    label: "Business",
     part: 'companies',
     async *run(ctx): AsyncGenerator<Batch> {
       for await (const pg of numberPages(ctx.http, '/companies', ctx, {}, Number(ctx.cursor ?? 1), 50)) {
@@ -132,7 +132,7 @@ const steps = (): StepDef[] => [
   },
   {
     id: 'contacts',
-    label: 'Kontakte',
+    label: "Contacts",
     part: 'contacts',
     async *run(ctx): AsyncGenerator<Batch> {
       const tagNames = new Map<string, string>(((await ctx.http.get('/tags').catch(() => ({})))?.data ?? []).map((t: Json) => [String(t.id), String(t.name)]));

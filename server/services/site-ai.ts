@@ -56,7 +56,7 @@ export function cleanBrief(b: any): Brief {
     audience: clipText(b?.audience, LIMITS.audience),
     tone: pick(b?.tone, TONES, 'freundlich'),
     address: b?.address === 'sie' ? 'sie' : 'du',
-    language: pick(b?.language, LANGS, 'de'),
+    language: 'en',
     page_type,
     goal: pick(b?.goal, GOALS, page_type === 'website' ? 'info' : 'leads'),
     pages: (Array.isArray(b?.pages) ? b.pages : typeof b?.pages === 'string' ? b.pages.split(/[,\n]/) : []).map((x: unknown) => clipText(x, 60)).filter(Boolean).slice(0, 8),
@@ -64,9 +64,9 @@ export function cleanBrief(b: any): Brief {
     style: typeof b?.style === 'string' && styleOf(b.style) ? b.style : undefined,
   };
 }
-export const briefProblem = (b: Brief) => (b.business.length + b.offer.length + b.extra.length < 12 ? 'Bitte beschreibe kurz dein Unternehmen und dein Angebot (oder schreibe, was die Seite tun soll).' : null);
+export const briefProblem = (b: Brief) => (b.business.length + b.offer.length + b.extra.length < 12 ? 'Briefly describe your business and offer, or explain what the page should do.' : null);
 
-const LANG_RULE: Record<Lang, string> = { de: 'Alle Texte auf Deutsch.', en: 'All page texts in English (British spelling is fine).' };
+const LANG_RULE: Record<Lang, string> = { de: 'Write all page text in English.', en: 'Write all page text in English.' };
 const ADDRESS_RULE = { du: 'Sprich Besucher mit „du“ an (klein geschrieben).', sie: 'Sprich Besucher mit „Sie“ an.' };
 const TYPE_RULE: Record<PageType, string> = {
   landing: 'Eine Landingpage: eine Seite (optional eine Danke-Seite „danke“) mit genau einem Ziel.',
@@ -191,7 +191,7 @@ export function checkPlan(raw: any, brief: Brief): { plan?: Plan; errors: string
     style = brief.style ?? defaultStyle(brief.page_type, brief.goal);
   }
   if (brief.style) style = brief.style;
-  const site_name = clipText(raw.site_name, 80) || brief.business.split(/[,.–-]/)[0].trim().slice(0, 80) || 'Neue Seite';
+  const site_name = clipText(raw.site_name, 80) || brief.business.split(/[,.–-]/)[0].trim().slice(0, 80) || "New page";
   return { plan: errors.length ? undefined : { site_name, style, summary: clipText(raw.summary, 300), pages }, errors, warnings };
 }
 
@@ -258,12 +258,12 @@ export function checkPageSections(list: unknown, env: BlockEnv, where: string): 
 
 /** Ready-made commands of the builder panel (chips); free text works the same way. */
 export const SECTION_COMMANDS = [
-  { id: 'shorter', label: 'Kürzer machen', prompt: 'Mach diesen Abschnitt deutlich kürzer und prägnanter, ohne Inhalt zu erfinden.' },
-  { id: 'faq', label: 'FAQ hinzufügen', prompt: 'Füge nach diesem Abschnitt einen FAQ-Abschnitt mit 4–6 passenden Fragen und Antworten hinzu (der Abschnitt selbst bleibt unverändert).' },
-  { id: 'du', label: 'In Du-Form umschreiben', prompt: 'Schreibe alle Texte dieses Abschnitts in die Du-Form um (Inhalt und Länge bleiben).' },
-  { id: 'sie', label: 'In Sie-Form umschreiben', prompt: 'Schreibe alle Texte dieses Abschnitts in die Sie-Form um (Inhalt und Länge bleiben).' },
-  { id: 'benefits', label: 'Nutzen betonen', prompt: 'Formuliere diesen Abschnitt nutzenorientierter: was hat der Besucher davon?' },
-  { id: 'cta', label: 'Aufruf ergänzen', prompt: 'Füge nach diesem Abschnitt einen kurzen Aufruf-Abschnitt (cta) hinzu, der zum Ziel der Seite führt.' },
+  { id: 'shorter', label: "Make it shorter", prompt: 'Mach diesen Abschnitt deutlich kürzer und prägnanter, ohne Inhalt zu erfinden.' },
+  { id: 'faq', label: "Add FAQ", prompt: 'Füge nach diesem Abschnitt einen FAQ-Abschnitt mit 4–6 passenden Fragen und Antworten hinzu (der Abschnitt selbst bleibt unverändert).' },
+  { id: 'du', label: "Rewrite informally (du)", prompt: 'Schreibe alle Texte dieses Abschnitts in die Du-Form um (Inhalt und Länge bleiben).' },
+  { id: 'sie', label: "Rewrite formally (Sie)", prompt: 'Schreibe alle Texte dieses Abschnitts in die Sie-Form um (Inhalt und Länge bleiben).' },
+  { id: 'benefits', label: "Stress the benefits", prompt: 'Formuliere diesen Abschnitt nutzenorientierter: was hat der Besucher davon?' },
+  { id: 'cta', label: "Add a call to action", prompt: 'Füge nach diesem Abschnitt einen kurzen Aufruf-Abschnitt (cta) hinzu, der zum Ziel der Seite führt.' },
 ] as const;
 
 /** What the AI gets for a section command: the section (simple format, with ids) and the page around it. */

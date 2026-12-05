@@ -180,8 +180,8 @@ export const trackingModule: Module = {
     const out = (l: any) => ({ ...l, short_url: `${app.baseUrl()}/l/${l.slug}` });
     router.get('/api/trigger-links', 'location', (ctx) => parseRows(db.all('SELECT * FROM trigger_links WHERE location_id = ? ORDER BY created_at DESC', ctx.locationId), ['tags']).map(out));
     router.post('/api/trigger-links', 'location', (ctx) => {
-      const url = str(ctx.body.url, 'Ziel-URL', { required: true, max: 2000 });
-      if (!/^https?:\/\//.test(url)) throw bad('Ziel-URL muss mit http(s):// beginnen');
+      const url = str(ctx.body.url, "Target URL", { required: true, max: 2000 });
+      if (!/^https?:\/\//.test(url)) throw bad("Target URL must start with http(s)://");
       const name = str(ctx.body.name, 'Name', { required: true, max: 120 });
       let slug = slugify(ctx.body.slug || name);
       for (let i = 2; db.get('SELECT id FROM trigger_links WHERE slug = ?', slug); i++) slug = `${slugify(ctx.body.slug || name)}-${i}`;
@@ -193,7 +193,7 @@ export const trackingModule: Module = {
       const patch: Record<string, any> = {};
       if (ctx.body.name !== undefined) patch.name = str(ctx.body.name, 'Name', { required: true });
       if (ctx.body.url !== undefined) {
-        if (!/^https?:\/\//.test(ctx.body.url)) throw bad('Ziel-URL muss mit http(s):// beginnen');
+        if (!/^https?:\/\//.test(ctx.body.url)) throw bad("Target URL must start with http(s)://");
         patch.url = String(ctx.body.url);
       }
       if (Array.isArray(ctx.body.tags)) patch.tags = ctx.body.tags.map(String);

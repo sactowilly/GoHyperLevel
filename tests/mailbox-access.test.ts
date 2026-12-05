@@ -327,7 +327,7 @@ describe('MCP tools', () => {
   });
 
   it('an agency key names the sub-account; a location key cannot reach another one', async () => {
-    expect((await call(agencyKey, 'ghl_mailbox_list', {})).error).toMatch(/location_id fehlt/);
+    expect((await call(agencyKey, 'ghl_mailbox_list', {})).error).toMatch(/location_id is missing/i);
     const ok = await call(agencyKey, 'ghl_mailbox_list', { location_id: A });
     expect(ok.data.map((m: any) => m.id)).toEqual([shared]);
     expect((await call(agencyKey, 'ghl_mailbox_list', { location_id: B })).data).toEqual([]);

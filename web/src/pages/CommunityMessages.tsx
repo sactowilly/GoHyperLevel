@@ -48,7 +48,7 @@ function Inbox({ group }: { group: any }) {
                 <li key={t.thread_id}>
                   <div className="grow">
                     <div>
-                      <strong>{t.name}</strong> {t.unread > 0 && <Badge tone="red">{t.unread} neu</Badge>}
+                      <strong>{t.name}</strong> {t.unread > 0 && <Badge tone="red">{t.unread} new</Badge>}
                     </div>
                     <div className="muted small">
                       {t.email} · {ago(t.last_message_at)}
@@ -58,13 +58,13 @@ function Inbox({ group }: { group: any }) {
                     </div>
                   </div>
                   <button className="btn small" onClick={() => setOpen(t)}>
-                    Öffnen
+                    Open
                   </button>
                 </li>
               ))}
             </ul>
           ) : (
-            <p className="muted">Noch keine Nachrichten.</p>
+            <p className="muted">No messages yet.</p>
           )}
         </Sec>
       </div>
@@ -83,7 +83,7 @@ function Thread({ contact, onClose }: { contact: any; onClose: () => void }) {
   const [body, setBody] = useState('');
   const [from, setFrom] = useState('');
   const send = async () => {
-    if (await act(() => api.post(`/api/community/messages/${contact.contact_id}`, { body, from_name: from || undefined }), 'Gesendet')) {
+    if (await act(() => api.post(`/api/community/messages/${contact.contact_id}`, { body, from_name: from || undefined }), "Sent")) {
       setBody('');
       void t.reload();
     }
@@ -95,7 +95,7 @@ function Thread({ contact, onClose }: { contact: any; onClose: () => void }) {
       wide
       footer={
         <button className="btn" disabled={!body.trim()} onClick={send}>
-          Senden
+          Send
         </button>
       }
     >
@@ -120,7 +120,7 @@ function Thread({ contact, onClose }: { contact: any; onClose: () => void }) {
           <Field label="Deine Nachricht">
             <Textarea rows={3} value={body} onChange={setBody} autoFocus />
           </Field>
-          <Field label="Absendername" hint="Leer = „Team“">
+          <Field label="Sender name" hint="Leer = „Team“">
             <Input value={from} maxLength={60} onChange={setFrom} placeholder="Team" />
           </Field>
         </div>
@@ -149,8 +149,8 @@ function Reports({ list }: { list: ReturnType<typeof useLoad<any[]>> }) {
             Gemeldet wurde die Nachricht von <strong>{r.sender.name}</strong> ({r.sender.email || 'Team'}).
           </p>
           <div className="cma-actions">
-            <button className="btn secondary" onClick={() => settle(r, 'dismiss', 'In Ordnung')}>
-              In Ordnung
+            <button className="btn secondary" onClick={() => settle(r, 'dismiss', "OK")}>
+              OK
             </button>
             <button className="btn secondary" onClick={() => settle(r, 'remove', 'Nachricht entfernt')}>
               Nachricht entfernen
@@ -204,7 +204,7 @@ function Staff({ group, onChange }: { group: any; onChange: () => void }) {
       </div>
       {adding !== null && (
         <Modal title="Rolle vergeben" onClose={() => setAdding(null)}>
-          <Field label="Rolle">
+          <Field label="Role">
             <Select value={role} onChange={setRole} options={[['moderator', 'Moderator – Inhalte moderieren'], ['admin', 'Admin – zusätzlich Beitrittsanfragen']]} />
           </Field>
           <MemberPick
@@ -230,7 +230,7 @@ function Features({ group }: { group: any }) {
   if (ext.data && !f) setF(structuredClone(ext.data));
   if (!f) return <Spinner />;
   const set = (k: string, patch: any) => setF({ ...f, [k]: { ...f[k], ...patch } });
-  const save = () => run(() => api.put(`/api/community/groups/${group.id}/ext`, { dms: f.dms, directory: f.directory, map: f.map, online: f.online, video: f.video, live: f.live }), 'Gespeichert');
+  const save = () => run(() => api.put(`/api/community/groups/${group.id}/ext`, { dms: f.dms, directory: f.directory, map: f.map, online: f.online, video: f.video, live: f.live }), "Saved");
   return (
     <div className="cma-grid">
       <Sec title="Private Nachrichten" lead="Mitglieder einer Gruppe können sich privat schreiben, blockieren und Nachrichten melden. Es gibt Grenzen gegen Spam.">
@@ -241,7 +241,7 @@ function Features({ group }: { group: any }) {
         </div>
         <div className="cma-actions">
           <button className="btn" onClick={save}>
-            Speichern
+            Save
           </button>
         </div>
       </Sec>
@@ -251,7 +251,7 @@ function Features({ group }: { group: any }) {
         <Check checked={f.map.enabled} onChange={(v) => set('map', { enabled: v })} label="Mitglieder-Karte (nur Stadt, nur wer es erlaubt; ohne externe Kartendienste)" />
         <div className="cma-actions">
           <button className="btn" onClick={save}>
-            Speichern
+            Save
           </button>
         </div>
       </Sec>
@@ -262,7 +262,7 @@ function Features({ group }: { group: any }) {
         </Field>
         <div className="cma-actions">
           <button className="btn" onClick={save}>
-            Speichern
+            Save
           </button>
         </div>
       </Sec>

@@ -78,7 +78,7 @@ export const telephonyCallsModule: Module = {
     const callOf = (locationId: string, key: string): CallRow | undefined => db.get<CallRow>('SELECT * FROM calls WHERE location_id = ? AND (id = ? OR sid = ?)', locationId, key, key);
     /** Notes and the hand-over belong to the person on the call; administrators may help. */
     const own = (ctx: Ctx, userId: string | null | undefined) => {
-      if (userId && ctx.user && userId !== ctx.user.id && ctx.user.role !== 'admin') throw new HttpError(403, 'Das ist nicht dein Anruf');
+      if (userId && ctx.user && userId !== ctx.user.id && ctx.user.role !== 'admin') throw new HttpError(403, "This is not your call");
     };
 
     // --- notes while talking ------------------------------------------------------------------------------------------------
@@ -92,23 +92,23 @@ export const telephonyCallsModule: Module = {
     });
     router.get('/api/calls/:id/notes', 'location', (ctx) => {
       const call = callOf(ctx.locationId, ctx.params.id);
-      if (!call) throw notFound('Anruf nicht gefunden');
+      if (!call) throw notFound("Call not found");
       return db.all('SELECT * FROM call_notes WHERE call_id = ? AND location_id = ? ORDER BY created_at', call.id, ctx.locationId).map(noteOut);
     });
     /** A note during or after the call: it stays with the call and also appears in the contact's notes. */
     router.post('/api/calls/:id/notes', 'location', (ctx) => {
       const call = callOf(ctx.locationId, ctx.params.id);
-      if (!call) throw notFound('Anruf nicht gefunden');
-      const body = str(ctx.body?.body, 'Notiz', { required: true, max: 4000 });
-      if (!body) throw bad('Notiz fehlt');
+      if (!call) throw notFound("Call not found");
+      const body = str(ctx.body?.body, "Note", { required: true, max: 4000 });
+      if (!body) throw bad("Note is missing");
       const nid = id();
       const at = call.answered_at && !call.ended_at ? Math.round(secondsSince(call.answered_at)) : null;
       let contactNote: string | null = null;
       if (call.contact_id && getContact(app, ctx.locationId, call.contact_id)) {
         contactNote = id();
-        const when = at !== null ? ` (nach ${Math.floor(at / 60)}:${String(at % 60).padStart(2, '0')})` : '';
-        db.insert('notes', { id: contactNote, location_id: ctx.locationId, contact_id: call.contact_id, body: `Anrufnotiz${when}: ${body}`, user_id: ctx.user?.id ?? null, created_at: now() });
-        logActivity(app, ctx.locationId, call.contact_id, 'call.note', `Notiz zum Anruf: ${body.slice(0, 140)}`, { callId: call.id });
+        const when = at !== null ? ` (at ${Math.floor(at / 60)}:${String(at % 60).padStart(2, '0')})` : '';
+        db.insert('notes', { id: contactNote, location_id: ctx.locationId, contact_id: call.contact_id, body: `Call note${when}: ${body}`, user_id: ctx.user?.id ?? null, created_at: now() });
+        logActivity(app, ctx.locationId, call.contact_id, 'call.note', `Call note: ${body.slice(0, 140)}`, { callId: call.id });
       }
       db.insert('call_notes', { id: nid, location_id: ctx.locationId, call_id: call.id, contact_id: call.contact_id ?? null, user_id: ctx.user?.id ?? null, note_id: contactNote, body, at_second: at, created_at: now() });
       return noteOut(db.get('SELECT * FROM call_notes WHERE id = ?', nid));
@@ -122,8 +122,8 @@ export const telephonyCallsModule: Module = {
         ctx.params.id,
         ctx.params.id,
       );
-      if (!n) throw notFound('Notiz nicht gefunden');
-      if (n.user_id && ctx.user && n.user_id !== ctx.user.id && ctx.user.role !== 'admin') throw new HttpError(403, 'Das ist nicht deine Notiz');
+      if (!n) throw notFound("Note not found");
+      if (n.user_id && ctx.user && n.user_id !== ctx.user.id && ctx.user.role !== 'admin') throw new HttpError(403, "This is not your note");
       if (n.note_id) db.run('DELETE FROM notes WHERE id = ? AND location_id = ?', n.note_id, ctx.locationId);
       db.run('DELETE FROM call_notes WHERE id = ?', n.id);
       return { ok: true };
@@ -142,24 +142,24 @@ export const telephonyCallsModule: Module = {
         const j = await twilioRequest(app, cfg, 'GET', `/Calls.json?ParentCallSid=${encodeURIComponent(pc.agent_sid)}&Status=in-progress&PageSize=5`);
         remote = j.calls?.[0]?.sid ?? null;
       }
-      if (!remote || !CALL_SID.test(remote)) throw bad('Die Gegenstelle ist (noch) nicht verbunden');
+      if (!remote || !CALL_SID.test(remote)) throw bad("The other side is not connected (yet)");
       return remote;
     }
 
     router.post('/api/phone/calls/:id/transfer', 'location', async (ctx) => {
       const call = callOf(ctx.locationId, ctx.params.id);
       const pc = call ? phoneCall(ctx.locationId, call.id) : undefined;
-      if (!call || !pc) throw notFound('Anruf nicht gefunden');
+      if (!call || !pc) throw notFound("Call not found");
       own(ctx, pc.user_id);
-      if (call.ended_at) throw bad('Der Anruf ist schon beendet');
+      if (call.ended_at) throw bad("The call has already ended");
       const b = ctx.body ?? {};
       const mode = b.mode === 'warm' ? 'warm' : 'cold';
-      const note = str(b.note, 'Notiz', { max: 300 });
+      const note = str(b.note, "Note", { max: 300 });
       const to = b.to ?? {};
       const cfg = telephonyConfig(app, ctx.locationId);
-      if (!cfg.accountSid || !cfg.token) throw bad('Telefonie ist nicht eingerichtet');
-      if (mode === 'warm' && !pc.hold) throw bad('Für die Übergabe mit Ansage erst das Gespräch halten – die Person am Telefon wartet dann mit Musik');
-      if (db.get(`SELECT 1 FROM call_transfers WHERE call_id = ? AND status = 'ringing' AND created_at > ?`, call.id, new Date(Date.now() - RING_MS).toISOString())) throw bad('Eine Übergabe läuft bereits');
+      if (!cfg.accountSid || !cfg.token) throw bad("Telephony is not set up");
+      if (mode === 'warm' && !pc.hold) throw bad("For a transfer with an announcement, hold the call first; the person on the phone then waits with music");
+      if (db.get(`SELECT 1 FROM call_transfers WHERE call_id = ? AND status = 'ringing' AND created_at > ?`, call.id, new Date(Date.now() - RING_MS).toISOString())) throw bad("A transfer is already running");
       // Who gets the call: a colleague's browser (only while it is open and free) or any phone number.
       let numbers: string[] = [];
       let client: { identity: string; params?: Record<string, string> } | null = null;
@@ -167,20 +167,20 @@ export const telephonyCallsModule: Module = {
       let targetId = '';
       if (to.type === 'user') {
         const person = peopleOf(app, ctx.locationId, 'conversations').find((u) => u.id === String(to.id));
-        if (!person) throw bad('Person nicht gefunden');
-        if (person.id === pc.user_id) throw bad('Das bist du selbst');
+        if (!person) throw bad("Person not found");
+        if (person.id === pc.user_id) throw bad("That is you");
         client = app.services.voiceUserClient?.(ctx.locationId, person.id, call) ?? null;
-        if (!client) throw bad(`${person.name} ist nicht erreichbar (Browser-Telefon geschlossen oder abwesend)`);
+        if (!client) throw bad(`${person.name} is not reachable (browser phone closed or away)`);
         label = person.name;
         targetId = person.id;
       } else if (to.type === 'number') {
         const n = normalizePhone(String(to.id ?? ''));
-        if (!E164.test(n)) throw bad('Keine gültige Nummer (Format +49…)');
-        if (isOwnNumber(app, ctx.locationId, n)) throw bad('Das ist eine eigene Nummer');
+        if (!E164.test(n)) throw bad("Not a valid number (format +44…)");
+        if (isOwnNumber(app, ctx.locationId, n)) throw bad("This is one of your own numbers");
         numbers = [n];
         label = n;
         targetId = n;
-      } else throw bad('Ziel: Person oder Nummer');
+      } else throw bad("Target: person or number");
       const remote = await remoteLeg(cfg, pc);
       const t: TransferRow = { id: id(), location_id: ctx.locationId, call_id: call.id, user_id: ctx.user?.id ?? null, mode, target_type: to.type, target_id: targetId, target_label: label, note, status: 'ringing', error: '', created_at: now(), updated_at: now() };
       const q = (step: string) => `${hook('phone-transfer', ctx.locationId)}?${new URLSearchParams({ t: t.id, step })}`;
@@ -207,9 +207,9 @@ export const telephonyCallsModule: Module = {
         }
       } else {
         const contact = call.contact_id ? getContact(app, ctx.locationId, call.contact_id) : undefined;
-        const who = contact && (contact.first_name || contact.last_name) ? contactName(contact) : (call.direction === 'in' ? call.from_number : call.to_number) || 'einer unbekannten Nummer';
+        const who = contact && (contact.first_name || contact.last_name) ? contactName(contact) : (call.direction === 'in' ? call.from_number : call.to_number) || 'an unknown number';
         const screening = twiml(
-          `<Gather${attrs({ input: 'dtmf', numDigits: 1, timeout: 10, action: q('accept'), method: 'POST' })}>${say(`Übergabe eines Anrufs ${call.direction === 'in' ? 'von' : 'an'} ${who}.${note ? ` ${note}.` : ''} Drücken Sie die 1, um das Gespräch anzunehmen.`)}</Gather>${say('Es wurde keine Taste gedrückt. Auf Wiederhören.')}<Hangup/>`,
+          `<Gather${attrs({ input: 'dtmf', numDigits: 1, timeout: 10, action: q('accept'), method: 'POST' })}>${say(`Call transfer ${call.direction === 'in' ? 'from' : 'to'} ${who}.${note ? ` ${note}.` : ''} Press 1 to accept the call.`)}</Gather>${say('No key was pressed. Goodbye.')}<Hangup/>`,
         );
         db.insert('call_transfers', t);
         try {
@@ -227,7 +227,7 @@ export const telephonyCallsModule: Module = {
           throw e;
         }
       }
-      if (call.contact_id) logActivity(app, ctx.locationId, call.contact_id, 'call.transfer', `Anruf ${mode === 'cold' ? 'weitergeleitet' : 'mit Ansage übergeben'} an ${label}${note ? ` – ${note}` : ''}`);
+      if (call.contact_id) logActivity(app, ctx.locationId, call.contact_id, 'call.transfer', `Call ${mode === 'cold' ? 'forwarded' : 'transferred with an introduction'} to ${label}${note ? ` – ${note}` : ''}`);
       app.events.emit(ctx.locationId, 'call.transferred', { contactId: call.contact_id ?? undefined, callId: call.id, mode, to: label, by: ctx.user?.id ?? null });
       return transferOut(transferRow(ctx.locationId, t.id)!);
     });
@@ -235,22 +235,22 @@ export const telephonyCallsModule: Module = {
     /** The latest hand-over of a call (the browser phone polls it while "Übergabe läuft"). */
     router.get('/api/phone/calls/:id/transfer', 'location', (ctx) => {
       const call = callOf(ctx.locationId, ctx.params.id);
-      if (!call) throw notFound('Anruf nicht gefunden');
+      if (!call) throw notFound("Call not found");
       const t = db.get<TransferRow>('SELECT * FROM call_transfers WHERE call_id = ? AND location_id = ? ORDER BY created_at DESC, rowid DESC LIMIT 1', call.id, ctx.locationId);
       if (!t) return { id: null };
       // A ring that nobody answered within a minute is over (the colleague's phone stopped ringing).
       if (t.status === 'ringing' && Date.now() - Date.parse(t.created_at) > RING_MS) {
-        setStatus(t, 'failed', 'Niemand hat abgenommen');
+        setStatus(t, 'failed', 'No one answered');
         t.status = 'failed';
-        t.error = 'Niemand hat abgenommen';
+        t.error = 'No one answered';
       }
       return transferOut(t);
     });
 
     /** The colleague's browser took a handed-over call (cold, to a person): from now on it is theirs (hold, notes, hang-up). */
     router.post('/api/phone/transfers/accepted', 'location', (ctx) => {
-      const call = callOf(ctx.locationId, str(ctx.body?.call_id, 'Anruf', { required: true, max: 64 }));
-      if (!call || !ctx.user) throw notFound('Anruf nicht gefunden');
+      const call = callOf(ctx.locationId, str(ctx.body?.call_id, "Call", { required: true, max: 64 }));
+      if (!call || !ctx.user) throw notFound("Call not found");
       const t = db.get<TransferRow>(
         `SELECT * FROM call_transfers WHERE call_id = ? AND location_id = ? AND target_type = 'user' AND target_id = ? AND created_at > ? ORDER BY created_at DESC LIMIT 1`,
         call.id,
@@ -258,8 +258,8 @@ export const telephonyCallsModule: Module = {
         ctx.user.id,
         new Date(Date.now() - 5 * 60_000).toISOString(),
       );
-      if (!t || call.ended_at) throw bad('Dieser Anruf wurde dir nicht übergeben');
-      const sid = str(ctx.body?.agent_sid, 'Verbindung', { max: 64 });
+      if (!t || call.ended_at) throw bad("This call was not transferred to you");
+      const sid = str(ctx.body?.agent_sid, "Connection", { max: 64 });
       db.run('UPDATE phone_calls SET user_id = ?, agent_sid = ?, hold = 0, updated_at = ? WHERE call_id = ?', ctx.user.id, sid || null, now(), call.id);
       db.run(`UPDATE calls SET user_id = ?, answered = 1, answered_at = COALESCE(answered_at, ?), status = 'in-progress', updated_at = ? WHERE id = ?`, ctx.user.id, now(), now(), call.id);
       setStatus(t, 'accepted');
@@ -289,8 +289,8 @@ export const telephonyCallsModule: Module = {
           return hangup();
         }
         if (call.ended_at || !pc?.hold) {
-          setStatus(t, 'failed', 'Der Anruf wird nicht mehr gehalten');
-          return hangup('Der Anruf wird nicht mehr gehalten. Auf Wiederhören.');
+          setStatus(t, 'failed', 'The call is no longer on hold');
+          return hangup('The call is no longer on hold. Goodbye.');
         }
         setStatus(t, 'accepted');
         // The caller leaves "hold": the colleague owns the call, and when the room ends the call ends.
@@ -302,7 +302,7 @@ export const telephonyCallsModule: Module = {
       if (step === 'status') {
         const st = String(p.CallStatus ?? '');
         if (t.status === 'ringing') {
-          if (['busy', 'no-answer', 'failed', 'canceled'].includes(st)) setStatus(t, 'failed', st === 'busy' ? 'Besetzt' : st === 'no-answer' ? 'Niemand hat abgenommen' : 'Anruf nicht möglich');
+          if (['busy', 'no-answer', 'failed', 'canceled'].includes(st)) setStatus(t, 'failed', st === 'busy' ? 'Busy' : st === 'no-answer' ? 'No one answered' : 'Call failed');
           else if (st === 'completed') setStatus(t, 'declined');
         } else if (t.status === 'accepted' && st === 'completed') setStatus(t, 'done');
         return twiml('');
@@ -317,11 +317,11 @@ export const telephonyCallsModule: Module = {
         finalizeCall(app, getCall(call.id), 'completed', { duration: secondsSince(getCall(call.id).answered_at) });
         return hangup();
       }
-      setStatus(t, 'failed', st === 'busy' ? 'Besetzt' : 'Niemand hat abgenommen');
+      setStatus(t, 'failed', st === 'busy' ? 'Busy' : 'No one answered');
       // An inbound caller gets the usual voicemail; whom we called ourselves just hears that nobody is there.
       if (call.direction === 'in') return kit().unanswered(loc, cfg, call);
       finalizeCall(app, call, call.answered ? 'completed' : 'no-answer', { duration: call.answered ? secondsSince(call.answered_at) : 0 });
-      return hangup('Leider ist gerade niemand erreichbar. Auf Wiederhören.');
+      return hangup('No one is available right now. Goodbye.');
     });
 
     // --- recordings: retention ------------------------------------------------------------------------------------------------

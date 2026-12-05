@@ -28,8 +28,8 @@ const STATUS: Record<Status, [string, 'green' | 'yellow' | 'gray' | 'blue']> = {
   ok: ['Eingerichtet', 'green'],
   partial: ['Unvollständig', 'yellow'],
   missing: ['Nicht eingerichtet', 'gray'],
-  info: ['Bereit', 'blue'],
-  unavailable: ['Nicht verfügbar', 'gray'],
+  info: ["Ready", 'blue'],
+  unavailable: ["Not available", 'gray'],
 };
 
 const iconOf = (name: string): IconName => (name in ICONS ? (name as IconName) : 'channels');
@@ -68,7 +68,7 @@ function Guide({ item, agency, onClose }: { item: Item; agency: boolean; onClose
       ) : null}
       {isApi && (
         <>
-          <h3 className="integ-h">Adressen</h3>
+          <h3 className="integ-h">Addresses</h3>
           <div className="integ-codes">
             <CodeBox text={origin} />
             {item.key === 'mcp' || item.key === 'norman' ? <CodeBox text={`${origin}/mcp`} /> : <CodeBox text={`${origin}/api/openapi.json`} />}
@@ -121,18 +121,18 @@ export function IntegrationsCatalog({ agency, after }: { agency: boolean; after?
           <b>{n('partial')}</b> unvollständig
         </span>
         <span>
-          <b>{n('missing')}</b> offen
+          <b>{n('missing')}</b> open
         </span>
         <span>
           <b>{n('info')}</b> sofort nutzbar
         </span>
-        {agency && <span className="muted">Status je Sub-Account zusammengefasst ({data.data.locations} {data.data.locations === 1 ? 'Sub-Account' : 'Sub-Accounts'})</span>}
+        {agency && <span className="muted">Status je Sub-Account zusammengefasst ({data.data.locations} {data.data.locations === 1 ? "Sub-account" : "Sub-accounts"})</span>}
       </div>
       <div className="integ-toolbar" data-tour="integ-toolbar">
         <input type="search" placeholder="Suchen: Stripe, WhatsApp, Zapier …" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Integrationen durchsuchen" />
         <div className="chips">
           <button className={`chip${cat === '' ? ' on' : ''}`} onClick={() => setCat('')}>
-            Alle
+            All
           </button>
           {cats.map((c) => (
             <button key={c} className={`chip${cat === c ? ' on' : ''}`} onClick={() => setCat(cat === c ? '' : c)}>
@@ -162,11 +162,11 @@ export function IntegrationsCatalog({ agency, after }: { agency: boolean; after?
               <div className="integ-actions">
                 {canSetup(i) && (
                   <button className="btn small" onClick={() => navigate(setupTarget(i, agency)!)}>
-                    {i.status === 'ok' ? 'Verwalten' : 'Einrichten'}
+                    {i.status === 'ok' ? "Manage" : "Set up"}
                   </button>
                 )}
                 <button className="btn small secondary" onClick={() => setOpen(i)}>
-                  {i.guide?.length ? 'Anleitung' : 'Details'}
+                  {i.guide?.length ? "Guide" : 'Details'}
                 </button>
                 <SignupLink id={i.key} />
               </div>

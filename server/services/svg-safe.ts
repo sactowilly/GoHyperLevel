@@ -172,18 +172,18 @@ const LOGO_TYPES: Record<string, string> = { 'image/png': '.png', 'image/jpeg': 
 /** Checks a logo given as a data: URL; returns the bytes and the extension to store them under. */
 export function checkLogoDataUrl(dataUrl: unknown): LogoCheck {
   const m = String(dataUrl ?? '').match(/^data:([\w/+.-]+);base64,([A-Za-z0-9+/=\s]+)$/);
-  if (!m) return { ok: false, error: 'Erwarte eine data:-URL' };
+  if (!m) return { ok: false, error: "A data: URL is expected" };
   const mime = m[1].toLowerCase();
-  if (!LOGO_TYPES[mime]) return { ok: false, error: 'Nur PNG, JPG, WebP oder SVG' };
+  if (!LOGO_TYPES[mime]) return { ok: false, error: "Only PNG, JPG, WebP or SVG" };
   const buf = Buffer.from(m[2], 'base64');
-  if (!buf.length) return { ok: false, error: 'Die Datei ist leer' };
+  if (!buf.length) return { ok: false, error: "The file is empty" };
   if (mime === 'image/svg+xml') {
-    if (buf.length > LOGO_MAX_SVG) return { ok: false, error: `SVG größer als ${LOGO_MAX_SVG / 1024} KB` };
+    if (buf.length > LOGO_MAX_SVG) return { ok: false, error: `SVG larger than ${LOGO_MAX_SVG / 1024} KB` };
     const problem = svgProblem(buf.toString('utf8'));
     if (problem) return { ok: false, error: problem };
   } else {
-    if (buf.length > LOGO_MAX_RASTER) return { ok: false, error: 'Bild größer als 1 MB' };
-    if (!contentMatches(mime, buf)) return { ok: false, error: 'Dateiinhalt passt nicht zum Dateityp' };
+    if (buf.length > LOGO_MAX_RASTER) return { ok: false, error: "Image larger than 1 MB" };
+    if (!contentMatches(mime, buf)) return { ok: false, error: "The file content does not match the file type" };
   }
   return { ok: true, mime, ext: LOGO_TYPES[mime], buf };
 }

@@ -70,8 +70,8 @@ export function ObjectNav({ cur }: { cur: string[] }) {
 const typeFields = (t: any): FieldDef[] => (t?.properties ?? []).map((p: any) => ({ ...p }));
 const SYSTEM: FieldDef[] = [
   { key: 'owner_id', label: 'Zuständig', type: 'user' },
-  { key: 'created_at', label: 'Angelegt', type: 'datetime' },
-  { key: 'updated_at', label: 'Geändert', type: 'datetime' },
+  { key: 'created_at', label: "Created", type: 'datetime' },
+  { key: 'updated_at', label: "Changed", type: 'datetime' },
 ];
 
 // --- builder ----------------------------------------------------------------------------------
@@ -119,7 +119,7 @@ export function ObjectBuilder({ type, onClose, onSaved }: { type?: any; onClose:
       onSaved(r);
       return;
     }
-    const r = await act(() => api.patch(`/api/object-types/${type.id}`, f), 'Gespeichert');
+    const r = await act(() => api.patch(`/api/object-types/${type.id}`, f), "Saved");
     if (r) (refreshAssocTypes(), onSaved(r));
   };
   const addExtra = async () => {
@@ -143,14 +143,14 @@ export function ObjectBuilder({ type, onClose, onSaved }: { type?: any; onClose:
               className="btn danger"
               onClick={async () => {
                 if (!confirmAsk(`Objekt „${type.plural}“ mit allen ${type.records} Datensätzen löschen?`)) return;
-                if (await act(() => api.del(`/api/object-types/${type.id}?force=1`), 'Gelöscht')) (refreshAssocTypes(), onSaved(null));
+                if (await act(() => api.del(`/api/object-types/${type.id}?force=1`), "Deleted")) (refreshAssocTypes(), onSaved(null));
               }}
             >
-              Löschen
+              Delete
             </button>
           )}
           <button className="btn" disabled={!f.singular?.trim()} onClick={save}>
-            {type ? 'Speichern' : 'Objekt anlegen'}
+            {type ? "Save" : 'Objekt anlegen'}
           </button>
         </>
       }
@@ -161,16 +161,16 @@ export function ObjectBuilder({ type, onClose, onSaved }: { type?: any; onClose:
             <Field label="Name (Einzahl) *" tour="obj-singular">
               <Input value={f.singular} onChange={(v) => setF({ ...f, singular: v })} placeholder="Fahrzeug" autoFocus />
             </Field>
-            <Field label="Name (Mehrzahl)">
+            <Field label="Name (plural)">
               <Input value={f.plural} onChange={(v) => setF({ ...f, plural: v })} placeholder="Fahrzeuge" />
             </Field>
           </div>
-          <Field label="Beschreibung">
+          <Field label="Description">
             <Textarea value={f.description} onChange={(v) => setF({ ...f, description: v })} rows={2} placeholder="Wofür ist das Objekt da?" />
           </Field>
           {!type ? (
             <div className="grid2">
-              <Field label="Anzeige-Eigenschaft" hint="Name eines Datensatzes in Listen und Verknüpfungen">
+              <Field label="Display property" hint="Name eines Datensatzes in Listen und Verknüpfungen">
                 <Input value={f.primary_label} onChange={(v) => setF({ ...f, primary_label: v })} placeholder="Name" />
               </Field>
               <Field label=" ">
@@ -178,13 +178,13 @@ export function ObjectBuilder({ type, onClose, onSaved }: { type?: any; onClose:
               </Field>
             </div>
           ) : (
-            <Field label="Anzeige-Eigenschaft" hint="Text, E-Mail, Telefon, URL, Zahl oder Datum">
+            <Field label="Display property" hint="Text, E-Mail, Telefon, URL, Zahl oder Datum">
               <Select value={f.primary_property} onChange={(v) => setF({ ...f, primary_property: v })} options={eligible.map((p: any) => [p.key, p.label] as [string, string])} />
             </Field>
           )}
         </div>
         <div>
-          <Field label="Symbol" tour="obj-icon">
+          <Field label="Icon" tour="obj-icon">
             <div className="icon-grid">
               {OBJECT_ICONS.map((n) => (
                 <button type="button" key={n} className={f.icon === n ? 'on' : ''} onClick={() => setF({ ...f, icon: n })} aria-label={`Symbol ${n}`} aria-pressed={f.icon === n}>
@@ -196,7 +196,7 @@ export function ObjectBuilder({ type, onClose, onSaved }: { type?: any; onClose:
         </div>
       </div>
       <hr />
-      <h3 style={{ marginBottom: 8 }} data-tour="obj-props">Eigenschaften</h3>
+      <h3 style={{ marginBottom: 8 }} data-tour="obj-props">Properties</h3>
       {type ? (
         <>
           <div className="table-scroll">
@@ -205,7 +205,7 @@ export function ObjectBuilder({ type, onClose, onSaved }: { type?: any; onClose:
               {(cur?.properties ?? []).map((p: any) => (
                 <tr key={p.key}>
                   <td>
-                    <strong>{p.label}</strong> {p.key === cur.primary_property && <Badge tone="blue">Anzeige</Badge>}
+                    <strong>{p.label}</strong> {p.key === cur.primary_property && <Badge tone="blue">Display</Badge>}
                   </td>
                   <td className="mono muted">{p.key}</td>
                   <td>{TYPE_LABELS[p.type] ?? p.type}</td>
@@ -251,9 +251,9 @@ export function ObjectsHome() {
   const [modal, setModal] = useState<any>(null);
   return (
     <>
-      <PageHead title="Objekte" sub="Eigene Datensatz-Typen neben Kontakten, Firmen und Deals – z. B. Fahrzeuge, Verträge, Immobilien">
+      <PageHead title="Objects" sub="Eigene Datensatz-Typen neben Kontakten, Firmen und Deals – z. B. Fahrzeuge, Verträge, Immobilien">
         <Link to="properties" className="btn secondary">
-          <Icon name="properties" /> Eigenschaften
+          <Icon name="properties" /> Properties
         </Link>
         <button className="btn" onClick={() => setModal({})}>
           + Objekt
@@ -262,12 +262,12 @@ export function ObjectsHome() {
       <SortableGrid id="obj-cards" className="obj-cards" data-tour="obj-cards" pinned={['add']}>
         <div className="card obj-card builtin" role="button" {...pressable(() => navigate('contacts'))}>
           <Icon name="contacts" size={22} />
-          <h3>Kontakte</h3>
+          <h3>Contacts</h3>
           <span className="muted small">Standard-Objekt</span>
         </div>
         <div className="card obj-card builtin" role="button" {...pressable(() => navigate('companies'))}>
           <Icon name="company" size={22} />
-          <h3>Firmen</h3>
+          <h3>Companies</h3>
           <span className="muted small">Standard-Objekt</span>
         </div>
         <div className="card obj-card builtin" role="button" {...pressable(() => navigate('opportunities'))}>
@@ -285,7 +285,7 @@ export function ObjectsHome() {
             </div>
             <h3>{t.plural}</h3>
             <span className="muted small">
-              {t.records} Datensätze · {t.properties.length} Eigenschaften
+              {t.records} Datensätze · {t.properties.length} Properties
             </span>
             {t.description && <span className="small">{t.description}</span>}
           </div>
@@ -341,7 +341,7 @@ function NewRecord({ type, onClose, onSaved }: { type: any; onClose: () => void;
             if (r) (toast(r.created ? `${type.singular} angelegt` : 'Gab es schon – aktualisiert'), onSaved(r));
           }}
         >
-          Speichern
+          Save
         </button>
       }
     >
@@ -389,7 +389,7 @@ export function RecordsList({ objectKey }: { objectKey: string }) {
   const cell = (r: any, f: FieldDef) => {
     if (f.key === 'owner_id') return r.owner_name ?? <span className="muted">–</span>;
     if (f.key === 'created_at' || f.key === 'updated_at') return <span className="muted">{d(r[f.key])}</span>;
-    if (f.key === type.primary_property) return <strong>{r.display || <span className="muted">ohne Namen</span>}</strong>;
+    if (f.key === type.primary_property) return <strong>{r.display || <span className="muted">unnamed</span>}</strong>;
     return <PropValue def={f} value={r.properties?.[f.key]} users={users} />;
   };
   return (
@@ -438,10 +438,10 @@ export function RecordsList({ objectKey }: { objectKey: string }) {
           <Input value={q} onChange={(v) => (setQ(v), setPage(0))} placeholder={`${type.plural} durchsuchen…`} />
         </div>
         <button className="btn secondary" onClick={() => setShowFilters(!showFilters)} aria-expanded={showFilters}>
-          <Icon name="filter" /> Filter{active.length ? ` (${active.length})` : ''}
+          <Icon name="filter" /> Filters{active.length ? ` (${active.length})` : ''}
         </button>
         <button className="btn secondary" onClick={() => setModal('columns')}>
-          <Icon name="columns" /> Spalten
+          <Icon name="columns" /> Columns
         </button>
       </div>
       {showFilters && (
@@ -486,7 +486,7 @@ export function RecordPage({ objectKey, id }: { objectKey: string; id: string })
   const values = { ...rec.properties, owner_id: rec.owner_id };
   const save = async (v: Record<string, any>) => {
     const { owner_id, ...properties } = v;
-    const out = await act(() => api.patch(`/api/objects/${objectKey}/records/${id}`, { properties, owner_id: owner_id || null }), 'Gespeichert');
+    const out = await act(() => api.patch(`/api/objects/${objectKey}/records/${id}`, { properties, owner_id: owner_id || null }), "Saved");
     if (out) r.reload();
     return out;
   };
@@ -503,20 +503,20 @@ export function RecordPage({ objectKey, id }: { objectKey: string; id: string })
         <Link to={`objects/${objectKey}`} className="btn secondary">
           ← {type.plural}
         </Link>
-        <button className="btn danger" onClick={async () => confirmAsk(`${type.singular} löschen? Verknüpfungen und Notizen werden mit gelöscht.`) && (await act(() => api.del(`/api/objects/${objectKey}/records/${id}`), 'Gelöscht')) && navigate(`objects/${objectKey}`)}>
-          Löschen
+        <button className="btn danger" onClick={async () => confirmAsk(`${type.singular} löschen? Verknüpfungen und Notizen werden mit gelöscht.`) && (await act(() => api.del(`/api/objects/${objectKey}/records/${id}`), "Deleted")) && navigate(`objects/${objectKey}`)}>
+          Delete
         </button>
       </PageHead>
       <div className="row rec-layout">
         <div className="rec-left">
-          <PropertyCard id={`record-${objectKey}`} title="Eigenschaften" fields={fields} groups={type.groups ?? []} values={values} edit={edit} setEdit={setEdit} users={users} onSave={save} />
+          <PropertyCard id={`record-${objectKey}`} title="Properties" fields={fields} groups={type.groups ?? []} values={values} edit={edit} setEdit={setEdit} users={users} onSave={save} />
         </div>
         <div className="rec-main">
           <div className="card" style={{ padding: 0 }}>
             <div style={{ padding: '6px 14px 0' }}>
               <Tabs
                 tabs={[
-                  ['activity', 'Aktivität'],
+                  ['activity', "Activity"],
                   ['notes', `Notizen (${rec.notes.length})`],
                 ]}
                 value={tab}
@@ -551,7 +551,7 @@ function useObjectChoices() {
   const { types } = useObjectTypes();
   const company = useLoad(() => api.get<any>('/api/properties?object=company'), []);
   const companyFields: FieldDef[] = [...COMPANY_STANDARD, ...(company.data?.properties ?? [])];
-  const objects: [string, string][] = [['company', 'Firma'], ...types.map((t) => [t.key, t.singular] as [string, string])];
+  const objects: [string, string][] = [['company', "Company"], ...types.map((t) => [t.key, t.singular] as [string, string])];
   const fieldsOf = (object: string): FieldDef[] => (object === 'company' ? companyFields : typeFields(types.find((t) => t.key === object)));
   return { types, objects, fieldsOf };
 }
@@ -609,7 +609,7 @@ function ValueMap({ fields, value, onChange }: { fields: FieldDef[]; value: Reco
             options={[fields.find((f) => f.key === k) ?? { key: k, label: k }, ...free].map((f) => [f.key, f.label] as [string, string])}
           />
           <Input value={v} onChange={(nv) => onChange({ ...value, [k]: nv })} placeholder="Wert oder {{contact.…}}" />
-          <button type="button" className="icon-btn" onClick={() => onChange(Object.fromEntries(entries.filter(([a]) => a !== k)))} aria-label="Entfernen">
+          <button type="button" className="icon-btn" onClick={() => onChange(Object.fromEntries(entries.filter(([a]) => a !== k)))} aria-label="Remove">
             ✕
           </button>
         </div>
@@ -631,10 +631,10 @@ export function ObjectStep({ step, set }: { step: any; set: (p: any) => void }) 
   return (
     <>
       <Field label="Objekt">
-        <Select value={object} onChange={(v) => set({ object: v, properties: {}, property: '' })} placeholder="wählen…" options={objects} />
+        <Select value={object} onChange={(v) => set({ object: v, properties: {}, property: '' })} placeholder="choose…" options={objects} />
       </Field>
       {object && step.type === 'update_record' && (
-        <Field label="Welcher Datensatz">
+        <Field label="Which record">
           <Select
             value={step.target ?? 'trigger'}
             onChange={(v) => set({ target: v })}
@@ -658,7 +658,7 @@ export function ObjectStep({ step, set }: { step: any; set: (p: any) => void }) 
               <Field label="Eigenschaft">
                 <Select value={step.property ?? (object === 'company' ? 'domain' : '')} onChange={(v) => set({ property: v })} options={fields.map((f) => [f.key, f.label] as [string, string])} />
               </Field>
-              <Field label="ist gleich" hint={object === 'company' && (step.property ?? 'domain') === 'domain' ? 'E-Mail-Adressen werden zur Domain' : undefined}>
+              <Field label="equals" hint={object === 'company' && (step.property ?? 'domain') === 'domain' ? 'E-Mail-Adressen werden zur Domain' : undefined}>
                 <Input value={step.value} onChange={(v) => set({ value: v })} placeholder="{{contact.email}}" />
               </Field>
             </div>

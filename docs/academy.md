@@ -1,5 +1,3 @@
-**English** · [Deutsch](academy.de.md)
-
 # Academy – guided tours
 
 The **Academy** (menu item *Academy*, at the very bottom above *Settings*) teaches everyone how to run the company with the app – right in the real interface: the tour highlights the field or button, explains it in a sentence or two, tells you what to click or type, waits until you have done it (or you click “Next”), and moves on – across several pages if needed.
@@ -17,6 +15,8 @@ The **Academy** (menu item *Academy*, at the very bottom above *Settings*) teach
 - **Handover status** (agency only) – what is set up and what is missing (e-mail/SMS sending, invoice details, channels, telephony, browser phone, AI assistant, AI phone agent, Stripe, Google, website chat, social planner, service – assignment, support mailbox, help center and open tickets without an assignee –, HubSpot move, white label, domains, OAuth, mailboxes, Supabase, Todoist, SaaS, backups, agency keys, Android app with paired phones), **who has access** (with 2FA status) and **open items** (admins without 2FA, missing required setup, websites that are down, overdue tasks). It reads from the existing status endpoints – passwords, tokens and keys are never shown.
 - **Handbook** – the whole complete guide as a document (*Academy → Handbook*), for printing or “Save as PDF”. The same version is available as Markdown in [handbook.md](handbook.md) (German: [handbook.de.md](handbook.de.md)); in the app it follows the interface language.
 - **Guides in the app** – at the end of every tour, “More on this” leads to the matching guide from `docs/`, right in the app (signed in only; customer logins only see the guides without server details).
+
+<a id="einstieg"></a>
 
 ## Getting started
 

@@ -36,7 +36,7 @@ const actorOf = (ctx: Ctx): Actor => ({ userId: ctx.user?.id ?? null, via: ctx.v
 
 function mustItem(app: App, ref: string): FeedbackRow {
   const f = findItem(app, ref);
-  if (!f) throw notFound('Meldung nicht gefunden');
+  if (!f) throw notFound("Report not found");
   return f;
 }
 
@@ -164,25 +164,25 @@ async function applyPatch(app: App, f: FeedbackRow, b: any, ctx: Ctx) {
   const { db } = app;
   const actor = actorOf(ctx);
   const set: Record<string, any> = {};
-  if (b.title !== undefined) set.title = str(b.title, 'Titel', { required: true, max: 200 });
+  if (b.title !== undefined) set.title = str(b.title, "Title", { required: true, max: 200 });
   if (b.area !== undefined) set.area = cleanArea(b.area);
   if (b.hidden !== undefined) set.hidden = b.hidden ? 1 : 0;
-  if (b.public_note !== undefined) set.public_note = str(b.public_note, 'Öffentlicher Hinweis', { max: 2000 });
+  if (b.public_note !== undefined) set.public_note = str(b.public_note, "Public note", { max: 2000 });
   if (Object.keys(set).length) db.update('feedback_items', f.id, { ...set, updated_at: new Date().toISOString() });
   const t = ticketOf(app, f);
-  if (b.note !== undefined && String(b.note).trim() && t) addTicketEvent(app, t, 'note', { body: str(b.note, 'Notiz', { max: 20_000 }), userId: actor.userId ?? null });
+  if (b.note !== undefined && String(b.note).trim() && t) addTicketEvent(app, t, 'note', { body: str(b.note, "Note", { max: 20_000 }), userId: actor.userId ?? null });
   if (b.reply !== undefined && String(b.reply).trim()) await publicReply(app, getItem(app, f.id)!, b.reply, actor);
   const stage = b.status !== undefined && b.status !== '' ? stageFromInput(b.status) : undefined;
-  if (b.status !== undefined && b.status !== '' && !stage) throw bad(`Unbekannter Status – erlaubt: neu, bestaetigt, in_arbeit, behoben, ausgeliefert, abgelehnt (Wünsche: ${WISH_BOARD.map((x) => x[0]).join(', ')})`);
+  if (b.status !== undefined && b.status !== '' && !stage) throw bad(`Unknown status; allowed: neu, bestaetigt, in_arbeit, behoben, ausgeliefert, abgelehnt (requests: ${WISH_BOARD.map((x) => x[0]).join(', ')})`);
   const version = b.fixed_in ?? b.shipped_in ?? b.version;
   if (version !== undefined && String(version).trim()) {
     await markFixed(app, getItem(app, f.id)!, { version, note: b.changelog ?? undefined, shipped: stage ? stage !== 'behoben' : b.shipped !== false }, actor);
   } else if (stage === 'duplikat') {
-    if (!b.duplicate_of) throw bad('duplicate_of fehlt (ID oder Ticketnummer des Originals)');
+    if (!b.duplicate_of) throw bad("duplicate_of is missing (ID or ticket number of the original)");
   } else if (stage) {
     const before = statusOf(app, getItem(app, f.id)!).key;
     if (before !== stage) setStatus(app, getItem(app, f.id)!, stage, actor, { reason: b.reason });
-    else if (b.reason !== undefined) db.run('UPDATE feedback_items SET public_note = ? WHERE id = ?', str(b.reason, 'Begründung', { max: 2000 }), f.id);
+    else if (b.reason !== undefined) db.run('UPDATE feedback_items SET public_note = ? WHERE id = ?', str(b.reason, "Reason", { max: 2000 }), f.id);
   }
   if (b.duplicate_of) await markDuplicate(app, getItem(app, f.id)!, mustItem(app, String(b.duplicate_of)), actor);
   return getItem(app, f.id)!;
@@ -260,63 +260,63 @@ const TOOLS: Tool[] = [
 // --- report sources (Berichte) -------------------------------------------------------------------------
 
 const date = (key: string, label: string, sql: string): ReportField => ({ key, label, type: 'date', sql });
-const STATUS = { neu: 'Neu', bestaetigt: 'Bestätigt', in_arbeit: 'In Arbeit', behoben: 'Behoben', ausgeliefert: 'Ausgeliefert', abgelehnt: 'Abgelehnt', duplikat: 'Duplikat' };
+const STATUS = { neu: "New", bestaetigt: "Confirmed", in_arbeit: "In progress", behoben: "Resolved", ausgeliefert: 'Ausgeliefert', abgelehnt: 'Abgelehnt', duplikat: 'Duplikat' };
 const common: ReportField[] = [
-  date('created_at', 'Gemeldet am', 'f.created_at'),
-  date('fixed_at', 'Behoben am', 'f.fixed_at'),
+  date('created_at', "Reported on", 'f.created_at'),
+  date('fixed_at', "Fixed on", 'f.fixed_at'),
   { key: 'status', label: 'Status', type: 'enum', sql: 't.stage_id', options: STATUS },
-  { key: 'open', label: 'Offen', type: 'boolean', sql: `(CASE WHEN t.status_kind IN ('new','open','waiting') THEN 1 ELSE 0 END)`, options: { 1: 'Offen', 0: 'Erledigt' } },
-  { key: 'priority', label: 'Priorität', type: 'enum', sql: 't.priority', options: { niedrig: 'Niedrig', normal: 'Normal', hoch: 'Hoch', dringend: 'Dringend' } },
-  { key: 'platform', label: 'Plattform', type: 'enum', sql: 'f.platform', options: { web: 'Web', android: 'Android', server: 'Server' } },
+  { key: 'open', label: "Open", type: 'boolean', sql: `(CASE WHEN t.status_kind IN ('new','open','waiting') THEN 1 ELSE 0 END)`, options: { 1: "Open", 0: 'Erledigt' } },
+  { key: 'priority', label: "Priority", type: 'enum', sql: 't.priority', options: { niedrig: "Low", normal: 'Normal', hoch: 'Hoch', dringend: "Urgent" } },
+  { key: 'platform', label: "Platform", type: 'enum', sql: 'f.platform', options: { web: 'Web', android: 'Android', server: 'Server' } },
   { key: 'version', label: 'Behoben in Version', type: 'string', sql: 'f.version', empty: 'Noch keine' },
-  { key: 'origin', label: 'Aus Sub-Account', type: 'string', sql: 'f.origin_location_id', lookup: locationLookup, empty: 'Unbekannt' },
-  { key: 'reporter', label: 'Gemeldet von', type: 'string', sql: 'f.user_id', lookup: userLookup, empty: 'Automatisch' },
+  { key: 'origin', label: 'Aus Sub-Account', type: 'string', sql: 'f.origin_location_id', lookup: locationLookup, empty: "Unknown" },
+  { key: 'reporter', label: 'Gemeldet von', type: 'string', sql: 'f.user_id', lookup: userLookup, empty: "Automatic" },
   { key: 'days_to_fix', label: 'Tage bis behoben', type: 'number', sql: '(CASE WHEN f.fixed_at IS NOT NULL THEN julianday(f.fixed_at) - julianday(f.created_at) END)', format: 'days' },
 ];
 const BUGS: ReportSource = {
   key: 'feedback_bugs',
-  label: 'Fehlermeldungen',
-  description: 'Fehlermeldungen, Fragen und automatisch erfasste Fehler aller Nutzer (Support-Sub-Account)',
+  label: "Bug reports",
+  description: "Bug reports, questions and automatically captured errors of all users (support sub-account)",
   area: 'helpdesk',
   from: 'feedback_items f JOIN tickets t ON t.id = f.ticket_id',
   location: 't.location_id',
   where: `f.kind != 'wish' AND f.duplicate_of IS NULL`,
   dateField: 'created_at',
   requires: ['feedback_items', 'tickets'],
-  countLabel: 'Anzahl Meldungen',
+  countLabel: "Number of reports",
   fields: [
     ...common,
-    { key: 'kind', label: 'Art', type: 'enum', sql: 'f.kind', options: { bug: 'Fehler', question: 'Frage', auto: 'Automatisch erfasst' } },
-    { key: 'severity', label: 'Schweregrad', type: 'enum', sql: 'f.severity', options: { gering: 'Kleinigkeit', mittel: 'Stört', hoch: 'Blockiert', kritisch: 'Kritisch' }, empty: '–' },
-    { key: 'occurrences', label: 'Vorkommen', type: 'number', sql: 'f.occurrences', format: 'number' },
-    { key: 'reporters', label: 'Betroffene Nutzer', type: 'number', sql: '(SELECT COUNT(*) FROM feedback_links x WHERE x.feedback_id = f.id)', format: 'number' },
+    { key: 'kind', label: 'Art', type: 'enum', sql: 'f.kind', options: { bug: "Error", question: "Question", auto: "Captured automatically" } },
+    { key: 'severity', label: "Severity", type: 'enum', sql: 'f.severity', options: { gering: "Minor", mittel: "Annoying", hoch: 'Blockiert', kritisch: "Critical" }, empty: '–' },
+    { key: 'occurrences', label: "Occurrences", type: 'number', sql: 'f.occurrences', format: 'number' },
+    { key: 'reporters', label: "Affected users", type: 'number', sql: '(SELECT COUNT(*) FROM feedback_links x WHERE x.feedback_id = f.id)', format: 'number' },
   ],
   calcs: [
-    { key: 'fix_rate', label: 'Behoben-Quote', sql: `100.0 * SUM(CASE WHEN t.stage_id IN ('behoben','ausgeliefert') THEN 1 ELSE 0 END) / NULLIF(COUNT(*), 0)`, format: 'percent' },
-    { key: 'avg_days_to_fix', label: 'Ø Tage bis behoben', sql: 'AVG(CASE WHEN f.fixed_at IS NOT NULL THEN julianday(f.fixed_at) - julianday(f.created_at) END)', format: 'days' },
-    { key: 'occurrences_sum', label: 'Vorkommen gesamt', sql: 'SUM(f.occurrences)', format: 'number' },
+    { key: 'fix_rate', label: "Fix rate", sql: `100.0 * SUM(CASE WHEN t.stage_id IN ('behoben','ausgeliefert') THEN 1 ELSE 0 END) / NULLIF(COUNT(*), 0)`, format: 'percent' },
+    { key: 'avg_days_to_fix', label: "Avg. days to fix", sql: 'AVG(CASE WHEN f.fixed_at IS NOT NULL THEN julianday(f.fixed_at) - julianday(f.created_at) END)', format: 'days' },
+    { key: 'occurrences_sum', label: "Total occurrences", sql: 'SUM(f.occurrences)', format: 'number' },
   ],
 };
 const WISHES: ReportSource = {
   key: 'feedback_wishes',
-  label: 'Feature-Wünsche',
-  description: 'Die Wunschliste: Stimmen, Bereiche und Umsetzung',
+  label: "Feature requests",
+  description: "The wish list: votes, areas and implementation",
   area: 'helpdesk',
   from: 'feedback_items f JOIN tickets t ON t.id = f.ticket_id',
   location: 't.location_id',
   where: `f.kind = 'wish' AND f.duplicate_of IS NULL`,
   dateField: 'created_at',
   requires: ['feedback_items', 'tickets'],
-  countLabel: 'Anzahl Wünsche',
+  countLabel: "Number of requests",
   fields: [
     ...common,
     { key: 'area', label: 'Bereich', type: 'enum', sql: 'f.area', options: Object.fromEntries(AREAS.map((a) => [a, a])) },
-    { key: 'votes', label: 'Stimmen', type: 'number', sql: 'f.votes', format: 'number' },
-    { key: 'title', label: 'Wunsch', type: 'string', sql: 'f.title', noGroup: true },
+    { key: 'votes', label: "Votes", type: 'number', sql: 'f.votes', format: 'number' },
+    { key: 'title', label: "Request", type: 'string', sql: 'f.title', noGroup: true },
   ],
   calcs: [
-    { key: 'votes_sum', label: 'Stimmen gesamt', sql: 'SUM(f.votes)', format: 'number' },
-    { key: 'done_rate', label: 'Umgesetzt-Quote', sql: `100.0 * SUM(CASE WHEN t.stage_id IN ('behoben','ausgeliefert') THEN 1 ELSE 0 END) / NULLIF(COUNT(*), 0)`, format: 'percent' },
+    { key: 'votes_sum', label: "Total votes", sql: 'SUM(f.votes)', format: 'number' },
+    { key: 'done_rate', label: "Implementation rate", sql: `100.0 * SUM(CASE WHEN t.stage_id IN ('behoben','ausgeliefert') THEN 1 ELSE 0 END) / NULLIF(COUNT(*), 0)`, format: 'percent' },
   ],
 };
 
@@ -355,7 +355,7 @@ export const feedbackAdminModule: Module = {
       const s = loadFeedbackSettings(app);
       if (b.support_location_id !== undefined) {
         const loc = String(b.support_location_id ?? '').trim();
-        if (loc && !app.location(loc)) throw bad('Sub-Account nicht gefunden');
+        if (loc && !app.location(loc)) throw bad("Sub-account not found");
         s.support_location_id = loc;
       }
       if (b.capture_server !== undefined) s.capture_server = !!b.capture_server;

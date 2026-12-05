@@ -250,13 +250,13 @@ export const offsiteBackupModule: Module = {
     });
     router.post('/api/admin/offsite-backup/run', 'admin', () => {
       need();
-      if (busy) throw new HttpError(409, 'Es läuft gerade schon eine Sicherung oder ein Restore-Test');
+      if (busy) throw new HttpError(409, "A backup or restore test is already running");
       void service.run();
       return { started: true };
     });
     router.post('/api/admin/offsite-backup/restore-test', 'admin', () => {
       need();
-      if (busy) throw new HttpError(409, 'Es läuft gerade schon eine Sicherung oder ein Restore-Test');
+      if (busy) throw new HttpError(409, "A backup or restore test is already running");
       void service.restoreTest();
       return { started: true };
     });

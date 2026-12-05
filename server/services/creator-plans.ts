@@ -32,21 +32,21 @@ export const ON_DEFAULT_LABEL: Record<OnDefault, string> = {
 export function cleanPlan(b: any, cur?: Partial<PlanLike> & { name?: string; on_default?: string; active?: number | boolean }) {
   const v = { ...(cur ?? {}), ...(b ?? {}) } as Record<string, any>;
   const installments = Math.round(Number(v.installments));
-  if (!Number.isFinite(installments) || installments < 2 || installments > MAX_INSTALLMENTS) throw bad(`Raten: 2 bis ${MAX_INSTALLMENTS}`);
+  if (!Number.isFinite(installments) || installments < 2 || installments > MAX_INSTALLMENTS) throw bad(`Instalments: 2 to ${MAX_INSTALLMENTS}`);
   const interval: PlanInterval = v.interval === 'week' ? 'week' : 'month';
   const count = Math.round(Number(v.interval_count ?? 1));
-  if (!Number.isFinite(count) || count < 1 || count > (interval === 'week' ? 52 : 12)) throw bad(interval === 'week' ? 'Abstand: 1 bis 52 Wochen' : 'Abstand: 1 bis 12 Monate');
+  if (!Number.isFinite(count) || count < 1 || count > (interval === 'week' ? 52 : 12)) throw bad(interval === 'week' ? "Interval: 1 to 52 weeks" : "Interval: 1 to 12 months");
   const amount = Math.round(Number(v.amount_cents));
-  if (!Number.isFinite(amount) || amount < MIN_AMOUNT_CENTS) throw bad('Rate: mindestens 0,50 €');
+  if (!Number.isFinite(amount) || amount < MIN_AMOUNT_CENTS) throw bad("Instalment: at least €0.50");
   const rawFirst = v.first_amount_cents;
   let first: number | null = null;
   if (rawFirst !== null && rawFirst !== undefined && rawFirst !== '') {
     first = Math.round(Number(rawFirst));
-    if (!Number.isFinite(first) || first < MIN_AMOUNT_CENTS) throw bad('Erste Rate: mindestens 0,50 €');
+    if (!Number.isFinite(first) || first < MIN_AMOUNT_CENTS) throw bad("First instalment: at least €0.50");
     if (first === amount) first = null;
   }
   const onDefault = String(v.on_default ?? 'pause');
-  if (!['pause', 'revoke', 'keep'].includes(onDefault)) throw bad('Bei Zahlungsausfall: pause, revoke oder keep');
+  if (!['pause', 'revoke', 'keep'].includes(onDefault)) throw bad("On payment failure: pause, revoke or keep");
   return { installments, interval, interval_count: count, amount_cents: amount, first_amount_cents: first, on_default: onDefault as OnDefault, name: String(v.name ?? '').trim().slice(0, 120) };
 }
 

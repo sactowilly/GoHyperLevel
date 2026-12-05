@@ -105,8 +105,8 @@ const TOOLS: Tool[] = [
         page_type: { type: 'string', enum: [...PAGE_TYPES], description: 'landing (eine Seite), funnel (Schritte), website (mehrere Seiten); Standard landing' },
         goal: { type: 'string', enum: [...GOALS], description: 'leads (Formular), booking (Termin), sale (Produkt), info' },
         business: { type: 'string', description: 'Unternehmen, Branche, Ort' },
-        offer: { type: 'string', description: 'Angebot' },
-        audience: { type: 'string', description: 'Zielgruppe' },
+        offer: { type: 'string', description: "Quote" },
+        audience: { type: 'string', description: "Audience" },
         tone: { type: 'string', enum: [...TONES] },
         address: { type: 'string', enum: ['du', 'sie'] },
         language: { type: 'string', enum: [...LANGS] },
@@ -160,7 +160,7 @@ export const siteAiModule: Module = {
     Object.assign(PURPOSES, { site_builder: 'Funnel & Website AI', site_writer: 'KI-Texter (Blog, E-Mail)' });
     const tooMany = limiter(30, HOUR);
     const writable = (ctx: Ctx) => {
-      if (ctx.scope === 'read') throw new HttpError(403, 'Dieser Schlüssel darf nur lesen');
+      if (ctx.scope === 'read') throw new HttpError(403, "This key is read-only");
     };
     const registry = () => new Set(siteBlocks(app).keys());
 
@@ -182,13 +182,13 @@ export const siteAiModule: Module = {
     const system = (rules: string, refs: AccountRefs): SystemBlock[] => [{ text: `${rules}${catalogFor(registry())}`, cache: true }, { text: `KONTO (nur diese IDs gibt es)\n${refsText(refs)}` }];
     const funnelOf = (ctx: Ctx, fid: string) => {
       const f = parseJson(db.get('SELECT * FROM funnels WHERE id = ? AND location_id = ?', fid, ctx.locationId), ['settings']);
-      if (!f) throw notFound('Website/Funnel nicht gefunden');
+      if (!f) throw notFound("Website/funnel not found");
       return f;
     };
     const pagesOf = (fid: string) => parseRows(db.all('SELECT * FROM funnel_pages WHERE funnel_id = ? ORDER BY position, created_at', fid), ['blocks', 'seo', 'layout']);
     const pageOf = (ctx: Ctx, pid: string) => {
       const p = parseJson(db.get('SELECT * FROM funnel_pages WHERE id = ? AND location_id = ?', pid, ctx.locationId), ['blocks', 'seo', 'layout']);
-      if (!p) throw notFound('Seite nicht gefunden');
+      if (!p) throw notFound("Page not found");
       return p;
     };
     /** Links between pages: the editor stores `page:<id>`, the AI reads and writes `page:<path>`. */
@@ -216,8 +216,8 @@ export const siteAiModule: Module = {
       return rid;
     }
     const gate = (ctx: Ctx, est: ReturnType<typeof estimate>) => {
-      if (tooMany(ctx.locationId)) throw new HttpError(429, 'Zu viele KI-Entwürfe in kurzer Zeit – bitte in einigen Minuten erneut versuchen.');
-      const ready: string | null = app.services.aiReady?.(ctx.locationId) ?? (app.services.aiRun ? null : 'Der KI-Assistent ist nicht verfügbar.');
+      if (tooMany(ctx.locationId)) throw new HttpError(429, "Too many AI drafts in a short time; please try again in a few minutes.");
+      const ready: string | null = app.services.aiReady?.(ctx.locationId) ?? (app.services.aiRun ? null : "The AI assistant is not available.");
       if (ready) throw new HttpError(409, ready);
       if (est.problem) throw new HttpError(409, est.problem);
     };
@@ -229,7 +229,7 @@ export const siteAiModule: Module = {
     const pageEstimate = (ctx: Ctx, mode: 'page' | 'section', chars: number) => estimate(app, ctx.locationId, PURPOSE, ctx.user?.id, estimateTokens({ mode, systemChars: (mode === 'page' ? RULES_BLOCKS : RULES_SECTION).length + catalogFor(registry()).length, userChars: chars }));
 
     router.get('/api/site-ai/status', 'location', (ctx) => {
-      const reason: string | null = app.services.aiReady?.(ctx.locationId) ?? (app.services.aiRun ? null : 'Der KI-Assistent ist nicht verfügbar.');
+      const reason: string | null = app.services.aiReady?.(ctx.locationId) ?? (app.services.aiRun ? null : "The AI assistant is not available.");
       const m = modelInfo(app, ctx.locationId, PURPOSE, ctx.user?.id);
       return {
         ready: !reason,
@@ -291,7 +291,7 @@ export const siteAiModule: Module = {
       let tokens = 0;
       if (ctx.body?.plan) {
         const checked = checkPlan(ctx.body.plan, brief);
-        if (!checked.plan) throw bad(`Der Seitenplan ist nicht gültig: ${checked.errors.slice(0, 3).join(' · ')}`);
+        if (!checked.plan) throw bad(`The page plan is not valid: ${checked.errors.slice(0, 3).join(' · ')}`);
         plan = checked.plan;
       } else {
         const p = await planFor(ctx, brief);
@@ -346,7 +346,7 @@ export const siteAiModule: Module = {
       const toId = new Map(siblings.map((p) => [String(p.slug), String(p.id)]));
       const brief = briefFor(ctx, ctx.body?.brief, page);
       const prompt = String(ctx.body?.prompt ?? '').trim().slice(0, 2000);
-      if (prompt.length < 6 && briefProblem(brief)) throw bad('Bitte beschreibe kurz, was auf der Seite stehen soll.');
+      if (prompt.length < 6 && briefProblem(brief)) throw bad("Please briefly describe what the page should contain.");
       const before = currentBlocks(ctx.body?.current_blocks, page.blocks);
       const outline = before.length ? sectionOutline(before) : '';
       const user = `BRIEFING\n${briefText(brief)}\n\nSEITE: ${page.slug} „${page.name}“ der ${f.kind === 'website' ? 'Website' : 'Funnel'} „${f.name}“. Andere Seiten (für page:-Links): ${siblings.map((p) => p.slug).join(', ')}\n${outline ? `BISHERIGE GLIEDERUNG\n${outline}\n` : ''}\nAUFTRAG: ${prompt || 'Schreibe diese Seite passend zum Briefing.'}\n\nAntworte mit {"sections": [...], "summary": "ein Satz"}.`;
@@ -385,10 +385,10 @@ export const siteAiModule: Module = {
       const sectionId = String(ctx.body?.section_id ?? '');
       const preset = SECTION_COMMANDS.find((c) => c.id === ctx.body?.command);
       const command = (preset?.prompt ?? String(ctx.body?.prompt ?? '')).trim().slice(0, 600);
-      if (command.length < 4) throw bad('Was soll mit dem Abschnitt passieren? (z. B. „kürzer“, „FAQ hinzufügen“, „in Du-Form“)');
+      if (command.length < 4) throw bad("What should happen to the section? (e.g. “shorter”, “add an FAQ”, “informal tone”)");
       const before = currentBlocks(ctx.body?.current_blocks, page.blocks);
       const sc = sectionContext(before, sectionId);
-      if (!sc) throw bad('Bitte einen Abschnitt der Seite wählen (Seiten ohne Abschnitte: erst „In Abschnitte umwandeln“).');
+      if (!sc) throw bad("Please choose a section of the page (pages without sections: first “Convert into sections”).");
       const brief = briefFor(ctx, ctx.body?.brief, page);
       const user = `BRIEFING\n${briefText(brief)}\n\nSEITE (Gliederung, >> = gewählter Abschnitt)\n${sc.outline}\nAndere Seiten (für page:-Links): ${siblings.map((p) => p.slug).join(', ')}\n\nGEWÄHLTER ABSCHNITT\n${JSON.stringify(relink(sc.section, toSlug))}\n\nAUFTRAG: ${command}`;
       const est = pageEstimate(ctx, 'section', user.length);
@@ -397,7 +397,7 @@ export const siteAiModule: Module = {
       const env = { registry: registry(), refs, pages: new Set(siblings.map((p) => String(p.slug))) };
       const r = await askChecked(app, ctx, {
         purpose: PURPOSE,
-        what: 'Abschnitt',
+        what: "Section",
         system: system(RULES_SECTION, refs),
         user,
         maxTokens: 4000,
@@ -423,7 +423,7 @@ export const siteAiModule: Module = {
     // --- runs, preview -----------------------------------------------------------------------------------------------------
     const runOf = (ctx: Ctx, rid: string) => {
       const r = db.get<RunRow>('SELECT * FROM site_ai_runs WHERE id = ? AND location_id = ?', rid, ctx.locationId);
-      if (!r) throw notFound('KI-Entwurf nicht gefunden');
+      if (!r) throw notFound("AI draft not found");
       return r;
     };
     router.get('/api/site-ai/runs', 'location', (ctx) => {
@@ -447,7 +447,7 @@ export const siteAiModule: Module = {
       if (r.mode === 'site') {
         const pages: DraftPage[] = res.pages ?? [];
         const page = pages.find((p) => p.slug === ctx.query.get('page')) ?? pages[0];
-        if (!page) throw notFound('Seite nicht gefunden');
+        if (!page) throw notFound("Page not found");
         const t = styleOf(res.plan?.style) ?? styleOf('agentur')!;
         const w: Wiring = { firma: res.plan?.site_name ?? '', form_id: '', calendar_slug: '', product_id: '', collections: new Map(), pages: new Map(pages.map((p) => [p.slug, p.slug])), now: new Date() };
         const kind = json<any>(r.brief, {}).page_type === 'website' ? 'website' : 'funnel';
@@ -456,7 +456,7 @@ export const siteAiModule: Module = {
         out = renderPage(app, funnel, { id: page.slug, name: page.name, slug: page.slug, seo: page.seo, layout: {}, blocks: cleanBlocks(wireBlocks(withRefSlots(page.blocks), w)) }, page.slug === pages[0].slug, { preview: true, pages: list });
       } else {
         const page = r.page_id ? parseJson(db.get('SELECT * FROM funnel_pages WHERE id = ? AND location_id = ?', r.page_id, ctx.locationId), ['blocks', 'seo', 'layout']) : null;
-        if (!page) throw notFound('Seite nicht gefunden');
+        if (!page) throw notFound("Page not found");
         const f = funnelOf(ctx, page.funnel_id);
         // a section command shows the sections it changes or adds – the rest of the page is as before
         const changed = new Set<string>((res.diff?.sections ?? []).filter((d: any) => d.change === 'new' || d.change === 'changed').map((d: any) => String(d.id)));
@@ -479,7 +479,7 @@ export const siteAiModule: Module = {
     router.post('/api/site-ai/runs/:id/apply', 'location', async (ctx) => {
       writable(ctx);
       const r = runOf(ctx, ctx.params.id);
-      if (r.mode === 'site' && r.status === 'applied') throw new HttpError(409, 'Dieser KI-Entwurf wurde schon angelegt.');
+      if (r.mode === 'site' && r.status === 'applied') throw new HttpError(409, "This AI draft has already been created.");
       return r.mode === 'site' ? createSite(ctx, r) : applyToPage(ctx, r);
     });
 
@@ -488,7 +488,7 @@ export const siteAiModule: Module = {
       const brief = cleanBrief(json(r.brief, {}));
       const plan: Plan = res.plan;
       const pages: DraftPage[] = res.pages ?? [];
-      if (!plan || !pages.length) throw new HttpError(409, 'Kein Entwurf gespeichert.');
+      if (!plan || !pages.length) throw new HttpError(409, "No draft saved.");
       const loc = ctx.locationId;
       const t = styleOf(plan.style) ?? styleOf('agentur')!;
       const kind = brief.page_type === 'website' ? 'website' : 'funnel';
@@ -499,9 +499,9 @@ export const siteAiModule: Module = {
       if (needs.calendar) wiring.calendar_slug = db.get<{ slug: string }>('SELECT slug FROM calendars WHERE location_id = ? ORDER BY created_at LIMIT 1', loc)?.slug ?? '';
       const legalKinds = ['impressum', 'datenschutz', ...(brief.goal === 'sale' || needs.product ? ['widerruf'] : [])];
       const LEGAL_PLACEHOLDER: Record<string, { name: string; blocks: Block[] }> = {
-        impressum: { name: 'Impressum', blocks: [{ id: id(8), type: 'heading', text: 'Impressum', level: 1 }, { id: id(8), type: 'text', text: 'Angaben gemäß § 5 DDG\n\nName\nStraße\nPLZ Ort' }] },
-        datenschutz: { name: 'Datenschutz', blocks: [{ id: id(8), type: 'heading', text: 'Datenschutzerklärung', level: 1 }, { id: id(8), type: 'text', text: 'Hier deine Datenschutzerklärung einfügen.' }] },
-        widerruf: { name: 'Widerruf', blocks: [{ id: id(8), type: 'heading', text: 'Widerrufsbelehrung', level: 1 }, { id: id(8), type: 'text', text: 'Hier deine Widerrufsbelehrung einfügen.' }] },
+        impressum: { name: "Imprint", blocks: [{ id: id(8), type: 'heading', text: "Imprint", level: 1 }, { id: id(8), type: 'text', text: 'Angaben gemäß § 5 DDG\n\nName\nStraße\nPLZ Ort' }] },
+        datenschutz: { name: 'Privacy', blocks: [{ id: id(8), type: 'heading', text: 'Privacy policy', level: 1 }, { id: id(8), type: 'text', text: 'Add your privacy policy here.' }] },
+        widerruf: { name: "Withdrawal", blocks: [{ id: id(8), type: 'heading', text: 'Widerrufsbelehrung', level: 1 }, { id: id(8), type: 'text', text: 'Hier deine Widerrufsbelehrung einfügen.' }] },
       };
       const fid = id();
       const root = slugify(plan.site_name) || 'website';
@@ -571,11 +571,11 @@ export const siteAiModule: Module = {
     function applyToPage(ctx: Ctx, r: RunRow) {
       const res = json<any>(r.result, {});
       const page = r.page_id ? pageOf(ctx, r.page_id) : null;
-      if (!page) throw new HttpError(409, 'Die Seite gibt es nicht mehr.');
+      if (!page) throw new HttpError(409, "The page no longer exists.");
       const current = currentBlocks(ctx.body?.current_blocks, page.blocks);
       let blocks: Block[] = res.blocks ?? [];
       if (r.mode === 'section') {
-        if (!current.some((b) => b.id === r.section_id)) throw new HttpError(409, 'Den Abschnitt gibt es auf der Seite nicht mehr – bitte den Befehl noch einmal ausführen.');
+        if (!current.some((b) => b.id === r.section_id)) throw new HttpError(409, "The section no longer exists on the page; please run the command again.");
         blocks = applySectionAnswer(current, String(r.section_id), res.sections ?? [], mergeSection);
       }
       blocks = cleanBlocks(blocks);
@@ -591,8 +591,8 @@ export const siteAiModule: Module = {
         i.automatic
           ? ''
           : [
-              '# Funnels & Websites mit KI',
-              'Soll eine Landingpage, ein Funnel oder eine Website entstehen („bau mir eine Landingpage für …“): ghl_site_generate mit prompt (und page_type, goal, language, falls bekannt). Zeig der Person Plan, Seiten, Hinweise und Kosten; erst nach ihrem Okay mit apply=true – das legt einen unveröffentlichten Entwurf an, den sie im Editor prüft und selbst veröffentlicht. Erfinde keine Fakten, Preise oder Kundenstimmen.',
+              '# AI for funnels and websites',
+              'When the user asks for a landing page, funnel, or website, call ghl_site_generate with a prompt and any known page_type, goal, and language. Show the user the plan, pages, notes, and costs. Only after approval, call it with apply=true to create an unpublished draft for the user to review and publish in the editor. Do not invent facts, prices, or testimonials.',
             ].join('\n'),
     ];
     app.onTick(() => {

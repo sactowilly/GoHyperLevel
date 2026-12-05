@@ -60,7 +60,7 @@ export const mkGalleryModule: Module = {
     /** One template with its design (for the editor and the API) and a finished preview with sample data. */
     router.get('/api/email-gallery/:key', 'location', (ctx) => {
       const t = templateByKey(ctx.params.key);
-      if (!t) throw notFound('Vorlage nicht gefunden');
+      if (!t) throw notFound("Template not found");
       const design = t.build();
       const loc = app.location(ctx.locationId);
       return { ...metaOf(t), design, ...preview(design, { name: loc?.name, address: loc?.address }, t.subject) };
@@ -72,14 +72,14 @@ export const mkGalleryModule: Module = {
      */
     router.post('/api/email-gallery/:key/use', 'location', (ctx) => {
       const t = templateByKey(ctx.params.key);
-      if (!t) throw notFound('Vorlage nicht gefunden');
+      if (!t) throw notFound("Template not found");
       const design = t.build();
       if (ctx.body?.target === 'campaign' || ctx.body?.campaign_id) {
-        const cid = str(ctx.body.campaign_id, 'Kampagne', { required: true });
+        const cid = str(ctx.body.campaign_id, "Campaign", { required: true });
         const c = db.get<any>('SELECT * FROM campaigns WHERE id = ? AND location_id = ?', cid, ctx.locationId);
-        if (!c) throw notFound('Kampagne nicht gefunden');
-        if (c.channel !== 'email') throw bad('Vorlagen aus der Galerie gibt es nur für E-Mail-Kampagnen');
-        if (!['draft', 'scheduled'].includes(c.status)) throw new HttpError(400, 'Versendete Kampagnen lassen sich nicht ändern');
+        if (!c) throw notFound("Campaign not found");
+        if (c.channel !== 'email') throw bad("Gallery templates only exist for email campaigns");
+        if (!['draft', 'scheduled'].includes(c.status)) throw new HttpError(400, "Sent campaigns cannot be changed");
         const patch: Record<string, any> = { updated_at: now(), ...designPatch({ design }, { design: c.design }) };
         if (!c.subject || ctx.body.replace_subject) patch.subject = t.subject;
         db.update('campaigns', c.id, patch, ctx.locationId);

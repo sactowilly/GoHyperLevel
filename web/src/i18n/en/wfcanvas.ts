@@ -10,23 +10,18 @@ export default {
   Liste: 'List',
 
   // validation (server/services/workflow-validate.ts → issues.ts)
-  'Pflichtfeld fehlt: {field}': 'Required field missing: {field}',
-  'Betreff und Text fehlen': 'Subject and text are missing',
+
+
   'Text fehlt': 'Text is missing',
-  'Mindestens einen Tag angeben': 'Enter at least one tag',
-  'Feld wählen': 'Choose a field',
-  'Dauer fehlt': 'Duration is missing',
-  'Datum fehlt': 'Date is missing',
-  'Bedingung fehlt': 'Condition is missing',
-  'Bedingung unvollständig (Feld oder Wert fehlt)': 'Condition incomplete (field or value missing)',
-  'Pipeline wählen': 'Choose a pipeline',
+
+
   'Status wählen': 'Choose a status',
   'Titel fehlt': 'Title is missing',
-  'URL fehlt oder beginnt nicht mit http(s)://': 'URL is missing or does not start with http(s)://',
-  'Workflow wählen': 'Choose a workflow',
+
+
   'Mindestens einen Kanal wählen': 'Choose at least one channel',
-  'Mindestens zwei Pfade anlegen': 'Add at least two paths',
-  'Sprungziel gibt es nicht (mehr) – Schritt neu wählen': 'The jump target does not exist (any more) – choose the step again',
+
+
   '{n} Angaben fehlen noch – rot markiert': { one: 'One setting is still missing – marked in red', other: '{n} settings are still missing – marked in red' },
   '{n} Schritte sind unvollständig und würden beim Ausführen fehlschlagen. Trotzdem aktivieren?': {
     one: 'One step is incomplete and would fail when it runs. Activate anyway?',
@@ -104,11 +99,8 @@ export default {
   // sticky notes
   'Ziehen zum Verschieben': 'Drag to move',
   'Farbe: {color} – wechseln zu {next}': 'Colour: {color} – switch to {next}',
-  Gelb: 'Yellow',
-  Blau: 'Blue',
-  Grün: 'Green',
-  Rosa: 'Pink',
-  Lila: 'Purple',
+
+
   'Notiz löschen': 'Delete note',
   'Notiz …': 'Note …',
 

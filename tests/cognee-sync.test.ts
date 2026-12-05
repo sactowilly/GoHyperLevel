@@ -71,7 +71,7 @@ describe('sharing is opt-in', () => {
     await member('PUT', '/api/cognee/admin/settings', { enabled: false });
     const r = await member('PUT', '/api/cognee/admin/settings', { enabled: true });
     expect(r.status).toBe(403);
-    expect(r.data.error).toMatch(/Agentur/);
+    expect(r.data.error).toMatch(/agency/i);
     // …while the agency itself still can.
     expect((await c.at(c.A)('PUT', '/api/cognee/admin/settings', { enabled: true })).status).toBe(200);
   });
@@ -451,7 +451,7 @@ describe('erasure and deletion', () => {
 
     const purge = (body: unknown) => c.at(c.A)('POST', '/api/cognee/admin/purge', body);
     expect((await purge({ types: ['notes'] })).status).toBe(400); // no confirmation
-    expect((await purge({ types: ['wiki'], confirm: true })).data.error).toMatch(/Erst die Freigabe beenden/); // still shared
+    expect((await purge({ types: ['wiki'], confirm: true })).data.error).toMatch(/End the sharing first/i); // still shared
     expect((await purge({ types: ['nope'], confirm: true })).status).toBe(400);
     const done = await purge({ types: ['notes'], confirm: true });
     expect(done.data).toMatchObject({ ok: true, types: ['notes'], items: 1 });

@@ -84,7 +84,7 @@ const CONTACT_STD = ['First_Name', 'Last_Name', 'Email', 'Phone', 'Mobile', 'Tit
 const LEAD_STD = ['First_Name', 'Last_Name', 'Company', 'Email', 'Phone', 'Mobile', 'Title', 'Street', 'City', 'Zip_Code', 'Country', 'Website', 'Lead_Status', 'Lead_Source', 'Email_Opt_Out', 'Description', 'Created_Time', 'Converted__s'];
 const LEAD_ADDRESS: Record<string, string> = { Street: 'Mailing_Street', City: 'Mailing_City', Zip_Code: 'Mailing_Zip', Country: 'Mailing_Country' };
 const STD: Record<string, StdTarget> = { Email: 'email', First_Name: 'first_name', Last_Name: 'last_name', Phone: 'phone', Mailing_Street: 'address', Mailing_City: 'city', Mailing_Zip: 'postal_code', Mailing_Country: 'country', Date_of_Birth: 'date_of_birth', Lead_Source: 'source', Website: 'website' };
-const LABELS: Record<string, string> = { Mobile: 'Mobiltelefon', Title: 'Position', Department: 'Abteilung', Description: 'Beschreibung', Phone: 'Telefon', Email: 'E-Mail', First_Name: 'Vorname', Last_Name: 'Nachname', Mailing_Street: 'Straße', Mailing_City: 'Ort', Mailing_Zip: 'PLZ', Mailing_Country: 'Land', Date_of_Birth: 'Geburtstag', Lead_Source: 'Quelle', Website: 'Webseite' };
+const LABELS: Record<string, string> = { Mobile: 'Mobiltelefon', Title: "Item", Department: 'Abteilung', Description: "Description", Phone: "Phone", Email: 'E-Mail', First_Name: "First name", Last_Name: "Last name", Mailing_Street: "Street", Mailing_City: 'Ort', Mailing_Zip: "Postcode", Mailing_Country: "Country", Date_of_Birth: "Birthday", Lead_Source: "Source", Website: "Website" };
 
 /** The `fields` parameter: the standard fields that exist plus the account's own, at most 50. */
 function select(std: string[], have: ZField[] | undefined): string[] {
@@ -115,7 +115,7 @@ async function describe(h: VendorHttp, parts: PartKey[]) {
   const warnings: string[] = [];
   const count = counter(counts);
   if (parts.includes('contacts')) {
-    await count('contacts', 'contacts', 'Kontakte', () => countOf(h, 'Contacts'));
+    await count('contacts', 'contacts', "Contacts", () => countOf(h, 'Contacts'));
     await count('contacts', 'leads', 'Leads', () => countOf(h, 'Leads'));
     const cf = await fieldsOf(h, 'Contacts');
     const lf = await fieldsOf(h, 'Leads');
@@ -124,22 +124,22 @@ async function describe(h: VendorHttp, parts: PartKey[]) {
     };
     add('f:Email', 'E-Mail', 'email', 'email');
     for (const name of ['First_Name', 'Last_Name', 'Phone', 'Mailing_Street', 'Mailing_City', 'Mailing_Zip', 'Mailing_Country']) add(`f:${name}`, LABELS[name] ?? name, 'text', STD[name]);
-    add('org_name', 'Firma', 'text', 'company');
+    add('org_name', "Company", 'text', 'company');
     add('f:Mobile', 'Mobiltelefon', 'phone');
-    add('f:Title', 'Position', 'text');
+    add('f:Title', "Item", 'text');
     add('f:Department', 'Abteilung', 'text');
-    add('f:Description', 'Beschreibung', 'textarea');
-    add('f:Lead_Source', 'Quelle', 'text', 'source');
-    add('f:Date_of_Birth', 'Geburtstag', 'date', 'date_of_birth');
-    add('f:Website', 'Webseite', 'url', 'website');
+    add('f:Description', "Description", 'textarea');
+    add('f:Lead_Source', "Source", 'text', 'source');
+    add('f:Date_of_Birth', "Birthday", 'date', 'date_of_birth');
+    add('f:Website', "Website", 'url', 'website');
     for (const f of [...(cf ?? []), ...(lf ?? [])]) if (f.custom && !SKIP_TYPES.has(f.type)) add(`f:${f.api}`, f.label, FT(f.type));
     if (!cf) warnings.push('Die Feldliste der Kontakte ließ sich nicht lesen – es kommen die Standardfelder mit; eigene Felder fehlen.');
     if ((cf ?? []).filter((f) => f.custom).length + CONTACT_STD.length > MAX_FIELDS) warnings.push(`Zoho erlaubt höchstens ${MAX_FIELDS} Felder je Abruf – bei mehr eigenen Feldern kommen die ersten mit.`);
   }
   if (parts.includes('companies')) await count('companies', 'accounts', 'Accounts → Firmen', () => countOf(h, 'Accounts'));
   if (parts.includes('deals')) await count('deals', 'deals', 'Deals', () => countOf(h, 'Deals'));
-  if (parts.includes('tasks')) await count('tasks', 'tasks', 'Aufgaben', () => countOf(h, 'Tasks'));
-  if (parts.includes('notes')) await count('notes', 'notes', 'Notizen', () => countOf(h, 'Notes'));
+  if (parts.includes('tasks')) await count('tasks', 'tasks', "Tasks", () => countOf(h, 'Tasks'));
+  if (parts.includes('notes')) await count('notes', 'notes', "Notes", () => countOf(h, 'Notes'));
   return { counts, fields, warnings };
 }
 
@@ -169,7 +169,7 @@ const steps = (): StepDef[] => [
   },
   {
     id: 'contacts',
-    label: 'Kontakte',
+    label: "Contacts",
     part: 'contacts',
     async *run(ctx): AsyncGenerator<Batch> {
       const fields = select(CONTACT_STD, await fieldsOf(ctx.http, 'Contacts'));
@@ -259,14 +259,14 @@ const steps = (): StepDef[] => [
   },
   {
     id: 'tasks',
-    label: 'Aufgaben',
+    label: "Tasks",
     part: 'tasks',
     async *run(ctx): AsyncGenerator<Batch> {
       for await (const pg of pages(ctx.http, 'Tasks', ['Subject', 'Due_Date', 'Status', 'Description', 'Who_Id', 'What_Id', '$se_module', 'Created_Time'], ctx, {}, ctx.cursor ? String(ctx.cursor) : undefined)) {
         const records: RTask[] = pg.items.map((t) => ({
           kind: 'task',
           ext: `t:${t.id}`,
-          title: clip(t.Subject, 300) || 'Aufgabe',
+          title: clip(t.Subject, 300) || "Task",
           description: clip(t.Description, 5000),
           due_at: t.Due_Date ? toIso(`${t.Due_Date}T09:00:00Z`) : undefined,
           done: /completed|abgeschlossen|erledigt/i.test(String(t.Status ?? '')),
@@ -279,7 +279,7 @@ const steps = (): StepDef[] => [
   },
   {
     id: 'notes',
-    label: 'Notizen',
+    label: "Notes",
     part: 'notes',
     async *run(ctx): AsyncGenerator<Batch> {
       for await (const pg of pages(ctx.http, 'Notes', ['Note_Title', 'Note_Content', 'Parent_Id', '$se_module', 'Created_Time'], ctx, {}, ctx.cursor ? String(ctx.cursor) : undefined)) {
@@ -305,7 +305,7 @@ export const ZOHO: SourceDef = {
   tagline: 'Accounts, Kontakte, Leads, Deals mit Pipelines und Phasen, Aufgaben, Notizen',
   credentials: [
     { key: 'data_center', label: 'Region', placeholder: 'com, eu, in, com.au, jp, ca, sa oder cn', optional: true, hint: 'So endet die Adresse deines Zoho-Logins (zoho.eu → eu); leer = com' },
-    { key: 'client_id', label: 'Client-ID', hint: 'Zoho API-Konsole → „Self Client“ → Client-ID' },
+    { key: 'client_id', label: "Client ID", hint: 'Zoho API-Konsole → „Self Client“ → Client-ID' },
     { key: 'client_secret', label: 'Client-Secret', secret: true, hint: 'Dort ebenfalls unter „Client Secret“' },
     { key: 'code', label: 'Code (Grant Token)', secret: true, hint: 'Im Self Client: Reiter „Generate Code“ – Scope ZohoCRM.modules.READ,ZohoCRM.settings.READ, Dauer 10 Minuten. HyperLevel tauscht ihn sofort gegen einen Refresh-Token' },
   ],
@@ -325,7 +325,7 @@ export const ZOHO: SourceDef = {
     { key: 'companies', label: 'Accounts → Firmen', on: true },
     { key: 'contacts', label: 'Kontakte und Leads (mit eigenen Feldern)', on: true, note: 'Leads bekommen das Tag „Zoho: Lead“ (Lead-Status als Tag), umgewandelte werden übersprungen. Opt-out für E-Mails wird zu „Nicht stören“; alle anderen kommen ohne Werbeeinwilligung.' },
     { key: 'deals', label: 'Deals mit Pipelines und Phasen', on: true, note: 'Pipelines und Phasen stammen aus der Zoho-Konfiguration; gewonnen/verloren nach der Phasen-Art.' },
-    { key: 'tasks', label: 'Aufgaben', on: true },
+    { key: 'tasks', label: "Tasks", on: true },
     { key: 'notes', label: 'Notizen (an Kontakten, Leads und Deals)', on: true },
   ],
   exports: [

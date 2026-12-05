@@ -61,7 +61,7 @@ export const communityExtModule: Module = {
     const { router } = app;
     const mustGroup = (ctx: Ctx) => {
       const g = getGroup(app, ctx.locationId, ctx.params.id);
-      if (!g) throw notFound('Gruppe nicht gefunden');
+      if (!g) throw notFound("Group not found");
       return g;
     };
 
@@ -71,9 +71,9 @@ export const communityExtModule: Module = {
       const next = cleanExt(ctx.body, extOf(app, g.id));
       // Referenced rows must belong to this group / sub-account.
       const w = next.welcome.post;
-      if (w.channel_id && !app.db.get('SELECT id FROM community_channels WHERE id = ? AND group_id = ?', w.channel_id, g.id)) throw bad('Kanal für den Willkommens-Beitrag nicht gefunden');
-      if (next.start_here.post_id && !app.db.get('SELECT id FROM community_posts WHERE id = ? AND group_id = ?', next.start_here.post_id, g.id)) throw bad('Beitrag für „Hier starten“ nicht gefunden');
-      if (next.affiliate.program_id && !app.db.get('SELECT id FROM affiliate_programs WHERE id = ? AND location_id = ?', next.affiliate.program_id, ctx.locationId)) throw bad('Partnerprogramm nicht gefunden');
+      if (w.channel_id && !app.db.get('SELECT id FROM community_channels WHERE id = ? AND group_id = ?', w.channel_id, g.id)) throw bad("Channel for the welcome post not found");
+      if (next.start_here.post_id && !app.db.get('SELECT id FROM community_posts WHERE id = ? AND group_id = ?', next.start_here.post_id, g.id)) throw bad("Post for “Start here” not found");
+      if (next.affiliate.program_id && !app.db.get('SELECT id FROM affiliate_programs WHERE id = ? AND location_id = ?', next.affiliate.program_id, ctx.locationId)) throw bad("Partner programme not found");
       saveExt(app, g, next);
       return next;
     });
@@ -89,10 +89,10 @@ export const communityExtModule: Module = {
     router.post('/api/community/groups/:id/staff', 'location', (ctx) => {
       const g = mustGroup(ctx);
       const role = String(ctx.body?.role ?? '') as Role;
-      if (role !== 'admin' && role !== 'moderator') throw bad('Rolle: admin oder moderator');
-      const contactId = str(ctx.body?.contact_id, 'Kontakt', { required: true });
-      if (!getContact(app, ctx.locationId, contactId)) throw notFound('Kontakt nicht gefunden');
-      if (!app.db.get('SELECT 1 FROM community_members WHERE group_id = ? AND contact_id = ? AND banned_at IS NULL', g.id, contactId)) throw new HttpError(400, 'Nur Mitglieder der Gruppe können Admin oder Moderator werden');
+      if (role !== 'admin' && role !== 'moderator') throw bad("Role: admin or moderator");
+      const contactId = str(ctx.body?.contact_id, "Contact", { required: true });
+      if (!getContact(app, ctx.locationId, contactId)) throw notFound("Contact not found");
+      if (!app.db.get('SELECT 1 FROM community_members WHERE group_id = ? AND contact_id = ? AND banned_at IS NULL', g.id, contactId)) throw new HttpError(400, "Only group members can become admins or moderators");
       app.db.run(
         'INSERT INTO community_roles (group_id, contact_id, location_id, role, granted_by, created_at) VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT(group_id, contact_id) DO UPDATE SET role = excluded.role, granted_by = excluded.granted_by',
         g.id,

@@ -291,7 +291,7 @@ export interface GoogleBudgetTarget {
 export async function budgetTarget(api: GoogleApi, campaignId: string): Promise<GoogleBudgetTarget> {
   const rows = await api.query(`SELECT campaign.id, campaign.campaign_budget, campaign_budget.amount_micros, campaign_budget.explicitly_shared FROM campaign WHERE campaign.id = ${Number(campaignId)}`);
   const r = rows[0];
-  if (!r) throw new AdsError('Kampagne nicht gefunden');
+  if (!r) throw new AdsError("Campaign not found");
   const resource = String(r.campaign?.campaignBudget ?? r.campaign?.campaign_budget ?? '');
   const b = r.campaignBudget ?? r.campaign_budget ?? {};
   if (!resource) throw new AdsError('Für diese Kampagne ist bei Google kein Budget gesetzt');

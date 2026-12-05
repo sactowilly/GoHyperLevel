@@ -142,8 +142,8 @@ export function siteSeoIssues(pages: { name: string; facts: SeoFacts }[]): SeoIs
     }
     for (const [, names] of by) if (names.length > 1) out.push({ rule: `${key}_duplicate`, level: 'warning', message: `Gleicher ${label} auf ${names.length} Seiten: ${names.join(', ')}.`, hint: `Jede Seite braucht einen eigenen ${label}, sonst konkurrieren die Seiten miteinander.` });
   };
-  dupes('title', 'Seitentitel');
-  dupes('description', 'Beschreibung');
+  dupes('title', "Page title");
+  dupes('description', "Description");
   return out;
 }
 
@@ -154,23 +154,23 @@ export const SCHEMA_TYPES: Record<string, { label: string; fields: { key: string
     label: 'Lokales Unternehmen',
     fields: [
       { key: 'name', label: 'Name', required: true },
-      { key: 'telephone', label: 'Telefon' },
+      { key: 'telephone', label: "Phone" },
       { key: 'email', label: 'E-Mail' },
-      { key: 'street', label: 'Straße' },
-      { key: 'zip', label: 'PLZ' },
+      { key: 'street', label: "Street" },
+      { key: 'zip', label: "Postcode" },
       { key: 'city', label: 'Ort' },
       { key: 'country', label: 'Land (z. B. DE)' },
       { key: 'opening_hours', label: 'Öffnungszeiten (z. B. Mo-Fr 09:00-18:00)' },
       { key: 'price_range', label: 'Preisniveau (z. B. €€)' },
-      { key: 'image', label: 'Bild-URL' },
+      { key: 'image', label: "Image URL" },
     ],
   },
   Organization: {
     label: 'Organisation / Firma',
     fields: [
       { key: 'name', label: 'Name', required: true },
-      { key: 'logo', label: 'Logo-URL' },
-      { key: 'telephone', label: 'Telefon' },
+      { key: 'logo', label: "Logo URL" },
+      { key: 'telephone', label: "Phone" },
       { key: 'email', label: 'E-Mail' },
       { key: 'same_as', label: 'Profile (URLs, durch Komma getrennt)' },
     ],
@@ -179,19 +179,19 @@ export const SCHEMA_TYPES: Record<string, { label: string; fields: { key: string
   Service: {
     label: 'Dienstleistung',
     fields: [
-      { key: 'name', label: 'Leistung', required: true },
-      { key: 'description', label: 'Beschreibung' },
-      { key: 'provider', label: 'Anbieter' },
+      { key: 'name', label: "Service", required: true },
+      { key: 'description', label: "Description" },
+      { key: 'provider', label: "Provider" },
       { key: 'area_served', label: 'Einzugsgebiet' },
     ],
   },
   Product: {
-    label: 'Produkt',
+    label: "Product",
     fields: [
       { key: 'name', label: 'Produktname', required: true },
-      { key: 'description', label: 'Beschreibung' },
-      { key: 'image', label: 'Bild-URL' },
-      { key: 'brand', label: 'Marke' },
+      { key: 'description', label: "Description" },
+      { key: 'image', label: "Image URL" },
+      { key: 'brand', label: "Brand" },
       { key: 'price', label: 'Preis (z. B. 49.00)' },
       { key: 'currency', label: 'Währung (z. B. EUR)' },
     ],
@@ -199,20 +199,20 @@ export const SCHEMA_TYPES: Record<string, { label: string; fields: { key: string
   Event: {
     label: 'Veranstaltung',
     fields: [
-      { key: 'name', label: 'Titel', required: true },
+      { key: 'name', label: "Title", required: true },
       { key: 'start', label: 'Beginn (YYYY-MM-DDTHH:MM)', required: true },
       { key: 'end', label: 'Ende (YYYY-MM-DDTHH:MM)' },
       { key: 'location', label: 'Ort oder „online“' },
-      { key: 'description', label: 'Beschreibung' },
+      { key: 'description', label: "Description" },
     ],
   },
   Article: {
-    label: 'Artikel',
+    label: "Items",
     fields: [
-      { key: 'headline', label: 'Überschrift', required: true },
-      { key: 'author', label: 'Autor' },
+      { key: 'headline', label: "Heading", required: true },
+      { key: 'author', label: "Author" },
       { key: 'published', label: 'Veröffentlicht am (YYYY-MM-DD)' },
-      { key: 'image', label: 'Bild-URL' },
+      { key: 'image', label: "Image URL" },
     ],
   },
 };

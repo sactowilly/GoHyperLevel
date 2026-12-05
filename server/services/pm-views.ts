@@ -167,8 +167,8 @@ export function workloadOf(app: App, locationId: string, f: { from?: string; to?
   const today = todayIn(tz);
   const from = f.from && /^\d{4}-\d{2}-\d{2}$/.test(f.from) ? f.from : mondayOf(today);
   const to = f.to && /^\d{4}-\d{2}-\d{2}$/.test(f.to) ? f.to : addDays(from, 27);
-  if (to < from) throw bad('Zeitraum: Ende vor Anfang');
-  if (diffDays(from, to) > 120) throw bad('Zeitraum: höchstens 120 Tage');
+  if (to < from) throw bad("Period: end before start");
+  if (diffDays(from, to) > 120) throw bad("Period: at most 120 days");
   const settings = getSettings(app, locationId);
   const params: any[] = [locationId];
   let projectSql = '';
@@ -212,7 +212,7 @@ export function workloadOf(app: App, locationId: string, f: { from?: string; to?
     return { id, name, load: l, logged: logged.get(id) ?? {}, total_minutes: Math.round(total), capacity_minutes: perDay * workdays, tasks: rows.filter((r) => (assignees.get(r.id) ?? []).includes(id)).length };
   };
   const rowsOut = people.map((p) => build(p.id, p.name));
-  const un = build('unassigned', 'Nicht zugewiesen');
+  const un = build('unassigned', "Unassigned");
   un.tasks = rows.filter((r) => !(assignees.get(r.id)?.length)).length;
   un.capacity_minutes = 0;
   return { from, to, days, today, capacity_per_day_minutes: perDay, weekend_days: days.filter((d) => !isWorkday(d)), people: rowsOut, unassigned: un };

@@ -20,10 +20,10 @@ export const KIND_LABEL: Record<Kind, string> = { website: 'Anzeige mit Link zur
 export const CTA_LABEL: Record<string, string> = {
   LEARN_MORE: 'Mehr dazu',
   SIGN_UP: 'Registrieren',
-  CONTACT_US: 'Kontakt',
+  CONTACT_US: "Contact",
   GET_QUOTE: 'Angebot einholen',
   APPLY_NOW: 'Jetzt bewerben',
-  DOWNLOAD: 'Herunterladen',
+  DOWNLOAD: "Download",
   SUBSCRIBE: 'Abonnieren',
   BOOK_TRAVEL: 'Jetzt buchen',
   SHOP_NOW: 'Jetzt kaufen',
@@ -108,8 +108,8 @@ const intIn = (v: unknown, min: number, max: number, fallback?: number) => {
 const date = (v: unknown) => {
   const s = String(v ?? '').trim();
   if (!s) return undefined;
-  if (!/^\d{4}-\d\d-\d\d(T\d\d:\d\d(:\d\d(\.\d+)?)?(Z|[+-]\d\d:?\d\d)?)?$/.test(s)) throw bad(`Datum ungültig: ${s.slice(0, 30)}`);
-  if (Number.isNaN(Date.parse(s.length === 10 ? `${s}T00:00:00Z` : s))) throw bad(`Datum ungültig: ${s.slice(0, 30)}`);
+  if (!/^\d{4}-\d\d-\d\d(T\d\d:\d\d(:\d\d(\.\d+)?)?(Z|[+-]\d\d:?\d\d)?)?$/.test(s)) throw bad(`Invalid date: ${s.slice(0, 30)}`);
+  if (Number.isNaN(Date.parse(s.length === 10 ? `${s}T00:00:00Z` : s))) throw bad(`Invalid date: ${s.slice(0, 30)}`);
   return s;
 };
 const ids = (v: unknown, max = 20) => (Array.isArray(v) ? [...new Set(v.map((x) => String(x ?? '').trim()).filter((x) => /^[\w-]{1,60}$/.test(x)))].slice(0, max) : []);
@@ -124,7 +124,7 @@ export function cleanSpec(raw: any, defaults: Partial<AdSpec> = {}): AdSpec {
     if (base && typeof base === 'object' && over && typeof over === 'object' && !Array.isArray(over)) r[k] = { ...base, ...over };
   }
   const platform: Platform = r.platform === 'google' ? 'google' : r.platform === 'meta' ? 'meta' : (defaults.platform as Platform);
-  if (platform !== 'meta' && platform !== 'google') throw bad('Plattform: meta oder google');
+  if (platform !== 'meta' && platform !== 'google') throw bad("Platform: meta or google");
   const goal: Goal = (GOALS as readonly string[]).includes(r.goal) ? r.goal : 'leads';
   let kind: Kind = (KINDS as readonly string[]).includes(r.kind) ? r.kind : platform === 'google' ? 'search' : goal === 'leads' ? 'lead_form' : 'website';
   // A kind of the other platform is a typo: fall back to the platform's default.
@@ -209,13 +209,13 @@ export function validateSpec(spec: AdSpec, o: { maxDailyCents: number; hasPixel?
   const warnings: string[] = [];
   const { audience: a, creative: c, budget } = spec;
   if (!spec.name) errors.push('Name der Kampagne fehlt');
-  if (!budget.amount_cents) errors.push('Budget fehlt');
+  if (!budget.amount_cents) errors.push("Budget is missing");
   const daily = budget.type === 'daily' ? budget.amount_cents : spec.schedule.end ? Math.round(budget.amount_cents / days(spec.schedule.start ?? new Date().toISOString().slice(0, 10), spec.schedule.end)) : budget.amount_cents;
   if (budget.amount_cents && daily > o.maxDailyCents) errors.push(`Das Budget liegt über dem Tageslimit dieses Sub-Accounts (${(o.maxDailyCents / 100).toLocaleString('de-DE')} €) – Limit unter Anzeigen → Verbindungen anpassen`);
   if (budget.type === 'lifetime') {
     if (!spec.schedule.end) errors.push('Ein Gesamtbudget braucht ein Enddatum');
     else if (spec.schedule.start && spec.schedule.end <= spec.schedule.start) errors.push('Das Ende muss nach dem Start liegen');
-  } else if (spec.schedule.start && spec.schedule.end && spec.schedule.end < spec.schedule.start) errors.push('Das Ende liegt vor dem Start');
+  } else if (spec.schedule.start && spec.schedule.end && spec.schedule.end < spec.schedule.start) errors.push("The end is before the start");
   if (spec.schedule.end && Date.parse(spec.schedule.end.length === 10 ? `${spec.schedule.end}T23:59:59Z` : spec.schedule.end) < Date.now()) errors.push('Das Enddatum liegt in der Vergangenheit');
   if (!o.link) errors.push('Link fehlt: Funnel-Seite wählen oder Adresse eintragen');
 
@@ -227,7 +227,7 @@ export function validateSpec(spec: AdSpec, o: { maxDailyCents: number; hasPixel?
     if (!a.countries?.length && !a.locations?.length) errors.push('Ort fehlt: mindestens ein Land oder eine Stadt');
     if (!c.primary_text) errors.push('Haupttext fehlt');
     if (!c.headline) errors.push('Überschrift fehlt');
-    if (!c.media?.length) errors.push('Bild oder Video fehlt');
+    if (!c.media?.length) errors.push("Image or video is missing");
     if (c.primary_text && c.primary_text.length > 125) warnings.push('Der Haupttext wird nach etwa 125 Zeichen mit „… mehr“ gekürzt');
     if (c.headline && c.headline.length > 40) warnings.push('Die Überschrift wird ab etwa 40 Zeichen abgeschnitten');
     if (c.description && c.description.length > 30) warnings.push('Die Beschreibung wird ab etwa 30 Zeichen abgeschnitten');
@@ -371,11 +371,11 @@ export function reviewOf(spec: AdSpec, o: { accountName: string; currency: strin
   const span = spec.schedule.start || spec.schedule.end ? `${spec.schedule.start?.slice(0, 10) ?? 'ab Aktivierung'} bis ${spec.schedule.end?.slice(0, 10) ?? 'offen'}` : 'ab Aktivierung, ohne Ende';
   const maxTotal = spec.budget.type === 'daily' && spec.schedule.end ? ` (höchstens ${eur(spec.budget.amount_cents * days(spec.schedule.start ?? new Date().toISOString().slice(0, 10), spec.schedule.end), o.currency)} in der Laufzeit)` : '';
   const rows: { label: string; value: string }[] = [
-    { label: 'Plattform', value: `${spec.platform === 'meta' ? 'Meta (Facebook & Instagram)' : 'Google Ads'} · ${o.accountName}` },
+    { label: "Platform", value: `${spec.platform === 'meta' ? 'Meta (Facebook & Instagram)' : 'Google Ads'} · ${o.accountName}` },
     { label: 'Art', value: KIND_LABEL[spec.kind] },
     { label: 'Ziel', value: GOAL_LABEL[spec.goal] },
     { label: 'Budget', value: `${budget}${maxTotal}` },
-    { label: 'Zeitraum', value: span },
+    { label: "Period", value: span },
     { label: 'Orte', value: where },
   ];
   if (spec.platform === 'meta') {
@@ -383,7 +383,7 @@ export function reviewOf(spec: AdSpec, o: { accountName: string; currency: strin
     rows.push({ label: 'Interessen', value: (a.interests ?? []).map((i) => i.name).join(', ') || 'keine (breite Zielgruppe)' });
   } else {
     rows.push({ label: 'Keywords', value: (a.keywords ?? []).map((k) => (k.match === 'EXACT' ? `[${k.text}]` : k.match === 'PHRASE' ? `"${k.text}"` : k.text)).join(', ') || '–' });
-    rows.push({ label: 'Sprachen', value: (a.languages ?? []).join(', ') || 'alle' });
+    rows.push({ label: "Languages", value: (a.languages ?? []).join(', ') || 'alle' });
   }
   if (o.audienceNames.length) rows.push({ label: 'Eigene Zielgruppen', value: o.audienceNames.join(', ') });
   if (o.leadFormName) rows.push({ label: 'Sofortformular', value: o.leadFormName });

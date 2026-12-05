@@ -14,9 +14,9 @@ import './card.css';
  */
 
 const LABEL: Record<SpatialMode, [string, string]> = {
-  auto: ['Automatisch', 'An, sobald ein XR-Gerät erkannt wird (Apple Vision Pro, Meta Quest, Android XR).'],
-  on: ['An', 'Immer: große Ziele, mehr Abstand, größere Schrift, Glasflächen – auch auf einer Display-Brille.'],
-  off: ['Aus', 'Normale Darstellung, auch auf einem XR-Gerät.'],
+  auto: ["Automatic", 'An, sobald ein XR-Gerät erkannt wird (Apple Vision Pro, Meta Quest, Android XR).'],
+  on: ["To", 'Immer: große Ziele, mehr Abstand, größere Schrift, Glasflächen – auch auf einer Display-Brille.'],
+  off: ["Off", 'Normale Darstellung, auch auf einem XR-Gerät.'],
 };
 
 export function SpatialCard({ p }: { p: Prefs }) {

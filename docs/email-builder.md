@@ -1,5 +1,3 @@
-**English** · [Deutsch](email-builder.de.md)
-
 # Email designer (drag & drop)
 
 > 60 ready-made German templates are in the **Template gallery**; A/B tests, segments and deliverability are described in [E-mail marketing](email-marketing.md).

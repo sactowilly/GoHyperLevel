@@ -236,7 +236,7 @@ describe('inbound calls on tracking numbers', () => {
     const byNumber = (await t.api.get('/api/telephony/tracking/report?group=number')).data;
     expect(byNumber.rows.map((x: any) => x.label)).toContain('+4930555009 (Flyer Herbst)');
     const csv = await (await t.api.raw(`/api/telephony/tracking/report.csv?locationId=${loc}`, { headers: { cookie: t.api.cookie } })).text();
-    expect(csv).toContain('Quelle,Anrufe');
+    expect(csv).toContain('Source,Calls');
     expect((await t.api.get('/api/telephony/tracking/report?from=2026-10-09&to=2026-10-01')).status).toBe(400);
   });
 

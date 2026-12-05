@@ -91,12 +91,12 @@ export const BUILTIN_TEMPLATES: BuiltinTemplate[] = [
     data: {
       statuses: [
         { name: 'Backlog', category: 'todo', color: '#94a3b8' },
-        { name: 'In Arbeit', category: 'active', color: '#3b82f6' },
+        { name: "In progress", category: 'active', color: '#3b82f6' },
         { name: 'Review', category: 'active', color: '#f59e0b' },
         { name: 'Freigabe Kunde', category: 'active', color: '#8b5cf6' },
-        { name: 'Fertig', category: 'done', color: '#10b981' },
+        { name: "Done", category: 'done', color: '#10b981' },
       ],
-      sections: ['Konzept', 'Design', 'Entwicklung', 'Inhalte', 'Launch'],
+      sections: ['Konzept', 'Design', 'Entwicklung', "Content", 'Launch'],
       fields: [{ key: 'seiten', label: 'Seitenzahl', type: 'number' }],
       settings: { skip_weekends: true, billable: true },
       duration: 42,
@@ -107,8 +107,8 @@ export const BUILTIN_TEMPLATES: BuiltinTemplate[] = [
         { ref: 'design', title: 'Design der Startseite und Vorlagen', section: 'Design', offset: 8, duration: 6, priority: 3, estimate_minutes: 960, depends_on: [{ ref: 'konzept-ok' }], tags: ['Design'] },
         { ref: 'design-ok', title: 'Design-Freigabe durch den Kunden', section: 'Design', offset: 14, duration: 1, milestone: true, status: 'Freigabe Kunde', depends_on: [{ ref: 'design' }] },
         { ref: 'umsetzung', title: 'Umsetzung der Seiten', section: 'Entwicklung', offset: 15, duration: 10, priority: 3, estimate_minutes: 2400, depends_on: [{ ref: 'design-ok' }], tags: ['Entwicklung'], subtasks: [{ title: 'Grundgerüst und Navigation', estimate_minutes: 480 }, { title: 'Seitenvorlagen', estimate_minutes: 960 }, { title: 'Formulare und Tracking', estimate_minutes: 360 }, { title: 'Mobile Ansicht prüfen', estimate_minutes: 240 }] },
-        { ref: 'texte', title: 'Texte und Bilder vom Kunden einsammeln', section: 'Inhalte', offset: 8, duration: 10, estimate_minutes: 120, depends_on: [{ ref: 'konzept-ok', type: 'SS' }] },
-        { ref: 'inhalte', title: 'Inhalte einpflegen', section: 'Inhalte', offset: 25, duration: 4, estimate_minutes: 600, depends_on: [{ ref: 'umsetzung' }, { ref: 'texte' }] },
+        { ref: 'texte', title: 'Texte und Bilder vom Kunden einsammeln', section: "Content", offset: 8, duration: 10, estimate_minutes: 120, depends_on: [{ ref: 'konzept-ok', type: 'SS' }] },
+        { ref: 'inhalte', title: 'Inhalte einpflegen', section: "Content", offset: 25, duration: 4, estimate_minutes: 600, depends_on: [{ ref: 'umsetzung' }, { ref: 'texte' }] },
         { ref: 'test', title: 'Test und Fehlerbehebung', section: 'Launch', offset: 29, duration: 3, estimate_minutes: 480, depends_on: [{ ref: 'inhalte' }], checklist: [{ title: 'Vor dem Start', items: ['Alle Links und Formulare', 'Browser und Handys', 'Geschwindigkeit', 'Impressum und Datenschutz', 'Suchmaschinen-Grundlagen'] }] },
         { ref: 'abnahme', title: 'Abnahme durch den Kunden', section: 'Launch', offset: 32, duration: 2, milestone: false, status: 'Freigabe Kunde', priority: 3, depends_on: [{ ref: 'test' }] },
         { ref: 'golive', title: 'Go-live', section: 'Launch', offset: 34, duration: 1, milestone: true, priority: 4, depends_on: [{ ref: 'abnahme' }] },
@@ -127,9 +127,9 @@ export function cleanTemplateData(input: unknown): TemplateData {
   const d: any = input && typeof input === 'object' ? input : {};
   const count = { n: 0 };
   const task = (t: any, depth: number): TemplateTask => {
-    if (!t || typeof t !== 'object' || typeof t.title !== 'string' || !t.title.trim()) throw bad('Vorlage: jede Aufgabe braucht einen Titel');
-    if (++count.n > 300) throw bad('Vorlage: höchstens 300 Aufgaben');
-    if (depth > 4) throw bad('Vorlage: Unteraufgaben zu tief verschachtelt');
+    if (!t || typeof t !== 'object' || typeof t.title !== 'string' || !t.title.trim()) throw bad("Template: every task needs a title");
+    if (++count.n > 300) throw bad("Template: at most 300 tasks");
+    if (depth > 4) throw bad("Template: subtasks nested too deeply");
     const out: TemplateTask = { title: t.title.trim().slice(0, 300) };
     if (t.ref) out.ref = String(t.ref).slice(0, 40);
     if (t.description) out.description = String(t.description).slice(0, 20_000);
@@ -142,7 +142,7 @@ export function cleanTemplateData(input: unknown): TemplateData {
     if (t.internal) out.internal = true;
     if (t.nodate) out.nodate = true;
     if (t.assign_creator) out.assign_creator = true;
-    if (Array.isArray(t.checklist)) out.checklist = t.checklist.slice(0, 20).map((c: any) => ({ title: String(c?.title ?? 'Checkliste').slice(0, 120), items: (Array.isArray(c?.items) ? c.items : []).map((i: unknown) => String(i).slice(0, 300)).slice(0, 100) }));
+    if (Array.isArray(t.checklist)) out.checklist = t.checklist.slice(0, 20).map((c: any) => ({ title: String(c?.title ?? "Checklist").slice(0, 120), items: (Array.isArray(c?.items) ? c.items : []).map((i: unknown) => String(i).slice(0, 300)).slice(0, 100) }));
     if (Array.isArray(t.depends_on)) out.depends_on = t.depends_on.slice(0, 20).map((x: any) => ({ ref: String(x?.ref ?? ''), type: DEP_TYPES.includes(x?.type) ? x.type : 'FS', lag: Math.max(-365, Math.min(365, Math.round(Number(x?.lag ?? 0)) || 0)) })).filter((x: { ref: string }) => x.ref);
     if (Array.isArray(t.subtasks)) out.subtasks = t.subtasks.map((s: unknown) => task(s, depth + 1));
     return out;
@@ -150,7 +150,7 @@ export function cleanTemplateData(input: unknown): TemplateData {
   const out: TemplateData = { tasks: (Array.isArray(d.tasks) ? d.tasks : []).map((t: unknown) => task(t, 0)) };
   if (Array.isArray(d.statuses) && d.statuses.length) {
     const statuses = d.statuses.slice(0, 20).map((s: any) => ({ name: String(s?.name ?? '').trim().slice(0, 60), category: (['todo', 'active', 'done'].includes(s?.category) ? s.category : 'active') as StatusCategory, color: cleanColor(s?.color, '#94a3b8') })).filter((s: { name: string }) => s.name) as NonNullable<TemplateData['statuses']>;
-    if (!statuses.some((s) => s.category === 'todo') || !statuses.some((s) => s.category === 'done')) throw bad('Vorlage: braucht mindestens einen Status „zu erledigen“ und einen „erledigt“');
+    if (!statuses.some((s) => s.category === 'todo') || !statuses.some((s) => s.category === 'done')) throw bad("Template: needs at least one “to do” status and one “done” status");
     out.statuses = statuses;
   }
   if (Array.isArray(d.sections)) out.sections = [...new Set(d.sections.map((s: unknown) => String(s).trim().slice(0, 120)).filter(Boolean))].slice(0, 50) as string[];

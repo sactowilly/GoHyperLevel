@@ -110,7 +110,7 @@ export function InstallSheet({ userId }: { userId: string }) {
             Nicht mehr zeigen
           </button>
           <button className="btn" onClick={() => later()} data-tour="ios-install-ok">
-            Verstanden
+            Got it
           </button>
         </>
       }

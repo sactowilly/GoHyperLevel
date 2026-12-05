@@ -29,12 +29,12 @@ export const runwayAdapter: Adapter = {
   models: {
     image: [
       { id: 'gen4_image', label: 'Gen-4 Image' },
-      { id: 'gen4_image_turbo', label: 'Gen-4 Image Turbo (braucht Referenzbild)', ref: true },
+      { id: 'gen4_image_turbo', label: 'Gen-4 Image Turbo (requires reference image)', ref: true },
       { id: 'gemini_2.5_flash', label: 'Gemini 2.5 Flash Image' },
     ],
     video: [
       { id: 'gen4.5', label: 'Gen-4.5' },
-      { id: 'gen4_turbo', label: 'Gen-4 Turbo (Bild zu Video)', ref: true },
+      { id: 'gen4_turbo', label: 'Gen-4 Turbo (image to video)', ref: true },
       { id: 'veo3.1', label: 'Veo 3.1' },
       { id: 'veo3.1_fast', label: 'Veo 3.1 Fast' },
     ],
@@ -50,16 +50,16 @@ export const runwayAdapter: Adapter = {
     } else if (ctx.capability === 'video') {
       path = ctx.input.image ? '/v1/image_to_video' : '/v1/text_to_video';
       body = { model: ctx.model || (ctx.input.image ? 'gen4_turbo' : 'gen4.5'), promptText: ctx.input.prompt, ratio: videoRatio(ctx.input.aspect_ratio), duration: ctx.input.duration ?? 5, ...(ctx.input.image ? { promptImage: ctx.input.image.url } : {}), ...(ctx.input.seed !== undefined ? { seed: ctx.input.seed } : {}) };
-    } else throw new ProviderError('Runway kann das nicht');
+    } else throw new ProviderError('Runway does not support this capability');
     const r = await jsonCall(ctx.fetch, 'POST', `${b}${path}`, heads(ctx), { ...body, ...p }, 60_000, 'Runway');
-    if (!r?.id) throw new ProviderError('Runway hat keine Task-ID geliefert');
+    if (!r?.id) throw new ProviderError('Runway returned no task ID');
     return { status: 'pending', state: { id: String(r.id) }, pollAfterMs: ctx.capability === 'video' ? 10_000 : 4000 };
   },
   async poll(ctx, state): Promise<Step> {
     const t = await jsonCall(ctx.fetch, 'GET', `${baseOf(ctx.conn, BASE)}/v1/tasks/${encodeURIComponent(state.id)}`, heads(ctx), undefined, 30_000, 'Runway');
     if (t.status === 'SUCCEEDED') {
       const urls = urlsIn(t.output);
-      return urls.length ? { status: 'done', outputs: urls.map((url) => ({ url })) } : { status: 'failed', error: 'Runway hat keine Datei geliefert' };
+      return urls.length ? { status: 'done', outputs: urls.map((url) => ({ url })) } : { status: 'failed', error: "Runway did not return a file" };
     }
     if (t.status === 'FAILED' || t.status === 'CANCELLED') return { status: 'failed', error: `Runway: ${String(t.failure ?? t.failureCode ?? 'fehlgeschlagen').slice(0, 300)}` };
     return { status: 'pending', state, progress: t.progress ? Math.round(Number(t.progress) * 100) : undefined, pollAfterMs: ctx.capability === 'video' ? 12_000 : 5000 };

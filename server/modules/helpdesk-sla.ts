@@ -14,7 +14,7 @@ import { SLA_BREACHED_SQL, SLA_WARNING_SQL, addTicketEvent, agentsOf, getTicketR
  */
 
 const TRIGGERS = ['sla.warning', 'sla.breached'];
-const KIND_LABEL: Record<string, string> = { first_response: 'Erste Antwort', resolution: 'Lösung' };
+const KIND_LABEL: Record<string, string> = { first_response: "First response", resolution: "Resolution" };
 
 export const helpdeskSlaModule: Module = {
   name: 'helpdesk-sla',
@@ -158,7 +158,7 @@ export const helpdeskSlaModule: Module = {
         warning_open: warning,
         by_status: [...byStatus.entries()].map(([name, n]) => ({ name, n })),
         by_priority: byPriority,
-        by_owner: [...byOwner.entries()].map(([oid, n]) => ({ owner_id: oid || null, name: oid ? (agents.get(oid) ?? 'Unbekannt') : 'Nicht zugewiesen', n })).sort((a, b) => b.n - a.n),
+        by_owner: [...byOwner.entries()].map(([oid, n]) => ({ owner_id: oid || null, name: oid ? (agents.get(oid) ?? "Unknown") : "Unassigned", n })).sort((a, b) => b.n - a.n),
         created: period.length,
         resolved: period.filter((r) => r.resolved_at).length,
         sla: { first_response: compliance(period, 'first_response_at', 'first_response_due_at', 'sla_first_state'), resolution: compliance(period, 'resolved_at', 'resolution_due_at', 'sla_resolution_state') },

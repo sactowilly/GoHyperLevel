@@ -78,7 +78,7 @@ async function describe(h: VendorHttp, parts: PartKey[]) {
     }
   };
   if (parts.includes('contacts')) {
-    await count('contacts', 'contacts', 'Kontakte', '/contacts');
+    await count('contacts', 'contacts', "Contacts", '/contacts');
     await count('contacts', 'tags', 'Tags', '/tags');
     fields.push({ ref: 'email', label: 'E-Mail', type: 'email', std: 'email', group: 'standard' });
     try {
@@ -93,10 +93,10 @@ async function describe(h: VendorHttp, parts: PartKey[]) {
       if (!(e instanceof UmzugError && e.skippable)) throw e;
       warnings.push(`Eigene Felder nicht lesbar: ${e.message}`);
     }
-    fields.push({ ref: 'source_url', label: 'Anmelde-Seite (sourceURL)', type: 'url', preset: '', group: 'custom' }, { ref: 'locale', label: 'Sprache', type: 'text', preset: '', group: 'custom' });
+    fields.push({ ref: 'source_url', label: 'Anmelde-Seite (sourceURL)', type: 'url', preset: '', group: 'custom' }, { ref: 'locale', label: "Language", type: 'text', preset: '', group: 'custom' });
   }
   if (parts.includes('products')) await count('products', 'products', 'Digitale Produkte', '/payment/digital-products');
-  if (parts.includes('courses')) await count('courses', 'courses', 'Kurse', '/school/courses');
+  if (parts.includes('courses')) await count('courses', 'courses', "Courses", '/school/courses');
   if (parts.includes('students')) {
     await count('students', 'enrollments', 'Kurs-Zugänge', '/school/enrollments');
     await count('students', 'memberships', 'Community-Mitgliedschaften', '/community/memberships');
@@ -192,7 +192,7 @@ const steps = (): StepDef[] => [
   },
   {
     id: 'contacts',
-    label: 'Kontakte',
+    label: "Contacts",
     part: 'contacts',
     async *run(ctx): AsyncGenerator<Batch> {
       for await (const pg of pages(ctx.http, '/contacts', ctx, {}, ctx.cursor ? Number(ctx.cursor) : undefined)) {
@@ -237,7 +237,7 @@ const steps = (): StepDef[] => [
             const ro = plan.recurringOptions;
             const recurring = plan.type !== 'one_shot' && ro ? { interval: interval(ro.interval), count: Number(ro.intervalCount) || 1 } : undefined;
             const label = plans.length > 1 ? `${d.name ?? p.name} – ${plan.name}` : String(d.name ?? p.name);
-            if (recurring && (recurring.count ?? 1) > 1) ctx.warn(`Produkt „${clip(label, 60)}“ wird alle ${recurring.count} ${recurring.interval === 'year' ? 'Jahre' : recurring.interval === 'week' ? 'Wochen' : 'Monate'} abgerechnet – HyperLevel kennt Monat und Jahr; bitte prüfen`);
+            if (recurring && (recurring.count ?? 1) > 1) ctx.warn(`Produkt „${clip(label, 60)}“ wird alle ${recurring.count} ${recurring.interval === 'year' ? 'Jahre' : recurring.interval === 'week' ? "weeks" : "months"} abgerechnet – HyperLevel kennt Monat und Jahr; bitte prüfen`);
             if (plan.type === 'limited_subscription') ctx.warn(`Produkt „${clip(label, 60)}“: begrenzt auf ${ro?.limitOfPayments ?? '?'} Zahlungen – die Begrenzung bitte prüfen`);
             if (ro && Number(ro.trialPeriod) > 0) ctx.warn(`Produkt „${clip(label, 60)}“ hatte eine Testphase (${ro.trialPeriod} ${ro.trialInterval}) – bitte nachbauen`);
             records.push({

@@ -35,15 +35,15 @@ export function projectFilesCap(): number | null {
  * at most 500 characters. Throws a 400 with a German message otherwise.
  */
 export function cleanPath(v: unknown): string {
-  if (typeof v !== 'string' || !v.trim()) throw bad('path fehlt');
+  if (typeof v !== 'string' || !v.trim()) throw bad("path is missing");
   let p = v.normalize('NFC').trim().replace(/\\/g, '/');
   // eslint-disable-next-line no-control-regex
-  if (/[\x00-\x1f\x7f]/.test(p)) throw bad('path: Steuerzeichen sind nicht erlaubt');
-  if (/^[A-Za-z]:\//.test(p)) throw bad('path: bitte einen relativen Pfad angeben (ohne Laufwerk)');
+  if (/[\x00-\x1f\x7f]/.test(p)) throw bad("path: control characters are not allowed");
+  if (/^[A-Za-z]:\//.test(p)) throw bad("path: please give a relative path (without a drive)");
   p = p.replace(/^(\.\/|\/)+/, '').replace(/\/{2,}/g, '/');
   const parts = p.split('/');
-  if (!p || p.endsWith('/') || parts.some((s) => s === '' || s === '.' || s === '..')) throw bad(`path „${v.slice(0, 80)}“ ist ungültig (relativ, ohne „..“, nicht leer)`);
-  if (p.length > 500) throw bad('path ist zu lang (höchstens 500 Zeichen)');
+  if (!p || p.endsWith('/') || parts.some((s) => s === '' || s === '.' || s === '..')) throw bad(`path “${v.slice(0, 80)}” is invalid (relative, without “..”, not empty)`);
+  if (p.length > 500) throw bad("path is too long (at most 500 characters)");
   return p;
 }
 
@@ -70,7 +70,7 @@ export function guessMime(path: string, text: boolean): string {
 const cleanMime = (v: unknown): string | null => {
   if (v === undefined || v === null || v === '') return null;
   const m = String(v).split(';')[0].trim().toLowerCase();
-  if (m.length > 100 || !/^[a-z0-9][a-z0-9.+-]*\/[a-z0-9][a-z0-9.+-]*$/.test(m)) throw bad(`mime „${String(v).slice(0, 60)}“ ist ungültig`);
+  if (m.length > 100 || !/^[a-z0-9][a-z0-9.+-]*\/[a-z0-9][a-z0-9.+-]*$/.test(m)) throw bad(`mime “${String(v).slice(0, 60)}” is invalid`);
   return m;
 };
 
@@ -104,29 +104,29 @@ interface Incoming {
 
 /** Checks a batch completely before anything is written: shape, paths, sizes, duplicates. */
 function parseBatch(list: unknown): Incoming[] {
-  if (!Array.isArray(list) || !list.length) throw bad('files: Liste mit mindestens einer Datei erwartet');
-  if (list.length > BATCH_MAX_FILES) throw new HttpError(413, `Höchstens ${BATCH_MAX_FILES} Dateien je Aufruf – bitte aufteilen`);
+  if (!Array.isArray(list) || !list.length) throw bad("files: a list with at least one file expected");
+  if (list.length > BATCH_MAX_FILES) throw new HttpError(413, `At most ${BATCH_MAX_FILES} files per call; please split them up`);
   const seen = new Set<string>();
   let total = 0;
   return list.map((raw, i) => {
-    if (!raw || typeof raw !== 'object' || Array.isArray(raw)) throw bad(`files[${i}]: Objekt {path, content} oder {path, data} erwartet`);
+    if (!raw || typeof raw !== 'object' || Array.isArray(raw)) throw bad(`files[${i}]: an object {path, content} or {path, data} expected`);
     const f = raw as Record<string, unknown>;
     const path = cleanPath(f.path);
-    if (seen.has(path)) throw bad(`files: ${path} kommt doppelt vor`);
+    if (seen.has(path)) throw bad(`files: ${path} appears twice`);
     seen.add(path);
     const hasContent = typeof f.content === 'string';
     const hasData = typeof f.data === 'string';
-    if (hasContent === hasData) throw bad(`${path}: genau eines von content (Text) oder data (Base64) angeben`);
+    if (hasContent === hasData) throw bad(`${path}: give exactly one of content (text) or data (Base64)`);
     let buf: Buffer;
     if (hasContent) buf = Buffer.from(f.content as string, 'utf8');
     else {
       const b64 = (f.data as string).replace(/^data:[^,]*;base64,/, '').replace(/\s+/g, '');
-      if (!/^[A-Za-z0-9+/_-]*={0,2}$/.test(b64)) throw bad(`${path}: data ist kein gültiges Base64`);
+      if (!/^[A-Za-z0-9+/_-]*={0,2}$/.test(b64)) throw bad(`${path}: data is not valid Base64`);
       buf = Buffer.from(b64, 'base64');
     }
-    if (buf.length > FILE_MAX) throw new HttpError(413, `${path}: Datei größer als ${FILE_MAX / MB} MB`);
+    if (buf.length > FILE_MAX) throw new HttpError(413, `${path}: file larger than ${FILE_MAX / MB} MB`);
     total += buf.length;
-    if (total > BATCH_MAX_BYTES) throw new HttpError(413, `Mehr als ${BATCH_MAX_BYTES / MB} MB in einem Aufruf – bitte aufteilen`);
+    if (total > BATCH_MAX_BYTES) throw new HttpError(413, `More than ${BATCH_MAX_BYTES / MB} MB in one call; please split it up`);
     const mime = cleanMime(f.mime) ?? guessMime(path, hasContent);
     return { path, mime, buf, sha256: createHash('sha256').update(buf).digest('hex') };
   });
@@ -149,7 +149,7 @@ export function saveProjectFiles(app: App, locationId: string, list: unknown, so
   if (growth > 0) {
     const cap = projectFilesCap();
     const used = Number(db.get<{ n: number }>('SELECT COALESCE(SUM(size), 0) AS n FROM project_files WHERE location_id = ?', locationId)?.n ?? 0);
-    if (cap !== null && used + growth > cap) throw new HttpError(413, `Der Speicher für Projektdateien dieses Sub-Accounts ist voll (${Math.round(cap / MB)} MB) – alte Dateien löschen oder das Limit erhöhen (PGHL_PROJECT_FILES_MB)`);
+    if (cap !== null && used + growth > cap) throw new HttpError(413, `The project file storage of this sub-account is full (${Math.round(cap / MB)} MB); delete old files or raise the limit (PGHL_PROJECT_FILES_MB)`);
     app.services.storageGate?.(locationId, growth);
   }
   const out: { id: string; path: string; size: number; sha256: string; status: 'created' | 'updated' | 'unchanged' }[] = [];
@@ -279,7 +279,7 @@ export const projectFilesModule: Module = {
 
     const own = (ctx: Ctx) => {
       const row = db.get(`SELECT ${META} FROM project_files WHERE id = ? AND location_id = ?`, ctx.params.id, ctx.locationId);
-      if (!row) throw notFound('Datei nicht gefunden');
+      if (!row) throw notFound("File not found");
       return row;
     };
 

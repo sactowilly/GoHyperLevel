@@ -62,7 +62,7 @@ const TOOLS: Tool[] = [
         case 'test':
           return call.api('POST', '/api/ig-comments/test', { body: { text: a.text, platform: a.platform, media_id: a.media_id }, location: L });
         default:
-          throw new Error('action: list, create, update, delete, events oder test');
+          throw new Error("action: list, create, update, delete, events or test");
       }
     },
   },
@@ -144,7 +144,7 @@ export const igCommentsModule: Module = {
     registerTriggers(app, [
       {
         type: 'igcomment.matched',
-        label: 'Kommentar-Stichwort getroffen (Instagram/Facebook)',
+        label: "Comment keyword matched (Instagram/Facebook)",
         category: 'marketing',
         summary: 'Ein Kommentar oder eine Story-Antwort trifft eine Regel unter Kommentar-zu-DM.',
         doc: 'Der Kontakt ist der Kommentierende (wird angelegt oder wiedererkannt). {{event.text}} ist der Kommentar, {{event.keyword}} das getroffene Stichwort, {{event.dm_sent}} ob die private Nachricht rausging, {{event.platform}} instagram oder facebook. Die Regel startet die gewählte Workflow-Vorlage selbst – dieser Auslöser ist für zusätzliche Abläufe.',
@@ -206,7 +206,7 @@ export const igCommentsModule: Module = {
       const loc = ev.location_id;
       const rule = ev.rule_id ? ruleOf(loc, ev.rule_id) : undefined;
       const finish = (patch: Partial<EventRow>): void => void db.update('igc_events', ev.id, { ...patch, done_at: now() });
-      if (!rule) return finish({ status: 'skipped', error: 'Regel nicht mehr vorhanden' });
+      if (!rule) return finish({ status: 'skipped', error: "Rule no longer exists" });
       const limited = overLimit(rule, ev.id);
       if (limited) {
         db.run('UPDATE igc_events SET status = ? WHERE id = ?', 'rate_limited', ev.id);
@@ -246,7 +246,7 @@ export const igCommentsModule: Module = {
       // the person becomes a contact whatever happened to the messages
       const c = contactFor(loc, ev, recipient);
       if (rule.tags.length) addTags(app, loc, c.id, rule.tags);
-      if (dm === 'sent') recordOutbound(loc, c.id, ch, describeButtons(content.text, content.buttons), providerId, 'Kommentar-zu-DM');
+      if (dm === 'sent') recordOutbound(loc, c.id, ch, describeButtons(content.text, content.buttons), providerId, "Comment to DM");
       logActivity(app, loc, c.id, 'igcomment.matched', `${CHANNEL_LABEL[ch]}-Kommentar „${ev.text.slice(0, 80)}“ traf ${rule.name}${dm === 'sent' ? ' – Direktnachricht gesendet' : dm === 'failed' ? ' – Direktnachricht fehlgeschlagen' : ''}`);
       const data = { contactId: c.id, ruleId: rule.id, rule: { id: rule.id, name: rule.name }, kind: ev.kind, platform: ev.platform, commentId: ev.comment_id, mediaId: ev.media_id, text: ev.text, keyword: ev.keyword, dm_sent: dm === 'sent', public_reply_sent: publicStatus === 'sent' };
       finish({ status: dm === 'failed' && publicStatus !== 'sent' ? 'failed' : 'done', dm_status: dm, public_status: publicStatus, contact_id: c.id, error: errors.join(' · ').slice(0, 500) });
@@ -357,7 +357,7 @@ export const igCommentsModule: Module = {
       return { ...r, once_per_person: !!r.once_per_person, stats: { matches: Number(s.total) || 0, dms: Number(s.dms) || 0, replies: Number(s.replies) || 0, failed: Number(s.failed) || 0, last_at: s.last_at ?? null } };
     };
     const checkRefs = (loc: string, f: RuleInput) => {
-      if (f.workflow_id && !db.get('SELECT 1 FROM workflows WHERE id = ? AND location_id = ?', f.workflow_id, loc)) throw bad('Workflow nicht gefunden');
+      if (f.workflow_id && !db.get('SELECT 1 FROM workflows WHERE id = ? AND location_id = ?', f.workflow_id, loc)) throw bad("Workflow not found");
     };
     const onceFrom = (b: any, cur?: Rule) => (b?.once_per_person === undefined ? (cur ? cur.once_per_person : 1) : b.once_per_person ? 1 : 0);
 
@@ -380,7 +380,7 @@ export const igCommentsModule: Module = {
     router.post('/api/ig-comments/rules', 'location', (ctx) => {
       const f = cleanRule(ctx.body);
       checkRefs(ctx.locationId, f);
-      if (db.get<{ n: number }>('SELECT COUNT(*) AS n FROM igc_rules WHERE location_id = ?', ctx.locationId)!.n >= 100) throw bad('Höchstens 100 Regeln je Sub-Account');
+      if (db.get<{ n: number }>('SELECT COUNT(*) AS n FROM igc_rules WHERE location_id = ?', ctx.locationId)!.n >= 100) throw bad("At most 100 rules per sub-account");
       const row = { id: id(), location_id: ctx.locationId, ...f, once_per_person: onceFrom(ctx.body), reply_index: 0, enabled: f.enabled ? 1 : 0, created_at: now(), updated_at: now() };
       db.insert('igc_rules', row);
       return ruleOut(ruleOf(ctx.locationId, row.id)!);
@@ -405,20 +405,20 @@ export const igCommentsModule: Module = {
     router.get('/api/ig-comments/media', 'location', async (ctx) => {
       const platform = ctx.query.get('platform') === 'facebook' ? 'facebook' : 'instagram';
       const ids = kit()?.ids(ctx.locationId);
-      if (!kit() || !ids) throw bad('Meta ist nicht eingerichtet (Einstellungen → Kanäle)');
+      if (!kit() || !ids) throw bad("Meta is not set up (Settings → Channels)");
       if (platform === 'instagram') {
-        if (!ids.instagram) throw bad('Instagram ist nicht eingerichtet (Einstellungen → Kanäle)');
+        if (!ids.instagram) throw bad("Instagram is not set up (Settings → Channels)");
         const r = await kit()!.graph(ctx.locationId, 'instagram', 'GET', `${ids.ig_account_id}/media?fields=id,caption,media_type,permalink,timestamp&limit=25`);
-        return (r?.data ?? []).map((m: any) => ({ id: String(m.id), label: String(m.caption ?? m.media_type ?? 'Beitrag').replace(/\s+/g, ' ').slice(0, 90), type: String(m.media_type ?? ''), url: String(m.permalink ?? ''), at: m.timestamp ?? null }));
+        return (r?.data ?? []).map((m: any) => ({ id: String(m.id), label: String(m.caption ?? m.media_type ?? "Post").replace(/\s+/g, ' ').slice(0, 90), type: String(m.media_type ?? ''), url: String(m.permalink ?? ''), at: m.timestamp ?? null }));
       }
-      if (!ids.messenger) throw bad('Facebook ist nicht eingerichtet (Einstellungen → Kanäle)');
+      if (!ids.messenger) throw bad("Facebook is not set up (Settings → Channels)");
       const r = await kit()!.graph(ctx.locationId, 'messenger', 'GET', `${ids.page_id}/posts?fields=id,message,permalink_url,created_time&limit=25`);
-      return (r?.data ?? []).map((m: any) => ({ id: String(m.id), label: String(m.message ?? 'Beitrag').replace(/\s+/g, ' ').slice(0, 90), type: 'post', url: String(m.permalink_url ?? ''), at: m.created_time ?? null }));
+      return (r?.data ?? []).map((m: any) => ({ id: String(m.id), label: String(m.message ?? "Post").replace(/\s+/g, ' ').slice(0, 90), type: 'post', url: String(m.permalink_url ?? ''), at: m.created_time ?? null }));
     });
     /** Subscribes the Facebook page to `feed` (keeping the message fields) and the Instagram account to `comments`. */
     router.post('/api/ig-comments/subscribe', 'location', async (ctx) => {
       const ids = kit()?.ids(ctx.locationId);
-      if (!kit() || !ids) throw bad('Meta ist nicht eingerichtet (Einstellungen → Kanäle)');
+      if (!kit() || !ids) throw bad("Meta is not set up (Settings → Channels)");
       const res: Record<string, { ok: boolean; info?: string; error?: string }> = {};
       if (ids.messenger) {
         try {
@@ -433,16 +433,16 @@ export const igCommentsModule: Module = {
           await kit()!.graph(ctx.locationId, 'instagram', 'POST', `${ids.ig_account_id}/subscribed_apps?subscribed_fields=comments,messages`);
           res.instagram = { ok: true, info: 'Instagram-Konto abonniert: Kommentare (comments) und Nachrichten' };
         } catch (e) {
-          res.instagram = { ok: false, error: `${(e as Error).message} – das Feld „comments“ lässt sich auch in der Meta-App unter Webhooks → Instagram abonnieren` };
+          res.instagram = { ok: false, error: `${(e as Error).message}; the “comments” field can also be subscribed in the Meta app under Webhooks → Instagram` };
         }
       }
-      if (!Object.keys(res).length) throw bad('Weder Facebook-Seite noch Instagram-Konto sind eingerichtet (Einstellungen → Kanäle)');
-      auditLog(app, ctx, ctx.locationId, 'igcomments.subscribe', `Webhook-Abo für Kommentare gesetzt (${Object.entries(res).map(([k, v]) => `${k}: ${v.ok ? 'ok' : 'Fehler'}`).join(', ')})`);
+      if (!Object.keys(res).length) throw bad("Neither a Facebook page nor an Instagram account is set up (Settings → Channels)");
+      auditLog(app, ctx, ctx.locationId, 'igcomments.subscribe', `Webhook-Abo für Kommentare gesetzt (${Object.entries(res).map(([k, v]) => `${k}: ${v.ok ? 'ok' : "Error"}`).join(', ')})`);
       return { results: res };
     });
     const mustRule = (ctx: Ctx) => {
       const r = ruleOf(ctx.locationId, ctx.params.id);
-      if (!r) throw notFound('Regel nicht gefunden');
+      if (!r) throw notFound("Rule not found");
       return r;
     };
     router.patch('/api/ig-comments/rules/:id', 'location', (ctx) => {
@@ -463,19 +463,19 @@ export const igCommentsModule: Module = {
       {
         meta: {
           type: 'meta_buttons_send',
-          label: 'Nachricht mit Buttons senden (Instagram/Messenger/WhatsApp)',
+          label: "Send message with buttons (Instagram/Messenger/WhatsApp)",
           category: 'messaging',
           icon: 'chat',
           summary: 'Sendet eine Nachricht mit Antwort-Buttons, Link-Button oder Quick-Replies.',
           doc: 'Nur innerhalb von 24 Stunden nach der letzten Nachricht des Kontakts. Instagram/Messenger: bis zu 3 Buttons (Link oder Antwort) – nur Antworten gehen auch als Quick-Replies (bis 13). WhatsApp: bis zu 3 Antwort-Buttons oder ein Link-Button. Tippt jemand einen Button an, kommt sein Titel als Nachricht zurück („Nachricht empfangen“ mit Filter auf den Text).',
           needs: 'Einstellungen → Kanäle (Meta)',
           fields: [
-            { key: 'channel', label: 'Kanal', type: 'select', options: [['instagram', 'Instagram'], ['messenger', 'Messenger'], ['whatsapp', 'WhatsApp']], default: 'instagram' },
+            { key: 'channel', label: "Channel", type: 'select', options: [['instagram', 'Instagram'], ['messenger', 'Messenger'], ['whatsapp', 'WhatsApp']], default: 'instagram' },
             { key: 'text', label: 'Text', type: 'textarea', required: true, default: 'Wie möchtest du weitermachen?' },
             { key: 'buttons', label: 'Buttons', type: 'rows', addLabel: '+ Button', rows: [{ key: 'type', label: 'Art', type: 'select', options: [['reply', 'Antwort'], ['url', 'Link']] }, { key: 'title', label: 'Beschriftung (max. 20)', type: 'text' }, { key: 'value', label: 'Link oder Antworttext', type: 'text' }] },
-            { key: 'style', label: 'Instagram/Messenger: Darstellung', type: 'select', options: [['auto', 'Automatisch'], ['buttons', 'Buttons'], ['quick', 'Quick-Replies']], default: 'auto' },
+            { key: 'style', label: 'Instagram/Messenger: Darstellung', type: 'select', options: [['auto', "Automatic"], ['buttons', 'Buttons'], ['quick', 'Quick-Replies']], default: 'auto' },
           ],
-          sample: { channel: 'instagram', text: 'Welchen Guide möchtest du?', buttons: [{ type: 'reply', title: 'Anfänger', value: 'anfaenger' }, { type: 'reply', title: 'Profi', value: 'profi' }] },
+          sample: { channel: 'instagram', text: 'Welchen Guide möchtest du?', buttons: [{ type: 'reply', title: 'Anfänger', value: 'anfaenger' }, { type: 'reply', title: "Pro", value: 'profi' }] },
         },
         run: async (run, step, vars) => {
           const channel: MetaChannel = ['instagram', 'messenger', 'whatsapp'].includes(step.channel) ? step.channel : 'instagram';
@@ -487,7 +487,7 @@ export const igCommentsModule: Module = {
           } catch (e) {
             throw new Error((e as Error).message);
           }
-          if (!buttons.length) throw new Error('Mindestens ein Button');
+          if (!buttons.length) throw new Error("At least one button");
           const style = ['buttons', 'quick'].includes(step.style) ? step.style : 'auto';
           // validate the shape for the channel before anything is stored
           if (channel === 'whatsapp') whatsappInteractive('0', text, buttons);

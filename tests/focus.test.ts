@@ -191,6 +191,14 @@ beforeEach(() => {
 });
 
 describe('POST /api/focus/ask without AI', () => {
+  it.each([{}, { lang: 'de' }])('returns English when the language is omitted or legacy (%j)', async (locale) => {
+    const r = await ask({ text: 'Offene Deals', ...locale });
+
+    expect(r.status).toBe(200);
+    expect(r.data.say).toMatch(/^Here are the open deals/);
+    expect(r.data.tiles[0]).toMatchObject({ title: 'Open pipeline value', source: { label: 'Opportunities · all time' } });
+  });
+
   it('answers "Offene Deals" by the rules: tiles with data and where it comes from, a sentence with real numbers', async () => {
     const r = await ask({ text: 'Offene Deals' });
     expect(r.status, JSON.stringify(r.data)).toBe(200);
@@ -408,15 +416,16 @@ describe('MCP tool ghl_focus_view', () => {
     // a key for A cannot look into B
     const other = await mcp('ghl_focus_view', { location_id: B, question: 'Offene Deals' }, keyA);
     expect(other.isError).toBe(true);
-    expect(other.text).toMatch(/nur für einen Sub-Account/);
+    expect(other.text).toMatch(/only applies to one sub-account/i);
   });
 
   it('works with a read-only agency key in any sub-account it names, in English and without AI on request', async () => {
     aiOn = true;
-    const r = await mcp('ghl_focus_view', { location_id: B, question: 'open deals', lang: 'en', rules_only: true, history: ['appointments today'] }, readKey);
+    const r = await mcp('ghl_focus_view', { location_id: B, question: 'open deals', rules_only: true, history: ['appointments today'] }, readKey);
     expect(r.isError, r.text).toBe(false);
     expect(r.data).toMatchObject({ source: 'rules', note: 'rules' });
     expect(r.data.tiles[0].title).toBe('Open pipeline value');
+    expect(r.data.say).toMatch(/^Here are the open deals/);
     expect(JSON.stringify(r.data)).toContain('Beta-Deal Firma B');
     expect(calls).toHaveLength(0);
     expect((await mcp('ghl_focus_view', { location_id: B }, readKey)).error?.message).toMatch(/Fehlende Parameter/);

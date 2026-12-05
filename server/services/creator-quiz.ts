@@ -36,13 +36,13 @@ export interface Question {
 const clip = (v: unknown, max: number) => String(v ?? '').trim().slice(0, max);
 
 export function cleanQuestions(input: unknown): Question[] {
-  if (!Array.isArray(input) || !input.length) throw bad('Mindestens eine Frage');
-  if (input.length > MAX_QUESTIONS) throw bad(`Höchstens ${MAX_QUESTIONS} Fragen`);
+  if (!Array.isArray(input) || !input.length) throw bad("At least one question");
+  if (input.length > MAX_QUESTIONS) throw bad(`At most ${MAX_QUESTIONS} questions`);
   const seen = new Set<string>();
   return input.map((raw: any, i) => {
     const kind = KINDS.includes(raw?.kind) ? (raw.kind as QuestionKind) : 'single';
     const text = clip(raw?.text, 1000);
-    if (!text) throw bad(`Frage ${i + 1}: Text fehlt`);
+    if (!text) throw bad(`Question ${i + 1}: text is missing`);
     let qid = /^[A-Za-z0-9]{4,24}$/.test(String(raw?.id ?? '')) ? String(raw.id) : id(8);
     while (seen.has(qid)) qid = id(8);
     seen.add(qid);
@@ -58,11 +58,11 @@ export function cleanQuestions(input: unknown): Question[] {
       return { ...base, accepted, review };
     }
     const list: Option[] = (Array.isArray(raw?.options) ? raw.options : []).slice(0, 10).map((o: any, k: number) => ({ id: /^[A-Za-z0-9]{1,24}$/.test(String(o?.id ?? '')) ? String(o.id) : `o${k + 1}`, text: clip(o?.text, 300), correct: !!o?.correct })).filter((o: Option) => o.text);
-    if (list.length < 2) throw bad(`Frage ${i + 1}: mindestens zwei Antworten`);
+    if (list.length < 2) throw bad(`Question ${i + 1}: at least two answers`);
     if (new Set(list.map((o) => o.id)).size !== list.length) list.forEach((o, k) => (o.id = `o${k + 1}`));
     const right = list.filter((o) => o.correct).length;
-    if (!right) throw bad(`Frage ${i + 1}: mindestens eine richtige Antwort markieren`);
-    if (kind === 'single' && right !== 1) throw bad(`Frage ${i + 1}: bei „eine Antwort“ genau eine richtige markieren (sonst „mehrere“ wählen)`);
+    if (!right) throw bad(`Question ${i + 1}: mark at least one correct answer`);
+    if (kind === 'single' && right !== 1) throw bad(`Question ${i + 1}: with “one answer”, mark exactly one correct answer (otherwise choose “several”)`);
     return { ...base, options: list };
   });
 }

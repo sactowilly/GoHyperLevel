@@ -45,7 +45,7 @@ export const PRESETS: CalcPreset[] = [
         plans: [
           { name: 'Solo', mix: 50, base_price: 49, included_units: 1, unit_price: 10, cap: 99, users: 1, avg_units: 1.4, note: '1 Nutzer, 1 Standort inklusive' },
           { name: 'Team', mix: 35, base_price: 99, included_units: 3, unit_price: 10, cap: 299, users: 6, avg_units: 4, note: '2–99 Nutzer, 3 Standorte inklusive' },
-          { name: 'Firma', mix: 10, base_price: 199, included_units: 10, unit_price: 8, cap: 599, users: 150, avg_units: 14, note: 'ab 100 Nutzer, 10 Standorte inklusive' },
+          { name: "Company", mix: 10, base_price: 199, included_units: 10, unit_price: 8, cap: 599, users: 150, avg_units: 14, note: 'ab 100 Nutzer, 10 Standorte inklusive' },
           { name: 'Agentur Start', mix: 3, base_price: 99, included_units: 5, unit_price: 0, cap: 0, users: 3, avg_units: 3, note: 'bis 5 Kunden-Accounts' },
           { name: 'Agentur Pro', mix: 1.5, base_price: 249, included_units: 0, unit_price: 0, cap: 0, users: 6, avg_units: 15, note: 'unbegrenzt Kunden-Accounts + White-Label' },
           { name: 'Agentur SaaS', mix: 0.5, base_price: 449, included_units: 0, unit_price: 0, cap: 0, users: 10, avg_units: 40, extra_cost: 25, note: 'Weiterverkauf (Rebilling) + eigene White-Label-App' },
@@ -101,8 +101,8 @@ export const PRESETS: CalcPreset[] = [
       pricing: {
         price_basis: 'net',
         plans: [
-          { name: 'Basis', mix: 40, base_price: 1500, setup_fee: 500, users: 1, note: 'Social Media + Anzeigen, ca. 12 Std./Monat' },
-          { name: 'Standard', mix: 45, base_price: 2500, setup_fee: 500, users: 1, note: '+ E-Mail-Marketing + Funnel, ca. 20 Std./Monat' },
+          { name: "Basic", mix: 40, base_price: 1500, setup_fee: 500, users: 1, note: 'Social Media + Anzeigen, ca. 12 Std./Monat' },
+          { name: "Default", mix: 45, base_price: 2500, setup_fee: 500, users: 1, note: '+ E-Mail-Marketing + Funnel, ca. 20 Std./Monat' },
           { name: 'Premium', mix: 15, base_price: 4500, setup_fee: 1000, users: 1, note: '+ Strategie-Calls, ca. 32 Std./Monat' },
         ],
       },
@@ -151,7 +151,7 @@ export const PRESETS: CalcPreset[] = [
     name: 'Handwerk',
     description: 'Aufträge pro Monat als „Kunden“: Kündigungsquote 100 % heißt, jeder Auftrag ist neu; der Auftragswert (Endpreis inkl. USt) steht als Einrichtungsgebühr. Kosten pro Auftrag: Arbeitszeit (Support-Minuten × Stundensatz) und Material. Die Spalten verändern den Auftragswert.',
     input: {
-      pricing: { price_basis: 'gross', plans: [{ name: 'Auftrag', mix: 100, base_price: 0, setup_fee: 780, users: 1, note: 'durchschnittlicher Auftragswert (brutto)' }], annual: { share: 0, discount: 0 } },
+      pricing: { price_basis: 'gross', plans: [{ name: "Job", mix: 100, base_price: 0, setup_fee: 780, users: 1, note: 'durchschnittlicher Auftragswert (brutto)' }], annual: { share: 0, discount: 0 } },
       customers: { count: 25, avg_units: 1, churn: 100, b2b_share: 40, eu_share: 0, max_lifetime_months: 1, growth: { start: 0, monthly_new: 20, monthly_new_growth: 0, months: 36 } },
       costs: {
         variable: {

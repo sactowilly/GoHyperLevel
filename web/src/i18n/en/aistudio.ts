@@ -30,12 +30,8 @@ export default {
   'Verbinde deinen Claude-, OpenAI- oder OpenRouter-Key': 'Connect your Claude, OpenAI or OpenRouter key',
   'Das AI Studio arbeitet mit deinem eigenen KI-Anbieter: Du zahlst direkt dort, die Kosten jeder Anfrage siehst du hier.': 'AI Studio works with your own AI provider: you pay them directly and see the cost of every request here.',
   'Zu den KI-Anbietern': 'Go to AI providers',
-  Landingpage: 'Landing page',
-  'Buchungs-Widget': 'Booking widget',
-  'Rechner-App': 'Calculator app',
-  'Baue eine moderne Landingpage für ein Café mit Hero-Bereich, drei Angeboten, Öffnungszeiten, Kundenstimmen und einem Kontakt-Button.': 'Build a modern landing page for a café with a hero section, three offers, opening hours, testimonials and a contact button.',
-  'Baue ein Buchungs-Widget: Leistung wählen, Datum und freie Uhrzeit auswählen, Name und E-Mail eintragen, am Ende eine Zusammenfassung zur Bestätigung.': 'Build a booking widget: pick a service, choose a date and a free time slot, enter name and email, and finish with a summary to confirm.',
-  'Baue einen kleinen Preisrechner: Menge und Paket wählen, optional Express-Zuschlag, Rabatt ab 10 Stück, Netto, MwSt. und Brutto live anzeigen.': 'Build a small price calculator: choose quantity and package, an optional express surcharge, a discount from 10 pieces, and show net, VAT and gross live.',
+
+
   'Neu veröffentlicht': 'Republished',
   Veröffentlicht: 'Published',
   'Offline genommen': 'Taken offline',

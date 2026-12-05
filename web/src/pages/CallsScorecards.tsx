@@ -40,7 +40,7 @@ function ScoreView({ score, onChanged }: { score: any; onChanged: () => void }) 
       onChanged();
     }
   };
-  const label = (k: any, v: number | null) => (v === null || v === undefined ? 'trifft nicht zu' : k.scale === 'yesno' ? (v ? 'Ja' : 'Nein') : `${v} von 5`);
+  const label = (k: any, v: number | null) => (v === null || v === undefined ? "does not apply" : k.scale === 'yesno' ? (v ? "Yes" : "No") : `${v} von 5`);
   return (
     <div className="tl-score" data-tour="score-card">
       <div className="cr-line" style={{ justifyContent: 'space-between' }}>
@@ -58,7 +58,7 @@ function ScoreView({ score, onChanged }: { score: any; onChanged: () => void }) 
         return (
           <div className="tl-crit" key={k.id}>
             <div>
-              <strong>{k.label}</strong> <span className="muted small">Gewicht {k.weight}</span>
+              <strong>{k.label}</strong> <span className="muted small">Weight {k.weight}</span>
               {k.description && <div className="muted small">{k.description}</div>}
             </div>
             <div>
@@ -66,8 +66,8 @@ function ScoreView({ score, onChanged }: { score: any; onChanged: () => void }) 
                 <Select
                   value={r.score === null ? '' : String(r.score)}
                   onChange={(v) => setRev({ ...rev, [k.id]: { ...r, score: v === '' ? null : Number(v) } })}
-                  placeholder="trifft nicht zu"
-                  options={k.scale === 'yesno' ? [['1', 'Ja'], ['0', 'Nein']] : [['5', '5 – sehr gut'], ['4', '4'], ['3', '3'], ['2', '2'], ['1', '1 – schwach']]}
+                  placeholder="does not apply"
+                  options={k.scale === 'yesno' ? [['1', "Yes"], ['0', "No"]] : [['5', '5 – sehr gut'], ['4', '4'], ['3', '3'], ['2', '2'], ['1', '1 – schwach']]}
                 />
               ) : (
                 <span>
@@ -107,7 +107,7 @@ function ScoreView({ score, onChanged }: { score: any; onChanged: () => void }) 
               Bewertung speichern
             </button>
             <button className="btn secondary" onClick={() => setEdit(false)}>
-              Abbrechen
+              Cancel
             </button>
           </div>
         </>
@@ -174,7 +174,7 @@ function CardDialog({ initial, onClose, onSaved }: { initial: any | null; onClos
   const setK = (i: number, p: any) => set({ criteria: c.criteria.map((k: any, j: number) => (j === i ? { ...k, ...p } : k)) });
   const save = async () => {
     const body = { name: c.name, description: c.description, criteria: c.criteria.map((k: any) => ({ ...k, id: k.id || undefined })), active: c.active ?? true };
-    const r = await act(() => (initial ? api.put(`/api/call-scorecards/${initial.id}`, body) : api.post('/api/call-scorecards', body)), 'Gespeichert');
+    const r = await act(() => (initial ? api.put(`/api/call-scorecards/${initial.id}`, body) : api.post('/api/call-scorecards', body)), "Saved");
     if (r) {
       onSaved();
       onClose();
@@ -187,7 +187,7 @@ function CardDialog({ initial, onClose, onSaved }: { initial: any | null; onClos
       onClose={onClose}
       footer={
         <button className="btn" disabled={!c.name.trim() || !c.criteria.length} onClick={save}>
-          Speichern
+          Save
         </button>
       }
     >
@@ -204,7 +204,7 @@ function CardDialog({ initial, onClose, onSaved }: { initial: any | null; onClos
         <Field label="Name">
           <Input value={c.name} onChange={(v) => set({ name: v })} maxLength={80} placeholder="z. B. Vertriebsgespräch" />
         </Field>
-        <Field label="Beschreibung (optional)">
+        <Field label="Description (optional)">
           <Input value={c.description} onChange={(v) => set({ description: v })} maxLength={400} />
         </Field>
       </div>
@@ -216,7 +216,7 @@ function CardDialog({ initial, onClose, onSaved }: { initial: any | null; onClos
             <Field label="Kriterium">
               <Input value={k.label} onChange={(v) => setK(i, { label: v })} maxLength={80} placeholder="z. B. Bedarf erfragt" />
             </Field>
-            <Field label="Bewertung">
+            <Field label="Rating">
               <Select value={k.scale} onChange={(v) => setK(i, { scale: v })} options={SCALE} />
             </Field>
             <Field label="Gewicht (1 bis 10)">
@@ -246,8 +246,8 @@ function Report({ card, onClose }: { card: any; onClose: () => void }) {
   const r = rep.data;
   return (
     <Modal title={`Auswertung: ${card.name}`} wide onClose={onClose}>
-      <Field label="Zeitraum">
-        <Select value={days} onChange={setDays} options={[['7', '7 Tage'], ['30', '30 Tage'], ['90', '90 Tage'], ['365', '1 Jahr']]} />
+      <Field label="Period">
+        <Select value={days} onChange={setDays} options={[['7', "7 days"], ['30', "30 days"], ['90', "90 days"], ['365', "1 year"]]} />
       </Field>
       {!r ? (
         <Spinner />
@@ -334,10 +334,10 @@ export function ScorecardsDialog({ onClose }: { onClose: () => void }) {
               onClick={() => (can ? setEdit(c) : setReport(c))}
               side={
                 <>
-                  {!c.active && <Badge>aus</Badge>}
+                  {!c.active && <Badge>off</Badge>}
                   <Badge tone="blue">{c.scored} bewertet</Badge>
                   <button className="btn small secondary" onClick={(e) => (e.stopPropagation(), setReport(c))}>
-                    <Icon name="gauge" size={14} /> Auswertung
+                    <Icon name="gauge" size={14} /> Analytics
                   </button>
                   {can && (
                     <button
@@ -345,7 +345,7 @@ export function ScorecardsDialog({ onClose }: { onClose: () => void }) {
                       aria-label={`${c.name} löschen`}
                       onClick={async (e) => {
                         e.stopPropagation();
-                        if (confirmAsk(`Scorecard „${c.name}“ mit allen Bewertungen löschen?`) && (await act(() => api.del(`/api/call-scorecards/${c.id}`), 'Gelöscht'))) void list.reload();
+                        if (confirmAsk(`Scorecard „${c.name}“ mit allen Bewertungen löschen?`) && (await act(() => api.del(`/api/call-scorecards/${c.id}`), "Deleted"))) void list.reload();
                       }}
                     >
                       <Icon name="trash" size={16} />

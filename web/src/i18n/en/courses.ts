@@ -8,22 +8,11 @@ export default {
   Tag: 'tag',
   Workflow: 'workflow',
   Kauf: 'purchase',
-  'Community-Level': 'community level',
-  'startet bald': 'starting soon',
+
+
   läuft: 'running',
   beendet: 'ended',
-  Deutsch: 'German',
-  Englisch: 'English',
-  Französisch: 'French',
-  Spanisch: 'Spanish',
-  Italienisch: 'Italian',
-  Türkisch: 'Turkish',
-  Polnisch: 'Polish',
-  Niederländisch: 'Dutch',
-  Portugiesisch: 'Portuguese',
-  Russisch: 'Russian',
-  Ukrainisch: 'Ukrainian',
-  Arabisch: 'Arabic',
+
 
   // Course list and editor
   '{done} von {n} Lektionen': { one: '{done} of {n} lesson', other: '{done} of {n} lessons' },
@@ -71,7 +60,7 @@ export default {
   '+ Lektion': '+ Lesson',
   '+ Modul': '+ Module',
   'Links eine Lektion oder ein Modul wählen.': 'Pick a lesson or module on the left.',
-  Videodatei: 'video file',
+
   'Lektion {n}': 'Lesson {n}',
   'Modul {n}': 'Module {n}',
 

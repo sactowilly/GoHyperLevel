@@ -100,11 +100,8 @@ export default {
   Pausieren: 'Pause',
   '{n} Workflows löschen? Im Verlauf rückgängig machbar.': 'Delete {n} workflows? You can undo it in the history.',
   // smart tags on deal cards (pages/DealSmartTags.tsx)
-  'Wert ab': 'Value from',
-  'Abschlussdatum überschritten': 'Close date passed',
-  'Ohne Abschlussdatum': 'No close date',
-  'Länger in einer Stufe als (Tage)': 'In one stage longer than (days)',
-  'Keine Aktivität seit (Tagen)': 'No activity for (days)',
+
+
   'Smart Tags': 'Smart tags',
   'Smart Tags auf Deal-Karten': 'Smart tags on deal cards',
   'Regeln färben offene Deals mit einem Chip – z. B. „Verrottet“ ohne Aktivität seit 14 Tagen.': 'Rules mark open deals with a chip – e.g. “Rotting” with no activity for 14 days.',
@@ -119,7 +116,7 @@ export default {
   Hinzufügen: 'Add',
   // forecast and risks (pages/DealForecast.tsx)
   'Abschluss überfällig': 'Close date passed',
-  'Seit 14 Tagen ohne Aktivität': 'No activity for 14 days',
+
   'Prognose & Risiken': 'Forecast & risks',
   '{n} offen · {v} · gewichtet {w}': '{n} open · {v} · weighted {w}',
   'Gewichtete Prognose je Abschlussmonat': 'Weighted forecast per close month',

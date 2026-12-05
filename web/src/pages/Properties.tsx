@@ -19,36 +19,36 @@ function PropertyModal({ object, prop, groups, contact, onClose, onSaved }: { ob
   const types = contact ? ['text', 'textarea', 'number', 'date', 'select', 'checkbox', 'email', 'phone', 'url'] : Object.keys(TYPE_LABELS);
   const save = async () => {
     const body = { object, label: p.label, ...(prop ? {} : { key: p.key || undefined }), type: p.type, options: String(p.options).split(/\n|,/).map((o: string) => o.trim()).filter(Boolean), group_key: p.group_key, description: p.description, required: p.required, unique: p.unique };
-    const r = await act(() => (prop ? api.patch(`/api/properties/${prop.id}`, body) : api.post('/api/properties', body)), 'Gespeichert');
+    const r = await act(() => (prop ? api.patch(`/api/properties/${prop.id}`, body) : api.post('/api/properties', body)), "Saved");
     if (r) onSaved();
   };
   return (
-    <Modal title={prop ? `Eigenschaft „${prop.label}“` : 'Neue Eigenschaft'} onClose={onClose} footer={<button className="btn" disabled={!p.label.trim()} onClick={save}>Speichern</button>}>
+    <Modal title={prop ? `Eigenschaft „${prop.label}“` : 'Neue Eigenschaft'} onClose={onClose} footer={<button className="btn" disabled={!p.label.trim()} onClick={save}>Save</button>}>
       <div className="grid2">
         <Field label="Bezeichnung *" tour="prop-label">
           <Input value={p.label} onChange={(v) => setP({ ...p, label: v })} autoFocus placeholder="z. B. Vertragsende" />
         </Field>
-        <Field label="Interner Name" hint={prop ? 'Lässt sich nicht mehr ändern' : 'Leer = aus der Bezeichnung'}>
+        <Field label="Internal name" hint={prop ? 'Lässt sich nicht mehr ändern' : 'Leer = aus der Bezeichnung'}>
           <Input value={p.key} onChange={(v) => setP({ ...p, key: v })} disabled={!!prop} placeholder="vertragsende" className="mono" />
         </Field>
-        <Field label="Typ" tour="prop-type">
+        <Field label="Type" tour="prop-type">
           <Select value={p.type} onChange={(v) => setP({ ...p, type: v })} options={types.map((t) => [t, TYPE_LABELS[t]] as [string, string])} />
         </Field>
-        <Field label="Gruppe" tour="prop-group">
+        <Field label="Group" tour="prop-group">
           <Select value={p.group_key} onChange={(v) => setP({ ...p, group_key: v })} placeholder="ohne Gruppe" options={groups.map((g) => [g.key, g.label] as [string, string])} />
         </Field>
       </div>
       {(p.type === 'select' || p.type === 'multiselect') && (
-        <Field label="Optionen (eine pro Zeile)">
+        <Field label="Options (one per line)">
           <Textarea value={p.options} onChange={(v) => setP({ ...p, options: v })} rows={4} placeholder={'Bronze\nSilber\nGold'} />
         </Field>
       )}
-      <Field label="Beschreibung" hint="Erscheint als Hilfe unter dem Feld">
+      <Field label="Description" hint="Erscheint als Hilfe unter dem Feld">
         <Input value={p.description} onChange={(v) => setP({ ...p, description: v })} />
       </Field>
       {!contact && (
         <div className="row">
-          <Check checked={p.required} onChange={(v) => setP({ ...p, required: v })} label="Pflichtfeld" />
+          <Check checked={p.required} onChange={(v) => setP({ ...p, required: v })} label="Required" />
           {!['checkbox', 'multiselect', 'textarea', 'file'].includes(p.type) && <Check checked={p.unique} onChange={(v) => setP({ ...p, unique: v })} label="Eindeutig (keine zwei Datensätze mit gleichem Wert)" />}
         </div>
       )}
@@ -67,14 +67,14 @@ function GroupModal({ object, group, onClose, onSaved }: { object: string; group
         <button
           className="btn"
           disabled={!label.trim()}
-          onClick={async () => (await act(() => (group ? api.patch(`/api/property-groups/${group.id}`, { label }) : api.post('/api/property-groups', { object, label })), 'Gespeichert')) && onSaved()}
+          onClick={async () => (await act(() => (group ? api.patch(`/api/property-groups/${group.id}`, { label }) : api.post('/api/property-groups', { object, label })), "Saved")) && onSaved()}
         >
-          Speichern
+          Save
         </button>
       }
     >
       <Field label="Name">
-        <Input value={label} onChange={setLabel} autoFocus placeholder="z. B. Vertrieb" />
+        <Input value={label} onChange={setLabel} autoFocus placeholder="e.g. Sales" />
       </Field>
     </Modal>
   );
@@ -141,9 +141,9 @@ export function Properties({ object: initial }: { object?: string }) {
   const contact = obj.key === 'contact';
   return (
     <>
-      <PageHead title="Eigenschaften" sub="Eigene Felder für Kontakte, Firmen, Deals und eigene Objekte – mit Gruppen und Verknüpfungs-Labels">
+      <PageHead title="Properties" sub="Eigene Felder für Kontakte, Firmen, Deals und eigene Objekte – mit Gruppen und Verknüpfungs-Labels">
         <Link to="objects" className="btn secondary">
-          <Icon name="objects" /> Objekte
+          <Icon name="objects" /> Objects
         </Link>
       </PageHead>
       <Tabs tabs={objects.map((o) => [o.key, o.plural] as [string, string])} value={obj.key} onChange={(k) => (setObject(k), navigate(`properties/${k}`))} />
@@ -154,7 +154,7 @@ export function Properties({ object: initial }: { object?: string }) {
               <Input value={q} onChange={setQ} placeholder="Eigenschaft suchen…" />
             </div>
             <button className="btn secondary" data-tour="props-new-group" onClick={() => setModal({ kind: 'group' })}>
-              + Gruppe
+              + Group
             </button>
             <button className="btn" data-tour="props-new" onClick={() => setModal({ kind: 'prop' })}>
               + Eigenschaft
@@ -164,9 +164,9 @@ export function Properties({ object: initial }: { object?: string }) {
             <table className="t props-table">
               <thead>
                 <tr>
-                  <th>Bezeichnung</th>
-                  <th>Interner Name</th>
-                  <th>Typ</th>
+                  <th>Description</th>
+                  <th>Internal name</th>
+                  <th>Type</th>
                   <th></th>
                   <th style={{ width: 80 }}></th>
                 </tr>
@@ -198,7 +198,7 @@ export function Properties({ object: initial }: { object?: string }) {
                       <td className="mono muted">{s.key}</td>
                       <td>{TYPE_LABELS[s.type] ?? s.type}</td>
                       <td>
-                        <Badge>Standard</Badge>
+                        <Badge>Default</Badge>
                       </td>
                       <td></td>
                     </tr>
@@ -258,7 +258,7 @@ function PropSection({ group, list, contact, onEdit, onEditGroup, reload }: { gr
           <td className="mono muted">{p.key}</td>
           <td>
             {TYPE_LABELS[p.type] ?? p.type}
-            {p.options?.length ? <span className="muted small"> · {p.options.length} Optionen</span> : null}
+            {p.options?.length ? <span className="muted small"> · {p.options.length} Options</span> : null}
           </td>
           <td>
             {p.required && <Badge tone="yellow">Pflicht</Badge>} {p.unique && <Badge tone="purple">eindeutig</Badge>}

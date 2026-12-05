@@ -64,16 +64,16 @@ export const siteFontsModule: Module = {
     router.get('/api/site-fonts', 'location', (ctx) => ({ fonts: fontsOf(ctx.locationId).map(out), families: families(ctx.locationId) }));
     /** Upload: `{ family, weight?, style?, data: 'data:…;base64,…' }`. */
     router.post('/api/site-fonts', 'location', (ctx) => {
-      if (ctx.scope === 'read') throw new HttpError(403, 'Dieser Schlüssel darf nur lesen');
+      if (ctx.scope === 'read') throw new HttpError(403, "This key is read-only");
       const family = cleanFamily(ctx.body?.family);
-      if (!family) throw bad('Name der Schrift fehlt');
+      if (!family) throw bad("Font name is missing");
       const m = String(ctx.body?.data ?? '').match(/^data:[\w/+.-]*;base64,(.+)$/);
-      if (!m) throw bad('Erwarte eine data:-URL');
+      if (!m) throw bad("A data: URL is expected");
       const buf = Buffer.from(m[1], 'base64');
-      if (buf.length > MAX) throw bad('Schriftdatei größer als 3 MB');
+      if (buf.length > MAX) throw bad("Font file larger than 3 MB");
       const format = fontFormat(buf);
-      if (!format) throw bad('Nur WOFF2, WOFF, TTF oder OTF');
-      if (db.get<{ n: number }>('SELECT COUNT(*) AS n FROM site_fonts WHERE location_id = ?', ctx.locationId)!.n >= 40) throw bad('Höchstens 40 Schriftdateien je Sub-Account');
+      if (!format) throw bad("Only WOFF2, WOFF, TTF or OTF");
+      if (db.get<{ n: number }>('SELECT COUNT(*) AS n FROM site_fonts WHERE location_id = ?', ctx.locationId)!.n >= 40) throw bad("At most 40 font files per sub-account");
       const weight = Math.min(900, Math.max(100, Math.round(Number(ctx.body?.weight ?? 400) / 100) * 100 || 400));
       const style = ctx.body?.style === 'italic' ? 'italic' : 'normal';
       mkdirSync(dir, { recursive: true });
@@ -85,7 +85,7 @@ export const siteFontsModule: Module = {
     });
     router.delete('/api/site-fonts/:id', 'location', (ctx) => {
       const f = db.get<any>('SELECT * FROM site_fonts WHERE id = ? AND location_id = ?', ctx.params.id, ctx.locationId);
-      if (!f) throw notFound('Schrift nicht gefunden');
+      if (!f) throw notFound("Font not found");
       db.run('DELETE FROM site_fonts WHERE id = ?', f.id);
       try {
         unlinkSync(join(dir, f.file));
@@ -96,16 +96,16 @@ export const siteFontsModule: Module = {
     });
     /** Which custom family a site uses for body and headings ('' = the design's system font). */
     router.get('/api/site-fonts/use/:funnel', 'location', (ctx) => {
-      if (!db.get('SELECT id FROM funnels WHERE id = ? AND location_id = ?', ctx.params.funnel, ctx.locationId)) throw notFound('Website nicht gefunden');
+      if (!db.get('SELECT id FROM funnels WHERE id = ? AND location_id = ?', ctx.params.funnel, ctx.locationId)) throw notFound("Website not found");
       const u = db.get<any>('SELECT body, heading FROM site_font_use WHERE funnel_id = ?', ctx.params.funnel);
       return { body: u?.body ?? '', heading: u?.heading ?? '', families: families(ctx.locationId) };
     });
     router.put('/api/site-fonts/use/:funnel', 'location', (ctx) => {
-      if (!db.get('SELECT id FROM funnels WHERE id = ? AND location_id = ?', ctx.params.funnel, ctx.locationId)) throw notFound('Website nicht gefunden');
+      if (!db.get('SELECT id FROM funnels WHERE id = ? AND location_id = ?', ctx.params.funnel, ctx.locationId)) throw notFound("Website not found");
       const fam = families(ctx.locationId);
       const pick = (v: unknown) => {
-        const s = str(v, 'Schrift', { max: 60 });
-        if (s && !fam.includes(s)) throw bad(`Schrift „${s}“ ist nicht hochgeladen`);
+        const s = str(v, "Font", { max: 60 });
+        if (s && !fam.includes(s)) throw bad(`Font “${s}” has not been uploaded`);
         return s;
       };
       const body = pick(ctx.body?.body);

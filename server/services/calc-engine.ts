@@ -539,31 +539,31 @@ export function waterfall(cell: Cell, period: 'month' | 'year' = 'month'): Step[
     if (Math.abs(value) > 1e-9) steps.push({ key, label, value: -value, kind: 'delta' });
   };
   total('revenue_gross', 'Kundenzahlungen (brutto)', l.revenue_gross);
-  cost('vat', 'Umsatzsteuer', l.vat);
+  cost('vat', "VAT", l.vat);
   sub('revenue_net', 'Netto-Umsatz', l.revenue_net);
-  cost('fees', 'Zahlungsgebühren', l.fees);
-  cost('referral', 'Partner-Provision', l.referral);
-  cost('app_store', 'App-Store-Gebühr', l.app_store);
+  cost('fees', "Payment fees", l.fees);
+  cost('referral', "Partner commission", l.referral);
+  cost('app_store', "App store fee", l.app_store);
   cost('hosting', 'Hosting', l.hosting);
-  cost('ai', 'KI-Token', l.ai);
-  cost('messaging', 'E-Mail/SMS', l.messaging);
-  cost('support', 'Support & Betreuung', l.support);
-  cost('other', 'Sonstige variable Kosten', l.other);
+  cost('ai', "AI tokens", l.ai);
+  cost('messaging', "Email/SMS", l.messaging);
+  cost('support', "Support & service", l.support);
+  cost('other', "Other variable costs", l.other);
   sub('contribution', 'Nach variablen Kosten', l.contribution);
-  cost('fixed_servers_tools', 'Server & Tools', l.fixed_servers_tools);
-  cost('fixed_salaries', 'Gehälter', l.fixed_salaries);
-  cost('fixed_insurance', 'Versicherungen', l.fixed_insurance);
+  cost('fixed_servers_tools', "Servers & tools", l.fixed_servers_tools);
+  cost('fixed_salaries', "Salaries", l.fixed_salaries);
+  cost('fixed_insurance', "Insurance", l.fixed_insurance);
   cost('fixed_marketing', 'Marketing', l.fixed_marketing);
-  cost('fixed_other', 'Sonstige Fixkosten', l.fixed_other);
-  cost('cac', 'Kundengewinnung (CAC)', l.cac);
+  cost('fixed_other', "Other fixed costs", l.fixed_other);
+  cost('cac', "Customer acquisition (CAC)", l.cac);
   sub('ebit', 'EBIT (vor Steuern)', l.ebit);
-  cost('tax_est', 'Einkommensteuer', t.est * k);
-  cost('tax_soli', 'Solidaritätszuschlag', t.soli * k);
-  cost('tax_church', 'Kirchensteuer', t.church * k);
-  cost('tax_kst', 'Körperschaftsteuer', t.kst * k);
-  cost('tax_gewst', 'Gewerbesteuer', t.gewst * k);
-  cost('tax_dividend', 'Steuer auf Ausschüttung', t.dividend_tax * k);
-  cost('vorsorge', 'Vorsorge (Kranken-/Rentenversicherung)', l.vorsorge);
+  cost('tax_est', "Income tax", t.est * k);
+  cost('tax_soli', "Solidarity surcharge", t.soli * k);
+  cost('tax_church', "Church tax", t.church * k);
+  cost('tax_kst', "Corporation tax", t.kst * k);
+  cost('tax_gewst', "Trade tax", t.gewst * k);
+  cost('tax_dividend', "Tax on distributions", t.dividend_tax * k);
+  cost('vorsorge', "Provision (health/pension insurance)", l.vorsorge);
   sub('net_profit', 'Nettogewinn', l.net_profit);
   return steps;
 }
@@ -593,7 +593,7 @@ const eachLine = (c: { per_customer: number; per_user: number; per_unit: number 
 const LEVERS: { key: string; label: string; apply: (i: CalcInput, f: number) => void }[] = [
   {
     key: 'price',
-    label: 'Preise',
+    label: "Pricing",
     apply: (i, f) => {
       i.pricing.plans.forEach((p) => Object.assign(p, scalePlan(p, f)));
       i.pricing.addons.forEach((a) => (a.price *= f));
@@ -612,7 +612,7 @@ const LEVERS: { key: string; label: string; apply: (i: CalcInput, f: number) => 
   { key: 'addons', label: 'Add-on-Buchungen', apply: (i, f) => i.pricing.addons.forEach((a) => (a.take_rate = Math.min(100, a.take_rate * f))) },
   {
     key: 'payment',
-    label: 'Zahlungsgebühren',
+    label: "Payment fees",
     apply: (i, f) =>
       i.costs.variable.payment.methods.forEach((m) => {
         m.pct *= f;
@@ -621,10 +621,10 @@ const LEVERS: { key: string; label: string; apply: (i: CalcInput, f: number) => 
       }),
   },
   { key: 'hosting', label: 'Hosting', apply: (i, f) => eachLine(i.costs.variable.hosting, f) },
-  { key: 'ai', label: 'KI-Token', apply: (i, f) => eachLine(i.costs.variable.ai, f) },
-  { key: 'messaging', label: 'E-Mail/SMS', apply: (i, f) => eachLine(i.costs.variable.messaging, f) },
+  { key: 'ai', label: "AI tokens", apply: (i, f) => eachLine(i.costs.variable.ai, f) },
+  { key: 'messaging', label: "Email/SMS", apply: (i, f) => eachLine(i.costs.variable.messaging, f) },
   { key: 'support', label: 'Support-Aufwand', apply: (i, f) => (i.costs.variable.support.minutes_per_customer *= f) },
-  { key: 'referral', label: 'Partner-Provision', apply: (i, f) => (i.costs.variable.referral.commission_pct = Math.min(100, i.costs.variable.referral.commission_pct * f)) },
+  { key: 'referral', label: "Partner commission", apply: (i, f) => (i.costs.variable.referral.commission_pct = Math.min(100, i.costs.variable.referral.commission_pct * f)) },
   { key: 'cac', label: 'Kosten je Neukunde (CAC)', apply: (i, f) => (i.costs.cac *= f) },
   {
     key: 'fixed',
@@ -774,12 +774,12 @@ export function headline(input: CalcInput, d: Detail): string {
   const c = d.cell;
   const price = input.pricing.plans.length === 1 && d.column.price > 0 ? ` zu ${eur(d.column.price)}` : '';
   const be = d.unit.breakeven.customers;
-  return `Bei ${de(d.customers)} Kunden${price}: Umsatz netto ${money(c.m.revenue_net)}/Monat (${money(c.y.revenue_net)}/Jahr), nach variablen Kosten ${money(c.m.contribution)}, EBIT ${money(c.m.ebit)}/Monat, Nettogewinn ${money(c.m.net_profit)}/Monat (${money(c.y.net_profit)}/Jahr${c.margin === null ? '' : `, Marge ${de(c.margin, 1)} %`}). Break-even ${be === null ? 'nie bei diesen Preisen' : `ab ${de(be)} ${be === 1 ? 'Kunde' : 'Kunden'}`}. ${DISCLAIMER}.`;
+  return `Bei ${de(d.customers)} Kunden${price}: Umsatz netto ${money(c.m.revenue_net)}/Monat (${money(c.y.revenue_net)}/Jahr), nach variablen Kosten ${money(c.m.contribution)}, EBIT ${money(c.m.ebit)}/Monat, Nettogewinn ${money(c.m.net_profit)}/Monat (${money(c.y.net_profit)}/Jahr${c.margin === null ? '' : `, Marge ${de(c.margin, 1)} %`}). Break-even ${be === null ? 'nie bei diesen Preisen' : `ab ${de(be)} ${be === 1 ? "Customer" : "Customers"}`}. ${DISCLAIMER}.`;
 }
 
 /** The matrix as a flat table for CSV export: one row per customers × price variant, values per month and year. */
 export function exportRows(r: RunResult): (string | number)[][] {
-  const head = ['Kunden', 'Preis', 'Umsatz brutto/Monat', 'USt/Monat', 'Umsatz netto/Monat', 'Variable Kosten/Monat', 'Nach variablen Kosten/Monat', 'Fixkosten/Monat', 'Kundengewinnung/Monat', 'EBIT/Monat', 'Steuern/Monat', 'Vorsorge/Monat', 'Nettogewinn/Monat', 'Umsatz netto/Jahr', 'EBIT/Jahr', 'Steuern/Jahr', 'Nettogewinn/Jahr', 'Marge %'];
+  const head = ["Customers", "Price", 'Umsatz brutto/Monat', 'USt/Monat', 'Umsatz netto/Monat', 'Variable Kosten/Monat', 'Nach variablen Kosten/Monat', 'Fixkosten/Monat', 'Kundengewinnung/Monat', 'EBIT/Monat', 'Steuern/Monat', 'Vorsorge/Monat', 'Nettogewinn/Monat', 'Umsatz netto/Jahr', 'EBIT/Jahr', 'Steuern/Jahr', 'Nettogewinn/Jahr', "Margin %"];
   const r2 = (v: number) => Math.round(v * 100) / 100;
   const rows: (string | number)[][] = [head];
   r.rows.forEach((n, ri) =>

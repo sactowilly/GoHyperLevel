@@ -230,36 +230,36 @@ describe('integrations: REST hooks, actions, OpenAPI, inbound webhooks, catalogu
   });
 
   it('runs actions and searches through the normal API', async () => {
-    const created = await keyCall('POST', '/api/hooks/actions/create_contact', { email: 'Dora@Example.com', first_name: 'Dora', tags: 'kunde, neu', custom: '{"budget":"5000"}' });
-    expect(created.data).toMatchObject({ email: 'dora@example.com', first_name: 'Dora', tags: ['kunde', 'neu'], custom: { budget: '5000' }, source: 'API' });
+    const created = await keyCall('POST', '/api/hooks/actions/create_contact', { email: 'Dora@Example.com', first_name: 'Dora', tags: 'customer, new', custom: '{"budget":"5000"}' });
+    expect(created.data).toMatchObject({ email: 'dora@example.com', first_name: 'Dora', tags: ['customer', 'new'], custom: { budget: '5000' }, source: 'API' });
     expect((await keyCall('POST', '/api/hooks/actions/create_contact', {})).status).toBe(400);
     const tagged = await keyCall('POST', '/api/hooks/actions/add_tag', { email: 'emil@example.com', tags: ['lead'] });
     expect(tagged.data).toMatchObject({ email: 'emil@example.com', tags: ['lead'] });
     expect((await keyCall('POST', '/api/hooks/actions/remove_tag', { email: 'emil@example.com', tags: 'lead' })).data.tags).toEqual([]);
     expect((await keyCall('POST', '/api/hooks/actions/remove_tag', { email: 'niemand@example.com', tags: 'lead' })).status).toBe(404);
-    const upd = await keyCall('POST', '/api/hooks/actions/update_contact', { email: 'dora@example.com', city: 'Köln', new_email: 'dora@neu.de', tags: ['vip'] });
-    expect(upd.data).toMatchObject({ email: 'dora@neu.de', city: 'Köln' });
+    const upd = await keyCall('POST', '/api/hooks/actions/update_contact', { email: 'dora@example.com', city: 'Cologne', new_email: 'dora@new.de', tags: ['vip'] });
+    expect(upd.data).toMatchObject({ email: 'dora@new.de', city: 'Cologne' });
     expect(upd.data.tags).toContain('vip');
 
-    const opp = await keyCall('POST', '/api/hooks/actions/create_opportunity', { email: 'dora@neu.de', pipeline: 'vertrieb', stage: 'Kontaktiert', value: '1500,5', name: 'Relaunch' });
+    const pipe = (await keyCall('POST', '/api/pipelines', { name: 'Integration Sales', stages: [{ name: 'New' }, { name: 'Contacted' }, { name: 'Won' }] })).data;
+    const opp = await keyCall('POST', '/api/hooks/actions/create_opportunity', { email: 'dora@new.de', pipeline: pipe.id, stage: 'Contacted', value: '1500.5', name: 'Relaunch' });
     expect(opp.status).toBe(200);
-    const pipe = (await keyCall('GET', '/api/pipelines')).data[0];
-    expect(opp.data).toMatchObject({ pipeline_id: pipe.id, stage_id: pipe.stages.find((s: any) => s.name === 'Kontaktiert').id, name: 'Relaunch', value: 1501, contact_id: created.data.id });
-    expect((await keyCall('POST', '/api/hooks/actions/create_opportunity', { email: 'dora@neu.de', stage: 'Gibtsnicht' })).status).toBe(400);
-    const moved = await keyCall('POST', '/api/hooks/actions/move_stage', { opportunity_id: opp.data.id, stage: 'gewonnen', status: 'won' });
-    expect(moved.data).toMatchObject({ stage_id: pipe.stages.find((s: any) => s.name === 'Gewonnen').id, status: 'won' });
+    expect(opp.data).toMatchObject({ pipeline_id: pipe.id, stage_id: pipe.stages.find((s: any) => s.name === 'Contacted').id, name: 'Relaunch', value: 1501, contact_id: created.data.id });
+    expect((await keyCall('POST', '/api/hooks/actions/create_opportunity', { email: 'dora@new.de', stage: 'Missing stage' })).status).toBe(400);
+    const moved = await keyCall('POST', '/api/hooks/actions/move_stage', { opportunity_id: opp.data.id, stage: 'Won', status: 'won' });
+    expect(moved.data).toMatchObject({ stage_id: pipe.stages.find((s: any) => s.name === 'Won').id, status: 'won' });
 
-    const task = await keyCall('POST', '/api/hooks/actions/create_task', { email: 'dora@neu.de', title: 'Nachfassen', due_at: '2026-10-10T09:00:00Z' });
-    expect(task.data).toMatchObject({ title: 'Nachfassen', contact_id: created.data.id, due_at: '2026-10-10T09:00:00.000Z' });
-    const note = await keyCall('POST', '/api/hooks/actions/add_note', { contact_id: created.data.id, body: 'Aus Zapier' });
-    expect(note.data).toMatchObject({ body: 'Aus Zapier', contact_id: created.data.id });
-    const msg = await keyCall('POST', '/api/hooks/actions/send_message', { email: 'dora@neu.de', subject: 'Hallo', body: 'Test' });
+    const task = await keyCall('POST', '/api/hooks/actions/create_task', { email: 'dora@new.de', title: 'Follow up', due_at: '2026-10-10T09:00:00Z' });
+    expect(task.data).toMatchObject({ title: 'Follow up', contact_id: created.data.id, due_at: '2026-10-10T09:00:00.000Z' });
+    const note = await keyCall('POST', '/api/hooks/actions/add_note', { contact_id: created.data.id, body: 'From Zapier' });
+    expect(note.data).toMatchObject({ body: 'From Zapier', contact_id: created.data.id });
+    const msg = await keyCall('POST', '/api/hooks/actions/send_message', { email: 'dora@new.de', subject: 'Hello', body: 'Test' });
     expect(msg.status).toBe(200);
-    const inv = await keyCall('POST', '/api/hooks/actions/create_invoice_draft', { email: 'dora@neu.de', title: 'Projekt', items: [{ name: 'Beratung', qty: 2, price: 100, tax_rate: 19 }] });
+    const inv = await keyCall('POST', '/api/hooks/actions/create_invoice_draft', { email: 'dora@new.de', title: 'Project', items: [{ name: 'Consulting', qty: 2, price: 100, tax_rate: 19 }] });
     expect(inv.data).toMatchObject({ status: 'draft', contact_id: created.data.id, total_cents: 23800 });
     expect((await keyCall('POST', '/api/hooks/actions/nope', {})).status).toBe(404);
 
-    expect((await keyCall('GET', '/api/hooks/search/contacts?email=DORA@neu.de')).data.map((c: any) => c.id)).toEqual([created.data.id]);
+    expect((await keyCall('GET', '/api/hooks/search/contacts?email=DORA@new.de')).data.map((c: any) => c.id)).toEqual([created.data.id]);
     expect((await keyCall('GET', '/api/hooks/search/contacts')).status).toBe(400);
     expect((await keyCall('GET', `/api/hooks/search/opportunities?contact_id=${created.data.id}`)).data[0].id).toBe(opp.data.id);
     const actions = (await keyCall('GET', '/api/hooks/actions')).data.map((a: any) => a.key);
@@ -299,7 +299,7 @@ describe('integrations: REST hooks, actions, OpenAPI, inbound webhooks, catalogu
     expect(page.headers.get('content-type')).toContain('text/html');
     expect(page.headers.get('content-security-policy')).toContain("default-src 'none'");
     const html = await page.text();
-    expect(html).toContain('API-Referenz');
+    expect(html).toContain('API reference');
     expect(html).toContain('/api/hooks/actions/create_contact');
     expect(html).not.toContain('<script');
   });

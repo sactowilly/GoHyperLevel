@@ -331,7 +331,7 @@ function InvoiceEditorFor({ id }: { id: string }) {
                         <Input type="number" value={Math.abs(x.qty)} onChange={(v) => setItem(n, { qty: sign * Math.abs(Number(v)) })} disabled={frozen} aria-label={t('Menge')} />
                       </td>
                       <td>
-                        <Select value={x.unit ?? 'C62'} onChange={(v) => setItem(n, { unit: v })} aria={t('Einheit')} options={(cfg.data?.units ?? [{ code: 'C62', label: 'Stk.' }]).map((u: any) => [u.code, t(u.label)] as [string, string])} />
+                        <Select value={x.unit ?? 'C62'} onChange={(v) => setItem(n, { unit: v })} aria={t('Einheit')} options={(cfg.data?.units ?? [{ code: 'C62', label: "pcs" }]).map((u: any) => [u.code, t(u.label)] as [string, string])} />
                       </td>
                       <td>
                         <PriceInput cents={x.price_cents} onChange={(c) => setItem(n, { price_cents: c })} disabled={frozen} />

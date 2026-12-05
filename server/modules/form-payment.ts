@@ -17,17 +17,17 @@ export const formPaymentModule: Module = {
     registerTriggers(app, [
       {
         type: 'form.scored',
-        label: 'Formular ausgewertet (Punkte / Ergebnis)',
+        label: "Form scored (points / result)",
         category: 'marketing',
         summary: 'Jemand hat ein Formular mit Punkten, Variablen oder Ergebnissen abgeschickt.',
         doc: '{{event.values.score}} ist der Punktestand, {{event.ending.title}} das gezeigte Ergebnis, {{event.ending.tag}} der Tag des Ergebnisses. Passend für „Quiz-Ergebnis → Tag setzen → passende E-Mail“.',
         fields: [{ key: 'form_id', label: 'Nur für Formular (ID)', type: 'text' }, { key: 'tag', label: 'Nur bei Ergebnis mit Tag', type: 'text' }],
-        sample: { formId: 'f1', submissionId: 's1', values: { score: 18 }, ending: { title: 'Profi', tag: 'quiz:profi' } },
+        sample: { formId: 'f1', submissionId: 's1', values: { score: 18 }, ending: { title: "Pro", tag: 'quiz:profi' } },
         keywords: 'formular quiz punkte ergebnis score auswertung lead qualifizierung',
       },
       {
         type: 'form.paid',
-        label: 'Formular bezahlt',
+        label: "Form paid",
         category: 'payments',
         summary: 'Die Zahlung zu einem Formular (Zahlungsfeld) ist bei Stripe eingegangen.',
         doc: '{{event.amount_cents}} ist der Betrag in Cent, {{event.productId}} das bezahlte Produkt, {{event.submissionId}} die Einsendung.',

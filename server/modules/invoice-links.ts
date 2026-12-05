@@ -77,16 +77,16 @@ export const invoiceLinksModule: Module = {
       const inv = db.get('SELECT id FROM invoices WHERE id = ? AND location_id = ?', ctx.params.id, ctx.locationId);
       if (!inv) throw notFound();
       const b = ctx.body ?? {};
-      if (!PROVIDERS.includes(b.provider)) throw bad('provider: norman, lexware, sevdesk oder other');
-      if (b.status && !STATUSES.includes(b.status)) throw bad('Unbekannter Status');
+      if (!PROVIDERS.includes(b.provider)) throw bad("provider: norman, lexware, sevdesk or other");
+      if (b.status && !STATUSES.includes(b.status)) throw bad("Unknown status");
       const url = str(b.url, 'Link', { max: 500 });
-      if (url && !/^https:\/\//i.test(url)) throw bad('Link: bitte mit https:// angeben');
+      if (url && !/^https:\/\//i.test(url)) throw bad("Link: please start with https://");
       const row = {
         invoice_id: inv.id,
         location_id: ctx.locationId,
         provider: b.provider,
-        external_id: str(b.external_id, 'Externe ID', { max: 200 }),
-        number: str(b.number, 'Rechnungsnummer', { max: 100 }),
+        external_id: str(b.external_id, "External ID", { max: 200 }),
+        number: str(b.number, "Invoice number", { max: 100 }),
         status: b.status ?? '',
         url,
         synced_at: now(),

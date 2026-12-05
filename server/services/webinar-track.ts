@@ -66,7 +66,7 @@ export interface Ping {
 export function ping(app: App, w: Webinar, reg: Registration, p: Ping, at = nowOf(app)): { clock: RoomClock; counter?: number } {
   const nowIso = at.toISOString();
   if (p.mode === 'replay') {
-    if (!replayWindow(w, reg, at).available) throw new HttpError(410, 'Die Aufzeichnung ist nicht (mehr) verfügbar');
+    if (!replayWindow(w, reg, at).available) throw new HttpError(410, "The recording is no longer available");
     const prev = reg.last_seen_at && reg.replay_at ? Date.parse(reg.last_seen_at) : 0;
     const gap = at.getTime() - prev;
     const add = p.playing && prev && gap <= PRESENCE_MS ? Math.min(gap / 1000, 30) : 0;
@@ -174,15 +174,15 @@ export function attributePurchase(app: App, locationId: string, d: { contactId?:
 
 /** An attendee's question: stored with the webinar and put into the sub-account's conversations (channel Chat). */
 export function askQuestion(app: App, w: Webinar, reg: Registration, body: string, at = nowOf(app)): { id: string } {
-  if (!w.settings.room.questions) throw new HttpError(403, 'Fragen sind für dieses Webinar ausgeschaltet');
+  if (!w.settings.room.questions) throw new HttpError(403, "Questions are turned off for this webinar");
   const text = body.replace(/\s+/g, ' ').trim();
-  if (!text) throw bad('Bitte eine Frage eingeben');
-  if (text.length > 1000) throw bad('Die Frage ist zu lang (höchstens 1000 Zeichen)');
+  if (!text) throw bad("Please enter a question");
+  if (text.length > 1000) throw bad("The question is too long (at most 1000 characters)");
   const recent = app.db.get<{ n: number; last: string | null }>('SELECT COUNT(*) n, MAX(created_at) last FROM webinar_questions WHERE registration_id = ?', reg.id)!;
-  if (Number(recent.n) >= 10) throw new HttpError(429, 'Du hast schon viele Fragen gestellt – das Team meldet sich bei dir');
-  if (recent.last && at.getTime() - Date.parse(recent.last) < 4000) throw new HttpError(429, 'Bitte einen Moment warten, bevor du die nächste Frage stellst');
+  if (Number(recent.n) >= 10) throw new HttpError(429, "You have already asked a lot of questions; the team will get back to you");
+  if (recent.last && at.getTime() - Date.parse(recent.last) < 4000) throw new HttpError(429, "Please wait a moment before asking the next question");
   const contact = getContact(app, w.location_id, reg.contact_id);
-  if (!contact) throw new HttpError(404, 'Kontakt nicht gefunden');
+  if (!contact) throw new HttpError(404, "Contact not found");
   const conversationId = getOrCreateConversation(app, w.location_id, contact.id);
   const msg = { id: newId(), location_id: w.location_id, conversation_id: conversationId, contact_id: contact.id, channel: 'chat', direction: 'in', subject: `Webinar-Frage: ${w.title}`.slice(0, 200), body: text, status: 'received', error: '', source: 'Webinar', created_at: new Date().toISOString() };
   app.db.insert('messages', msg);
@@ -208,10 +208,10 @@ export function conversationOf(app: App, w: Webinar, reg: Registration) {
 /** One answer of a viewer to a poll; changing the mind is not possible (the result would not mean anything). */
 export function vote(app: App, w: Webinar, reg: Registration, pollId: string, choice: unknown): { counts: number[]; mine: number[] } {
   const poll = w.settings.room.polls.find((p) => p.id === pollId);
-  if (!poll) throw new HttpError(404, 'Umfrage nicht gefunden');
+  if (!poll) throw new HttpError(404, "Poll not found");
   const picked = [...new Set((Array.isArray(choice) ? choice : [choice]).map(Number))].filter((n) => Number.isInteger(n) && n >= 0 && n < poll.options.length);
-  if (!picked.length) throw bad('Bitte eine Antwort wählen');
-  if (!poll.multiple && picked.length > 1) throw bad('Bei dieser Umfrage ist nur eine Antwort möglich');
+  if (!picked.length) throw bad("Please choose an answer");
+  if (!poll.multiple && picked.length > 1) throw bad("Only one answer is possible in this poll");
   const first = app.db.run('INSERT OR IGNORE INTO webinar_votes (registration_id, poll_id, webinar_id, location_id, choice, created_at) VALUES (?, ?, ?, ?, ?, ?)', reg.id, poll.id, w.id, w.location_id, JSON.stringify(picked), nowOf(app).toISOString()).changes > 0;
   if (first) logActivity(app, w.location_id, reg.contact_id, 'webinar.poll', `Umfrage im Webinar „${w.title}“: ${poll.question.slice(0, 80)} → ${picked.map((i) => poll.options[i]).join(', ')}`, { webinar_id: w.id, poll_id: poll.id });
   return pollCounts(app, w, poll.id, reg.id);

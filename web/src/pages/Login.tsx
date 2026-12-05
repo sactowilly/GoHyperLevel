@@ -9,7 +9,6 @@ import { ProviderIcon } from '../provider-icon';
 import { resolveDark, usePrefs } from '../theme/store';
 import { PRODUCT_ICON } from '../theme/brand-icon';
 import { serverText, useT } from '../i18n';
-import { LanguageLinks } from '../i18n/LanguageMenu';
 
 // Passkeys: the WebAuthn helpers (../webauthn) are a chunk of their own – fetched when a passkey is on offer, used on the click.
 // (The support check is the one of webauthn.ts, repeated here so the login page needs no download for it.)
@@ -84,7 +83,6 @@ function Shell({ branding, title, text, children }: { branding: Branding; title:
             {t('Hilfe:')} <a href={`mailto:${branding.support_email}`}>{branding.support_email}</a>
           </p>
         )}
-        <LanguageLinks />
       </div>
     </div>
   );

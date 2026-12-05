@@ -124,8 +124,8 @@ export const checkoutLawModule: Module = {
         const small = !!loc?.settings.invoices?.small_business;
         const info = [
           l.withdrawal ? `Informationen zum <a href="${escapeHtml(l.withdrawal)}" target="_blank" rel="noopener">Widerrufsrecht</a>` : '',
-          l.privacy ? `<a href="${escapeHtml(l.privacy)}" target="_blank" rel="noopener">Datenschutz</a>` : '',
-          l.imprint ? `<a href="${escapeHtml(l.imprint)}" target="_blank" rel="noopener">Impressum</a>` : '',
+          l.privacy ? `<a href="${escapeHtml(l.privacy)}" target="_blank" rel="noopener">Privacy policy</a>` : '',
+          l.imprint ? `<a href="${escapeHtml(l.imprint)}" target="_blank" rel="noopener">Legal notice</a>` : '',
         ].filter(Boolean);
         const vat = small ? 'Gemäß § 19 UStG wird keine Umsatzsteuer berechnet.' : 'Alle Preise inklusive der gesetzlichen Umsatzsteuer.';
         const ship = type === 'physical' ? ' Zuzüglich etwaiger Versandkosten.' : type === 'digital' || type === 'service' ? ' Keine Versandkosten.' : '';
@@ -143,9 +143,9 @@ export const checkoutLawModule: Module = {
         const loc = app.location(o.product.location_id);
         const type = typeOf(s, o.product.id);
         const body = ctx.body ?? {};
-        if (s.terms_url && !ticked(body.law_terms)) throw new Error('Bitte bestätige, dass du die AGB gelesen hast und akzeptierst.');
+        if (s.terms_url && !ticked(body.law_terms)) throw new Error("Please confirm that you have read and accept the terms.");
         const waiver = type === 'digital' || type === 'service' ? type : '';
-        if (waiver && !ticked(body.law_waiver)) throw new Error(waiver === 'digital' ? 'Bitte stimme der sofortigen Bereitstellung der digitalen Inhalte und dem Erlöschen des Widerrufsrechts zu.' : 'Bitte bestätige den Beginn der Dienstleistung vor Ablauf der Widerrufsfrist.');
+        if (waiver && !ticked(body.law_waiver)) throw new Error(waiver === 'digital' ? "Please agree to the immediate provision of the digital content and the loss of your right of withdrawal." : "Please confirm that the service may start before the withdrawal period ends.");
         if (!s.terms_url && !waiver) return;
         const loc2 = o.product.location_id as string;
         const terms = s.terms_url ? ensureText(app, loc2, 'checkout:terms', termsPlain) : null;
@@ -219,7 +219,7 @@ export const checkoutLawModule: Module = {
 
     // --- API -----------------------------------------------------------------------------------------------------------------
     const writable = (ctx: Ctx) => {
-      if (ctx.scope === 'read') throw new HttpError(403, 'Dieser Schlüssel darf nur lesen');
+      if (ctx.scope === 'read') throw new HttpError(403, "This key is read-only");
     };
     router.get('/api/checkout-law/settings', 'location', (ctx) => {
       const s = lawOf(ctx.locationId);
@@ -228,9 +228,9 @@ export const checkoutLawModule: Module = {
     router.put('/api/checkout-law/settings', 'location', (ctx) => {
       writable(ctx);
       const b = ctx.body ?? {};
-      if (b.button_text !== undefined && String(b.button_text).trim() && !buttonOk(String(b.button_text))) throw bad('Der Button muss die Zahlungspflicht eindeutig nennen, z. B. „zahlungspflichtig bestellen“ (§ 312j BGB)');
-      if (b.terms_url !== undefined && String(b.terms_url).trim() && !url(b.terms_url)) throw bad('Adresse der AGB: eine vollständige https-Adresse');
-      if (b.withdrawal_url !== undefined && String(b.withdrawal_url).trim() && !url(b.withdrawal_url)) throw bad('Adresse der Widerrufsbelehrung: eine vollständige https-Adresse');
+      if (b.button_text !== undefined && String(b.button_text).trim() && !buttonOk(String(b.button_text))) throw bad("The button must clearly state the obligation to pay, e.g. “Order with obligation to pay” (§ 312j BGB)");
+      if (b.terms_url !== undefined && String(b.terms_url).trim() && !url(b.terms_url)) throw bad("Address of the terms: a full https address");
+      if (b.withdrawal_url !== undefined && String(b.withdrawal_url).trim() && !url(b.withdrawal_url)) throw bad("Address of the cancellation policy: a full https address");
       const loc = app.location(ctx.locationId)!;
       const next = cleanLaw({ ...lawOf(ctx.locationId), ...b, products: b.products !== undefined ? b.products : lawOf(ctx.locationId).products });
       db.run('UPDATE locations SET settings = ? WHERE id = ?', JSON.stringify(sealSettings(app, { ...loc.settings, checkout_law: next }).value), ctx.locationId);

@@ -121,7 +121,7 @@ function ListView({ v }: { v: Extract<View, { kind: 'list' }> }) {
       </ul>
       {v.total !== undefined && v.total > v.rows.length && (
         <Go url={v.url} className="bd-more">
-          Alle {v.total.toLocaleString('de-DE')} ansehen
+          All {v.total.toLocaleString('de-DE')} ansehen
         </Go>
       )}
     </div>
@@ -156,7 +156,7 @@ function TableView({ v }: { v: Extract<View, { kind: 'table' }> }) {
       </table>
       {v.total !== undefined && v.total > v.rows.length && (
         <Go url={v.url} className="bd-more">
-          Alle {v.total.toLocaleString('de-DE')} ansehen
+          All {v.total.toLocaleString('de-DE')} ansehen
         </Go>
       )}
     </div>
@@ -182,7 +182,7 @@ function KanbanView({ v }: { v: Extract<View, { kind: 'kanban' }> }) {
                 {k.meta && <span className="bd-row-meta">{k.meta}</span>}
               </Go>
             ))}
-            {c.count > c.cards.length && <span className="bd-hint">+ {c.count - c.cards.length} weitere</span>}
+            {c.count > c.cards.length && <span className="bd-hint">+ {c.count - c.cards.length} more</span>}
           </div>
         </section>
       ))}
@@ -191,7 +191,7 @@ function KanbanView({ v }: { v: Extract<View, { kind: 'kanban' }> }) {
 }
 
 function AgendaView({ v }: { v: Extract<View, { kind: 'agenda' }> }) {
-  if (!v.days.length) return <Quiet text={v.empty ?? 'Keine Termine.'} />;
+  if (!v.days.length) return <Quiet text={v.empty ?? "No appointments."} />;
   return (
     <div className="bd-agenda">
       {v.days.map((d) => (

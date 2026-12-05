@@ -41,17 +41,17 @@ export const companyBulkModule: Module = {
 
     router.post('/api/companies/bulk', 'location', async (ctx) => {
       const action = String(ctx.body?.action ?? '') as Action;
-      if (!ACTIONS.includes(action)) throw bad(`Unbekannte Aktion (${ACTIONS.join(', ')})`);
+      if (!ACTIONS.includes(action)) throw bad(`Unknown action (${ACTIONS.join(', ')})`);
       const ids = bodyIds(ctx.body);
-      if (!ids.length) throw bad('ids: die gewählten Firmen angeben');
+      if (!ids.length) throw bad("ids: give the chosen companies");
       const own = db.all<{ id: string; name: string }>(`SELECT id, name FROM companies WHERE location_id = ? AND id IN (${ids.map(() => '?').join(',')})`, ctx.locationId, ...ids);
-      if (own.length !== ids.length) throw bad('Unbekannte Firma');
+      if (own.length !== ids.length) throw bad("Unknown company");
       const failed: { id: string; name: string; error: string }[] = [];
       const msg = (e: unknown) => (e instanceof HttpError || e instanceof Error ? e.message : String(e));
 
       if (action === 'enroll') {
         const wf = String(ctx.body?.workflow_id ?? '');
-        if (!wf) throw bad('workflow_id: den Workflow angeben');
+        if (!wf) throw bad("workflow_id: give the workflow");
         const contacts = db.all<{ cid: string }>(
           `SELECT DISTINCT CASE WHEN a.a_type = 'contact' THEN a.a_id ELSE a.b_id END AS cid FROM associations a
            WHERE a.location_id = ? AND ((a.a_type = 'contact' AND a.b_type = 'company' AND a.b_id IN (${ids.map(() => '?').join(',')}))

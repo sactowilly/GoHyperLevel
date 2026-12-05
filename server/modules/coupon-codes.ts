@@ -32,21 +32,21 @@ export interface IssueInput {
 export function issueCodes(app: App, locationId: string, i: IssueInput): { codes: string[]; expires_at: string | null; product: { id: string; name: string } } {
   const { db } = app;
   const p = db.get<any>('SELECT id, name, recurring FROM products WHERE id = ? AND location_id = ?', i.productId, locationId);
-  if (!p) throw notFound('Produkt nicht gefunden');
-  if (p.recurring) throw bad('Rabattcodes gehen nur für Einmal-Produkte');
+  if (!p) throw notFound("Product not found");
+  if (p.recurring) throw bad("Discount codes only work for one-off products");
   const value = Math.round(i.value);
-  if (i.kind === 'percent' && (!(value >= 1) || value > 100)) throw bad('Rabatt: 1 bis 100 %');
-  if (i.kind === 'amount' && !(value >= 1)) throw bad('Rabatt: Betrag in Cent fehlt');
+  if (i.kind === 'percent' && (!(value >= 1) || value > 100)) throw bad("Discount: 1 to 100 %");
+  if (i.kind === 'amount' && !(value >= 1)) throw bad("Discount: amount in cents is missing");
   const count = Math.round(i.count ?? 1);
-  if (!(count >= 1) || count > MAX_BULK) throw bad(`Anzahl: 1 bis ${MAX_BULK}`);
+  if (!(count >= 1) || count > MAX_BULK) throw bad(`Quantity: 1 to ${MAX_BULK}`);
   const days = i.validDays === null || i.validDays === undefined ? 30 : Math.round(i.validDays);
-  if (days < 0 || days > 3650) throw bad('Gültigkeit: 0 (unbegrenzt) bis 3650 Tage');
+  if (days < 0 || days > 3650) throw bad("Validity: 0 (unlimited) to 3650 days");
   const expires = days ? new Date(Date.now() + days * 86_400_000).toISOString() : null;
   const prefix = String(i.prefix ?? '')
     .toUpperCase()
     .replace(/[^A-Z0-9]/g, '')
     .slice(0, 12);
-  if (i.contactId && !getContact(app, locationId, i.contactId)) throw notFound('Kontakt nicht gefunden');
+  if (i.contactId && !getContact(app, locationId, i.contactId)) throw notFound("Contact not found");
   const codes: string[] = [];
   db.tx(() => {
     for (let n = 0; n < count; n++) {
@@ -115,11 +115,11 @@ export const couponCodesModule: Module = {
     router.post('/api/coupon-codes', 'location', (ctx) => {
       const b = ctx.body ?? {};
       return issueCodes(app, ctx.locationId, {
-        productId: str(b.product_id, 'Produkt', { required: true, max: 64 }),
+        productId: str(b.product_id, "Product", { required: true, max: 64 }),
         kind: b.kind === 'amount' ? 'amount' : 'percent',
         value: num(b.value, 0),
         validDays: b.valid_days === undefined || b.valid_days === null || b.valid_days === '' ? null : num(b.valid_days, 30),
-        prefix: str(b.prefix, 'Präfix', { max: 40 }),
+        prefix: str(b.prefix, "Prefix", { max: 40 }),
         count: num(b.count, 1),
         contactId: b.contact_id ? String(b.contact_id) : null,
         source: b.source === 'mcp' ? 'mcp' : 'api',
@@ -146,9 +146,9 @@ export const couponCodesModule: Module = {
         summary: 'Erzeugt für den Kontakt einen persönlichen Code, der einmal auf der Kaufseite eines Produkts gilt – {{var.coupon_code}} in den nächsten Schritten.',
         doc: 'Der Code (z. B. GEBURTSTAG-7KQ2M9XA) gilt genau einmal für das gewählte Einmal-Produkt, als Prozent- oder Betragsrabatt, bis zum Ablauf. Danach z. B. „E-Mail senden“ mit {{var.coupon_code}} und {{var.coupon_expires}}. Die Codes stehen unter Produkt → Kaufseite → Rabattcodes und unter /api/coupon-codes.',
         fields: [
-          { key: 'product_id', label: 'Produkt', type: 'product', required: true },
-          { key: 'kind', label: 'Art', type: 'select', options: [['percent', 'Prozent'], ['amount', 'Betrag (Cent, brutto)']], default: 'percent' },
-          { key: 'value', label: 'Rabatt', type: 'number', required: true, default: 10 },
+          { key: 'product_id', label: "Product", type: 'product', required: true },
+          { key: 'kind', label: 'Art', type: 'select', options: [['percent', "Percent"], ['amount', 'Betrag (Cent, brutto)']], default: 'percent' },
+          { key: 'value', label: "Discount", type: 'number', required: true, default: 10 },
           { key: 'valid_days', label: 'Gültig (Tage, 0 = unbegrenzt)', type: 'number', default: 30 },
           { key: 'prefix', label: 'Präfix (optional)', type: 'text', placeholder: 'GEBURTSTAG' },
         ],
@@ -157,7 +157,7 @@ export const couponCodesModule: Module = {
         sample: { product_id: '', kind: 'percent', value: 10, valid_days: 30, prefix: 'DANKE' },
       },
       run: (run, s, vars) => {
-        if (!run.contact_id) throw new Error('Kein Kontakt im Lauf');
+        if (!run.contact_id) throw new Error("No contact in the run");
         const r = issueCodes(app, run.location_id, {
           productId: String(s.product_id ?? ''),
           kind: s.kind === 'amount' ? 'amount' : 'percent',

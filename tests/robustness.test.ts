@@ -79,7 +79,7 @@ describe('bad input is a 4xx, never a 500', () => {
     for (const p of ['/api/pm/tasks?from=zzz', '/api/pm/tasks?to=2026-13-45', '/api/pm/time?from=zzz', '/api/pm/time/report?from=zzz', '/api/pm/time/export.csv?to=nope']) {
       const r = await t.api.get(p);
       expect(r.status, p).toBe(400);
-      expect(r.data.error).toMatch(/JJJJ-MM-TT/);
+      expect(r.data.error).toMatch(/YYYY-MM-DD/i);
     }
     expect((await t.api.get('/api/pm/tasks?from=2026-02-01&to=2026-02-28')).status).toBe(200);
   });
@@ -93,7 +93,7 @@ describe('bad input is a 4xx, never a 500', () => {
     router.post('/api/_test/sqlbug', 'user', () => db.run('SELECT * FROM table_that_does_not_exist'));
     const date = await t.api.get('/api/_test/date');
     expect(date.status).toBe(400);
-    expect(date.data.error).toMatch(/Datum/);
+    expect(date.data.error).toMatch(/date/i);
     expect((await t.api.post('/api/_test/dup')).status).toBe(200);
     expect((await t.api.post('/api/_test/dup')).status).toBe(409);
     const nn = await t.api.post('/api/_test/notnull');
@@ -130,7 +130,7 @@ describe('bad input is a 4xx, never a 500', () => {
     const db = new Db(':memory:');
     db.raw.exec('CREATE TABLE b (x BLOB, y TEXT)');
     db.run('INSERT INTO b (x, y) VALUES (?, ?)', Buffer.from('abc'), 'ok');
-    expect(() => db.run('INSERT INTO b (x, y) VALUES (?, ?)', null, { a: 1 } as any)).toThrow(/Ungültiger Wert/);
+    expect(() => db.run('INSERT INTO b (x, y) VALUES (?, ?)', null, { a: 1 } as any)).toThrow(/Invalid value/i);
     expect(() => db.run('INSERT INTO b (x, y) VALUES (?, ?)', null, ['a'] as any)).toThrow(/Ungültiger Wert/);
     db.close();
   });

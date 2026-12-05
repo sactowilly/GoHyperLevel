@@ -33,7 +33,7 @@ const out = (r: FollowUp | undefined) => (r ? { contact_id: r.contact_id, due_at
 
 const TRIGGER: TriggerMeta = {
   type: 'contact.follow_up_due',
-  label: 'Wiedervorlage fällig',
+  label: "Follow-up due",
   category: 'contact',
   summary: 'Ein zurückgestellter Kontakt ist wieder da: sein Wiedervorlage-Datum ist erreicht oder er hat geantwortet.',
   doc: 'Feuert einmal je Wiedervorlage, sobald das Datum erreicht ist (oder der Kontakt vorher schreibt). {{event.note}} ist der Grund der Wiedervorlage, {{event.due_at}} der Zeitpunkt.',
@@ -74,16 +74,16 @@ export const contactFollowupModule: Module = {
 
     const contactOf = (ctx: Ctx) => {
       const c = getContact(app, ctx.locationId!, ctx.params.id);
-      if (!c) throw notFound('Kontakt nicht gefunden');
+      if (!c) throw notFound("Contact not found");
       return c;
     };
     /** A day ("2026-11-20") means the start of that day in the sub-account's time zone. */
     const dueOf = (ctx: Ctx, v: unknown): string => {
-      const s = str(v, 'Datum', { required: true, max: 40 });
+      const s = str(v, "Date", { required: true, max: 40 });
       const tz = app.location(ctx.locationId!)?.timezone || 'Europe/Berlin';
       const d = DAY.test(s) ? zonedToUtc(s, '00:00', tz) : new Date(s);
-      if (Number.isNaN(d.getTime())) throw bad('Datum: YYYY-MM-DD oder ISO-Zeitpunkt');
-      if (d.getTime() > Date.now() + 5 * 365 * 86_400_000) throw bad('Wiedervorlage höchstens 5 Jahre im Voraus');
+      if (Number.isNaN(d.getTime())) throw bad("Date: YYYY-MM-DD or an ISO timestamp");
+      if (d.getTime() > Date.now() + 5 * 365 * 86_400_000) throw bad("Follow-up at most 5 years ahead");
       return d.toISOString();
     };
     const get = (contactId: string) => db.get<FollowUp>('SELECT * FROM contact_followups WHERE contact_id = ?', contactId);
@@ -100,7 +100,7 @@ export const contactFollowupModule: Module = {
         contact_id: c.id,
         location_id: ctx.locationId!,
         due_at: dueOf(ctx, b.at ?? b.due_at),
-        note: str(b.note, 'Notiz', { max: 500 }) ?? '',
+        note: str(b.note, "Note", { max: 500 }) ?? '',
         set_by: ctx.user?.id ?? null,
         set_by_name: (ctx.user?.name ?? (ctx.viaApiKey ? 'API' : '')).slice(0, 200),
         created_at: now(),
@@ -116,7 +116,7 @@ export const contactFollowupModule: Module = {
     });
     router.get('/api/follow-ups', 'location', (ctx) => {
       const state = ctx.query.get('state') ?? 'due';
-      if (!['due', 'waiting', 'all'].includes(state)) throw bad('state: due, waiting oder all');
+      if (!['due', 'waiting', 'all'].includes(state)) throw bad("state: due, waiting or all");
       const cond = state === 'due' ? 'AND f.due_at <= ?' : state === 'waiting' ? 'AND f.due_at > ?' : 'AND ? IS NOT NULL';
       return db
         .all<FollowUp & { first_name: string; last_name: string; email: string; phone: string }>(

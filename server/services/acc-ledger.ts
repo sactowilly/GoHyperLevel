@@ -191,9 +191,9 @@ export interface EntryRow {
 }
 
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
-export function cleanDate(v: unknown, field = 'Datum'): string {
+export function cleanDate(v: unknown, field = "Date"): string {
   const s = String(v ?? '').trim();
-  if (!DATE_RE.test(s) || Number.isNaN(Date.parse(`${s}T00:00:00Z`)) || new Date(`${s}T00:00:00Z`).toISOString().slice(0, 10) !== s) throw bad(`${field}: bitte als JJJJ-MM-TT angeben`);
+  if (!DATE_RE.test(s) || Number.isNaN(Date.parse(`${s}T00:00:00Z`)) || new Date(`${s}T00:00:00Z`).toISOString().slice(0, 10) !== s) throw bad(`${field}: please enter as YYYY-MM-DD`);
   return s;
 }
 export const periodOf = (date: string) => date.slice(0, 7);
@@ -235,14 +235,14 @@ export function normalizePosting(p: PostingIn, chart: Map<string, AccountRow>, m
   const credit = String(p.credit ?? '').trim();
   const dAcc = chart.get(debit);
   const cAcc = chart.get(credit);
-  if (!dAcc) throw bad(`Soll-Konto „${debit}“ gibt es nicht im Kontenrahmen`);
-  if (!cAcc) throw bad(`Haben-Konto „${credit}“ gibt es nicht im Kontenrahmen`);
-  if (!dAcc.active) throw bad(`Konto ${debit} ist deaktiviert`);
-  if (!cAcc.active) throw bad(`Konto ${credit} ist deaktiviert`);
-  if (debit === credit) throw bad('Soll- und Haben-Konto müssen verschieden sein');
+  if (!dAcc) throw bad(`Debit account “${debit}” does not exist in the chart of accounts`);
+  if (!cAcc) throw bad(`Credit account “${credit}” does not exist in the chart of accounts`);
+  if (!dAcc.active) throw bad(`Account ${debit} is deactivated`);
+  if (!cAcc.active) throw bad(`Account ${credit} is deactivated`);
+  if (debit === credit) throw bad("Debit and credit accounts must be different");
   const amount = Number(p.amount_cents);
-  if (!Number.isInteger(amount) || amount <= 0) throw bad('Der Betrag muss größer als 0 sein (in Cent, ganze Zahl)');
-  if (amount > 99_999_999_999) throw bad('Betrag zu groß');
+  if (!Number.isInteger(amount) || amount <= 0) throw bad("The amount must be greater than 0 (in cents, whole number)");
+  if (amount > 99_999_999_999) throw bad("Amount too large");
   let code: TaxCode;
   try {
     code = cleanTaxCode(p.tax_code, 'none');
@@ -251,9 +251,9 @@ export function normalizePosting(p: PostingIn, chart: Map<string, AccountRow>, m
   }
   const def = TAX_CODES[code];
   const known = p.net_cents !== undefined && p.tax_cents !== undefined ? { net: Math.round(Number(p.net_cents)), tax: Math.round(Number(p.tax_cents)) } : {};
-  if ((known as any).net !== undefined && (!Number.isInteger((known as any).net) || !Number.isInteger((known as any).tax) || (known as any).net < 0 || (known as any).tax < 0)) throw bad('Netto/Steuer ungültig');
+  if ((known as any).net !== undefined && (!Number.isInteger((known as any).net) || !Number.isInteger((known as any).tax) || (known as any).net < 0 || (known as any).tax < 0)) throw bad("Invalid net/tax");
   const split = splitAmount(code, amount, known);
-  if (known && (known as any).net !== undefined && def.kind !== 'rc_in' && split.gross !== amount) throw bad('Netto + Steuer ergeben nicht den Betrag');
+  if (known && (known as any).net !== undefined && def.kind !== 'rc_in' && split.gross !== amount) throw bad("Net + tax do not add up to the amount");
   // The account that carries the tax: revenue for output codes, expense/asset for input codes.
   // Expense beats (plain) asset; bank, receivables and tax accounts never carry a tax code.
   const spend = (a: AccountRow) => (a.type === 'expense' ? 2 : a.type === 'asset' && !a.kind ? 1 : 0);
@@ -263,13 +263,13 @@ export function normalizePosting(p: PostingIn, chart: Map<string, AccountRow>, m
   else taxed = dAcc.type === 'income' || dAcc.type === 'expense' ? 'debit' : cAcc.type === 'income' || cAcc.type === 'expense' ? 'credit' : 'debit';
   const taxedAcc = taxed === 'debit' ? dAcc : cAcc;
   // DATEV "Automatikkonto": the account books its tax by itself, so the tax code has to be the one it expects.
-  if (taxedAcc.auto_tax && taxedAcc.auto_tax !== code) throw bad(`Konto ${taxedAcc.number} (${taxedAcc.name}) bucht automatisch „${TAX_CODES[taxedAcc.auto_tax as TaxCode].label}“ – bitte diesen Steuerschlüssel wählen oder ein anderes Konto`);
+  if (taxedAcc.auto_tax && taxedAcc.auto_tax !== code) throw bad(`Account ${taxedAcc.number} (${taxedAcc.name}) books “${TAX_CODES[taxedAcc.auto_tax as TaxCode].label}” automatically; please choose this tax code or another account`);
   // Revenue carries output codes, expenses and plain assets input codes (and reverse charge).
-  if (def.kind === 'output' && taxedAcc.type !== 'income') throw bad(`Der Steuerschlüssel „${def.label}“ gehört auf ein Erlöskonto, nicht auf ${taxedAcc.number}`);
-  if ((def.kind === 'input' || def.kind === 'rc_in') && spend(taxedAcc) === 0) throw bad(`Vorsteuer gehört auf ein Aufwands- oder Anlagekonto, nicht auf ${taxedAcc.number}`);
+  if (def.kind === 'output' && taxedAcc.type !== 'income') throw bad(`The tax code “${def.label}” belongs on a revenue account, not on ${taxedAcc.number}`);
+  if ((def.kind === 'input' || def.kind === 'rc_in') && spend(taxedAcc) === 0) throw bad(`Input tax belongs on an expense or asset account, not on ${taxedAcc.number}`);
   const tax = def.rate ? split.tax : 0;
   const accts = taxAccounts(code, mapping);
-  for (const a of [accts.in, accts.out]) if (tax && a && !chart.get(a)) throw bad(`Steuerkonto ${a} fehlt im Kontenrahmen (Einstellungen → Konten zuordnen)`);
+  for (const a of [accts.in, accts.out]) if (tax && a && !chart.get(a)) throw bad(`Tax account ${a} is missing from the chart of accounts (Settings → Assign accounts)`);
   return { debit, credit, amount_cents: amount, tax_code: code, net_cents: split.net, tax_cents: tax, taxed_side: taxed, text: String(p.text ?? '').slice(0, 300) };
 }
 
@@ -348,7 +348,7 @@ export function monthRange(from: string, to: string): string[] {
 
 /** Locks every month from the earliest unlocked one with entries through `through` (YYYY-MM). Irreversible. */
 export function lockThrough(app: App, locationId: string, through: string, user: { id: string | null; name: string }): string[] {
-  if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(through)) throw bad('Monat als JJJJ-MM angeben');
+  if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(through)) throw bad("Give the month as YYYY-MM");
   const first = app.db.get<{ p: string | null }>(`SELECT MIN(period) AS p FROM acc_entries WHERE location_id = ?`, locationId)?.p;
   const start = first && first < through ? first : through;
   const locked: string[] = [];
@@ -414,7 +414,7 @@ export function entryBySourceKey(app: App, locationId: string, key: string): Ent
 
 export function requireEnabled(app: App, locationId: string): AccSettings {
   const s = getSettings(app, locationId);
-  if (!s.enabled) throw new HttpError(409, 'Die Buchhaltung ist noch nicht eingerichtet – bitte zuerst den Kontenrahmen wählen (Buchhaltung → Einstellungen).');
+  if (!s.enabled) throw new HttpError(409, "Accounting has not been set up yet; please choose the chart of accounts first (Accounting → Settings).");
   return s;
 }
 
@@ -427,19 +427,19 @@ export function postEntry(app: App, locationId: string, input: EntryInput): { en
   }
   const date = cleanDate(input.date, 'Buchungsdatum');
   const docDate = input.doc_date ? cleanDate(input.doc_date, 'Belegdatum') : date;
-  const dueDate = input.due_date ? cleanDate(input.due_date, 'Fälligkeit') : null;
+  const dueDate = input.due_date ? cleanDate(input.due_date, "Due date") : null;
   const text = String(input.text ?? '').trim().slice(0, 200);
-  if (!text) throw bad('Buchungstext fehlt');
-  if (!Array.isArray(input.postings) || !input.postings.length) throw bad('Mindestens eine Buchung');
-  if (input.postings.length > 200) throw bad('Zu viele Buchungszeilen (höchstens 200)');
-  if (date < '2000-01-01' || date > '2100-12-31') throw bad('Buchungsdatum außerhalb des erlaubten Bereichs');
-  if (lockedPeriod(app, locationId, date)) throw new HttpError(409, `Der Zeitraum ${periodOf(date)} ist festgeschrieben – gebucht werden kann nur in offenen Monaten (Korrekturen per Storno).`);
+  if (!text) throw bad("Booking text is missing");
+  if (!Array.isArray(input.postings) || !input.postings.length) throw bad("At least one booking");
+  if (input.postings.length > 200) throw bad("Too many booking lines (at most 200)");
+  if (date < '2000-01-01' || date > '2100-12-31') throw bad("Booking date outside the allowed range");
+  if (lockedPeriod(app, locationId, date)) throw new HttpError(409, `The period ${periodOf(date)} is locked; bookings can only be made in open months (corrections by reversal).`);
   const chart = chartMap(app, locationId);
   const postings = input.postings.map((p) => normalizePosting(p, chart, settings.mapping));
   const lines = postings.flatMap((p) => expandPosting(p, settings.mapping));
-  for (const l of lines) if (!chart.get(l.account)) throw bad(`Konto ${l.account} fehlt im Kontenrahmen`);
+  for (const l of lines) if (!chart.get(l.account)) throw bad(`Account ${l.account} is missing from the chart of accounts`);
   const bal = balance(lines);
-  if (!bal.balanced) throw bad('Die Buchung ist nicht ausgeglichen (Soll ≠ Haben)');
+  if (!bal.balanced) throw bad("The booking is not balanced (debit ≠ credit)");
   const user = { id: input.user_id ?? null, name: input.actor ?? 'System' };
   return txn(app, () => {
     const last = app.db.get<{ seq: number; hash: string }>('SELECT seq, hash FROM acc_entries WHERE location_id = ? ORDER BY seq DESC LIMIT 1', locationId);
@@ -485,9 +485,9 @@ export function postEntry(app: App, locationId: string, input: EntryInput): { en
 /** Cancels an entry by a counter-entry on `date` (default: today, or the first open day). The original stays untouched. */
 export function stornoEntry(app: App, locationId: string, entryId: string, opts: { date?: string; reason?: string; user?: { id: string | null; name: string } } = {}): EntryRow {
   const orig = getEntry(app, locationId, entryId);
-  if (!orig) throw notFound('Buchung nicht gefunden');
-  if (orig.reversed_by) throw bad('Diese Buchung wurde schon storniert');
-  if (orig.reverses_id) throw bad('Eine Storno-Buchung lässt sich nicht erneut stornieren – bitte neu buchen');
+  if (!orig) throw notFound("Booking not found");
+  if (orig.reversed_by) throw bad("This booking has already been reversed");
+  if (orig.reverses_id) throw bad("A reversal cannot be reversed again; please make a new booking");
   const date = opts.date ? cleanDate(opts.date, 'Stornodatum') : bookingDate(app, locationId, todayYmd(app, locationId));
   const reason = String(opts.reason ?? '').trim().slice(0, 120);
   const postings: PostingIn[] = orig.postings.map((p) => ({

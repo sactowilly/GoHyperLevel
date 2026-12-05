@@ -93,7 +93,7 @@ export async function askChecked<T>(
   o: { purpose: string; system: SystemBlock[]; user: string; maxTokens: number; timeoutMs: number; check: (raw: any) => { value?: T; errors: string[]; warnings: string[] }; what: string },
 ): Promise<Asked<T>> {
   const run = app.services.aiRun as ((i: any) => Promise<{ text: string; model: string; usage?: Usage; costMicros?: number }>) | undefined;
-  if (!run) throw new HttpError(409, 'Der KI-Assistent ist nicht verfügbar.');
+  if (!run) throw new HttpError(409, "The AI assistant is not available.");
   const info = modelInfo(app, ctx.locationId, o.purpose, ctx.user?.id);
   let user = o.user;
   let errors: string[] = [];
@@ -112,5 +112,5 @@ export async function askChecked<T>(
     if (!errors.length && checked.value !== undefined) return { value: checked.value, warnings: checked.warnings, attempts: attempt, tokens, cost_micros: Math.round(cost), model };
     user = retryText(o.user, r.text ?? '', errors);
   }
-  throw new HttpError(422, `Die KI hat nach ${ATTEMPTS} Versuchen keinen gültigen ${o.what} geliefert: ${errors.slice(0, 4).join(' · ')}`);
+  throw new HttpError(422, `After ${ATTEMPTS} attempts the AI did not return a valid ${o.what}: ${errors.slice(0, 4).join(' · ')}`);
 }

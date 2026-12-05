@@ -43,7 +43,7 @@ export async function mailRequest(label: string, fetcher: typeof fetch, token: T
         signal: AbortSignal.timeout(init.timeoutMs ?? 30_000),
       });
     } catch (e) {
-      const err = new MailError(`${label} nicht erreichbar: ${(e as Error).message}`, 0);
+      const err = new MailError(`${label} not reachable: ${(e as Error).message}`, 0);
       // a write that got no answer may have been carried out (the caller must not just repeat a send)
       err.unknownOutcome = (init.method ?? 'GET') !== 'GET' && outcomeUnknown(e);
       throw err;

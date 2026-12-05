@@ -63,7 +63,7 @@ describe('schema and parsing', () => {
     expect(r.ops[0]).toEqual({ op: 'add', type: 'list', ref: 'a', placement: 'top', config: { min_value: 5000 } });
     expect(r.ops[1]).toEqual({ op: 'resize', id: 'w1', dw: 2, dh: 1 });
     expect(r.ops[2]).toEqual({ op: 'theme', accent: '' });
-    expect(r.errors).toEqual(['Schritt 4: config_json ist kein gültiges JSON-Objekt']);
+    expect(r.errors).toEqual(['Step 4: config_json is not a valid JSON object']);
     expect(parseAnswer('```json\n{"message":"ok","ops":[],"unsupported":[]}\n```')).toMatchObject({ message: 'ok' });
     expect(parseAnswer('Hallo')).toBeNull();
   });
@@ -73,8 +73,8 @@ describe('schema and parsing', () => {
     registerCoreWidgets(reg);
     const text = describeCatalogue(reg.catalogue());
     for (const type of ['kpi', 'chart', 'list', 'pipeline', 'agenda', 'inbox', 'tasks', 'wiki', 'notes', 'embed', 'actions', 'calc', 'plugin']) expect(text).toContain(`• ${type} – `);
-    expect(text).toContain('revenue_by_month=Umsatz je Monat');
-    expect(text).toContain('min_value: Mindestwert (€)');
+    expect(text).toContain('revenue_by_month=Revenue per month');
+    expect(text).toContain('min_value: Minimum value (€)');
   });
 });
 
@@ -99,10 +99,10 @@ describe('compose: the example request', () => {
     // the model got the catalogue, the board and the wish – and the schema
     expect(calls).toHaveLength(1);
     expect(calls[0].purpose).toBe('boards');
-    expect(calls[0].user).toContain('• list – Liste');
+    expect(calls[0].user).toContain('• list – List');
     expect(calls[0].user).toContain(chart.id);
     expect(calls[0].user).toContain('Zeig mir oben die offenen Deals');
-    expect(calls[0].system).toContain('Texte in Notizen');
+    expect(calls[0].system).toContain('Text in notes');
     expect(strictCompatible(calls[0].schema)).toBe(true);
     // confirm
     const ok = await t.api.post(`/api/boards/${board.id}/proposals/${p.id}/apply`, {});
@@ -166,10 +166,10 @@ describe('compose: bad and impossible requests', () => {
     say('Hologramm.', [op({ type: 'hologramm' })]);
     say('Dann eben eine Notiz.', [op({ type: 'notes', config_json: '{"text":"ok"}' })]);
     const r = await compose(null, { prompt: 'Zeig ein Hologramm' });
-    expect(r.data.proposal.changes[0].text).toContain('Notiz');
+    expect(r.data.proposal.changes[0].text).toContain("Note");
     expect(calls).toHaveLength(2);
-    expect(calls[1].user).toContain('Dein letzter Vorschlag war nicht gültig');
-    expect(calls[1].user).toContain('Unbekanntes Widget „hologramm“');
+    expect(calls[1].user).toContain('Your previous proposal was invalid');
+    expect(calls[1].user).toContain('Unknown widget “hologramm”');
   });
 
   it('declines when the repair fails too, and still reports what the model could not do', async () => {
@@ -177,7 +177,7 @@ describe('compose: bad and impossible requests', () => {
     say('Immer noch erfunden.', [op({ type: 'hologramm2' })], [{ need: 'Ein Hologramm anzeigen', reason: 'Kein Widget dafür' }]);
     const r = await compose(null, { prompt: 'Zeig ein Hologramm' });
     expect(r.data).toMatchObject({ ok: false, proposal: null, applied: false });
-    expect(r.data.errors[0]).toMatch(/Unbekanntes Widget/);
+    expect(r.data.errors[0]).toMatch(/Unknown widget/);
     expect(r.data.unsupported[0].need).toBe('Ein Hologramm anzeigen');
     expect((await t.api.get(`/api/boards/${board.id}`)).data.version).toBe(2);
   });
@@ -187,7 +187,7 @@ describe('compose: bad and impossible requests', () => {
     say('x', [op({ type: 'list', config_json: '{"limit":9999}' })]);
     const r = await compose(null, { prompt: 'Liste mit Magie' });
     expect(r.data.ok).toBe(false);
-    expect(r.data.errors[0]).toMatch(/zwischen 3 und 30/);
+    expect(r.data.errors[0]).toMatch(/between 3 and 30/i);
     expect(calls[1].user).toContain('unbekanntes Feld „magic“');
   });
 
@@ -241,14 +241,14 @@ describe('compose: who may ask and who may confirm', () => {
     t.app.db.run('UPDATE board_proposals SET expires_at = ? WHERE id = ?', new Date(Date.now() - 1000).toISOString(), p.id);
     const gone = await t.api.post(`/api/boards/${board.id}/proposals/${p.id}/apply`, {});
     expect(gone.status).toBe(409);
-    expect(gone.data.error).toMatch(/abgelaufen/);
+    expect(gone.data.error).toMatch(/expired/i);
     // a proposal that points at a widget which has been removed in the meantime
     say('Größer.', [op({ op: 'resize', id: board.spec.widgets[0].id, dw: 2 })]);
     const q = (await compose(null, { prompt: 'Kurve größer', preview: true })).data.proposal;
     await t.api.post(`/api/boards/${board.id}/patch`, { ops: [{ op: 'remove', id: board.spec.widgets[0].id }] });
     const stale = await t.api.post(`/api/boards/${board.id}/proposals/${q.id}/apply`, {});
     expect(stale.status).toBe(409);
-    expect(stale.data.error).toMatch(/passt nicht mehr/);
+    expect(stale.data.error).toMatch(/board has changed/i);
   });
 
   it('lists the pending proposals of the person (a reload keeps the preview)', async () => {

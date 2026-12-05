@@ -97,7 +97,7 @@ describe('business hours', () => {
 
   it('builds the voicemail TwiML with escaped greeting', () => {
     const x = voicemailTwiml({ greeting: 'Müller & Söhne <GmbH>', record: true, maxLength: 90, action: 'https://x/rec', transcribe: true });
-    expect(x).toContain('<Say voice="Polly.Vicki" language="de-DE">Müller &amp; Söhne &lt;GmbH&gt;</Say>');
+    expect(x).toContain('<Say voice="Polly.Joanna" language="en-US">Müller &amp; Söhne &lt;GmbH&gt;</Say>');
     expect(x).toMatch(/<Record action="https:\/\/x\/rec" method="POST" maxLength="90"[^>]*transcribe="true" transcribeCallback="https:\/\/x\/rec"\/>/);
     expect(voicemailTwiml({ greeting: 'Hallo', record: false, maxLength: 90, action: 'x' })).not.toContain('<Record');
   });
@@ -107,7 +107,7 @@ describe('telephony (Twilio Voice)', () => {
   it('stores settings with a sealed, masked auth token', async () => {
     expect((await t.api.get('/api/calls/status')).data.ready).toBe(false);
     expect((await t.api.put('/api/telephony/settings', { account_sid: 'XY123' })).status).toBe(400);
-    expect((await t.api.put('/api/telephony/settings', { numbers: '+4930123456', forward_to: '+4930123456' })).data.error).toContain('Twilio-Nummer');
+    expect((await t.api.put('/api/telephony/settings', { numbers: '+4930123456', forward_to: '+4930123456' })).data.error).toContain('Twilio number itself');
     const r = await t.api.put('/api/telephony/settings', { account_sid: SID, auth_token: TOKEN, numbers: TWILIO_NUMBER, forward_to: '0151 12345678', hours_mode: 'always' });
     expect(r.status).toBe(200);
     expect(r.data).toMatchObject({ ready: true, auth_token_set: true, auth_token: '••••••', forward_to: [MOBILE], numbers: [TWILIO_NUMBER] });
@@ -132,7 +132,7 @@ describe('telephony (Twilio Voice)', () => {
     const call = callBySid(callSid(11));
     expect(call).toMatchObject({ direction: 'in', status: 'ringing', from_number: '+4917011111' });
     const contact = t.app.db.get('SELECT * FROM contacts WHERE id = ?', call.contact_id)!;
-    expect(contact).toMatchObject({ phone: '+4917011111', source: 'Anruf' });
+    expect(contact).toMatchObject({ phone: '+4917011111', source: 'Call' });
     const msg = t.app.db.get('SELECT * FROM messages WHERE id = ?', call.message_id)!;
     expect(msg).toMatchObject({ channel: 'call', direction: 'in', status: 'ringing' });
 
@@ -145,10 +145,10 @@ describe('telephony (Twilio Voice)', () => {
   });
 
   it('plays the greeting and records a voicemail outside business hours', async () => {
-    await t.api.put('/api/telephony/settings', { hours_mode: 'never', greeting: 'Hier ist {{location.name}}. Bitte sprechen Sie nach dem Ton.', transcribe: true });
+    await t.api.put('/api/telephony/settings', { hours_mode: 'never', greeting: 'You have reached {{location.name}}. Please leave a message after the tone.', transcribe: true });
     const r = await hook('voice', { CallSid: callSid(12), From: '+4917022222', To: TWILIO_NUMBER });
     expect(r.text).not.toContain('<Dial');
-    expect(r.text).toContain('<Say voice="Polly.Vicki" language="de-DE">Hier ist Testfirma. Bitte sprechen Sie nach dem Ton.</Say>');
+    expect(r.text).toContain('<Say voice="Polly.Joanna" language="en-US">You have reached Testfirma. Please leave a message after the tone.</Say>');
     expect(r.text).toContain(`<Record action="http://localhost/hooks/twilio/voice-recording/${loc}"`);
     expect(r.text).toContain('maxLength="120"');
     expect(callBySid(callSid(12)).reason).toBe('closed');
@@ -210,8 +210,8 @@ describe('telephony (Twilio Voice)', () => {
     expect(missed).toHaveLength(1);
     expect(missed[0].data).toMatchObject({ contactId: call.contact_id, direction: 'in', status: 'missed', from: '+4917033333' });
     const sms = t.app.db.get(`SELECT * FROM messages WHERE contact_id = ? AND channel = 'sms'`, call.contact_id);
-    expect(sms?.body).toContain('Anruf gerade verpasst');
-    expect(t.app.db.get('SELECT title FROM tasks WHERE contact_id = ?', call.contact_id)?.title).toBe('Rückruf: +4917033333 (+4917033333)');
+    expect(sms?.body).toContain('missed your call');
+    expect(t.app.db.get('SELECT title FROM tasks WHERE contact_id = ?', call.contact_id)?.title).toBe('Call back: +4917033333 (+4917033333)');
     expect((await t.api.get('/api/workflows/meta')).data.triggers).toEqual(expect.arrayContaining(['call.missed', 'call.voicemail', 'call.completed']));
   });
 
@@ -234,7 +234,7 @@ describe('telephony (Twilio Voice)', () => {
     expect(req.body.get('StatusCallback')).toBe(`http://localhost/hooks/twilio/voice-status/${loc}`);
     expect(req.body.getAll('StatusCallbackEvent')).toEqual(['initiated', 'ringing', 'answered', 'completed']);
     const tw = req.body.get('Twiml')!;
-    expect(tw).toContain('<Say voice="Polly.Vicki" language="de-DE">Verbinde mit Erika Muster.</Say>');
+    expect(tw).toContain('<Say voice="Polly.Joanna" language="en-US">Connecting to Erika Muster.</Say>');
     expect(tw).toContain(`<Dial callerId="${TWILIO_NUMBER}" timeout="30" action="http://localhost/hooks/twilio/voice-dial/${loc}" method="POST" record="record-from-answer-dual"`);
     // A recorded call: the person called hears the recording notice before the bridge (Twilio fetches it from this URL).
     expect(tw).toContain(`<Number url="http://localhost/hooks/twilio/voice-announce/${loc}" method="POST">+491704444444</Number></Dial>`);
@@ -252,7 +252,7 @@ describe('telephony (Twilio Voice)', () => {
     expect(done).toHaveLength(1);
     expect(done[0].data).toMatchObject({ contactId: contact.id, direction: 'out', duration: 95 });
     const msgs = (await t.api.get(`/api/contacts/${contact.id}/messages`)).data;
-    expect(msgs.find((m: any) => m.channel === 'call')).toMatchObject({ direction: 'out', status: 'completed', subject: 'Ausgehender Anruf (1:35)' });
+    expect(msgs.find((m: any) => m.channel === 'call')).toMatchObject({ direction: 'out', status: 'completed', subject: 'Outgoing call (1:35)' });
   });
 
   it('records a failed Twilio request as a failed call', async () => {

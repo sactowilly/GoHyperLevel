@@ -85,7 +85,7 @@ const TOOLS: Tool[] = [
     annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: true },
     run: (call, a) => {
       if (a.submission_id) return call.api('POST', `/api/assignments/submissions/${encodeURIComponent(a.submission_id)}/review`, { body: { status: a.status, feedback: a.feedback }, location: a.location_id });
-      if (!a.attempt_id) throw new Error('attempt_id oder submission_id angeben');
+      if (!a.attempt_id) throw new Error("Give attempt_id or submission_id");
       return call.api('POST', `/api/quizzes/attempts/${encodeURIComponent(a.attempt_id)}/review`, { body: { answers: a.answers, comment: a.comment }, location: a.location_id });
     },
   },
@@ -165,14 +165,14 @@ export const quizModule: Module = {
     const attemptOut = (a: any): AttemptRow => ({ ...a, answers: json(a.answers, {}), reviews: json(a.reviews, {}) });
     const mustQuiz = (ctx: Ctx) => {
       const q = quizOf(ctx.locationId, ctx.params.id);
-      if (!q) throw notFound('Quiz nicht gefunden');
+      if (!q) throw notFound("Quiz not found");
       return q;
     };
 
     registerTriggers(app, [
       {
         type: 'quiz.passed',
-        label: 'Quiz bestanden',
+        label: "Quiz passed",
         category: 'content',
         summary: 'Eine Person besteht ein Quiz (auch nach der Prüfung einer Kurzantwort).',
         doc: '{{event.percent}} ist das Ergebnis, {{event.quiz.title}} das Quiz, {{event.attempt}} die Nummer des Versuchs. Mit dem Filter nur für ein Quiz oder einen Kurs.',
@@ -182,7 +182,7 @@ export const quizModule: Module = {
       },
       {
         type: 'quiz.failed',
-        label: 'Quiz nicht bestanden',
+        label: "Quiz failed",
         category: 'content',
         summary: 'Ein Versuch liegt unter der Bestehensgrenze.',
         doc: '{{event.percent}} Ergebnis, {{event.attempts_left}} verbleibende Versuche (leer = unbegrenzt). Gut für eine Mail mit Lerntipps.',
@@ -215,11 +215,11 @@ export const quizModule: Module = {
     };
     const settingsFrom = (b: any, cur?: QuizRow) => {
       const pass = b.pass_percent === undefined ? (cur?.pass_percent ?? 70) : Math.round(Number(b.pass_percent));
-      if (!Number.isFinite(pass) || pass < 1 || pass > 100) throw bad('Bestehensgrenze: 1 bis 100 Prozent');
+      if (!Number.isFinite(pass) || pass < 1 || pass > 100) throw bad("Pass mark: 1 to 100 per cent");
       const attempts = b.max_attempts === undefined ? (cur?.max_attempts ?? 0) : Math.round(Number(b.max_attempts));
-      if (!Number.isFinite(attempts) || attempts < 0 || attempts > 50) throw bad('Versuche: 0 (unbegrenzt) bis 50');
+      if (!Number.isFinite(attempts) || attempts < 0 || attempts > 50) throw bad("Attempts: 0 (unlimited) to 50");
       const show = b.show_answers ?? cur?.show_answers ?? 'after_pass';
-      if (!['after_pass', 'always', 'never'].includes(show)) throw bad('Lösungen anzeigen: after_pass, always oder never');
+      if (!['after_pass', 'always', 'never'].includes(show)) throw bad("Show answers: after_pass, always or never");
       return { pass_percent: pass, max_attempts: attempts, gate: b.gate === undefined ? (cur?.gate ?? 1) : b.gate ? 1 : 0, shuffle: b.shuffle === undefined ? (cur?.shuffle ?? 0) : b.shuffle ? 1 : 0, show_answers: show };
     };
 
@@ -260,12 +260,12 @@ export const quizModule: Module = {
     router.post('/api/quizzes', 'location', (ctx) => {
       const b = ctx.body ?? {};
       const course = getCourse(app, ctx.locationId, String(b.course_id ?? ''));
-      if (!course) throw notFound('Kurs nicht gefunden');
+      if (!course) throw notFound("Course not found");
       const lesson = db.get<any>('SELECT * FROM course_lessons WHERE id = ? AND course_id = ? AND location_id = ?', String(b.lesson_id ?? ''), course.id, ctx.locationId);
-      if (!lesson) throw notFound('Lektion nicht gefunden');
-      if (db.get('SELECT 1 FROM quizzes WHERE lesson_id = ?', lesson.id)) throw bad('Diese Lektion hat schon ein Quiz');
-      if (db.get('SELECT 1 FROM assignments WHERE lesson_id = ?', lesson.id)) throw bad('Diese Lektion hat schon eine Aufgabe – ein Quiz bitte an einer anderen Lektion anlegen');
-      const row = { id: id(), location_id: ctx.locationId, course_id: course.id, lesson_id: lesson.id, title: str(b.title, 'Titel', { max: 160 }) || lesson.title, intro: str(b.intro, 'Einleitung', { max: 3000 }), ...settingsFrom(b), questions: cleanQuestions(b.questions), created_at: now(), updated_at: now() };
+      if (!lesson) throw notFound("Lesson not found");
+      if (db.get('SELECT 1 FROM quizzes WHERE lesson_id = ?', lesson.id)) throw bad("This lesson already has a quiz");
+      if (db.get('SELECT 1 FROM assignments WHERE lesson_id = ?', lesson.id)) throw bad("This lesson already has an assignment; please create the quiz on another lesson");
+      const row = { id: id(), location_id: ctx.locationId, course_id: course.id, lesson_id: lesson.id, title: str(b.title, "Title", { max: 160 }) || lesson.title, intro: str(b.intro, "Introduction", { max: 3000 }), ...settingsFrom(b), questions: cleanQuestions(b.questions), created_at: now(), updated_at: now() };
       db.insert('quizzes', row);
       return quizOut(quizOf(ctx.locationId, row.id)!);
     });
@@ -278,21 +278,21 @@ export const quizModule: Module = {
     router.post('/api/quizzes/:id/reset', 'location', (ctx) => {
       const q = mustQuiz(ctx);
       const contactId = clip(ctx.body?.contact_id, 40);
-      if (!contactId || !getContact(app, ctx.locationId, contactId)) throw notFound('Kontakt nicht gefunden');
+      if (!contactId || !getContact(app, ctx.locationId, contactId)) throw notFound("Contact not found");
       const n = db.run('DELETE FROM quiz_attempts WHERE quiz_id = ? AND contact_id = ?', q.id, contactId).changes;
       auditLog(app, ctx, ctx.locationId, 'quiz.reset', `Versuche zurückgesetzt (${q.title}, ${n})`, q.id);
       return { ok: true, removed: n };
     });
     router.post('/api/quizzes/attempts/:id/review', 'location', async (ctx) => {
       const a = db.get<any>('SELECT * FROM quiz_attempts WHERE id = ? AND location_id = ?', ctx.params.id, ctx.locationId);
-      if (!a) throw notFound('Versuch nicht gefunden');
-      if (a.status !== 'pending') throw bad('Dieser Versuch ist schon bewertet');
+      if (!a) throw notFound("Attempt not found");
+      if (a.status !== 'pending') throw bad("This attempt has already been graded");
       const q = quizOf(ctx.locationId, a.quiz_id)!;
       const given = ctx.body?.answers && typeof ctx.body.answers === 'object' ? ctx.body.answers : {};
       const reviews: Record<string, { correct: boolean; comment?: string }> = {};
       for (const question of q.questions.filter((x) => x.kind === 'short' && x.review === 'manual')) {
         const g = given[question.id];
-        if (g === undefined || typeof g.correct !== 'boolean') throw bad(`Bitte „${question.text.slice(0, 60)}“ als richtig oder falsch bewerten`);
+        if (g === undefined || typeof g.correct !== 'boolean') throw bad(`Please mark “${question.text.slice(0, 60)}” as right or wrong`);
         reviews[question.id] = { correct: g.correct, ...(g.comment ? { comment: clip(g.comment, 500) } : {}) };
       }
       return kit.finishReview(a.id, reviews, ctx.user?.name ?? 'API', clip(ctx.body?.comment, 1000), ctx);
@@ -302,8 +302,8 @@ export const quizModule: Module = {
       const q = mustQuiz(ctx);
       const b = ctx.body ?? {};
       const patch: Record<string, any> = { ...settingsFrom(b, q), updated_at: now() };
-      if (b.title !== undefined) patch.title = str(b.title, 'Titel', { required: true, max: 160 });
-      if (b.intro !== undefined) patch.intro = str(b.intro, 'Einleitung', { max: 3000 });
+      if (b.title !== undefined) patch.title = str(b.title, "Title", { required: true, max: 160 });
+      if (b.intro !== undefined) patch.intro = str(b.intro, "Introduction", { max: 3000 });
       if (b.questions !== undefined) patch.questions = cleanQuestions(b.questions);
       db.update('quizzes', q.id, patch, ctx.locationId);
       return quizOut(quizOf(ctx.locationId, q.id)!);
@@ -353,9 +353,9 @@ export const quizModule: Module = {
     /** Grades and stores one attempt. Throws German messages for "no more tries", "waiting for review", "already passed". */
     function submit(quiz: QuizRow, enrollmentId: string, contactId: string, answers: Answers): { attempt: AttemptRow; result: ReturnType<typeof gradeAttempt> } {
       const st = standing(quiz, contactId);
-      if (st.passed) throw bad('Du hast dieses Quiz schon bestanden.');
-      if (st.pending) throw bad('Dein letzter Versuch wird noch von der Kursleitung geprüft.');
-      if (!st.canTry) throw bad('Alle Versuche sind verbraucht. Bitte melde dich bei der Kursleitung.');
+      if (st.passed) throw bad("You have already passed this quiz.");
+      if (st.pending) throw bad("Your last attempt is still being reviewed by the course team.");
+      if (!st.canTry) throw bad("All attempts have been used. Please contact the course team.");
       const result = gradeAttempt(quiz.questions, answers);
       const passed = !result.pending && isPassed(result.percent, quiz.pass_percent);
       const row = {
@@ -381,7 +381,7 @@ export const quizModule: Module = {
       db.run(`UPDATE quiz_attempts SET status = 'graded', reviews = ?, score = ?, max_score = ?, percent = ?, passed = ?, comment = ?, reviewed_at = ?, reviewer = ? WHERE id = ?`, JSON.stringify(reviews), result.score, result.max, result.percent, passed ? 1 : 0, comment, now(), by, a.id);
       const done = attemptOut(db.get('SELECT * FROM quiz_attempts WHERE id = ?', a.id));
       announce(quiz, done, a.contact_id);
-      auditLog(app, ctx, a.location_id, 'quiz.review', `Quiz-Versuch bewertet (${quiz.title}: ${result.percent} %, ${passed ? 'bestanden' : 'nicht bestanden'})`, a.id, ctx ? undefined : by);
+      auditLog(app, ctx, a.location_id, 'quiz.review', `Quiz-Versuch bewertet (${quiz.title}: ${result.percent} %, ${passed ? 'bestanden' : "failed"})`, a.id, ctx ? undefined : by);
       const course = getCourse(app, a.location_id, quiz.course_id);
       const slug = course?.slug ?? '';
       void sendToContact(app, a.location_id, {
@@ -406,7 +406,7 @@ export const quizModule: Module = {
         const gated = new Set([...gatedLessons(s.course.id), ...((app.services.assignmentGates?.(s.course.id) as string[] | undefined) ?? [])]);
         for (let i = 0; i < idx; i++) {
           const e = s.lessons[i];
-          if (gated.has(e.id) && !s.done.has(e.id)) return `Schließe zuerst „${e.title}“ ab, dann geht es hier weiter.`;
+          if (gated.has(e.id) && !s.done.has(e.id)) return `Complete “${e.title}” first to continue.`;
         }
         return undefined;
       },

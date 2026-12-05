@@ -68,7 +68,7 @@ export const voiceModule: Module = {
       const key = `${ctx.user?.id ?? ctx.ip}:${kind}`;
       const t = Date.now();
       const list = (hits.get(key) ?? []).filter((x) => t - x < 60_000);
-      if (list.length >= RATE[kind]) throw new HttpError(429, 'Zu viele Anfragen – bitte eine Minute warten');
+      if (list.length >= RATE[kind]) throw new HttpError(429, "Too many requests; please wait a minute");
       list.push(t);
       hits.set(key, list);
       if (hits.size > 5000) for (const [k, v] of hits) if (!v.some((x) => t - x < 60_000)) hits.delete(k);
@@ -153,7 +153,7 @@ export const voiceModule: Module = {
         [s.stt.connection_id, stt, 'Spracherkennung'],
         [s.phone.stt_connection_id, stt, 'Spracherkennung am Telefon'],
       ] as const) {
-        if (cid && !set.has(cid)) throw bad(`${what}: Diese Verbindung gibt es nicht oder sie kann das nicht (Einstellungen → KI-Anbieter).`);
+        if (cid && !set.has(cid)) throw bad(`${what}: this connection does not exist or cannot do this (Settings → AI providers).`);
       }
     };
 
@@ -166,9 +166,9 @@ export const voiceModule: Module = {
     });
 
     router.get('/api/voice/voices', 'location', async (ctx) => {
-      const language = str(ctx.query.get('language'), 'Sprache', { max: 12 });
-      const connectionId = str(ctx.query.get('connection_id'), 'Verbindung', { max: 120 });
-      if (connectionId && !connectionsOf(ctx.locationId, 'audio_tts').some((c) => c.id === connectionId)) throw notFound('Verbindung nicht gefunden');
+      const language = str(ctx.query.get('language'), "Language", { max: 12 });
+      const connectionId = str(ctx.query.get('connection_id'), "Connection", { max: 120 });
+      if (connectionId && !connectionsOf(ctx.locationId, 'audio_tts').some((c) => c.id === connectionId)) throw notFound("Connection not found");
       try {
         const r = await listVoices(app, ctx.locationId, { connectionId: connectionId || null, language: language || undefined, refresh: ctx.query.get('refresh') === '1' });
         return { ...r, free_text: true };
@@ -185,10 +185,10 @@ export const voiceModule: Module = {
       throttle(ctx, 'test');
       const b = ctx.body ?? {};
       const text = str(b.text, 'Text', { max: 300 }) || 'Guten Tag, hier spricht Ihr digitaler Assistent. Wie kann ich Ihnen helfen?';
-      const connectionId = str(b.connection_id, 'Verbindung', { max: 120 });
-      if (connectionId && !connectionsOf(ctx.locationId, 'audio_tts').some((c) => c.id === connectionId)) throw notFound('Verbindung nicht gefunden');
+      const connectionId = str(b.connection_id, "Connection", { max: 120 });
+      if (connectionId && !connectionsOf(ctx.locationId, 'audio_tts').some((c) => c.id === connectionId)) throw notFound("Connection not found");
       try {
-        const out = await synthesize(app, { locationId: ctx.locationId, text, connectionId: connectionId || null, voice: str(b.voice, 'Stimme', { max: 120 }) || undefined, model: str(b.model, 'Modell', { max: 160 }) || undefined, language: str(b.language, 'Sprache', { max: 12 }) || undefined, speed: typeof b.speed === 'number' ? Math.max(0.5, Math.min(2, b.speed)) : undefined, instructions: str(b.instructions, 'Stil', { max: 500 }) || undefined });
+        const out = await synthesize(app, { locationId: ctx.locationId, text, connectionId: connectionId || null, voice: str(b.voice, "Voice", { max: 120 }) || undefined, model: str(b.model, "Model", { max: 160 }) || undefined, language: str(b.language, "Language", { max: 12 }) || undefined, speed: typeof b.speed === 'number' ? Math.max(0.5, Math.min(2, b.speed)) : undefined, instructions: str(b.instructions, "Style", { max: 500 }) || undefined });
         return { audio: dataUrl(out.mime, out.data), mime: out.mime, provider: out.provider, model: out.model, voice: out.voice, chars: out.chars, bytes: out.data.length, ms: out.ms };
       } catch (e) {
         throw asHttp(e);
@@ -212,22 +212,22 @@ export const voiceModule: Module = {
           const parsed = JSON.parse(buf.toString('utf8'));
           body = parsed && typeof parsed === 'object' ? parsed : {};
         } catch {
-          throw bad('Ungültiges JSON');
+          throw bad("Invalid JSON");
         }
         buf = undefined;
       }
       if (!buf?.length && typeof body.data === 'string') {
         const m = /^data:[\w/+.;=-]+;base64,(.+)$/s.exec(body.data);
-        if (!m) throw bad('Erwarte Rohdaten oder eine data:-URL');
-        if (m[1].length > MAX_STT_BYTES * 1.4) throw new HttpError(413, `Aufnahme ist zu groß (höchstens ${Math.round(MAX_STT_BYTES / 1024 / 1024)} MB)`);
+        if (!m) throw bad("Raw data or a data: URL is expected");
+        if (m[1].length > MAX_STT_BYTES * 1.4) throw new HttpError(413, `Recording is too large (at most ${Math.round(MAX_STT_BYTES / 1024 / 1024)} MB)`);
         buf = Buffer.from(m[1], 'base64');
       }
-      if (!buf?.length) throw bad('Aufnahme fehlt');
-      if (buf.length > MAX_STT_BYTES) throw new HttpError(413, `Aufnahme ist zu groß (höchstens ${Math.round(MAX_STT_BYTES / 1024 / 1024)} MB)`);
+      if (!buf?.length) throw bad("Recording is missing");
+      if (buf.length > MAX_STT_BYTES) throw new HttpError(413, `Recording is too large (at most ${Math.round(MAX_STT_BYTES / 1024 / 1024)} MB)`);
       return {
         audio: buf,
-        language: str(ctx.query.get('language') ?? body.language, 'Sprache', { max: 12 }) || undefined,
-        vocabulary: str(ctx.query.get('vocabulary') ?? body.vocabulary, 'Begriffe', { max: 500 }) || undefined,
+        language: str(ctx.query.get('language') ?? body.language, "Language", { max: 12 }) || undefined,
+        vocabulary: str(ctx.query.get('vocabulary') ?? body.vocabulary, "Terms", { max: 500 }) || undefined,
       };
     };
 
@@ -248,26 +248,26 @@ export const voiceModule: Module = {
       const b = ctx.body ?? {};
       let audio: Buffer;
       if (b.upload_id) {
-        const row = db.get<{ file: string }>('SELECT file FROM uploads WHERE id = ? AND location_id = ?', str(b.upload_id, 'Datei', { max: 80 }), ctx.locationId);
-        if (!row || !/^[\w.-]+$/.test(row.file)) throw notFound('Datei aus der Mediathek nicht gefunden');
+        const row = db.get<{ file: string }>('SELECT file FROM uploads WHERE id = ? AND location_id = ?', str(b.upload_id, "File", { max: 80 }), ctx.locationId);
+        if (!row || !/^[\w.-]+$/.test(row.file)) throw notFound("File from the media library not found");
         const path = join(app.config.dataDir, 'uploads', row.file);
-        if (!existsSync(path)) throw notFound('Datei fehlt auf dem Server');
+        if (!existsSync(path)) throw notFound("File is missing on the server");
         audio = readFileSync(path);
-        if (audio.length > MAX_STT_BYTES) throw new HttpError(413, 'Datei ist zu groß');
+        if (audio.length > MAX_STT_BYTES) throw new HttpError(413, "The file is too large");
       } else if (b.url) {
-        const url = str(b.url, 'Adresse', { max: 2000 });
-        if (!/^https:\/\//i.test(url)) throw bad('Bitte eine öffentliche https://-Adresse angeben');
+        const url = str(b.url, "Address", { max: 2000 });
+        if (!/^https:\/\//i.test(url)) throw bad("Please give a public https:// address");
         try {
           const r = await gmFetch(app, url, { maxBytes: MAX_STT_BYTES, timeoutMs: 60_000 });
-          if (!r.ok) throw bad(`Download fehlgeschlagen (HTTP ${r.status})`);
+          if (!r.ok) throw bad(`Download failed (HTTP ${r.status})`);
           audio = r.body;
         } catch (e) {
           if (e instanceof HttpError) throw e;
-          throw bad(`Download fehlgeschlagen: ${(e as Error).message}`);
+          throw bad(`Download failed: ${(e as Error).message}`);
         }
-      } else throw bad('Bitte upload_id oder url angeben');
+      } else throw bad("Please give upload_id or url");
       try {
-        const r = await transcribe(app, { locationId: ctx.locationId, audio, language: str(b.language, 'Sprache', { max: 12 }) || undefined, vocabulary: str(b.vocabulary, 'Begriffe', { max: 500 }) || undefined });
+        const r = await transcribe(app, { locationId: ctx.locationId, audio, language: str(b.language, "Language", { max: 12 }) || undefined, vocabulary: str(b.vocabulary, "Terms", { max: 500 }) || undefined });
         return { text: r.text, provider: r.provider, model: r.model, ms: r.ms, bytes: r.bytes };
       } catch (e) {
         throw asHttp(e);
@@ -290,12 +290,12 @@ export const voiceModule: Module = {
      * preset. Another sub-account's connection or an unknown id is "not found", never an address of the caller's choosing.
      */
     const speaker = (ctx: Ctx, b: Record<string, any>): { connectionId: string | null; voice?: string; inherit: boolean } => {
-      const asked = str(b.voice, 'Stimme', { max: 120 });
-      if (asked && !VOICE_RE.test(asked)) throw bad('Stimme: ungültige Zeichen');
+      const asked = str(b.voice, "Voice", { max: 120 });
+      if (asked && !VOICE_RE.test(asked)) throw bad("Voice: invalid characters");
       // "auto" is the Jarvis voice of whichever provider ends up speaking (Google: by language, kie.ai: Brian, others: their default)
       const voiceFor = (provider: string | undefined) => (asked === 'auto' ? resolveTtsVoice(asked, b.lang === 'en' ? 'en' : 'de', provider ?? '') : asked);
-      const wantConn = str(b.connection_id, 'Verbindung', { max: 120 });
-      const wantProvider = str(b.provider, 'Anbieter', { max: 40 });
+      const wantConn = str(b.connection_id, "Connection", { max: 120 });
+      const wantProvider = str(b.provider, "Provider", { max: 40 });
       const prefs = prefsOf(ctx.locationId, ctx.user?.id);
       const conns = connectionsOf(ctx.locationId, 'audio_tts');
       if (!wantConn && !wantProvider) {
@@ -305,14 +305,14 @@ export const voiceModule: Module = {
       }
       let conn: (typeof conns)[number] | undefined;
       if (wantConn) {
-        if (!/^[A-Za-z0-9_-]{1,120}$/.test(wantConn)) throw bad('Verbindung: ungültig');
+        if (!/^[A-Za-z0-9_-]{1,120}$/.test(wantConn)) throw bad("Connection: invalid");
         conn = conns.find((c) => c.id === wantConn);
-        if (!conn) throw notFound('Verbindung nicht gefunden');
-        if (wantProvider && conn.provider !== wantProvider) throw bad('Verbindung und Anbieter passen nicht zusammen');
+        if (!conn) throw notFound("Connection not found");
+        if (wantProvider && conn.provider !== wantProvider) throw bad("Connection and provider do not match");
       } else {
-        if (!/^[a-z][a-z0-9_]{1,39}$/.test(wantProvider)) throw bad('Anbieter: ungültig');
+        if (!/^[a-z][a-z0-9_]{1,39}$/.test(wantProvider)) throw bad("Provider: invalid");
         conn = conns.find((c) => c.provider === wantProvider && c.key_set);
-        if (!conn) throw new HttpError(409, `Keine Verbindung „${presetById(wantProvider)?.label ?? wantProvider}“ für die Sprachausgabe – unter Einstellungen → KI-Anbieter anlegen.`);
+        if (!conn) throw new HttpError(409, `No connection “${presetById(wantProvider)?.label ?? wantProvider}” for speech output; create one under Settings → AI providers.`);
       }
       // the sub-account's saved voice/model belong to its own voice connection – not to another provider's
       const own = peekConnection(app, ctx.locationId, 'audio_tts', loadVoiceSettings(app, ctx.locationId).tts.connection_id || null)?.connectionId;
@@ -348,9 +348,9 @@ export const voiceModule: Module = {
     };
     router.get('/api/voice/prefs', 'location', (ctx) => prefsOut(ctx));
     router.put('/api/voice/prefs', 'location', (ctx) => {
-      if (!ctx.user) throw new HttpError(403, 'Persönliche Einstellungen gibt es nur für angemeldete Personen');
+      if (!ctx.user) throw new HttpError(403, "Personal settings only exist for signed-in people");
       const next = cleanUserPrefs(ctx.body ?? {}, prefsOf(ctx.locationId, ctx.user.id));
-      if (next.connection_id && !connectionsOf(ctx.locationId, 'audio_tts').some((c) => c.id === next.connection_id)) throw bad('Diese Verbindung gibt es nicht oder sie kann keine Sprachausgabe');
+      if (next.connection_id && !connectionsOf(ctx.locationId, 'audio_tts').some((c) => c.id === next.connection_id)) throw bad("This connection does not exist or cannot do speech output");
       db.run('INSERT INTO voice_user_prefs (user_id, location_id, data, updated_at) VALUES (?, ?, ?, ?) ON CONFLICT(user_id, location_id) DO UPDATE SET data = excluded.data, updated_at = excluded.updated_at', ctx.user.id, ctx.locationId, JSON.stringify(next), now());
       return prefsOut(ctx);
     });

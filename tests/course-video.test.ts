@@ -93,7 +93,7 @@ describe('upload', () => {
     const fake = await t.api.post('/api/courses/videos', { name: 'fake.mp4', size: 40 });
     const r = await putChunk(fake.data.id, 0, Buffer.from('<html><script>alert(1)</script></html>'));
     expect(r.status).toBe(400);
-    expect((await r.json()).error).toMatch(/keine Videodatei/);
+    expect((await r.json()).error).toMatch(/not a video file/i);
     expect((await t.api.get(`/api/courses/videos/${fake.data.id}`)).status).toBe(404);
     process.env.PGHL_COURSE_VIDEO_MB = '1';
     try {
@@ -275,7 +275,7 @@ describe('captions', () => {
   it('writes AI captions through the speech-to-text connection when there is one – and says what is missing when there is not', async () => {
     const none = await t.api.post(`/api/courses/videos/${video.id}/captions/ai`, { language: 'de' });
     expect(none.status).toBe(409);
-    expect(none.data.error).toMatch(/KI-Anbieter/);
+    expect(none.data.error).toMatch(/AI provider/i);
     t.app.services.genmediaFetch = async (url: string) => {
       if (url.endsWith('/audio/transcriptions')) return new Response(JSON.stringify({ text: 'Das ist der erste Teil. Und das der zweite.' }), { status: 200, headers: { 'content-type': 'application/json' } });
       return new Response('{}', { status: 404 });
@@ -322,7 +322,7 @@ describe('poster, HLS and other server work', () => {
     ff.offline = true;
     const no = await t.api.post(`/api/courses/videos/${video.id}/hls`, {});
     expect(no.status).toBe(409);
-    expect(no.data.error).toMatch(/MP4-Datei direkt/);
+    expect(no.data.error).toMatch(/MP4 file is served directly/i);
     ff.offline = false;
     expect((await memberGet(t, `/portal/${loc}/media/${video.id}/hls/master.m3u8?t=${encodeURIComponent(signMedia(t.app, video.id, annaId, loc))}`, anna)).status).toBe(404);
     const r = await t.api.post(`/api/courses/videos/${video.id}/hls`, {});

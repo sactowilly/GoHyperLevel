@@ -39,16 +39,16 @@ async function describe(h: VendorHttp, parts: PartKey[]) {
   const count = counter(counts);
   if (parts.includes('contacts')) {
     await count('contacts', 'tags', 'Tags', async () => list(await call(h, '/fb/page/getTags')).length);
-    counts.push({ part: 'contacts', key: 'subscribers', label: 'Kontakte', total: null, error: 'Die ManyChat-Schnittstelle nennt keine Kontaktliste – die Kontakte kommen über die Export-Datei (Tab „Export-Datei hochladen“)' });
+    counts.push({ part: 'contacts', key: 'subscribers', label: "Contacts", total: null, error: "The ManyChat interface does not provide a contact list; the contacts come via the export file (“Upload export file” tab)" });
   }
   if (parts.includes('reference')) {
     await count('reference', 'flows', 'Flows', async () => list((await call(h, '/fb/page/getFlows'))?.flows).length);
-    await count('reference', 'fields', 'Eigene Felder', async () => list(await call(h, '/fb/page/getCustomFields')).length);
+    await count('reference', 'fields', "Custom fields", async () => list(await call(h, '/fb/page/getCustomFields')).length);
   }
   return { counts, fields, warnings: ['ManyChat kann Kontakte nicht über die Schnittstelle auflisten (nur einzeln nachschlagen). Exportiere sie in ManyChat als Datei und lade sie bei „Export-Datei hochladen“ hoch – dort bekommen sie Tags, Felder und die Einwilligung aus den Opt-in-Spalten.'] };
 }
 
-const TYPE: Record<string, string> = { text: 'Text', number: 'Zahl', date: 'Datum', datetime: 'Datum und Uhrzeit', boolean: 'Ja/Nein', array: 'Liste' };
+const TYPE: Record<string, string> = { text: 'Text', number: "Number", date: "Date", datetime: 'Datum und Uhrzeit', boolean: "Yes/No", array: "List" };
 
 const steps = (): StepDef[] => [
   {

@@ -75,7 +75,7 @@ export function invoicePostings(
   const rcText = !mode && REVERSE_CHARGE_TEXT.test(`${inv.title ?? ''} ${inv.notes ?? ''}`);
   for (const [rate, g] of [...groups.entries()].sort((a, b) => b[0] - a[0])) {
     if (g.net === 0 && g.tax === 0) continue;
-    if (![0, 7, 19].includes(rate)) throw new Error(`Steuersatz ${rate} % wird nicht unterstützt (19, 7 oder 0)`);
+    if (![0, 7, 19].includes(rate)) throw new Error(`Tax rate ${rate} % is not supported (19, 7 or 0)`);
     let code: TaxCode = codeForRate(rate, 'output');
     let revenue = rate === 19 ? m.revenue19 : rate === 7 ? m.revenue7 : m.revenue0;
     if (mode === 'reverse_charge' || (rate === 0 && rcText)) {
@@ -244,7 +244,7 @@ export function syncInvoices(app: App, locationId: string, opts: { invoiceId?: s
         const e = entryBySourceKey(app, locationId, `invoice:${inv.id}:issue`);
         if (e && !e.reversed_by) {
           const storno = inv.storno_id ? app.db.get<{ number: string }>('SELECT number FROM invoices WHERE id = ? AND location_id = ?', inv.storno_id, locationId) : undefined;
-          stornoEntry(app, locationId, e.id, { reason: storno ? `Stornorechnung ${storno.number}` : 'Rechnung storniert', user: { id: null, name: 'Automatik (Rechnung)' } });
+          stornoEntry(app, locationId, e.id, { reason: storno ? `Cancellation invoice ${storno.number}` : 'Invoice cancelled', user: { id: null, name: 'Invoice automation' } });
           out.cancelled++;
         }
         continue;

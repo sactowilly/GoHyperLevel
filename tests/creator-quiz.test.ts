@@ -45,7 +45,7 @@ describe('questions and grading', () => {
   const right = { [id(0)]: qs[0].options[0].id, [id(1)]: [qs[1].options[0].id, qs[1].options[1].id], [id(2)]: 'true', [id(3)]: ' „Der Mond“! ', [id(4)]: 'Weil …' };
 
   it('validates questions', () => {
-    expect(() => cleanQuestions([])).toThrow('Mindestens eine Frage');
+    expect(() => cleanQuestions([])).toThrow("At least one question");
     expect(() => cleanQuestions([{ kind: 'single', text: '' }])).toThrow('Text fehlt');
     expect(() => cleanQuestions([{ kind: 'single', text: 'x', options: [{ text: 'a', correct: true }] }])).toThrow('zwei Antworten');
     expect(() => cleanQuestions([{ kind: 'single', text: 'x', options: [{ text: 'a' }, { text: 'b' }] }])).toThrow('richtige Antwort');

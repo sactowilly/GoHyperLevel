@@ -279,8 +279,8 @@ export function buildQuote(q: QuoteInput): Quote {
 
 export const FULFILMENT = ['unfulfilled', 'processing', 'shipped', 'delivered', 'cancelled'] as const;
 export type Fulfilment = (typeof FULFILMENT)[number];
-export const FULFILMENT_LABELS: Record<Fulfilment, string> = { unfulfilled: 'Offen', processing: 'In Bearbeitung', shipped: 'Versendet', delivered: 'Zugestellt', cancelled: 'Storniert' };
-export const ORDER_STATUS_LABELS: Record<string, string> = { pending: 'Zahlung offen', paid: 'Bezahlt', cancelled: 'Abgebrochen', refunded: 'Erstattet' };
+export const FULFILMENT_LABELS: Record<Fulfilment, string> = { unfulfilled: "Open", processing: 'In Bearbeitung', shipped: 'Versendet', delivered: "Delivered", cancelled: "Cancelled" };
+export const ORDER_STATUS_LABELS: Record<string, string> = { pending: 'Zahlung offen', paid: "Paid", cancelled: 'Abgebrochen', refunded: "Refunded" };
 
 /** A tracking link for the common carriers (the number is printed as it is otherwise). */
 export function trackingUrl(carrier: string, number: string): string {
@@ -303,4 +303,4 @@ export function trackingUrl(carrier: string, number: string): string {
       return '';
   }
 }
-export const CARRIERS: [string, string][] = [['dhl', 'DHL'], ['dpd', 'DPD'], ['hermes', 'Hermes'], ['gls', 'GLS'], ['ups', 'UPS'], ['post_at', 'Österreichische Post'], ['other', 'Andere']];
+export const CARRIERS: [string, string][] = [['dhl', 'DHL'], ['dpd', 'DPD'], ['hermes', 'Hermes'], ['gls', 'GLS'], ['ups', 'UPS'], ['post_at', 'Österreichische Post'], ['other', "Other"]];

@@ -83,6 +83,6 @@ export function codeForRate(rate: number, side: 'output' | 'input'): TaxCode {
 
 export function cleanTaxCode(v: unknown, fallback: TaxCode = 'none'): TaxCode {
   if (v === undefined || v === null || v === '') return fallback;
-  if (!isTaxCode(v)) throw new Error(`Unbekannter Steuerschlüssel „${String(v).slice(0, 20)}“`);
+  if (!isTaxCode(v)) throw new Error(`Unknown tax code “${String(v).slice(0, 20)}”`);
   return v;
 }

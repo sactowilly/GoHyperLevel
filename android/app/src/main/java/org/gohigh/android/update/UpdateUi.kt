@@ -55,11 +55,11 @@ class UpdateController(private val activity: Activity, private val scope: Corout
             try {
                 val r = g.updater.check()
                 when {
-                    r == null -> if (manual) toast("Du hast die neueste Version (${BuildConfig.VERSION_NAME})")
+                    r == null -> if (manual) toast("You have the latest version (${BuildConfig.VERSION_NAME})")
                     manual || g.updater.isForced(r) || g.settings.lastUpdatePromptCode < r.versionCode -> release = r
                 }
             } catch (e: Exception) {
-                if (manual) toast(e.message ?: "Prüfung fehlgeschlagen")
+                if (manual) toast(e.message ?: "Could not check for updates")
             } finally {
                 checking = false
             }
@@ -78,7 +78,7 @@ class UpdateController(private val activity: Activity, private val scope: Corout
         val r = release ?: return
         if (!g.updater.canInstall()) {
             waitingForPermission = true
-            toast("Bitte \"Apps aus dieser Quelle zulassen\" einschalten und zurückkehren")
+            toast("Enable “Allow from this source”, then return here")
             activity.startActivity(g.updater.installPermissionIntent())
             return
         }
@@ -91,7 +91,7 @@ class UpdateController(private val activity: Activity, private val scope: Corout
                 progress = 1f
                 activity.startActivity(g.updater.installIntent(apk))
             } catch (e: Exception) {
-                error = e.message ?: "Download fehlgeschlagen"
+                error = e.message ?: "Download failed"
                 progress = null
             }
         }
@@ -114,10 +114,10 @@ fun UpdateDialog(c: UpdateController) {
     AlertDialog(
         onDismissRequest = { if (!c.forced && c.progress == null) c.later() },
         icon = { Icon(painterResource(R.drawable.ic_update), contentDescription = null) },
-        title = { Text(if (c.forced) "Update erforderlich" else "Update verfügbar") },
+        title = { Text(if (c.forced) "Update required" else "Update available") },
         text = {
             Column {
-                Text("HyperLevel ${r.versionName} ist da." + (VersionCheck.sizeLabel(r.size)?.let { " ($it)" } ?: ""), style = MaterialTheme.typography.bodyLarge)
+                Text("HyperLevel ${r.versionName} is available." + (VersionCheck.sizeLabel(r.size)?.let { " ($it)" } ?: ""), style = MaterialTheme.typography.bodyLarge)
                 if (!r.changelog.isNullOrBlank()) {
                     Spacer(Modifier.height(10.dp))
                     Text(
@@ -129,13 +129,13 @@ fun UpdateDialog(c: UpdateController) {
                 }
                 if (c.forced) {
                     Spacer(Modifier.height(10.dp))
-                    Text("Diese Version wird nicht mehr unterstützt.", color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium)
+                    Text("This version is no longer supported.", color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium)
                 }
                 c.progress?.let {
                     Spacer(Modifier.height(14.dp))
                     LinearProgressIndicator(progress = { it }, modifier = Modifier.fillMaxWidth())
                     Spacer(Modifier.height(4.dp))
-                    Text(if (it >= 1f) "Prüfsumme ok – Installation startet…" else "Wird geladen… ${(it * 100).toInt()} %", style = MaterialTheme.typography.bodySmall)
+                    Text(if (it >= 1f) "Checksum verified. Starting installation…" else "Downloading… ${(it * 100).toInt()}%", style = MaterialTheme.typography.bodySmall)
                 }
                 c.error?.let {
                     Spacer(Modifier.height(10.dp))
@@ -145,11 +145,11 @@ fun UpdateDialog(c: UpdateController) {
         },
         confirmButton = {
             Button(onClick = { c.install() }, enabled = c.progress == null || c.progress == 1f) {
-                Text(if (c.error != null) "Erneut versuchen" else "Installieren")
+                Text(if (c.error != null) "Try again" else "Install")
             }
         },
         dismissButton = {
-            if (!c.forced) TextButton(onClick = { c.later() }) { Text("Später") }
+            if (!c.forced) TextButton(onClick = { c.later() }) { Text("Later") }
         },
     )
 }

@@ -148,7 +148,7 @@ describe('Marktplatz: publish and install', () => {
     expect(noApprove.data.error).toMatch(/approve/);
     const noWarn = await t.api.post('/api/board-templates', { ...body, approve: true });
     expect(noWarn.status).toBe(400);
-    expect(noWarn.data.error).toMatch(/Hinweise/);
+    expect(noWarn.data.error).toMatch(/notes/i);
     const ok = await t.api.post('/api/board-templates', { ...body, approve: true, accept_warnings: true });
     expect(ok.status, JSON.stringify(ok.data)).toBe(200);
     tpl = ok.data;

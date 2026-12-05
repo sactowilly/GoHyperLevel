@@ -61,17 +61,17 @@ function Quotes({ deal }: { deal: any }) {
   };
   return (
     <div className="deal-sales" data-tour="deal-quotes">
-      <h4>Angebote</h4>
+      <h4>Quotes</h4>
       {(list.data ?? []).map((x) => (
         <div className="deal-row" key={x.id}>
           <div className="grow">
             <b>{x.number || 'Entwurf'}</b> {x.title}
             {x.revision > 1 && <span className="muted small"> · Version {x.revision}</span>}
           </div>
-          <StatusBadge status={x.status} label={x.expired && x.status !== 'expired' ? 'Abgelaufen' : x.status_label} />
+          <StatusBadge status={x.status} label={x.expired && x.status !== 'expired' ? "Expired" : x.status_label} />
           <span>{eur(x.total_cents, x.currency)}</span>
           <button className="btn small secondary" onClick={() => setOpen(x.id)}>
-            Öffnen
+            Open
           </button>
         </div>
       ))}
@@ -108,7 +108,7 @@ function Notes({ deal }: { deal: any }) {
             <div style={{ whiteSpace: 'pre-wrap' }}>{n.summary}</div>
             {n.action_items.length > 0 && <ul className="small">{n.action_items.map((x: string) => <li key={x}>{x}</li>)}</ul>}
           </div>
-          <button className="icon-btn" aria-label="Notiz löschen" onClick={async () => confirmAsk('Gesprächsnotiz löschen?') && (await act(() => api.del(`/api/meeting-notes/${n.id}`))) && list.reload()}>
+          <button className="icon-btn" aria-label="Delete note" onClick={async () => confirmAsk('Gesprächsnotiz löschen?') && (await act(() => api.del(`/api/meeting-notes/${n.id}`))) && list.reload()}>
             ✕
           </button>
         </div>
@@ -119,10 +119,10 @@ function Notes({ deal }: { deal: any }) {
         </button>
       ) : (
         <div style={{ marginTop: 8 }}>
-          <Field label="Titel">
-            <Input value={title} onChange={setTitle} placeholder="Erstgespräch" maxLength={200} />
+          <Field label="Title">
+            <Input value={title} onChange={setTitle} placeholder="Discovery call" maxLength={200} />
           </Field>
-          <Field label="Zusammenfassung">
+          <Field label="Summary">
             <Textarea value={summary} onChange={setSummary} rows={4} />
           </Field>
           <Field label="Folgeschritte (einer pro Zeile)">
@@ -130,10 +130,10 @@ function Notes({ deal }: { deal: any }) {
           </Field>
           {items.trim() && <Check checked={tasks} onChange={setTasks} label="Als Aufgaben für den Zuständigen anlegen" />}
           <button className="btn" disabled={!summary.trim()} onClick={save}>
-            Speichern
+            Save
           </button>{' '}
           <button className="btn secondary" onClick={() => setAdding(false)}>
-            Abbrechen
+            Cancel
           </button>
         </div>
       )}

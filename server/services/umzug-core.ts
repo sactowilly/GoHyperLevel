@@ -502,17 +502,17 @@ export const STD_TARGETS = ['first_name', 'last_name', 'email', 'phone', 'compan
 export type StdTarget = (typeof STD_TARGETS)[number];
 
 export const STD_LABELS: Record<StdTarget, string> = {
-  first_name: 'Vorname',
-  last_name: 'Nachname',
+  first_name: "First name",
+  last_name: "Last name",
   email: 'E-Mail',
-  phone: 'Telefon',
-  company: 'Firma',
-  address: 'Straße',
+  phone: "Phone",
+  company: "Company",
+  address: "Street",
   city: 'Ort',
-  postal_code: 'PLZ',
-  country: 'Land',
-  website: 'Webseite',
-  date_of_birth: 'Geburtstag',
+  postal_code: "Postcode",
+  country: "Country",
+  website: "Website",
+  date_of_birth: "Birthday",
   source: 'Quelle',
 };
 

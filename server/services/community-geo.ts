@@ -215,7 +215,7 @@ export function mapSvg(region: Region, points: MapPoint[], label = 'Karte der Mi
     .filter((p) => inRegion(region, p.lat, p.lon))
     .map((p) => {
       const rad = (region === 'world' ? 4 : 6) + Math.min(Math.sqrt(p.n) * 1.6, 12);
-      return `<circle cx="${x(p.lon)}" cy="${y(p.lat)}" r="${rad.toFixed(1)}" class="mp"><title>${escapeHtml(p.place)}: ${p.n} ${p.n === 1 ? 'Mitglied' : 'Mitglieder'}</title></circle>`;
+      return `<circle cx="${x(p.lon)}" cy="${y(p.lat)}" r="${rad.toFixed(1)}" class="mp"><title>${escapeHtml(p.place)}: ${p.n} ${p.n === 1 ? 'Mitglied' : "Members"}</title></circle>`;
     })
     .join('');
   return `<svg class="cm-map" viewBox="0 0 ${W} ${H}" role="img" aria-label="${escapeHtml(label)}" preserveAspectRatio="xMidYMid meet"><path d="${land}" fill="none" stroke="currentColor" stroke-width="${dot}" stroke-linecap="round" opacity=".22"/>${marks}</svg>`;

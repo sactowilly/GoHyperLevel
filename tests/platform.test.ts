@@ -26,7 +26,7 @@ describe('hardening', () => {
   it('checks upload contents against the type', async () => {
     expect((await t.api.post('/api/uploads', { name: 'a.png', data: PNG })).status).toBe(200);
     const fake = 'data:image/png;base64,' + Buffer.from('<html><script>alert(1)</script></html>').toString('base64');
-    expect((await t.api.post('/api/uploads', { name: 'evil.png', data: fake })).data.error).toContain('passt nicht');
+    expect((await t.api.post('/api/uploads', { name: 'evil.png', data: fake })).data.error).toContain("does not match");
   });
 
   it('sets security headers', async () => {

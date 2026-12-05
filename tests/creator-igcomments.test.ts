@@ -110,7 +110,7 @@ describe('comment-to-DM: pure helpers', () => {
   it('validates rules', () => {
     const ok = cleanRule({ keywords: ['Guide', 'guide', ' '], dm_text: 'Hi' });
     expect(ok).toMatchObject({ kind: 'comment', platform: 'instagram', scope: 'all', keywords: ['Guide', 'guide'], max_per_hour: 60, enabled: true });
-    expect(() => cleanRule({ dm_text: 'Hi' })).toThrow(/Stichwort/);
+    expect(() => cleanRule({ dm_text: 'Hi' })).toThrow(/keyword/i);
     expect(cleanRule({ match_mode: 'any', dm_text: 'Hi' }).keywords).toEqual([]);
     expect(() => cleanRule({ keywords: ['a'] })).toThrow(/Direktnachricht/);
     expect(() => cleanRule({ keywords: ['a'], dm_text: 'x', link_url: 'http://x.de' })).toThrow(/https/);
@@ -136,7 +136,7 @@ describe('comment-to-DM: pure helpers', () => {
     expect(whatsappInteractive('49170', 'Hallo', [link])).toMatchObject({ type: 'interactive', interactive: { type: 'cta_url', action: { parameters: { display_text: 'Guide laden', url: 'https://example.com/g' } } } });
     const w = whatsappInteractive('49170', 'Wähle', [a, b]) as any;
     expect(w.interactive.action.buttons.map((x: any) => x.reply.title)).toEqual(['Anfänger', 'Profi']);
-    expect(() => whatsappInteractive('49170', 'x', [link, a])).toThrow(/nicht gemischt/);
+    expect(() => whatsappInteractive('49170', 'x', [link, a])).toThrow(/not both/i);
     expect(() => whatsappInteractive('49170', 'x', [a, b, a, b])).toThrow(/drei/);
     // the link is a button, so nobody has to copy it
     expect(dmContent({ dm_text: 'Viel Spaß', link_url: 'https://example.com/g', link_label: 'Öffnen', buttons: [a] })).toEqual({ text: 'Viel Spaß', buttons: [{ type: 'url', title: 'Öffnen', value: 'https://example.com/g' }, a] });
@@ -217,7 +217,7 @@ describe('comment-to-DM: rules API', () => {
     failIg = false;
     expect(bad.facebook.ok).toBe(true);
     expect(bad.instagram.ok).toBe(false);
-    expect(bad.instagram.error).toContain('Meta-App');
+    expect(bad.instagram.error).toContain("Meta app");
     expect(t.app.db.get(`SELECT 1 AS x FROM audit_log WHERE location_id = ? AND action = 'igcomments.subscribe'`, loc)).toBeTruthy();
   });
 });

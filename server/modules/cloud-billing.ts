@@ -46,8 +46,8 @@ export async function reconcileTenant(app: App, t: Tenant, at: Date, s: CloudSet
   // 1. A trial without payment data ran out → read-only, nothing is overdue.
   if (sub.billing === 'manual' && sub.status === 'trialing' && sub.trial_end && sub.trial_end <= iso) {
     sub = upsertSubscription(app, { location_id: t.location_id, plan_id: sub.plan_id, ...transition(sub, 'paused', at, s.grace_days) });
-    logCloudEvent(app, t.id, 'trial_expired', `Testphase ohne Abo beendet (${fmtDay(sub.trial_end)})`);
-    logSaasEvent(app, t.location_id, 'paused', 'Testphase abgelaufen – Konto schreibgeschützt');
+    logCloudEvent(app, t.id, 'trial_expired', `Trial ended without a subscription (${fmtDay(sub.trial_end)})`);
+    logSaasEvent(app, t.location_id, 'paused', 'Trial expired; account is read-only');
     void sendCloudMail(app, 'trial_expired', to, { ...who, retention_days: s.retention_days, link }, { tenantId: t.id, dedupe: 'trial_expired' });
   }
   // 2. …and a reminder three days before.
@@ -58,8 +58,8 @@ export async function reconcileTenant(app: App, t: Tenant, at: Date, s: CloudSet
   if (t.comped && t.comp_until && t.comp_until <= iso && sub.billing === 'manual' && !readOnlyNow(sub.status)) {
     sub = upsertSubscription(app, { location_id: t.location_id, plan_id: sub.plan_id, ...transition(sub, 'paused', at, s.grace_days) });
     db.run('UPDATE cloud_tenants SET comped = 0, comp_until = NULL, updated_at = ? WHERE id = ?', iso, t.id);
-    logCloudEvent(app, t.id, 'comp_ended', 'Geschenkter Tarif ausgelaufen');
-    void sendCloudMail(app, 'read_only', to, { ...who, reason: 'Dein geschenkter Tarif ist ausgelaufen.', link }, { tenantId: t.id, dedupe: `comp_ended:${t.comp_until}` });
+    logCloudEvent(app, t.id, 'comp_ended', 'Comped plan expired');
+    void sendCloudMail(app, 'read_only', to, { ...who, reason: 'Your comped plan has expired.', link }, { tenantId: t.id, dedupe: `comp_ended:${t.comp_until}` });
     t = { ...t, comped: 0, comp_until: null };
   }
   // 4. Reminders while a payment is open.
@@ -75,26 +75,26 @@ export async function reconcileTenant(app: App, t: Tenant, at: Date, s: CloudSet
     if (!t.read_only_since) {
       db.run('UPDATE cloud_tenants SET read_only_since = ?, updated_at = ? WHERE id = ?', since, iso, t.id);
       t = { ...t, read_only_since: since };
-      logCloudEvent(app, t.id, 'read_only', sub.status === 'canceled' ? 'Abo beendet' : 'Konto schreibgeschützt');
-      void sendCloudMail(app, 'read_only', to, { ...who, reason: sub.status === 'canceled' ? 'Dein Abo ist beendet.' : 'Dein Konto ist schreibgeschützt, weil keine Zahlung eingegangen ist.', link }, { tenantId: t.id, dedupe: `read_only:${since}` });
+      logCloudEvent(app, t.id, 'read_only', sub.status === 'canceled' ? 'Subscription ended' : 'Account is read-only');
+      void sendCloudMail(app, 'read_only', to, { ...who, reason: sub.status === 'canceled' ? 'Your subscription has ended.' : 'Your account is read-only because we did not receive a payment.', link }, { tenantId: t.id, dedupe: `read_only:${since}` });
     }
     const tl = deletionTimeline(since, s);
     if (!t.deletion_at && iso >= tl.schedule_at) {
       const deleteAt = new Date(at.getTime() + s.deletion_notice_days * 864e5).toISOString();
       db.run(`UPDATE cloud_tenants SET deletion_at = ?, deletion_reason = 'timeline', schedule_notified_at = ?, updated_at = ? WHERE id = ?`, deleteAt, iso, iso, t.id);
       t = { ...t, deletion_at: deleteAt, deletion_reason: 'timeline' };
-      logCloudEvent(app, t.id, 'deletion_scheduled', `Löschung am ${fmtDay(deleteAt)} geplant (Export angeboten)`);
+      logCloudEvent(app, t.id, 'deletion_scheduled', `Deletion scheduled for ${fmtDay(deleteAt)} (export offered)`);
       void sendCloudMail(app, 'deletion_scheduled', to, { ...who, delete_at: fmtDay(deleteAt), link }, { tenantId: t.id, dedupe: `deletion:${deleteAt.slice(0, 10)}` });
     }
   } else if (t.read_only_since || (t.deletion_at && t.deletion_reason !== 'self')) {
     // Paid again: the clock stops.
     db.run(`UPDATE cloud_tenants SET read_only_since = NULL, schedule_notified_at = NULL, deletion_at = CASE WHEN deletion_reason = 'self' THEN deletion_at ELSE NULL END, deletion_reason = CASE WHEN deletion_reason = 'self' THEN deletion_reason ELSE '' END, updated_at = ? WHERE id = ?`, iso, t.id);
-    logCloudEvent(app, t.id, 'reactivated', 'Konto wieder freigeschaltet');
+    logCloudEvent(app, t.id, 'reactivated', 'Account reactivated');
     t = { ...t, read_only_since: null, schedule_notified_at: null, deletion_at: t.deletion_reason === 'self' ? t.deletion_at : null };
   }
   // 6. The hard delete (scheduled by the clock above or by the customer).
   if (t.deletion_at && t.deletion_at <= iso) {
-    await eraseTenant(app, t, t.deletion_reason === 'self' ? 'Löschung auf Wunsch des Kunden' : 'Löschung nach Nur-Lesen-Frist');
+    await eraseTenant(app, t, t.deletion_reason === 'self' ? 'Customer requested deletion' : 'Deletion after read-only period');
     return;
   }
   syncChildren(app, t);
@@ -105,13 +105,13 @@ export async function reconcileTenant(app: App, t: Tenant, at: Date, s: CloudSet
 export async function changePlan(app: App, t: Tenant, key: PlanKey, intervalIn: Interval | undefined, o: { ctx?: Ctx; operator?: boolean } = {}) {
   const sub = tenantSub(app, t)!;
   const interval: Interval = intervalIn ?? sub.interval;
-  if (readOnlyNow(sub.status) && !o.operator) throw new HttpError(409, 'Das Konto ist schreibgeschützt – bitte zuerst ein Abo abschließen oder die Zahlung erledigen.');
+  if (readOnlyNow(sub.status) && !o.operator) throw new HttpError(409, "The account is read-only; please subscribe or settle the payment first.");
   const s = cloudSettings(app);
   const ent = entitlements(key, s);
   const users = stockCount(app, t.location_id, 'users');
-  if (ent.users !== null && users > ent.users) throw new HttpError(409, `${PLAN_INFO[key].name} ist für ${ent.users} Nutzer – das Konto hat ${users}. Entferne zuerst Nutzer unter Cloud-Konto → Team.`);
+  if (ent.users !== null && users > ent.users) throw new HttpError(409, `${PLAN_INFO[key].name} is for ${ent.users} user(s); the account has ${users}. Remove users first under Cloud account → Team.`);
   const clients = Math.max(0, tenantSummary(app, t).counts.clients);
-  if (!ent.client_accounts && clients > 0) throw new HttpError(409, `${PLAN_INFO[key].name} hat keine Kunden-Accounts – das Konto hat ${clients}. Lösche sie zuerst unter Cloud-Konto → Kunden.`);
+  if (!ent.client_accounts && clients > 0) throw new HttpError(409, `${PLAN_INFO[key].name} has no client accounts; the account has ${clients}. Delete them first under Cloud account → Clients.`);
   const before = tenantPlanKey(app, t);
   if (key === before && interval === sub.interval) return tenantSummary(app, t);
   const plan = planById(app, planIdOf(key))!;
@@ -119,7 +119,7 @@ export async function changePlan(app: App, t: Tenant, key: PlanKey, intervalIn: 
     const price = (await app.services.saasPriceId(plan, interval)) as string;
     let item = sub.stripe_item;
     if (!item) item = (await saasStripe(app, 'GET', `/v1/subscriptions/${encodeURIComponent(sub.stripe_subscription)}`))?.items?.data?.[0]?.id ?? '';
-    if (!item) throw new HttpError(502, 'Stripe-Abo ohne Position – bitte im Stripe-Dashboard prüfen');
+    if (!item) throw new HttpError(502, "Stripe subscription without a line item; please check in the Stripe dashboard");
     const updated = await saasStripe(app, 'POST', `/v1/subscriptions/${encodeURIComponent(sub.stripe_subscription)}`, {
       items: [{ id: item, price }],
       proration_behavior: 'create_prorations',
@@ -130,7 +130,7 @@ export async function changePlan(app: App, t: Tenant, key: PlanKey, intervalIn: 
     upsertSubscription(app, { location_id: t.location_id, plan_id: plan.id, interval });
   }
   if (!ent.white_label && PLAN_INFO[before].white_label) resetWhiteLabel(app, t);
-  logCloudEvent(app, t.id, 'plan_changed', `${PLAN_INFO[before].name} → ${PLAN_INFO[key].name} (${interval === 'year' ? 'jährlich' : 'monatlich'})${o.operator ? ' durch den Betreiber' : ''}`);
+  logCloudEvent(app, t.id, 'plan_changed', `${PLAN_INFO[before].name} → ${PLAN_INFO[key].name} (${interval === 'year' ? 'yearly' : 'monthly'})${o.operator ? ' by the operator' : ''}`);
   logSaasEvent(app, t.location_id, 'plan_changed', `${PLAN_INFO[before].name} → ${PLAN_INFO[key].name}`);
   app.services.audit?.({ ctx: o.ctx, action: 'cloud.plan.change', summary: `${PLAN_INFO[before].name} → ${PLAN_INFO[key].name}`, locationId: t.location_id });
   syncChildren(app, t);
@@ -209,14 +209,14 @@ export const cloudBillingModule: Module = {
           case 'checkout.session.async_payment_succeeded': {
             const tid = o.metadata?.cloud_tenant_id;
             t = tid ? tenantById(app, String(tid)) : undefined;
-            if (t) logCloudEvent(app, t.id, 'subscribed', 'Abo per Stripe abgeschlossen');
+            if (t) logCloudEvent(app, t.id, 'subscribed', 'Subscription completed through Stripe');
             break;
           }
           case 'invoice.payment_failed':
             t = bySub(subOfInvoice(o));
             if (t) {
               cacheInvoice(t, o);
-              logCloudEvent(app, t.id, 'payment_failed', `Rechnung ${o.number ?? o.id}`);
+              logCloudEvent(app, t.id, 'payment_failed', `Invoice ${o.number ?? o.id}`);
               const sub = tenantSub(app, t);
               void sendCloudMail(app, 'payment_failed', t.email, { company: t.name, grace_until: fmtDay(sub?.grace_until), link: billingLink(app) }, { tenantId: t.id, dedupe: `failed:${sub?.past_due_since ?? o.id}` });
             }
@@ -227,7 +227,7 @@ export const cloudBillingModule: Module = {
             t = bySub(subOfInvoice(o));
             if (t) {
               cacheInvoice(t, o);
-              if (event.type !== 'invoice.finalized' && t.read_only_since) logCloudEvent(app, t.id, 'payment_recovered', `Rechnung ${o.number ?? o.id} bezahlt`);
+              if (event.type !== 'invoice.finalized' && t.read_only_since) logCloudEvent(app, t.id, 'payment_recovered', `Invoice ${o.number ?? o.id} paid`);
             }
             break;
           case 'customer.subscription.trial_will_end':
@@ -264,7 +264,7 @@ export const cloudBillingModule: Module = {
     router.post('/api/cloud/plan', 'user', async (ctx) => {
       const t = requireTenant(app, ctx);
       const b = ctx.body ?? {};
-      if (!isPlanKey(b.plan)) throw bad('Bitte einen Tarif wählen');
+      if (!isPlanKey(b.plan)) throw bad("Please choose a plan");
       return changePlan(app, t, b.plan as PlanKey, b.interval === 'year' ? 'year' : b.interval === 'month' ? 'month' : undefined, { ctx });
     });
 
@@ -273,8 +273,8 @@ export const cloudBillingModule: Module = {
       const t = requireTenant(app, ctx);
       const b = ctx.body ?? {};
       const sub = tenantSub(app, t)!;
-      if (sub.billing === 'stripe' && sub.stripe_subscription && sub.status !== 'canceled') throw bad('Du hast schon ein Abo – ändere den Tarif oder öffne das Kundenportal');
-      if (!stripeKeyOf(app)) throw new HttpError(503, 'Die Online-Bezahlung ist gerade nicht eingerichtet – bitte melde dich beim Anbieter.');
+      if (sub.billing === 'stripe' && sub.stripe_subscription && sub.status !== 'canceled') throw bad("You already have a subscription; change the plan or open the customer portal");
+      if (!stripeKeyOf(app)) throw new HttpError(503, "Online payment is not set up at the moment; please contact the provider.");
       const key: PlanKey = isPlanKey(b.plan) ? b.plan : tenantPlanKey(app, t);
       const interval: Interval = b.interval === 'year' ? 'year' : b.interval === 'month' ? 'month' : sub.interval;
       const s = cloudSettings(app);
@@ -300,7 +300,7 @@ export const cloudBillingModule: Module = {
         ...(s.stripe_tax ? { automatic_tax: { enabled: true } } : {}),
         ...(s.tax_id_collection ? { tax_id_collection: { enabled: true } } : {}),
       });
-      if (!session?.url) throw new HttpError(502, 'Stripe hat keine Bezahlseite geliefert');
+      if (!session?.url) throw new HttpError(502, "Stripe did not return a payment page");
       logCloudEvent(app, t.id, 'checkout_started', PLAN_INFO[key].name);
       return { url: session.url, id: session.id };
     });
@@ -309,7 +309,7 @@ export const cloudBillingModule: Module = {
     router.post('/api/cloud/subscribe/confirm', 'user', async (ctx) => {
       const t = requireTenant(app, ctx);
       const sid = String(ctx.body?.session_id ?? '');
-      if (!/^cs_[A-Za-z0-9_]+$/.test(sid)) throw bad('Ungültige Sitzung');
+      if (!/^cs_[A-Za-z0-9_]+$/.test(sid)) throw bad("Invalid session");
       const session = await saasStripe(app, 'GET', `/v1/checkout/sessions/${encodeURIComponent(sid)}`, { expand: ['subscription'] });
       if (session?.metadata?.cloud_tenant_id !== t.id || session.status !== 'complete') return tenantSummary(app, t);
       const subObj = session.subscription && typeof session.subscription === 'object' ? session.subscription : null;
@@ -317,7 +317,7 @@ export const cloudBillingModule: Module = {
       if (subObj && cur.stripe_subscription !== subObj.id) {
         const planId = String(session.metadata.plan_id ?? cur.plan_id);
         upsertSubscription(app, { ...fromStripeSub(app, subObj), location_id: t.location_id, plan_id: planById(app, planId) ? planId : cur.plan_id, interval: session.metadata.interval === 'year' ? 'year' : 'month', email: t.email });
-        logCloudEvent(app, t.id, 'subscribed', 'Abo per Stripe abgeschlossen');
+        logCloudEvent(app, t.id, 'subscribed', 'Subscription completed through Stripe');
         noteConversion(t);
         await reconcileTenant(app, tenantById(app, t.id)!, new Date(), cloudSettings(app));
       }
@@ -328,9 +328,9 @@ export const cloudBillingModule: Module = {
     router.post('/api/cloud/portal', 'user', async (ctx) => {
       const t = requireTenant(app, ctx);
       const sub = tenantSub(app, t)!;
-      if (!sub.stripe_customer) throw bad('Es gibt noch kein Zahlungskonto – schließe zuerst ein Abo ab.');
+      if (!sub.stripe_customer) throw bad("There is no payment account yet; please subscribe first.");
       const r = await saasStripe(app, 'POST', '/v1/billing_portal/sessions', { customer: sub.stripe_customer, return_url: billingLink(app) });
-      if (!r?.url) throw new HttpError(502, 'Stripe hat keinen Portal-Link geliefert');
+      if (!r?.url) throw new HttpError(502, "Stripe did not return a portal link");
       return { url: r.url };
     });
 
@@ -352,7 +352,7 @@ export const cloudBillingModule: Module = {
       const t = requireTenant(app, ctx);
       const b = ctx.body ?? {};
       const sub = tenantSub(app, t)!;
-      if (sub.status === 'canceled') throw bad('Das Abo ist schon beendet');
+      if (sub.status === 'canceled') throw bad("The subscription has already ended");
       const undo = !!b.undo;
       const reason = typeof b.reason === 'string' && b.reason in CANCEL_REASONS ? b.reason : 'other';
       const comment = String(b.comment ?? '').trim().slice(0, 1000);
@@ -367,7 +367,7 @@ export const cloudBillingModule: Module = {
       }
       if (undo) {
         db.run(`UPDATE cloud_tenants SET cancel_reason = '', cancel_comment = '', updated_at = ? WHERE id = ?`, now(), t.id);
-        logCloudEvent(app, t.id, 'cancel_undone', 'Kündigung zurückgenommen');
+        logCloudEvent(app, t.id, 'cancel_undone', 'Cancellation reversed');
       } else {
         db.run('UPDATE cloud_tenants SET cancel_reason = ?, cancel_comment = ?, updated_at = ? WHERE id = ?', reason, comment, now(), t.id);
         logCloudEvent(app, t.id, 'cancel_scheduled', `${CANCEL_REASONS[reason]}${comment ? `: ${comment.slice(0, 120)}` : ''}`);

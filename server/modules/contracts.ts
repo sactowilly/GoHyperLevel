@@ -57,10 +57,10 @@ function auditHtml(app: App, c: any) {
   const loc = app.location(c.location_id)!;
   const when = (v: string) => (v ? formatInTz(v, loc.timezone, { weekday: undefined }) + ' Uhr' : '');
   const rows = [
-    ['Gesendet', when(c.sent_at)],
-    ['Geöffnet', when(c.viewed_at)],
-    [c.status === 'declined' ? 'Abgelehnt' : 'Unterschrieben', when(c.signed_at)],
-    ['Unterzeichner', c.signer_name ? `${c.signer_name}${c.signer_email ? ` (${c.signer_email})` : ''}` : ''],
+    ["Sent", when(c.sent_at)],
+    ["Opened", when(c.viewed_at)],
+    [c.status === 'declined' ? 'Abgelehnt' : "Signed", when(c.signed_at)],
+    ["Signers", c.signer_name ? `${c.signer_name}${c.signer_email ? ` (${c.signer_email})` : ''}` : ''],
     ['IP-Adresse', c.signer_ip],
     ['Dokument-Prüfsumme (SHA-256)', c.content_hash],
   ].filter(([, v]) => v);
@@ -81,7 +81,7 @@ function signPage(app: App, c: any) {
   ${
     signed
       ? `<div style="margin-top:28px;border-top:1px solid var(--line);padding-top:16px">
-    <p><strong>Unterschrift</strong></p>
+    <p><strong>Signature</strong></p>
     <img src="${escapeHtml(c.signature)}" alt="Unterschrift" style="max-width:320px;max-height:120px;border-bottom:1px solid #111">
     <p style="margin:4px 0 16px">${escapeHtml(c.signer_name)}</p>
     ${auditHtml(app, c)}
@@ -93,9 +93,9 @@ function signPage(app: App, c: any) {
           ? `<p class="error" style="margin-top:24px">Dieser Vertrag ist nicht mehr gültig.</p>`
           : `<form id="sign" style="margin-top:28px;border-top:1px solid var(--line);padding-top:16px">
     <label for="n">Vollständiger Name</label><input id="n" name="name" required value="${escapeHtml(contact ? [contact.first_name, contact.last_name].filter(Boolean).join(' ') : '')}" autocomplete="name">
-    <label style="margin-top:14px">Unterschrift <span class="muted" style="font-weight:400">(mit Maus oder Finger zeichnen)</span></label>
+    <label style="margin-top:14px">Signature <span class="muted" style="font-weight:400">(mit Maus oder Finger zeichnen)</span></label>
     <canvas id="pad" width="600" height="180" style="width:100%;max-width:600px;height:180px;border:1px dashed #9ca3af;border-radius:9px;background:#fff;touch-action:none;display:block"></canvas>
-    <p style="margin:6px 0"><button type="button" class="btn secondary" id="clear" style="padding:6px 12px">Löschen</button></p>
+    <p style="margin:6px 0"><button type="button" class="btn secondary" id="clear" style="padding:6px 12px">Delete</button></p>
     <label class="check" style="margin-top:12px"><input type="checkbox" name="agree" required> Ich habe den Vertrag gelesen und stimme ihm mit meiner elektronischen Unterschrift zu.</label>
     <div class="row" style="margin-top:16px"><button type="submit">Verbindlich unterschreiben</button><button type="button" class="btn secondary" id="decline">Ablehnen</button></div>
     <div class="error" id="err"></div>
@@ -204,15 +204,15 @@ export const contractsModule: Module = {
     });
     router.post('/api/contracts', 'location', (ctx) => {
       const tpl = ctx.body.template_id ? get(app, ctx.locationId, String(ctx.body.template_id)) : undefined;
-      if (ctx.body.template_id && !tpl) throw notFound('Vorlage nicht gefunden');
+      if (ctx.body.template_id && !tpl) throw notFound("Template not found");
       const contactId = ctx.body.contact_id ? String(ctx.body.contact_id) : null;
-      if (contactId && !getContact(app, ctx.locationId, contactId)) throw notFound('Kontakt nicht gefunden');
+      if (contactId && !getContact(app, ctx.locationId, contactId)) throw notFound("Contact not found");
       const row = {
         id: id(),
         location_id: ctx.locationId,
         kind: ctx.body.kind === 'template' ? 'template' : 'contract',
         contact_id: contactId,
-        title: str(ctx.body.title, 'Titel', { max: 200 }) || tpl?.title || 'Vertrag',
+        title: str(ctx.body.title, "Title", { max: 200 }) || tpl?.title || 'Vertrag',
         content: ctx.body.content !== undefined ? str(ctx.body.content, 'Text', { max: 200_000 }) : (tpl?.content ?? ''),
         status: 'draft',
         public_token: token(24),
@@ -227,14 +227,14 @@ export const contractsModule: Module = {
       if (!c) throw notFound();
       const patch: Record<string, any> = { updated_at: now() };
       if (ctx.body.status === 'void') {
-        if (c.status === 'signed') throw bad('Unterschriebene Verträge bleiben unverändert');
+        if (c.status === 'signed') throw bad("Signed contracts stay unchanged");
         patch.status = 'void';
       } else {
-        if (c.status !== 'draft') throw bad('Nach dem Versand lässt sich der Text nicht mehr ändern – neu anlegen oder stornieren');
-        if (ctx.body.title !== undefined) patch.title = str(ctx.body.title, 'Titel', { required: true, max: 200 });
+        if (c.status !== 'draft') throw bad("The text can no longer be changed after sending; create a new one or cancel");
+        if (ctx.body.title !== undefined) patch.title = str(ctx.body.title, "Title", { required: true, max: 200 });
         if (ctx.body.content !== undefined) patch.content = str(ctx.body.content, 'Text', { max: 200_000 });
         if (ctx.body.contact_id !== undefined) {
-          if (ctx.body.contact_id && !getContact(app, ctx.locationId, String(ctx.body.contact_id))) throw notFound('Kontakt nicht gefunden');
+          if (ctx.body.contact_id && !getContact(app, ctx.locationId, String(ctx.body.contact_id))) throw notFound("Contact not found");
           patch.contact_id = ctx.body.contact_id || null;
         }
       }
@@ -244,15 +244,15 @@ export const contractsModule: Module = {
     router.delete('/api/contracts/:id', 'location', (ctx) => {
       const c = get(app, ctx.locationId, ctx.params.id);
       if (!c) throw notFound();
-      if (c.kind === 'contract' && !['draft', 'void'].includes(c.status)) throw bad('Nur Entwürfe oder stornierte Verträge löschen');
+      if (c.kind === 'contract' && !['draft', 'void'].includes(c.status)) throw bad("Only drafts or cancelled contracts can be deleted");
       db.run('DELETE FROM contracts WHERE id = ?', c.id);
       return { ok: true };
     });
     router.post('/api/contracts/:id/send', 'location', async (ctx) => {
       const c = get(app, ctx.locationId, ctx.params.id);
       if (!c || c.kind !== 'contract') throw notFound();
-      if (!c.contact_id) throw bad('Erst einen Kontakt wählen');
-      if (['signed', 'declined', 'void'].includes(c.status)) throw bad('Dieser Vertrag ist abgeschlossen');
+      if (!c.contact_id) throw bad("Choose a contact first");
+      if (['signed', 'declined', 'void'].includes(c.status)) throw bad("This contract is completed");
       const loc = app.location(ctx.locationId)!;
       const contact = getContact(app, ctx.locationId, c.contact_id)!;
       const vars = { contact: contactVars(contact), location: loc, contract: { title: c.title, url: publicUrl(app, c) } };
@@ -262,8 +262,8 @@ export const contractsModule: Module = {
       const msg = await sendToContact(app, ctx.locationId, {
         contactId: contact.id,
         channel,
-        subject: render(str(ctx.body.subject, 'Betreff', { max: 300 }) || 'Bitte unterschreiben: {{contract.title}}', vars),
-        body: render(str(ctx.body.body, 'Nachricht', { max: 20_000 }) || 'Hallo {{contact.first_name|}},\n\nhier ist der Vertrag „{{contract.title}}“ zum Lesen und Unterschreiben:\n{{contract.url}}\n\nViele Grüße\n{{location.name}}', vars),
+        subject: render(str(ctx.body.subject, "Subject", { max: 300 }) || 'Bitte unterschreiben: {{contract.title}}', vars),
+        body: render(str(ctx.body.body, "Message", { max: 20_000 }) || 'Hallo {{contact.first_name|}},\n\nhier ist der Vertrag „{{contract.title}}“ zum Lesen und Unterschreiben:\n{{contract.url}}\n\nViele Grüße\n{{location.name}}', vars),
         userId: ctx.user?.id,
         source: 'Vertrag',
       });
@@ -273,7 +273,7 @@ export const contractsModule: Module = {
 
     router.get('/s/:token', 'public', (ctx) => {
       const c = db.get('SELECT * FROM contracts WHERE public_token = ?', ctx.params.token);
-      if (!c || c.kind !== 'contract' || c.status === 'draft') return html(messagePage('Nicht gefunden', 'Diesen Vertrag gibt es nicht.'), 404);
+      if (!c || c.kind !== 'contract' || c.status === 'draft') return html(messagePage("Not found", 'Diesen Vertrag gibt es nicht.'), 404);
       if (c.status === 'sent') {
         db.run(`UPDATE contracts SET status = 'viewed', viewed_at = ? WHERE id = ? AND status = 'sent'`, now(), c.id);
         if (c.contact_id) logActivity(app, c.location_id, c.contact_id, 'contract.viewed', `Vertrag „${c.title}“ geöffnet`);
@@ -283,15 +283,15 @@ export const contractsModule: Module = {
     const open = (tok: string) => {
       const c = db.get('SELECT * FROM contracts WHERE public_token = ?', tok);
       if (!c || c.kind !== 'contract' || c.status === 'draft') throw notFound();
-      if (!['sent', 'viewed'].includes(c.status)) throw new HttpError(409, 'Dieser Vertrag ist schon abgeschlossen');
+      if (!['sent', 'viewed'].includes(c.status)) throw new HttpError(409, "This contract is already completed");
       return c;
     };
     router.post('/api/public/contracts/:token/sign', 'public', (ctx) => {
       const c = open(ctx.params.token);
       const name = str(ctx.body.name, 'Name', { required: true, max: 200 });
-      if (!ctx.body.agree) throw bad('Bitte der Unterschrift zustimmen');
+      if (!ctx.body.agree) throw bad("Please agree to the signature");
       const sig = String(ctx.body.signature ?? '');
-      if (!/^data:image\/png;base64,[A-Za-z0-9+/=]+$/.test(sig) || sig.length > SIG_MAX) throw bad('Unterschrift fehlt');
+      if (!/^data:image\/png;base64,[A-Za-z0-9+/=]+$/.test(sig) || sig.length > SIG_MAX) throw bad("Signature is missing");
       const contact = c.contact_id ? getContact(app, c.location_id, c.contact_id) : undefined;
       const at = now();
       const hash = sha256(`${c.title}\n\n${c.content}`);
@@ -300,7 +300,7 @@ export const contractsModule: Module = {
          WHERE id = ? AND status IN ('sent','viewed')`,
         at, name, contact?.email ?? '', ctx.ip, String(ctx.req.headers['user-agent'] ?? '').slice(0, 300), sig, hash, at, c.id,
       ).changes;
-      if (!done) throw new HttpError(409, 'Dieser Vertrag ist schon abgeschlossen');
+      if (!done) throw new HttpError(409, "This contract is already completed");
       if (c.contact_id) logActivity(app, c.location_id, c.contact_id, 'contract.signed', `Vertrag „${c.title}“ unterschrieben`);
       void notifyTeam(app, c.location_id, `Vertrag unterschrieben: ${c.title}`, `${name} hat „${c.title}“ unterschrieben.\n\n${publicUrl(app, c)}`);
       if (contact?.email)
@@ -317,7 +317,7 @@ export const contractsModule: Module = {
     });
     router.post('/api/public/contracts/:token/decline', 'public', (ctx) => {
       const c = open(ctx.params.token);
-      db.run(`UPDATE contracts SET status = 'declined', signed_at = ?, decline_reason = ?, signer_ip = ?, updated_at = ? WHERE id = ?`, now(), str(ctx.body.reason, 'Grund', { max: 2000 }), ctx.ip, now(), c.id);
+      db.run(`UPDATE contracts SET status = 'declined', signed_at = ?, decline_reason = ?, signer_ip = ?, updated_at = ? WHERE id = ?`, now(), str(ctx.body.reason, "Reason", { max: 2000 }), ctx.ip, now(), c.id);
       if (c.contact_id) logActivity(app, c.location_id, c.contact_id, 'contract.declined', `Vertrag „${c.title}“ abgelehnt`);
       void notifyTeam(app, c.location_id, `Vertrag abgelehnt: ${c.title}`, `Grund: ${ctx.body.reason || '–'}\n\n${publicUrl(app, c)}`);
       app.events.emit(c.location_id, 'contract.declined', { contactId: c.contact_id, contract: { id: c.id, title: c.title } });

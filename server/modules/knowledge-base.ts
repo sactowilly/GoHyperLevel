@@ -186,7 +186,7 @@ ${o.hero ?? ''}<main>${o.body}</main><footer>${escapeHtml(c.name)}</footer></bod
       });
       return r;
     };
-    const searchBox = (c: Center, q = '') => `<form class="search" method="get" action="${escapeHtml(c.base || '/')}" role="search"><input name="q" type="search" value="${escapeHtml(q)}" placeholder="Suchen, z. B. „Passwort ändern“" aria-label="Hilfe durchsuchen"><button>Suchen</button></form>`;
+    const searchBox = (c: Center, q = '') => `<form class="search" method="get" action="${escapeHtml(c.base || '/')}" role="search"><input name="q" type="search" value="${escapeHtml(q)}" placeholder="Suchen, z. B. „Passwort ändern“" aria-label="Hilfe durchsuchen"><button>Search</button></form>`;
     const hero = (c: Center, q = '') => `<section class="hero"><h1>${escapeHtml(c.intro)}</h1><p>${escapeHtml(c.title)}</p>${searchBox(c, q)}</section>`;
     const artHref = (c: Center, a: any) => `${c.base}/${encodeURIComponent(a.slug)}`;
     const catHref = (c: Center, cat: any) => `${c.base}/k/${encodeURIComponent(cat.slug)}`;
@@ -199,7 +199,7 @@ ${o.hero ?? ''}<main>${o.body}</main><footer>${escapeHtml(c.name)}</footer></bod
     const listOf = (c: Center, arts: any[]) => (arts.length ? `<div class="list">${arts.map((a) => `<a href="${escapeHtml(artHref(c, a))}"><strong>${escapeHtml(a.title)}</strong><span>${escapeHtml(summary(a))}</span></a>`).join('')}</div>` : '<div class="list"><div class="empty">Noch keine Artikel.</div></div>');
     const contactBox = (c: Center) =>
       c.ask || c.contactText
-        ? `<div class="contact"><div><strong>Nichts gefunden?</strong><div style="color:var(--muted)">${escapeHtml(c.contactText || 'Schreib uns – wir helfen gern weiter.')}</div></div>${c.ask ? `<a class="btn" href="${escapeHtml(c.ask)}">Anfrage stellen</a>` : ''}</div>`
+        ? `<div class="contact"><div><strong>Nichts gefunden?</strong><div style="color:var(--muted)">${escapeHtml(c.contactText || "Write to us – we are happy to help.")}</div></div>${c.ask ? `<a class="btn" href="${escapeHtml(c.ask)}">Anfrage stellen</a>` : ''}</div>`
         : '';
 
     const search = (loc: string, q: string, opts: { all?: boolean; limit?: number } = {}) => {
@@ -220,7 +220,7 @@ ${o.hero ?? ''}<main>${o.body}</main><footer>${escapeHtml(c.name)}</footer></bod
           title: `Suche: ${q} – ${c.title}`,
           noindex: true,
           hero: hero(c, q),
-          body: `<h2 class="sec" style="margin-top:0">${hits.length ? `${hits.length} ${hits.length === 1 ? 'Ergebnis' : 'Ergebnisse'} für „${escapeHtml(q)}“` : `Keine Treffer für „${escapeHtml(q)}“`}</h2>${hits.length ? listOf(c, hits.map((h) => h.a)) : '<p style="color:var(--muted)">Versuch es mit anderen Wörtern oder schau in die Kategorien.</p>'}${contactBox(c)}`,
+          body: `<h2 class="sec" style="margin-top:0">${hits.length ? `${hits.length} ${hits.length === 1 ? "Result" : "Results"} für „${escapeHtml(q)}“` : `Keine Treffer für „${escapeHtml(q)}“`}</h2>${hits.length ? listOf(c, hits.map((h) => h.a)) : '<p style="color:var(--muted)">Versuch es mit anderen Wörtern oder schau in die Kategorien.</p>'}${contactBox(c)}`,
         });
       }
       const arts = published(loc);
@@ -251,7 +251,7 @@ ${cats.length && uncategorized.length ? `<h2 class="sec">Weitere Artikel</h2>${l
       });
     };
 
-    const missing = (c: Center) => page(c, { title: `Nicht gefunden – ${c.title}`, status: 404, noindex: true, body: `<div class="empty"><h1 style="color:var(--text)">Nicht gefunden</h1><p>Diesen Artikel gibt es nicht (mehr).</p><a class="btn" href="${escapeHtml(c.base || '/')}">Zum Hilfe-Center</a></div>` });
+    const missing = (c: Center) => page(c, { title: `Nicht gefunden – ${c.title}`, status: 404, noindex: true, body: `<div class="empty"><h1 style="color:var(--text)">Not found</h1><p>Diesen Artikel gibt es nicht (mehr).</p><a class="btn" href="${escapeHtml(c.base || '/')}">Zum Hilfe-Center</a></div>` });
 
     const articlePage = (c: Center, slug: string, query: URLSearchParams): RawResult => {
       const a = parseJson(db.get('SELECT * FROM kb_articles WHERE location_id = ? AND slug = ?', c.locationId, slug), ['tags', 'seo']);
@@ -305,10 +305,10 @@ ${siblings.length ? `<aside class="side"><h3>${cat ? escapeHtml(cat.name) : 'Wei
 
     /** Routes one help-center path ("" = start page, "k/<cat>", "<article>", "<article>/feedback"). */
     const serve = (c: Center | undefined, parts: string[], ctx: Ctx): RawResult => {
-      if (!c) return html('<!doctype html><meta charset="utf-8"><title>Nicht gefunden</title><p style="font-family:system-ui;padding:40px;text-align:center">Dieses Hilfe-Center gibt es nicht.</p>', 404);
+      if (!c) return html('<!doctype html><meta charset="utf-8"><title>Not found</title><p style="font-family:system-ui;padding:40px;text-align:center">Dieses Hilfe-Center gibt es nicht.</p>', 404);
       const [a, b, x] = parts;
       // Draft previews work before the help center is switched on; everything else needs it on.
-      if (!c.enabled && !(a && ctx.query.get('preview'))) return html('<!doctype html><meta charset="utf-8"><title>Nicht gefunden</title><p style="font-family:system-ui;padding:40px;text-align:center">Dieses Hilfe-Center ist nicht öffentlich.</p>', 404);
+      if (!c.enabled && !(a && ctx.query.get('preview'))) return html('<!doctype html><meta charset="utf-8"><title>Not found</title><p style="font-family:system-ui;padding:40px;text-align:center">Dieses Hilfe-Center ist nicht öffentlich.</p>', 404);
       if (!a) return indexPage(c, String(ctx.query.get('q') ?? '').slice(0, 200));
       if (a === 'sitemap.xml' && !b) return sitemap(c);
       if (a === 'k' && b && !x) return categoryPage(c, b);
@@ -372,7 +372,7 @@ ${siblings.length ? `<aside class="side"><h3>${cat ? escapeHtml(cat.name) : 'Wei
     router.get('/api/public/help/:slug/search', 'public', (ctx) => {
       const loc = locBySlug(ctx.params.slug);
       const c = loc ? centerFor(loc, `/help/${encodeURIComponent(ctx.params.slug)}`) : undefined;
-      if (!c?.enabled) throw notFound('Hilfe-Center nicht gefunden');
+      if (!c?.enabled) throw notFound("Help centre not found");
       return search(c.locationId, String(ctx.query.get('q') ?? '').slice(0, 200), { limit: clampLimit(ctx.query.get('limit'), 8, 50) }).map(({ a }) => ({ title: a.title, excerpt: summary(a), url: absolute(c, `/${encodeURIComponent(a.slug)}`) }));
     });
 
@@ -399,7 +399,7 @@ ${siblings.length ? `<aside class="side"><h3>${cat ? escapeHtml(cat.name) : 'Wei
     router.post('/api/kb/categories', 'location', (ctx) => {
       const name = str(ctx.body.name, 'Name', { required: true, max: 80 });
       const pos = db.get<{ n: number }>('SELECT COALESCE(MAX(position), -1) + 1 AS n FROM kb_categories WHERE location_id = ?', ctx.locationId)!.n;
-      const row = { id: id(), location_id: ctx.locationId, name, slug: uniqueSlug('kb_categories', ctx.locationId, str(ctx.body.slug, 'Adresse', { max: 80 }) || name), description: str(ctx.body.description, 'Beschreibung', { max: 300 }), position: pos, created_at: now(), updated_at: now() };
+      const row = { id: id(), location_id: ctx.locationId, name, slug: uniqueSlug('kb_categories', ctx.locationId, str(ctx.body.slug, "Address", { max: 80 }) || name), description: str(ctx.body.description, "Description", { max: 300 }), position: pos, created_at: now(), updated_at: now() };
       db.insert('kb_categories', row);
       return row;
     });
@@ -408,8 +408,8 @@ ${siblings.length ? `<aside class="side"><h3>${cat ? escapeHtml(cat.name) : 'Wei
       if (!cur) throw notFound();
       const patch: Record<string, any> = { updated_at: now() };
       if (ctx.body.name !== undefined) patch.name = str(ctx.body.name, 'Name', { required: true, max: 80 });
-      if (ctx.body.description !== undefined) patch.description = str(ctx.body.description, 'Beschreibung', { max: 300 });
-      if (ctx.body.slug !== undefined) patch.slug = uniqueSlug('kb_categories', ctx.locationId, str(ctx.body.slug, 'Adresse', { max: 80 }) || cur.name, cur.id);
+      if (ctx.body.description !== undefined) patch.description = str(ctx.body.description, "Description", { max: 300 });
+      if (ctx.body.slug !== undefined) patch.slug = uniqueSlug('kb_categories', ctx.locationId, str(ctx.body.slug, "Address", { max: 80 }) || cur.name, cur.id);
       if (ctx.body.position !== undefined) patch.position = Math.round(num(ctx.body.position));
       db.update('kb_categories', cur.id, patch, ctx.locationId);
       return db.get('SELECT * FROM kb_categories WHERE id = ?', cur.id);
@@ -421,26 +421,26 @@ ${siblings.length ? `<aside class="side"><h3>${cat ? escapeHtml(cat.name) : 'Wei
 
     const articleIn = (b: any, cur: any | null, loc: string) => {
       const out: Record<string, any> = {};
-      if (b.title !== undefined || !cur) out.title = str(b.title, 'Titel', { required: true, max: 200 });
+      if (b.title !== undefined || !cur) out.title = str(b.title, "Title", { required: true, max: 200 });
       if (b.body !== undefined) out.body = str(b.body, 'Text', { max: 200_000 });
-      if (b.excerpt !== undefined) out.excerpt = str(b.excerpt, 'Auszug', { max: 400 });
+      if (b.excerpt !== undefined) out.excerpt = str(b.excerpt, "Statement", { max: 400 });
       if (b.category_id !== undefined) {
-        const cid = str(b.category_id, 'Kategorie', { max: 40 }) || null;
-        if (cid && !db.get('SELECT 1 FROM kb_categories WHERE id = ? AND location_id = ?', cid, loc)) throw bad('Unbekannte Kategorie');
+        const cid = str(b.category_id, "Category", { max: 40 }) || null;
+        if (cid && !db.get('SELECT 1 FROM kb_categories WHERE id = ? AND location_id = ?', cid, loc)) throw bad("Unknown category");
         out.category_id = cid;
       }
       if (b.status !== undefined) {
-        if (!['draft', 'published'].includes(b.status)) throw bad('Status: draft oder published');
+        if (!['draft', 'published'].includes(b.status)) throw bad("Status: draft or published");
         out.status = b.status;
         if (b.status === 'published' && !cur?.published_at) out.published_at = now();
       }
       if (b.tags !== undefined) out.tags = uniq((Array.isArray(b.tags) ? b.tags : String(b.tags).split(',')).map((t: unknown) => String(t).trim().slice(0, 40)).filter(Boolean)).slice(0, 20);
       if (b.seo !== undefined) {
         const s = b.seo && typeof b.seo === 'object' ? b.seo : {};
-        out.seo = { title: str(s.title, 'SEO-Titel', { max: 120 }), description: str(s.description, 'SEO-Beschreibung', { max: 300 }), noindex: !!s.noindex };
+        out.seo = { title: str(s.title, "SEO title", { max: 120 }), description: str(s.description, "SEO description", { max: 300 }), noindex: !!s.noindex };
       }
       if (b.position !== undefined) out.position = Math.round(num(b.position));
-      if (b.slug !== undefined || !cur) out.slug = uniqueSlug('kb_articles', loc, str(b.slug, 'Adresse', { max: 80 }) || out.title || cur?.title, cur?.id ?? '');
+      if (b.slug !== undefined || !cur) out.slug = uniqueSlug('kb_articles', loc, str(b.slug, "Address", { max: 80 }) || out.title || cur?.title, cur?.id ?? '');
       return out;
     };
     router.get('/api/kb/articles', 'location', (ctx) => {

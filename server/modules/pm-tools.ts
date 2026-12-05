@@ -56,7 +56,7 @@ async function people(call: Caller, loc: string, list: unknown): Promise<string[
   return list.map((x) => {
     const s = String(x).trim().toLowerCase();
     const p = team.find((u) => u.id === x) ?? team.find((u) => u.email.toLowerCase() === s) ?? team.find((u) => u.name.toLowerCase() === s) ?? team.find((u) => u.name.toLowerCase().startsWith(s));
-    if (!p) throw new HttpError(400, `Person „${x}“ nicht gefunden – verfügbar: ${team.map((u) => u.name).join(', ')}`);
+    if (!p) throw new HttpError(400, `Person “${x}” not found; available: ${team.map((u) => u.name).join(', ')}`);
     return p.id as string;
   });
 }
@@ -164,7 +164,7 @@ export const TOOLS: Tool[] = [
       if (a.status && a.project_id) {
         const p = await call.api('GET', `/api/pm/projects/${encodeURIComponent(a.project_id)}`, { location: a.location_id });
         status_id = p.statuses.find((s: any) => s.name.toLowerCase() === String(a.status).toLowerCase())?.id;
-        if (!status_id) throw new HttpError(400, `Status „${a.status}“ gibt es nicht – verfügbar: ${p.statuses.map((s: any) => s.name).join(', ')}`);
+        if (!status_id) throw new HttpError(400, `Status “${a.status}” does not exist; available: ${p.statuses.map((s: any) => s.name).join(', ')}`);
       }
       const assignee = a.assignee && !['none', 'me'].includes(a.assignee) ? (await people(call, a.location_id, [a.assignee]))![0] : a.assignee;
       const r = await call.api('GET', `/api/pm/tasks${q({ project_id: a.project_id, status_id, category: a.category, done: a.done === 'all' ? undefined : a.done === 'done' ? '1' : '0', assignee, priority: a.priority, tag: a.tag, due: a.due, q: a.query, parent: a.top_level ? 'none' : undefined, limit: a.limit ?? 100, sort: 'position' })}`, { location: a.location_id });
@@ -226,7 +226,7 @@ export const TOOLS: Tool[] = [
     inputSchema: obj({ ...LOC, task_id: { type: 'string' }, status: { type: 'string', description: 'Statusname' }, category: { type: 'string', enum: ['todo', 'active', 'done'] } }, ['location_id', 'task_id']),
     annotations: { ...W, idempotentHint: true },
     run: async (call, a) => {
-      if (!a.status && !a.category) throw new HttpError(400, 'status oder category angeben');
+      if (!a.status && !a.category) throw new HttpError(400, "Give status or category");
       return brief(await call.api('POST', `/api/pm/tasks/${encodeURIComponent(a.task_id)}/move`, { location: a.location_id, body: { status: a.status, category: a.category } }));
     },
   },
@@ -279,7 +279,7 @@ export const TOOLS: Tool[] = [
     title: 'Zeit buchen',
     description: 'Bucht Arbeitszeit auf eine Aufgabe oder ein Projekt: minutes/hours am Tag `date` (Standard heute) oder start_at + end_at. Überschneidungen mit anderen Einträgen derselben Person werden abgelehnt. user_id: wessen Zeit (Standard: der angemeldete Nutzer).',
     inputSchema: obj(
-      { ...LOC, task_id: { type: 'string' }, project_id: { type: 'string' }, minutes: { type: 'number' }, hours: { type: 'number' }, date: { type: 'string', description: 'JJJJ-MM-TT' }, start_at: { type: 'string' }, end_at: { type: 'string' }, note: { type: 'string' }, billable: { type: 'boolean' }, user_id: { type: 'string', description: 'Nutzer-ID, E-Mail oder Name' } },
+      { ...LOC, task_id: { type: 'string' }, project_id: { type: 'string' }, minutes: { type: 'number' }, hours: { type: 'number' }, date: { type: 'string', description: "YYYY-MM-DD" }, start_at: { type: 'string' }, end_at: { type: 'string' }, note: { type: 'string' }, billable: { type: 'boolean' }, user_id: { type: 'string', description: 'Nutzer-ID, E-Mail oder Name' } },
       ['location_id'],
     ),
     annotations: W,
@@ -356,53 +356,53 @@ const PROJECT_LOOKUP = lookupTable('pm_projects', 'name');
 
 const TIME_ENTRIES: ReportSource = {
   key: 'time_entries',
-  label: 'Zeiteinträge',
-  description: 'Gebuchte Arbeitszeit je Projekt, Person, Aufgabe und Tag – gesamt und abrechenbar.',
+  label: "Time entries",
+  description: "Logged working time per project, person, task and day – total and billable.",
   area: 'tasks',
   from: 'pm_time_entries e',
   location: 'e.location_id',
   where: 'e.ended_at IS NOT NULL',
   dateField: 'started_at',
   requires: ['pm_time_entries'],
-  countLabel: 'Anzahl Einträge',
+  countLabel: "Number of entries",
   fields: [
-    { key: 'started_at', label: 'Datum', type: 'date', sql: 'e.started_at' },
-    { key: 'user', label: 'Person', type: 'string', sql: 'e.user_id', lookup: userLookup, empty: 'Unbekannt' },
-    { key: 'project', label: 'Projekt', type: 'string', sql: 'e.project_id', lookup: PROJECT_LOOKUP, empty: 'Ohne Projekt' },
-    { key: 'task', label: 'Aufgabe', type: 'string', sql: `NULLIF(e.task_title, '')`, empty: 'Ohne Aufgabe' },
-    { key: 'billable', label: 'Abrechenbar', type: 'boolean', sql: 'e.billable', options: { '1': 'Abrechenbar', '0': 'Nicht abrechenbar' } },
-    { key: 'billed', label: 'Abgerechnet', type: 'boolean', sql: 'CASE WHEN e.invoice_id IS NULL THEN 0 ELSE 1 END', options: { '1': 'Abgerechnet', '0': 'Offen' } },
-    { key: 'approval', label: 'Freigabe', type: 'enum', sql: 'e.approval', options: { open: 'Offen', submitted: 'Abgegeben', approved: 'Freigegeben', rejected: 'Abgelehnt' } },
-    { key: 'source', label: 'Herkunft', type: 'enum', sql: 'e.source', options: { timer: 'Timer', manual: 'Manuell', api: 'API / KI' } },
-    { key: 'hours', label: 'Stunden', type: 'number', sql: '(e.seconds / 3600.0)', format: 'number' },
+    { key: 'started_at', label: "Date", type: 'date', sql: 'e.started_at' },
+    { key: 'user', label: 'Person', type: 'string', sql: 'e.user_id', lookup: userLookup, empty: "Unknown" },
+    { key: 'project', label: "Project", type: 'string', sql: 'e.project_id', lookup: PROJECT_LOOKUP, empty: "No project" },
+    { key: 'task', label: "Task", type: 'string', sql: `NULLIF(e.task_title, '')`, empty: "No task" },
+    { key: 'billable', label: "Billable", type: 'boolean', sql: 'e.billable', options: { '1': "Billable", '0': "Not billable" } },
+    { key: 'billed', label: "Billed", type: 'boolean', sql: 'CASE WHEN e.invoice_id IS NULL THEN 0 ELSE 1 END', options: { '1': "Billed", '0': "Open" } },
+    { key: 'approval', label: "Approval", type: 'enum', sql: 'e.approval', options: { open: "Open", submitted: "Submitted", approved: "Approved", rejected: 'Abgelehnt' } },
+    { key: 'source', label: 'Herkunft', type: 'enum', sql: 'e.source', options: { timer: 'Timer', manual: "Manual", api: "API / AI" } },
+    { key: 'hours', label: "Hours", type: 'number', sql: '(e.seconds / 3600.0)', format: 'number' },
   ],
   calcs: [
-    { key: 'hours_total', label: 'Stunden gesamt', sql: 'COALESCE(SUM(e.seconds), 0) / 3600.0', format: 'number' },
-    { key: 'hours_billable', label: 'Stunden abrechenbar', sql: 'COALESCE(SUM(CASE WHEN e.billable = 1 THEN e.seconds END), 0) / 3600.0', format: 'number' },
-    { key: 'billable_share', label: 'Anteil abrechenbar', sql: '100.0 * SUM(CASE WHEN e.billable = 1 THEN e.seconds END) / NULLIF(SUM(e.seconds), 0)', format: 'percent' },
+    { key: 'hours_total', label: "Total hours", sql: 'COALESCE(SUM(e.seconds), 0) / 3600.0', format: 'number' },
+    { key: 'hours_billable', label: "Billable hours", sql: 'COALESCE(SUM(CASE WHEN e.billable = 1 THEN e.seconds END), 0) / 3600.0', format: 'number' },
+    { key: 'billable_share', label: "Share billable", sql: '100.0 * SUM(CASE WHEN e.billable = 1 THEN e.seconds END) / NULLIF(SUM(e.seconds), 0)', format: 'percent' },
   ],
 };
 
 const PM_PROJECTS: ReportSource = {
   key: 'pm_projects',
-  label: 'Planungsprojekte',
-  description: 'Projekte mit Status, Kunde und Aufgabenzahlen.',
+  label: "Planning projects",
+  description: "Projects with status, client and task counts.",
   area: 'tasks',
   from: 'pm_projects p',
   location: 'p.location_id',
   where: 'p.is_default = 0',
   dateField: 'created_at',
   requires: ['pm_projects'],
-  countLabel: 'Anzahl Projekte',
+  countLabel: "Number of projects",
   fields: [
-    { key: 'created_at', label: 'Angelegt am', type: 'date', sql: 'p.created_at' },
-    { key: 'due_at', label: 'Zieltermin', type: 'date', sql: 'p.due_at' },
-    { key: 'status', label: 'Status', type: 'enum', sql: 'p.status', options: { active: 'Aktiv', paused: 'Pausiert', done: 'Abgeschlossen', archived: 'Archiviert' } },
+    { key: 'created_at', label: "Created on", type: 'date', sql: 'p.created_at' },
+    { key: 'due_at', label: "Target date", type: 'date', sql: 'p.due_at' },
+    { key: 'status', label: 'Status', type: 'enum', sql: 'p.status', options: { active: "Active", paused: "Paused", done: "Completed", archived: "Archived" } },
     { key: 'name', label: 'Name', type: 'string', sql: 'p.name', noGroup: true },
-    { key: 'owner', label: 'Verantwortlich', type: 'string', sql: 'p.owner_id', lookup: userLookup, empty: 'Niemand' },
-    { key: 'open_tasks', label: 'Offene Aufgaben', type: 'number', sql: '(SELECT COUNT(*) FROM tasks t WHERE t.project_id = p.id AND t.done = 0)', format: 'number' },
-    { key: 'done_tasks', label: 'Erledigte Aufgaben', type: 'number', sql: '(SELECT COUNT(*) FROM tasks t WHERE t.project_id = p.id AND t.done = 1)', format: 'number' },
-    { key: 'hours', label: 'Gebuchte Stunden', type: 'number', sql: '(SELECT COALESCE(SUM(e.seconds), 0) / 3600.0 FROM pm_time_entries e WHERE e.project_id = p.id AND e.ended_at IS NOT NULL)', format: 'number' },
+    { key: 'owner', label: "Owner", type: 'string', sql: 'p.owner_id', lookup: userLookup, empty: "Nobody" },
+    { key: 'open_tasks', label: "Open tasks", type: 'number', sql: '(SELECT COUNT(*) FROM tasks t WHERE t.project_id = p.id AND t.done = 0)', format: 'number' },
+    { key: 'done_tasks', label: "Completed tasks", type: 'number', sql: '(SELECT COUNT(*) FROM tasks t WHERE t.project_id = p.id AND t.done = 1)', format: 'number' },
+    { key: 'hours', label: "Logged hours", type: 'number', sql: '(SELECT COALESCE(SUM(e.seconds), 0) / 3600.0 FROM pm_time_entries e WHERE e.project_id = p.id AND e.ended_at IS NOT NULL)', format: 'number' },
   ],
 };
 

@@ -84,13 +84,13 @@ async function describe(h: VendorHttp, parts: PartKey[]) {
         warnings.push(`Felder von „${l.name}“ nicht lesbar: ${e.message}`);
       }
     }
-    add({ ref: 'member:language', label: 'Sprache', type: 'text', preset: '', group: 'custom' });
+    add({ ref: 'member:language', label: "Language", type: 'text', preset: '', group: 'custom' });
     add({ ref: 'member:vip', label: 'VIP', type: 'checkbox', preset: '', group: 'custom' });
   }
   if (parts.includes('segments')) {
     let n = 0;
     for (const l of ls) n += await total(h, `/lists/${l.id}/segments`).catch(() => 0);
-    counts.push({ part: 'segments', key: 'segments', label: 'Segmente', total: n });
+    counts.push({ part: 'segments', key: 'segments', label: "Segments", total: n });
   }
   if (parts.includes('templates')) counts.push({ part: 'templates', key: 'templates', label: 'E-Mail-Vorlagen', total: await total(h, '/templates', { type: 'user' }).catch(() => null) });
   if (parts.includes('campaigns')) counts.push({ part: 'campaigns', key: 'campaigns', label: 'Gesendete Kampagnen (die letzten 20 als Notizen)', total: await total(h, '/campaigns', { status: 'sent' }).catch(() => null) });
@@ -144,7 +144,7 @@ const steps = (): StepDef[] => [
   },
   {
     id: 'contacts',
-    label: 'Kontakte',
+    label: "Contacts",
     part: 'contacts',
     async *run(ctx): AsyncGenerator<Batch> {
       const ls = await lists(ctx.http);
@@ -160,7 +160,7 @@ const steps = (): StepDef[] => [
   },
   {
     id: 'segments',
-    label: 'Segmente',
+    label: "Segments",
     part: 'segments',
     async *run(ctx): AsyncGenerator<Batch> {
       const ls = await lists(ctx.http);

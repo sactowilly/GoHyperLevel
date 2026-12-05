@@ -43,17 +43,17 @@ export const MCP_API_DENY: RegExp[] = [
  * router does), query kept. Throws a 400 for anything that is not a plain /api/ path or that hits MCP_API_DENY.
  */
 export function apiPath(raw: unknown): string {
-  if (typeof raw !== 'string' || !raw.trim()) throw new HttpError(400, 'path fehlt');
+  if (typeof raw !== 'string' || !raw.trim()) throw new HttpError(400, "path is missing");
   const s = raw.trim();
   // eslint-disable-next-line no-control-regex
-  if (!s.startsWith('/api/') || s.startsWith('//') || /[\\\x00-\x1f\x7f]/.test(s) || s.length > 2000) throw new HttpError(400, 'path muss mit /api/ beginnen (z. B. /api/contacts)');
+  if (!s.startsWith('/api/') || s.startsWith('//') || /[\\\x00-\x1f\x7f]/.test(s) || s.length > 2000) throw new HttpError(400, "path must start with /api/ (e.g. /api/contacts)");
   const u = new URL(s, 'http://relay.invalid');
-  if (u.origin !== 'http://relay.invalid') throw new HttpError(400, 'path muss mit /api/ beginnen (z. B. /api/contacts)');
+  if (u.origin !== 'http://relay.invalid') throw new HttpError(400, "path must start with /api/ (e.g. /api/contacts)");
   const path = `/${u.pathname.split('/').filter(Boolean).join('/')}`;
   const decoded = `/${safeDecode(u.pathname).split('/').filter(Boolean).join('/')}`;
-  if (!path.startsWith('/api/')) throw new HttpError(400, 'path muss mit /api/ beginnen (z. B. /api/contacts)');
+  if (!path.startsWith('/api/')) throw new HttpError(400, "path must start with /api/ (e.g. /api/contacts)");
   for (const p of [path, decoded, path.toLowerCase(), decoded.toLowerCase()]) {
-    if (MCP_API_DENY.some((r) => r.test(p)) || agentForbidden(p)) throw new HttpError(403, 'Diese Route ist über ghl_api gesperrt (Anmeldung, Personen, Schlüssel, Tokens, Sitzungen, OAuth, Backups)');
+    if (MCP_API_DENY.some((r) => r.test(p)) || agentForbidden(p)) throw new HttpError(403, "This route is blocked via ghl_api (sign-in, people, keys, tokens, sessions, OAuth, backups)");
   }
   return path + u.search;
 }
@@ -79,7 +79,7 @@ export const API_TOOL: Tool = {
   untrusted: true,
   run: async (call, a) => {
     const method = String(a.method).toUpperCase();
-    if (!(API_METHODS as readonly string[]).includes(method)) throw new HttpError(400, `method muss eines von ${API_METHODS.join(', ')} sein`);
+    if (!(API_METHODS as readonly string[]).includes(method)) throw new HttpError(400, `method must be one of ${API_METHODS.join(', ')}`);
     const path = apiPath(a.path);
     const body = method === 'GET' || method === 'DELETE' ? undefined : (a.body ?? {});
     return call.api(method, path, { body, location: a.location_id ? String(a.location_id) : undefined });

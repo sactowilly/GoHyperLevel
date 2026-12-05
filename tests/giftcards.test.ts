@@ -87,7 +87,7 @@ describe('pay page', () => {
     const r = await t.api.raw(`/i/${inv.public_token}/pay-options`, { method: 'POST', headers: form, redirect: 'manual' });
     const sid = r.headers.get('location')!.split('/')[2];
     const bad = await t.api.raw(`/pay/${sid}/gift`, { method: 'POST', headers: form, body: 'code=AAAA-BBBB-CCCC-DDDD' });
-    expect(await bad.text()).toContain('Diesen Gutscheincode gibt es nicht');
+    expect(await bad.text()).toContain("This gift card code does not exist");
     const ok = await t.api.raw(`/pay/${sid}/gift`, { method: 'POST', headers: form, body: `code=${card.code}`, redirect: 'manual' });
     expect(ok.status).toBe(303);
     const pp = (await t.api.get(`/pay/${sid}`)).data as string;

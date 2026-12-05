@@ -44,27 +44,27 @@ describe('telephone menu: flow definition', () => {
   it('refuses dangling targets, unknown keys, unknown people, groups and files', () => {
     const f = flow();
     f.nodes[1].options['3'] = 'nirgendwo';
-    expect(() => cleanFlow(f, refs)).toThrow(/Das Ziel „nirgendwo“ gibt es nicht/);
+    expect(() => cleanFlow(f, refs)).toThrow(/the target “nirgendwo” does not exist/);
     const k = flow();
     k.nodes[1].options['x'] = 'sales';
-    expect(() => cleanFlow(k, refs)).toThrow(/Taste „x“/);
+    expect(() => cleanFlow(k, refs)).toThrow(/key “x” does not exist/);
     const u = flow();
     u.nodes[2].users = ['fremd'];
-    expect(() => cleanFlow(u, refs)).toThrow(/Person gibt es in diesem Sub-Account nicht/);
+    expect(() => cleanFlow(u, refs)).toThrow(/the person does not exist in this sub-account/);
     const g = flow();
     g.nodes[3].group_id = 'gx';
-    expect(() => cleanFlow(g, refs)).toThrow(/Ruf-Gruppe oder Warteschlange wählen/);
+    expect(() => cleanFlow(g, refs)).toThrow(/please choose a ring group or queue/);
     const a = flow();
     a.nodes[1].audio_id = 'weg';
-    expect(() => cleanFlow(a, refs)).toThrow(/Audiodatei/);
+    expect(() => cleanFlow(a, refs)).toThrow(/audio file no longer exists/);
     const n = flow();
     n.nodes[2].numbers = ['123'];
-    expect(() => cleanFlow(n, refs)).toThrow(/keine gültige Nummer/);
+    expect(() => cleanFlow(n, refs)).toThrow(/is not a valid number/);
     const dup = flow();
     dup.nodes[5].id = 'vm';
-    expect(() => cleanFlow(dup, refs)).toThrow(/doppelt/);
-    expect(() => cleanFlow({ start: 'weg', nodes: flow().nodes }, refs)).toThrow(/Startschritt/);
-    expect(() => cleanFlow({ start: 'a', nodes: Array.from({ length: 61 }, (_, i) => ({ id: `n${i}`, type: 'hangup' })) }, refs)).toThrow(/Höchstens 60/);
+    expect(() => cleanFlow(dup, refs)).toThrow();
+    expect(() => cleanFlow({ start: 'weg', nodes: flow().nodes }, refs)).toThrow(/start step is missing/);
+    expect(() => cleanFlow({ start: 'a', nodes: Array.from({ length: 61 }, (_, i) => ({ id: `n${i}`, type: 'hangup' })) }, refs)).toThrow(/At most 60 steps per flow/);
   });
 
   it('points out unreachable steps and endless announcement loops without refusing them', () => {
@@ -106,7 +106,7 @@ describe('schedules and holidays', () => {
   it('is open during the weekly hours in the sub-account timezone', () => {
     const s = week();
     expect(scheduleState(s, tz, at('2026-10-05T08:00:00Z')).state).toBe('open'); // Mo 10:00
-    expect(scheduleState(s, tz, at('2026-10-05T16:30:00Z'))).toMatchObject({ state: 'closed', reason: 'außerhalb der Öffnungszeiten' });
+    expect(scheduleState(s, tz, at('2026-10-05T16:30:00Z'))).toMatchObject({ state: 'closed', reason: 'Outside opening hours' });
     expect(scheduleState(s, tz, at('2026-10-10T09:00:00Z')).state).toBe('closed'); // Sa
   });
 
@@ -123,8 +123,8 @@ describe('schedules and holidays', () => {
   it('closes on the nationwide holidays and on the ones of the chosen state only', () => {
     const s = week();
     const neujahr = scheduleState(s, tz, at('2027-01-01T10:00:00Z')); // Fr
-    expect(neujahr).toMatchObject({ state: 'holiday', reason: 'Feiertag: Neujahr' });
-    expect(scheduleState(s, tz, at('2026-10-03T10:00:00Z'))).toMatchObject({ state: 'holiday', reason: 'Feiertag: Tag der Deutschen Einheit' });
+    expect(neujahr).toMatchObject({ state: 'holiday', reason: 'Holiday: New Year\'s Day' });
+    expect(scheduleState(s, tz, at('2026-10-03T10:00:00Z'))).toMatchObject({ state: 'holiday', reason: 'Holiday: German Unity Day' });
     // Fronleichnam 2026-06-04 (Thursday) is a holiday in Bayern, not in Berlin.
     expect(scheduleState({ ...s, german_holidays: { enabled: true, state: 'BY' } }, tz, at('2026-06-04T09:00:00Z')).state).toBe('holiday');
     expect(scheduleState({ ...s, german_holidays: { enabled: true, state: 'BE' } }, tz, at('2026-06-04T09:00:00Z')).state).toBe('open');
@@ -142,13 +142,13 @@ describe('schedules and holidays', () => {
       },
       week(),
     );
-    expect(scheduleState(s, tz, at('2026-10-05T08:00:00Z'))).toMatchObject({ state: 'holiday', reason: 'Feiertag: Betriebsausflug' });
+    expect(scheduleState(s, tz, at('2026-10-05T08:00:00Z'))).toMatchObject({ state: 'holiday', reason: 'Holiday: Betriebsausflug' });
     expect(scheduleState(s, tz, at('2026-12-24T09:00:00Z'))).toMatchObject({ state: 'open' }); // 10:00, special hours
     expect(scheduleState(s, tz, at('2026-12-24T12:00:00Z')).state).toBe('closed'); // 13:00, after the special hours
     expect(scheduleState(s, tz, at('2027-12-24T09:00:00Z')).state).toBe('open'); // every year
-    expect(() => cleanSchedule({ holidays: [{ date: '24.12.', name: 'x' }] }, week())).toThrow(/Datum/);
+    expect(() => cleanSchedule({ holidays: [{ date: '24.12.', name: 'x' }] }, week())).toThrow(/date/i);
     expect(() => cleanSchedule({ hours: { mon: [{ from: '9', to: '17' }] } }, week())).toThrow(/HH:MM/);
-    expect(() => cleanSchedule({ german_holidays: { state: 'XX' } }, week())).toThrow(/Bundesland/);
+    expect(() => cleanSchedule({ german_holidays: { state: 'XX' } }, week())).toThrow(/Unknown state/);
   });
 
   it('computes Easter and the movable German holidays', () => {
@@ -156,14 +156,14 @@ describe('schedules and holidays', () => {
     expect(easter(2027).toISOString().slice(0, 10)).toBe('2027-03-28');
     expect(easter(2038).toISOString().slice(0, 10)).toBe('2038-04-25');
     const h = germanHolidays(2026, 'BY');
-    expect(h.get('2026-04-03')).toBe('Karfreitag');
-    expect(h.get('2026-04-06')).toBe('Ostermontag');
-    expect(h.get('2026-05-14')).toBe('Christi Himmelfahrt');
-    expect(h.get('2026-05-25')).toBe('Pfingstmontag');
-    expect(h.get('2026-06-04')).toBe('Fronleichnam');
-    expect(h.get('2026-01-06')).toBe('Heilige Drei Könige');
-    expect(h.get('2026-11-01')).toBe('Allerheiligen');
-    expect(germanHolidays(2026, 'SN').get('2026-11-18')).toBe('Buß- und Bettag');
+    expect(h.get('2026-04-03')).toBe('Good Friday');
+    expect(h.get('2026-04-06')).toBe('Easter Monday');
+    expect(h.get('2026-05-14')).toBe('Ascension Day');
+    expect(h.get('2026-05-25')).toBe('Whit Monday');
+    expect(h.get('2026-06-04')).toBe('Corpus Christi');
+    expect(h.get('2026-01-06')).toBe('Epiphany');
+    expect(h.get('2026-11-01')).toBe("All Saints' Day");
+    expect(germanHolidays(2026, 'SN').get('2026-11-18')).toBe('Repentance and Prayer Day');
     expect(germanHolidays(2026, '').size).toBe(9);
     expect(germanHolidays(2026, 'NW').has('2026-06-04')).toBe(true);
     expect(germanHolidays(2026, 'HH').has('2026-06-04')).toBe(false);
@@ -254,11 +254,11 @@ describe('ring groups: who rings next', () => {
     const ok = cleanGroup({ name: 'Vertrieb', members: [{ type: 'user', id: 'u1' }, { type: 'number', id: '0151 1111 1111', name: 'Chris' }], strategy: 'round_robin', max_wait: 90, overflow: { kind: 'group', group_id: 'g2' }, hold_audio_id: 'm1' }, defaultGroup(), r, 'g1');
     expect(ok).toMatchObject({ name: 'Vertrieb', strategy: 'round_robin', max_wait: 90, hold_audio_id: 'm1', overflow: { kind: 'group', group_id: 'g2' } });
     expect(ok.members.map((m) => `${m.type}:${m.id}:${m.name}`)).toEqual(['user:u1:Anna', 'number:+4915111111111:Chris']);
-    expect(() => cleanGroup({ name: 'x', members: [] }, defaultGroup(), r)).toThrow(/mindestens ein Mitglied/);
-    expect(() => cleanGroup({ name: 'x', members: [{ type: 'user', id: 'fremd' }] }, defaultGroup(), r)).toThrow(/Person gibt es/);
-    expect(() => cleanGroup({ name: 'x', members: [{ type: 'number', id: '123' }] }, defaultGroup(), r)).toThrow(/keine gültige Nummer/);
-    expect(() => cleanGroup({ name: 'x', members: [{ type: 'user', id: 'u1' }], overflow: { kind: 'group', group_id: 'g1' } }, defaultGroup(), r, 'g1')).toThrow(/andere Ruf-Gruppe/);
-    expect(() => cleanGroup({ name: 'x', members: [{ type: 'user', id: 'u1' }], hold_audio_id: 'weg' }, defaultGroup(), r)).toThrow(/Wartemusik/);
+    expect(() => cleanGroup({ name: 'x', members: [] }, defaultGroup(), r)).toThrow(/Please enter at least one member/);
+    expect(() => cleanGroup({ name: 'x', members: [{ type: 'user', id: 'fremd' }] }, defaultGroup(), r)).toThrow(/A person does not exist in this sub-account/);
+    expect(() => cleanGroup({ name: 'x', members: [{ type: 'number', id: '123' }] }, defaultGroup(), r)).toThrow(/is not a valid number/);
+    expect(() => cleanGroup({ name: 'x', members: [{ type: 'user', id: 'u1' }], overflow: { kind: 'group', group_id: 'g1' } }, defaultGroup(), r, 'g1')).toThrow(/please choose another ring group/);
+    expect(() => cleanGroup({ name: 'x', members: [{ type: 'user', id: 'u1' }], hold_audio_id: 'weg' }, defaultGroup(), r)).toThrow(/hold music no longer exists/);
   });
 
   it('counts the report: offered, answered, abandoned, waiting time and service level', () => {

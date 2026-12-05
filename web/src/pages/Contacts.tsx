@@ -36,22 +36,22 @@ const { ContactDupeBanner, ContactSequences } = lazyPages(() => import('./Contac
 
 /** [field, German label] – the labels are message ids of the contacts catalog (shown through t()). */
 const FIELDS: [string, string][] = [
-  ['first_name', 'Vorname'],
-  ['last_name', 'Nachname'],
+  ['first_name', "First name"],
+  ['last_name', "Last name"],
   ['email', 'E-Mail'],
-  ['phone', 'Telefon'],
-  ['company', 'Firma'],
-  ['website', 'Webseite'],
-  ['address', 'Adresse'],
-  ['postal_code', 'PLZ'],
+  ['phone', "Phone"],
+  ['company', "Company"],
+  ['website', "Website"],
+  ['address', "Address"],
+  ['postal_code', "Postcode"],
   ['city', 'Ort'],
-  ['country', 'Land'],
-  ['date_of_birth', 'Geburtstag'],
-  ['source', 'Quelle'],
+  ['country', "Country"],
+  ['date_of_birth', "Birthday"],
+  ['source', "Source"],
 ];
 
 const OPP_STATUS: Record<string, string> = { open: 'offen', won: 'gewonnen', lost: 'verloren', abandoned: 'aufgegeben' };
-const APPT_STATUS: Record<string, string> = { confirmed: 'bestätigt', cancelled: 'abgesagt', showed: 'erschienen', noshow: 'nicht erschienen', blocked: 'blockiert' };
+const APPT_STATUS: Record<string, string> = { confirmed: 'bestätigt', cancelled: 'abgesagt', showed: 'erschienen', noshow: "no-show", blocked: 'blockiert' };
 
 export { useTags };
 

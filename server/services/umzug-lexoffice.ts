@@ -87,7 +87,7 @@ export function lexofficeContacts(c: Json): { company?: RCompany; contacts: RCon
 
 // --- documents --------------------------------------------------------------------------------------------------
 
-const TYPE: Record<string, string> = { invoice: 'Rechnung', creditnote: 'Gutschrift', quotation: 'Angebot', orderconfirmation: 'Auftragsbestätigung', deliverynote: 'Lieferschein', downpaymentinvoice: 'Abschlagsrechnung', dunning: 'Mahnung' };
+const TYPE: Record<string, string> = { invoice: "Invoice", creditnote: "Credit note", quotation: "Quote", orderconfirmation: 'Auftragsbestätigung', deliverynote: 'Lieferschein', downpaymentinvoice: "Partial invoice", dunning: 'Mahnung' };
 const STATUS: Record<string, string> = { open: 'offen', paid: 'bezahlt', paidoff: 'ausgeglichen', voided: 'storniert', overdue: 'überfällig', accepted: 'angenommen', rejected: 'abgelehnt', sepadebit: 'per Lastschrift', transferred: 'überwiesen' };
 const VOUCHER_TYPES = Object.keys(TYPE).join(',');
 // Drafts are no documents yet: they are not read.
@@ -148,18 +148,18 @@ const steps = (): StepDef[] => [
 
 const FIELDS: SourceField[] = [
   { ref: 'email', label: 'E-Mail', type: 'email', std: 'email', group: 'standard' },
-  { ref: 'first_name', label: 'Vorname', type: 'text', std: 'first_name', group: 'standard' },
-  { ref: 'last_name', label: 'Nachname', type: 'text', std: 'last_name', group: 'standard' },
-  { ref: 'phone', label: 'Telefon', type: 'phone', std: 'phone', group: 'standard' },
-  { ref: 'company', label: 'Firma', type: 'text', std: 'company', group: 'standard' },
-  { ref: 'address', label: 'Straße', type: 'text', std: 'address', group: 'standard' },
+  { ref: 'first_name', label: "First name", type: 'text', std: 'first_name', group: 'standard' },
+  { ref: 'last_name', label: "Last name", type: 'text', std: 'last_name', group: 'standard' },
+  { ref: 'phone', label: "Phone", type: 'phone', std: 'phone', group: 'standard' },
+  { ref: 'company', label: "Company", type: 'text', std: 'company', group: 'standard' },
+  { ref: 'address', label: "Street", type: 'text', std: 'address', group: 'standard' },
   { ref: 'city', label: 'Ort', type: 'text', std: 'city', group: 'standard' },
-  { ref: 'postal_code', label: 'PLZ', type: 'text', std: 'postal_code', group: 'standard' },
-  { ref: 'country', label: 'Land', type: 'text', std: 'country', group: 'standard' },
+  { ref: 'postal_code', label: "Postcode", type: 'text', std: 'postal_code', group: 'standard' },
+  { ref: 'country', label: "Country", type: 'text', std: 'country', group: 'standard' },
   { ref: 'customer_number', label: 'Kundennummer', type: 'text', group: 'custom' },
   { ref: 'tax_number', label: 'Steuernummer', type: 'text', group: 'custom' },
   { ref: 'vat_id', label: 'USt-IdNr.', type: 'text', group: 'custom' },
-  { ref: 'note', label: 'Notiz', type: 'textarea', preset: 'note', group: 'custom' },
+  { ref: 'note', label: "Note", type: 'textarea', preset: 'note', group: 'custom' },
 ];
 
 async function describe(h: VendorHttp, parts: PartKey[]) {

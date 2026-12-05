@@ -1,5 +1,3 @@
-**English** · [Deutsch](android-app.de.md)
-
 # Android app “HyperLevel”
 
 A native app for Android 8 (API 26) and newer. It shows the complete web app and puts everything important on the
@@ -47,6 +45,8 @@ Since version 1.0.1. The same tickets as in the web app (see [Bug reports & wish
   back), “+ Wish” submits a new wish. The names of other users are not visible.
 - **Crashes**: if the app crashes, it sends the error message and stack trace to
   `/api/mobile/client-errors` on the next start. The server keeps them only if “Report errors automatically” is on for the user.
+
+<a id="wenn-die-seite-leer-bleibt-fehlersuche"></a>
 
 ## If the page stays blank (troubleshooting)
 

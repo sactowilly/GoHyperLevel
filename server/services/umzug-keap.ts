@@ -59,21 +59,21 @@ async function describe(h: VendorHttp, parts: PartKey[]) {
     }
   };
   if (parts.includes('contacts')) {
-    await total('contacts', 'contacts', 'Kontakte', '/contacts', 'contacts');
+    await total('contacts', 'contacts', "Contacts", '/contacts', 'contacts');
     await total('contacts', 'tags', 'Tags', '/tags', 'tags');
     fields.push(
       { ref: 'email', label: 'E-Mail', type: 'email', std: 'email', group: 'standard' },
-      { ref: 'given_name', label: 'Vorname', type: 'text', std: 'first_name', group: 'standard' },
-      { ref: 'family_name', label: 'Nachname', type: 'text', std: 'last_name', group: 'standard' },
-      { ref: 'phone', label: 'Telefon', type: 'phone', std: 'phone', group: 'standard' },
-      { ref: 'company', label: 'Firma', type: 'text', std: 'company', group: 'standard' },
-      { ref: 'website', label: 'Webseite', type: 'url', std: 'website', group: 'standard' },
-      { ref: 'birthday', label: 'Geburtstag', type: 'date', std: 'date_of_birth', group: 'standard' },
-      { ref: 'job_title', label: 'Position', type: 'text', group: 'custom' },
-      { ref: 'address.line1', label: 'Straße', type: 'text', std: 'address', group: 'standard' },
+      { ref: 'given_name', label: "First name", type: 'text', std: 'first_name', group: 'standard' },
+      { ref: 'family_name', label: "Last name", type: 'text', std: 'last_name', group: 'standard' },
+      { ref: 'phone', label: "Phone", type: 'phone', std: 'phone', group: 'standard' },
+      { ref: 'company', label: "Company", type: 'text', std: 'company', group: 'standard' },
+      { ref: 'website', label: "Website", type: 'url', std: 'website', group: 'standard' },
+      { ref: 'birthday', label: "Birthday", type: 'date', std: 'date_of_birth', group: 'standard' },
+      { ref: 'job_title', label: "Item", type: 'text', group: 'custom' },
+      { ref: 'address.line1', label: "Street", type: 'text', std: 'address', group: 'standard' },
       { ref: 'address.locality', label: 'Ort', type: 'text', std: 'city', group: 'standard' },
-      { ref: 'address.postal_code', label: 'PLZ', type: 'text', std: 'postal_code', group: 'standard' },
-      { ref: 'address.country_code', label: 'Land', type: 'text', std: 'country', group: 'standard' },
+      { ref: 'address.postal_code', label: "Postcode", type: 'text', std: 'postal_code', group: 'standard' },
+      { ref: 'address.country_code', label: "Country", type: 'text', std: 'country', group: 'standard' },
       { ref: 'address.region', label: 'Bundesland', type: 'text', group: 'custom' },
     );
     try {
@@ -84,11 +84,11 @@ async function describe(h: VendorHttp, parts: PartKey[]) {
       warnings.push(`Eigene Felder nicht lesbar: ${e.message}`);
     }
   }
-  if (parts.includes('companies')) await total('companies', 'companies', 'Firmen', '/companies', 'companies');
+  if (parts.includes('companies')) await total('companies', 'companies', "Companies", '/companies', 'companies');
   if (parts.includes('deals')) await total('deals', 'opportunities', 'Opportunities', '/opportunities', 'opportunities');
-  if (parts.includes('notes')) await total('notes', 'notes', 'Notizen', '/notes', 'notes');
-  if (parts.includes('tasks')) await total('tasks', 'tasks', 'Aufgaben', '/tasks', 'tasks');
-  if (parts.includes('products')) await total('products', 'products', 'Produkte', '/products', 'products');
+  if (parts.includes('notes')) await total('notes', 'notes', "Notes", '/notes', 'notes');
+  if (parts.includes('tasks')) await total('tasks', 'tasks', "Tasks", '/tasks', 'tasks');
+  if (parts.includes('products')) await total('products', 'products', "Products", '/products', 'products');
   return { counts, fields, warnings };
 }
 
@@ -107,7 +107,7 @@ const steps = (): StepDef[] => [
   },
   {
     id: 'companies',
-    label: 'Firmen',
+    label: "Companies",
     part: 'companies',
     async *run(ctx): AsyncGenerator<Batch> {
       for await (const pg of pages(ctx.http, '/companies', 'companies', {}, ctx, Number(ctx.cursor ?? 0))) {
@@ -118,7 +118,7 @@ const steps = (): StepDef[] => [
   },
   {
     id: 'contacts',
-    label: 'Kontakte',
+    label: "Contacts",
     part: 'contacts',
     async *run(ctx): AsyncGenerator<Batch> {
       for await (const pg of pages(ctx.http, '/contacts', 'contacts', { optional_properties: 'custom_fields,email_status,job_title,website,birthday,company', order: 'id' }, ctx, Number(ctx.cursor ?? 0))) {
@@ -196,7 +196,7 @@ const steps = (): StepDef[] => [
   },
   {
     id: 'notes',
-    label: 'Notizen',
+    label: "Notes",
     part: 'notes',
     async *run(ctx): AsyncGenerator<Batch> {
       for await (const pg of pages(ctx.http, '/notes', 'notes', {}, ctx, Number(ctx.cursor ?? 0))) {
@@ -207,18 +207,18 @@ const steps = (): StepDef[] => [
   },
   {
     id: 'tasks',
-    label: 'Aufgaben',
+    label: "Tasks",
     part: 'tasks',
     async *run(ctx): AsyncGenerator<Batch> {
       for await (const pg of pages(ctx.http, '/tasks', 'tasks', {}, ctx, Number(ctx.cursor ?? 0))) {
-        const records: RTask[] = pg.items.map((t) => ({ kind: 'task', ext: `t:${t.id}`, contact: t.contact?.id !== undefined ? `k:${t.contact.id}` : undefined, title: String(t.title ?? 'Aufgabe'), description: stripHtml(t.description ?? ''), due_at: toIso(t.due_date), done: !!t.completed, completed_at: toIso(t.completion_date), type: t.type }));
+        const records: RTask[] = pg.items.map((t) => ({ kind: 'task', ext: `t:${t.id}`, contact: t.contact?.id !== undefined ? `k:${t.contact.id}` : undefined, title: String(t.title ?? "Task"), description: stripHtml(t.description ?? ''), due_at: toIso(t.due_date), done: !!t.completed, completed_at: toIso(t.completion_date), type: t.type }));
         yield { records, cursor: pg.next, total: pg.total };
       }
     },
   },
   {
     id: 'products',
-    label: 'Produkte',
+    label: "Products",
     part: 'products',
     async *run(ctx): AsyncGenerator<Batch> {
       for await (const pg of pages(ctx.http, '/products', 'products', {}, ctx, Number(ctx.cursor ?? 0))) {
@@ -238,11 +238,11 @@ export const KEAP: SourceDef = {
   limits: ['Campaign Builder (Kampagnen) – nicht per REST-API lesbar','Rechnungen, Bestellungen und Abos','Formulare und Landing Pages','Pipeline-Stufen kommen aus der Konfiguration bzw. den vorhandenen Opportunities'],
   parts: [
     { key: 'contacts', label: 'Kontakte, Tags und Felder', on: true, note: 'E-Mail-Status „Unsubscribed/NonMarketable/Bounced“ → „Nicht stören“ plus Tag.' },
-    { key: 'companies', label: 'Firmen', on: true },
+    { key: 'companies', label: "Companies", on: true },
     { key: 'deals', label: 'Opportunities → Deals', on: true },
-    { key: 'notes', label: 'Notizen', on: true },
-    { key: 'tasks', label: 'Aufgaben', on: true },
-    { key: 'products', label: 'Produkte', on: true },
+    { key: 'notes', label: "Notes", on: true },
+    { key: 'tasks', label: "Tasks", on: true },
+    { key: 'products', label: "Products", on: true },
   ],
   exports: [
     { key: 'contacts', label: 'Kontakte-Export (CSV)', accept: ['.csv'], describe: 'Kontakte → Exportieren (Spalten wie „Email“, „First Name“, „Tags“).', part: 'contacts' },

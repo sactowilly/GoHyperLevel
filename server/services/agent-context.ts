@@ -18,18 +18,18 @@ const person = (r: any) => r?.name || [r?.first_name, r?.last_name].filter(Boole
 
 /** First route segment → record kind. Pages whose second segment is a tab, not an id, stay out (or list their tabs below). */
 export const RECORD_KINDS: Record<string, RecordKind> = {
-  contacts: { type: 'contact', label: 'Kontakt', path: (id) => `/api/contacts/${id}`, name: (r) => person(r) || 'Kontakt' },
-  companies: { type: 'company', label: 'Firma', path: (id) => `/api/companies/${id}`, name: (r) => r?.name || 'Firma' },
-  conversations: { type: 'conversation', label: 'Konversation', path: (id) => `/api/conversations/${id}/messages`, name: (r) => person(r?.contact) || 'Konversation' },
+  contacts: { type: 'contact', label: "Contact", path: (id) => `/api/contacts/${id}`, name: (r) => person(r) || "Contact" },
+  companies: { type: 'company', label: "Company", path: (id) => `/api/companies/${id}`, name: (r) => r?.name || "Company" },
+  conversations: { type: 'conversation', label: "Conversation", path: (id) => `/api/conversations/${id}/messages`, name: (r) => person(r?.contact) || "Conversation" },
   tickets: { type: 'ticket', label: 'Ticket', path: (id) => `/api/tickets/${id}`, name: (r) => `#${r?.number ?? ''} ${r?.subject ?? ''}`.trim() },
-  invoices: { type: 'invoice', label: 'Rechnung', path: (id) => `/api/invoices/${id}`, name: (r) => r?.number || r?.title || 'Rechnung' },
+  invoices: { type: 'invoice', label: "Invoice", path: (id) => `/api/invoices/${id}`, name: (r) => r?.number || r?.title || "Invoice" },
   canvas: { type: 'canvas', label: 'Board', path: (id) => `/api/canvas/${id}`, name: (r) => r?.board?.name || r?.name || 'Board' },
-  wiki: { type: 'wiki_page', label: 'Wiki-Seite', path: (id) => `/api/wiki/pages/${id}`, name: (r) => r?.title || 'Wiki-Seite' },
-  forms: { type: 'form', label: 'Formular', path: (id) => `/api/forms/${id}`, name: (r) => r?.name || 'Formular' },
+  wiki: { type: 'wiki_page', label: "Wiki page", path: (id) => `/api/wiki/pages/${id}`, name: (r) => r?.title || "Wiki page" },
+  forms: { type: 'form', label: "Form", path: (id) => `/api/forms/${id}`, name: (r) => r?.name || "Form" },
   funnels: { type: 'funnel', label: 'Funnel', path: (id) => `/api/funnels/${id}`, name: (r) => r?.name || r?.funnel?.name || 'Funnel' },
   workflows: { type: 'workflow', label: 'Automation', path: (id) => `/api/workflows/${id}`, name: (r) => r?.name || 'Automation' },
-  courses: { type: 'course', label: 'Kurs', path: (id) => `/api/courses/${id}`, name: (r) => r?.title || r?.name || r?.course?.title || 'Kurs' },
-  campaigns: { type: 'campaign', label: 'Kampagne', path: (id) => `/api/campaigns/${id}`, name: (r) => r?.name || 'Kampagne' },
+  courses: { type: 'course', label: "Course", path: (id) => `/api/courses/${id}`, name: (r) => r?.title || r?.name || r?.course?.title || "Course" },
+  campaigns: { type: 'campaign', label: "Campaign", path: (id) => `/api/campaigns/${id}`, name: (r) => r?.name || "Campaign" },
   contracts: { type: 'contract', label: 'Vertrag', path: (id) => `/api/contracts/${id}`, name: (r) => r?.title || r?.name || 'Vertrag' },
   webinars: { type: 'webinar', label: 'Webinar', path: (id) => `/api/webinars/${id}`, name: (r) => r?.title || r?.name || r?.webinar?.title || 'Webinar' },
 };

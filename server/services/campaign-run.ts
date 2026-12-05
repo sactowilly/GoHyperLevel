@@ -144,7 +144,7 @@ async function sendOne(app: App, campaign: any, c: Contact, variant: string): Pr
   if (campaign.channel === 'whatsapp') {
     const t = campaign.wa_template;
     const send: ((loc: string, i: any) => Promise<any>) | undefined = app.services.metaSend;
-    if (!t || !send) return { id: null, status: 'failed', error: 'WhatsApp ist nicht eingerichtet' };
+    if (!t || !send) return { id: null, status: 'failed', error: "WhatsApp is not set up" };
     const values = Object.fromEntries(Object.entries((t.values ?? {}) as Record<string, string>).map(([k, v]) => [k, render(String(v), vars)]));
     try {
       const m = await send(campaign.location_id, { contactId: c.id, channel: 'whatsapp', template: { name: t.name, language: t.language, values }, source });

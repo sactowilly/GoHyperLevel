@@ -60,7 +60,7 @@ export function CmpEditor() {
       setS(r.settings);
       void reload();
       void log.reload();
-      toast(r.settings.version !== data.settings.version ? 'Gespeichert – der Wortlaut hat sich geändert, alle Besucher werden neu gefragt' : 'Gespeichert');
+      toast(r.settings.version !== data.settings.version ? 'Gespeichert – der Wortlaut hat sich geändert, alle Besucher werden neu gefragt' : "Saved");
     }
   };
   const reask = async () => {
@@ -75,7 +75,7 @@ export function CmpEditor() {
       <div className="card" data-tour="cmp-intro">
         <h2>Cookie-Banner (Einwilligungsverwaltung)</h2>
         <p className="muted">
-          Eigene Einwilligungsverwaltung für Funnels, Websites, Buchungsseiten, Kunden- und Community-Portale – ohne Drittanbieter. Skripte mit <code>type="text/plain"</code> und <code>data-category</code> laufen erst nach Zustimmung; eingebettete Videos und Karten
+          Eigene Einwilligungsverwaltung für Funnels, Websites, Buchungsseiten, Kunden- und Community-Portale – ohne Drittanbieter. Skripte mit <code>type="text/plain"</code> and <code>data-category</code> laufen erst nach Zustimmung; eingebettete Videos und Karten
           werden bis dahin durch einen Platzhalter ersetzt. Der Banner ersetzt den bisherigen Hinweis der Besucher-Statistik – es gibt immer nur einen.
         </p>
         <Check checked={s.enabled} onChange={(v) => set({ enabled: v })} label={<strong>Cookie-Banner auf allen öffentlichen Seiten anzeigen</strong>} tour="cmp-enabled" />
@@ -86,7 +86,7 @@ export function CmpEditor() {
         <div>
           <div className="card" data-tour="cmp-texts">
             <h3>Texte</h3>
-            <Field label="Überschrift"><Input value={s.title} onChange={(v) => set({ title: v })} /></Field>
+            <Field label="Heading"><Input value={s.title} onChange={(v) => set({ title: v })} /></Field>
             <Field label="Text"><Textarea rows={5} value={s.text} onChange={(v) => set({ text: v })} /></Field>
             <div className="grid2">
               <Field label="Button „Alle akzeptieren“"><Input value={s.accept_all} onChange={(v) => set({ accept_all: v })} /></Field>
@@ -96,13 +96,13 @@ export function CmpEditor() {
             </div>
             <div className="grid2">
               <Field label="Datenschutzerklärung (Adresse)" hint="Leer lassen, um den Link wegzulassen."><Input value={s.policy_url} onChange={(v) => set({ policy_url: v })} placeholder="https://… oder /datenschutz" /></Field>
-              <Field label="Linktext"><Input value={s.policy_label} onChange={(v) => set({ policy_label: v })} /></Field>
+              <Field label="link text"><Input value={s.policy_label} onChange={(v) => set({ policy_label: v })} /></Field>
               <Field label="Impressum (Adresse)"><Input value={s.imprint_url} onChange={(v) => set({ imprint_url: v })} placeholder="https://… oder /impressum" /></Field>
             </div>
           </div>
 
           <div className="card" data-tour="cmp-categories">
-            <h3>Kategorien</h3>
+            <h3>Categories</h3>
             <p className="muted small">„Notwendig“ ist immer aktiv. Die anderen sind vorab aus und werden erst durch einen Klick des Besuchers eingeschaltet.</p>
             <Field label="Notwendig – Beschreibung"><Textarea rows={2} value={s.categories.necessary.description} onChange={(v) => cat('necessary', { description: v })} /></Field>
             {CATS.map(([k, l]) => (
@@ -114,13 +114,13 @@ export function CmpEditor() {
           </div>
 
           <div className="card" data-tour="cmp-look">
-            <h3>Aussehen</h3>
+            <h3>Appearance</h3>
             <div className="grid2">
-              <Field label="Form"><Select value={s.layout} onChange={(v) => set({ layout: v })} options={[['box', 'Karte'], ['bar', 'Leiste unten'], ['center', 'Mitte (Dialog)']]} /></Field>
+              <Field label="Form"><Select value={s.layout} onChange={(v) => set({ layout: v })} options={[['box', "Card"], ['bar', 'Leiste unten'], ['center', 'Mitte (Dialog)']]} /></Field>
               <Field label="Position (bei Karte)"><Select value={s.position} onChange={(v) => set({ position: v })} options={[['left', 'Unten links'], ['right', 'Unten rechts'], ['middle', 'Unten mittig']]} /></Field>
             </div>
             <div className="grid2">
-              {([['bg', 'Hintergrund'], ['text', 'Text'], ['accent', 'Akzent (Buttons)'], ['accent_text', 'Text auf Akzent']] as [string, string][]).map(([k, l]) => (
+              {([['bg', "Background"], ['text', 'Text'], ['accent', 'Akzent (Buttons)'], ['accent_text', 'Text auf Akzent']] as [string, string][]).map(([k, l]) => (
                 <Field key={k} label={l}>
                   <span className="row" style={{ gap: 8 }}>
                     <input type="color" value={s.colors[k]} onChange={(e) => color(k, e.target.value)} aria-label={l} />
@@ -143,7 +143,7 @@ export function CmpEditor() {
           </div>
 
           <p className="row" style={{ gap: 8 }}>
-            <button className="btn" onClick={save} data-tour="cmp-save">Speichern</button>
+            <button className="btn" onClick={save} data-tour="cmp-save">Save</button>
             <button className="btn secondary" onClick={reask} data-tour="cmp-reask">Alle neu fragen</button>
           </p>
         </div>
@@ -169,7 +169,7 @@ export function CmpEditor() {
         ) : (
           <div className="table-wrap">
             <table className="t">
-              <thead><tr><th>Wann</th><th>Auswahl</th><th>Statistik</th><th>Marketing</th><th>Medien</th><th>Seite</th><th>V</th></tr></thead>
+              <thead><tr><th>When</th><th>Auswahl</th><th>Statistik</th><th>Marketing</th><th>Medien</th><th>Page</th><th>V</th></tr></thead>
               <tbody>
                 {log.data.rows.map((r: any) => (
                   <tr key={r.id}>

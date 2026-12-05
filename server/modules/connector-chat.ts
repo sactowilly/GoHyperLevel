@@ -13,13 +13,13 @@ const LABEL: Record<Service, string> = { slack: 'Slack', discord: 'Discord' };
 
 async function post(app: App, service: Service, url: string, text: string, title?: string): Promise<string> {
   const ok = service === 'slack' ? SLACK_WEBHOOK.test(url) : DISCORD_WEBHOOK.test(url);
-  if (!ok) throw new Error(`${LABEL[service]}-Webhook-URL ungültig`);
+  if (!ok) throw new Error(`Invalid ${LABEL[service]} webhook URL`);
   const body = JSON.stringify(service === 'slack' ? slackPayload(text, title) : discordPayload(text, title, 'HyperLevel'));
   const r = await connectorFetch(app)(url, { method: 'POST', headers: { 'content-type': 'application/json' }, body, timeoutMs: 15_000, maxBytes: 64 * 1024 });
   if (!r.ok) {
     const detail = (await r.text()).slice(0, 120);
-    if (r.status === 404 || r.status === 410) throw new Error(`${LABEL[service]}: Webhook gibt es nicht mehr (${r.status}) – neue URL eintragen`);
-    throw new Error(`${LABEL[service]} antwortet ${r.status}${detail ? `: ${detail}` : ''}`);
+    if (r.status === 404 || r.status === 410) throw new Error(`${LABEL[service]}: the webhook no longer exists (${r.status}); enter a new URL`);
+    throw new Error(`${LABEL[service]} answers ${r.status}${detail ? `: ${detail}` : ''}`);
   }
   return `${LABEL[service]}: gesendet`;
 }
@@ -49,7 +49,7 @@ export const connectorChatModule: Module = {
         description: `Benachrichtigungen aus Workflows direkt in einen ${LABEL[service]}-Kanal – ohne Composio, ohne Bot.`,
         credentials: `${LABEL[service]}-Incoming-Webhook-URL unter Apps → Direkt-Verbindungen (wird verschlüsselt gespeichert).`,
         fields: fields(service),
-        steps: ['Benachrichtigung an Slack/Discord'],
+        steps: ["Notify Slack/Discord"],
         test: (a, cfg) => post(a, service, cfg.webhook_url, '✅ HyperLevel ist verbunden – Benachrichtigungen aus Workflows kommen hier an.'),
         guide:
           service === 'slack'
@@ -63,12 +63,12 @@ export const connectorChatModule: Module = {
       chat_notify: async (run: any, step: any, vars: Record<string, any>) => {
         const service: Service = step.service === 'discord' ? 'discord' : 'slack';
         const text = render(String(step.text ?? ''), vars).trim();
-        if (!text) throw new Error('Kein Text für die Benachrichtigung');
+        if (!text) throw new Error("No text for the notification");
         const title = step.title ? render(String(step.title), vars) : undefined;
         let url = String(step.webhook_url ?? '').trim();
         if (!url) {
           const cfg: ConnectorConfig | null = app.services.connectorConfig?.(run.location_id, service) ?? null;
-          if (!cfg) throw new Error(`${LABEL[service]} ist in diesem Sub-Account nicht eingerichtet (Apps → Direkt-Verbindungen).`);
+          if (!cfg) throw new Error(`${LABEL[service]} is not set up in this sub-account (Apps → Direct connections).`);
           url = cfg.webhook_url;
         }
         return post(app, service, url, text, title);

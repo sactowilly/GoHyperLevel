@@ -213,7 +213,7 @@ export function isLimit(s: CommandStatus | undefined): boolean {
   if (!s || s === 'ok') return false;
   return /LIMIT|MAX_|QUOTA|EXCEED/i.test(String(s.error_tag ?? '')) || /limit|maximum|quota|exceeded|upgrade/i.test(String(s.error ?? ''));
 }
-export const commandError = (s: CommandStatus | undefined) => (!s ? 'keine Antwort' : s === 'ok' ? '' : `${s.error_tag ?? s.error_code ?? ''} ${s.error ?? ''}`.trim());
+export const commandError = (s: CommandStatus | undefined) => (!s ? "no reply" : s === 'ok' ? '' : `${s.error_tag ?? s.error_code ?? ''} ${s.error ?? ''}`.trim());
 
 // --- due dates ---------------------------------------------------------------------------------
 

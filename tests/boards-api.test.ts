@@ -94,7 +94,7 @@ describe('boards: access, personal and shared', () => {
     expect(seen.data.access).toBe('view');
     const w = await api(member, 'POST', `/api/boards/${shared.id}/patch`, { ops: [{ op: 'add', type: 'notes' }] });
     expect(w.status).toBe(403);
-    expect(w.data.error).toMatch(/nur lesbar/);
+    expect(w.data.error).toMatch(/read-only/i);
     expect((await api(member, 'PATCH', `/api/boards/${shared.id}`, { name: 'Gekapert' })).status).toBe(403);
     expect((await api(member, 'DELETE', `/api/boards/${shared.id}`)).status).toBe(403);
     // opening a personal board of somebody else never confirms it exists
@@ -210,7 +210,7 @@ describe('boards: patch, versions, undo, redo, restore', () => {
   it('detects a change made in between (expected_version)', async () => {
     const r = await t.api.post(`/api/boards/${b.id}/patch`, { ops: [{ op: 'rename', name: 'Neu' }], expected_version: 1 });
     expect(r.status).toBe(409);
-    expect(r.data.error).toMatch(/Version 2/);
+    expect(r.data.error).toMatch(/version 2/i);
   });
 
   it('undo, redo and restore walk the history; a new change clears redo', async () => {

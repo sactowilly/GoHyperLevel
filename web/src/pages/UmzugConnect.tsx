@@ -59,7 +59,7 @@ export function UmzugConnect({
     const added: string[] = [];
     for (const file of list) {
       if (file.size > maxMb * 1024 * 1024) {
-        toastError(new Error(`„${file.name}“ ist größer als ${maxMb} MB`));
+        toastError(new Error(`“${file.name}” is larger than ${maxMb} MB`));
         continue;
       }
       const r = await act(() => api.upload(src.key, file, kind));
@@ -97,7 +97,7 @@ export function UmzugConnect({
             {connected ? (
               <>
                 <p>
-                  <Badge tone="green">verbunden</Badge> <strong>{conn?.label || conn?.account}</strong>
+                  <Badge tone="green">connected</Badge> <strong>{conn?.label || conn?.account}</strong>
                   {conn?.hint && <span className="muted small"> · Schlüssel {conn.hint}</span>}
                 </p>
                 <p className="muted small">Der Schlüssel liegt verschlüsselt auf deinem Server und wird nur für den Umzug gelesen.</p>
@@ -109,7 +109,7 @@ export function UmzugConnect({
                     Anderen Schlüssel eintragen
                   </button>
                   <button className="btn ghost" onClick={disconnect}>
-                    Trennen
+                    Disconnect
                   </button>
                 </div>
               </>
@@ -127,11 +127,11 @@ export function UmzugConnect({
                 ))}
                 <div className="um-actions">
                   <button className="btn" type="submit" disabled={!ready || !!busy}>
-                    {busy === 'connect' ? 'Prüfe …' : 'Verbinden und prüfen'}
+                    {busy === 'connect' ? "Checking …" : 'Verbinden und prüfen'}
                   </button>
                   {reconnect && (
                     <button className="btn ghost" type="button" onClick={() => setReconnect(false)}>
-                      Abbrechen
+                      Cancel
                     </button>
                   )}
                 </div>
@@ -150,7 +150,7 @@ export function UmzugConnect({
       ) : (
         <div className="um-two">
           <div className="card" data-tour="um-upload">
-            <h3>Dateien hochladen</h3>
+            <h3>Upload files</h3>
             <p className="muted small">Bis {maxMb} MB je Datei. Die Dateien liegen nur auf deinem Server und werden nach dem Import gelöscht.</p>
             <div className="um-exports">
               {src.exports.map((x) => (
@@ -160,7 +160,7 @@ export function UmzugConnect({
                     <div className="muted small">{x.describe}</div>
                   </div>
                   <label className={`btn secondary${busy ? ' disabled' : ''}`}>
-                    {busy === `up-${x.key}` ? 'Lädt hoch …' : 'Datei wählen'}
+                    {busy === `up-${x.key}` ? "Uploading …" : 'Datei wählen'}
                     <input type="file" hidden multiple disabled={!!busy} accept={x.accept.join(',')} onChange={(e) => {
                       const picked = Array.from(e.target.files ?? []);
                       e.target.value = '';
@@ -191,7 +191,7 @@ export function UmzugConnect({
                       ))}
                     </select>
                     <button className="btn small ghost" onClick={() => void remove(f)} aria-label={`${f.name} löschen`}>
-                      Löschen
+                      Delete
                     </button>
                   </div>
                 ))}

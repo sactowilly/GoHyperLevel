@@ -41,7 +41,7 @@ export const MSG_DRAFT_TOOLS: Tool[] = [
     },
     annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: false },
     run: async (call, a) => {
-      if (!a.contact_id && !a.conversation_id) throw new HttpError(400, 'contact_id oder conversation_id angeben');
+      if (!a.contact_id && !a.conversation_id) throw new HttpError(400, "Give contact_id or conversation_id");
       const r = await call.api('POST', '/api/conversations/drafts', { location: a.location_id, body: { contact_id: a.contact_id, conversation_id: a.conversation_id, channel: a.channel, body: a.body } });
       return { ok: true, draft: true, sent: false, id: r.id, channel: r.channel, contact_id: r.contact_id, conversation_id: r.conversation_id, replaced: r.replaced, window_open: r.window_open, hint: r.hint, link: `conversations/${r.conversation_id}` };
     },
@@ -56,26 +56,26 @@ export const msgDraftsModule: Module = {
 
     router.post('/api/conversations/drafts', 'location', (ctx) => {
       const channel = ctx.body.channel as DraftChannel;
-      if (!DRAFT_CHANNELS.includes(channel)) throw bad('Kanal: sms oder whatsapp (E-Mail-Entwürfe: ghl_draft_email)');
-      const body = str(ctx.body.body, 'Nachricht', { required: true, max: DRAFT_LIMITS[channel] }).trim();
+      if (!DRAFT_CHANNELS.includes(channel)) throw bad("Channel: sms or whatsapp (email drafts: ghl_draft_email)");
+      const body = str(ctx.body.body, "Message", { required: true, max: DRAFT_LIMITS[channel] }).trim();
       if (!body) throw bad('Nachricht fehlt');
       let conversationId: string;
       let contactId: string;
       if (ctx.body.conversation_id) {
         const v = db.get<{ id: string; contact_id: string }>('SELECT id, contact_id FROM conversations WHERE id = ? AND location_id = ?', String(ctx.body.conversation_id), ctx.locationId);
-        if (!v) throw notFound('Konversation nicht gefunden');
-        if (ctx.body.contact_id && String(ctx.body.contact_id) !== v.contact_id) throw bad('contact_id passt nicht zur Konversation');
+        if (!v) throw notFound("Conversation not found");
+        if (ctx.body.contact_id && String(ctx.body.contact_id) !== v.contact_id) throw bad("contact_id does not match the conversation");
         conversationId = v.id;
         contactId = v.contact_id;
       } else {
-        contactId = str(ctx.body.contact_id, 'Kontakt', { required: true });
-        if (!getContact(app, ctx.locationId, contactId)) throw notFound('Kontakt nicht gefunden');
+        contactId = str(ctx.body.contact_id, "Contact", { required: true });
+        if (!getContact(app, ctx.locationId, contactId)) throw notFound("Contact not found");
         conversationId = '';
       }
       const contact = getContact(app, ctx.locationId, contactId)!;
-      if (!String(contact.phone ?? '').trim()) throw bad(`Der Kontakt hat keine Telefonnummer – kein ${channel === 'sms' ? 'SMS' : 'WhatsApp'}-Entwurf möglich`);
+      if (!String(contact.phone ?? '').trim()) throw bad(`The contact has no phone number; no ${channel === 'sms' ? 'SMS' : 'WhatsApp'} draft possible`);
       conversationId ||= getOrCreateConversation(app, ctx.locationId, contactId);
-      const source = str(ctx.body.source, 'Quelle', { max: 60 }) || DEFAULT_SOURCE;
+      const source = str(ctx.body.source, "Source", { max: 60 }) || DEFAULT_SOURCE;
       // one open draft per channel and author: a new one replaces the previous one instead of piling up
       const replaced = db.run(`DELETE FROM messages WHERE conversation_id = ? AND location_id = ? AND status = 'draft' AND channel = ? AND source = ?`, conversationId, ctx.locationId, channel, source).changes;
       const row = {

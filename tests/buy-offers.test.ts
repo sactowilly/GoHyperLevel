@@ -100,7 +100,7 @@ describe('Order bump', () => {
     const usd = await product({ name: 'USD', price_cents: 900, currency: 'USD' });
     expect((await t.api.put(`/api/buy-offers/${main.id}`, { bump_product_id: abo.id })).status).toBe(400);
     expect((await t.api.put(`/api/buy-offers/${main.id}`, { bump_product_id: main.id })).status).toBe(400);
-    expect((await t.api.put(`/api/buy-offers/${main.id}`, { bump_product_id: usd.id })).data.error).toContain('Währung');
+    expect((await t.api.put(`/api/buy-offers/${main.id}`, { bump_product_id: usd.id })).data.error).toContain("Currency");
     expect((await t.api.put(`/api/buy-offers/${abo.id}`, { upsell_product_id: bump.id })).data.error).toContain('Abos');
     const r = await t.api.put(`/api/buy-offers/${main.id}`, { bump_product_id: bump.id, bump_title: 'Ja, das Workbook dazu!', bump_text: 'Nur hier zum Sonderpreis.' });
     expect(r.data).toMatchObject({ bump_product_id: bump.id, bump_title: 'Ja, das Workbook dazu!', upsell_product_id: '', coupons: [] });

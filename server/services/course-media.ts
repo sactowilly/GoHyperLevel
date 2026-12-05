@@ -47,15 +47,15 @@ export function cleanChapters(input: unknown): Chapter[] {
     for (const line of input.split(/\r?\n/)) {
       const m = /^\s*[-*•]?\s*\(?(\d{1,2}:\d{2}(?::\d{2})?|\d{1,6})\)?\s*[-–—:.]?\s*(.+?)\s*$/.exec(line);
       if (m) list.push({ t: parseTimestamp(m[1]), title: m[2] });
-      else if (line.trim()) throw bad(`Kapitel: „${line.trim().slice(0, 40)}“ – bitte als „0:00 Titel“ schreiben`);
+      else if (line.trim()) throw bad(`Chapters: “${line.trim().slice(0, 40)}”; please write as “0:00 Title”`);
     }
-  } else if (input !== undefined && input !== null && input !== '') throw bad('Kapitel: Liste oder Text erwartet');
+  } else if (input !== undefined && input !== null && input !== '') throw bad("Chapters: a list or text expected");
   const out: Chapter[] = [];
   for (const c of list.slice(0, 60)) {
     const t = typeof c.t === 'number' ? c.t : parseTimestamp(String(c.t ?? ''));
     const title = String(c.title ?? '').replace(/\s+/g, ' ').trim().slice(0, 120);
-    if (t === undefined || !Number.isFinite(t) || t < 0 || t > 86_400) throw bad('Kapitel: ungültige Zeit');
-    if (!title) throw bad('Kapitel: Titel fehlt');
+    if (t === undefined || !Number.isFinite(t) || t < 0 || t > 86_400) throw bad("Chapters: invalid time");
+    if (!title) throw bad("Chapters: title is missing");
     out.push({ t: Math.round(t), title });
   }
   out.sort((a, b) => a.t - b.t);
@@ -77,7 +77,7 @@ const LANG = /^[A-Za-z]{2,3}(-[A-Za-z0-9]{2,8})?$/;
 
 export function cleanLang(v: unknown): string {
   const s = String(v ?? '').trim();
-  if (!LANG.test(s)) throw bad('Sprachcode wie „de“ oder „en“ angeben');
+  if (!LANG.test(s)) throw bad("Give a language code such as “de” or “en”");
   return s.replace(/^([a-z]+)(?:-([a-z0-9]+))?$/i, (_m, a, b) => (b ? `${a.toLowerCase()}-${b.length === 2 ? b.toUpperCase() : b.toLowerCase()}` : a.toLowerCase()));
 }
 
@@ -98,7 +98,7 @@ const cueText = (s: string) =>
 /** WebVTT or SRT → cues. Throws a German message for text that is neither. */
 export function parseCaptions(source: string): Cue[] {
   const text = String(source ?? '').replace(/^﻿/, '').replace(/\r\n?/g, '\n');
-  if (!text.trim()) throw bad('Die Untertitel-Datei ist leer');
+  if (!text.trim()) throw bad("The subtitle file is empty");
   const isVtt = /^WEBVTT(?:[ \t].*)?(?:\n|$)/.test(text);
   const blocks = text.split(/\n{2,}/);
   const cues: Cue[] = [];
@@ -109,12 +109,12 @@ export function parseCaptions(source: string): Cue[] {
     const [a, b] = lines[at].split('-->');
     const start = timeOf(a ?? '');
     const end = timeOf((b ?? '').trim().split(/\s+/)[0] ?? '');
-    if (start === undefined || end === undefined || end <= start) throw bad(`Untertitel: ungültige Zeitangabe „${lines[at].slice(0, 40)}“`);
+    if (start === undefined || end === undefined || end <= start) throw bad(`Subtitles: invalid time “${lines[at].slice(0, 40)}”`);
     const body = cueText(lines.slice(at + 1).join('\n'));
     if (body) cues.push({ start, end, text: body });
-    if (cues.length > 20_000) throw bad('Untertitel: zu viele Einträge');
+    if (cues.length > 20_000) throw bad("Subtitles: too many entries");
   }
-  if (!cues.length) throw bad(isVtt ? 'In der Datei stehen keine Untertitel-Einträge' : 'Das ist weder WebVTT noch SRT (die Datei muss mit „WEBVTT“ beginnen oder nummerierte Einträge haben)');
+  if (!cues.length) throw bad(isVtt ? "There are no subtitle entries in the file" : "This is neither WebVTT nor SRT (the file must start with “WEBVTT” or have numbered entries)");
   cues.sort((x, y) => x.start - y.start);
   return cues;
 }

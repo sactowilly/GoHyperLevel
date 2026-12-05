@@ -74,7 +74,7 @@ export const courseCohortModule: Module = {
       },
       {
         type: 'course.path_completed',
-        label: 'Lernpfad abgeschlossen',
+        label: "Learning path completed",
         category: 'content',
         summary: 'Jemand hat alle Kurse eines Lernpfads abgeschlossen.',
         doc: '{{event.path.title}} nennt den Lernpfad. Passend für Zertifikat, Glückwunsch-Mail oder ein Folgeangebot.',
@@ -84,7 +84,7 @@ export const courseCohortModule: Module = {
       },
       {
         type: 'course.cohort_joined',
-        label: 'Cohort beigetreten',
+        label: "Joined a cohort",
         category: 'content',
         summary: 'Jemand wird einem Cohort eines Kurses zugewiesen (von Hand oder automatisch).',
         doc: '{{event.cohort.name}} nennt den Cohort, {{event.cohort.starts_at}} den Starttag (JJJJ-MM-TT).',
@@ -110,14 +110,14 @@ export const courseCohortModule: Module = {
     const pathOf = (loc: string, pid: string) => parseJson(db.get('SELECT * FROM course_paths WHERE id = ? AND location_id = ?', pid, loc), ['access']);
     const mustPath = (loc: string, pid: string) => {
       const p = pathOf(loc, pid);
-      if (!p) throw notFound('Lernpfad nicht gefunden');
+      if (!p) throw notFound("Learning path not found");
       return p;
     };
     const itemsOf = (pid: string) => db.all<{ course_id: string; title: string; status: string; position: number }>(`SELECT i.course_id, i.position, c.title, c.status FROM course_path_items i JOIN courses c ON c.id = i.course_id WHERE i.path_id = ? ORDER BY i.position`, pid);
     const setItems = (loc: string, pid: string, courseIds: unknown) => {
-      if (!Array.isArray(courseIds)) throw bad('Kurse: Liste erwartet');
+      if (!Array.isArray(courseIds)) throw bad("Courses: a list expected");
       const ids = [...new Set(courseIds.map(String))].slice(0, 30);
-      for (const cid of ids) if (!getCourse(app, loc, cid)) throw bad('Kurs nicht gefunden');
+      for (const cid of ids) if (!getCourse(app, loc, cid)) throw bad("Course not found");
       db.tx(() => {
         db.run('DELETE FROM course_path_items WHERE path_id = ?', pid);
         ids.forEach((cid, i) => db.run('INSERT INTO course_path_items (path_id, course_id, position) VALUES (?, ?, ?)', pid, cid, i));
@@ -136,8 +136,8 @@ export const courseCohortModule: Module = {
     /** Gives a contact the path: every course in it (their access source is "path"), and the sequence rules apply to them. */
     function grantPath(loc: string, pid: string, contactId: string, source: string, ref = ''): { changed: boolean } {
       const p = pathOf(loc, pid);
-      if (!p) throw new Error('Lernpfad nicht gefunden');
-      if (!getContact(app, loc, contactId)) throw new Error('Kontakt nicht gefunden');
+      if (!p) throw new Error("Learning path not found");
+      if (!getContact(app, loc, contactId)) throw new Error("Contact not found");
       const had = db.get('SELECT 1 FROM course_path_members WHERE path_id = ? AND contact_id = ?', pid, contactId);
       if (!had) db.insert('course_path_members', { path_id: pid, contact_id: contactId, location_id: loc, source, source_ref: ref, enrolled_at: now(), completed_at: null });
       for (const it of itemsOf(pid)) grantAccess(app, loc, it.course_id, contactId, 'path', pid);
@@ -159,11 +159,11 @@ export const courseCohortModule: Module = {
       return true;
     }
     const contactFrom = (loc: string, body: any, source: string): string => {
-      let contactId = str(body?.contact_id, 'Kontakt');
-      if (contactId && !getContact(app, loc, contactId)) throw notFound('Kontakt nicht gefunden');
+      let contactId = str(body?.contact_id, "Contact");
+      if (contactId && !getContact(app, loc, contactId)) throw notFound("Contact not found");
       if (!contactId) {
         const email = normalizeEmail(body?.email);
-        if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) throw bad('Kontakt oder gültige E-Mail angeben');
+        if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) throw bad("Give a contact or a valid email");
         contactId = upsertContact(app, loc, { email, name: str(body?.name, 'Name', { max: 120 }) }, { source }).contact.id;
       }
       return contactId;
@@ -172,14 +172,14 @@ export const courseCohortModule: Module = {
     // --- paths: the team ----------------------------------------------------------------------------------------------------------------
     router.get('/api/courses/paths', 'location', (ctx) => db.all('SELECT * FROM course_paths WHERE location_id = ? ORDER BY position, created_at', ctx.locationId).map((p) => pathOut(parseJson(p, ['access']))));
     router.post('/api/courses/paths', 'location', (ctx) => {
-      const title = str(ctx.body?.title, 'Titel', { required: true, max: NAME_MAX });
+      const title = str(ctx.body?.title, "Title", { required: true, max: NAME_MAX });
       const slug = uniqueSlug(ctx.locationId, ctx.body?.slug || title);
       const row = {
         id: id(),
         location_id: ctx.locationId,
         title,
         slug,
-        description: str(ctx.body?.description, 'Beschreibung', { max: 3000 }),
+        description: str(ctx.body?.description, "Description", { max: 3000 }),
         status: 'draft',
         sequential: ctx.body?.sequential === false ? 0 : 1,
         unlock_percent: cleanUnlock(ctx.body?.unlock_percent),
@@ -188,7 +188,7 @@ export const courseCohortModule: Module = {
         created_at: now(),
         updated_at: now(),
       };
-      for (const pid of row.access.product_ids) if (!db.get('SELECT id FROM products WHERE id = ? AND location_id = ?', pid, ctx.locationId)) throw bad('Produkt nicht gefunden');
+      for (const pid of row.access.product_ids) if (!db.get('SELECT id FROM products WHERE id = ? AND location_id = ?', pid, ctx.locationId)) throw bad("Product not found");
       db.tx(() => {
         db.insert('course_paths', row);
         if (ctx.body?.items !== undefined) setItems(ctx.locationId, row.id, ctx.body.items);
@@ -200,11 +200,11 @@ export const courseCohortModule: Module = {
       const p = mustPath(ctx.locationId, ctx.params.pid);
       const b = ctx.body ?? {};
       const patch: Record<string, any> = { updated_at: now() };
-      if (b.title !== undefined) patch.title = str(b.title, 'Titel', { required: true, max: NAME_MAX });
+      if (b.title !== undefined) patch.title = str(b.title, "Title", { required: true, max: NAME_MAX });
       if (b.slug !== undefined) patch.slug = uniqueSlug(ctx.locationId, String(b.slug || p.title), p.id);
-      if (b.description !== undefined) patch.description = str(b.description, 'Beschreibung', { max: 3000 });
+      if (b.description !== undefined) patch.description = str(b.description, "Description", { max: 3000 });
       if (b.status !== undefined) {
-        if (!PATH_STATUS.includes(b.status)) throw bad('Unbekannter Status');
+        if (!PATH_STATUS.includes(b.status)) throw bad("Unknown status");
         patch.status = b.status;
       }
       if (b.sequential !== undefined) patch.sequential = b.sequential ? 1 : 0;
@@ -213,7 +213,7 @@ export const courseCohortModule: Module = {
       if (b.access !== undefined) {
         patch.access = cleanAccess(b.access, p.access);
         added = patch.access.tags.filter((t: string) => !(p.access?.tags ?? []).includes(t));
-        for (const pid of patch.access.product_ids) if (!db.get('SELECT id FROM products WHERE id = ? AND location_id = ?', pid, ctx.locationId)) throw bad('Produkt nicht gefunden');
+        for (const pid of patch.access.product_ids) if (!db.get('SELECT id FROM products WHERE id = ? AND location_id = ?', pid, ctx.locationId)) throw bad("Product not found");
       }
       db.tx(() => {
         db.update('course_paths', p.id, patch);
@@ -230,7 +230,7 @@ export const courseCohortModule: Module = {
       return { ...pathOut(pathOf(ctx.locationId, p.id)), synced };
     });
     router.delete('/api/courses/paths/:pid', 'location', (ctx) => {
-      if (!db.run('DELETE FROM course_paths WHERE id = ? AND location_id = ?', ctx.params.pid, ctx.locationId).changes) throw notFound('Lernpfad nicht gefunden');
+      if (!db.run('DELETE FROM course_paths WHERE id = ? AND location_id = ?', ctx.params.pid, ctx.locationId).changes) throw notFound("Learning path not found");
       return { ok: true };
     });
     router.get('/api/courses/paths/:pid/members', 'location', (ctx) => {
@@ -251,14 +251,14 @@ export const courseCohortModule: Module = {
     });
     router.post('/api/courses/paths/:pid/members', 'location', (ctx) => {
       const p = mustPath(ctx.locationId, ctx.params.pid);
-      if (!itemsOf(p.id).length) throw bad('Der Lernpfad hat noch keine Kurse');
-      const contactId = contactFrom(ctx.locationId, ctx.body, 'Lernpfade');
+      if (!itemsOf(p.id).length) throw bad("The learning path has no courses yet");
+      const contactId = contactFrom(ctx.locationId, ctx.body, "Learning paths");
       const r = grantPath(ctx.locationId, p.id, contactId, ctx.viaApiKey ? 'api' : 'manual', ctx.user?.name ?? '');
       return { contact_id: contactId, changed: r.changed };
     });
     router.delete('/api/courses/paths/:pid/members/:contactId', 'location', (ctx) => {
       const p = mustPath(ctx.locationId, ctx.params.pid);
-      if (!revokePath(ctx.locationId, p.id, ctx.params.contactId, ctx.user?.name ? `von ${ctx.user.name}` : '')) throw notFound('Kein Zugang zum Lernpfad');
+      if (!revokePath(ctx.locationId, p.id, ctx.params.contactId, ctx.user?.name ? `von ${ctx.user.name}` : '')) throw notFound("No access to the learning path");
       return { ok: true };
     });
 
@@ -368,25 +368,25 @@ export const courseCohortModule: Module = {
     // --- cohorts -----------------------------------------------------------------------------------------------------------------------------------
     const mustCourse = (loc: string, cid: string) => {
       const c = getCourse(app, loc, cid);
-      if (!c) throw notFound('Kurs nicht gefunden');
+      if (!c) throw notFound("Course not found");
       return c;
     };
     const cohortOf = (cid: string, id_: string) => db.get<any>('SELECT * FROM course_cohorts WHERE id = ? AND course_id = ?', id_, cid);
     const mustCohort = (cid: string, id_: string) => {
       const c = cohortOf(cid, id_);
-      if (!c) throw notFound('Cohort nicht gefunden');
+      if (!c) throw notFound("Cohort not found");
       return c;
     };
     const todayIn = (loc: string) => ymdInTz(new Date(), app.location(loc)?.timezone || 'Europe/Berlin');
     const countOf = (cohortId: string) => db.get<{ n: number }>(`SELECT COUNT(*) AS n FROM course_enrollments WHERE cohort_id = ? AND status = 'active'`, cohortId)!.n;
     /** Group and channel of the community, as a link for the member (checked when saved). */
     const communityLink = (loc: string, groupId: unknown, channelId: unknown): { group_id: string | null; channel_id: string | null } => {
-      const gid = str(groupId, 'Community-Gruppe', { max: 60 });
+      const gid = str(groupId, "Community group", { max: 60 });
       if (!gid) return { group_id: null, channel_id: null };
       const g = db.get<any>('SELECT id FROM community_groups WHERE id = ? AND location_id = ?', gid, loc);
-      if (!g) throw bad('Community-Gruppe nicht gefunden');
-      const cid = str(channelId, 'Kanal', { max: 60 });
-      if (cid && !db.get('SELECT id FROM community_channels WHERE id = ? AND group_id = ?', cid, g.id)) throw bad('Kanal nicht gefunden');
+      if (!g) throw bad("Community group not found");
+      const cid = str(channelId, "Channel", { max: 60 });
+      if (cid && !db.get('SELECT id FROM community_channels WHERE id = ? AND group_id = ?', cid, g.id)) throw bad("Channel not found");
       return { group_id: g.id, channel_id: cid || null };
     };
     const dateOf = (v: unknown, what: string, required = true) => {
@@ -407,9 +407,9 @@ export const courseCohortModule: Module = {
     });
     router.post('/api/courses/:id/cohorts', 'location', (ctx) => {
       const c = mustCourse(ctx.locationId, ctx.params.id);
-      const starts = dateOf(ctx.body?.starts_at, 'Startdatum');
-      const ends = dateOf(ctx.body?.ends_at, 'Enddatum', false);
-      if (ends && ends < starts) throw bad('Das Ende liegt vor dem Start');
+      const starts = dateOf(ctx.body?.starts_at, "Start date");
+      const ends = dateOf(ctx.body?.ends_at, "End date", false);
+      if (ends && ends < starts) throw bad("The end is before the start");
       const link = communityLink(ctx.locationId, ctx.body?.group_id, ctx.body?.channel_id);
       const row = { id: id(), location_id: ctx.locationId, course_id: c.id, name: str(ctx.body?.name, 'Name', { required: true, max: 120 }), starts_at: starts, ends_at: ends || null, capacity: Math.min(Math.max(Math.round(num(ctx.body?.capacity)), 0), 100000), ...link, created_at: now(), updated_at: now() };
       db.insert('course_cohorts', row);
@@ -421,9 +421,9 @@ export const courseCohortModule: Module = {
       const b = ctx.body ?? {};
       const patch: Record<string, any> = { updated_at: now() };
       if (b.name !== undefined) patch.name = str(b.name, 'Name', { required: true, max: 120 });
-      if (b.starts_at !== undefined) patch.starts_at = dateOf(b.starts_at, 'Startdatum');
-      if (b.ends_at !== undefined) patch.ends_at = dateOf(b.ends_at, 'Enddatum', false) || null;
-      if ((patch.ends_at ?? k.ends_at) && (patch.ends_at ?? k.ends_at) < (patch.starts_at ?? k.starts_at)) throw bad('Das Ende liegt vor dem Start');
+      if (b.starts_at !== undefined) patch.starts_at = dateOf(b.starts_at, "Start date");
+      if (b.ends_at !== undefined) patch.ends_at = dateOf(b.ends_at, "End date", false) || null;
+      if ((patch.ends_at ?? k.ends_at) && (patch.ends_at ?? k.ends_at) < (patch.starts_at ?? k.starts_at)) throw bad("The end is before the start");
       if (b.capacity !== undefined) patch.capacity = Math.min(Math.max(Math.round(num(b.capacity)), 0), 100000);
       if (b.group_id !== undefined || b.channel_id !== undefined) Object.assign(patch, communityLink(ctx.locationId, b.group_id ?? k.group_id, b.group_id === undefined ? b.channel_id ?? k.channel_id : b.channel_id));
       db.update('course_cohorts', k.id, patch);
@@ -448,9 +448,9 @@ export const courseCohortModule: Module = {
     router.post('/api/courses/:id/cohorts/:cid/members', 'location', (ctx) => {
       const c = mustCourse(ctx.locationId, ctx.params.id);
       const k = mustCohort(c.id, ctx.params.cid);
-      const contactId = contactFrom(ctx.locationId, ctx.body, 'Kurse');
+      const contactId = contactFrom(ctx.locationId, ctx.body, "Courses");
       const cur = getEnrollment(app, c.id, contactId);
-      if (!(cur?.cohort_id === k.id) && k.capacity && countOf(k.id) >= k.capacity) throw new HttpError(409, 'Dieser Cohort ist voll');
+      if (!(cur?.cohort_id === k.id) && k.capacity && countOf(k.id) >= k.capacity) throw new HttpError(409, "This cohort is full");
       grantAccess(app, ctx.locationId, c.id, contactId, ctx.viaApiKey ? 'api' : 'manual', ctx.user?.name ?? '');
       db.run('UPDATE course_enrollments SET cohort_id = ? WHERE course_id = ? AND contact_id = ?', k.id, c.id, contactId);
       app.events.emit(ctx.locationId, 'course.cohort_joined', { contactId, courseId: c.id, cohortId: k.id, cohort: { id: k.id, name: k.name, starts_at: k.starts_at } });
@@ -459,7 +459,7 @@ export const courseCohortModule: Module = {
     router.delete('/api/courses/:id/cohorts/:cid/members/:contactId', 'location', (ctx) => {
       const c = mustCourse(ctx.locationId, ctx.params.id);
       const k = mustCohort(c.id, ctx.params.cid);
-      if (!db.run('UPDATE course_enrollments SET cohort_id = NULL WHERE cohort_id = ? AND contact_id = ? AND course_id = ?', k.id, ctx.params.contactId, c.id).changes) throw notFound('Nicht in diesem Cohort');
+      if (!db.run('UPDATE course_enrollments SET cohort_id = NULL WHERE cohort_id = ? AND contact_id = ? AND course_id = ?', k.id, ctx.params.contactId, c.id).changes) throw notFound("Not in this cohort");
       return { ok: true };
     });
 

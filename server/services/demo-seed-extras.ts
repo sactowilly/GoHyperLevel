@@ -123,9 +123,9 @@ export async function seedCallScript(k: Kit) {
   await k.call('POST', '/api/call-scripts', {
     name: k.plan.script,
     steps: [
-      { id: 'start', title: 'Begrüßung', text: `Hallo, hier ist {{user.name}} von ${k.plan.name}. Sie hatten bei uns angefragt – passt es gerade für fünf Minuten?`, options: [{ label: 'Ja', next: 'bedarf' }, { label: 'Später', next: 'rueckruf' }] },
+      { id: 'start', title: 'Begrüßung', text: `Hallo, hier ist {{user.name}} von ${k.plan.name}. Sie hatten bei uns angefragt – passt es gerade für fünf Minuten?`, options: [{ label: "Yes", next: 'bedarf' }, { label: "Later", next: 'rueckruf' }] },
       { id: 'bedarf', title: 'Bedarf klären', text: 'Worum geht es genau, bis wann soll es fertig sein und gibt es schon ein Budget?', options: [{ label: 'Passt zu uns', next: 'termin' }, { label: 'Passt nicht', next: '' }] },
-      { id: 'termin', title: 'Termin vereinbaren', text: 'Dann schlage ich einen Termin vor – vormittags oder nachmittags?', options: [] },
+      { id: 'termin', title: "Book an appointment", text: 'Dann schlage ich einen Termin vor – vormittags oder nachmittags?', options: [] },
       { id: 'rueckruf', title: 'Rückruf', text: 'Wann darf ich Sie zurückrufen? Ich trage es mir als Aufgabe ein.', options: [] },
     ],
   });
@@ -157,7 +157,7 @@ export async function seedOffice(k: Kit) {
         kind,
         name,
         rows: Array.isArray(content) ? content : [
-          ['Position', 'Menge', 'Einzelpreis (€)', 'Summe (€)'],
+          ["Item", 'Menge', 'Einzelpreis (€)', 'Summe (€)'],
           ['Material', 12, 18.5, 222],
           ['Arbeitszeit (Std.)', 16, 78, 1248],
           ['Anfahrt', 3, 39, 117],
@@ -264,23 +264,23 @@ export async function seedCreator(k: Kit) {
 /** Agency: a custom object „Projekte“ and a lead-scoring model. */
 export async function seedAgencyObjects(k: Kit) {
   const projects = await k.call('POST', '/api/object-types', {
-    singular: 'Projekt',
-    plural: 'Projekte',
+    singular: "Project",
+    plural: "Projects",
     description: 'Kundenprojekte der Agentur',
     properties: [
-      { label: 'Status', type: 'select', options: ['Angebot', 'Läuft', 'Fertig'] },
+      { label: 'Status', type: 'select', options: ["Quote", 'Läuft', "Done"] },
       { label: 'Budget', type: 'number' },
     ],
   });
   if (projects?.key)
     for (const [i, [name, status, budget]] of ([
       ['Relaunch Bäckerei Morgenrot', 'Läuft', 6800],
-      ['Shop Holzwerk Brandt', 'Angebot', 12500],
-      ['SEO Kanzlei Seidel', 'Fertig', 4200],
+      ['Shop Holzwerk Brandt', "Quote", 12500],
+      ['SEO Kanzlei Seidel', "Done", 4200],
     ] as const).entries())
       await k.call('POST', `/api/objects/${projects.key}/records`, { properties: { name, status, budget }, associations: [{ type: 'contact', id: k.contact(i).id }] });
   await k.call('POST', '/api/lead-scoring/models', {
-    name: 'Lead-Score',
+    name: "Lead score",
     rules: [
       { kind: 'property', field: 'tag', op: 'has', value: 'VIP', points: 40 },
       { kind: 'property', field: 'tag', op: 'has', value: 'Interessent', points: 20 },

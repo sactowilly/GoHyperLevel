@@ -13,7 +13,7 @@ export const DOC_KINDS = ['artifact', 'report', 'doc', 'session', 'link'];
 
 const cleanUrl = (v: unknown) => {
   const s = str(v, 'Link', { required: true, max: 1000 });
-  if (!/^https:\/\/[^\s]+$/i.test(s)) throw bad('Link: bitte mit https:// angeben');
+  if (!/^https:\/\/[^\s]+$/i.test(s)) throw bad("Link: please start with https://");
   return s;
 };
 
@@ -62,14 +62,14 @@ export function saveDocs(app: App, list: DocIn[], opts: { locationId?: string | 
     const guess = guessDoc(url);
     const kind = DOC_KINDS.includes(String(raw.kind)) ? String(raw.kind) : (guess?.kind ?? 'artifact');
     const loc = raw.location_id !== undefined ? raw.location_id || null : (opts.locationId ?? null);
-    if (loc && !app.location(loc)) throw bad(`Projekt ${loc} gibt es nicht`);
+    if (loc && !app.location(loc)) throw bad(`Project ${loc} does not exist`);
     const at = raw.updated_at && !Number.isNaN(Date.parse(raw.updated_at)) ? new Date(raw.updated_at).toISOString() : now();
     const fields = {
-      title: str(raw.title, 'Titel', { max: 300 }) || url,
+      title: str(raw.title, "Title", { max: 300 }) || url,
       kind,
-      source: str(raw.source, 'Quelle', { max: 100 }) || guess?.source || '',
+      source: str(raw.source, "Source", { max: 100 }) || guess?.source || '',
       session_url: raw.session_url ? cleanUrl(raw.session_url) : null,
-      summary: str(raw.summary, 'Zusammenfassung', { max: 2000 }),
+      summary: str(raw.summary, "Summary", { max: 2000 }),
       updated_at: at,
     };
     const cur = db.get('SELECT id, location_id FROM docs WHERE url = ?', url);
@@ -153,7 +153,7 @@ export const docsModule: Module = {
       // must not be moved here by a client login or key – that would hand over another tenant's document.
       const url = cleanUrl(ctx.body?.url);
       const cur = db.get('SELECT location_id FROM docs WHERE url = ?', url);
-      if (cur && cur.location_id !== ctx.locationId && !(ctx.user?.role === 'admin' && ctx.via === 'session')) throw new HttpError(409, 'Dieser Link ist schon einem anderen Projekt zugeordnet');
+      if (cur && cur.location_id !== ctx.locationId && !(ctx.user?.role === 'admin' && ctx.via === 'session')) throw new HttpError(409, "This link is already assigned to another project");
       const r = saveDocs(app, [{ ...ctx.body, url, location_id: ctx.locationId }], { force: true });
       return { ...r, doc: db.get(`${SELECT} WHERE d.url = ? AND d.location_id = ?`, url, ctx.locationId) };
     });
@@ -161,7 +161,7 @@ export const docsModule: Module = {
       const d = db.get('SELECT * FROM docs WHERE id = ? AND location_id = ?', ctx.params.id, ctx.locationId);
       if (!d) throw notFound();
       if (ctx.body.pinned !== undefined) db.run('UPDATE docs SET pinned = ? WHERE id = ?', ctx.body.pinned ? 1 : 0, d.id);
-      if (ctx.body.title !== undefined) db.run('UPDATE docs SET title = ? WHERE id = ?', str(ctx.body.title, 'Titel', { required: true, max: 300 }), d.id);
+      if (ctx.body.title !== undefined) db.run('UPDATE docs SET title = ? WHERE id = ?', str(ctx.body.title, "Title", { required: true, max: 300 }), d.id);
       return db.get(`${SELECT} WHERE d.id = ?`, d.id);
     });
     router.delete('/api/docs/:id', 'location', (ctx) => {
@@ -181,7 +181,7 @@ export const docsModule: Module = {
       return db.all(`${SELECT} ${where.length ? `WHERE ${where.join(' AND ')}` : ''} ORDER BY d.updated_at DESC LIMIT 2000`, ...params);
     });
     router.post('/api/agency/docs', 'admin', (ctx) => {
-      if (!Array.isArray(ctx.body?.docs)) throw bad('docs: Liste erwartet');
+      if (!Array.isArray(ctx.body?.docs)) throw bad("docs: a list expected");
       return saveDocs(app, ctx.body.docs, { force: !!ctx.body.force });
     });
     router.patch('/api/agency/docs/:id', 'admin', (ctx) => {
@@ -189,7 +189,7 @@ export const docsModule: Module = {
       if (!d) throw notFound();
       if (ctx.body.location_id !== undefined) {
         const loc = ctx.body.location_id || null;
-        if (loc && !app.location(loc)) throw bad('Projekt gibt es nicht');
+        if (loc && !app.location(loc)) throw bad("Project does not exist");
         db.run('UPDATE docs SET location_id = ? WHERE id = ?', loc, d.id);
       }
       if (ctx.body.pinned !== undefined) db.run('UPDATE docs SET pinned = ? WHERE id = ?', ctx.body.pinned ? 1 : 0, d.id);

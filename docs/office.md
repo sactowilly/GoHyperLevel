@@ -1,5 +1,3 @@
-**English** · [Deutsch](office.de.md)
-
 # Office – documents, spreadsheets, presentations and PDF
 
 The **Office** area (menu *Office*) holds the Office files of a sub-account: Word documents (.docx),

@@ -83,11 +83,11 @@ export function editorCsp(nonce: string): string {
 }
 
 const notInstalledPage = (kind: OfficeKind) =>
-  `<!doctype html><html lang="de"><meta charset="utf-8"><title>Editor nicht installiert</title><body style="font:15px system-ui,sans-serif;margin:2rem;color:#374151"><h1 style="font-size:1.2rem">Editor nicht installiert</h1><p>Der Browser-Editor für ${KINDS[kind].label} ist auf diesem Server nicht eingerichtet (<code>PGHL_OFFICE_DIR</code>). Die Datei lässt sich trotzdem herunterladen, in einer neuen Version hochladen und vom KI-Agenten bearbeiten. Einrichtung: docs/office.md.</p></body></html>`;
+  `<!doctype html><html lang="de"><meta charset="utf-8"><title>Editor not installed</title><body style="font:15px system-ui,sans-serif;margin:2rem;color:#374151"><h1 style="font-size:1.2rem">Editor not installed</h1><p>Der Browser-Editor für ${KINDS[kind].label} ist auf diesem Server nicht eingerichtet (<code>PGHL_OFFICE_DIR</code>). Die Datei lässt sich trotzdem herunterladen, in einer neuen Version hochladen und vom KI-Agenten bearbeiten. Einrichtung: docs/office.md.</p></body></html>`;
 
 /** The editor's page: upstream index.html with a nonce on every script and the bridge in front of them. */
 export function editorPage(app: App, ctx: Ctx, kindRaw: string, maxBytes: number): RawResult {
-  if (!isKind(kindRaw)) return plain(404, 'Nicht gefunden');
+  if (!isKind(kindRaw)) return plain(404, "Not found");
   const kind = kindRaw;
   // Relative asset URLs ("./x.js") need the trailing slash.
   if (!ctx.path.endsWith('/')) return { __raw: true, status: 301, headers: { location: `/office/app/${kind}/${ctx.url.search}` }, body: '' };
@@ -125,18 +125,18 @@ export const bridgeScript = (): RawResult => ({
 
 /** One file of an editor build. Precompressed siblings (`.br`, `.gz` – deploy/office/install.sh writes them) are used when accepted. */
 export function editorAsset(ctx: Ctx, kindRaw: string, name: string): RawResult {
-  if (!isKind(kindRaw) || !ASSET_NAME.test(name) || name === 'index.html') return plain(404, 'Nicht gefunden');
+  if (!isKind(kindRaw) || !ASSET_NAME.test(name) || name === 'index.html') return plain(404, "Not found");
   const dir = editorDir(kindRaw);
-  if (!dir) return plain(404, 'Editor nicht installiert');
+  if (!dir) return plain(404, "Editor not installed");
   const file = resolve(dir, name);
   if (!file.startsWith(dir + sep)) return plain(403, 'Verboten');
   let st;
   try {
     st = statSync(file);
   } catch {
-    return plain(404, 'Nicht gefunden');
+    return plain(404, "Not found");
   }
-  if (!st.isFile()) return plain(404, 'Nicht gefunden');
+  if (!st.isFile()) return plain(404, "Not found");
   const type = MIME[extname(name).toLowerCase()] ?? 'application/octet-stream';
   const accept = String(ctx.req.headers['accept-encoding'] ?? '');
   let path = file;

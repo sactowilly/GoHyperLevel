@@ -22,9 +22,9 @@ export function Reviews() {
   const max = Math.max(1, ...stats.distribution);
   return (
     <>
-      <PageHead title="Bewertungen" sub="Zufriedene Kunden landen auf deinem Google-Profil, Kritik bleibt intern">
+      <PageHead title="Reviews" sub="Zufriedene Kunden landen auf deinem Google-Profil, Kritik bleibt intern">
         <Link to="settings/reviews" className="btn secondary">
-          Einstellungen
+          Settings
         </Link>
         <button className="btn" data-tour="reviews-request" onClick={() => setModal(true)}>
           + Anfrage senden
@@ -58,18 +58,18 @@ export function Reviews() {
         <table className="t">
           <thead>
             <tr>
-              <th>Kontakt</th>
-              <th>Bewertung</th>
-              <th>Kommentar</th>
+              <th>Contact</th>
+              <th>Rating</th>
+              <th>Comment</th>
               <th>Öffentlich</th>
-              <th>Datum</th>
+              <th>Date</th>
             </tr>
           </thead>
           <tbody>
             {requests.map((r: any) => (
               <tr key={r.id}>
                 <td>{r.contact_id ? <Link to={`contacts/${r.contact_id}`}>{name(r)}</Link> : '–'}</td>
-                <td>{r.rating ? <span className="g-stars" aria-label={`${r.rating} von 5 Sternen`}>{'★'.repeat(r.rating) + '☆'.repeat(5 - r.rating)}</span> : <span className="muted">ausstehend</span>}</td>
+                <td>{r.rating ? <span className="g-stars" aria-label={`${r.rating} von 5 Sternen`}>{'★'.repeat(r.rating) + '☆'.repeat(5 - r.rating)}</span> : <span className="muted">pending</span>}</td>
                 <td>{r.comment}</td>
                 <td>{r.rating ? <Check checked={!!r.public} onChange={(v) => act(() => api.patch(`/api/reviews/${r.id}`, { public: v })).then(data.reload)} label="" aria="Öffentlich zeigen" /> : null}</td>
                 <td className="muted">{dt(r.responded_at || r.created_at)}</td>
@@ -80,11 +80,11 @@ export function Reviews() {
         {!requests.length && <Empty>Noch keine Anfragen. Tipp: Workflow-Vorlage „Nach dem Termin: Bewertung anfragen“.</Empty>}
       </div>
       {modal && (
-        <Modal title="Bewertung anfragen" onClose={() => setModal(false)}>
-          <Field label="Kanal">
+        <Modal title="Request a review" onClose={() => setModal(false)}>
+          <Field label="Channel">
             <Select value={channel} onChange={setChannel} options={[['email', 'E-Mail'], ['sms', 'SMS']]} />
           </Field>
-          <Field label="Kontakt">
+          <Field label="Contact">
             <Input value={q} onChange={setQ} placeholder="Name oder E-Mail…" autoFocus />
           </Field>
           {found.map((c) => (
@@ -93,7 +93,7 @@ export function Reviews() {
                 {name(c)} <span className="muted">{c.email}</span>
               </span>
               <button className="btn small" onClick={() => act(() => api.post('/api/reviews/request', { contact_id: c.id, channel }), 'Anfrage gesendet').then(() => (setModal(false), data.reload()))}>
-                Senden
+                Send
               </button>
             </div>
           ))}

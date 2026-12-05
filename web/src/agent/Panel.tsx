@@ -29,7 +29,7 @@ import { A2uiView } from '../a2ui/A2uiView';
 // The Werkstatt's cards (plan, live progress, preview, diff) load only when a result of one of its tools is on screen.
 const { WerkstattToolCard } = lazyPages(() => import('../werkstatt/ChatCards'), 'WerkstattToolCard');
 
-export const MODE_LABEL: Record<string, string> = { read: 'Nur lesen', ask: 'Vor Änderungen fragen', book: 'Termin buchen', auto: 'Autonom' };
+export const MODE_LABEL: Record<string, string> = { read: "Read only", ask: "Ask before changes", book: "Book appointments", auto: "Autonomous" };
 
 export interface ToolCard {
   id: string;
@@ -119,7 +119,7 @@ export function applyEvent(items: Item[], e: AgentEvent): Item[] {
       found = true;
       blocks[i] = { kind: 'tools', tools: b.tools.map((t) => (t.id === e.id ? { ...t, status: e.status, links: e.links ?? t.links, preview: e.preview ?? t.preview, error: e.error ?? t.error, undo: e.undo ?? t.undo, ui: e.ui ?? t.ui } : t)) };
     }
-    if (!found && e.status) blocks.push({ kind: 'tools', tools: [{ id: e.id, name: e.name ?? 'werkzeug', title: e.name ?? 'Werkzeug', status: e.status, error: e.error, links: e.links, preview: e.preview, undo: e.undo, ui: e.ui }] });
+    if (!found && e.status) blocks.push({ kind: 'tools', tools: [{ id: e.id, name: e.name ?? 'werkzeug', title: e.name ?? "Tool", status: e.status, error: e.error, links: e.links, preview: e.preview, undo: e.undo, ui: e.ui }] });
   }
   out[out.length - 1] = { role: 'assistant', blocks };
   return out;
@@ -135,9 +135,9 @@ function StatusIcon({ status }: { status: string }) {
 }
 
 /** Where a conversation came from (the history list). */
-const SOURCE_LABEL: Record<string, string> = { workflow: 'Workflow', schedule: 'Zeitplan', inbound: 'Auto-Antwort', mobile: 'App', mcp: 'MCP', focus: 'Fokus' };
+const SOURCE_LABEL: Record<string, string> = { workflow: "workflow", schedule: "Schedule", inbound: "Auto-reply", mobile: 'App', mcp: 'MCP', focus: "Focus" };
 
-const STATUS_TEXT: Record<string, string> = { running: 'läuft …', ok: 'erledigt', error: 'Fehler', blocked: 'gesperrt (Nur lesen)', rejected: 'abgelehnt', deferred: 'zur Freigabe', pending: 'offen' };
+const STATUS_TEXT: Record<string, string> = { running: "running …", ok: 'erledigt', error: "Error", blocked: "blocked (read only)", rejected: 'abgelehnt', deferred: "awaiting approval", pending: 'offen' };
 
 /** "query: Max · limit: 5" – the first few argument values. */
 function argSummary(args?: Record<string, unknown>) {
@@ -230,41 +230,41 @@ function prettyResult(s: string) {
 /** Readable names for the arguments a confirmation shows (the raw key stays as the tooltip). */
 const ARG_LABELS: Record<string, string> = {
   to: 'Empfänger',
-  cc: 'Kopie an',
-  subject: 'Betreff',
+  cc: "Cc",
+  subject: "Subject",
   body: 'Text',
   html: 'Text',
-  message: 'Nachricht',
+  message: "Message",
   text: 'Text',
   name: 'Name',
-  title: 'Titel',
-  first_name: 'Vorname',
-  last_name: 'Nachname',
+  title: "Title",
+  first_name: "First name",
+  last_name: "Last name",
   email: 'E-Mail',
-  phone: 'Telefon',
-  company: 'Firma',
-  amount: 'Betrag',
+  phone: "Phone",
+  company: "Company",
+  amount: "Amount",
   value: 'Wert',
-  total_cents: 'Summe (Cent)',
-  price_cents: 'Preis (Cent)',
-  due_at: 'Fällig am',
-  due_date: 'Fällig am',
-  start_at: 'Beginn',
-  end_at: 'Ende',
-  date: 'Datum',
+  total_cents: "Total (cents)",
+  price_cents: "Price (cents)",
+  due_at: "Due on",
+  due_date: "Due on",
+  start_at: "Start",
+  end_at: "End",
+  date: "Date",
   status: 'Status',
   tags: 'Tags',
   tag: 'Tag',
-  channel: 'Kanal',
-  description: 'Beschreibung',
-  notes: 'Notizen',
-  note: 'Notiz',
-  contact_id: 'Kontakt',
+  channel: "Channel",
+  description: "Description",
+  notes: "Notes",
+  note: "Note",
+  contact_id: "Contact",
   opportunity_id: 'Deal',
   pipeline_id: 'Pipeline',
-  stage_id: 'Phase',
-  workflow_id: 'Workflow',
-  invoice_id: 'Rechnung',
+  stage_id: "Stage",
+  workflow_id: "workflow",
+  invoice_id: "Invoice",
   assigned_to: 'Zuständig',
 };
 const argLabel = (k: string) => ARG_LABELS[k] ?? k.replace(/_/g, ' ').replace(/^./, (x) => x.toUpperCase());
@@ -278,10 +278,10 @@ const argValue = (v: unknown, t: (s: string) => string): string => {
 /** An error for people: no connection, an expired sign-in and a busy server get a sentence instead of a code. */
 const friendlyError = (e: unknown): string => {
   const m = String((e as Error)?.message ?? e ?? '');
-  if (/failed to fetch|networkerror|load failed|network request failed/i.test(m)) return 'Keine Verbindung zum Server – prüf das Netz und versuch es noch einmal.';
-  if (/\b401\b|unauthori[sz]ed|nicht angemeldet/i.test(m)) return 'Deine Anmeldung ist abgelaufen – bitte neu anmelden.';
-  if (/\b(502|503|504)\b|bad gateway|timeout|zeitüberschreitung/i.test(m)) return 'Der Server antwortet gerade nicht – versuch es in einem Moment noch einmal.';
-  return m || 'Fehler';
+  if (/failed to fetch|networkerror|load failed|network request failed/i.test(m)) return "No connection to the server – check the network and try again.";
+  if (/\b401\b|unauthori[sz]ed|nicht angemeldet/i.test(m)) return "Your sign-in has expired – please sign in again.";
+  if (/\b(502|503|504)\b|bad gateway|timeout|zeitüberschreitung/i.test(m)) return "The server is not answering right now – try again in a moment.";
+  return m || "Error";
 };
 
 export function ConfirmCard({ c, onDecide, busy }: { c: Confirm; onDecide: (approve: boolean) => void; busy: boolean }) {
@@ -322,12 +322,11 @@ export function ConfirmCard({ c, onDecide, busy }: { c: Confirm; onDecide: (appr
 
 /** The launcher in the top bar (the sidebar entry „KI-Agenten“ opens the agents page). */
 export function AgentButton() {
-  const t = useT('shell');
-  const mod = isMac ? '⌘' : t('Strg');
+  const mod = isMac ? '⌘' : 'Ctrl';
   // the assistant's name (own choice → sub-account → agency → "Assistent") – the same in focus mode, the panel and here
   const { name, avatar } = useCompanion();
   return (
-    <button className="btn secondary small agent-btn" data-tour="agent-button" onClick={() => window.dispatchEvent(new CustomEvent('pghl:agent', { detail: { toggle: true } }))} title={t('{name} öffnen ({key}+J)', { name, key: mod })} aria-label={t('{name} öffnen', { name })}>
+    <button className="btn secondary small agent-btn" data-tour="agent-button" onClick={() => window.dispatchEvent(new CustomEvent('pghl:agent', { detail: { toggle: true } }))} title={`Open ${name} (${mod}+J)`} aria-label={`Open ${name}`}>
       {avatar && avatar !== '✨' ? <span aria-hidden="true">{avatar}</span> : <Bot size={15} />} <span className="agent-btn-label">{name}</span> <kbd>{mod} J</kbd>
     </button>
   );

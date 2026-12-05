@@ -40,7 +40,7 @@ const A = ACADEMY;
 const de: AgenticCopy = {
   logos: {
     h2: 'Verbindet sich mit deinen Lieblings-Tools',
-    label: 'Integrationen',
+    label: "Integrations",
     note: 'Die Logos sind Marken ihrer Inhaber und zeigen verfügbare Integrationen.',
     more: 'Alle Integrationen',
   },
@@ -54,8 +54,8 @@ const de: AgenticCopy = {
     hub: 'Eine Datenbank',
     hubSub: 'dieselben Daten für alle',
     dataLabel: 'Was sie aktuell halten',
-    data: ['Kontakte', 'Deals', 'Notizen', 'Aufgaben', 'Rechnungen', 'Projekte'],
-    guards: ['Dieselben Rechte wie ein Mensch', 'Jede Änderung im Protokoll', 'Rückgängig, Verlauf und Papierkorb', 'Auf Wunsch nur lesende Schlüssel'],
+    data: ["Contacts", 'Deals', "Notes", "Tasks", "Invoices", "Projects"],
+    guards: ['Dieselben Rechte wie ein Mensch', 'Jede Änderung im Protokoll', "Undo, history and bin", 'Auf Wunsch nur lesende Schlüssel'],
     fine: 'Nichts wird hinter deinem Rücken verschickt, gelöscht oder bezahlt: In {b} zeigt der Agent vorher eine Bestätigungskarte, und jedes MCP-Werkzeug sagt deinem KI-Programm, ob es liest, schreibt oder versendet – so kann es dich vorher fragen. Agenten erreichen nur, was ihr Schlüssel oder Login darf.',
     docs: 'Anleitung für alle KI-Werkzeuge',
   },
@@ -76,7 +76,7 @@ const de: AgenticCopy = {
       who: 'Max',
       jarvis: 'Eine Rechnung ist überfällig, und ein neuer Lead wartet noch auf eine Antwort. Soll ich Anna an ihre Rechnung erinnern?',
       card: 'E-Mail an Anna senden: Zahlungserinnerung',
-      run: 'Ausführen',
+      run: "Run",
       reject: 'Ablehnen',
       note: 'Nichts geht raus, bevor du klickst.',
     },

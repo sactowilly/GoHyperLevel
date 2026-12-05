@@ -39,9 +39,9 @@ export function DealForecastPanel({ pipelineId }: { pipelineId: string }) {
   const month = (ym: string) => fmtDate(`${ym}-15`, { month: 'short', year: '2-digit' });
   const CARDS: [keyof Forecast['risks'], string][] = [
     ['overdue', 'Abschluss überfällig'],
-    ['no_close_date', 'Ohne Abschlussdatum'],
-    ['stale', 'Seit 14 Tagen ohne Aktivität'],
-    ['no_owner', 'Ohne Zuständigen'],
+    ['no_close_date', "No close date"],
+    ['stale', "No activity for 14 days"],
+    ['no_owner', "No owner"],
   ];
   return (
     <details

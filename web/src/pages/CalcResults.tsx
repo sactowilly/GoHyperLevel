@@ -90,7 +90,7 @@ export function Matrix({ res, metric, setMetric, period, setPeriod, focus, setFo
             </span>
           </label>
           {meta.unit !== 'pct' && (
-            <div className="seg" role="group" aria-label="Zeitraum">
+            <div className="seg" role="group" aria-label="Period">
               <button type="button" className={period === 'month' ? 'on' : ''} onClick={() => setPeriod('month')} aria-pressed={period === 'month'}>
                 Monat
               </button>
@@ -109,7 +109,7 @@ export function Matrix({ res, metric, setMetric, period, setPeriod, focus, setFo
           </caption>
           <thead>
             <tr>
-              <th scope="col">Kunden</th>
+              <th scope="col">Customers</th>
               {res.columns.map((c) => (
                 <th scope="col" key={c.key}>
                   {c.label}
@@ -228,7 +228,7 @@ export function Detail({ input, res, period, focusLabel, onReset, isCell }: { in
         <>
           <ProjectionCharts p={f.projection} />
           <Table
-            head={['Nach', 'Kunden', 'MRR', 'ARR', 'Umsatz netto', 'EBIT', 'Steuern', 'Nettogewinn']}
+            head={["To", "Customers", 'MRR', 'ARR', 'Umsatz netto', 'EBIT', 'Steuern', 'Nettogewinn']}
             rows={f.projection.horizons.map((h) => [`${h.months} Monaten`, de(h.customers), eur(h.mrr), eur(h.arr), eur(h.revenue_net), eur(h.ebit), eur(h.tax), eur(h.net_profit)])}
           />
           <p className="muted small calc-foot">
@@ -260,14 +260,14 @@ export function Detail({ input, res, period, focusLabel, onReset, isCell }: { in
           <p className="calc-disclaimer-s">Schätzung, keine Steuerberatung.</p>
           <p className="small">{TAX_TEXT[input.tax.legal_form]}</p>
           <Table
-            head={['Jahr (hochgerechnet aus einem Monat)', 'Betrag']}
+            head={['Jahr (hochgerechnet aus einem Monat)', "Amount"]}
             rows={[
               ['EBIT (Gewinn vor Steuern)', eur(f.cell.y.ebit)],
-              ...(input.tax.legal_form === 'einzelunternehmen' ? [['Zu versteuerndes Einkommen (mit weiteren Einkünften)', eur(t.zve)], ['Einkommensteuer auf den Gewinn', eur(t.est)], ...(t.s35 > 0 ? [['darin: Anrechnung der Gewerbesteuer (§ 35 EStG)', `− ${eur(t.s35)}`]] : []), ['Solidaritätszuschlag', eur(t.soli)], ['Kirchensteuer', eur(t.church)]] : []),
-              ...(input.tax.legal_form === 'kapitalgesellschaft' ? [['Körperschaftsteuer', eur(t.kst)], ['Solidaritätszuschlag', eur(t.soli)], ['Steuer auf Ausschüttung', eur(t.dividend_tax)]] : []),
-              ...(input.tax.legal_form !== 'keine' ? [['Gewerbesteuer', eur(t.gewst)]] : []),
+              ...(input.tax.legal_form === 'einzelunternehmen' ? [['Zu versteuerndes Einkommen (mit weiteren Einkünften)', eur(t.zve)], ['Einkommensteuer auf den Gewinn', eur(t.est)], ...(t.s35 > 0 ? [['darin: Anrechnung der Gewerbesteuer (§ 35 EStG)', `− ${eur(t.s35)}`]] : []), ["Solidarity surcharge", eur(t.soli)], ["Church tax", eur(t.church)]] : []),
+              ...(input.tax.legal_form === 'kapitalgesellschaft' ? [["Corporation tax", eur(t.kst)], ["Solidarity surcharge", eur(t.soli)], ["Tax on distributions", eur(t.dividend_tax)]] : []),
+              ...(input.tax.legal_form !== 'keine' ? [["Trade tax", eur(t.gewst)]] : []),
               ['Steuern gesamt', eur(t.total)],
-              ['Vorsorge (Kranken-/Rentenversicherung)', eur(f.cell.y.vorsorge)],
+              ["Provision (health/pension insurance)", eur(f.cell.y.vorsorge)],
               ['Nettogewinn', eur(f.cell.y.net_profit)],
             ]}
           />

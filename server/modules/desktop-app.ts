@@ -56,25 +56,25 @@ export const desktopAppModule: Module = {
     const download = (r: any) => `${app.baseUrl()}/downloads/desktop/${r.id}/${encodeURIComponent(r.name)}`;
 
     router.put('/api/desktop/app', 'admin', (ctx: Ctx) => {
-      if (ctx.via === 'app') throw new HttpError(403, 'Hochladen nur im Browser oder mit einem Agentur-Schlüssel');
+      if (ctx.via === 'app') throw new HttpError(403, "Upload only in the browser or with an agency key");
       const buf = ctx.rawBuffer;
-      if (!buf?.length) throw bad('Datei fehlt (Update-Paket als Rohdaten im Body)');
+      if (!buf?.length) throw bad("File is missing (update package as raw data in the body)");
       const h = ctx.req.headers;
       const version = String(h['x-version'] ?? '').trim();
-      if (!VERSION.test(version)) throw bad('x-version fehlt (z. B. 1.2.0)');
+      if (!VERSION.test(version)) throw bad("x-version is missing (e.g. 1.2.0)");
       const target = String(h['x-target'] ?? '');
       const arch = String(h['x-arch'] ?? 'x86_64');
-      if (!TARGETS.has(target)) throw bad('x-target: windows, darwin oder linux');
-      if (!ARCHS.has(arch)) throw bad('x-arch: x86_64, aarch64, i686 oder armv7');
+      if (!TARGETS.has(target)) throw bad("x-target: windows, darwin or linux");
+      if (!ARCHS.has(arch)) throw bad("x-arch: x86_64, aarch64, i686 or armv7");
       // The content of the .sig file Tauri writes next to the bundle (base64 minisign signature).
       const signature = str(h['x-signature'], 'x-signature', { required: true, max: 2000 });
-      if (!/^[A-Za-z0-9+/=]{40,2000}$/.test(signature)) throw bad('x-signature: Inhalt der .sig-Datei (Base64)');
+      if (!/^[A-Za-z0-9+/=]{40,2000}$/.test(signature)) throw bad("x-signature: content of the .sig file (Base64)");
       const name = str(h['x-file-name'], 'x-file-name', { max: 120 }).replace(/[^\w.-]/g, '_') || `app-${version}-${target}-${arch}`;
       let notes = '';
       try {
         notes = decodeURIComponent(String(h['x-notes'] ?? '').replace(/\+/g, ' ')).trim().slice(0, 5000);
       } catch {
-        throw bad('x-notes bitte URL-kodiert senden');
+        throw bad("Please send x-notes URL-encoded");
       }
       mkdirSync(dir, { recursive: true });
       const file = `${id(12)}.bin`;

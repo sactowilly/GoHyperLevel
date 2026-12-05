@@ -49,7 +49,7 @@ function tables(app: App, forExport: boolean): Table[] {
 
 /** Which rows of which tables belong to these sub-accounts (SQL conditions on the table itself). */
 export function tenantScopes(app: App, locationIds: string[], forExport = false): Scope[] {
-  if (!locationIds.length || locationIds.some((l) => !SAFE_ID.test(l))) throw new Error('Ungültige Sub-Account-ID');
+  if (!locationIds.length || locationIds.some((l) => !SAFE_ID.test(l))) throw new Error("Invalid sub-account ID");
   const lit = locationIds.map((l) => `'${l}'`).join(', ');
   const all = tables(app, forExport);
   const scope = new Map<string, string>();
@@ -205,14 +205,14 @@ export function exportTenant(app: App, t: { id: string; name: string }, location
     files.push({ name: `dateien/${f.rel}`, data: readFileSync(join(app.config.dataDir, f.rel)) });
   }
   const readme = [
-    `Datenexport von „${t.name}“`,
-    `Erstellt am ${now()}`,
+    `Data export for “${t.name}”`,
+    `Created ${now()}`,
     '',
-    'daten/   – eine JSON-Datei je Tabelle (Kontakte, Aufgaben, Nachrichten, Rechnungen …), ohne Passwörter, Tokens und Schlüssel',
-    'csv/     – dieselben Tabellen als CSV (UTF-8, Excel-tauglich)',
-    'dateien/ – hochgeladene Dateien (Bilder, Anhänge, Dokumente)',
-    'daten/team.json – die Nutzer deines Kontos',
-    skipped ? `\nHinweis: ${skipped} Datei(en) fehlen, weil das Größenlimit des Exports erreicht wurde. Melde dich beim Support für einen Export in Teilen.` : '',
+    'daten/   – one JSON file per table (contacts, tasks, messages, invoices, etc.), without passwords, tokens, or keys',
+    'csv/     – the same tables as CSV (UTF-8, compatible with Excel)',
+    'dateien/ – uploaded files (images, attachments, documents)',
+    'daten/team.json – users on your account',
+    skipped ? `\nNote: ${skipped} file(s) could not be included because the export size limit was reached. Contact support for a split export.` : '',
   ].join('\n');
   files.unshift({ name: 'manifest.json', data: Buffer.from(JSON.stringify({ exported_at: now(), tenant: t.name, tables: manifest, files: count, skipped_files: skipped }, null, 2)) }, { name: 'LIESMICH.txt', data: Buffer.from(readme) });
   return { zip: buildZip(files), tables: Object.keys(manifest).length, rows, files: count };

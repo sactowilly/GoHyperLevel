@@ -14,7 +14,7 @@ function Card({ b, catalogue, first }: { b: BoardItem; catalogue: ReturnType<typ
   return (
     <Link to={`boards/${b.id}`} className="bd-card-link" tour={first ? 'board-card' : undefined}>
       <span className="bd-card-mini" style={b.accent ? ({ '--bd-accent': b.accent } as React.CSSProperties) : undefined}>
-        {b.preview?.length ? <Mini cells={b.preview} accent={b.accent} catalogue={catalogue} /> : <span className="bd-card-blank">Leer</span>}
+        {b.preview?.length ? <Mini cells={b.preview} accent={b.accent} catalogue={catalogue} /> : <span className="bd-card-blank">Blank</span>}
       </span>
       <span className="bd-card-info">
         <b>
@@ -24,7 +24,7 @@ function Card({ b, catalogue, first }: { b: BoardItem; catalogue: ReturnType<typ
           {b.scope === 'shared' ? <span className="bd-badge tone-blue">Team</span> : <span className="bd-badge">Persönlich</span>}
           {b.home && (
             <span className="bd-badge tone-green">
-              <Icon name="house" size={11} /> Startseite
+              <Icon name="house" size={11} /> Start page
             </span>
           )}
           {b.access === 'view' && <span className="bd-badge">Nur Ansicht</span>}
@@ -61,13 +61,13 @@ export function BoardList({ tab }: { tab: 'boards' | 'vorlagen' }) {
         sub="Software, die sich an dich anpasst. Nicht andersrum. Setze dir aus Bausteinen deine Arbeitsfläche zusammen – per Ziehen oder per Wunsch."
       >
         <button type="button" className="btn" onClick={() => setCreating(true)} data-tour="board-new">
-          <Icon name="plus" size={15} /> Neues Board
+          <Icon name="plus" size={15} /> New board
         </button>
       </PageHead>
       <Tabs
         tabs={[
           ['boards', 'Meine Boards'],
-          ['vorlagen', 'Vorlagen'],
+          ['vorlagen', "Templates"],
         ]}
         value={tab}
         onChange={(v) => navigate(v === 'boards' ? 'boards' : `boards/${v}`)}
