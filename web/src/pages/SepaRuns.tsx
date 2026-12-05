@@ -8,11 +8,15 @@ import { Callout, Facts, Item, Panel, euroText, openAuthed, parseEuro } from './
  * submit / download / paid / return, and the transfer files (supplier invoices of the accounting, manual payout list).
  */
 
-export const ymdDe = (s?: string | null) => (s ? s.slice(0, 10).split('-').reverse().join('.') : '–');
+export const ymdDe = (s?: string | null) => {
+  if (!s) return '–';
+  const [year, month, day] = s.slice(0, 10).split('-');
+  return `${month}/${day}/${year}`;
+};
 export const SeqBadge = ({ seq, label }: { seq?: string | null; label?: string }) => (seq ? <Badge tone={seq === 'FRST' ? 'blue' : seq === 'FNAL' ? 'purple' : 'gray'}>{label ? `${seq} · ${label}` : seq}</Badge> : null);
 const RUN_TONE: Record<string, 'gray' | 'green' | 'red' | 'blue' | 'yellow'> = { draft: 'yellow', submitted: 'blue', closed: 'green', cancelled: 'gray' };
 const ITEM_TONE: Record<string, 'gray' | 'green' | 'red' | 'blue' | 'yellow'> = { draft: 'yellow', submitted: 'blue', paid: 'green', returned: 'red', dropped: 'gray' };
-const download = (run: any) => openAuthed(`/api/sepa/runs/${run.id}/xml`, `SEPA-${run.kind === 'debit' ? 'Lastschrift' : 'Ueberweisung'}-${run.exec_date}.xml`);
+const download = (run: any) => openAuthed(`/api/sepa/runs/${run.id}/xml`, `SEPA-${run.kind === 'debit' ? 'Direct-debit' : 'Transfer'}-${run.exec_date}.xml`);
 
 // --- run builder -------------------------------------------------------------------------------------------------------------
 
@@ -44,26 +48,26 @@ export function CollectTab({ onCreated }: { onCreated: (runId: string) => void }
   const ok = data.items.filter((c: any) => c.ok);
   const create = async () => {
     setBusy(true);
-    const r = await act(() => api.post('/api/sepa/runs', { invoice_ids: ids, collection_date: date, notify }), notify ? 'Lauf angelegt, Vorabankündigungen gesendet' : 'Lauf angelegt');
+    const r = await act(() => api.post('/api/sepa/runs', { invoice_ids: ids, collection_date: date, notify }), notify ? 'Run created; pre-notifications sent' : 'Run created');
     setBusy(false);
     if (r) onCreated(r.id);
   };
   return (
     <div className="cr-panels">
       <Panel
-        title="Offene Rechnungen mit Mandat"
-        sub={`Festgeschriebene, offene Rechnungen in Euro von Kontakten mit aktivem Mandat. Vorabankündigung ${data.prenotify_days} ${data.prenotify_days === 1 ? 'Tag' : 'Tage'} vorher.`}
+        title="Open invoices with a mandate"
+        sub={`Posted, unpaid invoices in euros for contacts with an active mandate. Pre-notification is sent ${data.prenotify_days} ${data.prenotify_days === 1 ? 'day' : 'days'} in advance.`}
         tour="sepa-collect"
         actions={
           ok.length > 0 && (
             <button className="btn secondary" onClick={() => setPicked(picked.size === ok.length ? new Set() : new Set(ok.map((c: any) => c.invoice_id)))}>
-              {picked.size === ok.length ? 'Keine wählen' : "Select all"}
+              {picked.size === ok.length ? 'Select none' : "Select all"}
             </button>
           )
         }
       >
         {!data.items.length ? (
-          <Empty>Keine einziehbare Rechnung. Rechnungen erscheinen hier, sobald sie festgeschrieben und offen sind und der Kontakt ein aktives Mandat hat.</Empty>
+          <Empty>No invoices are eligible for collection. Invoices appear here once posted and unpaid when the contact has an active mandate.</Empty>
         ) : (
           <div className="cr-list">
             {data.items.map((c: any) => (
@@ -76,8 +80,8 @@ export function CollectTab({ onCreated }: { onCreated: (runId: string) => void }
                   </span>
                 )}
                 <div className="cr-sub">
-                  Mandat {c.mandate_ref} · {c.iban_masked}
-                  {c.due_at && ` · fällig ${ymdDe(c.due_at)}`}
+                  Mandate {c.mandate_ref} · {c.iban_masked}
+                  {c.due_at && ` · due ${ymdDe(c.due_at)}`}
                   {!c.ok && <span className="sepa-warn"> · {c.problems.join(', ')}</span>}
                 </div>
               </Item>
@@ -85,8 +89,8 @@ export function CollectTab({ onCreated }: { onCreated: (runId: string) => void }
           </div>
         )}
       </Panel>
-      <Panel title="Preview" sub="Je Lastschriftart und Sequenztyp entsteht ein eigener Block in der Datei." tour="sepa-preview">
-        <Field label="Fälligkeit (Einzugsdatum)" hint={`Frühestens ${ymdDe(data.earliest)} – ein Bankarbeitstag (TARGET2)`} tour="sepa-date">
+      <Panel title="Preview" sub="Each direct debit scheme and sequence type gets its own block in the file." tour="sepa-preview">
+        <Field label="Due date (collection date)" hint={`Earliest: ${ymdDe(data.earliest)} – one bank business day (TARGET2)`} tour="sepa-date">
           <Input type="date" value={date} min={data.earliest} onChange={setDate} />
         </Field>
         {preview && (
@@ -95,7 +99,7 @@ export function CollectTab({ onCreated }: { onCreated: (runId: string) => void }
               <thead>
                 <tr>
                   <th>Block</th>
-                  <th className="num">Anzahl</th>
+                  <th className="num">Count</th>
                   <th className="num">Total</th>
                 </tr>
               </thead>
@@ -112,7 +116,7 @@ export function CollectTab({ onCreated }: { onCreated: (runId: string) => void }
               </tbody>
               <tfoot>
                 <tr>
-                  <td>Gesamt</td>
+                  <td>Total</td>
                   <td className="num">{preview.count}</td>
                   <td className="num">{money(preview.total_cents)}</td>
                 </tr>
@@ -122,11 +126,11 @@ export function CollectTab({ onCreated }: { onCreated: (runId: string) => void }
             {preview.warnings.length > 0 && <Callout tone="warn">{preview.warnings.join(' · ')}</Callout>}
           </>
         )}
-        <Check checked={notify} onChange={setNotify} label="Vorabankündigung jetzt per E-Mail senden (aus: ich kündige selbst an, z. B. auf der Rechnung)" />
+        <Check checked={notify} onChange={setNotify} label="Send the pre-notification by email now (turn off if you notify separately, for example on the invoice)" />
         <button className="btn sepa-wide" onClick={create} disabled={busy || !preview?.ok} data-tour="sepa-create">
-          Lauf anlegen{notify ? ' & Vorabankündigung senden' : ''}
+          Create run{notify ? ' & send pre-notification' : ''}
         </button>
-        <p className="muted small">Eingereicht wird erst im nächsten Schritt: Dann entsteht die Datei (pain.008), die du im Online-Banking hochlädst.</p>
+        <p className="muted small">Submission happens in the next step. That creates the pain.008 file for you to upload to online banking.</p>
       </Panel>
     </div>
   );
@@ -147,30 +151,30 @@ function ReturnDialog({ item, onClose, onDone }: { item: any; onClose: () => voi
   const effect = data?.return_codes?.[code]?.mandate;
   const save = async () => {
     const cents = fee.trim() ? parseEuro(fee) : 0;
-    if (cents === null) return act(() => Promise.reject(new Error('Gebühr: bitte einen Betrag wie 3,50 eingeben')));
-    if (await act(() => api.post(`/api/sepa/items/${item.id}/return`, { code, fee_cents: cents, fee_invoice: cents > 0 && feeInvoice, note }), 'Rücklastschrift erfasst – die Rechnung ist wieder offen')) onDone();
+    if (cents === null) return act(() => Promise.reject(new Error('Fee: enter an amount such as 3.50')));
+    if (await act(() => api.post(`/api/sepa/items/${item.id}/return`, { code, fee_cents: cents, fee_invoice: cents > 0 && feeInvoice, note }), 'Payment return recorded; the invoice is open again')) onDone();
   };
   return (
     <Modal
-      title={`Rücklastschrift ${item.invoice_number || item.end_to_end}`}
+      title={`Payment return ${item.invoice_number || item.end_to_end}`}
       onClose={onClose}
       footer={
         <button className="btn danger" onClick={save} data-tour="sepa-return-save">
-          Rücklastschrift erfassen
+          Record payment return
         </button>
       }
     >
-      <p className="cr-hint">Die Zahlung auf der Rechnung wird zurückgenommen ({money(item.amount_cents)}), die Rechnung ist danach wieder offen und kann erneut eingezogen oder gemahnt werden.</p>
-      <Field label="Rückgabegrund (laut Bank)">
+      <p className="cr-hint">The payment of {money(item.amount_cents)} will be reversed. The invoice will be open again and can be collected or reminded again.</p>
+      <Field label="Return reason (from the bank)">
         <Select value={code} onChange={setCode} options={codes} />
       </Field>
-      {effect && <Callout tone="warn">{effect === 'revoke' ? 'Dieser Grund beendet das Mandat – für weitere Lastschriften braucht es ein neues.' : 'Dieser Grund sperrt das Mandat, bis du die Daten geprüft und es wieder freigegeben hast.'}</Callout>}
+      {effect && <Callout tone="warn">{effect === 'revoke' ? 'This reason revokes the mandate. A new mandate is required for future collections.' : 'This reason suspends the mandate until you verify the details and reactivate it.'}</Callout>}
       <div className="row">
-        <Field label="Gebühr der Bank (€)" hint="optional">
-          <Input value={fee} onChange={setFee} placeholder="0,00" inputMode="decimal" />
+        <Field label="Bank fee (€)" hint="Optional">
+          <Input value={fee} onChange={setFee} placeholder="0.00" inputMode="decimal" />
         </Field>
       </div>
-      <Check checked={feeInvoice} onChange={setFeeInvoice} label="Gebühr als Rechnungsentwurf an den Kunden anlegen" />
+      <Check checked={feeInvoice} onChange={setFeeInvoice} label="Create an invoice draft for this fee" />
       <Field label="Note">
         <Textarea value={note} onChange={setNote} rows={2} />
       </Field>
@@ -183,7 +187,7 @@ function RunDialog({ id, onClose, onChanged }: { id: string; onClose: () => void
   const [ret, setRet] = useState<any>(null);
   if (!r)
     return (
-      <Modal title="SEPA-Lauf" onClose={onClose}>
+      <Modal title="SEPA run" onClose={onClose}>
         <Spinner />
       </Modal>
     );
@@ -197,15 +201,15 @@ function RunDialog({ id, onClose, onChanged }: { id: string; onClose: () => void
   // One dialog at a time: Esc or ✕ on the return dialog leads back to the run, not out of both.
   if (ret) return <ReturnDialog item={ret} onClose={() => setRet(null)} onDone={() => (setRet(null), after())} />;
   const submit = async () => {
-    const res = await run(() => api.post(`/api/sepa/runs/${id}/submit`), 'Eingereicht – die Datei steht bereit');
+    const res = await run(() => api.post(`/api/sepa/runs/${id}/submit`), 'Submitted; the file is ready');
     if (res) {
-      if (res.dropped?.length) window.alert(`Nicht in der Datei:\n${res.dropped.join('\n')}`);
+      if (res.dropped?.length) window.alert(`Not included in the file:\n${res.dropped.join('\n')}`);
       void download(res);
     }
   };
   const cancel = () => {
-    const reason = window.prompt(r.status === 'draft' ? 'Lauf verwerfen – Grund (optional):' : 'Lauf zurückziehen (z. B. „Bank hat die Datei abgelehnt“):', '');
-    if (reason !== null) void run(() => api.post(`/api/sepa/runs/${id}/cancel`, { reason }), r.status === 'draft' ? 'Lauf verworfen' : 'Lauf zurückgezogen');
+    const reason = window.prompt(r.status === 'draft' ? 'Discard run – reason (optional):' : 'Withdraw run (for example, “The bank rejected the file”):', '');
+    if (reason !== null) void run(() => api.post(`/api/sepa/runs/${id}/cancel`, { reason }), r.status === 'draft' ? 'Run discarded' : 'Run withdrawn');
   };
   const failed = r.items.filter((x: any) => x.notify_status === 'failed' && x.status === 'draft').length;
   const open = r.counts?.submitted ?? 0;
@@ -218,27 +222,27 @@ function RunDialog({ id, onClose, onChanged }: { id: string; onClose: () => void
         <>
           {r.status === 'draft' && (
             <button className="btn" onClick={submit} data-tour="sepa-submit">
-              Einreichen & Datei erzeugen
+              Submit & create file
             </button>
           )}
           {r.has_xml && (
             <button className="btn secondary" onClick={() => download(r)} data-tour="sepa-download">
-              XML herunterladen
+              Download XML
             </button>
           )}
           {r.status === 'submitted' && open > 0 && (
-            <button className="btn secondary" onClick={() => confirmAsk(`Alle ${open} eingereichten Posten als bezahlt markieren?`) && run(() => api.post(`/api/sepa/runs/${id}/paid`), 'Als bezahlt markiert')}>
-              Alle als bezahlt
+            <button className="btn secondary" onClick={() => confirmAsk(`Mark all ${open} submitted items as paid?`) && run(() => api.post(`/api/sepa/runs/${id}/paid`), 'Marked all as paid')}>
+              Mark all as paid
             </button>
           )}
           {r.status === 'draft' && failed > 0 && (
-            <button className="btn secondary" onClick={() => run(() => api.post(`/api/sepa/runs/${id}/notify`), 'Vorabankündigung erneut gesendet')}>
-              Vorabankündigung erneut senden
+            <button className="btn secondary" onClick={() => run(() => api.post(`/api/sepa/runs/${id}/notify`), 'Pre-notification sent again')}>
+              Resend pre-notification
             </button>
           )}
           {(r.status === 'draft' || (r.status === 'submitted' && !r.counts?.paid && !r.counts?.returned)) && (
             <button className="btn danger" onClick={cancel}>
-              {r.status === 'draft' ? "Discard" : 'Zurückziehen'}
+              {r.status === 'draft' ? "Discard" : 'Withdraw'}
             </button>
           )}
         </>
@@ -247,22 +251,22 @@ function RunDialog({ id, onClose, onChanged }: { id: string; onClose: () => void
       <Facts
         rows={[
           ['Status', <Badge key="s" tone={RUN_TONE[r.status] ?? 'gray'}>{r.status_label}</Badge>],
-          [debit ? "Due date" : 'Ausführung', ymdDe(r.exec_date)],
-          ['Posten', `${r.tx_count} · ${money(r.total_cents)}`],
-          ['Nachricht (MsgId)', r.msg_id],
-          ['Eingereicht', r.submitted_at ? dt(r.submitted_at) : 'noch nicht'],
+          [debit ? "Due date" : 'Execution date', ymdDe(r.exec_date)],
+          ['Items', `${r.tx_count} · ${money(r.total_cents)}`],
+          ['Message (MsgId)', r.msg_id],
+          ['Submitted', r.submitted_at ? dt(r.submitted_at) : 'Not yet'],
           ["File", r.xml_sha256 ? `${debit ? 'pain.008.001.08' : 'pain.001.001.09'} · SHA-256 ${r.xml_sha256.slice(0, 16)}…` : ''],
           ["Note", r.note],
         ]}
       />
-      {r.status === 'draft' && <Callout>Die Vorabankündigung ist raus. Reiche den Lauf spätestens einen Bankarbeitstag vor der Fälligkeit ein: Dann entsteht die Datei, die du im Online-Banking hochlädst.</Callout>}
+      {r.status === 'draft' && <Callout>The pre-notification was sent. Submit the run at least one bank business day before the due date to create the file for online banking.</Callout>}
       <div className="sepa-scroll">
         <table className="sepa-table">
           <thead>
             <tr>
-              <th>{debit ? "Invoice" : 'Empfänger'}</th>
+              <th>{debit ? "Invoice" : 'Recipient'}</th>
               <th className="num">Amount</th>
-              {debit && <th>Sequenz</th>}
+              {debit && <th>Sequence</th>}
               <th>Status</th>
               <th />
             </tr>
@@ -274,8 +278,8 @@ function RunDialog({ id, onClose, onChanged }: { id: string; onClose: () => void
                   <strong>{debit ? x.invoice_number || x.end_to_end : x.name}</strong>
                   <div className="muted small">
                     {debit ? `${x.name} · ${x.mandate_ref}` : `${x.iban_masked} · ${x.remittance}`}
-                    {debit && x.notify_status === 'failed' && <span className="sepa-warn"> · Vorabankündigung fehlgeschlagen: {x.notify_error}</span>}
-                    {debit && x.notify_status === 'manual' && ' · Vorabankündigung selbst zugestellt'}
+                    {debit && x.notify_status === 'failed' && <span className="sepa-warn"> · Pre-notification failed: {x.notify_error}</span>}
+                    {debit && x.notify_status === 'manual' && ' · Pre-notification delivered separately'}
                     {x.return_code && ` · ${x.return_code} ${x.return_label}`}
                     {x.status === 'dropped' && x.return_note && ` · ${x.return_note}`}
                   </div>
@@ -288,13 +292,13 @@ function RunDialog({ id, onClose, onChanged }: { id: string; onClose: () => void
                 <td>
                   <div className="sepa-actions">
                     {x.status === 'submitted' && (
-                      <button className="btn secondary small" onClick={() => run(() => api.post(`/api/sepa/items/${x.id}/paid`), debit ? 'Als bezahlt markiert' : 'Als ausgeführt markiert')}>
-                        {debit ? "Paid" : 'Ausgeführt'}
+                      <button className="btn secondary small" onClick={() => run(() => api.post(`/api/sepa/items/${x.id}/paid`), debit ? 'Marked as paid' : 'Marked as executed')}>
+                        {debit ? "Paid" : 'Executed'}
                       </button>
                     )}
                     {debit && (x.status === 'submitted' || x.status === 'paid') && (
                       <button className="btn secondary small" onClick={() => setRet(x)}>
-                        Rücklastschrift
+                        Record return
                       </button>
                     )}
                   </div>
@@ -312,11 +316,11 @@ export function RunsTab({ open, setOpen, onChanged }: { open: string; setOpen: (
   const [kind, setKind] = useState('');
   const list = useLoad(() => api.get(`/api/sepa/runs${kind ? `?kind=${kind}` : ''}`), [kind]);
   return (
-    <Panel wide title="Läufe" sub="Jeder Lauf ist eine Datei für die Bank. Bezahlte und zurückgegebene Lastschriften trägst du hier ein – die Rechnung folgt automatisch." tour="sepa-runs" actions={<Select value={kind} onChange={setKind} options={[['', "All"], ['debit', 'Lastschriften'], ['transfer', 'Überweisungen']]} />}>
+    <Panel wide title="Runs" sub="Each run creates a bank file. Record paid and returned direct debits here; the invoice updates automatically." tour="sepa-runs" actions={<Select value={kind} onChange={setKind} options={[['', "All"], ['debit', 'Direct debits'], ['transfer', 'Transfers']]} />}>
       {!list.data ? (
         <Spinner />
       ) : !list.data.length ? (
-        <Empty>Noch keine Läufe.</Empty>
+        <Empty>No runs yet.</Empty>
       ) : (
         <div className="cr-list">
           {list.data.map((r: any) => (
@@ -324,10 +328,10 @@ export function RunsTab({ open, setOpen, onChanged }: { open: string; setOpen: (
               <strong>
                 {r.kind_label} {ymdDe(r.exec_date)}
               </strong>{' '}
-              <span className="muted small">{r.tx_count} Posten</span>
+              <span className="muted small">{r.tx_count} items</span>
               <div className="cr-sub">
                 created {dt(r.created_at)}
-                {r.submitted_at && ` · eingereicht ${dt(r.submitted_at)}`}
+                {r.submitted_at && ` · submitted ${dt(r.submitted_at)}`}
                 {r.note && ` · ${r.note}`}
               </div>
             </Item>
@@ -356,8 +360,8 @@ export function TransfersTab() {
   const setLine = (i: number, k: keyof Line) => (v: string) => setLines((ls) => ls.map((l, j) => (j === i ? { ...l, [k]: v } : l)));
   const create = async () => {
     const bad = lines.findIndex((l) => parseEuro(l.amount) === null);
-    if (bad >= 0) return act(() => Promise.reject(new Error(`Zeile ${bad + 1}: bitte einen Betrag wie 120,00 eingeben`)));
-    const r = await act(() => api.post('/api/sepa/transfers', { execution_date: date, receipt_ids: [...picked], lines: lines.map((l) => ({ name: l.name, iban: l.iban, bic: l.bic, amount_cents: parseEuro(l.amount), reference: l.reference })) }), 'Überweisungsdatei erzeugt');
+    if (bad >= 0) return act(() => Promise.reject(new Error(`Line ${bad + 1}: enter an amount such as 120.00`)));
+    const r = await act(() => api.post('/api/sepa/transfers', { execution_date: date, receipt_ids: [...picked], lines: lines.map((l) => ({ name: l.name, iban: l.iban, bic: l.bic, amount_cents: parseEuro(l.amount), reference: l.reference })) }), 'Transfer file created');
     if (r) {
       void download(r);
       setPicked(new Set());
@@ -367,9 +371,9 @@ export function TransfersTab() {
   };
   return (
     <div className="cr-panels">
-      <Panel title="Offene Eingangsrechnungen" sub={data.available ? 'Gebuchte, noch nicht bezahlte Belege aus der Buchhaltung. Bezahlt gilt ein Beleg erst, wenn der Bankabgleich die Zahlung findet.' : 'Die Buchhaltung ist hier nicht verfügbar – nutze die Auszahlungsliste.'} tour="sepa-transfers">
+      <Panel title="Open supplier invoices" sub={data.available ? 'Posted, unpaid receipts from accounting. A receipt is considered paid only after bank reconciliation finds the payment.' : 'Accounting is not available here; use the payout list.'} tour="sepa-transfers">
         {!items.length ? (
-          <Empty>Keine offenen Eingangsrechnungen.</Empty>
+          <Empty>No open supplier invoices.</Empty>
         ) : (
           <div className="cr-list">
             {items.map((p) => (
@@ -382,8 +386,8 @@ export function TransfersTab() {
                   </span>
                 )}
                 <div className="cr-sub">
-                  {p.iban_masked || 'ohne IBAN'}
-                  {p.due_date && ` · fällig ${ymdDe(p.due_date)}`}
+                  {p.iban_masked || 'No IBAN'}
+                  {p.due_date && ` · due ${ymdDe(p.due_date)}`}
                   {!p.ok && <span className="sepa-warn"> · {p.problems.join(', ')}</span>}
                 </div>
               </Item>
@@ -391,16 +395,16 @@ export function TransfersTab() {
           </div>
         )}
       </Panel>
-      <Panel title="Auszahlungsliste" sub="Weitere Empfänger von Hand, z. B. Erstattungen oder Honorare." actions={<button className="btn secondary" onClick={() => setLines((l) => [...l, emptyLine()])}>Zeile hinzufügen</button>}>
-        {!lines.length && <p className="muted">Keine Zeilen.</p>}
+      <Panel title="Payout list" sub="Add other recipients manually, for example reimbursements or fees." actions={<button className="btn secondary" onClick={() => setLines((l) => [...l, emptyLine()])}>Add row</button>}>
+        {!lines.length && <p className="muted">No rows.</p>}
         {lines.map((l, i) => (
           <div key={i} className="sepa-line">
             <div className="row">
-              <Field label="Empfänger">
+              <Field label="Recipient">
                 <Input value={l.name} onChange={setLine(i, 'name')} maxLength={70} />
               </Field>
               <Field label="Amount (€)">
-                <Input value={l.amount} onChange={setLine(i, 'amount')} inputMode="decimal" placeholder="0,00" />
+                <Input value={l.amount} onChange={setLine(i, 'amount')} inputMode="decimal" placeholder="0.00" />
               </Field>
             </div>
             <div className="row">
@@ -411,7 +415,7 @@ export function TransfersTab() {
                 <Input value={l.bic} onChange={setLine(i, 'bic')} spellCheck={false} maxLength={11} />
               </Field>
             </div>
-            <Field label="Verwendungszweck">
+            <Field label="Payment reference">
               <Input value={l.reference} onChange={setLine(i, 'reference')} maxLength={140} />
             </Field>
             <button className="btn secondary small" onClick={() => setLines((ls) => ls.filter((_, j) => j !== i))}>
@@ -420,19 +424,19 @@ export function TransfersTab() {
           </div>
         ))}
       </Panel>
-      <Panel title="Datei erzeugen" sub="pain.001.001.09 von deinem eigenen Konto (SEPA → Einstellungen).">
-        <Field label="Ausführungsdatum">
+      <Panel title="Create file" sub="pain.001.001.09 from your own account (SEPA → Settings).">
+        <Field label="Execution date">
           <Input type="date" value={date} onChange={setDate} />
         </Field>
         <Facts
           rows={[
-            ['Belege', `${picked.size} · ${money(fromBills)}`],
-            ['Auszahlungsliste', `${lines.length} · ${money(fromLines)}`],
-            ['Gesamt', <strong key="t">{money(fromBills + fromLines)}</strong>],
+            ['Receipts', `${picked.size} · ${money(fromBills)}`],
+            ['Payout list', `${lines.length} · ${money(fromLines)}`],
+            ['Total', <strong key="t">{money(fromBills + fromLines)}</strong>],
           ]}
         />
         <button className="btn sepa-wide" disabled={!picked.size && !lines.length} onClick={create} data-tour="sepa-transfer-create">
-          Überweisungsdatei erzeugen
+          Create transfer file
         </button>
       </Panel>
     </div>
