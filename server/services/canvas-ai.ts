@@ -1,5 +1,5 @@
 /**
- * "KI zeichnen lassen": prompts → structured diagrams for the canvas, plus explaining a selection and
+ * "Draw with AI": prompts → structured diagrams for the canvas, plus explaining a selection and
  * turning it into tasks. The model answers in a JSON schema (structured output via app.services.aiRun);
  * this file holds the schemas, the prompts and the conversion into canvas elements (layout engine,
  * wireframe builder) – the route lives in modules/canvas-integrations.ts.
@@ -25,7 +25,7 @@ const COLORS: Record<string, [string, string]> = {
 export const DRAW_SCHEMA = {
   type: 'object',
   properties: {
-    title: { type: 'string', description: 'Kurzer Titel des Diagramms' },
+    title: { type: 'string', description: 'Short diagram title' },
     kind: { type: 'string', enum: ['flowchart', 'mindmap', 'orgchart', 'diagram', 'wireframe'] },
     direction: { type: 'string', enum: ['right', 'down'] },
     nodes: {
@@ -34,10 +34,10 @@ export const DRAW_SCHEMA = {
         type: 'object',
         properties: {
           id: { type: 'string' },
-          label: { type: 'string', description: 'Kurz, höchstens ~8 Wörter' },
+          label: { type: 'string', description: 'Short, at most ~8 words' },
           shape: { type: 'string', enum: ['rect', 'round', 'ellipse', 'diamond', 'sticky', 'pill'] },
           color: { type: 'string', enum: ['blue', 'green', 'yellow', 'red', 'purple', 'gray', 'orange'] },
-          group: { type: 'string', description: 'id einer Gruppe oder leer' },
+          group: { type: 'string', description: 'Group ID or empty' },
         },
         required: ['id', 'label', 'shape', 'color', 'group'],
         additionalProperties: false,
@@ -47,7 +47,7 @@ export const DRAW_SCHEMA = {
       type: 'array',
       items: {
         type: 'object',
-        properties: { from: { type: 'string' }, to: { type: 'string' }, label: { type: 'string', description: 'leer oder sehr kurz (z. B. Ja/Nein)' } },
+        properties: { from: { type: 'string' }, to: { type: 'string' }, label: { type: 'string', description: 'Empty or very short, such as Yes/No' } },
         required: ['from', 'to', 'label'],
         additionalProperties: false,
       },
@@ -58,7 +58,7 @@ export const DRAW_SCHEMA = {
     },
     screens: {
       type: 'array',
-      description: 'Nur für wireframe: Bildschirme von oben nach unten',
+      description: 'Wireframe only: screens from top to bottom',
       items: {
         type: 'object',
         properties: {
@@ -102,7 +102,7 @@ export const TASKS_SCHEMA = {
       type: 'array',
       items: {
         type: 'object',
-        properties: { title: { type: 'string' }, description: { type: 'string' }, due_in_days: { type: 'integer', description: '0 = heute, -1 = ohne Fälligkeit' } },
+        properties: { title: { type: 'string' }, description: { type: 'string' }, due_in_days: { type: 'integer', description: '0 = today, -1 = no due date' } },
         required: ['title', 'description', 'due_in_days'],
         additionalProperties: false,
       },

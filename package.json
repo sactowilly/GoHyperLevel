@@ -44,6 +44,7 @@
     "oss:check": "node scripts/oss-check.mjs",
     "docs:check": "node scripts/check-docs.mjs",
     "i18n:check": "node scripts/i18n-check.mjs",
+    "i18n:app-wide": "node scripts/i18n-check.mjs --app-wide",
     "english:audit": "node scripts/english-audit.mjs",
     "english:check": "node scripts/english-audit.mjs --fail-on-display",
     "docs:gen": "node --no-warnings --import tsx scripts/gen-docs.ts",

@@ -8,32 +8,32 @@ import type { Tool } from './mcp.js';
  * with an agent cursor named after the key/agent.
  */
 
-const LOC = { location_id: { type: 'string', description: 'Sub-Account/Projekt-ID (aus ghl_list_projects)' } };
-const BOARD = { board_id: { type: 'string', description: 'Board-ID (aus ghl_canvas_list)' } };
+const LOC = { location_id: { type: 'string', description: 'Sub-account or project ID (from ghl_list_projects)' } };
+const BOARD = { board_id: { type: 'string', description: 'Board ID (from ghl_canvas_list)' } };
 const obj = (props: Record<string, unknown>, required: string[] = []) => ({ type: 'object', properties: props, required, additionalProperties: false });
-/** Page of a board in the app (the in-app agent shows it as an "Öffnen" link; `focus` zooms to elements). */
+/** Page of a board in the app (the in-app agent shows it as an "Open" link; `focus` zooms to elements). */
 const boardLink = (id: string, focus: string[] = []) => `/app/canvas/${id}${focus.length ? `?focus=${focus.slice(0, 12).map(encodeURIComponent).join('%2C')}` : ''}`;
 const RO = { readOnlyHint: true, openWorldHint: false };
 const W = { readOnlyHint: false, destructiveHint: false, openWorldHint: false };
 
-const ELEMENTS_DOC = `Elemente (JSON, Koordinaten in px, x/y = links oben, y wächst nach unten):
-- Formen: {type:"rect"|"ellipse"|"diamond", x, y, w, h, text?, fill?, stroke?, strokeWidth?, radius?, fontSize?, bold?, color?, sketch?:true (handgezeichnet)}
-- Notiz: {type:"sticky", text, fill? (#fff3a3 gelb, #ffc9de rosa, #c5e4ff blau, #c3f0c8 grün, #e5dbff lila, #ffd8a8 orange)}
-- Text: {type:"text", text, fontSize?, bold?, align?:"left"|"center"|"right", w? (Umbruchbreite)}
-- Pfeil/Linie: {type:"arrow"|"line", from: ref|id, to: ref|id, text? (Beschriftung), route?:"straight"|"elbow"|"curved", endHead?:"arrow"|"triangle"|"none", strokeStyle?:"dashed"} – bleibt an den Formen haften
-- Rahmen/Artboard: {type:"frame", name, preset?:"desktop"|"mobile"|"tablet"|"social-square"|"social-portrait"|"social-landscape"|"story"|"a4"|"slide", w, h} – Inhalte mit in: ref|id
+const ELEMENTS_DOC = `Elemente (JSON, coordinates in px; x/y = top-left, y increases downward):
+- Shapes: {type:"rect"|"ellipse"|"diamond", x, y, w, h, text?, fill?, stroke?, strokeWidth?, radius?, fontSize?, bold?, color?, sketch?:true (hand-drawn)}
+- Sticky note: {type:"sticky", text, fill? (#fff3a3 yellow, #ffc9de pink, #c5e4ff blue, #c3f0c8 green, #e5dbff purple, #ffd8a8 orange)}
+- Text: {type:"text", text, fontSize?, bold?, align?:"left"|"center"|"right", w? (wrap width)}
+- Arrow/line: {type:"arrow"|"line", from: ref|id, to: ref|id, text? (label), route?:"straight"|"elbow"|"curved", endHead?:"arrow"|"triangle"|"none", strokeStyle?:"dashed"} – stays attached to shapes
+- Frame/artboard: {type:"frame", name, preset?:"desktop"|"mobile"|"tablet"|"social-square"|"social-portrait"|"social-landscape"|"story"|"a4"|"slide", w, h} – place contents inside with in: ref|id
 - Icon: {type:"icon", icon:"rocket"|"user"|"mail"|"phone"|"calendar-days"|"star"|"target"|"zap"|"lightbulb"|"euro"|"chart-column"|… , w, h, stroke?}
-- Tabelle: {type:"table", cells:[["Kopf1","Kopf2"],["a","b"]], header?:true, w, h}
-- Diagramm: {type:"chart", chart:{kind:"bar"|"line"|"area"|"pie"|"donut", title?, labels:[…], series:[{name, values:[…]}]}, w?, h?}
-- Live-CRM-Karte: {type:"card", card:{kind:"contact"|"company"|"deal"|"task"|"ticket"|"appointment"|"project"|"report"|"pipeline", id}} (pipeline = ganzes Board mit Stufen)
-- Bild: {type:"image", src:"/uploads/…" (aus der Mediathek), w, h}
-Platzierung ohne Koordinaten: ref:"a" vergibt einen Namen; at:{right_of|left_of|below|above: ref|id, gap?} legt neben ein Element; in: ref|id setzt in einen Rahmen; ganz ohne Angabe ordnen sich neue Elemente rechts neben dem Inhalt an (oder per layout).`;
+- Table: {type:"table", cells:[["Header 1","Header 2"],["a","b"]], header?:true, w, h}
+- Chart: {type:"chart", chart:{kind:"bar"|"line"|"area"|"pie"|"donut", title?, labels:[…], series:[{name, values:[…]}]}, w?, h?}
+- Live CRM card: {type:"card", card:{kind:"contact"|"company"|"deal"|"task"|"ticket"|"appointment"|"project"|"report"|"pipeline", id}} (pipeline = the full board with its stages)
+- Image: {type:"image", src:"/uploads/…" (from the media library), w, h}
+Positioning without coordinates: ref:"a" assigns a name; at:{right_of|left_of|below|above: ref|id, gap?} places an element next to another; in: ref|id places inside a frame; if omitted, new elements are placed to the right of the content (or arranged with layout).`;
 
 const TOOLS: Tool[] = [
   {
     name: 'ghl_canvas_list',
-    title: 'Canvas-Boards auflisten',
-    description: 'Alle Canvas-Boards (Whiteboards/Designs) eines Sub-Accounts, auf die diese Verbindung Zugriff hat – mit Anzahl Elemente, letzter Änderung und wer gerade zuschaut.',
+    title: 'List Canvas boards',
+    description: 'Lists the Canvas boards (whiteboards and designs) this connection can access in a sub-account, including element count, last update, and current viewers.',
     inputSchema: obj({ ...LOC }, ['location_id']),
     annotations: RO,
     run: async (call, a) => {
@@ -43,14 +43,14 @@ const TOOLS: Tool[] = [
   },
   {
     name: 'ghl_canvas_create',
-    title: 'Canvas-Board anlegen',
-    description: `Legt ein neues Board an – leer, aus einer Vorlage (template: mindmap, flowchart, journey, funnel, sales, org, swot, kanban, wireframe, social), aus Mermaid-Text oder direkt mit Elementen. team_access: edit (Standard), view oder none (privat). ${ELEMENTS_DOC}`,
+    title: 'Create a Canvas board',
+    description: `Creates a board from scratch, a template (template: mindmap, flowchart, journey, funnel, sales, org, swot, kanban, wireframe, social), Mermaid text, or supplied elements. team_access: edit (default), view, or none (private). ${ELEMENTS_DOC}`,
     inputSchema: obj(
       {
         ...LOC,
         name: { type: 'string' },
         template: { type: 'string', enum: ['mindmap', 'flowchart', 'journey', 'funnel', 'sales', 'org', 'swot', 'kanban', 'wireframe', 'social'] },
-        mermaid: { type: 'string', description: 'flowchart/graph, mindmap oder sequenceDiagram' },
+        mermaid: { type: 'string', description: 'flowchart/graph, mindmap, or sequenceDiagram' },
         elements: { type: 'array', items: { type: 'object' } },
         team_access: { type: 'string', enum: ['edit', 'view', 'none'] },
       },
@@ -65,9 +65,9 @@ const TOOLS: Tool[] = [
   },
   {
     name: 'ghl_canvas_get',
-    title: 'Canvas-Board lesen',
-    description: 'Liest ein Board: strukturiertes JSON aller Elemente (id, type, Position, Text, Verbindungen, version), optional eine Text-Gliederung (Rahmen, Inhalte, Pfeile von → nach) und ein SVG-Bild. include: ["json","outline","svg"] (Standard json+outline).',
-    inputSchema: obj({ ...LOC, ...BOARD, include: { type: 'array', items: { type: 'string', enum: ['json', 'outline', 'svg'] } }, svg_max_size: { type: 'integer', description: 'Längste Kante des SVG in px (Standard 1600)' } }, ['location_id', 'board_id']),
+    title: 'Read a Canvas board',
+    description: 'Reads a board: structured JSON for all elements (id, type, position, text, connections, version), optionally a text outline (frames, contents, arrows from → to) and an SVG image. include: ["json","outline","svg"] (default json+outline).',
+    inputSchema: obj({ ...LOC, ...BOARD, include: { type: 'array', items: { type: 'string', enum: ['json', 'outline', 'svg'] } }, svg_max_size: { type: 'integer', description: 'Longest SVG edge in px (default 1600)' } }, ['location_id', 'board_id']),
     annotations: RO,
     run: async (call, a) => {
       const inc: string[] = Array.isArray(a.include) && a.include.length ? a.include : ['json', 'outline'];
@@ -82,8 +82,8 @@ const TOOLS: Tool[] = [
   },
   {
     name: 'ghl_canvas_add_elements',
-    title: 'Auf dem Canvas zeichnen',
-    description: `Fügt mehrere Elemente auf einmal hinzu (bis 1000). Pfeile verbinden Formen über from/to (ref oder id). layout ordnet die neuen Formen automatisch an: {kind:"flow"|"tree"|"mindmap"|"radial"|"grid", direction?:"right"|"down"}. origin {x,y} setzt die linke obere Ecke. Gibt refs → ids zurück. ${ELEMENTS_DOC}`,
+    title: 'Draw on Canvas',
+    description: `Adds multiple elements at once (up to 1,000). Arrows connect shapes through from/to (ref or id). layout automatically arranges new shapes: {kind:"flow"|"tree"|"mindmap"|"radial"|"grid", direction?:"right"|"down"}. origin {x,y} sets the top-left corner. Returns refs → ids. ${ELEMENTS_DOC}`,
     inputSchema: obj(
       {
         ...LOC,
@@ -102,8 +102,8 @@ const TOOLS: Tool[] = [
   },
   {
     name: 'ghl_canvas_update_elements',
-    title: 'Canvas-Elemente ändern',
-    description: 'Ändert Elemente: updates: [{id, …Felder wie beim Anlegen (x, y, w, h, text, fill, stroke, angle, locked, hidden, z …)}]. Nur übergebene Felder ändern sich; null entfernt ein Feld. base_version (aus ghl_canvas_get) meldet Konflikte, strict=true lehnt veraltete Änderungen dann ab statt sie zu überschreiben.',
+    title: 'Update Canvas elements',
+    description: 'Updates elements: updates: [{id, …fields from creation (x, y, w, h, text, fill, stroke, angle, locked, hidden, z …)}]. Only supplied fields change; null removes a field. base_version (from ghl_canvas_get) reports conflicts; strict=true rejects stale changes instead of overwriting them.',
     inputSchema: obj({ ...LOC, ...BOARD, updates: { type: 'array', items: { type: 'object' }, minItems: 1 }, strict: { type: 'boolean' } }, ['location_id', 'board_id', 'updates']),
     annotations: { ...W, idempotentHint: true },
     run: async (call, a) => {
@@ -114,8 +114,8 @@ const TOOLS: Tool[] = [
   },
   {
     name: 'ghl_canvas_delete_elements',
-    title: 'Canvas-Elemente löschen',
-    description: 'Löscht Elemente (ids). Ein gelöschter Rahmen nimmt seinen Inhalt mit. Rückgängig über die Versionen des Boards.',
+    title: 'Delete Canvas elements',
+    description: 'Deletes elements (ids). Deleting a frame also deletes its contents. Undo by restoring a board version.',
     inputSchema: obj({ ...LOC, ...BOARD, ids: { type: 'array', items: { type: 'string' }, minItems: 1 } }, ['location_id', 'board_id', 'ids']),
     annotations: { readOnlyHint: false, destructiveHint: true, openWorldHint: false },
     run: async (call, a) => {
@@ -125,9 +125,9 @@ const TOOLS: Tool[] = [
   },
   {
     name: 'ghl_canvas_layout',
-    title: 'Canvas automatisch anordnen',
+    title: 'Arrange Canvas automatically',
     description:
-      'Automatisches Layout (eigener Graph-Algorithmus): kind tree (Baum), flow (Fluss, links→rechts oder direction down), mindmap (Thema in der Mitte, Äste links/rechts), radial (Ringe) oder grid (Raster). Entweder vorhandene Elemente neu anordnen (ids; ohne ids alle Formen – Pfeile zwischen ihnen bestimmen die Struktur) oder neu zeichnen aus nodes [{id, label, shape?: rect|round|ellipse|diamond|sticky|pill, group?}] und edges [{from, to, label?}] (+ groups [{id,title}] → Rahmen, x/y = Position).',
+      'Automatically lays out elements with a graph algorithm: kind tree, flow (left→right or direction down), mindmap (topic in the center, branches left/right), radial (rings), or grid. Rearrange existing elements (ids; without ids, all shapes, with arrows determining structure) or draw from nodes [{id, label, shape?: rect|round|ellipse|diamond|sticky|pill, group?}] and edges [{from, to, label?}] (+ groups [{id,title}] → frames, x/y = position).',
     inputSchema: obj(
       {
         ...LOC,
@@ -152,8 +152,8 @@ const TOOLS: Tool[] = [
   },
   {
     name: 'ghl_canvas_from_mermaid',
-    title: 'Mermaid auf den Canvas',
-    description: 'Zeichnet Mermaid-Text als bearbeitbare Elemente: flowchart/graph (TD/LR, Formen [] () {} (()) ([]), Pfeile --> -.-> ==> mit |Beschriftung|, subgraph → Rahmen), mindmap (Einrückung) und sequenceDiagram (participant, ->>, -->>, Note, loop/alt). Ohne board_id entsteht ein neues Board (name).',
+    title: 'Draw Mermaid on Canvas',
+    description: 'Converts Mermaid text into editable elements: flowchart/graph (TD/LR, shapes [] () {} (()) ([]), arrows --> -.-> ==> with |labels|, subgraph → frame), mindmap (indentation), and sequenceDiagram (participant, ->>, -->>, Note, loop/alt). Without board_id, creates a new board (name).',
     inputSchema: obj({ ...LOC, board_id: { type: 'string' }, mermaid: { type: 'string' }, name: { type: 'string' }, x: { type: 'number' }, y: { type: 'number' }, sketch: { type: 'boolean' } }, ['location_id', 'mermaid']),
     annotations: W,
     run: async (call, a) => {
@@ -167,8 +167,8 @@ const TOOLS: Tool[] = [
   },
   {
     name: 'ghl_canvas_export',
-    title: 'Canvas exportieren',
-    description: 'Exportiert ein Board, einen Rahmen (frame_id) oder Elemente (ids) als PNG, SVG oder PDF in die Mediathek und gibt die URL zurück (z. B. für Social-Posts, E-Mails, Funnel-Seiten). scale 1–4 (PNG), theme light|dark, background "none" für transparent, pages "frames" = PDF mit einer Seite je Rahmen.',
+    title: 'Export Canvas',
+    description: 'Exports a board, frame (frame_id), or elements (ids) as PNG, SVG, or PDF to the media library and returns the URL (for example, for social posts, emails, and funnel pages). scale 1–4 (PNG), theme light|dark, background "none" for transparency, pages "frames" = PDF with one page per frame.',
     inputSchema: obj(
       { ...LOC, ...BOARD, format: { type: 'string', enum: ['png', 'svg', 'pdf'] }, frame_id: { type: 'string' }, ids: { type: 'array', items: { type: 'string' } }, scale: { type: 'number' }, theme: { type: 'string', enum: ['light', 'dark'] }, background: { type: 'string' }, pages: { type: 'string', enum: ['single', 'frames'] }, name: { type: 'string' } },
       ['location_id', 'board_id', 'format'],
@@ -182,8 +182,8 @@ const TOOLS: Tool[] = [
   },
   {
     name: 'ghl_canvas_comment',
-    title: 'Canvas-Kommentar',
-    description: 'Schreibt einen Kommentar auf ein Board – an ein Element geheftet (element_id) oder an eine Stelle (x/y); parent_id antwortet auf einen Kommentar. „@Vorname Nachname“ im Text erwähnt Teammitglieder (sie bekommen eine Benachrichtigung).',
+    title: 'Canvas comment',
+    description: 'Posts a comment on a board, attached to an element (element_id) or a position (x/y); parent_id replies to a comment. Mention team members in the text with “@First Last” (they receive a notification).',
     inputSchema: obj({ ...LOC, ...BOARD, body: { type: 'string' }, element_id: { type: 'string' }, x: { type: 'number' }, y: { type: 'number' }, parent_id: { type: 'string' } }, ['location_id', 'board_id', 'body']),
     annotations: W,
     run: async (call, a) => {

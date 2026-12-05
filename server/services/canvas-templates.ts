@@ -14,7 +14,7 @@ export interface TemplateInfo {
   key: string;
   name: string;
   description: string;
-  category: 'Brainstorming' | 'Prozesse' | 'Strategie' | 'Design';
+  category: 'Brainstorming' | 'Processes' | 'Strategy' | 'Design';
 }
 
 type Build = (newId: () => string, o: { x: number; y: number }) => CanvasElement[];
@@ -33,22 +33,22 @@ const heading = (newId: () => string, x: number, y: number, text: string, size =
 
 const BUILDERS: Record<string, [TemplateInfo, Build]> = {
   mindmap: [
-    { key: 'mindmap', name: 'Mindmap', description: 'Zentrales Thema mit Ästen – zum Sammeln von Ideen.', category: 'Brainstorming' },
+    { key: 'mindmap', name: 'Mind map', description: 'Central topic with branches for collecting ideas.', category: 'Brainstorming' },
     (newId, o) =>
       mermaidToElements(
         `mindmap
-  root((Kampagne Q4))
-    Zielgruppe
-      Bestandskunden
-      Neue Leads
-    Kanäle
-      E-Mail
+  root((Q4 campaign))
+    Audience
+      Existing customers
+      New leads
+    Channels
+      Email
       Instagram
       Webinar
-    Angebot
-      Rabatt 15 %
-      Bonus-Workshop
-    Messen
+    Offer
+      15% discount
+      Bonus workshop
+    Trade shows
       Leads
       Umsatz`,
         newId,
@@ -56,30 +56,30 @@ const BUILDERS: Record<string, [TemplateInfo, Build]> = {
       ).elements,
   ],
   flowchart: [
-    { key: 'flowchart', name: 'Flussdiagramm', description: 'Ablauf mit Entscheidungen – Start, Schritte, Ja/Nein.', category: 'Prozesse' },
+    { key: 'flowchart', name: 'Flowchart', description: 'A process with decisions: start, steps, yes/no.', category: 'Processes' },
     (newId, o) =>
       mermaidToElements(
         `flowchart LR
-  A([Anfrage geht ein]) --> B[Daten prüfen]
-  B --> C{Passt das Budget?}
-  C -->|Ja| D[Angebot senden]
-  C -->|Nein| E[Nurture-Sequenz]
-  D --> F([Termin vereinbart])
+  A([New request]) --> B[Check the details]
+  B --> C{Is the budget a fit?}
+  C -->|Yes| D[Send a proposal]
+  C -->|No| E[Nurture sequence]
+  D --> F([Meeting scheduled])
   E --> B`,
         newId,
         o,
       ).elements,
   ],
   journey: [
-    { key: 'journey', name: 'Customer Journey', description: 'Phasen, Berührungspunkte, Gefühle und Chancen.', category: 'Strategie' },
+    { key: 'journey', name: 'Customer Journey', description: 'Phases, touchpoints, emotions, and opportunities.', category: 'Strategy' },
     (newId, o) => {
       const out: CanvasElement[] = [];
-      const phases = ['Aufmerksamkeit', 'Interesse', 'Entscheidung', 'Kauf', 'Bindung'];
+      const phases = ['Awareness', 'Interest', 'Decision', 'Purchase', 'Loyalty'];
       const rows: [string, string][] = [
-        ['Berührungspunkte', STICKY_COLORS.blau],
-        ['Was denkt/fühlt der Kunde?', STICKY_COLORS.rosa],
-        ['Probleme', STICKY_COLORS.orange],
-        ['Chancen', STICKY_COLORS.gruen],
+        ['Touchpoints', STICKY_COLORS.blau],
+        ['Customer thoughts and feelings', STICKY_COLORS.rosa],
+        ['Pain points', STICKY_COLORS.orange],
+        ['Opportunities', STICKY_COLORS.gruen],
       ];
       const f = frame(newId, o.x, o.y, 220 + phases.length * 230 + 40, 140 + rows.length * 220 + 30, 'Customer Journey');
       out.push(f);
@@ -94,16 +94,16 @@ const BUILDERS: Record<string, [TemplateInfo, Build]> = {
     },
   ],
   funnel: [
-    { key: 'funnel', name: 'Funnel-Plan', description: 'Seiten des Funnels als Rahmen – daraus lassen sich Funnel-Seiten anlegen.', category: 'Strategie' },
+    { key: 'funnel', name: 'Funnel plan', description: 'Plan funnel pages as frames and convert them into funnel pages.', category: 'Strategy' },
     (newId, o) => {
       const out: CanvasElement[] = [];
       const pages: [string, string, string][] = [
-        ['Opt-in', 'Der kostenlose Leitfaden für dein Ziel', 'Jetzt kostenlos sichern'],
-        ["Thank you", 'Danke! Schau in dein Postfach', 'Zum Webinar anmelden'],
-        ["Quote", 'Das Komplettpaket für 30 % weniger', 'Jetzt kaufen'],
-        ["Confirmation", 'Willkommen an Bord 🎉', 'Zum Mitgliederbereich'],
+        ['Opt-in', 'The free guide to reach your goal', 'Get your free guide'],
+        ["Thank you", 'Thanks! Check your inbox', 'Register for the webinar'],
+        ["Offer", 'Get the complete package and save 30%', 'Buy now'],
+        ["Confirmation", 'Welcome aboard 🎉', 'Open the member area'],
       ];
-      out.push(heading(newId, o.x, o.y - 80, 'Funnel-Plan', 34));
+      out.push(heading(newId, o.x, o.y - 80, 'Funnel plan', 34));
       let prev: CanvasElement | null = null;
       pages.forEach(([name, h, cta], i) => {
         const x = o.x + i * 520;
@@ -112,7 +112,7 @@ const BUILDERS: Record<string, [TemplateInfo, Build]> = {
         out.push(T(newId(), { type: 'rect', x: x + 20, y: o.y + 20, w: 350, h: 220, radius: 12, fill: '#e7f5ff', stroke: 'transparent', strokeWidth: 0, frameId: f.id }));
         out.push(T(newId(), { type: 'icon', x: x + 165, y: o.y + 100, w: 60, h: 60, icon: 'image', stroke: '#74c0fc', frameId: f.id }));
         out.push(T(newId(), { type: 'text', x: x + 24, y: o.y + 270, w: 342, h: 80, text: h, fontSize: 28, bold: true, align: 'center', color: '#1e1e1e', frameId: f.id }));
-        out.push(T(newId(), { type: 'text', x: x + 24, y: o.y + 380, w: 342, h: 60, text: 'Kurzer Text: Nutzen in einem Satz, ohne Fachbegriffe.', fontSize: 16, align: 'center', color: '#495057', frameId: f.id }));
+        out.push(T(newId(), { type: 'text', x: x + 24, y: o.y + 380, w: 342, h: 60, text: 'Briefly explain the benefit in one sentence, without jargon.', fontSize: 16, align: 'center', color: '#495057', frameId: f.id }));
         out.push(T(newId(), { type: 'rect', x: x + 45, y: o.y + 480, w: 300, h: 56, radius: 28, fill: '#2f9e44', stroke: 'transparent', strokeWidth: 0, text: cta, color: '#ffffff', bold: true, fontSize: 18, frameId: f.id }));
         if (prev) out.push(T(newId(), { type: 'arrow', x: prev.x + prev.w, y: o.y + 350, w: 130, h: 0, points: [[0, 0], [130, 0]], start: { id: prev.id }, end: { id: f.id }, stroke: '#868e96', strokeWidth: 2.5, endHead: 'triangle', z: 10 }));
         prev = f;
@@ -121,16 +121,16 @@ const BUILDERS: Record<string, [TemplateInfo, Build]> = {
     },
   ],
   sales: [
-    { key: 'sales', name: 'Vertriebsprozess', description: 'Vom Lead bis zum Abschluss mit Verantwortlichen.', category: 'Prozesse' },
+    { key: 'sales', name: 'Sales process', description: 'From lead to close, with owners.', category: 'Processes' },
     (newId, o) =>
       buildGraph(
         {
           nodes: [
-            { id: 'lead', label: 'Neuer Lead\n(Formular, Anruf)', shape: 'pill' },
-            { id: 'qual', label: 'Qualifizieren\n(BANT-Fragen)' },
-            { id: 'fit', label: 'Passt der Kunde?', shape: 'diamond' },
-            { id: 'demo', label: 'Demo / Beratung' },
-            { id: 'offer', label: 'Angebot senden' },
+            { id: 'lead', label: 'New lead\n(form, call)', shape: 'pill' },
+            { id: 'qual', label: 'Qualify\n(BANT questions)' },
+            { id: 'fit', label: 'Is the customer a fit?', shape: 'diamond' },
+            { id: 'demo', label: 'Demo / consultation' },
+            { id: 'offer', label: 'Send a proposal' },
             { id: 'follow', label: 'Follow-up nach 3 Tagen' },
             { id: 'won', label: 'Gewonnen 🎉', shape: 'ellipse' },
             { id: 'nurture', label: 'Nurture-Newsletter', shape: 'round' },
@@ -152,12 +152,12 @@ const BUILDERS: Record<string, [TemplateInfo, Build]> = {
       ).elements,
   ],
   org: [
-    { key: 'org', name: 'Organigramm', description: 'Team-Struktur von oben nach unten.', category: 'Strategie' },
+    { key: 'org', name: 'Organization chart', description: 'Team structure from top to bottom.', category: 'Strategy' },
     (newId, o) =>
       buildGraph(
         {
           nodes: [
-            { id: 'ceo', label: 'Geschäftsführung', fill: '#4263eb', stroke: '#364fc7', color: '#ffffff' },
+            { id: 'ceo', label: 'Executive team', fill: '#4263eb', stroke: '#364fc7', color: '#ffffff' },
             { id: 'sales', label: "Sales" },
             { id: 'mkt', label: 'Marketing' },
             { id: 'ops', label: 'Service' },
@@ -185,17 +185,17 @@ const BUILDERS: Record<string, [TemplateInfo, Build]> = {
       ).elements,
   ],
   swot: [
-    { key: 'swot', name: 'SWOT-Analyse', description: 'Stärken, Schwächen, Chancen, Risiken.', category: 'Strategie' },
+    { key: 'swot', name: 'SWOT analysis', description: 'Strengths, weaknesses, opportunities, and threats.', category: 'Strategy' },
     (newId, o) => {
       const out: CanvasElement[] = [];
-      const f = frame(newId, o.x, o.y, 1040, 900, 'SWOT-Analyse');
+      const f = frame(newId, o.x, o.y, 1040, 900, 'SWOT analysis');
       out.push(f);
-      out.push(heading(newId, o.x + 40, o.y + 28, 'SWOT-Analyse', 34, 600, f.id));
+      out.push(heading(newId, o.x + 40, o.y + 28, 'SWOT analysis', 34, 600, f.id));
       const q: [string, string, string, string][] = [
-        ['Stärken', 'Was können wir besonders gut?', '#d3f9d8', '#2f9e44'],
-        ['Schwächen', 'Wo verlieren wir Kunden?', '#ffe3e3', '#e03131'],
-        ['Chancen', 'Welche Trends helfen uns?', '#dbe4ff', '#4263eb'],
-        ['Risiken', 'Was könnte uns gefährlich werden?', '#fff3bf', '#f08c00'],
+        ['Strengths', 'What do we do especially well?', '#d3f9d8', '#2f9e44'],
+        ['Weaknesses', 'Where do we lose customers?', '#ffe3e3', '#e03131'],
+        ['Opportunities', 'Which trends could help us?', '#dbe4ff', '#4263eb'],
+        ['Threats', 'What could put us at risk?', '#fff3bf', '#f08c00'],
       ];
       q.forEach(([title, hint, fill, stroke], i) => {
         const x = o.x + 40 + (i % 2) * 490;
@@ -209,64 +209,64 @@ const BUILDERS: Record<string, [TemplateInfo, Build]> = {
     },
   ],
   kanban: [
-    { key: 'kanban', name: 'Kanban', description: 'Offen, In Arbeit, Erledigt – mit Notizen, die zu Aufgaben werden.', category: 'Prozesse' },
+    { key: 'kanban', name: 'Kanban board', description: 'Open, in progress, done, with notes that can become tasks.', category: 'Processes' },
     (newId, o) => {
       const out: CanvasElement[] = [];
       const cols: [string, string][] = [
         ["Open", '#e9ecef'],
         ["In progress", '#dbe4ff'],
-        ["Check", '#fff3bf'],
-        ['Erledigt', '#d3f9d8'],
+        ["Review", '#fff3bf'],
+        ['Done', '#d3f9d8'],
       ];
-      out.push(heading(newId, o.x, o.y - 70, 'Kanban-Board', 34));
+      out.push(heading(newId, o.x, o.y - 70, 'Kanban board', 34));
       cols.forEach(([name, fill], i) => {
         const x = o.x + i * 300;
         out.push(T(newId(), { type: 'rect', x, y: o.y, w: 280, h: 760, radius: 14, fill, stroke: 'transparent', strokeWidth: 0, z: -10 }));
         out.push(T(newId(), { type: 'text', x: x + 20, y: o.y + 18, w: 240, h: 30, text: name, fontSize: 22, bold: true, color: '#343a40' }));
         if (i === 0) {
-          out.push(sticky(newId, x + 30, o.y + 70, 'Landingpage-Texte schreiben', STICKY_COLORS.gelb, 220));
-          out.push(sticky(newId, x + 30, o.y + 310, 'Newsletter planen', STICKY_COLORS.rosa, 220));
+          out.push(sticky(newId, x + 30, o.y + 70, 'Write landing page copy', STICKY_COLORS.gelb, 220));
+          out.push(sticky(newId, x + 30, o.y + 310, 'Plan newsletter', STICKY_COLORS.rosa, 220));
         }
-        if (i === 1) out.push(sticky(newId, x + 30, o.y + 70, 'Webinar-Folien', STICKY_COLORS.blau, 220));
+        if (i === 1) out.push(sticky(newId, x + 30, o.y + 70, 'Webinar slides', STICKY_COLORS.blau, 220));
       });
       return out;
     },
   ],
   wireframe: [
-    { key: 'wireframe', name: 'Wireframe-Kit', description: 'Desktop- und Mobile-Rahmen mit Navigation, Hero, Karten und Formular.', category: 'Design' },
+    { key: 'wireframe', name: 'Wireframe kit', description: 'Desktop and mobile frames with navigation, hero, cards, and a form.', category: 'Design' },
     (newId, o) => {
       const out: CanvasElement[] = [];
       const gray = '#e9ecef';
       const ink = '#495057';
       const block = (x: number, y: number, w: number, h: number, text: string, f: string, extra: Partial<CanvasElement> = {}) =>
         out.push(T(newId(), { type: 'rect', x, y, w, h, radius: 8, fill: gray, stroke: '#ced4da', strokeWidth: 1, text, fontSize: 16, color: ink, frameId: f, ...extra }));
-      const d = frame(newId, o.x, o.y, 1440, 1024, 'Desktop – Startseite', { preset: 'desktop' });
+      const d = frame(newId, o.x, o.y, 1440, 1024, 'Desktop – homepage', { preset: 'desktop' });
       out.push(d);
       block(o.x, o.y, 1440, 72, '', d.id, { radius: 0, fill: '#f8f9fa' });
       out.push(T(newId(), { type: 'text', x: o.x + 48, y: o.y + 22, w: 200, h: 28, text: 'LOGO', fontSize: 22, bold: true, color: ink, frameId: d.id }));
       ["Services", "Pricing", "About us", "Contact"].forEach((n, i) => out.push(T(newId(), { type: 'text', x: o.x + 860 + i * 120, y: o.y + 26, w: 110, h: 22, text: n, fontSize: 16, color: ink, frameId: d.id })));
-      out.push(T(newId(), { type: 'text', x: o.x + 120, y: o.y + 180, w: 620, h: 130, text: 'Große Überschrift mit dem wichtigsten Nutzen', fontSize: 48, bold: true, color: '#212529', frameId: d.id }));
-      out.push(T(newId(), { type: 'text', x: o.x + 120, y: o.y + 330, w: 560, h: 60, text: 'Ein Satz, der erklärt, für wen das Angebot ist und was sich verbessert.', fontSize: 20, color: ink, frameId: d.id }));
-      block(o.x + 120, o.y + 420, 220, 60, 'Jetzt starten', d.id, { fill: '#1971c2', stroke: 'transparent', color: '#ffffff', bold: true, radius: 30 });
+      out.push(T(newId(), { type: 'text', x: o.x + 120, y: o.y + 180, w: 620, h: 130, text: 'A bold headline with the main benefit', fontSize: 48, bold: true, color: '#212529', frameId: d.id }));
+      out.push(T(newId(), { type: 'text', x: o.x + 120, y: o.y + 330, w: 560, h: 60, text: 'A sentence explaining who the offer is for and what it improves.', fontSize: 20, color: ink, frameId: d.id }));
+      block(o.x + 120, o.y + 420, 220, 60, 'Get started', d.id, { fill: '#1971c2', stroke: 'transparent', color: '#ffffff', bold: true, radius: 30 });
       block(o.x + 800, o.y + 150, 520, 380, '', d.id);
       out.push(T(newId(), { type: 'icon', x: o.x + 1030, y: o.y + 310, w: 60, h: 60, icon: 'image', stroke: '#adb5bd', frameId: d.id }));
       [0, 1, 2].forEach((i) => {
         block(o.x + 120 + i * 410, o.y + 620, 380, 300, '', d.id, { fill: '#ffffff' });
         out.push(T(newId(), { type: 'icon', x: o.x + 150 + i * 410, y: o.y + 650, w: 44, h: 44, icon: ['zap', 'shield-check', 'heart'][i], stroke: '#1971c2', frameId: d.id }));
-        out.push(T(newId(), { type: 'text', x: o.x + 150 + i * 410, y: o.y + 720, w: 320, h: 30, text: ['Schnell', 'Sicher', 'Persönlich'][i], fontSize: 22, bold: true, color: '#212529', frameId: d.id }));
-        out.push(T(newId(), { type: 'text', x: o.x + 150 + i * 410, y: o.y + 760, w: 320, h: 60, text: 'Zwei Zeilen Text zum Vorteil.', fontSize: 16, color: ink, frameId: d.id }));
+        out.push(T(newId(), { type: 'text', x: o.x + 150 + i * 410, y: o.y + 720, w: 320, h: 30, text: ['Fast', 'Secure', 'Personal'][i], fontSize: 22, bold: true, color: '#212529', frameId: d.id }));
+        out.push(T(newId(), { type: 'text', x: o.x + 150 + i * 410, y: o.y + 760, w: 320, h: 60, text: 'Two lines describing this benefit.', fontSize: 16, color: ink, frameId: d.id }));
       });
-      const m = frame(newId, o.x + 1540, o.y, 390, 844, 'Mobile – Formular', { preset: 'mobile' });
+      const m = frame(newId, o.x + 1540, o.y, 390, 844, 'Mobile – form', { preset: 'mobile' });
       out.push(m);
       block(o.x + 1540, o.y, 390, 64, '☰   LOGO', m.id, { radius: 0, fill: '#f8f9fa', align: 'left' });
-      out.push(T(newId(), { type: 'text', x: o.x + 1564, y: o.y + 110, w: 342, h: 80, text: 'Kostenloses Erstgespräch', fontSize: 30, bold: true, color: '#212529', frameId: m.id }));
+      out.push(T(newId(), { type: 'text', x: o.x + 1564, y: o.y + 110, w: 342, h: 80, text: 'Free consultation', fontSize: 30, bold: true, color: '#212529', frameId: m.id }));
       ['Name', 'E-Mail', "Phone"].forEach((n, i) => block(o.x + 1564, o.y + 230 + i * 80, 342, 56, n, m.id, { fill: '#ffffff', align: 'left' }));
-      block(o.x + 1564, o.y + 480, 342, 56, 'Absenden', m.id, { fill: '#2f9e44', stroke: 'transparent', color: '#ffffff', bold: true });
+      block(o.x + 1564, o.y + 480, 342, 56, 'Submit', m.id, { fill: '#2f9e44', stroke: 'transparent', color: '#ffffff', bold: true });
       return out;
     },
   ],
   social: [
-    { key: 'social', name: 'Social-Post-Layouts', description: 'Quadrat, Hochformat und Querformat – fertig für den Social Planner.', category: 'Design' },
+    { key: 'social', name: 'Social post layouts', description: 'Square, portrait, and landscape layouts, ready for Social Planner.', category: 'Design' },
     (newId, o) => {
       const out: CanvasElement[] = [];
       const sizes: [string, number, number, string][] = [
@@ -280,9 +280,9 @@ const BUILDERS: Record<string, [TemplateInfo, Build]> = {
         const f = frame(newId, x, o.y, w, h, name, { preset, fill: bg });
         out.push(f);
         out.push(T(newId(), { type: 'ellipse', x: x + w - 380, y: o.y - 120, w: 520, h: 520, fill: '#ffffff', stroke: 'transparent', strokeWidth: 0, opacity: 0.12, frameId: f.id }));
-        out.push(T(newId(), { type: 'text', x: x + 80, y: o.y + 90, w: w - 160, h: 40, text: 'TIPP DER WOCHE', fontSize: 32, bold: true, color: '#ffffff', opacity: 0.8, frameId: f.id }));
-        out.push(T(newId(), { type: 'text', x: x + 80, y: o.y + 160, w: w - 200, h: 260, text: '3 Fehler, die dich Kunden kosten', fontSize: h > 800 ? 96 : 76, bold: true, color: '#ffffff', frameId: f.id }));
-        out.push(T(newId(), { type: 'rect', x: x + 80, y: o.y + h - 170, w: 360, h: 80, radius: 40, fill: '#ffffff', stroke: 'transparent', strokeWidth: 0, text: 'Mehr im Link →', fontSize: 30, bold: true, color: bg, frameId: f.id }));
+        out.push(T(newId(), { type: 'text', x: x + 80, y: o.y + 90, w: w - 160, h: 40, text: 'TIP OF THE WEEK', fontSize: 32, bold: true, color: '#ffffff', opacity: 0.8, frameId: f.id }));
+        out.push(T(newId(), { type: 'text', x: x + 80, y: o.y + 160, w: w - 200, h: 260, text: '3 mistakes that cost you customers', fontSize: h > 800 ? 96 : 76, bold: true, color: '#ffffff', frameId: f.id }));
+        out.push(T(newId(), { type: 'rect', x: x + 80, y: o.y + h - 170, w: 360, h: 80, radius: 40, fill: '#ffffff', stroke: 'transparent', strokeWidth: 0, text: 'Learn more →', fontSize: 30, bold: true, color: bg, frameId: f.id }));
         x += w + 120;
       });
       return out;

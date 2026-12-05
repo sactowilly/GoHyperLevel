@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 // @ts-expect-error – plain .mjs script without type declarations
-import { checkTranslations, readRegistry, scanSource } from '../scripts/i18n-check.mjs';
+import { checkAppWideTranslations, checkTranslations, readRegistry, scanSource } from '../scripts/i18n-check.mjs';
 import { pickLocale as serverPick } from '../server/modules/language';
 import { fmtMoney, getLocale, interpolate, intlLocale, pickLocale, preloadLocale, serverText, setLocale, tr } from '../web/src/i18n';
 import { CATALOGS, NAMESPACES } from '../web/src/i18n/registry';
@@ -212,5 +212,25 @@ describe('the check (npm run i18n:check)', () => {
     );
     // --todo also lists what is left in namespaces that are not declared complete
     expect(checkTranslations(root, { todo: true }).filter((x: any) => x.rule === 'todo').map((x: any) => x.text)).toEqual(['Bald']);
+  });
+
+  it('audits untranslated UI and missing catalog entries outside registered namespaces', () => {
+    const root = tree({
+      'web/src/i18n/registry.ts': [
+        "export const LOCALES = { en: { name: 'English', intl: 'en-GB' } } as const;",
+        "export const SOURCE_LOCALE = 'de';",
+        "export const NAMESPACES = { core: { complete: true, files: [] }, page: { complete: true, files: ['Page.tsx'] } } as const;",
+        "export const CATALOGS = { en: { core: () => import('./en/core'), page: () => import('./en/page') } };",
+      ].join('\n'),
+      'web/src/i18n/index.ts': 'export {};',
+      'web/src/i18n/en/core.ts': "export default { 'Bitte warten': 'Please wait' };",
+      'web/src/i18n/en/page.ts': "export default { 'Speichern': 'Save' };",
+      'web/src/pages/Page.tsx': "export function Page() { const t = useT('page'); return <button>{t('Speichern')}</button>; }",
+      'web/src/pages/Extra.tsx': "export function Extra() { const t = useT('page'); return <button>{t('Neu übersetzen')} Nichts zu speichern.</button>; }",
+    });
+    expect(checkAppWideTranslations(root).map((f: any) => [f.rule, f.file, f.text])).toEqual([
+      ['missing', 'web/src/pages/Extra.tsx', 'Neu übersetzen'],
+      ['untranslated', 'web/src/pages/Extra.tsx', 'Nichts zu speichern.'],
+    ]);
   });
 });

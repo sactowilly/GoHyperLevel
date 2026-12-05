@@ -20,7 +20,7 @@ const STEP_TEXT: Record<string, string> = {
   send_sms: "Send SMS",
   wait: "Wait",
   if: "If / else",
-  goal: 'Ziel erreicht?',
+  goal: 'Goal reached?',
   add_tag: "Add tag",
   remove_tag: "Remove tag",
   update_field: "Set field",
@@ -28,7 +28,7 @@ const STEP_TEXT: Record<string, string> = {
   create_opportunity: "Create opportunity",
   move_opportunity: "Move opportunity",
   set_opportunity_status: "Opportunity status",
-  create_task: 'Aufgabe anlegen',
+  create_task: 'Create task',
   add_note: "Add note",
   notify: "Notify team",
   webhook: "Call webhook",
@@ -47,10 +47,10 @@ const TRIGGER_TEXT: Record<string, string> = {
   'contact.tag_removed': "Tag removed",
   'contact.updated': "Contact updated",
   'form.submitted': "Form submitted",
-  'appointment.booked': 'Termin gebucht',
+  'appointment.booked': 'Appointment booked',
   'opportunity.created': "Opportunity created",
   'opportunity.stage_changed': "Pipeline stage changed",
-  'message.inbound': 'Nachricht eingegangen',
+  'message.inbound': 'Incoming message',
   'product.purchased': "Product purchased",
   'ticket.created': "Ticket created",
 };
@@ -58,7 +58,7 @@ const TRIGGER_TEXT: Record<string, string> = {
 function stepLabel(s: any): string {
   const base = STEP_TEXT[s.type] ?? String(s.type).replace(/_/g, ' ');
   const detail =
-    s.type === 'send_email' ? s.subject : s.type === 'send_sms' ? s.body : s.type === 'wait' ? (s.mode && s.mode !== 'delay' ? s.mode : `${s.amount ?? ''} ${s.unit === 'days' ? 'Tage' : s.unit === 'hours' ? "Hours" : "Minutes"}`) : s.type === 'add_tag' || s.type === 'remove_tag' ? (s.tags ?? []).join(', ') : s.type === 'create_task' ? s.title : s.type === 'notify' ? s.subject : '';
+    s.type === 'send_email' ? s.subject : s.type === 'send_sms' ? s.body : s.type === 'wait' ? (s.mode && s.mode !== 'delay' ? s.mode : `${s.amount ?? ''} ${s.unit === 'days' ? 'days' : s.unit === 'hours' ? "hours" : "minutes"}`) : s.type === 'add_tag' || s.type === 'remove_tag' ? (s.tags ?? []).join(', ') : s.type === 'create_task' ? s.title : s.type === 'notify' ? s.subject : '';
   const d = String(detail ?? '').replace(/\s+/g, ' ').trim();
   return d ? `${base}: ${d.length > 60 ? `${d.slice(0, 59)}…` : d}` : base;
 }
@@ -70,7 +70,7 @@ export function workflowGraph(wf: any): { nodes: GraphNode[]; edges: GraphEdge[]
   let n = 0;
   const trig = wf.trigger?.type ?? '';
   const start = `n${n++}`;
-  nodes.push({ id: start, label: `Auslöser: ${TRIGGER_TEXT[trig] ?? trig}`, shape: 'pill', fill: '#ebfbee', stroke: '#2f9e44' });
+  nodes.push({ id: start, label: `Trigger: ${TRIGGER_TEXT[trig] ?? trig}`, shape: 'pill', fill: '#ebfbee', stroke: '#2f9e44' });
   /** Adds a list of steps after `from` nodes; returns the open ends (node ids + optional edge label). */
   const walk = (steps: any[], from: { id: string; label?: string }[], depth: number): { id: string; label?: string }[] => {
     let ends = from;
@@ -87,7 +87,7 @@ export function workflowGraph(wf: any): { nodes: GraphNode[]; edges: GraphEdge[]
         ends = [...yes, ...no];
       } else if (s.type === 'goal') {
         const endId = `n${n++}`;
-        nodes.push({ id: endId, label: 'Ziel erreicht → Ende', shape: 'ellipse', fill: '#fff5f5', stroke: '#e03131' });
+        nodes.push({ id: endId, label: 'Goal reached → End', shape: 'ellipse', fill: '#fff5f5', stroke: '#e03131' });
         edges.push({ from: nid, to: endId, label: "Yes" });
         ends = [{ id: nid, label: "No" }];
       } else ends = [{ id: nid }];
@@ -106,12 +106,12 @@ function stepFor(text: string): Record<string, any> {
   const num = Number(t.match(/(\d+)/)?.[1] ?? 1) || 1;
   if (has(t, /\b(warte|warten|wait|pause)\b/)) return { type: 'wait', mode: 'delay', amount: num, unit: has(t, /stunde|hour/) ? 'hours' : has(t, /minute/) ? 'minutes' : 'days' };
   if (has(t, /\bsms\b/)) return { type: 'send_sms', body: t };
-  if (has(t, /e-?mail|newsletter|mail\b/)) return { type: 'send_email', subject: t, body: `Hallo {{contact.first_name|du}},\n\n${t}` };
+  if (has(t, /e-?mail|newsletter|mail\b/)) return { type: 'send_email', subject: t, body: `Hello {{contact.first_name}},\n\n${t}` };
   if (has(t, /\btag\b|taggen|markier/)) return { type: 'add_tag', tags: [t.replace(/^.*?tag\s*:?\s*/i, '').slice(0, 40) || 'canvas'] };
   if (has(t, /notiz|note/)) return { type: 'add_note', body: t };
-  if (has(t, /benachrichtig|informier|notify/)) return { type: 'notify', subject: t, body: 'Aus einem Canvas-Flussdiagramm' };
+  if (has(t, /benachrichtig|informier|notify/)) return { type: 'notify', subject: t, body: 'Created from a Canvas flowchart' };
   if (has(t, /^(ende|end|fertig|abschluss)$/)) return { type: 'end' };
-  return { type: 'create_task', title: t.slice(0, 200), description: 'Aus einem Canvas-Flussdiagramm' };
+  return { type: 'create_task', title: t.slice(0, 200), description: 'Created from a Canvas flowchart' };
 }
 
 function triggerFor(text: string): { type: string; config: Record<string, unknown> } {
@@ -151,7 +151,7 @@ export function flowchartToWorkflow(els: CanvasElement[]): { trigger: { type: st
       if (el?.type === 'diamond' && next.length > 1 && cur !== from) break;
       const target = next[0].to;
       if (seen.has(target)) {
-        notes.push(`Schleife zu „${label(target) || target}“ ausgelassen`);
+        notes.push(`Skipped loop to “${label(target) || target}”`);
         break;
       }
       seen.add(target);
@@ -338,14 +338,14 @@ export const canvasIntegrationsModule: Module = {
         const tree = g.edges.length > 0 && [...indeg.values()].every((v) => v <= 1);
         const kind = b.kind && ['flow', 'tree', 'mindmap', 'radial', 'grid'].includes(b.kind) ? b.kind : !g.edges.length ? 'grid' : tree ? 'tree' : 'flow';
         const r = applyOps(app, ctx, board, relayoutOps(els, sel.length > 1 ? sel.map((e) => e.id) : undefined, { kind, direction: kind === 'flow' ? 'right' : undefined }), { clientId: b.clientId });
-        return result(board, { mode, kind, seq: r.seq, changed: r.elements.length, summary: `Layout aufgeräumt (${kind === 'grid' ? "Grid" : kind === 'tree' ? 'Baum' : 'Fluss'})` });
+        return result(board, { mode, kind, seq: r.seq, changed: r.elements.length, summary: `Layout tidied (${kind === 'grid' ? 'grid' : kind === 'tree' ? 'tree' : 'flow'})` });
       }
       if (mode === 'explain' || mode === 'tasks') {
         const scope = sel.length ? sel : els;
         if (!scope.length) throw bad("The board is empty");
         const outline = sceneOutline(scope, board.name).slice(0, 30_000);
         if (mode === 'explain') {
-          const d = await run(`Erkläre und fasse diese Auswahl eines Whiteboards zusammen (2–3 Sätze Zusammenfassung, dann 3–6 Stichpunkte mit den wichtigsten Aussagen oder nächsten Schritten).${b.prompt ? `\nHinweis: ${cleanText(b.prompt, 1000)}` : ''}\n\n${outline}`, EXPLAIN_SCHEMA, 1500);
+          const d = await run(`Explain and summarise this whiteboard selection. Provide a 2–3 sentence summary followed by 3–6 bullets with the key points or next steps.${b.prompt ? `\nNote: ${cleanText(b.prompt, 1000)}` : ''}\n\n${outline}`, EXPLAIN_SCHEMA, 1500);
           const text = [String(d.summary ?? ''), ...(Array.isArray(d.bullets) ? d.bullets.map((x: unknown) => `• ${String(x)}`) : [])].filter(Boolean).join('\n');
           let seq = board.seq;
           let created: string[] = [];
@@ -360,7 +360,7 @@ export const canvasIntegrationsModule: Module = {
           }
           return result(board, { mode, summary: String(d.summary ?? ''), bullets: d.bullets ?? [], text, seq, created });
         }
-        const d = await run(`Leite aus dieser Auswahl eines Whiteboards konkrete Aufgaben ab (höchstens 15, jede mit klarem Titel, kurzer Beschreibung und realistischer Fälligkeit in Tagen).${b.prompt ? `\nHinweis: ${cleanText(b.prompt, 1000)}` : ''}\n\n${outline}`, TASKS_SCHEMA, 2500);
+        const d = await run(`Derive concrete tasks from this whiteboard selection (up to 15, each with a clear title, short description, and realistic due date in days).${b.prompt ? `\nNote: ${cleanText(b.prompt, 1000)}` : ''}\n\n${outline}`, TASKS_SCHEMA, 2500);
         const tasks: any[] = (Array.isArray(d.tasks) ? d.tasks : []).slice(0, 15);
         const created: { id: string; title: string }[] = [];
         const list: OpIn[] = [];
@@ -375,13 +375,13 @@ export const canvasIntegrationsModule: Module = {
           list.push({ op: 'add', element: { type: 'card', card: { kind: 'task', id: rec.id }, x: pos.x + (i % 3) * (w + 24), y: pos.y + Math.floor(i / 3) * (h + 24), w, h, name: rec.title } });
         }
         const r = list.length ? applyOps(app, ctx, board, list, { clientId: b.clientId }) : null;
-        return result(board, { mode, tasks: created, seq: r?.seq ?? board.seq, summary: `${created.length} Aufgaben angelegt` });
+        return result(board, { mode, tasks: created, seq: r?.seq ?? board.seq, summary: `${created.length} tasks created` });
       }
       // draw
       const prompt = str(b.prompt, "Description", { required: true, max: 4000 });
       const kind = (DRAW_KINDS as readonly string[]).includes(b.kind) ? b.kind : 'auto';
-      const context = sel.length ? `\n\nBezug (ausgewählte Elemente):\n${sceneOutline(sel, board.name).slice(0, 8000)}` : '';
-      const d = await run(`Zeichne: ${prompt}\nArt: ${kind === 'auto' ? 'wähle die passendste (flowchart, mindmap, orgchart, diagram oder wireframe)' : kind}${context}`, DRAW_SCHEMA, 6000);
+      const context = sel.length ? `\n\nContext (selected items):\n${sceneOutline(sel, board.name).slice(0, 8000)}` : '';
+      const d = await run(`Draw: ${prompt}\nType: ${kind === 'auto' ? 'choose the best fit (flowchart, mind map, organization chart, diagram, or wireframe)' : kind}${context}`, DRAW_SCHEMA, 6000);
       const origin = b.x !== undefined && b.y !== undefined ? { x: Number(b.x) || 0, y: Number(b.y) || 0 } : freeSpot(els);
       let list: OpIn[];
       if (d.kind === 'wireframe' || kind === 'wireframe') {

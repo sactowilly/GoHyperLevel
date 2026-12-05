@@ -28,6 +28,7 @@ A catalog lookup still returns the source identifier if its English entry is mis
 
 ```sh
 npm run i18n:check
+npm run i18n:app-wide
 node scripts/english-audit.mjs
 node scripts/english-audit.mjs --json > english-audit.json
 node scripts/english-audit.mjs --fail-on-display
@@ -36,7 +37,7 @@ npm test
 npm run build
 ```
 
-The namespace checker catches missing entries, placeholder mistakes and stale catalog entries in registered areas. Its English-only mode permits directly written English labels. The whole-app audit independently inventories tracked files, including unregistered UI, public HTML, emails, templates, AI and MCP descriptions, Android, documentation, operational scripts and visual assets. It reports technical identifiers and review categories separately. Neither checker proves every rendered path is English; inspect generated pages, email output and the main user journeys as well.
+The namespace checker catches missing entries, placeholder mistakes and stale catalog entries in registered areas. Its English-only mode permits directly written English labels. `i18n:app-wide` checks every frontend source file, including files outside the registry, for raw German display strings and missing catalog entries. The whole-repository audit independently inventories tracked files, including public HTML, emails, templates, AI and MCP descriptions, Android, documentation, operational scripts and visual assets. Guided tours have their own source-to-English catalog test. These checks report candidates and coverage gaps; inspect generated pages, email output and the main user journeys as well.
 
 Do not translate stable API routes, database identifiers, enum values, resource names, protocol values or placeholders merely because they contain German. Translate their displayed labels. User-authored records, imported messages and external responses must remain unchanged.
 

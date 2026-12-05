@@ -510,20 +510,20 @@ export function sortByZ<T extends { z?: number; id: string }>(els: T[]): T[] {
 // --- text outline (agents) -----------------------------------------------------------------
 
 const TYPE_LABELS: Record<ElementType, string> = {
-  rect: 'Rechteck',
+  rect: 'Rectangle',
   ellipse: 'Ellipse',
-  diamond: 'Raute',
+  diamond: 'Diamond',
   line: "Line",
-  arrow: 'Pfeil',
-  draw: 'Zeichnung',
+  arrow: 'Arrow',
+  draw: 'Drawing',
   text: 'Text',
   sticky: "Note",
   frame: "Border",
   image: "Image",
   icon: 'Icon',
-  table: 'Tabelle',
+  table: 'Table',
   chart: "Chart",
-  card: 'CRM-Karte',
+  card: 'CRM card',
 };
 export const typeLabel = (t: ElementType) => TYPE_LABELS[t] ?? t;
 
@@ -541,20 +541,20 @@ export function sceneOutline(elements: CanvasElement[], name = 'Board'): string 
     const t = e.type === 'frame' ? e.name : e.type === 'card' ? `${CARD_LABELS[e.card!.kind]} ${e.card!.id}` : e.type === 'table' ? (e.cells?.[0] ?? []).join(' | ') : e.type === 'chart' ? (e.chart?.title ?? e.chart?.kind) : e.type === 'icon' ? e.icon : e.text;
     return `${typeLabel(e.type)} "${short(t, 60)}" [${e.id}]`;
   };
-  const lines: string[] = [`# ${name} – ${els.length} Elemente`];
+  const lines: string[] = [`# ${name} – ${els.length} elements`];
   const line = (e: CanvasElement, indent: string) => {
     if (e.type === 'arrow' || e.type === 'line') {
       const from = e.start ? label(byId.get(e.start.id)) : `(${Math.round(e.x)},${Math.round(e.y)})`;
       const to = e.end ? label(byId.get(e.end.id)) : `(${Math.round(e.x + e.w)},${Math.round(e.y + e.h)})`;
-      lines.push(`${indent}- ${typeLabel(e.type)} [${e.id}]: ${from} → ${to}${e.text ? ` „${short(e.text, 40)}“` : ''}`);
+      lines.push(`${indent}- ${typeLabel(e.type)} [${e.id}]: ${from} → ${to}${e.text ? ` “${short(e.text, 40)}”` : ''}`);
       return;
     }
-    lines.push(`${indent}- ${label(e)} @ ${Math.round(e.x)},${Math.round(e.y)} ${Math.round(e.w)}×${Math.round(e.h)}${e.locked ? ' (gesperrt)' : ''}`);
+    lines.push(`${indent}- ${label(e)} @ ${Math.round(e.x)},${Math.round(e.y)} ${Math.round(e.w)}×${Math.round(e.h)}${e.locked ? ' (locked)' : ''}`);
   };
   const frames = els.filter((e) => e.type === 'frame');
   const inFrame = new Set<string>();
   for (const f of frames) {
-    lines.push(`## Rahmen "${short(f.name, 60)}" [${f.id}] ${Math.round(f.w)}×${Math.round(f.h)}${f.preset ? ` (${f.preset})` : ''}`);
+    lines.push(`## Frame "${short(f.name, 60)}" [${f.id}] ${Math.round(f.w)}×${Math.round(f.h)}${f.preset ? ` (${f.preset})` : ''}`);
     for (const e of els) if (e.frameId === f.id && e.type !== 'frame') {
       inFrame.add(e.id);
       line(e, '  ');
@@ -562,9 +562,9 @@ export function sceneOutline(elements: CanvasElement[], name = 'Board'): string 
   }
   const rest = els.filter((e) => e.type !== 'frame' && !inFrame.has(e.id));
   if (rest.length) {
-    if (frames.length) lines.push('## Ohne Rahmen');
+    if (frames.length) lines.push('## Unframed');
     for (const e of rest.slice(0, 2000)) line(e, '');
-    if (rest.length > 2000) lines.push(`… und ${rest.length - 2000} weitere`);
+    if (rest.length > 2000) lines.push(`… and ${rest.length - 2000} more`);
   }
   return lines.join('\n');
 }
