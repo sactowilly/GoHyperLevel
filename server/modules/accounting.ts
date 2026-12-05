@@ -27,13 +27,13 @@ import { sealSecret } from '../core/secrets.js';
 import type { Tool } from './mcp.js';
 
 /**
- * Buchhaltung light – "Vorbereitung für Steuerberater". Chart of accounts (SKR03/SKR04), double-entry journal with
- * Storno instead of editing, period lock (Festschreibung), audit trail. NOT certified accounting software, no
+ * Lightweight accounting for tax preparation. Chart of accounts (SKR03/SKR04), double-entry journal with
+ * reversals instead of edits, period locks, and audit trail. NOT certified accounting software, no
  * GoBD certification, no ELSTER. See docs/backoffice.md.
  */
 
 export const DISCLAIMER =
-  'Buchhaltung light zur Vorbereitung für den Steuerberater – keine zertifizierte Buchhaltungssoftware, keine GoBD-Zertifizierung, keine Steuerberatung und keine Übermittlung an das Finanzamt (ELSTER). Bitte alle Auswertungen und Exporte mit dem Steuerberater abstimmen.';
+  'Lightweight accounting for tax preparation. This is not certified accounting software, has no GoBD certification, does not provide tax advice, and does not submit returns to the tax office (ELSTER). Review all reports and exports with your tax advisor.';
 
 const MIGRATION = `
 CREATE TABLE acc_settings (

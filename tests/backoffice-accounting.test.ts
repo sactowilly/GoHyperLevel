@@ -261,7 +261,7 @@ describe('setup and settings', () => {
     await t2.setup();
     const st = (await t2.api.get('/api/accounting/status')).data;
     expect(st).toMatchObject({ enabled: false, standard: 'skr03' });
-    expect(st.disclaimer).toMatch(/keine zertifizierte Buchhaltungssoftware.*keine GoBD-Zertifizierung/s);
+    expect(st.disclaimer).toMatch(/not certified accounting software.*no GoBD certification/s);
     const early = await t2.api.post('/api/accounting/entries', { date: '2025-01-01', text: 'x', postings: [{ debit: '1200', credit: '8200', amount_cents: 100 }] });
     expect(early.status).toBe(409);
     expect(early.data.error).toMatch(/not been set up yet/i);
@@ -273,7 +273,7 @@ describe('setup and settings', () => {
     expect(((await t2.api.get('/api/accounting/accounts?q=8400')).data as any[])).toHaveLength(1);
     expect(((await t2.api.get('/api/accounting/accounts?q=4400')).data as any[])).toHaveLength(0);
     expect((await t2.api.post('/api/accounting/entries', { date: '2025-01-01', text: 'x', postings: [{ debit: '1200', credit: '8200', amount_cents: 100 }] })).status).toBe(200);
-    expect((await t2.api.post('/api/accounting/setup', { standard: 'skr04' })).data.error).toMatch(/nicht mehr wechseln/);
+    expect((await t2.api.post('/api/accounting/setup', { standard: 'skr04' })).data.error).toMatch(/cannot be changed/);
     await t2.close();
   });
 
@@ -287,14 +287,14 @@ describe('setup and settings', () => {
     expect((await put({ autopost: { skip_linked: true } })).data.autopost.skip_linked).toBe(true);
     await put({ autopost: { skip_linked: false } });
     expect((await t.api.post('/api/accounting/accounts', { number: '4999', name: 'Eigenes Konto', type: 'expense', grp: 'other_costs' })).status).toBe(200);
-    expect((await t.api.post('/api/accounting/accounts', { number: '4999', name: 'Doppelt', type: 'expense' })).data.error).toMatch(/gibt es schon/);
+    expect((await t.api.post('/api/accounting/accounts', { number: '4999', name: 'Doppelt', type: 'expense' })).data.error).toMatch(/already exists/);
     expect((await t.api.post('/api/accounting/accounts', { number: '49', name: 'Kurz', type: 'expense' })).status).toBe(400);
     const own = ((await t.api.get('/api/accounting/accounts?q=4999')).data as any[])[0];
     expect((await t.api.patch(`/api/accounting/accounts/${own.id}`, { name: 'Umbenannt', active: false })).data).toMatchObject({ name: 'Umbenannt', active: 0 });
     const bank = ((await t.api.get('/api/accounting/accounts?q=1200')).data as any[])[0];
-    expect((await t.api.patch(`/api/accounting/accounts/${bank.id}`, { active: false })).data.error).toMatch(/zugeordnet/);
+    expect((await t.api.patch(`/api/accounting/accounts/${bank.id}`, { active: false })).data.error).toMatch(/assigned in the settings/);
     const post = await t.api.post('/api/accounting/entries', { date: '2025-01-02', text: 'x', postings: [{ debit: '4999', credit: '1200', amount_cents: 100 }] });
-    expect(post.data.error).toMatch(/deaktiviert/);
+    expect(post.data.error).toMatch(/deactivated/i);
   });
 });
 
@@ -329,8 +329,8 @@ describe('receipts', () => {
     await flush();
     expect(events.find((x) => x.type === 'receipt.booked')!.data).toMatchObject({ receiptId: id, supplier: 'Büro & Papier GmbH', account: '4930' });
     expect((await t.api.post(`/api/accounting/receipts/${id}/book`, { account: '4930' })).data.error).toMatch(/already booked/i);
-    expect((await t.api.patch(`/api/accounting/receipts/${id}`, { supplier: 'X' })).data.error).toMatch(/gebucht/);
-    expect((await t.api.post(`/api/accounting/receipts/${id}/discard`, {})).data.error).toMatch(/stornieren/);
+    expect((await t.api.patch(`/api/accounting/receipts/${id}`, { supplier: 'X' })).data.error).toMatch(/booked/);
+    expect((await t.api.post(`/api/accounting/receipts/${id}/discard`, {})).data.error).toMatch(/reverse the booking/);
     // Next time the same supplier is suggested the same account.
     const xml2 = CII.replace('RE-2025-0042', 'RE-2025-0043');
     const second = await t.api.post('/api/accounting/receipts', { name: 'r2.xml', data: dataUrl('text/xml', xml2) });
@@ -400,9 +400,9 @@ describe('receipts', () => {
 
   it('refuses wrong types, content that does not match, empty and oversized files; discarding keeps the archived file', async () => {
     expect((await t.api.post('/api/accounting/receipts', { name: 'a.exe', data: dataUrl('application/x-msdownload', 'MZ') })).data.error).toMatch(/Only PDF/i);
-    expect((await t.api.post('/api/accounting/receipts', { name: 'a.pdf', data: dataUrl('application/pdf', '<html><script>alert(1)</script>') })).data.error).toMatch(/passt nicht/);
+    expect((await t.api.post('/api/accounting/receipts', { name: 'a.pdf', data: dataUrl('application/pdf', '<html><script>alert(1)</script>') })).data.error).toMatch(/does not match/);
     expect((await t.api.post('/api/accounting/receipts', { name: 'a.png', data: dataUrl('image/png', '') })).status).toBe(400);
-    expect((await t.api.post('/api/accounting/receipts', { name: 'a.xml', data: dataUrl('text/xml', '<!DOCTYPE x [<!ENTITY a "b">]><x/>') })).data.error).toMatch(/keine gültige/);
+    expect((await t.api.post('/api/accounting/receipts', { name: 'a.xml', data: dataUrl('text/xml', '<!DOCTYPE x [<!ENTITY a "b">]><x/>') })).data.error).toMatch(/not a valid invoice/);
     expect((await t.api.post('/api/accounting/receipts', { name: 'a.png', data: 'nicht base64' })).status).toBe(400);
     const png = Buffer.concat([PNG, Buffer.from('discard-me')]);
     const up = await t.api.post('/api/accounting/receipts', { name: 'weg.png', data: dataUrl('image/png', png) });
@@ -417,8 +417,8 @@ describe('receipts', () => {
     expect(() => t.app.db.run('UPDATE acc_documents SET sha256 = ? WHERE id = ?', 'x', docId)).toThrow(/unveränderbar/);
     // A booking needs an account, a date and an amount.
     const bare = await t.api.post('/api/accounting/receipts', { name: 'leer.png', data: dataUrl('image/png', Buffer.concat([PNG, Buffer.from('bare')])) });
-    expect((await t.api.post(`/api/accounting/receipts/${bare.data.receipt.id}/book`, {})).data.error).toMatch(/Konto/);
-    expect((await t.api.post(`/api/accounting/receipts/${bare.data.receipt.id}/book`, { account: '4930' })).data.error).toMatch(/Rechnungsdatum/);
+    expect((await t.api.post(`/api/accounting/receipts/${bare.data.receipt.id}/book`, {})).data.error).toMatch(/account/i);
+    expect((await t.api.post(`/api/accounting/receipts/${bare.data.receipt.id}/book`, { account: '4930' })).data.error).toMatch(/invoice date is missing/i);
     await t.api.patch(`/api/accounting/receipts/${bare.data.receipt.id}`, { invoice_date: '2025-05-05', gross_cents: 1190, vat_rate: 19, supplier: 'Handschrift GmbH' });
     const patched = (await t.api.get(`/api/accounting/receipts/${bare.data.receipt.id}`)).data;
     expect(patched).toMatchObject({ net_cents: 1000, vat_cents: 190, status: 'review' });
