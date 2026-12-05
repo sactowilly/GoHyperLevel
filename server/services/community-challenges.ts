@@ -191,7 +191,7 @@ export function checkIn(app: App, g: any, c: Challenge, contactId: string, note:
     if (bonus) award(app, g, contactId, bonus, 'challenge_complete', c.id);
     points += bonus;
     logActivity(app, c.location_id, contactId, 'community.challenge_completed', `Challenge „${c.title}“ geschafft`);
-    notify(app, g, [contactId], { kind: 'challenge', text: `Geschafft! Du hast die Challenge „${c.title}“ abgeschlossen.` });
+    notify(app, g, [contactId], { kind: 'challenge', text: `Completed! You finished the challenge “${c.title}”.` });
     const badge = c.badge_id ? badgeById(app, c.location_id, c.badge_id) : undefined;
     if (badge) awardBadge(app, g, contactId, badge, '', `Challenge „${c.title}“`);
     app.events.emit(c.location_id, 'community.challenge_completed', { contactId, groupId: g.id, group: { id: g.id, name: g.name }, challenge: { id: c.id, title: c.title }, checkins });
@@ -258,7 +258,7 @@ export function sendReminders(app: App, at = new Date()): number {
       .map((r) => r.contact_id);
     if (!who.length) continue;
     const day = daysBetween(c.starts_on, today) + 1;
-    notify(app, g, who, { kind: 'challenge', text: `Tag ${day} von „${c.title}“: Dein Check-in wartet.`, postId: c.id });
+    notify(app, g, who, { kind: 'challenge', text: `Day ${day} of “${c.title}”: your check-in is waiting.`, postId: c.id });
     sent += who.length;
   }
   return sent;

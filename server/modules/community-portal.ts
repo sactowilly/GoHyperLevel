@@ -889,7 +889,7 @@ ${geo.countries.length ? `<div class="cm-box" style="margin-top:12px"><h3>Nach L
           `Rangliste · ${g.name}`,
           `${head(p, g)}${tabs(p, m, g, 'leaderboard')}
 <div class="cm-grid"><section><div class="cm-box">
-<div class="cm-seg">${seg('week', "7 days")}${seg('month', monthly ? "This month" : "30 days")}${monthly ? seg('last', "Last month") : ''}${seg('all', 'Gesamt')}</div>
+<div class="cm-seg">${seg('week', "7 days")}${seg('month', monthly ? "This month" : "30 days")}${monthly ? seg('last', "Last month") : ''}${seg('all', 'All time')}</div>
 ${rows.length ? `<ol class="cm-lb">${rows
             .map((r, i) => {
               const pr = profile(p, r.contact_id);

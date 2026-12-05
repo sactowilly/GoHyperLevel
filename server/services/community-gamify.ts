@@ -152,7 +152,7 @@ export function awardBadge(app: App, g: any, contactId: string, badge: Badge, by
   if (!app.db.get('SELECT 1 FROM community_members WHERE group_id = ? AND contact_id = ?', g.id, contactId)) throw new HttpError(409, "This person is not a member of the group");
   const r = app.db.run('INSERT OR IGNORE INTO community_badge_awards (badge_id, contact_id, location_id, group_id, awarded_at, awarded_by, reason) VALUES (?, ?, ?, ?, ?, ?, ?)', badge.id, contactId, g.location_id, g.id, now(), by, reason.slice(0, 300));
   if (!r.changes) return false;
-  logActivity(app, g.location_id, contactId, 'community.badge', `Abzeichen „${badge.name}“ erhalten (${g.name})`);
+  logActivity(app, g.location_id, contactId, 'community.badge', `Earned badge “${badge.name}” (${g.name})`);
   if (badge.points) award(app, g, contactId, badge.points, 'badge', badge.id);
   notify(app, g, [contactId], { kind: 'badge', text: `Neues Abzeichen: ${badge.emoji ? `${badge.emoji} ` : ''}${badge.name}` });
   app.events.emit(g.location_id, 'community.badge_earned', { contactId, groupId: g.id, group: { id: g.id, name: g.name }, badge: { id: badge.id, name: badge.name, emoji: badge.emoji }, by });
@@ -186,7 +186,7 @@ export function evaluateBadges(app: App, g: any, contactId: string): Badge[] {
 
 // --- perks ----------------------------------------------------------------------------------------------------------------
 
-export const PERK_KINDS = { coupon: 'Gutscheincode', file: 'Download', link: 'Link', text: 'Text' } as const;
+export const PERK_KINDS = { coupon: 'Voucher code', file: 'Download', link: 'Link', text: 'Text' } as const;
 export type PerkKind = keyof typeof PERK_KINDS;
 
 export interface Perk {
@@ -361,7 +361,7 @@ export function shiftMonth(key: string, by: number): string {
 }
 export const monthStart = (key: string, tz: string) => zonedToUtc(`${key}-01`, '00:00', tz);
 
-export const MONTHS_DE = ['Januar', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember'];
+export const MONTHS_DE = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 export const monthLabel = (key: string) => `${MONTHS_DE[Number(key.slice(5, 7)) - 1]} ${key.slice(0, 4)}`;
 
 export function boardBetween(app: App, groupId: string, from: Date, to: Date, limit = 50) {
@@ -398,7 +398,7 @@ export function archiveMonths(app: App, at = new Date()): number {
     const rows = boardBetween(app, g.id, monthStart(last, tz), monthStart(shiftMonth(last, 1), tz), 10);
     app.db.run('INSERT OR IGNORE INTO community_leaderboard_archive (group_id, location_id, month, rows, created_at) VALUES (?, ?, ?, ?, ?)', g.id, g.location_id, last, JSON.stringify(rows), now());
     n++;
-    rows.slice(0, 3).forEach((r, i) => notify(app, g, [r.contact_id], { kind: 'level', text: `${['🥇', '🥈', '🥉'][i]} Platz ${i + 1} im ${monthLabel(last)} – ${r.points} Punkte. Glückwunsch!` }));
+    rows.slice(0, 3).forEach((r, i) => notify(app, g, [r.contact_id], { kind: 'level', text: `${['🥇', '🥈', '🥉'][i]} Rank ${i + 1} in ${monthLabel(last)} – ${r.points} points. Congratulations!` }));
   }
   return n;
 }

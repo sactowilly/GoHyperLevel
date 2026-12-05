@@ -77,7 +77,7 @@ describe('badges', () => {
     expect(() => cleanBadge({ name: '' })).toThrow();
     expect(() => cleanBadge({ name: 'X', color: 'rot' })).toThrow(/#rrggbb/);
     expect(() => cleanBadge({ name: 'X', rule: { type: 'zauberei', value: 3 } })).toThrow(/Rule/i);
-    expect(() => cleanBadge({ name: 'X', rule: { type: 'posts', value: 0 } })).toThrow(/mindestens 1/);
+    expect(() => cleanBadge({ name: 'X', rule: { type: 'posts', value: 0 } })).toThrow(/at least 1/);
     expect(() => cleanBadge({ name: 'X', points: 5000 })).toThrow();
     expect(cleanBadge({ name: 'Fleißig', emoji: '🏅🏅🏅', color: '#ff8800', rule: { type: 'posts', value: 3 } })).toMatchObject({ emoji: '🏅🏅', rule: { type: 'posts', value: 3 } });
   });
@@ -140,7 +140,7 @@ describe('levels that open things', () => {
     expect(() => cleanPerk({ kind: 'text', title: 'Tipp', body: 'Text', level: 9 }, levels)).toThrow(/Level/);
     expect(cleanPerk({ kind: 'coupon', title: 'Rabatt', body: 'DANKE20', level: 2 }, levels)).toMatchObject({ kind: 'coupon', body: 'DANKE20', level: 2 });
     expect(() => cleanRule(t.app, g, { min_level: 99 })).toThrow(/Level/);
-    expect(() => cleanRule(t.app, g, { min_level: 2, tier_ids: ['fremd'] })).toThrow(/Stufen/);
+    expect(() => cleanRule(t.app, g, { min_level: 2, tier_ids: ['fremd'] })).toThrow(/levels/i);
   });
 
   it('shows perks only to members at the level, with a coupon code, a link and a download', async () => {
@@ -168,7 +168,7 @@ describe('levels that open things', () => {
     expect(Buffer.from(await dl.arrayBuffer()).toString()).toBe('%PDF-1.4 test');
     expect((await get(`${gUrl()}/perks/${file.id}/download`, '')).status).toBe(401);
     // The side column tells Ben what opens next.
-    expect((await page(gUrl(), benC)).html).toContain('Bei Level 2 öffnet sich');
+    expect((await page(gUrl(), benC)).html).toContain('Unlocks at level 2');
     expect((await t.api.patch(`/api/community/perks/${coupon.id}`, { title: '25 % auf alle Kurse' })).data.title).toBe('25 % auf alle Kurse');
     // Level up → a notification that something opened.
     addPoints(ben, 6);
@@ -219,7 +219,7 @@ describe('monthly leaderboard', () => {
     const tz = 'Europe/Berlin';
     const thisMonth = monthKeyOf(new Date(), tz);
     const lastKey = shiftMonth(thisMonth, -1);
-    expect(monthLabel('2026-03')).toBe('März 2026');
+    expect(monthLabel('2026-03')).toBe('March 2026');
     expect(shiftMonth('2026-01', -1)).toBe('2025-12');
     const lastMonth = new Date(`${lastKey}-15T12:00:00Z`);
     const board = (period: any) => leaderboard(t.app, g.id, period, 10).map((r) => r.contact_id);
@@ -232,17 +232,17 @@ describe('monthly leaderboard', () => {
     expect(boardOf(t.app, g, 'last', 10).map((r) => r.contact_id)).toEqual([dora.id]);
     expect(boardOf(t.app, g, 'all', 10)[0].contact_id).toBe(dora.id);
     const lb = await page(`${gUrl()}/leaderboard?period=last`, caraC);
-    expect(lb.html).toContain('Letzter Monat');
+    expect(lb.html).toContain('Last month');
     expect(lb.html).toContain('Dora');
     await putExt({ leaderboard: { reset: 'none' } });
-    expect((await page(`${gUrl()}/leaderboard?period=last`, caraC)).html).not.toContain('Letzter Monat');
+    expect((await page(`${gUrl()}/leaderboard?period=last`, caraC)).html).not.toContain('Last month');
     // Archive: written once per finished month.
     await putExt({ leaderboard: { reset: 'monthly' } });
     expect(archiveMonths(t.app)).toBe(1);
     expect(archiveMonths(t.app)).toBe(0);
     const arch = (await t.api.get(`/api/community/groups/${g.id}/leaderboard/archive`)).data;
     expect(arch[0]).toMatchObject({ month: lastKey, rows: [expect.objectContaining({ rank: 1, contact_id: dora.id, points: 500 })] });
-    expect(t.app.db.get(`SELECT COUNT(*) AS n FROM community_notifications WHERE contact_id = ? AND text LIKE '%Platz 1%'`, dora.id)!.n).toBe(1);
+    expect(t.app.db.get(`SELECT COUNT(*) AS n FROM community_notifications WHERE contact_id = ? AND text LIKE '%Rank 1%'`, dora.id)!.n).toBe(1);
   });
 });
 
@@ -250,11 +250,11 @@ describe('challenges', () => {
   let c: any;
   it('validates and stores a challenge with a task per day', async () => {
     expect(() => cleanChallenge(t.app, g, { title: 'X', starts_on: '2026-02-30', ends_on: '2026-03-02' })).toThrow(/date/i);
-    expect(() => cleanChallenge(t.app, g, { title: 'X', starts_on: '2026-03-05', ends_on: '2026-03-02' })).toThrow(/vor dem Start/);
-    expect(() => cleanChallenge(t.app, g, { title: 'X', starts_on: '2026-01-01', ends_on: '2027-06-01' })).toThrow(/höchstens/);
-    expect(() => cleanChallenge(t.app, g, { title: 'X', starts_on: '2026-01-01', ends_on: '2026-01-05', badge_id: 'fremd' })).toThrow(/Abzeichen/);
-    expect(() => cleanTasks([{ day: 9, title: 'zu spät' }], 5)).toThrow(/Tag 1 bis 5/);
-    expect(() => cleanTasks([{ day: 1, title: 'a' }, { day: 1, title: 'b' }], 5)).toThrow(/zwei Aufgaben/);
+    expect(() => cleanChallenge(t.app, g, { title: 'X', starts_on: '2026-03-05', ends_on: '2026-03-02' })).toThrow(/end is before the start/i);
+    expect(() => cleanChallenge(t.app, g, { title: 'X', starts_on: '2026-01-01', ends_on: '2027-06-01' })).toThrow(/at most/i);
+    expect(() => cleanChallenge(t.app, g, { title: 'X', starts_on: '2026-01-01', ends_on: '2026-01-05', badge_id: 'fremd' })).toThrow(/badge/i);
+    expect(() => cleanTasks([{ day: 9, title: 'too late' }], 5)).toThrow(/day 1 to 5/i);
+    expect(() => cleanTasks([{ day: 1, title: 'a' }, { day: 1, title: 'b' }], 5)).toThrow(/two tasks/i);
     const badge = (await t.api.post(`/api/community/groups/${g.id}/badges`, { name: '5-Tage-Held', emoji: '🔥' })).data;
     const r = await t.api.post(`/api/community/groups/${g.id}/challenges`, {
       title: '5 Tage Schreiben',
@@ -282,8 +282,8 @@ describe('challenges', () => {
     await t.api.patch(`/api/community/challenges/${c.id}`, { status: 'active' });
     const list = await page(`${gUrl()}/challenges`, benC);
     expect(list.html).toContain('5 Tage Schreiben');
-    expect(list.html).toContain('Mitmachen');
-    expect((await page(gUrl(), benC)).html).toContain('Läuft gerade – mach mit!');
+    expect(list.html).toContain('Join');
+    expect((await page(gUrl(), benC)).html).toContain('Running now — join in!');
   });
 
   it('checks in once a day, with the task of the day, points and a streak', async () => {
@@ -296,15 +296,15 @@ describe('challenges', () => {
     expect(r.location).toContain('ok=checkin');
     expect(points(ben)).toBe(before + 2);
     const after = await page(`${gUrl()}/challenges/${c.id}`, benC);
-    expect(after.html).toContain('Heute erledigt');
-    expect(after.html).toContain('Aus der Gruppe');
+    expect(after.html).toContain('Done for today');
+    expect(after.html).toContain('From the group');
     expect(after.html).not.toContain('<b>geschrieben</b>');
     // Twice on one day: friendly refusal, no extra points.
     const again = await post(`${gUrl()}/challenges/${c.id}/checkin`, [['csrf', csrfOf((await page(gUrl(), benC)).html)], ['note', '']], benC);
     expect(again.status).toBe(409);
-    expect(await again.text()).toContain('heute schon eingecheckt');
+    expect(await again.text()).toContain('already checked in today');
     expect(points(ben)).toBe(before + 2);
-    expect((await page(gUrl(), benC)).html).not.toContain('Dein Check-in für heute wartet');
+    expect((await page(gUrl(), benC)).html).not.toContain('Your check-in is waiting');
     expect(t.app.db.get<{ n: number }>(`SELECT COUNT(*) AS n FROM community_challenge_checkins WHERE contact_id = ?`, ben.id)!.n).toBe(1);
     // The calendar of the profile counts it.
     expect([...contributions(t.app, loc, ben.id, 'Europe/Berlin').values()].reduce((a, b) => a + b, 0)).toBeGreaterThanOrEqual(2);
@@ -328,7 +328,7 @@ describe('challenges', () => {
     expect(t.app.db.get(`SELECT 1 FROM community_badge_awards a JOIN community_badges b ON b.id = a.badge_id WHERE b.name = '5-Tage-Held' AND a.contact_id = ?`, cara.id)).toBeTruthy();
     expect(t.app.db.get(`SELECT COUNT(*) AS n FROM community_notifications WHERE contact_id = ? AND kind = 'challenge'`, cara.id)!.n).toBe(1);
     // More check-ins after the goal do not pay the bonus twice.
-    expect(() => checkIn(t.app, g2, ch2, cara.id, '', day(0))).toThrow(/heute schon/);
+    expect(() => checkIn(t.app, g2, ch2, cara.id, '', day(0))).toThrow(/already checked in today/i);
     expect(dayStates(t.app, ch2, cara.id).filter((d) => d.state === 'done')).toHaveLength(3);
     const board = (await t.api.get(`/api/community/challenges/${c.id}`)).data.board;
     expect(board[0]).toMatchObject({ contact_id: cara.id, checkins: 3 });
@@ -344,13 +344,13 @@ describe('challenges', () => {
     const draft = await mk({ starts_on: ymd(-1), ends_on: ymd(3) });
     const note = await mk({ starts_on: ymd(-1), ends_on: ymd(3), status: 'active', require_note: true });
     expect(() => checkIn(t.app, g2, future, ben.id, '')).toThrow(/not started yet/i);
-    expect(() => checkIn(t.app, g2, over, ben.id, '')).toThrow(/vorbei/);
-    expect(() => checkIn(t.app, g2, draft, ben.id, '')).toThrow(/nicht geöffnet/);
-    expect(() => checkIn(t.app, g2, note, ben.id, ' ')).toThrow(/gemacht/);
+    expect(() => checkIn(t.app, g2, over, ben.id, '')).toThrow(/challenge is over/i);
+    expect(() => checkIn(t.app, g2, draft, ben.id, '')).toThrow(/challenge is not open/i);
+    expect(() => checkIn(t.app, g2, note, ben.id, ' ')).toThrow(/write briefly/i);
     expect(checkIn(t.app, g2, note, ben.id, 'Zehn Minuten gelesen').checkin.note).toBe('Zehn Minuten gelesen');
     const upcoming = await page(`${gUrl()}/challenges`, benC);
-    expect(upcoming.html).toContain('Startet bald');
-    expect(upcoming.html).toContain('Beendet');
+    expect(upcoming.html).toContain('Starting soon');
+    expect(upcoming.html).toContain('Ended');
   });
 
   it('reminds people who have not checked in yet, once a day', async () => {

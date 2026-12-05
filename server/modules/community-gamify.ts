@@ -132,7 +132,7 @@ export const communityGamifyModule: Module = {
       const u = unlocksAt(app, g, Number(e.data.level));
       // Courses open with their own message elsewhere; channels and perks are announced here.
       const parts = [...u.channels.map((c) => `Kanal ${c}`), ...u.perks.map((p) => p.title)];
-      if (parts.length) notify(app, g, [String(e.data.contactId)], { kind: 'perk', text: `Neu freigeschaltet: ${parts.join(', ')}` });
+      if (parts.length) notify(app, g, [String(e.data.contactId)], { kind: 'perk', text: `Newly unlocked: ${parts.join(', ')}` });
     });
 
     // Hourly: the counters that no event moves (comments, likes, days, streaks) and the archive of finished months.
