@@ -390,8 +390,8 @@ describe('integrations: REST hooks, actions, OpenAPI, inbound webhooks, catalogu
     await keyCall('POST', '/api/hooks', { target_url: 'https://hooks.zapier.com/hooks/x', event: 'any', events: 'form.submitted, invoice.paid' });
     cat = (await t.api.get('/api/integrations/catalog')).data;
     expect(item('stripe')).toMatchObject({ status: 'partial' });
-    expect(item('stripe').detail).toContain('Webhook-Secret fehlt');
-    expect(item('email')).toMatchObject({ status: 'ok', detail: 'Versand über SMTP' });
+    expect(item('stripe').detail).toContain('Webhook secret missing');
+    expect(item('email')).toMatchObject({ status: 'ok', detail: 'Sending via SMTP' });
     expect(item('zapier').status).toBe('ok');
     expect(item('make').status).toBe('info');
     expect(item('mcp').status).toBe('ok');
@@ -409,7 +409,7 @@ describe('integrations: REST hooks, actions, OpenAPI, inbound webhooks, catalogu
     t.api.clearCookie();
     await t.api.post('/api/auth/login', { email: 'kunde@example.com', password: 'geheim123' });
     const member = (await t.api.get('/api/integrations/catalog')).data;
-    expect(member.items.find((i: any) => i.key === 'todoist')).toMatchObject({ status: 'info', detail: 'Wird von der Agentur eingerichtet' });
+    expect(member.items.find((i: any) => i.key === 'todoist')).toMatchObject({ status: 'info', detail: 'Configured by Agency' });
     expect(member.items.find((i: any) => i.key === 'stripe').status).toBe('partial');
     expect((await t.api.get('/api/agency/integrations/catalog')).status).toBe(403);
   });
