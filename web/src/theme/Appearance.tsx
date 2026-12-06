@@ -331,7 +331,7 @@ export function Appearance() {
         </div>
       </Section>
 
-      <Section title="Dichte und Schrift" tour="appearance-density" lock={L.density}>
+      <Section title="Density and typography" tour="appearance-density" lock={L.density}>
         <div className="row">
           <div>
             <div className="small muted" style={{ marginBottom: 4 }}>
