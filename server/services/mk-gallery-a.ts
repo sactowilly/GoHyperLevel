@@ -9,8 +9,8 @@ export const NEWSLETTER: GalleryTemplate[] = [
       brand(t),
       hero(t, { tone: 'soft', kicker: 'Newsletter', title: 'What’s new at {{location.name}}', text: 'Hi {{contact.first_name|there}}, here are the biggest updates from the past few weeks, in brief.', button: ['Read all articles', 'https://example.com/blog'], padY: 36 }),
       cards(t, [
-        { title: 'Article one', text: 'A couple of sentences about what it covers and why it matters to you.', link: ['Read more', 'https://example.com/beitrag-1'] },
-        { title: 'Article two', text: 'Another topic from our day-to-day work — honest, practical, and jargon-free.', link: ['Read more', 'https://example.com/beitrag-2'] },
+        { title: 'Article one', text: 'A couple of sentences about what it covers and why it matters to you.', link: ['Read more', 'https://example.com/article-1'] },
+        { title: 'Article two', text: 'Another topic from our day-to-day work — honest, practical, and jargon-free.', link: ['Read more', 'https://example.com/article-2'] },
       ]),
       letter(t, 'Until next time,\n{{location.name}}'),
       social(t),
@@ -21,7 +21,7 @@ export const NEWSLETTER: GalleryTemplate[] = [
     { key: 'newsletter-magazin', name: 'Magazine newsletter', category: 'newsletter', description: 'A feature story and three short articles in columns for a blog or editorial team', subject: 'New in the magazine: {{location.name}}', preheader: 'Three stories you won’t want to miss.', theme: 'gold', tags: 'magazine editorial blog articles' },
     (t) => [
       brand(t, 'plain'),
-      hero(t, { tone: 'deep', kicker: 'This month’s issue', title: 'A story we couldn’t stop thinking about', text: 'How a small beginning became a bigger story — and what we learned along the way.', button: ['Read the story', 'https://example.com/magazin/aufmacher'], align: 'left', padY: 48 }),
+      hero(t, { tone: 'deep', kicker: 'This month’s issue', title: 'A story we couldn’t stop thinking about', text: 'How a small beginning became a bigger story — and what we learned along the way.', button: ['Read the story', 'https://example.com/magazine/feature'], align: 'left', padY: 48 }),
       cards(t, [
         { title: 'Behind the scenes', text: 'A look at our team’s day-to-day work.', link: ['Read', 'https://example.com/magazin/1'] },
         { title: 'Practical tip', text: 'Five minutes to put it into practice; useful for a long time.', link: ['Read', 'https://example.com/magazin/2'] },
@@ -39,9 +39,9 @@ export const NEWSLETTER: GalleryTemplate[] = [
       brand(t, 'plain', 'left'),
       copy(t, 'Hi {{contact.first_name|there}}, here are this week’s highlights at a glance:', { title: 'Short and sweet', level: 1 }),
       steps(t, [
-        ['New offer', 'A quick introduction to spark interest, with a link to learn more. [See details](https://example.com/neu)'],
-        ['Save the date', 'Join our open office hours Thursday at 6 PM. [Save your spot](https://example.com/termin)'],
-        ['Tip of the week', 'A practical trick that saves time. [Read the tip](https://example.com/tipp)'],
+        ['New offer', 'A quick introduction to spark interest, with a link to learn more. [See details](https://example.com/new)'],
+        ['Save the date', 'Join our open office hours Thursday at 6 PM. [Save your spot](https://example.com/appointment)'],
+        ['Tip of the week', 'A practical trick that saves time. [Read the tip](https://example.com/tip)'],
       ], { tone: 'soft', title: 'The three highlights' }),
       letter(t, 'Until next week,\n{{location.name}}'),
       foot(t),
@@ -139,7 +139,7 @@ export const ANGEBOT: GalleryTemplate[] = [
     { key: 'angebot-letzte-chance', name: 'Last chance', category: 'angebot', description: 'A short, clear reminder on the final day of a promotion with one call to action', subject: 'Today is the last day', preheader: 'Regular prices return tomorrow.', theme: 'ember', tags: 'last chance ends today reminder deadline' },
     (t) => [
       brand(t),
-      hero(t, { tone: 'accent', kicker: 'Our offer ends today', title: 'Last chance', text: 'Hi {{contact.first_name|there}}, your offer expires at midnight.', button: ['Claim your offer', 'https://example.com/angebot'], padY: 44 }),
+      hero(t, { tone: 'accent', kicker: 'Our offer ends today', title: 'Last chance', text: 'Hi {{contact.first_name|there}}, your offer expires at midnight.', button: ['Claim your offer', 'https://example.com/offer'], padY: 44 }),
       copy(t, 'Still thinking it over? Now is the time. If you have questions, just reply to this e-mail — we’re happy to help.', { align: 'center' }),
       foot(t),
     ],
@@ -153,7 +153,7 @@ export const WILLKOMMEN: GalleryTemplate[] = [
       brand(t),
       hero(t, { tone: 'deep', kicker: 'We’re glad you’re here', title: 'Welcome, {{contact.first_name|there}}!', text: 'We look forward to working with you. Here’s how to get started:', padY: 44 }),
       steps(t, [['Complete your profile', 'Take two minutes to help us get to know you.'], ['Book an introduction', 'We’ll make time to answer your questions.'], ['Read our newsletter', 'Practical tips once a month.']], { title: 'Get started in three steps' }),
-      action(t, "Book appointments", 'https://example.com/termin'),
+      action(t, "Book appointments", 'https://example.com/appointments'),
       letter(t, 'Questions? Just reply to this e-mail.\n\nBest,\n{{location.name}}'),
       foot(t),
     ],

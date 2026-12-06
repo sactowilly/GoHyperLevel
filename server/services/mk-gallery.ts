@@ -80,7 +80,7 @@ export const metaOf = (t: GalleryTemplate): TemplateMeta => ({ key: t.key, name:
 export const sampleVars = (location: { name?: string; address?: string } = {}) => ({
   contact: { first_name: 'Max', last_name: 'Mustermann', name: 'Max Mustermann', full_name: 'Max Mustermann', email: 'max@example.com', company: 'Musterfirma GmbH' },
   location: { name: location.name || 'Muster GmbH', address: location.address || "1 Sample Street, Sampletown AB1 2CD" },
-  event: { product_name: 'Online-Kurs', recovery_url: 'https://example.com/buy/online-kurs', invoice: { number: 'RE-2026-1001' } },
+  event: { product_name: 'Online course', recovery_url: 'https://example.com/buy/online-course', invoice: { number: 'INV-2026-1001' } },
 });
 
 /** The finished HTML and text of a template with sample data (for the preview, never sent). */

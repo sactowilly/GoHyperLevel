@@ -281,13 +281,13 @@ describe('template gallery: API', () => {
   });
 });
 
-describe('Warenkorbabbruch recipe', () => {
+describe('Abandoned cart recipe', () => {
   it('is offered as a workflow recipe with the trigger and three mails', async () => {
     const meta = (await t.api.get('/api/workflows/meta')).data;
-    expect(meta.recipes.find((r: any) => r.key === 'abandoned_checkout')).toMatchObject({ name: 'Warenkorbabbruch-Serie' });
+    expect(meta.recipes.find((r: any) => r.key === 'abandoned_checkout')).toMatchObject({ name: 'Abandoned cart follow-up' });
     expect(meta.triggers).toContain('checkout.abandoned');
     const wf = (await t.api.post('/api/workflows', { recipe: 'abandoned_checkout' })).data;
-    expect(wf.name).toBe('Warenkorbabbruch-Serie');
+    expect(wf.name).toBe('Abandoned cart follow-up');
     expect(wf.trigger).toMatchObject({ type: 'checkout.abandoned' });
     expect(wf.settings.allow_reentry).toBe(true);
     expect(wf.steps.map((s: any) => s.type)).toEqual(['send_email', 'wait', 'goal', 'send_email', 'wait', 'goal', 'send_email', 'remove_tag']);

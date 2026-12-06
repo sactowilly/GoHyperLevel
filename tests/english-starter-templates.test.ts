@@ -3,6 +3,7 @@ import { computeValues, interpolate, reachedFields } from '../server/services/fo
 import { renderForm } from '../server/services/form-render.js';
 import { templateById } from '../server/services/form-templates.js';
 import { STARTERS as EMAIL_STARTERS } from '../server/services/email-starters.js';
+import { TEMPLATES as EMAIL_GALLERY, preview as previewEmail } from '../server/services/mk-gallery.js';
 import type { Block } from '../server/services/site-blocks.js';
 import { FUNNEL_TEMPLATES } from '../server/services/site-templates-funnels.js';
 import { wireBlocks } from '../server/services/site-templates.js';
@@ -12,6 +13,14 @@ describe('English starter templates', () => {
     const copy = JSON.stringify(EMAIL_STARTERS.map(({ key: _key, build, ...starter }) => ({ ...starter, design: build() })));
     expect(copy).not.toMatch(/[äöüß]/i);
     expect(copy).not.toMatch(/\b(?:Hallo|Willkommen|Beitrag|Weiterlesen|Jetzt|Wo|Bitte|Viele Grüße|Frage)\b/i);
+  });
+
+  it('keeps campaign gallery names and rendered previews in English', () => {
+    for (const template of EMAIL_GALLERY) {
+      const copy = `${template.name}\n${template.description}\n${template.subject}\n${template.preheader}\n${previewEmail(template.build()).text}`;
+      expect(copy, template.name).not.toMatch(/[äöüß]/i);
+      expect(copy, template.name).not.toMatch(/\b(?:Hallo|Willkommen|Beitrag|Weiterlesen|Jetzt|Wo|Bitte|Viele Grüße|Frage|Kunde|Danke|Siehe)\b/i);
+    }
   });
 
   it('renders the contact form in English with the same submission fields', () => {

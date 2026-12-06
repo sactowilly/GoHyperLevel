@@ -32,7 +32,7 @@ export const B2B: GalleryTemplate[] = [
     { key: 'b2b-terminanfrage', name: 'Meeting request with booking link', category: 'b2b', description: 'A short invitation with a link to book a time directly', subject: '15 minutes for a conversation?', preheader: 'Choose a time that works for you.', theme: 'violet', formal: 'sie', tags: 'meeting booking conversation calendar sales demo' },
     (t) => [
       brand(t),
-      hero(t, { tone: 'soft', title: '15 minutes well spent', text: 'Hello {{contact.name|there}}, let’s talk about how we could help {{contact.company|your business}} in a short, no-obligation conversation.', button: ['Choose a time', 'https://example.com/termin'], align: 'left', padY: 38 }),
+      hero(t, { tone: 'soft', title: '15 minutes well spent', text: 'Hello {{contact.name|there}}, let’s talk about how we could help {{contact.company|your business}} in a short, no-obligation conversation.', button: ['Choose a time', 'https://example.com/appointment'], align: 'left', padY: 38 }),
       bullets(t, ['Discuss your situation in five minutes', 'Get concrete ideas for your case', 'Decide what to do next at your own pace'], { title: 'What to expect', mark: '✓' }),
       foot(t, 'You’re receiving this message as a business contact.'),
     ],
@@ -87,7 +87,7 @@ export const HANDWERK: GalleryTemplate[] = [
       brand(t, 'plain', 'left'),
       copy(t, 'Hello {{contact.name|there}},\n\nThank you for reaching out. We’ve prepared your quote. View it online, save a PDF, and accept it with one click.', { title: 'Your quote is ready', level: 1 }),
       facts(t, [['Valid until', 'October 31'], ['Work begins', 'By arrangement']], { tone: 'soft' }),
-      action(t, 'View quote', 'https://example.com/angebot', { align: 'left' }),
+      action(t, 'View quote', 'https://example.com/quote', { align: 'left' }),
       copy(t, 'If you have questions or would like a change, just reply to this e-mail.\n\nBest regards,\n{{location.name}}'),
       foot(t, 'This e-mail is about your request.'),
     ],
