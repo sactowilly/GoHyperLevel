@@ -138,8 +138,8 @@ export const UMZUG_TOOLS: Tool[] = [
   },
   {
     name: 'ghl_umzug_status',
-    title: 'Umzug: Fortschritt und Bericht',
-    description: 'Stand eines Umzugs: Status (läuft, pausiert, fertig, fehlgeschlagen, rückgängig gemacht), Fortschritt je Schritt, Bericht (neu/aktualisiert/übersprungen/Fehler je Bereich) und Warnungen („bitte prüfen“). Ohne job_id: der letzte Umzug des Sub-Accounts.',
+    title: 'Migration: progress and report',
+    description: 'Migration status (running, paused, complete, failed, rolled back), progress by step, per-area report (created/updated/skipped/errors), and warnings. Without job_id, returns the latest migration for the sub-account.',
     inputSchema: obj({ ...LOC, job_id: { type: 'string' } }, []),
     annotations: RO,
     run: async (call, a) => {
@@ -147,7 +147,7 @@ export const UMZUG_TOOLS: Tool[] = [
       let id = a.job_id as string | undefined;
       if (!id) {
         const list = await call.api('GET', '/api/umzug/jobs', { location: l });
-        if (!list.length) return { jobs: 0, hint: 'Noch kein Umzug – ghl_umzug_sources zeigt, wie es losgeht.' };
+        if (!list.length) return { jobs: 0, hint: 'No migration yet. Use ghl_umzug_sources to get started.' };
         id = list[0].id;
       }
       const j = await call.api('GET', `/api/umzug/jobs/${encodeURIComponent(String(id))}`, { location: l });
@@ -156,9 +156,9 @@ export const UMZUG_TOOLS: Tool[] = [
   },
   {
     name: 'ghl_mail_domain_check',
-    title: 'E-Mail-Zustellung prüfen (SPF, DKIM, DMARC, MX)',
-    description: 'Prüft die Absender-Domain eines Sub-Accounts (oder eine angegebene Domain) per DNS: SPF (ein Eintrag, Abschluss, höchstens 10 Abfragen, Anbieter enthalten), DKIM (Selektor je Anbieter: Amazon SES, Postmark, Resend, Brevo, Mailgun, SMTP), DMARC und MX. Antwort: Gesamtstatus, je Prüfung Status, Befund, Schritte zur Behebung auf Deutsch und die DNS-Einträge zum Kopieren. Nutze es, wenn Mails im Spam landen, vor dem ersten Kampagnenversand oder nach einem Umzug. Die Prüfung schreibt nur das Ergebnis in die Liste der Domains.',
-    inputSchema: obj({ ...LOC, domain: { type: 'string', description: 'Domain wie meinefirma.de – ohne Angabe die Domain der Absender-Adresse' } }, []),
+    title: 'Check email delivery (SPF, DKIM, DMARC, MX)',
+    description: 'Checks a sub-account sender domain (or a supplied domain) over DNS: SPF (single record, termination, at most 10 lookups, included providers), DKIM (provider selectors for Amazon SES, Postmark, Resend, Brevo, Mailgun, SMTP), DMARC, and MX. Returns an overall status, each check’s status and findings, English remediation steps, and DNS records to copy. Use when emails land in spam, before a first campaign, or after a migration. The check only saves its result in the domain list.',
+    inputSchema: obj({ ...LOC, domain: { type: 'string', description: 'Domain such as example.com; omit to use the sender address domain' } }, []),
     annotations: RO,
     klassFor: () => 'read',
     run: async (call, a) => {

@@ -118,7 +118,7 @@ export const cartesiaAdapter: Adapter = {
         transcript: ctx.input.prompt,
         voice: { mode: 'id', id: ctx.input.voice },
         output_format: { container: 'mp3', bit_rate: 128000, sample_rate: 44100 },
-        language: langOf(ctx.input.language) || 'de',
+        language: langOf(ctx.input.language) || 'en',
         ...(ctx.input.speed && ctx.input.speed !== 1 && /sonic-3/.test(model) ? { generation_config: { speed: Math.max(0.6, Math.min(1.5, ctx.input.speed)) } } : {}),
         ...(ctx.input.params ?? {}),
       };

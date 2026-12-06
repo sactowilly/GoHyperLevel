@@ -122,7 +122,7 @@ describe('MCP tools', () => {
     for (const tool of UMZUG_TOOLS) expect(JSON.stringify(tool.inputSchema)).not.toMatch(/api_key|token|secret/i);
   });
 
-  it('ghl_mail_domain_check: status, German steps and records to copy', async () => {
+  it('ghl_mail_domain_check: status, remediation steps and records to copy', async () => {
     t.app.services.mailDns = {
       resolveTxt: async (n: string) => (n === 'kunde.de' ? [['v=spf1 mx ~all']] : []),
       resolveMx: async (n: string) => (n === 'kunde.de' ? [{ exchange: 'mail.kunde.de', priority: 10 }] : []),

@@ -293,7 +293,7 @@ export const voiceModule: Module = {
       const asked = str(b.voice, "Voice", { max: 120 });
       if (asked && !VOICE_RE.test(asked)) throw bad("Voice: invalid characters");
       // "auto" is the Jarvis voice of whichever provider ends up speaking (Google: by language, kie.ai: Brian, others: their default)
-      const voiceFor = (provider: string | undefined) => (asked === 'auto' ? resolveTtsVoice(asked, b.lang === 'en' ? 'en' : 'de', provider ?? '') : asked);
+      const voiceFor = (provider: string | undefined) => (asked === 'auto' ? resolveTtsVoice(asked, b.lang === 'de' ? 'de' : 'en', provider ?? '') : asked);
       const wantConn = str(b.connection_id, "Connection", { max: 120 });
       const wantProvider = str(b.provider, "Provider", { max: 40 });
       const prefs = prefsOf(ctx.locationId, ctx.user?.id);
