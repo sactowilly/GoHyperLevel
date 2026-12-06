@@ -224,12 +224,12 @@ document.querySelectorAll('input[data-images]').forEach(function(inp){
   inp.addEventListener('change',function(){
     var files=[].slice.call(inp.files||[]);inp.value='';
     files.forEach(function(f){
-      if(form.querySelectorAll('input[name="'+name+'"]').length>=max){alert('Höchstens '+max+(max>1?' Bilder':' Bild'));return}
-      if(!/^image\\/(png|jpeg|gif|webp)$/.test(f.type)){alert('Nur PNG, JPG, GIF oder WebP');return}
+      if(form.querySelectorAll('input[name="'+name+'"]').length>=max){alert('Maximum: '+max+(max>1?' images':' image'));return}
+      if(!/^image\\/(png|jpeg|gif|webp)$/.test(f.type)){alert('Only PNG, JPG, GIF, or WebP images are allowed');return}
       shrink(f).then(function(data){
-        if(data.length>4200000){alert('Bild ist zu groß (höchstens 3 MB)');return}
+        if(data.length>4200000){alert('Image is too large (maximum 3 MB)');return}
         var h=document.createElement('input');h.type='hidden';h.name=name;h.value=data;form.appendChild(h);
-        if(box){var s=document.createElement('span'),i=document.createElement('img'),b=document.createElement('button');i.src=data;i.alt='';b.type='button';b.textContent='✕';b.setAttribute('aria-label','Bild entfernen');
+ if(box){var s=document.createElement('span'),i=document.createElement('img'),b=document.createElement('button');i.src=data;i.alt='';b.type='button';b.textContent='✕';b.setAttribute('aria-label','Remove image');
           b.onclick=function(){h.remove();s.remove()};s.appendChild(i);s.appendChild(b);box.appendChild(s)}
       })})})});
 document.addEventListener('submit',function(e){var m=e.target.getAttribute('data-confirm');if(m&&!confirm(m))e.preventDefault()},true);
@@ -286,7 +286,7 @@ export const communityPortalModule: Module = {
     const levelOf = (g: any, contactId: string | null) => (contactId ? levelFor(memberPoints(app, g.id, contactId), groupSettings(g).levels) : 0);
     const authorBits = (p: Portal, g: any, row: { contact_id: string | null; author_name: string }) => {
       const pr = row.contact_id ? profile(p, row.contact_id) : undefined;
-      const name = pr?.display_name || row.author_name || 'Mitglied';
+    const name = pr?.display_name || row.author_name || 'Member';
       const nameHtml = pr ? `<a class="nm" href="${cbase(p)}/u/${encodeURIComponent(pr.handle)}">${escapeHtml(name)}</a>` : `<strong>${escapeHtml(name)}</strong>`;
       return { name, nameHtml, avatar: (size = '') => avatar(p, name, pr, size, row.contact_id ? levelOf(g, row.contact_id) : 0), team: !row.contact_id };
     };
@@ -321,7 +321,7 @@ export const communityPortalModule: Module = {
       if (!p) return k.unknownPortal();
       const m = k.memberOf(ctx, p);
       if (!m) return ctx.method === 'GET' ? k.loginPage(p, { status: 401, next: ctx.path }) : redirect(p.base, 303);
-      if (ctx.method !== 'GET' && (!k.sameOrigin(ctx) || !safeEqual(ctx.body?.csrf, csrf(m)))) return errorPage(p, m, 'Die Seite war zu lange offen. Bitte neu laden und noch einmal versuchen.', 403);
+      if (ctx.method !== 'GET' && (!k.sameOrigin(ctx) || !safeEqual(ctx.body?.csrf, csrf(m)))) return errorPage(p, m, 'This page has been open too long. Reload it and try again.', 403);
       return fn(p, m);
     };
     /** …and the group, if the member may see it (first visit = joining). */
@@ -329,7 +329,7 @@ export const communityPortalModule: Module = {
       withMember(ctx, (p, m) => {
         const g = parseJson(db.get(`SELECT * FROM community_groups WHERE location_id = ? AND slug = ?`, p.locationId, ctx.params.group), ['access', 'settings']);
         const a = g ? groupAccess(app, g, m.contact) : 'none';
-        if (a === 'banned') return errorPage(p, m, 'Du wurdest aus dieser Gruppe ausgeschlossen. Bei Fragen wende dich an das Team.', 403);
+        if (a === 'banned') return errorPage(p, m, 'You have been removed from this group. Contact the team if you have questions.', 403);
         if (a !== 'ok' || !g) return kit().notFoundPage(p, m);
         joinGroup(app, g, m.contact);
         // Who is here right now, and on which days (the numbers of the analytics), plus whatever the extensions track.
@@ -377,7 +377,7 @@ export const communityPortalModule: Module = {
       (p: Portal, m: Member) => {
         if (!accessibleGroups(app, p.locationId, m.contact).length) return '';
         const n = unreadBell(p, m);
-        return `<a class="pn-link" href="${cbase(p)}">${I.users}<span>Community</span></a><a class="pn-bell" href="${cbase(p)}/notifications" aria-label="Benachrichtigungen${n ? ` (${n} neu)` : ''}">${I.bell}${n ? `<b>${n > 99 ? '99+' : n}</b>` : ''}</a>`;
+        return `<a class="pn-link" href="${cbase(p)}">${I.users}<span>Community</span></a><a class="pn-bell" href="${cbase(p)}/notifications" aria-label="Notifications${n ? ` (${n} new)` : ''}">${I.bell}${n ? `<b>${n > 99 ? '99+' : n}</b>` : ''}</a>`;
       },
     ];
     app.services.portalDashboard = [
@@ -400,7 +400,7 @@ export const communityPortalModule: Module = {
       const members = db.get<{ n: number }>('SELECT COUNT(*) AS n FROM community_members WHERE group_id = ? AND banned_at IS NULL', g.id)!.n;
       const unread = db.get('SELECT 1 FROM community_members WHERE group_id = ? AND contact_id = ?', g.id, m.contact.id) ? unreadInGroup(g, m.contact.id) : 0;
       const cover = g.cover_image ? ` style="background-image:url('${escapeHtml(String(g.cover_image).replace(/['()\\\s<>"]/g, (c) => `%${c.charCodeAt(0).toString(16)}`))}')"` : '';
-      return `<a class="cm-group" href="${gHref(p, g)}"><div class="cv"${cover}>${g.cover_image ? '' : escapeHtml(initials(g.name).slice(0, 1))}</div><div class="b"><h3>${escapeHtml(g.name)}${unread ? `<span class="cm-n">${unread} neu</span>` : ''}</h3>${g.description ? `<p class="muted small" style="margin:0">${escapeHtml(excerptOf(stripMarkdown(g.description), 140))}</p>` : ''}<span class="muted small">${I.users} ${members} ${members === 1 ? 'Mitglied' : "Members"}</span></div></a>`;
+      return `<a class="cm-group" href="${gHref(p, g)}"><div class="cv"${cover}>${g.cover_image ? '' : escapeHtml(initials(g.name).slice(0, 1))}</div><div class="b"><h3>${escapeHtml(g.name)}${unread ? `<span class="cm-n">${unread} new</span>` : ''}</h3>${g.description ? `<p class="muted small" style="margin:0">${escapeHtml(excerptOf(stripMarkdown(g.description), 140))}</p>` : ''}<span class="muted small">${I.users} ${members} ${members === 1 ? 'Member' : 'Members'}</span></div></a>`;
     };
 
     // --- group page parts -------------------------------------------------------------------------
@@ -409,8 +409,8 @@ export const communityPortalModule: Module = {
       const evs = db.get<{ n: number }>('SELECT COUNT(*) AS n FROM community_events WHERE group_id = ? AND ends_at >= ?', g.id, new Date().toISOString())!.n;
       const t: [string, string, string][] = [
         ['feed', gHref(p, g), `${I.chat} Community`],
-        ['events', `${gHref(p, g)}/events`, `${I.cal} Kalender${evs ? ` <span class="cm-n">${evs}</span>` : ''}`],
-        ['members', `${gHref(p, g)}/members`, `${I.users} Mitglieder`],
+        ['events', `${gHref(p, g)}/events`, `${I.cal} Events${evs ? ` <span class="cm-n">${evs}</span>` : ''}`],
+        ['members', `${gHref(p, g)}/members`, `${I.users} Members`],
         ['leaderboard', `${gHref(p, g)}/leaderboard`, `${I.trophy} Rangliste`],
         ...ui.tabs.flatMap((fn) => fn(p, m, g).map((x): [string, string, string] => [x.key, x.href, x.label])),
       ];
@@ -419,7 +419,7 @@ export const communityPortalModule: Module = {
     const head = (p: Portal, g: any) => {
       const members = db.get<{ n: number }>('SELECT COUNT(*) AS n FROM community_members WHERE group_id = ? AND banned_at IS NULL', g.id)!.n;
       const cover = g.cover_image ? ` style="background-image:url('${escapeHtml(String(g.cover_image).replace(/['()\\\s<>"]/g, (c) => `%${c.charCodeAt(0).toString(16)}`))}')"` : '';
-      return `<div class="cm-head"><div class="cm-cover"${cover}>${g.cover_image ? '' : escapeHtml(initials(g.name).slice(0, 1))}</div><div><h1>${escapeHtml(g.name)}</h1><div class="cm-stats"><span>${I.users} ${members} ${members === 1 ? 'Mitglied' : "Members"}</span><a class="cm-link" href="${cbase(p)}">Alle Gruppen</a></div></div></div>`;
+      return `<div class="cm-head"><div class="cm-cover"${cover}>${g.cover_image ? '' : escapeHtml(initials(g.name).slice(0, 1))}</div><div><h1>${escapeHtml(g.name)}</h1><div class="cm-stats"><span>${I.users} ${members} ${members === 1 ? 'Member' : 'Members'}</span><a class="cm-link" href="${cbase(p)}">All groups</a></div></div></div>`;
     };
     const meCard = (p: Portal, m: Member, g: any) => {
       const s = groupSettings(g);
@@ -429,7 +429,7 @@ export const communityPortalModule: Module = {
       const cur = s.levels[lvl - 1]?.points ?? 0;
       const pct = nxt ? Math.round(((pts - cur) / Math.max(1, nxt.missing + pts - cur)) * 100) : 100;
       const pr = ensureProfile(app, p.locationId, m.contact);
-      return `<div class="cm-box"><div class="cm-me">${avatar(p, pr.display_name, pr, '', lvl)}<div style="flex:1;min-width:0"><strong>${escapeHtml(s.levels[lvl - 1]?.name ?? `Level ${lvl}`)}</strong><div class="muted small">${pts} Punkte${nxt ? ` · noch ${nxt.missing} bis ${escapeHtml(nxt.name)}` : ' · höchstes Level'}</div><div class="bar"><i style="width:${pct}%"></i></div></div></div><p class="small" style="margin:10px 0 0"><a href="${cbase(p)}/u/${encodeURIComponent(pr.handle)}">Mein Profil</a> · <a href="${cbase(p)}/profile">Edit</a></p></div>`;
+      return `<div class="cm-box"><div class="cm-me">${avatar(p, pr.display_name, pr, '', lvl)}<div style="flex:1;min-width:0"><strong>${escapeHtml(s.levels[lvl - 1]?.name ?? `Level ${lvl}`)}</strong><div class="muted small">${pts} points${nxt ? ` · ${nxt.missing} to ${escapeHtml(nxt.name)}` : ' · highest level'}</div><div class="bar"><i style="width:${pct}%"></i></div></div></div><p class="small" style="margin:10px 0 0"><a href="${cbase(p)}/u/${encodeURIComponent(pr.handle)}">My profile</a> · <a href="${cbase(p)}/profile">Edit</a></p></div>`;
     };
     const upcoming = (p: Portal, g: any, limit = 3) => {
       const evs = db.all('SELECT * FROM community_events WHERE group_id = ? AND ends_at >= ? ORDER BY starts_at LIMIT ?', g.id, new Date().toISOString(), limit);
@@ -462,7 +462,7 @@ export const communityPortalModule: Module = {
 ${excerpt ? `<p class="cm-excerpt">${escapeHtml(excerpt)}</p>` : ''}
 ${extras}
 ${imgs.length ? `<a class="cm-thumbs" href="${postHref(p, g, post.id)}">${imgs.map((f: string) => `<img src="${fileUrl(p, f)}" alt="" loading="lazy">`).join('')}</a>` : ''}
-<div class="cm-acts">${own ? `<span class="cm-btn" title="Gefällt">${I.heart} ${post.like_count}</span>` : `<form method="post" action="${postHref(p, g, post.id)}/like">${tokenInput(m)}<input type="hidden" name="back" value="${escapeHtml(backTo)}#post-${escapeHtml(post.id)}"><button class="cm-btn${liked ? ' on' : ''}" aria-pressed="${liked}" title="Gefällt mir">${I.heart} ${post.like_count}</button></form>`}<a class="cm-btn" href="${postHref(p, g, post.id)}#kommentare">${I.chat} ${post.comment_count} ${post.comment_count === 1 ? "Comment" : "Comments"}</a>${post.comment_count && post.last_activity_at !== post.created_at ? `<span class="sp small">Letzte Aktivität ${relTime(post.last_activity_at)}</span>` : ''}</div>
+ <div class="cm-acts">${own ? `<span class="cm-btn" title="Liked">${I.heart} ${post.like_count}</span>` : `<form method="post" action="${postHref(p, g, post.id)}/like">${tokenInput(m)}<input type="hidden" name="back" value="${escapeHtml(backTo)}#post-${escapeHtml(post.id)}"><button class="cm-btn${liked ? ' on' : ''}" aria-pressed="${liked}" title="Like">${I.heart} ${post.like_count}</button></form>`}<a class="cm-btn" href="${postHref(p, g, post.id)}#kommentare">${I.chat} ${post.comment_count} ${post.comment_count === 1 ? 'Comment' : 'Comments'}</a>${post.comment_count && post.last_activity_at !== post.created_at ? `<span class="sp small">Last activity ${relTime(post.last_activity_at)}</span>` : ''}</div>
 </article>`;
     };
 
@@ -474,17 +474,17 @@ ${imgs.length ? `<a class="cm-thumbs" href="${postHref(p, g, post.id)}">${imgs.m
       const d = opts.draft ?? {};
       const sel = d.channel_id || (current && writable.some((c) => c.id === current.id) ? current.id : writable[0].id);
       const extras = ui.postExtras.map((h) => h.fields?.(p, m, g, d) ?? '').join('');
-      return `<details class="cm-compose"${opts.error || d.title ? ' open' : ''}><summary>${avatar(p, pr.display_name, pr, 's')}<span class="ph">Schreib etwas …</span></summary>
+      return `<details class="cm-compose"${opts.error || d.title ? ' open' : ''}><summary>${avatar(p, pr.display_name, pr, 's')}<span class="ph">Write something …</span></summary>
 <form class="cm-form" method="post" action="${gHref(p, g)}/posts">${tokenInput(m)}
 ${opts.error ? `<div class="cm-err" role="alert">${escapeHtml(opts.error)}</div>` : ''}
-<input type="text" name="title" placeholder="Titel" maxlength="200" required value="${escapeHtml(d.title ?? '')}" aria-label="Titel">
-<textarea name="body" placeholder="Was möchtest du teilen? **fett**, Listen, Links – @name erwähnt jemanden." maxlength="20000" aria-label="Text">${escapeHtml(d.body ?? '')}</textarea>
+<input type="text" name="title" placeholder="Title" maxlength="200" required value="${escapeHtml(d.title ?? '')}" aria-label="Title">
+<textarea name="body" placeholder="What would you like to share? **bold**, lists, links – @name mentions someone." maxlength="20000" aria-label="Text">${escapeHtml(d.body ?? '')}</textarea>
 <div class="cm-previews"></div>
 ${extras}
 <div class="cm-row"><select name="channel_id" aria-label="Kanal" style="max-width:240px">${writable.map((c) => `<option value="${escapeHtml(c.id)}"${c.id === sel ? ' selected' : ''}>${escapeHtml(`${c.emoji ? `${c.emoji} ` : ''}${c.name}`)}</option>`).join('')}</select>
-<label class="cm-pick cm-btn" hidden>${I.image} Bild<input type="file" accept="image/png,image/jpeg,image/gif,image/webp" multiple data-images="${MAX_POST_IMAGES}" data-name="image" hidden></label>
+<label class="cm-pick cm-btn" hidden>${I.image} Image<input type="file" accept="image/png,image/jpeg,image/gif,image/webp" multiple data-images="${MAX_POST_IMAGES}" data-name="image" hidden></label>
 <span class="grow"></span><button class="btn">Publish</button></div>
-<span class="cm-hint">Bis zu ${MAX_POST_IMAGES} Bilder (PNG, JPG, GIF, WebP, je höchstens 3 MB). Strg+Enter sendet.</span>
+<span class="cm-hint">Up to ${MAX_POST_IMAGES} images (PNG, JPG, GIF, WebP, 3 MB each). Ctrl+Enter submits.</span>
 </form></details>`;
     };
 
@@ -511,8 +511,8 @@ ${extras}
       const chLink = (c: any | null, cls: string) => {
         const n = c ? unread.get(c.id) ?? 0 : allUnread;
         const on = (c?.id ?? '') === (current?.id ?? '');
-        const lock = c && closed.has(c.id) ? ' <span title="Gesperrt">🔒</span>' : '';
-        return `<a class="${cls}${on ? ' on' : ''}" href="${gHref(p, g)}${c ? `?ch=${encodeURIComponent(c.slug)}` : ''}">${cls === 'cm-ch' ? `<span class="e">${escapeHtml(c?.emoji || '#')}</span>` : c?.emoji ? `${escapeHtml(c.emoji)} ` : ''}${escapeHtml(c ? c.name : 'Alle Beiträge')}${lock}${n && !lock ? `<span class="cm-n">${n}</span>` : ''}</a>`;
+        const lock = c && closed.has(c.id) ? ' <span title="Locked">🔒</span>' : '';
+        return `<a class="${cls}${on ? ' on' : ''}" href="${gHref(p, g)}${c ? `?ch=${encodeURIComponent(c.slug)}` : ''}">${cls === 'cm-ch' ? `<span class="e">${escapeHtml(c?.emoji || '#')}</span>` : c?.emoji ? `${escapeHtml(c.emoji)} ` : ''}${escapeHtml(c ? c.name : 'All posts')}${lock}${n && !lock ? `<span class="cm-n">${n}</span>` : ''}</a>`;
       };
       let lastCat = '';
       const sideList = [chLink(null, 'cm-ch'), ...chans.map((c) => {
@@ -521,16 +521,16 @@ ${extras}
         return cat + chLink(c, 'cm-ch');
       })].join('');
       const pager = total > PER_PAGE
-        ? `<div class="cm-pager">${page > 1 ? `<a class="btn ghost" href="${gHref(p, g)}?${qs({ page: String(page - 1) })}">← Neuere</a>` : '<span></span>'}${page * PER_PAGE < total ? `<a class="btn ghost" href="${gHref(p, g)}?${qs({ page: String(page + 1) })}">Ältere →</a>` : ''}</div>`
+        ? `<div class="cm-pager">${page > 1 ? `<a class="btn ghost" href="${gHref(p, g)}?${qs({ page: String(page - 1) })}">← Newer</a>` : '<span></span>'}${page * PER_PAGE < total ? `<a class="btn ghost" href="${gHref(p, g)}?${qs({ page: String(page + 1) })}">Older →</a>` : ''}</div>`
         : '';
       const feed = lockedHere
-        ? `<div class="cm-box cm-empty"><p><strong>🔒 Dieser Kanal ist für dich noch gesperrt.</strong></p><p class="small">${escapeHtml(closed.get(current.id) ?? '')}</p></div>`
+        ? `<div class="cm-box cm-empty"><p><strong>🔒 This channel is still locked for you.</strong></p><p class="small">${escapeHtml(closed.get(current.id) ?? '')}</p></div>`
         : posts.length
           ? posts.map((post) => postCard(p, m, g, post, current ? null : byId.get(post.channel_id), post.contact_id !== m.contact.id && post.last_activity_at > (reads.get(post.id) ?? since), here)).join('')
-          : `<div class="cm-box cm-empty"><p><strong>Noch keine Beiträge${current ? ' in diesem Kanal' : filter ? ' mit diesem Filter' : ''}.</strong></p><p class="small">Schreib den ersten – zum Beispiel eine kurze Vorstellung.</p></div>`;
-      const about = g.description ? `<div class="cm-box"><h3>Über die Gruppe</h3><div class="prose small">${renderMarkdown(g.description)}</div></div>` : '';
-      const chips = `<nav class="cm-chips" aria-label="Kanäle">${[chLink(null, ''), ...chans.map((c) => chLink(c, ''))].join('')}</nav>`;
-      const filterBar = filters.length ? `<nav class="cm-filter" aria-label="Beiträge filtern"><a href="${gHref(p, g)}${current ? `?ch=${encodeURIComponent(current.slug)}` : ''}" class="${filter ? '' : 'on'}">All</a>${filters.map((f) => `<a href="${gHref(p, g)}?${new URLSearchParams({ ...(current ? { ch: current.slug } : {}), f: f.key })}" class="${filter?.key === f.key ? 'on' : ''}">${f.label}</a>`).join('')}</nav>` : '';
+          : `<div class="cm-box cm-empty"><p><strong>No posts yet${current ? ' in this channel' : filter ? ' match this filter' : ''}.</strong></p><p class="small">Be the first to post, for example with a short introduction.</p></div>`;
+      const about = g.description ? `<div class="cm-box"><h3>About this group</h3><div class="prose small">${renderMarkdown(g.description)}</div></div>` : '';
+      const chips = `<nav class="cm-chips" aria-label="Channels">${[chLink(null, ''), ...chans.map((c) => chLink(c, ''))].join('')}</nav>`;
+      const filterBar = filters.length ? `<nav class="cm-filter" aria-label="Filter posts"><a href="${gHref(p, g)}${current ? `?ch=${encodeURIComponent(current.slug)}` : ''}" class="${filter ? '' : 'on'}">All</a>${filters.map((f) => `<a href="${gHref(p, g)}?${new URLSearchParams({ ...(current ? { ch: current.slug } : {}), f: f.key })}" class="${filter?.key === f.key ? 'on' : ''}">${f.label}</a>`).join('')}</nav>` : '';
       const top = ui.feedTop.map((fn) => fn(p, m, g, q)).join('');
       const side = ui.side.map((fn) => fn(p, m, g)).join('');
       return frame(
@@ -543,7 +543,7 @@ ${chips}${top}
 ${current?.description ? `<p class="muted" style="margin:0 0 12px">${escapeHtml(current.description)}</p>` : ''}
 ${lockedHere ? '' : current?.admin_only && !CAN.writeAnnouncements(roleIn(g, m.contact.id)) ? '<p class="cm-hint" style="margin:0 0 12px">In diesem Kanal schreibt nur das Team.</p>' : composer(p, m, g, open, current && !lockedHere ? current : null, opts)}
 ${filterBar}${feed}${pager}
-</section><aside class="cm-side"><nav class="cm-box cm-chlist" aria-label="Kanäle">${sideList}</nav>${meCard(p, m, g)}${side}${upcoming(p, g)}${about}</aside></div>`,
+</section><aside class="cm-side"><nav class="cm-box cm-chlist" aria-label="Channels">${sideList}</nav>${meCard(p, m, g)}${side}${upcoming(p, g)}${about}</aside></div>`,
         opts.status,
       );
     };
@@ -554,15 +554,15 @@ ${filterBar}${feed}${pager}
       const own = c.contact_id === m.contact.id;
       const liked = !!db.get('SELECT 1 FROM community_likes WHERE target_id = ? AND contact_id = ?', c.id, m.contact.id);
       const here = `${postHref(p, g, post.id)}#c-${c.id}`;
-      const like = own || a.team ? (c.like_count ? `<span class="cm-link">${I.heart} ${c.like_count}</span>` : '') : `<form method="post" action="${gHref(p, g)}/c/${encodeURIComponent(c.id)}/like">${tokenInput(m)}<input type="hidden" name="back" value="${escapeHtml(here)}"><button class="cm-link" style="${liked ? 'color:#e11d48;font-weight:700' : ''}" aria-pressed="${liked}">${I.heart} ${liked ? 'Gefällt dir' : 'Gefällt mir'}${c.like_count ? ` · ${c.like_count}` : ''}</button></form>`;
+      const like = own || a.team ? (c.like_count ? `<span class="cm-link">${I.heart} ${c.like_count}</span>` : '') : `<form method="post" action="${gHref(p, g)}/c/${encodeURIComponent(c.id)}/like">${tokenInput(m)}<input type="hidden" name="back" value="${escapeHtml(here)}"><button class="cm-link" style="${liked ? 'color:#e11d48;font-weight:700' : ''}" aria-pressed="${liked}">${I.heart} ${liked ? 'Liked' : 'Like'}${c.like_count ? ` · ${c.like_count}` : ''}</button></form>`;
       const reply = !c.parent_id
-        ? `<details><summary class="cm-link">Antworten</summary><form class="cm-mini" method="post" action="${postHref(p, g, post.id)}/comments">${tokenInput(m)}<input type="hidden" name="parent_id" value="${escapeHtml(c.id)}"><textarea class="cm-in" name="body" required maxlength="5000" placeholder="Antwort an ${escapeHtml(a.name)} …" aria-label="Antwort"></textarea><div><button class="btn">Antworten</button></div></form></details>`
+        ? `<details><summary class="cm-link">Reply</summary><form class="cm-mini" method="post" action="${postHref(p, g, post.id)}/comments">${tokenInput(m)}<input type="hidden" name="parent_id" value="${escapeHtml(c.id)}"><textarea class="cm-in" name="body" required maxlength="5000" placeholder="Reply to ${escapeHtml(a.name)} …" aria-label="Reply"></textarea><div><button class="btn">Reply</button></div></form></details>`
         : '';
       const tools = own
-        ? `<form method="post" action="${gHref(p, g)}/c/${encodeURIComponent(c.id)}/delete" data-confirm="Kommentar löschen?">${tokenInput(m)}<button class="cm-link">Delete</button></form>`
+        ? `<form method="post" action="${gHref(p, g)}/c/${encodeURIComponent(c.id)}/delete" data-confirm="Delete this comment?">${tokenInput(m)}<button class="cm-link">Delete</button></form>`
         : a.team
           ? ''
-          : `<details class="cm-report"><summary class="cm-link">${I.flag} Melden</summary><form class="cm-mini" method="post" action="${gHref(p, g)}/c/${encodeURIComponent(c.id)}/report">${tokenInput(m)}<input class="cm-in" type="text" name="reason" maxlength="500" placeholder="Was stimmt nicht? (optional)" aria-label="Grund"><div><button class="btn ghost">Ans Team melden</button></div></form></details>`;
+          : `<details class="cm-report"><summary class="cm-link">${I.flag} Report</summary><form class="cm-mini" method="post" action="${gHref(p, g)}/c/${encodeURIComponent(c.id)}/report">${tokenInput(m)}<input class="cm-in" type="text" name="reason" maxlength="500" placeholder="What is wrong? (optional)" aria-label="Reason"><div><button class="btn ghost">Report to the team</button></div></form></details>`;
       const role = c.contact_id ? roleIn(g, c.contact_id) : null;
       const roleTag = role ? `<span class="cm-tag">${role === 'admin' ? 'Admin' : 'Moderator'}</span>` : '';
       const modTools = ui.commentActions.map((fn) => fn(p, m, g, post, c, csrf(m))).join('');
@@ -582,10 +582,10 @@ ${filterBar}${feed}${pager}
       const imgs: string[] = post.images ?? [];
       const here = postHref(p, g, post.id);
       const actions = `<div class="cm-acts">
-${own ? `<span class="cm-btn">${I.heart} ${post.like_count}</span>` : `<form method="post" action="${here}/like">${tokenInput(m)}<input type="hidden" name="back" value="${escapeHtml(here)}"><button class="cm-btn${liked ? ' on' : ''}" aria-pressed="${liked}">${I.heart} ${liked ? 'Gefällt dir' : 'Gefällt mir'} · ${post.like_count}</button></form>`}
-<form method="post" action="${here}/follow">${tokenInput(m)}<button class="cm-btn f${following ? ' on' : ''}" aria-pressed="${following}" title="Bei neuen Kommentaren benachrichtigt werden">${I.bell} ${following ? 'Du folgst' : 'Folgen'}</button></form>
+ ${own ? `<span class="cm-btn">${I.heart} ${post.like_count}</span>` : `<form method="post" action="${here}/like">${tokenInput(m)}<input type="hidden" name="back" value="${escapeHtml(here)}"><button class="cm-btn${liked ? ' on' : ''}" aria-pressed="${liked}">${I.heart} ${liked ? 'Liked' : 'Like'} · ${post.like_count}</button></form>`}
+<form method="post" action="${here}/follow">${tokenInput(m)}<button class="cm-btn f${following ? ' on' : ''}" aria-pressed="${following}" title="Get notified about new comments">${I.bell} ${following ? 'Following' : 'Follow'}</button></form>
 <span class="sp"></span>
-${own ? `<a class="cm-link" href="${here}/edit">Edit</a><form method="post" action="${here}/delete" data-confirm="Beitrag mit allen Kommentaren löschen?">${tokenInput(m)}<button class="cm-link">Delete</button></form>` : a.team ? '' : `<details class="cm-report"><summary class="cm-link">${I.flag} Melden</summary><form class="cm-mini" method="post" action="${here}/report">${tokenInput(m)}<input class="cm-in" type="text" name="reason" maxlength="500" placeholder="Was stimmt nicht? (optional)" aria-label="Grund"><div><button class="btn ghost">Ans Team melden</button></div></form></details>`}
+ ${own ? `<a class="cm-link" href="${here}/edit">Edit</a><form method="post" action="${here}/delete" data-confirm="Delete this post and all its comments?">${tokenInput(m)}<button class="cm-link">Delete</button></form>` : a.team ? '' : `<details class="cm-report"><summary class="cm-link">${I.flag} Report</summary><form class="cm-mini" method="post" action="${here}/report">${tokenInput(m)}<input class="cm-in" type="text" name="reason" maxlength="500" placeholder="What is wrong? (optional)" aria-label="Reason"><div><button class="btn ghost">Report to the team</button></div></form></details>`}
 ${ui.postActions.map((fn) => fn(p, m, g, post, csrf(m))).join('')}
 </div>`;
       return frame(
@@ -600,13 +600,13 @@ ${ui.postActions.map((fn) => fn(p, m, g, post, csrf(m))).join('')}
 <h1>${escapeHtml(post.title)}</h1>
 ${post.body ? `<div class="prose">${renderText(p, post.body, !a.team)}</div>` : ''}
 ${ui.postExtras.map((h) => h.full?.(p, m, g, post) ?? '').join('')}
-${imgs.length ? `<div class="cm-gallery${imgs.length === 1 ? ' one' : ''}">${imgs.map((f) => `<a href="${fileUrl(p, f)}" target="_blank" rel="noopener"><img src="${fileUrl(p, f)}" alt="Bild zum Beitrag" loading="lazy"></a>`).join('')}</div>` : ''}
+ ${imgs.length ? `<div class="cm-gallery${imgs.length === 1 ? ' one' : ''}">${imgs.map((f) => `<a href="${fileUrl(p, f)}" target="_blank" rel="noopener"><img src="${fileUrl(p, f)}" alt="Post image" loading="lazy"></a>`).join('')}</div>` : ''}
 ${actions}
 </article>
 <section class="cm-post cm-comments" id="kommentare"><h2>${comments.length} ${comments.length === 1 ? "Comment" : "Comments"}</h2>
 <form class="cm-mini" method="post" action="${here}/comments" style="margin-bottom:6px">${tokenInput(m)}
 ${opts.error ? `<div class="cm-err" role="alert">${escapeHtml(opts.error)}</div>` : ''}
-<textarea class="cm-in" name="body" required maxlength="5000" placeholder="Schreib einen Kommentar … (@name erwähnt jemanden)" aria-label="Kommentar">${escapeHtml(opts.draft ?? '')}</textarea><div><button class="btn">Comment</button></div></form>
+<textarea class="cm-in" name="body" required maxlength="5000" placeholder="Write a comment … (@name mentions someone)" aria-label="Comment">${escapeHtml(opts.draft ?? '')}</textarea><div><button class="btn">Comment</button></div></form>
 ${top.map((c) => commentHtml(p, m, g, post, c, kids(c.id))).join('')}
 </section>
 </section><aside class="cm-side">${meCard(p, m, g)}${upcoming(p, g)}</aside></div>`,
@@ -629,8 +629,8 @@ ${top.map((c) => commentHtml(p, m, g, post, c, kids(c.id))).join('')}
           p,
           m,
           'Community',
-          `<div class="crumb"><a href="${p.base}">Start</a></div><h1>Community</h1><p class="muted">Tausch dich mit den anderen Mitgliedern aus.</p>
-${groups.length ? `<div class="cm-groups" style="margin-top:18px">${groups.map((g) => groupCard(p, m, g)).join('')}</div>` : '<div class="panel empty"><h2>Noch keine Gruppe für dich</h2><p class="muted">Sobald du Zugang zu einer Community-Gruppe hast, erscheint sie hier.</p></div>'}`,
+          `<div class="crumb"><a href="${p.base}">Home</a></div><h1>Community</h1><p class="muted">Connect with other members.</p>
+${groups.length ? `<div class="cm-groups" style="margin-top:18px">${groups.map((g) => groupCard(p, m, g)).join('')}</div>` : '<div class="panel empty"><h2>No groups yet</h2><p class="muted">Community groups you can access will appear here.</p></div>'}`,
         );
       }),
     );
@@ -673,7 +673,7 @@ ${groups.length ? `<div class="cm-groups" style="margin-top:18px">${groups.map((
 
     router.get('/portal/:p/community/g/:group/p/:post', 'public', (ctx) =>
       withPost(ctx, (p, m, g, post) => {
-        const r = postPage(p, m, g, post, { notice: ctx.query.get('gemeldet') === '1' ? 'Danke! Das Team schaut sich die Meldung an.' : '' });
+        const r = postPage(p, m, g, post, { notice: ctx.query.get('gemeldet') === '1' ? 'Thank you! The team will review your report.' : '' });
         markRead(app, m.contact.id, post.id);
         return r;
       }),
@@ -737,14 +737,14 @@ ${groups.length ? `<div class="cm-groups" style="margin-top:18px">${groups.map((
     );
     router.post('/portal/:p/community/g/:group/p/:post/delete', 'public', (ctx) =>
       withPost(ctx, (p, m, g, post) => {
-        if (post.contact_id !== m.contact.id) return errorPage(p, m, 'Nur eigene Beiträge kannst du löschen.', 403);
+        if (post.contact_id !== m.contact.id) return errorPage(p, m, 'You can only delete your own posts.', 403);
         deletePost(app, post);
         return redirect(gHref(p, g), 303);
       }),
     );
     router.post('/portal/:p/community/g/:group/c/:comment/delete', 'public', (ctx) =>
       withComment(ctx, (p, m, g, c, post) => {
-        if (c.contact_id !== m.contact.id) return errorPage(p, m, 'Nur eigene Kommentare kannst du löschen.', 403);
+        if (c.contact_id !== m.contact.id) return errorPage(p, m, 'You can only delete your own comments.', 403);
         deleteComment(app, c);
         return redirect(`${postHref(p, g, post.id)}#kommentare`, 303);
       }),
@@ -753,8 +753,8 @@ ${groups.length ? `<div class="cm-groups" style="margin-top:18px">${groups.map((
       frame(
         p,
         m,
-        'Beitrag bearbeiten',
-        `<div class="crumb"><a href="${gHref(p, g)}">${escapeHtml(g.name)}</a> / <a href="${postHref(p, g, post.id)}">${escapeHtml(post.title)}</a></div><h1>Beitrag bearbeiten</h1>
+        'Edit post',
+        `<div class="crumb"><a href="${gHref(p, g)}">${escapeHtml(g.name)}</a> / <a href="${postHref(p, g, post.id)}">${escapeHtml(post.title)}</a></div><h1>Edit post</h1>
 <div class="cm-compose" style="max-width:760px"><form class="cm-form" method="post" action="${postHref(p, g, post.id)}/edit">${tokenInput(m)}
 ${error ? `<div class="cm-err" role="alert">${escapeHtml(error)}</div>` : ''}
 <label for="t">Title</label><input id="t" type="text" name="title" maxlength="200" required value="${escapeHtml(draft?.title ?? post.title)}">
@@ -763,11 +763,11 @@ ${error ? `<div class="cm-err" role="alert">${escapeHtml(error)}</div>` : ''}
         status,
       );
     router.get('/portal/:p/community/g/:group/p/:post/edit', 'public', (ctx) =>
-      withPost(ctx, (p, m, g, post) => (post.contact_id === m.contact.id ? editPage(p, m, g, post) : errorPage(p, m, 'Nur eigene Beiträge kannst du bearbeiten.', 403))),
+      withPost(ctx, (p, m, g, post) => (post.contact_id === m.contact.id ? editPage(p, m, g, post) : errorPage(p, m, 'You can only edit your own posts.', 403))),
     );
     router.post('/portal/:p/community/g/:group/p/:post/edit', 'public', (ctx) =>
       withPost(ctx, (p, m, g, post) => {
-        if (post.contact_id !== m.contact.id) return errorPage(p, m, 'Nur eigene Beiträge kannst du bearbeiten.', 403);
+        if (post.contact_id !== m.contact.id) return errorPage(p, m, 'You can only edit your own posts.', 403);
         try {
           editPost(app, g, post, { title: ctx.body?.title, body: ctx.body?.body }, false);
           return redirect(postHref(p, g, post.id), 303);
@@ -788,15 +788,15 @@ ${error ? `<div class="cm-err" role="alert">${escapeHtml(error)}</div>` : ''}
           const live = e.starts_at <= nowIso && e.ends_at >= nowIso;
           const day = formatInTz(e.starts_at, tz(p), { weekday: undefined, day: 'numeric', month: undefined, year: undefined, hour: undefined, minute: undefined });
           const mon = formatInTz(e.starts_at, tz(p), { weekday: undefined, day: undefined, month: 'short', year: undefined, hour: undefined, minute: undefined });
-          const range = `${formatInTz(e.starts_at, tz(p), { weekday: 'long', year: undefined })} – ${formatInTz(e.ends_at, tz(p), { weekday: undefined, day: undefined, month: undefined, year: undefined })} Uhr`;
-          return `<div class="cm-ev" id="e-${escapeHtml(e.id)}"><div class="d"><b>${escapeHtml(day)}</b><small>${escapeHtml(mon)}</small></div><div class="bd"><h3>${escapeHtml(e.title)} ${live ? '<span class="cm-tag new">Läuft gerade</span>' : ''}</h3><div class="muted small">${escapeHtml(range)}</div>${e.description ? `<div class="prose small" style="margin-top:6px">${renderMarkdown(e.description)}</div>` : ''}<div class="cm-acts">${e.link && e.ends_at >= nowIso ? `<a class="btn" href="${escapeHtml(e.link)}" target="_blank" rel="noopener noreferrer">Teilnehmen</a>` : ''}<a class="cm-btn" href="${gHref(p, g)}/events/${encodeURIComponent(e.id)}/ics">${I.cal} In meinen Kalender</a></div></div></div>`;
+          const range = `${formatInTz(e.starts_at, tz(p), { weekday: 'long', year: undefined })} – ${formatInTz(e.ends_at, tz(p), { weekday: undefined, day: undefined, month: undefined, year: undefined })}`;
+          return `<div class="cm-ev" id="e-${escapeHtml(e.id)}"><div class="d"><b>${escapeHtml(day)}</b><small>${escapeHtml(mon)}</small></div><div class="bd"><h3>${escapeHtml(e.title)} ${live ? '<span class="cm-tag new">Live now</span>' : ''}</h3><div class="muted small">${escapeHtml(range)}</div>${e.description ? `<div class="prose small" style="margin-top:6px">${renderMarkdown(e.description)}</div>` : ''}<div class="cm-acts">${e.link && e.ends_at >= nowIso ? `<a class="btn" href="${escapeHtml(e.link)}" target="_blank" rel="noopener noreferrer">Join event</a>` : ''}<a class="cm-btn" href="${gHref(p, g)}/events/${encodeURIComponent(e.id)}/ics">${I.cal} Add to calendar</a></div></div></div>`;
         };
         return frame(
           p,
           m,
-          `Kalender · ${g.name}`,
-          `${head(p, g)}${tabs(p, m, g, 'events')}<div style="max-width:820px">${next.length ? next.map(ev).join('') : '<div class="cm-box cm-empty"><p><strong>Gerade keine Termine geplant.</strong></p><p class="small">Neue Termine erscheinen hier – und auf Wunsch in deinen Benachrichtigungen.</p></div>'}
-${past.length ? `<details style="margin-top:18px"><summary class="muted" style="cursor:pointer">Vergangene Termine (${past.length})</summary><div style="margin-top:12px;opacity:.75">${past.map(ev).join('')}</div></details>` : ''}</div>`,
+          `Events · ${g.name}`,
+          `${head(p, g)}${tabs(p, m, g, 'events')}<div style="max-width:820px">${next.length ? next.map(ev).join('') : '<div class="cm-box cm-empty"><p><strong>No upcoming events.</strong></p><p class="small">New events will appear here and, if you choose, in your notifications.</p></div>'}
+${past.length ? `<details style="margin-top:18px"><summary class="muted" style="cursor:pointer">Past events (${past.length})</summary><div style="margin-top:12px;opacity:.75">${past.map(ev).join('')}</div></details>` : ''}</div>`,
         );
       }),
     );
@@ -805,7 +805,7 @@ ${past.length ? `<details style="margin-top:18px"><summary class="muted" style="
         const e = db.get('SELECT * FROM community_events WHERE id = ? AND group_id = ?', ctx.params.id, g.id);
         if (!e) return kit().notFoundPage(p, m);
         const r = text(icsFeed(g.name, [{ id: e.id, start_at: e.starts_at, end_at: e.ends_at, title: e.title, description: [e.description, e.link].filter(Boolean).join('\n\n') }]), 'text/calendar; charset=utf-8');
-        r.headers['content-disposition'] = 'attachment; filename="termin.ics"';
+        r.headers['content-disposition'] = 'attachment; filename="event.ics"';
         return r;
       }),
     );
@@ -820,7 +820,7 @@ ${past.length ? `<details style="margin-top:18px"><summary class="muted" style="
         const onlyOnline = ctx.query.get('online') === '1' && ext.online.enabled;
         const view = ctx.query.get('view') === 'map' && ext.map.enabled ? 'map' : 'list';
         if (!ext.directory.enabled && !CAN.moderate(roleIn(g, m.contact.id)))
-          return frame(p, m, `Mitglieder · ${g.name}`, `${head(p, g)}${tabs(p, m, g, 'members')}<div class="cm-box cm-empty">Das Mitgliederverzeichnis ist in dieser Gruppe ausgeschaltet.</div>`);
+        return frame(p, m, `Members · ${g.name}`, `${head(p, g)}${tabs(p, m, g, 'members')}<div class="cm-box cm-empty">The member directory is disabled for this group.</div>`);
         const all = db.all<any>(
           `SELECT m.contact_id, m.joined_at, m.last_seen_at, pr.display_name, pr.handle, pr.bio, pr.avatar_file_id, pe.headline, pe.city, pe.country, COALESCE(pe.show_on_map, 0) AS show_on_map,
              (SELECT COALESCE(SUM(points), 0) FROM community_points WHERE group_id = m.group_id AND contact_id = m.contact_id) AS points
@@ -839,14 +839,14 @@ ${past.length ? `<details style="margin-top:18px"><summary class="muted" style="
         const card = (r: any) => {
           const lvl = levelFor(r.points, s.levels);
           const role = roles.get(r.contact_id);
-          const dm = ext.dms.enabled && r.contact_id !== m.contact.id ? `<a class="cm-btn" href="${cbase(p)}/messages/${encodeURIComponent(r.handle)}" title="Nachricht schreiben" aria-label="Nachricht an ${escapeHtml(r.display_name)}">${I.chat}</a>` : '';
-          return `<div class="cm-mem"><a class="cm-memlink" href="${cbase(p)}/u/${encodeURIComponent(r.handle)}">${avatar(p, r.display_name, r as Profile, '', lvl)}${online.has(r.contact_id) ? '<span class="dot on" title="Gerade online"></span>' : ''}<div class="t"><div><strong>${escapeHtml(r.display_name)}</strong>${role ? ` <span class="cm-tag">${role === 'admin' ? 'Admin' : 'Moderator'}</span>` : ''}</div><div class="muted small">@${escapeHtml(r.handle)} · ${escapeHtml(s.levels[lvl - 1]?.name ?? `Level ${lvl}`)}</div>${r.headline || r.bio ? `<div class="muted small">${escapeHtml(excerptOf(r.headline || r.bio, 60))}</div>` : ''}<div class="muted small">Mitglied seit ${since(r.joined_at)}${r.city ? ` · ${escapeHtml(r.city)}` : ''}</div></div></a>${dm}</div>`;
+          const dm = ext.dms.enabled && r.contact_id !== m.contact.id ? `<a class="cm-btn" href="${cbase(p)}/messages/${encodeURIComponent(r.handle)}" title="Send a message" aria-label="Message ${escapeHtml(r.display_name)}">${I.chat}</a>` : '';
+        return `<div class="cm-mem"><a class="cm-memlink" href="${cbase(p)}/u/${encodeURIComponent(r.handle)}">${avatar(p, r.display_name, r as Profile, '', lvl)}${online.has(r.contact_id) ? '<span class="dot on" title="Online now"></span>' : ''}<div class="t"><div><strong>${escapeHtml(r.display_name)}</strong>${role ? ` <span class="cm-tag">${role === 'admin' ? 'Admin' : 'Moderator'}</span>` : ''}</div><div class="muted small">@${escapeHtml(r.handle)} · ${escapeHtml(s.levels[lvl - 1]?.name ?? `Level ${lvl}`)}</div>${r.headline || r.bio ? `<div class="muted small">${escapeHtml(excerptOf(r.headline || r.bio, 60))}</div>` : ''}<div class="muted small">Member since ${since(r.joined_at)}${r.city ? ` · ${escapeHtml(r.city)}` : ''}</div></div></a>${dm}</div>`;
         };
         const qsOf = (extra: Record<string, string>) => new URLSearchParams({ ...(q ? { q } : {}), ...(minLevel > 1 ? { level: String(minLevel) } : {}), ...(sort !== 'active' ? { sort } : {}), ...(onlyOnline ? { online: '1' } : {}), ...extra }).toString();
-        const toolbar = `<form method="get" class="cm-toolbar"><input class="cm-in grow" type="search" name="q" value="${escapeHtml(q)}" placeholder="Name, Stadt oder Thema suchen" aria-label="Mitglied suchen">
-<select class="cm-in" name="level" aria-label="Mindestens Level">${s.levels.map((l, i) => `<option value="${i + 1}"${minLevel === i + 1 ? ' selected' : ''}>${i ? `ab ${escapeHtml(l.name)}` : 'Alle Levels'}</option>`).join('')}</select>
-<select class="cm-in" name="sort" aria-label="Sortierung"><option value="active"${sort === 'active' ? ' selected' : ''}>Last active</option><option value="points"${sort === 'points' ? ' selected' : ''}>Meiste Punkte</option><option value="new"${sort === 'new' ? ' selected' : ''}>Newest</option></select>
-${ext.online.enabled ? `<label class="cm-pick"><input type="checkbox" name="online" value="1"${onlyOnline ? ' checked' : ''}> Nur online (${nOnline})</label>` : ''}<input type="hidden" name="view" value="${view}"><button class="btn ghost">Filtern</button></form>`;
+         const toolbar = `<form method="get" class="cm-toolbar"><input class="cm-in grow" type="search" name="q" value="${escapeHtml(q)}" placeholder="Search by name, city, or topic" aria-label="Search members">
+<select class="cm-in" name="level" aria-label="Minimum level">${s.levels.map((l, i) => `<option value="${i + 1}"${minLevel === i + 1 ? ' selected' : ''}>${i ? `Level ${escapeHtml(l.name)} and up` : 'All levels'}</option>`).join('')}</select>
+<select class="cm-in" name="sort" aria-label="Sort by"><option value="active"${sort === 'active' ? ' selected' : ''}>Last active</option><option value="points"${sort === 'points' ? ' selected' : ''}>Most points</option><option value="new"${sort === 'new' ? ' selected' : ''}>Newest</option></select>
+${ext.online.enabled ? `<label class="cm-pick"><input type="checkbox" name="online" value="1"${onlyOnline ? ' checked' : ''}> Online only (${nOnline})</label>` : ''}<input type="hidden" name="view" value="${view}"><button class="btn ghost">Filter</button></form>`;
         const seg = ext.map.enabled ? `<div class="cm-seg"><a href="?${qsOf({ view: 'list' })}" class="${view === 'list' ? 'on' : ''}">List</a><a href="?${qsOf({ view: 'map' })}" class="${view === 'map' ? 'on' : ''}">Card</a></div>` : '';
         let content = '';
         if (view === 'map') {
@@ -854,15 +854,15 @@ ${ext.online.enabled ? `<label class="cm-pick"><input type="checkbox" name="onli
           const geo = pointsOf(mapped.map((r) => ({ city: r.city, country: r.country })));
           const inEurope = geo.points.filter((x) => inRegion('europe', x.lat, x.lon)).length;
           const region: Region = ctx.query.get('region') === 'world' ? 'world' : ctx.query.get('region') === 'europe' ? 'europe' : geo.points.length && inEurope / geo.points.length >= 0.6 ? 'europe' : 'world';
-          content = `<div class="cm-box"><div class="cm-row" style="margin-bottom:8px"><strong class="grow">${mapped.length} ${mapped.length === 1 ? 'Mitglied zeigt' : 'Mitglieder zeigen'} ihren Ort</strong><div class="cm-seg" style="margin:0"><a href="?${qsOf({ view: 'map', region: 'europe' })}" class="${region === 'europe' ? 'on' : ''}">Europa</a><a href="?${qsOf({ view: 'map', region: 'world' })}" class="${region === 'world' ? 'on' : ''}">Welt</a></div></div>${mapSvg(region, geo.points)}
-<p class="cm-hint" style="margin:8px 0 0">Nur wer in seinem Profil „Auf der Karte zeigen“ gewählt hat, taucht auf – und immer nur mit der Stadt, nie mit der genauen Adresse.</p></div>
-${geo.countries.length ? `<div class="cm-box" style="margin-top:12px"><h3>Nach Ländern</h3>${geo.countries.map((c) => `<p style="margin:0 0 6px"><strong>${escapeHtml(c.country)}</strong> · ${c.n}${c.cities.length ? ` <span class="muted small">(${c.cities.map(escapeHtml).join(', ')})</span>` : ''}</p>`).join('')}${geo.unplaced ? `<p class="muted small" style="margin:6px 0 0">${geo.unplaced} weitere Orte sind nicht auf der Karte zu finden.</p>` : ''}</div>` : ''}`;
-        } else content = rows.length ? `<div class="cm-members">${rows.slice(0, 300).map(card).join('')}</div>${rows.length > 300 ? `<p class="cm-hint">Die ersten 300 von ${rows.length} – verfeinere die Suche.</p>` : ''}` : '<div class="cm-box cm-empty">Niemanden gefunden.</div>';
+          content = `<div class="cm-box"><div class="cm-row" style="margin-bottom:8px"><strong class="grow">${mapped.length} ${mapped.length === 1 ? 'member has' : 'members have'} shared a location</strong><div class="cm-seg" style="margin:0"><a href="?${qsOf({ view: 'map', region: 'europe' })}" class="${region === 'europe' ? 'on' : ''}">Europe</a><a href="?${qsOf({ view: 'map', region: 'world' })}" class="${region === 'world' ? 'on' : ''}">World</a></div></div>${mapSvg(region, geo.points)}
+<p class="cm-hint" style="margin:8px 0 0">Only members who enabled “Show on map” in their profile appear here. Only their city is shown, never their exact address.</p></div>
+${geo.countries.length ? `<div class="cm-box" style="margin-top:12px"><h3>By country</h3>${geo.countries.map((c) => `<p style="margin:0 0 6px"><strong>${escapeHtml(c.country)}</strong> · ${c.n}${c.cities.length ? ` <span class="muted small">(${c.cities.map(escapeHtml).join(', ')})</span>` : ''}</p>`).join('')}${geo.unplaced ? `<p class="muted small" style="margin:6px 0 0">${geo.unplaced} additional locations are not shown on the map.</p>` : ''}</div>` : ''}`;
+        } else content = rows.length ? `<div class="cm-members">${rows.slice(0, 300).map(card).join('')}</div>${rows.length > 300 ? `<p class="cm-hint">Showing the first 300 of ${rows.length}. Refine your search.</p>` : ''}` : '<div class="cm-box cm-empty">No members found.</div>';
         return frame(
           p,
           m,
-          `Mitglieder · ${g.name}`,
-          `${head(p, g)}${tabs(p, m, g, 'members')}<div class="cm-row" style="margin-bottom:6px"><span class="muted grow">${all.length} ${all.length === 1 ? 'Mitglied' : "Members"}${ext.online.enabled ? ` · <span class="dot on"></span> ${nOnline} online` : ''}</span>${seg}</div>${toolbar}${content}`,
+          `Members · ${g.name}`,
+          `${head(p, g)}${tabs(p, m, g, 'members')}<div class="cm-row" style="margin-bottom:6px"><span class="muted grow">${all.length} ${all.length === 1 ? 'Member' : 'Members'}${ext.online.enabled ? ` · <span class="dot on"></span> ${nOnline} online` : ''}</span>${seg}</div>${toolbar}${content}`,
         );
       }),
     );
@@ -893,11 +893,11 @@ ${geo.countries.length ? `<div class="cm-box" style="margin-top:12px"><h3>Nach L
 ${rows.length ? `<ol class="cm-lb">${rows
             .map((r, i) => {
               const pr = profile(p, r.contact_id);
-              const name = pr?.display_name ?? 'Mitglied';
+            const name = pr?.display_name ?? 'Member';
               return `<li class="${r.contact_id === m.contact.id ? 'me' : ''}"><span class="r${i < 3 ? ' top' : ''}">${i < 3 ? medal[i] : i + 1}</span>${avatar(p, name, pr, 's', levelFor(memberPoints(app, g.id, r.contact_id), s.levels))}<a href="${pr ? `${cbase(p)}/u/${encodeURIComponent(pr.handle)}` : '#'}" style="color:inherit;text-decoration:none;font-weight:600">${escapeHtml(name)}</a><span class="p">+${r.points}</span></li>`;
             })
-            .join('')}</ol>` : '<p class="cm-empty">In diesem Zeitraum hat noch niemand Punkte gesammelt.</p>'}
-<p class="cm-hint" style="margin:12px 0 0">Punkte gibt es für Beiträge (${s.points.post}), Kommentare (${s.points.comment}) und jedes „Gefällt mir“, das du bekommst (${s.points.like}).</p>
+            .join('')}</ol>` : '<p class="cm-empty">No one has earned points during this period yet.</p>'}
+<p class="cm-hint" style="margin:12px 0 0">Points are awarded for posts (${s.points.post}), comments (${s.points.comment}), and each like you receive (${s.points.like}).</p>
 </div></section>
 <aside class="cm-side">${meCard(p, m, g)}<div class="cm-box"><h3>Levels</h3><div class="cm-lvls">${s.levels
             .map((l, i) => {
@@ -929,21 +929,21 @@ ${rows.length ? `<ol class="cm-lb">${rows
         const roleNames = shared.map((g) => roleIn(g, them.id)).filter(Boolean);
         const canDm = !self && shared.some((g) => extOf(app, g.id).dms.enabled);
         const online = !self && shared.some((g) => extOf(app, g.id).online.enabled) && onlineIds(app, p.locationId, [them.id]).has(them.id);
-        const meta = [joined ? `Mitglied seit ${escapeHtml(formatInTz(joined, tz(p), { weekday: undefined, day: undefined, month: 'long', year: 'numeric', hour: undefined, minute: undefined }))}` : '', pe.city || pe.country ? `${escapeHtml([pe.city, pe.country].filter(Boolean).join(', '))}` : ''].filter(Boolean);
+         const meta = [joined ? `Member since ${escapeHtml(formatInTz(joined, tz(p), { weekday: undefined, day: undefined, month: 'long', year: 'numeric', hour: undefined, minute: undefined }))}` : '', pe.city || pe.country ? `${escapeHtml([pe.city, pe.country].filter(Boolean).join(', '))}` : ''].filter(Boolean);
         const links = pe.links.length ? `<p class="cm-links">${pe.links.map((l) => `<a href="${escapeHtml(l.url)}" target="_blank" rel="nofollow ugc noopener noreferrer">${escapeHtml(l.label)} ↗</a>`).join('')}</p>` : '';
         const extra = ui.profileView.map((fn) => fn(p, m, shared, them, pr)).join('');
         return frame(
           p,
           m,
           pr.display_name,
-          `<div class="cm-prof">${avatar(p, pr.display_name, pr, 'l')}<div><h1>${escapeHtml(pr.display_name)}${roleNames.includes('admin') ? ' <span class="cm-tag">Admin</span>' : roleNames.includes('moderator') ? ' <span class="cm-tag">Moderator</span>' : ''}</h1><div class="muted">@${escapeHtml(pr.handle)}${pe.headline ? ` · ${escapeHtml(pe.headline)}` : ''}${online ? ' · <span class="dot on"></span> online' : ''}</div>${pr.bio ? `<p style="margin:8px 0 0;white-space:pre-line">${escapeHtml(pr.bio)}</p>` : ''}${meta.length ? `<p class="muted small" style="margin:6px 0 0">${meta.join(' · ')}</p>` : ''}${links}<p style="margin:10px 0 0;display:flex;gap:8px;flex-wrap:wrap">${self ? `<a class="btn ghost" href="${cbase(p)}/profile">Profil bearbeiten</a>` : ''}${canDm ? `<a class="btn" href="${cbase(p)}/messages/${encodeURIComponent(pr.handle)}">${I.chat} Nachricht schreiben</a>` : ''}</p></div></div>
-${extra}<div class="cm-grid"><section><h2>Beiträge</h2>${posts.length ? posts.map((x) => `<a class="cm-post" style="display:block;text-decoration:none;color:inherit" href="${postHref(p, groups.get(x.group_id), x.id)}"><div class="muted small">${escapeHtml(groups.get(x.group_id)?.name ?? '')} · ${relTime(x.created_at)}</div><strong style="font-size:17px">${escapeHtml(x.title)}</strong><p class="cm-excerpt">${escapeHtml(excerptOf(stripMarkdown(x.body), 160))}</p></a>`).join('') : '<p class="muted">Noch keine Beiträge.</p>'}</section>
-<aside class="cm-side"><div class="cm-box"><h3>Gruppen</h3>${shared.map((g) => {
+           `<div class="cm-prof">${avatar(p, pr.display_name, pr, 'l')}<div><h1>${escapeHtml(pr.display_name)}${roleNames.includes('admin') ? ' <span class="cm-tag">Admin</span>' : roleNames.includes('moderator') ? ' <span class="cm-tag">Moderator</span>' : ''}</h1><div class="muted">@${escapeHtml(pr.handle)}${pe.headline ? ` · ${escapeHtml(pe.headline)}` : ''}${online ? ' · <span class="dot on"></span> online' : ''}</div>${pr.bio ? `<p style="margin:8px 0 0;white-space:pre-line">${escapeHtml(pr.bio)}</p>` : ''}${meta.length ? `<p class="muted small" style="margin:6px 0 0">${meta.join(' · ')}</p>` : ''}${links}<p style="margin:10px 0 0;display:flex;gap:8px;flex-wrap:wrap">${self ? `<a class="btn ghost" href="${cbase(p)}/profile">Edit profile</a>` : ''}${canDm ? `<a class="btn" href="${cbase(p)}/messages/${encodeURIComponent(pr.handle)}">${I.chat} Send a message</a>` : ''}</p></div></div>
+${extra}<div class="cm-grid"><section><h2>Posts</h2>${posts.length ? posts.map((x) => `<a class="cm-post" style="display:block;text-decoration:none;color:inherit" href="${postHref(p, groups.get(x.group_id), x.id)}"><div class="muted small">${escapeHtml(groups.get(x.group_id)?.name ?? '')} · ${relTime(x.created_at)}</div><strong style="font-size:17px">${escapeHtml(x.title)}</strong><p class="cm-excerpt">${escapeHtml(excerptOf(stripMarkdown(x.body), 160))}</p></a>`).join('') : '<p class="muted">No posts yet.</p>'}</section>
+<aside class="cm-side"><div class="cm-box"><h3>Groups</h3>${shared.map((g) => {
             const pts = memberPoints(app, g.id, them.id);
             const s = groupSettings(g);
             const l = levelFor(pts, s.levels);
-            return `<p style="margin:0 0 8px"><a href="${gHref(p, g)}">${escapeHtml(g.name)}</a><br><span class="muted small">${escapeHtml(s.levels[l - 1]?.name ?? `Level ${l}`)} · ${pts} Punkte</span></p>`;
-          }).join('') || '<p class="muted small">Noch in keiner Gruppe.</p>'}</div></aside></div>`,
+            return `<p style="margin:0 0 8px"><a href="${gHref(p, g)}">${escapeHtml(g.name)}</a><br><span class="muted small">${escapeHtml(s.levels[l - 1]?.name ?? `Level ${l}`)} · ${pts} points</span></p>`;
+          }).join('') || '<p class="muted small">Not in any groups yet.</p>'}</div></aside></div>`,
         );
       }),
     );
@@ -953,18 +953,18 @@ ${extra}<div class="cm-grid"><section><h2>Beiträge</h2>${posts.length ? posts.m
       return frame(
         p,
         m,
-        'Mein Profil',
-        `<div class="crumb"><a href="${cbase(p)}">Community</a></div><h1>Mein Profil</h1>
+        'My profile',
+        `<div class="crumb"><a href="${cbase(p)}">Community</a></div><h1>My profile</h1>
 ${opts.notice ? `<div class="cm-ok" role="status">${escapeHtml(opts.notice)}</div>` : ''}
 <div class="cm-compose" style="max-width:640px"><form class="cm-form" method="post" action="${cbase(p)}/profile">${tokenInput(m)}
 ${opts.error ? `<div class="cm-err" role="alert">${escapeHtml(opts.error)}</div>` : ''}
-<div class="cm-row">${avatar(p, pr.display_name, pr, 'l')}<div class="cm-previews"></div><div style="display:flex;flex-direction:column;gap:8px"><label class="cm-pick cm-btn" hidden>${I.image} Neues Bild<input type="file" accept="image/png,image/jpeg,image/gif,image/webp" data-images="1" data-name="avatar" hidden></label>${pr.avatar_file_id ? '<label class="small"><input type="checkbox" name="remove_avatar" value="1"> Bild entfernen</label>' : ''}</div></div>
+<div class="cm-row">${avatar(p, pr.display_name, pr, 'l')}<div class="cm-previews"></div><div style="display:flex;flex-direction:column;gap:8px"><label class="cm-pick cm-btn" hidden>${I.image} New image<input type="file" accept="image/png,image/jpeg,image/gif,image/webp" data-images="1" data-name="avatar" hidden></label>${pr.avatar_file_id ? '<label class="small"><input type="checkbox" name="remove_avatar" value="1"> Remove image</label>' : ''}</div></div>
 <label for="dn">Display name</label><input id="dn" type="text" name="display_name" maxlength="60" required value="${escapeHtml(pr.display_name)}">
-<span class="cm-hint">Andere erwähnen dich mit <strong>@${escapeHtml(pr.handle)}</strong>. Deine E-Mail-Adresse sieht niemand.</span>
-<label for="bio">Über mich</label><textarea id="bio" name="bio" maxlength="500" rows="4" placeholder="Ein, zwei Sätze über dich">${escapeHtml(pr.bio)}</textarea>
+<span class="cm-hint">Others can mention you with <strong>@${escapeHtml(pr.handle)}</strong>. Your email address is private.</span>
+<label for="bio">About me</label><textarea id="bio" name="bio" maxlength="500" rows="4" placeholder="A sentence or two about you">${escapeHtml(pr.bio)}</textarea>
 ${ui.profileEdit.map((fn) => fn(p, m)).join('')}
-<label class="small" style="font-weight:500;color:var(--text)"><input type="hidden" name="digest" value="0"><input type="checkbox" name="digest" value="1"${pr.digest ? ' checked' : ''}> Tägliche E-Mail mit meinen ungelesenen Benachrichtigungen</label>
-<div class="cm-row"><a class="btn ghost" href="${cbase(p)}/u/${encodeURIComponent(pr.handle)}">Ansehen</a><span class="grow"></span><button class="btn">Save</button></div>
+<label class="small" style="font-weight:500;color:var(--text)"><input type="hidden" name="digest" value="0"><input type="checkbox" name="digest" value="1"${pr.digest ? ' checked' : ''}> Daily email with my unread notifications</label>
+<div class="cm-row"><a class="btn ghost" href="${cbase(p)}/u/${encodeURIComponent(pr.handle)}">View profile</a><span class="grow"></span><button class="btn">Save</button></div>
 </form></div>`,
         opts.status,
       );
@@ -978,7 +978,7 @@ ${ui.profileEdit.map((fn) => fn(p, m)).join('')}
           updateProfile(app, p.locationId, m.contact as Contact, { display_name: b.display_name, bio: b.bio, digest: digest.length ? digest.includes('1') : undefined, avatar: formAll(ctx, 'avatar')[0], remove_avatar: b.remove_avatar === '1' });
           for (const fn of ui.profileSave) fn(p, m, b, (name) => formAll(ctx, name));
           profilesById.clear();
-          return profileForm(p, m, { notice: 'Gespeichert.' });
+          return profileForm(p, m, { notice: 'Saved.' });
         } catch (e) {
           const f = fail(e);
           return profileForm(p, m, { error: f.msg, status: f.status });
@@ -1001,9 +1001,9 @@ ${ui.profileEdit.map((fn) => fn(p, m)).join('')}
           p,
           m,
           "Notifications",
-          `<div class="crumb"><a href="${cbase(p)}">Community</a></div><div class="cm-row" style="margin-bottom:14px;max-width:760px"><h1 class="grow" style="margin:0">Notifications</h1>${unread ? `<form method="post" action="${cbase(p)}/notifications/read">${tokenInput(m)}<button class="btn ghost">Alle als gelesen markieren</button></form>` : ''}</div>
-<div class="cm-box" style="padding:0;max-width:760px;overflow:hidden">${rows.length ? `<ul class="cm-notes">${rows.map((n) => `<li><a class="${n.read_at ? '' : 'un'}" href="${cbase(p)}/notifications/${encodeURIComponent(n.id)}"><span class="ic">${icon(n.kind)}</span><span><strong>${escapeHtml(n.text)}</strong><br><span class="muted small">${n.group_name ? `${escapeHtml(n.group_name)} · ` : ''}${relTime(n.created_at)}</span></span></a></li>`).join('')}</ul>` : '<p class="cm-empty">Noch keine Benachrichtigungen. Wenn jemand auf deine Beiträge antwortet oder dich erwähnt, siehst du es hier.</p>'}</div>
-<p class="cm-hint">Die tägliche Zusammenfassung per E-Mail stellst du in deinem <a href="${cbase(p)}/profile">Profil</a> ein.</p>`,
+           `<div class="crumb"><a href="${cbase(p)}">Community</a></div><div class="cm-row" style="margin-bottom:14px;max-width:760px"><h1 class="grow" style="margin:0">Notifications</h1>${unread ? `<form method="post" action="${cbase(p)}/notifications/read">${tokenInput(m)}<button class="btn ghost">Mark all as read</button></form>` : ''}</div>
+<div class="cm-box" style="padding:0;max-width:760px;overflow:hidden">${rows.length ? `<ul class="cm-notes">${rows.map((n) => `<li><a class="${n.read_at ? '' : 'un'}" href="${cbase(p)}/notifications/${encodeURIComponent(n.id)}"><span class="ic">${icon(n.kind)}</span><span><strong>${escapeHtml(n.text)}</strong><br><span class="muted small">${n.group_name ? `${escapeHtml(n.group_name)} · ` : ''}${relTime(n.created_at)}</span></span></a></li>`).join('')}</ul>` : '<p class="cm-empty">No notifications yet. Replies to your posts and mentions will appear here.</p>'}</div>
+<p class="cm-hint">Manage your daily email summary in your <a href="${cbase(p)}/profile">profile</a>.</p>`,
         );
       }),
     );

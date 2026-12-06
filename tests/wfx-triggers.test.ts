@@ -9,7 +9,7 @@ import { newApp, readRun, type T } from './wfx-helpers.js';
 /** The additional triggers: pure helpers first, then each trigger end to end with a moved clock. */
 
 describe('cron', () => {
-  it('reads cron expressions and refuses nonsense in German', () => {
+  it('reads cron expressions and reports invalid input in English', () => {
     expect(parseCron('0 9 * * 1-5').dow).toEqual(new Set([1, 2, 3, 4, 5]));
     expect([...parseCron('*/15 * * * *').minute]).toEqual([0, 15, 30, 45]);
     expect([...parseCron('0 8,12,18 * * *').hour]).toEqual([8, 12, 18]);
@@ -17,14 +17,14 @@ describe('cron', () => {
     expect(parseCron('0 9 * * MON-FRI').dow.has(5)).toBe(true);
     expect(parseCron('0 9 * * 7').dow.has(0)).toBe(true);
     expect(parseCron('@daily').source).toBe('0 0 * * *');
-    expect(() => parseCron('0 9 * *')).toThrow(/fünf Felder/);
+    expect(() => parseCron('0 9 * *')).toThrow(/five fields/);
     expect(() => parseCron('61 9 * * *')).toThrow(/Minute/);
-    expect(() => parseCron('0 25 * * *')).toThrow(/Stunde/);
-    expect(() => parseCron('0 9 32 * *')).toThrow(/Tag/);
-    expect(() => parseCron('0 9 * 13 *')).toThrow(/Monat/);
-    expect(() => parseCron('0 9 * * 9')).toThrow(/Wochentag/);
-    expect(() => parseCron('*/0 * * * *')).toThrow(/Schrittweite/);
-    expect(() => parseCron('5-1 * * * *')).toThrow(/rückwärts/);
+    expect(() => parseCron('0 25 * * *')).toThrow(/Hour/);
+    expect(() => parseCron('0 9 32 * *')).toThrow(/Day/);
+    expect(() => parseCron('0 9 * 13 *')).toThrow(/Month/);
+    expect(() => parseCron('0 9 * * 9')).toThrow(/Weekday/);
+    expect(() => parseCron('*/0 * * * *')).toThrow(/step/);
+    expect(() => parseCron('5-1 * * * *')).toThrow(/backwards/);
     expect(() => parseCron('a b c d e')).toThrow();
   });
 

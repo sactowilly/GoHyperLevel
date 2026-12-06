@@ -147,7 +147,7 @@ export function ttsDefaults(app: App, locationId: string, o: Pick<SpeakIn, 'conn
     connectionId: o.connectionId || s.connection_id || null,
     model: o.model || (own ? s.model : ''),
     voice: o.voice || (own ? s.voice : ''),
-    language: o.language || s.language || 'de',
+    language: o.language || s.language || 'en',
     speed: o.speed ?? s.speed,
     instructions: o.instructions ?? (own ? s.instructions : ''),
   };
@@ -212,7 +212,7 @@ export async function transcribe(app: App, o: ListenIn): Promise<ListenOut> {
   const s = loadVoiceSettings(app, o.locationId).stt;
   const conn = await voiceConnection(app, o.locationId, 'stt', o.connectionId || s.connection_id || null);
   const model = o.model || s.model || conn.model || '';
-  const language = o.language || s.language || 'de';
+  const language = o.language || s.language || 'en';
   const fileMime = mime;
   const ext = { 'audio/webm': 'webm', 'audio/ogg': 'ogg', 'audio/mpeg': 'mp3', 'audio/wav': 'wav', 'audio/mp4': 'm4a', 'audio/flac': 'flac', 'audio/aac': 'aac' }[fileMime] ?? 'bin';
   const started = Date.now();
@@ -225,7 +225,7 @@ export async function transcribe(app: App, o: ListenIn): Promise<ListenOut> {
     { prompt: clean(o.vocabulary ?? '').slice(0, 500), language, audio: { url: 'memory://aufnahme', mime: fileMime, name: `aufnahme.${ext}` }, params: o.params as Record<string, any> | undefined },
     { data: o.audio, mime: fileMime },
   );
-  if (typeof step.text !== 'string') throw new VoiceError(`${conn.label || conn.provider} hat keinen Text geliefert`, false, 0, conn.provider);
+  if (typeof step.text !== 'string') throw new VoiceError(`${conn.label || conn.provider} did not return any text`, false, 0, conn.provider);
   const ms = Date.now() - started;
   bumpUsage(app, o.locationId, 'stt', o.audio.length, ms);
   return { text: step.text.replace(/\s+/g, ' ').trim(), provider: conn.provider, connection_id: conn.connectionId, model, bytes: o.audio.length, ms };

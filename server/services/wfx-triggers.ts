@@ -27,8 +27,8 @@ function field(src: string, lo: number, hi: number, label: string, names = false
   const val = (s: string): number => {
     const k = s.toLowerCase();
     const n = names && k in NAMES ? NAMES[k] : /^\d+$/.test(s) ? Number(s) : NaN;
-    if (Number.isNaN(n) || n < lo || n > hi + (label === 'Wochentag' ? 1 : 0)) throw new Error(`${label}: “${s}” is invalid (${lo}–${hi})`);
-    return label === 'Wochentag' && n === 7 ? 0 : n;
+    if (Number.isNaN(n) || n < lo || n > hi + (label === 'Weekday' ? 1 : 0)) throw new Error(`${label}: “${s}” is invalid (${lo}–${hi})`);
+    return label === 'Weekday' && n === 7 ? 0 : n;
   };
   for (const part of src.split(',')) {
     if (!part) throw new Error(`${label}: empty entry`);
@@ -41,24 +41,24 @@ function field(src: string, lo: number, hi: number, label: string, names = false
     else if (range.includes('-')) {
       const [x, y] = range.split('-');
       [a, b] = [val(x), val(y)];
-      if (label === 'Wochentag' && y === '7') b = 7;
+      if (label === 'Weekday' && y === '7') b = 7;
     } else {
       a = val(range);
       b = stepS === undefined ? a : hi;
     }
-    if (a > b && !(label === 'Wochentag' && b === 0)) throw new Error(`${label}: range “${range}” is backwards`);
-    for (let n = a; n <= b; n += step) out.add(label === 'Wochentag' && n === 7 ? 0 : n);
+    if (a > b && !(label === 'Weekday' && b === 0)) throw new Error(`${label}: range “${range}” is backwards`);
+    for (let n = a; n <= b; n += step) out.add(label === 'Weekday' && n === 7 ? 0 : n);
   }
   return { set: out, any: src === '*' || src === '?' };
 }
 
-/** Reads `m h dom mon dow` (also lists, ranges, steps, names and @daily-style macros). Throws a German message when it is invalid. */
+/** Reads `m h dom mon dow` (also lists, ranges, steps, names, and @daily-style macros). Throws an English message when invalid. */
 export function parseCron(expr: string): Cron {
   const src = String(expr ?? '').trim().replace(/\s+/g, ' ');
   const full = MACROS[src.toLowerCase()] ?? src;
   const p = full.split(' ');
   if (p.length !== 5) throw new Error("Schedule: five fields expected: minute hour day month weekday (e.g. 0 9 * * 1-5)");
-  const [mi, h, d, mo, w] = [field(p[0], 0, 59, 'Minute'), field(p[1], 0, 23, 'Stunde'), field(p[2], 1, 31, 'Tag'), field(p[3], 1, 12, 'Monat', true), field(p[4], 0, 6, "Weekday", true)];
+  const [mi, h, d, mo, w] = [field(p[0], 0, 59, 'Minute'), field(p[1], 0, 23, 'Hour'), field(p[2], 1, 31, 'Day'), field(p[3], 1, 12, 'Month', true), field(p[4], 0, 6, 'Weekday', true)];
   return { minute: mi.set, hour: h.set, dom: d.set, month: mo.set, dow: w.set, domAny: d.any, dowAny: w.any, source: full };
 }
 
