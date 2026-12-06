@@ -55,7 +55,7 @@ async function load(kind: CardKind, q: string): Promise<Row[]> {
       return list(await api.get('/api/appointments'))
         .filter((a) => match(a.title, fullName(a)))
         .slice(0, 40)
-        .map((a) => ({ id: a.id, title: a.title, sub: `${new Date(a.start_at).toLocaleString('de-DE', { dateStyle: 'short', timeStyle: 'short' })} · ${a.calendar_name ?? ''}` }));
+        .map((a) => ({ id: a.id, title: a.title, sub: `${new Date(a.start_at).toLocaleString('en-US', { dateStyle: 'short', timeStyle: 'short' })} · ${a.calendar_name ?? ''}` }));
     case 'report':
       return list(await api.get('/api/reports/library'))
         .filter((r) => match(r.name))

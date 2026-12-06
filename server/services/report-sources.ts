@@ -29,7 +29,7 @@ export function lookupTable(table: string, labelSql = 'name', idCol = 'id'): Loo
 }
 
 export const userLookup = lookupTable('users', 'name');
-export const contactLookup = lookupTable('contacts', `COALESCE(NULLIF(TRIM(first_name || ' ' || last_name), ''), NULLIF(email, ''), NULLIF(phone, ''), 'Unbekannt')`);
+export const contactLookup = lookupTable('contacts', `COALESCE(NULLIF(TRIM(first_name || ' ' || last_name), ''), NULLIF(email, ''), NULLIF(phone, ''), 'Unknown')`);
 export const locationLookup = lookupTable('locations', 'name');
 
 /** Pipeline stages in their pipeline order (funnels and stage charts keep that order). */
@@ -74,7 +74,7 @@ const number = (key: string, label: string, sql: string, format: ReportField['fo
 const user = (key: string, label: string, sql: string, empty = "Unassigned"): ReportField => ({ key, label, type: 'string', sql, lookup: userLookup, empty });
 const looked = (key: string, label: string, sql: string, lookup: Lookup, empty = "(none)"): ReportField => ({ key, label, type: 'string', sql, lookup, empty });
 
-/** Join on the contact of a row + the contact's fields as "Kontakt: …". */
+/** Join on the contact for a row and include the contact's fields. */
 export function contactJoin(fk: string): { joins: Record<string, ReportJoin>; fields: ReportField[] } {
   const g = { join: 'contact', group: "Contact" };
   return {
@@ -83,7 +83,7 @@ export function contactJoin(fk: string): { joins: Record<string, ReportJoin>; fi
       looked('contact', "Contact", fk, contactLookup, "No contact"),
       text('contact_source', "Contact: source", `jc.source`, { ...g, empty: "Unknown" }),
       { key: 'contact_tags', label: "Contact: tags", type: 'tags', sql: 'jc.tags', ...g },
-      text('contact_city', 'Kontakt: Stadt', 'jc.city', g),
+      text('contact_city', 'Contact: city', 'jc.city', g),
       text('contact_country', "Contact: country", 'jc.country', g),
       text('contact_company', "Contact: company", 'jc.company', g),
       { ...user('contact_owner', "Contact: owner", 'jc.assigned_to'), ...g },
@@ -93,8 +93,8 @@ export function contactJoin(fk: string): { joins: Record<string, ReportJoin>; fi
 }
 
 const MSG_STATUS = { queued: "Waiting", sent: "Sent", delivered: "Delivered", read: "Read", logged: "Saved", failed: "Failed", received: "Received" };
-const CHANNELS = { email: 'E-Mail', sms: 'SMS', chat: "Live chat", whatsapp: 'WhatsApp', messenger: 'Messenger', instagram: 'Instagram', call: "Call" };
-const INVOICE_STATUS = { draft: 'Entwurf', sent: "Open", paid: "Paid", accepted: 'Angenommen', void: "Cancelled", credited: 'Gutgeschrieben' };
+const CHANNELS = { email: 'Email', sms: 'SMS', chat: "Live chat", whatsapp: 'WhatsApp', messenger: 'Messenger', instagram: 'Instagram', call: "Call" };
+const INVOICE_STATUS = { draft: 'Draft', sent: "Open", paid: "Paid", accepted: 'Accepted', void: "Cancelled", credited: 'Credited' };
 /** The stored status, with an invoice closed by its credit notes (stored `void`) as `credited` – not "Storniert". */
 const INVOICE_STATUS_SQL = `CASE WHEN ${creditClosedSql('i.')} THEN 'credited' ELSE i.status END`;
 
@@ -124,8 +124,8 @@ export const BUILTIN_SOURCES: ReportSource[] = [
       date('created_at', "Created on", 'c.created_at'),
       date('last_activity_at', "Last activity", 'c.last_activity_at'),
       text('source', "Source", 'c.source', { empty: "Unknown" }),
-      user('assigned_to', 'Zuständig', 'c.assigned_to'),
-      text('city', 'Stadt', 'c.city'),
+      user('assigned_to', 'Assigned to', 'c.assigned_to'),
+      text('city', 'City', 'c.city'),
       text('country', "Country", 'c.country'),
       text('company', "Company", 'c.company'),
       { key: 'tags', label: 'Tags', type: 'tags', sql: 'c.tags' },
@@ -156,7 +156,7 @@ export const BUILTIN_SOURCES: ReportSource[] = [
     joins: oppContact.joins,
     fields: [
       date('created_at', "Created on", 'o.created_at'),
-      date('closed_at', 'Abgeschlossen am', `COALESCE(o.closed_at, CASE WHEN o.status != 'open' THEN o.updated_at END)`),
+      date('closed_at', 'Closed on', `COALESCE(o.closed_at, CASE WHEN o.status != 'open' THEN o.updated_at END)`),
       date('won_at', "Won on", `CASE WHEN o.status = 'won' THEN COALESCE(o.closed_at, o.updated_at) END`),
       date('lost_at', "Lost on", `CASE WHEN o.status = 'lost' THEN COALESCE(o.closed_at, o.updated_at) END`),
       date('stage_changed_at', "Stage changed on", 'COALESCE(o.stage_changed_at, o.created_at)'),
@@ -166,10 +166,10 @@ export const BUILTIN_SOURCES: ReportSource[] = [
       looked('stage', "Stage", 'o.stage_id', stageLookup),
       choice('status', 'Status', 'o.status', { open: "Open", won: "Won", lost: "Lost", abandoned: "Abandoned" }),
       text('source', "Source", 'o.source', { empty: "Unknown" }),
-      text('lost_reason', 'Verlustgrund', `CASE WHEN o.status = 'lost' THEN NULLIF(o.lost_reason, '') END`, { empty: "Not specified" }),
+      text('lost_reason', 'Loss reason', `CASE WHEN o.status = 'lost' THEN NULLIF(o.lost_reason, '') END`, { empty: "Not specified" }),
       text('currency', "Currency", `COALESCE(NULLIF(o.currency, ''), 'EUR')`),
-      flag('close_overdue', 'Abschluss überfällig', `o.status = 'open' AND o.expected_close_date IS NOT NULL AND o.expected_close_date < date('now')`, "Overdue", "On schedule"),
-      user('assigned_to', 'Zuständig', 'o.assigned_to'),
+      flag('close_overdue', 'Expected close date overdue', `o.status = 'open' AND o.expected_close_date IS NOT NULL AND o.expected_close_date < date('now')`, "Overdue", "On schedule"),
+      user('assigned_to', 'Assigned to', 'o.assigned_to'),
       number('value', "Value", 'o.value', 'money'),
       number('weighted_value', "Weighted value", `(o.value * ${PROB} / 100.0)`, 'money'),
       number('probability', "Probability", PROB, 'percent'),
@@ -205,15 +205,15 @@ export const BUILTIN_SOURCES: ReportSource[] = [
       date('created_at', "Created on", 't.created_at'),
       date('due_at', "Due on", 't.due_at'),
       date('completed_at', "Done on", 't.completed_at'),
-      user('assigned_to', 'Zuständig', 't.assigned_to'),
-      flag('done', 'Status', 't.done = 1', 'Erledigt', "Open"),
+      user('assigned_to', 'Assigned to', 't.assigned_to'),
+      flag('done', 'Status', 't.done = 1', 'Done', "Open"),
       flag('overdue', "Overdue", `t.done = 0 AND t.due_at IS NOT NULL AND t.due_at < ${NOW}`, "Overdue", "On schedule"),
       text('title', "Title", 't.title', { noGroup: true }),
       number('days_to_complete', "Days to done", '(julianday(t.completed_at) - julianday(t.created_at))', 'days'),
       ...taskContact.fields,
     ],
     calcs: [
-      { key: 'done_count', label: 'Erledigt', sql: 'SUM(t.done = 1)' },
+      { key: 'done_count', label: 'Completed', sql: 'SUM(t.done = 1)' },
       { key: 'open_count', label: "Open", sql: 'SUM(t.done = 0)' },
       { key: 'completion_rate', label: "Completion rate", sql: '100.0 * SUM(t.done = 1) / NULLIF(COUNT(*), 0)', format: 'percent' },
     ],
@@ -234,7 +234,7 @@ export const BUILTIN_SOURCES: ReportSource[] = [
       date('created_at', "Booked on", 'a.created_at'),
       looked('calendar', "Calendars", 'a.calendar_id', lookupTable('calendars', 'name')),
       choice('status', 'Status', 'a.status', { confirmed: "Confirmed", showed: "Showed", noshow: "No-show", cancelled: "Cancelled" }),
-      text('source', 'Herkunft', 'a.source', { empty: "Unknown" }),
+      text('source', 'Source', 'a.source', { empty: "Unknown" }),
       number('duration', "Duration", '((julianday(a.end_at) - julianday(a.start_at)) * 1440)', 'minutes'),
       number('lead_days', "Lead time", '(julianday(a.start_at) - julianday(a.created_at))', 'days'),
       ...apptContact.fields,
@@ -263,7 +263,7 @@ export const BUILTIN_SOURCES: ReportSource[] = [
       choice('direction', "Direction", 'm.direction', { in: "Incoming", out: "Outgoing" }),
       choice('status', 'Status', 'm.status', MSG_STATUS),
       user('user', "Sent by", 'm.user_id', "Automatic/system"),
-      text('source', 'Herkunft', 'm.source', { empty: "Direct" }),
+      text('source', 'Source', 'm.source', { empty: "Direct" }),
       // Opened / clicked are people; Apple Mail, mail-provider proxies and security scanners are counted apart (docs/email-tracking.md).
       flag('opened', "Opened", 'm.opened_at IS NOT NULL'),
       flag('clicked', "Clicked", 'm.clicked_at IS NOT NULL'),
@@ -311,9 +311,9 @@ export const BUILTIN_SOURCES: ReportSource[] = [
     fields: [
       date('started_at', "Call on", 'k.started_at'),
       choice('direction', "Direction", 'k.direction', { in: "Incoming", out: "Outgoing" }),
-      choice('status', 'Status', 'k.status', { completed: 'Angenommen', missed: "Missed", voicemail: 'Voicemail', busy: "Busy", 'no-answer': 'Nicht erreicht', canceled: 'Abgebrochen', failed: "Failed", ringing: "Ringing", 'in-progress': 'Läuft', initiated: "Connecting" }),
-      flag('answered', 'Angenommen', 'k.answered = 1', 'Angenommen', "Not answered"),
-      user('user', 'Mitarbeiter', 'k.user_id', "Unassigned"),
+      choice('status', 'Status', 'k.status', { completed: 'Answered', missed: "Missed", voicemail: 'Voicemail', busy: "Busy", 'no-answer': 'No answer', canceled: 'Canceled', failed: "Failed", ringing: "Ringing", 'in-progress': 'In progress', initiated: "Connecting" }),
+      flag('answered', 'Answered', 'k.answered = 1', 'Answered', "Not answered"),
+      user('user', 'Team member', 'k.user_id', "Unassigned"),
       number('duration', "Call duration", '(k.duration / 60.0)', 'minutes'),
       ...callContact.fields,
     ],
@@ -337,7 +337,7 @@ export const BUILTIN_SOURCES: ReportSource[] = [
       date('issued_at', "Invoice date", 'i.issued_at'),
       date('paid_at', "Paid on", 'i.paid_at'),
       date('due_at', "Due on", 'i.due_at'),
-      choice('kind', 'Art', 'i.kind', { invoice: "Invoice", estimate: "Quote" }),
+      choice('kind', 'Type', 'i.kind', { invoice: "Invoice", estimate: "Quote" }),
       choice('status', 'Status', INVOICE_STATUS_SQL, INVOICE_STATUS),
       flag('overdue', "Overdue", `i.kind = 'invoice' AND i.status = 'sent' AND i.total_cents - i.paid_cents - i.credited_cents - i.deducted_cents > 0 AND i.due_at < ${TODAY}`, "Overdue", "Not overdue"),
       flag('recurring', "Subscription invoice", 'i.parent_id IS NOT NULL', "Subscription", "One-off"),
@@ -407,7 +407,7 @@ export const BUILTIN_SOURCES: ReportSource[] = [
     from: 'campaign_recipients r JOIN campaigns cp ON cp.id = r.campaign_id LEFT JOIN messages rm ON rm.id = r.message_id',
     location: 'cp.location_id',
     dateField: 'sent_at',
-    countLabel: 'Empfänger',
+    countLabel: 'Recipients',
     fields: [
       date('sent_at', "Sent on", 'COALESCE(r.sent_at, cp.sent_at, cp.started_at, cp.created_at)'),
       looked('campaign', "Campaign", 'r.campaign_id', lookupTable('campaigns', 'name')),
@@ -455,7 +455,7 @@ export const BUILTIN_SOURCES: ReportSource[] = [
     countLabel: "Touchpoints",
     fields: [
       date('created_at', "Time", 'at.created_at'),
-      choice('kind', 'Art', 'at.kind', { visit: "Visit", form: "Form", booking: 'Termin', chat: 'Chat', purchase: 'Kauf' }),
+      choice('kind', 'Type', 'at.kind', { visit: "Visit", form: "Form", booking: 'Appointment', chat: 'Chat', purchase: 'Purchase' }),
       choice('channel', "Channel", 'at.channel', { direct: "Direct", referral: "Referrer", campaign: "Campaign" }),
       text('source', "Source", 'at.source', { empty: "Unknown" }),
       text('medium', 'Medium', 'at.medium', { empty: "(none)" }),
@@ -486,7 +486,7 @@ export const BUILTIN_SOURCES: ReportSource[] = [
       looked('affiliate', 'Partner', 'ac.affiliate_id', lookupTable('affiliates', `COALESCE(NULLIF(name, ''), email)`)),
       looked('program', "Programme", 'ac.program_id', lookupTable('affiliate_programs', 'name')),
       choice('status', 'Status', 'ac.status', { pending: "Pending", approved: "Approved", paid: "Paid out", reversed: "Cancelled", void: "Invalid" }),
-      choice('kind', 'Art', 'ac.kind', { sale: "Sale", recurring: "Recurring", clawback: "Chargeback", manual: "Manual" }),
+      choice('kind', 'Type', 'ac.kind', { sale: "Sale", recurring: "Recurring", clawback: "Chargeback", manual: "Manual" }),
       number('amount', "Commission", '(ac.amount_cents / 100.0)', 'money'),
       number('base', "Revenue base", '(ac.base_cents / 100.0)', 'money'),
     ],
@@ -503,7 +503,7 @@ export const BUILTIN_SOURCES: ReportSource[] = [
     countLabel: "Enrolments",
     fields: [
       date('enrolled_at', "Enrolled on", 'ce.enrolled_at'),
-      date('completed_at', 'Abgeschlossen am', 'ce.completed_at'),
+      date('completed_at', 'Completed on', 'ce.completed_at'),
       date('last_seen_at', "Last active", 'ce.last_seen_at'),
       looked('course', "Course", 'ce.course_id', lookupTable('courses', 'title')),
       choice('status', 'Status', 'ce.status', { active: "Active", revoked: "Revoked" }),
@@ -512,7 +512,7 @@ export const BUILTIN_SOURCES: ReportSource[] = [
       flag('completed', "Completed", 'ce.completed_at IS NOT NULL', "Completed", "Not completed"),
     ],
     calcs: [
-      { key: 'completion_rate', label: 'Abschlussquote', sql: '100.0 * SUM(ce.completed_at IS NOT NULL) / NULLIF(COUNT(*), 0)', format: 'percent' },
+      { key: 'completion_rate', label: 'Completion rate', sql: '100.0 * SUM(ce.completed_at IS NOT NULL) / NULLIF(COUNT(*), 0)', format: 'percent' },
       { key: 'start_rate', label: "Start rate", sql: '100.0 * SUM(ce.started_at IS NOT NULL) / NULLIF(COUNT(*), 0)', format: 'percent' },
     ],
   },

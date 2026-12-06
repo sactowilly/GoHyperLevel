@@ -26,12 +26,12 @@ const TZ = 'Europe/Berlin';
 describe('report engine: ranges and buckets', () => {
   it('resolves relative ranges in the sub-account time zone, with the previous period', () => {
     const r7 = resolveRange('last_7_days', TZ, NOW);
-    expect(r7.current).toMatchObject({ fromYmd: '2026-04-09', toYmd: '2026-04-16', label: 'Letzte 7 Tage' });
+    expect(r7.current).toMatchObject({ fromYmd: '2026-04-09', toYmd: '2026-04-16', label: 'Last 7 days' });
     expect(r7.current.from).toBe('2026-04-08T22:00:00.000Z'); // midnight in Berlin (CEST)
     expect(r7.previous).toMatchObject({ fromYmd: '2026-04-02', toYmd: '2026-04-09' });
-    // "Dieser Monat" = month to date, compared with the same days of last month.
+    // "This month" = month to date, compared with the same days of last month.
     const m = resolveRange('this_month', TZ, NOW);
-    expect(m.current).toMatchObject({ fromYmd: '2026-04-01', toYmd: '2026-04-16', label: 'Dieser Monat' });
+    expect(m.current).toMatchObject({ fromYmd: '2026-04-01', toYmd: '2026-04-16', label: 'This month' });
     expect(m.previous).toMatchObject({ fromYmd: '2026-03-01', toYmd: '2026-03-16' });
     expect(resolveRange('last_month', TZ, NOW).current).toMatchObject({ fromYmd: '2026-03-01', toYmd: '2026-04-01' });
     expect(resolveRange('last_month', TZ, NOW).current.from).toBe('2026-02-28T23:00:00.000Z'); // CET
@@ -41,9 +41,9 @@ describe('report engine: ranges and buckets', () => {
     expect(resolveRange('last_12_months', TZ, NOW).current.fromYmd).toBe('2025-05-01');
     expect(resolveRange('all', TZ, NOW)).toEqual({ current: expect.objectContaining({ from: null, to: null }), previous: null });
     const custom = resolveRange({ from: '2026-04-01', to: '2026-04-15' }, TZ, NOW);
-    expect(custom.current).toMatchObject({ fromYmd: '2026-04-01', toYmd: '2026-04-16', dates: '01.04.2026 – 15.04.2026' });
+    expect(custom.current).toMatchObject({ fromYmd: '2026-04-01', toYmd: '2026-04-16', dates: '04/01/2026 – 04/15/2026' });
     expect(custom.previous).toMatchObject({ fromYmd: '2026-03-17', toYmd: '2026-04-01' });
-    expect(() => resolveRange('gestern-irgendwann', TZ, NOW)).toThrow('Unbekannter Zeitraum');
+    expect(() => resolveRange('unknown-range', TZ, NOW)).toThrow('Unknown date range');
     expect(() => resolveRange({ from: '2026-05-01', to: '2026-04-01' }, TZ, NOW)).toThrow();
   });
 
@@ -58,10 +58,10 @@ describe('report engine: ranges and buckets', () => {
     expect(bucketKey(2026, 11, 2, 9, 'quarter')).toBe('2026-Q4');
     expect(bucketKey(2026, 4, 19, 9, 'weekday')).toBe('7');
     expect(bucketKey(2026, 4, 19, 9, 'hour')).toBe('09');
-    expect(bucketLabel('2026-10', 'month')).toBe('Okt 2026');
-    expect(bucketLabel('2026-04-13', 'week')).toBe('KW 16/2026');
-    expect(bucketLabel('1', 'weekday')).toBe('Mo');
-    expect(bucketLabel('14', 'hour')).toBe('14 Uhr');
+    expect(bucketLabel('2026-10', 'month')).toBe('Oct 2026');
+    expect(bucketLabel('2026-04-13', 'week')).toBe('Wk 16, 2026');
+    expect(bucketLabel('1', 'weekday')).toBe('Mon');
+    expect(bucketLabel('14', 'hour')).toBe('14:00');
     expect(isoWeek('2026-01-01')).toEqual({ week: 1, year: 2026 });
     expect(isoWeek('2027-01-01')).toEqual({ week: 53, year: 2026 });
     expect(bucketsBetween('2026-01-15', '2026-04-02', 'month')).toEqual(['2026-01', '2026-02', '2026-03', '2026-04']);
@@ -70,13 +70,13 @@ describe('report engine: ranges and buckets', () => {
     expect(bucketsBetween('2026-04-01', '2026-04-02', 'hour')).toHaveLength(24);
   });
 
-  it('formats values the German way and computes deltas', () => {
+  it('formats values in English and computes deltas', () => {
     const sp = (x: string) => x.replace(/\s/g, ' ');
-    expect(sp(formatValue(1234.5, 'money'))).toBe('1.235 €');
-    expect(sp(formatValue(99.5, 'money'))).toBe('99,50 €');
-    expect(formatValue(33.333, 'percent')).toBe('33,3 %');
-    expect(formatValue(15, 'days')).toBe('15 Tage');
-    expect(formatValue(12345, 'number')).toBe('12.345');
+    expect(sp(formatValue(1234.5, 'money'))).toBe('€1,235');
+    expect(sp(formatValue(99.5, 'money'))).toBe('€99.50');
+    expect(formatValue(33.333, 'percent')).toBe('33.3 %');
+    expect(formatValue(15, 'days')).toBe('15 days');
+    expect(formatValue(12345, 'number')).toBe('12,345');
     expect(formatValue(null, 'number')).toBe('–');
     expect(deltaPercent(150, 100)).toBe(50);
     expect(deltaPercent(5, 0)).toBeNull();
@@ -231,20 +231,20 @@ describe('report sources', () => {
 
   it('counts contacts per source, fills empty days and compares with the previous period', () => {
     const bySource = rep({ source: 'contacts', group_by: ['source'], range: { from: '2026-03-01', to: '2026-04-30' } });
-    expect(bySource.rows.map((r) => [r.l[0], r.v[0]])).toEqual([['Google', 3], ['Facebook', 1], ['Unbekannt', 1]]);
+    expect(bySource.rows.map((r) => [r.l[0], r.v[0]])).toEqual([['Google', 3], ['Facebook', 1], ['Unknown', 1]]);
     expect(bySource.totals.v).toEqual([5]);
 
     const days = rep({ source: 'contacts', group_by: ['created_at:day'], range: { from: '2026-03-28', to: '2026-03-30' } });
     expect(days.rows.map((r) => [r.k[0], r.v[0]])).toEqual([['2026-03-28', 0], ['2026-03-29', 1], ['2026-03-30', 0]]);
-    expect(days.axis?.map((a) => a.l)).toEqual(['28.03.2026', '29.03.2026', '30.03.2026']);
+    expect(days.axis?.map((a) => a.l)).toEqual(['03/28/2026', '03/29/2026', '03/30/2026']);
 
     const cmp = rep({ source: 'contacts', range: { from: '2026-04-01', to: '2026-04-15' }, compare: true });
     expect(cmp.totals).toEqual({ v: [3], p: [1] });
-    expect(cmp.previous?.dates).toBe('17.03.2026 – 31.03.2026');
+    expect(cmp.previous?.dates).toBe('03/17/2026 – 03/31/2026');
 
     const weekly = rep({ source: 'contacts', group_by: ['created_at:week'], range: { from: '2026-04-01', to: '2026-04-15' }, compare: true });
-    // KW 16 holds c5 (23:30 local on the 14th); week n is compared with week n of the period before (KW 13 holds c2, local 29.03.).
-    expect(weekly.rows.map((r) => [r.l[0], r.v[0], r.p?.[0]])).toEqual([['KW 14/2026', 1, 0], ['KW 15/2026', 1, 1], ['KW 16/2026', 1, 0]]);
+    // Week 16 holds c5 (23:30 local on the 14th); each week is compared with the same week in the previous period.
+    expect(weekly.rows.map((r) => [r.l[0], r.v[0], r.p?.[0]])).toEqual([['Wk 14, 2026', 1, 0], ['Wk 15, 2026', 1, 1], ['Wk 16, 2026', 1, 0]]);
   });
 
   it('reports pipeline value per stage, win rate, weighted forecast and deal velocity', () => {
@@ -261,18 +261,18 @@ describe('report sources', () => {
     const marchClosed = rep({ source: 'opportunities', measures: ['calc:win_rate'], date_field: 'closed_at', range: { from: '2026-03-01', to: '2026-03-31' } });
     expect(marchClosed.totals.v[0]).toBe(50);
     const byStatus = rep({ source: 'opportunities', group_by: ['status'] });
-    expect(byStatus.rows.map((r) => r.l[0])).toEqual(['Offen', 'Gewonnen', 'Verloren']);
+    expect(byStatus.rows.map((r) => r.l[0])).toEqual(['Open', 'Won', 'Lost']);
     const owner = rep({ source: 'opportunities', group_by: ['assigned_to'], measures: ['count'] });
-    expect(owner.rows.map((r) => [r.l[0], r.v[0]])).toEqual([['Chef', 3], ['Nicht zugewiesen', 3]]);
+    expect(owner.rows.map((r) => [r.l[0], r.v[0]])).toEqual([['Chef', 3], ['Unassigned', 3]]);
     const stacked = rep({ source: 'opportunities', group_by: ['stage', 'status'], measures: ['count'] });
-    expect(stacked.rows.map((r) => r.l.join('/'))).toEqual(['Neu/Offen', 'Neu/Verloren', 'Angebot/Offen', 'Angebot/Gewonnen', 'Verhandlung/Offen', 'Verhandlung/Gewonnen']);
+    expect(stacked.rows.map((r) => r.l.join('/'))).toEqual(['Neu/Open', 'Neu/Lost', 'Angebot/Open', 'Angebot/Won', 'Verhandlung/Open', 'Verhandlung/Won']);
     const contactSource = rep({ source: 'opportunities', group_by: ['contact_source'], measures: ['sum:value'] });
     expect(contactSource.rows[0]).toMatchObject({ l: ['Google'], v: [6800] });
   });
 
   it('covers tasks, appointments, messages, calls, invoices, products, MRR, campaigns, forms, attribution, affiliates and courses', () => {
     expect(rep({ source: 'tasks', measures: ['calc:completion_rate', 'calc:open_count'] }).totals.v[0]).toBeCloseTo(33.33, 1);
-    expect(rep({ source: 'tasks', group_by: ['assigned_to', 'done'] }).rows.map((r) => [...r.l, r.v[0]])).toEqual([['Chef', 'Offen', 1], ['Chef', 'Erledigt', 1], ['Nicht zugewiesen', 'Offen', 1]]);
+    expect(rep({ source: 'tasks', group_by: ['assigned_to', 'done'] }).rows.map((r) => [...r.l, r.v[0]])).toEqual([['Chef', 'Open', 1], ['Chef', 'Done', 1], ['Unassigned', 'Open', 1]]);
     expect(rep({ source: 'tasks', filters: [{ field: 'overdue', op: 'is_true' }] }).totals.v[0]).toBe(1);
 
     const appts = rep({ source: 'appointments', measures: ['count', 'calc:no_show_rate', 'calc:cancel_rate'], range: APRIL });
@@ -280,13 +280,13 @@ describe('report sources', () => {
     expect(appts.totals.v[1]).toBeCloseTo(33.33, 1);
     expect(appts.totals.v[2]).toBe(25);
     const heat = rep({ source: 'appointments', group_by: ['start_at:weekday', 'start_at:hour'], range: APRIL });
-    expect(heat.rows.find((r) => r.k[0] === '4' && r.k[1] === '10')).toMatchObject({ l: ['Do', '10 Uhr'], v: [1] }); // 08:00Z = 10:00 CEST
+    expect(heat.rows.find((r) => r.k[0] === '4' && r.k[1] === '10')).toMatchObject({ l: ['Thu', '10:00'], v: [1] }); // 08:00Z = 10:00 CEST
     expect(heat.axis).toHaveLength(7);
 
     const msgs = rep({ source: 'messages', group_by: ['channel'], measures: ['count', 'calc:open_rate'], range: APRIL });
-    expect(msgs.rows.map((r) => [r.l[0], r.v[0]])).toEqual([['E-Mail', 2], ['SMS', 1], ['WhatsApp', 1]]);
+    expect(msgs.rows.map((r) => [r.l[0], r.v[0]])).toEqual([['Email', 2], ['SMS', 1], ['WhatsApp', 1]]);
     expect(msgs.totals.v[1]).toBe(50);
-    expect(rep({ source: 'messages', group_by: ['direction'] }).rows.map((r) => [r.l[0], r.v[0]])).toEqual([['Eingehend', 2], ['Ausgehend', 2]]);
+    expect(rep({ source: 'messages', group_by: ['direction'] }).rows.map((r) => [r.l[0], r.v[0]])).toEqual([['Incoming', 2], ['Outgoing', 2]]);
     expect(rep({ source: 'conversations', measures: ['count'] }).totals.v[0]).toBe(1);
 
     const calls = rep({ source: 'calls', measures: ['calc:answer_rate', 'calc:minutes', 'calc:missed'] });
@@ -302,12 +302,12 @@ describe('report sources', () => {
     expect(products.rows.find((r) => r.l[0] === 'Hosting')?.v).toEqual([0, 2]);
     const mrr = rep({ source: 'subscriptions', measures: ['calc:mrr', 'calc:arr', 'calc:active_count'] });
     expect(mrr.totals.v).toEqual([30, 360, 2]);
-    expect(rep({ source: 'subscriptions', group_by: ['interval'], measures: ['calc:mrr'] }).rows.map((r) => [r.l[0], r.v[0]])).toEqual([['Monatlich', 20], ['Jährlich', 10]]);
+    expect(rep({ source: 'subscriptions', group_by: ['interval'], measures: ['calc:mrr'] }).rows.map((r) => [r.l[0], r.v[0]])).toEqual([['Monthly', 20], ['Yearly', 10]]);
 
     const camp = rep({ source: 'campaigns', group_by: ['campaign'], measures: ['calc:sent', 'calc:opened', 'calc:open_rate'], range: APRIL });
     expect(camp.rows[0]).toMatchObject({ l: ['Frühling'], v: [2, 1, 50] });
     const forms = rep({ source: 'form_submissions', group_by: ['form'], measures: ['count', 'calc:deal_rate', 'calc:customer_rate'], range: APRIL });
-    expect(forms.rows[0].l).toEqual(['Kontakt']);
+    expect(forms.rows[0].l).toEqual(['Kontakt']); // User-defined form name.
     expect(forms.rows[0].v[0]).toBe(3);
     expect(forms.rows[0].v[1]).toBeCloseTo(66.67, 1);
     expect(forms.rows[0].v[2]).toBeCloseTo(33.33, 1);
@@ -341,13 +341,13 @@ describe('report sources', () => {
     const { sql, params } = buildSql({ db, sources, locations: [locA], tz: TZ, now: NOW }, normalizeQuery({ source: 'contacts', filters: [{ field: 'source', op: 'eq', value: "x'; DROP TABLE contacts; --" }] }, sources, db), resolveRange('all', TZ).current, { grouped: false });
     expect(sql).not.toContain('DROP');
     expect(params).toContain("x'; DROP TABLE contacts; --");
-    expect(() => rep({ source: 'contacts', filters: [{ field: 'c.id) OR (1', op: 'eq', value: 1 }] })).toThrow('Unbekanntes Feld');
+    expect(() => rep({ source: 'contacts', filters: [{ field: 'c.id) OR (1', op: 'eq', value: 1 }] })).toThrow('Unknown field');
     expect(() => rep({ source: 'contacts', group_by: ['source; DROP'] })).toThrow();
     expect(() => rep({ source: 'contacts', measures: ['sum:source'] })).toThrow("not a number");
-    expect(() => rep({ source: 'contacts', filters: [{ field: 'source', op: 'gt', value: 1 }] })).toThrow('passt nicht');
-    expect(() => rep({ source: 'contacts', group_by: ['created_at:minute'] })).toThrow('Zeiteinheit');
-    expect(() => rep({ source: 'nope' })).toThrow('Datenquelle');
-    expect(() => rep({ source: 'contacts', measures: ['count', 'count', 'count', 'count', 'count', 'count', 'count'] })).toThrow('Höchstens');
+    expect(() => rep({ source: 'contacts', filters: [{ field: 'source', op: 'gt', value: 1 }] })).toThrow('does not apply');
+    expect(() => rep({ source: 'contacts', group_by: ['created_at:minute'] })).toThrow('Unknown time bucket');
+    expect(() => rep({ source: 'nope' })).toThrow('Unknown data source');
+    expect(() => rep({ source: 'contacts', measures: ['count', 'count', 'count', 'count', 'count', 'count', 'count'] })).toThrow('metrics are allowed');
   });
 
   it('scopes rows to the given sub-accounts, limits rows and exports CSV', () => {
@@ -360,14 +360,14 @@ describe('report sources', () => {
     expect(top.rows).toHaveLength(2);
     expect(top.truncated).toBe(true);
     const csv = toCsv(rep({ source: 'opportunities', group_by: ['stage'], measures: ['sum:value', 'calc:win_rate'] }));
-    expect(csv.startsWith('﻿Phase;Wert (Summe);Win-Rate\r\n')).toBe(true);
+    expect(csv.startsWith('﻿Stage;Value (Sum);Win rate\r\n')).toBe(true);
     expect(csv).toContain('Verhandlung;9000;100\r\n');
     expect(csv).toContain('Neu;1800;0\r\n');
   });
 
   it('stops queries that run too long', () => {
     for (let i = 0; i < 1200; i++) ins('contacts', { id: `bulk${i}`, location_id: locB, created_at: ts('2026-02-01T00:00:00Z'), updated_at: ts('2026-02-01T00:00:00Z') });
-    expect(() => runReport({ db, sources, locations: [locB], tz: TZ, now: NOW, timeoutMs: -1 }, { source: 'contacts', range: 'all' })).toThrow('dauert zu lange');
+    expect(() => runReport({ db, sources, locations: [locB], tz: TZ, now: NOW, timeoutMs: -1 }, { source: 'contacts', range: 'all' })).toThrow('taking too long');
     expect(runReport({ db, sources, locations: [locB], tz: TZ, now: NOW }, { source: 'contacts', range: 'all' }).totals.v[0]).toBe(1206);
     db.run(`DELETE FROM contacts WHERE id LIKE 'bulk%'`);
   });
@@ -380,12 +380,12 @@ describe('reports API', () => {
     const r = await t.api.get('/api/reports/sources');
     expect(r.status).toBe(200);
     const opp = r.data.sources.find((s: any) => s.key === 'opportunities');
-    expect(opp.fields.find((f: any) => f.key === 'stage')).toMatchObject({ label: 'Phase', groupable: true, lookup: true });
+    expect(opp.fields.find((f: any) => f.key === 'stage')).toMatchObject({ label: 'Stage', groupable: true, lookup: true });
     expect(opp.fields.find((f: any) => f.key === 'value')).toMatchObject({ type: 'number', format: 'money', groupable: false });
-    expect(opp.fields.find((f: any) => f.key === 'location')).toMatchObject({ label: 'Sub-Account' });
+    expect(opp.fields.find((f: any) => f.key === 'location')).toMatchObject({ label: 'Sub-account' });
     expect(opp.calcs.map((c: any) => c.key)).toContain('forecast');
     expect(JSON.stringify(r.data)).not.toContain('SELECT');
-    expect(r.data.ranges.this_month).toBe('Dieser Monat');
+    expect(r.data.ranges.this_month).toBe('This month');
     expect(r.data.canAgency).toBe(true);
   });
 
@@ -428,7 +428,7 @@ describe('reports API', () => {
     expect(srcs.canAgency).toBe(false);
     // SaaS: a plan without the area blocks the source for customer logins.
     t.app.services.saasAreaBlocked = (loc: string, area: string) => loc === locA && area === 'opportunities';
-    expect((await run({ query: { source: 'opportunities', range: 'all' } })).data.error).toContain('Tarif');
+    expect((await run({ query: { source: 'opportunities', range: 'all' } })).data.error).toContain('not included in your plan');
     expect((await run({ query: { source: 'contacts', range: 'all' } })).status).toBe(200);
     // …but never for the agency.
     t.api.clearCookie();
@@ -515,7 +515,7 @@ describe('reports API', () => {
     await t.api.post('/api/auth/login', { email: 'chef@example.com', password: 'geheim123' });
 
     const tpls = (await t.api.get('/api/reports/templates')).data;
-    expect(tpls.map((x: any) => x.name)).toEqual(['Vertrieb', 'Marketing', 'Umsatz', 'Aktivität', 'Termine']);
+    expect(tpls.map((x: any) => x.name)).toEqual(['Sales', 'Marketing', 'Revenue', 'Activity', 'Appointments']);
     for (const tpl of tpls) {
       const made = await t.api.post(`/api/reports/templates/${tpl.key}`, {});
       expect(made.status, tpl.key).toBe(200);
@@ -529,30 +529,30 @@ describe('reports API', () => {
   });
 
   it('e-mails scheduled summaries with key numbers and tables', async () => {
-    const dash = (await t.api.post('/api/reports/templates/sales', { name: 'Vertrieb Wochenbericht' })).data;
+    const dash = (await t.api.post('/api/reports/templates/sales', { name: 'Sales weekly report' })).data;
     expect((await t.api.post('/api/reports/schedules', { dashboard_id: dash.id, recipients: 'kaputt' })).status).toBe(400);
     const s = await t.api.post('/api/reports/schedules', { dashboard_id: dash.id, frequency: 'weekly', weekday: 1, hour: 8, recipients: 'chef@example.com, vertrieb@example.com', range: 'all' });
     expect(s.status).toBe(200);
     expect(s.data.recipients).toEqual(['chef@example.com', 'vertrieb@example.com']);
     expect(new Date(s.data.next_at).getTime()).toBeGreaterThan(Date.now());
     const preview = await t.api.get(`/api/reports/schedules/${s.data.id}/preview`);
-    expect(preview.data.subject).toContain('Vertrieb Wochenbericht');
-    expect(preview.data.html).toContain('Offener Pipeline-Wert');
-    expect(preview.data.html).toMatch(/7\.000\s€/);
-    expect(preview.data.html).toContain('Pipeline-Wert je Phase');
+    expect(preview.data.subject).toContain('Sales weekly report');
+    expect(preview.data.html).toContain('Open pipeline value');
+    expect(preview.data.html).toContain('€7,000');
+    expect(preview.data.html).toContain('Pipeline value per stage');
     expect(preview.data.html).not.toContain('<svg');
-    expect(preview.data.text.replace(/\u00a0/g, ' ')).toContain('Umsatzprognose (gewichtet): 4.300 €');
+    expect(preview.data.text.replace(/\u00a0/g, ' ')).toContain('Revenue forecast (weighted): €4,300');
 
     const sent: any[] = [];
     t.app.services.reportMailer = async (_loc: unknown, mail: any) => (sent.push(mail), { status: 'sent' });
     expect(await t.app.services.reportSchedulesRun(new Date())).toBe(0); // not due yet
     expect(await t.app.services.reportSchedulesRun(new Date(Date.now() + 8 * 864e5))).toBe(1);
     expect(sent.map((m) => m.to)).toEqual(['chef@example.com', 'vertrieb@example.com']);
-    expect(sent[0].html).toContain('Im Dashboard ansehen');
+    expect(sent[0].html).toContain('View dashboard');
     const after = (await t.api.get('/api/reports/schedules')).data.find((x: any) => x.id === s.data.id);
-    expect(after).toMatchObject({ last_status: 'gesendet an 2', target_name: 'Vertrieb Wochenbericht' });
+    expect(after).toMatchObject({ last_status: 'sent to 2', target_name: 'Sales weekly report' });
     expect(new Date(after.next_at).getTime()).toBeGreaterThan(Date.now() + 8 * 864e5);
-    expect((await t.api.post(`/api/reports/schedules/${s.data.id}/send`)).data.status).toBe('gesendet an 2');
+    expect((await t.api.post(`/api/reports/schedules/${s.data.id}/send`)).data.status).toBe('sent to 2');
     expect((await t.api.patch(`/api/reports/schedules/${s.data.id}`, { active: false, frequency: 'monthly', monthday: 3 })).data).toMatchObject({ active: 0, frequency: 'monthly', monthday: 3 });
     expect((await t.api.del(`/api/reports/schedules/${s.data.id}`)).status).toBe(200);
     delete t.app.services.reportMailer;
@@ -588,9 +588,9 @@ describe('reports API', () => {
     expect(agency.structuredContent.totals.v[0]).toBe(13); // 6 + 6 + the contact of the deal above
     const list = await call('ghl_list_dashboards', { location_id: locA });
     expect(list.structuredContent.dashboards.length).toBeGreaterThan(0);
-    const one = list.structuredContent.dashboards.find((x: any) => x.name === 'Vertrieb');
+    const one = list.structuredContent.dashboards.find((x: any) => x.name === 'Sales');
     const got = await call('ghl_get_dashboard', { location_id: locA, dashboard_id: one.id, range: 'all' });
-    expect(got.structuredContent.widgets[0]).toMatchObject({ title: 'Offener Pipeline-Wert', totals: { v: [7100] } });
+    expect(got.structuredContent.widgets[0]).toMatchObject({ title: 'Open pipeline value', totals: { v: [7100] } });
     const bad = await call('ghl_run_report', { location_id: locA, source: 'contacts', measures: ['sum:nope'] });
     expect(bad.isError).toBe(true);
   });

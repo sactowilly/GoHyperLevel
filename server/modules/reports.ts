@@ -231,16 +231,16 @@ function dashboardData(app: App, p: Principal, dash: any, overrides: { range?: u
 
 const RO = { readOnlyHint: true, openWorldHint: false };
 const queryProps = {
-  location_id: { type: 'string', description: 'Sub-Account/Projekt-ID (bei Agentur-Schlüsseln; sonst der des Schlüssels)' },
-  source: { type: 'string', description: 'Datenquelle, z. B. contacts, opportunities, tasks, appointments, messages, conversations, calls, invoices, invoice_items, subscriptions, campaigns, form_submissions, attribution, affiliate_commissions, course_enrollments (Liste: GET /api/reports/sources)' },
-  measures: { type: 'array', items: { type: 'string' }, description: 'Kennzahlen: "count", "sum:<feld>", "avg:<feld>", "min:<feld>", "max:<feld>", "count_distinct:<feld>", "calc:<kennzahl>" (z. B. calc:win_rate, calc:forecast, calc:mrr, calc:no_show_rate)' },
-  group_by: { type: 'array', items: { type: 'string' }, description: 'Bis zu 2 Gruppierungen, Datumsfelder mit Einheit: "stage", "created_at:month" (day|week|month|quarter|year|weekday|hour), "location" = Sub-Account' },
-  filters: { type: 'array', items: { type: 'object', properties: { field: { type: 'string' }, op: { type: 'string' }, value: { description: 'Vergleichswert: Text, Zahl, Liste oder Zeitraum – je nach Operator' } }, required: ['field', 'op'] }, description: 'z. B. {"field":"status","op":"eq","value":"won"}; Operatoren: eq, neq, in, not_in, contains, gt, gte, lt, lte, between, empty, not_empty, is_true, is_false, has (Tags), in_range (Datum, Wert = Zeitraum)' },
-  range: { description: 'Zeitraum: today, yesterday, this_week, last_week, last_7_days, last_30_days, last_90_days, last_365_days, this_month, last_month, this_quarter, last_quarter, this_year, last_year, last_12_months, all – oder {"from":"2026-01-01","to":"2026-03-31"}' },
-  date_field: { type: 'string', description: 'Datumsfeld für den Zeitraum (Standard je Quelle, z. B. created_at, won_at, paid_at)' },
+  location_id: { type: 'string', description: 'Sub-account/project ID (for agency keys; otherwise the key’s own sub-account)' },
+  source: { type: 'string', description: 'Data source, for example contacts, opportunities, tasks, appointments, messages, conversations, calls, invoices, invoice_items, subscriptions, campaigns, form_submissions, attribution, affiliate_commissions, course_enrollments (list: GET /api/reports/sources)' },
+  measures: { type: 'array', items: { type: 'string' }, description: 'Metrics: "count", "sum:<field>", "avg:<field>", "min:<field>", "max:<field>", "count_distinct:<field>", "calc:<metric>" (for example calc:win_rate, calc:forecast, calc:mrr, calc:no_show_rate)' },
+  group_by: { type: 'array', items: { type: 'string' }, description: 'Up to 2 groupings; date fields accept a bucket: "stage", "created_at:month" (day|week|month|quarter|year|weekday|hour), "location" = sub-account' },
+  filters: { type: 'array', items: { type: 'object', properties: { field: { type: 'string' }, op: { type: 'string' }, value: { description: 'Comparison value: text, number, list, or date range, depending on the operator' } }, required: ['field', 'op'] }, description: 'For example {"field":"status","op":"eq","value":"won"}; operators: eq, neq, in, not_in, contains, gt, gte, lt, lte, between, empty, not_empty, is_true, is_false, has (tags), in_range (date range)' },
+  range: { description: 'Date range: today, yesterday, this_week, last_week, last_7_days, last_30_days, last_90_days, last_365_days, this_month, last_month, this_quarter, last_quarter, this_year, last_year, last_12_months, all, or {"from":"2026-01-01","to":"2026-03-31"}' },
+  date_field: { type: 'string', description: 'Date field for the range (defaults by source; for example created_at, won_at, paid_at)' },
   compare: { type: 'boolean', description: "Compare with the previous period" },
-  scope: { type: 'string', enum: ['location', 'all'], description: 'all = alle erlaubten Sub-Accounts (Agentur)' },
-  limit: { type: 'integer', description: 'Höchstens so viele Gruppen (Top N)' },
+  scope: { type: 'string', enum: ['location', 'all'], description: 'all = all permitted sub-accounts (agency)' },
+  limit: { type: 'integer', description: 'Maximum number of groups (top N)' },
 };
 
 async function toolLocation(call: { agency: boolean; locationId?: string; api: (m: string, p: string, o?: any) => Promise<any> }, loc?: string) {
@@ -254,8 +254,8 @@ async function toolLocation(call: { agency: boolean; locationId?: string; api: (
 const TOOLS: Tool[] = [
   {
     name: 'ghl_run_report',
-    title: 'Bericht ausführen',
-    description: 'Freier Bericht über jede Datenquelle: Kennzahlen (Anzahl, Summe, Ø, Win-Rate, Prognose, MRR …) gruppiert nach bis zu 2 Feldern, mit Filtern, Zeitraum und Vergleich zur Vorperiode. Antwort: Spalten, Zeilen (k = Schlüssel, l = Beschriftung, v = Werte, p = Vorperiode) und Summen.',
+    title: 'Run report',
+    description: 'Build a report from any data source: metrics (count, sum, average, win rate, forecast, MRR, etc.) grouped by up to 2 fields, with filters, a date range, and an optional previous-period comparison. The response includes columns, rows (k = keys, l = labels, v = values, p = previous-period values), and totals.',
     inputSchema: { type: 'object', properties: queryProps, required: ['source'], additionalProperties: false },
     annotations: RO,
     run: async (call, a) => {
@@ -267,8 +267,8 @@ const TOOLS: Tool[] = [
   },
   {
     name: 'ghl_list_dashboards',
-    title: 'Dashboards auflisten',
-    description: 'Eigene und geteilte Dashboards (Name, Freigabe, Widgets, Zeitraum).',
+    title: 'List dashboards',
+    description: 'List owned and shared dashboards (name, visibility, widgets, and date range).',
     inputSchema: { type: 'object', properties: { location_id: queryProps.location_id }, additionalProperties: false },
     annotations: RO,
     run: async (call, a) => {
@@ -279,8 +279,8 @@ const TOOLS: Tool[] = [
   },
   {
     name: 'ghl_get_dashboard',
-    title: 'Dashboard mit Zahlen',
-    description: 'Ein Dashboard samt Ergebnissen aller Widgets (optional anderer Zeitraum).',
+    title: 'Get dashboard data',
+    description: 'Get a dashboard and the results for all its widgets, optionally using a different date range.',
     inputSchema: { type: 'object', properties: { location_id: queryProps.location_id, dashboard_id: { type: 'string' }, range: queryProps.range }, required: ['dashboard_id'], additionalProperties: false },
     annotations: RO,
     run: async (call, a) => {
@@ -363,7 +363,7 @@ export const reportsModule: Module = {
             label: s.label,
             description: s.description ?? '',
             dateField: s.dateField,
-            countLabel: s.countLabel ?? 'Anzahl',
+            countLabel: s.countLabel ?? 'Count',
             fields: usableFields(db, s).map((f) => ({
               key: f.key,
               label: f.label,
@@ -637,15 +637,15 @@ export const reportsModule: Module = {
 
     const sendSchedule = async (s: any) => {
       const loc = app.location(s.location_id);
-      if (!loc) return 'Sub-Account fehlt';
+      if (!loc) return 'Sub-account not found';
       let status = '';
       try {
         const mail = buildEmail(s);
         const results: string[] = [];
         for (const to of s.recipients as string[]) results.push((await mailer(loc, { to, subject: mail.subject, html: mail.html, text: mail.text })).status);
-        status = results.includes('sent') ? `gesendet an ${results.length}` : results.includes('logged') ? 'nur protokolliert (kein E-Mail-Versand eingerichtet)' : results.join(', ');
+        status = results.includes('sent') ? `sent to ${results.length}` : results.includes('logged') ? 'logged only (email delivery is not configured)' : results.join(', ');
       } catch (e) {
-        status = `Fehler: ${(e as Error).message}`;
+        status = `Error: ${(e as Error).message}`;
       }
       db.run('UPDATE report_schedules SET last_sent_at = ?, last_status = ? WHERE id = ?', now(), status.slice(0, 300), s.id);
       return status;

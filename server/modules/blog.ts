@@ -96,8 +96,8 @@ ${PROSE_CSS}`;
 const TOOLS: Tool[] = [
   {
     name: 'ghl_list_blog_posts',
-    title: 'Blog-Beiträge',
-    description: 'Blog-Beiträge der Websites eines Projekts (ohne funnel_id: alle Websites) mit Status (draft, scheduled, published), Datum, Tags und öffentlicher Adresse.',
+    title: 'Blog posts',
+    description: 'Blog posts on a project’s websites (omit funnel_id to include all websites), with status (draft, scheduled, published), date, tags, and public URL.',
     inputSchema: {
       type: 'object',
       properties: { location_id: { type: 'string', description: 'Sub-Account/Projekt-ID' }, funnel_id: { type: 'string', description: 'Website-ID (aus GET /api/funnels)' }, status: { type: 'string', enum: POST_STATUS } },
@@ -116,9 +116,9 @@ const TOOLS: Tool[] = [
   },
   {
     name: 'ghl_create_blog_post',
-    title: 'Blog-Beitrag anlegen',
+    title: 'Create blog post',
     description:
-      'Legt einen Blog-Beitrag auf einer Website an – standardmäßig als Entwurf. content ist Markdown (# Überschrift, **fett**, Listen, [Link](https://…), ![Bild](https://…), eine Zeile mit YouTube-Link = Video). status "scheduled" braucht publish_at (ISO), "published" veröffentlicht sofort.',
+      'Creates a blog post on a website, as a draft by default. content uses Markdown (# heading, **bold**, lists, [link](https://…), ![image](https://…), or a YouTube link on its own line for an embedded video). status "scheduled" requires publish_at (ISO); "published" publishes immediately.',
     inputSchema: {
       type: 'object',
       properties: {
@@ -338,7 +338,7 @@ export const blogModule: Module = {
     const tz = (f: any) => app.location(f.location_id)?.timezone || 'Europe/Berlin';
     const fmtDay = (iso: string, zone: string) => {
       try {
-        return new Intl.DateTimeFormat('de-DE', { day: 'numeric', month: 'long', year: 'numeric', timeZone: zone }).format(new Date(iso));
+        return new Intl.DateTimeFormat('en-US', { day: 'numeric', month: 'long', year: 'numeric', timeZone: zone }).format(new Date(iso));
       } catch {
         return String(iso).slice(0, 10);
       }
@@ -364,7 +364,7 @@ export const blogModule: Module = {
 
     /** Author · date · reading time; small cards leave the author out so the line doesn't wrap. */
     const meta = (f: any, p: any, short = false) => {
-      const bits = [p.author && !short ? `<span>${escapeHtml(p.author)}</span>` : '', p.published_at ? `<time datetime="${escapeHtml(p.published_at)}">${fmtDay(p.published_at, tz(f))}</time>` : '', `<span>${readingMinutes(p.content)} Min. Lesezeit</span>`];
+      const bits = [p.author && !short ? `<span>${escapeHtml(p.author)}</span>` : '', p.published_at ? `<time datetime="${escapeHtml(p.published_at)}">${fmtDay(p.published_at, tz(f))}</time>` : '', `<span>${readingMinutes(p.content)} min read</span>`];
       return `<div class="meta">${bits.filter(Boolean).join('<span aria-hidden="true">·</span>')}</div>`;
     };
     const card = (f: any, p: any, feat = false) =>
@@ -391,19 +391,19 @@ export const blogModule: Module = {
       };
       const chips = counts.size
         ? `<div class="chips"><a class="chip${tag ? '' : ' on'}" href="${escapeHtml(href({}))}">All</a>${[...counts.entries()]
-            .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
+            .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], 'en'))
             .slice(0, 30)
             .map(([t, n]) => `<a class="chip${t === tag ? ' on' : ''}" href="${escapeHtml(href({ tag: t }))}">${escapeHtml(t)} <small>${n}</small></a>`)
             .join('')}</div>`
         : '';
       const grid = shown.length
         ? `<div class="posts">${shown.map((p, i) => card(f, p, i === 0 && pageNo === 1 && !tag && shown.length > 2)).join('')}</div>`
-        : `<div class="empty">${tag ? `Keine Beiträge mit „${escapeHtml(tag)}“.` : 'Hier erscheinen bald die ersten Beiträge.'}</div>`;
+        : `<div class="empty">${tag ? `No posts tagged “${escapeHtml(tag)}”.` : 'The first posts will appear here soon.'}</div>`;
       const pager =
         pages > 1
-          ? `<nav class="pager" aria-label="Seiten">${pageNo > 1 ? `<a class="btn secondary" rel="prev" href="${escapeHtml(href({ tag, page: pageNo - 1 }))}">← Neuere</a>` : ''}<span>Seite ${pageNo} von ${pages}</span>${pageNo < pages ? `<a class="btn secondary" rel="next" href="${escapeHtml(href({ tag, page: pageNo + 1 }))}">Ältere →</a>` : ''}</nav>`
+          ? `<nav class="pager" aria-label="Pages">${pageNo > 1 ? `<a class="btn secondary" rel="prev" href="${escapeHtml(href({ tag, page: pageNo - 1 }))}">← Newer</a>` : ''}<span>Page ${pageNo} of ${pages}</span>${pageNo < pages ? `<a class="btn secondary" rel="next" href="${escapeHtml(href({ tag, page: pageNo + 1 }))}">Older →</a>` : ''}</nav>`
           : '';
-      const title = `${tag ? `${tag} – ` : ''}${bs.title || 'Blog'}${pageNo > 1 ? ` (Seite ${pageNo})` : ''} – ${site}`;
+      const title = `${tag ? `${tag} – ` : ''}${bs.title || 'Blog'}${pageNo > 1 ? ` (Page ${pageNo})` : ''} – ${site}`;
       const desc = bs.description || s.description || '';
       const canonical = href({ tag, page: pageNo });
       const head = [
@@ -467,8 +467,8 @@ export const blogModule: Module = {
         `<script type="application/ld+json">${jsonForScript(ld)}</script>`,
       ].join('');
       const enc = encodeURIComponent;
-      const share = `<div class="share"><span>Teilen:</span><a href="https://www.linkedin.com/sharing/share-offsite/?url=${enc(url)}" target="_blank" rel="noopener">LinkedIn</a><a href="https://www.facebook.com/sharer/sharer.php?u=${enc(url)}" target="_blank" rel="noopener">Facebook</a><a href="https://x.com/intent/post?url=${enc(url)}&text=${enc(p.title)}" target="_blank" rel="noopener">X</a><a href="https://wa.me/?text=${enc(`${p.title} ${url}`)}" target="_blank" rel="noopener">WhatsApp</a><a href="mailto:?subject=${enc(p.title)}&body=${enc(url)}">E-Mail</a></div>`;
-      const related = opts.related?.length ? `<section class="related"><h2>Weitere Beiträge</h2><div class="posts">${opts.related.map((r) => card(f, r)).join('')}</div></section>` : '';
+      const share = `<div class="share"><span>Share:</span><a href="https://www.linkedin.com/sharing/share-offsite/?url=${enc(url)}" target="_blank" rel="noopener">LinkedIn</a><a href="https://www.facebook.com/sharer/sharer.php?u=${enc(url)}" target="_blank" rel="noopener">Facebook</a><a href="https://x.com/intent/post?url=${enc(url)}&text=${enc(p.title)}" target="_blank" rel="noopener">X</a><a href="https://wa.me/?text=${enc(`${p.title} ${url}`)}" target="_blank" rel="noopener">WhatsApp</a><a href="mailto:?subject=${enc(p.title)}&body=${enc(url)}">Email</a></div>`;
+      const related = opts.related?.length ? `<section class="related"><h2>Related posts</h2><div class="posts">${opts.related.map((r) => card(f, r)).join('')}</div></section>` : '';
       const tags = p.tags?.length ? `<div class="chips">${p.tags.map((t: string) => `<a class="chip" href="${escapeHtml(`${blogUrl(f)}?tag=${enc(t)}`)}">${escapeHtml(t)}</a>`).join('')}</div>` : '';
       const body = `${opts.flag ? `<div class="preview-flag">${escapeHtml(opts.flag)}</div>` : ''}<article class="post">
 <a class="back" href="${escapeHtml(blogUrl(f))}">← All posts</a>
@@ -494,7 +494,7 @@ ${tags}${share}</article>${related}`;
         .join('\n');
       const body = `<?xml version="1.0" encoding="UTF-8"?>
 <rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom" xmlns:content="http://purl.org/rss/1.0/modules/content/" xmlns:dc="http://purl.org/dc/elements/1.1/">
-<channel><title>${escapeHtml(`${site} – ${bs.title || 'Blog'}`)}</title><link>${escapeHtml(blogUrl(f))}</link><description>${escapeHtml(bs.description || s.description || site)}</description><language>de-de</language>
+<channel><title>${escapeHtml(`${site} – ${bs.title || 'Blog'}`)}</title><link>${escapeHtml(blogUrl(f))}</link><description>${escapeHtml(bs.description || s.description || site)}</description><language>en</language>
 <atom:link href="${escapeHtml(`${blogUrl(f)}/rss.xml`)}" rel="self" type="application/rss+xml"/>${posts[0] ? `<lastBuildDate>${rfc822(posts[0].published_at)}</lastBuildDate>` : ''}
 ${items}
 </channel></rss>`;
@@ -505,7 +505,7 @@ ${items}
 
     const hasBlog = (fid: string) => !!db.get('SELECT id FROM blog_posts WHERE funnel_id = ? LIMIT 1', fid);
     const missing = (f: any) =>
-      shell(f, { title: "Post not found", head: '<meta name="robots" content="noindex">', status: 404, body: `<main class="bi"><div class="empty"><h1 style="color:var(--text)">Beitrag nicht gefunden</h1><p>Diesen Beitrag gibt es nicht (mehr).</p><a class="btn" href="${escapeHtml(blogUrl(f))}">Zum Blog</a></div></main>` });
+      shell(f, { title: "Post not found", head: '<meta name="robots" content="noindex">', status: 404, body: `<main class="bi"><div class="empty"><h1 style="color:var(--text)">Post not found</h1><p>This post no longer exists.</p><a class="btn" href="${escapeHtml(blogUrl(f))}">Back to blog</a></div></main>` });
 
     // /blog on the website (funnels.ts hands paths it doesn't know to us).
     app.services.sitePaths = [...(app.services.sitePaths ?? []), (f: any, path: string, q: URLSearchParams) => (path === 'blog' && hasBlog(f.id) ? blogIndex(f, q) : undefined)];
@@ -540,7 +540,7 @@ ${items}
         .filter((x) => x.id !== p.id)
         .sort((a, b) => (b.tags ?? []).filter((t: string) => (p.tags ?? []).includes(t)).length - (a.tags ?? []).filter((t: string) => (p.tags ?? []).includes(t)).length)
         .slice(0, 3);
-      const r = html(renderPost(f, preview ? { ...p, published_at: p.published_at || p.publish_at || p.updated_at } : p, { preview, related, flag: preview ? 'Vorschau – dieser Beitrag ist noch nicht öffentlich' : '' }));
+      const r = html(renderPost(f, preview ? { ...p, published_at: p.published_at || p.publish_at || p.updated_at } : p, { preview, related, flag: preview ? 'Preview – this post is not public yet' : '' }));
       r.headers['content-security-policy'] = 'sandbox allow-scripts allow-forms allow-popups allow-popups-to-escape-sandbox allow-top-navigation allow-modals';
       return r;
     });

@@ -26,9 +26,9 @@ export const RECEIPT_MIMES = /^(application\/pdf|image\/(png|jpeg|webp|heic)|tex
 const TOOLS: Tool[] = [
   {
     name: 'ghl_receipt_status',
-    title: 'Belegstatus',
+    title: 'Receipt status',
     description:
-      'Belegeingang der Buchhaltung: Anzahl je Status (inbox = neu, review = ausgelesen, wartet auf Prüfung, booked = gebucht, discarded) und die jüngsten Belege. Mit receipt_id ein einzelner Beleg (Lieferant, Beträge, Konto, gebuchte Buchung). Optional status filtert die Liste.',
+      'Accounting receipt inbox: counts by status (inbox = new, review = extracted or waiting for review, booked, discarded) and the latest receipts. Pass receipt_id to view a single receipt (supplier, amounts, account, and posted entry). The optional status filters the list.',
     inputSchema: { type: 'object', properties: { location_id: { type: 'string' }, receipt_id: { type: 'string' }, status: { type: 'string', enum: ['inbox', 'review', 'booked', 'discarded'] } }, additionalProperties: false },
     annotations: { readOnlyHint: true, openWorldHint: false },
     run: async (call, a) => {
@@ -183,12 +183,12 @@ export const receiptsModule: Module = {
         return ex;
       }
       if (XML_TYPES.has(d.mime)) {
-        db.run('UPDATE acc_receipts SET extraction = ?, updated_at = ? WHERE id = ?', JSON.stringify({ method: 'manual', status: 'failed', warnings: ['Die XML-Datei ist keine bekannte E-Rechnung (XRechnung/ZUGFeRD).'] }), now(), receiptId);
-        return { unavailable: 'Die XML-Datei ist keine bekannte E-Rechnung – bitte von Hand eintragen.' };
+        db.run('UPDATE acc_receipts SET extraction = ?, updated_at = ? WHERE id = ?', JSON.stringify({ method: 'manual', status: 'failed', warnings: ['This XML file is not a supported e-invoice (XRechnung/ZUGFeRD).'] }), now(), receiptId);
+        return { unavailable: 'This XML file is not a supported e-invoice. Enter the details manually.' };
       }
       if (opts.ai === false) {
-        db.run('UPDATE acc_receipts SET extraction = ?, updated_at = ? WHERE id = ?', JSON.stringify({ method: 'manual', status: 'manual', note: 'Automatisches Auslesen ist ausgeschaltet.' }), now(), receiptId);
-        return { unavailable: 'Automatisches Auslesen ist ausgeschaltet (Einstellungen).' };
+        db.run('UPDATE acc_receipts SET extraction = ?, updated_at = ? WHERE id = ?', JSON.stringify({ method: 'manual', status: 'manual', note: 'Automatic extraction is disabled.' }), now(), receiptId);
+        return { unavailable: 'Automatic extraction is disabled in Settings.' };
       }
       const ai = await extractWithAi(app, loc, { mime: d.mime, data, name: d.name }, [...chartMap(app, loc).values()]);
       if (ai.extraction) {
@@ -228,7 +228,7 @@ export const receiptsModule: Module = {
         updated_at: now(),
       };
       db.insert('acc_receipts', row);
-      trail(app, loc, { id: o.user.id, name: o.from || 'Beleg-Eingang' }, 'receipt.archive', null, `${document.name} (${document.sha256.slice(0, 12)}…)${duplicate ? ' – Dublette der Datei' : ''}`);
+      trail(app, loc, { id: o.user.id, name: o.from || 'Receipt inbox' }, 'receipt.archive', null, `${document.name} (${document.sha256.slice(0, 12)}…)${duplicate ? ' – Duplicate file' : ''}`);
       const xmlish = XML_TYPES.has(document.mime) || document.mime === 'application/pdf';
       const settings = getSettings(app, loc);
       // E-invoices are exact and free: read right away (a PDF without XML inside waits for the AI like a photo).
@@ -379,15 +379,15 @@ export const receiptsModule: Module = {
         const gross = rc ? l.net_cents : l.net_cents + l.vat_cents;
         // Credit note from the supplier: the same posting the other way round.
         // Net and tax as the supplier printed them (rounding included); reverse charge computes its own tax from the net.
-        return { debit: credit ? counter : lineAcc, credit: credit ? lineAcc : counter, amount_cents: gross, ...(rc ? {} : { net_cents: l.net_cents, tax_cents: l.vat_cents }), tax_code: code, text: `${r.supplier || 'Beleg'} ${r.invoice_no}`.trim() };
+        return { debit: credit ? counter : lineAcc, credit: credit ? lineAcc : counter, amount_cents: gross, ...(rc ? {} : { net_cents: l.net_cents, tax_cents: l.vat_cents }), tax_code: code, text: `${r.supplier || 'Receipt'} ${r.invoice_no}`.trim() };
       });
       const a = actor(ctx);
-      const date = b.date ? cleanDate(b.date, 'Buchungsdatum') : bookingDate(app, ctx.locationId, docDate);
+      const date = b.date ? cleanDate(b.date, 'Posting date') : bookingDate(app, ctx.locationId, docDate);
       const { entry } = postEntry(app, ctx.locationId, {
         date,
         doc_date: docDate,
         due_date: r.due_date,
-        text: `${r.supplier || 'Beleg'}${r.invoice_no ? `: ${r.invoice_no}` : ''}`,
+        text: `${r.supplier || 'Receipt'}${r.invoice_no ? `: ${r.invoice_no}` : ''}`,
         doc_ref: r.invoice_no || `BELEG-${r.id.slice(0, 8)}`,
         source: 'receipt',
         source_id: r.id,
@@ -454,7 +454,7 @@ export const receiptsModule: Module = {
     router.post('/api/accounting/inbound/rotate', 'location', (ctx) => {
       const key = token(18);
       setReceiptKey(app, ctx.locationId, key);
-      trail(app, ctx.locationId, actor(ctx), 'inbound.rotate', null, 'Schlüssel für die Beleg-Weiterleitung erneuert');
+      trail(app, ctx.locationId, actor(ctx), 'inbound.rotate', null, 'Rotated the receipt forwarding key');
       return { url: `${app.baseUrl()}/hooks/${ctx.locationId}/receipts?key=${key}` };
     });
     // Mail-forwarding services (Cloudflare Email Workers, Make, Zapier, n8n) post the attachments here as JSON.
@@ -504,13 +504,13 @@ export const receiptsModule: Module = {
           continue;
         }
         try {
-          const out = createReceipt(loc, { name, mime, data }, { source: 'email', user: { id: null }, from: from || 'E-Mail', note: String(b.subject ?? '').slice(0, 200) });
+          const out = createReceipt(loc, { name, mime, data }, { source: 'email', user: { id: null }, from: from || 'Email', note: String(b.subject ?? '').slice(0, 200) });
           if (!out.duplicate) created.push(out.receipt.id);
         } catch (e) {
           skipped.push(`${name}: ${(e as Error).message}`);
         }
       }
-      app.services.audit?.({ action: 'accounting.receipt.inbound', locationId: loc, actor: from || 'E-Mail', summary: `${created.length} ${created.length === 1 ? 'Beleg' : 'Belege'} per E-Mail, ${skipped.length} übersprungen`.slice(0, 200) });
+      app.services.audit?.({ action: 'accounting.receipt.inbound', locationId: loc, actor: from || 'E-mail', summary: `${created.length} ${created.length === 1 ? 'receipt' : 'receipts'} by e-mail, ${skipped.length} skipped`.slice(0, 200) });
       return { ok: true, created: created.length, skipped };
     });
   },

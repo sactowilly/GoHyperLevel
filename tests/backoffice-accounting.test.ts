@@ -640,7 +640,7 @@ describe('journal export, documents and the audit trail', () => {
     expect(files.size).toBeGreaterThan(3);
     const csv = await t.api.raw('/api/accounting/reports/journal.csv?year=2025', { headers: { cookie: t.api.cookie, 'x-location-id': loc, 'x-pghl': '1' } });
     const text = await csv.text();
-    expect(text).toContain('"Buchungsdatum";"Belegdatum"');
+    expect(text).toContain('"Posting date";"Document date"');
     // Spreadsheet formulas in a name are neutralised.
     expect(text).not.toMatch(/;"=/);
   });

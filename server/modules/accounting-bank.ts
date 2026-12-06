@@ -137,7 +137,7 @@ export const bankModule: Module = {
       else throw bad("File content missing (data or content)");
       if (text.length > 10 * 1024 * 1024) throw bad("File too large");
       const parsed = parseBankFile(text);
-      if (!parsed.txns.length) throw bad(parsed.errors[0] ?? 'Keine Umsätze erkannt');
+      if (!parsed.txns.length) throw bad(parsed.errors[0] ?? 'No transactions were found');
       if (parsed.txns.length > 20000) throw bad("At most 20,000 transactions per file");
       const importId = id();
       const a = actor(ctx);
@@ -161,7 +161,7 @@ export const bankModule: Module = {
           if (r.changes) (added++, newIds.push(row.id));
         }
         db.run('UPDATE acc_bank_imports SET new_txns = ? WHERE id = ?', added, importId);
-        trail(app, ctx.locationId, a, 'bank.import', null, `${parsed.format.toUpperCase()}: ${added} neue von ${parsed.txns.length} Umsätzen`);
+        trail(app, ctx.locationId, a, 'bank.import', null, `${parsed.format.toUpperCase()}: ${added} new of ${parsed.txns.length} transactions`);
       });
       const matched = added ? rematch(ctx.locationId) : 0;
       return { import_id: importId, format: parsed.format, total: parsed.txns.length, added, duplicates: parsed.txns.length - added, skipped: parsed.skipped, matched, errors: parsed.errors };
@@ -227,10 +227,10 @@ export const bankModule: Module = {
           try {
             recordPayment(app, ctx.locationId, inv.id, { amount_cents: amount, paid_at: date, method: 'Bank' }, { id: null, name: a.name }, { source: 'bank', via: 'Bank' });
           } catch (e) {
-            console.error('[accounting] Teilzahlung', (e as Error).message);
+            console.error('[accounting] Partial payment', (e as Error).message);
           }
         }
-        trail(app, ctx.locationId, a, 'bank.confirm', entry?.id ?? null, `Rechnung ${inv.number}`);
+        trail(app, ctx.locationId, a, 'bank.confirm', entry?.id ?? null, `Invoice ${inv.number}`);
         return { ok: true, entry_id: entry?.id ?? null };
       }
       if (m.kind === 'receipt') {
@@ -245,7 +245,7 @@ export const bankModule: Module = {
         const { entry } = postEntry(app, ctx.locationId, {
           date: bookingDate(app, ctx.locationId, date),
           doc_date: date,
-          text: `Zahlung ${r.supplier}${r.invoice_no ? `: ${r.invoice_no}` : ''}`,
+          text: `Payment ${r.supplier}${r.invoice_no ? `: ${r.invoice_no}` : ''}`,
           doc_ref: r.invoice_no,
           source: 'payment',
           source_id: r.id,

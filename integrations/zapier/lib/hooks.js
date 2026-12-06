@@ -40,23 +40,23 @@ const hookTrigger = (t) => ({
 const listTrigger = (key, noun, path, map) => ({
   key,
   noun,
-  display: { label: `${noun} (Liste)`, description: `Für Auswahllisten: ${noun}.`, hidden: true },
+  display: { label: `${noun} (list)`, description: `For dropdown lists: ${noun}.`, hidden: true },
   operation: {
     perform: async (z, bundle) => {
       const response = await z.request({ url: `${baseUrl(bundle)}${path}` });
       return map(response.data);
     },
-    sample: { id: 'x1', name: 'Beispiel' },
+    sample: { id: 'x1', name: 'Example' },
   },
 });
 
 const LIST_TRIGGERS = [
   listTrigger('pipeline_list', 'Pipeline', '/api/pipelines', (d) => d.map((p) => ({ id: p.id, name: p.name }))),
-  listTrigger('stage_list', 'Stufe', '/api/pipelines', (d) => d.flatMap((p) => (p.stages || []).map((s) => ({ id: s.id, name: `${p.name} → ${s.name}` })))),
+  listTrigger('stage_list', 'Stage', '/api/pipelines', (d) => d.flatMap((p) => (p.stages || []).map((s) => ({ id: s.id, name: `${p.name} → ${s.name}` })))),
   listTrigger('tag_list', 'Tag', '/api/tags', (d) => d.map((t) => ({ id: t.name, name: t.name }))),
-  listTrigger('form_list', 'Formular', '/api/forms', (d) => d.map((f) => ({ id: f.id, name: f.name }))),
-  listTrigger('calendar_list', 'Kalender', '/api/calendars', (d) => d.map((c) => ({ id: c.id, name: c.name }))),
-  listTrigger('product_list', 'Produkt', '/api/products', (d) => d.map((p) => ({ id: p.id, name: p.name }))),
+  listTrigger('form_list', 'Form', '/api/forms', (d) => d.map((f) => ({ id: f.id, name: f.name }))),
+  listTrigger('calendar_list', 'Calendar', '/api/calendars', (d) => d.map((c) => ({ id: c.id, name: c.name }))),
+  listTrigger('product_list', 'Product', '/api/products', (d) => d.map((p) => ({ id: p.id, name: p.name }))),
 ];
 
 const HOOK_TRIGGERS = TRIGGERS.map(hookTrigger);

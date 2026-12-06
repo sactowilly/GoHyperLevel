@@ -17,7 +17,7 @@ export function DataTable({ r, maxRows = 500, height }: { r: ReportResult; maxRo
     const list = nd ? [...r.rows] : [{ k: [], l: [], v: r.totals.v, p: r.totals.p }];
     if (sort) {
       list.sort((a, b) => {
-        if (sort.col < nd) return sort.dir * a.l[sort.col].localeCompare(b.l[sort.col], 'de', { numeric: true });
+        if (sort.col < nd) return sort.dir * a.l[sort.col].localeCompare(b.l[sort.col], 'en', { numeric: true });
         const i = sort.col - nd;
         return sort.dir * ((a.v[i] ?? -Infinity) - (b.v[i] ?? -Infinity));
       });

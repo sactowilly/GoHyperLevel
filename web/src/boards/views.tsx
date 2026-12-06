@@ -46,7 +46,7 @@ function NumberView({ v }: { v: Extract<View, { kind: 'number' }> }) {
         {v.label && <span className="bd-num-label">{v.label}</span>}
         {d !== null && d !== undefined && (
           <span className={`bd-delta ${d > 0 ? 'up' : d < 0 ? 'down' : ''}`} title="Change from the previous period">
-            {d > 0 ? '▲' : d < 0 ? '▼' : '='} {Math.abs(d).toLocaleString('de-DE', { maximumFractionDigits: 1 })} %
+          {d > 0 ? '▲' : d < 0 ? '▼' : '='} {Math.abs(d).toLocaleString('en-US', { maximumFractionDigits: 1 })} %
           </span>
         )}
         {v.hint && <span className="bd-hint">{v.hint}</span>}
@@ -121,7 +121,7 @@ function ListView({ v }: { v: Extract<View, { kind: 'list' }> }) {
       </ul>
       {v.total !== undefined && v.total > v.rows.length && (
         <Go url={v.url} className="bd-more">
-          All {v.total.toLocaleString('de-DE')} ansehen
+          View all {v.total.toLocaleString('en-US')}
         </Go>
       )}
     </div>
@@ -156,7 +156,7 @@ function TableView({ v }: { v: Extract<View, { kind: 'table' }> }) {
       </table>
       {v.total !== undefined && v.total > v.rows.length && (
         <Go url={v.url} className="bd-more">
-          All {v.total.toLocaleString('de-DE')} ansehen
+          View all {v.total.toLocaleString('en-US')}
         </Go>
       )}
     </div>

@@ -23,10 +23,10 @@ const handleErrors = (response, z) => {
   } catch (e) {
     message = '';
   }
-  if (response.status === 401) throw new z.errors.Error(message || 'API-Schlüssel ungültig – bitte die Verbindung prüfen.', 'AuthenticationError', 401);
-  if (response.status === 403) throw new z.errors.Error(message || 'Keine Berechtigung für diese Aktion.', 'Forbidden', 403);
+  if (response.status === 401) throw new z.errors.Error(message || 'API key is invalid – check the connection.', 'AuthenticationError', 401);
+  if (response.status === 403) throw new z.errors.Error(message || 'You do not have permission to perform this action.', 'Forbidden', 403);
   if (response.status === 404) throw new z.errors.Error(message || 'Nicht gefunden.', 'NotFound', 404);
-  throw new z.errors.Error(message || `HyperLevel antwortet mit ${response.status}.`, 'ApiError', response.status);
+  throw new z.errors.Error(message || `HyperLevel returned ${response.status}.`, 'ApiError', response.status);
 };
 
 /** Removes empty values so optional Zapier fields don't overwrite data with "". */

@@ -23,7 +23,7 @@ const create = (a) => ({
       const response = await z.request({ url: `${baseUrl(bundle)}/api/hooks/actions/${a.key}`, method: 'POST', body: compact(bundle.inputData) });
       return response.data;
     },
-    sample: a.noun === 'Kontakt' ? CONTACT_SAMPLE : { id: `${a.key}_1` },
+    sample: a.key === 'create_contact' ? CONTACT_SAMPLE : { id: `${a.key}_1` },
   },
 });
 

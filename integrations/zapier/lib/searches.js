@@ -5,13 +5,13 @@ const { CONTACT_SAMPLE } = require('./definitions');
 
 const findContact = {
   key: 'find_contact',
-  noun: 'Kontakt',
-  display: { label: 'Kontakt finden', description: 'Sucht einen Kontakt per E-Mail, Telefon oder Suchtext.' },
+  noun: 'Contact',
+  display: { label: 'Find contact', description: 'Searches for a contact by email, phone, or search text.' },
   operation: {
     inputFields: [
-      { key: 'email', label: 'E-Mail' },
-      { key: 'phone', label: 'Telefon' },
-      { key: 'q', label: 'Suchtext', helpText: 'Name, Firma …' },
+      { key: 'email', label: 'Email' },
+      { key: 'phone', label: 'Phone' },
+      { key: 'q', label: 'Search text', helpText: 'Name, company, and so on' },
     ],
     perform: async (z, bundle) => {
       const response = await z.request({ url: `${baseUrl(bundle)}/api/hooks/search/contacts`, params: compact(bundle.inputData) });
@@ -24,19 +24,19 @@ const findContact = {
 const findOpportunity = {
   key: 'find_opportunity',
   noun: 'Opportunity',
-  display: { label: 'Opportunity finden', description: 'Sucht einen Deal per Kontakt, E-Mail, Status oder Name.' },
+  display: { label: 'Find opportunity', description: 'Searches for a deal by contact, email, status, or name.' },
   operation: {
     inputFields: [
-      { key: 'contact_id', label: 'Kontakt-ID' },
-      { key: 'email', label: 'E-Mail des Kontakts' },
-      { key: 'status', label: 'Status', choices: { open: 'Offen', won: 'Gewonnen', lost: 'Verloren', abandoned: 'Aufgegeben' } },
-      { key: 'q', label: 'Name enthält' },
+      { key: 'contact_id', label: 'Contact ID' },
+      { key: 'email', label: 'Contact email' },
+      { key: 'status', label: 'Status', choices: { open: 'Open', won: 'Won', lost: 'Lost', abandoned: 'Abandoned' } },
+      { key: 'q', label: 'Name contains' },
     ],
     perform: async (z, bundle) => {
       const response = await z.request({ url: `${baseUrl(bundle)}/api/hooks/search/opportunities`, params: compact(bundle.inputData) });
       return response.data;
     },
-    sample: { id: 'opp_123', name: 'Website-Relaunch', value: 4500, status: 'open', contact_id: 'con_123' },
+    sample: { id: 'opp_123', name: 'Website redesign', value: 4500, status: 'open', contact_id: 'con_123' },
   },
 };
 

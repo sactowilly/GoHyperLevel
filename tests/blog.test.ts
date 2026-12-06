@@ -85,7 +85,7 @@ describe('blog', () => {
     expect((await t.api.get(`/p/${site.slug}/blog/${post.slug}`)).status).toBe(404);
     const prev = await t.api.get(new URL(post.preview_url).pathname + new URL(post.preview_url).search);
     expect(prev.status).toBe(200);
-    expect(prev.data).toContain('Vorschau');
+    expect(prev.data).toContain('Preview');
     expect(prev.data).toContain('noindex');
     expect((await t.api.get(`/p/${site.slug}/blog/${post.slug}?preview=falsch`)).status).toBe(404);
     // The index exists as soon as the site has a blog, but lists only published posts.
@@ -137,7 +137,7 @@ describe('blog', () => {
     for (let i = 1; i <= 10; i++) await t.api.post(`/api/funnels/${site.id}/posts`, { title: `Beitrag ${i}`, content: `Text ${i}`, tags: i % 2 ? ['Außen'] : ['Innen'], status: 'published', publish_at: new Date(Date.now() - i * 864e5).toISOString() });
     const p1 = (await t.api.get(`/p/${site.slug}/blog`)).data as string;
     expect(p1).toContain('Wände streichen wie ein Profi');
-    expect(p1).toContain('Seite 1 von 2');
+    expect(p1).toContain('Page 1 of 2');
     expect(p1).toContain(`href="http://localhost/p/${site.slug}/blog?page=2"`);
     expect(p1).toContain('<link rel="canonical" href="http://localhost/p/' + site.slug + '/blog">');
     const p2 = (await t.api.get(`/p/${site.slug}/blog?page=2`)).data as string;
