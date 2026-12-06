@@ -323,32 +323,32 @@ production deploy. The Android app keeps its own version (`versionName` 1.0.x).
 ### Added
 - **Simple mode for forms and tables** (`web/src/areas/fields.tsx`): `MoreFields` (one “More fields” toggle that opens by itself
   when a field holds a value and stays open once opened), `ProOnly`, `SimpleOnly` and `useSimpleColumns` (essential columns plus a
--  “Columns” picker). Pro mode continues to show everything.
-- **Einfach-Modus on the daily pages:** dashboard with four action tiles (open/overdue tasks, unread messages, upcoming appointments,
-  open pipeline) and the next appointments, the rest behind "Mehr anzeigen"; contacts (4 columns, folded filters and bulk actions,
-  5-field forms, side panels behind "Mehr zum Kontakt"), companies, deals, custom objects and calendar settings trimmed the same way.
-- **Einfach-Modus in marketing and automation:** campaigns, workflow steps (catalogue steps show required fields plus at most five,
-  retries/headers/auth/mapping folded), workflow settings, email designer ("Darstellung"), forms, blog, website settings, sequences,
-  quizzes, NPS, webinars, courses, community groups and ads forms show the essentials first.
+  “Columns” picker). Pro mode continues to show everything.
+- **Simple mode on daily pages:** dashboard with four action tiles (open or overdue tasks, unread messages, upcoming appointments,
+  open pipeline) and the next appointments, with the rest behind “Show more”; contacts (four columns, collapsed filters and bulk actions,
+  five-field forms, side panels behind “More about contact”), companies, deals, custom objects, and calendar settings are simplified too.
+- **Simple mode in marketing and automation:** campaigns, workflow steps (catalog steps show required fields plus at most five more,
+  while retries, headers, authentication, and mapping are collapsed), workflow settings, email designer (“Appearance”), forms, blog, website settings, sequences,
+  quizzes, NPS, webinars, courses, community groups, and ad forms show the essentials first.
 - **Simple mode in Settings and Agency:** 8–10 of 29 settings tabs (by goal) and 6–7 of 22 agency tabs, with the rest grouped and
   searchable under “More settings” / “More areas”; **“What do I need to set up?”** lists only what is still missing;
   technical fields (SMTP port, tracking, webhook URLs and secrets, Twilio IDs, SSO claims, number ranges, e-invoice options, limits,
-  retention, Double-Opt-in texts …) folded on 20+ settings pages; webhook guides fold away once everything works. Guided tours
+  retention, double opt-in messages, and more) collapsed on 20+ settings pages; webhook guides collapse once everything works. Guided tours
   unfold folded fields and tabs by themselves.
 - **AI agents everywhere:** 20 new everyday tools (`server/modules/agent-ops-tools.ts`: change tasks; list/create/move/cancel
   appointments; update/tag/merge contacts; reply draft; invoice/quote draft; campaigns list/draft; workflows list/enroll/pause;
   form submissions; survey results; reviews; business settings), the route finder `ghl_api_routes` for everything else (writes still
   confirmed), a coverage matrix computed from the router with a justified exemption list and `tests/agent-coverage.test.ts`
-  (every module reachable or exempt, schemas, confirmation rules, sub-account and role isolation); "Erledige das hier" from forms,
+  (every module reachable or exempt, schemas, confirmation rules, sub-account and role isolation); “Do this here” from forms,
   funnels, workflows, courses, campaigns, contracts and webinars; slimmer tool results; read-only agents can read every area.
-- **CRM, inbox and automation parity:** tags in bulk (usage, rename, merge, colour, file, delete – undoable, no tag workflows
-  fired), inbox filters by tag/pipeline/stage/owner and full-text search across all messages, bulk owner for contacts, custom-field
+- **CRM, inbox, and automation parity:** bulk tag actions (usage, rename, merge, color, file, delete—with undo and no tag workflows
+  fired), inbox filters by tag/pipeline/stage/owner and full-text search across all messages, bulk owner assignment for contacts, custom-field
   clean-up, documents on contacts and attachments on notes (`PGHL_CONTACT_DOCS_MB`), field change history for contacts and deals,
-  Smart Tags on deal cards, "Prognose & Risiken" forecast, workflow folders and bulk actions, triggers "Ausgehende Nachricht
-  gesendet" and "Teammitglied hat geantwortet", split-test auto-winner, company bulk actions (API/agent).
+  Smart Tags on deal cards, “Forecast & risks”, workflow folders and bulk actions, triggers “Outbound message sent” and “Team member
+  replied”, split-test auto-winner, company bulk actions (API/agent).
 - **Booking, forms and commerce parity:** several signers with roles and order on contracts, service menu `/book/s/…` (service →
   person → time), several meeting lengths, several appointments in one booking, guests, conditional booking questions, QR tickets
-  with check-in, "Meine Termine" in the customer portal, calendar AI tools, PDF of a form submission, save-and-continue for forms,
+  with check-in, “My appointments” in the customer portal, calendar AI tools, PDF of a form submission, save-and-continue for forms,
   single-use coupon codes, loyalty points with tiers and rewards, packing slips, abandoned checkouts with recovery links.
 - **Sites, marketing and agency parity:** password-protected pages, text and sections from URL parameters, own font files, SEO check
   (per page, duplicates, any URL), Schema.org per page, take single pages offline and reorder, WordPress plugin per sub-account,
@@ -361,7 +361,7 @@ production deploy. The Android app keeps its own version (`versionName` 1.0.x).
 - **Jarvis speaks without an accent:** the default voice is `auto` – Google Chirp 3 HD `de-DE-Chirp3-HD-Iapetus` in German and
   `en-US-Chirp3-HD-Iapetus` in English (clear, native male voice); the 1.0.53 default `en-GB-Neural2-B` (it read German with an English
   accent) is read as `auto`. The browser fallback prefers a natural male voice of the app language (e.g. *Conrad* in Edge).
-- Less noise in both modes: shorter hints, no empty "Noch kein …" sections, duplicate links removed; Settings no longer loads the
+- Less noise in both modes: shorter hints, no empty “No … yet” sections, duplicate links removed; Settings no longer loads the
   agency page into its bundle.
 
 ### Security
@@ -370,46 +370,47 @@ production deploy. The Android app keeps its own version (`versionName` 1.0.x).
 ## [1.0.54] – 2026-10-22
 
 ### Added
-- **Jarvis live – Gesprächsmodus:** after a spoken question the microphone stays open for a follow-up window (companion settings →
-  *Sprechen → Gesprächsmodus*: off, 5, **8** (default) or 15 s) – you simply keep talking. Voice activity detection in the browser
-  (`web/src/companion/vad.ts`: Web Audio energy with an adaptive noise floor, ~150 ms of speech starts a turn, ~800 ms of silence
-  ends it) sends the turn to the sub-account's speech to text (or the browser's recognition); the window closes silently in
-  silence, *"danke Jarvis"* / *"stopp"* / *"das war's"*, Esc or ✕ end the conversation. A pill shows *hört zu / denkt nach /
-  spricht* with a red *Mikro an* mark (also on the edge button); the wake word pauses meanwhile; reduced motion is respected.
-- **Barge-in:** while Jarvis speaks the open microphone watches for your voice (higher threshold and ~250 ms, `echoCancellation`
-  on) and stops the server audio and the browser voice at once, then listens; a click or **Space** interrupts too (*Unterbrechen
-  erlaubt*, default on).
-- **Spoken while the agent writes:** answers are spoken sentence by sentence as they stream (`SentenceSplitter`, abbreviations
-  do not split); a longer task first gets a short, varied filler (*"Moment, ich schau nach …"*).
-- **Hintergrundaufgaben:** agent runs live outside the focus page (`web/src/companion/tasks.ts`) – asking the agent something new
-  while it works moves the running request to the background; a compact task list in focus mode, a spinner on the edge button, and
-  *"Erledigt: …"* / *"Das hat nicht geklappt: …"* / *"… braucht deine Bestätigung"* by voice and toast when a background run ends.
-- **Ereignis-Auslöser** (`server/modules/companion-live.ts`, registry `services/companion-triggers.ts`): new lead (`contact.created`),
-  message unanswered for X minutes (scan, default 30, per person), invoice became overdue, appointment in 10 minutes, review with
-  ≤ 2 stars (`review.received`), deal won/lost (`opportunity.status_changed`), payment failed (`payment.failed`), automation failed
-  (scan) – listeners through `app.events` and an own scan in `onTick`, nothing added to other features. Per person: each trigger
-  on/off and **Sofort** (spoken when the app is open, at most one spoken interrupt per 3 minutes, else a silent card; web push
-  `companion_event` when closed; quiet hours → collected) or **Gesammelt** (into the next check-in: *"Seit dem letzten Check-in:
-  …"*); only people with the area's right hear it, an assigned record only its owner; dedupe per record. Each message offers a next
-  step; *Ja, bitte* or a spoken *"ja"* hands it to the agent, whose confirmation card still needs a click. The open app polls
-  `GET /api/companion/live` (~15 s while visible).
-- **Eigeninitiative** (`services/companion-initiative.ts`): on check-ins and on demand the model (`aiRun`, purpose
-  `companion_initiative`, schema-constrained, logged in `ai_calls`, 30 per person and day) looks at the briefing, open deals, warm
-  leads without an answer, customers who went quiet, today's appointments, the project's goals and up to five *gemerkte Hinweise*
-  (Gedächtnis), and suggests opportunities, risks, growth steps and work it prepares in advance (reply, e-mail, task list, social
-  post as a draft – text stored with the suggestion; accepting hands it to the agent as quoted data). Suggestions only point at
-  records from the facts, spoken numbers must come from the data; tracked as offered / accepted / declined / ignored with cool-downs
-  (72 h, declined 14 days, a record once a day) and light learning (declined kinds are dropped). Level *Zurückhaltend /
-  Ausgewogen / Sehr proaktiv* sets frequency and whether strategic ideas come. For a new lead, a waiting message or a bad review the
-  event can come with a prepared draft. Without an AI provider the rules suggest from *Was brennt?* (the settings say so).
-- **Echtzeit-Stimme (optional):** *Sprach-Engine* → *Echtzeit – Gemini Live*: a pluggable realtime engine
+- **Jarvis live – conversation mode:** After a spoken question, the microphone stays open for a follow-up window (companion settings →
+  *Speech → Conversation mode*: off, 5, **8** (default), or 15 seconds—you can simply keep talking. Browser voice activity detection
+  (`web/src/companion/vad.ts`: Web Audio energy with an adaptive noise floor; about 150 ms of speech starts a turn and about 800 ms of
+  silence ends it) sends the turn to the sub-account's speech-to-text service or the browser's recognition. The window closes silently
+  when there is no speech. “Thanks, Jarvis”, “stop”, “that's all”, Esc, or ✕ ends the conversation. A pill shows *Listening / thinking /
+  speaking* with a red *Mic on* indicator (also on the edge button); the wake word pauses meanwhile, and reduced motion is respected.
+- **Barge-in:** While Jarvis speaks, the open microphone listens for your voice (higher threshold and about 250 ms, with
+  `echoCancellation` on), stops server audio and browser speech, then listens to you. A click or **Space** also interrupts
+  (*Allow interruption*, on by default).
+- **Speech while the agent writes:** Answers are spoken sentence by sentence as they stream (`SentenceSplitter`; abbreviations do
+  not split). Longer tasks begin with a short, varied filler (“One moment, let me check…”).
+- **Background tasks:** The agent runs live outside the focus page (`web/src/companion/tasks.ts`). Asking it something new while it
+  works moves the current request to the background. Focus mode shows a compact task list, the edge button shows a spinner, and a
+  completed background run announces *“Done: …”*, *“That didn't work: …”*, or *“… needs your confirmation”* by voice and toast.
+- **Event triggers** (`server/modules/companion-live.ts`, registry `services/companion-triggers.ts`): new lead (`contact.created`),
+  message unanswered for X minutes (scan, default 30, per person), overdue invoice, appointment in 10 minutes, review with at most
+  two stars (`review.received`), deal won/lost (`opportunity.status_changed`), failed payment (`payment.failed`), and failed
+  automation (scan). Listeners use `app.events` and a dedicated scan in `onTick`; other features are unchanged. Each person can enable
+  or disable each trigger and choose **Immediate** (spoken while the app is open, at most one spoken interruption every three
+  minutes, otherwise a silent card; web push `companion_event` when closed; quiet hours defer it) or **Batched** (included in the next
+  check-in: *“Since the last check-in: …”*). Only people with area access hear an event; assigned records go only to their owner.
+  Events are deduplicated per record. Each message offers a next step; *Yes, please* or a spoken *“yes”* hands it to the agent, whose
+  confirmation card still requires a click. The open app polls `GET /api/companion/live` (about every 15 seconds while visible).
+- **Proactive suggestions** (`services/companion-initiative.ts`): during check-ins and on demand, the model (`aiRun`, purpose
+  `companion_initiative`, schema-constrained, logged in `ai_calls`, 30 per person and day) reviews the briefing, open deals, warm
+  leads without a reply, inactive customers, today's appointments, project goals, and up to five *saved notes* (memory). It suggests
+  opportunities, risks, growth steps, and prepared work (a reply, email, task list, or social post draft; the text is stored with the
+  suggestion, and accepting hands it to the agent as quoted data). Suggestions must refer to records in the source facts, and spoken
+  numbers must come from the data. Suggestions are tracked as offered, accepted, declined, or ignored, with cool-downs (72 hours, 14
+  days after a decline, and at most once per record per day) and light learning (declined suggestion types are dropped). The
+  *Conservative / Balanced / Highly proactive* level sets frequency and whether strategic ideas are included. A new lead, unanswered
+  message, or poor review can include a prepared draft. Without an AI provider, rules generate suggestions from *What needs attention?*
+  (as indicated in settings).
+- **Realtime voice (optional):** *Voice engine* → *Realtime – Gemini Live*: a pluggable realtime engine
   (`web/src/companion/realtime.ts`) streams 16 kHz PCM through our server (`POST /api/companion/live/session` → one-time ticket →
   WebSocket `/ws/companion-live`), which relays to the Gemini Live API with the sub-account's *Google Gemini* connection – the key
   never reaches the browser. Its tool `hyperlevel_agent` runs through the same agent path and confirmation card; the model is told a
-  spoken "ja" confirms nothing. No connection or Gemini unreachable → a one-line hint and the classic voice. Protocol framing in
+  spoken “yes” confirms nothing. With no connection or Gemini unreachable, the app shows a one-line hint and uses classic voice. Protocol framing in
   `services/gemini-live.ts`.
-- Companion settings: *Gesprächsmodus*, *Unterbrechen*, *Sprach-Engine* (tab *Sprechen*) and a new tab **Proaktiv** (initiative
-  level, AI status, *Was schlägst du jetzt vor?*, triggers with priority, the unanswered threshold). New prefs `conversation_window`,
+- Companion settings: *Conversation mode*, *Interrupt*, *Voice engine* (the *Speech* tab), and a new **Proactive** tab (initiative
+  level, AI status, *What do you suggest now?*, prioritized triggers, and the unanswered-message threshold). New preferences `conversation_window`,
   `barge_in`, `voice_engine`, `live_connection_id`, `initiative`, `events`. Check-ins carry `digest`, `suggestions` and `offer`;
   other modules can add to a check-in via `app.services.companionCheckinHooks`.
 - API: `GET /api/companion/live`, `GET/POST /api/companion/events/:id`, `GET /api/companion/suggestions`,
@@ -424,10 +425,10 @@ production deploy. The Android app keeps its own version (`versionName` 1.0.x).
 ### Added
 - **Jarvis speaks with Google's en-GB-Neural2-B** – the companion's voice is a preference per person and sub-account
   (`tts_provider`, `tts_connection_id`, `tts_voice` in `GET/PUT /api/companion/prefs`; default `google_speech` +
-  `en-GB-Neural2-B`). Companion settings → *Sprechen*: *Wer spricht* lists the sub-account's connections that can speak, plus
-  *Stimme des Sub-Accounts* and *Browserstimme*; *Stimme des Anbieters* offers the provider's voices (free text without the
-  settings right); *Probehören*. Without a Google Cloud Speech connection the settings say how to add one (with a link to
-  *KI-Anbieter*) and the browser speaks – a British male voice (*Google UK English Male*, any en-GB voice) for the default.
+  `en-GB-Neural2-B`). Companion settings → *Speech*: *Who speaks* lists the sub-account's connections that can speak, plus
+  *Sub-account voice* and *Browser voice*; *Provider voice* offers the provider's voices (free text without settings permission);
+  *Preview voice*. Without a Google Cloud Speech connection, settings explain how to add one (with a link to *AI providers*) and
+  the browser speaks—a British male voice (*Google UK English Male*, any en-GB voice) by default.
   The browser asks once per sub-account which connections can speak (cached); a failing server voice falls back to the browser;
   barge-in also drops audio that is still on its way. An English voice reads German text with an English accent (documented).
 - `POST /api/voice/speak` takes optional `voice` (voice-id pattern, max 120), `provider` (preset id → its first connection with a
@@ -438,9 +439,9 @@ production deploy. The Android app keeps its own version (`versionName` 1.0.x).
   settings, the browser's plan and en-GB voice pick, the greeting for API keys).
 
 ### Fixed
-- `ghl_briefing` (and the briefing/check-ins in general) greeted API-key callers with the key's label (*"Guten Abend, API:."*): a
-  caller without a person's name (sub-account or agency key, *KI-App*, an e-mail address) is now greeted without a name
-  (*"Guten Abend."*), and an agency key no longer borrows its creator's companion settings.
+- `ghl_briefing` (and briefings/check-ins generally) greeted API-key callers with the key's label (“Good evening, API:.”): a caller
+  without a person's name (sub-account or agency key, AI app, or email address) is now greeted without a name (“Good evening.”),
+  and an agency key no longer borrows its creator's companion settings.
 - A spoken reply for a connection other than the sub-account's voice no longer inherits that voice's saved voice/model/style
   (e.g. OpenAI "onyx" sent to Google).
 
