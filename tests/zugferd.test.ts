@@ -13,7 +13,7 @@ import { startTestApp } from './helpers.js';
 
 vi.setConfig({ hookTimeout: 60_000 });
 
-const META = { title: 'Rechnung RE-2026-0001', author: 'Muster Beratung GmbH', subject: 'Rechnung RE-2026-0001 an Kunde & Söhne GmbH', creator: 'HyperLevel Rechnungen', producer: 'HyperLevel', date: '2026-10-05T10:00:00.000Z' };
+const META = { title: 'Invoice RE-2026-0001', author: 'Muster Beratung GmbH', subject: 'Invoice RE-2026-0001 for Kunde & Söhne GmbH', creator: 'HyperLevel Invoicing', producer: 'HyperLevel', date: '2026-10-05T10:00:00.000Z' };
 const hybrid = (profile: 'en16931' | 'xrechnung' = 'en16931', d = doc()) => {
   const { xml } = zugferdXml(d, profile);
   return { xml, pdf: makeHybridPdf(invoicePdf(d), { xml, profile, meta: META }) };
@@ -71,12 +71,12 @@ describe('hybrid PDF (ZUGFeRD 2.3 / Factur-X 1.07)', () => {
     expect(xmp).toContain('<fx:DocumentFileName>factur-x.xml</fx:DocumentFileName>');
     expect(xmp).toContain('<fx:Version>1.0</fx:Version>');
     expect(xmp).toContain('<fx:ConformanceLevel>EN 16931</fx:ConformanceLevel>');
-    expect(xmp).toContain('<rdf:li xml:lang="x-default">Rechnung RE-2026-0001 an Kunde &amp; Söhne GmbH</rdf:li>');
+    expect(xmp).toContain('<rdf:li xml:lang="x-default">Invoice RE-2026-0001 for Kunde &amp; Söhne GmbH</rdf:li>');
     expect(xmp).toContain('<xmp:CreateDate>2026-10-05T10:00:00+00:00</xmp:CreateDate>');
     // the Info dictionary says the same (PDF/A wants both to agree); non-ASCII as UTF-16BE
     const idx = indexPdf(pdf);
     const info = objectText(pdf, idx, idx.info!);
-    expect(info).toContain('/Title (Rechnung RE-2026-0001)');
+    expect(info).toContain('/Title (Invoice RE-2026-0001)');
     expect(info).toContain(`/Subject ${pdfText(META.subject)}`);
     expect(pdfText(META.subject)).toMatch(/^<FEFF[0-9A-F]+>$/);
     expect(Buffer.from(pdfText(META.subject).slice(5, -1), 'hex').swap16().toString('utf16le')).toBe(META.subject);
@@ -155,19 +155,19 @@ describe('hybrid PDF (ZUGFeRD 2.3 / Factur-X 1.07)', () => {
     expect(xml).toContain('<ram:TypeCode>381</ram:TypeCode>');
     expect(xml).toContain('<ram:IssuerAssignedID>RE-2026-0001</ram:IssuerAssignedID>');
     expect(xmpOf(c.pdf)).toContain('<fx:DocumentType>INVOICE</fx:DocumentType>');
-    expect(zugferdFilename(credit, 'en16931')).toBe('Gutschrift-Rechnungskorrektur-GS-2026-0001-zugferd.pdf');
-    expect(zugferdFilename(doc(), 'xrechnung')).toBe('Rechnung-RE-2026-0001-zugferd-xrechnung.pdf');
+    expect(zugferdFilename(credit, 'en16931')).toBe('Credit-note-invoice-correction-GS-2026-0001-zugferd.pdf');
+    expect(zugferdFilename(doc(), 'xrechnung')).toBe('Invoice-RE-2026-0001-zugferd-xrechnung.pdf');
     expect(FX_PROFILES.en16931.guideline).toBe('urn:cen.eu:en16931:2017');
   });
 
   it('refuses PDFs it cannot rewrite safely and documents with missing data', () => {
     const { pdf } = hybrid();
-    expect(() => makeHybridPdf(pdf, { xml: '<x/>', profile: 'en16931', meta: META })).toThrow(/schon Anhänge/);
-    expect(() => makeHybridPdf(Buffer.from('%PDF-1.5\n1 0 obj\n<<>>\nendobj\nstartxref\n9\n%%EOF'), { xml: '<x/>', profile: 'en16931', meta: META })).toThrow(/Querverweis-Stream/);
+    expect(() => makeHybridPdf(pdf, { xml: '<x/>', profile: 'en16931', meta: META })).toThrow(/already has attachments/);
+    expect(() => makeHybridPdf(Buffer.from('%PDF-1.5\n1 0 obj\n<<>>\nendobj\nstartxref\n9\n%%EOF'), { xml: '<x/>', profile: 'en16931', meta: META })).toThrow(/cross-reference stream/);
     const plain = invoicePdf(doc());
     const twice = Buffer.concat([plain, Buffer.from('trailer\n<< /Size 2 /Root 1 0 R /Prev 9 >>\nstartxref\n' + plain.toString('latin1').lastIndexOf('xref') + '\n%%EOF\n')]);
     expect(() => makeHybridPdf(twice, { xml: '<x/>', profile: 'en16931', meta: META })).toThrow();
-    expect(() => zugferdXml(doc({ seller: { ...doc().seller, phone: '' } } as any), 'en16931')).toThrow(/Telefonnummer/);
+    expect(() => zugferdXml(doc({ seller: { ...doc().seller, phone: '' } } as any), 'en16931')).toThrow(/contact phone number/i);
     // the attachment is compressed: the plain XML text is not in the file
     expect(pdf.toString('latin1')).not.toContain('CrossIndustryInvoice');
   });
@@ -206,10 +206,10 @@ describe('ZUGFeRD download', () => {
     const res = await raw(`/api/invoices/${inv.id}/zugferd?download=1`);
     expect(res.status).toBe(200);
     expect(res.headers.get('content-type')).toBe('application/pdf');
-    expect(res.headers.get('content-disposition')).toBe(`attachment; filename="Rechnung-${inv.number}-zugferd.pdf"`);
+    expect(res.headers.get('content-disposition')).toBe(`attachment; filename="Invoice-${inv.number}-zugferd.pdf"`);
     const pdf = Buffer.from(await res.arrayBuffer());
     const json = (await t.api.get(`/api/invoices/${inv.id}/zugferd?format=json`)).data;
-    expect(json).toMatchObject({ profile: 'en16931', conformance: 'EN 16931', embedded: 'factur-x.xml', filename: `Rechnung-${inv.number}-zugferd.pdf`, size: pdf.length, validation: { valid: true } });
+    expect(json).toMatchObject({ profile: 'en16931', conformance: 'EN 16931', embedded: 'factur-x.xml', filename: `Invoice-${inv.number}-zugferd.pdf`, size: pdf.length, validation: { valid: true } });
     expect(json.pdf_base64).toBeUndefined();
     expect(readEmbeddedFiles(pdf)[0].data.toString('utf8')).toBe(json.xml);
     expect(json.sha256).toBe(createHash('sha256').update(pdf).digest('hex'));
@@ -237,7 +237,7 @@ describe('ZUGFeRD download', () => {
     const json = (await t.api.get(`/api/invoices/${cn.id}/zugferd?format=json`)).data;
     expect(json.xml).toContain('<ram:TypeCode>381</ram:TypeCode>');
     expect(json.xml).toContain(`<ram:IssuerAssignedID>${inv.number}</ram:IssuerAssignedID>`);
-    expect(json.filename).toMatch(/^Gutschrift-Rechnungskorrektur-.+-zugferd\.pdf$/);
+    expect(json.filename).toMatch(/^Credit-note-invoice-correction-.+-zugferd\.pdf$/);
     // a Storno of another invoice (one with a credit note cannot be cancelled any more – its rest is credited instead)
     const storno = (await t.api.post(`/api/invoices/${(await issued(20000)).id}/storno`, { reason: 'Irrtum' })).data.storno;
     const st = (await t.api.get(`/api/invoices/${storno.id}/zugferd?format=json`)).data;
@@ -248,7 +248,7 @@ describe('ZUGFeRD download', () => {
     const bare = await issued();
     const r = await t.api.get(`/api/invoices/${bare.id}/zugferd`);
     expect(r.status).toBe(422);
-    expect(r.data.error).toMatch(/Telefonnummer/);
+    expect(r.data.error).toMatch(/phone number/);
     await t.api.put('/api/invoice-settings', { contact_phone: SELLER.contact_phone });
     expect((await t.api.get('/api/invoices/gibtsnicht/zugferd')).status).toBe(404);
   });
@@ -259,7 +259,7 @@ describe('ZUGFeRD download', () => {
     const tool = (await rpc('tools/list', {})).tools.find((x: any) => x.name === 'ghl_invoice_zugferd');
     expect(tool.annotations).toMatchObject({ readOnlyHint: false, destructiveHint: false, idempotentHint: true });
     const inv = await issued();
-    const r = await rpc('tools/call', { name: 'ghl_invoice_zugferd', arguments: { location_id: loc, invoice_id: inv.id, include_pdf: true } });
+    const r = await rpc('tools/call', { name: 'ghl_invoice_zugferd', arguments: { location_id: loc, invoice_id: inv.id, include_pdf: true, profile: 'en16931' } });
     expect(r.isError, r.content?.[0]?.text).toBe(false);
     const out = r.structuredContent ?? JSON.parse(r.content[0].text);
     expect(out).toMatchObject({ profile: 'en16931', embedded: 'factur-x.xml', download: `/api/invoices/${inv.id}/zugferd?profile=en16931&download=1` });
@@ -285,7 +285,7 @@ describe('ZUGFeRD in the invoice mail', () => {
     mails.length = 0;
     const plain = (await t.api.post('/api/invoices', { contact_id: contactId, items: [item(7000)] })).data;
     const sent = (await t.api.post(`/api/invoices/${plain.id}/send`, {})).data;
-    expect(mails[0].attachments.map((a: any) => a.filename)).toEqual([`Rechnung-${sent.number}.pdf`]);
+    expect(mails[0].attachments.map((a: any) => a.filename)).toEqual([`Invoice-${sent.number}.pdf`]);
     expect(readEmbeddedFiles(Buffer.from(mails[0].attachments[0].content, 'base64'))).toEqual([]);
 
     expect((await t.api.put('/api/invoice-settings', { attach_zugferd: true })).data.settings.attach_zugferd).toBe(true);
@@ -295,7 +295,7 @@ describe('ZUGFeRD in the invoice mail', () => {
     expect(r.status, JSON.stringify(r.data)).toBe(200);
     expect(mails[0].attachments).toHaveLength(1);
     const a = mails[0].attachments[0];
-    expect(a).toMatchObject({ filename: `Rechnung-${r.data.number}-zugferd.pdf`, contentType: 'application/pdf', encoding: 'base64' });
+    expect(a).toMatchObject({ filename: `Invoice-${r.data.number}-zugferd.pdf`, contentType: 'application/pdf', encoding: 'base64' });
     const pdf = Buffer.from(a.content, 'base64');
     const xml = readEmbeddedFiles(pdf)[0].data.toString('utf8');
     expect(xml).toContain(`<ram:ID>${r.data.number}</ram:ID>`);
@@ -310,7 +310,7 @@ describe('ZUGFeRD in the invoice mail', () => {
     const d2 = (await t.api.post('/api/invoices', { contact_id: contactId, items: [item(8000)] })).data;
     const quiet = await t.api.post(`/api/invoices/${d2.id}/send`, {});
     expect(quiet.status).toBe(200);
-    expect(mails[0].attachments.map((x: any) => x.filename)).toEqual([`Rechnung-${quiet.data.number}.pdf`]);
+    expect(mails[0].attachments.map((x: any) => x.filename)).toEqual([`Invoice-${quiet.data.number}.pdf`]);
     expect((await t.api.get(`/api/invoices/${d2.id}/audit`)).data.map((x: any) => x.action)).toContain('zugferd.attach_skipped');
     const d3 = await issued();
     const loud = await t.api.post(`/api/invoices/${d3.id}/send`, { attach_zugferd: true });
@@ -320,6 +320,6 @@ describe('ZUGFeRD in the invoice mail', () => {
     mails.length = 0;
     const d4 = (await t.api.post('/api/invoices', { contact_id: contactId, items: [item(8000)] })).data;
     const one = await t.api.post(`/api/invoices/${d4.id}/send`, { attach_zugferd: true });
-    expect(mails[0].attachments[0].filename).toBe(`Rechnung-${one.data.number}-zugferd.pdf`);
+    expect(mails[0].attachments[0].filename).toBe(`Invoice-${one.data.number}-zugferd.pdf`);
   });
 });

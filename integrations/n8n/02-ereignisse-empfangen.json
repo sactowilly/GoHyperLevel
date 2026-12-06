@@ -1,5 +1,5 @@
 {
-  "name": "HyperLevel: Ereignisse empfangen",
+  "name": "HyperLevel: Receive events",
   "nodes": [
     {
       "parameters": {
@@ -9,7 +9,7 @@
         "options": {}
       },
       "id": "fecb0006-1fc0-48ee-a24e-d057d5798799",
-      "name": "HyperLevel-Ereignis",
+      "name": "HyperLevel event",
       "type": "n8n-nodes-base.webhook",
       "typeVersion": 2,
       "position": [
@@ -17,22 +17,22 @@
         300
       ],
       "webhookId": "92a6d5d7-e0c3-4942-a7bb-af97d188e4fd",
-      "notes": "Body: {id, event, type, location_id, occurred_at, contact_id, contact, data}. Signatur im Header x-pghl-signature = sha256(secret + body).",
+      "notes": "Body: {id, event, type, location_id, occurred_at, contact_id, contact, data}. The x-pghl-signature header is sha256(secret + body).",
       "notesInFlow": true
     },
     {
       "parameters": {
         "method": "POST",
-        "url": "https://DEINE-DOMAIN/api/hooks/actions/add_note",
+        "url": "https://YOUR-DOMAIN/api/hooks/actions/add_note",
         "authentication": "genericCredentialType",
         "genericAuthType": "httpHeaderAuth",
         "sendBody": true,
         "specifyBody": "json",
-        "jsonBody": "={{ JSON.stringify({ contact_id: $json.body.contact_id, body: \"n8n hat \" + $json.body.event + \" verarbeitet\" }) }}",
+        "jsonBody": "={{ JSON.stringify({ contact_id: $json.body.contact_id, body: \"n8n processed event \" + $json.body.event }) }}",
         "options": {}
       },
       "id": "71a98677-4027-48db-aeef-e57c954397ee",
-      "name": "Notiz am Kontakt",
+      "name": "Add note to contact",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
       "position": [
@@ -48,11 +48,11 @@
     }
   ],
   "connections": {
-    "HyperLevel-Ereignis": {
+    "HyperLevel event": {
       "main": [
         [
           {
-            "node": "Notiz am Kontakt",
+            "node": "Add note to contact",
             "type": "main",
             "index": 0
           }
@@ -67,7 +67,7 @@
   "pinData": {},
   "meta": {
     "templateCredsSetupCompleted": false,
-    "description": "Empfängt jede Zustellung eines REST-Hooks und schreibt als Beispiel eine Notiz an den Kontakt zurück."
+    "description": "Receives each REST webhook delivery and adds a note to the contact as an example."
   },
   "tags": []
 }

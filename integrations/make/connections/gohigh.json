@@ -6,23 +6,23 @@
     {
       "name": "baseUrl",
       "type": "url",
-      "label": "Adresse deiner HyperLevel-Installation",
+      "label": "URL of your HyperLevel installation",
       "required": true,
-      "help": "z. B. https://crm.example.com – ohne /api"
+      "help": "For example, https://crm.example.com — omit /api"
     },
     {
       "name": "apiKey",
       "type": "password",
-      "label": "API-Schlüssel",
+      "label": "API key",
       "required": true,
-      "help": "Einstellungen → API & Webhooks → „+ Schlüssel“ (pghl_…)"
+      "help": "Settings → API & Webhooks → “+ Key” (pghl_…)"
     },
     {
       "name": "locationId",
       "type": "text",
       "label": "Sub-Account-ID",
       "required": false,
-      "help": "Nur bei Agentur-Schlüsseln (pghla_…)"
+      "help": "Only for agency API keys (pghla_…)"
     }
   ],
   "communication": {

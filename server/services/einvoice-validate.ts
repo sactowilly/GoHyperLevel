@@ -282,161 +282,161 @@ export function validateEInvoice(xml: string, opts: { profile?: 'xrechnung' | 'e
   try {
     root = parseXml(xml);
   } catch (e) {
-    return fail(`Kein lesbares XML: ${(e as Error).message}`);
+    return fail(`Could not read XML: ${(e as Error).message}`);
   }
   let sem: Sem;
   if (root.name === 'CrossIndustryInvoice') {
-    if (!new RegExp(`<[\\w:]*CrossIndustryInvoice[^>]*xmlns(:\\w+)?="${NS_CII}"`).test(xml.slice(0, 4000))) err('XML-NS', 'Der Namensraum der CrossIndustryInvoice (…CrossIndustryInvoice:100) fehlt');
+    if (!new RegExp(`<[\\w:]*CrossIndustryInvoice[^>]*xmlns(:\\w+)?="${NS_CII}"`).test(xml.slice(0, 4000))) err('XML-NS', 'The CrossIndustryInvoice namespace (…CrossIndustryInvoice:100) is missing');
     sem = extractCii(root);
   } else if (root.name === 'Invoice' || root.name === 'CreditNote') {
-    if (!xml.slice(0, 4000).includes(`xmlns="${NS_UBL[root.name]}"`)) err('XML-NS', `Der Namensraum von ${root.name} (${NS_UBL[root.name]}) fehlt`);
+    if (!xml.slice(0, 4000).includes(`xmlns="${NS_UBL[root.name]}"`)) err('XML-NS', `The namespace for ${root.name} (${NS_UBL[root.name]}) is missing`);
     sem = extractUbl(root);
-  } else return fail('Weder CII (CrossIndustryInvoice) noch UBL (Invoice / CreditNote)');
+  } else return fail('Expected CII (CrossIndustryInvoice) or UBL (Invoice / CreditNote)');
 
   // --- document level ------------------------------------------------------------------------------------------------------------
-  if (!sem.customization) err('BR-01', 'Spezifikationskennung (BT-24) fehlt');
-  else if (profile === 'xrechnung' && !XRECHNUNG_ID.test(sem.customization)) err('BR-DE-21', `Spezifikationskennung muss die von XRechnung 3.x sein, ist aber „${sem.customization}“`);
-  if (profile === 'xrechnung' && !sem.profile) err('PEPPOL-EN16931-R001', 'Prozesskennung (BT-23) fehlt');
-  if (!sem.number) err('BR-02', 'Rechnungsnummer (BT-1) fehlt');
-  if (!sem.issue_date) err('BR-03', 'Rechnungsdatum (BT-2) fehlt');
-  else if (!validYmd(sem.issue_date)) err('BR-03', `Rechnungsdatum (BT-2) „${sem.issue_date}“ ist kein gültiges Datum`);
-  if (sem.due_date && !validYmd(sem.due_date)) err('BR-03', `Fälligkeitsdatum (BT-9) „${sem.due_date}“ ist kein gültiges Datum`);
-  if (!sem.type_code) err('BR-04', 'Rechnungstyp (BT-3) fehlt');
-  else if (profile === 'xrechnung' && !TYPE_CODES.has(sem.type_code)) err('BR-DE-17', `Rechnungstyp ${sem.type_code} ist bei XRechnung nicht erlaubt (326, 380, 381, 384, 389, 875, 876, 877)`);
-  if (!/^[A-Z]{3}$/.test(sem.currency)) err('BR-05', 'Währung (BT-5) fehlt oder ist kein 3-Buchstaben-Code');
-  if (profile === 'xrechnung' && !sem.buyer_reference) err('BR-DE-15', 'Käuferreferenz (BT-10: Leitweg-ID oder Kundenreferenz) fehlt');
+  if (!sem.customization) err('BR-01', 'Specification identifier (BT-24) is required');
+  else if (profile === 'xrechnung' && !XRECHNUNG_ID.test(sem.customization)) err('BR-DE-21', `Specification identifier must be for XRechnung 3.x; received “${sem.customization}”`);
+  if (profile === 'xrechnung' && !sem.profile) err('PEPPOL-EN16931-R001', 'Process identifier (BT-23) is required');
+  if (!sem.number) err('BR-02', 'Invoice number (BT-1) is required');
+  if (!sem.issue_date) err('BR-03', 'Invoice date (BT-2) is required');
+  else if (!validYmd(sem.issue_date)) err('BR-03', `Invoice date (BT-2) “${sem.issue_date}” is invalid`);
+  if (sem.due_date && !validYmd(sem.due_date)) err('BR-03', `Due date (BT-9) “${sem.due_date}” is invalid`);
+  if (!sem.type_code) err('BR-04', 'Invoice type (BT-3) is required');
+  else if (profile === 'xrechnung' && !TYPE_CODES.has(sem.type_code)) err('BR-DE-17', `Invoice type ${sem.type_code} is not allowed for XRechnung (326, 380, 381, 384, 389, 875, 876, 877)`);
+  if (!/^[A-Z]{3}$/.test(sem.currency)) err('BR-05', 'Currency (BT-5) is missing or is not a 3-letter code');
+  if (profile === 'xrechnung' && !sem.buyer_reference) err('BR-DE-15', 'Buyer reference (BT-10: Leitweg-ID or customer reference) is required');
 
   // --- parties ---------------------------------------------------------------------------------------------------------------------
-  const party = (p: SemParty, who: 'Verkäufer' | 'Käufer', nums: { name: string; addr: string; ctry: string }) => {
-    if (!p.name) err(nums.name, `${who}: Name fehlt`);
-    if (!p.country) err(nums.ctry, `${who}: Ländercode der Anschrift fehlt`);
-    else if (!/^[A-Z]{2}$/.test(p.country)) err(nums.ctry, `${who}: Ländercode „${p.country}“ ist kein ISO-3166-Code`);
+  const party = (p: SemParty, who: 'Seller' | 'Buyer', nums: { name: string; addr: string; ctry: string }) => {
+    if (!p.name) err(nums.name, `${who}: name is required`);
+    if (!p.country) err(nums.ctry, `${who}: address country code is required`);
+    else if (!/^[A-Z]{2}$/.test(p.country)) err(nums.ctry, `${who}: country code “${p.country}” is not a valid ISO 3166 code`);
     if (profile === 'xrechnung') {
-      if (!p.city) err(who === 'Verkäufer' ? 'BR-DE-3' : 'BR-DE-8', `${who}: Ort fehlt`);
-      if (!p.postal_code) err(who === 'Verkäufer' ? 'BR-DE-4' : 'BR-DE-9', `${who}: Postleitzahl fehlt`);
+      if (!p.city) err(who === 'Seller' ? 'BR-DE-3' : 'BR-DE-8', `${who}: city is required`);
+      if (!p.postal_code) err(who === 'Seller' ? 'BR-DE-4' : 'BR-DE-9', `${who}: postal code is required`);
     }
-    if (!p.endpoint) err(who === 'Verkäufer' ? 'PEPPOL-EN16931-R020' : 'PEPPOL-EN16931-R010', `${who}: elektronische Adresse (${who === 'Verkäufer' ? 'BT-34' : 'BT-49'}) fehlt`);
-    if (p.vat_id && !/^[A-Z]{2}/.test(p.vat_id)) err('BR-CO-09', `${who}: die USt-IdNr. muss mit dem Ländercode beginnen`);
+    if (!p.endpoint) err(who === 'Seller' ? 'PEPPOL-EN16931-R020' : 'PEPPOL-EN16931-R010', `${who}: electronic address (${who === 'Seller' ? 'BT-34' : 'BT-49'}) is required`);
+    if (p.vat_id && !/^[A-Z]{2}/.test(p.vat_id)) err('BR-CO-09', `${who}: the VAT ID must start with the country code`);
   };
-  party(sem.seller, 'Verkäufer', { name: 'BR-06', addr: 'BR-08', ctry: 'BR-09' });
-  party(sem.buyer, 'Käufer', { name: 'BR-07', addr: 'BR-10', ctry: 'BR-11' });
+  party(sem.seller, 'Seller', { name: 'BR-06', addr: 'BR-08', ctry: 'BR-09' });
+  party(sem.buyer, 'Buyer', { name: 'BR-07', addr: 'BR-10', ctry: 'BR-11' });
   if (profile === 'xrechnung') {
-    if (!sem.seller.has_contact) err('BR-DE-2', 'Verkäufer: Kontaktangaben (BG-6) fehlen');
+    if (!sem.seller.has_contact) err('BR-DE-2', 'Seller: contact information (BG-6) is required');
     else {
-      if (!sem.seller.contact_name) err('BR-DE-5', 'Verkäufer: Name des Ansprechpartners (BT-41) fehlt');
-      if (!sem.seller.phone) err('BR-DE-6', 'Verkäufer: Telefonnummer (BT-42) fehlt');
-      else if ((sem.seller.phone.match(/\d/g) ?? []).length < 3) err('BR-DE-27', 'Verkäufer: die Telefonnummer muss mindestens drei Ziffern haben');
-      if (!sem.seller.email) err('BR-DE-7', 'Verkäufer: E-Mail-Adresse (BT-43) fehlt');
-      else if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(sem.seller.email)) err('BR-DE-28', 'Verkäufer: die E-Mail-Adresse braucht ein @ und einen Punkt dahinter');
+      if (!sem.seller.contact_name) err('BR-DE-5', 'Seller: contact name (BT-41) is required');
+      if (!sem.seller.phone) err('BR-DE-6', 'Seller: phone number (BT-42) is required');
+      else if ((sem.seller.phone.match(/\d/g) ?? []).length < 3) err('BR-DE-27', 'Seller: phone number must contain at least three digits');
+      if (!sem.seller.email) err('BR-DE-7', 'Seller: email address (BT-43) is required');
+      else if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(sem.seller.email)) err('BR-DE-28', 'Seller: email address must contain an @ and a period after it');
     }
   }
   if (!sem.seller.vat_id && !sem.seller.tax_reg) {
-    if (profile === 'xrechnung') err('BR-DE-16', 'Verkäufer: USt-IdNr. (BT-31) oder Steuernummer (BT-32) fehlt');
-    else err('BR-CO-26', 'Verkäufer: Kennung (BT-29/BT-30/BT-31) fehlt');
+    if (profile === 'xrechnung') err('BR-DE-16', 'Seller: VAT ID (BT-31) or tax number (BT-32) is required');
+    else err('BR-CO-26', 'Seller: identifier (BT-29/BT-30/BT-31) is required');
   }
 
   // --- payment ---------------------------------------------------------------------------------------------------------------------
-  if (profile === 'xrechnung' && !sem.means) err('BR-DE-1', 'Zahlungsanweisung (BG-16) fehlt');
+  if (profile === 'xrechnung' && !sem.means) err('BR-DE-1', 'Payment instruction (BG-16) is required');
   if (['30', '58'].includes(sem.means)) {
-    if (!sem.iban) err('BR-DE-23', 'Bei Überweisung (30/58) fehlt die IBAN (BT-84)');
-    else if (sem.means === '58' && !checkIban(sem.iban)) err('BR-DE-19', `Die IBAN „${sem.iban}“ ist ungültig (BT-84)`);
+    if (!sem.iban) err('BR-DE-23', 'A bank transfer (30/58) requires an IBAN (BT-84)');
+    else if (sem.means === '58' && !checkIban(sem.iban)) err('BR-DE-19', `IBAN “${sem.iban}” is invalid (BT-84)`);
   }
   for (const line of sem.payment_terms.split('\n').filter((l) => l.startsWith('#SKONTO#') || l.startsWith('#VERZUG#'))) {
-    if (!/^#(SKONTO|VERZUG)#TAGE=\d+#PROZENT=\d+\.\d{2}#(BASISBETRAG=\d+\.\d{2}#)?$/.test(line)) err('BR-DE-18', `Skonto-Angabe in den Zahlungsbedingungen (BT-20) hat nicht das vorgeschriebene Format: ${line.slice(0, 80)}`);
+    if (!/^#(SKONTO|VERZUG)#TAGE=\d+#PROZENT=\d+\.\d{2}#(BASISBETRAG=\d+\.\d{2}#)?$/.test(line)) err('BR-DE-18', `Discount terms (BT-20) do not use the required format: ${line.slice(0, 80)}`);
   }
 
   // --- lines ------------------------------------------------------------------------------------------------------------------------
-  if (!sem.lines.length) err('BR-16', 'Mindestens eine Rechnungsposition (BG-25) nötig');
+  if (!sem.lines.length) err('BR-16', 'At least one invoice line (BG-25) is required');
   const money = (a: Amount, where: string) => {
-    if (a.c !== null && a.dec > 2) err('BR-DEC', `${where}: höchstens zwei Nachkommastellen (hier „${a.text}“)`);
+    if (a.c !== null && a.dec > 2) err('BR-DEC', `${where}: no more than two decimal places (received “${a.text}”)`);
   };
   let lineSum = 0;
   for (const l of sem.lines) {
-    const w = `Position ${l.id || '?'}`;
-    if (!l.id) err('BR-21', `${w}: Positionskennung (BT-126) fehlt`);
-    if (l.qty === null) err('BR-22', `${w}: Menge (BT-129) fehlt`);
-    if (!l.unit) err('BR-23', `${w}: Mengeneinheit (BT-130) fehlt`);
-    if (l.net.c === null) err('BR-24', `${w}: Positionsbetrag (BT-131) fehlt`);
-    if (!l.name) err('BR-25', `${w}: Artikelname (BT-153) fehlt`);
-    if (l.price.c === null) err('BR-26', `${w}: Nettopreis (BT-146) fehlt`);
-    else if (l.price.c < 0) err('BR-27', `${w}: der Nettopreis (BT-146) darf nicht negativ sein`);
-    if (!l.category) err('BR-CO-04', `${w}: Umsatzsteuerkategorie (BT-151) fehlt`);
-    else if (!CATEGORIES.has(l.category)) err('BR-CO-04', `${w}: Umsatzsteuerkategorie „${l.category}“ ist unbekannt`);
+    const w = `Line ${l.id || '?'}`;
+    if (!l.id) err('BR-21', `${w}: line identifier (BT-126) is required`);
+    if (l.qty === null) err('BR-22', `${w}: quantity (BT-129) is required`);
+    if (!l.unit) err('BR-23', `${w}: unit of measure (BT-130) is required`);
+    if (l.net.c === null) err('BR-24', `${w}: line amount (BT-131) is required`);
+    if (!l.name) err('BR-25', `${w}: item name (BT-153) is required`);
+    if (l.price.c === null) err('BR-26', `${w}: net price (BT-146) is required`);
+    else if (l.price.c < 0) err('BR-27', `${w}: net price (BT-146) cannot be negative`);
+    if (!l.category) err('BR-CO-04', `${w}: tax category (BT-151) is required`);
+    else if (!CATEGORIES.has(l.category)) err('BR-CO-04', `${w}: tax category “${l.category}” is unknown`);
     money(l.net, `${w}: line amount`);
     money(l.price, `${w}: net price`);
     if (l.net.c !== null) lineSum += l.net.c;
     // BR-CO-10-related: the line amount is quantity × price (± one cent of rounding).
     if (l.qty !== null && l.price.c !== null && l.net.c !== null) {
       const expect = Math.round(l.qty * l.price.c);
-      if (Math.abs(expect - l.net.c) > 1) err('BR-CO-10', `${w}: Menge × Preis (${(expect / 100).toFixed(2)}) ergibt nicht den Positionsbetrag (${l.net.text})`);
+      if (Math.abs(expect - l.net.c) > 1) err('BR-CO-10', `${w}: Quantity × price (${(expect / 100).toFixed(2)}) does not equal the line amount (${l.net.text})`);
     }
-    if (l.category === 'S' && !(l.rate !== null && l.rate > 0)) err('BR-S-05', `${w}: bei Kategorie S muss der Steuersatz größer als 0 sein`);
-    if (['Z', 'E', 'AE', 'K', 'G'].includes(l.category) && l.rate !== 0) err(`BR-${ruleKey(l.category)}-05`, `${w}: bei Kategorie ${l.category} muss der Steuersatz 0 sein`);
+    if (l.category === 'S' && !(l.rate !== null && l.rate > 0)) err('BR-S-05', `${w}: tax rate must be greater than 0 for category S`);
+    if (['Z', 'E', 'AE', 'K', 'G'].includes(l.category) && l.rate !== 0) err(`BR-${ruleKey(l.category)}-05`, `${w}: tax rate must be 0 for category ${l.category}`);
   }
 
   // --- totals ------------------------------------------------------------------------------------------------------------------------
   const t = sem.totals;
-  for (const [k, label] of [['line', 'Summe Positionen (BT-106)'], ['basis', 'Gesamtbetrag ohne USt (BT-109)'], ['tax', 'USt-Gesamtbetrag (BT-110)'], ['grand', 'Gesamtbetrag mit USt (BT-112)'], ['due', 'Fälliger Betrag (BT-115)']] as const) {
+  for (const [k, label] of [['line', 'Line total (BT-106)'], ['basis', 'Total excluding tax (BT-109)'], ['tax', 'Total tax amount (BT-110)'], ['grand', 'Total including tax (BT-112)'], ['due', 'Amount due (BT-115)']] as const) {
     if (t[k].c === null) err(k === 'line' ? 'BR-12' : k === 'basis' ? 'BR-13' : k === 'grand' ? 'BR-14' : k === 'due' ? 'BR-15' : 'BR-CO-14', `${label} is missing`);
     money(t[k], label);
   }
   const c = (a: Amount) => a.c ?? 0;
-  if (t.line.c !== null && t.line.c !== lineSum) err('BR-CO-10', `Summe der Positionen (BT-106 = ${t.line.text}) ≠ Summe der Positionsbeträge (${(lineSum / 100).toFixed(2)})`);
-  if (t.basis.c !== null && t.line.c !== null && t.basis.c !== c(t.line) - c(t.allowance) + c(t.charge)) err('BR-CO-13', `Gesamtbetrag ohne USt (BT-109 = ${t.basis.text}) ≠ Positionen − Nachlässe + Zuschläge`);
+  if (t.line.c !== null && t.line.c !== lineSum) err('BR-CO-10', `Line total (BT-106 = ${t.line.text}) ≠ sum of line amounts (${(lineSum / 100).toFixed(2)})`);
+  if (t.basis.c !== null && t.line.c !== null && t.basis.c !== c(t.line) - c(t.allowance) + c(t.charge)) err('BR-CO-13', `Total excluding tax (BT-109 = ${t.basis.text}) ≠ line totals − allowances + charges`);
   const taxSum = sem.groups.reduce((n, g) => n + c(g.tax), 0);
-  if (t.tax.c !== null && t.tax.c !== taxSum) err('BR-CO-14', `USt-Gesamtbetrag (BT-110 = ${t.tax.text}) ≠ Summe der Steuerbeträge je Kategorie (${(taxSum / 100).toFixed(2)})`);
-  if (t.grand.c !== null && t.basis.c !== null && t.tax.c !== null && t.grand.c !== t.basis.c + t.tax.c) err('BR-CO-15', `Gesamtbetrag mit USt (BT-112 = ${t.grand.text}) ≠ ohne USt + USt (${((t.basis.c + t.tax.c) / 100).toFixed(2)})`);
-  if (t.due.c !== null && t.grand.c !== null && t.due.c !== t.grand.c - c(t.prepaid) + c(t.rounding)) err('BR-CO-16', `Fälliger Betrag (BT-115 = ${t.due.text}) ≠ Gesamtbetrag − Anzahlungen + Rundung (${((t.grand.c - c(t.prepaid) + c(t.rounding)) / 100).toFixed(2)})`);
-  if (sem.type_code === '381' && [t.line, t.grand, t.due].some((a) => (a.c ?? 0) < 0)) warn('EN-381', 'Bei einer Gutschrift (Typ 381) stehen die Beträge positiv – hier sind sie negativ');
+  if (t.tax.c !== null && t.tax.c !== taxSum) err('BR-CO-14', `Total tax amount (BT-110 = ${t.tax.text}) ≠ sum of tax amounts by category (${(taxSum / 100).toFixed(2)})`);
+  if (t.grand.c !== null && t.basis.c !== null && t.tax.c !== null && t.grand.c !== t.basis.c + t.tax.c) err('BR-CO-15', `Total including tax (BT-112 = ${t.grand.text}) ≠ total excluding tax + tax (${((t.basis.c + t.tax.c) / 100).toFixed(2)})`);
+  if (t.due.c !== null && t.grand.c !== null && t.due.c !== t.grand.c - c(t.prepaid) + c(t.rounding)) err('BR-CO-16', `Amount due (BT-115 = ${t.due.text}) ≠ total − prepayments + rounding (${((t.grand.c - c(t.prepaid) + c(t.rounding)) / 100).toFixed(2)})`);
+  if (sem.type_code === '381' && [t.line, t.grand, t.due].some((a) => (a.c ?? 0) < 0)) warn('EN-381', 'Credit note amounts (type 381) should be positive; these values are negative');
 
   // --- VAT breakdown ---------------------------------------------------------------------------------------------------------------
-  if (!sem.groups.length) err('BR-CO-18', 'Mindestens eine Umsatzsteueraufschlüsselung (BG-23) nötig');
+  if (!sem.groups.length) err('BR-CO-18', 'At least one VAT breakdown (BG-23) is required');
   const sellerId = !!(sem.seller.vat_id || sem.seller.tax_reg);
   const buyerId = !!sem.buyer.vat_id;
   const cats = new Set<string>();
   for (const g of sem.groups) {
     const k = ruleKey(g.category);
-    const w = `Aufschlüsselung ${g.category} ${g.rate ?? '?'} %`;
+    const w = `Breakdown ${g.category} ${g.rate ?? '?'} %`;
     cats.add(g.category);
-    if (!g.category) err('BR-CO-04', `${w}: Kategorie (BT-118) fehlt`);
-    if (g.basis.c === null) err(`BR-${k}-08`, `${w}: steuerpflichtiger Betrag (BT-116) fehlt`);
-    if (g.tax.c === null) err(`BR-${k}-09`, `${w}: Steuerbetrag (BT-117) fehlt`);
-    if (g.rate === null) err('BR-48', `${w}: Steuersatz (BT-119) fehlt`);
+    if (!g.category) err('BR-CO-04', `${w}: category (BT-118) is required`);
+    if (g.basis.c === null) err(`BR-${k}-08`, `${w}: taxable amount (BT-116) is required`);
+    if (g.tax.c === null) err(`BR-${k}-09`, `${w}: tax amount (BT-117) is required`);
+    if (g.rate === null) err('BR-48', `${w}: tax rate (BT-119) is required`);
     money(g.basis, `${w}: taxable amount`);
     money(g.tax, `${w}: tax amount`);
     // Taxable amount = lines of the same category and rate (BR-S-08 and its siblings).
     const lines = sem.lines.filter((l) => l.category === g.category && (l.rate ?? 0) === (g.rate ?? 0));
     const sumLines = lines.reduce((n, l) => n + c(l.net), 0);
-    if (g.basis.c !== null && g.basis.c !== sumLines) err(`BR-${k}-08`, `${w}: steuerpflichtiger Betrag (${g.basis.text}) ≠ Summe der Positionen dieser Kategorie (${(sumLines / 100).toFixed(2)})`);
+    if (g.basis.c !== null && g.basis.c !== sumLines) err(`BR-${k}-08`, `${w}: taxable amount (${g.basis.text}) ≠ sum of invoice lines in this category (${(sumLines / 100).toFixed(2)})`);
     // Tax = taxable amount × rate (BR-CO-17); categories without tax must show 0.
     if (g.basis.c !== null && g.tax.c !== null && g.rate !== null) {
       const want = g.category === 'S' ? vat(g.basis.c, g.rate) : 0;
-      if (g.tax.c !== want) err(g.category === 'S' ? 'BR-CO-17' : `BR-${k}-09`, `${w}: Steuerbetrag ${g.tax.text} – erwartet ${(want / 100).toFixed(2)} (steuerpflichtiger Betrag × Satz, kaufmännisch gerundet)`);
+      if (g.tax.c !== want) err(g.category === 'S' ? 'BR-CO-17' : `BR-${k}-09`, `${w}: Tax amount ${g.tax.text} – expected ${(want / 100).toFixed(2)} (taxable amount × rate, rounded)`);
     }
-    if (['E', 'AE', 'K', 'G'].includes(g.category) && !g.reason && !g.reason_code) err(`BR-${k}-10`, `${w}: Befreiungsgrund (BT-120 Text oder BT-121 Code) fehlt`);
-    if (['S', 'Z'].includes(g.category) && (g.reason || g.reason_code)) err(`BR-${k}-10`, `${w}: bei Kategorie ${g.category} darf kein Befreiungsgrund stehen`);
-    if (g.category === 'AE' && !(sellerId && buyerId)) err('BR-AE-02', `${w}: Reverse Charge braucht die USt-IdNr. des Verkäufers (BT-31/32) und des Käufers (BT-48)`);
+    if (['E', 'AE', 'K', 'G'].includes(g.category) && !g.reason && !g.reason_code) err(`BR-${k}-10`, `${w}: Exemption reason (BT-120 text or BT-121 code) is required`);
+    if (['S', 'Z'].includes(g.category) && (g.reason || g.reason_code)) err(`BR-${k}-10`, `${w}: an exemption reason is not allowed for category ${g.category}`);
+    if (g.category === 'AE' && !(sellerId && buyerId)) err('BR-AE-02', `${w}: Reverse charge requires the seller VAT ID (BT-31/32) and buyer VAT ID (BT-48)`);
     if (g.category === 'K') {
-      if (!(sem.seller.vat_id && buyerId)) err('BR-IC-02', `${w}: innergemeinschaftliche Lieferung braucht die USt-IdNr. von Verkäufer (BT-31) und Käufer (BT-48)`);
-      if (!sem.delivery_date && !sem.period_start) err('BR-IC-11', `${w}: Lieferdatum (BT-72) oder Leistungszeitraum (BG-14) fehlt`);
+      if (!(sem.seller.vat_id && buyerId)) err('BR-IC-02', `${w}: intra-community supply requires the seller VAT ID (BT-31) and buyer VAT ID (BT-48)`);
+      if (!sem.delivery_date && !sem.period_start) err('BR-IC-11', `${w}: delivery date (BT-72) or service period (BG-14) is required`);
     }
-    if (g.category === 'G' && !sem.seller.vat_id) err('BR-G-02', `${w}: Ausfuhrlieferung braucht die USt-IdNr. des Verkäufers (BT-31)`);
-    if (g.category === 'E' && !sellerId) err('BR-E-02', `${w}: steuerbefreite Leistung braucht die USt-IdNr. oder Steuernummer des Verkäufers`);
+    if (g.category === 'G' && !sem.seller.vat_id) err('BR-G-02', `${w}: export supply requires the seller VAT ID (BT-31)`);
+    if (g.category === 'E' && !sellerId) err('BR-E-02', `${w}: tax-exempt supply requires the seller VAT ID or tax number`);
   }
   // Every category used by a line has a breakdown (BR-S-01 …).
-  for (const l of sem.lines) if (l.category && !sem.groups.some((g) => g.category === l.category && (g.rate ?? 0) === (l.rate ?? 0))) err(`BR-${ruleKey(l.category)}-01`, `Position ${l.id}: Kategorie ${l.category} (${l.rate ?? 0} %) fehlt in der Aufschlüsselung`);
-  if (cats.has('AE') && cats.size > 1 && [...cats].some((x) => x !== 'AE')) warn('BR-AE', 'Reverse Charge zusammen mit anderen Steuerkategorien auf einer Rechnung – bitte prüfen');
+  for (const l of sem.lines) if (l.category && !sem.groups.some((g) => g.category === l.category && (g.rate ?? 0) === (l.rate ?? 0))) err(`BR-${ruleKey(l.category)}-01`, `Line ${l.id}: category ${l.category} (${l.rate ?? 0}%) is missing from the breakdown`);
+  if (cats.has('AE') && cats.size > 1 && [...cats].some((x) => x !== 'AE')) warn('BR-AE', 'Reverse charge is combined with other tax categories on one invoice; please review');
 
   // --- dates and periods --------------------------------------------------------------------------------------------------------------
   if (sem.period_start || sem.period_end) {
-    if (sem.period_start && !validYmd(sem.period_start)) err('BR-CO-19', 'Beginn des Rechnungszeitraums (BT-73) ist kein gültiges Datum');
-    if (sem.period_end && !validYmd(sem.period_end)) err('BR-CO-19', 'Ende des Rechnungszeitraums (BT-74) ist kein gültiges Datum');
-    if (sem.period_start && sem.period_end && sem.period_end < sem.period_start) err('BR-29', 'Das Ende des Rechnungszeitraums liegt vor dem Beginn');
-    if (!sem.period_start || !sem.period_end) err('BR-CO-19', 'Rechnungszeitraum: Beginn und Ende (BT-73, BT-74) gehören zusammen');
+    if (sem.period_start && !validYmd(sem.period_start)) err('BR-CO-19', 'Invoice period start (BT-73) is invalid');
+    if (sem.period_end && !validYmd(sem.period_end)) err('BR-CO-19', 'Invoice period end (BT-74) is invalid');
+    if (sem.period_start && sem.period_end && sem.period_end < sem.period_start) err('BR-29', 'Invoice period end is before the start');
+    if (!sem.period_start || !sem.period_end) err('BR-CO-19', 'Invoice period must include both a start and end date (BT-73, BT-74)');
   }
-  if (sem.delivery_date && !validYmd(sem.delivery_date)) err('BR-03', 'Lieferdatum (BT-72) ist kein gültiges Datum');
-  if ((t.due.c ?? 0) > 0 && !sem.due_date && !sem.payment_terms) err('BR-CO-25', 'Bei einem offenen Betrag müssen Fälligkeitsdatum (BT-9) oder Zahlungsbedingungen (BT-20) stehen');
-  for (const p of sem.preceding) if (!p.number) err('BR-55', 'Verweis auf eine vorangegangene Rechnung ohne Rechnungsnummer (BT-25)');
+  if (sem.delivery_date && !validYmd(sem.delivery_date)) err('BR-03', 'Delivery date (BT-72) is invalid');
+  if ((t.due.c ?? 0) > 0 && !sem.due_date && !sem.payment_terms) err('BR-CO-25', 'An outstanding amount requires a due date (BT-9) or payment terms (BT-20)');
+  for (const p of sem.preceding) if (!p.number) err('BR-55', 'Reference to a preceding invoice is missing an invoice number (BT-25)');
 
   const valid = errors.length === 0;
   return { valid, syntax: sem.syntax, type_code: sem.type_code, errors, warnings, sem };

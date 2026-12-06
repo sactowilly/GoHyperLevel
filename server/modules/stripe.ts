@@ -286,13 +286,13 @@ export const stripeModule: Module = {
         if (inv.contact_id) logActivity(app, locationId, inv.contact_id, 'invoice.payment_mismatch', text);
       };
       if (isInvoice && amount !== undefined) {
-        const got = `Stripe-Zahlung über ${money(amount, currency)}`;
+        const got = `Stripe payment of ${money(amount, currency)}`;
         if (currency !== String(inv.currency).toUpperCase() || !(amount > 0)) {
-          flag(`${got} passt nicht zu Rechnung ${inv.number} (${money(open, inv.currency)} offen) – nicht gebucht, bitte prüfen`);
+          flag(`${got} does not match invoice ${inv.number} (open balance ${money(open, inv.currency)}); not recorded. Please review.`);
           return { handled: 'amount_mismatch', invoiceId: inv.id };
         }
         if (open <= 0) {
-          flag(`${got} für Rechnung ${inv.number}, auf der nichts mehr offen ist – nicht gebucht, bitte erstatten`);
+          flag(`${got} for invoice ${inv.number}, which has no open balance; not recorded. Please issue a refund.`);
           return { handled: inv.status === 'paid' ? 'already_paid' : 'nothing_open', invoiceId: inv.id };
         }
         if (amount < open) {
@@ -302,8 +302,8 @@ export const stripeModule: Module = {
             if (e instanceof HttpError && e.status === 409) return { handled: 'already_paid', invoiceId: inv.id };
             throw e;
           }
-          flag(`${got} ist weniger als der offene Betrag ${money(open, inv.currency)} – als Teilzahlung gebucht, ${money(open - amount, inv.currency)} bleiben offen`);
-          push(locationId, `Teilzahlung auf Rechnung ${inv.number}`, `${money(amount, currency)} über Stripe`, `/app/invoices/${inv.id}`);
+          flag(`${got} is less than the open balance ${money(open, inv.currency)}; recorded as a partial payment, with ${money(open - amount, inv.currency)} still open.`);
+          push(locationId, `Partial payment on invoice ${inv.number}`, `${money(amount, currency)} through Stripe`, `/app/invoices/${inv.id}`);
           return { handled: 'invoice_partially_paid', invoiceId: inv.id };
         }
       }
@@ -311,8 +311,8 @@ export const stripeModule: Module = {
       const changed = markInvoicePaid(app, locationId, inv.id, 'Stripe');
       if (changed) {
         if (isInvoice && amount !== undefined && amount > open)
-          flag(`Stripe-Zahlung über ${money(amount, currency)} ist mehr als der offene Betrag ${money(open, inv.currency)} – ${money(amount - open, inv.currency)} zu viel gezahlt, bitte erstatten`);
-        push(locationId, `Rechnung ${inv.number} bezahlt`, `${money(amount ?? open, currency)} über Stripe`, `/app/invoices/${inv.id}`);
+          flag(`Stripe payment of ${money(amount, currency)} exceeds the open balance ${money(open, inv.currency)} by ${money(amount - open, inv.currency)}. Please issue a refund for the difference.`);
+        push(locationId, `Invoice ${inv.number} paid`, `${money(amount ?? open, currency)} through Stripe`, `/app/invoices/${inv.id}`);
       }
       return { handled: changed ? 'invoice_paid' : 'already_paid', invoiceId: inv.id };
     }
@@ -368,7 +368,7 @@ export const stripeModule: Module = {
           title: name,
           items,
           currency,
-          notes: `Online bezahlt über ${via}. Vielen Dank für deinen Kauf!`,
+          notes: `Paid online through ${via}. Thank you for your purchase!`,
         });
         invoiceId = created.id;
         db.run('UPDATE stripe_checkouts SET invoice_id = ? WHERE id = ?', invoiceId, session.id);
@@ -377,15 +377,15 @@ export const stripeModule: Module = {
       const tag = String(md.tag || tagOf(product ?? { name }, product ? linkOf(product.id) : undefined));
       if (contactId) addTags(app, locationId, contactId, [tag]);
       db.run(`UPDATE stripe_checkouts SET status = 'paid', paid_at = ?, payment_intent = ?, subscription = ? WHERE id = ?`, now(), session.payment_intent ?? null, session.subscription ?? null, session.id);
-      if (contactId) logActivity(app, locationId, contactId, 'product.purchased', `Gekauft: ${name} (${money(amount, currency)}) über ${via}`);
+      if (contactId) logActivity(app, locationId, contactId, 'product.purchased', `Purchased: ${name} (${money(amount, currency)}) through ${via}`);
       app.events.emit(locationId, 'product.purchased', { contactId, productId: md.product_id, product: { id: md.product_id, name }, invoiceId, amount_cents: amount, currency, tag, sessionId: session.id, metadata: md });
-      push(locationId, `Neuer Kauf: ${name}`, `${email || "Unknown"} · ${money(amount, currency)}`, `/app/invoices/${invoiceId}`);
+      push(locationId, `New purchase: ${name}`, `${email || "Unknown"} · ${money(amount, currency)}`, `/app/invoices/${invoiceId}`);
       if (contactId && account(locationId)?.options?.auto_send_receipt !== false) {
         const inv = parseJson(db.get('SELECT * FROM invoices WHERE id = ?', invoiceId), ['items']);
         void sendInvoice(app, locationId, inv, {
-          subject: 'Deine Rechnung {{invoice.number}} – vielen Dank für deinen Kauf',
-          body: `Hallo {{contact.first_name|}},\n\nvielen Dank für deinen Kauf von „${name}“. Die Zahlung ist eingegangen – hier ist deine Rechnung:\n{{invoice.url}}\n\nViele Grüße\n{{location.name}}`,
-        }).catch((e) => console.error('[stripe] Rechnung senden', (e as Error).message));
+          subject: 'Your invoice {{invoice.number}} – thank you for your purchase',
+          body: `Hello {{contact.first_name|}},\n\nThank you for purchasing “${name}”. Your payment has been received. Here is your invoice:\n{{invoice.url}}\n\nBest regards,\n{{location.name}}`,
+        }).catch((e) => console.error('[stripe] Could not send invoice', (e as Error).message));
       }
       return { handled: 'product_purchased', invoiceId, contactId };
     }
@@ -415,7 +415,7 @@ export const stripeModule: Module = {
           title: `${name} (Verlängerung)`,
           items: [{ name, description: product?.description ?? '', qty: 1, price_cents: Number(md.price_cents ?? product?.price_cents ?? 0), tax_rate: Number(md.tax_rate ?? defaultTax(locationId)) }],
           currency: String(sinv.currency ?? 'eur').toUpperCase(),
-          notes: 'Abo-Verlängerung, online bezahlt über Stripe.',
+          notes: 'Subscription renewal, paid online through Stripe.',
         }).id;
       }
       db.run(`UPDATE stripe_checkouts SET contact_id = ?, invoice_id = ?, status = 'paid', paid_at = ? WHERE id = ?`, contactId, invoiceId, now(), sinv.id);
@@ -454,7 +454,7 @@ export const stripeModule: Module = {
       if (md.location_id && md.location_id !== locationId) return { handled: 'ignored' };
       const first = subId ? db.get(`SELECT * FROM stripe_checkouts WHERE location_id = ? AND subscription = ? AND kind = 'product'`, locationId, subId) : undefined;
       if (!first?.contact_id) return { handled: 'ignored' };
-      logActivity(app, locationId, first.contact_id, 'payment.failed', `Abo-Zahlung fehlgeschlagen (${money(Number(sinv.amount_due ?? 0), String(sinv.currency ?? first.currency))})`);
+      logActivity(app, locationId, first.contact_id, 'payment.failed', `Subscription payment failed (${money(Number(sinv.amount_due ?? 0), String(sinv.currency ?? first.currency))})`);
       app.events.emit(locationId, 'payment.failed', { contactId: first.contact_id, productId: first.product_id, subscription: subId, amount_cents: Number(sinv.amount_due ?? 0), currency: String(sinv.currency ?? first.currency).toUpperCase(), reason: String(sinv.last_finalization_error?.code ?? 'renewal_failed'), attempt: Number(sinv.attempt_count ?? 1) });
       return { handled: 'payment_failed' };
     }
@@ -473,7 +473,7 @@ export const stripeModule: Module = {
         if (type.endsWith('failed') && md.invoice_id) {
           const inv = db.get<any>('SELECT contact_id, number, kind, total_cents, paid_cents, credited_cents, deducted_cents, currency FROM invoices WHERE id = ? AND location_id = ?', md.invoice_id, locationId);
           if (inv?.contact_id) {
-            logActivity(app, locationId, inv.contact_id, 'invoice.payment_failed', `Zahlung für Rechnung ${inv.number} fehlgeschlagen (Stripe)`);
+            logActivity(app, locationId, inv.contact_id, 'invoice.payment_failed', `Payment failed for invoice ${inv.number} (Stripe)`);
             // what this payment was for: the session's amount (the open amount when it was made)
             app.events.emit(locationId, 'payment.failed', { contactId: inv.contact_id, invoiceId: md.invoice_id, amount_cents: Number(session.amount_total) || openCents(inv), currency: inv.currency, reason: 'async_payment_failed' });
           }
@@ -560,15 +560,15 @@ export const stripeModule: Module = {
       db.run('DELETE FROM stripe_events WHERE received_at < ?', new Date(Date.now() - 30 * 864e5).toISOString());
     });
 
-    // --- invoices: "Jetzt bezahlen" ---------------------------------------------------
+    // --- invoice payments -------------------------------------------------------------
     // Online payment asks for the open amount (services/invoice-model.ts openCents): what a part payment, credit notes and – on a
     // final invoice – the deducted partial invoices left. Never the total again.
     const payable = (inv: any) => inv && inv.kind === 'invoice' && !['draft', 'paid', 'void'].includes(inv.status) && openCents(inv) >= MIN_AMOUNT_CENTS;
     const notPayable = (inv: any) => {
-      if (inv.status === 'paid') return 'Diese Rechnung ist schon bezahlt';
-      if (inv.kind !== 'invoice' || inv.status !== 'sent') return 'Diese Rechnung kann nicht online bezahlt werden';
+      if (inv.status === 'paid') return 'This invoice has already been paid';
+      if (inv.kind !== 'invoice' || inv.status !== 'sent') return 'This invoice cannot be paid online';
       const open = openCents(inv);
-      return open <= 0 ? 'Für diese Rechnung ist nichts mehr offen' : `Der offene Betrag (${money(open, inv.currency)}) ist zu klein für eine Online-Zahlung`;
+      return open <= 0 ? 'There is no open balance on this invoice' : `The open balance (${money(open, inv.currency)}) is too small for online payment`;
     };
 
     /**
@@ -578,15 +578,15 @@ export const stripeModule: Module = {
      */
     const paymentInProgress = (inv: any) =>
       !!db.get(`SELECT 1 AS x FROM stripe_checkouts WHERE invoice_id = ? AND status = 'pending' AND created_at > ? LIMIT 1`, inv.id, new Date(Date.now() - 21 * 864e5).toISOString());
-    const IN_PROGRESS = 'Für diese Rechnung ist schon eine Zahlung in Bearbeitung (z. B. SEPA-Lastschrift) – sobald die Bank sie bestätigt, gilt die Rechnung als bezahlt.';
+    const IN_PROGRESS = 'A payment for this invoice is already processing (for example, a SEPA direct debit). The invoice will be marked paid when the bank confirms it.';
 
     app.services.invoicePayHtml = (inv: any) => {
       if (!payable(inv) || !account(inv.location_id)?.secret_key) return '';
       if (paymentInProgress(inv)) return `<p class="noprint muted" style="margin:10px 0 14px">${escapeHtml(IN_PROGRESS)}</p>`;
       const open = openCents(inv);
       return `<form method="post" action="/i/${encodeURIComponent(inv.public_token)}/pay" class="noprint" style="margin:10px 0 14px">
-      <button type="submit" style="width:100%;max-width:420px">Jetzt bezahlen (Karte, SEPA, Apple Pay …)</button>
-      <div class="muted" style="font-size:12px;margin-top:6px">${open < inv.total_cents ? `Offener Betrag ${escapeHtml(money(open, inv.currency))} · ` : ''}Sichere Zahlung über Stripe</div></form>`;
+      <button type="submit" style="width:100%;max-width:420px">Pay now (card, SEPA, Apple Pay …)</button>
+      <div class="muted" style="font-size:12px;margin-top:6px">${open < inv.total_cents ? `Open balance ${escapeHtml(money(open, inv.currency))} · ` : ''}Secure payment through Stripe</div></form>`;
     };
 
     /** Checkout pages being made right now, per invoice: a double click waits for the same page instead of making a second one. */
@@ -626,7 +626,7 @@ export const stripeModule: Module = {
         success_url: `${base}/stripe?session_id={CHECKOUT_SESSION_ID}`,
         cancel_url: base,
         metadata: meta,
-        payment_intent_data: { metadata: meta, description: `${open < inv.total_cents ? 'Restbetrag ' : ''}Rechnung ${inv.number}` },
+        payment_intent_data: { metadata: meta, description: `${open < inv.total_cents ? 'Remaining balance on ' : ''}invoice ${inv.number}` },
       }).catch((e) => {
         throw stripeFail(e);
       });
@@ -642,20 +642,20 @@ export const stripeModule: Module = {
 
     router.post('/i/:token/pay', 'public', async (ctx) => {
       const inv = invByToken(ctx.params.token);
-      if (!inv || inv.status === 'draft') return errorPage("Not found", 'Dieses Dokument gibt es nicht.', undefined, 404);
+      if (!inv || inv.status === 'draft') return errorPage("Not found", 'This document does not exist.', undefined, 404);
       const back = `/i/${encodeURIComponent(inv.public_token)}`;
-      if (throttled(ctx.ip)) return errorPage("Please wait a moment", 'Zu viele Versuche – bitte in ein paar Minuten noch einmal.', back, 429);
+      if (throttled(ctx.ip)) return errorPage("Please wait a moment", 'Too many attempts. Please try again in a few minutes.', back, 429);
       try {
         return redirect(await invoiceCheckout(inv), 303);
       } catch (e) {
-        return errorPage('Online-Zahlung nicht möglich', (e as Error).message, back, e instanceof HttpError && e.status === 409 ? 409 : 400);
+        return errorPage('Online payment unavailable', (e as Error).message, back, e instanceof HttpError && e.status === 409 ? 409 : 400);
       }
     });
 
     /** Back from Stripe: confirm right away (the webhook may be slower or not set up). */
     router.get('/i/:token/stripe', 'public', async (ctx) => {
       const inv = invByToken(ctx.params.token);
-      if (!inv) return errorPage("Not found", 'Dieses Dokument gibt es nicht.', undefined, 404);
+      if (!inv) return errorPage("Not found", 'This document does not exist.', undefined, 404);
       const back = `/i/${encodeURIComponent(inv.public_token)}`;
       const sid = String(ctx.query.get('session_id') ?? '');
       const row = /^cs_[A-Za-z0-9_]+$/.test(sid) ? db.get(`SELECT * FROM stripe_checkouts WHERE id = ? AND invoice_id = ?`, sid, inv.id) : undefined;
@@ -673,7 +673,7 @@ export const stripeModule: Module = {
         if (session?.id === sessionId) handleSession(locationId, session, 'checkout.session.completed');
         return session;
       } catch (e) {
-        console.error('[stripe] Rückkehr prüfen', (e as Error).message);
+        console.error('[stripe] Error confirming return', (e as Error).message);
         return null;
       }
     }
@@ -681,8 +681,8 @@ export const stripeModule: Module = {
     const pendingPage = (back: string) =>
       html(
         publicPage({
-          title: 'Danke!',
-          body: `<div class="wrap"><div class="card"><h1>Danke!</h1><p>Deine Zahlung wird bearbeitet (z. B. SEPA-Lastschrift). Sobald sie bestätigt ist, bekommst du Bescheid.</p><p><a class="btn secondary" href="${escapeHtml(back)}">Back</a></p></div></div>`,
+          title: 'Thank you',
+          body: `<div class="wrap"><div class="card"><h1>Thank you</h1><p>Your payment is processing (for example, a SEPA direct debit). We will let you know when it is confirmed.</p><p><a class="btn secondary" href="${escapeHtml(back)}">Back</a></p></div></div>`,
         }),
       );
 
@@ -746,7 +746,7 @@ export const stripeModule: Module = {
     const sellable = (p: any) => !!account(p.location_id)?.secret_key || (!p.recurring && (app.services.payRegistry?.ready(p.location_id) ?? []).some((x: string) => x !== 'stripe'));
     router.get('/buy/:key', 'public', (ctx) => {
       const found = resolveProduct(ctx.params.key);
-      if (!found || !sellable(found.p)) return errorPage("Not available", 'Dieses Angebot gibt es (gerade) nicht.', undefined, 404);
+      if (!found || !sellable(found.p)) return errorPage("Not available", 'This offer is not available right now.', undefined, 404);
       // Visit with UTM / ?ref= (attribution & affiliates); the token rides along to the checkout.
       const r = buyPage(ctx, found.p, ctx.params.key, app.services.attribution?.visit(ctx, found.p.location_id) ?? '');
       r.headers['cache-control'] = 'private, no-cache';
@@ -758,16 +758,16 @@ export const stripeModule: Module = {
       // Another provider chosen on the page (PayPal, Mollie …): the payment registry takes over with the same hooks (modules/pay-registry.ts).
       const provider = String(ctx.body?.provider ?? '');
       if (found && provider && provider !== 'stripe' && app.services.payBuy) {
-        if (throttled(ctx.ip)) return errorPage("Please wait a moment", 'Zu viele Versuche – bitte in ein paar Minuten noch einmal.', `/buy/${encodeURIComponent(ctx.params.key)}`, 429);
+        if (throttled(ctx.ip)) return errorPage("Please wait a moment", 'Too many attempts. Please try again in a few minutes.', `/buy/${encodeURIComponent(ctx.params.key)}`, 429);
         return app.services.payBuy(ctx, found, ctx.params.key);
       }
       const key = secretOf(found ? account(found.p.location_id) : undefined);
-      if (!found || !key) return errorPage("Not available", 'Dieses Angebot gibt es (gerade) nicht.', undefined, 404);
+      if (!found || !key) return errorPage("Not available", 'This offer is not available right now.', undefined, 404);
       const { p, link } = found;
       const back = `/buy/${encodeURIComponent(ctx.params.key)}`;
-      if (throttled(ctx.ip)) return errorPage("Please wait a moment", 'Zu viele Versuche – bitte in ein paar Minuten noch einmal.', back, 429);
+      if (throttled(ctx.ip)) return errorPage("Please wait a moment", 'Too many attempts. Please try again in a few minutes.', back, 429);
       const { tax, gross } = grossOf(p);
-      if (gross < MIN_AMOUNT_CENTS) return errorPage("Not available", 'Der Preis ist zu klein für eine Online-Zahlung.', back);
+      if (gross < MIN_AMOUNT_CENTS) return errorPage("Not available", 'The price is too low for an online payment.', back);
       const recurring = p.recurring === 'month' || p.recurring === 'year' ? (p.recurring as 'month' | 'year') : undefined;
       const email = normalizeEmail(ctx.body?.email ?? '');
       const meta: Record<string, any> = { location_id: p.location_id, product_id: p.id, product_name: String(p.name).slice(0, 200), price_cents: p.price_cents, tax_rate: tax, qty: 1, tag: tagOf(p, link).slice(0, 200) };
@@ -818,10 +818,10 @@ export const stripeModule: Module = {
       if (state === 'paid' && found?.link?.redirect_url) return redirect(found.link.redirect_url, 303);
       const name = found?.p.name ?? 'deinen Kauf';
       const msg =
-        state === 'paid' ? 'Die Zahlung ist eingegangen. Du bekommst gleich eine E-Mail mit deiner Rechnung.'
-        : state === 'pending' ? 'Deine Zahlung wird bearbeitet (z. B. SEPA-Lastschrift). Sobald sie bestätigt ist, bekommst du eine E-Mail.'
-        : 'Wir bestätigen gerade deine Zahlung. Du bekommst eine E-Mail, sobald sie eingegangen ist.';
-      return html(publicPage({ title: 'Danke!', body: `<div class="wrap" style="max-width:560px"><div class="card"><h1>Danke für ${escapeHtml(found ? `„${name}“` : name)}!</h1><p>${escapeHtml(msg)}</p></div></div>` }));
+        state === 'paid' ? 'Your payment has been received. Your invoice will arrive by email shortly.'
+        : state === 'pending' ? 'Your payment is processing (for example, a SEPA direct debit). You will receive an email once it is confirmed.'
+        : 'We are confirming your payment. You will receive an email once it has been received.';
+      return html(publicPage({ title: 'Thank you', body: `<div class="wrap" style="max-width:560px"><div class="card"><h1>Thank you for ${escapeHtml(found ? `“${name}”` : name)}.</h1><p>${escapeHtml(msg)}</p></div></div>` }));
     });
   },
 };

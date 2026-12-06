@@ -1,7 +1,7 @@
 {
   "name": "createInvoiceDraft",
-  "label": "Rechnungsentwurf anlegen",
-  "description": "Legt eine Rechnung als Entwurf an (wird nicht verschickt).",
+  "label": "Create an invoice draft",
+  "description": "Creates an invoice draft without sending it.",
   "type": "action",
   "typeId": 4,
   "connection": "gohigh",
@@ -17,59 +17,59 @@
   "expect": [
     {
       "name": "contact_id",
-      "label": "Kontakt-ID",
+      "label": "Contact ID",
       "required": false,
-      "help": "Oder E-Mail/Telefon angeben",
+      "help": "Or provide an email or phone",
       "type": "text"
     },
     {
       "name": "email",
-      "label": "E-Mail",
+      "label": "Email",
       "required": false,
       "type": "text"
     },
     {
       "name": "phone",
-      "label": "Telefon",
+      "label": "Phone",
       "required": false,
       "type": "text"
     },
     {
       "name": "title",
-      "label": "Titel",
+      "label": "Title",
       "required": false,
       "type": "text"
     },
     {
       "name": "items",
-      "label": "Positionen",
+      "label": "Line items",
       "required": true,
       "type": "array",
       "spec": {
         "type": "collection",
-        "label": "Position",
+        "label": "Line item",
         "spec": [
           {
             "name": "name",
-            "label": "Position",
+            "label": "Line item",
             "required": true,
             "type": "text"
           },
           {
             "name": "qty",
-            "label": "Menge",
+            "label": "Quantity",
             "required": false,
             "type": "number"
           },
           {
             "name": "price",
-            "label": "Preis netto (€)",
+            "label": "Net price (€)",
             "required": false,
             "type": "number"
           },
           {
             "name": "tax_rate",
-            "label": "USt. %",
+            "label": "VAT %",
             "required": false,
             "type": "number"
           }
@@ -78,13 +78,13 @@
     },
     {
       "name": "due_at",
-      "label": "Fällig am",
+      "label": "Due date",
       "required": false,
       "type": "date"
     },
     {
       "name": "notes",
-      "label": "Hinweise",
+      "label": "Notes",
       "required": false,
       "type": "text"
     }

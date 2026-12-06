@@ -354,8 +354,8 @@ export function finaliseInvoice(app: App, loc: string, invoiceId: string, o: Fin
     }
 
     const number = !isDraftNumber(inv.number) && o.adopt ? inv.number : allocateNumber(app, loc, rangeOf(inv), issued_at);
-    const supply_from = cleanYmd(inv.supply_from, 'Leistungsdatum') || ymdInTz(new Date(issued_at), tz);
-    const supply_to = cleanYmd(inv.supply_to, 'Leistungszeitraum bis');
+    const supply_from = cleanYmd(inv.supply_from, 'Supply date') || ymdInTz(new Date(issued_at), tz);
+    const supply_to = cleanYmd(inv.supply_to, 'Supply period through');
 
     const live = { ...inv, items, number, issued_at, due_at, tax_mode: mode, calc };
     const doc = composeLive(app, loc, live, { number, issued_at, deductions, vies: o.vies, calc });
@@ -421,13 +421,13 @@ export function finaliseInvoice(app: App, loc: string, invoiceId: string, o: Fin
       );
       if (shut.changes) {
         closed = mustInvoice(app, loc, inv.ref_id);
-        invAudit(app, loc, inv.ref_id, 'invoice.credited', `Vollständig gutgeschrieben (${number}) – geschlossen`, actor);
+        invAudit(app, loc, inv.ref_id, 'invoice.credited', `Fully credited (${number}) – closed`, actor);
       }
     }
     invAudit(app, loc, invoiceId, o.adopt ? 'invoice.adopted' : 'invoice.finalised', `${number} · ${centsToMoney(totals.total_cents, inv.currency)} · SHA-256 ${hash.slice(0, 16)}…`, actor);
     return { invoice: mustInvoice(app, loc, invoiceId), warnings, closed };
   });
-  if (fin.closed?.contact_id) logActivity(app, loc, fin.closed.contact_id, 'invoice.credited', `Rechnung ${fin.closed.number} vollständig gutgeschrieben – geschlossen`);
+  if (fin.closed?.contact_id) logActivity(app, loc, fin.closed.contact_id, 'invoice.credited', `Invoice ${fin.closed.number} fully credited – closed`);
   const inv = fin.invoice;
   if (inv.contact_id) logActivity(app, loc, inv.contact_id, 'invoice.finalised', `${inv.kind === 'credit_note' ? (inv.credit_type === 'storno' ? 'Cancellation invoice' : 'Credit note') : 'Invoice'} ${inv.number} finalized (${centsToMoney(inv.total_cents, inv.currency)})`);
   app.events.emit(loc, 'invoice.finalised', { contactId: inv.contact_id, invoice: stripSnapshot(inv) });
@@ -516,9 +516,9 @@ function insertCreditNote(app: App, loc: string, orig: Inv, o: { type: 'storno' 
 
 /**
  * Cancels a finalised invoice by a Stornorechnung: a new finalised document with the negative amounts and a reference; the original
- * becomes "storniert". A Stornorechnung reverses the whole invoice (§ 14 UStG practice), so it is refused once credit notes
+ * becomes "cancelled". A cancellation invoice reverses the whole invoice (§ 14 UStG practice), so it is refused once credit notes
  * (Gutschriften) were finalised for it: together with them it would credit more than the invoice was for. The rest is credited by
- * a credit note instead ("Restbetrag gutschreiben", createCreditNote with `remainder`).
+ * a credit note instead (createCreditNote with `remainder`).
  */
 export function stornoInvoice(app: App, loc: string, invoiceId: string, o: { reason?: string; actor?: Actor } = {}): { storno: Inv; original: Inv; warnings: string[] } {
   const actor = o.actor ?? SYSTEM;
@@ -535,12 +535,12 @@ export function stornoInvoice(app: App, loc: string, invoiceId: string, o: { rea
       const left = remainderLeft(orig);
       throw new HttpError(
         409,
-        `There are already credit notes of ${money(credited)} for ${orig.number}. A cancellation invoice always reverses the whole invoice and together with them would refund more than the invoice is worth. ${left > 0 ? `Schreibe stattdessen den Rest per Gutschrift gut: „Restbetrag gutschreiben“ (${money(left)}).` : 'Es ist nichts mehr gutzuschreiben.'}`,
+        `There are already credit notes of ${money(credited)} for ${orig.number}. A cancellation invoice always reverses the whole invoice and together with them would refund more than the invoice is worth. ${left > 0 ? `Create a credit note for the remaining balance instead (${money(left)}).` : 'There is no remaining balance to credit.'}`,
         { credited_cents: credited, remainder_cents: Math.max(0, left) },
       );
     }
     if (!orig.finalised_at) orig = ensureFinal(app, loc, orig.id, { actor, adopt: true });
-    const cn = insertCreditNote(app, loc, orig, { type: 'storno', items: negateItems(orig.items), title: `Storno zu ${orig.number}${orig.title ? ` – ${orig.title}` : ''}`.slice(0, 300), notes: reason ? `Grund der Stornierung: ${reason}` : '' });
+    const cn = insertCreditNote(app, loc, orig, { type: 'storno', items: negateItems(orig.items), title: `Cancellation of ${orig.number}${orig.title ? ` – ${orig.title}` : ''}`.slice(0, 300), notes: reason ? `Cancellation reason: ${reason}` : '' });
     const fin = finaliseInvoice(app, loc, cn.id, { actor });
     const t = now();
     app.db.run(`UPDATE invoices SET status = 'void', cancelled_at = ?, storno_id = ?, updated_at = ? WHERE id = ? AND status != 'void'`, t, fin.invoice.id, t, orig.id);
@@ -559,7 +559,7 @@ export function stornoInvoice(app: App, loc: string, invoiceId: string, o: { rea
 const remainderLeft = (inv: Inv): number => inv.total_cents - (inv.inv_type === 'final' ? Number(inv.deducted_cents ?? 0) : 0) - Number(inv.credited_cents ?? 0);
 
 /**
- * "Restbetrag gutschreiben": the lines of a credit note for what is not credited yet – what is left per tax rate of the invoice's
+ * Create a credit note for the remaining balance: lines for what is not credited yet – what is left per tax rate of the invoice's
  * lines (minus the credit notes so far and, for a final invoice, the partial invoices it deducts), one line per rate. VAT is
  * rounded per rate, so the nets are moved by a cent where that makes the gross exactly what is left; where no net does (about one
  * case in ten with one rate) it stops a cent short and says so – never a cent above, which the credit limit would refuse anyway.
@@ -580,8 +580,8 @@ function remainderCredit(app: App, loc: string, orig: Inv, mode: TaxMode): { ite
   const rates = [...net.entries()].filter(([, n]) => n !== 0).sort((a, b) => b[0] - a[0]);
   if (!rates.length || rates.some(([, n]) => n < 0)) throw new HttpError(409, "The previous credit notes are spread differently across the tax rates than the invoice; please credit the rest by hand");
   const items: LineItem[] = rates.map(([rate, n]) => ({
-    name: `Restbetrag zu ${orig.number}`,
-    description: rates.length > 1 ? `Anteil mit ${String(rate).replace('.', ',')} % USt.` : '',
+    name: `Remaining balance on ${orig.number}`,
+    description: rates.length > 1 ? `Share at ${rate}% VAT` : '',
     qty: 1,
     price_cents: n,
     tax_rate: rate,
@@ -611,8 +611,8 @@ function remainderCredit(app: App, loc: string, orig: Inv, mode: TaxMode): { ite
 
 /**
  * A partial credit note (Rechnungskorrektur / Gutschrift) as a draft: the lines are given positive and stored negative.
- * `remainder: true` makes the lines itself – the credit note for everything not credited yet ("Restbetrag gutschreiben", the way
- * to cancel what is left of an invoice that already has credit notes; a Stornorechnung is refused then). Its `warnings` say when
+ * `remainder: true` creates the credit note for everything not credited yet (the way to cancel what is left of an invoice that
+ * already has credit notes; a cancellation invoice is refused then). Its `warnings` say when
  * VAT rounding leaves a cent.
  */
 export function createCreditNote(app: App, loc: string, invoiceId: string, input: { items?: unknown; reason?: unknown; copy?: unknown; remainder?: unknown }, actor: Actor = SYSTEM): Inv {
@@ -627,7 +627,7 @@ export function createCreditNote(app: App, loc: string, invoiceId: string, input
   if (rest) {
     const r = remainderCredit(app, loc, orig, mode);
     items = r.items;
-    if (r.total < r.left) warnings.push(`Wegen der Rundung der Umsatzsteuer schreibt die Gutschrift ${centsToMoney(r.total, orig.currency)} gut – ${centsToMoney(r.left - r.total, orig.currency)} bleiben offen (bitte von Hand ausgleichen)`);
+    if (r.total < r.left) warnings.push(`Because of VAT rounding, the credit note covers ${centsToMoney(r.total, orig.currency)}; ${centsToMoney(r.left - r.total, orig.currency)} remains open and must be adjusted manually.`);
   } else {
     const source = input.items !== undefined ? input.items : input.copy ? orig.items : undefined;
     if (!Array.isArray(source) || !source.length) throw bad("Please give the line items to be credited");
@@ -641,8 +641,8 @@ export function createCreditNote(app: App, loc: string, invoiceId: string, input
   if ((orig.credited_cents ?? 0) + total > orig.total_cents) throw new HttpError(409, `The credit notes would exceed the invoice (invoice ${centsToMoney(orig.total_cents, orig.currency)}, already credited ${centsToMoney(orig.credited_cents ?? 0, orig.currency)})`);
   const reason = clip(input.reason, 300);
   const cn = app.db.tx(() => {
-    const row = insertCreditNote(app, loc, orig, { type: 'credit', items: negateItems(items), title: `Gutschrift zu ${orig.number}${orig.title ? ` – ${orig.title}` : ''}`.slice(0, 300), notes: reason ? `Grund: ${reason}` : '' });
-    invAudit(app, loc, orig.id, 'credit_note.created', `Entwurf einer Gutschrift über ${centsToMoney(Math.abs(row.total_cents), orig.currency)}${rest ? ' (Restbetrag)' : ''}`, actor);
+    const row = insertCreditNote(app, loc, orig, { type: 'credit', items: negateItems(items), title: `Credit note for ${orig.number}${orig.title ? ` – ${orig.title}` : ''}`.slice(0, 300), notes: reason ? `Reason: ${reason}` : '' });
+    invAudit(app, loc, orig.id, 'credit_note.created', `Draft credit note for ${centsToMoney(Math.abs(row.total_cents), orig.currency)}${rest ? ' (remaining balance)' : ''}`, actor);
     return row;
   });
   return warnings.length ? Object.assign(cn, { warnings }) : cn;
@@ -696,7 +696,7 @@ export function convertEstimate(app: App, loc: string, estimateId: string, actor
   app.db.tx(() => {
     app.db.insert('invoices', row);
     invAudit(app, loc, row.id, 'invoice.created_from_quote', `aus Angebot ${est.number}`, actor);
-    invAudit(app, loc, est.id, 'quote.converted', `Rechnungsentwurf erzeugt`, actor);
+    invAudit(app, loc, est.id, 'quote.converted', `Invoice draft created`, actor);
   });
   return mustInvoice(app, loc, row.id);
 }
@@ -743,20 +743,20 @@ export function recordPayment(app: App, loc: string, invoiceId: string, input: P
     const note = clip(input.note, 300);
     const pid = id();
     app.db.insert('invoice_payments', { id: pid, location_id: loc, invoice_id: inv.id, amount_cents: amount, paid_at, method, note, kind: 'payment', reverses_id: null, source, created_by: actor.id ?? null, created_at: now() });
-    if (skonto) app.db.insert('invoice_payments', { id: id(), location_id: loc, invoice_id: inv.id, amount_cents: skonto, paid_at, method: 'Skonto', note: `${inv.skonto_percent} % Skonto`, kind: 'skonto', reverses_id: null, source, created_by: actor.id ?? null, created_at: now() });
+    if (skonto) app.db.insert('invoice_payments', { id: id(), location_id: loc, invoice_id: inv.id, amount_cents: skonto, paid_at, method: 'Early payment discount', note: `${inv.skonto_percent}% early payment discount`, kind: 'skonto', reverses_id: null, source, created_by: actor.id ?? null, created_at: now() });
     const settled = amount + skonto;
     const left = open - settled;
     const t = now();
     app.db.run(`UPDATE invoices SET paid_cents = paid_cents + ?, updated_at = ?${left <= 0 ? `, status = 'paid', paid_at = COALESCE(paid_at, ?)` : ''} WHERE id = ?`, ...(left <= 0 ? [settled, t, paid_at, inv.id] : [settled, t, inv.id]));
-    invAudit(app, loc, inv.id, left <= 0 ? 'payment.completed' : 'payment.recorded', `${centsToMoney(amount, inv.currency)}${skonto ? ` + Skonto ${centsToMoney(skonto, inv.currency)}` : ''}${method ? ` · ${method}` : ''}${left > 0 ? ` · noch offen ${centsToMoney(left, inv.currency)}` : ''}`, actor);
+    invAudit(app, loc, inv.id, left <= 0 ? 'payment.completed' : 'payment.recorded', `${centsToMoney(amount, inv.currency)}${skonto ? ` + early payment discount ${centsToMoney(skonto, inv.currency)}` : ''}${method ? ` · ${method}` : ''}${left > 0 ? ` · still open ${centsToMoney(left, inv.currency)}` : ''}`, actor);
     return { invoice: mustInvoice(app, loc, inv.id), payment_id: pid, paid: left <= 0 };
   });
   const inv = res.invoice;
   if (res.paid) {
-    if (inv.contact_id) logActivity(app, loc, inv.contact_id, 'invoice.paid', `Rechnung ${inv.number} bezahlt (${centsToMoney(inv.total_cents, inv.currency)})${opts.via ? ` – ${opts.via}` : ''}`);
+    if (inv.contact_id) logActivity(app, loc, inv.contact_id, 'invoice.paid', `Invoice ${inv.number} paid (${centsToMoney(inv.total_cents, inv.currency)})${opts.via ? ` – ${opts.via}` : ''}`);
     app.events.emit(loc, 'invoice.paid', { contactId: inv.contact_id, invoice: stripSnapshot(inv), ...(opts.via ? { via: opts.via } : {}) });
   } else {
-    if (inv.contact_id) logActivity(app, loc, inv.contact_id, 'invoice.partially_paid', `Teilzahlung auf Rechnung ${inv.number}`);
+    if (inv.contact_id) logActivity(app, loc, inv.contact_id, 'invoice.partially_paid', `Partial payment on invoice ${inv.number}`);
     app.events.emit(loc, 'invoice.partially_paid', { contactId: inv.contact_id, invoice: stripSnapshot(inv), open_cents: openCents(inv) });
   }
   return res;
@@ -775,7 +775,7 @@ export function revertPayment(app: App, loc: string, invoiceId: string, paymentI
     const rows = p.kind === 'payment' ? app.db.all<any>(`SELECT * FROM invoice_payments WHERE invoice_id = ? AND kind = 'skonto' AND paid_at = ? AND reverses_id IS NULL AND NOT EXISTS (SELECT 1 FROM invoice_payments r WHERE r.reverses_id = invoice_payments.id)`, invoiceId, p.paid_at) : [];
     let back = 0;
     for (const x of [p, ...rows]) {
-      app.db.insert('invoice_payments', { id: id(), location_id: loc, invoice_id: invoiceId, amount_cents: -x.amount_cents, paid_at: t, method: x.method, note: clip(reason, 300) || 'Zahlung zurückgenommen', kind: 'reversal', reverses_id: x.id, source: 'manual', created_by: actor.id ?? null, created_at: t });
+      app.db.insert('invoice_payments', { id: id(), location_id: loc, invoice_id: invoiceId, amount_cents: -x.amount_cents, paid_at: t, method: x.method, note: clip(reason, 300) || 'Payment reversed', kind: 'reversal', reverses_id: x.id, source: 'manual', created_by: actor.id ?? null, created_at: t });
       back += x.amount_cents;
     }
     app.db.run(`UPDATE invoices SET paid_cents = MAX(0, paid_cents - ?), status = CASE WHEN status = 'paid' THEN 'sent' ELSE status END, paid_at = NULL, updated_at = ? WHERE id = ?`, back, t, invoiceId);
@@ -796,22 +796,22 @@ export interface VerifyReport {
 /** Recomputes the SHA-256 of the frozen snapshot and compares the columns the database holds with it. */
 export function verifyInvoice(app: App, loc: string, invoiceId: string): VerifyReport {
   const inv = mustInvoice(app, loc, invoiceId);
-  if (!inv.finalised_at) return { ok: true, final: false, hash: null, checks: [{ name: 'Entwurf', ok: true, detail: 'Noch nicht festgeschrieben – es gibt nichts zu prüfen' }] };
+  if (!inv.finalised_at) return { ok: true, final: false, hash: null, checks: [{ name: 'Draft', ok: true, detail: 'Not finalised yet; there is nothing to verify.' }] };
   const s = inv.snapshot;
   const checks: VerifyReport['checks'] = [];
   const add = (name: string, ok: boolean, detail = '') => checks.push({ name, ok, ...(detail ? { detail } : {}) });
   if (!s || !inv.doc_hash) {
-    add('Momentaufnahme vorhanden', false, 'Die Rechnung wurde festgeschrieben, aber ihre Momentaufnahme fehlt');
+    add('Snapshot exists', false, 'The invoice was finalised, but its snapshot is missing.');
     return { ok: false, final: true, hash: inv.doc_hash ?? null, checks };
   }
   const hash = snapshotHash(s);
-  add('SHA-256 der Momentaufnahme', hash === inv.doc_hash, hash === inv.doc_hash ? hash : 'Die Prüfsumme stimmt nicht mit der gespeicherten überein');
-  add("Number", s.number === inv.number, s.number === inv.number ? inv.number : `Momentaufnahme ${s.number}, Rechnung ${inv.number}`);
-  add('Positionen', JSON.stringify(s.items) === JSON.stringify(inv.items));
-  add('Beträge', s.totals.total_cents === inv.total_cents && s.totals.tax_cents === inv.tax_cents && s.totals.subtotal_cents === inv.subtotal_cents, `${centsToMoney(inv.total_cents, inv.currency)}`);
+  add('Snapshot SHA-256', hash === inv.doc_hash, hash === inv.doc_hash ? hash : 'The checksum does not match the stored value.');
+  add('Number', s.number === inv.number, s.number === inv.number ? inv.number : `Snapshot ${s.number}, invoice ${inv.number}`);
+  add('Line items', JSON.stringify(s.items) === JSON.stringify(inv.items));
+  add('Amounts', s.totals.total_cents === inv.total_cents && s.totals.tax_cents === inv.tax_cents && s.totals.subtotal_cents === inv.subtotal_cents, `${centsToMoney(inv.total_cents, inv.currency)}`);
   add("Invoice date", s.issued_at === inv.issued_at);
   add("Currency", s.currency === inv.currency);
-  add('Steuerbehandlung', s.tax_mode === inv.tax_mode && s.tax_note === inv.tax_note);
+  add('Tax treatment', s.tax_mode === inv.tax_mode && s.tax_note === inv.tax_note);
   return { ok: checks.every((c) => c.ok), final: true, hash: inv.doc_hash, checks };
 }
 
@@ -830,7 +830,7 @@ export function backfillSnapshots(app: App, limit = 2000): number {
         const snapshot: DocSnapshot = { ...doc, tax_mode: mode, vies: null };
         const hash = snapshotHash(snapshot);
         app.db.run('UPDATE invoices SET snapshot = ?, doc_hash = ? WHERE id = ? AND doc_hash IS NULL', JSON.stringify(snapshot), hash, r.id);
-        invAudit(app, r.location_id, r.id, 'invoice.migrated', `Festgeschrieben beim Update auf die neue Rechnungsstellung · SHA-256 ${hash.slice(0, 16)}…`);
+        invAudit(app, r.location_id, r.id, 'invoice.migrated', `Finalised during the invoicing update · SHA-256 ${hash.slice(0, 16)}…`);
         n++;
       });
     } catch (e) {

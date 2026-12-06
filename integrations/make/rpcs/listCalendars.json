@@ -1,6 +1,6 @@
 {
   "name": "listCalendars",
-  "label": "Kalender",
+  "label": "Calendar",
   "connection": "gohigh",
   "communication": {
     "url": "/api/calendars",

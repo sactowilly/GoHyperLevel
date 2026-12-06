@@ -41,8 +41,6 @@ import {
   creditClosed,
   actionFor,
   StateError,
-  deAmount,
-  deYmd,
   deductionYmd,
   daysOverdue,
   docState,
@@ -117,7 +115,7 @@ function invoiceHtml(app: App, inv: Inv) {
   const loc = app.location(inv.location_id)!;
   const s = invoiceSettings(app, inv.location_id);
   const d: DocSnapshot = docOf(app, inv);
-  const money = (v: number) => centsToMoney(v, d.currency);
+  const money = (v: number) => new Intl.NumberFormat('en-US', { style: 'currency', currency: d.currency, minimumFractionDigits: 2, maximumFractionDigits: 2 }).format((v || 0) / 100);
   const isQuote = inv.kind === 'estimate';
   const credit = inv.kind === 'credit_note';
   const paid = inv.status === 'paid' && inv.kind === 'invoice';
@@ -129,28 +127,28 @@ function invoiceHtml(app: App, inv: Inv) {
   const online: string = !paid && !isQuote && !credit && !cancelled && open > 0 ? (app.services.invoicePayHtml?.(inv) ?? '') : '';
   const code = !isQuote && !credit && !cancelled && open > 0 ? girocodeFor({ name: d.seller.name, iban: d.bank.iban, bic: d.bank.bic, amount_cents: open, remittance: `${title} ${d.number}`.trim(), currency: d.currency }) : null;
   const addr = [d.buyer.company || d.buyer.name, d.buyer.company ? d.buyer.name : '', d.buyer.street, [d.buyer.postal_code, d.buyer.city].filter(Boolean).join(' ')].filter(Boolean);
-  const supply = d.supply_to ? `${deYmd(d.supply_from)} – ${deYmd(d.supply_to)}` : d.supply_auto ? 'entspricht dem Rechnungsdatum' : deYmd(d.supply_from);
+  const supply = d.supply_to ? `${d.supply_from} – ${d.supply_to}` : d.supply_auto ? 'Same as the invoice date' : d.supply_from;
   const sign = credit ? 1 : -1;
   const terms = !isQuote && !credit ? paymentTermsText({ due_ymd: d.due_ymd, skonto: d.skonto, issued_ymd: d.issued_ymd, total_cents: open, currency: d.currency }) : '';
   const body = `<div class="wrap" style="max-width:860px"><div class="card">
   <div class="row" style="align-items:flex-start">
     <div>${loc.logo_url ? `<img src="${escapeHtml(loc.logo_url)}" alt="" style="max-height:60px">` : `<h2>${escapeHtml(loc.name)}</h2>`}
-      <p class="muted" style="font-size:13px">${escapeHtml(d.seller.name)}<br>${escapeHtml(d.seller.street)}${d.seller.street ? '<br>' : ''}${escapeHtml([d.seller.postal_code, d.seller.city].filter(Boolean).join(' '))}${d.seller.email ? `<br>${escapeHtml(d.seller.email)}` : ''}${d.seller.vat_id ? `<br>USt-IdNr.: ${escapeHtml(d.seller.vat_id)}` : ''}${d.seller.tax_number ? `<br>Steuernr.: ${escapeHtml(d.seller.tax_number)}` : ''}</p></div>
+      <p class="muted" style="font-size:13px">${escapeHtml(d.seller.name)}<br>${escapeHtml(d.seller.street)}${d.seller.street ? '<br>' : ''}${escapeHtml([d.seller.postal_code, d.seller.city].filter(Boolean).join(' '))}${d.seller.email ? `<br>${escapeHtml(d.seller.email)}` : ''}${d.seller.vat_id ? `<br>VAT ID: ${escapeHtml(d.seller.vat_id)}` : ''}${d.seller.tax_number ? `<br>Tax number: ${escapeHtml(d.seller.tax_number)}` : ''}</p></div>
     <div style="text-align:right"><h1>${escapeHtml(title)}</h1>
-      <p>No. <strong>${escapeHtml(isDraftNumber(inv.number) ? 'Entwurf' : inv.number)}</strong><br>Datum: ${escapeHtml(deYmd(d.issued_ymd))}${!isQuote ? `<br>Leistungsdatum: ${escapeHtml(supply)}` : ''}${d.due_ymd && !isQuote && !credit ? `<br>Fällig: ${escapeHtml(deYmd(d.due_ymd))}` : ''}${d.ref ? `<br>Bezug: ${escapeHtml(d.ref.number)} vom ${escapeHtml(deYmd(d.ref.issued_ymd))}` : ''}</p>
-      ${paid ? '<p class="ok" style="display:inline-block">Bezahlt ✓</p>' : cancelled ? (creditClosed(inv as any) ? '<p class="muted">Gutgeschrieben – nichts mehr offen</p>' : '<p class="error">Cancelled</p>') : ''}</div>
+      <p>No. <strong>${escapeHtml(isDraftNumber(inv.number) ? 'Draft' : inv.number)}</strong><br>Date: ${escapeHtml(d.issued_ymd)}${!isQuote ? `<br>Supply date: ${escapeHtml(supply)}` : ''}${d.due_ymd && !isQuote && !credit ? `<br>Due: ${escapeHtml(d.due_ymd)}` : ''}${d.ref ? `<br>Reference: ${escapeHtml(d.ref.number)} dated ${escapeHtml(d.ref.issued_ymd)}` : ''}</p>
+      ${paid ? '<p class="ok" style="display:inline-block">Paid ✓</p>' : cancelled ? (creditClosed(inv as any) ? '<p class="muted">Credited – nothing outstanding</p>' : '<p class="error">Cancelled</p>') : ''}</div>
   </div>
-  <p><strong>${escapeHtml(addr[0] ?? '')}</strong>${addr.slice(1).map((a) => `<br>${escapeHtml(a)}`).join('')}${d.buyer.vat_id ? `<br><span class="muted">USt-IdNr.: ${escapeHtml(d.buyer.vat_id)}</span>` : ''}${d.buyer.leitweg_id ? `<br><span class="muted">Leitweg-ID: ${escapeHtml(d.buyer.leitweg_id)}</span>` : ''}</p>
+  <p><strong>${escapeHtml(addr[0] ?? '')}</strong>${addr.slice(1).map((a) => `<br>${escapeHtml(a)}`).join('')}${d.buyer.vat_id ? `<br><span class="muted">VAT ID: ${escapeHtml(d.buyer.vat_id)}</span>` : ''}${d.buyer.leitweg_id ? `<br><span class="muted">Leitweg ID: ${escapeHtml(d.buyer.leitweg_id)}</span>` : ''}</p>
   ${d.title ? `<h2>${escapeHtml(d.title)}</h2>` : ''}
-  <div class="inv-scroll"><table class="inv-items"><thead><tr><th>Item</th><th style="text-align:right">Menge</th><th style="text-align:right">Einzelpreis</th>${d.tax_mode === 'standard' ? '<th style="text-align:right">USt.</th>' : ''}<th style="text-align:right">Gesamt</th></tr></thead><tbody>
-  ${d.items.map((it) => `<tr><td>${escapeHtml(it.name)}${it.description ? `<br><span class="muted" style="font-size:13px">${escapeHtml(it.description)}</span>` : ''}</td><td style="text-align:right">${escapeHtml(String(it.qty).replace('.', ','))}${it.unit && UNITS[it.unit] ? ` ${escapeHtml(UNITS[it.unit])}` : ''}</td><td style="text-align:right">${money(it.price_cents)}</td>${d.tax_mode === 'standard' ? `<td style="text-align:right">${escapeHtml(String(it.tax_rate).replace('.', ','))} %</td>` : ''}<td style="text-align:right">${money(lineNet(it))}</td></tr>`).join('')}
+  <div class="inv-scroll"><table class="inv-items"><thead><tr><th>Item</th><th style="text-align:right">Quantity</th><th style="text-align:right">Unit price</th>${d.tax_mode === 'standard' ? '<th style="text-align:right">VAT</th>' : ''}<th style="text-align:right">Total</th></tr></thead><tbody>
+  ${d.items.map((it) => `<tr><td>${escapeHtml(it.name)}${it.description ? `<br><span class="muted" style="font-size:13px">${escapeHtml(it.description)}</span>` : ''}</td><td style="text-align:right">${escapeHtml(new Intl.NumberFormat('en-US', { maximumFractionDigits: 4 }).format(it.qty))}${it.unit && UNITS[it.unit] ? ` ${escapeHtml(UNITS[it.unit])}` : ''}</td><td style="text-align:right">${money(it.price_cents)}</td>${d.tax_mode === 'standard' ? `<td style="text-align:right">${escapeHtml(String(it.tax_rate))} %</td>` : ''}<td style="text-align:right">${money(lineNet(it))}</td></tr>`).join('')}
   </tbody></table></div>
   <table style="max-width:420px;margin-left:auto;margin-top:12px">
-    <tr><td>${d.tax_mode === 'standard' ? "Net" : 'Summe (ohne USt.)'}</td><td style="text-align:right">${money(d.totals.subtotal_cents)}</td></tr>
-    ${d.tax_mode === 'standard' ? d.totals.groups.filter((g) => g.rate > 0 || g.tax_cents !== 0).map((g) => `<tr><td>USt. ${escapeHtml(String(g.rate).replace('.', ','))} % auf ${escapeHtml(deAmount(g.net_cents))}</td><td style="text-align:right">${money(g.tax_cents)}</td></tr>`).join('') : ''}
-    <tr><td><strong>Gesamt</strong></td><td style="text-align:right"><strong>${money(d.totals.total_cents)}</strong></td></tr>
-    ${d.deductions.map((x) => `<tr><td>abzgl. ${escapeHtml(INV_TYPES.partial)} ${escapeHtml(x.number)} vom ${escapeHtml(deYmd(deductionYmd(x)))}</td><td style="text-align:right">${money(sign * x.total_cents)}</td></tr>`).join('')}
-    ${d.deductions.length ? `<tr><td><strong>${credit ? 'Erstattungsbetrag' : "Still to pay"}</strong></td><td style="text-align:right"><strong>${money(d.totals.total_cents + sign * d.deducted_cents)}</strong></td></tr>` : ''}
+    <tr><td>${d.tax_mode === 'standard' ? "Subtotal" : 'Subtotal (excluding tax)'}</td><td style="text-align:right">${money(d.totals.subtotal_cents)}</td></tr>
+    ${d.tax_mode === 'standard' ? d.totals.groups.filter((g) => g.rate > 0 || g.tax_cents !== 0).map((g) => `<tr><td>VAT ${escapeHtml(String(g.rate))}% on ${new Intl.NumberFormat('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(g.net_cents / 100)}</td><td style="text-align:right">${money(g.tax_cents)}</td></tr>`).join('') : ''}
+  <tr><td><strong>Total</strong></td><td style="text-align:right"><strong>${money(d.totals.total_cents)}</strong></td></tr>
+    ${d.deductions.map((x) => `<tr><td>Less ${escapeHtml(INV_TYPES.partial)} ${escapeHtml(x.number)} dated ${escapeHtml(deductionYmd(x))}</td><td style="text-align:right">${money(sign * x.total_cents)}</td></tr>`).join('')}
+    ${d.deductions.length ? `<tr><td><strong>${credit ? 'Refund amount' : "Still to pay"}</strong></td><td style="text-align:right"><strong>${money(d.totals.total_cents + sign * d.deducted_cents)}</strong></td></tr>` : ''}
   </table>
   ${d.tax_mode !== 'standard' && d.tax_note ? `<p style="font-size:13px"><strong>${escapeHtml(d.tax_note)}</strong></p>` : ''}
   ${d.notes ? `<p>${escapeHtml(d.notes).replace(/\n/g, '<br>')}</p>` : ''}
@@ -159,14 +157,14 @@ function invoiceHtml(app: App, inv: Inv) {
     <div style="flex:1 1 300px">
     <strong>Payment</strong>
     ${online}
-    ${d.bank.iban ? `<p style="margin:6px 0">Überweisung an ${escapeHtml(d.seller.name)}<br>IBAN: ${escapeHtml(d.bank.iban)}${d.bank.bic ? ` · BIC: ${escapeHtml(d.bank.bic)}` : ''}${d.bank.bank ? `<br>${escapeHtml(d.bank.bank)}` : ''}<br>Verwendungszweck: ${escapeHtml(d.number)}${open < inv.total_cents ? `<br>Offener Betrag: ${escapeHtml(money(open))}` : ''}</p>` : ''}
-    ${link ? `<p><a class="btn" href="${escapeHtml(link)}" target="_blank" rel="noopener">Jetzt online bezahlen</a></p>` : ''}
+    ${d.bank.iban ? `<p style="margin:6px 0">Bank transfer to ${escapeHtml(d.seller.name)}<br>IBAN: ${escapeHtml(d.bank.iban)}${d.bank.bic ? ` · BIC: ${escapeHtml(d.bank.bic)}` : ''}${d.bank.bank ? `<br>${escapeHtml(d.bank.bank)}` : ''}<br>Payment reference: ${escapeHtml(d.number)}${open < inv.total_cents ? `<br>Open amount: ${escapeHtml(money(open))}` : ''}</p>` : ''}
+    ${link ? `<p><a class="btn" href="${escapeHtml(link)}" target="_blank" rel="noopener">Pay online now</a></p>` : ''}
     </div>
-    ${code ? `<div style="text-align:center" class="giro">${qrSvg(code, 150)}<div class="muted" style="font-size:12px">GiroCode – mit der Banking-App scannen</div></div>` : ''}
+    ${code ? `<div style="text-align:center" class="giro">${qrSvg(code, 150)}<div class="muted" style="font-size:12px">GiroCode – scan with your banking app</div></div>` : ''}
   </div>` : ''}
-  ${isQuote && inv.status !== 'accepted' && inv.status !== 'void' ? `<p style="margin-top:20px"><button id="accept">Angebot annehmen</button></p>` : ''}
+  ${isQuote && inv.status !== 'accepted' && inv.status !== 'void' ? `<p style="margin-top:20px"><button id="accept">Accept quote</button></p>` : ''}
   ${d.seller.footer ? `<p class="muted" style="font-size:12px;margin-top:24px">${escapeHtml(d.seller.footer)}</p>` : ''}
-  <p class="noprint" style="margin-top:24px"><a class="btn secondary" href="/i/${escapeHtml(inv.public_token)}/pdf">PDF herunterladen</a> ${!isQuote && inv.finalised_at ? `<a class="btn secondary" href="/i/${escapeHtml(inv.public_token)}/xml">XRechnung (XML)</a> ` : ''}<button class="btn secondary" onclick="print()">Drucken</button></p>
+  <p class="noprint" style="margin-top:24px"><a class="btn secondary" href="/i/${escapeHtml(inv.public_token)}/pdf">Download PDF</a> ${!isQuote && inv.finalised_at ? `<a class="btn secondary" href="/i/${escapeHtml(inv.public_token)}/xml">XRechnung (XML)</a> ` : ''}<button class="btn secondary" onclick="print()">Print</button></p>
 </div></div>
 <style>.inv-scroll { overflow-x: auto; } @media (max-width: 560px) { .inv-items td, .inv-items th { padding: 8px 4px; font-size: 13px } }
 @media print { .noprint, #accept { display:none } body { background:#fff } .card { border:0; box-shadow:none } }</style>
@@ -233,8 +231,8 @@ export function cleanLegalFields(input: Record<string, any>, current?: { tax_mod
       if (input.tax_note === undefined && input.tax_mode !== current?.tax_mode) out.tax_note = TAX_MODES[input.tax_mode as TaxMode].note;
     }
     if (input.tax_note !== undefined) out.tax_note = str(input.tax_note, "Tax note", { max: 600 });
-    if (input.supply_from !== undefined) out.supply_from = cleanYmd(input.supply_from, 'Leistungsdatum') || null;
-    if (input.supply_to !== undefined) out.supply_to = cleanYmd(input.supply_to, 'Leistungszeitraum bis') || null;
+  if (input.supply_from !== undefined) out.supply_from = cleanYmd(input.supply_from, 'Supply date') || null;
+  if (input.supply_to !== undefined) out.supply_to = cleanYmd(input.supply_to, 'Supply period through') || null;
     if (out.supply_from !== undefined || out.supply_to !== undefined) {
       const from = out.supply_from ?? undefined;
       if (out.supply_to && from && out.supply_to < from) throw new Error("Service period: the end is before the start");
@@ -332,7 +330,7 @@ export function createInvoice(app: App, locationId: string, input: Record<string
       } else row.number = allocateNumber(app, locationId, 'estimate', issued);
     }
     db.insert('invoices', row);
-    invAudit(app, locationId, row.id, 'invoice.created', kind === 'estimate' ? `Angebot ${row.number}` : 'Entwurf angelegt');
+    invAudit(app, locationId, row.id, 'invoice.created', kind === 'estimate' ? `Quote ${row.number}` : 'Draft created');
   });
   return { ...row, number: row.kind === 'invoice' ? '' : row.number } as CreatedInvoice;
 }
@@ -367,7 +365,7 @@ const sendingDocs = new Set<string>();
 export async function sendInvoice(app: App, locationId: string, inv0: { id?: string } | undefined, opts: SendOptions = {}): Promise<Inv> {
   if (!inv0?.id) throw notFound();
   const inv = mustInvoice(app, locationId, inv0.id);
-  if (sendingDocs.has(inv.id)) throw new HttpError(409, `${inv.kind === 'estimate' ? 'Das Angebot' : 'Das Dokument'} is being sent right now; please wait a moment`);
+  if (sendingDocs.has(inv.id)) throw new HttpError(409, `${inv.kind === 'estimate' ? 'The quote' : 'The document'} is being sent right now; please wait a moment`);
   sendingDocs.add(inv.id);
   try {
     return await sendInvoiceNow(app, locationId, inv, opts);
@@ -395,10 +393,10 @@ async function sendInvoiceNow(app: App, locationId: string, inv0: Inv, opts: Sen
   const url = `${app.baseUrl()}/i/${inv.public_token}`;
   // A credit note is stored with negative amounts; the mail says "deine Gutschrift … über 11,90 €", not "über -11,90 €".
   const shown = inv.kind === 'credit_note' ? Math.abs(inv.total_cents) : inv.total_cents;
-  const vars = { contact: contactVars(c), location: loc, invoice: { ...stripSnapshot(inv), number: inv.number, url, pdf_url: `${url}/pdf`, doc, total: centsToMoney(shown, inv.currency) } };
-  const subject = render(opts.subject || `${doc} {{invoice.number}} von {{location.name}}`, vars);
-  const attachNote = channel === 'email' && opts.attach_pdf !== false && cfg.attach_pdf !== false ? '\n(PDF im Anhang)' : '';
-  const body = render(opts.body || `Hallo {{contact.first_name|}},\n\nanbei ${isQuote ? 'unser Angebot' : inv.kind === 'credit_note' ? 'deine Gutschrift' : 'deine Rechnung'} {{invoice.number}} über {{invoice.total}}:${attachNote}\n{{invoice.url}}\n\nViele Grüße\n{{location.name}}`, vars);
+  const vars = { contact: contactVars(c), location: loc, invoice: { ...stripSnapshot(inv), number: inv.number, url, pdf_url: `${url}/pdf`, doc, total: new Intl.NumberFormat('en-US', { style: 'currency', currency: inv.currency, minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(shown / 100) } };
+  const subject = render(opts.subject || `${doc} {{invoice.number}} from {{location.name}}`, vars);
+  const attachNote = channel === 'email' && opts.attach_pdf !== false && cfg.attach_pdf !== false ? '\n(PDF attached)' : '';
+  const body = render(opts.body || `Hello {{contact.first_name|}},\n\nAttached is ${isQuote ? 'our quote' : inv.kind === 'credit_note' ? 'your credit note' : 'your invoice'} {{invoice.number}} for {{invoice.total}}:${attachNote}\n{{invoice.url}}\n\nBest regards,\n{{location.name}}`, vars);
   const attachments: { filename: string; content: string; contentType: string; encoding?: 'base64' }[] = [];
   if (channel === 'email' && opts.attach_pdf !== false && cfg.attach_pdf !== false) {
     // a module may hand the hybrid e-invoice PDF (ZUGFeRD) instead – it archives that copy itself
@@ -442,11 +440,11 @@ export async function finaliseChecked(app: App, loc: string, invoiceId: string, 
       vies = { checked_at: now(), valid: !!r.valid, ...(r.name ? { name: r.name } : {}), ...(r.address ? { address: r.address } : {}) };
       if (!r.valid) {
         const needs = TAX_MODES[isTaxMode(inv.tax_mode) ? inv.tax_mode : 'standard'].needsBuyerVat;
-        const msg = `VIES kennt die USt-IdNr. ${inv.buyer_vat_id} nicht als gültig`;
+  const msg = `VIES does not recognize VAT ID ${inv.buyer_vat_id} as valid`;
         if (needs) throw new HttpError(409, `${msg}; without a valid VAT number, ${TAX_MODES[inv.tax_mode as TaxMode].label} is not allowed`);
         warnings.push(msg);
       }
-    } else warnings.push(`USt-IdNr. nicht über VIES geprüft: ${r.error ?? 'nicht erreichbar'}`);
+  } else warnings.push(`VAT ID was not checked through VIES: ${r.error ?? 'service unavailable'}`);
   }
   const fin = finaliseInvoice(app, loc, invoiceId, { actor: o.actor, issued_at: o.issued_at, adopt: o.adopt ?? (inv.status !== 'draft'), vies, warnings });
   return fin;
@@ -486,7 +484,7 @@ export function markInvoicePaid(app: App, locationId: string, invoiceId: string,
 
 function emitPaid(app: App, locationId: string, invoiceId: string, via = ''): boolean {
   const inv = loadInvoice(app, locationId, invoiceId)!;
-  if (inv.contact_id) logActivity(app, locationId, inv.contact_id, 'invoice.paid', `Rechnung ${inv.number} bezahlt (${centsToMoney(inv.total_cents, inv.currency)})${via ? ` – ${via}` : ''}`);
+  if (inv.contact_id) logActivity(app, locationId, inv.contact_id, 'invoice.paid', `Invoice ${inv.number} paid (${centsToMoney(inv.total_cents, inv.currency)})${via ? ` – ${via}` : ''}`);
   app.events.emit(locationId, 'invoice.paid', { contactId: inv.contact_id, invoice: stripSnapshot(inv), ...(via ? { via } : {}) });
   return true;
 }
@@ -705,7 +703,7 @@ export const paymentsModule: Module = {
       }
       const legal = cleanLegalFields(body, { tax_mode: inv.tax_mode, tax_note: inv.tax_note });
       const norm = (x: any) => (x === null || x === undefined ? '' : typeof x === 'object' ? JSON.stringify(x) : String(x));
-      const label = (k: string) => (k === 'tax_mode' || k === 'tax_note' ? 'Steuerbehandlung' : k === 'inv_type' || k === 'deduct_ids' ? 'Rechnungsart' : k.startsWith('skonto') ? 'Skonto' : k.startsWith('supply') ? 'Leistungsdatum' : 'Kundenangaben');
+  const label = (k: string) => (k === 'tax_mode' || k === 'tax_note' ? 'Tax treatment' : k === 'inv_type' || k === 'deduct_ids' ? 'Invoice type' : k.startsWith('skonto') ? 'Early payment discount' : k.startsWith('supply') ? 'Supply date' : 'Customer details');
       for (const [k, v] of Object.entries(legal)) {
         if (frozen) {
           if (norm(v) !== norm(inv[k])) throw refuse(label(k));
@@ -756,7 +754,7 @@ export const paymentsModule: Module = {
           invAudit(app, ctx.locationId, inv.id, inv.kind === 'estimate' ? 'quote.discarded' : 'draft.discarded', '', actor);
         } else if (action === 'accept' || action === 'send') {
           db.run(`UPDATE invoices SET status = ?, updated_at = ? WHERE id = ?`, action === 'accept' ? 'accepted' : 'sent', now(), inv.id);
-          if (action === 'accept' && inv.contact_id) logActivity(app, ctx.locationId, inv.contact_id, 'estimate.accepted', `Angebot ${inv.number} angenommen`);
+  if (action === 'accept' && inv.contact_id) logActivity(app, ctx.locationId, inv.contact_id, 'estimate.accepted', `Quote ${inv.number} accepted`);
         }
       }
       return invoiceOut(app, mustInvoice(app, ctx.locationId, ctx.params.id), extra);
@@ -806,7 +804,7 @@ export const paymentsModule: Module = {
 
     router.get('/i/:token', 'public', (ctx) => {
       const inv = db.get('SELECT * FROM invoices WHERE public_token = ?', ctx.params.token);
-      if (!inv || inv.status === 'draft') return html(messagePage("Not found", 'Dieses Dokument gibt es nicht.'), 404);
+  if (!inv || inv.status === 'draft') return html(messagePage("Not found", 'This document does not exist.'), 404);
       return html(invoiceHtml(app, parseInv(inv)));
     });
     // The same document as a file: PDF and XRechnung from the public link (the token is the secret, like the page itself).
@@ -843,9 +841,9 @@ export const paymentsModule: Module = {
       if (!inv || inv.kind !== 'estimate' || inv.status === 'draft') throw notFound();
       if (inv.status !== 'accepted') {
         db.run(`UPDATE invoices SET status = 'accepted', updated_at = ? WHERE id = ?`, now(), inv.id);
-        if (inv.contact_id) logActivity(app, inv.location_id, inv.contact_id, 'estimate.accepted', `Angebot ${inv.number} angenommen`);
+        if (inv.contact_id) logActivity(app, inv.location_id, inv.contact_id, 'estimate.accepted', `Quote ${inv.number} accepted`);
         app.events.emit(inv.location_id, 'estimate.accepted', { contactId: inv.contact_id, invoice: stripSnapshot(parseInv(db.get('SELECT * FROM invoices WHERE id = ?', inv.id))) });
-        invAudit(app, inv.location_id, inv.id, 'quote.accepted', 'online angenommen');
+        invAudit(app, inv.location_id, inv.id, 'quote.accepted', 'Accepted online');
       }
       return { ok: true };
     });

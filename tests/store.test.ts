@@ -107,11 +107,11 @@ describe('the arithmetic (store-model)', () => {
   });
 
   it('shipping shares the VAT of the goods (split by net value with mixed rates)', () => {
-    expect(shippingLines('Versand', 490, [{ rate: 19, net: 2000 }], 'standard')).toEqual([{ name: 'Versand', description: '', qty: 1, price_cents: 412, tax_rate: 19 }]);
-    const mixed = shippingLines('Versand', 600, [{ rate: 19, net: 1000 }, { rate: 7, net: 1000 }], 'standard');
+    expect(shippingLines('Shipping', 490, [{ rate: 19, net: 2000 }], 'standard')).toEqual([{ name: 'Shipping', description: '', qty: 1, price_cents: 412, tax_rate: 19 }]);
+    const mixed = shippingLines('Shipping', 600, [{ rate: 19, net: 1000 }, { rate: 7, net: 1000 }], 'standard');
     expect(mixed.map((l) => l.tax_rate)).toEqual([19, 7]);
     expect(calcTotals(mixed).total_cents).toBe(600);
-    expect(shippingLines('Versand', 490, [{ rate: 19, net: 1 }], 'export')).toEqual([{ name: 'Versand', description: '', qty: 1, price_cents: 490, tax_rate: 0 }]);
+    expect(shippingLines('Shipping', 490, [{ rate: 19, net: 1 }], 'export')).toEqual([{ name: 'Shipping', description: '', qty: 1, price_cents: 490, tax_rate: 0 }]);
   });
 
   it('the quote is what the invoice will compute, cent for cent', () => {
@@ -121,13 +121,13 @@ describe('the arithmetic (store-model)', () => {
     expect(q.total_cents).toBe(calcTotals(q.items).total_cents);
     // a shipping line's net is nudged so the total is exactly what the buyer was shown
     expect(q.total_cents).toBe(2380 + 2000 + 490);
-    expect(q.items[0].description).toBe('Variante: Rot · [T-R]');
+    expect(q.items[0].description).toBe('Variant: Rot · [T-R]');
     expect(buildQuote({ items: [{ p: mug, qty: 2 }], settings, mode: 'export', country: 'CH' })).toMatchObject({ tax_cents: 0, total_cents: 2000 + 990 });
-    expect(buildQuote({ items: [{ p: { ...mug, stock: 1 }, qty: 2 }], settings, mode: 'standard', country: 'DE' }).problems).toEqual(['Von „Tasse (Rot)“ sind nur noch 1 da']);
-    expect(buildQuote({ items: [{ p: mug, qty: 1 }], settings, mode: 'standard', country: 'FR' }).problems[0]).toMatch(/liefern wir leider nicht/);
+    expect(buildQuote({ items: [{ p: { ...mug, stock: 1 }, qty: 2 }], settings, mode: 'standard', country: 'DE' }).problems).toEqual(['Only 1 left for “Tasse (Rot)”']);
+    expect(buildQuote({ items: [{ p: mug, qty: 1 }], settings, mode: 'standard', country: 'FR' }).problems[0]).toMatch(/do not deliver/i);
     const gift = buildQuote({ items: [{ p: { ...mug, kind: 'gift_card', net_cents: 2500, tax_rate: 19 }, qty: 1 }], settings, mode: 'standard', country: 'DE' });
     expect(gift).toMatchObject({ needs_shipping: false, shipping: null, tax_cents: 0, total_cents: 2500 });
-    expect(gift.items[0].description).toContain('§ 3 Abs. 15 UStG');
+    expect(gift.items[0].description).toContain('§ 3 (15) UStG');
   });
 
   it('tracking links for the common carriers', () => {
@@ -170,7 +170,7 @@ describe('admin: settings, products, collections', () => {
     expect((await t.api.put(`/api/store/products/${ids.gift}`, { published: true, kind: 'gift_card' })).status).toBe(200);
     expect((await t.api.put(`/api/store/products/${ids.mug}`, { collection_ids: ['nope'] })).status).toBe(400);
     const sub = (await t.api.post('/api/products', { name: 'Abo', price_cents: 100, recurring: 'month' })).data;
-    expect((await t.api.put(`/api/store/products/${sub.id}`, { published: true })).data.error).toMatch(/Abo-Produkte/);
+    expect((await t.api.put(`/api/store/products/${sub.id}`, { published: true })).data.error).toMatch(/subscription products/i);
   });
 });
 
@@ -197,14 +197,14 @@ describe('cart, quote and checkout', () => {
     const ch = await pub('/quote', { items: [{ product_id: ids.mug, article_id: ids.red, qty: 2 }], country: 'CH' });
     expect(ch.data).toMatchObject({ mode: 'export', tax_cents: 0, goods_cents: 2200, shipping: { id: 'eu', price_cents: 990 }, total_cents: 3190 });
     const out = await pub('/quote', { items: [{ product_id: ids.mug, article_id: ids.blue, qty: 1 }], country: 'DE' });
-    expect(out.data.problems).toEqual(['„Tasse (Blau)“ ist ausverkauft']);
+    expect(out.data.problems).toEqual(['“Tasse (Blau)” is sold out']);
     const book = await pub('/quote', { items: [{ product_id: ids.book, qty: 1 }], country: 'DE' });
     expect(book.data).toMatchObject({ needs_shipping: false, shipping: null, total_cents: 999, tax_groups: [{ rate: 7, tax_cents: 65 }] });
   });
 
   it('places the order, pays it through Mollie, writes the paid invoice, takes the goods out of stock and fires the triggers', async () => {
     const terms = await pub('/checkout', buyer({ items: [{ product_id: ids.mug, article_id: ids.red, qty: 2 }], provider: 'paypal' }));
-    expect(terms.data.error).toMatch(/Zahlungsart/);
+    expect(terms.data.error).toMatch(/payment method/i);
     const r = await pub('/checkout', buyer({ token: ids.cart, items: [{ product_id: ids.mug, article_id: ids.red, qty: 2 }, { product_id: ids.book, qty: 1 }], phone: '0221 123456' }));
     expect(r.status, JSON.stringify(r.data)).toBe(200);
     expect(r.data.redirect).toMatch(/^https:\/\/www\.mollie\.com\/checkout\/tr_store/);
@@ -220,8 +220,8 @@ describe('cart, quote and checkout', () => {
     expect(p.billingAddress).toMatchObject({ givenName: 'Klara', familyName: 'Kundin', country: 'DE' });
     // the order page waits for the payment and offers to pay
     const waiting = (await t.api.get(`/store/laden/order/${o.token}`)).data as string;
-    expect(waiting).toContain('Die Zahlung steht noch aus');
-    expect(waiting).toContain('Jetzt bezahlen');
+    expect(waiting).toContain('Payment is still pending');
+    expect(waiting).toContain('Pay now');
     p.status = 'paid';
     expect((await mollieHook(p.id)).handled).toBe('paid');
     const paid = order('B-1001');
@@ -230,7 +230,7 @@ describe('cart, quote and checkout', () => {
     expect(inv).toMatchObject({ status: 'paid', total_cents: 4107, paid_cents: 4107, contact_id: paid.contact_id });
     expect(inv.number).toMatch(/^RE-\d+/);
     expect(inv.finalised_at).toBeTruthy();
-    expect(JSON.parse(inv.items).map((i: any) => i.name)).toEqual(['Tasse', 'E-Book', 'Versand: DHL Paket']);
+    expect(JSON.parse(inv.items).map((i: any) => i.name)).toEqual(['Tasse', 'E-Book', 'Shipping: DHL Paket']);
     expect(t.app.db.get<any>('SELECT method FROM invoice_payments WHERE invoice_id = ?', inv.id)!.method).toBe('Mollie');
     expect(stockOf(ids.red)).toBe(3);
     expect(t.app.db.get<any>(`SELECT ref_type, qty FROM inv_movements WHERE article_id = ? AND type = 'issue'`, ids.red)).toEqual({ ref_type: 'invoice', qty: -2 });
@@ -238,27 +238,27 @@ describe('cart, quote and checkout', () => {
     expect(t.app.db.get<any>('SELECT status, order_id FROM store_carts WHERE id = ?', ids.cart)).toEqual({ status: 'ordered', order_id: o.id });
     // the confirmation with the invoice went out
     const mail = t.app.db.get<any>(`SELECT subject, body FROM messages WHERE contact_id = ? AND channel = 'email' ORDER BY created_at DESC LIMIT 1`, paid.contact_id)!;
-    expect(mail.subject).toBe('Deine Bestellung B-1001 – vielen Dank!');
+    expect(mail.subject).toBe('Order B-1001 confirmation – thank you!');
     expect(mail.body).toContain('2 × Tasse (Rot)');
     expect(mail.body).toContain('/store/laden/order/');
     const page = (await t.api.get(`/store/laden/order/${o.token}`)).data as string;
-    expect(page).toContain('Die Zahlung ist eingegangen');
-    expect(page).toContain(`Rechnung ${inv.number} ansehen`);
+    expect(page).toContain('Your payment has been received');
+    expect(page).toContain(`View invoice ${inv.number}`);
     // a second webhook changes nothing
     await mollieHook(p.id);
-    expect(t.app.db.all('SELECT id FROM invoices WHERE title = ?', 'Bestellung B-1001')).toHaveLength(1);
+    expect(t.app.db.all('SELECT id FROM invoices WHERE title = ?', 'Order B-1001')).toHaveLength(1);
   });
 
   it('ships with a tracking number (mail + trigger) and refunds', async () => {
     const o = order('B-1001');
     const r = await t.api.patch(`/api/store/orders/${o.id}`, { fulfilment: 'shipped', carrier: 'dhl', tracking_number: '00340434161234567890' });
     expect(r.status, JSON.stringify(r.data)).toBe(200);
-    expect(r.data).toMatchObject({ fulfilment: 'shipped', fulfilment_label: 'Versendet', carrier_label: 'DHL', tracking_url: expect.stringContaining('piececode=00340434161234567890'), mail: { status: 'logged' } });
+    expect(r.data).toMatchObject({ fulfilment: 'shipped', fulfilment_label: 'Shipped', carrier_label: 'DHL', tracking_url: expect.stringContaining('piececode=00340434161234567890'), mail: { status: 'logged' } });
     await settle();
     expect(events.find((e) => e.type === 'store.order_shipped')?.data.order).toMatchObject({ number: 'B-1001', tracking_number: '00340434161234567890' });
     const mail = t.app.db.get<any>(`SELECT subject, body FROM messages WHERE contact_id = ? ORDER BY created_at DESC LIMIT 1`, o.contact_id)!;
-    expect(mail.subject).toBe('Deine Bestellung B-1001 ist unterwegs');
-    expect(mail.body).toContain('Sendungsnummer: 00340434161234567890');
+    expect(mail.subject).toBe('Your order B-1001 is on its way');
+    expect(mail.body).toContain('tracking number: 00340434161234567890');
     const list = (await t.api.get('/api/store/orders?fulfilment=shipped')).data;
     expect(list.map((x: any) => x.number)).toEqual(['B-1001']);
     expect((await t.api.get('/api/store/orders?fulfilment=open')).data).toEqual([]);
@@ -281,7 +281,7 @@ describe('cart, quote and checkout', () => {
     const o = order(r.data.order.number);
     expect(o).toMatchObject({ status: 'paid', provider: 'giftcard', gift_cents: 999 });
     expect(t.app.db.get<any>('SELECT balance_cents FROM gift_cards WHERE id = ?', card.id)!.balance_cents).toBe(501);
-    expect(t.app.db.get<any>('SELECT method, amount_cents FROM invoice_payments WHERE invoice_id = ?', o.invoice_id)).toMatchObject({ method: 'Gutschein', amount_cents: 999 });
+    expect(t.app.db.get<any>('SELECT method, amount_cents FROM invoice_payments WHERE invoice_id = ?', o.invoice_id)).toMatchObject({ method: 'Gift card', amount_cents: 999 });
     expect(t.app.db.get<any>('SELECT status FROM invoices WHERE id = ?', o.invoice_id)!.status).toBe('paid');
     // a part: 5,01 € left on the card, the rest through Mollie; held until paid, released when the payment lapses
     const part = await pub('/checkout', buyer({ items: [{ product_id: ids.mug, article_id: ids.red, qty: 1 }], gift_code: card.code }));
@@ -289,7 +289,7 @@ describe('cart, quote and checkout', () => {
     const s2 = t.app.db.get<any>('SELECT * FROM pay_sessions WHERE id = ?', o2.pay_session_id)!;
     expect(s2).toMatchObject({ gift_cents: 501, amount_cents: o2.total_cents - 501 });
     expect((await t.api.get(`/api/gift-cards/${card.id}`)).data).toMatchObject({ balance_cents: 501, available_cents: 0, holds: [{ amount_cents: 501 }] });
-    expect((await pub('/quote', { items: [{ product_id: ids.book, qty: 1 }], country: 'DE', gift_code: card.code })).data.gift_error).toMatch(/ungültig, abgelaufen oder aufgebraucht/);
+    expect((await pub('/quote', { items: [{ product_id: ids.book, qty: 1 }], country: 'DE', gift_code: card.code })).data.gift_error).toMatch(/invalid, expired/i);
     const p2 = payments.get(s2.provider_ref)!;
     p2.status = 'expired';
     await mollieHook(p2.id);
@@ -306,7 +306,7 @@ describe('cart, quote and checkout', () => {
     expect(detail).toMatchObject({ balance_cents: 0, state: 'used' });
     expect(detail.ledger.map((l: any) => [l.kind, l.amount_cents])).toEqual([['issue', 1500], ['redeem', -999], ['redeem', -501]]);
     const pays = t.app.db.all<any>('SELECT method, amount_cents FROM invoice_payments WHERE invoice_id = ? ORDER BY created_at', order(o3.number).invoice_id);
-    expect(pays).toEqual([{ method: 'Gutschein', amount_cents: 501 }, { method: 'Mollie', amount_cents: o3.total_cents - 501 }]);
+    expect(pays).toEqual([{ method: 'Gift card', amount_cents: 501 }, { method: 'Mollie', amount_cents: o3.total_cents - 501 }]);
   });
 
   it('sells gift cards: one card per unit, mailed to the recipient, untaxed until redeemed', async () => {
@@ -322,7 +322,7 @@ describe('cart, quote and checkout', () => {
     expect(cards[0]).toMatchObject({ initial_cents: 2500, balance_cents: 2500, recipient_email: 'gerd@example.com', message: 'Alles Gute!', source: 'store' });
     expect(Date.parse(cards[0].expires_at)).toBeGreaterThan(Date.now() + 2.9 * 365 * 864e5);
     const inv = t.app.db.get<any>('SELECT * FROM invoices WHERE id = ?', order(o.number).invoice_id)!;
-    expect(JSON.parse(inv.items)[0]).toMatchObject({ tax_rate: 0, description: expect.stringContaining('§ 3 Abs. 15 UStG') });
+    expect(JSON.parse(inv.items)[0]).toMatchObject({ tax_rate: 0, description: expect.stringContaining('§ 3 (15) UStG') });
   });
 
   it('a cart with an e-mail and no order fires checkout.abandoned once, with a link back to the cart', async () => {
@@ -354,9 +354,9 @@ describe('pages and blocks', () => {
     const csp = r.headers.get('content-security-policy')!;
     expect(csp).toMatch(/script-src 'nonce-[\w-]+'/);
     const body = await r.text();
-    expect(body).toContain('Kaffeeladen · Kasse');
+    expect(body).toContain('Kaffeeladen · Checkout');
     expect(body).toContain('id="store-data"');
-    expect(body).toContain('Zahlungspflichtig bestellen');
+    expect(body).toContain('Order with obligation to pay');
     expect((await t.api.raw('/store/nope/checkout')).status).toBe(404);
   });
 
@@ -371,10 +371,10 @@ describe('pages and blocks', () => {
     expect(html).toContain('action="http://localhost/store/laden/checkout"');
     expect(html).toContain(`name="add_product" value="${ids.mug}"`);
     expect(html).toContain(`value="${ids.red}"`);
-    expect(html).toContain('Blau – ausverkauft');
-    expect(html).toMatch(/ab 11,90\s€/u);
+    expect(html).toContain('Blau – sold out');
+    expect(html).toMatch(/from €11\.90/u);
     expect(html.match(/\.sgrid\{display:grid/g)).toHaveLength(1);
-    expect(html).toContain('inkl. 19 % USt., zzgl. Versand');
+    expect(html).toContain('incl. 19% VAT, plus shipping');
     expect(html).toContain('/p/x/produkt?product=tasse');
     expect(html).not.toContain('E-Book'); // not in the collection
     expect(html).toContain('<strong>spülmaschinenfest</strong>');

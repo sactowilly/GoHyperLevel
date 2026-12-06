@@ -97,13 +97,13 @@ describe('connectors: Zapier app', () => {
       const found = await Zapier.searches.find_contact.operation.perform(z, { ...bundle, inputData: { email: 'zap@example.com' } });
       expect(found[0].id).toBe(contact.id);
       const pipes = await Zapier.triggers.stage_list.operation.perform(z, bundle);
-      expect(pipes[0].name).toBe('Vertrieb → Neuer Lead');
+      expect(pipes[0].name).toBe('Sales → New lead');
       const inv = await Zapier.creates.create_invoice_draft.operation.perform(z, { ...bundle, inputData: { email: 'zap@example.com', items: [{ name: 'Setup', qty: 1, price: 99 }] } });
       expect(inv.status).toBe('draft');
       await op.performUnsubscribe(z, { ...bundle, subscribeData: { id: sub.id } });
       expect(await op.performUnsubscribe(z, { ...bundle, subscribeData: { id: sub.id } })).toEqual({});
       expect((await t.api.get('/api/hooks')).data).toHaveLength(0);
-      await expect(Zapier.authentication.test(liveZ(t.base, { authData: { ...bundle.authData, api_key: 'pghl_falsch' } }), bundle)).rejects.toThrow('Ungültiger API-Schlüssel');
+      await expect(Zapier.authentication.test(liveZ(t.base, { authData: { ...bundle.authData, api_key: 'pghl_falsch' } }), bundle)).rejects.toThrow('Invalid API key');
     });
   });
 });
@@ -161,8 +161,8 @@ describe('connectors: n8n templates', () => {
       expect(n.position).toHaveLength(2);
       if (n.type === 'n8n-nodes-base.webhook') expect(n.parameters.path && n.webhookId).toBeTruthy();
       if (n.type === 'n8n-nodes-base.httpRequest') {
-        expect(n.parameters.url.startsWith('https://DEINE-DOMAIN/api/')).toBe(true);
-        expect(documented(n.parameters.url.replace('https://DEINE-DOMAIN', '')), n.parameters.url).toBe(true);
+        expect(n.parameters.url.startsWith('https://YOUR-DOMAIN/api/')).toBe(true);
+        expect(documented(n.parameters.url.replace('https://YOUR-DOMAIN', '')), n.parameters.url).toBe(true);
         expect(n.credentials.httpHeaderAuth.name).toBe('HyperLevel API');
         if (n.parameters.jsonBody && !n.parameters.jsonBody.startsWith('=')) expect(() => JSON.parse(n.parameters.jsonBody)).not.toThrow();
       }

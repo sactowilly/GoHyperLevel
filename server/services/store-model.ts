@@ -8,9 +8,9 @@ import { calcTotals, type LineItem, type TaxMode } from './invoice-model.js';
 
 export const EU = ['AT', 'BE', 'BG', 'CY', 'CZ', 'DE', 'DK', 'EE', 'ES', 'FI', 'FR', 'GR', 'HR', 'HU', 'IE', 'IT', 'LT', 'LU', 'LV', 'MT', 'NL', 'PL', 'PT', 'RO', 'SE', 'SI', 'SK'];
 export const COUNTRY_NAMES: Record<string, string> = {
-  DE: 'Deutschland', AT: 'Österreich', CH: 'Schweiz', NL: 'Niederlande', BE: 'Belgien', LU: 'Luxemburg', FR: 'Frankreich', IT: 'Italien', ES: 'Spanien', PL: 'Polen',
-  CZ: 'Tschechien', DK: 'Dänemark', SE: 'Schweden', FI: 'Finnland', IE: 'Irland', PT: 'Portugal', GR: 'Griechenland', HU: 'Ungarn', SK: 'Slowakei', SI: 'Slowenien',
-  HR: 'Kroatien', RO: 'Rumänien', BG: 'Bulgarien', EE: 'Estland', LV: 'Lettland', LT: 'Litauen', CY: 'Zypern', MT: 'Malta', GB: 'Vereinigtes Königreich', US: 'USA', LI: 'Liechtenstein', NO: 'Norwegen',
+  DE: 'Germany', AT: 'Austria', CH: 'Switzerland', NL: 'Netherlands', BE: 'Belgium', LU: 'Luxembourg', FR: 'France', IT: 'Italy', ES: 'Spain', PL: 'Poland',
+  CZ: 'Czechia', DK: 'Denmark', SE: 'Sweden', FI: 'Finland', IE: 'Ireland', PT: 'Portugal', GR: 'Greece', HU: 'Hungary', SK: 'Slovakia', SI: 'Slovenia',
+  HR: 'Croatia', RO: 'Romania', BG: 'Bulgaria', EE: 'Estonia', LV: 'Latvia', LT: 'Lithuania', CY: 'Cyprus', MT: 'Malta', GB: 'United Kingdom', US: 'United States', LI: 'Liechtenstein', NO: 'Norway',
 };
 
 export interface ShippingTier {
@@ -40,7 +40,7 @@ export interface StoreSettings {
   countries: string[];
   shipping: ShippingRate[];
   order_prefix: string;
-  /** Checkout asks to accept the terms (link from Einwilligung & Recht → Kaufseite). */
+  /** Checkout asks to accept the terms (configured under Consent & Legal → Checkout). */
   terms_required: boolean;
   /** A cart with an e-mail and no order after this many minutes fires checkout.abandoned. */
   abandon_minutes: number;
@@ -58,7 +58,7 @@ export const DEFAULT_SETTINGS: StoreSettings = {
   slug: '',
   currency: 'EUR',
   countries: ['DE', 'AT', 'CH'],
-  shipping: [{ id: 'standard', name: 'Standardversand', type: 'flat', price_cents: 490, tiers: [], countries: [], free_over_cents: 0, delivery: '2–4 Werktage' }],
+  shipping: [{ id: 'standard', name: 'Standard shipping', type: 'flat', price_cents: 490, tiers: [], countries: [], free_over_cents: 0, delivery: '2–4 business days' }],
   order_prefix: 'B-',
   terms_required: true,
   abandon_minutes: 60,
@@ -84,7 +84,7 @@ export function cleanSettings(input: any, base: StoreSettings = DEFAULT_SETTINGS
   const countries = (Array.isArray(pick('countries')) ? pick('countries') : base.countries).map(country).filter((c: string) => /^[A-Z]{2}$/.test(c));
   const shipping = (Array.isArray(pick('shipping')) ? pick('shipping') : base.shipping).slice(0, 20).map((r: any, i: number) => ({
     id: /^[a-z0-9_-]{1,40}$/i.test(String(r?.id ?? '')) ? String(r.id) : `rate${i + 1}`,
-    name: txt(r?.name, 80) || 'Versand',
+    name: txt(r?.name, 80) || 'Shipping',
     type: r?.type === 'weight' ? 'weight' : 'flat',
     price_cents: cents(r?.price_cents),
     tiers: (Array.isArray(r?.tiers) ? r.tiers : [])
@@ -137,7 +137,7 @@ export interface QuoteProduct {
   image: string;
 }
 
-export const GIFT_NOTE = 'Mehrzweck-Gutschein – die Umsatzsteuer entsteht erst bei der Einlösung (§ 3 Abs. 15 UStG)';
+export const GIFT_NOTE = 'Multi-purpose gift card – VAT is due upon redemption (§ 3 (15) UStG)';
 
 /** Gross per unit as the buyer sees it (no VAT outside the regular tax treatment). */
 export const grossUnit = (p: Pick<QuoteProduct, 'net_cents' | 'tax_rate' | 'kind'>, mode: TaxMode) => (mode === 'standard' && p.kind !== 'gift_card' ? p.net_cents + Math.round((p.net_cents * p.tax_rate) / 100) : p.net_cents);
@@ -226,10 +226,10 @@ export function buildQuote(q: QuoteInput): Quote {
   const goods: { rate: number; net: number }[] = [];
   for (const { p, qty } of q.items) {
     const n = Math.max(1, Math.min(999, Math.round(qty)));
-    if (p.stock !== null && p.stock < n) problems.push(p.stock <= 0 ? `„${p.name}${p.variant ? ` (${p.variant})` : ''}“ ist ausverkauft` : `Von „${p.name}${p.variant ? ` (${p.variant})` : ''}“ sind nur noch ${p.stock} da`);
+    if (p.stock !== null && p.stock < n) problems.push(p.stock <= 0 ? `“${p.name}${p.variant ? ` (${p.variant})` : ''}” is sold out` : `Only ${p.stock} left for “${p.name}${p.variant ? ` (${p.variant})` : ''}”`);
     const gift = p.kind === 'gift_card';
     const rate = gift || q.mode !== 'standard' ? 0 : p.tax_rate;
-    const description = [p.variant ? `Variante: ${p.variant}` : '', p.sku ? `[${p.sku}]` : '', gift ? GIFT_NOTE : ''].filter(Boolean).join(' · ');
+    const description = [p.variant ? `Variant: ${p.variant}` : '', p.sku ? `[${p.sku}]` : '', gift ? GIFT_NOTE : ''].filter(Boolean).join(' · ');
     items.push({ name: p.name, description, qty: n, price_cents: p.net_cents, tax_rate: rate } as LineItem);
     const unit = grossUnit(p, q.mode);
     lines.push({ product_id: p.product_id, article_id: p.article_id, name: p.name, variant: p.variant, sku: p.sku, qty: n, unit_cents: unit, total_cents: unit * n, kind: p.kind, image: p.image, stock: p.stock });
@@ -242,9 +242,9 @@ export function buildQuote(q: QuoteInput): Quote {
   const goodsCents = lines.reduce((n, l) => n + l.total_cents, 0);
   const options = physical ? shippingOptions(q.settings.shipping, { country: q.country, weight_g: weight, goods_gross_cents: goodsCents }) : [];
   const shipping = physical ? (options.find((o) => o.id === q.shipping_id) ?? options[0] ?? null) : null;
-  if (physical && !shipping) problems.push(q.country ? 'In dieses Land liefern wir leider nicht (keine passende Versandart)' : 'Bitte ein Lieferland wählen');
+  if (physical && !shipping) problems.push(q.country ? 'We do not deliver to this country (no matching shipping method)' : 'Please choose a delivery country');
   if (shipping) {
-    const ship = shippingLines(`Versand: ${shipping.name}`, shipping.price_cents, goods, q.mode);
+    const ship = shippingLines(`Shipping: ${shipping.name}`, shipping.price_cents, goods, q.mode);
     items.push(...ship);
     // VAT is rounded once per rate over all lines: nudge a shipping line's net by a cent or two so the invoice total is exactly
     // the goods plus the shipping price the buyer was shown (when no nudge fits, the cent stays – the invoice is still right).
@@ -279,8 +279,8 @@ export function buildQuote(q: QuoteInput): Quote {
 
 export const FULFILMENT = ['unfulfilled', 'processing', 'shipped', 'delivered', 'cancelled'] as const;
 export type Fulfilment = (typeof FULFILMENT)[number];
-export const FULFILMENT_LABELS: Record<Fulfilment, string> = { unfulfilled: "Open", processing: 'In Bearbeitung', shipped: 'Versendet', delivered: "Delivered", cancelled: "Cancelled" };
-export const ORDER_STATUS_LABELS: Record<string, string> = { pending: 'Zahlung offen', paid: "Paid", cancelled: 'Abgebrochen', refunded: "Refunded" };
+export const FULFILMENT_LABELS: Record<Fulfilment, string> = { unfulfilled: 'Open', processing: 'Processing', shipped: 'Shipped', delivered: 'Delivered', cancelled: 'Cancelled' };
+export const ORDER_STATUS_LABELS: Record<string, string> = { pending: 'Payment pending', paid: 'Paid', cancelled: 'Cancelled', refunded: 'Refunded' };
 
 /** A tracking link for the common carriers (the number is printed as it is otherwise). */
 export function trackingUrl(carrier: string, number: string): string {
@@ -303,4 +303,4 @@ export function trackingUrl(carrier: string, number: string): string {
       return '';
   }
 }
-export const CARRIERS: [string, string][] = [['dhl', 'DHL'], ['dpd', 'DPD'], ['hermes', 'Hermes'], ['gls', 'GLS'], ['ups', 'UPS'], ['post_at', 'Österreichische Post'], ['other', "Other"]];
+export const CARRIERS: [string, string][] = [['dhl', 'DHL'], ['dpd', 'DPD'], ['hermes', 'Hermes'], ['gls', 'GLS'], ['ups', 'UPS'], ['post_at', 'Austrian Post'], ['other', 'Other']];

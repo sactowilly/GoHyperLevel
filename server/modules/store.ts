@@ -86,30 +86,30 @@ export function orderOut(app: App, o: any) {
 const TRIGGERS: TriggerMeta[] = [
   {
     type: 'store.order_placed',
-    label: 'Shop: Bestellung aufgegeben',
+    label: 'Store: Order placed',
     category: 'payments',
-    summary: 'Jemand hat im Online-Shop bestellt – die Zahlung steht noch aus.',
-    doc: '{{event.order.number}}, {{event.order.total_cents}}, {{event.order.currency}}, {{event.order.items}} (Positionen) und {{event.order.status_url}} (Bestellstatus) stehen bereit.',
+    summary: 'A customer placed an online store order; payment is pending.',
+    doc: '{{event.order.number}}, {{event.order.total_cents}}, {{event.order.currency}}, {{event.order.items}} (line items), and {{event.order.status_url}} (order status) are available.',
     fields: [{ key: 'product_id', label: 'Nur mit Produkt (ID)', type: 'text' }],
     sample: { orderId: 'o1', productIds: ['p1'], order: { number: 'B-1001', total_cents: 4490, currency: 'EUR', items: [{ name: 'Tasse', qty: 2 }], status_url: 'https://example.com/store/shop/order/abc' } },
     keywords: 'shop bestellung aufgegeben warenkorb kasse online-shop order',
   },
   {
     type: 'store.order_paid',
-    label: 'Shop: Bestellung bezahlt',
+    label: 'Store: Order paid',
     category: 'payments',
-    summary: 'Die Zahlung einer Shop-Bestellung ist eingegangen – die Rechnung ist ausgestellt.',
-    doc: '{{event.order.number}}, {{event.order.total_cents}}, {{event.invoiceId}}, {{event.provider}} (stripe, paypal, mollie, giftcard) und {{event.order.items}} stehen bereit – z. B. für eine Dankes-Serie oder ein Tag.',
+    summary: 'Payment for a store order was received and an invoice was issued.',
+    doc: '{{event.order.number}}, {{event.order.total_cents}}, {{event.invoiceId}}, {{event.provider}} (stripe, paypal, mollie, giftcard), and {{event.order.items}} are available, for example for a thank-you sequence or tag.',
     fields: [{ key: 'product_id', label: 'Nur mit Produkt (ID)', type: 'text' }],
     sample: { orderId: 'o1', invoiceId: 'i1', provider: 'paypal', productIds: ['p1'], order: { number: 'B-1001', total_cents: 4490, currency: 'EUR', items: [{ name: 'Tasse', qty: 2 }] } },
-    keywords: 'shop bestellung bezahlt zahlung eingegangen online-shop order paid',
+    keywords: 'shop order paid payment received online store',
   },
   {
     type: 'store.order_shipped',
-    label: 'Shop: Bestellung versendet',
+    label: 'Store: Order shipped',
     category: 'payments',
-    summary: 'Eine Shop-Bestellung wurde als versendet markiert (mit Sendungsnummer).',
-    doc: '{{event.order.number}}, {{event.order.carrier_label}}, {{event.order.tracking_number}} und {{event.order.tracking_url}} stehen bereit – z. B. für eine SMS oder eine Bewertungsanfrage ein paar Tage später.',
+    summary: 'A store order was marked as shipped (with a tracking number).',
+    doc: '{{event.order.number}}, {{event.order.carrier_label}}, {{event.order.tracking_number}}, and {{event.order.tracking_url}} are available, for example for a text message or a review request a few days later.',
     fields: [],
     sample: { orderId: 'o1', order: { number: 'B-1001', carrier_label: 'DHL', tracking_number: '00340434161234567890', tracking_url: 'https://www.dhl.de/…' } },
     keywords: 'shop versendet versand sendungsnummer tracking paket',
@@ -284,7 +284,7 @@ export const storeModule: Module = {
       const next = loadOrder(app, ctx.locationId, o.id);
       let mail: { status: string } | null = null;
       if (shipped) {
-        if (o.contact_id) logActivity(app, ctx.locationId, o.contact_id, 'store.order_shipped', `Bestellung ${o.number} versendet${tracking ? ` (${tracking})` : ''}`);
+        if (o.contact_id) logActivity(app, ctx.locationId, o.contact_id, 'store.order_shipped', `Order ${o.number} shipped${tracking ? ` (${tracking})` : ''}`);
         app.events.emit(ctx.locationId, 'store.order_shipped', { contactId: o.contact_id ?? undefined, orderId: o.id, order: event(next) });
         if (b.notify !== false && next.contact_id) mail = await shippedMail(next).catch((e) => ({ status: `failed: ${(e as Error).message}` }));
       }
@@ -302,9 +302,9 @@ export const storeModule: Module = {
       db.run(`UPDATE store_orders SET refunded_cents = refunded_cents + ?, status = CASE WHEN ? THEN 'refunded' ELSE status END, fulfilment = CASE WHEN ? AND fulfilment IN ('unfulfilled', 'processing') THEN 'cancelled' ELSE fulfilment END, updated_at = ? WHERE id = ?`, back, full ? 1 : 0, full ? 1 : 0, now(), o.id);
       // Gift cards this order sold and nobody used yet are switched off with a full refund.
       if (full) db.run(`UPDATE gift_cards SET status = 'disabled', updated_at = ? WHERE order_id = ? AND location_id = ? AND balance_cents = initial_cents`, now(), o.id, ctx.locationId);
-      if (o.contact_id) logActivity(app, ctx.locationId, o.contact_id, 'payment.refunded', `Bestellung ${o.number}: ${money(back, o.currency)} erstattet`);
+      if (o.contact_id) logActivity(app, ctx.locationId, o.contact_id, 'payment.refunded', `Order ${o.number}: ${money(back, o.currency)} refunded`);
       app.events.emit(ctx.locationId, 'payment.refunded', { contactId: o.contact_id ?? null, orderId: o.id, invoiceId: o.invoice_id ?? null, amount_cents: back, currency: o.currency, full });
-      return { ...orderOut(app, loadOrder(app, ctx.locationId, o.id)), refund: r, hint: 'Die Rechnung bleibt bestehen – für eine Korrektur der Umsatzsteuer eine Gutschrift oder Stornorechnung erstellen.' };
+      return { ...orderOut(app, loadOrder(app, ctx.locationId, o.id)), refund: r, hint: 'The invoice remains in place. Create a credit note or cancellation invoice to adjust VAT.' };
     });
     router.post('/api/store/orders/:id/resend', 'location', async (ctx) => {
       const o = mine(ctx);
@@ -314,7 +314,7 @@ export const storeModule: Module = {
     });
 
     // --- paying: the purpose of the payment registry ---------------------------------------------------------------------------------
-    const lineText = (o: any) => [...o.items.map((l: any) => `${l.qty} × ${plain(l.name)}${l.variant ? ` (${plain(l.variant)})` : ''} – ${money(l.total_cents, o.currency)}`), o.shipping?.name ? `Versand: ${plain(o.shipping.name)} – ${money(o.shipping_cents, o.currency)}` : '', `Gesamt: ${money(o.total_cents, o.currency)}${o.gift_cents ? ` (davon ${money(o.gift_cents, o.currency)} mit Gutschein)` : ''}`].filter(Boolean).join('\n');
+    const lineText = (o: any) => [...o.items.map((l: any) => `${l.qty} × ${plain(l.name)}${l.variant ? ` (${plain(l.variant)})` : ''} – ${money(l.total_cents, o.currency)}`), o.shipping?.name ? `Shipping: ${plain(o.shipping.name)} – ${money(o.shipping_cents, o.currency)}` : '', `Total: ${money(o.total_cents, o.currency)}${o.gift_cents ? ` (including ${money(o.gift_cents, o.currency)} paid by gift card)` : ''}`].filter(Boolean).join('\n');
     const addressText = (o: any) => [plain(o.name), plain(o.address?.company), plain(o.address?.street), `${plain(o.address?.postal_code)} ${plain(o.address?.city)}`.trim(), COUNTRY_NAMES[o.address?.country] ?? plain(o.address?.country)].filter(Boolean).join('\n');
 
     async function confirmationMail(o: any) {
@@ -322,15 +322,15 @@ export const storeModule: Module = {
       const inv = parseJson(db.get('SELECT * FROM invoices WHERE id = ?', o.invoice_id), ['items']);
       if (!inv) return;
       await sendInvoice(app, o.location_id, inv, {
-        subject: `Deine Bestellung ${o.number} – vielen Dank!`,
-        body: `Hallo {{contact.first_name|}},\n\nvielen Dank für deine Bestellung ${o.number} bei {{location.name}}. Die Zahlung ist eingegangen.\n\n${lineText(o)}\n${o.shipping?.name ? `\nLieferadresse:\n${addressText(o)}\n` : ''}\nDeine Rechnung: {{invoice.url}}\nBestellstatus: ${orderUrl(app, o)}\n\nViele Grüße\n{{location.name}}`,
+        subject: `Order ${o.number} confirmation – thank you!`,
+        body: `Hello {{contact.first_name|}},\n\nThank you for your order ${o.number} from {{location.name}}. Your payment has been received.\n\n${lineText(o)}\n${o.shipping?.name ? `\nShipping address:\n${addressText(o)}\n` : ''}\nYour invoice: {{invoice.url}}\nOrder status: ${orderUrl(app, o)}\n\nBest regards,\n{{location.name}}`,
       });
     }
     async function shippedMail(o: any) {
       const carrier = CARRIERS.find(([k]) => k === o.carrier)?.[1] ?? '';
       const c = getContact(app, o.location_id, o.contact_id);
-      const body = `Hallo ${plain(c?.first_name ?? '')},\n\ndeine Bestellung ${o.number} ist unterwegs.${carrier || o.tracking_number ? `\n${carrier ? `Versand mit ${carrier}` : "Tracking number"}${o.tracking_number ? `${carrier ? ', Sendungsnummer' : ''}: ${o.tracking_number}` : ''}` : ''}${o.tracking_url ? `\nSendung verfolgen: ${o.tracking_url}` : ''}\n\nBestellstatus: ${orderUrl(app, o)}\n\nViele Grüße\n${app.location(o.location_id)?.name ?? ''}`;
-      return sendToContact(app, o.location_id, { contactId: o.contact_id, channel: 'email', subject: `Deine Bestellung ${o.number} ist unterwegs`, body, source: 'Online-Shop', purpose: 'transactional', ignoreDnd: true });
+      const body = `Hello ${plain(c?.first_name ?? '')},\n\nYour order ${o.number} is on its way.${carrier || o.tracking_number ? `\n${carrier ? `Shipped with ${carrier}` : "Tracking number"}${o.tracking_number ? `${carrier ? ', tracking number' : ''}: ${o.tracking_number}` : ''}` : ''}${o.tracking_url ? `\nTrack your package: ${o.tracking_url}` : ''}\n\nOrder status: ${orderUrl(app, o)}\n\nBest regards,\n${app.location(o.location_id)?.name ?? ''}`;
+      return sendToContact(app, o.location_id, { contactId: o.contact_id, channel: 'email', subject: `Your order ${o.number} is on its way`, body, source: 'Online Store', purpose: 'transactional', ignoreDnd: true });
     }
 
     /**
@@ -346,13 +346,13 @@ export const storeModule: Module = {
       const via = app.services.payRegistry?.label(s.provider) ?? s.provider;
       if (received + s.gift_cents < o.total_cents) {
         db.run(`UPDATE store_orders SET meta = json_set(meta, '$.payment_mismatch', ?), updated_at = ? WHERE id = ?`, `${money(received + s.gift_cents, o.currency)} statt ${money(o.total_cents, o.currency)}`, now(), o.id);
-        void notifyTeam(app, loc, `Bestellung ${o.number}: Betrag passt nicht`, `Für die Bestellung ${o.number} kamen ${money(received + s.gift_cents, o.currency)} statt ${money(o.total_cents, o.currency)} an (${via}). Bitte prüfen.`).catch(() => undefined);
+        void notifyTeam(app, loc, `Order ${o.number}: payment amount mismatch`, `Order ${o.number} received ${money(received + s.gift_cents, o.currency)} instead of ${money(o.total_cents, o.currency)} (${via}). Please review.`).catch(() => undefined);
         return;
       }
       let invoiceId: string | null = null;
       let invoiceError = '';
       try {
-        invoiceId = createInvoice(app, loc, { kind: 'invoice', contact_id: o.contact_id, title: `Bestellung ${o.number}`, items: o.invoice_items, currency: o.currency, tax_mode: o.tax_mode, buyer_vat_id: o.meta?.vat_id || undefined, notes: `Online-Shop-Bestellung ${o.number}. Bezahlt über ${via}. Vielen Dank für deinen Einkauf!` }).id;
+        invoiceId = createInvoice(app, loc, { kind: 'invoice', contact_id: o.contact_id, title: `Order ${o.number}`, items: o.invoice_items, currency: o.currency, tax_mode: o.tax_mode, buyer_vat_id: o.meta?.vat_id || undefined, notes: `Online store order ${o.number}. Paid via ${via}. Thank you for your purchase!` }).id;
         if (s.gift_cents > 0 && s.gift_card_id) app.services.giftCards?.payInvoice(loc, invoiceId, s.gift_card_id, s.gift_cents, s.id);
         if (received > 0) bookInvoicePayment(app, loc, invoiceId, { amount: received, currency: s.currency, via, note: s.capture_ref || s.provider_ref });
       } catch (e) {
@@ -389,18 +389,18 @@ export const storeModule: Module = {
             message: recipient.message ?? '',
             source: 'store',
             order_id: o.id,
-            note: `Bestellung ${o.number}`,
+            note: `Order ${o.number}`,
           });
           void gc.send(card, recipient.email ? plain(o.name) : '').catch((e: Error) => console.error('[store] gift card mail', e.message));
         }
       }
       if (o.contact_id) {
         removeTags(app, loc, o.contact_id, [ABANDONED_TAG]);
-        logActivity(app, loc, o.contact_id, 'store.order_paid', `Bestellung ${o.number} bezahlt (${money(o.total_cents, o.currency)}, ${via})`);
+        logActivity(app, loc, o.contact_id, 'store.order_paid', `Order ${o.number} paid (${money(o.total_cents, o.currency)}, ${via})`);
       }
       app.events.emit(loc, 'store.order_paid', { contactId: o.contact_id ?? undefined, orderId: o.id, invoiceId, provider: s.provider, productIds: [...new Set(o.items.map((l: any) => l.product_id))], order: event(paid) });
-      if (settings.notify_email) void notifyTeam(app, loc, `Neue Bestellung ${o.number}`, `${plain(o.name)} <${o.email}>\n\n${lineText(paid)}\n\n${app.baseUrl()}/app/shop`, settings.notify_email).catch(() => undefined);
-      if (invoiceError) void notifyTeam(app, loc, `Bestellung ${o.number}: Rechnung nicht festgeschrieben`, `Die Bestellung ${o.number} ist bezahlt, die Rechnung blieb ein Entwurf: ${invoiceError}`).catch(() => undefined);
+      if (settings.notify_email) void notifyTeam(app, loc, `New order ${o.number}`, `${plain(o.name)} <${o.email}>\n\n${lineText(paid)}\n\n${app.baseUrl()}/app/shop`, settings.notify_email).catch(() => undefined);
+      if (invoiceError) void notifyTeam(app, loc, `Order ${o.number}: invoice not finalised`, `Order ${o.number} is paid, but its invoice remained a draft: ${invoiceError}`).catch(() => undefined);
       else void confirmationMail(paid).catch((e) => console.error('[store] confirmation', (e as Error).message));
     }
     registerPayPurpose(app, 'store_order', {
@@ -427,7 +427,7 @@ export const storeModule: Module = {
       db.run('UPDATE store_carts SET reminded_at = ? WHERE id = ?', now(), cart.id);
       if (!settings.enabled) return;
       let contactId: string | null = cart.contact_id ?? db.get<{ id: string }>('SELECT id FROM contacts WHERE location_id = ? AND email = ?', loc, cart.email)?.id ?? null;
-      if (!contactId && mkSettings(app, loc).abandoned.create_contacts) contactId = upsertContact(app, loc, { email: cart.email }, { source: 'Online-Shop: Warenkorb abgebrochen' }).contact.id;
+      if (!contactId && mkSettings(app, loc).abandoned.create_contacts) contactId = upsertContact(app, loc, { email: cart.email }, { source: 'Online Store: abandoned cart' }).contact.id;
       if (!contactId) return;
       // Ordered and paid meanwhile (another cart, another device): nothing to remind.
       if (db.get(`SELECT 1 AS x FROM store_orders WHERE location_id = ? AND contact_id = ? AND status = 'paid' AND created_at >= ? LIMIT 1`, loc, contactId, cart.created_at)) return;
@@ -437,12 +437,12 @@ export const storeModule: Module = {
       const amount = items.reduce((n, it) => n + (products.find((p) => p.id === it.product_id)?.net_cents ?? 0) * (Number(it.qty) || 1), 0);
       const recovery = `${app.baseUrl()}/store/${encodeURIComponent(storeKey(app, loc))}/checkout?cart=${encodeURIComponent(cart.id)}`;
       addTags(app, loc, contactId, [ABANDONED_TAG]);
-      logActivity(app, loc, contactId, 'checkout.abandoned', `Warenkorb im Online-Shop abgebrochen${first ? `: ${first.name}` : ''}`);
+      logActivity(app, loc, contactId, 'checkout.abandoned', `Online store cart abandoned${first ? `: ${first.name}` : ''}`);
       app.events.emit(loc, 'checkout.abandoned', {
         contactId,
         productId: first?.id ?? '',
-        product: { id: first?.id ?? '', name: first?.name ?? 'Warenkorb' },
-        product_name: items.length > 1 ? `${first?.name ?? "Product"} und ${items.length - 1} weitere` : (first?.name ?? 'Warenkorb'),
+        product: { id: first?.id ?? '', name: first?.name ?? 'Cart' },
+        product_name: items.length > 1 ? `${first?.name ?? "Product"} and ${items.length - 1} more` : (first?.name ?? 'Cart'),
         amount_cents: amount,
         currency: settings.currency,
         checkoutId: cart.id,
@@ -510,7 +510,7 @@ export const storeModule: Module = {
         const email = String(contact.email ?? '').trim().toLowerCase();
         if (!email) return {};
         const rows = db.all('SELECT number, email, name, phone, address, items, total_cents, currency, status, fulfilment, tracking_number, created_at FROM store_orders WHERE location_id = ? AND lower(email) = ? AND (contact_id IS NULL OR contact_id != ?)', loc, email, contact.id);
-        return rows.length ? { 'store_orders (E-Mail)': rows } : {};
+        return rows.length ? { 'store_orders (Email)': rows } : {};
       },
     ];
   },

@@ -10,7 +10,7 @@ import { ublXml } from './einvoice-ubl.js';
 import { validateEInvoice, type ValidationResult } from './einvoice-validate.js';
 import { docOf, type Actor, type Inv } from './invoice-flow.js';
 import { invoicePdf } from './invoice-pdf.js';
-import { creditClosed, deYmd, docTitle, isDraftNumber, openCents } from './invoice-model.js';
+import { creditClosed, docTitle, isDraftNumber, openCents } from './invoice-model.js';
 
 /**
  * Turns an invoice into files: the PDF, the XRechnung (CII or UBL) and their archive copies. The content always comes from
@@ -35,15 +35,15 @@ export function logoOf(app: App, loc: string): Buffer | null {
 const safe = (s: string) => s.replace(/[^A-Za-z0-9._-]+/g, '-').replace(/-+/g, '-').replace(/^-|-$/g, '');
 
 export function pdfFilename(doc: Pick<DocSnapshot, 'kind' | 'inv_type' | 'credit_type' | 'number'>): string {
-  return `${safe(docTitle(doc).replace('/', ''))}-${safe(doc.number || 'Entwurf')}.pdf`;
+  return `${safe(docTitle(doc).replace('/', ''))}-${safe(doc.number || 'Draft')}.pdf`;
 }
 
 export const einvoiceFilename = (doc: Pick<DocSnapshot, 'number' | 'kind'>, syntax: 'cii' | 'ubl') => `${doc.kind === 'credit_note' ? "Credit note" : "Invoice"}-${safe(doc.number)}-xrechnung-${syntax}.xml`;
 
 /** What the live status adds to the printed page (not part of the frozen document). */
 export function statusStamp(app: App, inv: Inv): { text: string; color: string } | null {
-  if (inv.status === 'paid' && inv.kind === 'invoice') return { text: `Bezahlt${inv.paid_at ? ` am ${deYmd(String(inv.paid_at).slice(0, 10))}` : ''}`, color: '#15803d' };
-  if (creditClosed(inv)) return { text: 'Gutgeschrieben', color: '#475569' };
+  if (inv.status === 'paid' && inv.kind === 'invoice') return { text: `Paid${inv.paid_at ? ` on ${String(inv.paid_at).slice(0, 10)}` : ''}`, color: '#15803d' };
+  if (creditClosed(inv)) return { text: 'Credited', color: '#475569' };
   if (inv.status === 'void' && inv.finalised_at) return { text: "Cancelled", color: '#b91c1c' };
   void app;
   return null;

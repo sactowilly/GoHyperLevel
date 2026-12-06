@@ -71,7 +71,7 @@ export function cleanEvent(b: Record<string, any>, partial = false): Partial<Tic
   const has = (k: string) => !partial || b[k] !== undefined;
   if (has('name')) out.name = text(b.name, 'Name', 200, true);
   if (has('description')) out.description = text(b.description, "Description", 4000);
-  if (has('venue')) out.venue = text(b.venue, 'Ort', 300);
+  if (has('venue')) out.venue = text(b.venue, 'Venue', 300);
   if (has('starts_at')) {
     const s = isoOrNull(b.starts_at, "Start");
     if (!s) throw bad("Start is missing");
@@ -83,7 +83,7 @@ export function cleanEvent(b: Record<string, any>, partial = false): Partial<Tic
     if (!(CURRENCIES as readonly string[]).includes(c)) throw bad(`Currency: ${CURRENCIES.join(', ')}`);
     out.currency = c;
   }
-  if (has('tax_rate')) out.tax_rate = b.tax_rate === undefined || b.tax_rate === null || b.tax_rate === '' ? null : num(b.tax_rate, 'Steuersatz', 0, 30);
+  if (has('tax_rate')) out.tax_rate = b.tax_rate === undefined || b.tax_rate === null || b.tax_rate === '' ? null : num(b.tax_rate, 'Tax rate', 0, 30);
   if (b.active !== undefined) out.active = b.active ? 1 : 0;
   if (out.starts_at && out.ends_at && Date.parse(out.ends_at) < Date.parse(out.starts_at)) throw bad("The end is before the start");
   return out;
@@ -111,13 +111,13 @@ export interface TypeInput {
 export function cleanType(b: Record<string, any>, minPaidCents = 50): TypeInput {
   const price = b.price_cents === undefined || b.price_cents === '' || b.price_cents === null ? 0 : Number(b.price_cents);
   if (!Number.isInteger(price) || price < 0 || price > 10_000_000) throw bad("Price: whole pence/cents from 0 to €100,000");
-  if (price > 0 && price < minPaidCents) throw bad(`Price: 0 (free) or at least €${(minPaidCents / 100).toFixed(2).replace('.', ',')}`);
+  if (price > 0 && price < minPaidCents) throw bad(`Price: 0 (free) or at least €${(minPaidCents / 100).toFixed(2)}`);
   const out: TypeInput = {
     id: b.id ? String(b.id) : undefined,
-    name: text(b.name, 'Name der Ticketart', 120, true),
-    description: text(b.description, 'Beschreibung der Ticketart', 500),
+    name: text(b.name, 'Ticket type name', 120, true),
+    description: text(b.description, 'Ticket type description', 500),
     price_cents: price,
-    quota: intOrNull(b.quota, 'Kontingent', 0, 100_000),
+    quota: intOrNull(b.quota, 'Quota', 0, 100_000),
     sale_start: isoOrNull(b.sale_start, "Sale start"),
     sale_end: isoOrNull(b.sale_end, "Sale end"),
     max_per_order: intOrNull(b.max_per_order, "Max per order", 1, MAX_PER_ORDER),
@@ -153,7 +153,7 @@ export function maxPick(t: Pick<TicketTypeRow, 'max_per_order'>, left: number | 
   return Math.max(0, Math.min(t.max_per_order ?? 10, MAX_PER_ORDER, left ?? MAX_PER_ORDER));
 }
 
-export const SALE_LABEL: Record<SaleState, string> = { on_sale: "On sale", not_yet: 'Verkauf noch nicht gestartet', ended: 'Verkauf beendet', sold_out: "Sold out", inactive: 'Nicht im Verkauf' };
+export const SALE_LABEL: Record<SaleState, string> = { on_sale: 'On sale', not_yet: 'Sales have not started', ended: 'Sales have ended', sold_out: 'Sold out', inactive: 'Not on sale' };
 
 /** `{type_id: qty}` or `[{type_id, qty}]` from a request (a form sends `qty_<type id>` fields) → clean pairs, at least one ticket. */
 export function cleanPicks(b: Record<string, any>): { type_id: string; qty: number }[] {

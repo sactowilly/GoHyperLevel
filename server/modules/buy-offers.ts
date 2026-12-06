@@ -142,7 +142,7 @@ export const buyOffersModule: Module = {
         const bump = extraProduct(o?.bump_product_id, p);
         if (bump) {
           const g = sb()!.grossOf(bump).gross;
-          const title = o?.bump_title || `Ja, „${bump.name}“ für ${money(g, bump.currency)} dazunehmen`;
+    const title = o?.bump_title || `Add “${bump.name}” for ${money(g, bump.currency)}`;
           const text = o?.bump_text || bump.description || '';
           parts.push(
             `<label class="check" style="border:2px dashed var(--brand);border-radius:10px;padding:12px 14px;margin:16px 0 0;background:#fffbea"><input type="checkbox" name="bump" value="1" data-bump="${g}"> <span><strong>${escapeHtml(title)}</strong>${text ? `<br><span class="muted" style="font-size:14px;font-weight:400">${escapeHtml(text)}</span>` : ''}</span></label>`,
@@ -157,7 +157,7 @@ export const buyOffersModule: Module = {
           parts.push(`<p class="muted" style="font-size:13px;margin:12px 0 0">Gutscheincode? Den gibst du gleich auf der Bezahlseite ein.</p>`);
         }
         if (!bump && !coupons) return parts.join('');
-        parts.push(`<p style="margin:14px 0 12px;font-size:15px">Gesamt: <strong data-total>${escapeHtml(money(base, p.currency))}</strong><span data-saved class="muted" style="font-size:13px"></span></p>`);
+    parts.push(`<p style="margin:14px 0 12px;font-size:15px">Total: <strong data-total>${escapeHtml(money(base, p.currency))}</strong><span data-saved class="muted" style="font-size:13px"></span></p>`);
         const cfg = { key, base, currency: p.currency };
         parts.push(`<script>(function(){
 const C=${jsonForScript(cfg)},f=document.currentScript.closest('form'),fmt=(c)=>new Intl.NumberFormat('de-DE',{style:'currency',currency:C.currency}).format(c/100);
@@ -167,7 +167,7 @@ if(bump)bump.addEventListener('change',draw);
 const btn=f.querySelector('[data-coupon]');
 if(btn)btn.addEventListener('click',async()=>{msg.textContent='';disc=0;if(!code.value.trim()){draw();return;}
  try{const r=await fetch('/api/public/buy/'+encodeURIComponent(C.key)+'/coupon?code='+encodeURIComponent(code.value));const j=await r.json();
- if(j.ok){disc=j.discount_cents;msg.style.color='#047857';msg.textContent='✓ '+j.code+': '+j.label;}else{msg.style.color='#b91c1c';msg.textContent=j.error||'Code ungültig';}}catch(e){msg.textContent='Prüfen gerade nicht möglich';}
+ if(j.ok){disc=j.discount_cents;msg.style.color='#047857';msg.textContent='✓ '+j.code+': '+j.label;}else{msg.style.color='#b91c1c';msg.textContent=j.error||'Invalid code';}}catch(e){msg.textContent='Could not check the code right now';}
  draw();});
 if(code)code.addEventListener('keydown',(e)=>{if(e.key==='Enter'){e.preventDefault();btn.click();}});
 })();</script>`);
@@ -218,7 +218,7 @@ if(code)code.addEventListener('keydown',(e)=>{if(e.key==='Enter'){e.preventDefau
         const bump = extraProduct(o?.bump_product_id, p);
         if (bump && (body.bump === '1' || body.bump === 'on' || body.bump === true)) {
           const { tax, gross } = sb()!.grossOf(bump);
-          const description = [bump.description, tax ? `inkl. ${String(tax).replace('.', ',')} % USt.` : ''].filter(Boolean).join(' · ').slice(0, 500) || undefined;
+      const description = [bump.description, tax ? `Includes ${tax}% VAT` : ''].filter(Boolean).join(' · ').slice(0, 500) || undefined;
           params.line_items.push(...lineItemParams([{ name: bump.name, description, unit_amount: gross, quantity: 1 }], bump.currency));
           Object.assign(meta, {
             bump_product_id: bump.id,
@@ -271,7 +271,7 @@ if(code)code.addEventListener('keydown',(e)=>{if(e.key==='Enter'){e.preventDefau
       const amount = grossOfNet(Number(md.bump_price_cents) || 0, Number(md.bump_tax_rate) || 0);
       if (d.contactId) {
         if (tag) addTags(app, e.locationId, d.contactId, [tag]);
-        logActivity(app, e.locationId, d.contactId, 'product.purchased', `Gekauft (Order-Bump): ${name} (${money(amount, d.currency)})`);
+          logActivity(app, e.locationId, d.contactId, 'product.purchased', `Purchased (order bump): ${name} (${money(amount, d.currency)})`);
       }
       app.events.emit(e.locationId, 'product.purchased', {
         contactId: d.contactId,
@@ -320,7 +320,7 @@ if(code)code.addEventListener('keydown',(e)=>{if(e.key==='Enter'){e.preventDefau
     const getUpsell = (token: string) => parseJson(/^[A-Za-z0-9]{24}$/.test(token) ? db.get('SELECT * FROM buy_upsells WHERE id = ?', token) : undefined, ['carry']);
     const expired = (u: any) => Date.now() - new Date(u.created_at).getTime() > UPSELL_TTL_MS;
     const page = (title: string, body: string, status = 200) => html(publicPage({ title, body: `<div class="wrap" style="max-width:560px"><div class="card">${body}</div></div>` }), status);
-    const gone = () => page("Not found", '<h1>Not found</h1><p class="muted">Dieses Angebot gibt es nicht (mehr).</p>', 404);
+    const gone = () => page("Not found", '<h1>Not found</h1><p class="muted">This offer is no longer available.</p>', 404);
 
     router.get('/upsell/:token', 'public', (ctx) => {
       const u = getUpsell(ctx.params.token);
@@ -335,15 +335,15 @@ if(code)code.addEventListener('keydown',(e)=>{if(e.key==='Enter'){e.preventDefau
       const t = escapeHtml(u.id);
       return page(
         o.upsell_title || up.name,
-        `<p class="ok" style="margin:0 0 18px">✓ Danke, deine Bestellung ist eingegangen.</p>
-  <p class="muted" style="margin:0 0 4px;text-transform:uppercase;font-size:12px;letter-spacing:.06em">Nur jetzt – passend dazu</p>
+        `<p class="ok" style="margin:0 0 18px">✓ Your order has been received.</p>
+  <p class="muted" style="margin:0 0 4px;text-transform:uppercase;font-size:12px;letter-spacing:.06em">One-time offer</p>
   <h1>${escapeHtml(o.upsell_title || up.name)}</h1>
   ${o.upsell_text || up.description ? `<p>${escapeHtml(o.upsell_text || up.description).replace(/\n/g, '<br>')}</p>` : ''}
   <p style="font-size:28px;font-weight:700;margin:18px 0 2px">${escapeHtml(money(gross, up.currency))}</p>
-  <p class="muted" style="font-size:13px;margin-top:0">${small ? 'Gemäß § 19 UStG ohne Umsatzsteuer' : tax ? `inkl. ${String(tax).replace('.', ',')} % USt.` : ''}</p>
-  <form method="post" action="/upsell/${t}/accept"><button type="submit" style="width:100%">Ja, hinzufügen – ${escapeHtml(money(gross, up.currency))}</button></form>
-  <p class="muted" style="font-size:12px;text-align:center">Mit einem Klick, über die eben genutzte Zahlungsart. Du bekommst eine eigene Rechnung.</p>
-  <form method="post" action="/upsell/${t}/decline" style="text-align:center"><button type="submit" class="btn secondary" style="background:none;border:0;color:var(--muted);text-decoration:underline;font-weight:400">Nein danke, weiter</button></form>`,
+  <p class="muted" style="font-size:13px;margin-top:0">${small ? 'No VAT is charged under Section 19 of the German VAT Act (UStG).' : tax ? `Includes ${tax}% VAT` : ''}</p>
+  <form method="post" action="/upsell/${t}/accept"><button type="submit" style="width:100%">Yes, add this – ${escapeHtml(money(gross, up.currency))}</button></form>
+  <p class="muted" style="font-size:12px;text-align:center">One click charges the payment method you just used. You will receive a separate invoice.</p>
+  <form method="post" action="/upsell/${t}/decline" style="text-align:center"><button type="submit" class="btn secondary" style="background:none;border:0;color:var(--muted);text-decoration:underline;font-weight:400">No thanks, continue</button></form>`,
       );
     });
 
@@ -389,7 +389,7 @@ if(code)code.addEventListener('keydown',(e)=>{if(e.key==='Enter'){e.preventDefau
         const first = await stripeRequest(key, 'GET', `/v1/payment_intents/${encodeURIComponent(u.payment_intent)}`);
         customer = String(typeof first.customer === 'string' ? first.customer : (first.customer?.id ?? ''));
         const method = String(typeof first.payment_method === 'string' ? first.payment_method : (first.payment_method?.id ?? ''));
-        if (!customer || !method) throw new StripeError(402, 'Keine gespeicherte Zahlungsart', 'no_saved_method');
+        if (!customer || !method) throw new StripeError(402, 'No saved payment method is available', 'no_saved_method');
         const pi = await stripeRequest(
           key,
           'POST',
@@ -405,8 +405,8 @@ if(code)code.addEventListener('keydown',(e)=>{if(e.key==='Enter'){e.preventDefau
         if (pi.status === 'processing') {
           set({ status: 'pending', upsell_payment_intent: pi.id });
           return page(
-            'Danke!',
-            `<h1>Danke!</h1><p>Die Zahlung für „${escapeHtml(up.name)}“ wird bearbeitet. Sobald sie bestätigt ist, bekommst du deine Rechnung per E-Mail.</p><p><a class="btn" href="${escapeHtml(u.continue_url)}">Next</a></p>`,
+            'Thank you',
+            `<h1>Thank you</h1><p>Your payment for “${escapeHtml(up.name)}” is processing. Your invoice will be emailed once the payment is confirmed.</p><p><a class="btn" href="${escapeHtml(u.continue_url)}">Continue</a></p>`,
           );
         }
         // Needs the buyer (3-D Secure) or another card: cancel this attempt, go through Checkout.
@@ -417,8 +417,8 @@ if(code)code.addEventListener('keydown',(e)=>{if(e.key==='Enter'){e.preventDefau
           // Stripe not reachable: try again later with the same idempotency key (never charges twice).
           set({ status: 'open', error: e.message });
           return page(
-            'Gerade nicht möglich',
-            `<h1>Gerade nicht möglich</h1><p class="muted">Stripe ist gerade nicht erreichbar. Bitte versuche es gleich noch einmal.</p><p><a class="btn" href="/upsell/${escapeHtml(u.id)}">Try again</a> <a class="btn secondary" href="${escapeHtml(u.continue_url)}">Ohne weiter</a></p>`,
+            'Temporarily unavailable',
+            `<h1>Temporarily unavailable</h1><p class="muted">Stripe is temporarily unavailable. Please try again shortly.</p><p><a class="btn" href="/upsell/${escapeHtml(u.id)}">Try again</a> <a class="btn secondary" href="${escapeHtml(u.continue_url)}">Continue without this offer</a></p>`,
             502,
           );
         }
@@ -440,7 +440,7 @@ if(code)code.addEventListener('keydown',(e)=>{if(e.key==='Enter'){e.preventDefau
           {
             mode: 'payment',
             line_items: lineItemParams(
-              [{ name: up.name, description: [up.description, tax ? `inkl. ${String(tax).replace('.', ',')} % USt.` : ''].filter(Boolean).join(' · ').slice(0, 500) || undefined, unit_amount: gross, quantity: 1 }],
+              [{ name: up.name, description: [up.description, tax ? `Includes ${tax}% VAT` : ''].filter(Boolean).join(' · ').slice(0, 500) || undefined, unit_amount: gross, quantity: 1 }],
               up.currency,
             ),
             ...(customer ? { customer } : /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(u.email) ? { customer_email: u.email } : {}),
@@ -458,7 +458,7 @@ if(code)code.addEventListener('keydown',(e)=>{if(e.key==='Enter'){e.preventDefau
         return redirect(session.url, 303);
       } catch (e) {
         db.update('buy_upsells', u.id, { status: 'failed', error: String((e as Error).message).slice(0, 300), done_at: now() });
-        return page('Nicht möglich', `<h1>Hat leider nicht geklappt</h1><p class="muted">${escapeHtml((e as Error).message)}</p><p><a class="btn" href="${escapeHtml(u.continue_url)}">Next</a></p>`, 400);
+        return page('Unable to continue', `<h1>Payment did not go through</h1><p class="muted">${escapeHtml((e as Error).message)}</p><p><a class="btn" href="${escapeHtml(u.continue_url)}">Continue</a></p>`, 400);
       }
     }
 

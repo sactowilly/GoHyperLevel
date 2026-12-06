@@ -1,7 +1,7 @@
 {
   "name": "addTag",
-  "label": "Tag hinzufügen",
-  "description": "Fügt einem Kontakt Tags hinzu (legt ihn bei Bedarf an).",
+  "label": "Add a tag",
+  "description": "Adds tags to a contact, creating it if needed.",
   "type": "action",
   "typeId": 4,
   "connection": "gohigh",
@@ -17,20 +17,20 @@
   "expect": [
     {
       "name": "contact_id",
-      "label": "Kontakt-ID",
+      "label": "Contact ID",
       "required": false,
-      "help": "Oder E-Mail/Telefon angeben",
+      "help": "Or provide an email or phone",
       "type": "text"
     },
     {
       "name": "email",
-      "label": "E-Mail",
+      "label": "Email",
       "required": false,
       "type": "text"
     },
     {
       "name": "phone",
-      "label": "Telefon",
+      "label": "Phone",
       "required": false,
       "type": "text"
     },
@@ -103,7 +103,7 @@
     {
       "name": "custom",
       "type": "any",
-      "label": "Eigene Felder"
+      "label": "Custom fields"
     }
   ],
   "samples": {

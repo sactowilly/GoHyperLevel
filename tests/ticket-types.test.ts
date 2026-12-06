@@ -56,8 +56,8 @@ afterAll(async () => t?.close());
 describe('rules (ticket-events-model)', () => {
   it('cleans types and knows the sale state', () => {
     expect(() => cleanType({ name: '' })).toThrow(/missing/i);
-    expect(() => cleanType({ name: 'A', price_cents: 20 })).toThrow(/mindestens/);
-    expect(() => cleanType({ name: 'A', sale_start: '2026-11-02T10:00:00Z', sale_end: '2026-11-01T10:00:00Z' })).toThrow(/Verkaufsende/);
+    expect(() => cleanType({ name: 'A', price_cents: 20 })).toThrow(/at least/);
+    expect(() => cleanType({ name: 'A', sale_start: '2026-11-02T10:00:00Z', sale_end: '2026-11-01T10:00:00Z' })).toThrow(/end of sales/i);
     expect(cleanType({ name: 'Frei' })).toMatchObject({ price_cents: 0, quota: null, max_per_order: null, active: 1 });
     const at = new Date('2026-11-01T12:00:00Z');
     const base = { active: 1, quota: 5, sale_start: null, sale_end: null };
@@ -70,7 +70,7 @@ describe('rules (ticket-events-model)', () => {
     expect(maxPick({ max_per_order: 4 }, 2)).toBe(2);
     expect(maxPick({ max_per_order: null }, null)).toBe(10);
     expect(cleanPicks({ qty_a: '2', qty_b: '0', items: [{ type_id: 'a', qty: 1 }] })).toEqual([{ type_id: 'a', qty: 3 }]);
-    expect(() => cleanPicks({ qty_a: '0' })).toThrow(/mindestens ein Ticket/);
+    expect(() => cleanPicks({ qty_a: '0' })).toThrow(/at least one ticket/i);
   });
 });
 
@@ -103,11 +103,11 @@ describe('free tickets: quota, QR per ticket, check-in, report', () => {
     // VIP is sold out now, Stehplatz has one left
     const over = await pub('/api/public/ticket-events/sommerfest/order', { ...buyer, items: [{ type_id: steh.id, qty: 2 }] });
     expect(over.status).toBe(409);
-    expect(over.data.error).toMatch(/nur noch 1/);
+    expect(over.data.error).toMatch(/only 1 left/);
     const vipAgain = await pub('/api/public/ticket-events/sommerfest/order', { ...buyer, items: [{ type_id: vip.id, qty: 1 }] });
     expect(vipAgain.status).toBe(409);
-    expect(vipAgain.data.error).toMatch(/Ausverkauft/);
-    expect((await pub('/book/event/sommerfest')).data).toContain('Ausverkauft');
+    expect(vipAgain.data.error).toMatch(/Sold out/);
+    expect((await pub('/book/event/sommerfest')).data).toContain('Sold out');
     // the contact exists
     expect(t.app.db.get<any>('SELECT id FROM contacts WHERE location_id = ? AND email = ?', loc, buyer.email)).toBeTruthy();
 
@@ -155,12 +155,12 @@ describe('free tickets: quota, QR per ticket, check-in, report', () => {
     const [early, normal, later] = ev.types;
     expect(ev.types.map((x: any) => x.state)).toEqual(['ended', 'on_sale', 'not_yet']);
     const order = (type_id: string, qty: number) => pub('/api/public/ticket-events/workshop/order', { ...buyer, items: [{ type_id, qty }] });
-    expect((await order(early.id, 1)).data.error).toMatch(/Verkauf beendet/);
-    expect((await order(later.id, 1)).data.error).toMatch(/noch nicht gestartet/);
-    expect((await order(normal.id, 3)).data.error).toMatch(/höchstens 2/);
+    expect((await order(early.id, 1)).data.error).toMatch(/Sales have ended/);
+    expect((await order(later.id, 1)).data.error).toMatch(/Sales have not started/);
+    expect((await order(normal.id, 3)).data.error).toMatch(/at most 2/);
     expect((await order(normal.id, 2)).status).toBe(200);
     const html = (await pub('/book/event/workshop')).data as string;
-    expect(html).toContain('Verkauf ab');
+    expect(html).toContain('On sale from');
     expect(html).not.toContain(`name="qty_${early.id}"`);
     // the plain form: POST and redirect to the tickets
     const r = await t.api.raw('/book/event/workshop', { method: 'POST', headers: { 'content-type': 'application/x-www-form-urlencoded' }, body: `name=Otto&email=otto%40example.com&qty_${normal.id}=1`, redirect: 'manual' });
@@ -168,7 +168,7 @@ describe('free tickets: quota, QR per ticket, check-in, report', () => {
     expect(r.headers.get('location')).toMatch(/\/book\/event-order\//);
     const bad = await t.api.raw('/book/event/workshop', { method: 'POST', headers: { 'content-type': 'application/x-www-form-urlencoded' }, body: `name=Otto&email=otto%40example.com&qty_${early.id}=1` });
     expect(bad.status).toBe(409);
-    expect(await bad.text()).toContain('Verkauf beendet');
+    expect(await bad.text()).toContain('Sales have ended');
   });
 });
 
@@ -178,7 +178,7 @@ describe('paid tickets through the payment registry', () => {
     // no provider set up: refused, nothing reserved
     const none = await pub('/api/public/ticket-events/ohne-zahlung/order', { ...buyer, items: [{ type_id: free.types[0].id, qty: 1 }] });
     expect(none.status).toBe(409);
-    expect(none.data.error).toMatch(/nicht eingerichtet/);
+    expect(none.data.error).toMatch(/not set up/i);
     expect(Number(t.app.db.get<any>('SELECT COUNT(*) AS n FROM tix_tickets WHERE event_id = ?', free.id).n)).toBe(0);
 
     expect((await t.api.put('/api/pay/providers/mollie', { api_key: MOLLIE_KEY })).status).toBe(200);

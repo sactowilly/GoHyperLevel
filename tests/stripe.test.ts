@@ -84,20 +84,20 @@ describe('Stripe signature and line items', () => {
     ];
     const lines = invoiceLineItems({ number: 'RE-1', currency: 'EUR', total_cents: 23800 + 14280, items });
     expect(lines).toEqual([
-      { name: 'Website', description: 'inkl. 19 % USt.', unit_amount: 11900, quantity: 2 },
-      { name: '1,5 × Stunden', description: 'inkl. 19 % USt.', unit_amount: 14280, quantity: 1 },
+      { name: 'Website', description: 'Includes 19% VAT', unit_amount: 11900, quantity: 2 },
+      { name: '1.5 × Stunden', description: 'Includes 19% VAT', unit_amount: 14280, quantity: 1 },
     ]);
     // A discount line (negative) can't be a Checkout item: one line for the whole invoice.
     const discounted = invoiceLineItems({ number: 'RE-2', title: 'Paket', currency: 'EUR', total_cents: 9000, items: [{ name: 'A', qty: 1, price_cents: 10000, tax_rate: 0 }, { name: 'Rabatt', qty: 1, price_cents: -1000, tax_rate: 0 }] });
-    expect(discounted).toEqual([{ name: 'Rechnung RE-2', description: 'Paket', unit_amount: 9000, quantity: 1 }]);
+    expect(discounted).toEqual([{ name: 'Invoice RE-2', description: 'Paket', unit_amount: 9000, quantity: 1 }]);
     // Something already settled part of it: one line for what is open, never the total again; nothing open: no line.
     const mixed = [
       { name: 'Website', qty: 1, price_cents: 10000, tax_rate: 19 },
       { name: 'Handbuch', qty: 1, price_cents: 1000, tax_rate: 7 },
     ];
     const rest = invoiceLineItems({ number: 'RE-3', currency: 'EUR', total_cents: 13000, paid_cents: 3000, credited_cents: 1070, deducted_cents: 0, items: mixed });
-    expect(rest).toEqual([{ name: 'Restbetrag Rechnung RE-3', description: expect.stringContaining('inkl. 19 % / 7 % USt.'), unit_amount: 8930, quantity: 1 }]);
-    expect(rest[0].description!.replace(/ /g, ' ')).toBe('Rechnungsbetrag 130,00 € abzgl. bereits bezahlt 30,00 €, Gutschriften 10,70 € · inkl. 19 % / 7 % USt.');
+    expect(rest).toEqual([{ name: 'Remaining balance on invoice RE-3', description: expect.stringContaining('Includes 19% / 7% VAT'), unit_amount: 8930, quantity: 1 }]);
+    expect(rest[0].description!.replace(/ /g, ' ')).toBe('Invoice total €130.00 less Already paid €30.00, Credit notes €10.70 · Includes 19% / 7% VAT');
     expect(invoiceLineItems({ number: 'RE-4', currency: 'EUR', total_cents: 13000, paid_cents: 13000, items: mixed })).toEqual([]);
   });
 
@@ -135,7 +135,7 @@ describe('Stripe payments', () => {
     expect(await (await t.api.raw(`/i/${token}`)).text()).toContain("Not found"); // draft
     inv = (await t.api.patch(`/api/invoices/${inv.id}`, { status: 'sent' })).data; // finalising gives the number
     const page = await (await t.api.raw(`/i/${token}`)).text();
-    expect(page).toContain('Jetzt bezahlen (Karte, SEPA, Apple Pay …)');
+    expect(page).toContain('Pay now (card, SEPA, Apple Pay …)');
     expect(page).toContain(`action="/i/${token}/pay"`);
 
     const before = calls.length;
@@ -151,7 +151,7 @@ describe('Stripe payments', () => {
     expect(p.get('line_items[0][quantity]')).toBe('2');
     expect(p.get('line_items[0][price_data][product_data][name]')).toBe('Website');
     expect(p.get('line_items[1][price_data][unit_amount]')).toBe('14280');
-    expect(p.get('line_items[1][price_data][product_data][name]')).toBe('1,5 × Stunden');
+    expect(p.get('line_items[1][price_data][product_data][name]')).toBe('1.5 × Stunden');
     expect(p.get('customer_email')).toBe('kunde@x.de');
     expect(p.get('success_url')).toBe(`http://localhost/i/${token}/stripe?session_id={CHECKOUT_SESSION_ID}`);
     expect(p.get('cancel_url')).toBe(`http://localhost/i/${token}`);
@@ -193,7 +193,7 @@ describe('Stripe payments', () => {
     expect(payments).toHaveLength(1);
     expect(payments[0]).toMatchObject({ id: 'cs_test_1', invoice_id: inv.id, status: 'paid', payment_intent: 'pi_123', dashboard_url: 'https://dashboard.stripe.com/test/payments/pi_123' });
     const activity = (await t.api.get(`/api/contacts/${inv.contact_id}`)).data.activities.map((a: any) => a.summary).join('\n');
-    expect(activity).toContain(`Rechnung ${inv.number} bezahlt`);
+    expect(activity).toContain(`Invoice ${inv.number} paid`);
     // Paid: no button any more, and starting a payment is refused.
     expect(await (await t.api.raw(`/i/${inv.public_token}`)).text()).not.toContain('Jetzt bezahlen');
     expect((await t.api.raw(`/i/${inv.public_token}/pay`, { method: 'POST', redirect: 'manual' })).status).toBe(400);
@@ -209,7 +209,7 @@ describe('Stripe payments', () => {
     sessions.set(sid, { ...sessions.get(sid), status: 'complete', payment_status: 'unpaid', payment_intent: 'pi_sepa' });
     const back = await t.api.raw(`/i/${i2.public_token}/stripe?session_id=${sid}`, { redirect: 'manual' });
     expect(back.status).toBe(200);
-    expect(await back.text()).toContain('wird bearbeitet');
+    expect(await back.text()).toContain('Your payment is processing');
     expect((await hook(completed(sessions.get(sid)))).data.handled).toBe('pending');
     expect((await t.api.get(`/api/invoices/${i2.id}`)).data.status).toBe('sent');
     // Money arrived.
@@ -239,9 +239,9 @@ describe('Stripe payments', () => {
     expect(page.status).toBe(200);
     const html = await page.text();
     expect(html).toContain('Online-Kurs Pro');
-    expect(html).toContain('58,31');
+    expect(html).toContain('€58.31');
     // Button-Lösung (§ 312j BGB): the order button names the payment obligation.
-    expect(html).toContain('zahlungspflichtig bestellen');
+    expect(html).toContain('Order with obligation to pay');
 
     const go = await t.api.raw(`/buy/${prod.id}`, { method: 'POST', redirect: 'manual', headers: { 'content-type': 'application/x-www-form-urlencoded' }, body: 'email=Neu%40Kunde.de' });
     expect(go.status).toBe(303);
@@ -273,7 +273,7 @@ describe('Stripe payments', () => {
     // Retried webhook / return page: no second invoice, no second event.
     expect((await hook(completed(session, 'evt_buy_2'))).data.handled).toBe('duplicate');
     const thanks = await t.api.raw(`/buy/${prod.id}/danke?session_id=${sid}`);
-    expect(await thanks.text()).toContain('Die Zahlung ist eingegangen');
+    expect(await thanks.text()).toContain('Your payment has been received');
     expect(events.filter((e) => e.type === 'product.purchased')).toHaveLength(1);
     expect((await t.api.get('/api/invoices')).data.filter((i: any) => i.title === 'Online-Kurs Pro')).toHaveLength(1);
   });
@@ -342,9 +342,9 @@ describe('Stripe payments', () => {
     expect(requiredPermission('PUT', '/api/stripe/products/x')).toBe('payments');
     const inv = (await t.api.post('/api/invoices', { items: [{ name: 'Rest', qty: 1, price_cents: 9900 }] })).data;
     await t.api.patch(`/api/invoices/${inv.id}`, { status: 'sent' });
-    expect(await (await t.api.raw(`/i/${inv.public_token}`)).text()).toContain('Jetzt bezahlen');
+    expect(await (await t.api.raw(`/i/${inv.public_token}`)).text()).toContain('Pay now');
     expect((await t.api.del('/api/stripe')).data.connected).toBe(false);
-    expect(await (await t.api.raw(`/i/${inv.public_token}`)).text()).not.toContain('Jetzt bezahlen');
+    expect(await (await t.api.raw(`/i/${inv.public_token}`)).text()).not.toContain('Pay now');
     expect((await t.api.raw(`/buy/${(await t.api.get('/api/products')).data[0].id}`)).status).toBe(404);
   });
 });

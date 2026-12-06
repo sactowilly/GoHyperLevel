@@ -1,7 +1,7 @@
 {
   "name": "moveStage",
-  "label": "Opportunity verschieben",
-  "description": "Setzt Stufe und/oder Status eines Deals.",
+  "label": "Move an opportunity",
+  "description": "Sets the stage and/or status of a deal.",
   "type": "action",
   "typeId": 4,
   "connection": "gohigh",
@@ -23,7 +23,7 @@
     },
     {
       "name": "stage",
-      "label": "Stufe",
+      "label": "Stage",
       "required": false,
       "type": "select",
       "options": "rpc://listStages",
@@ -36,19 +36,19 @@
       "type": "select",
       "options": [
         {
-          "label": "Offen",
+          "label": "Open",
           "value": "open"
         },
         {
-          "label": "Gewonnen",
+          "label": "Won",
           "value": "won"
         },
         {
-          "label": "Verloren",
+          "label": "Lost",
           "value": "lost"
         },
         {
-          "label": "Aufgegeben",
+          "label": "Abandoned",
           "value": "abandoned"
         }
       ]

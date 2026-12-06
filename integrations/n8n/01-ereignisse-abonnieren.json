@@ -1,10 +1,10 @@
 {
-  "name": "HyperLevel: REST-Hook abonnieren",
+  "name": "HyperLevel: Subscribe to a REST webhook",
   "nodes": [
     {
       "parameters": {},
       "id": "209d8bcf-60b0-414f-a78d-69df93fc0589",
-      "name": "Einmal ausführen",
+      "name": "Run once",
       "type": "n8n-nodes-base.manualTrigger",
       "typeVersion": 1,
       "position": [
@@ -15,16 +15,16 @@
     {
       "parameters": {
         "method": "POST",
-        "url": "https://DEINE-DOMAIN/api/hooks",
+        "url": "https://YOUR-DOMAIN/api/hooks",
         "authentication": "genericCredentialType",
         "genericAuthType": "httpHeaderAuth",
         "sendBody": true,
         "specifyBody": "json",
-        "jsonBody": "{\n  \"target_url\": \"https://DEIN-N8N/webhook/gohigh-events\",\n  \"event\": \"contact.created\",\n  \"source\": \"n8n\",\n  \"label\": \"n8n: Neuer Kontakt\"\n}",
+        "jsonBody": "{\n  \"target_url\": \"https://YOUR-N8N/webhook/gohigh-events\",\n  \"event\": \"contact.created\",\n  \"source\": \"n8n\",\n  \"label\": \"n8n: New contact\"\n}",
         "options": {}
       },
       "id": "9fd2811e-a211-4983-a47f-8bfd80d1f49d",
-      "name": "Abo anlegen",
+      "name": "Create subscription",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
       "position": [
@@ -37,16 +37,16 @@
           "name": "HyperLevel API"
         }
       },
-      "notes": "target_url = Produktions-URL des Webhook-Knotens aus Vorlage 02; event = ein Auslöser aus GET /api/hooks/triggers",
+      "notes": "target_url = the production URL of the webhook node in template 02; event = a trigger from GET /api/hooks/triggers",
       "notesInFlow": true
     }
   ],
   "connections": {
-    "Einmal ausführen": {
+    "Run once": {
       "main": [
         [
           {
-            "node": "Abo anlegen",
+            "node": "Create subscription",
             "type": "main",
             "index": 0
           }
@@ -61,7 +61,7 @@
   "pinData": {},
   "meta": {
     "templateCredsSetupCompleted": false,
-    "description": "Registriert die URL eines n8n-Webhooks als REST-Hook. Abbestellen: DELETE /api/hooks/<id> (die ID steht in der Antwort)."
+    "description": "Registers an n8n webhook URL as a REST webhook. To unsubscribe, call DELETE /api/hooks/<id> (the ID is in the response)."
   },
   "tags": []
 }

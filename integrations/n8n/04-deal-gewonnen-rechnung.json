@@ -1,5 +1,5 @@
 {
-  "name": "HyperLevel: Deal gewonnen → Rechnungsentwurf",
+  "name": "HyperLevel: Deal won → Invoice draft",
   "nodes": [
     {
       "parameters": {
@@ -9,7 +9,7 @@
         "options": {}
       },
       "id": "78c02798-55de-4c76-a39f-702497a2aa01",
-      "name": "Deal gewonnen",
+      "name": "Deal won",
       "type": "n8n-nodes-base.webhook",
       "typeVersion": 2,
       "position": [
@@ -17,13 +17,13 @@
         300
       ],
       "webhookId": "28d80df9-ad55-4dad-ab1f-10e90556a76c",
-      "notes": "Mit Vorlage 01 abonnieren: event \"opportunity.won\".",
+      "notes": "Subscribe with template 01: event \"opportunity.won\".",
       "notesInFlow": true
     },
     {
       "parameters": {
         "method": "POST",
-        "url": "https://DEINE-DOMAIN/api/hooks/actions/create_invoice_draft",
+        "url": "https://YOUR-DOMAIN/api/hooks/actions/create_invoice_draft",
         "authentication": "genericCredentialType",
         "genericAuthType": "httpHeaderAuth",
         "sendBody": true,
@@ -32,7 +32,7 @@
         "options": {}
       },
       "id": "710c5668-de72-448d-aaa4-415bec14acfa",
-      "name": "Rechnungsentwurf anlegen",
+      "name": "Create invoice draft",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
       "position": [
@@ -49,16 +49,16 @@
     {
       "parameters": {
         "method": "POST",
-        "url": "https://DEINE-DOMAIN/api/hooks/actions/create_task",
+        "url": "https://YOUR-DOMAIN/api/hooks/actions/create_task",
         "authentication": "genericCredentialType",
         "genericAuthType": "httpHeaderAuth",
         "sendBody": true,
         "specifyBody": "json",
-        "jsonBody": "={{ JSON.stringify({ contact_id: $(\"Deal gewonnen\").item.json.body.contact_id, title: \"Rechnung \" + $json.number + \" prüfen und senden\" }) }}",
+        "jsonBody": "={{ JSON.stringify({ contact_id: $(\"Deal won\").item.json.body.contact_id, title: \"Invoice \" + $json.number + \" review and send\" }) }}",
         "options": {}
       },
       "id": "5a6e6e70-2995-4dff-a66f-112d270d8ee3",
-      "name": "Aufgabe: Rechnung prüfen",
+      "name": "Task: Review invoice",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
       "position": [
@@ -74,22 +74,22 @@
     }
   ],
   "connections": {
-    "Deal gewonnen": {
+    "Deal won": {
       "main": [
         [
           {
-            "node": "Rechnungsentwurf anlegen",
+            "node": "Create invoice draft",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Rechnungsentwurf anlegen": {
+    "Create invoice draft": {
       "main": [
         [
           {
-            "node": "Aufgabe: Rechnung prüfen",
+            "node": "Task: Review invoice",
             "type": "main",
             "index": 0
           }
@@ -104,7 +104,7 @@
   "pinData": {},
   "meta": {
     "templateCredsSetupCompleted": false,
-    "description": "Gewonnene Deals bekommen sofort einen Rechnungsentwurf (netto = Deal-Wert) und eine Aufgabe zum Prüfen."
+    "description": "Won deals immediately create an invoice draft (net amount = deal value) and a review task."
   },
   "tags": []
 }

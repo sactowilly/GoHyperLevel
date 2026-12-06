@@ -1,5 +1,5 @@
 {
-  "name": "HyperLevel: Verpasster Anruf → Rückruf-Aufgabe",
+  "name": "HyperLevel: Missed call → Callback task",
   "nodes": [
     {
       "parameters": {
@@ -9,7 +9,7 @@
         "options": {}
       },
       "id": "0f2fc966-8ba9-4d95-afad-a9d1a876964c",
-      "name": "Anruf verpasst",
+      "name": "Missed call",
       "type": "n8n-nodes-base.webhook",
       "typeVersion": 2,
       "position": [
@@ -17,22 +17,22 @@
         300
       ],
       "webhookId": "2fd804a9-64d7-40ed-a7ca-389c1a047cb5",
-      "notes": "Mit Vorlage 01 abonnieren: event \"call.missed\".",
+      "notes": "Subscribe with template 01: event \"call.missed\".",
       "notesInFlow": true
     },
     {
       "parameters": {
         "method": "POST",
-        "url": "https://DEINE-DOMAIN/api/hooks/actions/create_task",
+        "url": "https://YOUR-DOMAIN/api/hooks/actions/create_task",
         "authentication": "genericCredentialType",
         "genericAuthType": "httpHeaderAuth",
         "sendBody": true,
         "specifyBody": "json",
-        "jsonBody": "={{ JSON.stringify({ contact_id: $json.body.contact_id, title: \"Rückruf: \" + ($json.body.data.from || \"unbekannt\"), due_at: new Date(Date.now() + 2 * 3600e3).toISOString() }) }}",
+        "jsonBody": "={{ JSON.stringify({ contact_id: $json.body.contact_id, title: \"Callback: \" + ($json.body.data.from || \"unknown\"), due_at: new Date(Date.now() + 2 * 3600e3).toISOString() }) }}",
         "options": {}
       },
       "id": "653ff9f4-0646-496e-aef6-92920cabf00f",
-      "name": "Rückruf-Aufgabe",
+      "name": "Callback task",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
       "position": [
@@ -49,16 +49,16 @@
     {
       "parameters": {
         "method": "POST",
-        "url": "https://DEINE-DOMAIN/api/hooks/actions/send_message",
+        "url": "https://YOUR-DOMAIN/api/hooks/actions/send_message",
         "authentication": "genericCredentialType",
         "genericAuthType": "httpHeaderAuth",
         "sendBody": true,
         "specifyBody": "json",
-        "jsonBody": "={{ JSON.stringify({ contact_id: $(\"Anruf verpasst\").item.json.body.contact_id, channel: \"sms\", body: \"Sorry, wir haben deinen Anruf verpasst – wir melden uns gleich!\" }) }}",
+        "jsonBody": "={{ JSON.stringify({ contact_id: $(\"Missed call\").item.json.body.contact_id, channel: \"sms\", body: \"Sorry, we missed your call. We will get back to you shortly.\" }) }}",
         "options": {}
       },
       "id": "7dc69d2c-05dc-4801-af69-8b2ba8afd10a",
-      "name": "SMS zurück",
+      "name": "Send follow-up SMS",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
       "position": [
@@ -74,22 +74,22 @@
     }
   ],
   "connections": {
-    "Anruf verpasst": {
+    "Missed call": {
       "main": [
         [
           {
-            "node": "Rückruf-Aufgabe",
+            "node": "Callback task",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Rückruf-Aufgabe": {
+    "Callback task": {
       "main": [
         [
           {
-            "node": "SMS zurück",
+            "node": "Send follow-up SMS",
             "type": "main",
             "index": 0
           }
@@ -104,7 +104,7 @@
   "pinData": {},
   "meta": {
     "templateCredsSetupCompleted": false,
-    "description": "Verpasste Anrufe werden zur Rückruf-Aufgabe in zwei Stunden plus SMS an den Anrufer."
+    "description": "Missed calls create a callback task due in two hours and send an SMS to the caller."
   },
   "tags": []
 }

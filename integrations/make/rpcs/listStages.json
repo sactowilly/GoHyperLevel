@@ -1,6 +1,6 @@
 {
   "name": "listStages",
-  "label": "Stufen",
+  "label": "Stages",
   "connection": "gohigh",
   "communication": {
     "url": "/api/pipelines",

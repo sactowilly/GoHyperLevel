@@ -1,7 +1,7 @@
 {
   "name": "watchEvents",
-  "label": "Neues Ereignis (sofort)",
-  "description": "Startet sofort, wenn in HyperLevel etwas passiert: neuer Kontakt, Tag, Deal gewonnen, Formular, Termin, Rechnung bezahlt …",
+  "label": "New event (instant)",
+  "description": "Starts instantly when something happens in HyperLevel: a new contact, tag, won deal, form submission, appointment, paid invoice, and more.",
   "type": "instant_trigger",
   "typeId": 10,
   "connection": null,
@@ -13,17 +13,17 @@
     {
       "name": "id",
       "type": "text",
-      "label": "Ereignis-ID"
+      "label": "Event ID"
     },
     {
       "name": "event",
       "type": "text",
-      "label": "Auslöser"
+      "label": "Triggers"
     },
     {
       "name": "type",
       "type": "text",
-      "label": "Ereignistyp"
+      "label": "Event type"
     },
     {
       "name": "location_id",
@@ -33,17 +33,17 @@
     {
       "name": "occurred_at",
       "type": "date",
-      "label": "Zeitpunkt"
+      "label": "Occurred at"
     },
     {
       "name": "contact_id",
       "type": "text",
-      "label": "Kontakt-ID"
+      "label": "Contact ID"
     },
     {
       "name": "contact",
       "type": "collection",
-      "label": "Kontakt",
+      "label": "Contact",
       "spec": [
         {
           "name": "id",
@@ -101,14 +101,14 @@
         {
           "name": "custom",
           "type": "any",
-          "label": "Eigene Felder"
+          "label": "Custom fields"
         }
       ]
     },
     {
       "name": "data",
       "type": "any",
-      "label": "Daten des Ereignisses"
+      "label": "Event data"
     }
   ],
   "samples": {

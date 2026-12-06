@@ -4,7 +4,7 @@
  * from the XML by einvoice-validate.ts – so a bug in a writer shows up as a broken rule, not as a broken model.
  */
 
-import { TAX_MODES, categoryOf, checkVatId, countryCode, deAmount, deYmd, deductionYmd, lineNet, type CreditType, type Deduction, type InvType, type LineItem, type Skonto, type TaxCategory, type TaxGroup, type TaxMode, type Totals, unitCode } from './invoice-model.js';
+import { TAX_MODES, categoryOf, checkVatId, countryCode, deAmount, deductionYmd, lineNet, type CreditType, type Deduction, type InvType, type LineItem, type Skonto, type TaxCategory, type TaxGroup, type TaxMode, type Totals, unitCode } from './invoice-model.js';
 
 export const XRECHNUNG_CUSTOMIZATION = 'urn:cen.eu:en16931:2017#compliant#urn:xeinkauf.de:kosit:xrechnung_3.0';
 export const PEPPOL_PROFILE = 'urn:fdc:peppol.eu:2017:poacc:billing:01:1.0';
@@ -178,7 +178,7 @@ export function buildEInvoice(doc: DocSnapshot): { einvoice: EInvoice; problems:
     }
     if (credit) qty = Math.abs(qty);
     const rate = doc.tax_mode === 'standard' ? Number(it.tax_rate) || 0 : 0;
-    return { id: String(i + 1), name: clip(it.name, 200) || `Position ${i + 1}`, description: clip(it.description ?? '', 1000), qty, unit: unitCode(it.unit), price_cents: price, net_cents: credit ? Math.abs(raw) : raw, category: categoryOf(doc.tax_mode, rate), rate };
+    return { id: String(i + 1), name: clip(it.name, 200) || `Line ${i + 1}`, description: clip(it.description ?? '', 1000), qty, unit: unitCode(it.unit), price_cents: price, net_cents: credit ? Math.abs(raw) : raw, category: categoryOf(doc.tax_mode, rate), rate };
   });
 
   const abs = (n: number) => (credit ? Math.abs(n) : n);
@@ -200,30 +200,30 @@ export function buildEInvoice(doc: DocSnapshot): { einvoice: EInvoice; problems:
   const due = grand - prepaid;
 
   const billTo = b.company || b.name;
-  need(s.name, 'Absender: Name fehlt (Einstellungen → Sub-Account)');
-  need(s.street, 'Absender: Straße fehlt – bitte unter Einstellungen → Rechnungen die Anschrift ergänzen');
-  need(s.postal_code, 'Absender: Postleitzahl fehlt (Einstellungen → Rechnungen)');
-  need(s.city, 'Absender: Ort fehlt (Einstellungen → Rechnungen)');
-  need(s.vat_id || s.tax_number, 'Absender: Steuernummer oder USt-IdNr. fehlt (Einstellungen → Rechnungen)');
-  need(s.phone, 'Absender: Telefonnummer des Ansprechpartners fehlt (Pflicht bei XRechnung – Einstellungen → Rechnungen)');
-  need(s.email, 'Absender: E-Mail des Ansprechpartners fehlt (Pflicht bei XRechnung – Einstellungen → Rechnungen)');
-  need(billTo, 'Kunde: Name fehlt');
-  need(b.street, 'Kunde: Straße fehlt');
-  need(b.postal_code, 'Kunde: Postleitzahl fehlt');
-  need(b.city, 'Kunde: Ort fehlt');
-  need(doc.bank.iban, 'IBAN fehlt (Einstellungen → Rechnungen) – XRechnung braucht Zahlungsangaben');
+  need(s.name, 'Seller: name is required (Settings → Sub-account)');
+  need(s.street, 'Seller: street address is required. Add it under Settings → Invoices.');
+  need(s.postal_code, 'Seller: postal code is required (Settings → Invoices)');
+  need(s.city, 'Seller: city is required (Settings → Invoices)');
+  need(s.vat_id || s.tax_number, 'Seller: tax number or VAT ID is required (Settings → Invoices)');
+  need(s.phone, 'Seller: contact phone number is required for XRechnung (Settings → Invoices)');
+  need(s.email, 'Seller: contact email address is required for XRechnung (Settings → Invoices)');
+  need(billTo, 'Customer: name is required');
+  need(b.street, 'Customer: street address is required');
+  need(b.postal_code, 'Customer: postal code is required');
+  need(b.city, 'Customer: city is required');
+  need(doc.bank.iban, 'IBAN is required for XRechnung (Settings → Invoices)');
   const endpointScheme = b.email ? 'EM' : b.leitweg_id ? '0204' : '';
-  need(endpointScheme, 'Kunde: E-Mail-Adresse fehlt (elektronische Adresse des Empfängers ist Pflicht)');
+  need(endpointScheme, 'Customer: email address is required as the electronic endpoint');
 
   const customerRef = b.leitweg_id || b.buyer_ref || doc.number;
   const notes = [doc.tax_note && doc.tax_mode !== 'standard' ? doc.tax_note : '', doc.notes].map((n) => clip(n, 1500)).filter(Boolean);
-  if (doc.supply_auto) notes.push('Leistungsdatum entspricht dem Rechnungsdatum.');
+  if (doc.supply_auto) notes.push('The supply date is the invoice date.');
   const terms = [
-    doc.due_ymd ? `Zahlbar ohne Abzug bis ${deYmd(doc.due_ymd)}.` : '',
-    doc.skonto ? `Bei Zahlung bis ${deYmd(shiftYmd(doc.issued_ymd, doc.skonto.days))} ${String(doc.skonto.percent).replace('.', ',')} % Skonto.` : '',
+    doc.due_ymd ? `Payable in full by ${doc.due_ymd}.` : '',
+    doc.skonto ? `Pay by ${shiftYmd(doc.issued_ymd, doc.skonto.days)} to receive a ${doc.skonto.percent}% early payment discount.` : '',
   ].filter(Boolean);
   // A credit note has no due date; BR-CO-25 still wants payment terms for a positive amount – it says what happens to the credit.
-  if (credit) terms.push(doc.credit_type === 'storno' ? 'Der Betrag wird erstattet bzw. mit offenen Forderungen verrechnet (Stornorechnung).' : 'Der Gutschriftsbetrag wird erstattet bzw. mit offenen Forderungen verrechnet.');
+  if (credit) terms.push(doc.credit_type === 'storno' ? 'The amount will be refunded or applied to outstanding balances (cancellation invoice).' : 'The credit amount will be refunded or applied to outstanding balances.');
   const termLines = [...skontoLines(doc.skonto, due), ...terms];
 
   const preceding: { number: string; date: string }[] = [];

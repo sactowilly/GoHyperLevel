@@ -1,7 +1,7 @@
 {
   "name": "createContact",
-  "label": "Kontakt anlegen oder aktualisieren",
-  "description": "Legt einen Kontakt an; bei gleicher E-Mail/Telefon wird er aktualisiert.",
+  "label": "Create or update a contact",
+  "description": "Creates a contact, or updates it when the email address or phone number already exists.",
   "type": "action",
   "typeId": 4,
   "connection": "gohigh",
@@ -20,55 +20,55 @@
   "expect": [
     {
       "name": "email",
-      "label": "E-Mail",
+      "label": "Email",
       "required": false,
       "type": "text"
     },
     {
       "name": "phone",
-      "label": "Telefon",
+      "label": "Phone",
       "required": false,
       "type": "text"
     },
     {
       "name": "first_name",
-      "label": "Vorname",
+      "label": "First name",
       "required": false,
       "type": "text"
     },
     {
       "name": "last_name",
-      "label": "Nachname",
+      "label": "Last name",
       "required": false,
       "type": "text"
     },
     {
       "name": "company",
-      "label": "Firma",
+      "label": "Company",
       "required": false,
       "type": "text"
     },
     {
       "name": "address",
-      "label": "Adresse",
+      "label": "Address",
       "required": false,
       "type": "text"
     },
     {
       "name": "city",
-      "label": "Ort",
+      "label": "City",
       "required": false,
       "type": "text"
     },
     {
       "name": "postal_code",
-      "label": "PLZ",
+      "label": "Postal code",
       "required": false,
       "type": "text"
     },
     {
       "name": "country",
-      "label": "Land",
+      "label": "Country",
       "required": false,
       "type": "text"
     },
@@ -80,7 +80,7 @@
     },
     {
       "name": "source",
-      "label": "Quelle",
+      "label": "Source",
       "required": false,
       "type": "text"
     },
@@ -96,22 +96,22 @@
     },
     {
       "name": "custom",
-      "label": "Eigene Felder",
+      "label": "Custom fields",
       "required": false,
-      "help": "Schlüssel des eigenen Felds (key) und Wert (value)",
+      "help": "Custom field key and value",
       "type": "array",
       "spec": {
         "type": "collection",
         "spec": [
           {
             "name": "key",
-            "label": "Feld",
+            "label": "Field",
             "type": "text",
             "required": true
           },
           {
             "name": "value",
-            "label": "Wert",
+            "label": "Value",
             "type": "text"
           }
         ]
@@ -175,7 +175,7 @@
     {
       "name": "custom",
       "type": "any",
-      "label": "Eigene Felder"
+      "label": "Custom fields"
     }
   ],
   "samples": {

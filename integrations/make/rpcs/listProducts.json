@@ -1,6 +1,6 @@
 {
   "name": "listProducts",
-  "label": "Produkte",
+  "label": "Products",
   "connection": "gohigh",
   "communication": {
     "url": "/api/products",
