@@ -294,7 +294,9 @@ describe('legal pages in the app', () => {
     expect(Buffer.from(await pdf.arrayBuffer()).subarray(0, 5).toString()).toBe('%PDF-');
     const md = await t.api.raw('/api/legal/export?kind=impressum&format=md', { headers: h });
     expect(await md.text()).toContain('## Information required by § 5 DDG');
-    expect(await (await t.api.raw('/api/legal/export?kind=impressum&format=html', { headers: h })).text()).toContain('<h1>Legal notice</h1>');
+    const legalHtml = await (await t.api.raw('/api/legal/export?kind=impressum&format=html', { headers: h })).text();
+    expect(legalHtml).toContain('<html lang="en">');
+    expect(legalHtml).toContain('<h1>Legal notice</h1>');
     expect(await (await t.api.raw('/api/legal/export?kind=vvt&format=txt', { headers: h })).text()).toContain('RECORD OF PROCESSING ACTIVITIES');
     expect((await t.api.raw('/api/legal/export?kind=impressum&format=docx', { headers: h })).status).toBe(400);
     const avvPdf = await t.api.raw('/api/legal/export?kind=avv&format=pdf&controller_name=X%20GmbH&controller_address=Weg%201', { headers: h });
