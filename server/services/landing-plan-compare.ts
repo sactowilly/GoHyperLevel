@@ -15,59 +15,7 @@ type CompareCopy = { summary: string; hint: string; yes: string; no: string; fea
 const all = (label: string): Row => [label, 'y', 'y', 'y', 'y'];
 const agencyOnly = (label: string): Row => [label, 'y', 'n', 'n', 'y'];
 
-const COPY: Record<'de' | 'en', CompareCopy> = {
-  de: {
-    summary: 'Alle Funktionen im Vergleich',
-    hint: 'Jeder Tarif hat jede Funktion – nur White-Label, Kunden-Accounts und eigene Domains gibt es allein im Tarif Agentur.',
-    yes: 'enthalten',
-    no: 'nicht enthalten',
-    feature: 'Funktion',
-    groups: [
-      {
-        title: 'Für alle Tarife',
-        rows: [
-          ['Nutzer', 'unbegrenzt', '1', 'unbegrenzt', 'unbegrenzt'],
-          all('Kontakte, Funnels und Workflows ohne Limit'),
-          all('CRM, Pipelines und Deals'),
-          all('Funnels, Websites und Blog'),
-          all('E-Mail-Marketing und Kampagnen'),
-          all('Posteingang: E-Mail, SMS, WhatsApp, Social'),
-          all('Workflows und Automationen'),
-          all('Kalender und Online-Buchung'),
-          all('Kurse, Mitgliederbereich und Community'),
-          all('Rechnungen, Angebote, ZUGFeRD und XRechnung'),
-          all('Helpdesk und Wissensdatenbank'),
-          all('Social-Media-Planer'),
-          all('KI-Assistent mit eigenem Namen, KI-Agenten und Sprachsteuerung'),
-          all('MCP für Claude, ChatGPT, Codex und Cursor'),
-          all('REST-API und Webhooks'),
-          all('Akademie mit geführten Touren'),
-          all('XR-Modus für Brillen und Headsets'),
-          all('Designs, Themes und Icon-Packs'),
-          all('Android-App und iPhone-Web-App'),
-        ],
-      },
-      {
-        title: 'Agentur und White-Label',
-        rows: [
-          agencyOnly('Kunden-Sub-Accounts mit eigenen Logins'),
-          agencyOnly('White-Label: dein Name, Logo und Farben'),
-          agencyOnly('Eigene Login-Domain und Domains für Kunden'),
-          agencyOnly('App mit deinem Namen und Icon'),
-          ['SaaS-Modus: eigene Tarife über dein Stripe verkaufen', 'y', 'n', 'n', 'n'],
-        ],
-      },
-      {
-        title: "Operations",
-        rows: [
-          ['Hosting, Updates und Backups', 'machst du', 'y', 'y', 'y'],
-          ['Serverstandort', 'dein Server', 'Frankfurt', 'Frankfurt', 'Frankfurt'],
-          ['Support', 'Community', 'E-Mail', 'E-Mail', 'E-Mail'],
-        ],
-      },
-    ],
-  },
-  en: {
+const en: CompareCopy = {
     summary: 'Compare every feature',
     hint: 'Every plan has every feature – only white-label, client accounts and custom domains are Agency-only.',
     yes: 'included',
@@ -117,8 +65,9 @@ const COPY: Record<'de' | 'en', CompareCopy> = {
         ],
       },
     ],
-  },
 };
+
+const COPY: Record<'de' | 'en', CompareCopy> = { de: en, en };
 
 const TICK = '<svg class="pc-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>';
 const DASH = '<svg class="pc-i pc-no" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 12h12"/></svg>';

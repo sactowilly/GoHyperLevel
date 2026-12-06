@@ -15,9 +15,9 @@ PGHL_CLOUD_WAITLIST=1                # optional: cloud waitlist mode – automat
 
 | Path | Page |
 | --- | --- |
-| `/` · `/de` | the landing page, English (primary, for X, Reddit and Hacker News links) and German; `/en` redirects to `/` |
-| `/vergleich` · `/de/vergleich` | the full feature × vendor comparison |
-| `/vergleich/highlevel` · `/de/vergleich/highlevel` | for people switching from HighLevel: price facts, what we offer instead, the importer |
+| `/` · `/de` | the English landing page (primary, for X, Reddit and Hacker News links); `/de` and `/en` redirect to `/` |
+| `/vergleich` | the full feature × vendor comparison; `/de/vergleich` redirects here |
+| `/vergleich/highlevel` | for people switching from HighLevel: price facts, what we offer instead, the importer; `/de/vergleich/highlevel` redirects here |
 | `/sitemap.xml` | the six pages (plus `/cloud` with cloud mode); `/robots.txt` names it |
 
 **Only on the instance's own host.** A request for any other host – a client's white-label login domain, a cloud
@@ -64,7 +64,7 @@ The home page leads with the agentic side, in this order:
 6. **What makes it different** (`#warum`) – nine cards: €0 per seat, one source of truth, an agentic assistant with your name, your own Claude or ChatGPT
    plan (personal chats only – Claude through Claude Code on your computer via the bridge, ChatGPT with "Sign in with
    ChatGPT" on self-hosted installs; automations use API keys), XR, designs (live counts of themes and icon packs), the
-   Academy, open & customizable, German & English/GDPR/e-invoices. Each title links to its section or docs page.
+   Academy, open & customizable, English/GDPR/e-invoices. Each title links to its section or docs page.
 7. **Built for AI agents** (`#ki-agenten`) – the live MCP tool count, the Codex/Claude Code snippet from
    [ai-tools.md](ai-tools.md) and eight cards (the agent on every page, custom agents, MCP, AI workflow steps, the voice
    agent, drafts, BYOK with fallback chain, your own subscription).
@@ -84,7 +84,7 @@ The home page leads with the agentic side, in this order:
    renders the result (and puts it into `og:title`), so a shared link shows the same number. A small inline script makes
    it live and keeps the share links (plain X, LinkedIn and Reddit intent URLs) in step.
 11. Features (sixteen cards from the README, the automation card with the live trigger and action counts), DACH strengths
-   (GDPR, GoBD-minded invoicing, XRechnung/ZUGFeRD, SEPA, DATEV, hosting in Frankfurt, German & English), the HighLevel
+   (GDPR, GoBD-minded invoicing, XRechnung/ZUGFeRD, SEPA, DATEV, hosting in Frankfurt), the HighLevel
    importer in three steps, HighLevel side by side, the comparison matrix, **Cloud or self-hosted?**, pricing,
    **white-label on the Agency plan**, apps, **Open source – and open for contributions** (links to CONTRIBUTING.md, the
    good first issues and the repository, the CLA note), the one-command install with a copy button, FAQ (with the AI assistant, who
@@ -137,7 +137,7 @@ Everything on the page must be backed by the code or a dated source. When someth
 | Counts | live: MCP tools, workflow triggers and actions (as the workflow catalogue counts them), integrations catalogue, themes and icon packs (`server/services/appearance-model.ts`); tests: `stats.json` from `scripts/landing-stats.mjs` | the code |
 | Academy numbers | `ACADEMY` in `server/services/landing-agentic-copy.ts` (14 chapters, 120+ module tours without the course, 10 lessons, 10 groups) | `web/src/tour/catalog.ts` – the test fails when they drift |
 | Integration marks | `LOGOS` in `server/services/landing-logos.ts`, each with `via` | the integrations catalogue (plus what modules add) or the named file |
-| Texts (DE + EN) | `server/services/landing-copy.ts` and `landing-agentic-copy.ts` – one interface each, so a missing translation is a type error | – |
+| Texts (English) | `server/services/landing-copy.ts` and `landing-agentic-copy.ts` – one interface so missing copy is a type error; legacy `de` selectors resolve to English | – |
 
 Rules the copy follows: factual comparative advertising (no logos of other vendors, no claims that cannot be shown, every
 price with source and date, the disclaimer under every comparison and in the footer: *HyperLevel is an independent
@@ -192,7 +192,7 @@ MCP row says that other vendors have MCP servers too.
 
 `npm run landing:assets` (after `npm run build`) seeds a fictional demo, sets the product name to HyperLevel, takes
 the four hero screens at 1440×900 (`shot-workflow|inbox|funnel|pipeline.webp`) plus `shot-jarvis.webp` (focus mode with
-the assistant's briefing, first in the hero), `shot-academy.webp` (the Academy with a running tour – in German, like its tours),
+the assistant's briefing, first in the hero), `shot-academy.webp` (the Academy with a running English tour),
 `shot-themes.webp` (four looks side by side: standard, dark with duotone icons, area colours, a white-label logo) and
 `shot-xr.webp` (a board in the 3D preview), converts them to WebP in Chromium (each well under 250 KB), renders the social
 cards `og-en.png` and `og-de.png` (1200×630, the page's own font, the HyperLevel mark and the tagline) plus

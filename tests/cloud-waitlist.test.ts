@@ -51,12 +51,12 @@ describe('waitlist mode: when it is on', () => {
       for (const [vendor, langs] of Object.entries(WHY_WAITLIST)) for (const [from] of langs[lang]) expect(WHY_SWITCH[vendor][lang], `${vendor}/${lang}`).toContain(from);
       const w = withWaitlist(c, lang);
       expect(w.faq.items.length).toBe(c.faq.items.length + 1);
-      expect(JSON.stringify(w)).not.toMatch(/Cloud starten|Start in the cloud|Gehostet in Frankfurt|Hosted in Frankfurt|Stripe Tax/);
+      expect(JSON.stringify(w)).not.toMatch(/Start in the cloud|Hosted in Frankfurt|Stripe Tax/);
       expect(whyWaitlist('highlevel', lang, WHY_SWITCH.highlevel[lang])).not.toMatch(/[Hh]osting in Frankfurt/);
     }
-    expect(waitlistNote('Cloud in Frankfurt (DE); self-hosted an jedem Standort', 'de')).toContain('(Cloud: geplant, noch nicht verfügbar)');
-    expect(waitlistNote('Im Agentur-Plan (199 €/Monat) enthalten', 'en')).toContain('(cloud: planned, not available yet)');
-    expect(waitlistNote('WhatsApp Cloud API: Vorlagen, Kampagnen', 'de')).toBe('WhatsApp Cloud API: Vorlagen, Kampagnen');
+    expect(waitlistNote('Cloud in Frankfurt (DE); self-hosted anywhere', 'de')).toContain('(cloud: planned, not available yet)');
+    expect(waitlistNote('Included in the Agency plan (€199/month)', 'en')).toContain('(cloud: planned, not available yet)');
+    expect(waitlistNote('WhatsApp Cloud API: templates, campaigns', 'de')).toBe('WhatsApp Cloud API: templates, campaigns');
   });
 });
 
