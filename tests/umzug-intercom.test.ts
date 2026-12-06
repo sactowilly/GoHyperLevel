@@ -24,7 +24,7 @@ describe('Intercom: pure parts', () => {
     expect(() => intercomBase('evil.example.com')).toThrow(/Region/);
   });
   it('maps the e-mail flags', () => {
-    expect(intercomConsent({ email: 'a@b.de', role: 'user' })).toMatchObject({ consent: 'ok', proof: [{ basis: 'legacy', method: 'Nutzer in Intercom' }] });
+    expect(intercomConsent({ email: 'a@b.de', role: 'user' })).toMatchObject({ consent: 'ok', proof: [{ basis: 'legacy', method: 'User in Intercom' }] });
     expect(intercomConsent({ email: 'a@b.de', role: 'lead' }).proof[0].method).toBe('Lead in Intercom');
     expect(intercomConsent({ email: 'a@b.de', unsubscribed_from_emails: true })).toMatchObject({ consent: 'unsubscribed', proof: [{ basis: 'revoked' }] });
     expect(intercomConsent({ email: 'a@b.de', has_hard_bounced: true }).consent).toBe('bounced');
