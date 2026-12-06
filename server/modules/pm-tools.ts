@@ -12,7 +12,7 @@ import type { Caller, Tool } from './mcp.js';
  */
 
 type Json = Record<string, any>;
-const LOC = { location_id: { type: 'string', description: 'Sub-Account-ID (aus ghl_list_projects)' } };
+const LOC = { location_id: { type: 'string', description: 'Sub-account ID (from ghl_pm_list_projects)' } };
 const obj = (props: Json, required: string[] = []) => ({ type: 'object', properties: props, required, additionalProperties: false });
 const RO = { readOnlyHint: true, openWorldHint: false };
 const W = { readOnlyHint: false, destructiveHint: false, openWorldHint: false };
@@ -25,28 +25,28 @@ const q = (params: Record<string, unknown>) => {
 
 const SUBTASK = {
   type: 'object',
-  description: 'Unteraufgabe (kann selbst subtasks enthalten): {title, description?, assignees?, due_at?, priority?, estimate_hours?, subtasks?}',
+  description: 'Subtask (may itself contain subtasks): {title, description?, assignees?, due_at?, priority?, estimate_hours?, subtasks?}',
   additionalProperties: true,
 };
 const TASK_FIELDS = {
   title: { type: 'string' },
   description: { type: 'string' },
   project_id: { type: 'string', description: 'Planning project (from ghl_pm_list_projects); defaults to “General”.' },
-  parent_id: { type: 'string', description: 'Übergeordnete Aufgabe (macht die neue zur Unteraufgabe)' },
+  parent_id: { type: 'string', description: 'Parent task (makes the new task a subtask)' },
   status: { type: 'string', description: 'Project status name, for example “In progress” (see ghl_pm_get_project).' },
   priority: { type: 'string', enum: ['none', 'low', 'normal', 'high', 'urgent'] },
-  assignees: { type: 'array', items: { type: 'string' }, description: 'Zuständige: Nutzer-ID, E-Mail oder Name (siehe ghl_pm_team)' },
+  assignees: { type: 'array', items: { type: 'string' }, description: 'Assignees: user ID, email, or name (see ghl_pm_team)' },
   watchers: { type: 'array', items: { type: 'string' } },
-  start_at: { type: 'string', description: 'Start, JJJJ-MM-TT oder ISO 8601' },
-  due_at: { type: 'string', description: 'Fällig, JJJJ-MM-TT oder ISO 8601' },
-  estimate_hours: { type: 'number', description: 'Geschätzter Aufwand in Stunden' },
+  start_at: { type: 'string', description: 'Start date, YYYY-MM-DD or ISO 8601' },
+  due_at: { type: 'string', description: 'Due date, YYYY-MM-DD or ISO 8601' },
+  estimate_hours: { type: 'number', description: 'Estimated effort in hours' },
   tags: { type: 'array', items: { type: 'string' } },
   section_id: { type: 'string' },
   contact_id: { type: 'string' },
   milestone: { type: 'boolean' },
   checklists: { type: 'array', items: { type: 'object' }, description: '[{title, items:[{text, done?}]}]' },
   recurrence: { type: 'object', description: '{freq: daily|weekly|monthly|yearly, interval?, weekdays?, mode?: due|completion, end?}' },
-  custom: { type: 'object', description: 'Eigene Felder {schlüssel: wert}' },
+  custom: { type: 'object', description: 'Custom fields {key: value}' },
 };
 
 /** Names, e-mail addresses or ids → user ids (against the sub-account's team). */
@@ -98,17 +98,17 @@ const taskBody = (a: Json) => {
 export const TOOLS: Tool[] = [
   {
     name: 'ghl_pm_team',
-    title: 'Planung: Team',
-    description: 'Die Personen eines Sub-Accounts, die Aufgaben bekommen können (id, Name, E-Mail) – für Zuständige, Beobachter und Zeiterfassung.',
+    title: 'Planning: Team',
+    description: 'People in a sub-account who can be assigned tasks, added as watchers, or log time (ID, name, email).',
     inputSchema: obj({ ...LOC }, ['location_id']),
     annotations: RO,
     run: (call, a) => call.api('GET', '/api/pm/team', { location: a.location_id }),
   },
   {
     name: 'ghl_pm_list_projects',
-    title: 'Planung: Projekte auflisten',
+    title: 'Planning: List projects',
     description: 'Lists a sub-account’s planning projects (not the sub-account itself), including progress, open and overdue tasks, customers, and logged hours. The “General” project contains tasks that are not assigned to another project.',
-    inputSchema: obj({ ...LOC, status: { type: 'string', enum: ['active', 'paused', 'done', 'archived', 'all'] }, contact_id: { type: 'string', description: 'Nur Projekte dieses Kunden' } }, ['location_id']),
+    inputSchema: obj({ ...LOC, status: { type: 'string', enum: ['active', 'paused', 'done', 'archived', 'all'] }, contact_id: { type: 'string', description: 'Only projects for this customer' } }, ['location_id']),
     annotations: RO,
     run: async (call, a) => {
       const list: any[] = await call.api('GET', `/api/pm/projects${q({ status: a.status, contact_id: a.contact_id })}`, { location: a.location_id });
@@ -117,18 +117,18 @@ export const TOOLS: Tool[] = [
   },
   {
     name: 'ghl_pm_get_project',
-    title: 'Planung: Projekt ansehen',
-    description: 'Ein Planungsprojekt mit seinen Status (Namen für ghl_pm_move_task), Abschnitten, eigenen Feldern und Kennzahlen.',
+    title: 'Planning: Get project',
+    description: 'A planning project with its statuses (names for ghl_pm_move_task), sections, custom fields, and metrics.',
     inputSchema: obj({ ...LOC, project_id: { type: 'string' } }, ['location_id', 'project_id']),
     annotations: RO,
     run: (call, a) => call.api('GET', `/api/pm/projects/${encodeURIComponent(a.project_id)}`, { location: a.location_id }),
   },
   {
     name: 'ghl_pm_create_project',
-    title: 'Planung: Projekt anlegen',
-    description: 'Legt ein Planungsprojekt an – leer oder aus einer Vorlage (template: „kunden-onboarding“, „website-projekt“ oder die ID einer gespeicherten Vorlage; Aufgaben, Abhängigkeiten und Termine werden ab `start` berechnet). Kunde per contact_id/company_id/opportunity_id verknüpfbar.',
+    title: 'Planning: Create project',
+    description: 'Creates an empty planning project or one from a template (template: `kunden-onboarding`, `website-projekt`, or the ID of a saved template; task dates and dependencies are calculated from `start`). Link a customer with contact_id, company_id, or opportunity_id.',
     inputSchema: obj(
-      { ...LOC, name: { type: 'string' }, description: { type: 'string' }, template: { type: 'string' }, start: { type: 'string', description: 'Starttag JJJJ-MM-TT (für Vorlagen)' }, contact_id: { type: 'string' }, company_id: { type: 'string' }, opportunity_id: { type: 'string' }, hourly_rate_euro: { type: 'number', description: 'Stundensatz des Projekts in Euro' }, billable: { type: 'boolean' }, portal_visible: { type: 'boolean', description: 'Im Kundenportal (nur lesend) zeigen' } },
+      { ...LOC, name: { type: 'string' }, description: { type: 'string' }, template: { type: 'string' }, start: { type: 'string', description: 'Start date in YYYY-MM-DD format (for templates)' }, contact_id: { type: 'string' }, company_id: { type: 'string' }, opportunity_id: { type: 'string' }, hourly_rate_euro: { type: 'number', description: 'Project hourly rate in euros' }, billable: { type: 'boolean' }, portal_visible: { type: 'boolean', description: 'Show in the customer portal (read-only)' } },
       ['location_id', 'name'],
     ),
     annotations: W,
@@ -139,21 +139,21 @@ export const TOOLS: Tool[] = [
   },
   {
     name: 'ghl_pm_list_tasks',
-    title: 'Planung: Aufgaben eines Projekts',
-    description: 'Aufgaben (mit Unteraufgaben) eines Planungsprojekts oder eines ganzen Sub-Accounts, filterbar nach Status/Kategorie, Zuständigen, Priorität, Tag, Fälligkeit und Suchtext. Ergebnis ist kurz gefasst; Details mit ghl_pm_get_task.',
+    title: 'Planning: List project tasks',
+    description: 'Lists tasks and subtasks in a planning project or an entire sub-account. Filter by status/category, assignee, priority, tag, due date, and search text. Results are concise; use ghl_pm_get_task for details.',
     inputSchema: obj(
       {
         ...LOC,
         project_id: { type: 'string' },
-        status: { type: 'string', description: 'Statusname' },
+        status: { type: 'string', description: 'Status name' },
         category: { type: 'string', enum: ['todo', 'active', 'done'] },
-        done: { type: 'string', enum: ['open', 'done', 'all'], description: 'Standard: open' },
-        assignee: { type: 'string', description: 'Nutzer-ID, E-Mail, Name, „none“ (niemand) oder „me“' },
+        done: { type: 'string', enum: ['open', 'done', 'all'], description: 'Default: open' },
+        assignee: { type: 'string', description: 'User ID, email, or name; use “none” or “me” where applicable' },
         priority: { type: 'string' },
         tag: { type: 'string' },
         due: { type: 'string', enum: ['overdue', 'today', 'week', 'month', 'none'] },
         query: { type: 'string' },
-        top_level: { type: 'boolean', description: 'Nur Aufgaben ohne übergeordnete Aufgabe' },
+        top_level: { type: 'boolean', description: 'Only tasks without a parent task' },
         limit: { type: 'integer', minimum: 1, maximum: 500 },
       },
       ['location_id'],
@@ -173,8 +173,8 @@ export const TOOLS: Tool[] = [
   },
   {
     name: 'ghl_pm_get_task',
-    title: 'Planung: Aufgabe ansehen',
-    description: 'Eine Aufgabe mit Unteraufgaben, Checklisten, Abhängigkeiten, Kommentaren, Anhängen, Aktivität und gebuchter Zeit.',
+    title: 'Planning: Get task',
+    description: 'A task with subtasks, checklists, dependencies, comments, attachments, activity, and logged time.',
     inputSchema: obj({ ...LOC, task_id: { type: 'string' } }, ['location_id', 'task_id']),
     annotations: RO,
     run: async (call, a) => {
@@ -196,9 +196,9 @@ export const TOOLS: Tool[] = [
   },
   {
     name: 'ghl_pm_create_task',
-    title: 'Planung: Aufgabe anlegen',
-    description: 'Legt eine Aufgabe an – auch mit Unteraufgaben in einem Aufruf (subtasks, beliebig verschachtelt, z. B. für einen ganzen Projektplan), Checkliste, Zuständigen, Terminen, Aufwand und Wiederholung. Zuständige per Name, E-Mail oder ID.',
-    inputSchema: obj({ ...LOC, ...TASK_FIELDS, subtasks: { type: 'array', items: { anyOf: [{ type: 'string' }, SUBTASK] }, description: 'Unteraufgaben (Titel oder Objekte, verschachtelbar)' } }, ['location_id', 'title']),
+    title: 'Planning: Create task',
+    description: 'Creates a task with optional nested subtasks, checklist, assignees, dates, effort, and recurrence. Assignees can be given by name, email, or ID.',
+    inputSchema: obj({ ...LOC, ...TASK_FIELDS, subtasks: { type: 'array', items: { anyOf: [{ type: 'string' }, SUBTASK] }, description: 'Subtasks (titles or nested objects)' } }, ['location_id', 'title']),
     annotations: W,
     run: async (call, a) => {
       const body = await withPeople(call, a.location_id, taskBody(a));
@@ -208,8 +208,8 @@ export const TOOLS: Tool[] = [
   },
   {
     name: 'ghl_pm_update_task',
-    title: 'Planung: Aufgabe ändern',
-    description: 'Ändert Felder einer Aufgabe (nur übergebene): Titel, Beschreibung, Status, Priorität, Zuständige (assignees ersetzt, add_assignees ergänzt), Termine, Aufwand, Tags, Checklisten, Projekt (verschiebt samt Unteraufgaben). Weitere Unteraufgaben mit ghl_pm_create_task und parent_id.',
+    title: 'Planning: Update task',
+    description: 'Updates only the supplied task fields: title, description, status, priority, assignees (replaced; add_assignees appends), dates, effort, tags, checklists, or project (moves the task and its subtasks). Add more subtasks with ghl_pm_create_task and parent_id.',
     inputSchema: obj({ ...LOC, task_id: { type: 'string' }, ...TASK_FIELDS, title: { type: 'string' }, add_assignees: { type: 'array', items: { type: 'string' } }, remove_assignees: { type: 'array', items: { type: 'string' } } }, ['location_id', 'task_id']),
     annotations: { ...W, idempotentHint: true },
     run: async (call, a) => {
@@ -221,9 +221,9 @@ export const TOOLS: Tool[] = [
   },
   {
     name: 'ghl_pm_move_task',
-    title: 'Planung: Status setzen',
+    title: 'Planning: Set task status',
     description: 'Sets a task status by project status name (for example, “In review”) or by category (todo|active|done). “Done” completes the task; recurring tasks create the next occurrence.',
-    inputSchema: obj({ ...LOC, task_id: { type: 'string' }, status: { type: 'string', description: 'Statusname' }, category: { type: 'string', enum: ['todo', 'active', 'done'] } }, ['location_id', 'task_id']),
+    inputSchema: obj({ ...LOC, task_id: { type: 'string' }, status: { type: 'string', description: 'Status name' }, category: { type: 'string', enum: ['todo', 'active', 'done'] } }, ['location_id', 'task_id']),
     annotations: { ...W, idempotentHint: true },
     run: async (call, a) => {
       if (!a.status && !a.category) throw new HttpError(400, "Give status or category");
@@ -232,8 +232,8 @@ export const TOOLS: Tool[] = [
   },
   {
     name: 'ghl_pm_comment',
-    title: 'Planung: Kommentar',
-    description: 'Kommentiert eine Aufgabe. @Name im Text (oder mentions: [Nutzer-IDs]) benachrichtigt die Person.',
+    title: 'Planning: Comment on task',
+    description: 'Comments on a task. Mention a person with @name in the text or pass their user ID in mentions.',
     inputSchema: obj({ ...LOC, task_id: { type: 'string' }, body: { type: 'string' }, mentions: { type: 'array', items: { type: 'string' } } }, ['location_id', 'task_id', 'body']),
     annotations: W,
     run: async (call, a) => {
@@ -244,8 +244,8 @@ export const TOOLS: Tool[] = [
   },
   {
     name: 'ghl_pm_add_dependency',
-    title: 'Planung: Abhängigkeit',
-    description: 'Lässt eine Aufgabe auf eine andere warten (task_id wartet auf depends_on). type: FS Ende→Start (Standard), SS Start→Start, FF Ende→Ende, SF Start→Ende; lag_days = Versatz in Tagen (negativ = Überlappung). Zirkelbezüge werden abgelehnt. Mit adjust_dates=true werden Termine nachgezogen.',
+    title: 'Planning: Add dependency',
+    description: 'Makes one task wait for another (task_id waits for depends_on). type: FS finish-to-start (default), SS start-to-start, FF finish-to-finish, or SF start-to-finish; lag_days is the offset in days (negative values overlap). Circular dependencies are rejected. Set adjust_dates=true to shift dates accordingly.',
     inputSchema: obj({ ...LOC, task_id: { type: 'string' }, depends_on: { type: 'string' }, type: { type: 'string', enum: ['FS', 'SS', 'FF', 'SF'] }, lag_days: { type: 'integer' }, adjust_dates: { type: 'boolean' } }, ['location_id', 'task_id', 'depends_on']),
     annotations: W,
     run: async (call, a) => {
@@ -259,8 +259,8 @@ export const TOOLS: Tool[] = [
   },
   {
     name: 'ghl_pm_gantt',
-    title: 'Planung: Zeitplan und kritischer Pfad',
-    description: 'Der Zeitplan eines Projekts (Start/Ende je Aufgabe, Abhängigkeiten, Puffer) mit kritischem Pfad und verletzten Abhängigkeiten.',
+    title: 'Planning: Schedule and critical path',
+    description: 'Project schedule with each task’s start and end dates, dependencies, float, critical path, and violated dependencies.',
     inputSchema: obj({ ...LOC, project_id: { type: 'string' } }, ['location_id', 'project_id']),
     annotations: RO,
     run: async (call, a) => {
@@ -276,10 +276,10 @@ export const TOOLS: Tool[] = [
   },
   {
     name: 'ghl_pm_log_time',
-    title: 'Zeit buchen',
-    description: 'Bucht Arbeitszeit auf eine Aufgabe oder ein Projekt: minutes/hours am Tag `date` (Standard heute) oder start_at + end_at. Überschneidungen mit anderen Einträgen derselben Person werden abgelehnt. user_id: wessen Zeit (Standard: der angemeldete Nutzer).',
+    title: 'Log time',
+    description: 'Logs time to a task or project: provide minutes/hours for `date` (defaults to today) or start_at + end_at. Overlapping entries for the same person are rejected. user_id selects whose time to log (defaults to the signed-in user).',
     inputSchema: obj(
-      { ...LOC, task_id: { type: 'string' }, project_id: { type: 'string' }, minutes: { type: 'number' }, hours: { type: 'number' }, date: { type: 'string', description: "YYYY-MM-DD" }, start_at: { type: 'string' }, end_at: { type: 'string' }, note: { type: 'string' }, billable: { type: 'boolean' }, user_id: { type: 'string', description: 'Nutzer-ID, E-Mail oder Name' } },
+      { ...LOC, task_id: { type: 'string' }, project_id: { type: 'string' }, minutes: { type: 'number' }, hours: { type: 'number' }, date: { type: 'string', description: "YYYY-MM-DD" }, start_at: { type: 'string' }, end_at: { type: 'string' }, note: { type: 'string' }, billable: { type: 'boolean' }, user_id: { type: 'string', description: 'User ID, email, or name' } },
       ['location_id'],
     ),
     annotations: W,
@@ -292,8 +292,8 @@ export const TOOLS: Tool[] = [
   },
   {
     name: 'ghl_pm_timer',
-    title: 'Zeit: Timer starten/stoppen',
-    description: 'Startet den Timer einer Person auf einer Aufgabe/einem Projekt (ein laufender Timer wird dabei gestoppt – es läuft immer nur einer) oder stoppt ihn. action: start | stop | status.',
+    title: 'Time: Start or stop timer',
+    description: 'Starts a person’s timer on a task or project (stopping any other running timer) or stops it. action: start | stop | status.',
     inputSchema: obj({ ...LOC, action: { type: 'string', enum: ['start', 'stop', 'status'] }, task_id: { type: 'string' }, project_id: { type: 'string' }, note: { type: 'string' }, user_id: { type: 'string' } }, ['location_id', 'action']),
     annotations: W,
     run: async (call, a) => {
@@ -309,9 +309,9 @@ export const TOOLS: Tool[] = [
   },
   {
     name: 'ghl_pm_timesheet_summary',
-    title: 'Zeit: Auswertung',
-    description: 'Stunden im Zeitraum gruppiert nach Projekt, Person, Kunde, Aufgabe, Tag oder Woche (gesamt und abrechenbar). Ohne Zeitraum: die laufende Woche. Mit week + user_id: der Wochenzettel einer Person (Tage × Aufgaben, Freigabestatus).',
-    inputSchema: obj({ ...LOC, from: { type: 'string' }, to: { type: 'string' }, group: { type: 'string', enum: ['project', 'user', 'client', 'task', 'day', 'week'] }, project_id: { type: 'string' }, user_id: { type: 'string' }, week: { type: 'string', description: 'Ein Tag der Woche (JJJJ-MM-TT) – liefert den Wochenzettel von user_id' } }, ['location_id']),
+    title: 'Time: Report',
+    description: 'Hours in a date range grouped by project, person, customer, task, day, or week (total and billable). Defaults to the current week. With week + user_id, returns a person’s weekly timesheet (days × tasks and approval status).',
+    inputSchema: obj({ ...LOC, from: { type: 'string' }, to: { type: 'string' }, group: { type: 'string', enum: ['project', 'user', 'client', 'task', 'day', 'week'] }, project_id: { type: 'string' }, user_id: { type: 'string' }, week: { type: 'string', description: 'A date in the week (YYYY-MM-DD); returns the timesheet for user_id' } }, ['location_id']),
     annotations: RO,
     run: async (call, a) => {
       const user_id = a.user_id ? (await people(call, a.location_id, [a.user_id]))![0] : undefined;
@@ -326,9 +326,9 @@ export const TOOLS: Tool[] = [
   },
   {
     name: 'ghl_pm_invoice_time',
-    title: 'Zeit: In Rechnung stellen',
-    description: 'Erstellt aus den abrechenbaren, noch nicht abgerechneten Zeiten eines Projekts einen Rechnungsentwurf (Rechnungsmodul): Stunden × Stundensatz (Person im Projekt → Projekt → Person → Standard), Zeilen je Aufgabe/Person/Projekt/Eintrag. Die Einträge gelten danach als abgerechnet; verschickt wird nichts.',
-    inputSchema: obj({ ...LOC, project_id: { type: 'string' }, from: { type: 'string' }, to: { type: 'string' }, group_by: { type: 'string', enum: ['task', 'user', 'project', 'entry'] }, title: { type: 'string' }, notes: { type: 'string' }, contact_id: { type: 'string', description: 'Rechnungsempfänger, falls das Projekt keinen Kunden hat' } }, ['location_id', 'project_id']),
+    title: 'Time: Create invoice draft',
+    description: 'Creates an invoice draft from billable, uninvoiced time for a project: hours × hourly rate (person on project → project → person → default), with rows grouped by task/person/project/entry. Entries are then marked as invoiced; nothing is sent.',
+    inputSchema: obj({ ...LOC, project_id: { type: 'string' }, from: { type: 'string' }, to: { type: 'string' }, group_by: { type: 'string', enum: ['task', 'user', 'project', 'entry'] }, title: { type: 'string' }, notes: { type: 'string' }, contact_id: { type: 'string', description: 'Invoice recipient if the project has no customer' } }, ['location_id', 'project_id']),
     annotations: W,
     run: async (call, a) => {
       const { location_id, ...body } = a;
@@ -338,9 +338,9 @@ export const TOOLS: Tool[] = [
   },
   {
     name: 'ghl_pm_my_tasks',
-    title: 'Planung: Meine Aufgaben',
+    title: 'Planning: My tasks',
     description: 'Lists a person’s open tasks across projects, grouped by due date (overdue, today, this week, later, or no date).',
-    inputSchema: obj({ ...LOC, user_id: { type: 'string', description: 'Nutzer-ID, E-Mail oder Name (Standard: der angemeldete Nutzer)' } }, ['location_id']),
+    inputSchema: obj({ ...LOC, user_id: { type: 'string', description: 'User ID, email, or name (defaults to the signed-in user)' } }, ['location_id']),
     annotations: RO,
     run: async (call, a) => {
       const user_id = a.user_id ? (await people(call, a.location_id, [a.user_id]))![0] : undefined;
@@ -372,8 +372,8 @@ const TIME_ENTRIES: ReportSource = {
     { key: 'task', label: "Task", type: 'string', sql: `NULLIF(e.task_title, '')`, empty: "No task" },
     { key: 'billable', label: "Billable", type: 'boolean', sql: 'e.billable', options: { '1': "Billable", '0': "Not billable" } },
     { key: 'billed', label: "Billed", type: 'boolean', sql: 'CASE WHEN e.invoice_id IS NULL THEN 0 ELSE 1 END', options: { '1': "Billed", '0': "Open" } },
-    { key: 'approval', label: "Approval", type: 'enum', sql: 'e.approval', options: { open: "Open", submitted: "Submitted", approved: "Approved", rejected: 'Abgelehnt' } },
-    { key: 'source', label: 'Herkunft', type: 'enum', sql: 'e.source', options: { timer: 'Timer', manual: "Manual", api: "API / AI" } },
+    { key: 'approval', label: "Approval", type: 'enum', sql: 'e.approval', options: { open: "Open", submitted: "Submitted", approved: "Approved", rejected: 'Rejected' } },
+    { key: 'source', label: 'Source', type: 'enum', sql: 'e.source', options: { timer: 'Timer', manual: "Manual", api: "API / AI" } },
     { key: 'hours', label: "Hours", type: 'number', sql: '(e.seconds / 3600.0)', format: 'number' },
   ],
   calcs: [

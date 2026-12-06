@@ -41,6 +41,7 @@ const ENGLISH_ANCHORS = new Map([
   ['sites#der-editor', 'the-editor'],
   ['sites#inhalte-cms', 'content-cms'],
   ['stripe#kauf-links', 'buy-links'],
+  ['werkstatt#so-testest-du-die-werkstatt', 'how-to-test-the-workshop'],
 ]);
 
 export const englishDocAnchor = (page: string, anchor: string): string => ENGLISH_ANCHORS.get(`${page}#${anchor}`) ?? anchor;
