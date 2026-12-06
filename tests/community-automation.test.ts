@@ -71,7 +71,7 @@ describe('steps', () => {
   it('adds a contact to a community with a tier, once, and removes them again', async () => {
     const add = await runWorkflow(t, [{ type: 'community_join', group_id: g.id, tier: 'Mitglied' }, { type: 'community_join', group_id: g.id }, { type: 'community_leave', group_id: g.id }, { type: 'community_leave', group_id: g.id }], { contact: { email: 'neu@example.de' } });
     expect(add.run.status).toBe('completed');
-    expect(results(add.log)).toEqual([`Automatik-Club: Mitglied geworden (Stufe ${tier.name})`, 'Automatik-Club: War schon Mitglied', 'Mitgliedschaft in „Automatik-Club“ beendet', 'War nicht Mitglied in „Automatik-Club“']);
+    expect(results(add.log)).toEqual([`Automatik-Club: Membership added (tier ${tier.name})`, 'Automatik-Club: Already a member', 'Membership in “Automatik-Club” ended', 'Was not a member of “Automatik-Club”']);
     expect(t.app.db.get<any>('SELECT status FROM community_memberships WHERE contact_id = ?', add.contact.id)!.status).toBe('canceled');
   });
 
@@ -79,13 +79,13 @@ describe('steps', () => {
     const r = await runWorkflow(t, [{ type: 'community_join', group_id: 'fremd' }], { contact: { email: 'x1@example.de' } });
     expect(results(r.log)[0]).toBe("Community group not found");
     const r2 = await runWorkflow(t, [{ type: 'community_join', group_id: g.id, tier: 'Gibt es nicht' }], { contact: { email: 'x2@example.de' } });
-    expect(results(r2.log)[0]).toContain('Stufe „Gibt es nicht“ gibt es nicht');
+    expect(results(r2.log)[0]).toContain('Level “Gibt es nicht” does not exist');
     const open = (await t.api.post('/api/community/groups', { name: 'Offener Club' })).data;
     const r3 = await runWorkflow(t, [{ type: 'community_join', group_id: open.id }], { contact: { email: 'x3@example.de' } });
-    expect(results(r3.log)[0]).toBe('Aufgenommen in „Offener Club“'); // other groups keep the old behaviour: access comes from tags or courses
+    expect(results(r3.log)[0]).toBe('Added to “Offener Club”'); // other groups keep the old behaviour: access comes from tags or courses
     const tagged = (await t.api.post('/api/community/groups', { name: 'Tag-Club', access: { mode: 'tags', tags: ['club'] } })).data;
     const r4 = await runWorkflow(t, [{ type: 'community_join', group_id: tagged.id }, { type: 'community_leave', group_id: tagged.id }], { contact: { email: 'x4@example.de' } });
-    expect(results(r4.log)).toEqual(['Aufgenommen in „Tag-Club“', 'Entfernt aus „Tag-Club“']);
+    expect(results(r4.log)).toEqual(['Added to “Tag-Club”', 'Removed from “Tag-Club”']);
   });
 
   it('grants a badge, gives points, writes a message and a post with merge fields', async () => {
@@ -101,21 +101,21 @@ describe('steps', () => {
       ],
       { contact: { first_name: 'Berta', email: 'berta@example.de' } },
     );
-    expect(results(r.log).slice(0, 3)).toEqual([expect.stringContaining('Mitglied geworden'), 'Abzeichen „Unterstützer“ vergeben', 'Hatte „Unterstützer“ schon']);
-    expect(results(r.log)[3]).toContain('gibt es in „Automatik-Club“ nicht');
+    expect(results(r.log).slice(0, 3)).toEqual([expect.stringContaining('Membership added'), 'Awarded badge “Unterstützer”', 'Already had badge “Unterstützer”']);
+    expect(results(r.log)[3]).toContain('does not exist in “Automatik-Club”');
     const pts = await runWorkflow(t, [{ type: 'community_join', group_id: g.id }, { type: 'community_award_points', group_id: g.id, points: 12, reason: 'Gratis' }, { type: 'community_award_points', group_id: g.id, points: -5 }, { type: 'community_award_points', group_id: g.id, points: 0 }], { contact: { email: 'cora@example.de' } });
-    expect(results(pts.log).slice(1, 3)).toEqual(['+12 Punkte in „Automatik-Club“', '-5 Punkte in „Automatik-Club“']);
-    expect(results(pts.log)[3]).toContain('zwischen -10000 und 10000');
+    expect(results(pts.log).slice(1, 3)).toEqual(['+12 points in “Automatik-Club”', '-5 points in “Automatik-Club”']);
+    expect(results(pts.log)[3]).toContain('between -10000 and 10000');
     expect(t.app.db.get<{ n: number }>('SELECT COALESCE(SUM(points), 0) AS n FROM community_points WHERE contact_id = ?', pts.contact.id)!.n).toBe(7);
     const outsider = await runWorkflow(t, [{ type: 'community_award_points', group_id: g.id, points: 5 }], { contact: { email: 'draussen@example.de' } });
-    expect(results(outsider.log)[0]).toContain('kein Mitglied');
+    expect(results(outsider.log)[0]).toContain('is not a member');
     const dm = await runWorkflow(t, [{ type: 'community_send_dm', text: 'Hallo {{contact.first_name}}, willkommen!', from_name: 'Sabine' }, { type: 'community_join', group_id: g.id }, { type: 'community_send_dm', text: 'Hallo {{contact.first_name}}, willkommen!', from_name: 'Sabine' }], { contact: { first_name: 'Dora', email: 'dora@example.de' } });
-    expect(results(dm.log)[0]).toContain('in keiner Community');
+    expect(results(dm.log)[0]).toContain('not in any community');
     const msg = t.app.db.get<any>(`SELECT * FROM community_dm_messages WHERE body LIKE 'Hallo Dora%'`);
     expect(msg).toMatchObject({ body: 'Hallo Dora, willkommen!', sender_name: 'Sabine', sender_id: '_team' });
     const post = await runWorkflow(t, [{ type: 'community_post', group_id: g.id, channel: ch.name, title: 'Neu: {{contact.first_name}}', body: 'Sagt Hallo!', pinned: true }, { type: 'community_post', group_id: g.id, channel: 'Nirgends', title: 'x', body: 'y' }], { contact: { first_name: 'Emil', email: 'emil@example.de' } });
-    expect(results(post.log)[0]).toContain('Beitrag „Neu: Emil“');
-    expect(results(post.log)[1]).toContain('Kanal „Nirgends“ gibt es nicht');
+    expect(results(post.log)[0]).toContain('Posted “Neu: Emil”');
+    expect(results(post.log)[1]).toContain('Channel “Nirgends” does not exist');
     expect(t.app.db.get<any>(`SELECT pinned, author_name FROM community_posts WHERE title = 'Neu: Emil'`)).toMatchObject({ pinned: 1, author_name: 'Team' });
     expect(post.vars.community_post_id).toBeTruthy();
   });

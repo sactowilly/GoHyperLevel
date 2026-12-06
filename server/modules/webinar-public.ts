@@ -60,7 +60,7 @@ export const webinarPublicModule: Module = {
       try {
         return await fn();
       } catch (e) {
-        if (e instanceof HttpError) return noticePage(app, e.status === 410 ? 'Nicht mehr verfügbar' : "Page not found", e.message, e.status);
+        if (e instanceof HttpError) return noticePage(app, e.status === 410 ? 'No longer available' : "Page not found", e.message, e.status);
         throw e;
       }
     };
@@ -106,8 +106,8 @@ export const webinarPublicModule: Module = {
         const at = nowOf(app);
         const win = replayWindow(w, reg, at);
         if (!win.available) {
-          const why = win.reason === 'expired' ? 'Die Aufzeichnung ist leider nicht mehr verfügbar.' : win.reason === 'not_yet' ? 'Die Aufzeichnung steht nach dem Webinar bereit.' : 'Zu diesem Webinar gibt es keine Aufzeichnung.';
-          return noticePage(app, w.title, why, win.reason === 'expired' ? 410 : 200, win.reason === 'not_yet' ? { href: linksOf(app, w, reg.id).join_url, label: 'Zum Webinar-Raum' } : undefined);
+          const why = win.reason === 'expired' ? 'This recording is no longer available.' : win.reason === 'not_yet' ? 'The recording will be available after the webinar.' : 'There is no recording for this webinar.';
+          return noticePage(app, w.title, why, win.reason === 'expired' ? 410 : 200, win.reason === 'not_yet' ? { href: linksOf(app, w, reg.id).join_url, label: 'Go to the webinar room' } : undefined);
         }
         return roomPage(app, w, roomConfig(app, w, reg, 'replay', at, { token: t }), existsSync(hlsFile()));
       })(),
@@ -124,8 +124,8 @@ export const webinarPublicModule: Module = {
         const { w, reg } = viewer(ctx.params.slug, ctx.query.get('t'));
         const r = ctaClick(app, w, reg, nowOf(app));
         if (r.url) return redirect(r.url);
-        if (r.expired) return noticePage(app, 'Das Angebot ist beendet', 'Die Frist für dieses Angebot ist abgelaufen.', 410);
-        return noticePage(app, 'Kein Angebot', 'Zu diesem Webinar gibt es gerade kein Angebot.', 404);
+        if (r.expired) return noticePage(app, 'Offer ended', 'This offer has expired.', 410);
+        return noticePage(app, 'No offer', 'There is no offer for this webinar right now.', 404);
       })(),
     );
 
@@ -134,15 +134,15 @@ export const webinarPublicModule: Module = {
       asPage(() => {
         const t = String(ctx.query.get('t') ?? '');
         const { w } = viewer(ctx.params.slug, t);
-        const body = `<div class="wrap"><div class="card"><h1>Anmeldung absagen?</h1><p class="muted">Du bekommst dann keine Erinnerungen mehr für „${esc(w.title)}“.</p><form method="post" action="${esc(pageUrl(app, w))}/cancel?t=${encodeURIComponent(t)}"><button type="submit">Ja, absagen</button> <a class="btn secondary" href="${esc(pageUrl(app, w))}/watch?t=${encodeURIComponent(t)}">Nein, zurück</a></form></div></div>`;
-        return { __raw: true, status: 200, headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store', 'referrer-policy': 'no-referrer', 'content-security-policy': `default-src 'none'; style-src 'unsafe-inline'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'` }, body: publicPage({ title: 'Anmeldung absagen', body }) };
+        const body = `<div class="wrap"><div class="card"><h1>Cancel your registration?</h1><p class="muted">You will no longer receive reminders for “${esc(w.title)}.”</p><form method="post" action="${esc(pageUrl(app, w))}/cancel?t=${encodeURIComponent(t)}"><button type="submit">Yes, cancel</button> <a class="btn secondary" href="${esc(pageUrl(app, w))}/watch?t=${encodeURIComponent(t)}">No, go back</a></form></div></div>`;
+        return { __raw: true, status: 200, headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store', 'referrer-policy': 'no-referrer', 'content-security-policy': `default-src 'none'; style-src 'unsafe-inline'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'` }, body: publicPage({ title: 'Cancel registration', body }) };
       })(),
     );
     router.post('/w/:slug/cancel', 'public', (ctx) =>
       asPage(() => {
         const { w, reg } = viewer(ctx.params.slug, ctx.query.get('t'));
-        cancelRegistration(app, w, reg, 'über den Link');
-        return noticePage(app, 'Anmeldung abgesagt', 'Deine Anmeldung ist abgesagt. Du kannst dich jederzeit neu anmelden.', 200, { href: pageUrl(app, w), label: 'Neu anmelden' });
+        cancelRegistration(app, w, reg, 'via the link');
+        return noticePage(app, 'Registration canceled', 'Your registration has been canceled. You can register again at any time.', 200, { href: pageUrl(app, w), label: 'Register again' });
       })(),
     );
 
@@ -210,7 +210,7 @@ export const webinarPublicModule: Module = {
     });
 
     router.post('/api/public/webinars/:slug/register', 'public', (ctx) => {
-      if (limited(ctx.ip)) throw new HttpError(429, 'Zu viele Anfragen – bitte kurz warten');
+      if (limited(ctx.ip)) throw new HttpError(429, 'Too many requests; please wait a moment.');
       const w = published(ctx.params.slug);
       const b = ctx.body ?? {};
       // Hidden field only bots fill in: a polite "yes" and nothing stored.
@@ -225,7 +225,7 @@ export const webinarPublicModule: Module = {
         first_name: str(b.first_name, "First name", { max: 100 }),
         last_name: str(b.last_name, "Last name", { max: 100 }),
         phone,
-        session: str(b.session, 'Termin', { max: 40 }),
+        session: str(b.session, 'Session', { max: 40 }),
         tz: isValidTz(String(b.tz ?? '')) ? String(b.tz) : undefined,
         source: 'page',
         consent: true,

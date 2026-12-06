@@ -176,8 +176,8 @@ describe('honest wording', () => {
 
   it('applies to the label, the replay label and the texts the room shows', () => {
     const w = cleanWebinar({ title: 'Test' });
-    expect(w.settings.room.label).toBe('Automatisiertes Webinar');
-    expect(w.settings.room.replay_label).toBe('Aufzeichnung');
+    expect(w.settings.room.label).toBe('Automated webinar');
+    expect(w.settings.room.replay_label).toBe('Recording');
     expect(w.settings.room.show_counter).toBe(false);
     expect(w.settings.room.scripted_enabled).toBe(false);
     for (const settings of [{ room: { label: 'Live-Webinar' } }, { room: { replay_label: 'Live-Mitschnitt' } }, { room: { waiting_text: 'Gleich live!' } }, { room: { ended_text: 'Das Live-Event ist vorbei' } }, { registration: { headline: 'Live dabei sein' } }]) {

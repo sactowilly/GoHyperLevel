@@ -139,10 +139,10 @@ export function registerContact(app: App, w: Webinar, input: RegisterInput): Reg
   app.db.insert('webinar_registrations', row);
   const reg = getRegistration(app, row.id as string)!;
   const links = linksOf(app, w, reg.id);
-  logActivity(app, w.location_id, contact.id, 'webinar.registered', `Für Webinar „${w.title}“ angemeldet (${whenText(start, tz)})`, { webinar_id: w.id, session: start });
+  logActivity(app, w.location_id, contact.id, 'webinar.registered', `Registered for webinar “${w.title}” (${whenText(start, tz)})`, { webinar_id: w.id, session: start });
   app.events.emit(w.location_id, 'webinar.registered', eventData(app, w, reg, contact, { join_url: links.join_url, replay_url: links.replay_url }));
   if (!input.silent) void sendConfirmation(app, w, reg).catch((e) => console.error('[webinar] confirmation:', e));
-  if (w.settings.registration.notify_team) void notifyTeam(app, w.location_id, `Neue Webinar-Anmeldung: ${w.title}`, `${contact.first_name} ${contact.last_name} <${contact.email}>\nTermin: ${whenText(start, webinarTz(app, w))}`).catch(() => undefined);
+  if (w.settings.registration.notify_team) void notifyTeam(app, w.location_id, `New webinar registration: ${w.title}`, `${contact.first_name} ${contact.last_name} <${contact.email}>\nSession: ${whenText(start, webinarTz(app, w))}`).catch(() => undefined);
   return { registration: reg, contact, created: true, session: { start, kind } };
 }
 
@@ -173,7 +173,7 @@ const linksOnly = (app: App, w: Webinar, reg: Registration) => {
 export function cancelRegistration(app: App, w: Webinar, reg: Registration, by: string) {
   if (reg.status === 'cancelled') return;
   app.db.run(`UPDATE webinar_registrations SET status = 'cancelled' WHERE id = ?`, reg.id);
-  logActivity(app, w.location_id, reg.contact_id, 'webinar.cancelled', `Webinar-Anmeldung „${w.title}“ abgesagt (${by})`, { webinar_id: w.id, session: reg.session_start });
+  logActivity(app, w.location_id, reg.contact_id, 'webinar.cancelled', `Webinar registration for “${w.title}” canceled (${by})`, { webinar_id: w.id, session: reg.session_start });
 }
 
 // --- e-mail and SMS --------------------------------------------------------------------------------
@@ -209,7 +209,7 @@ export function icsOf(app: App, w: Webinar, reg: Registration): string {
     `DTSTART:${fmt(reg.session_start)}`,
     `DTEND:${fmt(end)}`,
     `SUMMARY:${esc(w.title)}`,
-    `DESCRIPTION:${esc(`${w.presenter_name ? `${w.presenter_name}\n` : ''}Automatisiertes Webinar – hier geht es zum Raum: ${links.join_url}`)}`,
+    `DESCRIPTION:${esc(`${w.presenter_name ? `${w.presenter_name}\n` : ''}Automated webinar – join the room here: ${links.join_url}`)}`,
     `URL:${links.join_url}`,
     `STATUS:${reg.status === 'cancelled' ? 'CANCELLED' : 'CONFIRMED'}`,
     'BEGIN:VALARM',
@@ -252,7 +252,7 @@ export async function sendConfirmation(app: App, w: Webinar, reg: Registration) 
     channel: 'email',
     subject: render(s.confirmation_subject, data),
     body: render(s.confirmation_body, data),
-    source: 'Webinar-Bestätigung',
+    source: 'Webinar confirmation',
     ignoreDnd: true,
     attachments: [{ filename: 'webinar.ics', content: icsOf(app, w, reg), contentType: 'text/calendar; charset=utf-8; method=PUBLISH' }],
   });
@@ -312,7 +312,7 @@ export async function sendDueReminders(app: App, at = nowOf(app)): Promise<numbe
         const claimed = app.db.run(`INSERT OR IGNORE INTO webinar_reminders (registration_id, key, channel, status, error, sent_at) VALUES (?, ?, ?, 'sending', '', ?)`, reg.id, item.key, channel, iso(app)).changes > 0;
         if (!claimed) continue;
         try {
-          const out = await sendToContact(app, w.location_id, channel === 'email' ? { contactId: contact.id, channel, subject: render(item.subject, data), body: render(item.body, data), source: 'Webinar-Erinnerung' } : { contactId: contact.id, channel, body: render(item.sms_text, data), source: 'Webinar-Erinnerung' });
+          const out = await sendToContact(app, w.location_id, channel === 'email' ? { contactId: contact.id, channel, subject: render(item.subject, data), body: render(item.body, data), source: 'Webinar reminder' } : { contactId: contact.id, channel, body: render(item.sms_text, data), source: 'Webinar reminder' });
           const failed = (out as { status?: string }).status === 'failed';
           app.db.run('UPDATE webinar_reminders SET status = ?, error = ? WHERE registration_id = ? AND key = ? AND channel = ?', failed ? 'failed' : 'sent', failed ? String((out as { error?: string }).error ?? '').slice(0, 200) : '', reg.id, item.key, channel);
           if (!failed) sent++;

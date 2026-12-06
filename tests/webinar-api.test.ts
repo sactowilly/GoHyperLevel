@@ -69,7 +69,7 @@ describe('create, edit, publish', () => {
     const b = await make('Mein Webinar');
     expect(a).toMatchObject({ title: 'Mein Webinar', slug: 'mein-webinar', status: 'draft', duration_s: 0, video: { type: 'none' } });
     expect(b.slug).toBe('mein-webinar-2');
-    expect(a.settings.room).toMatchObject({ label: 'Automatisiertes Webinar', replay_label: 'Aufzeichnung', show_counter: false, scripted_enabled: false, questions: true });
+    expect(a.settings.room).toMatchObject({ label: 'Automated webinar', replay_label: 'Recording', show_counter: false, scripted_enabled: false, questions: true });
     expect(a.settings.reminders.items.map((r: any) => [r.key, r.offset_min])).toEqual([['24h', 1440], ['1h', 60], ['15m', 15], ['start', 0]]);
     expect(a.settings.replay).toEqual({ enabled: true, hours: 48 });
     expect(a.urls.page).toBe('http://localhost/w/mein-webinar');
@@ -102,13 +102,13 @@ describe('create, edit, publish', () => {
   it('changes settings section by section without losing the rest, and refuses anything that calls the webinar live', async () => {
     const w = await make('Einstellungen');
     const r = await t.api.patch(`/api/webinars/${w.id}`, { settings: { room: { show_counter: true }, replay: { hours: 72 } } });
-    expect(r.data.settings.room).toMatchObject({ show_counter: true, label: 'Automatisiertes Webinar', questions: true });
+    expect(r.data.settings.room).toMatchObject({ show_counter: true, label: 'Automated webinar', questions: true });
     expect(r.data.settings.replay).toEqual({ enabled: true, hours: 72 });
     expect(r.data.settings.reminders.items).toHaveLength(4);
     const live = await t.api.patch(`/api/webinars/${w.id}`, { settings: { room: { label: 'Live-Webinar' } } });
     expect(live.status).toBe(400);
     expect(live.data.error).toMatch(/nicht als „live“ bezeichnet/);
-    expect((await t.api.get(`/api/webinars/${w.id}`)).data.settings.room.label).toBe('Automatisiertes Webinar');
+    expect((await t.api.get(`/api/webinars/${w.id}`)).data.settings.room.label).toBe('Automated webinar');
     // scripted messages: off by default, kept when switched on, sorted by time
     const s = await t.api.patch(`/api/webinars/${w.id}`, { duration_s: 600, settings: { room: { scripted_enabled: true, scripted: [{ at_s: 300, name: 'Team', text: 'Später' }, { at_s: 30, text: 'Früh' }] } } });
     expect(s.data.settings.room.scripted.map((m: any) => [m.at_s, m.text, m.name])).toEqual([[30, 'Früh', 'Team'], [300, 'Später', 'Team']]);
@@ -200,7 +200,7 @@ describe('registrations by the team', () => {
     expect(audit('webinars.registrations.create').length).toBeGreaterThanOrEqual(3);
     // silent: no confirmation for the import
     await t.app.events.flush();
-    const mails = (email: string) => t.app.db.all<any>(`SELECT m.* FROM messages m JOIN contacts c ON c.id = m.contact_id WHERE c.email = ? AND m.source = 'Webinar-Bestätigung'`, email);
+    const mails = (email: string) => t.app.db.all<any>(`SELECT m.* FROM messages m JOIN contacts c ON c.id = m.contact_id WHERE c.email = ? AND m.source = 'Webinar confirmation'`, email);
     expect(mails('neu@example.com')).toHaveLength(0);
     expect(mails('karla@example.com')).toHaveLength(1);
   });

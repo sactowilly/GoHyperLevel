@@ -18,20 +18,20 @@ import type { Tool } from './mcp.js';
  * come from the community services; the data of each is listed in docs/community.md.
  */
 
-const GROUP: FieldDef = { key: 'group_id', label: "Community group", type: 'group', help: 'Leer = jede Gruppe' };
+const GROUP: FieldDef = { key: 'group_id', label: "Community group", type: 'group', help: 'Leave blank for any group' };
 const GROUP_REQUIRED: FieldDef = { ...GROUP, required: true, help: undefined };
-const grp = { groupId: 'g1', group: { id: 'g1', name: 'Mein Club' } };
+const grp = { groupId: 'g1', group: { id: 'g1', name: 'My Club' } };
 
 export const COMMUNITY_TRIGGERS: TriggerMeta[] = [
-  { type: 'community.member_left', label: "Member left the community", category: 'content', summary: 'Eine Mitgliedschaft endet: Kündigung, fehlgeschlagene Zahlung, Entfernung oder Erstattung.', doc: 'Startet, sobald der Zugang weg ist. {{event.reason}} sagt warum (z. B. canceled, payment_failed, removed, refunded). Gut für Abschiedsmail, Umfrage oder „Zurückholen“-Angebot.', fields: [GROUP], sample: { ...grp, tier: { id: 't1', name: 'Pro' }, reason: 'payment_failed' }, keywords: 'kündigung abgemeldet churn austritt' },
-  { type: 'community.trial_started', label: "Community trial started", category: 'content', summary: 'Jemand startet die kostenlose Testphase einer Stufe.', doc: 'Startet beim Beginn der Testphase. {{event.trial_ends_at}} ist das Ende – damit lässt sich eine Erinnerung kurz davor bauen.', fields: [GROUP, { key: 'tier_id', label: 'Stufe (ID)', type: 'text', placeholder: 'leer = jede' }], sample: { ...grp, tier: { id: 't1', name: 'Pro' }, trial_ends_at: '2026-11-11T12:00:00.000Z' }, keywords: 'probe trial test kostenlos' },
-  { type: 'community.trial_converted', label: "Trial converted to subscription", category: 'content', summary: 'Die erste Zahlung nach der Testphase ist durch.', doc: 'Startet einmal je Person, sobald nach dem Test zum ersten Mal bezahlt wurde.', fields: [GROUP, { key: 'tier_id', label: 'Stufe (ID)', type: 'text', placeholder: 'leer = jede' }], sample: { ...grp, tier: { id: 't1', name: 'Pro' } }, keywords: 'conversion bezahlt abo' },
-  { type: 'community.join_requested', label: "Join request sent", category: 'content', summary: 'Jemand fragt an, einer Community mit Freigabe beizutreten.', doc: 'Startet, wenn die Anfrage in der Warteschlange landet. {{event.answers}} enthält die Antworten auf deine Beitrittsfragen.', fields: [GROUP], sample: { ...grp, tier: { id: 't1', name: 'Mitglied' }, answers: { 'Was ist dein Ziel?': 'Mehr Kunden' } }, keywords: 'anfrage freigabe warteschlange' },
-  { type: 'community.challenge_joined', label: "Challenge started", category: 'content', summary: 'Ein Mitglied macht bei einer Challenge mit.', doc: 'Startet beim ersten Mitmachen oder Einchecken.', fields: [GROUP, { key: 'challenge_id', label: 'Challenge (ID)', type: 'text', placeholder: 'leer = jede' }], sample: { ...grp, challenge: { id: 'c1', title: '30 Tage Schreiben' } }, keywords: 'challenge mitmachen' },
-  { type: 'community.challenge_completed', label: "Challenge completed", category: 'content', summary: 'Ein Mitglied erreicht das Ziel einer Challenge.', doc: 'Startet beim letzten nötigen Check-in. {{event.checkins}} ist die Zahl der Check-ins.', fields: [GROUP, { key: 'challenge_id', label: 'Challenge (ID)', type: 'text', placeholder: 'leer = jede' }], sample: { ...grp, challenge: { id: 'c1', title: '30 Tage Schreiben' }, checkins: 30 }, keywords: 'challenge ziel abgeschlossen' },
-  { type: 'community.badge_earned', label: "Badge earned", category: 'content', summary: 'Ein Mitglied bekommt ein Abzeichen – von Hand oder nach Regel.', doc: '{{event.badge.name}} ist der Name, {{event.by}} wer es vergeben hat (leer = automatisch).', fields: [GROUP, { key: 'badge_id', label: 'Abzeichen (ID)', type: 'text', placeholder: 'leer = jedes' }], sample: { ...grp, badge: { id: 'b1', name: 'Gründungsmitglied', emoji: '🌟' }, by: '' }, keywords: 'badge auszeichnung' },
-  { type: 'community.dm_received', label: "Community message received", category: 'content', summary: 'Ein Mitglied bekommt eine Nachricht – oder schreibt dem Team.', doc: 'Mit „Richtung“ trennst du: „an das Team“ startet, wenn ein Mitglied dem Team schreibt (dann ist der Kontakt der Absender), „an ein Mitglied“, wenn jemand ihm schreibt. {{event.message.text}} ist der Anfang der Nachricht.', fields: [{ key: 'direction', label: "Direction", type: 'select', options: [['', 'beide'], ['to_team', 'an das Team'], ['to_member', 'an ein Mitglied']] }], sample: { from: { id: 'k1', name: 'Anna', team: false }, toTeam: true, message: { id: 'm1', text: 'Ich habe eine Frage zum Abo.' }, threadId: 't1' }, keywords: 'dm direktnachricht privat' },
-  { type: 'community.event_attended', label: "Live call attended", category: 'content', summary: 'Ein Mitglied betritt den Raum eines Live-Calls.', doc: 'Startet einmal je Person und Call. {{event.event.title}} ist der Titel des Termins.', fields: [GROUP, { key: 'event_id', label: 'Termin (ID)', type: 'text', placeholder: 'leer = jeder' }], sample: { ...grp, event: { id: 'e1', title: 'Fragerunde' } }, keywords: 'live call teilnahme anwesend' },
+  { type: 'community.member_left', label: "Member left the community", category: 'content', summary: 'A membership ended because of cancellation, failed payment, removal, or a refund.', doc: 'Runs when access ends. {{event.reason}} gives the reason (for example, canceled, payment_failed, removed, or refunded). Use it for a farewell email, survey, or win-back offer.', fields: [GROUP], sample: { ...grp, tier: { id: 't1', name: 'Pro' }, reason: 'payment_failed' }, keywords: 'kündigung abgemeldet churn austritt' },
+  { type: 'community.trial_started', label: "Community trial started", category: 'content', summary: 'Someone starts a free trial of a membership tier.', doc: 'Runs when the trial starts. {{event.trial_ends_at}} is its end time, which you can use to schedule a reminder.', fields: [GROUP, { key: 'tier_id', label: 'Tier (ID)', type: 'text', placeholder: 'Leave blank for any tier' }], sample: { ...grp, tier: { id: 't1', name: 'Pro' }, trial_ends_at: '2026-11-11T12:00:00.000Z' }, keywords: 'probe trial test kostenlos' },
+  { type: 'community.trial_converted', label: "Trial converted to subscription", category: 'content', summary: 'The first payment after a trial succeeds.', doc: 'Runs once per person when they make their first payment after the trial.', fields: [GROUP, { key: 'tier_id', label: 'Tier (ID)', type: 'text', placeholder: 'Leave blank for any tier' }], sample: { ...grp, tier: { id: 't1', name: 'Pro' } }, keywords: 'conversion bezahlt abo' },
+  { type: 'community.join_requested', label: "Join request sent", category: 'content', summary: 'Someone requests to join a community that requires approval.', doc: 'Runs when the request enters the queue. {{event.answers}} contains the answers to the membership questions.', fields: [GROUP], sample: { ...grp, tier: { id: 't1', name: 'Member' }, answers: { 'What is your goal?': 'Get more customers' } }, keywords: 'anfrage freigabe warteschlange' },
+  { type: 'community.challenge_joined', label: "Challenge started", category: 'content', summary: 'A member joins a challenge.', doc: 'Runs when they first join or check in.', fields: [GROUP, { key: 'challenge_id', label: 'Challenge (ID)', type: 'text', placeholder: 'Leave blank for any challenge' }], sample: { ...grp, challenge: { id: 'c1', title: '30 Days of Writing' } }, keywords: 'challenge mitmachen' },
+  { type: 'community.challenge_completed', label: "Challenge completed", category: 'content', summary: 'A member completes a challenge.', doc: 'Runs at the final required check-in. {{event.checkins}} is the number of check-ins.', fields: [GROUP, { key: 'challenge_id', label: 'Challenge (ID)', type: 'text', placeholder: 'Leave blank for any challenge' }], sample: { ...grp, challenge: { id: 'c1', title: '30 Days of Writing' }, checkins: 30 }, keywords: 'challenge ziel abgeschlossen' },
+  { type: 'community.badge_earned', label: "Badge earned", category: 'content', summary: 'A member receives a badge manually or through a rule.', doc: '{{event.badge.name}} is the badge name; {{event.by}} is who awarded it (blank means automatic).', fields: [GROUP, { key: 'badge_id', label: 'Badge (ID)', type: 'text', placeholder: 'Leave blank for any badge' }], sample: { ...grp, badge: { id: 'b1', name: 'Founding member', emoji: '🌟' }, by: '' }, keywords: 'badge auszeichnung' },
+  { type: 'community.dm_received', label: "Community message received", category: 'content', summary: 'A member receives a message or sends one to the team.', doc: 'Use “Direction” to distinguish messages to the team (the member is the sender) from messages to a member. {{event.message.text}} contains the start of the message.', fields: [{ key: 'direction', label: "Direction", type: 'select', options: [['', 'Both'], ['to_team', 'To the team'], ['to_member', 'To a member']] }], sample: { from: { id: 'k1', name: 'Anna', team: false }, toTeam: true, message: { id: 'm1', text: 'I have a question about my subscription.' }, threadId: 't1' }, keywords: 'dm direktnachricht privat' },
+  { type: 'community.event_attended', label: "Live call attended", category: 'content', summary: 'A member enters the room for a live call.', doc: 'Runs once per person and call. {{event.event.title}} is the event title.', fields: [GROUP, { key: 'event_id', label: 'Event (ID)', type: 'text', placeholder: 'Leave blank for any event' }], sample: { ...grp, event: { id: 'e1', title: 'Q&A session' } }, keywords: 'live call teilnahme anwesend' },
 ];
 
 type Filter = (c: Record<string, any>, d: Record<string, any>) => boolean;
@@ -91,21 +91,21 @@ export const communityAutomationModule: Module = {
       const tier = tierName ? tierByName(g, tierName) : (tiersOf(app, g.id, true)[0] ?? undefined);
       if (tierName && !tier) throw new Error(`Level “${tierName}” does not exist`);
       const cur = membershipOf(app, g.id, contact.id);
-      if (cur && grants(app, cur)) return 'War schon Mitglied';
+      if (cur && grants(app, cur)) return 'Already a member';
       const full = getContact(app, g.location_id, contact.id)!;
       const m = openMembership(app, g, full, { tier_id: tier?.id ?? null, billing: 'free', source: 'workflow', status: 'pending', consent: 0 });
       activateMembership(app, g, m, { by });
       void sendWelcome(app, g, full);
-      return `Mitglied geworden${tier ? ` (Stufe ${tier.name})` : ''}`;
+      return `Membership added${tier ? ` (tier ${tier.name})` : ''}`;
     };
 
     // The existing steps "In Community aufnehmen" / "Aus Community entfernen" (modules/wfx-crm.ts) hand groups that let people in
     // by joining (memberships with tiers) over to these two functions.
     const removeFrom = (g: NonNullable<ReturnType<typeof groupOf>>, contact: { id: string }) => {
       const m = membershipOf(app, g.id, contact.id);
-      if (!m || !grants(app, m)) return `War nicht Mitglied in „${g.name}“`;
+      if (!m || !grants(app, m)) return `Was not a member of “${g.name}”`;
       endMembership(app, g, m, 'workflow');
-      return `Mitgliedschaft in „${g.name}“ beendet`;
+      return `Membership in “${g.name}” ended`;
     };
     // The step hands over the raw row of the group; the functions read it again with its settings parsed.
     const parsed = (g: { id: string; location_id: string }) => groupOf(g.location_id, g.id)!;
@@ -122,12 +122,12 @@ export const communityAutomationModule: Module = {
         label: "Award community badge",
         category: 'content',
         icon: 'trophy',
-        summary: 'Gibt dem Mitglied ein Abzeichen (einmal – mit Benachrichtigung und eventuellen Bonuspunkten).',
-        doc: 'Das Abzeichen wird über Name oder ID gewählt. Die Person muss Mitglied der Gruppe sein. Hat sie es schon, passiert nichts. Löst den Auslöser „Abzeichen erhalten“ aus.',
-        fields: [GROUP_REQUIRED, { key: 'badge', label: 'Abzeichen (Name oder ID)', type: 'text', required: true }, { key: 'reason', label: "Reason (optional)", type: 'text' }],
+        summary: 'Award the member a badge once, with a notification and any bonus points.',
+        doc: 'Choose the badge by name or ID. The person must be a member of the group. If they already have it, nothing changes. This triggers “Badge earned.”',
+        fields: [GROUP_REQUIRED, { key: 'badge', label: 'Badge (name or ID)', type: 'text', required: true }, { key: 'reason', label: "Reason (optional)", type: 'text' }],
         keywords: 'badge abzeichen auszeichnung belohnung',
-        needs: 'Ein Abzeichen unter Community → Abzeichen',
-        sample: { group_id: '', badge: 'Gründungsmitglied' },
+        needs: 'A badge under Community → Badges',
+        sample: { group_id: '', badge: 'Founding member' },
       },
       run: (run, step) => {
         const g = groupOf(run.location_id, step.group_id)!;
@@ -135,7 +135,7 @@ export const communityAutomationModule: Module = {
         const b = badgeBy(g, one(step.badge));
         if (!b) throw new Error(`The badge “${one(step.badge)}” does not exist in “${g.name}”`);
         const done = fail(() => awardBadge(app, g, c.id, b, "workflow", one(step.reason)));
-        return { result: done ? `Abzeichen „${b.name}“ vergeben` : `Hatte „${b.name}“ schon` };
+        return { result: done ? `Awarded badge “${b.name}”` : `Already had badge “${b.name}”` };
       },
     };
     const sendMessage: ActionDef = {
@@ -144,21 +144,21 @@ export const communityAutomationModule: Module = {
         label: "Send community message (as team)",
         category: 'content',
         icon: 'chat',
-        summary: 'Schreibt dem Mitglied eine private Nachricht in der Community – mit Hinweis und Push.',
-        doc: 'Die Nachricht erscheint im Postfach der Community (Absender „Team“ oder der Name, den du angibst). Das Mitglied kann antworten; seine Antworten siehst du in der Community unter Nachrichten und als Auslöser „Community-Nachricht erhalten“. Merkfelder wie {{contact.first_name}} sind erlaubt.',
+        summary: 'Send the member a private community message with an in-app and push notification.',
+        doc: 'The message appears in the community inbox, from “Team” or the name you provide. Members can reply; their replies appear under Community → Messages and can trigger “Community message received.” Merge fields such as {{contact.first_name}} are supported.',
         fields: [{ key: 'from_name', label: "Sender", type: 'text', placeholder: 'Team' }, { key: 'text', label: "Message", type: 'textarea', required: true }],
         keywords: 'community dm direktnachricht privat nachricht team',
-        needs: 'Der Kontakt ist Mitglied einer Community-Gruppe',
-        sample: { from_name: 'Team', text: 'Hallo {{contact.first_name}}, schön, dass du da bist!' },
+        needs: 'The contact must belong to a community group',
+        sample: { from_name: 'Team', text: 'Hello {{contact.first_name}}, glad you are here!' },
       },
       run: (run, step, vars) => {
         const c = contactOf(run);
         const inAny = db.get('SELECT 1 FROM community_members WHERE location_id = ? AND contact_id = ? AND banned_at IS NULL', run.location_id, c.id);
         if (!inAny) throw new Error("The contact is not in any community; the message would not reach them");
         const body = text(step.text, vars);
-        if (!body.trim()) throw new Error('Nachricht fehlt');
+        if (!body.trim()) throw new Error('Message is required');
         fail(() => sendDm(app, run.location_id, TEAM, c.id, body, { fromName: text(step.from_name, vars).trim() || 'Team', skipLimits: true, via: run.workflow_id }));
-        return { result: 'Nachricht gesendet' };
+        return { result: 'Message sent' };
       },
     };
     const givePoints: ActionDef = {
@@ -167,20 +167,20 @@ export const communityAutomationModule: Module = {
         label: "Award community points",
         category: 'content',
         icon: 'trophy',
-        summary: 'Schreibt dem Mitglied Punkte gut (oder zieht welche ab) – kann ein Level auslösen.',
-        doc: 'Punkte zählen für Rangliste und Level der Gruppe. Eine negative Zahl zieht ab. Die Person muss Mitglied der Gruppe sein.',
-        fields: [GROUP_REQUIRED, { key: 'points', label: 'Punkte', type: 'number', required: true, default: 10 }, { key: 'reason', label: "Reason (optional)", type: 'text' }],
+        summary: 'Add points to the member or deduct points; the change can trigger a level-up.',
+        doc: 'Points count toward the group leaderboard and levels. Negative values deduct points. The person must be a member of the group.',
+        fields: [GROUP_REQUIRED, { key: 'points', label: 'Points', type: 'number', required: true, default: 10 }, { key: 'reason', label: "Reason (optional)", type: 'text' }],
         keywords: 'punkte bonus level belohnung community',
-        sample: { group_id: '', points: 10, reason: 'Kurs abgeschlossen' },
+        sample: { group_id: '', points: 10, reason: 'Course completed' },
       },
       run: (run, step) => {
         const g = groupOf(run.location_id, step.group_id)!;
         const c = contactOf(run);
         const pts = Math.round(Number(step.points));
         if (!Number.isFinite(pts) || pts === 0 || Math.abs(pts) > 10_000) throw new Error("Points: a number between -10000 and 10000 (not 0)");
-        if (!db.get('SELECT 1 FROM community_members WHERE group_id = ? AND contact_id = ?', g.id, c.id)) throw new Error(`${c.email || 'Der Kontakt'} is not a member of “${g.name}”`);
+        if (!db.get('SELECT 1 FROM community_members WHERE group_id = ? AND contact_id = ?', g.id, c.id)) throw new Error(`${c.email || 'The contact'} is not a member of “${g.name}”`);
         award(app, g, c.id, pts, 'manual', one(step.reason).slice(0, 120), 'workflow');
-        return { result: `${pts > 0 ? '+' : ''}${pts} Punkte in „${g.name}“` };
+        return { result: `${pts > 0 ? '+' : ''}${pts} points in “${g.name}”` };
       },
     };
     const postAsTeam: ActionDef = {
@@ -189,11 +189,11 @@ export const communityAutomationModule: Module = {
         label: "Write community post (as team)",
         category: 'content',
         icon: 'chat',
-        summary: 'Veröffentlicht einen Beitrag im Namen des Teams – auf Wunsch mit Benachrichtigung an alle.',
-        doc: 'Der Beitrag erscheint in dem gewählten Kanal (leer = erster freier Kanal). Merkfelder wie {{contact.first_name}} sind erlaubt – z. B. „Willkommen, {{contact.first_name}}!“ bei einem neuen Mitglied.',
-        fields: [GROUP_REQUIRED, { key: 'channel', label: 'Kanal (Name)', type: 'text', placeholder: 'leer = erster freier Kanal' }, { key: 'title', label: "Title", type: 'text', required: true }, { key: 'body', label: 'Text (Markdown)', type: 'textarea', required: true }, { key: 'pinned', label: "Pin", type: 'bool' }, { key: 'notify', label: 'Alle benachrichtigen', type: 'bool' }],
+        summary: 'Publish a post as the team, optionally notifying all members.',
+        doc: 'The post appears in the selected channel (leave blank to use the first available channel). Merge fields such as {{contact.first_name}} are supported, for example “Welcome, {{contact.first_name}}!” for a new member.',
+        fields: [GROUP_REQUIRED, { key: 'channel', label: 'Channel (name)', type: 'text', placeholder: 'Leave blank for the first available channel' }, { key: 'title', label: "Title", type: 'text', required: true }, { key: 'body', label: 'Text (Markdown)', type: 'textarea', required: true }, { key: 'pinned', label: "Pin", type: 'bool' }, { key: 'notify', label: 'Notify everyone', type: 'bool' }],
         keywords: 'community beitrag post veröffentlichen ankündigung',
-        sample: { group_id: '', title: 'Neu im Club', body: 'Sagt Hallo!', notify: false },
+        sample: { group_id: '', title: 'New in the club', body: 'Say hello!', notify: false },
       },
       run: (run, step, vars) => {
         const g = groupOf(run.location_id, step.group_id)!;
@@ -205,7 +205,7 @@ export const communityAutomationModule: Module = {
         const ui = communityUi(app);
         const post = fail(() => createPost(app, g, ch, author, { title: text(step.title, vars), body: text(step.body, vars) }, { pinned: step.pinned === true || step.pinned === 'true', notifyAll: step.notify === true || step.notify === 'true' }));
         ui.postExtras.forEach((h) => h.attach?.(post, g, undefined, 'team'));
-        return { result: `Beitrag „${post.title}“ in ${ch.name}`, vars: { community_post_id: post.id } };
+        return { result: `Posted “${post.title}” in ${ch.name}`, vars: { community_post_id: post.id } };
       },
     };
     registerActions(app, [grantBadge, sendMessage, givePoints, postAsTeam]);
@@ -214,15 +214,15 @@ export const communityAutomationModule: Module = {
   },
 };
 
-const LOC = { location_id: { type: 'string', description: 'Sub-Account/Projekt-ID (aus ghl_list_projects)' } };
-const GROUP_ARG = { group_id: { type: 'string', description: 'ID der Community-Gruppe (aus ghl_community_members ohne group_id)' } };
+const LOC = { location_id: { type: 'string', description: 'Sub-account or project ID (from ghl_list_projects)' } };
+const GROUP_ARG = { group_id: { type: 'string', description: 'Community group ID (from ghl_community_members without group_id)' } };
 
 export const COMMUNITY_TOOLS: Tool[] = [
   {
     name: 'ghl_community_members',
-    title: 'Community-Mitglieder',
-    description: 'Ohne group_id: die Community-Gruppen des Projekts (Name, Mitglieder, Zugang). Mit group_id: die Mitglieder der Gruppe mit Name, E-Mail, Punkten, Level, Beiträgen und Beitrittsdatum – Suche mit q (Name oder E-Mail), nur Gesperrte mit banned=true.',
-    inputSchema: { type: 'object', properties: { ...LOC, ...GROUP_ARG, q: { type: 'string' }, banned: { type: 'boolean' }, limit: { type: 'number', description: 'höchstens 200, Standard 50' } }, required: ['location_id'], additionalProperties: false },
+    title: 'Community members',
+    description: 'Without group_id, lists the project’s community groups (name, members, and access). With group_id, lists the group’s members with name, email, points, level, posts, and join date. Search by q (name or email); use banned=true to list only banned members.',
+    inputSchema: { type: 'object', properties: { ...LOC, ...GROUP_ARG, q: { type: 'string' }, banned: { type: 'boolean' }, limit: { type: 'number', description: 'Maximum 200; default 50' } }, required: ['location_id'], additionalProperties: false },
     annotations: { readOnlyHint: true, openWorldHint: false },
     run: async (call, a) => {
       if (!a.group_id) {
@@ -239,11 +239,11 @@ export const COMMUNITY_TOOLS: Tool[] = [
   },
   {
     name: 'ghl_community_post',
-    title: 'Community-Beitrag schreiben',
-    description: 'Veröffentlicht einen Beitrag im Namen des Teams in einer Community-Gruppe (Markdown im Text). Optional: channel_id, anheften, alle benachrichtigen, Umfrage (poll {question, options[], days}), Video-Link (YouTube/Vimeo/Loom/MP4) oder GIF-Link.',
+    title: 'Publish community post',
+    description: 'Publish a post as the team in a community group (Markdown in the body). Optional: channel_id, pin the post, notify everyone, add a poll (poll {question, options[], days}), or include a video link (YouTube/Vimeo/Loom/MP4) or GIF link.',
     inputSchema: {
       type: 'object',
-      properties: { ...LOC, ...GROUP_ARG, title: { type: 'string' }, body: { type: 'string' }, channel_id: { type: 'string' }, pinned: { type: 'boolean' }, notify: { type: 'boolean', description: 'alle Mitglieder benachrichtigen' }, poll: { type: 'object', properties: { question: { type: 'string' }, options: { type: 'array', items: { type: 'string' } }, days: { type: 'number' }, multi: { type: 'boolean' } } }, video_url: { type: 'string' }, gif_url: { type: 'string' } },
+      properties: { ...LOC, ...GROUP_ARG, title: { type: 'string' }, body: { type: 'string' }, channel_id: { type: 'string' }, pinned: { type: 'boolean' }, notify: { type: 'boolean', description: 'Notify all members' }, poll: { type: 'object', properties: { question: { type: 'string' }, options: { type: 'array', items: { type: 'string' } }, days: { type: 'number' }, multi: { type: 'boolean' } } }, video_url: { type: 'string' }, gif_url: { type: 'string' } },
       required: ['location_id', 'group_id', 'title'],
       additionalProperties: false,
     },
@@ -256,9 +256,9 @@ export const COMMUNITY_TOOLS: Tool[] = [
   },
   {
     name: 'ghl_community_stats',
-    title: 'Community-Zahlen',
-    description: 'Kennzahlen einer Community-Gruppe: Mitglieder über die Zeit, MRR (netto), Abwanderung, Testphasen-Umwandlung, aktive Mitglieder pro Tag, Beiträge und Kommentare pro Tag, Top-Beitragende und Engagement-Rate. Ohne group_id: Überblick über alle Gruppen. days: 7 bis 366 (Standard 30).',
-    inputSchema: { type: 'object', properties: { ...LOC, ...GROUP_ARG, days: { type: 'number' }, series: { type: 'boolean', description: 'auch die Tagesreihen ausgeben (sonst nur Summen)' } }, required: ['location_id'], additionalProperties: false },
+    title: 'Community metrics',
+    description: 'Community group metrics: member growth, net MRR, churn, trial conversion, daily active members, posts and comments per day, top contributors, and engagement rate. Without group_id, returns an overview of all groups. days: 7–366 (default 30).',
+    inputSchema: { type: 'object', properties: { ...LOC, ...GROUP_ARG, days: { type: 'number' }, series: { type: 'boolean', description: 'Include daily series instead of totals only' } }, required: ['location_id'], additionalProperties: false },
     annotations: { readOnlyHint: true, openWorldHint: false },
     run: async (call, a) => {
       const days = Math.min(Math.max(Math.round(Number(a.days) || 30), 7), 366);
@@ -271,11 +271,11 @@ export const COMMUNITY_TOOLS: Tool[] = [
   },
   {
     name: 'ghl_community_grant',
-    title: 'Community: Zugang, Abzeichen, Punkte',
-    description: 'Vergibt etwas an ein Mitglied: grant=member (in die Gruppe aufnehmen, optional tier_id), remove (Mitgliedschaft beenden), tier (Stufe wechseln, tier_id), badge (Abzeichen per Name oder ID) oder points (Punkte, auch negativ). Die Person wird über contact_id oder E-Mail gefunden.',
+    title: 'Community: membership, badges, and points',
+    description: 'Apply a membership change: grant=member (add to the group, optional tier_id), remove (end membership), tier (change tier, tier_id), badge (award by name or ID), or points (add or deduct points). Find the person by contact_id or email.',
     inputSchema: {
       type: 'object',
-      properties: { ...LOC, ...GROUP_ARG, grant: { type: 'string', enum: ['member', 'remove', 'tier', 'badge', 'points'] }, contact_id: { type: 'string' }, email: { type: 'string' }, tier_id: { type: 'string' }, badge: { type: 'string', description: 'Name oder ID des Abzeichens' }, points: { type: 'number' }, reason: { type: 'string' } },
+      properties: { ...LOC, ...GROUP_ARG, grant: { type: 'string', enum: ['member', 'remove', 'tier', 'badge', 'points'] }, contact_id: { type: 'string' }, email: { type: 'string' }, tier_id: { type: 'string' }, badge: { type: 'string', description: 'Badge name or ID' }, points: { type: 'number' }, reason: { type: 'string' } },
       required: ['location_id', 'group_id', 'grant'],
       additionalProperties: false,
     },

@@ -568,7 +568,7 @@ describe('workflows', () => {
     await settle();
     const run = t.app.db.get<any>('SELECT * FROM workflow_runs WHERE workflow_id = ?', created.data.id)!;
     const log = JSON.parse(run.log);
-    expect(log.map((l: any) => l.error ?? l.result)).toEqual(['Zugewiesen an Anna Schmidt', 'Notiz gespeichert (1 erwähnt)', 'Status: Wartet auf Kontakt', expect.stringMatching(/automatische Zuweisung ist ausgeschaltet/), 'Niemand zugewiesen']);
+    expect(log.map((l: any) => l.error ?? l.result)).toEqual(['Assigned to Anna Schmidt', 'Note saved (1 mentioned)', 'Status: Waiting for contact', expect.stringMatching(/Automatic assignment is turned off/), 'No one assigned']);
     expect(conv(id)).toMatchObject({ inbox_status: 'waiting', priority: 'high' });
     const note = t.app.db.get<any>(`SELECT * FROM inbox_timeline WHERE conversation_id = ? AND type = 'note'`, id)!;
     expect(note.author_name).toBe('Workflow');

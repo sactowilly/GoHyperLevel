@@ -56,7 +56,7 @@ beforeAll(async () => {
   t.app.services.webinarNow = () => clock.ms;
   t.app.events.on('*', (e) => void events.push({ type: e.type, data: e.data, locationId: e.locationId }));
   productId = (await t.api.post('/api/products', { name: 'Kurs', price_cents: 49000 })).data.id;
-  const created = await t.api.post('/api/webinars', { title: 'Mehr Kunden mit <b>Webinaren</b>', description: 'Zeile eins\n\nZeile zwei', presenter_name: 'Erika Muster' });
+  const created = await t.api.post('/api/webinars', { title: 'Grow with <b>webinars</b>', description: 'First paragraph\n\nSecond paragraph', presenter_name: 'Erika Muster' });
   expect(created.status).toBe(200);
   wid = created.data.id;
   slug = created.data.slug;
@@ -65,8 +65,8 @@ beforeAll(async () => {
     duration_s: 3600,
     schedule: { fixed: { enabled: true, weekdays: ['mon'], times: ['19:00'] }, horizon_days: 21, late_join_min: 30, max_per_session: 3 },
     settings: {
-      room: { questions: true, polls: [{ id: 'poll1abc', at_s: 600, question: 'Wie viele Kunden hast du?', options: ['unter 10', '10 bis 100', 'über 100'], show_results: true }], scripted_enabled: false, scripted: [{ id: 'msg1abcd', at_s: 120, name: 'Anna', text: 'Tolle Folie!' }] },
-      offer: { enabled: true, at_s: 1800, title: 'Kurs mit 20 % Rabatt', text: 'Nur heute', button_text: 'Jetzt buchen', target: { type: 'product', product_id: productId }, countdown_s: 900 },
+      room: { questions: true, polls: [{ id: 'poll1abc', at_s: 600, question: 'How many customers do you have?', options: ['fewer than 10', '10 to 100', 'more than 100'], show_results: true }], scripted_enabled: false, scripted: [{ id: 'msg1abcd', at_s: 120, name: 'Anna', text: 'Great slide!' }] },
+      offer: { enabled: true, at_s: 1800, title: 'Course with 20% off', text: 'Today only', button_text: 'Book now', target: { type: 'product', product_id: productId }, countdown_s: 900 },
       reminders: { items: [{ key: '24h', offset_min: 1440, email: true, sms: false }, { key: '1h', offset_min: 60, email: true, sms: true }, { key: '15m', offset_min: 15, email: true, sms: false }, { key: 'start', offset_min: 0, email: true, sms: false }] },
       replay: { enabled: true, hours: 48 },
       registration: { ask_phone: true },
@@ -81,8 +81,8 @@ describe('registration page', () => {
   it('shows the honest label, the sessions in the viewer zone and escapes everything', async () => {
     const p = await page(`/w/${slug}`);
     expect(p.status).toBe(200);
-    expect(p.html).toContain('Automatisiertes Webinar');
-    expect(p.html).toContain('Mehr Kunden mit &lt;b&gt;Webinaren&lt;/b&gt;');
+    expect(p.html).toContain('Automated webinar');
+    expect(p.html).toContain('Grow with &lt;b&gt;webinars&lt;/b&gt;');
     expect(p.html).not.toContain('<b>Webinaren</b>');
     expect(p.html).toContain(`<time datetime="${MONDAY}">`);
     expect(p.html).toContain('name="consent"');
@@ -110,7 +110,7 @@ describe('registration page', () => {
   it('serves the sessions as JSON for other pages', async () => {
     const j = await getJson(`/api/public/webinars/${slug}`);
     expect(j.status).toBe(200);
-    expect(j.data).toMatchObject({ slug, label: 'Automatisiertes Webinar', duration_s: 3600 });
+    expect(j.data).toMatchObject({ slug, label: 'Automated webinar', duration_s: 3600 });
     expect(j.data.sessions[0]).toMatchObject({ start: MONDAY, kind: 'fixed', full: false });
     expect(j.headers.get('access-control-allow-origin')).toBe('*');
   });
@@ -142,29 +142,29 @@ describe('registering', () => {
     await t.app.events.flush();
 
     const c = t.app.db.get<any>('SELECT * FROM contacts WHERE email = ?', 'anna@example.com')!;
-    expect(c.source).toBe('Webinar: Mehr Kunden mit <b>Webinaren</b>');
+    expect(c.source).toBe('Webinar: Grow with <b>webinars</b>');
     expect(c.phone).toBe('+491701234567');
     expect(tagsOf('anna@example.com')).toContain('webinar-angemeldet');
     const reg = regRow('anna@example.com');
     expect(reg).toMatchObject({ status: 'registered', session_kind: 'fixed', tz: 'Europe/Berlin', source: 'page', sms_consent: 1 });
     expect(reg.consent_at).toBeTruthy();
 
-    expect(activitiesOf('anna@example.com', 'webinar.registered')[0].summary).toMatch(/angemeldet/);
+    expect(activitiesOf('anna@example.com', 'webinar.registered')[0].summary).toMatch(/Registered for webinar/);
     expect(eventsOf('webinar.registered', 'anna@example.com')).toHaveLength(1);
     const ev = eventsOf('webinar.registered', 'anna@example.com')[0].data;
     expect(ev).toMatchObject({ webinarId: wid, webinar: { slug }, registrationId: reg.id, session: { start: MONDAY, kind: 'fixed', end: at(MONDAY, 3600) } });
     expect(ev.join_url).toContain(`/w/${slug}/watch?t=${encodeURIComponent(tokenOf(reg.id))}`);
 
-    const mail = messagesOf('anna@example.com', 'Webinar-Bestätigung');
+    const mail = messagesOf('anna@example.com', 'Webinar confirmation');
     expect(mail).toHaveLength(1);
     expect(mail[0]).toMatchObject({ channel: 'email', direction: 'out' });
-    expect(mail[0].subject).toBe('Du bist angemeldet: Mehr Kunden mit <b>Webinaren</b>');
-    expect(mail[0].body).toContain('Hallo Erika,');
+    expect(mail[0].subject).toBe('You are registered: Grow with <b>webinars</b>');
+    expect(mail[0].body).toContain('Hello Erika,');
     expect(mail[0].body).toContain(`/w/${slug}/watch?t=`);
     expect(mail[0].body).toContain(`/w/${slug}/ics?t=`);
-    expect(mail[0].body).toContain('Montag, 9. November 2026');
+    expect(mail[0].body).toContain('Monday, 9 November 2026');
     expect(mail[0].body).toContain('19:00');
-    expect(mail[0].body).toContain('automatisiertes Webinar');
+    expect(mail[0].body).toContain('automated webinar');
   });
 
   it('registering twice for the same session changes nothing and does not hand out the link', async () => {
@@ -175,7 +175,7 @@ describe('registering', () => {
     expect(t.app.db.get<any>('SELECT COUNT(*) n FROM webinar_registrations WHERE webinar_id = ?', wid)!.n).toBe(before);
     // the confirmation is not sent again within ten minutes
     await t.app.events.flush();
-    expect(messagesOf('anna@example.com', 'Webinar-Bestätigung')).toHaveLength(1);
+    expect(messagesOf('anna@example.com', 'Webinar confirmation')).toHaveLength(1);
   });
 
   it('serves the calendar file for the personal link', async () => {
@@ -236,30 +236,30 @@ describe('reminders', () => {
     // 24 hours before: Sunday 17:00 UTC
     tick(at(MONDAY, -86_400 - 30));
     await t.app.services.webinars.tick();
-    expect(messagesOf(anna, 'Webinar-Erinnerung')).toHaveLength(0);
+    expect(messagesOf(anna, 'Webinar reminder')).toHaveLength(0);
     tick(at(MONDAY, -86_400 + 60));
     const first = await t.app.services.webinars.tick();
     expect(first.reminders).toBeGreaterThanOrEqual(1);
-    let mails = messagesOf(anna, 'Webinar-Erinnerung');
+    let mails = messagesOf(anna, 'Webinar reminder');
     expect(mails).toHaveLength(1);
-    expect(mails[0].subject).toBe('Morgen: Mehr Kunden mit <b>Webinaren</b>');
+    expect(mails[0].subject).toBe('Tomorrow: Grow with <b>webinars</b>');
     expect(mails[0].body).toContain('/watch?t=');
     // a second tick finds it taken
     tick(at(MONDAY, -86_400 + 120));
     await t.app.services.webinars.tick();
-    expect(messagesOf(anna, 'Webinar-Erinnerung')).toHaveLength(1);
+    expect(messagesOf(anna, 'Webinar reminder')).toHaveLength(1);
 
     // 1 hour before: e-mail and – because Anna agreed and left a phone number – an SMS
     tick(at(MONDAY, -3600 + 30));
     await t.app.services.webinars.tick();
-    mails = messagesOf(anna, 'Webinar-Erinnerung');
+    mails = messagesOf(anna, 'Webinar reminder');
     expect(mails.filter((m) => m.channel === 'email')).toHaveLength(2);
     const sms = mails.filter((m) => m.channel === 'sms');
     expect(sms).toHaveLength(1);
     expect(sms[0].body).toContain('startet in einer Stunde');
     // Ben did not agree to SMS
-    expect(messagesOf('ben@example.com', 'Webinar-Erinnerung').filter((m) => m.channel === 'sms')).toHaveLength(0);
-    expect(messagesOf('ben@example.com', 'Webinar-Erinnerung').filter((m) => m.channel === 'email')).toHaveLength(2);
+    expect(messagesOf('ben@example.com', 'Webinar reminder').filter((m) => m.channel === 'sms')).toHaveLength(0);
+    expect(messagesOf('ben@example.com', 'Webinar reminder').filter((m) => m.channel === 'email')).toHaveLength(2);
   });
 
   it('does not send "24 hours before" to somebody who registers an hour before, nor reminders long after their moment', async () => {
@@ -268,14 +268,14 @@ describe('reminders', () => {
     await t.app.events.flush();
     await t.app.services.webinars.tick();
     // the 1 h moment (18:00 UTC − 1 h = 17:00) is before the registration (17:10): skipped; 15 min is still to come
-    expect(messagesOf('late@example.com', 'Webinar-Erinnerung')).toHaveLength(0);
+    expect(messagesOf('late@example.com', 'Webinar reminder')).toHaveLength(0);
     tick(at(MONDAY, -15 * 60 + 20));
     await t.app.services.webinars.tick();
-    expect(messagesOf('late@example.com', 'Webinar-Erinnerung').map((m) => m.subject)).toEqual(['In 15 Minuten: Mehr Kunden mit <b>Webinaren</b>']);
+    expect(messagesOf('late@example.com', 'Webinar reminder').map((m) => m.subject)).toEqual(['In 15 minutes: Grow with <b>webinars</b>']);
     // a server that was off for hours does not send a stale "15 minutes" afterwards
-    const n = messagesOf('anna@example.com', 'Webinar-Erinnerung').length;
+    const n = messagesOf('anna@example.com', 'Webinar reminder').length;
     await sendDueReminders(t.app, new Date(at(MONDAY, -15 * 60 + 3 * 3600)));
-    expect(messagesOf('anna@example.com', 'Webinar-Erinnerung').length).toBe(n);
+    expect(messagesOf('anna@example.com', 'Webinar reminder').length).toBe(n);
   });
 
   it('respects "Nicht stören" and leaves registrations of unpublished webinars alone', async () => {
@@ -283,7 +283,7 @@ describe('reminders', () => {
     t.app.db.run('UPDATE contacts SET dnd = 1 WHERE id = ?', reg.contact_id);
     tick(at(MONDAY, 5));
     await t.app.services.webinars.tick();
-    const start = messagesOf('ben@example.com', 'Webinar-Erinnerung').filter((m) => m.subject.startsWith('Es geht los'));
+    const start = messagesOf('ben@example.com', 'Webinar reminder').filter((m) => m.subject.startsWith('Starting now'));
     expect(start).toHaveLength(1);
     expect(start[0].status).toBe('failed');
     t.app.db.run('UPDATE contacts SET dnd = 0 WHERE id = ?', reg.contact_id);
@@ -305,8 +305,8 @@ describe('the room', () => {
     expect(cfg.clock).toMatchObject({ state: 'waiting', starts_in_s: 600 });
     expect(cfg.server_now).toBe(clock.ms);
     expect(cfg.start).toBe(MONDAY);
-    expect(cfg.label).toBe('Automatisiertes Webinar');
-    expect(p.html).toContain('<div class="badge">Automatisiertes Webinar</div>');
+    expect(cfg.label).toBe('Automated webinar');
+    expect(p.html).toContain('<div class="badge">Automated webinar</div>');
     expect(p.html).toContain('id="count"');
     // the page loads the video from the room's own address or the linked file, scoped in the policy
     const csp = p.headers.get('content-security-policy')!;
@@ -414,7 +414,7 @@ describe('questions, polls and the offer', () => {
     expect(q.status, JSON.stringify(q.data)).toBe(200);
     const msg = messagesOf('anna@example.com').find((m) => m.source === 'Webinar')!;
     expect(msg).toMatchObject({ channel: 'chat', direction: 'in', status: 'received', body: 'Gibt es die Folien zum Download?' });
-    expect(msg.subject).toBe('Webinar-Frage: Mehr Kunden mit <b>Webinaren</b>');
+    expect(msg.subject).toBe('Webinar question: Grow with <b>webinars</b>');
     const conv = t.app.db.get<any>('SELECT * FROM conversations WHERE contact_id = ?', msg.contact_id)!;
     expect(conv.unread).toBeGreaterThanOrEqual(1);
     expect(conv.last_message).toContain('Folien');
@@ -566,8 +566,8 @@ describe('after the session', () => {
     const p = await page(`/w/${slug}/replay?t=${encodeURIComponent(ben)}`);
     expect(p.status).toBe(200);
     const cfg = configOf(p.html);
-    expect(cfg).toMatchObject({ mode: 'replay', label: 'Aufzeichnung', resume_s: 0 });
-    expect(p.html).toContain('<div class="badge">Aufzeichnung</div>');
+    expect(cfg).toMatchObject({ mode: 'replay', label: 'Recording', resume_s: 0 });
+    expect(p.html).toContain('<div class="badge">Recording</div>');
     const first = await ping(slug, ben, { mode: 'replay', pos: 12, playing: true });
     expect(first.status).toBe(200);
     await t.app.events.flush();
@@ -588,7 +588,7 @@ describe('after the session', () => {
     tick(at(MONDAY, 3600 + 48 * 3600 + 5));
     const gone = await page(`/w/${slug}/replay?t=${encodeURIComponent(ben)}`);
     expect(gone.status).toBe(410);
-    expect(gone.html).toMatch(/nicht mehr verfügbar/);
+    expect(gone.html).toMatch(/no longer available/i);
     expect((await ping(slug, ben, { mode: 'replay', pos: 1, playing: true })).status).toBe(410);
   });
 
@@ -607,7 +607,7 @@ describe('after the session', () => {
     expect(s.dropoff[0]).toMatchObject({ at_s: 0, viewers: 0 });
     expect(s.dropoff.find((p: any) => p.at_s === 900)).toMatchObject({ viewers: 1, share: 1 });
     expect(s.dropoff[20]).toMatchObject({ at_s: 3600, viewers: 0 });
-    expect(s.polls[0]).toMatchObject({ question: 'Wie viele Kunden hast du?', total: 1, options: [{ label: 'unter 10', count: 0 }, { label: '10 bis 100', count: 1 }, { label: 'über 100', count: 0 }] });
+    expect(s.polls[0]).toMatchObject({ question: 'How many customers do you have?', total: 1, options: [{ label: 'fewer than 10', count: 0 }, { label: '10 to 100', count: 1 }, { label: 'more than 100', count: 0 }] });
   });
 });
 
@@ -648,7 +648,7 @@ describe('forms and workflows', () => {
     const reg = t.app.db.get<any>(`SELECT r.* FROM webinar_registrations r JOIN contacts c ON c.id = r.contact_id WHERE c.email = 'frieda@example.com' AND r.webinar_id = ?`, wid)!;
     expect(reg).toMatchObject({ source: 'form', session_start: MONDAY });
     await t.app.events.flush();
-    expect(messagesOf('frieda@example.com', 'Webinar-Bestätigung')).toHaveLength(1);
+    expect(messagesOf('frieda@example.com', 'Webinar confirmation')).toHaveLength(1);
   });
 
   it('workflow triggers carry the event data and filter by webinar and by watched share', async () => {
@@ -684,7 +684,7 @@ describe('forms and workflows', () => {
     tick('2026-11-06T12:00:00Z');
     const r = await runWorkflow(t, [{ type: 'webinar_register', webinar_id: wid, session: 'next' }, { type: 'add_tag', tags: ['danach'] }]);
     expect(r.run.status).toBe('completed');
-    expect(r.log[0].result).toMatch(/Angemeldet: „Mehr Kunden mit <b>Webinaren<\/b>“, Montag, 9\. November 2026/);
+    expect(r.log[0].result).toMatch(/Registered: “Grow with <b>webinars<\/b>”, Monday, 9 November 2026/);
     expect(r.vars.webinar_join_url).toContain(`/w/${slug}/watch?t=`);
     expect(r.vars.webinar_session).toBe(MONDAY);
     const row = t.app.db.get<any>('SELECT * FROM webinar_registrations WHERE contact_id = ? AND webinar_id = ?', r.contact.id, wid)!;
@@ -692,13 +692,13 @@ describe('forms and workflows', () => {
     expect(t.app.db.get<any>(`SELECT * FROM audit_log WHERE action = 'webinars.registrations.create' AND entity_id = ?`, row.id)).toMatchObject({ actor: 'Workflow', location_id: loc });
     // the same contact again: no second registration
     const again = await runWorkflow(t, [{ type: 'webinar_register', webinar_id: wid }], { contact: { email: r.contact.email } });
-    expect(again.log[0].result).toMatch(/War schon angemeldet/);
+    expect(again.log[0].result).toMatch(/Already registered/);
     // readable errors in the run log
-    expect((await runWorkflow(t, [{ type: 'webinar_register' }])).log[0].error).toMatch(/Webinar wählen/);
-    expect((await runWorkflow(t, [{ type: 'webinar_register', webinar_id: 'nix' }])).log[0].error).toMatch(/gibt es in diesem Sub-Account nicht/);
+    expect((await runWorkflow(t, [{ type: 'webinar_register' }])).log[0].error).toMatch(/Please choose a webinar/);
+    expect((await runWorkflow(t, [{ type: 'webinar_register', webinar_id: 'nix' }])).log[0].error).toMatch(/does not exist in this sub-account/);
     // a contact without e-mail cannot be registered
     const noMail = await runWorkflow(t, [{ type: 'webinar_register', webinar_id: wid }], { contact: { email: '', phone: '+4915112345678' } });
-    expect(noMail.log[0].error).toMatch(/E-Mail/);
+    expect(noMail.log[0].error).toMatch(/email address/);
   });
 });
 

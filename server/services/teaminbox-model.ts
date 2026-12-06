@@ -11,11 +11,11 @@ import { DAY_KEYS, defaultHours, slaDeadlines, type BusinessHours, type WorkCale
 
 export const STATUSES = ['open', 'waiting', 'closed'] as const;
 export type InboxStatus = (typeof STATUSES)[number];
-export const STATUS_LABEL: Record<InboxStatus, string> = { open: "Open", waiting: "Waiting for contact", closed: 'Erledigt' };
+export const STATUS_LABEL: Record<InboxStatus, string> = { open: "Open", waiting: "Waiting for contact", closed: 'Closed' };
 
 export const PRIORITIES = ['low', 'normal', 'high', 'urgent'] as const;
 export type InboxPriority = (typeof PRIORITIES)[number];
-export const PRIORITY_LABEL: Record<InboxPriority, string> = { low: "Low", normal: 'Normal', high: 'Hoch', urgent: "Urgent" };
+export const PRIORITY_LABEL: Record<InboxPriority, string> = { low: "Low", normal: 'Normal', high: 'High', urgent: "Urgent" };
 export const PRIORITY_RANK: Record<InboxPriority, number> = { urgent: 0, high: 1, normal: 2, low: 3 };
 
 export const VIEWS = ['all', 'open', 'mine', 'unassigned', 'team', 'waiting', 'done', 'snoozed', 'sla', 'mentions'] as const;
