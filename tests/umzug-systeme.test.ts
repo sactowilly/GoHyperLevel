@@ -271,7 +271,7 @@ describe('systeme.io: rate limits and errors', () => {
     h.t.app.services.umzugFetch = f.fetch;
     const job = await h.run({ source: 'systeme', parts: ['contacts', 'courses'] });
     expect(job.status, job.error).toBe('done');
-    expect(job.notes.join(' ')).toContain('übersprungen');
+    expect(job.notes.join(' ')).toContain('skipped');
     h.t.app.services.umzugFetch = fake.fetch;
   });
   it('stops on a revoked key', async () => {

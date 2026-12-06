@@ -58,7 +58,7 @@ export class BookingWriter {
     }
     if (!this.has('calendars')) {
       this.host.stat('calendars', 'skipped');
-      return void this.tell('nocal', `Kalender „${clip(rec.name, 60)}“ nicht angelegt: die Terminbuchung ist in dieser Installation nicht verfügbar`);
+      return void this.tell('nocal', `Calendar “${clip(rec.name, 60)}” was not created because appointment booking is unavailable in this installation.`);
     }
     const availability: Record<string, [string, string][]> = {};
     for (const d of DAYS) {
@@ -69,7 +69,7 @@ export class BookingWriter {
     const overrides = Object.fromEntries(Object.entries(rec.date_overrides ?? {}).filter(([d, w]) => /^\d{4}-\d{2}-\d{2}$/.test(d) && d >= today && Array.isArray(w)).slice(0, 200).map(([d, w]) => [d, w.filter((x) => hhmm.test(x[0]) && hhmm.test(x[1]) && x[0] < x[1])]));
     const duration = Math.max(5, Math.min(1440, Math.round(rec.duration) || 30));
     const color = rec.color && /^#[0-9a-f]{6}$/i.test(rec.color) ? rec.color : '#2563eb';
-    const row = { name: clip(rec.name, 120).trim() || 'Termin', description: clip(rec.description, 2000), duration, availability: JSON.stringify(availability), timezone: rec.timezone || 'Europe/Berlin', color };
+    const row = { name: clip(rec.name, 120).trim() || 'Appointment', description: clip(rec.description, 2000), duration, availability: JSON.stringify(availability), timezone: rec.timezone || 'Europe/Berlin', color };
     const have = known ? this.db.get<any>('SELECT * FROM calendars WHERE id = ? AND location_id = ?', known.local, this.loc) : undefined;
     const print = (r: any) => fp(r.name, r.description, r.duration, r.availability, r.timezone, r.color, r.active);
     if (have) {
@@ -82,7 +82,7 @@ export class BookingWriter {
       this.host.stat('calendars', 'updated');
       return;
     }
-    const base = slugify(row.name).slice(0, 50) || 'termin';
+    const base = slugify(row.name).slice(0, 50) || 'appointment';
     let slug = base;
     // Slugs are unique across the whole installation (they are part of the public booking address).
     for (let i = 2; this.db.get('SELECT 1 FROM calendars WHERE slug = ?', slug); i++) slug = `${base}-${i}`;
@@ -96,7 +96,7 @@ export class BookingWriter {
       min_notice: 4,
       max_days: 60,
       active: 0,
-      settings: { confirmation_email: false, notify_team: false, reminder_hours: 0, meeting_location: clip(rec.location, 300), tags: [], ask_phone: true, ask_notes: true, ...(Object.keys(overrides).length ? { date_overrides: overrides } : {}), umzug: { source: this.env.source, note: `Aus ${this.env.label} übernommen – prüfen und aktivieren` } },
+      settings: { confirmation_email: false, notify_team: false, reminder_hours: 0, meeting_location: clip(rec.location, 300), tags: [], ask_phone: true, ask_notes: true, ...(Object.keys(overrides).length ? { date_overrides: overrides } : {}), umzug: { source: this.env.source, note: `Imported from ${this.env.label}; review and activate` } },
       external_id: null,
       created_at: now(),
       ...row,
@@ -117,7 +117,7 @@ export class BookingWriter {
     const cal = this.host.getId('calendar', rec.calendar);
     if (!this.has('calendars') || !cal || cal.local.startsWith('dry:') || !this.db.get('SELECT 1 FROM calendars WHERE id = ? AND location_id = ?', cal.local, this.loc)) {
       this.host.stat('appointments', 'skipped');
-      return void this.tell(`nocal:${rec.calendar}`, `Termine übersprungen: der Kalender „${clip(rec.calendar, 40)}“ ist nicht angelegt`);
+      return void this.tell(`nocal:${rec.calendar}`, `Appointments were skipped because calendar “${clip(rec.calendar, 40)}” was not created.`);
     }
     const start = iso(rec.start_at);
     const end = iso(rec.end_at) ?? start;
@@ -126,7 +126,7 @@ export class BookingWriter {
       return;
     }
     const contact = this.contact(rec.contact, rec.contact_hint?.email);
-    const row = { calendar_id: cal.local, contact_id: contact, title: clip(rec.title, 300).trim() || 'Termin', start_at: start, end_at: end, status: rec.status === 'cancelled' ? 'cancelled' : 'confirmed', notes: clip(rec.notes, 5000) };
+    const row = { calendar_id: cal.local, contact_id: contact, title: clip(rec.title, 300).trim() || 'Appointment', start_at: start, end_at: end, status: rec.status === 'cancelled' ? 'cancelled' : 'confirmed', notes: clip(rec.notes, 5000) };
     const print = (r: any) => fp(r.calendar_id, r.contact_id, r.title, r.start_at, r.end_at, r.status, r.notes);
     const have = known ? this.db.get<any>('SELECT * FROM appointments WHERE id = ? AND location_id = ?', known.local, this.loc) : undefined;
     if (have) {
@@ -157,7 +157,7 @@ export class BookingWriter {
     const form = this.host.getId('form', rec.form);
     if (!this.has('forms') || !form || form.local.startsWith('dry:') || !this.db.get('SELECT 1 FROM forms WHERE id = ? AND location_id = ?', form.local, this.loc)) {
       this.host.stat('submissions', 'skipped');
-      return void this.tell(`noform:${rec.form}`, `Antworten übersprungen: das Formular „${clip(rec.form, 40)}“ ist nicht angelegt (Teil „Formulare“ mitnehmen)`);
+      return void this.tell(`noform:${rec.form}`, `Responses were skipped because form “${clip(rec.form, 40)}” was not imported. Include the Forms part.`);
     }
     const have = known ? this.db.get<{ id: string; contact_id: string | null }>('SELECT id, contact_id FROM form_submissions WHERE id = ? AND location_id = ?', known.local, this.loc) : undefined;
     if (have) {
@@ -171,7 +171,7 @@ export class BookingWriter {
     const answers: Record<string, string | string[]> = {};
     for (const [q, a] of Object.entries(rec.answers)) {
       const v = Array.isArray(a) ? a.map((x) => clip(x, 10_000)) : clip(a, 10_000);
-      if (v !== '' && !(Array.isArray(v) && !v.length)) answers[clip(q, 300) || 'Antwort'] = v;
+      if (v !== '' && !(Array.isArray(v) && !v.length)) answers[clip(q, 300) || 'Answer'] = v;
     }
     const sid = id();
     this.db.insert('form_submissions', { id: sid, location_id: this.loc, form_id: form.local, contact_id: this.contact(rec.contact, rec.contact_hint?.email), data: answers, meta: { ...rec.meta, import: this.env.label }, created_at: iso(rec.at) ?? now() });
@@ -211,7 +211,7 @@ export function undoBooking(app: App, loc: string, items: Item[], h: UndoHelpers
       if (!db.get('SELECT 1 FROM calendars WHERE id = ? AND location_id = ?', it.local_id, loc)) continue;
       if (db.get('SELECT 1 FROM appointments WHERE calendar_id = ? LIMIT 1', it.local_id)) {
         h.keep('calendars');
-        h.notes.push('Ein Kalender bleibt, weil darin Termine liegen, die nicht aus dem Umzug stammen.');
+        h.notes.push('A calendar was kept because it contains appointments that were not created by this import.');
         continue;
       }
       if (db.run('DELETE FROM calendars WHERE id = ? AND location_id = ?', it.local_id, loc).changes) (h.del('calendars'), h.gone.push(it.local_id));

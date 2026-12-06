@@ -22,7 +22,7 @@ describe('Calendly: pure parts', () => {
   it('reads uuids and locations', () => {
     expect(uuidOf('https://api.calendly.com/event_types/ABC-1')).toBe('ABC-1');
     expect(locationText({ type: 'zoom_conference' })).toBe('Zoom');
-    expect(locationText({ type: 'physical', location: 'Musterstr. 1' })).toBe('Vor Ort: Musterstr. 1');
+    expect(locationText({ type: 'physical', location: 'Musterstr. 1' })).toBe('In person: Musterstr. 1');
     expect(locationText(undefined)).toBe('');
   });
   it('turns rules into weekly hours and date-specific hours', () => {
@@ -35,18 +35,18 @@ describe('Calendly: pure parts', () => {
     const c = calendarOf(fake.eventTypes[1], undefined, 'Europe/Berlin');
     expect(c).toMatchObject({ ext: 'et:ET2', name: 'Beratung vor Ort', duration: 60, timezone: 'Europe/Berlin', location: 'Vor Ort: Musterstr. 1, 10115 Berlin' });
     expect(c.description).toContain('Round Robin');
-    expect(c.description).toContain('bei Calendly deaktiviert');
+    expect(c.description).toContain('Disabled in Calendly');
   });
   it('builds an appointment per invitee with answers, location and cancellation in the notes', () => {
     const a = appointmentOf(fake.events[0], fake.invitees.E1[0], 'et:ET1');
     expect(a).toMatchObject({ ext: 'E1:I1', calendar: 'et:ET1', title: 'Erstgespräch – Anna Alt', status: 'confirmed', contact: 'i:anna@example.com' });
-    expect(a.notes).toContain('Ort: Zoom: https://zoom.us/j/123');
+    expect(a.notes).toContain('Location: Zoom: https://zoom.us/j/123');
     expect(a.notes).toContain('Worum geht es?: Preise');
-    expect(a.notes).toContain('Notizen: Preise besprochen');
-    expect(a.notes).toContain('Gastgeber: Chef');
+    expect(a.notes).toContain('Notes: Preise besprochen');
+    expect(a.notes).toContain('Host: Chef');
     const c = appointmentOf(fake.events[1], fake.invitees.E2[0], 'et:ET1');
     expect(c.status).toBe('cancelled');
-    expect(c.notes).toContain('Abgesagt von Anna Alt: Krank');
+    expect(c.notes).toContain('Cancelled by Anna Alt: Krank');
     expect(appointmentOf(fake.events[3], undefined, 'et:ET9')).toMatchObject({ ext: 'E4', title: 'Altes Format', contact: undefined });
   });
   it('builds a contact that has given no advertising consent', () => {
@@ -174,7 +174,7 @@ describe('Calendly: undo', () => {
     const job = await h.undo(imported.id);
     expect(job.undo.deleted).toMatchObject({ appointments: 5, calendars: 2, contacts: 3 });
     expect(job.undo.kept).toMatchObject({ calendars: 1 });
-    expect(job.undo.notes.join(' ')).toContain('Ein Kalender bleibt');
+    expect(job.undo.notes.join(' ')).toContain('A calendar was kept');
     expect(cal('Beratung vor Ort')).toBeTruthy();
     expect(h.count('appointments')).toBe(1);
     expect(h.email('ben@example.com')).toBeUndefined();

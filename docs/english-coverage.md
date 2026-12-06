@@ -328,6 +328,14 @@ Typecheck, production build, app-wide frontend checker, docs checker (147 Markdo
 
 English-only coverage remains incomplete. Other migration providers, workshop/repair surfaces, site templates, historical documentation and comments, generated or user-submitted content, and visual assets still require review. Static scans cannot verify every rendered page or model-generated response. No full browser audit, fresh-install walkthrough, or live Coolify deployment has been completed.
 
+## Continuation update (2026-12-06, Calendly and shared import reporting)
+
+Translated Calendly’s generated appointment notes and consent evidence, event location labels, preview warnings, connector setup, limitations, and import notes. Also translated the shared import runner’s progress labels, preview/skip/error messages, calendar and form-import warnings, generated calendar setup notes, and undo-preservation notices used across providers. Preserved Calendly event names, invitee answers, cancellation reasons, IDs, and API identifiers as imported source content. Updated affected Calendly and systeme.io assertions.
+
+Typecheck, production build, app-wide frontend checker, docs checker (147 Markdown files), direct Calendly output assertions, and `git diff --check` passed. The Calendly Vitest file could not initialize its local HTTP server because loopback access was denied (`EACCES` to `127.0.0.1`); all 16 tests were skipped. The build retains the existing large-chunk warning. The refreshed whole-repository heuristic audit reports 6,810 display, 13,099 translation-ID, 963 comment, 1,950 documentation, 2,581 identifier, 7,632 fixture, 133 visual-review, and two unscanned-path candidates across 2,736 of 2,841 tracked paths. These are review candidates rather than confirmed German display-string counts.
+
+English-only coverage remains incomplete. Other migration providers, workshop/repair surfaces, site templates, historical documentation and comments, generated or user-submitted content, and visual assets still require review. Static scans cannot verify every rendered page or model-generated response. No full browser audit, fresh-install walkthrough, or live Coolify deployment has been completed.
+
 ## Continuation update (2026-12-06, Intercom connector)
 
 Translated Intercom region validation, consent reasons, preview fields and request-limit guidance, company/article fallbacks, attachment warnings, connection setup, permissions, limitations, import notes, and CSV export help. Preserved Intercom API names, regions, source attributes, and imported conversation/article text. Updated the English consent regression expectation.
