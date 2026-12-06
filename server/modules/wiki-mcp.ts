@@ -9,7 +9,7 @@ import type { Tool } from './mcp.js';
  * with the key's name.
  */
 
-const LOC = { location_id: { type: 'string', description: 'Sub-Account/Projekt-ID (aus ghl_list_projects)' } };
+const LOC = { location_id: { type: 'string', description: 'Sub-account or project ID (from ghl_list_projects)' } };
 const obj = (props: Record<string, unknown>, required: string[] = []) => ({ type: 'object', properties: props, required, additionalProperties: false });
 const RO = { readOnlyHint: true, openWorldHint: false };
 const link = (id: string) => `/app/wiki/${id}`;
@@ -18,9 +18,9 @@ const plain = (s: string) => String(s ?? '').split(HIT_START).join('**').split(H
 const TOOLS: Tool[] = [
   {
     name: 'ghl_wiki_search',
-    title: 'Wiki durchsuchen',
-    description: 'Volltextsuche im Team-Wiki eines Sub-Accounts (Titel und Text; alle Wörter müssen vorkommen, Wortanfänge genügen). Gibt Seiten mit Auszug zurück – danach ghl_wiki_get für den ganzen Text. Ohne query: die zuletzt geänderten Seiten.',
-    inputSchema: obj({ ...LOC, query: { type: 'string' }, space: { type: 'string', description: 'Bereichs-ID, um auf einen Bereich zu beschränken' }, limit: { type: 'integer', minimum: 1, maximum: 50 } }, ['location_id']),
+    title: 'Search the wiki',
+    description: 'Full-text search the sub-account team wiki by title and body. All query words must match; word prefixes are supported. Returns matching pages with snippets. Call ghl_wiki_get for full page content. Without a query, returns the most recently updated pages.',
+    inputSchema: obj({ ...LOC, query: { type: 'string' }, space: { type: 'string', description: 'Space ID to limit the search' }, limit: { type: 'integer', minimum: 1, maximum: 50 } }, ['location_id']),
     annotations: RO,
     run: async (call, a) => {
       const q = new URLSearchParams({ q: String(a.query ?? ''), limit: String(a.limit ?? 10), ...(a.space ? { space_id: String(a.space) } : {}) });
@@ -30,9 +30,9 @@ const TOOLS: Tool[] = [
   },
   {
     name: 'ghl_wiki_get',
-    title: 'Wiki-Seite lesen',
-    description: 'Liest eine Wiki-Seite als Markdown (Überschriften, Listen, Checklisten „- [ ] …“, Tabellen, Hinweise „> [!INFO]“, @Erwähnungen „[@Name](user:ID)“, Karten „[Label](card:contact:ID)“) – per page_id oder per genauem Titel (title, optional space). Enthält Version (für base_version beim Schreiben), Pfad, Unterseiten und offene Kommentare.',
-    inputSchema: obj({ ...LOC, page_id: { type: 'string' }, title: { type: 'string', description: 'Genauer Seitentitel (statt page_id)' }, space: { type: 'string', description: 'Bereichs-ID, wenn der Titel in mehreren Bereichen vorkommt' } }, ['location_id']),
+    title: 'Read a wiki page',
+    description: 'Read a wiki page as Markdown with headings, lists, checklists (“- [ ] …”), tables, callouts (“> [!INFO]”), @mentions (“[@Name](user:ID)”), and cards (“[Label](card:contact:ID)”). Provide page_id or the exact title, with an optional space. The response includes the version (for base_version when writing), path, child pages, and open comments.',
+    inputSchema: obj({ ...LOC, page_id: { type: 'string' }, title: { type: 'string', description: 'Exact page title (instead of page_id)' }, space: { type: 'string', description: 'Space ID when the title appears in multiple spaces' } }, ['location_id']),
     annotations: RO,
     run: async (call, a) => {
       let pid = a.page_id ? String(a.page_id) : '';
@@ -63,21 +63,21 @@ const TOOLS: Tool[] = [
   },
   {
     name: 'ghl_wiki_upsert_page',
-    title: 'Wiki-Seite anlegen oder ändern',
+    title: 'Create or update a wiki page',
     description:
-      'Legt eine Wiki-Seite an oder ändert sie. Mit page_id wird diese Seite geändert; sonst wird im Bereich (space = ID oder Name, Standard: der erste beschreibbare; fehlt er, wird er angelegt) unter parent_id nach einer Seite mit genau diesem Titel gesucht – gefunden = ändern, sonst neu anlegen. body ist Markdown; mode "append" hängt an die Seite an, Standard ersetzt den Text. Ein Seitenverlauf bleibt erhalten (jede Fassung ist wiederherstellbar). base_version (aus ghl_wiki_get) lehnt die Änderung ab, wenn jemand die Seite inzwischen geändert hat.',
+      'Create or update a wiki page. If page_id is provided, that page is updated. Otherwise, search under parent_id in the selected space (space ID or name; defaults to the first writable space, creating one if needed) for an exact title match. Update the matching page or create a new one. body is Markdown; mode "append" adds to the page, while the default replaces its text. Page history is retained, and every revision can be restored. base_version (from ghl_wiki_get) rejects the update if someone changed the page in the meantime.',
     inputSchema: obj(
       {
         ...LOC,
         page_id: { type: 'string' },
         title: { type: 'string' },
         body: { type: 'string', description: 'Markdown' },
-        space: { type: 'string', description: 'Bereichs-ID oder -Name' },
-        parent_id: { type: 'string', description: 'Übergeordnete Seite (nur beim Anlegen)' },
+        space: { type: 'string', description: 'Space ID or name' },
+        parent_id: { type: 'string', description: 'Parent page (only when creating)' },
         mode: { type: 'string', enum: ['replace', 'append'] },
         base_version: { type: 'integer' },
-        icon: { type: 'string', description: 'Ein Emoji' },
-        note: { type: 'string', description: 'Vermerk für den Seitenverlauf' },
+        icon: { type: 'string', description: 'An emoji' },
+        note: { type: 'string', description: 'Revision history note' },
       },
       ['location_id'],
     ),

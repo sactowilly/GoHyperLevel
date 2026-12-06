@@ -109,16 +109,16 @@ export const courseAiModule: Module = {
     const TOOLS: Tool[] = [
       {
         name: 'ghl_course_ai_outline',
-        title: 'Kursentwurf per KI',
-        description: 'Erstellt per KI einen Kursentwurf (Titel, Beschreibung, Module, Lektionen mit Text in Markdown) zu einem Thema. Speichert nichts – zum Anlegen ghl_course_ai_create mit dem Entwurf aufrufen. Kostet einen KI-Aufruf.',
+        title: 'Generate a course outline with AI',
+        description: 'Generate a course outline for a topic with a title, description, modules, and lessons with Markdown text. This does not save anything. Call ghl_course_ai_create with the outline to create the course. Uses one AI request.',
         inputSchema: { type: 'object', properties: { location_id: { type: 'string' }, topic: { type: 'string' }, audience: { type: 'string' }, modules: { type: 'integer', minimum: 2, maximum: 8 }, lessons_per_module: { type: 'integer', minimum: 1, maximum: 6 } }, required: ['location_id', 'topic'], additionalProperties: false },
         annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: false },
         run: (call, a) => call.api('POST', '/api/course-ai/outline', { location: a.location_id, body: { topic: a.topic, audience: a.audience, modules: a.modules, lessons_per_module: a.lessons_per_module } }),
       },
       {
         name: 'ghl_course_ai_create',
-        title: 'Kurs aus KI-Entwurf anlegen',
-        description: 'Legt einen Kursentwurf (aus ghl_course_ai_outline, ggf. bearbeitet) als Entwurfskurs mit unveröffentlichten Lektionen an.',
+        title: 'Create a course from an AI outline',
+        description: 'Create a draft course from an outline returned by ghl_course_ai_outline, which may be edited first. Lessons remain unpublished.',
         inputSchema: { type: 'object', properties: { location_id: { type: 'string' }, outline: { type: 'object' } }, required: ['location_id', 'outline'], additionalProperties: false },
         annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: false },
         run: (call, a) => call.api('POST', '/api/course-ai/create', { location: a.location_id, body: { outline: a.outline } }),

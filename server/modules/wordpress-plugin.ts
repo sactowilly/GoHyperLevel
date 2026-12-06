@@ -17,7 +17,7 @@ export function pluginPhp(o: { base: string; locationId: string; brand: string; 
   return `<?php
 /*
 Plugin Name: ${brand}
-Description: Formulare, Terminbuchung und Live-Chat von ${brand} in WordPress einbinden – per Shortcode und Einstellung.
+Description: Add ${brand} forms, appointment booking, and live chat to WordPress with shortcodes and settings.
 Version: ${o.version}
 Requires at least: 5.8
 Requires PHP: 7.4
@@ -68,12 +68,12 @@ function hyperlevel_settings_page() {
   if (isset($_POST['hyperlevel_save']) && check_admin_referer('hyperlevel_settings')) {
     update_option('hyperlevel_chat', isset($_POST['hyperlevel_chat']) ? '1' : '0');
     update_option('hyperlevel_tracking', isset($_POST['hyperlevel_tracking']) ? '1' : '0');
-    echo '<div class="updated"><p>Gespeichert.</p></div>';
+    echo '<div class="updated"><p>Settings saved.</p></div>';
   }
   echo '<div class="wrap"><h1>' . esc_html(${phpString(brand)}) . '</h1><form method="post">';
   wp_nonce_field('hyperlevel_settings');
-  echo '<p><label><input type="checkbox" name="hyperlevel_chat" ' . checked(get_option('hyperlevel_chat'), '1', false) . '> Live-Chat-Blase auf allen Seiten</label></p>';
-  echo '<p><label><input type="checkbox" name="hyperlevel_tracking" ' . checked(get_option('hyperlevel_tracking'), '1', false) . '> Besucher-Quellen erfassen (Attribution – nur mit Einwilligung im Cookie-Banner)</label></p>';
+  echo '<p><label><input type="checkbox" name="hyperlevel_chat" ' . checked(get_option('hyperlevel_chat'), '1', false) . '> Show the live chat bubble on every page</label></p>';
+  echo '<p><label><input type="checkbox" name="hyperlevel_tracking" ' . checked(get_option('hyperlevel_tracking'), '1', false) . '> Track visitor sources (attribution; only with consent through the cookie banner)</label></p>';
   echo '<p>Shortcodes: <code>[hyperlevel_form id="…"]</code>, <code>[hyperlevel_calendar slug="…"]</code></p>';
   echo '<p><button class="button button-primary" name="hyperlevel_save" value="1">Save</button></p></form></div>';
 }
@@ -97,7 +97,7 @@ export const wordpressPluginModule: Module = {
     }));
     router.get('/api/wordpress-plugin.zip', 'location', (ctx) => {
       const php = pluginPhp({ base: app.baseUrl(), locationId: ctx.locationId, brand: brandOf() || 'HyperLevel', version: '1.0.0' });
-      const readme = `=== HyperLevel ===\nStable tag: 1.0.0\n\nFormulare: [hyperlevel_form id="…"]\nTermine: [hyperlevel_calendar slug="…"]\nLive-Chat und Attribution: Einstellungen → HyperLevel.\n`;
+      const readme = `=== HyperLevel ===\nStable tag: 1.0.0\n\nForms: [hyperlevel_form id="…"]\nAppointments: [hyperlevel_calendar slug="…"]\nLive chat and attribution: Settings → HyperLevel.\n`;
       const zip = zipStore([
         { name: 'hyperlevel/hyperlevel.php', data: php },
         { name: 'hyperlevel/readme.txt', data: readme },
@@ -108,8 +108,8 @@ export const wordpressPluginModule: Module = {
     const TOOLS: Tool[] = [
       {
         name: 'ghl_wordpress_shortcodes',
-        title: 'WordPress-Plugin: Shortcodes',
-        description: 'Liefert den Download-Pfad des WordPress-Plugins dieses Sub-Accounts und die fertigen Shortcodes für alle Formulare ([hyperlevel_form id="…"]) und Buchungskalender ([hyperlevel_calendar slug="…"]).',
+        title: 'WordPress plugin: shortcodes',
+        description: 'Returns the download path for this sub-account’s WordPress plugin and the ready-to-use shortcodes for all forms ([hyperlevel_form id="…"]) and booking calendars ([hyperlevel_calendar slug="…"]).',
         inputSchema: { type: 'object', properties: { location_id: { type: 'string' } }, required: ['location_id'], additionalProperties: false },
         annotations: { readOnlyHint: true, openWorldHint: false },
         run: (call, a) => call.api('GET', '/api/wordpress-plugin', { location: a.location_id }),

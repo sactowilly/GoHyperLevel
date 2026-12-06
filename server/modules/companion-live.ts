@@ -572,10 +572,10 @@ export const companionLiveModule: Module = {
     const TOOLS: FunctionDecl[] = [
       {
         name: 'hyperlevel_agent',
-        description: 'Gibt eine Bitte der Person an den HyperLevel Agenten weiter (Daten nachschlagen, Entwürfe, Aufgaben, Nachrichten, Termine …). Er nutzt die Werkzeuge und Rechte der Person. Alles Schreibende bestätigt die Person per Klick auf dem Bildschirm – nie per Stimme.',
-        parameters: { type: 'object', properties: { request: { type: 'string', description: 'Die Bitte in einem Satz, in der Sprache der Person' } }, required: ['request'] },
+        description: 'Passes the person’s request to the HyperLevel Agent (for example, look up data, draft content, or manage tasks, messages, and appointments). The agent uses the person’s tools and permissions. The person must confirm every change with an on-screen click; voice alone never confirms a change.',
+        parameters: { type: 'object', properties: { request: { type: 'string', description: 'The request in one sentence, in the person’s language' } }, required: ['request'] },
       },
-      { name: 'end_conversation', description: 'Beendet das Gespräch, wenn die Person sich verabschiedet („danke“, „das war’s“, „tschüss“).', parameters: { type: 'object', properties: {} } },
+      { name: 'end_conversation', description: 'End the conversation when the person says goodbye (for example, “thanks,” “that’s all,” or “goodbye”).', parameters: { type: 'object', properties: {} } },
     ];
 
     const upgrade = (req: IncomingMessage, socket: Duplex, head: Buffer): boolean => {

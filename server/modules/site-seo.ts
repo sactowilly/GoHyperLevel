@@ -146,16 +146,16 @@ export const siteSeoModule: Module = {
     const TOOLS: Tool[] = [
       {
         name: 'ghl_site_seo_check',
-        title: 'SEO-Check einer Website',
-        description: 'Prüft die Seiten einer Website/eines Funnels auf SEO: Seitentitel, Meta-Beschreibung, H1, Alternativtexte, Textmenge, interne Links, Vorschaubild, strukturierte Daten, doppelte Titel. Liefert je Seite Befunde mit Hinweis und eine Punktzahl (0–100).',
+        title: 'Audit a website for SEO',
+        description: 'Check a website or funnel for SEO issues: page titles, meta descriptions, H1 headings, alt text, text length, internal links, preview image, structured data, and duplicate titles. Returns findings and a score from 0 to 100 for each page.',
         inputSchema: { type: 'object', properties: { ...loc, funnel_id: { type: 'string', description: 'Website/Funnel-ID (aus GET /api/funnels)' }, page_id: { type: 'string', description: "only one page" } }, required: ['location_id', 'funnel_id'], additionalProperties: false },
         annotations: { readOnlyHint: true, openWorldHint: false },
         run: (call, a) => call.api('GET', `/api/funnels/${encodeURIComponent(a.funnel_id)}/seo${a.page_id ? `?page=${encodeURIComponent(a.page_id)}` : ''}`, { location: a.location_id }),
       },
       {
         name: 'ghl_seo_audit_url',
-        title: 'SEO-Audit einer beliebigen Website',
-        description: 'Lädt eine öffentliche Webseite (z. B. die eines Interessenten) und prüft sie auf SEO: HTTPS, Handy-Ansicht, Titel, Beschreibung, H1, Alternativtexte, Textmenge, Links, Ladezeit, strukturierte Daten. Liefert Befunde mit Hinweis und eine Punktzahl (0–100) – gut als Aufhänger für ein Angebot.',
+        title: 'Audit a public website for SEO',
+        description: 'Load a public website, such as a prospect’s site, and check its SEO: HTTPS, mobile layout, title, description, H1 headings, alt text, text length, links, load time, and structured data. Returns findings and a score from 0 to 100, which can help start a sales conversation.',
         inputSchema: { type: 'object', properties: { ...loc, url: { type: 'string', description: 'https://…' } }, required: ['location_id', 'url'], additionalProperties: false },
         annotations: { readOnlyHint: true, openWorldHint: true },
         klassFor: () => 'read',
