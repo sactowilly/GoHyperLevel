@@ -39,8 +39,8 @@ const FIXTURE = {
       label_de: 'CRM',
       label_en: 'CRM',
       features: [
-        { id: 'pipelines', label_de: 'Pipelines', label_en: 'Pipelines', cells: { ghl0: { v: 'yes' }, highlevel: { v: 'yes' }, hubspot: { v: 'partial', note: 'Nur eine Pipeline im Starter', source: 'https://www.hubspot.com/pricing' }, kajabi: { v: 'no' } } },
-        { id: 'apps', label_de: 'Mobile Apps', label_en: 'Mobile apps', cells: { ghl0: { v: 'partial', note: 'via PWA-Install (Android zusätzlich als APK), nicht in den App-Stores' }, highlevel: { v: 'yes' }, hubspot: { v: 'bogus' } } },
+        { id: 'pipelines', label_de: 'Pipelines', label_en: 'Pipelines', cells: { ghl0: { v: 'yes' }, highlevel: { v: 'yes' }, hubspot: { v: 'partial', note: 'Only one pipeline in Starter', source: 'https://www.hubspot.com/pricing' }, kajabi: { v: 'no' } } },
+        { id: 'apps', label_de: 'Mobile Apps', label_en: 'Mobile apps', cells: { ghl0: { v: 'partial', note: 'via PWA installation (Android also as APK), not in the app stores' }, highlevel: { v: 'yes' }, hubspot: { v: 'bogus' } } },
       ],
     },
     { id: 'bad id!', label_de: 'x', label_en: 'x', features: [{ id: 'x', label_de: 'x', label_en: 'x', cells: { highlevel: { v: 'yes' } } }] },
@@ -67,16 +67,16 @@ describe('landing: replaces your stack', () => {
     expect(st.rows.map((r) => r.id)).toEqual(['crm', 'email', 'voice', 'mcp']);
     expect(st.sums).toEqual({ USD: 313, EUR: 19 });
     expect(st.converted).toBeUndefined();
-    expect(sumsText(st, 'de-DE').replace(/\u00a0/g, ' ')).toBe('313 $ + 19 €');
+    expect(sumsText(st, 'en-GB').replace(/\u00a0/g, ' ')).toBe('$313 + €19');
     expect(st.rows[2].tools[0].source).toBe('');
-    const out = stackHtml(st, COPY.de, 'de', 'HyperLevel').replace(/\u00a0/g, ' ');
-    expect(out).toContain('<ul class="tchips"><li title="Starter · 20 $">HubSpot</li><li title="Lite · 14 $">Pipedrive</li></ul>');
-    expect(out).toContain('title="Voice AI: nur eingehende Anrufe">◐ Teilweise');
-    expect(out).toContain('★ Selbst hostbar nur bei HyperLevel');
+    const out = stackHtml(st, COPY.en, 'en', 'HyperLevel').replace(/\u00a0/g, ' ');
+    expect(out).toContain('<ul class="tchips"><li title="Starter · $20">HubSpot</li><li title="Lite · $14">Pipedrive</li></ul>');
+    expect(out).toContain('title="Voice AI: inbound calls only">◐ Partly');
+    expect(out).toContain('★ Self-hostable only in HyperLevel');
     expect(out).toContain('Bland&lt;b&gt;');
-    expect(out).toContain('<b>0 € <small>(selbst gehostet)</small></b><em>Cloud ab 49,99 €/Monat</em>');
+    expect(out).toContain('<b>$0 <small>(self-hosted)</small></b><em>Cloud from €49.99/month</em>');
     expect(out).not.toMatch(/<img/);
-    expect(stackHtml(st, COPY.de, 'de', 'X', 2).match(/<tr class=/g)).toHaveLength(2);
+    expect(stackHtml(st, COPY.en, 'en', 'X', 2).match(/<tr class=/g)).toHaveLength(2);
     // Converted here, at the rate the research names – only with its source.
     const conv = parseStack({ ...STACK, totals: { fx_rate_usd_per_eur: 1.1206, fx_source: 'https://www.ecb.europa.eu/stats/eurofxref/' } })!;
     expect(conv.converted).toMatchObject({ eur: Math.round((313 / 1.1206 + 19) * 100) / 100, rate: 1.1206 });
@@ -156,20 +156,20 @@ describe('landing: the comparison research', () => {
   });
 
   it('renders the matrix accessibly: escaped, sticky header, a footnote per note, sources, disclaimer', () => {
-    const c = COPY.de;
-    const out = matrixHtml(parseMatrix(FIXTURE), c, 'de', 'HyperLevel');
+    const c = COPY.en;
+    const out = matrixHtml(parseMatrix(FIXTURE), c, 'en', 'HyperLevel');
     expect(out).not.toContain('<script>');
     expect(out).toContain('&lt;script&gt;');
     expect(out).toContain('<thead>');
-    expect(out).toContain('title="teilweise: Nur eine Pipeline im Starter"');
-    expect(out).toContain('nicht in den App-Stores');
-    // A competitor "no" without a note is "nicht ausgewiesen", ours stays an honest ✗.
+    expect(out).toContain('title="partly: Only one pipeline in Starter"');
+    expect(out).toContain('not in the app stores');
+    // A competitor "no" without a note is "not listed", ours stays an honest ✗.
     expect(out).toContain('<td class="v-unlisted"');
-    const full = matrixHtml(parseMatrix(FIXTURE), c, 'de', 'HyperLevel', { full: true });
-    expect(full).toContain('<small class="cn"><a href="https://www.hubspot.com/pricing" rel="noopener nofollow">Nur eine Pipeline im Starter</a></small>');
-    expect(out).toContain('nicht mit HighLevel Inc. oder den anderen genannten Anbietern verbunden');
+    const full = matrixHtml(parseMatrix(FIXTURE), c, 'en', 'HyperLevel', { full: true });
+    expect(full).toContain('<small class="cn"><a href="https://www.hubspot.com/pricing" rel="noopener nofollow">Only one pipeline in Starter</a></small>');
+    expect(out).toContain('not affiliated with HighLevel Inc. or the other vendors named');
     expect(checkFragment({ html: out }).filter((i) => i.level !== 'info')).toEqual([]);
-    expect(matrixHtml(undefined, c, 'de', 'X')).toContain(c.matrix.empty);
+    expect(matrixHtml(undefined, c, 'en', 'X')).toContain(c.matrix.empty);
   });
 });
 
@@ -201,7 +201,7 @@ describe('landing: the committed research file', () => {
 });
 
 describe('landing: copy', () => {
-  it('says the same prices, the white-label exception and no SaaS mode in the cloud, in both languages', () => {
+  it('keeps the legacy locale alias English and says the same prices, white-label exception and cloud SaaS status', () => {
     for (const c of Object.values(COPY)) {
       const all = JSON.stringify(c);
       expect(all).toMatch(/49[,.]99/);
@@ -212,7 +212,7 @@ describe('landing: copy', () => {
       expect(c.wl.saas).toMatch(/SaaS/);
     }
     expect(COPY.en.hero.h1Tail).toBe('for agentic solopreneurs, agencies, small businesses & startups');
-    expect(COPY.de.hero.h1Tail).toBe('für agentische Solopreneure, Agenturen, kleine Unternehmen und Startups');
+    expect(COPY.de.hero.h1Tail).toBe(COPY.en.hero.h1Tail);
     for (const c of Object.values(COPY)) {
       // one keyframe set for every language: the same number of rotating words, AI agents first
       expect(c.hero.rotate.length, c.lang).toBe(COPY.de.hero.rotate.length);
@@ -250,7 +250,7 @@ describe('landing: the agentic sections', () => {
     }
   });
 
-  it('has the same structure in German and English, and says the honest parts', () => {
+  it('keeps both legacy locale keys English and says the honest parts', () => {
     const shape = (a: AgenticCopy) => ({
       agents: a.ssot.agents.length,
       data: a.ssot.data.length,
@@ -266,7 +266,7 @@ describe('landing: the agentic sections', () => {
     expect(shape(AGENTIC.en).usp).toHaveLength(9);
     // one source of truth, with what keeps it safe
     expect(AGENTIC.en.ssot.h2).toMatch(/single source of truth/);
-    expect(AGENTIC.de.ssot.h2).toMatch(/einzige Quelle der Wahrheit/);
+    expect(AGENTIC.de.ssot.h2).toBe(AGENTIC.en.ssot.h2);
     for (const a of Object.values(AGENTIC)) {
       expect(a.ssot.agents).toEqual(expect.arrayContaining(['Claude', 'ChatGPT', 'Codex', 'Hermes']));
       expect(a.ssot.fine).toMatch(/MCP/);
@@ -340,8 +340,8 @@ describe('landing: the agentic sections', () => {
     expect(LOGOS.some((l) => /anthropic|claude|openai/i.test(l.icon?.id ?? ''))).toBe(false);
     for (const lang of ['de', 'en'] as const) {
       const out = logosHtml(AGENTIC[lang].logos, 'https://github.com/sactowilly/GoHyperLevel/blob/main/docs/integrations.md');
-      expect(out).toContain(lang === 'de' ? 'Verbindet sich mit deinen Lieblings-Tools' : 'Integrates with your favorite tools');
-      expect(out).toContain(lang === 'de' ? 'Marken ihrer Inhaber' : 'trademarks of their owners');
+      expect(out).toContain('Integrates with your favorite tools');
+      expect(out).toContain('trademarks of their owners');
       // the list once for screen readers, its copy for the endless slide hidden from them
       expect(out.match(/<ul class="mq-t">/g)).toHaveLength(1);
       expect(out.match(/<ul class="mq-t" aria-hidden="true">/g)).toHaveLength(1);
