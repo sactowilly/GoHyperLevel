@@ -17,9 +17,9 @@ export function acBase(url: string): { base: string; account: string } {
   try {
     u = new URL(/^https?:\/\//i.test(url) ? url : `https://${url}`);
   } catch {
-    throw new UmzugError(400, 'Die ActiveCampaign-Adresse ist ungültig – z. B. https://meinekonto.api-us1.com');
+    throw new UmzugError(400, 'The ActiveCampaign URL is invalid; for example, https://myaccount.api-us1.com');
   }
-  if (u.protocol !== 'https:' || !HOST.test(u.hostname)) throw new UmzugError(400, 'Die Adresse muss wie https://meinekonto.api-us1.com aussehen (Einstellungen → Entwickler)');
+  if (u.protocol !== 'https:' || !HOST.test(u.hostname)) throw new UmzugError(400, 'The URL must look like https://myaccount.api-us1.com (Settings → Developer)');
   return { base: `https://${u.hostname.toLowerCase()}/api/3`, account: u.hostname.split('.')[0].toLowerCase() };
 }
 
@@ -63,17 +63,17 @@ async function describe(h: VendorHttp, parts: PartKey[]) {
   if (parts.includes('contacts')) {
     await ok('contacts', 'contacts', "Contacts", '/contacts', { status: -1 });
     await ok('contacts', 'tags', 'Tags', '/tags');
-    await ok('contacts', 'lists', 'Listen', '/lists');
-    fields.push({ ref: 'email', label: 'E-Mail', type: 'email', std: 'email', group: 'standard' }, { ref: 'firstName', label: "First name", type: 'text', std: 'first_name', group: 'standard' }, { ref: 'lastName', label: "Last name", type: 'text', std: 'last_name', group: 'standard' }, { ref: 'phone', label: "Phone", type: 'phone', std: 'phone', group: 'standard' });
+    await ok('contacts', 'lists', 'Lists', '/lists');
+    fields.push({ ref: 'email', label: 'Email', type: 'email', std: 'email', group: 'standard' }, { ref: 'firstName', label: "First name", type: 'text', std: 'first_name', group: 'standard' }, { ref: 'lastName', label: "Last name", type: 'text', std: 'last_name', group: 'standard' }, { ref: 'phone', label: "Phone", type: 'phone', std: 'phone', group: 'standard' });
     try {
       const j = await h.get('/fields', { limit: 100 });
       for (const f of j.fields ?? []) fields.push({ ref: `field:${f.id}`, label: String(f.title ?? f.perstag ?? f.id), type: fieldType(String(f.type)), group: 'custom', options: (j.fieldOptions ?? []).filter((o: any) => String(o.field) === String(f.id)).map((o: any) => String(o.label ?? o.value)) });
     } catch (e) {
       if (!(e instanceof UmzugError && e.skippable)) throw e;
-      warnings.push(`Eigene Felder nicht lesbar: ${e.message}`);
+      warnings.push(`Could not read custom fields: ${e.message}`);
     }
   }
-  if (parts.includes('companies')) await ok('companies', 'accounts', 'Firmen (Accounts)', '/accounts');
+  if (parts.includes('companies')) await ok('companies', 'accounts', 'Companies (accounts)', '/accounts');
   if (parts.includes('deals')) {
     await ok('deals', 'pipelines', 'Deal-Pipelines', '/dealGroups');
     await ok('deals', 'deals', 'Deals', '/deals');
@@ -102,7 +102,7 @@ const steps = (): StepDef[] => [
     async *run(ctx): AsyncGenerator<Batch> {
       const tags = await all(ctx.http, '/tags', 'tags', ctx);
       const records: RTagRec[] = tags.map((t) => ({ kind: 'tag', name: String(t.tag) }));
-      for (const l of await all(ctx.http, '/lists', 'lists', ctx)) records.push({ kind: 'tag', name: `Liste: ${l.name}` });
+          for (const l of await all(ctx.http, '/lists', 'lists', ctx)) records.push({ kind: 'tag', name: `List: ${l.name}` });
       yield { records, cursor: undefined };
     },
   },
@@ -112,7 +112,7 @@ const steps = (): StepDef[] => [
     part: 'companies',
     async *run(ctx): AsyncGenerator<Batch> {
       for await (const pg of pages(ctx.http, '/accounts', 'accounts', {}, ctx, Number(ctx.cursor ?? 0))) {
-        const records: RCompany[] = pg.items.map((a) => ({ kind: 'company', ext: `a:${a.id}`, name: String(a.name ?? `Firma ${a.id}`), website: a.accountUrl ? String(a.accountUrl) : undefined, domain: a.accountUrl ? String(a.accountUrl) : undefined }));
+        const records: RCompany[] = pg.items.map((a) => ({ kind: 'company', ext: `a:${a.id}`, name: String(a.name ?? `Company ${a.id}`), website: a.accountUrl ? String(a.accountUrl) : undefined, domain: a.accountUrl ? String(a.accountUrl) : undefined }));
         yield { records, cursor: pg.next, total: pg.total };
       }
     },
@@ -148,7 +148,7 @@ const steps = (): StepDef[] => [
           const { consent, native } = consentOf(subs);
           const values: Record<string, unknown> = { email: c.email, firstName: c.firstName, lastName: c.lastName, phone: c.phone };
           for (const f of fvals.get(id) ?? []) if (f.value !== '' && f.value !== null) values[`field:${f.field}`] = f.value;
-          const tags = [...(ctags.get(id) ?? []).map((t) => tagName.get(String(t.tag))).filter((t): t is string => !!t), ...subs.filter((s: any) => String(s.status) === '1').map((s: any) => (listName.get(String(s.list)) ? `Liste: ${listName.get(String(s.list))}` : '')).filter(Boolean), ...subs.filter((s: any) => String(s.status) === '2').map((s: any) => (listName.get(String(s.list)) ? `Abgemeldet von: ${listName.get(String(s.list))}` : '')).filter(Boolean)];
+          const tags = [...(ctags.get(id) ?? []).map((t) => tagName.get(String(t.tag))).filter((t): t is string => !!t), ...subs.filter((s: any) => String(s.status) === '1').map((s: any) => (listName.get(String(s.list)) ? `List: ${listName.get(String(s.list))}` : '')).filter(Boolean), ...subs.filter((s: any) => String(s.status) === '2').map((s: any) => (listName.get(String(s.list)) ? `Unsubscribed from: ${listName.get(String(s.list))}` : '')).filter(Boolean)];
           records.push({ kind: 'contact', ext: `c:${id}`, values, tags, consent, native_status: native, created_at: toIso(c.cdate), org: orgOf.get(id) });
         }
         yield { records, cursor: pg.next, total: pg.total };
@@ -213,7 +213,7 @@ const steps = (): StepDef[] => [
   },
   {
     id: 'automations',
-    label: 'Automationen (Entwürfe)',
+    label: 'Automations (drafts)',
     part: 'automations',
     async *run(ctx): AsyncGenerator<Batch> {
       const tagName = idMap(await all(ctx.http, '/tags', 'tags', ctx), 'tag');
@@ -239,23 +239,23 @@ const steps = (): StepDef[] => [
 export const ACTIVECAMPAIGN: SourceDef = {
   key: 'activecampaign',
   label: 'ActiveCampaign',
-  tagline: 'Kontakte mit Listen, Tags und Feldern, Firmen, Deals, Notizen, Automationen als Entwurf',
+  tagline: 'Contacts with lists, tags and fields, companies, deals, notes, and automation drafts',
   credentials: [
-    { key: 'url', label: 'API-URL', placeholder: 'https://meinekonto.api-us1.com', hint: 'ActiveCampaign → Einstellungen → Entwickler → „API-Zugriff“' },
-    { key: 'api_key', label: 'API-Schlüssel', secret: true, hint: 'Steht am selben Ort unter „Schlüssel“' },
+    { key: 'url', label: 'API URL', placeholder: 'https://myaccount.api-us1.com', hint: 'ActiveCampaign → Settings → Developer → “API Access”' },
+    { key: 'api_key', label: 'API key', secret: true, hint: 'Find it in the same place under “Key”' },
   ],
-  howto: ['In ActiveCampaign unten links auf „Einstellungen“ (Zahnrad) → „Entwickler“.', 'Unter „API-Zugriff“ stehen die URL (…api-us1.com) und der Schlüssel – beides hier eintragen.', 'Der Schlüssel gilt für das ganze Konto; nach dem Umzug kannst du ihn dort neu erzeugen, dann ist der alte ungültig.'],
-  limits: ['Kampagnen-Inhalte und -Statistiken, Formulare, Landing Pages und Site-Tracking','Automationen nur als Entwurf: Verzweigungen, Ziele und Bedingungen musst du neu bauen','Eigene Deal-Felder und Deal-Aufgaben','Lead-Scoring-Regeln und bedingungsbasierte Segmente'],
+  howto: ['In ActiveCampaign, click Settings (gear) in the lower-left corner → Developer.', 'Under API Access, copy the URL (…api-us1.com) and key into the fields here.', 'The key applies to the entire account. After the import, you can generate a new key there to invalidate the old one.'],
+  limits: ['Campaign content and statistics, forms, landing pages, and site tracking','Automations are imported as drafts; rebuild branches, goals, and conditions','Custom deal fields and deal tasks','Lead-scoring rules and condition-based segments'],
   parts: [
-    { key: 'contacts', label: 'Kontakte, Listen, Tags und Felder', on: true, note: 'Listen werden zu Tags „Liste: …“, Abgemeldete zu „Nicht stören“.' },
-    { key: 'companies', label: 'Firmen (Accounts)', on: true },
-    { key: 'deals', label: 'Deals mit Pipelines und Stufen', on: true },
+    { key: 'contacts', label: 'Contacts, lists, tags, and fields', on: true, note: 'Lists become “List: …” tags. Unsubscribed contacts are marked “Do not disturb.”' },
+    { key: 'companies', label: 'Companies (accounts)', on: true },
+    { key: 'deals', label: 'Deals with pipelines and stages', on: true },
     { key: 'notes', label: "Notes", on: true },
-    { key: 'automations', label: 'Automationen → Workflow-Entwürfe (bitte prüfen)', on: false, note: 'Übliche Auslöser und Aktionen werden übersetzt, der Rest wird zur Notiz mit dem Original. Verzweigungen musst du neu bauen.' },
+    { key: 'automations', label: 'Automations → workflow drafts (review required)', on: false, note: 'Common triggers and actions are translated. Unsupported steps are kept as notes with their original content. Rebuild branches manually.' },
   ],
   exports: [
-    { key: 'contacts', label: 'Kontakte-Export (CSV)', accept: ['.csv'], describe: 'Kontakte → Export. Tags und Listen als Spalten werden zu Tags.', part: 'contacts' },
-    { key: 'deals', label: 'Deals-Export (CSV)', accept: ['.csv'], describe: 'Deals → Export (Titel, Wert, Phase, Pipeline, Kontakt-E-Mail).', part: 'deals' },
+    { key: 'contacts', label: 'Contact export (CSV)', accept: ['.csv'], describe: 'Contacts → Export. Tags and list columns are imported as tags.', part: 'contacts' },
+    { key: 'deals', label: 'Deal export (CSV)', accept: ['.csv'], describe: 'Deals → Export (title, value, stage, pipeline, contact email).', part: 'deals' },
   ],
   http,
   async connect(creds, deps): Promise<Account> {
