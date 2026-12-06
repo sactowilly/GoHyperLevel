@@ -99,10 +99,10 @@ class LiveContractTest {
         api.setDealStatus(deal.id, "won")
         api.setDealStatus(deal.id, "open")
         api.setAppointmentStatus(appts.first().id, "confirmed")
-        val cap = api.capture(CaptureRequest(loc, "Morgen Angebot an Anna schicken"))
+        val cap = api.capture(CaptureRequest(loc, "Send Anna a quote tomorrow"))
         assertTrue(cap.kind == "task" || cap.kind == "note")
         try {
-            api.reply(conv.conversationId, ReplyRequest(body = "Antwort aus dem Vertragstest"))
+            api.reply(conv.conversationId, ReplyRequest(body = "Reply from the contract test"))
         } catch (e: ApiException.Http) {
             assertTrue("German error expected: ${e.message}", e.message!!.isNotBlank()) // no SMS provider on a bare server
         }

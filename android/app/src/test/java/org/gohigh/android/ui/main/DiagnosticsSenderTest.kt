@@ -88,7 +88,7 @@ class DiagnosticsSenderTest {
     }
 
     @Test fun aServerErrorAlsoOffersTheShareSheet() = runBlocking {
-        server.enqueue(json("""{"error":"Zu viele Anfragen – bitte kurz warten"}""", 429))
+        server.enqueue(json("""{"error":"Too many requests. Please wait a moment."}""", 429))
         val g = graph("ghm_test")
         val message = DiagnosticsSender.send(app, g, DiagnosticsSender.report(g, oldWebView, null))
         assertTrue(message, message.startsWith("Could not send"))

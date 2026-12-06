@@ -36,7 +36,7 @@ class WebHealthTest {
     }
 
     @Test fun reloadNeedsAPageToReload() {
-        // reload() on a WebView without a page does nothing – that is why „Neu laden“ never helped on a blank screen
+        // reload() on a WebView without a page does nothing – that is why „New laden“ never helped on a blank screen
         assertEquals(RestorePolicy.ReloadAction.LOAD_HOME, RestorePolicy.reloadAction(null, base))
         assertEquals(RestorePolicy.ReloadAction.LOAD_HOME, RestorePolicy.reloadAction("", base))
         assertEquals(RestorePolicy.ReloadAction.LOAD_HOME, RestorePolicy.reloadAction("about:blank", base))
@@ -129,7 +129,7 @@ class WebHealthTest {
         // nothing in #root – flag or not
         assertEquals(PageVerdict.EMPTY, PageHealth.judge(PageProbe(root = true, children = 0)))
         assertEquals(PageVerdict.EMPTY, PageHealth.judge(PageProbe(root = true, children = 0, mounted = true, guard = true)))
-        // the web's own "Die App konnte nicht starten" page has content, but it is the failure page
+        // the web app's own "The app could not start" page has content, but it is still the failure page
         assertEquals(PageVerdict.WEB_FALLBACK, PageHealth.judge(PageProbe(root = true, children = 1, fallback = true, guard = true)))
         // other pages of the server (download page, public pages) are not the app
         assertEquals(PageVerdict.NOT_AN_APP_PAGE, PageHealth.judge(PageProbe(root = false)))
@@ -257,19 +257,19 @@ class WebHealthTest {
     @Test fun logKeepsTheNewestAndCountsRepeats() {
         var t = 0L
         val log = WebLog(capacity = 5, clock = { t })
-        repeat(8) { i -> t = i * 1000L; log.add("JS", "Fehler $i") }
+        repeat(8) { i -> t = i * 1000L; log.add("JS", "Error $i") }
         val s = log.snapshot()
         assertEquals(5, s.size)
-        assertEquals("Fehler 3", s.first().text)
-        assertEquals("Fehler 7", s.last().text)
+        assertEquals("Error 3", s.first().text)
+        assertEquals("Error 7", s.last().text)
         t = 9_000
-        log.add("JS", "Fehler 7")
-        log.add("JS", "Fehler 7")
+        log.add("JS", "Error 7")
+        log.add("JS", "Error 7")
         assertEquals(3, log.snapshot().last().count)
         assertEquals(9_000, log.snapshot().last().at)
-        assertTrue(log.lines(1, ZoneOffset.UTC).single().endsWith("JS: Fehler 7 (3×)"))
+        assertTrue(log.lines(1, ZoneOffset.UTC).single().endsWith("JS: Error 7 (3×)"))
         // another kind with the same text is its own line
-        log.add("HTTP", "Fehler 7")
+        log.add("HTTP", "Error 7")
         assertEquals(2, log.snapshot().takeLast(2).map { it.kind }.toSet().size)
         log.add("JS", "   ")
         assertEquals("HTTP", log.snapshot().last().kind)
@@ -408,7 +408,7 @@ class WebHealthTest {
             "The web renderer crashed. Twice within a minute.",
             FallbackInfo.reasonFor(LoadState.RENDERER_LOOP, RenderCrashTracker.describe(true)),
         )
-        assertEquals("Der Server antwortete mit Fehler 502.", FallbackInfo.reasonFor(LoadState.HTTP_ERROR, "Der Server antwortete mit Fehler 502."))
+        assertEquals("The server returned error 502.", FallbackInfo.reasonFor(LoadState.HTTP_ERROR, "The server returned error 502."))
     }
 
     @Test fun theDiagnosticsReportHasWhatTheTeamNeedsAndNothingPrivate() {

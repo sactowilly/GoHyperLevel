@@ -32,7 +32,7 @@ class FeedbackTest {
     @Test fun apiErrorLogKeepsTheLast20WithoutReportingCalls() {
         var t = 0L
         val log = ApiErrorLog(clock = { t })
-        repeat(25) { i -> t = i * 1000L; log.record("GET", "/api/mobile/tasks?i=$i", 500, "Serverfehler (500)") }
+        repeat(25) { i -> t = i * 1000L; log.record("GET", "/api/mobile/tasks?i=$i", 500, "Server error (500)") }
         log.record("POST", "/api/mobile/client-errors", 500, "x")
         val s = log.snapshot()
         assertEquals(20, s.size)
@@ -67,11 +67,11 @@ class FeedbackTest {
         val list = ApiJson.decodeFromString(ListSerializer(BugReport.serializer()), fixture("bug_reports.json"))
         assertEquals(1, list.size)
         assertEquals("in_arbeit", list[0].status.key)
-        assertEquals("In Arbeit", list[0].status.label)
+        assertEquals("In progress", list[0].status.label)
         assertTrue(list[0].unread)
         assertNull(list[0].duplicateOf)
         val d = ApiJson.decodeFromString(BugReportDetail.serializer(), fixture("bug_report_detail.json"))
-        assertEquals(listOf("user", "team", "status", "status"), d.thread.map { it.type }) // reply → Bestätigt, then In Arbeit
+        assertEquals(listOf("user", "team", "status", "status"), d.thread.map { it.type }) // reply → Confirmed, then In progress
         assertTrue(d.thread[0].mine)
         assertEquals("Pixel 9", d.diagnostics!!.jsonObject["device"]!!.jsonObject["model"]!!.jsonPrimitive.content)
         assertTrue(d.canReply)
@@ -104,14 +104,14 @@ class FeedbackTest {
             server.enqueue(json(fixture("wishes.json")))
             server.enqueue(json(fixture("vote.json")))
             server.enqueue(json(fixture("wish_created.json")))
-            server.enqueue(json("""{"error":"Zu viele Anfragen – bitte kurz warten"}""", 429))
+            server.enqueue(json("""{"error":"Too many requests. Please wait a moment."}""", 429))
 
-            val r = api.createBugReport(BugReportRequest(category = "bug", what = "Widget leer", severity = "hoch", screen = "/app/dashboard", device = DeviceDiagnostics("Pixel 9", "Google", "15", 35, "1.0.1 (2)"), apiErrors = emptyList(), screenshot = "data:image/jpeg;base64,AAAA"))
+            val r = api.createBugReport(BugReportRequest(category = "bug", what = "Empty widget", severity = "hoch", screen = "/app/dashboard", device = DeviceDiagnostics("Pixel 9", "Google", "15", 35, "1.0.1 (2)"), apiErrors = emptyList(), screenshot = "data:image/jpeg;base64,AAAA"))
             assertEquals(1, r.number)
             api.bugReports()
             api.wishes("new", "ticket")
             api.vote("w1", on = false)
-            api.createWish(WishRequest("Widget für Tickets", "Bitte", "App"))
+            api.createWish(WishRequest("Widget for tickets", "Please", "App"))
             try {
                 api.vote("w1", on = true); fail()
             } catch (e: ApiException.Http) {
@@ -131,7 +131,7 @@ class FeedbackTest {
             assertEquals("/api/mobile/wishes?sort=new&q=ticket", server.takeRequest().path)
             server.takeRequest().let { assertEquals("DELETE", it.method); assertEquals("/api/mobile/wishes/w1/vote", it.path) }
             assertEquals("/api/mobile/wishes", server.takeRequest().path)
-            assertEquals(listOf("POST /api/mobile/wishes/w1/vote 429 Zu viele Anfragen – bitte kurz warten"), failures)
+            assertEquals(listOf("POST /api/mobile/wishes/w1/vote 429 Too many requests. Please wait a moment."), failures)
         } finally {
             server.shutdown()
         }

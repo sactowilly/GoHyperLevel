@@ -164,7 +164,7 @@ Translated the accessibility tool’s manual checklist, missing-statement findin
 
 After this edit, `node --run typecheck`, `node --run build`, the app-wide frontend English checker, the registered i18n checker, the 147-file documentation checker, and `git diff --check` passed. The registered checker still reports nine unused legacy German source keys in English catalogs; each maps to an English value and is not a German display string. A fresh combined run of the website AI, templates/accessibility, and integrations suites could not initialize three test files because the environment denied loopback HTTP access (`EACCES` to 127.0.0.1); 4 pure integration helper tests passed and 40 server-dependent tests were skipped. The previous focused run passed 73/73 before this accessibility wording cleanup.
 
-English-only coverage remains incomplete. Older changelog history remains German; Android demo/status values, compatibility identifiers, source comments, and 133 visual-review assets still need targeted review. Static scans cannot verify all model-generated text or every rendered page. No fresh-install browser walkthrough or live Coolify deployment review has been done. The project should not yet be described as fully English-only.
+English-only coverage remains incomplete. Older changelog history remains German; compatibility identifiers, remaining source comments, and 133 visual-review assets still need targeted review. Static scans cannot verify all model-generated text or every rendered page. No fresh-install browser walkthrough or live Coolify deployment review has been done. The project should not yet be described as fully English-only.
 
 ## Continuation update (2026-12-05, legal export language)
 
@@ -172,4 +172,8 @@ The legal document generator’s generated prose was already English. Fixed the 
 
 ## Continuation update (2026-12-05, Android device feedback copy)
 
-Translated the device-revocation confirmation toast to English and cleaned up German comments in the Android app sources. Android resource strings were already English. The Android Gradle test command could not start because the environment has no Java runtime or `JAVA_HOME`; no Android test result is claimed. Android API test fixtures still contain German demo payloads/status labels and need a separate pass.
+Translated the device-revocation confirmation toast to English and cleaned up German comments in the Android app sources. Android resource strings were already English. The Android Gradle test command could not start because the environment has no Java runtime or `JAVA_HOME`; no Android test result is claimed. A later pass translated Android API fixture payloads and screenshot-test examples; internal status identifiers remain stable.
+
+## Continuation update (2026-12-05, Android demo fixture pass)
+
+Translated German prose, statuses, sample company labels, API error messages, and screenshot-test examples in Android API fixtures and their corresponding assertions. Kept API property names, routes, location IDs, and internal status keys such as `neu` and `in_arbeit` unchanged. Every Android fixture JSON file parsed successfully and `git diff --check` passed. Android tests remain unrun because the machine has no Java runtime or `JAVA_HOME`.

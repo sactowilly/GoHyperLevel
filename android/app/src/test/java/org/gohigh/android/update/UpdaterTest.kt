@@ -63,7 +63,7 @@ class UpdaterTest {
     @Test fun checkReturnsOnlyNewerReleases() = runBlocking {
         server.enqueue(json("""{"version_code":3,"version_name":"1.1.0","apk_url":"/downloads/gohigh.apk","sha256":"$abcSha"}"""))
         server.enqueue(json("""{"version_code":2,"version_name":"1.0.1","apk_url":"/downloads/gohigh.apk","sha256":"$abcSha"}"""))
-        server.enqueue(json("""{"error":"Noch keine App"}""", 404))
+        server.enqueue(json("""{"error":"No app is available yet."}""", 404))
         assertEquals(3, updater.check()?.versionCode)
         assertNull(updater.check())
         assertNull(updater.check())

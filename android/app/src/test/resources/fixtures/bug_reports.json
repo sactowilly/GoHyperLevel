@@ -3,11 +3,11 @@
   "id": "NZgu0lnfcDkBZZl0",
   "kind": "bug",
   "number": 1,
-  "title": "Widget zeigt keine Termine",
+  "title": "Widget shows no appointments",
   "status": {
    "key": "in_arbeit",
    "board": "",
-   "label": "In Arbeit",
+   "label": "In progress",
    "tone": "yellow",
    "done": false
   },

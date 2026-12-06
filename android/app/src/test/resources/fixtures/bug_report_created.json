@@ -2,11 +2,11 @@
  "id": "NZgu0lnfcDkBZZl0",
  "kind": "bug",
  "number": 1,
- "title": "Widget zeigt keine Termine",
+ "title": "Widget shows no appointments",
  "status": {
   "key": "neu",
   "board": "",
-  "label": "Neu",
+  "label": "New",
   "tone": "blue",
   "done": false
  },

@@ -159,7 +159,7 @@ class ScreenShotsTest {
     private val errors = listOf(
         "20:41:03 JS: Uncaught SyntaxError: Unexpected token '?.' (assets/index-D-oRyKG2.js:1)",
         "20:41:03 Laden: net::ERR_TOO_MANY_RETRIES https://crm.example.com/assets/app-Dh471pur.js",
-        "20:41:09 Prüfung: Seite leer – die Web-App ist nicht gestartet (complete)",
+        "20:41:09 Probe: blank page – the web app has not started (complete)",
     )
 
     @Test fun webFallback() {
@@ -177,7 +177,7 @@ class ScreenShotsTest {
             webView = "com.google.android.webview 74.0.3729.136",
             webViewTooOld = true,
             server = "https://crm.example.com",
-            status = "Seite leer – die Web-App ist nicht gestartet · vor 2 Min.",
+            status = "Blank page – the web app has not started · vor 2 Min.",
             statusFailed = true,
             errors = errors,
         )
@@ -201,7 +201,7 @@ class ScreenShotsTest {
     }
 
     @Test fun quickTask() {
-        shot("42-quick-task") { OverHome { TaskScreen("loc_maler", {}, initialTitle = "Angebot an Familie Braun schicken") } }
+        shot("42-quick-task") { OverHome { TaskScreen("loc_maler", {}, initialTitle = "Send a quote to the Braun family") } }
     }
 
     @Test fun quickContactDark() {
@@ -225,7 +225,7 @@ class ScreenShotsTest {
         compose.setContent { GoHighTheme { OverHome { ReplyScreen("c1", "Lena Fischer", {}) } } }
         // The conversation loads on Dispatchers.IO (FakeBackend); let the main looper pick up the result.
         repeat(50) {
-            if (compose.onAllNodesWithText("Super, dann passt Donnerstag um 9 Uhr! 👍").fetchSemanticsNodes().isNotEmpty()) return@repeat
+            if (compose.onAllNodesWithText("Great, Thursday at 9 works! 👍").fetchSemanticsNodes().isNotEmpty()) return@repeat
             Thread.sleep(100)
             org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()).idle()
             compose.waitForIdle()
@@ -250,12 +250,12 @@ class ScreenShotsTest {
 
     @Test fun reportForm() {
         val form = ReportForm(
-            what = "Das Termine-Widget bleibt nach dem Neustart leer.",
-            expected = "Die Termine von heute erscheinen.",
+            what = "The appointments widget stays blank after restart.",
+            expected = "Today's appointments appear.",
             severity = "hoch",
             screenshot = fakeScreen().asImageBitmap(),
             device = DeviceDiagnostics("Pixel 9", "Google", "15", 35, "1.0.1 (2)"),
-            apiErrors = listOf(ApiErrorEntry("GET", "/api/mobile/appointments?location=all", 503, "Serverfehler (503)")),
+            apiErrors = listOf(ApiErrorEntry("GET", "/api/mobile/appointments?location=all", 503, "Server error (503)")),
             screen = "/app/dashboard",
         )
         shot("60-report-form") { ReportScaffold(ReportTab.REPORT, {}, {}) { ReportFormScreen(form, {}, {}, {}) } }
@@ -270,7 +270,7 @@ class ScreenShotsTest {
     }
 
     @Test fun reportFormDark() {
-        shot("60-report-form-dark", dark = true) { ReportScaffold(ReportTab.REPORT, {}, {}) { ReportFormScreen(ReportForm(category = "wish", title = "Widget für offene Tickets", what = "Offene Tickets auf dem Homescreen", device = DeviceDiagnostics("Pixel 9", "Google", "15", 35, "1.0.1 (2)")), {}, {}, {}) } }
+        shot("60-report-form-dark", dark = true) { ReportScaffold(ReportTab.REPORT, {}, {}) { ReportFormScreen(ReportForm(category = "wish", title = "Widget for open tickets", what = "Show open tickets on the home screen", device = DeviceDiagnostics("Pixel 9", "Google", "15", 35, "1.0.1 (2)")), {}, {}, {}) } }
     }
 
     /** Launcher icon: adaptive icon under a circle and a rounded-square mask, plus the themed (monochrome) look. */
