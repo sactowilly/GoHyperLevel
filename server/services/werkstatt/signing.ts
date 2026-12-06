@@ -76,7 +76,7 @@ export function signBundle<T extends SignableBundle>(bundle: T, privateKeyPem: s
   return { ...bundle, signature: { alg: 'ed25519', key_id: keyId, sig } };
 }
 
-const UNSIGNED: SignatureCheck = { state: 'unsigned', key_id: '', label: '', gohigh: false, warning: 'Ungeprüft: Dieses Paket ist nicht signiert – es stammt nicht nachweislich von HyperLevel. Prüfe, woher es kommt, und lies die angefragten Berechtigungen genau.' };
+const UNSIGNED: SignatureCheck = { state: 'unsigned', key_id: '', label: '', gohigh: false, warning: 'Unverified: This package is not signed and is not verified as coming from HyperLevel. Check its source and review the requested permissions carefully.' };
 
 /** Checks the signature of a (parsed) bundle against the keys this installation trusts. Never throws. */
 export function checkSignature(bundle: SignableBundle, trusted: PublicKey[]): SignatureCheck {
@@ -100,6 +100,6 @@ export function checkSignature(bundle: SignableBundle, trusted: PublicKey[]): Si
     if (ok) return { state: 'signed', key_id: k.id, label: k.label, gohigh: !!k.gohigh, warning: '' };
   }
   // A signature by a key we do not know cannot be checked – "ungeprüft", not "gefälscht".
-  if (!known.length) return { state: 'untrusted', key_id, label: '', gohigh: false, warning: `Ungeprüft: Das Paket ist mit dem Schlüssel „${key_id}“ signiert, dem diese Installation nicht vertraut. Es stammt nicht nachweislich von HyperLevel.` };
+  if (!known.length) return { state: 'untrusted', key_id, label: '', gohigh: false, warning: `Unverified: This package is signed with key "${key_id}", which this installation does not trust. It is not verified as coming from HyperLevel.` };
   return bad("The signature does not match the content; the package was changed after signing or is forged. It will not be installed.");
 }

@@ -55,22 +55,22 @@ const idOf = (r: any) => String(r?.id ?? r?.key ?? '');
 export const BLOCKS: Record<string, BlockDef> = {
   workflow: {
     label: 'Automation (Workflow)',
-    note: 'wird als Entwurf angelegt – du schaltest sie nach dem Prüfen selbst ein',
-    doc: 'workflow: { name, trigger:{type, config?}, steps:[{type, …}] } – Auslöser z. B. form.submitted, contact.tag_added (config {tag}), appointment.booked, opportunity.status_changed (config {status}), task.completed. Schritte: add_tag {tags:[]}, remove_tag, create_task {title, due_in_days}, add_note {body}, notify {subject, body}, send_email {subject, body}, send_sms {body}, wait {amount, unit:"minutes|hours|days"}, create_opportunity, update_field {field, value}. Platzhalter: {{contact.first_name|du}}, {{location.name}}. Beispiel: {"name":"Neuer Lead: Aufgabe","trigger":{"type":"form.submitted","config":{}},"steps":[{"type":"add_tag","tags":["lead"]},{"type":"create_task","title":"{{contact.name}} anrufen","due_in_days":1}]}',
+    note: 'Created as a draft. Review it and turn it on when you are ready.',
+    doc: 'workflow: { name, trigger:{type, config?}, steps:[{type, …}] } – Triggers include form.submitted, contact.tag_added (config {tag}), appointment.booked, opportunity.status_changed (config {status}), and task.completed. Steps: add_tag {tags:[]}, remove_tag, create_task {title, due_in_days}, add_note {body}, notify {subject, body}, send_email {subject, body}, send_sms {body}, wait {amount, unit:"minutes|hours|days"}, create_opportunity, update_field {field, value}. Placeholders: {{contact.first_name|there}}, {{location.name}}. Example: {"name":"New lead task","trigger":{"type":"form.submitted","config":{}},"steps":[{"type":"add_tag","tags":["lead"]},{"type":"create_task","title":"Call {{contact.name}}","due_in_days":1}]}',
     build: (p) => ({ method: 'POST', path: '/api/workflows', body: { name: str(p.name, 'name', 120), trigger: obj(p.trigger, 'trigger'), steps: list(p.steps, 'steps', 100, true), settings: p.settings && typeof p.settings === 'object' ? p.settings : undefined } }),
     result: (r) => ({ id: idOf(r), name: String(r?.name ?? ''), url: `workflows/${idOf(r)}` }),
     undo: (id) => `/api/workflows/${id}`,
   },
   custom_field: {
     label: 'Eigenes Kontaktfeld',
-    doc: 'custom_field: { label, key? (a-z0-9_), type: text|textarea|number|date|select|checkbox|email|phone|url, options?:[…] für select } – Beispiel: {"label":"Budget","type":"number"}',
+    doc: 'custom_field: { label, key? (a-z0-9_), type: text|textarea|number|date|select|checkbox|email|phone|url, options?:[…] for select } – Example: {"label":"Budget","type":"number"}',
     build: (p) => ({ method: 'POST', path: '/api/custom-fields', body: { label: str(p.label, 'label', 100), ...(p.key ? { key: str(p.key, 'key', 60) } : {}), type: str(p.type || 'text', 'type', 20), options: textList(p.options, 'options') } }),
     result: (r) => ({ id: idOf(r), name: String(r?.label ?? '') }),
     undo: (id) => `/api/custom-fields/${id}`,
   },
   object_type: {
     label: 'Eigenes Objekt',
-    doc: 'object_type: { singular, plural?, icon?, description?, properties:[{key (a-z0-9_), label, type: text|textarea|number|date|select|checkbox|email|phone|url, options?:[…]}] } – Beispiel: {"singular":"Projekt","plural":"Projekte","properties":[{"key":"budget","label":"Budget","type":"number"},{"key":"status","label":"Status","type":"select","options":["Geplant","Läuft","Fertig"]}]}',
+    doc: 'object_type: { singular, plural?, icon?, description?, properties:[{key (a-z0-9_), label, type: text|textarea|number|date|select|checkbox|email|phone|url, options?:[…]}] } – Example: {"singular":"Project","plural":"Projects","properties":[{"key":"budget","label":"Budget","type":"number"},{"key":"status","label":"Status","type":"select","options":["Planned","In progress","Done"]}]}',
     build: (p) => ({ method: 'POST', path: '/api/object-types', body: { singular: str(p.singular, 'singular', 60), ...(p.plural ? { plural: str(p.plural, 'plural', 60) } : {}), ...(p.icon ? { icon: str(p.icon, 'icon', 30) } : {}), ...(p.description ? { description: str(p.description, 'description', 500) } : {}), properties: list(p.properties, 'properties', 50).map((x) => obj(x, 'properties[]')) } }),
     result: (r) => ({ id: idOf(r), name: String(r?.plural ?? r?.singular ?? ''), url: `objects/${String(r?.key ?? '')}` }),
     undo: (id) => `/api/object-types/${id}`,
@@ -84,7 +84,7 @@ export const BLOCKS: Record<string, BlockDef> = {
   },
   report: {
     label: "Report",
-    doc: 'report: { name, description?, viz: table|bar|line|pie|kpi, query:{source, measures:["count"|"sum:feld"|"avg:feld"], group_by?:["feld" oder "created_at:month"], filters?:[], range?:"last_30_days"|"last_month"|"this_year"|"all"} } – Quellen z. B. contacts, opportunities, tasks, tickets, invoices (genaue Felder liefert das Werkzeug create_report_from_question). Beispiel: {"name":"Leads je Quelle","viz":"bar","query":{"source":"contacts","measures":["count"],"group_by":["source"],"range":"last_30_days"}}',
+    doc: 'report: { name, description?, viz: table|bar|line|pie|kpi, query:{source, measures:["count"|"sum:field"|"avg:field"], group_by?:["field" or "created_at:month"], filters?:[], range?:"last_30_days"|"last_month"|"this_year"|"all"} } – Sources include contacts, opportunities, tasks, tickets, and invoices (the create_report_from_question tool returns the exact fields). Example: {"name":"Leads by source","viz":"bar","query":{"source":"contacts","measures":["count"],"group_by":["source"],"range":"last_30_days"}}',
     build: (p) => ({ method: 'POST', path: '/api/reports/library', body: { name: str(p.name, 'name', 120), description: str(p.description, 'description', 1000, false), config: { viz: str(p.viz || 'table', 'viz', 20), query: obj(p.query, 'query') }, visibility: 'private' } }),
     result: (r) => ({ id: idOf(r), name: String(r?.name ?? ''), url: `reports/r/${idOf(r)}` }),
     undo: (id) => `/api/reports/library/${id}`,
@@ -109,8 +109,8 @@ export const BLOCKS: Record<string, BlockDef> = {
   },
   agent: {
     label: "AI agent",
-    note: 'wird privat angelegt, ohne Auto-Antwort und Zeitplan',
-    doc: 'agent: { name, emoji?, description (Rolle), instructions (Anweisungen), mode?: "read"|"ask" (Standard ask), starters?:[Startfragen] } – Beispiel: {"name":"Angebots-Helfer","emoji":"📝","description":"Hilft beim Formulieren von Angeboten","instructions":"Fasse Kundenwünsche zusammen und schlage Angebotstexte vor.","mode":"ask"}',
+    note: 'Created privately, without an automatic reply or schedule.',
+    doc: 'agent: { name, emoji?, description (role), instructions, mode?: "read"|"ask" (default: ask), starters?:[suggested prompts] } – Example: {"name":"Quote assistant","emoji":"📝","description":"Helps draft quotes","instructions":"Summarize customer requests and suggest quote text.","mode":"ask"}',
     build: (p) => ({
       method: 'POST',
       path: '/api/agents',
@@ -128,14 +128,14 @@ export const BLOCKS: Record<string, BlockDef> = {
   },
   form: {
     label: "Form",
-    doc: 'form: { name, kind?: "form"|"survey", fields:[{type: text|email|phone|textarea|select|checkbox|consent, label, name, required?, options?:[…]}], settings?:{thank_you?} } – name ist der interne Name (first_name, last_name, email, phone, message, company wirken auf den Kontakt). Beispiel: {"name":"Rückruf-Wunsch","fields":[{"type":"text","label":"Vorname","name":"first_name","required":true},{"type":"phone","label":"Telefon","name":"phone","required":true}]}',
+    doc: 'form: { name, kind?: "form"|"survey", fields:[{type: text|email|phone|textarea|select|checkbox|consent, label, name, required?, options?:[…]}], settings?:{thank_you?} } – name is the internal name (first_name, last_name, email, phone, message, and company map to contact fields). Example: {"name":"Callback request","fields":[{"type":"text","label":"First name","name":"first_name","required":true},{"type":"phone","label":"Phone","name":"phone","required":true}]}',
     build: (p) => ({ method: 'POST', path: '/api/forms', body: { name: str(p.name, 'name', 120), kind: p.kind === 'survey' ? 'survey' : 'form', fields: list(p.fields, 'fields', 40, true).map((f) => obj(f, 'fields[]')), ...(p.settings && typeof p.settings === 'object' ? { settings: { thank_you: str((p.settings as P).thank_you, 'thank_you', 500, false) || undefined } } : {}) } }),
     result: (r) => ({ id: idOf(r), name: String(r?.name ?? ''), url: `forms/${idOf(r)}` }),
     undo: (id) => `/api/forms/${id}`,
   },
   pipeline: {
     label: 'Pipeline',
-    doc: 'pipeline: { name, stages:[Phasen-Namen] } – Beispiel: {"name":"Aufträge","stages":["Anfrage","Angebot","Beauftragt","Erledigt"]}',
+    doc: 'pipeline: { name, stages:[stage names] } – Example: {"name":"Projects","stages":["Request","Quote","Approved","Complete"]}',
     build: (p) => ({ method: 'POST', path: '/api/pipelines', body: { name: str(p.name, 'name', 100), stages: textList(p.stages, 'stages', 20) } }),
     result: (r) => ({ id: idOf(r), name: String(r?.name ?? ''), url: 'opportunities' }),
     undo: (id) => `/api/pipelines/${id}`,
@@ -201,16 +201,16 @@ export async function executeSteps(app: App, o: { user: User; locationId: string
   const ctx = buildContext(o.baseCtx, o.user, o.locationId, o.label);
   for (const [i, step] of o.steps.entries()) {
     const def = BLOCKS[step.block];
-    o.progress?.(i + 1, o.steps.length, `Schritt ${i + 1} von ${o.steps.length}: ${step.title || def.label}`);
+    o.progress?.(i + 1, o.steps.length, `Step ${i + 1} of ${o.steps.length}: ${step.title || def.label}`);
     try {
       const call = def.build(step.params);
       const r = await callRoute(app, ctx, call.method, call.path, { locationId: o.locationId, body: call.body });
       const res = def.result(r, step.params);
       created.push({ block: step.block, ...res });
-      o.log(`Schritt ${i + 1}/${o.steps.length}: ${def.label} „${res.name}“ angelegt.`);
+      o.log(`Step ${i + 1}/${o.steps.length}: created ${def.label} "${res.name}".`);
     } catch (e) {
       const msg = (e as Error).message || "Error";
-      o.log(`Schritt ${i + 1}/${o.steps.length} (${def.label}) fehlgeschlagen: ${msg}`, 'error');
+      o.log(`Step ${i + 1}/${o.steps.length} (${def.label}) failed: ${msg}`, 'error');
       return { created, error: `Step ${i + 1} (${step.title}): ${msg}` };
     }
   }

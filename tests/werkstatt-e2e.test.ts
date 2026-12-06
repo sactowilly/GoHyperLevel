@@ -223,27 +223,27 @@ describe('the member flow: wish → plan → approval → private plugin', () =>
     mails.length = 0;
     const r = await mia('POST', `/api/werkstatt/builds/${planId}/confirm`, consent(b0));
     expect(r.status, r.text).toBe(200);
-    expect(r.data).toMatchObject({ status: 'awaiting_approval', status_label: 'Wartet auf Freigabe' });
+    expect(r.data).toMatchObject({ status: 'awaiting_approval', status_label: 'Awaiting approval' });
     await idle();
     // in the app
     const adminNotes = (await admin('GET', '/api/werkstatt/notices')).data;
     const note = adminNotes.notices.find((n: any) => n.kind === 'approval');
     expect(adminNotes.unread).toBeGreaterThan(0);
-    expect(note.title).toContain('Freigabe nötig');
+    expect(note.title).toContain('Approval needed');
     expect(note.body).toContain('Mia Beispiel');
     expect(note.url).toContain(`/app/werkstatt/${planId}`);
     expect(note.url).toContain(`loc=${B}`);
     expect((await admin('GET', '/api/werkstatt/me')).data.pending_approvals).toBe(1);
     // push (the log row is written per user, subscriptions or not)
-    const push = t.app.db.get('SELECT * FROM push_log WHERE kind = ? AND title LIKE ?', 'werkstatt', '%Freigabe nötig%');
+    const push = t.app.db.get('SELECT * FROM push_log WHERE kind = ? AND title LIKE ?', 'werkstatt', '%Approval needed%');
     expect(push).toBeTruthy();
     // email with deep links for approve and decline (they open the order, they never decide by themselves)
     const mail = mails.find((m) => m.to === 'chef@example.com');
     expect(mail, JSON.stringify(mails)).toBeTruthy();
-    expect(mail!.subject).toContain('Freigabe nötig');
+    expect(mail!.subject).toContain('Approval needed');
     expect(mail!.text).toContain(`/app/werkstatt/${planId}?loc=${B}&action=approve`);
     expect(mail!.text).toContain(`/app/werkstatt/${planId}?loc=${B}&action=reject`);
-    expect(mail!.text).toContain('erst dort bestätigst du');
+    expect(mail!.text).toContain('Confirm your decision there.');
     expect(mails.some((m) => m.to === 'mia@example.com')).toBe(false);
     // nobody can approve their own order, others do not even see it
     expect((await mia('POST', `/api/werkstatt/builds/${planId}/approve`, {})).status).toBe(403);
@@ -262,11 +262,11 @@ describe('the member flow: wish → plan → approval → private plugin', () =>
     expect(b.approval).toMatchObject({ by: 'Chef', note: 'Sieht gut aus.' });
     pluginId = b.plugin_id;
     expect(pluginId).toBeTruthy();
-    expect(b.log.map((l: any) => l.text).join('\n')).toContain('privat, nur in diesem Sub-Account');
+    expect(b.log.map((l: any) => l.text).join('\n')).toContain('private, only in this sub-account');
     expect(sent.filter((s) => s.kind === 'build').length).toBeGreaterThanOrEqual(1);
     // Mia is told by mail and in the app
-    expect(mails.some((m) => m.to === 'mia@example.com' && m.subject.includes('Freigegeben'))).toBe(true);
-    expect((await mia('GET', '/api/werkstatt/notices')).data.notices.some((n: any) => n.title.includes('ist fertig'))).toBe(true);
+    expect(mails.some((m) => m.to === 'mia@example.com' && m.subject.includes('Approved'))).toBe(true);
+    expect((await mia('GET', '/api/werkstatt/notices')).data.notices.some((n: any) => n.title.includes('is ready'))).toBe(true);
     // private: Mia sees and runs it; Lena (same sub-account), Carla (another one) do not
     const mine = (await mia('GET', '/api/plugins')).data.plugins.find((p: any) => p.id === pluginId);
     expect(mine).toMatchObject({ scope: 'private', status: 'active', active_here: true, enabled_here: true, mine: true });
@@ -279,7 +279,7 @@ describe('the member flow: wish → plan → approval → private plugin', () =>
     const host = await mia('GET', `/plugin-host/${pluginId}?entry=page`);
     expect(host.status).toBe(200);
     expect(host.headers.get('content-security-policy')).toContain("default-src 'none'");
-    expect((await lena('GET', `/plugin-host/${pluginId}?entry=page`)).text).toContain('nicht aktiv');
+    expect((await lena('GET', `/plugin-host/${pluginId}?entry=page`)).text).toContain('not active');
   });
 
   it('Mia tests the plugin and rates it – the admin sees the rating before publishing', async () => {

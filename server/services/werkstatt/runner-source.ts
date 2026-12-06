@@ -29,7 +29,7 @@ const BOOT_SERVER = String.raw`
     return new Promise(function (resolve, reject) {
       const id = ++seq;
       let payload;
-      try { payload = JSON.stringify({ id: id, op: String(op), args: args === undefined ? null : args }); } catch (e) { reject(new Error('Die Eingabe ist kein gültiges JSON.')); return; }
+      try { payload = JSON.stringify({ id: id, op: String(op), args: args === undefined ? null : args }); } catch (e) { reject(new Error('Input is not valid JSON.')); return; }
       pending.set(id, { resolve: resolve, reject: reject });
       outbox.push(payload);
     });
@@ -63,7 +63,7 @@ const BOOT_SERVER = String.raw`
     },
     start: function (kind, id, inputJson) {
       const fn = handlers[kind] && handlers[kind][id];
-      if (typeof fn !== 'function') { fail(new Error('Kein Handler für ' + kind + ' „' + id + '“ registriert.')); return; }
+      if (typeof fn !== 'function') { fail(new Error('No handler registered for ' + kind + ' "' + id + '".')); return; }
       let p;
       try { p = Promise.resolve(fn(JSON.parse(inputJson))); } catch (e) { fail(e); return; }
       p.then(function (v) { try { state = { done: true, ok: true, value: JSON.stringify(v === undefined ? null : v) }; } catch (e) { fail(e); } }, fail);
@@ -88,7 +88,7 @@ const BOOT_UI = String.raw`
     return new Promise(function (resolve, reject) {
       const id = ++seq;
       let payload;
-      try { payload = JSON.stringify({ id: id, op: String(op), args: args === undefined ? null : args }); } catch (e) { reject(new Error('Die Eingabe ist kein gültiges JSON.')); return; }
+      try { payload = JSON.stringify({ id: id, op: String(op), args: args === undefined ? null : args }); } catch (e) { reject(new Error('Input is not valid JSON.')); return; }
       pending.set(id, { resolve: resolve, reject: reject });
       outbox.push(payload);
     });
@@ -179,7 +179,7 @@ const ORIG = {};
 // ---- 1. close the network doors before any plugin code exists ----------------------------------------
 // Only the functions that open connections are replaced (replacing whole classes breaks Node's own stdio).
 (function lockdown() {
-  const fail = function (what) { return function () { throw new Error('In der Sandbox gesperrt: ' + what); }; };
+  const fail = function (what) { return function () { throw new Error('Blocked in the sandbox: ' + what); }; };
   const wrap = function (obj, keys, what) {
     for (const k of keys) { if (obj && typeof obj[k] === 'function') { try { obj[k] = fail(what + '.' + k); } catch (e) { /* frozen */ } } }
   };
@@ -211,8 +211,8 @@ const finish = function (r) {
 };
 const errText = function (e) { return String((e && e.message) || e).slice(0, 400); };
 const errType = function (e) { return String((e && e.name) || 'Error').slice(0, 40); };
-process.on('uncaughtException', function (e) { finish({ ok: false, error: 'Fehler: ' + errText(e), errorType: errType(e) }); });
-process.on('unhandledRejection', function (e) { finish({ ok: false, error: 'Unbehandelter Fehler: ' + errText(e), errorType: errType(e) }); });
+process.on('uncaughtException', function (e) { finish({ ok: false, error: 'Error: ' + errText(e), errorType: errType(e) }); });
+process.on('unhandledRejection', function (e) { finish({ ok: false, error: 'Unhandled error: ' + errText(e), errorType: errType(e) }); });
 
 const FLUSH = new vm.Script('0');
 const NO_BUFFERS = new vm.Script('(function (g) { for (const k of ["ArrayBuffer", "SharedArrayBuffer", "DataView", "Atomics", "WebAssembly", "FinalizationRegistry", "WeakRef", "Int8Array", "Uint8Array", "Uint8ClampedArray", "Int16Array", "Uint16Array", "Int32Array", "Uint32Array", "Float32Array", "Float64Array", "BigInt64Array", "BigUint64Array"]) { try { delete g[k]; } catch (e) {} } })(globalThis)');
@@ -239,7 +239,7 @@ function pump(hooks, ctx, msg, onIdle) {
       flush();
       out();
       onIdle();
-    } catch (e) { finish({ ok: false, error: 'Fehler: ' + errText(e), errorType: errType(e) }); }
+    } catch (e) { finish({ ok: false, error: 'Error: ' + errText(e), errorType: errType(e) }); }
   });
   flush();
   out();
@@ -253,7 +253,7 @@ function runServer(msg) {
   try {
     new vm.Script(msg.code, { filename: 'plugin.js' }).runInContext(ctx, { timeout: msg.timeoutMs || 10000 });
   } catch (e) {
-    return finish({ ok: false, error: 'Fehler beim Laden des Skripts: ' + errText(e), errorType: errType(e), logs: [] });
+    return finish({ ok: false, error: 'Error loading script: ' + errText(e), errorType: errType(e), logs: [] });
   }
   if (msg.kind === 'check') return finish({ ok: true, registered: JSON.parse(hooks.registered()) });
   hooks.start(msg.kind, msg.id, JSON.stringify(msg.input === undefined ? null : msg.input));
@@ -262,7 +262,7 @@ function runServer(msg) {
     if (!st.done) return;
     const logs = JSON.parse(hooks.logs());
     if (!st.ok) return finish({ ok: false, error: st.error, errorType: st.errorType, logs: logs });
-    if (st.value.length > 256000) return finish({ ok: false, error: 'Das Ergebnis ist zu groß (höchstens 256 KB).', logs: logs });
+    if (st.value.length > 256000) return finish({ ok: false, error: 'Result is too large (maximum 256 KB).', logs: logs });
     finish({ ok: true, result: JSON.parse(st.value), logs: logs });
   };
   pump(hooks, ctx, msg, idle);
@@ -295,14 +295,14 @@ function runUi(msg) {
 function runProbe() {
   const out = {};
   const tryit = function (name, fn) {
-    try { fn(); out[name] = 'offen'; } catch (e) { out[name] = e && e.code === 'ERR_ACCESS_DENIED' ? 'gesperrt (Rechtemodell)' : 'gesperrt (' + errText(e).slice(0, 80) + ')'; }
+    try { fn(); out[name] = 'open'; } catch (e) { out[name] = e && e.code === 'ERR_ACCESS_DENIED' ? 'blocked (permission model)' : 'blocked (' + errText(e).slice(0, 80) + ')'; }
   };
   tryit('fs', function () { require('node:fs').readFileSync('/etc/hostname'); });
   tryit('fs-write', function () { require('node:fs').writeFileSync('/tmp/gohigh-probe', 'x'); });
   tryit('child', function () { require('node:child_process').execSync('id'); });
   tryit('worker', function () { new (require('node:worker_threads').Worker)('1', { eval: true }); });
   // The network, with the original functions (what the permission model alone does) and after our lockdown.
-  const socket = function () { return new Promise(function (resolve) { try { const s = new ORIG.Socket(); s.on('error', function (e) { s.destroy(); const c = e && e.code; resolve(c === 'ERR_ACCESS_DENIED' ? 'gesperrt (Rechtemodell)' : c === 'ENETUNREACH' || c === 'ENETDOWN' || c === 'EADDRNOTAVAIL' ? 'gesperrt (Netzwerk-Namespace)' : 'offen (' + (c || 'Fehler') + ')'); }); s.on('connect', function () { s.destroy(); resolve('offen (verbunden)'); }); ORIG.socketConnect.call(s, 9, '127.0.0.1'); } catch (e) { resolve('gesperrt (' + errText(e).slice(0, 60) + ')'); } }); };
+  const socket = function () { return new Promise(function (resolve) { try { const s = new ORIG.Socket(); s.on('error', function (e) { s.destroy(); const c = e && e.code; resolve(c === 'ERR_ACCESS_DENIED' ? 'blocked (permission model)' : c === 'ENETUNREACH' || c === 'ENETDOWN' || c === 'EADDRNOTAVAIL' ? 'blocked (network namespace)' : 'open (' + (c || 'error') + ')'); }); s.on('connect', function () { s.destroy(); resolve('open (connected)'); }); ORIG.socketConnect.call(s, 9, '127.0.0.1'); } catch (e) { resolve('blocked (' + errText(e).slice(0, 60) + ')'); } }); };
   tryit('net', function () { require('node:net').connect(9, '127.0.0.1'); });
   tryit('http', function () { require('node:http').get('http://127.0.0.1:9/'); });
   tryit('dgram', function () { require('node:dgram').createSocket('udp4').send('x', 9, '127.0.0.1'); });
@@ -318,7 +318,7 @@ process.once('message', function (msg) {
     if (msg.mode === 'probe') return runProbe();
     if (msg.mode === 'ui') return runUi(msg);
     return runServer(msg);
-  } catch (e) { finish({ ok: false, error: 'Fehler: ' + errText(e), errorType: errType(e) }); }
+  } catch (e) { finish({ ok: false, error: 'Error: ' + errText(e), errorType: errType(e) }); }
 });
 send({ t: 'ready' });
 `;

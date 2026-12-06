@@ -140,10 +140,10 @@ export async function selfTest(app: App, files: PluginFiles, locationId: string)
         out.entries.push({ kind: pt.kind, id: pt.id, ok: !res.syntax && res.ok && !(res.errors ?? []).length && !bridge.denials.length, ...(res.ok ? {} : { error: res.error }) });
         // The same script runs everywhere: a syntax error is reported once, everything else per entry point.
         if (res.syntax) {
-          if (pt === points[0]) issues.push({ level: 'error', message: `Selbsttest Oberfläche: ${res.error}` });
+          if (pt === points[0]) issues.push({ level: 'error', message: `UI self-test: ${res.error}` });
         } else if (!res.ok) issues.push({ level: 'warn', message: `Selbsttest ${where}: ${res.error ?? 'abgebrochen'}` });
         for (const e of res.errors ?? []) issues.push({ level: 'warn', message: `Selbsttest ${where} (Beispieldaten): ${e.type}: ${e.message}` });
-        for (const d of bridge.denials) issues.push({ level: 'error', message: `Selbsttest ${where}: Aufruf nicht erlaubt – ${d}` });
+        for (const d of bridge.denials) issues.push({ level: 'error', message: `Self-test ${where}: call not allowed – ${d}` });
       }
     } else if (scripts.length) out.ui = { ran: false, calls: 0, errors: [] };
   }
@@ -154,11 +154,11 @@ export async function selfTest(app: App, files: PluginFiles, locationId: string)
     if (!m.server) break;
     const r = await runLogic(app, { target, kind, id, input: kind === 'action' ? sampleInput(m, id) : {}, user: SAMPLE_USER, locationId, dry: true, quiet: true, timeoutMs: 6000 });
     out.handlers.push({ kind, id, ok: r.ok, error: r.error, ms: r.ms, calls: r.calls });
-    for (const d of r.denials) issues.push({ level: 'error', message: `Selbsttest ${kind} „${id}“: Aufruf nicht erlaubt – ${d}` });
+    for (const d of r.denials) issues.push({ level: 'error', message: `Self-test ${kind} "${id}": call not allowed – ${d}` });
     if (!r.ok) {
       // A TypeError on sample data may only mean the sample lacks a field; everything else is a real defect.
       const soft = r.errorType === 'TypeError';
-      issues.push({ level: soft ? 'warn' : 'error', message: `Selbsttest ${kind} „${id}“: ${r.error}${soft ? ' (mit Beispieldaten – bitte Fälle ohne Daten prüfen)' : ''}` });
+      issues.push({ level: soft ? 'warn' : 'error', message: `Self-test ${kind} "${id}": ${r.error}${soft ? ' (with sample data; verify cases without data)' : ''}` });
     }
   }
   out.ok = !issues.some((i) => i.level === 'error');

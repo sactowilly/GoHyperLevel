@@ -119,7 +119,7 @@ export function runSandbox(run: SandboxRun): Promise<SandboxResult> {
           killed = why;
           done({ ok: false, error: message, killed: why });
         };
-        const timer = setTimeout(() => kill('timeout', `Zeitlimit überschritten (${Math.round(timeoutMs / 1000)} Sekunden).`), timeoutMs);
+        const timer = setTimeout(() => kill('timeout', `Time limit exceeded (${Math.round(timeoutMs / 1000)} seconds).`), timeoutMs);
         child.stderr?.on('data', (d: Buffer) => {
           if (stderr.length < 2000) stderr += d.toString('utf8').slice(0, 2000);
         });
@@ -127,7 +127,7 @@ export function runSandbox(run: SandboxRun): Promise<SandboxResult> {
         child.on('exit', (code, signal) => {
           if (settled) return;
           const oom = /heap out of memory|allocation failed|JavaScript heap/i.test(stderr);
-          if (oom) return kill('memory', 'Speicherlimit überschritten.');
+          if (oom) return kill('memory', 'Memory limit exceeded.');
           done({ ok: false, error: `The sandbox ended unexpectedly (${signal ?? code}).${stderr ? ` ${stderr.split('\n').find((l) => l.trim())?.slice(0, 160) ?? ''}` : ''}`, killed: killed ?? 'crash' });
         });
         child.on('message', (m: unknown) => {
@@ -188,19 +188,19 @@ export function probeSandbox(force = false): Promise<SandboxStatus> {
         const node = process.version;
         const finish = (s: Omit<SandboxStatus, 'node' | 'netns'>) => resolve({ node, netns: !!netnsLauncher(), ...s });
         const major = Number(process.versions.node.split('.')[0]);
-        if (major < 22) return finish({ ok: false, reason: `Node ${process.versions.node}: das Rechtemodell (--permission) braucht Node 22 oder neuer.` });
+        if (major < 22) return finish({ ok: false, reason: `Node ${process.versions.node}: the permission model (--permission) requires Node 22 or later.` });
         let child: ChildProcess;
         try {
           child = launch(DEFAULT_MEMORY);
         } catch (e) {
           return finish({ ok: false, reason: `Start fehlgeschlagen: ${(e as Error).message}` });
         }
-        const timer = setTimeout(() => (child.kill('SIGKILL'), finish({ ok: false, reason: 'Die Sandbox antwortet nicht (Zeitlimit).' })), 8000);
+        const timer = setTimeout(() => (child.kill('SIGKILL'), finish({ ok: false, reason: 'The sandbox is not responding (time limit).' })), 8000);
         let got = false;
         child.on('error', (e) => (clearTimeout(timer), finish({ ok: false, reason: e.message })));
         child.on('exit', () => {
           clearTimeout(timer);
-          if (!got) finish({ ok: false, reason: 'Die Sandbox hat sich beendet, bevor sie antwortete (Node ohne --permission?).' });
+          if (!got) finish({ ok: false, reason: 'The sandbox exited before responding (is Node running without --permission?).' });
         });
         child.on('message', (m: unknown) => {
           if (!isObj(m)) return;
@@ -211,19 +211,19 @@ export function probeSandbox(force = false): Promise<SandboxStatus> {
             child.kill('SIGKILL');
             const p = m.probe as Record<string, any> | undefined;
             if (!p) return finish({ ok: false, reason: String(m.error ?? 'Keine Antwort') });
-            const closed = (v: unknown) => typeof v === 'string' && v.startsWith('gesperrt');
+            const closed = (v: unknown) => typeof v === 'string' && v.startsWith('blocked');
             const ctx = p.context ?? {};
             const problems = [
-              !closed(p.fs) && 'Dateien lesen ist möglich',
-              !closed(p['fs-write']) && 'Dateien schreiben ist möglich',
-              !closed(p.child) && 'Prozesse starten ist möglich',
-              !closed(p.worker) && 'Worker starten ist möglich',
-              !closed(p.net) && 'Netzwerk (net) ist offen',
-              !closed(p.http) && 'Netzwerk (http) ist offen',
-              !closed(p.dgram) && 'Netzwerk (UDP) ist offen',
-              !closed(p.dns) && 'DNS ist offen',
+              !closed(p.fs) && 'File reads are possible',
+              !closed(p['fs-write']) && 'File writes are possible',
+              !closed(p.child) && 'Starting processes is possible',
+              !closed(p.worker) && 'Starting workers is possible',
+              !closed(p.net) && 'Network (net) is open',
+              !closed(p.http) && 'Network (http) is open',
+              !closed(p.dgram) && 'Network (UDP) is open',
+              !closed(p.dns) && 'DNS is open',
               (ctx.process !== 'undefined' || ctx.require !== 'undefined' || ctx.fetch !== 'undefined' || ctx.Buffer !== 'undefined') && 'Das Plugin sieht process/require/fetch',
-              (ctx.evalStrings !== 'blocked' || ctx.fnCtor !== 'blocked') && 'eval/Function ist im Plugin möglich',
+              (ctx.evalStrings !== 'blocked' || ctx.fnCtor !== 'blocked') && 'eval/Function is available to the plugin',
             ].filter(Boolean);
             finish({ ok: problems.length === 0, reason: problems.length ? problems.join('; ') : undefined, probe: p, network: closed(p.net_raw) ? 'namespace' : 'in-process' });
           }

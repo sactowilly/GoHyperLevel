@@ -102,7 +102,7 @@ const md = (offsetDays = 0) => addDaysYmd(today(), offsetDays);
 const SAMPLE_CONTACTS = () => [
   { id: 'demo-c1', first_name: 'Anna', last_name: 'Beispiel', email: 'anna@example.com', phone: '+49 30 1234567', company: 'Muster GmbH', city: 'Berlin', date_of_birth: `1988-${md(0).slice(5)}`, tags: ['kunde'], custom: {}, created_at: `${md(-30)}T09:00:00.000Z` },
   { id: 'demo-c2', first_name: 'Ben', last_name: 'Beispiel', email: 'ben@example.com', phone: '', company: 'Beispiel AG', city: 'Hamburg', date_of_birth: `1979-${md(3).slice(5)}`, tags: ['lead'], custom: {}, created_at: `${md(-12)}T09:00:00.000Z` },
-  { id: 'demo-c3', first_name: 'Clara', last_name: "Pattern", email: 'clara@example.com', phone: '', company: '', city: 'München', date_of_birth: null, tags: [], custom: {}, created_at: `${md(-2)}T09:00:00.000Z` },
+  { id: 'demo-c3', first_name: 'Clara', last_name: "Pattern", email: 'clara@example.com', phone: '', company: '', city: 'Munich', date_of_birth: null, tags: [], custom: {}, created_at: `${md(-2)}T09:00:00.000Z` },
 ];
 const SAMPLE_DEALS = () => [
   { id: 'demo-o1', name: 'Website-Relaunch', value: 8400, status: 'open', stage_id: 's2', pipeline_id: 'demo-p1', contact_id: 'demo-c1', first_name: 'Anna', last_name: 'Beispiel', updated_at: `${md(-1)}T10:00:00.000Z`, stage_changed_at: `${md(-2)}T10:00:00.000Z` },
@@ -121,7 +121,7 @@ export const OPS: Record<string, OpDef> = {
     doc: 'contacts.get({id}) → contact with notes, tasks and recent activity',
     scope: 'contacts:read', write: false, kind: 'route',
     build: (a) => ({ method: 'GET', path: `/api/contacts/${id(a)}` }),
-    sample: () => ({ ...SAMPLE_CONTACTS()[0], notes: [{ id: 'demo-n1', body: 'Wünscht ein Angebot bis Freitag.', created_at: `${md(-3)}T09:00:00.000Z` }, { id: 'demo-n2', body: 'Telefonat: zufrieden mit dem Support, fragt nach Schulung.', created_at: `${md(-8)}T09:00:00.000Z` }], tasks: [], activities: [] }),
+    sample: () => ({ ...SAMPLE_CONTACTS()[0], notes: [{ id: 'demo-n1', body: 'Would like a quote by Friday.', created_at: `${md(-3)}T09:00:00.000Z` }, { id: 'demo-n2', body: 'Call: happy with support and asked about training.', created_at: `${md(-8)}T09:00:00.000Z` }], tasks: [], activities: [] }),
   },
   'contacts.create': {
     doc: 'contacts.create({first_name?, last_name?, email?, phone?, company?, city?, date_of_birth?, tags?, custom?}) → contact (same e-mail = updates that contact)',
@@ -178,7 +178,7 @@ export const OPS: Record<string, OpDef> = {
     doc: 'conversations.messages({id}) → [{id, direction:"in"|"out", channel, body, created_at}]',
     scope: 'conversations:read', write: false, kind: 'route',
     build: (a) => ({ method: 'GET', path: `/api/conversations/${id(a)}/messages` }),
-    sample: () => [{ id: 'demo-m1', direction: 'in', channel: 'email', body: 'Hallo, können wir den Termin verschieben?', created_at: `${md(-1)}T09:00:00.000Z` }, { id: 'demo-m2', direction: 'out', channel: 'email', body: 'Gern – wie wäre Donnerstag?', created_at: `${md(-1)}T10:00:00.000Z` }],
+    sample: () => [{ id: 'demo-m1', direction: 'in', channel: 'email', body: 'Hello, can we reschedule the appointment?', created_at: `${md(-1)}T09:00:00.000Z` }, { id: 'demo-m2', direction: 'out', channel: 'email', body: 'Of course. How about Thursday?', created_at: `${md(-1)}T10:00:00.000Z` }],
   },
   'opportunities.list': {
     doc: 'opportunities.list({pipeline_id?, status?: "open"|"won"|"lost"|"abandoned"|"all", contact_id?, q?}) → [{id, name, value, status, stage_id, pipeline_id, contact_id, first_name, last_name, updated_at, stage_changed_at}]',
@@ -202,7 +202,7 @@ export const OPS: Record<string, OpDef> = {
     doc: 'appointments.list({from?(ISO), to?(ISO), calendar_id?, contact_id?}) → [{id, start_at, end_at, status, title, first_name, last_name, calendar_name}]',
     scope: 'calendars:read', write: false, kind: 'route',
     build: (a) => ({ method: 'GET', path: `/api/appointments${query({ from: iso(a, 'from'), to: iso(a, 'to'), calendar_id: optId(a, 'calendar_id'), contact_id: optId(a, 'contact_id') })}` }),
-    sample: () => [{ id: 'demo-a1', start_at: `${md(1)}T09:00:00.000Z`, end_at: `${md(1)}T09:30:00.000Z`, status: 'confirmed', title: 'Kennenlerngespräch', first_name: 'Anna', last_name: 'Beispiel', calendar_name: 'Beratung' }],
+    sample: () => [{ id: 'demo-a1', start_at: `${md(1)}T09:00:00.000Z`, end_at: `${md(1)}T09:30:00.000Z`, status: 'confirmed', title: 'Introductory call', first_name: 'Anna', last_name: 'Example', calendar_name: 'Consulting' }],
   },
   'companies.list': {
     doc: 'companies.list({q?, limit?, offset?}) → {total, companies:[{id, name, domain, industry, city}]}',
@@ -254,7 +254,7 @@ export const OPS: Record<string, OpDef> = {
       return { method: 'POST', path: `/api/objects/${key}/records`, body: { properties: customValues(a.properties) ?? {} } };
     },
     sample: () => ({ id: 'demo-r2', properties: { name: "New" }, created: true }),
-    created: { kind: 'Datensatz', label: 'Datensätze', ref: (r, a) => (r?.created === true && typeof r.id === 'string' ? `${String(a.key)}:${r.id}` : undefined), remove: (ref) => `/api/objects/${ref.split(':')[0]}/records/${ref.split(':')[1]}` },
+    created: { kind: 'Record', label: 'Records', ref: (r, a) => (r?.created === true && typeof r.id === 'string' ? `${String(a.key)}:${r.id}` : undefined), remove: (ref) => `/api/objects/${ref.split(':')[0]}/records/${ref.split(':')[1]}` },
   },
   'reports.run': {
     doc: 'reports.run({query:{source, measures:["count"|"sum:field"], group_by?:[…], filters?:[…], range?}}) → {columns, rows, totals}',
@@ -269,7 +269,7 @@ export const OPS: Record<string, OpDef> = {
   'ai.complete': {
     doc: 'ai.complete({prompt, system?, max_tokens?(≤1500)}) → {text}  (uses the sub-account’s AI provider and counts against its monthly limit)',
     scope: 'ai:run', write: false, kind: 'ai',
-    sample: () => ({ text: 'Beispiel-Zusammenfassung: Der Kontakt ist zufrieden, wünscht ein Angebot bis Freitag und fragt nach einer Schulung.' }),
+    sample: () => ({ text: 'Example summary: The contact is happy, would like a quote by Friday, and asked about training.' }),
   },
   'storage.get': { doc: 'storage.get({key, user?}) → value | null  (plugin storage; user:true = private to the current user)', scope: null, write: false, kind: 'storage', sample: () => null },
   'storage.set': { doc: 'storage.set({key, value, user?}) → {ok}  (value: any JSON, up to 64 KB; 100 keys per plugin and sub-account)', scope: null, write: true, kind: 'storage', sample: () => ({ ok: true }) },

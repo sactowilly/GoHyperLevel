@@ -21,21 +21,21 @@ export const isEffort = (v: unknown): v is Effort => typeof v === 'string' && (E
 const RANK: Record<Effort, number> = { low: 1, medium: 2, high: 3, xhigh: 4 };
 export const lower = (a: Effort, b: Effort): Effort => (RANK[a] <= RANK[b] ? a : b);
 export const atLeast = (a: Effort, min: Effort): Effort => (RANK[a] >= RANK[min] ? a : min);
-export const EFFORT_LABELS: Record<Effort, string> = { low: 'niedrig', medium: 'mittel', high: 'hoch', xhigh: 'maximal (xhigh)' };
+export const EFFORT_LABELS: Record<Effort, string> = { low: 'Low', medium: 'Medium', high: 'High', xhigh: 'Maximum (xhigh)' };
 
 /** What the Denkstufe can be set for. `werkstatt` and `review` are always strict. */
 export const EFFORT_CAPS = [
-  { id: 'agent', label: 'KI-Agent (Chat & Werkzeuge)' },
-  { id: 'werkstatt', label: 'Werkstatt: Bauen, Ändern, Kernfeature-Vorschläge' },
-  { id: 'review', label: 'Werkstatt: Sicherheitsprüfung und Zweitmeinung' },
-  { id: 'text', label: 'Schnelle KI-Texte (KI-Assistent, Workflows …)' },
-  { id: 'summary', label: 'Zusammenfassungen' },
+  { id: 'agent', label: 'AI agent (chat and tools)' },
+  { id: 'werkstatt', label: 'Workshop: builds, changes, core feature proposals' },
+  { id: 'review', label: 'Workshop: security review and second opinion' },
+  { id: 'text', label: 'Quick AI text (AI assistant, workflows …)' },
+  { id: 'summary', label: 'Summaries' },
   { id: 'voice', label: "AI phone agent" },
 ] as const;
 export type EffortCap = (typeof EFFORT_CAPS)[number]['id'];
 export const EFFORT_CAP_IDS = EFFORT_CAPS.map((c) => c.id) as EffortCap[];
 export const isEffortCap = (v: unknown): v is EffortCap => typeof v === 'string' && (EFFORT_CAP_IDS as string[]).includes(v);
-export const EFFORT_COST_NOTE = 'Eine höhere Denkstufe kostet mehr Tokens und dauert länger – dafür sind die Ergebnisse besser. Für Telefonagent und schnelle Texte lohnt sich oft eine niedrigere Stufe.';
+export const EFFORT_COST_NOTE = 'Higher reasoning effort uses more tokens and takes longer, and can improve results. A lower level often works well for phone agents and quick text.';
 
 /** Which capability an `aiRun` purpose belongs to (decides its Denkstufe and whether it is strict). */
 export function capOfPurpose(purpose: string): EffortCap {
@@ -96,19 +96,19 @@ export function planEffort(c: ModelRef, want: Effort, o: { strict?: boolean; ski
   let requested = want;
   let note = '';
   // An everyday call whose provider refused the level is repeated once without it (never for the Werkstatt).
-  if (o.skip && !o.strict) return { requested, applied: null, sent: false, note: `${requested} → ohne Denkstufe wiederholt, der Anbieter hat sie abgelehnt` };
+  if (o.skip && !o.strict) return { requested, applied: null, sent: false, note: `${requested} → retried without reasoning effort because the provider rejected it` };
   if (o.strict && RANK[want] < RANK.high) {
     requested = 'high';
-    note = `${want} → high (Mindeststufe der Werkstatt). `;
+    note = `${want} → high (Workshop minimum). `;
   }
   const max = maxEffort(c);
   if (!max) {
     // The Werkstatt always asks for reasoning; everyday calls only where the model is known to take it.
-    if (o.strict) return { requested, applied: lower(requested, 'high'), sent: true, note: `${note}${requested === 'xhigh' ? 'xhigh → high (Modell nicht bekannt, höchste sichere Stufe)' : ''}`.trim() };
-    return { requested, applied: null, sent: false, note: 'Modell ohne Denkstufe' };
+    if (o.strict) return { requested, applied: lower(requested, 'high'), sent: true, note: `${note}${requested === 'xhigh' ? 'xhigh → high (model is unknown; highest safe level)' : ''}`.trim() };
+    return { requested, applied: null, sent: false, note: 'Model does not support reasoning effort' };
   }
   const applied = lower(requested, max);
-  if (applied !== requested) note += `${requested} → ${applied}, vom Modell nicht unterstützt`;
+  if (applied !== requested) note += `${requested} → ${applied}, not supported by the model`;
   return { requested, applied, sent: true, note: note.trim() };
 }
 

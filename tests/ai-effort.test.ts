@@ -35,7 +35,7 @@ describe('what a model can take (pure)', () => {
 
   it('lowers a level to the highest the model takes and says so in plain German', () => {
     const sonnet = { provider: 'anthropic', wire: 'anthropic', model: 'claude-sonnet-5-5' };
-    expect(planEffort(sonnet, 'xhigh')).toEqual({ requested: 'xhigh', applied: 'high', sent: true, note: 'xhigh → high, vom Modell nicht unterstützt' });
+    expect(planEffort(sonnet, 'xhigh')).toEqual({ requested: 'xhigh', applied: 'high', sent: true, note: 'xhigh → high, not supported by the model' });
     expect(planEffort(sonnet, 'medium')).toMatchObject({ applied: 'medium', note: '' });
     expect(planEffort({ provider: 'openai', model: 'gpt-6-sol' }, 'xhigh')).toMatchObject({ applied: 'xhigh', note: '' });
     // a model without a Denkstufe gets nothing sent in everyday calls

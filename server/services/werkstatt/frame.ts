@@ -91,7 +91,7 @@ const BOOTSTRAP = String.raw`
     });
   }
   function report(e) {
-    post({ type: 'error', message: String((e && e.message) || e || 'Fehler').slice(0, 300), stack: String((e && e.stack) || '').slice(0, 1500) });
+    post({ type: 'error', message: String((e && e.message) || e || 'Error').slice(0, 300), stack: String((e && e.stack) || '').slice(0, 1500) });
   }
   var api = {
     call: call,
@@ -111,7 +111,7 @@ const BOOTSTRAP = String.raw`
       if (!p) return;
       delete pending[m.id];
       if (m.ok) p.resolve(m.data);
-      else { var err = new Error(m.error || 'Fehler'); err.status = m.status; p.reject(err); }
+      else { var err = new Error(m.error || 'Error'); err.status = m.status; p.reject(err); }
     } else if (m.type === 'init') {
       ctx = m.context;
       api.context = ctx;
@@ -225,12 +225,12 @@ const HOST_SCRIPT = String.raw`
       if (op === 'storage.remove') { delete mem[args.key]; return Promise.resolve({ ok: true }); }
       return Promise.resolve(Object.keys(mem).map(function (k) { return { key: k, value: mem[k] }; }));
     }
-    if (cfg.ops.indexOf(op) < 0) return Promise.reject({ status: 403, error: 'Diese Funktion hat das Plugin nicht angefragt.' });
+    if (cfg.ops.indexOf(op) < 0) return Promise.reject({ status: 403, error: 'The plugin did not request this permission.' });
     return Promise.resolve(cfg.samples[op] === undefined ? null : cfg.samples[op]);
   }
   function realCall(op, args) {
     return fetch(cfg.callUrl, { method: 'POST', headers: headers(), body: JSON.stringify({ op: op, args: args, entry: cfg.entry.kind + ':' + cfg.entry.id, entity: cfg.entity }) }).then(function (r) {
-      return r.json().catch(function () { return {}; }).then(function (j) { if (!r.ok) throw { status: r.status, error: (j && j.error) || ('Fehler ' + r.status) }; return j.data; });
+      return r.json().catch(function () { return {}; }).then(function (j) { if (!r.ok) throw { status: r.status, error: (j && j.error) || ('Error ' + r.status) }; return j.data; });
     });
   }
   window.addEventListener('message', function (e) {
@@ -244,7 +244,7 @@ const HOST_SCRIPT = String.raw`
       inflight++;
       (cfg.demo ? demoCall(m.op, m.args || {}) : realCall(m.op, m.args)).then(
         function (data) { inflight--; toFrame({ type: 'result', id: m.id, ok: true, data: data }); },
-        function (err) { inflight--; toFrame({ type: 'result', id: m.id, ok: false, error: String((err && err.error) || (err && err.message) || 'Fehler').slice(0, 300), status: (err && err.status) || 500 }); }
+        function (err) { inflight--; toFrame({ type: 'result', id: m.id, ok: false, error: String((err && err.error) || (err && err.message) || 'Error').slice(0, 300), status: (err && err.status) || 500 }); }
       );
     } else if (m.type === 'error') report(String(m.message || '').slice(0, 300), String(m.stack || '').slice(0, 1500));
     else if (m.type === 'size') { window.__ghSize = { at: Date.now() }; if (!cfg.height) toApp({ type: 'resize', height: Math.min(4000, Number(m.height) || 0) }); }
@@ -256,7 +256,7 @@ const HOST_SCRIPT = String.raw`
   // off. (The first load fires after the plugin's scripts ran and said hello – so "hello seen" is no sign of a navigation.)
   var loads = 0;
   frame.src = cfg.frameUrl;
-  frame.addEventListener('load', function () { if (++loads > 1) stop('Das Plugin wurde beendet: Es hat versucht, die Seite zu verlassen.'); });
+  frame.addEventListener('load', function () { if (++loads > 1) stop('Plugin stopped: it tried to navigate away from its page.'); });
 })();
 `;
 

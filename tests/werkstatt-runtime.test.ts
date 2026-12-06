@@ -24,7 +24,7 @@ describe('manifest', () => {
     expect(bad({ evil: 1 })).toContain('Unbekanntes Feld');
     expect(bad({ entries: { jobs: [{ id: 'a', every: 'daily' }] } })).toContain('server.mode');
     expect(bad({ entries: { cron: [] } })).toContain('Unbekannter Einstiegspunkt');
-    expect(bad({ externalHosts: ['not a host'] })).toContain('Ungültiger Host');
+    expect(bad({ externalHosts: ['not a host'] })).toContain('Invalid host');
     expect(bad({ version: '1.0' })).toContain('Version');
     expect(parseManifest({ name: 'x' }).ok).toBe(false);
   });
@@ -117,7 +117,7 @@ describe('declarative steps', () => {
   it('validates against the manifest', () => {
     expect(validateSteps(EXAMPLES['followup-aufgabe'].steps, m).errors).toEqual([]);
     expect(validateSteps({ actions: {} }, m).errors.join()).toContain('Schritte fehlen');
-    expect(validateSteps({ actions: { followup: [{ op: 'contacts.list' }] } }, m).errors.join()).toContain('Berechtigung');
+    expect(validateSteps({ actions: { followup: [{ op: 'contacts.list' }] } }, m).errors.join()).toContain('permission');
     expect(validateSteps({ actions: { followup: [{ op: 'nope.nope' }] } }, m).errors.join()).toContain('unbekannte Funktion');
     expect(validateSteps({ actions: { followup: [{ foreach: 'x', do: [] }] } }, m).errors.join()).toContain('as');
   });
@@ -145,7 +145,7 @@ describe('sandbox (child process, permission model, no network)', () => {
     expect(status.reason).toBeUndefined();
     expect(status.ok).toBe(true);
     const p = status.probe!;
-    for (const k of ['fs', 'fs-write', 'child', 'worker', 'net', 'http', 'dgram', 'dns']) expect(String(p[k]), k).toMatch(/^gesperrt/);
+    for (const k of ['fs', 'fs-write', 'child', 'worker', 'net', 'http', 'dgram', 'dns']) expect(String(p[k]), k).toMatch(/^blocked/);
     expect(p.context).toMatchObject({ process: 'undefined', require: 'undefined', fetch: 'undefined', Buffer: 'undefined', setTimeout: 'undefined', evalStrings: 'blocked', fnCtor: 'blocked' });
   });
 
@@ -180,10 +180,10 @@ describe('sandbox (child process, permission model, no network)', () => {
 
   it('reports errors, missing handlers, endless loops and memory hogs without taking the server down', async () => {
     expect(await run(`gohigh.job('t', async () => { throw new Error('kaputt'); });`)).toMatchObject({ ok: false, error: 'kaputt' });
-    expect(await run(`gohigh.job('other', async () => 1);`)).toMatchObject({ ok: false, error: expect.stringContaining('Kein Handler') });
+    expect(await run(`gohigh.job('other', async () => 1);`)).toMatchObject({ ok: false, error: expect.stringContaining('No handler') });
     expect(await run(`gohigh.job('t', async () => { while (true) {} });`, 'job', 't', [], 1500)).toMatchObject({ ok: false, killed: 'timeout' });
     expect(await run(`gohigh.job('t', async () => { const a = []; for (;;) a.push('x'.repeat(1e6) + Math.random()); });`, 'job', 't', [], 8000)).toMatchObject({ ok: false, killed: 'memory' });
-    expect(await run(`this is not javascript`)).toMatchObject({ ok: false, error: expect.stringContaining('Skript') });
+    expect(await run(`this is not javascript`)).toMatchObject({ ok: false, error: expect.stringContaining('script') });
   }, 40_000);
 
   it('limits the number of calls', async () => {
@@ -259,7 +259,7 @@ describe('host page: navigation detection (the script as a browser runs it)', ()
     h.hello();
     h.load();
     h.load();
-    expect(h.box.textContent).toContain('verlassen');
+    expect(h.box.textContent).toContain('navigate away');
     expect(h.toApp.some((m) => m.type === 'dead')).toBe(true);
     expect(h.frame.style.display).toBe('none');
   });

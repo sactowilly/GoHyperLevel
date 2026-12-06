@@ -104,8 +104,8 @@ export class Bridge {
       return new HttpError(status, message);
     };
     if (!def) throw fault('denied', 400, `Unbekannte Funktion „${name}“.`);
-    if (def.scope && !manifest.scopes.includes(def.scope)) throw fault('denied', 403, `„${plugin.name}“ hat die Berechtigung „${def.scope}“ nicht angefragt (Manifest).`, `scope ${def.scope} fehlt im Manifest`);
-    if (++this.calls > this.maxCalls) throw fault('error', 429, `Zu viele Aufrufe in einem Lauf (höchstens ${this.maxCalls}).`);
+    if (def.scope && !manifest.scopes.includes(def.scope)) throw fault('denied', 403, `"${plugin.name}" did not request the "${def.scope}" permission in its manifest.`, `scope ${def.scope} is missing from the manifest`);
+    if (++this.calls > this.maxCalls) throw fault('error', 429, `Too many calls in one run (maximum ${this.maxCalls}).`);
     let size = 0;
     try {
       size = JSON.stringify(input).length;

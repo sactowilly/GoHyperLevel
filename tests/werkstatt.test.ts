@@ -155,7 +155,7 @@ describe('stage 1 „Einrichtung“: built from existing blocks, only in the req
     plan = fresh;
     const wfBefore = (await member('GET', '/api/workflows')).data.length;
     const b = await planned(member, 'Ich möchte Rückrufe verwalten und bei Anfragen eine Aufgabe bekommen.');
-    expect(b).toMatchObject({ stage: 1, status: 'planned', stage_label: 'Einrichtung' });
+    expect(b).toMatchObject({ stage: 1, status: 'planned', stage_label: 'Setup' });
     expect(b.plan.steps.map((s: any) => s.block)).toEqual(['object_type', 'workflow', 'tag']);
     expect(b.plan.areas).toEqual(expect.arrayContaining(['workflows', 'settings']));
     expect(b.plan.estimate.typical_usd).toBe(0);

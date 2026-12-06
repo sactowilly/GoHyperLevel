@@ -88,12 +88,12 @@ describe('what changed between two versions (pure)', () => {
     expect(lineDiff('a\nb\nc', 'a\nc\nd\ne')).toEqual({ added: 2, removed: 1 });
     expect(lineDiff('', '')).toEqual({ added: 0, removed: 0 });
   });
-  it('names permissions, entries and code changes in plain German', () => {
+  it('names permissions, entries and code changes in plain English', () => {
     const d = diffVersions(v('1.0.0'), v('1.0.1', { ui_html: '<div>a</div>\n<script>x()</script>\n<p>neu</p>', manifest: { scopes: [...EXAMPLES['deal-ampel'].manifest.scopes, 'contacts:read'] } }));
     expect(d).toMatchObject({ from: '1.0.0', to: '1.0.1', scopes_added: ['contacts:read'], ui: { added: 1, removed: 0 } });
-    expect(d.summary.join(' ')).toContain('Neue Berechtigung: contacts:read');
-    expect(d.summary.join(' ')).toContain('Oberfläche: 1 Zeilen neu');
-    expect(diffVersions(v('1.0.0'), v('1.0.1')).summary).toEqual(['Keine inhaltliche Änderung gegenüber der Vorversion.']);
+    expect(d.summary.join(' ')).toContain('New permission: contacts:read');
+    expect(d.summary.join(' ')).toContain('Interface: 1 lines added');
+    expect(diffVersions(v('1.0.0'), v('1.0.1')).summary).toEqual(['No content changes from the previous version.']);
   });
 });
 
@@ -111,10 +111,10 @@ describe('signed bundles (pure)', () => {
     // a key we do not know cannot be checked: ungeprüft, not forged
     const u = checkSignature(signed, []);
     expect(u).toMatchObject({ state: 'untrusted', key_id: 'acme' });
-    expect(u.warning).toContain('Ungeprüft');
+    expect(u.warning).toContain('Unverified');
     const none = checkSignature(bundle(), trusted);
     expect(none).toMatchObject({ state: 'unsigned', gohigh: false });
-    expect(none.warning).toContain('Ungeprüft');
+    expect(none.warning).toContain('Unverified');
     expect(checkSignature({ ...bundle(), signature: { alg: 'rsa', key_id: 'acme', sig: 'x' } }, trusted).state).toBe('invalid');
     expect(() => signBundle(bundle(), 'kein schluessel', 'x')).toThrow();
   });
@@ -134,7 +134,7 @@ let seq = 0;
 let build: (input: any) => any = () => pluginAnswer('deal-ampel');
 const models: Record<string, string> = {};
 let review = () => ({ verdict: 'pass', summary: 'Unbedenklich.', checks: REVIEW_CHECKS.map(([id]) => ({ id, ok: true, note: 'Geprüft.' })) });
-const effortFor = (purpose: string) => (/review|build|plan|spec/.test(purpose) ? { requested: 'xhigh', applied: 'high', sent: true, note: 'xhigh → high, vom Modell nicht unterstützt' } : undefined);
+const effortFor = (purpose: string) => (/review|build|plan|spec/.test(purpose) ? { requested: 'xhigh', applied: 'high', sent: true, note: 'xhigh → high, not supported by the model' } : undefined);
 const idle = async () => void (await t.app.services.werkstatt.idle());
 const accept = (b: any) => ({ accept_scopes: b.plan.scopes.map((s: any) => s.key), accept_areas: b.plan.areas });
 const policy = (p: Record<string, unknown>) => admin('PUT', '/api/werkstatt/policy', p);
@@ -318,13 +318,13 @@ describe('model and Denkstufe on every build and version', () => {
   it('are recorded on the build (with one log line), on the version and shown as badges', async () => {
     aiCalls = [];
     const done = await miniApp(member);
-    expect(done.ai).toMatchObject({ model: 'claude-opus-5-5', requested: 'xhigh', applied: 'high', label: 'hoch', note: 'xhigh → high, vom Modell nicht unterstützt' });
+    expect(done.ai).toMatchObject({ model: 'claude-opus-5-5', requested: 'xhigh', applied: 'high', label: 'High', note: 'xhigh → high, not supported by the model' });
     const texts = done.log.map((l: any) => l.text).join('\n');
-    expect(texts).toContain('KI: claude-opus-5-5 · Denkstufe hoch (xhigh → high, vom Modell nicht unterstützt)');
+    expect(texts).toContain('AI: claude-opus-5-5 · Reasoning effort High (xhigh → high, not supported by the model)');
     const p = (await member('GET', `/api/plugins/${done.plugin_id}`)).data;
     const v = p.versions[0];
-    expect(v.badges).toMatchObject({ static: true, tests: true, model: 'claude-opus-5-5', effort: 'hoch', effort_note: 'xhigh → high, vom Modell nicht unterstützt', review: null, second_opinion: null, signature: null });
-    expect(v.badges.tests_detail).toContain('Handler');
+    expect(v.badges).toMatchObject({ static: true, tests: true, model: 'claude-opus-5-5', effort: 'High', effort_note: 'xhigh → high, not supported by the model', review: null, second_opinion: null, signature: null });
+    expect(v.badges.tests_detail).toContain('handlers');
   });
 });
 
@@ -336,7 +336,7 @@ describe('the second opinion (Pro): another top model, independently, before the
     const rev = await admin('POST', `/api/marktplatz/${pluginId}/security-review`, {});
     expect(rev.status, JSON.stringify(rev.data)).toBe(200);
     expect(rev.data).toMatchObject({ kind: 'review', verdict: 'pass', model: 'claude-opus-5-5' });
-    expect(rev.data.effort).toMatchObject({ applied: 'high', label: 'hoch' });
+    expect(rev.data.effort).toMatchObject({ applied: 'high', label: 'High' });
     const chk = (await admin('GET', `/api/marktplatz/${pluginId}/publish-check`)).data;
     expect(chk.review.verdict).toBe('pass');
     expect(chk.second_opinion).toBeNull();
@@ -407,7 +407,7 @@ describe('the second opinion (Pro): another top model, independently, before the
     t.app.services.license = { has: () => false };
     const r = await admin('POST', `/api/marktplatz/${pluginId}/second-opinion`, {});
     expect(r.status).toBe(403);
-    expect(r.data.error).toContain('Pro-Funktion');
+    expect(r.data.error).toContain('Pro feature');
     const chk = (await admin('GET', `/api/marktplatz/${pluginId}/publish-check`)).data;
     expect(chk.second_state).toMatchObject({ pro: false, available: false, required: false });
     expect(chk.license.pro).toBe(false);
@@ -436,7 +436,7 @@ describe('Pro: the Marktplatz, signed plugins and the advanced rollout – the s
     t.app.services.license = { has: () => false };
     const pub = await admin('POST', `/api/marktplatz/${pluginId}/publish`, { review_id: rev.data.id, approve: true, accept_warnings: true });
     expect(pub.status).toBe(403);
-    expect(pub.data.error).toContain('Pro-Funktion');
+    expect(pub.data.error).toContain('Pro feature');
     expect(pub.data.error).toContain('ohne Lizenz');
     // agency-wide rollout and the plugin itself work without a license
     expect((await admin('POST', `/api/plugins/${pluginId}/scope`, { scope: 'agency' })).status).toBe(200);
@@ -447,7 +447,7 @@ describe('Pro: the Marktplatz, signed plugins and the advanced rollout – the s
     expect((await admin('PUT', '/api/flags/core.pro-test', { stage: 'location' })).status).toBe(200);
     const p = await admin('PUT', '/api/flags/core.pro-test', { stage: 'percent', percent: 20 });
     expect(p.status).toBe(403);
-    expect(p.data.error).toContain('Pro-Funktion');
+    expect(p.data.error).toContain('Pro feature');
     expect((await admin('PUT', '/api/flags/core.pro-test', { stage: 'all' })).status).toBe(200);
     t.app.services.license = { has: () => true, stub: true };
     expect((await admin('PUT', '/api/flags/core.pro-test', { stage: 'percent', percent: 20 })).status).toBe(200);
@@ -457,7 +457,7 @@ describe('Pro: the Marktplatz, signed plugins and the advanced rollout – the s
     t.app.services.license = { has: () => false };
     const inst = await other('POST', `/api/marktplatz/${pluginId}/install`, { consent: ['opportunities:read'] });
     expect(inst.status).toBe(403);
-    expect(inst.data.error).toContain('Pro-Funktion');
+    expect(inst.data.error).toContain('Pro feature');
     // browsing stays possible
     expect((await other('GET', '/api/marktplatz')).status).toBe(200);
     t.app.services.license = { has: () => true, stub: true };
@@ -478,10 +478,10 @@ describe('signed bundles: HyperLevel-signed = installable with Pro, everything e
     expect(bundle.signature).toBeUndefined();
     const pre = (await other('POST', '/api/plugins/import/preview', { bundle })).data;
     expect(pre.signature).toMatchObject({ state: 'unsigned', gohigh: false });
-    expect(pre.signature.warning).toContain('Ungeprüft');
+    expect(pre.signature.warning).toContain('Unverified');
     const no = await other('POST', '/api/plugins/import', { bundle, consent: ['opportunities:read'] });
     expect(no.status).toBe(400);
-    expect(no.data.error).toContain('Ungeprüft');
+    expect(no.data.error).toContain('Unverified');
     expect(no.data.error).toContain('accept_unverified');
     const yes = await other('POST', '/api/plugins/import', { bundle, consent: ['opportunities:read'], accept_unverified: true });
     expect(yes.status, JSON.stringify(yes.data)).toBe(200);
@@ -510,7 +510,7 @@ describe('signed bundles: HyperLevel-signed = installable with Pro, everything e
     t.app.services.license = { has: () => false };
     const noPro = await other('POST', '/api/plugins/import', { bundle: signed, consent: ['opportunities:read'] });
     expect(noPro.status).toBe(403);
-    expect(noPro.data.error).toContain('Pro-Funktion');
+    expect(noPro.data.error).toContain('Pro feature');
     expect((await other('POST', '/api/plugins/import/preview', { bundle: signed })).data.pro_required).toBe(true);
     // an unsigned import stays possible without a license
     expect((await other('POST', '/api/plugins/import', { bundle, consent: ['opportunities:read'], accept_unverified: true })).status).toBe(200);
@@ -574,15 +574,15 @@ describe('health monitoring, auto-disable and one-click rollback', () => {
     await new Promise((r) => setTimeout(r, 50));
     const note = t.app.db.all<any>(`SELECT n.kind, n.title, n.url, n.user_id, u.role FROM werkstatt_notices n JOIN users u ON u.id = n.user_id WHERE n.kind = 'alarm'`);
     expect(note.map((n) => n.role).sort()).toEqual(['admin', 'member']);
-    expect(note[0].title).toContain('wurde abgeschaltet');
+    expect(note[0].title).toContain('was disabled');
     expect(note[0].url).toContain(`/app/werkstatt/plugins/${pluginId}`);
-    const push = pushes.find((x) => String(x.title).includes('abgeschaltet'));
-    expect(push?.actions?.[0]).toMatchObject({ action: 'rollback', title: 'Zurückrollen' });
+    const push = pushes.find((x) => String(x.title).includes('was disabled'));
+    expect(push?.actions?.[0]).toMatchObject({ action: 'rollback', title: 'Rollback' });
     expect(push.actions[0].url).toContain('action=rollback');
     // the phone app's local notifications get the same note (type "werkstatt", only for the person it is meant for)
-    expect(feed.filter((e) => String(e.title).includes('abgeschaltet')).map((e) => e.userId).sort()).toEqual(note.map((n) => n.user_id).sort());
+    expect(feed.filter((e) => String(e.title).includes('was disabled')).map((e) => e.userId).sort()).toEqual(note.map((n) => n.user_id).sort());
     expect(feed.every((e) => e.locationId && e.userId && /^werkstatt:/.test(e.ref))).toBe(true);
-    expect(mails.some((m) => String(m.subject).includes('abgeschaltet') && String(m.text).includes('Zurückrollen'))).toBe(true);
+    expect(mails.some((m) => String(m.subject).includes('was disabled') && String(m.text).includes('Rollback'))).toBe(true);
     // the health numbers show it
     expect((await member('GET', `/api/plugins/${pluginId}`)).data.health).toMatchObject({ killed: true, avg_ms_24h: 900 });
     await policy({ kill: { errors: 10, window_min: 10, ratio: 0.5, latency_ms: 8000, min_calls: 10 } });
@@ -604,12 +604,12 @@ describe('health monitoring, auto-disable and one-click rollback', () => {
     expect(b.status, b.error).toBe('done');
     // the diff summary is on the build and the version
     expect(b.plan.diff).toMatchObject({ from: '1.0.0', to: '1.0.1' });
-    expect(b.plan.diff.summary.join(' ')).toContain('Oberfläche');
-    expect(b.log.map((l: any) => l.text).join('\n')).toContain('Änderung: Oberfläche');
+    expect(b.plan.diff.summary.join(' ')).toContain('Interface');
+    expect(b.log.map((l: any) => l.text).join('\n')).toContain('Change: Interface');
     let p = (await member('GET', `/api/plugins/${pluginId}`)).data;
     expect(p.version).toBe('1.0.1');
-    expect(p.versions[0].diff.summary.join(' ')).toContain('Oberfläche');
-    expect(p.versions[0].badges).toMatchObject({ model: 'claude-opus-5-5', effort: 'hoch' });
+    expect(p.versions[0].diff.summary.join(' ')).toContain('Interface');
+    expect(p.versions[0].badges).toMatchObject({ model: 'claude-opus-5-5', effort: 'High' });
     // the new version is bad: it is killed again, a member of nobody else may roll back, the author may
     await admin('POST', `/api/plugins/${pluginId}/kill`, { reason: 'Test' });
     expect((await other('POST', `/api/plugins/${pluginId}/rollback`, {})).status).toBe(404);

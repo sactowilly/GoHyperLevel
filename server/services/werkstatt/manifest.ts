@@ -111,21 +111,21 @@ export function parseManifest(raw: unknown): ManifestResult {
   const name = text(m.name, 60);
   if (name.length < 2) errors.push('Name fehlt (2–60 Zeichen).');
   const slug = text(m.slug, 40) || slugify(name);
-  if (!SLUG_RE.test(slug)) errors.push('Kürzel (slug) nur a-z, 0-9 und -, 2–40 Zeichen.');
+  if (!SLUG_RE.test(slug)) errors.push('Slug must contain only a-z, 0-9, and hyphens, and be 2–40 characters long.');
   const icon = text(m.icon, 30).toLowerCase() || 'puzzle';
-  if (!/^[a-z0-9-]{2,30}$/.test(icon)) errors.push('Symbol (icon) nur a-z, 0-9 und -.');
+  if (!/^[a-z0-9-]{2,30}$/.test(icon)) errors.push('Icon must contain only a-z, 0-9, and hyphens.');
   const version = text(m.version, 20) || '1.0.0';
   if (!VERSION_RE.test(version)) errors.push('Version bitte als 1.0.0 angeben.');
   const description = text(m.description, 400);
   if (description.length < 5) errors.push('Beschreibung fehlt (mindestens ein Satz).');
   const category = text(m.category, 30) || 'sonstiges';
-  if (!CATEGORY_KEYS.includes(category)) errors.push(`Kategorie „${category}“ gibt es nicht (${CATEGORY_KEYS.join(', ')}).`);
+  if (!CATEGORY_KEYS.includes(category)) errors.push(`Category "${category}" does not exist (${CATEGORY_KEYS.join(', ')}).`);
 
   const scopesIn = m.scopes === undefined ? [] : m.scopes;
   const scopes: string[] = [];
   if (!Array.isArray(scopesIn)) errors.push('scopes muss eine Liste sein.');
   else {
-    if (scopesIn.length > LIMITS.scopes) errors.push(`Höchstens ${LIMITS.scopes} Berechtigungen.`);
+    if (scopesIn.length > LIMITS.scopes) errors.push(`At most ${LIMITS.scopes} permissions are allowed.`);
     for (const s of scopesIn) {
       const k = String(s);
       if (!SCOPES[k]) errors.push(`Unbekannte Berechtigung: ${k}`);
@@ -151,13 +151,13 @@ export function parseManifest(raw: unknown): ManifestResult {
         errors.push(`entries.${key} muss eine Liste sein.`);
         return undefined;
       }
-      if (e[key].length > max) errors.push(`Höchstens ${max} Einträge bei entries.${key}.`);
+      if (e[key].length > max) errors.push(`At most ${max} entries are allowed for entries.${key}.`);
       const ids = new Set<string>();
       const out: T[] = [];
       e[key].slice(0, max).forEach((x: any, i: number) => {
         if (!x || typeof x !== 'object') return void errors.push(`entries.${key}[${i}] ist kein Objekt.`);
         const id = String(x.id ?? '');
-        if (!ID_RE.test(id)) errors.push(`entries.${key}[${i}].id: a-z, 0-9 und _, mit Buchstabe beginnend.`);
+        if (!ID_RE.test(id)) errors.push(`entries.${key}[${i}].id must use a-z, 0-9, and _, and start with a letter.`);
         else if (ids.has(id)) errors.push(`entries.${key}: id „${id}“ doppelt.`);
         ids.add(id);
         const v = one(x, i);
@@ -167,7 +167,7 @@ export function parseManifest(raw: unknown): ManifestResult {
     };
     const panels = list('panels', LIMITS.panels, (x) => {
       if (x.on !== 'contact' && x.on !== 'deal') {
-        errors.push('entries.panels[].on muss contact oder deal sein.');
+        errors.push('entries.panels[].on must be contact or deal.');
         return null;
       }
       const h = Number(x.height);
@@ -181,7 +181,7 @@ export function parseManifest(raw: unknown): ManifestResult {
         ? x.fields.slice(0, LIMITS.fields).flatMap((f: any) => {
             const key = String(f?.key ?? '');
             if (!ID_RE.test(key)) {
-              errors.push(`Aktion ${x.id}: Feld-Schlüssel „${key}“ ungültig.`);
+              errors.push(`Action ${x.id}: invalid field key "${key}".`);
               return [];
             }
             return [{ key, label: text(f.label, 60) || key, type: (['text', 'textarea', 'number'].includes(f.type) ? f.type : 'text') as 'text' | 'textarea' | 'number' }];
@@ -192,7 +192,7 @@ export function parseManifest(raw: unknown): ManifestResult {
     if (actions?.length) entries.actions = actions;
     const jobs = list('jobs', LIMITS.jobs, (x) => {
       if (!['hourly', 'daily', 'weekly'].includes(x.every)) {
-        errors.push(`Job ${x.id}: every muss hourly, daily oder weekly sein.`);
+        errors.push(`Job ${x.id}: every must be hourly, daily, or weekly.`);
         return null;
       }
       if (x.at !== undefined && !TIME_RE.test(String(x.at))) errors.push(`Job ${x.id}: at bitte als HH:MM.`);
@@ -202,24 +202,24 @@ export function parseManifest(raw: unknown): ManifestResult {
     });
     if (jobs?.length) entries.jobs = jobs;
   }
-  if (!entries.page && !entries.panels && !entries.widgets && !entries.actions && !entries.jobs) errors.push('Mindestens ein Einstiegspunkt (page, panels, widgets, actions oder jobs) ist nötig.');
+  if (!entries.page && !entries.panels && !entries.widgets && !entries.actions && !entries.jobs) errors.push('At least one entry point (page, panels, widgets, actions, or jobs) is required.');
 
   let server: Manifest['server'];
   if (m.server !== undefined) {
-    if (!m.server || typeof m.server !== 'object' || !['script', 'declarative'].includes(m.server.mode)) errors.push('server.mode muss script oder declarative sein.');
+    if (!m.server || typeof m.server !== 'object' || !['script', 'declarative'].includes(m.server.mode)) errors.push('server.mode must be script or declarative.');
     else server = { mode: m.server.mode };
   }
-  if ((entries.actions?.length || entries.jobs?.length) && !server) errors.push('Aktionen und Jobs brauchen server.mode (script oder declarative).');
+  if ((entries.actions?.length || entries.jobs?.length) && !server) errors.push('Actions and jobs require server.mode (script or declarative).');
 
   let externalHosts: string[] | undefined;
   if (m.externalHosts !== undefined) {
     if (!Array.isArray(m.externalHosts)) errors.push('externalHosts muss eine Liste sein.');
     else {
-      if (m.externalHosts.length > LIMITS.hosts) errors.push(`Höchstens ${LIMITS.hosts} externe Hosts.`);
+      if (m.externalHosts.length > LIMITS.hosts) errors.push(`At most ${LIMITS.hosts} external hosts are allowed.`);
       externalHosts = [];
       for (const h of m.externalHosts.slice(0, LIMITS.hosts)) {
         const host = String(h).trim().toLowerCase();
-        if (!HOST_RE.test(host)) errors.push(`Ungültiger Host: ${host}`);
+        if (!HOST_RE.test(host)) errors.push(`Invalid host: ${host}`);
         else if (!externalHosts.includes(host)) externalHosts.push(host);
       }
     }

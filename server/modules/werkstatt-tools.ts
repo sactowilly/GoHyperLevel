@@ -5,18 +5,18 @@ import { loadPolicy, mayBuild } from '../services/werkstatt/policy.js';
 import type { Tool } from './mcp.js';
 
 /**
- * MCP tools for the Werkstatt and the Marktplatz (also the HyperLevel Agent's tools, which uses every MCP tool):
+ * MCP tools for the Workshop and Marketplace (also the HyperLevel Agent's tools, which uses every MCP tool):
  * list and install plugins, build from a wish, ask for the status, change a plugin, discard it, and – for admins –
  * the lifecycle (approve, review, publish, roll back, switch off). They are thin relays onto the REST routes, so
  * the same policy, model gate, approval, budget and consent rules apply as in the app.
  *
  * In the agent chat the results become cards (web/src/werkstatt/ChatCards.tsx): the plan with a confirm button, live
- * progress, an inline sandboxed preview with Öffnen / Ändern lassen / Verwerfen, and the diff of a new version. The
+ * progress, an inline sandboxed preview with Open / Request a change / Delete, and the diff of a new version. The
  * cards read the order themselves (`build_id`), so a tool result only has to say which order it is about. The agent
  * never confirms a plan by itself: the card's button is the person's click.
  */
 
-const LOC = { location_id: { type: 'string', description: 'Sub-Account/Projekt-ID (aus ghl_list_projects)' } };
+const LOC = { location_id: { type: 'string', description: 'Sub-account/project ID (from ghl_list_projects)' } };
 const obj = (props: Record<string, unknown>, required: string[] = []) => ({ type: 'object', properties: props, required, additionalProperties: false });
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 const enc = (s: unknown) => encodeURIComponent(String(s));
@@ -44,7 +44,7 @@ const planOf = (id: string, b: any) => ({
   summary: b.plan?.summary,
   steps: (b.plan?.steps ?? []).map((s: any) => s.title),
   notes: b.plan?.notes,
-  permissions: [...(b.plan?.scopes ?? []).map((s: any) => `${s.key} (${s.label})`), ...(b.plan?.areas ?? []).map((x: string) => `Bereich ${x}`)],
+  permissions: [...(b.plan?.scopes ?? []).map((s: any) => `${s.key} (${s.label})`), ...(b.plan?.areas ?? []).map((x: string) => `Area ${x}`)],
   estimated_cost_usd: b.plan?.estimate?.typical_usd ?? 0,
   model: b.plan?.ai?.model ?? b.plan?.estimate?.model,
   denkstufe: b.plan?.ai?.effort?.label,
@@ -57,8 +57,8 @@ const planOf = (id: string, b: any) => ({
 const TOOLS: Tool[] = [
   {
     name: 'ghl_list_plugins',
-    title: 'Plugins auflisten',
-    description: `Listet ${NAMES.plugins}: die im Sub-Account installierten (scope "installed", Standard) oder die im ${NAMES.marktplatz} verfügbaren (scope "marktplatz", mit query/category). Zeigt Name, Version, angefragte Berechtigungen, Bewertung, Installationen und Status. Nutze es, bevor du ein Plugin bauen lässt: vielleicht gibt es schon eins.`,
+    title: 'List plugins',
+    description: `List ${NAMES.plugins} installed in this sub-account (scope "installed", default) or available in the ${NAMES.marktplatz} (scope "marktplatz", with query/category). Shows name, version, requested permissions, rating, installs, and status. Use this before building a plugin; one may already exist.`,
     inputSchema: obj({ ...LOC, scope: { type: 'string', enum: ['installed', 'marktplatz'] }, query: { type: 'string' }, category: { type: 'string' } }),
     annotations: { readOnlyHint: true, openWorldHint: false },
     run: async (call, a) => {
@@ -73,15 +73,15 @@ const TOOLS: Tool[] = [
   },
   {
     name: 'ghl_install_plugin',
-    title: 'Plugin installieren',
-    description: `Installiert ein Plugin aus dem ${NAMES.marktplatz} im Sub-Account (scope "location", Standard) oder nur für den Nutzer (scope "private"). Ohne accept_permissions zeigt das Werkzeug nur, welche Berechtigungen das Plugin anfragt – zeige sie dem Nutzer und rufe es mit accept_permissions: true erneut auf, wenn er zustimmt. Der Nutzer braucht für den ganzen Sub-Account das Recht „Einstellungen“.`,
-    inputSchema: obj({ ...LOC, plugin_id: { type: 'string' }, scope: { type: 'string', enum: ['location', 'private'] }, accept_permissions: { type: 'boolean', description: 'Der Nutzer hat die angefragten Berechtigungen gesehen und akzeptiert.' } }, ['plugin_id']),
+    title: 'Install a plugin',
+    description: `Install a plugin from the ${NAMES.marktplatz} for this sub-account (scope "location", default) or only for the user (scope "private"). Without accept_permissions, this tool only shows the requested permissions. Show them to the user and call it again with accept_permissions: true if they agree. The user needs the "Settings" permission to install for the whole sub-account.`,
+    inputSchema: obj({ ...LOC, plugin_id: { type: 'string' }, scope: { type: 'string', enum: ['location', 'private'] }, accept_permissions: { type: 'boolean', description: 'The user reviewed and accepted the requested permissions.' } }, ['plugin_id']),
     annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: true },
     run: async (call, a) => {
       const id = enc(a.plugin_id);
       const p = await call.api('GET', `/api/marktplatz/${id}`, { location: a.location_id });
       const permissions = p.scopes.map((s: any) => ({ key: s.key, label: s.label, hint: s.hint, risk: s.risk }));
-      if (!a.accept_permissions) return { needs_consent: true, plugin: p.name, version: p.version, description: p.description, risk: p.risk, permissions, hint: 'Zeige die Berechtigungen dem Nutzer und rufe das Werkzeug mit accept_permissions: true erneut auf.' };
+      if (!a.accept_permissions) return { needs_consent: true, plugin: p.name, version: p.version, description: p.description, risk: p.risk, permissions, hint: 'Show the permissions to the user and call this tool again with accept_permissions: true if they agree.' };
       const r = await call.api('POST', `/api/marktplatz/${id}/install`, { location: a.location_id, body: { consent: permissions.map((s: any) => s.key), scope: a.scope === 'private' ? 'private' : 'location' } });
       return { installed: r.installed, plugin: r.name, scope: r.installed_scope, version: r.version };
     },
@@ -90,7 +90,7 @@ const TOOLS: Tool[] = [
     name: 'ghl_build_from_wish',
     title: 'Aus Wunsch bauen lassen',
     description: `Build a user request in ${NAMES.werkstatt} (wish_id from ghl_list_wishes or free-form text). The AI analyzes it and returns a plan: Stage 1, “${NAMES.stage1}” (no code: automations, fields, objects, reports, agents, templates, and forms) or Stage 2, “${NAMES.stage2}” (an isolated plugin). The user sees a chat card with the plan, permissions, costs, model, and reasoning effort, and approves it with one click. The card then shows progress and a preview. Only create a plan; do not set confirm. Build only when confirm: true AND accept_permissions: true, after the user explicitly says “yes, build it” in chat instead of using the card. Follow the build policy, minimum model, admin approval, and sub-account monthly budget. With wait: false, return immediately while the card updates live.`,
-    inputSchema: obj({ ...LOC, wish_id: { type: 'string' }, text: { type: 'string', description: 'Der Wunsch in ein bis zwei Sätzen (wenn kein wish_id)' }, build_id: { type: 'string', description: 'Ein schon geplanter Auftrag, der bestätigt werden soll' }, confirm: { type: 'boolean' }, accept_permissions: { type: 'boolean' }, wait: { type: 'boolean', description: 'Auf den Plan warten (Standard: ja, höchstens etwa 100 Sekunden).' } }),
+    inputSchema: obj({ ...LOC, wish_id: { type: 'string' }, text: { type: 'string', description: 'Describe the request in one or two sentences (when there is no wish_id).' }, build_id: { type: 'string', description: 'An already planned build that needs confirmation.' }, confirm: { type: 'boolean' }, accept_permissions: { type: 'boolean' }, wait: { type: 'boolean', description: 'Wait for the plan (default: yes, up to about 100 seconds).' } }),
     annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: true },
     // Planning only spends a few cents and builds nothing; confirming a build is the sensitive step.
     klassFor: (a) => (a.confirm ? 'sensitive' : 'write'),
@@ -100,43 +100,43 @@ const TOOLS: Tool[] = [
         if (!a.wish_id && !a.text) throw new HttpError(400, "wish_id or text is missing.");
         const b = await call.api('POST', '/api/werkstatt/builds', { location: a.location_id, body: { wish_id: a.wish_id, text: a.text } });
         id = b.id;
-        if (a.wait === false) return { build_id: id, link: buildLink(id), status: 'planning', hint: 'Die Analyse läuft – der Plan erscheint live in der Karte. Später mit ghl_plugin_status (build_id) nachsehen.' };
+          if (a.wait === false) return { build_id: id, link: buildLink(id), status: 'planning', hint: 'Analysis is running. The plan will appear in the card. Check later with ghl_plugin_status (build_id).' };
       }
       // The AI analyses in the background; wait for the plan (at most about 100 seconds).
       const b = await waitFor(call, id, a.location_id, ['planning'], 100);
-      if (b.status === 'planning') return { build_id: id, link: buildLink(id), status: 'planning', hint: 'Die Analyse läuft noch – der Plan erscheint live in der Karte; später mit ghl_plugin_status (build_id) nachsehen.' };
+      if (b.status === 'planning') return { build_id: id, link: buildLink(id), status: 'planning', hint: 'Analysis is still running. The plan will appear in the card; check later with ghl_plugin_status (build_id).' };
       if (b.status === 'failed') return { build_id: id, link: buildLink(id), status: 'failed', error: b.error };
       const plan = planOf(id, b);
-      if (b.status !== 'planned' || !a.confirm) return { ...plan, hint: b.status === 'planned' ? 'Der Nutzer sieht den Plan als Karte und bestätigt dort. Bestätige selbst nur, wenn er im Chat ausdrücklich „ja, bauen“ sagt: build_id, confirm: true, accept_permissions: true.' : undefined };
+      if (b.status !== 'planned' || !a.confirm) return { ...plan, hint: b.status === 'planned' ? 'The user sees the plan in a card and can confirm it there. Confirm it yourself only if they explicitly say “yes, build it” in chat: set build_id, confirm: true, and accept_permissions: true.' : undefined };
       if (!a.accept_permissions) throw new HttpError(400, "accept_permissions: true is missing; the user must accept the plan's permissions.");
       const c = await call.api('POST', `/api/werkstatt/builds/${enc(id)}/confirm`, { location: a.location_id, body: { accept_scopes: b.plan.scopes.map((s: any) => s.key), accept_areas: b.plan.areas } });
-      return { ...plan, status: c.status, status_label: c.status_label, hint: c.status === 'awaiting_approval' ? 'Ein Admin muss den Bau noch freigeben – die Karte zeigt „Wartet auf Freigabe“.' : 'Der Bau läuft – die Karte zeigt den Fortschritt live; mit ghl_plugin_status (build_id) kannst du den Stand abfragen.' };
+      return { ...plan, status: c.status, status_label: c.status_label, hint: c.status === 'awaiting_approval' ? 'An admin must approve the build. The card shows “Awaiting approval.”' : 'The build is running. The card shows live progress; check its status with ghl_plugin_status (build_id).' };
     },
   },
   {
     name: 'ghl_change_plugin',
-    title: 'Plugin ändern lassen',
+    title: 'Request a plugin change',
     description: `Update a user's plugin as requested (“Request a change”): the AI writes and checks a new version and enables it for private plugins that do not add permissions. The old version remains available and can be restored. The result summarizes the diff, including permission, interface, and server-logic changes. Use it when the user asks to change one of their plugins (for example, “make the colors darker” or “also show the company”). The same build policy, minimum model, approval, and budget rules apply. With wait: false, return immediately while the card shows progress.`,
-    inputSchema: obj({ ...LOC, plugin_id: { type: 'string' }, feedback: { type: 'string', description: 'Was soll anders sein? Konkret, in ein bis drei Sätzen.' }, wait: { type: 'boolean' } }, ['plugin_id', 'feedback']),
+    inputSchema: obj({ ...LOC, plugin_id: { type: 'string' }, feedback: { type: 'string', description: 'What should change? Be specific in one to three sentences.' }, wait: { type: 'boolean' } }, ['plugin_id', 'feedback']),
     annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: true },
     run: async (call, a) => {
       const pid = String(a.plugin_id);
       const b0 = await call.api('POST', `/api/werkstatt/plugins/${enc(pid)}/change`, { location: a.location_id, body: { feedback: a.feedback } });
       const id = String(b0.id);
       const base = { build_id: id, plugin_id: pid, link: buildLink(id) };
-      if (b0.status === 'awaiting_approval') return { ...base, status: 'awaiting_approval', hint: 'Ein Admin muss die Änderung noch freigeben – die Karte zeigt „Wartet auf Freigabe“.' };
-      if (a.wait === false) return { ...base, status: b0.status, hint: 'Die Änderung wird gebaut – die Karte zeigt den Fortschritt live.' };
+      if (b0.status === 'awaiting_approval') return { ...base, status: 'awaiting_approval', hint: 'An admin must approve the change. The card shows “Awaiting approval.”' };
+      if (a.wait === false) return { ...base, status: b0.status, hint: 'The change is being built. The card shows live progress.' };
       const b = await waitFor(call, id, a.location_id, ['building', 'planning'], 100);
       if (b.status === 'failed') return { ...base, status: 'failed', error: b.error };
-      if (b.status !== 'done') return { ...base, status: b.status, hint: 'Die Änderung wird noch gebaut – die Karte zeigt den Fortschritt; später mit ghl_plugin_status (build_id) nachsehen.' };
+      if (b.status !== 'done') return { ...base, status: b.status, hint: 'The change is still being built. The card shows progress; check later with ghl_plugin_status (build_id).' };
       const d = b.plan?.diff;
-      return { ...base, status: 'done', version: d?.to, previous_version: d?.from, diff: d?.summary ?? [], new_permissions: b.plan?.new_scopes ?? [], needs_activation: (b.plan?.new_scopes ?? []).length > 0, model: b.ai?.model, denkstufe: b.ai?.label, hint: (b.plan?.new_scopes ?? []).length ? 'Die neue Version fragt zusätzliche Berechtigungen an – der Nutzer muss sie beim Plugin bestätigen und aktivieren.' : 'Die neue Version ist aktiv; die alte bleibt in der Versionsliste (zurückrollen möglich). Fasse dem Nutzer die Änderung in zwei Sätzen zusammen.' };
+      return { ...base, status: 'done', version: d?.to, previous_version: d?.from, diff: d?.summary ?? [], new_permissions: b.plan?.new_scopes ?? [], needs_activation: (b.plan?.new_scopes ?? []).length > 0, model: b.ai?.model, denkstufe: b.ai?.label, hint: (b.plan?.new_scopes ?? []).length ? 'The new version requests additional permissions. The user must approve them in the plugin and activate it.' : 'The new version is active, and the previous version remains available in the version list for rollback. Summarize the change to the user in two sentences.' };
     },
   },
   {
     name: 'ghl_discard_plugin',
-    title: 'Plugin verwerfen',
-    description: `Löscht ein Plugin des Nutzers endgültig (mit seinen Versionen und gespeicherten Daten; Datensätze, die es angelegt hat, bleiben). Nur auf ausdrücklichen Wunsch („verwirf das“). Wer nur zurück zur vorigen Version will, nutzt ghl_plugin_admin (rollback) bzw. die Versionsliste – das ist harmloser.`,
+    title: 'Delete a plugin',
+    description: `Permanently deletes a user's plugin, including its versions and stored data. Records created by the plugin remain. Do this only when explicitly requested (“delete it”). To restore a previous version, use ghl_plugin_admin (rollback) or the version list instead.`,
     inputSchema: obj({ ...LOC, plugin_id: { type: 'string' } }, ['plugin_id']),
     annotations: { readOnlyHint: false, destructiveHint: true, openWorldHint: false },
     run: async (call, a) => {
@@ -146,14 +146,14 @@ const TOOLS: Tool[] = [
   },
   {
     name: 'ghl_plugin_status',
-    title: 'Plugin- oder Bau-Status',
-    description: `Stand eines Bau-Auftrags der ${NAMES.werkstatt} (build_id: Status, Fortschritt, Log, Kosten, Fehler, entstandenes Plugin, Modell und Denkstufe, bei einer Änderung die Zusammenfassung) oder eines Plugins (plugin_id: Version, Berechtigungen, aktiv?, abgeschaltet?, Versionen mit Prüfsiegeln, Gesundheit). Ohne ID: die letzten Aufträge dieses Sub-Accounts.`,
+    title: 'Plugin or build status',
+    description: `Get the status of a ${NAMES.werkstatt} build (build_id: status, progress, log, cost, errors, created plugin, model and reasoning effort, plus a change summary) or a plugin (plugin_id: version, permissions, whether it is active or disabled, versions with review results, and health). Without an ID, return this sub-account's recent builds.`,
     inputSchema: obj({ ...LOC, build_id: { type: 'string' }, plugin_id: { type: 'string' } }),
     annotations: { readOnlyHint: true, openWorldHint: false },
     run: async (call, a) => {
       if (a.build_id) {
         const b = await call.api('GET', `/api/werkstatt/builds/${enc(a.build_id)}`, { location: a.location_id });
-        return { build_id: b.id, link: buildLink(b.id), id: b.id, status: b.status_label, stage: b.stage_label, title: b.title, progress: b.progress?.label || undefined, error: b.error || undefined, plugin_id: b.plugin_id || undefined, cost_usd: b.cost_usd, model: b.ai?.model || undefined, denkstufe: b.ai?.label || undefined, diff: b.plan?.diff?.summary, created: b.created.map((c: any) => `${c.block}: ${c.name}${c.undone ? ' (rückgängig)' : ''}`), log: b.log.slice(-8).map((l: any) => l.text) };
+        return { build_id: b.id, link: buildLink(b.id), id: b.id, status: b.status_label, stage: b.stage_label, title: b.title, progress: b.progress?.label || undefined, error: b.error || undefined, plugin_id: b.plugin_id || undefined, cost_usd: b.cost_usd, model: b.ai?.model || undefined, denkstufe: b.ai?.label || undefined, diff: b.plan?.diff?.summary, created: b.created.map((c: any) => `${c.block}: ${c.name}${c.undone ? ' (undone)' : ''}`), log: b.log.slice(-8).map((l: any) => l.text) };
       }
       if (a.plugin_id) {
         const p = await call.api('GET', `/api/plugins/${enc(a.plugin_id)}`, { location: a.location_id });
@@ -169,7 +169,7 @@ const TOOLS: Tool[] = [
           active_here: p.active_here,
           killed_reason: p.killed_reason || undefined,
           permissions: p.scopes.map((s: any) => s.key),
-          versions: p.versions.map((v: any) => `${v.version}${v.active ? ' (aktiv)' : ''} – ${v.status}${v.badges ? ` · statisch ${mark(v.badges.static)}, Tests ${mark(v.badges.tests)}, Prüfung ${v.badges.review ? v.badges.review.verdict : '–'}${v.badges.second_opinion ? `, Zweitmeinung ${v.badges.second_opinion.verdict}` : ''}${v.badges.model ? ` · ${v.badges.model}, Denkstufe ${v.badges.effort}` : ''}` : ''}`),
+          versions: p.versions.map((v: any) => `${v.version}${v.active ? ' (active)' : ''} – ${v.status}${v.badges ? ` · static ${mark(v.badges.static)}, tests ${mark(v.badges.tests)}, review ${v.badges.review ? v.badges.review.verdict : '–'}${v.badges.second_opinion ? `, second opinion ${v.badges.second_opinion.verdict}` : ''}${v.badges.model ? ` · ${v.badges.model}, reasoning effort ${v.badges.effort}` : ''}` : ''}`),
           health: p.health,
         };
       }
@@ -179,8 +179,8 @@ const TOOLS: Tool[] = [
   },
   {
     name: 'ghl_plugin_overview',
-    title: 'Werkstatt-Überblick (Admin)',
-    description: `Für Admins: Aufträge, die auf Freigabe warten, und alle Plugins mit Gesundheit, Prüfung und Marktplatz-Stand – der Einstieg, bevor du mit ghl_plugin_admin etwas freigibst, veröffentlichst oder zurückrollst.`,
+    title: 'Workshop overview (admin)',
+    description: `For admins: builds awaiting approval and all plugins with health, review, and Marketplace status. Start here before approving, publishing, or rolling back anything with ghl_plugin_admin.`,
     inputSchema: obj({ ...LOC }),
     annotations: { readOnlyHint: true, openWorldHint: false },
     agencyOnly: true,
@@ -194,18 +194,18 @@ const TOOLS: Tool[] = [
   },
   {
     name: 'ghl_plugin_admin',
-    title: 'Plugin verwalten (Admin)',
-    description: `Für Admins: der Lebenszyklus eines Plugins oder Auftrags. Aktionen: approve_build / reject_build (Auftrag freigeben oder ablehnen, build_id, note), review (Sicherheitsprüfung mit einem Spitzenmodell), second_opinion (Zweitmeinung eines anderen Spitzenmodells, Pro), publish (im ${NAMES.marktplatz} veröffentlichen – braucht review_id UND approve: true; accept_warnings, wenn die Prüfung Hinweise hat), unpublish, rollback (zurück zur Vorversion oder zu version_id; schaltet ein abgeschaltetes Plugin wieder ein), disable (abschalten, reason), enable, scope (private | location | agency), core_proposal (als Kernfeature vorschlagen: GitHub-Issue). Frage den Nutzer immer ausdrücklich, bevor du freigibst, veröffentlichst oder abschaltest, und nenne ihm vorher das Ergebnis der Prüfung.`,
+    title: 'Manage plugins (admin)',
+    description: `For admins: manage a plugin or build lifecycle. Actions: approve_build / reject_build (approve or reject a build with build_id and note), review (security review with a top model), second_opinion (a second review from another top model; Pro), publish (publish to the ${NAMES.marktplatz}; requires review_id AND approve: true; set accept_warnings when the review has warnings), unpublish, rollback (restore the previous version or version_id; re-enable a disabled plugin), disable (disable with a reason), enable, scope (private | location | agency), core_proposal (propose a core feature as a GitHub issue). Always ask the user explicitly before approving, publishing, or disabling anything, and share the review result first.`,
     inputSchema: obj(
       {
         ...LOC,
         action: { type: 'string', enum: ['approve_build', 'reject_build', 'review', 'second_opinion', 'publish', 'unpublish', 'rollback', 'disable', 'enable', 'scope', 'core_proposal'] },
         plugin_id: { type: 'string' },
         build_id: { type: 'string' },
-        review_id: { type: 'string', description: 'Die Prüfung, auf die sich die Veröffentlichung stützt (Ergebnis von review).' },
+        review_id: { type: 'string', description: 'The review that supports publishing (result from review).' },
         version_id: { type: 'string' },
-        approve: { type: 'boolean', description: 'Der Nutzer hat die Veröffentlichung ausdrücklich bestätigt.' },
-        accept_warnings: { type: 'boolean', description: 'Der Nutzer hat die Hinweise der Prüfung gelesen.' },
+        approve: { type: 'boolean', description: 'The user explicitly approved publication.' },
+        accept_warnings: { type: 'boolean', description: 'The user has read the review warnings.' },
         note: { type: 'string' },
         reason: { type: 'string' },
         scope: { type: 'string', enum: ['private', 'location', 'agency'] },
@@ -258,7 +258,7 @@ const TOOLS: Tool[] = [
         }
         case 'core_proposal': {
           const r = await call.api('POST', `/api/werkstatt/plugins/${need('plugin_id')}/core-proposal`, { location: loc, body: { agent: a.agent } });
-          return { proposal_id: r.id, status: r.status, title: r.title, issue_url: r.issue_url || undefined, issue_error: r.issue_error || undefined, hint: r.issue_error ? 'Das Issue wurde nicht angelegt (Hinweis oben) – die Spezifikation ist gespeichert und lässt sich unter Werkstatt → Kernfeatures nachreichen.' : 'Nichts wird automatisch ausgeliefert: CI, Review durch einen Menschen und ein Feature-Flag stehen davor.' };
+          return { proposal_id: r.id, status: r.status, title: r.title, issue_url: r.issue_url || undefined, issue_error: r.issue_error || undefined, hint: r.issue_error ? 'The issue was not created (see the error above). The specification is saved and can be resubmitted under Workshop → Core features.' : 'Nothing is released automatically: CI, human review, and a feature flag are required first.' };
         }
         default:
           throw new HttpError(400, "Unknown action.");

@@ -120,7 +120,7 @@ describe('MCP tools and the agent', () => {
     const w = (await member('POST', '/api/feedback/wishes', { title: 'Rückrufe verwalten', what: 'Ich möchte Rückrufe meiner Kunden verwalten.' })).data.wish;
     const p1 = await rpc('ghl_build_from_wish', { location_id: A, wish_id: w.id });
     expect(p1.isError).toBe(false);
-    expect(p1.data).toMatchObject({ status: 'planned', stage: 'Einrichtung', estimated_cost_usd: 0 });
+    expect(p1.data).toMatchObject({ status: 'planned', stage: 'Setup', estimated_cost_usd: 0 });
     expect(p1.data.permissions.length).toBeGreaterThan(0);
     // without the consent flags nothing is built
     const noAccept = await rpc('ghl_build_from_wish', { location_id: A, build_id: p1.data.build_id, confirm: true });
@@ -130,7 +130,7 @@ describe('MCP tools and the agent', () => {
     expect(go.data.status).toBe('building'); // an admin key: no approval needed
     await wait();
     const st = await rpc('ghl_plugin_status', { location_id: A, build_id: p1.data.build_id });
-    expect(st.data).toMatchObject({ status: 'Fertig', stage: 'Einrichtung' });
+    expect(st.data).toMatchObject({ status: 'Done', stage: 'Setup' });
     expect(st.data.created.join()).toContain('workflow');
     expect((await rpc('ghl_plugin_status', { location_id: A })).data.builds.length).toBeGreaterThan(0);
     // the same flow for a member waits for the approval of an admin
@@ -144,7 +144,7 @@ describe('MCP tools and the agent', () => {
   it('a stage 2 plan through the tool shows the permissions the plugin asks for and an estimate', async () => {
     plan = () => stage2Plan('deal-ampel');
     const p = await rpc('ghl_build_from_wish', { location_id: A, text: 'Ich will sehen, welche Deals stocken.' });
-    expect(p.data).toMatchObject({ status: 'planned', stage: 'Mini-App' });
+    expect(p.data).toMatchObject({ status: 'planned', stage: 'Mini app' });
     expect(p.data.permissions).toEqual(['opportunities:read (Deals lesen)']);
     expect(p.data.estimated_cost_usd).toBeGreaterThan(0);
     plan = () => stage1Plan(` ${++seq}`);

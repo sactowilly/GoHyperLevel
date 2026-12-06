@@ -48,20 +48,20 @@ export interface ModelGate {
 
 export const DEFAULT_GATE: ModelGate = { enabled: true, families: GATE_FAMILY_IDS, newer: true, extra: [], stage1_normal: true };
 
-/** The words the German message uses for the built-in choice. */
-export const GATE_EXAMPLES = 'GPT-6 Sol, Astra, Claude Opus 5.5 oder Fable 5.5';
+/** The built-in model families shown in the gate message. */
+export const GATE_EXAMPLES = 'GPT-6 Sol, Astra, Claude Opus 5.5, or Fable 5.5';
 
 const PATTERN_RE = /^[a-z0-9*._:/@+-]{1,80}$/;
 
-/** Validated and normalised custom patterns; throws a German message for a bad one. */
+/** Validated and normalized custom patterns; throws an English message for an invalid pattern. */
 export function cleanPatterns(list: unknown, fail: (msg: string) => Error): string[] {
-  if (!Array.isArray(list)) throw fail('Eigene Muster als Liste angeben.');
+  if (!Array.isArray(list)) throw fail('Provide custom patterns as a list.');
   const out: string[] = [];
   for (const raw of list.slice(0, 40)) {
     const p = String(raw).trim().toLowerCase();
     if (!p) continue;
-    if (!PATTERN_RE.test(p)) throw fail(`Ungültiges Muster „${p}“ (erlaubt: Buchstaben, Ziffern, . - _ : / und * als Platzhalter).`);
-    if (p.replace(/\*/g, '').length < 3) throw fail(`Das Muster „${p}“ ist zu allgemein – mindestens drei feste Zeichen, z. B. *mein-modell*.`);
+    if (!PATTERN_RE.test(p)) throw fail(`Invalid pattern “${p}” (allowed: letters, digits, . - _ : / and * as a wildcard).`);
+    if (p.replace(/\*/g, '').length < 3) throw fail(`Pattern “${p}” is too broad. Include at least three fixed characters, e.g. *my-model*.`);
     if (!out.includes(p)) out.push(p);
   }
   return out;
@@ -83,14 +83,14 @@ export interface GateVerdict {
 }
 
 export function checkModel(model: string, gate: ModelGate): GateVerdict {
-  if (!gate.enabled) return { ok: true, matched: 'Prüfung ausgeschaltet' };
+  if (!gate.enabled) return { ok: true, matched: 'Check disabled' };
   const m = String(model ?? '').trim();
   if (!m) return { ok: false };
   const bare = bareModel(m);
   for (const f of GATE_FAMILIES) {
     if (!gate.families.includes(f.id)) continue;
     if (f.patterns.some((p) => matchesGlob(m, p))) return { ok: true, matched: f.label };
-    if (gate.newer && f.newer(bare)) return { ok: true, matched: `${f.label} (neuere Version)` };
+    if (gate.newer && f.newer(bare)) return { ok: true, matched: `${f.label} (newer version)` };
   }
   for (const p of gate.extra) if (matchesGlob(m, p)) return { ok: true, matched: p };
   return { ok: false };
@@ -99,10 +99,10 @@ export function checkModel(model: string, gate: ModelGate): GateVerdict {
 /** Where people fix it (the web route of the routing table). */
 export const GATE_LINK = '/app/settings/ai-providers';
 
-/** The German refusal. `admin` decides whether the person can fix it themselves. */
+/** The refusal message. `admin` decides whether the person can fix it themselves. */
 export function gateMessage(model: string, admin: boolean): string {
-  const now = model ? `aktuell ist „${model}“ eingestellt` : 'aktuell ist kein Modell eingestellt';
-  return `Für die Werkstatt brauchst du ein Spitzenmodell (z. B. ${GATE_EXAMPLES}) – ${now}. ${admin ? `Wähle unter Einstellungen → KI-Anbieter bei „Werkstatt“ ein passendes Modell (${GATE_LINK}).` : `Bitte einen Admin, unter Einstellungen → KI-Anbieter (${GATE_LINK}) bei „Werkstatt“ ein passendes Modell zu hinterlegen.`}`;
+  const now = model ? `“${model}” is currently selected` : 'no model is currently selected';
+  return `The Workshop requires a top-tier model (e.g. ${GATE_EXAMPLES}); ${now}. ${admin ? `Choose a suitable model under Settings → AI providers → “Workshop” (${GATE_LINK}).` : `Ask an admin to choose a suitable model under Settings → AI providers → “Workshop” (${GATE_LINK}).`}`;
 }
 
 /** Merges stored settings with the defaults (unknown family ids and junk are dropped). */

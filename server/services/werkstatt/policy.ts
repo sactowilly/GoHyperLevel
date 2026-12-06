@@ -90,7 +90,7 @@ export function cleanPolicy(app: App, cur: Policy, b: Record<string, any>): Poli
     if (!['admins', 'team', 'everyone'].includes(b.who)) throw bad("“Who may build”: admins, team or everyone.");
     next.who = b.who;
   }
-  for (const [key, what] of [['allow_users', 'Erlaubte Personen'], ['allow_locations', 'Erlaubte Sub-Accounts']] as const) {
+  for (const [key, what] of [['allow_users', 'Allowed users'], ['allow_locations', 'Allowed sub-accounts']] as const) {
     if (b[key] === undefined) continue;
     if (!Array.isArray(b[key])) throw bad(`Give ${what} as a list.`);
     const ids = [...new Set((b[key] as unknown[]).map((x) => String(x).trim()).filter(Boolean))].slice(0, 300);
@@ -172,13 +172,13 @@ export function cleanPolicy(app: App, cur: Policy, b: Record<string, any>): Poli
 export function mayBuild(policy: Policy, user: User | undefined, locationId: string): { ok: true } | { ok: false; reason: string } {
   const granted = policy.allow_locations.includes(locationId);
   // Sub-account API keys have no person behind them: they act like the sub-account's team.
-  if (!user) return policy.who === 'admins' && !granted ? { ok: false, reason: `${NAMES.werkstatt}: Bauen ist Admins vorbehalten (Richtlinie).` } : { ok: true };
+  if (!user) return policy.who === 'admins' && !granted ? { ok: false, reason: `${NAMES.werkstatt}: Building is limited to admins by policy.` } : { ok: true };
   if (user.role === 'admin') return { ok: true };
-  if (!user.locations.includes(locationId)) return { ok: false, reason: 'Kein Zugriff auf diesen Sub-Account.' };
+  if (!user.locations.includes(locationId)) return { ok: false, reason: 'You do not have access to this sub-account.' };
   // An explicit grant (this person, or this whole sub-account) opens building whatever `who` says.
   if (granted || policy.allow_users.includes(user.id)) return { ok: true };
-  if (policy.who === 'admins') return { ok: false, reason: `In der ${NAMES.werkstatt} bauen nur Admins – frag deine Agentur, ob du dafür freigeschaltet werden kannst.` };
-  if (policy.who === 'team' && user.permissions && !user.permissions.includes('settings')) return { ok: false, reason: `In der ${NAMES.werkstatt} bauen nur Team-Mitglieder mit Zugriff auf die Einstellungen.` };
+  if (policy.who === 'admins') return { ok: false, reason: `Only admins can build in the ${NAMES.werkstatt}. Ask your agency to grant you access.` };
+  if (policy.who === 'team' && user.permissions && !user.permissions.includes('settings')) return { ok: false, reason: `Only team members with Settings access can build in the ${NAMES.werkstatt}.` };
   return { ok: true };
 }
 
@@ -193,12 +193,12 @@ export function spentMicros(app: App, locationId: string): number {
   return Number(app.db.get<{ n: number }>(`SELECT COALESCE(SUM(cost_micros), 0) AS n FROM werkstatt_builds WHERE location_id = ? AND created_at >= ?`, locationId, monthStart(tz))?.n ?? 0);
 }
 
-export const usd = (micros: number) => `${(micros / 1e6).toLocaleString('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} US-Dollar`;
+export const usd = (micros: number) => (micros / 1e6).toLocaleString('en-US', { style: 'currency', currency: 'USD', minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
 /** Why the budget does not allow another AI call of about `estimateMicros`, or null. */
 export function budgetProblem(app: App, policy: Policy, locationId: string, estimateMicros = 0): string | null {
   const limit = Math.round(budgetUsd(policy, locationId) * 1e6);
   const used = spentMicros(app, locationId);
-  if (used + estimateMicros > limit) return `Das Monatsbudget der ${NAMES.werkstatt} ist ${used >= limit ? 'aufgebraucht' : 'zu klein für diesen Auftrag'} (${usd(used)} von ${usd(limit)}${estimateMicros ? `, geschätzt ${usd(estimateMicros)}` : ''}). Ein Admin kann es unter ${NAMES.werkstatt} → Richtlinien erhöhen.`;
+  if (used + estimateMicros > limit) return `The ${NAMES.werkstatt} monthly budget is ${used >= limit ? 'used up' : 'too low for this build'} (${usd(used)} of ${usd(limit)}${estimateMicros ? `, estimated cost: ${usd(estimateMicros)}` : ''}). An admin can increase it under ${NAMES.werkstatt} → Policies.`;
   return null;
 }

@@ -36,13 +36,13 @@ export function secondState(app: App, locationId: string, v: VersionRow, user?: 
   const done = reviewsOf(app, v.id).some((r) => r.kind === 'second_opinion');
   const base = { pro: !pro, model, done };
   if (pro) return { ...base, available: false, reason: pro, required: false };
-  if (!routed) return { ...base, available: false, reason: 'Für die Zweitmeinung ist noch kein zweites Modell eingestellt: Einstellungen → KI-Anbieter → Zuordnung „Werkstatt: Zweitmeinung“ ein anderes Spitzenmodell wählen.', required: false };
+  if (!routed) return { ...base, available: false, reason: 'No second model is configured for the second opinion yet. Go to Settings → AI providers → Routing, then choose a different top-tier model for "Workshop: Second opinion".', required: false };
   const gate = gateProblem(app, locationId, 'werkstatt_review2', user);
   if (gate) return { ...base, available: false, reason: gate, required: false };
   const writer = bareModel(v.meta?.ai?.model ?? '');
   const first = reviewsOf(app, v.id).find((r) => r.kind === 'review' || !r.kind);
   const same = [writer, bareModel(first?.model ?? '')].find((m) => m && m === bareModel(model));
-  if (same) return { ...base, available: false, reason: `Die Zweitmeinung muss ein anderes Modell sein als das, das das Plugin geschrieben bzw. zuerst geprüft hat („${model}“). Wähle unter KI-Anbieter für „Werkstatt: Zweitmeinung“ ein anderes Spitzenmodell.`, required: policy.second_opinion };
+  if (same) return { ...base, available: false, reason: `The second opinion must use a different model from the one that wrote or first reviewed the plugin ("${model}"). Choose another top-tier model for "Workshop: Second opinion" in AI provider settings.`, required: policy.second_opinion };
   return { ...base, available: true, reason: '', required: policy.second_opinion };
 }
 
