@@ -148,7 +148,7 @@ data class PageProbe(
     val mounted: Boolean = false,
     /** The boot guard script ran. */
     val guard: Boolean = false,
-    /** The web's own "Die App konnte nicht starten" page is what `#root` shows. */
+    /** The web app's own startup-error page rendered inside `#root`. */
     val fallback: Boolean = false,
     /** Messages of the errors the boot guard buffered (newest last). */
     val errors: List<String> = emptyList(),

@@ -143,7 +143,7 @@ class InboxWidget : GoHighWidget<Loaded<List<InboxItem>>>(WidgetKind.INBOX) {
     }
 }
 
-// ---------------------------------------------------------------- Aufgaben
+// ---------------------------------------------------------------- Tasks
 
 class TasksWidget : GoHighWidget<Loaded<List<TaskItem>>>(WidgetKind.TASKS) {
     override val sizes = setOf(Sizes.S2x2, Sizes.S3x2, Sizes.S4x2, Sizes.S4x3, Sizes.S5x4)
@@ -335,7 +335,7 @@ class AppointmentsWidget : GoHighWidget<Loaded<List<Appointment>>>(WidgetKind.AP
     }
 }
 
-// ---------------------------------------------------------------- Anrufe
+// ---------------------------------------------------------------- Calls
 
 class CallsWidget : GoHighWidget<Loaded<List<CallItem>>>(WidgetKind.CALLS) {
     override val sizes = setOf(Sizes.S3x2, Sizes.S4x2, Sizes.S4x3, Sizes.S5x3)

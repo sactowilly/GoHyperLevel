@@ -294,13 +294,13 @@ class WebHealthTest {
         var t = 5_000L
         val log = WebLog(clock = { t })
         log.add("JS", "Uncaught SyntaxError: Unexpected token")
-        log.setStatus(LoadState.EMPTY, "Leer", "$base/app/contacts?token=secret#frag")
+        log.setStatus(LoadState.EMPTY, "Empty", "$base/app/contacts?token=secret#frag")
         val saved = log.toJson()
         val again = WebLog(clock = { t })
         again.restore(saved)
         assertEquals(LoadState.EMPTY, again.status.state)
         assertEquals(5_000, again.status.at)
-        assertEquals("Leer", again.status.detail)
+        assertEquals("Empty", again.status.detail)
         assertEquals("Uncaught SyntaxError: Unexpected token", again.snapshot().single().text)
         // broken or missing data leaves the log as it is
         again.restore("{ broken")

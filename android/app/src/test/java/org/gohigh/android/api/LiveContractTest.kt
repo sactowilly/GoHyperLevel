@@ -86,7 +86,7 @@ class LiveContractTest {
         assertTrue(next.events.all { it.deepLink.orEmpty().contains("loc=") })
 
         // --- writes
-        val task = api.createTask(CreateTaskRequest(loc, "Vertragstest-Aufgabe", dueAt = java.time.LocalDate.now().toString()))
+        val task = api.createTask(CreateTaskRequest(loc, "Contract test task", dueAt = java.time.LocalDate.now().toString()))
         assertEquals(false, task.done)
         api.completeTask(task.id)
         assertTrue(api.tasks(filter = "done").any { it.id == task.id })

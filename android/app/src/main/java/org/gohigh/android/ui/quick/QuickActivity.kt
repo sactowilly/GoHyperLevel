@@ -165,7 +165,7 @@ private fun rememberRunner(): Pair<Busy, (suspend () -> String) -> Unit> {
     return busy to run
 }
 
-// ------------------------------------------------------------------ Antworten
+// ------------------------------------------------------------------ Replies
 
 @Composable
 fun ReplyScreen(conversationId: String, contactName: String, onClose: () -> Unit) {
@@ -250,7 +250,7 @@ private fun Bubble(m: ChatMessage) {
     }
 }
 
-// ------------------------------------------------------------------ Aufgabe
+// ------------------------------------------------------------------ Tasks
 
 enum class Due(val label: String) { TODAY("Today"), TOMORROW("Tomorrow"), NEXT_WEEK("Next week"), NONE("None") }
 
@@ -305,7 +305,7 @@ fun TaskScreen(initialLocation: String?, onClose: () -> Unit, initialTitle: Stri
     }
 }
 
-// ------------------------------------------------------------------ Kontakt
+// ------------------------------------------------------------------ Contacts
 
 @Composable
 fun ContactScreen(initialLocation: String?, onClose: () -> Unit) {

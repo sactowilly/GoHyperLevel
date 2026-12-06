@@ -105,7 +105,7 @@ fun SettingRow(
     }
 }
 
-/** Dropdown to pick a project (sub-account), optionally with "Alle Projekte". */
+/** Dropdown to pick a project (sub-account), optionally with "All projects". */
 @Composable
 fun LocationPicker(
     locations: List<LocationInfo>,

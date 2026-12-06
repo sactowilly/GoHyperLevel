@@ -319,7 +319,7 @@ class WebMonitor(
         }
     }
 
-    /** The text of „Diagnose senden“ – also what the share sheet offers. */
+    /** The text of "Send diagnostics" – also what the share sheet offers. */
     fun report(): String = DiagnosticsSender.report(g, webView, reason = null)
 
     /** Sends the report as a bug report to the team (needs the app to be connected); otherwise opens the share sheet. */
@@ -342,7 +342,7 @@ class WebMonitor(
     }
 }
 
-/** „Diagnose senden“: the report text and its delivery (bug report to the team, share sheet as the fallback). */
+/** "Send diagnostics": the report text and its delivery (bug report to the team, share sheet as the fallback). */
 object DiagnosticsSender {
     fun deviceLabel(): String =
         "${Build.MANUFACTURER.orEmpty().replaceFirstChar { it.uppercase() }} ${Build.MODEL.orEmpty()}, Android ${Build.VERSION.RELEASE} (SDK ${Build.VERSION.SDK_INT})"

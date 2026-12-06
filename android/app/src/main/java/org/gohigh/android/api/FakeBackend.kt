@@ -9,7 +9,7 @@ import okhttp3.Response
 import okhttp3.ResponseBody.Companion.toResponseBody
 
 /**
- * Offline stand-in for the Mobile API (debug setting "Demo-Daten"). Answers every /api/mobile/… request
+ * Offline stand-in for the Mobile API (debug setting "Demo data"). Answers every /api/mobile/… request
  * with [DemoData] so widgets, dialogs and the updater flow can be tried without a server.
  */
 class FakeBackend(private val enabled: () -> Boolean, private val json: Json = ApiJson) : Interceptor {

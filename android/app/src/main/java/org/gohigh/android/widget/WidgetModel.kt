@@ -16,7 +16,7 @@ import kotlinx.serialization.Serializable
 data class WidgetConfig(
     val location: String = ALL_LOCATIONS,
     val unreadOnly: Boolean = false,
-    /** Aufgaben: "today_overdue", "week" or "open". */
+    /** Task filters: "today_overdue", "week", or "open". */
     val taskFilter: String = "today_overdue",
     val missedOnly: Boolean = true,
     val metric: String = KpiMetric.LEADS_TODAY.key,

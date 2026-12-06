@@ -104,7 +104,7 @@ fun QuickSheet(title: String, icon: Int, onClose: () -> Unit, subtitle: String? 
     }
 }
 
-/** "Gespeichert ✓" then close. */
+/** Show "Saved ✓", then close. */
 @Composable
 fun DoneView(message: String, onClose: () -> Unit) {
     LaunchedEffect(message) {

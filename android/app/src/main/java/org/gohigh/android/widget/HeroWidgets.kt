@@ -197,7 +197,7 @@ private fun androidx.glance.layout.ColumnScope.HeroStatRow(icon: Int, label: Str
     }
 }
 
-// ---------------------------------------------------------------- Umsatz
+// ---------------------------------------------------------------- Revenue
 
 data class RevenueState(val payments: Loaded<PaymentsResponse>, val spark: List<Long>)
 

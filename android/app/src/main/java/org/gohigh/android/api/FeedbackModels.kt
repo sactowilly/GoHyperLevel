@@ -6,7 +6,7 @@ import kotlinx.serialization.json.JsonElement
 
 /*
  * Bug reports and feature requests (API: /api/mobile/bug-reports and /api/mobile/wishes).
- * Status keys: neu, bestaetigt, in_arbeit, behoben, ausgeliefert, abgelehnt, duplikat; wishes also carry a
+ * Status keys are legacy API values (neu, bestaetigt, in_arbeit, behoben, ausgeliefert, abgelehnt, duplikat); wishes also carry a
  * board key (idea, planned, in_progress, done, declined).
  */
 
@@ -96,7 +96,7 @@ data class BugReportRequest(
     val what: String,
     val expected: String? = null,
     val steps: String? = null,
-    /** gering, mittel, hoch, kritisch. */
+    /** Legacy API severity values: gering, mittel, hoch, kritisch. */
     val severity: String = "mittel",
     @SerialName("location_id") val locationId: String? = null,
     /** Name of the screen the report was started from. */
@@ -154,7 +154,7 @@ data class ClientErrorDiagnostics(val device: DeviceDiagnostics? = null, @Serial
 @Serializable
 data class ClientErrorsRequest(val errors: List<ClientErrorEntry>, val platform: String = "android", val diagnostics: ClientErrorDiagnostics? = null)
 
-/** Feature request category keys sent to the server and their English labels. */
+/** Legacy category keys sent to the server and their English display labels. */
 val WISH_AREAS = mapOf(
     "CRM" to "CRM",
     "Marketing" to "Marketing",

@@ -67,7 +67,7 @@ class MainUiState {
     /** The native error screen in front of the page (empty page, never finished, render process lost over and over …). */
     var fallback by mutableStateOf<FallbackInfo?>(null)
 
-    /** „Diagnose senden“ is running. */
+    /** "Send diagnostics" is running. */
     var sending by mutableStateOf(false)
 }
 

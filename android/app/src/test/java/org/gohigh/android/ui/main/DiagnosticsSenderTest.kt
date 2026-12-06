@@ -24,7 +24,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 
-/** „Diagnose senden“: a bug report to the team through the existing feedback API, the share sheet when that is not possible. */
+/** "Send diagnostics": a bug report to the team through the existing feedback API, or the share sheet as a fallback. */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35])
 class DiagnosticsSenderTest {
