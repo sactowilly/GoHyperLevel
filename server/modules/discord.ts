@@ -323,7 +323,7 @@ export const discordModule: Module = {
       } catch (e) {
         noteError(app, a.location_id, CH, `Eingang fehlgeschlagen: ${(e as Error).message}`);
       }
-      const reply = String(a.config.command_reply || 'Danke! Wir antworten dir per Direktnachricht.');
+      const reply = String(a.config.command_reply || "Thanks! We'll reply by direct message.");
       return { type: 4, data: { content: render(reply, {}).slice(0, TEXT_LIMIT), flags: 64 } };
     });
 

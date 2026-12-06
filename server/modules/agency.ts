@@ -268,7 +268,7 @@ export const agencyModule: Module = {
       const locId = str(ctx.body.location_id, "Sub-account", { required: true });
       const loc = app.location(locId);
       if (!loc) throw notFound("Sub-account not found");
-      const row = { id: id(), name: str(ctx.body.name, 'Name') || `${loc.name} (${new Date().toLocaleDateString('de-DE')})`, description: str(ctx.body.description, "Description", { max: 2000 }), source_location_id: locId, data: JSON.stringify(ctx.body.include_knowledge ? exportSnapshot(app, locId) : withoutKnowledge(exportSnapshot(app, locId))), created_at: now() };
+      const row = { id: id(), name: str(ctx.body.name, 'Name') || `${loc.name} (${new Date().toLocaleDateString('en-GB')})`, description: str(ctx.body.description, "Description", { max: 2000 }), source_location_id: locId, data: JSON.stringify(ctx.body.include_knowledge ? exportSnapshot(app, locId) : withoutKnowledge(exportSnapshot(app, locId))), created_at: now() };
       db.insert('snapshots', row);
       return out(row);
     });
@@ -333,7 +333,7 @@ export const agencyModule: Module = {
       const appDomain = getBranding(app).app_domain;
       if (appDomain) list.push({ domain: appDomain, kind: 'app' });
       for (const l of db.all(`SELECT id, name, json_extract(settings, '$.branding.app_domain') AS d FROM locations WHERE COALESCE(json_extract(settings, '$.branding.app_domain'), '') != ''`))
-        list.push({ domain: l.d, kind: 'app', location_id: l.id, name: `${l.name} (Kunden-Login)` });
+        list.push({ domain: l.d, kind: 'app', location_id: l.id, name: `${l.name} (client login)` });
       return list;
     };
     // Other modules (tls-ask: Caddy on-demand certificates) read the same list.
@@ -383,7 +383,7 @@ export const agencyModule: Module = {
            ON CONFLICT(domain) DO UPDATE SET status = excluded.status, message = excluded.message, checked_at = excluded.checked_at, updated_at = excluded.updated_at`,
           d,
           status,
-          str(ctx.body.message, 'Meldung', { max: 2000 }),
+          str(ctx.body.message, 'Message', { max: 2000 }),
           now(),
           now(),
         );

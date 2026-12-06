@@ -260,7 +260,7 @@ Meta delivers messages to `https://<domain>/hooks/meta/<locationId>` (GET to ver
 
 1. Enter the **Account SID** and **Auth Token** from the Twilio console. If SMS is already set up through Twilio (*E-mail & SMS*), telephony uses those details as long as the fields stay empty. The token is stored encrypted (AES-256-GCM with the key from `data/secret`) and never shown again.
 2. **Load numbers from Twilio → Connect**: sets the two webhooks on the Twilio number (*A call comes in* → `/hooks/twilio/voice/<locationId>`, *Call status changes* → `/hooks/twilio/voice-status/<locationId>`, both POST). By hand it is under Twilio → Phone Numbers → number → Voice Configuration; the addresses are shown in the settings.
-3. **Forward to** = your mobile number (several ring at once), **ring time** shorter than your mobile voicemail, **availability** (during business hours / always / never), **business hours** per weekday in the sub-account's time zone, **greeting** (placeholder `{{location.name}}`, German computer voice), voicemail on/off, maximum length, transcription (Twilio, up to 2 minutes, reliable only in English), e-mail to the team on a voicemail or a missed call.
+3. **Forward to** = your mobile number (several ring at once), **ring time** shorter than your mobile voicemail, **availability** (during business hours / always / never), **business hours** per weekday in the sub-account's time zone, **greeting** (placeholder `{{location.name}}`, English computer voice), voicemail on/off, maximum length, transcription (Twilio, up to 2 minutes, reliable only in English), e-mail to the team on a voicemail or a missed call.
 4. **Test call to my phone** checks credentials and numbers.
 
 How it works:

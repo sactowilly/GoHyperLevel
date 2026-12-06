@@ -11,7 +11,7 @@ import { Badge, Check, CodeBox, Empty, Field, Input, Modal, Select, Spinner, Tex
  */
 
 const stars = (n: number | null) => (n ? '★'.repeat(n) + '☆'.repeat(5 - n) : '');
-const de = (n: number) => n.toLocaleString('de-DE', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+const de = (n: number) => n.toLocaleString('en-GB', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 
 function ConnectModal({ adapters, pages, onClose, onDone }: { adapters: any[]; pages: any[]; onClose: () => void; onDone: () => void }) {
   const t = useT('reviewsources');

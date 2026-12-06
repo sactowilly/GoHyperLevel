@@ -289,8 +289,8 @@ export const associationsModule: Module = {
       table: 'opportunities',
       get: (loc, rid) => {
         const o = db.get('SELECT o.id, o.name, o.value, o.status, o.pipeline_id, p.name AS pipeline FROM opportunities o JOIN pipelines p ON p.id = o.pipeline_id WHERE o.id = ? AND o.location_id = ?', rid, loc);
-        const status: Record<string, string> = { open: 'offen', won: 'gewonnen', lost: 'verloren', abandoned: 'aufgegeben' };
-        return o ? { id: o.id, name: o.name, sub: `${o.pipeline} · ${new Intl.NumberFormat('de-DE', { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 }).format(o.value || 0)} · ${status[o.status] ?? o.status}`, link: `opportunities?pipeline=${o.pipeline_id}` } : undefined;
+        const status: Record<string, string> = { open: 'open', won: 'won', lost: 'lost', abandoned: 'abandoned' };
+        return o ? { id: o.id, name: o.name, sub: `${o.pipeline} · ${new Intl.NumberFormat('en-GB', { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 }).format(o.value || 0)} · ${status[o.status] ?? o.status}`, link: `opportunities?pipeline=${o.pipeline_id}` } : undefined;
       },
       search: (loc, q, limit) => db.all('SELECT id, name, value FROM opportunities WHERE location_id = ? AND name LIKE ? ORDER BY updated_at DESC LIMIT ?', loc, `%${q}%`, limit).map((o) => ({ id: o.id, name: o.name, sub: `${o.value} €` })),
     });
@@ -302,7 +302,7 @@ export const associationsModule: Module = {
       table: 'tasks',
       get: (loc, rid) => {
         const t = db.get('SELECT id, title, due_at, done FROM tasks WHERE id = ? AND location_id = ?', rid, loc);
-        return t ? { id: t.id, name: t.title, sub: t.done ? 'erledigt' : t.due_at ? `fällig ${t.due_at.slice(0, 10)}` : 'offen', link: 'tasks' } : undefined;
+        return t ? { id: t.id, name: t.title, sub: t.done ? 'done' : t.due_at ? `due ${t.due_at.slice(0, 10)}` : 'open', link: 'tasks' } : undefined;
       },
     });
 
@@ -316,7 +316,7 @@ export const associationsModule: Module = {
 
     router.get('/api/associations/types', 'location', (ctx) => types(ctx.locationId).map(typeOut));
     router.get('/api/associations', 'location', (ctx) => {
-      const r = ref(ctx.query.get('type'), ctx.query.get('id'), 'Datensatz');
+      const r = ref(ctx.query.get('type'), ctx.query.get('id'), 'Record');
       if (!type(ctx.locationId, r.type)) throw bad("Unknown object type");
       return service.list(ctx.locationId, r, { type: ctx.query.get('to_type') || undefined, label: ctx.query.get('label') || undefined });
     });

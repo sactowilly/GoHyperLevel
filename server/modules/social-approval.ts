@@ -98,7 +98,7 @@ export const socialApprovalModule: Module = {
       const l = db.get<any>('SELECT * FROM social_approval_links WHERE token_hash = ?', sha256(String(raw ?? '')));
       return l && l.expires_at > now() ? l : undefined;
     };
-    const fmt = (iso: string | null, tz: string) => (iso ? new Intl.DateTimeFormat('de-DE', { dateStyle: 'medium', timeStyle: 'short', timeZone: tz }).format(new Date(iso)) : "No date yet");
+    const fmt = (iso: string | null, tz: string) => (iso ? new Intl.DateTimeFormat('en-GB', { dateStyle: 'medium', timeStyle: 'short', timeZone: tz }).format(new Date(iso)) : "No date yet");
     const reviewPage = (raw: string, l: any, notice = '') => {
       const loc = app.location(l.location_id);
       const tz = loc?.timezone || 'Europe/Berlin';

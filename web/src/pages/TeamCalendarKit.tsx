@@ -165,7 +165,7 @@ export function MoveModal({ a, onClose, onDone }: { a: any; onClose: () => void;
         <div className="tc-slots" role="group" aria-label="Available times">
           {list.map((s) => (
             <button key={s.start} type="button" className="tc-slot" onClick={() => move(s.start)}>
-              <strong>{new Date(s.start).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit', timeZone: tz })}</strong>
+              <strong>{new Date(s.start).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', timeZone: tz })}</strong>
               {s.hosts?.length > 0 && <small>{s.hosts.map((h) => h.name).join(', ')}</small>}
             </button>
           ))}

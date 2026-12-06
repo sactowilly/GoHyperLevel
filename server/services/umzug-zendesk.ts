@@ -68,11 +68,11 @@ async function describe(h: VendorHttp, parts: PartKey[]) {
   if (parts.includes('contacts')) {
     await count('contacts', 'users', 'Users (all roles; end users are imported)', () => countOf(h, '/users/count.json'));
     fields.push(
-      { ref: 'email', label: 'E-Mail', type: 'email', std: 'email', group: 'standard' },
+      { ref: 'email', label: 'Email', type: 'email', std: 'email', group: 'standard' },
       { ref: 'first_name', label: "First name", type: 'text', std: 'first_name', group: 'standard' },
       { ref: 'last_name', label: "Last name", type: 'text', std: 'last_name', group: 'standard' },
       { ref: 'phone', label: "Phone", type: 'phone', std: 'phone', group: 'standard' },
-      { ref: 'org_name', label: 'Organisation', type: 'text', std: 'company', group: 'standard' },
+      { ref: 'org_name', label: 'Organization', type: 'text', std: 'company', group: 'standard' },
       { ref: 'tags', label: 'Tags', type: 'text', preset: 'tag', group: 'custom' },
       { ref: 'notes', label: "Notes", type: 'textarea', preset: 'note', group: 'custom' },
       { ref: 'details', label: 'Details', type: 'textarea', preset: 'note', group: 'custom' },

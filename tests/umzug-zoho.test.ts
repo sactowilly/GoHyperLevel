@@ -83,7 +83,7 @@ describe('Zoho CRM: preview and import', () => {
     expect(h.email('konrad@example.com')).toBeUndefined();
     expect(h.count('contacts')).toBe(4);
     expect(h.email('lea@example.com')).toMatchObject({ company: 'Lead GmbH', city: 'Köln', postal_code: '50667' });
-    expect(h.tags('lea@example.com').sort()).toEqual(['Lead-Status: Contacted', 'Zoho: Lead']);
+    expect(h.tags('lea@example.com').sort()).toEqual(['Lead status: Contacted', 'Zoho: Lead']);
     expect(h.count('companies')).toBe(2);
   });
   it('turns Zoho pipelines into pipelines with their stages in order; won/lost from the stage kind', () => {

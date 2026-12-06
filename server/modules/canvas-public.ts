@@ -40,7 +40,7 @@ setInterval(function(){if(document.hidden)return;fetch('/api/public/canvas/'+tok
 const VIEWER_HASH = `sha256-${createHash('sha256').update(VIEWER_JS).digest('base64')}`;
 
 function page(title: string, body: string, opts: { token?: string; seq?: number; brand: string }): RawResult {
-  const html = `<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
+  const html = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
 <title>${esc(title)} – ${esc(opts.brand)}</title>
 <style>
 :root{--bg:#f4f6fa;--panel:#fff;--text:#111827;--muted:#6b7280;--line:#e5e7eb}

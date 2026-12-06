@@ -335,7 +335,7 @@ export const ticketsModule: Module = {
       const call = db.get('SELECT * FROM calls WHERE id = ? AND location_id = ?', str(ctx.body.call_id, "Call", { required: true }), ctx.locationId);
       if (!call) throw notFound("Call not found");
       if (!call.contact_id) throw bad("The call has no contact");
-      const when = new Date(call.started_at).toLocaleString('de-DE', { timeZone: app.location(ctx.locationId)?.timezone || 'Europe/Berlin' });
+      const when = new Date(call.started_at).toLocaleString('en-GB', { timeZone: app.location(ctx.locationId)?.timezone || 'Europe/Berlin' });
       const t = createTicket(
         app,
         ctx.locationId,

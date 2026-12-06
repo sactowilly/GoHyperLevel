@@ -295,7 +295,7 @@ export const cloudBillingModule: Module = {
         metadata: meta,
         subscription_data: { metadata: meta, ...(left > Date.now() + 2.2 * 864e5 ? { trial_end: Math.floor(left / 1000) } : {}) },
         billing_address_collection: 'required',
-        locale: 'de',
+        locale: 'en',
         ...(promo ? { discounts: [{ promotion_code: promo }] } : { allow_promotion_codes: true }),
         ...(s.stripe_tax ? { automatic_tax: { enabled: true } } : {}),
         ...(s.tax_id_collection ? { tax_id_collection: { enabled: true } } : {}),

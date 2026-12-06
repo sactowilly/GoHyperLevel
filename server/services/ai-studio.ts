@@ -126,14 +126,14 @@ export function starterFiles(stack: Stack, name: string): Record<string, string>
   const title = name.replace(/[<>&"]/g, '');
   if (stack === 'html')
     return {
-      'index.html': `<!doctype html>\n<html lang="de">\n<head>\n  <meta charset="utf-8">\n  <meta name="viewport" content="width=device-width, initial-scale=1">\n  <title>${title}</title>\n  <link rel="stylesheet" href="style.css">\n</head>\n<body>\n  <main>\n    <h1>${title}</h1>\n    <p>Beschreibe im Chat, was hier entstehen soll.</p>\n  </main>\n  <script src="script.js" defer></script>\n</body>\n</html>\n`,
+      'index.html': `<!doctype html>\n<html lang="en">\n<head>\n  <meta charset="utf-8">\n  <meta name="viewport" content="width=device-width, initial-scale=1">\n  <title>${title}</title>\n  <link rel="stylesheet" href="style.css">\n</head>\n<body>\n  <main>\n    <h1>${title}</h1>\n    <p>Describe what you want to create in the chat.</p>\n  </main>\n  <script src="script.js" defer></script>\n</body>\n</html>\n`,
       'style.css': 'body { font-family: system-ui, sans-serif; margin: 0; background: #f8fafc; color: #0f172a; }\nmain { max-width: 720px; margin: 10vh auto; padding: 24px; }\n',
       'script.js': '// Your JavaScript\n',
     };
   return {
-    'index.html': `<!doctype html>\n<html lang="de">\n  <head>\n    <meta charset="UTF-8" />\n    <meta name="viewport" content="width=device-width, initial-scale=1.0" />\n    <title>${title}</title>\n  </head>\n  <body>\n    <div id="root"></div>\n    <script type="module" src="/src/main.jsx"></script>\n  </body>\n</html>\n`,
+    'index.html': `<!doctype html>\n<html lang="en">\n  <head>\n    <meta charset="UTF-8" />\n    <meta name="viewport" content="width=device-width, initial-scale=1.0" />\n    <title>${title}</title>\n  </head>\n  <body>\n    <div id="root"></div>\n    <script type="module" src="/src/main.jsx"></script>\n  </body>\n</html>\n`,
     'src/main.jsx': "import { createRoot } from 'react-dom/client';\nimport App from './App.jsx';\nimport './index.css';\n\ncreateRoot(document.getElementById('root')).render(<App />);\n",
-    'src/App.jsx': `export default function App() {\n  return (\n    <main className="page">\n      <h1>${title}</h1>\n      <p>Beschreibe im Chat, was hier entstehen soll.</p>\n    </main>\n  );\n}\n`,
+    'src/App.jsx': `export default function App() {\n  return (\n    <main className="page">\n      <h1>${title}</h1>\n      <p>Describe what you want to create in the chat.</p>\n    </main>\n  );\n}\n`,
     'src/index.css': 'body { font-family: system-ui, sans-serif; margin: 0; background: #f8fafc; color: #0f172a; }\n.page { max-width: 720px; margin: 10vh auto; padding: 24px; }\n',
     'package.json': `${JSON.stringify({ name: 'studio-app', private: true, type: 'module', scripts: { dev: 'vite', build: 'vite build' }, dependencies: { react: '^19.0.0', 'react-dom': '^19.0.0' }, devDependencies: { vite: '^7.0.0', '@vitejs/plugin-react': '^5.0.0' } }, null, 2)}\n`,
     'vite.config.js': "import { defineConfig } from 'vite';\nimport react from '@vitejs/plugin-react';\n\nexport default defineConfig({ plugins: [react()], base: './' });\n",

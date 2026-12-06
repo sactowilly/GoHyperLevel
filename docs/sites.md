@@ -49,7 +49,7 @@ The older settings (*Settings & domain*: brand color, font, code in the `<head>`
 
 ## Templates
 
-*Funnels & websites → Browse templates* shows **23 German templates** with a preview per page, desktop and phone:
+*Funnels & websites → Browse templates* shows **23 English templates** with a preview per page, desktop and phone:
 
 | Websites | Funnels |
 | --- | --- |

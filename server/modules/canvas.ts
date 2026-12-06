@@ -622,7 +622,7 @@ export const canvasModule: Module = {
     });
     router.post('/api/canvas/:id/snapshots', 'location', (ctx) => {
       const { board } = loadBoard(app, ctx, ctx.params.id, 'edit');
-      const s = createSnapshot(app, board.id, str(ctx.body?.name, 'Name', { max: 200 }) || `Version vom ${new Date().toLocaleString('de-DE', { timeZone: app.location(ctx.locationId)?.timezone || 'Europe/Berlin' })}`, false, actorOf(app, ctx));
+      const s = createSnapshot(app, board.id, str(ctx.body?.name, 'Name', { max: 200 }) || `Version from ${new Date().toLocaleString('en-GB', { timeZone: app.location(ctx.locationId)?.timezone || 'Europe/Berlin' })}`, false, actorOf(app, ctx));
       return { ...s, name: board.name };
     });
     router.get('/api/canvas/:id/snapshots/:sid/svg', 'location', (ctx) => {

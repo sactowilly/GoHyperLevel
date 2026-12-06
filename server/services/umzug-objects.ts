@@ -92,7 +92,7 @@ export class ObjectsWriter {
           plural,
           icon: 'layers',
           primary_property: 'name',
-          description: clip(rec.description || `Aus ${this.env.label} übernommen`, 500),
+          description: clip(rec.description || `Imported from ${this.env.label}`, 500),
           position: this.db.get<{ n: number }>('SELECT COALESCE(MAX(position), 0) + 1 AS n FROM object_types WHERE location_id = ?', this.loc)!.n,
           created_at: now(),
           updated_at: now(),
@@ -229,7 +229,7 @@ export function undoObjects(app: App, loc: string, items: Item[], h: UndoHelpers
     try {
       if (db.get('SELECT 1 FROM record_notes WHERE record_id = ? LIMIT 1', it.local_id)) {
         h.keep('object_records');
-        h.notes.push('Datensätze bleiben, weil dazu inzwischen Notizen geschrieben wurden.');
+        h.notes.push('Records were kept because notes have been added since the import.');
         continue;
       }
       if (db.run('DELETE FROM object_records WHERE id = ? AND location_id = ?', it.local_id, loc).changes) (h.del('object_records'), h.gone.push(it.local_id));

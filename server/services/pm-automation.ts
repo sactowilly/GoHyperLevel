@@ -323,7 +323,7 @@ export function scanDueToday(app: App, at = new Date()): number {
   let n = 0;
   for (const loc of db.all<{ id: string; timezone: string }>('SELECT id, timezone FROM locations')) {
     const tz = loc.timezone || 'Europe/Berlin';
-    const hm = new Intl.DateTimeFormat('de-DE', { timeZone: tz, hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(at);
+    const hm = new Intl.DateTimeFormat('en-GB', { timeZone: tz, hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(at);
     if (hm < '08:00') continue;
     const today = todayIn(tz, at);
     const rows = db.all<TaskRow>(`SELECT * FROM tasks WHERE location_id = ? AND done = 0 AND due_at IS NOT NULL AND due_at BETWEEN ? AND ? LIMIT 1000`, loc.id, new Date(at.getTime() - 2 * 864e5).toISOString(), new Date(at.getTime() + 2 * 864e5).toISOString());

@@ -56,7 +56,7 @@ export const bookingMultiModule: Module = {
       } catch (e) {
         for (const r of booked) {
           try {
-            await cancelAppointment(app, r.appointment, { by: 'system', reason: 'Mehrfachbuchung nicht vollständig – eine der Zeiten war nicht mehr frei' });
+            await cancelAppointment(app, r.appointment, { by: 'system', reason: 'The group booking could not be completed because one of the selected times was no longer available.' });
           } catch (err) {
             console.error('[booking-multi] rollback', (err as Error).message);
           }

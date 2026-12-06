@@ -14,7 +14,7 @@ export function PluginIcon({ name, size = 18 }: { name?: string; size?: number }
   return <Icon name={pluginIcon(name)} size={size} />;
 }
 
-export const usd = (v: number) => `${v.toLocaleString('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} $`;
+export const usd = (v: number) => `${v.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} $`;
 export const SCOPE_TONE: Record<PluginScope, 'gray' | 'blue' | 'purple' | 'green'> = { private: 'gray', location: 'blue', agency: 'purple', marketplace: 'green' };
 export function ScopeBadge({ scope }: { scope: PluginScope }) {
   return <Badge tone={SCOPE_TONE[scope] ?? 'gray'}>{SCOPE_LABELS[scope] ?? scope}</Badge>;

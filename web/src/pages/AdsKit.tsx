@@ -95,7 +95,7 @@ export const emptySpec = (platform: Platform = 'meta'): Spec => ({
   goal: 'leads',
   budget: { type: 'daily', amount_cents: 2000 },
   schedule: {},
-  audience: platform === 'meta' ? { countries: ['DE'], age_min: 18, age_max: 65 } : { languages: ['de'] },
+  audience: platform === 'meta' ? { countries: ['DE'], age_min: 18, age_max: 65 } : { languages: ['en'] },
   creative: { utm: true, cta: platform === 'meta' ? 'LEARN_MORE' : undefined },
 });
 

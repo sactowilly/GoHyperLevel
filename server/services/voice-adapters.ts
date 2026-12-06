@@ -128,7 +128,7 @@ export const cartesiaAdapter: Adapter = {
     }
     if (ctx.capability === 'stt') {
       const f = await audioOf(ctx);
-      const form = multipart({ model: ctx.model || 'ink-whisper', language: langOf(ctx.input.language) || 'de', file: { filename: ctx.input.audio?.name || 'audio', contentType: f.mime, data: f.data }, ...rawParams(ctx.input.params) } as any);
+      const form = multipart({ model: ctx.model || 'ink-whisper', language: langOf(ctx.input.language) || 'en', file: { filename: ctx.input.audio?.name || 'audio', contentType: f.mime, data: f.data }, ...rawParams(ctx.input.params) } as any);
       const r = await ctx.fetch(`${base}/stt`, { method: 'POST', headers: { ...headers, 'content-type': form.contentType }, body: form.body, timeoutMs: 300_000 });
       ensureOk(r, 'Cartesia');
       const j = r.json();
@@ -240,7 +240,7 @@ export const azureSpeechAdapter: Adapter = {
     }
     if (ctx.capability === 'stt') {
       const f = await audioOf(ctx);
-      const locales = ctx.input.language ? [localeOf(ctx.input.language)] : ['de-DE', 'en-US'];
+      const locales = ctx.input.language ? [localeOf(ctx.input.language)] : ['en-US'];
       const form = multipart({ audio: { filename: ctx.input.audio?.name || 'audio', contentType: f.mime, data: f.data }, definition: JSON.stringify({ locales, ...(ctx.input.params ?? {}) }) });
       const r = await ctx.fetch(ep.stt, { method: 'POST', headers: { ...headers, 'content-type': form.contentType, accept: 'application/json' }, body: form.body, timeoutMs: 300_000 });
       ensureOk(r, 'Azure Speech');
@@ -301,7 +301,7 @@ export const googleSpeechAdapter: Adapter = {
     }
     if (ctx.capability === 'stt') {
       const f = await audioOf(ctx);
-      const r = await jsonCall(ctx.fetch, 'POST', `${GSTT}/v1/speech:recognize`, headers, { config: googleAudioConfig(f.mime, ctx.input.language || 'de', ctx.model), audio: { content: f.data.toString('base64') }, ...(ctx.input.params ?? {}) }, 120_000, 'Google Speech');
+      const r = await jsonCall(ctx.fetch, 'POST', `${GSTT}/v1/speech:recognize`, headers, { config: googleAudioConfig(f.mime, ctx.input.language || 'en-US', ctx.model), audio: { content: f.data.toString('base64') }, ...(ctx.input.params ?? {}) }, 120_000, 'Google Speech');
       const text = ((r.results ?? []) as any[]).map((x) => x.alternatives?.[0]?.transcript ?? '').join(' ').replace(/\s+/g, ' ').trim();
       return { status: 'done', outputs: [], text };
     }

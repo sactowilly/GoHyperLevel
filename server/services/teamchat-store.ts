@@ -444,7 +444,7 @@ export function postMessage(app: App, ctx: Ctx, ch: ChannelRow, input: PostInput
   const actor: Actor = actorOf(app, ctx);
   const files = [...new Set(input.fileIds ?? [])].slice(0, LIMITS.files);
   let body = String(input.body ?? '').replace(/\r\n?/g, '\n').replace(/\u0000/g, '').trim();
-  if (body.length > LIMITS.body) throw bad(`The message is too long (at most ${LIMITS.body.toLocaleString('de-DE')} characters)`);
+  if (body.length > LIMITS.body) throw bad(`The message is too long (at most ${LIMITS.body.toLocaleString('en-GB')} characters)`);
   if (!body && !files.length) throw bad("The message is empty");
   if (!input.quiet) rateLimit(app, `${actor.id ?? actor.name}`);
   let parent: MessageRow | undefined;
@@ -512,7 +512,7 @@ export function editMessage(app: App, ctx: Ctx, ch: ChannelRow, msg: MessageRow,
   if (!actor.id || msg.author_id !== actor.id || msg.kind !== 'user') throw new HttpError(403, "Only edit your own messages");
   const body0 = String(text ?? '').replace(/\r\n?/g, '\n').trim();
   if (!body0) throw bad("The message is empty");
-  if (body0.length > LIMITS.body) throw bad(`The message is too long (at most ${LIMITS.body.toLocaleString('de-DE')} characters)`);
+  if (body0.length > LIMITS.body) throw bad(`The message is too long (at most ${LIMITS.body.toLocaleString('en-GB')} characters)`);
   const m = resolveMentions(app, ch, body0, actor.id);
   const before = new Set(parse<string[]>(msg.mentions, []));
   app.db.run('UPDATE teamchat_messages SET body = ?, mentions = ?, edited_at = ? WHERE id = ?', m.body, JSON.stringify(m.ids), now(), msg.id);

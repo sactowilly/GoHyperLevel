@@ -1,6 +1,6 @@
 # Forms in depth (Typeform-style)
 
-**Marketing → Formulare & Umfragen** has always created contacts, tags, opportunities and workflows from submissions. This page covers the depth added in the style of Typeform: **one question at a time**, **logic jumps**, **scoring and calculators**, a **payment field**, more **field types**, **themes**, **per-field analytics**, an optional **Cloudflare Turnstile**, and a **gallery of 26 German templates**. German UI, per sub-account.
+**Marketing → Forms & Surveys** creates contacts, tags, opportunities and workflows from submissions. This page covers the depth added in the style of Typeform: **one question at a time**, **logic jumps**, **scoring and calculators**, a **payment field**, more **field types**, **themes**, **per-field analytics**, an optional **Cloudflare Turnstile**, and a **gallery of 26 English templates**. Settings are per sub-account.
 
 - [Templates](#templates)
 - [Layout: one question at a time](#layout-one-question-at-a-time)

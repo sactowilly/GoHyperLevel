@@ -160,7 +160,7 @@ export interface FrameOptions {
 /** The document inside the sandboxed frame: base styles, the bootstrap, then the plugin's own markup and scripts. */
 export function buildFrameDoc(o: FrameOptions): { html: string; csp: string } {
   const html = `<!doctype html>
-<html lang="de" data-theme="${o.theme}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer"><title>${escapeHtml(o.title)}</title>
+<html lang="en" data-theme="${o.theme}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer"><title>${escapeHtml(o.title)}</title>
 <style>${BASE_CSS}</style>
 <script>${BOOTSTRAP}</script>
 </head><body>
@@ -264,7 +264,7 @@ export function buildHostPage(cfg: HostConfig): { html: string; csp: string } {
   const nonce = randomBytes(16).toString('base64url');
   const json = JSON.stringify(cfg).replace(/</g, '\\u003c').replace(/\u2028/g, '\\u2028').replace(/\u2029/g, '\\u2029');
   const html = `<!doctype html>
-<html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${escapeHtml(cfg.name)}</title>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${escapeHtml(cfg.name)}</title>
 <style>html,body{margin:0;height:100%;background:transparent}iframe{display:block;width:100%;height:100%;border:0;background:transparent}#dead{display:none;padding:14px;font:14px system-ui,sans-serif;color:#b91c1c}</style>
 </head><body>
 <iframe id="f" sandbox="allow-scripts" title="${escapeHtml(cfg.name)}" referrerpolicy="no-referrer" allow="" loading="eager"></iframe>

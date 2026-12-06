@@ -27,7 +27,7 @@ describe('Export files of the newer sources', () => {
     expect(h.email('ben@example.com').dnd).toBe(1);
     expect(h.email('cleo@example.com').dnd).toBe(1);
     expect(h.ledger('anna@example.com')).toMatchObject([{ action: 'legacy', source_label: 'Import from KlickTipp' }]);
-    expect(h.ledger('anna@example.com')[0].note).toContain('Export-Datei');
+    expect(h.ledger('anna@example.com')[0].note).toContain('Export file');
     expect(h.ledger('ben@example.com')).toMatchObject([{ action: 'revoked' }]);
     expect(h.ledger('cleo@example.com')).toEqual([]);
     expect(h.ledger('dora@example.com')).toMatchObject([{ action: 'legacy' }]);

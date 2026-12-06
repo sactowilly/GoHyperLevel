@@ -441,8 +441,8 @@ export const agentModule: Module = {
       const toolLog: RunResult['tools'] = [];
       const ui = o.ui;
       const contextNote = [
-        `[Kontext – nur zur Orientierung: ${formatInTz(new Date(), tz, { weekday: 'long', day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' })} (${tz})`,
-        ui?.label || ui?.route ? `; Seite: ${ui.label || ui.route}${ui.label && ui.route?.includes('/') ? ` (${ui.route})` : ''}` : '',
+        `[Context, for reference only: ${formatInTz(new Date(), tz, { weekday: 'long', day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' })} (${tz})`,
+        ui?.label || ui?.route ? `; Page: ${ui.label || ui.route}${ui.label && ui.route?.includes('/') ? ` (${ui.route})` : ''}` : '',
         ui?.from ? `; opened from: ${ui.from}` : '',
         ui?.entity ? `; selected: ${ui.entity.type} “${String(ui.entity.label ?? '').slice(0, 80)}” (ID ${ui.entity.id})` : '',
         ']',

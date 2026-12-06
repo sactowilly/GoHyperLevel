@@ -34,7 +34,7 @@ export function publicUploadsUsed(app: App, locationId: string): number {
 
 type Meter = { scope: 'public' | 'plan'; used: number; limit: number };
 
-const fmt = (bytes: number) => `${(bytes / MB).toLocaleString('de-DE', { maximumFractionDigits: 0 })} MB`;
+const fmt = (bytes: number) => `${(bytes / MB).toLocaleString('en-GB', { maximumFractionDigits: 0 })} MB`;
 
 export const publicUploadQuotaModule: Module = {
   name: 'public-upload-quota',

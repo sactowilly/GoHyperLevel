@@ -649,7 +649,7 @@ export class Writer {
       return void this.virtual.add(`form:${rec.ext}`);
     }
     const TYPES = ['text', 'email', 'phone', 'textarea', 'select', 'radio', 'checkbox', 'date', 'number'];
-    const fields = (rec.fields?.length ? rec.fields : [{ label: "First name", type: 'text', required: true }, { label: 'E-Mail', type: 'email', required: true }]).slice(0, 60).map((f, i) => ({
+    const fields = (rec.fields?.length ? rec.fields : [{ label: "First name", type: 'text', required: true }, { label: 'Email', type: 'email', required: true }]).slice(0, 60).map((f, i) => ({
       id: `f${i + 1}`,
       type: TYPES.includes(String(f.type)) ? String(f.type) : 'text',
       label: clip(f.label, 200) || `Feld ${i + 1}`,

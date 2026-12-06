@@ -61,7 +61,7 @@ async function describe(h: VendorHttp, parts: PartKey[]) {
   if (parts.includes('contacts')) {
     await count('contacts', 'subscribers', 'Abonnenten', () => countAll('/subscribers', 'subscribers', { status: 'all' }));
     await count('contacts', 'tags', 'Tags', () => countAll('/tags', 'tags'));
-    fields.push({ ref: 'email_address', label: 'E-Mail', type: 'email', std: 'email', group: 'standard' }, { ref: 'first_name', label: "First name", type: 'text', std: 'first_name', group: 'standard' });
+    fields.push({ ref: 'email_address', label: 'Email', type: 'email', std: 'email', group: 'standard' }, { ref: 'first_name', label: "First name", type: 'text', std: 'first_name', group: 'standard' });
     try {
       for (const d of await everything(h, '/custom_fields', 'custom_fields', stub)) {
         const std = /^last[_ ]?name$/i.test(String(d.key ?? d.label)) ? 'last_name' : /^(phone|telefon)/i.test(String(d.key ?? d.label)) ? 'phone' : /^(company|firma)$/i.test(String(d.key ?? d.label)) ? 'company' : undefined;
@@ -69,7 +69,7 @@ async function describe(h: VendorHttp, parts: PartKey[]) {
       }
     } catch (e) {
       if (!(e instanceof UmzugError && e.skippable)) throw e;
-      warnings.push(`Eigene Felder nicht lesbar: ${e.message}`);
+      warnings.push(`Custom fields could not be read: ${e.message}`);
     }
   }
   if (parts.includes('forms')) await count('forms', 'forms', "Forms", () => countAll('/forms', 'forms'));
@@ -126,18 +126,18 @@ const steps = (): StepDef[] => [
   },
   {
     id: 'forms',
-    label: 'Formulare (Entwürfe)',
+    label: 'Forms (drafts)',
     part: 'forms',
     async *run(ctx): AsyncGenerator<Batch> {
       const forms = await everything(ctx.http, '/forms', 'forms', ctx);
-      const records: RForm[] = forms.map((f) => ({ kind: 'form', ext: `f:${f.id}`, name: String(f.name ?? `Formular ${f.id}`), note: `Kit-${f.type === 'hosted' ? 'Landing Page' : "Form"}${f.archived ? ' (archiviert)' : ''}: Aufbau und Design liefert die API nicht – nur Name und Standardfelder (Vorname, E-Mail)` }));
-      if (forms.length) ctx.warn('Kit-Formulare: übernommen wurden Name und Standardfelder; Design, eingebettete Skripte und Landing-Pages musst du neu bauen.');
+      const records: RForm[] = forms.map((f) => ({ kind: 'form', ext: `f:${f.id}`, name: String(f.name ?? `Form ${f.id}`), note: `Kit ${f.type === 'hosted' ? 'landing page' : 'form'}${f.archived ? ' (archived)' : ''}: the API provides only the name and standard fields (first name, email), not the structure or design` }));
+      if (forms.length) ctx.warn('Kit forms include only their names and standard fields. Rebuild the design, embedded scripts and landing pages.');
       yield { records, cursor: undefined };
     },
   },
   {
     id: 'sequences',
-    label: 'Sequenzen (Entwürfe)',
+    label: 'Sequences (drafts)',
     part: 'automations',
     async *run(ctx): AsyncGenerator<Batch> {
       const seqs = await everything(ctx.http, '/sequences', 'sequences', ctx);
@@ -160,17 +160,17 @@ const steps = (): StepDef[] => [
 export const KIT: SourceDef = {
   key: 'kit',
   label: 'Kit (ConvertKit)',
-  tagline: 'Abonnenten mit Tags und Feldern, Formulare, Sequenzen und Broadcasts',
-  credentials: [{ key: 'api_key', label: 'API-Schlüssel (v4)', secret: true, hint: 'Kit → Einstellungen → Developer → „API Keys“ → „Add a new API Key“' }],
-  howto: ['In Kit oben rechts auf dein Profil → „Settings“ → „Developer“.', 'Bei „API Keys“ einen neuen Schlüssel anlegen und hier einfügen (v4-Schlüssel, nicht der alte „API Secret“).', 'Nach dem Umzug kannst du den Schlüssel dort wieder löschen.'],
-  limits: ['Der Inhalt der Sequenz-E-Mails (die API liefert ihn nicht)','Landing Pages, Formular-Design und Commerce-Produkte','Visual Automations','Bedingungsbasierte Segmente'],
+  tagline: 'Subscribers with tags and fields, forms, sequences and broadcasts',
+  credentials: [{ key: 'api_key', label: 'API key (v4)', secret: true, hint: 'Kit → Settings → Developer → “API Keys” → “Add a new API Key”' }],
+  howto: ['In Kit, open your profile at the top right and choose “Settings” → “Developer”.', 'Under “API Keys”, create a new key and enter it here (use a v4 key, not the old “API Secret”).', 'You can delete the key in Kit after the migration.'],
+  limits: ['Sequence email content (not provided by the API)','Landing pages, form design and commerce products','Visual automations','Condition-based segments'],
   parts: [
-    { key: 'contacts', label: 'Abonnenten, Tags und Felder', on: true, note: 'Abgemeldete, Bounces und Spam-Beschwerden werden zu „Nicht stören“ plus Tag.' },
-    { key: 'forms', label: 'Formulare → Formular-Entwürfe', on: true, note: 'Nur Name und Standardfelder – Design und Landing Pages stellt die API nicht bereit.' },
-    { key: 'automations', label: 'Sequenzen → Workflow-Entwürfe (bitte prüfen)', on: false, note: 'Die E-Mails einer Sequenz liefert die API nicht: der Entwurf enthält einen Hinweis zum Nachbauen.' },
-    { key: 'templates', label: 'Broadcasts → E-Mail-Vorlagen', on: true, note: 'Mit dem HTML des gesendeten Broadcasts.' },
+    { key: 'contacts', label: 'Subscribers, tags and fields', on: true, note: 'Unsubscribes, bounces and spam complaints are marked “Do not disturb” and tagged.' },
+    { key: 'forms', label: 'Forms → form drafts', on: true, note: 'Name and standard fields only; the API does not provide the design or landing pages.' },
+    { key: 'automations', label: 'Sequences → workflow drafts (review)', on: false, note: 'The API does not provide sequence emails; the draft includes a note about rebuilding them.' },
+    { key: 'templates', label: 'Broadcasts → email templates', on: true, note: 'Includes the sent broadcast HTML.' },
   ],
-  exports: [{ key: 'contacts', label: 'Abonnenten-Export (CSV)', accept: ['.csv'], describe: 'Subscribers → Export. Die Spalte „State“ bestimmt, wer „Nicht stören“ bekommt.', part: 'contacts' }],
+  exports: [{ key: 'contacts', label: 'Subscribers export (CSV)', accept: ['.csv'], describe: 'Subscribers → Export. The “State” column determines which contacts are marked “Do not disturb.”', part: 'contacts' }],
   http,
   async connect(creds, deps): Promise<Account> {
     const h = http(creds, {}, deps);

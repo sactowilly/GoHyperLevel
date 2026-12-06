@@ -277,7 +277,7 @@ export function abResults(app: App, campaign: { id: string; location_id: string;
     cfg.phase === 'winner'
       ? `Gewinner: Variante ${cfg.winner}${cfg.decided_by === 'manual' ? ' (von dir gewählt)' : cfg.decided_by === 'fallback' ? ' (keine Daten – die Originalversion geht raus)' : ''}.`
       : cfg.phase === 'waiting'
-        ? `Testversand abgeschlossen – die Entscheidung fällt ${cfg.decide_at ? `am ${new Date(cfg.decide_at).toLocaleString('de-DE', { timeZone: app.location(campaign.location_id)?.timezone ?? 'Europe/Berlin' })}` : "after the waiting time"}.`
+        ? `Testversand abgeschlossen – die Entscheidung fällt ${cfg.decide_at ? `am ${new Date(cfg.decide_at).toLocaleString('en-GB', { timeZone: app.location(campaign.location_id)?.timezone ?? 'Europe/Berlin' })}` : "after the waiting time"}.`
         : cfg.skipped
           ? cfg.skipped
           : 'Der Test startet mit dem Versand.';

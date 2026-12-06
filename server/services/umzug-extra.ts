@@ -210,7 +210,7 @@ export class ExtraWriter {
     }
   }
 
-  private ensureSpace(name = 'Switch over', icon = '📦', description = 'Reference lists for items that could not be imported automatically and must be rebuilt.'): { id: string } {
+  private ensureSpace(name = 'Migration', icon = '📦', description = 'Reference lists for items that could not be imported automatically and must be rebuilt.'): { id: string } {
     const cached = this.spaces.get(name);
     if (cached) return cached;
     const had = this.db.get<{ id: string }>('SELECT id FROM wiki_spaces WHERE location_id = ? AND name = ? ORDER BY created_at LIMIT 1', this.loc, name);
@@ -220,7 +220,7 @@ export class ExtraWriter {
     }
     const sid = id();
     const pos = this.db.get<{ n: number }>('SELECT COALESCE(MAX(position), -1) + 1 AS n FROM wiki_spaces WHERE location_id = ?', this.loc)!.n;
-    this.db.insert('wiki_spaces', { id: sid, location_id: this.loc, name, icon, description, team_access: 'edit', owner_id: null, owner_name: "Switch over", position: pos, created_at: now(), updated_at: now() });
+    this.db.insert('wiki_spaces', { id: sid, location_id: this.loc, name, icon, description, team_access: 'edit', owner_id: null, owner_name: 'Migration', position: pos, created_at: now(), updated_at: now() });
     this.host.item('wiki_space', sid, `umzug-space:${name}`, true);
     const made = { id: sid };
     this.spaces.set(name, made);
@@ -252,7 +252,7 @@ export class ExtraWriter {
       this.host.stat(o.stat, 'skipped');
       return void this.env.warn(`${o.label} was not created because the wiki is unavailable in this installation.`);
     }
-    const author = clip(`Umzug (${this.env.label})`, 200);
+    const author = clip(`Migration (${this.env.label})`, 200);
     const title = clip(o.title, 200).trim() || 'Ohne Titel';
     const body = clip(o.body, 200_000);
     const page = known ? this.db.get<{ id: string; version: number; updated_by_name: string; trashed_at: string | null; space_id: string }>('SELECT id, version, updated_by_name, trashed_at, space_id FROM wiki_pages WHERE id = ? AND location_id = ?', known.local, this.loc) : undefined;
@@ -278,7 +278,7 @@ export class ExtraWriter {
     const pos = this.db.get<{ n: number }>(`SELECT COALESCE(MAX(position), -1) + 1 AS n FROM wiki_pages WHERE space_id = ? AND ${parentId ? 'parent_id = ?' : 'parent_id IS NULL'}`, space.id, ...(parentId ? [parentId] : []))!.n;
     this.db.tx(() => {
       this.db.insert('wiki_pages', { id: pid, location_id: this.loc, space_id: space.id, parent_id: parentId, position: pos, title, icon: o.icon, body, text: markdownToText(body), version: 1, trashed_at: null, kb_article_id: null, kb_version: null, created_by: null, created_by_name: author, updated_by: null, updated_by_name: author, created_at: now(), updated_at: now() });
-      this.db.insert('wiki_versions', { id: id(), page_id: pid, location_id: this.loc, rev: 1, title, body, author_id: null, author_name: author, via: 'umzug', note: 'Aus dem Umzug', created_at: now(), saved_at: now() });
+      this.db.insert('wiki_versions', { id: id(), page_id: pid, location_id: this.loc, rev: 1, title, body, author_id: null, author_name: author, via: 'umzug', note: 'Imported during migration', created_at: now(), saved_at: now() });
       this.db.run('UPDATE wiki_spaces SET updated_at = ? WHERE id = ?', now(), space.id);
     });
     this.reindex(pid);
@@ -527,7 +527,7 @@ export function undoExtra(app: App, loc: string, items: { kind: string; local_id
     try {
       if (db.get('SELECT 1 FROM ticket_events WHERE ticket_id = ? AND (user_id IS NOT NULL OR message_id IS NOT NULL) LIMIT 1', it.local_id)) {
         h.keep('tickets');
-        h.notes.push('Ein Ticket bleibt, weil darin inzwischen geantwortet wurde.');
+        h.notes.push('A ticket was kept because someone has replied since the import.');
         continue;
       }
       if (db.run('DELETE FROM tickets WHERE id = ? AND location_id = ?', it.local_id, loc).changes) (h.del('tickets'), h.gone.push(it.local_id));
@@ -572,17 +572,17 @@ export function undoExtra(app: App, loc: string, items: { kind: string; local_id
   }
   // Wiki pages (reference lists and imported documents): pages somebody has edited, or that have pages of their own below them, stay.
   for (const [kind, stat, label] of [
-    ['wiki_page', 'references', 'Eine Referenzliste im Wiki'],
-    ['wiki_doc', 'docs', 'Eine importierte Wiki-Seite'],
+    ['wiki_page', 'references', 'A wiki reference list'],
+    ['wiki_doc', 'docs', 'An imported wiki page'],
   ] as const) {
     const made = new Set(items.filter((i) => i.kind === kind && i.created).map((i) => i.local_id));
     const cand = new Map<string, { parent: string | null }>();
     for (const tid of made) {
       const p = db.get<{ parent_id: string | null; updated_by_name: string }>('SELECT parent_id, updated_by_name FROM wiki_pages WHERE id = ? AND location_id = ?', tid, loc);
       if (!p) continue;
-      if (!p.updated_by_name.startsWith('Umzug (')) {
+      if (!/^(?:Migration|Umzug) \(/.test(p.updated_by_name)) {
         h.keep(stat);
-        h.notes.push(`${label} bleibt, weil sie inzwischen bearbeitet wurde.`);
+        h.notes.push(`${label} was kept because it has been edited since the import.`);
         continue;
       }
       cand.set(tid, { parent: p.parent_id });
@@ -595,7 +595,7 @@ export function undoExtra(app: App, loc: string, items: { kind: string; local_id
         if (!stranger) continue;
         cand.delete(tid);
         h.keep(stat);
-        h.notes.push(`${label} bleibt, weil darunter eigene Seiten liegen.`);
+        h.notes.push(`${label} was kept because it has child pages.`);
         again = true;
       }
     }

@@ -93,21 +93,21 @@ export function wrapText(ctx: Ctx, text: string, maxW: number, maxLines: number)
   return lines.map((l) => ellipsize(ctx, l, maxW));
 }
 
-const nf = (max: number) => new Intl.NumberFormat('de-DE', { maximumFractionDigits: max });
+const nf = (max: number) => new Intl.NumberFormat('en-GB', { maximumFractionDigits: max });
 
-/** Numbers the way the app shows them (de-DE): 7.180 € · 12,5 % · 3 Tage. */
+/** Format currency, percentages and counts using the English locale. */
 export function formatValue(v: string | number | null | undefined, format?: NumberFormat): string {
   if (v === null || v === undefined || (typeof v === 'number' && Number.isNaN(v))) return '–';
   if (typeof v === 'string') return v;
   switch (format) {
     case 'money':
-      return new Intl.NumberFormat('de-DE', { style: 'currency', currency: 'EUR', maximumFractionDigits: Math.abs(v) >= 1000 ? 0 : 2 }).format(v);
+      return new Intl.NumberFormat('en-GB', { style: 'currency', currency: 'EUR', maximumFractionDigits: Math.abs(v) >= 1000 ? 0 : 2 }).format(v);
     case 'percent':
       return `${nf(1).format(v)} %`;
     case 'days':
-      return `${nf(1).format(v)} Tage`;
+      return `${nf(1).format(v)} days`;
     case 'minutes':
-      return `${nf(1).format(v)} Min.`;
+      return `${nf(1).format(v)} min`;
     default:
       return nf(Number.isInteger(v) ? 0 : 2).format(v);
   }

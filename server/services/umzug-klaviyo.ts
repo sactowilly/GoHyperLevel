@@ -109,17 +109,17 @@ async function describe(h: VendorHttp, parts: PartKey[]) {
     await count('contacts', 'profiles', 'Profile', () => walkCount(pages(h, '/profiles/', { 'page[size]': PROFILE_PAGE, sort: 'created' }, s), COUNT_PAGES));
     await count('contacts', 'lists', 'Lists (imported as “List: …” tags)', async () => (await walkCount(pages(h, '/lists/', {}, s))).n);
     fields.push(
-      { ref: 'email', label: 'E-Mail', type: 'email', std: 'email', group: 'standard' },
+      { ref: 'email', label: 'Email', type: 'email', std: 'email', group: 'standard' },
       { ref: 'phone_number', label: "Phone", type: 'phone', std: 'phone', group: 'standard' },
       { ref: 'first_name', label: "First name", type: 'text', std: 'first_name', group: 'standard' },
       { ref: 'last_name', label: "Last name", type: 'text', std: 'last_name', group: 'standard' },
       { ref: 'organization', label: "Company", type: 'text', std: 'company', group: 'standard' },
       { ref: 'title', label: "Item", type: 'text', group: 'custom' },
       { ref: 'address1', label: "Street", type: 'text', std: 'address', group: 'standard' },
-      { ref: 'city', label: 'Ort', type: 'text', std: 'city', group: 'standard' },
+      { ref: 'city', label: 'City', type: 'text', std: 'city', group: 'standard' },
       { ref: 'zip', label: "Postcode", type: 'text', std: 'postal_code', group: 'standard' },
       { ref: 'country', label: "Country", type: 'text', std: 'country', group: 'standard' },
-      { ref: 'region', label: 'Bundesland / Region', type: 'text', group: 'custom' },
+      { ref: 'region', label: 'State/Region', type: 'text', group: 'custom' },
       { ref: 'locale', label: "Language", type: 'text', preset: '', group: 'custom' },
       { ref: 'external_id', label: "External ID", type: 'text', preset: '', group: 'custom' },
     );
@@ -308,7 +308,7 @@ export const KLAVIYO: SourceDef = {
       if (!(e instanceof UmzugError && (e.status === 403 || e.status === 404))) throw e;
       await h.get('/lists/');
     }
-    return { account: /^[A-Za-z0-9]{3,20}$/.test(id) ? id.toLowerCase() : `key-${createHash('sha256').update(key).digest('hex').slice(0, 10)}`, label: label || 'Klaviyo-Konto', meta: {} };
+    return { account: /^[A-Za-z0-9]{3,20}$/.test(id) ? id.toLowerCase() : `key-${createHash('sha256').update(key).digest('hex').slice(0, 10)}`, label: label || 'Klaviyo account', meta: {} };
   },
   describe: (h, parts) => describe(h, parts),
   steps: (parts) => steps().filter((s) => parts.includes(s.part)),

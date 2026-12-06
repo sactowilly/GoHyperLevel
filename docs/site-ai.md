@@ -21,7 +21,7 @@ Inside the page builder an **AI side panel** works on the selected section or th
 
 **Funnels & Websites → Mit KI erstellen.** The dialog is a short chat:
 
-1. **Brief.** A greeting, suggestion chips (they fill in an example), radio cards for **what to build** (Landingpage – one page, one goal; Funnel – several steps; Website – several pages with a menu) and the **goal** (enquiries → form, appointments → calendar, sales → product & checkout, information → contact), your business, offer and audience, anything else that matters (prices, wanted pages or steps), **tone** (friendly, professional, casual, premium, bold), **du or Sie** and the **language (German or English)**. Below it: the estimated cost, the model and how much of this month's AI budget is used.
+1. **Brief.** A greeting, suggestion chips (they fill in an example), radio cards for **what to build** (landing page – one page, one goal; funnel – several steps; website – several pages with a menu) and the **goal** (enquiries → form, appointments → calendar, sales → product & checkout, information → contact), your business, offer and audience, anything else that matters (prices, wanted pages or steps), and **tone** (friendly, professional, casual, premium, bold). The generated copy is English. Below it: the estimated cost, the model and how much of this month's AI budget is used.
 2. **Page plan.** The AI proposes the site's name, a design (one of the gallery templates' looks: colours, fonts, corners) and the pages with their building blocks. Rename or remove pages, then *Seiten schreiben*.
 3. **Review.** Notes on what is still to do (calendar, product, company data, placeholders), the cost, and a **preview of every page** in the chosen design – forms and calendars show as examples.
 4. **Als Entwurf anlegen.** The site is created **unpublished** with:
@@ -103,7 +103,7 @@ Area `funnels`. All routes answer in German; `409` when the AI is off, has no ke
 
 - The AI writes text and structure, not pictures: add images, logos and videos yourself.
 - The check guarantees a **valid** page, not a **true** one – read it, replace the placeholders, then publish.
-- Legal pages are generated in German from your company data; for an English site check them.
+- Legal pages use English starter text and jurisdiction-specific references. Review and adapt them to your business and local requirements before publishing.
 - All routes, the writer included, belong to the area *Funnels & Websites*: a client login without that area does not get the writer in the e-mail designer either.
 - Unsaved changes in the editor are part of a builder command (the editor sends them); a site created by the dialog starts from the brief only.
 - Custom values (`{{custom_values.key}}`) in AI texts are filled on published pages like everywhere else ([docs/custom-values.md](custom-values.md)).

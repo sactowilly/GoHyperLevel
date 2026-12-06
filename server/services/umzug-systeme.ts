@@ -103,7 +103,7 @@ async function describe(h: VendorHttp, parts: PartKey[]) {
   }
   if (parts.includes('templates')) await count('templates', 'newsletters', 'Newsletter', '/mailing/newsletters');
   if (parts.includes('automations')) {
-    await count('automations', 'campaigns', 'E-Mail-Kampagnen (Folgen)', '/mailing/campaigns');
+    await count('automations', 'campaigns', 'Email campaigns (sequences)', '/mailing/campaigns');
     await count('automations', 'rules', 'Automatisierungs-Regeln', '/automation/rules');
   }
   if (parts.includes('reference')) await count('reference', 'funnels', 'Funnels', '/funnels');
@@ -351,7 +351,7 @@ const steps = (): StepDef[] => [
             if (out.length && delay?.value) out.push(waitFor(delay.value, delay.unit));
             else if (out.length) out.push(waitFor(1, 'day'));
             else if (delay?.value) out.push(waitFor(delay.value, delay.unit));
-            const subject = String(d.content?.subject ?? s.content?.subject ?? `E-Mail ${out.length + 1}`);
+            const subject = String(d.content?.subject ?? s.content?.subject ?? `Email ${out.length + 1}`);
             const m = mailStep('systeme.io', subject, d.content?.bodyHtml, (t) => convertMergeTags('systeme', t).text);
             if (m.missing) warnings.push(`Email “${clip(subject, 60)}” was built in the visual editor; the API provides no HTML. Add its text again.`);
             if (d.state?.isActive === false || s.state?.isActive === false) warnings.push(`Email “${clip(subject, 60)}” was disabled in systeme.io.`);

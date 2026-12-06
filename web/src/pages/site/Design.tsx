@@ -96,7 +96,7 @@ export function DesignTab({ funnel, onSaved }: { funnel: any; onSaved: () => voi
       header: { enabled: false, brand: '', logo: '', menu: 'main', cta_text: '', cta_url: '', sticky: false, search: true, lang_switch: false, ...(d.data.header ?? {}) },
       footer: { enabled: false, text: '', columns: [], ...(d.data.footer ?? {}) },
       menus: d.data.menus ?? {},
-      languages: d.data.languages ?? { default: 'de', list: [{ code: 'de', label: "German" }] },
+      languages: d.data.languages ?? { default: 'en', list: [{ code: 'en', label: 'English' }] },
       not_found: { page_id: '', heading: '', text: '', ...(d.data.not_found ?? {}) },
       search: d.data.search ?? { enabled: false },
       analytics: { enabled: true, respect_dnt: true, retention_days: 180, ...(s.analytics ?? {}) },

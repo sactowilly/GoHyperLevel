@@ -187,7 +187,7 @@ export const connectorSheetsModule: Module = {
       if (target && !sheetId) throw bad("Invalid sheet link or ID");
       const { contacts } = findContacts(app, loc, { tags: tag ? [tag] : undefined, limit: MAX_ROWS, sort: 'name' });
       const rows = contactsToRows(contacts, customFields(loc));
-      const stamp = new Date().toLocaleString('de-DE', { timeZone: app.location(loc)?.timezone || 'Europe/Berlin', dateStyle: 'short', timeStyle: 'short' });
+      const stamp = new Date().toLocaleString('en-GB', { timeZone: app.location(loc)?.timezone || 'Europe/Berlin', dateStyle: 'short', timeStyle: 'short' });
       const tab = `Kontakte ${stamp}`.replace(/[[\]*?:/\\]/g, '-').slice(0, 90);
       let idOut: string;
       let url: string;

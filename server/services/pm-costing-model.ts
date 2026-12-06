@@ -113,7 +113,7 @@ export interface RetainerLine {
   unit?: string;
 }
 
-const hoursText = (h: number) => `${round2(h).toLocaleString('de-DE', { minimumFractionDigits: 0, maximumFractionDigits: 2 })} Std.`;
+const hoursText = (h: number) => `${round2(h).toLocaleString('en-GB', { minimumFractionDigits: 0, maximumFractionDigits: 2 })} Std.`;
 
 /** The lines of a month's invoice: the retainer fee and – if hours went over and there is a rate – the overage. */
 export function retainerLines(r: { name: string; price_cents: number; overage_rate_cents: number }, p: PeriodResult, ym: string): RetainerLine[] {

@@ -147,13 +147,13 @@ const steps = (): StepDef[] => [
 // --- describe ---------------------------------------------------------------------------------------------------
 
 const FIELDS: SourceField[] = [
-  { ref: 'email', label: 'E-Mail', type: 'email', std: 'email', group: 'standard' },
+  { ref: 'email', label: 'Email', type: 'email', std: 'email', group: 'standard' },
   { ref: 'first_name', label: "First name", type: 'text', std: 'first_name', group: 'standard' },
   { ref: 'last_name', label: "Last name", type: 'text', std: 'last_name', group: 'standard' },
   { ref: 'phone', label: "Phone", type: 'phone', std: 'phone', group: 'standard' },
   { ref: 'company', label: "Company", type: 'text', std: 'company', group: 'standard' },
   { ref: 'address', label: "Street", type: 'text', std: 'address', group: 'standard' },
-  { ref: 'city', label: 'Ort', type: 'text', std: 'city', group: 'standard' },
+  { ref: 'city', label: 'City', type: 'text', std: 'city', group: 'standard' },
   { ref: 'postal_code', label: "Postcode", type: 'text', std: 'postal_code', group: 'standard' },
   { ref: 'country', label: "Country", type: 'text', std: 'country', group: 'standard' },
   { ref: 'customer_number', label: 'Kundennummer', type: 'text', group: 'custom' },

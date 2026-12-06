@@ -16,7 +16,7 @@ import { clip, toDay, toIso } from './umzug-text.js';
 const VERSION = 'v62.0';
 /** Records per query block (a test makes it small to exercise the paging). */
 export const TUNING = { block: 500 };
-const DRY_NOTE = 'API-Aufrufe zählen gegen das Tageslimit deiner Salesforce-Org (etwa 1 Aufruf je 500 Datensätze).';
+const DRY_NOTE = 'API calls count toward your Salesforce organization’s daily limit (about one call per 500 records).';
 const SF_HOST = /^[a-z0-9][a-z0-9-]*(\.[a-z0-9-]+)*\.(my\.salesforce\.com|my\.salesforce-setup\.com|salesforce\.com|force\.com|cloudforce\.com)$/;
 
 /** The org's host: https only, a Salesforce domain only. A Lightning address becomes the My Domain address. */
@@ -98,7 +98,7 @@ const CONTACT_STD: Record<string, StdTarget> = { Email: 'email', FirstName: 'fir
 const LEAD_ADDRESS: Record<string, string> = { Street: 'MailingStreet', City: 'MailingCity', PostalCode: 'MailingPostalCode', Country: 'MailingCountry' };
 const CONTACT_FIELDS = ['Id', 'FirstName', 'LastName', 'Email', 'Phone', 'MobilePhone', 'Title', 'Department', 'MailingStreet', 'MailingCity', 'MailingPostalCode', 'MailingCountry', 'AccountId', 'HasOptedOutOfEmail', 'DoNotCall', 'Birthdate', 'LeadSource', 'Description', 'CreatedDate'];
 const LEAD_FIELDS = ['Id', 'FirstName', 'LastName', 'Company', 'Title', 'Email', 'Phone', 'MobilePhone', 'Street', 'City', 'PostalCode', 'Country', 'Website', 'Status', 'LeadSource', 'IsConverted', 'HasOptedOutOfEmail', 'DoNotCall', 'Description', 'CreatedDate'];
-const LABELS: Record<string, string> = { MobilePhone: 'Mobiltelefon', Title: "Item", Department: 'Abteilung', Description: "Description", Status: 'Lead-Status', Company: "Company", DoNotCall: 'Nicht anrufen', LeadSource: "Source", Birthdate: "Birthday", MailingStreet: "Street", MailingCity: 'Ort', MailingPostalCode: "Postcode", MailingCountry: "Country", Street: "Street", City: 'Ort', PostalCode: "Postcode", Country: "Country", Website: "Website", Phone: "Phone", Email: 'E-Mail', FirstName: "First name", LastName: "Last name" };
+const LABELS: Record<string, string> = { MobilePhone: 'Mobile phone', Title: "Item", Department: 'Department', Description: "Description", Status: 'Lead status', Company: "Company", DoNotCall: 'Do not call', LeadSource: "Source", Birthdate: "Birthday", MailingStreet: "Street", MailingCity: 'City', MailingPostalCode: "Postcode", MailingCountry: "Country", Street: "Street", City: 'City', PostalCode: "Postcode", Country: "Country", Website: "Website", Phone: "Phone", Email: 'Email', FirstName: "First name", LastName: "Last name" };
 
 /** The SOQL field list: the standard fields that exist plus the org's own (`__c`). */
 const selectList = (std: string[], have: SField[] | undefined): string[] => (have ? [...std.filter((f) => have.some((x) => x.name === f)), ...have.filter((f) => f.custom).map((f) => f.name)] : std);
@@ -112,7 +112,7 @@ async function describe(h: VendorHttp, parts: PartKey[]) {
   const count = counter(counts);
   if (parts.includes('contacts')) {
     await count('contacts', 'contacts', "Contacts", () => countOf(h, 'Contact'));
-    await count('contacts', 'leads', 'Leads (ohne die schon umgewandelten)', () => countOf(h, 'Lead', 'IsConverted = false'));
+    await count('contacts', 'leads', 'Leads (excluding converted leads)', () => countOf(h, 'Lead', 'IsConverted = false'));
     const cf = await fieldsOf(h, 'Contact');
     const lf = await fieldsOf(h, 'Lead');
     const add = (f: SField, std: StdTarget | undefined, ref: string) => {
@@ -186,7 +186,7 @@ const steps = (): StepDef[] => [
       for await (const pg of blocks(ctx.http, 'Contact', select, ctx, '', ctx.cursor ? String(ctx.cursor) : undefined)) {
         const records: RContact[] = pg.items.map((c) => {
           const x = crmConsent('Salesforce', c.HasOptedOutOfEmail);
-          const tags = c.DoNotCall ? ['Salesforce: Nicht anrufen'] : [];
+          const tags = c.DoNotCall ? ['Salesforce: Do not call'] : [];
           return { kind: 'contact', ext: `c:${c.Id}`, values: contactValues(c, c.Account?.Name), tags, consent: c.Email ? x.consent : 'unknown', native_status: x.native, created_at: toIso(c.CreatedDate), org: c.AccountId ? `a:${c.AccountId}` : undefined, org_name: c.Account?.Name ?? undefined, proof: c.Email ? x.proof : undefined };
         });
         yield { records, cursor: pg.next };
@@ -205,7 +205,7 @@ const steps = (): StepDef[] => [
           const x = crmConsent('Salesforce', l.HasOptedOutOfEmail);
           const values = contactValues(l, l.Company);
           for (const [from, to] of Object.entries(LEAD_ADDRESS)) if (l[from]) (values[`f:${to}`] = l[from], delete values[`f:${from}`]);
-          return { kind: 'contact', ext: `l:${l.Id}`, values, tags: ['Salesforce: Lead', ...(l.Status ? [`Lead-Status: ${l.Status}`] : []), ...(l.DoNotCall ? ['Salesforce: Nicht anrufen'] : [])], consent: l.Email ? x.consent : 'unknown', native_status: x.native, created_at: toIso(l.CreatedDate), proof: l.Email ? x.proof : undefined };
+          return { kind: 'contact', ext: `l:${l.Id}`, values, tags: ['Salesforce: Lead', ...(l.Status ? [`Lead status: ${l.Status}`] : []), ...(l.DoNotCall ? ['Salesforce: Do not call'] : [])], consent: l.Email ? x.consent : 'unknown', native_status: x.native, created_at: toIso(l.CreatedDate), proof: l.Email ? x.proof : undefined };
         });
         yield { records, cursor: pg.next };
       }

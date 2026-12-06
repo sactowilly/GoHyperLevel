@@ -368,7 +368,7 @@ export async function discoverCustomers(api: GoogleApi, loginCustomerId?: string
 }
 
 export async function suggestLocations(api: GoogleApi, q: string, country?: string) {
-  const r = await api.call<any>('POST', 'geoTargetConstants:suggest', { locale: 'de', ...(country ? { countryCode: country.toUpperCase() } : {}), locationNames: { names: [q] } }, { customer: false });
+  const r = await api.call<any>('POST', 'geoTargetConstants:suggest', { locale: 'en', ...(country ? { countryCode: country.toUpperCase() } : {}), locationNames: { names: [q] } }, { customer: false });
   return (Array.isArray(r?.geoTargetConstantSuggestions) ? r.geoTargetConstantSuggestions : [])
     .map((s: any) => s.geoTargetConstant ?? {})
     .filter((g: any) => g.id)

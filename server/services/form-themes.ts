@@ -119,13 +119,13 @@ export const readableOn = (bg: string) => (contrast(bg, '#000000') >= contrast(b
 export function contrastWarnings(t: Theme): string[] {
   const out: string[] = [];
   const onCard = contrast(t.text, t.card);
-  if (onCard < 4.5) out.push(`Text auf Karte: Kontrast ${onCard} : 1 – mindestens 4,5 : 1 ist gut lesbar.`);
+  if (onCard < 4.5) out.push(`Text on card: contrast ${onCard} : 1 – at least 4.5 : 1 is recommended.`);
   const onPage = contrast(t.text, t.background);
-  if (!t.bg_image && onPage < 4.5) out.push(`Text auf Hintergrund: Kontrast ${onPage} : 1 – mindestens 4,5 : 1 ist gut lesbar.`);
+  if (!t.bg_image && onPage < 4.5) out.push(`Text on background: contrast ${onPage} : 1 – at least 4.5 : 1 is recommended.`);
   const btn = contrast(t.button_text || readableOn(t.color), t.color);
-  if (btn < 4.5) out.push(`Button: Kontrast ${btn} : 1 – mindestens 4,5 : 1 ist gut lesbar.`);
+  if (btn < 4.5) out.push(`Button: contrast ${btn} : 1 – at least 4.5 : 1 is recommended.`);
   const accent = contrast(t.color, t.card);
-  if (accent < 3) out.push(`Akzentfarbe auf Karte: Kontrast ${accent} : 1 – mindestens 3 : 1 für Markierungen.`);
+  if (accent < 3) out.push(`Accent color on card: contrast ${accent} : 1 – at least 3 : 1 is recommended for markers.`);
   return out;
 }
 

@@ -130,7 +130,7 @@ export const cloudSignupModule: Module = {
         metadata: meta,
         subscription_data: { metadata: meta, ...(s.trial_days > 0 ? { trial_period_days: s.trial_days } : {}) },
         billing_address_collection: 'required',
-        locale: 'de',
+        locale: 'en',
         ...(promo ? { discounts: [{ promotion_code: promo }] } : { allow_promotion_codes: true }),
         ...(s.stripe_tax ? { automatic_tax: { enabled: true } } : {}),
         ...(s.tax_id_collection ? { tax_id_collection: { enabled: true } } : {}),

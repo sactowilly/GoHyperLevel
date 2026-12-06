@@ -5,7 +5,7 @@ import type { Catalog } from '../registry';
  * segments, the template gallery, templates, deliverability (reputation, warm-up, list hygiene, address checks) and trigger links
  * (pages/Campaigns.tsx, CampaignAb.tsx, CampaignExtras.tsx, CampaignThrottle.tsx, Segments.tsx, EmailGallery.tsx,
  * Deliverability.tsx, DeliverabilityTools.tsx, MarketingKit.tsx, UmzugMailBanner.tsx, web/src/campaign-throttle.ts).
- * The gallery's templates are German e-mails and keep their German names.
+ * The gallery's starter templates and names are English.
  */
 export default {
   // tabs, states, channels

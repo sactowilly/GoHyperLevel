@@ -717,7 +717,7 @@ export const companiesModule: Module = {
         db.run(`UPDATE record_activities SET record_id = ? WHERE object_key = 'company' AND record_id = ?`, keep.id, other.id);
         A.removeAll(ref);
         db.run('DELETE FROM companies WHERE id = ?', other.id);
-        S.log(loc, 'company', keep.id, 'company.merged', `„${other.name}“ zusammengeführt`, { from: other.id }, uid(ctx));
+        S.log(loc, 'company', keep.id, 'company.merged', `“${other.name}” was merged`, { from: other.id }, uid(ctx));
       });
       const company = getCompany(app, loc, keep.id)!;
       app.events.emit(loc, 'company.updated', { companyId: keep.id, company, changed: ['merged'] });
@@ -746,7 +746,7 @@ export const companiesModule: Module = {
       };
       db.insert('tasks', t);
       A.link(ctx.locationId, { type: 'task', id: t.id }, { type: 'company', id: c.id });
-      S.log(ctx.locationId, 'company', c.id, 'task.created', `Aufgabe „${t.title}“ angelegt`, {}, uid(ctx));
+      S.log(ctx.locationId, 'company', c.id, 'task.created', `Task “${t.title}” created`, {}, uid(ctx));
       return t;
     });
     router.get('/api/companies/:id/activities', 'location', (ctx) => {

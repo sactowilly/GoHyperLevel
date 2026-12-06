@@ -79,7 +79,7 @@ export const UMZUG_TOOLS: Tool[] = [
         ...LOC,
         source: { type: 'string', enum: SOURCES },
         parts: { type: 'array', items: { type: 'string' }, description: PART_KEYS.join(', ') },
-        file_ids: { type: 'array', items: { type: 'string' }, description: 'IDs hochgeladener Export-Dateien (ghl_umzug_sources) statt der API-Verbindung' },
+        file_ids: { type: 'array', items: { type: 'string' }, description: 'IDs of uploaded export files (from ghl_umzug_sources) instead of an API connection' },
         mapping: { type: 'object', description: 'Custom mapping: source field → contact field (first_name, last_name, email, phone, company, address, city, postal_code, country, website, date_of_birth, source), custom:<key>, new:<type>:<label>, tag, note, or empty to skip' },
       },
       ['source'],

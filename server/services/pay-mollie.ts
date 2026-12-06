@@ -11,12 +11,12 @@ import { PayError, accountOf, amountValue, centsOf, payJson, type Account, type 
 const API = 'https://api.mollie.com/v2';
 export const MOLLIE_METHODS: [string, string][] = [
   ['ideal', 'iDEAL'],
-  ['creditcard', 'Kreditkarte'],
-  ['banktransfer', 'SEPA-Überweisung'],
+  ['creditcard', 'Credit card'],
+  ['banktransfer', 'SEPA bank transfer'],
   ['klarna', 'Klarna'],
   ['bancontact', 'Bancontact'],
   ['eps', 'eps'],
-  ['paypal', 'PayPal (über Mollie)'],
+  ['paypal', 'PayPal (through Mollie)'],
   ['applepay', 'Apple Pay'],
 ];
 export const isMollieKey = (k: string) => /^(test|live)_[A-Za-z0-9]{20,}$/.test(k);
@@ -119,7 +119,7 @@ export const mollieProvider: PayProvider = {
         cancelUrl: `${base}/pay/${s.id}/cancel`,
         webhookUrl: `${base}/hooks/mollie/${s.location_id}`,
         metadata: { pay_session: s.id },
-        locale: 'de_DE',
+        locale: 'en_US',
         ...(chosen.length ? { method: chosen } : {}),
         ...(lines ? { lines } : {}),
         ...(billing ? { billingAddress: billing, shippingAddress: billing } : {}),

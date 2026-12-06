@@ -97,7 +97,7 @@ export function kpisOf(d: Detail): Kpis {
 /** "12,50 €" / "7,5 %" / "3,2" / "14 Monate" / "–" for a key figure. */
 export function formatKpi(v: number | null | undefined, unit: KpiUnit): string {
   if (v === null || v === undefined || !Number.isFinite(v)) return '–';
-  const n = (x: number, digits = 0) => new Intl.NumberFormat('de-DE', { maximumFractionDigits: digits }).format(x);
+  const n = (x: number, digits = 0) => new Intl.NumberFormat('en-GB', { maximumFractionDigits: digits }).format(x);
   switch (unit) {
     case 'eur':
       return `${n(v, Math.abs(v) < 100 ? 2 : 0)} €`;

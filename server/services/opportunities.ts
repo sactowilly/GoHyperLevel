@@ -47,7 +47,7 @@ export function cleanCurrency(v: unknown): string {
   if (!c) return 'EUR';
   try {
     if (!/^[A-Z]{3}$/.test(c)) throw new Error();
-    new Intl.NumberFormat('de-DE', { style: 'currency', currency: c });
+    new Intl.NumberFormat('en-GB', { style: 'currency', currency: c });
   } catch {
     throw new Error("Currency: give a three-letter code such as GBP, EUR or USD");
   }

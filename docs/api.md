@@ -154,7 +154,7 @@ Push type `feedback` (“My reports & wishes”), message type `feedback` in the
 
 ## Mobile app
 
-Interface of the native [Android app](app.md#android-app). JSON, money in cents (`*_cents`) plus `currency` (`EUR`), times in ISO 8601 UTC, errors `{error}` in German. Every list row carries `location_id` and `location_name`; `?location=all` (default) combines all visible sub-accounts, `?location=<id>` takes one (someone else's → 403, unknown → 404). Areas that a customer login or its SaaS plan does not have are missing for `all` or return 403 with the reason.
+Interface of the native [Android app](app.md#android-app). JSON, money in cents (`*_cents`) plus `currency` (`EUR`), times in ISO 8601 UTC, errors `{error}` in English. Every list row carries `location_id` and `location_name`; `?location=all` (default) combines all visible sub-accounts, `?location=<id>` takes one (someone else's → 403, unknown → 404). Areas that a customer login or its SaaS plan does not have are missing for `all` or return 403 with the reason.
 
 **Sign-in:** `POST /api/mobile/pair` only with a session cookie + `x-pghl: 1` (login of the app's web view), body `{device_name, platform, app_version}` → `{token: "ghm_…", device_id, user: {id, name, email, role, permissions}}` (the token appears only in this response). All other calls use `Authorization: Bearer ghm_…` (optional `x-app-version`); unknown/signed out → 401, more than 300 requests/minute per device → 429. The token is valid only under `/api/mobile/*`.
 
@@ -195,7 +195,7 @@ App calls that write go internally through the same routes as the UI (`POST /api
 
 ## Team inbox and team calendars
 
-See [team-inbox.md](team-inbox.md) and [team-calendars.md](team-calendars.md). Sub-account routes need the conversations / calendars area; every write goes to the audit log. Times are ISO-8601 UTC, errors `{error}` in German.
+See [team-inbox.md](team-inbox.md) and [team-calendars.md](team-calendars.md). Sub-account routes need the conversations / calendars area; every write goes to the audit log. Times are ISO-8601 UTC, errors `{error}` in English.
 
 | Area | Endpoints |
 | --- | --- |
@@ -236,7 +236,7 @@ reachable with API keys, agency keys or MCP.
 
 ## AI studio (media generation)
 
-AI images, videos, music, speech and transcripts with the sub-account's own provider keys (BYOK registry, see [docs/genmedia.md](genmedia.md)). Sub-account routes (login with `x-location-id`, sub-account API key or agency key); client logins need one of the areas social, funnels, campaigns or courses. Without a connection: `409 {error: "Bitte zuerst unter Einstellungen → KI-Anbieter (BYOK) einen Anbieter verbinden"}` (German text: “Please connect a provider first under Settings → AI providers (BYOK)”).
+AI images, videos, music, speech and transcripts with the sub-account's own provider keys (BYOK registry, see [docs/genmedia.md](genmedia.md)). Sub-account routes (login with `x-location-id`, sub-account API key or agency key); client logins need one of the areas social, funnels, campaigns or courses. Without a connection: `409 {error: "Connect an AI provider first under Settings → AI providers (BYOK)"}` (English text: “Please connect a provider first under Settings → AI providers (BYOK)”).
 
 | Area | Endpoints |
 | --- | --- |
@@ -391,7 +391,7 @@ Create and run Meta and Google Ads campaigns (see [docs/ads-manager.md](ads-mana
 | Connections | `GET /api/ads/connections` (per platform: `connected, can_manage, account, page, pixel_id, lead_ads, via, token_expires_at, last_error, agency: {ready}` – no secrets), `POST /api/ads/connect/:platform/start` `{lead_ads?}` → `{url}` (browser sign-in only) (Meta: ads_management, ads_read, business_management, optional Page and lead scopes; Google: `adwords`), `GET /oauth/ads/:platform/callback` (public, signed state, PKCE for Google), `GET /api/ads/connections/:platform/options` (ad accounts, Pages, pixels / customer accounts), `PUT /api/ads/connections/:platform/selection` `{ad_account_id, page_id, pixel_id}` / `{customer_id, login_customer_id?}`, `DELETE /api/ads/connections/:platform` (revokes and deletes tokens), `GET/PUT /api/ads/settings` `{max_daily_budget_cents}` (default 50000), `GET/PUT /api/ads/agency` (admin: `{meta: {app_id, app_secret, regenerate_verify_token}, google: {developer_token, login_customer_id}}`, secrets masked) |
 | Campaigns | `GET /api/ads/overview` (what the wizard needs: accounts, Page, pixel, limit), `POST /api/ads/review` `{spec}` → `{rows, preview, errors, warnings, ready, hash}`, `GET/POST /api/ads/campaigns` (`{spec}` → draft), `GET/PATCH/DELETE /api/ads/campaigns/:id` (delete: drafts only), `GET /api/ads/campaigns/:id/review`, `POST /api/ads/campaigns/:id/publish` `{review_hash}` → creates paused at the platform (`409` if the draft changed after the review), `POST …/duplicate`, `POST /api/ads/suggest` `{platform, goal, brief?, funnel_id?, page_id?, count?}` → AI copy within the platform limits (Meta: `primary_texts, headlines, descriptions`; Google: `headlines, long_headlines, descriptions, keywords, negative_keywords`) |
 | Spec | `{platform: meta\|google, kind: website\|lead_form\|search\|pmax, name, goal: leads\|traffic\|conversions\|reach, budget: {type: daily\|lifetime, amount_cents}, schedule: {start?, end?}, audience: {countries, locations: [{type, key, name}], age_min, age_max, genders, interests: [{id, name}], audience_ids, keywords: [{text, match}], negative_keywords, languages}, creative: {media: [{upload_id, role?}], primary_text, headline, description, cta, link: {funnel_id, page_id, url}, utm, headlines, long_headlines, descriptions, business_name}, lead_form_id, conversion_event, dsa: {beneficiary, payor}}` |
-| Status & budget | `POST /api/ads/campaigns/:id/status` `{status: paused\|active, confirm?}` (`:id` = HyperLevel id or `meta:<id>` / `google:<id>` for campaigns created at the platform), `POST …/budget` `{amount_cents, type: daily\|lifetime, confirm?}` – without `confirm` a person gets `409 {error: "Bitte bestätigen: …"}` (German text: “Please confirm: …”) |
+| Status & budget | `POST /api/ads/campaigns/:id/status` `{status: paused\|active, confirm?}` (`:id` = HyperLevel id or `meta:<id>` / `google:<id>` for campaigns created at the platform), `POST …/budget` `{amount_cents, type: daily\|lifetime, confirm?}` – without `confirm` a person gets `409 {error: "Please confirm: …"}` (English text: “Please confirm: …”) |
 | Approvals & log | `GET /api/ads/approvals`, `POST /api/ads/approvals/:id/approve\|reject` (persons only; pending 24 h), `GET /api/ads/activity` |
 | Reporting | `GET /api/ads/campaigns?from&to&model&refresh=1` (list with metrics, merged with campaigns created at the platform), `GET /api/ads/insights?from&to&platform&model` (spend, clicks, CTR, platform and CRM leads, CPL, revenue, ROAS), `POST /api/ads/campaigns/refresh` |
 | Audiences | `GET /api/ads/audiences`, `GET /api/ads/audiences/preview?platform&smart_list_id` → `{total, usable, skipped}`, `POST /api/ads/audiences` `{platform, name, smart_list_id, consent: true}` (SHA-256 hashed, opted-out contacts left out; persons only), `POST …/:id/sync` `{consent: true}`, `POST …/:id/lookalike` `{country, ratio: 0.01…0.2, name?}` (Meta), `DELETE …/:id`, `GET /api/ads/targeting/interests?q`, `GET /api/ads/targeting/locations?platform&q` (Google: `&country`) |
@@ -403,7 +403,7 @@ Events: `ads.lead` `{contactId, contact, created, leadgenId, platform, formId, f
 
 ## Gewinnrechner (profit calculator)
 
-Pure maths on a JSON input – prices, customers, costs, taxes in, key figures out (see [docs/gewinnrechner.md](gewinnrechner.md)). Sub-account routes (login with `x-location-id`, sub-account API key or agency key); client logins need the area *Invoices & products*. Calculations (`run`, `breakeven`, `compare`) change nothing and leave no audit entry; scenarios are written to the audit log. Every answer carries `disclaimer: "Schätzung, keine Steuerberatung"` (German text: “Estimate, not tax advice”).
+Pure maths on a JSON input – prices, customers, costs, taxes in, key figures out (see [docs/gewinnrechner.md](gewinnrechner.md)). Sub-account routes (login with `x-location-id`, sub-account API key or agency key); client logins need the area *Invoices & products*. Calculations (`run`, `breakeven`, `compare`) change nothing and leave no audit entry; scenarios are written to the audit log. Every answer carries `disclaimer: "Estimate, not tax advice"` (English text: “Estimate, not tax advice”).
 
 | Area | Endpoints |
 | --- | --- |
@@ -412,7 +412,7 @@ Pure maths on a JSON input – prices, customers, costs, taxes in, key figures o
 | Break-even | `POST /api/calc/breakeven` `{preset?, scenario_id?, input?, customers?, target_net_profit_month?}` → break-even customers per price column (before / after taxes), minimum price for `customers`, and with a target the customers or the base price needed |
 | Scenarios | `GET/POST /api/calc/scenarios` (`{name, note?, preset?, input?}`; 200 per sub-account; list items carry `summary` key figures), `GET/PATCH/DELETE /api/calc/scenarios/:id` (`PATCH {name?, note?, input?}`, input = partial over the stored one), `POST /api/calc/scenarios/:id/run` (temporary changes, not saved), `POST /api/calc/compare` `{ids: [2–6]}` → key figures side by side, `GET /api/calc/scenarios/:id/export.csv` |
 
-Errors are German: `400 {error: "Ungültige Eingabe: customers.churn: muss zwischen 0 und 100 liegen"}` (“Invalid input: customers.churn: must be between 0 and 100”). MCP tools: `ghl_calc_run`, `ghl_calc_breakeven`, `ghl_calc_scenarios_list`, `ghl_calc_scenario_run` (with `compare_with` it compares), `ghl_calc_scenario_save`. Mobile: see the table under *Mobile app*.
+Errors are in English: `400 {error: "Invalid input: customers.churn must be between 0 and 100"}` (“Invalid input: customers.churn: must be between 0 and 100”). MCP tools: `ghl_calc_run`, `ghl_calc_breakeven`, `ghl_calc_scenarios_list`, `ghl_calc_scenario_run` (with `compare_with` it compares), `ghl_calc_scenario_save`. Mobile: see the table under *Mobile app*.
 
 ## Living Boards
 
@@ -428,7 +428,7 @@ Workspaces composed from widgets, changed by dragging or by telling the board wh
 | Start page, settings | `GET/PUT /api/boards/home` `{board_id: <id>\|null}` → `{home: {board_id, location_id, name, icon}\|null}` (per person), `GET/PUT /api/boards/prefs` `{auto_apply: off\|layout}`, `GET/PUT /api/boards/embed-hosts` `{hosts: [...]}` (PUT admins only: the agency's own addresses for the embed widget, in addition to the built-in list in `defaults`) |
 | Templates | `GET /api/board-templates?q&category` → `{starters, mine, marketplace, categories, can_publish}`, `GET /api/board-templates/check?board_id=` → the review before saving/publishing (`{review: {verdict: ok\|warn\|fail, checks, needs, areas, hosts, actions}, stripped}`), `POST /api/board-templates` `{board_id, name?, description?, category?, scope: location\|marketplace, approve?, accept_warnings?}` (config only; marketplace: admins, Marktplatz licence, `approve: true`, `accept_warnings: true` when the review warns; the same board again = new version), `POST …/import` `{bundle}`, `GET …/:id` (with `items` and the review), `GET …/:id/export` → `{format: "gohigh-board-template", bundle_version, template, integrity}`, `POST …/:id/install` `{name?, scope?, consent?: [needs keys]}` (a template of another sub-account needs `consent` equal to the review's `needs`), `POST …/:id/unpublish`, `DELETE …/:id` |
 
-Errors are German. MCP tools: `ghl_board_list`, `ghl_board_get` (`with_data`), `ghl_board_apply_patch` (`dry_run`, `expected_version`, `confirm_external`), `ghl_board_widgets`, `ghl_board_create`. The HyperLevel Agent has them automatically. Mobile: see the table under *Mobile app*.
+Errors are in English. MCP tools: `ghl_board_list`, `ghl_board_get` (`with_data`), `ghl_board_apply_patch` (`dry_run`, `expected_version`, `confirm_external`), `ghl_board_widgets`, `ghl_board_create`. The HyperLevel Agent has them automatically. Mobile: see the table under *Mobile app*.
 
 ### Focus mode
 
@@ -480,7 +480,7 @@ Details, limits and tests: [docs/ios-web-app.md](ios-web-app.md).
 
 ## Community
 
-What the community does and how to set it up: [docs/community.md](community.md). Team routes need a login with `x-location-id` (or an API key) and the area *Courses & community*; every write lands in the audit log, everything is scoped to the sub-account. The first routes (groups, channels, posts, comments, reports, events, leaderboard) are in the table above; this section lists what the later parts add. Errors are German.
+What the community does and how to set it up: [docs/community.md](community.md). Team routes need a login with `x-location-id` (or an API key) and the area *Courses & community*; every write lands in the audit log, everything is scoped to the sub-account. The first routes (groups, channels, posts, comments, reports, events, leaderboard) are in the table above; this section lists what the later parts add. Errors are in English.
 
 | Part | Routes |
 | --- | --- |
@@ -502,7 +502,7 @@ Workflow triggers `community.post_created`, `community.member_joined`, `communit
 
 ## Webinars (automated webinars)
 
-Automated webinars per sub-account – what they are and how they behave: [docs/webinars.md](webinars.md). Team routes (login with `x-location-id`, sub-account API key or agency key; member logins need the area *Funnels & Websites*; **every write is in the audit log**, e.g. `webinars.create`, `webinars.update`, `webinars.registrations.create`). Errors are German: `400 {error: "Noch nicht bereit zum Veröffentlichen: Eine Videoquelle fehlt; …"}` (“Not ready to publish yet: a video source is missing; …”). Times are ISO-8601 in UTC; sessions are identified by their start time.
+Automated webinars per sub-account – what they are and how they behave: [docs/webinars.md](webinars.md). Team routes (login with `x-location-id`, sub-account API key or agency key; member logins need the area *Funnels & Websites*; **every write is in the audit log**, e.g. `webinars.create`, `webinars.update`, `webinars.registrations.create`). Errors are in English: `400 {error: "Not ready to publish: a video source is missing; …"}` (“Not ready to publish yet: a video source is missing; …”). Times are ISO-8601 in UTC; sessions are identified by their start time.
 
 | Area | Endpoints |
 | --- | --- |
@@ -663,7 +663,7 @@ Only with `PGHL_CLOUD_MODE=1` (otherwise 404). Setup, lifecycle and limits: [doc
 | Customer sites | `GET /api/site-domain-check?domain=` (TXT record that verifies a site's custom domain), `POST /api/site-domain-check` `{domain}` (check now) – [docs/cloud.md](cloud.md#customer-sites-their-own-origin-and-verified-domains) |
 | Waitlist mode | Public (also on a landing-page instance without cloud mode when `PGHL_CLOUD_WAITLIST=1`): `GET /api/public/cloud-waitlist` → `{enabled, via, token, plans, consent, privacy_url, need_name, doi}`, `POST /api/public/cloud-waitlist` `{email, name?, plan?, consent: true, lang?, wt}` → `{ok, state, message}` (400/429/404 with `{error, state}`; a form post gets a 303 back to `back`). Admin: `GET /api/cloud/waitlist[?q=]`, `GET /api/cloud/waitlist.csv`, `DELETE /api/cloud/waitlist/:id`. While it is on, `POST /start`, the verification link, the Google return and `/signup` answer `403` – [docs/cloud.md](cloud.md#waitlist-mode) |
 
-Errors are German `{error}` strings with the usual status codes. Customers get `403` on `/api/cloud/console/*`;
+Errors are in English `{error}` strings with the usual status codes. Customers get `403` on `/api/cloud/console/*`;
 operator admins get `403` on a tenant's sub-accounts unless the customer allowed support access.
 
 ## Operations (backups, alerts, status page)
@@ -834,7 +834,7 @@ claude mcp add --transport http ghl "https://crm.example.com/mcp?tools=compact" 
 | Tasks | a client that declares `io.modelcontextprotocol/tasks` gets `resultType: "task"` `{taskId, status: "working", pollIntervalMs, ttlMs}` for long tools – `ghl_generate_image`, `ghl_generate_video`, `ghl_generate_audio`, `ghl_transcribe` (wait for the media job up to 30 minutes) and `ghl_umzug_start` (until the migration is done) – then `tasks/get` `{taskId}` → status and, when `completed`, the tool result; `tasks/cancel`, `tasks/update`. Tasks belong to the connection that started them and are kept 24 hours |
 | File uploads (beta) | `ghl_upload_file` `{location_id, file, path?}` (file argument marked `x-mcp-file`, up to 10 MB → project files): first call → `resultType: "upload_required"` with a target `PUT /mcp/uploads/<token>` (`credentials: "include"`, same bearer), the bytes, second call with `requestState` → saved after size and SHA-256 check (once). Without the extension: HTTP 400 `{error: {code: -32021, data: {requiredCapabilities}}}`, or `file.data` in Base64. Claude only uploads to connectors listed in its Connectors Directory |
 
-Arguments and reach: every tool checks its arguments against the `inputSchema` – types that are only slightly off are converted (a number for text, `"5"` for a number, `"false"` for a boolean, a list or object as JSON text), everything else is a JSON-RPC error `-32602` with a German message (e.g. “Parameter „ids“ muss eine Liste sein”, i.e. parameter `ids` must be a list). A sub-account key (or an OAuth connection for one sub-account) with a foreign `location_id` gets `403` on every tool; an agency login without `location_id` on a tool that needs a sub-account gets the message “location_id fehlt” (“location_id is missing”). With a “Read only” login all read-only tools run, including those that compute via POST internally (`run_report`, `calc_*`, `workflow_test_run` …). `get_conversation` leaves the conversation unread for the team (only people mark it as read when they open it, in the connected mailbox too).
+Arguments and reach: every tool checks its arguments against the `inputSchema` – types that are only slightly off are converted (a number for text, `"5"` for a number, `"false"` for a boolean, a list or object as JSON text), everything else is a JSON-RPC error `-32602` with an English message (e.g. “Parameter “ids” must be a list”, i.e. parameter `ids` must be a list). A sub-account key (or an OAuth connection for one sub-account) with a foreign `location_id` gets `403` on every tool; an agency login without `location_id` on a tool that needs a sub-account gets the message “location_id is missing” (“location_id is missing”). With a “Read only” login all read-only tools run, including those that compute via POST internally (`run_report`, `calc_*`, `workflow_test_run` …). `get_conversation` leaves the conversation unread for the team (only people mark it as read when they open it, in the connected mailbox too).
 
 AI agents via MCP: `list_agents` (a sub-account's own agents) and `run_agent` (`location_id`, `agent_id`, `prompt` – runs with the rights of the person who created the agent, only in this sub-account; actions that need confirmation land under AI agents → Approvals) – [docs/agent.md](agent.md#mcp-mobile-app-and-api).
 

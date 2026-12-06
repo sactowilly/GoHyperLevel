@@ -254,7 +254,7 @@ export const siteRoutingModule: Module = {
       const group = String(p.layout?.group || id(8));
       const taken = pagesIn(f.id);
       if (taken.some((x) => String(x.layout?.group ?? '') === group && x.layout?.lang === lang)) throw bad("The page already exists for this language");
-      const own = String(p.layout?.lang || f.settings?.languages?.default || 'de');
+      const own = String(p.layout?.lang || f.settings?.languages?.default || 'en');
       if (lang === own) throw bad("This is the language of this page");
       let slug = slugify(String(ctx.body?.slug || `${p.slug}-${lang}`));
       for (let i = 2; db.get('SELECT id FROM funnel_pages WHERE funnel_id = ? AND slug = ?', f.id, slug); i++) slug = `${slugify(String(ctx.body?.slug || `${p.slug}-${lang}`))}-${i}`;

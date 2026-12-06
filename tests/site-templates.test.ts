@@ -108,7 +108,7 @@ describe('template previews and sites made from them', () => {
     expect((await t.api.get('/api/site-templates/gibt-es-nicht')).status).toBe(404);
     // the preview shows example entries of the collections the template uses
     const team = await t.api.raw('/api/site-templates/praxis/preview', { headers: { cookie: t.api.cookie, 'x-location-id': t.api.location } });
-    expect(await team.text()).toContain('Anna Beispiel');
+    expect(await team.text()).toContain('Anna Example');
   });
 
   it('builds a site with form, collections, legal pages from the company data and a thank-you redirect', async () => {

@@ -11,7 +11,7 @@ place.
   address works as the start page of the phone app.
 - **Public side:** `/c/<community-slug>` is the page people see before they join; `/communities` lists the communities that opted in.
 
-The UI is German; this page is English. All routes are listed in [api.md](api.md#community); every write is in the audit log; all
+The interface and this guide are in English. All routes are listed in [api.md](api.md#community); every write is in the audit log; all
 data is scoped to the sub-account and to the *Kurse & Community* area of the user's permissions.
 
 ## Contents

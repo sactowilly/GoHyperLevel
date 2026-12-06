@@ -169,7 +169,7 @@ export const couponCodesModule: Module = {
           workflowId: run.workflow_id,
         });
         const loc = app.location(run.location_id);
-        const expires = r.expires_at ? new Date(r.expires_at).toLocaleDateString('de-DE', { timeZone: loc?.timezone || 'Europe/Berlin' }) : '';
+        const expires = r.expires_at ? new Date(r.expires_at).toLocaleDateString('en-GB', { timeZone: loc?.timezone || 'Europe/Berlin' }) : '';
         return { result: `Code ${r.codes[0]} für „${r.product.name}“`, vars: { coupon_code: r.codes[0], coupon_expires: expires } };
       },
     };

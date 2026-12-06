@@ -349,13 +349,13 @@ export async function pixels(api: MetaApi, adAccountId: string): Promise<{ id: s
 // --- targeting search ----------------------------------------------------------------------------------------
 
 export async function searchInterests(api: MetaApi, q: string) {
-  const r = await api.call<any>('GET', `search?type=adinterest&q=${encodeURIComponent(q)}&limit=25&locale=de_DE`);
+  const r = await api.call<any>('GET', `search?type=adinterest&q=${encodeURIComponent(q)}&limit=25&locale=en_US`);
   return (Array.isArray(r?.data) ? r.data : []).map((i: any) => ({ id: String(i.id), name: String(i.name ?? ''), path: Array.isArray(i.path) ? i.path.join(' › ') : '', audience: [Number(i.audience_size_lower_bound) || 0, Number(i.audience_size_upper_bound) || 0] }));
 }
 
 export async function searchLocations(api: MetaApi, q: string): Promise<GeoTarget[]> {
   const types = encodeURIComponent(JSON.stringify(['country', 'region', 'city', 'zip']));
-  const r = await api.call<any>('GET', `search?type=adgeolocation&q=${encodeURIComponent(q)}&location_types=${types}&limit=25&locale=de_DE`);
+  const r = await api.call<any>('GET', `search?type=adgeolocation&q=${encodeURIComponent(q)}&location_types=${types}&limit=25&locale=en_US`);
   return (Array.isArray(r?.data) ? r.data : [])
     .map((l: any): GeoTarget => ({ type: (['country', 'region', 'city', 'zip'].includes(l.type) ? l.type : 'city') as GeoTarget['type'], key: String(l.key ?? ''), name: [l.name, l.region && l.type === 'city' ? l.region : '', l.country_name].filter(Boolean).join(', '), country: l.country_code ? String(l.country_code).toUpperCase() : undefined }))
     .filter((l: GeoTarget) => l.key);
@@ -426,7 +426,7 @@ export function leadFormPayload(f: LeadFormSpec) {
   };
   if (f.headline || f.description) p.context_card = { title: (f.headline || f.name).slice(0, 60), style: 'PARAGRAPH_STYLE', content: [(f.description || '').slice(0, 500)].filter(Boolean), button_text: "Next" };
   if (f.thank_you?.title || f.thank_you?.body) {
-    p.thank_you_page = { title: (f.thank_you.title || 'Danke!').slice(0, 60), body: (f.thank_you.body || '').slice(0, 200), button_type: 'VIEW_WEBSITE', button_text: (f.thank_you.button_text || "Go to website").slice(0, 30), website_url: f.thank_you.url || f.privacy_url };
+    p.thank_you_page = { title: (f.thank_you.title || 'Thank you!').slice(0, 60), body: (f.thank_you.body || '').slice(0, 200), button_type: 'VIEW_WEBSITE', button_text: (f.thank_you.button_text || "Go to website").slice(0, 30), website_url: f.thank_you.url || f.privacy_url };
   }
   return p;
 }

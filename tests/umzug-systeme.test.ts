@@ -20,7 +20,7 @@ describe('systeme.io: connect', () => {
     const s = r.data.sources.find((x: any) => x.key === 'systeme');
     expect(s.label).toBe('systeme.io');
     expect(s.parts.map((p: any) => p.key)).toEqual(['contacts', 'products', 'courses', 'students', 'templates', 'automations', 'reference']);
-    expect(s.limits.join(' ')).toContain('Funnel-Seiten');
+    expect(s.limits.join(' ')).toContain('Funnel pages');
     expect(s.credentials).toEqual([expect.objectContaining({ key: 'api_key', secret: true })]);
   });
   it('refuses a wrong key and connects with the right one (account = the platform sub-domain)', async () => {
@@ -173,7 +173,7 @@ describe('systeme.io: import', () => {
     expect(kinds).toEqual(['add_note', 'send_email', 'wait', 'send_email']);
     expect(steps[1].body).toContain('{{contact.first_name|}}');
     expect(steps[2]).toMatchObject({ amount: 2, unit: 'days' });
-    expect(steps[3].body).toContain('again manually');
+    expect(steps[3].body).toContain('Add the content of the email');
     const rule = wfs.find((w) => w.name.startsWith('Rule 801'))!;
     expect(JSON.parse(rule.trigger)).toEqual({ type: 'contact.tag_added', config: { tag: 'Kunde' } });
     const rs = JSON.parse(rule.steps);
@@ -187,15 +187,15 @@ describe('systeme.io: import', () => {
     expect(imported.warnings.join('\n')).toContain('page_visited');
   });
 
-  it('keeps the funnels as a reference page in the wiki space "Umzug"', () => {
-    const space = h.one("SELECT * FROM wiki_spaces WHERE location_id = ? AND name = 'Umzug'");
+  it('keeps the funnels as a reference page in the wiki space "Migration"', () => {
+    const space = h.one("SELECT * FROM wiki_spaces WHERE location_id = ? AND name = 'Migration'");
     expect(space).toBeTruthy();
     const page = h.one("SELECT * FROM wiki_pages WHERE location_id = ? AND title = 'Funnels from systeme.io'");
     expect(page.space_id).toBe(space.id);
     expect(page.body).toContain('## Webinar-Funnel');
     expect(page.body).toContain('| 1 | Anmeldung | squeeze | https://meinshop.systeme.io/webinar-anmeldung |');
     expect(page.body).toContain('## Alter Funnel (inaktiv)');
-    expect(page.created_by_name).toBe('Umzug (systeme.io)');
+    expect(page.created_by_name).toBe('Migration (systeme.io)');
   });
 
   it('reports every kind in the job report', () => {
@@ -281,11 +281,11 @@ describe('systeme.io: rate limits and errors', () => {
     // Without a mapping the job reads the source first (the preview fails with the German message) …
     const early = await h.t.api.post('/api/umzug/jobs', { source: 'systeme', parts: ['contacts'] });
     expect(early.status).toBe(400);
-    expect(early.data.error).toContain('ungültig');
+    expect(early.data.error).toContain('invalid');
     // … with a mapping it starts, and the running job stops at the first 401 instead of going on.
     const job = await h.run({ source: 'systeme', parts: ['contacts'], mapping: { email: 'email' } });
     expect(job.status).toBe('failed');
-    expect(job.error).toContain('ungültig');
+    expect(job.error).toContain('invalid');
     h.t.app.services.umzugFetch = fake.fetch;
   });
 });

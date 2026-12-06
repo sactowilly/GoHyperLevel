@@ -154,7 +154,7 @@ export const hubspotImportModule: Module = {
       const log: string[] = job.log ?? [];
       const save = (p: HubSpotProgress) => db.run('UPDATE hubspot_jobs SET progress = ?, log = ?, updated_at = ? WHERE id = ?', JSON.stringify(p), JSON.stringify(log.slice(-200)), now(), jobId);
       const say = (s: string) => {
-        log.push(`${new Date().toLocaleTimeString('de-DE', { timeZone: 'Europe/Berlin' })} ${s}`);
+        log.push(`${new Date().toLocaleTimeString('en-GB', { timeZone: 'Europe/Berlin' })} ${s}`);
         save(progress);
       };
       db.run(`UPDATE hubspot_jobs SET status = 'running', error = NULL, updated_at = ? WHERE id = ?`, now(), jobId);

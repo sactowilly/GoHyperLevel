@@ -1,6 +1,6 @@
 # Courses in depth (video, discussion, paths, cohorts)
 
-**Kurse** (Mitgliederbereich) already had modules, lessons, drip and a passwordless member portal. This page covers what was added on top, in the style of Kajabi and Teachable: your **own hosted video**, **discussion and reviews**, **learning paths**, **cohorts**, **analytics** and an **installable member app**. Everything is per sub-account, German UI.
+**Courses** (membership area) already had modules, lessons, drip scheduling and a passwordless member portal. This page covers what was added on top, in the style of Kajabi and Teachable: your **own hosted video**, **discussion and reviews**, **learning paths**, **cohorts**, **analytics** and an **installable member app**. Everything is per sub-account, with an English interface.
 
 - [Hosted video](#hosted-video)
 - [The player](#the-player)

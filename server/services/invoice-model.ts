@@ -688,7 +688,7 @@ export const deYmd = (s: string | null | undefined): string => {
 };
 
 /** 1234.5 → "1.234,50" (no currency sign). */
-export const deAmount = (cents: number): string => new Intl.NumberFormat('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format((cents || 0) / 100);
+export const deAmount = (cents: number): string => new Intl.NumberFormat('en-GB', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format((cents || 0) / 100);
 
 /** The line the customer reads about payment: due date, Skonto. */
 export function paymentTermsText(i: { due_ymd?: string; skonto?: Skonto | null; issued_ymd: string; total_cents: number; currency?: string }): string {

@@ -165,7 +165,7 @@ Everything above is covered by tests with fake providers, a fake Twilio and a re
 2. **Each provider's live endpoints**: Deepgram `listen` (WebSocket with the `token` sub-protocol), AssemblyAI streaming v3 (token endpoint), ElevenLabs `stream-input`.
 3. **Recorded turns** need Twilio's recording URL to be fetchable right after the `<Record>` action (HyperLevel retries on 404).
 4. **Proxy:** WebSocket upgrades through your reverse proxy.
-5. **The assistant's voice:** a kie.ai connection (ElevenLabs Turbo 2.5, voice *Brian*, told the app's language – [living-boards.md](living-boards.md#the-companions-voice)) or Google Cloud Text-to-Speech `de-DE-Chirp3-HD-Iapetus` (German UI) / `en-US-Chirp3-HD-Iapetus` (English UI) with your own key (Text-to-Speech API enabled) and the browser fallback (a natural male voice of the language, e.g. *Microsoft Conrad Online (Natural)* in Edge) in focus mode.
+5. **The assistant's voice:** a kie.ai connection (ElevenLabs Turbo 2.5, voice *Brian*, told the app's language – [living-boards.md](living-boards.md#the-companions-voice)) or Google Cloud Text-to-Speech `en-US-Chirp3-HD-Iapetus` with your own key (Text-to-Speech API enabled) and the browser fallback (a natural English voice, e.g. *Microsoft Conrad Online (Natural)* in Edge) in focus mode.
 
 ## Troubleshooting
 

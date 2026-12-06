@@ -512,7 +512,7 @@ An `ActionOutcome` may carry `result` (log line), `output`, `vars`, `fields` (co
 **What the tests check for you.** `tests/wfx-counts.test.ts` fails when a registered step or trigger is missing from the
 catalogue (or has no label, summary or category). `tests/wfx-sweep.test.ts` walks the catalogue: it fires the event of
 **every** trigger (with its `sample`) and expects a run, and runs **every** action with its `sample` settings behind the
-outbound guard, expecting a result or a readable German error – never a JavaScript error name or a stack frame. A new step
+outbound guard, expecting a result or a readable English error – never a JavaScript error name or a stack frame. A new step
 that has no `sample` is run with empty settings, so give it one. What a step actually does still needs its own test.
 
 ## All actions

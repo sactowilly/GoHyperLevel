@@ -165,7 +165,7 @@ export const lockAllows = (l: LockRow | undefined | null, userId: string | null 
   return !a || (!!userId && a.user_id === userId);
 };
 
-export const lockMessage = (l: LockRow) => `${l.user_name || "Someone"} bearbeitet die Datei gerade – sie ist bis ${new Date(l.expires_at).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Berlin' })} Uhr gesperrt. Schreibgeschützt öffnen oder später erneut versuchen.`;
+export const lockMessage = (l: LockRow) => `${l.user_name || "Someone"} bearbeitet die Datei gerade – sie ist bis ${new Date(l.expires_at).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Berlin' })} Uhr gesperrt. Schreibgeschützt öffnen oder später erneut versuchen.`;
 
 /** How a version's author shows in the history. */
 export function authorLabel(v: { author_name: string; author_kind: string }): string {

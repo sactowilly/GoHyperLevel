@@ -290,13 +290,13 @@ export const umzugModule: Module = {
         throw bad(e instanceof UmzugError ? e.message : `${r.def.label}: ${(e as Error).message}`);
       }
       const preview = buildPreview(app, loc, r.source, 'api', described, r.ns, body?.mapping);
-      if (r.parts.includes('students') && !r.parts.includes('contacts') && !preview.existing.contact) preview.warnings.push('Zugänge werden nur für Personen angelegt, die schon übernommen wurden – nimm „Kontakte“ mit dazu.');
+      if (r.parts.includes('students') && !r.parts.includes('contacts') && !preview.existing.contact) preview.warnings.push('Course access is created only for people already imported. Include “Contacts” in this import.');
       return { preview, origin: 'api', connection_id: r.connection.id, file_ids: [], parts: r.parts };
     };
     const fileWarnings = (files: LoadedFile[], def: SourceDef) => {
       const w: string[] = [];
-      for (const f of files) if (f.kind === 'contacts' && !f.tables.some((t) => t.header.some((h) => /e-?mail/i.test(h)))) w.push(`In „${f.name}“ habe ich keine E-Mail-Spalte gefunden – Kontakte ohne E-Mail und Telefon werden übersprungen.`);
-      if (files.some((f) => f.kind === 'students') && !files.some((f) => f.kind === 'contacts')) w.push('Zugänge legen die Personen bei Bedarf selbst an (per E-Mail).');
+      for (const f of files) if (f.kind === 'contacts' && !f.tables.some((t) => t.header.some((h) => /e-?mail/i.test(h)))) w.push(`No email column was found in “${f.name}”; contacts without an email address or phone number will be skipped.`);
+      if (files.some((f) => f.kind === 'students') && !files.some((f) => f.kind === 'contacts')) w.push('People may be created from course access records when needed (using their email address).');
       void def;
       return w;
     };
@@ -331,7 +331,7 @@ export const umzugModule: Module = {
     const summaryLine = (p: Progress) =>
       reportLines(p.stats)
         .filter((l) => l.created + l.updated > 0 || l.failed)
-        .map((l) => `${l.label}: ${l.created} neu, ${l.updated} aktualisiert${l.failed ? `, ${l.failed} Fehler` : ''}`)
+        .map((l) => `${l.label}: ${l.created} created, ${l.updated} updated${l.failed ? `, ${l.failed} failed` : ''}`)
         .join('; ');
 
     const pending = new Set<Promise<unknown>>();
@@ -348,7 +348,7 @@ export const umzugModule: Module = {
       running.set(loc, flag);
       const log: string[] = [...(job.log ?? [])];
       const say = (s: string) => {
-        log.push(`${new Date().toLocaleTimeString('de-DE', { timeZone: 'Europe/Berlin' })} ${s}`);
+        log.push(`${new Date().toLocaleTimeString('en-GB', { timeZone: 'Europe/Berlin' })} ${s}`);
         db.run('UPDATE umzug_jobs SET log = ?, updated_at = ? WHERE id = ?', JSON.stringify(log.slice(-200)), now(), jobId);
       };
       db.run(`UPDATE umzug_jobs SET status = 'running', error = NULL, updated_at = ? WHERE id = ?`, now(), jobId);
@@ -356,12 +356,12 @@ export const umzugModule: Module = {
         try {
           job = jobRow(app, jobId)!;
           const input = inputFor(loc, job);
-          say(job.progress?.done_steps?.length ? `Fortgesetzt bei „${job.progress.step}“` : job.kind === 'dry_run' ? 'Probelauf gestartet' : 'Import gestartet');
+          say(job.progress?.done_steps?.length ? `Resumed at “${job.progress.step}”` : job.kind === 'dry_run' ? 'Dry run started' : 'Import started');
           const p = await runJob(app, job, input, { cancelled: () => flag.cancel, log: say, save: (pr, w) => save(jobId, pr, w) });
           const report = reportLines(p.stats);
           db.run(`UPDATE umzug_jobs SET status = 'done', finished_at = ?, updated_at = ?, result = ? WHERE id = ?`, now(), now(), JSON.stringify({ report }), jobId);
-          say(job.kind === 'dry_run' ? 'Probelauf fertig – es wurde nichts geschrieben' : "Done");
-          audit(job, job.kind === 'dry_run' ? 'umzug.dryrun.done' : 'umzug.import.done', `${SOURCES[job.source].label}: ${summaryLine(p) || 'nichts zu tun'}`);
+          say(job.kind === 'dry_run' ? 'Dry run complete—no data was written' : 'Import complete');
+          audit(job, job.kind === 'dry_run' ? 'umzug.dryrun.done' : 'umzug.import.done', `${SOURCES[job.source].label}: ${summaryLine(p) || 'nothing to do'}`);
           // Uploaded exports hold personal data: they go once the import is through (a dry run keeps them).
           if (job.kind === 'import' && job.origin === 'file' && !job.options?.keep_files) for (const fid of job.file_ids) {
             const f = db.get<any>('SELECT * FROM umzug_files WHERE id = ?', fid);
@@ -370,7 +370,7 @@ export const umzugModule: Module = {
         } catch (e) {
           const paused = e instanceof Cancelled;
           const msg = (e as Error).message;
-          say(paused ? 'Pausiert – mit „Fortsetzen“ geht es an derselben Stelle weiter' : `Abgebrochen: ${msg}`);
+          say(paused ? 'Paused—resume to continue from the same point' : `Stopped: ${msg}`);
           db.run(`UPDATE umzug_jobs SET status = ?, error = ?, updated_at = ? WHERE id = ?`, paused ? 'interrupted' : 'failed', paused ? null : msg.slice(0, 500), now(), jobId);
           if (!paused) audit(job, job.kind === 'dry_run' ? 'umzug.dryrun.failed' : 'umzug.import.failed', msg);
         } finally {
@@ -423,15 +423,15 @@ export const umzugModule: Module = {
       const flag = { jobId: j.id, cancel: false };
       running.set(ctx.locationId, flag);
       db.run(`UPDATE umzug_jobs SET status = 'undoing', result = ?, updated_at = ? WHERE id = ?`, JSON.stringify({ ...(j.result ?? {}), phase: 'undo' }), now(), j.id);
-      audit(j, 'umzug.undo.start', `${SOURCES[j.source].label}: Umzug vom ${j.created_at.slice(0, 10)} wird rückgängig gemacht`, actor(ctx));
+      audit(j, 'umzug.undo.start', `${SOURCES[j.source].label}: undoing the import from ${j.created_at.slice(0, 10)}`, actor(ctx));
       track(
         undoJob(app, j, (done, total) => db.run('UPDATE umzug_jobs SET updated_at = ?, progress = ? WHERE id = ?', now(), JSON.stringify({ ...j.progress, undo: { done, total } }), j.id))
           .then((res) => {
             db.run(`UPDATE umzug_jobs SET status = 'undone', undone_at = ?, updated_at = ?, result = ? WHERE id = ?`, now(), now(), JSON.stringify({ ...(j.result ?? {}), undo: res }), j.id);
-            audit(j, 'umzug.undo.done', `${Object.entries(res.deleted).map(([k, n]) => `${n} ${k}`).join(', ') || 'nichts'} gelöscht, ${res.restored} Kontakte zurückgesetzt`, actor(ctx));
+            audit(j, 'umzug.undo.done', `${Object.entries(res.deleted).map(([k, n]) => `${n} ${k}`).join(', ') || 'nothing'} deleted, ${res.restored} contacts restored`, actor(ctx));
           })
           .catch((e) => {
-            db.run(`UPDATE umzug_jobs SET status = 'failed', error = ?, updated_at = ? WHERE id = ?`, `Rückgängig: ${(e as Error).message}`.slice(0, 500), now(), j.id);
+            db.run(`UPDATE umzug_jobs SET status = 'failed', error = ?, updated_at = ? WHERE id = ?`, `Undo failed: ${(e as Error).message}`.slice(0, 500), now(), j.id);
             audit(j, 'umzug.undo.failed', (e as Error).message, actor(ctx));
           })
           .finally(() => running.delete(ctx.locationId)),

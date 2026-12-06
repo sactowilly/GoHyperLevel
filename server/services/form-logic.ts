@@ -516,7 +516,7 @@ export function pickEnding(endings: Ending[] | undefined, values: Record<string,
 /** Number as shown to people: German separators, at most two decimals, optionally euro or percent. */
 export function formatValue(v: number, format: 'number' | 'currency' | 'percent' = 'number'): string {
   const n = Math.round(v * 100) / 100;
-  const base = new Intl.NumberFormat('de-DE', { minimumFractionDigits: format === 'currency' ? 2 : 0, maximumFractionDigits: 2 }).format(n);
+  const base = new Intl.NumberFormat('en-GB', { minimumFractionDigits: format === 'currency' ? 2 : 0, maximumFractionDigits: 2 }).format(n);
   return format === 'currency' ? `${base} €` : format === 'percent' ? `${base} %` : base;
 }
 

@@ -112,7 +112,7 @@ export class VendorHttp {
         continue;
       }
       if (r.status === 429 || r.status >= 500) {
-        if (attempt >= max) throw new UmzugError(r.status, r.status === 429 ? `${this.o.vendor}-Limit erreicht – bitte später fortsetzen` : `${this.o.vendor} antwortet mit Fehler ${r.status}`, where);
+        if (attempt >= max) throw new UmzugError(r.status, r.status === 429 ? `${this.o.vendor} rate limit reached—resume later` : `${this.o.vendor} returned error ${r.status}`, where);
         const ra = this.retryAfter(r);
         const wait = ra !== undefined ? Math.min(ra * 1000, 60_000) : Math.min((this.o.retryBaseMs ?? 1000) * 2 ** attempt, Math.max(30_000, (this.o.retryBaseMs ?? 0) * 4));
         this.waits.push(wait);
@@ -130,17 +130,17 @@ export class VendorHttp {
         const own = this.o.errorText?.(j) ?? (typeof j?.message === 'string' ? j.message : typeof j?.error === 'string' ? j.error : typeof j?.detail === 'string' ? j.detail : undefined);
         const msg =
           r.status === 401
-            ? `${this.o.vendor}: Zugangsdaten ungültig oder abgelaufen`
+            ? `${this.o.vendor}: credentials are invalid or expired`
             : r.status === 403
-              ? `${this.o.vendor}: fehlende Berechtigung für ${where}${own ? ` (${String(own).slice(0, 120)})` : ''}`
+              ? `${this.o.vendor}: missing permission for ${where}${own ? ` (${String(own).slice(0, 120)})` : ''}`
               : r.status === 404
-                ? `Bei ${this.o.vendor} nicht vorhanden: ${where}`
+                ? `Not found in ${this.o.vendor}: ${where}`
                 : `${this.o.vendor}: ${String(own ?? `HTTP ${r.status}`).slice(0, 200)}`;
         throw new UmzugError(r.status, msg, where);
       }
       const soft = r.ok ? this.o.softLimit?.(j) : undefined;
       if (soft !== undefined) {
-        if (attempt >= max) throw new UmzugError(429, `${this.o.vendor}-Limit erreicht – bitte später fortsetzen`, where);
+        if (attempt >= max) throw new UmzugError(429, `${this.o.vendor} rate limit reached—resume later`, where);
         const wait = Math.min(Math.max(soft, 1) * 1000, 60_000);
         this.waits.push(wait);
         await sleep(wait);

@@ -54,7 +54,7 @@ export interface Issue {
   tip: string;
 }
 
-const pct = (r: number) => `${(Math.round(r * 10_000) / 100).toLocaleString('de-DE')} %`;
+const pct = (r: number) => `${(Math.round(r * 10_000) / 100).toLocaleString('en-GB')} %`;
 
 /** The verdict for some counts: ok, warn or critical (or "few" when there is too little data to say). */
 export function judge(c: Counts): { level: Level; issues: Issue[]; rates: Rates } {

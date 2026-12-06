@@ -9,7 +9,7 @@ import { FONTS, PRESETS, cleanTheme } from '../services/form-themes.js';
 import { captchaKeys } from '../services/form-captcha.js';
 
 /**
- * The form editor's library (docs/forms.md): the template gallery (German starting points, opened as a normal form), the theme presets and
+ * The form editor's library (docs/forms.md): the template gallery (English starting points, opened as a normal form), the theme presets and
  * the Turnstile keys of the sub-account (secret key sealed, never returned). These routes sit before /api/forms/:id in the registry.
  */
 
@@ -47,7 +47,7 @@ export const formLibraryModule: Module = {
         if (!db.get('SELECT id FROM products WHERE id = ? AND location_id = ?', productId, ctx.locationId)) throw bad("Product not found");
       }
       const draft = t.fields.map((f) => (f.type === 'payment' ? { ...f, product_id: productId } : { ...f }));
-      const settings = { submit_text: 'Absenden', thank_you: 'Danke! Wir melden uns in Kürze.', tags: [], notify_team: true, ...t.settings, mode: t.mode };
+      const settings = { submit_text: 'Submit', thank_you: "Thank you! We'll be in touch soon.", tags: [], notify_team: true, ...t.settings, mode: t.mode };
       const fields = cleanFields(draft, { mode: t.mode, productOk: (pid) => !!db.get('SELECT id FROM products WHERE id = ? AND location_id = ?', pid, ctx.locationId) });
       const cleaned = cleanFormSettings(settings, fields);
       if (cleaned.theme) cleaned.theme = cleanTheme(cleaned.theme);

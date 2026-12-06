@@ -174,7 +174,7 @@ export const callerIdsModule: Module = {
       const p = (ctx.body ?? {}) as Record<string, string>;
       if (r && r.status !== 'verified') {
         if (String(p.VerificationStatus) === 'success') markVerified(r, /^PN[0-9a-fA-F]{32}$/.test(String(p.OutgoingCallerIdSid ?? '')) ? String(p.OutgoingCallerIdSid) : null);
-        else db.run(`UPDATE caller_ids SET status = 'failed', error = ?, updated_at = ? WHERE id = ?`, 'Bestätigung fehlgeschlagen – Code nicht oder falsch eingegeben', now(), r.id);
+        else db.run(`UPDATE caller_ids SET status = 'failed', error = ?, updated_at = ? WHERE id = ?`, 'Verification failed—the code was not entered or was incorrect.', now(), r.id);
       }
       return text(twiml(''), 'text/xml; charset=utf-8');
     });

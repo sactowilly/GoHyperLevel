@@ -10,7 +10,7 @@ import { stripHtml, toCents, toIso } from './umzug-text.js';
 
 const BASE = 'https://api.kajabi.com/v1';
 const PAGE = 100;
-const NO_LESSONS = 'Kajabi liefert Lektionen und Videos nicht über die API – die Kurse sind angelegt, den Aufbau kannst du mit der Kursstruktur-Datei (CSV/JSON) nachladen.';
+const NO_LESSONS = 'Kajabi does not provide lessons or videos through its API. Courses are created; you can import their structure from a course outline file (CSV/JSON).';
 
 const http = (creds: Record<string, string>, _meta: Record<string, string>, deps: { fetch?: any; sleep?: any; pauseMs?: number }) => {
   let token = '';
@@ -30,10 +30,10 @@ const http = (creds: Record<string, string>, _meta: Record<string, string>, deps
       try {
         r = await f(`${BASE}/oauth/token`, { method: 'POST', headers: { 'content-type': 'application/x-www-form-urlencoded', accept: 'application/json' }, body: new URLSearchParams({ grant_type: 'client_credentials', client_id: creds.client_id ?? '', client_secret: creds.client_secret ?? '' }).toString() });
       } catch (e) {
-        throw new UmzugError(0, `Kajabi nicht erreichbar: ${(e as Error).message}`);
+        throw new UmzugError(0, `Kajabi could not be reached: ${(e as Error).message}`);
       }
       const j: any = await r.json().catch(() => ({}));
-      if (!r.ok || !j.access_token) throw new UmzugError(401, 'Kajabi: Client-ID oder Client-Secret ungültig');
+      if (!r.ok || !j.access_token) throw new UmzugError(401, 'Kajabi: client ID or client secret is invalid');
       token = String(j.access_token);
       expires = Date.now() + Number(j.expires_in ?? 3600) * 1000;
     },
@@ -85,21 +85,21 @@ async function describe(h: VendorHttp, parts: PartKey[]) {
     await total('contacts', 'contacts', "Contacts", '/contacts');
     await total('contacts', 'tags', 'Tags', '/tags');
     fields.push(
-      { ref: 'email', label: 'E-Mail', type: 'email', std: 'email', group: 'standard' },
+      { ref: 'email', label: 'Email', type: 'email', std: 'email', group: 'standard' },
       { ref: 'first_name', label: "First name", type: 'text', std: 'first_name', group: 'standard' },
       { ref: 'last_name', label: "Last name", type: 'text', std: 'last_name', group: 'standard' },
       { ref: 'phone_number', label: "Phone", type: 'phone', std: 'phone', group: 'standard' },
-      { ref: 'business_number', label: 'Telefon (geschäftlich)', type: 'phone', group: 'custom' },
+      { ref: 'business_number', label: 'Business phone', type: 'phone', group: 'custom' },
       { ref: 'address_line_1', label: "Street", type: 'text', std: 'address', group: 'standard' },
-      { ref: 'address_city', label: 'Ort', type: 'text', std: 'city', group: 'standard' },
+      { ref: 'address_city', label: 'City', type: 'text', std: 'city', group: 'standard' },
       { ref: 'address_zip', label: "Postcode", type: 'text', std: 'postal_code', group: 'standard' },
       { ref: 'address_country', label: "Country", type: 'text', std: 'country', group: 'standard' },
-      { ref: 'address_state', label: 'Bundesland', type: 'text', group: 'custom' },
+      { ref: 'address_state', label: 'State/Region', type: 'text', group: 'custom' },
     );
   }
-  if (parts.includes('courses')) await total('courses', 'products', 'Produkte (als Kurse)', '/products');
-  if (parts.includes('products')) await total('products', 'offers', 'Angebote (Offers)', '/offers');
-  if (parts.includes('students')) await total('students', 'purchases', 'Käufe (Zugänge)', '/purchases');
+  if (parts.includes('courses')) await total('courses', 'products', 'Products (as courses)', '/products');
+  if (parts.includes('products')) await total('products', 'offers', 'Offers', '/offers');
+  if (parts.includes('students')) await total('students', 'purchases', 'Purchases (course access)', '/purchases');
   return { counts, fields, warnings: parts.includes('courses') ? [NO_LESSONS] : [] };
 }
 
@@ -135,20 +135,20 @@ const steps = (): StepDef[] => [
   },
   {
     id: 'courses',
-    label: 'Produkte → Kurse',
+    label: 'Products → Courses',
     part: 'courses',
     async *run(ctx): AsyncGenerator<Batch> {
       const all = await everything(ctx.http, '/products', ctx);
       const skipped = all.filter((p) => !isCourse(p));
-      if (skipped.length) ctx.warn(`Kajabi: ${skipped.length} Produkte (${skipped.slice(0, 3).map((p) => p.attributes?.title).join(', ')}) sind keine Kurse und wurden nicht übernommen`);
+      if (skipped.length) ctx.warn(`Kajabi: ${skipped.length} products (${skipped.slice(0, 3).map((p) => p.attributes?.title).join(', ')}) are not courses and were skipped.`);
       ctx.warn(NO_LESSONS);
-      const records: RCourse[] = all.filter(isCourse).map((p) => ({ kind: 'course', ext: `p:${p.id}`, title: String(p.attributes?.title ?? `Produkt ${p.id}`), description: stripHtml(p.attributes?.description ?? ''), cover: p.attributes?.thumbnail_url ?? p.attributes?.image_url, modules: [] }));
+      const records: RCourse[] = all.filter(isCourse).map((p) => ({ kind: 'course', ext: `p:${p.id}`, title: String(p.attributes?.title ?? `Product ${p.id}`), description: stripHtml(p.attributes?.description ?? ''), cover: p.attributes?.thumbnail_url ?? p.attributes?.image_url, modules: [] }));
       yield { records, cursor: undefined };
     },
   },
   {
     id: 'offers',
-    label: 'Angebote → Produkte',
+    label: 'Offers → Products',
     part: 'products',
     async *run(ctx): AsyncGenerator<Batch> {
       for await (const pg of pages(ctx.http, '/offers', {}, ctx, Number(ctx.cursor ?? 1))) {
@@ -156,7 +156,7 @@ const steps = (): StepDef[] => [
           const a = o.attributes ?? {};
           const recurring = /subscription|recurring/i.test(String(a.payment_type ?? a.offer_type ?? '')) || a.recurring_offer === true;
           const price = a.price_in_cents !== undefined ? Number(a.price_in_cents) : toCents(a.price ?? a.amount);
-          return { kind: 'product', ext: `o:${o.id}`, name: String(a.title ?? a.name ?? `Angebot ${o.id}`), description: stripHtml(a.description ?? ''), price_cents: price || 0, currency: a.currency ? String(a.currency).toUpperCase() : undefined, recurring: recurring ? { interval: /year|annual|jähr/i.test(String(a.recurring_interval ?? a.interval ?? '')) ? 'year' : 'month' } : undefined, active: a.archived === true || a.active === false ? false : true };
+          return { kind: 'product', ext: `o:${o.id}`, name: String(a.title ?? a.name ?? `Offer ${o.id}`), description: stripHtml(a.description ?? ''), price_cents: price || 0, currency: a.currency ? String(a.currency).toUpperCase() : undefined, recurring: recurring ? { interval: /year|annual|jähr/i.test(String(a.recurring_interval ?? a.interval ?? '')) ? 'year' : 'month' } : undefined, active: a.archived === true || a.active === false ? false : true };
         });
         yield { records, cursor: pg.next, total: pg.total };
       }
@@ -164,7 +164,7 @@ const steps = (): StepDef[] => [
   },
   {
     id: 'purchases',
-    label: 'Käufe → Kurszugänge',
+    label: 'Purchases → Course access',
     part: 'students',
     async *run(ctx): AsyncGenerator<Batch> {
       // offer → product, so a purchase of an offer opens the course of its product.
@@ -186,23 +186,23 @@ const steps = (): StepDef[] => [
 export const KAJABI: SourceDef = {
   key: 'kajabi',
   label: 'Kajabi',
-  tagline: 'Kontakte mit Tags, Produkte als Kurse, Angebote, Kurszugänge',
+  tagline: 'Contacts with tags, products as courses, offers and course access',
   credentials: [
-    { key: 'client_id', label: "Client ID", hint: 'Kajabi → Einstellungen → Entwickler (API) → „Create API Key“' },
-    { key: 'client_secret', label: 'Client-Secret', secret: true },
+    { key: 'client_id', label: "Client ID", hint: 'Kajabi → Settings → Developers (API) → “Create API Key”' },
+    { key: 'client_secret', label: 'Client secret', secret: true },
   ],
-  howto: ['In Kajabi: Einstellungen → „API“ bzw. „Entwickler“ → neuen API-Zugang erstellen (Client-ID und Client-Secret).', 'Beides hier eintragen. Der API-Zugang ist nicht in jedem Kajabi-Tarif enthalten – dann nimm die Export-Dateien (Kontakte, Käufe, Kursstruktur).', 'Kajabi liefert keine Lektionen und Videos über die API: Kurse werden angelegt, der Aufbau kommt aus der Kursstruktur-Datei.'],
-  limits: ['Lektionen, Videos und Dateien der Kurse (nicht über die API – dafür die Kursstruktur-Datei)','Community, Podcasts und Coaching-Produkte','Seiten, Funnels und E-Mail-Sequenzen','Laufende Abos bleiben beim Zahlungsanbieter (Stripe/PayPal) – neue Zahlungen musst du in HyperLevel einrichten'],
+  howto: ['In Kajabi, go to Settings → “API” or “Developers” and create API access (client ID and client secret).', 'Enter both values here. API access is not included in every Kajabi plan; if yours does not include it, use export files (contacts, purchases and course structure).', 'Kajabi does not provide lessons or videos through the API: courses are created, and their structure comes from the course structure file.'],
+  limits: ['Course lessons, videos and files (not available through the API; use the course structure file)','Community, podcasts and coaching products','Pages, funnels and email sequences','Active subscriptions stay with the payment provider (Stripe/PayPal); configure new payments in HyperLevel'],
   parts: [
-    { key: 'contacts', label: 'Kontakte und Tags', on: true, note: 'Abgemeldete Kontakte bekommen „Nicht stören“.' },
-    { key: 'products', label: 'Angebote → Produkte', on: true },
-    { key: 'courses', label: 'Produkte → Kurse (ohne Lektionen)', on: true, note: 'Lektionen und Videos stellt die API nicht bereit – siehe Kursstruktur-Datei.' },
-    { key: 'students', label: 'Käufe → Kurszugänge', on: true },
+    { key: 'contacts', label: 'Contacts and tags', on: true, note: 'Unsubscribed contacts are marked “Do not disturb.”' },
+    { key: 'products', label: 'Offers → products', on: true },
+    { key: 'courses', label: 'Products → courses (without lessons)', on: true, note: 'The API does not provide lessons or videos; see the course structure file.' },
+    { key: 'students', label: 'Purchases → course access', on: true },
   ],
   exports: [
-    { key: 'contacts', label: 'Kontakte-Export (CSV)', accept: ['.csv'], describe: 'Kontakte → Export (Name, E-Mail, Tags, Datum).', part: 'contacts' },
-    { key: 'courses', label: 'Kursstruktur (CSV/JSON)', accept: ['.csv', '.json'], describe: 'Eigene Datei mit course, module, lesson, video_url, text – aus Kajabi lässt sich der Aufbau nicht exportieren.', part: 'courses' },
-    { key: 'students', label: 'Käufe/Teilnehmer (CSV)', accept: ['.csv'], describe: 'Transaktionen oder Teilnehmerliste mit E-Mail und Produkt.', part: 'students' },
+    { key: 'contacts', label: 'Contacts export (CSV)', accept: ['.csv'], describe: 'Contacts → Export (name, email, tags, date).', part: 'contacts' },
+    { key: 'courses', label: 'Course structure (CSV/JSON)', accept: ['.csv', '.json'], describe: 'Your own file with course, module, lesson, video_url and text; Kajabi cannot export this structure.', part: 'courses' },
+    { key: 'students', label: 'Purchases/students (CSV)', accept: ['.csv'], describe: 'Transactions or student list with email and product.', part: 'students' },
   ],
   http,
   async connect(creds, deps): Promise<Account> {

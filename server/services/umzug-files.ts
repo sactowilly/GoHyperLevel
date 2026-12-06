@@ -14,11 +14,11 @@ import { cleanHtml, stripHtml, toCents, toIso } from './umzug-text.js';
 
 export type FileKind = 'contacts' | 'deals' | 'courses' | 'students' | 'templates';
 export const FILE_KINDS: { key: FileKind; label: string; part: PartKey; accept: string[]; describe: string }[] = [
-  { key: 'contacts', label: 'Kontakte (CSV)', part: 'contacts', accept: ['.csv', '.tsv', '.txt', '.json', '.zip'], describe: 'Export deiner Kontakte/Abonnenten/Personen – eine oder mehrere CSV-Dateien, auch als ZIP.' },
-  { key: 'deals', label: 'Deals (CSV)', part: 'deals', accept: ['.csv', '.tsv', '.txt', '.json'], describe: 'Export deiner Deals bzw. Opportunities mit Pipeline, Stufe, Wert und Person.' },
-  { key: 'courses', label: 'Kursaufbau (CSV oder JSON)', part: 'courses', accept: ['.csv', '.json'], describe: 'Kursstruktur: Spalten course, module, lesson, video_url, text – oder JSON mit courses → modules → lessons.' },
-  { key: 'students', label: 'Teilnehmer und Zugänge (CSV)', part: 'students', accept: ['.csv', '.tsv', '.txt'], describe: 'Wer hat welchen Kurs: E-Mail, Kurs, Datum, optional Fortschritt.' },
-  { key: 'templates', label: 'E-Mail-Vorlagen (HTML)', part: 'templates', accept: ['.html', '.htm', '.zip'], describe: 'HTML-Dateien deiner Vorlagen oder Broadcasts, auch als ZIP.' },
+  { key: 'contacts', label: 'Contacts (CSV)', part: 'contacts', accept: ['.csv', '.tsv', '.txt', '.json', '.zip'], describe: 'Export of your contacts, subscribers or people—one or more CSV files, optionally in a ZIP archive.' },
+  { key: 'deals', label: 'Deals (CSV)', part: 'deals', accept: ['.csv', '.tsv', '.txt', '.json'], describe: 'Export of your deals or opportunities with pipeline, stage, value and contact.' },
+  { key: 'courses', label: 'Course structure (CSV or JSON)', part: 'courses', accept: ['.csv', '.json'], describe: 'Course structure with course, module, lesson, video_url and text columns, or JSON with courses → modules → lessons.' },
+  { key: 'students', label: 'Students and access (CSV)', part: 'students', accept: ['.csv', '.tsv', '.txt'], describe: 'Who has access to which course: email, course, date and optional progress.' },
+  { key: 'templates', label: 'Email templates (HTML)', part: 'templates', accept: ['.html', '.htm', '.zip'], describe: 'HTML files for your templates or broadcasts, optionally in a ZIP archive.' },
 ];
 export const isFileKind = (v: unknown): v is FileKind => FILE_KINDS.some((k) => k.key === v);
 
@@ -74,7 +74,7 @@ export function parseDelimited(input: string): string[][] {
       push();
       if (row.some((f) => f !== '')) rows.push(row);
       row = [];
-      if (rows.length > MAX_ROWS) throw new Error(`More than ${MAX_ROWS.toLocaleString('de-DE')} rows; please split the file`);
+      if (rows.length > MAX_ROWS) throw new Error(`More than ${MAX_ROWS.toLocaleString('en-GB')} rows; please split the file`);
     } else field += ch;
   }
   push();
@@ -311,12 +311,12 @@ export function contactRecord(cols: ContactCols, row: string[], tableName: strin
       if (consent && consent !== 'ok' && consent !== 'pending' && consent !== 'unknown') proofs.push({ basis: 'revoked', at: undefined });
       else if (consent === 'pending' || consent === 'unknown') {
         /* nothing to say */
-      } else if (optMail === true) proofs.push({ basis: 'confirmed', method: 'Opt-in-Spalte der Export-Datei', at: rec.created_at });
-      else if (optMail === false) proofs.push({ basis: 'none', method: 'Opt-in-Spalte der Export-Datei: nein' });
-      else proofs.push({ basis: 'legacy', method: 'Export-Datei', at: rec.created_at });
+      } else if (optMail === true) proofs.push({ basis: 'confirmed', method: 'Export file opt-in column', at: rec.created_at });
+      else if (optMail === false) proofs.push({ basis: 'none', method: 'Export file opt-in column: no' });
+      else proofs.push({ basis: 'legacy', method: 'Export file', at: rec.created_at });
     }
-    if (optSms === true) proofs.push({ channel: 'sms', basis: 'confirmed', method: 'Opt-in-Spalte der Export-Datei', at: rec.created_at });
-    else if (optSms === false) proofs.push({ channel: 'sms', basis: 'none', method: 'Opt-in-Spalte der Export-Datei: nein' });
+    if (optSms === true) proofs.push({ channel: 'sms', basis: 'confirmed', method: 'Export file opt-in column', at: rec.created_at });
+    else if (optSms === false) proofs.push({ channel: 'sms', basis: 'none', method: 'Export file opt-in column: no' });
     if (proofs.length) rec.proof = proofs;
   }
   if (!emailOk(email) && !Object.keys(values).length) return undefined;
@@ -483,9 +483,9 @@ export function fileCounts(files: LoadedFile[]): CountRow[] {
     out.push({ part: 'courses', key: 'courses', label: "Courses", total: cs.length }, { part: 'courses', key: 'lessons', label: "Lessons", total: cs.reduce((n, c) => n + c.modules.reduce((m, x) => m + x.lessons.length, 0), 0) });
   }
   const students = tablesOf(files, 'students');
-  if (students.length) out.push({ part: 'students', key: 'students', label: 'Zugänge', total: studentRecords(students).length });
+  if (students.length) out.push({ part: 'students', key: 'students', label: 'Course access', total: studentRecords(students).length });
   const templates = tablesOf(files, 'templates');
-  if (templates.length) out.push({ part: 'templates', key: 'templates', label: 'E-Mail-Vorlagen', total: templateRecords(templates).length });
+  if (templates.length) out.push({ part: 'templates', key: 'templates', label: 'Email templates', total: templateRecords(templates).length });
   return out;
 }
 
@@ -519,7 +519,7 @@ export function fileSteps(source: SourceKey, files: LoadedFile[], parts: PartKey
   if (parts.includes('deals') && dealTables.length) {
     steps.push({
       id: 'deals',
-      label: 'Pipelines und Deals',
+      label: 'Pipelines and deals',
       part: 'deals',
       async *run(ctx) {
         const { pipelines, deals } = dealRecords(dealTables);
@@ -533,7 +533,7 @@ export function fileSteps(source: SourceKey, files: LoadedFile[], parts: PartKey
   if (parts.includes('courses') && courseTables.length) {
     steps.push({
       id: 'courses',
-      label: 'Kurse und Lektionen',
+      label: 'Courses and lessons',
       part: 'courses',
       async *run() {
         const courses = courseRecords(courseTables);
@@ -545,7 +545,7 @@ export function fileSteps(source: SourceKey, files: LoadedFile[], parts: PartKey
   if (parts.includes('students') && studentTables.length) {
     steps.push({
       id: 'students',
-      label: 'Teilnehmer und Zugänge',
+      label: 'Students and course access',
       part: 'students',
       async *run(ctx) {
         const list = studentRecords(studentTables);
@@ -557,7 +557,7 @@ export function fileSteps(source: SourceKey, files: LoadedFile[], parts: PartKey
   if (parts.includes('templates') && templateTables.length) {
     steps.push({
       id: 'templates',
-      label: 'E-Mail-Vorlagen',
+      label: 'Email templates',
       part: 'templates',
       async *run() {
         yield { records: templateRecords(templateTables), cursor: undefined };
@@ -570,7 +570,7 @@ export function fileSteps(source: SourceKey, files: LoadedFile[], parts: PartKey
 /** One line for the wizard: what we think the file is. */
 export function detectLabel(source: SourceKey, tables: Table[], kind: FileKind): string {
   const h = tables.flatMap((t) => t.header).join('|');
-  if (source === 'mailchimp' && kind === 'contacts' && /LEID|OPTIN_TIME|MEMBER_RATING/i.test(h)) return 'Mailchimp-Audience-Export erkannt';
-  if (source === 'pipedrive' && /(person|deal) - /i.test(h)) return 'Pipedrive-Export erkannt';
+  if (source === 'mailchimp' && kind === 'contacts' && /LEID|OPTIN_TIME|MEMBER_RATING/i.test(h)) return 'Mailchimp audience export detected';
+  if (source === 'pipedrive' && /(person|deal) - /i.test(h)) return 'Pipedrive export detected';
   return `${SOURCE_LABELS[source]}: ${FILE_KINDS.find((k) => k.key === kind)!.label}`;
 }

@@ -22,7 +22,7 @@ export interface EmbedCard extends CardData {
 }
 export type EmbedRef = { kind: string; id: string };
 
-const dt = (iso: string | null | undefined, tz: string) => (iso ? new Date(iso).toLocaleString('de-DE', { timeZone: tz, day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : '–');
+const dt = (iso: string | null | undefined, tz: string) => (iso ? new Date(iso).toLocaleString('en-GB', { timeZone: tz, day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : '–');
 
 type Resolver = (app: App, ctx: Ctx, id: string, tz: string) => EmbedCard | Promise<EmbedCard>;
 

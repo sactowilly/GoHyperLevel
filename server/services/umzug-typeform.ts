@@ -247,7 +247,7 @@ const steps = (parts: PartKey[]): StepDef[] => {
 // --- describe ---------------------------------------------------------------------------------------------------
 
 const CONTACT_FIELDS: SourceField[] = [
-  { ref: 'email', label: 'E-Mail', type: 'email', std: 'email', group: 'standard' },
+  { ref: 'email', label: 'Email', type: 'email', std: 'email', group: 'standard' },
   { ref: 'first_name', label: "First name", type: 'text', std: 'first_name', group: 'standard' },
   { ref: 'last_name', label: "Last name", type: 'text', std: 'last_name', group: 'standard' },
   { ref: 'phone', label: "Phone", type: 'phone', std: 'phone', group: 'standard' },

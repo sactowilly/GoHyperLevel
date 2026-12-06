@@ -24,7 +24,7 @@ export function cleanSpeed(v: unknown): number | null {
   if (v === null || v === undefined || v === '' || v === 0 || v === '0') return null;
   const n = Number(v);
   if (!Number.isFinite(n) || !Number.isInteger(n)) throw bad("Sending speed: a whole number (messages per hour)");
-  if (n < MIN_SPEED || n > MAX_SPEED) throw bad(`Sending speed: between ${MIN_SPEED} and ${MAX_SPEED.toLocaleString('de-DE')} per hour (empty = default)`);
+  if (n < MIN_SPEED || n > MAX_SPEED) throw bad(`Sending speed: between ${MIN_SPEED} and ${MAX_SPEED.toLocaleString('en-GB')} per hour (empty = default)`);
   return n;
 }
 
@@ -101,6 +101,6 @@ export function warmupAdvice(o: { channel: string; sentTotal: number; remaining:
   return {
     ...base,
     level: fast ? 'warn' : 'info',
-    advice: `Über diesen Absender sind bisher erst ${o.sentTotal.toLocaleString('de-DE')} E-Mails verschickt worden. Neue Absender und Domains müssen „aufwärmen“: in den ersten 2–4 Wochen mit wenigen Mails pro Tag beginnen und täglich steigern, sonst landen sie schneller im Spam. ${fast ? `Empfehlung für diese Kampagne: höchstens ${WARMUP_PER_HOUR} pro Stunde – oder erst an einen Teil der Liste (z. B. die zuletzt aktiven Kontakte) senden.` : 'Mit dieser Geschwindigkeit geht es behutsam los.'}`,
+    advice: `Über diesen Absender sind bisher erst ${o.sentTotal.toLocaleString('en-GB')} E-Mails verschickt worden. Neue Absender und Domains müssen „aufwärmen“: in den ersten 2–4 Wochen mit wenigen Mails pro Tag beginnen und täglich steigern, sonst landen sie schneller im Spam. ${fast ? `Empfehlung für diese Kampagne: höchstens ${WARMUP_PER_HOUR} pro Stunde – oder erst an einen Teil der Liste (z. B. die zuletzt aktiven Kontakte) senden.` : 'Mit dieser Geschwindigkeit geht es behutsam los.'}`,
   };
 }

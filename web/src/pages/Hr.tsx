@@ -440,7 +440,7 @@ export function TeamCalendar({ compact }: { compact?: boolean }) {
     return x?.items.find((i: any) => i.employee_id === empId && i.start_date <= date && i.end_date >= date);
   };
   const dow = (day: number) => new Date(ym.y, ym.m, day).getDay();
-  const title = new Date(ym.y, ym.m, 1).toLocaleDateString('de-DE', { month: 'long', year: 'numeric' });
+  const title = new Date(ym.y, ym.m, 1).toLocaleDateString('en-GB', { month: 'long', year: 'numeric' });
   return (
     <div className="card" data-tour="hr-calendar">
       <div className="row" style={{ justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
@@ -520,7 +520,7 @@ function Vacations({ states, defaultState }: { states: Record<string, string>; d
               {r.data.holidays.map((h: any) => (
                 <tr key={h.date}>
                   <td>{germanDate(h.date)}</td>
-                  <td className="muted">{new Date(`${h.date}T12:00:00`).toLocaleDateString('de-DE', { weekday: 'long' })}</td>
+                  <td className="muted">{new Date(`${h.date}T12:00:00`).toLocaleDateString('en-GB', { weekday: 'long' })}</td>
                   <td>{h.name}</td>
                 </tr>
               ))}

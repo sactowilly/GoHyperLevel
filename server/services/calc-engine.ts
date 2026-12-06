@@ -25,7 +25,7 @@ const pos = (v: number) => (Number.isFinite(v) && v > 0 ? v : 0);
 const sum = (a: number[]) => a.reduce((s, v) => s + v, 0);
 const clone = <T>(v: T): T => JSON.parse(JSON.stringify(v));
 /** 49 → "49 €", 12.5 → "12,50 €" */
-export const eur = (v: number) => `${new Intl.NumberFormat('de-DE', { minimumFractionDigits: Number.isInteger(v) ? 0 : 2, maximumFractionDigits: 2 }).format(v)} €`;
+export const eur = (v: number) => `${new Intl.NumberFormat('en-GB', { minimumFractionDigits: Number.isInteger(v) ? 0 : 2, maximumFractionDigits: 2 }).format(v)} €`;
 
 /** Weights from percentages: scaled to 1; all zero → equal weights. */
 function weights(shares: number[]): number[] {
@@ -750,7 +750,7 @@ export function resolveInput(partial: unknown, base?: CalcInput): CalcInput {
 
 // --- text and tables --------------------------------------------------------------------------------------------------
 
-const de = (v: number, digits = 0) => new Intl.NumberFormat('de-DE', { maximumFractionDigits: digits, minimumFractionDigits: 0 }).format(v);
+const de = (v: number, digits = 0) => new Intl.NumberFormat('en-GB', { maximumFractionDigits: digits, minimumFractionDigits: 0 }).format(v);
 export const money = (v: number | null | undefined, digits = 0) => (v === null || v === undefined || !Number.isFinite(v) ? '–' : `${de(v, digits)} €`);
 
 export type MetricKey = 'revenue_gross' | 'revenue_net' | 'contribution' | 'ebit' | 'net_profit' | 'margin';

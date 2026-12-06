@@ -504,11 +504,11 @@ export type StdTarget = (typeof STD_TARGETS)[number];
 export const STD_LABELS: Record<StdTarget, string> = {
   first_name: "First name",
   last_name: "Last name",
-  email: 'E-Mail',
+  email: 'Email',
   phone: "Phone",
   company: "Company",
   address: "Street",
-  city: 'Ort',
+  city: 'City',
   postal_code: "Postcode",
   country: "Country",
   website: "Website",

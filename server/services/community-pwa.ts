@@ -53,7 +53,7 @@ export const OFFLINE_PATH = 'offline';
 
 export function offlineHtml(p: PwaPortal): string {
   const color = HEX.test(p.color) ? p.color : '#2563eb';
-  return `<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Offline · ${escapeHtml(p.name)}</title>
+  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Offline · ${escapeHtml(p.name)}</title>
 <style>body{margin:0;min-height:100vh;display:grid;place-items:center;padding:24px;box-sizing:border-box;font-family:system-ui,-apple-system,Segoe UI,sans-serif;background:#f6f7fb;color:#0f172a;text-align:center}
 .c{max-width:360px}.i{font-size:54px}h1{font-size:22px;margin:10px 0 6px}p{color:#475569;line-height:1.5;margin:0 0 20px}
 a{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:0 26px;border-radius:12px;background:${color};color:#fff;font-weight:700;text-decoration:none}

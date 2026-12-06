@@ -84,7 +84,7 @@ const CONTACT_STD = ['First_Name', 'Last_Name', 'Email', 'Phone', 'Mobile', 'Tit
 const LEAD_STD = ['First_Name', 'Last_Name', 'Company', 'Email', 'Phone', 'Mobile', 'Title', 'Street', 'City', 'Zip_Code', 'Country', 'Website', 'Lead_Status', 'Lead_Source', 'Email_Opt_Out', 'Description', 'Created_Time', 'Converted__s'];
 const LEAD_ADDRESS: Record<string, string> = { Street: 'Mailing_Street', City: 'Mailing_City', Zip_Code: 'Mailing_Zip', Country: 'Mailing_Country' };
 const STD: Record<string, StdTarget> = { Email: 'email', First_Name: 'first_name', Last_Name: 'last_name', Phone: 'phone', Mailing_Street: 'address', Mailing_City: 'city', Mailing_Zip: 'postal_code', Mailing_Country: 'country', Date_of_Birth: 'date_of_birth', Lead_Source: 'source', Website: 'website' };
-const LABELS: Record<string, string> = { Mobile: 'Mobiltelefon', Title: "Item", Department: 'Abteilung', Description: "Description", Phone: "Phone", Email: 'E-Mail', First_Name: "First name", Last_Name: "Last name", Mailing_Street: "Street", Mailing_City: 'Ort', Mailing_Zip: "Postcode", Mailing_Country: "Country", Date_of_Birth: "Birthday", Lead_Source: "Source", Website: "Website" };
+const LABELS: Record<string, string> = { Mobile: 'Mobile phone', Title: "Item", Department: 'Department', Description: "Description", Phone: "Phone", Email: 'Email', First_Name: "First name", Last_Name: "Last name", Mailing_Street: "Street", Mailing_City: 'City', Mailing_Zip: "Postcode", Mailing_Country: "Country", Date_of_Birth: "Birthday", Lead_Source: "Source", Website: "Website" };
 
 /** The `fields` parameter: the standard fields that exist plus the account's own, at most 50. */
 function select(std: string[], have: ZField[] | undefined): string[] {
@@ -122,12 +122,12 @@ async function describe(h: VendorHttp, parts: PartKey[]) {
     const add = (ref: string, label: string, type: FieldType, std?: StdTarget) => {
       if (!fields.some((x) => x.ref === ref)) fields.push({ ref, label, type, std, group: std ? 'standard' : 'custom' });
     };
-    add('f:Email', 'E-Mail', 'email', 'email');
+    add('f:Email', 'Email', 'email', 'email');
     for (const name of ['First_Name', 'Last_Name', 'Phone', 'Mailing_Street', 'Mailing_City', 'Mailing_Zip', 'Mailing_Country']) add(`f:${name}`, LABELS[name] ?? name, 'text', STD[name]);
     add('org_name', "Company", 'text', 'company');
-    add('f:Mobile', 'Mobiltelefon', 'phone');
+    add('f:Mobile', 'Mobile phone', 'phone');
     add('f:Title', "Item", 'text');
-    add('f:Department', 'Abteilung', 'text');
+    add('f:Department', 'Department', 'text');
     add('f:Description', "Description", 'textarea');
     add('f:Lead_Source', "Source", 'text', 'source');
     add('f:Date_of_Birth', "Birthday", 'date', 'date_of_birth');
@@ -195,7 +195,7 @@ const steps = (): StepDef[] => [
             const x = crmConsent('Zoho CRM', l.Email_Opt_Out);
             const v = values(l, l.Company ? String(l.Company) : undefined);
             for (const [from, to] of Object.entries(LEAD_ADDRESS)) if (l[from]) (v[`f:${to}`] = l[from], delete v[`f:${from}`]);
-            return { kind: 'contact', ext: `l:${l.id}`, values: v, tags: ['Zoho: Lead', ...(l.Lead_Status ? [`Lead-Status: ${l.Lead_Status}`] : [])], consent: l.Email ? x.consent : 'unknown', native_status: x.native, created_at: toIso(l.Created_Time), proof: l.Email ? x.proof : undefined };
+            return { kind: 'contact', ext: `l:${l.id}`, values: v, tags: ['Zoho: Lead', ...(l.Lead_Status ? [`Lead status: ${l.Lead_Status}`] : [])], consent: l.Email ? x.consent : 'unknown', native_status: x.native, created_at: toIso(l.Created_Time), proof: l.Email ? x.proof : undefined };
           });
         yield { records, cursor: pg.next };
       }

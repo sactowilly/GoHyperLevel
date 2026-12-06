@@ -200,4 +200,4 @@ export function splitList(v: unknown, sep = /[,;|]/): string[] {
 export const clip = (s: unknown, n: number) => String(s ?? '').slice(0, n);
 
 /** Euro amount from cents with German formatting, for report lines. */
-export const eur = (cents: number) => new Intl.NumberFormat('de-DE', { style: 'currency', currency: 'EUR' }).format((cents || 0) / 100);
+export const eur = (cents: number) => new Intl.NumberFormat('en-GB', { style: 'currency', currency: 'EUR' }).format((cents || 0) / 100);

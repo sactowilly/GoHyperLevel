@@ -111,9 +111,9 @@ function VideoDetail({ id, info, onClose, onChanged }: { id: string; info: Media
   const det = useLoad(() => api.get<VideoDetailRow>(`/api/courses/videos/${id}`), [id]);
   const player = useRef<HTMLVideoElement>(null);
   const [name, setName] = useState('');
-  const [lang, setLang] = useState('de');
+  const [lang, setLang] = useState('en');
   const [label, setLabel] = useState('');
-  const [aiLang, setAiLang] = useState('de');
+  const [aiLang, setAiLang] = useState('en');
   const [busy, setBusy] = useState(false);
   const v = det.data;
   useEffect(() => {

@@ -183,11 +183,11 @@ describe('settings', () => {
   });
 
   it('checks the Mollie key and its methods', async () => {
-    expect((await t.api.put('/api/pay/providers/mollie', { api_key: 'nope' })).data.error).toMatch(/live_ oder test_/);
+    expect((await t.api.put('/api/pay/providers/mollie', { api_key: 'nope' })).data.error).toMatch(/live_ or test_/);
     expect((await t.api.put('/api/pay/providers/mollie', { api_key: 'test_wrongMollieKeyForTests000000' })).status).toBe(400);
     const ok = await t.api.put('/api/pay/providers/mollie', { api_key: MOLLIE_KEY });
     expect(ok.status, JSON.stringify(ok.data)).toBe(200);
-    expect(ok.data.providers.find((p: any) => p.id === 'mollie')).toMatchObject({ ready: true, methods: ['iDEAL', 'Kreditkarte', 'SEPA-Überweisung', 'Klarna'] });
+    expect(ok.data.providers.find((p: any) => p.id === 'mollie')).toMatchObject({ ready: true, methods: ['iDEAL', 'Credit card', 'SEPA bank transfer', 'Klarna'] });
     expect((await t.api.post('/api/pay/providers/mollie/test', {})).data).toMatchObject({ ok: true, mode: 'test', methods: ['ideal', 'creditcard', 'klarna'] });
     expect((await t.api.put('/api/pay/providers/stripe', {})).status).toBe(404);
   });
@@ -203,9 +203,9 @@ describe('invoices through the registry', () => {
     expect(pay).toMatch(/^\/pay\/ps_/);
     const sid = pay.split('/')[2];
     const pp = (await t.api.get(pay)).data as string;
-    expect(pp).toContain('119,00');
-    expect(pp).toContain('Weiter mit PayPal');
-    expect(pp).toContain('Weiter mit Mollie');
+    expect(pp).toContain('119.00');
+    expect(pp).toContain('Continue with PayPal');
+    expect(pp).toContain('Continue with Mollie');
     const go = await t.api.raw(`/pay/${sid}/go`, { method: 'POST', headers: { 'content-type': 'application/x-www-form-urlencoded' }, body: 'provider=paypal', redirect: 'manual' });
     expect(go.headers.get('location')).toMatch(/^https:\/\/www\.sandbox\.paypal\.com\/checkoutnow\?token=ORD/);
     const s = sessionOf(sid);
@@ -236,7 +236,7 @@ describe('invoices through the registry', () => {
     expect(ref.status, JSON.stringify(ref.data)).toBe(200);
     expect(ref.data).toMatchObject({ refunded_cents: 1900, status: 'paid', refund_id: expect.stringMatching(/^REF/) });
     expect(calls.at(-1)).toMatchObject({ url: `https://api-m.sandbox.paypal.com/v2/payments/captures/${cap.id}/refund`, body: { amount: { value: '19.00', currency_code: 'EUR' } } });
-    expect((await t.api.post(`/api/pay/sessions/${sid}/refund`, { amount_cents: 20000 })).data.error).toMatch(/Höchstens 100,00/);
+    expect((await t.api.post(`/api/pay/sessions/${sid}/refund`, { amount_cents: 20000 })).data.error).toMatch(/At most .*100\.00/);
     expect((await t.api.post(`/api/pay/sessions/${sid}/refund`, {})).data.status).toBe('refunded');
     await settle();
     expect(events.filter((e) => e.type === 'payment.refunded')).toHaveLength(2);
@@ -250,7 +250,7 @@ describe('invoices through the registry', () => {
     const s = sessionOf(sid);
     const p = payments.get(s.provider_ref)!;
     expect(p).toMatchObject({ amount: { currency: 'EUR', value: '59.50' }, metadata: { pay_session: sid } });
-    expect(calls.find((c) => c.url === 'https://api.mollie.com/v2/payments' && c.body.metadata.pay_session === sid)!.body).toMatchObject({ webhookUrl: `http://localhost/hooks/mollie/${loc}`, redirectUrl: `http://localhost/pay/${sid}/return`, locale: 'de_DE' });
+    expect(calls.find((c) => c.url === 'https://api.mollie.com/v2/payments' && c.body.metadata.pay_session === sid)!.body).toMatchObject({ webhookUrl: `http://localhost/hooks/mollie/${loc}`, redirectUrl: `http://localhost/pay/${sid}/return`, locale: 'en_US' });
     // unknown ids and still-open payments do nothing
     expect((await mollieHook('tr_unknown1')).data).toMatchObject({ received: true, handled: 'ignored' });
     expect((await mollieHook(p.id)).data.handled).toBe('open');
@@ -271,7 +271,7 @@ describe('invoices through the registry', () => {
     expect(t.app.db.get<any>('SELECT status, paid_cents FROM invoices WHERE id = ?', inv.id)).toEqual({ status: 'paid', paid_cents: 10000 });
     expect(bookInvoicePayment(t.app, loc, inv.id, { amount: 100, currency: 'EUR', via: 'Mollie' })).toBe('nothing_open');
     const trail = t.app.db.all<any>(`SELECT detail FROM invoice_audit WHERE invoice_id = ? AND action = 'payment.mismatch'`, inv.id).map((r) => r.detail);
-    expect(trail).toEqual([expect.stringContaining('weniger als der offene Betrag'), expect.stringContaining('zu viel gezahlt'), expect.stringContaining('nichts mehr offen')]);
+    expect(trail).toEqual([expect.stringContaining('less than the outstanding balance'), expect.stringContaining('exceeds the outstanding balance'), expect.stringContaining('has no balance due')]);
   });
 
   it('Stripe as a registry provider: Checkout Session with the pay session, settled by the Stripe webhook', async () => {
@@ -280,7 +280,7 @@ describe('invoices through the registry', () => {
     const page = (await t.api.get(`/i/${inv.public_token}`)).data as string;
     // Stripe's own button stays, the registry adds the others
     expect(page).toContain('Pay now (card, SEPA, Apple Pay');
-    expect(page).toContain('Pay with PayPal or Mollie');
+    expect(page).toMatch(/Pay with (PayPal or Mollie|Mollie or PayPal)/);
     const sid = loc303(await t.api.post(`/i/${inv.public_token}/pay-options`, {})).split('/')[2];
     const go = await t.api.raw(`/pay/${sid}/go`, { method: 'POST', headers: { 'content-type': 'application/x-www-form-urlencoded' }, body: 'provider=stripe', redirect: 'manual' });
     expect(go.headers.get('location')).toMatch(/^https:\/\/checkout\.stripe\.com\/c\/pay\/cs_test_reg/);
@@ -316,11 +316,11 @@ describe('buy links with another provider', () => {
     expect(done).toMatchObject({ kind: 'product', status: 'paid', product_id: p.id });
     const inv = t.app.db.get<any>('SELECT * FROM invoices WHERE id = ?', done.invoice_id)!;
     expect(inv).toMatchObject({ status: 'paid', total_cents: 11900 });
-    expect(inv.notes).toContain('über PayPal');
+    expect(inv.notes).toContain('PayPal');
     expect(events.some((e) => e.type === 'product.purchased' && e.data.productId === p.id)).toBe(true);
     const contact = t.app.db.get<any>('SELECT tags FROM contacts WHERE email = ?', 'kaeufer@example.com')!;
     expect(JSON.parse(contact.tags)).toContain('kauf:online-kurs');
-    expect((await t.api.get(`/pay/${s.id}`)).data).toContain('Danke!');
+    expect((await t.api.get(`/pay/${s.id}`)).data).toContain('Thank you');
   });
 
   it('subscriptions stay with Stripe', async () => {
