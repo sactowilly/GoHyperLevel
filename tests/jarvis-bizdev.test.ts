@@ -140,6 +140,7 @@ describe('the growth review (services/growth-review.ts)', () => {
     // an agent prompt never carries a third-party name – the record is the selected entity
     for (const a of r.actions) expect(a.prompt).not.toMatch(/Anna|Bernd|Clara|Dora/);
     expect(r.say).toMatch(/revenue.*last week/i);
+    expect(r.say).not.toMatch(/Umsatz|Abschlussquote|gewonnener Deal/);
   });
 
   it('no new contact for 28 days → the idea is a lead flow (drafts only); the profile’s goals are part of the facts the model may use', () => {
