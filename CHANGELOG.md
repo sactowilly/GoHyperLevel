@@ -540,12 +540,12 @@ production deploy. The Android app keeps its own version (`versionName` 1.0.x).
 ## [1.0.49] – 2026-10-12
 
 ### Added
-- Claude-Projekte umziehen: the agency-only MCP tool `ghl_import_claude_project` turns a claude.ai project into a sub-account
+- Migrate Claude projects: the agency-only MCP tool `ghl_import_claude_project` turns a claude.ai project into a sub-account
   (found by its exact name or created) – instructions as `CLAUDE.md` and in empty profile notes, knowledge files as project files,
-  chat and artifact links under *Berichte & Artefakte*; running it again changes nothing.
+  chat and artifact links under *Reports & artifacts*; running it again changes nothing.
 - Project files per sub-account (text and binary, 10 MB per file, 200 files / 25 MB per call, `PGHL_PROJECT_FILES_MB` per
   sub-account, counted in the cloud's media storage): REST `/api/project-files`, MCP `ghl_upload_files`, `ghl_list_files`,
-  `ghl_read_file`, `ghl_delete_file`, and a *Dateien* card on the project page. Downloads are always attachments with nosniff
+  `ghl_read_file`, `ghl_delete_file`, and a *Files* card on the project page. Downloads are always attachments with nosniff
   and a sandbox CSP.
 - `ghl_api`: every REST route over MCP with the connection's own rights; sign-in, people, keys, tokens, passwords, 2FA, passkeys,
   sessions, OAuth grants, invitations and database backups are blocked (checked after resolving `..`, repeated slashes and escapes).
@@ -588,24 +588,24 @@ production deploy. The Android app keeps its own version (`versionName` 1.0.x).
   memory/time limits, own network namespace), a preview under a signed path with a sandboxing CSP, a snapshot per turn with restore,
   tokens and cost per turn under the monthly AI limit, ZIP export. API `/api/ai-studio`, page `/app/ai-studio` (lazy chunk),
   i18n namespace `aistudio`. Publishing, app API token and key-value store, point & edit and streaming are not built yet.
-- **AI Studio, usable** ([docs/ai-studio.md](docs/ai-studio.md)): menu entry "AI Studio" with a Beta pill (under "Mehr" in the
-  Einfach-Modus until used), a short Academy tour, an empty state "Verbinde deinen Claude-, OpenAI- oder OpenRouter-Key" with a link
+- **AI Studio, usable** ([docs/ai-studio.md](docs/ai-studio.md)): menu entry “AI Studio” with a Beta pill (under “More” in
+  Simple mode until used), a short Academy tour, an empty state “Connect your Claude, OpenAI, or OpenRouter key” with a link
   to the AI provider settings and three example prompts. **Publish** a project's build to `/apps/<slug>/` – static files with a
   sandboxing CSP, no cookies, path checks; republish, unpublish (404), audit log; optional `PGHL_APPS_ORIGIN` host and a custom
   domain per app on self-hosted installs (host rewrite, TLS ask list, reserved against other claims). `GET /api/ai-studio/setup`.
 
 ### Changed
-- Einfach-Modus: a goal-based first-run setup "Was willst du tun?" (Leads & Vertrieb, Kurse & Community, Agentur, Rechnungen & Büro, Alles) for new logins and a one-time banner for existing ones; with goals chosen the sidebar shows at most ten core entries and everything else under a searchable "Mehr" with pinning, and areas used three times in 14 days move into the menu at the next session start (`/api/nav/usage`, docs/theming.md#einfach-modus).
+- Simple mode: a goal-based first-run setup “What do you want to do?” (Leads & sales, Courses & community, Agency, Invoices & office, Everything) for new logins and a one-time banner for existing ones; with goals chosen, the sidebar shows at most ten core entries and everything else under a searchable “More” menu with pinning. Areas used three times in 14 days move into the menu at the next session start (`/api/nav/usage`, docs/theming.md#einfach-modus).
 - Page heads keep one primary action in view; the rest – on phones everything else, and destructive actions always – goes into a "⋯" menu, so headers no longer wrap on phones.
 - A shared in-app confirm dialog (`confirmDialog`, ✕ and Esc, red for destructive questions) is available next to the native `confirmAsk`.
-- Academy front and centre ([docs/academy.de.md](docs/academy.de.md#einstieg)): a welcome card "In 10 Minuten startklar – Academy starten" on the start page, in the demo and in the goal setup; "Lernen"/"Tour starten" links in the empty states of the main areas, the page heads of Dashboard, Agentur and Einstellungen, the help menu and the demo banner ("Geführte Tour starten"); Akademie is a fixed entry of the Einfach-Modus menu (now at most eleven core entries).
+- Academy front and center ([docs/academy.de.md](docs/academy.de.md#einstieg)): a welcome card “Ready in 10 minutes – start the Academy” on the start page, in the demo, and in goal setup; “Learn” / “Start tour” links in the empty states of the main areas, the page headers for Dashboard, Agency, and Settings, the help menu, and the demo banner (“Start guided tour”); Academy is a fixed item in the Simple mode menu (now at most eleven core entries).
 - Much richer demo data ([docs/demo-mode.md](docs/demo-mode.md)): the agency "Nordlicht Digital" (white-label) with five client sub-accounts – physiotherapy practice, electrician, online coach, SaaS start-up on the HQ template, coffee roastery with online store – each with coloured tags, custom fields and values, saved lists, deals with quotes, four weeks of appointments back and forth with a recurring series, e-mail/SMS/WhatsApp threads with notes, invoices in every state including an XRechnung, store orders and gift cards, a workflow with a paused step on the canvas, reviews from several platforms, call scripts, projects with a Gantt chart and time entries, Office documents, a webinar and 90 days of history. Deterministic, a few seconds, no outside API; test phone numbers `+49 30 1234 xxx`.
 - Shorter name **HyperLevel** in the app (the domain stays gohyperlevel.com) and the original logo mark back in the sidebar and on the landing page; a saved branding with the old default name shows the new one.
-- Quick menu behind the logo (top left): switch Einfach/Profi mode, light/dark/system design and language in one place, with links to the design settings and the Academy.
-- Einfach-Modus: a goal-based first-run setup "Was willst du tun?" (Leads & Vertrieb, Kurse & Community, Agentur, Rechnungen & Büro, Alles) for new logins and a one-time banner for existing ones; with goals chosen the sidebar shows at most ten core entries and everything else under a searchable "Mehr" with pinning, and areas used three times in 14 days move into the menu at the next session start (`/api/nav/usage`, docs/theming.md#einfach-modus).
+- Quick menu behind the logo (top left): switch Simple/Pro mode, light/dark/system appearance, and language in one place, with links to appearance settings and the Academy.
+- Simple mode: a goal-based first-run setup “What do you want to do?” (Leads & sales, Courses & community, Agency, Invoices & office, Everything) for new logins and a one-time banner for existing ones; with goals chosen, the sidebar shows at most ten core entries and everything else under a searchable “More” menu with pinning. Areas used three times in 14 days move into the menu at the next session start (`/api/nav/usage`, docs/theming.md#einfach-modus).
 - Page heads keep one primary action in view; the rest – on phones everything else, and destructive actions always – goes into a "⋯" menu, so headers no longer wrap on phones.
 - A shared in-app confirm dialog (`confirmDialog`, ✕ and Esc, red for destructive questions) is available next to the native `confirmAsk`.
-- Landing page: rotating hero words ("Deine Plattform für …"), a deep-navy and warm-amber palette instead of the lime accent, a slow aurora behind the hero, new screenshots and social cards with the HyperLevel mark.
+- Landing page: rotating hero words (“Your platform for …”), a deep-navy and warm-amber palette instead of the lime accent, a slow aurora behind the hero, and new screenshots and social cards with the HyperLevel mark.
 
 ### Fixed
 - AI Studio React builds in production: `esbuild-wasm`, `react` and `react-dom` are now runtime dependencies, so the Docker image
