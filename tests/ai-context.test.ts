@@ -111,6 +111,8 @@ describe('context building', () => {
     expect(block).not.toContain('api_key');
     expect(contactBlock({ first_name: 'Website-Besucher' })).not.toContain('Website-Besucher');
     expect(missingLead({ first_name: 'Website-Besucher', email: '' })).toEqual(['Name', 'Email']);
+    expect(contactBlock({ first_name: 'Website', last_name: 'visitor' })).not.toContain('Website: Website');
+    expect(missingLead({ first_name: 'Website', last_name: 'visitor', email: '' })).toEqual(['Name', 'Email']);
     expect(missingLead({ first_name: 'Anna', email: 'a@b.de' })).toEqual([]);
   });
 

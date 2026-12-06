@@ -26,9 +26,9 @@ const CHANNELS = ['email', 'sms', 'chat', 'whatsapp', 'messenger', 'instagram'];
 export const BOOKING_TOOLS: Tool[] = [
   {
     name: 'ghl_booking_slots',
-    title: 'Freie Termine nachsehen',
+    title: 'Check available appointment times',
     description:
-      'Freie Termine der Kalender, die für die KI freigegeben sind (dieselben Regeln wie Buchungsseite und KI-Telefonagent: Verfügbarkeit, Puffer, Vorlauf, Limits, belegte Zeiten aus Google/Outlook). Ohne calendar_id/date: die nächsten freien Zeiten je Kalender. Mit calendar_id und date (JJJJ-MM-TT): alle freien Zeiten des Tages – oder die nächsten Tage mit freien Zeiten. Uhrzeiten in der Zeitzone des Kalenders.',
+      'Check available times in calendars enabled for AI booking. The same availability rules apply as on the booking page and AI phone agent, including buffers, advance notice, limits, and busy times from Google/Outlook. Without calendar_id/date, returns the next available times for each calendar. With calendar_id and date (YYYY-MM-DD), returns all times for that day or the next days with availability. Times use the calendar time zone.',
     inputSchema: {
       type: 'object',
       properties: { ...LOC, calendar_id: { type: 'string' }, date: { type: 'string', description: "YYYY-MM-DD" }, days: { type: 'integer', minimum: 1, maximum: 14 } },
@@ -45,9 +45,9 @@ export const BOOKING_TOOLS: Tool[] = [
   },
   {
     name: 'ghl_book_appointment',
-    title: "Book appointments",
+    title: 'Book an appointment',
     description:
-      'Bucht einen freien Termin (aus ghl_booking_slots) für einen Kontakt – nur auf Kalendern, die für die KI freigegeben sind, nie kostenpflichtige oder mit Pflichtfragen. date = JJJJ-MM-TT, time = HH:MM in der Zeitzone des Kalenders. Erst buchen, wenn der Kontakt genau diese Zeit bestätigt hat. Der Kontakt bekommt die Bestätigung im Kanal, in dem er zuletzt geschrieben hat (oder channel), mit Links zum Verschieben und Absagen. Höchstens wenige Buchungen je Kontakt und Tag.',
+      'Book an available time (from ghl_booking_slots) for a contact. Only calendars enabled for AI booking are allowed; paid calendars and calendars with required questions are excluded. date = YYYY-MM-DD and time = HH:MM in the calendar time zone. Book only after the contact confirms that exact time. The contact receives a confirmation in their most recent channel (or the specified channel), with links to reschedule or cancel. Daily bookings per contact are limited.',
     inputSchema: {
       type: 'object',
       properties: {
@@ -56,8 +56,8 @@ export const BOOKING_TOOLS: Tool[] = [
         contact_id: { type: 'string' },
         date: { type: 'string', description: "YYYY-MM-DD" },
         time: { type: 'string', description: 'HH:MM' },
-        notes: { type: 'string', description: 'Anliegen in einem Satz' },
-        channel: { type: 'string', enum: CHANNELS, description: 'Kanal der Bestätigung (Standard: der letzte Kanal des Kontakts)' },
+        notes: { type: 'string', description: 'Reason for the appointment in one sentence' },
+        channel: { type: 'string', enum: CHANNELS, description: "Confirmation channel (default: the contact's most recent channel)" },
       },
       required: ['location_id', 'calendar_id', 'contact_id', 'date', 'time'],
       additionalProperties: false,
@@ -90,11 +90,11 @@ export function withBooking(schema: Record<string, any>) {
   };
 }
 
-export const BOOKING_TASK = `Termine: Du darfst freie Termine nachsehen und buchen – über das Feld "booking":
-- "action": "none" – kein Werkzeug (calendar_id, date, time leer lassen)
-- "action": "check_slots" – freie Zeiten eines Tages nachsehen (calendar_id, date als JJJJ-MM-TT); du bekommst das Ergebnis und antwortest danach
-- "action": "book" – einen Termin buchen (calendar_id, date, time als HH:MM). Nur eine Zeit aus den freien Terminen, erst wenn der Besucher genau diese Zeit bestätigt hat und Vor- und Nachname sowie E-Mail (oder Telefon) genannt hat – sonst zuerst danach fragen.
-Nenne nie Zeiten, die nicht frei sind. Die Bestätigung mit den Links zum Verschieben und Absagen hängt das System an deine Antwort an – schreib in "reply" nur einen kurzen Satz dazu.`;
+export const BOOKING_TASK = `Appointments: You may check availability and book an appointment using the "booking" field:
+- "action": "none" – no tool call (leave calendar_id, date, and time empty)
+- "action": "check_slots" – check available times for a day (calendar_id and date as YYYY-MM-DD); use the result to answer
+- "action": "book" – book an appointment (calendar_id, date, time as HH:MM). Choose only a returned available time, and book only after the visitor confirms that exact time and provides their first and last name plus email or phone. Otherwise, ask for the missing details first.
+Never offer unavailable times. The system appends the confirmation with reschedule and cancellation links to your response; put only a short sentence in "reply".`;
 
 interface BookingCall {
   action: 'none' | 'check_slots' | 'book';
@@ -120,7 +120,10 @@ export function splitBooking(raw: string): { rest: Record<string, any>; booking:
 const EMAIL = /^[^@\s<>"]+@[^@\s<>"]+\.[a-z]{2,}$/i;
 const PHONE = /^\+?[\d][\d\s()/-]{4,24}$/;
 const NAME = /^[\p{L}][\p{L}\p{M}' .-]{0,79}$/u;
-export const placeholder = (c: Contact) => !c.first_name || c.first_name === 'Website-Besucher';
+export const placeholder = (c: Contact) =>
+  !c.first_name ||
+  c.first_name === 'Website-Besucher' ||
+  (c.first_name === 'Website' && c.last_name === 'visitor');
 
 /** Fills empty contact fields from what the visitor said (like the KI-Assistent's lead capture: never an e-mail another contact has). */
 export function fillLead(app: App, locationId: string, c: Contact, lead: Record<string, unknown>): Contact {
@@ -150,7 +153,7 @@ export async function chatTurn(app: App, o: { locationId: string; contact: Conta
   // The day the bot looked up: its answer gets the appointment picker (A2UI, modules/a2ui.ts) so the visitor can tap a time.
   let pick: { calendar_id: string; date: string } | null = null;
   const tool = (text: string) =>
-    (prompt += `\n\n<werkzeug_ergebnis>\n${text}\n</werkzeug_ergebnis>\nAntworte jetzt dem Besucher (booking.action "none" – oder "book", wenn er eine dieser Zeiten bestätigt hat).`);
+    (prompt += `\n\n<tool_result>\n${text}\n</tool_result>\nNow reply to the visitor (booking.action "none" — or "book" if they confirmed one of these times).`);
   for (let round = 0; round < 3; round++) {
     const r = await o.ask(prompt, schema);
     const split = splitBooking(r.text);
@@ -160,7 +163,7 @@ export async function chatTurn(app: App, o: { locationId: string; contact: Conta
     if (!b || b.action === 'none') return last;
     const cal = pickCalendar(cals, b.calendar_id);
     if (!cal) {
-      tool(`Kalender unbekannt. Erlaubt: ${cals.map((c) => `${c.name} (${c.id})`).join(', ')}`);
+      tool(`Unknown calendar. Allowed calendars: ${cals.map((c) => `${c.name} (${c.id})`).join(', ')}`);
       continue;
     }
     if (b.action === 'check_slots') {
@@ -176,20 +179,20 @@ export async function chatTurn(app: App, o: { locationId: string; contact: Conta
     let contact = getContact(app, o.locationId, o.contact.id) ?? o.contact;
     contact = fillLead(app, o.locationId, contact, split.rest.lead ?? {});
     if (placeholder(contact) || (!contact.email && !contact.phone)) {
-      tool('Buchung nicht möglich: Vorname und E-Mail-Adresse (oder Telefonnummer) des Besuchers fehlen – bitte zuerst danach fragen.');
+      tool("Booking unavailable: the visitor's name and email address (or phone number) are missing. Ask for those details first.");
       continue;
     }
     const out = bookSlot(
       app,
       o.locationId,
-      { calendarId: cal.id, date: b.date, time: b.time, contact: { id: contact.id }, notes: 'Gebucht im Website-Chat vom KI-Assistenten.', source: 'KI-Assistent' },
+      { calendarId: cal.id, date: b.date, time: b.time, contact: { id: contact.id }, notes: 'Booked through the AI assistant website chat.', source: 'KI-Assistent' },
       s,
     );
     if (!out.ok) {
       tool(out.text);
       continue;
     }
-    logActivity(app, o.locationId, contact.id, 'ai.booked', `KI-Assistent hat im Website-Chat einen Termin gebucht: ${calLabel(cal)}`);
+    logActivity(app, o.locationId, contact.id, 'ai.booked', `The AI assistant booked an appointment through website chat: ${calLabel(cal)}`);
     const reply = [String(split.rest.reply ?? '').trim(), out.confirmation].filter(Boolean).join('\n\n').slice(0, 1500);
     const conf = typeof split.rest.confidence === 'number' ? split.rest.confidence : 1;
     return { ...r, text: JSON.stringify({ ...split.rest, reply, handoff: false, handoff_reason: '', confidence: Math.max(conf, 0.95) }), booked: out.appointment.id };
@@ -258,7 +261,7 @@ export const aiBookingModule: Module = {
 
     router.get('/api/ai-booking/slots', 'location', (ctx) => {
       const cals = bookableCalendars(app, ctx.locationId);
-      if (!cals.length) return { calendars: [], hint: 'Für die KI ist kein Kalender freigegeben (KI-Assistent → Termine buchen).' };
+      if (!cals.length) return { calendars: [], hint: 'No calendar is enabled for AI booking (AI assistant → Book appointments).' };
       const calId = ctx.query.get('calendar_id');
       const date = ctx.query.get('date');
       if (calId || date) {
@@ -297,7 +300,7 @@ export const aiBookingModule: Module = {
           contactId: contact.id,
           channel,
           body: out.confirmation,
-          subject: channel === 'email' ? `Termin gebucht: ${out.calendar.name}` : undefined,
+          subject: channel === 'email' ? `Appointment booked: ${out.calendar.name}` : undefined,
           source: 'KI-Terminbestätigung',
           ignoreDnd: true,
         };
@@ -326,7 +329,7 @@ export const aiBookingModule: Module = {
     // --- the reschedule link -------------------------------------------------------------------------------------
     router.get('/book/move/:token', 'public', (ctx) => {
       const a = db.get<any>('SELECT * FROM appointments WHERE manage_token = ?', ctx.params.token);
-      if (!a) return html(messagePage("Not found", 'Diesen Termin gibt es nicht.'), 404);
+      if (!a) return html(messagePage("Not found", 'This appointment does not exist.'), 404);
       const cal = parseJson(db.get<CalendarRow>('SELECT * FROM calendars WHERE id = ?', a.calendar_id), ['availability', 'settings']);
       if (!cal) throw notFound();
       const page = movePage(app, a, cal);

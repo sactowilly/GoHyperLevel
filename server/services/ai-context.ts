@@ -413,7 +413,8 @@ export function contactBlock(c: Record<string, any> | undefined, extras: { oppor
   const lines: string[] = [];
   for (const [k, label] of Object.entries(LABELS)) {
     const v = String(c[k] ?? '').trim();
-    if (v && !(k === 'first_name' && v === 'Website-Besucher')) lines.push(`${label}: ${clip(v, 200)}`);
+    const generatedVisitorName = c.first_name === 'Website-Besucher' || (c.first_name === 'Website' && c.last_name === 'visitor');
+    if (v && !(generatedVisitorName && (k === 'first_name' || k === 'last_name'))) lines.push(`${label}: ${clip(v, 200)}`);
   }
   if (Array.isArray(c.tags) && c.tags.length) lines.push(`Tags: ${c.tags.slice(0, 30).join(', ')}`);
   const custom = c.custom && typeof c.custom === 'object' ? Object.entries(c.custom).filter(([k, v]) => !SECRET_FIELD.test(k) && v !== '' && v !== null && typeof v !== 'object') : [];
@@ -497,7 +498,7 @@ export function workflowTask(prompt: string): string {
 export function missingLead(c: Record<string, any> | undefined): string[] {
   if (!c) return ['Name', 'Email'];
   const out: string[] = [];
-  if (!c.first_name || c.first_name === 'Website-Besucher') out.push('Name');
+  if (!c.first_name || c.first_name === 'Website-Besucher' || (c.first_name === 'Website' && c.last_name === 'visitor')) out.push('Name');
   if (!c.email) out.push('Email');
   return out;
 }

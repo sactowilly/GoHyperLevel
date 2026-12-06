@@ -15,7 +15,7 @@ import { slotLines } from './voice-ai.js';
  */
 
 export interface AiBookingSettings {
-  /** The website chat bot of the KI-Assistent may check free times and book ("Termin buchen"). */
+  /** The website chat bot may check free times and book appointments. */
   chat_bot: boolean;
   /** Calendars the AI may book (empty = every active calendar that needs no payment and has no required questions). */
   calendars: string[];
@@ -98,15 +98,15 @@ export function freeDays(app: App, cal: CalendarRow, from: string, days: number,
   return out;
 }
 
-export const calLabel = (c: CalendarRow) => `Kalender „${c.name}“ (calendar_id: ${c.id}, ${c.duration} Minuten, Zeitzone ${c.timezone})`;
+export const calLabel = (c: CalendarRow) => `Calendar “${c.name}” (calendar_id: ${c.id}, ${c.duration} minutes, time zone ${c.timezone})`;
 
 /** The free times of the next two weeks per calendar, for a prompt. */
 export function slotsBlock(app: App, cals: CalendarRow[]): string {
   const parts = cals.map((c) => {
     const lines = slotLines(freeDays(app, c, ymdInTz(new Date(), c.timezone), 14, 4, 5));
-    return `${calLabel(c)}:\n${lines || 'in den nächsten 14 Tagen nichts frei'}`;
+    return `${calLabel(c)}:\n${lines || 'No availability in the next 14 days'}`;
   });
-  return `<freie_termine>\n${parts.join('\n\n')}\nWeitere Zeiten eines Tages liefert check_slots.\n</freie_termine>`;
+  return `<available_times>\n${parts.join('\n\n')}\nUse check_slots to get more times for a specific day.\n</available_times>`;
 }
 
 /** The calendar the model named – only one of the released ones; without a name the only released calendar. */
@@ -122,8 +122,8 @@ export function checkSlots(app: App, cal: CalendarRow, date: string) {
   const day = freeDays(app, cal, date, 1, 16, 1)[0];
   const next = day ? [] : freeDays(app, cal, addDaysYmd(date, 1), 14, 4, 3);
   const text = day
-    ? `Freie Zeiten in ${calLabel(cal)}:\n${slotLines([day])}`
-    : `Am ${date} ist in ${calLabel(cal)} nichts frei.${next.length ? ` Nächste freie Tage:\n${slotLines(next)}` : ' In den 14 Tagen danach auch nicht.'}`;
+    ? `Available times in ${calLabel(cal)}:\n${slotLines([day])}`
+    : `No times are available on ${date} for ${calLabel(cal)}.${next.length ? ` Next available days:\n${slotLines(next)}` : ' No times are available in the following 14 days either.'}`;
   return { calendar_id: cal.id, date, times: day?.times ?? [], next, text };
 }
 
@@ -137,7 +137,7 @@ export function links(app: App, appt: { manage_token: string }) {
 export function confirmationText(app: App, appt: { start_at: string; manage_token: string }, cal: CalendarRow): string {
   const l = links(app, appt);
   const when = formatInTz(appt.start_at, cal.timezone, { weekday: 'long', day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
-  return `Termin gebucht: ${cal.name} am ${when} Uhr (${cal.timezone}).\nVerschieben: ${l.reschedule_url}\nAbsagen: ${l.cancel_url}`;
+  return `Appointment booked: ${cal.name} on ${when} (${cal.timezone}).\nReschedule: ${l.reschedule_url}\nCancel: ${l.cancel_url}`;
 }
 
 export interface BookRequest {
@@ -173,19 +173,19 @@ function usage(app: App, locationId: string, contactId: string | null) {
  */
 export function bookSlot(app: App, locationId: string, r: BookRequest, s: AiBookingSettings = loadSettings(app, locationId)): BookOutcome {
   const cals = bookableCalendars(app, locationId, s);
-  const fail = (error: string, extra = ''): BookOutcome => ({ ok: false, error, text: `Buchung nicht möglich: ${error}${extra}` });
-  if (!cals.length) return fail('Für die KI ist kein Kalender freigegeben.');
+  const fail = (error: string, extra = ''): BookOutcome => ({ ok: false, error, text: `Booking unavailable: ${error}${extra}` });
+  if (!cals.length) return fail('No calendar is enabled for AI booking.');
   const cal = pickCalendar(cals, r.calendarId);
-  if (!cal) return fail(`Kalender unbekannt. Erlaubt: ${cals.map((c) => `${c.name} (${c.id})`).join(', ')}`);
+  if (!cal) return fail(`Unknown calendar. Allowed calendars: ${cals.map((c) => `${c.name} (${c.id})`).join(', ')}`);
   const date = String(r.date ?? '');
   const time = String(r.time ?? '');
-  if (!validDay(date)) return fail('Datum als JJJJ-MM-TT angeben.');
-  if (!HM.test(time)) return fail('Uhrzeit als HH:MM angeben.');
+  if (!validDay(date)) return fail('Provide the date as YYYY-MM-DD.');
+  if (!HM.test(time)) return fail('Provide the time as HH:MM.');
   const known = 'id' in r.contact && typeof r.contact.id === 'string' ? getContact(app, locationId, r.contact.id) : undefined;
-  if ('id' in r.contact && r.contact.id && !known) return fail('Kontakt nicht gefunden.');
+  if ('id' in r.contact && r.contact.id && !known) return fail('Contact not found.');
   const u = usage(app, locationId, known?.id ?? null);
-  if (u.perContact >= s.per_contact_day) return fail(`Für diesen Kontakt wurden heute schon ${u.perContact} Termine von der KI gebucht – weitere Wünsche bitte an das Team übergeben.`);
-  if (u.perLocation >= PER_LOCATION_HOUR) return fail('Zu viele Buchungen durch die KI in dieser Stunde – bitte an das Team übergeben.');
+  if (u.perContact >= s.per_contact_day) return fail(`AI has already booked ${u.perContact} appointments for this contact today. Please hand any further requests to the team.`);
+  if (u.perLocation >= PER_LOCATION_HOUR) return fail('The AI booking limit for this hour has been reached. Please hand this request to the team.');
   const start = zonedToUtc(date, time, cal.timezone);
   try {
     const appt = bookAppointment(app, cal, {
@@ -197,9 +197,9 @@ export function bookSlot(app: App, locationId: string, r: BookRequest, s: AiBook
     });
     return { ok: true, appointment: appt, calendar: cal, confirmation: confirmationText(app, appt, cal), ...links(app, appt) };
   } catch (e) {
-    const msg = e instanceof HttpError && e.status === 409 ? 'Diese Zeit ist leider nicht (mehr) frei.' : (e as Error).message;
+    const msg = e instanceof HttpError && e.status === 409 ? 'This time is no longer available.' : (e as Error).message;
     const alt = freeDays(app, cal, date, 7, 6, 2);
-    return fail(msg, alt.length ? ` Freie Zeiten in ${calLabel(cal)}:\n${slotLines(alt)}` : '');
+    return fail(msg, alt.length ? ` Available times in ${calLabel(cal)}:\n${slotLines(alt)}` : '');
   }
 }
 

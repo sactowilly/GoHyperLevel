@@ -103,7 +103,7 @@ describe('what a page carries', () => {
     for (const gone of ['toDataURL', 'window.turnstile', 'Intl.NumberFormat', 'FileReader', '/partial', 'hover:hover', 'pf-stars', 'pf-sig', 'pf-rank', 'pf-slider']) expect(html, gone).not.toContain(gone);
     // markup that nothing uses is not written: no back button, no option letters, no captcha box
     for (const gone of ['pf-back', 'pf-key', 'pf-captcha', 'pf-hintkey', 'pf-progress']) expect(html, gone).not.toContain(gone);
-    expect(html).toContain('class="pf-next">Absenden</button>');
+    expect(html).toContain('class="pf-next">Submit</button>');
     expect(js).toContain('/track');
     expect(() => new Function(js)).not.toThrow();
   });
@@ -148,7 +148,7 @@ describe('what a page carries', () => {
     ];
     const html = renderForm(form(fields, { mode: 'typeform', welcome: { title: 'Hallo', text: '', button: 'Los' }, endings: [{ min: 0, title: 'Ergebnis', text: '{{score}}' }] }, { captcha: { site_key: 'KEY' }, partial: true }), { standalone: true });
     const js = scriptOf(html);
-    for (const need of ['toDataURL', 'window.turnstile', 'Intl.NumberFormat', '/partial', '/track', 'hover:hover', 'Dein Ergebnis', 'insertBefore']) expect(js, need).toContain(need);
+    for (const need of ['toDataURL', 'window.turnstile', 'Intl.NumberFormat', '/partial', '/track', 'hover:hover', 'Your result', 'insertBefore']) expect(js, need).toContain(need);
     for (const need of ['pf-stars', 'pf-slider', 'pf-scale', 'pf-sig', 'pf-rank', 'pf-pics', 'pf-calc', 'pf-welcome', 'pf-progress', 'pf-captcha', 'pf-key']) expect(html, need).toContain(need);
     expect(html).toContain('min-height:100vh');
     expect(() => new Function(js)).not.toThrow();
@@ -160,8 +160,8 @@ describe('what a page carries', () => {
     const plain = scriptOf(renderForm(form(contact())));
     expect(plain).toMatch(/^\(function\(\)\{var CFG=\{"id":"frm1"\},\$=\{\};/);
     expect(plain).not.toContain('SPEC=');
-    const paged = scriptOf(renderForm(form([f('text', 'a'), f('page_break', 'pb'), f('text', 'b')], { submit_text: 'Los' })));
-    expect(paged).toContain('"submit":"Los"');
+    const paged = scriptOf(renderForm(form([f('text', 'a'), f('page_break', 'pb'), f('text', 'b')], { submit_text: 'Continue' })));
+    expect(paged).toContain('"submit":"Continue"');
     expect(paged).toContain('SPEC={"S":[[{}],[{}]]}');
     const redirect = scriptOf(renderForm(form(contact(), { redirect_url: 'https://example.com/danke' })));
     expect(redirect).toContain('"redirect":"https://example.com/danke"');

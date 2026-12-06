@@ -68,14 +68,14 @@ export function slotOptions(days: PickerInput['days'], max = 8): { label: string
 /** An appointment picker: free times as chips, name and e-mail when needed, one button. */
 export function slotPicker(o: PickerInput): A2uiMessage[] {
   const options = slotOptions(o.days, o.maxOptions ?? 8);
-  const title = `**${o.calendar.name}**${o.calendar.duration ? ` · ${o.calendar.duration} Min.` : ''}`;
+  const title = `**${o.calendar.name}**${o.calendar.duration ? ` · ${o.calendar.duration} min` : ''}`;
   const children = ['title', 'times'];
   const components: Component[] = [
     { id: 'title', component: 'Text', text: title },
     {
       id: 'times',
       component: 'ChoicePicker',
-      label: 'Freie Termine',
+      label: 'Available times',
       options,
       value: path('/slot'),
       variant: 'mutuallyExclusive',
@@ -88,11 +88,11 @@ export function slotPicker(o: PickerInput): A2uiMessage[] {
   ];
   if (o.mode === 'book' && o.askName) {
     children.push('name');
-    components.push({ id: 'name', component: 'TextField', label: 'Vor- und Nachname', value: path('/name'), variant: 'shortText', '@accessibility': { label: 'Vor- und Nachname' } });
+    components.push({ id: 'name', component: 'TextField', label: 'First and last name', value: path('/name'), variant: 'shortText', '@accessibility': { label: 'First and last name' } });
   }
   if (o.mode === 'book' && o.askEmail) {
     children.push('email');
-    components.push({ id: 'email', component: 'TextField', label: 'E-Mail', value: path('/email'), variant: 'shortText', '@accessibility': { label: 'E-Mail' } });
+    components.push({ id: 'email', component: 'TextField', label: 'Email', value: path('/email'), variant: 'shortText', '@accessibility': { label: 'Email' } });
   }
   children.push('book', 'status');
   components.push(
@@ -108,11 +108,11 @@ export function slotPicker(o: PickerInput): A2uiMessage[] {
             : { name: 'choose_slot', context: { calendar_id: o.calendar.id, calendar: o.calendar.name, slot: path('/slot') } },
       },
     },
-    { id: 'book_label', component: 'Text', text: o.mode === 'book' ? "Book appointments" : 'Diesen Termin nehmen' },
+    { id: 'book_label', component: 'Text', text: o.mode === 'book' ? 'Book appointment' : 'Choose this time' },
     { id: 'status', component: 'Text', text: path('/status'), variant: 'caption', '@accessibility': { live: 'polite' } },
     { id: 'root', component: 'Column', children },
   );
-  return createSurface(o.surfaceId, { slot: [], name: '', email: '', status: options.length ? '' : 'Gerade ist nichts frei.' }, components);
+  return createSurface(o.surfaceId, { slot: [], name: '', email: '', status: options.length ? '' : 'No times are available right now.' }, components);
 }
 
 /** After booking: the picker turns into the confirmation. */

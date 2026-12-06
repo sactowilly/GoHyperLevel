@@ -661,7 +661,7 @@ export class Writer {
       show_if: null,
     }));
     fields.push({ id: `f${fields.length + 1}`, type: 'consent', label: 'Ich stimme der Verarbeitung meiner Daten gemäß Datenschutzerklärung zu.', name: 'consent', required: true, options: [], placeholder: '', value: '', show_if: null });
-    const settings = { submit_text: 'Absenden', thank_you: 'Danke! Wir melden uns in Kürze.', tags: [], notify_team: true, umzug: { source: this.env.source, note: rec.note ?? 'Aus dem Umzug – bitte prüfen' } };
+    const settings = { submit_text: 'Submit', thank_you: "Thank you! We'll be in touch soon.", tags: [], notify_team: true, umzug: { source: this.env.source, note: rec.note ?? 'Imported; please review' } };
     const name = clip(`${rec.name} (aus ${this.label}, bitte prüfen)`, 120);
     if (known && this.exists('forms', known.local)) {
       this.db.update('forms', known.local, { name, fields, settings, updated_at: now() }, this.loc);
