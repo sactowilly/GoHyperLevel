@@ -5,16 +5,16 @@ import { api, money } from '../api';
 import { Badge, Field, Modal, Spinner, Textarea, act, toast, useLoad } from '../ui';
 
 /**
- * Team-Kalender in the appointment list and the calendar cards: who hosts, the video link, what was paid, the answers of the
+ * Team calendar appointment details: hosts, video link, payment, booking answers, and cancel/reschedule actions.
  * booking page, and cancelling (with refund) or moving an appointment. The editor for types, teams, questions, payment and
  * video lives in TeamCalendarEditor (loaded when needed).
  */
 
-export const KIND_TEXT: Record<string, string> = { single: 'Einzeln', round_robin: "Round robin", collective: 'Kollektiv', group: 'Gruppe / Klasse' };
+export const KIND_TEXT: Record<string, string> = { single: 'One-on-one', round_robin: "Round robin", collective: 'Collective', group: 'Group / class' };
 
 const PAY_STATUS: Record<string, [string, 'green' | 'blue' | 'yellow' | 'red' | 'gray']> = {
   paid: ["Paid", 'green'],
-  waived: ['Zahlung erlassen', 'gray'],
+  waived: ['Payment waived', 'gray'],
   refunded: ["Refunded", 'blue'],
   refund_pending: ["Refund pending", 'yellow'],
 };
@@ -53,18 +53,18 @@ export function ApptDetails({ a }: { a: any }) {
       )}
       {a.meeting_state === 'pending' && (
         <span className="tc-chip warn">
-          <Icon name="wait" size={12} /> Video-Link wird noch erstellt
+          <Icon name="wait" size={12} /> Video link is being created
         </span>
       )}
       {a.meeting_state === 'failed' && (
-        <span className="tc-chip late" title="Der Kontakt hat den festen Ort aus dem Kalender bekommen">
-          Video-Link fehlgeschlagen
+          <span className="tc-chip late" title="The contact received the fixed location from the calendar">
+            Video link failed
         </span>
       )}
       {pay && PAY_STATUS[pay.status] && (
         <span className={`tc-chip pay-${PAY_STATUS[pay.status][1]}`}>
           <Icon name="card" size={12} /> {PAY_STATUS[pay.status][0]}
-          {pay.amount_cents ? ` · ${money(pay.mode === 'deposit' ? (pay.due_cents ?? pay.amount_cents) : pay.amount_cents, pay.currency)}${pay.mode === 'deposit' ? ' Anzahlung' : ''}` : ''}
+          {pay.amount_cents ? ` · ${money(pay.mode === 'deposit' ? (pay.due_cents ?? pay.amount_cents) : pay.amount_cents, pay.currency)}${pay.mode === 'deposit' ? ' deposit' : ''}` : ''}
         </span>
       )}
       {answers.length > 0 && (
@@ -84,7 +84,7 @@ export function ApptDetails({ a }: { a: any }) {
   );
 }
 
-const when = (iso: string) => new Date(iso).toLocaleString('de-DE', { weekday: 'long', day: '2-digit', month: 'long', hour: '2-digit', minute: '2-digit' });
+const when = (iso: string) => new Date(iso).toLocaleString('en-US', { weekday: 'long', day: '2-digit', month: 'long', hour: '2-digit', minute: '2-digit' });
 
 /** Cancel an appointment: reason, and – when it was paid – whether the money goes back. */
 export function CancelModal({ a, onClose, onDone }: { a: any; onClose: () => void; onDone: () => void }) {
@@ -98,7 +98,7 @@ export function CancelModal({ a, onClose, onDone }: { a: any; onClose: () => voi
     const r = await act(() => api.post<{ refund: string }>(`/api/team-calendars/appointments/${a.id}/cancel`, { reason, ...(paid ? { refund } : {}) }));
     setBusy(false);
     if (!r) return;
-    toast(r.refund === 'refunded' ? 'Abgesagt – Zahlung erstattet' : r.refund === 'manual' ? 'Abgesagt – die Zahlung musst du noch im Stripe-Dashboard erstatten' : "Appointment cancelled");
+    toast(r.refund === 'refunded' ? 'Canceled — payment refunded' : r.refund === 'manual' ? 'Canceled — refund the payment in the Stripe dashboard' : "Appointment canceled");
     onDone();
   };
   return (
@@ -121,16 +121,16 @@ export function CancelModal({ a, onClose, onDone }: { a: any; onClose: () => voi
         <br />
         <span className="muted">{when(a.start_at)}</span>
       </p>
-      <p className="muted small">Der Kontakt bekommt eine E-Mail, die Zeit wird wieder frei{a.hosts?.length ? ' und die Gastgeber werden informiert' : ''}.</p>
-      <Field label="Grund (steht in der E-Mail, optional)">
+      <p className="muted small">The contact will receive an email, the time will become available again{a.hosts?.length ? ' and the hosts will be notified' : ''}.</p>
+      <Field label="Reason (included in the email, optional)">
         <Textarea value={reason} onChange={setReason} rows={3} />
       </Field>
       {paid && (
         <label className="tc-refund">
           <input type="checkbox" checked={refund} onChange={(e) => setRefund(e.target.checked)} />
           <span>
-            Zahlung von <strong>{amount}</strong> über Stripe erstatten
-            <small className="muted"> – die Rechnung wird dann storniert.</small>
+            Refund <strong>{amount}</strong> through Stripe
+            <small className="muted"> — the invoice will be canceled.</small>
           </span>
         </label>
       )}
@@ -154,15 +154,15 @@ export function MoveModal({ a, onClose, onDone }: { a: any; onClose: () => void;
       <p>
         <strong>{a.title}</strong>
         <br />
-        <span className="muted">Jetzt: {when(a.start_at)}</span>
+        <span className="muted">Current time: {when(a.start_at)}</span>
       </p>
-      <Field label="Tag" hint={tz ? `Zeiten in ${tz}` : undefined}>
+      <Field label="Date" hint={tz ? `Times in ${tz}` : undefined}>
         <input type="date" value={day} min={new Date().toISOString().slice(0, 10)} onChange={(e) => setDay(e.target.value)} />
       </Field>
       {slots.loading && !slots.data ? (
         <Spinner />
       ) : list.length ? (
-        <div className="tc-slots" role="group" aria-label="Freie Zeiten">
+        <div className="tc-slots" role="group" aria-label="Available times">
           {list.map((s) => (
             <button key={s.start} type="button" className="tc-slot" onClick={() => move(s.start)}>
               <strong>{new Date(s.start).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit', timeZone: tz })}</strong>
@@ -171,7 +171,7 @@ export function MoveModal({ a, onClose, onDone }: { a: any; onClose: () => void;
           ))}
         </div>
       ) : (
-        <p className="muted">An diesem Tag ist nichts frei – anderen Tag wählen.</p>
+        <p className="muted">No times are available on this date. Choose another day.</p>
       )}
     </Modal>
   );

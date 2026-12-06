@@ -115,9 +115,9 @@ function CardBody({ b, me, reload, onNavigate, onNested }: { b: Build; me?: Werk
     return (
       <>
         <div className="head">
-          <Icon name="hammer" size={15} /> <strong>{NAMES.werkstatt}: Plan wird erstellt</strong>
+          <Icon name="hammer" size={15} /> <strong>{NAMES.werkstatt}: Creating plan</strong>
         </div>
-        {b.progress?.label ? <Progress b={b} /> : <Progress b={{ ...b, progress: { label: 'Die KI analysiert den Wunsch …' } }} />}
+        {b.progress?.label ? <Progress b={b} /> : <Progress b={{ ...b, progress: { label: 'AI is analyzing the request…' } }} />}
         <Steps b={b} />
       </>
     );
@@ -128,7 +128,7 @@ function CardBody({ b, me, reload, onNavigate, onNested }: { b: Build; me?: Werk
         <div className="head">
           <strong>{b.plan?.title ?? b.title}</strong> <StatusBadge b={b} />
         </div>
-        <p className="small">Ein Admin muss den Bau noch freigeben. Du bekommst Bescheid – diese Karte aktualisiert sich von selbst.</p>
+        <p className="small">An administrator must approve this build. This card will update automatically.</p>
         <AiLine ai={b.ai} />
       </>
     );
@@ -154,7 +154,7 @@ function CardBody({ b, me, reload, onNavigate, onNested }: { b: Build; me?: Werk
       {b.status === 'failed' && (
         <div className="actions">
           <button className="btn secondary small" onClick={() => onNavigate(`werkstatt/${b.id}`)}>
-            Protokoll ansehen
+            View log
           </button>
         </div>
       )}
@@ -193,9 +193,9 @@ function Done({ b, reload, onNavigate, onNested }: { b: Build; reload: () => voi
       <AiLine ai={b.ai} />
       {diff && (
         <>
-          <h4>Das hat sich geändert (Version {diff.from} → {diff.to})</h4>
+          <h4>Changes in version {diff.from} → {diff.to}</h4>
           <DiffList d={diff} />
-          {added.length > 0 && <p className="small">Die neue Version fragt zusätzliche Berechtigungen an – bitte beim Plugin bestätigen und aktivieren.</p>}
+          {added.length > 0 && <p className="small">The new version requests additional permissions. Review and enable them in the plugin.</p>}
         </>
       )}
       {b.plugin_id ? (
@@ -220,7 +220,7 @@ function Done({ b, reload, onNavigate, onNested }: { b: Build; reload: () => voi
             </button>
             {b.undoable && (
               <button className="btn ghost small" onClick={async () => (await act(() => api.post(`/api/werkstatt/builds/${b.id}/undo`), "Undone")) && reload()}>
-                <Icon name="undo" size={14} /> Alles rückgängig machen
+                <Icon name="undo" size={14} /> Undo all
               </button>
             )}
           </div>
@@ -254,7 +254,7 @@ function PluginPreview({ pluginId, onNavigate, onNested, onChanged, showBadges }
   useEffect(() => {
     window.dispatchEvent(new Event('pghl:agent-grew'));
   }, [p?.version, change, gone]);
-  if (gone) return <p className="muted small">Verworfen – das Plugin ist gelöscht.</p>;
+  if (gone) return <p className="muted small">Discarded. The plugin has been deleted.</p>;
   if (r.loading && !p) return <Spinner />;
   if (!p) return <p className="muted small">{r.error || "The plugin no longer exists."}</p>;
   const e = p.entries;
@@ -272,8 +272,8 @@ function PluginPreview({ pluginId, onNavigate, onNested, onChanged, showBadges }
     }
   };
   const discard = async () => {
-    if (!confirmAsk(`„${p.name}“ mit allen Versionen endgültig löschen?`)) return;
-    if (await act(() => api.del(`/api/plugins/${p.id}`), 'Verworfen')) {
+    if (!confirmAsk(`Permanently delete “${p.name}” and all its versions?`)) return;
+    if (await act(() => api.del(`/api/plugins/${p.id}`), 'Discarded')) {
       void refreshPlugins();
       setGone(true);
       onChanged();
@@ -282,7 +282,7 @@ function PluginPreview({ pluginId, onNavigate, onNested, onChanged, showBadges }
   const rollback = async () => {
     const x = await act(() => api.post<{ to: string }>(`/api/plugins/${p.id}/rollback`, {}));
     if (x) {
-      toast(`Zurückgerollt auf Version ${x.to}`);
+      toast(`Rolled back to version ${x.to}`);
       void refreshPlugins();
       void r.reload();
     }
@@ -291,7 +291,7 @@ function PluginPreview({ pluginId, onNavigate, onNested, onChanged, showBadges }
     <>
       <p className="small" style={{ margin: '6px 0 0' }}>
         {p.name} · Version {p.version}
-        {p.status !== 'active' && <> · <Badge tone="red">{p.status === 'killed' ? 'abgeschaltet' : p.status}</Badge></>}
+        {p.status !== 'active' && <> · <Badge tone="red">{p.status === 'killed' ? 'Disabled' : p.status}</Badge></>}
       </p>
       {showBadges && <VersionBadges b={active?.badges} />}
       {entry && p.active_here && p.status === 'active' ? (
@@ -300,7 +300,7 @@ function PluginPreview({ pluginId, onNavigate, onNested, onChanged, showBadges }
         </div>
       ) : (
         <p className="muted small">
-          {entry ? 'Das Plugin ist gerade nicht aktiv.' : `Dieses Plugin hat keine Oberfläche – es läuft als ${[...(e?.actions ?? []).map((a) => `Automations-Schritt „${a.label}“`), ...(e?.jobs ?? []).map((j) => `Job „${j.label}“`)].join(', ') || 'Hintergrund-Logik'}.`}
+          {entry ? 'This plugin is not active.' : `This plugin has no interface. It runs as ${[...(e?.actions ?? []).map((a) => `automation step “${a.label}”`), ...(e?.jobs ?? []).map((j) => `job “${j.label}”`)].join(', ') || 'background logic'}.`}
         </p>
       )}
       <div className="actions" data-tour="agent-wk-actions">
@@ -314,7 +314,7 @@ function PluginPreview({ pluginId, onNavigate, onNested, onChanged, showBadges }
         )}
         {p.can_manage && p.versions.filter((v) => v.status === 'checked').length > 1 && (
           <button className="btn ghost small" onClick={rollback}>
-            <Icon name="undo" size={14} /> Version zurück
+            <Icon name="undo" size={14} /> Roll back version
           </button>
         )}
         {p.can_manage && (
@@ -325,11 +325,11 @@ function PluginPreview({ pluginId, onNavigate, onNested, onChanged, showBadges }
       </div>
       {change && (
         <div style={{ marginTop: 8 }}>
-          <Textarea value={text} onChange={setText} rows={3} placeholder="Was soll anders sein? z. B. Zeige die Karten dunkler und füge die Firma hinzu." />
-          {est.data && <p className="muted small">Geschätzte KI-Kosten: etwa {usd(est.data.typical_usd)}, höchstens {usd(est.data.max_usd)}. Die bisherige Version bleibt erhalten.</p>}
+          <Textarea value={text} onChange={setText} rows={3} placeholder="What should change? For example, make the cards darker and add the company name." />
+          {est.data && <p className="muted small">Estimated AI cost: about {usd(est.data.typical_usd)}, up to {usd(est.data.max_usd)}. The current version will be kept.</p>}
           <div className="actions">
             <button className="btn small" disabled={busy || text.trim().length < 5} onClick={send}>
-              <Icon name="hammer" size={14} /> Neue Version bauen
+              <Icon name="hammer" size={14} /> Build new version
             </button>
             <button className="btn ghost small" onClick={() => setChange(false)}>
               Cancel

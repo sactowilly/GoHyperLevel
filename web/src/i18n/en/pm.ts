@@ -576,9 +576,6 @@ export default {
   'Name der Kopie': 'Name of the copy',
   'Aufgaben mit Unteraufgaben, Abhängigkeiten und Abschnitten kopieren': 'Copy tasks with subtasks, dependencies and sections',
   'Projekt dupliziert': 'Project duplicated',
-  // automation triggers and actions (server: services/pm-automation.ts)
-  'Status geändert': 'Status changed',
-
 
   Benachrichtigen: 'Notify',
 

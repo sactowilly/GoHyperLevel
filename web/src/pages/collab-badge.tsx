@@ -31,7 +31,7 @@ export function ChatBadge() {
   const total = n.mentions || n.unread;
   if (!total) return null;
   return (
-    <span className={`nav-badge${n.mentions ? ' hot' : ''}`} aria-label={n.mentions ? `${n.mentions} Erwähnungen` : `${n.unread} ungelesene Nachrichten`}>
+    <span className={`nav-badge${n.mentions ? ' hot' : ''}`} aria-label={n.mentions ? `${n.mentions} mentions` : `${n.unread} unread messages`}>
       {total > 99 ? '99+' : total}
     </span>
   );

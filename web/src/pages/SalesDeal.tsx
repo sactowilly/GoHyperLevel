@@ -24,29 +24,29 @@ function Positions({ deal, onLock }: { deal: any; onLock: (locked: boolean) => v
   if (!data || !rows) return <Spinner />;
   const cur = deal.currency || 'EUR';
   const save = async () => {
-    const r = await act(() => api.put(`/api/opportunities/${deal.id}/lines`, { lines: rows.map((l) => fromDraft(l)) }), rows.length ? 'Positionen gespeichert – der Dealwert folgt' : 'Positionen entfernt');
+    const r = await act(() => api.put(`/api/opportunities/${deal.id}/lines`, { lines: rows.map((l) => fromDraft(l)) }), rows.length ? 'Line items saved — deal value updated' : 'Line items removed');
     if (r) lines.setData(r);
   };
   const t = data.totals;
   return (
     <div className="deal-sales" data-tour="deal-lines">
-      <h4>Positionen</h4>
-      {rows.length === 0 && <p className="muted small">Mit Positionen (Produkte, Menge, Rabatt, Steuer) ergibt sich der Dealwert von selbst – als Nettosumme.</p>}
+      <h4>Line items</h4>
+      {rows.length === 0 && <p className="muted small">Add products, quantities, discounts, and tax to calculate the deal value as a net total.</p>}
       <LinesEditor lines={rows} onChange={setRows} products={products.data ?? []} currency={cur} />
       <div className="lines-total">
         {rows.length > 0 && (
           <>
-            Netto laut Eingabe: <b>{eur(sumNet(rows), cur)}</b>
+            Net based on current entries: <b>{eur(sumNet(rows), cur)}</b>
             {data.locked && (
               <div className="muted small">
-                Gespeichert: netto {eur(t.net_cents, cur)} · USt {eur(t.tax_cents, cur)} · brutto {eur(t.total_cents, cur)} – der Dealwert ({new Intl.NumberFormat('de-DE').format(data.amount)}) ist die Nettosumme in ganzen Einheiten.
+                Saved: net {eur(t.net_cents, cur)} · tax {eur(t.tax_cents, cur)} · gross {eur(t.total_cents, cur)} — the deal value ({new Intl.NumberFormat('en-US').format(data.amount)}) is the net total in whole units.
               </div>
             )}
           </>
         )}
       </div>
       <button className="btn" onClick={save} data-tour="deal-lines-save">
-        Positionen speichern
+        Save line items
       </button>
     </div>
   );
@@ -56,7 +56,7 @@ function Quotes({ deal }: { deal: any }) {
   const list = useLoad(() => api.get<any[]>(`/api/quotes?deal_id=${deal.id}`), [deal.id]);
   const [open, setOpen] = useState<string | null>(null);
   const make = async () => {
-    const r = await act(() => api.post('/api/quotes', { deal_id: deal.id }), 'Angebot angelegt');
+    const r = await act(() => api.post('/api/quotes', { deal_id: deal.id }), 'Quote created');
     if (r) (list.reload(), setOpen(r.id));
   };
   return (
@@ -65,7 +65,7 @@ function Quotes({ deal }: { deal: any }) {
       {(list.data ?? []).map((x) => (
         <div className="deal-row" key={x.id}>
           <div className="grow">
-            <b>{x.number || 'Entwurf'}</b> {x.title}
+            <b>{x.number || 'Draft'}</b> {x.title}
             {x.revision > 1 && <span className="muted small"> · Version {x.revision}</span>}
           </div>
           <StatusBadge status={x.status} label={x.expired && x.status !== 'expired' ? "Expired" : x.status_label} />
@@ -76,7 +76,7 @@ function Quotes({ deal }: { deal: any }) {
         </div>
       ))}
       <button className="btn secondary" style={{ marginTop: 8 }} onClick={make} data-tour="deal-quote-new">
-        + Angebot erstellen
+        + Create quote
       </button>
       {open && (
         <Suspense fallback={null}>
@@ -95,12 +95,12 @@ function Notes({ deal }: { deal: any }) {
   const [items, setItems] = useState('');
   const [tasks, setTasks] = useState(false);
   const save = async () => {
-    const r = await act(() => api.post('/api/meeting-notes', { contact_id: deal.contact_id, deal_id: deal.id, title, summary, action_items: items.split('\n').map((x) => x.trim()).filter(Boolean), create_tasks: tasks }), 'Gesprächsnotiz gespeichert');
+    const r = await act(() => api.post('/api/meeting-notes', { contact_id: deal.contact_id, deal_id: deal.id, title, summary, action_items: items.split('\n').map((x) => x.trim()).filter(Boolean), create_tasks: tasks }), 'Meeting note saved');
     if (r) (setAdding(false), setTitle(''), setSummary(''), setItems(''), setTasks(false), list.reload());
   };
   return (
     <div className="deal-sales" data-tour="deal-notes">
-      <h4>Gesprächsnotizen</h4>
+      <h4>Meeting notes</h4>
       {(list.data ?? []).map((n) => (
         <div className="deal-row" key={n.id} style={{ alignItems: 'flex-start' }}>
           <div className="grow">
@@ -108,14 +108,14 @@ function Notes({ deal }: { deal: any }) {
             <div style={{ whiteSpace: 'pre-wrap' }}>{n.summary}</div>
             {n.action_items.length > 0 && <ul className="small">{n.action_items.map((x: string) => <li key={x}>{x}</li>)}</ul>}
           </div>
-          <button className="icon-btn" aria-label="Delete note" onClick={async () => confirmAsk('Gesprächsnotiz löschen?') && (await act(() => api.del(`/api/meeting-notes/${n.id}`))) && list.reload()}>
+          <button className="icon-btn" aria-label="Delete note" onClick={async () => confirmAsk('Delete this meeting note?') && (await act(() => api.del(`/api/meeting-notes/${n.id}`))) && list.reload()}>
             ✕
           </button>
         </div>
       ))}
       {!adding ? (
         <button className="btn secondary" style={{ marginTop: 8 }} onClick={() => setAdding(true)}>
-          + Gesprächsnotiz
+          + Meeting note
         </button>
       ) : (
         <div style={{ marginTop: 8 }}>
@@ -125,10 +125,10 @@ function Notes({ deal }: { deal: any }) {
           <Field label="Summary">
             <Textarea value={summary} onChange={setSummary} rows={4} />
           </Field>
-          <Field label="Folgeschritte (einer pro Zeile)">
+          <Field label="Follow-up items (one per line)">
             <Textarea value={items} onChange={setItems} rows={3} />
           </Field>
-          {items.trim() && <Check checked={tasks} onChange={setTasks} label="Als Aufgaben für den Zuständigen anlegen" />}
+          {items.trim() && <Check checked={tasks} onChange={setTasks} label="Create tasks for the record owner" />}
           <button className="btn" disabled={!summary.trim()} onClick={save}>
             Save
           </button>{' '}

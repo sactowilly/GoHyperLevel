@@ -131,7 +131,7 @@ const SLUG_LEGAL: [string, string][] = [
   ['impressum', "Imprint"],
   ['datenschutz', "Privacy"],
   ['widerruf', "Withdrawal"],
-  ['agb', 'AGB'],
+  ['agb', 'Terms'],
   ['barrierefreiheit', "Accessibility"],
 ];
 
@@ -143,11 +143,11 @@ function header(env: BlockEnv, here: string): string {
   const home = pageUrl(env.app, env.funnel, undefined, true);
   const brand = String(h.brand || s.site_name || env.funnel.name || '');
   const logo = h.logo ? imgTag(env, { src: h.logo, alt: '', eager: 'auto', count: false, w: Number(h.logo_w) || undefined, h: Number(h.logo_h) || undefined }) : '';
-  const search = s.search?.enabled && h.search !== false ? `<form class="gs" role="search" action="${escapeHtml(pageUrl(env.app, env.funnel, { slug: 'search' }))}" method="get"><input type="search" name="q" aria-label="Website durchsuchen" placeholder="Suchen …" maxlength="80"><button type="submit">Search</button></form>` : '';
+  const search = s.search?.enabled && h.search !== false ? `<form class="gs" role="search" action="${escapeHtml(pageUrl(env.app, env.funnel, { slug: 'search' }))}" method="get"><input type="search" name="q" aria-label="Search website" placeholder="Search …" maxlength="80"><button type="submit">Search</button></form>` : '';
   const alt = languageLinks(env);
   const cta = h.cta_text ? `<a class="btn cta-h" href="${escapeHtml(menuUrl(env, h.cta_url || '#'))}">${escapeHtml(h.cta_text)}</a>` : '';
   const nav = menuHtml(env, items, here);
-  return `<a class="skip" href="#main">Zum Inhalt springen</a><header class="gh${h.sticky ? ' sticky' : ''}" id="gh"><div class="ghi"><a class="brand" href="${escapeHtml(home)}">${logo}${brand ? `<span>${escapeHtml(brand)}</span>` : ''}</a>${nav ? `<button class="nt" id="nt" type="button" aria-expanded="false" aria-controls="gn" aria-label="Menü">☰</button><nav class="gn" id="gn" aria-label="Hauptnavigation">${nav}</nav>` : '<span style="flex:1"></span>'}${alt}${search}${cta}</div></header><script>(function(){var b=document.getElementById('nt');if(!b)return;document.documentElement.classList.add('js');b.addEventListener('click',function(){var o=document.getElementById('gh').classList.toggle('open');b.setAttribute('aria-expanded',o)})})()</script>`;
+  return `<a class="skip" href="#main">Skip to content</a><header class="gh${h.sticky ? ' sticky' : ''}" id="gh"><div class="ghi"><a class="brand" href="${escapeHtml(home)}">${logo}${brand ? `<span>${escapeHtml(brand)}</span>` : ''}</a>${nav ? `<button class="nt" id="nt" type="button" aria-expanded="false" aria-controls="gn" aria-label="Menu">☰</button><nav class="gn" id="gn" aria-label="Main navigation">${nav}</nav>` : '<span style="flex:1"></span>'}${alt}${search}${cta}</div></header><script>(function(){var b=document.getElementById('nt');if(!b)return;document.documentElement.classList.add('js');b.addEventListener('click',function(){var o=document.getElementById('gh').classList.toggle('open');b.setAttribute('aria-expanded',o)})})()</script>`;
 }
 
 function languageLinks(env: BlockEnv): string {
@@ -163,7 +163,7 @@ function languageLinks(env: BlockEnv): string {
     const code = langOf(env.funnel, p);
     return `<a href="${escapeHtml(pageUrl(env.app, env.funnel, p, p.id === pages[0]?.id))}" hreflang="${code}" lang="${code}"${p.id === env.page?.id ? ' aria-current="true"' : ''} title="${escapeHtml(labels.get(code) || code.toUpperCase())}">${code.toUpperCase()}</a>`;
   });
-  return `<nav class="gl" aria-label="Sprache">${links.join('')}</nav>`;
+  return `<nav class="gl" aria-label="Language">${links.join('')}</nav>`;
 }
 
 function footer(env: BlockEnv, here: string): string {
@@ -179,7 +179,7 @@ function footer(env: BlockEnv, here: string): string {
     .join('');
   const pages = env.pages();
   const legal = SLUG_LEGAL.filter(([slug]) => pages.some((p) => p.slug === slug)).map(([slug, label]) => `<a href="${escapeHtml(pageUrl(env.app, env.funnel, { slug }))}">${label}</a>`);
-  if (env.app.services.cmp?.active?.(env.locationId)) legal.push('<a href="#cookie-settings">Cookie-Einstellungen</a>');
+  if (env.app.services.cmp?.active?.(env.locationId)) legal.push('<a href="#cookie-settings">Cookie settings</a>');
   const text = String(f.text || s.footer_text || '');
   const site = s.site_name || env.funnel.name;
   return `<footer class="gf"><div class="gfi">${colsHtml ? `<div class="gfc">${colsHtml}</div>` : ''}<div class="gfb"><p>${text ? miniMarkdown(text, (u) => resolveHref(env, u)).replace(/^<p>|<\/p>$/g, '') : `© ${new Date().getFullYear()} ${escapeHtml(site)}`}</p>${legal.length ? `<nav aria-label="Legal information">${legal.join(' · ')}</nav>` : ''}</div></div></footer>`;

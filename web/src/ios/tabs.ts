@@ -6,7 +6,7 @@ import type { IconName } from '../icons';
 const FAVOURITES = ['dashboard', 'conversations', 'contacts', 'tasks', 'calendars', 'opportunities'];
 
 /** Shorter than the menu's names – five labels share a phone's width. German message ids (TabBar translates them). */
-const SHORT: Record<string, string> = { dashboard: 'Start', conversations: "Messages", contacts: "Contacts", tasks: "Tasks", calendars: "Calendars", opportunities: 'Deals' };
+const SHORT: Record<string, string> = { dashboard: 'Home', conversations: "Messages", contacts: "Contacts", tasks: "Tasks", calendars: "Calendars", opportunities: 'Deals' };
 
 export interface TabEntry {
   route: string;

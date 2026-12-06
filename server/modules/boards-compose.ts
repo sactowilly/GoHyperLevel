@@ -98,7 +98,7 @@ export const boardsComposeModule: Module = {
         const r = await app.services.aiRun({ locationId: ctx.locationId, purpose: 'boards', user: userPrompt({ ...base, ...(previous ? { previous, errors } : {}) }), system: [{ text: system }], schema: PATCH_SCHEMA, maxTokens: 3500, timeoutMs: 90_000, userId: ctx.user?.id ?? null });
         answer = parseAnswer(String(r.text ?? ''));
         if (!answer) {
-          previous = 'Die Antwort war kein gültiges JSON nach dem Schema.';
+          previous = 'The response was not valid JSON matching the schema.';
           errors = [];
           continue;
         }
@@ -109,7 +109,7 @@ export const boardsComposeModule: Module = {
         if (!errors.length) return { answer, result, errors };
         previous = JSON.stringify({ message: answer.message, ops: answer.ops });
       }
-      return { answer, result: null as PatchResult | null, errors: errors.length ? errors : ['Die KI hat keinen gültigen Vorschlag geliefert.'] };
+      return { answer, result: null as PatchResult | null, errors: errors.length ? errors : ['The AI did not return a valid suggestion.'] };
     };
 
     const insertProposal = (ctx: Ctx, board: BoardRow, p: { prompt: string; message: string; ops: Op[]; risk: Risk; unsupported: unknown[]; via: string }): ProposalRow => {
@@ -137,15 +137,15 @@ export const boardsComposeModule: Module = {
       const voice = ctx.body?.voice === true;
       // The wish itself is worth a line in the log (who asked for what); the change, if it is made, has its own.
       ctx.skipAfterWrite = true;
-      app.services.audit?.({ ctx, action: 'boards.compose', route: 'POST /api/boards/:id/compose', entityId: board.id, summary: `${board.name}: Wunsch${voice ? ' (gesprochen)' : ''} „${request.slice(0, 160)}“` });
+      app.services.audit?.({ ctx, action: 'boards.compose', route: 'POST /api/boards/:id/compose', entityId: board.id, summary: `${board.name}: Request${voice ? ' (spoken)' : ''} “${request.slice(0, 160)}”` });
       const { answer, result, errors } = await ask(ctx, board, request);
       if (!answer) throw new HttpError(502, "The AI did not give a usable answer; please try again.");
       const unsupported = answer.unsupported;
       if (!answer.ops.length) {
         // nothing to change: a question the board cannot answer, or a wish no widget fulfils
-        return { ok: true, proposal: null, applied: false, message: answer.message || (unsupported.length ? 'Dafür gibt es noch kein Widget.' : 'Dazu muss ich nichts ändern.'), unsupported };
+        return { ok: true, proposal: null, applied: false, message: answer.message || (unsupported.length ? 'There is no widget for that yet.' : 'No changes are needed.'), unsupported };
       }
-      if (!result) return { ok: false, proposal: null, applied: false, message: answer.message || 'Das konnte ich nicht in eine gültige Änderung übersetzen.', errors, unsupported };
+      if (!result) return { ok: false, proposal: null, applied: false, message: answer.message || 'I could not turn that into a valid change.', errors, unsupported };
       const row = insertProposal(ctx, board, { prompt: request, message: answer.message, ops: result.ops, risk: result.risk, unsupported, via: voice ? 'voice' : 'text' });
       // Low-risk layout changes can go straight through when the person wants that – never anything with addresses or buttons.
       if (prefs(ctx) === 'layout' && result.risk === 'low' && access !== 'view' && ctx.body?.preview !== true) {

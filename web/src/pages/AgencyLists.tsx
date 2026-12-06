@@ -37,7 +37,7 @@ export function AllContacts() {
         <Spinner />
       ) : data.data.contacts.length ? (
         <>
-          <p className="muted small">{data.data.total} Contacts{data.data.total > data.data.contacts.length ? `, die ${data.data.contacts.length} zuletzt aktiven` : ''}</p>
+          <p className="muted small">{data.data.total} Contacts{data.data.total > data.data.contacts.length ? `, most recently active ${data.data.contacts.length}` : ''}</p>
           <div className="table-wrap">
             <table className="t">
               <thead>
@@ -109,7 +109,7 @@ export function AllDeals() {
       {!data.data ? (
         <Spinner />
       ) : !data.data.length ? (
-        <Empty>Keine Deals.</Empty>
+        <Empty>No deals.</Empty>
       ) : (
         [...groups.entries()].map(([locId, list]) => {
           const stages = new Map<string, number>();
@@ -136,7 +136,7 @@ export function AllDeals() {
                 ))}
                 {list.length > 12 && (
                   <a href="#" className="small" onClick={(e) => (e.preventDefault(), open(locId, 'opportunities'))}>
-                    + {list.length - 12} weitere in der Pipeline
+                    + {list.length - 12} more in this pipeline
                   </a>
                 )}
               </div>
@@ -161,7 +161,7 @@ export function ElsewhereHint({ kind }: { kind: 'contacts' | 'opportunities' }) 
   return (
     <div className="card elsewhere">
       <strong>
-        {kind === 'contacts' ? `${total} Kontakte` : `${total} offene Deals`} liegen in deinen anderen Projekten:
+        {kind === 'contacts' ? `${total} contacts` : `${total} open deals`} are in your other projects:
       </strong>
       <div className="chips">
         {others.map((p) => (
@@ -172,7 +172,7 @@ export function ElsewhereHint({ kind }: { kind: 'contacts' | 'opportunities' }) 
         ))}
       </div>
       <a href="#" className="small" onClick={(e) => (e.preventDefault(), navigate(kind === 'contacts' ? 'agency/contacts' : 'agency/deals'))}>
-        {kind === 'contacts' ? "All contacts" : "All deals"} auf einen Blick →
+        {kind === 'contacts' ? "All contacts" : "All deals"} at a glance →
       </a>
     </div>
   );

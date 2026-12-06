@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { api } from '../api';
 import { Field, Modal, Spinner, Textarea, act, useLoad } from '../ui';
 
-/** The addresses the "Einbettung" widget may show – a built-in list plus the agency's own (admins only). Applies to every sub-account. */
+/** The addresses the embed widget may show: a built-in list plus the agency's own (admins only). Applies to every sub-account. */
 export function EmbedHosts({ onClose }: { onClose: () => void }) {
   const { data, error } = useLoad(() => api.get<{ defaults: string[]; custom: string[]; can_edit: boolean }>('/api/boards/embed-hosts'), []);
   const [text, setText] = useState('');
@@ -11,7 +11,7 @@ export function EmbedHosts({ onClose }: { onClose: () => void }) {
   }, [data]);
   return (
     <Modal
-      title="Freigegebene Einbettungs-Adressen"
+      title="Allowed embed hosts"
       onClose={onClose}
       footer={
         <>
@@ -32,12 +32,12 @@ export function EmbedHosts({ onClose }: { onClose: () => void }) {
         </>
       }
     >
-      <p className="muted small">Das Widget „Einbettung“ zeigt nur Seiten von diesen Adressen (immer per https, ohne Zugangsdaten). Wer eine Adresse entfernt, schaltet sie sofort in allen Boards ab.</p>
+      <p className="muted small">The Embed widget can show pages only from these hosts (always over HTTPS and without credentials). Removing a host disables it immediately on every board.</p>
       {error && <p className="bd-error">{error}</p>}
       {!data && !error && <Spinner />}
       {data && (
         <>
-          <h4 className="bd-h4">Immer erlaubt</h4>
+          <h4 className="bd-h4">Always allowed</h4>
           <div className="chips">
             {data.defaults.map((h) => (
               <span key={h} className="chip">
@@ -45,7 +45,7 @@ export function EmbedHosts({ onClose }: { onClose: () => void }) {
               </span>
             ))}
           </div>
-          <Field label="Eigene Adressen (eine pro Zeile)" hint="Zum Beispiel berichte.firma.de – Unterseiten und Subdomains sind mit eingeschlossen.">
+          <Field label="Custom hosts (one per line)" hint="For example, reports.example.com. Subpages and subdomains are included.">
             <Textarea value={text} onChange={setText} rows={5} disabled={!data.can_edit} placeholder="berichte.example.org" />
           </Field>
         </>

@@ -66,7 +66,7 @@ function VideoPicker({ form, set, w, reload }: TabProps & { reload: () => void }
             <input ref={file} type="file" accept="video/*,.mkv" disabled={progress !== null} onChange={(e) => e.target.files?.[0] && upload(e.target.files[0])} />
             {progress !== null && <progress value={progress} max={1} style={{ width: 160 }} aria-label="Progress" />}
           </div>
-          {v.type === 'upload' && <small className="muted">Aktuell: {videoLabel(v)}</small>}
+          {v.type === 'upload' && <small className="muted">Current: {videoLabel(v)}</small>}
         </Field>
       )}
       {kind === 'url' && (
@@ -109,13 +109,13 @@ export function BasicsTab({ form, set, w, reload }: TabProps & { reload: () => v
   return (
     <>
       <Section title="Webinar details">
-        <Field label="Titel *" tour="webinar-title">
+        <Field label="Title *" tour="webinar-title">
           <Input value={form.title} onChange={(v) => set('title', v)} maxLength={160} />
         </Field>
         <Field label="Description" hint="Appears on the registration page. Separate paragraphs with a blank line.">
           <Textarea value={form.description} onChange={(v) => set('description', v)} rows={5} />
         </Field>
-        <Field label="Vortragende:r">
+        <Field label="Presenter">
           <Input value={form.presenter_name} onChange={(v) => set('presenter_name', v)} placeholder="Erika Muster" />
         </Field>
         <MoreFields id="webinar-basics" values={webinarMoreValues(form, DEFAULT_SCHEDULE).basics}>
@@ -279,10 +279,10 @@ export function ScheduleTab({ form, set, w }: TabProps) {
                 onChange={(v) => set('schedule.late_join_min', Number(v))}
                 options={[
                   ['0', 'On time only'],
-                  ['5', 'bis 5 Minuten nach Beginn'],
-                  ['15', 'bis 15 Minuten nach Beginn'],
-                  ['30', 'bis 30 Minuten nach Beginn'],
-                  ['60', 'bis 60 Minuten nach Beginn'],
+                  ['5', 'up to 5 minutes after start'],
+                  ['15', 'up to 15 minutes after start'],
+                  ['30', 'up to 30 minutes after start'],
+                  ['60', 'up to 60 minutes after start'],
                   ['9999', 'Until the end'],
                 ]}
               />

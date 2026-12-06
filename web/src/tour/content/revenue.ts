@@ -21,7 +21,7 @@ export const REVENUE_TOURS: Tour[] = [
       { title: "The list", target: 'invoices-list', optional: true, text: 'Status (Entwurf, offen, teilweise bezahlt, bezahlt, storniert, überfällig) und ggf. ein blaues **Norman**-Badge: dann ist die Rechnung schon in der Buchhaltung angekommen.', missing: 'Noch keine Rechnungen – gleich schreibst du eine.' },
       { title: 'Neue Rechnung', target: 'invoices-new', kind: 'click', text: 'Eine neue Rechnung startet als Entwurf – ohne Nummer, jederzeit änderbar und löschbar. Die Nummer vergibt erst das Festschreiben.', do: 'Klicke auf **+ Rechnung**.' },
       { title: "Customer", target: 'invoice-customer', text: 'Such den Kontakt – Name und Adresse kommen auf die Rechnung.' },
-      { title: "Title", target: 'invoice-title', kind: 'fill', text: 'Worum geht es? Der Titel erscheint als Betreff.', do: 'Gib einen Titel ein.', demo: { fill: 'Beratung (Übung)' } },
+      { title: "Title", target: 'invoice-title', kind: 'fill', text: 'What is the invoice for? This title appears as the subject.', do: 'Enter a title.', demo: { fill: 'Consulting (exercise)' } },
       { title: 'Positionen', target: 'invoice-items', text: 'Leistung, Menge, Preis netto und USt. Produkte aus „Produkte“ kannst du direkt übernehmen. Die Summe rechnet sich selbst.' },
       { title: 'Fälligkeit & Zahlung', target: 'invoice-side', text: 'Fälligkeit, Hinweise, optional ein Zahlungslink. Mit verbundenem Stripe gibt es auf dem Kunden-Link automatisch „Jetzt bezahlen“.' },
       { title: "Recurring", target: 'invoice-recurring', optional: true, text: 'Macht die Rechnung zur Abo-Vorlage: zum Termin entsteht und versendet sich automatisch die nächste.' },

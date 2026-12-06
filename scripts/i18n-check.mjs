@@ -206,6 +206,8 @@ export function scanSource(rel, src, { catalogKeys = new Set(), catalogValues = 
     if (ts.isBinaryExpression(p) && [ts.SyntaxKind.EqualsEqualsEqualsToken, ts.SyntaxKind.ExclamationEqualsEqualsToken, ts.SyntaxKind.EqualsEqualsToken, ts.SyntaxKind.ExclamationEqualsToken].includes(p.operatorToken.kind)) return { kind: 'code' };
     if (ts.isCaseClause(p) || ts.isElementAccessExpression(p) || ts.isLiteralTypeNode(p) || ts.isImportDeclaration(p) || ts.isExportDeclaration(p) || ts.isExternalModuleReference(p) || ts.isImportTypeNode(p)) return { kind: 'code' };
     if (ts.isPropertyAssignment(p) && p.name === n) return { kind: 'code' };
+    // Tour keywords are internal search aliases, not text shown to the person using the app.
+    if (ts.isPropertyAssignment(p) && ts.isIdentifier(p.name) && p.name.text === 'keywords') return { kind: 'code' };
     if (ts.isArrayLiteralExpression(p) || ts.isPropertyAssignment(p)) return { kind: 'data' };
     return { kind: 'value' };
   };

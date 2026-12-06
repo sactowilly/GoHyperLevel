@@ -109,9 +109,9 @@ const clip = (s: unknown, n: number) => {
   return t.length > n ? `${t.slice(0, n - 1)}…` : t;
 };
 const personOf = (c: any) => clip([c?.first_name, c?.last_name].filter(Boolean).join(' ') || c?.name || c?.company || c?.email || c?.phone || '', 60);
-const euro = (cents: number, lang: Lang, cur = 'EUR') => {
+const euro = (cents: number, _lang: Lang, cur = 'EUR') => {
   try {
-    return new Intl.NumberFormat(lang === 'en' ? 'en-GB' : 'de-DE', { style: 'currency', currency: cur || 'EUR', maximumFractionDigits: 0 }).format((Number(cents) || 0) / 100);
+    return new Intl.NumberFormat('en-GB', { style: 'currency', currency: cur || 'EUR', maximumFractionDigits: 0 }).format((Number(cents) || 0) / 100);
   } catch {
     return `${Math.round((Number(cents) || 0) / 100)} ${cur}`;
   }
@@ -122,7 +122,8 @@ const euro = (cents: number, lang: Lang, cur = 'EUR') => {
  * not qualify (e.g. a review with three stars). Pure.
  */
 export function triggerMessage(trigger: string, data: Record<string, any>, lang: Lang): TriggerMessage | null {
-  const L = (de: string, en: string) => (lang === 'en' ? en : de);
+  void lang;
+  const L = (_de: string, en: string) => en;
   switch (trigger) {
     case 'lead_new': {
       const c = data.contact ?? {};
@@ -221,7 +222,8 @@ export function triggerMessage(trigger: string, data: Record<string, any>, lang:
 /** The digest line a check-in adds for collected events ("Seit dem letzten Check-in: …"). Pure. */
 export function digestSay(titles: string[], lang: Lang): string {
   if (!titles.length) return '';
-  const top = titles.slice(0, 3).join(lang === 'en' ? '; ' : '; ');
-  const more = titles.length > 3 ? (lang === 'en' ? ` and ${titles.length - 3} more` : ` und ${titles.length - 3} weitere`) : '';
-  return lang === 'en' ? `Since the last check-in: ${top}${more}.` : `Seit dem letzten Check-in: ${top}${more}.`;
+  void lang;
+  const top = titles.slice(0, 3).join('; ');
+  const more = titles.length > 3 ? ` and ${titles.length - 3} more` : '';
+  return `Since the last check-in: ${top}${more}.`;
 }

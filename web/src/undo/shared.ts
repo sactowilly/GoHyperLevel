@@ -73,7 +73,7 @@ export const ENTITY: Record<string, { name: string; icon: IconName }> = {
   message: { name: "Drafts", icon: 'email' },
   ticket: { name: 'Tickets', icon: 'ticket' },
   product: { name: "Products", icon: 'products' },
-  invoice: { name: 'Rechnungsentwürfe', icon: 'invoices' },
+  invoice: { name: 'Invoice drafts', icon: 'invoices' },
   form: { name: "Forms", icon: 'forms' },
   funnel: { name: 'Funnels', icon: 'funnels' },
   funnel_page: { name: "Pages", icon: 'website' },
@@ -82,20 +82,20 @@ export const ENTITY: Record<string, { name: string; icon: IconName }> = {
   wiki_page: { name: 'Wiki', icon: 'wiki' },
   canvas: { name: 'Canvas', icon: 'canvas' },
   canvas_content: { name: 'Canvas', icon: 'canvas' },
-  contact_merge: { name: 'Zusammenführungen', icon: 'merge' },
+  contact_merge: { name: 'Merges', icon: 'merge' },
   custom_value: { name: "Custom values", icon: 'tag' },
-  tag_category: { name: 'Tag-Kategorien', icon: 'tag' },
-  blocked_contact: { name: 'Blockierte Absender', icon: 'shield' },
-  call_script: { name: 'Gesprächsleitfäden', icon: 'doc' },
+  tag_category: { name: 'Tag categories', icon: 'tag' },
+  blocked_contact: { name: 'Blocked senders', icon: 'shield' },
+  call_script: { name: 'Call scripts', icon: 'doc' },
 };
 export const entityIcon = (e: string): IconName => ENTITY[e]?.icon ?? 'edit';
 /** The filter offers one entry per name (canvas and canvas content share it). */
 export const FILTER_TYPES: [string, string][] = Object.entries(ENTITY).filter(([k]) => k !== 'canvas_content').map(([k, v]) => [k, v.name]);
 
 /** Who made the change, when it was not a person in the browser. */
-export const ACTOR_BADGE: Record<string, string> = { agent: "AI agent", api_key: 'API-Schlüssel', mcp: 'MCP', agency_key: 'Agentur-Schlüssel', app: 'App' };
+export const ACTOR_BADGE: Record<string, string> = { agent: 'AI agent', api_key: 'API key', mcp: 'MCP', agency_key: 'Agency key', app: 'App' };
 
-const dayFmt = new Intl.DateTimeFormat('de-DE', { weekday: 'long', day: '2-digit', month: '2-digit' });
+const dayFmt = new Intl.DateTimeFormat('en-US', { weekday: 'long', month: 'short', day: 'numeric' });
 export function dayLabel(iso: string, now = new Date()): string {
   const d = new Date(iso);
   const same = (a: Date, b: Date) => a.toDateString() === b.toDateString();
@@ -103,7 +103,7 @@ export function dayLabel(iso: string, now = new Date()): string {
   if (same(d, new Date(now.getTime() - 864e5))) return "Yesterday";
   return dayFmt.format(d);
 }
-export const timeLabel = (iso: string) => new Date(iso).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' });
+export const timeLabel = (iso: string) => new Date(iso).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
 export const daysLeft = (iso: string, now = Date.now()) => Math.max(0, Math.ceil((Date.parse(iso) - now) / 864e5));
 
 /** A sentence for screen readers (and the toast's live region). */

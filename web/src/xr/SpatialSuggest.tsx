@@ -7,7 +7,7 @@ import './suggest.css';
 
 /**
  * The quiet suggestion for a browser that offers WebXR but is not (yet) recognised as a headset – a PC with a headset, glasses with a
- * WebXR-capable browser, a headset whose user agent we do not know: "Raum-Modus einschalten?". A recognised headset needs no question
+ * WebXR-capable browser, a headset whose user agent we do not know: "Turn on spatial mode?". A recognised headset needs no question
  * (the mode is on by itself), and nobody who said *Aus* or *An*, or closed this card once on this browser, is asked again.
  */
 
@@ -44,14 +44,14 @@ export function SpatialSuggest() {
     setDismissed(true);
   };
   return (
-    <div className="xr-suggest" role="dialog" aria-label="Raum-Modus vorschlagen" data-tour="xr-suggest">
+    <div className="xr-suggest" role="dialog" aria-label="Spatial mode suggestion" data-tour="xr-suggest">
       <Icon name="glasses" size={22} />
       <div className="xr-suggest-text">
-        <strong>Mit Brille oder Headset?</strong>
-        <span className="muted small">Dein Browser bietet WebXR. Der Raum-Modus macht alles groß genug für Blick und Pinch – du kannst ihn jederzeit unter Einstellungen → Darstellung ändern.</span>
+        <strong>Using glasses or a headset?</strong>
+        <span className="muted small">Your browser supports WebXR. Spatial mode makes everything large enough for gaze and pinch. You can change it anytime under Settings → Appearance.</span>
       </div>
       <button type="button" className="btn small" onClick={() => void update({ spatial: 'on' }).then(close)}>
-        Raum-Modus einschalten
+        Turn on spatial mode
       </button>
       <button type="button" className="btn secondary small" onClick={close}>
         No, thanks

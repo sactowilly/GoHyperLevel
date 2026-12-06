@@ -21,7 +21,7 @@ import { getContact } from '../services/contacts.js';
 
 /**
  * Growth: analytics, the welcome of new members (message, post, checklist, "Start here"), broadcasts to a segment by e-mail, push
- * and bell, the filter "member of community X" for contact lists and campaigns, and partner links for members. Rules and numbers:
+ * and bell, the "member of community X" filter for contact lists and campaigns, and member referral links. Rules and figures:
  * services/community-growth.ts.
  */
 
@@ -179,8 +179,8 @@ export const communityGrowthModule: Module = {
       const cl = checklistOf(app, g, m.contact.id, { profile: `${k.cbase(p)}/profile`, compose: `${gh}#schreiben`, start: sp ? k.postHref(p, g, sp.id) : gh, challenges: `${gh}/challenges`, feed: gh });
       if (cl && cl.window_open && !cl.dismissed && cl.done < cl.total) {
         const csrf = k.tokenInput(m);
-        parts.push(`<div class="cm-box cm-onb"><div class="cm-row"><h3 class="grow">So startest du <span class="muted small">· ${cl.done} von ${cl.total}</span></h3><form method="post" action="${gh}/checklist/dismiss">${csrf}<button class="x" title="Checkliste ausblenden" aria-label="Checkliste ausblenden">Hide</button></form></div><div class="bar"><i style="width:${Math.round((cl.done / cl.total) * 100)}%"></i></div><ul>${cl.items
-          .map((it) => `<li class="${it.done ? 'done' : ''}"><span class="ck" aria-hidden="true">${it.done ? '✓' : ''}</span>${it.kind === 'custom' ? (it.done ? `<span class="t">${escapeHtml(it.label)}</span>` : `<form method="post" action="${gh}/checklist/${encodeURIComponent(it.id)}/done" style="flex:1">${csrf}<button class="cm-link" style="background:none;border:0;padding:8px 0;font:inherit;text-align:left;cursor:pointer;min-height:44px;font-weight:500;color:inherit">${escapeHtml(it.label)} – erledigt</button></form>`) : it.done ? `<span class="t">${escapeHtml(it.label)}</span>` : `<a href="${escapeHtml(it.href)}">${escapeHtml(it.label)}</a>`}</li>`)
+        parts.push(`<div class="cm-box cm-onb"><div class="cm-row"><h3 class="grow">Getting started <span class="muted small">· ${cl.done} of ${cl.total}</span></h3><form method="post" action="${gh}/checklist/dismiss">${csrf}<button class="x" title="Hide checklist" aria-label="Hide checklist">Hide</button></form></div><div class="bar"><i style="width:${Math.round((cl.done / cl.total) * 100)}%"></i></div><ul>${cl.items
+          .map((it) => `<li class="${it.done ? 'done' : ''}"><span class="ck" aria-hidden="true">${it.done ? '✓' : ''}</span>${it.kind === 'custom' ? (it.done ? `<span class="t">${escapeHtml(it.label)}</span>` : `<form method="post" action="${gh}/checklist/${encodeURIComponent(it.id)}/done" style="flex:1">${csrf}<button class="cm-link" style="background:none;border:0;padding:8px 0;font:inherit;text-align:left;cursor:pointer;min-height:44px;font-weight:500;color:inherit">${escapeHtml(it.label)} – mark complete</button></form>`) : it.done ? `<span class="t">${escapeHtml(it.label)}</span>` : `<a href="${escapeHtml(it.href)}">${escapeHtml(it.label)}</a>`}</li>`)
           .join('')}</ul></div>`);
       }
       return parts.join('');
@@ -194,7 +194,7 @@ export const communityGrowthModule: Module = {
     router.post('/portal/:p/community/g/:group/checklist/:item/done', 'public', (ctx) =>
       kitOf(app).withGroup(ctx, (p, m, g) => {
         const it = extOf(app, g.id).welcome.checklist.items.find((x) => x.id === ctx.params.item && x.kind === 'custom');
-        if (!it) return kitOf(app).errorPage(p, m, 'Diesen Punkt gibt es nicht.', 404);
+        if (!it) return kitOf(app).errorPage(p, m, 'This item does not exist.', 404);
         markChecklist(app, g as any, m.contact.id, it.id);
         return redirect(kitOf(app).gHref(p, g), 303);
       }),
@@ -206,31 +206,31 @@ export const communityGrowthModule: Module = {
       return p && p.active ? p : undefined;
     };
     ui.tabs.push((p, _m, g) => (partnerProgram(g) ? [{ key: 'partner', href: `${kitOf(app).gHref(p, g)}/partner`, label: '🤝 Partner' }] : []));
-    const money = (c: number, cur = 'EUR') => new Intl.NumberFormat('de-DE', { style: 'currency', currency: cur }).format(c / 100);
+    const money = (c: number, cur = 'EUR') => new Intl.NumberFormat('en-US', { style: 'currency', currency: cur }).format(c / 100);
     const partnerPage = (ctx: any, flash = '') =>
       kitOf(app).withGroup(ctx, (p, m, g) => {
         const k = kitOf(app);
         const prog = partnerProgram(g);
-        if (!prog) return k.errorPage(p, m, 'Hier gibt es kein Partnerprogramm.', 404);
+        if (!prog) return k.errorPage(p, m, 'There is no referral program here.', 404);
         const aff = kit()!.forContact(prog.id, m.contact.id);
         const s = aff ? kit()!.statsOf(aff.id) : undefined;
-        const terms = prog.commission_type === 'fixed' ? `${money(prog.commission_value)} pro Verkauf` : `${prog.commission_value} % Provision`;
+        const terms = prog.commission_type === 'fixed' ? `${money(prog.commission_value)} per sale` : `${prog.commission_value}% commission`;
         const body = !aff
-          ? `<p>Empfiehl diese Community weiter und verdiene mit: <strong>${escapeHtml(terms)}</strong>${prog.recurring ? ' – auch bei jeder Folgezahlung' : ''}.</p>${prog.terms ? `<p class="muted small" style="white-space:pre-wrap">${escapeHtml(prog.terms)}</p>` : ''}<form method="post" action="${k.gHref(p, g)}/partner">${k.tokenInput(m)}<label class="cm-check" style="margin:8px 0"><input type="checkbox" name="accept" value="1" required> Ich akzeptiere die Bedingungen des Partnerprogramms.</label><button class="btn">Partner werden</button></form>`
+          ? `<p>Refer friends to this community and earn rewards: <strong>${escapeHtml(terms)}</strong>${prog.recurring ? ' on every recurring payment too' : ''}.</p>${prog.terms ? `<p class="muted small" style="white-space:pre-wrap">${escapeHtml(prog.terms)}</p>` : ''}<form method="post" action="${k.gHref(p, g)}/partner">${k.tokenInput(m)}<label class="cm-check" style="margin:8px 0"><input type="checkbox" name="accept" value="1" required> I accept the referral program terms.</label><button class="btn">Become a partner</button></form>`
           : aff.status !== 'active'
-            ? '<p><strong>Deine Anmeldung wird geprüft.</strong> Sobald sie freigegeben ist, zählen deine Klicks und Verkäufe.</p>'
-            : `<p>Dein persönlicher Link – jeder, der darüber beitritt und kauft, bringt dir Provision (<strong>${escapeHtml(terms)}</strong>).</p><input class="cm-in" readonly value="${escapeHtml(kit()!.linkOf(prog, aff))}" aria-label="Dein Partner-Link" onfocus="this.select()" style="width:100%">
-<div class="cm-pr" style="margin-top:14px"><div><b>${s?.clicks ?? 0}</b><span class="muted small">Clicks</span></div><div><b>${s?.leads ?? 0}</b><span class="muted small">Anmeldungen</span></div><div><b>${s?.sales ?? 0}</b><span class="muted small">Verkäufe</span></div><div><b>${money((s?.pending_cents ?? 0) + (s?.approved_cents ?? 0))}</b><span class="muted small">open</span></div><div><b>${money(s?.paid_cents ?? 0)}</b><span class="muted small">ausgezahlt</span></div></div>
-<p style="margin-top:14px"><a class="btn ghost" href="${escapeHtml(kit()!.portalUrl(prog))}" target="_blank" rel="noopener noreferrer">Auszahlung &amp; Details im Partnerbereich</a></p>`;
-        return k.frame(p, m, `Partner · ${g.name}`, `${k.groupHead(p, g)}${k.groupTabs(p, m, g, 'partner')}<div class="cm-box" style="max-width:720px"><h2 style="margin-top:0">Partner-Programm</h2>${flash ? `<div class="cm-ok">${escapeHtml(flash)}</div>` : ''}${body}</div>`);
+            ? '<p><strong>Your application is under review.</strong> Clicks and sales will count after it is approved.</p>'
+            : `<p>Your personal link earns you a commission when someone joins and makes a purchase (<strong>${escapeHtml(terms)}</strong>).</p><input class="cm-in" readonly value="${escapeHtml(kit()!.linkOf(prog, aff))}" aria-label="Your referral link" onfocus="this.select()" style="width:100%">
+<div class="cm-pr" style="margin-top:14px"><div><b>${s?.clicks ?? 0}</b><span class="muted small">Clicks</span></div><div><b>${s?.leads ?? 0}</b><span class="muted small">Sign-ups</span></div><div><b>${s?.sales ?? 0}</b><span class="muted small">Sales</span></div><div><b>${money((s?.pending_cents ?? 0) + (s?.approved_cents ?? 0))}</b><span class="muted small">Pending</span></div><div><b>${money(s?.paid_cents ?? 0)}</b><span class="muted small">Paid</span></div></div>
+<p style="margin-top:14px"><a class="btn ghost" href="${escapeHtml(kit()!.portalUrl(prog))}" target="_blank" rel="noopener noreferrer">Payout details in the partner portal</a></p>`;
+        return k.frame(p, m, `Referrals · ${g.name}`, `${k.groupHead(p, g)}${k.groupTabs(p, m, g, 'partner')}<div class="cm-box" style="max-width:720px"><h2 style="margin-top:0">Referral program</h2>${flash ? `<div class="cm-ok">${escapeHtml(flash)}</div>` : ''}${body}</div>`);
       });
     router.get('/portal/:p/community/g/:group/partner', 'public', (ctx) => partnerPage(ctx));
     router.post('/portal/:p/community/g/:group/partner', 'public', (ctx) =>
       kitOf(app).withGroup(ctx, (p, m, g) => {
         const k = kitOf(app);
         const prog = partnerProgram(g);
-        if (!prog) return k.errorPage(p, m, 'Hier gibt es kein Partnerprogramm.', 404);
-        if (!ctx.body?.accept) return k.errorPage(p, m, 'Bitte bestätige die Bedingungen.', 400);
+        if (!prog) return k.errorPage(p, m, 'There is no referral program here.', 404);
+        if (!ctx.body?.accept) return k.errorPage(p, m, 'Please accept the terms.', 400);
         if (!kit()!.forContact(prog.id, m.contact.id)) {
           const c = getContact(app, g.location_id, m.contact.id)!;
           try {

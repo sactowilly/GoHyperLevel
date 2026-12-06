@@ -183,22 +183,22 @@ export function aiActions(app: App): ActionDef[] {
       keywords: 'ai ki summarize zusammenfassen tl;dr kurz',
       fields: [
         inputField,
-        { key: 'style', label: "Style", type: 'select', options: [['short', 'Ein bis zwei Sätze'], ['bullets', 'Stichpunkte'], ['paragraph', 'Ein Absatz']], default: 'short' },
-        { key: 'language', label: "Language", type: 'text', default: "German" },
+        { key: 'style', label: "Style", type: 'select', options: [['short', 'One or two sentences'], ['bullets', 'Bullet points'], ['paragraph', 'One paragraph']], default: 'short' },
+        { key: 'language', label: "Language", type: 'text', default: "English" },
         TARGET('var.zusammenfassung'),
-        { key: 'also_note', label: 'Zusätzlich als Notiz am Kontakt speichern', type: 'bool' },
+        { key: 'also_note', label: 'Also save as a contact note', type: 'bool' },
       ],
       provides: ['var.zusammenfassung'],
       sample: { input: '{{event.answers}}', style: 'bullets', save_to: 'var.zusammenfassung', also_note: true },
     },
     run: async (run, step, vars) => {
-      const style = step.style === 'bullets' ? 'als kurze Stichpunkte (je Zeile ein „- “)' : step.style === 'paragraph' ? 'als ein zusammenhängender Absatz (höchstens 6 Sätze)' : 'in höchstens zwei Sätzen';
+      const style = step.style === 'bullets' ? 'as short bullet points (one per line)' : step.style === 'paragraph' ? 'as one paragraph (no more than 6 sentences)' : 'in no more than two sentences';
       const schema = { type: 'object', properties: { summary: { type: 'string' } }, required: ['summary'], additionalProperties: false };
-      const r = await ask(run, `Fasse den Text ${style} zusammen. Sprache: ${String(step.language || "German").slice(0, 30)}. Erfinde nichts dazu.`, schema, inputOf(step, vars), 700);
+      const r = await ask(run, `Summarize the text ${style}. Language: ${String(step.language || "English").slice(0, 30)}. Do not add information.`, schema, inputOf(step, vars), 700);
       const summary = String(r.summary ?? '').trim().slice(0, 5000);
       if (!summary) throw new Error("The AI did not return a summary");
       const out = assign({ result: '', output: { summary } }, step.save_to, summary, 'var.zusammenfassung');
-      if (step.also_note) app.db.insert('notes', { id: id(), location_id: run.location_id, contact_id: run.contact_id, body: `KI-Zusammenfassung:\n${summary}`, user_id: null, created_at: new Date().toISOString() });
+      if (step.also_note) app.db.insert('notes', { id: id(), location_id: run.location_id, contact_id: run.contact_id, body: `AI summary:\n${summary}`, user_id: null, created_at: new Date().toISOString() });
       out.result = `${describeTarget(step.save_to, 'var.zusammenfassung')} = ${preview(summary, 70)}`;
       return out;
     },

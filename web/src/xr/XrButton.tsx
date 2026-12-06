@@ -3,7 +3,7 @@ import { Icon } from '../icons';
 import { hasWebGL2, xrSupport } from './detect';
 
 /**
- * The button on a board and on a canvas: "In XR öffnen" where the browser offers a WebXR session, otherwise "3D-Vorschau" (the same
+ * The button on a board and on a canvas: "Open in XR" where the browser offers a WebXR session, otherwise "3D preview" (the same
  * scene in the browser, moved with the mouse) – and nothing at all where there is not even WebGL2. The 3D code is a lazy chunk:
  * it downloads when the button is pressed, never before.
  */
@@ -24,8 +24,8 @@ export function XrButton({ kind, id, name, className = 'btn secondary small' }: 
   if (!webgl) return null;
   return (
     <>
-      <button type="button" className={className} onClick={() => setOpen(true)} data-tour="xr-open" title={xr ? 'Dieses Board als schwebende Panels im Headset öffnen' : 'Dein Gerät bietet kein WebXR – die 3D-Vorschau läuft im Browser'}>
-        <Icon name="glasses" size={14} /> {xr ? 'In XR öffnen' : '3D-Vorschau'}
+      <button type="button" className={className} onClick={() => setOpen(true)} data-tour="xr-open" title={xr ? 'Open this board as floating panels in your headset' : 'This device does not support WebXR; the 3D preview runs in your browser'}>
+        <Icon name="glasses" size={14} /> {xr ? 'Open in XR' : '3D preview'}
       </button>
       {open && (
         <Suspense fallback={null}>

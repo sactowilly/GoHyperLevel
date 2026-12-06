@@ -20,7 +20,7 @@ export const WORKFLOW_TOOLS_TOURS: Tour[] = [
       { title: "New workflow", target: 'workflows-new', kind: 'click', text: 'Wir bauen einen kleinen Workflow, um die Auswahl kennenzulernen.', do: 'Klicke auf **+ Workflow**.' },
       { title: 'Leer starten', target: 'workflows-blank', kind: 'click', text: 'Für die Übung starten wir leer.', do: 'Klicke auf **Leer starten**.' },
       { title: "Add step", target: 'wf-add', kind: 'click', text: 'An jeder Stelle des Ablaufs öffnet „+ Schritt“ die Aktionsauswahl.', do: 'Klicke auf **+ Schritt**.' },
-      { title: "Search", target: 'wf-picker-search', kind: 'fill', text: 'Die Suche findet Name, Beschreibung und Stichworte. Mit den Pfeiltasten wählst du aus, mit Enter fügst du ein – ohne Maus.', do: 'Tippe **datum** in das Suchfeld.', demo: { fill: 'datum', label: 'Tipp es für mich' } },
+      { title: "Search", target: 'wf-picker-search', kind: 'fill', text: 'Search by name, description, or keywords. Use the arrow keys to select an item and press Enter to add it without using the mouse.', do: 'Type **date** in the search field.', demo: { fill: 'date', label: 'Suggest it for me' } },
       { title: "Categories", target: 'wf-picker-cats', text: 'Links stehen die Kategorien mit der Zahl der Treffer: Ablauf & Logik, Daten & Formatierung, Kontakte & CRM, Vertrieb, Nachrichten, Zahlung, Inhalte, KI, Webhooks und Apps.' },
       { title: 'Was macht die Aktion?', target: 'wf-picker-doc', text: 'Rechts steht, was die Aktion tut, was sie voraussetzt (z. B. eine Verbindung unter Apps → Direkt-Verbindungen) und welche Variablen danach bereitstehen.' },
       { title: "Add", target: 'wf-picker-add', kind: 'click', text: 'Ein Doppelklick auf eine Aktion fügt sie auch ein.', do: 'Klicke auf **+ Hinzufügen**.' },

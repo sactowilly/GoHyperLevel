@@ -25,11 +25,11 @@ describe('undo UI', () => {
     expect(new Set(names).size).toBe(names.length);
   });
 
-  it('groups by day in German and counts the days left', () => {
+  it('groups by day in English and counts the days left', () => {
     const now = new Date('2026-10-04T15:00:00Z');
-    expect(ui.dayLabel('2026-10-04T08:00:00Z', now)).toBe('Heute');
-    expect(ui.dayLabel('2026-10-03T08:00:00Z', now)).toBe('Gestern');
-    expect(ui.dayLabel('2026-09-28T08:00:00Z', now)).toMatch(/Montag, 28\.09\./);
+    expect(ui.dayLabel('2026-10-04T08:00:00Z', now)).toBe('Today');
+    expect(ui.dayLabel('2026-10-03T08:00:00Z', now)).toBe('Yesterday');
+    expect(ui.dayLabel('2026-09-28T08:00:00Z', now)).toMatch(/Monday, Sep 28/);
     expect(ui.daysLeft('2026-10-14T15:00:00Z', now.getTime())).toBe(10);
     expect(ui.daysLeft('2026-10-01T15:00:00Z', now.getTime())).toBe(0);
   });
@@ -39,7 +39,7 @@ describe('undo UI', () => {
     const main = readFileSync(join(root, 'main.tsx'), 'utf8');
     expect(main).toContain("import('./undo/Undo')");
     expect(main).toContain("import('./pages/Trash')");
-    expect(main).toContain("['trash', 'trash', 'Papierkorb', '*']");
+    expect(main).toContain("['trash', 'trash', \"Trash\", '*']");
     expect(main).toMatch(/<HistoryButton \/>/);
     expect(main).toMatch(/<UndoLayer /);
     expect(readFileSync(join(root, 'nav-palette.tsx'), 'utf8')).toContain("'pghl:verlauf'");

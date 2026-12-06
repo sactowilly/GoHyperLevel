@@ -104,7 +104,7 @@ export const consentBannerModule: Module = {
       if (dest && dest !== 'document') {
         r.status = 403;
         r.headers = { 'content-type': 'text/plain; charset=utf-8', 'cache-control': 'no-store' };
-        r.body = 'Nur über die Seite selbst';
+        r.body = 'Only through the page itself';
         return true;
       }
       let granted: Record<Optional, boolean>;
@@ -200,7 +200,7 @@ export const consentBannerModule: Module = {
     const writable = (ctx: Ctx) => {
       if (ctx.scope === 'read') throw new HttpError(403, "This key is read-only");
     };
-    router.get('/api/cmp/settings', 'location', (ctx) => ({ settings: settingsOf(ctx.locationId), defaults: DEFAULT_CMP, reopen_link: '<a href="#cookie-settings">Cookie-Einstellungen</a>' }));
+    router.get('/api/cmp/settings', 'location', (ctx) => ({ settings: settingsOf(ctx.locationId), defaults: DEFAULT_CMP, reopen_link: '<a href="#cookie-settings">Cookie settings</a>' }));
     router.put('/api/cmp/settings', 'location', (ctx) => {
       writable(ctx);
       const cur = settingsOf(ctx.locationId);

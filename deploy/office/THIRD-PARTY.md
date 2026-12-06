@@ -9,9 +9,9 @@ them only through files, command lines and the browser (postMessage) – they st
 
 | In HyperLevel | Upstream project | Version | Source | License |
 |---|---|---|---|---|
-| Dokumente (.docx) | WordCraft | 0.3.0 | <https://github.com/storytold/wordcraft> | MIT OR Apache-2.0 |
-| Tabellen (.xlsx) | GridCraft | 0.3.0 | <https://github.com/storytold/gridcraft> | MIT OR Apache-2.0 |
-| Präsentationen (.pptx) | DeckCraft | 0.3.0 | <https://github.com/storytold/deckcraft> | MIT OR Apache-2.0 |
+| Documents (.docx) | WordCraft | 0.3.0 | <https://github.com/storytold/wordcraft> | MIT OR Apache-2.0 |
+| Spreadsheets (.xlsx) | GridCraft | 0.3.0 | <https://github.com/storytold/gridcraft> | MIT OR Apache-2.0 |
+| Presentations (.pptx) | DeckCraft | 0.3.0 | <https://github.com/storytold/deckcraft> | MIT OR Apache-2.0 |
 | PDF | PdfCraft | 0.4.0 | <https://github.com/storytold/pdfcraft> | MIT OR Apache-2.0 |
 
 Copyright (c) 2026 ArtCraft Team and the WordCraft, GridCraft, DeckCraft and PdfCraft contributors. Each project is
@@ -28,7 +28,7 @@ the full list is each project's `ATTRIBUTION.md`).
 
 "ArtCraft" and the names and logos of the Crafting Apps (WordCraft, GridCraft, DeckCraft, PdfCraft …) are trademarks of the
 ArtCraft Team and are **not** covered by the software licenses above. HyperLevel therefore uses neutral names in its interface and
-documentation (Dokumente, Tabellen, Präsentationen, PDF) and does not use the upstream logos. The unmodified editors may show
+documentation (documents, spreadsheets, presentations, PDF) and does not use the upstream logos. The unmodified editors may show
 their own name inside the editor frame; that is the upstream program as published. HyperLevel is not affiliated with, sponsored or
 endorsed by the ArtCraft Team. "Microsoft", "Word", "Excel", "PowerPoint" and "Adobe Acrobat" are trademarks of their owners;
 the file formats are named only to describe compatibility.

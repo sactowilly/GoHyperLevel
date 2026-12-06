@@ -91,7 +91,7 @@ export function LinesEditor({ lines, onChange, products, currency = 'EUR', defau
         <div className={`line${l.optional ? ' opt' : ''}`} key={l.id ?? `n${i}`}>
           <div className="line-main">
             {products.length > 0 && (
-              <select aria-label="Produkt aus dem Katalog" value={l.product_id ?? ''} onChange={(e) => pick(i, e.target.value)} className="line-product">
+              <select aria-label="Product from catalog" value={l.product_id ?? ''} onChange={(e) => pick(i, e.target.value)} className="line-product">
                 <option value="">Freie {label}</option>
                 {products.map((p) => (
                   <option key={p.id} value={p.id}>
@@ -126,7 +126,7 @@ export function LinesEditor({ lines, onChange, products, currency = 'EUR', defau
               <span>VAT %</span>
               <input inputMode="decimal" value={l.tax_rate} onChange={(e) => set(i, { tax_rate: e.target.value })} />
             </label>
-            <div className="line-net" title="Netto nach Rabatt">
+            <div className="line-net" title="Net after discount">
               <span>Net</span>
               <b>{eur(rowNet(l), currency)}</b>
             </div>
@@ -134,8 +134,8 @@ export function LinesEditor({ lines, onChange, products, currency = 'EUR', defau
           <div className="line-foot">
             {optional && (
               <>
-                <Check checked={!!l.optional} onChange={(v) => set(i, { optional: v })} label="Optional (der Kunde wählt)" />
-                {l.optional && <Check checked={l.selected !== false} onChange={(v) => set(i, { selected: v })} label="Vorangekreuzt" />}
+                <Check checked={!!l.optional} onChange={(v) => set(i, { optional: v })} label="Optional (customer chooses)" />
+                {l.optional && <Check checked={l.selected !== false} onChange={(v) => set(i, { selected: v })} label="Selected by default" />}
               </>
             )}
             <input className="line-desc" aria-label="Description" placeholder="Description (optional)" value={l.description} onChange={(e) => set(i, { description: e.target.value })} />
@@ -170,7 +170,7 @@ export const StatusBadge = ({ status, label }: { status: string; label: string }
 export function Bar({ pct, tone }: { pct: number | null; tone?: string }) {
   const p = Math.max(0, Math.min(100, pct ?? 0));
   return (
-    <span className={`bar ${tone ?? ''}`} role="img" aria-label={pct === null ? 'keine Quote' : `${pct} %`}>
+    <span className={`bar ${tone ?? ''}`} role="img" aria-label={pct === null ? 'No quota' : `${pct}%`}>
       <i style={{ width: `${p}%` }} />
     </span>
   );

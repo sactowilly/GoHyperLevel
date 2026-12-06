@@ -139,10 +139,10 @@ export const consentCaptureModule: Module = {
             if (mode === 'legacy') {
               for (const ch of ['email', 'sms'] as const) {
                 if (!(ch === 'email' ? c.email : c.phone)) continue;
-                db.insert('consent_events', { id: newId(), location_id: locationId, contact_id: cid, channel: ch, purpose: '*', action: 'legacy', doi_required: 0, source_kind: 'import', source_id: '', source_label: label.slice(0, 200), text_digest: '', ip_net: '', ua_digest: '', proof_url: '', note: String(o.note || 'Import ohne Einwilligungsnachweis (Altbestand)').slice(0, 1000), actor: o.actor ?? '', created_at: now() });
+                db.insert('consent_events', { id: newId(), location_id: locationId, contact_id: cid, channel: ch, purpose: '*', action: 'legacy', doi_required: 0, source_kind: 'import', source_id: '', source_label: label.slice(0, 200), text_digest: '', ip_net: '', ua_digest: '', proof_url: '', note: String(o.note || 'Import without consent proof (legacy record)').slice(0, 1000), actor: o.actor ?? '', created_at: now() });
               }
             } else if (c.email || mode === 'confirmed') {
-              grantConsent(app, { locationId, contactId: cid, channel: 'email', purposes, source, note: o.note || (mode === 'doi' ? 'Bestätigungsanfrage per Double-Opt-in (Einwilligung steht noch aus)' : ''), actor: o.actor, doi: mode === 'doi' });
+              grantConsent(app, { locationId, contactId: cid, channel: 'email', purposes, source, note: o.note || (mode === 'doi' ? 'Double opt-in confirmation requested (consent is pending)' : ''), actor: o.actor, doi: mode === 'doi' });
             }
             n++;
           }
@@ -170,7 +170,7 @@ export const consentCaptureModule: Module = {
               source: { kind: 'api', label: 'API' },
               text: o.text ? { key: 'api:default', text: String(o.text).slice(0, 4000) } : undefined,
               proofUrl: cleanProofUrl(o.proof_url),
-              note: String(o.note ?? 'Einwilligung vom Aufrufer der API zugesichert').slice(0, 1000),
+              note: String(o.note ?? 'Consent asserted by the API caller').slice(0, 1000),
               meta: metaOf(ctx),
               actor: ctx.viaApiKey ? 'api' : (ctx.user?.id ?? ''),
               doi: ch === 'email' && (typeof o.doi === 'boolean' ? o.doi : wantsDoi(locationId, 'api')),

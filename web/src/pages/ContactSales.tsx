@@ -15,7 +15,7 @@ export function ContactDupeBanner({ contactId }: { contactId: string }) {
 }
 
 const TONE: Record<string, 'green' | 'blue' | 'gray' | 'yellow'> = { active: 'blue', paused: 'yellow', finished: 'green', stopped: 'gray' };
-const LABEL: Record<string, string> = { active: 'läuft', paused: 'pausiert', finished: 'durchlaufen', stopped: 'beendet' };
+const LABEL: Record<string, string> = { active: 'Active', paused: 'Paused', finished: 'Completed', stopped: 'Stopped' };
 
 export function ContactSequences({ contactId }: { contactId: string }) {
   const list = useLoad(() => api.get<any[]>(`/api/sequence-enrollments?contact_id=${contactId}`).catch(() => null), [contactId]);
@@ -25,19 +25,19 @@ export function ContactSequences({ contactId }: { contactId: string }) {
   return (
     <div className="contact-seq" data-tour="contact-sequences">
       <div className="muted small" style={{ marginBottom: 4 }}>
-        Sequenzen
+        Sequences
       </div>
       {rows.slice(0, 5).map((e) => (
         <div className="deal-row" key={e.id}>
           <div className="grow">
             <b>{e.sequence_name}</b>
             <div className="muted small">
-              {e.status === 'active' ? `Schritt ${e.step_index + 1}${e.next_at ? ` · weiter am ${d(e.next_at)}` : ''}` : e.stop_label || `seit ${d(e.enrolled_at)}`} · {e.sent} sent
+              {e.status === 'active' ? `Step ${e.step_index + 1}${e.next_at ? ` · next on ${d(e.next_at)}` : ''}` : e.stop_label || `since ${d(e.enrolled_at)}`} · {e.sent} sent
             </div>
           </div>
           <Badge tone={TONE[e.status] ?? 'gray'}>{LABEL[e.status] ?? e.status}</Badge>
           {(e.status === 'active' || e.status === 'paused') && (
-            <button className="icon-btn" aria-label="Sequenz für diese Person beenden" title="End" onClick={async () => confirmAsk('Sequenz für diese Person beenden?') && (await act(() => api.post(`/api/sequence-enrollments/${e.id}/stop`, {}), "Ended")) && list.reload()}>
+            <button className="icon-btn" aria-label="End this contact's sequence" title="End" onClick={async () => confirmAsk("End this contact's sequence?") && (await act(() => api.post(`/api/sequence-enrollments/${e.id}/stop`, {}), "Ended")) && list.reload()}>
               ✕
             </button>
           )}

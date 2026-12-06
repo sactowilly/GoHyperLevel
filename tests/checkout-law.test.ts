@@ -62,40 +62,40 @@ describe('checkout rules (§ 312j, § 356 BGB)', () => {
   it('the order button names the payment obligation – nothing else changes before the owner sets anything up', async () => {
     prod = (await t.api.post('/api/products', { name: 'Online-Kurs', description: 'Alle Lektionen', price_cents: 4900, tax_rate: 19 })).data;
     const h = await page(prod.id);
-    expect(h).toContain('zahlungspflichtig bestellen');
+    expect(h).toContain('Order with obligation to pay');
     expect(h).not.toContain('Jetzt kaufen');
-    expect(h).toContain('Alle Preise inklusive der gesetzlichen Umsatzsteuer.');
+    expect(h).toContain('All prices include applicable VAT.');
     expect(h).not.toContain('law_terms');
     expect(h).not.toContain('law_waiver');
     const sub = (await t.api.post('/api/products', { name: 'Mitgliedschaft', price_cents: 2900, recurring: 'month' })).data;
-    expect(await page(sub.id)).toContain('zahlungspflichtig bestellen');
+    expect(await page(sub.id)).toContain('Order with obligation to pay');
     // An order without any box still works (nothing is asked for yet).
     expect((await buy(prod.id, 'email=a%40example.com')).status).toBe(303);
   });
 
   it('the button text must say it plainly; a custom text is checked', async () => {
-    expect(buttonOk('zahlungspflichtig bestellen')).toBe(true);
-    expect(buttonOk('Kostenpflichtig abonnieren')).toBe(true);
-    expect(buttonOk('Jetzt kaufen')).toBe(false);
+    expect(buttonOk('Order with obligation to pay')).toBe(true);
+    expect(buttonOk('Payment required to subscribe')).toBe(true);
+    expect(buttonOk('Buy now')).toBe(false);
     expect(buttonOk('Weiter')).toBe(false);
-    expect((await t.api.put('/api/checkout-law/settings', { button_text: 'Jetzt kaufen' })).status).toBe(400);
-    expect((await t.api.put('/api/checkout-law/settings', { button_text: 'Kostenpflichtig bestellen' })).data.settings.button_text).toBe('Kostenpflichtig bestellen');
-    expect(await page(prod.id)).toContain('Kostenpflichtig bestellen</button>');
+    expect((await t.api.put('/api/checkout-law/settings', { button_text: 'Buy now' })).status).toBe(400);
+    expect((await t.api.put('/api/checkout-law/settings', { button_text: 'Payment required to purchase' })).data.settings.button_text).toBe('Payment required to purchase');
+    expect(await page(prod.id)).toContain('Payment required to purchase</button>');
     expect((await t.api.put('/api/checkout-law/settings', { button_text: '' })).data.settings.button_text).toBe(DEFAULT_BUTTON);
     // A text that slipped into the stored settings anyway falls back to the safe one.
     expect(cleanLaw({ button_text: 'Kaufen' }).button_text).toBe(DEFAULT_BUTTON);
   });
 
-  it('links Widerrufsrecht, Datenschutz and Impressum once the company data exists', async () => {
-    expect(await page(prod.id)).not.toContain('Widerrufsrecht');
+  it('links the cancellation policy, privacy policy, and legal notice when company details exist', async () => {
+    expect(await page(prod.id)).not.toContain('right of withdrawal');
     await t.api.patch('/api/location', { address: 'Hauptstraße 1\n10115 Berlin', email: 'info@testfirma.example' });
     const h = await page(prod.id);
     expect(h).toContain(`href="http://localhost/legal/${loc}/widerruf"`);
     expect(h).toContain(`href="http://localhost/legal/${loc}/datenschutz"`);
     expect(h).toContain(`href="http://localhost/legal/${loc}/impressum"`);
-    expect(h).toContain('Informationen zum <a');
+    expect(h).toContain('Information about your <a');
     // The linked page exists and carries the model text.
-    expect(await (await t.api.raw(`/legal/${loc}/widerruf`)).text()).toContain('Muster-Widerrufsformular');
+    expect(await (await t.api.raw(`/legal/${loc}/widerruf`)).text()).toContain('Model withdrawal form');
     // Own address wins.
     await t.api.put('/api/checkout-law/settings', { withdrawal_url: 'https://shop.example/widerruf' });
     expect(await page(prod.id)).toContain('href="https://shop.example/widerruf"');
@@ -107,11 +107,11 @@ describe('checkout rules (§ 312j, § 356 BGB)', () => {
     await t.api.put('/api/checkout-law/settings', { terms_url: 'https://shop.example/agb' });
     const h = await page(prod.id);
     expect(h).toMatch(/<input type="checkbox" name="law_terms" value="1" required>/);
-    expect(h).toContain('<a href="https://shop.example/agb" target="_blank" rel="noopener">Allgemeinen Geschäftsbedingungen</a> gelesen und akzeptiere sie.');
+    expect(h).toContain('<a href="https://shop.example/agb" target="_blank" rel="noopener">terms and conditions</a>.');
     const before = calls.length;
     const no = await buy(prod.id, 'email=b%40example.com');
     expect(no.status).toBe(400);
-    expect(await no.text()).toContain('AGB');
+    expect(await no.text()).toContain('terms');
     expect(calls.length).toBe(before);
     expect(laws()).toHaveLength(0);
     const yes = await buy(prod.id, 'email=b%40example.com&law_terms=1', { 'x-forwarded-for': '203.0.113.5' });
@@ -125,7 +125,7 @@ describe('checkout rules (§ 312j, § 356 BGB)', () => {
     expect(p.get('metadata[law_terms]')).toBe('v1');
     expect(p.get('metadata[law_waiver]')).toBe('');
     // The text that was shown is kept (versioned).
-    expect(t.app.db.get<any>('SELECT text, version FROM consent_texts WHERE id = ?', row.terms_text_id)).toMatchObject({ version: 1, text: 'Ich habe die Allgemeinen Geschäftsbedingungen gelesen und akzeptiere sie.' });
+    expect(t.app.db.get<any>('SELECT text, version FROM consent_texts WHERE id = ?', row.terms_text_id)).toMatchObject({ version: 1, text: 'I have read and accept the terms and conditions.' });
   });
 
   it('digital content: the waiver box with its exact words is required and kept with the order', async () => {
@@ -134,12 +134,12 @@ describe('checkout rules (§ 312j, § 356 BGB)', () => {
     expect(h).toMatch(/<input type="checkbox" name="law_waiver" value="1" required>/);
     const text = waiverText('digital', 'Testfirma');
     expect(h).toContain(text.replace(/&/g, '&amp;'));
-    expect(text).toContain('vor Ablauf der Widerrufsfrist');
-    expect(text).toContain('Widerrufsrecht verliere');
+    expect(text).toContain('before the withdrawal period ends');
+    expect(text).toContain('lose my right of withdrawal');
     const before = calls.length;
     const half = await buy(prod.id, 'email=c%40example.com&law_terms=1');
     expect(half.status).toBe(400);
-    expect(await half.text()).toContain('Widerrufsrechts');
+    expect(await half.text()).toContain('right of withdrawal');
     expect(calls.length).toBe(before);
     const ok = await buy(prod.id, 'email=c%40example.com&law_terms=1&law_waiver=1');
     expect(ok.status).toBe(303);
@@ -160,13 +160,13 @@ describe('checkout rules (§ 312j, § 356 BGB)', () => {
     const goods = (await t.api.post('/api/products', { name: 'Tasse', price_cents: 1500 })).data;
     await t.api.put('/api/checkout-law/settings', { products: { [svc.id]: 'service', [goods.id]: 'physical' } });
     const s = await page(svc.id);
-    expect(s).toContain('Ich verlange ausdrücklich, dass');
-    expect(s).toContain('Wertersatz');
-    expect(s).toContain('Keine Versandkosten.');
+    expect(s).toContain('I expressly request that');
+    expect(s).toContain('reasonable compensation');
+    expect(s).toContain('No shipping costs.');
     const g = await page(goods.id);
     expect(g).not.toContain('law_waiver');
-    expect(g).toContain('Zuzüglich etwaiger Versandkosten.');
-    expect(await page(prod.id)).toContain('Mir ist bekannt, dass ich mit Beginn der Ausführung');
+    expect(g).toContain('Shipping costs may apply.');
+    expect(await page(prod.id)).toContain('I understand that I lose my right of withdrawal');
     const view = (await t.api.get('/api/checkout-law/settings')).data;
     expect(view.settings.products[svc.id]).toBe('service');
     expect(view.products.map((p: any) => p.name)).toEqual(expect.arrayContaining(['Beratung', 'Tasse']));
@@ -176,8 +176,8 @@ describe('checkout rules (§ 312j, § 356 BGB)', () => {
   it('the small-business note replaces the VAT line', async () => {
     await t.api.patch('/api/location', { settings: { invoices: { small_business: true } } });
     const h = await page(prod.id);
-    expect(h).toContain('Gemäß § 19 UStG wird keine Umsatzsteuer berechnet.');
-    expect(h).not.toContain('Alle Preise inklusive der gesetzlichen Umsatzsteuer.');
+    expect(h).toContain('Small-business exemption under § 19 UStG: no VAT is charged.');
+    expect(h).not.toContain('All prices include applicable VAT.');
     await t.api.patch('/api/location', { settings: { invoices: { small_business: false } } });
   });
 
@@ -192,14 +192,14 @@ describe('checkout rules (§ 312j, § 356 BGB)', () => {
     expect(row).toMatchObject({ session_id: sid, contact_id: r.contactId, invoice_id: r.invoiceId });
     const detail = (await t.api.get(`/api/contacts/${r.contactId}`)).data;
     const act = detail.activities.find((a: any) => a.type === 'checkout.accepted');
-    expect(act.summary).toContain('AGB (Version 1)');
-    expect(act.summary).toContain('Verzicht auf das Widerrufsrecht');
+    expect(act.summary).toContain('Terms (version 1)');
+    expect(act.summary).toContain('withdrawal right waiver');
     const mail = t.app.db.get<any>(`SELECT * FROM messages WHERE contact_id = ? AND source = 'Bestellbestätigung'`, r.contactId)!;
-    expect(mail.subject).toContain('Bestätigung deiner Bestellung');
+    expect(mail.subject).toContain('Order confirmation');
     expect(mail.body).toContain('https://shop.example/agb');
     expect(mail.body).toContain(`/legal/${loc}/widerruf`);
-    expect(mail.body).toContain('Ich stimme ausdrücklich zu, dass Testfirma Neu GmbH');
-    expect(mail.body).toContain('Bitte bewahre diese E-Mail auf.');
+    expect(mail.body).toContain('I expressly agree that Testfirma Neu GmbH');
+    expect(mail.body).toContain('Please keep this email for your records.');
     expect(mail.purpose).toBe('transactional');
     // The proof is part of the contact's privacy export.
     const exp = JSON.parse(await (await t.api.raw(`/api/contacts/${r.contactId}/privacy-export`, { headers: { cookie: t.api.cookie, 'x-location-id': loc } })).text());

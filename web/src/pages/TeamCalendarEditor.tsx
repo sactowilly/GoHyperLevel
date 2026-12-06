@@ -59,9 +59,9 @@ function HoursGrid({ value, onChange }: { value: Record<string, string[][]>; onC
         return (
           <div key={k} className="tx-hours-row">
             <Check checked={!!w} onChange={(v) => onChange({ ...value, [k]: v ? [['09:00', '17:00']] : [] })} label={l} />
-            <input type="time" aria-label={`${l} von`} disabled={!w} value={w?.[0] ?? '09:00'} onChange={(e) => onChange({ ...value, [k]: [[e.target.value, w?.[1] ?? '17:00']] })} />
+            <input type="time" aria-label={`${l} from`} disabled={!w} value={w?.[0] ?? '09:00'} onChange={(e) => onChange({ ...value, [k]: [[e.target.value, w?.[1] ?? '17:00']] })} />
             <span>–</span>
-            <input type="time" aria-label={`${l} bis`} disabled={!w} value={w?.[1] ?? '17:00'} onChange={(e) => onChange({ ...value, [k]: [[w?.[0] ?? '09:00', e.target.value]] })} />
+            <input type="time" aria-label={`${l} to`} disabled={!w} value={w?.[1] ?? '17:00'} onChange={(e) => onChange({ ...value, [k]: [[w?.[0] ?? '09:00', e.target.value]] })} />
           </div>
         );
       })}
@@ -296,7 +296,7 @@ function Members({ members, onChange, people, weighted, label, calId, onLinked }
             <div className="tc-member-main">
               <div className="grow">
                 <strong>{m.name}</strong>
-                {p?.me && <span className="muted"> (ich)</span>}
+                {p?.me && <span className="muted"> (me)</span>}
                 <div className="tc-conn">
                   {conn.google && <Badge tone="green">Google verbunden</Badge>}
                   {conn.microsoft && <Badge tone="green">Outlook verbunden</Badge>}
@@ -304,9 +304,9 @@ function Members({ members, onChange, people, weighted, label, calId, onLinked }
                   {(conn.google || conn.microsoft) && !linked && <Badge tone="gray">Not linked to this calendar yet</Badge>}
                 </div>
               </div>
-              {weighted && <Stepper value={m.weight} label={`Gewicht von ${m.name}`} onChange={(v) => upd(i, { weight: v })} />}
+              {weighted && <Stepper value={m.weight} label={`Weight for ${m.name}`} onChange={(v) => upd(i, { weight: v })} />}
               <button type="button" className={`tx-btn${m.hours ? ' on' : ''}`} aria-expanded={hoursFor === m.user_id} onClick={() => setHoursFor(hoursFor === m.user_id ? '' : m.user_id)}>
-                <Icon name="schedule" size={16} /> {m.hours ? 'Eigene Zeiten' : 'Zeiten'}
+                <Icon name="schedule" size={16} /> {m.hours ? 'Custom hours' : 'Hours'}
               </button>
               <button type="button" className="tx-btn" aria-label={`Move ${m.name} up`} disabled={i === 0} onClick={() => onChange(members.flatMap((x, j) => (j === i - 1 ? [members[i], x] : j === i ? [] : [x])))}>
                 <Icon name="up" size={16} />
@@ -452,10 +452,10 @@ function QuestionCondition({ q, earlier, onChange }: { q: any; earlier: any[]; o
       {refs.length ? (
         <>
           <Field label="Ask only when this question…" hint="Save new choice questions before selecting them here.">
-            <Select value={ref?.id ?? ''} onChange={(v) => onChange(v ? { id: v, values: [] } : undefined)} options={[['', 'Immer fragen'], ...refs.map((x) => [x.id, x.label || "Question"] as [string, string])]} />
+            <Select value={ref?.id ?? ''} onChange={(v) => onChange(v ? { id: v, values: [] } : undefined)} options={[['', 'Always ask'], ...refs.map((x) => [x.id, x.label || "Question"] as [string, string])]} />
           </Field>
           {ref && (
-            <Field label="… so beantwortet wurde">
+            <Field label="… answered as">
               {answers.map((a) => (
                 <Check key={a} checked={values.includes(a)} onChange={(on) => onChange({ id: ref.id, values: on ? [...values, a] : values.filter((x) => x !== a) })} label={a} />
               ))}

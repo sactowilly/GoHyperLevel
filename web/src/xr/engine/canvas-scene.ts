@@ -30,7 +30,7 @@ export interface CanvasXrOptions {
 export const EXPORT_SCALES = [1.5, 0.8, 0.4];
 
 export async function fetchCanvasImage(canvasId: string, dark: boolean, fetcher: typeof fetch = fetch): Promise<{ bitmap: ImageBitmap; w: number; h: number }> {
-  let last = 'Das Canvas lässt sich nicht als Bild laden.';
+  let last = 'Could not load the canvas as an image.';
   for (const scale of EXPORT_SCALES) {
     const r = await fetcher(`/api/canvas/${canvasId}/export?format=png&scale=${scale}&theme=${dark ? 'dark' : 'light'}`, { credentials: 'same-origin', headers: { 'x-pghl': '1', ...(currentLocation() ? { 'x-location-id': currentLocation() } : {}) } });
     if (r.ok) {
@@ -64,7 +64,7 @@ export async function openCanvasXr(o: CanvasXrOptions): Promise<CanvasXr> {
   };
 
   const hud = () =>
-    scene.setHud({ title: o.name, live: 'Live', mic: 'off', message: message || 'Ziehen verschiebt das Canvas. Daumenstick: näher, ferner, größer, kleiner.', messageTone: tone, buttons: ['refresh', 'theme', 'exit'] }, HUD_POSE);
+    scene.setHud({ title: o.name, live: 'Live', mic: 'off', message: message || 'Drag to move the canvas. Use the thumbstick to move it closer or farther and make it larger or smaller.', messageTone: tone, buttons: ['refresh', 'theme', 'exit'] }, HUD_POSE);
   const say = (text: string, t: HudState['messageTone'] = 'normal') => {
     message = text;
     tone = t;
@@ -90,7 +90,7 @@ export async function openCanvasXr(o: CanvasXrOptions): Promise<CanvasXr> {
       image = await fetchCanvasImage(canvasId, dark);
       build();
       scene.invalidate(PLANE);
-      say('Canvas aktuell.', 'good');
+      say('Canvas is up to date.', 'good');
     } catch (e) {
       say((e as Error).message, 'error');
     }
@@ -102,7 +102,7 @@ export async function openCanvasXr(o: CanvasXrOptions): Promise<CanvasXr> {
     if (!p) return;
     plane = { ...p, curve: plane.curve };
     if (saveTimer) clearTimeout(saveTimer);
-    saveTimer = later(() => api.put(`/api/canvas/${canvasId}/xr-layout`, { layout: { v: 1, plane } }).catch((e: Error) => o.onError(`Anordnung nicht gespeichert: ${e.message}`)), 800);
+    saveTimer = later(() => api.put(`/api/canvas/${canvasId}/xr-layout`, { layout: { v: 1, plane } }).catch((e: Error) => o.onError(`Layout not saved: ${e.message}`)), 800);
   };
 
   // changes by anybody (or the agent) redraw the picture – at most every 2 s

@@ -13,7 +13,7 @@ const KIND_ICON: Record<ActionView['kind'], IconName> = { workflow: 'workflows',
 
 export function ActionButtons({ actions, onDone }: { actions: ActionView[]; onDone?: () => void }) {
   const [open, setOpen] = useState<ActionView | null>(null);
-  if (!actions.length) return <p className="bd-hint">Noch keine Knöpfe. Öffne die Einstellungen und füge welche hinzu.</p>;
+  if (!actions.length) return <p className="bd-hint">No buttons yet. Open settings to add some.</p>;
   const click = (a: ActionView) => {
     if (!a.enabled) return;
     if (a.kind === 'page' && a.href) navigate(a.href);
@@ -146,7 +146,7 @@ function WorkflowDialog({ action, onClose, onDone }: { action: ActionView; onClo
             onClick={async () => {
               const r = await act(() => api.post(`/api/workflows/${action.target}/enroll`, { contact_ids: picked.map((c) => c.id) }));
               if (r) {
-                toast(r.enrolled ? `Automation für ${r.enrolled} ${r.enrolled === 1 ? "Contact" : "Contacts"} gestartet` : 'Niemand wurde aufgenommen (läuft die Automation für diesen Kontakt schon?)');
+                toast(r.enrolled ? `Started automation for ${r.enrolled} ${r.enrolled === 1 ? 'contact' : 'contacts'}` : 'No contacts were enrolled. Is this automation already running for this contact?');
                 onDone?.();
                 onClose();
               }
@@ -157,7 +157,7 @@ function WorkflowDialog({ action, onClose, onDone }: { action: ActionView; onClo
         </>
       }
     >
-      <Field label="Für welche Kontakte?" hint="Suche nach Name, E-Mail oder Telefon.">
+      <Field label="Which contacts?" hint="Search by name, email, or phone number.">
         <Input value={q} onChange={setQ} placeholder="Name or email" autoFocus />
       </Field>
       {found.length > 0 && (
@@ -178,7 +178,7 @@ function WorkflowDialog({ action, onClose, onDone }: { action: ActionView; onClo
           {picked.map((c) => (
             <span key={c.id} className="chip on">
               {contactName(c)}
-              <button type="button" className="chip-x" aria-label={`${contactName(c)} entfernen`} onClick={() => setPicked(picked.filter((p) => p.id !== c.id))}>
+              <button type="button" className="chip-x" aria-label={`Remove ${contactName(c)}`} onClick={() => setPicked(picked.filter((p) => p.id !== c.id))}>
                 ×
               </button>
             </span>

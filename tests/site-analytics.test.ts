@@ -46,8 +46,8 @@ describe('analytics helpers', () => {
     expect(rangeOf('2026-01-01', '2026-01-31', '2026-10-05', addDaysYmd)).toEqual({ from: '2026-01-01', to: '2026-01-31' });
     expect(rangeOf('2020-01-01', '2026-10-05', '2026-10-05', addDaysYmd).from).toBe('2025-10-05');
     expect(rangeOf('2026-12-01', '2026-10-05', '2026-10-05', addDaysYmd)).toEqual({ from: '2026-10-05', to: '2026-10-05' });
-    expect(sourceWord('direct', '(none)')).toBe('direkt');
-    expect(sourceWord('google', 'organic')).toBe('google (Suche)');
+    expect(sourceWord('direct', '(none)')).toBe('direct');
+    expect(sourceWord('google', 'organic')).toBe('google (search)');
     expect(sourceWord('newsletter', 'email')).toBe('newsletter');
   });
 
@@ -92,10 +92,10 @@ describe('counting visits per step', () => {
     expect(r.steps[0]).toMatchObject({ name: 'Opt-in', visitors: 3, views: 4, entries: 3, continued: 1 });
     expect(r.steps[0].continue_rate).toBeCloseTo(1 / 3);
     expect(r.steps[0].drop_off).toBeCloseTo(2 / 3);
-    expect(r.steps[1]).toMatchObject({ name: 'Danke', visitors: 1, views: 1, entries: 0, drop_off: 0 });
+    expect(r.steps[1]).toMatchObject({ name: 'Thank you', visitors: 1, views: 1, entries: 0, drop_off: 0 });
     expect(r.totals).toMatchObject({ visitors: 3, views: 5 });
     expect(r.totals.reach_last).toBeCloseTo(1 / 3);
-    expect(r.sources).toEqual(expect.arrayContaining([{ source: 'google (Suche)', visitors: 1 }, { source: 'direkt', visitors: 2 }]));
+    expect(r.sources).toEqual(expect.arrayContaining([{ source: 'google (search)', visitors: 1 }, { source: 'direct', visitors: 2 }]));
     expect(r.devices).toMatchObject({ desktop: 3, phone: 0 });
     expect(r.daily).toHaveLength(1);
     expect(r.daily[0].visitors).toBe(3);
@@ -114,7 +114,7 @@ describe('counting visits per step', () => {
     const csv = await t.api.raw(`/api/funnels/${f.id}/analytics.csv`, { headers: { cookie: t.api.cookie, 'x-location-id': t.api.location, 'x-pghl': '1' } });
     const text = await csv.text();
     expect(csv.headers.get('content-disposition')).toContain('funnel-zahl-funnel');
-    expect(text).toContain('Schritt,Seite,Aufrufe,Besucher');
+    expect(text).toContain('Step,Page,Views,Visitors');
     expect(text).toContain('Opt-in');
   });
 
@@ -174,7 +174,7 @@ describe('counting conversions per step', () => {
     const page = await visit(`/p/${f.slug}/kasse`, 'K');
     const href = /href="(http:\/\/localhost\/buy\/[^"]+)"/.exec(page.html)![1].replace(/&amp;/g, '&');
     expect(href).toContain(`fp=${p2.id}`);
-    expect(page.html).toContain('Zur Bestellung');
+    expect(page.html).toContain('Order now');
     const buy = await (await t.api.raw(href.replace('http://localhost', ''))).text();
     expect(buy).toContain(`<input type="hidden" name="fp" value="${p2.id}">`);
     const go = await t.api.raw(`/buy/${prod.id}`, { method: 'POST', redirect: 'manual', headers: { 'content-type': 'application/x-www-form-urlencoded' }, body: `fp=${p2.id}` });
@@ -233,7 +233,7 @@ describe('overview, widget, tool and retention', () => {
     expect(patched.status).toBe(200);
     const wid = (await t.api.get(`/api/boards/${board.id}`)).data.spec.widgets[0].id;
     const data = (await t.api.get(`/api/boards/${board.id}/data`)).data.data[wid];
-    expect(data.view).toMatchObject({ kind: 'table', title: 'Funnel-Auswertung' });
+    expect(data.view).toMatchObject({ kind: 'table', title: 'Funnel analytics' });
     expect(data.view.rows.find((r: any) => r.name === 'Übersicht-Funnel')).toMatchObject({ visitors: 2 });
     expect(t.app.services.mcpTools.some((x: any) => x.name === 'ghl_funnel_analytics')).toBe(true);
   });

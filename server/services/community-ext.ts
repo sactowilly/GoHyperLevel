@@ -39,10 +39,10 @@ export interface ExtSettings {
 }
 
 export const DEFAULT_CHECKLIST: ChecklistItem[] = [
-  { id: 'profile', label: 'Profil ausfüllen: Foto und ein paar Sätze über dich', kind: 'profile' },
-  { id: 'intro', label: 'Dich der Gruppe vorstellen', kind: 'intro' },
-  { id: 'comment', label: 'Einen Beitrag kommentieren', kind: 'comment' },
-  { id: 'like', label: 'Einem Beitrag ein „Gefällt mir“ geben', kind: 'like' },
+  { id: 'profile', label: 'Complete your profile: add a photo and a few words about yourself', kind: 'profile' },
+  { id: 'intro', label: 'Introduce yourself to the group', kind: 'intro' },
+  { id: 'comment', label: 'Comment on a post', kind: 'comment' },
+  { id: 'like', label: 'Like a post', kind: 'like' },
 ];
 
 export const DEFAULT_EXT: ExtSettings = {
@@ -52,10 +52,10 @@ export const DEFAULT_EXT: ExtSettings = {
   online: { enabled: true },
   points: { course: 10, event: 5, challenge_checkin: 2, challenge_complete: 20 },
   leaderboard: { reset: 'none' },
-  start_here: { post_id: '', label: 'Hier starten' },
+  start_here: { post_id: '', label: 'Start here' },
   welcome: {
-    dm: { enabled: false, sender: '', text: 'Hallo {{name}}, schön, dass du da bist! Stell dich gern kurz in der Vorstellungsrunde vor – wir freuen uns auf dich.' },
-    post: { enabled: false, channel_id: '', title: 'Willkommen, {{name}}!', body: 'Schön, dass du dabei bist, {{name}}! Sag kurz Hallo und erzähl uns, was dich hierher gebracht hat.' },
+    dm: { enabled: false, sender: '', text: 'Hi {{name}}, welcome! Please introduce yourself to the group. We are glad you are here.' },
+    post: { enabled: false, channel_id: '', title: 'Welcome, {{name}}!', body: 'We are glad you are here, {{name}}! Say hello and tell us what brought you here.' },
     checklist: { enabled: true, days: 30, items: DEFAULT_CHECKLIST },
   },
   live: { jitsi_url: '' },
@@ -121,7 +121,7 @@ export function cleanExt(input: any, cur: Partial<ExtSettings> = {}): ExtSetting
       challenge_complete: int(v.points?.challenge_complete, 0, 10_000, base.points.challenge_complete),
     },
     leaderboard: { reset: v.leaderboard?.reset === 'monthly' ? 'monthly' : v.leaderboard?.reset === 'none' ? 'none' : base.leaderboard.reset },
-    start_here: { post_id: text(v.start_here?.post_id, 40, base.start_here.post_id), label: text(v.start_here?.label, 40, base.start_here.label) || 'Hier starten' },
+    start_here: { post_id: text(v.start_here?.post_id, 40, base.start_here.post_id), label: text(v.start_here?.label, 40, base.start_here.label) || 'Start here' },
     welcome: {
       dm: { enabled: bool(w.dm?.enabled, bw.dm.enabled), sender: text(w.dm?.sender, 60, bw.dm.sender), text: text(w.dm?.text, 2000, bw.dm.text) },
       post: { enabled: bool(w.post?.enabled, bw.post.enabled), channel_id: text(w.post?.channel_id, 40, bw.post.channel_id), title: text(w.post?.title, 200, bw.post.title), body: text(w.post?.body, 5000, bw.post.body) },

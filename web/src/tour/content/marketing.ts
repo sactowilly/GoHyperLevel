@@ -21,7 +21,7 @@ export const MARKETING_TOURS: Tour[] = [
       { title: 'Öffnungen und Klicks', target: 'campaign-engagement', optional: true, missing: 'Öffne eine gesendete Kampagne, dann siehst du hier ihre Auswertung.', text: 'Gezählt werden nur Aufrufe, die nach einer Person aussehen. Was Apple Mail, der Gmail-Bildproxy oder ein Sicherheits-Scanner geladen hat, steht dezent als „+N maschinell“ daneben (Mauszeiger darauf erklärt es) und startet keine Automation.' },
       { title: 'Vorlagen & Trigger-Links', target: 'tab-templates', text: '„Vorlagen“ sparen Tipparbeit im Posteingang und in Workflows. „Trigger-Links“ sind Links, die beim Klick einen Workflow starten.' },
       { title: "New campaign", target: 'campaigns-new', kind: 'click', text: 'Lass uns eine Kampagne anlegen (sie bleibt ein Entwurf, bis du sendest).', do: 'Klicke auf **+ Kampagne**.' },
-      { title: 'Name', target: 'campaign-name', kind: 'fill', text: 'Der Name ist nur für dich, Kunden sehen ihn nicht.', do: 'Gib der Kampagne einen Namen.', demo: { fill: 'Newsletter Übung' } },
+      { title: 'Name', target: 'campaign-name', kind: 'fill', text: 'This name is only for you; customers will not see it.', do: 'Enter a name for the campaign.', demo: { fill: 'Newsletter exercise' } },
       { title: 'Kanal und Betreff', target: 'campaign-subject', optional: true, text: 'E-Mail oder SMS. Bei E-Mails ist der Betreff das Erste, was Empfänger sehen – kurz und konkret.' },
       { title: 'Inhalt gestalten', target: 'campaign-design', optional: true, text: 'Mit dem E-Mail-Designer baust du die Mail aus Blöcken zusammen (eigene Tour „E-Mail-Designer“). Ein Footer mit Adresse und Abmeldelink ist Pflicht.' },
       { title: 'Empfänger', target: 'campaign-audience', text: 'Wähle eine Smart List oder Tags. Darunter steht, wie viele erreichbar sind – Kontakte mit „Nicht stören“ oder ohne Adresse fallen raus.' },
@@ -73,7 +73,7 @@ export const MARKETING_TOURS: Tour[] = [
     steps: [
       { title: 'Wo der Designer steckt', route: 'campaigns', target: 'tab-templates', kind: 'click', text: 'Der Designer öffnet sich überall, wo du E-Mails schreibst: in Vorlagen, Kampagnen und Workflow-Schritten. Wir nehmen eine Vorlage.', do: 'Klicke auf den Reiter **Vorlagen**.' },
       { title: "New template", target: 'templates-new', kind: 'click', text: 'Eine Vorlage kannst du später im Posteingang, in Kampagnen und Workflows wiederverwenden.', do: 'Klicke auf **+ Vorlage**.' },
-      { title: 'Name', target: 'template-name', kind: 'fill', text: 'Zum Beispiel „Willkommen“ oder „Angebot nachfassen“.', do: 'Gib einen Namen ein.', demo: { fill: 'Willkommen (Übung)' } },
+      { title: 'Name', target: 'template-name', kind: 'fill', text: 'For example, “Welcome” or “Follow up on a quote.”', do: 'Enter a name.', demo: { fill: 'Welcome (exercise)' } },
       { title: 'Designer öffnen', target: 'eb-open', kind: 'click', text: 'Jetzt öffnen wir den Designer – er geht im Vollbild auf.', do: 'Klicke auf **Mit E-Mail-Designer gestalten**.' },
       { title: "Blocks", target: 'eb-palette', text: 'Links stehen Layouts (1–3 Spalten) und Blöcke: Überschrift, Text, Bild, Button, Trennlinie, Social-Icons, Video, HTML und Footer. Ziehen oder antippen.' },
       { title: 'Die Mail', target: 'eb-canvas', text: 'In der Mitte entsteht die Mail. Ein Klick auf einen Block wählt ihn aus. Leer? Dann hilft „Mit einer Vorlage beginnen“.' },

@@ -536,7 +536,7 @@ Besides the complete guide, every area has a short tour (5–15 steps). You will
 - **Team & access** (6 steps, about 4 min., agency) – Create staff and client logins, grant rights per area, reset 2FA.
 - **Your cloud account** (11 steps, about 5 min.) – Hosted accounts only: plan and invoices, team, usage, data export and deleting the account.
 - **Switching over: from your previous tool to here** (14 steps, about 7 min.) – Bring over contacts, deals, tickets, projects, wiki pages, tables, forms, appointments and more from 24 tools – from Mailchimp to sevDesk – with preview, dry run and undo.
-- **Check email delivery** (9 steps, about 5 min.) – Check SPF, DKIM, DMARC and MX of your sender domain and copy the missing DNS records with instructions in German – so campaigns don't end up in spam.
+- **Check email delivery** (9 steps, about 5 min.) – Check SPF, DKIM, DMARC, and MX for your sender domain and copy missing DNS records with English instructions, so campaigns don't end up in spam.
 - **Knowledge memory (Cognee)** (9 steps, about 5 min.) – Query a knowledge graph built from the wiki, notes, tickets & co. – only with what your sub-account explicitly shares, with redaction and deletion.
 - **Integrations catalogue & apps** (7 steps, about 4 min.) – What is connected and what else is possible: all integrations with status, instructions and a direct route to setting them up.
 - **Composio: connecting 250+ apps** (9 steps, about 6 min.) – Connect Slack, HubSpot, Shopify, Google Sheets & co. via Composio, use them in workflows, receive app events and make them available to AI & MCP.

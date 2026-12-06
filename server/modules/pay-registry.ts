@@ -492,7 +492,7 @@ ${gift ? `<form method="post" action="/pay/${s.id}/gift" style="margin:16px 0"><
     app.services.payBuy = async (ctx: Ctx, found: { p: any; link: any }, key: string): Promise<RawResult> => {
       const { p, link } = found;
       const self = `/buy/${encodeURIComponent(key)}`;
-      const fail = (msg: string) => page('Kauf gerade nicht möglich', `<h1>Kauf gerade nicht möglich</h1><p class="muted">${escapeHtml(msg)}</p><p><a class="btn secondary" href="${escapeHtml(self)}">Back</a></p>`);
+      const fail = (msg: string) => page('Checkout unavailable', `<h1>Checkout unavailable</h1><p class="muted">${escapeHtml(msg)}</p><p><a class="btn secondary" href="${escapeHtml(self)}">Back</a></p>`);
       const providerId = String(ctx.body?.provider ?? '');
       const prov = payProviders(app).get(providerId);
       if (!prov || !prov.ready(app, p.location_id)) return fail("This payment method is not available");
@@ -504,7 +504,7 @@ ${gift ? `<form method="post" action="/pay/${s.id}/gift" style="margin:16px 0"><
         const meta: Record<string, any> = { location_id: p.location_id, product_id: p.id, product_name: String(p.name).slice(0, 200), price_cents: p.price_cents, tax_rate: tax, qty: 1, tag: sb.tagOf(p, link).slice(0, 200) };
         const params: Record<string, any> = { mode: 'payment', line_items: lineItemParams([{ name: p.name, unit_amount: gross, quantity: 1 }], p.currency), metadata: meta };
         for (const fn of app.services.buyCheckout ?? []) await fn(ctx, { product: p, link, params, meta, key });
-        if (params.mode !== 'payment') return fail('Ratenzahlung gibt es nur mit Karte oder SEPA (Stripe)');
+        if (params.mode !== 'payment') return fail('Installment plans require a card or SEPA (Stripe)');
         const lines = (params.line_items as any[]).map((l) => ({ name: String(l.price_data?.product_data?.name ?? p.name), qty: Number(l.quantity) || 1, unit_cents: Number(l.price_data?.unit_amount ?? 0), tax_rate: Number(tax) || 0 }));
         const amount = lines.reduce((n, l) => n + l.qty * l.unit_cents, 0);
         if (amount < MIN_CENTS) return fail('Der Preis ist zu klein für eine Online-Zahlung');

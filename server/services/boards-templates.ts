@@ -70,7 +70,7 @@ export const STARTERS: Starter[] = [
     name: "Sales",
     description: 'Pipeline, forecast, win rate, and the deals that need attention.',
     icon: 'deal',
-    accent: 'grün',
+      accent: 'grün',
     widgets: [
       kpi('open_pipeline_value', 0),
       kpi('pipeline_forecast', 3),
@@ -153,8 +153,8 @@ export const integrityOf = (t: { name: string; icon: string; accent: string; wid
 
 /** What the report sources of kpi and chart presets belong to, in the person's words. */
 const SOURCE_AREA: Record<string, string> = {
-  contacts: 'Kontakte & Aufgaben',
-  tasks: 'Kontakte & Aufgaben',
+  contacts: 'Contacts & tasks',
+  tasks: 'Contacts & tasks',
   opportunities: 'Opportunities',
   appointments: "Calendars",
   messages: "Conversations",
@@ -167,7 +167,7 @@ const SOURCE_AREA: Record<string, string> = {
   tickets: 'Service',
   csat_responses: 'Service',
 };
-const ENTITY_AREA: Record<string, string> = { deals: 'Opportunities', contacts: 'Kontakte & Aufgaben', tasks: 'Kontakte & Aufgaben', tickets: 'Service' };
+const ENTITY_AREA: Record<string, string> = { deals: 'Opportunities', contacts: 'Contacts & tasks', tasks: 'Contacts & tasks', tickets: 'Service' };
 
 export interface TemplateReview {
   verdict: 'ok' | 'warn' | 'fail';
@@ -192,10 +192,10 @@ export function reviewTemplate(t: { widgets: TemplateWidget[] }, p: { reg: Widge
   for (const x of t.widgets) {
     const def = p.reg.get(x.type);
     if (!def) {
-      checks.push({ level: 'fail', text: `Das Widget „${x.type}“ gibt es nicht.` });
+      checks.push({ level: 'fail', text: `Widget “${x.type}” does not exist.` });
       continue;
     }
-    const cfg = cleanConfig(def, x.config ?? {}, { strict: true, where: `„${def.label}“` });
+    const cfg = cleanConfig(def, x.config ?? {}, { strict: true, where: `“${def.label}”` });
     for (const e of cfg.errors) checks.push({ level: 'fail', text: e });
     if (!cfg.errors.length) for (const e of def.validate?.(cfg.config, p.env) ?? []) checks.push({ level: 'fail', text: e });
     if (def.accessLabel) areas.add(def.accessLabel);
@@ -211,17 +211,17 @@ export function reviewTemplate(t: { widgets: TemplateWidget[] }, p: { reg: Widge
     }
     if (def.type === 'actions' && Array.isArray(cfg.config.actions) && cfg.config.actions.length) actions = true;
     if (def.type === 'notes' && String(cfg.config.text ?? '').trim()) notes++;
-    if (def.type === 'plugin' && cfg.config.ref) checks.push({ level: 'ok', text: `Nutzt das Plugin-Widget „${String(cfg.config.ref)}“ – es muss beim Installieren schon vorhanden sein.` });
+    if (def.type === 'plugin' && cfg.config.ref) checks.push({ level: 'ok', text: `Uses the plugin widget “${String(cfg.config.ref)}”; it must already be installed.` });
   }
-  if (notes) checks.push({ level: 'warn', text: `${notes} Notiz${notes === 1 ? '' : 'en'} mit Text werden mitveröffentlicht – bitte prüfe, dass keine Namen, Kontaktdaten oder internen Informationen darin stehen.` });
-  if (hosts.size) checks.push({ level: 'warn', text: `Bettet Seiten von ${[...hosts].join(', ')} ein. Wer das Board installiert, sieht sie nur, wenn der Admin die Adresse freigegeben hat.` });
-  if (actions) checks.push({ level: 'warn', text: 'Enthält Schnellaktions-Knöpfe. Automationen und Formulare des Sub-Accounts, in dem das Board installiert wird, müssen neu zugeordnet werden.' });
+  if (notes) checks.push({ level: 'warn', text: `${notes} note${notes === 1 ? '' : 's'} with text will be published. Check that they do not contain names, contact details, or internal information.` });
+  if (hosts.size) checks.push({ level: 'warn', text: `Embeds pages from ${[...hosts].join(', ')}. People who install this board can see them only if an admin allows the host.` });
+  if (actions) checks.push({ level: 'warn', text: 'Contains quick-action buttons. Automations and forms must be reassigned in the sub-account where the board is installed.' });
   const verdict = checks.some((c) => c.level === 'fail') ? 'fail' : checks.some((c) => c.level === 'warn') ? 'warn' : 'ok';
-  if (verdict === 'ok') checks.push({ level: 'ok', text: 'Nur Konfiguration, kein Code. Die Zahlen und Listen holt sich jede Person mit ihren eigenen Rechten.' });
+  if (verdict === 'ok') checks.push({ level: 'ok', text: 'Configuration only, no code. Each person loads numbers and lists using their own permissions.' });
   const needs = [
-    ...[...areas].sort().map((a) => ({ key: `area:${a}`, label: `Liest Daten aus „${a}“ (nur, was die Person selbst sehen darf)` })),
-    ...[...hosts].sort().map((h) => ({ key: `host:${h}`, label: `Zeigt Seiten von ${h}` })),
-    ...(actions ? [{ key: 'actions', label: 'Hat Schnellaktions-Knöpfe' }] : []),
+    ...[...areas].sort().map((a) => ({ key: `area:${a}`, label: `Reads data from “${a}” (only what the person is allowed to see)` })),
+    ...[...hosts].sort().map((h) => ({ key: `host:${h}`, label: `Displays pages from ${h}` })),
+    ...(actions ? [{ key: 'actions', label: 'Has quick-action buttons' }] : []),
   ];
   return { verdict, checks, needs, areas: [...areas].sort(), hosts: [...hosts].sort(), actions, widgets: t.widgets.length };
 }
@@ -229,14 +229,14 @@ export function reviewTemplate(t: { widgets: TemplateWidget[] }, p: { reg: Widge
 /** Cleans what comes in as a template (import, API): shapes and bounds only; the patch engine checks the rest at install. */
 export function cleanTemplateInput(v: unknown): { widgets: TemplateWidget[]; errors: string[] } {
   const errors: string[] = [];
-  if (!v || typeof v !== 'object' || !Array.isArray((v as any).widgets)) return { widgets: [], errors: ['widgets fehlt'] };
+  if (!v || typeof v !== 'object' || !Array.isArray((v as any).widgets)) return { widgets: [], errors: ['widgets is missing'] };
   const list = (v as any).widgets as unknown[];
   if (list.length > LIMITS.widgets) errors.push(`Maximum ${LIMITS.widgets} widgets`);
   const widgets: TemplateWidget[] = [];
   for (const x of list.slice(0, LIMITS.widgets)) {
     const o = x as Record<string, any>;
     if (!o || typeof o.type !== 'string' || !/^[a-z][a-z0-9_]{1,30}$/.test(o.type)) {
-      errors.push('Ein Widget hat keinen gültigen Typ');
+      errors.push('A widget has an invalid type');
       continue;
     }
     const n = (k: string, d: number) => (Number.isFinite(Number(o[k])) ? Math.round(Number(o[k])) : d);

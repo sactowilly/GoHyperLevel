@@ -8,11 +8,11 @@ import './undo.css';
 import { useT } from '../i18n';
 
 /**
- * "Rückgängig" everywhere (docs/undo.md):
- * - a toast after every journaled change ("Aufgabe „…“ erledigt · Rückgängig"), 8 s, paused while the pointer or focus is on it;
- * - Strg/⌘+Z takes my last change back (not while typing in a field), Strg+Shift+Z / Strg+Y repeats it;
- * - the conflict dialog when the record changed since (diff, then "Trotzdem wiederherstellen" or "Abbrechen");
- * - the "Verlauf" panel: my last changes by day, with search, type filter and a restore button each.
+ * "Undo" everywhere (docs/undo.md):
+ * - a toast after every journaled change ("Task completed · Undo"), 8 s, paused while the pointer or focus is on it;
+ * - Ctrl/⌘+Z undoes my last change (not while typing in a field), Ctrl+Shift+Z / Ctrl+Y redoes it;
+ * - the conflict dialog when a record has changed since (diff, then "Restore anyway" or "Cancel");
+ * - the "History" panel: my recent changes by day, with search, type filter, and a restore button for each.
  * The api wrapper announces every change as `pghl:undo-entry`; undo results come as `pghl:undone`.
  */
 
@@ -40,7 +40,7 @@ function typing(t: EventTarget | null): boolean {
 }
 
 function ToastView({ t: item, onClose, onUndo }: { t: ToastItem; onClose: () => void; onUndo: () => void }) {
-  // The toast's own words are translated (shell catalog); the change it names comes from the server and stays German.
+  // The toast's own words use the shell catalog; the change label comes from the server.
   const t = useT('shell');
   const [hover, setHover] = useState(false);
   const [focus, setFocus] = useState(false);
@@ -100,7 +100,7 @@ function ConflictDialog({ c, onClose }: { c: UndoConflict; onClose: () => void }
   }, [onClose]);
   return (
     <Modal
-      title="Seitdem geändert"
+      title="Changed since then"
       onClose={onClose}
       wide
       className="undo-modal"
@@ -120,7 +120,7 @@ function ConflictDialog({ c, onClose }: { c: UndoConflict; onClose: () => void }
               if (ok) onClose();
             }}
           >
-            Trotzdem wiederherstellen
+            Restore anyway
           </button>
         </>
       }
@@ -132,9 +132,9 @@ function ConflictDialog({ c, onClose }: { c: UndoConflict; onClose: () => void }
           <thead>
             <tr>
               <th>Field</th>
-              <th>Nach der Änderung</th>
-              <th>Jetzt</th>
-              <th>Nach dem Wiederherstellen</th>
+              <th>After the change</th>
+              <th>Current</th>
+              <th>After restore</th>
             </tr>
           </thead>
           <tbody>
@@ -149,7 +149,7 @@ function ConflictDialog({ c, onClose }: { c: UndoConflict; onClose: () => void }
           </tbody>
         </table>
       </div>
-      <p className="muted small">„Trotzdem wiederherstellen“ überschreibt die neueren Werte mit denen aus der rechten Spalte.</p>
+      <p className="muted small">“Restore anyway” replaces the newer values with the values in the right column.</p>
     </Modal>
   );
 }
@@ -162,7 +162,7 @@ function Changes({ changes }: { changes: UndoChange[] }) {
         <li key={`${c.k}${i}`}>
           <span className="k">{c.l}</span>
           <span className="from">{c.from}</span>
-          <span className="arrow" aria-label="geändert zu">
+          <span className="arrow" aria-label="changed to">
             →
           </span>
           <span className="to">{c.to}</span>
@@ -175,7 +175,7 @@ function Changes({ changes }: { changes: UndoChange[] }) {
 function Row({ e, onDone }: { e: UndoEntry; onDone: () => void }) {
   const [busy, setBusy] = useState(false);
   const badge = ACTOR_BADGE[e.actor_kind];
-  const verb = e.is_redo ? 'Wiederholen' : "Restore";
+  const verb = e.is_redo ? 'Redo' : "Restore";
   return (
     <li className={`undo-row${e.undone_at ? ' undone' : ''}`} data-tour="history-entry">
       <span className="undo-ico">
@@ -184,10 +184,10 @@ function Row({ e, onDone }: { e: UndoEntry; onDone: () => void }) {
       <div className="undo-row-body">
         <div className="undo-row-title">{e.label}</div>
         <div className="undo-row-meta muted small">
-          {timeLabel(e.at)} · {e.mine ? 'du' : e.actor}
+          {timeLabel(e.at)} · {e.mine ? 'you' : e.actor}
           {badge && <span className="undo-badge">{badge}</span>}
           {e.count > 1 && <span className="undo-badge">{e.count} Entries</span>}
-          {e.undone_at && <span className="undo-badge gray">rückgängig gemacht</span>}
+          {e.undone_at && <span className="undo-badge gray">undone</span>}
         </div>
         <Changes changes={e.changes} />
         {e.notice && <p className="undo-notice">{e.notice}</p>}
@@ -211,7 +211,7 @@ function Row({ e, onDone }: { e: UndoEntry; onDone: () => void }) {
               {verb}
             </button>
           ) : (
-            <span className="muted small undo-why">{e.mine ? 'nicht mehr möglich' : `nur ${e.actor} oder ein Admin`}</span>
+            <span className="muted small undo-why">{e.mine ? 'no longer available' : `only ${e.actor} or an admin`}</span>
           )}
         </div>
       )}
@@ -280,11 +280,11 @@ function HistoryPanel({ onClose }: { onClose: () => void }) {
   }, [items]);
 
   return (
-    <Modal title="Verlauf" onClose={onClose} wide className="undo-modal undo-history" footer={<span className="muted small">Änderungen bleiben {days} Tage im Verlauf. {isMac ? '⌘' : "Ctrl"}+Z macht die letzte rückgängig.</span>}>
+    <Modal title="History" onClose={onClose} wide className="undo-modal undo-history" footer={<span className="muted small">Changes stay in the history for {days} days. {isMac ? '⌘' : "Ctrl"}+Z undoes the last change.</span>}>
       <div className="undo-filters" data-tour="history-filters">
-        <input type="search" className="undo-search" placeholder="Suchen: Aufgabe, Kontakt, Deal …" aria-label="Im Verlauf suchen" value={q} onChange={(e) => setQ(e.target.value)} autoFocus data-tour="history-search" />
-        <select value={entity} onChange={(e) => setEntity(e.target.value)} aria-label="Nach Art filtern" data-tour="history-type">
-          <option value="">Alle Arten</option>
+        <input type="search" className="undo-search" placeholder="Search: task, contact, deal …" aria-label="Search history" value={q} onChange={(e) => setQ(e.target.value)} autoFocus data-tour="history-search" />
+        <select value={entity} onChange={(e) => setEntity(e.target.value)} aria-label="Filter by type" data-tour="history-type">
+          <option value="">All types</option>
           {FILTER_TYPES.map(([k, n]) => (
             <option key={k} value={k}>
               {n}
@@ -293,8 +293,8 @@ function HistoryPanel({ onClose }: { onClose: () => void }) {
         </select>
       </div>
       <div className="undo-toggles">
-        {admin && <Check checked={all} onChange={setAll} label="Alle Änderungen im Sub-Account" />}
-        <Check checked={showUndone} onChange={setShowUndone} label="Auch Zurückgenommenes zeigen" />
+        {admin && <Check checked={all} onChange={setAll} label="All changes in this sub-account" />}
+        <Check checked={showUndone} onChange={setShowUndone} label="Show undone changes" />
       </div>
       {loading && !items.length ? (
         <Spinner />
@@ -312,14 +312,14 @@ function HistoryPanel({ onClose }: { onClose: () => void }) {
           ))}
           {more && (
             <button className="btn secondary undo-big" onClick={() => void load(true)} disabled={loading}>
-              Ältere zeigen
+              Show older
             </button>
           )}
         </div>
       ) : (
         <div className="undo-empty">
           <Icon name="history" size={28} />
-          <p>{q || entity ? 'Dazu gibt es nichts im Verlauf.' : 'Noch nichts geändert – hier erscheint jede Änderung, die du machst, mit „Wiederherstellen“.'}</p>
+          <p>{q || entity ? 'No matching history.' : 'No changes yet. Your changes will appear here with a “Restore” button.'}</p>
         </div>
       )}
       <p className="undo-link-row">
@@ -331,7 +331,7 @@ function HistoryPanel({ onClose }: { onClose: () => void }) {
             navigate('trash');
           }}
         >
-          <Icon name="trash" size={14} /> Zum Papierkorb (gelöschte Datensätze)
+          <Icon name="trash" size={14} /> Open trash (deleted records)
         </a>
       </p>
     </Modal>
@@ -365,12 +365,12 @@ export function UndoLayer(): ReactNode {
     const onEntry = (e: Event) => {
       const d = (e as CustomEvent<{ id: string; label: string; notice?: string }>).detail;
       push({ entryId: d.id, text: d.label, notice: d.notice || undefined, tone: 'change' });
-      setLive(`${d.label}. ${MOD}+Z macht das rückgängig.${d.notice ? ` ${d.notice}` : ''}`);
+      setLive(`${d.label}. ${MOD}+Z undoes this.${d.notice ? ` ${d.notice}` : ''}`);
     };
     const onUndone = (e: Event) => {
       const d = (e as CustomEvent<UndoneInfo>).detail;
       push({ entryId: d.redo_id ?? undefined, text: d.label, notice: d.notices?.[0], tone: 'undone' });
-      setLive(`Rückgängig gemacht: ${d.label}.${d.notices?.[0] ? ` ${d.notices[0]}` : ''}`);
+      setLive(`Undone: ${d.label}.${d.notices?.[0] ? ` ${d.notices[0]}` : ''}`);
     };
     const onConflict = (e: Event) => setConflict((e as CustomEvent<UndoConflict>).detail);
     const onSay = (e: Event) => setLive(String((e as CustomEvent<string>).detail));
@@ -393,7 +393,7 @@ export function UndoLayer(): ReactNode {
     };
   }, [push]);
 
-  // Strg/⌘+Z: my last change; Strg+Shift+Z or Strg+Y: the undo again. Never while typing (the field has its own undo) or in the canvas editor.
+  // Ctrl/⌘+Z: my last change; Ctrl+Shift+Z or Ctrl+Y: redo. Never while typing (the field has its own undo) or in the canvas editor.
   useEffect(() => {
     let busy = false;
     const onKey = async (e: KeyboardEvent) => {
@@ -409,7 +409,7 @@ export function UndoLayer(): ReactNode {
         const last = await api.get<{ undo: UndoEntry | null; redo: UndoEntry | null }>('/api/undo/last');
         const entry = redo ? last.redo : last.undo;
         if (!entry) {
-          const msg = redo ? 'Nichts zu wiederholen.' : 'Nichts zum Rückgängigmachen.';
+          const msg = redo ? 'Nothing to redo.' : 'Nothing to undo.';
           push({ text: msg, tone: 'undone' });
           say(msg);
         } else await requestUndo(entry);

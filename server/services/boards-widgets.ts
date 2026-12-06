@@ -329,7 +329,7 @@ function cleanValue(f: ConfigField, v: unknown, where: string, strict: boolean, 
 function cleanFields(fields: ConfigField[], input: Record<string, unknown>, where: string, strict: boolean): { config: Record<string, unknown>; errors: string[] } {
   const errors: string[] = [];
   const config: Record<string, unknown> = {};
-  if (strict) for (const k of Object.keys(input)) if (!fields.some((f) => f.key === k)) errors.push(`${where}: unbekanntes Feld „${k.slice(0, 40)}“`);
+  if (strict) for (const k of Object.keys(input)) if (!fields.some((f) => f.key === k)) errors.push(`${where}: unknown field “${k.slice(0, 40)}”`);
   for (const f of fields) {
     const v = cleanValue(f, input[f.key], where, strict, errors);
     if (v !== undefined) config[f.key] = v;
@@ -345,7 +345,7 @@ function cleanFields(fields: ConfigField[], input: Record<string, unknown>, wher
  */
 export function cleanConfig(def: WidgetDef, input: unknown, opts: { strict?: boolean; where?: string } = {}): { config: Record<string, unknown>; errors: string[] } {
   const src = isObj(input) ? input : {};
-  return cleanFields(def.fields, src, opts.where ?? `Widget „${def.label}“`, !!opts.strict);
+  return cleanFields(def.fields, src, opts.where ?? `Widget “${def.label}”`, !!opts.strict);
 }
 
 /** The values of a config that differ from the defaults of the type (for compact prompts and diffs). */

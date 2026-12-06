@@ -49,7 +49,7 @@ import type { Tool } from './mcp.js';
  */
 
 const CHANNEL_FIELD: FieldDef = { key: 'channel', label: "Channel", type: 'select', options: [['', 'Jeder'], ...CHANNELS.map((c) => [c, CHANNEL_LABEL[c]] as [string, string])] };
-const PURPOSE_FIELD: FieldDef = { key: 'purpose', label: 'Zweck', type: 'select', options: [['', 'Jeder'], ...PURPOSES.filter((p) => p !== 'transactional').map((p) => [p, PURPOSE_LABEL[p]] as [string, string])] };
+const PURPOSE_FIELD: FieldDef = { key: 'purpose', label: 'Purpose', type: 'select', options: [['', 'Any'], ...PURPOSES.filter((p) => p !== 'transactional').map((p) => [p, PURPOSE_LABEL[p]] as [string, string])] };
 const sample = { channel: 'email', purposes: ['newsletter'], source: 'form', doi: true };
 
 export const CONSENT_TRIGGERS: TriggerMeta[] = [
@@ -57,8 +57,8 @@ export const CONSENT_TRIGGERS: TriggerMeta[] = [
     type: 'consent.confirmed',
     label: "Consent confirmed",
     category: 'contact',
-    summary: 'Ein Kontakt hat eingewilligt – bei Double-Opt-in erst nach dem Klick auf den Bestätigungslink.',
-    doc: 'Startet, sobald eine Einwilligung gültig ist: sofort bei einem Formular ohne Double-Opt-in, sonst erst nach der Bestätigung. {{event.channel}}, {{event.purposes}} (Liste), {{event.source}} (form, funnel, webinar, community, doi, preferences, manual …) und {{event.doi}} (true bei Double-Opt-in) stehen zur Verfügung. Typisch: Willkommens-E-Mail-Serie erst jetzt starten, Tag „newsletter“ setzen, Lead-Magnet ausliefern.',
+    summary: 'A contact gave consent; with double opt-in, this happens only after they click the confirmation link.',
+    doc: 'Runs when consent becomes valid: immediately for a form without double opt-in, or after confirmation when required. Available values include {{event.channel}}, {{event.purposes}} (list), {{event.source}} (form, funnel, webinar, community, doi, preferences, manual, etc.), and {{event.doi}} (true when double opt-in was required). For example, start a welcome email series, add the newsletter tag, or deliver a lead magnet.',
     fields: [CHANNEL_FIELD, PURPOSE_FIELD],
     sample,
     keywords: 'einwilligung double opt-in doi bestätigt newsletter dsgvo',
@@ -67,8 +67,8 @@ export const CONSENT_TRIGGERS: TriggerMeta[] = [
     type: 'consent.revoked',
     label: "Consent revoked",
     category: 'contact',
-    summary: 'Ein Kontakt widerruft – über den Abmeldelink, die Einstellungsseite oder das Team.',
-    doc: 'Startet bei jedem Widerruf. {{event.channel}} ist ein Kanal oder „all“, {{event.purposes}} die Zwecke (leer = alle), {{event.source}} sagt wie (unsubscribe, preferences, manual …). Typisch: Team informieren, Tag „abgemeldet“ setzen. Weitere Werbe-Nachrichten werden ohnehin nicht mehr zugestellt.',
+    summary: 'A contact withdraws consent through an unsubscribe link, the preferences page, or a team member.',
+    doc: 'Runs whenever consent is withdrawn. {{event.channel}} is a channel or “all”; {{event.purposes}} lists affected purposes (empty means all); {{event.source}} indicates how (unsubscribe, preferences, manual, etc.). For example, notify the team or add an unsubscribed tag. Marketing messages will not be sent.',
     fields: [CHANNEL_FIELD],
     sample: { channel: 'all', purposes: [], source: 'unsubscribe' },
     keywords: 'widerruf abmeldung unsubscribe dsgvo einwilligung',
@@ -78,8 +78,8 @@ export const CONSENT_TRIGGERS: TriggerMeta[] = [
 const TOOLS: Tool[] = [
   {
     name: 'ghl_contact_consent',
-    title: 'Einwilligungsnachweis eines Kontakts',
-    description: 'Consent-Ledger eines Kontakts: aktueller Status je Kanal (E-Mail, SMS, WhatsApp, Telefon, Tracking), alle Ereignisse mit Quelle, Zeitpunkt, Einwilligungstext (Version), IP-Netz, offene Double-Opt-in-Bestätigungen. Nur lesen.',
+    title: 'Contact consent record',
+    description: 'A contact’s consent ledger: current status by channel (email, SMS, WhatsApp, phone, tracking), all events with source, time, consent text and version, IP network, and pending double opt-in confirmations. Read-only.',
     inputSchema: { type: 'object', properties: { location_id: { type: 'string' }, contact_id: { type: 'string' } }, required: ['contact_id'], additionalProperties: false },
     annotations: { readOnlyHint: true, openWorldHint: false },
     run: (call, a) => call.api('GET', `/api/contacts/${encodeURIComponent(a.contact_id)}/consent/proof`, { location: a.location_id }),
@@ -155,7 +155,7 @@ export const consentModule: Module = {
       proof: (loc: string, contactId: string) => buildProof(app, loc, contactId),
       /** The unsubscribe link was used (contacts module): DND is set, the ledger records the withdrawal with the browser's proof data. */
       unsubscribed: (ctx: Ctx | undefined, loc: string, contactId: string) =>
-        void revokeConsent(app, { locationId: loc, contactId, channel: 'all', source: { kind: 'unsubscribe', label: 'Abmeldelink in einer E-Mail' }, meta: metaOf(ctx), actor: 'contact' }),
+        void revokeConsent(app, { locationId: loc, contactId, channel: 'all', source: { kind: 'unsubscribe', label: 'Unsubscribe link in an email' }, meta: metaOf(ctx), actor: 'contact' }),
     };
 
     // "Nicht stören" changed by hand (contact page, bulk action, workflow step): the ledger keeps a line for it.
@@ -163,8 +163,8 @@ export const consentModule: Module = {
       const d = e.data ?? {};
       if (!Array.isArray(d.changed) || !d.changed.includes('dnd') || !!d.previous?.dnd === !!d.contact?.dnd || !d.contactId) return;
       try {
-        if (d.contact?.dnd) revokeConsent(app, { locationId: e.locationId, contactId: d.contactId, channel: 'all', source: { kind: 'manual', label: "Do not disturb" }, note: '„Nicht stören“ gesetzt', actor: 'team' });
-        else resetConsent(app, e.locationId, d.contactId, { kind: 'manual', label: "Do not disturb" }, { actor: 'team', note: '„Nicht stören“ aufgehoben' });
+        if (d.contact?.dnd) revokeConsent(app, { locationId: e.locationId, contactId: d.contactId, channel: 'all', source: { kind: 'manual', label: "Do not disturb" }, note: 'Do not disturb enabled', actor: 'team' });
+        else resetConsent(app, e.locationId, d.contactId, { kind: 'manual', label: "Do not disturb" }, { actor: 'team', note: 'Do not disturb disabled' });
       } catch (err) {
         console.error('[consent] dnd:', (err as Error).message);
       }
@@ -179,7 +179,7 @@ export const consentModule: Module = {
       ...(app.services.privacyExport ?? []),
       (_app: App, loc: string, contact: { id: string }) => {
         const p = buildProof(app, loc, contact.id);
-        return p.events.length || p.doi.length ? { 'Einwilligungsnachweis (Zusammenfassung)': [{ status: p.status, events: p.events, doi: p.doi, messages: p.messages }] } : {};
+        return p.events.length || p.doi.length ? { 'Consent record (summary)': [{ status: p.status, events: p.events, doi: p.doi, messages: p.messages }] } : {};
       },
     ];
 
@@ -307,7 +307,7 @@ export const consentModule: Module = {
         source,
         text: b.text ? { key: `manual:${channel}`, text: str(b.text, 'Text', { max: 4000 }) } : undefined,
         proofUrl: cleanProofUrl(b.proof_url),
-        note: doi && !note ? 'Bestätigungsanfrage per Double-Opt-in (Einwilligung steht noch aus)' : note,
+        note: doi && !note ? 'Double opt-in confirmation requested (consent is pending)' : note,
         actor,
         doi,
         clearDnd: !!b.clear_dnd,
@@ -325,7 +325,7 @@ export const consentModule: Module = {
       if (d && (d.contact_id !== c.id || d.location_id !== ctx.locationId)) throw notFound();
       if (!d) {
         const purposes = Array.isArray(ctx.body?.purposes) && ctx.body.purposes.length ? ctx.body.purposes.map(String) : ['newsletter'];
-        const r = grantConsent(app, { locationId: ctx.locationId, contactId: c.id, channel: 'email', purposes, source: { kind: 'manual', label: ctx.user?.name || 'Team' }, note: 'Bestätigungsanfrage per Double-Opt-in (Einwilligung steht noch aus)', actor: ctx.user?.id ?? 'team', doi: true });
+        const r = grantConsent(app, { locationId: ctx.locationId, contactId: c.id, channel: 'email', purposes, source: { kind: 'manual', label: ctx.user?.name || 'Team' }, note: 'Double opt-in confirmation requested (consent is pending)', actor: ctx.user?.id ?? 'team', doi: true });
         d = r.doi!;
       }
       if (d.status !== 'pending') throw bad("This confirmation is no longer open");

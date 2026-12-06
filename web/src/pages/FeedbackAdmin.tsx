@@ -38,7 +38,7 @@ function KV({ rows }: { rows: [string, ReactNode][] }) {
 }
 
 function Diagnostics({ d, kind }: { d: any; kind: string }) {
-  if (!d || !Object.keys(d).length) return <p className="muted small">Keine Diagnosedaten{d?.removed ? ' – vom Melder entfernt' : ''}.</p>;
+  if (!d || !Object.keys(d).length) return <p className="muted small">No diagnostic data{d?.removed ? ' — removed by the reporter' : ''}.</p>;
   const dv = d.device ?? {};
   const stale = d.build && d.server_web_build && d.build !== d.server_web_build && d.build !== 'dev';
   return (
@@ -50,22 +50,22 @@ function Diagnostics({ d, kind }: { d: any; kind: string }) {
           ["Sub-account", d.location_name],
           ["Role", d.role],
           ['Version', [d.app_version ? `App ${d.app_version}` : '', d.build ? `Web-Build ${d.build}` : '', d.server_version ? `Server ${d.server_version}` : ''].filter(Boolean).join(' · ')],
-          ["Caution", stale ? 'Der Browser lief mit einer älteren Web-Version (Seite nicht neu geladen).' : ''],
+          ["Caution", stale ? 'The browser was using an older web version (the page was not reloaded).' : ''],
           ['Browser', [d.browser, d.os].filter(Boolean).join(' · ')],
           ["Device", dv.model ? `${dv.manufacturer ? `${dv.manufacturer} ` : ''}${dv.model} · Android ${dv.android ?? '?'}${dv.sdk ? ` (API ${dv.sdk})` : ''}` : ''],
-          ['Fenster', [d.viewport, d.screen].filter(Boolean).join(' · Bildschirm ')],
-          ['Sprache / Zone', [d.language, d.timezone].filter(Boolean).join(' · ')],
+          ['Window', [d.viewport, d.screen].filter(Boolean).join(' · Screen ')],
+          ['Language / time zone', [d.language, d.timezone].filter(Boolean).join(' · ')],
           ['Request-ID', d.request_id ? <span className="mono">{d.request_id}</span> : ''],
           ['User-Agent', d.user_agent ? <span className="mono small">{d.user_agent}</span> : ''],
         ]}
       />
       {d.message && kind === 'auto' && (
-        <Section title="Fehlermeldung & Stack" open>
+        <Section title="Error message & stack" open>
           <pre className="fb-pre">{`${d.message}\n\n${d.stack ?? ''}`.trim()}</pre>
         </Section>
       )}
       {d.errors?.length > 0 && (
-        <Section title={`Letzte Fehler im Browser (${d.errors.length})`} open={kind !== 'auto'}>
+        <Section title={`Recent browser errors (${d.errors.length})`} open={kind !== 'auto'}>
           {d.errors
             .slice()
             .reverse()
@@ -79,7 +79,7 @@ function Diagnostics({ d, kind }: { d: any; kind: string }) {
         </Section>
       )}
       {d.api_errors?.length > 0 && (
-        <Section title={`Fehlgeschlagene Anfragen (${d.api_errors.length})`} open>
+        <Section title={`Failed requests (${d.api_errors.length})`} open>
           <table className="t fb-table">
             <tbody>
               {d.api_errors
@@ -88,7 +88,7 @@ function Diagnostics({ d, kind }: { d: any; kind: string }) {
                 .map((e: any, i: number) => (
                   <tr key={i}>
                     <td>
-                      <Badge tone={e.status >= 500 || e.status === 0 ? 'red' : 'yellow'}>{e.status || 'Netz'}</Badge>
+                    <Badge tone={e.status >= 500 || e.status === 0 ? 'red' : 'yellow'}>{e.status || 'Network'}</Badge>
                     </td>
                     <td className="mono">
                       {e.method} {e.path}
@@ -101,7 +101,7 @@ function Diagnostics({ d, kind }: { d: any; kind: string }) {
         </Section>
       )}
       {d.samples?.length > 0 && (
-        <Section title={`Letzte Vorkommen (${d.samples.length})`} open={kind === 'auto'}>
+        <Section title={`Recent occurrences (${d.samples.length})`} open={kind === 'auto'}>
           <table className="t fb-table">
             <tbody>
               {d.samples
@@ -123,7 +123,7 @@ function Diagnostics({ d, kind }: { d: any; kind: string }) {
   );
 }
 
-const SEVERITY: Record<string, string> = { gering: "Minor", mittel: 'Stört bei der Arbeit', hoch: 'Blockiert', kritisch: "Critical" };
+const SEVERITY: Record<string, string> = { gering: "Minor", mittel: 'Disrupts work', hoch: 'Blocks work', kritisch: "Critical" };
 
 type Dialog = null | 'duplicate' | 'fixed' | 'reply' | 'decline';
 
@@ -151,7 +151,7 @@ export function BugTriagePanel({ ticketId, onChanged }: { ticketId: string; onCh
     <div className="card fb-panel" data-tour="ticket-feedback">
       <div className="row" style={{ justifyContent: 'space-between', alignItems: 'center' }}>
         <h2 style={{ margin: 0 }}>
-          <Icon name={KIND[f.kind]?.[1] ?? 'bug'} size={16} /> {f.kind === 'wish' ? "Request" : 'Fehler & Wünsche'}
+          <Icon name={KIND[f.kind]?.[1] ?? 'bug'} size={16} /> {f.kind === 'wish' ? "Request" : 'Bug reports & requests'}
         </h2>
         <StatusPill s={f.status} />
       </div>
@@ -165,11 +165,11 @@ export function BugTriagePanel({ ticketId, onChanged }: { ticketId: string; onCh
             )}
             {f.kind === 'auto' && (
               <span>
-                <strong>{f.occurrences}×</strong> aufgetreten
+                <strong>{f.occurrences}×</strong> occurred
               </span>
             )}
             <span>
-              <strong>{f.reporters.length}</strong> {f.kind === 'auto' ? 'Nutzer' : 'Melder'}
+              <strong>{f.reporters.length}</strong> {f.kind === 'auto' ? 'users' : 'reporters'}
             </span>
             <span>
               <strong>{f.locations.length}</strong> Sub-accounts
@@ -177,17 +177,17 @@ export function BugTriagePanel({ ticketId, onChanged }: { ticketId: string; onCh
           </div>
           <KV
             rows={[
-              ['Art', `${KIND[f.kind]?.[0] ?? f.kind}${f.platform === 'android' ? ' · Android-App' : f.platform === 'server' ? ' · Server' : ''}`],
+              ['Type', `${KIND[f.kind]?.[0] ?? f.kind}${f.platform === 'android' ? ' · Android app' : f.platform === 'server' ? ' · Server' : ''}`],
               ["Severity", SEVERITY[f.severity] ?? f.severity],
-              ['Bereich', f.area],
+              ['Area', f.area],
               ['Erstes / letztes Mal', f.kind === 'auto' ? `${dt(f.first_seen_at)} / ${ago(f.last_seen_at)}` : ''],
-              ['Version', f.version ? `${f.kind === 'wish' ? 'umgesetzt' : 'behoben'} in ${f.version}${f.public_note ? ` – ${f.public_note}` : ''}` : ''],
+              ['Version', f.version ? `resolved in ${f.version}${f.public_note ? ` — ${f.public_note}` : ''}` : ''],
               ["Reason", f.status.key === 'abgelehnt' ? f.public_note : ''],
             ]}
           />
           {f.duplicate_of && (
             <p className="small">
-              Duplikat von{' '}
+              Duplicate of{' '}
               <Link to={`tickets/${f.duplicate_of.ticket_id}`}>
                 #{f.duplicate_of.number} {f.duplicate_of.title}
               </Link>
@@ -195,7 +195,7 @@ export function BugTriagePanel({ ticketId, onChanged }: { ticketId: string; onCh
           )}
           {f.duplicates.length > 0 && (
             <p className="small">
-              Duplikate:{' '}
+              Duplicates:{' '}
               {f.duplicates.map((d: any) => (
                 <span key={d.id} style={{ marginRight: 8 }}>
                   <Link to={`tickets/${d.ticket_id}`}>#{d.number}</Link>
@@ -206,11 +206,11 @@ export function BugTriagePanel({ ticketId, onChanged }: { ticketId: string; onCh
           <div className="actions fb-panel-actions">
             {!f.duplicate_of && (
               <button className="btn small secondary" data-tour="fb-duplicate" onClick={() => setDialog('duplicate')}>
-                <Icon name="merge" size={13} /> Als Duplikat von …
+                <Icon name="merge" size={13} /> Mark as duplicate of…
               </button>
             )}
             <button className="btn small" data-tour="fb-fixed" onClick={() => (setForm((x) => ({ ...x, version: f.version || '', note: f.public_note || '' })), setDialog('fixed'))}>
-              <Icon name="ok" size={13} /> {f.kind === 'wish' ? 'Fertig in Version …' : 'Behoben in Version …'}
+              <Icon name="ok" size={13} /> {f.kind === 'wish' ? 'Completed in version…' : 'Fixed in version…'}
             </button>
             {f.kind !== 'auto' && (
               <button className="btn small secondary" onClick={() => setDialog('reply')}>
@@ -219,12 +219,12 @@ export function BugTriagePanel({ ticketId, onChanged }: { ticketId: string; onCh
             )}
             {f.status.key !== 'abgelehnt' && (
               <button className="btn small secondary" onClick={() => setDialog('decline')}>
-                <Icon name="stop" size={13} /> Ablehnen
+                <Icon name="stop" size={13} /> Decline
               </button>
             )}
             {f.kind === 'wish' && (
               <button className="btn small ghost" onClick={() => patch({ hidden: !f.hidden }, f.hidden ? "Visible again" : "Hidden")}>
-                {f.hidden ? 'In Wunschliste zeigen' : 'In Wunschliste ausblenden'}
+                {f.hidden ? 'Show in wishlist' : 'Hide from wishlist'}
               </button>
             )}
           </div>
@@ -268,7 +268,7 @@ export function BugTriagePanel({ ticketId, onChanged }: { ticketId: string; onCh
               <Diagnostics d={f.diagnostics} kind={f.kind} />
             </Section>
           )}
-          <Section title={f.kind === 'wish' ? 'Kommentare & Antworten (öffentlich)' : 'So sieht es der Melder'} open={f.kind === 'wish'}>
+          <Section title={f.kind === 'wish' ? 'Comments & replies (public)' : 'Reporter view'} open={f.kind === 'wish'}>
             <Thread items={f.thread} />
           </Section>
         </div>
@@ -276,7 +276,7 @@ export function BugTriagePanel({ ticketId, onChanged }: { ticketId: string; onCh
 
       {dialog === 'duplicate' && (
         <Modal
-          title="Als Duplikat markieren"
+          title="Mark as duplicate"
           onClose={() => setDialog(null)}
           footer={
             <button className="btn" disabled={!form.of} onClick={async () => (await act(() => api.post(`/api/feedback/admin/items/${f.id}/duplicate`, { of: form.of }), "Merged")) && done()}>
@@ -285,10 +285,10 @@ export function BugTriagePanel({ ticketId, onChanged }: { ticketId: string; onCh
           }
         >
           <p className="muted small" style={{ marginTop: 0 }}>
-            Melder{f.kind === 'wish' ? ', Stimmen' : ''} und Vorkommen ziehen zum Original um und werden dort informiert. Dieses Ticket wird „Duplikat“.
+            Reporters{f.kind === 'wish' ? ', votes' : ''} and occurrences will be moved to the original and notified there. This ticket will be marked as a duplicate.
           </p>
-          <Field label="Original suchen (Titel oder #Nummer)">
-            <Input value={search} onChange={setSearch} placeholder="#12 oder Stichwort" autoFocus />
+          <Field label="Find original (title or #number)">
+            <Input value={search} onChange={setSearch} placeholder="#12 or keyword" autoFocus />
           </Field>
           <div className="fb-pick">
             {(candidates.data ?? [])
@@ -311,34 +311,33 @@ export function BugTriagePanel({ ticketId, onChanged }: { ticketId: string; onCh
       )}
       {dialog === 'fixed' && (
         <Modal
-          title={f.kind === 'wish' ? 'Fertig in Version …' : 'Behoben in Version …'}
+          title={f.kind === 'wish' ? 'Completed in version…' : 'Fixed in version…'}
           onClose={() => setDialog(null)}
           footer={
             <button
               className="btn"
               disabled={!form.version.trim()}
               onClick={async () =>
-                (await act(() => api.post(`/api/feedback/admin/items/${f.id}/fixed`, { version: form.version, note: form.note, shipped: form.shipped }), 'Gespeichert – Melder werden informiert')) &&
+                (await act(() => api.post(`/api/feedback/admin/items/${f.id}/fixed`, { version: form.version, note: form.note, shipped: form.shipped }), 'Saved — reporters will be notified')) &&
                 done()
               }
             >
-              Speichern & informieren
+              Save & notify
             </button>
           }
         >
-          <Field label="Version" hint="z. B. 2.4.1 – erscheint in „Was ist neu“">
+          <Field label="Version" hint="e.g. 2.4.1 — appears in “What’s new”">
             <Input value={form.version} onChange={set('version')} autoFocus />
           </Field>
           <Field
-            label="Zeile für „Was ist neu“ (optional)"
-            hint={f.kind === 'wish' ? 'Ohne Text steht dort der Titel des Wunsches.' : 'Ohne Text zählt der Fehler nur als „Fehlerbehebung“ – Titel von Meldungen bleiben privat.'}
+            label="“What’s new” entry (optional)"
+            hint={f.kind === 'wish' ? 'If blank, the request title will be shown.' : 'If blank, only “Bug fix” will be shown; report titles remain private.'}
           >
             <Input value={form.note} onChange={set('note')} maxLength={500} />
           </Field>
-          <Check checked={form.shipped} onChange={set('shipped')} label="Schon ausgeliefert (sonst Status „Behoben“)" />
+          <Check checked={form.shipped} onChange={set('shipped')} label="Already released (otherwise status is “Fixed”)" />
           <p className="muted small">
-            {f.kind === 'auto' ? 'Betroffene Nutzer mit Fehlerberichten' : f.kind === 'wish' ? 'Autor und alle Abstimmenden' : `Alle ${f.reporters.length} Melder`} bekommen eine Nachricht in der App,
-            per Push und E-Mail.
+            {f.kind === 'auto' ? 'Affected users with error reports' : f.kind === 'wish' ? 'Author and everyone who voted' : `All ${f.reporters.length} reporters`} will receive an in-app, push, and email notification.
           </p>
         </Modal>
       )}
@@ -347,14 +346,14 @@ export function BugTriagePanel({ ticketId, onChanged }: { ticketId: string; onCh
           title="Reply publicly"
           onClose={() => setDialog(null)}
           footer={
-            <button className="btn" disabled={!form.reply.trim()} onClick={() => patch({ reply: form.reply }, 'Antwort gesendet')}>
+            <button className="btn" disabled={!form.reply.trim()} onClick={() => patch({ reply: form.reply }, 'Reply sent')}>
               Send
             </button>
           }
         >
           <Field
-            label="Antwort"
-            hint={f.kind === 'wish' ? 'Für alle sichtbar unter dem Wunsch; der Autor wird benachrichtigt.' : 'Der Melder sieht sie unter „Meine Meldungen“ und bekommt Push + E-Mail.'}
+            label="Reply"
+            hint={f.kind === 'wish' ? 'Visible to everyone under the request; the author will be notified.' : 'The reporter will see it under “My reports” and receive a push and email notification.'}
           >
             <Textarea value={form.reply} onChange={set('reply')} rows={4} autoFocus />
           </Field>
@@ -362,15 +361,15 @@ export function BugTriagePanel({ ticketId, onChanged }: { ticketId: string; onCh
       )}
       {dialog === 'decline' && (
         <Modal
-          title="Ablehnen"
+          title="Decline"
           onClose={() => setDialog(null)}
           footer={
-            <button className="btn danger" onClick={() => patch({ status: 'abgelehnt', reason: form.reason }, 'Abgelehnt')}>
-              Ablehnen
+            <button className="btn danger" onClick={() => patch({ status: 'abgelehnt', reason: form.reason }, 'Declined')}>
+              Decline
             </button>
           }
         >
-          <Field label="Begründung (öffentlich)" hint="Der Melder bzw. alle Abstimmenden sehen sie.">
+          <Field label="Reason (public)" hint="Visible to the reporter or everyone who voted.">
             <Textarea value={form.reason} onChange={set('reason')} rows={3} autoFocus />
           </Field>
         </Modal>
@@ -435,10 +434,10 @@ export function AgencyFeedback() {
   return (
     <>
       <div className="card" data-tour="agency-feedback-settings">
-        <h2>Support-Bereich für Fehlermeldungen</h2>
+        <h2>Bug report support area</h2>
         <p className="muted" style={{ marginTop: 0 }}>
-          Alle Fehlermeldungen, Fragen, Wünsche und automatisch erfassten Fehler deiner Nutzer landen als Tickets in diesem Sub-Account – Pipeline „Fehler &amp; Wünsche“ mit SLA aus dem Helpdesk.
-          Melder werden dort Kontakte (per Login-E-Mail), bekommen aber keinen Zugang.
+          All bug reports, questions, feature requests, and automatically captured errors become tickets in this sub-account, in the “Bug reports &amp; requests” pipeline with the help desk SLA.
+          Reporters are added as contacts using their login email, but are not granted access.
         </p>
         <div className="row" style={{ alignItems: 'flex-end' }}>
           <div className="grow">
@@ -446,45 +445,45 @@ export function AgencyFeedback() {
               <Select
                 value={data.support_location_id}
                 onChange={(v) => save({ support_location_id: v })}
-                placeholder={`Automatisch: „${session.branding.name} Support“ beim ersten Bericht anlegen`}
+                placeholder={`Automatically create “${session.branding.name} Support” when the first report arrives`}
                 options={data.locations.map((l: any) => [l.id, l.name])}
               />
             </Field>
           </div>
           {data.support_location_id ? (
             <button className="btn secondary" style={{ marginBottom: 12 }} onClick={() => session.switchLocation(data.support_location_id, 'tickets')}>
-              <Icon name="ticket" size={14} /> Tickets öffnen
+              <Icon name="ticket" size={14} /> Open tickets
             </button>
           ) : (
-            <button className="btn" style={{ marginBottom: 12 }} onClick={async () => (await act(() => api.post('/api/feedback/settings/setup'), 'Eingerichtet')) && reload()}>
-              Jetzt einrichten
+            <button className="btn" style={{ marginBottom: 12 }} onClick={async () => (await act(() => api.post('/api/feedback/settings/setup'), 'Set up')) && reload()}>
+              Set up now
             </button>
           )}
         </div>
         <Check
           checked={data.capture_server}
           onChange={(v) => save({ capture_server: v })}
-          label="Unerwartete Server-Fehler (5xx) automatisch als Ticket erfassen – mit Stack, Route und Request-ID, ohne Anfrage-Inhalte"
+          label="Automatically capture unexpected server errors (5xx) as tickets with stack, route, and request ID, without request contents"
         />
-        <Check checked={data.capture_client} onChange={(v) => save({ capture_client: v })} label="Browser- und App-Fehler annehmen (jeder Nutzer entscheidet selbst; für Admins standardmäßig an)" />
+        <Check checked={data.capture_client} onChange={(v) => save({ capture_client: v })} label="Accept browser and app errors (each user decides; enabled by default for admins)" />
       </div>
       <SortableGrid id="feedback-admin.stats" className="stats" style={{ marginTop: 14 }}>
         <Stat label="Offene Meldungen" value={data.open.bugs} />
         <Stat label="Offene automatische Fehler" value={data.open.auto} />
-        <Stat label="Offene Wünsche" value={data.open.wishes} />
+        <Stat label="Open requests" value={data.open.wishes} />
       </SortableGrid>
       <Tabs
         tabs={[
-          ['reports', 'Offene Meldungen'],
-          ['wishes', 'Top-Wünsche'],
-          ['auto', 'Häufigste Fehler'],
+          ['reports', 'Open reports'],
+          ['wishes', 'Top requests'],
+          ['auto', 'Most frequent errors'],
         ]}
         value={tab}
         onChange={setTab}
       />
-      {tab === 'reports' && <TriageTable params="kind=bug,question&state=open&sort=priority" empty="Keine offenen Meldungen." />}
-      {tab === 'wishes' && <TriageTable params="kind=wish&state=open&sort=votes" empty="Noch keine Wünsche." />}
-      {tab === 'auto' && <TriageTable params="kind=auto&state=open&sort=occurrences" empty="Keine offenen automatisch erfassten Fehler." />}
+      {tab === 'reports' && <TriageTable params="kind=bug,question&state=open&sort=priority" empty="No open reports." />}
+      {tab === 'wishes' && <TriageTable params="kind=wish&state=open&sort=votes" empty="No requests yet." />}
+      {tab === 'auto' && <TriageTable params="kind=auto&state=open&sort=occurrences" empty="No open automatically captured errors." />}
       <p className="muted small">
         Claude/Codex triagieren per MCP: <code>ghl_list_bug_reports</code>, <code>ghl_get_bug_report</code>, <code>ghl_update_bug_report</code>, <code>ghl_list_wishes</code>,{' '}
         <code>ghl_update_wish</code>.

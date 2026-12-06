@@ -35,7 +35,7 @@ export function registerVersionedEntities(app: App, undo: Journal) {
 
   // --- workflows ----------------------------------------------------------------------------------------------------
   const wfv = () => app.services.workflowVersions as { hashOf: (w: { trigger: unknown; steps: unknown; settings: unknown }) => string; snapshot: (loc: string, w: any, ctx: any, note?: string) => void } | undefined;
-  const STATUS: Record<string, string> = { draft: 'Entwurf', active: 'aktiv', paused: 'pausiert' };
+  const STATUS: Record<string, string> = { draft: 'Draft', active: 'Active', paused: 'Paused' };
   const wfBase = tableEntity(app, {
     noun: 'Automation',
     plural: "Automations",
@@ -44,8 +44,8 @@ export function registerVersionedEntities(app: App, undo: Journal) {
     title: (r) => String(r.name),
     contactCol: null,
     volatile: ['updated_at'],
-    fields: { name: F('Name'), status: F('Status', (v) => STATUS[String(v)] ?? String(v)), _version: F('Version', (v) => (v ? `Version ${v}` : 'Entwurf')) },
-    verb: (b, a) => (!a ? 'gelöscht' : b && b.row.status !== a.row.status ? (a.row.status === 'active' ? 'aktiviert' : a.row.status === 'paused' ? 'pausiert' : 'auf Entwurf gesetzt') : undefined),
+    fields: { name: F('Name'), status: F('Status', (v) => STATUS[String(v)] ?? String(v)), _version: F('Version', (v) => (v ? `Version ${v}` : 'Draft')) },
+    verb: (b, a) => (!a ? 'deleted' : b && b.row.status !== a.row.status ? (a.row.status === 'active' ? 'activated' : a.row.status === 'paused' ? 'paused' : 'set to draft') : undefined),
   });
   const workflow: UndoEntity = {
     ...wfBase,
@@ -72,12 +72,12 @@ export function registerVersionedEntities(app: App, undo: Journal) {
       wfBase.restore(t, ctx, current);
       // The restore is a version of its own, so the version history tells the story.
       const w = t && db.get<Row>('SELECT * FROM workflows WHERE id = ?', t.id);
-      if (w) wfv()?.snapshot(ctx.locationId, { id: w.id, name: w.name, trigger: json(w.trigger, {}), steps: json(w.steps, []), settings: json(w.settings, {}) }, ctx, 'Wiederhergestellt (Rückgängig)');
+      if (w) wfv()?.snapshot(ctx.locationId, { id: w.id, name: w.name, trigger: json(w.trigger, {}), steps: json(w.steps, []), settings: json(w.settings, {}) }, ctx, 'Restored by undo');
     },
   };
   undo.register('workflow', workflow);
   undo.track({ method: 'PATCH', pattern: '/api/workflows/:id', entity: 'workflow', action: (b, a) => (b && a && b.row.status !== a.row.status ? 'status' : 'update') });
-  undo.track({ method: 'DELETE', pattern: '/api/workflows/:id', entity: 'workflow', notice: 'Läufe, die gerade auf einen Schritt warten, kommen mit zurück und machen weiter.' });
+  undo.track({ method: 'DELETE', pattern: '/api/workflows/:id', entity: 'workflow', notice: 'Runs currently waiting at a step are restored and will continue.' });
 
   // --- wiki ------------------------------------------------------------------------------------------------------------
   const wikiTable = !!db.get(`SELECT 1 AS x FROM sqlite_master WHERE type = 'table' AND name = 'wiki_pages'`);
@@ -86,13 +86,13 @@ export function registerVersionedEntities(app: App, undo: Journal) {
     plural: "Wiki pages",
     area: 'wiki',
     volatile: ['updated_at', 'version', 'updated_by', 'updated_by_name', 'text', 'position', 'kb_version'],
-    fields: { title: F("Title"), body: F('Inhalt', (v) => `${String(v ?? '').length.toLocaleString('de-DE')} Zeichen`), icon: F("Icon"), trashed_at: F('Im Papierkorb seit', 'datetime') },
+    fields: { title: F('Title'), body: F('Content', (v) => `${String(v ?? '').length.toLocaleString('en-US')} characters`), icon: F('Icon'), trashed_at: F('In Trash since', 'datetime') },
     snapshot(id, ctx) {
       const row = db.get<Row>('SELECT id, location_id, space_id, parent_id, position, title, icon, body, trashed_at FROM wiki_pages WHERE id = ?' + (ctx?.locationId ? ' AND location_id = ?' : ''), id, ...(ctx?.locationId ? [ctx.locationId] : []));
       return row ? { v: 1, entity: 'wiki_pages', id, row: encodeRow(row) } : null;
     },
-    label: (s) => `Wiki-Seite „${clip(s.row.title, 60)}“`,
-    verb: (b, a) => (!a ? 'gelöscht' : b && !b.row.trashed_at && a.row.trashed_at ? 'in den Papierkorb gelegt' : b?.row.trashed_at && !a.row.trashed_at ? 'wiederhergestellt' : undefined),
+    label: (s) => `Wiki page “${clip(s.row.title, 60)}”`,
+    verb: (b, a) => (!a ? 'deleted' : b && !b.row.trashed_at && a.row.trashed_at ? 'moved to Trash' : b?.row.trashed_at && !a.row.trashed_at ? 'restored' : undefined),
     restore(target, ctx, current) {
       if (!target || !current) return;
       let loaded;
@@ -106,7 +106,7 @@ export function registerVersionedEntities(app: App, undo: Journal) {
       if (current.row.trashed_at && !target.row.trashed_at) restorePage(app, page);
       else if (!current.row.trashed_at && target.row.trashed_at) trashPage(app, page);
       const now = db.get<Row>('SELECT * FROM wiki_pages WHERE id = ?', target.id) as any;
-      if (now && (now.title !== target.row.title || now.body !== target.row.body || now.icon !== target.row.icon)) updatePage(app, ctx, now, space, { title: target.row.title as string, body: target.row.body as string, icon: target.row.icon as string }, { force: true, note: 'Wiederhergestellt (Rückgängig)' });
+      if (now && (now.title !== target.row.title || now.body !== target.row.body || now.icon !== target.row.icon)) updatePage(app, ctx, now, space, { title: target.row.title as string, body: target.row.body as string, icon: target.row.icon as string }, { force: true, note: 'Restored by undo' });
     },
   };
   if (wikiTable) {
@@ -127,7 +127,7 @@ export function registerVersionedEntities(app: App, undo: Journal) {
     contactCol: null,
     volatile: boardVolatile,
     keep: boardVolatile,
-    fields: { name: F('Name'), description: F("Description"), team_access: F('Team-Zugriff'), settings: F("Settings", 'json'), _hash: F('Inhalt', () => 'Elemente geändert') },
+    fields: { name: F('Name'), description: F('Description'), team_access: F('Team access'), settings: F('Settings', 'json'), _hash: F('Content', () => 'Elements changed') },
   });
   const content = (id: string) => sha(db.all<{ id: string; version: number; deleted: number }>('SELECT id, version, deleted FROM canvas_elements WHERE board_id = ? ORDER BY id', id).map((e) => [e.id, e.version, e.deleted]));
   /** The board's elements are identified by their versions; "before" a change by an agent or key a snapshot of them is secured. */
@@ -140,7 +140,7 @@ export function registerVersionedEntities(app: App, undo: Journal) {
       if (mode === 'content' && m === 'before') {
         const board = db.get<BoardRow>('SELECT * FROM canvas_boards WHERE id = ?', id)!;
         const same = db.get<{ id: string }>('SELECT id FROM canvas_snapshots WHERE board_id = ? AND seq = ? ORDER BY created_at DESC LIMIT 1', id, board.seq);
-        const snapId = same?.id ?? (board.element_count || db.get('SELECT 1 AS x FROM canvas_elements WHERE board_id = ? LIMIT 1', id) ? createSnapshot(app, id, `Vor Änderung durch ${ctx ? canvasActor(app, ctx).name : "Undo"}`, true, ctx ? canvasActor(app, ctx) : ({ name: "Undo" } as any)).id : undefined);
+        const snapId = same?.id ?? (board.element_count || db.get('SELECT 1 AS x FROM canvas_elements WHERE board_id = ? LIMIT 1', id) ? createSnapshot(app, id, `Before change by ${ctx ? canvasActor(app, ctx).name : "Undo"}`, true, ctx ? canvasActor(app, ctx) : ({ name: "Undo" } as any)).id : undefined);
         if (snapId) s.extra = { snapshot_id: snapId };
       }
       return s;
@@ -154,7 +154,7 @@ export function registerVersionedEntities(app: App, undo: Journal) {
       if (!db.get('SELECT 1 AS x FROM canvas_snapshots WHERE id = ?', snapId)) throw new HttpError(409, "The saved version of the board is no longer there (the version history keeps the last 30 automatic backups)");
       restoreSnapshot(app, ctx, board, snapId);
     },
-    verb: (b, a) => (!a ? 'gelöscht' : mode === 'content' ? 'bearbeitet' : undefined),
+    verb: (b, a) => (!a ? 'deleted' : mode === 'content' ? 'edited' : undefined),
   });
   undo.register('canvas', withContent('meta'));
   undo.register('canvas_content', withContent('content'));

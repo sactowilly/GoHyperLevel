@@ -271,7 +271,7 @@ describe('approval and payouts', () => {
 
   it('pure export helpers', () => {
     const line = { id: 'p1', name: 'Jörg', email: 'j@x.de', iban: 'DE89370400440532013000', bic: '', paypal: '', method: 'sepa', amount_cents: 1234, currency: 'EUR', reference: 'Provision 2026-10' };
-    expect(payoutCsv([line])).toBe('Name,E-Mail,Methode,IBAN,BIC,PayPal,Betrag,Währung,Verwendungszweck\r\nJörg,j@x.de,SEPA,DE89370400440532013000,,,"12,34",EUR,Provision 2026-10');
+    expect(payoutCsv([line])).toBe('Name,Email,Method,IBAN,BIC,PayPal,Amount,Currency,Payment reference\r\nJörg,j@x.de,SEPA,DE89370400440532013000,,,"12,34",EUR,Provision 2026-10');
     const xml = sepaXml({ name: 'Firma Müller', iban: 'AT611904300234573201' }, [line, { ...line, id: 'p2', iban: 'DE00' }], { msgId: 'M1', executionDate: '2026-10-05', at: new Date('2026-10-04T10:00:00Z') });
     expect(xml).toContain('<CtrlSum>12.34</CtrlSum>');
     expect(xml).toContain('<Nm>Firma Mueller</Nm>');
@@ -286,11 +286,11 @@ describe('affiliate portal', () => {
 
   it('public sign-up creates a pending affiliate', async () => {
     const page = await (await portal('/join')).text();
-    expect(page).toContain('Partner werden');
-    expect(page).toContain('20 % Provision vom Nettoumsatz');
+    expect(page).toContain('Join now');
+    expect(page).toContain('20% commission of net revenue');
     expect((await portal('/join', form({ name: 'Nora', email: 'nora@web.de' }))).status).toBe(400);
     const r = await portal('/join', form({ name: 'Nora Neu', email: 'nora@web.de', accept: '1' }));
-    expect(await r.text()).toContain('Wir prüfen sie');
+    expect(await r.text()).toContain('Thanks for applying! We will review your application and contact you by email.');
     const nora = t.app.db.get('SELECT * FROM affiliates WHERE email = ?', 'nora@web.de');
     expect(nora).toMatchObject({ status: 'pending', source: 'signup', code: 'noraneu' });
     // Honeypot: bots get a friendly page, nothing is stored.
@@ -302,11 +302,11 @@ describe('affiliate portal', () => {
 
   it('magic-link login shows the dashboard with own cookie', async () => {
     const login = await portal('/login', form({ email: 'anna@partner.de' }));
-    expect(await login.text()).toContain('kommt gleich ein Login-Link');
+    expect(await login.text()).toContain('a sign-in link will arrive by email shortly');
     const mail = mails.find((m) => m.to === 'anna@partner.de')!;
     const link = mail.text.match(/http:\/\/localhost(\/affiliate\/\S+)/)![1];
     const tokenValue = new URL(`http://x${link}`).searchParams.get('token')!;
-    expect(await (await t.api.raw(link)).text()).toContain('Jetzt anmelden');
+    expect(await (await t.api.raw(link)).text()).toContain('Welcome back');
     const auth = await portal('/auth', form({ token: tokenValue }));
     expect(auth.status).toBe(303);
     const cookie = auth.headers.getSetCookie()[0].split(';')[0];
@@ -314,16 +314,16 @@ describe('affiliate portal', () => {
     // Single use.
     expect((await portal('/auth', form({ token: tokenValue }))).status).toBe(400);
     const dash = await (await portal('', { headers: { cookie } })).text();
-    expect(dash).toContain('Dein Link');
+    expect(dash).toContain('Your link');
     expect(dash).toContain(`?ref=annapartner`);
-    expect(dash).toContain('Ausgezahlt');
+    expect(dash).toContain('Paid out');
     expect(dash).not.toContain('kim@kunde.de');
     // Payout details: invalid IBAN refused, valid saved.
-    expect(await (await portal('/settings', form({ payout_method: 'sepa', iban: 'DE00 1234' }, cookie))).text()).toContain('IBAN ist ungültig');
+    expect(await (await portal('/settings', form({ payout_method: 'sepa', iban: 'DE00 1234' }, cookie))).text()).toContain('IBAN is invalid');
     await portal('/settings', form({ payout_method: 'paypal', iban: '', paypal_email: 'Anna@PP.de' }, cookie));
     expect(t.app.db.get('SELECT payout_method, paypal_email FROM affiliates WHERE id = ?', anna.id)).toEqual({ payout_method: 'paypal', paypal_email: 'anna@pp.de' });
     // The admin cookie is no partner session and vice versa.
-    expect(await (await portal('', { headers: { cookie: t.api.cookie } })).text()).toContain('Login-Link senden');
+    expect(await (await portal('', { headers: { cookie: t.api.cookie } })).text()).toContain('Send login link');
     expect((await t.api.raw('/api/affiliates', { headers: { cookie } })).status).toBe(401);
     // Clicks from the partner's own connection do not count.
     const before = t.app.db.get('SELECT COUNT(*) AS n FROM affiliate_clicks WHERE affiliate_id = ? AND counted = 1', anna.id).n;
@@ -332,7 +332,7 @@ describe('affiliate portal', () => {
     expect(last).toEqual({ counted: 0, reason: 'self' });
     expect(t.app.db.get('SELECT COUNT(*) AS n FROM affiliate_clicks WHERE affiliate_id = ? AND counted = 1', anna.id).n).toBe(before);
     await portal('/logout', form({}, cookie));
-    expect(await (await portal('', { headers: { cookie } })).text()).toContain('Login-Link senden');
+    expect(await (await portal('', { headers: { cookie } })).text()).toContain('Send login link');
   });
 
   it('lists affiliates through MCP without bank details', async () => {

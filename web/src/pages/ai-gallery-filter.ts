@@ -10,7 +10,7 @@ export const PINNED = ['openrouter'];
 
 export const FILTERS: [string, string][] = [
   ['eu', 'EU-Hosting'],
-  ['cheap', 'günstig'],
+  ['cheap', 'Low cost'],
   ['fast', 'schnell'],
   ['local', 'lokal'],
   ['sub', 'Abo-Anmeldung'],

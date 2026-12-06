@@ -34,7 +34,7 @@ describe('planner tasks', () => {
     const done = await t.api.post(`/api/pm/tasks/${task.id}/move`, { category: 'done' });
     expect(done.status).toBe(200);
     expect(t.app.db.get('SELECT done FROM tasks WHERE id = ?', task.id)!.done).toBe(1);
-    expect(label(done as any)).toMatch(/^Aufgabe „Texte prüfen“ /);
+    expect(label(done as any)).toMatch(/^Task „Texte prüfen“ /);
     const r = await t.api.post(`/api/undo/${undoId(done as any)}`, {});
     expect(r.status).toBe(200);
     const back = t.app.db.get<any>('SELECT status_id, done, completed_at FROM tasks WHERE id = ?', task.id)!;

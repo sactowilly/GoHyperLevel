@@ -33,13 +33,13 @@ while [ $# -gt 0 ]; do
     --kinds) KINDS="$2"; shift 2 ;;
     --arch) ARCH="$2"; shift 2 ;;
     -h|--help) usage 0 ;;
-    *) echo "unbekannte Option: $1" >&2; usage 1 ;;
+    *) echo "Unknown option: $1" >&2; usage 1 ;;
   esac
 done
-case "$ARCH" in x86_64|amd64) ARCH=x86_64 ;; aarch64|arm64) ARCH=aarch64 ;; *) echo "Architektur $ARCH wird von den Engines nicht angeboten (x86_64, aarch64)" >&2; exit 1 ;; esac
-[ "$ONLY" = "bin" ] || [ -n "$WEB_DIR" ] || { echo "--web-dir (oder PGHL_OFFICE_DIR) fehlt" >&2; exit 1; }
-[ "$ONLY" = "web" ] || [ -n "$BIN_DIR" ] || { echo "--bin-dir (oder PGHL_OFFICE_BIN_DIR) fehlt" >&2; exit 1; }
-for tool in curl unzip tar; do command -v "$tool" >/dev/null || { echo "$tool fehlt" >&2; exit 1; }; done
+case "$ARCH" in x86_64|amd64) ARCH=x86_64 ;; aarch64|arm64) ARCH=aarch64 ;; *) echo "The engines are not available for architecture $ARCH (x86_64, aarch64)" >&2; exit 1 ;; esac
+[ "$ONLY" = "bin" ] || [ -n "$WEB_DIR" ] || { echo "--web-dir (or PGHL_OFFICE_DIR) is required" >&2; exit 1; }
+[ "$ONLY" = "web" ] || [ -n "$BIN_DIR" ] || { echo "--bin-dir (or PGHL_OFFICE_BIN_DIR) is required" >&2; exit 1; }
+for tool in curl unzip tar; do command -v "$tool" >/dev/null || { echo "$tool is required" >&2; exit 1; }; done
 
 sha256() { if command -v sha256sum >/dev/null; then sha256sum "$1" | cut -d' ' -f1; else shasum -a 256 "$1" | cut -d' ' -f1; fi; }
 
@@ -50,7 +50,7 @@ trap 'rm -rf "$WORK"' EXIT
 fetch() {
   local url="$1" out="$2" want="$3"
   if [ -z "$want" ] && [ "${OFFICE_ALLOW_UNPINNED:-}" != "1" ]; then
-    echo "Keine Prüfsumme für $url in versions.env – Abbruch (OFFICE_ALLOW_UNPINNED=1 erzwingt es)" >&2
+    echo "No checksum is configured for $url in versions.env; aborting (set OFFICE_ALLOW_UNPINNED=1 to override)" >&2
     exit 1
   fi
   echo "→ $url"
@@ -59,7 +59,7 @@ fetch() {
   local got
   got="$(sha256 "$out")"
   if [ -n "$want" ] && [ "$got" != "$want" ]; then
-    echo "Prüfsumme stimmt nicht: $url (erwartet $want, erhalten $got)" >&2
+    echo "Checksum mismatch for $url (expected $want, got $got)" >&2
     exit 1
   fi
 }
@@ -83,7 +83,7 @@ install_web() {
   # the zip holds one folder <name>-web-<ver>/
   local site="$un/$name-web-$ver"
   [ -f "$site/index.html" ] || site="$(dirname "$(find "$un" -maxdepth 2 -name index.html | head -n1)")"
-  [ -f "$site/index.html" ] || { echo "$name-web-$ver.zip enthält keine index.html" >&2; exit 1; }
+  [ -f "$site/index.html" ] || { echo "$name-web-$ver.zip does not contain index.html" >&2; exit 1; }
   rm -f "$site/.htaccess" "$site/_headers"
   precompress "$site"
   mkdir -p "$WEB_DIR"
@@ -106,17 +106,17 @@ install_bin() {
   install -m 0755 "$WORK/$base/bin/$name-cli" "$BIN_DIR/$name-cli.new"
   mv -f "$BIN_DIR/$name-cli.new" "$BIN_DIR/$name-cli"
   cp "$WORK/$base/share/doc/$name"/LICENSE-* "$BIN_DIR/licenses/$kind/" 2>/dev/null || true
-  "$BIN_DIR/$name-cli" --version >/dev/null 2>&1 || echo "  Achtung: $name-cli startet hier nicht (glibc ≥ 2.35 nötig)" >&2
+  "$BIN_DIR/$name-cli" --version >/dev/null 2>&1 || echo "  Warning: $name-cli did not start (glibc ≥ 2.35 required)" >&2
   echo "  Engine $kind → $BIN_DIR/$name-cli"
 }
 
 IFS=',' read -r -a WANT <<< "$KINDS"
 for kind in "${WANT[@]}"; do
   K="$(echo "$kind" | tr '[:lower:]' '[:upper:]')"
-  case "$kind" in docx|xlsx|pptx|pdf) ;; *) echo "unbekannte Art: $kind (docx, xlsx, pptx, pdf)" >&2; exit 1 ;; esac
+  case "$kind" in docx|xlsx|pptx|pdf) ;; *) echo "Unknown type: $kind (docx, xlsx, pptx, pdf)" >&2; exit 1 ;; esac
   repo_var="OFFICE_${K}_REPO"; name_var="OFFICE_${K}_NAME"; ver_var="OFFICE_${K}_VERSION"; web_var="OFFICE_${K}_WEB_SHA256"
   bin_var="OFFICE_${K}_LINUX_$(echo "$ARCH" | tr '[:lower:]' '[:upper:]')_SHA256"
   [ "$ONLY" = "bin" ] || install_web "$kind" "${!name_var}" "${!ver_var}" "${!repo_var}" "${!web_var:-}"
   [ "$ONLY" = "web" ] || install_bin "$kind" "${!name_var}" "${!ver_var}" "${!repo_var}" "${!bin_var:-}"
 done
-echo "Fertig. PGHL_OFFICE_DIR=${WEB_DIR:-(nicht gesetzt)} PGHL_OFFICE_BIN_DIR=${BIN_DIR:-(nicht gesetzt)}"
+echo "Done. PGHL_OFFICE_DIR=${WEB_DIR:-(not set)} PGHL_OFFICE_BIN_DIR=${BIN_DIR:-(not set)}"

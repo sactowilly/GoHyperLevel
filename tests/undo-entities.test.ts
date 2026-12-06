@@ -34,7 +34,7 @@ describe('companies', () => {
     await t.api.post(`/api/companies/${b.id}/notes`, { body: 'Alte Notiz bei Beta' });
 
     const edit = await t.api.patch(`/api/companies/${a.id}`, { city: 'Hamburg' });
-    expect(label(edit as any)).toBe('Firma „Alpha GmbH“ geändert');
+    expect(label(edit as any)).toBe('Company „Alpha GmbH“ updated');
     await undo(edit);
     expect(row('SELECT city FROM companies WHERE id = ?', a.id).city).toBe('Berlin');
 
@@ -43,7 +43,7 @@ describe('companies', () => {
     expect(betaLinks.length).toBeGreaterThan(0);
     const merge = await t.api.post(`/api/companies/${a.id}/merge`, { from_id: b.id });
     expect(merge.status).toBe(200);
-    expect(label(merge as any)).toMatch(/^Firmen zusammengeführt/);
+    expect(label(merge as any)).toMatch(/^Companies merged/);
     expect(row('SELECT id FROM companies WHERE id = ?', b.id)).toBeUndefined();
     expect(assoc(a.id).length).toBeGreaterThan(0);
     expect(t.app.db.all("SELECT body FROM record_notes WHERE object_key = 'company' AND record_id = ?", a.id)).toHaveLength(1);
@@ -90,10 +90,10 @@ describe('appointments', () => {
     const start = new Date(Date.now() + 2 * 864e5);
     t.app.db.insert('appointments', { id: 'appt-1', location_id: loc, calendar_id: cal.id, contact_id: c.id, title: 'Gespräch', start_at: start.toISOString(), end_at: new Date(+start + 36e5).toISOString(), status: 'confirmed', source: 'test', manage_token: 'm-1', reminder_sent: 0, created_at: new Date().toISOString() });
     const cancel = await t.api.patch('/api/appointments/appt-1', { status: 'cancelled' });
-    expect(label(cancel as any)).toBe('Termin „Gespräch“ abgesagt');
-    expect(notice(cancel as any)).toContain('Absage-Benachrichtigungen');
+    expect(label(cancel as any)).toBe('Appointment „Gespräch“ cancelled');
+    expect(notice(cancel as any)).toContain('Cancellation notifications');
     const u = await undo(cancel);
-    expect(u.data.notices[0]).toContain('Absage-Benachrichtigungen');
+    expect(u.data.notices[0]).toContain('Cancellation notifications');
     expect(row('SELECT status FROM appointments WHERE id = ?', 'appt-1').status).toBe('confirmed');
     const del = await t.api.del('/api/appointments/appt-1');
     await undo(del);
@@ -105,7 +105,7 @@ describe('products, forms, funnels, tags', () => {
   it('products and forms', async () => {
     const p = (await t.api.post('/api/products', { name: 'Beratung', price_cents: 9000 })).data;
     const edit = await t.api.patch(`/api/products/${p.id}`, { price_cents: 12000 });
-    expect(label(edit as any)).toBe('Produkt „Beratung“ geändert');
+    expect(label(edit as any)).toBe('Product „Beratung“ updated');
     await undo(edit);
     expect(row('SELECT price_cents FROM products WHERE id = ?', p.id).price_cents).toBe(9000);
     await undo(await t.api.del(`/api/products/${p.id}`));
@@ -157,7 +157,7 @@ describe('invoices', () => {
     const c = (await t.api.post('/api/contacts', { first_name: 'Rita', email: 'rita@example.com' })).data;
     const inv = (await t.api.post('/api/invoices', { contact_id: c.id, title: 'Entwurf', items: [{ name: 'Beratung', qty: 1, price_cents: 10000 }] })).data;
     const edit = await t.api.patch(`/api/invoices/${inv.id}`, { title: 'Geändert', items: [{ name: 'Beratung', qty: 2, price_cents: 10000 }] });
-    expect(label(edit as any)).toBe('Rechnungsentwurf „Geändert“ geändert');
+    expect(label(edit as any)).toBe('Invoice draft „Geändert“ updated');
     await undo(edit);
     expect(row('SELECT title, total_cents FROM invoices WHERE id = ?', inv.id)).toMatchObject({ title: 'Entwurf', total_cents: inv.total_cents });
     const del = await t.api.del(`/api/invoices/${inv.id}`);
@@ -178,13 +178,13 @@ describe('conversations, drafts and tickets', () => {
     t.app.db.insert('conversations', { id: 'conv-1', location_id: loc, contact_id: c.id, unread: 1, starred: 0, last_message: 'Hallo', last_message_at: now, created_at: now });
     expect((await t.api.patch('/api/conversations/conv-1', { unread: false })).headers.get('x-undo-id')).toBeNull();
     const star = await t.api.patch('/api/conversations/conv-1', { starred: true });
-    expect(label(star as any)).toBe('Konversation „Mara“ markiert');
+    expect(label(star as any)).toBe('Conversation „Mara“ starred');
     await undo(star);
     expect(row('SELECT starred FROM conversations WHERE id = ?', 'conv-1').starred).toBe(0);
 
     t.app.db.insert('messages', { id: 'msg-draft', location_id: loc, conversation_id: 'conv-1', contact_id: c.id, channel: 'email', direction: 'out', subject: 'Entwurf an Mara', body: 'Text', status: 'draft', created_at: now });
     const del = await t.api.del('/api/messages/msg-draft');
-    expect(label(del as any)).toBe('Entwurf „Entwurf an Mara“ gelöscht');
+    expect(label(del as any)).toBe('Draft „Entwurf an Mara“ deleted');
     await undo(del);
     expect(row('SELECT body FROM messages WHERE id = ?', 'msg-draft').body).toBe('Text');
     // A message that was sent cannot be deleted at all.
@@ -196,7 +196,7 @@ describe('conversations, drafts and tickets', () => {
     const tk = (await t.api.post('/api/tickets', { subject: 'Drucker kaputt', contact_email: 'kunde@example.com' })).data;
     const closed = await t.api.patch(`/api/tickets/${tk.id}`, { status: 'closed' });
     expect(closed.status, JSON.stringify(closed.data)).toBe(200);
-    expect(label(closed as any)).toMatch(/geschlossen$/);
+    expect(label(closed as any)).toMatch(/closed$/);
     const kind = row('SELECT status_kind FROM tickets WHERE id = ?', tk.id).status_kind;
     expect(kind).toBe('closed');
     await undo(closed);
@@ -218,10 +218,10 @@ describe('workflows', () => {
     await undo(edit);
     const now = row('SELECT steps FROM workflows WHERE id = ?', w.id);
     expect(JSON.parse(now.steps).map((s: any) => s.type)).toEqual(['add_tag']);
-    expect(versions().at(-1).note).toBe('Wiederhergestellt (Rückgängig)');
+    expect(versions().at(-1).note).toBe('Restored by undo');
     // Pause/activate is journaled too.
     const act = await t.api.patch(`/api/workflows/${w.id}`, { status: 'active' });
-    expect(label(act as any)).toBe('Automation „Willkommen“ aktiviert');
+    expect(label(act as any)).toBe('Automation „Willkommen“ activated');
     await undo(act);
     expect(row('SELECT status FROM workflows WHERE id = ?', w.id).status).toBe('draft');
     // Delete: the workflow, its versions come back.
@@ -244,11 +244,11 @@ describe('wiki', () => {
     const list = (await t.api.get('/api/undo?limit=5')).data.items;
     const entry = list.find((i: any) => i.entity === 'wiki_page' && i.entity_id === page.id);
     expect(entry, JSON.stringify(list.map((i: any) => i.label))).toBeTruthy();
-    expect(entry.label).toBe('Wiki-Seite „Handbuch“ geändert');
+    expect(entry.label).toBe('Wiki page “Handbuch” updated');
     expect((await t.api.post(`/api/undo/${entry.id}`, {})).status).toBe(200);
     expect(row('SELECT body FROM wiki_pages WHERE id = ?', page.id).body).toBe('Erster Text');
     // A new version records the restore.
-    expect(t.app.db.all<any>('SELECT note FROM wiki_versions WHERE page_id = ?', page.id).some((v) => v.note === 'Wiederhergestellt (Rückgängig)')).toBe(true);
+    expect(t.app.db.all<any>('SELECT note FROM wiki_versions WHERE page_id = ?', page.id).some((v) => v.note === 'Restored by undo')).toBe(true);
 
     const del = await t.api.del(`/api/wiki/pages/${page.id}`);
     expect(row('SELECT trashed_at FROM wiki_pages WHERE id = ?', page.id).trashed_at).toBeTruthy();

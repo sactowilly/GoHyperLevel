@@ -21,7 +21,7 @@ describe('periods', () => {
 
   it('is counted in the sub-account’s calendar: a deal won at 23:30 UTC on the 31st is November in Berlin', () => {
     const oct = periodRange('month', '2026-10-01', 'Europe/Berlin');
-    expect(oct).toMatchObject({ label: 'Oktober 2026', start: '2026-10-01', end: '2026-11-01', startUtc: '2026-09-30T22:00:00.000Z', endUtc: '2026-10-31T23:00:00.000Z' });
+    expect(oct).toMatchObject({ label: 'October 2026', start: '2026-10-01', end: '2026-11-01', startUtc: '2026-09-30T22:00:00.000Z', endUtc: '2026-10-31T23:00:00.000Z' });
     expect('2026-10-31T23:30:00Z' >= oct.endUtc).toBe(true);
     expect(periodRange('quarter', '2026-10-01', 'Europe/Berlin').label).toBe('Q4 2026');
     expect(currentPeriod('month', new Date('2026-10-31T23:30:00Z'), 'Europe/Berlin').start).toBe('2026-11-01');
@@ -211,7 +211,7 @@ describe('leaderboard', () => {
 });
 
 describe('board widgets', () => {
-  it('offers "Quote: Zielerreichung" and the leaderboard to boards, with each viewer’s own figures', async () => {
+  it('offers quota attainment and leaderboard widgets, with each viewer’s own figures', async () => {
     const catalogue = (await t.api.get('/api/boards/widgets')).data.widgets.map((w: any) => w.type);
     expect(catalogue).toEqual(expect.arrayContaining(['quota_attainment', 'sales_leaderboard']));
     const board = (await t.api.post('/api/boards', { name: 'Vertrieb', scope: 'shared' })).data;
@@ -231,28 +231,28 @@ describe('board widgets', () => {
     expect(admin.status).toBe(200);
     // the admin has no quota of their own; "alle" adds up the people's targets (10.000 + 5.000) against everything they won
     expect(view(admin, 0)).toMatchObject({ kind: 'message' });
-    expect(view(admin, 1)).toMatchObject({ kind: 'numbers', title: expect.stringContaining('Quote') });
-    expect(view(admin, 1).items.map((x: any) => x.label)).toEqual(['Erreicht', 'Ziel', 'Erreichung', 'Gewichtete Pipeline']);
-    expect(view(admin, 1).items[1].value).toMatch(/15\.000/);
+    expect(view(admin, 1)).toMatchObject({ kind: 'numbers', title: expect.stringContaining('Quota') });
+    expect(view(admin, 1).items.map((x: any) => x.label)).toEqual(['Achieved', 'Target', 'Attainment', 'Weighted pipeline']);
+    expect(view(admin, 1).items[1].value).toBe('€15,000');
     const lb = view(admin, 2);
     expect(lb).toMatchObject({ kind: 'table', total: 3 });
     expect(lb.rows).toHaveLength(2);
-    expect(lb.rows[0]).toMatchObject({ rank: 1, attainment: '75 %' });
+    expect(lb.rows[0]).toMatchObject({ rank: 1, attainment: '75%' });
     expect(view(admin, 3).rows[0]).toMatchObject({ name: 'Nord' });
 
-    expect(view(admin, 1).items[0].value).toMatch(/18\.500/);
+    expect(view(admin, 1).items[0].value).toBe('€18,500');
     expect(view(admin, 1).items[2]).toMatchObject({ format: 'percent' });
 
-    // a colleague sees the shared board with her own figures in "Quote: Zielerreichung"
+    // a colleague sees the shared board with her own figures in the quota widget
     const alice = await people.alice.call('GET', `/api/boards/${board.id}/data`);
     expect(alice.status, JSON.stringify(alice.data)).toBe(200);
     const mine = alice.data.data[spec[0].id].view;
-    expect(mine).toMatchObject({ kind: 'numbers', title: expect.stringContaining('Meine Quote') });
-    expect(mine.items[0].value).toMatch(/7\.500/);
+    expect(mine).toMatchObject({ kind: 'numbers', title: expect.stringContaining('My quota') });
+    expect(mine.items[0].value).toBe('€7,500');
     expect(mine.items[2]).toMatchObject({ value: 75, format: 'percent' });
-    expect(mine.hint).toMatch(/Tage/);
+    expect(mine.hint).toMatch(/days left/);
     // Carol has no quota: a hint instead of numbers
     const carol = await people.carol.call('GET', `/api/boards/${board.id}/data`);
-    expect(carol.data.data[spec[0].id].view).toMatchObject({ kind: 'message', text: expect.stringMatching(/Quote/) });
+    expect(carol.data.data[spec[0].id].view).toMatchObject({ kind: 'message', text: expect.stringMatching(/quota/i) });
   });
 });

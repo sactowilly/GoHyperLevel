@@ -70,7 +70,7 @@ describe('todoist sync – one project per sub-account', () => {
   it('tests the token on save and never returns it', async () => {
     const wrong = await t.api.patch('/api/agency/todoist', { token: 'falsch' });
     expect(wrong.status).toBe(400);
-    expect(wrong.data.error).toContain('lehnt den Token ab');
+    expect(wrong.data.error).toContain('rejects the token');
     expect((await t.api.get('/api/agency/todoist')).data.token_set).toBe(false);
     expect((await t.api.patch('/api/agency/todoist', { enabled: true })).status).toBe(400);
 
@@ -184,7 +184,7 @@ describe('todoist sync – one project per sub-account', () => {
     expect(await task(created.id)).toMatchObject({ done: 1, title: 'Wird drüben gelöscht' });
     expect(t.app.db.get('SELECT status FROM todoist_links WHERE task_id = ?', created.id).status).toBe('remote_deleted');
     const log = (await t.api.get('/api/agency/todoist')).data.log;
-    expect(log[0].message).toContain('in Todoist gelöscht');
+    expect(log[0].message).toContain('was deleted in Todoist');
     // reopening it here does not bring it back to Todoist
     await t.api.patch(`/api/tasks/${created.id}`, { done: false });
     const n = fake.commands().length;
@@ -212,8 +212,8 @@ describe('todoist sync – one project per sub-account', () => {
     expect((await task(b.id)).title).toBe('B aus Todoist');
     expect(fake.items.get(ib.id).content).toBe('B aus Todoist');
     const conflicts = v.log.filter((l: any) => l.level === 'conflict').map((l: any) => l.message);
-    expect(conflicts.some((m: string) => m.includes('HyperLevel ist neuer'))).toBe(true);
-    expect(conflicts.some((m: string) => m.includes('Todoist ist neuer'))).toBe(true);
+    expect(conflicts.some((m: string) => m.includes('HyperLevel is newer'))).toBe(true);
+    expect(conflicts.some((m: string) => m.includes('Todoist is newer'))).toBe(true);
   });
 
   it('backs off on 429 and retries', async () => {
@@ -238,7 +238,7 @@ describe('todoist sync – one project per sub-account', () => {
     fake.loseNextResponse = true;
     const r = await t.api.post('/api/agency/todoist/sync', {});
     expect(r.status).toBe(502);
-    expect(r.data.error).toContain('nicht erreichbar');
+    expect(r.data.error).toContain('not reachable');
     expect(t.app.db.get(`SELECT status FROM todoist_links l JOIN tasks t ON t.id = l.task_id WHERE t.title = 'Antwort verloren'`).status).toBe('pending');
     await sync();
     expect([...fake.items.values()].filter((i) => i.content === 'Antwort verloren').length).toBe(1);
@@ -331,7 +331,7 @@ describe('todoist sync – one project per sub-account', () => {
     const linkedBefore = Number(t.app.db.get(`SELECT COUNT(*) AS n FROM todoist_links WHERE status = 'active'`).n);
     t.app.db.run(`DELETE FROM tasks WHERE title LIKE 'Massen %' OR (location_id = ? AND title NOT LIKE 'Massen %')`, me.locations[0].id);
     const v = await sync();
-    expect(v.log[0].message).toContain('Sicherheitsstopp');
+    expect(v.log[0].message).toContain('Safety stop');
     expect([...fake.items.values()].filter((i) => i.content.startsWith('Massen') && !i.is_deleted).length).toBe(30);
     expect(linkedBefore).toBeGreaterThan(30);
   });
@@ -401,7 +401,7 @@ describe('todoist sync – one project with a section per sub-account', () => {
     expect(fake2.byContent('Intern bleibt hier')).toBeUndefined();
     expect(v.home).toMatchObject({ id: home.id, name: 'HyperLevel' });
     expect(v.locations.find((l: any) => l.id === locA)).toMatchObject({ mode: 'auto', section_id: secA.id, section_name: 'Testfirma', ready: true });
-    expect(v.log.some((l: any) => l.message.includes('2 Abschnitte in „HyperLevel“ angelegt'))).toBe(true);
+    expect(v.log.some((l: any) => l.message.includes('2 sections created in “HyperLevel”'))).toBe(true);
 
     await sync2();
     expect(fake2.projects.size).toBe(1);
@@ -476,12 +476,12 @@ describe('todoist sync – one project with a section per sub-account', () => {
     await inLoc(locD, () => t2.api.post('/api/tasks', { title: 'Erstgespräch' }));
     fake2.maxSections = [...fake2.sections.values()].filter((x) => !x.is_deleted).length;
     const v = await sync2();
-    expect(v.state.limit_error).toContain('Todoist-Limit erreicht');
-    expect(v.state.limit_error).toContain('Abschnitt „Neukunde“');
-    expect(v.state.limit_error).toContain('Ein Projekt mit Abschnitten');
+    expect(v.state.limit_error).toContain('Todoist limit reached');
+    expect(v.state.limit_error).toContain('Section “Neukunde”');
+    expect(v.state.limit_error).toContain('One project with sections');
     expect(v.state.last_error).toBe('');
     expect(fake2.byContent('Erstgespräch')).toBeUndefined();
-    const logged = () => t2.app.db.all(`SELECT * FROM todoist_log WHERE message LIKE 'Todoist-Limit%'`).length;
+    const logged = () => t2.app.db.all(`SELECT * FROM todoist_log WHERE message LIKE 'Todoist limit%'`).length;
     expect(logged()).toBe(1);
 
     // background runs do not hammer Todoist with the same request
@@ -495,7 +495,7 @@ describe('todoist sync – one project with a section per sub-account', () => {
     const p = await t2.api.patch('/api/agency/todoist', { layout: 'projects' });
     expect(p.data.state.limit_error).toBe(''); // a settings change allows a new try
     const pv = await sync2();
-    expect(pv.state.limit_error).toMatch(/Projekt „.+“ konnte nicht angelegt werden/);
+    expect(pv.state.limit_error).toMatch(/Project “.+” could not be created/);
     expect(pv.log.filter((l: any) => l.level === 'error' && /Invalid temporary id/.test(l.message))).toEqual([]);
     expect(fake2.projects.size).toBe(2); // one went through, the rest hit the limit
 
@@ -517,7 +517,7 @@ describe('todoist sync – one project with a section per sub-account', () => {
     for (const it of fake2.items.values()) if (it.project_id === home.id) fake2.edit(it.id, { is_deleted: true });
     const v = await sync2();
     expect(v.enabled).toBe(false);
-    expect(v.log.some((l: any) => l.message.includes('„HyperLevel“ gibt es nicht mehr'))).toBe(true);
+    expect(v.log.some((l: any) => l.message.includes('“HyperLevel” no longer exists'))).toBe(true);
     expect((await tasksOf(locA)).filter((x) => !x.done).length).toBe(open.length);
     expect(v.locations.every((l: any) => !l.section_id)).toBe(true);
     expect((await t2.api.post('/api/agency/todoist/sync', {})).status).toBe(400);

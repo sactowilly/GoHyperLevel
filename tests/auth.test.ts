@@ -140,7 +140,7 @@ describe('generic OIDC (Keycloak-like) with JIT, groups and enforced SSO', () =>
     expect(test.data).toMatchObject({ ok: true, issuer: ISSUER, keys: 2, pkce: true });
     expect((await w.t.api.post('/api/agency/sso', { name: 'X', slug: 'google', issuer: ISSUER, client_id: 'x' })).status).toBe(400);
     expect((await w.t.api.post('/api/agency/sso', { name: 'X', slug: 'x2', issuer: ISSUER, client_id: 'x', config: { enforce_domains: ['acme.test'] } })).data.error).toMatch(/already/i);
-    expect((await w.t.api.post('/api/agency/sso', { name: 'G', slug: 'gws', preset: 'google', issuer: 'https://accounts.google.com', client_id: 'x' })).data.error).toMatch(/Domains/);
+    expect((await w.t.api.post('/api/agency/sso', { name: 'G', slug: 'gws', preset: 'google', issuer: 'https://accounts.google.com', client_id: 'x' })).data.error).toMatch(/allowed domains/);
     const methods = await w.browser().get('/api/auth/methods');
     expect(methods.data.providers).toEqual([{ id: `oidc:${providerId}`, label: 'Acme SSO', icon: 'key' }]);
   });
@@ -218,7 +218,7 @@ describe('generic OIDC (Keycloak-like) with JIT, groups and enforced SSO', () =>
     const b = w.browser();
     const login = await b.post('/api/auth/login', { email: 'carl@acme.test', password: 'geheim123' });
     expect(login.status).toBe(403);
-    expect(login.data.error).toMatch(/Acme SSO.*vorgeschrieben/);
+    expect(login.data.error).toMatch(/Acme SSO.*is required/);
     expect((await b.post('/api/auth/discover', { email: 'carl@acme.test' })).data).toEqual({ sso: { id: `oidc:${providerId}`, label: 'Acme SSO' }, password: false });
     expect((await b.post('/api/auth/discover', { email: 'x@other.test' })).data).toEqual({ sso: null, password: true });
     // the existing account is linked automatically on the first SSO login
@@ -365,7 +365,7 @@ describe('social login, linking and the Android app', () => {
     // unlink: one goes, the last one stays until there is a password
     const [g, gh] = ids.identities;
     expect((await b.del(`/api/me/identities/${g.id}`)).status).toBe(200);
-    expect((await b.del(`/api/me/identities/${gh.id}`)).data.error).toMatch(/einzige Anmeldeart/);
+    expect((await b.del(`/api/me/identities/${gh.id}`)).data.error).toMatch(/only way to sign in/);
     expect((await b.post('/api/me/password/set', { password: 'neues-passwort' })).status).toBe(200);
     expect((await b.post('/api/me/password/set', { password: 'nochmal-neu' })).status).toBe(400);
     expect((await b.del(`/api/me/identities/${gh.id}`)).status).toBe(200);
@@ -574,9 +574,9 @@ describe('passkeys and policies', () => {
   });
 
   it('turning methods off is enforced, but never all of them', async () => {
-    expect((await w.t.api.put('/api/agency/login', { password: false, passkey: false, magic_link: false })).data.error).toMatch(/Mindestens/);
+    expect((await w.t.api.put('/api/agency/login', { password: false, passkey: false, magic_link: false })).data.error).toMatch(/At least one/);
     expect((await w.t.api.put('/api/agency/login', { password: false })).status).toBe(200);
-    expect((await w.browser().post('/api/auth/login', { email: 'pia@example.com', password: 'geheim123' })).data.error).toMatch(/ausgeschaltet/);
+    expect((await w.browser().post('/api/auth/login', { email: 'pia@example.com', password: 'geheim123' })).data.error).toMatch(/turned off/);
     expect((await w.browser().get('/api/auth/methods')).data).toMatchObject({ password: false, passkey: true });
     // break glass: admins may use their password again
     process.env.PGHL_AUTH_BREAK_GLASS = '1';

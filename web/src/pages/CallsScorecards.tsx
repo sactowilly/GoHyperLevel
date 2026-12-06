@@ -12,8 +12,8 @@ import { SortableGrid } from '../sortable/Sortable';
  */
 
 const SCALE: [string, string][] = [
-  ['five', 'Skala 1 bis 5'],
-  ['yesno', 'Ja / Nein'],
+  ['five', 'Scale from 1 to 5'],
+  ['yesno', 'Yes / No'],
 ];
 
 // --- the scores of one conversation ---------------------------------------------------------------------------------------------
@@ -40,18 +40,18 @@ function ScoreView({ score, onChanged }: { score: any; onChanged: () => void }) 
       onChanged();
     }
   };
-  const label = (k: any, v: number | null) => (v === null || v === undefined ? "does not apply" : k.scale === 'yesno' ? (v ? "Yes" : "No") : `${v} von 5`);
+  const label = (k: any, v: number | null) => (v === null || v === undefined ? "does not apply" : k.scale === 'yesno' ? (v ? "Yes" : "No") : `${v} of 5`);
   return (
     <div className="tl-score" data-tour="score-card">
       <div className="cr-line" style={{ justifyContent: 'space-between' }}>
         <strong>{score.scorecard_name}</strong>
         <span className="cr-line">
           <span className="tl-big">{score.final_total === null ? '–' : Math.round(score.final_total)}</span>
-          <span className="muted small">von 100{score.status === 'reviewed' ? ` · geprüft von ${score.reviewer_name || 'Team'}` : ' · KI-Vorschlag, noch nicht geprüft'}</span>
+          <span className="muted small">out of 100{score.status === 'reviewed' ? ` · reviewed by ${score.reviewer_name || 'Team'}` : ' · AI suggestion, not yet reviewed'}</span>
         </span>
       </div>
       {score.ai_error && <p className="cr-err">{score.ai_error}</p>}
-      {score.status === 'reviewed' && score.ai_total !== null && score.ai_total !== score.final_total && <p className="muted small">Die KI hatte {Math.round(score.ai_total)} vergeben.</p>}
+      {score.status === 'reviewed' && score.ai_total !== null && score.ai_total !== score.final_total && <p className="muted small">The AI gave a score of {Math.round(score.ai_total)}.</p>}
       {score.criteria.map((k: any) => {
         const ai = k.ai;
         const r = rev[k.id];
@@ -104,7 +104,7 @@ function ScoreView({ score, onChanged }: { score: any; onChanged: () => void }) 
           </Field>
           <div className="actions">
             <button className="btn" onClick={save}>
-              Bewertung speichern
+              Save review
             </button>
             <button className="btn secondary" onClick={() => setEdit(false)}>
               Cancel
@@ -116,10 +116,10 @@ function ScoreView({ score, onChanged }: { score: any; onChanged: () => void }) 
           {score.comment && <p className="small">Kommentar: {score.comment}</p>}
           {can ? (
             <button className="btn small secondary" onClick={startEdit} data-tour="score-review">
-              <Icon name="edit" size={14} /> {score.status === 'reviewed' ? 'Bewertung ändern' : 'Prüfen und korrigieren'}
+              <Icon name="edit" size={14} /> {score.status === 'reviewed' ? 'Edit review' : 'Review and correct'}
             </button>
           ) : (
-            <p className="muted small">Prüfen dürfen Administratoren und Personen mit Zugriff auf die Einstellungen.</p>
+            <p className="muted small">Only administrators and people with settings access can review scores.</p>
           )}
         </>
       )}
@@ -137,7 +137,7 @@ export function Scores({ intelId, ready }: { intelId: string; ready: boolean }) 
   const free = (cards.data ?? []).filter((c) => !used.has(c.id));
   const run = async () => {
     setBusy(true);
-    const r = await act(() => api.post(`/api/call-intel/${intelId}/scores`, { scorecard_id: card }), 'Von der KI vorbewertet');
+    const r = await act(() => api.post(`/api/call-intel/${intelId}/scores`, { scorecard_id: card }), 'AI score generated');
     setBusy(false);
     if (r) {
       setCard('');
@@ -152,15 +152,15 @@ export function Scores({ intelId, ready }: { intelId: string; ready: boolean }) 
       {ready && free.length > 0 && (
         <div className="cr-line">
           <div className="grow">
-            <Select value={card} onChange={setCard} placeholder="Mit einer Scorecard bewerten …" options={free.map((c) => [c.id, c.name])} />
+          <Select value={card} onChange={setCard} placeholder="Score with a scorecard …" options={free.map((c) => [c.id, c.name])} />
           </div>
           <button className="btn" disabled={!card || busy} onClick={run}>
-            <Icon name="sparkles" size={14} /> KI bewertet vor
+            <Icon name="sparkles" size={14} /> Generate AI score
           </button>
         </div>
       )}
-      {!ready && free.length > 0 && <p className="muted small">Die Vorbewertung durch die KI braucht den KI-Assistenten (Einstellungen → KI-Assistent).</p>}
-      {!scores.data?.length && !cards.data?.length && <p className="muted small">Noch keine Scorecard. Lege eine unter „Scorecards“ an.</p>}
+      {!ready && free.length > 0 && <p className="muted small">AI scoring requires the AI assistant (Settings → AI assistant).</p>}
+      {!scores.data?.length && !cards.data?.length && <p className="muted small">No scorecards yet. Create one under “Scorecards.”</p>}
     </div>
   );
 }
@@ -182,7 +182,7 @@ function CardDialog({ initial, onClose, onSaved }: { initial: any | null; onClos
   };
   return (
     <Modal
-      title={initial ? `Scorecard: ${initial.name}` : 'Neue Scorecard'}
+      title={initial ? `Scorecard: ${initial.name}` : 'New scorecard'}
       wide
       onClose={onClose}
       footer={
@@ -195,45 +195,45 @@ function CardDialog({ initial, onClose, onSaved }: { initial: any | null; onClos
         <div className="cr-chips">
           {tpl.data!.map((t) => (
             <button key={t.key} type="button" className="cr-chip" onClick={() => setC({ name: t.name, description: t.description, criteria: JSON.parse(JSON.stringify(t.criteria)) })}>
-              Vorlage: {t.name}
+              Template: {t.name}
             </button>
           ))}
         </div>
       )}
       <div className="cr-form-row">
         <Field label="Name">
-          <Input value={c.name} onChange={(v) => set({ name: v })} maxLength={80} placeholder="z. B. Vertriebsgespräch" />
+          <Input value={c.name} onChange={(v) => set({ name: v })} maxLength={80} placeholder="e.g. Sales call" />
         </Field>
         <Field label="Description (optional)">
           <Input value={c.description} onChange={(v) => set({ description: v })} maxLength={400} />
         </Field>
       </div>
-      <h4 style={{ margin: '8px 0' }}>Kriterien</h4>
-      <p className="muted small">Das Gewicht bestimmt, wie stark ein Kriterium in die Gesamtnote (0 bis 100) eingeht. Die Beschreibung liest auch die KI: je genauer, desto besser ihre Vorbewertung.</p>
+      <h4 style={{ margin: '8px 0' }}>Criteria</h4>
+      <p className="muted small">The weight determines how much a criterion contributes to the total score (0 to 100). The AI also uses the description: the more specific it is, the better its initial assessment.</p>
       {c.criteria.map((k: any, i: number) => (
         <div key={i} className="tl-score">
           <div className="cr-form-row">
             <Field label="Kriterium">
-              <Input value={k.label} onChange={(v) => setK(i, { label: v })} maxLength={80} placeholder="z. B. Bedarf erfragt" />
+            <Input value={k.label} onChange={(v) => setK(i, { label: v })} maxLength={80} placeholder="e.g. Asked about customer needs" />
             </Field>
             <Field label="Rating">
               <Select value={k.scale} onChange={(v) => setK(i, { scale: v })} options={SCALE} />
             </Field>
-            <Field label="Gewicht (1 bis 10)">
+            <Field label="Weight (1 to 10)">
               <Input type="number" min={1} max={10} value={k.weight} onChange={(v) => setK(i, { weight: Number(v) })} />
             </Field>
           </div>
           <Field label="Woran erkennt man es?">
-            <Input value={k.description} onChange={(v) => setK(i, { description: v })} maxLength={400} placeholder="Stellt offene Fragen und hört zu, bevor er anbietet." />
+            <Input value={k.description} onChange={(v) => setK(i, { description: v })} maxLength={400} placeholder="Asks open-ended questions and listens before making an offer." />
           </Field>
           <button className="btn small secondary" onClick={() => set({ criteria: c.criteria.filter((_: any, j: number) => j !== i) })} disabled={c.criteria.length < 2}>
-            <Icon name="trash" size={14} /> Kriterium entfernen
+            <Icon name="trash" size={14} /> Remove criterion
           </button>
         </div>
       ))}
       {c.criteria.length < 20 && (
         <button className="btn secondary" onClick={() => set({ criteria: [...c.criteria, { id: '', label: '', description: '', weight: 1, scale: 'five' }] })}>
-          <Icon name="plus" size={14} /> Kriterium
+          <Icon name="plus" size={14} /> Criterion
         </button>
       )}
     </Modal>
@@ -254,16 +254,16 @@ function Report({ card, onClose }: { card: any; onClose: () => void }) {
       ) : r.scored ? (
         <>
           <SortableGrid id="calls-scorecards.stats" className="stats" style={{ marginBottom: 12 }}>
-            <Stat label="Bewertete Gespräche" value={r.scored} sub={`${r.reviewed} von Managern geprüft`} />
-            <Stat label="Durchschnitt" value={r.avg_total === null ? '–' : Math.round(r.avg_total)} sub="von 100" />
+          <Stat label="Scored calls" value={r.scored} sub={`${r.reviewed} reviewed by managers`} />
+          <Stat label="Average" value={r.avg_total === null ? '–' : Math.round(r.avg_total)} sub="out of 100" />
           </SortableGrid>
-          <h4 style={{ margin: '4px 0 6px' }}>Je Kriterium</h4>
+          <h4 style={{ margin: '4px 0 6px' }}>By criterion</h4>
           <table className="tl-report">
             <thead>
               <tr>
                 <th>Kriterium</th>
-                <th className="n">Erfüllt im Schnitt</th>
-                <th className="n">Gespräche</th>
+                <th className="n">Average score</th>
+                <th className="n">Calls</th>
               </tr>
             </thead>
             <tbody>
@@ -276,13 +276,13 @@ function Report({ card, onClose }: { card: any; onClose: () => void }) {
               ))}
             </tbody>
           </table>
-          <h4 style={{ margin: '14px 0 6px' }}>Je Person</h4>
+          <h4 style={{ margin: '14px 0 6px' }}>By person</h4>
           <table className="tl-report">
             <thead>
               <tr>
                 <th>Person</th>
-                <th className="n">Durchschnitt</th>
-                <th className="n">Gespräche</th>
+                <th className="n">Average</th>
+                <th className="n">Calls</th>
               </tr>
             </thead>
             <tbody>
@@ -297,7 +297,7 @@ function Report({ card, onClose }: { card: any; onClose: () => void }) {
           </table>
         </>
       ) : (
-        <Empty>In diesem Zeitraum wurde noch nichts mit dieser Scorecard bewertet.</Empty>
+        <Empty>No calls were scored with this scorecard during this period.</Empty>
       )}
     </Modal>
   );
@@ -316,13 +316,13 @@ export function ScorecardsDialog({ onClose }: { onClose: () => void }) {
       footer={
         can ? (
           <button className="btn" onClick={() => setEdit('new')}>
-            <Icon name="plus" size={14} /> Neue Scorecard
+            <Icon name="plus" size={14} /> New scorecard
           </button>
         ) : undefined
       }
     >
       <Callout>
-        Eine Scorecard prüft Gespräche nach festen Kriterien. Die KI schlägt je Kriterium eine Note mit Begründung und Zitat vor; eine Führungskraft prüft und korrigiert. Bewertungen von Menschen sind Hilfsmittel für Coaching – wer sie für Personalentscheidungen nutzt, sollte die Mitbestimmungs- und Datenschutzregeln im Betrieb klären.
+        Scorecards evaluate calls against defined criteria. The AI suggests a score, explanation, and quote for each criterion; a manager reviews and corrects the result. Human reviews support coaching. Before using them for employment decisions, check applicable workplace consultation and data protection requirements.
       </Callout>
       {!list.data ? (
         <Spinner />
@@ -342,10 +342,10 @@ export function ScorecardsDialog({ onClose }: { onClose: () => void }) {
                   {can && (
                     <button
                       className="icon-btn"
-                      aria-label={`${c.name} löschen`}
+              aria-label={`Delete ${c.name}`}
                       onClick={async (e) => {
                         e.stopPropagation();
-                        if (confirmAsk(`Scorecard „${c.name}“ mit allen Bewertungen löschen?`) && (await act(() => api.del(`/api/call-scorecards/${c.id}`), "Deleted"))) void list.reload();
+                        if (confirmAsk(`Delete scorecard “${c.name}” and all its reviews?`) && (await act(() => api.del(`/api/call-scorecards/${c.id}`), "Deleted"))) void list.reload();
                       }}
                     >
                       <Icon name="trash" size={16} />
@@ -356,15 +356,15 @@ export function ScorecardsDialog({ onClose }: { onClose: () => void }) {
             >
               <strong>{c.name}</strong>
               <div className="cr-sub">
-                {c.criteria.length} Kriterien{c.description ? ` · ${c.description}` : ''}
+                {c.criteria.length} criteria{c.description ? ` · ${c.description}` : ''}
               </div>
             </Item>
           ))}
         </div>
       ) : (
-        <Empty>Noch keine Scorecard. Starte mit einer Vorlage für Vertrieb oder Kundenservice.</Empty>
+        <Empty>No scorecards yet. Start with a template for sales or customer service.</Empty>
       )}
-      {edit && <CardDialog initial={edit === 'new' ? null : edit} onClose={() => setEdit(null)} onSaved={() => (void list.reload(), toast('Scorecard gespeichert'))} />}
+      {edit && <CardDialog initial={edit === 'new' ? null : edit} onClose={() => setEdit(null)} onSaved={() => (void list.reload(), toast('Scorecard saved'))} />}
       {report && <Report card={report} onClose={() => setReport(null)} />}
     </Modal>
   );

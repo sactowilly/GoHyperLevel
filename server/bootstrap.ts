@@ -11,10 +11,10 @@ export function bootstrapAdmin(app: App, env: NodeJS.ProcessEnv) {
   const password = env.PGHL_ADMIN_PASSWORD;
   if (!email || !password || app.db.get('SELECT id FROM users LIMIT 1')) return;
   if (password.length < 8) {
-    console.warn('PGHL_ADMIN_PASSWORD braucht mindestens 8 Zeichen – übersprungen');
+    console.warn('PGHL_ADMIN_PASSWORD must be at least 8 characters; skipping admin bootstrap.');
     return;
   }
   app.db.insert('users', { id: id(), email, name: env.PGHL_ADMIN_NAME || email, password_hash: hashPassword(password), role: 'admin', locations: [], created_at: now() });
   createLocation(app.db, env.PGHL_COMPANY_NAME || "My company", env.PGHL_TIMEZONE || 'Europe/Berlin');
-  console.log(`Admin ${email} angelegt.`);
+  console.log(`Created admin ${email}.`);
 }

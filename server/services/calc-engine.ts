@@ -538,9 +538,9 @@ export function waterfall(cell: Cell, period: 'month' | 'year' = 'month'): Step[
   const cost = (key: string, label: string, value: number) => {
     if (Math.abs(value) > 1e-9) steps.push({ key, label, value: -value, kind: 'delta' });
   };
-  total('revenue_gross', 'Kundenzahlungen (brutto)', l.revenue_gross);
+  total('revenue_gross', 'Customer payments (gross)', l.revenue_gross);
   cost('vat', "VAT", l.vat);
-  sub('revenue_net', 'Netto-Umsatz', l.revenue_net);
+  sub('revenue_net', 'Net revenue', l.revenue_net);
   cost('fees', "Payment fees", l.fees);
   cost('referral', "Partner commission", l.referral);
   cost('app_store', "App store fee", l.app_store);
@@ -549,14 +549,14 @@ export function waterfall(cell: Cell, period: 'month' | 'year' = 'month'): Step[
   cost('messaging', "Email/SMS", l.messaging);
   cost('support', "Support & service", l.support);
   cost('other', "Other variable costs", l.other);
-  sub('contribution', 'Nach variablen Kosten', l.contribution);
+  sub('contribution', 'After variable costs', l.contribution);
   cost('fixed_servers_tools', "Servers & tools", l.fixed_servers_tools);
   cost('fixed_salaries', "Salaries", l.fixed_salaries);
   cost('fixed_insurance', "Insurance", l.fixed_insurance);
   cost('fixed_marketing', 'Marketing', l.fixed_marketing);
   cost('fixed_other', "Other fixed costs", l.fixed_other);
   cost('cac', "Customer acquisition (CAC)", l.cac);
-  sub('ebit', 'EBIT (vor Steuern)', l.ebit);
+  sub('ebit', 'EBIT (before taxes)', l.ebit);
   cost('tax_est', "Income tax", t.est * k);
   cost('tax_soli', "Solidarity surcharge", t.soli * k);
   cost('tax_church', "Church tax", t.church * k);
@@ -599,17 +599,17 @@ const LEVERS: { key: string; label: string; apply: (i: CalcInput, f: number) => 
       i.pricing.addons.forEach((a) => (a.price *= f));
     },
   },
-  { key: 'churn', label: 'Kündigungsquote', apply: (i, f) => (i.customers.churn = Math.min(100, i.customers.churn * f)) },
+  { key: 'churn', label: 'Churn rate', apply: (i, f) => (i.customers.churn = Math.min(100, i.customers.churn * f)) },
   {
     key: 'units',
-    label: 'Einheiten je Kunde',
+    label: 'Units per customer',
     apply: (i, f) => {
       i.customers.avg_units *= f;
       i.customers.unit_mix.forEach((u) => (u.units *= f));
       i.pricing.plans.forEach((p) => (p.avg_units *= f));
     },
   },
-  { key: 'addons', label: 'Add-on-Buchungen', apply: (i, f) => i.pricing.addons.forEach((a) => (a.take_rate = Math.min(100, a.take_rate * f))) },
+  { key: 'addons', label: 'Add-on purchases', apply: (i, f) => i.pricing.addons.forEach((a) => (a.take_rate = Math.min(100, a.take_rate * f))) },
   {
     key: 'payment',
     label: "Payment fees",
@@ -623,12 +623,12 @@ const LEVERS: { key: string; label: string; apply: (i: CalcInput, f: number) => 
   { key: 'hosting', label: 'Hosting', apply: (i, f) => eachLine(i.costs.variable.hosting, f) },
   { key: 'ai', label: "AI tokens", apply: (i, f) => eachLine(i.costs.variable.ai, f) },
   { key: 'messaging', label: "Email/SMS", apply: (i, f) => eachLine(i.costs.variable.messaging, f) },
-  { key: 'support', label: 'Support-Aufwand', apply: (i, f) => (i.costs.variable.support.minutes_per_customer *= f) },
+  { key: 'support', label: 'Support effort', apply: (i, f) => (i.costs.variable.support.minutes_per_customer *= f) },
   { key: 'referral', label: "Partner commission", apply: (i, f) => (i.costs.variable.referral.commission_pct = Math.min(100, i.costs.variable.referral.commission_pct * f)) },
-  { key: 'cac', label: 'Kosten je Neukunde (CAC)', apply: (i, f) => (i.costs.cac *= f) },
+  { key: 'cac', label: 'Customer acquisition cost (CAC)', apply: (i, f) => (i.costs.cac *= f) },
   {
     key: 'fixed',
-    label: 'Fixkosten',
+    label: 'Fixed costs',
     apply: (i, f) => {
       const fx = i.costs.fixed;
       fx.servers_tools *= f;
@@ -645,7 +645,7 @@ export function sensitivity(input: CalcInput, customers: number, pct = input.mat
   const p = Math.min(90, Math.max(1, pct)) / 100;
   const net = (i: CalcInput, n: number) => cellOf(i, n).y.net_profit;
   const base = net(input, customers);
-  const bars: TornadoBar[] = [{ key: 'customers', label: 'Kundenzahl', low: net(input, customers * (1 - p)), high: net(input, customers * (1 + p)), swing: 0 }];
+  const bars: TornadoBar[] = [{ key: 'customers', label: 'Customer count', low: net(input, customers * (1 - p)), high: net(input, customers * (1 + p)), swing: 0 }];
   for (const lever of LEVERS) {
     const at = (f: number) => {
       const i = clone(input);
@@ -697,17 +697,17 @@ export interface RunOptions {
 function warningsOf(input: CalcInput, focus: Cell): string[] {
   const w: string[] = [];
   const mix = sum(input.pricing.plans.map((p) => p.mix));
-  if (Math.abs(mix - 100) > 0.5) w.push(`Der Kunden-Mix der Tarife ergibt ${Math.round(mix * 10) / 10} % – er wird auf 100 % hochgerechnet.`);
+  if (Math.abs(mix - 100) > 0.5) w.push(`Plan customer shares add up to ${Math.round(mix * 10) / 10}% and will be scaled to 100%.`);
   const um = sum(input.customers.unit_mix.map((u) => u.share));
-  if (input.customers.unit_mix.length && Math.abs(um - 100) > 0.5) w.push(`Die Verteilung der Einheiten ergibt ${Math.round(um * 10) / 10} % – sie wird auf 100 % hochgerechnet.`);
+  if (input.customers.unit_mix.length && Math.abs(um - 100) > 0.5) w.push(`Unit distribution adds up to ${Math.round(um * 10) / 10}% and will be scaled to 100%.`);
   const pm = sum(input.costs.variable.payment.methods.map((m) => m.share));
-  if (input.costs.variable.payment.methods.length && Math.abs(pm - 100) > 0.5) w.push(`Die Zahlungsarten ergeben ${Math.round(pm * 10) / 10} % – sie werden auf 100 % hochgerechnet.`);
+  if (input.costs.variable.payment.methods.length && Math.abs(pm - 100) > 0.5) w.push(`Payment method shares add up to ${Math.round(pm * 10) / 10}% and will be scaled to 100%.`);
   if (input.vat.kleinunternehmer) {
-    if (focus.y.revenue_net > 100_000) w.push('Kleinunternehmer: über 100.000 € Jahresumsatz endet die Kleinunternehmerregelung sofort (§ 19 UStG).');
-    else if (focus.y.revenue_net > 25_000) w.push('Kleinunternehmer: über 25.000 € Jahresumsatz entfällt die Kleinunternehmerregelung im Folgejahr (§ 19 UStG).');
+    if (focus.y.revenue_net > 100_000) w.push('Small business: annual revenue above €100,000 ends the small business VAT scheme immediately (§ 19 UStG).');
+    else if (focus.y.revenue_net > 25_000) w.push('Small business: annual revenue above €25,000 ends the small business VAT scheme in the following year (§ 19 UStG).');
   }
-  if (input.tax.legal_form === 'kapitalgesellschaft' && input.costs.fixed.salaries === 0) w.push('GmbH/UG: ein Geschäftsführer-Gehalt fehlt in den Fixkosten (Gehälter) – es mindert den Gewinn und wird privat versteuert.');
-  if (input.tax.legal_form === 'einzelunternehmen' && input.tax.vorsorge_monat === 0 && focus.y.ebit > 20_000) w.push('Einzelunternehmen: ohne Kranken-/Rentenversicherung (Vorsorge) ist der Nettogewinn zu hoch eingeschätzt.');
+  if (input.tax.legal_form === 'kapitalgesellschaft' && input.costs.fixed.salaries === 0) w.push('GmbH/UG: a managing director salary is missing from fixed costs; it reduces profit and is taxed personally.');
+  if (input.tax.legal_form === 'einzelunternehmen' && input.tax.vorsorge_monat === 0 && focus.y.ebit > 20_000) w.push('Sole proprietorship: without health and pension insurance, estimated net profit may be too high.');
   return w;
 }
 
@@ -755,12 +755,12 @@ export const money = (v: number | null | undefined, digits = 0) => (v === null |
 
 export type MetricKey = 'revenue_gross' | 'revenue_net' | 'contribution' | 'ebit' | 'net_profit' | 'margin';
 export const METRICS: { key: MetricKey; label: string; unit: 'eur' | 'pct' }[] = [
-  { key: 'revenue_gross', label: 'Umsatz brutto', unit: 'eur' },
-  { key: 'revenue_net', label: 'Umsatz netto', unit: 'eur' },
-  { key: 'contribution', label: 'Nach variablen Kosten', unit: 'eur' },
-  { key: 'ebit', label: 'EBIT (nach Fixkosten)', unit: 'eur' },
-  { key: 'net_profit', label: 'Nettogewinn (nach Steuern)', unit: 'eur' },
-  { key: 'margin', label: 'Marge (Nettogewinn in % vom Umsatz)', unit: 'pct' },
+  { key: 'revenue_gross', label: 'Gross revenue', unit: 'eur' },
+  { key: 'revenue_net', label: 'Net revenue', unit: 'eur' },
+  { key: 'contribution', label: 'After variable costs', unit: 'eur' },
+  { key: 'ebit', label: 'EBIT (after fixed costs)', unit: 'eur' },
+  { key: 'net_profit', label: 'Net profit (after taxes)', unit: 'eur' },
+  { key: 'margin', label: 'Margin (net profit as % of revenue)', unit: 'pct' },
 ];
 
 /** One matrix value; `null` for a margin without revenue. */
@@ -769,17 +769,17 @@ export function metricValue(cell: Cell, metric: MetricKey, period: 'month' | 'ye
   return (period === 'year' ? cell.y : cell.m)[metric];
 }
 
-/** One sentence answer, e.g. "Bei 300 Kunden zu 49 €: …". */
+/** One-sentence answer, e.g. "At 300 customers at €49: …". */
 export function headline(input: CalcInput, d: Detail): string {
   const c = d.cell;
-  const price = input.pricing.plans.length === 1 && d.column.price > 0 ? ` zu ${eur(d.column.price)}` : '';
+  const price = input.pricing.plans.length === 1 && d.column.price > 0 ? ` at ${eur(d.column.price)}` : '';
   const be = d.unit.breakeven.customers;
-  return `Bei ${de(d.customers)} Kunden${price}: Umsatz netto ${money(c.m.revenue_net)}/Monat (${money(c.y.revenue_net)}/Jahr), nach variablen Kosten ${money(c.m.contribution)}, EBIT ${money(c.m.ebit)}/Monat, Nettogewinn ${money(c.m.net_profit)}/Monat (${money(c.y.net_profit)}/Jahr${c.margin === null ? '' : `, Marge ${de(c.margin, 1)} %`}). Break-even ${be === null ? 'nie bei diesen Preisen' : `ab ${de(be)} ${be === 1 ? "Customer" : "Customers"}`}. ${DISCLAIMER}.`;
+  return `At ${de(d.customers)} customers${price}: net revenue ${money(c.m.revenue_net)}/month (${money(c.y.revenue_net)}/year), contribution after variable costs ${money(c.m.contribution)}, EBIT ${money(c.m.ebit)}/month, net profit ${money(c.m.net_profit)}/month (${money(c.y.net_profit)}/year${c.margin === null ? '' : `, margin ${de(c.margin, 1)}%`}). Break-even ${be === null ? 'not reached at these prices' : `at ${de(be)} ${be === 1 ? "customer" : "customers"}`}. ${DISCLAIMER}.`;
 }
 
 /** The matrix as a flat table for CSV export: one row per customers × price variant, values per month and year. */
 export function exportRows(r: RunResult): (string | number)[][] {
-  const head = ["Customers", "Price", 'Umsatz brutto/Monat', 'USt/Monat', 'Umsatz netto/Monat', 'Variable Kosten/Monat', 'Nach variablen Kosten/Monat', 'Fixkosten/Monat', 'Kundengewinnung/Monat', 'EBIT/Monat', 'Steuern/Monat', 'Vorsorge/Monat', 'Nettogewinn/Monat', 'Umsatz netto/Jahr', 'EBIT/Jahr', 'Steuern/Jahr', 'Nettogewinn/Jahr', "Margin %"];
+  const head = ["Customers", "Price", 'Gross revenue/month', 'VAT/month', 'Net revenue/month', 'Variable costs/month', 'Contribution/month', 'Fixed costs/month', 'Customer acquisition/month', 'EBIT/month', 'Taxes/month', 'Insurance/month', 'Net profit/month', 'Net revenue/year', 'EBIT/year', 'Taxes/year', 'Net profit/year', "Margin %"];
   const r2 = (v: number) => Math.round(v * 100) / 100;
   const rows: (string | number)[][] = [head];
   r.rows.forEach((n, ri) =>

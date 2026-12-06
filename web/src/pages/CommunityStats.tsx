@@ -12,7 +12,7 @@ import { SortableGrid } from '../sortable/Sortable';
  * top contributors and engagement. The numbers come from /api/community/groups/:id/analytics (services/community-growth.ts).
  */
 
-const dayLabel = (ymd: string) => `${ymd.slice(8, 10)}.${ymd.slice(5, 7)}.${ymd.slice(0, 4)}`;
+const dayLabel = (ymd: string) => `${ymd.slice(8, 10)}/${ymd.slice(5, 7)}/${ymd.slice(0, 4)}`;
 const cats = (rows: { day: string }[]) => rows.map((r) => ({ k: r.day, l: dayLabel(r.day) }));
 const shaped = (rows: { day: string }[], series: { key: string; label: string; values: number[] }[]): Shaped => ({
   categories: cats(rows),
@@ -21,7 +21,7 @@ const shaped = (rows: { day: string }[], series: { key: string; label: string; v
   measures: [0],
   integer: true,
 });
-const pct = (v: number | null | undefined) => (v === null || v === undefined ? '–' : `${String(v).replace('.', ',')} %`);
+const pct = (v: number | null | undefined) => (v === null || v === undefined ? '–' : `${String(v)}%`);
 
 export function StatsTab({ group }: { group: any }) {
   const [days, setDays] = useState('30');
@@ -31,7 +31,7 @@ export function StatsTab({ group }: { group: any }) {
     <div className="cma">
       <div className="row" style={{ alignItems: 'center', justifyContent: 'space-between' }}>
         <p className="muted" style={{ margin: 0 }}>
-          Zeitraum: {a ? `${dayLabel(a.range.from)} – ${dayLabel(a.range.to)}` : '…'}
+          Date range: {a ? `${dayLabel(a.range.from)} – ${dayLabel(a.range.to)}` : '…'}
         </p>
         <div style={{ width: 200 }}>
           <Select value={days} onChange={setDays} options={[['7', "Last 7 days"], ['30', "Last 30 days"], ['90', "Last 90 days"], ['365', "Last year"]]} />
@@ -44,40 +44,40 @@ export function StatsTab({ group }: { group: any }) {
       ) : (
         <>
           <SortableGrid id="community-stats" className="cma-kpis" data-tour="community-stats">
-            <Kpi label="Members" value={a.totals.members} note={`${a.totals.new_in_range} neu · ${a.totals.left_in_range} gegangen`} />
-            <Kpi label="Aktiv heute" value={a.totals.dau_today} note={`Ø ${String(a.totals.dau_avg).replace('.', ',')} pro Tag`} />
-            <Kpi label="Engagement" value={pct(a.totals.engagement_rate)} note={`${a.totals.mau} von ${a.totals.members} in 30 Tagen aktiv`} />
-            <Kpi label="MRR (netto)" value={euro(a.revenue.mrr_cents, a.revenue.currency)} note={`${euro(a.revenue.arr_cents, a.revenue.currency)} im Jahr`} />
-            <Kpi label="Zahlende" value={a.revenue.paying} note={`${a.revenue.trialing} in der Testphase${a.revenue.past_due ? ` · ${a.revenue.past_due} Zahlung offen` : ''}`} />
-            <Kpi label="Abwanderung" value={pct(a.churn.paying_rate)} note={`Zahlende · alle Mitglieder ${pct(a.churn.members_rate)}`} tone={a.churn.paying_rate > 10 ? 'red' : undefined} />
-            <Kpi label="Testphase → Abo" value={pct(a.trials.conversion_rate)} note={`${a.trials.started} gestartet · ${a.trials.converted} umgewandelt · ${a.trials.lost} verloren`} />
-            <Kpi label="Beiträge pro Tag" value={String(a.totals.posts_per_day).replace('.', ',')} note={`${a.totals.comments_per_day.toString().replace('.', ',')} Kommentare pro Tag`} />
+            <Kpi label="Members" value={a.totals.members} note={`${a.totals.new_in_range} new · ${a.totals.left_in_range} left`} />
+            <Kpi label="Active today" value={a.totals.dau_today} note={`avg. ${String(a.totals.dau_avg)} per day`} />
+            <Kpi label="Engagement" value={pct(a.totals.engagement_rate)} note={`${a.totals.mau} of ${a.totals.members} active in the last 30 days`} />
+            <Kpi label="MRR (net)" value={euro(a.revenue.mrr_cents, a.revenue.currency)} note={`${euro(a.revenue.arr_cents, a.revenue.currency)} per year`} />
+            <Kpi label="Paying" value={a.revenue.paying} note={`${a.revenue.trialing} in trial${a.revenue.past_due ? ` · ${a.revenue.past_due} past due` : ''}`} />
+            <Kpi label="Churn" value={pct(a.churn.paying_rate)} note={`Paying · all members ${pct(a.churn.members_rate)}`} tone={a.churn.paying_rate > 10 ? 'red' : undefined} />
+            <Kpi label="Trial → paid" value={pct(a.trials.conversion_rate)} note={`${a.trials.started} started · ${a.trials.converted} converted · ${a.trials.lost} lost`} />
+            <Kpi label="Posts per day" value={String(a.totals.posts_per_day)} note={`${a.totals.comments_per_day} comments per day`} />
           </SortableGrid>
           {a.requests.pending > 0 && (
             <div className="cma-note">
-              <strong>{a.requests.pending} Beitrittsanfragen warten auf dich.</strong> Du findest sie unter „Beitritt → Anfragen“.
+              <strong>{a.requests.pending} membership requests are waiting.</strong> Find them under “Membership → Requests”.
             </div>
           )}
           <SortableGrid id="community.stats" className="cma-grid">
-            <Sec title="Members" lead="Alle, die zum Ende des Tages dabei waren.">
+            <Sec title="Members" lead="All members at the end of each day.">
               <LineChart area height={240} data={shaped(a.members, [{ key: 'total', label: "Members", values: a.members.map((x: any) => x.total) }])} />
             </Sec>
-            <Sec title="Neu und gegangen" lead="Wer pro Tag dazukam und wer ging (Kündigung, Zahlung fehlgeschlagen, Entfernung).">
-              <ColumnChart stacked height={240} data={shaped(a.members, [{ key: 'joined', label: "New", values: a.members.map((x: any) => x.joined) }, { key: 'left', label: 'Gegangen', values: a.members.map((x: any) => x.left) }])} />
+            <Sec title="Joined and left" lead="Daily joins and departures (cancellations, failed payments, or removals).">
+              <ColumnChart stacked height={240} data={shaped(a.members, [{ key: 'joined', label: "New", values: a.members.map((x: any) => x.joined) }, { key: 'left', label: 'Left', values: a.members.map((x: any) => x.left) }])} />
             </Sec>
-            <Sec title="Aktive Mitglieder pro Tag" lead="Wer an dem Tag die Community geöffnet hat.">
+            <Sec title="Active members per day" lead="Members who opened the community that day.">
               <LineChart height={240} data={shaped(a.dau, [{ key: 'dau', label: "Active", values: a.dau.map((x: any) => x.n) }])} />
             </Sec>
-            <Sec title="Beiträge und Kommentare pro Tag">
-              <ColumnChart stacked height={240} data={shaped(a.activity, [{ key: 'posts', label: 'Beiträge', values: a.activity.map((x: any) => x.posts) }, { key: 'comments', label: "Comments", values: a.activity.map((x: any) => x.comments) }])} />
+            <Sec title="Posts and comments per day">
+              <ColumnChart stacked height={240} data={shaped(a.activity, [{ key: 'posts', label: 'Posts', values: a.activity.map((x: any) => x.posts) }, { key: 'comments', label: "Comments", values: a.activity.map((x: any) => x.comments) }])} />
             </Sec>
-            <Sec title="Umsatz nach Stufe" lead="Monatlich wiederkehrend, netto (Jahresbeiträge geteilt durch 12, ohne Testphasen und Einmalzahlungen).">
+            <Sec title="Revenue by tier" lead="Net monthly recurring revenue (annual subscriptions divided by 12; excludes trials and one-time payments).">
               {a.revenue.by_tier.length ? (
                 <div className="table-wrap" style={{ border: 0 }}>
                   <table className="t cma-table">
                     <thead>
                       <tr>
-                        <th>Stufe</th>
+                        <th>Tier</th>
                         <th>Members</th>
                         <th>MRR</th>
                       </tr>
@@ -94,11 +94,11 @@ export function StatsTab({ group }: { group: any }) {
                   </table>
                 </div>
               ) : (
-                <p className="muted">Noch keine Mitgliedschaften mit Stufe.</p>
+                <p className="muted">No tiered memberships yet.</p>
               )}
-              {a.revenue.trial_mrr_cents > 0 && <p className="muted small">Dazu kommen {euro(a.revenue.trial_mrr_cents, a.revenue.currency)} im Monat, sobald die laufenden Testphasen bezahlt werden. Einmalzahlungen im Zeitraum: {euro(a.revenue.one_time_cents, a.revenue.currency)}.</p>}
+              {a.revenue.trial_mrr_cents > 0 && <p className="muted small">An additional {euro(a.revenue.trial_mrr_cents, a.revenue.currency)} per month will be counted when current trials convert to paid subscriptions. One-time payments in this period: {euro(a.revenue.one_time_cents, a.revenue.currency)}.</p>}
             </Sec>
-            <Sec title="Aktivste Mitglieder" lead="Nach Punkten im Zeitraum.">
+            <Sec title="Most active members" lead="Ranked by points during this period.">
               {a.top_contributors.length ? (
                 <ul className="cma-list">
                   {a.top_contributors.map((c: any, i: number) => (
@@ -109,7 +109,7 @@ export function StatsTab({ group }: { group: any }) {
                           <strong>{c.name}</strong>
                         </div>
                         <div className="muted small">
-                          {c.posts} Beiträge · {c.comments} Comments
+                          {c.posts} posts · {c.comments} comments
                         </div>
                       </div>
                       <b>{c.points}</b>
@@ -117,7 +117,7 @@ export function StatsTab({ group }: { group: any }) {
                   ))}
                 </ul>
               ) : (
-                <p className="muted">Im Zeitraum hat noch niemand Punkte gesammelt.</p>
+                <p className="muted">No one has earned points during this period yet.</p>
               )}
             </Sec>
           </SortableGrid>

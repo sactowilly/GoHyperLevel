@@ -213,7 +213,7 @@ export function updateProject(app: App, locationId: string, projectId: string, b
   return getProjectOut(app, locationId, cur.id);
 }
 
-/** Deletes a project; its tasks move to "Allgemein" (default) or are deleted with it. */
+/** Deletes a project; its tasks move to "General" (default) or are deleted with it. */
 export function deleteProject(app: App, locationId: string, projectId: string, tasks: 'move' | 'delete', actor: Actor) {
   const { db } = app;
   const p = getProject(app, locationId, projectId);
@@ -276,7 +276,7 @@ export function addStatus(app: App, locationId: string, projectId: string, b: an
   const name = str(b.name, 'Name', { required: true, max: 60 });
   if (list.some((s) => s.name.toLowerCase() === name.toLowerCase())) throw bad("This status already exists");
   const category = cleanCategory(b.category ?? 'active');
-  // New statuses go in front of the first "done" one so "Erledigt" stays last.
+  // New statuses go in front of the first "done" one so "Done" stays last.
   const doneAt = list.findIndex((s) => s.category === 'done');
   const at = b.position !== undefined ? Math.max(0, Math.min(list.length, Math.round(Number(b.position)))) : category === 'done' || doneAt < 0 ? list.length : doneAt;
   const row: StatusRow = { id: newId(), location_id: locationId, project_id: p.id, name, category, color: cleanColor(b.color, '#94a3b8'), position: at };

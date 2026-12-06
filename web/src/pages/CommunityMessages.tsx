@@ -18,10 +18,10 @@ export function MessagesTab({ group, onChange }: { group: any; onChange: () => v
         value={sub}
         onChange={setSub}
         tabs={[
-          ['inbox', 'Postfach'],
-          ['reports', `Gemeldete Nachrichten${reports.data?.length ? ` (${reports.data.length})` : ''}`],
-          ['team', 'Admins & Moderatoren'],
-          ['features', 'Mitglieder-Funktionen'],
+          ['inbox', 'Inbox'],
+          ['reports', `Reported messages${reports.data?.length ? ` (${reports.data.length})` : ''}`],
+          ['team', 'Admins & moderators'],
+          ['features', 'Member features'],
         ]}
       />
       {sub === 'inbox' && <Inbox group={group} />}
@@ -41,7 +41,7 @@ function Inbox({ group }: { group: any }) {
   return (
     <>
       <div className="cma-grid">
-        <Sec title="Unterhaltungen mit dem Team" lead="Mitglieder schreiben dem Team über „Team schreiben“ im Mitgliederbereich. Du siehst hier alles, was sie schreiben, und antwortest als „Team“ (oder mit dem Namen, den du wählst). Private Nachrichten zwischen Mitgliedern liest du nicht." right={<button className="btn" onClick={() => setPick(true)}>+ Neue Nachricht</button>}>
+        <Sec title="Conversations with the team" lead="Members can message the team from “Message the team” in the member area. You can read and reply to those messages as “Team” or under a name you choose. Private messages between members are not visible here." right={<button className="btn" onClick={() => setPick(true)}>+ New message</button>}>
           {threads.data.length ? (
             <ul className="cma-list">
               {threads.data.map((t) => (
@@ -70,7 +70,7 @@ function Inbox({ group }: { group: any }) {
       </div>
       {open && <Thread contact={open} onClose={() => (setOpen(null), void threads.reload())} />}
       {pick && (
-        <Modal title="Neue Nachricht an ein Mitglied" onClose={() => setPick(false)}>
+        <Modal title="New message to a member" onClose={() => setPick(false)}>
           <MemberPick group={group} onPick={(m) => (setPick(false), setOpen({ contact_id: m.contact_id, name: m.display_name || m.email, email: m.email }))} />
         </Modal>
       )}
@@ -90,7 +90,7 @@ function Thread({ contact, onClose }: { contact: any; onClose: () => void }) {
   };
   return (
     <Modal
-      title={`Nachrichten mit ${contact.name}`}
+      title={`Messages with ${contact.name}`}
       onClose={onClose}
       wide
       footer={
@@ -114,13 +114,13 @@ function Thread({ contact, onClose }: { contact: any; onClose: () => void }) {
                 </div>
               ))
             ) : (
-              <p className="muted">Noch nichts geschrieben.</p>
+              <p className="muted">No messages yet.</p>
             )}
           </div>
-          <Field label="Deine Nachricht">
+          <Field label="Your message">
             <Textarea rows={3} value={body} onChange={setBody} autoFocus />
           </Field>
-          <Field label="Sender name" hint="Leer = „Team“">
+          <Field label="Sender name" hint="Leave blank to use “Team”">
             <Input value={from} maxLength={60} onChange={setFrom} placeholder="Team" />
           </Field>
         </div>
@@ -136,7 +136,7 @@ function Reports({ list }: { list: ReturnType<typeof useLoad<any[]>> }) {
   return list.data.length ? (
     <div className="cma-grid">
       {list.data.map((r) => (
-        <Sec key={r.id} title={`Gemeldet von ${r.reporter.name}`} lead={`${ago(r.created_at)}${r.reason ? ` · „${r.reason}“` : ''}`}>
+        <Sec key={r.id} title={`Reported by ${r.reporter.name}`} lead={`${ago(r.created_at)}${r.reason ? ` · “${r.reason}”` : ''}`}>
           <div className="cma-thread" style={{ maxHeight: 200 }}>
             {r.context.map((c: any, i: number) => (
               <div key={i} className={`cma-msg${c.body === r.message.text ? ' team' : ''}`}>
@@ -146,24 +146,24 @@ function Reports({ list }: { list: ReturnType<typeof useLoad<any[]>> }) {
             ))}
           </div>
           <p className="small" style={{ marginBottom: 0 }}>
-            Gemeldet wurde die Nachricht von <strong>{r.sender.name}</strong> ({r.sender.email || 'Team'}).
+            <strong>{r.sender.name}</strong> reported this message ({r.sender.email || 'Team'}).
           </p>
           <div className="cma-actions">
             <button className="btn secondary" onClick={() => settle(r, 'dismiss', "OK")}>
               OK
             </button>
-            <button className="btn secondary" onClick={() => settle(r, 'remove', 'Nachricht entfernt')}>
-              Nachricht entfernen
+            <button className="btn secondary" onClick={() => settle(r, 'remove', 'Message removed')}>
+              Remove message
             </button>
-            <button className="btn danger" onClick={async () => (await confirmAsk(`${r.sender.name} sperren und die Nachricht entfernen?`)) && settle(r, 'ban', 'Gesperrt')}>
-              Absender sperren
+            <button className="btn danger" onClick={async () => (await confirmAsk(`Block ${r.sender.name} and remove the message?`)) && settle(r, 'ban', 'Blocked')}>
+              Block sender
             </button>
           </div>
         </Sec>
       ))}
     </div>
   ) : (
-    <Empty>Keine gemeldeten Nachrichten. Mitglieder melden eine Nachricht über das Menü (⋯) in der Unterhaltung.</Empty>
+    <Empty>No reported messages. Members can report a message from the conversation menu (⋯).</Empty>
   );
 }
 
@@ -175,7 +175,7 @@ function Staff({ group, onChange }: { group: any; onChange: () => void }) {
   return (
     <>
       <div className="cma-grid">
-        <Sec title="Admins und Moderatoren" lead="Mitglieder mit Rolle haben im Mitgliederbereich eine eigene Seite „Moderation“: Beiträge und Kommentare ausblenden, löschen oder anheften, Meldungen abarbeiten. Admins entscheiden zusätzlich über Beitrittsanfragen. Sie tragen ein Abzeichen und stehen auf der öffentlichen Seite.">
+        <Sec title="Admins and moderators" lead="Members with a role get a “Moderation” page in the member area. They can hide, delete, or pin posts and comments, and review reports. Admins can also approve join requests. Their badge appears on the public page.">
           {!list.data ? (
             <Spinner />
           ) : list.data.length ? (
@@ -186,31 +186,31 @@ function Staff({ group, onChange }: { group: any; onChange: () => void }) {
                     <strong>{s.name}</strong> <Badge tone={s.role === 'admin' ? 'purple' : 'blue'}>{s.role === 'admin' ? 'Admin' : 'Moderator'}</Badge>
                     <div className="muted small">{s.email}</div>
                   </div>
-                  <button className="btn small ghost" onClick={async () => (await confirmAsk(`${s.name} die Rolle nehmen?`)) && run(() => api.del(`/api/community/groups/${group.id}/staff/${s.contact_id}`), 'Rolle entfernt', () => (void list.reload(), onChange()))}>
-                    Rolle entfernen
+                  <button className="btn small ghost" onClick={async () => (await confirmAsk(`Remove ${s.name}'s role?`)) && run(() => api.del(`/api/community/groups/${group.id}/staff/${s.contact_id}`), 'Role removed', () => (void list.reload(), onChange()))}>
+                    Remove role
                   </button>
                 </li>
               ))}
             </ul>
           ) : (
-            <p className="muted">Noch niemand. Du kannst jedes Mitglied zur Moderation ernennen.</p>
+            <p className="muted">No one yet. You can appoint any member as a moderator.</p>
           )}
           <div className="cma-actions">
             <button className="btn" onClick={() => setAdding('')}>
-              + Rolle vergeben
+              + Assign role
             </button>
           </div>
         </Sec>
       </div>
       {adding !== null && (
-        <Modal title="Rolle vergeben" onClose={() => setAdding(null)}>
+        <Modal title="Assign a role" onClose={() => setAdding(null)}>
           <Field label="Role">
-            <Select value={role} onChange={setRole} options={[['moderator', 'Moderator – Inhalte moderieren'], ['admin', 'Admin – zusätzlich Beitrittsanfragen']]} />
+            <Select value={role} onChange={setRole} options={[['moderator', 'Moderator – moderate content'], ['admin', 'Admin – can also approve join requests']]} />
           </Field>
           <MemberPick
             group={group}
             onPick={async (m) => {
-              if (await act(() => api.post(`/api/community/groups/${group.id}/staff`, { contact_id: m.contact_id, role }), 'Rolle vergeben')) {
+              if (await act(() => api.post(`/api/community/groups/${group.id}/staff`, { contact_id: m.contact_id, role }), 'Role assigned')) {
                 setAdding(null);
                 void list.reload();
                 onChange();
@@ -233,11 +233,11 @@ function Features({ group }: { group: any }) {
   const save = () => run(() => api.put(`/api/community/groups/${group.id}/ext`, { dms: f.dms, directory: f.directory, map: f.map, online: f.online, video: f.video, live: f.live }), "Saved");
   return (
     <div className="cma-grid">
-      <Sec title="Private Nachrichten" lead="Mitglieder einer Gruppe können sich privat schreiben, blockieren und Nachrichten melden. Es gibt Grenzen gegen Spam.">
-        <Check checked={f.dms.enabled} onChange={(v) => set('dms', { enabled: v })} label="Private Nachrichten erlauben" />
+      <Sec title="Private messages" lead="Group members can message each other privately, block people, and report messages. Rate limits help prevent spam.">
+        <Check checked={f.dms.enabled} onChange={(v) => set('dms', { enabled: v })} label="Allow private messages" />
         <div className="cma-two">
-          <NumberField label="Höchstens pro Stunde" min={1} max={600} value={f.dms.per_hour} onChange={(v) => set('dms', { per_hour: v ?? 30 })} />
-          <NumberField label="Neue Unterhaltungen pro Tag" min={1} max={500} value={f.dms.new_per_day} onChange={(v) => set('dms', { new_per_day: v ?? 15 })} />
+          <NumberField label="Maximum per hour" min={1} max={600} value={f.dms.per_hour} onChange={(v) => set('dms', { per_hour: v ?? 30 })} />
+          <NumberField label="New conversations per day" min={1} max={500} value={f.dms.new_per_day} onChange={(v) => set('dms', { new_per_day: v ?? 15 })} />
         </div>
         <div className="cma-actions">
           <button className="btn" onClick={save}>
@@ -245,19 +245,19 @@ function Features({ group }: { group: any }) {
           </button>
         </div>
       </Sec>
-      <Sec title="Mitglieder sichtbar machen" lead="Wer ist da, woher kommen wir? Jedes Mitglied entscheidet selbst, was es von sich zeigt (Online-Punkt, Ort auf der Karte, Aktivität).">
-        <Check checked={f.directory.enabled} onChange={(v) => set('directory', { enabled: v })} label="Mitgliederverzeichnis mit Suche und Level-Filter" />
-        <Check checked={f.online.enabled} onChange={(v) => set('online', { enabled: v })} label="„Online jetzt“ zeigen" />
-        <Check checked={f.map.enabled} onChange={(v) => set('map', { enabled: v })} label="Mitglieder-Karte (nur Stadt, nur wer es erlaubt; ohne externe Kartendienste)" />
+      <Sec title="Member visibility" lead="Let members choose what to share, such as their online status, city on the map, and activity.">
+        <Check checked={f.directory.enabled} onChange={(v) => set('directory', { enabled: v })} label="Member directory with search and level filters" />
+        <Check checked={f.online.enabled} onChange={(v) => set('online', { enabled: v })} label="Show who is online now" />
+        <Check checked={f.map.enabled} onChange={(v) => set('map', { enabled: v })} label="Member map (city only, with each member's permission; no external map service)" />
         <div className="cma-actions">
           <button className="btn" onClick={save}>
             Save
           </button>
         </div>
       </Sec>
-      <Sec title="Videos und Live-Calls" lead="Mitglieder dürfen Videos in Beiträgen hochladen (bis zu einer Größe, die auf deinem Server eingestellt ist) oder verlinken. Live-Calls laufen über Jitsi.">
-        <Check checked={f.video.upload} onChange={(v) => set('video', { upload: v })} label="Video-Upload in Beiträgen erlauben (sonst nur Links zu YouTube, Vimeo, Loom)" />
-        <Field label="Eigener Jitsi-Server (freiwillig)" hint="Leer = meet.jit.si bzw. die Einstellung PGHL_JITSI_URL deines Servers. Nur https://adresse – ohne Pfad.">
+      <Sec title="Videos and live calls" lead="Members can upload videos to posts (up to the size limit configured on your server) or share links. Live calls use Jitsi.">
+        <Check checked={f.video.upload} onChange={(v) => set('video', { upload: v })} label="Allow video uploads in posts (otherwise, YouTube, Vimeo, and Loom links only)" />
+        <Field label="Custom Jitsi server (optional)" hint="Leave blank to use meet.jit.si or your server's PGHL_JITSI_URL setting. Use an https:// address without a path.">
           <Input value={f.live.jitsi_url} onChange={(v) => set('live', { jitsi_url: v })} placeholder="https://meet.example.com" />
         </Field>
         <div className="cma-actions">
@@ -266,10 +266,10 @@ function Features({ group }: { group: any }) {
           </button>
         </div>
       </Sec>
-      <Sec title="Mitglieder-App" lead="Der Mitgliederbereich ist eine installierbare App (PWA) mit dem Namen, der Farbe und dem Logo deines Kunden. Mitglieder tippen im Browser auf „Installieren“ bzw. „Zum Home-Bildschirm“ und bekommen Push-Mitteilungen für Nachrichten, Erwähnungen und Antworten.">
-        <CopyField value={group.url} label="Link zur Gruppe (zum Teilen oder als QR-Code)" />
+      <Sec title="Member app" lead="The member area is an installable app (PWA) with your customer's name, colors, and logo. Members can install it from their browser and receive push notifications for messages, mentions, and replies.">
+        <CopyField value={group.url} label="Group link (share it or use it as a QR code)" />
         <p className="muted small" style={{ marginBottom: 0 }}>
-          Name und Logo kommen aus dem Branding des Sub-Accounts (Agentur → Branding). Auf Android öffnet der Link direkt in der App, wenn sie als Verknüpfung installiert ist – Einzelheiten in docs/community.md.
+          The name and logo come from the sub-account branding (Agency → Branding). On Android, the link opens directly in the app when it is installed as a shortcut. See docs/community.md for details.
         </p>
       </Sec>
     </div>

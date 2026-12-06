@@ -9,13 +9,13 @@ import { sendToContact } from '../services/messaging.js';
 
 /**
  * Checkout rules for sales to consumers in Germany, on the buy page (/buy/<product>) through its hooks (buyPageHtml, buyCheckout):
- *  - Button-Lösung (§ 312j Abs. 3 BGB): the order button says "zahlungspflichtig bestellen";
- *  - the AGB box (only once an AGB address is set – the server refuses an order without it) and the link to the Widerrufsbelehrung;
- *  - for digital content (§ 356 Abs. 5 BGB) or services (§ 356 Abs. 4 BGB) the box that asks for the start before the end of the
- *    withdrawal period and acknowledges the loss of the right of withdrawal;
+ *  - Payment button wording (§ 312j BGB);
+ *  - the terms checkbox (only when a terms address is set) and the cancellation-policy link;
+ *  - for digital content (§ 356 Abs. 5 BGB) or services (§ 356 Abs. 4 BGB), the checkbox that requests an early start and acknowledges
+ *    the loss of the right of withdrawal;
  *  - what was shown and accepted is kept with the order (text versions, time, IP network, browser fingerprint), put into Stripe's
- *    metadata, and a confirmation mail with the Widerrufsbelehrung follows the purchase (the information on a durable medium).
- * Settings are per sub-account (settings.checkout_law); the page and the wording are in German.
+ *    metadata, and a confirmation email with the cancellation policy follows the purchase (the information on a durable medium).
+ * Settings are per sub-account (settings.checkout_law); the page and default wording are in English.
  */
 
 export type ContentType = 'none' | 'digital' | 'service' | 'physical';
@@ -23,26 +23,26 @@ export type ContentType = 'none' | 'digital' | 'service' | 'physical';
 export interface LawSettings {
   enabled: boolean;
   button_text: string;
-  /** Address of the AGB; empty = no AGB box. */
+  /** Terms address; empty means no terms checkbox. */
   terms_url: string;
   /** Sale type for the whole sub-account: decides the waiver box. */
   content_type: ContentType;
   /** Per product (by id) overrides of content_type. */
   products: Record<string, ContentType>;
-  /** Address of the Widerrufsbelehrung; empty = the generated one hosted by the app (when the company data exists). */
+  /** Cancellation-policy address; empty uses the app-hosted page when company details exist. */
   withdrawal_url: string;
-  /** The "Bestellbestätigung" mail with the Widerrufsbelehrung after a purchase through the buy page. */
+  /** Send an order confirmation email with the cancellation policy after a purchase through the buy page. */
   confirmation_mail: boolean;
 }
 
-export const DEFAULT_BUTTON = 'zahlungspflichtig bestellen';
+export const DEFAULT_BUTTON = 'Order with obligation to pay';
 export const DEFAULT_LAW: LawSettings = { enabled: true, button_text: DEFAULT_BUTTON, terms_url: '', content_type: 'none', products: {}, withdrawal_url: '', confirmation_mail: true };
 
 const TYPES: ContentType[] = ['none', 'digital', 'service', 'physical'];
 const url = (v: unknown) => (/^https?:\/\/[^\s"'<>]{3,500}$/i.test(String(v ?? '').trim()) ? String(v).trim() : '');
 
-/** The button has to name the payment obligation unmistakably (§ 312j Abs. 3 BGB): "zahlungspflichtig/kostenpflichtig" + an order verb. */
-export const buttonOk = (t: string) => /(zahlungs|kosten)pflichtig/i.test(t) && /(bestell|kauf|abonnier|buch|abschlie|bezahl)/i.test(t);
+/** The button must state the payment obligation clearly (§ 312j BGB). */
+export const buttonOk = (t: string) => /(obligation to pay|payment required|payment obligation)/i.test(t) && /(order|purchase|subscribe|book|complete|pay)/i.test(t);
 
 export function cleanLaw(raw: unknown): LawSettings {
   const r: any = raw && typeof raw === 'object' ? raw : {};
@@ -60,15 +60,15 @@ export function cleanLaw(raw: unknown): LawSettings {
   };
 }
 
-export const termsLabel = (href: string) => `Ich habe die <a href="${escapeHtml(href)}" target="_blank" rel="noopener">Allgemeinen Geschäftsbedingungen</a> gelesen und akzeptiere sie.`;
-export const termsPlain = 'Ich habe die Allgemeinen Geschäftsbedingungen gelesen und akzeptiere sie.';
+export const termsLabel = (href: string) => `I have read and accept the <a href="${escapeHtml(href)}" target="_blank" rel="noopener">terms and conditions</a>.`;
+export const termsPlain = 'I have read and accept the terms and conditions.';
 
 /** The wording of the box that asks for the start before the end of the withdrawal period (§ 356 Abs. 4 / 5 BGB). */
 export function waiverText(kind: 'digital' | 'service', company: string): string {
-  const who = company.trim() || 'der Anbieter';
+  const who = company.trim() || 'the provider';
   return kind === 'digital'
-    ? `Ich stimme ausdrücklich zu, dass ${who} vor Ablauf der Widerrufsfrist mit der Ausführung des Vertrags (Bereitstellung der digitalen Inhalte) beginnt. Mir ist bekannt, dass ich mit Beginn der Ausführung des Vertrags mein Widerrufsrecht verliere.`
-    : `Ich verlange ausdrücklich, dass ${who} vor Ablauf der Widerrufsfrist mit der Ausführung der Dienstleistung beginnt. Mir ist bekannt, dass mein Widerrufsrecht bei vollständiger Vertragserfüllung erlischt und ich bei einem Widerruf nach Beginn der Ausführung einen angemessenen Wertersatz zahlen muss.`;
+    ? `I expressly agree that ${who} may begin performing the contract (providing the digital content) before the withdrawal period ends. I understand that I lose my right of withdrawal once performance begins.`
+    : `I expressly request that ${who} begin providing the service before the withdrawal period ends. I understand that my right of withdrawal expires when the service has been fully performed and that I may owe reasonable compensation if I withdraw after performance has begun.`;
 }
 
 export const checkoutLawModule: Module = {
@@ -123,12 +123,12 @@ export const checkoutLawModule: Module = {
         if (type === 'digital' || type === 'service') rows.push(`<label class="check" style="margin-top:8px"><input type="checkbox" name="law_waiver" value="1" required> <span>${escapeHtml(waiverText(type, loc?.name ?? ''))}</span></label>`);
         const small = !!loc?.settings.invoices?.small_business;
         const info = [
-          l.withdrawal ? `Informationen zum <a href="${escapeHtml(l.withdrawal)}" target="_blank" rel="noopener">Widerrufsrecht</a>` : '',
+          l.withdrawal ? `Information about your <a href="${escapeHtml(l.withdrawal)}" target="_blank" rel="noopener">right of withdrawal</a>` : '',
           l.privacy ? `<a href="${escapeHtml(l.privacy)}" target="_blank" rel="noopener">Privacy policy</a>` : '',
           l.imprint ? `<a href="${escapeHtml(l.imprint)}" target="_blank" rel="noopener">Legal notice</a>` : '',
         ].filter(Boolean);
-        const vat = small ? 'Gemäß § 19 UStG wird keine Umsatzsteuer berechnet.' : 'Alle Preise inklusive der gesetzlichen Umsatzsteuer.';
-        const ship = type === 'physical' ? ' Zuzüglich etwaiger Versandkosten.' : type === 'digital' || type === 'service' ? ' Keine Versandkosten.' : '';
+        const vat = small ? 'Small-business exemption under § 19 UStG: no VAT is charged.' : 'All prices include applicable VAT.';
+        const ship = type === 'physical' ? ' Shipping costs may apply.' : type === 'digital' || type === 'service' ? ' No shipping costs.' : '';
         return `<div class="pghl-law" style="margin:14px 0;font-size:14px">${rows.join('')}<p class="muted" style="font-size:12px;margin:10px 0 0">${escapeHtml(vat)}${escapeHtml(ship)}${info.length ? ` ${info.join(' · ')}` : ''}</p></div>`;
       },
     ];
@@ -184,30 +184,30 @@ export const checkoutLawModule: Module = {
       const buyer = d.contactId ? db.get<{ email: string }>('SELECT email FROM contacts WHERE id = ? AND location_id = ?', d.contactId, e.locationId) : undefined;
       db.run('UPDATE checkout_acceptances SET session_id = ?, invoice_id = ?, contact_id = ?, email = ? WHERE id = ?', d.sessionId ?? null, d.invoiceId ?? null, d.contactId ?? null, buyer?.email || row.email, row.id);
       if (!d.contactId) return;
-      const parts = [row.terms_version ? `AGB (Version ${row.terms_version})` : '', row.waiver_kind ? `${row.waiver_kind === 'digital' ? 'Zustimmung zur sofortigen Bereitstellung / Verzicht auf das Widerrufsrecht' : 'Beginn der Dienstleistung vor Ablauf der Widerrufsfrist'} (Version ${row.waiver_version})` : ''].filter(Boolean);
-      logActivity(app, e.locationId, d.contactId, 'checkout.accepted', `Bei der Bestellung bestätigt: ${parts.join(', ')}`, { acceptance_id: row.id, session_id: d.sessionId });
+      const parts = [row.terms_version ? `Terms (version ${row.terms_version})` : '', row.waiver_kind ? `${row.waiver_kind === 'digital' ? 'Immediate digital delivery / withdrawal right waiver' : 'Service begins before the withdrawal period ends'} (version ${row.waiver_version})` : ''].filter(Boolean);
+      logActivity(app, e.locationId, d.contactId, 'checkout.accepted', `Confirmed at checkout: ${parts.join(', ')}`, { acceptance_id: row.id, session_id: d.sessionId });
       const s = lawOf(e.locationId);
       if (!s.confirmation_mail) return;
       const loc = app.location(e.locationId);
       const l = links(e.locationId, s);
       const lines = [
-        `Hallo {{contact.first_name|}},`,
+        `Hi {{contact.first_name|}},`,
         '',
-        `vielen Dank für deine Bestellung von „${String(d.product?.name ?? 'deinem Produkt')}“ bei ${loc?.name ?? ''}. Hier die Bestätigung zu deinem Vertrag:`,
+        `Thank you for ordering “${String(d.product?.name ?? 'your product')}” from ${loc?.name ?? ''}. This email confirms your contract:`,
         '',
-        ...(row.terms_url ? [`- AGB: ${row.terms_url} (bei der Bestellung akzeptiert)`] : []),
-        ...(l.withdrawal ? [`- Widerrufsbelehrung und Muster-Widerrufsformular: ${l.withdrawal}`] : []),
-        ...(row.waiver_kind ? [`- ${waiverText(row.waiver_kind, loc?.name ?? '')}`, '  (bei der Bestellung ausdrücklich bestätigt)'] : []),
+        ...(row.terms_url ? [`- Terms: ${row.terms_url} (accepted at checkout)`] : []),
+        ...(l.withdrawal ? [`- Cancellation policy and model withdrawal form: ${l.withdrawal}`] : []),
+        ...(row.waiver_kind ? [`- ${waiverText(row.waiver_kind, loc?.name ?? '')}`, '  (expressly accepted at checkout)'] : []),
         '',
-        'Bitte bewahre diese E-Mail auf.',
+        'Please keep this email for your records.',
         '',
-        'Viele Grüße',
+        'Best regards,',
         `${loc?.name ?? ''}`,
       ];
       try {
-        await sendToContact(app, e.locationId, { contactId: d.contactId, channel: 'email', subject: `Bestätigung deiner Bestellung bei ${loc?.name ?? ''}`.slice(0, 200), body: lines.join('\n').replace('{{contact.first_name|}}', ''), source: 'Bestellbestätigung', ignoreDnd: true, purpose: 'transactional' });
+        await sendToContact(app, e.locationId, { contactId: d.contactId, channel: 'email', subject: `Order confirmation from ${loc?.name ?? ''}`.slice(0, 200), body: lines.join('\n').replace('{{contact.first_name|}}', ''), source: 'Bestellbestätigung', ignoreDnd: true, purpose: 'transactional' });
       } catch (err) {
-        console.error('[checkout-law] Bestätigung:', (err as Error).message);
+        console.error('[checkout-law] Confirmation:', (err as Error).message);
       }
     });
 

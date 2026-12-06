@@ -117,6 +117,18 @@ export const pmModule: Module = {
   migrations: [
     ['001-init', PM_INIT],
     ['002-time', PM_TIME],
+    ['003-english-defaults', `
+UPDATE pm_projects SET name = 'General', description = 'Tasks without a project'
+  WHERE is_default = 1 AND name = 'Allgemein';
+UPDATE pm_statuses SET name = CASE name
+    WHEN 'Offen' THEN 'Open'
+    WHEN 'In Arbeit' THEN 'In progress'
+    WHEN 'In Prüfung' THEN 'In review'
+    WHEN 'Erledigt' THEN 'Done'
+    ELSE name
+  END
+  WHERE project_id IN (SELECT id FROM pm_projects WHERE is_default = 1);
+`],
   ],
   register(app) {
     const { db, router } = app;

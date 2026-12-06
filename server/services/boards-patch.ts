@@ -189,7 +189,7 @@ export function applyPatch(state: BoardState, rawOps: unknown, p: PatchEnv): Pat
         fail(i, 'config must be an object');
         continue;
       }
-      const cfg = cleanConfig(def, raw.config ?? {}, { strict, where: `„${def.label}“` });
+      const cfg = cleanConfig(def, raw.config ?? {}, { strict, where: `“${def.label}”` });
       const more = cfg.errors.length ? [] : (def.validate?.(cfg.config, p.env) ?? []);
       if (cfg.errors.length || more.length) {
         for (const e of [...cfg.errors, ...more]) fail(i, e);
@@ -225,7 +225,7 @@ export function applyPatch(state: BoardState, rawOps: unknown, p: PatchEnv): Pat
       created.push({ ref: String(raw.ref ?? ''), id });
       touched.add(id);
       bump(def.risk === 'high' ? 'high' : 'normal');
-      changes.push({ kind: 'add', widget_id: id, text: `Neu: „${w.title || def.label}“${w.title && w.title !== def.label ? ` (${def.label})` : ''}` });
+      changes.push({ kind: 'add', widget_id: id, text: `Added: “${w.title || def.label}”${w.title && w.title !== def.label ? ` (${def.label})` : ''}` });
       accepted.push(clean);
       continue;
     }
@@ -238,7 +238,7 @@ export function applyPatch(state: BoardState, rawOps: unknown, p: PatchEnv): Pat
           fail(i, 'Name cannot be empty');
           continue;
         }
-        if (n !== after.name) changes.push({ kind: 'rename', text: `Board umbenannt: „${after.name}“ → „${n}“` });
+        if (n !== after.name) changes.push({ kind: 'rename', text: `Renamed board: “${after.name}” → “${n}”` });
         after.name = n;
         did = true;
       }
@@ -247,12 +247,12 @@ export function applyPatch(state: BoardState, rawOps: unknown, p: PatchEnv): Pat
         fail(i, `Unknown icon “${String(raw.icon).slice(0, 20)}”`);
           continue;
         }
-        if (raw.icon !== after.icon) changes.push({ kind: 'rename', text: `Symbol: ${String(raw.icon)}` });
+        if (raw.icon !== after.icon) changes.push({ kind: 'rename', text: `Icon: ${String(raw.icon)}` });
         after.icon = cleanIcon(raw.icon);
         did = true;
       }
       if (!did) {
-        fail(i, 'rename braucht name oder icon');
+        fail(i, 'rename requires a name or icon');
         continue;
       }
       accepted.push(clean);
@@ -262,7 +262,7 @@ export function applyPatch(state: BoardState, rawOps: unknown, p: PatchEnv): Pat
     if (name === 'theme') {
       const a = cleanAccent(raw.accent);
       if (a === null) {
-        fail(i, `Unknown color “${String(raw.accent).slice(0, 20)}” (allowed: ${Object.keys({ blau: 1, grün: 1, violett: 1, orange: 1, rot: 1, türkis: 1, rosa: 1, grau: 1 }).join(', ')} or #rrggbb)`);
+        fail(i, `Unknown color “${String(raw.accent).slice(0, 20)}” (allowed: blue, green, purple, orange, red, teal, pink, gray, or #rrggbb)`);
         continue;
       }
       if (a !== after.accent) changes.push({ kind: 'theme', text: a ? `Accent color: ${accentName(a)}` : 'Accent color reset' });
@@ -308,7 +308,7 @@ export function applyPatch(state: BoardState, rawOps: unknown, p: PatchEnv): Pat
         const keys = Object.keys(raw.config);
         const bad = strict ? keys.find((k) => !def.fields.some((f) => f.key === k)) : undefined;
         if (bad) {
-          fail(i, `„${def.label}“ kennt das Feld „${bad.slice(0, 30)}“ nicht (erlaubt: ${def.fields.filter((f) => !f.hidden || f.type === 'json').map((f) => f.key).join(', ')})`);
+          fail(i, `“${def.label}” has no field “${bad.slice(0, 30)}” (allowed: ${def.fields.filter((f) => !f.hidden || f.type === 'json').map((f) => f.key).join(', ')})`);
           continue;
         }
         merged = { ...w.config };
@@ -331,10 +331,10 @@ export function applyPatch(state: BoardState, rawOps: unknown, p: PatchEnv): Pat
       w.config = merged;
       if (raw.title !== undefined) w.title = cleanLine(raw.title, LIMITS.title);
       const diff = configDiff(def, old, merged);
-      if (w.title !== oldTitle) diff.unshift(`Titel: ${w.title || def.label}`);
+      if (w.title !== oldTitle) diff.unshift(`Title: ${w.title || def.label}`);
       if (diff.length) {
-        changes.push({ kind: 'configure', widget_id: w.id, text: `„${titleOf(w, p.reg)}“: ${diff.join(' · ')}` });
-        bump(def.risk === 'high' ? 'high' : diff.every((d) => d.startsWith('Titel:')) ? 'low' : 'normal');
+        changes.push({ kind: 'configure', widget_id: w.id, text: `“${titleOf(w, p.reg)}”: ${diff.join(' · ')}` });
+        bump(def.risk === 'high' ? 'high' : diff.every((d) => d.startsWith('Title:')) ? 'low' : 'normal');
       }
       touched.add(w.id);
       accepted.push(clean);
@@ -344,11 +344,11 @@ export function applyPatch(state: BoardState, rawOps: unknown, p: PatchEnv): Pat
     if (name === 'move') {
       const pl = raw.placement === undefined ? null : parsePlacement(raw.placement);
       if (raw.placement !== undefined && !pl) {
-        fail(i, 'placement: top, bottom, beside:<id>, below:<id> oder above:<id>');
+        fail(i, 'placement: top, bottom, beside:<id>, below:<id>, or above:<id>');
         continue;
       }
       if (!pl && num(raw.x) === undefined && num(raw.y) === undefined) {
-        fail(i, 'move braucht x/y oder placement');
+        fail(i, 'move requires x/y or placement');
         continue;
       }
       const cells = materialize(bp);
@@ -363,21 +363,21 @@ export function applyPatch(state: BoardState, rawOps: unknown, p: PatchEnv): Pat
         else if (pl) {
           const t = order.findIndex((c) => c.id === resolveId(pl.target));
           if (t < 0) {
-            fail(i, `placement: das Widget „${pl.target.slice(0, 30)}“ gibt es nicht`);
+            fail(i, `placement: widget “${pl.target.slice(0, 30)}” does not exist`);
             continue;
           }
           index = pl.rel === 'above' ? t : t + 1;
         } else index = Math.max(0, Math.min(order.length, Math.round(num(raw.y) ?? order.length)));
         write('sm', reorderStack(cells, w.id, index));
         touched.add(w.id);
-        changes.push({ kind: 'move', widget_id: w.id, text: `„${titleOf(w, p.reg)}“ verschoben` });
+        changes.push({ kind: 'move', widget_id: w.id, text: `Moved “${titleOf(w, p.reg)}”` });
         accepted.push(clean);
         continue;
       }
       if (pl && 'rel' in pl) {
         const t = widget(pl.target);
         if (!t || t.id === w.id) {
-          fail(i, `placement: das Widget „${pl.target.slice(0, 30)}“ gibt es nicht`);
+          fail(i, `placement: widget “${pl.target.slice(0, 30)}” does not exist`);
           continue;
         }
         next = placeNew(others, { w: me.w, h: me.h }, bp, relPlacement(pl.rel, t.id));
@@ -386,7 +386,7 @@ export function applyPatch(state: BoardState, rawOps: unknown, p: PatchEnv): Pat
       next = clampCell(next, bp, lim);
       write(bp, settle(cells.map((c) => (c.id === w.id ? { ...c, ...next } : c)), w.id));
       touched.add(w.id);
-      changes.push({ kind: 'move', widget_id: w.id, text: `„${titleOf(w, p.reg)}“ verschoben` });
+      changes.push({ kind: 'move', widget_id: w.id, text: `Moved “${titleOf(w, p.reg)}”` });
       accepted.push(clean);
       continue;
     }
@@ -397,7 +397,7 @@ export function applyPatch(state: BoardState, rawOps: unknown, p: PatchEnv): Pat
       const dw = num(raw.dw);
       const dh = num(raw.dh);
       if (nw === undefined && nh === undefined && dw === undefined && dh === undefined) {
-        fail(i, 'resize braucht w/h oder dw/dh');
+        fail(i, 'resize requires w/h or dw/dh');
         continue;
       }
       const cells = materialize(bp);
@@ -405,7 +405,7 @@ export function applyPatch(state: BoardState, rawOps: unknown, p: PatchEnv): Pat
       const next = clampCell({ x: me.x, y: me.y, w: nw ?? me.w + (dw ?? 0), h: nh ?? me.h + (dh ?? 0) }, bp, lim);
       write(bp, settle(cells.map((c) => (c.id === w.id ? { ...c, ...next } : c)), w.id));
       touched.add(w.id);
-      if (next.w !== me.w || next.h !== me.h) changes.push({ kind: 'resize', widget_id: w.id, text: `„${titleOf(w, p.reg)}“: ${me.w}×${me.h} → ${next.w}×${next.h}` });
+      if (next.w !== me.w || next.h !== me.h) changes.push({ kind: 'resize', widget_id: w.id, text: `Resized “${titleOf(w, p.reg)}”: ${me.w}×${me.h} → ${next.w}×${next.h}` });
       accepted.push(clean);
       continue;
     }
@@ -425,6 +425,6 @@ export function summarize(changes: Change[]): string {
   if (!changes.length) return 'No changes';
   const head = changes.slice(0, 3).map((c) => c.text);
   const rest = changes.length - head.length;
-  const text = head.join(' · ') + (rest > 0 ? ` · und ${rest} weitere` : '');
+  const text = head.join(' · ') + (rest > 0 ? ` · and ${rest} more` : '');
   return text.length > 300 ? `${text.slice(0, 299)}…` : text;
 }

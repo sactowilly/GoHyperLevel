@@ -10,7 +10,7 @@ interface Action {
   fields: { key: string; label?: string; type?: string }[];
 }
 
-/** Workflow step „Plugin-Aktion“: runs an automation step that a plugin (on for the whole sub-account) provides. */
+/** Workflow step "Plugin action": runs an automation step that a plugin (enabled for the whole sub-account) provides. */
 export function PluginActionStep({ step, set }: { step: any; set: (p: any) => void }) {
   const l = useLoad(() => api.get<Action[]>('/api/plugins/actions').catch(() => [] as Action[]), []);
   const actions = l.data ?? [];
@@ -21,10 +21,10 @@ export function PluginActionStep({ step, set }: { step: any; set: (p: any) => vo
     <>
       {l.data && !actions.length && (
         <p className="muted small">
-          Noch kein Plugin mit Automations-Schritt ist für den ganzen Sub-Account aktiv. In der <Link to="werkstatt">{NAMES.werkstatt}</Link> oder im <Link to="marktplatz">{NAMES.marktplatz}</Link> findest du welche.
+          No plugin with workflow actions is enabled for this sub-account yet. Find one in <Link to="werkstatt">{NAMES.werkstatt}</Link> or the <Link to="marktplatz">{NAMES.marktplatz}</Link>.
         </p>
       )}
-      <Field label="Plugin-Aktion" hint="Es laufen nur Plugins, die für den ganzen Sub-Account eingerichtet sind – nie private.">
+      <Field label="Plugin action" hint="Only plugins enabled for the entire sub-account can run here; private plugins are excluded.">
         <Select
           value={key}
           onChange={(v) => {
@@ -32,7 +32,7 @@ export function PluginActionStep({ step, set }: { step: any; set: (p: any) => vo
             set({ plugin, action, input: {} });
           }}
           options={actions.map((a) => [`${a.plugin}::${a.action}`, `${a.plugin_name}: ${a.label}`] as [string, string])}
-          placeholder="Aktion wählen"
+          placeholder="Choose an action"
         />
       </Field>
       {cur?.fields.map((f) => (

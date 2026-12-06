@@ -58,7 +58,7 @@ Starter profiles (`PROFILES` in the model): *Agentur*, *Coach & Kurse*, *Lokales
 accounts are offered the choice once, right after their first sign-in (accounts younger than 14 days that did
 not answer yet), and it is available in the Akademie and on the Darstellung page at any time.
 
-## Einfach-Modus
+## Simple mode
 
 Simple by default, powerful on demand. The rules are pure data in `server/services/areas-model.ts`, shared by the server
 and the web app; the web side lives in `web/src/areas/`.

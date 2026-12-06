@@ -1,5 +1,5 @@
 /**
- * Living Boards: "Sag einfach, was du sehen willst". The prompt bar turns a request ("Zeig mir oben die offenen Deals
+ * Living Boards: "Tell the board what you want to see". The prompt bar turns a request ("Show open deals at the top
  * over $5,000, my tasks for today beside them, and make the revenue chart bigger") into a board patch: the model gets
  * the catalogue, the current board and the ids of the viewer's own data, answers in a strict JSON schema, and its ops go
  * through the same patch engine as everything else (unknown types, fields or values are errors – one repair round,
@@ -112,7 +112,7 @@ export function userPrompt(o: { today: string; tz: string; person: string; catal
     const c = cells.find((x) => x.id === w.id)!;
     // Long texts (notes) are cut: they are content, and the request does not need all of it.
     const cfg = JSON.stringify(def ? nonDefault(def, w.config) : w.config, (_k, v) => (typeof v === 'string' && v.length > 160 ? `${v.slice(0, 160)}…` : v));
-    return `${w.id} | ${w.type} | „${(w.title || def?.label || w.type).slice(0, 80)}“ | ${cfg} | x${c.x} y${c.y} ${c.w}×${c.h}`;
+    return `${w.id} | ${w.type} | “${(w.title || def?.label || w.type).slice(0, 80)}” | ${cfg} | x${c.x} y${c.y} ${c.w}×${c.h}`;
   });
   const c = o.context;
   return [
@@ -135,7 +135,7 @@ export function userPrompt(o: { today: string; tz: string; person: string; catal
     widgets.join('\n') || "(empty)",
     '',
     ...(o.previous ? ['# Your previous proposal was invalid', o.previous, ...(o.errors ?? []).map((e) => `- ${e}`), 'Fix exactly these issues and return the complete response again.', ''] : []),
-    '# Wunsch der Person',
+    '# User request',
     o.request,
   ].join('\n');
 }

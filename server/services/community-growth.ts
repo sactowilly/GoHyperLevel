@@ -234,7 +234,7 @@ export function welcomeMember(app: App, g: any, contactId: string): { dm: boolea
   const c = getContact(app, g.location_id, contactId);
   if (!c) return out;
   const pr = app.db.get<{ display_name: string; handle: string }>('SELECT display_name, handle FROM community_profiles WHERE location_id = ? AND contact_id = ?', g.location_id, contactId);
-  const vars = { name: pr?.display_name || c.first_name || 'neues Mitglied', first_name: c.first_name || pr?.display_name || '', group: g.name, mention: pr?.handle ? `@${pr.handle}` : '' };
+  const vars = { name: pr?.display_name || c.first_name || 'new member', first_name: c.first_name || pr?.display_name || '', group: g.name, mention: pr?.handle ? `@${pr.handle}` : '' };
   const sender = ext.dm.sender.trim() || 'Team';
   if (ext.dm.enabled && ext.dm.text.trim()) {
     try {
@@ -256,7 +256,7 @@ export function welcomeMember(app: App, g: any, contactId: string): { dm: boolea
       }
     }
   }
-  if (out.dm || out.post) logActivity(app, g.location_id, contactId, 'community.welcomed', `Willkommen in „${g.name}“ (${[out.dm && "Message", out.post && "Post"].filter(Boolean).join(' und ')})`);
+  if (out.dm || out.post) logActivity(app, g.location_id, contactId, 'community.welcomed', `Welcome to "${g.name}" (${[out.dm && 'message', out.post && 'post'].filter(Boolean).join(' and ')})`);
   return out;
 }
 
@@ -300,7 +300,7 @@ export function markChecklist(app: App, g: { id: string }, contactId: string, it
 
 // --- broadcasts --------------------------------------------------------------------------------------------------------------------
 
-export const BROADCAST_CHANNELS = { email: 'E-Mail', push: 'Push aufs Gerät', bell: 'Glocke in der Community' } as const;
+export const BROADCAST_CHANNELS = { email: 'Email', push: 'Device push', bell: 'Community notification' } as const;
 export type BroadcastChannel = keyof typeof BROADCAST_CHANNELS;
 
 export function cleanBroadcast(app: App, g: { id: string; location_id: string }, input: any) {

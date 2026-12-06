@@ -10,12 +10,12 @@ import { BasicsTab, RegistrationTab, ScheduleTab } from './WebinarTabs';
 
 /** The tabs (the academy finds their `data-tour="tab-…"` keys from this list). */
 const TABS: [string, string][] = [
-  ['basics', 'Grunddaten'],
-  ['schedule', "Appointments"],
-  ['registration', 'Anmeldung'],
-  ['room', 'Raum & Angebot'],
-  ['reminders', 'Erinnerungen'],
-  ['stats', "Analytics"],
+  ['basics', 'Basics'],
+  ['schedule', 'Appointments'],
+  ['registration', 'Registration'],
+  ['room', 'Room & offer'],
+  ['reminders', 'Reminders'],
+  ['stats', 'Analytics'],
 ];
 
 const FIELDS = ['title', 'slug', 'description', 'presenter_name', 'presenter_photo', 'video', 'duration_s', 'schedule', 'settings'] as const;
@@ -83,14 +83,14 @@ export function WebinarEditor({ id, tab = 'basics' }: { id: string; tab?: string
         }
       >
         <button className="btn secondary" onClick={() => navigate('webinars')}>
-          ← Alle Webinare
+          ← All webinars
         </button>
         <button className="btn secondary" data-tour="webinar-save" disabled={!dirty || busy} onClick={() => save()}>
           {dirty ? "Save" : "Saved ✓"}
         </button>
         {published ? (
-          <button className="btn secondary" disabled={busy} onClick={() => save({ status: 'draft' }, 'Zurück im Entwurf – die Seite ist nicht mehr erreichbar')}>
-            Zurück zum Entwurf
+          <button className="btn secondary" disabled={busy} onClick={() => save({ status: 'draft' }, 'Returned to draft. The page is no longer available.')}>
+            Return to draft
           </button>
         ) : (
           <button className="btn" data-tour="webinar-publish" disabled={busy} onClick={() => save({ status: 'published' }, "Published")}>
@@ -100,13 +100,13 @@ export function WebinarEditor({ id, tab = 'basics' }: { id: string; tab?: string
       </PageHead>
       {!published && w.problems?.length > 0 && (
         <div className="wb-callout" role="note">
-          <b>Zum Veröffentlichen fehlt noch:</b>
+          <b>Complete these items before publishing:</b>
           <ul>
             {w.problems.map((p: string) => (
               <li key={p}>{p}</li>
             ))}
           </ul>
-          <span className="muted small">Das Video und die Termine speicherst du in den Tabs „Grunddaten“ und „Termine“.</span>
+          <span className="muted small">Set up the video and sessions in the “Overview” and “Sessions” tabs.</span>
         </div>
       )}
       <Tabs tabs={TABS} value={tab} onChange={(t) => navigate(`webinars/${id}/${t}`)} />
@@ -117,11 +117,11 @@ export function WebinarEditor({ id, tab = 'basics' }: { id: string; tab?: string
         {tab === 'room' && <RoomTab {...props} />}
         {tab === 'reminders' && <RemindersTab {...props} />}
         {tab === 'stats' && <StatsTab {...props} />}
-        {!TABS.some(([k]) => k === tab) && <Empty>Diesen Reiter gibt es nicht.</Empty>}
+        {!TABS.some(([k]) => k === tab) && <Empty>This tab does not exist.</Empty>}
       </div>
       {dirty && tab !== 'stats' && (
         <div className="wb-savebar" role="status">
-          <span>Ungespeicherte Änderungen</span>
+          <span>Unsaved changes</span>
           <button className="btn" disabled={busy} onClick={() => save()}>
             Save
           </button>

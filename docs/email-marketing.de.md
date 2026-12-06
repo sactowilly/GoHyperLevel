@@ -17,7 +17,7 @@ Campaigns with the depth of Klaviyo, ActiveCampaign or Brevo – without extra s
 
 ## Simple mode
 
-In [simple mode](theming.md#einfach-modus), the campaign draft shows only name, channel, subject, content, smart list,
+In [simple mode](theming.md#simple-mode), the campaign draft shows only name, channel, subject, content, smart list,
 tags, test and sending. Behind **More fields** you find: sender name and *Text is HTML*, segment as well as “With any of these
 tags”/“Without tags”, **A/B test & reminder to non-openers** and **Send time per contact & speed**. Each area
 opens by itself as soon as something is set in it. In the e-mail designer, colors, spacing, alignment and

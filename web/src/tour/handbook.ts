@@ -138,24 +138,8 @@ export function placeLabel(route: string, _lang: HandbookLang = 'en'): string {
   return tab ? `${first} → ${tab}` : first;
 }
 
-/** The fixed wording around the tour texts. */
+/** Fixed English wording around the tour texts. Legacy language arguments still resolve to English. */
 const WORDS = {
-  de: {
-    chapter: (n: number, title: string) => `Kapitel ${n}: ${title}`,
-    minutes: (m: number, admin?: boolean) => `ca. ${m} Minuten${admin ? ', nur für die Agentur' : ''}`,
-    howTo: "*So geht's:*",
-    learned: '**Das hast du gelernt:**',
-    more: 'Mehr dazu:',
-    title: (brand: string) => `Handbuch: Die Firma mit ${brand} übernehmen`,
-    intro: (brand: string, chapters: number, hours: number) =>
-      `Dieses Handbuch ist die gedruckte Fassung des Gesamt-Guides **„Firma übernehmen“** aus der **Akademie** (Menüpunkt *Akademie* in ${brand}). Es führt eine Nachfolgerin oder einen Nachfolger in ${chapters} Kapiteln durch alles, was man braucht, um die Firma zu führen – vom sicheren Zugang über die Tagesroutine bis zum Betrieb des Servers. Zusammen dauert das etwa ${hours} Stunden; jedes Kapitel lässt sich einzeln machen und später fortsetzen.`,
-    tip: '> Am besten machst du die Kapitel direkt in der App: Die Tour markiert dort jedes Feld und jeden Knopf, erklärt ihn und wartet, bis du ihn ausprobiert hast. Zum Üben legt die Akademie auf Wunsch eine **Übungs-Firma** mit erfundenen Kunden an – dort kann nichts kaputtgehen und nichts wird verschickt.',
-    contents: '**Inhalt**',
-    appendix: '## Anhang: Alle Modul-Touren',
-    appendixIntro: 'Neben dem Gesamt-Guide gibt es für jeden Bereich eine kurze Tour (5–15 Schritte). Du findest sie in der Akademie oder über das **?** oben rechts auf jeder Seite.',
-    tour: (steps: number, m: number, admin?: boolean) => `${steps} Schritte, ca. ${m} Min.${admin ? ', Agentur' : ''}`,
-  },
-  en: {
     chapter: (n: number, title: string) => `Chapter ${n}: ${title}`,
     minutes: (m: number, admin?: boolean) => `about ${m} minutes${admin ? ', agency only' : ''}`,
     howTo: '*How to:*',
@@ -169,8 +153,7 @@ const WORDS = {
     appendix: '## Appendix: All module tours',
     appendixIntro: 'Besides the complete guide, every area has a short tour (5–15 steps). You will find them in the Academy or via the **?** at the top right of every page.',
     tour: (steps: number, m: number, admin?: boolean) => `${steps} steps, about ${m} min.${admin ? ', agency' : ''}`,
-  },
-} satisfies Record<HandbookLang, unknown>;
+};
 
 /** Where a chapter's „Mehr dazu“ link points in the English handbook when the English page has other headings. */
 const DOCS_EN: Record<string, string> = {
@@ -181,6 +164,11 @@ const DOCS_EN: Record<string, string> = {
   'README#backup': 'backups.md',
   'self-hosting.de#google-bewertungen': 'self-hosting.md#google-reviews',
   'bug-reports.de#fehler-melden': 'bug-reports.md#reporting-a-bug',
+  'bug-reports#report-a-bug': 'bug-reports.md#reporting-a-bug',
+  'handbook#chapter-4-customers--projects': 'handbook.md#chapter-4-clients--projects',
+  'self-hosting#twilio-telephony': 'self-hosting.md#telephony-twilio',
+  'self-hosting#google--microsoft-oauth': 'self-hosting.md#connect-google--microsoft-oauth',
+  'integrations#lexware-office-sevdesk-live-sync': 'integrations.md#lexware-office-and-sevdesk-live-sync',
 };
 
 export function docTarget(docs: NonNullable<Tour['docs']>, lang: HandbookLang): string {
@@ -191,7 +179,7 @@ export function docTarget(docs: NonNullable<Tour['docs']>, lang: HandbookLang): 
   if (legacyChapter) {
     const number = Number(legacyChapter[1]);
     const tour = JOURNEY.find((item) => item.chapter === number);
-    if (tour) return `handbook.md#${slug(WORDS.en.chapter(number, tourText(tour.title, 'en')))}`;
+    if (tour) return `handbook.md#${slug(WORDS.chapter(number, tourText(tour.title, 'en')))}`;
   }
   // Legacy tour definitions often name a German README anchor. Keep those links useful in
   // this English-only build by taking readers to the English feature index instead.
@@ -233,7 +221,7 @@ export const unusedTranslations = () => {
 };
 
 function chapter(t: Tour, brand: string, lang: HandbookLang): string {
-  const w = WORDS[lang];
+  const w = WORDS;
   const tr = translator(lang);
   const plain = (s: string) => tr(s).replace(/\{brand\}/g, brand).replace(/\s+/g, ' ').trim();
   const out: string[] = [];
@@ -253,16 +241,16 @@ function chapter(t: Tour, brand: string, lang: HandbookLang): string {
   return out.join('\n');
 }
 
-/** German stays as written; English comes from handbook.en.ts (a text without a line falls back to German). */
+/** Legacy tour message IDs map to English. Unknown source strings remain visible to coverage tests. */
 const translator = (_lang: HandbookLang) => (s: string) => HANDBOOK_EN[s] ?? s;
 
-/** A tour text (title, summary, group, chapter step) in the UI language – what the handbook translates; the rest stays German. */
+/** A tour text (title, summary, group, chapter step) in English. */
 export const tourText = (s: string, lang: HandbookLang): string => translator(lang)(s);
 
 export function handbookMarkdown(brand = 'HyperLevel', lang: HandbookLang = 'en'): string {
   // Keep legacy call signatures and document paths while always publishing the English guide.
   lang = 'en';
-  const w = WORDS[lang];
+  const w = WORDS;
   const tr = translator(lang);
   const plain = (s: string) => tr(s).replace(/\{brand\}/g, brand).replace(/\s+/g, ' ').trim();
   const minutes = JOURNEY.reduce((s, t) => s + t.minutes, 0);

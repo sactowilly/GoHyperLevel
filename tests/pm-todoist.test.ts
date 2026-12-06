@@ -44,7 +44,7 @@ describe('todoist sync with the planner', () => {
     await sync();
     expect(fake.items.get(item.id).checked).toBe(true);
     // … and back to an open one reopens it
-    await pm(`/api/pm/tasks/${parent.id}/move`, { status: 'In Arbeit' });
+    await pm(`/api/pm/tasks/${parent.id}/move`, { status: 'In progress' });
     await sync();
     expect(fake.items.get(item.id).checked).toBe(false);
     // a rename or a new due date in the planner reaches Todoist too
@@ -59,17 +59,17 @@ describe('todoist sync with the planner', () => {
     await sync();
     const imported = (await t.api.get('/api/pm/tasks?q=Todoist%20angelegt')).data.tasks.find((x: any) => x.title === 'In Todoist angelegt');
     expect(imported).toBeTruthy();
-    expect(imported).toMatchObject({ project: { name: 'Allgemein' }, status: { name: 'Offen' }, done: false });
+    expect(imported).toMatchObject({ project: { name: 'General' }, status: { name: 'Open' }, done: false });
 
     fake.edit(remote.id, { checked: true, completed_at: new Date().toISOString() });
     await sync();
     const done = (await t.api.get(`/api/pm/tasks/${imported.id}`)).data;
-    expect(done.task).toMatchObject({ done: true, status: { name: 'Erledigt' } });
+    expect(done.task).toMatchObject({ done: true, status: { name: 'Done' } });
     expect(Number((await t.api.get('/api/tasks?status=all')).data.find((x: any) => x.id === imported.id).done)).toBe(1);
 
     fake.edit(remote.id, { checked: false, completed_at: null });
     await sync();
-    expect((await t.api.get(`/api/pm/tasks/${imported.id}`)).data.task).toMatchObject({ done: false, status: { name: 'Offen' } });
+    expect((await t.api.get(`/api/pm/tasks/${imported.id}`)).data.task).toMatchObject({ done: false, status: { name: 'Open' } });
   });
 
   it('keeps the plain task list and the planner in sync both ways', async () => {
@@ -77,7 +77,7 @@ describe('todoist sync with the planner', () => {
     await sync();
     expect(fake.byContent('Nur Liste')).toBeTruthy();
     // it is a planner task in the default project …
-    expect((await t.api.get(`/api/pm/tasks/${plain.id}`)).data).toMatchObject({ task: { title: 'Nur Liste', status: { name: 'Offen' } }, project: { name: 'Allgemein' } });
+    expect((await t.api.get(`/api/pm/tasks/${plain.id}`)).data).toMatchObject({ task: { title: 'Nur Liste', status: { name: 'Open' } }, project: { name: 'General' } });
     // … and finishing it through the planner shows in the plain list, and so in Todoist
     await pm(`/api/pm/tasks/${plain.id}/move`, { category: 'done' });
     expect(Number((await t.api.get('/api/tasks?status=all')).data.find((x: any) => x.id === plain.id).done)).toBe(1);

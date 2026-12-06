@@ -27,7 +27,7 @@ import { COMPANY_COLUMNS, defaultColumns } from '../areas/easy-core';
 import '../areas/easy-core.css';
 import { SortableGrid } from '../sortable/Sortable';
 
-/** Firmen: list with filters, columns and saved views; company page with everything linked to it. */
+/** Companies: list with filters, columns and saved views; company page with everything linked to it. */
 
 const SIZES = ['1-10', '11-50', '51-200', '201-500', '501-1000', '1000+'];
 export const COMPANY_STANDARD: FieldDef[] = [
@@ -36,21 +36,21 @@ export const COMPANY_STANDARD: FieldDef[] = [
   { key: 'industry', label: "Industry", type: 'text' },
   { key: 'size', label: "Size", type: 'select', options: SIZES },
   { key: 'lifecycle_stage', label: "Stage", type: 'select', options: Object.keys(LIFECYCLE), optionLabels: LIFECYCLE },
-  { key: 'owner_id', label: 'Zuständig', type: 'user' },
+  { key: 'owner_id', label: 'Owner', type: 'user' },
   { key: 'phone', label: "Phone", type: 'phone' },
   { key: 'website', label: "Website", type: 'url' },
   { key: 'address', label: "Address", type: 'text' },
   { key: 'postal_code', label: "Postcode", type: 'text' },
-  { key: 'city', label: 'Ort', type: 'text' },
+  { key: 'city', label: 'City', type: 'text' },
   { key: 'country', label: "Country", type: 'text' },
   { key: 'description', label: "Description", type: 'textarea' },
 ];
 const COMPUTED: FieldDef[] = [
   { key: 'contacts_count', label: "Contacts", type: 'number' },
   { key: 'deals_count', label: 'Deals', type: 'number' },
-  { key: 'deals_value', label: 'Deal-Wert', type: 'currency' },
+  { key: 'deals_value', label: 'Deal value', type: 'currency' },
   { key: 'created_at', label: "Created", type: 'datetime' },
-  { key: 'updated_at', label: "Changed", type: 'datetime' },
+  { key: 'updated_at', label: "Updated", type: 'datetime' },
 ];
 const VIEW_KEY = 'pghl_companies_view';
 
@@ -69,18 +69,18 @@ function NewCompany({ onClose, onSaved }: { onClose: () => void; onSaved: (c: an
   const save = async () => {
     const r = await act(() => api.post('/api/companies', { ...c, owner_id: c.owner_id || null }));
     if (r) {
-      toast(r.created ? "Company created" : `Gibt es schon (${r.domain}) – aktualisiert`);
+      toast(r.created ? "Company created" : `Already exists (${r.domain}) – updated`);
       onSaved(r);
     }
   };
   return (
-    <Modal title="Neue Firma" onClose={onClose} footer={<button className="btn" disabled={!c.name && !c.domain} onClick={save}>Save</button>}>
+    <Modal title="New company" onClose={onClose} footer={<button className="btn" disabled={!c.name && !c.domain} onClick={save}>Save</button>}>
       <div className="grid2">
         <Field label="Name *" tour="company-name">
-          <Input value={c.name} onChange={(v) => setC({ ...c, name: v })} autoFocus placeholder="Muster GmbH" />
+          <Input value={c.name} onChange={(v) => setC({ ...c, name: v })} autoFocus placeholder="Example Inc." />
         </Field>
-        <Field label="Domain" hint="Kontakte mit dieser E-Mail-Domain werden verknüpft" tour="company-domain">
-          <Input value={c.domain} onChange={(v) => setC({ ...c, domain: v })} placeholder="muster.de" />
+        <Field label="Domain" hint="Contacts with this email domain will be associated" tour="company-domain">
+          <Input value={c.domain} onChange={(v) => setC({ ...c, domain: v })} placeholder="example.com" />
         </Field>
         <Field label="Industry">
           <Input value={c.industry} onChange={(v) => setC({ ...c, industry: v })} />
@@ -93,10 +93,10 @@ function NewCompany({ onClose, onSaved }: { onClose: () => void; onSaved: (c: an
         <Field label="Stage">
           <Select value={c.lifecycle_stage} onChange={(v) => setC({ ...c, lifecycle_stage: v })} placeholder="–" options={Object.entries(LIFECYCLE)} />
         </Field>
-        <Field label="Zuständig">
+        <Field label="Owner">
           <Select value={c.owner_id} onChange={(v) => setC({ ...c, owner_id: v })} placeholder="–" options={users.map((u) => [u.id, u.name] as [string, string])} />
         </Field>
-        <Field label="Ort">
+        <Field label="City">
           <Input value={c.city} onChange={(v) => setC({ ...c, city: v })} />
         </Field>
         <Field label="Phone">
@@ -116,15 +116,15 @@ function CompanySettings({ onClose }: { onClose: () => void }) {
     if (r) s.setData(r);
   };
   return (
-    <Modal title="Firmen-Einstellungen" onClose={onClose}>
+    <Modal title="Company settings" onClose={onClose}>
       {!s.data ? (
         <Spinner />
       ) : (
         <>
-          <Check tour="companies-auto" checked={s.data.auto_associate} onChange={(v) => set({ auto_associate: v })} label="Kontakte automatisch per E-Mail-Domain mit Firmen verknüpfen (nie bei Freemail wie gmail.com, web.de)" />
-          <Check checked={s.data.create_from_domain} onChange={(v) => set({ create_from_domain: v })} label="Für unbekannte Firmen-Domains automatisch eine Firma anlegen" />
-          <Check checked={s.data.create_from_text} onChange={(v) => set({ create_from_text: v })} label="Aus dem Feld „Firma“ am Kontakt eine Firma anlegen und als primäre verknüpfen" />
-          <p className="muted small">Das Feld „Firma“ am Kontakt zeigt immer den Namen der primären Firma – ändert man es, wird die passende Firma primär.</p>
+          <Check tour="companies-auto" checked={s.data.auto_associate} onChange={(v) => set({ auto_associate: v })} label="Automatically associate contacts with companies by email domain (excluding free email providers such as gmail.com)" />
+          <Check checked={s.data.create_from_domain} onChange={(v) => set({ create_from_domain: v })} label="Automatically create a company for an unknown company domain" />
+          <Check checked={s.data.create_from_text} onChange={(v) => set({ create_from_text: v })} label="Create a company from the contact’s Company field and set it as primary" />
+          <p className="muted small">The Company field on a contact always shows the primary company. Changing it updates the primary association.</p>
           <button
             className="btn secondary"
             disabled={busy}
@@ -132,10 +132,10 @@ function CompanySettings({ onClose }: { onClose: () => void }) {
               setBusy(true);
               const r = await act(() => api.post('/api/companies/sync'));
               setBusy(false);
-              if (r) toast(`${r.contacts} Kontakte geprüft · ${r.companies} Firmen`);
+              if (r) toast(`Checked ${r.contacts} contacts · ${r.companies} companies`);
             }}
           >
-            <Icon name="refresh" /> Alle Kontakte jetzt abgleichen
+            <Icon name="refresh" /> Sync all contacts now
           </button>
         </>
       )}
@@ -212,7 +212,7 @@ export function Companies() {
           Export
         </a>
         <button className="btn" data-tour="companies-new" onClick={() => setModal('new')}>
-          + Firma
+          + Company
         </button>
       </PageHead>
       <ViewsBar
@@ -231,7 +231,7 @@ export function Companies() {
       />
       <div className="row list-tools" data-tour="companies-tools">
         <div className="grow">
-          <Input value={q} onChange={(v) => (setQ(v), setPage(0))} placeholder="Name, Domain, Ort, Branche…" />
+          <Input value={q} onChange={(v) => (setQ(v), setPage(0))} placeholder="Name, domain, city, industry…" />
         </div>
         <button className={`btn secondary${active.length ? ' has-count' : ''}`} onClick={() => setShowFilters(!showFilters)} aria-expanded={showFilters}>
           <Icon name="filter" /> Filters{active.length ? ` (${active.length})` : ''}
@@ -250,16 +250,16 @@ export function Companies() {
       ) : list.data.companies.length ? (
         <RecordTable fields={fields} columns={columns} rows={list.data.companies} cell={cell} sort={sort} onSort={(s) => (setSort(s), setPage(0))} onRow={(r) => navigate(`companies/${r.id}`)} />
       ) : (
-        <Empty action={<button className="btn" onClick={() => setModal('new')}>Erste Firma anlegen</button>}>{debounced || active.length ? 'Keine Firma passt zu Suche und Filter.' : 'Noch keine Firmen. Kontakte mit Firmenname oder Firmen-E-Mail werden automatisch zugeordnet.'}</Empty>
+        <Empty action={<button className="btn" onClick={() => setModal('new')}>Create first company</button>}>{debounced || active.length ? 'No companies match your search and filters.' : 'No companies yet. Contacts with a company name or company email are associated automatically.'}</Empty>
       )}
       {list.data && <Pager total={list.data.total} page={page} size={50} onPage={setPage} />}
       {modal === 'new' && <NewCompany onClose={() => setModal('')} onSaved={(c) => navigate(`companies/${c.id}`)} />}
       {modal === 'import' && (
         <CsvImportModal
-          title="Firmen importieren (CSV)"
+          title="Import companies (CSV)"
           url="/api/companies/import"
-          hint="Kopfzeile mit z. B. Name, Domain, Branche, Größe, Telefon, Webseite, Ort – eigene Eigenschaften über ihren Namen. Gleiche Domain (sonst gleicher Name) wird aktualisiert statt doppelt angelegt."
-          placeholder="Name;Domain;Branche"
+          hint="Include a header row with columns such as Name, Domain, Industry, Size, Phone, Website, and City. Use custom property names for custom fields. Existing companies with the same domain (or name if no domain is available) will be updated instead of duplicated."
+          placeholder="Name;Domain;Industry"
           onClose={() => setModal('')}
           onDone={list.reload}
         />
@@ -278,25 +278,25 @@ function MergeModal({ company, onClose, onDone }: { company: any; onClose: () =>
     return () => clearTimeout(t);
   }, [q]);
   return (
-    <Modal title="Firmen zusammenführen" onClose={onClose}>
+    <Modal title="Merge companies" onClose={onClose}>
       <p className="muted" style={{ marginTop: 0 }}>
-        Die gewählte Firma wird in <strong>{company.name}</strong> übernommen: Kontakte, Deals, Notizen und leere Felder wandern hierher, danach wird sie gelöscht.
+        The selected company will be merged into <strong>{company.name}</strong>. Contacts, deals, notes, and empty fields will move to it, then the selected company will be deleted.
       </p>
-      <Input value={q} onChange={setQ} placeholder="Firma suchen…" autoFocus />
+      <Input value={q} onChange={setQ} placeholder="Search companies…" autoFocus />
       <div className="assoc-found" style={{ marginTop: 8 }}>
         {found.map((c) => (
           <button
             type="button"
             key={c.id}
             onClick={async () => {
-              if (!confirmAsk(`„${c.name}“ in „${company.name}“ zusammenführen?`)) return;
+              if (!confirmAsk(`Merge “${c.name}” into “${company.name}”?`)) return;
               if (await act(() => api.post(`/api/companies/${company.id}/merge`, { from_id: c.id }), "Merged")) onDone();
             }}
           >
-            <strong>{c.name}</strong> <span className="muted small">{[c.domain, c.city, `${c.contacts_count} Kontakte`].filter(Boolean).join(' · ')}</span>
+            <strong>{c.name}</strong> <span className="muted small">{[c.domain, c.city, `${c.contacts_count} contacts`].filter(Boolean).join(' · ')}</span>
           </button>
         ))}
-        {!found.length && <span className="muted small">Keine andere Firma gefunden.</span>}
+        {!found.length && <span className="muted small">No other companies found.</span>}
       </div>
     </Modal>
   );
@@ -338,18 +338,18 @@ export function CompanyDetail({ id }: { id: string }) {
             )}
             {co.domain ? ' · ' : ''}
             {co.lifecycle_stage && <Badge tone={stageTone(co.lifecycle_stage) as any}>{LIFECYCLE[co.lifecycle_stage]}</Badge>} Created {dt(co.created_at)}
-            {co.source ? ` · Quelle: ${co.source}` : ''}
+            {co.source ? ` · Source: ${co.source}` : ''}
           </>
         }
       >
         <Link to="companies" className="btn secondary">
-          ← Firmen
+          ← Companies
         </Link>
         <CanvasPin kind="company" id={id} name={co.name} />
         <button className="btn secondary" data-tour="company-merge" onClick={() => setMerge(true)}>
           Merge
         </button>
-        <button className="btn danger" onClick={async () => confirmAsk('Firma löschen? Kontakte und Deals bleiben erhalten.') && (await act(() => api.del(`/api/companies/${id}`), "Deleted")) && navigate('companies')}>
+        <button className="btn danger" onClick={async () => confirmAsk('Delete this company? Contacts and deals will be kept.') && (await act(() => api.del(`/api/companies/${id}`), "Deleted")) && navigate('companies')}>
           Delete
         </button>
       </PageHead>
@@ -359,9 +359,9 @@ export function CompanyDetail({ id }: { id: string }) {
           <div className="stat-value">{co.contacts.length}</div>
         </div>
         <div className="stat card">
-          <div className="muted">Deal-Wert</div>
+          <div className="muted">Deal value</div>
           <div className="stat-value">{euro(co.deals_value)}</div>
-          <div className="muted small">{co.deals.length} Deals, ohne verlorene</div>
+          <div className="muted small">{co.deals.length} deals, excluding lost</div>
         </div>
         <div className="stat card">
           <div className="muted">Open tasks</div>
@@ -378,8 +378,8 @@ export function CompanyDetail({ id }: { id: string }) {
               <Tabs
                 tabs={[
                   ['activity', "Activity"],
-                  ['notes', `Notizen (${co.notes.length})`],
-                  ['tasks', `Aufgaben (${openTasks})`],
+                  ['notes', `Notes (${co.notes.length})`],
+                  ['tasks', `Tasks (${openTasks})`],
                 ]}
                 value={tab}
                 onChange={setTab}
@@ -389,7 +389,7 @@ export function CompanyDetail({ id }: { id: string }) {
               {tab === 'activity' && (
                 <>
                   <p className="muted small" style={{ marginTop: 0 }}>
-                    Änderungen der Firma und die Aktivität aller verknüpften Kontakte.
+                    Company changes and activity from all associated contacts.
                   </p>
                   <Timeline items={co.timeline} />
                 </>
@@ -399,12 +399,12 @@ export function CompanyDetail({ id }: { id: string }) {
                 <>
                   <div className="row">
                     <div className="grow">
-                      <Input value={task.title} onChange={(v) => setTask({ ...task, title: v })} placeholder="Neue Aufgabe zur Firma" />
+                      <Input value={task.title} onChange={(v) => setTask({ ...task, title: v })} placeholder="New task for this company" />
                     </div>
                     <div style={{ width: 170 }}>
                       <Input type="date" value={task.due_at} onChange={(v) => setTask({ ...task, due_at: v })} aria-label="Due on" />
                     </div>
-                    <button className="btn" disabled={!task.title} aria-label="Aufgabe anlegen" onClick={() => act(() => api.post(`/api/companies/${id}/tasks`, { ...task, due_at: task.due_at ? new Date(task.due_at).toISOString() : null })).then(() => (setTask({ title: '', due_at: '' }), c.reload()))}>
+                    <button className="btn" disabled={!task.title} aria-label="Create task" onClick={() => act(() => api.post(`/api/companies/${id}/tasks`, { ...task, due_at: task.due_at ? new Date(task.due_at).toISOString() : null })).then(() => (setTask({ title: '', due_at: '' }), c.reload()))}>
                       +
                     </button>
                   </div>
@@ -414,7 +414,7 @@ export function CompanyDetail({ id }: { id: string }) {
                   {co.contact_tasks.length > 0 && (
                     <>
                       <div className="prop-group" style={{ marginTop: 14 }}>
-                        Offene Aufgaben der Kontakte
+                        Open tasks for contacts
                       </div>
                       {co.contact_tasks.map((t: any) => (
                         <div key={t.id} className="small" style={{ padding: '4px 0' }}>
@@ -423,14 +423,14 @@ export function CompanyDetail({ id }: { id: string }) {
                       ))}
                     </>
                   )}
-                  {!co.tasks.length && !co.contact_tasks.length && <p className="muted">Keine Aufgaben.</p>}
+                  {!co.tasks.length && !co.contact_tasks.length && <p className="muted">No tasks.</p>}
                 </>
               )}
             </div>
           </div>
         </div>
         <div className="rec-side">
-          <AssociationsPanel type="company" id={id} title="Kontakte, Deals & mehr" exclude={['task']} onChange={c.reload} />
+          <AssociationsPanel type="company" id={id} title="Contacts, deals & more" exclude={['task']} onChange={c.reload} />
         </div>
       </div>
       {merge && <MergeModal company={co} onClose={() => setMerge(false)} onDone={() => (setMerge(false), c.reload())} />}

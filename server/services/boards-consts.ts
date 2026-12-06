@@ -16,10 +16,12 @@ export const LIMITS = {
   proposalMinutes: 30,
 };
 
-/** Accent colours by name (the agent says "blau", the picker shows swatches). */
+/** Stored accent keys stay stable for existing boards and integrations. */
 export const ACCENTS: Record<string, string> = { blau: '#2563eb', grün: '#16a34a', violett: '#7c3aed', orange: '#ea580c', rot: '#dc2626', türkis: '#0891b2', rosa: '#db2777', grau: '#64748b' };
 
-export const accentName = (hex: string) => Object.entries(ACCENTS).find(([, v]) => v === hex)?.[0] ?? hex;
+const ACCENT_LABELS: Record<string, string> = { '#2563eb': 'blue', '#16a34a': 'green', '#7c3aed': 'purple', '#ea580c': 'orange', '#dc2626': 'red', '#0891b2': 'teal', '#db2777': 'pink', '#64748b': 'gray' };
+export const accentName = (hex: string) => ACCENT_LABELS[hex] ?? hex;
+export const accentLabel = (key: string) => ACCENT_LABELS[ACCENTS[key] ?? ''] ?? key;
 
 /** Icons a board can have (keys of the web app's icon map). */
 export const BOARD_ICONS = ['boards', 'dashboard', 'project', 'tasks', 'deal', 'contacts', 'ticket', 'calendars', 'sparkles', 'heart', 'trophy', 'goal', 'social', 'products', 'invoices', 'conversations', 'campaigns', 'bot', 'gauge', 'star', 'funnels', 'calculator', 'company', 'courses', 'inbox', 'kanban', 'wiki', 'flag', 'attribution', 'house'] as const;

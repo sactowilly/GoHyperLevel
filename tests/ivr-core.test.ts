@@ -70,9 +70,9 @@ describe('telephone menu: flow definition', () => {
   it('points out unreachable steps and endless announcement loops without refusing them', () => {
     const f = cleanFlow(flow(), refs);
     f.nodes.extra = { id: 'extra', type: 'hangup', label: 'Verwaist', say: '' };
-    expect(flowIssues(f).join(' ')).toContain('„Verwaist“ ist von keinem Schritt aus erreichbar');
+    expect(flowIssues(f).join(' ')).toContain('“Verwaist” is not reachable from any step.');
     const loop = cleanFlow({ start: 'a', nodes: [{ id: 'a', type: 'say', label: 'A', say: 'x', next: 'b' }, { id: 'b', type: 'say', label: 'B', say: 'y', next: 'a' }] }, refs);
-    expect(flowIssues(loop).join(' ')).toContain('im Kreis');
+    expect(flowIssues(loop).join(' ')).toContain('loops without giving the caller a chance to press a key');
   });
 });
 

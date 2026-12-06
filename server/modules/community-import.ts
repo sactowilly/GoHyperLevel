@@ -49,11 +49,11 @@ export const communityImportModule: Module = {
 
     router.get('/api/community/groups/:id/export/members.csv', 'location', (ctx): RawResult => {
       const g = mustGroup(ctx.locationId, ctx.params.id);
-      return { __raw: true, status: 200, headers: { 'content-type': 'text/csv; charset=utf-8', 'content-disposition': `attachment; filename="${g.slug}-mitglieder.csv"`, 'cache-control': 'no-store' }, body: exportMembersCsv(app, g) };
+      return { __raw: true, status: 200, headers: { 'content-type': 'text/csv; charset=utf-8', 'content-disposition': `attachment; filename="${g.slug}-members.csv"`, 'cache-control': 'no-store' }, body: exportMembersCsv(app, g) };
     });
     router.get('/api/community/groups/:id/export/posts.json', 'location', (ctx): RawResult => {
       const g = mustGroup(ctx.locationId, ctx.params.id);
-      return { __raw: true, status: 200, headers: { 'content-type': 'application/json; charset=utf-8', 'content-disposition': `attachment; filename="${g.slug}-beitraege.json"`, 'cache-control': 'no-store' }, body: JSON.stringify(exportPostsJson(app, g), null, 2) };
+      return { __raw: true, status: 200, headers: { 'content-type': 'application/json; charset=utf-8', 'content-disposition': `attachment; filename="${g.slug}-posts.json"`, 'cache-control': 'no-store' }, body: JSON.stringify(exportPostsJson(app, g), null, 2) };
     });
   },
 };

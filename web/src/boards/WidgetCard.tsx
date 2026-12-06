@@ -24,17 +24,17 @@ export function WidgetCard({ w, type, data, loading, part, edit, selected, fresh
         <h3 title={title}>{title}</h3>
         <span className="bd-card-tools">
           {!edit && url && (
-            <Go url={url} className="bd-iconbtn" label={`${title} öffnen`}>
+            <Go url={url} className="bd-iconbtn" label={`Open ${title}`}>
               <Icon name="external" size={14} />
             </Go>
           )}
           {edit && (
             <>
               {moveMenu}
-              <button type="button" className="bd-iconbtn" onClick={onSettings} aria-label={`${title}: Einstellungen`} title="Settings" data-tour="board-widget-settings">
+              <button type="button" className="bd-iconbtn" onClick={onSettings} aria-label={`${title}: settings`} title="Settings" data-tour="board-widget-settings">
                 <Icon name="properties" size={15} />
               </button>
-              <button type="button" className="bd-iconbtn danger" onClick={onRemove} aria-label={`${title} entfernen`} title="Remove">
+              <button type="button" className="bd-iconbtn danger" onClick={onRemove} aria-label={`Remove ${title}`} title="Remove">
                 <Icon name="trash" size={15} />
               </button>
             </>
@@ -42,7 +42,7 @@ export function WidgetCard({ w, type, data, loading, part, edit, selected, fresh
         </span>
       </header>
       <div className="bd-body" data-kind={view?.kind ?? 'loading'}>
-        {!view ? loading ? <Skeleton /> : <Quiet text="Keine Daten." /> : <Body view={view} title={title} height={part.height - HEAD - 22} onChanged={onRefresh} />}
+        {!view ? loading ? <Skeleton /> : <Quiet text="No data." /> : <Body view={view} title={title} height={part.height - HEAD - 22} onChanged={onRefresh} />}
       </div>
       {part.resizer}
       <span className="sr-only">{edit ? part.position : ''}</span>

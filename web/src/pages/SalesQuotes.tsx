@@ -9,14 +9,13 @@ import { SortableGrid } from '../sortable/Sortable';
 const { QuoteApprovalPanel, QuoteApprovalInbox } = lazyPages(() => import('./QuoteApproval'), 'QuoteApprovalPanel', 'QuoteApprovalInbox');
 
 /**
- * Angebote aus dem Deal: Positionen, Varianten zur Auswahl, optionale Positionen, Anzahlung, Gültigkeit. Der Kunde bekommt eine
- * eigene Seite, wählt, nimmt an und unterschreibt dort; danach entstehen Angebot mit Nummer und – auf Wunsch – Anzahlungs- oder Rechnung.
+ * Quotes from deals: line items, options, optional items, deposits, and validity. Customers select an option and sign on a dedicated page.
  */
 
 const PAYMENT: { value: string; label: string; text: string }[] = [
-  { value: 'none', label: 'Nichts bei Annahme', text: 'Die Rechnung schreibst du später (aus dem angenommenen Angebot).' },
-  { value: 'deposit', label: 'Anzahlung', text: 'Bei Annahme geht sofort eine Anzahlungsrechnung mit Zahlungslink an den Kunden.' },
-  { value: 'full', label: 'Voller Betrag', text: 'Bei Annahme geht sofort die Rechnung über alles mit Zahlungslink raus.' },
+  { value: 'none', label: 'Nothing due on acceptance', text: 'Create the invoice later from the accepted quote.' },
+  { value: 'deposit', label: 'Deposit', text: 'When accepted, a deposit invoice with a payment link is sent to the customer.' },
+  { value: 'full', label: 'Full amount', text: 'When accepted, an invoice for the full amount with a payment link is sent immediately.' },
 ];
 
 interface OptionDraft {
@@ -33,7 +32,7 @@ function Totals({ t, currency }: { t: any; currency: string }) {
     <div className="totals" data-tour="quote-totals">
       {t.discount_cents > 0 && (
         <div className="muted">
-          <span>Rabatte</span>
+          <span>Discounts</span>
           <span>– {eur(t.discount_cents, currency)}</span>
         </div>
       )}
@@ -48,7 +47,7 @@ function Totals({ t, currency }: { t: any; currency: string }) {
         </div>
       ))}
       <div className="big">
-        <span>Gesamt</span>
+          <span>Total</span>
         <span>{eur(t.total_cents, currency)}</span>
       </div>
     </div>
@@ -60,24 +59,24 @@ function SendDialog({ quote, onClose, onSent }: { quote: any; onClose: () => voi
   const [subject, setSubject] = useState('');
   const [body, setBody] = useState('');
   const go = async () => {
-    const r = await act(() => api.post(`/api/quotes/${quote.id}/send`, { deliver, subject, body }), deliver ? "Quote sent" : 'Angebot freigegeben');
+    const r = await act(() => api.post(`/api/quotes/${quote.id}/send`, { deliver, subject, body }), deliver ? "Quote sent" : 'Quote approved');
     if (r) onSent();
   };
   return (
-    <Modal title={`Angebot ${quote.number || ''} senden`.trim()} className="sales-modal" onClose={onClose} footer={<button className="btn" onClick={go} data-tour="quote-send-go">{deliver ? "Send" : 'Freigeben'}</button>}>
+    <Modal title={`Send quote ${quote.number || ''}`.trim()} className="sales-modal" onClose={onClose} footer={<button className="btn" onClick={go} data-tour="quote-send-go">{deliver ? "Send" : 'Approve'}</button>}>
       <p className="muted">
-        To <b>{quote.contact ? quote.contact.name : '–'}</b>
-        {quote.contact?.email ? ` (${quote.contact.email})` : ''}. Der Kunde bekommt einen Link zur Angebotsseite, wählt dort und unterschreibt. Mit dem Senden bekommt das Angebot seine Nummer – danach lässt es sich nicht mehr ändern (nur eine neue Version anlegen).
+        Send a link to <b>{quote.contact ? quote.contact.name : '–'}</b>
+        {quote.contact?.email ? ` (${quote.contact.email})` : ''}. The customer can review the quote, select an option, and sign. Sending assigns a quote number and locks the quote; create a new version to make changes.
       </p>
-      <Check checked={deliver} onChange={setDeliver} label="Per E-Mail senden" />
-      {!deliver && <p className="muted small">Das Angebot wird nur freigegeben – den Link gibst du selbst weiter (Chat, Telefon, eigene Mail).</p>}
+      <Check checked={deliver} onChange={setDeliver} label="Send by email" />
+      {!deliver && <p className="muted small">The quote is approved for sharing. You can send the link yourself by chat, phone, or email.</p>}
       {deliver && (
         <>
-          <Field label="Betreff (optional)">
-            <Input value={subject} onChange={setSubject} placeholder="Ihr Angebot {{quote.number}} von {{location.name}}" />
+          <Field label="Subject (optional)">
+            <Input value={subject} onChange={setSubject} placeholder="Your quote {{quote.number}} from {{location.name}}" />
           </Field>
-          <Field label="Text (optional)" hint="Platzhalter: {{contact.first_name}}, {{quote.number}}, {{quote.title}}, {{quote.url}}, {{quote.total}}, {{quote.valid_until}}">
-            <Textarea value={body} onChange={setBody} rows={6} placeholder="Leer = Standardtext mit dem Link" />
+          <Field label="Message (optional)" hint="Placeholders: {{contact.first_name}}, {{quote.number}}, {{quote.title}}, {{quote.url}}, {{quote.total}}, {{quote.valid_until}}">
+            <Textarea value={body} onChange={setBody} rows={6} placeholder="Leave blank to use the default message with the link" />
           </Field>
         </>
       )}
@@ -119,7 +118,7 @@ export function QuoteEditor({ id, onClose, onChanged }: { id: string; onClose: (
     options: f.options.map((o: OptionDraft) => ({ ...(o.id ? { id: o.id } : {}), name: o.name, description: o.description, recommended: o.recommended, items: o.items.map((l) => fromDraft(l, true)) })),
   });
   const save = async (quiet = false) => {
-    const r = await act(() => api.patch(`/api/quotes/${id}`, body()), quiet ? undefined : 'Angebot gespeichert');
+    const r = await act(() => api.patch(`/api/quotes/${id}`, body()), quiet ? undefined : 'Quote saved');
     if (r) (q.setData(r), onChanged());
     return r;
   };
@@ -128,7 +127,7 @@ export function QuoteEditor({ id, onClose, onChanged }: { id: string; onClose: (
   const setOpt = (i: number, patch: Partial<OptionDraft>) => setF({ ...f, options: f.options.map((o: OptionDraft, j: number) => (j === i ? { ...o, ...patch } : o)) });
   return (
     <Modal
-      title={`${data.number ? `Angebot ${data.number}` : "Quote"}: ${data.title}`}
+      title={`${data.number ? `Quote ${data.number}` : "Quote"}: ${data.title}`}
       wide
       className="sales-modal"
       onClose={onClose}
@@ -142,27 +141,27 @@ export function QuoteEditor({ id, onClose, onChanged }: { id: string; onClose: (
               Save
             </button>
             <button className="btn" onClick={async () => (await save(true)) && setSend(true)} data-tour="quote-send">
-              Speichern &amp; senden…
+              Save &amp; send…
             </button>
           </>
         ) : (
           <>
-            <button className="btn secondary" onClick={async () => (await act(() => api.post(`/api/quotes/${id}/duplicate`, {}), 'Neue Version angelegt')) && (onChanged(), onClose())}>
-              Neue Version
+            <button className="btn secondary" onClick={async () => (await act(() => api.post(`/api/quotes/${id}/duplicate`, {}), 'New version created')) && (onChanged(), onClose())}>
+              New version
             </button>
             {['sent', 'viewed', 'expired'].includes(data.status) && (
               <>
                 <button className="btn secondary" onClick={() => setSend(true)}>
                   Send again
                 </button>
-                <button className="btn danger" onClick={async () => confirmAsk('Angebot zurückziehen? Der Link zeigt dann „zurückgezogen“.') && (await act(() => api.post(`/api/quotes/${id}/void`, {}), "Withdrawn")) && refresh()}>
-                  Zurückziehen
+                <button className="btn danger" onClick={async () => confirmAsk('Withdraw this quote? The link will show that it was withdrawn.') && (await act(() => api.post(`/api/quotes/${id}/void`, {}), "Withdrawn")) && refresh()}>
+                  Withdraw
                 </button>
               </>
             )}
             {data.status === 'accepted' && data.estimate_id && !data.final_invoice_id && data.invoice_kind !== 'standard' && (
-              <button className="btn" onClick={async () => (await act(() => api.post(`/api/quotes/${id}/invoice`, {}), data.invoice_kind === 'partial' ? 'Schlussrechnung (Entwurf) angelegt' : 'Rechnung (Entwurf) angelegt')) && refresh()} data-tour="quote-invoice">
-                {data.invoice_kind === 'partial' ? 'Schlussrechnung erstellen' : 'Rechnung erstellen'}
+              <button className="btn" onClick={async () => (await act(() => api.post(`/api/quotes/${id}/invoice`, {}), data.invoice_kind === 'partial' ? 'Final invoice draft created' : 'Invoice draft created')) && refresh()} data-tour="quote-invoice">
+                {data.invoice_kind === 'partial' ? 'Create final invoice' : 'Create invoice'}
               </button>
             )}
           </>
@@ -174,7 +173,7 @@ export function QuoteEditor({ id, onClose, onChanged }: { id: string; onClose: (
         <span className="muted">
           {data.contact?.name ?? ''} · Deal „{data.deal?.name}“ · Version {data.revision}
         </span>
-        {data.valid_until && <span className="muted">gültig bis {d(`${data.valid_until}T12:00:00`)}</span>}
+          {data.valid_until && <span className="muted">Valid until {d(`${data.valid_until}T12:00:00`)}</span>}
       </div>
       <Later>
         <QuoteApprovalPanel quoteId={id} version={data.updated_at} />
@@ -184,12 +183,12 @@ export function QuoteEditor({ id, onClose, onChanged }: { id: string; onClose: (
         <div className="quote-links">
           <Copy text={link} label="Copy link" />
           <a className="btn secondary" href={link} target="_blank" rel="noreferrer">
-            Kundenseite öffnen
+            Open customer page
           </a>
           {data.contract_id && <span className="badge green">Unterschrieben: {data.signer_name}</span>}
           {data.estimate && <a className="btn secondary" href={`/app/invoices/${data.estimate.id}`}>Quote {data.estimate.number}</a>}
-          {data.invoice && <a className="btn secondary" href={`/app/invoices/${data.invoice.id}`}>{data.invoice_kind === 'partial' ? 'Anzahlungsrechnung' : "Invoice"} {data.invoice.number || "(draft)"} · {data.invoice.status}</a>}
-          {data.final_invoice && <a className="btn secondary" href={`/app/invoices/${data.final_invoice.id}`}>Schlussrechnung (Entwurf)</a>}
+          {data.invoice && <a className="btn secondary" href={`/app/invoices/${data.invoice.id}`}>{data.invoice_kind === 'partial' ? 'Deposit invoice' : "Invoice"} {data.invoice.number || "(draft)"} · {data.invoice.status}</a>}
+          {data.final_invoice && <a className="btn secondary" href={`/app/invoices/${data.final_invoice.id}`}>Final invoice (draft)</a>}
           {data.paid_at && <Badge tone="green">Paid</Badge>}
         </div>
       )}
@@ -203,17 +202,17 @@ export function QuoteEditor({ id, onClose, onChanged }: { id: string; onClose: (
             <Input type="date" value={f.valid_until} onChange={(v) => setF({ ...f, valid_until: v })} />
           </Field>
         </div>
-        <Field label="Einleitung (Text vor den Positionen)" hint="Einfaches Format: **fett**, - Aufzählung, # Überschrift">
+        <Field label="Introduction (text before line items)" hint="Simple formatting: **bold**, - bullet list, # heading">
           <Textarea value={f.intro} onChange={(v) => setF({ ...f, intro: v })} rows={3} />
         </Field>
 
-        <Section title="Positionen (für alle Varianten)" tour="quote-items">
+        <Section title="Line items (for all options)" tour="quote-items">
           <LinesEditor lines={f.items} onChange={(items) => setF({ ...f, items })} products={products.data ?? []} currency={cur} optional tour="quote-lines" />
-          {f.options.length === 0 && <div className="lines-total">Summe netto der festen Positionen: <b>{eur(sumNet(f.items), cur)}</b></div>}
+          {f.options.length === 0 && <div className="lines-total">Fixed line items subtotal: <b>{eur(sumNet(f.items), cur)}</b></div>}
         </Section>
 
         <Section
-          title="Varianten zur Auswahl"
+          title="Options"
           tour="quote-options"
           actions={
             draft && f.options.length < 6 ? (
@@ -223,12 +222,12 @@ export function QuoteEditor({ id, onClose, onChanged }: { id: string; onClose: (
             ) : undefined
           }
         >
-          {f.options.length === 0 && <p className="muted small">Mit mehreren Varianten (z. B. „Basis“, „Plus“) wählt der Kunde genau eine; mit einer einzigen gehört sie einfach zum Angebot.</p>}
+          {f.options.length === 0 && <p className="muted small">When multiple options are available (for example, “Basic” and “Plus”), the customer chooses one. A single option is included automatically.</p>}
           {f.options.map((o: OptionDraft, i: number) => (
             <div className="opt-box" key={o.id ?? `o${i}`}>
               <div className="row">
                 <div className="grow">
-                  <Field label="Name der Variante">
+                  <Field label="Option name">
                     <Input value={o.name} onChange={(v) => setOpt(i, { name: v })} maxLength={120} />
                   </Field>
                 </div>
@@ -237,7 +236,7 @@ export function QuoteEditor({ id, onClose, onChanged }: { id: string; onClose: (
                     <Input value={o.description} onChange={(v) => setOpt(i, { description: v })} maxLength={1000} />
                   </Field>
                 </div>
-                <Check checked={o.recommended} onChange={(v) => setF({ ...f, options: f.options.map((x: OptionDraft, j: number) => ({ ...x, recommended: j === i ? v : v ? false : x.recommended })) })} label="Empfohlen" />
+                <Check checked={o.recommended} onChange={(v) => setF({ ...f, options: f.options.map((x: OptionDraft, j: number) => ({ ...x, recommended: j === i ? v : v ? false : x.recommended })) })} label="Recommended" />
                 {draft && (
                   <button type="button" className="btn small secondary" onClick={() => setF({ ...f, options: f.options.filter((_: unknown, j: number) => j !== i) })}>
                     Remove
@@ -245,34 +244,34 @@ export function QuoteEditor({ id, onClose, onChanged }: { id: string; onClose: (
                 )}
               </div>
               <LinesEditor lines={o.items} onChange={(items) => setOpt(i, { items })} products={products.data ?? []} currency={cur} optional />
-              {data.options[i] && <div className="lines-total">Preis dieser Variante (gespeicherter Stand): <b>{eur(data.options[i].totals.net_cents, cur)}</b> net</div>}
+              {data.options[i] && <div className="lines-total">Option price (saved snapshot): <b>{eur(data.options[i].totals.net_cents, cur)}</b> net</div>}
             </div>
           ))}
         </Section>
 
-        <Section title="Was bei Annahme fällig wird" tour="quote-payment">
+        <Section title="Payment due on acceptance" tour="quote-payment">
           <Choice name="pay" value={f.payment.mode} onChange={(v) => setP({ mode: v })} options={PAYMENT.map((p) => ({ value: p.value, label: p.label, text: p.text }))} />
           {f.payment.mode === 'deposit' && (
             <div className="grid2">
-              <Field label="Anzahlung als">
-                <Select value={f.payment.type} onChange={(v) => setP({ type: v, value: v === 'amount' ? '0.00' : '30' })} options={[['percent', 'Prozent vom Gesamtbetrag'], ['amount', 'Festbetrag netto']]} />
+              <Field label="Deposit type">
+                <Select value={f.payment.type} onChange={(v) => setP({ type: v, value: v === 'amount' ? '0.00' : '30' })} options={[['percent', 'Percent of total'], ['amount', 'Fixed net amount']]} />
               </Field>
               <Field label={f.payment.type === 'percent' ? "Percent" : `Betrag netto (${cur})`}>
                 <Input inputMode="decimal" value={f.payment.value} onChange={(v) => setP({ value: v })} />
               </Field>
             </div>
           )}
-          {data.due_on_accept && <p className="muted small">Fällig bei Annahme (gespeicherter Stand): <b>{eur(data.due_on_accept.total_cents, cur)}</b> brutto ({data.due_on_accept.label}).</p>}
-          <Check checked={f.deal_on_accept} onChange={(v) => setF({ ...f, deal_on_accept: v })} label="Deal bei Annahme auf „Gewonnen“ setzen" />
+          {data.due_on_accept && <p className="muted small">Due on acceptance (saved snapshot): <b>{eur(data.due_on_accept.total_cents, cur)}</b> gross ({data.due_on_accept.label}).</p>}
+          <Check checked={f.deal_on_accept} onChange={(v) => setF({ ...f, deal_on_accept: v })} label="Mark the deal as won when accepted" />
         </Section>
 
         <Section title="Conditions">
-          <Textarea value={f.terms} onChange={(v) => setF({ ...f, terms: v })} rows={4} placeholder="Zahlungsziel, Lieferzeit, Hinweise …" />
+          <Textarea value={f.terms} onChange={(v) => setF({ ...f, terms: v })} rows={4} placeholder="Payment terms, delivery time, notes …" />
         </Section>
       </fieldset>
 
       <Totals t={data.totals} currency={cur} />
-      {draft && <p className="muted small" style={{ textAlign: 'right' }}>Die Summen rechnet der Server beim Speichern (Rundung wie auf der Rechnung).</p>}
+      {draft && <p className="muted small" style={{ textAlign: 'right' }}>Totals are calculated by the server when saved, using the same rounding as invoices.</p>}
       {send && <SendDialog quote={data} onClose={() => setSend(false)} onSent={() => (setSend(false), refresh())} />}
     </Modal>
   );
@@ -284,16 +283,16 @@ export function DealPicker({ onClose, onPicked }: { onClose: () => void; onPicke
   const [text, setText] = useState('');
   const list = (deals.data ?? []).filter((o) => `${o.name} ${name(o)}`.toLowerCase().includes(text.toLowerCase())).slice(0, 30);
   const pick = async (dealId: string) => {
-    const r = await act(() => api.post('/api/quotes', { deal_id: dealId }), 'Angebot angelegt');
+    const r = await act(() => api.post('/api/quotes', { deal_id: dealId }), 'Quote created');
     if (r) onPicked(r.id);
   };
   return (
-    <Modal title="Angebot für welchen Deal?" className="sales-modal" onClose={onClose}>
-      <Input value={text} onChange={setText} placeholder="Deal oder Kontakt suchen…" autoFocus />
+    <Modal title="Choose a deal for this quote" className="sales-modal" onClose={onClose}>
+      <Input value={text} onChange={setText} placeholder="Search deals or contacts…" autoFocus />
       {!deals.data ? (
         <Spinner />
       ) : list.length === 0 ? (
-        <Empty>Keine offenen Deals gefunden. Lege zuerst unter Opportunities einen Deal an.</Empty>
+        <Empty>No open deals found. Create a deal under Opportunities first.</Empty>
       ) : (
         list.map((o) => (
           <div className="deal-row" key={o.id}>
@@ -303,7 +302,7 @@ export function DealPicker({ onClose, onPicked }: { onClose: () => void; onPicke
             </div>
             <span>{eur((o.value || 0) * 100, o.currency)}</span>
             <button className="btn small" onClick={() => pick(o.id)}>
-              Angebot erstellen
+              Create quote
             </button>
           </div>
         ))
@@ -329,24 +328,24 @@ export function SalesQuotes() {
         <SortableGrid id="quotes.stats" className="sales-stats">
           <div><b>{s.sent}</b><span>Sent</span></div>
           <div><b>{s.open}</b><span>Wait for reply</span></div>
-          <div><b>{s.accepted}</b><span>Angenommen</span></div>
-          <div><b>{eur(s.accepted_cents)}</b><span>Auftragswert (brutto)</span></div>
-          <div><b>{s.win_rate.toLocaleString('de-DE')} %</b><span>Answer rate</span></div>
+          <div><b>{s.accepted}</b><span>Accepted</span></div>
+          <div><b>{eur(s.accepted_cents)}</b><span>Order value (gross)</span></div>
+          <div><b>{s.win_rate.toLocaleString('en-US')} %</b><span>Acceptance rate</span></div>
         </SortableGrid>
       )}
       <div className="sales-bar">
         <div style={{ width: 220 }}>
-          <Select value={status} onChange={setStatus} placeholder="All statuses" options={Object.entries<string>(s?.labels ?? { draft: 'Entwurf', sent: "Sent", accepted: 'Angenommen' })} />
+          <Select value={status} onChange={setStatus} placeholder="All statuses" options={Object.entries<string>(s?.labels ?? { draft: 'Draft', sent: "Sent", accepted: 'Accepted' })} />
         </div>
         <span className="grow" />
         <button className="btn" onClick={() => setPick(true)} data-tour="quote-new">
-          + Neues Angebot
+          + New quote
         </button>
       </div>
       {!list.data ? (
         <Spinner />
       ) : list.data.length === 0 ? (
-        <Empty action={<button className="btn" onClick={() => setPick(true)}>Erstes Angebot erstellen</button>}>Angebote entstehen aus einem Deal – mit Varianten, optionalen Positionen, Anzahlung und Unterschrift auf einer eigenen Seite.</Empty>
+        <Empty action={<button className="btn" onClick={() => setPick(true)}>Create your first quote</button>}>Create quotes from deals with options, optional line items, deposits, and customer signatures on a dedicated page.</Empty>
       ) : (
         <div className="table-wrap">
           <table className="sales-table stack">
@@ -362,17 +361,17 @@ export function SalesQuotes() {
             <tbody>
               {list.data.map((x) => (
                 <tr key={x.id} className="click" tabIndex={0} onClick={() => setOpen(x.id)} onKeyDown={(e) => e.key === 'Enter' && setOpen(x.id)}>
-                  <td data-label="Angebot">
-                    <b>{x.number || 'Entwurf'}</b> {x.title}
-                    <div className="muted small">Deal „{x.deal?.name}“{x.revision > 1 ? ` · Version ${x.revision}` : ''}</div>
+                  <td data-label="Quote">
+                    <b>{x.number || 'Draft'}</b> {x.title}
+                    <div className="muted small">Deal “{x.deal?.name}”{x.revision > 1 ? ` · Version ${x.revision}` : ''}</div>
                   </td>
                   <td data-label="Status">
                     <StatusBadge status={x.status} label={x.expired && x.status !== 'expired' ? "Expired" : x.status_label} />
                     {x.paid_at && <Badge tone="green">paid</Badge>}
                   </td>
-                  <td data-label="Kontakt">{x.contact?.name ?? '–'}</td>
-                  <td className="r" data-label="Summe">{eur(x.total_cents, x.currency)}</td>
-                  <td data-label="Gültig bis">{x.valid_until ? d(`${x.valid_until}T12:00:00`) : '–'}</td>
+                  <td data-label="Contact">{x.contact?.name ?? '–'}</td>
+                  <td className="r" data-label="Total">{eur(x.total_cents, x.currency)}</td>
+                  <td data-label="Valid until">{x.valid_until ? d(`${x.valid_until}T12:00:00`) : '–'}</td>
                 </tr>
               ))}
             </tbody>

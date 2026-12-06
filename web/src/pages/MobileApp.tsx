@@ -7,9 +7,9 @@ import { useT } from '../i18n';
 
 const mb = (bytes: number) => `${(bytes / 1024 / 1024).toFixed(1).replace('.', ',')} MB`;
 
-/** Einstellungen → Mein Konto: the Android app – download link, paired phones (revoke), and for admins the APK upload. */
+/** Settings → My account: Android app download, paired phones, and APK uploads for admins. */
 export function AppDevices() {
-  // Part of Mein Konto: translated with it (settings catalog); the APK upload below stays German in phase 1.
+  // The account panel uses the settings translation catalog; the admin APK upload is English here.
   const t = useT('settings');
   const session = useSession();
   const admin = session.user.role === 'admin';
@@ -70,7 +70,7 @@ function ApkUpload({ current, onDone }: { current: any; onDone: () => void }) {
   const [cert, setCert] = useState<string | null>(null);
   const upload = async () => {
     const apk = file.current?.files?.[0];
-    if (!apk) return toastError(new Error('Bitte die APK-Datei wählen'));
+    if (!apk) return toastError(new Error('Choose an APK file'));
     setBusy(true);
     try {
       const r = await fetch('/api/mobile/app', {
@@ -80,8 +80,8 @@ function ApkUpload({ current, onDone }: { current: any; onDone: () => void }) {
         credentials: 'same-origin',
       });
       const data = await r.json().catch(() => ({}));
-      if (!r.ok) throw new Error(data.error || `Fehler ${r.status}`);
-      toast(`Version ${data.version_name} ist online`);
+      if (!r.ok) throw new Error(data.error || `Error ${r.status}`);
+      toast(`Version ${data.version_name} is live`);
       setF({ code: '', name: '', changelog: '' });
       if (file.current) file.current.value = '';
       onDone();
@@ -95,16 +95,16 @@ function ApkUpload({ current, onDone }: { current: any; onDone: () => void }) {
     return (
       <p>
         <button className="btn small secondary" onClick={() => setOpen(true)}>
-          Neue App-Version hochladen (Agentur)
+          Upload new app version (agency)
         </button>
       </p>
     );
   return (
     <div className="card" style={{ background: 'var(--bg)', marginTop: 12 }}>
-      <h3>Neue App-Version</h3>
+      <h3>New app version</h3>
       <p className="muted small">
-        Signierte Release-APK von <code>{cfg.data?.effective_package_name ?? 'org.gohigh.android'}</code>. Erscheint sofort unter <a href="/android">/android</a>; die App meldet das Update.
-        {current ? ` Aktuell: ${current.version_name} (${current.version_code}).` : ''}
+        Signed release APK for <code>{cfg.data?.effective_package_name ?? 'org.gohigh.android'}</code>. It will be available immediately at <a href="/android">/android</a>, and the app will notify users about the update.
+        {current ? ` Current version: ${current.version_name} (${current.version_code}).` : ''}
       </p>
       <Field label="APK-Datei">
         <input ref={file} type="file" accept=".apk,application/vnd.android.package-archive" />
@@ -117,7 +117,7 @@ function ApkUpload({ current, onDone }: { current: any; onDone: () => void }) {
           <Input value={f.name} onChange={(v) => setF({ ...f, name: v })} placeholder="1.0.0" />
         </Field>
       </div>
-      <Field label="Was ist neu?">
+      <Field label="What's new?">
         <Textarea value={f.changelog} onChange={(v) => setF({ ...f, changelog: v })} rows={3} />
       </Field>
       <button className="btn" disabled={busy || !f.code || !f.name} onClick={upload}>
@@ -126,7 +126,7 @@ function ApkUpload({ current, onDone }: { current: any; onDone: () => void }) {
       {cfg.data && (
         <>
           <hr />
-          <Field label="App Links: SHA-256 des Signatur-Zertifikats" hint={cfg.data.effective_cert_sha256.length ? `Wirksam: ${cfg.data.effective_cert_sha256.join(', ')}` : 'Noch keins – App Links sind aus, bis du den Fingerabdruck deines Signatur-Zertifikats einträgst.'}>
+          <Field label="App Links: signing certificate SHA-256" hint={cfg.data.effective_cert_sha256.length ? `Active: ${cfg.data.effective_cert_sha256.join(', ')}` : 'None configured. App Links are disabled until you enter your signing certificate fingerprint.'}>
             <Input value={cert ?? cfg.data.cert_sha256} onChange={setCert} placeholder="AB:CD:EF:… (keytool -list -v -keystore …)" />
           </Field>
           <button

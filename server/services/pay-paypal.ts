@@ -117,7 +117,7 @@ export const paypalProvider: PayProvider = {
             ...(s.meta.email ? { email_address: s.meta.email } : {}),
             experience_context: {
               brand_name: String(loc?.name ?? '').slice(0, 127) || undefined,
-              locale: 'de-DE',
+              locale: 'en-US',
               user_action: 'PAY_NOW',
               shipping_preference: 'NO_SHIPPING',
               return_url: `${base}/pay/${s.id}/return`,

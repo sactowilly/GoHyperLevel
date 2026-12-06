@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { api } from '../api';
-import { ACCENTS, BOARD_ICONS } from '../../../server/services/boards-consts';
+import { ACCENTS, BOARD_ICONS, accentLabel } from '../../../server/services/boards-consts';
 import { Icon, type IconName } from '../icons';
 import { Check, Field, Input, Modal, Select, act, confirmAsk, navigate, toast } from '../ui';
 import { TemplateSave } from './TemplateSave';
@@ -19,7 +19,7 @@ export function BoardSettings({ board, admin, home, autoApply, onPatch, onReload
   return (
     <>
       <Modal
-        title="Board-Einstellungen"
+        title="Board settings"
         onClose={async () => {
           await saveName();
           onClose();
@@ -50,22 +50,22 @@ export function BoardSettings({ board, admin, home, autoApply, onPatch, onReload
           </div>
         </div>
         <div className="field">
-          <span>Akzentfarbe</span>
+          <span>Accent color</span>
           <div className="bd-swatches" role="radiogroup" aria-label="Akzentfarbe">
             <button type="button" role="radio" aria-checked={!board.accent} className={`bd-swatch default${!board.accent ? ' on' : ''}`} disabled={!canEdit} onClick={() => onPatch([{ op: 'theme', accent: '' }])} title="Default" />
             {Object.entries(ACCENTS).map(([n, hex]) => (
-              <button key={n} type="button" role="radio" aria-checked={board.accent === hex} className={`bd-swatch${board.accent === hex ? ' on' : ''}`} style={{ background: hex }} disabled={!canEdit} onClick={() => onPatch([{ op: 'theme', accent: hex }])} title={n} aria-label={n} />
+              <button key={n} type="button" role="radio" aria-checked={board.accent === hex} className={`bd-swatch${board.accent === hex ? ' on' : ''}`} style={{ background: hex }} disabled={!canEdit} onClick={() => onPatch([{ op: 'theme', accent: hex }])} title={accentLabel(n)} aria-label={accentLabel(n)} />
             ))}
           </div>
         </div>
 
-        <h4 className="bd-h4">Wer sieht das Board?</h4>
+        <h4 className="bd-h4">Who can see this board?</h4>
         <div className="field">
           <div className="chips" role="radiogroup" aria-label="Visibility">
             {(
               [
                 ['personal', "Only me"],
-                ['shared', 'Das Team'],
+                ['shared', 'The team'],
               ] as const
             ).map(([v, l]) => (
               <button
@@ -77,7 +77,7 @@ export function BoardSettings({ board, admin, home, autoApply, onPatch, onReload
                 disabled={!owner}
                 onClick={async () => {
                   if (board.scope === v) return;
-                  if (v === 'personal' && !confirmAsk('Das Board wird für alle anderen unsichtbar. Fortfahren?')) return;
+                  if (v === 'personal' && !confirmAsk('This board will become hidden from everyone else. Continue?')) return;
                   if (await act(() => api.patch(`/api/boards/${board.id}`, { scope: v }))) await onReload();
                 }}
               >
@@ -86,23 +86,23 @@ export function BoardSettings({ board, admin, home, autoApply, onPatch, onReload
             ))}
           </div>
           {board.scope === 'shared' && (
-            <Field label="Das Team darf">
+            <Field label="The team can">
               <Select
                 value={board.team_access}
                 onChange={async (v) => {
                   if (await act(() => api.patch(`/api/boards/${board.id}`, { team_access: v }))) await onReload();
                 }}
-                options={[['view', 'nur ansehen'], ['edit', 'ansehen und ändern']]}
+                options={[['view', 'view only'], ['edit', 'view and edit']]}
               />
             </Field>
           )}
-          {!owner && <small className="muted">Nur {board.owner_name || 'die Besitzerin bzw. der Besitzer'} oder die Agentur ändern das.</small>}
-          <small className="muted">Jede Person sieht in den Widgets nur, was sie auch auf der eigenen Seite sehen dürfte – egal, wer das Board geteilt hat.</small>
+          {!owner && <small className="muted">Only {board.owner_name || 'the owner'} or the agency can change this.</small>}
+          <small className="muted">Each person can see only the widget data they are allowed to access on their own pages, regardless of who shared this board.</small>
         </div>
 
-        <h4 className="bd-h4">Für mich</h4>
-        <Check checked={home} onChange={onHome} label="Als meine Startseite verwenden (nach dem Anmelden)" tour="board-home" />
-        <Check checked={autoApply === 'layout'} onChange={(v) => onAutoApply(v ? 'layout' : 'off')} label="Kleine Layout-Änderungen per Wunsch sofort übernehmen (Verschieben, Größe, Farbe) – alles andere zeige ich dir vorher" />
+        <h4 className="bd-h4">For me</h4>
+        <Check checked={home} onChange={onHome} label="Use as my home page (after signing in)" tour="board-home" />
+        <Check checked={autoApply === 'layout'} onChange={(v) => onAutoApply(v ? 'layout' : 'off')} label="Apply small layout requests right away (move, resize, change color); show me everything else first" />
 
         <h4 className="bd-h4">Weiteres</h4>
         <div className="bd-actions-row">
@@ -127,8 +127,8 @@ export function BoardSettings({ board, admin, home, autoApply, onPatch, onReload
             className="btn ghost danger-text"
             disabled={!owner}
             onClick={async () => {
-              if (!confirmAsk(`„${board.name}“ endgültig löschen? Der Verlauf geht mit verloren.`)) return;
-              if (await act(() => api.del(`/api/boards/${board.id}`), 'Board gelöscht')) {
+              if (!confirmAsk(`Permanently delete “${board.name}”? Its history will also be lost.`)) return;
+              if (await act(() => api.del(`/api/boards/${board.id}`), 'Board deleted')) {
                 onClose();
                 navigate('boards');
               }
@@ -138,7 +138,7 @@ export function BoardSettings({ board, admin, home, autoApply, onPatch, onReload
           </button>
         </div>
       </Modal>
-      {tpl && <TemplateSave board={board} admin={admin} onClose={() => setTpl(false)} onDone={(t) => toast(`„${t.name}“ ist jetzt unter „Vorlagen“ zu finden`)} />}
+      {tpl && <TemplateSave board={board} admin={admin} onClose={() => setTpl(false)} onDone={(t) => toast(`“${t.name}” is now available under “Templates”`)} />}
     </>
   );
 }

@@ -68,7 +68,7 @@ describe('starters', () => {
     const r = await t.api.get('/api/board-templates');
     expect(r.status).toBe(200);
     expect(r.data.starters).toHaveLength(5);
-    expect(r.data.starters[0]).toMatchObject({ key: 'solo-cockpit', name: 'Solo-Cockpit', widgets: 10 });
+    expect(r.data.starters[0]).toMatchObject({ key: 'solo-cockpit', name: 'Solo dashboard', widgets: 10 });
     expect(r.data.starters[0].preview[0]).toMatchObject({ type: 'kpi', x: 0, y: 0 });
     expect(r.data.categories.map((c: any) => c.key)).toContain('vertrieb');
     expect((await api(member, 'GET', '/api/board-templates?q=service')).data.starters.map((s: any) => s.key)).toEqual(['service']);
@@ -153,7 +153,7 @@ describe('Marktplatz: publish and install', () => {
     expect(ok.status, JSON.stringify(ok.data)).toBe(200);
     tpl = ok.data;
     expect(tpl).toMatchObject({ scope: 'marketplace', published_at: expect.any(String) });
-    expect(tpl.review.checks.some((c: any) => /Notiz/.test(c.text))).toBe(true);
+    expect(tpl.review.checks.some((c: any) => /note/i.test(c.text))).toBe(true);
   });
 
   it('shows it to every sub-account and installs it there only with the consent that lists what it reads and shows', async () => {
@@ -189,7 +189,7 @@ describe('Marktplatz: publish and install', () => {
     const keys = (await api(outsider, 'GET', `/api/board-templates/${pub.data.id}`, undefined, other)).data.review.needs.map((n: any) => n.key);
     const r = await api(outsider, 'POST', `/api/board-templates/${pub.data.id}/install`, { consent: keys }, other);
     expect(r.status).toBe(409);
-    expect(r.data.error).toMatch(/nicht freigegeben/);
+    expect(r.data.error).toMatch(/not allowed/);
   });
 
   it('can be taken back; a tampered template is not installed', async () => {
@@ -198,7 +198,7 @@ describe('Marktplatz: publish and install', () => {
     const keys = (await api(outsider, 'GET', `/api/board-templates/${tpl.id}`, undefined, other)).data.review.needs.map((n: any) => n.key);
     const tampered = await api(outsider, 'POST', `/api/board-templates/${tpl.id}/install`, { consent: keys }, other);
     expect(tampered.status).toBe(409);
-    expect(tampered.data.error).toMatch(/verändert/);
+    expect(tampered.data.error).toMatch(/was changed/);
     expect((await t.api.post(`/api/board-templates/${tpl.id}/unpublish`, {})).data.scope).toBe('location');
     expect((await api(outsider, 'GET', `/api/board-templates/${tpl.id}`, undefined, other)).status).toBe(404);
   });
@@ -222,18 +222,18 @@ describe('export and import', () => {
     const ghost = { ...bundle, template: { ...bundle.template, widgets: [{ type: 'trojaner', x: 0, y: 0, w: 3, h: 2, config: {} }] } };
     const g = await api(outsider, 'POST', '/api/board-templates/import', { bundle: ghost }, other);
     expect(g.status).toBe(400);
-    expect(g.data.error).toMatch(/gibt es nicht/);
+    expect(g.data.error).toMatch(/does not exist/);
     const sneaky = { ...bundle, template: { ...bundle.template, widgets: [{ type: 'notes', x: 0, y: 0, w: 3, h: 2, config: { text: 'ok', script: '<script>alert(1)</script>' } }] } };
     const s = await api(outsider, 'POST', '/api/board-templates/import', { bundle: sneaky }, other);
     expect(s.status).toBe(400);
-    expect(s.data.error).toMatch(/unbekanntes Feld/);
+    expect(s.data.error).toMatch(/unknown field/);
     expect((await api(outsider, 'POST', '/api/board-templates/import', { bundle: { ...bundle, template: { ...bundle.template, widgets: Array.from({ length: 50 }, () => ({ type: 'notes', x: 0, y: 0, w: 3, h: 2, config: {} })) } } }, other)).status).toBe(400);
   });
 
   it('cleans what comes in as a template', () => {
-    expect(cleanTemplateInput({}).errors[0]).toMatch(/widgets fehlt/);
+    expect(cleanTemplateInput({}).errors[0]).toMatch(/widgets is missing/);
     const r = cleanTemplateInput({ widgets: [{ type: 'KPI!' }, { type: 'kpi', x: '3', y: 1, w: 3, h: 2, title: 'Hallo\u0000 Welt' }] });
-    expect(r.errors).toEqual(['Ein Widget hat keinen gültigen Typ']);
+    expect(r.errors).toEqual(['A widget has an invalid type']);
     expect(r.widgets).toEqual([{ type: 'kpi', title: 'Hallo Welt', config: {}, x: 3, y: 1, w: 3, h: 2 }]);
   });
 });

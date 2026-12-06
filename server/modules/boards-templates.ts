@@ -149,7 +149,7 @@ export const boardsTemplatesModule: Module = {
         row = { ...prior, ...row0, scope, version: prior.version + 1, updated_at: t0, published_at: scope === 'marketplace' ? (prior.published_at ?? t0) : null, published_by: scope === 'marketplace' ? (ctx.user?.id ?? null) : null };
         db.run('UPDATE board_templates SET name = ?, description = ?, category = ?, icon = ?, accent = ?, widgets = ?, integrity = ?, scope = ?, version = ?, updated_at = ?, published_at = ?, published_by = ? WHERE id = ?', row.name, row.description, row.category, row.icon, row.accent, row.widgets, row.integrity, row.scope, row.version, row.updated_at, row.published_at, row.published_by, row.id);
       } else {
-        row = { id: newId(), location_id: ctx.locationId, owner_id: ctx.user?.id ?? null, owner_name: ctx.user?.name ?? 'API-Schlüssel', ...row0, scope, version: 1, installs: 0, source_board_id: board.id, created_at: t0, updated_at: t0, published_at: scope === 'marketplace' ? t0 : null, published_by: scope === 'marketplace' ? (ctx.user?.id ?? null) : null };
+        row = { id: newId(), location_id: ctx.locationId, owner_id: ctx.user?.id ?? null, owner_name: ctx.user?.name ?? 'API key', ...row0, scope, version: 1, installs: 0, source_board_id: board.id, created_at: t0, updated_at: t0, published_at: scope === 'marketplace' ? t0 : null, published_by: scope === 'marketplace' ? (ctx.user?.id ?? null) : null };
         db.insert('board_templates', row);
       }
       return { ...out(ctx, row, true), stripped: t.stripped };
@@ -171,7 +171,7 @@ export const boardsTemplatesModule: Module = {
       const total = db.get<{ n: number }>('SELECT COUNT(*) AS n FROM board_templates WHERE location_id = ?', ctx.locationId)!.n;
       if (total >= 100) throw bad("A sub-account can have at most 100 templates.");
       const t0 = now();
-      const row: TemplateRow = { id: newId(), location_id: ctx.locationId, owner_id: ctx.user?.id ?? null, owner_name: ctx.user?.name ?? 'API-Schlüssel', name, description: cleanText(src.description, 600), category: category(src.category), icon, accent, scope: 'location', widgets: JSON.stringify(cleaned.widgets), integrity: integrityOf({ name, icon, accent, widgets: cleaned.widgets }), version: 1, installs: 0, source_board_id: null, created_at: t0, updated_at: t0, published_at: null, published_by: null };
+      const row: TemplateRow = { id: newId(), location_id: ctx.locationId, owner_id: ctx.user?.id ?? null, owner_name: ctx.user?.name ?? 'API key', name, description: cleanText(src.description, 600), category: category(src.category), icon, accent, scope: 'location', widgets: JSON.stringify(cleaned.widgets), integrity: integrityOf({ name, icon, accent, widgets: cleaned.widgets }), version: 1, installs: 0, source_board_id: null, created_at: t0, updated_at: t0, published_at: null, published_by: null };
       db.insert('board_templates', row);
       return { ...out(ctx, row, true), integrity_ok: integrityOk };
     });
@@ -212,7 +212,7 @@ export const boardsTemplatesModule: Module = {
       if (!ctx.user && scope === 'personal') throw bad("With a key, only shared boards can be created (scope: shared)");
       const built = stateFromTemplate({ name, icon: r.icon, accent: r.accent, widgets }, { ...env(ctx.locationId), strict: false });
       if (built.errors.length) throw bad(`The template cannot be created here: ${built.errors[0]}`);
-      const { board } = createBoard(app, ctx, { name, scope, team_access: 'view', state: built.state, template_key: r.id, kind: 'template', summary: `Aus Vorlage „${r.name}“${foreign ? ` (${NAMES.marktplatz})` : ''} angelegt` });
+      const { board } = createBoard(app, ctx, { name, scope, team_access: 'view', state: built.state, template_key: r.id, kind: 'template', summary: `Created from template “${r.name}”${foreign ? ` (${NAMES.marktplatz})` : ''}` });
       db.run('UPDATE board_templates SET installs = installs + 1 WHERE id = ?', r.id);
       return B().full(ctx, board, 'owner');
     });

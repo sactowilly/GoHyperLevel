@@ -190,7 +190,7 @@ describe('custom domains and the agent', () => {
     const site = (await t.api.get('/api/funnels')).data[0];
     await t.api.patch(`/api/funnels/${site.id}`, { domain: 'kunde-test.de' });
     expect(await getWithHost('/', 'www.kunde-test.de')).toContain('<html');
-    expect(await getWithHost('/impressum', 'kunde-test.de')).toContain('Impressum');
+    expect(await getWithHost('/impressum', 'kunde-test.de')).toContain('Legal notice');
     expect((await t.api.patch(`/api/funnels/${site.id}`, { domain: 'localhost' })).status).toBe(400);
 
     expect((await t.api.raw('/api/agent/domains')).status).toBe(404);

@@ -22,17 +22,17 @@ export function Reviews() {
   const max = Math.max(1, ...stats.distribution);
   return (
     <>
-      <PageHead title="Reviews" sub="Zufriedene Kunden landen auf deinem Google-Profil, Kritik bleibt intern">
+      <PageHead title="Reviews" sub="Happy customers are directed to your Google profile; negative feedback stays private">
         <Link to="settings/reviews" className="btn secondary">
           Settings
         </Link>
         <button className="btn" data-tour="reviews-request" onClick={() => setModal(true)}>
-          + Anfrage senden
+          + Send request
         </button>
       </PageHead>
       <SortableGrid id="reviews-stats" className="stats" data-tour="reviews-stats">
-        <Stat label="Durchschnitt" value={stats.average ? `${stats.average} ★` : '–'} />
-        <Stat label="Antworten" value={stats.responses} sub={`von ${stats.sent} Anfragen`} />
+        <Stat label="Average rating" value={stats.average ? `${stats.average} ★` : '–'} />
+        <Stat label="Responses" value={stats.responses} sub={`of ${stats.sent} requests`} />
         <div className="card">
           {[5, 4, 3, 2, 1].map((n) => (
             <div key={n} className="row" style={{ alignItems: 'center', gap: 6 }}>
@@ -47,10 +47,10 @@ export function Reviews() {
       </SortableGrid>
       <GoogleReviewsPanel />
       <Slot name="reviews.panel" />
-      <MoreFields id="reviews-widget" label="Bewertungs-Widget für deine Webseite">
+      <MoreFields id="reviews-widget" label="Review widget for your website">
         <div className="card" data-tour="reviews-widget">
-          <h2>Bewertungs-Widget für deine Webseite</h2>
-          <p className="muted">Zeigt Bewertungen ab 4★, deren Verfasser zugestimmt haben – und, wenn verbunden, Google und die weiteren Plattformen.</p>
+          <h2>Review widget for your website</h2>
+          <p className="muted">Shows ratings of 4 stars or higher from reviewers who gave permission, including Google and other connected platforms.</p>
           <CodeBox text={widget} />
         </div>
       </MoreFields>
@@ -61,7 +61,7 @@ export function Reviews() {
               <th>Contact</th>
               <th>Rating</th>
               <th>Comment</th>
-              <th>Öffentlich</th>
+              <th>Public</th>
               <th>Date</th>
             </tr>
           </thead>
@@ -69,30 +69,30 @@ export function Reviews() {
             {requests.map((r: any) => (
               <tr key={r.id}>
                 <td>{r.contact_id ? <Link to={`contacts/${r.contact_id}`}>{name(r)}</Link> : '–'}</td>
-                <td>{r.rating ? <span className="g-stars" aria-label={`${r.rating} von 5 Sternen`}>{'★'.repeat(r.rating) + '☆'.repeat(5 - r.rating)}</span> : <span className="muted">pending</span>}</td>
+                <td>{r.rating ? <span className="g-stars" aria-label={`${r.rating} out of 5 stars`}>{'★'.repeat(r.rating) + '☆'.repeat(5 - r.rating)}</span> : <span className="muted">Pending</span>}</td>
                 <td>{r.comment}</td>
-                <td>{r.rating ? <Check checked={!!r.public} onChange={(v) => act(() => api.patch(`/api/reviews/${r.id}`, { public: v })).then(data.reload)} label="" aria="Öffentlich zeigen" /> : null}</td>
+                <td>{r.rating ? <Check checked={!!r.public} onChange={(v) => act(() => api.patch(`/api/reviews/${r.id}`, { public: v })).then(data.reload)} label="" aria="Show publicly" /> : null}</td>
                 <td className="muted">{dt(r.responded_at || r.created_at)}</td>
               </tr>
             ))}
           </tbody>
         </table>
-        {!requests.length && <Empty>Noch keine Anfragen. Tipp: Workflow-Vorlage „Nach dem Termin: Bewertung anfragen“.</Empty>}
+        {!requests.length && <Empty>No requests yet. Tip: use the “After an appointment: request a review” workflow template.</Empty>}
       </div>
       {modal && (
         <Modal title="Request a review" onClose={() => setModal(false)}>
           <Field label="Channel">
-            <Select value={channel} onChange={setChannel} options={[['email', 'E-Mail'], ['sms', 'SMS']]} />
+            <Select value={channel} onChange={setChannel} options={[['email', 'Email'], ['sms', 'SMS']]} />
           </Field>
           <Field label="Contact">
-            <Input value={q} onChange={setQ} placeholder="Name oder E-Mail…" autoFocus />
+            <Input value={q} onChange={setQ} placeholder="Name or email…" autoFocus />
           </Field>
           {found.map((c) => (
             <div key={c.id} className="row" style={{ justifyContent: 'space-between', alignItems: 'center', marginBottom: 6 }}>
               <span>
                 {name(c)} <span className="muted">{c.email}</span>
               </span>
-              <button className="btn small" onClick={() => act(() => api.post('/api/reviews/request', { contact_id: c.id, channel }), 'Anfrage gesendet').then(() => (setModal(false), data.reload()))}>
+              <button className="btn small" onClick={() => act(() => api.post('/api/reviews/request', { contact_id: c.id, channel }), 'Request sent').then(() => (setModal(false), data.reload()))}>
                 Send
               </button>
             </div>

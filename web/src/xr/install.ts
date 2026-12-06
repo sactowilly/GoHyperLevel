@@ -1,7 +1,7 @@
 import type { XrDevice } from './detect';
 
 /**
- * How to put HyperLevel on the home screen of each headset (a PWA: its own window, no browser bars, push where the device has it).
+ * How to put HyperLevel on the home screen of each headset (a PWA: its own window, no browser bars, with push notifications where supported).
  * Only what is stable across releases is written down; menu names differ a little between software versions – docs/xr.md.
  */
 
@@ -15,22 +15,22 @@ export const INSTALL_HINTS: InstallHint[] = [
   {
     id: 'visionos',
     title: 'Apple Vision Pro (Safari)',
-    steps: ['HyperLevel in Safari öffnen und anmelden.', 'Teilen-Symbol → „Zum Home-Bildschirm“ (Home-Ansicht).', 'Die App öffnet danach als eigenes Fenster; Blick und Pinch bedienen alles, der Raum-Modus schaltet sich von selbst ein.'],
+    steps: ['Open HyperLevel in Safari and sign in.', 'Tap the Share icon → “Add to Home Screen.”', 'The app opens in its own window. Use gaze and pinch to interact; spatial mode turns on automatically.'],
   },
   {
     id: 'quest',
     title: 'Meta Quest (Meta Horizon Browser)',
-    steps: ['HyperLevel im Browser öffnen und anmelden.', 'Browser-Menü (⋮) → „App installieren“.', 'Die App startet danach aus der Bibliothek in einem eigenen Fenster. „In XR öffnen“ auf einem Board startet die immersive Ansicht.'],
+    steps: ['Open HyperLevel in the browser and sign in.', 'Open the browser menu (⋮) → “Install app.”', 'The app then launches in its own window from the library. Select “Open in XR” on a board to start the immersive view.'],
   },
   {
     id: 'android-xr',
     title: 'Android XR (Chrome)',
-    steps: ['HyperLevel in Chrome öffnen und anmelden.', 'Menü (⋮) → „App installieren“ bzw. „Zum Startbildschirm hinzufügen“.', 'Die App öffnet als Fenster im Raum; „In XR öffnen“ nutzt WebXR.'],
+    steps: ['Open HyperLevel in Chrome and sign in.', 'Open the menu (⋮) → “Install app” or “Add to Home screen.”', 'The app opens in a window in your space; “Open in XR” uses WebXR.'],
   },
   {
     id: 'glasses',
     title: 'Display-Brillen (Xreal, Viture …)',
-    steps: ['Die Brille verhält sich wie ein großer externer Bildschirm: HyperLevel läuft wie gewohnt auf Handy, Mac oder PC.', 'Für 21:9 und 32:9 die Arbeitsfläche öffnen: Posteingang, Kontakt, Board und Agent nebeneinander.', 'Raum-Modus unter Einstellungen → Darstellung einschalten, wenn du mit Handy-Touchpad oder Maus aus der Entfernung arbeitest.'],
+    steps: ['The glasses work like a large external display: use HyperLevel as usual on your phone, Mac, or PC.', 'For 21:9 and 32:9 displays, open Workspace to place your inbox, a contact, a board, and the agent side by side.', 'Turn on spatial mode under Settings → Appearance when using a phone trackpad or mouse from a distance.'],
   },
 ];
 

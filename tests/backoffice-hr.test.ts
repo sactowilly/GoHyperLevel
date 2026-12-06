@@ -194,7 +194,7 @@ describe('employees', () => {
     expect(b).toMatchObject({ number: 'P-002', weekly_hours: 20, work_days: [1, 3, 5], state: 'BY' });
     expect((await t.api.post('/api/hr/employees', { first_name: 'Ohne' })).status).toBe(400);
     expect((await t.api.post('/api/hr/employees', { last_name: 'X', start_date: '2024-13-01' })).data.error).toMatch(/YYYY-MM-DD/i);
-    expect((await t.api.post('/api/hr/employees', { last_name: 'X', start_date: '2024-05-01', end_date: '2024-04-01' })).data.error).toMatch(/Austritt/);
+    expect((await t.api.post('/api/hr/employees', { last_name: 'X', start_date: '2024-05-01', end_date: '2024-04-01' })).data.error).toMatch(/leaving date/i);
     expect((await t.api.post('/api/hr/employees', { last_name: 'X', weekly_hours: 120 })).status).toBe(400);
     expect((await t.api.post('/api/hr/employees', { last_name: 'X', work_days: [0, 9] })).status).toBe(400);
     expect((await t.api.post('/api/hr/employees', { last_name: 'X', employment_type: 'pirat' })).status).toBe(400);
@@ -270,8 +270,8 @@ describe('absences: request, approval, balance', () => {
     const tooMuch = await r({ type: 'vacation', start_date: '2030-06-03', end_date: '2030-07-12' });
     expect(tooMuch.status).toBe(400);
     expect(tooMuch.data.error).toMatch(/Not enough holiday 2030: 25 days left/i);
-    expect((await r({ type: 'vacation', start_date: '2030-05-15', end_date: '2030-05-20' })).data.error).toMatch(/schon eine Abwesenheit/);
-    expect((await r({ type: 'vacation', start_date: '2030-05-18', end_date: '2030-05-19' })).data.error).toMatch(/kein Arbeitstag/);
+    expect((await r({ type: 'vacation', start_date: '2030-05-15', end_date: '2030-05-20' })).data.error).toMatch(/There is already an absence/i);
+    expect((await r({ type: 'vacation', start_date: '2030-05-18', end_date: '2030-05-19' })).data.error).toMatch(/no working day/i);
     expect((await r({ type: 'vacation', start_date: '2025-12-25', end_date: '2025-12-26' })).status).toBe(400);
     expect((await r({ type: 'vacation', start_date: '2030-05-20', end_date: '2030-05-17' })).data.error).toMatch(/Ende liegt vor/);
     expect((await r({ type: 'vacation', start_date: '2030-5-20' })).status).toBe(400);
@@ -283,7 +283,7 @@ describe('absences: request, approval, balance', () => {
     // Two half days on the same day fit, a third thing does not.
     expect((await r({ type: 'vacation', start_date: '2030-05-20', half_start: true })).status).toBe(200);
     expect((await t.api.post('/api/hr/absences', { employee_id: anna.id, type: 'other', label: 'Arzttermin', start_date: '2030-05-20', half_start: true })).status).toBe(200);
-    expect((await t.api.post('/api/hr/absences', { employee_id: anna.id, type: 'other', label: 'Noch was', start_date: '2030-05-20', half_start: true })).data.error).toMatch(/schon eine Abwesenheit/);
+    expect((await t.api.post('/api/hr/absences', { employee_id: anna.id, type: 'other', label: 'Noch was', start_date: '2030-05-20', half_start: true })).data.error).toMatch(/There is already an absence/i);
     // HR may exceed the balance on purpose.
     const forced = await t.api.post('/api/hr/absences', { employee_id: anna.id, type: 'vacation', start_date: '2030-09-02', end_date: '2030-10-25', force: true });
     expect(forced.status, JSON.stringify(forced.data)).toBe(200);
@@ -360,7 +360,7 @@ describe('absences: request, approval, balance', () => {
     expect(own.status, own.text).toBe(200);
     const self = await hrBoss.call('POST', `/api/hr/absences/${own.data.id}/approve`, {});
     expect(self.status).toBe(403);
-    expect(self.data.error).toMatch(/cannot contain itself/i);
+    expect(self.data.error).toMatch(/cannot approve your own requests/i);
     // …another HR person (here the agency admin) can.
     expect((await t.api.post(`/api/hr/absences/${own.data.id}/approve`, {})).status).toBe(200);
     // And HR cannot file a pre-approved absence for themselves.
@@ -731,7 +731,7 @@ describe('sensitive fields, documents and access control', () => {
     // Uploads are checked.
     expect((await up({ name: 'x.pdf', data: 'kein data url' })).status).toBe(400);
     expect((await up({ name: 'fake.pdf', data: 'data:application/pdf;base64,' + Buffer.from('<html><script>alert(1)</script></html>').toString('base64') })).data.error).toMatch(/does not match/i);
-    expect((await up({ name: 'x.exe', data: 'data:application/x-msdownload;base64,TVo=' })).data.error).toMatch(/Nur PDF/);
+    expect((await up({ name: 'x.exe', data: 'data:application/x-msdownload;base64,TVo=' })).data.error).toMatch(/Only PDF/i);
     expect((await up({ name: 'leer.pdf', data: 'data:application/pdf;base64,' })).status).toBe(400);
     expect((await t.api.del(`/api/hr/documents/${internal.id}`)).status).toBe(200);
     expect((await t.api.get(`/api/hr/documents/${internal.id}`)).status).toBe(404);

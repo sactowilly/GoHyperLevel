@@ -5,7 +5,7 @@ import { Badge, Check, CodeBox, Empty, Field, Input, MergeHint, Select, Spinner,
 import { SignupLink } from '../referrals';
 
 /**
- * Apps → Direkt-Verbindungen: native connectors without Composio (Slack/Discord webhooks, Notion
+ * Apps → Direct connections: native connectors without Composio (Slack/Discord webhooks, Notion
  * token, Google Sheets via the agency's Google OAuth app) and their workflow step editors.
  */
 
@@ -19,15 +19,15 @@ export function DirectConnectors() {
     const q = new URLSearchParams(location.search);
     const st = q.get('sheets');
     if (!st) return;
-    if (st === 'ok') toast('Google Sheets verbunden');
-    else toastError(q.get('msg') || 'Verbinden fehlgeschlagen');
+    if (st === 'ok') toast('Google Sheets connected');
+    else toastError(q.get('msg') || 'Connection failed');
     history.replaceState(null, '', location.pathname);
   }, []);
   if (list.error) return <Empty>{list.error}</Empty>;
   if (!list.data) return <Spinner />;
   return (
     <div className="cx" data-tour="apps-direct">
-      <p className="muted">Kleine Verbindungen ohne Composio: Benachrichtigungen nach Slack und Discord, Notizen nach Notion und Kontakte mit Google Sheets – die Zugangsdaten werden verschlüsselt gespeichert und nie wieder angezeigt.</p>
+      <p className="muted">Simple connections without Composio: send notifications to Slack and Discord, add notes to Notion, and sync contacts with Google Sheets. Credentials are encrypted and never shown again.</p>
       <div className="cx-direct">
         {list.data.map((c) => (c.custom ? c.key === 'google_sheets' ? <SheetsPanel key={c.key} def={c} /> : null : <ConnectorCard key={c.key} def={c} onChange={list.reload} />))}
       </div>
@@ -41,7 +41,7 @@ function ConnectorCard({ def, onChange }: { def: Json; onChange: () => void }) {
   useEffect(() => setValues(def.values), [def]);
   const dirty = JSON.stringify(values) !== JSON.stringify(def.values);
   const tone = !def.configured ? 'gray' : def.last_ok === false ? 'red' : def.last_ok ? 'green' : 'blue';
-  const label = !def.configured ? "not set up" : def.last_ok === false ? 'Test fehlgeschlagen' : def.last_ok ? 'verbunden' : 'gespeichert';
+  const label = !def.configured ? "not set up" : def.last_ok === false ? 'Test failed' : def.last_ok ? 'Connected' : 'Saved';
   return (
     <div className="card cx-conn-card" data-tour={`connector-${def.key}`}>
       <div className="cx-tk-head">
@@ -60,7 +60,7 @@ function ConnectorCard({ def, onChange }: { def: Json; onChange: () => void }) {
           <Input
             type={f.secret ? 'password' : 'text'}
             value={values[f.key] === MASK ? '' : values[f.key]}
-            placeholder={values[f.key] === MASK ? '•••••••• (gespeichert)' : f.placeholder}
+            placeholder={values[f.key] === MASK ? '•••••••• (saved)' : f.placeholder}
             onChange={(v) => setValues({ ...values, [f.key]: v || (def.values[f.key] === MASK ? MASK : '') })}
             autoComplete="off"
           />
@@ -76,26 +76,26 @@ function ConnectorCard({ def, onChange }: { def: Json; onChange: () => void }) {
             disabled={busy}
             onClick={async () => {
               setBusy(true);
-              await act(() => api.post(`/api/connectors/${def.key}/test`), 'Test erfolgreich');
+              await act(() => api.post(`/api/connectors/${def.key}/test`), 'Test passed');
               setBusy(false);
               onChange();
             }}
           >
-            Verbindung testen
+            Test connection
           </button>
         )}
         {def.configured && (
-          <button className="btn small ghost" onClick={async () => confirmAsk(`${def.name} entfernen? Workflow-Schritte damit schlagen dann fehl.`) && (await act(() => api.del(`/api/connectors/${def.key}`), "Removed")) && onChange()}>
+          <button className="btn small ghost" onClick={async () => confirmAsk(`Remove ${def.name}? Workflow steps that use it will fail.`) && (await act(() => api.del(`/api/connectors/${def.key}`), "Removed")) && onChange()}>
             Remove
           </button>
         )}
       </div>
       {def.last_test_at && (
         <p className="muted small">
-          Letzter Test {dt(def.last_test_at)}: {def.last_result}
+          Last test {dt(def.last_test_at)}: {def.last_result}
         </p>
       )}
-      {def.steps.length > 0 && <p className="muted small">Im Workflow: {def.steps.map((a: string) => `„${a}“`).join(', ')}</p>}
+      {def.steps.length > 0 && <p className="muted small">In workflows: {def.steps.map((a: string) => `“${a}”`).join(', ')}</p>}
     </div>
   );
 }
@@ -128,18 +128,18 @@ function SheetsPanel({ def }: { def: Json }) {
           <strong>{def.name}</strong>
           <span className="muted small">{def.category} <SignupLink id="google_workspace" /></span>
         </div>
-        {v.connected ? <Badge tone="green">connected</Badge> : v.oauth_ready ? <Badge tone="blue">ready</Badge> : <Badge>OAuth-App fehlt</Badge>}
+        {v.connected ? <Badge tone="green">connected</Badge> : v.oauth_ready ? <Badge tone="blue">ready</Badge> : <Badge>OAuth app missing</Badge>}
       </div>
       <p className="small">{def.description}</p>
       {!v.oauth_ready ? (
         <>
-          <p className="muted small">Die Agentur trägt unter Agentur → Integrationen → Einrichtung ihre Google-OAuth-App ein, aktiviert die Google Sheets API und ergänzt diese Weiterleitungs-URI:</p>
+          <p className="muted small">Configure the agency’s Google OAuth app under Agency → Integrations → Setup, enable the Google Sheets API, and add this redirect URI:</p>
           <CodeBox text={v.redirect_uri} />
         </>
       ) : !v.connected ? (
         <>
           <p className="muted small">
-            Einmalig: bei der Google-OAuth-App der Agentur die Weiterleitungs-URI <code>{v.redirect_uri}</code> ergänzen und die Google Sheets API aktivieren.
+            One-time setup: add the redirect URI <code>{v.redirect_uri}</code> to the agency’s Google OAuth app and enable the Google Sheets API.
           </p>
           <button
             className="btn"
@@ -154,47 +154,47 @@ function SheetsPanel({ def }: { def: Json }) {
       ) : (
         <>
           <p className="small">
-            Konto: <strong>{v.account_email || 'Google'}</strong>{' '}
-            <button className="btn small ghost" onClick={async () => confirmAsk('Google Sheets trennen?') && (await act(() => api.del('/api/sheets'), "Disconnected")) && s.reload()}>
+            Account: <strong>{v.account_email || 'Google'}</strong>{' '}
+            <button className="btn small ghost" onClick={async () => confirmAsk('Disconnect Google Sheets?') && (await act(() => api.del('/api/sheets'), "Disconnected")) && s.reload()}>
               Disconnect
             </button>
           </p>
-          <h4 className="integ-h">Exportieren</h4>
+          <h4 className="integ-h">Export</h4>
           <div className="grid2">
-            <Field label="Nur Kontakte mit Tag (optional)">
+            <Field label="Only contacts with this tag (optional)">
               <Input value={tag} onChange={setTag} />
             </Field>
-            <Field label="In vorhandene Tabelle (optional)" hint="Link – es kommt ein neuer Reiter dazu.">
+            <Field label="Add to an existing spreadsheet (optional)" hint="Paste a link; a new sheet tab will be added.">
               <Input value={target} onChange={setTarget} placeholder="https://docs.google.com/spreadsheets/d/…" />
             </Field>
           </div>
-          <button className="btn small" disabled={!!busy} onClick={async () => (await run('export', () => api.post('/api/sheets/export', { tag, spreadsheet: target }), 'Exportiert')) && s.reload()}>
-            {busy === 'export' ? 'Exportiert …' : 'Kontakte exportieren'}
+          <button className="btn small" disabled={!!busy} onClick={async () => (await run('export', () => api.post('/api/sheets/export', { tag, spreadsheet: target }), 'Exported')) && s.reload()}>
+            {busy === 'export' ? 'Exporting …' : 'Export contacts'}
           </button>
           {v.last_export?.url && (
             <p className="muted small">
-              Zuletzt {dt(v.last_export.at)}: {v.last_export.rows} Kontakte →{' '}
+              Last exported {dt(v.last_export.at)}: {v.last_export.rows} contacts →{' '}
               <a href={v.last_export.url} target="_blank" rel="noopener">
-                Tabelle öffnen <Icon name="external" size={12} />
+                Open spreadsheet <Icon name="external" size={12} />
               </a>
             </p>
           )}
           <h4 className="integ-h">Import</h4>
-          <Field label="Tabelle (Link oder ID)" hint="Erste Zeile = Spaltennamen: E-Mail, Vorname, Nachname, Telefon, Firma, Tags oder Namen eigener Felder.">
+          <Field label="Spreadsheet (link or ID)" hint="The first row must contain column names: email, first name, last name, phone, company, tags, or custom field names.">
             <Input value={src} onChange={(x) => (setSrc(x), setDry(null))} placeholder="https://docs.google.com/spreadsheets/d/…" />
           </Field>
           <div className="grid2">
-            <Field label="Reiter (optional)">
-              <Input value={sheet} onChange={setSheet} placeholder="erster Reiter" />
+            <Field label="Sheet tab (optional)">
+              <Input value={sheet} onChange={setSheet} placeholder="first sheet" />
             </Field>
-            <Field label="Tag für importierte Kontakte (optional)">
+            <Field label="Tag for imported contacts (optional)">
               <Input value={importTag} onChange={setImportTag} />
             </Field>
           </div>
-          <Check checked={runWf} onChange={setRunWf} label="Workflows für neue/geänderte Kontakte starten" />
+          <Check checked={runWf} onChange={setRunWf} label="Run workflows for new or updated contacts" />
           <div className="row" style={{ gap: 6, marginTop: 6 }}>
             <button className="btn small secondary" disabled={!src || !!busy} onClick={async () => setDry((await run('dry', () => api.post('/api/sheets/import', { spreadsheet: src, sheet, dry_run: true }))) ?? null)}>
-              Probelauf
+              Dry run
             </button>
             <button className="btn small" disabled={!src || !!busy} onClick={async () => (await run('import', () => api.post('/api/sheets/import', { spreadsheet: src, sheet, tag: importTag, trigger_workflows: runWf }), "Imported")) && (setDry(null), s.reload())}>
               Import
@@ -202,12 +202,12 @@ function SheetsPanel({ def }: { def: Json }) {
           </div>
           {dry && (
             <p className="small">
-              {dry.rows} Kontakte erkannt{dry.skipped ? `, ${dry.skipped} Zeilen ohne E-Mail/Telefon` : ''}. Spalten: {dry.columns.map((c: Json) => `${c.header} → ${c.field ?? '–'}`).join(', ')}
+              {dry.rows} contacts found{dry.skipped ? `, ${dry.skipped} rows without email or phone` : ''}. Columns: {dry.columns.map((c: Json) => `${c.header} → ${c.field ?? '–'}`).join(', ')}
             </p>
           )}
           {v.last_import?.at && (
             <p className="muted small">
-              Zuletzt importiert {dt(v.last_import.at)}: {v.last_import.created} neu, {v.last_import.updated} aktualisiert{v.last_import.skipped ? `, ${v.last_import.skipped} übersprungen` : ''}.
+              Last imported {dt(v.last_import.at)}: {v.last_import.created} new, {v.last_import.updated} updated{v.last_import.skipped ? `, ${v.last_import.skipped} skipped` : ''}.
             </p>
           )}
         </>
@@ -222,7 +222,7 @@ function useConnectors() {
   return useLoad(() => api.get<Json[]>('/api/connectors').catch(() => [] as Json[]), []).data;
 }
 
-/** Step "Benachrichtigung an Slack/Discord". */
+/** Step "Notify Slack/Discord". */
 export function ChatNotifyStep({ step, set }: { step: Json; set: (p: Json) => void }) {
   const list = useConnectors();
   const service = step.service === 'discord' ? 'discord' : 'slack';
@@ -232,36 +232,36 @@ export function ChatNotifyStep({ step, set }: { step: Json; set: (p: Json) => vo
       <Field label="Dienst">
         <Select value={service} onChange={(v) => set({ service: v })} options={[['slack', 'Slack'], ['discord', 'Discord']]} />
       </Field>
-      {list && !ready && !step.webhook_url && <p className="small" style={{ color: 'var(--yellow)' }}>{service === 'slack' ? 'Slack' : 'Discord'} ist noch nicht eingerichtet: Apps → Direkt-Verbindungen.</p>}
-      <Field label="Überschrift (optional)">
-        <Input value={step.title} onChange={(v) => set({ title: v })} placeholder="Neuer Lead" />
+      {list && !ready && !step.webhook_url && <p className="small" style={{ color: 'var(--yellow)' }}>{service === 'slack' ? 'Slack' : 'Discord'} is not set up yet: Apps → Direct connections.</p>}
+      <Field label="Heading (optional)">
+        <Input value={step.title} onChange={(v) => set({ title: v })} placeholder="New lead" />
       </Field>
       <Field label="Text">
-        <Textarea value={step.text} onChange={(v) => set({ text: v })} rows={4} placeholder="{{contact.name}} ({{contact.email}}) hat das Formular ausgefüllt." />
+        <Textarea value={step.text} onChange={(v) => set({ text: v })} rows={4} placeholder="{{contact.name}} ({{contact.email}}) submitted the form." />
       </Field>
       <MergeHint />
-      <Field label="Anderer Kanal (optional)" hint="Eine weitere Webhook-URL desselben Dienstes – sie steht dann im Workflow.">
+      <Field label="Different channel (optional)" hint="Another webhook URL for the same service, used by this workflow.">
         <Input value={step.webhook_url} onChange={(v) => set({ webhook_url: v })} placeholder={service === 'slack' ? 'https://hooks.slack.com/services/…' : 'https://discord.com/api/webhooks/…'} />
       </Field>
     </>
   );
 }
 
-/** Step "Notion-Seite ergänzen". */
+/** Step "Add to a Notion page". */
 export function NotionStep({ step, set }: { step: Json; set: (p: Json) => void }) {
   const list = useConnectors();
   const ready = list?.find((c) => c.key === 'notion')?.configured;
   return (
     <>
-      {list && !ready && <p className="small" style={{ color: 'var(--yellow)' }}>Notion ist noch nicht eingerichtet: Apps → Direkt-Verbindungen.</p>}
-      <Field label="Überschrift (optional)">
+      {list && !ready && <p className="small" style={{ color: 'var(--yellow)' }}>Notion is not set up yet: Apps → Direct connections.</p>}
+      <Field label="Heading (optional)">
         <Input value={step.heading} onChange={(v) => set({ heading: v })} placeholder="Lead {{contact.name}}" />
       </Field>
-      <Field label="Text" hint="Absätze mit Leerzeile trennen; Zeilen mit „- “ werden Aufzählungen.">
+      <Field label="Text" hint="Separate paragraphs with a blank line. Lines starting with “- ” become bullets.">
         <Textarea value={step.text} onChange={(v) => set({ text: v })} rows={5} />
       </Field>
       <MergeHint />
-      <Field label="Andere Seite (optional)" hint="Link oder ID; sonst die Standard-Seite. Die Seite muss mit der Integration geteilt sein.">
+      <Field label="Different page (optional)" hint="Link or ID; otherwise the default page is used. The page must be shared with the integration.">
         <Input value={step.page_id} onChange={(v) => set({ page_id: v })} placeholder="https://www.notion.so/…" />
       </Field>
     </>

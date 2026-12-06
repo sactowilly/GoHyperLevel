@@ -14,11 +14,11 @@ import { VOICE_TOOLS } from './voice-tools.js';
 import { resolveTtsVoice } from '../services/companion-prefs.js';
 
 /**
- * Stimme: the voice layer on top of the BYOK registry (KI-Anbieter) – settings per sub-account ("Stimme"),
- * per-user preferences of the HyperLevel Agent panel, voices of the provider, "Stimme testen", speech to text for the
+ * Voice: the voice layer on top of the BYOK registry (AI providers) – settings per sub-account,
+ * per-user preferences of the HyperLevel Agent panel, provider voices, voice testing, speech to text for the
  * push-to-talk button (also for the native app) and the latency of phone calls. The phone transports (Media Streams,
  * recorded turns) live in modules/voice-phone.ts; providers in services/voice-adapters.ts and voice-stream-*.ts.
- * Which provider speaks and listens is decided by the registry's routing ("Sprachausgabe", "Transkription") or by the
+ * Which provider speaks and listens is decided by the registry's routing ("Text to speech", "Transcription") or by the
  * connection chosen here; keys are never stored or shown by this module.
  */
 
@@ -120,7 +120,7 @@ export const voiceModule: Module = {
 
     const settingsOut = (locId: string) => {
       const cfg = telephonyConfig(app, locId);
-      const problem: string | null = app.services.aiReady ? app.services.aiReady(locId) : 'Das Modul KI-Assistent fehlt.';
+      const problem: string | null = app.services.aiReady ? app.services.aiReady(locId) : 'The AI assistant module is unavailable.';
       const tts = peekConnection(app, locId, 'audio_tts');
       const stt = peekConnection(app, locId, 'stt');
       return {
@@ -148,10 +148,10 @@ export const voiceModule: Module = {
       const tts = new Set(connectionsOf(locId, 'audio_tts').map((c) => c.id));
       const stt = new Set(connectionsOf(locId, 'stt').map((c) => c.id));
       for (const [cid, set, what] of [
-        [s.tts.connection_id, tts, 'Sprachausgabe'],
-        [s.phone.tts_connection_id, tts, 'Telefon-Stimme'],
-        [s.stt.connection_id, stt, 'Spracherkennung'],
-        [s.phone.stt_connection_id, stt, 'Spracherkennung am Telefon'],
+        [s.tts.connection_id, tts, 'Text to speech'],
+        [s.phone.tts_connection_id, tts, 'Phone voice'],
+        [s.stt.connection_id, stt, 'Speech recognition'],
+        [s.phone.stt_connection_id, stt, 'Phone speech recognition'],
       ] as const) {
         if (cid && !set.has(cid)) throw bad(`${what}: this connection does not exist or cannot do this (Settings → AI providers).`);
       }
@@ -179,12 +179,12 @@ export const voiceModule: Module = {
 
     router.get('/api/voice/latency', 'location', (ctx) => latencyOf(ctx.locationId, clampLimit(ctx.query.get('limit'), 60, 200)));
 
-    // --- "Stimme testen" ---------------------------------------------------------------------------------------------------
+    // --- Test voice --------------------------------------------------------------------------------------------------------
     const dataUrl = (mime: string, data: Buffer) => `data:${mime};base64,${data.toString('base64')}`;
     router.post('/api/voice/test', 'location', async (ctx) => {
       throttle(ctx, 'test');
       const b = ctx.body ?? {};
-      const text = str(b.text, 'Text', { max: 300 }) || 'Guten Tag, hier spricht Ihr digitaler Assistent. Wie kann ich Ihnen helfen?';
+      const text = str(b.text, 'Text', { max: 300 }) || 'Hello, this is your digital assistant. How can I help you?';
       const connectionId = str(b.connection_id, "Connection", { max: 120 });
       if (connectionId && !connectionsOf(ctx.locationId, 'audio_tts').some((c) => c.id === connectionId)) throw notFound("Connection not found");
       try {

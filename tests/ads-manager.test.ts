@@ -420,7 +420,7 @@ describe('status and budget: spending needs a person', () => {
     expect(log.map((l) => l.action)).toEqual(['ads.approval.request', 'ads.approval.approve']);
     expect(log[0].via).toBe('api_key');
     expect(log[1]).toMatchObject({ via: 'session' });
-    expect(log[1].summary).toContain('angefragt über api_key');
+    expect(log[1].summary).toContain('requested via api_key');
   });
 
   it('a rejected approval changes nothing; an expired one cannot be approved', async () => {

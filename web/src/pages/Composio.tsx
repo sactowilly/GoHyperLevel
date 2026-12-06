@@ -271,7 +271,7 @@ function ToolkitCard({ t }: { t: Toolkit }) {
           {t.tools_count} actions{t.triggers_count ? ` · ${t.triggers_count} events` : ''}
         </span>
         {t.no_auth ? (
-          <Badge tone="blue">ohne Anmeldung</Badge>
+          <Badge tone="blue">No sign-in required</Badge>
         ) : st && t.connection === 'active' ? (
           <Badge tone={st[1]}>{st[0]}</Badge>
         ) : (
@@ -337,7 +337,7 @@ function ComposioKeyCard({ v, onChange }: { v: Json; onChange: () => void }) {
       </div>
       {test && (
         <p className="small">
-          <Badge tone="green">OK</Badge> {test.auth_configs} Auth-Konfiguration{test.auth_configs === 1 ? '' : 'en'} im Composio-Projekt
+          <Badge tone="green">OK</Badge> {test.auth_configs} auth configuration{test.auth_configs === 1 ? '' : 's'} in the Composio project
           {test.webhook ? (test.webhook.exists ? (test.webhook.ours ? ' · Webhook points to HyperLevel' : ' · Webhook points elsewhere (app events still arrive)') : ' · Webhook will be created when the first app event arrives') : ''}
         </p>
       )}
@@ -480,7 +480,7 @@ function Catalogue() {
           )}
         </>
       ) : (
-        <Empty>Keine App passt zur Suche.</Empty>
+        <Empty>No apps match your search.</Empty>
       )}
     </div>
   );
@@ -1056,7 +1056,7 @@ export function ComposioAiStep({ step, set, customFields }: { step: Json; set: (
         <Textarea value={step.prompt} onChange={(v) => set({ prompt: v })} rows={5} placeholder="For example, create a HubSpot deal for {{contact.name}} ({{contact.email}}) and post it in Slack #sales." />
       </Field>
       <MergeHint />
-      <Field label="Antwort speichern in (optional)">
+      <Field label="Save response to (optional)">
         <Select value={step.save_field} onChange={(v) => set({ save_field: v })} placeholder="Do not save" options={customFields.map((f) => [`custom.${f.key}`, `Field: ${f.label}`] as [string, string])} />
       </Field>
     </>

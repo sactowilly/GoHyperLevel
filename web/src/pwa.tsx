@@ -99,9 +99,9 @@ export async function deviceSubscription(): Promise<PushSubscription | null> {
 }
 
 export async function enablePush(): Promise<PushSubscription> {
-  if (!pushSupported()) throw new Error('Dieser Browser unterstützt keine Push-Benachrichtigungen');
+  if (!pushSupported()) throw new Error('This browser does not support push notifications.');
   const permission = await Notification.requestPermission();
-  if (permission !== 'granted') throw new Error(permission === 'denied' ? 'Benachrichtigungen sind im Browser blockiert – bitte in den Website-Einstellungen erlauben' : 'Keine Erlaubnis erteilt');
+  if (permission !== 'granted') throw new Error(permission === 'denied' ? 'Notifications are blocked in your browser. Allow them in your website settings.' : 'Permission was not granted.');
   if (!(await navigator.serviceWorker.getRegistration(SCOPE))) await navigator.serviceWorker.register('/sw.js', { scope: SCOPE });
   const reg = await navigator.serviceWorker.ready;
   const key = keyBytes((await api.get<{ key: string }>('/api/push/public-key')).key);
@@ -154,10 +154,10 @@ export function InstallHint() {
       <img src="/pwa/icon/icon-180.png" alt="" width={40} height={40} />
       <div className="install-text">
         <strong>Install app</strong>
-        <span className="muted small">Startet wie eine App und meldet neue Nachrichten aufs Gerät.</span>
+        <span className="muted small">Runs like an app and sends new message notifications to your device.</span>
       </div>
       <button className="btn small" onClick={async () => ((await promptInstall()) ? setHidden(true) : close())}>
-        Installieren
+        Install
       </button>
       <button className="icon-btn" onClick={close} aria-label="Close">
         ✕

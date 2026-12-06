@@ -431,7 +431,7 @@ export const stripeModule: Module = {
       if (!row?.contact_id) return { handled: 'ignored' };
       const tag = String(row.meta?.tag ?? md.tag ?? '');
       if (tag) removeTags(app, locationId, row.contact_id, [tag]);
-      logActivity(app, locationId, row.contact_id, 'product.subscription_ended', 'Stripe-Abo beendet');
+      logActivity(app, locationId, row.contact_id, 'product.subscription_ended', 'Stripe subscription ended');
       app.events.emit(locationId, 'product.subscription_ended', { contactId: row.contact_id, productId: row.product_id, subscription: sub.id });
       return { handled: 'subscription_ended' };
     }
@@ -716,14 +716,14 @@ export const stripeModule: Module = {
   <h1>${escapeHtml(p.name)}</h1>
   ${p.description ? `<p>${escapeHtml(p.description).replace(/\n/g, '<br>')}</p>` : ''}
   <p style="font-size:28px;font-weight:700;margin:18px 0 2px">${escapeHtml(money(gross, p.currency))}<span class="muted" style="font-size:16px;font-weight:400">${every}</span></p>
-  <p class="muted" style="font-size:13px;margin-top:0">${small ? 'Gemäß § 19 UStG ohne Umsatzsteuer' : tax ? `inkl. ${String(tax).replace('.', ',')} % USt.` : ''}</p>
+  <p class="muted" style="font-size:13px;margin-top:0">${small ? 'VAT not charged under § 19 of the German VAT Act' : tax ? `Includes ${String(tax).replace('.', ',')}% VAT` : ''}</p>
   <form method="post" action="/buy/${encodeURIComponent(key)}">
     ${email ? `<input type="hidden" name="email" value="${escapeHtml(email)}">` : ''}
     ${extras}
     ${attr ? `<input type="hidden" name="_a" value="${escapeHtml(attr)}">` : ''}
-    <button type="submit" style="width:100%">${escapeHtml(app.services.buyButtonLabel?.(p, loc) ?? (p.recurring ? 'Jetzt abonnieren' : 'Jetzt kaufen'))}</button>
+    <button type="submit" style="width:100%">${escapeHtml(app.services.buyButtonLabel?.(p, loc) ?? (p.recurring ? 'Subscribe now' : 'Buy now'))}</button>
   </form>
-  <p class="muted" style="font-size:12px;text-align:center;margin-bottom:0">${escapeHtml(app.services.buyPayNote?.(p) ?? 'Sichere Zahlung über Stripe – Karte, SEPA, Apple Pay, Google Pay …')}</p>
+  <p class="muted" style="font-size:12px;text-align:center;margin-bottom:0">${escapeHtml(app.services.buyPayNote?.(p) ?? 'Secure payment through Stripe — card, SEPA, Apple Pay, Google Pay, and more')}</p>
 </div></div>`;
       return html(publicPage({ title: `${p.name} – ${loc.name}`, body, color: loc.settings?.branding?.color || undefined, description: String(p.description ?? '').slice(0, 160) }));
     }
@@ -775,7 +775,7 @@ export const stripeModule: Module = {
       try {
         const params: Record<string, any> = {
           mode: recurring ? 'subscription' : 'payment',
-          line_items: lineItemParams([{ name: p.name, description: [p.description, tax ? `inkl. ${String(tax).replace('.', ',')} % USt.` : ''].filter(Boolean).join(' · ').slice(0, 500) || undefined, unit_amount: gross, quantity: 1 }], p.currency, recurring),
+          line_items: lineItemParams([{ name: p.name, description: [p.description, tax ? `Includes ${String(tax).replace('.', ',')}% VAT` : ''].filter(Boolean).join(' · ').slice(0, 500) || undefined, unit_amount: gross, quantity: 1 }], p.currency, recurring),
           ...(/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email) ? { customer_email: email } : {}),
           client_reference_id: p.id,
           success_url: `${self}/danke?session_id={CHECKOUT_SESSION_ID}`,
@@ -793,7 +793,7 @@ export const stripeModule: Module = {
         app.services.attribution?.checkout(ctx, p.location_id, session.id, ctx.body?._a);
         return redirect(session.url, 303);
       } catch (e) {
-        return errorPage('Kauf gerade nicht möglich', (e as Error).message, back);
+        return errorPage('Checkout unavailable', (e as Error).message, back);
       }
     });
 

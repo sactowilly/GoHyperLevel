@@ -3,7 +3,7 @@ import { bad } from '../core/http.js';
 import type { Stage } from './helpdesk.js';
 
 /**
- * Pure building blocks of „Fehler & Wünsche“ (bug reports, wish list, automatic error capture):
+ * Pure building blocks of "Bugs & requests" (bug reports, wish list, automatic error capture):
  * categories, severities, the ticket pipeline, public status names, diagnostics sanitising,
  * error fingerprints, screenshot checks and a small rate limiter. No database, no app.
  */
@@ -43,7 +43,7 @@ export const cleanArea = (v: unknown) => {
 
 // --- pipeline & status ------------------------------------------------------------------------
 
-export const PIPELINE_NAME = 'Fehler & Wünsche';
+export const PIPELINE_NAME = 'Bugs & requests';
 
 /** The dedicated ticket pipeline in the support sub-account. Stage ids are what the feature relies on. */
 export const feedbackStages = (): Stage[] => [
@@ -51,21 +51,21 @@ export const feedbackStages = (): Stage[] => [
   { id: 'bestaetigt', name: "Confirmed", kind: 'open' },
   { id: 'in_arbeit', name: "In progress", kind: 'open' },
   { id: 'behoben', name: "Resolved", kind: 'resolved' },
-  { id: 'ausgeliefert', name: 'Ausgeliefert', kind: 'closed' },
-  { id: 'abgelehnt', name: 'Abgelehnt', kind: 'closed' },
-  { id: 'duplikat', name: 'Duplikat', kind: 'closed' },
+  { id: 'ausgeliefert', name: 'Released', kind: 'closed' },
+  { id: 'abgelehnt', name: 'Declined', kind: 'closed' },
+  { id: 'duplikat', name: 'Duplicate', kind: 'closed' },
 ];
 export const STAGE_IDS = feedbackStages().map((s) => s.id);
 
-/** Public status keys. Bugs show the stage names; wishes their own board (Idee → Geplant → In Arbeit → Fertig). */
+/** Public status keys. Bugs show the stage names; wishes use their own board (Idea → Planned → In progress → Done). */
 export type StatusKey = 'neu' | 'bestaetigt' | 'in_arbeit' | 'behoben' | 'ausgeliefert' | 'abgelehnt' | 'duplikat';
-const BUG_LABEL: Record<StatusKey, string> = { neu: "New", bestaetigt: "Confirmed", in_arbeit: "In progress", behoben: "Resolved", ausgeliefert: 'Ausgeliefert', abgelehnt: 'Abgelehnt', duplikat: 'Duplikat' };
+const BUG_LABEL: Record<StatusKey, string> = { neu: "New", bestaetigt: "Confirmed", in_arbeit: "In progress", behoben: "Resolved", ausgeliefert: 'Released', abgelehnt: 'Declined', duplikat: 'Duplicate' };
 export const WISH_BOARD: [key: string, label: string][] = [
   ['idea', "Idea"],
-  ['planned', 'Geplant'],
+  ['planned', 'Planned'],
   ['in_progress', "In progress"],
   ['done', "Done"],
-  ['declined', 'Abgelehnt'],
+  ['declined', 'Declined'],
 ];
 const WISH_OF: Record<StatusKey, string> = { neu: 'idea', bestaetigt: 'planned', in_arbeit: 'in_progress', behoben: 'done', ausgeliefert: 'done', abgelehnt: 'declined', duplikat: 'duplicate' };
 /** Wish board key → stage id (what „Geplant“ etc. set on the ticket). */
@@ -168,7 +168,7 @@ export interface ApiFailure {
 
 export function cleanClientError(e: any): ClientError {
   return {
-    message: redact(e?.message, 500) || 'Unbekannter Fehler',
+    message: redact(e?.message, 500) || 'Unknown error',
     stack: redact(e?.stack, 4000),
     source: cleanUrl(e?.source, 300),
     line: Math.max(0, Math.min(10_000_000, Math.round(Number(e?.line) || 0))),

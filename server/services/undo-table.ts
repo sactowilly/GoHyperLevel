@@ -15,7 +15,7 @@ export type SnapMode = 'now' | 'before' | 'deep';
 
 /** What one kind of record offers the journal (`app.services.undo.register(type, entity)`). */
 export interface UndoEntity {
-  /** Noun used in labels: "Aufgabe" → "Aufgabe „Angebot schreiben“ erledigt". */
+  /** Noun used in labels: "Task" → "Task “Write proposal” completed". */
   noun: string;
   plural?: string;
   /** Permission area (server/core/permissions.ts) the person needs to undo a change of this kind. */
@@ -28,9 +28,9 @@ export interface UndoEntity {
   snapshot(id: string, ctx?: Ctx, mode?: SnapMode): Snapshot | null;
   /** Makes the record look like `target` (null = delete it). Runs inside the undo transaction and must not send anything. */
   restore(target: Snapshot | null, ctx: Ctx, current: Snapshot | null): void;
-  /** "Aufgabe „Angebot schreiben“". */
+  /** "Task “Write proposal”". */
   label(s: Snapshot): string;
-  /** "erledigt", "verschoben" … – a word for what the change did; default by action. */
+  /** "completed", "rescheduled" … – a word for what the change did; default by action. */
   verb?(before: Snapshot | null, after: Snapshot | null): string | undefined;
   /** After the transaction: side effects that are safe to repeat (e.g. let Todoist know). */
   afterRestore?(ctx: Ctx, target: Snapshot | null, current: Snapshot | null): void;
@@ -76,7 +76,7 @@ export interface TableSpec {
   contactCol?: string | null;
 }
 
-const FOREIGN = 'Der Datensatz gehört zu einem anderen Sub-Account';
+const FOREIGN = 'This record belongs to another sub-account.';
 
 /** A journal entity for a table with an `id` primary key: row, parts, and (for deletes) everything the foreign keys take along. */
 export function tableEntity(app: App, spec: TableSpec): UndoEntity {

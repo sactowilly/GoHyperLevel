@@ -38,17 +38,17 @@ const merge = (a: Record<string, any>, b: Record<string, any>): Record<string, a
 export const PRESETS: CalcPreset[] = [
   {
     key: 'gohigh-staffel',
-    name: 'HyperLevel Staffel (Vorschlag)',
-    description: 'Preisstaffeln nach Teamgröße (Solo 49 €, Team 99 €, Firma 199 €) und Agentur-Stufen (Start 99 €, Pro 249 €, SaaS 449 €), je mit enthaltenen Standorten, Stufenpreis und Deckel. Der Kunden-Mix verteilt auf die Tarife; alle Preise sind frei änderbar.',
+    name: 'HyperLevel pricing tiers (suggested)',
+    description: 'Pricing tiers by team size (Solo €49, Team €99, Company €199) and agency plans (Start €99, Pro €249, SaaS €449), each with included locations, step pricing, and a cap. Customer mix is distributed across plans; all prices can be changed.',
     input: merge(GOHIGH_BASE, {
       pricing: {
         plans: [
           { name: 'Solo', mix: 50, base_price: 49, included_units: 1, unit_price: 10, cap: 99, users: 1, avg_units: 1.4, note: '1 Nutzer, 1 Standort inklusive' },
           { name: 'Team', mix: 35, base_price: 99, included_units: 3, unit_price: 10, cap: 299, users: 6, avg_units: 4, note: '2–99 Nutzer, 3 Standorte inklusive' },
           { name: "Company", mix: 10, base_price: 199, included_units: 10, unit_price: 8, cap: 599, users: 150, avg_units: 14, note: 'ab 100 Nutzer, 10 Standorte inklusive' },
-          { name: 'Agentur Start', mix: 3, base_price: 99, included_units: 5, unit_price: 0, cap: 0, users: 3, avg_units: 3, note: 'bis 5 Kunden-Accounts' },
-          { name: 'Agentur Pro', mix: 1.5, base_price: 249, included_units: 0, unit_price: 0, cap: 0, users: 6, avg_units: 15, note: 'unbegrenzt Kunden-Accounts + White-Label' },
-          { name: 'Agentur SaaS', mix: 0.5, base_price: 449, included_units: 0, unit_price: 0, cap: 0, users: 10, avg_units: 40, extra_cost: 25, note: 'Weiterverkauf (Rebilling) + eigene White-Label-App' },
+          { name: 'Agency Start', mix: 3, base_price: 99, included_units: 5, unit_price: 0, cap: 0, users: 3, avg_units: 3, note: 'Up to 5 client accounts' },
+          { name: 'Agency Pro', mix: 1.5, base_price: 249, included_units: 0, unit_price: 0, cap: 0, users: 6, avg_units: 15, note: 'Unlimited client accounts + white label' },
+          { name: 'Agency SaaS', mix: 0.5, base_price: 449, included_units: 0, unit_price: 0, cap: 0, users: 10, avg_units: 40, extra_cost: 25, note: 'Resale + own white-label app' },
         ],
       },
       customers: { count: 300 },

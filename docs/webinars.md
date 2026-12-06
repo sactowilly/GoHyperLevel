@@ -1,6 +1,6 @@
-# Webinare (automated webinars)
+# Webinars (automated webinars)
 
-**Marketing → Webinare** turns a video into a webinar that plays at an appointment – for everybody who registered, at the same time. It has a registration page, a confirmation with a calendar file, reminders by e-mail and SMS, a room with a countdown, questions, polls and an offer button, a recording, and numbers for every session. Webinars are **automated** and say so: the room is labelled *Automatisiertes Webinar* (and *Aufzeichnung* for the recording), never "live" – see [Honest by design](#honest-by-design-and-german-law-uwg).
+**Marketing → Webinars** turns a video into a webinar that plays at a scheduled time for everyone who registered. It has a registration page, a confirmation with a calendar file, e-mail and SMS reminders, a room with a countdown, questions, polls and an offer button, a recording, and session statistics. Webinars are **automated** and clearly labelled: the room says *Automated webinar* (and *Recording* for the replay), never "live" – see [Honest by design](#honest-by-design-and-german-law-uwg).
 
 Everything is per sub-account. The menu entry and the API use the area **Funnels & Websites** (member logins need it; the SaaS plan decides whether a sub-account has it).
 
@@ -16,13 +16,13 @@ Everything is per sub-account. The menu entry and the API use the area **Funnels
 
 ## How it works
 
-1. **Create** a webinar (Marketing → Webinare → *Neues Webinar*): title, description, presenter, a video and its length. It starts as a **draft** nobody can see.
-2. **Choose appointments** (tab *Termine*): fixed weekdays and times, single dates, *just in time*, *start right away*, blackout days, seats per session. Sessions are never stored in advance – a session is just its start time, calculated from these rules; it exists once somebody registers.
+1. **Create** a webinar (Marketing → Webinars → *New webinar*): title, description, presenter, a video and its length. It starts as a **draft** nobody can see.
+2. **Choose appointments** (the *Appointments* tab): fixed weekdays and times, single dates, *just in time*, *start right away*, blocked dates, and seats per session. Sessions are never stored in advance; a session is calculated from these rules and exists once somebody registers.
 3. **Publish.** The registration page is `https://<your-domain>/w/<slug>`; it also works as an embed (`?embed=1`) inside a funnel page (block *HTML*) and as a target for forms.
 4. Somebody **registers**: a contact is created or updated (tags, source *Webinar: …*), a registration is stored, the confirmation goes out with the personal room link and a `.ics` file, `webinar.registered` runs.
 5. **Reminders** go out (default: 24 h and 1 h before, 15 min before, at the start; e-mail, optional SMS).
 6. At the appointment the person opens the **room** from the link: a **waiting room** with a countdown, then the video from the second the schedule is at (late joiners start in the middle, nobody can skip ahead), then the **end** with a link to the **recording** (open for 48 h by default).
-7. During the session: questions land in **Konversationen**, polls and the **offer** appear at their second, everything is counted per person.
+7. During the session: questions land in **Conversations**, polls and the **offer** appear at their scheduled time, and activity is counted per person.
 8. Shortly after the end each registration is booked: **watched share** and *left at* for those who were there, **missed** for those who were not – both start workflows.
 
 ### Appointments
@@ -66,18 +66,18 @@ Not needed: no Zoom, no streaming server, no WebSockets.
 
 ## The editor
 
-In **Einfach-Modus** ([theming](theming.md#einfach-modus)) *Grunddaten* folds photo and address, *Termine* keeps fixed times, single dates and the preview in view (time zone, just in time, start right away, blackout days and seats behind one toggle), *Anmeldung* folds headline, button text, redirect and the behaviour tags. A folded part opens by itself when it differs from a new webinar.
+In **Simple mode** ([theming](theming.md#simple-mode)), *Basics* folds the photo and address, *Appointments* keeps fixed times, single dates and the preview in view (time zone, just in time, start right away, blocked dates and seats are behind one toggle), and *Registration* folds the headline, button text, redirect and behavior tags. A folded section opens automatically when its values differ from a new webinar.
 
-Six tabs; **Speichern** saves the whole form, **Veröffentlichen** saves and publishes (it tells you what is missing: video, length, at least one appointment). *Zurück zum Entwurf* takes the page offline (registrations stay).
+Six tabs; **Save** saves the whole form, **Publish** saves and publishes (it tells you what is missing: video, length, or at least one appointment). *Back to draft* takes the page offline; registrations remain.
 
 | Tab | What you set |
 | --- | --- |
-| **Grunddaten** | Title, description, presenter and photo, address (slug), the video source, the length. |
-| **Termine** | Time zone, fixed times, single dates, just in time, start right away, blackout days, seats, entry after the start, and a live preview of the next sessions. |
-| **Anmeldung** | Headline, button text, the consent text (required), phone (optional/required) and SMS consent, thank-you text or a redirect, tags (on registration and by behaviour: attended, missed, clicked the offer, bought, watched the recording), team notification, **forms that register their senders** for the next free session, link and embed code. |
-| **Raum & Angebot** | The labels (see below), waiting and end texts, questions on/off, attendee counter, automatic chat messages, **polls**, the **offer** (a product, a form or a link; a moment in the video; an optional *real* deadline), the recording (on/off, how many hours), and **Raum testen** (a preview from any minute that counts nothing and also works for drafts). |
-| **Erinnerungen** | Confirmation subject/text and the reminder list: each with minutes/hours/days before the start, e-mail and/or SMS, and its own texts. Merge fields: `{{contact.first_name|du}}`, `{{webinar.title}}`, `{{session.start_text}}`, `{{session.start_time}}`, `{{join_url}}`, `{{ics_url}}`, `{{cancel_url}}`, `{{replay_url}}`, `{{location.name}}`. |
-| **Auswertung** | Numbers, drop-off curve, polls, the registrations (filter by session / present / absent) and the questions with a link into the inbox. |
+| **Basics** | Title, description, presenter and photo, address (slug), the video source, the length. |
+| **Appointments** | Time zone, fixed times, single dates, just in time, start right away, blocked dates, seats, late entry, and a live preview of upcoming sessions. |
+| **Registration** | Headline, button text, required consent text, phone (optional or required) and SMS consent, thank-you text or redirect, tags (on registration and by behavior: attended, missed, clicked the offer, bought, watched the recording), team notification, **forms that register their submitters** for the next available session, link and embed code. |
+| **Room & offer** | Labels, waiting and end text, questions, attendee counter, automatic chat messages, **polls**, the **offer** (a product, form or link; a point in the video; an optional *real* deadline), recording settings and duration, and **Test room** (a preview from any point that does not count activity and also works for drafts). |
+| **Reminders** | Confirmation subject and text plus reminders scheduled minutes, hours or days before the start by e-mail and/or SMS, each with its own text. Merge fields: `{{contact.first_name|du}}`, `{{webinar.title}}`, `{{session.start_text}}`, `{{session.start_time}}`, `{{join_url}}`, `{{ics_url}}`, `{{cancel_url}}`, `{{replay_url}}`, `{{location.name}}`. |
+| **Analytics** | Numbers, drop-off curve, polls, registrations (filter by session, attended or missed) and questions with a link to the inbox. |
 
 Reminders are sent **once** per registration and channel, never for a moment that was before the person registered ("24 hours before" a minute after signing up), and not when the moment is more than 20 minutes past (a server that was off). SMS needs the person's consent (checkbox on the page, shown when they enter a number) and a phone number; **Nicht stören** is respected for reminders (the confirmation is transactional and always goes out).
 
@@ -87,8 +87,8 @@ The confirmation carries the `.ics` as an **attachment** with the SMTP sender an
 
 An automated webinar that pretends to be live misleads the audience (irreführende geschäftliche Handlung, § 5 UWG; the same applies in other EU countries). HyperLevel builds the honesty in:
 
-- The registration page, the room and the recording **always show a label**: *Automatisiertes Webinar* by default, *Aufzeichnung* for the recording. You can change the **wording** (*Webinar-Training*, *Training zum Abruf* …), but the settings **refuse anything that claims it is live** – "live", "Live-Webinar", "Livestream", "in Echtzeit", "Direktübertragung" in any spelling – in the labels, the waiting and end texts and the registration headline. Empty falls back to the default. The label also sits as a badge on the video itself.
-- **Automatic chat messages are off by default.** When you switch them on, **every one carries the fixed note "Automatische Nachricht"** that cannot be turned off – they never look like contributions of real viewers. Real attendees' questions are never shown to other attendees.
+- The registration page, room and recording **always show a label**: *Automated webinar* by default and *Recording* for the replay. You can change the **wording**, but settings **reject anything that claims the event is live** in the labels, waiting and end text, or registration headline. Blank values use the default. The label also appears on the video.
+- **Automatic chat messages are off by default.** When enabled, **each message carries the fixed note "Automated message"** that cannot be removed; they never look like contributions from real viewers. Attendees' questions are never shown to other attendees.
 - The **attendee counter is off by default.** When on, it shows the **real** number of people in the room (heartbeat in the last 45 seconds). There is no setting to boost or invent a number.
 - A **countdown on the offer is real.** After the deadline the button stops working for everybody, also in the recording. There is no per-visitor timer that restarts, because "only 10 minutes left" for an offer that never ends is the classic case of misleading scarcity.
 - The default texts say what happens: the video is played at the appointment, questions are answered by the team afterwards.
@@ -119,15 +119,15 @@ Event data of all of them: `webinarId`, `webinar {id, title, slug}`, `registrati
 
 ### Workflow action
 
-**Kontakt für Webinar anmelden** (`webinar_register`, category *Inhalte, Kurse & Community*): picks a webinar, registers the contact of the run for the **next free session** (or *Sofort starten*), sends the confirmation unless *keine Bestätigungs-E-Mail* is ticked, and sets `{{var.webinar_join_url}}` and `{{var.webinar_session}}`. Same contact, same session: nothing happens twice. The registration is written to the audit log (actor *Workflow*).
+**Register contact for webinar** (`webinar_register`, category *Content, courses & community*): picks a webinar, registers the contact in the run for the **next available session** (or *Start now*), sends the confirmation unless *Do not send confirmation e-mail* is selected, and sets `{{var.webinar_join_url}}` and `{{var.webinar_session}}`. The same contact cannot be registered for the same session twice. The registration is written to the audit log (actor *Workflow*).
 
 ### Forms
 
-*Anmeldung → Formulare, die anmelden*: whoever submits one of the ticked forms is registered for the next free session. The form needs an e-mail field.
+*Registration → Forms that register*: anyone who submits a selected form is registered for the next available session. The form needs an e-mail field.
 
 ## Numbers
 
-Tab *Auswertung*, API `GET /api/webinars/:id/stats`, MCP `ghl_webinar_stats`:
+The *Analytics* tab, API `GET /api/webinars/:id/stats`, MCP `ghl_webinar_stats`:
 
 - **Registrations** – seats that were not cancelled. **Attended** – were in the room while the video ran.
 - **Show-up rate** – attended ÷ registrations of sessions that have **started** (open sessions do not drag it down).
@@ -140,7 +140,7 @@ Each session is a row (all "start right away" registrations form one row).
 
 ## API, MCP tools and the app
 
-Team routes (login with `x-location-id`, sub-account API key or agency key; area *Funnels & Websites*; every write is in the audit log): the full list is under [Webinare in docs/api.md](api.md#webinars-automated-webinars).
+Team routes (login with `x-location-id`, sub-account API key or agency key; area *Funnels & Websites*; every write is in the audit log): the full list is under [Webinars in docs/api.md](api.md#webinars-automated-webinars).
 
 **MCP tools** (read tools are read-only; registering sends a confirmation mail, so agents ask first):
 `ghl_webinar_list`, `ghl_webinar_get`, `ghl_webinar_register`, `ghl_webinar_stats`.

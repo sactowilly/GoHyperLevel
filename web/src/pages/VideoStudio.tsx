@@ -150,7 +150,7 @@ function DropZone({ file, onFile, maxMb }: { file: File | null; onFile: (f: File
         <span>
           Drop a video here or <u>choose a file</u>
           <br />
-          <span className="muted small">MP4, MOV, WebM, MKV – bis {maxMb >= 1024 ? `${(maxMb / 1024).toFixed(maxMb % 1024 ? 1 : 0)} GB` : `${maxMb} MB`}</span>
+          <span className="muted small">MP4, MOV, WebM, MKV — up to {maxMb >= 1024 ? `${(maxMb / 1024).toFixed(maxMb % 1024 ? 1 : 0)} GB` : `${maxMb} MB`}</span>
         </span>
       )}
     </label>
@@ -310,7 +310,7 @@ function NewJob({ studio, onCreated }: { studio: Studio; onCreated: () => void }
   const ytBlocked = mode === 'url' && !studio.youtube_urls && /youtu\.?be/i.test(url);
   return (
     <div className="card vs-new" data-tour="vs-new">
-      <h2>Neue Shorts</h2>
+      <h2>New shorts</h2>
       <div className="vs-seg" role="tablist">
         <button type="button" className={mode === 'url' ? 'on' : ''} onClick={() => setMode('url')}>
           <Icon name="link" /> Link
@@ -418,7 +418,7 @@ function JobDetail({ id, studio }: { id: string; studio: Studio }) {
     <>
       <div className="card vs-head">
         <Link to="video-studio" className="vs-back">
-          ← Alle Jobs
+          ← All jobs
         </Link>
         <div className="vs-head-row">
           <div className="vs-head-main">
@@ -517,13 +517,13 @@ function ClipCard({ c, focus, studio, onEdit, onPlan, onChange }: { c: any; focu
         )}
         <div className="muted small vs-meta">
           {c.duration ? `${Math.round(c.duration)} s` : ''}
-          {c.planned ? ` · ${c.planned}× eingeplant` : ''}
+          {c.planned ? ` · scheduled ${c.planned}×` : ''}
           {c.doc_saved ? ' · saved as a document' : ''}
         </div>
-        {c.op_status === 'failed' && c.op_error && <p className="small vs-error-text">Nachbearbeitung: {c.op_error}</p>}
+        {c.op_status === 'failed' && c.op_error && <p className="small vs-error-text">Post-processing: {c.op_error}</p>}
       </div>
       <div className="vs-clip-actions">
-        <button className="btn small" onClick={onPlan} disabled={!studio.social || busy} title={studio.social ? 'Im Social Planner einplanen' : 'Social Planner fehlt'}>
+        <button className="btn small" onClick={onPlan} disabled={!studio.social || busy} title={studio.social ? 'Schedule in Social Planner' : 'Social Planner is not available'}>
           <Icon name="schedule" /> Schedule
         </button>
         <button className="btn small secondary" onClick={onEdit} disabled={busy}>
@@ -559,12 +559,12 @@ function EditClip({ clip, job, studio, onClose, onSaved }: { clip: any; job: any
   };
   return (
     <Modal
-      title="Clip bearbeiten"
+      title="Edit clip"
       wide
       onClose={onClose}
       footer={
         <button className="btn" disabled={!title.trim()} onClick={save}>
-          Texte speichern
+          Save text
         </button>
       }
     >
@@ -650,7 +650,7 @@ function PlanClip({ clip, studio, onClose, onDone }: { clip: any; studio: Studio
   };
   return (
     <Modal
-      title="Im Social Planner einplanen"
+      title="Schedule in Social Planner"
       wide
       onClose={onClose}
       footer={
@@ -837,7 +837,7 @@ function YoutubeTask({ t, studio, reload }: { t: any; studio: Studio; reload: ()
       {!refinable && (
         <p className="muted small">
           <Badge tone="purple">Recycled</Badge> Written from the transcript by the AI assistant.{' '}
-          {t.input?.job_id && <Link to={`video-studio/${t.input.job_id}?tab=recycling`}>Zum Job</Link>}
+          {t.input?.job_id && <Link to={`video-studio/${t.input.job_id}?tab=recycling`}>View job</Link>}
         </p>
       )}
       {t.error && <p className="vs-error-text">{t.error}</p>}
@@ -848,15 +848,15 @@ function YoutubeTask({ t, studio, reload }: { t: any; studio: Studio; reload: ()
           <label key={x} className={`vs-title-opt${title === x ? ' on' : ''}`}>
             <input type="radio" name={`t-${t.id}`} checked={title === x} onChange={() => setTitle(x)} />
             <span className="vs-title-text">{x}</span>
-            {r.recommended?.includes(x) && <Badge tone="green">Empfehlung</Badge>}
+            {r.recommended?.includes(x) && <Badge tone="green">Recommended</Badge>}
           </label>
         ))}
       </div>
       {refinable && (
         <div className="vs-inline">
           <Input value={msg} onChange={setMsg} placeholder="Request, e.g. “shorter and include a number”" />
-          <button className="btn small secondary" disabled={!msg.trim() || !!t.busy} onClick={() => (run('titles', { message: msg }, 'Neue Titel kommen'), setMsg(''))}>
-            Neue Titel
+          <button className="btn small secondary" disabled={!msg.trim() || !!t.busy} onClick={() => (run('titles', { message: msg }, 'New titles are on the way'), setMsg(''))}>
+            Generate titles
           </button>
         </div>
       )}
@@ -1124,7 +1124,7 @@ export function OpenShortsSetup() {
       </div>
       <div className="vs-inline">
         <button className="btn" disabled={busy} onClick={() => save()}>
-          Speichern & testen
+          Save and test
         </button>
         {v.configured && (
           <button className="btn secondary" disabled={busy} onClick={test}>
@@ -1152,8 +1152,8 @@ export function OpenShortsSetup() {
               </div>
               <p className="muted small">
                 {v.webhooks ? 'Completion updates arrive through a signed webhook; HyperLevel also checks periodically.' : `HyperLevel is not publicly reachable at ${v.base_url}. Status is polled every 20 seconds, and Postiz can fetch clips only through an HTTPS address.`}
-                {i.retention_hours ? ` OpenShorts hebt Jobs ${hours(i.retention_hours)} auf (JOB_RETENTION_SECONDS).` : ''}
-                {!i.youtube_urls ? ' YouTube-Links sind in dieser Instanz abgeschaltet.' : ''}
+                {i.retention_hours ? ` OpenShorts retains jobs for ${hours(i.retention_hours)} (JOB_RETENTION_SECONDS).` : ''}
+                {!i.youtube_urls ? ' YouTube links are disabled on this instance.' : ''}
               </p>
             </>
           ) : (

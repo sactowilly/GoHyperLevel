@@ -5,7 +5,7 @@ import { Badge, CodeBox, Empty, Field, Input, Modal, Select, Spinner, act, confi
 import { MoreFields } from '../areas/fields';
 import { SignupLink } from '../referrals';
 
-const VIA: Record<string, [string, any]> = { session: ['Anmeldung', 'gray'], api_key: ['API-Schlüssel', 'blue'], agency_key: ['Agentur-Schlüssel', 'purple'], mcp: ['MCP / KI', 'purple'], app: ['App', 'green'], public: ['öffentlich', 'gray'], system: ['System', 'gray'] };
+const VIA: Record<string, [string, any]> = { session: ['Sign-in', 'gray'], api_key: ['API key', 'blue'], agency_key: ['Agency key', 'purple'], mcp: ['MCP / AI', 'purple'], app: ['App', 'green'], public: ['Public', 'gray'], system: ['System', 'gray'] };
 
 export function ApiAndMcp() {
   const keys = useLoad(() => api.get<any[]>('/api/agency/api-keys'), []);
@@ -16,14 +16,14 @@ export function ApiAndMcp() {
   return (
     <div className="row" style={{ alignItems: 'flex-start' }}>
       <div className="card" style={{ flex: '1 1 380px' }} data-tour="agency-keys">
-        <h2>Agentur-Schlüssel</h2>
-        <p className="muted small">Gelten für alle Projekte (Sub-Account per <code>x-location-id</code>). Für REST-API und den MCP-Server. Nutzer und Schlüssel lassen sich damit nicht verwalten.</p>
+        <h2>Agency API keys</h2>
+        <p className="muted small">These keys apply to all projects (select a sub-account with <code>x-location-id</code>). Use them with the REST API and MCP server. They cannot manage users or other keys.</p>
         <div className="grid2">
           <Field label="Name">
             <Input value={name} onChange={setName} />
           </Field>
-          <Field label="Rechte">
-            <Select value={scope} onChange={setScope} options={[['write', 'Lesen & schreiben'], ['read', "Read only"]]} />
+          <Field label="Permissions">
+            <Select value={scope} onChange={setScope} options={[['write', 'Read and write'], ['read', "Read only"]]} />
           </Field>
         </div>
         <button
@@ -33,7 +33,7 @@ export function ApiAndMcp() {
             if (r) (setCreated(r), keys.reload());
           }}
         >
-          Schlüssel erzeugen
+          Create key
         </button>
         {!keys.data ? (
           <Spinner />
@@ -43,13 +43,13 @@ export function ApiAndMcp() {
               {keys.data.map((k) => (
                 <tr key={k.id}>
                   <td>
-                    <strong>{k.name}</strong> <Badge tone={k.scope === 'read' ? 'gray' : 'purple'}>{k.scope === 'read' ? 'lesen' : 'schreiben'}</Badge>
+                    <strong>{k.name}</strong> <Badge tone={k.scope === 'read' ? 'gray' : 'purple'}>{k.scope === 'read' ? 'read' : 'write'}</Badge>
                     <div className="muted small">
-                      {k.prefix}… · zuletzt {k.last_used_at ? dt(k.last_used_at) : 'nie'}
+                      {k.prefix}… · last used {k.last_used_at ? dt(k.last_used_at) : 'never'}
                     </div>
                   </td>
                   <td className="actions">
-                    <button className="btn small ghost" onClick={async () => confirmAsk(`Schlüssel „${k.name}“ widerrufen?`) && (await act(() => api.del(`/api/agency/api-keys/${k.id}`))) && keys.reload()}>
+                    <button className="btn small ghost" onClick={async () => confirmAsk(`Revoke key “${k.name}”?`) && (await act(() => api.del(`/api/agency/api-keys/${k.id}`))) && keys.reload()}>
                       Revoke
                     </button>
                   </td>
@@ -58,19 +58,19 @@ export function ApiAndMcp() {
             </tbody>
           </table>
         ) : (
-          <Empty>Noch keine Schlüssel.</Empty>
+          <Empty>No API keys yet.</Empty>
         )}
       </div>
       <div className="card" style={{ flex: '2 1 480px' }} data-tour="agency-mcp">
-        <h2>MCP-Server (für Claude & andere KI-Assistenten)</h2>
-        <p className="muted small">27 Werkzeuge: Projekte, Steckbriefe, Kontakte, Pipelines, Deals, Aufgaben, Posteingang, E-Mail-Import, Social-Posts, Protokoll. Jede Änderung landet im Protokoll („MCP / KI“).</p>
+        <h2>MCP server (for Claude and other AI assistants)</h2>
+        <p className="muted small">27 tools for projects, profiles, contacts, pipelines, deals, tasks, inbox, email import, social posts, and audit logs. Every change is recorded in the audit log (“MCP / AI”).</p>
         <Field label="Address">
           <CodeBox text={`${base}/mcp`} />
         </Field>
         <Field label="Claude Code (Terminal)">
           <CodeBox text={`claude mcp add --transport http ghl ${base}/mcp --header "Authorization: Bearer pghla_…"`} />
         </Field>
-        <MoreFields id="agency-mcp-clients" label="Claude Desktop (JSON) und REST-API">
+        <MoreFields id="agency-mcp-clients" label="Claude Desktop (JSON) and REST API">
           <Field label="Claude Desktop / andere (claude_desktop_config.json)">
             <CodeBox text={JSON.stringify({ mcpServers: { ghl: { command: 'npx', args: ['-y', 'mcp-remote', `${base}/mcp`, '--header', 'Authorization: Bearer pghla_…'] } } }, null, 2)} />
           </Field>
@@ -80,8 +80,8 @@ export function ApiAndMcp() {
         </MoreFields>
       </div>
       {created && (
-        <Modal title="Neuer Schlüssel – jetzt kopieren" onClose={() => setCreated(null)}>
-          <p>Der Schlüssel wird nur dieses eine Mal angezeigt.</p>
+        <Modal title="New key – copy it now" onClose={() => setCreated(null)}>
+          <p>This key will only be shown once.</p>
           <CodeBox text={created.key} />
           <Field label="Claude Code">
             <CodeBox text={`claude mcp add --transport http ghl ${created.mcp_url} --header "Authorization: Bearer ${created.key}"`} />
@@ -99,13 +99,13 @@ export function AuditLog() {
   return (
     <>
       <div className="row" style={{ marginBottom: 12, maxWidth: 640 }} data-tour="audit-filter">
-        <Input value={q} onChange={setQ} placeholder="Suchen (Aktion, Person, Text)…" />
-        <Select value={via} onChange={setVia} placeholder="Alle Wege" options={Object.entries(VIA).map(([k, [l]]) => [k, l])} />
+          <Input value={q} onChange={setQ} placeholder="Search by action, person, or text…" />
+        <Select value={via} onChange={setVia} placeholder="All sources" options={Object.entries(VIA).map(([k, [l]]) => [k, l])} />
       </div>
       {!log.data ? (
         <Spinner />
       ) : !log.data.length ? (
-        <Empty>Keine Einträge.</Empty>
+        <Empty>No entries found.</Empty>
       ) : (
         <div className="table-wrap" data-tour="audit-list">
           <table className="t audit">
@@ -159,10 +159,10 @@ export function AllTasks() {
   return (
     <>
       <div className="row" style={{ marginBottom: 12, maxWidth: 420 }}>
-        <Select value={project} onChange={setProject} placeholder={`Alle Projekte (${tasks.data.length})`} options={projects.map(([id, name]) => [id, name])} />
+        <Select value={project} onChange={setProject} placeholder={`All projects (${tasks.data.length})`} options={projects.map(([id, name]) => [id, name])} />
       </div>
       {!shown.length ? (
-        <Empty>Keine offenen Aufgaben – alles erledigt.</Empty>
+        <Empty>No open tasks. Everything is done.</Empty>
       ) : (
         <div className="table-wrap">
           <table className="t">
@@ -178,7 +178,7 @@ export function AllTasks() {
               {shown.map((t) => (
                 <tr key={t.id}>
                   <td>
-                    <input type="checkbox" aria-label="Erledigt" onChange={() => toggle(t)} />
+                    <input type="checkbox" aria-label="Done" onChange={() => toggle(t)} />
                   </td>
                   <td>
                     <strong>{t.title}</strong>
@@ -208,10 +208,10 @@ export function AllTasks() {
 }
 
 const RULE_FIELDS: [string, string][] = [
-  ['domain', 'Domain ist'],
-  ['address', 'Adresse ist'],
-  ['subject', 'Betreff enthält'],
-  ['any', 'Text enthält'],
+  ['domain', 'Domain is'],
+  ['address', 'Address is'],
+  ['subject', 'Subject contains'],
+  ['any', 'Text contains'],
 ];
 
 export function MailAccounts() {
@@ -228,14 +228,14 @@ export function MailAccounts() {
   return (
     <div className="card" data-tour="mail-accounts">
       <div className="row" style={{ justifyContent: 'space-between', alignItems: 'center' }}>
-        <h2>E-Mail-Postfächer</h2>
+        <h2>Email mailboxes</h2>
         <button className="btn small" onClick={() => setEdit({ name: 'Gmail', host: 'imap.gmail.com', port: 993, secure: true, username: '', password: '', rules: [], default_location_id: '' })}>
-          + Postfach
+          + Add mailbox
         </button>
       </div>
-      <p className="muted small">Liest Posteingang, Gesendet und Entwürfe alle 5 Minuten (IMAP) und ordnet Mails per Regel einem Projekt zu. Mails ohne passende Regel werden ignoriert, außer du wählst ein Standard-Projekt. Gmail: App-Passwort unter myaccount.google.com → Sicherheit → App-Passwörter. <SignupLink id="google_workspace" /></p>
+      <p className="muted small">Reads the inbox, sent mail, and drafts every 5 minutes (IMAP), then assigns messages to projects using rules. Messages without a matching rule are ignored unless you choose a default project. Gmail: create an app password at myaccount.google.com → Security → App passwords. <SignupLink id="google_workspace" /></p>
       {!list.data.length ? (
-        <Empty>Noch kein Postfach verbunden.</Empty>
+        <Empty>No mailbox connected yet.</Empty>
       ) : (
         <table className="t">
           <tbody>
@@ -244,19 +244,19 @@ export function MailAccounts() {
                 <td>
                   <strong>{a.name}</strong> <span className="muted small">{a.username}</span>
                   <div className="muted small">
-                    {a.rules.length} Regeln · {a.last_sync_at ? `zuletzt ${dt(a.last_sync_at)}` : 'noch nie synchronisiert'}
-                    {a.last_result ? ` · ${a.last_result.created} neu` : ''}
+                    {a.rules.length} rules · {a.last_sync_at ? `last synced ${dt(a.last_sync_at)}` : 'never synced'}
+                    {a.last_result ? ` · ${a.last_result.created} new` : ''}
                   </div>
                   {a.last_error && <div className="small" style={{ color: 'var(--red)' }}>{a.last_error}</div>}
                 </td>
                 <td className="actions">
-                  <button className="btn small secondary" onClick={async () => (await act(() => api.post(`/api/agency/mail-accounts/${a.id}/sync`), 'Synchronisiert')) && list.reload()}>
-                    Jetzt abrufen
+                  <button className="btn small secondary" onClick={async () => (await act(() => api.post(`/api/agency/mail-accounts/${a.id}/sync`), 'Synced')) && list.reload()}>
+                    Sync now
                   </button>
                   <button className="btn small secondary" onClick={() => setEdit({ ...a, password: '' })}>
                     Edit
                   </button>
-                  <button className="btn small ghost" onClick={async () => confirmAsk(`Postfach „${a.name}“ entfernen? Importierte Mails bleiben.`) && (await act(() => api.del(`/api/agency/mail-accounts/${a.id}`))) && list.reload()}>
+                  <button className="btn small ghost" onClick={async () => confirmAsk(`Remove mailbox “${a.name}”? Imported messages will be kept.`) && (await act(() => api.del(`/api/agency/mail-accounts/${a.id}`))) && list.reload()}>
                     Remove
                   </button>
                 </td>
@@ -266,30 +266,30 @@ export function MailAccounts() {
         </table>
       )}
       {edit && (
-        <Modal title={edit.id ? `Mailbox: ${edit.name}` : 'Postfach verbinden'} onClose={() => setEdit(null)} wide footer={<button className="btn" onClick={save}>Save</button>}>
+        <Modal title={edit.id ? `Mailbox: ${edit.name}` : 'Connect a mailbox'} onClose={() => setEdit(null)} wide footer={<button className="btn" onClick={save}>Save</button>}>
           <div className="grid2">
             <Field label="Name">
               <Input value={edit.name} onChange={(v) => setEdit({ ...edit, name: v })} />
             </Field>
-            <Field label="IMAP-Server">
+            <Field label="IMAP server">
               <Input value={edit.host} onChange={(v) => setEdit({ ...edit, host: v })} />
             </Field>
-            <Field label="Benutzer / E-Mail">
+            <Field label="Username / email">
               <Input value={edit.username} onChange={(v) => setEdit({ ...edit, username: v })} autoComplete="off" />
             </Field>
-            <Field label={edit.id ? 'Passwort (leer = unverändert)' : 'Passwort / App-Passwort'}>
+          <Field label={edit.id ? 'Password (leave blank to keep current)' : 'Password / app password'}>
               <Input type="password" value={edit.password} onChange={(v) => setEdit({ ...edit, password: v })} autoComplete="new-password" />
             </Field>
           </div>
-          <Field label="Standard-Projekt (für Mails ohne Regel)" hint="Leer lassen, damit Newsletter & Co. draußen bleiben.">
-            <Select value={edit.default_location_id ?? ''} onChange={(v) => setEdit({ ...edit, default_location_id: v })} placeholder="– keins (nur Regeln) –" options={options} />
+          <Field label="Default project (for messages without a matching rule)" hint="Leave blank to keep newsletters and other unmatched messages out.">
+            <Select value={edit.default_location_id ?? ''} onChange={(v) => setEdit({ ...edit, default_location_id: v })} placeholder="– none (rules only) –" options={options} />
           </Field>
-          <Field label="Regeln (erste passende gewinnt)">
+          <Field label="Rules (first match wins)">
             {edit.rules.map((r: any, i: number) => (
               <div key={i} className="list-row" style={{ gridTemplateColumns: '160px minmax(0,1fr) minmax(0,1fr) auto' }}>
                 <Select value={r.field} onChange={(v) => setEdit({ ...edit, rules: edit.rules.map((x: any, j: number) => (j === i ? { ...x, field: v } : x)) })} options={RULE_FIELDS} />
-                <Input value={r.value} onChange={(v) => setEdit({ ...edit, rules: edit.rules.map((x: any, j: number) => (j === i ? { ...x, value: v } : x)) })} placeholder="z. B. partner-firma.de" />
-                <Select value={r.location_id} onChange={(v) => setEdit({ ...edit, rules: edit.rules.map((x: any, j: number) => (j === i ? { ...x, location_id: v } : x)) })} placeholder="→ Projekt" options={options} />
+                <Input value={r.value} onChange={(v) => setEdit({ ...edit, rules: edit.rules.map((x: any, j: number) => (j === i ? { ...x, value: v } : x)) })} placeholder="e.g. partner-company.com" />
+                <Select value={r.location_id} onChange={(v) => setEdit({ ...edit, rules: edit.rules.map((x: any, j: number) => (j === i ? { ...x, location_id: v } : x)) })} placeholder="→ Project" options={options} />
                 <button className="btn small ghost" aria-label="Remove rule" onClick={() => setEdit({ ...edit, rules: edit.rules.filter((_: any, j: number) => j !== i) })}>
                   ✕
                 </button>

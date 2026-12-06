@@ -5,8 +5,8 @@ import { Badge, Modal, Spinner, Textarea, act, navigate, toast, useLoad } from '
 import { dur } from './CallsKit';
 
 /**
- * Small parts of a call that the log and the browser phone share: notes written during or after the conversation (they also land in
- * the contact's notes), the route a call took (telephone menu, queue), where it came from (campaign) and the analysis. Docs: docs/telephony.md.
+ * Shared call details for the log and browser phone: notes written during or after a call (also added to the contact's notes),
+ * the route (IVR, queue), campaign source, and analysis. See docs/telephony.md.
  */
 
 /** Notes of one call: the list and a box to add one. `compact` is the version inside the browser phone. */
@@ -48,7 +48,7 @@ export function CallNotes({ callId, compact }: { callId: string; compact?: boole
         </div>
       )}
       {list.loading && !list.data && <Spinner />}
-      <Textarea value={text} onChange={setText} rows={compact ? 2 : 3} placeholder="Notiz zum Gespräch (landet auch beim Kontakt) – Strg+Enter speichert" maxLength={4000} onKeyDown={(e) => (e.ctrlKey || e.metaKey) && e.key === 'Enter' && void add()} />
+      <Textarea value={text} onChange={setText} rows={compact ? 2 : 3} placeholder="Call note (also added to the contact) — Ctrl+Enter to save" maxLength={4000} onKeyDown={(e) => (e.ctrlKey || e.metaKey) && e.key === 'Enter' && void add()} />
       <button className="btn small" disabled={busy || !text.trim()} onClick={add}>
         Save note
       </button>
@@ -58,13 +58,13 @@ export function CallNotes({ callId, compact }: { callId: string; compact?: boole
 
 export function CallNotesModal({ call, onClose }: { call: { id: string; contact_name?: string; from_number?: string; to_number?: string }; onClose: () => void }) {
   return (
-    <Modal title={`Notizen: ${call.contact_name || call.from_number || call.to_number || "Call"}`} onClose={onClose}>
+    <Modal title={`Notes: ${call.contact_name || call.from_number || call.to_number || "Call"}`} onClose={onClose}>
       <CallNotes callId={call.id} />
     </Modal>
   );
 }
 
-const ROUTE: Record<string, string> = { ivr: 'Telefonmenü', group: "Group", ai: "AI phone agent", voicemail: 'Voicemail', forward: "Forwarding", user: 'Person' };
+const ROUTE: Record<string, string> = { ivr: 'Phone menu', group: "Group", ai: "AI phone agent", voicemail: 'Voicemail', forward: "Forwarding", user: 'Person' };
 
 /** Extra lines under the number: the way through the menu, the campaign, the tracking number, the notice. */
 export function CallMeta({ c }: { c: any }) {
@@ -75,12 +75,12 @@ export function CallMeta({ c }: { c: any }) {
       {c.route_path ? <div>{c.route_path}</div> : c.route_kind && c.route_kind !== 'default' ? <div>{ROUTE[c.route_kind] ?? c.route_kind}</div> : null}
       {c.voicemail_box && <div>Postfach „{c.voicemail_box}“</div>}
       {attr && (
-        <div title="Aus welcher Kampagne der Anrufer kam">
+        <div title="Campaign that referred this caller">
           <Icon name="attribution" size={12} /> {attr}
         </div>
       )}
-      {c.wait_seconds > 0 && <div>wartete {dur(c.wait_seconds)}</div>}
-      {c.consent_announced ? <div title="Vor der Aufzeichnung wurde der Hinweis gesprochen">Aufzeichnungshinweis gespielt</div> : null}
+      {c.wait_seconds > 0 && <div>waited {dur(c.wait_seconds)}</div>}
+      {c.consent_announced ? <div title="Consent notice was played before recording">Recording notice played</div> : null}
     </div>
   );
 }
@@ -95,26 +95,26 @@ export function CallActions({ c, onChanged }: { c: any; onChanged: () => void })
     const r = await act(() => api.post(`/api/call-intel/calls/${c.id}/analyze`));
     setBusy(false);
     if (r) {
-      toast('Wird ausgewertet – das dauert ein paar Minuten.');
+      toast('Analysis started — this may take a few minutes.');
       onChanged();
       navigate(`calls/intel/${r.id}`);
     }
   };
   return (
     <>
-      <button className="icon-btn" title="Notizen zum Anruf" aria-label="Notizen zum Anruf" onClick={() => setNotes(true)}>
+      <button className="icon-btn" title="Call notes" aria-label="Call notes" onClick={() => setNotes(true)}>
         <Icon name="note" size={16} />
         {c.notes_count > 0 && <span className="small"> {c.notes_count}</span>}
       </button>
       {c.intel_id ? (
-        <button className="icon-btn" title={`Auswertung öffnen (${c.intel_status === 'done' ? 'fertig' : c.intel_status === 'failed' ? 'fehlgeschlagen' : 'läuft'})`} aria-label="Auswertung öffnen" onClick={() => navigate(`calls/intel/${c.intel_id}`)}>
+        <button className="icon-btn" title={`Open analysis (${c.intel_status === 'done' ? 'complete' : c.intel_status === 'failed' ? 'failed' : 'running'})`} aria-label="Open analysis" onClick={() => navigate(`calls/intel/${c.intel_id}`)}>
           <Icon name="sparkles" size={16} />
           {c.intel_status !== 'done' && <Badge tone={c.intel_status === 'failed' ? 'red' : 'blue'}>{c.intel_status === 'failed' ? '!' : '…'}</Badge>}
         </button>
       ) : (
         c.has_recording &&
         c.answered === 1 && (
-          <button className="icon-btn" title="Gespräch auswerten (Transkript, Zusammenfassung, Aufgaben)" aria-label="Gespräch auswerten" disabled={busy} onClick={analyse}>
+          <button className="icon-btn" title="Analyze call (transcript, summary, tasks)" aria-label="Analyze call" disabled={busy} onClick={analyse}>
             <Icon name="sparkles" size={16} />
           </button>
         )

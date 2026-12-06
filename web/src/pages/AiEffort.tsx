@@ -25,28 +25,28 @@ export function AiEffort({ agency = false }: { agency?: boolean }) {
   return (
     <div className="card" data-tour="aic-effort">
       <div className="row" style={{ justifyContent: 'space-between', alignItems: 'center' }}>
-        <h2 style={{ margin: 0 }}>Denkstufe</h2>
+        <h2 style={{ margin: 0 }}>Reasoning effort</h2>
         {admin && !agency && (
           <div style={{ minWidth: 200 }}>
-            <Select value={scope} onChange={(v) => setScope(v as any)} options={[['location', "This sub-account"], ['agency', 'Agentur-Standard']]} />
+            <Select value={scope} onChange={(v) => setScope(v as any)} options={[['location', "This sub-account"], ['agency', 'Agency default']]} />
           </div>
         )}
       </div>
-      <p className="muted small">Wie gründlich die Modelle nachdenken. {d.note} Kann ein Modell die Stufe nicht, nimmt es seine höchste unterstützte – das steht dann im Protokoll („xhigh → high, vom Modell nicht unterstützt“).</p>
+      <p className="muted small">How much reasoning models should use. {d.note} If a model does not support a level, it uses its highest supported level and notes this in the log (for example, “xhigh → high, not supported by model”).</p>
       <div className="row" style={{ alignItems: 'center', gap: 10, marginBottom: 8 }}>
         <label htmlFor="effort-default" style={{ minWidth: 190 }}>
-          <strong>Denkstufe (Standard)</strong>
+          <strong>Reasoning effort (default)</strong>
         </label>
         <span id="effort-default">
-          <Select value={own.default ?? ''} onChange={(v) => void save({ default: v })} options={[['', `Vorgabe: ${eff(scope === 'location' && d.agency.default ? d.agency.default : d.builtin_default)}`], ...levels]} />
+          <Select value={own.default ?? ''} onChange={(v) => void save({ default: v })} options={[['', `Default: ${eff(scope === 'location' && d.agency.default ? d.agency.default : d.builtin_default)}`], ...levels]} />
         </span>
       </div>
       <table className="aic-routing">
         <thead>
           <tr>
-            <th>Bereich</th>
-            <th>Denkstufe</th>
-            <th>Aktuell</th>
+            <th>Capability</th>
+            <th>Reasoning effort</th>
+            <th>Current</th>
           </tr>
         </thead>
         <tbody>
@@ -55,13 +55,13 @@ export function AiEffort({ agency = false }: { agency?: boolean }) {
             return (
               <tr key={c.id}>
                 <td>
-                  {c.label} {c.strict && <Badge>mind. hoch</Badge>}
+                  {c.label} {c.strict && <Badge>high minimum</Badge>}
                 </td>
                 <td>
-                  <Select value={value} onChange={(v) => void save({ caps: { [c.id]: v } })} options={[['', 'Wie Standard'], ...levels.filter(([k]) => !c.strict || k === 'high' || k === 'xhigh')]} />
+                  <Select value={value} onChange={(v) => void save({ caps: { [c.id]: v } })} options={[['', 'Use default'], ...levels.filter(([k]) => !c.strict || k === 'high' || k === 'xhigh')]} />
                 </td>
                 <td className="small">
-                  {eff(c.effective)} <span className="muted">· {c.source === 'location' ? "Sub-account" : c.source === 'agency' ? "Agency" : 'Vorgabe'}</span>
+                  {eff(c.effective)} <span className="muted">· {c.source === 'location' ? "Sub-account" : c.source === 'agency' ? "Agency" : 'Default'}</span>
                 </td>
               </tr>
             );

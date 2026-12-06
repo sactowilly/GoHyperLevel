@@ -3,22 +3,22 @@ import { api, dt } from '../api';
 import { Icon } from '../icons';
 import { Badge, Check, CodeBox, Field, Input, Select, Spinner, TagInput, act, confirmAsk, useLoad } from '../ui';
 
-/** Workflow trigger "Webhook empfangen": secret URL, test data, field mapping, signature, rate limit. */
+/** Workflow trigger "Receive webhook": secret URL, test data, field mapping, signature, and rate limit. */
 
 const TARGETS: [string, string][] = [
-  ['email', 'E-Mail'],
+  ['email', 'Email'],
   ['phone', "Phone"],
   ['first_name', "First name"],
   ['last_name', "Last name"],
-  ['name', 'Name (wird geteilt)'],
+  ['name', 'Name (shared field)'],
   ['company', "Company"],
   ['address', "Address"],
-  ['city', 'Ort'],
+  ['city', 'City'],
   ['postal_code', "Postcode"],
   ['country', "Country"],
   ['website', 'Website'],
   ['source', "Source"],
-  ['date_of_birth', "Birthday"],
+  ['date_of_birth', "Date of birth"],
   ['tags', 'Tags'],
   ['dnd', "Do not disturb"],
 ];
@@ -70,7 +70,7 @@ export function InboundWebhookTrigger({ workflowId }: { workflowId: string }) {
   if (!c || !mapping || !tags) return <Spinner />;
   const cap = c.captures[Math.min(capture, c.captures.length - 1)];
   const fields: { path: string; sample: string }[] = cap?.fields ?? [];
-  const targets: [string, string][] = [...TARGETS, ...c.custom_fields.map((f: any) => [`custom.${f.key}`, `Eigenes Feld: ${f.label}`] as [string, string])];
+  const targets: [string, string][] = [...TARGETS, ...c.custom_fields.map((f: any) => [`custom.${f.key}`, `Custom field: ${f.label}`] as [string, string])];
   const save = async (patch: any, ok = "Saved") => {
     const r = await act(() => api.put(`/api/inbound-webhooks/${workflowId}`, patch), ok);
     if (r) cfg.setData(r);
@@ -84,29 +84,29 @@ export function InboundWebhookTrigger({ workflowId }: { workflowId: string }) {
   const dirty = JSON.stringify(mapping) !== JSON.stringify(c.mapping) || JSON.stringify(tags) !== JSON.stringify(c.tags);
   return (
     <div className="inbound">
-      <Field label="Webhook-URL (POST mit JSON)" tour="inbound-url">
+      <Field label="Webhook URL (POST with JSON)" tour="inbound-url">
         <CodeBox text={c.url} />
       </Field>
       <div className="row inbound-meta">
         <span className="muted small">
-          {c.hits ? `${c.hits} ${c.hits === 1 ? "Call to action" : 'Aufrufe'} · zuletzt ${dt(c.last_at)}: ${c.last_status}` : 'Noch nicht aufgerufen'}
+          {c.hits ? `${c.hits} ${c.hits === 1 ? 'request' : 'requests'} · last request ${dt(c.last_at)}: ${c.last_status}` : 'Not called yet'}
         </span>
-        <button className="btn small ghost" onClick={() => confirmAsk("Generate a new URL? The old one then stops working.") && act(() => api.post(`/api/inbound-webhooks/${workflowId}/rotate`, {}), 'Neue URL').then((r) => r && cfg.setData(r))}>
-          Neue URL
+        <button className="btn small ghost" onClick={() => confirmAsk("Generate a new URL? The old one will stop working.") && act(() => api.post(`/api/inbound-webhooks/${workflowId}/rotate`, {}), 'URL regenerated').then((r) => r && cfg.setData(r))}>
+          Regenerate URL
         </button>
       </div>
-      {!c.active && <p className="inbound-warn small">Der Workflow ist nicht aktiv: Anfragen werden nur als Test-Daten gespeichert (Antwort 409).</p>}
-      <Check checked={c.capture} onChange={(v) => save({ capture: v }, v ? 'Testmodus an' : 'Testmodus aus')} label="Testmodus – nur Test-Daten speichern, Workflow nicht starten" />
+      {!c.active && <p className="inbound-warn small">This workflow is inactive. Requests will only be saved as test data (409 response).</p>}
+      <Check checked={c.capture} onChange={(v) => save({ capture: v }, v ? 'Test mode enabled' : 'Test mode disabled')} label="Test mode – save test data only; do not run the workflow" />
 
       <div className="inbound-box" data-tour="inbound-test">
         <div className="row" style={{ justifyContent: 'space-between', alignItems: 'center' }}>
-          <strong>Test-Daten</strong>
+          <strong>Test data</strong>
           <div className="row" style={{ gap: 6 }}>
             <button className="btn small secondary" disabled={waiting} onClick={() => setWaiting(true)}>
-              {waiting ? 'Warte auf Anfrage …' : 'Auf Test-Daten warten'}
+              {waiting ? 'Waiting for a request …' : 'Wait for test data'}
             </button>
             {c.captures.length > 0 && (
-              <button className="btn small ghost" aria-label="Test-Daten löschen" onClick={() => act(() => api.del(`/api/inbound-webhooks/${workflowId}/captures`)).then((r) => r && cfg.setData(r))}>
+              <button className="btn small ghost" aria-label="Delete test data" onClick={() => act(() => api.del(`/api/inbound-webhooks/${workflowId}/captures`)).then((r) => r && cfg.setData(r))}>
                 <Icon name="trash" />
               </button>
             )}
@@ -115,25 +115,25 @@ export function InboundWebhookTrigger({ workflowId }: { workflowId: string }) {
         {c.captures.length ? (
           <>
             {c.captures.length > 1 && (
-              <Select value={String(capture)} onChange={(v) => setCapture(Number(v))} options={c.captures.map((x: any, i: number) => [String(i), `${dt(x.created_at)}${x.signed ? ' · signiert' : ''}`])} />
+              <Select value={String(capture)} onChange={(v) => setCapture(Number(v))} options={c.captures.map((x: any, i: number) => [String(i), `${dt(x.created_at)}${x.signed ? ' · signed' : ''}`])} />
             )}
             <pre className="hook-pre inbound-pre">{JSON.stringify(cap.payload, null, 2)}</pre>
           </>
         ) : (
-          <p className="muted small">Schick eine Anfrage an die URL – die letzten fünf erscheinen hier und liefern die Felder für die Zuordnung.</p>
+          <p className="muted small">Send a request to the URL. The five latest requests will appear here and provide fields for mapping.</p>
         )}
       </div>
 
       <div className="inbound-box" data-tour="inbound-map">
         <div className="row" style={{ justifyContent: 'space-between', alignItems: 'center' }}>
-          <strong>Feldzuordnung</strong>
+          <strong>Field mapping</strong>
           {fields.length > 0 && (
             <button className="btn small secondary" onClick={auto}>
-              Automatisch zuordnen
+              Map automatically
             </button>
           )}
         </div>
-        <p className="muted small">Ohne Zuordnung werden email, phone, first_name, last_name, name, company … und tags direkt aus dem JSON (oder aus „contact“) gelesen.</p>
+        <p className="muted small">Without a mapping, email, phone, first_name, last_name, name, company, tags, and other supported fields are read directly from the JSON payload (or its “contact” object).</p>
         <datalist id={`inbound-paths-${workflowId}`}>
           {fields.map((f) => (
             <option key={f.path} value={f.path}>
@@ -143,22 +143,22 @@ export function InboundWebhookTrigger({ workflowId }: { workflowId: string }) {
         </datalist>
         {mapping.map((m, i) => (
           <div key={i} className="inbound-map">
-            <Input value={m.from} onChange={(v) => setMapping(mapping.map((x, j) => (j === i ? { ...x, from: v } : x)))} placeholder="Feld im JSON, z. B. customer.email" list={`inbound-paths-${workflowId}`} aria-label="Feld im JSON" />
-            <Select value={m.to} onChange={(v) => setMapping(mapping.map((x, j) => (j === i ? { ...x, to: v } : x)))} placeholder="Zielfeld wählen" options={targets} />
-            <button className="btn small ghost" aria-label="Zuordnung entfernen" onClick={() => setMapping(mapping.filter((_, j) => j !== i))}>
+            <Input value={m.from} onChange={(v) => setMapping(mapping.map((x, j) => (j === i ? { ...x, from: v } : x)))} placeholder="JSON field, e.g. customer.email" list={`inbound-paths-${workflowId}`} aria-label="JSON field" />
+            <Select value={m.to} onChange={(v) => setMapping(mapping.map((x, j) => (j === i ? { ...x, to: v } : x)))} placeholder="Choose destination field" options={targets} />
+            <button className="btn small ghost" aria-label="Remove mapping" onClick={() => setMapping(mapping.filter((_, j) => j !== i))}>
               ✕
             </button>
           </div>
         ))}
         <button className="btn small ghost" onClick={() => setMapping([...mapping, { from: '', to: '' }])}>
-          + Zuordnung
+          + Add mapping
         </button>
-        <Field label="Zusätzliche Tags für jeden Kontakt">
+        <Field label="Additional tags for each contact">
           <TagInput value={tags} onChange={setTags} />
         </Field>
         <div className="row" style={{ gap: 6 }}>
           <button className="btn small" disabled={!dirty} onClick={() => save({ mapping: mapping.filter((m) => m.from && m.to), tags })}>
-            Zuordnung speichern
+            Save mapping
           </button>
           <button
             className="btn small secondary"
@@ -170,44 +170,44 @@ export function InboundWebhookTrigger({ workflowId }: { workflowId: string }) {
         </div>
         {preview && (
           <div className="inbound-preview">
-            {preview.ok ? <Badge tone="green">Kontakt wird angelegt/aktualisiert</Badge> : <Badge tone="red">Keine E-Mail, Telefon oder Name – Anfrage würde abgelehnt</Badge>}
+            {preview.ok ? <Badge tone="green">Contact will be created or updated</Badge> : <Badge tone="red">Email, phone, or name is required; this request would be rejected</Badge>}
             <pre className="hook-pre">{JSON.stringify({ ...preview.contact, tags: preview.tags }, null, 2)}</pre>
           </div>
         )}
       </div>
 
       <div className="inbound-box" data-tour="inbound-security">
-        <strong>Sicherheit</strong>
+        <strong>Security</strong>
         <div className="grid2" style={{ marginTop: 8 }}>
-          <Field label="Max. Anfragen pro Minute">
+          <Field label="Maximum requests per minute">
             <Input type="number" min={1} max={600} value={c.rate_limit} onChange={(v) => cfg.setData({ ...c, rate_limit: v })} onBlur={() => save({ rate_limit: Number(c.rate_limit) || 60 })} />
           </Field>
-          <Field label="HMAC-Signatur">
+          <Field label="HMAC signature">
             {c.signature.enabled ? (
               <div>
-                <Badge tone="green">verlangt</Badge> <small className="muted">Secret {c.signature.hint}</small>
+                <Badge tone="green">Required</Badge> <small className="muted">Secret {c.signature.hint}</small>
               </div>
             ) : (
-              <div className="muted small">aus – jeder mit der URL darf senden</div>
+              <div className="muted small">Off – anyone with the URL can send requests</div>
             )}
           </Field>
         </div>
         {secret && (
           <>
-            <p className="small">Nur jetzt sichtbar – im sendenden Tool als Signatur-Secret eintragen:</p>
+            <p className="small">Shown only once. Add this as the signature secret in the sending tool:</p>
             <CodeBox text={secret} />
           </>
         )}
         <p className="muted small">
-          Header <code>X-Signature-256: sha256=&lt;HMAC-SHA256 des Rohtexts als Hex&gt;</code> (auch <code>X-Hub-Signature-256</code> or <code>X-Pghl-Hmac</code>).
+          Header <code>X-Signature-256: sha256=&lt;HMAC-SHA256 of the raw request body as hex&gt;</code> (also <code>X-Hub-Signature-256</code> or <code>X-Pghl-Hmac</code>).
         </p>
         <div className="row" style={{ gap: 6 }}>
-          <button className="btn small secondary" onClick={() => act(() => api.post(`/api/inbound-webhooks/${workflowId}/secret`, {}), 'Secret erzeugt').then((r) => r && (setSecret(r.secret), cfg.setData(r)))}>
-            {c.signature.enabled ? 'Neues Secret' : 'Signatur verlangen'}
+          <button className="btn small secondary" onClick={() => act(() => api.post(`/api/inbound-webhooks/${workflowId}/secret`, {}), 'Secret generated').then((r) => r && (setSecret(r.secret), cfg.setData(r)))}>
+            {c.signature.enabled ? 'Generate new secret' : 'Require signature'}
           </button>
           {c.signature.enabled && (
-            <button className="btn small ghost" onClick={() => act(() => api.post(`/api/inbound-webhooks/${workflowId}/secret`, { enabled: false }), 'Signatur aus').then((r) => r && (setSecret(''), cfg.setData(r)))}>
-              Signatur abschalten
+            <button className="btn small ghost" onClick={() => act(() => api.post(`/api/inbound-webhooks/${workflowId}/secret`, { enabled: false }), 'Signature disabled').then((r) => r && (setSecret(''), cfg.setData(r)))}>
+              Disable signature
             </button>
           )}
         </div>

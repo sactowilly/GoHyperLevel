@@ -208,7 +208,7 @@ export const boardsModule: Module = {
           return { options: list(r?.reports ?? r, (x) => x.id, (x) => x.name, (x) => String(x.config?.viz ?? '')) };
         }
         case 'workflows':
-          return { options: list(await call('/api/workflows'), (r) => r.id, (r) => r.name, (r) => (r.status === 'active' ? 'aktiv' : 'Entwurf')) };
+          return { options: list(await call('/api/workflows'), (r) => r.id, (r) => r.name, (r) => (r.status === 'active' ? 'Active' : 'Draft')) };
         case 'forms':
           return { options: list(await call('/api/forms'), (r) => r.id, (r) => r.name) };
         case 'smart_lists':
@@ -328,10 +328,10 @@ export const boardsModule: Module = {
         const st = stateOf(board);
         const r = stateFromTemplate({ name, icon: st.icon, accent: st.accent, widgets: st.spec.widgets.map((w) => ({ type: w.type, title: w.title, config: w.config, x: w.layout.lg.x, y: w.layout.lg.y, w: w.layout.lg.w, h: w.layout.lg.h })) }, { ...env(ctx.locationId), strict: false });
         if (r.errors.length) throw bad(r.errors[0]);
-        return { state: r.state, template: '', summary: `Kopie von „${board.name}“` };
+        return { state: r.state, template: '', summary: `Copy of “${board.name}”` };
       }
       const key = String(b.template ?? '');
-      if (!key) return { state: blank, template: '', summary: 'Board angelegt' };
+      if (!key) return { state: blank, template: '', summary: 'Board created' };
       const starter = starterByKey(key);
       const saved = starter ? undefined : db.get<{ id: string; name: string; icon: string; accent: string; widgets: string; scope: string; location_id: string }>('SELECT id, name, icon, accent, widgets, scope, location_id FROM board_templates WHERE id = ?', key);
       if (!starter && !saved) throw notFound("Template not found");
@@ -340,7 +340,7 @@ export const boardsModule: Module = {
       const src = starter ?? { name: saved!.name, icon: saved!.icon, accent: saved!.accent, widgets: JSON.parse(saved!.widgets) };
       const r = stateFromTemplate({ name, icon: src.icon, accent: src.accent, widgets: src.widgets }, { ...env(ctx.locationId), strict: false });
       if (r.errors.length) throw bad(`The template cannot be created here: ${r.errors[0]}`);
-      return { state: r.state, template: key, summary: `Aus Vorlage „${src.name}“ angelegt` };
+      return { state: r.state, template: key, summary: `Created from template “${src.name}”` };
     };
     app.services.boardsStart = startFor;
 
@@ -452,15 +452,15 @@ export const boardsModule: Module = {
     router.post('/api/boards/:id/undo', 'location', (ctx) => {
       const { board, access } = loadBoard(app, ctx, ctx.params.id, 'edit');
       const r = undoBoard(app, ctx, board);
-      publish(r.board, ctx, 'undo', `Rückgängig: ${r.from.summary}`, String(ctx.body?.client_id ?? ''));
-      audit(ctx, 'boards.undo', r.board, `Rückgängig: ${r.from.summary}`);
+      publish(r.board, ctx, 'undo', `Undid: ${r.from.summary}`, String(ctx.body?.client_id ?? ''));
+      audit(ctx, 'boards.undo', r.board, `Undid: ${r.from.summary}`);
       return full(ctx, r.board, access);
     });
     router.post('/api/boards/:id/redo', 'location', (ctx) => {
       const { board, access } = loadBoard(app, ctx, ctx.params.id, 'edit');
       const r = redoBoard(app, ctx, board);
-      publish(r.board, ctx, 'redo', `Wiederhergestellt: ${r.to.summary}`, String(ctx.body?.client_id ?? ''));
-      audit(ctx, 'boards.redo', r.board, `Wiederhergestellt: ${r.to.summary}`);
+      publish(r.board, ctx, 'redo', `Restored: ${r.to.summary}`, String(ctx.body?.client_id ?? ''));
+      audit(ctx, 'boards.redo', r.board, `Restored: ${r.to.summary}`);
       return full(ctx, r.board, access);
     });
 
@@ -480,7 +480,7 @@ export const boardsModule: Module = {
         return { ...w, layout };
       });
       const spec = normalizeSpec({ ...st.spec, widgets, ...(Object.keys(custom).length ? { custom } : { custom: undefined }) }, (t) => reg.limits(t));
-      const summary = `Anordnung für ${bp === 'md' ? 'Tablet' : "Phone"} zurückgesetzt`;
+      const summary = `Reset layout for ${bp === 'md' ? 'tablet' : "phone"}`;
       const saved = saveState(app, ctx, board, { ...st, spec }, { kind: kindOf(ctx), summary, ops: [] });
       publish(saved.board, ctx, saved.version.kind, summary, String(ctx.body?.client_id ?? ''));
       audit(ctx, 'boards.patch', saved.board, summary);

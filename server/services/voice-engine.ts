@@ -28,8 +28,8 @@ export const MAX_TTS_CHARS = 4000;
 /** Largest recording that is transcribed (a few minutes of speech are about 1 MB). */
 export const MAX_STT_BYTES = 15 * 1024 * 1024;
 
-const NO_TTS = 'Für die Sprachausgabe fehlt ein Anbieter: unter Einstellungen → KI-Anbieter eine Verbindung mit „Sprachausgabe“ anlegen (z. B. OpenAI, ElevenLabs, Deepgram, Cartesia, Azure, Google oder ein lokaler Sprachserver).';
-const NO_STT = 'Für die Spracherkennung fehlt ein Anbieter: unter Einstellungen → KI-Anbieter eine Verbindung mit „Transkription“ anlegen (z. B. OpenAI, Deepgram, ElevenLabs, AssemblyAI, Groq oder ein lokaler Whisper-Server).';
+const NO_TTS = 'No speech provider is configured. Under Settings → AI providers, add a connection with the “Text to speech” capability (for example, OpenAI, ElevenLabs, Deepgram, Cartesia, Azure, Google, or a local speech server).';
+const NO_STT = 'No speech recognition provider is configured. Under Settings → AI providers, add a connection with the “Transcription” capability (for example, OpenAI, Deepgram, ElevenLabs, AssemblyAI, Groq, or a local Whisper server).';
 
 let registered = false;
 /** Registers the speech adapters with the media engine once (idempotent; the voice module calls it on start). */
@@ -59,7 +59,7 @@ export function loadVoiceSettings(app: App, locationId: string): VoiceSettings {
 
 // --- connections -----------------------------------------------------------------------------------------------
 
-/** The sub-account's connection for speech (routing "Sprachausgabe" / "Transkription", or the one asked for). */
+/** The sub-account's speech connection (routed by capability or explicitly selected by the caller). */
 export async function voiceConnection(app: App, locationId: string, cap: VoiceCap, connectionId?: string | null): Promise<AiConnection> {
   ensureVoiceAdapters();
   const reg = registry(app);
@@ -94,7 +94,7 @@ export const hasVoiceConnection = (app: App, locationId: string, cap: VoiceCap, 
 async function runAdapter(app: App, locationId: string, conn: AiConnection, cap: VoiceCap, model: string, input: GenInput, bytes?: { data: Buffer; mime: string }): Promise<Extract<Step, { status: 'done' }>> {
   const adapter = adapterFor(conn.provider);
   if (!supports(adapter, cap) || (adapter.id === 'custom_http' && cap === 'stt')) {
-    throw new VoiceError(`${conn.label || adapter.label} kann ${cap === 'audio_tts' ? 'keine Sprachausgabe' : 'keine Transkription'}${adapter.id === 'custom_http' ? ' (eigene HTTP-Anbieter nur für Sprachausgabe)' : ''}`, false, 0, conn.provider);
+    throw new VoiceError(`${conn.label || adapter.label} does not support ${cap === 'audio_tts' ? 'text to speech' : 'transcription'}${adapter.id === 'custom_http' ? ' (custom HTTP providers support text to speech only)' : ''}`, false, 0, conn.provider);
   }
   const base = adapterCtx(app, { model, capability: cap, input, location_id: locationId }, conn, null);
   const ctx = bytes ? { ...base, bytes: async () => bytes } : base;
@@ -105,7 +105,7 @@ async function runAdapter(app: App, locationId: string, conn: AiConnection, cap:
     step = await adapter.poll(ctx, step.state);
   }
   if (step.status === 'failed') throw new VoiceError(step.error, false, 0, conn.provider);
-  if (step.status === 'pending') throw new VoiceError(`${conn.label || adapter.label}: Antwort kommt zu spät`, true, 0, conn.provider);
+  if (step.status === 'pending') throw new VoiceError(`${conn.label || adapter.label}: response timed out`, true, 0, conn.provider);
   return step;
 }
 
@@ -164,18 +164,18 @@ export async function synthesize(app: App, o: SpeakIn): Promise<SpeakOut> {
   const started = Date.now();
   const step = await runAdapter(app, o.locationId, conn, 'audio_tts', model, { prompt: text, voice: d.voice || undefined, language: d.language, speed: d.speed, instructions: d.instructions || undefined, params: o.params as Record<string, any> | undefined }, undefined);
   const out = step.outputs[0];
-  if (!out) throw new VoiceError(`${conn.label || conn.provider} hat keine Sprachausgabe geliefert`, false, 0, conn.provider);
+  if (!out) throw new VoiceError(`${conn.label || conn.provider} returned no speech output`, false, 0, conn.provider);
   let data: Buffer;
   let hint = out.mime ?? '';
   if ('data' in out) data = out.data;
   else {
     const r = await gmFetch(app, out.url, { maxBytes: 60 * 1024 * 1024, timeoutMs: 120_000, ...(conn.options?.allow_private ? { allowPrivate: true } : {}) });
-    if (!r.ok) throw new VoiceError(`Download der Sprachausgabe fehlgeschlagen (HTTP ${r.status})`, r.status >= 500, r.status, conn.provider);
+    if (!r.ok) throw new VoiceError(`Could not download speech output (HTTP ${r.status})`, r.status >= 500, r.status, conn.provider);
     data = r.body;
     hint ||= r.headers['content-type'] ?? '';
   }
   const mime = sniff(data, hint || 'audio/mpeg');
-  if (!mime.startsWith('audio/') && mime !== 'video/mp4') throw new VoiceError('Der Anbieter hat keine Audiodatei geliefert', false, 0, conn.provider);
+  if (!mime.startsWith('audio/') && mime !== 'video/mp4') throw new VoiceError('The provider did not return an audio file', false, 0, conn.provider);
   const ms = Date.now() - started;
   bumpUsage(app, o.locationId, 'tts', text.length, ms);
   return { data, mime: mime === 'video/mp4' ? 'audio/mp4' : mime, provider: conn.provider, connection_id: conn.connectionId, model, voice: d.voice, chars: text.length, ms };
@@ -351,7 +351,7 @@ async function synthesizeWav(app: App, locationId: string, conn: AiConnection, r
   const step = await runAdapter(app, locationId, conn, 'audio_tts', req.model, { prompt: req.text, voice: req.voice || undefined, language: req.language, speed: req.speed, instructions: req.instructions, params: { response_format: 'wav' } });
   const out = step.outputs[0];
   const data = out && 'data' in out ? out.data : null;
-  if (!data || !parseWav(data)) throw new VoiceError(`${conn.label || conn.provider} liefert die Sprachausgabe nicht als WAV – für Telefonate bitte „Aufnahme-Runden“ wählen`, false, 0, conn.provider);
+  if (!data || !parseWav(data)) throw new VoiceError(`${conn.label || conn.provider} did not return speech as WAV. For phone calls, choose “Recording turns”.`, false, 0, conn.provider);
   bumpUsage(app, locationId, 'tts', req.text.length, 0);
   return wavToUlaw8k(data);
 }
@@ -399,19 +399,19 @@ export function phonePlan(app: App, locationId: string): PhonePlan {
   const problems: string[] = [];
   const tts = peekConnection(app, locationId, 'audio_tts', vs.phone.tts_connection_id || vs.tts.connection_id || null);
   const stt = peekConnection(app, locationId, 'stt', vs.phone.stt_connection_id || vs.stt.connection_id || null);
-  if (!tts) problems.push('Für die Telefon-Stimme fehlt ein Anbieter mit Sprachausgabe (Einstellungen → KI-Anbieter).');
-  if (!stt) problems.push('Für die Spracherkennung am Telefon fehlt ein Anbieter mit Transkription (Einstellungen → KI-Anbieter).');
+  if (!tts) problems.push('No text-to-speech provider is configured for phone calls (Settings → AI providers).');
+  if (!stt) problems.push('No transcription provider is configured for phone calls (Settings → AI providers).');
   const stream = tts ? ttsStreamMode(tts) : null;
   const pub = publicHttps(app.baseUrl());
   let transport: 'stream' | 'turns' = vs.phone.transport === 'turns' ? 'turns' : vs.phone.transport === 'stream' ? 'stream' : stream && pub ? 'stream' : 'turns';
   if (transport === 'stream' && tts && !stream) {
-    problems.push(`${tts.label || tts.provider} kann nicht live streamen – es werden Aufnahme-Runden benutzt.`);
+    problems.push(`${tts.label || tts.provider} cannot stream live; recording turns will be used.`);
     transport = 'turns';
   }
-  if (!pub && !problems.length && vs.phone.transport !== 'auto') problems.push('Twilio erreicht den Server nur über eine öffentliche https-Adresse (Einstellungen → Agentur → Basis-Adresse).');
+  if (!pub && !problems.length && vs.phone.transport !== 'auto') problems.push('Twilio can reach the server only through a public HTTPS address (Settings → Agency → Base URL).');
   return {
     engine: 'own',
-    transport: problems.some((p) => /fehlt ein Anbieter/.test(p)) ? 'twilio' : transport,
+    transport: problems.some((p) => /No .* provider is configured/.test(p)) ? 'twilio' : transport,
     ...(tts ? { tts: { id: tts.connectionId, provider: tts.provider, label: tts.label || tts.provider, stream } } : {}),
     ...(stt ? { stt: { id: stt.connectionId, provider: stt.provider, label: stt.label || stt.provider, live: sttStreamMode(stt) === 'live' } } : {}),
     problems,

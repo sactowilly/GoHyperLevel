@@ -6,7 +6,7 @@ import { euros, fmtDuration, fmtSession, percent } from './WebinarKit';
 import type { TabProps } from './WebinarTabs';
 import { SortableGrid } from '../sortable/Sortable';
 
-/** Tab "Auswertung": numbers per webinar and session, the drop-off curve, polls, registrations and questions. */
+/** Analytics tab: numbers per webinar and session, the drop-off curve, polls, registrations, and questions. */
 
 /** The curve of how many attendees were in the room at each point of the video, as plain SVG (theme colours, no library). */
 export function DropoffChart({ points, duration }: { points: { at_s: number; viewers: number; share: number }[]; duration: number }) {
@@ -19,7 +19,7 @@ export function DropoffChart({ points, duration }: { points: { at_s: number; vie
   const area = points.length ? `${line} L${x(points[points.length - 1].at_s).toFixed(1)} ${y(0)} L${x(points[0].at_s).toFixed(1)} ${y(0)} Z` : '';
   const ticks = [0, 0.25, 0.5, 0.75, 1];
   return (
-    <svg viewBox={`0 0 ${W} ${H}`} className="wb-chart" role="img" aria-label="Zuschauer im Raum über die Länge des Videos">
+    <svg viewBox={`0 0 ${W} ${H}`} className="wb-chart" role="img" aria-label="Viewers in the room over the length of the video">
       {ticks.map((t) => (
         <g key={t}>
           <line x1={pad.l} x2={W - pad.r} y1={y(t)} y2={y(t)} className="grid" />
@@ -50,29 +50,29 @@ export function StatsTab({ form, w }: TabProps) {
   const [filter, setFilter] = useState('');
   const regs = useLoad(() => api.get(`/api/webinars/${w.id}/registrations?limit=200${session ? `&session=${encodeURIComponent(session)}` : ''}${filter === 'yes' ? '&attended=1' : filter === 'no' ? '&attended=0' : ''}`), [w.id, session, filter]);
   const questions = useLoad(() => api.get<any[]>(`/api/webinars/${w.id}/questions`), [w.id]);
-  const tz = w.tz || 'Europe/Berlin';
+  const tz = w.tz || 'America/Los_Angeles';
   const s = stats.data;
   const totals = s?.totals;
-  const sessionOptions = useMemo(() => (s?.sessions ?? []).map((x: any) => [x.start, x.start === 'ondemand' ? 'Sofort gestartet (alle)' : fmtSession(x.start, tz)] as [string, string]), [s, tz]);
+  const sessionOptions = useMemo(() => (s?.sessions ?? []).map((x: any) => [x.start, x.start === 'ondemand' ? 'Started immediately (all)' : fmtSession(x.start, tz)] as [string, string]), [s, tz]);
   if (stats.loading && !s) return <Spinner />;
-  if (!s) return <Empty>Die Auswertung konnte nicht geladen werden.</Empty>;
+  if (!s) return <Empty>Could not load analytics.</Empty>;
   return (
     <div data-tour="webinar-stats">
       <SortableGrid id="webinar.stats" className="stats">
-        <Stat label="Anmeldungen" value={totals.registrations} sub={totals.cancelled ? `${totals.cancelled} abgesagt` : undefined} />
-        <Stat label="Teilgenommen" value={totals.attended} sub={`Show-up-Rate ${percent(totals.show_up_rate)}`} />
-        <Stat label="Ø Sehdauer" value={fmtDuration(totals.avg_watch_s)} sub={`${totals.avg_watch_pct} % des Videos`} />
-        <Stat label="Klicks aufs Angebot" value={totals.cta_clicks} sub={`${totals.cta_unique} Personen`} />
-        <Stat label="Purchases" value={totals.purchases} sub={`Abschlussquote ${percent(totals.conversion_rate)}`} />
+        <Stat label="Registrations" value={totals.registrations} sub={totals.cancelled ? `${totals.cancelled} canceled` : undefined} />
+        <Stat label="Attended" value={totals.attended} sub={`Show-up rate ${percent(totals.show_up_rate)}`} />
+        <Stat label="Average watch time" value={fmtDuration(totals.avg_watch_s)} sub={`${totals.avg_watch_pct}% of the video`} />
+        <Stat label="Offer clicks" value={totals.cta_clicks} sub={`${totals.cta_unique} people`} />
+        <Stat label="Purchases" value={totals.purchases} sub={`Conversion rate ${percent(totals.conversion_rate)}`} />
         <Stat label="Revenue" value={euros(totals.revenue_cents)} />
-        <Stat label="Aufzeichnung" value={totals.replay_views} sub="Aufrufe" />
-        <Stat label="Fragen" value={totals.questions} />
+        <Stat label="Replay views" value={totals.replay_views} sub="Views" />
+        <Stat label="Questions" value={totals.questions} />
       </SortableGrid>
 
       <div className="card" style={{ marginBottom: 14 }}>
-        <h3>Wie lange bleiben die Zuschauer?</h3>
-        <p className="muted small">Anteil der Teilnehmenden, die an dieser Stelle des Videos im Raum waren. Späte Einsteiger zählen ab ihrem Einstieg.</p>
-        {totals.attended ? <DropoffChart points={s.dropoff} duration={form.duration_s || w.duration_s} /> : <p className="muted">Noch niemand war im Raum.</p>}
+        <h3>How long do viewers stay?</h3>
+        <p className="muted small">Share of attendees who were still in the room at each point in the video. Late arrivals are counted from the time they joined.</p>
+        {totals.attended ? <DropoffChart points={s.dropoff} duration={form.duration_s || w.duration_s} /> : <p className="muted">No one has joined yet.</p>}
       </div>
 
       <h3>Appointments</h3>
@@ -81,11 +81,11 @@ export function StatsTab({ form, w }: TabProps) {
           <table className="t">
             <thead>
               <tr>
-                <th>Termin</th>
-                <th className="num">Anmeldungen</th>
-                <th className="num">Teilgenommen</th>
+                <th>Session</th>
+                <th className="num">Registrations</th>
+                <th className="num">Attended</th>
                 <th className="num">Show-up</th>
-                <th className="num">Ø Sehdauer</th>
+                <th className="num">Avg. watch time</th>
                 <th className="num">Clicks</th>
                 <th className="num">Purchases</th>
                 <th className="num">Revenue</th>
@@ -95,7 +95,7 @@ export function StatsTab({ form, w }: TabProps) {
               {s.sessions.map((x: any) => (
                 <tr key={x.start} className="click" {...pressable(() => setSession(x.start === session ? '' : x.start))}>
                   <td>
-                    {x.start === 'ondemand' ? 'Sofort gestartet' : fmtSession(x.start, tz)} {x.kind === 'jit' && <Badge tone="blue">Just in time</Badge>} {x.seats > 0 && x.registrations >= x.seats && <Badge tone="yellow">ausgebucht</Badge>}
+                    {x.start === 'ondemand' ? 'Started immediately' : fmtSession(x.start, tz)} {x.kind === 'jit' && <Badge tone="blue">Just in time</Badge>} {x.seats > 0 && x.registrations >= x.seats && <Badge tone="yellow">Full</Badge>}
                   </td>
                   <td className="num">
                     {x.registrations}
@@ -113,7 +113,7 @@ export function StatsTab({ form, w }: TabProps) {
           </table>
         </div>
       ) : (
-        <Empty>Noch keine Anmeldungen.</Empty>
+        <Empty>No registrations yet.</Empty>
       )}
 
       {s.polls.length > 0 && (
@@ -121,7 +121,7 @@ export function StatsTab({ form, w }: TabProps) {
           <h3>Surveys</h3>
           {s.polls.map((p: any) => (
             <div key={p.id} className="wb-pollres">
-              <b>{p.question}</b> <span className="muted small">{p.total} Antworten</span>
+              <b>{p.question}</b> <span className="muted small">{p.total} responses</span>
               {p.options.map((o: any) => (
                 <div key={o.label} className="wb-bar">
                   <span className="fill" style={{ width: `${p.total ? Math.round((o.count / p.total) * 100) : 0}%` }} />
@@ -135,11 +135,11 @@ export function StatsTab({ form, w }: TabProps) {
         </div>
       )}
 
-      <h3>Angemeldete</h3>
+      <h3>Registrants</h3>
       <div className="actions" style={{ marginBottom: 10 }}>
-        <Select value={session} onChange={setSession} placeholder="Alle Termine" options={sessionOptions} />
-        <Select value={filter} onChange={setFilter} placeholder="All" options={[['yes', 'Nur Teilnehmende'], ['no', 'Nur Nicht-Erschienene']]} />
-        <span className="muted small">{regs.data ? `${regs.data.total} Einträge` : ''}</span>
+        <Select value={session} onChange={setSession} placeholder="All sessions" options={sessionOptions} />
+        <Select value={filter} onChange={setFilter} placeholder="All" options={[['yes', 'Attended only'], ['no', 'No-shows only']]} />
+        <span className="muted small">{regs.data ? `${regs.data.total} entries` : ''}</span>
       </div>
       {regs.data?.registrations.length ? (
         <div className="table-wrap" style={{ marginBottom: 14 }}>
@@ -147,11 +147,11 @@ export function StatsTab({ form, w }: TabProps) {
             <thead>
               <tr>
                 <th>Contact</th>
-                <th>Termin</th>
+                <th>Session</th>
                 <th>Status</th>
                 <th className="num">Seen</th>
                 <th>Quote</th>
-                <th>Aufzeichnung</th>
+                <th>Replay</th>
               </tr>
             </thead>
             <tbody>
@@ -161,10 +161,10 @@ export function StatsTab({ form, w }: TabProps) {
                     <Link to={`contacts/${r.contact_id}`}>{r.name}</Link>
                     <div className="muted small">{r.email}</div>
                   </td>
-                  <td>{r.session_kind === 'ondemand' ? `Sofort, ${dt(r.session_start)}` : fmtSession(r.session_start, tz)}</td>
-                  <td>{r.status === 'cancelled' ? <Badge tone="red">cancelled</Badge> : r.attended ? <Badge tone="green">dabei</Badge> : new Date(r.session_start) > new Date() ? <Badge>angemeldet</Badge> : <Badge tone="yellow">no-show</Badge>}</td>
-                  <td className="num">{r.attended ? `${r.watch_pct} % (${fmtDuration(r.watched_s)})` : '–'}</td>
-                  <td>{r.purchased ? <Badge tone="green">gekauft {euros(r.purchase_cents)}</Badge> : r.cta_clicked ? <Badge tone="blue">angeklickt</Badge> : '–'}</td>
+                  <td>{r.session_kind === 'ondemand' ? `Immediate, ${dt(r.session_start)}` : fmtSession(r.session_start, tz)}</td>
+                  <td>{r.status === 'cancelled' ? <Badge tone="red">Canceled</Badge> : r.attended ? <Badge tone="green">Attended</Badge> : new Date(r.session_start) > new Date() ? <Badge>Registered</Badge> : <Badge tone="yellow">No-show</Badge>}</td>
+                  <td className="num">{r.attended ? `${r.watch_pct}% (${fmtDuration(r.watched_s)})` : '–'}</td>
+                  <td>{r.purchased ? <Badge tone="green">Purchased {euros(r.purchase_cents)}</Badge> : r.cta_clicked ? <Badge tone="blue">Clicked</Badge> : '–'}</td>
                   <td>{r.replay_watched ? '✓' : '–'}</td>
                 </tr>
               ))}
@@ -172,24 +172,24 @@ export function StatsTab({ form, w }: TabProps) {
           </table>
         </div>
       ) : (
-        <p className="muted">Keine Einträge.</p>
+        <p className="muted">No entries.</p>
       )}
 
-      <h3>Fragen an das Team</h3>
+      <h3>Questions for the team</h3>
       {(questions.data ?? []).length ? (
         <div className="card">
           {(questions.data ?? []).map((q: any) => (
             <div key={q.id} className="wb-q">
               <div>
-                <b>{q.name}</b> <span className="muted small">{dt(q.created_at)}{q.offset_s !== null ? ` · bei ${fmtDuration(q.offset_s)}` : ''}</span>
+                <b>{q.name}</b> <span className="muted small">{dt(q.created_at)}{q.offset_s !== null ? ` · at ${fmtDuration(q.offset_s)}` : ''}</span>
               </div>
               <div>{q.body}</div>
-              {q.conversation_id && <Link to={`conversations/${q.conversation_id}`}>In Konversationen beantworten →</Link>}
+              {q.conversation_id && <Link to={`conversations/${q.conversation_id}`}>Reply in conversations →</Link>}
             </div>
           ))}
         </div>
       ) : (
-        <p className="muted">Noch keine Fragen. Sie landen auch in Konversationen.</p>
+        <p className="muted">No questions yet. Questions also appear in conversations.</p>
       )}
     </div>
   );

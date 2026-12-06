@@ -36,6 +36,8 @@ export default {
   'Ticket angelegt': 'Ticket created',
   'Neues Ticket': 'New ticket',
   'Ticket anlegen': 'Create ticket',
+  'Ticket #{n}': 'Ticket #{n}',
+  'Ticket erstellen': 'Create ticket',
   Betreff: 'Subject',
   'leer = Betreff der letzten Nachricht': 'empty = subject of the last message',
   'Worum geht es?': 'What is it about?',

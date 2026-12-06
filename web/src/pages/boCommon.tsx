@@ -3,16 +3,16 @@ import { api, currentLocation, money, name as contactName } from '../api';
 import { Icon } from '../icons';
 import { Input, toastError } from '../ui';
 
-/** Small pieces shared by the Back-Office pages (Buchhaltung, Lager, Personal). */
+/** Small pieces shared by the Back Office pages (accounting, inventory, HR). */
 
 export const DISCLAIMER =
-  'Buchhaltung light zur Vorbereitung für den Steuerberater – keine zertifizierte Buchhaltungssoftware, keine GoBD-Zertifizierung, keine Steuerberatung und keine Übermittlung an das Finanzamt (ELSTER). Bitte alle Auswertungen und Exporte mit dem Steuerberater abstimmen.';
+  'Lightweight bookkeeping preparation for your tax advisor. This is not certified accounting software, is not GoBD-certified, does not provide tax advice, and does not submit data to the tax office (ELSTER). Review all reports and exports with your tax advisor.';
 
 export function Disclaimer({ text, compact }: { text?: string; compact?: boolean }) {
   return (
     <div className={`bo-note${compact ? ' compact' : ''}`} role="note" data-tour="acc-disclaimer">
       <Icon name="shield" size={16} />
-      <span>{compact ? 'Buchhaltung light – Vorbereitung für den Steuerberater. Keine zertifizierte Software, keine GoBD-Zertifizierung, kein ELSTER.' : text || DISCLAIMER}</span>
+      <span>{compact ? 'Lightweight bookkeeping preparation for your tax advisor. Not certified software, not GoBD-certified, and does not submit to ELSTER.' : text || DISCLAIMER}</span>
     </div>
   );
 }
@@ -85,10 +85,10 @@ export function FileButton({ label, accept, multiple, onFile, tour, icon = 'uplo
 }
 
 export const ymdLocal = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-export const germanDate = (ymd?: string | null) => (ymd ? `${ymd.slice(8, 10)}.${ymd.slice(5, 7)}.${ymd.slice(0, 4)}` : '–');
+export const germanDate = (ymd?: string | null) => (ymd ? `${ymd.slice(5, 7)}/${ymd.slice(8, 10)}/${ymd.slice(0, 4)}` : '–');
 
 /** Cents of a stock quantity with up to three decimals ("1,5"). */
-export const qty = (n: number | null | undefined) => (n === null || n === undefined ? '–' : new Intl.NumberFormat('de-DE', { maximumFractionDigits: 3 }).format(n));
+export const qty = (n: number | null | undefined) => (n === null || n === undefined ? '–' : new Intl.NumberFormat('en-US', { maximumFractionDigits: 3 }).format(n));
 
 /** Picks a CRM contact (supplier, linked person): type two letters, choose from the hits. */
 export function ContactPick({ value, onChange, placeholder }: { value: { id: string; name: string } | null; onChange: (v: { id: string; name: string } | null) => void; placeholder?: string }) {
@@ -103,7 +103,7 @@ export function ContactPick({ value, onChange, placeholder }: { value: { id: str
     return (
       <div className="bo-pick">
         <span>{value.name}</span>
-        <button type="button" className="icon-btn" aria-label="Kontakt entfernen" onClick={() => onChange(null)}>
+        <button type="button" className="icon-btn" aria-label="Remove contact" onClick={() => onChange(null)}>
           ✕
         </button>
       </div>

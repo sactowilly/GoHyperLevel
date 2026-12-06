@@ -19,7 +19,7 @@ export function ReviewList({ review }: { review: TemplateReview }) {
   );
 }
 
-/** Saves the board as a template – only its configuration, never data – for this sub-account or the Marktplatz (admins). */
+/** Saves the board as a template – only its configuration, never data – for this sub-account or the Marketplace (admins). */
 export function TemplateSave({ board, admin, onClose, onDone }: { board: BoardFull; admin: boolean; onClose: () => void; onDone: (t: TemplateItem) => void }) {
   const { data, error, loading } = useLoad(() => api.get<{ review: TemplateReview; stripped: string[]; widgets: number }>(`/api/board-templates/check?board_id=${board.id}`), [board.id]);
   const [name, setName] = useState(board.name);
@@ -44,7 +44,7 @@ export function TemplateSave({ board, admin, onClose, onDone }: { board: BoardFu
             className="btn"
             disabled={!review || blocked || !name.trim()}
             onClick={async () => {
-              const r = await act(() => api.post<TemplateItem>('/api/board-templates', { board_id: board.id, name, description, category, scope, ...(market ? { approve: true, accept_warnings: read } : {}) }), market ? 'Im Marktplatz veröffentlicht' : "Template saved");
+              const r = await act(() => api.post<TemplateItem>('/api/board-templates', { board_id: board.id, name, description, category, scope, ...(market ? { approve: true, accept_warnings: read } : {}) }), market ? 'Published to the Marketplace' : "Template saved");
               if (r) {
                 onDone(r);
                 onClose();
@@ -56,24 +56,24 @@ export function TemplateSave({ board, admin, onClose, onDone }: { board: BoardFu
         </>
       }
     >
-      <p className="muted small">Eine Vorlage enthält nur die Anordnung und die Einstellungen der Widgets – keine Kontakte, Zahlen oder Zugangsdaten. Wer sie benutzt, sieht die Daten des eigenen Sub-Accounts.</p>
+      <p className="muted small">A template contains only widget layouts and settings, never contacts, numbers, or credentials. People who use it see data from their own sub-account.</p>
       <Field label="Name">
         <Input value={name} onChange={setName} maxLength={80} />
       </Field>
       <Field label="Description">
-        <Textarea value={description} onChange={setDescription} maxLength={600} rows={3} placeholder="Wofür ist das Board gut?" />
+        <Textarea value={description} onChange={setDescription} maxLength={600} rows={3} placeholder="What is this board for?" />
       </Field>
       <Field label="Category">
         <Select value={category} onChange={setCategory} options={CATEGORIES} />
       </Field>
       <div className="field">
-        <span>Wer darf sie benutzen?</span>
-        <div className="chips" role="radiogroup" aria-label="Wer darf sie benutzen?">
+        <span>Who can use it?</span>
+        <div className="chips" role="radiogroup" aria-label="Who can use it?">
           <button type="button" role="radio" aria-checked={!market} className={`chip${!market ? ' on' : ''}`} onClick={() => setScope('location')}>
             This sub-account only
           </button>
-          <button type="button" role="radio" aria-checked={market} className={`chip${market ? ' on' : ''}`} onClick={() => setScope('marketplace')} disabled={!admin} title={admin ? '' : 'Das dürfen nur Admins'}>
-            Im Marktplatz veröffentlichen
+          <button type="button" role="radio" aria-checked={market} className={`chip${market ? ' on' : ''}`} onClick={() => setScope('marketplace')} disabled={!admin} title={admin ? '' : 'Only admins can do this'}>
+            Publish to the Marketplace
           </button>
         </div>
       </div>
@@ -83,13 +83,13 @@ export function TemplateSave({ board, admin, onClose, onDone }: { board: BoardFu
       {review && <ReviewList review={review} />}
       {data && data.stripped.length > 0 && (
         <p className="muted small">
-          Nicht mitgenommen (gehören zu diesem Sub-Account, wer die Vorlage nutzt wählt sie neu): {data.stripped.join(', ')}.
+          Not included (these belong to this sub-account; template users will choose their own): {data.stripped.join(', ')}.
         </p>
       )}
       {market && review && (
         <div className="bd-consent">
-          {review.verdict === 'warn' && <Check checked={read} onChange={setRead} label="Ich habe die Hinweise gelesen." />}
-          <Check checked={approve} onChange={setApprove} label="Ich möchte diese Vorlage im Marktplatz veröffentlichen. Alle Sub-Accounts dieser Installation können sie dann installieren." />
+          {review.verdict === 'warn' && <Check checked={read} onChange={setRead} label="I have read the notes." />}
+          <Check checked={approve} onChange={setApprove} label="I want to publish this template to the Marketplace. All sub-accounts in this installation will be able to install it." />
         </div>
       )}
     </Modal>

@@ -37,11 +37,11 @@ export async function loadSaasAccount(): Promise<SaasAccount | null> {
 }
 
 export const SAAS_STATUS: Record<string, [string, 'green' | 'blue' | 'yellow' | 'red' | 'gray']> = {
-  active: ['aktiv', 'green'],
-  trialing: ['Testphase', 'blue'],
-  past_due: ['Zahlung offen', 'yellow'],
-  paused: ['pausiert', 'red'],
-  canceled: ['beendet', 'gray'],
+  active: ['Active', 'green'],
+  trialing: ['Trial', 'blue'],
+  past_due: ['Payment due', 'yellow'],
+  paused: ['Paused', 'red'],
+  canceled: ['Canceled', 'gray'],
 };
 
 async function openPortal() {
@@ -59,12 +59,12 @@ export function SaasBanner({ account, onChange }: { account?: SaasAccount | null
       <span className="grow">{b.text}</span>
       {b.action === 'portal' && (
         <button className="btn small" onClick={openPortal}>
-          Zahlung aktualisieren
+          Update payment
         </button>
       )}
       {b.action === 'undo_cancel' && (
-        <button className="btn small secondary" onClick={() => act(() => api.post('/api/saas/account/cancel', { undo: true }), 'Abo läuft weiter').then((r) => r && onChange?.())}>
-          Kündigung zurücknehmen
+        <button className="btn small secondary" onClick={() => act(() => api.post('/api/saas/account/cancel', { undo: true }), 'Subscription continues').then((r) => r && onChange?.())}>
+          Undo cancellation
         </button>
       )}
       {b.action !== 'portal' && b.tone !== 'info' && <Link to="settings/subscription">Subscription &amp; billing</Link>}
@@ -77,10 +77,10 @@ export function PlanLocked() {
   return (
     <div className="card plan-locked">
       <Icon name="lock" size={28} />
-      <h2>Nicht in deinem Tarif</h2>
-      <p className="muted">Dieser Bereich ist in deinem aktuellen Tarif nicht enthalten. Mit einem größeren Tarif schaltest du ihn frei.</p>
+      <h2>Not included in your plan</h2>
+      <p className="muted">This area is not included in your current plan. Upgrade to unlock it.</p>
       <Link to="settings/subscription" className="btn">
-        Tarif ansehen
+        View plans
       </Link>
     </div>
   );
@@ -88,12 +88,12 @@ export function PlanLocked() {
 
 const METERS: [key: string, label: string, monthly: boolean][] = [
   ['contacts', "Contacts", false],
-  ['users', 'Nutzer', false],
+  ['users', 'Users', false],
   ['funnels', "Funnels & websites", false],
   ['courses', "Courses", false],
-  ['emails', 'E-Mails diesen Monat', true],
-  ['sms', 'SMS diesen Monat', true],
-  ['ai', 'KI-Aufrufe diesen Monat', true],
+  ['emails', 'Emails this month', true],
+  ['sms', 'SMS this month', true],
+  ['ai', 'AI requests this month', true],
 ];
 
 function Meter({ label, used, limit, billed }: { label: string; used: number; limit: number | null | undefined; billed: boolean }) {
@@ -105,8 +105,8 @@ function Meter({ label, used, limit, billed }: { label: string; used: number; li
       <div className="saas-meter-head">
         <span>{label}</span>
         <strong>
-          {used.toLocaleString('de-DE')}
-          <span className="muted"> / {unlimited ? 'unbegrenzt' : limit!.toLocaleString('de-DE')}</span>
+          {used.toLocaleString('en-US')}
+          <span className="muted"> / {unlimited ? 'unlimited' : limit!.toLocaleString('en-US')}</span>
         </strong>
       </div>
       {!unlimited && (
@@ -114,7 +114,7 @@ function Meter({ label, used, limit, billed }: { label: string; used: number; li
           <div style={{ width: `${pct}%` }} />
         </div>
       )}
-      {over && <small className="muted">{billed ? 'Darüber hinaus wird nach Verbrauch abgerechnet.' : 'Limit erreicht – für mehr bitte den Tarif wechseln.'}</small>}
+      {over && <small className="muted">{billed ? 'Additional usage is billed as you go.' : 'Limit reached. Upgrade your plan to get more.'}</small>}
     </div>
   );
 }
@@ -125,25 +125,25 @@ export function SubscriptionSettings() {
   const acc = useLoad(() => api.get<SaasAccount>('/api/saas/account'), []);
   const a = acc.data;
   if (!a) return <Spinner />;
-  if (!a.plan) return <p className="muted">Für diesen Sub-Account ist kein Tarif hinterlegt.</p>;
+  if (!a.plan) return <p className="muted">No plan is configured for this sub-account.</p>;
   const refresh = async () => {
     acc.reload();
     await session.reload();
   };
   const [label, tone] = SAAS_STATUS[a.status ?? 'active'];
-  const every = a.plan.interval === 'year' ? 'Jahr' : 'Monat';
+  const every = a.plan.interval === 'year' ? 'year' : 'month';
   const cancel = async () => {
-    if (!confirmAsk(`Abo „${a.plan!.name}“ zum Ende des Zeitraums${a.current_period_end ? ` (${d(a.current_period_end)})` : ''} kündigen? Bis dahin läuft alles weiter.`)) return;
-    if (await act(() => api.post('/api/saas/account/cancel'), 'Gekündigt')) await refresh();
+    if (!confirmAsk(`Cancel “${a.plan!.name}” at the end of the current period${a.current_period_end ? ` (${d(a.current_period_end)})` : ''}? Your plan will remain active until then.`)) return;
+    if (await act(() => api.post('/api/saas/account/cancel'), 'Subscription canceled')) await refresh();
   };
   return (
     <div className="saas-billing">
       <div className="card">
         <div className="saas-plan-head">
           <div>
-            <div className="muted small">Dein Tarif</div>
+            <div className="muted small">Your plan</div>
             <h2>
-              {a.plan.name} <Badge tone={tone}>{label}</Badge> {a.cancel_at_period_end && <Badge tone="yellow">gekündigt</Badge>}
+              {a.plan.name} <Badge tone={tone}>{label}</Badge> {a.cancel_at_period_end && <Badge tone="yellow">Canceled</Badge>}
             </h2>
             {a.plan.description && <p className="muted">{a.plan.description}</p>}
           </div>
@@ -154,46 +154,46 @@ export function SubscriptionSettings() {
                 <span className="muted"> / {every}</span>
               </>
             ) : (
-              'Kostenlos'
+              'Free'
             )}
           </div>
         </div>
         <ul className="saas-facts">
-          {a.status === 'trialing' && a.trial_end && <li>Testphase bis {d(a.trial_end)}</li>}
-          {a.current_period_end && <li>{a.cancel_at_period_end ? `Endet am ${d(a.current_period_end)}` : `Nächste Verlängerung: ${d(a.current_period_end)}`}</li>}
-          {a.status === 'past_due' && a.grace_until && <li>Bitte Zahlung bis {d(a.grace_until)} erledigen – danach wird das Konto pausiert.</li>}
-          {a.read_only && <li>Das Konto ist nur lesbar, bis die Zahlung da ist.</li>}
-          <li>{a.billing === 'stripe' ? 'Abrechnung über Stripe (Karte, SEPA …)' : 'Abrechnung direkt über deine Agentur'}</li>
+          {a.status === 'trialing' && a.trial_end && <li>Trial ends {d(a.trial_end)}</li>}
+          {a.current_period_end && <li>{a.cancel_at_period_end ? `Ends on ${d(a.current_period_end)}` : `Next renewal: ${d(a.current_period_end)}`}</li>}
+          {a.status === 'past_due' && a.grace_until && <li>Please pay by {d(a.grace_until)} to avoid account suspension.</li>}
+          {a.read_only && <li>The account is read-only until payment is received.</li>}
+          <li>{a.billing === 'stripe' ? 'Billed through Stripe (card, SEPA …)' : 'Billed directly by your agency'}</li>
         </ul>
         <div className="actions">
           {a.portal ? (
             <>
               <button className="btn" onClick={openPortal}>
-                <Icon name="card" /> Zahlung & Rechnungen verwalten
+                <Icon name="card" /> Manage payment and invoices
               </button>
               {a.cancel_at_period_end ? (
-                <button className="btn secondary" onClick={() => act(() => api.post('/api/saas/account/cancel', { undo: true }), 'Abo läuft weiter').then((r) => r && refresh())}>
-                  Kündigung zurücknehmen
+                <button className="btn secondary" onClick={() => act(() => api.post('/api/saas/account/cancel', { undo: true }), 'Subscription continues').then((r) => r && refresh())}>
+                  Undo cancellation
                 </button>
               ) : (
                 a.status !== 'canceled' && (
                   <button className="btn ghost" onClick={cancel}>
-                    Abo kündigen
+                    Cancel subscription
                   </button>
                 )
               )}
             </>
           ) : (
             <p className="muted small" style={{ margin: 0 }}>
-              Fragen zu Tarif oder Rechnung? {a.support_email ? <a href={`mailto:${a.support_email}`}>{a.support_email}</a> : 'Bitte wende dich an deine Agentur.'}
+              Questions about your plan or invoice? {a.support_email ? <a href={`mailto:${a.support_email}`}>{a.support_email}</a> : 'Contact your agency.'}
             </p>
           )}
         </div>
-        {a.portal && <p className="muted small">Im Stripe-Kundenportal änderst du Zahlungsmethode und Rechnungsadresse und lädst alle Rechnungen herunter.</p>}
+        {a.portal && <p className="muted small">In the Stripe customer portal, you can change your payment method and billing address and download invoices.</p>}
       </div>
 
       <div className="card">
-        <h3 style={{ marginTop: 0 }}>Verbrauch & Limits</h3>
+        <h3 style={{ marginTop: 0 }}>Usage and limits</h3>
         <div className="saas-meters">
           {METERS.filter(([k]) => (k === 'funnels' || k === 'courses' ? a.plan!.features.includes(k) : true)).map(([k, l, monthly]) => (
             <Meter key={k} label={l} used={(monthly ? a.usage?.[k] : a.counts?.[k]) ?? 0} limit={a.plan!.limits[k]} billed={a.plan!.overage[k] === 'bill'} />
@@ -203,7 +203,7 @@ export function SubscriptionSettings() {
 
       {!!a.disabled_areas?.length && (
         <div className="card">
-          <h3 style={{ marginTop: 0 }}>Nicht in deinem Tarif</h3>
+        <h3 style={{ marginTop: 0 }}>Not included in your plan</h3>
           <div className="saas-locked-list">
             {a.disabled_areas.map((x) => (
               <span key={x.key}>
@@ -212,7 +212,7 @@ export function SubscriptionSettings() {
             ))}
           </div>
           <p className="muted small" style={{ marginBottom: 0 }}>
-            Für diese Bereiche {a.support_email ? <a href={`mailto:${a.support_email}?subject=${encodeURIComponent('Tarif-Upgrade')}`}>frag nach einem größeren Tarif</a> : 'frag deine Agentur nach einem größeren Tarif'}.
+            {a.support_email ? <a href={`mailto:${a.support_email}?subject=${encodeURIComponent('Plan upgrade')}`}>Contact us about upgrading your plan</a> : 'Ask your agency about upgrading your plan'}.
           </p>
         </div>
       )}

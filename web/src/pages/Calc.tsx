@@ -27,15 +27,15 @@ interface ScenarioItem {
   summary: Kpis | null;
 }
 
-const de = (v: number, d = 0) => new Intl.NumberFormat('de-DE', { maximumFractionDigits: d }).format(v);
+const de = (v: number, d = 0) => new Intl.NumberFormat('en-US', { maximumFractionDigits: d }).format(v);
 const slug = (s: string) =>
   s
     .toLowerCase()
     .normalize('NFD')
     .replace(/[̀-ͯ]/g, '')
     .replace(/[^a-z0-9]+/g, '-')
-    .replace(/^-|-$/g, '') || 'szenario';
-const SHORT: Record<string, string> = { 'gohigh-staffel': 'HyperLevel Staffel', 'gohigh-standort': 'HyperLevel Standort-Modell', 'saas-pro-nutzer': 'SaaS pro Nutzer', 'agentur-retainer': 'Agentur-Retainer', 'kurs-community': 'Kurs/Community', handwerk: 'Handwerk' };
+    .replace(/^-|-$/g, '') || 'scenario';
+const SHORT: Record<string, string> = { 'gohigh-staffel': 'HyperLevel pricing tiers', 'gohigh-standort': 'HyperLevel location model', 'saas-pro-nutzer': 'SaaS per user', 'agentur-retainer': 'Agency retainer', 'kurs-community': 'Course/community', handwerk: 'Trade services' };
 
 const draftKey = () => `pghl.calc.draft.${currentLocation()}`;
 const readDraft = (): CalcInput | null => {
@@ -162,11 +162,11 @@ export function Calc({ id }: { id?: string }) {
     setInput(p);
     setPresetKey(key);
     setFocus({ cell: null });
-    toast(`Vorlage „${PRESETS.find((x) => x.key === key)?.name ?? key}“ geladen`);
+    toast(`Loaded template “${PRESETS.find((x) => x.key === key)?.name ?? key}”`);
   }, []);
 
   const reset = () => {
-    if (!confirmAsk('Alle Eingaben auf die Standardwerte zurücksetzen?')) return;
+    if (!confirmAsk('Reset all inputs to their default values?')) return;
     setInput(defaultInput());
     setPresetKey(null);
     setScenario(null);
@@ -178,12 +178,12 @@ export function Calc({ id }: { id?: string }) {
 
   const exportCsv = () => {
     if (!calc.res) return;
-    download(`gewinnrechner-${slug(scenario?.name ?? (presetKey ? SHORT[presetKey] : '') ?? '')}.csv`, csvDe(exportRows(calc.res)), 'text/csv;charset=utf-8');
+    download(`profit-calculator-${slug(scenario?.name ?? (presetKey ? SHORT[presetKey] : '') ?? '')}.csv`, csvDe(exportRows(calc.res)), 'text/csv;charset=utf-8');
   };
   const copyJson = async () => {
     try {
       await navigator.clipboard.writeText(JSON.stringify(input, null, 2));
-      toast('Eingabe als JSON kopiert – für die API oder den Agenten');
+      toast('Input copied as JSON for the API or agent');
     } catch (e) {
       toastError(e);
     }
@@ -191,34 +191,34 @@ export function Calc({ id }: { id?: string }) {
 
   const res = calc.res;
   const inp = calc.input;
-  const focusLabel = res && inp ? (calc.cell ? `Bei ${de(res.focus.customers)} Kunden zu ${res.focus.column.label}` : `Deine Rechnung: ${de(res.focus.customers)} Kunden${inp.matrix.columns === 'plan' ? '' : ' zu den eingegebenen Preisen'}`) : '';
+  const focusLabel = res && inp ? (calc.cell ? `At ${de(res.focus.customers)} customers at ${res.focus.column.label}` : `Your calculation: ${de(res.focus.customers)} customers${inp.matrix.columns === 'plan' ? '' : ' at the entered prices'}`) : '';
 
   return (
     <CalcContext.Provider value={ctx}>
       <div className="calc" data-pane={pane}>
-        <PageHead title="Profit calculator" sub="Was bleibt bei welchem Preis und wie vielen Kunden nach Steuern, Gebühren und Kosten übrig? Werte ändern – die Tabelle rechnet sofort.">
+        <PageHead title="Profit Calculator" sub="What remains at each price and customer count after taxes, fees, and costs? Change an input to recalculate the table instantly.">
           <div className="calc-actions">
             <button type="button" className="btn secondary small" onClick={() => setModal('scenarios')} data-tour="calc-scenarios">
-              Szenarien{list.data?.length ? ` (${list.data.length})` : ''}
+              Scenarios{list.data?.length ? ` (${list.data.length})` : ''}
             </button>
             <button type="button" className="btn small" onClick={() => setModal('save')} data-tour="calc-save">
-              {scenario ? (dirty ? 'Speichern *' : "Save") : 'Als Szenario speichern'}
+              {scenario ? (dirty ? 'Save *' : "Save") : 'Save as scenario'}
             </button>
             <button type="button" className="btn secondary small" onClick={exportCsv} disabled={!res} data-tour="calc-export">
               CSV
             </button>
-            <button type="button" className="btn ghost small" onClick={copyJson} title="Die Eingabe als JSON – zum Einfügen in die API oder für den Agenten">
+            <button type="button" className="btn ghost small" onClick={copyJson} title="Copy the input as JSON to use in the API or agent">
               JSON
             </button>
           </div>
         </PageHead>
 
         <p className="calc-disclaimer" role="note" data-tour="calc-disclaimer">
-          <strong>{DISCLAIMER}.</strong> Die Zahlen sind eine Rechenhilfe mit vereinfachten Annahmen; die Steuern ersetzen keine Beratung.
+          <strong>{DISCLAIMER}.</strong> These figures are estimates based on simplified assumptions; tax calculations do not replace professional advice.
         </p>
 
         <div className="calc-presets" data-tour="calc-presets" role="group" aria-label="Templates">
-          <span className="muted small">Vorlage:</span>
+          <span className="muted small">Template:</span>
           {PRESETS.map((p) => (
             <button key={p.key} type="button" className={`chip${presetKey === p.key ? ' on' : ''}`} onClick={() => loadPreset(p.key)} title={p.description} aria-pressed={presetKey === p.key}>
               {SHORT[p.key] ?? p.name}
@@ -227,8 +227,8 @@ export function Calc({ id }: { id?: string }) {
         </div>
         {scenario && (
           <p className="calc-scenario-line small">
-            Szenario: <strong>{scenario.name}</strong>
-            {dirty && <span className="calc-warn"> – ungespeicherte Änderungen</span>}
+            Scenario: <strong>{scenario.name}</strong>
+            {dirty && <span className="calc-warn"> – unsaved changes</span>}
           </p>
         )}
 
@@ -255,7 +255,7 @@ export function Calc({ id }: { id?: string }) {
           <div className="calc-results">
             {!calc.ok && (
               <p className="calc-callout bad" role="alert">
-                Eingabe prüfen: {calc.error}
+                Check input: {calc.error}
               </p>
             )}
             {res && inp ? (
@@ -268,14 +268,14 @@ export function Calc({ id }: { id?: string }) {
               <Spinner />
             )}
             <section className="card calc-agent" data-tour="calc-agent">
-              <h3>Mit dem HyperLevel Agent rechnen</h3>
-              <p className="muted small">Der Agent und externe KI-Clients (Claude, ChatGPT, Codex über MCP) benutzen genau diesen Rechner: Fragen stellen, Szenarien speichern, vergleichen. Ein Klick legt die Frage in den Agenten.</p>
+              <h3>Use the HyperLevel Agent</h3>
+              <p className="muted small">The agent and external AI clients (Claude, ChatGPT, Codex through MCP) use this same calculator to answer questions, save scenarios, and compare results. Click a prompt to send it to the agent.</p>
               <div className="calc-agent-chips">
                 {[
-                  'Was bleibt bei 300 Kunden im HyperLevel Standort-Modell nach allen Kosten und Steuern übrig?',
-                  'Ab wie vielen Kunden bin ich mit der HyperLevel Staffel im Plus?',
-                  'Welcher Grundpreis bringt bei 200 Kunden 5.000 € Nettogewinn im Monat?',
-                  'Vergleiche meine gespeicherten Szenarien im Gewinnrechner.',
+                  'What remains after all costs and taxes with 300 customers on the HyperLevel location model?',
+                  'How many customers do I need to break even on the HyperLevel pricing tiers?',
+                  'What base price produces €5,000 in monthly net profit at 200 customers?',
+                  'Compare my saved Profit Calculator scenarios.',
                 ].map((q) => (
                   <button key={q} type="button" className="chip" onClick={() => window.dispatchEvent(new CustomEvent('pghl:agent', { detail: { prompt: q } }))}>
                     {q}
@@ -340,14 +340,14 @@ function SaveModal({ input, presetKey, scenario, onClose, onSaved }: { input: Ca
     setBusy(true);
     const s = await act(
       () => (update ? api.patch(`/api/calc/scenarios/${scenario!.id}`, { name, note, input }) : api.post('/api/calc/scenarios', { name, note, preset: presetKey ?? undefined, input })),
-      update ? 'Szenario aktualisiert' : 'Szenario gespeichert',
+      update ? 'Scenario updated' : 'Scenario saved',
     );
     setBusy(false);
     if (s) onSaved(s);
   };
   return (
     <CalcModal
-      title="Szenario speichern"
+      title="Save scenario"
       onClose={onClose}
       footer={
         <>
@@ -355,28 +355,28 @@ function SaveModal({ input, presetKey, scenario, onClose, onSaved }: { input: Ca
             Cancel
           </button>
           <button className="btn" onClick={save} disabled={busy || !name.trim()}>
-            {update ? 'Aktualisieren' : "Save"}
+            {update ? 'Update' : "Save"}
           </button>
         </>
       }
     >
       {scenario && (
-        <div className="seg calc-save-mode" role="group" aria-label="Speichern als">
+        <div className="seg calc-save-mode" role="group" aria-label="Save as">
           <button type="button" className={mode === 'update' ? 'on' : ''} onClick={() => (setMode('update'), setName(scenario.name), setNote(scenario.note))}>
-            „{scenario.name}“ überschreiben
+            Overwrite “{scenario.name}”
           </button>
           <button type="button" className={mode === 'new' ? 'on' : ''} onClick={() => (setMode('new'), setName(`${scenario.name} (Kopie)`))}>
-            Als neues Szenario
+            Save as a new scenario
           </button>
         </div>
       )}
       <Field label="Name">
-        <Input value={name} onChange={setName} maxLength={80} placeholder="z. B. Standort-Modell, 300 Kunden" autoFocus />
+        <Input value={name} onChange={setName} maxLength={80} placeholder="e.g. Location model, 300 customers" autoFocus />
       </Field>
-      <Field label="Note (optional)" hint="Wofür ist das Szenario? Wer hat es geprüft?">
+      <Field label="Note (optional)" hint="What is this scenario for? Who reviewed it?">
         <Textarea value={note} onChange={setNote} rows={3} maxLength={500} />
       </Field>
-      <p className="muted small">Gespeichert wird die komplette Eingabe für diesen Sub-Account. Der Agent und die API finden das Szenario unter diesem Namen.</p>
+      <p className="muted small">The complete input is saved for this sub-account. The agent and API can find the scenario by this name.</p>
     </CalcModal>
   );
 }
@@ -392,31 +392,31 @@ function ScenariosModal({ items, loading, currentId, onClose, onChanged, onOpen,
     if (r) setCmp(r);
   };
   const remove = async (s: ScenarioItem) => {
-    if (!confirmAsk(`Szenario „${s.name}“ löschen?`)) return;
-    if (await act(() => api.del(`/api/calc/scenarios/${s.id}`), 'Szenario gelöscht')) {
+    if (!confirmAsk(`Delete scenario “${s.name}”?`)) return;
+    if (await act(() => api.del(`/api/calc/scenarios/${s.id}`), 'Scenario deleted')) {
       setPicked((p) => p.filter((x) => x !== s.id));
       onDeleted(s.id);
       onChanged();
     }
   };
   return (
-    <CalcModal title={cmp ? 'Szenarien im Vergleich' : 'Gespeicherte Szenarien'} onClose={onClose} wide footer={cmp ? <button className="btn secondary" onClick={() => setCmp(null)}>Back to the list</button> : undefined}>
+    <CalcModal title={cmp ? 'Scenario comparison' : 'Saved scenarios'} onClose={onClose} wide footer={cmp ? <button className="btn secondary" onClick={() => setCmp(null)}>Back to the list</button> : undefined}>
       {cmp ? (
         <CompareTable cmp={cmp} />
       ) : loading && !items ? (
         <Spinner />
       ) : !items?.length ? (
-        <Empty>Noch kein Szenario gespeichert. Stelle links Preise und Kosten ein und speichere die Rechnung mit „Als Szenario speichern“.</Empty>
+        <Empty>No scenarios saved yet. Set prices and costs on the left, then save the calculation with “Save as scenario.”</Empty>
       ) : (
         <>
           <div className="table-wrap">
             <table className="t calc-scn">
               <thead>
                 <tr>
-                  <th aria-label="Zum Vergleich wählen" />
+                  <th aria-label="Select for comparison" />
                   <th>Name</th>
                   <th className="num">Customers</th>
-                  <th className="num">Nettogewinn/Monat</th>
+                  <th className="num">Net profit/month</th>
                   <th className="num">Break-even</th>
                   <th>Changed</th>
                   <th aria-label="Actions" />
@@ -426,7 +426,7 @@ function ScenariosModal({ items, loading, currentId, onClose, onChanged, onOpen,
                 {items.map((s) => (
                   <tr key={s.id} className={s.id === currentId ? 'cur' : ''}>
                     <td>
-                      <input type="checkbox" checked={picked.includes(s.id)} onChange={() => toggle(s.id)} aria-label={`${s.name} zum Vergleich wählen`} />
+                  <input type="checkbox" checked={picked.includes(s.id)} onChange={() => toggle(s.id)} aria-label={`Select ${s.name} for comparison`} />
                     </td>
                     <td className="strong">
                       {s.name}
@@ -434,7 +434,7 @@ function ScenariosModal({ items, loading, currentId, onClose, onChanged, onOpen,
                     </td>
                     <td className="num">{s.summary ? de(s.summary.customers) : '–'}</td>
                     <td className={`num${s.summary && s.summary.net_profit_month < 0 ? ' neg' : ''}`}>{s.summary ? formatKpi(s.summary.net_profit_month, 'eur') : '–'}</td>
-                    <td className="num">{s.summary?.breakeven_customers == null ? 'nie' : `ab ${de(s.summary.breakeven_customers)}`}</td>
+                    <td className="num">{s.summary?.breakeven_customers == null ? 'Never' : `${de(s.summary.breakeven_customers)}+`}</td>
                     <td className="small muted">
                       {dt(s.updated_at)}
                       {s.created_by ? ` · ${s.created_by}` : ''}
@@ -443,7 +443,7 @@ function ScenariosModal({ items, loading, currentId, onClose, onChanged, onOpen,
                       <button className="btn secondary small" onClick={() => onOpen(s.id)}>
                         Open
                       </button>
-                      <button className="icon-btn" onClick={() => remove(s)} aria-label={`${s.name} löschen`} title="Delete">
+                      <button className="icon-btn" onClick={() => remove(s)} aria-label={`Delete ${s.name}`} title="Delete">
                         ✕
                       </button>
                     </td>
@@ -454,9 +454,9 @@ function ScenariosModal({ items, loading, currentId, onClose, onChanged, onOpen,
           </div>
           <div className="calc-scn-foot">
             <button className="btn" onClick={compare} disabled={picked.length < 2}>
-              {picked.length < 2 ? 'Zum Vergleich mindestens zwei wählen' : `${picked.length} Szenarien vergleichen`}
+              {picked.length < 2 ? 'Select at least two to compare' : `Compare ${picked.length} scenarios`}
             </button>
-            <span className="muted small">Bis zu sechs nebeneinander.</span>
+            <span className="muted small">Compare up to six side by side.</span>
           </div>
         </>
       )}
@@ -472,7 +472,7 @@ function CompareTable({ cmp }: { cmp: Comparison }) {
         <table className="t calc-cmp">
           <thead>
             <tr>
-              <th>Kennzahl</th>
+              <th>Metric</th>
               {cmp.scenarios.map((s) => (
                 <th key={s.id} className="num">
                   {s.name}
@@ -500,7 +500,7 @@ function CompareTable({ cmp }: { cmp: Comparison }) {
           </tbody>
         </table>
       </div>
-      <p className="muted small calc-foot">Unterschied jeweils zum ersten Szenario; das beste Ergebnis je Zeile ist hervorgehoben. {cmp.disclaimer}.</p>
+      <p className="muted small calc-foot">Each value is compared with the first scenario; the best result in each row is highlighted. {cmp.disclaimer}.</p>
     </>
   );
 }

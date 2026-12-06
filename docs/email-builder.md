@@ -8,7 +8,7 @@ Design e-mails the way you do in GoHighLevel: drag blocks onto the canvas on the
 - **Campaigns → Templates** → template (e-mail) → **Design with the email designer**,
 - **Automations** → step **Send email** → **Design with the email designer**.
 
-In [simple mode](theming.md#einfach-modus), alignment, spacing, colors and font size of a block (for a button also colors, corners and full width, for an image the width), the background and spacing of a section, and the look of the whole e-mail are under **Appearance** – open as soon as something differs from the default.
+In [simple mode](theming.md#simple-mode), alignment, spacing, colors and font size of a block (for a button also colors, corners and full width, for an image the width), the background and spacing of a section, and the look of the whole e-mail are under **Appearance** – open as soon as something differs from the default.
 
 Plain text or HTML e-mails keep working as before; *Write as text* switches a design off again. No credentials are needed – e-mails go out through the sending method set up under **Settings → Email & SMS** (without SMTP, e-mails are only saved).
 

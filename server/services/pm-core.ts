@@ -18,13 +18,13 @@ export const PRIORITY_LABELS = ["None", "Low", 'Normal', 'Hoch', "Urgent"];
 const PRIORITY_NAMES: Record<string, number> = { none: 0, keine: 0, low: 1, niedrig: 1, normal: 2, medium: 2, high: 3, hoch: 3, urgent: 4, dringend: 4 };
 export const STATUS_CATEGORIES = ['todo', 'active', 'done'] as const;
 export type StatusCategory = (typeof STATUS_CATEGORIES)[number];
-export const CATEGORY_LABELS: Record<StatusCategory, string> = { todo: "To do", active: "In progress", done: 'Erledigt' };
+export const CATEGORY_LABELS: Record<StatusCategory, string> = { todo: "To do", active: "In progress", done: 'Done' };
 export const PROJECT_STATES = ['active', 'paused', 'done', 'archived'] as const;
 export const DEFAULT_STATUSES: { name: string; category: StatusCategory; color: string }[] = [
   { name: "Open", category: 'todo', color: '#94a3b8' },
   { name: "In progress", category: 'active', color: '#3b82f6' },
   { name: "In review", category: 'active', color: '#f59e0b' },
-  { name: 'Erledigt', category: 'done', color: '#10b981' },
+  { name: 'Done', category: 'done', color: '#10b981' },
 ];
 export const DEFAULT_PROJECT_NAME = "General";
 export const FIELD_TYPES = ['text', 'number', 'date', 'select', 'checkbox', 'url'] as const;
@@ -236,7 +236,7 @@ export function insertStatuses(app: App, locationId: string, projectId: string, 
 }
 
 /**
- * The sub-account's "Allgemein" project (created on first use). Tasks written by the rest of the app – the plain
+ * The sub-account's "General" project (created on first use). Tasks written by the rest of the app – the plain
  * task list, workflows, Todoist, the mobile app – land there; any left without a project are adopted here.
  */
 export function ensureDefaultProject(app: App, locationId: string): string {
@@ -244,7 +244,7 @@ export function ensureDefaultProject(app: App, locationId: string): string {
   let p = db.get<{ id: string }>('SELECT id FROM pm_projects WHERE location_id = ? AND is_default = 1', locationId);
   if (!p) {
     const t = now();
-    const row = { id: newId(), location_id: locationId, name: DEFAULT_PROJECT_NAME, description: 'Aufgaben ohne eigenes Projekt', color: '#64748b', status: 'active', is_default: 1, position: -1, created_at: t, updated_at: t };
+    const row = { id: newId(), location_id: locationId, name: DEFAULT_PROJECT_NAME, description: 'Tasks without a project', color: '#64748b', status: 'active', is_default: 1, position: -1, created_at: t, updated_at: t };
     db.tx(() => {
       if (db.run(`INSERT OR IGNORE INTO pm_projects (id, location_id, name, description, color, status, is_default, position, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`, row.id, row.location_id, row.name, row.description, row.color, row.status, row.is_default, row.position, row.created_at, row.updated_at).changes) insertStatuses(app, locationId, row.id, DEFAULT_STATUSES);
     });
@@ -270,7 +270,7 @@ export function getProject(app: App, locationId: string, projectId: string): Pro
 
 export const statusesOf = (app: App, projectId: string): StatusRow[] => app.db.all<StatusRow>('SELECT * FROM pm_statuses WHERE project_id = ? ORDER BY position, rowid', projectId);
 
-/** First status of a category (todo → "Offen", done → "Erledigt"). */
+/** First status of a category (todo → "Open", done → "Done"). */
 export function statusFor(statuses: StatusRow[], category: StatusCategory): StatusRow | undefined {
   return statuses.find((s) => s.category === category);
 }

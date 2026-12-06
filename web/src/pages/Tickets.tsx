@@ -1098,9 +1098,9 @@ export function TicketDetail({ id }: { id: string }) {
 
 // --- entry points for other pages -----------------------------------------------------------------
 
-/** "Ticket erstellen" in Konversationen (links the thread). */
+/** Creates a ticket from a conversation and links the thread. */
 export function TicketFromConversation({ conversationId, contact }: { conversationId: string; contact: any }) {
-  // The button in the inbox is translated with it (inbox catalog); the ticket dialog is German in phase 1.
+  // This entry point belongs to the helpdesk translation namespace.
   const t = useT('inbox');
   const [open, setOpen] = useState(false);
   const existing = useLoad(() => api.get(`/api/tickets?contact_id=${contact.id}&limit=3`).catch(() => null), [contact.id]);

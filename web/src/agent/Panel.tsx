@@ -650,7 +650,7 @@ export function AgentPanel() {
     }
     if (!SpeechCtor) return;
     const rec: SpeechLike = new SpeechCtor();
-    rec.lang = 'de-DE';
+    rec.lang = 'en-US';
     rec.interimResults = true;
     rec.continuous = false;
     const before = input ? `${input.trim()} ` : '';

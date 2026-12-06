@@ -239,7 +239,7 @@ const CORE: BlockDef[] = [
       // In the editor and in template previews a block without a form shows how it will look (a form that does nothing).
       if (!f && env.preview && !b.form_id) {
         const k = cid(b.id);
-        return wrap(env, b, o.bare, `<div class="card form-card">${b.heading ? `<h2>${escapeHtml(b.heading)}</h2>` : ''}<form onsubmit="return false" aria-label="Beispiel-Formular"><label for="${k}n">First name</label><input id="${k}n" type="text" autocomplete="given-name"><label for="${k}e">E-Mail</label><input id="${k}e" type="email" autocomplete="email"><p style="margin:16px 0 0"><button type="button">Submit</button></p></form><p class="muted" style="font-size:.8em;margin:.8em 0 0">Vorschau – hier erscheint dein Formular.</p></div>`);
+        return wrap(env, b, o.bare, `<div class="card form-card">${b.heading ? `<h2>${escapeHtml(b.heading)}</h2>` : ''}<form onsubmit="return false" aria-label="Example form"><label for="${k}n">First name</label><input id="${k}n" type="text" autocomplete="given-name"><label for="${k}e">Email</label><input id="${k}e" type="email" autocomplete="email"><p style="margin:16px 0 0"><button type="button">Submit</button></p></form><p class="muted" style="font-size:.8em;margin:.8em 0 0">Preview — your form will appear here.</p></div>`);
       }
       return wrap(env, b, o.bare, f ? `<div class="card form-card">${b.heading ? `<h2>${escapeHtml(b.heading)}</h2>` : ''}${renderForm(f)}</div>` : env.preview ? '<p class="muted">Choose a form</p>' : '');
     },

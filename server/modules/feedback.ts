@@ -83,7 +83,7 @@ export function reportOut(app: App, f: FeedbackRow, ctx: Ctx) {
     id: f.id,
     kind: f.kind,
     number: t?.number ?? null,
-    title: autoForMember ? 'Automatisch erfasster Fehler' : f.title,
+    title: autoForMember ? 'Automatically captured error' : f.title,
     status: st,
     severity: f.severity,
     area: f.area,
@@ -233,7 +233,7 @@ export function createReport(app: App, ctx: Ctx, kindIn?: FeedbackKind) {
     const admins = app.db.all(`SELECT id FROM users WHERE role = 'admin'`).map((r) => r.id as string).filter((u) => u !== user.id);
     const t = ticketOf(app, f);
     if (admins.length && t)
-      void Promise.resolve(app.services.pushNotify?.({ userIds: admins, kind: 'feedback', title: `${kind === 'question' ? 'Neue Frage' : 'Neue Fehlermeldung'} #${t.number} von ${user.name || user.email}`, body: f.title, url: `/app/tickets/${t.id}`, tag: `ticket-${t.id}` })).catch(() => {});
+      void Promise.resolve(app.services.pushNotify?.({ userIds: admins, kind: 'feedback', title: `${kind === 'question' ? 'New question' : 'New bug report'} #${t.number} from ${user.name || user.email}`, body: f.title, url: `/app/tickets/${t.id}`, tag: `ticket-${t.id}` })).catch(() => {});
   }
   return f;
 }
@@ -452,7 +452,7 @@ export const feedbackModule: Module = {
       if (!commentLimit.take(ctx.user!.id)) throw new HttpError(429, "Please wait a moment");
       addUserMessage(app, f, ctx.user!, ctx.body?.body);
       // The author hears about comments from others (in the app and by push, no email).
-      if (f.user_id && f.user_id !== ctx.user!.id) await notifyUsers(app, f, [f.user_id], { kind: 'comment', title: `Neuer Kommentar zu deinem Wunsch „${f.title}“`, body: str(ctx.body?.body, "Comment", { max: 300 }), url: urlOf(f) });
+      if (f.user_id && f.user_id !== ctx.user!.id) await notifyUsers(app, f, [f.user_id], { kind: 'comment', title: `New comment on your request “${f.title}”`, body: str(ctx.body?.body, "Comment", { max: 300 }), url: urlOf(f) });
       return wishDetail(ctx, f);
     });
     router.get('/api/feedback/changelog', 'user', (ctx) => ({ entries: changelog(), new_count: newSince(ctx.user!.id) }));

@@ -4,29 +4,29 @@ import { Slot } from '../slots';
 import { act, Badge, CodeBox, confirmAsk, Empty, Field, Input, Link, Modal, navigate, PageHead, pressable, Select, Spinner, Tabs, Textarea, toast, useLoad } from '../ui';
 
 const STATUS: Record<string, [string, any]> = {
-  draft: ['Entwurf', 'gray'],
-  sent: ['gesendet', 'yellow'],
-  viewed: ['geöffnet', 'blue'],
-  signed: ['unterschrieben', 'green'],
-  declined: ['abgelehnt', 'red'],
-  void: ['storniert', 'red'],
+  draft: ['Draft', 'gray'],
+  sent: ['Sent', 'yellow'],
+  viewed: ['Viewed', 'blue'],
+  signed: ['Signed', 'green'],
+  declined: ['Declined', 'red'],
+  void: ['Canceled', 'red'],
 };
 
-const STARTER = `# Dienstleistungsvertrag
+const STARTER = `# Services Agreement
 
-zwischen **{{location.name}}** (Auftragnehmer) und **{{contact.full_name}}**{{contact.company| }} (Auftraggeber).
+between **{{location.name}}** (Service Provider) and **{{contact.full_name}}**{{contact.company| }} (Client).
 
-## 1. Leistungen
-- Erstellung einer Website mit bis zu 5 Seiten
-- Einrichtung von Kontaktformular und Terminbuchung
+## 1. Services
+- Build a website with up to 5 pages
+- Set up a contact form and appointment booking
 
-## 2. Vergütung
-Die Vergütung beträgt 1.490 € zzgl. USt. 50 % sind bei Auftragserteilung fällig, der Rest bei Abnahme.
+## 2. Fees
+The fee is €1,490 plus applicable taxes. 50% is due when the order is placed, and the balance is due upon acceptance.
 
-## 3. Laufzeit
-Der Vertrag beginnt mit Unterschrift und endet mit Abnahme der Leistungen.
+## 3. Term
+This agreement begins when signed and ends when the services are accepted.
 
-Ort, Datum: ________________`;
+Place and date: ________________`;
 
 export function Contracts() {
   const [kind, setKind] = useState('contract');
@@ -35,7 +35,7 @@ export function Contracts() {
   const [modal, setModal] = useState(false);
   return (
     <>
-      <PageHead title="Contracts" sub="Online unterschreiben lassen – mit Prüfsumme und Protokoll">
+      <PageHead title="Contracts" sub="Get contracts signed online, with a checksum and audit log">
         <button
           className="btn"
           data-tour="contracts-new"
@@ -46,7 +46,7 @@ export function Contracts() {
             } else setModal(true);
           }}
         >
-          + {kind === 'template' ? "Template" : 'Vertrag'}
+          + {kind === 'template' ? "Template" : 'Contract'}
         </button>
       </PageHead>
       <Tabs tabs={[['contract', "Contracts"], ['template', "Templates"]]} value={kind} onChange={setKind} />
@@ -82,7 +82,7 @@ export function Contracts() {
           </table>
         </div>
       ) : (
-        <Empty>{kind === 'template' ? 'Noch keine Vorlagen – z. B. Website-Vertrag, Wartungsvertrag, AV-Vertrag.' : 'Noch keine Verträge.'}</Empty>
+        <Empty>{kind === 'template' ? 'No templates yet. Start with a website agreement, maintenance agreement, or DPA.' : 'No contracts yet.'}</Empty>
       )}
       {modal && <NewContract templates={templates.data ?? []} onClose={() => setModal(false)} />}
     </>
@@ -93,13 +93,13 @@ function NewContract({ templates, onClose }: { templates: any[]; onClose: () => 
   const [tpl, setTpl] = useState('');
   return (
     <Modal
-      title="Neuer Vertrag"
+      title="New contract"
       onClose={onClose}
       footer={
         <button
           className="btn"
           onClick={async () => {
-            const r = await act(() => api.post('/api/contracts', tpl ? { template_id: tpl } : { title: 'Vertrag', content: STARTER }));
+            const r = await act(() => api.post('/api/contracts', tpl ? { template_id: tpl } : { title: 'Services Agreement', content: STARTER }));
             if (r) navigate(`contracts/${r.id}`);
           }}
         >
@@ -108,7 +108,7 @@ function NewContract({ templates, onClose }: { templates: any[]; onClose: () => 
       }
     >
       <Field label="Template">
-        <Select value={tpl} onChange={setTpl} placeholder="Beispiel-Vertrag" options={templates.map((t) => [t.id, t.title])} />
+        <Select value={tpl} onChange={setTpl} placeholder="Sample agreement" options={templates.map((t) => [t.id, t.title])} />
       </Field>
     </Modal>
   );
@@ -133,7 +133,7 @@ function ContactPick({ value, onChange, disabled }: { value: string | null; onCh
         <Link to={`contacts/${contact.id}`}>{contact.name || name(contact)}</Link> <span className="muted">{contact.email}</span>{' '}
         {!disabled && (
           <a href="#" onClick={(e) => (e.preventDefault(), onChange(null))}>
-            change
+            Change
           </a>
         )}
       </div>
@@ -175,12 +175,12 @@ export function ContractEditor({ id }: { id: string }) {
         )}
         {!template && v.status !== 'draft' && (
           <a className="btn secondary" href={v.url} target="_blank" rel="noreferrer">
-            Ansehen
+            View
           </a>
         )}
         {!template && ['sent', 'viewed'].includes(v.status) && (
-          <button className="btn ghost" onClick={async () => confirmAsk('Vertrag stornieren? Der Link funktioniert dann nicht mehr.') && (await act(() => api.patch(`/api/contracts/${v.id}`, { status: 'void' }))) && c.reload()}>
-            Cancel invoice
+          <button className="btn ghost" onClick={async () => confirmAsk('Cancel this contract? Its signing link will stop working.') && (await act(() => api.patch(`/api/contracts/${v.id}`, { status: 'void' }))) && c.reload()}>
+            Cancel contract
           </button>
         )}
         {(template || ['draft', 'void'].includes(v.status)) && (
@@ -195,11 +195,11 @@ export function ContractEditor({ id }: { id: string }) {
             <Input value={v.title} onChange={(x) => set({ title: x })} disabled={locked} />
           </Field>
           {!template && (
-            <Field label="Unterzeichner (Kontakt)">
+            <Field label="Signer (contact)">
               <ContactPick value={v.contact_id} onChange={(x) => set({ contact_id: x })} disabled={locked} />
             </Field>
           )}
-          <Field label="Vertragstext" hint="# Überschrift · - Liste · **fett** · Platzhalter wie {{contact.full_name}}, {{contact.company}}, {{location.name}} werden beim Senden eingesetzt.">
+          <Field label="Contract text" hint="# Heading · - list · **bold** · Placeholders such as {{contact.full_name}}, {{contact.company}}, and {{location.name}} are filled in when sent.">
             <Textarea className="mono" value={v.content} onChange={(x) => set({ content: x })} rows={22} disabled={locked} />
           </Field>
         </div>
@@ -213,15 +213,15 @@ export function ContractEditor({ id }: { id: string }) {
               </>
             ) : v.status === 'declined' ? (
               <>
-                <p>Abgelehnt am {d(v.signed_at)}.</p>
+                <p>Declined on {d(v.signed_at)}.</p>
                 {v.decline_reason && <p className="muted">„{v.decline_reason}“</p>}
               </>
             ) : v.status === 'draft' ? (
-              <p className="muted">Noch nicht gesendet. Nach dem Senden ist der Text fest – Änderungen nur per neuem Vertrag.</p>
+              <p className="muted">Not sent yet. The text is locked after sending; make changes by creating a new contract.</p>
             ) : (
               <>
-                <p>Gesendet am {d(v.sent_at)}{v.viewed_at ? `, geöffnet am ${d(v.viewed_at)}` : ', noch nicht geöffnet'}.</p>
-                <Field label="Link zum Unterschreiben">
+                <p>Sent on {d(v.sent_at)}{v.viewed_at ? `, opened on ${d(v.viewed_at)}` : ', not opened yet'}.</p>
+                <Field label="Signing link">
                   <CodeBox text={v.url} />
                 </Field>
               </>
@@ -246,11 +246,11 @@ export function ContractEditor({ id }: { id: string }) {
 
 function SendContract({ contract, onClose, onSent }: { contract: any; onClose: () => void; onSent: () => void }) {
   const [channel, setChannel] = useState('email');
-  const [subject, setSubject] = useState('Bitte unterschreiben: {{contract.title}}');
-  const [body, setBody] = useState('Hallo {{contact.first_name|}},\n\nhier ist der Vertrag „{{contract.title}}“ zum Lesen und Unterschreiben:\n{{contract.url}}\n\nViele Grüße\n{{location.name}}');
+  const [subject, setSubject] = useState('Please sign: {{contract.title}}');
+  const [body, setBody] = useState('Hi {{contact.first_name|}},\n\nHere is the agreement “{{contract.title}}” to review and sign:\n{{contract.url}}\n\nBest,\n{{location.name}}');
   return (
     <Modal
-      title="Vertrag senden"
+      title="Send contract"
       onClose={onClose}
       footer={
         <button
@@ -273,7 +273,7 @@ function SendContract({ contract, onClose, onSent }: { contract: any; onClose: (
           <Input value={subject} onChange={setSubject} />
         </Field>
       )}
-      <Field label="Nachricht ({{contract.url}} = Link)">
+      <Field label="Message ({{contract.url}} = link)">
         <Textarea value={body} onChange={setBody} rows={7} />
       </Field>
     </Modal>

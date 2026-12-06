@@ -35,7 +35,7 @@ export function PluginFrame({ pluginId, entry, entity, height, demo, title, fill
       if (m.type === 'resize' && !height && !fill) setH(Math.max(60, Math.min(1600, Number(m.height) || 0)));
       else if (m.type === 'toast') (m.kind === 'error' ? toastError(String(m.text ?? '')) : toast(String(m.text ?? '')));
       else if (m.type === 'navigate' && typeof m.path === 'string' && NAV.test(m.path)) navigate(m.path);
-      else if (m.type === 'dead') setDead(String(m.message ?? 'Das Plugin wurde beendet.'));
+      else if (m.type === 'dead') setDead(String(m.message ?? 'The plugin has stopped.'));
     };
     window.addEventListener('message', on);
     return () => window.removeEventListener('message', on);
@@ -59,7 +59,7 @@ export function PluginPage() {
     return () => clearTimeout(t);
   }, []);
   const p = plugins.find((x) => x.id === id);
-  if (!p) return waited ? <Empty action={<Link to="marktplatz">Zum Marktplatz</Link>}>Dieses Plugin ist hier nicht aktiv.</Empty> : <Spinner />;
+  if (!p) return waited ? <Empty action={<Link to="marktplatz">Open plugin marketplace</Link>}>This plugin is not active here.</Empty> : <Spinner />;
   return (
     <>
       <PageHead title={p.page?.title ?? p.name} sub={<>Plugin „{p.name}“ · Version {p.version}</>}>

@@ -34,30 +34,30 @@ export interface ShortcutRow {
   text: string;
 }
 
-/** What the sheet lists. `mod` = ⌘ or Strg. */
+/** What the sheet lists. `mod` = ⌘ or Ctrl. */
 export const shortcutRows = (mod: string): { group: string; rows: ShortcutRow[] }[] => [
   {
-    group: 'Überall',
+    group: 'Everywhere',
     rows: [
-      { keys: `${mod} K`, text: 'Springen und suchen: Seite, Einstellung, Kontakt, Deal, Projekt – ☆ heftet Favoriten an' },
-      { keys: `${mod} J`, text: 'Assistent (Chat) öffnen – noch einmal drücken springt ins Eingabefeld' },
-      { keys: 'Alt J', text: 'Fokus-Modus: mit dem Assistenten sprechen (halten oder kurz drücken)' },
-      { keys: `${mod} N`, text: 'Neu anlegen (die Hauptaktion der Seite)' },
-      { keys: `${mod} B`, text: 'Seitenleiste ein- oder ausklappen' },
+      { keys: `${mod} K`, text: 'Jump to and search pages, settings, contacts, deals, or projects – ☆ saves favorites' },
+      { keys: `${mod} J`, text: 'Open the assistant (chat) – press again to focus the input' },
+      { keys: 'Alt J', text: 'Focus mode: talk to the assistant (hold or tap)' },
+      { keys: `${mod} N`, text: 'Create a new item (the page’s main action)' },
+      { keys: `${mod} B`, text: 'Expand or collapse the sidebar' },
       { keys: `${mod} Z`, text: "Undo" },
       { keys: `${mod} /`, text: "This overview" },
-      { keys: 'Esc', text: 'Fenster, Menü oder Übersicht schließen' },
-      { keys: 'Tab · ⇧ Tab', text: 'Zum nächsten · vorigen Element' },
+      { keys: 'Esc', text: 'Close the window, menu, or overview' },
+      { keys: 'Tab · ⇧ Tab', text: 'Move to the next or previous item' },
     ],
   },
   {
-    group: 'In Textfeldern',
+    group: 'In text fields',
     rows: [
-      { keys: `${mod} ⏎`, text: 'Senden bzw. Speichern' },
-      { keys: 'Apple Pencil', text: 'Mit dem Stift in ein Feld schreiben (Scribble) – er wird zu Text' },
+      { keys: `${mod} ⏎`, text: 'Send or save' },
+      { keys: 'Apple Pencil', text: 'Write in a field with Scribble to convert handwriting to text' },
     ],
   },
-  { group: "In the inbox", rows: [{ keys: '?', text: 'Zeigt die Kürzel des Posteingangs (J/K, E, …)' }] },
+  { group: 'In the inbox', rows: [{ keys: '?', text: 'Show inbox shortcuts (J/K, E, …)' }] },
 ];
 
 /** Time holding Cmd/Ctrl alone before the hint appears (ms). */

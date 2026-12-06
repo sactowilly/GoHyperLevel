@@ -11,23 +11,23 @@ import { safeEqual } from '../core/util.js';
  *   unknown   – nothing recorded (or reset / expired / declined), see `legacy`
  *   pending   – consent given but the Double-Opt-in confirmation is outstanding (and not expired)
  *   confirmed – consent given (and confirmed, where Double-Opt-in was required)
- *   revoked   – withdrawn, or the contact has "Nicht stören" (DND = revoked for every communication channel)
+ *   revoked   – withdrawn, or the contact has Do not disturb (DND = revoked for every communication channel)
  */
 
 export const CHANNELS = ['email', 'sms', 'whatsapp', 'phone', 'tracking'] as const;
 export type ConsentChannel = (typeof CHANNELS)[number];
-export const CHANNEL_LABEL: Record<ConsentChannel, string> = { email: 'E-Mail', sms: 'SMS', whatsapp: 'WhatsApp', phone: "Phone", tracking: 'Tracking & Cookies' };
+export const CHANNEL_LABEL: Record<ConsentChannel, string> = { email: 'Email', sms: 'SMS', whatsapp: 'WhatsApp', phone: 'Phone', tracking: 'Tracking & cookies' };
 
 export const PURPOSES = ['newsletter', 'marketing', 'webinar', 'community', 'transactional', 'statistics', 'external_media'] as const;
 export type ConsentPurpose = (typeof PURPOSES)[number];
 export const PURPOSE_LABEL: Record<ConsentPurpose, string> = {
   newsletter: 'Newsletter',
   marketing: "Advertising & offers",
-  webinar: 'Webinar-Hinweise',
-  community: 'Community-Nachrichten',
-  transactional: 'Service & Vertrag',
-  statistics: 'Statistik',
-  external_media: 'Externe Medien',
+  webinar: 'Webinar updates',
+  community: 'Community messages',
+  transactional: 'Service & contract',
+  statistics: 'Analytics',
+  external_media: 'External media',
 };
 
 /** Which purposes make sense on which channel (the preference centre and the manual form offer exactly these). */
@@ -51,13 +51,13 @@ export const GATE_PURPOSES: Record<ConsentChannel, ConsentPurpose[]> = {
 export const ACTIONS = ['granted', 'confirmed', 'revoked', 'declined', 'expired', 'reset', 'legacy'] as const;
 export type ConsentAction = (typeof ACTIONS)[number];
 export const ACTION_LABEL: Record<ConsentAction, string> = {
-  granted: 'Einwilligung erteilt',
-  confirmed: 'Bestätigt (Double-Opt-in)',
-  revoked: "Revoke",
-  declined: 'Abgelehnt',
-  expired: 'Bestätigung abgelaufen',
+  granted: 'Consent granted',
+  confirmed: 'Confirmed (double opt-in)',
+  revoked: 'Revoked',
+  declined: 'Declined',
+  expired: 'Confirmation expired',
   reset: "Reset",
-  legacy: 'Altbestand (ohne Nachweis)',
+  legacy: 'Legacy record (no proof)',
 };
 
 export const SOURCE_KINDS = ['form', 'funnel', 'webinar', 'community', 'import', 'api', 'manual', 'unsubscribe', 'preferences', 'doi', 'checkout', 'cmp', 'system'] as const;
@@ -69,16 +69,16 @@ export const SOURCE_LABEL: Record<string, string> = {
   import: 'Import',
   api: 'API',
   manual: "Manual",
-  unsubscribe: 'Abmeldelink',
-  preferences: 'Einstellungsseite',
-  doi: 'Bestätigungslink',
+  unsubscribe: 'Unsubscribe link',
+  preferences: 'Preferences page',
+  doi: 'Confirmation link',
   checkout: "Order",
-  cmp: 'Cookie-Banner',
+  cmp: 'Cookie banner',
   system: 'System',
 };
 
 export type Status = 'unknown' | 'pending' | 'confirmed' | 'revoked';
-export const STATUS_LABEL: Record<Status, string> = { unknown: "Unknown", pending: 'Bestätigung offen', confirmed: "Confirmed", revoked: "Revoke" };
+export const STATUS_LABEL: Record<Status, string> = { unknown: 'Unknown', pending: 'Awaiting confirmation', confirmed: 'Confirmed', revoked: 'Revoked' };
 
 /** The fields of a stored event that decide the status. */
 export interface LedgerEvent {
@@ -96,7 +96,7 @@ export interface PurposeState {
   status: Status;
   /** unknown with no history of its own: contacts from before the ledger, imports without proof. */
   legacy: boolean;
-  /** Why (German, short): "Bestätigung abgelaufen", "Nicht stören aktiv", … */
+  /** Short reason, such as "Confirmation expired" or "Do not disturb is on". */
   reason: string;
   since: string | null;
   event_id: string | null;
@@ -113,28 +113,28 @@ export function derivePurpose(events: LedgerEvent[], channel: string, purpose: s
     const at = { since: e.created_at, event_id: e.id };
     switch (e.action) {
       case 'granted':
-        s = e.doi_required ? { status: 'pending', legacy: false, reason: 'Double-Opt-in ausstehend', expires_at: e.expires_at, ...at } : { status: 'confirmed', legacy: false, reason: '', expires_at: null, ...at };
+        s = e.doi_required ? { status: 'pending', legacy: false, reason: 'Double opt-in pending', expires_at: e.expires_at, ...at } : { status: 'confirmed', legacy: false, reason: '', expires_at: null, ...at };
         break;
       case 'confirmed':
         s = { status: 'confirmed', legacy: false, reason: '', expires_at: null, ...at };
         break;
       case 'revoked':
-        s = { status: 'revoked', legacy: false, reason: "Revoke", expires_at: null, ...at };
+        s = { status: 'revoked', legacy: false, reason: 'Revoked', expires_at: null, ...at };
         break;
       case 'declined':
-        s = { status: 'unknown', legacy: false, reason: 'Abgelehnt', expires_at: null, ...at };
+        s = { status: 'unknown', legacy: false, reason: 'Declined', expires_at: null, ...at };
         break;
       case 'expired':
-        s = { status: 'unknown', legacy: false, reason: 'Bestätigung abgelaufen', expires_at: null, ...at };
+        s = { status: 'unknown', legacy: false, reason: 'Confirmation expired', expires_at: null, ...at };
         break;
       case 'reset':
       case 'legacy':
-        s = { status: 'unknown', legacy: true, reason: e.action === 'reset' ? 'Zurückgesetzt (ohne Nachweis)' : 'Altbestand (ohne Nachweis)', expires_at: null, ...at };
+        s = { status: 'unknown', legacy: true, reason: e.action === 'reset' ? 'Reset (no proof)' : 'Legacy record (no proof)', expires_at: null, ...at };
         break;
     }
   }
   // A pending confirmation that ran out counts as nothing – and is not "legacy": the person never said yes.
-  if (s.status === 'pending' && s.expires_at && Date.parse(s.expires_at) <= nowMs) s = { ...s, status: 'unknown', legacy: false, reason: 'Bestätigung abgelaufen', expires_at: null };
+  if (s.status === 'pending' && s.expires_at && Date.parse(s.expires_at) <= nowMs) s = { ...s, status: 'unknown', legacy: false, reason: 'Confirmation expired', expires_at: null };
   return s;
 }
 
@@ -153,7 +153,7 @@ export interface ChannelState extends PurposeState {
 }
 
 export interface DeriveOptions {
-  /** The contact's "Nicht stören": revoked for every communication channel. */
+  /** The contact's Do not disturb flag: revoked for every communication channel. */
   dnd?: boolean;
   nowMs?: number;
 }
@@ -165,8 +165,8 @@ export function deriveChannel(events: LedgerEvent[], channel: ConsentChannel, op
   for (const p of CHANNEL_PURPOSES[channel]) purposes[p] = derivePurpose(events, channel, p, nowMs);
   let top = aggregate(GATE_PURPOSES[channel].map((p) => purposes[p] ?? derivePurpose(events, channel, p, nowMs)));
   if (opts.dnd && channel !== 'tracking') {
-    top = { status: 'revoked', legacy: false, reason: 'Nicht stören (DND) aktiv', since: top.since, event_id: top.event_id, expires_at: null };
-    for (const p of Object.keys(purposes)) if (p !== 'transactional') purposes[p] = { ...purposes[p], status: 'revoked', legacy: false, reason: 'Nicht stören (DND) aktiv', expires_at: null };
+    top = { status: 'revoked', legacy: false, reason: 'Do not disturb is on', since: top.since, event_id: top.event_id, expires_at: null };
+    for (const p of Object.keys(purposes)) if (p !== 'transactional') purposes[p] = { ...purposes[p], status: 'revoked', legacy: false, reason: 'Do not disturb is on', expires_at: null };
   }
   return { ...top, purposes };
 }
@@ -181,7 +181,7 @@ export interface GateResult {
   allow: boolean;
   /** Why it was allowed: confirmed consent, or an old contact without proof (policy "legacy"). */
   basis: 'confirmed' | 'legacy' | '';
-  /** German reason when blocked. */
+  /** English reason when blocked. */
   reason: string;
 }
 
@@ -191,13 +191,13 @@ export function gateDecision(state: Pick<PurposeState, 'status' | 'legacy' | 're
     case 'confirmed':
       return { allow: true, basis: 'confirmed', reason: '' };
     case 'pending':
-      return { allow: false, basis: '', reason: 'Einwilligung noch nicht bestätigt (Double-Opt-in ausstehend)' };
+      return { allow: false, basis: '', reason: 'Consent is not confirmed yet (double opt-in pending)' };
     case 'revoked':
-      return { allow: false, basis: '', reason: state.reason && state.reason !== 'Widerrufen' ? `Keine Werbung erlaubt: ${state.reason}` : "Consent revoked" };
+      return { allow: false, basis: '', reason: state.reason && state.reason !== 'Revoked' ? `Marketing not allowed: ${state.reason}` : 'Consent revoked' };
     default:
       if (state.legacy && policy === 'legacy') return { allow: true, basis: 'legacy', reason: '' };
-      if (state.legacy) return { allow: false, basis: '', reason: 'Keine nachgewiesene Einwilligung (nur bestätigte Kontakte)' };
-      return { allow: false, basis: '', reason: state.reason === 'Bestätigung abgelaufen' ? 'Bestätigung der Einwilligung abgelaufen' : 'Keine gültige Einwilligung' };
+      if (state.legacy) return { allow: false, basis: '', reason: 'No proven consent (confirmed contacts only)' };
+      return { allow: false, basis: '', reason: state.reason === 'Confirmation expired' ? 'Consent confirmation expired' : 'No valid consent' };
   }
 }
 
@@ -281,7 +281,7 @@ export function prefToken(secret: string, contactId: string): string {
 
 export const DOI_SOURCES = ['form', 'funnel', 'webinar', 'community', 'import', 'api'] as const;
 export type DoiSource = (typeof DOI_SOURCES)[number];
-export const DOI_SOURCE_LABEL: Record<DoiSource, string> = { form: "Forms", funnel: "Funnels & websites", webinar: "Webinar sign-up", community: 'Community-Anmeldung', import: 'Importe', api: 'API' };
+export const DOI_SOURCE_LABEL: Record<DoiSource, string> = { form: 'Forms', funnel: 'Funnels & websites', webinar: 'Webinar sign-up', community: 'Community sign-up', import: 'Imports', api: 'API' };
 
 export interface ConsentSettings {
   /** legacy: confirmed + contacts from before the ledger; confirmed: only proven consent. */
@@ -300,16 +300,16 @@ export interface ConsentSettings {
   policy_changed_at?: string;
 }
 
-export const DEFAULT_DOI_SUBJECT = 'Bitte bestätige deine Anmeldung bei {{location.name}}';
-export const DEFAULT_DOI_BODY = `Hallo {{contact.first_name|}},
+export const DEFAULT_DOI_SUBJECT = 'Please confirm your sign-up with {{location.name}}';
+export const DEFAULT_DOI_BODY = `Hello {{contact.first_name|}},
 
-bitte bestätige mit einem Klick, dass {{location.name}} dir {{purpose_text}} per E-Mail schicken darf:
+please click below to confirm that {{location.name}} may send you {{purpose_text}} by email:
 
 {{confirm_url}}
 
-Der Link gilt bis {{expires}}. Wenn du dich nicht angemeldet hast, ignoriere diese E-Mail einfach – dann passiert nichts und du bekommst keine weitere Nachricht von uns.
+This link expires on {{expires}}. If you did not sign up, ignore this email. Nothing will happen, and you will not receive any further messages from us.
 
-Das hast du angefragt: „{{consent_text}}“`;
+You requested: “{{consent_text}}”`;
 
 export const DEFAULT_CONSENT: ConsentSettings = {
   policy: 'legacy',
@@ -320,13 +320,13 @@ export const DEFAULT_CONSENT: ConsentSettings = {
     subject: DEFAULT_DOI_SUBJECT,
     body: DEFAULT_DOI_BODY,
     page: {
-      title: 'Anmeldung bestätigen',
-      text: 'Ein Klick noch: Bestätige, dass du {{purpose_text}} von {{location.name}} erhalten möchtest.',
-      button: 'Ja, Anmeldung bestätigen',
-      success_title: 'Danke, das hat geklappt!',
-      success_text: 'Deine Anmeldung ist bestätigt. Du kannst sie jederzeit über den Link in jeder E-Mail widerrufen.',
-      expired_title: 'Der Link ist abgelaufen',
-      expired_text: 'Diese Bestätigung ist nicht mehr gültig. Bitte melde dich noch einmal an.',
+      title: 'Confirm your sign-up',
+      text: 'One more step: confirm that you want to receive {{purpose_text}} from {{location.name}}.',
+      button: 'Confirm sign-up',
+      success_title: 'Thank you! Your sign-up is confirmed.',
+      success_text: 'Your sign-up is confirmed. You can withdraw it at any time using the link in any email.',
+      expired_title: 'This link has expired',
+      expired_text: 'This confirmation is no longer valid. Please sign up again.',
       redirect_url: '',
     },
   },
@@ -378,21 +378,21 @@ export function cleanConsentSettings(raw: unknown): ConsentSettings {
 export function purposeSentence(purposes: string[]): string {
   const has = (p: string) => purposes.includes(p);
   const parts: string[] = [];
-  if (has('newsletter')) parts.push('unseren Newsletter');
-  if (has('marketing')) parts.push('Angebote und Neuigkeiten');
-  if (has('webinar')) parts.push('Hinweise zum Webinar');
-  if (has('community')) parts.push('Nachrichten aus der Community');
+  if (has('newsletter')) parts.push('the newsletter');
+  if (has('marketing')) parts.push('offers and updates');
+  if (has('webinar')) parts.push('webinar updates');
+  if (has('community')) parts.push('community messages');
   if (!parts.length) parts.push("Messages");
-  return parts.length > 1 ? `${parts.slice(0, -1).join(', ')} und ${parts[parts.length - 1]}` : parts[0];
+  return parts.length > 1 ? `${parts.slice(0, -1).join(', ')} and ${parts[parts.length - 1]}` : parts[0];
 }
 
-/** German date (and time) in a zone, for mails and the proof. */
+/** Date and time in a zone, for emails and consent proof. */
 export function deStamp(iso: string | number | Date | null | undefined, tz = 'Europe/Berlin', time = false): string {
   if (iso === null || iso === undefined || iso === '') return '';
   const d = iso instanceof Date ? iso : new Date(iso);
   if (Number.isNaN(d.getTime())) return '';
   try {
-    return new Intl.DateTimeFormat('de-DE', { day: '2-digit', month: '2-digit', year: 'numeric', ...(time ? { hour: '2-digit', minute: '2-digit' } : {}), timeZone: tz }).format(d);
+    return new Intl.DateTimeFormat('en-US', { day: '2-digit', month: '2-digit', year: 'numeric', ...(time ? { hour: '2-digit', minute: '2-digit' } : {}), timeZone: tz }).format(d);
   } catch {
     return d.toISOString().slice(0, time ? 16 : 10).replace('T', ' ');
   }

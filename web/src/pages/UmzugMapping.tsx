@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Field, Input, Modal, Select } from '../ui';
 import { FIELD_TYPE_LABELS, STD_FIELDS, targetLabel } from './umzug-format';
 
-/** Feldzuordnung des Umzugs: jedes Feld der Quelle → Kontaktfeld, eigenes Feld (vorhanden oder neu), Tag, Notiz oder überspringen. */
+/** Migration field mapping: map each source field to a contact field, custom field, tag, note, or skip. */
 
 export interface SourceField {
   ref: string;
@@ -27,7 +27,7 @@ function NewFieldModal({ field, initial, onSave, onClose }: { field: SourceField
   const ok = label.trim().length > 0;
   return (
     <Modal
-      title="Neues eigenes Feld anlegen"
+      title="Create a custom field"
       onClose={onClose}
       footer={
         <>
@@ -41,12 +41,12 @@ function NewFieldModal({ field, initial, onSave, onClose }: { field: SourceField
       }
     >
       <p className="muted small">
-        Das Feld „{field.label}“ aus der Quelle bekommt ein neues Kontaktfeld. Es wird beim Import angelegt – schon vorhandene Felder mit gleichem Namen werden wiederverwendet.
+        The source field “{field.label}” will be mapped to a new contact field. It will be created during import. Existing fields with the same name will be reused.
       </p>
-      <Field label="Bezeichnung in HyperLevel">
+      <Field label="Field name in HyperLevel">
         <Input value={label} onChange={setLabel} maxLength={100} autoFocus />
       </Field>
-      <Field label="Art des Feldes">
+      <Field label="Field type">
         <Select value={type} onChange={setType} options={FIELD_TYPE_LABELS} />
       </Field>
     </Modal>
@@ -62,15 +62,15 @@ export function UmzugMapping({ fields, mapping, custom, onChange, disabled }: { 
   return (
     <div data-tour="um-mapping">
       <p className="muted small">
-        {fields.length} Felder in der Quelle · {newCount} werden als neue eigene Felder angelegt · {skipped} werden übersprungen. Ändere die Zuordnung, wo es nicht passt.
+        {fields.length} source fields · {newCount} will be created as custom fields · {skipped} will be skipped. Change mappings where needed.
       </p>
       <div className="table-wrap">
         <table className="t um-map">
           <thead>
             <tr>
-              <th>Feld in der Quelle</th>
+              <th>Source field</th>
               {samples && <th>Beispiele</th>}
-              <th>Wird zu</th>
+              <th>Maps to</th>
             </tr>
           </thead>
           <tbody>
@@ -81,12 +81,12 @@ export function UmzugMapping({ fields, mapping, custom, onChange, disabled }: { 
                 <tr key={f.ref}>
                   <td>
                     <strong>{f.label}</strong>
-                    {f.group === 'standard' && <span className="muted small"> · Standardfeld</span>}
+                    {f.group === 'standard' && <span className="muted small"> · Standard field</span>}
                   </td>
                   {samples && <td className="muted small um-sample">{(f.sample ?? []).slice(0, 3).join(' · ') || '–'}</td>}
                   <td className="um-target-cell">
                     <select
-                      aria-label={`Zuordnung für ${f.label}`}
+                      aria-label={`Mapping for ${f.label}`}
                       value={isNew ? cur : cur.startsWith('tag:') ? 'tag' : cur}
                       disabled={disabled}
                       onChange={(e) => {
@@ -95,7 +95,7 @@ export function UmzugMapping({ fields, mapping, custom, onChange, disabled }: { 
                       }}
                     >
                       <option value="">Skip</option>
-                      <optgroup label="Standardfelder">
+                      <optgroup label="Standard fields">
                         {STD_FIELDS.map(([k, l]) => (
                           <option key={k} value={k}>
                             {l}
@@ -103,7 +103,7 @@ export function UmzugMapping({ fields, mapping, custom, onChange, disabled }: { 
                         ))}
                       </optgroup>
                       {custom.length > 0 && (
-                        <optgroup label="Vorhandene eigene Felder">
+                        <optgroup label="Existing custom fields">
                           {custom.map((c) => (
                             <option key={c.key} value={`custom:${c.key}`}>
                               {c.label}
@@ -111,11 +111,11 @@ export function UmzugMapping({ fields, mapping, custom, onChange, disabled }: { 
                           ))}
                         </optgroup>
                       )}
-                      <optgroup label="Weitere">
-                        <option value="tag">Als Tag übernehmen</option>
-                        <option value="note">Als Notiz am Kontakt</option>
+                      <optgroup label="Other">
+                        <option value="tag">Import as tag</option>
+                        <option value="note">Add as a contact note</option>
                         {isNew && <option value={cur}>{targetLabel(cur, custom)}</option>}
-                        <option value={NEW}>Neues eigenes Feld anlegen …</option>
+                        <option value={NEW}>Create a custom field…</option>
                       </optgroup>
                     </select>
                     {isNew && !disabled && (
@@ -130,7 +130,7 @@ export function UmzugMapping({ fields, mapping, custom, onChange, disabled }: { 
           </tbody>
         </table>
       </div>
-      {fields.length > 300 && <p className="muted small">Es werden die ersten 300 Felder angezeigt, die übrigen werden nicht übernommen.</p>}
+      {fields.length > 300 && <p className="muted small">Showing the first 300 fields. The rest will not be imported.</p>}
       {editing && (
         <NewFieldModal
           field={editing}

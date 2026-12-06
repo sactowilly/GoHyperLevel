@@ -14,7 +14,7 @@ import { syncMessage, telephonyConfig, twilioRequest, verifyTwilio, type Config 
 import { voiceTiming } from './voice-ai.js';
 
 /**
- * Telefon mit eigener Stimme: carries the KI-Telefonagent's calls with the sub-account's own speech providers instead of
+ * Phone calls with a custom voice: carries AI phone agent calls with the sub-account's own speech providers instead of
  * Twilio's <Say>/<Gather>. Three ways, chosen per call from the voice settings (services/voice-engine.ts `phonePlan`):
  *
  *  - Live stream: `<Connect><Stream>` opens a WebSocket from Twilio to /hooks/twilio/stream/<sub-account> (our own RFC 6455
@@ -78,7 +78,7 @@ export const voicePhoneModule: Module = {
     const hook = (name: string, loc: string) => `${app.baseUrl()}/hooks/twilio/${name}/${loc}`;
     const brain = () => app.services.voiceBrain as VoiceBrain | undefined;
     const audio = new AudioStore();
-    /** Audio of static phrases (greeting, "Einen Moment bitte") – µ-law chunks for streams, files for recorded turns. */
+    /** Audio of static phrases (greeting and filler) – µ-law chunks for streams, files for recorded turns. */
     const phraseStream = new PhraseCache<Buffer[]>();
     const phraseFile = new PhraseCache<{ data: Buffer; mime: string }>();
     const active = new Map<string, number>();
@@ -91,11 +91,11 @@ export const voicePhoneModule: Module = {
       const plan = phonePlan(app, input.loc.id);
       if (plan.engine !== 'own') return undefined;
       if (plan.transport === 'twilio') {
-        console.warn(`[voice-phone] ${input.loc.id}: eigene Stimme nicht möglich – Twilio-Stimme. ${plan.problems.join(' ')}`);
-        brain()?.note(input.loc.id, input.call.sid, 'voice_fallback', true, `Twilio-Stimme statt eigener Stimme: ${plan.problems.join(' ').slice(0, 300)}`);
+        console.warn(`[voice-phone] ${input.loc.id}: custom voice unavailable; using Twilio voice. ${plan.problems.join(' ')}`);
+        brain()?.note(input.loc.id, input.call.sid, 'voice_fallback', true, `Using Twilio voice instead of custom voice: ${plan.problems.join(' ').slice(0, 300)}`);
         return undefined;
       }
-      brain()?.note(input.loc.id, input.call.sid, 'voice_transport', true, plan.transport === 'stream' ? `Eigene Stimme per Live-Stream (${plan.tts?.label} / ${plan.stt?.label})` : `Eigene Stimme per Aufnahme-Runden (${plan.tts?.label} / ${plan.stt?.label})`);
+      brain()?.note(input.loc.id, input.call.sid, 'voice_transport', true, plan.transport === 'stream' ? `Custom voice using live streaming (${plan.tts?.label} / ${plan.stt?.label})` : `Custom voice using recording turns (${plan.tts?.label} / ${plan.stt?.label})`);
       if (plan.transport === 'stream') {
         return streamTwiml({ url: wsUrl(app.baseUrl(), `/hooks/twilio/stream/${input.loc.id}`), action: hook('voice-ai-stream-end', input.loc.id), params: { token: streamToken(app.config.secret, input.loc.id, String(input.call.sid)) } });
       }
@@ -106,7 +106,7 @@ export const voicePhoneModule: Module = {
     const streamEnv = (loc: LocationRow) => ({
       async begin(start: StartInfo): Promise<PhoneCall | null> {
         if (!verifyStreamToken(app.config.secret, start.params.token, loc.id, start.callSid)) {
-          console.warn(`[voice-phone] ${loc.id}: Stream mit ungültigem Token abgewiesen`);
+          console.warn(`[voice-phone] ${loc.id}: rejected stream with an invalid token`);
           return null;
         }
         const cfg = telephonyConfig(app, loc.id);
@@ -223,9 +223,9 @@ export const voicePhoneModule: Module = {
           play = playNoun(await speakFile(loc, vs, reply.say, greeting || reply.say === FILLER));
         } catch (e) {
           const msg = (e as Error).message;
-          console.warn(`[voice-phone] ${loc.id}: Sprachausgabe fehlgeschlagen – ${msg}`);
+          console.warn(`[voice-phone] ${loc.id}: text-to-speech failed – ${msg}`);
           brain()?.note(loc.id, sid, 'tts_error', false, msg.slice(0, 200));
-          if (reply.then === 'listen') return brain()?.degrade(loc.id, sid, reply.say, `Sprachausgabe: ${msg}`)?.twiml ?? HANGUP;
+          if (reply.then === 'listen') return brain()?.degrade(loc.id, sid, reply.say, `Text to speech: ${msg}`)?.twiml ?? HANGUP;
           return reply.twiml || HANGUP;
         }
       }
@@ -267,9 +267,9 @@ export const voicePhoneModule: Module = {
           speech = await transcribeTurn(loc, cfg, p);
         } catch (e) {
           const msg = (e as Error).message;
-          console.warn(`[voice-phone] ${loc.id}: Spracherkennung fehlgeschlagen – ${msg}`);
+          console.warn(`[voice-phone] ${loc.id}: speech recognition failed – ${msg}`);
           b.note(loc.id, sid, 'stt_error', false, msg.slice(0, 200));
-          return b.degrade(loc.id, sid, '', `Spracherkennung: ${msg}`)?.twiml ?? HANGUP;
+          return b.degrade(loc.id, sid, '', `Speech recognition: ${msg}`)?.twiml ?? HANGUP;
         }
         app.services.voiceTurnLog?.(loc.id, sid, 'turns', { n: 0, stt_ms: Date.now() - t0, at: now() });
       }
@@ -279,7 +279,7 @@ export const voicePhoneModule: Module = {
       const done = await race(started.job, voiceTiming.replyMs);
       if (done !== TIMEOUT) return renderTurn(loc, sid, done);
       turnJobs.set(sid, { promise: started.job, n: 1, at: Date.now() });
-      return fillerTwiml('Einen Moment bitte.', info.voice, `${hook('voice-ai-turn-wait', loc.id)}?n=1`);
+      return fillerTwiml('One moment, please.', info.voice, `${hook('voice-ai-turn-wait', loc.id)}?n=1`);
     });
 
     /** The agent was slow: Twilio asks again after the filler line. */
@@ -289,7 +289,7 @@ export const voicePhoneModule: Module = {
       const info = b?.open(loc.id, sid);
       const job = turnJobs.get(sid);
       if (!b || !info) return HANGUP;
-      if (!job) return b.degrade(loc.id, sid, '', 'Antwort des Agenten fehlt')?.twiml ?? HANGUP;
+      if (!job) return b.degrade(loc.id, sid, '', 'The agent response is unavailable')?.twiml ?? HANGUP;
       const n = Math.max(1, Math.round(Number(q.get('n') ?? 1)));
       const done = await race(job.promise, voiceTiming.waitMs);
       if (done !== TIMEOUT) {
@@ -298,9 +298,9 @@ export const voicePhoneModule: Module = {
       }
       if (n >= 2) {
         turnJobs.delete(sid);
-        return b.degrade(loc.id, sid, '', 'Der Agent hat zu lange gebraucht')?.twiml ?? HANGUP;
+        return b.degrade(loc.id, sid, '', 'The agent took too long to respond')?.twiml ?? HANGUP;
       }
-      return fillerTwiml('Ich bin gleich so weit.', info.voice, `${hook('voice-ai-turn-wait', loc.id)}?n=${n + 1}`);
+      return fillerTwiml('I will be right with you.', info.voice, `${hook('voice-ai-turn-wait', loc.id)}?n=${n + 1}`);
     });
 
     /** The answers Twilio plays: short-lived, unguessable, never listed. */
@@ -323,7 +323,7 @@ export const voicePhoneModule: Module = {
         const bytes = await twilioRecording(app, cfg, call.recording_sid, 'mp3');
         heard = (await transcribe(app, { locationId: e.locationId, audio: bytes, hint: 'audio/mpeg', language: vs.stt.language })).text;
       } catch (err) {
-        console.warn(`[voice-phone] ${e.locationId}: Voicemail nicht transkribiert – ${(err as Error).message}`);
+        console.warn(`[voice-phone] ${e.locationId}: voicemail transcription failed – ${(err as Error).message}`);
         return;
       }
       if (!heard) return;
@@ -333,19 +333,19 @@ export const voicePhoneModule: Module = {
           const r = await app.services.aiRun({
             locationId: e.locationId,
             purpose: 'voice_agent',
-            user: `<voicemail>\n${heard.slice(0, 6000)}\n</voicemail>\n\nAufgabe: Fasse diese Voicemail in ein bis zwei Sätzen zusammen (Wer? Was will die Person? Bis wann?) und nenne den nächsten Schritt für das Team. Antworte als JSON mit summary und next_step.`,
+            user: `<voicemail>\n${heard.slice(0, 6000)}\n</voicemail>\n\nTask: Summarize this voicemail in one or two sentences (who called, what they want, and by when) and name the team's next step. Reply as JSON with summary and next_step.`,
             schema: SUMMARY_SCHEMA,
             maxTokens: 600,
             contactId: call.contact_id,
           });
           const parsed = parseSummary(r.text);
-          if (parsed.ok) body = `${heard}\n\nZusammenfassung: ${parsed.value.summary}${parsed.value.next_step ? `\nNächster Schritt: ${parsed.value.next_step}` : ''}`;
+          if (parsed.ok) body = `${heard}\n\nSummary: ${parsed.value.summary}${parsed.value.next_step ? `\nNext step: ${parsed.value.next_step}` : ''}`;
         } catch {
           /* logged by aiRun; the plain transcript is still saved */
         }
       }
       db.run('UPDATE calls SET transcription = ?, updated_at = ? WHERE id = ?', body.slice(0, 5000), now(), call.id);
-      app.services.audit?.({ action: 'voice.voicemail.transcribe', actor: 'Stimme (automatisch)', locationId: e.locationId, entityId: call.id, route: 'event call.voicemail', summary: vs.call_summary ? 'Voicemail transkribiert und zusammengefasst' : 'Voicemail transkribiert' });
+      app.services.audit?.({ action: 'voice.voicemail.transcribe', actor: 'Voice (automated)', locationId: e.locationId, entityId: call.id, route: 'event call.voicemail', summary: vs.call_summary ? 'Voicemail transcribed and summarized' : 'Voicemail transcribed' });
       const fresh = db.get<any>('SELECT * FROM calls WHERE id = ?', call.id);
       if (fresh) syncMessage(app, fresh);
       if (call.contact_id) logActivity(app, e.locationId, call.contact_id, 'call.voicemail_text', `Voicemail transkribiert: ${heard.slice(0, 160)}`);

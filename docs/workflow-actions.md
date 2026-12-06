@@ -39,7 +39,7 @@ Automationen → open a workflow.
   code field with the function reference. Fields appear only while they matter (`showIf`). **Beispiel einfügen** fills a
   working example.
 - Every step can get a **name** (shown in the flow and in the log) and has a collapsible documentation under its title.
-- **Einfach-Modus** ([theming](theming.md#einfach-modus)): a step shows its action fields; its name, *Fehler ignorieren und
+- **Einfach-Modus** ([theming](theming.md#simple-mode)): a step shows its action fields; its name, *Fehler ignorieren und
   weiter* and the fine-tuning sit behind **Weitere Felder** – *Text ist HTML* and *Service-Nachricht* (e-mail, SMS), the
   expression of *Wenn/Sonst* and *Ziel*, name/currency/close date of a new opportunity, the pipeline filter of
   *Opportunity-Status*, *Anlegen, wenn keine offene existiert*, the webhook method. Generated forms show the required

@@ -7,7 +7,7 @@ import { miniMarkdown } from '../services/site-blocks.js';
  * Product / checkout block for pages: shows a product of the sub-account (name, text, price including VAT, billing interval, a note on
  * VAT or § 19 UStG) with a button that leads to its buy page `/buy/<product>` – Stripe Checkout, order bump, discount codes, and the
  * checkout-law boxes (waiver, terms, the legally worded order button) all live there (modules/stripe.ts, buy-offers.ts, checkout-law.ts).
- * The block only links: the click itself is no order, so its text is "Zur Bestellung"; under the button it names the order button the
+ * The block only links: the click itself is no order, so the button says "Order now"; under it, the block names the payment button the
  * buyer will see on the next page. Links to the withdrawal information and the terms come from the legal pages of the sub-account.
  * The page the click came from travels as `fp` through the buy page into the Stripe metadata, so purchases count for their funnel step
  * (modules/site-analytics.ts).
@@ -22,7 +22,7 @@ export const siteProductModule: Module = {
   name: 'site-product',
   register(app: App) {
     const { db } = app;
-    const money = (cents: number, cur: string) => new Intl.NumberFormat('de-DE', { style: 'currency', currency: String(cur || 'EUR').toUpperCase() }).format(cents / 100);
+    const money = (cents: number, cur: string) => new Intl.NumberFormat('en-US', { style: 'currency', currency: String(cur || 'EUR').toUpperCase() }).format(cents / 100);
 
     /** Product, price and link of a product that can be bought from this page (own sub-account, active, link on). */
     function offer(env: BlockEnv, productId: string) {
@@ -57,26 +57,26 @@ export const siteProductModule: Module = {
           // Visitors see nothing for a product that cannot be bought; the editor says what is missing.
           if (!env.preview) return '';
           // No product chosen yet (template preview, fresh block): show how the card will look.
-          if (!b.product_id) return wrap(env, b, o.bare, `<div class="pcard${b.highlight ? ' hl' : ''}">${b.badge ? `<span class="pbadge">${escapeHtml(String(b.badge))}</span>` : ''}<h3>${escapeHtml(String(b.heading || 'Dein Produkt'))}</h3><div class="pdesc"><p>Name, Beschreibung und Preis kommen aus deinem Produkt.</p></div><p class="pprice">99,00 €<span></span></p><p class="ptax">inkl. 19 % USt.</p><a class="btn" href="#">${escapeHtml(String(b.button_text || "Order now"))}</a><p class="plaw">Vorschau – wähle im Block ein Produkt.</p></div>`);
-          return wrap(env, b, o.bare, `<p class="muted" style="text-align:center">${!b.product_id || b.product_id.includes('{{') ? "Choose product" : of ? 'Stripe ist noch nicht verbunden – erst dann ist der Kauf-Button sichtbar.' : 'Dieses Produkt gibt es nicht (mehr) oder der Kauf-Link ist aus.'}</p>`);
+          if (!b.product_id) return wrap(env, b, o.bare, `<div class="pcard${b.highlight ? ' hl' : ''}">${b.badge ? `<span class="pbadge">${escapeHtml(String(b.badge))}</span>` : ''}<h3>${escapeHtml(String(b.heading || 'Your product'))}</h3><div class="pdesc"><p>The name, description, and price come from your product.</p></div><p class="pprice">€99.00<span></span></p><p class="ptax">VAT included</p><a class="btn" href="#">${escapeHtml(String(b.button_text || "Order now"))}</a><p class="plaw">Preview – choose a product in this block.</p></div>`);
+          return wrap(env, b, o.bare, `<p class="muted" style="text-align:center">${!b.product_id || b.product_id.includes('{{') ? "Choose a product" : of ? 'Connect Stripe to show the purchase button.' : 'This product is unavailable or its purchase link is disabled.'}</p>`);
         }
         const { p, link, tax, gross } = of;
         const loc = app.location(env.locationId);
         const small = !!loc?.settings.invoices?.small_business;
-        const per = p.recurring === 'month' ? ' / Monat' : p.recurring === 'year' ? ' / Jahr' : '';
+        const per = p.recurring === 'month' ? ' / month' : p.recurring === 'year' ? ' / year' : '';
         const key = encodeURIComponent(link?.slug || p.id);
         const fp = /^[A-Za-z0-9]{1,40}$/.test(String(env.page?.id ?? '')) ? `?fp=${env.page.id}` : '';
         const law = (loc?.settings.checkout_law ?? {}) as { enabled?: boolean; button_text?: string; terms_url?: string; withdrawal_url?: string };
         const profile = app.services.legalTexts?.profile?.(env.locationId) as { company?: string; email?: string; street?: string } | undefined;
         const hosted = !!profile?.company && (!!profile.email || !!profile.street);
         const widerruf = law.withdrawal_url || (hosted ? (app.services.legalTexts.hostedUrl(env.locationId, 'widerruf') as string) : '');
-        const links = [widerruf ? `<a href="${escapeHtml(widerruf)}" target="_blank" rel="noopener">Informationen zum Widerrufsrecht</a>` : '', law.terms_url ? `<a href="${escapeHtml(law.terms_url)}" target="_blank" rel="noopener">AGB</a>` : ''].filter(Boolean);
+        const links = [widerruf ? `<a href="${escapeHtml(widerruf)}" target="_blank" rel="noopener">Withdrawal information</a>` : '', law.terms_url ? `<a href="${escapeHtml(law.terms_url)}" target="_blank" rel="noopener">Terms and conditions</a>` : ''].filter(Boolean);
         const ex = b.show_bump === false ? { bump: undefined, bumpTitle: '', coupons: false } : extras(p.id, env.locationId);
         // what the checkout charges for the bump (the same rule as for the product: no VAT outside the regular tax mode)
         const bumpGross = ex.bump ? Number(app.services.stripeBuy.grossOf({ ...ex.bump, location_id: env.locationId }).gross) : 0;
         const text = String(b.text || p.description || '');
         const label = app.services.buyButtonLabel?.(p, loc) as string | undefined;
-        const body = `<div class="pcard${b.highlight ? ' hl' : ''}">${b.badge ? `<span class="pbadge">${escapeHtml(String(b.badge))}</span>` : ''}${b.heading === '' ? '' : `<h3>${escapeHtml(String(b.heading || p.name))}</h3>`}${text ? `<div class="pdesc">${miniMarkdown(text)}</div>` : ''}<p class="pprice">${escapeHtml(money(gross, p.currency))}<span>${per}</span></p><p class="ptax">${small ? 'Gemäß § 19 UStG wird keine Umsatzsteuer berechnet.' : tax ? `inkl. ${String(tax).replace('.', ',')} % USt.` : 'Preis ohne Umsatzsteuer'}</p>${ex.bump ? `<p class="pbump">${escapeHtml(ex.bumpTitle || `Optional dazu: ${ex.bump.name} für ${money(bumpGross, ex.bump.currency)}`)}</p>` : ''}<a class="btn" href="${escapeHtml(`${app.baseUrl()}/buy/${key}${fp}`)}">${escapeHtml(String(b.button_text || "Order now"))}</a><p class="plaw">${label ? `Auf der nächsten Seite bestellst du verbindlich mit „${escapeHtml(label)}“. ` : ''}${ex.coupons ? 'Einen Rabattcode gibst du dort ein. ' : ''}${links.length ? `${links.join(' · ')}` : ''}</p></div>`;
+        const body = `<div class="pcard${b.highlight ? ' hl' : ''}">${b.badge ? `<span class="pbadge">${escapeHtml(String(b.badge))}</span>` : ''}${b.heading === '' ? '' : `<h3>${escapeHtml(String(b.heading || p.name))}</h3>`}${text ? `<div class="pdesc">${miniMarkdown(text)}</div>` : ''}<p class="pprice">${escapeHtml(money(gross, p.currency))}<span>${per}</span></p><p class="ptax">${small ? 'Small-business exemption under § 19 UStG: no VAT is charged.' : tax ? `Includes ${String(tax)}% VAT.` : 'Price excludes VAT.'}</p>${ex.bump ? `<p class="pbump">${escapeHtml(ex.bumpTitle || `Add ${ex.bump.name} for ${money(bumpGross, ex.bump.currency)}`)}</p>` : ''}<a class="btn" href="${escapeHtml(`${app.baseUrl()}/buy/${key}${fp}`)}">${escapeHtml(String(b.button_text || "Order now"))}</a><p class="plaw">${label ? `On the next page, you will confirm your order using “${escapeHtml(label)}”. ` : ''}${ex.coupons ? 'Enter any discount code there. ' : ''}${links.length ? `${links.join(' · ')}` : ''}</p></div>`;
         return wrap(env, b, o.bare, body);
       },
     });

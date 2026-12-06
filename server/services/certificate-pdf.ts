@@ -41,7 +41,7 @@ export const DEFAULT_CERT: CertConfig = {
   footer: '',
   orientation: 'landscape',
   show_score: false,
-  number_prefix: 'ZERT',
+  number_prefix: 'CERT',
   send_email: true,
 };
 
@@ -66,7 +66,7 @@ export function cleanCertConfig(v: any, cur: CertConfig = DEFAULT_CERT): CertCon
     footer: text(b.footer ?? cur.footer, '', 200),
     orientation: (b.orientation ?? cur.orientation) === 'portrait' ? 'portrait' : 'landscape',
     show_score: b.show_score === undefined ? cur.show_score : !!b.show_score,
-    number_prefix: text(b.number_prefix ?? cur.number_prefix, 'ZERT', 12).replace(/[^A-Za-z0-9-]/g, '') || 'ZERT',
+    number_prefix: text(b.number_prefix ?? cur.number_prefix, 'CERT', 12).replace(/[^A-Za-z0-9-]/g, '') || 'CERT',
     send_email: b.send_email === undefined ? cur.send_email : !!b.send_email,
   };
 }

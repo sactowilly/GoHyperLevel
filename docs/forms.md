@@ -20,7 +20,7 @@
 - [Limits and settings](#limits-and-settings)
 - [For developers](#for-developers)
 
-In **Einfach-Modus** ([theming](theming.md#einfach-modus)) a field shows type, label, *Speichern in*, options and *Pflichtfeld*;
+In **Einfach-Modus** ([theming](theming.md#simple-mode)) a field shows type, label, *Speichern in*, options and *Pflichtfeld*;
 placeholder, field key, *Zusätzlich speichern in* (company/deal/object), *Nur anzeigen, wenn…* and jumps sit behind **Weitere Felder** (open by themselves when set). The
 *Einstellungen* tab keeps name, headline, thank-you text, tags and the team notification in view; description, button,
 redirect, opportunity, notification address, consent, ticket and **Spam-Schutz** fold away. Profi shows everything.

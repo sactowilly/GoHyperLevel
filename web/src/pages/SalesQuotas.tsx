@@ -4,8 +4,8 @@ import { Badge, Empty, Field, Modal, Select, Spinner, Tabs, act, toast, useLoad 
 import { Bar, Section, eur } from './SalesKit';
 
 /**
- * Quoten und Rangliste: Ziele je Person und Team für Monat oder Quartal, Zielerreichung mit Zeitfortschritt und Pipeline, Rangliste.
- * Gezählt wird, was jemand gewonnen hat (Datum des Abschlusses), in der Währung der Quote.
+ * Quotas and leaderboard: monthly or quarterly goals by person and team, progress over time, and weighted pipeline.
+ * Won deals are counted by close date and in the quota currency.
  */
 
 const PACE_TONE: Record<string, 'green' | 'blue' | 'red' | 'yellow' | 'gray'> = { reached: 'green', ahead: 'green', on_track: 'blue', behind: 'red', closed: 'red', none: 'gray' };
@@ -19,27 +19,27 @@ function QuotaEditor({ data, onClose, onSaved }: { data: any; onClose: () => voi
   const [lb, setLb] = useState<string>(data.leaderboard ?? '');
   const subjects: { key: string; scope: 'user' | 'team'; id: string; name: string; sub?: string }[] = [
     ...data.people.map((p: any) => ({ key: `user:${p.id}`, scope: 'user' as const, id: p.id, name: p.name })),
-    ...data.teams.map((t: any) => ({ key: `team:${t.id}`, scope: 'team' as const, id: t.id, name: t.name, sub: `Team · ${t.members} Mitglieder` })),
+    ...data.teams.map((t: any) => ({ key: `team:${t.id}`, scope: 'team' as const, id: t.id, name: t.name, sub: `Team · ${t.members} members` })),
   ];
   const save = async () => {
     const quotas = subjects.filter((s) => (v[s.key] ?? '') !== (initial[s.key] ?? '')).map((s) => ({ scope: s.scope, subject_id: s.id, target: v[s.key] === '' || v[s.key] === undefined ? 0 : Number(String(v[s.key]).replace(',', '.')) }));
-    if (quotas.length && !(await act(() => api.put('/api/quotas', { period: data.period.kind, start: data.period.start, metric: data.metric, quotas }), 'Quoten gespeichert'))) return;
-    if ((data.leaderboard ?? '') !== lb) await act(() => api.put('/api/quota-settings', { leaderboard: lb || null }), 'Einstellung gespeichert');
+    if (quotas.length && !(await act(() => api.put('/api/quotas', { period: data.period.kind, start: data.period.start, metric: data.metric, quotas }), 'Quotas saved'))) return;
+    if ((data.leaderboard ?? '') !== lb) await act(() => api.put('/api/quota-settings', { leaderboard: lb || null }), 'Settings saved');
     onSaved();
   };
   const copy = async () => {
     const r = await act(() => api.post('/api/quotas/copy', { period: data.period.kind, start: data.period.start, metric: data.metric }));
-    if (r) (toast(`${r.copied} Quoten übernommen`), onSaved());
+    if (r) (toast(`${r.copied} quotas copied`), onSaved());
   };
   return (
     <Modal
-      title={`Quoten ${data.period.label}`}
+      title={`Quotas ${data.period.label}`}
       className="sales-modal"
       onClose={onClose}
       footer={
         <>
           <button className="btn secondary" onClick={copy}>
-            Aus der Vorperiode übernehmen
+            Copy from previous period
           </button>
           <button className="btn" onClick={save} data-tour="quota-save">
             Save
@@ -47,7 +47,7 @@ function QuotaEditor({ data, onClose, onSaved }: { data: any; onClose: () => voi
         </>
       }
     >
-      <p className="muted">Ziel in {money ? data.currency : 'Deals'} je Person und Team ({data.metric_labels[data.metric]}). Leer lassen oder 0 = keine Quote. Teams haben ein eigenes Ziel; ihr Erreichtes ist die Summe ihrer Mitglieder.</p>
+      <p className="muted">Target in {money ? data.currency : 'deals'} by person and team ({data.metric_labels[data.metric]}). Leave blank or enter 0 for no quota. Teams have their own target; their achieved amount is the sum of their members.</p>
       <table className="sales-table">
         <tbody>
           {subjects.map((s) => (
@@ -57,14 +57,14 @@ function QuotaEditor({ data, onClose, onSaved }: { data: any; onClose: () => voi
                 {s.sub && <div className="muted small">{s.sub}</div>}
               </td>
               <td style={{ width: 170 }}>
-                <input type="number" min={0} inputMode="decimal" aria-label={`Ziel ${s.name}`} value={v[s.key] ?? ''} onChange={(e) => setV({ ...v, [s.key]: e.target.value })} style={{ width: '100%' }} />
+                <input type="number" min={0} inputMode="decimal" aria-label={`Target for ${s.name}`} value={v[s.key] ?? ''} onChange={(e) => setV({ ...v, [s.key]: e.target.value })} style={{ width: '100%' }} />
               </td>
             </tr>
           ))}
         </tbody>
       </table>
-      <Field label="Wer sieht die Zahlen der anderen?" hint="Ohne Auswahl: alle – außer Personen, deren Deals durch Datensatz-Zugriff eingeschränkt sind (sie sehen nur sich).">
-        <Select value={lb} onChange={setLb} options={[['', "Default"], ['all', 'Alle sehen alle'], ['own', 'Jeder sieht nur sich (und sein Team)'], ['off', 'Niemand (nur Admins)']]} />
+      <Field label="Who can see other people's numbers?" hint="Default: everyone, except users restricted by record access (they can only see their own numbers).">
+        <Select value={lb} onChange={setLb} options={[['', "Default"], ['all', 'Everyone sees all'], ['own', 'Each person sees only their own and their team'], ['off', 'No one (admins only)']]} />
       </Field>
     </Modal>
   );
@@ -90,26 +90,26 @@ export function SalesQuotas() {
         <thead>
           <tr>
             <th>Name</th>
-            <th className="r">Ziel</th>
-            <th className="r">Erreicht</th>
-            <th style={{ minWidth: 150 }}>Erreichung</th>
-            <th>Stand</th>
+            <th className="r">Target</th>
+            <th className="r">Achieved</th>
+            <th style={{ minWidth: 150 }}>Attainment</th>
+            <th>Status</th>
             <th className="r">Pipeline (gewichtet)</th>
-            <th className="r">Fehlt noch</th>
+            <th className="r">Remaining</th>
           </tr>
         </thead>
         <tbody>
           {list.map((r) => (
             <tr key={`${r.scope}${r.subject_id}`}>
               <td data-label="Name"><b>{r.name}</b></td>
-              <td className="r" data-label="Ziel">{fmt(r.target)}</td>
-              <td className="r" data-label="Erreicht">{fmt(r.achieved)}</td>
-              <td data-label="Erreichung">
-                <Bar pct={r.attainment_pct} tone={BAR_TONE[r.pace]} /> <span className="small" style={{ whiteSpace: 'nowrap' }}>{r.attainment_pct === null ? '–' : `${r.attainment_pct} %`}</span>
+              <td className="r" data-label="Target">{fmt(r.target)}</td>
+              <td className="r" data-label="Achieved">{fmt(r.achieved)}</td>
+              <td data-label="Attainment">
+                <Bar pct={r.attainment_pct} tone={BAR_TONE[r.pace]} /> <span className="small" style={{ whiteSpace: 'nowrap' }}>{r.attainment_pct === null ? '–' : `${r.attainment_pct}%`}</span>
               </td>
               <td data-label="Stand"><Badge tone={PACE_TONE[r.pace]}>{r.pace_label}</Badge></td>
               <td className="r" data-label="Pipeline">{money ? eur(r.weighted_pipeline * 100, data.currency) : '–'}</td>
-              <td className="r" data-label="Fehlt noch">{r.gap === null ? '–' : fmt(r.gap)}</td>
+              <td className="r" data-label="Remaining">{r.gap === null ? '–' : fmt(r.gap)}</td>
             </tr>
           ))}
         </tbody>
@@ -119,13 +119,13 @@ export function SalesQuotas() {
   return (
     <div data-tour="quota-page">
       <div className="sales-bar">
-        <Tabs tabs={[['month', 'Monat'], ['quarter', "Quarter"]]} value={kind} onChange={(v) => (setKind(v), setStart(''))} />
+        <Tabs tabs={[['month', 'Month'], ['quarter', "Quarter"]]} value={kind} onChange={(v) => (setKind(v), setStart(''))} />
         {data && (
           <>
-            <button className="btn secondary" onClick={() => setStart(data.period.prev)} aria-label="Vorige Periode">‹</button>
+            <button className="btn secondary" onClick={() => setStart(data.period.prev)} aria-label="Previous period">‹</button>
             <b>{data.period.label}</b>
-            <button className="btn secondary" onClick={() => setStart(data.period.next)} aria-label="Nächste Periode">›</button>
-            <span className="muted small">{Math.round(data.period.elapsed_pct)} % der Zeit sind um{data.period.days_left ? ` · noch ${data.period.days_left} Tage` : ''}</span>
+            <button className="btn secondary" onClick={() => setStart(data.period.next)} aria-label="Next period">›</button>
+            <span className="muted small">{Math.round(data.period.elapsed_pct)}% of the period elapsed{data.period.days_left ? ` · ${data.period.days_left} days left` : ''}</span>
           </>
         )}
         <span className="grow" />
@@ -134,7 +134,7 @@ export function SalesQuotas() {
         </div>
         {data?.can_edit && (
           <button className="btn" onClick={() => setEdit(true)} data-tour="quota-edit">
-            Quoten festlegen
+            Set quotas
           </button>
         )}
       </div>
@@ -143,30 +143,30 @@ export function SalesQuotas() {
       ) : (
         <>
           {data.visibility === 'off' ? (
-            <Empty>Die Quoten sind in diesem Sub-Account ausgeschaltet.</Empty>
+            <Empty>Quotas are disabled for this sub-account.</Empty>
           ) : (
             <>
-              <Section title="People" tour="quota-table">{rows('user').length ? table(rows('user')) : <Empty action={data.can_edit && <button className="btn" onClick={() => setEdit(true)}>Quoten festlegen</button>}>Für diese Periode gibt es noch keine Quoten und nichts Gewonnenes.</Empty>}</Section>
+              <Section title="People" tour="quota-table">{rows('user').length ? table(rows('user')) : <Empty action={data.can_edit && <button className="btn" onClick={() => setEdit(true)}>Set quotas</button>}>No quotas or wins for this period yet.</Empty>}</Section>
               {rows('team').length > 0 && <Section title="Teams">{table(rows('team'))}</Section>}
-              <Section title="Rangliste" tour="quota-board">
+              <Section title="Leaderboard" tour="quota-board">
                 {!board.length ? (
-                  <p className="muted">Noch nichts gewonnen in dieser Periode.</p>
+                  <p className="muted">No wins during this period yet.</p>
                 ) : (
                   <table className="sales-table">
                     <tbody>
                       {board.map((r: any) => (
                         <tr key={r.subject_id} className={r.me ? 'me' : ''}>
                           <td style={{ width: 44 }}><b>{r.rank}.</b></td>
-                          <td>{r.name}{r.me ? ' (du)' : ''}</td>
+                          <td>{r.name}{r.me ? ' (you)' : ''}</td>
                           <td style={{ minWidth: 140 }}><Bar pct={(r.achieved / top) * 100} /></td>
                           <td className="r"><b>{fmt(r.achieved)}</b></td>
-                          <td className="r muted small">{r.attainment_pct === null ? 'keine Quote' : `${r.attainment_pct} %`}</td>
+                          <td className="r muted small">{r.attainment_pct === null ? 'No quota' : `${r.attainment_pct}%`}</td>
                         </tr>
                       ))}
                     </tbody>
                   </table>
                 )}
-                {lb.data && lb.data.visibility === 'own' && <p className="muted small">Du siehst nur deine Platzierung – {lb.data.total} Personen sind in der Rangliste.</p>}
+                {lb.data && lb.data.visibility === 'own' && <p className="muted small">You can only see your own rank. There are {lb.data.total} people on the leaderboard.</p>}
               </Section>
             </>
           )}

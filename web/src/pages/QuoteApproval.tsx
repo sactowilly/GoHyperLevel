@@ -39,9 +39,9 @@ interface State {
 }
 
 const STATUS: Record<Approval['status'], [string, 'yellow' | 'green' | 'red' | 'gray']> = {
-  pending: ['Wartet auf Genehmigung', 'yellow'],
-  approved: ['Genehmigt', 'green'],
-  rejected: ['Abgelehnt', 'red'],
+  pending: ['Awaiting approval', 'yellow'],
+  approved: ['Approved', 'green'],
+  rejected: ['Rejected', 'red'],
   withdrawn: ["Withdrawn", 'gray'],
 };
 
@@ -50,7 +50,7 @@ function CommentBox({ label, button, required, onCancel, onGo }: { label: string
   const [c, setC] = useState('');
   return (
     <div className="jc-lines" data-tour="quote-approval-comment">
-      <Field label={required ? `${label} – Begründung` : `${label} – Kommentar (optional)`}>
+      <Field label={required ? `${label} – Reason` : `${label} – Comment (optional)`}>
         <Textarea value={c} onChange={setC} rows={3} maxLength={1000} autoFocus />
       </Field>
       <div className="row">
@@ -79,8 +79,8 @@ export function QuoteApprovalPanel({ quoteId, version, onChanged }: { quoteId: s
     <div className={`jc jc-approval ${st.approved ? 'ok' : st.required ? 'need' : ''}`} data-tour="quote-approval">
       <div className="row">
         <Icon name={st.approved ? 'shieldOk' : 'shield'} size={16} />
-        <b className="grow">{st.approved ? 'Intern genehmigt – kann gesendet werden' : st.required ? 'Interne Genehmigung nötig, bevor das Angebot rausgeht' : 'Interne Genehmigung'}</b>
-        {cur && <Badge tone={STATUS[cur.status][1]}>{cur.stale ? 'Veraltet – Angebot geändert' : STATUS[cur.status][0]}</Badge>}
+        <b className="grow">{st.approved ? 'Approved internally — ready to send' : st.required ? 'Internal approval required before sending this quote' : 'Internal approval'}</b>
+        {cur && <Badge tone={STATUS[cur.status][1]}>{cur.stale ? 'Outdated — quote changed' : STATUS[cur.status][0]}</Badge>}
       </div>
       {st.reasons.length > 0 && (
         <ul>
@@ -91,12 +91,12 @@ export function QuoteApprovalPanel({ quoteId, version, onChanged }: { quoteId: s
       )}
       {cur && (
         <p className="small" style={{ margin: 0 }}>
-          Angefragt von {cur.requested_by_name || 'API-Schlüssel'} on {dateText(cur.requested_at)}
+          Requested by {cur.requested_by_name || 'API key'} on {dateText(cur.requested_at)}
           {cur.request_comment && <> – „{cur.request_comment}“</>}
           {cur.decided_by_name && (
             <>
               <br />
-              {cur.status === 'approved' ? 'Genehmigt' : 'Abgelehnt'} von {cur.decided_by_name}
+              {cur.status === 'approved' ? 'Approved' : 'Rejected'} by {cur.decided_by_name}
               {cur.decision_comment && <> – „{cur.decision_comment}“</>}
             </>
           )}
@@ -104,7 +104,7 @@ export function QuoteApprovalPanel({ quoteId, version, onChanged }: { quoteId: s
       )}
       {st.required && !st.approved && (
         <p className="jc-hint" style={{ margin: 0 }}>
-          Genehmigen darf: {st.rule.approver_label}. Wird das Angebot danach geändert, braucht es eine neue Genehmigung.
+          Approvers: {st.rule.approver_label}. If the quote changes afterward, it needs a new approval.
         </p>
       )}
       {!dialog && (
@@ -125,8 +125,8 @@ export function QuoteApprovalPanel({ quoteId, version, onChanged }: { quoteId: s
             </>
           )}
           {pendingOk && !st.may_decide && (
-            <button type="button" className="btn secondary" onClick={async () => (await act(() => api.post(`/api/quote-approvals/${cur!.id}/withdraw`, {}), 'Anfrage zurückgezogen')) && done()}>
-              Anfrage zurückziehen
+            <button type="button" className="btn secondary" onClick={async () => (await act(() => api.post(`/api/quote-approvals/${cur!.id}/withdraw`, {}), 'Request withdrawn')) && done()}>
+              Withdraw request
             </button>
           )}
         </div>
@@ -142,7 +142,7 @@ export function QuoteApprovalPanel({ quoteId, version, onChanged }: { quoteId: s
                 api.post(`/api/quote-approvals/quotes/${quoteId}/request`, {
                   comment: c,
                 }),
-              'Genehmigung angefordert',
+              'Approval requested',
             )) && done()
           }
         />
@@ -158,7 +158,7 @@ export function QuoteApprovalPanel({ quoteId, version, onChanged }: { quoteId: s
                 api.post(`/api/quote-approvals/${cur!.id}/approve`, {
                   comment: c,
                 }),
-              'Genehmigt',
+              'Approved',
             )) && done()
           }
         />
@@ -175,7 +175,7 @@ export function QuoteApprovalPanel({ quoteId, version, onChanged }: { quoteId: s
                 api.post(`/api/quote-approvals/${cur!.id}/reject`, {
                   comment: c,
                 }),
-              'Abgelehnt',
+              'Rejected',
             )) && done()
           }
         />
@@ -219,13 +219,13 @@ function RuleDialog({ s, onClose, onSaved }: { s: Settings; onClose: () => void;
           team_id: f.role === 'team_lead' ? f.team || null : null,
           self_approve: f.self,
         }),
-      'Regel gespeichert',
+      'Rule saved',
     );
     if (r) onSaved();
   };
   return (
     <Modal
-      title="Interne Genehmigung von Angeboten"
+      title="Internal quote approval"
       className="jc-modal"
       onClose={onClose}
       footer={
@@ -234,25 +234,25 @@ function RuleDialog({ s, onClose, onSaved }: { s: Settings; onClose: () => void;
         </button>
       }
     >
-      <Check checked={f.enabled} onChange={(v) => setF({ ...f, enabled: v })} label="Angebote über einer Grenze brauchen eine Genehmigung" />
+      <Check checked={f.enabled} onChange={(v) => setF({ ...f, enabled: v })} label="Quotes above a threshold require approval" />
       <div className="grid2">
-        <Field label="Netto-Summe über (€)" hint="Es zählt die teuerste Variante mit allen optionalen Positionen.">
-          <Input inputMode="decimal" value={f.amount} onChange={(v) => setF({ ...f, amount: v })} placeholder="z. B. 10000" />
+        <Field label="Net total above (€)" hint="Uses the most expensive option including all optional line items.">
+          <Input inputMode="decimal" value={f.amount} onChange={(v) => setF({ ...f, amount: v })} placeholder="e.g. 10000" />
         </Field>
-        <Field label="Rabatt über (%)" hint="Der höchste Rabatt einer Position oder des ganzen Angebots.">
-          <Input inputMode="decimal" value={f.discount} onChange={(v) => setF({ ...f, discount: v })} placeholder="z. B. 15" />
+        <Field label="Discount above (%)" hint="Uses the highest discount on a line item or the full quote.">
+          <Input inputMode="decimal" value={f.discount} onChange={(v) => setF({ ...f, discount: v })} placeholder="e.g. 15" />
         </Field>
       </div>
-      <Field label="Wer genehmigt">
+      <Field label="Who can approve">
         <Select value={f.role} onChange={(v) => setF({ ...f, role: v })} options={s.roles.map((r) => [r.value, r.label] as [string, string])} />
       </Field>
       {f.role === 'team_lead' && (
-        <Field label="Vertriebsteam" hint="Personen mit der Rolle „Leitung“ in diesem Team genehmigen.">
-          <Select value={f.team} onChange={(v) => setF({ ...f, team: v })} placeholder="Team wählen" options={s.teams.map((t) => [t.id, t.name] as [string, string])} />
+        <Field label="Sales team" hint="People with the team lead role in this team can approve quotes.">
+          <Select value={f.team} onChange={(v) => setF({ ...f, team: v })} placeholder="Choose a team" options={s.teams.map((t) => [t.id, t.name] as [string, string])} />
         </Field>
       )}
-      <Check checked={f.self} onChange={(v) => setF({ ...f, self: v })} label="Genehmigende dürfen eigene Angebote selbst genehmigen (sonst immer eine zweite Person)" />
-      <p className="jc-hint">Gesendet wird ohne Genehmigung nichts – auch nicht über API-Schlüssel, MCP oder Workflows. Genehmigen geht nur angemeldet in HyperLevel.</p>
+      <Check checked={f.self} onChange={(v) => setF({ ...f, self: v })} label="Approvers may approve their own quotes (otherwise a second person is always required)" />
+      <p className="jc-hint">Quotes cannot be sent without approval, including through API keys, MCP, or workflows. Approvals can only be made by a signed-in HyperLevel user.</p>
     </Modal>
   );
 }
@@ -269,21 +269,21 @@ export function QuoteApprovalInbox({ onOpen }: { onOpen: (quoteId: string) => vo
     <div className="jc jc-inbox" data-tour="quote-approval-inbox">
       <div className="sales-bar" style={{ marginBottom: 4 }}>
         <b className="grow">
-          {mine.length ? `${mine.length} Angebot${mine.length === 1 ? '' : 'e'} warten auf deine Genehmigung` : s.data.rule.enabled ? 'Interne Genehmigung ist an' : 'Interne Genehmigung'}
+          {mine.length ? `${mine.length} quote${mine.length === 1 ? '' : 's'} awaiting your approval` : s.data.rule.enabled ? 'Internal approval is on' : 'Internal approval'}
         </b>
         {s.data.rule.enabled && (
           <span className="muted small">
             {[
-              s.data.rule.min_net_cents !== null ? `ab ${money(s.data.rule.min_net_cents)} netto` : '',
-              s.data.rule.max_discount_percent !== null ? `ab ${String(s.data.rule.max_discount_percent).replace('.', ',')} % Rabatt` : '',
+              s.data.rule.min_net_cents !== null ? `from ${money(s.data.rule.min_net_cents)} net` : '',
+              s.data.rule.max_discount_percent !== null ? `from ${String(s.data.rule.max_discount_percent)}% discount` : '',
             ]
               .filter(Boolean)
-              .join(' oder ')}
+              .join(' or ')}
           </span>
         )}
         {s.data.can_configure && (
           <button type="button" className="btn secondary" onClick={() => setRule(true)} data-tour="quote-approval-rule">
-            Genehmigungsregel…
+            Approval rule…
           </button>
         )}
       </div>
@@ -293,9 +293,9 @@ export function QuoteApprovalInbox({ onOpen }: { onOpen: (quoteId: string) => vo
         mine.map((a) => (
           <div key={a.id} className="jc-inbox-item">
             <div className="grow">
-              <b>{a.quote?.title}</b> <span className="muted small">Deal „{a.quote?.deal_name}“</span>
+              <b>{a.quote?.title}</b> <span className="muted small">Deal “{a.quote?.deal_name}”</span>
               <div className="muted small">
-                {a.requested_by_name || 'API-Schlüssel'}, {dateText(a.requested_at)}: {a.reasons.join(', ')}
+                {a.requested_by_name || 'API key'}, {dateText(a.requested_at)}: {a.reasons.join(', ')}
               </div>
             </div>
             <button type="button" className="btn" onClick={() => a.quote && onOpen(a.quote.id)}>

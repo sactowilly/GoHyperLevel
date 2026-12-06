@@ -243,7 +243,7 @@ async function inboxView(w: WidgetCtx, c: Record<string, any>): Promise<View> {
     // Message text is untrusted: the browser shows it as plain text only.
     subtitle: clip(v.last_message, 120),
     at: v.last_message_at,
-    badge: v.unread > 0 ? { text: `${v.unread} neu`, tone: 'blue' as Tone } : undefined,
+    badge: v.unread > 0 ? { text: `${v.unread} new`, tone: 'blue' as Tone } : undefined,
     url: `conversations/${v.id}`,
   }));
   return { kind: 'list', rows, empty: c.only_unread ? 'You are all caught up.' : 'No conversations yet.', url: '/app/conversations' };
@@ -386,7 +386,7 @@ export const CORE_WIDGETS: WidgetDef[] = [
     description: 'Contacts, deals, tasks, or tickets as a list or table, with optional filters such as open deals over €5,000.',
     icon: 'list',
     category: 'listen',
-    keywords: ['liste', 'tabelle', 'kontakte', 'deals', 'opportunities', 'aufgaben', 'tickets', 'filter', 'offene deals'],
+    keywords: ['list', 'table', 'contacts', 'deals', 'opportunities', 'tasks', 'tickets', 'filter', 'open deals'],
     // Which area applies depends on the entity; the data function checks the one of the chosen entity.
     size: { w: 6, h: 4, minW: 3, minH: 2 },
     fields: [
@@ -426,7 +426,7 @@ export const CORE_WIDGETS: WidgetDef[] = [
     description: 'A mini Kanban board showing stages, deal counts, total value, and the largest deals in each stage.',
     icon: 'kanban',
     category: 'listen',
-    keywords: ['pipeline', 'kanban', 'phasen', 'deals', 'verkauf', 'trichter'],
+    keywords: ['pipeline', 'kanban', 'stages', 'deals', 'sales', 'funnel'],
     access: '/api/opportunities',
     accessLabel: 'Opportunities',
     size: { w: 12, h: 5, minW: 4, minH: 3 },
@@ -444,7 +444,7 @@ export const CORE_WIDGETS: WidgetDef[] = [
     description: 'Upcoming appointments grouped by day.',
     icon: 'calendars',
     category: 'planung',
-    keywords: ['termine', 'kalender', 'agenda', 'heute', 'woche'],
+    keywords: ['appointments', 'calendar', 'agenda', 'today', 'week'],
     access: '/api/appointments',
     accessLabel: "Calendars",
     size: { w: 4, h: 4, minW: 3, minH: 3 },

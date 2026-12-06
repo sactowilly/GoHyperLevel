@@ -86,7 +86,7 @@ export function buildProof(app: App, locationId: string, contactId: string): Pro
     channel: e.channel,
     channel_label: CHANNEL_LABEL[e.channel as ConsentChannel] ?? e.channel,
     purpose: e.purpose,
-    purpose_label: e.purpose === '*' ? 'alle Zwecke' : (PURPOSE_LABEL[e.purpose as keyof typeof PURPOSE_LABEL] ?? e.purpose),
+    purpose_label: e.purpose === '*' ? 'all purposes' : (PURPOSE_LABEL[e.purpose as keyof typeof PURPOSE_LABEL] ?? e.purpose),
     action: e.action,
     action_label: ACTION_LABEL[e.action] ?? e.action,
     source: e.source_label ? `${SOURCE_LABEL[e.source_kind] ?? e.source_kind}: ${e.source_label}` : (SOURCE_LABEL[e.source_kind] ?? e.source_kind),
@@ -109,17 +109,17 @@ export function buildProof(app: App, locationId: string, contactId: string): Pro
     generated_at: new Date().toISOString(),
     location: { id: loc.id, name: loc.name, address: loc.address ?? '', email: loc.email ?? '' },
     contact: { id: contact.id, name: contactName(contact), email: contact.email, phone: contact.phone, source: contact.source, created_at: contact.created_at, dnd: !!contact.dnd },
-    policy: settingsOf(app, locationId).policy === 'confirmed' ? 'Nur bestätigte Einwilligungen' : 'Bestätigte Einwilligungen und Altbestand ohne Nachweis',
+    policy: settingsOf(app, locationId).policy === 'confirmed' ? 'Confirmed consent only' : 'Confirmed consent and legacy records without proof',
     status,
     events,
     doi: doiOf(app, contactId).map((d) => ({ id: d.id, status: d.status, channel: d.channel, purposes: d.purposes, email: d.email, requested_at: d.requested_at, confirmed_at: d.confirmed_at, expires_at: d.expires_at, reminded_at: d.reminded_at })),
     messages,
-    note: 'Nachweis der Einwilligung nach Art. 7 Abs. 1 DSGVO. Gespeichert werden Zeitpunkt, Quelle, Einwilligungstext (mit Version), das IP-Netz (/24 bzw. /48, nicht die volle Adresse) und ein Fingerabdruck des Browsers.',
+    note: 'Consent proof under Article 7(1) GDPR. Stored information includes the time, source, consent text and version, IP network (/24 or /48, not the full address), and a browser fingerprint.',
   };
 }
 
 export function proofCsv(p: Proof): string {
-  const head = ["Time", "Channel", 'Zweck', "Event", "Source", "Consent text", 'Textversion', 'Text-Fingerabdruck', 'IP-Netz', 'Browser-Fingerabdruck', 'Nachweis-Link', "Note", 'Bestätigungs-ID'];
+  const head = ['Time', 'Channel', 'Purpose', 'Event', 'Source', 'Consent text', 'Text version', 'Text fingerprint', 'IP network', 'Browser fingerprint', 'Proof link', 'Note', 'Confirmation ID'];
   return (
     '﻿' +
     toCsv([
@@ -154,7 +154,7 @@ export function proofPdf(p: Proof): Buffer {
     y += o.gap ?? 0;
   };
 
-  page.text(L, y, latin('Nachweis der Einwilligung'), 20, { bold: true, color: '#1e3a8a' });
+  page.text(L, y, latin('Consent proof'), 20, { bold: true, color: '#1e3a8a' });
   y += 30;
   para(`${p.location.name}${p.location.address ? ` · ${p.location.address.replace(/\s*\n\s*/g, ', ')}` : ''}`, 10, { color: '#64748b', gap: 10 });
   para(`Person: ${p.contact.name}${p.contact.email ? ` <${p.contact.email}>` : ''}${p.contact.phone ? ` · ${p.contact.phone}` : ''}`, 12, { bold: true });
@@ -172,15 +172,15 @@ export function proofPdf(p: Proof): Buffer {
   }
   y += 10;
 
-  para(`Verlauf (${p.events.length} Einträge)`, 13, { bold: true, gap: 4 });
-  if (!p.events.length) para('Keine Einwilligungsereignisse gespeichert (Altbestand oder noch keine Einwilligung).', 10, { color: '#64748b' });
+  para(`History (${p.events.length} events)`, 13, { bold: true, gap: 4 });
+  if (!p.events.length) para('No consent events saved (legacy record or no consent yet).', 10, { color: '#64748b' });
   for (const e of p.events) {
     const lines: string[] = [];
     lines.push(`Quelle: ${e.source || '–'}${e.ip_net ? ` · IP-Netz ${e.ip_net}` : ''}${e.ua_digest ? ` · Browser ${e.ua_digest}` : ''}`);
     if (e.text) lines.push(`Text${e.text_version ? ` (Version ${e.text_version})` : ''}: „${normText(e.text)}“`);
     if (e.proof_url) lines.push(`Nachweis-Link: ${e.proof_url}`);
     if (e.note) lines.push(`Notiz: ${e.note}`);
-    if (e.doi_id) lines.push(`Bestätigung Nr. ${e.doi_id}`);
+    if (e.doi_id) lines.push(`Confirmation ID ${e.doi_id}`);
     const body = lines.join('\n');
     room(22 + estimate(body, W - 12, 9.5) + 8);
     page.line(L, y - 2, R, y - 2, { stroke: '#e2e8f0' });
@@ -194,14 +194,14 @@ export function proofPdf(p: Proof): Buffer {
   if (p.messages.length) {
     room(60);
     y += 8;
-    para('Versendete Nachrichten (Zweck / Grundlage)', 13, { bold: true, gap: 4 });
-    const basis: Record<string, string> = { confirmed: 'bestätigte Einwilligung', legacy: 'Altbestand ohne Nachweis', exempt: 'Service/Vertrag (keine Einwilligung nötig)', override: 'bewusst überschrieben (Test/Hand)', blocked: 'blockiert', '': '–' };
+    para('Sent messages (purpose / basis)', 13, { bold: true, gap: 4 });
+    const basis: Record<string, string> = { confirmed: 'confirmed consent', legacy: 'legacy record without proof', exempt: 'service/contract (no consent needed)', override: 'deliberately overridden (test/manual)', blocked: 'blocked', '': '–' };
     for (const m of p.messages) para(`${m.purpose === 'marketing' ? "Marketing" : m.purpose === 'transactional' ? 'Service/Vertrag' : "Conversation"}: ${m.count} × ${basis[m.basis] ?? m.basis}`, 10);
   }
   room(50);
   y += 10;
   para(p.note, 8.5, { color: '#64748b' });
-  return pdfOf(pages, { title: 'Nachweis der Einwilligung' });
+  return pdfOf(pages, { title: 'Consent proof' });
 }
 
 /** Height a wrapped paragraph needs (the Page helper returns it only after drawing, the page break must come first). */

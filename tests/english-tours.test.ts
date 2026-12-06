@@ -35,9 +35,9 @@ describe('English onboarding tours', () => {
     expect(step).toMatchObject({ kind: 'click', title: 'Jump with Ctrl+K', do: 'Click **Jump** or press Ctrl+K.' });
   });
 
-  it('translates live CRM tour instructions through the handbook English catalog', () => {
-    expect(tourText('Alles auf einen Blick', 'en')).toBe('Everything at a glance');
-    expect(tourText('Das Dashboard zeigt, wie es im gerade gewählten Sub-Account läuft – ideal als erster Blick am Morgen.', 'en'))
+  it('keeps current CRM tour instructions in English through the handbook renderer', () => {
+    expect(tourText('Everything at a glance', 'en')).toBe('Everything at a glance');
+    expect(tourText('The dashboard shows how the selected sub-account is doing.', 'en'))
       .toContain('The dashboard shows how the selected sub-account is doing');
   });
 

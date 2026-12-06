@@ -72,17 +72,17 @@ export function checkEmbedUrl(input: unknown, allowed: string[]): EmbedCheck {
   try {
     u = new URL(raw);
   } catch {
-    return { ok: false, problem: 'Das ist keine gültige Adresse' };
+    return { ok: false, problem: 'This is not a valid address' };
   }
-  if (u.protocol !== 'https:') return { ok: false, problem: 'Es sind nur https-Adressen erlaubt' };
-  if (u.username || u.password) return { ok: false, problem: 'Adressen mit Zugangsdaten sind nicht erlaubt' };
-  if (u.port) return { ok: false, problem: 'Adressen mit eigenem Port sind nicht erlaubt' };
+  if (u.protocol !== 'https:') return { ok: false, problem: 'Only HTTPS addresses are allowed' };
+  if (u.username || u.password) return { ok: false, problem: 'Addresses with credentials are not allowed' };
+  if (u.port) return { ok: false, problem: 'Addresses with a custom port are not allowed' };
   const host = u.hostname.toLowerCase();
-  if (!HOST.test(host) || /^\d+(\.\d+)*$/.test(host)) return { ok: false, problem: 'IP-Adressen und interne Namen sind nicht erlaubt' };
+  if (!HOST.test(host) || /^\d+(\.\d+)*$/.test(host)) return { ok: false, problem: 'IP addresses and internal hostnames are not allowed' };
   // What is shown is the rewritten address (a share link becomes the service's embed address), so that host must be allowed.
   const out = embeddable(u);
   const shown = new URL(out).hostname.toLowerCase();
-  if (!hostAllowed(shown, allowed)) return { ok: false, host: shown, problem: `${shown} ist nicht freigegeben – ein Admin kann die Adresse unter Boards → Einbettungen erlauben` };
-  if (out.length > 600) return { ok: false, problem: 'Die Adresse ist zu lang' };
+  if (!hostAllowed(shown, allowed)) return { ok: false, host: shown, problem: `${shown} is not allowed. An admin can allow it under Boards → Embed hosts.` };
+  if (out.length > 600) return { ok: false, problem: 'The address is too long' };
   return { ok: true, url: out, host: shown };
 }

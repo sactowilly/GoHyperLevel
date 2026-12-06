@@ -38,13 +38,13 @@ export interface TrackRule {
   deep?: boolean | ((ctx: Ctx) => boolean);
   /** Return false for changes that are not worth a journal entry or cannot be undone (e.g. sent invoices). */
   when?: (before: Snapshot | null, after: Snapshot | null, ctx: Ctx) => boolean;
-  /** What cannot be taken back – shown with the entry ("E-Mail wurde bereits gesendet – nur der Status wird zurückgesetzt"). */
+  /** What cannot be taken back – shown with the entry ("An email was already sent; only the status can be reset"). */
   notice?: string | ((before: Snapshot | null, after: Snapshot | null, ctx: Ctx) => string | undefined);
   /** Edits of the same person to the same record within this time are one entry (autosaves). */
   coalesceMs?: number;
   /** The route sets `ctx.skipAfterWrite` (autosaves): the entry is stored once the response is out. */
   quiet?: boolean;
-  /** Label of the whole request when it changed several records ("12 Kontakte: Tag „x“ hinzugefügt"). */
+  /** Label of the whole request when it changed several records ("12 contacts: tag “x” added"). */
   groupLabel?: (ctx: Ctx, rows: { entity: string; before: Snapshot | null; after: Snapshot | null; label: string }[]) => string;
 }
 
@@ -95,7 +95,7 @@ interface Pending {
   items: { entity: string; id: string; before: Snapshot | null; tooBig?: boolean }[];
 }
 
-const VERBS: Record<string, string> = { update: 'geändert', delete: 'gelöscht', move: 'verschoben', status: 'Status geändert', tag: 'Tags geändert', merge: 'zusammengeführt', bulk: 'geändert' };
+const VERBS: Record<string, string> = { update: 'updated', delete: 'deleted', move: 'moved', status: 'status changed', tag: 'tags changed', merge: 'merged', bulk: 'updated' };
 const esc = (s: string) => s.replace(/[%_\\]/g, (m) => `\\${m}`);
 
 export function createJournal(app: App) {
@@ -148,10 +148,10 @@ export function createJournal(app: App) {
     const key = agency ?? loc;
     const kind = via === 'mcp' ? 'mcp' : agency ? 'agency_key' : via === 'api_key' || loc ? 'api_key' : ctx.user ? 'user' : 'system';
     // A key bound to a team user (an agent's own login) names that user too.
-    const keyName = loc && ctx.user ? `${ctx.user.name} (API-Schlüssel „${key?.name}“)` : `API-Schlüssel „${key?.name}“`;
+    const keyName = loc && ctx.user ? `${ctx.user.name} (API key “${key?.name}”)` : `API key “${key?.name}”`;
     if (key) return { kind, ref: `${agency ? 'ak' : 'k'}:${key.id}`, userId: null, name: ctx.user?.name?.startsWith('API:') ? ctx.user.name : keyName };
     if (ctx.user) return { kind: kind === 'system' ? 'user' : kind, ref: `u:${ctx.user.id}`, userId: ctx.user.id, name: ctx.user.name };
-    return { kind: 'system', ref: `x:${via || 'system'}`, userId: null, name: ctx.viaApiKey ? 'API-Schlüssel' : 'System' };
+    return { kind: 'system', ref: `x:${via || 'system'}`, userId: null, name: ctx.viaApiKey ? 'API key' : 'System' };
   }
   const isAdmin = (ctx: Ctx) => ctx.user?.role === 'admin';
 
@@ -181,20 +181,20 @@ export function createJournal(app: App) {
   const dateFmt = (iso: string, tz: string, time: boolean) => {
     const d = new Date(iso);
     if (Number.isNaN(d.getTime())) return String(iso);
-    return new Intl.DateTimeFormat('de-DE', time ? { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit', timeZone: tz } : { day: '2-digit', month: '2-digit', year: 'numeric', timeZone: 'UTC' }).format(d);
+    return new Intl.DateTimeFormat('en-US', time ? { month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit', timeZone: tz } : { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' }).format(d);
   };
   function show(v: unknown, fmt: Fmt | undefined, row: Row, tz: string): string {
     if (typeof fmt === 'function') return clip(fmt(v, row, app), 160);
     if (v === null || v === undefined || v === '') return '–';
     switch (fmt) {
       case 'bool':
-        return v === 1 || v === true || v === '1' ? 'ja' : 'nein';
+        return v === 1 || v === true || v === '1' ? 'yes' : 'no';
       case 'date':
         return dateFmt(String(v), tz, false);
       case 'datetime':
         return dateFmt(String(v), tz, true);
       case 'money':
-        return new Intl.NumberFormat('de-DE', { style: 'currency', currency: String(row.currency || 'EUR') }).format(Number(v) / 100);
+        return new Intl.NumberFormat('en-US', { style: 'currency', currency: String(row.currency || 'EUR') }).format(Number(v) / 100);
       case 'tags':
       case 'json': {
         try {
@@ -210,7 +210,7 @@ export function createJournal(app: App) {
     }
   }
   const SKIP_COLS = new Set(['id', 'location_id', 'created_at', 'updated_at', 'position']);
-  const FIELD_LABELS: Record<string, string> = { title: "Title", name: 'Name', description: "Description", status: 'Status', email: 'E-Mail', phone: "Phone", due_at: "Due on", notes: "Notes" };
+  const FIELD_LABELS: Record<string, string> = { title: "Title", name: 'Name', description: "Description", status: 'Status', email: 'Email', phone: "Phone", due_at: "Due on", notes: "Notes" };
 
   function describeChanges(entity: UndoEntity, before: Snapshot | null, after: Snapshot | null, locationId: string): { k: string; l: string; from: string; to: string }[] {
     if (!before || !after) return [];
@@ -228,9 +228,9 @@ export function createJournal(app: App) {
     }
     return out;
   }
-  const PART_LABELS: Record<string, string> = { assignees: "Assignees", watchers: "Watchers", associations: "Left", notes: "Notes", activities: 'Aktivitäten', contacts: "Contacts" };
+  const PART_LABELS: Record<string, string> = { assignees: "Assignees", watchers: "Watchers", associations: "Associations", notes: "Notes", activities: 'Activities', contacts: "Contacts" };
 
-  const verbOf = (entity: UndoEntity, action: string, before: Snapshot | null, after: Snapshot | null) => entity.verb?.(before, after) ?? VERBS[action] ?? 'geändert';
+  const verbOf = (entity: UndoEntity, action: string, before: Snapshot | null, after: Snapshot | null) => entity.verb?.(before, after) ?? VERBS[action] ?? 'updated';
   const entityOf = (type: string) => {
     const e = entities.get(type);
     if (!e) throw new HttpError(500, `Undo: unknown type “${type}”`);
@@ -317,7 +317,7 @@ export function createJournal(app: App) {
       const basis = a ?? b;
       const noun = basis ? entity.label(basis) : `${entity.noun} ${item.id.slice(0, 6)}`;
       const notice = typeof p.rule.notice === 'function' ? p.rule.notice(b, a, ctx) : p.rule.notice;
-      const verb = item.tooBig ? 'gelöscht' : verbOf(entity, action, b, a);
+      const verb = item.tooBig ? 'deleted' : verbOf(entity, action, b, a);
       rows.push({
         entity: item.entity,
         before: b,
@@ -349,7 +349,7 @@ export function createJournal(app: App) {
           deep: b?.kids || b?.nulls ? 1 : 0,
           notice: (notice ?? '').slice(0, 300),
           restorable: item.tooBig ? 0 : 1,
-          reason: item.tooBig ? 'Zu viele verknüpfte Datensätze – nicht im Papierkorb gespeichert' : '',
+          reason: item.tooBig ? 'Too many linked records; this item was not saved to Trash.' : '',
           removes: !a && b ? 1 : 0,
           reverts_id: null,
           undone_at: null,
@@ -377,7 +377,7 @@ export function createJournal(app: App) {
     if (rows.length > 1) {
       const entity = entityOf(rows[0].entity);
       const same = rows.every((r) => r.entity === rows[0].entity);
-      const group = p.rule.groupLabel?.(ctx, rows) ?? `${rows.length} ${same ? (entity.plural ?? `${entity.noun}e`) : 'Datensätze'} ${verbOf(entity, rows[0].entry.action, rows[0].before, rows[0].after)}`;
+      const group = p.rule.groupLabel?.(ctx, rows) ?? `${rows.length} ${same ? (entity.plural ?? 'records') : 'records'} ${verbOf(entity, rows[0].entry.action, rows[0].before, rows[0].after)}`;
       for (const r of rows) r.entry.group_label = group;
     }
     db.tx(() => {
@@ -553,7 +553,7 @@ export function createJournal(app: App) {
     const after = parse<Snapshot | null>(e.snap_after, null);
     const target = parse<Snapshot | null>(e.snap_before, null);
     if (!cur || !after) {
-      return [{ field: '_exists', label: 'Datensatz', entry: after ? 'vorhanden' : 'gelöscht', now: cur ? 'vorhanden' : 'gelöscht', restore: target ? 'vorhanden' : 'gelöscht' }];
+      return [{ field: '_exists', label: 'Record', entry: after ? 'present' : 'deleted', now: cur ? 'present' : 'deleted', restore: target ? 'present' : 'deleted' }];
     }
     const keys = changedColumns(after.row, cur.row, [...(entity.volatile ?? []), ...SKIP_COLS]);
     const out: Diff[] = keys.slice(0, 12).map((k) => {
@@ -564,7 +564,7 @@ export function createJournal(app: App) {
       const a = after.parts?.[name];
       if (a && part.fp && !sameValue(a.rows, part.rows)) out.push({ field: `parts.${name}`, label: PART_LABELS[name] ?? name, entry: `${a.rows.length}`, now: `${part.rows.length}`, restore: `${target?.parts?.[name]?.rows.length ?? 0}` });
     }
-    if (!sameValue(after.kids ?? null, cur.kids ?? null)) out.push({ field: '_kids', label: 'Verknüpfte Einträge', entry: kidsText(kidCounts(after.kids)) || '–', now: kidsText(kidCounts(cur.kids)) || '–', restore: kidsText(kidCounts(target?.kids)) || '–' });
+    if (!sameValue(after.kids ?? null, cur.kids ?? null)) out.push({ field: '_kids', label: 'Linked records', entry: kidsText(kidCounts(after.kids)) || '–', now: kidsText(kidCounts(cur.kids)) || '–', restore: kidsText(kidCounts(target?.kids)) || '–' });
     return out;
   }
 
@@ -688,7 +688,7 @@ export function createJournal(app: App) {
         console.error('[undo] afterRestore', e);
       }
     }
-    const label = group.length > 1 ? `${group.length} Einträge wiederhergestellt` : created[0].label;
+    const label = group.length > 1 ? `${group.length} entries restored` : created[0].label;
     const redo = created[created.length - 1];
     return {
       ok: true,

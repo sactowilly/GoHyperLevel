@@ -31,9 +31,9 @@ const SUBTASK = {
 const TASK_FIELDS = {
   title: { type: 'string' },
   description: { type: 'string' },
-  project_id: { type: 'string', description: 'Planungsprojekt (aus ghl_pm_list_projects); ohne Angabe: „Allgemein“' },
+  project_id: { type: 'string', description: 'Planning project (from ghl_pm_list_projects); defaults to “General”.' },
   parent_id: { type: 'string', description: 'Übergeordnete Aufgabe (macht die neue zur Unteraufgabe)' },
-  status: { type: 'string', description: 'Statusname des Projekts, z. B. „In Arbeit“ (siehe ghl_pm_get_project)' },
+  status: { type: 'string', description: 'Project status name, for example “In progress” (see ghl_pm_get_project).' },
   priority: { type: 'string', enum: ['none', 'low', 'normal', 'high', 'urgent'] },
   assignees: { type: 'array', items: { type: 'string' }, description: 'Zuständige: Nutzer-ID, E-Mail oder Name (siehe ghl_pm_team)' },
   watchers: { type: 'array', items: { type: 'string' } },
@@ -107,7 +107,7 @@ export const TOOLS: Tool[] = [
   {
     name: 'ghl_pm_list_projects',
     title: 'Planung: Projekte auflisten',
-    description: 'Die Planungsprojekte eines Sub-Accounts (nicht zu verwechseln mit dem Sub-Account selbst) mit Fortschritt, offenen/überfälligen Aufgaben, Kunde und gebuchten Stunden. Das Projekt „Allgemein“ enthält Aufgaben ohne eigenes Projekt.',
+    description: 'Lists a sub-account’s planning projects (not the sub-account itself), including progress, open and overdue tasks, customers, and logged hours. The “General” project contains tasks that are not assigned to another project.',
     inputSchema: obj({ ...LOC, status: { type: 'string', enum: ['active', 'paused', 'done', 'archived', 'all'] }, contact_id: { type: 'string', description: 'Nur Projekte dieses Kunden' } }, ['location_id']),
     annotations: RO,
     run: async (call, a) => {
@@ -222,7 +222,7 @@ export const TOOLS: Tool[] = [
   {
     name: 'ghl_pm_move_task',
     title: 'Planung: Status setzen',
-    description: 'Setzt den Status einer Aufgabe (Name aus dem Projekt, z. B. „In Prüfung“) oder nur die Kategorie (todo|active|done). „Erledigt“ schließt die Aufgabe ab (wiederkehrende Aufgaben legen die nächste an).',
+    description: 'Sets a task status by project status name (for example, “In review”) or by category (todo|active|done). “Done” completes the task; recurring tasks create the next occurrence.',
     inputSchema: obj({ ...LOC, task_id: { type: 'string' }, status: { type: 'string', description: 'Statusname' }, category: { type: 'string', enum: ['todo', 'active', 'done'] } }, ['location_id', 'task_id']),
     annotations: { ...W, idempotentHint: true },
     run: async (call, a) => {
@@ -339,7 +339,7 @@ export const TOOLS: Tool[] = [
   {
     name: 'ghl_pm_my_tasks',
     title: 'Planung: Meine Aufgaben',
-    description: 'Offene Aufgaben einer Person über alle Projekte, nach Fälligkeit gruppiert (überfällig, heute, diese Woche, später, ohne Datum).',
+    description: 'Lists a person’s open tasks across projects, grouped by due date (overdue, today, this week, later, or no date).',
     inputSchema: obj({ ...LOC, user_id: { type: 'string', description: 'Nutzer-ID, E-Mail oder Name (Standard: der angemeldete Nutzer)' } }, ['location_id']),
     annotations: RO,
     run: async (call, a) => {

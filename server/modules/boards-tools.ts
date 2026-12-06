@@ -22,12 +22,12 @@ const link = (id: string) => `/app/boards/${id}`;
 const HIGH = new Set(['embed', 'actions']);
 
 const OPS_DOC = `ops = list of changes (up to ${LIMITS.ops}), each an object with "op" and only the relevant fields. Unknown fields and types are errors:
-• add: type (Widget-Typ aus ghl_board_widgets), optional title, config {Feld: Wert}, ref (eigene Bezeichnung für spätere Schritte), w/h (Größe im 12-Spalten-Raster), placement ("top", "bottom", "beside:<id|ref>", "below:<id|ref>", "above:<id|ref>") oder x/y
+• add: type (widget type from ghl_board_widgets), optional title, config {field: value}, ref (local name for later steps), w/h (size in the 12-column grid), placement ("top", "bottom", "beside:<id|ref>", "below:<id|ref>", "above:<id|ref>") or x/y
 • remove: id
-• move: id und placement oder x/y (bp: lg|md|sm; sm = Reihenfolge auf dem Handy)
-• resize: id und w/h oder dw/dh (relativ, z. B. dw 2 = zwei Spalten breiter)
-• configure: id und config (nur zu ändernde Felder; null setzt ein Feld zurück) und/oder title
-• rename: name und/oder icon
+• move: id and placement or x/y (bp: lg|md|sm; sm = order on mobile)
+• resize: id and w/h or dw/dh (relative, e.g. dw 2 = two columns wider)
+• configure: id and config (changed fields only; null resets a field) and/or title
+• rename: name and/or icon
 • theme: accent (blue, green, purple, orange, red, teal, pink, gray, or #rrggbb; "" = reset)
 Order matters. With dry_run: true, validate and return a preview (changes, risk) without saving anything.`;
 

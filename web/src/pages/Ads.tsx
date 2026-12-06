@@ -20,7 +20,7 @@ export function RangePicker({ from, to, onChange, children }: { from: string; to
         </Field>
       </div>
       <div style={{ width: 150 }}>
-        <Field label="Bis">
+        <Field label="To">
           <Input type="date" value={to} onChange={(v) => v && onChange(from, v)} />
         </Field>
       </div>
@@ -28,7 +28,7 @@ export function RangePicker({ from, to, onChange, children }: { from: string; to
         <button className="btn small secondary" onClick={() => preset(7)}>7 days</button>
         <button className="btn small secondary" onClick={() => preset(30)}>30 days</button>
         <button className="btn small secondary" onClick={() => preset(90)}>90 days</button>
-        <button className="btn small secondary" onClick={() => onChange(`${new Date().getFullYear()}-01-01`, ymd(new Date()))}>Jahr</button>
+        <button className="btn small secondary" onClick={() => onChange(`${new Date().getFullYear()}-01-01`, ymd(new Date()))}>Year</button>
       </div>
       {children}
     </div>
@@ -36,9 +36,9 @@ export function RangePicker({ from, to, onChange, children }: { from: string; to
 }
 
 const PLATFORM: Record<string, string> = { meta: 'Meta', google: 'Google' };
-const pct = (v: number | null) => (v === null || v === undefined ? '–' : `${v.toLocaleString('de-DE', { maximumFractionDigits: 2 })} %`);
-const roas = (v: number | null) => (v === null || v === undefined ? '–' : `${v.toLocaleString('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}×`);
-const int = (v: number) => (v || 0).toLocaleString('de-DE');
+const pct = (v: number | null) => (v === null || v === undefined ? '–' : `${v.toLocaleString('en-US', { maximumFractionDigits: 2 })}%`);
+const roas = (v: number | null) => (v === null || v === undefined ? '–' : `${v.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}×`);
+const int = (v: number) => (v || 0).toLocaleString('en-US');
 
 /** Spend per day: one series, columns from one baseline, value on the tallest, hover title on every day. */
 function SpendChart({ days }: { days: { date: string; spend_cents: number; clicks: number }[] }) {
@@ -60,12 +60,12 @@ function SpendChart({ days }: { days: { date: string; spend_cents: number; click
   const slot = w / days.length;
   const bw = Math.min(24, Math.max(2, slot - 2));
   const peak = days.reduce((a, b) => (b.spend_cents > a.spend_cents ? b : a), days[0]);
-  const day = (s: string) => new Date(`${s}T12:00:00`).toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit' });
+  const day = (s: string) => new Date(`${s}T12:00:00`).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
   return (
     <div className="card ads-chart">
-      <h2 style={{ marginBottom: 2 }}>Ausgaben pro Tag</h2>
+      <h2 style={{ marginBottom: 2 }}>Daily spend</h2>
       <div ref={box}>
-      <svg viewBox={`0 0 ${w} ${h}`} width={w} height={h} role="img" aria-label={`Ausgaben pro Tag vom ${day(days[0].date)} bis ${day(days[days.length - 1].date)}, höchster Tag ${day(peak.date)} mit ${money(peak.spend_cents)}`}>
+        <svg viewBox={`0 0 ${w} ${h}`} width={w} height={h} role="img" aria-label={`Daily spend from ${day(days[0].date)} to ${day(days[days.length - 1].date)}; highest day ${day(peak.date)} at ${money(peak.spend_cents)}`}>
         <line x1="0" x2={w} y1={base} y2={base} stroke="var(--line)" strokeWidth="1" />
         {days.map((d, i) => {
           const bh = Math.max(d.spend_cents ? 2 : 0, ((base - top) * d.spend_cents) / max);
@@ -81,7 +81,7 @@ function SpendChart({ days }: { days: { date: string; spend_cents: number; click
                 </text>
               )}
               <rect x={i * slot} y={0} width={slot} height={h} fill="transparent">
-                <title>{`${day(d.date)}: ${money(d.spend_cents)} · ${int(d.clicks)} Klicks`}</title>
+                  <title>{`${day(d.date)}: ${money(d.spend_cents)} · ${int(d.clicks)} clicks`}</title>
               </rect>
             </g>
           );
@@ -110,13 +110,13 @@ export function AdsReport({ range, setRange }: { range: { from: string; to: stri
     <>
       <RangePicker from={range.from} to={range.to} onChange={setRange}>
         <div style={{ width: 160 }}>
-          <Field label="Leads zählen nach">
+          <Field label="Attribute leads by">
             <Select
               value={model}
               onChange={setModel}
               options={[
-                ['last', 'Letztem Kontakt'],
-                ['first', 'Erstem Kontakt'],
+                ['last', 'Last touch'],
+                ['first', 'First touch'],
               ]}
             />
           </Field>
@@ -127,30 +127,30 @@ export function AdsReport({ range, setRange }: { range: { from: string; to: stri
             disabled={busy}
             onClick={async () => {
               setBusy(true);
-              await act(() => api.post('/api/ads/sync', {}), 'Zahlen abgerufen');
+              await act(() => api.post('/api/ads/sync', {}), 'Ad data refreshed');
               setBusy(false);
               void reload();
               void accounts.reload();
             }}
           >
-            <Icon name="refresh" /> {busy ? 'Ruft ab…' : 'Jetzt abrufen'}
+            <Icon name="refresh" /> {busy ? 'Refreshing…' : 'Refresh now'}
           </button>
         )}
       </RangePicker>
       {loading && !data ? (
         <Spinner />
       ) : !data?.rows.length ? (
-        <Empty action={!anyConnected ? <Link to="attribution/settings" className="btn">Werbekonto verbinden</Link> : undefined}>
-          {anyConnected ? 'Für diesen Zeitraum sind noch keine Werbedaten da. Der Abruf läuft täglich – oder jetzt mit „Jetzt abrufen“.' : 'Verbinde Meta Ads oder Google Ads, um Ausgaben, Kosten pro Lead und ROAS zu sehen.'}
+        <Empty action={!anyConnected ? <Link to="attribution/settings" className="btn">Connect ad account</Link> : undefined}>
+          {anyConnected ? 'There is no ad data for this period yet. Data syncs daily, or you can refresh it now.' : 'Connect Meta Ads or Google Ads to see spend, cost per lead, and ROAS.'}
         </Empty>
       ) : (
         <>
           <SortableGrid id="ads.stats" className="stats">
-            <Stat label="Ausgaben" value={money(tot.spend_cents)} sub={`${int(tot.impressions)} Impressionen · ${int(tot.clicks)} Klicks`} />
-            <Stat label="Leads im CRM" value={tot.crm_leads} sub={`laut Werbeplattform: ${int(tot.platform_leads)}`} />
-            <Stat label="Kosten pro Lead" value={tot.cpl_cents === null ? '–' : money(tot.cpl_cents)} sub="Ausgaben ÷ Leads im CRM" />
-            <Stat label="Revenue" value={money(tot.revenue_cents)} sub="bezahlte Rechnungen dieser Leads" />
-            <Stat label="ROAS" value={roas(tot.roas)} sub="Umsatz ÷ Ausgaben" />
+            <Stat label="Spend" value={money(tot.spend_cents)} sub={`${int(tot.impressions)} impressions · ${int(tot.clicks)} clicks`} />
+            <Stat label="CRM leads" value={tot.crm_leads} sub={`reported by ad platform: ${int(tot.platform_leads)}`} />
+            <Stat label="Cost per lead" value={tot.cpl_cents === null ? '–' : money(tot.cpl_cents)} sub="Spend ÷ CRM leads" />
+            <Stat label="Revenue" value={money(tot.revenue_cents)} sub="paid invoices from these leads" />
+            <Stat label="ROAS" value={roas(tot.roas)} sub="Revenue ÷ spend" />
           </SortableGrid>
           <SpendChart days={data.days} />
           <div className="table-wrap" style={{ marginTop: 14 }}>
@@ -158,10 +158,10 @@ export function AdsReport({ range, setRange }: { range: { from: string; to: stri
               <thead>
                 <tr>
                   <th>Campaign</th>
-                  <th className="num">Ausgaben</th>
+                  <th className="num">Spend</th>
                   <th className="num">Clicks</th>
                   <th className="num">CTR</th>
-                  <th className="num">Leads (Plattform)</th>
+                  <th className="num">Leads (platform)</th>
                   <th className="num">Leads (CRM)</th>
                   <th className="num">CPL</th>
                   <th className="num">Revenue</th>
@@ -189,7 +189,7 @@ export function AdsReport({ range, setRange }: { range: { from: string; to: stri
             </table>
           </div>
           <p className="muted small">
-            CRM-Leads und Umsatz werden über <code>utm_campaign</code> zugeordnet: Name oder ID der Kampagne (z. B. <code>utm_campaign={'{{campaign.name}}'}</code> bei Meta, <code>{'{campaignid}'}</code> bei Google).
+            CRM leads and revenue are attributed through <code>utm_campaign</code>, using the campaign name or ID (for example, <code>utm_campaign={'{{campaign.name}}'}</code> in Meta or <code>{'{campaignid}'}</code> in Google).
           </p>
         </>
       )}
@@ -199,16 +199,16 @@ export function AdsReport({ range, setRange }: { range: { from: string; to: stri
 
 const FIELDS: Record<string, [key: string, label: string, secret?: boolean, hint?: string][]> = {
   meta: [
-    ['ad_account_id', 'Werbekonto-ID', false, 'act_1234567890 – Meta Business Suite → Werbekonten'],
-    ['token', 'Zugriffstoken (System-User, ads_read)', true, 'Langlebiges Token eines System-Users mit Recht ads_read (nur Berichte; Kampagnen verwalten: Marketing → Anzeigen)'],
+    ['ad_account_id', 'Ad account ID', false, 'act_1234567890 – Meta Business Suite → Ad accounts'],
+    ['token', 'Access token (system user, ads_read)', true, 'Long-lived token for a system user with ads_read permission (reporting only; manage campaigns under Marketing → Ads)'],
   ],
   google: [
-    ['customer_id', 'Kunden-ID', false, '123-456-7890 (oben rechts in Google Ads)'],
-    ['login_customer_id', 'Verwaltungskonto-ID (optional)', false, 'nur wenn der Zugriff über ein MCC-Konto läuft'],
+    ['customer_id', 'Customer ID', false, '123-456-7890 (top right in Google Ads)'],
+    ['login_customer_id', 'Manager account ID (optional)', false, 'Only when access uses a manager account'],
     ['developer_token', 'Developer-Token', true, 'Google Ads → Tools → API-Center'],
     ['client_id', 'OAuth Client-ID', true],
     ['client_secret', 'OAuth Client-Secret', true],
-    ['refresh_token', 'Refresh-Token', true, 'z. B. mit dem OAuth 2.0 Playground erzeugt (Scope adwords) – Anleitung in docs/growth.md'],
+    ['refresh_token', 'Refresh token', true, 'For example, generated with the OAuth 2.0 Playground (adwords scope); see docs/growth.md'],
   ],
 };
 
@@ -228,10 +228,10 @@ function AccountCard({ a, onChange }: { a: any; onChange: () => void }) {
     <div className="card" data-tour="ads-account">
       <div className="row" style={{ justifyContent: 'space-between', alignItems: 'center' }}>
         <h2 style={{ margin: 0 }}>{a.platform === 'meta' ? 'Meta Ads (Facebook & Instagram)' : 'Google Ads'} {a.platform === 'meta' && <SignupLink id="meta" />}</h2>
-        {a.connected ? <Badge tone={a.last_error ? 'red' : 'green'}>{a.last_error ? "Error" : 'verbunden'}</Badge> : <Badge>nicht verbunden</Badge>}
+        {a.connected ? <Badge tone={a.last_error ? 'red' : 'green'}>{a.last_error ? 'Error' : 'Connected'}</Badge> : <Badge>Not connected</Badge>}
       </div>
       <p className="muted small">
-        {a.last_sync_at ? `Zuletzt abgerufen ${dt(a.last_sync_at)} · ${a.campaigns} Kampagnen` : 'Nur lesender Zugriff: Ausgaben, Impressionen, Klicks und Leads je Kampagne, täglich.'}
+        {a.last_sync_at ? `Last refreshed ${dt(a.last_sync_at)} · ${a.campaigns} campaigns` : 'Read-only access: daily spend, impressions, clicks, and leads by campaign.'}
         {a.last_error ? <span style={{ color: 'var(--red)' }}> · {a.last_error}</span> : null}
       </p>
       <div className="grid2">
@@ -247,21 +247,21 @@ function AccountCard({ a, onChange }: { a: any; onChange: () => void }) {
       </div>
       {a.platform === 'meta' && (
         <details className="attr-capi" open={!!a.config.capi_enabled}>
-          <summary>Conversions API (optional): Leads und Käufe an Meta zurückmelden</summary>
-          <Check checked={!!val('capi_enabled')} onChange={(v) => set('capi_enabled', v)} label="Lead (neuer Kontakt aus Formular, Termin, Chat) und Purchase (bezahlte Rechnung) senden" />
+          <summary>Conversions API (optional): Send leads and purchases back to Meta</summary>
+          <Check checked={!!val('capi_enabled')} onChange={(v) => set('capi_enabled', v)} label="Send Lead (new contact from a form, appointment, or chat) and Purchase (paid invoice) events" />
           <div className="grid2">
             <Field label="Pixel-/Dataset-ID">
               <Input value={val('pixel_id')} onChange={(v) => set('pixel_id', v)} />
             </Field>
-            <Field label="CAPI-Token (optional)" hint="leer = Zugriffstoken oben">
+            <Field label="CAPI token (optional)" hint="Leave blank to use the access token above">
               <Input type="password" autoComplete="off" value={f.capi_token ?? ''} onChange={(v) => set('capi_token', v)} placeholder={a.secrets.capi_token ? '•••••• gespeichert' : ''} />
             </Field>
-            <Field label="Test-Code (optional)" hint="aus dem Events-Manager, nur zum Testen">
+            <Field label="Test code (optional)" hint="From Events Manager; for testing only">
               <Input value={val('test_event_code')} onChange={(v) => set('test_event_code', v)} />
             </Field>
           </div>
-          <Check checked={val('capi_only_meta_leads') !== false} onChange={(v) => set('capi_only_meta_leads', v)} label="Nur Kontakte senden, die über Meta-Werbung kamen (fbclid oder utm_source facebook/instagram)" />
-          <p className="muted small">E-Mail, Telefon und Name gehen nur als SHA-256-Hash raus. Du brauchst dafür eine Rechtsgrundlage (Einwilligung) – siehe Datenschutz-Hinweise in docs/growth.md.</p>
+          <Check checked={val('capi_only_meta_leads') !== false} onChange={(v) => set('capi_only_meta_leads', v)} label="Only send contacts from Meta ads (fbclid or utm_source facebook/instagram)" />
+          <p className="muted small">Email, phone, and name are sent only as SHA-256 hashes. You need a legal basis, such as consent. See the privacy guidance in docs/growth.md.</p>
         </details>
       )}
       <div className="actions" style={{ marginTop: 12 }}>
@@ -270,13 +270,13 @@ function AccountCard({ a, onChange }: { a: any; onChange: () => void }) {
         </button>
         {a.connected && (
           <>
-            <button className="btn secondary" disabled={busy} onClick={() => run(() => api.post(`/api/ads/accounts/${a.platform}/test`, {}).then((r) => (r ? { ...r, ok: true } : r)), 'Verbindung klappt')}>
-              Verbindung testen
+            <button className="btn secondary" disabled={busy} onClick={() => run(() => api.post(`/api/ads/accounts/${a.platform}/test`, {}).then((r) => (r ? { ...r, ok: true } : r)), 'Connection successful')}>
+              Test connection
             </button>
             <button className="btn secondary" disabled={busy} onClick={() => run(() => api.post('/api/ads/sync', { platform: a.platform, days: 30 }), 'Letzte 30 Tage abgerufen')}>
               <Icon name="refresh" /> 30 Tage abrufen
             </button>
-            <button className="btn ghost" disabled={busy} onClick={() => confirmAsk('Verbindung trennen und gespeicherte Werbezahlen löschen?') && run(() => api.del(`/api/ads/accounts/${a.platform}`), "Disconnected")}>
+            <button className="btn ghost" disabled={busy} onClick={() => confirmAsk('Disconnect and delete saved ad data?') && run(() => api.del(`/api/ads/accounts/${a.platform}`), "Disconnected")}>
               Disconnect
             </button>
           </>
@@ -313,7 +313,7 @@ export function AdsAccounts() {
                     <td className="muted">{dt(l.created_at)}</td>
                     <td>{l.event_name}</td>
                     <td>
-                      <Badge tone={l.status === 'sent' ? 'green' : l.status === 'failed' ? 'red' : l.status === 'blocked' ? 'yellow' : 'gray'}>{l.status === 'sent' ? 'gesendet' : l.status === 'failed' ? "Error" : l.status === 'blocked' ? 'blockiert' : 'läuft'}</Badge> <span className="muted small">{l.error}</span>
+                      <Badge tone={l.status === 'sent' ? 'green' : l.status === 'failed' ? 'red' : l.status === 'blocked' ? 'yellow' : 'gray'}>{l.status === 'sent' ? 'Sent' : l.status === 'failed' ? 'Error' : l.status === 'blocked' ? 'Blocked' : 'Sending'}</Badge> <span className="muted small">{l.error}</span>
                     </td>
                   </tr>
                 ))}

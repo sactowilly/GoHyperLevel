@@ -160,10 +160,10 @@ describe('install hint', () => {
   });
 
   it('says where the Share button is on an iPad (top) and on an iPhone (bottom), and what to do in an in-app browser', () => {
-    expect(installSteps('safari', false)[0]).toMatch(/unten auf Teilen/);
-    expect(installSteps('safari', true)[0]).toMatch(/oben rechts auf Teilen/);
-    expect(installSteps('safari', false).join(' ')).toMatch(/Zum Home-Bildschirm/);
-    expect(installSteps('safari', false).join(' ')).toMatch(/Mitteilungen/); // only from the installed app
+    expect(installSteps('safari', false)[0]).toMatch(/Share at the bottom/);
+    expect(installSteps('safari', true)[0]).toMatch(/Share at the top right/);
+    expect(installSteps('safari', false).join(' ')).toMatch(/Add to Home Screen/);
+    expect(installSteps('safari', false).join(' ')).toMatch(/notifications/); // only from the installed app
     expect(installSteps('in-app', false)[0]).toMatch(/Safari/);
   });
 });
@@ -198,11 +198,11 @@ describe('push on iPhone and iPad: the explicit steps', () => {
       expect(c.title.length, step).toBeGreaterThan(5);
       expect(c.text.length, step).toBeGreaterThan(20);
     }
-    expect(pushCopy('ready', true).button).toBe('Mitteilungen aktivieren');
-    expect(pushCopy('reconnect', true).button).toBe('Gerät verbinden');
+    expect(pushCopy('ready', true).button).toBe('Turn on notifications');
+    expect(pushCopy('reconnect', true).button).toBe('Connect device');
     expect(pushCopy('needs-install', true).button).toBe('');
-    expect(pushCopy('blocked', true).text).toMatch(/iOS-Einstellungen → Mitteilungen/);
-    expect(pushCopy('blocked', false).text).toMatch(/Website-Einstellungen/);
+    expect(pushCopy('blocked', true).text).toMatch(/iOS settings → Notifications/);
+    expect(pushCopy('blocked', false).text).toMatch(/site settings/);
     expect(pushCopy('ios-too-old', true).text).toMatch(/16\.4/);
   });
 });
@@ -281,11 +281,11 @@ describe('hardware keyboard', () => {
     expect(matchShortcut({ key: 'n', metaKey: true, defaultPrevented: true })).toBeNull();
     expect(matchShortcut({ key: 'n', metaKey: true, isComposing: true })).toBeNull();
   });
-  it('says ⌘ on Apple devices and Strg elsewhere, and lists what the app knows', () => {
+  it('says ⌘ on Apple devices and Ctrl elsewhere, and lists what the app knows', () => {
     expect(modKey('MacIntel', '')).toBe('⌘');
     expect(modKey('iPad', '')).toBe('⌘');
     expect(modKey('', IPAD_AS_MAC)).toBe('⌘');
-    expect(modKey('Win32', 'Windows')).toBe('Strg');
+    expect(modKey('Win32', 'Windows')).toBe('Ctrl');
     const keys = shortcutRows('⌘').flatMap((g) => g.rows.map((r) => r.keys));
     for (const k of ['⌘ K', '⌘ N', '⌘ B', '⌘ Z', '⌘ /', 'Esc']) expect(keys).toContain(k);
     expect(HOLD_HINT_MS).toBeGreaterThanOrEqual(500);
@@ -306,7 +306,7 @@ describe('bottom bar', () => {
   ] as const;
   const all = () => true;
   it('shows the four most used areas with short names', () => {
-    expect(pickTabs(menu as never, all, 'dashboard').map((t) => [t.route, t.label])).toEqual([['dashboard', 'Start'], ['conversations', 'Nachrichten'], ['contacts', 'Kontakte'], ['tasks', 'Aufgaben']]);
+    expect(pickTabs(menu as never, all, 'dashboard').map((t) => [t.route, t.label])).toEqual([['dashboard', 'Home'], ['conversations', 'Messages'], ['contacts', 'Contacts'], ['tasks', 'Tasks']]);
   });
   it('skips what the person may not use or has hidden, and fills up from the rest of the menu', () => {
     const noInbox = pickTabs(menu as never, (r) => r !== 'conversations', 'dashboard').map((t) => t.route);

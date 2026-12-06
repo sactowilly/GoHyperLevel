@@ -86,7 +86,7 @@ export async function openBoardXr(o: BoardXrOptions): Promise<BoardXr> {
     scene.setHud(
       {
         title: name,
-        live: live || (canEdit ? 'Live' : 'Live · nur Ansicht'),
+        live: live || (canEdit ? 'Live' : 'Live · view only'),
         mic,
         message,
         messageTone: tone,
@@ -114,7 +114,7 @@ export async function openBoardXr(o: BoardXrOptions): Promise<BoardXr> {
       const panels: Record<string, Pose> = {};
       for (const w of spec.widgets) if (poses[w.id] && (scene.movedIds().includes(w.id) || layout?.panels[w.id])) panels[w.id] = poses[w.id];
       layout = { v: 1, radius: layout?.radius ?? DEFAULT_RADIUS, panels, ...(hudPose ? { hud: hudPose } : {}) };
-      api.put(`/api/boards/${boardId}/xr-layout`, { layout }).catch((e: Error) => o.onError(`Anordnung nicht gespeichert: ${e.message}`));
+      api.put(`/api/boards/${boardId}/xr-layout`, { layout }).catch((e: Error) => o.onError(`Layout not saved: ${e.message}`));
     }, 800);
   };
   scene.onMoved = save;
@@ -144,7 +144,7 @@ export async function openBoardXr(o: BoardXrOptions): Promise<BoardXr> {
       hud();
       later(() => ((live = ''), hud()), 8000);
     });
-    es.addEventListener('deleted', () => say('Dieses Board wurde gelöscht.', 'error'));
+    es.addEventListener('deleted', () => say('This board was deleted.', 'error'));
     // the server ended the stream for good (signed out, no access any more): no reconnect loop
     es.addEventListener('bye', () => es?.close());
   }
@@ -152,7 +152,7 @@ export async function openBoardXr(o: BoardXrOptions): Promise<BoardXr> {
 
   // --- the wish: voice → compose → proposal ---------------------------------------------------------------------------
   const compose = async (prompt: string) => {
-    say(`„${prompt}“ – ich überlege …`);
+    say(`“${prompt}” — thinking…`);
     mic = 'working';
     hud();
     try {
@@ -160,8 +160,8 @@ export async function openBoardXr(o: BoardXrOptions): Promise<BoardXr> {
       if (r.applied) say(r.proposal?.summary || r.message || "Adopted", 'good');
       else if (r.proposal) {
         proposal = r.proposal;
-        say(r.message || r.proposal.summary || 'Vorschlag bereit', 'normal');
-      } else say(r.message || 'Dafür gibt es noch kein passendes Widget.', 'normal');
+        say(r.message || r.proposal.summary || 'Proposal ready', 'normal');
+      } else say(r.message || 'There is no matching widget for that yet.', 'normal');
     } catch (e) {
       say((e as Error).message, 'error');
     } finally {
@@ -182,7 +182,7 @@ export async function openBoardXr(o: BoardXrOptions): Promise<BoardXr> {
     const p = proposal;
     if (!p) return;
     proposal = null;
-    say(apply ? 'Ich übernehme …' : 'Verworfen.');
+    say(apply ? 'Applying…' : 'Discarded.');
     try {
       if (apply) {
         const r = await api.post<{ summary: string }>(`/api/boards/${boardId}/proposals/${p.id}/apply`, { client_id: cid });
@@ -200,7 +200,7 @@ export async function openBoardXr(o: BoardXrOptions): Promise<BoardXr> {
     scene.setPoses(Object.fromEntries(placed.map((p) => [p.id, p.pose])));
     scene.setPoses({ __hud: HUD_POSE });
     api.del(`/api/boards/${boardId}/xr-layout`).catch(() => undefined);
-    say('Anordnung wie im Browser.', 'good');
+    say('Layout reset to the browser arrangement.', 'good');
   };
 
   scene.onHud = (b: HudButton, phase) => {

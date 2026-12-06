@@ -188,7 +188,7 @@ describe('compose: bad and impossible requests', () => {
     const r = await compose(null, { prompt: 'Liste mit Magie' });
     expect(r.data.ok).toBe(false);
     expect(r.data.errors[0]).toMatch(/between 3 and 30/i);
-    expect(calls[1].user).toContain('unbekanntes Feld „magic“');
+    expect(calls[1].user).toContain('unknown field “magic”');
   });
 
   it('offers what no widget can do (for the Werkstatt) when nothing else is asked', async () => {
@@ -256,7 +256,7 @@ describe('compose: who may ask and who may confirm', () => {
     const p = (await compose(null, { prompt: 'Notiz anlegen' })).data.proposal;
     const list = (await t.api.get(`/api/boards/${board.id}/proposals`)).data.proposals;
     expect(list.map((x: any) => x.id)).toContain(p.id);
-    expect(list[0].changes[0].text).toContain('Neu');
+    expect(list[0].changes[0].text).toContain('Added');
     // somebody else does not see them
     expect((await colleague('GET', `/api/boards/${board.id}/proposals`, undefined, { 'x-location-id': loc })).data.proposals).toEqual([]);
   });
@@ -266,6 +266,6 @@ describe('compose: who may ask and who may confirm', () => {
     const r = await compose(null, { prompt: 'Lege eine Notiz an', voice: true });
     expect(r.data.proposal.via).toBe('voice');
     const log = (await t.api.get('/api/audit?limit=20')).data as any[];
-    expect(log.find((a) => a.action === 'boards.compose')?.summary).toContain('gesprochen');
+    expect(log.find((a) => a.action === 'boards.compose')?.summary).toContain('(spoken)');
   });
 });

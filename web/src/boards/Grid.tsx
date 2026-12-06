@@ -7,8 +7,8 @@ import type { Widget } from './types';
 /**
  * The board's grid: pointer-based drag and resize (no library), the same `settle` as the server so the picture while
  * dragging is the picture that is saved, smooth movement (cells glide to their new places; the dragged one follows the
- * pointer), auto-scroll near the edges, keyboard (Leertaste greift, Pfeile bewegen, Umschalt+Pfeile ändern die Größe,
- * Leertaste legt ab, Esc bricht ab) and – on a phone – a single column with up/down buttons.
+ * pointer), auto-scroll near the edges, keyboard (Space grabs, arrows move, Shift+arrows resize,
+ * Space drops, Escape cancels) and – on a phone – a single column with up/down buttons.
  */
 
 export interface CardPart {
@@ -162,7 +162,7 @@ export function Grid({ widgets, bp, width, edit, limits, titleOf, onCommit, rend
         e.preventDefault();
         const cell = live.current.base.find((c) => c.id === id)!;
         set({ id, mode: 'move', kb: true, origin: cell, dx: 0, dy: 0, target: cell, cursor: cell, cells: live.current.base });
-        say(id, `aufgenommen. Pfeiltasten verschieben, Umschalt und Pfeiltasten ändern die Größe, Leertaste legt ab, Escape bricht ab. Jetzt ${describeCell(cell, b)}.`);
+        say(id, `Grabbed. Use the arrow keys to move, Shift+arrow keys to resize, Space to drop, or Escape to cancel. Now ${describeCell(cell, b)}.`);
       }
       return;
     }
@@ -170,14 +170,14 @@ export function Grid({ widgets, bp, width, edit, limits, titleOf, onCommit, rend
       e.preventDefault();
       e.stopPropagation();
       set(null);
-      say(id, 'abgebrochen.');
+      say(id, 'Canceled.');
       return;
     }
     if (e.key === ' ' || e.key === 'Enter') {
       e.preventDefault();
       set(null);
       commit(d);
-      say(id, `abgelegt. ${describeCell(d.target, b)}.`);
+      say(id, `Dropped. ${describeCell(d.target, b)}.`);
       return;
     }
     const dir = ({ ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] } as Record<string, number[]>)[e.key];
@@ -219,14 +219,14 @@ export function Grid({ widgets, bp, width, edit, limits, titleOf, onCommit, rend
         const next = stackStep(cells, w.id, dir);
         if (next === cells) return;
         live.current.onCommit([{ op: 'move', id: w.id, y: i + dir, bp: 'sm' }], next);
-        say(w.id, `Platz ${i + dir + 1} von ${order.length}`);
+        say(w.id, `Position ${i + dir + 1} of ${order.length}`);
       };
       return (
         <span className="bd-stackbtns">
-          <button type="button" className="bd-iconbtn" onClick={() => move(-1)} disabled={i <= 0} aria-label={`${titleOf(w)} nach oben`}>
+          <button type="button" className="bd-iconbtn" onClick={() => move(-1)} disabled={i <= 0} aria-label={`Move ${titleOf(w)} up`}>
             <Icon name="up" size={15} />
           </button>
-          <button type="button" className="bd-iconbtn" onClick={() => move(1)} disabled={i >= order.length - 1} aria-label={`${titleOf(w)} nach unten`}>
+          <button type="button" className="bd-iconbtn" onClick={() => move(1)} disabled={i >= order.length - 1} aria-label={`Move ${titleOf(w)} down`}>
             <Icon name="down" size={15} />
           </button>
         </span>
@@ -239,7 +239,7 @@ export function Grid({ widgets, bp, width, edit, limits, titleOf, onCommit, rend
         onPointerDown={(e) => begin(e, w.id, 'move')}
         onKeyDown={(e) => key(e, w.id)}
         onBlur={() => dragRef.current?.kb && dragRef.current.id === w.id && set(null)}
-        aria-label={`${titleOf(w)} verschieben: Leertaste zum Aufnehmen, dann Pfeiltasten (Umschalt = Größe), Leertaste zum Ablegen`}
+        aria-label={`Move ${titleOf(w)}: press Space to grab, use arrow keys (Shift resizes), then press Space to drop`}
         aria-pressed={lifted}
         title="Drag to move"
       >
@@ -247,7 +247,7 @@ export function Grid({ widgets, bp, width, edit, limits, titleOf, onCommit, rend
       </button>
     );
   };
-  const resizer = (w: Widget): ReactNode => (edit && !stack ? <span className="bd-resize" onPointerDown={(e) => begin(e, w.id, 'size')} aria-hidden="true" title="Ziehen zum Vergrößern" /> : null);
+  const resizer = (w: Widget): ReactNode => (edit && !stack ? <span className="bd-resize" onPointerDown={(e) => begin(e, w.id, 'size')} aria-hidden="true" title="Drag to resize" /> : null);
 
   const ghost = drag && !stack ? cellPx(drag.target, colW) : null;
   const items = stack ? reading(cells) : cells;

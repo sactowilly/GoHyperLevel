@@ -3,24 +3,24 @@ import { api, dt } from '../api';
 import { Badge, Check, CodeBox, Empty, Field, Input, Select, Spinner, Textarea, act, confirmAsk, toast, useLoad } from '../ui';
 import { LegalNotice } from './ConsentKit';
 
-/** Settings → Einwilligung & Recht → Cookie-Banner: the editor with a live preview, the script-blocking howto and the consent log. */
+/** Settings → Consent & Legal → Cookie Banner: editor, live preview, script blocking guide, and consent log. */
 
-const CATS: [string, string][] = [['statistics', 'Statistik'], ['marketing', 'Marketing'], ['external_media', 'Externe Medien']];
-const CHOICE: Record<string, string> = { accept_all: 'Alle akzeptiert', reject_all: 'Nur notwendige', custom: 'Eigene Auswahl' };
+const CATS: [string, string][] = [['statistics', 'Statistics'], ['marketing', 'Marketing'], ['external_media', 'External media']];
+const CHOICE: Record<string, string> = { accept_all: 'Accepted all', reject_all: 'Necessary only', custom: 'Custom selection' };
 
-const SNIPPET = `<!-- Statistik: wird erst nach Zustimmung geladen -->
+const SNIPPET = `<!-- Statistics: loaded only after consent -->
 <script type="text/plain" data-category="statistics" src="https://stats.example.com/script.js"></script>
 
-<!-- Marketing: Inline-Code geht genauso -->
+<!-- Marketing: inline code works the same way -->
 <script type="text/plain" data-category="marketing">
-  /* z. B. ein Werbe-Pixel */
+  /* e.g. an advertising pixel */
 </script>
 
-<!-- Externe Medien: Einbettungen werden durch einen Platzhalter ersetzt -->
+<!-- External media: embeds are replaced by a placeholder -->
 <iframe data-category="external_media" data-src="https://www.youtube-nocookie.com/embed/VIDEO_ID"></iframe>
 
-<!-- Link zum erneuten Öffnen, z. B. im Footer -->
-<a href="#cookie-settings">Cookie-Einstellungen</a>`;
+<!-- Link to reopen settings, e.g. in the footer -->
+<a href="#cookie-settings">Cookie settings</a>`;
 
 function Preview({ settings }: { settings: any }) {
   const [doc, setDoc] = useState('');
@@ -37,8 +37,8 @@ function Preview({ settings }: { settings: any }) {
   }, [JSON.stringify(settings)]);
   return (
     <div className="card" style={{ padding: 0, overflow: 'hidden' }} data-tour="cmp-preview">
-      <div className="muted small" style={{ padding: '8px 12px' }}>Vorschau (so sieht ein Besucher das Banner)</div>
-      <iframe title="Vorschau Cookie-Banner" srcDoc={doc} sandbox="allow-scripts" style={{ width: '100%', height: 460, border: 0, background: '#f3f4f6' }} />
+      <div className="muted small" style={{ padding: '8px 12px' }}>Preview (how visitors see the banner)</div>
+      <iframe title="Cookie banner preview" srcDoc={doc} sandbox="allow-scripts" style={{ width: '100%', height: 460, border: 0, background: '#f3f4f6' }} />
     </div>
   );
 }
@@ -60,12 +60,12 @@ export function CmpEditor() {
       setS(r.settings);
       void reload();
       void log.reload();
-      toast(r.settings.version !== data.settings.version ? 'Gespeichert – der Wortlaut hat sich geändert, alle Besucher werden neu gefragt' : "Saved");
+      toast(r.settings.version !== data.settings.version ? 'Saved. The wording changed, so all visitors will be asked again.' : 'Saved');
     }
   };
   const reask = async () => {
-    if (!confirmAsk('Alle Besucher beim nächsten Besuch erneut nach ihrer Auswahl fragen?')) return;
-    const r = await act(() => api.post('/api/cmp/reask'), 'Alle werden neu gefragt');
+    if (!confirmAsk('Ask all visitors to choose again on their next visit?')) return;
+    const r = await act(() => api.post('/api/cmp/reask'), 'All visitors will be asked again');
     if (r) (setS(r.settings), void reload());
   };
   const stats = log.data?.last_30_days ?? {};
@@ -73,13 +73,13 @@ export function CmpEditor() {
     <>
       <LegalNotice />
       <div className="card" data-tour="cmp-intro">
-        <h2>Cookie-Banner (Einwilligungsverwaltung)</h2>
+        <h2>Cookie banner (consent management)</h2>
         <p className="muted">
-          Eigene Einwilligungsverwaltung für Funnels, Websites, Buchungsseiten, Kunden- und Community-Portale – ohne Drittanbieter. Skripte mit <code>type="text/plain"</code> and <code>data-category</code> laufen erst nach Zustimmung; eingebettete Videos und Karten
-          werden bis dahin durch einen Platzhalter ersetzt. Der Banner ersetzt den bisherigen Hinweis der Besucher-Statistik – es gibt immer nur einen.
+          Built-in consent management for funnels, websites, booking pages, customer portals, and community portals, with no third-party service. Scripts with <code>type="text/plain"</code> and <code>data-category</code> run only after consent; embedded videos and maps
+          are replaced by a placeholder until then. The banner replaces the existing visitor analytics notice, so only one notice is shown.
         </p>
-        <Check checked={s.enabled} onChange={(v) => set({ enabled: v })} label={<strong>Cookie-Banner auf allen öffentlichen Seiten anzeigen</strong>} tour="cmp-enabled" />
-        <p className="muted small">Version {s.version} · Ändert sich der Wortlaut oder die Kategorien, entsteht eine neue Version und alle Besucher werden erneut gefragt.</p>
+        <Check checked={s.enabled} onChange={(v) => set({ enabled: v })} label={<strong>Show the cookie banner on all public pages</strong>} tour="cmp-enabled" />
+        <p className="muted small">Version {s.version} · Changing the wording or categories creates a new version and asks all visitors again.</p>
       </div>
 
       <div className="grid2" style={{ alignItems: 'start' }}>
@@ -89,26 +89,26 @@ export function CmpEditor() {
             <Field label="Heading"><Input value={s.title} onChange={(v) => set({ title: v })} /></Field>
             <Field label="Text"><Textarea rows={5} value={s.text} onChange={(v) => set({ text: v })} /></Field>
             <div className="grid2">
-              <Field label="Button „Alle akzeptieren“"><Input value={s.accept_all} onChange={(v) => set({ accept_all: v })} /></Field>
-              <Field label="Button „Nur notwendige“" hint="Gleichwertig zum Akzeptieren-Button – ablehnen muss genauso einfach sein."><Input value={s.reject_all} onChange={(v) => set({ reject_all: v })} /></Field>
-              <Field label="Button „Einstellungen“"><Input value={s.customize} onChange={(v) => set({ customize: v })} /></Field>
-              <Field label="Button „Auswahl speichern“"><Input value={s.save} onChange={(v) => set({ save: v })} /></Field>
+              <Field label="Button “Accept all”"><Input value={s.accept_all} onChange={(v) => set({ accept_all: v })} /></Field>
+              <Field label="Button “Necessary only”" hint="Give this button equal prominence to Accept all; declining must be just as easy."><Input value={s.reject_all} onChange={(v) => set({ reject_all: v })} /></Field>
+              <Field label="Button “Settings”"><Input value={s.customize} onChange={(v) => set({ customize: v })} /></Field>
+              <Field label="Button “Save selection”"><Input value={s.save} onChange={(v) => set({ save: v })} /></Field>
             </div>
             <div className="grid2">
-              <Field label="Datenschutzerklärung (Adresse)" hint="Leer lassen, um den Link wegzulassen."><Input value={s.policy_url} onChange={(v) => set({ policy_url: v })} placeholder="https://… oder /datenschutz" /></Field>
-              <Field label="link text"><Input value={s.policy_label} onChange={(v) => set({ policy_label: v })} /></Field>
-              <Field label="Impressum (Adresse)"><Input value={s.imprint_url} onChange={(v) => set({ imprint_url: v })} placeholder="https://… oder /impressum" /></Field>
+              <Field label="Privacy policy (URL)" hint="Leave blank to omit this link."><Input value={s.policy_url} onChange={(v) => set({ policy_url: v })} placeholder="https://… or /privacy" /></Field>
+              <Field label="Link text"><Input value={s.policy_label} onChange={(v) => set({ policy_label: v })} /></Field>
+              <Field label="Imprint (URL)"><Input value={s.imprint_url} onChange={(v) => set({ imprint_url: v })} placeholder="https://… or /imprint" /></Field>
             </div>
           </div>
 
           <div className="card" data-tour="cmp-categories">
             <h3>Categories</h3>
-            <p className="muted small">„Notwendig“ ist immer aktiv. Die anderen sind vorab aus und werden erst durch einen Klick des Besuchers eingeschaltet.</p>
-            <Field label="Notwendig – Beschreibung"><Textarea rows={2} value={s.categories.necessary.description} onChange={(v) => cat('necessary', { description: v })} /></Field>
+            <p className="muted small">“Necessary” is always enabled. The other categories are disabled by default and turn on only when a visitor selects them.</p>
+            <Field label="Necessary — description"><Textarea rows={2} value={s.categories.necessary.description} onChange={(v) => cat('necessary', { description: v })} /></Field>
             {CATS.map(([k, l]) => (
               <div key={k} className="grid2">
-                <Field label={`${l} – Name`}><Input value={s.categories[k].label} onChange={(v) => cat(k, { label: v })} /></Field>
-                <Field label={`${l} – Beschreibung`}><Textarea rows={2} value={s.categories[k].description} onChange={(v) => cat(k, { description: v })} /></Field>
+                <Field label={`${l} name`}><Input value={s.categories[k].label} onChange={(v) => cat(k, { label: v })} /></Field>
+                <Field label={`${l} description`}><Textarea rows={2} value={s.categories[k].description} onChange={(v) => cat(k, { description: v })} /></Field>
               </div>
             ))}
           </div>
@@ -116,11 +116,11 @@ export function CmpEditor() {
           <div className="card" data-tour="cmp-look">
             <h3>Appearance</h3>
             <div className="grid2">
-              <Field label="Form"><Select value={s.layout} onChange={(v) => set({ layout: v })} options={[['box', "Card"], ['bar', 'Leiste unten'], ['center', 'Mitte (Dialog)']]} /></Field>
-              <Field label="Position (bei Karte)"><Select value={s.position} onChange={(v) => set({ position: v })} options={[['left', 'Unten links'], ['right', 'Unten rechts'], ['middle', 'Unten mittig']]} /></Field>
+              <Field label="Layout"><Select value={s.layout} onChange={(v) => set({ layout: v })} options={[['box', "Card"], ['bar', 'Bottom bar'], ['center', 'Centered dialog']]} /></Field>
+              <Field label="Position (for card)"><Select value={s.position} onChange={(v) => set({ position: v })} options={[['left', 'Bottom left'], ['right', 'Bottom right'], ['middle', 'Bottom center']]} /></Field>
             </div>
             <div className="grid2">
-              {([['bg', "Background"], ['text', 'Text'], ['accent', 'Akzent (Buttons)'], ['accent_text', 'Text auf Akzent']] as [string, string][]).map(([k, l]) => (
+              {([['bg', "Background"], ['text', 'Text'], ['accent', 'Accent (buttons)'], ['accent_text', 'Text on accent']] as [string, string][]).map(([k, l]) => (
                 <Field key={k} label={l}>
                   <span className="row" style={{ gap: 8 }}>
                     <input type="color" value={s.colors[k]} onChange={(e) => color(k, e.target.value)} aria-label={l} />
@@ -129,55 +129,55 @@ export function CmpEditor() {
                 </Field>
               ))}
             </div>
-            <Check checked={s.reopen.enabled} onChange={(v) => set({ reopen: { ...s.reopen, enabled: v } })} label="Kleinen Knopf zum erneuten Öffnen einblenden (Widerruf muss jederzeit möglich sein)" />
-            {s.reopen.enabled && <Field label="Beschriftung des Knopfs"><Input value={s.reopen.label} onChange={(v) => set({ reopen: { ...s.reopen, label: v } })} /></Field>}
+            <Check checked={s.reopen.enabled} onChange={(v) => set({ reopen: { ...s.reopen, enabled: v } })} label="Show a small button to reopen settings (visitors must always be able to withdraw consent)" />
+            {s.reopen.enabled && <Field label="Button label"><Input value={s.reopen.label} onChange={(v) => set({ reopen: { ...s.reopen, label: v } })} /></Field>}
           </div>
 
           <div className="card" data-tour="cmp-tech">
-            <h3>Technik</h3>
-            <Check checked={s.consent_mode} onChange={(v) => set({ consent_mode: v })} label="Google Consent Mode v2 – alles startet auf „denied“ und wird nach der Auswahl aktualisiert" />
-            <Field label="Skripte ohne Kategorie" hint="Unbekannte Skripte von Dritten, die nicht mit data-category markiert sind.">
-              <Select value={s.unknown_scripts} onChange={(v) => set({ unknown_scripts: v })} options={[['block', 'Blockieren, bis „Marketing“ erlaubt ist (empfohlen)'], ['allow', 'Nicht eingreifen (nur markierte Skripte werden gesteuert)']]} />
+            <h3>Technical settings</h3>
+            <Check checked={s.consent_mode} onChange={(v) => set({ consent_mode: v })} label="Google Consent Mode v2: start everything as “denied” and update after selection" />
+            <Field label="Uncategorized scripts" hint="Third-party scripts that are not marked with data-category.">
+              <Select value={s.unknown_scripts} onChange={(v) => set({ unknown_scripts: v })} options={[['block', 'Block until “Marketing” is allowed (recommended)'], ['allow', 'Do not interfere (only marked scripts are controlled)']]} />
             </Field>
-            <Field label="Auswahl gilt für … Tage"><Input type="number" value={s.expiry_days} onChange={(v) => set({ expiry_days: Number(v) })} /></Field>
+            <Field label="Remember selection for … days"><Input type="number" value={s.expiry_days} onChange={(v) => set({ expiry_days: Number(v) })} /></Field>
           </div>
 
           <p className="row" style={{ gap: 8 }}>
             <button className="btn" onClick={save} data-tour="cmp-save">Save</button>
-            <button className="btn secondary" onClick={reask} data-tour="cmp-reask">Alle neu fragen</button>
+            <button className="btn secondary" onClick={reask} data-tour="cmp-reask">Ask everyone again</button>
           </p>
         </div>
 
         <div style={{ position: 'sticky', top: 12 }}>
           <Preview settings={s} />
           <div className="card" data-tour="cmp-howto">
-            <h3>Eigene Skripte steuern</h3>
-            <p className="muted small">Trage Skripte so in den Head-Code der Seite oder in HTML-Blöcke ein. Statistik- und Reichweiten-Cookies von HyperLevel selbst folgen automatisch der Auswahl.</p>
+            <h3>Control custom scripts</h3>
+            <p className="muted small">Add scripts to the page head or HTML blocks using this format. HyperLevel's own analytics cookies automatically follow the visitor's selection.</p>
             <CodeBox text={SNIPPET} />
           </div>
         </div>
       </div>
 
       <div className="card" data-tour="cmp-log">
-        <h3>Nachweis der Auswahlen</h3>
-        <p className="muted small">Jede Entscheidung wird pseudonym mit Version, Auswahl, Seite und gekürzter IP protokolliert und 3 Jahre aufbewahrt.</p>
+        <h3>Consent records</h3>
+        <p className="muted small">Each decision is logged pseudonymously with its version, selection, page, and truncated IP address, and retained for 3 years.</p>
         <p className="row small" style={{ gap: 14 }}>
-          {Object.keys(stats).length ? Object.entries(stats).map(([k, n]) => <span key={k}><Badge>{String(n)}</Badge> {CHOICE[k] ?? k}</span>) : <span className="muted">Letzte 30 Tage: noch keine Auswahlen</span>}
+          {Object.keys(stats).length ? Object.entries(stats).map(([k, n]) => <span key={k}><Badge>{String(n)}</Badge> {CHOICE[k] ?? k}</span>) : <span className="muted">No selections in the last 30 days</span>}
         </p>
         {!log.data?.rows?.length ? (
-          <Empty>Noch keine Auswahlen protokolliert.</Empty>
+          <Empty>No selections recorded yet.</Empty>
         ) : (
           <div className="table-wrap">
             <table className="t">
-              <thead><tr><th>When</th><th>Auswahl</th><th>Statistik</th><th>Marketing</th><th>Medien</th><th>Page</th><th>V</th></tr></thead>
+              <thead><tr><th>When</th><th>Selection</th><th>Statistics</th><th>Marketing</th><th>Media</th><th>Page</th><th>Version</th></tr></thead>
               <tbody>
                 {log.data.rows.map((r: any) => (
                   <tr key={r.id}>
                     <td className="small" style={{ whiteSpace: 'nowrap' }}>{dt(r.created_at)}</td>
                     <td>{CHOICE[r.choice] ?? r.choice}</td>
-                    <td>{r.statistics ? 'ja' : 'nein'}</td>
-                    <td>{r.marketing ? 'ja' : 'nein'}</td>
-                    <td>{r.external_media ? 'ja' : 'nein'}</td>
+                    <td>{r.statistics ? 'Yes' : 'No'}</td>
+                    <td>{r.marketing ? 'Yes' : 'No'}</td>
+                    <td>{r.external_media ? 'Yes' : 'No'}</td>
                     <td className="small muted">{r.page}</td>
                     <td className="small">{r.version}</td>
                   </tr>
