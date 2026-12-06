@@ -13,7 +13,7 @@ import { clip, convertMergeTags, stripHtml, toIso } from './umzug-text.js';
 
 const BASE = 'https://api.systeme.io/api';
 const PER = 100;
-/** The preview counts by walking pages; huge accounts are counted up to this many pages ("mindestens"). */
+/** The preview counts by walking pages; huge accounts are counted up to this many pages ("at least"). */
 const COUNT_PAGES = 60;
 
 const http = (creds: Record<string, string>, _meta: Record<string, string>, deps: { fetch?: any; sleep?: any; pauseMs?: number }) =>
@@ -71,7 +71,7 @@ async function describe(h: VendorHttp, parts: PartKey[]) {
           break;
         }
       }
-      counts.push({ part, key, label: capped ? `${label} (mindestens)` : label, total: n });
+      counts.push({ part, key, label: capped ? `${label} (at least)` : label, total: n });
     } catch (e) {
       counts.push({ part, key, label, total: null, error: (e as Error).message });
       if (e instanceof UmzugError && e.fatal) throw e;
@@ -80,7 +80,7 @@ async function describe(h: VendorHttp, parts: PartKey[]) {
   if (parts.includes('contacts')) {
     await count('contacts', 'contacts', "Contacts", '/contacts');
     await count('contacts', 'tags', 'Tags', '/tags');
-    fields.push({ ref: 'email', label: 'E-Mail', type: 'email', std: 'email', group: 'standard' });
+    fields.push({ ref: 'email', label: 'Email', type: 'email', std: 'email', group: 'standard' });
     try {
       const j = await h.get('/contact_fields');
       for (const f of Array.isArray(j?.items) ? j.items : []) {
@@ -91,15 +91,15 @@ async function describe(h: VendorHttp, parts: PartKey[]) {
       }
     } catch (e) {
       if (!(e instanceof UmzugError && e.skippable)) throw e;
-      warnings.push(`Eigene Felder nicht lesbar: ${e.message}`);
+      warnings.push(`Custom fields could not be read: ${e.message}`);
     }
-    fields.push({ ref: 'source_url', label: 'Anmelde-Seite (sourceURL)', type: 'url', preset: '', group: 'custom' }, { ref: 'locale', label: "Language", type: 'text', preset: '', group: 'custom' });
+    fields.push({ ref: 'source_url', label: 'Signup page (sourceURL)', type: 'url', preset: '', group: 'custom' }, { ref: 'locale', label: 'Language', type: 'text', preset: '', group: 'custom' });
   }
   if (parts.includes('products')) await count('products', 'products', 'Digitale Produkte', '/payment/digital-products');
   if (parts.includes('courses')) await count('courses', 'courses', "Courses", '/school/courses');
   if (parts.includes('students')) {
-    await count('students', 'enrollments', 'Kurs-Zugänge', '/school/enrollments');
-    await count('students', 'memberships', 'Community-Mitgliedschaften', '/community/memberships');
+    await count('students', 'enrollments', 'Course enrollments', '/school/enrollments');
+    await count('students', 'memberships', 'Community memberships', '/community/memberships');
   }
   if (parts.includes('templates')) await count('templates', 'newsletters', 'Newsletter', '/mailing/newsletters');
   if (parts.includes('automations')) {
@@ -107,7 +107,7 @@ async function describe(h: VendorHttp, parts: PartKey[]) {
     await count('automations', 'rules', 'Automatisierungs-Regeln', '/automation/rules');
   }
   if (parts.includes('reference')) await count('reference', 'funnels', 'Funnels', '/funnels');
-  if (parts.includes('students') && !parts.includes('courses')) warnings.push('Kurs-Zugänge werden nur für Kurse angelegt, die schon übernommen wurden – nimm „Kurse“ mit dazu.');
+  if (parts.includes('students') && !parts.includes('courses')) warnings.push('Enrollments are created only for courses that have already been imported. Include “Courses” too.');
   return { counts, fields, warnings };
 }
 
@@ -140,12 +140,12 @@ export function ruleDraft(rule: Json, look: { tag: (id: unknown) => string | und
   if (type === 'tag_added' || type === 'tag_removed') {
     const tag = arg(first, 'tag.name', 'tagName') ?? look.tag(arg(first, 'tagId', 'tag.id', 'tag'));
     if (tag) config.tag = String(tag);
-    tname = tag ? ` „${tag}“` : '';
+    tname = tag ? ` “${tag}”` : '';
   }
   const mapped = TRIGGERS[type];
-  if (!mapped) warnings.push(type ? `Auslöser „${type}“ hat keine direkte Entsprechung – auf „Manuell“ gesetzt` : 'Auslöser unbekannt – auf „Manuell“ gesetzt');
-  if (type === 'form_subscribed') warnings.push('Auslöser „Formular“: den Funnel-Schritt bitte im Formular-Filter nachbauen');
-  if (triggers.length > 1) warnings.push(`Die Regel hatte ${triggers.length} Auslöser – übernommen wurde nur der erste (${type})`);
+  if (!mapped) warnings.push(type ? `Trigger “${type}” has no direct equivalent; set to “Manual”.` : 'Unknown trigger; set to “Manual”.');
+  if (type === 'form_subscribed') warnings.push('For the “Form” trigger, recreate the funnel step in the form filter.');
+  if (triggers.length > 1) warnings.push(`The rule had ${triggers.length} triggers; only the first (${type}) was imported.`);
   const steps: Json[] = [];
   for (const a of actions) {
     const t = String(a?.type ?? '');
@@ -154,30 +154,30 @@ export function ruleDraft(rule: Json, look: { tag: (id: unknown) => string | und
       const n = tag();
       if (n) steps.push({ type: t, tags: [n] });
       else {
-        steps.push(noteStep('systeme.io', 'Tag unbekannt', a));
-        warnings.push(`Aktion „${t}“: Tag-Name unbekannt`);
+        steps.push(noteStep('systeme.io', 'Unknown tag', a));
+        warnings.push(`Action “${t}”: tag name is unknown.`);
       }
-    } else if (t === 'send_sms') steps.push({ type: 'send_sms', body: String(arg(a, 'message', 'text', 'body') ?? '[SMS-Text einfügen]') });
+    } else if (t === 'send_sms') steps.push({ type: 'send_sms', body: String(arg(a, 'message', 'text', 'body') ?? '[Add SMS text]') });
     else if (t === 'send_webhook' && /^https?:\/\//.test(String(arg(a, 'url', 'webhookUrl') ?? ''))) steps.push({ type: 'webhook', url: String(arg(a, 'url', 'webhookUrl')), method: 'POST' });
     else if (t === 'subscribe_to_campaign' || t === 'unsubscribe_from_campaign') {
       const c = look.campaign(arg(a, 'campaignId', 'campaign.id', 'campaign')) ?? '';
-      steps.push({ type: 'add_note', body: `${t === 'subscribe_to_campaign' ? 'Hier die E-Mail-Folge starten' : 'Hier die E-Mail-Folge beenden'}${c ? `: „${c}“ (siehe Workflow-Entwurf „Folge: ${c}“)` : ''}` });
-      warnings.push(`Aktion „${t === 'subscribe_to_campaign' ? 'Zu Kampagne hinzufügen' : 'Aus Kampagne entfernen'}“ als Notiz übernommen – die Folge ist ein eigener Entwurf, bitte verknüpfen`);
+      steps.push({ type: 'add_note', body: `${t === 'subscribe_to_campaign' ? 'Start the email sequence here' : 'End the email sequence here'}${c ? `: “${c}” (see workflow draft “Sequence: ${c}”)` : ''}` });
+      warnings.push(`Action “${t === 'subscribe_to_campaign' ? 'Add to campaign' : 'Remove from campaign'}” was added as a note. The sequence is a separate draft; link it manually.`);
     } else if (t === 'enroll_in_course' || t === 'revoke_access_to_course') {
       const c = look.course(arg(a, 'courseId', 'course.id', 'course')) ?? '';
-      steps.push({ type: 'add_note', body: `${t === 'enroll_in_course' ? 'Hier Zugang zum Kurs geben' : 'Hier Kurszugang entziehen'}${c ? `: „${c}“` : ''}` });
-      warnings.push(`Aktion „${t}“ als Notiz übernommen – bitte durch den Schritt „Kurszugang“ ersetzen`);
+      steps.push({ type: 'add_note', body: `${t === 'enroll_in_course' ? 'Grant course access here' : 'Revoke course access here'}${c ? `: “${c}”` : ''}` });
+      warnings.push(`Action “${t}” was added as a note. Replace it with the “Course access” step.`);
     } else if (t === 'send_email' || t === 'send_email_to_specific_address') {
-      steps.push(noteStep('systeme.io', 'E-Mail-Aktion (Inhalt liefert die Regel-API nicht)', a));
-      warnings.push('E-Mail-Aktion: der Text liegt bei systeme.io – bitte neu einfügen');
+      steps.push(noteStep('systeme.io', 'Email action (the rule API does not provide its content)', a));
+      warnings.push('Email action: its text is stored in systeme.io; add it again manually.');
     } else {
-      steps.push(noteStep('systeme.io', `Aktion „${t || '?'}“`, a));
-      warnings.push(`Aktion „${t || '?'}“ hat keine Entsprechung`);
+      steps.push(noteStep('systeme.io', `Action “${t || '?'}”`, a));
+      warnings.push(`Action “${t || '?'}” has no equivalent.`);
     }
   }
-  if (!actions.length) warnings.push('Die Regel hatte keine lesbaren Aktionen');
-  if (rule.state?.isActive === false) warnings.push('In systeme.io war die Regel inaktiv');
-  return draft(`r:${rule.id}`, `Regel ${rule.id}${type ? `: ${type.replace(/_/g, ' ')}${tname}` : ''}`, { type: mapped ?? 'manual', config }, steps, warnings);
+  if (!actions.length) warnings.push('The rule had no readable actions.');
+  if (rule.state?.isActive === false) warnings.push('The rule was inactive in systeme.io.');
+  return draft(`r:${rule.id}`, `Rule ${rule.id}${type ? `: ${type.replace(/_/g, ' ')}${tname}` : ''}`, { type: mapped ?? 'manual', config }, steps, warnings);
 }
 
 const steps = (): StepDef[] => [
@@ -211,7 +211,7 @@ const steps = (): StepDef[] => [
             created_at: at,
             // systeme.io says "subscribed" and when/where the person registered – that is no consent proof of its own.
             // A person who has not confirmed yet gets no line at all (they never said yes; DND protects them).
-            proof: consent === 'pending' ? undefined : consent === 'ok' ? { basis: 'legacy', at, method: c.sourceURL ? 'Anmeldung über eine systeme.io-Seite' : 'Anmeldung bei systeme.io', url: typeof c.sourceURL === 'string' ? c.sourceURL : undefined } : { basis: 'revoked' },
+            proof: consent === 'pending' ? undefined : consent === 'ok' ? { basis: 'legacy', at, method: c.sourceURL ? 'Signup via a systeme.io page' : 'Signup in systeme.io', url: typeof c.sourceURL === 'string' ? c.sourceURL : undefined } : { basis: 'revoked' },
           };
         });
         yield { records, cursor: pg.next };
@@ -220,7 +220,7 @@ const steps = (): StepDef[] => [
   },
   {
     id: 'products',
-    label: 'Produkte und Preispläne',
+    label: 'Products and price plans',
     part: 'products',
     async *run(ctx): AsyncGenerator<Batch> {
       const courseName = await names(ctx, '/school/courses');
@@ -232,19 +232,19 @@ const steps = (): StepDef[] => [
           const gives = (Array.isArray(d.resources) ? d.resources : [])
             .map((r: Json) => (r.type === 'membership_course' ? `Kurs „${courseName.get(String(r.courseId)) ?? r.courseId}“` : r.type === 'systemeio_tag' ? `Tag ${r.value ?? ''}`.trim() : r.type === 'community_access' ? 'Community-Zugang' : r.type === 'downloadable_file' ? 'Download' : r.type === 'booking_event' ? 'Buchungstermin' : ''))
             .filter(Boolean);
-          if (!plans.length) ctx.warn(`Produkt „${clip(p.name, 60)}“ hat in systeme.io keinen Preisplan – nicht übernommen`);
+          if (!plans.length) ctx.warn(`Product “${clip(p.name, 60)}” has no price plan in systeme.io and was not imported.`);
           for (const plan of plans) {
             const ro = plan.recurringOptions;
             const recurring = plan.type !== 'one_shot' && ro ? { interval: interval(ro.interval), count: Number(ro.intervalCount) || 1 } : undefined;
             const label = plans.length > 1 ? `${d.name ?? p.name} – ${plan.name}` : String(d.name ?? p.name);
-            if (recurring && (recurring.count ?? 1) > 1) ctx.warn(`Produkt „${clip(label, 60)}“ wird alle ${recurring.count} ${recurring.interval === 'year' ? 'Jahre' : recurring.interval === 'week' ? "weeks" : "months"} abgerechnet – HyperLevel kennt Monat und Jahr; bitte prüfen`);
-            if (plan.type === 'limited_subscription') ctx.warn(`Produkt „${clip(label, 60)}“: begrenzt auf ${ro?.limitOfPayments ?? '?'} Zahlungen – die Begrenzung bitte prüfen`);
-            if (ro && Number(ro.trialPeriod) > 0) ctx.warn(`Produkt „${clip(label, 60)}“ hatte eine Testphase (${ro.trialPeriod} ${ro.trialInterval}) – bitte nachbauen`);
+            if (recurring && (recurring.count ?? 1) > 1) ctx.warn(`Product “${clip(label, 60)}” is billed every ${recurring.count} ${recurring.interval === 'year' ? 'years' : recurring.interval === 'week' ? 'weeks' : 'months'}. HyperLevel supports monthly and yearly intervals; review this plan.`);
+            if (plan.type === 'limited_subscription') ctx.warn(`Product “${clip(label, 60)}” is limited to ${ro?.limitOfPayments ?? '?'} payments; review this limit.`);
+            if (ro && Number(ro.trialPeriod) > 0) ctx.warn(`Product “${clip(label, 60)}” has a trial period (${ro.trialPeriod} ${ro.trialInterval}); recreate it if needed.`);
             records.push({
               kind: 'product',
               ext: `pp:${plan.id}`,
               name: clip(label, 200),
-              description: `Aus dem systeme.io-Produkt „${d.name ?? p.name}“${gives.length ? `. Enthält: ${gives.join(', ')}` : ''}`,
+              description: `From the systeme.io product “${d.name ?? p.name}”${gives.length ? `. Includes: ${gives.join(', ')}` : ''}`,
               price_cents: Math.max(0, Math.round(Number(plan.amount) || 0)),
               currency: plan.currency ? String(plan.currency).toUpperCase() : undefined,
               recurring,
@@ -257,7 +257,7 @@ const steps = (): StepDef[] => [
   },
   {
     id: 'courses',
-    label: 'Kurse mit Modulen und Lektionen',
+    label: 'Courses with modules and lessons',
     part: 'courses',
     async *run(ctx): AsyncGenerator<Batch> {
       let noted = false;
@@ -266,7 +266,7 @@ const steps = (): StepDef[] => [
         for (const c of pg.items) {
           const j: Json = await ctx.http.get(`/school/courses/${c.id}/modules-with-lectures`, { limit: PER });
           const mods: Json[] = (Array.isArray(j?.items) ? j.items : []).flatMap((x: Json) => (Array.isArray(x.modules) ? x.modules : []));
-          if (j?.hasMore) ctx.warn(`Kurs „${clip(c.name, 60)}“ hat mehr Module, als die API auf einmal liefert – bitte prüfen`);
+          if (j?.hasMore) ctx.warn(`Course “${clip(c.name, 60)}” has more modules than the API returns at once; review it.`);
           const modules: RModule[] = mods
             .slice()
             .sort((a, b) => Number(a.position ?? 0) - Number(b.position ?? 0))
@@ -279,19 +279,19 @@ const steps = (): StepDef[] => [
                 .map((l: Json): RLesson => {
                   const delay = Number(l.delayBeforePreviousLecture) || 0;
                   noted = true;
-                  return { ext: `l:${l.id}`, title: String(l.name ?? `Lektion ${l.id}`), published: l.active !== false, body: `*Der Inhalt dieser Lektion (Video, Text, Dateien) liegt bei systeme.io – die API liefert nur den Aufbau. Bitte hier einfügen.*${delay ? `\n\n*In systeme.io wird sie ${delay} Tag${delay === 1 ? '' : 'e'} nach der vorigen Lektion freigeschaltet.*` : ''}` };
+                  return { ext: `l:${l.id}`, title: String(l.name ?? `Lesson ${l.id}`), published: l.active !== false, body: `*This lesson's content (video, text, and files) is stored in systeme.io; the API only provides its structure. Add the content here.*${delay ? `\n\n*In systeme.io, this lesson unlocks ${delay} day${delay === 1 ? '' : 's'} after the previous lesson.*` : ''}` };
                 }),
             }));
           records.push({ kind: 'course', ext: `c:${c.id}`, title: String(c.name ?? `Kurs ${c.id}`), description: stripHtml(c.description ?? ''), modules });
         }
         yield { records, cursor: pg.next };
       }
-      if (noted) ctx.warn('Kurse: systeme.io liefert Module und Lektionen mit Titel und Reihenfolge, aber nicht die Inhalte – Videos, Texte und Dateien musst du neu einfügen (in jeder Lektion steht ein Hinweis).');
+      if (noted) ctx.warn('Courses: systeme.io provides module and lesson titles and order, but not lesson content. Add videos, text, and files again; each lesson contains a reminder.');
     },
   },
   {
     id: 'enrollments',
-    label: 'Kurs-Zugänge',
+    label: 'Course enrollments',
     part: 'students',
     async *run(ctx): AsyncGenerator<Batch> {
       for await (const pg of pages(ctx.http, '/school/enrollments', ctx, {}, ctx.cursor ? Number(ctx.cursor) : undefined)) {
@@ -304,7 +304,7 @@ const steps = (): StepDef[] => [
   },
   {
     id: 'memberships',
-    label: 'Community-Mitgliedschaften',
+    label: 'Community memberships',
     part: 'students',
     async *run(ctx): AsyncGenerator<Batch> {
       const communities = await names(ctx, '/community/communities');
@@ -318,7 +318,7 @@ const steps = (): StepDef[] => [
   },
   {
     id: 'newsletters',
-    label: 'Newsletter → Vorlagen',
+    label: 'Newsletters → templates',
     part: 'templates',
     async *run(ctx): AsyncGenerator<Batch> {
       for await (const pg of pages(ctx.http, '/mailing/newsletters', ctx, {}, ctx.cursor ? Number(ctx.cursor) : undefined)) {
@@ -327,7 +327,7 @@ const steps = (): StepDef[] => [
           const d: Json = await ctx.http.get(`/mailing/newsletters/${n.id}`);
           const c: Json = d.content ?? n.content ?? {};
           const subject = String(c.subject ?? `Newsletter ${n.id}`);
-          if (!c.bodyHtml) ctx.warn(`Newsletter „${clip(subject, 60)}“ wurde im visuellen Editor gebaut – die API liefert dafür kein HTML; die Vorlage ist leer`);
+          if (!c.bodyHtml) ctx.warn(`Newsletter “${clip(subject, 60)}” was built in the visual editor. The API does not provide its HTML, so the template is empty.`);
           records.push({ kind: 'template', ext: `n:${n.id}`, name: subject, subject, html: c.bodyHtml ? String(c.bodyHtml) : '', note: c.previewText ? `Vorschautext: ${c.previewText}` : undefined });
         }
         yield { records, cursor: pg.next };
@@ -336,7 +336,7 @@ const steps = (): StepDef[] => [
   },
   {
     id: 'campaigns',
-    label: 'E-Mail-Folgen → Workflow-Entwürfe',
+    label: 'Email sequences → workflow drafts',
     part: 'automations',
     async *run(ctx): AsyncGenerator<Batch> {
       for await (const pg of pages(ctx.http, '/mailing/campaigns', ctx, {}, ctx.cursor ? Number(ctx.cursor) : undefined)) {
@@ -344,7 +344,7 @@ const steps = (): StepDef[] => [
         for (const camp of pg.items) {
           const list = (await everything(ctx.http, `/mailing/campaigns/${camp.id}/steps`, ctx)).slice().sort((a, b) => Number(a.state?.position ?? 0) - Number(b.state?.position ?? 0));
           const out: Json[] = [];
-          const warnings: string[] = ['In systeme.io startet eine Automatisierungs-Regel diese Folge – bitte mit dem passenden Workflow-Entwurf („Regel …“) verknüpfen'];
+          const warnings: string[] = ['In systeme.io, an automation rule starts this sequence. Link it to the matching workflow draft (“Rule …”).'];
           for (const s of list) {
             const d: Json = await ctx.http.get(`/mailing/campaign-steps/${s.id}`);
             const delay = d.activation?.delay;
@@ -353,13 +353,13 @@ const steps = (): StepDef[] => [
             else if (delay?.value) out.push(waitFor(delay.value, delay.unit));
             const subject = String(d.content?.subject ?? s.content?.subject ?? `E-Mail ${out.length + 1}`);
             const m = mailStep('systeme.io', subject, d.content?.bodyHtml, (t) => convertMergeTags('systeme', t).text);
-            if (m.missing) warnings.push(`E-Mail „${clip(subject, 60)}“ im visuellen Editor: die API liefert kein HTML – Text bitte neu einfügen`);
-            if (d.state?.isActive === false || s.state?.isActive === false) warnings.push(`E-Mail „${clip(subject, 60)}“ war in systeme.io deaktiviert`);
-            if (d.activation?.sendAtLocalTime) warnings.push(`E-Mail „${clip(subject, 60)}“ wurde um ${d.activation.sendAtLocalTime} Uhr Ortszeit gesendet – bitte Versandzeit prüfen`);
+            if (m.missing) warnings.push(`Email “${clip(subject, 60)}” was built in the visual editor; the API provides no HTML. Add its text again.`);
+            if (d.state?.isActive === false || s.state?.isActive === false) warnings.push(`Email “${clip(subject, 60)}” was disabled in systeme.io.`);
+            if (d.activation?.sendAtLocalTime) warnings.push(`Email “${clip(subject, 60)}” was sent at ${d.activation.sendAtLocalTime} local time; review its send time.`);
             out.push(m.step);
           }
-          if (!list.length) out.push({ type: 'add_note', body: `Die Kampagne „${clip(camp.name, 80)}“ hat in systeme.io keine E-Mails.` });
-          records.push(draft(`k:${camp.id}`, `Folge: ${camp.name ?? camp.id}`, { type: 'manual' }, out, warnings));
+          if (!list.length) out.push({ type: 'add_note', body: `The campaign “${clip(camp.name, 80)}” has no emails in systeme.io.` });
+          records.push(draft(`k:${camp.id}`, `Sequence: ${camp.name ?? camp.id}`, { type: 'manual' }, out, warnings));
         }
         yield { records, cursor: pg.next };
       }
@@ -367,7 +367,7 @@ const steps = (): StepDef[] => [
   },
   {
     id: 'rules',
-    label: 'Regeln → Workflow-Entwürfe',
+    label: 'Rules → workflow drafts',
     part: 'automations',
     async *run(ctx): AsyncGenerator<Batch> {
       const tags = await names(ctx, '/tags');
@@ -391,12 +391,12 @@ const steps = (): StepDef[] => [
   },
   {
     id: 'funnels',
-    label: 'Funnels → Referenzliste',
+    label: 'Funnels → reference list',
     part: 'reference',
     async *run(ctx): AsyncGenerator<Batch> {
       const funnels = await everything(ctx.http, '/funnels', ctx);
-      const lines: string[] = ['# Funnels aus systeme.io', '', `Stand: ${new Date().toISOString().slice(0, 10)}. Diese Liste ist eine **Gedächtnisstütze**: die Funnel-Seiten und ihr Design stellt die systeme.io-API nicht bereit, sie müssen in HyperLevel neu gebaut werden. Namen, Schritte und Adressen stehen hier, damit nichts vergessen geht – und damit Weiterleitungen eingerichtet werden können, bevor das alte Konto gekündigt wird.`, ''];
-      if (!funnels.length) lines.push('_Im Konto gibt es keine Funnels._');
+      const lines: string[] = ['# Funnels from systeme.io', '', `As of ${new Date().toISOString().slice(0, 10)}. This is a **reference list**: the systeme.io API does not provide funnel pages or their design, so rebuild them in HyperLevel. Names, steps, and URLs are listed to help you keep track and set up redirects before closing the old account.`, ''];
+      if (!funnels.length) lines.push('_There are no funnels in this account._');
       for (const f of funnels) {
         lines.push(`## ${cell(f.name) || `Funnel ${f.id}`}${f.isActive === false ? ' (inaktiv)' : ''}`, '');
         let list: Json[] = [];
@@ -404,19 +404,19 @@ const steps = (): StepDef[] => [
           list = (await everything(ctx.http, `/funnels/${f.id}/steps`, ctx)).slice().sort((a, b) => Number(a.position ?? 0) - Number(b.position ?? 0));
         } catch (e) {
           if (!(e instanceof UmzugError && e.skippable)) throw e;
-          lines.push(`_Schritte nicht lesbar: ${cell(e.message)}_`, '');
+          lines.push(`_Could not read steps: ${cell(e.message)}_`, '');
           continue;
         }
-        if (!list.length) lines.push('_Keine Schritte._', '');
+        if (!list.length) lines.push('_No steps._', '');
         else {
           lines.push('| # | Schritt | Art | Adresse |', '| --- | --- | --- | --- |');
           list.forEach((s, i) => lines.push(`| ${i + 1} | ${cell(s.name)} | ${cell(String(s.type ?? '').replace(/_/g, ' '))} | ${cell(s.url) || '–'} |`));
           lines.push('');
         }
-        if (f.saleSettingsId) lines.push(`Verkaufseinstellungen in systeme.io: ${cell(f.saleSettingsId)} (Produkte und Preise siehe Produktliste im Umzug)`, '');
+        if (f.saleSettingsId) lines.push(`systeme.io sales settings: ${cell(f.saleSettingsId)} (see the imported product list for products and prices)`, '');
       }
-      if (funnels.length) ctx.warn(`Funnels: ${funnels.length} Funnel${funnels.length === 1 ? '' : 's'} als Referenzliste im Wiki (Bereich „Umzug“) – die Seiten selbst musst du neu bauen.`);
-      yield { records: [{ kind: 'reference', ext: 'funnels', title: 'Funnels aus systeme.io', body: lines.join('\n') } satisfies RReference], cursor: undefined };
+      if (funnels.length) ctx.warn(`Funnels: ${funnels.length} ${funnels.length === 1 ? 'funnel' : 'funnels'} were added to the reference list in the wiki (Move section). Rebuild the pages themselves.`);
+      yield { records: [{ kind: 'reference', ext: 'funnels', title: 'Funnels from systeme.io', body: lines.join('\n') } satisfies RReference], cursor: undefined };
     },
   },
 ];
@@ -424,29 +424,29 @@ const steps = (): StepDef[] => [
 export const SYSTEME: SourceDef = {
   key: 'systeme',
   label: 'systeme.io',
-  tagline: 'Kontakte mit Tags und Feldern, Produkte, Kurse, Zugänge, Newsletter, E-Mail-Folgen, Regeln und die Funnel-Liste',
-  credentials: [{ key: 'api_key', label: 'API-Schlüssel', secret: true, hint: 'systeme.io → Profilbild → Einstellungen → „MCP & API-Schlüssel“ → „Erstellen“' }],
+  tagline: 'Contacts with tags and fields, products, courses, enrollments, newsletters, email sequences, rules, and a funnel list',
+  credentials: [{ key: 'api_key', label: 'API key', secret: true, hint: 'systeme.io → Profile picture → Settings → “MCP & API keys” → “Create”' }],
   howto: [
-    'In systeme.io oben rechts auf dein Profilbild → „Einstellungen“ → „MCP & API-Schlüssel“.',
-    'Bei „Öffentliche API-Schlüssel“ auf „Erstellen“, einen Namen vergeben und den Schlüssel hier einfügen (pro Konto sind drei möglich).',
-    'Nach dem Umzug löschst du den Schlüssel dort wieder. Gelesen wird nur – in deinem systeme.io-Konto ändert HyperLevel nichts.',
+    'In systeme.io, click your profile picture in the upper-right corner, then choose “Settings” → “MCP & API keys.”',
+    'Under “Public API keys,” click “Create,” enter a name, and paste the key here. Each account can have up to three keys.',
+    'Delete the key there after the import. HyperLevel only reads data and does not change your systeme.io account.',
   ],
   limits: [
-    'Funnel-Seiten und ihr Design – die API nennt nur Namen, Schritte und Adressen (sie kommen als Referenzliste ins Wiki)',
-    'Die Inhalte der Lektionen (Videos, Texte, Dateien) – die API liefert nur den Aufbau',
-    'Bestellungen, Rechnungen und laufende Abos (bleiben beim Zahlungsanbieter; neue Zahlungen richtest du in HyperLevel ein)',
-    'Gutscheine, Buchungskalender, SMS-Vorlagen und Newsletter, die im visuellen Editor gebaut wurden (die API liefert kein HTML dafür)',
+    'Funnel pages and their design: the API only provides names, steps, and URLs (these are added to the wiki as a reference list)',
+    'Lesson content (videos, text, and files): the API only provides the structure',
+    'Orders, invoices, and active subscriptions (these stay with the payment provider; set up new payments in HyperLevel)',
+    'Coupons, booking calendars, SMS templates, and newsletters built in the visual editor (the API does not provide their HTML)',
   ],
   parts: [
-    { key: 'contacts', label: 'Kontakte, Tags und eigene Felder', on: true, note: 'Abgemeldete, unzustellbare und noch unbestätigte Adressen werden zu „Nicht stören“ plus Tag. Im Einwilligungs-Nachweis steht „aus systeme.io übernommen (Altbestand)“ mit der Anmelde-Seite.' },
-    { key: 'products', label: 'Digitale Produkte mit Preisplänen → Produkte', on: true, note: 'Monatlich und jährlich passt direkt; andere Takte, Testphasen und begrenzte Abos stehen als Hinweis im Bericht.' },
-    { key: 'courses', label: 'Kurse mit Modulen und Lektionen (als Entwurf)', on: true, note: 'Nur der Aufbau – die Inhalte der Lektionen liefert die API nicht.' },
-    { key: 'students', label: 'Kurs-Zugänge und Community-Mitgliedschaften', on: true, note: 'Zugänge gehen an Kontakte; die Community-Mitgliedschaft wird zum Tag „Community: …“.' },
-    { key: 'templates', label: 'Newsletter → E-Mail-Vorlagen', on: true },
-    { key: 'automations', label: 'E-Mail-Folgen und Regeln → Workflow-Entwürfe (bitte prüfen)', on: false, note: 'Häufige Auslöser und Aktionen werden übersetzt, der Rest wird eine Notiz mit dem Original.' },
-    { key: 'reference', label: 'Funnels → Referenzliste im Wiki', on: true, note: 'Namen, Schritte und Adressen – als Gedächtnisstütze zum Neubauen.' },
+    { key: 'contacts', label: 'Contacts, tags, and custom fields', on: true, note: 'Unsubscribed, undeliverable, and unconfirmed addresses are marked “Do not disturb” and tagged. Consent records note that the contact was imported from systeme.io, including the signup page.' },
+    { key: 'products', label: 'Digital products with price plans → products', on: true, note: 'Monthly and yearly billing transfer directly. Other intervals, trial periods, and limited subscriptions are noted in the report.' },
+    { key: 'courses', label: 'Courses with modules and lessons (as drafts)', on: true, note: 'Only the structure is imported; the API does not provide lesson content.' },
+    { key: 'students', label: 'Course enrollments and community memberships', on: true, note: 'Enrollments are linked to contacts. Community memberships become a “Community: …” tag.' },
+    { key: 'templates', label: 'Newsletters → email templates', on: true },
+    { key: 'automations', label: 'Email sequences and rules → workflow drafts (review required)', on: false, note: 'Common triggers and actions are translated; anything else is added as a note with the original value.' },
+    { key: 'reference', label: 'Funnels → wiki reference list', on: true, note: 'Names, steps, and URLs help you rebuild the funnels.' },
   ],
-  exports: [{ key: 'contacts', label: 'Kontakte-Export (CSV)', accept: ['.csv'], describe: 'Kontakte → Exportieren (CSV). Ohne API bekommst du Kontakte und Tags, aber keine Produkte, Kurse und Zugänge.', part: 'contacts' }],
+  exports: [{ key: 'contacts', label: 'Contact export (CSV)', accept: ['.csv'], describe: 'Contacts → Export (CSV). Without API access, you can import contacts and tags, but not products, courses, or enrollments.', part: 'contacts' }],
   http,
   async connect(creds, deps): Promise<Account> {
     const h = http(creds, {}, deps);
@@ -461,7 +461,7 @@ export const SYSTEME: SourceDef = {
       if (!(e instanceof UmzugError && e.skippable)) throw e;
     }
     if (!/^[a-z0-9.-]{3,120}$/.test(account)) account = `key-${createHash('sha256').update(String(creds.api_key ?? '')).digest('hex').slice(0, 10)}`;
-    return { account, label: account.startsWith('key-') ? 'systeme.io-Konto' : account, meta: {} };
+    return { account, label: account.startsWith('key-') ? 'systeme.io account' : account, meta: {} };
   },
   describe: (h, parts) => describe(h, parts),
   steps: (parts) => steps().filter((s) => parts.includes(s.part)),

@@ -125,11 +125,11 @@ describe('systeme.io: import', () => {
       { name: 'Kurs-Paket – Quartal', price_cents: 7900, currency: 'EUR', recurring: 'month' },
     ]);
     const w = imported.warnings.join('\n');
-    expect(w).toContain('alle 3 Monate');
-    expect(w).toContain('begrenzt auf 6 Zahlungen');
-    expect(w).toContain('Testphase');
+    expect(w).toContain('every 3 months');
+    expect(w).toContain('limited to 6 payments');
+    expect(w).toContain('trial period');
     const one = h.one("SELECT description FROM products WHERE location_id = ? AND name = 'Kurs-Paket – Einmalzahlung'");
-    expect(one.description).toContain('Kurs „Fotokurs“');
+    expect(one.description).toContain('systeme.io product “Kurs-Paket”');
   });
 
   it('imports the course structure in order, as a draft, with a hint where the content is missing', () => {
@@ -140,10 +140,10 @@ describe('systeme.io: import', () => {
     const lessons = h.t.app.db.all<any>('SELECT title, body, published, module_id FROM course_lessons WHERE course_id = ? ORDER BY position', course.id);
     const start = lessons.filter((l) => l.module_id === mods[0].id);
     expect(start.map((l) => l.title)).toEqual(['Willkommen', 'Blende', 'Entwurf']);
-    expect(start[1].body).toContain('liegt bei systeme.io');
-    expect(start[1].body).toContain('2 Tage nach der vorigen Lektion');
+    expect(start[1].body).toContain('stored in systeme.io');
+    expect(start[1].body).toContain('unlocks 2 days after the previous lesson');
     expect(start[2].published).toBe(0);
-    expect(imported.warnings.join('\n')).toContain('nicht die Inhalte');
+    expect(imported.warnings.join('\n')).toContain('but not lesson content');
   });
 
   it('gives course access to active enrolments only, creates the unknown person by e-mail, and tags community members', () => {
@@ -160,29 +160,29 @@ describe('systeme.io: import', () => {
     expect(rows[0].body).toContain('{{contact.hobby}}');
     expect(rows[1].body).toBe('');
     const w = imported.warnings.join('\n');
-    expect(w).toContain('visuellen Editor');
+    expect(w).toContain('built in the visual editor');
     expect(w).toContain('Platzhalter ohne Entsprechung');
   });
 
   it('builds workflow drafts from the e-mail campaign and the automation rules', () => {
     const wfs = h.q('SELECT name, status, trigger, steps FROM workflows WHERE location_id = ? ORDER BY name');
     expect(wfs.every((w) => w.status === 'draft')).toBe(true);
-    const folge = wfs.find((w) => w.name.startsWith('Folge: Willkommensfolge'))!;
+    const folge = wfs.find((w) => w.name.startsWith('Sequence: Willkommensfolge'))!;
     const steps = JSON.parse(folge.steps);
     const kinds = steps.map((s: any) => s.type);
     expect(kinds).toEqual(['add_note', 'send_email', 'wait', 'send_email']);
     expect(steps[1].body).toContain('{{contact.first_name|}}');
     expect(steps[2]).toMatchObject({ amount: 2, unit: 'days' });
-    expect(steps[3].body).toContain('einfügen');
-    const rule = wfs.find((w) => w.name.startsWith('Regel 801'))!;
+    expect(steps[3].body).toContain('again manually');
+    const rule = wfs.find((w) => w.name.startsWith('Rule 801'))!;
     expect(JSON.parse(rule.trigger)).toEqual({ type: 'contact.tag_added', config: { tag: 'Kunde' } });
     const rs = JSON.parse(rule.steps);
     expect(rs.some((s: any) => s.type === 'add_tag' && s.tags[0] === 'VIP')).toBe(true);
     expect(rs.some((s: any) => s.type === 'add_note' && /Willkommensfolge/.test(s.body))).toBe(true);
-    const sale = wfs.find((w) => w.name.startsWith('Regel 802'))!;
+    const sale = wfs.find((w) => w.name.startsWith('Rule 802'))!;
     expect(JSON.parse(sale.trigger).type).toBe('product.purchased');
     expect(JSON.parse(sale.steps).some((s: any) => s.type === 'webhook')).toBe(true);
-    const visit = wfs.find((w) => w.name.startsWith('Regel 803'))!;
+    const visit = wfs.find((w) => w.name.startsWith('Rule 803'))!;
     expect(JSON.parse(visit.trigger).type).toBe('manual');
     expect(imported.warnings.join('\n')).toContain('page_visited');
   });
@@ -190,7 +190,7 @@ describe('systeme.io: import', () => {
   it('keeps the funnels as a reference page in the wiki space "Umzug"', () => {
     const space = h.one("SELECT * FROM wiki_spaces WHERE location_id = ? AND name = 'Umzug'");
     expect(space).toBeTruthy();
-    const page = h.one("SELECT * FROM wiki_pages WHERE location_id = ? AND title = 'Funnels aus systeme.io'");
+    const page = h.one("SELECT * FROM wiki_pages WHERE location_id = ? AND title = 'Funnels from systeme.io'");
     expect(page.space_id).toBe(space.id);
     expect(page.body).toContain('## Webinar-Funnel');
     expect(page.body).toContain('| 1 | Anmeldung | squeeze | https://meinshop.systeme.io/webinar-anmeldung |');
@@ -229,7 +229,7 @@ describe('systeme.io: re-run and undo', () => {
   });
 
   it('a person-edited reference page stays as it is on the next run', async () => {
-    const page = h.one("SELECT id FROM wiki_pages WHERE location_id = ? AND title = 'Funnels aus systeme.io'");
+    const page = h.one("SELECT id FROM wiki_pages WHERE location_id = ? AND title = 'Funnels from systeme.io'");
     h.t.app.db.run("UPDATE wiki_pages SET body = 'Meine Notizen', updated_by_name = 'Paul' WHERE id = ?", page.id);
     const again = await h.run({ source: 'systeme', parts: ['reference'] });
     expect(again.status).toBe('done');
@@ -250,7 +250,7 @@ describe('systeme.io: re-run and undo', () => {
     expect(h.count('course_enrollments')).toBe(0);
     expect(h.email('anna@example.com')).toBeUndefined();
     // the edited page was not ours to delete any more
-    expect(h.one("SELECT 1 x FROM wiki_pages WHERE location_id = ? AND title = 'Funnels aus systeme.io'")).toBeTruthy();
+    expect(h.one("SELECT 1 x FROM wiki_pages WHERE location_id = ? AND title = 'Funnels from systeme.io'")).toBeTruthy();
     expect(done.undo.kept.references).toBe(1);
   });
 });
