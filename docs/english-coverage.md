@@ -45,33 +45,33 @@ This continuation translated all text and defaults in the Boards interface, its 
 
 Existing document URLs remain available and now contain the canonical English guide. The `.de` suffix is retained as a technical URL alias.
 
-- [Academy – guided tours](academy.de.md)
-- [AI assistant (Conversation AI)](ai-assistant.de.md)
-- [Android app “HyperLevel”](android-app.de.md)
-- [Installing the app & push notifications](app.de.md)
-- [Structure](architecture.de.md)
-- [Bug reports & wishes](bug-reports.de.md)
-- [Live collaboration everywhere](collaboration.de.md)
-- [Email designer (drag & drop)](email-builder.de.md)
-- [E-mail marketing: tests, segments, templates and deliverability](email-marketing.de.md)
-- [Growth: attribution, affiliates & ad reports](growth.de.md)
-- [Handbook: Taking over the company with HyperLevel](handbook.de.md)
-- [Service: tickets, SLAs, knowledge base, surveys & health score](helpdesk.de.md)
-- [Integrations: Zapier, Make, n8n, REST hooks, inbound webhooks, HubSpot migration, Lexware Office/sevDesk](integrations.de.md)
-- [Course: Run your company with HyperLevel](kurs-firma-fuehren.de.md)
-- [WhatsApp, Messenger & Instagram](meta-channels.de.md)
-- [Companies, custom objects, associations & lead scoring](objects.de.md)
-- [Office – documents, spreadsheets, presentations and PDF](office.de.md)
-- [Partner program](partner-program.de.md)
-- [HyperLevel documentation](README.de.md)
-- [Reports & dashboards](reports.de.md)
-- [SaaS mode: selling sub-accounts to your own customers](saas.de.md)
-- [Self-hosting](self-hosting.de.md)
-- [Website builder: editor, templates, content, accessibility & analytics](sites.de.md)
-- [Social Planner: client approval and evergreen categories](social-planner.de.md)
-- [Stripe payments](stripe.de.md)
-- [Todoist sync](todoist.de.md)
-- [Video studio (OpenShorts)](video-studio.de.md)
+- [Academy – guided tours](academy.md)
+- [AI assistant (Conversation AI)](ai-assistant.md)
+- [Android app “HyperLevel”](android-app.md)
+- [Installing the app & push notifications](app.md)
+- [Structure](architecture.md)
+- [Bug reports & wishes](bug-reports.md)
+- [Live collaboration everywhere](collaboration.md)
+- [Email designer (drag & drop)](email-builder.md)
+- [E-mail marketing: tests, segments, templates and deliverability](email-marketing.md)
+- [Growth: attribution, affiliates & ad reports](growth.md)
+- [Handbook: Taking over the company with HyperLevel](handbook.md)
+- [Service: tickets, SLAs, knowledge base, surveys & health score](helpdesk.md)
+- [Integrations: Zapier, Make, n8n, REST hooks, inbound webhooks, HubSpot migration, Lexware Office/sevDesk](integrations.md)
+- [Course: Run your company with HyperLevel](kurs-firma-fuehren.md)
+- [WhatsApp, Messenger & Instagram](meta-channels.md)
+- [Companies, custom objects, associations & lead scoring](objects.md)
+- [Office – documents, spreadsheets, presentations and PDF](office.md)
+- [Partner program](partner-program.md)
+- [HyperLevel documentation](README.md)
+- [Reports & dashboards](reports.md)
+- [SaaS mode: selling sub-accounts to your own customers](saas.md)
+- [Self-hosting](self-hosting.md)
+- [Website builder: editor, templates, content, accessibility & analytics](sites.md)
+- [Social Planner: client approval and evergreen categories](social-planner.md)
+- [Stripe payments](stripe.md)
+- [Todoist sync](todoist.md)
+- [Video studio (OpenShorts)](video-studio.md)
 ## Continuation update (2026-12-05)
 
 The app-wide source checker now reports 2,740 candidate strings across 167 web source files, down from the preceding scan; this remains a heuristic queue and full English-only coverage is not verified. The Meta/Google advertising report, audience, connection, campaign management, and campaign rules screens now have zero findings in that checker. Their user-facing labels, status messages, tooltips, budget confirmations, audience consent text, and lead-form defaults are English. Community welcome-message, onboarding-checklist, and broadcast channel defaults are also English. Tour coverage remains clean: `missingTranslations()` and `unusedTranslations()` both return empty lists, and `tests/academy.test.ts` passed 15/15.
@@ -80,7 +80,7 @@ Focused voice and planner regression tests passed 65/66 in the latest loopback-e
 
 ### Latest source and build checks
 
-The expanded frontend source checker now reports zero untranslated or missing-catalog findings across all web TypeScript and TSX files. Its earlier count of 2,740 included German tour `keywords` used only as internal search aliases; the checker now excludes that property while continuing to scan rendered copy. The tour audit and 147-file Markdown link/anchor check pass. This continuation translated the webinar editor's remaining German number/date formatting and video label, fixed tour demo values missed by the handbook-only coverage, and regenerated the handbook and company course at both English and legacy `.de.md` paths. Focused English-tour, course, webinar UI, and Academy definition tests passed 30/30; the four live Academy API tests were skipped because this environment blocks loopback networking. The production build and TypeScript checks pass. The repository-wide audit still reports 10,467 display candidates, 2,470 documentation candidates, 133 visual-review assets, and 2 unscanned binary paths. Those candidate totals are heuristic and include many catalog keys or false positives, but the remaining German documentation, changelog/history, legacy CLI/script output (the backup, secret-rotation, import, bootstrap, and startup messages are now English) and Android demo data need a dedicated review. English-only coverage is not complete. PR #1 remains open as a draft while this work continues.
+The expanded frontend source checker now reports zero untranslated or missing-catalog findings across all web TypeScript and TSX files. Its earlier count of 2,740 included German tour `keywords` used only as internal search aliases; the checker now excludes that property while continuing to scan rendered copy. The tour audit and 147-file Markdown link/anchor check pass. This continuation translated the webinar editor's remaining German number/date formatting and video label, fixed tour demo values missed by the handbook-only coverage, and regenerated the handbook and company course at both English and legacy `.md` paths. Focused English-tour, course, webinar UI, and Academy definition tests passed 30/30; the four live Academy API tests were skipped because this environment blocks loopback networking. The production build and TypeScript checks pass. The repository-wide audit still reports 10,467 display candidates, 2,470 documentation candidates, 133 visual-review assets, and 2 unscanned binary paths. Those candidate totals are heuristic and include many catalog keys or false positives, but the remaining German documentation, changelog/history, legacy CLI/script output (the backup, secret-rotation, import, bootstrap, and startup messages are now English) and Android demo data need a dedicated review. English-only coverage is not complete. PR #1 remains open as a draft while this work continues.
 
 ## Continuation update (2026-12-05, template and default-message pass)
 
@@ -140,7 +140,7 @@ The first focused workflow-flow test run exposed stale German expectations and a
 
 The focused workflow suite passed 80/80, the documentation suite passed 20/20, and the English tour/academy suite passed 22/22. TypeScript checking and the Vite production build passed. The app-wide frontend English checker, registered translation checker, 147-file Markdown checker, and `git diff --check` passed. The production build retains its existing large-chunk warning. The latest repository scan reports 9,023 display candidates, 13,100 translation-ID candidates, 995 comment candidates, 2,210 documentation candidates, 3,050 identifier candidates, 7,823 fixture candidates, 133 visual-review assets, and 2 unsupported paths across 2,736 of 2,841 tracked paths. These are heuristic review queues, not confirmed untranslated text.
 
-The old `README.de.md` and `docs/README.de.md` paths now contain English pointers to the canonical guides. The documentation test now checks legacy language aliases for German-heavy prose instead of requiring those pages to remain German. English-only coverage is still incomplete: the 1.0.55 changelog entry is partial, older changelog history through 0.0.43 remains German, source comments and compatibility keys include German, and 133 visual assets still need manual text review. Static scans do not prove that every rendered string, email, public page, AI-generated result, or fresh-install flow is English. Saved user content and third-party/model-generated content are outside source translation. The most recently recorded full Vitest run remains red (5,142 passed, 942 failed, 17 skipped across 436 files); the full suite has not been rerun. No fresh-install runtime or live Coolify deployment review has been completed.
+The old `README.md` and `docs/README.md` paths now contain English pointers to the canonical guides. The documentation test now checks legacy language aliases for German-heavy prose instead of requiring those pages to remain German. English-only coverage is still incomplete: the 1.0.55 changelog entry is partial, older changelog history through 0.0.43 remains German, source comments and compatibility keys include German, and 133 visual assets still need manual text review. Static scans do not prove that every rendered string, email, public page, AI-generated result, or fresh-install flow is English. Saved user content and third-party/model-generated content are outside source translation. The most recently recorded full Vitest run remains red (5,142 passed, 942 failed, 17 skipped across 436 files); the full suite has not been rerun. No fresh-install runtime or live Coolify deployment review has been completed.
 
 ## Continuation update (2026-12-05, reports and integrations)
 
@@ -242,7 +242,7 @@ English-only coverage remains incomplete. The audit still flags workshop/repair 
 
 ## Continuation update (2026-12-06, guided tour clusters)
 
-Translated the team inbox and team calendar, webinar, and XR tours to English, including search keywords, step instructions, missing-state guidance, and documentation labels. Removed the 92 no-longer-used German source entries from the handbook translation catalog and refreshed the generated handbook output. The compatibility path `docs/handbook.de.md` continues to contain the same English handbook as `docs/handbook.md`.
+Translated the team inbox and team calendar, webinar, and XR tours to English, including search keywords, step instructions, missing-state guidance, and documentation labels. Removed the 92 no-longer-used German source entries from the handbook translation catalog and refreshed the generated handbook output. The compatibility path `docs/handbook.md` continues to contain the same English handbook as `docs/handbook.md`.
 
 The tour-definition checks passed 7/7; the eight API/server-backed cases were excluded by the focused filter. A full academy test attempt passed 9 checks but reported two stale handbook/catalog assertions before regeneration and could not start its API suite (`EACCES` on loopback). App-wide frontend translation check, Markdown check (147 files), typecheck, production build, and `git diff --check` passed. The docs checker passed; the full docs generator could not run because its workflow-catalog step starts a temporary local server and loopback access is denied. Handbook files were refreshed directly from their generator function. The whole-repository audit reports 7,750 display candidates, 13,099 translation-ID candidates, 964 comment candidates, 1,950 documentation candidates, 2,967 identifier candidates, 7,661 fixture candidates, 133 visual-review assets, and two unsupported paths across 2,736 of 2,841 tracked paths. These remain heuristic review queues.
 
@@ -458,3 +458,21 @@ Translated OpenShorts progress stages, layout options, and errors; raw provider 
 All three TypeScript no-emit checks passed. The production build, landing statistics, precompression, server emit, and form runtime build passed; the existing ~708 KB engine chunk warning remains. The app-wide frontend check, docs check (147 Markdown files), and `git diff --check` passed. Five referral pure-logic tests passed. The referral route, video-recycling, and video-studio tests could not start their local HTTP servers (`EACCES` to 127.0.0.1); 41 assertions were skipped before execution. The app-wide heuristic audit covered 2,845 tracked paths and reported 5,452 display, 13,095 translation-ID, 921 comment, 1,747 documentation, 2,580 identifier, 7,553 fixture, 133 visual-review, and two unsupported-path candidates. These are triage findings, not confirmed counts of untranslated copy.
 
 English-only coverage remains incomplete. The heuristic queue still spans other app modules, tours, templates, provider output, demo/fixture text, and visual assets; the 133 visual-review candidates have not been inspected. German legacy API keys remain where required for compatibility. A browser review of rendered routes, Android device review, fresh-install walkthrough, and live Coolify deployment have not been completed.
+
+## Continuation update (2026-12-06, quotes, rentals, and CMS defaults)
+
+Translated public quote acceptance/decline/payment pages, contract signing notices, rental booking pages/emails/validation/payment invoices, sales-line errors and labels, and CMS preset copy and formatting. Template gallery cards now display the English category labels. English landing routes no longer fall back to German comparison labels; empty non-English compare rows are omitted. German-named documentation paths now point to the canonical English guides. Existing API/status identifiers and German legacy route slugs remain stable.
+
+The focused quote, rental, CMS, and landing integration suites passed 74/74 with loopback access. The app-wide frontend source/i18n check and 147-file documentation check passed. The latest heuristic scan covered 2,741 of 2,846 tracked paths and reports 5,228 display candidates, 13,095 translation-ID candidates, 916 comment candidates, 1,707 documentation candidates, 2,577 identifier candidates, 7,527 fixture candidates, 133 visual-review items, and two unsupported paths. These are review candidates, not verified untranslated UI strings.
+
+English-only coverage is not complete. The public demo screenshots still contain German interface text, the audit's 133 visual assets have not been reviewed, the public landing research JSON retains German source-language notes and metadata that are not rendered by the English route, and other heuristic findings remain to be triaged. User-submitted text, model-generated output, imported third-party content, historical changelog entries, German compatibility keys, and jurisdiction-specific legal terminology also need separate treatment. No fresh-install browser walk-through or live Coolify deployment has been completed.
+
+## Continuation update (2026-12-06, help center and helpdesk defaults)
+
+Translated the public Knowledge Base page copy and AI knowledge heading, Helpdesk stages and category defaults, automatic reply and satisfaction email templates, ticket workflow recipe text, MCP tool descriptions, form-created ticket source label, and member-portal update date. Kept database/API stage IDs and legacy priority values stable. Updated Helpdesk regression expectations to use the English defaults.
+
+The Helpdesk/Knowledge Base/member-portal integration suite passed (29/29). The quote, rental, CMS, and landing suites passed (74/74) immediately before this continuation. Server, web, and scripts typechecks, the app-wide i18n check, 147-file docs check, production build and packaging all passed; Vite retains the existing 708 KB engine-chunk warning. `git diff --check` is also clean. A prior full-suite run did not pass (207 test files failed; 233 passed; 1 skipped; 769 tests failed, 5,333 passed, and 17 skipped), with stale German assertions and environment/parallel-run setup failures among the reported causes; those results are not represented as a green full-suite check.
+
+The latest heuristic scan covered 2,741 of 2,846 tracked paths and flagged 5,187 display candidates, 13,095 translation-ID candidates, 916 comment candidates, 1,707 documentation candidates, 2,577 identifier candidates, 7,515 fixture candidates, 133 visual assets, and two unsupported paths. These are triage candidates, not counts of confirmed untranslated UI text. Several audit hotspots are German compatibility keys/slugs, catalog-backed English copy, fixtures, and the 103 public demo screenshots, which visibly contain German.
+
+English-only coverage remains incomplete. The audit candidates, the 103 German UI screenshots, other public and integration routes, generated and imported content, and rendered pages still need review. No full browser walkthrough, fresh-install walkthrough, or live Coolify deployment has been completed.

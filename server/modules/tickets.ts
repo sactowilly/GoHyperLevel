@@ -52,8 +52,8 @@ const qs = (params: Record<string, unknown>) => {
 const TOOLS: Tool[] = [
   {
     name: 'ghl_list_tickets',
-    title: 'Tickets auflisten',
-    description: 'Helpdesk-Tickets eines Projekts. state: open (Standard)|resolved|closed|done|all; priority: niedrig|normal|hoch|dringend; owner: me|none|<user-id>; sla: warning|breached|at_risk; q sucht in Betreff, Text, Kontakt und Ticketnummer.',
+    title: 'List tickets',
+    description: 'Lists helpdesk tickets for a project. state: open (default)|resolved|closed|done|all; priority: low|normal|high|urgent; owner: me|none|<user-id>; sla: warning|breached|at_risk; q searches subject, text, contact, and ticket number.',
     inputSchema: obj({ ...LOC, state: { type: 'string' }, priority: { type: 'string' }, owner: { type: 'string' }, category: { type: 'string' }, sla: { type: 'string' }, q: { type: 'string' }, contact_id: { type: 'string' }, limit: { type: 'integer' } }, ['location_id']),
     annotations: { readOnlyHint: true, openWorldHint: false },
     run: async (call, a) => {
@@ -64,7 +64,7 @@ const TOOLS: Tool[] = [
   {
     name: 'ghl_create_ticket',
     title: "Create ticket",
-    description: 'Legt ein Helpdesk-Ticket an. Kontakt per contact_id oder email (wird bei Bedarf angelegt). priority: niedrig|normal|hoch|dringend. Ohne owner_id greifen die Zuweisungsregeln (Kategorie, Round Robin).',
+    description: 'Creates a helpdesk ticket. Provide a contact_id or email (a contact is created if needed). priority: low|normal|high|urgent. Assignment rules (category, round robin) apply when owner_id is omitted.',
     inputSchema: obj(
       { ...LOC, subject: { type: 'string' }, description: { type: 'string' }, contact_id: { type: 'string' }, email: { type: 'string' }, name: { type: 'string' }, priority: { type: 'string', enum: [...PRIORITIES] }, category: { type: 'string' }, tags: { type: 'array', items: { type: 'string' } }, owner_id: { type: 'string' }, team_id: { type: 'string' }, source: { type: 'string' } },
       ['location_id', 'subject'],
@@ -79,8 +79,8 @@ const TOOLS: Tool[] = [
   },
   {
     name: 'ghl_update_ticket',
-    title: 'Ticket ändern',
-    description: 'Ändert ein Ticket (ticket = ID oder Nummer). status: Name oder ID der Stufe (z. B. „In Bearbeitung“, „Gelöst“) oder new|open|waiting|resolved|closed; priority (auch "raise" = eine Stufe höher); owner_id ("" = niemand, "round_robin"); team_id; category; tags; note = interne Notiz.',
+    title: 'Update ticket',
+    description: 'Updates a ticket (ticket = ID or number). status: stage name or ID (for example “In progress” or “Resolved”), or new|open|waiting|resolved|closed; priority ("raise" increases it by one level); owner_id ("" = unassigned, "round_robin"); team_id; category; tags; note = internal note.',
     inputSchema: obj({ ...LOC, ticket: { type: 'string' }, status: { type: 'string' }, priority: { type: 'string' }, owner_id: { type: 'string' }, team_id: { type: 'string' }, category: { type: 'string' }, tags: { type: 'array', items: { type: 'string' } }, note: { type: 'string' } }, ['location_id', 'ticket']),
     annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false },
     run: async (call, a) => {
@@ -92,8 +92,8 @@ const TOOLS: Tool[] = [
   },
   {
     name: 'ghl_reply_ticket',
-    title: 'Auf Ticket antworten',
-    description: 'Antwortet dem Kontakt eines Tickets (echter Versand über E-Mail/SMS/Chat/WhatsApp, Standard = Kanal des Tickets). status setzt danach optional die Stufe, z. B. „Wartet auf Kunde“. internal=true legt nur eine interne Notiz an.',
+    title: 'Reply to ticket',
+    description: 'Replies to the ticket contact (sends through email/SMS/chat/WhatsApp; defaults to the ticket channel). Optionally sets the stage afterward, for example “Waiting for customer”. internal=true creates an internal note only.',
     inputSchema: obj({ ...LOC, ticket: { type: 'string' }, body: { type: 'string' }, channel: { type: 'string', enum: ['email', 'sms', 'chat', 'whatsapp', 'messenger', 'instagram'] }, status: { type: 'string' }, internal: { type: 'boolean' } }, ['location_id', 'ticket', 'body']),
     annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: true },
     run: async (call, a) => {
@@ -341,7 +341,7 @@ export const ticketsModule: Module = {
         ctx.locationId,
         {
           ...ctx.body,
-          subject: str(ctx.body.subject, "Subject", { max: 300 }) || `${call.direction === 'in' ? "Call" : 'Rückruf'} vom ${when}`,
+          subject: str(ctx.body.subject, "Subject", { max: 300 }) || `${call.direction === 'in' ? "Call" : 'Callback'} on ${when}`,
           description: ctx.body.description ?? (call.transcription ? `Voicemail/Transkript:\n${call.transcription}` : `Anruf (${call.direction === 'in' ? 'eingehend' : 'ausgehend'}, ${call.status}) am ${when}.`),
           contact_id: call.contact_id,
           source: 'Telefon',
@@ -436,7 +436,7 @@ export const ticketsModule: Module = {
     // --- canned responses ------------------------------------------------------------------------------
     const cannedIn = (b: any) => ({
       name: str(b.name, 'Name', { required: true, max: 80 }),
-      shortcut: str(b.shortcut, 'Kürzel', { max: 30 }).replace(/^\//, ''),
+      shortcut: str(b.shortcut, 'Shortcut', { max: 30 }).replace(/^\//, ''),
       subject: str(b.subject, "Subject", { max: 300 }),
       body: str(b.body, 'Text', { required: true, max: 20_000 }),
       category: str(b.category, "Category", { max: 60 }),
@@ -574,7 +574,7 @@ export const ticketsModule: Module = {
           subject: (subjectKey ? String(answers[subjectKey]) : '') || `${form.name}`,
           description: lines.join('\n'),
           contact_id: e.data.contactId,
-          source: 'Formular',
+          source: 'Form',
           priority: fs.ticket_priority || 'normal',
           category: fs.ticket_category || '',
           team_id: fs.ticket_team_id || undefined,
@@ -602,12 +602,12 @@ export const ticketsModule: Module = {
           { subject: t(step.subject) || "New ticket", description: t(step.description), contact_id: run.contact_id, priority: step.priority || 'normal', category: step.category || '', team_id: step.team_id || undefined, owner_id: step.owner_id || undefined, pipeline_id: step.pipeline_id || undefined, source: 'Workflow' },
           { via: 'workflow' },
         );
-        return `Ticket #${ticket.number} angelegt`;
+        return `Ticket #${ticket.number} created`;
       },
       /** Escalation: raise priority, reassign, change status, note – on the ticket from the trigger (else the contact's open ticket). */
       ticket_update: async (run: any, step: any, vars: Record<string, any>) => {
         const tid = ticketForRun(run);
-        if (!tid) return 'kein offenes Ticket';
+        if (!tid) return 'No open ticket';
         const patch: Record<string, any> = {};
         if (step.status) patch.status = step.status;
         if (step.priority) patch.priority = step.priority;
@@ -619,28 +619,28 @@ export const ticketsModule: Module = {
         const t = updateTicket(app, run.location_id, tid, patch, { via: 'workflow' });
         if (step.notify_owner && t.owner_id) {
           const owner = db.get('SELECT email, name FROM users WHERE id = ?', t.owner_id);
-          if (owner?.email) await notifyTeam(app, run.location_id, `Ticket #${t.number} braucht Aufmerksamkeit`, `${t.subject}\n\n${render(String(step.note ?? ''), vars)}\n\n${app.baseUrl()}/app/tickets/${t.id}`, owner.email);
-          void Promise.resolve(app.services.pushNotify?.({ userIds: [t.owner_id], kind: 'tasks', title: `Ticket #${t.number} eskaliert`, body: t.subject, url: `/app/tickets/${t.id}`, tag: `ticket-${t.id}` })).catch(() => {});
+          if (owner?.email) await notifyTeam(app, run.location_id, `Ticket #${t.number} needs attention`, `${t.subject}\n\n${render(String(step.note ?? ''), vars)}\n\n${app.baseUrl()}/app/tickets/${t.id}`, owner.email);
+          void Promise.resolve(app.services.pushNotify?.({ userIds: [t.owner_id], kind: 'tasks', title: `Ticket #${t.number} escalated`, body: t.subject, url: `/app/tickets/${t.id}`, tag: `ticket-${t.id}` })).catch(() => {});
         }
-        return `Ticket #${t.number} geändert`;
+        return `Ticket #${t.number} updated`;
       },
     };
     app.services.workflowRecipes = {
       ...(app.services.workflowRecipes ?? {}),
       ticket_breach: {
-        name: 'SLA überschritten: Priorität hoch + Team informieren',
+        name: 'SLA breached: Raise priority and notify team',
         trigger: { type: 'sla.breached', config: {} },
         settings: { allow_reentry: true },
         steps: [
-          { type: 'ticket_update', priority: 'raise', note: 'Automatisch eskaliert: SLA überschritten.', notify_owner: true },
-          { type: 'notify', subject: 'SLA überschritten: Ticket #{{event.ticket.number}}', body: '{{event.ticket.subject}}\n{{event.ticket.url}}' },
+          { type: 'ticket_update', priority: 'raise', note: 'Automatically escalated: SLA breached.', notify_owner: true },
+          { type: 'notify', subject: 'SLA breached: Ticket #{{event.ticket.number}}', body: '{{event.ticket.subject}}\n{{event.ticket.url}}' },
         ],
       },
       ticket_ack: {
-        name: 'Neues Ticket: Eingangsbestätigung',
+        name: 'New ticket: Acknowledgment',
         trigger: { type: 'ticket.created', config: {} },
         settings: { allow_reentry: true },
-        steps: [{ type: 'send_email', subject: 'Deine Anfrage #{{event.ticket.number}}: {{event.ticket.subject}}', body: 'Hallo {{contact.first_name|}},\n\nwir haben deine Anfrage erhalten und kümmern uns darum.\n\nViele Grüße\n{{location.name}}' }],
+        steps: [{ type: 'send_email', subject: 'Your request #{{event.ticket.number}}: {{event.ticket.subject}}', body: 'Hello {{contact.first_name|}},\n\nWe received your request and will take care of it.\n\nBest,\n{{location.name}}' }],
       },
     };
 

@@ -104,6 +104,9 @@ describe('landing: the committed stack research', () => {
     expect(st.converted!.eur).toBeCloseTo(raw.totals.combined_eur_estimate, 1);
     expect(st.fullOnly!.eur).toBeCloseTo(raw.totals.full_coverage_only.combined_eur_estimate, 1);
     expect(st.rows.find((r) => r.id === 'ai_chat_content')?.in_total).toBe(false);
+    const html = stackHtml(st, COPY.en, 'en', 'HyperLevel');
+    expect(html).toContain('CRM &amp; pipelines');
+    expect(html).not.toMatch(/Kontaktlimits|jährlich|monatlich|Daten &amp; Recherche/);
   });
 });
 
@@ -195,6 +198,10 @@ describe('landing: the committed research file', () => {
     for (const id of ['pipelines', 'funnels_websites', 'workflow_builder', 'calendar_booking']) expect(ours(id)?.note, id).not.toMatch(/in Kürze/);
     expect(ours('saas_mode')?.note).toMatch(/not included in the cloud/);
     expect(ours('ios_app')).toMatchObject({ v: 'partial', note: expect.stringMatching(/PWA.*not in app stores/) });
+    const rendered = matrixHtml(m, COPY.en, 'en', 'HyperLevel', { full: true });
+    expect(rendered).toContain('No white-labeling');
+    expect(rendered).toContain('English is the default language in this fork');
+    expect(rendered).not.toMatch(/Teammitglieder|Kein White-Label|Kontaktlimits|Deutsch ist die Hauptsprache/);
     // USD prices stay USD.
     expect(m.vendors.find((v) => v.id === 'highlevel')!.pricing[0]).toMatchObject({ price_month: 97, currency: 'USD' });
   });

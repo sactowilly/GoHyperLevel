@@ -12,13 +12,12 @@ import { registerTriggers, type TriggerMeta } from '../services/wfx-kit.js';
 import type { Tool } from './mcp.js';
 
 /**
- * Angebote aus dem Deal (docs/sales.md): Positionen, Varianten zur Auswahl, optionale Positionen, Anzahlung, Gültigkeit – eine
- * Angebotsseite, auf der der Kunde wählt, annimmt und unterschreibt (Vertragsdatensatz mit Prüfsumme), danach Angebot mit Nummer,
- * Anzahlungs- oder Rechnung mit Stripe-Zahlungslink. Die Logik steht in services/quote-engine.ts, die Rechenregeln in sales-lines.ts
- * und quote-model.ts, die Seite in quote-page.ts.
+ * Quotes from a deal (docs/sales.md): items, selectable options, optional items, deposits, and an expiry date. Customers choose,
+ * accept, and sign on a public quote page. Acceptance creates a signed contract record and a numbered estimate, then an invoice
+ * with a Stripe payment link when payment is due. Rules live in services/quote-engine.ts, sales-lines.ts, and quote-model.ts.
  */
 
-const LOC = { location_id: { type: 'string', description: 'Sub-Account/Projekt-ID (aus ghl_list_projects); mit einem Sub-Account-Schlüssel weglassen' } };
+const LOC = { location_id: { type: 'string', description: 'Sub-account or project ID (from ghl_list_projects); omit when using a sub-account key' } };
 const ITEM = {
   type: 'object',
   properties: {
@@ -30,36 +29,36 @@ const ITEM = {
     discount_type: { type: 'string', enum: ['none', 'percent', 'amount'] },
     discount_value: { type: 'number' },
     tax_rate: { type: 'number' },
-    optional: { type: 'boolean', description: 'Der Kunde entscheidet, ob die Position dazukommt' },
-    selected: { type: 'boolean', description: 'Optional: vorangekreuzt' },
+    optional: { type: 'boolean', description: 'Let the customer choose whether to include this item' },
+    selected: { type: 'boolean', description: 'Optional: preselect this item' },
   },
 };
 const TOOLS: Tool[] = [
   {
     name: 'ghl_quote_list',
-    title: 'Angebote auflisten',
-    description: 'Angebote (Nummer, Titel, Status, Summe, Deal, Kontakt, gültig bis) mit Kennzahlen. Filter: status (draft|sent|viewed|accepted|declined|expired|void), deal_id. Nur lesen.',
+    title: 'List quotes',
+    description: 'List quotes with number, title, status, total, deal, contact, and expiry date. Filters: status (draft|sent|viewed|accepted|declined|expired|void), deal_id. Read-only.',
     inputSchema: { type: 'object', properties: { ...LOC, status: { type: 'string', enum: [...QUOTE_STATUSES] }, deal_id: { type: 'string' } }, additionalProperties: false },
     annotations: { readOnlyHint: true, openWorldHint: false },
     run: (call, a) => call.api('GET', `/api/quotes?${new URLSearchParams({ ...(a.status ? { status: a.status } : {}), ...(a.deal_id ? { deal_id: a.deal_id } : {}) })}`, { location: a.location_id }),
   },
   {
     name: 'ghl_quote_create',
-    title: 'Angebot aus einem Deal anlegen',
+    title: 'Create a quote from a deal',
     description:
-      'Legt ein Angebot als Entwurf an. Ohne items startet es mit den Positionen des Deals. items: gemeinsame Positionen; options: Varianten zur Auswahl ([{name, description, recommended, items}]); optional=true macht eine Position zur Auswahl des Kunden. Danach ghl_quote_send.',
+      'Creates a quote draft. If items are omitted, it starts with the deal items. items: shared items; options: selectable options ([{name, description, recommended, items}]); optional=true lets the customer choose whether to include an item. Then call ghl_quote_send.',
     inputSchema: {
       type: 'object',
       properties: {
         ...LOC,
         deal_id: { type: 'string' },
         title: { type: 'string' },
-        valid_days: { type: 'number', description: 'Gültig für so viele Tage (Standard 30)' },
+        valid_days: { type: 'number', description: 'Number of days the quote is valid (default 30)' },
         intro: { type: 'string' },
         terms: { type: 'string' },
         items: { type: 'array', items: ITEM },
         options: { type: 'array', items: { type: 'object', properties: { name: { type: 'string' }, description: { type: 'string' }, recommended: { type: 'boolean' }, items: { type: 'array', items: ITEM } }, required: ['name', 'items'] } },
-        payment: { type: 'object', properties: { mode: { type: 'string', enum: ['none', 'deposit', 'full'] }, type: { type: 'string', enum: ['percent', 'amount'] }, value: { type: 'number' } }, description: 'Was bei Annahme fällig wird: Anzahlung (Prozent oder Netto-Betrag in Cent) oder der volle Betrag' },
+        payment: { type: 'object', properties: { mode: { type: 'string', enum: ['none', 'deposit', 'full'] }, type: { type: 'string', enum: ['percent', 'amount'] }, value: { type: 'number' } }, description: 'Amount due on acceptance: a deposit (percentage or net amount in cents) or the full amount' },
       },
       required: ['deal_id'],
       additionalProperties: false,
@@ -73,8 +72,8 @@ const TOOLS: Tool[] = [
   },
   {
     name: 'ghl_quote_send',
-    title: 'Angebot senden',
-    description: 'Vergibt die Angebotsnummer und schickt dem Kontakt den Link zur Angebotsseite per E-Mail (deliver=false: nur freigeben und den Link zurückgeben, z. B. zum Teilen im Chat). Der Kunde wählt, nimmt an und unterschreibt dort selbst.',
+    title: 'Send a quote',
+    description: 'Assigns a quote number and emails the contact a link to the quote page (deliver=false: make it available and return the link without emailing it, for example to share in chat). The customer chooses an option, accepts, and signs there.',
     inputSchema: { type: 'object', properties: { ...LOC, quote_id: { type: 'string' }, deliver: { type: 'boolean' }, subject: { type: 'string' }, body: { type: 'string' } }, required: ['quote_id'], additionalProperties: false },
     annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: true },
     run: (call, a) => call.api('POST', `/api/quotes/${encodeURIComponent(a.quote_id)}/send`, { location: a.location_id, body: { deliver: a.deliver, subject: a.subject, body: a.body } }),
@@ -83,19 +82,19 @@ const TOOLS: Tool[] = [
 
 const TRIGGERS: TriggerMeta[] = (
   [
-    ['quote.sent', "Quote sent", 'Ein Angebot wird an den Kontakt geschickt.'],
-    ['quote.viewed', "Quote viewed", 'Der Kontakt öffnet die Angebotsseite zum ersten Mal.'],
-    ['quote.accepted', "Quote accepted and signed", 'Der Kontakt nimmt ein Angebot auf der Angebotsseite an und unterschreibt.'],
-    ['quote.declined', "Quote declined", 'Der Kontakt lehnt ein Angebot ab.'],
-    ['quote.expired', "Quote expired", 'Die Gültigkeit eines Angebots endet, ohne dass der Kontakt geantwortet hat.'],
-    ['quote.paid', "Quote invoice paid", 'Die bei Annahme erstellte Anzahlungs- oder Rechnung wird bezahlt.'],
+    ['quote.sent', 'Quote sent', 'A quote is emailed to the contact.'],
+    ['quote.viewed', 'Quote viewed', 'The contact opens the quote page for the first time.'],
+    ['quote.accepted', 'Quote accepted and signed', 'The contact accepts and signs a quote on its public page.'],
+    ['quote.declined', 'Quote declined', 'The contact declines a quote.'],
+    ['quote.expired', 'Quote expired', 'A quote expires without a response from the contact.'],
+    ['quote.paid', 'Quote invoice paid', 'The deposit or invoice created on acceptance is paid.'],
   ] as const
 ).map(([type, label, summary]) => ({
   type,
   label,
   category: 'sales',
   summary,
-  doc: `{{event.quote.number}}, {{event.quote.title}}, {{event.quote.total_cents}} (nach Annahme) und {{event.quote.deal_id}} sind verfügbar. Zum Nachfassen z. B. mit „Warten“ und einer Aufgabe für den Zuständigen.`,
+  doc: `{{event.quote.number}}, {{event.quote.title}}, {{event.quote.total_cents}} (after acceptance), and {{event.quote.deal_id}} are available. For follow-up, use a wait step and create a task for the owner.`,
   fields: [],
   sample: { quote: { id: 'q1', number: 'AN-1001', title: "Website", status: 'sent', deal_id: 'd1', currency: 'EUR', total_cents: 595000, valid_until: '2026-12-01' } },
   keywords: 'angebot quote offerte unterschrift vertrieb',

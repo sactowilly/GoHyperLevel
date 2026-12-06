@@ -112,7 +112,7 @@ export const siteCmsModule: Module = {
 
     const collUrl = (f: any, c: Coll) => pageUrl(app, f, { slug: c.slug });
     const itemUrl = (f: any, c: Coll, it: Item) => `${collUrl(f, c)}/${it.slug}`;
-    const money = (cents: number, cur: string) => new Intl.NumberFormat('de-DE', { style: 'currency', currency: String(cur || 'EUR').toUpperCase() }).format(cents / 100);
+    const money = (cents: number, cur: string) => new Intl.NumberFormat('en-US', { style: 'currency', currency: String(cur || 'EUR').toUpperCase() }).format(cents / 100);
     /** Product field → name, price and buy link (only for products that can be bought). */
     const productOf = (loc: string) => (pid: string) => {
       if (!pid) return undefined;
@@ -186,19 +186,19 @@ export const siteCmsModule: Module = {
           const values = fd.type === 'bool' ? ['1'] : fd.type === 'tags' ? [...new Set(published.flatMap((it) => (Array.isArray(it.data[fd.key]) ? it.data[fd.key] : [])))] : (fd.options ?? []).filter((v) => published.some((it) => it.data[fd.key] === v));
           if (!values.length) continue;
           const cur = q.get(`f_${fd.key}`) ?? '';
-          chips.push(`<a class="chip${cur ? '' : ' on'}" href="${escapeHtml(href({}, [`f_${fd.key}`]))}"${cur ? '' : ' aria-current="true"'}>Alle ${escapeHtml(fd.label)}</a>`);
+          chips.push(`<a class="chip${cur ? '' : ' on'}" href="${escapeHtml(href({}, [`f_${fd.key}`]))}"${cur ? '' : ' aria-current="true"'}>All ${escapeHtml(fd.label)}</a>`);
           for (const v of values as string[]) chips.push(`<a class="chip${cur === v ? ' on' : ''}" href="${escapeHtml(href({ [`f_${fd.key}`]: v }))}"${cur === v ? ' aria-current="true"' : ''}>${escapeHtml(fd.type === 'bool' ? fd.label : v)}</a>`);
         }
         const hidden = [...q.entries()].filter(([k]) => /^f_[a-z0-9_]+$/.test(k)).map(([k, v]) => `<input type="hidden" name="${escapeHtml(k)}" value="${escapeHtml(v)}">`).join('');
-        bar = `<div class="cfilter">${chips.join('')}<form role="search" action="${escapeHtml(base)}" method="get">${hidden}<input type="search" name="q" value="${escapeHtml(q.get('q') ?? '')}" aria-label="In ${escapeHtml(c.name)} suchen" placeholder="Suchen …" maxlength="80"><button type="submit">Search</button></form></div>`;
+        bar = `<div class="cfilter">${chips.join('')}<form role="search" action="${escapeHtml(base)}" method="get">${hidden}<input type="search" name="q" value="${escapeHtml(q.get('q') ?? '')}" aria-label="Search ${escapeHtml(c.name)}" placeholder="Search …" maxlength="80"><button type="submit">Search</button></form></div>`;
       }
       const pager =
         o.paginate && res.pages > 1
-          ? `<nav class="cpager" aria-label="Seiten">${res.page > 1 ? `<a class="btn secondary" rel="prev" href="${escapeHtml(href(res.page - 1 > 1 ? { page: String(res.page - 1) } : {}))}">← Zurück</a>` : ''}<span>Seite ${res.page} von ${res.pages}</span>${res.page < res.pages ? `<a class="btn secondary" rel="next" href="${escapeHtml(href({ page: String(res.page + 1) }))}">Weiter →</a>` : ''}</nav>`
+          ? `<nav class="cpager" aria-label="Pages">${res.page > 1 ? `<a class="btn secondary" rel="prev" href="${escapeHtml(href(res.page - 1 > 1 ? { page: String(res.page - 1) } : {}))}">← Previous</a>` : ''}<span>Page ${res.page} of ${res.pages}</span>${res.page < res.pages ? `<a class="btn secondary" rel="next" href="${escapeHtml(href({ page: String(res.page + 1) }))}">Next →</a>` : ''}</nav>`
           : '';
       const cols = Math.min(4, Math.max(1, Math.round(o.columns || s.columns)));
       const layout = (o.layout || s.layout) === 'list' ? 'list' : 'grid';
-      const empty = `<p class="muted">${Object.keys(filters).length || q.get('q') ? 'Nichts gefunden – andere Filter probieren.' : 'Hier erscheinen bald die ersten Einträge.'}</p>`;
+      const empty = `<p class="muted">${Object.keys(filters).length || q.get('q') ? 'No results found – try different filters.' : 'The first entries will appear here soon.'}</p>`;
       return `<div class="coll">${o.heading ? `<h${lvl}>${escapeHtml(o.heading)}</h${lvl}>` : ''}${o.intro ? `<p class="cintro">${escapeHtml(o.intro)}</p>` : ''}${bar}${cards ? `<div class="cgrid${layout === 'list' ? ' lst' : ''}" style="--cc:${cols}">${cards}</div>` : empty}${pager}</div>`;
     }
 
@@ -218,7 +218,7 @@ export const siteCmsModule: Module = {
         }
         const c = collOf(env.locationId, String(b.collection_id ?? ''));
         // Only collections of this site (and so of its sub-account) are shown; its links point into this site.
-        if (!c || (env.funnel.id && c.funnel_id !== env.funnel.id)) return env.preview ? `<div class="blk"><p class="muted" style="text-align:center;padding:24px">Sammlung wählen</p></div>` : '';
+        if (!c || (env.funnel.id && c.funnel_id !== env.funnel.id)) return env.preview ? `<div class="blk"><p class="muted" style="text-align:center;padding:24px">Choose a collection</p></div>` : '';
         const inner = renderList(env, c, { layout: b.layout, columns: b.columns, limit: Number(b.limit) || undefined, filter: { field: b.filter_field, value: b.filter_value }, sort: b.sort_field, dir: b.sort_dir, heading: b.heading, level: Number(b.heading_level) || undefined, filters: !!b.show_filters, paginate: !!b.paginate, button: b.button_text });
         return o.bare ? `<div class="blk blk-collection">${inner}</div>` : `<section class="blk blk-collection"><div class="in wide">${inner}</div></section>`;
       },

@@ -88,14 +88,14 @@ describe('helpdesk rules', () => {
     expect(parseTicketTag('kein tag')).toBeNull();
     expect(replySubject('Re: Hilfe [Ticket #3]', 3)).toBe('Re: Hilfe [Ticket #3]');
     expect(replySubject('Hilfe', 7)).toBe('Re: Hilfe [Ticket #7]');
-    expect(() => cleanStages([{ name: 'Nur offen', kind: 'open' }])).toThrow(/Gelöst/);
+    expect(() => cleanStages([{ name: 'Open only', kind: 'open' }])).toThrow(/Solved/);
     expect(cleanStages([{ name: 'Offen', kind: 'open' }, { name: 'Erledigt', kind: 'resolved' }]).map((s) => s.id)).toEqual(['offen', 'erledigt']);
     const s = cleanHelpdeskSettings({ sla: { warn_percent: 80, policies: { hoch: { first_response_min: 30 } } }, email_to_ticket: { mode: 'rules', addresses: 'Support@Firma.de', keywords: ['Hilfe'] } }, defaultHelpdeskSettings());
     expect(s.sla.policies.hoch.first_response_min).toBe(30);
     expect(s.sla.policies.hoch.resolution_min).toBe(1440);
     expect(s.email_to_ticket.addresses).toEqual(['support@firma.de']);
     expect(() => cleanHelpdeskSettings({ csat: { body: 'ohne Link' } }, defaultHelpdeskSettings())).toThrow(/csat_link/);
-    expect(() => cleanHelpdeskSettings({ health: { green: 30, yellow: 50 } }, defaultHelpdeskSettings())).toThrow(/Gelb/);
+    expect(() => cleanHelpdeskSettings({ health: { green: 30, yellow: 50 } }, defaultHelpdeskSettings())).toThrow(/Green/);
     expect(emailMatchesRule(s.email_to_ticket, { to: ['support@firma.de'], from: 'a@b.de', subject: 'x' })).toBe(true);
     expect(emailMatchesRule(s.email_to_ticket, { to: ['info@firma.de'], from: 'a@b.de', subject: 'Brauche Hilfe' })).toBe(true);
     expect(emailMatchesRule(s.email_to_ticket, { to: ['info@firma.de'], from: 'a@b.de', subject: 'Newsletter' })).toBe(false);
@@ -172,11 +172,11 @@ describe('ticket lifecycle', () => {
     anna = await contact('anna@kunde.de');
     const meta = await t.api.get('/api/tickets/meta');
     expect(meta.status).toBe(200);
-    expect(meta.data.pipelines[0].stages.map((s: any) => s.name)).toEqual(['Neu', 'In Bearbeitung', 'Wartet auf Kunde', 'Gelöst', 'Geschlossen']);
+    expect(meta.data.pipelines[0].stages.map((s: any) => s.name)).toEqual(['New', 'In progress', 'Waiting for customer', 'Resolved', 'Closed']);
     const r = await t.api.post('/api/tickets', { subject: 'Login geht nicht', description: 'Seit heute komme ich nicht rein.', contact_id: anna, priority: 'hoch', category: 'Technik', tags: ['login'] });
     expect(r.status).toBe(200);
     ticketId = r.data.id;
-    expect(r.data).toMatchObject({ number: 1, status: 'Neu', status_kind: 'new', priority: 'hoch', source: 'manuell', channel: 'email' });
+    expect(r.data).toMatchObject({ number: 1, status: 'New', status_kind: 'new', priority: 'hoch', source: 'manuell', channel: 'email' });
     expect(r.data.first_response_due_at).toBeTruthy();
     expect(r.data.resolution_due_at > r.data.first_response_due_at).toBe(true);
     expect(r.data.sla.first).toMatch(/ok|warning|breached/);
@@ -192,13 +192,13 @@ describe('ticket lifecycle', () => {
     expect(r.data.message.channel).toBe('email');
     expect(r.data.message.subject).toBe('Re: Login geht nicht [Ticket #1]');
     expect(r.data.ticket.first_response_at).toBeTruthy();
-    expect(r.data.ticket.status).toBe('In Bearbeitung');
+    expect(r.data.ticket.status).toBe('In progress');
     const msgs = await t.api.get(`/api/contacts/${anna}/messages`);
     expect(msgs.data.some((m: any) => m.source === 'Ticket #1')).toBe(true);
   });
 
   it('changes status, priority and owner with timeline and events; notes stay internal', async () => {
-    let r = await t.api.patch('/api/tickets/1', { status: 'Wartet auf Kunde' });
+    let r = await t.api.patch('/api/tickets/1', { status: 'wartet' });
     expect(r.data.status_kind).toBe('waiting');
     expect(r.data.sla_paused_at).toBeTruthy();
     expect(r.data.sla.resolution).toBe('paused');
@@ -223,7 +223,7 @@ describe('ticket lifecycle', () => {
     await settle();
     const tk = t.app.db.get('SELECT * FROM tickets WHERE id = ?', ticketId);
     expect(tk.csat_sent_at).toBeTruthy();
-    const mail = t.app.db.get(`SELECT * FROM messages WHERE contact_id = ? AND source = 'Zufriedenheit (CSAT)'`, anna);
+    const mail = t.app.db.get(`SELECT * FROM messages WHERE contact_id = ? AND source = 'Customer satisfaction (CSAT)'`, anna);
     expect(mail.subject).toContain('[Ticket #1]');
     const link = String(mail.body).match(/\/survey\/csat\/([\w.-]+)\?s=5/)![1];
     expect((await t.api.raw(`/survey/csat/${ticketId}.falsch`)).status).toBe(404);
@@ -411,10 +411,10 @@ describe('knowledge base and help center', () => {
     expect(a).not.toContain('<script>alert');
     expect(a).toContain('<meta name="description" content="So setzt du dein Passwort zurück.">');
     expect(a).toContain('application/ld+json');
-    expect(a).toContain('War das hilfreich?');
+    expect(a).toContain('Was this helpful?');
     expect((await t.api.raw('/help/testfirma/geheimer-entwurf-zum-passwort')).status).toBe(404);
     const search = await (await t.api.raw('/help/testfirma?q=passwort')).text();
-    expect(search).toContain('1 Ergebnis');
+    expect(search).toContain('1 result');
     expect(search).toContain('noindex');
     const fb = (helpful: string) => t.api.raw('/help/testfirma/passwort-zurucksetzen/feedback', { method: 'POST', redirect: 'manual', headers: { 'content-type': 'application/x-www-form-urlencoded' }, body: `helpful=${helpful}` });
     expect((await fb('1')).status).toBe(303);
@@ -437,9 +437,9 @@ describe('knowledge base and help center', () => {
     expect(full.preview_url).toContain('?preview=');
     const prev = await t.api.raw(new URL(full.preview_url).pathname + new URL(full.preview_url).search);
     expect(prev.status).toBe(200);
-    expect(await prev.text()).toContain('Vorschau');
+    expect(await prev.text()).toContain('Preview');
     const knowledge = (t.app.services.aiKnowledge as ((l: string) => string)[]).map((fn) => fn(loc)).join('\n');
-    expect(knowledge).toContain('# Hilfe-Center-Artikel');
+    expect(knowledge).toContain('# Help center article');
     expect(knowledge).toContain('Passwort zurücksetzen');
     expect(knowledge).not.toContain('Geheimer Entwurf');
   });
@@ -465,20 +465,20 @@ describe('member portal: Meine Anfragen', () => {
     const cookie = cookieFor(hanna);
     const list = await get(`/portal/${loc}/tickets`, cookie);
     expect(list.status).toBe(200);
-    expect(list.html).toContain('Meine Anfragen');
+    expect(list.html).toContain('My requests');
     expect(list.html).not.toContain('Ottos Ticket');
     const csrf = list.html.match(/name="csrf" value="([^"]+)"/)![1];
     expect((await post(`/portal/${loc}/tickets`, { subject: 'Hilfe', body: 'x', csrf: 'falsch' }, cookie)).status).toBe(403);
-    const created = await post(`/portal/${loc}/tickets`, { subject: 'App stürzt ab', body: 'Beim Öffnen der App.', category: 'Technik', csrf }, cookie);
+    const created = await post(`/portal/${loc}/tickets`, { subject: 'App stürzt ab', body: 'Beim Öffnen der App.', category: 'Technical support', csrf }, cookie);
     expect(created.status).toBe(303);
     const tk = t.app.db.get('SELECT * FROM tickets WHERE contact_id = ?', hanna);
-    expect(tk).toMatchObject({ subject: 'App stürzt ab', source: 'Portal', category: 'Technik' });
+    expect(tk).toMatchObject({ subject: 'App stürzt ab', source: 'Portal', category: 'Technical support' });
     await t.api.post(`/api/tickets/${tk.id}/notes`, { body: 'GEHEIME NOTIZ' });
     await t.api.post(`/api/tickets/${tk.id}/reply`, { body: 'Welche App-Version hast du?', status: 'wartet' });
     const detail = await get(created.headers.get('location')!, cookie);
     expect(detail.status).toBe(200);
     expect(detail.html).toContain('Welche App-Version hast du?');
-    expect(detail.html).toContain('Wartet auf dich');
+    expect(detail.html).toContain('Waiting for you');
     expect(detail.html).not.toContain('GEHEIME NOTIZ');
     const reply = await post(`/portal/${loc}/tickets/${tk.number}/reply`, { body: 'Version 2.1', csrf }, cookie);
     expect(reply.status).toBe(303);
@@ -489,7 +489,7 @@ describe('member portal: Meine Anfragen', () => {
     expect(anon.status).toBe(401);
     expect(anon.html).toContain(`name="next" value="/portal/${loc}/tickets"`);
     // The start page shows the card.
-    expect((await get(`/portal/${loc}`, cookie)).html).toContain('offene Anfrage');
+    expect((await get(`/portal/${loc}`, cookie)).html).toContain('open request');
   });
 });
 
@@ -501,7 +501,7 @@ describe('forms, NPS, health score and permissions', () => {
     expect(r.status).toBe(200);
     await settle();
     const tk = t.app.db.get(`SELECT * FROM tickets WHERE form_submission_id IS NOT NULL`);
-    expect(tk).toMatchObject({ subject: 'Lieferung fehlt', source: 'Formular', priority: 'hoch' });
+    expect(tk).toMatchObject({ subject: 'Lieferung fehlt', source: 'Form', priority: 'hoch' });
     expect(tk.description).toContain('Nachricht: Seit 2 Wochen');
   });
 
@@ -573,8 +573,8 @@ describe('forms, NPS, health score and permissions', () => {
     };
     const created = await rpc('ghl_create_ticket', { subject: 'Per MCP', email: 'mcp@kunde.de', priority: 'dringend' });
     expect(created.number).toBeGreaterThan(1);
-    const upd = await rpc('ghl_update_ticket', { ticket: String(created.number), status: 'In Bearbeitung', note: 'per MCP' });
-    expect(upd.status).toBe('In Bearbeitung');
+    const upd = await rpc('ghl_update_ticket', { ticket: String(created.number), status: 'In progress', note: 'per MCP' });
+    expect(upd.status).toBe('In progress');
     const rep = await rpc('ghl_reply_ticket', { ticket: created.id, body: 'Wir sind dran.' });
     expect(rep.status).toBe('logged');
     const list = await rpc('ghl_list_tickets', { q: 'Per MCP' });
@@ -621,7 +621,7 @@ describe('HubSpot ticket import and reports', () => {
     const total = t.app.db.get('SELECT COUNT(*) AS n FROM tickets WHERE location_id = ? AND merged_into IS NULL', loc).n;
     expect(byPriority.data.totals.v[0]).toBe(total);
     const status = await t.api.post('/api/reports/run', { source: 'tickets', group_by: ['status'], measures: ['count'], range: 'all' });
-    expect(status.data.rows.map((r: any) => r.l[0])).toEqual(expect.arrayContaining(['Neu', 'Geschlossen']));
+    expect(status.data.rows.map((r: any) => r.l[0])).toEqual(expect.arrayContaining(['New', 'Closed']));
     const breached = await t.api.post('/api/reports/run', { source: 'tickets', filters: [{ field: 'sla_breached', op: 'is_true' }], measures: ['count'], range: 'all' });
     expect(breached.data.totals.v[0]).toBeGreaterThanOrEqual(1);
     const csat = await t.api.post('/api/reports/run', { source: 'csat_responses', measures: ['calc:avg_score'], range: 'all' });

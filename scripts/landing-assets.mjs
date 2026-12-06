@@ -4,11 +4,11 @@
  *
  *  - shot-workflow|inbox|funnel|pipeline.webp – real screens of a freshly seeded, fictional demo instance (headless Chromium,
  *    1440×900, the product name set to HyperLevel in the agency branding), converted to WebP in the browser;
- *  - shot-jarvis|academy|themes|xr.webp – focus mode with the assistant's briefing, the Academy with a running tour (German, like its
- *    tours), four looks side by side and the 3D preview of a board (the steps live in scripts/shots-kit.mjs);
- *  - og-en.png, og-de.png – the social cards (1200×630) with the hero line, set in the page's own font;
- *  - og-waitlist-en.png, og-waitlist-de.png – the same cards for the cloud waitlist mode (cloud "coming soon", no price as on offer);
- *  - og-stack-de.png, og-stack-en.png – "Replaces your stack" as a card (top rows and the total, from replaces.json);
+ *  - shot-jarvis|academy|themes|xr.webp – focus mode with the assistant's briefing, the Academy tour, four looks side by side and
+ *    the 3D preview of a board (the steps live in scripts/shots-kit.mjs);
+ *  - og-en.png and legacy og-de.png – English social cards (1200×630) with the hero line, set in the page's own font;
+ *  - og-waitlist-en.png and legacy og-waitlist-de.png – English cards for the cloud waitlist mode (no cloud price);
+ *  - og-stack-en.png and legacy og-stack-de.png – English "Replaces your stack" cards (top rows and total, from replaces.json);
  *  - stats.json – the test count (scripts/landing-stats.mjs).
  *
  *   npm run build                                  # the server serves the built UI
@@ -124,16 +124,16 @@ if (!args.includes('--no-shots')) {
     await save('shot-xr.webp');
     await save('shot-themes.webp', await themeCollage({ browser, context, base, loc: agency, lang: 'en' }));
     await context.close();
-    // The Academy and its tours are German: the whole screen in German, so it does not mix languages.
-    const de = await browser.newContext({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1, colorScheme: 'light', locale: 'de-DE', timezoneId: 'Europe/Berlin' });
-    await de.request.post(`${base}/api/auth/login`, { data: { email: 'demo@example.com', password: 'demo1234' }, headers: { 'x-pghl': '1' } });
-    await tidy(de, base);
-    const dp = await de.newPage();
+    // Use the English interface and tour copy in the public Academy screenshot.
+    const english = await browser.newContext({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1, colorScheme: 'light', locale: 'en-US', timezoneId: 'Europe/Berlin' });
+    await english.request.post(`${base}/api/auth/login`, { data: { email: 'demo@example.com', password: 'demo1234' }, headers: { 'x-pghl': '1' } });
+    await tidy(english, base);
+    const dp = await english.newPage();
     await academyTour(dp, `${base}/app/academy?loc=${agency}`);
     writeFileSync(join(out, 'shot-academy.webp'), await toWebp(await dp.screenshot()));
     console.log('  shot-academy.webp');
     await endTour(dp);
-    await de.close();
+    await english.close();
   } finally {
     server.kill('SIGTERM');
     rmSync(data, { recursive: true, force: true });
@@ -144,12 +144,12 @@ if (!args.includes('--no-shots')) {
 const font = readFileSync(join(out, 'inter-tight-latin-wght-normal.woff2')).toString('base64');
 const CARDS = {
   en: { eyebrow: 'Open source · Self-host free · Cloud from €49.99', h1: 'The free, open-source growth OS for agentic solopreneurs, agencies, small businesses & startups', sub: 'CRM, funnels, automations and your AI assistant as business developer.', badges: ['Self-host: $0', 'Cloud from €49.99', 'MCP: Claude, ChatGPT, Codex, Cursor'] },
-  de: { eyebrow: 'Open Source · Selbst gehostet kostenlos · Cloud ab 49,99 €', h1: 'Das freie Open-Source-Wachstums-Betriebssystem für agentische Solopreneure, Agenturen, kleine Unternehmen und Startups', sub: 'CRM, Funnels, Automationen und dein KI-Assistent als Business-Developer.', badges: ['Selbst gehostet: 0 €', 'Cloud ab 49,99 €', 'Gehostet in Frankfurt'] },
+  de: { eyebrow: 'Open source · Self-host free · Cloud from €49.99', h1: 'The free, open-source growth OS for agentic solopreneurs, agencies, small businesses & startups', sub: 'CRM, funnels, automations and your AI assistant as business developer.', badges: ['Self-host: $0', 'Cloud from €49.99', 'MCP: Claude, ChatGPT, Codex, Cursor'] },
 };
 // Cloud waitlist mode (docs/landing.md#cloud-waitlist-mode): the cloud is not on offer yet, so no cloud price and no "hosted in".
 const CARDS_WAITLIST = {
   en: { ...CARDS.en, eyebrow: 'Open source · Self-host free · Cloud coming soon', badges: ['Self-host: $0', 'Cloud: waitlist open', 'MCP: Claude, ChatGPT, Codex, Cursor'] },
-  de: { ...CARDS.de, eyebrow: 'Open Source · Selbst gehostet kostenlos · Cloud bald verfügbar', badges: ['Selbst gehostet: 0 €', 'Cloud: Warteliste offen', 'Dein Server, deine Daten'] },
+  de: { ...CARDS.en, eyebrow: 'Open source · Self-host free · Cloud coming soon', badges: ['Self-host: $0', 'Cloud: waitlist open', 'MCP: Claude, ChatGPT, Codex, Cursor'] },
 };
 const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;');
 for (const [prefix, lang, c] of [...Object.entries(CARDS).map(([l, x]) => ['', l, x]), ...Object.entries(CARDS_WAITLIST).map(([l, x]) => ['waitlist-', l, x])]) {
@@ -174,17 +174,17 @@ const stackFile = join(out, 'replaces.json');
 if (existsSync(stackFile)) {
   const st = JSON.parse(readFileSync(stackFile, 'utf8'));
   for (const lang of ['de', 'en']) {
-    const fmt = (n, c) => new Intl.NumberFormat(lang === 'de' ? 'de-DE' : 'en-GB', { style: 'currency', currency: c, currencyDisplay: 'narrowSymbol', minimumFractionDigits: n % 1 ? 2 : 0, maximumFractionDigits: 2 }).format(n);
+    const fmt = (n, c) => new Intl.NumberFormat('en-US', { style: 'currency', currency: c, currencyDisplay: 'narrowSymbol', minimumFractionDigits: n % 1 ? 2 : 0, maximumFractionDigits: 2 }).format(n);
     const rows = st.rows.filter((r) => r.coverage !== 'unique' && r.in_total !== false).slice(0, 10).concat(st.rows.filter((r) => r.coverage === 'unique').slice(0, 1));
     const tr = rows
       .map((r) => {
         const chips = r.tools.slice(0, 3).map((t) => `<i>${esc(t.name)}</i>`).join('');
-        const price = r.min_price != null ? `${lang === 'de' ? 'ab' : 'from'} ${fmt(r.min_price, r.min_currency)}` : '–';
-        const cov = r.coverage === 'full' ? `<b class="f">✓ ${lang === 'de' ? 'Inklusive' : 'Included'}</b>` : r.coverage === 'partial' ? `<b class="p">◐ ${lang === 'de' ? 'Teilweise' : 'Partly'}</b>` : `<b class="u">★ ${lang === 'de' ? 'Selbst hostbar nur hier' : 'Self-hostable only here'}</b>`;
-        return `<tr><th>${esc(lang === 'de' ? r.label_de : r.label_en)}</th><td>${chips}</td><td class="pr">${r.coverage === 'unique' ? '' : price}</td><td>${cov}</td></tr>`;
+        const price = r.min_price != null ? `from ${fmt(r.min_price, r.min_currency)}` : '–';
+        const cov = r.coverage === 'full' ? '<b class="f">✓ Included</b>' : r.coverage === 'partial' ? '<b class="p">◐ Partly</b>' : '<b class="u">★ Self-hostable only here</b>';
+        return `<tr><th>${esc(r.label_en)}</th><td>${chips}</td><td class="pr">${r.coverage === 'unique' ? '' : price}</td><td>${cov}</td></tr>`;
       })
       .join('');
-    const total = st.totals?.combined_eur_estimate ? `${lang === 'de' ? 'ab ca.' : 'from about'} ${fmt(Math.round(st.totals.combined_eur_estimate), 'EUR')}` : '';
+    const total = st.totals?.combined_eur_estimate ? `from about ${fmt(Math.round(st.totals.combined_eur_estimate), 'EUR')}` : '';
     const page = await browser.newPage({ viewport: { width: 1200, height: 630 }, deviceScaleFactor: 1 });
     await page.setContent(`<!doctype html><html><head><style>
 @font-face{font-family:D;src:url(data:font/woff2;base64,${font}) format("woff2");font-weight:100 900}
@@ -196,9 +196,9 @@ th{font-weight:550}i{font-style:normal;border:1px solid #cfccc0;border-radius:99
 .bar{margin-top:auto;display:grid;grid-template-columns:1fr auto 1fr;background:#0a1430;color:#f4f4ef;border-radius:16px;overflow:hidden}.bar div{padding:12px 20px}.bar small{display:block;color:#aeb4c2;font-weight:500;font-size:14px}.bar strong{font:600 34px D;letter-spacing:-.02em}
 .bar .ar{font:500 34px D;color:#f3c983;align-self:center}.bar .us{background:#12204a}.bar .us strong{color:#f3c983}
 .foot{font-size:12px;color:#545a66;margin-top:6px}
-</style></head><body><h1>${lang === 'de' ? 'Ersetzt deinen <span>Tool-Stack</span>' : 'Replaces your <span>stack</span>'}</h1><table>${tr}</table>
-<div class="bar"><div><small>${lang === 'de' ? `Tool-Stack · alle ${st.totals?.rows_priced ?? ''} Funktionen mit Preis · günstigstes Tool je Zeile` : `Tool stack · all ${st.totals?.rows_priced ?? ''} priced functions · cheapest tool per row`}</small><strong>${total}</strong>${lang === 'de' ? ' / Monat' : ' / month'}</div><div class="ar">→</div><div class="us"><small>HyperLevel</small><strong>${lang === 'de' ? '0 €' : '$0'}</strong> ${lang === 'de' ? '(selbst gehostet) · Cloud ab 49,99 €' : '(self-hosted) · cloud from €49.99'}</div></div>
-<div class="foot">${lang === 'de' ? `Einstiegspreise laut Anbieter-Webseiten, Stand ${st.as_of} · unabhängiges Open-Source-Projekt, nicht mit den genannten Anbietern verbunden · gohyperlevel.com` : `Entry prices per the vendors' websites, as of ${st.as_of} · independent open-source project, not affiliated with the vendors named · gohyperlevel.com`}</div></body></html>`);
+</style></head><body><h1>Replaces your <span>stack</span></h1><table>${tr}</table>
+<div class="bar"><div><small>Tool stack · all ${st.totals?.rows_priced ?? ''} priced functions · cheapest tool per row</small><strong>${total}</strong> / month</div><div class="ar">→</div><div class="us"><small>HyperLevel</small><strong>$0</strong> (self-hosted) · cloud from €49.99</div></div>
+<div class="foot">Entry prices per the vendors' websites, as of ${st.as_of} · independent open-source project, not affiliated with the vendors named · gohyperlevel.com</div></body></html>`);
     await page.waitForTimeout(300);
     writeFileSync(join(out, `og-stack-${lang}.png`), await page.screenshot({ type: 'png' }));
     console.log(`  og-stack-${lang}.png`);

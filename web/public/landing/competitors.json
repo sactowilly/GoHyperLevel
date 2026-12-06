@@ -148,7 +148,7 @@
      "plan": "Add-on: Pipelines (CRM)",
      "price_month": 49,
      "currency": "EUR",
-     "notes": "On Plus (Pro 85, Enterprise 119) plus per-seat fee"
+     "notes": "On Plus (Pro: 85; Enterprise: 119) plus a per-seat fee"
     },
     {
      "plan": "Add-on: SMS",
@@ -743,7 +743,7 @@
       },
       "hubspot": {
        "v": "no",
-       "note": "Kein White-Label",
+       "note": "No white-labeling",
        "source": "https://legal.hubspot.com/hubspot-product-and-services-catalog"
       },
       "activecampaign": {
@@ -758,7 +758,7 @@
       },
       "systemeio": {
        "v": "no",
-       "note": "Kein White-Label",
+       "note": "No white-labeling",
        "source": "https://systeme.io/pricing"
       },
       "kajabi": {
@@ -768,12 +768,12 @@
       },
       "keap": {
        "v": "no",
-       "note": "Kein White-Label",
+       "note": "No white-labeling",
        "source": "https://keap.com/pricing"
       },
       "pipedrive": {
        "v": "no",
-       "note": "Kein White-Label",
+       "note": "No white-labeling",
        "source": "https://www.pipedrive.com/de/pricing"
       },
       "brevo": {
@@ -783,7 +783,7 @@
       },
       "klicktipp": {
        "v": "no",
-       "note": "Kein White-Label",
+       "note": "No white-labeling",
        "source": "https://www.klicktipp.com/de/preise"
       },
       "zoho": {
@@ -820,7 +820,7 @@
       },
       "clickfunnels": {
        "v": "partial",
-       "note": "Teammitglieder je Plan begrenzt (2 / 5 / 10 / 20)",
+       "note": "Team member limits by plan (2 / 5 / 10 / 20)",
        "source": "https://www.clickfunnels.com/pricing"
       },
       "systemeio": {
@@ -887,7 +887,7 @@
       },
       "clickfunnels": {
        "v": "partial",
-       "note": "Kontaktlimits je Plan (10K / 75K / 150K / 400K)",
+       "note": "Contact limits by plan (10K / 75K / 150K / 400K)",
        "source": "https://www.clickfunnels.com/pricing"
       },
       "systemeio": {
@@ -897,7 +897,7 @@
       },
       "kajabi": {
        "v": "no",
-       "note": "Kontaktlimits je Plan (2.500 / 25.000 / 100.000), +125 $ je 25.000",
+       "note": "Contact limits by plan (2,500 / 25,000 / 100,000), plus $125 per 25,000 contacts",
        "source": "https://kajabi.com/pricing"
       },
       "keap": {
@@ -969,7 +969,7 @@
       },
       "keap": {
        "v": "no",
-       "note": "Kein EU-Hosting angeboten; Anbieter Infusion Software, Inc. (USA)",
+       "note": "No EU hosting; provider is Infusion Software, Inc. (USA)",
        "source": "https://keap.com/legal/dpa"
       },
       "pipedrive": {
@@ -1197,7 +1197,7 @@
       },
       "zoho": {
        "v": "yes",
-       "note": "Eigene Module ab Standard: 10 (Standard), 25 (Professional), 200 (Enterprise), 500 (Ultimate)",
+       "note": "Custom modules from Standard: 10 (Standard), 25 (Professional), 200 (Enterprise), 500 (Ultimate)",
        "source": "https://www.zoho.com/de/crm/complete-feature-list.html"
       }
      }
@@ -1214,7 +1214,7 @@
       },
       "highlevel": {
        "v": "yes",
-       "note": "Sales-Pipelines",
+       "note": "Sales pipelines",
        "source": "https://www.gohighlevel.com/"
       },
       "hubspot": {
@@ -1234,7 +1234,7 @@
       },
       "systemeio": {
        "v": "yes",
-       "note": "CRM-Pipelines",
+       "note": "CRM pipelines",
        "source": "https://systeme.io/pricing"
       },
       "kajabi": {
@@ -1249,7 +1249,7 @@
       },
       "pipedrive": {
        "v": "yes",
-       "note": "Mehrere Pipelines – Kernprodukt",
+       "note": "Multiple pipelines — core product",
        "source": "https://www.pipedrive.com/de/pricing"
       },
       "brevo": {
@@ -1264,7 +1264,7 @@
       },
       "zoho": {
        "v": "yes",
-       "note": "Mehrere Deal-Pipelines: 5 (Standard) bis 50 (Ultimate); Blueprints erzwingen Prozessschritte ab Professional",
+       "note": "Multiple deal pipelines: 5 (Standard) to 50 (Ultimate); Blueprints enforce process steps from Professional",
        "source": "https://www.zoho.com/de/crm/complete-feature-list.html"
       }
      }
@@ -1296,17 +1296,17 @@
       },
       "clickfunnels": {
        "v": "no",
-       "note": "Kein Lead-Scoring ausgewiesen",
+       "note": "No lead scoring listed",
        "source": "https://www.clickfunnels.com/pricing"
       },
       "systemeio": {
        "v": "no",
-       "note": "Kein Lead-Scoring ausgewiesen",
+       "note": "No lead scoring listed",
        "source": "https://systeme.io/pricing"
       },
       "kajabi": {
        "v": "no",
-       "note": "Kein Lead-Scoring",
+       "note": "No lead scoring",
        "source": "https://kajabi.com/pricing"
       },
       "keap": {
@@ -1326,12 +1326,12 @@
       },
       "klicktipp": {
        "v": "no",
-       "note": "Kein Lead-Scoring ausgewiesen",
+       "note": "No lead scoring listed",
        "source": "https://www.klicktipp.com/de/preise"
       },
       "zoho": {
        "v": "yes",
-       "note": "Bewertungsregeln ab Standard (10–50 Kriterien je Modul); KI-Scoring (Zia) ab Enterprise",
+       "note": "Scoring rules from Standard (10–50 criteria per module); AI scoring (Zia) from Enterprise",
        "source": "https://www.zoho.com/de/crm/complete-feature-list.html"
       }
      }
@@ -1363,17 +1363,17 @@
       },
       "clickfunnels": {
        "v": "no",
-       "note": "Kein Dubletten-Tool ausgewiesen",
+       "note": "No duplicate management tool listed",
        "source": "https://www.clickfunnels.com/pricing"
       },
       "systemeio": {
        "v": "no",
-       "note": "Kein Dubletten-Tool ausgewiesen",
+       "note": "No duplicate management tool listed",
        "source": "https://systeme.io/pricing"
       },
       "kajabi": {
        "v": "no",
-       "note": "Kein Dubletten-Tool ausgewiesen",
+       "note": "No duplicate management tool listed",
        "source": "https://kajabi.com/pricing"
       },
       "keap": {
@@ -1462,7 +1462,7 @@
       },
       "brevo": {
        "v": "yes",
-       "note": "Kernprodukt",
+       "note": "Core product",
        "source": "https://www.brevo.com/pricing/"
       },
       "klicktipp": {
@@ -1524,7 +1524,7 @@
       },
       "pipedrive": {
        "v": "addon",
-       "note": "E-Mail-Builder im Campaigns-Add-on",
+       "note": "Email builder in the Campaigns add-on",
        "source": "https://www.pipedrive.com/de/pricing"
       },
       "brevo": {
@@ -1648,12 +1648,12 @@
       },
       "kajabi": {
        "v": "no",
-       "note": "Kein WhatsApp ausgewiesen",
+       "note": "No WhatsApp listed",
        "source": "https://kajabi.com/pricing"
       },
       "keap": {
        "v": "no",
-       "note": "Kein WhatsApp ausgewiesen",
+       "note": "No WhatsApp listed",
        "source": "https://keap.com/pricing"
       },
       "pipedrive": {
@@ -1700,17 +1700,17 @@
       },
       "activecampaign": {
        "v": "no",
-       "note": "Kein Social-Media-Planer",
+       "note": "No social media planner",
        "source": "https://www.activecampaign.com/pricing"
       },
       "clickfunnels": {
        "v": "no",
-       "note": "Kein Social-Media-Planer",
+       "note": "No social media planner",
        "source": "https://www.clickfunnels.com/pricing"
       },
       "systemeio": {
        "v": "no",
-       "note": "Kein Social-Media-Planer",
+       "note": "No social media planner",
        "source": "https://systeme.io/pricing"
       },
       "kajabi": {
@@ -1720,22 +1720,22 @@
       },
       "keap": {
        "v": "no",
-       "note": "Kein Social-Media-Planer",
+       "note": "No social media planner",
        "source": "https://keap.com/pricing"
       },
       "pipedrive": {
        "v": "no",
-       "note": "Kein Social-Media-Planer",
+       "note": "No social media planner",
        "source": "https://www.pipedrive.com/de/pricing"
       },
       "brevo": {
        "v": "no",
-       "note": "Kein Social-Media-Planer",
+       "note": "No social media planner",
        "source": "https://www.brevo.com/pricing/"
       },
       "klicktipp": {
        "v": "no",
-       "note": "Kein Social-Media-Planer",
+       "note": "No social media planner",
        "source": "https://www.klicktipp.com/de/preise"
       },
       "zoho": {
@@ -1839,7 +1839,7 @@
       },
       "clickfunnels": {
        "v": "yes",
-       "note": "Funnels, Websites, KI-Funnel-Builder – Kernprodukt",
+       "note": "Funnels, Websites, KI-Funnel-Builder – Core product",
        "source": "https://www.clickfunnels.com/pricing"
       },
       "systemeio": {
@@ -1849,7 +1849,7 @@
       },
       "kajabi": {
        "v": "yes",
-       "note": "Funnels, Landingpages, Website (1–3 je Plan)",
+       "note": "Funnels, landing pages, and websites (1–3 per plan)",
        "source": "https://kajabi.com/pricing"
       },
       "keap": {
@@ -1859,7 +1859,7 @@
       },
       "pipedrive": {
        "v": "no",
-       "note": "Kein Website-/Funnel-Builder",
+       "note": "No website or funnel builder",
        "source": "https://www.pipedrive.com/de/pricing"
       },
       "brevo": {
@@ -1891,7 +1891,7 @@
       },
       "highlevel": {
        "v": "yes",
-       "note": "Blogs im Website-Builder",
+       "note": "Blogs in the website builder",
        "source": "https://www.gohighlevel.com/pricing"
       },
       "hubspot": {
@@ -1901,7 +1901,7 @@
       },
       "activecampaign": {
        "v": "no",
-       "note": "Kein Blog",
+       "note": "No blog",
        "source": "https://www.activecampaign.com/pricing"
       },
       "clickfunnels": {
@@ -1916,27 +1916,27 @@
       },
       "kajabi": {
        "v": "yes",
-       "note": "Blog im Website-Builder",
+       "note": "Blog in the website builder",
        "source": "https://kajabi.com/pricing"
       },
       "keap": {
        "v": "no",
-       "note": "Kein Blog",
+       "note": "No blog",
        "source": "https://keap.com/pricing"
       },
       "pipedrive": {
        "v": "no",
-       "note": "Kein Blog",
+       "note": "No blog",
        "source": "https://www.pipedrive.com/de/pricing"
       },
       "brevo": {
        "v": "no",
-       "note": "Kein Blog",
+       "note": "No blog",
        "source": "https://www.brevo.com/pricing/"
       },
       "klicktipp": {
        "v": "no",
-       "note": "Kein Blog",
+       "note": "No blog",
        "source": "https://www.klicktipp.com/de/preise"
       },
       "zoho": {
@@ -2035,42 +2035,42 @@
       },
       "activecampaign": {
        "v": "no",
-       "note": "Kein Bewertungsmanagement",
+       "note": "No reputation management",
        "source": "https://www.activecampaign.com/pricing"
       },
       "clickfunnels": {
        "v": "no",
-       "note": "Kein Bewertungsmanagement",
+       "note": "No reputation management",
        "source": "https://www.clickfunnels.com/pricing"
       },
       "systemeio": {
        "v": "no",
-       "note": "Kein Bewertungsmanagement",
+       "note": "No reputation management",
        "source": "https://systeme.io/pricing"
       },
       "kajabi": {
        "v": "no",
-       "note": "Kein Bewertungsmanagement",
+       "note": "No reputation management",
        "source": "https://kajabi.com/pricing"
       },
       "keap": {
        "v": "no",
-       "note": "Kein Bewertungsmanagement",
+       "note": "No reputation management",
        "source": "https://keap.com/pricing"
       },
       "pipedrive": {
        "v": "no",
-       "note": "Kein Bewertungsmanagement",
+       "note": "No reputation management",
        "source": "https://www.pipedrive.com/de/pricing"
       },
       "brevo": {
        "v": "no",
-       "note": "Kein Bewertungsmanagement",
+       "note": "No reputation management",
        "source": "https://www.brevo.com/pricing/"
       },
       "klicktipp": {
        "v": "no",
-       "note": "Kein Bewertungsmanagement",
+       "note": "No reputation management",
        "source": "https://www.klicktipp.com/de/preise"
       },
       "zoho": {
@@ -2144,7 +2144,7 @@
       },
       "klicktipp": {
        "v": "partial",
-       "note": "Visueller Kampagnen-Builder, 3/6/10 Kampagnen je Tarif",
+       "note": "Visual campaign builder, 3/6/10 campaigns per plan",
        "source": "https://www.klicktipp.com/de/preise"
       },
       "zoho": {
@@ -2176,7 +2176,7 @@
       },
       "activecampaign": {
        "v": "partial",
-       "note": "Active Intelligence (autonome KI-Funktionen), Umfang je Plan begrenzt",
+       "note": "Active Intelligence (autonomous AI features), scope limited by plan",
        "source": "https://www.activecampaign.com/pricing"
       },
       "clickfunnels": {
@@ -2186,7 +2186,7 @@
       },
       "systemeio": {
        "v": "no",
-       "note": "Kein KI-Agent ausgewiesen",
+       "note": "No AI agent listed",
        "source": "https://systeme.io/pricing"
       },
       "kajabi": {
@@ -2268,7 +2268,7 @@
       },
       "pipedrive": {
        "v": "partial",
-       "note": "Chatbot im LeadBooster",
+       "note": "Chatbot in LeadBooster",
        "source": "https://www.pipedrive.com/de/pricing"
       },
       "brevo": {
@@ -2310,42 +2310,42 @@
       },
       "activecampaign": {
        "v": "no",
-       "note": "Kein Voice-KI-Telefonagent",
+       "note": "No voice AI phone agent",
        "source": "https://www.activecampaign.com/pricing"
       },
       "clickfunnels": {
        "v": "no",
-       "note": "Kein Voice-KI-Telefonagent",
+       "note": "No voice AI phone agent",
        "source": "https://www.clickfunnels.com/pricing"
       },
       "systemeio": {
        "v": "no",
-       "note": "Kein Voice-KI-Telefonagent",
+       "note": "No voice AI phone agent",
        "source": "https://systeme.io/pricing"
       },
       "kajabi": {
        "v": "no",
-       "note": "Kein Voice-KI-Telefonagent",
+       "note": "No voice AI phone agent",
        "source": "https://kajabi.com/pricing"
       },
       "keap": {
        "v": "no",
-       "note": "Kein Voice-KI-Telefonagent",
+       "note": "No voice AI phone agent",
        "source": "https://keap.com/pricing"
       },
       "pipedrive": {
        "v": "no",
-       "note": "Kein Voice-KI-Telefonagent",
+       "note": "No voice AI phone agent",
        "source": "https://www.pipedrive.com/de/pricing"
       },
       "brevo": {
        "v": "no",
-       "note": "Kein Voice-KI-Telefonagent",
+       "note": "No voice AI phone agent",
        "source": "https://www.brevo.com/pricing/"
       },
       "klicktipp": {
        "v": "no",
-       "note": "Kein Voice-KI-Telefonagent",
+       "note": "No voice AI phone agent",
        "source": "https://www.klicktipp.com/de/preise"
       },
       "zoho": {
@@ -2382,12 +2382,12 @@
       },
       "clickfunnels": {
        "v": "no",
-       "note": "Kein MCP-Server ausgewiesen",
+       "note": "No MCP server listed",
        "source": "https://www.clickfunnels.com/pricing"
       },
       "systemeio": {
        "v": "no",
-       "note": "Kein MCP-Server ausgewiesen",
+       "note": "No MCP server listed",
        "source": "https://systeme.io/pricing"
       },
       "kajabi": {
@@ -2412,7 +2412,7 @@
       },
       "klicktipp": {
        "v": "no",
-       "note": "Kein MCP-Server ausgewiesen",
+       "note": "No MCP server listed",
        "source": "https://www.klicktipp.com/de/preise"
       },
       "zoho": {
@@ -2541,7 +2541,7 @@
       },
       "brevo": {
        "v": "partial",
-       "note": "Telefon-Kanal im Sales-Bereich",
+       "note": "Phone channel in the Sales section",
        "source": "https://www.brevo.com/pricing/"
       },
       "klicktipp": {
@@ -2600,7 +2600,7 @@
       },
       "kajabi": {
        "v": "no",
-       "note": "Kein Buchungskalender im Preisvergleich",
+       "note": "No booking calendar listed in the pricing comparison",
        "source": "https://kajabi.com/pricing"
       },
       "keap": {
@@ -2647,7 +2647,7 @@
       },
       "hubspot": {
        "v": "yes",
-       "note": "Angebote (Quotes) im CRM",
+       "note": "Quotes in CRM",
        "source": "https://legal.hubspot.com/hubspot-product-and-services-catalog"
       },
       "activecampaign": {
@@ -2677,7 +2677,7 @@
       },
       "pipedrive": {
        "v": "partial",
-       "note": "Angebote/Dokumente ab Premium oder Smart-Docs-Add-on",
+       "note": "Quotes and documents from Premium or with the Smart Docs add-on",
        "source": "https://www.pipedrive.com/de/pricing"
       },
       "brevo": {
@@ -2987,7 +2987,7 @@
       },
       "activecampaign": {
        "v": "no",
-       "note": "Kein Mahnwesen",
+       "note": "No dunning",
        "source": "https://www.activecampaign.com/pricing"
       },
       "clickfunnels": {
@@ -2997,7 +2997,7 @@
       },
       "systemeio": {
        "v": "no",
-       "note": "Kein Mahnwesen ausgewiesen",
+       "note": "No dunning listed",
        "source": "https://systeme.io/pricing"
       },
       "kajabi": {
@@ -3012,17 +3012,17 @@
       },
       "pipedrive": {
        "v": "no",
-       "note": "Kein Mahnwesen",
+       "note": "No dunning",
        "source": "https://www.pipedrive.com/de/pricing"
       },
       "brevo": {
        "v": "no",
-       "note": "Kein Mahnwesen",
+       "note": "No dunning",
        "source": "https://www.brevo.com/pricing/"
       },
       "klicktipp": {
        "v": "no",
-       "note": "Kein Mahnwesen",
+       "note": "No dunning",
        "source": "https://www.klicktipp.com/de/preise"
       },
       "zoho": {
@@ -3054,7 +3054,7 @@
       },
       "activecampaign": {
        "v": "no",
-       "note": "Kein Shop; Integrationen zu Shopify, BigCommerce, Magento",
+       "note": "No store; integrations with Shopify, BigCommerce, and Magento",
        "source": "https://www.activecampaign.com/pricing"
       },
       "clickfunnels": {
@@ -3069,7 +3069,7 @@
       },
       "kajabi": {
        "v": "no",
-       "note": "Kein Warenkorb-Shop",
+       "note": "No online store with a cart",
        "source": "https://kajabi.com/pricing"
       },
       "keap": {
@@ -3079,17 +3079,17 @@
       },
       "pipedrive": {
        "v": "no",
-       "note": "Kein Shop",
+       "note": "No store",
        "source": "https://www.pipedrive.com/de/pricing"
       },
       "brevo": {
        "v": "no",
-       "note": "Kein Shop; Integrationen zu Shopify, WooCommerce",
+       "note": "No store; integrations with Shopify and WooCommerce",
        "source": "https://www.brevo.com/pricing/"
       },
       "klicktipp": {
        "v": "no",
-       "note": "Kein Shop",
+       "note": "No store",
        "source": "https://www.klicktipp.com/de/preise"
       },
       "zoho": {
@@ -3116,7 +3116,7 @@
       },
       "hubspot": {
        "v": "partial",
-       "note": "HubSpot Payments (US/UK/CA) oder Stripe",
+       "note": "HubSpot Payments (US/UK/CA) or Stripe",
        "source": "https://legal.hubspot.com/hubspot-product-and-services-catalog"
       },
       "activecampaign": {
@@ -3386,7 +3386,7 @@
       },
       "highlevel": {
        "v": "no",
-       "note": "Kein DATEV-Export dokumentiert",
+       "note": "No DATEV export documented",
        "source": "https://www.gohighlevel.com/pricing"
       },
       "hubspot": {
@@ -3401,22 +3401,22 @@
       },
       "clickfunnels": {
        "v": "no",
-       "note": "Kein DATEV-Export",
+       "note": "No DATEV export",
        "source": "https://www.clickfunnels.com/pricing"
       },
       "systemeio": {
        "v": "no",
-       "note": "Kein DATEV-Export",
+       "note": "No DATEV export",
        "source": "https://systeme.io/pricing"
       },
       "kajabi": {
        "v": "no",
-       "note": "Kein DATEV-Export",
+       "note": "No DATEV export",
        "source": "https://kajabi.com/pricing"
       },
       "keap": {
        "v": "no",
-       "note": "Kein DATEV-Export",
+       "note": "No DATEV export",
        "source": "https://keap.com/pricing"
       },
       "pipedrive": {
@@ -3453,7 +3453,7 @@
       },
       "highlevel": {
        "v": "partial",
-       "note": "Double-Opt-in als Workflow nachbaubar; kein Nachweis-Export dokumentiert",
+       "note": "Double opt-in can be built as a workflow; no proof export is documented",
        "source": "https://consultevo.com/gohighlevel-double-opt-in-flow-guide/"
       },
       "hubspot": {
@@ -3488,7 +3488,7 @@
       },
       "pipedrive": {
        "v": "partial",
-       "note": "Double-Opt-in im Campaigns-Add-on",
+       "note": "Double opt-in in the Campaigns add-on",
        "source": "https://www.pipedrive.com/de/pricing"
       },
       "brevo": {
@@ -3515,7 +3515,7 @@
      "cells": {
       "gohyperlevel": {
        "v": "yes",
-       "note": "Deutsch ist die Hauptsprache; Englisch teilweise",
+       "note": "English is the default language in this fork",
        "source": "https://github.com/sactowilly/GoHyperLevel/blob/main/docs/translating.md"
       },
       "highlevel": {
@@ -3599,7 +3599,7 @@
       },
       "hubspot": {
        "v": "no",
-       "note": "Kein Kurs-/LMS-Modul",
+       "note": "No course or LMS module",
        "source": "https://legal.hubspot.com/hubspot-product-and-services-catalog"
       },
       "activecampaign": {
@@ -3676,7 +3676,7 @@
       },
       "clickfunnels": {
        "v": "yes",
-       "note": "Communities (3–20 je Plan)",
+       "note": "Communities (3–20 per plan)",
        "source": "https://www.clickfunnels.com/pricing"
       },
       "systemeio": {
@@ -3686,7 +3686,7 @@
       },
       "kajabi": {
        "v": "yes",
-       "note": "Communities (1–3 je Plan)",
+       "note": "Communities (1–3 per plan)",
        "source": "https://kajabi.com/pricing"
       },
       "keap": {
@@ -3711,7 +3711,7 @@
       },
       "zoho": {
        "v": "partial",
-       "note": "Zoho Connect (eigene App, in Zoho One): Gruppen, Foren, Feeds, vor allem als Team-Netzwerk; Foren auch in Zoho Desk",
+       "note": "Zoho Connect (a separate app in Zoho One): groups, forums, and feeds, primarily for internal collaboration; forums are also available in Zoho Desk",
        "source": "https://www.zoho.com/connect/"
       }
      }
@@ -3738,32 +3738,32 @@
       },
       "activecampaign": {
        "v": "no",
-       "note": "Kein Ticketsystem (Zendesk-Integration in Enterprise)",
+       "note": "No ticketing system (Zendesk integration in Enterprise)",
        "source": "https://www.activecampaign.com/pricing"
       },
       "clickfunnels": {
        "v": "no",
-       "note": "Kein Ticketsystem",
+       "note": "No ticketing system",
        "source": "https://www.clickfunnels.com/pricing"
       },
       "systemeio": {
        "v": "no",
-       "note": "Kein Ticketsystem",
+       "note": "No ticketing system",
        "source": "https://systeme.io/pricing"
       },
       "kajabi": {
        "v": "no",
-       "note": "Kein Ticketsystem",
+       "note": "No ticketing system",
        "source": "https://kajabi.com/pricing"
       },
       "keap": {
        "v": "no",
-       "note": "Kein Ticketsystem",
+       "note": "No ticketing system",
        "source": "https://keap.com/pricing"
       },
       "pipedrive": {
        "v": "no",
-       "note": "Kein Ticketsystem",
+       "note": "No ticketing system",
        "source": "https://www.pipedrive.com/de/pricing"
       },
       "brevo": {
@@ -3773,7 +3773,7 @@
       },
       "klicktipp": {
        "v": "no",
-       "note": "Kein Ticketsystem",
+       "note": "No ticketing system",
        "source": "https://www.klicktipp.com/de/preise"
       },
       "zoho": {
@@ -3805,22 +3805,22 @@
       },
       "activecampaign": {
        "v": "no",
-       "note": "Kein Projektmanagement",
+       "note": "No project management",
        "source": "https://www.activecampaign.com/pricing"
       },
       "clickfunnels": {
        "v": "no",
-       "note": "Kein Projektmanagement",
+       "note": "No project management",
        "source": "https://www.clickfunnels.com/pricing"
       },
       "systemeio": {
        "v": "no",
-       "note": "Kein Projektmanagement",
+       "note": "No project management",
        "source": "https://systeme.io/pricing"
       },
       "kajabi": {
        "v": "no",
-       "note": "Kein Projektmanagement",
+       "note": "No project management",
        "source": "https://kajabi.com/pricing"
       },
       "keap": {
@@ -3835,12 +3835,12 @@
       },
       "brevo": {
        "v": "no",
-       "note": "Kein Projektmanagement",
+       "note": "No project management",
        "source": "https://www.brevo.com/pricing/"
       },
       "klicktipp": {
        "v": "no",
-       "note": "Kein Projektmanagement",
+       "note": "No project management",
        "source": "https://www.klicktipp.com/de/preise"
       },
       "zoho": {
@@ -3877,12 +3877,12 @@
       },
       "clickfunnels": {
        "v": "partial",
-       "note": "Countdown-/Webinar-Funnels ab Scale; kein Webinar-Raum ausgewiesen",
+       "note": "Countdown and webinar funnels from Scale; no webinar room listed",
        "source": "https://www.clickfunnels.com/pricing"
       },
       "systemeio": {
        "v": "partial",
-       "note": "Evergreen-Webinare ab Webinar-Plan (47 $)",
+       "note": "Evergreen webinars from the Webinar plan ($47)",
        "source": "https://systeme.io/pricing"
       },
       "kajabi": {
@@ -4090,7 +4090,7 @@
       },
       "systemeio": {
        "v": "partial",
-       "note": "Funnels/Kurse teilbar; kein Account-Snapshot ausgewiesen",
+       "note": "Funnels and courses can be shared; no account snapshot listed",
        "source": "https://systeme.io/pricing"
       },
       "kajabi": {
@@ -4142,12 +4142,12 @@
       },
       "hubspot": {
        "v": "no",
-       "note": "Kein White-Label",
+       "note": "No white-labeling",
        "source": "https://legal.hubspot.com/hubspot-product-and-services-catalog"
       },
       "activecampaign": {
        "v": "partial",
-       "note": "Eigenes Branding (ab Plus), kein Agentur-White-Label",
+       "note": "Custom branding from Plus; no agency white-label",
        "source": "https://www.activecampaign.com/pricing"
       },
       "clickfunnels": {
@@ -4157,7 +4157,7 @@
       },
       "systemeio": {
        "v": "no",
-       "note": "Kein White-Label",
+       "note": "No white-labeling",
        "source": "https://systeme.io/pricing"
       },
       "kajabi": {
@@ -4167,22 +4167,22 @@
       },
       "keap": {
        "v": "no",
-       "note": "Kein White-Label",
+       "note": "No white-labeling",
        "source": "https://keap.com/pricing"
       },
       "pipedrive": {
        "v": "no",
-       "note": "Kein White-Label",
+       "note": "No white-labeling",
        "source": "https://www.pipedrive.com/de/pricing"
       },
       "brevo": {
        "v": "no",
-       "note": "Kein White-Label",
+       "note": "No white-labeling",
        "source": "https://www.brevo.com/pricing/"
       },
       "klicktipp": {
        "v": "no",
-       "note": "Kein White-Label",
+       "note": "No white-labeling",
        "source": "https://www.klicktipp.com/de/preise"
       },
       "zoho": {
@@ -4209,47 +4209,47 @@
       },
       "hubspot": {
        "v": "no",
-       "note": "Kein Weiterverkauf als eigene SaaS",
+       "note": "Cannot resell as your own SaaS",
        "source": "https://legal.hubspot.com/hubspot-product-and-services-catalog"
       },
       "activecampaign": {
        "v": "no",
-       "note": "Kein SaaS-Modus",
+       "note": "No SaaS mode",
        "source": "https://www.activecampaign.com/pricing"
       },
       "clickfunnels": {
        "v": "no",
-       "note": "Kein SaaS-Modus",
+       "note": "No SaaS mode",
        "source": "https://www.clickfunnels.com/pricing"
       },
       "systemeio": {
        "v": "no",
-       "note": "Kein SaaS-Modus",
+       "note": "No SaaS mode",
        "source": "https://systeme.io/pricing"
       },
       "kajabi": {
        "v": "no",
-       "note": "Kein SaaS-Modus",
+       "note": "No SaaS mode",
        "source": "https://kajabi.com/pricing"
       },
       "keap": {
        "v": "no",
-       "note": "Kein SaaS-Modus",
+       "note": "No SaaS mode",
        "source": "https://keap.com/pricing"
       },
       "pipedrive": {
        "v": "no",
-       "note": "Kein SaaS-Modus",
+       "note": "No SaaS mode",
        "source": "https://www.pipedrive.com/de/pricing"
       },
       "brevo": {
        "v": "no",
-       "note": "Kein SaaS-Modus",
+       "note": "No SaaS mode",
        "source": "https://www.brevo.com/pricing/"
       },
       "klicktipp": {
        "v": "no",
-       "note": "Kein SaaS-Modus",
+       "note": "No SaaS mode",
        "source": "https://www.klicktipp.com/de/preise"
       },
       "zoho": {
@@ -4281,7 +4281,7 @@
       },
       "activecampaign": {
        "v": "no",
-       "note": "Kein Kundenportal",
+       "note": "No customer portal",
        "source": "https://www.activecampaign.com/pricing"
       },
       "clickfunnels": {
@@ -4301,22 +4301,22 @@
       },
       "keap": {
        "v": "no",
-       "note": "Kein Kundenportal",
+       "note": "No customer portal",
        "source": "https://keap.com/pricing"
       },
       "pipedrive": {
        "v": "no",
-       "note": "Kein Kundenportal",
+       "note": "No customer portal",
        "source": "https://www.pipedrive.com/de/pricing"
       },
       "brevo": {
        "v": "no",
-       "note": "Kein Kundenportal",
+       "note": "No customer portal",
        "source": "https://www.brevo.com/pricing/"
       },
       "klicktipp": {
        "v": "no",
-       "note": "Kein Kundenportal",
+       "note": "No customer portal",
        "source": "https://www.klicktipp.com/de/preise"
       },
       "zoho": {
@@ -4360,7 +4360,7 @@
       },
       "clickfunnels": {
        "v": "partial",
-       "note": "API ab Scale",
+       "note": "API from Scale",
        "source": "https://www.clickfunnels.com/pricing"
       },
       "systemeio": {
@@ -4390,7 +4390,7 @@
       },
       "klicktipp": {
        "v": "partial",
-       "note": "REST-API ab Premium",
+       "note": "REST API from Premium",
        "source": "https://www.klicktipp.com/de/preise"
       },
       "zoho": {
@@ -4479,7 +4479,7 @@
       },
       "highlevel": {
        "v": "yes",
-       "note": "LeadConnector-App im Zapier-Verzeichnis",
+       "note": "LeadConnector app in the Zapier directory",
        "source": "https://zapier.com/apps/leadconnector/integrations"
       },
       "hubspot": {
@@ -4546,17 +4546,17 @@
       },
       "highlevel": {
        "v": "yes",
-       "note": "LeadConnector/HighLevel-App im App Store",
+       "note": "LeadConnector/HighLevel app in the App Store",
        "source": "https://apps.apple.com/app/id1564302502"
       },
       "hubspot": {
        "v": "yes",
-       "note": "HubSpot-App im App Store",
+       "note": "HubSpot app in the App Store",
        "source": "https://legal.hubspot.com/hubspot-product-and-services-catalog"
       },
       "activecampaign": {
        "v": "yes",
-       "note": "ActiveCampaign-App im App Store",
+       "note": "ActiveCampaign app in the App Store",
        "source": "https://apps.apple.com/app/id1239908329"
       },
       "clickfunnels": {
@@ -4576,12 +4576,12 @@
       },
       "keap": {
        "v": "yes",
-       "note": "Keap-App im App Store",
+       "note": "Keap app in the App Store",
        "source": "https://apps.apple.com/app/id1421097870"
       },
       "pipedrive": {
        "v": "yes",
-       "note": "Pipedrive-App im App Store",
+       "note": "Pipedrive app in the App Store",
        "source": "https://pipedrive.com/en/features/mobile-crm"
       },
       "brevo": {
@@ -4596,7 +4596,7 @@
       },
       "zoho": {
        "v": "yes",
-       "note": "Zoho-CRM-App im App Store, offline nutzbar, auch auf Deutsch",
+       "note": "Zoho CRM app in the App Store; works offline and supports German",
        "source": "https://apps.apple.com/de/app/zoho-crm-sales-marketing/id444908810"
       }
      }

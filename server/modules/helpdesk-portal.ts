@@ -133,7 +133,7 @@ ${err ? `<p class="err" style="color:#dc2626">${escapeHtml(err)}</p>` : ''}<butt
     const listPage = (p: Portal, m: Member, err = '', v = {}) => {
       const list = mine(p, m);
       const rows = list
-        .map((t) => `<a class="hd-row" href="${base(p)}/${t.number}"><div class="t"><strong>${escapeHtml(t.subject)}</strong><div class="m">#${t.number} · aktualisiert ${when(p, t.updated_at)}</div></div>${pill(t.status_kind, statusLabel(t))}</a>`)
+        .map((t) => `<a class="hd-row" href="${base(p)}/${t.number}"><div class="t"><strong>${escapeHtml(t.subject)}</strong><div class="m">#${t.number} · updated ${when(p, t.updated_at)}</div></div>${pill(t.status_kind, statusLabel(t))}</a>`)
         .join('');
       return frame(
         p,

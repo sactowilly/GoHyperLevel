@@ -32,11 +32,11 @@ describe('collection fields and values', () => {
 
   it('validates field definitions', () => {
     expect(cleanFields([{ key: 'Name', label: 'Name', type: 'text' }])[0].key).toBe('name');
-    expect(() => cleanFields([{ key: 'id', type: 'text' }])).toThrow(/Feld-Schlüssel/);
-    expect(() => cleanFields([{ key: '1abc', type: 'text' }])).toThrow(/Feld-Schlüssel/);
-    expect(() => cleanFields([{ key: 'a', type: 'text' }, { key: 'a', type: 'text' }])).toThrow(/doppelt/);
-    expect(() => cleanFields([{ key: 'a', type: 'select', options: [] }])).toThrow(/Option/);
-    expect(() => cleanFields([])).toThrow(/Mindestens/);
+    expect(() => cleanFields([{ key: 'id', type: 'text' }])).toThrow(/Field key/);
+    expect(() => cleanFields([{ key: '1abc', type: 'text' }])).toThrow(/Field key/);
+    expect(() => cleanFields([{ key: 'a', type: 'text' }, { key: 'a', type: 'text' }])).toThrow(/appears twice/);
+    expect(() => cleanFields([{ key: 'a', type: 'select', options: [] }])).toThrow(/option/i);
+    expect(() => cleanFields([])).toThrow(/At least/);
     expect(cleanFields([{ key: 'a', type: 'bogus' }])[0].type).toBe('text');
     // only some types can be filtered
     expect(cleanFields([{ key: 'a', type: 'number', filterable: true }, { key: 'b', type: 'select', options: ['x'], filterable: true }]).map((f) => !!f.filterable)).toEqual([false, true]);
@@ -46,23 +46,23 @@ describe('collection fields and values', () => {
     const ok = cleanData(fields, { title: ' Hallo ', cat: 'A', tags: 'x, y,, x', n: '3,5', on: 'true', img: 'https://x.test/a.jpg', day: '2026-05-01', mail: 'a@b.de', stars: '4' });
     expect(ok).toEqual({ title: 'Hallo', cat: 'A', tags: ['x', 'y'], n: 3.5, on: true, img: 'https://x.test/a.jpg', day: '2026-05-01', mail: 'a@b.de', stars: 4 });
     const bad = (k: string, v: unknown) => () => cleanData(fields, { title: 'x', [k]: v });
-    expect(bad('cat', 'Z')).toThrow(/Optionen/);
-    expect(bad('img', 'javascript:alert(1)')).toThrow(/Adresse/);
-    expect(bad('day', '31.12.2026')).toThrow(/Datum/);
-    expect(bad('mail', 'kein-mail')).toThrow(/E-Mail/);
-    expect(bad('n', 'abc')).toThrow(/Zahl/);
-    expect(bad('stars', 9)).toThrow(/Sterne/);
-    expect(() => cleanData(fields, {})).toThrow(/Titel/);
+    expect(bad('cat', 'Z')).toThrow(/options/);
+    expect(bad('img', 'javascript:alert(1)')).toThrow(/address/);
+    expect(bad('day', '31.12.2026')).toThrow(/YYYY-MM-DD/);
+    expect(bad('mail', 'kein-mail')).toThrow(/valid email/);
+    expect(bad('n', 'abc')).toThrow(/number/);
+    expect(bad('stars', 9)).toThrow(/stars/);
+    expect(() => cleanData(fields, {})).toThrow(/Please fill in/);
     // fields that were removed disappear, untouched fields keep their value on a partial update
     expect(cleanData(fields.slice(0, 2), { cat: 'B' }, undefined, { title: 'Alt', cat: 'A', alt: 1 })).toEqual({ title: 'Alt', cat: 'B' });
-    expect(() => cleanValue({ key: 'p', label: 'P', type: 'product' }, 'x', () => false)).toThrow(/Produkt/);
+    expect(() => cleanValue({ key: 'p', label: 'P', type: 'product' }, 'x', () => false)).toThrow(/product not found/);
     expect(cleanValue({ key: 'p', label: 'P', type: 'product' }, 'x', () => true)).toBe('x');
   });
 
-  it('shows values the German way', () => {
-    expect(display(fields[6], '2026-05-01')).toBe('01.05.2026');
-    expect(display(fields[4], true)).toBe('Ja');
-    expect(display(fields[3], 1234.5)).toBe('1.234,5');
+  it('shows values in English formatting', () => {
+    expect(display(fields[6], '2026-05-01')).toBe('05/01/2026');
+    expect(display(fields[4], true)).toBe('Yes');
+    expect(display(fields[3], 1234.5)).toBe('1,234.5');
     expect(display(fields[2], ['a', 'b'])).toBe('a, b');
     expect(display(fields[8], 3)).toBe('★★★☆☆');
   });
@@ -78,7 +78,7 @@ describe('collection fields and values', () => {
       { collection: 'Projekte', site: 'Meine Seite' },
     );
     // a record value that contains a placeholder is not expanded a second time
-    expect(out[0].text).toBe('Hallo {{title}} – A am 01.05.2026 ()');
+    expect(out[0].text).toBe('Hallo {{title}} – A am 05/01/2026 ()');
     expect(out[1].html).toBe('<p>{{title}}</p>');
     expect(out[2]).toMatchObject({ url: 'https://s.de/x/hallo', text: 'Projekte / Meine Seite' });
   });
@@ -115,40 +115,40 @@ describe('collections on a website', () => {
     const presets = (await t.api.get(`/api/funnels/${f.id}/collection-presets`)).data;
     expect(presets.presets).toHaveLength(6);
     const c = (await t.api.post(`/api/funnels/${f.id}/collections`, { preset: 'projects', with_samples: true })).data;
-    expect(c).toMatchObject({ name: 'Projekte & Referenzen', slug: 'projekte', items: 3, published: 3 });
+    expect(c).toMatchObject({ name: 'Projects & case studies', slug: 'projekte', items: 3, published: 3 });
     expect(c.url).toBe(`http://localhost/p/${f.slug}/projekte`);
 
     const list = await get(`/p/${f.slug}/projekte`);
     expect(list.status).toBe(200);
-    expect(list.body).toContain('Einfamilienhaus in Stadtnähe');
+    expect(list.body).toContain('Energy-efficient family home');
     expect(list.body).toContain('class="cfilter"');
-    expect(list.body).toContain('Alle Kategorie');
+    expect(list.body).toContain('All Category');
     expect(list.headers.get('content-security-policy')).toContain('sandbox');
-    const filtered = await get(`/p/${f.slug}/projekte?f_category=Sanierung`);
-    expect(filtered.body).toContain('Altbau mit neuem Gesicht');
-    expect(filtered.body).not.toContain('Einfamilienhaus in Stadtnähe');
+    const filtered = await get(`/p/${f.slug}/projekte?f_category=Renovation`);
+    expect(filtered.body).toContain('Historic villa renovation');
+    expect(filtered.body).not.toContain('Energy-efficient family home');
     expect(filtered.body).toContain('class="chip on"');
-    const searched = await get(`/p/${f.slug}/projekte?q=dachgeschoss`);
-    expect(searched.body).toContain('Dachgeschoss-Ausbau');
+    const searched = await get(`/p/${f.slug}/projekte?q=attic`);
+    expect(searched.body).toContain('Attic conversion');
     expect(searched.body).not.toContain('Altbau mit neuem Gesicht');
     // sort: newest first (date, desc)
-    expect(list.body.indexOf('Einfamilienhaus')).toBeLessThan(list.body.indexOf('Altbau'));
+    expect(list.body.indexOf('Energy-efficient family home')).toBeLessThan(list.body.indexOf('Historic villa renovation'));
 
     // a record page from the detail template
     const items = (await t.api.get(`/api/site-collections/${c.id}/items`)).data;
-    const first = items.find((i: any) => i.title === 'Altbau mit neuem Gesicht');
+    const first = items.find((i: any) => i.title === 'Historic villa renovation');
     expect(first.url).toBe(`http://localhost/p/${f.slug}/projekte/${first.slug}`);
     const detail = await get(`/p/${f.slug}/projekte/${first.slug}`);
     expect(detail.status).toBe(200);
-    expect(detail.body).toContain('<h1>Altbau mit neuem Gesicht</h1>');
-    expect(detail.body).toContain('<strong>Sanierung</strong> · 01.03.2026 · Muster GmbH');
-    expect(detail.body).toContain('<title>Altbau mit neuem Gesicht</title>');
+    expect(detail.body).toContain('<h1>Historic villa renovation</h1>');
+    expect(detail.body).toContain('<strong>Renovation</strong> · 03/01/2026 · Sample Homes Ltd.');
+    expect(detail.body).toContain('<title>Historic villa renovation</title>');
     expect(detail.body).toContain(`<link rel="canonical" href="http://localhost/p/${f.slug}/projekte/${first.slug}">`);
-    expect(detail.body).toContain('Ihr Projekt ist das nächste?');
+    expect(detail.body).toContain('Could this be your next project?');
     // draft → 404, published → 200
-    const draft = (await t.api.post(`/api/site-collections/${c.id}/items`, { data: { title: 'Geheimes Projekt', category: 'Neubau' }, status: 'draft' })).data;
+    const draft = (await t.api.post(`/api/site-collections/${c.id}/items`, { data: { title: 'Secret project', category: 'New build' }, status: 'draft' })).data;
     expect((await get(`/p/${f.slug}/projekte/${draft.slug}`)).status).toBe(404);
-    expect((await get(`/p/${f.slug}/projekte`)).body).not.toContain('Geheimes Projekt');
+    expect((await get(`/p/${f.slug}/projekte`)).body).not.toContain('Secret project');
     expect((await get(`/p/${f.slug}/sitemap.xml`)).body).not.toContain(draft.slug);
     await t.api.patch(`/api/site-items/${draft.id}`, { status: 'published' });
     expect((await get(`/p/${f.slug}/projekte/${draft.slug}`)).status).toBe(200);
@@ -157,7 +157,7 @@ describe('collections on a website', () => {
     expect(sm).toContain(`<loc>http://localhost/p/${f.slug}/projekte</loc>`);
     expect(sm).toContain(`<loc>http://localhost/p/${f.slug}/projekte/${draft.slug}</loc>`);
     await t.api.patch(`/api/funnels/${f.id}`, { settings: { search: { enabled: true } } });
-    expect((await get(`/p/${f.slug}/search?q=dachgeschoss`)).body).toContain('Dachgeschoss-Ausbau');
+    expect((await get(`/p/${f.slug}/search?q=attic`)).body).toContain('Attic conversion');
     // unknown records and collections are the site's 404
     expect((await get(`/p/${f.slug}/projekte/gibts-nicht`)).status).toBe(404);
     expect((await get(`/p/${f.slug}/nix/gibts-nicht`)).status).toBe(404);
@@ -165,7 +165,7 @@ describe('collections on a website', () => {
     // noindex collection stays out of sitemap and search
     await t.api.patch(`/api/site-collections/${c.id}`, { settings: { indexable: false } });
     expect((await get(`/p/${f.slug}/sitemap.xml`)).body).not.toContain('/projekte');
-    expect((await get(`/p/${f.slug}/search?q=dachgeschoss`)).body).not.toContain('Dachgeschoss-Ausbau');
+    expect((await get(`/p/${f.slug}/search?q=attic`)).body).not.toContain('Attic conversion');
   });
 
   it('places a collection anywhere as a block, with limit, filter and layout', async () => {
@@ -177,7 +177,7 @@ describe('collections on a website', () => {
     expect(h).toContain('style="--cc:2"');
     expect(h.match(/<article class="ccard/g)!.length).toBe(3);
     expect(h).toContain('cgrid lst');
-    expect(h).toContain('Clara Probe');
+    expect(h).toContain('Clara Taylor');
     expect(h).toContain('.ccard{display:flex');
     // another site's collection renders nothing
     const g = await newSite('Anderer Block');
@@ -190,12 +190,12 @@ describe('collections on a website', () => {
   it('guards paths, field types and limits', async () => {
     const f = await newSite('Regeln');
     await t.api.post(`/api/funnels/${f.id}/pages`, { name: 'Team', slug: 'team' });
-    expect((await t.api.post(`/api/funnels/${f.id}/collections`, { preset: 'team' })).data.error).toMatch(/schon eine Seite/);
+    expect((await t.api.post(`/api/funnels/${f.id}/collections`, { preset: 'team' })).data.error).toMatch(/already a page/);
     expect((await t.api.post(`/api/funnels/${f.id}/collections`, { name: 'Blog', slug: 'blog', fields: [{ key: 'a', type: 'text' }] })).status).toBe(400);
     expect((await t.api.post(`/api/funnels/${f.id}/collections`, { name: 'Leer', fields: [] })).status).toBe(400);
     const c = (await t.api.post(`/api/funnels/${f.id}/collections`, { name: 'Dinge', fields: [{ key: 'name', label: 'Name', type: 'text', required: true }, { key: 'zahl', label: 'Zahl', type: 'number' }] })).data;
     expect(c.slug).toBe('dinge');
-    expect((await t.api.post(`/api/funnels/${f.id}/collections`, { name: 'Dinge 2', slug: 'dinge', fields: [{ key: 'name', type: 'text' }] })).data.error).toMatch(/schon eine Sammlung/);
+    expect((await t.api.post(`/api/funnels/${f.id}/collections`, { name: 'Dinge 2', slug: 'dinge', fields: [{ key: 'name', type: 'text' }] })).data.error).toMatch(/already a collection/);
     const it = (await t.api.post(`/api/site-collections/${c.id}/items`, { data: { name: 'Eins' }, status: 'published' })).data;
     expect(it.slug).toBe('eins');
     expect((await t.api.post(`/api/site-collections/${c.id}/items`, { data: {} })).data.error).toMatch(/Name/);
@@ -230,13 +230,13 @@ describe('collections on a website', () => {
     const c = (await t.api.post(`/api/funnels/${f.id}/collections`, { preset: 'products' })).data;
     const bad = await t.api.post(`/api/site-collections/${c.id}/items`, { data: { name: 'X', product: 'gibtsnicht' } });
     expect(bad.status).toBe(400);
-    const it = (await t.api.post(`/api/site-collections/${c.id}/items`, { data: { name: 'Coaching', category: 'Beratung', description: 'Persönlich', product: prod.id }, status: 'published' })).data;
+    const it = (await t.api.post(`/api/site-collections/${c.id}/items`, { data: { name: 'Coaching', category: 'Consulting', description: 'Personalized coaching', product: prod.id }, status: 'published' })).data;
     const h = (await get(`/p/${f.slug}/angebote/${it.slug}`)).body;
     expect(h).toContain('<h1>Coaching</h1>');
     expect(h).toContain('Coaching-Paket');
     expect(h).toContain(`/buy/${prod.id}`);
-    expect(h).toMatch(/\d{3},\d{2}\s€/);
-    expect(h).toContain('Zur Bestellung');
+    expect(h).toContain('€583.10');
+    expect(h).toContain('Order now');
     // the other sub-account's product id is refused
     const other = (await t.api.post('/api/locations', { name: 'Fremd-Shop' })).data.id;
     const foreign = (await t.api.post('/api/products', { name: 'Fremdprodukt', price_cents: 100 }, { 'x-location-id': other })).data;

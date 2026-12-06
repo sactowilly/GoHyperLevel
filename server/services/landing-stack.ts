@@ -62,17 +62,17 @@ export function parseStack(raw: unknown): Stack | undefined {
       return {
         id: str(x?.id, 60),
         label_de: str(x?.label_de, 100),
-        label_en: str(x?.label_en, 100) || str(x?.label_de, 100),
+        label_en: str(x?.label_en, 100),
         coverage: x?.coverage,
         note_de: str(x?.coverage_note_de, 400),
-        note_en: str(x?.coverage_note_en, 400) || str(x?.coverage_note_de, 400),
+        note_en: str(x?.coverage_note_en, 400),
         tools,
         min_price: money(x?.min_price) ?? cheapest?.price ?? null,
         min_currency: x?.min_currency ? cur(x.min_currency) : cheapest?.currency ?? 'USD',
         in_total: x?.in_total !== false,
       };
     })
-    .filter((x: StackRow) => x.id && x.label_de && ['full', 'partial', 'unique'].includes(x.coverage) && (x.tools.length || x.coverage === 'unique'));
+    .filter((x: StackRow) => x.id && x.label_en && ['full', 'partial', 'unique'].includes(x.coverage) && (x.tools.length || x.coverage === 'unique'));
   if (!as_of || rows.length < 3) return undefined;
   const counted = (x: StackRow) => x.coverage !== 'unique' && x.in_total && x.min_price !== null;
   const sumOf = (list: StackRow[]) => {

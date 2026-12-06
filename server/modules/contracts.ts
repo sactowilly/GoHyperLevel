@@ -59,10 +59,10 @@ function auditHtml(app: App, c: any) {
   const rows = [
     ["Sent", when(c.sent_at)],
     ["Opened", when(c.viewed_at)],
-    [c.status === 'declined' ? 'Abgelehnt' : "Signed", when(c.signed_at)],
+    [c.status === 'declined' ? 'Declined' : 'Signed', when(c.signed_at)],
     ["Signers", c.signer_name ? `${c.signer_name}${c.signer_email ? ` (${c.signer_email})` : ''}` : ''],
-    ['IP-Adresse', c.signer_ip],
-    ['Dokument-Prüfsumme (SHA-256)', c.content_hash],
+    ['IP address', c.signer_ip],
+    ['Document checksum (SHA-256)', c.content_hash],
   ].filter(([, v]) => v);
   return `<table style="width:100%;font-size:13px;border-collapse:collapse">${rows.map(([k, v]) => `<tr><td style="padding:4px 8px 4px 0;color:#6b7280;white-space:nowrap">${k}</td><td style="padding:4px 0;overflow-wrap:anywhere">${escapeHtml(v)}</td></tr>`).join('')}</table>`;
 }
@@ -82,22 +82,22 @@ function signPage(app: App, c: any) {
     signed
       ? `<div style="margin-top:28px;border-top:1px solid var(--line);padding-top:16px">
     <p><strong>Signature</strong></p>
-    <img src="${escapeHtml(c.signature)}" alt="Unterschrift" style="max-width:320px;max-height:120px;border-bottom:1px solid #111">
+    <img src="${escapeHtml(c.signature)}" alt="Signature" style="max-width:320px;max-height:120px;border-bottom:1px solid #111">
     <p style="margin:4px 0 16px">${escapeHtml(c.signer_name)}</p>
     ${auditHtml(app, c)}
-    <p class="noprint" style="margin-top:18px"><button onclick="print()">Als PDF speichern / drucken</button></p>
+    <p class="noprint" style="margin-top:18px"><button onclick="print()">Save as PDF / print</button></p>
   </div>`
       : c.status === 'declined'
-        ? `<p class="error" style="margin-top:24px">Dieser Vertrag wurde abgelehnt.</p>`
+        ? `<p class="error" style="margin-top:24px">This contract was declined.</p>`
         : c.status === 'void'
-          ? `<p class="error" style="margin-top:24px">Dieser Vertrag ist nicht mehr gültig.</p>`
+          ? `<p class="error" style="margin-top:24px">This contract is no longer valid.</p>`
           : `<form id="sign" style="margin-top:28px;border-top:1px solid var(--line);padding-top:16px">
-    <label for="n">Vollständiger Name</label><input id="n" name="name" required value="${escapeHtml(contact ? [contact.first_name, contact.last_name].filter(Boolean).join(' ') : '')}" autocomplete="name">
-    <label style="margin-top:14px">Signature <span class="muted" style="font-weight:400">(mit Maus oder Finger zeichnen)</span></label>
+    <label for="n">Full name</label><input id="n" name="name" required value="${escapeHtml(contact ? [contact.first_name, contact.last_name].filter(Boolean).join(' ') : '')}" autocomplete="name">
+    <label style="margin-top:14px">Signature <span class="muted" style="font-weight:400">(draw with your mouse or finger)</span></label>
     <canvas id="pad" width="600" height="180" style="width:100%;max-width:600px;height:180px;border:1px dashed #9ca3af;border-radius:9px;background:#fff;touch-action:none;display:block"></canvas>
     <p style="margin:6px 0"><button type="button" class="btn secondary" id="clear" style="padding:6px 12px">Delete</button></p>
-    <label class="check" style="margin-top:12px"><input type="checkbox" name="agree" required> Ich habe den Vertrag gelesen und stimme ihm mit meiner elektronischen Unterschrift zu.</label>
-    <div class="row" style="margin-top:16px"><button type="submit">Verbindlich unterschreiben</button><button type="button" class="btn secondary" id="decline">Ablehnen</button></div>
+    <label class="check" style="margin-top:12px"><input type="checkbox" name="agree" required> I have read this contract and agree to it with my electronic signature.</label>
+    <div class="row" style="margin-top:16px"><button type="submit">Sign contract</button><button type="button" class="btn secondary" id="decline">Decline</button></div>
     <div class="error" id="err"></div>
   </form>
   <script>
@@ -110,10 +110,10 @@ function signPage(app: App, c: any) {
     cv.addEventListener('pointerup',function(){draw=false});
     document.getElementById('clear').onclick=function(){x.clearRect(0,0,cv.width,cv.height);ink=false};
     var f=document.getElementById('sign'),err=document.getElementById('err');
-    async function post(path,data){var r=await fetch('/api/public/contracts/'+T+'/'+path,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(data)});var j=await r.json();if(!r.ok)throw new Error(j.error||'Fehler');location.reload()}
-    f.onsubmit=async function(e){e.preventDefault();err.textContent='';if(!ink){err.textContent='Bitte unterschreiben.';return}
+    async function post(path,data){var r=await fetch('/api/public/contracts/'+T+'/'+path,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(data)});var j=await r.json();if(!r.ok)throw new Error(j.error||'Request failed');location.reload()}
+    f.onsubmit=async function(e){e.preventDefault();err.textContent='';if(!ink){err.textContent='Please sign before continuing.';return}
       try{await post('sign',{name:f.name.value,agree:f.agree.checked,signature:cv.toDataURL('image/png')})}catch(x){err.textContent=x.message}};
-    document.getElementById('decline').onclick=async function(){var why=prompt('Ablehnen – möchtest du uns einen Grund nennen? (optional)');if(why===null)return;try{await post('decline',{reason:why})}catch(x){err.textContent=x.message}};
+    document.getElementById('decline').onclick=async function(){var why=prompt('Decline this contract – would you like to share a reason? (optional)');if(why===null)return;try{await post('decline',{reason:why})}catch(x){err.textContent=x.message}};
   })();
   </script>`
   }
@@ -158,7 +158,7 @@ export function createSignedContract(
     updated_at: at,
   };
   app.db.insert('contracts', row);
-  if (o.contactId) logActivity(app, o.locationId, o.contactId, 'contract.signed', `Vertrag „${row.title}“ unterschrieben`);
+  if (o.contactId) logActivity(app, o.locationId, o.contactId, 'contract.signed', `Contract “${row.title}” signed`);
   app.events.emit(o.locationId, 'contract.signed', { contactId: o.contactId, contract: { id: row.id, title: row.title } });
   return { id: row.id, token: row.public_token, url: publicUrl(app, row), hash: row.content_hash };
 }
@@ -212,7 +212,7 @@ export const contractsModule: Module = {
         location_id: ctx.locationId,
         kind: ctx.body.kind === 'template' ? 'template' : 'contract',
         contact_id: contactId,
-        title: str(ctx.body.title, "Title", { max: 200 }) || tpl?.title || 'Vertrag',
+        title: str(ctx.body.title, 'Title', { max: 200 }) || tpl?.title || 'Contract',
         content: ctx.body.content !== undefined ? str(ctx.body.content, 'Text', { max: 200_000 }) : (tpl?.content ?? ''),
         status: 'draft',
         public_token: token(24),
@@ -273,10 +273,10 @@ export const contractsModule: Module = {
 
     router.get('/s/:token', 'public', (ctx) => {
       const c = db.get('SELECT * FROM contracts WHERE public_token = ?', ctx.params.token);
-      if (!c || c.kind !== 'contract' || c.status === 'draft') return html(messagePage("Not found", 'Diesen Vertrag gibt es nicht.'), 404);
+      if (!c || c.kind !== 'contract' || c.status === 'draft') return html(messagePage('Not found', 'This contract could not be found.'), 404);
       if (c.status === 'sent') {
         db.run(`UPDATE contracts SET status = 'viewed', viewed_at = ? WHERE id = ? AND status = 'sent'`, now(), c.id);
-        if (c.contact_id) logActivity(app, c.location_id, c.contact_id, 'contract.viewed', `Vertrag „${c.title}“ geöffnet`);
+        if (c.contact_id) logActivity(app, c.location_id, c.contact_id, 'contract.viewed', `Contract “${c.title}” viewed`);
       }
       return html(signPage(app, c));
     });
@@ -301,15 +301,15 @@ export const contractsModule: Module = {
         at, name, contact?.email ?? '', ctx.ip, String(ctx.req.headers['user-agent'] ?? '').slice(0, 300), sig, hash, at, c.id,
       ).changes;
       if (!done) throw new HttpError(409, "This contract is already completed");
-      if (c.contact_id) logActivity(app, c.location_id, c.contact_id, 'contract.signed', `Vertrag „${c.title}“ unterschrieben`);
-      void notifyTeam(app, c.location_id, `Vertrag unterschrieben: ${c.title}`, `${name} hat „${c.title}“ unterschrieben.\n\n${publicUrl(app, c)}`);
+      if (c.contact_id) logActivity(app, c.location_id, c.contact_id, 'contract.signed', `Contract “${c.title}” signed`);
+      void notifyTeam(app, c.location_id, `Contract signed: ${c.title}`, `${name} signed “${c.title}”.\n\n${publicUrl(app, c)}`);
       if (contact?.email)
         void sendToContact(app, c.location_id, {
           contactId: contact.id,
           channel: 'email',
-          subject: `Deine Kopie: ${c.title}`,
-          body: `Hallo ${name},\n\ndanke für deine Unterschrift. Hier kannst du den unterschriebenen Vertrag jederzeit ansehen und als PDF speichern:\n${publicUrl(app, c)}`,
-          source: 'Vertrag',
+          subject: `Your copy: ${c.title}`,
+          body: `Hello ${name},\n\nThank you for signing. You can view your signed contract and save it as a PDF here:\n${publicUrl(app, c)}`,
+          source: 'Contract',
           ignoreDnd: true,
         });
       app.events.emit(c.location_id, 'contract.signed', { contactId: c.contact_id, contract: { id: c.id, title: c.title } });
@@ -318,8 +318,8 @@ export const contractsModule: Module = {
     router.post('/api/public/contracts/:token/decline', 'public', (ctx) => {
       const c = open(ctx.params.token);
       db.run(`UPDATE contracts SET status = 'declined', signed_at = ?, decline_reason = ?, signer_ip = ?, updated_at = ? WHERE id = ?`, now(), str(ctx.body.reason, "Reason", { max: 2000 }), ctx.ip, now(), c.id);
-      if (c.contact_id) logActivity(app, c.location_id, c.contact_id, 'contract.declined', `Vertrag „${c.title}“ abgelehnt`);
-      void notifyTeam(app, c.location_id, `Vertrag abgelehnt: ${c.title}`, `Grund: ${ctx.body.reason || '–'}\n\n${publicUrl(app, c)}`);
+      if (c.contact_id) logActivity(app, c.location_id, c.contact_id, 'contract.declined', `Contract “${c.title}” declined`);
+      void notifyTeam(app, c.location_id, `Contract declined: ${c.title}`, `Reason: ${ctx.body.reason || '–'}\n\n${publicUrl(app, c)}`);
       app.events.emit(c.location_id, 'contract.declined', { contactId: c.contact_id, contract: { id: c.id, title: c.title } });
       return { ok: true };
     });

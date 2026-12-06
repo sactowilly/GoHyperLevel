@@ -39,7 +39,7 @@ export interface Stage {
 
 export const defaultStages = (): Stage[] => [
   { id: 'neu', name: "New", kind: 'new' },
-  { id: 'in_bearbeitung', name: 'In Bearbeitung', kind: 'open' },
+  { id: 'in_bearbeitung', name: 'In progress', kind: 'open' },
   { id: 'wartet', name: "Waiting for customer", kind: 'waiting', pause_sla: true },
   { id: 'geloest', name: "Resolved", kind: 'resolved' },
   { id: 'geschlossen', name: "Closed", kind: 'closed' },
@@ -92,7 +92,7 @@ const policy = (first: number, resolution: number): SlaPolicy => ({ first_respon
 
 export function defaultHelpdeskSettings(): HelpdeskSettings {
   return {
-    categories: ["General", 'Technik', "Invoice", 'Reklamation'],
+    categories: ['General', 'Technical support', 'Billing', 'Returns'],
     business_hours: defaultHours(),
     holidays: [],
     sla: {
@@ -108,18 +108,18 @@ export function defaultHelpdeskSettings(): HelpdeskSettings {
     email_to_ticket: { mode: 'off', addresses: [], keywords: [], domains: [], include_imported: false, priority: 'normal', category: '' },
     auto_reply: {
       enabled: false,
-      subject: 'Wir haben deine Anfrage erhalten [Ticket #{{ticket.number}}]',
-      body: 'Hallo {{contact.first_name|}},\n\ndanke für deine Nachricht. Wir haben dein Anliegen als Ticket #{{ticket.number}} aufgenommen und melden uns so schnell wie möglich.\n\nViele Grüße\n{{location.name}}',
+      subject: 'We received your request [Ticket #{{ticket.number}}]',
+      body: 'Hello {{contact.first_name|}},\n\nThank you for your message. We created ticket #{{ticket.number}} and will get back to you as soon as possible.\n\nBest,\n{{location.name}}',
     },
     csat: {
       enabled: true,
       delay_min: 0,
       channel: 'auto',
-      subject: 'Wie zufrieden warst du? [Ticket #{{ticket.number}}]',
-      body: 'Hallo {{contact.first_name|}},\n\nwir haben dein Anliegen „{{ticket.subject}}“ gelöst. Wie zufrieden warst du mit unserer Hilfe? Ein Klick genügt:\n\n{{csat_link}}\n\nDanke!\n{{location.name}}',
+      subject: 'How satisfied were you? [Ticket #{{ticket.number}}]',
+      body: 'Hello {{contact.first_name|}},\n\nWe resolved your request “{{ticket.subject}}”. How satisfied were you with our help? One click is all it takes:\n\n{{csat_link}}\n\nThank you!\n{{location.name}}',
     },
     portal: { enabled: true, any_contact: false },
-    help_center: { enabled: false, slug: '', title: '', intro: 'Wie können wir helfen?', color: '', domain: '', seo_title: '', seo_description: '', contact_text: '' },
+    help_center: { enabled: false, slug: '', title: '', intro: 'How can we help?', color: '', domain: '', seo_title: '', seo_description: '', contact_text: '' },
     health: defaultHealthConfig(),
   };
 }

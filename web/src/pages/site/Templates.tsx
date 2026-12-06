@@ -229,7 +229,7 @@ function Detail({ tpl, onBack, onDone }: { tpl: Meta; onBack: () => void; onDone
         <h3>{tpl.name}</h3>
         <p className="muted small">{tpl.description}</p>
         <p>
-          <Badge tone={tpl.kind === 'website' ? 'blue' : 'purple'}>{tpl.kind === 'website' ? t('Website') : t('Funnel')}</Badge> <span className="muted small">{tpl.category}</span>
+          <Badge tone={tpl.kind === 'website' ? 'blue' : 'purple'}>{tpl.kind === 'website' ? t('Website') : t('Funnel')}</Badge> <span className="muted small">{tpl.category_label}</span>
         </p>
         <Field label={t('Name deiner Website')}>
           <Input value={name} onChange={setName} placeholder={t('z. B. Müller Coaching')} autoFocus />

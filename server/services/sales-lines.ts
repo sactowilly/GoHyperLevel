@@ -52,30 +52,30 @@ export interface ProductRef {
  * product (name, text, price, tax). Ids that were given and are valid stay, the rest are minted.
  */
 export function cleanLines(input: unknown, o: { defaultTax: number; mint: () => string; product?: (id: string) => ProductRef | undefined; max?: number }): SalesLine[] {
-  if (!Array.isArray(input)) throw new LineError('Positionen: Liste erwartet');
+  if (!Array.isArray(input)) throw new LineError('Items must be a list');
   const max = o.max ?? MAX_LINES;
-  if (input.length > max) throw new LineError(`Höchstens ${max} Positionen`);
+  if (input.length > max) throw new LineError(`At most ${max} items are allowed`);
   const seen = new Set<string>();
   return input.map((raw: any, i): SalesLine => {
     const pid = typeof raw?.product_id === 'string' && raw.product_id ? raw.product_id : null;
     const product = pid ? o.product?.(pid) : undefined;
-    if (pid && !product) throw new LineError(`Position ${i + 1}: Das Produkt gibt es nicht (mehr)`);
+    if (pid && !product) throw new LineError(`Item ${i + 1}: product no longer exists`);
     const name = text(raw?.name, 300).replace(/\n/g, ' ').trim() || product?.name || '';
-    if (!name) throw new LineError(`Position ${i + 1}: Name fehlt`);
+    if (!name) throw new LineError(`Item ${i + 1}: name is required`);
     const qty = Math.round(toNumber(raw?.qty, 1) * 10000) / 10000;
-    if (!(qty > 0) || qty > 1_000_000) throw new LineError(`Position ${i + 1}: Menge muss größer als 0 sein`);
+    if (!(qty > 0) || qty > 1_000_000) throw new LineError(`Item ${i + 1}: quantity must be greater than 0`);
     const price = raw?.price_cents !== undefined && raw.price_cents !== '' && raw.price_cents !== null ? Math.round(toNumber(raw.price_cents, NaN)) : (product?.price_cents ?? 0);
-    if (!Number.isFinite(price) || Math.abs(price) > 100_000_000_00) throw new LineError(`Position ${i + 1}: Preis ungültig`);
+    if (!Number.isFinite(price) || Math.abs(price) > 100_000_000_00) throw new LineError(`Item ${i + 1}: invalid price`);
     const taxIn = raw?.tax_rate !== undefined && raw.tax_rate !== '' && raw.tax_rate !== null ? toNumber(raw.tax_rate, NaN) : (product?.tax_rate ?? o.defaultTax);
-    if (!Number.isFinite(taxIn) || taxIn < 0 || taxIn > 100) throw new LineError(`Position ${i + 1}: Steuersatz 0 bis 100 %`);
+    if (!Number.isFinite(taxIn) || taxIn < 0 || taxIn > 100) throw new LineError(`Item ${i + 1}: tax rate must be from 0 to 100%`);
     const dt: DiscountType = raw?.discount_type === 'percent' || raw?.discount_type === 'amount' ? raw.discount_type : 'none';
     let dv = dt === 'none' ? 0 : toNumber(raw?.discount_value, 0);
     if (dt === 'percent') {
-      if (dv < 0 || dv > 100) throw new LineError(`Position ${i + 1}: Rabatt 0 bis 100 %`);
+      if (dv < 0 || dv > 100) throw new LineError(`Item ${i + 1}: discount must be from 0 to 100%`);
       dv = Math.round(dv * 100) / 100;
     } else if (dt === 'amount') {
       dv = Math.round(dv);
-      if (dv < 0) throw new LineError(`Position ${i + 1}: Rabatt darf nicht negativ sein`);
+      if (dv < 0) throw new LineError(`Item ${i + 1}: discount cannot be negative`);
     }
     const line: SalesLine = {
       id: typeof raw?.id === 'string' && ID.test(raw.id) && !seen.has(raw.id) ? raw.id : o.mint(),
@@ -151,16 +151,16 @@ export function docItems(lines: SalesLine[]): LineItem[] {
     out.push(item);
     const a = lineAmounts(l);
     if (a.discount_cents > 0) {
-      const label = l.discount_type === 'percent' ? `${String(l.discount_value).replace('.', ',')} %` : 'Nachlass';
-      out.push({ name: `Rabatt ${label} auf ${l.name}`.slice(0, 300), qty: 1, price_cents: -a.discount_cents, tax_rate: l.tax_rate });
+      const label = l.discount_type === 'percent' ? `${String(l.discount_value)}%` : 'Discount';
+      out.push({ name: `${label} on ${l.name}`.slice(0, 300), qty: 1, price_cents: -a.discount_cents, tax_rate: l.tax_rate });
     }
   }
   return out;
 }
 
-/** The text of a discount for a screen ("10 %" / "50,00 €"). */
+/** The text of a discount for a screen ("10%" / "$50.00"). */
 export const discountText = (l: Pick<SalesLine, 'discount_type' | 'discount_value'>, fmt: (cents: number) => string): string =>
-  l.discount_type === 'percent' ? `${String(l.discount_value).replace('.', ',')} %` : l.discount_type === 'amount' ? fmt(l.discount_value) : '';
+  l.discount_type === 'percent' ? `${String(l.discount_value)}%` : l.discount_type === 'amount' ? fmt(l.discount_value) : '';
 
 // --- deposit ---------------------------------------------------------------------------------------------------------------------
 
@@ -177,13 +177,13 @@ export function cleanDeposit(v: unknown, current: DepositSpec = NO_DEPOSIT): Dep
   const mode = b.mode === 'deposit' || b.mode === 'full' || b.mode === 'none' ? b.mode : current.mode;
   const type = b.type === 'amount' || b.type === 'percent' ? b.type : current.type;
   let value = b.value === undefined ? current.value : toNumber(b.value, NaN);
-  if (!Number.isFinite(value)) throw new LineError('Anzahlung: Zahl erwartet');
+  if (!Number.isFinite(value)) throw new LineError('Deposit must be a number');
   if (type === 'percent') {
     value = Math.round(value * 100) / 100;
-    if (mode === 'deposit' && (value <= 0 || value >= 100)) throw new LineError('Anzahlung: mehr als 0 und weniger als 100 %');
+    if (mode === 'deposit' && (value <= 0 || value >= 100)) throw new LineError('Deposit must be greater than 0% and less than 100%');
   } else {
     value = Math.round(value);
-    if (mode === 'deposit' && value <= 0) throw new LineError('Anzahlung: Betrag muss größer als 0 sein');
+    if (mode === 'deposit' && value <= 0) throw new LineError('Deposit amount must be greater than 0');
   }
   return { mode, type, value };
 }
@@ -195,11 +195,11 @@ export function cleanDeposit(v: unknown, current: DepositSpec = NO_DEPOSIT): Dep
  */
 export function depositLines(totals: Pick<Totals, 'groups' | 'subtotal_cents'>, spec: Pick<DepositSpec, 'type' | 'value'>, label: string, mode: TaxMode = 'standard'): { items: LineItem[]; totals: Totals } {
   const groups = totals.groups.filter((g) => g.net_cents !== 0);
-  if (!groups.length || totals.subtotal_cents <= 0) throw new LineError('Für eine Anzahlung braucht das Angebot einen Betrag');
+  if (!groups.length || totals.subtotal_cents <= 0) throw new LineError('A quote must have a positive total to accept a deposit');
   let nets: number[];
   if (spec.type === 'percent') nets = groups.map((g) => taxOf(g.net_cents, spec.value));
   else {
-    if (spec.value > totals.subtotal_cents) throw new LineError('Die Anzahlung ist höher als der Angebotswert');
+    if (spec.value > totals.subtotal_cents) throw new LineError('Deposit cannot exceed the quote total');
     nets = groups.map((g) => Math.floor((g.net_cents * spec.value) / totals.subtotal_cents));
     let rest = spec.value - nets.reduce((n, x) => n + x, 0);
     const order = groups.map((g, i) => i).sort((a, b) => groups[b].net_cents - groups[a].net_cents);
@@ -209,7 +209,7 @@ export function depositLines(totals: Pick<Totals, 'groups' | 'subtotal_cents'>, 
     .map((g, i) => ({ g, net: nets[i] }))
     .filter((x) => x.net > 0)
     .map(({ g, net }) => ({
-      name: groups.length > 1 && mode === 'standard' ? `${label} (${String(g.rate).replace('.', ',')} % USt)` : label,
+      name: groups.length > 1 && mode === 'standard' ? `${label} (${String(g.rate)}% sales tax)` : label,
       qty: 1,
       price_cents: net,
       tax_rate: g.rate,

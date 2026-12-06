@@ -1,6 +1,6 @@
 import { addDaysYmd, ymdInTz } from '../core/time.js';
 import { centsToMoney } from '../core/util.js';
-import { deYmd, type LineItem, type TaxMode } from './invoice-model.js';
+import { type LineItem, type TaxMode } from './invoice-model.js';
 import { LineError, cleanLines, docItems, lineAmounts, salesTotals, type SalesLine, type SalesTotals } from './sales-lines.js';
 
 /**
@@ -35,7 +35,7 @@ export interface Selection {
 
 export const QUOTE_STATUSES = ['draft', 'sent', 'viewed', 'accepted', 'declined', 'expired', 'void'] as const;
 export type QuoteStatus = (typeof QUOTE_STATUSES)[number];
-export const QUOTE_STATUS_LABEL: Record<QuoteStatus, string> = { draft: 'Entwurf', sent: "Sent", viewed: 'Angesehen', accepted: 'Angenommen', declined: 'Abgelehnt', expired: "Expired", void: "Withdrawn" };
+export const QUOTE_STATUS_LABEL: Record<QuoteStatus, string> = { draft: 'Draft', sent: 'Sent', viewed: 'Viewed', accepted: 'Accepted', declined: 'Declined', expired: 'Expired', void: 'Withdrawn' };
 /** Quotes the customer can still answer. */
 export const OPEN_STATUSES: QuoteStatus[] = ['sent', 'viewed'];
 
@@ -64,16 +64,16 @@ export function cleanQuoteDoc(input: { items?: unknown; options?: unknown }, o: 
     return id;
   };
   const rawItems = input.items === undefined ? [] : input.items;
-  if (!Array.isArray(rawItems)) throw new LineError('Positionen: Liste erwartet');
+  if (!Array.isArray(rawItems)) throw new LineError('Items must be a list');
   const items = flagged(rawItems, cleanLines(rawItems, lineOpts));
   const rawOptions = input.options === undefined ? [] : input.options;
-  if (!Array.isArray(rawOptions)) throw new LineError('Varianten: Liste erwartet');
-  if (rawOptions.length > MAX_OPTIONS) throw new LineError(`Höchstens ${MAX_OPTIONS} Varianten`);
+  if (!Array.isArray(rawOptions)) throw new LineError('Options must be a list');
+  if (rawOptions.length > MAX_OPTIONS) throw new LineError(`At most ${MAX_OPTIONS} options are allowed`);
   const options = rawOptions.map((r: any, i): QuoteOption => {
     const list = Array.isArray(r?.items) ? r.items : [];
-    if (!list.length) throw new LineError(`Variante ${i + 1}: mindestens eine Position`);
+    if (!list.length) throw new LineError(`Option ${i + 1}: add at least one item`);
     const name = text(r?.name, 120).replace(/\n/g, ' ').trim();
-    if (!name) throw new LineError(`Variante ${i + 1}: Name fehlt`);
+    if (!name) throw new LineError(`Option ${i + 1}: name is required`);
     return { id: uniq(r?.id), name, description: text(r?.description, 1000).trim(), recommended: !!r?.recommended, items: flagged(list, cleanLines(list, lineOpts)) };
   });
   // The ids of positions must be unique across the whole quote: the customer's choice names them.
@@ -85,8 +85,8 @@ export function cleanQuoteDoc(input: { items?: unknown; options?: unknown }, o: 
     let seen = false;
     for (const x of options) if (x.recommended) (x.recommended = !seen), (seen = true);
   }
-  if (!items.length && !options.length) throw new LineError('Das Angebot braucht mindestens eine Position');
-  if (!items.some((x) => !x.optional) && !options.length) throw new LineError('Mindestens eine Position darf nicht optional sein');
+  if (!items.length && !options.length) throw new LineError('Add at least one item to the quote');
+  if (!items.some((x) => !x.optional) && !options.length) throw new LineError('At least one item must be required');
   return { items, options };
 }
 
@@ -103,14 +103,14 @@ export function resolveSelection(doc: QuoteDoc, sel?: { option_id?: unknown; opt
   if (doc.options.length === 1) option = doc.options[0];
   else if (doc.options.length > 1) {
     const wanted = typeof sel?.option_id === 'string' ? doc.options.find((o) => o.id === sel.option_id) : undefined;
-    if (!wanted && (strict || (sel?.option_id !== undefined && sel?.option_id !== null && sel?.option_id !== ''))) throw new LineError('Bitte eine Variante wählen');
+    if (!wanted && (strict || (sel?.option_id !== undefined && sel?.option_id !== null && sel?.option_id !== ''))) throw new LineError('Please choose an option');
     option = wanted ?? defaultOption(doc);
   }
   const pool = [...doc.items, ...(option?.items ?? [])].filter((x) => x.optional);
   let optional_ids: string[];
   if (sel && Array.isArray(sel.optional_ids)) {
     const asked = new Set(sel.optional_ids.map(String));
-    for (const a of asked) if (!pool.some((x) => x.id === a)) throw new LineError('Eine gewählte optionale Position gibt es nicht');
+    for (const a of asked) if (!pool.some((x) => x.id === a)) throw new LineError('A selected optional item is not available');
     optional_ids = pool.filter((x) => asked.has(x.id)).map((x) => x.id);
   } else optional_ids = pool.filter((x) => x.selected).map((x) => x.id);
   return { option_id: option?.id ?? null, optional_ids };
@@ -172,19 +172,19 @@ export function quoteContractText(q: {
   const option = q.doc.options.find((o) => o.id === q.selection.option_id);
   const lines = selectedItems(q.doc, q.selection).map((l) => {
     const a = lineAmounts(l);
-    const qty = String(l.qty).replace('.', ',');
-    const off = a.discount_cents ? `, Rabatt ${money(a.discount_cents)}` : '';
+    const qty = String(l.qty);
+    const off = a.discount_cents ? `, discount ${money(a.discount_cents)}` : '';
     return `- ${l.name}: ${qty} × ${money(l.price_cents)}${off} = ${money(a.net_cents)}`;
   });
-  const out = [`# Angebot ${q.number}`, '', `**${q.title || "Quote"}**`, `Für: ${q.customer}`, `Von: ${q.seller}`];
-  if (q.valid_until) out.push(`Gültig bis: ${deYmd(q.valid_until)}`);
+  const out = [`# Quote ${q.number}`, '', `**${q.title || 'Quote'}**`, `For: ${q.customer}`, `From: ${q.seller}`];
+  if (q.valid_until) out.push(`Valid through: ${new Date(`${q.valid_until}T12:00:00Z`).toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric', timeZone: 'UTC' })}`);
   if (q.intro.trim()) out.push('', q.intro.trim());
-  if (option) out.push('', `## Gewählte Variante: ${option.name}`, ...(option.description ? [option.description] : []));
-  out.push('', '## Positionen', ...lines, '', `Summe netto: ${money(q.totals.subtotal_cents)}`);
-  for (const g of q.totals.groups) if (g.rate > 0) out.push(`Umsatzsteuer ${String(g.rate).replace('.', ',')} %: ${money(g.tax_cents)}`);
-  out.push(`**Gesamtbetrag: ${money(q.totals.total_cents)}**`);
-  if (q.deposit) out.push('', `Bei Annahme fällig: ${q.deposit.label} – ${money(q.deposit.total_cents)}`);
-  if (q.terms.trim()) out.push('', '## Bedingungen', q.terms.trim());
-  out.push('', 'Mit meiner elektronischen Unterschrift nehme ich dieses Angebot verbindlich an.');
+  if (option) out.push('', `## Selected option: ${option.name}`, ...(option.description ? [option.description] : []));
+  out.push('', '## Items', ...lines, '', `Subtotal: ${money(q.totals.subtotal_cents)}`);
+  for (const g of q.totals.groups) if (g.rate > 0) out.push(`Sales tax ${String(g.rate)}%: ${money(g.tax_cents)}`);
+  out.push(`**Total amount: ${money(q.totals.total_cents)}**`);
+  if (q.deposit) out.push('', `Due upon acceptance: ${q.deposit.label} – ${money(q.deposit.total_cents)}`);
+  if (q.terms.trim()) out.push('', '## Terms', q.terms.trim());
+  out.push('', 'I accept this quote with my electronic signature.');
   return out.join('\n');
 }

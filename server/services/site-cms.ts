@@ -22,7 +22,7 @@ export const FIELD_LABEL: Record<FieldType, string> = {
   phone: "Phone",
   date: "Date",
   bool: "Yes/No",
-  select: 'Auswahl',
+  select: 'choice',
   tags: "Tags",
   product: "Product (buy button)",
   rating: "Rating (1–5 stars)",
@@ -189,9 +189,9 @@ export function cleanData(fields: Field[], data: unknown, products?: (id: string
   return out;
 }
 
-const DE_DATE = (iso: string) => {
+const EN_DATE = (iso: string) => {
   const [y, m, d] = iso.split('-');
-  return `${d}.${m}.${y}`;
+  return `${m}/${d}/${y}`;
 };
 
 /** A value as text for a placeholder or a card. */
@@ -199,11 +199,11 @@ export function display(f: Field | undefined, v: unknown): string {
   if (v === undefined || v === null || v === '') return '';
   switch (f?.type) {
     case 'date':
-      return /^\d{4}-\d{2}-\d{2}$/.test(String(v)) ? DE_DATE(String(v)) : String(v);
+      return /^\d{4}-\d{2}-\d{2}$/.test(String(v)) ? EN_DATE(String(v)) : String(v);
     case 'bool':
       return v ? "Yes" : "No";
     case 'number':
-      return new Intl.NumberFormat('de-DE', { maximumFractionDigits: 6 }).format(Number(v));
+      return new Intl.NumberFormat('en-US', { maximumFractionDigits: 6 }).format(Number(v));
     case 'tags':
       return Array.isArray(v) ? v.join(', ') : String(v);
     case 'rating':
@@ -330,68 +330,68 @@ export const PRESETS: Preset[] = [
   {
     key: 'team',
     name: 'Team',
-    singular: 'Teammitglied',
-    description: 'Ansprechpartner mit Foto, Rolle und Kurzvorstellung – für „Über uns“.',
+    singular: 'Team member',
+    description: 'Team contacts with a photo, role, and short bio for an About page.',
     slug: 'team',
     fields: [
       { key: 'name', label: 'Name', type: 'text', required: true },
       { key: 'role', label: "Role", type: 'text' },
-      { key: 'department', label: 'Bereich', type: 'select', options: ['Geschäftsführung', 'Beratung', 'Service'], filterable: true },
-      { key: 'photo', label: 'Foto', type: 'image' },
-      { key: 'bio', label: 'Kurzvorstellung', type: 'longtext' },
-      { key: 'email', label: 'E-Mail', type: 'email' },
+      { key: 'department', label: 'Department', type: 'select', options: ['Leadership', 'Consulting', 'Service'], filterable: true },
+      { key: 'photo', label: 'Photo', type: 'image' },
+      { key: 'bio', label: 'Short bio', type: 'longtext' },
+      { key: 'email', label: 'Email', type: 'email' },
       { key: 'phone', label: "Phone", type: 'phone' },
     ],
-    settings: { meta_fields: ['role'], columns: 3, button_text: 'Mehr über mich' },
-    detail: () => detailLayout('{{name}}', '{{photo}}', [{ id: 'r', type: 'text', text: '**{{role}}**' } as Block, { id: 'b', type: 'text', text: '{{bio}}' } as Block, { id: 'm', type: 'button', text: 'E-Mail schreiben', url: 'mailto:{{email}}' } as Block]),
+    settings: { meta_fields: ['role'], columns: 3, button_text: 'More about me' },
+    detail: () => detailLayout('{{name}}', '{{photo}}', [{ id: 'r', type: 'text', text: '**{{role}}**' } as Block, { id: 'b', type: 'text', text: '{{bio}}' } as Block, { id: 'm', type: 'button', text: 'Email me', url: 'mailto:{{email}}' } as Block]),
     samples: [
-      { name: 'Anna Beispiel', role: 'Geschäftsführerin', department: 'Geschäftsführung', bio: 'Gründerin und Ansprechpartnerin für alle Fragen rund um Ihr Projekt. Hier steht eine kurze, persönliche Vorstellung.', email: 'anna@beispiel.de' },
-      { name: 'Ben Muster', role: 'Berater', department: 'Beratung', bio: 'Begleitet Kundinnen und Kunden von der ersten Idee bis zum Ergebnis.', email: 'ben@beispiel.de' },
-      { name: 'Clara Probe', role: 'Kundenservice', department: 'Service', bio: 'Sorgt dafür, dass jede Anfrage schnell beantwortet wird.', email: 'clara@beispiel.de' },
+      { name: 'Anna Example', role: 'Founder', department: 'Leadership', bio: 'Your main contact for questions about your project. Add a short, personal introduction here.', email: 'anna@example.com' },
+      { name: 'Ben Sample', role: 'Consultant', department: 'Consulting', bio: 'Helps customers move from the first idea to a finished result.', email: 'ben@example.com' },
+      { name: 'Clara Taylor', role: 'Customer support', department: 'Service', bio: 'Makes sure every inquiry receives a prompt response.', email: 'clara@example.com' },
     ],
   },
   {
     key: 'projects',
-    name: 'Projekte & Referenzen',
+    name: 'Projects & case studies',
     singular: "Project",
-    description: 'Referenzen mit Bild, Kategorie und Beschreibung – filterbar nach Kategorie.',
+    description: 'Case studies with an image, category, and description, filterable by category.',
     slug: 'projekte',
     fields: [
       { key: 'title', label: "Title", type: 'text', required: true },
-      { key: 'category', label: "Category", type: 'select', options: ['Neubau', 'Sanierung', 'Umbau'], filterable: true },
-      { key: 'image', label: 'Titelbild', type: 'image' },
-      { key: 'summary', label: 'Kurzbeschreibung', type: 'text' },
+      { key: 'category', label: 'Category', type: 'select', options: ['New build', 'Renovation', 'Remodel'], filterable: true },
+      { key: 'image', label: 'Cover image', type: 'image' },
+      { key: 'summary', label: 'Summary', type: 'text' },
       { key: 'description', label: "Description", type: 'longtext' },
-      { key: 'date', label: 'Fertigstellung', type: 'date' },
+      { key: 'date', label: 'Completion date', type: 'date' },
       { key: 'client', label: "Customer", type: 'text' },
     ],
-    settings: { text_field: 'summary', meta_fields: ['category', 'date'], columns: 3, sort_field: 'date', sort_dir: 'desc', button_text: 'Zum Projekt' },
+    settings: { text_field: 'summary', meta_fields: ['category', 'date'], columns: 3, sort_field: 'date', sort_dir: 'desc', button_text: 'View project' },
     detail: () =>
       detailLayout('{{title}}', '{{image}}', [{ id: 's', type: 'text', text: '**{{category}}** · {{date}} · {{client}}' } as Block, { id: 'd', type: 'text', text: '{{description}}' } as Block], [
-        newSection([12], [[{ id: 'cta', type: 'cta', heading: 'Ihr Projekt ist das nächste?', text: 'Wir beraten Sie gern – unverbindlich und persönlich.', button_text: 'Anfrage senden', button_url: 'page:kontakt' } as Block]], { pad_y: 40, id: 'sec_cta' }),
+        newSection([12], [[{ id: 'cta', type: 'cta', heading: 'Could this be your next project?', text: 'We would be glad to discuss your project, with no obligation.', button_text: 'Send an inquiry', button_url: 'page:kontakt' } as Block]], { pad_y: 40, id: 'sec_cta' }),
       ]),
     samples: [
-      { title: 'Einfamilienhaus in Stadtnähe', category: 'Neubau', summary: 'Energieeffizientes Haus mit offener Küche und Garten.', description: 'Hier beschreiben Sie das Projekt: Aufgabe, Lösung, Ergebnis.\n\n- Bauzeit: 9 Monate\n- Besonderheit: Holzbauweise', date: '2026-06-15', client: 'Familie Beispiel' },
-      { title: 'Altbau mit neuem Gesicht', category: 'Sanierung', summary: 'Denkmalgerechte Sanierung einer Gründerzeitvilla.', description: 'Beschreibung des Projekts.', date: '2026-03-01', client: 'Muster GmbH' },
-      { title: 'Dachgeschoss-Ausbau', category: 'Umbau', summary: 'Aus dem Speicher wurde eine helle Wohnung.', description: 'Beschreibung des Projekts.', date: '2025-11-20', client: 'Herr Probe' },
+      { title: 'Energy-efficient family home', category: 'New build', summary: 'A bright home with an open kitchen and garden.', description: 'Describe the project: challenge, solution, and result.\n\n- Construction time: 9 months\n- Feature: timber frame', date: '2026-06-15', client: 'The Example family' },
+      { title: 'Historic villa renovation', category: 'Renovation', summary: 'A careful renovation of a historic villa.', description: 'Project description.', date: '2026-03-01', client: 'Sample Homes Ltd.' },
+      { title: 'Attic conversion', category: 'Remodel', summary: 'A bright new apartment created from an attic.', description: 'Project description.', date: '2025-11-20', client: 'Taylor Sample' },
     ],
   },
   {
     key: 'products',
     name: "Products",
     singular: "Product",
-    description: 'Angebote mit Bild, Preis und Kauf-Button (verknüpft mit deinen Produkten und Stripe).',
+    description: 'Offers with an image, price, and purchase button connected to your products and Stripe.',
     slug: 'angebote',
     fields: [
       { key: 'name', label: 'Name', type: 'text', required: true },
-      { key: 'category', label: "Category", type: 'select', options: ['Beratung', "Course", "Package"], filterable: true },
+      { key: 'category', label: "Category", type: 'select', options: ['Consulting', "Course", "Package"], filterable: true },
       { key: 'image', label: "Image", type: 'image' },
-      { key: 'summary', label: 'Kurzbeschreibung', type: 'text' },
+      { key: 'summary', label: 'Summary', type: 'text' },
       { key: 'description', label: "Description", type: 'longtext' },
-      { key: 'product', label: 'Produkt für den Kauf-Button', type: 'product' },
-      { key: 'badge', label: 'Aufkleber (z. B. „Neu“)', type: 'text' },
+      { key: 'product', label: 'Product for purchase button', type: 'product' },
+      { key: 'badge', label: 'Badge (for example “New”)', type: 'text' },
     ],
-    settings: { text_field: 'summary', meta_fields: ['category', 'badge'], columns: 3, button_text: 'Ansehen' },
+    settings: { text_field: 'summary', meta_fields: ['category', 'badge'], columns: 3, button_text: 'View offer' },
     detail: () =>
       detailLayout('{{name}}', '{{image}}', [
         { id: 's', type: 'text', text: '**{{category}}** {{badge}}' } as Block,
@@ -399,68 +399,68 @@ export const PRESETS: Preset[] = [
         { id: 'p', type: 'product', product_id: '{{product.id}}' } as Block,
       ]),
     samples: [
-      { name: 'Erstberatung', category: 'Beratung', summary: '60 Minuten Klarheit zu Ihrem Vorhaben.', description: 'Beschreiben Sie, was enthalten ist und für wen das Angebot passt.', badge: 'Beliebt' },
-      { name: 'Online-Kurs', category: "Course", summary: 'Schritt für Schritt zum Ergebnis – in Ihrem Tempo.', description: 'Inhalte, Dauer, Voraussetzungen.' },
-      { name: 'Komplett-Paket', category: "Package", summary: 'Alles aus einer Hand, zum Festpreis.', description: 'Leistungsumfang und Ablauf.', badge: "New" },
+      { name: 'Introductory consultation', category: 'Consulting', summary: 'Get clarity on your project in a 60-minute call.', description: 'Describe what is included and who this offer is for.', badge: 'Popular' },
+      { name: 'Online course', category: 'Course', summary: 'Move step by step toward your goal, at your own pace.', description: 'Topics, duration, and prerequisites.' },
+      { name: 'Complete package', category: 'Package', summary: 'Everything you need at one fixed price.', description: 'Scope of work and process.', badge: 'New' },
     ],
   },
   {
     key: 'testimonials',
     name: "Testimonials",
     singular: "Testimonial",
-    description: 'Zitate mit Name, Foto und Sternen – für Startseite und Angebotsseiten.',
+    description: 'Customer quotes with a name, photo, and rating for home and offer pages.',
     slug: 'kundenstimmen',
     fields: [
       { key: 'author', label: 'Name', type: 'text', required: true },
-      { key: 'role', label: 'Funktion / Ort', type: 'text' },
+      { key: 'role', label: 'Role / location', type: 'text' },
       { key: 'quote', label: "Quote", type: 'longtext', required: true },
-      { key: 'rating', label: 'Sterne', type: 'rating' },
-      { key: 'photo', label: 'Foto', type: 'image' },
+      { key: 'rating', label: 'Rating', type: 'rating' },
+      { key: 'photo', label: 'Photo', type: 'image' },
     ],
     settings: { title_field: 'author', text_field: 'quote', meta_fields: ['role', 'rating'], columns: 3, detail_pages: false, layout: 'grid' },
     detail: () => [],
     samples: [
-      { author: 'Sabine K.', role: 'Geschäftsführerin', quote: 'Schnell, freundlich und genau das, was wir gebraucht haben. Wir würden jederzeit wieder zusammenarbeiten.', rating: 5 },
-      { author: 'Markus T.', role: 'Selbstständig', quote: 'Der Prozess war klar strukturiert, die Ergebnisse haben uns überzeugt.', rating: 5 },
-      { author: 'Julia R.', role: 'Kundin seit 2023', quote: 'Endlich jemand, der zuhört und mitdenkt. Sehr empfehlenswert.', rating: 4 },
+      { author: 'S. Morgan', role: 'Founder', quote: 'Fast, thoughtful service and exactly what we needed. We would happily work together again.', rating: 5 },
+      { author: 'M. Turner', role: 'Independent consultant', quote: 'The process was clear and well organized, and the results exceeded our expectations.', rating: 5 },
+      { author: 'J. Reed', role: 'Customer since 2023', quote: 'At last, a team that listens and thinks ahead. Highly recommended.', rating: 4 },
     ],
   },
   {
     key: 'faq',
     name: "Frequently asked questions",
     singular: "Question",
-    description: 'Fragen und Antworten, gruppiert nach Thema – eine zentrale Pflege für mehrere Seiten.',
+    description: 'Questions and answers grouped by topic, managed in one place for multiple pages.',
     slug: 'fragen',
     fields: [
       { key: 'question', label: "Question", type: 'text', required: true },
-      { key: 'answer', label: 'Antwort', type: 'longtext', required: true },
-      { key: 'topic', label: "Topic", type: 'select', options: ["General", "Pricing", 'Ablauf'], filterable: true },
+      { key: 'answer', label: 'Answer', type: 'longtext', required: true },
+      { key: 'topic', label: 'Topic', type: 'select', options: ['General', 'Pricing', 'Process'], filterable: true },
     ],
     settings: { title_field: 'question', text_field: 'answer', meta_fields: ['topic'], layout: 'list', columns: 1, per_page: 24, detail_pages: false },
     detail: () => [],
     samples: [
-      { question: 'Wie läuft die Zusammenarbeit ab?', answer: 'Wir starten mit einem kostenlosen Erstgespräch und erstellen danach ein Angebot.', topic: 'Ablauf' },
-      { question: 'Was kostet das?', answer: 'Das hängt vom Umfang ab. Im Erstgespräch nennen wir Ihnen einen Preisrahmen.', topic: "Pricing" },
+      { question: 'How does the project work?', answer: 'We start with an introductory call and then prepare a proposal.', topic: 'Process' },
+      { question: 'How much does it cost?', answer: 'It depends on the scope. We will discuss a price range during the introductory call.', topic: 'Pricing' },
     ],
   },
   {
     key: 'jobs',
-    name: 'Stellenangebote',
-    singular: 'Stelle',
-    description: 'Offene Stellen mit Ort, Art und Beschreibung – jede mit eigener Seite.',
+    name: 'Open positions',
+    singular: 'Position',
+    description: 'Job openings with a location, type, and description, each with its own page.',
     slug: 'karriere',
     fields: [
-      { key: 'title', label: 'Stellenbezeichnung', type: 'text', required: true },
-      { key: 'location', label: 'Ort', type: 'text' },
-      { key: 'type', label: 'Art', type: 'select', options: ['Vollzeit', 'Teilzeit', 'Ausbildung', 'Minijob'], filterable: true },
+      { key: 'title', label: 'Job title', type: 'text', required: true },
+      { key: 'location', label: 'Location', type: 'text' },
+      { key: 'type', label: 'Type', type: 'select', options: ['Full-time', 'Part-time', 'Internship', 'Contract'], filterable: true },
       { key: 'description', label: "Description", type: 'longtext' },
-      { key: 'apply_email', label: 'Bewerbung an', type: 'email' },
+      { key: 'apply_email', label: 'Apply by email', type: 'email' },
     ],
-    settings: { text_field: 'description', meta_fields: ['location', 'type'], layout: 'list', columns: 1, button_text: 'Zur Stelle' },
+    settings: { text_field: 'description', meta_fields: ['location', 'type'], layout: 'list', columns: 1, button_text: 'View position' },
     detail: () => [
-      newSection([12], [[h('{{title}}'), { id: 'm', type: 'text', text: '**{{type}}** · {{location}}' } as Block, { id: 'd', type: 'text', text: '{{description}}' } as Block, { id: 'b', type: 'button', text: 'Jetzt bewerben', url: 'mailto:{{apply_email}}' } as Block]], { pad_y: 56, width: 'narrow', id: 'sec_job' }),
+      newSection([12], [[h('{{title}}'), { id: 'm', type: 'text', text: '**{{type}}** · {{location}}' } as Block, { id: 'd', type: 'text', text: '{{description}}' } as Block, { id: 'b', type: 'button', text: 'Apply now', url: 'mailto:{{apply_email}}' } as Block]], { pad_y: 56, width: 'narrow', id: 'sec_job' }),
     ],
-    samples: [{ title: 'Kundenberater (m/w/d)', location: 'Berlin', type: 'Vollzeit', description: 'Das erwartet Sie:\n\n- Beratung von Kundinnen und Kunden\n- Eigenverantwortliches Arbeiten', apply_email: 'jobs@beispiel.de' }],
+    samples: [{ title: 'Customer success specialist', location: 'Berlin', type: 'Full-time', description: 'What you will do:\n\n- Support and advise customers\n- Own your work and projects', apply_email: 'jobs@example.com' }],
   },
 ];
 

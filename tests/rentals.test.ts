@@ -35,11 +35,11 @@ describe('rules (pure)', () => {
     expect(rangeOf('day', { from: '2027-03-10', to: '2027-03-12' })).toEqual({ from: '2027-03-10', to: '2027-03-13', units: 3 });
     expect(rangeOf('day', { from: '2027-03-10', to: '2027-03-10' }).units).toBe(1);
     expect(rangeOf('night', { from: '2027-03-30', days: 3 })).toEqual({ from: '2027-03-30', to: '2027-04-02', units: 3 });
-    expect(() => rangeOf('night', { from: '2027-03-10', to: '2027-03-10' })).toThrow(/Abreise/);
+    expect(() => rangeOf('night', { from: '2027-03-10', to: '2027-03-10' })).toThrow(/departure/i);
     expect(() => rangeOf('day', { from: '2027-02-30', to: '2027-03-01' })).toThrow();
-    expect(() => rangeOf('day', { from: '2027-03-10' })).toThrow(/Anzahl/);
-    expect(unitsProblem({ unit: 'night', min_units: 2, max_units: 7 }, 1)).toMatch(/Mindestens 2 Nächte/);
-    expect(unitsProblem({ unit: 'day', min_units: 1, max_units: 3 }, 4)).toMatch(/Höchstens 3 Tage/);
+    expect(() => rangeOf('day', { from: '2027-03-10' })).toThrow(/number of days/);
+    expect(unitsProblem({ unit: 'night', min_units: 2, max_units: 7 }, 1)).toMatch(/At least 2 nights/);
+    expect(unitsProblem({ unit: 'day', min_units: 1, max_units: 3 }, 4)).toMatch(/At most 3 days/);
     expect(unitsProblem({ unit: 'day', min_units: 1, max_units: 0 }, 300)).toBeNull();
   });
 
@@ -116,15 +116,15 @@ describe('availability and overlap', () => {
     expect(await free(ids.bikes, '2027-03-09', 5)).toEqual([3, 1, 1, 1, 3]);
     // the appointment spans the days (shown across them in the calendar view), with the confirmation e-mail of the calendar
     const a = t.app.db.get<any>('SELECT * FROM appointments WHERE id = ?', r.data.booking.appointment_id);
-    expect(a).toMatchObject({ calendar_id: ids.bikesCal, start_at: '2027-03-10T08:00:00.000Z', end_at: '2027-03-12T17:00:00.000Z', status: 'confirmed', source: 'Buchungsseite' });
+    expect(a).toMatchObject({ calendar_id: ids.bikesCal, start_at: '2027-03-10T08:00:00.000Z', end_at: '2027-03-12T17:00:00.000Z', status: 'confirmed', source: 'Booking page' });
     expect(a.title).toContain('×2');
     const mail = t.app.db.get<any>(`SELECT subject, body FROM messages WHERE contact_id = ? AND source = 'Terminbestätigung'`, a.contact_id);
-    expect(mail.subject).toBe('Buchung bestätigt: E-Bike');
-    expect(mail.body).toContain('10.03.2027 – 12.03.2027 · 3 Tage · 2 Stück');
+    expect(mail.subject).toBe('Booking confirmed: E-Bike');
+    expect(mail.body).toContain('Mar 10, 2027 – Mar 12, 2027 · 3 days · 2 units');
     // too many for the free rest, a day after the range is fine
     const over = await pub('/api/public/rentals/e-bike/book', { from: '2027-03-12', to: '2027-03-12', qty: 2, ...person(2) });
     expect(over.status).toBe(409);
-    expect(over.data.error).toMatch(/nur noch 1 frei/);
+    expect(over.data.error).toMatch(/only 1 unit/i);
     expect((await pub('/api/public/rentals/e-bike/book', { from: '2027-03-13', days: 1, qty: 3, ...person(3) })).data.status).toBe('confirmed');
   });
 
@@ -135,7 +135,7 @@ describe('availability and overlap', () => {
     expect((await book('2027-03-01', '2027-03-03', 3)).data.status).toBe('confirmed'); // check-out on the check-in day
     const clash = await book('2027-03-04', '2027-03-06', 4);
     expect(clash.status).toBe(409);
-    expect(clash.data.error).toMatch(/nichts mehr frei/);
+    expect(clash.data.error).toMatch(/No units are available/);
     expect((await book('2027-03-06', '2027-03-08', 5)).status).toBe(409);
     expect(await free(ids.room, '2027-03-01', 8)).toEqual([0, 0, 0, 0, 0, 0, 1, 1]);
     // the stays as appointments: check-out 10:00 and the next check-in 14:00 on the same day
@@ -146,11 +146,11 @@ describe('availability and overlap', () => {
 
   it('checks length, horizon and the past; a quote says why', async () => {
     const qt = (qs: string) => t.api.get(`/api/rentals/${ids.flat}/quote?${qs}`).then((r) => r.data);
-    expect(await qt('from=2027-04-01&to=2027-04-02')).toMatchObject({ ok: false, problem: 'Mindestens 2 Nächte' });
-    expect(await qt('from=2027-04-01&days=20')).toMatchObject({ ok: false, problem: 'Höchstens 14 Nächte' });
-    expect(await qt('from=2027-02-20&to=2027-02-23')).toMatchObject({ ok: false, problem: expect.stringMatching(/Vergangenheit/) });
-    expect(await qt('from=2029-01-01&to=2029-01-03')).toMatchObject({ ok: false, problem: expect.stringMatching(/im Voraus/) });
-    expect(await qt('from=2027-04-01&to=2027-04-04&qty=2')).toMatchObject({ ok: false, problem: 'Es gibt nur 1 Stück' });
+    expect(await qt('from=2027-04-01&to=2027-04-02')).toMatchObject({ ok: false, problem: 'At least 2 nights' });
+    expect(await qt('from=2027-04-01&days=20')).toMatchObject({ ok: false, problem: 'At most 14 nights' });
+    expect(await qt('from=2027-02-20&to=2027-02-23')).toMatchObject({ ok: false, problem: expect.stringMatching(/past/i) });
+    expect(await qt('from=2029-01-01&to=2029-01-03')).toMatchObject({ ok: false, problem: expect.stringMatching(/advance/i) });
+    expect(await qt('from=2027-04-01&to=2027-04-04&qty=2')).toMatchObject({ ok: false, problem: 'Only 1 unit available' });
     expect((await t.api.get(`/api/rentals/${ids.flat}/quote?from=kaputt`)).status).toBe(400);
   });
 
@@ -163,7 +163,7 @@ describe('availability and overlap', () => {
   it('a cancelled booking gives its units back (link in the confirmation, until the start)', async () => {
     const r = await t.api.post(`/api/rentals/${ids.room}/book`, { from: '2027-03-20', to: '2027-03-22', ...person('c') });
     const token = t.app.db.get<any>('SELECT manage_token FROM appointments WHERE id = ?', r.data.booking.appointment_id).manage_token;
-    expect(await (await t.api.raw(`/book/manage/${token}`)).text()).toContain('Buchung absagen');
+    expect(await (await t.api.raw(`/book/manage/${token}`)).text()).toContain('Cancel booking');
     expect(await free(ids.room, '2027-03-20', 2)).toEqual([0, 0]);
     expect((await pub(`/api/public/appointments/${token}/cancel`, {})).status).toBe(200);
     expect(await free(ids.room, '2027-03-20', 2)).toEqual([1, 1]);
@@ -203,7 +203,7 @@ describe('price and payment', () => {
     const b = t.app.db.get<any>('SELECT * FROM rental_bookings WHERE id = ?', r.data.booking.id);
     const s = getSession(t.app, b.pay_session_id)!;
     expect(s).toMatchObject({ purpose: 'rental', amount_cents: 44000 });
-    expect((await t.api.raw(`/book/rent/paid/${b.token}`).then((x) => x.text()))).toContain('Zahlung wird geprüft');
+    expect((await t.api.raw(`/book/rent/paid/${b.token}`).then((x) => x.text()))).toContain('Payment processing');
     await settleSession(t.app, s, { status: 'paid', amount_cents: 44000, currency: 'EUR' }, 'fake').pending;
     const done = t.app.db.get<any>('SELECT * FROM rental_bookings WHERE id = ?', b.id);
     expect(done.status).toBe('confirmed');
@@ -213,11 +213,11 @@ describe('price and payment', () => {
     const inv = t.app.db.get<any>('SELECT * FROM invoices WHERE id = ?', done.invoice_id);
     expect(inv).toMatchObject({ status: 'paid', total_cents: 44000, contact_id: a.contact_id });
     const items = JSON.parse(inv.items);
-    expect(items.find((x: any) => x.name === 'Kaution')).toMatchObject({ price_cents: 20000, tax_rate: 0 });
-    expect((await t.api.raw(`/book/rent/paid/${b.token}`).then((x) => x.text()))).toContain('Bezahlt und gebucht');
+    expect(items.find((x: any) => x.name === 'Deposit')).toMatchObject({ price_cents: 20000, tax_rate: 0 });
+    expect((await t.api.raw(`/book/rent/paid/${b.token}`).then((x) => x.text()))).toContain('Paid and booked');
     const mail = t.app.db.get<any>(`SELECT body FROM messages WHERE contact_id = ? AND source = 'Terminbestätigung'`, a.contact_id);
-    expect(mail.body).toContain('Betrag: 440,00');
-    expect(mail.body).toContain('bezahlt');
+    expect(mail.body).toContain('Amount: €440.00');
+    expect(mail.body).toContain('paid');
     // a second settle does nothing
     await settleSession(t.app, getSession(t.app, s.id)!, { status: 'paid' }, 'fake').pending;
     expect(t.app.db.get<{ n: number }>('SELECT COUNT(*) AS n FROM appointments WHERE calendar_id = ?', a.calendar_id)!.n).toBe(1);
@@ -298,6 +298,6 @@ describe('agent / MCP', () => {
     const booked = (await tool('ghl_rental_book').run(caller, { location_id: t.api.location, rental_id: ids.bikes, from: '2027-03-10', days: 1, email: 'agent-kunde@example.com', first_name: 'Agnes' })) as any;
     expect(booked.status).toBe('confirmed');
     expect(booked.manage_url).toContain('/book/manage/');
-    await expect(tool('ghl_rental_book').run(caller, { location_id: t.api.location, rental_id: ids.bikes, from: '2027-03-10', days: 1, email: 'agent-kunde2@example.com' })).rejects.toThrow(/nichts mehr frei/);
+    await expect(tool('ghl_rental_book').run(caller, { location_id: t.api.location, rental_id: ids.bikes, from: '2027-03-10', days: 1, email: 'agent-kunde2@example.com' })).rejects.toThrow(/No units are available/);
   });
 });

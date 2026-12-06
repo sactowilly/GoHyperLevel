@@ -121,10 +121,10 @@ export function quote(app: App, r: RentalRow, cal: CalendarRow, input: { from?: 
   const w = bookableWindow(cal);
   const free = freeOver(r.quantity, takenIn(app, r, cal, range.from, range.to, except), range.from, range.to);
   let problem = unitsProblem(r, range.units);
-  if (!problem && range.from < w.today) problem = 'Dieser Zeitraum liegt in der Vergangenheit';
-  if (!problem && range.from > w.last) problem = 'So weit im Voraus kann man noch nicht buchen';
-  if (!problem && qty > r.quantity) problem = `Es gibt nur ${r.quantity} Stück`;
-  if (!problem && free < qty) problem = free ? `In diesem Zeitraum ${free === 1 ? 'ist nur noch 1 frei' : `sind nur noch ${free} frei`}` : 'In diesem Zeitraum ist nichts mehr frei';
+  if (!problem && range.from < w.today) problem = 'This date range is in the past';
+  if (!problem && range.from > w.last) problem = 'This date is too far in advance to book';
+  if (!problem && qty > r.quantity) problem = `Only ${r.quantity} ${r.quantity === 1 ? 'unit' : 'units'} available`;
+  if (!problem && free < qty) problem = free ? `Only ${free} ${free === 1 ? 'unit is' : 'units are'} available for these dates` : 'No units are available for these dates';
   const times = stayTimes(r, range, cal.timezone);
   return { ok: !problem, ...(problem ? { problem } : {}), from: range.from, to: range.to, until: r.unit === 'night' ? range.to : addDaysYmd(range.to, -1), free, text: rangeText(r.unit, range), currency: r.currency, ...times, ...priceOf(r, range.units, qty) };
 }
@@ -219,7 +219,7 @@ export function bookRental(app: App, r: RentalRow, cal: CalendarRow, f: RentalFo
   if (!cal.active) throw new HttpError(409, "This offer cannot be booked right now");
   const contact = cleanContact(app, r.location_id, f, o);
   const notes = String(f.notes ?? '').trim().slice(0, 3000);
-  const source = o.source ?? (o.staff ? 'manuell' : 'Buchungsseite');
+  const source = o.source ?? (o.staff ? 'Manual' : 'Booking page');
   const registry = app.services.payRegistry;
   // Checked and written in one transaction: two requests for the last unit cannot both pass.
   const out = app.db.tx(() => {
@@ -318,7 +318,7 @@ export async function settleRental(app: App, bookingId: string): Promise<Booking
   if (res.refund) {
     if (b0.pay_session_id) await app.services.payRegistry?.refundAll(b0.pay_session_id).catch((e: Error) => console.error('[rentals] refund', e.message));
     const c = JSON.parse(b0.contact || '{}');
-    track(app, notifyTeam(app, r.location_id, `Zahlung ohne freien Zeitraum erstattet: ${cal.name}`, `${c.email ?? ''} hat nach Ablauf der Reservierung bezahlt, ${rangeText(r.unit, { from: b0.from_date, to: b0.to_date, units: b0.units })} war inzwischen vergeben. Die Zahlung wurde erstattet – bitte bei der Zahlungsart prüfen.`).then(() => undefined));
+    track(app, notifyTeam(app, r.location_id, `Refunded payment for unavailable dates: ${cal.name}`, `${c.email ?? ''} paid after the reservation expired, but ${rangeText(r.unit, { from: b0.from_date, to: b0.to_date, units: b0.units })} was no longer available. The payment was refunded. Please verify it with the payment provider.`).then(() => undefined));
   }
   res.begun?.finish();
   return getBooking(app, bookingId);
@@ -332,10 +332,10 @@ function paidInvoice(app: App, r: RentalRow, cal: CalendarRow, b: BookingRow, co
     const when = rangeText(r.unit, { from: b.from_date, to: b.to_date, units: b.units });
     const items = [
       ...(b.rent_cents > 0 ? itemsForGross({ name: `${cal.name}${b.qty > 1 ? ` ×${b.qty}` : ''}`, description: when }, b.rent_cents, rate) : []),
-      ...(b.deposit_cents > 0 ? [{ name: "Deposit", description: 'Wird nach der Rückgabe erstattet', qty: 1, price_cents: b.deposit_cents, tax_rate: 0 }] : []),
+      ...(b.deposit_cents > 0 ? [{ name: "Deposit", description: 'Refunded after the rental is returned', qty: 1, price_cents: b.deposit_cents, tax_rate: 0 }] : []),
     ];
-    const inv = createInvoice(app, r.location_id, { kind: 'invoice', contact_id: contactId, title: `Vermietung: ${cal.name}`, items, currency: b.currency, notes: `Online bezahlt.${b.deposit_cents ? ` Darin enthalten: Kaution ${centsToMoney(b.deposit_cents, b.currency)}.` : ''}` });
-    markInvoicePaid(app, r.location_id, inv.id, 'Online (Vermietung)');
+    const inv = createInvoice(app, r.location_id, { kind: 'invoice', contact_id: contactId, title: `Rental: ${cal.name}`, items, currency: b.currency, notes: `Paid online.${b.deposit_cents ? ` Includes a refundable deposit of ${centsToMoney(b.deposit_cents, b.currency)}.` : ''}` });
+    markInvoicePaid(app, r.location_id, inv.id, 'Online (Rental)');
     return inv;
   } catch (e) {
     // The booking stands even if the books refuse the invoice (e.g. a missing invoice setting); the team sees the payment in the pay session.

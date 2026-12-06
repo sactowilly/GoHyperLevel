@@ -195,8 +195,8 @@ the four hero screens at 1440×900 (`shot-workflow|inbox|funnel|pipeline.webp`) 
 the assistant's briefing, first in the hero), `shot-academy.webp` (the Academy with a running English tour),
 `shot-themes.webp` (four looks side by side: standard, dark with duotone icons, area colours, a white-label logo) and
 `shot-xr.webp` (a board in the 3D preview), converts them to WebP in Chromium (each well under 250 KB), renders the social
-cards `og-en.png` and `og-de.png` (1200×630, the page's own font, the HyperLevel mark and the tagline) plus
-`og-waitlist-en.png` and `og-waitlist-de.png` for the cloud waitlist mode ("Cloud bald verfügbar", no cloud price), and
+English social cards `og-en.png` and the legacy `og-de.png` URL alias (1200×630, the page's own font, the HyperLevel mark and the tagline) plus
+`og-waitlist-en.png` and the English legacy `og-waitlist-de.png` URL alias for the cloud waitlist mode (no cloud price), and
 refreshes `stats.json` (`--no-shots`: only the cards and the stats). Every screenshot is shown only while its file exists, at
 the width and height read from the file's header; a picture that fails to load anyway hides its figure (the page's script),
 and the spotlight text then takes the full width. Everything lands in `web/public/landing/`, which the build
