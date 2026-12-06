@@ -447,7 +447,7 @@ Besides the complete guide, every area has a short tour (5–15 steps). You will
 ### Marketing
 
 - **Campaigns & newsletters** (11 steps, about 7 min.) – E-mail or SMS newsletters to tags or smart lists – with test sends and scheduling.
-- **E-mail marketing: segments, tests & deliverability** (13 steps, about 8 min.) – Ready-made templates, audiences by behaviour, A/B tests, best-time sending and deliverability – for more opens and fewer spam folders.
+- **Email marketing: segments, tests and deliverability** (13 steps, about 8 min.) – Ready-made templates, audiences by behaviour, A/B tests, best-time sending and deliverability – for more opens and fewer spam folders.
 - **Email designer** (10 steps, about 6 min.) – Beautiful e-mails by drag & drop: sections, blocks, phone preview, test e-mail.
 - **Automations (workflows)** (11 steps, about 8 min.) – Trigger → actions: send e-mails automatically, set tags, create tasks, wait, branch.
 - **Social Planner** (5 steps, about 4 min.) – Schedule posts for Instagram, Facebook, LinkedIn & co. – in a monthly calendar.
