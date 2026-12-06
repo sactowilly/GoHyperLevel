@@ -134,8 +134,8 @@ describe('dates: parsing and formatting', () => {
 
   it('formats in a zone with names, shortcuts and literal text', () => {
     const at = new Date('2026-12-31T13:30:00Z');
-    expect(formatDate(at, 'datetime', BER)).toBe('31.12.2026 14:30');
-    expect(formatDate(at, 'date', BER)).toBe('31.12.2026');
+    expect(formatDate(at, 'datetime', BER)).toBe('2026-12-31 14:30');
+    expect(formatDate(at, 'date', BER)).toBe('2026-12-31');
     expect(formatDate(at, 'long', BER)).toBe('Thursday, December 31, 2026');
     expect(formatDate(at, 'long', BER, 'en')).toBe('Thursday, December 31, 2026');
     expect(formatDate(at, 'DD.MM.YY [um] HH:mm [Uhr]', BER)).toBe('31.12.26 um 14:30 Uhr');
@@ -172,18 +172,18 @@ describe('dates: arithmetic across daylight saving time', () => {
     expect(iso(parseDate('2026-10-25 01:30', BER))).toBe('2026-10-24T23:30:00.000Z');
     // a daily 02:30 job planned over the gap day lands at 03:30 local, the next day it is 02:30 again
     const gapDay = parseDate('2026-03-28 02:30', BER)!;
-    expect(formatDate(addToDate(gapDay, 1, 'days', BER), 'datetime', BER)).toBe('29.03.2026 03:30');
-    expect(formatDate(addToDate(gapDay, 2, 'days', BER), 'datetime', BER)).toBe('30.03.2026 02:30');
+    expect(formatDate(addToDate(gapDay, 1, 'days', BER), 'datetime', BER)).toBe('2026-03-29 03:30');
+    expect(formatDate(addToDate(gapDay, 2, 'days', BER), 'datetime', BER)).toBe('2026-03-30 02:30');
     // and in a zone without daylight saving nothing moves
     expect(iso(addToDate(parseDate('2026-03-28 12:00', 'Asia/Tokyo')!, 1, 'days', 'Asia/Tokyo'))).toBe('2026-03-29T03:00:00.000Z');
   });
 
   it('months and years clamp the day and keep the time', () => {
-    expect(formatDate(addToDate(parseDate('2026-01-31 10:15', BER)!, 1, 'months', BER), 'datetime', BER)).toBe('28.02.2026 10:15');
-    expect(formatDate(addToDate(parseDate('2028-01-31 10:15', BER)!, 1, 'months', BER), 'datetime', BER)).toBe('29.02.2028 10:15');
-    expect(formatDate(addToDate(parseDate('2028-02-29 10:15', BER)!, 1, 'years', BER), 'datetime', BER)).toBe('28.02.2029 10:15');
-    expect(formatDate(addToDate(parseDate('2026-11-30 10:15', BER)!, 3, 'months', BER), 'datetime', BER)).toBe('28.02.2027 10:15');
-    expect(formatDate(addToDate(parseDate('2026-03-15 10:15', BER)!, -4, 'months', BER), 'datetime', BER)).toBe('15.11.2025 10:15');
+    expect(formatDate(addToDate(parseDate('2026-01-31 10:15', BER)!, 1, 'months', BER), 'datetime', BER)).toBe('2026-02-28 10:15');
+    expect(formatDate(addToDate(parseDate('2028-01-31 10:15', BER)!, 1, 'months', BER), 'datetime', BER)).toBe('2028-02-29 10:15');
+    expect(formatDate(addToDate(parseDate('2028-02-29 10:15', BER)!, 1, 'years', BER), 'datetime', BER)).toBe('2029-02-28 10:15');
+    expect(formatDate(addToDate(parseDate('2026-11-30 10:15', BER)!, 3, 'months', BER), 'datetime', BER)).toBe('2027-02-28 10:15');
+    expect(formatDate(addToDate(parseDate('2026-03-15 10:15', BER)!, -4, 'months', BER), 'datetime', BER)).toBe('2025-11-15 10:15');
     // a summer time, a month later in winter: the wall clock stays
     expect(iso(addToDate(parseDate('2026-09-30 12:00', BER)!, 1, 'months', BER))).toBe('2026-10-30T11:00:00.000Z');
     expect(() => addToDate(new Date(), 1, 'fortnights', BER)).toThrow(/Unknown unit/);

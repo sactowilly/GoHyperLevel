@@ -81,43 +81,43 @@ export type TextOp =
   | 'initials' | 'reverse' | 'strip_html' | 'remove_diacritics' | 'repeat' | 'line_count' | 'word_count';
 
 export const TEXT_OPS: Record<TextOp, string> = {
-  upper: 'GROSSBUCHSTABEN',
-  lower: 'kleinbuchstaben',
-  capitalize: 'Ersten Buchstaben groß',
-  title: 'Jedes Wort Groß',
-  trim: 'Leerzeichen am Rand entfernen',
-  collapse_spaces: 'Mehrfache Leerzeichen zu einem',
-  replace: 'Text ersetzen',
-  regex_replace: 'Ersetzen mit regulärem Ausdruck',
-  split: 'Teilen (an Trennzeichen)',
-  extract: 'Extrahieren (regulärer Ausdruck)',
-  extract_email: 'Erste E-Mail-Adresse extrahieren',
-  extract_phone: 'Erste Telefonnummer extrahieren',
-  extract_number: 'Erste Zahl extrahieren',
-  extract_url: 'Erste URL extrahieren',
-  substring: 'Teilstück (ab Position, Länge)',
-  left: 'Die ersten n Zeichen',
-  right: 'Die letzten n Zeichen',
-  length: 'Länge (Zeichen)',
-  truncate: 'Kürzen mit „…“',
-  pad_left: 'Links auffüllen',
-  pad_right: 'Rechts auffüllen',
-  slug: 'URL-Kürzel (slug)',
-  url_encode: 'URL-kodieren',
-  url_decode: 'URL-dekodieren',
-  prepend: 'Text davor setzen',
-  append: 'Text anhängen',
-  default: 'Ersatzwert, wenn leer',
-  phone: 'Telefonnummer vereinheitlichen (+49 …)',
-  first_word: 'Erstes Wort',
-  last_word: 'Letztes Wort',
-  initials: 'Initialen',
-  reverse: 'Umkehren',
-  strip_html: 'HTML entfernen',
-  remove_diacritics: 'Akzente entfernen (é → e)',
-  repeat: 'Wiederholen',
-  line_count: 'Zeilen zählen',
-  word_count: 'Wörter zählen',
+  upper: 'Uppercase',
+  lower: 'Lowercase',
+  capitalize: 'Capitalize first letter',
+  title: 'Capitalize Each Word',
+  trim: 'Trim surrounding whitespace',
+  collapse_spaces: 'Collapse repeated spaces',
+  replace: 'Replace text',
+  regex_replace: 'Replace with regular expression',
+  split: 'Split at separator',
+  extract: 'Extract with regular expression',
+  extract_email: 'Extract first email address',
+  extract_phone: 'Extract first phone number',
+  extract_number: 'Extract first number',
+  extract_url: 'Extract first URL',
+  substring: 'Substring (start, length)',
+  left: 'First n characters',
+  right: 'Last n characters',
+  length: 'Length (characters)',
+  truncate: 'Truncate with “…”',
+  pad_left: 'Pad on the left',
+  pad_right: 'Pad on the right',
+  slug: 'URL slug',
+  url_encode: 'Encode URL',
+  url_decode: 'Decode URL',
+  prepend: 'Prepend text',
+  append: 'Append text',
+  default: 'Fallback when empty',
+  phone: 'Normalize phone number (+49 …)',
+  first_word: 'First word',
+  last_word: 'Last word',
+  initials: 'Initials',
+  reverse: 'Reverse',
+  strip_html: 'Strip HTML',
+  remove_diacritics: 'Remove diacritics (é → e)',
+  repeat: 'Repeat',
+  line_count: 'Count lines',
+  word_count: 'Count words',
 };
 
 /** One text operation. `a`/`b` are the operation's arguments (e.g. search and replacement). Returns a string, or an array for `split`. */
@@ -266,20 +266,20 @@ export function parseNumber(v: unknown): number {
 export type NumberOp = 'round' | 'floor' | 'ceil' | 'abs' | 'format' | 'currency' | 'percent' | 'to_number' | 'pad' | 'clamp' | 'sign' | 'ordinal_de' | 'words_count' | 'fixed';
 
 export const NUMBER_OPS: Record<NumberOp, string> = {
-  round: 'Runden',
-  floor: 'Abrunden',
+  round: 'Round',
+  floor: 'Round down',
   ceil: "Round up",
-  abs: 'Betrag (ohne Vorzeichen)',
-  format: 'Zahl formatieren (1.234,56)',
-  currency: 'Als Währung formatieren (1.234,56 €)',
-  percent: 'Als Prozent formatieren',
-  to_number: 'Text in Zahl umwandeln (1.234,56 → 1234.56)',
-  pad: 'Mit führenden Nullen auffüllen',
-  clamp: 'Auf Bereich begrenzen (min/max)',
-  sign: 'Vorzeichen (−1, 0, 1)',
-  ordinal_de: 'Ordnungszahl (3.)',
-  words_count: 'Ziffern zählen',
-  fixed: 'Feste Nachkommastellen (Punkt)',
+  abs: 'Absolute value',
+  format: 'Format number (1,234.56)',
+  currency: 'Format as currency ($1,234.56)',
+  percent: 'Format as percent',
+  to_number: 'Convert text to number (1,234.56 → 1234.56)',
+  pad: 'Pad with leading zeroes',
+  clamp: 'Clamp to range (min/max)',
+  sign: 'Sign (−1, 0, 1)',
+  ordinal_de: 'Ordinal number (3rd)',
+  words_count: 'Count digits',
+  fixed: 'Fixed decimal places (period)',
 };
 
 export interface NumberOpts {
@@ -362,7 +362,7 @@ export const DEFAULT_TZ = 'Europe/Berlin';
 export const tzOrDefault = (tz?: string) => (tz && isValidTz(tz) ? tz : DEFAULT_TZ);
 
 export type DateUnit = 'minutes' | 'hours' | 'days' | 'weeks' | 'months' | 'years' | 'business_days';
-export const DATE_UNITS: Record<DateUnit, string> = { minutes: "Minutes", hours: "Hours", days: 'Tage', weeks: "weeks", months: "months", years: 'Jahre', business_days: 'Werktage (Mo–Fr)' };
+export const DATE_UNITS: Record<DateUnit, string> = { minutes: "Minutes", hours: "Hours", days: 'Days', weeks: "weeks", months: "months", years: 'Years', business_days: 'Business days (Mon–Fri)' };
 
 interface Wall {
   y: number;
@@ -554,7 +554,7 @@ export function formatDate(at: Date, pattern: string, tz: string = DEFAULT_TZ, l
   const ymd = ymdOf(w);
   const names = lang === 'en' ? { m: MONTHS_EN, d: DAYS_EN } : { m: MONTHS_DE, d: DAYS_DE };
   const dow = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'].indexOf(weekdayKey(ymd));
-  const preset: Record<string, string> = { date: 'DD.MM.YYYY', datetime: 'DD.MM.YYYY HH:mm', time: 'HH:mm', long: lang === 'en' ? 'dddd, MMMM D, YYYY' : 'dddd, D. MMMM YYYY' };
+  const preset: Record<string, string> = { date: 'YYYY-MM-DD', datetime: 'YYYY-MM-DD HH:mm', time: 'HH:mm', long: lang === 'en' ? 'dddd, MMMM D, YYYY' : 'dddd, D. MMMM YYYY' };
   const off = tzOffsetMinutes(at, tz);
   const offStr = `${off < 0 ? '-' : '+'}${pad2(Math.floor(Math.abs(off) / 60))}:${pad2(Math.abs(off) % 60)}`;
   const tokens: Record<string, string> = {
