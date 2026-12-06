@@ -163,7 +163,7 @@ try {
 
   const browser = await chromium.launch({ ...(process.env.PGHL_CHROMIUM ? { executablePath: process.env.PGHL_CHROMIUM } : {}), args: process.env.PGHL_CHROMIUM_NO_SANDBOX === '1' ? ['--no-sandbox'] : [] });
   const session = async (scheme: 'light' | 'dark', viewport: { width: number; height: number }) => {
-    const context = await browser.newContext({ viewport, deviceScaleFactor: 1, colorScheme: scheme, locale: 'de-DE', timezoneId: 'Europe/Berlin' });
+    const context = await browser.newContext({ viewport, deviceScaleFactor: 1, colorScheme: scheme, locale: 'en-US', timezoneId: 'Europe/Berlin' });
     const r = await context.request.post(`${base}/api/auth/login`, { data: { email, password }, headers: { 'x-pghl': '1' } });
     if (!r.ok()) throw new Error(`login failed: ${r.status()}`);
     // No first-run banners on the shots (as in scripts/shots-kit.mjs): Einfach-Modus offer answered, Academy welcome card hidden.

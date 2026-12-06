@@ -98,7 +98,7 @@ try {
   const canvasHero = (loc) => [`canvas/${show.canvas.board}`, loc, [...show.canvas.focus.flow, ...show.canvas.focus.cards, ...show.canvas.focus.design]];
 
   const shots = async (scheme) => {
-    const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1, colorScheme: scheme, locale: 'de-DE', timezoneId: 'Europe/Berlin' });
+    const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1, colorScheme: scheme, locale: 'en-US', timezoneId: 'Europe/Berlin' });
     const locs = await login(context);
     const agency = locs['Nordlicht Digital'];
     const praxis = locs['Praxis Sonnenweg'];
@@ -160,7 +160,7 @@ try {
     await xrPreview(page, url(`boards/${board.id}`, agency));
     await page.screenshot({ path: join(outDir, 'xr.png') });
     // Four looks side by side: standard, dark + duotone icons, area colours, white label (docs/theming.md).
-    writeFileSync(join(outDir, 'themes.png'), await themeCollage({ browser, context, base, loc: agency, lang: 'de' }));
+    writeFileSync(join(outDir, 'themes.png'), await themeCollage({ browser, context, base, loc: agency, lang: 'en' }));
     // Phone-sized view of the inbox for the mobile section.
     await page.setViewportSize({ width: 390, height: 844 });
     await go('dashboard', agency, 'mobile.png');
@@ -183,7 +183,7 @@ try {
     if (ffmpeg) {
       console.log('Recording the animated tour …');
       const videoDir = mkdtempSync(join(tmpdir(), 'gohigh-video-'));
-      const context = await browser.newContext({ viewport: { width: 1280, height: 800 }, recordVideo: { dir: videoDir, size: { width: 1280, height: 800 } }, locale: 'de-DE', timezoneId: 'Europe/Berlin' });
+      const context = await browser.newContext({ viewport: { width: 1280, height: 800 }, recordVideo: { dir: videoDir, size: { width: 1280, height: 800 } }, locale: 'en-US', timezoneId: 'Europe/Berlin' });
       const locs = await login(context);
       const agency = locs['Nordlicht Digital'];
       const page = await context.newPage();

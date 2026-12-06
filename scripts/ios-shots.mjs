@@ -112,7 +112,7 @@ try {
   let conv = '';
   {
     // which sub-account and conversation to show
-    const boot = await browser.newContext({ locale: 'de-DE' });
+    const boot = await browser.newContext({ locale: 'en-US' });
     const r = await boot.request.post(`${base}/api/auth/login`, { data: { email: 'demo@example.com', password: 'demo1234' }, headers: { 'x-pghl': '1' } });
     if (!r.ok()) throw new Error(`login failed: ${r.status()}`);
     const me = await (await boot.request.get(`${base}/api/me`)).json();
@@ -124,7 +124,7 @@ try {
 
   const open = async (device, scheme, { standalone = true, keyboard = false } = {}) => {
     const { id: _id, ...options } = device;
-    const context = await browser.newContext({ ...options, colorScheme: scheme, locale: 'de-DE', timezoneId: 'Europe/Berlin', serviceWorkers: 'block' });
+    const context = await browser.newContext({ ...options, colorScheme: scheme, locale: 'en-US', timezoneId: 'Europe/Berlin', serviceWorkers: 'block' });
     const r = await context.request.post(`${base}/api/auth/login`, { data: { email: 'demo@example.com', password: 'demo1234' }, headers: { 'x-pghl': '1' } });
     if (!r.ok()) throw new Error(`login failed: ${r.status()}`);
     await context.addInitScript(
@@ -399,7 +399,7 @@ try {
     // the conversation with the most messages (something to scroll in both layouts)
     let longest = conv;
     {
-      const probe = await browser.newContext({ locale: 'de-DE' });
+      const probe = await browser.newContext({ locale: 'en-US' });
       await probe.request.post(`${base}/api/auth/login`, { data: { email: 'demo@example.com', password: 'demo1234' }, headers: { 'x-pghl': '1' } });
       const list = await (await probe.request.get(`${base}/api/conversations`, { headers: { 'x-location-id': loc } })).json();
       let best = -1;

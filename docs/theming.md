@@ -14,12 +14,12 @@ goes through CSS custom properties and a handful of attributes on `<html>`.
 | CSS variable generation | `web/src/theme/css.ts` |
 | Store, cache, apply | `web/src/theme/store.ts`, `web/public/theme-boot.js` |
 | All styling that uses the variables | `web/src/theme/theme.css` |
-| Stil & Fenster (presets, cards and windows, typeface, sidebar/top bar style, background) | `web/src/theme/look.ts`, `look.css`, `LookStyle.tsx` – [Stil & Fenster](#stil--fenster) |
+| Style & windows (presets, cards and windows, typeface, sidebar/top bar style, background) | `web/src/theme/look.ts`, `look.css`, `LookStyle.tsx` – [Style & windows](#stil--fenster) |
 | Sidebar (logo, rail, flyouts, hidden entries) | `web/src/theme/Sidebar.tsx` |
 | Pages | `web/src/theme/Appearance.tsx`, `Profiles.tsx`, `BrandingLook.tsx` |
 | Hand-made icon pack | `web/src/theme/packs/solid.ts` |
-| Raum-Modus (tokens, stylesheet, detection) | `web/src/xr/*`, [xr.md](xr.md) |
-| Own order of tiles and cards (rules, drag & drop, store) | `server/services/tile-order.ts`, `web/src/sortable/*` – [Kacheln sortieren](#kacheln-sortieren) |
+| Spatial mode (tokens, stylesheet, detection) | `web/src/xr/*`, [xr.md](xr.md) |
+| Own order of tiles and cards (rules, drag & drop, store) | `server/services/tile-order.ts`, `web/src/sortable/*` – [Sort tiles](#kacheln-sortieren) |
 | Tests | `tests/theme.test.ts`, `tests/appearance.test.ts`, `tests/look.test.ts`, `tests/xr-spatial.test.ts`, `tests/tile-order.test.ts` |
 
 ## What people can choose
@@ -29,18 +29,18 @@ goes through CSS custom properties and a handful of attributes on `<html>`.
 Per user (stored on the server, so it follows the account to every device; `localStorage` only makes the first
 paint fast):
 
-- **Theme** (19, each with a matched light and dark variant) and **mode** (hell / dunkel / wie das System).
+- **Theme** (19, each with a matched light and dark variant) and **mode** (light / dark / follow system).
 - **Accent colour**: any colour (picker or preset). Hover, soft tint, link text, focus ring and the text on the
   accent (black or white) are derived automatically and stay readable.
-- **Bereichsfarben**: every area of the menu has its own hue. Intensity *Aus / Dezent / Klar / Vibrant*, three
-  palettes (*Harmonisch*, *Regenbogen*, *Gedeckt*), and an optional switch that also tints buttons, links and
+- **Department colours**: every area of the menu has its own hue. Intensity *Off / Subtle / Clear / Vibrant*, three
+  palettes (*Harmonious*, *Rainbow*, *Muted*), and an optional switch that also tints buttons, links and
   tabs on a department's pages.
 - **Sidebar**: full or icons only (Ctrl/⌘+B). On phones the drawer stays.
-- **Icon pack**: Linien, Fein, Kräftig, Eckig, Duotone, Gefüllt.
-- **Stil & Fenster**: one-click presets and fine-tuning of cards and windows, corners, shadows, borders, typeface,
+- **Icon pack**: Line, Fine, Bold, Angular, Duotone, Filled.
+- **Style & windows**: one-click presets and fine-tuning of cards and windows, corners, shadows, borders, typeface,
   sidebar and top bar style and the app background (also an own picture) – see [Stil & Fenster](#stil--fenster).
-- **Density** (kompakt / normal / komfortabel) and **font size** (klein / normal / groß / sehr groß).
-- **Raum-Modus** (Automatisch / An / Aus): the spatial UI for headsets and display glasses – large targets, glass surfaces, a type scale for
+- **Density** (compact / normal / comfortable) and **font size** (small / normal / large / very large).
+- **Spatial mode** (Automatic / On / Off): the spatial UI for headsets and display glasses – large targets, glass surfaces, a type scale for
   eyes + pinch. Its colours are theme tokens (`--sp-*`, `web/src/xr/tokens.ts`, checked for contrast in every theme) and its stylesheet loads only
   while `data-spatial="1"` is on the root; the store then also sets `data-density="comfortable"`. Never locked by an agency. See [xr.md](xr.md).
 - **Visible areas**: hide menu entries you do not use, or pick a starter profile.
@@ -50,11 +50,11 @@ paint fast):
 
 Hiding an area removes it from the menu, the search box, Ctrl+K and the dashboard widgets. It does **not**
 change what the account may do: the permission areas (`server/core/permissions.ts`) are untouched, the page and
-its API stay reachable by address, and *Alle Bereiche anzeigen* at the bottom of the menu brings everything back
+its API stay reachable by address, and *Show all areas* at the bottom of the menu brings everything back
 for the session. Never use it to keep something from a person – use the area permissions of the login for that.
 
-Starter profiles (`PROFILES` in the model): *Agentur*, *Coach & Kurse*, *Lokales Business / Handwerk*,
-*E-Commerce*, *Vertriebsteam*, *Alles*. Choosing one shows which areas stay visible before it is applied. New
+Starter profiles (`PROFILES` in the model): *Agency*, *Coach & courses*, *Local business / trades*,
+*E-commerce*, *Sales team*, *All areas*. Choosing one shows which areas stay visible before it is applied. New
 accounts are offered the choice once, right after their first sign-in (accounts younger than 14 days that did
 not answer yet), and it is available in the Akademie and on the Darstellung page at any time.
 
@@ -63,11 +63,11 @@ not answer yet), and it is available in the Akademie and on the Darstellung page
 Simple by default, powerful on demand. The rules are pure data in `server/services/areas-model.ts`, shared by the server
 and the web app; the web side lives in `web/src/areas/`.
 
-- **Goal setup "Was willst du tun?"** – the first step of the welcome wizard (`web/src/onboarding/FirstRun.tsx`): a new
-  login picks one or more goals: *Leads & Vertrieb* (preselected), *Kurse & Community*, *Agentur*, *Rechnungen & Büro* or
-  *Alles*. Skipping that step ("Überspringen", ✕, Esc) keeps the whole menu (*Alles*). Existing logins see a
-  dismissible banner once ("Neu: Einfach-Modus") with "Ziele wählen" and "Alles behalten". The goals can be changed at any
-  time in the first card of Einstellungen → Darstellung. An agency that sets `goals` in its defaults
+- **Goal setup "What would you like to do?"** – the first step of the welcome wizard (`web/src/onboarding/FirstRun.tsx`): a new
+  login picks one or more goals: *Leads & sales* (preselected), *Courses & community*, *Agency*, *Invoices & office* or
+  *All areas*. Skipping that step ("Skip", ✕, Esc) keeps the whole menu (*All areas*). Existing logins see a
+  dismissible banner once ("New: Simple mode") with "Choose goals" and "Keep all areas". The goals can be changed at any
+  time in the first card of Settings → Appearance. An agency that sets `goals` in its defaults
   (`PATCH /api/agency/branding/look`) decides for its clients, who then skip the setup; the lock *Sichtbare Bereiche* covers
   the goals too.
 - **Adaptive sidebar** – with goals chosen the menu shows at most eleven core entries: Dashboard, Konversationen, Kontakte,

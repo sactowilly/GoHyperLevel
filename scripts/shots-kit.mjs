@@ -13,7 +13,7 @@ async function open(page, url, settle = 2200) {
   await page.waitForTimeout(settle);
 }
 
-/** No first-run banners on the shots: the Einfach-Modus offer answered with "Alles behalten", the Academy welcome card hidden. */
+/** No first-run banners on the shots: keep all areas and hide the Academy welcome card. */
 export async function tidy(context, base) {
   await context.addInitScript(() => {
     try {
@@ -25,28 +25,28 @@ export async function tidy(context, base) {
   await context.request.patch(`${base}/api/appearance`, { data: { goals: ['all'], goal_asked: true }, headers: W });
 }
 
-/** Focus mode with the companion: "Was brennt?" – Jarvis' briefing with hot spots and next steps (docs/living-boards.md). */
+/** Focus mode with the companion: "What's burning?" – the briefing with hot spots and next steps (docs/living-boards.md). */
 export async function focusBriefing(page, url) {
   await open(page, url);
-  await page.getByRole('button', { name: /Was brennt|burning/i }).first().click();
+  await page.getByRole('button', { name: /What's on fire|burning/i }).first().click();
   await page.waitForTimeout(2500);
 }
 
 /** The Academy with its own tour running: the first step points at the 14-chapter guide (docs/academy.md). */
 export async function academyTour(page, url) {
   await open(page, url);
-  const card = page.locator('.ac-card').filter({ has: page.locator('h3', { hasText: 'Die Akademie & die Übungs-Firma' }) });
+  const card = page.locator('.ac-card').filter({ has: page.locator('h3', { hasText: 'The Academy & the practice company' }) });
   await card.first().locator('button').first().click();
   await page.waitForTimeout(2200);
 }
 
 /** Pauses the running tour – otherwise it resumes on the next page load and leads back to its own page. */
 export async function endTour(page) {
-  await page.getByRole('button', { name: 'Tour schließen' }).click({ timeout: 5000 }).catch(() => {});
+  await page.getByRole('button', { name: 'Close tour' }).click({ timeout: 5000 }).catch(() => {});
   await page.waitForTimeout(800);
 }
 
-/** A shared "Vertrieb" board from the starter template, made once per demo (the seed has no boards). */
+/** A shared sales board from the starter template, made once per demo (the seed has no boards). */
 export async function salesBoard(context, base, loc) {
   const headers = { ...W, 'x-location-id': loc };
   const list = (await (await context.request.get(`${base}/api/boards`, { headers })).json()).boards ?? [];
@@ -74,7 +74,7 @@ const agencyLogo = (text, sub) =>
 
 const LOOKS = {
   de: ['HyperLevel Standard · hell', 'Mitternacht · dunkel · Duotone-Icons', 'Wald · kräftige Bereichsfarben · gefüllte Icons', 'White-Label · eigenes Logo und Farbe'],
-  en: ['HyperLevel Standard · light', 'Mitternacht · dark · duotone icons', 'Wald · vibrant area colours · solid icons', 'White label · your logo and colour'],
+  en: ['HyperLevel Standard · light', 'Midnight · dark · duotone icons', 'Forest · vibrant area colours · solid icons', 'White label · your logo and colour'],
 };
 
 /**
@@ -82,7 +82,7 @@ const LOOKS = {
  * another icon pack, area colours, and a white-label agency with its own logo and colour. Changes the demo admin's look and the
  * agency branding for the shots and puts both back afterwards. Returns PNG bytes.
  */
-export async function themeCollage({ browser, context, base, loc, lang = 'de' }) {
+export async function themeCollage({ browser, context, base, loc, lang = 'en' }) {
   const page = await context.newPage();
   await page.setViewportSize({ width: 1152, height: 720 });
   const look = (data) => context.request.patch(`${base}/api/appearance`, { data, headers: W });
@@ -147,7 +147,7 @@ const list = (x, key) => (Array.isArray(x) ? x : (x?.[key] ?? x?.items ?? []));
  */
 export async function canvasShowcase(context, base, loc) {
   const call = caller(context, base, loc);
-  await call('POST', '/api/companies', { name: 'Brandt & Söhne GmbH', domain: 'brandt-soehne.example', industry: 'Handwerk', city: 'Hamburg' }).catch(() => null);
+  await call('POST', '/api/companies', { name: 'Brandt & Sons Ltd.', domain: 'brandt-sons.example', industry: 'Skilled trades', city: 'Hamburg' }).catch(() => null);
   const contacts = list(await call('GET', '/api/contacts?limit=5'), 'contacts');
   const companies = list(await call('GET', '/api/companies?limit=3'), 'companies');
   const deals = list(await call('GET', '/api/opportunities?status=open'), 'opportunities');
@@ -155,9 +155,9 @@ export async function canvasShowcase(context, base, loc) {
   const tickets = list(await call('GET', '/api/tickets?limit=3'), 'tickets');
   const appts = list(await call('GET', '/api/appointments?from=2020-01-01T00:00:00Z&to=2035-01-01T00:00:00Z'), 'appointments');
   const pipes = list(await call('GET', '/api/pipelines'), 'pipelines');
-  const report = await call('POST', '/api/reports/library', { name: 'Offene Deals je Stufe', config: { viz: 'bar', query: { source: 'opportunities', measures: ['sum:value'], group_by: ['stage'], filters: [{ field: 'status', op: 'eq', value: 'open' }] } }, visibility: 'team' }).catch(() => null);
+  const report = await call('POST', '/api/reports/library', { name: 'Open deals by stage', config: { viz: 'bar', query: { source: 'opportunities', measures: ['sum:value'], group_by: ['stage'], filters: [{ field: 'status', op: 'eq', value: 'open' }] } }, visibility: 'team' }).catch(() => null);
 
-  const board = await call('POST', '/api/canvas', { name: 'Herbst-Kampagne – Planung', description: 'Ideen, Ablauf, Live-Daten und Entwürfe an einem Ort' });
+  const board = await call('POST', '/api/canvas', { name: 'Autumn campaign plan', description: 'Ideas, workflow, live data, and drafts in one place' });
   const B = `/api/canvas/${board.id}`;
   await call('PATCH', B, { settings: { grid: 'dots', snap: true } });
   const all = async () => (await call('GET', B)).elements ?? [];
@@ -176,17 +176,17 @@ export async function canvasShowcase(context, base, loc) {
       kind: 'mindmap',
       x: 0,
       y: 100,
-      nodes: [['r', 'Herbst-Kampagne'], ['k', 'Kanäle'], ['k1', 'E-Mail'], ['k2', 'Social'], ['k3', 'Blog'], ['o', 'Angebot'], ['o1', '15 % Rabatt'], ['o2', 'Webinar'], ['z', 'Zielgruppe'], ['z1', 'Neukunden'], ['z2', 'Bestandskunden']].map(([id, label]) => ({ id, label })),
+      nodes: [['r', 'Autumn campaign'], ['k', 'Channels'], ['k1', 'Email'], ['k2', 'Social'], ['k3', 'Blog'], ['o', 'Offer'], ['o1', '15% discount'], ['o2', 'Webinar'], ['z', 'Audience'], ['z1', 'New customers'], ['z2', 'Existing customers']].map(([id, label]) => ({ id, label })),
       edges: edges([['r', 'k'], ['k', 'k1'], ['k', 'k2'], ['k', 'k3'], ['r', 'o'], ['o', 'o1'], ['o', 'o2'], ['r', 'z'], ['z', 'z1'], ['z', 'z2']]),
     }),
   );
-  await heading(mind.x1, mind.y1 - 70, '1 · Ideen sammeln');
+  await heading(mind.x1, mind.y1 - 70, '1 · Collect ideas');
   const notes = await zone(() =>
     call('POST', `${B}/elements`, {
       elements: [
-        { type: 'sticky', x: mind.x1, y: mind.y2 + 60, text: 'Rabatt-Code für Bestandskunden vorbereiten', fill: '#fff3a3' },
-        { type: 'sticky', x: mind.x1 + 230, y: mind.y2 + 60, text: 'Webinar-Termin mit Jonas abstimmen', fill: '#ffc9de' },
-        { type: 'sticky', x: mind.x1 + 460, y: mind.y2 + 60, text: 'Landingpage texten (bis Freitag)', fill: '#c5e4ff' },
+        { type: 'sticky', x: mind.x1, y: mind.y2 + 60, text: 'Prepare discount code for existing customers', fill: '#fff3a3' },
+        { type: 'sticky', x: mind.x1 + 230, y: mind.y2 + 60, text: 'Schedule the webinar with Jonas', fill: '#ffc9de' },
+        { type: 'sticky', x: mind.x1 + 460, y: mind.y2 + 60, text: 'Write landing page copy (by Friday)', fill: '#c5e4ff' },
       ],
     }),
   );
@@ -194,10 +194,10 @@ export async function canvasShowcase(context, base, loc) {
     call('POST', `${B}/mermaid`, {
       x: Math.max(mind.x2, notes.x2) + 180,
       y: 100,
-      source: 'flowchart LR\n  A([Formular ausgefüllt]) --> B[Kontakt anlegen]\n  B --> C{Passt zur Zielgruppe?}\n  C -->|Ja| D[Termin vorschlagen]\n  C -->|Nein| E[Newsletter]\n  D --> F([Deal in Pipeline])',
+      source: 'flowchart LR\n  A([Form submitted]) --> B[Create contact]\n  B --> C{Fits the audience?}\n  C -->|Yes| D[Suggest appointment]\n  C -->|No| E[Newsletter]\n  D --> F([Deal in pipeline])',
     }),
   );
-  await heading(flow.x1, flow.y1 - 70, '2 · Ablauf festlegen');
+  await heading(flow.x1, flow.y1 - 70, '2 · Set the workflow');
   const cy = flow.y2 + 200;
   const card = (kind, id, x, y) => (id ? { type: 'card', card: { kind, id }, x, y } : null);
   const cards = await zone(() =>
@@ -205,7 +205,7 @@ export async function canvasShowcase(context, base, loc) {
       elements: [card('contact', contacts[0]?.id, flow.x1, cy), card('company', companies[0]?.id, flow.x1 + 330, cy), card('deal', deals[0]?.id, flow.x1 + 660, cy), card('task', tasks[0]?.id, flow.x1, cy + 190), card('ticket', tickets[0]?.id, flow.x1 + 330, cy + 190), card('appointment', appts[0]?.id, flow.x1 + 660, cy + 190)].filter(Boolean),
     }),
   );
-  await heading(cards.x1, cards.y1 - 70, '3 · Live aus dem CRM');
+  await heading(cards.x1, cards.y1 - 70, '3 · Live from the CRM');
   const pipeline = await zone(() => call('POST', `${B}/elements`, { elements: [card('pipeline', pipes[0]?.id, cards.x1, cards.y2 + 40), report ? card('report', report.id, cards.x1 + 920, cards.y2 + 40) : null].filter(Boolean) }));
   const dx = Math.max(flow.x2, cards.x2, pipeline.x2) + 180;
   const Y = 100;
@@ -213,32 +213,32 @@ export async function canvasShowcase(context, base, loc) {
   const design = await zone(() =>
     call('POST', `${B}/elements`, {
       elements: [
-        { ref: 'm', type: 'frame', name: 'Landingpage – Mobil', preset: 'mobile', x: dx, y: Y, w: 390, h: 740 },
+        { ref: 'm', type: 'frame', name: 'Landing page – mobile', preset: 'mobile', x: dx, y: Y, w: 390, h: 740 },
         { type: 'rect', x: dx, y: Y, w: 390, h: 240, fill: '#4263eb', stroke: '#4263eb', radius: 0, in: 'm' },
-        t(24, 60, 340, 'Herbstaktion', 40, { bold: true, color: '#ffffff', in: 'm' }),
-        t(24, 120, 340, '15 % auf alle Kurse – nur bis Ende Oktober', 18, { color: '#dbe4ff', in: 'm' }),
-        { type: 'rect', x: dx + 24, y: Y + 172, w: 180, h: 48, fill: '#f08c00', stroke: '#f08c00', radius: 24, text: 'Jetzt sichern', bold: true, color: '#ffffff', fontSize: 18, in: 'm' },
+        t(24, 60, 340, 'Autumn sale', 40, { bold: true, color: '#ffffff', in: 'm' }),
+        t(24, 120, 340, '15% off all courses – through October', 18, { color: '#dbe4ff', in: 'm' }),
+        { type: 'rect', x: dx + 24, y: Y + 172, w: 180, h: 48, fill: '#f08c00', stroke: '#f08c00', radius: 24, text: 'Shop now', bold: true, color: '#ffffff', fontSize: 18, in: 'm' },
         { type: 'icon', icon: 'rocket', x: dx + 30, y: Y + 280, w: 44, h: 44, stroke: '#4263eb', in: 'm' },
-        t(90, 282, 270, 'Schnell starten', 22, { bold: true, in: 'm' }),
-        t(90, 316, 270, 'Dein erster Kurs in unter 10 Minuten startklar.', 15, { color: '#495057', in: 'm' }),
+        t(90, 282, 270, 'Get started fast', 22, { bold: true, in: 'm' }),
+        t(90, 316, 270, 'Your first course is ready in under 10 minutes.', 15, { color: '#495057', in: 'm' }),
         { type: 'icon', icon: 'calendar-days', x: dx + 30, y: Y + 380, w: 44, h: 44, stroke: '#4263eb', in: 'm' },
-        t(90, 382, 270, 'Live-Termine', 22, { bold: true, in: 'm' }),
-        t(90, 416, 270, 'Jeden Dienstag Fragen stellen.', 15, { color: '#495057', in: 'm' }),
-        { type: 'table', x: dx + 24, y: Y + 480, w: 342, h: 120, cells: [['Paket', 'Preis'], ['Basis', '49 €'], ['Pro', '99 €']], header: true, fontSize: 15, in: 'm' },
-        { type: 'rect', x: dx + 24, y: Y + 630, w: 342, h: 52, fill: '#4263eb', stroke: '#4263eb', radius: 12, text: 'Zum Kurs', bold: true, color: '#ffffff', fontSize: 18, in: 'm' },
-        { ref: 's', type: 'frame', name: 'Social-Post 1080', preset: 'social-square', x: dx + 450, y: Y, w: 540, h: 540 },
+        t(90, 382, 270, 'Live sessions', 22, { bold: true, in: 'm' }),
+        t(90, 416, 270, 'Ask questions every Tuesday.', 15, { color: '#495057', in: 'm' }),
+        { type: 'table', x: dx + 24, y: Y + 480, w: 342, h: 120, cells: [['Plan', 'Price'], ['Basic', '€49'], ['Pro', '€99']], header: true, fontSize: 15, in: 'm' },
+        { type: 'rect', x: dx + 24, y: Y + 630, w: 342, h: 52, fill: '#4263eb', stroke: '#4263eb', radius: 12, text: 'View course', bold: true, color: '#ffffff', fontSize: 18, in: 'm' },
+        { ref: 's', type: 'frame', name: 'Social post 1080', preset: 'social-square', x: dx + 450, y: Y, w: 540, h: 540 },
         { type: 'rect', x: dx + 450, y: Y, w: 540, h: 540, fill: '#fff3bf', stroke: '#fff3bf', radius: 0, in: 's' },
         { type: 'ellipse', x: dx + 770, y: Y + 320, w: 300, h: 300, fill: '#ffd8a8', stroke: '#ffd8a8', in: 's' },
-        t(490, 90, 440, 'Herbst-\nAktion', 72, { bold: true, color: '#e8590c', in: 's' }),
-        t(490, 270, 300, '15 % auf alle Onlinekurse', 26, { color: '#343a40', in: 's' }),
-        { type: 'rect', x: dx + 490, y: Y + 400, w: 200, h: 54, fill: '#e8590c', stroke: '#e8590c', radius: 27, text: 'Jetzt starten', bold: true, color: '#ffffff', fontSize: 20, in: 's' },
+        t(490, 90, 440, 'Autumn\nSale', 72, { bold: true, color: '#e8590c', in: 's' }),
+        t(490, 270, 300, '15% off all online courses', 26, { color: '#343a40', in: 's' }),
+        { type: 'rect', x: dx + 490, y: Y + 400, w: 200, h: 54, fill: '#e8590c', stroke: '#e8590c', radius: 27, text: 'Get started', bold: true, color: '#ffffff', fontSize: 20, in: 's' },
       ],
     }),
   );
-  await heading(design.x1, design.y1 - 70, '4 · Entwurf gestalten');
+  await heading(design.x1, design.y1 - 70, '4 · Design the draft');
   const els = await all();
   const sticky = els.find((e) => e.type === 'sticky' && /Landingpage/.test(e.text ?? ''));
-  if (sticky) await call('POST', `${B}/comments`, { body: 'Kannst du den Text bis Freitag liefern?', element_id: sticky.id }).catch(() => null);
+  if (sticky) await call('POST', `${B}/comments`, { body: 'Can you deliver the copy by Friday?', element_id: sticky.id }).catch(() => null);
   return { board: board.id, focus: { flow: flow.ids, cards: cards.ids, pipeline: pipeline.ids, design: design.ids.filter((id) => els.find((e) => e.id === id)?.type === 'frame') } };
 }
 
@@ -254,8 +254,8 @@ export async function agentDraws(context, base, loc, show) {
     x: pipe.x + 40,
     y: pipe.y + pipe.h + 110,
     sketch: true,
-    nodes: [{ id: 'a', label: 'Gewinnspiel auf Instagram', shape: 'sticky' }, { id: 'b', label: 'Teilnahme per Formular', shape: 'round' }, { id: 'c', label: 'Gewinner:in ziehen', shape: 'diamond' }, { id: 'd', label: 'Rabattcode per E-Mail', shape: 'round' }],
-    edges: [{ from: 'a', to: 'b' }, { from: 'b', to: 'c' }, { from: 'c', to: 'd', label: 'Ja' }],
+    nodes: [{ id: 'a', label: 'Instagram giveaway', shape: 'sticky' }, { id: 'b', label: 'Enter using the form', shape: 'round' }, { id: 'c', label: 'Pick a winner', shape: 'diamond' }, { id: 'd', label: 'Email the discount code', shape: 'round' }],
+    edges: [{ from: 'a', to: 'b' }, { from: 'b', to: 'c' }, { from: 'c', to: 'd', label: 'Yes' }],
   });
   return [...show.focus.pipeline, ...Object.values(r.ids ?? {})];
 }
@@ -264,7 +264,7 @@ export async function agentDraws(context, base, loc, show) {
 export async function openCanvas(page, url, ids, { hideMap = false } = {}) {
   await open(page, `${url}${url.includes('?') ? '&' : '?'}focus=${ids.join('%2C')}`, 2000);
   await page.keyboard.press('Escape');
-  if (hideMap) await page.locator('[aria-label="Übersichtskarte"]').click({ timeout: 3000 }).catch(() => {});
+  if (hideMap) await page.locator('[aria-label="Overview map"]').click({ timeout: 3000 }).catch(() => {});
   await page.waitForTimeout(400);
 }
 
@@ -289,40 +289,40 @@ export async function teamMate(context, base, loc, { name = 'Mia Wagner', email 
 export async function wikiShowcase(context, base, loc, mate) {
   const call = caller(context, base, loc);
   const contact = list(await call('GET', '/api/contacts?limit=1'), 'contacts')[0];
-  const team = await call('POST', '/api/wiki/spaces', { name: 'Team-Wiki', icon: '📚', description: 'Alles, was neue Kolleginnen und Kollegen wissen müssen' });
-  const procs = await call('POST', '/api/wiki/spaces', { name: 'Prozesse', icon: '🛠️' });
+  const team = await call('POST', '/api/wiki/spaces', { name: 'Team wiki', icon: '📚', description: 'Everything new teammates need to know' });
+  const procs = await call('POST', '/api/wiki/spaces', { name: 'Processes', icon: '🛠️' });
   const body = [
-    `Schön, dass du da bist! Diese Seite führt dich durch die ersten Tage. Fragen gehen an [@${mate.name}](user:${mate.id}).`,
+    `Welcome! This page will guide you through your first days. Ask questions in [@${mate.name}](user:${mate.id}).`,
     '',
-    '## Deine erste Woche',
+    '## Your first week',
     '',
-    '- [x] Zugänge erhalten (E-Mail, CRM, Team-Chat)',
-    '- [x] Kickoff mit dem Team',
-    '- [ ] Ersten Kunden im CRM anlegen',
-    '- [ ] Wiki-Seite zu deinem Bereich schreiben',
+    '- [x] Get access (email, CRM, Team Chat)',
+    '- [x] Kick off with the team',
+    '- [ ] Add your first customer in the CRM',
+    '- [ ] Write a wiki page for your area',
     '',
-    '> [!TIP] Tipp zum Start',
-    '> Lege dir Favoriten an (Stern oben) – so findest du deine wichtigsten Seiten sofort.',
+    '> [!TIP] Getting started',
+    '> Add favorites (star at the top) to find your most important pages quickly.',
     '',
-    '## Wichtige Kontakte',
+    '## Important contacts',
     '',
-    'Der Kunde, über den wir am meisten sprechen:',
+    'The customer we discuss most often:',
     '',
     contact ? `[${contact.name ?? [contact.first_name, contact.last_name].filter(Boolean).join(' ')}](card:contact:${contact.id})` : '',
     '',
-    '## Zuständigkeiten',
+    '## Responsibilities',
     '',
     '| Bereich | Wer |',
     '| --- | --- |',
-    `| Vertrieb | ${mate.name} |`,
+    `| Sales | ${mate.name} |`,
     '| Websites | Alex Demo |',
   ].join('\n');
-  const page = await call('POST', '/api/wiki/pages', { space_id: team.id, title: 'Willkommen im Team', icon: '👋', body });
+  const page = await call('POST', '/api/wiki/pages', { space_id: team.id, title: 'Welcome to the team', icon: '👋', body });
   await call('POST', '/api/wiki/pages', { space_id: team.id, template: 'meeting' }).catch(() => null);
   await call('POST', '/api/wiki/pages', { space_id: procs.id, template: 'sop' }).catch(() => null);
   await call('POST', '/api/wiki/pages', { space_id: procs.id, template: 'brief' }).catch(() => null);
   await call('POST', `/api/wiki/pages/${page.id}/favorite`, {}).catch(() => null);
-  await mate.call('POST', `/api/wiki/pages/${page.id}/comments`, { body: 'Danke – die Checkliste hat mir den ersten Tag gerettet!' }).catch(() => null);
+  await mate.call('POST', `/api/wiki/pages/${page.id}/comments`, { body: 'Thanks—the checklist made my first day much easier!' }).catch(() => null);
   return page.id;
 }
 
@@ -331,15 +331,15 @@ export async function teamChatShowcase(context, base, loc, mate) {
   const call = caller(context, base, loc);
   const contact = list(await call('GET', '/api/contacts?limit=1'), 'contacts')[0];
   const label = contact ? contact.name ?? [contact.first_name, contact.last_name].filter(Boolean).join(' ') : '';
-  const general = list(await call('GET', '/api/team-chat/channels'), 'channels').find((c) => c.name === 'allgemein');
-  const ch = await call('POST', '/api/team-chat/channels', { name: 'vertrieb', topic: 'Leads, Angebote, Abschlüsse', members: [mate.id] });
+  const general = list(await call('GET', '/api/team-chat/channels'), 'channels').find((c) => c.name === 'general');
+  const ch = await call('POST', '/api/team-chat/channels', { name: 'sales', topic: 'Leads, offers, closed deals', members: [mate.id] });
   await mate.call('POST', `/api/team-chat/channels/${ch.id}/join`, {}).catch(() => null);
   const say = (who, text) => who('POST', `/api/team-chat/channels/${ch.id}/messages`, { body: text });
-  await say(call, `Wir haben ein neues Angebot an ${contact ? `[${label}](card:contact:${contact.id})` : 'den Kunden'} geschickt – bitte nachfassen [@${mate.name}](user:${mate.id})`);
-  await say(mate.call, 'Mache ich morgen früh.');
-  await say(call, `/aufgabe Angebot nachfassen [@${mate.name}](user:${mate.id}) morgen`);
-  const pin = await say(mate.call, 'Preisliste 2027 liegt im Wiki unter „Prozesse“. Bitte nur diese Zahlen nennen.');
+  await say(call, `We sent a new offer to ${contact ? `[${label}](card:contact:${contact.id})` : 'the customer'}—please follow up [@${mate.name}](user:${mate.id})`);
+  await say(mate.call, "I'll do that tomorrow morning.");
+  await say(call, `/task Follow up on the offer [@${mate.name}](user:${mate.id}) tomorrow`);
+  const pin = await say(mate.call, 'The 2027 price list is in the wiki under “Processes.” Please use those figures.');
   if (pin?.id) await mate.call('POST', `/api/team-chat/messages/${pin.id}/pin`, {}).catch(() => null);
-  if (general) await mate.call('POST', `/api/team-chat/channels/${general.id}/messages`, { body: 'Guten Morgen zusammen! Um 10 Uhr kurzes Stand-up?' }).catch(() => null);
+  if (general) await mate.call('POST', `/api/team-chat/channels/${general.id}/messages`, { body: 'Good morning, team! Quick stand-up at 10?' }).catch(() => null);
   return ch.id;
 }
