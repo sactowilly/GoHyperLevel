@@ -111,7 +111,7 @@ describe('Meta channels: pure helpers', () => {
     expect(bodies).toEqual(['📍 Standort: Büro, Hauptstr. 1', 'Ja, passt', '📄 Angebot.pdf', 'Termin bestätigen', '🎤 Sprachnachricht']);
     expect((ev[0] as any).attachment).toEqual({ kind: 'location', lat: 52.5, lng: 13.4 });
     expect((ev[2] as any).attachment).toMatchObject({ kind: 'document', media_id: '9', mime: 'application/pdf', filename: 'Angebot.pdf' });
-    expect(ev.at(-1)).toMatchObject({ kind: 'status', status: 'failed', externalId: 'wa:wamid.X', error: 'Außerhalb des 24-Stunden-Fensters – bitte eine Vorlage senden' });
+    expect(ev.at(-1)).toMatchObject({ kind: 'status', status: 'failed', externalId: 'wa:wamid.X', error: 'Outside the 24-hour window. Send a template message instead.' });
   });
 
   it('ignores echoes and moves statuses only forward', () => {
@@ -269,11 +269,11 @@ describe('Meta channels: WhatsApp inbox', () => {
     await hook(waText('wamid.NIX', '4915000000000', 'hi', 'Nix'));
     const bad = await contactByPhone('+4915000000000');
     const sent = (await t.api.post('/api/messages/meta', { contact_id: bad.id, channel: 'whatsapp', body: 'Test' })).data;
-    expect(sent).toMatchObject({ status: 'failed', error: 'Nachricht nicht zustellbar (hat die Nummer WhatsApp?)' });
+    expect(sent).toMatchObject({ status: 'failed', error: 'Message could not be delivered. Is the number registered with WhatsApp?' });
     const second = (await t.api.post('/api/messages', { contact_id: contactId, channel: 'whatsapp', body: 'Noch was' })).data;
     const pid = t.app.db.get('SELECT provider_id FROM messages WHERE id = ?', second.id).provider_id;
     await status('failed', pid, [{ code: 131026, title: 'Message undeliverable' }]);
-    expect(t.app.db.get('SELECT status, error FROM messages WHERE id = ?', second.id)).toEqual({ status: 'failed', error: 'Nachricht nicht zustellbar (hat die Nummer WhatsApp?)' });
+    expect(t.app.db.get('SELECT status, error FROM messages WHERE id = ?', second.id)).toEqual({ status: 'failed', error: 'Message could not be delivered. Is the number registered with WhatsApp?' });
   });
 
   it('enforces the 24-hour window for free text', async () => {

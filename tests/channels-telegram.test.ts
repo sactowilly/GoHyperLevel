@@ -75,8 +75,8 @@ describe('Telegram: pure helpers', () => {
     expect(sendMethodFor('https://x.de/a.JPG?x=1').method).toBe('sendPhoto');
     expect(sendMethodFor('https://x.de/doc.pdf').method).toBe('sendDocument');
     expect(sendMethodFor('https://x.de/v.ogg').method).toBe('sendVoice');
-    expect(tgErrorText(403, 'Forbidden: bot was blocked by the user')).toBe('Kontakt hat den Bot blockiert');
-    expect(tgErrorText(429, 'Too Many Requests', 7)).toContain('7 Sekunden');
+    expect(tgErrorText(403, 'Forbidden: bot was blocked by the user')).toBe('Contact has blocked the bot.');
+    expect(tgErrorText(429, 'Too Many Requests', 7)).toContain('7 seconds');
   });
 });
 
@@ -170,7 +170,7 @@ describe('Telegram: settings, webhook, inbox, workflows', () => {
     expect(r.status).toBe(400);
     blocked = true;
     r = await t.api.post('/api/messages', { contact_id: c.id, channel: 'telegram', body: 'Noch da?' });
-    expect(r.data).toMatchObject({ status: 'failed', error: 'Kontakt hat den Bot blockiert' });
+    expect(r.data).toMatchObject({ status: 'failed', error: 'Contact has blocked the bot.' });
     blocked = false;
     // a contact who never started the bot
     const other = (await t.api.post('/api/contacts', { first_name: 'Ohne', email: 'ohne@example.com' })).data;

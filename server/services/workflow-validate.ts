@@ -51,7 +51,7 @@ export type IssueCode =
   | 'split_paths'
   | 'target_missing';
 
-/** German texts of the issues ({field} = the field's label). The web editor has the same list in web/src/workflow-canvas/issues.ts. */
+/** English issue text ({field} = the field's label). The web editor has the same list in web/src/workflow-canvas/issues.ts. */
 export const ISSUE_TEXT: Record<IssueCode, string> = {
   required: "Required field missing: {field}",
   email_empty: "Subject and text are missing",

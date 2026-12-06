@@ -410,3 +410,9 @@ The Android Gradle suite was not run in this pass; the earlier environment check
 Translated the automatic unsubscribe line appended to sequence emails and the OpenID Connect/JWT validation errors returned during sign-in. Translated the bridge and OpenShorts deployment comments and the Workshop smoke-script help. Kept the unsubscribe URL, OIDC claim identifiers, command flags, and behavior unchanged. Updated the related pure-test expectations.
 
 The authentication unit suite passed (19 tests) and the sequence model suite passed (13 tests). The production build and packaging passed with the existing ~708 KB engine chunk warning; app-wide i18n and docs checks also passed (147 Markdown files). Node syntax checks passed for the bridge and smoke script. The localhost-dependent OIDC sign-in integration suite was not rerun because loopback sockets are denied in this environment. Full English coverage remains incomplete, and no live page review or Coolify deployment has been performed.
+
+## Continuation update (2026-12-06, Meta and Telegram errors)
+
+Translated the Meta and Telegram connector's mapped delivery errors and network failures. Unknown upstream error descriptions now display an English provider/code fallback instead of passing the provider's original-language text to the inbox. Preserved provider codes and status handling. Corrected stale comments for the e-invoice and workflow validator.
+
+The standalone connector-error, authentication, and sequence tests passed (34 tests). Server, web, and scripts typechecks passed; the production build and packaging passed with the existing ~708 KB chunk warning; the app-wide translation check, 147-file docs check, and `git diff --check` passed. The connector integration suites were not run because their local HTTP app is blocked by the environment. English-only coverage remains incomplete; rendered pages and images still need review.

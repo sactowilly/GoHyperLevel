@@ -41,7 +41,7 @@ export function safeKey(key: string): string {
 
 /**
  * Checks `tile_order` as sent or stored. `null` for a grid means "delete this grid's order" and is kept for the caller.
- * Throws an Error with a German message for anything else that does not fit (wrong types, unknown characters, too much).
+ * Throws an English Error for anything else that does not fit (wrong types, unknown characters, too much).
  */
 export function cleanTileOrder(input: unknown): TileOrderPatch {
   if (!input || typeof input !== 'object' || Array.isArray(input)) throw new Error("Tile order as an object { grid: [keys …] }");

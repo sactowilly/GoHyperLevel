@@ -22,21 +22,21 @@ export class TelegramError extends Error {
   }
 }
 
-/** Telegram's English error descriptions → short German text for the inbox. */
+/** Telegram's error descriptions → concise English text for the inbox. */
 export function tgErrorText(code: number, description: string, retryAfter?: number): string {
   const d = description.toLowerCase();
-  if (code === 401 || d.includes('unauthorized')) return 'Bot-Token ungültig';
-  if (d.includes('bot was blocked')) return 'Kontakt hat den Bot blockiert';
-  if (d.includes('user is deactivated')) return 'Telegram-Konto des Kontakts gelöscht';
-  if (d.includes('chat not found')) return 'Chat nicht gefunden – der Kontakt muss den Bot zuerst starten';
-  if (d.includes('wrong file identifier') || d.includes('failed to get http url content') || d.includes('wrong type of the web page content')) return 'Datei-Link konnte von Telegram nicht geladen werden';
-  if (code === 429) return `Zu viele Nachrichten – Telegram bittet um ${retryAfter ?? 'einige'} Sekunden Pause`;
-  if (d.includes('bad webhook') || d.includes('https url must be provided')) return 'Telegram akzeptiert die Webhook-Adresse nicht (braucht öffentliches https mit gültigem Zertifikat)';
-  return `Telegram: ${description.slice(0, 200) || `Fehler ${code}`}`;
+  if (code === 401 || d.includes('unauthorized')) return 'Bot token is invalid.';
+  if (d.includes('bot was blocked')) return 'Contact has blocked the bot.';
+  if (d.includes('user is deactivated')) return 'Contact’s Telegram account was deleted.';
+  if (d.includes('chat not found')) return 'Chat not found. The contact must start the bot first.';
+  if (d.includes('wrong file identifier') || d.includes('failed to get http url content') || d.includes('wrong type of the web page content')) return 'Telegram could not load the file link.';
+  if (code === 429) return `Too many messages. Telegram asks you to pause for ${retryAfter ?? 'a few'} seconds.`;
+  if (d.includes('bad webhook') || d.includes('https url must be provided')) return 'Telegram rejected the webhook URL. It requires public HTTPS with a valid certificate.';
+  return `Telegram error ${code}.`;
 }
 
 export async function tgCall<T = any>(fetcher: FetchLike, botToken: string, method: string, body?: Record<string, unknown>, timeoutMs = 15_000): Promise<T> {
-  if (!BOT_TOKEN.test(botToken)) throw new TelegramError(401, 'Bot-Token ungültig');
+  if (!BOT_TOKEN.test(botToken)) throw new TelegramError(401, 'Bot token is invalid.');
   let r: Response;
   try {
     r = await fetcher(`${TG_API}/bot${botToken}/${method}`, {
@@ -46,7 +46,7 @@ export async function tgCall<T = any>(fetcher: FetchLike, botToken: string, meth
       signal: AbortSignal.timeout(timeoutMs),
     });
   } catch (e) {
-    throw new TelegramError(0, `Telegram nicht erreichbar: ${(e as Error).message}`);
+    throw new TelegramError(0, `Telegram is unreachable: ${(e as Error).message}`);
   }
   const j: any = await r.json().catch(() => ({}));
   if (!r.ok || !j?.ok) {
