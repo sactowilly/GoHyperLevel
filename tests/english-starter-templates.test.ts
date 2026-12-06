@@ -2,11 +2,18 @@ import { describe, expect, it } from 'vitest';
 import { computeValues, interpolate, reachedFields } from '../server/services/form-logic.js';
 import { renderForm } from '../server/services/form-render.js';
 import { templateById } from '../server/services/form-templates.js';
+import { STARTERS as EMAIL_STARTERS } from '../server/services/email-starters.js';
 import type { Block } from '../server/services/site-blocks.js';
 import { FUNNEL_TEMPLATES } from '../server/services/site-templates-funnels.js';
 import { wireBlocks } from '../server/services/site-templates.js';
 
 describe('English starter templates', () => {
+  it('keeps the email-builder starter copy in English', () => {
+    const copy = JSON.stringify(EMAIL_STARTERS.map(({ key: _key, build, ...starter }) => ({ ...starter, design: build() })));
+    expect(copy).not.toMatch(/[äöüß]/i);
+    expect(copy).not.toMatch(/\b(?:Hallo|Willkommen|Beitrag|Weiterlesen|Jetzt|Wo|Bitte|Viele Grüße|Frage)\b/i);
+  });
+
   it('renders the contact form in English with the same submission fields', () => {
     const contact = templateById('kontakt')!;
     const html = renderForm({ id: 'contact-test', fields: contact.fields, settings: contact.settings });

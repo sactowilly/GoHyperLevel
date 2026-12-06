@@ -262,12 +262,12 @@ export const contractsModule: Module = {
       const msg = await sendToContact(app, ctx.locationId, {
         contactId: contact.id,
         channel,
-        subject: render(str(ctx.body.subject, "Subject", { max: 300 }) || 'Bitte unterschreiben: {{contract.title}}', vars),
-        body: render(str(ctx.body.body, "Message", { max: 20_000 }) || 'Hallo {{contact.first_name|}},\n\nhier ist der Vertrag „{{contract.title}}“ zum Lesen und Unterschreiben:\n{{contract.url}}\n\nViele Grüße\n{{location.name}}', vars),
+        subject: render(str(ctx.body.subject, "Subject", { max: 300 }) || 'Please sign: {{contract.title}}', vars),
+        body: render(str(ctx.body.body, "Message", { max: 20_000 }) || 'Hello {{contact.first_name|}},\n\nHere is the contract “{{contract.title}}” to review and sign:\n{{contract.url}}\n\nBest regards,\n{{location.name}}', vars),
         userId: ctx.user?.id,
-        source: 'Vertrag',
+        source: 'Contract',
       });
-      logActivity(app, ctx.locationId, contact.id, 'contract.sent', `Vertrag „${c.title}“ gesendet`);
+      logActivity(app, ctx.locationId, contact.id, 'contract.sent', `Contract “${c.title}” sent`);
       return { ...out(get(app, ctx.locationId, c.id)), message: { status: msg.status, error: msg.error } };
     });
 

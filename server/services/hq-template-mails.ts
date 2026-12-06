@@ -16,7 +16,7 @@ export const HQ_MAILS = {
   waitlistWelcome: {
     name: 'Waitlist 1 – Welcome',
     subject: 'You are on the waitlist 🎉',
-    body: `Hallo {{contact.first_name|}},
+    body: `Hello {{contact.first_name|}},
 
 Thank you for confirming your signup. You are now on the HyperLevel Cloud waitlist.
 
@@ -30,7 +30,7 @@ One request: reply to this email and tell me which tool you use today and what f
   waitlistWhy: {
     name: 'Waitlist 2 – Why we are building this',
     subject: 'Why we are building HyperLevel',
-    body: `Hallo {{contact.first_name|}},
+    body: `Hello {{contact.first_name|}},
 
 Many small businesses pay for five different subscriptions for CRM, newsletters, appointments, invoices, and help desk software, and none of them share data with the others.
 
@@ -41,7 +41,7 @@ We will be honest about what we cannot do yet. Our roadmap is public, and reques
   waitlistInvite: {
     name: 'Waitlist 3 – Invitation',
     subject: 'Your access to HyperLevel Cloud is ready',
-    body: `Hallo {{contact.first_name|}},
+    body: `Hello {{contact.first_name|}},
 
 It is time: you can now try HyperLevel Cloud free for 14 days. No credit card and no automatic contract; you decide what to do after the trial.
 
@@ -56,7 +56,7 @@ If you have questions, just reply to this email.${sign}`,
   trialDay0: {
     name: 'Trial day 0 – Get started',
     subject: 'Welcome – get started in 10 minutes',
-    body: `Hallo {{contact.first_name|}},
+    body: `Hello {{contact.first_name|}},
 
 Thanks for trying HyperLevel! Start with these three steps:
 1. Add your company details and logo (Settings → Company).
@@ -68,7 +68,7 @@ The Academy has a guided tour for each step, right in the app.${sign}`,
   trialDay1: {
     name: 'Trial day 1 – First automation',
     subject: 'Your first automation (takes 5 minutes)',
-    body: `Hallo {{contact.first_name|}},
+    body: `Hello {{contact.first_name|}},
 
 Here is a small step with a big impact: let HyperLevel automatically welcome new inquiries.
 
@@ -79,7 +79,7 @@ Tip: test it with a dry run before activating it so nothing is sent to real cust
   trialDay3: {
     name: 'Trial day 3 – Migration',
     subject: 'Are you moving from HighLevel or HubSpot?',
-    body: `Hallo {{contact.first_name|}},
+    body: `Hello {{contact.first_name|}},
 
 Migration is often the biggest task. That is why there is a Migration section: it imports contacts, pipelines, appointments, and more from HighLevel, HubSpot, and other tools, with preview and undo.
 
@@ -88,7 +88,7 @@ If something does not look right, write to us. We can help with the migration, i
   trialDay7: {
     name: 'Trial day 7 – Halfway point',
     subject: 'Halfway through: how is it going?',
-    body: `Hallo {{contact.first_name|}},
+    body: `Hello {{contact.first_name|}},
 
 One week has passed. Honestly, does HyperLevel work for your company, or is something missing?
 
@@ -97,7 +97,7 @@ Reply with one sentence, even if it is critical. If you like, we can have a 15-m
   trialDay12: {
     name: 'Trial day 12 – Final days',
     subject: 'Two days left in your trial',
-    body: `Hallo {{contact.first_name|}},
+    body: `Hello {{contact.first_name|}},
 
 Your trial ends in two days. Nothing happens automatically; you decide:
 - Continue with Cloud: Solo €49.99, Team & Company €99.99, or Agency €199 per month.
@@ -109,7 +109,7 @@ Questions? Just reply.${sign}`,
   trialOffer: {
     name: 'Trial ending – Offer',
     subject: 'Your trial is ending soon – our offer',
-    body: `Hallo {{contact.first_name|}},
+    body: `Hello {{contact.first_name|}},
 
 Your trial ends in three days. If you switch to a Cloud plan now, we will set up your pipeline and first automation with you in a 30-minute call at no extra charge.
 
@@ -118,7 +118,7 @@ No pressure: if HyperLevel is not a fit, please tell us. That helps us more than
   churnSorry: {
     name: 'Cancellation – Thank you and one question',
     subject: 'Sorry to see you go – one quick question',
-    body: `Hallo {{contact.first_name|}},
+    body: `Hello {{contact.first_name|}},
 
 We received your cancellation. Thank you for trying HyperLevel.
 
@@ -129,7 +129,7 @@ You can export your data under Settings until your subscription ends. Self-hosti
   winback: {
     name: 'Win-back – What has changed',
     subject: 'What has changed since you left',
-    body: `Hallo {{contact.first_name|}},
+    body: `Hello {{contact.first_name|}},
 
 You left HyperLevel a few weeks ago. Since then, we have made several improvements, including thanks to feedback like yours.
 
@@ -138,7 +138,7 @@ If you would like to take another look, reply to this email and we will give you
   supportReceived: {
     name: 'Support – Request received',
     subject: 'We received your request',
-    body: `Hallo {{contact.first_name|}},
+    body: `Hello {{contact.first_name|}},
 
 Thank you for your message. We received it as a support ticket. On business days, we usually respond within 8 business hours and faster for urgent issues.
 
@@ -147,7 +147,7 @@ You can also find many answers in the Help Center (Cloud vs. self-hosting, prici
   featureThanks: {
     name: 'Feature request – Thank you',
     subject: 'Thank you for your suggestion',
-    body: `Hallo {{contact.first_name|}},
+    body: `Hello {{contact.first_name|}},
 
 Thank you for your suggestion! It is now on our roadmap. Each week, we review what people need most and will let you know if there is an update on your request.
 

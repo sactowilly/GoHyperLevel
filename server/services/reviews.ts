@@ -5,7 +5,7 @@ import { contactVars, getContact } from './contacts.js';
 import { sendToContact, type Channel } from './messaging.js';
 
 export const DEFAULT_REVIEW_MESSAGE =
-  'Hallo {{contact.first_name|du}},\n\ndanke, dass du bei {{location.name}} warst! Wie zufrieden bist du? Deine Bewertung dauert nur 30 Sekunden:\n{{review.url}}\n\nVielen Dank!';
+  'Hello {{contact.first_name|}},\n\nThank you for visiting {{location.name}}! How was your experience? Leaving a review takes only 30 seconds:\n{{review.url}}\n\nThank you!';
 
 /**
  * Sends a review request link; 4–5 stars are sent on to the public review site, lower ratings stay internal. A review request is

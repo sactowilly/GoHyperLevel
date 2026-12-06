@@ -48,46 +48,46 @@ export function cleanSteps(input: unknown, depth = 0): Step[] {
 type Recipe = { name: string; trigger: any; steps: Omit<Step, 'id'>[]; settings?: Record<string, unknown> };
 const RECIPES: Record<string, Recipe> = {
   new_lead: {
-    name: 'Neuer Lead: Willkommen + Follow-up',
+    name: 'New lead: welcome and follow-up',
     trigger: { type: 'form.submitted', config: {} },
     steps: [
       { type: 'add_tag', tags: ['lead'] },
-      { type: 'send_email', purpose: 'transactional', subject: 'Danke für deine Anfrage, {{contact.first_name|}}!', body: 'Hallo {{contact.first_name|du}},\n\ndanke für deine Nachricht! Wir melden uns innerhalb von 24 Stunden.\n\nViele Grüße\n{{location.name}}' },
-      { type: 'notify', subject: 'Neuer Lead: {{contact.name}}', body: '{{contact.name}} ({{contact.email}}, {{contact.phone}}) hat ein Formular ausgefüllt.' },
+      { type: 'send_email', purpose: 'transactional', subject: 'Thanks for reaching out, {{contact.first_name|}}!', body: 'Hello {{contact.first_name|}},\n\nThanks for your message. We will get back to you within 24 hours.\n\nBest regards,\n{{location.name}}' },
+      { type: 'notify', subject: 'New lead: {{contact.name}}', body: '{{contact.name}} ({{contact.email}}, {{contact.phone}}) submitted a form.' },
       { type: 'wait', amount: 2, unit: 'days' },
       { type: 'goal', conditions: [{ field: 'tag', op: 'has', value: 'termin-gebucht' }] },
-      { type: 'send_email', subject: 'Kurze Rückfrage', body: 'Hallo {{contact.first_name|du}},\n\nmagst du direkt einen Termin buchen? Hier geht es zum Kalender: …\n\n{{location.name}}' },
+      { type: 'send_email', subject: 'A quick follow-up', body: 'Hello {{contact.first_name|}},\n\nWould you like to book a time? Here is the calendar: …\n\n{{location.name}}' },
     ],
   },
   booked: {
-    name: 'Termin gebucht: Tag + Aufgabe',
+    name: 'Appointment booked: tag and task',
     trigger: { type: 'appointment.booked', config: {} },
     steps: [
       { type: 'add_tag', tags: ['termin-gebucht'] },
-      { type: 'create_task', title: 'Termin mit {{contact.name}} vorbereiten', due_in_days: 0 },
+      { type: 'create_task', title: 'Prepare for appointment with {{contact.name}}', due_in_days: 0 },
     ],
   },
   noshow: {
-    name: 'No-Show: neu buchen lassen',
+    name: 'No-show: invite them to rebook',
     trigger: { type: 'appointment.status_changed', config: { status: 'noshow' } },
     steps: [
-      { type: 'send_email', subject: 'Schade, dass es nicht geklappt hat', body: 'Hallo {{contact.first_name|du}},\n\nwir haben dich heute verpasst. Buch dir gern einen neuen Termin.\n\n{{location.name}}' },
+      { type: 'send_email', subject: 'Sorry we missed you', body: 'Hello {{contact.first_name|}},\n\nWe missed you today. Please book a new time that works for you.\n\n{{location.name}}' },
       { type: 'wait', amount: 1, unit: 'days' },
-      { type: 'send_sms', body: 'Hi {{contact.first_name|}}, sollen wir einen neuen Termin finden? {{location.name}}' },
+      { type: 'send_sms', body: 'Hi {{contact.first_name|}}, would you like to find a new time? {{location.name}}' },
     ],
   },
   review: {
-    name: 'Nach dem Termin: Bewertung anfragen',
+    name: 'After the appointment: request a review',
     trigger: { type: 'appointment.status_changed', config: { status: 'showed' } },
     steps: [{ type: 'wait', amount: 2, unit: 'hours' }, { type: 'review_request', channel: 'email' }],
   },
   won: {
-    name: 'Deal gewonnen: Kunde taggen',
+    name: 'Deal won: tag the customer',
     trigger: { type: 'opportunity.status_changed', config: { status: 'won' } },
     steps: [
       { type: 'add_tag', tags: ['kunde'] },
       { type: 'remove_tag', tags: ['lead'] },
-      { type: 'send_email', subject: 'Willkommen an Bord!', body: 'Hallo {{contact.first_name|du}},\n\nschön, dass wir zusammenarbeiten!\n\n{{location.name}}' },
+      { type: 'send_email', subject: 'Welcome aboard!', body: 'Hello {{contact.first_name|}},\n\nWe are glad to be working with you!\n\n{{location.name}}' },
     ],
   },
 };

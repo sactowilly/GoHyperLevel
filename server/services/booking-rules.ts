@@ -118,16 +118,16 @@ export interface AfterMessage {
   enabled_at: string | null;
 }
 
-export const DEFAULT_SMS_REMINDER = 'Erinnerung: {{calendar.name}} am {{appointment.start_text}}. Absagen/verschieben: {{appointment.manage_url}} – {{location.name}}';
+export const DEFAULT_SMS_REMINDER = 'Reminder: {{calendar.name}} on {{appointment.start_text}}. Cancel or reschedule: {{appointment.manage_url}} – {{location.name}}';
 export const DEFAULT_FOLLOWUP = {
-  subject: 'Danke für den Termin: {{calendar.name}}',
-  body: 'Hallo {{contact.first_name|du}},\n\nvielen Dank für unseren Termin „{{calendar.name}}“ am {{appointment.start_text}}. Wenn du Fragen hast, antworte einfach auf diese Nachricht.\n\n{{location.name}}',
-  sms_body: 'Danke für den Termin „{{calendar.name}}“ am {{appointment.start_text}}. Bei Fragen melde dich gern. {{location.name}}',
+  subject: 'Thank you for meeting with us: {{calendar.name}}',
+  body: 'Hello {{contact.first_name|}},\n\nThank you for meeting with us about “{{calendar.name}}” on {{appointment.start_text}}. If you have any questions, just reply to this message.\n\n{{location.name}}',
+  sms_body: 'Thank you for meeting with us about “{{calendar.name}}” on {{appointment.start_text}}. Get in touch if you have questions. {{location.name}}',
 };
 export const DEFAULT_NOSHOW = {
-  subject: 'Schade, wir haben dich vermisst',
-  body: 'Hallo {{contact.first_name|du}},\n\nbei deinem Termin „{{calendar.name}}“ am {{appointment.start_text}} haben wir dich leider nicht erreicht. Hier kannst du einen neuen Termin buchen: {{appointment.booking_url}}\n\n{{location.name}}',
-  sms_body: 'Wir haben dich beim Termin am {{appointment.start_text}} vermisst. Neuen Termin buchen: {{appointment.booking_url}} – {{location.name}}',
+  subject: 'Sorry we missed you',
+  body: 'Hello {{contact.first_name|}},\n\nWe were unable to reach you for your “{{calendar.name}}” appointment on {{appointment.start_text}}. You can book a new time here: {{appointment.booking_url}}\n\n{{location.name}}',
+  sms_body: 'We missed you at your appointment on {{appointment.start_text}}. Book a new time: {{appointment.booking_url}} – {{location.name}}',
 };
 
 const bool = (v: unknown) => v === true || v === 'true' || v === 1;

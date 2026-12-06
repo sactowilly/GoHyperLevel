@@ -250,9 +250,9 @@ ${err ? `<p class="err">${escapeHtml(err)}</p>` : ''}<label for="c" class="muted
         if (!['email', 'sms'].includes(b.channel)) throw bad("Channel: email or sms");
         out.channel = b.channel;
       }
-      if (b.subject !== undefined || !cur) out.subject = str(b.subject, "Subject", { max: 300 }) || 'Kurze Frage: Würdest du uns weiterempfehlen?';
+      if (b.subject !== undefined || !cur) out.subject = str(b.subject, "Subject", { max: 300 }) || 'A quick question: Would you recommend us?';
       if (b.body !== undefined || !cur) {
-        const body = str(b.body, 'Text', { max: 10_000 }) || 'Hallo {{contact.first_name|}},\n\nwie wahrscheinlich ist es, dass du uns weiterempfiehlst? Eine Antwort dauert 10 Sekunden:\n\n{{nps_link}}\n\nDanke!\n{{location.name}}';
+        const body = str(b.body, 'Text', { max: 10_000 }) || 'Hello {{contact.first_name|}},\n\nHow likely are you to recommend us? It takes 10 seconds to reply:\n\n{{nps_link}}\n\nThank you!\n{{location.name}}';
         if (!body.includes('{{nps_link}}')) throw bad("The text needs the placeholder {{nps_link}}");
         out.body = body;
       }

@@ -6,18 +6,18 @@ import { id, now } from '../core/util.js';
 import type { Tool } from './mcp.js';
 
 /**
- * Eigene Rollen (Rollen-Vorlagen) – docs/security.md#roles. A role is a named set of areas a member may open, plus the areas they
+ * Custom roles (role templates) – docs/security.md#roles. A role is a named set of areas a member may open, plus the areas they
  * may only read (no creating, changing or deleting there). Assigning a role sets the member's areas; changing the role later
  * updates everyone who has it. Changing a member's areas by hand takes them out of the role. Admins are never restricted.
- * Ready-made starting points (Vertrieb, Marketing, Kundenservice, Buchhaltung, Assistenz) come as presets to copy.
+ * Ready-made starting points (sales, marketing, support, accounting, and assistant) come as presets to copy.
  */
 
 export const ROLE_PRESETS: { key: string; name: string; description: string; permissions: Permission[]; readonly: Permission[] }[] = [
-  { key: 'sales', name: "Sales", description: 'Kontakte, Deals, Kalender und Gespräche – ohne Einstellungen.', permissions: ['dashboard', 'contacts', 'tasks', 'opportunities', 'calendars', 'conversations', 'payments'], readonly: ['payments'] },
+  { key: 'sales', name: "Sales", description: 'Contacts, deals, calendars, and conversations, without settings.', permissions: ['dashboard', 'contacts', 'tasks', 'opportunities', 'calendars', 'conversations', 'payments'], readonly: ['payments'] },
   { key: 'marketing', name: 'Marketing', description: 'Kampagnen, Websites, Formulare, Social Media, Bewertungen.', permissions: ['dashboard', 'campaigns', 'funnels', 'forms', 'social', 'reviews', 'contacts'], readonly: ['contacts'] },
-  { key: 'support', name: 'Kundenservice', description: 'Posteingang, Tickets und Kontakte.', permissions: ['dashboard', 'conversations', 'helpdesk', 'contacts', 'tasks', 'calendars'], readonly: [] },
-  { key: 'accounting', name: "Accounting", description: 'Rechnungen und Buchhaltung, Kontakte nur lesen.', permissions: ['dashboard', 'payments', 'accounting', 'contacts'], readonly: ['contacts'] },
-  { key: 'assistant', name: 'Assistenz (nur lesen)', description: 'Sieht Kontakte, Kalender und Deals, ändert nichts.', permissions: ['dashboard', 'contacts', 'tasks', 'calendars', 'opportunities'], readonly: ['contacts', 'tasks', 'calendars', 'opportunities'] },
+  { key: 'support', name: 'Customer support', description: 'Inbox, tickets, and contacts.', permissions: ['dashboard', 'conversations', 'helpdesk', 'contacts', 'tasks', 'calendars'], readonly: [] },
+  { key: 'accounting', name: "Accounting", description: 'Invoices and accounting; contacts are read-only.', permissions: ['dashboard', 'payments', 'accounting', 'contacts'], readonly: ['contacts'] },
+  { key: 'assistant', name: 'Assistant (read-only)', description: 'Can view contacts, calendars, and deals, but cannot make changes.', permissions: ['dashboard', 'contacts', 'tasks', 'calendars', 'opportunities'], readonly: ['contacts', 'tasks', 'calendars', 'opportunities'] },
 ];
 
 const sameSet = (a: unknown[], b: unknown[]) => a.length === b.length && a.every((x) => b.includes(x));
@@ -149,8 +149,8 @@ export const roleTemplatesModule: Module = {
     const TOOLS: Tool[] = [
       {
         name: 'ghl_role_templates',
-        title: 'Rollen und Rechte anzeigen',
-        description: 'Listet die eigenen Rollen (Bereiche, Nur-Lese-Bereiche, Anzahl Personen), die Vorlagen und welche Person welche Rolle hat.',
+        title: 'Show roles and permissions',
+        description: 'Lists custom roles (areas, read-only areas, and member counts), presets, and each member’s assigned role.',
         inputSchema: { type: 'object', properties: {}, additionalProperties: false },
         annotations: { readOnlyHint: true, openWorldHint: false },
         agencyOnly: true,
