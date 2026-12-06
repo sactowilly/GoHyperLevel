@@ -38,7 +38,7 @@ export function areaAllowed(app: App, ctx: Ctx, path: string, method = 'GET'): b
   }
 }
 
-const euro = (v: number) => new Intl.NumberFormat('de-DE', { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 }).format(v || 0);
+const euro = (v: number) => new Intl.NumberFormat('en-GB', { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 }).format(v || 0);
 const name = (c: any) => [c?.first_name, c?.last_name].filter(Boolean).join(' ') || c?.email || c?.phone || "Unknown";
 const tags = (v: unknown): string[] => {
   try {
@@ -53,7 +53,7 @@ function dateIn(iso: string | null | undefined, tz: string, withTime = true): st
   if (!iso) return '–';
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return '–';
-  return d.toLocaleString('de-DE', { timeZone: tz, day: '2-digit', month: '2-digit', year: 'numeric', ...(withTime ? { hour: '2-digit', minute: '2-digit' } : {}) });
+  return d.toLocaleString('en-GB', { timeZone: tz, day: '2-digit', month: 'short', year: 'numeric', ...(withTime ? { hour: '2-digit', minute: '2-digit' } : {}) });
 }
 
 const TICKET_STATUS: Record<string, [string, NonNullable<CardData['badge']>['tone']]> = {
@@ -63,7 +63,7 @@ const TICKET_STATUS: Record<string, [string, NonNullable<CardData['badge']>['ton
   resolved: ["Resolved", 'green'],
   closed: ["Closed", 'gray'],
 };
-const PRIORITY: Record<string, string> = { low: "Low", normal: 'Normal', high: 'Hoch', urgent: "Urgent" };
+const PRIORITY: Record<string, string> = { low: "Low", normal: 'Normal', high: 'High', urgent: "Urgent" };
 
 async function resolveOne(app: App, ctx: Ctx, kind: CardKind, id: string, tz: string): Promise<CardData> {
   const { db } = app;
@@ -81,9 +81,9 @@ async function resolveOne(app: App, ctx: Ctx, kind: CardKind, id: string, tz: st
         subtitle: [c.company, c.city].filter(Boolean).join(' · ') || c.email || '',
         badge: t[0] ? { text: t[0], tone: 'blue' } : c.source ? { text: String(c.source), tone: 'gray' } : undefined,
         fields: [
-          ['E-Mail', c.email || '–'],
+          ['Email', c.email || '–'],
           ["Phone", c.phone || '–'],
-          ["Open deals", deals.n ? `${deals.n} · ${euro(deals.v)}` : 'keine'],
+          ["Open deals", deals.n ? `${deals.n} · ${euro(deals.v)}` : 'None'],
           ['Tags', t.join(', ') || '–'],
           ["Last activity", dateIn(c.last_activity_at ?? c.updated_at, tz)],
         ],
@@ -108,7 +108,7 @@ async function resolveOne(app: App, ctx: Ctx, kind: CardKind, id: string, tz: st
           ['Domain', c.domain || '–'],
           ["Phone", c.phone || '–'],
           ["Size", c.size || '–'],
-          ['Verknüpft', contacts ? `${contacts} Datensätze` : '–'],
+          ['Linked records', contacts ? String(contacts) : '–'],
         ],
         url: `/app/companies/${c.id}`,
       };
@@ -127,8 +127,8 @@ async function resolveOne(app: App, ctx: Ctx, kind: CardKind, id: string, tz: st
         fields: [
           ["Value", euro(o.value)],
           ["Contact", name(o)],
-          ['In Stufe seit', dateIn(o.stage_changed_at ?? o.created_at, tz, false)],
-          ['Aktualisiert', dateIn(o.updated_at, tz)],
+          ['In stage since', dateIn(o.stage_changed_at ?? o.created_at, tz, false)],
+          ['Updated', dateIn(o.updated_at, tz)],
         ],
         url: `/app/opportunities?pipeline=${o.pipeline_id}`,
       };
@@ -141,11 +141,11 @@ async function resolveOne(app: App, ctx: Ctx, kind: CardKind, id: string, tz: st
         ok: true,
         title: t.title,
         subtitle: t.description ? String(t.description).replace(/\s+/g, ' ').slice(0, 120) : '',
-        badge: t.done ? { text: 'Erledigt', tone: 'green' } : overdue ? { text: "Overdue", tone: 'red' } : { text: "Open", tone: 'yellow' },
+        badge: t.done ? { text: 'Completed', tone: 'green' } : overdue ? { text: "Overdue", tone: 'red' } : { text: "Open", tone: 'yellow' },
         fields: [
           ["Due", t.due_at ? dateIn(t.due_at, tz, !String(t.due_at).endsWith('T00:00:00.000Z')) : '–'],
           ["Contact", t.contact_id ? name(t) : '–'],
-          ['Zuständig', t.assignee || '–'],
+          ['Assigned to', t.assignee || '–'],
         ],
         url: '/app/tasks',
       };
@@ -163,14 +163,14 @@ async function resolveOne(app: App, ctx: Ctx, kind: CardKind, id: string, tz: st
           ["Priority", PRIORITY[t.priority] ?? t.priority],
           ["Assignee", t.owner || "Unassigned"],
           ["Due", dateIn(t.due_at, tz)],
-          ['Erstellt', dateIn(t.created_at, tz)],
+          ['Created', dateIn(t.created_at, tz)],
         ],
         url: `/app/tickets/${t.id}`,
       };
     }
     case 'appointment': {
       const a = db.get('SELECT a.*, c.first_name, c.last_name, c.email, k.name AS calendar FROM appointments a JOIN calendars k ON k.id = a.calendar_id LEFT JOIN contacts c ON c.id = a.contact_id WHERE a.id = ? AND a.location_id = ?', id, loc);
-      if (!a) return missing('Termin');
+      if (!a) return missing('Appointment');
       const status = { confirmed: ["Confirmed", 'green'], cancelled: ["Cancelled", 'red'], canceled: ["Cancelled", 'red'], showed: ["Showed", 'green'], noshow: ["No-show", 'red'], pending: ["Open", 'yellow'] }[a.status as string] ?? [a.status, 'gray'];
       return {
         ok: true,
@@ -215,7 +215,7 @@ async function resolveOne(app: App, ctx: Ctx, kind: CardKind, id: string, tz: st
         const deals = rows.filter((r) => r.stage_id === s.id);
         return { name: s.name, count: deals.length, value: euro(deals.reduce((t, d) => t + (d.value || 0), 0)), deals: deals.map((d) => ({ name: d.name, value: euro(d.value) })) };
       });
-      return { ok: true, title: p.name, total: `${rows.length} offen · ${euro(rows.reduce((t, d) => t + (d.value || 0), 0))}`, stages, url: `/app/opportunities?pipeline=${p.id}` };
+      return { ok: true, title: p.name, total: `${rows.length} open · ${euro(rows.reduce((t, d) => t + (d.value || 0), 0))}`, stages, url: `/app/opportunities?pipeline=${p.id}` };
     }
     case 'report': {
       const r = await callRoute(app, ctx, 'GET', `/api/reports/library/${encodeURIComponent(id)}`);

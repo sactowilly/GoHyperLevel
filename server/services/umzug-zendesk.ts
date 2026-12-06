@@ -17,7 +17,7 @@ const DRY_COMMENTS = 40;
 
 export function zendeskBase(sub: unknown): string {
   const s = String(sub ?? '').trim().toLowerCase().replace(/^https?:\/\//, '').replace(/\.zendesk\.com.*$/, '').replace(/\/.*$/, '');
-  if (!/^[a-z0-9][a-z0-9-]{0,62}$/.test(s)) throw new UmzugError(400, 'Die Zendesk-Subdomain sieht ungültig aus – nur der Teil vor „.zendesk.com“, z. B. meinefirma');
+  if (!/^[a-z0-9][a-z0-9-]{0,62}$/.test(s)) throw new UmzugError(400, 'Invalid Zendesk subdomain. Enter only the part before “.zendesk.com”, for example acme.');
   return `https://${s}.zendesk.com/api/v2`;
 }
 
@@ -66,7 +66,7 @@ async function describe(h: VendorHttp, parts: PartKey[]) {
   const s = stubCtx(h, parts);
   const count = counter(counts);
   if (parts.includes('contacts')) {
-    await count('contacts', 'users', 'Nutzer (alle Rollen; importiert werden die Kunden)', () => countOf(h, '/users/count.json'));
+    await count('contacts', 'users', 'Users (all roles; end users are imported)', () => countOf(h, '/users/count.json'));
     fields.push(
       { ref: 'email', label: 'E-Mail', type: 'email', std: 'email', group: 'standard' },
       { ref: 'first_name', label: "First name", type: 'text', std: 'first_name', group: 'standard' },
@@ -83,19 +83,19 @@ async function describe(h: VendorHttp, parts: PartKey[]) {
       for (const f of await everything(h, '/user_fields.json', 'user_fields', s)) if (f.active !== false && f.key) fields.push({ ref: `uf:${f.key}`, label: String(f.title ?? f.key), type: ufType(String(f.type)), group: 'custom', options: Array.isArray(f.custom_field_options) ? f.custom_field_options.map((o: Json) => String(o.name)) : undefined });
     } catch (e) {
       if (!(e instanceof UmzugError && e.skippable)) throw e;
-      warnings.push(`Eigene Nutzerfelder nicht lesbar: ${e.message}`);
+      warnings.push(`Could not read custom user fields: ${e.message}`);
     }
   }
-  if (parts.includes('companies')) await count('companies', 'organizations', 'Organisationen', () => countOf(h, '/organizations/count.json'));
+  if (parts.includes('companies')) await count('companies', 'organizations', 'Organizations', () => countOf(h, '/organizations/count.json'));
   if (parts.includes('tickets')) {
-    await count('tickets', 'tickets', 'Tickets (mit allen Kommentaren)', () => countOf(h, '/tickets/count.json'));
-    warnings.push('Zu jedem Ticket liest HyperLevel die Kommentare einzeln – das braucht bei vielen Tickets Zeit (Zendesk erlaubt je nach Tarif 200 bis 700 Anfragen pro Minute). Der Probelauf liest nur die ersten Tickets.');
+    await count('tickets', 'tickets', 'Tickets (including all comments)', () => countOf(h, '/tickets/count.json'));
+    warnings.push('HyperLevel reads comments for each ticket separately, so large imports take longer. Zendesk allows 200 to 700 requests per minute depending on your plan. A dry run reads only the first tickets.');
   }
   if (parts.includes('articles')) await count('articles', 'articles', "Help articles", async () => Number((await h.get('/help_center/articles.json', { per_page: 1 }))?.count ?? 0));
   return { counts, fields, warnings };
 }
 
-const NOPE = { basis: 'none' as const, method: 'Support-Kontakt (Zendesk kennt keine Werbeeinwilligung)', channel: 'email' as const };
+const NOPE = { basis: 'none' as const, method: 'Support contact (Zendesk does not record marketing consent)', channel: 'email' as const };
 
 export function zendeskContact(u: Json, orgNames: Map<string, string>): RContact {
   const n = nameParts(u.name);
@@ -104,16 +104,16 @@ export function zendeskContact(u: Json, orgNames: Map<string, string>): RContact
   return { kind: 'contact', ext: `u:${u.id}`, values, consent: 'unknown', created_at: toIso(u.created_at), org: u.organization_id ? `o:${u.organization_id}` : undefined, org_name: u.organization_id ? orgNames.get(String(u.organization_id)) : undefined, proof: u.email ? [NOPE] : undefined };
 }
 
-const STATUS_TEXT: Record<string, string> = { new: 'neu', open: 'offen', pending: 'wartet auf Kunde', hold: 'zurückgestellt', solved: 'gelöst', closed: 'geschlossen' };
+const STATUS_TEXT: Record<string, string> = { new: 'new', open: 'open', pending: 'waiting for customer', hold: 'on hold', solved: 'solved', closed: 'closed' };
 
 const steps = (): StepDef[] => [
   {
     id: 'organizations',
-    label: 'Organisationen',
+    label: 'Organizations',
     part: 'companies',
     async *run(ctx): AsyncGenerator<Batch> {
       for await (const pg of pages(ctx.http, '/organizations.json', 'organizations', ctx, {}, ctx.cursor ? String(ctx.cursor) : undefined)) {
-        const records: RCompany[] = pg.items.map((o) => ({ kind: 'company', ext: `o:${o.id}`, name: String(o.name ?? `Organisation ${o.id}`), domain: Array.isArray(o.domain_names) ? o.domain_names[0] : undefined, website: Array.isArray(o.domain_names) && o.domain_names[0] ? `https://${o.domain_names[0]}` : undefined }));
+        const records: RCompany[] = pg.items.map((o) => ({ kind: 'company', ext: `o:${o.id}`, name: String(o.name ?? `Organization ${o.id}`), domain: Array.isArray(o.domain_names) ? o.domain_names[0] : undefined, website: Array.isArray(o.domain_names) && o.domain_names[0] ? `https://${o.domain_names[0]}` : undefined }));
         yield { records, cursor: pg.next };
       }
     },
@@ -132,7 +132,7 @@ const steps = (): StepDef[] => [
   },
   {
     id: 'tickets',
-    label: 'Tickets mit Kommentaren',
+    label: 'Tickets with comments',
     part: 'tickets',
     async *run(ctx): AsyncGenerator<Batch> {
       let budget = ctx.limit < Infinity ? DRY_COMMENTS : Infinity;
@@ -157,11 +157,11 @@ const steps = (): StepDef[] => [
                 // The first comment is the description the ticket already carries.
                 if (!comments.length && body && body === description.trim()) continue;
                 const files = (Array.isArray(c.attachments) ? c.attachments : []).map((a: Json) => String(a.file_name ?? "File"));
-                comments.push({ ext: `c:${c.id}`, from: author && author.role !== 'end-user' ? 'agent' : 'customer', internal: c.public === false, author: author?.name ? String(author.name) : undefined, body: files.length ? `${body}\n\nAnhänge (liegen bei Zendesk): ${files.join(', ')}` : body, at: toIso(c.created_at) });
+                comments.push({ ext: `c:${c.id}`, from: author && author.role !== 'end-user' ? 'agent' : 'customer', internal: c.public === false, author: author?.name ? String(author.name) : undefined, body: files.length ? `${body}\n\nAttachments (hosted by Zendesk): ${files.join(', ')}` : body, at: toIso(c.created_at) });
               }
             }
           }
-          const meta = [`Aus Zendesk übernommen (Ticket #${t.id})`, assignee?.name ? `Bearbeiter dort: ${assignee.name}` : '', t.type ? `Type: ${t.type}` : '', t.via?.channel ? `Kanal: ${t.via.channel}` : '', STATUS_TEXT[String(t.status)] ? `Status dort: ${STATUS_TEXT[String(t.status)]}` : ''].filter(Boolean).join(' · ');
+          const meta = [`Imported from Zendesk (ticket #${t.id})`, assignee?.name ? `Assignee there: ${assignee.name}` : '', t.type ? `Type: ${t.type}` : '', t.via?.channel ? `Channel: ${t.via.channel}` : '', STATUS_TEXT[String(t.status)] ? `Status there: ${STATUS_TEXT[String(t.status)]}` : ''].filter(Boolean).join(' · ');
           comments.unshift({ ext: 'meta', from: 'agent', internal: true, body: meta, at: toIso(t.created_at) });
           records.push({
             kind: 'ticket',
@@ -186,7 +186,7 @@ const steps = (): StepDef[] => [
   },
   {
     id: 'articles',
-    label: 'Hilfe-Artikel (Entwürfe)',
+    label: 'Help articles (drafts)',
     part: 'articles',
     async *run(ctx): AsyncGenerator<Batch> {
       const cats = new Map<string, Json>((await everything(ctx.http, '/help_center/categories.json', 'categories', ctx)).map((c) => [String(c.id), c]));
@@ -215,29 +215,29 @@ const steps = (): StepDef[] => [
 export const ZENDESK: SourceDef = {
   key: 'zendesk',
   label: 'Zendesk',
-  tagline: 'Tickets mit allen Kommentaren, Kunden und Organisationen, Hilfe-Artikel',
+  tagline: 'Import tickets with comments, customers and organizations, plus help articles',
   credentials: [
-    { key: 'subdomain', label: 'Subdomain', placeholder: 'meinefirma', hint: 'Der Teil vor .zendesk.com' },
-    { key: 'email', label: 'E-Mail des Admins', placeholder: 'admin@meinefirma.de', hint: 'Der Zugang gehört einem Admin – der API-Token wird für diesen Nutzer ausgestellt' },
-    { key: 'api_token', label: 'API-Token', secret: true, hint: 'Zendesk → Admin-Center → Apps und Integrationen → APIs → Zendesk-API → „Token-Zugriff aktivieren“ → „API-Token hinzufügen“' },
+    { key: 'subdomain', label: 'Subdomain', placeholder: 'acme', hint: 'The part before .zendesk.com' },
+    { key: 'email', label: 'Admin email', placeholder: 'admin@example.com', hint: 'Use an admin account; the API token is issued for that user.' },
+    { key: 'api_token', label: 'API token', secret: true, hint: 'Zendesk → Admin Center → Apps and integrations → APIs → Zendesk API → enable token access → Add API token' },
   ],
   howto: [
-    'Im Zendesk Admin-Center: Apps und Integrationen → APIs → „Zendesk-API“. Dort „Token-Zugriff aktivieren“ einschalten und „API-Token hinzufügen“.',
-    'Subdomain (der Teil vor .zendesk.com), die E-Mail des Admins und den Token hier eintragen. Der Token sieht, was dieser Admin sieht.',
-    'Nach dem Umzug den Token in Zendesk wieder deaktivieren. Gelesen wird nur – in Zendesk ändert HyperLevel nichts.',
+    'In Zendesk Admin Center, open Apps and integrations → APIs → Zendesk API. Enable token access, then select Add API token.',
+    'Enter the subdomain (the part before .zendesk.com), the admin email, and the token here. The token can access whatever that admin can see.',
+    'Disable the token in Zendesk after the import. HyperLevel only reads data and does not change anything in Zendesk.',
   ],
   limits: [
-    'Anhänge und Bilder (die Dateien bleiben bei Zendesk – Namen stehen im Ticket, Artikel verlinken noch dorthin)',
-    'Makros, Trigger, Automationen, Ansichten, SLA-Richtlinien und Berichte – baue sie in HyperLevel als Textbausteine, Workflows und SLAs neu',
-    'Agenten und Gruppen (Teammitglieder legst du in HyperLevel selbst an – der Bearbeiter steht als Notiz im Ticket)',
-    'Zufriedenheitsbewertungen, Talk-Anrufe und Chat-Protokolle außerhalb von Tickets',
-    'Mehrsprachige Artikel-Übersetzungen (es kommen die Artikel, die die Hilfe-Center-Schnittstelle liefert) – alle Artikel landen als Entwurf',
+    'Attachments and images remain in Zendesk. Their names appear in tickets, and article links still point to Zendesk.',
+    'Macros, triggers, automations, views, SLA policies, and reports. Recreate them in HyperLevel as saved replies, workflows, and SLAs.',
+    'Agents and groups. Add team members in HyperLevel; ticket assignees are included as notes.',
+    'Satisfaction ratings, Talk calls, and chat transcripts outside tickets.',
+    'Translated article versions. The help center API determines which versions are returned; all imported articles are drafts.',
   ],
   parts: [
-    { key: 'contacts', label: 'Kunden → Kontakte', on: true, note: 'Zendesk kennt keine Werbeeinwilligung: im Einwilligungs-Nachweis steht „keine Werbeeinwilligung“ – Werbung geht erst nach einer neuen Einwilligung. Service-Nachrichten sind nicht betroffen.' },
-    { key: 'companies', label: 'Organisationen → Firmen', on: true },
-    { key: 'tickets', label: 'Tickets mit Kommentaren', on: true, note: 'Ohne SLA-Fristen, ohne E-Mails und ohne Workflow-Auslöser; Kunden- und Team-Antworten und interne Notizen stehen mit Zeitpunkt im Verlauf.' },
-    { key: 'articles', label: 'Hilfe-Artikel → Wissensdatenbank (als Entwurf)', on: true, note: 'Alle Artikel kommen als Entwurf – prüfe Bilder und Links, bevor du sie veröffentlichst.' },
+    { key: 'contacts', label: 'Customers → contacts', on: true, note: 'Zendesk does not record marketing consent. Imported contacts are marked as having no marketing consent; marketing requires new consent. Service messages are unaffected.' },
+    { key: 'companies', label: 'Organizations → companies', on: true },
+    { key: 'tickets', label: 'Tickets with comments', on: true, note: 'SLA deadlines, email delivery, and workflow triggers are not included. Customer and team replies and internal notes appear in the timeline with timestamps.' },
+    { key: 'articles', label: 'Help articles → knowledge base (as drafts)', on: true, note: 'All articles are imported as drafts. Review images and links before publishing.' },
   ],
   exports: [],
   http,
@@ -245,7 +245,7 @@ export const ZENDESK: SourceDef = {
     const h = http(creds, {}, deps);
     const j = await h.get('/users/me.json');
     const u = j?.user ?? {};
-    if (u.role === 'end-user') throw new UmzugError(403, 'Zendesk: Dieser Zugang gehört einem Kunden, nicht einem Agenten oder Admin');
+    if (u.role === 'end-user') throw new UmzugError(403, 'Zendesk: this account belongs to an end user, not an agent or admin');
     return { account: zendeskBase(creds.subdomain).replace(/^https:\/\//, '').replace(/\.zendesk\.com.*$/, ''), label: `${String(creds.subdomain).trim().toLowerCase().replace(/^https?:\/\//, '').replace(/\.zendesk\.com.*$/, '')}.zendesk.com`, meta: {} };
   },
   describe: (h, parts) => describe(h, parts),

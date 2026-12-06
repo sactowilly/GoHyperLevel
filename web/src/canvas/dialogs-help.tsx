@@ -5,55 +5,55 @@ import type { DialogProps } from './dialogs';
 
 const SECTIONS: { title: string; rows: [string, string][] }[] = [
   {
-    title: 'Werkzeuge',
+    title: 'Tools',
     rows: [
       ['V', 'Select'],
-      ['H or Space + drag', 'Board verschieben'],
-      ['Q or Ctrl + drag', 'Lasso-Auswahl'],
-      ['R · O · D', 'Rechteck · Ellipse · Raute'],
-      ['A · L', 'Pfeil · Linie'],
-      ['P', 'Stift'],
-      ['T · S', 'Text · Notiz'],
-      ['F', 'Rahmen / Artboard'],
+      ['H or Space + drag', 'Pan board'],
+      ['Q or Ctrl + drag', 'Lasso selection'],
+      ['R · O · D', 'Rectangle · ellipse · diamond'],
+      ['A · L', 'Arrow · line'],
+      ['P', 'Pen'],
+      ['T · S', 'Text · note'],
+      ['F', 'Frame / artboard'],
       ['I', 'Insert image'],
-      ['C', 'Kommentar setzen'],
-      ['X', 'Radierer'],
-      ['K', 'KI zeichnen lassen'],
+      ['C', 'Add comment'],
+      ['X', 'Eraser'],
+      ['K', 'Draw with AI'],
     ],
   },
   {
     title: "View",
     rows: [
-      ['Mausrad / Zwei Finger', 'Verschieben'],
-      ['Strg + Mausrad / Zwei Finger spreizen', "Zoom"],
-      ['Strg + 0', 'Zoom 100 %'],
-      ['Strg + + / Strg + −', 'Zoom in / out'],
+      ['Mouse wheel / two fingers', 'Pan'],
+      ['Ctrl + mouse wheel / pinch', "Zoom"],
+      ['Ctrl + 0', 'Zoom to 100%'],
+      ['Ctrl + + / Ctrl + −', 'Zoom in / out'],
       ['⇧ 1', "Fit everything"],
-      ['⇧ 2', 'Auswahl einpassen'],
+      ['⇧ 2', 'Fit selection'],
     ],
   },
   {
     title: "Edit",
     rows: [
-      ['Strg + Z / Strg + ⇧ + Z', 'Undo / redo'],
-      ['Strg + C / X / V', 'Copy / cut / paste (including images from the clipboard)'],
+      ['Ctrl + Z / Ctrl + ⇧ + Z', 'Undo / redo'],
+      ['Ctrl + C / X / V', 'Copy / cut / paste (including images from the clipboard)'],
       ['Ctrl + D or Alt + drag', "Duplicate"],
-      ['Strg + A', 'Select all'],
-      ['Strg + G / Strg + ⇧ + G', 'Gruppieren / Gruppierung aufheben'],
-      ['Strg + L', 'Sperren / Entsperren'],
+      ['Ctrl + A', 'Select all'],
+      ['Ctrl + G / Ctrl + ⇧ + G', 'Group / ungroup'],
+      ['Ctrl + L', 'Lock / unlock'],
       ["Del", "Delete"],
-      ['Pfeiltasten (⇧ = 10 px)', 'Auswahl verschieben'],
+      ['Arrow keys (⇧ = 10 px)', 'Move selection'],
       ['Enter or double-click', 'Edit text'],
       ['] / [ (with Ctrl: full step)', 'Bring forward / send backward'],
-      ['⇧ beim Ziehen', 'Keep aspect ratio · constrain lines to 45° increments'],
-      ['Alt beim Ziehen', 'Resize from center · disable snapping'],
+      ['⇧ while dragging', 'Keep aspect ratio · constrain lines to 45° increments'],
+      ['Alt while dragging', 'Resize from center · disable snapping'],
     ],
   },
 ];
 
 export function ShortcutsDialog({ onClose }: DialogProps) {
   return (
-    <Modal title="Tastenkürzel" onClose={onClose} wide>
+    <Modal title="Keyboard shortcuts" onClose={onClose} wide>
       <div className="cv-keys">
         {SECTIONS.map((s) => (
           <section key={s.title}>

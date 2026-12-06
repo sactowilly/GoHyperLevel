@@ -259,7 +259,7 @@ export function clickupDocPages(doc: Json, pages: Json[]): RDoc[] {
     const same = !p.name || String(p.name).trim().toLowerCase() === title.trim().toLowerCase();
     return [{ kind: 'doc', ext: root, title, body: same ? md(p.content) : `# ${p.name}\n\n${md(p.content)}` }];
   }
-  out.push({ kind: 'doc', ext: root, title, body: pages.length ? 'Dieses Dokument aus ClickUp besteht aus mehreren Seiten – sie stehen darunter.' : '' });
+  out.push({ kind: 'doc', ext: root, title, body: pages.length ? 'This ClickUp document contains multiple pages, listed below.' : '' });
   flat(pages, root);
   return out;
 }
@@ -371,7 +371,7 @@ async function describe(h: VendorHttp, parts: PartKey[], creds: Record<string, s
   const s = { ...stubCtx(h, parts), creds };
   if (parts.includes('projects')) {
     let tasks = 0;
-    await count('projects', 'lists', 'Listen', async () => {
+    await count('projects', 'lists', 'Lists', async () => {
       let n = 0;
       for await (const c of lists(h, s)) {
         n++;
@@ -379,8 +379,8 @@ async function describe(h: VendorHttp, parts: PartKey[], creds: Record<string, s
       }
       return n;
     });
-    await count('projects', 'tasks', 'Aufgaben (laut Listen, ohne Unteraufgaben)', async () => tasks);
-    warnings.push('ClickUp erlaubt je nach Tarif 100 Anfragen pro Minute. HyperLevel bremst von selbst und wartet bei Bedarf – bei vielen Aufgaben (und besonders mit Kommentaren, eine Anfrage je Aufgabe) dauert der Umzug entsprechend. Er lässt sich jederzeit pausieren und fortsetzen.');
+    await count('projects', 'tasks', 'Tasks (from lists, excluding subtasks)', async () => tasks);
+    warnings.push('ClickUp allows 100 requests per minute, depending on your plan. HyperLevel throttles automatically and waits when needed, so large imports take longer, especially when importing comments (one request per task). You can pause and resume the import at any time.');
   }
   if (parts.includes('docs')) {
     await count('docs', 'docs', 'Docs', async () => {
@@ -403,27 +403,27 @@ async function describe(h: VendorHttp, parts: PartKey[], creds: Record<string, s
 export const CLICKUP: SourceDef = {
   key: 'clickup',
   label: 'ClickUp',
-  tagline: 'Listen als Projekte mit Aufgaben, Unteraufgaben, Checklisten, Kommentaren und Docs als Wiki',
+  tagline: 'Import lists as projects with tasks, subtasks, checklists and comments, plus Docs as wiki pages',
   credentials: [
-    { key: 'token', label: 'Persönlicher API-Token', secret: true, placeholder: 'pk_12345678_…', hint: 'ClickUp → Avatar → Einstellungen → Apps → „API-Token“ → Generieren' },
-    { key: 'workspace', label: 'Workspace-ID (optional)', optional: true, placeholder: '9012345', hint: 'Nur nötig, wenn du nur einen von mehreren Workspaces mitnehmen willst – die Zahl in der Adresse (app.clickup.com/<Zahl>/…)' },
+    { key: 'token', label: 'Personal API token', secret: true, placeholder: 'pk_12345678_…', hint: 'ClickUp → Avatar → Settings → Apps → API token → Generate' },
+    { key: 'workspace', label: 'Workspace ID (optional)', optional: true, placeholder: '9012345', hint: 'Only needed to import one of several workspaces; use the number in the URL (app.clickup.com/<number>/…).' },
   ],
   howto: [
-    'In ClickUp unten links auf deinen Avatar → „Einstellungen“ → „Apps“ → unter „API-Token“ auf „Generieren“ klicken und den Token (beginnt mit pk_) kopieren.',
-    'Den Token hier einfügen. Er sieht alles, was du in ClickUp siehst – HyperLevel liest nur und ändert dort nichts.',
-    'Nach dem Umzug den Token in ClickUp neu generieren (damit wird der alte ungültig).',
+    'In ClickUp, select your avatar in the lower-left corner → Settings → Apps → Generate under API token, then copy the token (it starts with pk_).',
+    'Paste the token here. It can access everything you can see in ClickUp. HyperLevel only reads data and does not change anything there.',
+    'Regenerate the token in ClickUp after the import to invalidate the old one.',
   ],
   limits: [
-    'Dateien und Anhänge an Aufgaben und Kommentaren (bleiben bei ClickUp), Bilder in Docs verweisen noch dorthin',
-    'Automationen, Ansichten (Board, Gantt, Kalender), Dashboards, Ziele, Formulare und Zeiterfassungs-Einträge',
-    'Abhängigkeiten und verknüpfte Aufgaben, Aufgabentypen und Meilensteine, Sprints und Story Points',
-    'Zuständige: nur Personen, deren E-Mail in HyperLevel ein Teammitglied hat, werden zugewiesen – alle anderen stehen mit Namen in der Beschreibung',
-    'Archivierte Spaces, Ordner, Listen und Docs sowie der Papierkorb',
+    'Files and attachments on tasks and comments remain in ClickUp; images in Docs still link there.',
+    'Automations, views (Board, Gantt, calendar), dashboards, goals, forms, and time entries.',
+    'Dependencies and linked tasks, task types and milestones, sprints, and story points.',
+    'Assignees: only people whose email belongs to a HyperLevel team member are assigned. Others are listed by name in the description.',
+    'Archived spaces, folders, lists, and Docs, plus the trash.',
   ],
   parts: [
-    { key: 'projects', label: 'Listen → Projekte, Aufgaben → Aufgaben, Unteraufgaben → Unteraufgaben', on: true, note: 'Die Status der Liste werden die Status des Projekts, Priorität, Termine, Tags, Checklisten und Zeitschätzung kommen mit, benutzerdefinierte Felder werden Projektfelder.' },
-    { key: 'comments', label: 'Kommentare zu den Aufgaben', on: false, note: 'Eine Anfrage je Aufgabe – bei 100 Anfragen pro Minute dauert das bei großen Listen. Mit Autor und Zeitpunkt, ohne Benachrichtigung ans Team.' },
-    { key: 'docs', label: 'Docs → Wiki-Seiten', on: true, note: 'Im Wiki-Bereich „ClickUp“, ein Doc mit mehreren Seiten wird eine Seite mit Unterseiten.' },
+    { key: 'projects', label: 'Lists → projects, tasks → tasks, subtasks → subtasks', on: true, note: 'List statuses become project statuses. Priorities, dates, tags, checklists, and time estimates are imported; custom fields become project fields.' },
+    { key: 'comments', label: 'Comments on tasks', on: false, note: 'One request per task. Large lists take longer at 100 requests per minute. Comments include the author and timestamp and do not notify the team.' },
+    { key: 'docs', label: 'Docs → wiki pages', on: true, note: 'Docs are added to the “ClickUp” wiki section. A multi-page Doc becomes a page with subpages.' },
   ],
   exports: [],
   http,
@@ -431,9 +431,9 @@ export const CLICKUP: SourceDef = {
     const h = http(creds, {}, deps);
     const j = await h.get('/user');
     const u = j?.user;
-    if (!u?.id) throw new UmzugError(401, 'ClickUp: Zugangsdaten ungültig oder abgelaufen');
+    if (!u?.id) throw new UmzugError(401, 'ClickUp: credentials are invalid or expired');
     const teams = await workspaces(h, creds);
-    if (!teams.length) throw new UmzugError(400, creds.workspace ? 'ClickUp: Diese Workspace-ID gehört nicht zu deinem Zugang' : 'ClickUp: Dein Zugang gehört zu keinem Workspace');
+    if (!teams.length) throw new UmzugError(400, creds.workspace ? 'ClickUp: this workspace ID is not available to your account' : 'ClickUp: your account does not belong to a workspace');
     return { account: `u-${u.id}`, label: `${u.username ?? u.email ?? 'ClickUp'} (${teams.map((t) => t.name).slice(0, 3).join(', ')}${teams.length > 3 ? ' …' : ''})`, meta: {} };
   },
   describe: (h, parts, ctx) => describe(h, parts, ctx.creds),

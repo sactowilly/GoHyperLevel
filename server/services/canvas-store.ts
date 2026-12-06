@@ -131,7 +131,7 @@ export function applyOps(app: App, ctx: Ctx, board: BoardRow, ops: OpIn[], o: { 
     const save = (el: CanvasElement, version: number, isNew: boolean) => {
       const { version: _v, ...data } = el;
       const json = JSON.stringify(data);
-      if (json.length > ELEMENT_BYTES) throw new SceneError('Element zu groß (max. 256 KB)');
+      if (json.length > ELEMENT_BYTES) throw new SceneError('Element is too large (max 256 KB)');
       if (isNew) app.db.run('INSERT INTO canvas_elements (board_id, id, data, version, seq, z, deleted, updated_at, updated_by) VALUES (?, ?, ?, ?, ?, ?, 0, ?, ?)', board.id, el.id, json, version, seq, el.z ?? 0, at, actor.name.slice(0, 200));
       else app.db.run('UPDATE canvas_elements SET data = ?, version = ?, seq = ?, z = ?, deleted = 0, updated_at = ?, updated_by = ? WHERE board_id = ? AND id = ?', json, version, seq, el.z ?? 0, at, actor.name.slice(0, 200), board.id, el.id);
       changed.set(el.id, { ...el, version });
@@ -159,7 +159,7 @@ export function applyOps(app: App, ctx: Ctx, board: BoardRow, ops: OpIn[], o: { 
             results.push({ id: el.id, status: op.baseVersion !== undefined && op.baseVersion !== existing.version ? 'conflict' : 'ok', version: existing.version + 1 });
             continue;
           }
-          if (count >= LIMITS.elements) throw new SceneError(`Ein Board hat höchstens ${LIMITS.elements} Elemente`);
+          if (count >= LIMITS.elements) throw new SceneError(`A board can have at most ${LIMITS.elements} elements`);
           if (op.element?.z === undefined) el.z = ++maxZ;
           else maxZ = Math.max(maxZ, el.z ?? 0);
           save(el, existing ? existing.version + 1 : 1, !existing);
@@ -248,7 +248,7 @@ function maybeAutoSnapshot(app: App, boardId: string, actor: Actor) {
   const b = app.db.get<BoardRow>('SELECT last_snapshot_at, element_count FROM canvas_boards WHERE id = ?', boardId);
   if (!b || !b.element_count) return;
   if (b.last_snapshot_at && Date.now() - Date.parse(b.last_snapshot_at) < AUTO_SNAPSHOT_MS) return;
-  createSnapshot(app, boardId, 'Automatisch gesichert', true, actor);
+  createSnapshot(app, boardId, 'Automatic snapshot', true, actor);
 }
 
 /** Replaces the board's content with a snapshot (as one batch: tombstones + restored elements). */
@@ -256,7 +256,7 @@ export function restoreSnapshot(app: App, ctx: Ctx, board: BoardRow, snapshotId:
   const snap = app.db.get<{ elements: string; name: string }>('SELECT elements, name FROM canvas_snapshots WHERE id = ? AND board_id = ?', snapshotId, board.id);
   if (!snap) throw notFound("Version not found");
   const actor = actorOf(app, ctx);
-  createSnapshot(app, board.id, `Vor Wiederherstellung von „${snap.name}“`, false, actor);
+  createSnapshot(app, board.id, `Before restoring “${snap.name}”`, false, actor);
   const want = JSON.parse(snap.elements) as CanvasElement[];
   const keep = new Set(want.map((e) => e.id));
   const ops: OpIn[] = [

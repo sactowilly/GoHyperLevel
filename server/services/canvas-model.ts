@@ -22,7 +22,7 @@ export const CARD_LABELS: Record<CardKind, string> = {
   deal: 'Deal',
   task: "Task",
   ticket: 'Ticket',
-  appointment: 'Termin',
+  appointment: 'Appointment',
   project: "Project",
   report: "Report",
   pipeline: 'Pipeline',
@@ -136,9 +136,9 @@ export const FRAME_PRESETS: { key: string; label: string; w: number; h: number; 
   { key: 'social-portrait', label: 'Social 1080×1350', w: 1080, h: 1350, group: 'Social' },
   { key: 'social-landscape', label: 'Social 1200×675', w: 1200, h: 675, group: 'Social' },
   { key: 'story', label: 'Story 1080×1920', w: 1080, h: 1920, group: 'Social' },
-  { key: 'a4', label: 'A4 (Hochformat)', w: 794, h: 1123, group: 'Druck' },
-  { key: 'a4-landscape', label: 'A4 (Querformat)', w: 1123, h: 794, group: 'Druck' },
-  { key: 'slide', label: 'Folie 16:9', w: 1920, h: 1080, group: "Presentation" },
+  { key: 'a4', label: 'A4 (Portrait)', w: 794, h: 1123, group: 'Print' },
+  { key: 'a4-landscape', label: 'A4 (Landscape)', w: 1123, h: 794, group: 'Print' },
+  { key: 'slide', label: 'Slide 16:9', w: 1920, h: 1080, group: "Presentation" },
 ];
 
 export const STICKY_COLORS: Record<string, string> = {
@@ -371,9 +371,9 @@ export function defaultsFor(type: ElementType): Partial<CanvasElement> {
     case 'icon':
       return { w: 48, h: 48, stroke: DEFAULT_INK, strokeWidth: 2, icon: 'star' };
     case 'table':
-      return { w: 480, h: 160, stroke: '#adb5bd', fill: '#ffffff', fontSize: 14, color: DEFAULT_INK, header: true, cells: [['Spalte 1', 'Spalte 2', 'Spalte 3'], ['', '', ''], ['', '', '']] };
+      return { w: 480, h: 160, stroke: '#adb5bd', fill: '#ffffff', fontSize: 14, color: DEFAULT_INK, header: true, cells: [['Column 1', 'Column 2', 'Column 3'], ['', '', ''], ['', '', '']] };
     case 'chart':
-      return { w: 420, h: 260, fill: '#ffffff', stroke: '#dee2e6', color: DEFAULT_INK, chart: { kind: 'bar', labels: ['A', 'B', 'C'], series: [{ name: 'Werte', values: [3, 5, 2] }] } };
+      return { w: 420, h: 260, fill: '#ffffff', stroke: '#dee2e6', color: DEFAULT_INK, chart: { kind: 'bar', labels: ['A', 'B', 'C'], series: [{ name: 'Values', values: [3, 5, 2] }] } };
     case 'card':
       return { w: 300, h: 168 };
   }
@@ -397,7 +397,7 @@ export const CARD_SIZE: Record<CardKind, [number, number]> = {
  */
 export function createElement(input: Record<string, any>, newId: () => string, opts: { base?: string; seed?: () => number } = {}): CanvasElement {
   const type = oneOf(input?.type, ELEMENT_TYPES);
-  if (!type) throw new SceneError(`Unbekannter Elementtyp: ${String(input?.type ?? '').slice(0, 30) || "(empty)"}`);
+  if (!type) throw new SceneError(`Unknown element type: ${String(input?.type ?? '').slice(0, 30) || "(empty)"}`);
   const defaults = defaultsFor(type);
   const base: CanvasElement = { id: isId(input.id) ? input.id : newId(), type, x: 0, y: 0, w: 0, h: 0, ...defaults } as CanvasElement;
   if (type === 'card' && input.card?.kind && CARD_SIZE[input.card.kind as CardKind]) {
@@ -410,8 +410,8 @@ export function createElement(input: Record<string, any>, newId: () => string, o
   if (el.seed === undefined) el.seed = opts.seed ? opts.seed() : Math.floor(Math.random() * 2 ** 31);
   if (type === 'line' || type === 'arrow' || type === 'draw') fitToPoints(el);
   if (type === 'text') autoSizeText(el, rest.w === undefined);
-  if (type === 'card' && !el.card) throw new SceneError('CRM-Karte: card {kind, id} fehlt');
-  if (type === 'image' && !el.src) throw new SceneError('Bild: src muss eine Datei aus der Mediathek sein (/uploads/…)');
+  if (type === 'card' && !el.card) throw new SceneError('CRM card: card {kind, id} is required');
+  if (type === 'image' && !el.src) throw new SceneError('Image src must be a file from the media library (/uploads/…)');
   return el;
 }
 

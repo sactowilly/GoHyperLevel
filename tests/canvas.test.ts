@@ -9,7 +9,8 @@ import { layoutGraph } from '../server/services/canvas-layout.js';
 import { MermaidError, mermaidToElements, parseMermaid } from '../server/services/canvas-mermaid.js';
 import { buildTemplate, TEMPLATES } from '../server/services/canvas-templates.js';
 import { buildPdf } from '../server/services/canvas-pdf.js';
-import { DRAW_SCHEMA, SYSTEM } from '../server/services/canvas-ai.js';
+import { DRAW_SCHEMA, SYSTEM, wireframeElements } from '../server/services/canvas-ai.js';
+import { CANVAS_ICONS } from '../server/services/canvas-icons.js';
 import { decodePng, encodePng, rasterize } from '../server/services/canvas-png.js';
 import { layoutText } from '../server/services/canvas-text.js';
 import { glyph } from '../server/services/canvas-font.js';
@@ -25,7 +26,7 @@ const mk = (o: Record<string, any>) => createElement(o, nid, { seed: () => 42 })
 
 describe('canvas scene model', () => {
   it('cleans untrusted elements: types, colours, numbers, text, links, images', () => {
-    expect(() => mk({ type: 'script' })).toThrow(/Unbekannter Elementtyp/);
+    expect(() => mk({ type: 'script' })).toThrow(/Unknown element type/);
     const el = mk({ type: 'rect', x: '12.345', y: 1e12, w: -5, h: 50, fill: 'red" onload="x', stroke: '#ABC', text: 'a\u0000b c', link: 'javascript:alert(1)', angle: 450, extra: 'drop me' });
     expect(el.x).toBe(12.35);
     expect(el.y).toBe(1_000_000);
@@ -36,7 +37,7 @@ describe('canvas scene model', () => {
     expect(el.link).toBeUndefined();
     expect(el.angle).toBe(90);
     expect((el as any).extra).toBeUndefined();
-    expect(() => mk({ type: 'image', src: 'https://evil.example/x.png' })).toThrow(/Mediathek/);
+    expect(() => mk({ type: 'image', src: 'https://evil.example/x.png' })).toThrow(/media library/);
     expect(mk({ type: 'image', src: '/uploads/abcdefgh1234.png' }).src).toBe('/uploads/abcdefgh1234.png');
     expect(createElement({ type: 'image', src: 'http://localhost/uploads/abcdefgh1234.jpg' }, nid, { base: 'http://localhost' }).src).toBe('/uploads/abcdefgh1234.jpg');
     expect(mk({ type: 'sticky', fill: 'rosa' }).fill).toBe('#ffc9de');
@@ -123,7 +124,7 @@ describe('canvas SVG export escaping', () => {
     const pub = renderSvg(els, { cards, publicView: true }).svg;
     expect(pub).not.toContain('Geheime Person');
     expect(pub).not.toContain('secret@example.com');
-    expect(pub).toContain('nur im CRM');
+    expect(pub).toContain('Live data is only visible in the CRM');
     expect(renderSvg(els, { cards }).svg).toContain('Geheime Person');
   });
 
@@ -298,6 +299,13 @@ flowchart LR
     ]);
     const flow = buildTemplate('flowchart', nid)!;
     expect(flow.map((e) => e.text).filter(Boolean)).toEqual(expect.arrayContaining(['New request', 'Check the details', 'Is the budget a fit?', 'Send a proposal', 'Meeting scheduled']));
+  });
+
+  it('uses English defaults in generated wireframes and the icon picker', () => {
+    const els = wireframeElements([{ preset: 'desktop', blocks: [{ type: 'hero' }, { type: 'cards' }, { type: 'form' }, { type: 'footer' }] }], nid, { x: 0, y: 0 });
+    const copy = els.map((e) => e.text).filter(Boolean);
+    expect(copy).toEqual(expect.arrayContaining(['Get started', 'A brief benefit in one sentence.', 'Submit', '© Company · Legal notice · Privacy']));
+    expect(CANVAS_ICONS['building-2']?.slice(0, 2)).toEqual(['Company', 'business office']);
   });
 
   it('turns workflows into diagrams and flowcharts into draft steps', () => {

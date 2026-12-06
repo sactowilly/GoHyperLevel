@@ -177,7 +177,7 @@ function ContactPick({ value, onChange }: { value: { id: string; title: string }
     return (
       <div className="cv-picked">
         <Icon name="contact" /> {value.title}{' '}
-        <button className="icon-btn" onClick={() => onChange(null)} aria-label="Kontakt entfernen">
+        <button className="icon-btn" onClick={() => onChange(null)} aria-label="Remove contact">
           ✕
         </button>
       </div>

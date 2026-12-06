@@ -82,7 +82,7 @@ export const DRAW_SCHEMA = {
         additionalProperties: false,
       },
     },
-    summary: { type: 'string', description: 'Ein Satz, was gezeichnet wurde' },
+    summary: { type: 'string', description: 'One sentence describing what was drawn' },
   },
   required: ['title', 'kind', 'direction', 'nodes', 'edges', 'groups', 'screens', 'summary'],
   additionalProperties: false,
@@ -174,7 +174,7 @@ export function wireframeElements(screens: any[], newId: () => string, origin: {
           const h = mobile ? 300 : 380;
           el({ type: 'text', x: x + pad, y, w: mobile ? inner : inner * 0.5, h: 120, text: t || "Heading", fontSize: mobile ? 30 : 44, bold: true, color: '#212529' });
           if (items[0]) el({ type: 'text', x: x + pad, y: y + (mobile ? 130 : 150), w: mobile ? inner : inner * 0.48, h: 60, text: items[0], fontSize: 18, color: ink });
-          el({ type: 'rect', x: x + pad, y: y + (mobile ? 210 : 240), w: 220, h: 54, radius: 27, fill: '#1971c2', stroke: 'transparent', strokeWidth: 0, text: items[1] || 'Jetzt starten', color: '#ffffff', bold: true, fontSize: 17 });
+          el({ type: 'rect', x: x + pad, y: y + (mobile ? 210 : 240), w: 220, h: 54, radius: 27, fill: '#1971c2', stroke: 'transparent', strokeWidth: 0, text: items[1] || 'Get started', color: '#ffffff', bold: true, fontSize: 17 });
           if (!mobile) {
             el({ type: 'rect', x: x + pad + inner * 0.56, y, w: inner * 0.44, h: h - 40, radius: 12, fill: gray, stroke: '#ced4da', strokeWidth: 1 });
             el({ type: 'icon', x: x + pad + inner * 0.78 - 28, y: y + (h - 40) / 2 - 28, w: 56, h: 56, icon: 'image', stroke: '#adb5bd' });
@@ -208,7 +208,7 @@ export function wireframeElements(screens: any[], newId: () => string, origin: {
             el({ type: 'rect', x: cx, y: cy, w: cw, h: 176, radius: 12, fill: '#ffffff', stroke: '#dee2e6', strokeWidth: 1 });
             el({ type: 'icon', x: cx + 20, y: cy + 20, w: 36, h: 36, icon: ['zap', 'shield-check', 'heart', 'star', 'rocket', 'target'][i % 6], stroke: '#1971c2' });
             el({ type: 'text', x: cx + 20, y: cy + 70, w: cw - 40, h: 28, text: it, fontSize: 19, bold: true, color: '#212529' });
-            el({ type: 'text', x: cx + 20, y: cy + 104, w: cw - 40, h: 44, text: 'Kurzer Nutzen in einem Satz.', fontSize: 14, color: ink });
+            el({ type: 'text', x: cx + 20, y: cy + 104, w: cw - 40, h: 44, text: 'A brief benefit in one sentence.', fontSize: 14, color: ink });
           });
           y += Math.ceil(list.length / cols) * 200 + 20;
           break;
@@ -223,12 +223,12 @@ export function wireframeElements(screens: any[], newId: () => string, origin: {
             el({ type: 'rect', x: x + pad, y, w: mobile ? inner : Math.min(inner, 460), h: 50, radius: 8, fill: '#ffffff', stroke: '#ced4da', strokeWidth: 1, text: f, align: 'left', color: '#868e96', fontSize: 15 });
             y += 64;
           }
-          el({ type: 'rect', x: x + pad, y, w: mobile ? inner : 220, h: 52, radius: 8, fill: '#1971c2', stroke: 'transparent', strokeWidth: 0, text: 'Absenden', color: '#ffffff', bold: true, fontSize: 16 });
+          el({ type: 'rect', x: x + pad, y, w: mobile ? inner : 220, h: 52, radius: 8, fill: '#1971c2', stroke: 'transparent', strokeWidth: 0, text: 'Submit', color: '#ffffff', bold: true, fontSize: 16 });
           y += 84;
           break;
         }
         case 'footer':
-          el({ type: 'rect', x, y, w: W, h: 90, fill: '#212529', stroke: 'transparent', strokeWidth: 0, text: t || '© Firma · Impressum · Datenschutz', color: '#adb5bd', fontSize: 14 });
+          el({ type: 'rect', x, y, w: W, h: 90, fill: '#212529', stroke: 'transparent', strokeWidth: 0, text: t || '© Company · Legal notice · Privacy', color: '#adb5bd', fontSize: 14 });
           y += 90;
           break;
       }

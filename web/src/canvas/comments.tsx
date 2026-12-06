@@ -118,7 +118,7 @@ export function CommentsPanel({ api: ed, draft, focusId, onDraftDone, onClose }:
             Open
           </button>
           <button className={filter === 'done' ? 'on' : ''} onClick={() => setFilter('done')}>
-            Erledigt
+            Resolved
           </button>
         </div>
         <button className="icon-btn" onClick={onClose} aria-label="Close">
@@ -127,7 +127,7 @@ export function CommentsPanel({ api: ed, draft, focusId, onDraftDone, onClose }:
       </div>
       {draft && (
         <div className="cv-thread new">
-          <div className="muted small">New comment · {draft.elementId ? target({ element_id: draft.elementId } as Comment) : 'an dieser Stelle'}</div>
+          <div className="muted small">New comment · {draft.elementId ? target({ element_id: draft.elementId } as Comment) : 'here'}</div>
           <Composer boardId={ed.board.id} people={people} autoFocus placeholder="Comment … mention someone with @Name" onSend={async (body, mentions) => {
             const r = await post(body, mentions, { element_id: draft.elementId, x: Math.round(draft.x), y: Math.round(draft.y) });
             if (r) onDraftDone();
@@ -136,7 +136,7 @@ export function CommentsPanel({ api: ed, draft, focusId, onDraftDone, onClose }:
         </div>
       )}
       <div className="cv-thread-list">
-        {!threads.length && !draft && <p className="muted small">{filter === 'open' ? 'No open comments. Select an element with the comment tool (C) to start a discussion.' : 'Nichts erledigt.'}</p>}
+        {!threads.length && !draft && <p className="muted small">{filter === 'open' ? 'No open comments. Select an element with the comment tool (C) to start a discussion.' : 'No resolved comments.'}</p>}
         {threads.map((c) => (
           <div key={c.id} id={`cm-${c.id}`} className={`cv-thread${focusId === c.id ? ' focus' : ''}`}>
             <button className="cv-thread-target" onClick={() => ed.comments.focus(c)}>
@@ -156,9 +156,9 @@ export function CommentsPanel({ api: ed, draft, focusId, onDraftDone, onClose }:
               </div>
             ))}
             <div className="cv-thread-actions">
-              <Composer boardId={ed.board.id} people={people} placeholder="Antworten …" onSend={(body, mentions) => post(body, mentions, { parent_id: c.id })} />
+              <Composer boardId={ed.board.id} people={people} placeholder="Reply…" onSend={(body, mentions) => post(body, mentions, { parent_id: c.id })} />
               <button className="btn small secondary" onClick={() => void act(() => api.patch(`/api/canvas/${ed.board.id}/comments/${c.id}`, { resolved: !c.resolved_at }))}>
-                {c.resolved_at ? "Reopen" : '✓ Erledigt'}
+                {c.resolved_at ? "Reopen" : '✓ Resolved'}
               </button>
             </div>
           </div>

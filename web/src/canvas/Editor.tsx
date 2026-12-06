@@ -16,7 +16,7 @@ import { AiBar } from './ai';
 import { Dialogs, type DialogKind } from './dialogs';
 import { imageElement, uploadImage } from './media';
 import { XrButton } from '../xr/XrButton';
-// Live-Zusammenarbeit: "Mauszeiger anderer zeigen" and following a person (docs/collaboration.md).
+// Live collaboration: show other users' pointers and follow a person (docs/collaboration.md).
 import { CanvasPeople } from '../presence/canvas';
 import { usePresence } from '../presence/store';
 
@@ -141,7 +141,7 @@ export function Editor({ store, board: initial, onBack }: { store: BoardStore; b
   const [tool, setToolState] = useState<Tool>('select');
   const [selection, setSelection] = useState<string[]>([]);
   const [drag, setDrag] = useState<Drag | null>(null);
-  // cursors off (Team ist hier → Mauszeiger anderer zeigen: Aus): none are shown and mine are not sent
+      // Cursors off: no other pointers are shown and this user's pointer is not sent.
   const cursorsOff = usePresence().prefs.cursors === 'off';
   const [following, setFollowing] = useState<string | null>(null);
   const [guides, setGuides] = useState<Guide[]>([]);
@@ -529,7 +529,7 @@ export function Editor({ store, board: initial, onBack }: { store: BoardStore; b
       }
       if (e.key === ']' || e.key === '[') return void (!readOnly && reorder(store, selRef.current, e.key === ']' ? (mod ? 'front' : 'up') : mod ? 'back' : 'down'));
       if (mod || e.altKey) return;
-      // K = „KI zeichnen lassen“ (Strg+K belongs to the app's command palette)
+      // K = “Draw with AI” (Ctrl+K belongs to the app's command palette)
       if (k === 'k' && !readOnly) return void (e.preventDefault(), setAiOpen(true));
       const keys: Record<string, Tool> = { v: 'select', h: 'hand', q: 'lasso', r: 'rect', o: 'ellipse', d: 'diamond', l: 'line', a: 'arrow', p: 'draw', t: 'text', s: 'sticky', f: 'frame', i: 'image', c: 'comment', x: 'eraser' };
       if (keys[k] && (!readOnly || ['select', 'hand', 'lasso', 'comment'].includes(keys[k]))) {
@@ -742,7 +742,7 @@ export function Editor({ store, board: initial, onBack }: { store: BoardStore; b
       return;
     }
     if (SHAPE_TOOLS.has(tool)) {
-      const el = at(tool === 'frame' ? { type: 'frame', w: 1, h: 1, name: `Rahmen ${ordered.filter((x) => x.type === 'frame').length + 1}` } : { type: tool, w: 1, h: 1 });
+      const el = at(tool === 'frame' ? { type: 'frame', w: 1, h: 1, name: `Frame ${ordered.filter((x) => x.type === 'frame').length + 1}` } : { type: tool, w: 1, h: 1 });
       store.begin();
       store.add([el]);
       setSelection([el.id]);
@@ -1263,26 +1263,26 @@ export function Editor({ store, board: initial, onBack }: { store: BoardStore; b
     const has = selected.length > 0;
     const items: ([string, () => void, string?] | null)[] = [];
     if (has) {
-      items.push(["Copy", () => document.execCommand('copy'), 'Strg C']);
-      if (!readOnly) items.push(['Ausschneiden', () => document.execCommand('cut'), 'Strg X'], ["Duplicate", () => setSelection(duplicate(store, selection)), 'Strg D'], ["Delete", deleteSel, "Del"]);
+      items.push(["Copy", () => document.execCommand('copy'), 'Ctrl C']);
+      if (!readOnly) items.push(['Cut', () => document.execCommand('cut'), 'Ctrl X'], ["Duplicate", () => setSelection(duplicate(store, selection)), 'Ctrl D'], ["Delete", deleteSel, "Del"]);
       items.push(null);
       if (!readOnly) {
-        items.push(['Bring to front', () => reorder(store, selection, 'front'), 'Strg ]'], ['Bring forward', () => reorder(store, selection, 'up'), ']'], ['Send backward', () => reorder(store, selection, 'down'), '['], ['Send to back', () => reorder(store, selection, 'back'), 'Strg [']);
+        items.push(['Bring to front', () => reorder(store, selection, 'front'), 'Ctrl ]'], ['Bring forward', () => reorder(store, selection, 'up'), ']'], ['Send backward', () => reorder(store, selection, 'down'), '['], ['Send to back', () => reorder(store, selection, 'back'), 'Ctrl [']);
         items.push(null);
-        if (selected.length > 1) items.push(["Group", () => group(store, selection), 'Strg G']);
-        if (selected.some((x) => x.groupIds?.length)) items.push(['Gruppierung aufheben', () => ungroup(store, selection), 'Strg ⇧ G']);
-        items.push([selected.every((x) => x.locked) ? "Unblock" : "Block", toggleLock, 'Strg L']);
-        if (selected.length > 1) items.push(['Links ausrichten', () => align(store, selection, 'left')], ['Mittig ausrichten', () => align(store, selection, 'hcenter')], ['Oben ausrichten', () => align(store, selection, 'top')]);
-        if (selected.length > 2) items.push(['Horizontal verteilen', () => distribute(store, selection, 'h')], ['Vertikal verteilen', () => distribute(store, selection, 'v')]);
+        if (selected.length > 1) items.push(["Group", () => group(store, selection), 'Ctrl G']);
+        if (selected.some((x) => x.groupIds?.length)) items.push(['Ungroup', () => ungroup(store, selection), 'Ctrl ⇧ G']);
+        items.push([selected.every((x) => x.locked) ? "Unlock" : "Lock", toggleLock, 'Ctrl L']);
+        if (selected.length > 1) items.push(['Align left', () => align(store, selection, 'left')], ['Align center', () => align(store, selection, 'hcenter')], ['Align top', () => align(store, selection, 'top')]);
+        if (selected.length > 2) items.push(['Distribute horizontally', () => distribute(store, selection, 'h')], ['Distribute vertically', () => distribute(store, selection, 'v')]);
         items.push(null);
         if (selected.some((x) => (x.text ?? '').trim() && x.type !== 'card')) items.push(['Create task', () => convert('task')], ['Create deal', () => setDialog({ kind: 'deal', data: { ids: selection } })]);
       }
       items.push(["Comment", () => (setCommentAt({ x: menu!.world[0], y: menu!.world[1], elementId: selection[0] }), setPanels((p) => ({ ...p, comments: true })))]);
-      items.push(['Auswahl exportieren …', () => setDialog({ kind: 'export', data: { scope: 'selection' } })]);
-      items.push(['Auswahl einpassen', () => zoomTo(selection), '⇧ 2']);
+      items.push(['Export selection…', () => setDialog({ kind: 'export', data: { scope: 'selection' } })]);
+      items.push(['Fit selection', () => zoomTo(selection), '⇧ 2']);
     } else {
-      if (!readOnly) items.push(["Insert", () => void pasteFromMenu(), 'Strg V'], ['Insert template …', () => setDialog({ kind: 'templates' })], ['Insert CRM card …', () => setDialog({ kind: 'crm' })], ['Insert image …', () => setDialog({ kind: 'media' })], null);
-      items.push(['Select all', () => setSelection(store.ordered.filter((x) => !x.frameId).map((x) => x.id)), 'Strg A'], ["Fit everything", () => zoomTo(), '⇧ 1'], ['Comment here', () => (setCommentAt({ x: menu!.world[0], y: menu!.world[1], elementId: null }), setPanels((p) => ({ ...p, comments: true })))]);
+      if (!readOnly) items.push(["Insert", () => void pasteFromMenu(), 'Ctrl V'], ['Insert template…', () => setDialog({ kind: 'templates' })], ['Insert CRM card…', () => setDialog({ kind: 'crm' })], ['Insert image…', () => setDialog({ kind: 'media' })], null);
+      items.push(['Select all', () => setSelection(store.ordered.filter((x) => !x.frameId).map((x) => x.id)), 'Ctrl A'], ["Fit everything", () => zoomTo(), '⇧ 1'], ['Comment here', () => (setCommentAt({ x: menu!.world[0], y: menu!.world[1], elementId: null }), setPanels((p) => ({ ...p, comments: true })))]);
     }
     return items;
   }
@@ -1300,7 +1300,7 @@ export function Editor({ store, board: initial, onBack }: { store: BoardStore; b
     const ids = selected.filter((x) => (x.text ?? '').trim() && x.type !== 'card').map((x) => x.id);
     if (!ids.length) return;
     await store.flush();
-    const r = await act(() => api.post(`/api/canvas/${board.id}/convert`, { element_ids: ids, to, clientId: store.clientId }), `${ids.length === 1 ? "Task" : `${ids.length} Aufgaben`} created – added as a live card on the board`);
+    const r = await act(() => api.post(`/api/canvas/${board.id}/convert`, { element_ids: ids, to, clientId: store.clientId }), `${ids.length} ${ids.length === 1 ? "task" : "tasks"} created – added as a live card on the board`);
     if (r) await catchUpCreated();
   };
 
@@ -1316,7 +1316,7 @@ export function Editor({ store, board: initial, onBack }: { store: BoardStore; b
         </button>
         <input className="cv-title" value={board.name} readOnly={readOnly} onChange={(e) => setBoard({ ...board, name: e.target.value })} onBlur={() => !readOnly && board.name.trim() && saveBoard({ name: board.name.trim() })} aria-label="Board name" />
         {readOnly && <span className="badge gray">View only</span>}
-        <span className={`cv-status ${store.status}`} title={store.status === 'offline' ? 'Offline – changes will sync when you reconnect' : store.status === 'saving' ? "Saving …" : 'Gespeichert, live verbunden'}>
+        <span className={`cv-status ${store.status}`} title={store.status === 'offline' ? 'Offline – changes will sync when you reconnect' : store.status === 'saving' ? "Saving …" : 'Saved and live'}>
           {store.status === 'offline' ? 'Offline' : store.status === 'saving' ? "Saving …" : 'Live'}
         </span>
         <CanvasPeople people={people} following={following} onFollow={setFollowing} />
@@ -1389,7 +1389,7 @@ export function Editor({ store, board: initial, onBack }: { store: BoardStore; b
         {textEditor}
         {!ordered.length && !readOnly && (
           <div className="cv-empty" data-tour="canvas-empty">
-            <h2>Leeres Board</h2>
+            <h2>Blank board</h2>
             <p>Start drawing with the tools above, choose a template, or ask AI to draw something.</p>
             <div className="cv-empty-actions">
               <button className="btn" onClick={() => setDialog({ kind: 'templates' })}>
@@ -1407,7 +1407,7 @@ export function Editor({ store, board: initial, onBack }: { store: BoardStore; b
         <button className="icon-btn" onClick={() => store.undo()} disabled={!store.canUndo() || readOnly} title="Undo (Ctrl+Z)" aria-label="Undo">
           <Icon name="undo" />
         </button>
-        <button className="icon-btn" onClick={() => store.redo()} disabled={!store.canRedo() || readOnly} title="Wiederholen (Strg Y)" aria-label="Wiederholen">
+        <button className="icon-btn" onClick={() => store.redo()} disabled={!store.canRedo() || readOnly} title="Redo (Ctrl Y)" aria-label="Redo">
           <Icon name="redo" />
         </button>
         <span className="cv-sep" />

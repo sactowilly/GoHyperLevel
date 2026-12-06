@@ -169,7 +169,7 @@ function BoardList() {
               <div className="cv-board-meta">
                 <b title={b.name}>{b.name}</b>
                 <span className="muted small">
-                  {b.element_count} Elemente · {ago(b.updated_at)}
+                  {b.element_count} elements · {ago(b.updated_at)}
                   {b.updated_by ? ` · ${b.updated_by}` : ''}
                 </span>
                 <span className="cv-board-tags">

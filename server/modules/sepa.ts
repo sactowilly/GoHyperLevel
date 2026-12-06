@@ -133,7 +133,7 @@ export const sepaModule: Module = {
       const body = `Hello${c.first_name ? ` ${c.first_name}` : ''},\n\n${cr.name || L.name} is requesting a SEPA direct debit mandate (reference ${m.reference}). Use this link to read the mandate, enter your account details, and confirm:\n\n${captureUrl(app, m.capture_token)}\n\nThe link is valid until ${deDate(m.capture_expires_at, L.timezone || 'Europe/Berlin')}.\n\nBest regards,\n${L.name}`;
       try {
         const r = await sendToContact(app, loc, { contactId: m.contact_id, channel: 'email', subject: `Please authorize SEPA direct debit – ${cr.name || L.name}`, body, source: 'SEPA mandate', ignoreDnd: true, purpose: 'transactional' });
-        return r.status === 'failed' ? { sent: false, error: String(r.error ?? 'Versand fehlgeschlagen') } : { sent: true };
+        return r.status === 'failed' ? { sent: false, error: String(r.error ?? 'Sending failed') } : { sent: true };
       } catch (e) {
         return { sent: false, error: (e as Error).message };
       }

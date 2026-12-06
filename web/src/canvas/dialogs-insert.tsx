@@ -62,7 +62,7 @@ export function TemplatesDialog({ api: ed, onClose }: DialogProps) {
         ))}
       </div>
       <div className="cv-tpl-grid" data-tour="canvas-templates">
-        {TEMPLATES.filter((t) => cat === 'Alle' || t.category === cat).map((t) => (
+        {TEMPLATES.filter((t) => cat === 'All' || t.category === cat).map((t) => (
           <button key={t.key} className="cv-tpl" onClick={() => use(t.key)} disabled={ed.readOnly}>
             <Preview els={previews[t.key]} max={340} prefix={`t${t.key}`} />
             <b>{t.name}</b>
@@ -284,7 +284,7 @@ export function TableDialog({ api: ed, data, onClose }: DialogProps) {
         {grid.map((row, r) => (
           <FragmentRow key={r}>
             {row.map((v, c) => (
-              <input key={c} value={v} className={header && r === 0 ? 'head' : ''} onChange={(e) => set(r, c, e.target.value)} onPaste={(e) => paste(r, c, e.clipboardData.getData('text')) && e.preventDefault()} aria-label={`Zeile ${r + 1}, Spalte ${c + 1}`} />
+              <input key={c} value={v} className={header && r === 0 ? 'head' : ''} onChange={(e) => set(r, c, e.target.value)} onPaste={(e) => paste(r, c, e.clipboardData.getData('text')) && e.preventDefault()} aria-label={`Row ${r + 1}, column ${c + 1}`} />
             ))}
             <button className="icon-btn" title="Delete row" disabled={grid.length < 2} onClick={() => setCells(grid.filter((_, i) => i !== r))}>
               ✕
@@ -319,14 +319,14 @@ const FragmentRow = ({ children }: { children: ReactNode }) => <>{children}</>;
 const CHART_KINDS: [ChartKind, string][] = [
   ['bar', "Bars"],
   ['line', "Line"],
-  ['area', 'Fläche'],
-  ['pie', 'Kuchen'],
+  ['area', 'Area'],
+  ['pie', 'Pie'],
   ['donut', "Donut"],
 ];
 
 export function ChartDialog({ api: ed, data, onClose }: DialogProps) {
   const el = ed.store.els.get(data?.id);
-  const start: ChartData = el?.chart ?? { kind: 'bar', labels: ['A', 'B', 'C'], series: [{ name: 'Werte', values: [3, 5, 2] }] };
+  const start: ChartData = el?.chart ?? { kind: 'bar', labels: ['A', 'B', 'C'], series: [{ name: 'Values', values: [3, 5, 2] }] };
   const [kind, setKind] = useState<ChartKind>(start.kind);
   const [title, setTitle] = useState(start.title ?? '');
   const [labels, setLabels] = useState<string[]>(start.labels);

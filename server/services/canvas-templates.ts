@@ -50,7 +50,7 @@ const BUILDERS: Record<string, [TemplateInfo, Build]> = {
       Bonus workshop
     Trade shows
       Leads
-      Umsatz`,
+      Revenue`,
         newId,
         o,
       ).elements,

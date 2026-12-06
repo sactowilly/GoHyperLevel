@@ -70,7 +70,7 @@ export function ExportDialog({ api: ed, data, onClose }: DialogProps) {
   if (use) return <UseDialog ed={ed} media={use} onClose={onClose} onBack={() => setUse(null)} />;
   return (
     <Modal
-      title="Exportieren"
+      title="Export"
       onClose={onClose}
       wide
       footer={
@@ -115,12 +115,12 @@ export function ExportDialog({ api: ed, data, onClose }: DialogProps) {
             </Field>
           )}
           {format === 'pdf' && scope === 'board' && frames.length > 1 && <Check checked={pages} onChange={setPages} label="One page per frame" />}
-          <Check checked={dark} onChange={setDark} label="Dunkles Design" />
-          {format !== 'pdf' && <Check checked={transparent} onChange={setTransparent} label="Transparenter Hintergrund" />}
+          <Check checked={dark} onChange={setDark} label="Dark theme" />
+          {format !== 'pdf' && <Check checked={transparent} onChange={setTransparent} label="Transparent background" />}
           {dims && (
             <p className="muted small">
-              {format === 'pdf' && scope === 'board' && pages && frames.length > 1 ? `${frames.length} Seiten` : `${dims.w} × ${dims.h} px`}
-              {format === 'svg' ? ' · Vektor, Text bleibt Text' : format === 'pdf' ? ' · Vektor, druckfertig' : ''}
+              {format === 'pdf' && scope === 'board' && pages && frames.length > 1 ? `${frames.length} pages` : `${dims.w} × ${dims.h} px`}
+              {format === 'svg' ? ' · Vector; text remains text' : format === 'pdf' ? ' · Print-ready vector' : ''}
             </p>
           )}
           <p className="muted small">CRM cards show the latest record data.</p>
@@ -461,7 +461,7 @@ export function HistoryDialog({ api: ed, onClose }: DialogProps) {
             <img src={withLocation(`/api/canvas/${ed.board.id}/snapshots/${s.id}/svg`)} alt="" loading="lazy" />
             <b>{s.name || 'Version'}</b>
             <span className="muted small">
-              {dt(s.created_at)} · {s.element_count} Elemente {s.auto ? <Badge>automatic</Badge> : null}
+              {dt(s.created_at)} · {s.element_count} elements {s.auto ? <Badge>automatic</Badge> : null}
             </span>
             {canEdit && (
               <div className="cv-actions">
@@ -524,7 +524,7 @@ export function SettingsDialog({ api: ed, onClose }: DialogProps) {
   };
   return (
     <Modal
-      title="Board-Einstellungen"
+      title="Board settings"
       onClose={onClose}
       footer={
         <>

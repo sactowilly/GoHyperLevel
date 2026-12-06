@@ -44,14 +44,14 @@ export function Toolbar({ api }: { api: EditorApi }) {
   return (
     <nav className="cv-toolbar cv-panel" aria-label="Tools" data-tour="canvas-tools">
       {T('select', <span className="cv-glyph">➚</span>, 'Select', 'V', 'canvas-tool-select')}
-      {T('hand', <span className="cv-glyph">✋</span>, 'Verschieben', 'H / Space')}
+      {T('hand', <span className="cv-glyph">✋</span>, 'Pan', 'H / Space')}
       {T('lasso', <span className="cv-glyph">➰</span>, 'Lasso', 'Q / Ctrl + drag')}
       <span className="cv-sep" />
       <div className="cv-fly">
-        <button className={`cv-tool${['rect', 'ellipse', 'diamond'].includes(api.tool) ? ' on' : ''}`} onClick={() => api.setTool(shape)} onContextMenu={(e) => (e.preventDefault(), setFly('shapes'))} title="Shapes (R, O, D) – right-click or press and hold for more" aria-label="Formen" data-tour="canvas-tool-shapes">
+        <button className={`cv-tool${['rect', 'ellipse', 'diamond'].includes(api.tool) ? ' on' : ''}`} onClick={() => api.setTool(shape)} onContextMenu={(e) => (e.preventDefault(), setFly('shapes'))} title="Shapes (R, O, D) – right-click or press and hold for more" aria-label="Shapes" data-tour="canvas-tool-shapes">
           {shapeIcon(shape)}
         </button>
-        <button className="cv-fly-more" onClick={() => setFly(fly === 'shapes' ? '' : 'shapes')} aria-label="Weitere Formen">
+        <button className="cv-fly-more" onClick={() => setFly(fly === 'shapes' ? '' : 'shapes')} aria-label="More shapes">
           ▾
         </button>
         {fly === 'shapes' && (
@@ -73,13 +73,13 @@ export function Toolbar({ api }: { api: EditorApi }) {
           </Pop>
         )}
       </div>
-      {T('arrow', 'move', 'Pfeil', 'A', 'canvas-tool-arrow')}
+      {T('arrow', 'move', 'Arrow', 'A', 'canvas-tool-arrow')}
       {T('line', <span className="cv-glyph">╱</span>, "Line", 'L')}
-      {T('draw', 'edit', 'Stift', 'P', 'canvas-tool-pen')}
+      {T('draw', 'edit', 'Pen', 'P', 'canvas-tool-pen')}
       {T('text', <span className="cv-glyph" style={{ fontWeight: 700 }}>T</span>, 'Text', 'T')}
       {T('sticky', 'note', "Note", 'S', 'canvas-tool-sticky')}
       <div className="cv-fly">
-        {T('frame', 'monitor', 'Rahmen / Artboard', 'F', 'canvas-tool-frame')}
+        {T('frame', 'monitor', 'Frame / artboard', 'F', 'canvas-tool-frame')}
         <button className="cv-fly-more" onClick={() => setFly(fly === 'frames' ? '' : 'frames')} aria-label="Frame sizes">
           ▾
         </button>
@@ -116,8 +116,8 @@ export function Toolbar({ api }: { api: EditorApi }) {
           const [cx, cy] = at();
           api.insert([createElement({ type: 'table', x: cx - 240, y: cy - 80 }, newId)]);
         }}
-        title="Tabelle"
-        aria-label="Tabelle"
+        title="Table"
+        aria-label="Table"
       >
         <Icon name="vizTable" size={18} />
       </button>
@@ -236,7 +236,7 @@ export function Inspector({ api }: { api: EditorApi }) {
   const texty = has(els, 'text', 'rect', 'ellipse', 'diamond', 'sticky', 'arrow', 'line', 'table');
   const one = els.length === 1 ? els[0] : null;
   const locked = els.some((e) => e.locked);
-  const title = one ? (one.type === 'card' ? `${CARD_LABELS[one.card!.kind]}-Karte` : typeLabel(one.type)) : `${els.length} Elemente`;
+  const title = one ? (one.type === 'card' ? `${CARD_LABELS[one.card!.kind]} card` : typeLabel(one.type)) : `${els.length} elements`;
   return (
     <aside className={`cv-inspector cv-panel${collapsed ? ' collapsed' : ''}`} data-tour="canvas-inspector">
       <div className="cv-insp-head">
@@ -297,21 +297,21 @@ export function Inspector({ api }: { api: EditorApi }) {
                 </Row>
               )}
               {has(els, 'rect', 'ellipse', 'diamond', 'line', 'arrow', 'draw', 'icon', 'image') && (
-                <Row label="Stärke">
+                <Row label="Line width">
                   <Seg value={common(els, 'strokeWidth', 2)} options={[[1, '1'], [2, '2'], [4, '4'], [6, '6']]} onPick={(v) => set({ strokeWidth: v })} label="Line width" />
                 </Row>
               )}
               {has(els, 'rect', 'ellipse', 'diamond', 'line', 'arrow') && (
-                <Row label="Strich">
+                <Row label="Line style">
                   <Seg value={common(els, 'strokeStyle', 'solid')} options={[['solid', '—', "Solid"], ['dashed', '– –', "Dashed"], ['dotted', '···', "Dotted"]]} onPick={(v) => set({ strokeStyle: v === 'solid' ? undefined : v })} label="Line style" />
                 </Row>
               )}
               {lines.length > 0 && (
                 <>
-                  <Row label="Verlauf">
-                    <Seg value={common(lines, 'route', 'straight')} options={[['straight', '╱', 'Gerade'], ['elbow', '┐', 'Elbow'], ['curved', '∿', 'Curve']]} onPick={(v) => set({ route: v })} label="Verlauf" />
+                  <Row label="Line routing">
+                    <Seg value={common(lines, 'route', 'straight')} options={[['straight', '╱', 'Straight'], ['elbow', '┐', 'Elbow'], ['curved', '∿', 'Curved']]} onPick={(v) => set({ route: v })} label="Line routing" />
                   </Row>
-                  <Row label="Spitzen">
+                  <Row label="Arrowheads">
                     <Seg value={common(lines, 'startHead', 'none')} options={[['none', '—'], ['arrow', '←'], ['triangle', '◀'], ['dot', '●']]} onPick={(v) => set({ startHead: v === 'none' ? undefined : v })} label="Start" />
                     <Seg value={common(lines, 'endHead', lines[0].type === 'arrow' ? 'arrow' : 'none')} options={[['none', '—'], ['arrow', '→'], ['triangle', '▶'], ['dot', '●']]} onPick={(v) => set({ endHead: v })} label="End" />
                   </Row>
@@ -444,8 +444,8 @@ function CardSection({ api, el }: { api: EditorApi; el: CanvasElement }) {
             Open
           </button>
         )}
-        <button className="btn small secondary" onClick={() => void api.refreshCards().then(() => toast('Aktualisiert'))}>
-          <Icon name="refresh" /> Aktualisieren
+        <button className="btn small secondary" onClick={() => void api.refreshCards().then(() => toast('Refreshed'))}>
+          <Icon name="refresh" /> Refresh
         </button>
       </div>
     </div>

@@ -187,8 +187,8 @@ describe('WebAuthn', () => {
     expect(hex('fb3ff199999999999a')).toBe(1.1);
     expect(hex('f5')).toBe(true);
     expect(hex('f6')).toBe(null);
-    expect(() => hex('5f42010243030405ff')).toThrow(/unbestimmte/);
-    expect(() => hex('8301')).toThrow(/abgeschnitten/);
+    expect(() => hex('5f42010243030405ff')).toThrow(/indefinite lengths are not supported/);
+    expect(() => hex('8301')).toThrow(/CBOR is truncated/);
     expect(cborDecode(cborEncode(new Map<unknown, unknown>([[-2, Buffer.from('x')], ['fmt', 'none']])))).toMatchObject({ '-2': Buffer.from('x'), fmt: 'none' });
   });
 
@@ -206,15 +206,15 @@ describe('WebAuthn', () => {
   it('refuses wrong origin, rpId, challenge, type and a forged signature', () => {
     const a = createAuthenticator(rp);
     const o = { challenge: 'Y2gx', origins: [rp.origin], rpId: rp.rpId };
-    expect(() => verifyRegistration(a.register({ challenge: 'Y2gx' }, { origin: 'https://evil.test' }), o)).toThrow(/falscher Adresse/);
+    expect(() => verifyRegistration(a.register({ challenge: 'Y2gx' }, { origin: 'https://evil.test' }), o)).toThrow(/origin is not allowed/);
     expect(() => verifyRegistration(a.register({ challenge: 'Y2gx' }, { rpId: 'evil.test' }), o)).toThrow(/rpId/);
     expect(() => verifyRegistration(a.register({ challenge: 'b3RoZXI' }), o)).toThrow(/Challenge/);
     expect(() => verifyRegistration(a.register({ challenge: 'Y2gx' }, { type: 'webauthn.get' }), o)).toThrow(/clientData.type/);
     const reg = verifyRegistration(a.register({ challenge: 'Y2gx' }), o);
     const assertion = a.assert({ challenge: 'Y2gy', rpId: rp.rpId });
     const tampered = { ...assertion, response: { ...assertion.response, signature: Buffer.alloc(70, 1).toString('base64url') } };
-    expect(() => verifyAssertion(tampered, { ...o, challenge: 'Y2gy', jwk: reg.jwk, alg: reg.alg, storedSignCount: 0 })).toThrow(/Signatur/);
-    expect(() => verifyAssertion(a.assert({ challenge: 'Y2gy', rpId: rp.rpId }), { ...o, challenge: 'Y2gy', origins: ['https://other.test'], jwk: reg.jwk, alg: reg.alg, storedSignCount: 0 })).toThrow(/falscher Adresse/);
+    expect(() => verifyAssertion(tampered, { ...o, challenge: 'Y2gy', jwk: reg.jwk, alg: reg.alg, storedSignCount: 0 })).toThrow(/signature is invalid/);
+    expect(() => verifyAssertion(a.assert({ challenge: 'Y2gy', rpId: rp.rpId }), { ...o, challenge: 'Y2gy', origins: ['https://other.test'], jwk: reg.jwk, alg: reg.alg, storedSignCount: 0 })).toThrow(/origin is not allowed/);
   });
 
   it('detects a counter going backwards and can require user verification', () => {
@@ -222,20 +222,20 @@ describe('WebAuthn', () => {
     const reg = verifyRegistration(a.register({ challenge: 'Y2gx' }), { challenge: 'Y2gx', origins: [rp.origin], rpId: rp.rpId });
     const o = { challenge: 'Y2gy', origins: [rp.origin], rpId: rp.rpId, jwk: reg.jwk, alg: reg.alg };
     expect(verifyAssertion(a.assert({ challenge: 'Y2gy' }, { counter: 7 }), { ...o, storedSignCount: 5 }).signCount).toBe(7);
-    expect(() => verifyAssertion(a.assert({ challenge: 'Y2gy' }, { counter: 5 }), { ...o, storedSignCount: 5 })).toThrow(/Zähler/);
+    expect(() => verifyAssertion(a.assert({ challenge: 'Y2gy' }, { counter: 5 }), { ...o, storedSignCount: 5 })).toThrow(/counter decreased/);
     // synced passkeys always report 0 – that is fine
     expect(verifyAssertion(a.assert({ challenge: 'Y2gy' }, { counter: 0 }), { ...o, storedSignCount: 0 }).signCount).toBe(0);
     const noUv = createAuthenticator({ ...rp, userVerified: false });
-    expect(() => verifyRegistration(noUv.register({ challenge: 'Y2gx' }), { challenge: 'Y2gx', origins: [rp.origin], rpId: rp.rpId, requireUV: true })).toThrow(/verifiziert/);
+    expect(() => verifyRegistration(noUv.register({ challenge: 'Y2gx' }), { challenge: 'Y2gx', origins: [rp.origin], rpId: rp.rpId, requireUV: true })).toThrow(/did not verify you/);
   });
 
   it('parses authenticator data and COSE keys', () => {
     const ad = parseAuthData(Buffer.concat([Buffer.alloc(32, 7), Buffer.from([0x05]), Buffer.from([0, 0, 0, 9])]));
     expect(ad.flags).toMatchObject({ up: true, uv: true, at: false });
     expect(ad.signCount).toBe(9);
-    expect(() => parseAuthData(Buffer.alloc(10))).toThrow(/zu kurz/);
+    expect(() => parseAuthData(Buffer.alloc(10))).toThrow(/data is too short/);
     expect(() => coseToJwk({ '1': 2, '3': -7, '-1': 2, '-2': Buffer.alloc(48), '-3': Buffer.alloc(48) })).toThrow(/P-256/);
-    expect(() => coseToJwk({ '1': 4, '3': -36 })).toThrow(/nicht unterstützt/);
+    expect(() => coseToJwk({ '1': 4, '3': -36 })).toThrow(/not supported/);
   });
 });
 

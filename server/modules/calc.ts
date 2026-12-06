@@ -75,7 +75,7 @@ const metricOf = (v: unknown) => {
   return String(v) as (typeof METRIC_KEYS)[number];
 };
 
-export const actorOf = (ctx: Ctx) => ctx.user?.name || (ctx.via === 'mcp' ? 'MCP' : ctx.viaApiKey ? 'API-Schlüssel' : '');
+export const actorOf = (ctx: Ctx) => ctx.user?.name || (ctx.via === 'mcp' ? 'MCP' : ctx.viaApiKey ? 'API key' : '');
 
 const summaryOf = (r: ScenarioRow): Kpis | null => {
   try {

@@ -23,7 +23,7 @@ describe('English starter websites', () => {
     const page = { ...home, blocks: cleanBlocks(wireBlocks(home.blocks as Block[], w)) };
     const app = { baseUrl: () => 'https://example.test', services: {} } as App;
     const html = renderPage(app, { slug: 'coaching', settings: settingsOf(template, w) }, page, true, { pages });
-    expect(template.category).toBe('Dienstleistung');
+    expect(CATEGORY_LABELS[template.category]).toBe('Services');
     expect(html).toContain('Clarity for your next step');
     expect(html).toContain('Book a discovery call');
     expect(html).toContain('href="https://example.test/p/coaching/termin"');
