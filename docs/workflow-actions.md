@@ -27,61 +27,61 @@ Contents: [The editor](#the-editor) · [The canvas](#the-canvas) · [Copy and pa
 
 ## The editor
 
-Automationen → open a workflow.
+Automations → open a workflow.
 
-- **+ Schritt** opens the **action picker**: categories on the left (with counts), search on top (name, description and
+- **+ Add step** opens the **action picker**: categories on the left (with counts), search on top (name, description and
   keywords; ↑/↓ and Enter work without a mouse), and a documentation pane on the right that says what the action does, what
-  it needs (for example a connection under *Apps → Direkt-Verbindungen*) and which variables it sets. Double-click or
-  **+ Hinzufügen** inserts it.
+  it needs (for example a connection under *Apps → Direct connections*) and which variables it sets. Double-click or
+  **+ Add** inserts it.
 - Steps that have no editor of their own get a **generated form** from the catalogue: text, numbers, selects, tags,
   weekdays, conditions, lists of rows, pickers for pipelines, stages, calendars, forms, team members, products, contract
-  templates, community groups and social channels, a *Ergebnis speichern in* target (variable or contact field) and a
-  code field with the function reference. Fields appear only while they matter (`showIf`). **Beispiel einfügen** fills a
+  templates, community groups and social channels, a *Save result to* target (variable or contact field) and a
+  code field with the function reference. Fields appear only while they matter (`showIf`). **Insert example** fills a
   working example.
 - Every step can get a **name** (shown in the flow and in the log) and has a collapsible documentation under its title.
-- **Einfach-Modus** ([theming](theming.md#simple-mode)): a step shows its action fields; its name, *Fehler ignorieren und
-  weiter* and the fine-tuning sit behind **Weitere Felder** – *Text ist HTML* and *Service-Nachricht* (e-mail, SMS), the
-  expression of *Wenn/Sonst* and *Ziel*, name/currency/close date of a new opportunity, the pipeline filter of
-  *Opportunity-Status*, *Anlegen, wenn keine offene existiert*, the webhook method. Generated forms show the required
+- **Simple mode** ([theming](theming.md#simple-mode)): a step shows its action fields; its name, *Ignore errors and
+  continue* and the fine-tuning sit behind **More fields** – *Text is HTML* and *Service message* (email, SMS), the
+  expression of *If/Else* and *Goal*, name/currency/close date of a new opportunity, the pipeline filter of
+  *Opportunity status*, *Create if no open opportunity exists*, the webhook method. Generated forms show the required
   fields and at most five others; retries, timeouts, headers, query, auth, response mapping and the like fold away
   (`splitCatalogFields` in `web/src/areas/marketing-fields.ts`). The toggle opens by itself when one of those fields
-  differs from its default. *Einstellungen → Fehlerbehandlung* folds the same way. Profi shows everything.
-- **Containers** hold steps of their own: *Wenn/Sonst* (Ja/Nein), *Split-Test* (up to five paths) and *Schleife*. Moving,
+  differs from its default. *Settings → Error handling* folds the same way. Pro shows everything.
+- **Containers** hold steps of their own: *If/Else* (Yes/No), *Split test* (up to five paths) and *Loop*. Moving,
   removing and finding steps works inside them.
 - The **trigger** is chosen from a list grouped by topic. Under it: what the trigger does, the data it brings
-  (`{{event.…}}`), its own settings (for the newer triggers) and **Zusätzliche Filter** for every trigger.
-- Header buttons: **Testlauf**, **Speichern**, **Aktivieren/Pausieren**. Tabs: *Ablauf*, *Verlauf*, *Versionen*,
-  *Einstellungen* (with export and delete).
-- **Liste | Canvas** above the flow switches between the list editor and the [visual canvas](#the-canvas). Both edit the same
+  (`{{event.…}}`), its own settings (for the newer triggers) and **Additional filters** for every trigger.
+- Header buttons: **Test run**, **Save**, **Activate/Pause**. Tabs: *Flow*, *History*, *Versions*,
+  *Settings* (with export and delete).
+- **List | Canvas** above the flow switches between the list editor and the [visual canvas](#the-canvas). Both edit the same
   steps; the choice is remembered in the browser. Every step card has an on/off switch ([pause](#pause-a-step)) and a **⋮**
-  menu: *Kopieren*, *Duplizieren*, *Verschieben …*, *Pausieren/Fortsetzen*, *Löschen* ([copy and paste](#copy-and-paste)).
+  menu: *Copy*, *Duplicate*, *Move…*, *Pause/Resume*, *Delete* ([copy and paste](#copy-and-paste)).
 
 Every dialog has a ✕ at the top right, closes with Esc, and puts the focus back where it was.
 
 ## The canvas
 
-*Ablauf → Canvas* shows the workflow as a diagram, like HighLevel's Advanced Builder – the same step JSON as the list, so a change
+*Flow → Canvas* shows the workflow as a diagram, like HighLevel's Advanced Builder – the same step JSON as the list, so a change
 in one editor is in the other at once.
 
 - **Picture:** a dotted grid; white node cards with a coloured icon tile (colour = category), the step's name or summary, an
-  on/off switch and a ⋮ menu; the trigger on top (a dashed *Auslöser hinzufügen* card when a workflow has none); header cards
-  for the lanes of *Wenn/Sonst* (Ja/Nein), *Split-Test* (A · 50 % …) and *Schleife* (a dashed line goes back to the loop);
+  on/off switch and a ⋮ menu; the trigger on top (a dashed *Add trigger* card when a workflow has none); header cards
+  for the lanes of *If/Else* (Yes/No), *Split test* (A · 50% …) and *Loop* (a dashed line goes back to the loop);
   lanes join again below; **END** pills where the flow stops; a round **+** on every connector inserts a step there (with
-  something on the clipboard it offers *Einfügen* as well).
+  something on the clipboard it offers *Paste* as well).
 - **Moving around:** drag the background to pan, mouse wheel or two fingers (pinch) to zoom, the zoom stack bottom right
-  (+, percent = back to 100 %, −, fit) and a minimap (click or drag to jump). Keys: ↑/↓ walk the steps in reading order (into
+  (+, percent = back to 100%, −, fit) and a minimap (click or drag to jump). Keys: ↑/↓ walk the steps in reading order (into
   lanes and out again), ←/→ jump to the nearest step at the side, Shift+arrows pan, Enter opens a step, + / − / 0 / F zoom and fit, P pauses, Ctrl/⌘+C / V / D copy, paste after
   the selected step and duplicate, Delete removes, N adds a note, Shift+F10 opens the step's menu, ? lists them all.
 - **Arranging:** steps, lane headers, the trigger and notes can be dragged. Positions are stored in `settings.layout` as offsets
   from the automatic layout (`offsets[<step id> | trigger | <step id>/<lane>] = [dx, dy]`): moving a container moves its
   lanes with it, inserting a step keeps a hand-arranged canvas tidy, and a node without an offset sits where the
-  auto-layout puts it. **Anordnen** drops all offsets (notes stay). Saved with the workflow like any other change.
-- **Sticky notes** (*Notiz*, N, or right-click on the background) are nodes of their own with text, five colours and a size
+  auto-layout puts it. **Arrange** drops all offsets (notes stay). Saved with the workflow like any other change.
+- **Sticky notes** (*Note*, N, or right-click on the background) are nodes of their own with text, five colours and a size
   (`settings.layout.notes`); the engine never reads them.
-- **Statistik** shows on every step what the existing run counters say – of the last 300 runs: ✓ passed, ⚠ errors, ↷ skipped
+- **Statistics** shows on every step what the existing run counters say – of the last 300 runs: ✓ passed, ⚠ errors, ↷ skipped
   (paused), ⏳ waiting there now.
-- **Settings:** clicking a step opens its usual form in a drawer on the right with a sticky footer: *Abbrechen* discards,
-  *Speichern* applies and saves the workflow. ✕ and Esc close it (asking first when something changed). Missing settings show
+- **Settings:** clicking a step opens its usual form in a drawer on the right with a sticky footer: *Cancel* discards,
+  *Save* applies and saves the workflow. ✕ and Esc close it (asking first when something changed). Missing settings show
   on the node (red, with the count) and at the top of the drawer.
 - The canvas is a chunk of its own (`web/src/workflow-canvas/WorkflowCanvas.tsx`, hand-rolled HTML + SVG, no new dependency),
   loaded only when someone opens it; animations are off with *prefers-reduced-motion*. The server keeps `settings.layout`
@@ -97,31 +97,31 @@ Steps travel between workflows – also between sub-accounts and browser tabs �
 { "format": "gohigh-steps", "version": 1, "steps": [ … ], "source": { "workflow_id": "…", "workflow": "…" }, "references": ["pipeline_id:…"] }
 ```
 
-- **Kopieren** (⋮ menu or Ctrl/⌘+C on the canvas) copies a step with everything inside it. The server cleans the copy like an
+- **Copy** (⋮ menu or Ctrl/⌘+C on the canvas) copies a step with everything inside it. The server cleans the copy like an
   export: secrets of HTTP steps (authorization headers, passwords) are blanked.
-- **Einfügen** appears at every insert position (list: next to *+ Schritt*; canvas: on the **+**) while the clipboard holds
+- **Paste** appears at every insert position (list: next to *+ Add step*; canvas: on the **+**) while the clipboard holds
   steps. Like the [import](#import-and-export), every step gets a **new id**, jumps between the pasted steps follow their new
   ids, a jump to a step that is neither pasted nor in this workflow is cleared, and references to pipelines, forms,
   calendars, workflows, products, groups, courses, links or templates that do not exist here come back as **warnings** to
   fix. Nothing is saved until the workflow is.
-- **Duplizieren** puts a copy right after the step (new ids, without the clipboard); **Verschieben …** lets you pick any insert
-  position, also inside another lane (Esc cancels); **Löschen** asks first.
+- **Duplicate** puts a copy right after the step (new ids, without the clipboard); **Move…** lets you pick any insert
+  position, also inside another lane (Esc cancels); **Delete** asks first.
 
 ## Pause a step
 
-The switch on a step card (or *Pausieren* in its menu, P on the canvas) sets `disabled: true` on the step. The step stays where it
-is, but the engine **skips** it: the run log gets the line *Übersprungen – Schritt ist pausiert* (`skipped: true`) and the flow
-goes on with the next step. A paused container (*Wenn/Sonst*, *Split-Test*, *Schleife*) skips its lanes too; a jump onto a
-paused step continues after it. Test runs show the skipped steps the same way (badge *übersprungen (pausiert)*). Paused steps
+The switch on a step card (or *Pause* in its menu, P on the canvas) sets `disabled: true` on the step. The step stays where it
+is, but the engine **skips** it: the run log gets the line *Skipped – step is paused* (`skipped: true`) and the flow
+goes on with the next step. A paused container (*If/Else*, *Split test*, *Loop*) skips its lanes too; a jump onto a
+paused step continues after it. Test runs show the skipped steps the same way (badge *skipped (paused)*). Paused steps
 are drawn dashed and are not [validated](#validation).
 
 ## Split test winner
 
-The step *Split-Test* has the option **Gewinner automatisch übernehmen**. While the workflow is active, the server checks it every ten minutes: once every path has at least 100 contacts, the paths together reached at least 10 goals, and the path with the best goal rate is ahead of every other path with statistical significance (two-proportion z-test, p < 0.05), that path gets 100 % and the others 0 %. The decision is stored on the step (`auto_winner_result`: path, goal rate, p, time) and taken only once; contacts already in a path stay there ("Immer derselbe Pfad"). Without goals in the paths there is nothing to compare – put a *Ziel* step into each path.
+The *Split test* step has the option **Automatically select winner**. While the workflow is active, the server checks it every ten minutes: once every path has at least 100 contacts, the paths together reached at least 10 goals, and the path with the best goal rate is ahead of every other path with statistical significance (two-proportion z-test, p < 0.05), that path gets 100% and the others 0%. The decision is stored on the step (`auto_winner_result`: path, goal rate, p, time) and taken only once; contacts already in a path stay there ("Always the same path"). Without goals in the paths there is nothing to compare – put a *Goal* step into each path.
 
 ## Folders and bulk actions
 
-Above the workflow list, **Ordner anlegen** starts folders; a folder can hold sub-folders (up to five levels, *+* next to the folder row creates one inside the selected folder). Clicking a folder shows its workflows and those of its sub-folders, *Ohne Ordner* the rest. ✎ renames, ✕ deletes a folder – its workflows and sub-folders move one level up, nothing is lost.
+Above the workflow list, **Create folder** starts folders; a folder can hold sub-folders (up to five levels, *+* next to the folder row creates one inside the selected folder). Clicking a folder shows its workflows and those of its sub-folders, *Unfiled* shows the rest. ✎ renames, ✕ deletes a folder – its workflows and sub-folders move one level up, nothing is lost.
 
 **Mehrere bearbeiten** opens a list of the workflows shown: tick several and move them into a folder, **activate**, **pause** or **delete** them together. Status changes and deletes run through the normal routes one by one, so each workflow gets the same [check](#validation) as when activated by hand – a workflow that fails it is reported by name, the others go on – and each change lands in the history (undo). Folders travel in snapshots (by name). API: `GET/POST /api/workflow-folders`, `PATCH/DELETE /api/workflow-folders/:id`, `POST /api/workflows/bulk` `{action: move|activate|pause|draft|delete, ids, folder_id}`; MCP `ghl_workflow_folders`, `ghl_workflow_bulk` (activate/delete need a confirmation in the agent).
 
@@ -132,15 +132,15 @@ required (only while they are shown), the older steps' essentials (e-mail withou
 tags, field, wait duration or date, conditions with field and value, pipeline, status, task title, webhook URL, target
 workflow, social channels, at least two split-test paths) and jump targets that no longer exist. Issues show on the step in
 both editors (red, with the message) and – after the first save – update while you fix them. Saving a draft is never refused;
-**Aktivieren** with incomplete steps asks first. The answers of `GET` and `PATCH /api/workflows/:id` carry
+**Activate** with incomplete steps asks first. The answers of `GET` and `PATCH /api/workflows/:id` carry
 `issues: [{step, code, field?, params?, message}]`, and `POST /api/workflows/:id/validate` checks unsaved steps (`{steps}`).
 
 ## Variables and results
 
 - Each run has its own **variables** (`{{var.name}}`; in conditions the field `var.name`). They survive waits and are
   stored with the run. Names starting with `_` are internal.
-- Most steps have **Ergebnis speichern in**: a variable (`var.total`) or a contact field (`first_name`, `custom.budget`).
-  Contact fields are written by the engine, and a real change triggers *Feld geändert* (see
+- Most steps have **Save result to**: a variable (`var.total`) or a contact field (`first_name`, `custom.budget`).
+  Contact fields are written by the engine, and a real change triggers *Field changed* (see
   [Trigger filters](#trigger-filters) for the loop guards).
 - Steps that look something up set well-known variables, shown as chips in the picker (for example `var.contact_found`,
   `var.found_contact.email`, `var.deal.value`, `var.replied`, `var.discount_code`).
@@ -149,8 +149,8 @@ both editors (red, with the message) and – after the first save – update whi
 
 ## Expression language
 
-The steps *Code*, *Rechnen → Eigene Formel*, *Springe zu*, *Ziel-Sprung*, *Warten bis Bedingung*, *Tags je nach
-Bedingung*, the conditions of *Wenn/Sonst* and the trigger filters accept a small expression language. It is **not
+The steps *Code*, *Math → Custom formula*, *Go to*, *Goal jump*, *Wait until condition*, *Tags by condition*, the
+conditions of *If/Else* and the trigger filters accept a small expression language. It is **not
 JavaScript**: a hand-written tokenizer, parser and interpreter (`server/services/expr.ts`) – no `eval`, no
 `new Function`, no globals, no `process`/`require`, no prototypes or constructors, no network, no files. The program sees
 deep copies of `contact`, `event`, `var` and `location` and a fixed set of functions.
@@ -170,7 +170,7 @@ Examples:
 contact.custom.budget > 1000 && 'vip' in contact.tags
 round(number(var.netto) * 1.19, 2)
 let sum = 0; for (let line of var.lines) { sum += line.qty * line.price } return sum
-iif(diff_days(today(), contact.custom.vertragsende) < 30, 'bald', 'später')
+iif(diff_days(today(), contact.custom.contract_end) < 30, 'soon', 'later')
 ```
 
 Functions (the editor lists them under *Ausdruckssprache: Funktionen und Beispiele*; names are lower-case):
@@ -218,14 +218,14 @@ Time zone rules (all in `server/services/formatters.ts`, tested in `tests/format
 
 | Step | Notes |
 | --- | --- |
-| *Springe zu Schritt* (`goto`) | Jumps to any step, optionally under a condition. At most `max_jumps` jumps (default 10, hard cap 100), then the flow simply continues. |
+| *Go to Schritt* (`goto`) | Jumps to any step, optionally under a condition. At most `max_jumps` jumps (default 10, hard cap 100), then the flow simply continues. |
 | *Ziel erreicht → springe* (`goal_jump`) | If the goal condition holds: jump to a step or end the flow. Counts as success in split-test statistics. |
 | *Split-Test (A/B/n)* (`split_test`) | 2–5 paths with percentage weights; each path is a lane of steps, afterwards the flow continues together. "Immer derselbe Pfad" keeps a contact on its path on re-entry. `{{var.<name>}}` holds the path name. Assignments are stored for the statistics. |
 | *Schleife* (`loop`) | Runs its steps for each item of a list (`{{var.items}}`, JSON, or one entry per line). `{{var.item}}` and `{{var.index}}` (names configurable). At most 100 items by default, 500 at most; the list is remembered when the loop starts. |
 | *Tröpfchen-Freigabe* (`drip`) | N contacts per period (for example 20 per hour); a contact that arrives when the slot is full waits for the next one. |
-| *Warten bis Bedingung* (`wait_until`) | Checks every N minutes (default 15). Optional time limit with continue / end / jump. |
+| *Wait until Bedingung* (`wait_until`) | Checks every N minutes (default 15). Optional time limit with continue / end / jump. |
 | *Warten auf Zeitfenster* (`wait_window`) | Business hours: allowed weekdays, from–to in the zone, holidays skipped. Inside the window the flow continues immediately. |
-| *Warten bis Datum (relativ)* (`wait_date`) | Waits until a date from the contact, event or a variable plus/minus an offset (minutes … business days) at an optional time; "every year" takes the next anniversary. |
+| *Wait until Datum (relativ)* (`wait_date`) | Waits until a date from the contact, event or a variable plus/minus an offset (minutes … business days) at an optional time; "every year" takes the next anniversary. |
 | *Warten auf Antwort* (`wait_reply`) | Checks every N minutes for a reply of the contact; `{{var.replied}}` is yes/no after the wait. |
 
 Engine guards: at most **5 000 steps per run** (`settings.max_steps` raises it to 20 000), so no loop or go-to chain runs
@@ -239,7 +239,7 @@ zuordnen*, *Zufall*, *Code (Ausdruck)* and *Rechnen* cover data work. *Kontakt s
 find a contact by e-mail, phone or a custom field and can **switch the run to the found contact**; *Deal suchen* sets
 `var.deal.*`. *Deal ändern*, *Aufgabe ändern/abhaken*, *Termin anlegen*, *Termin ändern/absagen*, *DND je Kanal*, *Tags je
 nach Bedingung*, *Nutzer zuweisen (Round-Robin)* (weighted, fair across restarts), *Aus allen Workflows entfernen*,
-*Interne Benachrichtigung* (app, web push, e-mail to staff, SMS to fixed numbers), *Eigenes Ereignis auslösen*,
+*Interne Benachrichtigung* (app, web push, e-mail to staff, SMS to fixed numbers), *Custom event auslösen*,
 *Rechnung / Angebot erstellen*, *Zahlungslink erstellen*, *Vertrag aus Vorlage erstellen*, *In/Aus Community* and
 *Social-Post-Entwurf (mit KI)* reuse the existing modules and their rules (permissions, audit log, DND, plan limits).
 
@@ -257,23 +257,23 @@ AI assistant the step fails with a clear message.
 
 ## HTTP request
 
-*HTTP-Anfrage (Webhook mit Antwort)* (`http_request`): method, URL, query, headers, JSON/form/text body and authentication
+*HTTP request (webhook with response)* (`http_request`): method, URL, query, headers, JSON/form/text body and authentication
 (bearer, basic or API-key header) with merge fields; up to 5 **retries** on 429, 5xx and connection errors with
 exponential back-off (1, 2, 4 … s) that honours `Retry-After`. The response is available as `{{var.response.data.…}}`
-(name configurable); **Antwort übernehmen** maps single values into variables or contact fields (`data.items.0.id`,
+(name configurable); **Map response** maps single values into variables or contact fields (`data.items.0.id`,
 `$status`, `$text`, `$headers.name`). Requests go through `safeFetch`: internal and private targets are blocked. Header
-values and passwords are masked in the run log and in exports. Put long-lived keys in *Apps → Direkt-Verbindungen* rather than in steps.
+values and passwords are masked in the run log and in exports. Put long-lived keys in *Apps → Direct connections* rather than in steps.
 
 ## Native app steps
 
 Twenty-three steps for popular apps, **without Composio**, built on the connector framework
 (`registerConnector`, see [connectors.md](connectors.md#adding-a-native-connector)). Credentials are saved per sub-account
-under *Apps → Direkt-Verbindungen* (secrets sealed, never returned to the browser). Where an app signs in with OAuth you can
-instead enter the name of a **Nango integration** in the field *Nango-Integration*; the step then calls the app through
+under *Apps → Direct connections* (secrets sealed, never returned to the browser). Where an app signs in with OAuth you can
+instead enter the name of a **Nango integration** in the field *Nango integration*; the step then calls the app through
 Nango's proxy (see [connectors.md](connectors.md)). All outbound calls use `safeFetch`; in the run log tokens, keys and webhook
 URLs are masked.
 
-| App | Steps | Credentials (Apps → Direkt-Verbindungen) | Notes |
+| App | Steps | Credentials (Apps → Direct connections) | Notes |
 | --- | --- | --- | --- |
 | Slack | `slack_post_message` | Bot token (`xoxb-…`, scope `chat:write`, `chat:write.public` for channels without invite), default channel | Thread replies via `{{var.slack_ts}}`; Slack's error codes are explained in German. Nango path prefix: none. |
 | Microsoft Teams | `teams_post` | Webhook URL of a channel (Workflows "post to a channel when a webhook request is received", or the classic Incoming Webhook) | Posts an adaptive card with title, text and optional https button. Only Microsoft webhook hosts are accepted. |
@@ -282,15 +282,15 @@ URLs are masked.
 | ClickUp | `clickup_create_task` | Personal API token (`pk_…`), default list id | Priority 1–4, due date, assignee ids, tags. Nango prefix `/api/v2`. |
 | Airtable | `airtable_create_record`, `airtable_update_record` | Personal access token (`pat…`, scopes `data.records:read/write`), default base id | Update by record id or by a lookup field; optional create-if-missing (upsert); `typecast` on. Nango prefix `/v0`. |
 | Notion | `notion_create_item` | Token of the existing *Notion* connection | Reads the database schema and fills columns by type (title, rich text, number, select, multi-select, status, checkbox, date, e-mail, phone, URL); unknown columns and unsupported types are reported before anything is written. |
-| Google Sheets | `gsheets_append_row`, `gsheets_update_row` | The existing *Google Sheets* connection ("Mit Google verbinden") | Values are written `RAW` (a leading `=` is text, not a formula). Update finds the row by a value in a column (case-insensitive) and can append when missing. |
-| Google Calendar | `gcal_create_event` | A connected Google calendar of a team member (*Einstellungen → Mein Konto → Google- oder Outlook-Kalender*) or a Nango integration | Repeat-safe: the event id is derived from run and step, so a retry never creates a second event. With an attendee Google sends the invitation. Time zone and daylight saving follow the sub-account. |
+| Google Sheets | `gsheets_append_row`, `gsheets_update_row` | The existing *Google Sheets* connection ("Connect with Google") | Values are written `RAW` (a leading `=` is text, not a formula). Update finds the row by a value in a column (case-insensitive) and can append when missing. |
+| Google Calendar | `gcal_create_event` | A connected Google calendar of a team member (*Settings → My account → Google or Outlook calendar*) or a Nango integration | Repeat-safe: the event id is derived from run and step, so a retry never creates a second event. With an attendee Google sends the invitation. Time zone and daylight saving follow the sub-account. |
 | HubSpot | `hubspot_create_contact`, `hubspot_update_contact` | Private app token (`pat-…`, scopes `crm.objects.contacts.read/write`) | Create updates an existing contact on HubSpot's 409; update by id or e-mail with optional upsert. Empty fields are not sent. |
 | Mailchimp | `mailchimp_add_member` | API key (`…-us21`; the data center is validated so it can never name another host) + default audience | Upsert by the MD5 member hash; `status_if_new` keeps unsubscribed members unsubscribed; double opt-in; tags; merge tags. Only for contacts with consent. Nango prefix `/3.0`. |
 | Brevo | `brevo_add_contact` | API key | Creates or updates, adds to lists, phone number in international format. Only for contacts with consent. |
 | Shopify | `shopify_create_discount`, `shopify_get_order` | Shop `name.myshopify.com`, Admin API token (`shpat_…`, `write_discounts`, `read_orders`), optional API version (default `2026-04`) | Admin GraphQL. The generated discount code is stable per run and step, so a retry does not create a second one. Orders by number (`#1001`) or id; a missing order sets `var.shopify_found` to false instead of failing. Orders older than 60 days need `read_all_orders`. |
 | WooCommerce | `woocommerce_get_order` | Store URL (https), consumer key and secret (read) | Order status, total, items, payment method, e-mail. |
-| Stripe | `stripe_create_customer`, `stripe_create_payment_link` | The sub-account's own Stripe key (*Einstellungen → Stripe*) | Customer reuses an existing one by e-mail; the payment link creates product → price → link, each with an idempotency key (one-off or subscription, adjustable quantity, redirect). The payment appears in Stripe, HyperLevel does not book it as an invoice – use *Rechnung erstellen / Zahlungslink* for that. With a live key these are real objects. |
-| Calendly | `calendly_cancel_event` | Personal access token | Takes the event URI or id (for example from a Calendly webhook via *Webhook empfangen*). Cannot be undone. |
+| Stripe | `stripe_create_customer`, `stripe_create_payment_link` | The sub-account's own Stripe key (*Settings → Stripe*) | Customer reuses an existing one by e-mail; the payment link creates product → price → link, each with an idempotency key (one-off or subscription, adjustable quantity, redirect). The payment appears in Stripe, HyperLevel does not book it as an invoice – use *Create invoice / payment link* for that. With a live key these are real objects. |
+| Calendly | `calendly_cancel_event` | Personal access token | Takes the event URI or id (for example from a Calendly webhook via *Webhook received*). Cannot be undone. |
 | Typeform | `typeform_get_response` | Personal access token (`responses:read`, `forms:read`), optional EU API address | By response id, by search term (for example the contact's e-mail) or the latest; answers as `{{var.typeform.<ref>}}` and `{{var.typeform_text}}`. |
 | Zoom | `zoom_create_meeting` | Server-to-Server OAuth: account id, client id, client secret (scope `meeting:write:meeting:admin`), host e-mail | The token is cached for its lifetime. `{{var.zoom_join_url}}`, `{{var.zoom_meeting_id}}`, `{{var.zoom_password}}`; the host's start link is never stored. Zoom has no idempotency: a retry after an error can create a second meeting. |
 
@@ -302,60 +302,60 @@ requests they send.
 
 ## Triggers
 
-All triggers accept the **additional filters** below. Triggers that fire from time (*Zeitplan*, *Geburtstag*, *Jahrestag*,
-*Termin beginnt bald*, *Nachricht unbeantwortet*, *Rechnung überfällig*, *Formular abgebrochen*) run per
-workflow in the background scanner and fire **once** per contact/object (`wfx_fired`). (*Aufgabe überfällig* is
+All triggers accept the **additional filters** below. Triggers that fire from time (*Schedule*, *Birthday*, *Anniversary*,
+*Appointment starts soon*, *Unanswered message*, *Invoice overdue*, *Form abandoned*) run per
+workflow in the background scanner and fire **once** per contact/object (`wfx_fired`). (*Task overdue* is
 announced by the planner's own scan – see below.) These "already fired" marks are kept as long as the scan can still see the
 record (unanswered messages 10 days, abandoned forms 7, overdue invoices 150, appointments and date triggers about a year),
 then they are deleted.
 
 Notes on the newer triggers:
 
-- **Feld geändert** (`field.changed`): fires for real changes only – from the contact form, import, API, forms or a
+- **Field changed** (`field.changed`): fires for real changes only – from the contact form, import, API, forms or a
   workflow. `{{event.field}}`, `{{event.old}}`, `{{event.new}}`; optional *from*/*to* values (case-insensitive). A workflow
   never starts itself with its own changes and chains stop at depth 4.
-- **Zeitplan** (`schedule.cron`): five fields `m h dom mon dow`, lists, ranges, steps, names and macros (`@daily`). Evaluated on
+- **Schedule** (`schedule.cron`): five fields `m h dom mon dow`, lists, ranges, steps, names and macros (`@daily`). Evaluated on
   the **wall clock of the sub-account's time zone** (or a chosen one): a time inside the spring gap runs right after the gap, a
   doubled autumn hour fires once; missed ticks are caught up for 10 minutes. At each tick the workflow starts for all
-  contacts matching the tag filters (up to *Maximal*, at most 5 000); a contact enters only once unless re-entry is allowed.
-- **Geburtstag / Jahrestag**: once a year per contact at the chosen time in the zone; 29 February counts on 28 February in
+  contacts matching the tag filters (up to *Maximum*, at most 5 000); a contact enters only once unless re-entry is allowed.
+- **Birthday / anniversary**: once a year per contact at the chosen time in the zone; 29 February counts on 28 February in
   other years; offset in days before/after; `{{event.age}}` / `{{event.years}}`.
-- **Missed days (server off)** – *Geburtstag*, *Jahrestag* and *Geburtstag / Datum erreicht* (`date.reached`): a day whose
+- **Missed days (server off)** – *Birthday*, *Anniversary* and *Birthday / Datum erreicht* (`date.reached`): a day whose
   time passed while the server was off (or between two scans around midnight) is caught up at the next scan, **at most 3 days
   back** (`DATE_CATCH_UP_DAYS`, `server/services/wfx-triggers.ts`); older days are skipped. It never fires twice for the same
   contact, date and year (the same records as on time: `wfx_fired`, `date_trigger_fires`), only for contacts that existed on
   that day, and only for days after the workflow was last switched on or changed – a workflow switched on today, or paused over
   the day, does not send it afterwards. The run carries `{{event.late_days}}` (1–3), so a step can say "nachträglich".
-- **Formular abgebrochen**: as soon as an active workflow with this trigger exists, the form remembers name, e-mail and phone
+- **Form abandoned**: as soon as an active workflow with this trigger exists, the form remembers name, e-mail and phone
   while they are typed (nothing else) and starts the workflow when the form is not submitted after the set minutes. Partial
   entries are deleted after 3 days. Use it only if your form's privacy notice says so.
-- **Seite besucht**: recognises the contact by the attribution visitor cookie (set with consent); at most once per contact
+- **Page visited**: recognises the contact by the attribution visitor cookie (set with consent); at most once per contact
   and page in 30 minutes.
-- **Zahlung fehlgeschlagen / erstattet, Abo beendet**: come from Stripe webhooks; see [Self-hoster setup](#self-hoster-setup).
-- **Termin nicht wahrgenommen / abgesagt / verschoben / beginnt bald**, **Nachricht unbeantwortet**, **Rechnung überfällig**:
+- **Payment failed / refunded, subscription ended**: come from Stripe webhooks; see [Self-hoster setup](#self-hoster-setup).
+- **Appointment no-show / canceled / rescheduled / starts soon**, **Unanswered message**, **Invoice overdue**:
   short forms and scanners with a calendar or channel filter and grace times.
-- **Rechnung überfällig** counts *Tage nach Fälligkeit* in **calendar days of the sub-account's time zone**, like the dunning
+- **Invoice overdue** counts *Tage nach Fälligkeit* in **calendar days of the sub-account's time zone**, like the dunning
   levels: an invoice due yesterday at 23:00 is 1 day overdue at 08:00 today (the due day itself is 0). `{{event.daysOverdue}}`
   counts the same way; 0 days fires as soon as the due time has passed.
-- **Aufgabe überfällig**, **Aufgabe angelegt**, **Aufgaben-Status geändert**, **Aufgabe zugewiesen**, **Aufgabe erledigt**:
+- **Task overdue**, **Task created**, **Task status changed**, **Task assigned**, **Task completed**:
   come from the project planner ([docs/projects.md](projects.md)); the overdue scan runs there (once per task and due date),
   and the settings offer a project filter (and status, category or person where it fits). Only tasks with a contact start a
-  workflow. The steps *Aufgabe im Projekt anlegen*, *Aufgabe: Status setzen* and *Aufgabe zuweisen* act on those tasks.
-- **Eigenes Ereignis**: see [Custom events](#custom-events).
+  workflow. The steps *Create project task*, *Set task status* and *Assign task* act on those tasks.
+- **Custom event**: see [Custom events](#custom-events).
 - **Bewertung** triggers accept `min_rating` and `max_rating`.
 
 ### Outgoing messages
 
 Two triggers react to the sending side of a conversation:
 
-- **Ausgehende Nachricht gesendet** (`message.outbound`) – an e-mail, SMS, chat, WhatsApp or other message to the contact went out (sent, delivered, or recorded without a provider; failed sends and drafts do not count, calls have *Anruf beendet*). Filters: channel and **sender** – *Teammitglied*, *Kampagne*, *KI*, *System* (appointment confirmations, invoices …), *Workflow*. By default messages of workflows are left out, so two automations cannot keep triggering each other; choose *Workflow* or *Alle, auch Workflows* to include them. `{{event.sender}}`, `{{event.userName}}`, `{{event.message.body}}` are available.
-- **Teammitglied hat geantwortet** (`message.team_reply`) – a person answered the contact (inbox, contact page, app, API/MCP). Filters: channel and person. Typical: stop a reminder sequence, close the conversation, move the deal.
+- **Outbound message sent** (`message.outbound`) – an e-mail, SMS, chat, WhatsApp or other message to the contact went out (sent, delivered, or recorded without a provider; failed sends and drafts do not count, calls have *Anruf beendet*). Filters: channel and **sender** – *Team member*, *Campaign*, *KI*, *System* (appointment confirmations, invoices …), *Workflow*. By default messages of workflows are left out, so two automations cannot keep triggering each other; choose *Workflow* or *All, including workflows* to include them. `{{event.sender}}`, `{{event.userName}}`, `{{event.message.body}}` are available.
+- **Team member replied** (`message.team_reply`) – a person answered the contact (inbox, contact page, app, API/MCP). Filters: channel and person. Typical: stop a reminder sequence, close the conversation, move the deal.
 
 Every path a message takes out (composer, workflows, campaigns, mailbox sync, channel modules) is covered: SQL triggers on the messages table note each message that turns *sent* in a small queue, which is emptied right after each request and on every tick.
 
 ## Trigger filters
 
-Every trigger has **Zusätzliche Filter** in the editor, stored in the trigger config:
+Every trigger has **Additional filters** in the editor, stored in the trigger config:
 
 ```json
 { "filters": [{ "field": "event.amount", "op": "gte", "value": "100" }], "filters_match": "all", "filter_expression": "contact.city == 'Köln'" }
@@ -364,13 +364,13 @@ Every trigger has **Zusätzliche Filter** in the editor, stored in the trigger c
 `field` is a contact field (`tag`, `email`, `first_name`, or `contact.custom.<key>` for a custom field), `event.…` or `var.…`; `filters_match` is `all` or
 `any`; `filter_expression` is an [expression](#expression-language) and wins over the list when set.
 
-Condition operators (also used by *Wenn/Sonst*, *Springe zu*, *Warten bis* …): `has`, `not_has`, `equals`, `not_equals`,
+Condition operators (also used by *If/Else*, *Go to*, *Wait until* …): `has`, `not_has`, `equals`, `not_equals`,
 `contains`, `starts_with`, `ends_with`, `in`, `not_in` (comma list), `empty`, `not_empty`, `gt`, `gte`, `lt`, `lte`, `between`
 (`10, 20`), `regex` (guarded), `date_before`, `date_after` (`now` or a date).
 
 ## Test runs
 
-**Testlauf** in the editor (or `POST /api/workflows/:id/test-run`, MCP `ghl_workflow_test_run`) plays the workflow through
+**Test run** in the editor (or `POST /api/workflows/:id/test-run`, MCP `ghl_workflow_test_run`) plays the workflow through
 with sample data without sending or changing anything:
 
 - Steps that only compute (**formatter, math, code, variables, find, flow control, loops, split test, waits as "would wait
@@ -384,29 +384,29 @@ with sample data without sending or changing anything:
 
 ## Run log
 
-*Verlauf → Protokoll* shows every step of a run with its **input**, **output**, the values it **set** and the time in
+*History → Log* shows every step of a run with its **input**, **output**, the values it **set** and the time in
 milliseconds (`GET /api/workflow-runs/:id`). Secrets (tokens, keys, passwords, webhook URLs, authorization headers) are
 masked, long values are clipped. The run list itself carries only a slim log.
 
 ## Error handling
 
-What happens when a step fails (**Einstellungen** of the workflow and the step's own editor):
+What happens when a step fails (**Settings** of the workflow and the step's own editor):
 
-- **Per step – "Fehler ignorieren und weiter"** (`continue_on_error: true`): the error is written to the run log (marked as ignored), the
+- **Per step – "Ignore errors and continue"** (`continue_on_error: true`): the error is written to the run log (marked as ignored), the
   run goes on with the next step – also when the workflow stops on errors – and nothing is reported.
-- **Per workflow – "Bei Fehler anhalten"** (`stop_on_error`) as before: the run stops at the failing step with the status *fehlgeschlagen*;
+- **Per workflow – "Stop on error"** (`stop_on_error`) as before: the run stops at the failing step with the status *failed*;
   without it, it logs the error and continues with the next step.
 - **Per workflow – reaction** (`on_error_workflow_id`, `error_bell`, `error_email`), once per run for the first failing step that is not
   ignored (and again after a repeat that fails again):
-  - **"Bei Fehler: anderen Workflow starten"** runs the chosen (active) workflow for the same contact. It sees the error as
+  - **"On error: start another workflow"** runs the chosen (active) workflow for the same contact. It sees the error as
     `{{event.error.message}}`, `{{event.error.step}}` (the step's name as in the editor), `{{event.error.workflow}}`,
     `{{event.error.step_type}}`, `{{event.error.run_id}}` and `{{event.error.stopped}}`; its trigger should be *Manuell*. A run that
     is itself an error handler never starts another one (no loops). The workflow can only be one of the same sub-account (copies
     of a snapshot point at the copied handler, imports drop the setting).
-  - **Glocke** sends a push notification (kind *Workflow-Fehler*, switchable under *Mein Konto*) to everyone with access to the
-    area *Automationen*; **E-Mail** goes to the company e-mail with the failing step, the message and the contact. At most 10 notices per
+  - **Bell** sends a push notification (kind *Workflow error*, switchable under *My account*) to everyone with access to the
+    area *Automations*; **Email** goes to the company e-mail with the failing step, the message and the contact. At most 10 notices per
     workflow and hour.
-- **Repeat from the failed step:** a stopped run offers **Ab Fehler wiederholen** in *Verlauf* (and **Alle ab dem Fehler wiederholen** for the
+- **Repeat from the failed step:** a stopped run offers **Retry from error** in *Verlauf* (and **Retry all from error** for the
   whole workflow): it continues at the step that failed – the steps before it do not run again – after you fixed the step or its
   cause. `POST /api/workflow-runs/:id/retry`, `POST /api/workflows/:id/retry-failed` (at most 100, oldest first). Needs an active
   workflow; the step budget starts fresh. Runs that continued after an error (no stop on error) cannot be repeated – their
@@ -417,15 +417,15 @@ What happens when a step fails (**Einstellungen** of the workflow and the step's
 ## Versions, draft and publish
 
 - Every saved change (editor, API, MCP, import) creates a **version** (hash-deduplicated, the last 50 are kept) with the
-  user and a short summary ("2 Schritte neu · 1 geändert").
-- **Entwurf**: *Versionen → Aktuellen Stand als Entwurf speichern* stores the editor state without touching the live workflow
+  user and a short summary ("2 steps added · 1 changed").
+- **Entwurf**: *Versions → Save current state as draft* stores the editor state without touching the live workflow
   (`PUT /api/workflows/:id/draft`). **Entwurf veröffentlichen** (`POST …/publish`, optional note) replaces the workflow and
   becomes a version. *Als Entwurf wiederherstellen* puts an old version into the draft; nothing goes live until you publish.
 - Saving in the editor stays immediate, as before – the draft is for bigger rebuilds that you test first.
 
 ## Import and export
 
-*Einstellungen → Als JSON exportieren* (one workflow), *Alle exportieren* and *Importieren* on the list. The format is
+*Settings → Als JSON exportieren* (one workflow), *Alle exportieren* and *Importieren* on the list. The format is
 `gohigh-workflow` (one) or `gohigh-workflows` (bundle), version 1:
 
 ```json
@@ -441,8 +441,8 @@ calendars, workflows, products, groups, courses, links and templates that do not
 
 `POST /api/custom-events` with `{ "name": "bestellung_versendet", "email": "a@b.de", "create": true, "data": { … } }`
 (contact by `contact_id`, `email` or `phone`; `create` makes the contact if needed; data up to 50 KB) fires the trigger
-**Eigenes Ereignis** (name empty = any). The data is `{{event.<field>}}`. The same works from MCP (`ghl_emit_event`) and from the step
-*Eigenes Ereignis auslösen*. Chains are limited to 4 levels and a workflow never starts itself.
+**Custom event** (name empty = any). The data is `{{event.<field>}}`. The same works from MCP (`ghl_emit_event`) and from the step
+*Custom event auslösen*. Chains are limited to 4 levels and a workflow never starts itself.
 
 ## API and MCP
 
@@ -462,7 +462,7 @@ calendars, workflows, products, groups, courses, links and templates that do not
 | `GET /api/connector-apps/google-calendars` | Google calendar connections usable by the Calendar step |
 | `POST /api/public/forms/:id/partial` | Public beacon of the form-abandoned trigger (stores only while such a workflow is active) |
 
-All routes belong to the permission area **Automationen** (`workflows`), are scoped to the sub-account of the session or API key
+All routes belong to the permission area **Automations** (`workflows`), are scoped to the sub-account of the session or API key
 and end up in the audit log like every other write. MCP tools: `ghl_workflow_catalog`, `ghl_workflow_test_run`,
 `ghl_workflow_export`, `ghl_workflow_import`, `ghl_emit_event`. There are no mobile-app endpoints for this feature – workflows are edited on a
 desktop screen.
@@ -482,8 +482,8 @@ desktop screen.
 | Feature | What to set up |
 | --- | --- |
 | Payment triggers | In the Stripe webhook add `invoice.payment_failed`, `checkout.session.async_payment_failed`, `charge.refunded` and `customer.subscription.deleted` ([stripe.md](stripe.md)). |
-| Google Sheets / Calendar steps | Agency → Integrationen: the Google OAuth app; add the redirect URI of Google Sheets (`/oauth/google/sheets/callback`) and enable the Sheets API; for Calendar connect a calendar under *Einstellungen → Mein Konto → Google- oder Outlook-Kalender* (needs the Calendar API). |
-| App steps | Per sub-account under *Apps → Direkt-Verbindungen*; see the table above. For OAuth apps set up [Nango](connectors.md) and enter the integration name. |
+| Google Sheets / Calendar steps | Agency → Integrationen: the Google OAuth app; add the redirect URI of Google Sheets (`/oauth/google/sheets/callback`) and enable the Sheets API; for Calendar connect a calendar under *Settings → My account → Google or Outlook calendar* (needs the Calendar API). |
+| App steps | Per sub-account under *Apps → Direct connections*; see the table above. For OAuth apps set up [Nango](connectors.md) and enter the integration name. |
 | Form abandoned | Nothing – add the privacy notice to the form. The beacon is public but only stores while an active workflow uses the trigger. |
 | AI steps | An AI connection or the agency's AI assistant (see [ai-providers.md](ai-providers.md)). |
 | Cron/scanner triggers | Nothing – they run in the server's tick (the same as waits). Keep the server's clock and the sub-account's time zone correct. |
@@ -517,24 +517,24 @@ that has no `sample` is run with empty settings, so give it one. What a step act
 
 ## All actions
 
-### Ablauf & Logik
+### Flow & Logik
 
 | Action (name in the UI) | Type | Sets |
 | --- | --- | --- |
 | Aus allen Workflows entfernen | `remove_all_workflows` |  |
 | Aus Workflow entfernen | `remove_from_workflow` |  |
-| Eigenes Ereignis auslösen | `emit_event` |  |
+| Custom event auslösen | `emit_event` |  |
 | Ende | `end` |  |
 | In anderen Workflow | `add_to_workflow` |  |
 | Schleife (für jedes Element) | `loop` | `var.item` `var.index` |
 | Split-Test (A/B/n) | `split_test` |  |
-| Springe zu Schritt | `goto` |  |
+| Go to Schritt | `goto` |  |
 | Tröpfchen-Freigabe (Drip) | `drip` |  |
 | Warten | `wait` |  |
 | Warten auf Antwort | `wait_reply` | `var.replied` |
 | Warten auf Zeitfenster | `wait_window` |  |
-| Warten bis Bedingung | `wait_until` |  |
-| Warten bis Datum (relativ) | `wait_date` |  |
+| Wait until Bedingung | `wait_until` |  |
+| Wait until Datum (relativ) | `wait_date` |  |
 | Wenn / Sonst | `if` |  |
 | Ziel erreicht → springe | `goal_jump` |  |
 | Ziel erreicht? → Ende | `goal` |  |
@@ -563,9 +563,9 @@ that has no `sample` is run with empty settings, so give it one. What a step act
 | --- | --- | --- |
 | Aufgabe ändern / abhaken | `update_task` |  |
 | Aufgabe anlegen | `create_task` |  |
-| Aufgabe im Projekt anlegen | `pm_create_task` |  |
-| Aufgabe: Status setzen | `pm_move_task` |  |
-| Aufgabe zuweisen | `pm_assign_task` |  |
+| Create project task | `pm_create_task` |  |
+| Set task status | `pm_move_task` |  |
+| Assign task | `pm_assign_task` |  |
 | Datensätze verknüpfen | `associate_records` |  |
 | DND je Kanal | `update_dnd` |  |
 | Feld setzen | `update_field` |  |
@@ -604,7 +604,7 @@ that has no `sample` is run with empty settings, so give it one. What a step act
 | Benachrichtigung an Slack/Discord | `chat_notify` |  |
 | Bewertung anfragen | `review_request` |  |
 | Discord senden | `discord_send` |  |
-| E-Mail senden | `send_email` |  |
+| Email senden | `send_email` |  |
 | Interne Benachrichtigung | `notify_user` |  |
 | Push an Kontakt | `push_contact` |  |
 | SMS senden | `send_sms` |  |
@@ -669,7 +669,7 @@ that has no `sample` is run with empty settings, so give it one. What a step act
 | Action (name in the UI) | Type | Sets |
 | --- | --- | --- |
 | GitHub-Issue für Codex anlegen | `github_issue` |  |
-| HTTP-Anfrage (Webhook mit Antwort) | `http_request` | `var.response` |
+| HTTP request (webhook with response) | `http_request` | `var.response` |
 | Webhook aufrufen | `webhook` |  |
 
 ### Apps (direkt)
@@ -730,7 +730,7 @@ that has no `sample` is run with empty settings, so give it one. What a step act
 | Eigenschaft eines Datensatzes geändert | `record.property_changed` |  |
 | Lead-Score erreicht Schwelle | `lead_score.threshold_reached` |  |
 | Lead-Score geändert | `lead_score.changed` |  |
-| Feld geändert (alt → neu) | `field.changed` | Feld, Alter Wert (optional), Neuer Wert (optional), Nur wenn das Feld jetzt leer ist |
+| Field changed (alt → neu) | `field.changed` | Feld, Alter Wert (optional), Neuer Wert (optional), Nur wenn das Feld jetzt leer ist |
 | Zuständiger geändert | `contact.owner_changed` |  |
 | Kontakt tritt einem Segment bei | `segment.entered` | Segment-ID (leer = jedes beobachtete Segment) |
 | Kontakt verlässt ein Segment | `segment.left` | Segment-ID (leer = jedes beobachtete Segment) |
@@ -743,8 +743,8 @@ that has no `sample` is run with empty settings, so give it one. What a step act
 | Trigger (name in the UI) | Type | Settings |
 | --- | --- | --- |
 | Nachricht empfangen | `message.inbound` |  |
-| E-Mail geöffnet | `email.opened` |  |
-| Link in E-Mail geklickt | `email.clicked` |  |
+| Email geöffnet | `email.opened` |  |
+| Link in Email geklickt | `email.clicked` |  |
 
 Both e-mail triggers fire for **people only**: Apple Mail Privacy Protection, image proxies and link scanners are recognised and start nothing ([docs/email-tracking.md](email-tracking.md)).
 
@@ -754,9 +754,9 @@ Both e-mail triggers fire for **people only**: Apple Mail Privacy Protection, im
 | Anruf beendet | `call.completed` |  |
 | KI-Anruf beendet | `voice_ai.completed` |  |
 | Telegram-Bot gestartet | `telegram.started` |  |
-| E-Mail unzustellbar (Bounce) | `email.bounced` |  |
-| E-Mail als Spam gemeldet | `email.complained` |  |
-| Nachricht unbeantwortet | `conversation.unanswered` | Unbeantwortet seit … Minuten, Kanal |
+| Email unzustellbar (Bounce) | `email.bounced` |  |
+| Email als Spam gemeldet | `email.complained` |  |
+| Unanswered message | `conversation.unanswered` | Unbeantwortet seit … Minuten, Kanal |
 | Konversation zugewiesen | `conversation.assigned` | Zugewiesen an |
 | Konversation: Status geändert | `conversation.status_changed` | Neuer Status |
 | Antwortfrist im Posteingang überschritten | `conversation.sla_breached` | Art der Frist |
@@ -767,8 +767,8 @@ Both e-mail triggers fire for **people only**: Apple Mail Privacy Protection, im
 | KI-Anruf: Termin gebucht | `voice_ai_call.booked` |  |
 | KI-Anruf: nicht erreicht | `voice_ai_call.no_answer` |  |
 | KI-Anruf: Mailbox | `voice_ai_call.voicemail` |  |
-| Ausgehende Nachricht gesendet | `message.outbound` | Kanal, Absender |
-| Teammitglied hat geantwortet | `message.team_reply` | Kanal, Teammitglied |
+| Outbound message sent | `message.outbound` | Kanal, Absender |
+| Team member replied | `message.team_reply` | Kanal, Team member |
 
 ### Termine & Vertrieb
 
@@ -779,20 +779,20 @@ Both e-mail triggers fire for **people only**: Apple Mail Privacy Protection, im
 | Opportunity angelegt | `opportunity.created` |  |
 | Pipeline-Stufe geändert | `opportunity.stage_changed` |  |
 | Opportunity-Status geändert | `opportunity.status_changed` |  |
-| Aufgabe erledigt | `task.completed` |  |
+| Task completed | `task.completed` |  |
 | Mindestbestand unterschritten (Lager) | `stock.low` |  |
 | Bestellung eingegangen (Einkauf) | `purchase_order.received` |  |
-| Aufgabe angelegt (Projektplanung) | `task.created` | Projekt |
-| Aufgaben-Status geändert (Projektplanung) | `task.status_changed` | Projekt, Status, Kategorie |
-| Aufgabe zugewiesen (Projektplanung) | `task.assigned` | Projekt, Person |
+| Task created (Projektplanung) | `task.created` | Projekt |
+| Task status changed (Projektplanung) | `task.status_changed` | Projekt, Status, Kategorie |
+| Task assigned (Projektplanung) | `task.assigned` | Projekt, Person |
 | Projekt-Budget: Schwelle erreicht | `project.budget_threshold` | Nur für Projekt (ID), Budget, Nur bei Schwelle (%) |
 | Angebot: Genehmigung angefragt | `quote.approval_requested` |  |
 | Angebot: Genehmigung entschieden | `quote.approval_decided` |  |
 | Termin nicht wahrgenommen | `appointment.noshow` | Kalender |
 | Termin abgesagt | `appointment.cancelled` | Kalender |
 | Termin verschoben | `appointment.rescheduled` | Kalender |
-| Termin beginnt bald | `appointment.starts_soon` | Kalender, Minuten vor Beginn |
-| Aufgabe überfällig | `task.overdue` | Projekt |
+| Appointment starts soon | `appointment.starts_soon` | Kalender, Minuten vor Beginn |
+| Task overdue | `task.overdue` | Projekt |
 | Angebot gesendet | `quote.sent` |  |
 | Angebot geöffnet | `quote.viewed` |  |
 | Angebot angenommen und unterschrieben | `quote.accepted` |  |
@@ -819,18 +819,18 @@ Both e-mail triggers fire for **people only**: Apple Mail Privacy Protection, im
 | Treue-Stufe erreicht | `loyalty.tier_reached` | `tier` |
 | Neuer Affiliate | `affiliate.created` |  |
 | Provision erstellt | `affiliate.commission_created` |  |
-| Zahlung fehlgeschlagen | `payment.failed` | Produkt |
+| Zahlung failed | `payment.failed` | Produkt |
 | Checkout abgebrochen (Warenkorbabbruch) | `checkout.abandoned` | Produkt |
 | Zahlung erstattet | `payment.refunded` | Produkt, Nur vollständige Erstattungen |
 | Abo gekündigt / beendet | `product.subscription_ended` | Produkt |
-| Rechnung überfällig | `invoice.overdue` | Tage nach Fälligkeit |
+| Invoice overdue | `invoice.overdue` | Tage nach Fälligkeit |
 | Wiederkehrende Rechnung erstellt | `invoice.created` |  |
 | Angebot angenommen | `estimate.accepted` |  |
 | Formular bezahlt | `form.paid` | Nur für Formular (ID), Nur für Produkt (ID) |
 | Ratenzahlung abgeschlossen | `payment_plan.completed` | Nur für Produkt |
 | Ratenzahlung ausgefallen | `payment_plan.defaulted` | Nur für Produkt |
-| Zahlung fehlgeschlagen (Abo/Rate) | `dunning.started` | Nur für Produkt |
-| Mahnwesen: Zahlung endgültig fehlgeschlagen | `dunning.final_failed` | Nur für Produkt |
+| Zahlung failed (Abo/Rate) | `dunning.started` | Nur für Produkt |
+| Mahnwesen: Zahlung endgültig failed | `dunning.final_failed` | Nur für Produkt |
 | Mahnwesen: Zahlung nachträglich eingegangen | `dunning.recovered` | Nur für Produkt |
 | Mahnung zu Rechnung versendet | `invoice.dunning_sent` | Nur Mahnstufe (Schlüssel, z. B. dunning2) |
 | SEPA-Mandat erteilt | `sepa.mandate_signed` |  |
@@ -846,9 +846,9 @@ Both e-mail triggers fire for **people only**: Apple Mail Privacy Protection, im
 | --- | --- | --- |
 | Formular ausgefüllt | `form.submitted` |  |
 | Trigger-Link geklickt | `link.clicked` |  |
-| Formular abgebrochen | `form.abandoned` | Formular, Abgebrochen nach … Minuten ohne Absenden |
-| Seite besucht | `page.visited` | Funnel, Seite, Pfad enthält |
-| Neuer Lead aus Anzeige (Meta Lead Ads) | `ads.lead` | Formular-ID, Kampagnen-ID, Plattform |
+| Form abandoned | `form.abandoned` | Formular, Abgebrochen nach … Minuten ohne Absenden |
+| Page visited | `page.visited` | Funnel, Seite, Pfad enthält |
+| Neuer Lead aus Anzeige (Meta Lead Ads) | `ads.lead` | Formular-ID, Campaignn-ID, Plattform |
 | Formular ausgewertet (Punkte / Ergebnis) | `form.scored` | Nur für Formular (ID), Nur bei Ergebnis mit Tag |
 | Für Webinar angemeldet | `webinar.registered` | Webinar |
 | Im Webinar erschienen | `webinar.attended` | Webinar |
@@ -862,10 +862,10 @@ Both e-mail triggers fire for **people only**: Apple Mail Privacy Protection, im
 
 | Trigger (name in the UI) | Type | Settings |
 | --- | --- | --- |
-| Geburtstag / Datum erreicht | `date.reached` |  |
-| Geburtstag | `contact.birthday` | Tage davor (−) / danach (+), Uhrzeit, Zeitzone |
-| Jahrestag (Kunde seit …) | `contact.anniversary` | Datum aus, Mindestens Jahre, Tage davor (−) / danach (+), Uhrzeit, Zeitzone |
-| Zeitplan (Cron) | `schedule.cron` | Zeitplan, Zeitzone, Nur Kontakte mit allen Tags, Nur Kontakte mit einem dieser Tags, Ohne diese Tags, Maximal Kontakte je Start |
+| Birthday / Datum erreicht | `date.reached` |  |
+| Birthday | `contact.birthday` | Tage davor (−) / danach (+), Uhrzeit, Zeitzone |
+| Anniversary (Kunde seit …) | `contact.anniversary` | Datum aus, Mindestens Jahre, Tage davor (−) / danach (+), Uhrzeit, Zeitzone |
+| Schedule (Cron) | `schedule.cron` | Schedule, Zeitzone, Nur Kontakte mit allen Tags, Nur Kontakte mit einem dieser Tags, Ohne diese Tags, Maximum Kontakte je Start |
 
 ### Kurse, Community & Bewertungen
 
@@ -923,8 +923,8 @@ Both e-mail triggers fire for **people only**: Apple Mail Privacy Protection, im
 | Abwesenheit genehmigt (Personal) | `absence.approved` |  |
 | Abwesenheit abgelehnt (Personal) | `absence.rejected` |  |
 | Eingehender Webhook | `webhook` |  |
-| Webhook empfangen (mit Feldzuordnung) | `webhook.received` |  |
+| Webhook received (mit Feldzuordnung) | `webhook.received` |  |
 | Shorts fertig (Video-Studio) | `shorts.ready` |  |
 | App-Ereignis (Composio) | `composio.event` |  |
 | KI-Medium fertig (KI-Studio) | `genmedia.completed` |  |
-| Eigenes Ereignis | `event.custom` | Name des Ereignisses |
+| Custom event | `event.custom` | Name des Ereignisses |
