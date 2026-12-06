@@ -1,8 +1,27 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { bucketOf, BUCKET_MS, currentStatus, dailyUptime } from '../server/services/status-page.js';
+import { bucketOf, BUCKET_MS, COMPONENTS, currentStatus, dailyUptime, renderStatusPage } from '../server/services/status-page.js';
 import { startTestApp } from './helpers.js';
 
 describe('uptime from own samples (pure)', () => {
+  it('renders an English public status page with English formatting', () => {
+    const html = renderStatusPage({
+      brand: 'HyperLevel',
+      now: Date.parse('2026-10-10T12:00:00Z'),
+      components: COMPONENTS.map((component) => ({ ...component, current: 'unknown' as const, daily: [1], total: 1 })),
+      days: ['2026-10-10'],
+      open: [],
+      past: [],
+    });
+    expect(html).toContain('<html lang="en">');
+    expect(html).toContain('No recent health data');
+    expect(html).toContain('Websites, Forms &amp; Booking Pages');
+    expect(html).toContain('Backups');
+    expect(html).toContain('100.00% availability over the last 1 day');
+    expect(html).toContain('10/10/2026: 100.00%');
+    expect(html).toContain('No incidents.');
+    expect(html).not.toMatch(/<html lang="de"|Verfügbarkeit|Vorfälle|Datensicherung|Messwerte/u);
+  });
+
   it('counts missing samples as down, days before the first sample as no data', () => {
     const now = Date.parse('2026-10-10T12:00:00Z');
     const day = Date.parse('2026-10-09T00:00:00Z');
@@ -46,9 +65,9 @@ describe('/status', () => {
     expect(r.headers.get('set-cookie')).toBeNull();
     const html = await r.text();
     expect(html).not.toMatch(/<script|https?:\/\/(?!127)/i);
-    expect(html).toContain('Web-App &amp; API');
-    expect(html).toContain('Datensicherung');
-    expect(html).toContain('Noch keine Messwerte');
+    expect(html).toContain('Web App &amp; API');
+    expect(html).toContain('Backups');
+    expect(html).toContain('No recent health data');
   });
 
   it('records a sample a minute through the health evaluation', async () => {
@@ -66,22 +85,22 @@ describe('/status', () => {
   });
 
   it('shows incidents the operator writes, escaped, and moves resolved ones to the past', async () => {
-    const created = await t.api.post('/api/admin/status-page/incidents', { title: 'E-Mail-Versand <b>verzögert</b>', impact: 'major', components: ['jobs'], status: 'investigating', message: 'Wir prüfen das.\nUpdate folgt.' });
+    const created = await t.api.post('/api/admin/status-page/incidents', { title: 'Email sending <b>delayed</b>', impact: 'major', components: ['jobs'], status: 'investigating', message: 'We are investigating.\nMore updates soon.' });
     expect(created.status).toBe(200);
-    expect(created.data).toMatchObject({ status: 'investigating', components: ['jobs'], updates: [{ body: 'Wir prüfen das.\nUpdate folgt.' }] });
+    expect(created.data).toMatchObject({ status: 'investigating', components: ['jobs'], updates: [{ body: 'We are investigating.\nMore updates soon.' }] });
     expect((await t.api.post('/api/admin/status-page/incidents', { title: 'x', impact: 'kaputt', message: 'y' })).status).toBe(400);
     expect((await t.api.post('/api/admin/status-page/incidents', { title: 'x', components: ['nope'], message: 'y' })).status).toBe(400);
     let html = await (await t.api.raw('/status')).text();
-    expect(html).toContain('Aktuelle Vorfälle');
-    expect(html).toContain('E-Mail-Versand &lt;b&gt;verzögert&lt;/b&gt;');
+    expect(html).toContain('Current incidents');
+    expect(html).toContain('Email sending &lt;b&gt;delayed&lt;/b&gt;');
     expect(html).toContain('class="banner outage"');
-    expect(html).toContain('Wir prüfen das.<br>Update folgt.');
-    const done = await t.api.patch(`/api/admin/status-page/incidents/${created.data.id}`, { status: 'resolved', message: 'Behoben, alle Mails sind raus.' });
+    expect(html).toContain('We are investigating.<br>More updates soon.');
+    const done = await t.api.patch(`/api/admin/status-page/incidents/${created.data.id}`, { status: 'resolved', message: 'Resolved; all emails have been sent.' });
     expect(done.data.resolved_at).toBeTruthy();
     expect(done.data.updates).toHaveLength(2);
     html = await (await t.api.raw('/status')).text();
-    expect(html).not.toContain('Aktuelle Vorfälle');
-    expect(html).toContain('Behoben, alle Mails sind raus.');
+    expect(html).not.toContain('Current incidents');
+    expect(html).toContain('Resolved; all emails have been sent.');
     const admin = (await t.api.get('/api/admin/status-page')).data;
     expect(admin).toMatchObject({ enabled: true, url: expect.stringMatching(/\/status$/) });
     expect(admin.components.map((c: { key: string }) => c.key)).toEqual(['app', 'sites', 'jobs', 'backup']);

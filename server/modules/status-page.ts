@@ -9,7 +9,7 @@ import { getBranding } from './agency.js';
 /**
  * Public status page `/status` (docs/backups.md#status-page): components, 90 days of uptime from the instance's own health samples
  * (written every 5 minutes through `app.services.opsEveryMinute` of modules/ops-alerts.ts) and the incidents the operator writes
- * under Agentur → System. On by default in cloud mode, otherwise with PGHL_STATUS_PAGE=1 (PGHL_STATUS_PAGE=0 turns it off).
+ * under Agency → System. On by default in cloud mode, otherwise with PGHL_STATUS_PAGE=1 (PGHL_STATUS_PAGE=0 turns it off).
  * No external dependency: if the server is down, so is the page – an external monitor covers that (docs).
  */
 

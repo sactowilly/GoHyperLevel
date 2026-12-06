@@ -2,7 +2,7 @@
 
 What keeps an instance recoverable and watched: the local daily snapshots, **off-site encrypted backups** with a monthly
 restore test, `/healthz` with alerts by e-mail, push and webhook, and a public **status page**. Everything is built in and
-configured through the environment; the state is shown under *Agentur → System → Betrieb*. For what to do when something goes
+configured through the environment; the state is shown under *Agency → System → Operations*. For what to do when something goes
 wrong, see the [incident runbook](incident-runbook.md).
 
 | | Default | Recovery point (RPO) |
@@ -13,7 +13,7 @@ wrong, see the [incident runbook](incident-runbook.md).
 ## Local snapshots
 
 Unchanged from earlier versions: once a day a consistent copy of the database (`VACUUM INTO` in a worker thread, so requests
-keep being answered) lands in `data/backups/`. `PGHL_BACKUPS=0` turns it off, `PGHL_BACKUP_KEEP` sets how many stay. *Agentur →
+keep being answered) lands in `data/backups/`. `PGHL_BACKUPS=0` turns it off, `PGHL_BACKUP_KEEP` sets how many stay. *Agency →
 System* and `GET /api/admin/backups` list them; `GET /api/admin/backup` downloads a fresh copy. These copies sit on the same disk
 as the app: they help after a bad migration or a deleted record, not after a lost server.
 
@@ -105,7 +105,7 @@ including `PGHL_BACKUP_*`, run the restore with `--files`, switch over as above,
 
 Every 30 days the app downloads the newest snapshot into a temporary folder, runs `integrity_check`, compares the row counts with
 the manifest and decrypts a sample of 20 files. A failure raises a critical alert (below) and is retried daily until it passes.
-*Agentur → System* shows the last test and has buttons for a backup and a test now.
+*Agency → System* shows the last test and has buttons to run a backup or a restore test.
 
 ## Uptime and alerts
 
@@ -144,25 +144,25 @@ restore test, abuse notices and automatic sending pauses in cloud mode.
 | Channel | Setting |
 | --- | --- |
 | E-mail | `PGHL_ALERT_EMAIL=ops@example.com,oncall@example.com` (default: every admin's address), sent through the operator's oldest own sub-account – set up its SMTP |
-| Web push | every admin's devices that allowed push notifications (*Mein Konto*, kind "Betrieb"); `PGHL_ALERT_PUSH=0` turns it off |
+| Web push | every admin's devices that allowed push notifications (*My Account*, type "Operations"); `PGHL_ALERT_PUSH=0` turns it off |
 | Webhook | `PGHL_ALERT_WEBHOOK=` an ntfy topic (`https://ntfy.sh/<topic>`), a Slack or Discord incoming webhook, Telegram (`https://api.telegram.org/bot<token>/sendMessage?chat_id=<id>`) or any URL that takes JSON `{source, key, severity, title, body, resolved, at}` |
 
-*Agentur → System → Betrieb* lists the checks with details, the channels, the recent alerts and has a *Test-Alarm* button.
+*Agency → System → Operations* lists the checks with details, the channels, recent alerts, and a *Send test alert* button.
 
 ## Status page
 
-`/status` is a public page on the instance: the components (*Web-App & API*, *Websites, Formulare & Buchungsseiten*,
-*Automationen & Versand*, *Datensicherung*) with their current state, 90 days of uptime as daily bars and the incidents of the last
+`/status` is a public page on the instance: the components (*Web App & API*, *Websites, Forms & Booking Pages*,
+*Automations & Messaging*, *Backups*) with their current state, 90 days of uptime as daily bars and the incidents of the last
 90 days. It is on by default in cloud mode and otherwise with `PGHL_STATUS_PAGE=1` (`0` turns it off). No script, no cookie, no
 outside request.
 
 - **Uptime comes from the instance's own samples**: one every 5 minutes from the health evaluation. A slot without a sample counts
   as down – the server could not even write it. Days are UTC.
-- **Incidents** are written under *Agentur → System → Betrieb → Statusseite*: title, impact (minor, major, maintenance), affected
+- **Incidents** are written under *Agency → System → Operations → Status page*: title, impact (minor, major, maintenance), affected
   components, status (investigating → identified → monitoring → resolved) and public updates. An open incident sets the component's
   state; resolved ones stay in the list for 90 days.
 - Honest limit: the page runs on the server it reports on. When that server is down, so is the page – pair it with an external
-  monitor (above) or an external status page, and enter that address as the *Status-Seite* in the cloud settings if you use one.
+  monitor (above) or an external status page, and enter that address as the *Status page* URL in the cloud settings if you use one.
 
 ## API
 
