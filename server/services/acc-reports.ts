@@ -65,7 +65,7 @@ export function susa(app: App, locationId: string, from: string, to: string) {
       // Balance sheet accounts carry their balance forward; revenue and expense accounts start the fiscal year at zero.
       const pl = acc?.type === 'income' || acc?.type === 'expense';
       const opening = pl ? r.opening_fy : r.opening_all;
-      return { account: r.account, name: acc?.name ?? '(Konto gelöscht)', type: acc?.type ?? '', opening_cents: opening, debit_cents: r.debit, credit_cents: r.credit, closing_cents: opening + r.debit - r.credit };
+      return { account: r.account, name: acc?.name ?? '(Deleted account)', type: acc?.type ?? '', opening_cents: opening, debit_cents: r.debit, credit_cents: r.credit, closing_cents: opening + r.debit - r.credit };
     })
     .filter((r) => r.opening_cents || r.debit_cents || r.credit_cents)
     .sort((a, b) => a.account.localeCompare(b.account));
@@ -362,21 +362,21 @@ export function ustva(app: App, locationId: string, period: string) {
   const outputTax = tax19 + tax7 + rcTax;
   const inputTax = input + rcTax;
   const lines: VatLine[] = [
-    { kz: '81', label: 'Lieferungen und sonstige Leistungen zu 19 %', base_cents: base19, tax_cents: tax19 },
-    { kz: '86', label: 'Lieferungen und sonstige Leistungen zu 7 %', base_cents: base7, tax_cents: tax7 },
-    { kz: '41', label: 'Innergemeinschaftliche Lieferungen (steuerfrei)', base_cents: ig },
-    { kz: '43', label: 'Ausfuhrlieferungen und weitere steuerfreie Umsätze mit Vorsteuerabzug', base_cents: exp },
-    { kz: '21', label: 'Nicht steuerbare sonstige Leistungen an Unternehmer in der EU (Reverse Charge)', base_cents: rcOut },
-    { kz: '46/47', label: 'Leistungen im Ausland ansässiger Unternehmer (§ 13b UStG, 19 %)', base_cents: rcBase, tax_cents: rcTax },
-    { kz: '66', label: 'Vorsteuerbeträge aus Rechnungen anderer Unternehmer', tax_cents: input },
-    { kz: '67', label: 'Vorsteuer aus Leistungen nach § 13b UStG', tax_cents: rcTax },
+    { kz: '81', label: 'Supplies and services at 19%', base_cents: base19, tax_cents: tax19 },
+    { kz: '86', label: 'Supplies and services at 7%', base_cents: base7, tax_cents: tax7 },
+    { kz: '41', label: 'Intra-Community supplies (tax-free)', base_cents: ig },
+    { kz: '43', label: 'Exports and other tax-free sales with input VAT deduction', base_cents: exp },
+    { kz: '21', label: 'Services outside scope to EU businesses (reverse charge)', base_cents: rcOut },
+    { kz: '46/47', label: 'Services by non-resident businesses (§ 13b UStG, 19%)', base_cents: rcBase, tax_cents: rcTax },
+    { kz: '66', label: 'Input VAT from invoices issued by other businesses', tax_cents: input },
+    { kz: '67', label: 'Input VAT on services under § 13b UStG', tax_cents: rcTax },
   ];
   return {
     period,
     label,
     from,
     to,
-    method: settings.vat_method === 'ist' ? 'Ist-Versteuerung (nach vereinnahmten Entgelten)' : 'Soll-Versteuerung (nach vereinbarten Entgelten)',
+    method: settings.vat_method === 'ist' ? 'Cash accounting (based on payments received)' : 'Accrual accounting (based on amounts invoiced)',
     small_business: settings.vat_mode === 'small',
     lines,
     tax_free_cents: free,
@@ -386,7 +386,7 @@ export function ustva(app: App, locationId: string, period: string) {
     // Kennzahl 83: Umsatzsteuer minus Vorsteuer; positive = Zahllast, negative = Erstattung.
     balance_cents: outputTax - inputTax,
     kz83_cents: outputTax - inputTax,
-    note: 'Übersicht zur Vorbereitung für den Steuerberater – keine Übermittlung an ELSTER, keine Steuerberatung.',
+    note: 'For preparing a return with your tax adviser. Nothing is submitted to ELSTER; this is not tax advice.',
   };
 }
 
