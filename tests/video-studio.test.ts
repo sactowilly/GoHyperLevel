@@ -147,12 +147,13 @@ describe('openshorts helpers', () => {
     expect(clips[0]).toMatchObject({ title: 'Titel 3', description: 'So geht das wirklich 3', hashtags: ['#marketing', '#shorts', '#tipp'], duration: 32.5, reason: 'Starker Hook 3' });
     expect(os.mediaPath('/thumbnails/s1/a.jpg')).toBe('/thumbnails/s1/a.jpg');
     expect(os.mediaPath('/videos/x/%2e%2e/a.mp4')).toBeNull();
-    expect(os.progressOf('queued', [], 0, { position: 2, eta_seconds: 240 })).toEqual({ progress: 2, stage: 'In der Warteschlange (Platz 2, ca. 4 Min.)' });
-    expect(os.progressOf('processing', ['🎙️  Transcribing video...'], 0).stage).toBe('Transkription');
-    expect(os.progressOf('processing', ['🔥 Found 4 clips!', '✅ Clip 1 ready: x', '✅ Clip 2 ready: y'], 1)).toEqual({ progress: 70, stage: 'Clips werden geschnitten (2/4)' });
-    expect(os.errorFromLogs(['Job started', '❌ Gemini Error: 429 quota', 'Process failed with exit code 1'])).toBe('Gemini Error: 429 quota');
-    expect(os.osErrorMessage(400, { detail: 'Missing X-Gemini-Key header' })).toMatch(/Gemini-Schlüssel/);
-    expect(os.osErrorMessage(402, { detail: { error: 'quota_exceeded', minutes_required: 9, minutes_remaining: 2 } })).toMatch(/nötig 9, übrig 2/);
+    expect(os.progressOf('queued', [], 0, { position: 2, eta_seconds: 240 })).toEqual({ progress: 2, stage: 'Queued (position 2, about 4 min)' });
+    expect(os.progressOf('processing', ['🎙️  Transcribing video...'], 0).stage).toBe('Transcribing video');
+    expect(os.progressOf('processing', ['🔥 Found 4 clips!', '✅ Clip 1 ready: x', '✅ Clip 2 ready: y'], 1)).toEqual({ progress: 70, stage: 'Creating clips (2/4)' });
+    expect(os.errorFromLogs(['Job started', '❌ Gemini Error: 429 quota', 'Process failed with exit code 1'])).toMatch(/could not complete this job/);
+    expect(os.osErrorMessage(400, { detail: 'Missing X-Gemini-Key header' })).toMatch(/Configure GEMINI_API_KEY/);
+    expect(os.osErrorMessage(402, { detail: { error: 'quota_exceeded', minutes_required: 9, minutes_remaining: 2 } })).toMatch(/required: 9; remaining: 2/);
+    expect(os.osErrorMessage(400, { detail: 'Deutsche Fehlermeldung' })).toMatch(/HTTP 400/);
     const sig = os.signBody('geheim', '{"a":1}');
     expect(sig).toMatch(/^sha256=[0-9a-f]{64}$/);
     expect(os.verifySignature('geheim', '{"a":1}', sig)).toBe(true);
@@ -209,7 +210,7 @@ describe('video studio (OpenShorts)', () => {
 
     setJob(osId, { status: 'processing', logs: ['Job started by worker.', '🎙️  Transcribing video...'] });
     let j = (await t.api.post(`/api/video-studio/jobs/${job.id}/refresh`)).data;
-    expect(j).toMatchObject({ status: 'processing', progress: 20, stage: 'Transkription' });
+    expect(j).toMatchObject({ status: 'processing', progress: 20, stage: 'Transcribing video' });
 
     setJob(osId, { logs: ['🔥 Found 2 clips!', '✅ Clip 1 ready: a'], result: { clips: [clipMeta(osId, 1, 61)] } });
     dueAll();
@@ -462,7 +463,7 @@ describe('video studio (OpenShorts)', () => {
       expect(d.data.url).toBe(`https://gh.example.com/app/video-studio/${job.id}?clip=${clip.id}`);
       const doc = (await t.api.get('/api/docs')).data.find((x: any) => x.url === d.data.url);
       expect(doc).toMatchObject({ title: 'Short: Titel 1', kind: 'doc', source: 'Video-Studio' });
-      expect(doc.summary).toMatch(/Viralität: 81\/100/);
+      expect(doc.summary).toMatch(/Virality: 81\/100/);
     } finally {
       t.app.services.socialPost = realPost;
       t.app.config.baseUrl = before;

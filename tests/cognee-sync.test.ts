@@ -40,7 +40,7 @@ describe('sharing is opt-in', () => {
     const items = c.fake.items(`gh_${c.A}_wiki`);
     expect(items).toHaveLength(1);
     expect(items[0].text).toContain('Onboarding-Call läuft so ab');
-    expect(items[0].text.startsWith('HyperLevel · Wiki & Dokumente · page:')).toBe(true);
+    expect(items[0].text.startsWith('HyperLevel · Wiki & documents · page:')).toBe(true);
     expect(c.fake.calls.some((x) => x.path === '/api/v1/cognify')).toBe(true);
 
     const st = (await c.at(c.A)('GET', '/api/cognee/admin/status')).data;
@@ -58,7 +58,7 @@ describe('sharing is opt-in', () => {
     const log = audit();
     expect(log.map((l) => l.action)).toEqual(expect.arrayContaining(['cognee.connection', 'cognee.settings', 'cognee.push']));
     const push = log.find((l) => l.action === 'cognee.push')!;
-    expect(push.summary).toMatch(/Wiki & Dokumente: 1 neu/);
+    expect(push.summary).toMatch(/Wiki & documents: 1 added/);
     expect(JSON.stringify(log)).not.toMatch(/Kolibri|Geheimplan|pw-gohigh/);
   });
 
@@ -130,7 +130,7 @@ describe('what is synced and how', () => {
     await c.sync(c.A);
     expect(c.fake.items(`gh_${c.A}_wiki`).map((i) => i.text)).toEqual([expect.stringContaining('Bleibt im Gedächtnis')]);
     expect(rows('SELECT record_id FROM cognee_items').map((r) => r.record_id)).toEqual([keep.page.id]);
-    expect(audit('cognee.delete').map((l) => l.summary).join(' ')).toMatch(/2 Einträge „Wiki & Dokumente“ in Cognee gelöscht \(Datensatz gelöscht\)/);
+    expect(audit('cognee.delete').map((l) => l.summary).join(' ')).toMatch(/2 entries of “Wiki & documents” data deleted from Cognee \(Record deleted\)/);
   });
 
   it('looks for vanished records in the background only every few minutes (a sync you start yourself always does)', async () => {
@@ -232,7 +232,7 @@ describe('retries and rate limits', () => {
     await c.share(c.A);
     const st = () => rows('SELECT * FROM cognee_state WHERE location_id = ? AND type = ?', c.A, 'wiki')[0];
     expect(st()).toMatchObject({ attempts: 1 });
-    expect(st().last_error).toMatch(/Cognee hat gerade ein Problem/);
+    expect(st().last_error).toMatch(/Cognee encountered a problem/);
     expect(Date.parse(st().next_attempt_at) - c.now()).toBe(60_000);
     expect(rows('SELECT * FROM cognee_items')).toEqual([]);
     // Too early: no call at all.
@@ -294,7 +294,7 @@ describe('retries and rate limits', () => {
     c.advance(1_000);
     await c.sync(c.A);
     expect(st()).toMatchObject({ phase: 'idle', dirty: 1, attempts: 1 });
-    expect(st().last_error).toMatch(/Wissensgraph konnte auf dem Cognee-Server nicht gebaut werden/);
+    expect(st().last_error).toMatch(/Cognee could not build the knowledge graph/);
     c.fake.setCognify('instant');
     c.advance(61_000);
     await c.sync(c.A);

@@ -84,7 +84,7 @@ describe('service menu', () => {
     expect(ok.status, JSON.stringify(ok.data)).toBe(200);
     expect(ok.data).toMatchObject({ status: 'confirmed', hosts: ['Ben Bart'] });
     const appt = t.app.db.get<any>(`SELECT * FROM appointments WHERE calendar_id = ? AND start_at = ?`, ids.cut, start);
-    expect(appt).toMatchObject({ assignee_id: ids.ben, source: 'Leistungsmenü' });
+    expect(appt).toMatchObject({ assignee_id: ids.ben, source: 'Service menu' });
     // Ben is busy at 09:00 now – his slots skip it, Anna's still have it.
     const benSlots = (await pub(`/api/public/service-menus/${slug}/slots?calendar_id=${ids.cut}&host_id=${ids.ben}&from=2026-11-03&days=1`)).data.days[0].slots;
     const annaSlots = (await pub(`/api/public/service-menus/${slug}/slots?calendar_id=${ids.cut}&host_id=${ids.anna}&from=2026-11-03&days=1`)).data.days[0].slots;

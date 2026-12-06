@@ -217,7 +217,7 @@ describe('full flow', () => {
   it('expired codes and wrong resources are refused', async () => {
     const c = await consent(publicClient, { target: loc1 });
     t.app.db.run('UPDATE mcp_oauth_codes SET expires_at = ? WHERE code_hash = ?', new Date(Date.now() - 1000).toISOString(), createHash('sha256').update(c.code).digest('hex'));
-    expect((await tokenCall({ grant_type: 'authorization_code', code: c.code, redirect_uri: CB, client_id: publicClient, code_verifier: c.verifier })).data.error_description).toContain('abgelaufen');
+    expect((await tokenCall({ grant_type: 'authorization_code', code: c.code, redirect_uri: CB, client_id: publicClient, code_verifier: c.verifier })).data.error_description).toContain('expired');
     const d = await consent(publicClient, { target: loc1 });
     expect((await tokenCall({ grant_type: 'authorization_code', code: d.code, redirect_uri: CB, client_id: publicClient, code_verifier: d.verifier, resource: 'https://other.example/mcp' })).data.error).toBe('invalid_target');
     expect((await tokenCall({ grant_type: 'password', client_id: publicClient })).data.error).toBe('unsupported_grant_type');

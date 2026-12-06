@@ -224,13 +224,13 @@ describe('referral links: API, redirect, MCP', () => {
     const list = await t.api.raw('/mcp', { method: 'POST', headers: { 'content-type': 'application/json', authorization: `Bearer ${locKey}` }, body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/list' }) });
     expect((await list.json()).result.tools.map((x: any) => x.name)).toContain('ghl_provider_signup_link');
 
-    expect(await call(agencyKey, { provider: 'kie' })).toMatchObject({ provider: 'kie', name: 'kie.ai', url: 'http://localhost/go/kie', is_referral: false, label: 'Anmelde-Link' });
+    expect(await call(agencyKey, { provider: 'kie' })).toMatchObject({ provider: 'kie', name: 'kie.ai', url: 'http://localhost/go/kie', is_referral: false, label: 'Sign-up link' });
     expect(await call(locKey, { provider: 'ElevenLabs' })).toMatchObject({ provider: 'elevenlabs', url: 'http://localhost/go/elevenlabs' });
     expect(await call(locKey, { provider: 'kie.ai' })).toMatchObject({ provider: 'kie' });
     await t.api.put('/api/agency/referrals', { links: { fal: 'https://fal.ai/?ref=agency' } });
-    expect(await call(agencyKey, { provider: 'fal' })).toMatchObject({ is_referral: true, sponsor: 'operator', label: 'Partner-Link', note: expect.stringContaining('Betreibers') });
-    expect((await call(agencyKey, { provider: 'nope' })).error).toMatch(/Unbekannter Anbieter/);
-    expect((await call(agencyKey, { provider: 'monid' })).error).toMatch(/kein Anmelde-Link/);
+    expect(await call(agencyKey, { provider: 'fal' })).toMatchObject({ is_referral: true, sponsor: 'operator', label: 'Partner link', note: expect.stringContaining('installation’s operator') });
+    expect((await call(agencyKey, { provider: 'nope' })).error).toMatch(/Unknown provider/);
+    expect((await call(agencyKey, { provider: 'monid' })).error).toMatch(/No sign-up link/);
     await t.api.put('/api/agency/referrals', { links: {} });
   });
 });

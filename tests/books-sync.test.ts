@@ -199,7 +199,7 @@ describe('rate limiter and HTTP client', () => {
     expect(await rl.wait('lex:a', 500)).toBe(0);
   });
 
-  it('retries 429 after Retry-After and 5xx with backoff, then gives up with a German error', async () => {
+  it('retries 429 after Retry-After and 5xx with backoff, then gives up with an English error', async () => {
     const sl: number[] = [];
     let n = 0;
     const replies: Reply[] = [{ status: 429, headers: { 'retry-after': '2' } }, { status: 503 }, { status: 200, body: { companyName: 'X' } }];
@@ -209,10 +209,10 @@ describe('rate limiter and HTTP client', () => {
     expect(sl).toEqual([2000, 2000]);
     n = 0;
     replies.splice(0, 3, { status: 500 }, { status: 500 }, { status: 500 }, { status: 500 });
-    await expect(c.call('GET', '/profile')).rejects.toThrow(/Lexware Office antwortet mit Fehler 500/);
+    await expect(c.call('GET', '/profile')).rejects.toThrow(/Lexware Office request failed \(500\)/);
     expect(n).toBe(4);
     const unauthorized = new BooksClient({ ...deps, fetch: async () => ({ status: 401, ok: false, headers: {}, text: async () => '{}' }) }, 'sevdesk', SEV_KEY);
-    await expect(unauthorized.call('GET', '/SevUser')).rejects.toMatchObject({ status: 401, fatal: true, message: expect.stringMatching(/sevDesk: API-Schlüssel ungültig/) });
+    await expect(unauthorized.call('GET', '/SevUser')).rejects.toMatchObject({ status: 401, fatal: true, message: expect.stringMatching(/sevDesk: API key is invalid or expired \(401\)/) });
   });
 
   it('builds a multipart body with the PDF bytes intact', () => {
@@ -235,7 +235,7 @@ describe('Lexware Office live sync', () => {
     expect(row.secret_sealed).toMatch(/^v\d:/);
     expect(JSON.stringify((await t.api.get('/api/books-sync')).data)).not.toContain(LEX_KEY);
     const test = await t.api.post('/api/books-sync/test');
-    expect(test.data).toEqual({ ok: true, detail: 'Verbunden mit Muster Beratung GmbH' });
+    expect(test.data).toEqual({ ok: true, detail: 'Connected to Muster Beratung GmbH' });
     expect(calls[0].headers.authorization).toBe(`Bearer ${LEX_KEY}`);
   });
 
@@ -397,7 +397,7 @@ describe('sevDesk live sync', () => {
       sev.ways.push({ id: 'w-other', type: 'EMAIL', value: 'someone@else.example', contact: { id: '1', objectName: 'Contact' } });
       expect((await t.api.put('/api/books-sync', { provider: 'sevdesk', api_key: SEV_KEY })).status).toBe(200);
       const test = await t.api.post('/api/books-sync/test');
-      expect(test.data.detail).toMatch(/Erika Muster/);
+      expect(test.data.detail).toMatch(/invoice contact: Erika Muster/);
       expect((await t.api.get('/api/books-sync')).data.options.sev_user_id).toBe('501');
       expect(calls[0].headers.authorization).toBe(SEV_KEY);
       const inv = await issued([item(10000), item(2000, { name: 'Material', qty: 3 })], who);

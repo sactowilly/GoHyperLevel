@@ -111,7 +111,7 @@ export async function recall(app: App, client: LocationClient, o: { query: strin
   const loc = client.locationId;
   const query = o.query.replace(/[\u0000-\u001f]+/g, ' ').trim().slice(0, QUERY_MAX);
   const out: Recalled = { searched: [], mode: 'snippets', results: [], truncated: false };
-  if (!query) throw new CogneeError('Frage fehlt.', 400);
+  if (!query) throw new CogneeError('A question is required.', 400);
   const datasets: OwnedDataset[] = [];
   for (const t of o.types) {
     if (!isType(t)) continue;
@@ -119,7 +119,7 @@ export async function recall(app: App, client: LocationClient, o: { query: strin
     if (ds) datasets.push(ds);
   }
   out.searched = datasets.map((d) => d.type);
-  if (!datasets.length) return { ...out, note: 'Im Gedächtnis liegt dazu noch nichts – die Synchronisierung muss zuerst gelaufen sein.' };
+  if (!datasets.length) return { ...out, note: 'There is no matching information in memory yet. Run a sync first.' };
   const byId = new Map(datasets.map((d) => [d.id.toLowerCase(), d]));
   const limit = Math.max(1, Math.min(o.limit, o.compact ? 8 : 20));
   const snip = o.compact ? 500 : 1200;
@@ -147,11 +147,11 @@ export async function recall(app: App, client: LocationClient, o: { query: strin
   }
   hits.sort((a, b) => (a.score ?? 1e9) - (b.score ?? 1e9));
   out.results = hits.slice(0, limit);
-  if (!out.results.length) out.note = raw.length && !accepted.length ? 'Cognee hat die Treffer keinem Dataset zugeordnet – läuft die Zugriffskontrolle auf dem Server (ENABLE_BACKEND_ACCESS_CONTROL=true)? Die Treffer werden deshalb nicht angezeigt.' : unresolved ? 'Die Treffer gehören zu Einträgen, die es nicht mehr gibt.' : 'Keine Treffer.';
+  if (!out.results.length) out.note = raw.length && !accepted.length ? 'Cognee did not match the results to a dataset. Is access control enabled on the server (ENABLE_BACKEND_ACCESS_CONTROL=true)? The results are hidden for safety.' : unresolved ? 'The results belong to records that no longer exist.' : 'No results.';
 
   if (o.mode === 'answer' && out.results.length) {
     // An answer is composed by the server's model from its graph – not while deletions are still queued for this sub-account.
-    if (pendingDeletions(app, loc) > 0) out.note = 'Eine Antwort gibt es erst, wenn laufende Löschungen in Cognee abgeschlossen sind – hier die Fundstellen.';
+    if (pendingDeletions(app, loc) > 0) out.note = 'An answer is available after pending Cognee deletions complete. Here are the matching records.';
     else {
       const ans = await client.search(datasets, query, 'GRAPH_COMPLETION', limit, ANSWER_PROMPT);
       const texts: { type: CogneeType; text: string }[] = [];

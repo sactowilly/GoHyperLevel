@@ -1,5 +1,5 @@
 /**
- * Wissensgedächtnis (Cognee) – pure model: data types, dataset names, per-sub-account settings, address checks.
+ * Knowledge memory (Cognee) – pure model: data types, dataset names, per-sub-account settings, address checks.
  * No imports from the app, so the rules that keep sub-accounts apart can be tested in isolation.
  */
 
@@ -29,7 +29,7 @@ export const CATALOG: Record<CogneeType, TypeInfo> = {
     personal: false,
     defaultOn: true,
     redactDefault: false,
-    description: 'Seiten des Team-Wikis (ohne private Bereiche und Papierkorb) und die Dokumenten-Einträge des Sub-Accounts (Titel, Art, Zusammenfassung).',
+    description: 'Team wiki pages (excluding private areas and the trash) and document entries for this sub-account (title, type, summary).',
   },
   notes: {
     key: 'notes',
@@ -38,56 +38,56 @@ export const CATALOG: Record<CogneeType, TypeInfo> = {
     personal: true,
     defaultOn: false,
     redactDefault: true,
-    description: 'Notizen, die an Kontakten hängen (Text und Name des Kontakts).',
-    warning: 'Notizen enthalten oft personenbezogene Daten.',
+    description: 'Notes attached to contacts (note text and contact name).',
+    warning: 'Notes often contain personal data.',
   },
   tickets: {
     key: 'tickets',
-    label: 'Tickets, Helpdesk & Wissensdatenbank',
+    label: 'Tickets, help desk, and knowledge base',
     area: 'helpdesk',
     personal: true,
     defaultOn: false,
     redactDefault: true,
-    description: 'Tickets mit Verlauf und internen Notizen sowie veröffentlichte Artikel der Wissensdatenbank.',
-    warning: 'Tickets enthalten Nachrichten von Kunden – also personenbezogene Daten.',
+    description: 'Tickets with their history and internal notes, plus published knowledge base articles.',
+    warning: 'Tickets contain customer messages and therefore personal data.',
   },
   courses: {
     key: 'courses',
-    label: 'Kursinhalte',
+    label: 'Course content',
     area: 'courses',
     personal: false,
     defaultOn: false,
     redactDefault: false,
-    description: 'Veröffentlichte Lektionen deiner Kurse (nur Text – keine Videos, keine Teilnehmerdaten).',
+    description: 'Published course lessons (text only; no videos or participant data).',
   },
   conversations: {
     key: 'conversations',
-    label: 'Gesprächsverläufe (E-Mail/Chat)',
+    label: 'Conversation history (email/chat)',
     area: 'conversations',
     personal: true,
     defaultOn: false,
     redactDefault: true,
-    description: 'Nachrichten aus der Inbox (E-Mail, SMS, Chat, WhatsApp …), je Gespräch und Monat zusammengefasst, ohne Entwürfe.',
-    warning: 'Gespräche sind personenbezogen und können Vertrauliches enthalten.',
+    description: 'Inbox messages (email, SMS, chat, WhatsApp, etc.), summarized by conversation and month, excluding drafts.',
+    warning: 'Conversations contain personal data and may include confidential information.',
   },
   contacts: {
     key: 'contacts',
-    label: 'Kontakte (personenbezogen)',
+    label: 'Contacts (personal data)',
     area: 'contacts',
     personal: true,
     defaultOn: false,
     redactDefault: true,
-    description: 'Stammdaten der Kontakte: Name, Firma, Ort, Land, Quelle, Tags, eigene Felder (keine Anschrift, kein Geburtsdatum).',
-    warning: 'Achtung: personenbezogene Daten. Nur aktivieren, wenn Auftragsverarbeitung und Rechtsgrundlage geklärt sind.',
+    description: 'Contact details: name, company, city, country, source, tags, and custom fields (excluding street address and date of birth).',
+    warning: 'Personal data. Enable only after confirming the data processing agreement and legal basis.',
   },
   memory: {
     key: 'memory',
-    label: 'Gemerkte Hinweise (manuell)',
+    label: 'Saved notes (manual)',
     area: null,
     personal: false,
     defaultOn: false,
     redactDefault: false,
-    description: 'Hinweise, die jemand ausdrücklich merken lässt (Tool „ghl_memory_remember“ oder die Oberfläche). Sie liegen auch in HyperLevel und lassen sich dort löschen.',
+    description: 'Notes explicitly saved by a user through the ghl_memory_remember tool or the interface. They are also stored in HyperLevel and can be deleted there.',
   },
 };
 

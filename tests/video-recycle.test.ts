@@ -297,7 +297,7 @@ describe('content recycling', () => {
     expect((await t.api.post(`/api/video-studio/recycle/${blog.id}/apply`, {})).data.error).toMatch(/Website/);
     const applied = await t.api.post(`/api/video-studio/recycle/${blog.id}/apply`, { funnel_id: site.id });
     expect(applied.status).toBe(200);
-    expect(applied.data).toMatchObject({ status: 'applied', applied_label: 'Blog-Entwurf', applied_url: `funnels/${site.id}?tab=blog` });
+    expect(applied.data).toMatchObject({ status: 'applied', applied_label: 'Blog draft', applied_url: `funnels/${site.id}?tab=blog` });
     const post = t.app.db.get('SELECT * FROM blog_posts WHERE id = ?', applied.data.applied_ref)!;
     expect(post).toMatchObject({ status: 'draft', title: 'Wände streichen wie ein Profi', author: 'Chef', cover_image: 'https://i.ytimg.com/vi/abcdef123/hqdefault.jpg' });
     expect(post.content).toBe('Kurze Einleitung.\n\nhttps://www.youtube.com/watch?v=abcdef123\n\n## Vorbereitung\nAbkleben.\n\n## Streichen\nVon oben nach unten.');
@@ -307,7 +307,7 @@ describe('content recycling', () => {
     // Newsletter: campaign draft with video, takeaways, the clips as permanent HyperLevel links and a footer.
     const nl = await item(job.id, 'newsletter');
     const camp = (await t.api.post(`/api/video-studio/recycle/${nl.id}/apply`, {})).data;
-    expect(camp).toMatchObject({ status: 'applied', applied_label: 'Kampagnen-Entwurf' });
+    expect(camp).toMatchObject({ status: 'applied', applied_label: 'Campaign draft' });
     const c = t.app.db.get('SELECT * FROM campaigns WHERE id = ?', camp.applied_ref)!;
     expect(c).toMatchObject({ status: 'draft', subject: 'Neues Video: Wände streichen', channel: 'email' });
     const design = JSON.parse(c.design);
@@ -336,7 +336,7 @@ describe('content recycling', () => {
     expect(thread.type).toBe('draft');
     expect(thread.posts[0].integration).toEqual({ id: 'int-x' });
     expect(thread.posts[0].value.map((v: any) => v.content)).toEqual(['Hook: so streichst du Wände wie ein Profi', 'Tipp 1: abkleben', 'Tipp 2: grundieren', 'Ganzes Video im Profil']);
-    expect(t.app.db.get(`SELECT * FROM social_posts WHERE source = 'Video-Recycling'`)).toMatchObject({ type: 'draft' });
+    expect(t.app.db.get(`SELECT * FROM social_posts WHERE source = 'Video Recycling'`)).toMatchObject({ type: 'draft' });
 
     // LinkedIn text post.
     const li = await item(job.id, 'linkedin');
@@ -370,7 +370,7 @@ describe('content recycling', () => {
     await withBase('https://gh.example.com', async () => {
       expect((await t.api.post(`/api/video-studio/recycle/${sn.id}/apply`, {})).data.applied_label).toBe('Als Dokument im Projekt');
     });
-    expect(t.app.db.get(`SELECT * FROM docs WHERE title = 'Shownotes: Folge 12'`)).toMatchObject({ location_id: loc, source: 'Video-Recycling' });
+    expect(t.app.db.get(`SELECT * FROM docs WHERE title = 'Shownotes: Folge 12'`)).toMatchObject({ location_id: loc, source: 'Video Recycling' });
 
     // Facebook stays a suggestion until someone clicks.
     expect((await item(job.id, 'facebook')).status).toBe('ready');
@@ -455,7 +455,7 @@ describe('workflows, MCP and reports', () => {
     const job = await finishedJob('https://youtu.be/wf0000001', 'Workflow-Video');
     aiCalls.length = 0;
     const msg = await t.app.services.workflowActions.video_recycle({ location_id: loc, contact_id: null }, { kinds: ['linkedin', 'facebook'] }, { event: { jobId: job.id } });
-    expect(msg).toMatch(/Recycling gestartet \(2 Inhalte/);
+    expect(msg).toMatch(/Recycling started \(2 items/);
     await idle();
     expect((await items(job.id)).map((i) => [i.kind, i.status, i.origin])).toEqual(expect.arrayContaining([['linkedin', 'ready', 'Workflow'], ['facebook', 'ready', 'Workflow']]));
 
@@ -582,9 +582,9 @@ describe('autopilot', () => {
       ['youtube', 'ready', 'Autopilot'],
     ]);
     expect(aiCalls).toHaveLength(3);
-    expect(pushes.pop()).toMatchObject({ locationId: loc, title: 'Autopilot: neue Shorts zur Freigabe', url: `/app/video-studio/${job.id}` });
+    expect(pushes.pop()).toMatchObject({ locationId: loc, title: 'Autopilot: new Shorts ready for approval', url: `/app/video-studio/${job.id}` });
     const ap = (await t.api.get('/api/video-studio/autopilot')).data;
-    expect(ap.state.log[0].text).toMatch(/2 Clips als Entwurf im Social Planner, 3 Recycling-Inhalte \(2 als Entwurf übernommen\)/);
+    expect(ap.state.log[0].text).toMatch(/2 clips saved as Social Planner drafts, 3 recycled items \(2 saved as drafts\)/);
     // Drafts claim their slots: the next video continues after the last one.
     expect(ap.state.last_slot).toBe(new Date(Math.max(...dates.map((d) => d.getTime()))).toISOString());
     expect(t.app.db.get('SELECT * FROM video_job_plans WHERE job_id = ?', job.id)).toMatchObject({ autopilot: 1, done: 1 });
@@ -610,7 +610,7 @@ describe('autopilot', () => {
     const created = postiz.filter((p) => p.path === '/posts' && p.body).slice(before).map((p) => p.body);
     expect(created).toHaveLength(1);
     expect(created[0].type).toBe('schedule');
-    expect(pushes.pop()).toMatchObject({ title: 'Autopilot: neue Shorts eingeplant' });
+    expect(pushes.pop()).toMatchObject({ title: 'Autopilot: new Shorts scheduled' });
     expect((await t.api.get('/api/video-studio/autopilot')).data.state.last_slot).toBe(new Date(created[0].date).toISOString());
   });
 

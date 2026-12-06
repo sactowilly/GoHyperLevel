@@ -37,12 +37,12 @@ const MEDIA_TTL_S = 2 * 3600;
 const SOURCE_TTL_S = 24 * 3600;
 
 export const JOB_STATUS: Record<string, string> = {
-  uploading: 'Wird übertragen',
-  submitting: 'Wird gestartet',
-  confirm: 'Rückfrage',
-  queued: 'In der Warteschlange',
+  uploading: 'Uploading',
+  submitting: 'Starting',
+  confirm: 'Action required',
+  queued: 'Queued',
   processing: "In progress",
-  finishing: 'Nachbearbeitung',
+  finishing: 'Finishing',
   completed: "Done",
   failed: "Failed",
 };
@@ -331,7 +331,7 @@ export const videoStudioModule: Module = {
       }
       const osId = String(r?.job_id ?? '');
       if (!/^[A-Za-z0-9-]{8,64}$/.test(osId)) throw new HttpError(502, "OpenShorts did not return a job ID");
-      setJob(job.id, { os_job_id: osId, status: 'queued', progress: 2, stage: 'In der Warteschlange', error: null, polled_at: now() });
+      setJob(job.id, { os_job_id: osId, status: 'queued', progress: 2, stage: 'Queued', error: null, polled_at: now() });
     };
 
     /** Upload → OpenShorts: its upload slot (streamed from disk), or a signed HyperLevel link for old versions. */
@@ -344,7 +344,7 @@ export const videoStudioModule: Module = {
         setJob(jobId, { status: 'failed', error: "The uploaded file is no longer there; please upload it again", stage: "Failed" });
         return;
       }
-      setJob(jobId, { attempts: Number(job.attempts) + 1, stage: 'Video wird an OpenShorts übertragen' });
+      setJob(jobId, { attempts: Number(job.attempts) + 1, stage: 'Uploading video to OpenShorts' });
       try {
         const cfg = cfgOrFail();
         const f = fetchImpl();
@@ -416,7 +416,7 @@ export const videoStudioModule: Module = {
         options,
         status: up ? 'uploading' : 'submitting',
         progress: 0,
-        stage: up ? 'Video wird an OpenShorts übertragen' : 'Wird gestartet',
+        stage: up ? 'Uploading video to OpenShorts' : 'Starting',
         hook_hash: hookToken ? sha256(hookToken) : null,
         hook_sealed: hookToken ? sealSecret(app, JSON.stringify({ token: hookToken, secret: token(32) })) : null,
         contact_id: contactId,
@@ -473,7 +473,7 @@ export const videoStudioModule: Module = {
         url: `${app.baseUrl()}/app/video-studio/${job.id}`,
       });
       if (fresh.user_id) {
-        Promise.resolve(app.services.pushNotify?.({ userIds: [fresh.user_id], kind: 'shorts', title: 'Shorts fertig', body: `${fresh.title}: ${clips.length} Clips`, url: `/app/video-studio/${job.id}`, tag: `shorts-${job.id}` })).catch(() => {});
+        Promise.resolve(app.services.pushNotify?.({ userIds: [fresh.user_id], kind: 'shorts', title: 'Shorts are ready', body: `${fresh.title}: ${clips.length} clips`, url: `/app/video-studio/${job.id}`, tag: `shorts-${job.id}` })).catch(() => {});
       }
       // Other modules continue from here (recycling, autopilot): app.services.videoStudioReady = [...(…), fn(job)].
       const hooks: ((j: any) => unknown)[] = app.services.videoStudioReady ?? [];
@@ -496,7 +496,7 @@ export const videoStudioModule: Module = {
       try {
         r = await os.osJson(fetchImpl(), cfg, 'GET', ugc ? `/api/saasshorts/status/${encodeURIComponent(job.os_job_id)}` : `/api/status/${encodeURIComponent(job.os_job_id)}`, { timeoutMs: 20_000 });
       } catch (e) {
-        if ((e as HttpError).status === 404) fail(job, 'OpenShorts kennt diesen Job nicht mehr (Neustart oder abgelaufen) – bitte neu starten');
+        if ((e as HttpError).status === 404) fail(job, 'OpenShorts no longer has this job (it may have expired or the service restarted). Start it again.');
         else setJob(jobId, { polled_at: now() });
         return getJob(jobId);
       }
@@ -504,7 +504,7 @@ export const videoStudioModule: Module = {
       if (ugc) {
         if (status === 'completed') {
           const clip = os.parseUgcResult(r.result);
-          if (!clip) return (fail(job, 'OpenShorts hat kein Video geliefert'), getJob(jobId));
+          if (!clip) return (fail(job, 'OpenShorts did not return a video'), getJob(jobId));
           upsertClips(job, [clip]);
           finish(job);
         } else if (status === 'failed') fail(job, os.errorFromLogs(r.logs));
@@ -514,12 +514,12 @@ export const videoStudioModule: Module = {
       const clips = os.parseClips(r?.result);
       if (clips.length) upsertClips(job, clips);
       if (status === 'completed') {
-        if (!clips.length) return (fail(job, 'OpenShorts hat keine Clips erzeugt'), getJob(jobId));
+        if (!clips.length) return (fail(job, 'OpenShorts did not create any clips'), getJob(jobId));
         const options = os.cleanOptions(job.options);
         const ops = os.postOps(options, !!cfg.elevenlabsKey && features().translate).filter((o) => (o.op === 'framing' ? features().rerender : o.op === 'subtitles' ? features().subtitles : true));
         if (ops.length) {
           db.run(`UPDATE video_clips SET ops = ?, op_status = 'pending', updated_at = ? WHERE job_id = ? AND status = 'ready' AND ops = '[]' AND op_status = ''`, JSON.stringify(ops), now(), jobId);
-          setJob(jobId, { status: 'finishing', progress: 98, stage: 'Nachbearbeitung (Bildausschnitt, Vertonung, Untertitel)', polled_at: now() });
+          setJob(jobId, { status: 'finishing', progress: 98, stage: 'Finishing (framing, voice-over, subtitles)', polled_at: now() });
           bg('ops', runOps);
         } else finish(job);
       } else if (status === 'failed') {
@@ -598,11 +598,11 @@ export const videoStudioModule: Module = {
       // Uploads whose transfer was cut off by a restart are tried again (max. 3 times).
       for (const j of db.all(`SELECT id, attempts, updated_at FROM video_jobs WHERE status = 'uploading'`)) {
         if (busy.has(`transfer:${j.id}`)) continue;
-        if (Number(j.attempts) >= 3) fail(j, 'Die Übertragung an OpenShorts ist mehrfach abgebrochen');
+        if (Number(j.attempts) >= 3) fail(j, 'The upload to OpenShorts failed multiple times');
         else bg(`transfer:${j.id}`, () => transfer(j.id));
       }
       // A job stuck in "submitting" (crash during the call) is reported instead of hanging forever.
-      for (const j of db.all(`SELECT id FROM video_jobs WHERE status = 'submitting' AND updated_at < ?`, new Date(Date.now() - 10 * 60_000).toISOString())) fail(j, 'Start abgebrochen – bitte erneut versuchen');
+      for (const j of db.all(`SELECT id FROM video_jobs WHERE status = 'submitting' AND updated_at < ?`, new Date(Date.now() - 10 * 60_000).toISOString())) fail(j, 'The job did not start. Please try again.');
       const day = new Date(Date.now() - 24 * 3600_000).toISOString();
       const old = db.all(
         `SELECT u.* FROM video_uploads u LEFT JOIN video_jobs j ON j.id = u.job_id
@@ -690,9 +690,9 @@ export const videoStudioModule: Module = {
       const b = ctx.body ?? {};
       if (b.url !== undefined) next.url = os.cleanBaseUrl(b.url);
       for (const [field, sealedKey, hintKey, label] of [
-        ['api_key', 'key_sealed', 'key_hint', 'API-Schlüssel'],
-        ['elevenlabs_key', 'eleven_sealed', 'eleven_hint', 'ElevenLabs-Schlüssel'],
-        ['fal_key', 'fal_sealed', 'fal_hint', 'fal.ai-Schlüssel'],
+        ['api_key', 'key_sealed', 'key_hint', 'API key'],
+        ['elevenlabs_key', 'eleven_sealed', 'eleven_hint', 'ElevenLabs key'],
+        ['fal_key', 'fal_sealed', 'fal_hint', 'fal.ai key'],
       ] as const) {
         if (b[field] === null || b[`clear_${field}`]) {
           delete next[sealedKey];
@@ -986,7 +986,7 @@ export const videoStudioModule: Module = {
       if (!app.services.saveDocs) throw new HttpError(409, "The documents module is not installed");
       if (!app.baseUrl().startsWith('https://')) throw bad("Documents need an https address for HyperLevel (PGHL_BASE_URL)");
       const tags: string[] = JSON.parse(c.hashtags || '[]');
-      const summary = [c.description, tags.join(' '), c.score !== null ? `Viralität: ${c.score}/100${c.reason ? ` – ${c.reason}` : ''}` : '', c.duration ? `Länge: ${Math.round(c.duration)} s` : ''].filter(Boolean).join('\n').slice(0, 2000);
+      const summary = [c.description, tags.join(' '), c.score !== null ? `Virality: ${c.score}/100${c.reason ? ` – ${c.reason}` : ''}` : '', c.duration ? `Length: ${Math.round(c.duration)} s` : ''].filter(Boolean).join('\n').slice(0, 2000);
       const url = `${app.baseUrl()}/app/video-studio/${c.job_id}?clip=${c.id}`;
       app.services.saveDocs([{ url, title: `Short: ${c.title}`.slice(0, 300), kind: 'doc', source: 'Video-Studio', summary, location_id: ctx.locationId }], { force: true });
       db.run('UPDATE video_clips SET doc_saved = 1, updated_at = ? WHERE id = ?', now(), c.id);
@@ -1012,7 +1012,7 @@ export const videoStudioModule: Module = {
       }
       // OpenShorts says it failed but the status call did not get through: trust the signed message.
       const after = getJob(job.id);
-      if (body.event === 'job.failed' && after && !TERMINAL.includes(after.status)) fail(after, String(body.error ?? 'OpenShorts meldet einen Fehler').slice(-300));
+      if (body.event === 'job.failed' && after && !TERMINAL.includes(after.status)) fail(after, 'OpenShorts reported that the job failed.');
       return { ok: true };
     });
     router.get('/hooks/openshorts/media/:token', 'public', async (ctx) => {
@@ -1067,23 +1067,23 @@ export const videoStudioModule: Module = {
         icon: 'studio',
         scope: 'agency',
         setup: { agency: 'agency/integrations' },
-        description: 'Lange Videos → KI-gewählte 9:16-Shorts mit Untertiteln, Review im Video-Studio und Planung im Social Planner.',
-        credentials: 'Adresse der eigenen OpenShorts-Instanz (z. B. http://openshorts:8000) oder https://api.openshorts.app mit API-Schlüssel (osk_…) unter Agentur → Integrationen → Einrichtung. Gemini bzw. LLM_BASE_URL stehen in der OpenShorts-Umgebung; ElevenLabs/fal.ai optional hier.',
+        description: 'Turn long videos into AI-selected 9:16 shorts with subtitles, review them in Video Studio, and schedule them in the Social Planner.',
+        credentials: 'Enter your OpenShorts instance URL (for example, http://openshorts:8000) or use https://api.openshorts.app with an API key (osk_…) under Agency → Integrations → Setup. Configure Gemini or LLM_BASE_URL in the OpenShorts environment; ElevenLabs and fal.ai keys are optional here.',
         docs: 'docs/video-studio.md',
         guide: [
-          'OpenShorts neben HyperLevel starten: deploy/openshorts/docker-compose.yml (CPU, 1 Job gleichzeitig, Speicher begrenzt) – oder ein Konto auf openshorts.app anlegen.',
-          'In der OpenShorts-Umgebung GEMINI_API_KEY setzen (kostenlos bei Google AI Studio) oder LLM_BASE_URL auf einen OpenAI-kompatiblen Server.',
-          'Agentur → Integrationen → Einrichtung → OpenShorts: Adresse (selbst gehostet z. B. http://openshorts:8000) und ggf. API-Schlüssel eintragen, „Verbindung testen“.',
-          'Im Sub-Account Marketing → Video-Studio: Link einfügen oder Video hochladen, Clips prüfen und im Social Planner einplanen.',
+          'Run OpenShorts alongside HyperLevel with deploy/openshorts/docker-compose.yml (CPU-only, one job at a time, with memory limits), or create an account at openshorts.app.',
+          'In the OpenShorts environment, set GEMINI_API_KEY (available at Google AI Studio) or point LLM_BASE_URL to an OpenAI-compatible server.',
+          'Under Agency → Integrations → Setup → OpenShorts, enter the URL (for a self-hosted instance, such as http://openshorts:8000) and optional API key, then select Test connection.',
+          'In the sub-account, open Marketing → Video Studio. Paste a link or upload a video, review the clips, and schedule them in the Social Planner.',
         ],
       },
       agency: () => {
         const c = config();
-        if (!c) return { status: 'missing', detail: 'Keine OpenShorts-Adresse' };
+        if (!c) return { status: 'missing', detail: 'OpenShorts URL is missing' };
         const s = stored();
-        if (s.error) return { status: 'partial', detail: `Fehler: ${s.error.slice(0, 80)}` };
-        if (!s.info) return { status: 'partial', detail: 'Gespeichert – Verbindung noch nicht getestet' };
-        return { status: 'ok', detail: s.info.mode === 'hosted' ? `openshorts.app${s.info.plan ? ` · Tarif ${s.info.plan}` : ''}` : 'Selbst gehostet' };
+        if (s.error) return { status: 'partial', detail: `Error: ${s.error.slice(0, 80)}` };
+        if (!s.info) return { status: 'partial', detail: 'Saved; connection has not been tested' };
+        return { status: 'ok', detail: s.info.mode === 'hosted' ? `openshorts.app${s.info.plan ? ` · Plan ${s.info.plan}` : ''}` : 'Self-hosted' };
       },
     };
     app.services.catalogExtra = [...(app.services.catalogExtra ?? []), catalog];
@@ -1097,19 +1097,19 @@ const TOOLS: Tool[] = [
     name: 'ghl_create_shorts',
     title: "Create shorts from video",
     description:
-      'Startet im Video-Studio einen Job: OpenShorts schneidet aus einem langen Video (YouTube-Link oder direkte Videodatei-URL) KI-gewählte 9:16-Clips mit Untertiteln, Titel, Beschreibung und Hashtags. Dauert Minuten – Status und Clips mit ghl_list_shorts_jobs, einplanen mit ghl_schedule_clip. Nur Videos, an denen der Kunde die Rechte hat.',
+      'Start a Video Studio job. OpenShorts creates AI-selected 9:16 clips with subtitles, titles, descriptions, and hashtags from a long video (YouTube link or direct video URL). Processing takes a few minutes. Check status and clips with ghl_list_shorts_jobs, then schedule with ghl_schedule_clip. Only use videos the customer has rights to.',
     inputSchema: {
       type: 'object',
       properties: {
         ...LOC,
-        url: { type: 'string', description: 'Link zum Video (YouTube oder direkte MP4-URL)' },
+        url: { type: 'string', description: 'Video URL (YouTube or direct MP4 link)' },
         title: { type: 'string' },
-        clips: { type: 'integer', minimum: 1, maximum: 15, description: 'Ziel-Anzahl Clips (Standard: die KI entscheidet)' },
+        clips: { type: 'integer', minimum: 1, maximum: 15, description: 'Target number of clips (default: selected by AI)' },
         layout: { type: 'string', enum: Object.keys(os.LAYOUTS) },
         subtitles: { type: 'string', enum: Object.keys(os.SUBTITLE_STYLES) },
-        hook: { type: 'boolean', description: 'KI-Hook-Text in den ersten Sekunden einblenden (Standard true)' },
-        dub_language: { type: 'string', description: 'Optional: Sprachcode für KI-Vertonung (braucht ElevenLabs)' },
-        contact_id: { type: 'string', description: 'Optional: Kontakt, für den der Auslöser „Shorts fertig“ läuft' },
+        hook: { type: 'boolean', description: 'Show an AI-generated hook in the first few seconds (default: true)' },
+        dub_language: { type: 'string', description: 'Optional language code for AI voice-over (requires ElevenLabs)' },
+        contact_id: { type: 'string', description: 'Optional contact to use with the Shorts ready trigger' },
       },
       required: ['location_id', 'url'],
       additionalProperties: false,
@@ -1119,8 +1119,8 @@ const TOOLS: Tool[] = [
   },
   {
     name: 'ghl_list_shorts_jobs',
-    title: 'Video-Studio: Jobs und Clips',
-    description: 'Shorts-Jobs eines Projekts mit Status/Fortschritt; mit job_id die Clips eines Jobs (id, Titel, Beschreibung, Hashtags, Viralität 0–100, Länge).',
+    title: 'Video Studio: jobs and clips',
+    description: 'List shorts jobs for a project with status and progress. Include job_id to get a job’s clips (ID, title, description, hashtags, virality from 0 to 100, and duration).',
     inputSchema: { type: 'object', properties: { ...LOC, job_id: { type: 'string' }, status: { type: 'string', enum: ['active', 'completed', 'failed', 'confirm'] } }, required: ['location_id'], additionalProperties: false },
     annotations: { readOnlyHint: true, openWorldHint: false },
     run: async (call, a) => {
@@ -1137,7 +1137,7 @@ const TOOLS: Tool[] = [
     name: 'ghl_schedule_clip',
     title: 'Clip im Social Planner einplanen',
     description:
-      'Plant einen Clip (id aus ghl_list_shorts_jobs) auf Kanälen des Projekts ein (IDs aus ghl_list_social_channels; YouTube/TikTok gehen hier auch). type: draft (Standard), schedule (braucht date als ISO-Zeit) oder now. caption ersetzt Beschreibung + Hashtags.',
+      'Schedule a clip (ID from ghl_list_shorts_jobs) on the project’s channels (IDs from ghl_list_social_channels; YouTube and TikTok are supported). Set type to draft (default), schedule (requires date in ISO format), or now. caption replaces the description and hashtags.',
     inputSchema: {
       type: 'object',
       properties: { ...LOC, clip_id: { type: 'string' }, integration_ids: { type: 'array', items: { type: 'string' }, minItems: 1 }, type: { type: 'string', enum: ['draft', 'schedule', 'now'] }, date: { type: 'string' }, caption: { type: 'string' }, title: { type: 'string' } },
@@ -1209,7 +1209,7 @@ const REPORT_SOURCES: ReportSource[] = [
     fields: [
       { key: 'publish_at', label: "Publication", type: 'date', sql: 'p.publish_at' },
       { key: 'created_at', label: "Scheduled for", type: 'date', sql: 'p.created_at' },
-      { key: 'type', label: 'Art', type: 'enum', sql: 'p.type', options: { schedule: 'Geplant', now: 'Sofort', draft: 'Entwurf' } },
+      { key: 'type', label: 'Type', type: 'enum', sql: 'p.type', options: { schedule: 'Scheduled', now: 'Published now', draft: 'Draft' } },
       { key: 'channels', label: "Channels", type: 'number', sql: 'p.channels', format: 'number' },
       { key: 'score', label: "Virality of the clip", type: 'number', sql: '(SELECT c.score FROM video_clips c WHERE c.id = p.clip_id)', format: 'number' },
     ],

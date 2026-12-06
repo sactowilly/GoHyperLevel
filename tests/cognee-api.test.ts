@@ -48,7 +48,7 @@ describe('the connection (agency)', () => {
     expect((await put({ base_url: 'http://cognee.example.com', email: 'a@b.de', password: 'x' })).data.error).toMatch(/https/);
     expect((await put({ base_url: 'https://cognee.example.com', email: 'kaputt', password: 'x' })).data.error).toMatch(/E-Mail/);
     expect((await put({ base_url: 'https://cognee.example.com', email: 'a@b.de' })).data.error).toMatch(/Passwort/);
-    expect((await put({ base_url: 'https://cognee.example.com', auth_mode: 'api_key' })).data.error).toMatch(/API-Schlüssel/);
+    expect((await put({ base_url: 'https://cognee.example.com', auth_mode: 'api_key' })).data.error).toMatch(/API key/);
     expect((await put({ base_url: 'https://cognee.example.com', auth_mode: 'api_key', api_key: 'abcd1234' })).status).toBe(200);
     expect((await c.admin('GET', '/api/agency/cognee')).data).toMatchObject({ auth_mode: 'api_key', email: '', hint: '…1234' });
   });
@@ -61,19 +61,19 @@ describe('the connection (agency)', () => {
     expect(ok.version).toBe('1.6.2');
     expect(ok.steps.map((s: any) => [s.key, s.ok])).toEqual([['health', true], ['access', true], ['login', true], ['datasets', true]]);
     expect((await c.admin('GET', '/api/agency/cognee')).data.last_test).toMatchObject({ ok: true, version: '1.6.2' });
-    expect(audit('cognee.test')[0].summary).toBe('Verbindungstest: ok, 0 HyperLevel-Datasets');
+    expect(audit('cognee.test')[0].summary).toBe('Connection test: ok, 0 HyperLevel datasets');
 
     // Unsaved values can be tested without replacing the saved ones.
     const bad = (await c.admin('POST', '/api/agency/cognee/test', { base_url: 'http://cognee:8000', password: 'falsch', allow_private: true })).data;
     expect(bad.ok).toBe(false);
-    expect(bad.steps.find((s: any) => s.key === 'login')).toMatchObject({ ok: false, detail: 'E-Mail oder Passwort bei Cognee stimmen nicht.' });
+    expect(bad.steps.find((s: any) => s.key === 'login')).toMatchObject({ ok: false, detail: 'The Cognee email or password is incorrect.' });
     expect((await c.admin('POST', '/api/agency/cognee/test', {})).data.ok).toBe(true);
 
     c.fake.setOffline(true);
     const down = (await c.admin('POST', '/api/agency/cognee/test', {})).data;
     expect(down.ok).toBe(false);
     expect(down.steps).toHaveLength(1);
-    expect(down.steps[0].detail).toMatch(/nicht erreichbar/);
+    expect(down.steps[0].detail).toMatch(/not reachable/i);
   });
 
   it('works with an API key and can use a login of its own per sub-account', async () => {
@@ -143,7 +143,7 @@ describe('asking the memory', () => {
     expect((await c.at(c.A)('GET', '/api/cognee/recall?q=x')).data.error).toMatch(/noch nicht eingerichtet/);
     expect((await c.at(c.A)('GET', '/api/cognee/info')).data).toMatchObject({ enabled: true, connected: false, can_ask: false });
     await c.connect();
-    expect((await c.at(c.A)('GET', '/api/cognee/info')).data).toMatchObject({ enabled: true, connected: true, can_ask: true, can_remember: false, types: [{ key: 'wiki', label: 'Wiki & Dokumente' }] });
+    expect((await c.at(c.A)('GET', '/api/cognee/info')).data).toMatchObject({ enabled: true, connected: true, can_ask: true, can_remember: false, types: [{ key: 'wiki', label: 'Wiki & documents' }] });
     expect((await c.at(c.A)('GET', '/api/cognee/recall')).status).toBe(400); // no question
   });
 
@@ -156,7 +156,7 @@ describe('asking the memory', () => {
     const r = (await c.at(c.A)('GET', '/api/cognee/recall?q=Onboarding%20Ziele')).data;
     expect(r.searched).toEqual(['wiki']);
     expect(r.results).toHaveLength(1);
-    expect(r.results[0]).toMatchObject({ type: 'wiki', type_label: 'Wiki & Dokumente', title: 'Onboarding-Ablauf', link: `/app/wiki/${page.id}` });
+    expect(r.results[0]).toMatchObject({ type: 'wiki', type_label: 'Wiki & documents', title: 'Onboarding-Ablauf', link: `/app/wiki/${page.id}` });
     expect(r.results[0].snippet).toContain('besprechen wir zuerst die Ziele');
     expect(r.results[0].snippet).not.toContain('HyperLevel ·');
     expect(r.mode).toBe('snippets');
@@ -166,7 +166,7 @@ describe('asking the memory', () => {
     expect(a.results.length).toBeGreaterThan(0);
     // Counts in the audit log, never the question or the passages.
     const log = audit('cognee.search');
-    expect(log.map((l) => l.summary)).toEqual(['Gedächtnis befragt: 1 Treffer in Wiki & Dokumente', 'Gedächtnis befragt: 1 Treffer in Wiki & Dokumente, mit Antwort']);
+    expect(log.map((l) => l.summary)).toEqual(['Memory queried: 1 results in Wiki & documents', 'Memory queried: 1 results in Wiki & documents, with an answer']);
     expect(JSON.stringify(log)).not.toMatch(/Onboarding|Ziele/);
   });
 
@@ -205,11 +205,11 @@ describe('asking the memory', () => {
     // And no composed answer while deletions are open.
     const a = (await c.at(c.A)('GET', '/api/cognee/recall?q=Rezept&mode=answer')).data;
     expect(a.answer).toBeUndefined();
-    expect(a.note).toMatch(/laufende Löschungen/);
+    expect(a.note).toMatch(/pending Cognee deletions/);
     await c.idle(); // the question queued the deletion and started a background cycle that tries it (and meets the 503)
     const st = (await c.at(c.A)('GET', '/api/cognee/admin/status')).data;
     expect(st.pending_deletions).toBe(1);
-    expect(st.warnings.some((w: any) => /Löschung/.test(w.text))).toBe(true);
+    expect(st.warnings.some((w: any) => /deletion/i.test(w.text))).toBe(true);
   });
 
   it('lets a member ask only about what their areas allow – and only if the sub-account lets members ask', async () => {
@@ -295,7 +295,7 @@ describe('remembering a note', () => {
     await c.sync(c.A);
     expect((await writer('GET', '/api/cognee/memories')).data[0].synced).toBe(true);
     expect((await c.at(c.A)('GET', '/api/cognee/recall?q=Rechnungen')).data.results[0]).toMatchObject({ type: 'memory', title: expect.stringContaining('Gemerkter Hinweis') });
-    expect(audit('cognee.remember')[0].summary).toBe('Hinweis zum Merken gespeichert (36 Zeichen)');
+    expect(audit('cognee.remember')[0].summary).toBe('Memory note saved (36 characters)');
     expect(JSON.stringify(audit())).not.toContain('Buchhaltung');
   });
 });

@@ -54,14 +54,14 @@ export interface CycleReport {
   more: boolean;
 }
 
-const audit = (app: App, locationId: string, action: string, summary: string) => app.services.audit?.({ action, locationId, actor: 'Wissensgedächtnis', summary: summary.slice(0, 400) });
+const audit = (app: App, locationId: string, action: string, summary: string) => app.services.audit?.({ action, locationId, actor: 'Knowledge memory', summary: summary.slice(0, 400) });
 
 const WHY: Record<DeletionReason, string> = {
   erasure: "GDPR erasure",
-  record_deleted: 'Datensatz gelöscht',
-  stale: 'alte Fassung ersetzt',
-  purge: 'auf Wunsch gelöscht',
-  location_deleted: 'Sub-Account gelöscht',
+  record_deleted: 'Record deleted',
+  stale: 'Replaced by a newer version',
+  purge: 'Deleted on request',
+  location_deleted: 'Sub-account deleted',
 };
 
 // --- one type ---------------------------------------------------------------------------------------------------------------
@@ -176,12 +176,12 @@ async function pollCognify(app: App, client: LocationClient, st: StateRow): Prom
   if (s === 'errored') {
     st.phase = 'idle';
     st.dirty = true;
-    throw new CogneeError('Der Wissensgraph konnte auf dem Cognee-Server nicht gebaut werden – dort Protokoll, LLM-Schlüssel und Budget prüfen.', 502, 0, true);
+    throw new CogneeError('Cognee could not build the knowledge graph. Check the server logs, LLM key, and budget.', 502, 0, true);
   }
   if (st.cognify_started_at && clock(app) - Date.parse(st.cognify_started_at) > COGNIFY_TIMEOUT_MS) {
     st.phase = 'idle';
     st.dirty = true;
-    throw new CogneeError('Der Wissensgraph wird seit über einer Stunde gebaut – Cognee-Server prüfen.', 502, 0, true);
+    throw new CogneeError('The knowledge graph has been building for over an hour. Check the Cognee server.', 502, 0, true);
   }
   return 'running';
 }
@@ -295,7 +295,7 @@ export async function processDeletions(app: App, locationId: string): Promise<nu
   for (const [key, n] of done) {
     const [reason, what, type] = key.split('|') as [DeletionReason, string, CogneeType];
     total += n;
-    audit(app, locationId, 'cognee.delete', what === 'dataset' ? `Alle Daten „${CATALOG[type].label}“ in Cognee gelöscht (${WHY[reason]})` : `${n} ${n === 1 ? "Entry" : "Entries"} „${CATALOG[type].label}“ in Cognee gelöscht (${WHY[reason]})`);
+    audit(app, locationId, 'cognee.delete', what === 'dataset' ? `All “${CATALOG[type].label}” data deleted from Cognee (${WHY[reason]})` : `${n} ${n === 1 ? "entry" : "entries"} of “${CATALOG[type].label}” data deleted from Cognee (${WHY[reason]})`);
   }
   // A deleted sub-account's own login goes once its data is gone.
   if (!app.db.get('SELECT 1 FROM locations WHERE id = ?', locationId) && !app.db.get('SELECT 1 FROM cognee_deletions WHERE location_id = ?', locationId)) app.db.run('DELETE FROM cognee_accounts WHERE location_id = ?', locationId);
@@ -324,7 +324,7 @@ export async function syncCycle(app: App, locationId: string, opts: { full?: boo
       const rep = await syncType(app, acct, settings, type, !!opts.full, bg, deadline);
       out.types.push(rep);
       out.more ||= rep.more;
-      const parts = [rep.added && `${rep.added} neu`, rep.updated && `${rep.updated} geändert`, rep.removed && `${rep.removed} entfernt`, rep.skipped && `${rep.skipped} abgelehnt`].filter(Boolean);
+      const parts = [rep.added && `${rep.added} added`, rep.updated && `${rep.updated} updated`, rep.removed && `${rep.removed} removed`, rep.skipped && `${rep.skipped} rejected`].filter(Boolean);
       const red = rep.redacted.email + rep.redacted.phone + rep.redacted.iban;
       if (parts.length) audit(app, locationId, 'cognee.push', `${CATALOG[type].label}: ${parts.join(', ')}${red ? ` – ${red} Angaben (E-Mail/Telefon/IBAN) unkenntlich gemacht` : ''}`);
     }

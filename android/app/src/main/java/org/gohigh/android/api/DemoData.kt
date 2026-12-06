@@ -21,7 +21,7 @@ class DemoData(private val nowMs: Long = System.currentTimeMillis(), private val
         LocationInfo("loc_maler", "Fischer Painting", "#2563eb", "active"),
         LocationInfo("loc_yoga", "Yoga Studio Lotus", "#16a34a", "active"),
         LocationInfo("loc_kanzlei", "Weber Law Office", "#9333ea", "active"),
-        LocationInfo("loc_auto", "Krämer Auto Sales", "#ea580c", "active"),
+        LocationInfo("loc_auto", "Cramer Auto Sales", "#ea580c", "active"),
     )
 
     private fun loc(i: Int) = locations[i % locations.size]
@@ -115,7 +115,7 @@ class DemoData(private val nowMs: Long = System.currentTimeMillis(), private val
         top = listOf(
             Deal("d1", "Full renovation of a period building", 1_850_000, stageId = "s3", stageName = "Quote", pipelineId = "p1", contactName = "Familie Braun", locationId = loc(0).id, locationName = loc(0).name, updatedAt = ago(60)),
             Deal("d2", "Office building façade", 1_240_000, stageId = "s4", stageName = "Negotiation", pipelineId = "p1", contactName = "Weber Immobilien", locationId = loc(0).id, locationName = loc(0).name, updatedAt = ago(300)),
-            Deal("d3", "Four-storey stairwell", 680_000, stageId = "s2", stageName = "Contacted", pipelineId = "p1", contactName = "Müller Property Management", locationId = loc(0).id, locationName = loc(0).name, updatedAt = ago(900)),
+            Deal("d3", "Four-storey stairwell", 680_000, stageId = "s2", stageName = "Contacted", pipelineId = "p1", contactName = "Miller Property Management", locationId = loc(0).id, locationName = loc(0).name, updatedAt = ago(900)),
             Deal("d4", "Living room and hallway", 129_000, stageId = "s1", stageName = "New", pipelineId = "p1", contactName = "Lena Fischer", locationId = loc(0).id, locationName = loc(0).name, updatedAt = ago(30)),
         ),
     )

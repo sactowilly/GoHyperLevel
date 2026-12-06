@@ -73,7 +73,7 @@ const MIGRATION = `
   END;
 `;
 
-export const ACCESS_CONTROL_HINT = 'Auf dem Cognee-Server muss ENABLE_BACKEND_ACCESS_CONTROL=true gesetzt sein – nur dann liegt jedes Dataset getrennt und jeder Cognee-Nutzer sieht nur seine eigenen.';
+export const ACCESS_CONTROL_HINT = 'The Cognee server must set ENABLE_BACKEND_ACCESS_CONTROL=true to isolate datasets so each Cognee user can only see their own.';
 
 const MEMORY_MAX = 4000;
 const ASKS_PER_MINUTE = 30;
@@ -149,11 +149,11 @@ export function applySettings(app: App, ctx: Ctx | undefined, loc: string, body:
   // A changed redaction rule applies to what is already in Cognee too: the records are sent again in their new form.
   for (const t of redactChanged) resetCursor(app, loc, t);
   const parts = [
-    next.enabled !== cur.enabled && (next.enabled ? 'Wissensgedächtnis eingeschaltet' : 'Wissensgedächtnis ausgeschaltet'),
-    on.length && `Daten freigegeben: ${on.map((t) => CATALOG[t].label).join(', ')}`,
-    off.length && `Freigabe beendet: ${off.map((t) => CATALOG[t].label).join(', ')}`,
-    redactChanged.length && `Schwärzung geändert: ${redactChanged.map((t) => `${CATALOG[t].label} ${next.redact[t] ? 'an' : 'aus'}`).join(', ')}`,
-    next.members_ask !== cur.members_ask && `Fragen für Mitglieder ${next.members_ask ? 'erlaubt' : 'gesperrt'}`,
+    next.enabled !== cur.enabled && (next.enabled ? 'Knowledge memory enabled' : 'Knowledge memory disabled'),
+    on.length && `Data sharing enabled: ${on.map((t) => CATALOG[t].label).join(', ')}`,
+    off.length && `Data sharing disabled: ${off.map((t) => CATALOG[t].label).join(', ')}`,
+    redactChanged.length && `Redaction changed: ${redactChanged.map((t) => `${CATALOG[t].label} ${next.redact[t] ? 'on' : 'off'}`).join(', ')}`,
+    next.members_ask !== cur.members_ask && `Member questions ${next.members_ask ? 'allowed' : 'blocked'}`,
   ].filter(Boolean);
   if (parts.length) app.services.audit?.({ ctx, action: 'cognee.settings', locationId: loc, summary: parts.join(' · ') });
   // Types that stopped being shared but still have data in Cognee: the UI offers to delete it.
@@ -195,15 +195,15 @@ export function governanceStatus(app: App, loc: string) {
   if (conn && posture?.state === 'open') {
     warnings.push({
       level: 'critical',
-      text: `Der Cognee-Server antwortet ohne Anmeldung – die Zugriffskontrolle (ENABLE_BACKEND_ACCESS_CONTROL=true) ist aus, die Daten verschiedener Sub-Accounts liegen dort nicht getrennt. ${conn.allow_open_server ? 'Die Agentur hat das Übertragen trotzdem erlaubt.' : 'Es wird nichts übertragen, bis das behoben ist.'}`,
+      text: `The Cognee server accepts requests without authentication. Access control (ENABLE_BACKEND_ACCESS_CONTROL=true) is off, so data from different sub-accounts is not isolated. ${conn.allow_open_server ? 'The agency has allowed data transfer anyway.' : 'No data will be transferred until this is fixed.'}`,
     });
   } else if (conn && (!posture || posture.state === 'unknown')) {
-    warnings.push({ level: 'warning', text: `Ob die Zugriffskontrolle auf dem Cognee-Server aktiv ist, konnte nicht geprüft werden. ${ACCESS_CONTROL_HINT}` });
+    warnings.push({ level: 'warning', text: `Could not verify whether access control is active on the Cognee server. ${ACCESS_CONTROL_HINT}` });
   }
-  if (s.enabled && !conn) warnings.push({ level: 'warning', text: 'Der Cognee-Server ist noch nicht eingerichtet – die Agentur trägt ihn unter Agentur → Integrationen → Einrichtung ein. Bis dahin wird nichts übertragen.' });
+  if (s.enabled && !conn) warnings.push({ level: 'warning', text: 'The Cognee server has not been configured. An agency admin must add it under Agency → Integrations → Setup. No data will be transferred until then.' });
   const personal = types.filter((t) => t.active && t.personal).map((t) => t.label);
-  if (personal.length) warnings.push({ level: 'info', text: `Personenbezogene Daten werden geteilt: ${personal.join(', ')}. Auftragsverarbeitung und Rechtsgrundlage sollten geklärt sein.` });
-  if (failing) warnings.push({ level: 'warning', text: `${failing} Löschung(en) in Cognee sind noch nicht durch – sie werden automatisch wiederholt.` });
+  if (personal.length) warnings.push({ level: 'info', text: `Personal data is being shared: ${personal.join(', ')}. Confirm the data processing agreement and legal basis.` });
+  if (failing) warnings.push({ level: 'warning', text: `${failing} Cognee deletion(s) have not completed yet. They will be retried automatically.` });
   // Our own lines carry a summary; the generic "route was called" lines of the audit hook do not and are left out here.
   const audit = app.db.all(`SELECT at, action, actor, summary FROM audit_log WHERE location_id = ? AND action LIKE 'cognee.%' AND summary != '' ORDER BY at DESC LIMIT 12`, loc);
   return {
@@ -248,32 +248,32 @@ export async function testConnection(app: App, c: Pick<AgencyConn, 'base_url' | 
   try {
     const h = await client.health();
     version = h.version;
-    steps.push({ key: 'health', label: 'Server erreichbar', ok: h.ok, detail: h.ok ? `Cognee ${h.version || ''} ist bereit (${h.detail}).`.replace('  ', ' ') : `Cognee meldet sich, ist aber nicht bereit: ${h.detail}` });
+    steps.push({ key: 'health', label: 'Server reachable', ok: h.ok, detail: h.ok ? `Cognee ${h.version || ''} is ready (${h.detail}).`.replace('  ', ' ') : `Cognee responded but is not ready: ${h.detail}` });
   } catch (e) {
-    fail('health', 'Server erreichbar', e);
+    fail('health', 'Server reachable', e);
   }
   if (steps[0].ok) {
     const p = await client.probeOpen();
     posture = { state: p.state, reason: p.reason, at: now() };
     steps.push({
       key: 'access',
-      label: 'Zugriffskontrolle',
+      label: 'Access control',
       ok: p.state !== 'open',
       warn: p.state === 'unknown',
-      detail: p.state === 'closed' ? 'Der Server verlangt eine Anmeldung (ENABLE_BACKEND_ACCESS_CONTROL ist an).' : p.state === 'open' ? `${p.reason} ENABLE_BACKEND_ACCESS_CONTROL=true setzen – sonst teilen sich alle Sub-Accounts einen Graphen.` : `${p.reason} ${ACCESS_CONTROL_HINT}`,
+      detail: p.state === 'closed' ? 'The server requires authentication (ENABLE_BACKEND_ACCESS_CONTROL is enabled).' : p.state === 'open' ? `${p.reason} Set ENABLE_BACKEND_ACCESS_CONTROL=true; otherwise all sub-accounts share one graph.` : `${p.reason} ${ACCESS_CONTROL_HINT}`,
     });
     try {
       const me = await client.me();
-      steps.push({ key: 'login', label: 'Anmeldung', ok: true, detail: `Angemeldet${me.email ? ` als ${me.email}` : ''}.` });
+      steps.push({ key: 'login', label: 'Sign in', ok: true, detail: `Signed in${me.email ? ` as ${me.email}` : ''}.` });
       try {
         const list = await client.listDatasets();
         datasets = { total: list.length, gohigh: list.filter((d) => d.name.startsWith('gh_')).length };
-        steps.push({ key: 'datasets', label: 'Datasets lesen', ok: true, detail: `${list.length} Dataset(s) sichtbar, davon ${datasets.gohigh} von HyperLevel.` });
+        steps.push({ key: 'datasets', label: 'Read datasets', ok: true, detail: `${list.length} dataset(s) visible; ${datasets.gohigh} belong to HyperLevel.` });
       } catch (e) {
-        fail('datasets', 'Datasets lesen', e);
+        fail('datasets', 'Read datasets', e);
       }
     } catch (e) {
-      fail('login', 'Anmeldung', e);
+      fail('login', 'Sign in', e);
     }
   }
   return { ok: steps.length >= 4 && steps.every((s) => s.ok || s.warn), steps, version, posture, datasets };
@@ -307,7 +307,7 @@ export const cogneeModule: Module = {
       }
       const email = auth_mode === 'password' ? str(b.email ?? cur?.email, 'E-Mail', { max: 200 }).toLowerCase() : '';
       if (auth_mode === 'password' && !/^[^@\s]+@[^@\s]+$/.test(email)) throw bad("Cognee user's email address is missing");
-      const given = auth_mode === 'password' ? str(b.password, "Password", { max: 300 }) : str(b.api_key, 'API-Schlüssel', { max: 500 });
+      const given = auth_mode === 'password' ? str(b.password, "Password", { max: 300 }) : str(b.api_key, 'API key', { max: 500 });
       // Blank = keep the stored secret (only while the way of logging in stays the same).
       const secret = given || (cur && cur.auth_mode === auth_mode ? cur.secret : '');
       if (!secret) throw bad(auth_mode === 'password' ? "Cognee user's password is missing" : "API key is missing");
@@ -327,11 +327,11 @@ export const cogneeModule: Module = {
       sessionOnly(ctx);
       const cur = readConn(app);
       const c = readConnBody(ctx.body ?? {}, cur);
-      const changed = [!cur || cur.base_url !== c.base_url ? "Address" : '', !cur || cur.auth_mode !== c.auth_mode || cur.email !== c.email || cur.secret !== c.secret ? "Access" : '', cur && cur.locations_may_enable !== c.locations_may_enable ? 'Sub-Accounts dürfen einschalten' : '', cur && cur.allow_open_server !== c.allow_open_server ? 'Offener Server erlaubt' : ''].filter(Boolean);
+      const changed = [!cur || cur.base_url !== c.base_url ? "Address" : '', !cur || cur.auth_mode !== c.auth_mode || cur.email !== c.email || cur.secret !== c.secret ? "Access" : '', cur && cur.locations_may_enable !== c.locations_may_enable ? 'Sub-accounts may enable sharing' : '', cur && cur.allow_open_server !== c.allow_open_server ? 'Unauthenticated server allowed' : ''].filter(Boolean);
       // A new address or login is a new server: what was learned about the old one does not carry over.
       const same = cur && cur.base_url === c.base_url;
       writeConn(app, { ...c, posture: same ? cur.posture : undefined, last_test: same ? cur.last_test : undefined, updated_at: now() });
-      app.services.audit?.({ ctx, action: 'cognee.connection', summary: `Verbindung gespeichert${changed.length ? ` (${changed.join(', ')})` : ''}` });
+      app.services.audit?.({ ctx, action: 'cognee.connection', summary: `Connection saved${changed.length ? ` (${changed.join(', ')})` : ''}` });
       try {
         await refreshPosture(app, readConn(app)!);
       } catch {
@@ -348,7 +348,7 @@ export const cogneeModule: Module = {
         throw new HttpError(409, `${sharing} sub-account(s) still share data and ${data} entries/deletions are pending. Turn off the memory there first and choose “Delete data in Cognee”, otherwise the data stays on the server and can no longer be deleted.`);
       }
       clearConn(app);
-      app.services.audit?.({ ctx, action: 'cognee.connection', summary: 'Verbindung entfernt' });
+      app.services.audit?.({ ctx, action: 'cognee.connection', summary: 'Connection removed' });
       return { ok: true };
     });
 
@@ -363,7 +363,7 @@ export const cogneeModule: Module = {
       const saved = readConn(app);
       // A test of the saved connection is remembered (and its access-control finding is what the status panels show).
       if (!given && saved) writeConn(app, { ...saved, posture: r.posture ?? saved.posture, last_test: { at: now(), ok: r.ok, summary: r.steps.map((s) => `${s.label}: ${s.ok ? 'ok' : "Error"}`).join(', '), version: r.version || undefined } });
-      app.services.audit?.({ ctx, action: 'cognee.test', summary: `Verbindungstest: ${r.ok ? 'ok' : 'fehlgeschlagen'}${r.datasets ? `, ${r.datasets.gohigh} HyperLevel-Datasets` : ''}` });
+      app.services.audit?.({ ctx, action: 'cognee.test', summary: `Connection test: ${r.ok ? 'ok' : 'failed'}${r.datasets ? `, ${r.datasets.gohigh} HyperLevel datasets` : ''}` });
       return r;
     });
 
@@ -378,9 +378,9 @@ export const cogneeModule: Module = {
       const b = ctx.body ?? {};
       const auth_mode: AuthMode = b.auth_mode === 'api_key' ? 'api_key' : 'password';
       const email = auth_mode === 'password' ? str(b.email, 'E-Mail', { required: true, max: 200 }).toLowerCase() : '';
-      const secret = auth_mode === 'password' ? str(b.password, "Password", { required: true, max: 300 }) : str(b.api_key, 'API-Schlüssel', { required: true, max: 500 });
+      const secret = auth_mode === 'password' ? str(b.password, "Password", { required: true, max: 300 }) : str(b.api_key, 'API key', { required: true, max: 500 });
       writeOverride(app, { location_id: ctx.params.id, auth_mode, email, secret, hint: secretHint(secret) });
-      app.services.audit?.({ ctx, action: 'cognee.account', locationId: ctx.params.id, summary: 'Eigener Cognee-Zugang für diesen Sub-Account gesetzt' });
+      app.services.audit?.({ ctx, action: 'cognee.account', locationId: ctx.params.id, summary: 'Dedicated Cognee access set for this sub-account' });
       return { ok: true, account: 'override', email, hint: secretHint(secret) };
     });
 
@@ -389,7 +389,7 @@ export const cogneeModule: Module = {
       const busy = db.get<{ n: number }>('SELECT (SELECT COUNT(*) FROM cognee_items WHERE location_id = ?) + (SELECT COUNT(*) FROM cognee_deletions WHERE location_id = ?) AS n', ctx.params.id, ctx.params.id)!.n;
       if (busy) throw new HttpError(409, "Cognee still holds data from this sub-account. First “Delete data in Cognee”, then remove the access.");
       db.run('DELETE FROM cognee_accounts WHERE location_id = ?', ctx.params.id);
-      app.services.audit?.({ ctx, action: 'cognee.account', locationId: ctx.params.id, summary: 'Eigener Cognee-Zugang entfernt' });
+      app.services.audit?.({ ctx, action: 'cognee.account', locationId: ctx.params.id, summary: 'Dedicated Cognee access removed' });
       return { ok: true };
     });
 
@@ -433,7 +433,7 @@ export const cogneeModule: Module = {
             errors: Number(state.get(l.id)?.errors ?? 0),
             pending_deletions: pending.get(l.id) ?? 0,
             account: own.has(l.id) ? 'override' : 'agency',
-            account_label: own.get(l.id) ? (own.get(l.id)!.auth_mode === 'api_key' ? 'API-Schlüssel' : own.get(l.id)!.email) : '',
+            account_label: own.get(l.id) ? (own.get(l.id)!.auth_mode === 'api_key' ? 'API key' : own.get(l.id)!.email) : '',
           };
         }),
       };
@@ -491,7 +491,7 @@ export const cogneeModule: Module = {
       const mode = ctx.query.get('mode') === 'answer' && !compact ? 'answer' : 'snippets';
       const out = await upstream(() => recall(app, acct.client, { query: ctx.query.get('q') ?? '', types, limit, mode, compact }));
       // Counts, never the question or the passages.
-      app.services.audit?.({ ctx, action: 'cognee.search', route: 'GET /api/cognee/recall', locationId: loc, summary: `Gedächtnis befragt: ${out.results.length} Treffer in ${out.searched.map((x) => CATALOG[x].label).join(', ') || 'nichts durchsucht'}${out.answer ? ', mit Antwort' : ''}` });
+      app.services.audit?.({ ctx, action: 'cognee.search', route: 'GET /api/cognee/recall', locationId: loc, summary: `Memory queried: ${out.results.length} results in ${out.searched.map((x) => CATALOG[x].label).join(', ') || 'nothing searched'}${out.answer ? ', with an answer' : ''}` });
       return out;
     });
 
@@ -504,7 +504,7 @@ export const cogneeModule: Module = {
       const text = str(ctx.body?.text, 'Text', { required: true, max: MEMORY_MAX });
       const row = { id: id(), location_id: loc, text, created_by: ctx.user?.id ?? null, created_by_name: ctx.user?.name ?? '', created_at: now(), updated_at: now() };
       db.insert('cognee_memories', row);
-      app.services.audit?.({ ctx, action: 'cognee.remember', locationId: loc, entityId: row.id, summary: `Hinweis zum Merken gespeichert (${text.length} Zeichen)` });
+      app.services.audit?.({ ctx, action: 'cognee.remember', locationId: loc, entityId: row.id, summary: `Memory note saved (${text.length} characters)` });
       kick(loc);
       return { ok: true, id: row.id, queued: true };
     });
@@ -519,7 +519,7 @@ export const cogneeModule: Module = {
       notReadOnly(ctx);
       if (!canRemember(ctx)) throw new HttpError(403, "No access to the remembered notes.");
       if (!db.run('DELETE FROM cognee_memories WHERE id = ? AND location_id = ?', ctx.params.id, ctx.locationId).changes) throw notFound("Note not found");
-      app.services.audit?.({ ctx, action: 'cognee.forget', locationId: ctx.locationId, entityId: ctx.params.id, summary: 'Gemerkten Hinweis gelöscht' });
+      app.services.audit?.({ ctx, action: 'cognee.forget', locationId: ctx.locationId, entityId: ctx.params.id, summary: 'Memory note deleted' });
       // The sync notices the missing record and queues the removal in Cognee.
       kick(ctx.locationId);
       return { ok: true };
@@ -544,7 +544,7 @@ export const cogneeModule: Module = {
       if (!s.enabled) throw bad("The knowledge memory is not turned on.");
       if (!accountFor(app, ctx.locationId)) throw bad("The Cognee server is not set up yet.");
       // "Alles neu abgleichen": every record is looked at again, unchanged ones cost nothing.
-      app.services.audit?.({ ctx, action: 'cognee.sync', locationId: ctx.locationId, summary: ctx.body?.full ? 'Vollständigen Abgleich angestoßen' : 'Abgleich angestoßen' });
+      app.services.audit?.({ ctx, action: 'cognee.sync', locationId: ctx.locationId, summary: ctx.body?.full ? 'Full sync started' : 'Sync started' });
       kick(ctx.locationId, { full: !!ctx.body?.full });
       return { ok: true, started: true };
     });
@@ -560,7 +560,7 @@ export const cogneeModule: Module = {
       const still = (want as CogneeType[]).filter((t) => active.has(t));
       if (still.length) throw bad(`End the sharing first: ${still.map((t) => CATALOG[t].label).join(', ')}`);
       const r = queuePurge(app, loc, want as CogneeType[]);
-      app.services.audit?.({ ctx, action: 'cognee.purge', locationId: loc, summary: `Daten in Cognee löschen angestoßen: ${r.types.map((t) => CATALOG[t].label).join(', ')} (${r.items} Einträge)` });
+      app.services.audit?.({ ctx, action: 'cognee.purge', locationId: loc, summary: `Cognee data deletion started: ${r.types.map((t) => CATALOG[t].label).join(', ')} (${r.items} records)` });
       kick(loc);
       return { ok: true, ...r };
     };

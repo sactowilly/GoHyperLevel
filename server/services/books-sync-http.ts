@@ -4,7 +4,7 @@ import { INTERVAL_MS, PROVIDER_LABEL, RateLimiter, type Provider } from './books
 
 /**
  * HTTP for the Lexware Office / sevDesk live sync: fixed hosts, the key of the sub-account, a rate limiter per key,
- * retries with backoff on 429 / 5xx / lost connections (Retry-After is honoured), German errors. The network is
+ * retries with backoff on 429 / 5xx / lost connections (Retry-After is honoured), English errors. The network is
  * `safeFetch` unless a test puts a fake into app.services.booksSyncFetch.
  */
 
@@ -80,12 +80,12 @@ export class BooksClient {
       try {
         r = await this.deps.fetch(u.toString(), { method, headers, body, timeoutMs: 30_000, maxBytes: 8 * 1024 * 1024 });
       } catch (e) {
-        if (attempt >= RETRIES) throw new BooksApiError(0, `${this.vendor} not reachable: ${(e as Error).message}`);
+        if (attempt >= RETRIES) throw new BooksApiError(0, `${this.vendor} is not reachable. Check the connection and try again.`);
         await this.deps.sleep(Math.min(1000 * 2 ** attempt, 10_000));
         continue;
       }
       if (r.status === 429 || r.status >= 500) {
-        if (attempt >= RETRIES) throw new BooksApiError(r.status, r.status === 429 ? `${this.vendor}: zu viele Anfragen – später erneut` : `${this.vendor} antwortet mit Fehler ${r.status}`);
+        if (attempt >= RETRIES) throw new BooksApiError(r.status, r.status === 429 ? `${this.vendor}: too many requests (${r.status}); try again later` : `${this.vendor} request failed (${r.status})`);
         const ra = Number(header(r, 'retry-after'));
         await this.deps.sleep(Number.isFinite(ra) && ra > 0 ? Math.min(ra * 1000, 30_000) : Math.min(1000 * 2 ** attempt, 10_000));
         continue;
@@ -98,15 +98,14 @@ export class BooksClient {
         data = null;
       }
       if (r.ok) return data;
-      const own = String(data?.message ?? data?.error?.message ?? (Array.isArray(data?.IssueList) ? data.IssueList.map((i: any) => [i?.i18nKey, i?.source].filter(Boolean).join(' ')).join(', ') : '') ?? '').slice(0, 200);
       const msg =
         r.status === 401
-          ? `${this.vendor}: API-Schlüssel ungültig oder abgelaufen`
+          ? `${this.vendor}: API key is invalid or expired (401)`
           : r.status === 403
-            ? `${this.vendor}: keine Berechtigung für ${where}${own ? ` (${own})` : ''}`
+            ? `${this.vendor}: access denied for ${where} (403)`
             : r.status === 404
-              ? `${this.vendor}: nicht gefunden (${where})`
-              : `${this.vendor}: ${own || `HTTP ${r.status}`}`;
+              ? `${this.vendor}: resource not found (${where}) (404)`
+              : `${this.vendor} request failed (${r.status})`;
       throw new BooksApiError(r.status, msg);
     }
   }

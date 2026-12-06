@@ -132,7 +132,7 @@ export const videoRecycleModule: Module = {
         const limit = new Transform({
           transform(chunk, _enc, cb) {
             size += chunk.length;
-            cb(size > MAX_CLIP_COPY ? new Error('Clip zu groß') : null, chunk);
+            cb(size > MAX_CLIP_COPY ? new Error('Clip is too large') : null, chunk);
           },
         });
         const tmp = `${file}.part`;
@@ -195,11 +195,11 @@ export const videoRecycleModule: Module = {
       rc.KIND_KEYS.map((k) => {
         const need = rc.RECYCLE_KINDS[k].needs;
         let reason = '';
-        if (need === 'blog' && !tableExists('blog_posts')) reason = 'Blog-Modul fehlt';
-        if (need === 'campaigns' && !tableExists('campaigns')) reason = 'Kampagnen fehlen';
-        if (need === 'social' && !app.services.socialPost) reason = 'Social Planner fehlt';
-        if (need === 'community' && (!tableExists('community_groups') || !db.get(`SELECT id FROM community_groups WHERE location_id = ? AND status = 'active'`, loc))) reason = 'Keine Community-Gruppe';
-        if (need === 'courses' && (!tableExists('course_lessons') || !db.get('SELECT id FROM course_lessons WHERE location_id = ?', loc))) reason = 'Keine Kurs-Lektionen';
+        if (need === 'blog' && !tableExists('blog_posts')) reason = 'The Blog module is not installed';
+        if (need === 'campaigns' && !tableExists('campaigns')) reason = 'No campaigns are available';
+        if (need === 'social' && !app.services.socialPost) reason = 'The Social Planner is not installed';
+        if (need === 'community' && (!tableExists('community_groups') || !db.get(`SELECT id FROM community_groups WHERE location_id = ? AND status = 'active'`, loc))) reason = 'No community group is available';
+        if (need === 'courses' && (!tableExists('course_lessons') || !db.get('SELECT id FROM course_lessons WHERE location_id = ?', loc))) reason = 'No course lessons are available';
         return { key: k, label: rc.RECYCLE_KINDS[k].label, icon: rc.RECYCLE_KINDS[k].icon, draft: rc.RECYCLE_KINDS[k].draft, available: !reason, reason };
       });
 
@@ -374,7 +374,7 @@ export const videoRecycleModule: Module = {
             },
             { locationId: loc },
           );
-          return { ref: post.id, url: `funnels/${fid}?tab=blog`, label: 'Blog-Entwurf' };
+          return { ref: post.id, url: `funnels/${fid}?tab=blog`, label: 'Blog draft' };
         }
         case 'newsletter': {
           const clips = clipsOf(job.id).slice(0, 3);
@@ -386,7 +386,7 @@ export const videoRecycleModule: Module = {
           const yt = rc.youtubeId(ytUrl);
           const design = rc.newsletterDesign(c, { videoUrl: ytUrl ?? linked[0]?.url ?? null, videoThumb: yt ? `https://i.ytimg.com/vi/${yt}/hqdefault.jpg` : (linked[0]?.thumb ?? null), clips: ytUrl ? linked : linked.slice(1), ctaUrl: ytUrl ?? linked[0]?.url ?? null });
           const camp = await callRoute(app, ctx, 'POST', '/api/campaigns', { name: `Newsletter: ${job.title}`.slice(0, 200), subject: c.subject, channel: 'email', design }, { locationId: loc });
-          return { ref: camp.id, url: `campaigns/${camp.id}`, label: 'Kampagnen-Entwurf' };
+          return { ref: camp.id, url: `campaigns/${camp.id}`, label: 'Campaign draft' };
         }
         case 'linkedin':
         case 'x_thread':
@@ -398,7 +398,7 @@ export const videoRecycleModule: Module = {
           const ids = (target.integration_ids ?? []).map(String).filter((x) => all.some((ch) => ch.id === x && platforms.includes(ch.identifier)));
           if (!ids.length) throw bad(`Choose a suitable channel (${platforms.join(', ')})`);
           const type = target.type === 'schedule' ? 'schedule' : 'draft';
-          const input: Record<string, any> = { integrationIds: ids, type, date: target.date, userId: ctx.user?.id, source: 'Video-Recycling' };
+          const input: Record<string, any> = { integrationIds: ids, type, date: target.date, userId: ctx.user?.id, source: 'Video Recycling' };
           if (kind === 'x_thread') Object.assign(input, { content: c.tweets[0], thread: c.tweets.slice(1) });
           else if (kind === 'instagram') {
             if (!best) throw bad("Instagram needs a video; the job has no clip");
@@ -406,26 +406,26 @@ export const videoRecycleModule: Module = {
             Object.assign(input, { content: rc.asText(kind, c), mediaUrls: [vs().mediaUrl(best.id)], video: true, title: best.title });
           } else input.content = c.text;
           const post = await app.services.socialPost(loc, input);
-          return { ref: post?.id ?? null, url: 'social', label: type === 'schedule' ? 'Im Social Planner geplant' : 'Entwurf im Social Planner' };
+          return { ref: post?.id ?? null, url: 'social', label: type === 'schedule' ? 'Scheduled in Social Planner' : 'Social Planner draft' };
         }
         case 'youtube': {
           if (!tableExists('video_tasks')) throw new HttpError(409, "The YouTube studio is not installed");
           const taskId = id();
           db.insert('video_tasks', { id: taskId, location_id: loc, kind: 'youtube', title: job.title.slice(0, 200), status: 'ready', input: { from: 'recycling', job_id: job.id }, result: { titles: c.titles, recommended: c.titles.slice(0, 1), thumbnail_texts: [], description: rc.youtubeDescription(c), description_title: c.titles[0] ?? '', history: [] }, user_id: ctx.user?.id ?? null, created_at: now(), updated_at: now() });
-          return { ref: taskId, url: 'video-studio/youtube', label: 'Im YouTube-Studio' };
+          return { ref: taskId, url: 'video-studio/youtube', label: 'In YouTube Studio' };
         }
         case 'shownotes': {
           if (!app.services.saveDocs) throw new HttpError(409, "The documents module is not installed");
           if (!app.baseUrl().startsWith('https://')) throw bad("Documents need an https address for HyperLevel; please copy the text");
           const url = `${app.baseUrl()}/app/video-studio/${job.id}?tab=recycling&item=${item.id}`;
-          app.services.saveDocs([{ url, title: `Shownotes: ${c.title || job.title}`.slice(0, 300), kind: 'doc', source: 'Video-Recycling', summary: rc.asText(kind, c).slice(0, 2000), location_id: loc }], { force: true });
-          return { ref: null, url: 'project', label: 'Als Dokument im Projekt' };
+          app.services.saveDocs([{ url, title: `Shownotes: ${c.title || job.title}`.slice(0, 300), kind: 'doc', source: 'Video Recycling', summary: rc.asText(kind, c).slice(0, 2000), location_id: loc }], { force: true });
+          return { ref: null, url: 'project', label: 'As a project document' };
         }
         case 'community': {
           const gid = String(target.group_id ?? '');
           if (!gid) throw bad("Choose a community group");
           const post = await callRoute(app, ctx, 'POST', `/api/community/groups/${encodeURIComponent(gid)}/posts`, { title: c.title, body: c.body, ...(target.channel_id ? { channel_id: target.channel_id } : {}) }, { locationId: loc });
-          return { ref: post.id, url: `community/${gid}`, label: 'In der Community veröffentlicht' };
+          return { ref: post.id, url: `community/${gid}`, label: 'Published in the community' };
         }
         case 'lesson': {
           const cid = String(target.course_id ?? '');
@@ -525,18 +525,18 @@ export const videoRecycleModule: Module = {
           if (!st.initialized) {
             st.seen = entries.map((e) => e.id).slice(0, 200);
             st.initialized = true;
-            log(state, `${feed.label}: verbunden – ${entries.length === 1 ? '1 vorhandenes Video' : `${entries.length} vorhandene Videos`} gemerkt, ab jetzt kommt jedes neue dazu`);
+            log(state, `${feed.label}: connected; saved ${entries.length} existing ${entries.length === 1 ? 'video' : 'videos'}; new items will be added automatically`);
             continue;
           }
           const fresh = entries.filter((e) => !st.seen.includes(e.id)).reverse();
           for (const e of fresh) {
             if (e.media !== 'video' || !e.url) {
               st.seen = [e.id, ...st.seen].slice(0, 200);
-              log(state, `${feed.label}: „${e.title}“ übersprungen – ${e.media === 'audio' ? 'nur Audio, OpenShorts braucht ein Video' : 'kein Video-Link'}`);
+              log(state, `${feed.label}: skipped “${e.title}” — ${e.media === 'audio' ? 'audio only; OpenShorts requires a video' : 'no video link'}`);
               continue;
             }
             if (budget <= 0) {
-              log(state, `${feed.label}: Tageslimit erreicht – „${e.title}“ folgt beim nächsten Durchlauf`);
+              log(state, `${feed.label}: daily limit reached; “${e.title}” will be processed on the next run`);
               break;
             }
             try {
@@ -545,7 +545,7 @@ export const videoRecycleModule: Module = {
               st.seen = [e.id, ...st.seen].slice(0, 200);
               st.last_item = e.title;
               budget--;
-              log(state, `${feed.label}: neues Video „${e.title}“ – Shorts-Job gestartet`);
+              log(state, `${feed.label}: new video “${e.title}” — Shorts job started`);
             } catch (err) {
               const status = (err as HttpError).status;
               log(state, `${feed.label}: „${e.title}“ – ${(err as Error).message}`);
@@ -586,7 +586,7 @@ export const videoRecycleModule: Module = {
           // Channels whose limit the clip's caption exceeds (X: 280) are left out for this clip.
           const caption = String(vs().captionOf(c) ?? '');
           const fits = videoChannels.filter((ch) => !ch.limit || caption.length <= ch.limit);
-          if (fits.length < videoChannels.length) notes.push(`Clip „${c.title}“: Text zu lang für ${videoChannels.filter((ch) => !fits.includes(ch)).map((ch) => ch.label).join(', ')}`);
+          if (fits.length < videoChannels.length) notes.push(`Clip “${c.title}”: caption is too long for ${videoChannels.filter((ch) => !fits.includes(ch)).map((ch) => ch.label).join(', ')}`);
           if (!fits.length) continue;
           try {
             await vs().scheduleClip(loc, c.id, { integration_ids: fits.map((ch) => ch.id), type, date: at?.toISOString(), userId: ap.user_id, source: 'Autopilot' });
@@ -597,13 +597,13 @@ export const videoRecycleModule: Module = {
             notes.push(`Clip „${c.title}“: ${(e as Error).message}`);
           }
         }
-      } else if (clips.length) notes.push('Keine Kanäle mit Video gewählt – Clips liegen im Video-Studio');
+      } else if (clips.length) notes.push('No video channels selected; clips are available in Video Studio');
       let recycled = 0;
       let drafts = 0;
       const kinds = s.recycle;
       if (kinds.length) {
         const problem = aiProblem(loc);
-        if (problem) notes.push(`Recycling übersprungen: ${problem}`);
+        if (problem) notes.push(`Recycling skipped: ${problem}`);
         else {
           try {
             startRecycle(job.id, kinds, { userId: ap.user_id, origin: 'Autopilot' });
@@ -635,12 +635,12 @@ export const videoRecycleModule: Module = {
           }
         }
       }
-      const summary = `${planned} ${planned === 1 ? 'Clip' : 'Clips'} ${type === 'schedule' ? 'eingeplant' : 'als Entwurf im Social Planner'}, ${recycled} Recycling-Inhalte (${drafts} als Entwurf übernommen)`;
-      log(state, `„${job.title}“: ${summary}${notes.length ? ` – ${notes.length} Hinweise` : ''}`);
+      const summary = `${planned} ${planned === 1 ? 'clip' : 'clips'} ${type === 'schedule' ? 'scheduled' : 'saved as Social Planner drafts'}, ${recycled} recycled items (${drafts} saved as drafts)`;
+      log(state, `“${job.title}”: ${summary}${notes.length ? ` — ${notes.length} notes` : ''}`);
       saveState(loc, state);
       db.run('UPDATE video_job_plans SET note = ? WHERE job_id = ?', [summary, ...notes].join('\n').slice(0, 2000), job.id);
-      const title = type === 'schedule' ? 'Autopilot: neue Shorts eingeplant' : 'Autopilot: neue Shorts zur Freigabe';
-      const body = `${job.title}: ${summary}.${notes.length ? `\n\nHinweise:\n- ${notes.join('\n- ')}` : ''}`;
+      const title = type === 'schedule' ? 'Autopilot: new Shorts scheduled' : 'Autopilot: new Shorts ready for approval';
+      const body = `${job.title}: ${summary}.${notes.length ? `\n\nNotes:\n- ${notes.join('\n- ')}` : ''}`;
       if (s.notify_push) await Promise.resolve(app.services.pushNotify?.({ locationId: loc, kind: 'shorts', title, body: `${job.title}: ${summary}`, url: `/app/video-studio/${job.id}`, tag: `autopilot-${job.id}` })).catch(() => {});
       if (s.notify_email) await notifyTeam(app, loc, title, `${body}\n\n${app.baseUrl()}/app/video-studio/${job.id}`).catch(() => {});
     };
@@ -670,7 +670,7 @@ export const videoRecycleModule: Module = {
       }
       // Generation cut off by a restart (no loop running for the job): mark as failed so it can be started again.
       const stale = db.all(`SELECT id, job_id FROM video_recycle WHERE status = 'generating' AND updated_at < ?`, new Date(Date.now() - 15 * 60_000).toISOString());
-      for (const r of stale.filter((x) => !loops.has(x.job_id))) db.run(`UPDATE video_recycle SET status = 'failed', error = 'Abgebrochen – bitte neu erzeugen' WHERE id = ?`, r.id);
+      for (const r of stale.filter((x) => !loops.has(x.job_id))) db.run(`UPDATE video_recycle SET status = 'failed', error = 'Interrupted; please generate again' WHERE id = ?`, r.id);
     });
 
     app.services.videoRecycle = { startRecycle, generate: runGenerate, apply, checkFeeds, autopilotAfter, transcriptOf, publicClip, systemCtx };
@@ -831,13 +831,13 @@ export const videoRecycleModule: Module = {
         const jobId = render(String(step.job_id || '{{event.jobId}}'), vars).trim();
         if (jobId && vs().getJob(jobId, run.location_id)) {
           const items = startRecycle(jobId, kinds, { origin: "workflow" });
-          return `Recycling gestartet (${items.filter((i: any) => i.status === 'generating').length} Inhalte, Freigabe im Video-Studio)`;
+      return `Recycling started (${items.filter((i: any) => i.status === 'generating').length} items; approve them in Video Studio)`;
         }
         const url = render(String(step.url ?? ''), vars).trim();
         if (!url) throw new Error("No finished job (e.g. {{event.jobId}} from “Shorts ready”) and no video link");
         const job = await vs().createJob(run.location_id, { url, title: render(String(step.title ?? ''), vars).trim(), contact_id: run.contact_id, origin: "workflow" });
         db.insert('video_job_plans', { job_id: job.id, location_id: run.location_id, kinds, autopilot: 0, created_at: now() });
-        return `Shorts-Job gestartet – Recycling folgt, sobald er fertig ist`;
+        return 'Shorts job started; recycling will begin when it is complete';
       },
     };
     app.services.mcpTools = [...(app.services.mcpTools ?? []), ...TOOLS];
@@ -851,16 +851,16 @@ const TOOLS: Tool[] = [
     name: 'ghl_recycle_video',
     title: "Recycle video",
     description:
-      'Content-Recycling im Video-Studio: aus einem fertigen Shorts-Job (job_id aus ghl_list_shorts_jobs) oder einem neuen Video-Link (url – erst Shorts, dann Recycling) schreibt der KI-Assistent Blog-Beitrag, Newsletter, LinkedIn/X/Instagram/Facebook-Texte, YouTube-Beschreibung mit 10 Titeln, Shownotes, Community-Beitrag, Lektion-Teaser. Alles bleibt Entwurf im Tab „Recycling“, bis jemand übernimmt. list=true zeigt den Stand eines Jobs. Zählt aufs KI-Monatslimit.',
+      'Repurpose content in Video Studio: from a completed Shorts job (job_id from ghl_list_shorts_jobs) or a new video URL (url; Shorts are created first), AI generates a blog post, newsletter, LinkedIn/X/Instagram/Facebook copy, a YouTube description with 10 title options, show notes, a community post, and a lesson teaser. Everything stays in draft form on the Recycling tab until someone applies it. Use list=true to check job status. Counts toward the monthly AI limit.',
     inputSchema: {
       type: 'object',
       properties: {
         ...LOC,
         job_id: { type: 'string' },
-        url: { type: 'string', description: 'Statt job_id: Video-Link für einen neuen Job' },
+        url: { type: 'string', description: 'Use this instead of job_id to start a new job from a video URL' },
         kinds: { type: 'array', items: { type: 'string', enum: rc.KIND_KEYS } },
         language: { type: 'string', enum: Object.keys(rc.LANGUAGES) },
-        list: { type: 'boolean', description: 'Nur den Stand anzeigen' },
+        list: { type: 'boolean', description: 'Only show the current status' },
       },
       required: ['location_id'],
       additionalProperties: false,
@@ -871,11 +871,11 @@ const TOOLS: Tool[] = [
       if (a.job_id) {
         if (a.list) return ((await call.api('GET', `/api/video-studio/jobs/${encodeURIComponent(a.job_id)}/recycle?targets=0`, { location: a.location_id })).items ?? []).map(slim);
         const r = await call.api('POST', `/api/video-studio/jobs/${encodeURIComponent(a.job_id)}/recycle`, { location: a.location_id, body: { kinds: a.kinds, language: a.language } });
-        return { started: (r.items ?? []).map(slim), hint: 'Läuft im Hintergrund – Stand mit list=true abfragen.' };
+        return { started: (r.items ?? []).map(slim), hint: 'Running in the background; use list=true to check status.' };
       }
       if (!a.url) throw new HttpError(400, "Give job_id or url");
       const r = await call.api('POST', '/api/video-studio/recycle', { location: a.location_id, body: { url: a.url, kinds: a.kinds } });
-      return { job_id: r.job.id, status: r.job.status, kinds: r.kinds, hint: 'Erst entstehen die Shorts, danach startet das Recycling von selbst.' };
+      return { job_id: r.job.id, status: r.job.status, kinds: r.kinds, hint: 'Shorts are created first; recycling starts automatically afterward.' };
     },
   },
 ];
