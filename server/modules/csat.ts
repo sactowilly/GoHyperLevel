@@ -18,11 +18,11 @@ import { render } from '../core/template.js';
  */
 
 const FACES = ['😞', '🙁', '😐', '🙂', '😄'];
-const CSAT_LABELS = ['Sehr unzufrieden', 'Unzufrieden', 'Neutral', "Satisfied", 'Sehr zufrieden'];
+const CSAT_LABELS = ['Very dissatisfied', 'Dissatisfied', 'Neutral', 'Satisfied', 'Very satisfied'];
 const PER_TICK = 50;
 /** An NPS recipient stays 'sending' only while the message is on its way; one older than this was left behind by a restart. */
 const NPS_SENDING_STALE_MS = 30 * 60_000;
-const NPS_INTERRUPTED = 'Versand unterbrochen (Neustart) – nicht noch einmal gesendet, um keine doppelte Nachricht zu riskieren';
+const NPS_INTERRUPTED = 'Sending was interrupted by a restart. The message was not sent again to avoid a duplicate.';
 
 const CSS = `:root{--brand:#2563eb;--text:#0f172a;--muted:#64748b;--line:#e2e8f0;--bg:#f6f7fb;--panel:#fff;color-scheme:light}
 @media (prefers-color-scheme:dark){:root{--text:#e5e7eb;--muted:#94a3b8;--line:#1e293b;--bg:#0b1020;--panel:#111a2e;color-scheme:dark}}
@@ -43,7 +43,7 @@ button{margin-top:14px;width:100%;border:0;border-radius:10px;background:var(--b
 function surveyPage(title: string, body: string, color: string, status = 200): RawResult {
   const c = /^#[0-9a-f]{6}$/i.test(color) ? color : '#2563eb';
   const r = html(
-    `<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex"><title>${escapeHtml(title)}</title><style>${CSS}:root{--brand:${c}}</style></head><body><div class="wrap"><div class="card">${body}</div></div></body></html>`,
+    `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex"><title>${escapeHtml(title)}</title><style>${CSS}:root{--brand:${c}}</style></head><body><div class="wrap"><div class="card">${body}</div></div></body></html>`,
     status,
   );
   Object.assign(r.headers, { 'cache-control': 'no-store', 'referrer-policy': 'no-referrer', 'content-security-policy': "default-src 'none'; style-src 'unsafe-inline'; img-src data:; form-action 'self'; base-uri 'none'; frame-ancestors 'none'" });
@@ -94,18 +94,18 @@ export const csatModule: Module = {
     /** Sends the CSAT request for a solved ticket (email with five buttons, or SMS with the link). */
     const sendCsat = async (loc: string, ticketId: string, force = false) => {
       const t = getTicketRow(app, loc, ticketId);
-      if (!t || !t.contact_id || t.merged_into) return { status: 'skipped', reason: 'kein Kontakt' };
+      if (!t || !t.contact_id || t.merged_into) return { status: 'skipped', reason: 'No contact' };
       if (csatSending.has(t.id)) {
         if (force) throw new HttpError(409, "The survey is being sent right now");
-        return { status: 'skipped', reason: 'wird gerade gesendet' };
+        return { status: 'skipped', reason: 'Sending is in progress' };
       }
-      if (t.csat_sent_at && !force) return { status: 'skipped', reason: 'schon gesendet' };
+      if (t.csat_sent_at && !force) return { status: 'skipped', reason: 'Already sent' };
       const s = loadHelpdeskSettings(app, loc);
       const contact = getContact(app, loc, t.contact_id);
-      if (!contact) return { status: 'skipped', reason: 'kein Kontakt' };
+      if (!contact) return { status: 'skipped', reason: 'No contact' };
       const pref = s.csat.channel === 'auto' ? (t.channel === 'sms' || t.channel === 'whatsapp' ? 'sms' : 'email') : s.csat.channel;
       const channel = pref === 'email' && contact.email ? 'email' : contact.phone ? 'sms' : contact.email ? 'email' : '';
-      if (!channel) return { status: 'skipped', reason: 'keine E-Mail/Telefonnummer' };
+      if (!channel) return { status: 'skipped', reason: 'No email address or phone number' };
       // A satisfaction survey is advertising in German law (BGH VI ZR 225/17), like the NPS: "Nicht stören", a withdrawal or a
       // missing consent (under the sub-account's policy) means no survey – also when it is sent again by hand.
       if (contact.dnd) return { status: 'skipped', reason: "The contact has “Do not disturb” on" };
@@ -124,11 +124,11 @@ export const csatModule: Module = {
       // Claimed before the send (on the row as it is now, not the copy read above): the ticket solved again while the survey is
       // on its way – reopened by the customer's answer, solved by the agent – or the delayed job finds it asked already.
       const claim = now();
-      if (!db.run(`UPDATE tickets SET csat_sent_at = ?, csat_due_at = NULL WHERE id = ? ${force ? '' : 'AND csat_sent_at IS NULL'}`, claim, t.id).changes) return { status: 'skipped', reason: 'schon gesendet' };
+      if (!db.run(`UPDATE tickets SET csat_sent_at = ?, csat_due_at = NULL WHERE id = ? ${force ? '' : 'AND csat_sent_at IS NULL'}`, claim, t.id).changes) return { status: 'skipped', reason: 'Already sent' };
       csatSending.add(t.id);
       let msg;
       try {
-        msg = await sendToContact(app, loc, { contactId: contact.id, channel, subject: renderTicketText(app, t, s.csat.subject), body, text: channel === 'email' ? textBody : undefined, isHtml, source: 'Zufriedenheit (CSAT)', purpose: 'marketing', bulk: true });
+        msg = await sendToContact(app, loc, { contactId: contact.id, channel, subject: renderTicketText(app, t, s.csat.subject), body, text: channel === 'email' ? textBody : undefined, isHtml, source: 'Customer satisfaction (CSAT)', purpose: 'marketing', bulk: true });
       } catch (e) {
         // nothing went out: the survey may be asked again later
         db.run('UPDATE tickets SET csat_sent_at = ?, csat_due_at = ? WHERE id = ? AND csat_sent_at = ?', t.csat_sent_at ?? null, t.csat_due_at ?? null, t.id, claim);
@@ -168,14 +168,14 @@ export const csatModule: Module = {
       if (!tid || !sig || !verifySig(secret, `csat:${tid}`, sig)) return undefined;
       return parseJson(db.get('SELECT * FROM tickets WHERE id = ?', tid), ['tags']);
     };
-    const invalid = () => surveyPage('Link ungültig', '<h1>Link ungültig</h1><p class="muted">Dieser Umfrage-Link ist nicht (mehr) gültig.</p>', '#2563eb', 404);
+    const invalid = () => surveyPage('Invalid link', '<h1>Invalid link</h1><p class="muted">This survey link has expired or is no longer valid.</p>', '#2563eb', 404);
     const csatForm = (t: any, pre: number, err = '') => {
       const loc = app.location(t.location_id);
       return surveyPage(
-        'Wie zufrieden warst du?',
-        `<h1>Wie zufrieden warst du mit unserer Hilfe?</h1><p class="muted">Anfrage #${t.number}: ${escapeHtml(t.subject)} · ${escapeHtml(loc?.settings?.branding?.name || loc?.name || '')}</p>
-<form method="post"><div class="scale" role="radiogroup" aria-label="Zufriedenheit">${FACES.map((f, i) => `<label><input type="radio" name="score" value="${i + 1}"${pre === i + 1 ? ' checked' : ''} required><span><b aria-hidden="true">${f}</b>${CSAT_LABELS[i]}</span></label>`).join('')}</div>
-${err ? `<p class="err">${escapeHtml(err)}</p>` : ''}<label for="c" class="muted" style="display:block;margin:14px 0 6px">Möchtest du uns noch etwas sagen? (optional)</label><textarea id="c" name="comment" maxlength="2000">${escapeHtml(t.csat_comment || '')}</textarea><button>Submit</button></form>`,
+        'How satisfied were you?',
+        `<h1>How satisfied were you with our support?</h1><p class="muted">Ticket #${t.number}: ${escapeHtml(t.subject)} · ${escapeHtml(loc?.settings?.branding?.name || loc?.name || '')}</p>
+<form method="post"><div class="scale" role="radiogroup" aria-label="Satisfaction">${FACES.map((f, i) => `<label><input type="radio" name="score" value="${i + 1}"${pre === i + 1 ? ' checked' : ''} required><span><b aria-hidden="true">${f}</b>${CSAT_LABELS[i]}</span></label>`).join('')}</div>
+${err ? `<p class="err">${escapeHtml(err)}</p>` : ''}<label for="c" class="muted" style="display:block;margin:14px 0 6px">Would you like to tell us anything else? (optional)</label><textarea id="c" name="comment" maxlength="2000">${escapeHtml(t.csat_comment || '')}</textarea><button>Submit</button></form>`,
         colorOf(t.location_id),
       );
     };
@@ -190,13 +190,13 @@ ${err ? `<p class="err">${escapeHtml(err)}</p>` : ''}<label for="c" class="muted
       const t = ticketFromToken(ctx.params.token);
       if (!t) return invalid();
       const score = Math.round(num(ctx.body?.score, 0));
-      if (score < 1 || score > 5) return csatForm(t, 0, 'Bitte eine Bewertung wählen.');
+      if (score < 1 || score > 5) return csatForm(t, 0, 'Please choose a rating.');
       const comment = String(ctx.body?.comment ?? '').trim().slice(0, 2000);
       const first = t.csat_score === null || t.csat_score === undefined;
       db.run('UPDATE tickets SET csat_score = ?, csat_comment = ?, csat_at = ? WHERE id = ?', score, comment, now(), t.id);
       addTicketEvent(app, t, 'csat', { body: comment, data: { score, label: CSAT_LABELS[score - 1], updated: !first } });
       if (t.contact_id) {
-        logActivity(app, t.location_id, t.contact_id, 'csat.received', `Zufriedenheit zu Ticket #${t.number}: ${score}/5`, { ticketId: t.id, score });
+        logActivity(app, t.location_id, t.contact_id, 'csat.received', `Satisfaction for ticket #${t.number}: ${score}/5`, { ticketId: t.id, score });
         app.events.emit(t.location_id, 'csat.received', { contactId: t.contact_id, ticketId: t.id, score, comment });
       }
       return redirect(`/survey/csat/${encodeURIComponent(ctx.params.token)}/danke`, 303);
@@ -204,7 +204,7 @@ ${err ? `<p class="err">${escapeHtml(err)}</p>` : ''}<label for="c" class="muted
     router.get('/survey/csat/:token/danke', 'public', (ctx) => {
       const t = ticketFromToken(ctx.params.token);
       if (!t) return invalid();
-      return surveyPage('Danke!', `<div class="ok"><div class="big">${FACES[(t.csat_score ?? 3) - 1] ?? '🙂'}</div><h1>Danke für dein Feedback!</h1><p class="muted">Das hilft uns, besser zu werden.</p></div>`, colorOf(t.location_id));
+      return surveyPage('Thank you!', `<div class="ok"><div class="big">${FACES[(t.csat_score ?? 3) - 1] ?? '🙂'}</div><h1>Thanks for your feedback!</h1><p class="muted">It helps us improve.</p></div>`, colorOf(t.location_id));
     });
 
     router.post('/api/surveys/csat/:ticketId/send', 'location', async (ctx) => {
@@ -245,7 +245,7 @@ ${err ? `<p class="err">${escapeHtml(err)}</p>` : ''}<label for="c" class="muted
     const campaignIn = (b: any, cur: any | null, who: ListReader) => {
       const out: Record<string, any> = {};
       if (b.name !== undefined || !cur) out.name = str(b.name, 'Name', { required: true, max: 120 });
-      if (b.question !== undefined || !cur) out.question = str(b.question, "Question", { max: 300 }) || 'Wie wahrscheinlich ist es, dass du uns Freunden oder Kollegen empfiehlst?';
+      if (b.question !== undefined || !cur) out.question = str(b.question, "Question", { max: 300 }) || 'How likely are you to recommend us to a friend or colleague?';
       if (b.channel !== undefined) {
         if (!['email', 'sms'].includes(b.channel)) throw bad("Channel: email or sms");
         out.channel = b.channel;
@@ -365,9 +365,9 @@ ${err ? `<p class="err">${escapeHtml(err)}</p>` : ''}<label for="c" class="muted
       const sel = pre ?? prev?.score ?? null;
       return surveyPage(
         x.c.name,
-        `<h1>${escapeHtml(x.c.question)}</h1><p class="muted">0 = gar nicht wahrscheinlich, 10 = äußerst wahrscheinlich</p>
+        `<h1>${escapeHtml(x.c.question)}</h1><p class="muted">0 = not at all likely, 10 = extremely likely</p>
 <form method="post"><div class="scale nps" role="radiogroup" aria-label="Bewertung 0 bis 10">${Array.from({ length: 11 }, (_, i) => `<label><input type="radio" name="score" value="${i}"${sel === i ? ' checked' : ''} required><span><b>${i}</b></span></label>`).join('')}</div>
-${err ? `<p class="err">${escapeHtml(err)}</p>` : ''}<label for="c" class="muted" style="display:block;margin:14px 0 6px">Was ist der wichtigste Grund für deine Bewertung? (optional)</label><textarea id="c" name="comment" maxlength="2000">${escapeHtml(prev?.comment ?? '')}</textarea><button>Submit</button></form>`,
+${err ? `<p class="err">${escapeHtml(err)}</p>` : ''}<label for="c" class="muted" style="display:block;margin:14px 0 6px">What is the main reason for your rating? (optional)</label><textarea id="c" name="comment" maxlength="2000">${escapeHtml(prev?.comment ?? '')}</textarea><button>Submit</button></form>`,
         colorOf(x.c.location_id),
       );
     };
@@ -381,7 +381,7 @@ ${err ? `<p class="err">${escapeHtml(err)}</p>` : ''}<label for="c" class="muted
       const x = npsFromToken(ctx.params.token);
       if (!x) return invalid();
       const raw = String(ctx.body?.score ?? '');
-      if (!/^(10|\d)$/.test(raw)) return npsForm(x, null, 'Bitte einen Wert von 0 bis 10 wählen.');
+      if (!/^(10|\d)$/.test(raw)) return npsForm(x, null, 'Choose a value from 0 to 10.');
       const score = Number(raw);
       const comment = String(ctx.body?.comment ?? '').trim().slice(0, 2000);
       db.run(
@@ -398,7 +398,7 @@ ${err ? `<p class="err">${escapeHtml(err)}</p>` : ''}<label for="c" class="muted
       );
       logActivity(app, x.c.location_id, x.contact.id, 'nps.received', `NPS „${x.c.name}“: ${score}/10`, { campaignId: x.c.id, score });
       app.events.emit(x.c.location_id, 'nps.received', { contactId: x.contact.id, campaignId: x.c.id, score, comment });
-      return surveyPage('Danke!', `<div class="ok"><div class="big">🙏</div><h1>Danke für deine Antwort!</h1><p class="muted">Du hast ${score} von 10 gegeben.</p></div>`, colorOf(x.c.location_id));
+      return surveyPage('Thank you!', `<div class="ok"><div class="big">🙏</div><h1>Thanks for your response!</h1><p class="muted">You rated us ${score} out of 10.</p></div>`, colorOf(x.c.location_id));
     });
 
     // Rows for the contact page (latest answers first).

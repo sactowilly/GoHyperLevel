@@ -80,7 +80,7 @@ export const wikiPublicModule: Module = {
 
     router.get('/wiki/s/:token', 'public', (ctx) => {
       const hit = shared(ctx.params.token);
-      if (!hit) return publicPage({ title: 'Link ungültig', html: '<p>Dieser Link ist abgelaufen oder wurde widerrufen.</p>', brand: brand(), updated: '', status: 404 });
+      if (!hit) return publicPage({ title: 'Invalid link', html: '<p>This link has expired or been revoked.</p>', brand: brand(), updated: '', status: 404 });
       db.run('UPDATE wiki_shares SET views = views + 1, last_used_at = ? WHERE id = ?', now(), hit.share.id);
       const r = renderMarkdown(hit.page.body, { publicView: true, baseLevel: 2 });
       return publicPage({ title: hit.page.title, html: r.html, brand: brand(), updated: day(hit.page.updated_at, hit.page.location_id), pdfUrl: `/api/public/wiki/${ctx.params.token}/pdf` });

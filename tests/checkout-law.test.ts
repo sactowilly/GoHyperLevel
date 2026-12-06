@@ -194,7 +194,7 @@ describe('checkout rules (§ 312j, § 356 BGB)', () => {
     const act = detail.activities.find((a: any) => a.type === 'checkout.accepted');
     expect(act.summary).toContain('Terms (version 1)');
     expect(act.summary).toContain('withdrawal right waiver');
-    const mail = t.app.db.get<any>(`SELECT * FROM messages WHERE contact_id = ? AND source = 'Bestellbestätigung'`, r.contactId)!;
+    const mail = t.app.db.get<any>(`SELECT * FROM messages WHERE contact_id = ? AND source = 'Order confirmation'`, r.contactId)!;
     expect(mail.subject).toContain('Order confirmation');
     expect(mail.body).toContain('https://shop.example/agb');
     expect(mail.body).toContain(`/legal/${loc}/widerruf`);
@@ -208,7 +208,7 @@ describe('checkout rules (§ 312j, § 356 BGB)', () => {
     await t.api.put('/api/checkout-law/settings', { confirmation_mail: false });
     const go2 = await buy(prod.id, 'email=lars%40example.com&law_terms=1&law_waiver=1');
     const r2 = await paid(go2.headers.get('location')!.split('/').pop()!, 'lars@example.com');
-    expect(t.app.db.get('SELECT id FROM messages WHERE contact_id = ? AND source = ?', r2.contactId, 'Bestellbestätigung')).toBeUndefined();
+    expect(t.app.db.get('SELECT id FROM messages WHERE contact_id = ? AND source = ?', r2.contactId, 'Order confirmation')).toBeUndefined();
     expect(t.app.db.get<any>(`SELECT contact_id FROM checkout_acceptances WHERE session_id = ?`, go2.headers.get('location')!.split('/').pop()!)!.contact_id).toBe(r2.contactId);
     await t.api.put('/api/checkout-law/settings', { confirmation_mail: true });
 

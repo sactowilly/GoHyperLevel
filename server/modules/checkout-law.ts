@@ -205,7 +205,7 @@ export const checkoutLawModule: Module = {
         `${loc?.name ?? ''}`,
       ];
       try {
-        await sendToContact(app, e.locationId, { contactId: d.contactId, channel: 'email', subject: `Order confirmation from ${loc?.name ?? ''}`.slice(0, 200), body: lines.join('\n').replace('{{contact.first_name|}}', ''), source: 'Bestellbestätigung', ignoreDnd: true, purpose: 'transactional' });
+        await sendToContact(app, e.locationId, { contactId: d.contactId, channel: 'email', subject: `Order confirmation from ${loc?.name ?? ''}`.slice(0, 200), body: lines.join('\n').replace('{{contact.first_name|}}', ''), source: 'Order confirmation', ignoreDnd: true, purpose: 'transactional' });
       } catch (err) {
         console.error('[checkout-law] Confirmation:', (err as Error).message);
       }

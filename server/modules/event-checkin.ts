@@ -18,14 +18,14 @@ import { renderQr } from './qr.js';
 
 const codeOf = (token: string) => token.slice(0, 10).toUpperCase();
 
-const LOC = { location_id: { type: 'string', description: 'Sub-Account/Projekt-ID (aus ghl_list_projects)' } };
+const LOC = { location_id: { type: 'string', description: 'Sub-account or project ID (from ghl_list_projects)' } };
 
 export const CHECKIN_TOOLS: Tool[] = [
   {
     name: 'ghl_appointment_checkin',
-    title: 'Teilnehmer einchecken',
-    description: 'Checkt einen Termin bzw. Klassen-/Event-Platz per Ticket-Code (vom QR-Code oder dem Ticket des Teilnehmers) ein: Status „erschienen“. Ein zweiter Check-in meldet, wann schon eingecheckt wurde.',
-    inputSchema: { type: 'object', properties: { ...LOC, code: { type: 'string', description: 'Ticket-Code (10 Zeichen) oder Ticket-Link' } }, required: ['location_id', 'code'], additionalProperties: false },
+    title: 'Check in an attendee',
+    description: 'Check in an appointment or class/event attendee using their ticket code (from a QR code or ticket). Sets the status to “checked in.” A repeat check-in reports when the attendee was already checked in.',
+    inputSchema: { type: 'object', properties: { ...LOC, code: { type: 'string', description: '10-character ticket code or ticket link' } }, required: ['location_id', 'code'], additionalProperties: false },
     annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: false },
     run: (call, a) => call.api('POST', '/api/appointment-checkin', { location: a.location_id, body: { code: a.code } }),
   },
@@ -59,23 +59,23 @@ export const eventCheckinModule: Module = {
 
     router.get('/book/ticket/:token', 'public', async (ctx) => {
       const a = apptByToken(ctx.params.token);
-      if (!a || a.status === 'blocked') return html(messagePage("Not found", 'Dieses Ticket gibt es nicht.'), 404);
+      if (!a || a.status === 'blocked') return html(messagePage("Not found", 'This ticket does not exist.'), 404);
       const loc = app.location(a.location_id)!;
       const svg = String(await renderQr(`${app.baseUrl()}/book/ticket/${encodeURIComponent(a.manage_token)}`, { format: 'svg', size: 260, margin: 2, ec: 'M', fg: '#111827', bg: '#ffffff' }));
       const who = [a.first_name, a.last_name].filter(Boolean).join(' ') || a.email || '';
-      const state = a.status === 'cancelled' ? '<p class="error">Dieser Termin wurde abgesagt.</p>' : a.checked_in_at ? `<p class="muted">Eingecheckt am ${escapeHtml(formatInTz(a.checked_in_at, a.timezone || loc.timezone))} Uhr</p>` : '';
+      const state = a.status === 'cancelled' ? '<p class="error">This appointment was cancelled.</p>' : a.checked_in_at ? `<p class="muted">Checked in at ${escapeHtml(formatInTz(a.checked_in_at, a.timezone || loc.timezone))}</p>` : '';
       const body = `<div class="wrap" style="max-width:420px"><div class="card" style="text-align:center">
   <p class="muted" style="margin:0">${escapeHtml(loc.name)}</p>
   <h1 style="margin:6px 0 4px">${escapeHtml(a.calendar_name)}</h1>
   <p style="margin:0 0 12px"><strong>${escapeHtml(formatInTz(a.start_at, a.timezone || loc.timezone))} Uhr</strong></p>
   ${who ? `<p style="margin:0 0 12px">${escapeHtml(who)}</p>` : ''}
-  <div style="display:inline-block;background:#fff;padding:8px;border-radius:12px" role="img" aria-label="QR-Code des Tickets">${svg}</div>
+  <div style="display:inline-block;background:#fff;padding:8px;border-radius:12px" role="img" aria-label="Ticket QR code">${svg}</div>
   <p style="font-family:ui-monospace,monospace;font-size:20px;letter-spacing:2px;margin:10px 0 4px">${escapeHtml(codeOf(a.manage_token))}</p>
-  <p class="muted" style="font-size:13px;margin:0">Zeig diesen Code beim Einlass.</p>
+  <p class="muted" style="font-size:13px;margin:0">Show this code at the entrance.</p>
   ${state}
-  <p style="margin-top:16px"><a href="/book/manage/${encodeURIComponent(a.manage_token)}">Termin verwalten</a></p>
-  ${a.status === 'cancelled' ? '' : `<details style="margin-top:14px;text-align:left"><summary class="muted" style="cursor:pointer;font-size:13px">Für das Team: einchecken</summary><p class="muted" style="font-size:13px">Angemeldet mit dem Team-Konto (im selben Browser) checkst du hier ein.</p><button type="button" id="ci">Einchecken</button><p id="ci-msg" role="status"></p></details>
-  <script>(function(){var b=document.getElementById('ci');if(!b)return;b.onclick=function(){var m=document.getElementById('ci-msg');m.textContent='';fetch('/api/appointment-checkin',{method:'POST',headers:{'content-type':'application/json','x-pghl':'1','x-location-id':${jsonForScript(a.location_id)}},body:JSON.stringify({code:${jsonForScript(a.manage_token)}})}).then(function(r){return r.json().then(function(j){if(r.status===401)throw new Error('Bitte zuerst in HyperLevel anmelden.');if(!r.ok)throw new Error(j.error||'Fehler');m.textContent=j.status==='already'?'Schon eingecheckt.':'Eingecheckt ✓ '+(j.name||'')})}).catch(function(e){m.textContent=e.message})}})();</script>`}
+  <p style="margin-top:16px"><a href="/book/manage/${encodeURIComponent(a.manage_token)}">Manage appointment</a></p>
+  ${a.status === 'cancelled' ? '' : `<details style="margin-top:14px;text-align:left"><summary class="muted" style="cursor:pointer;font-size:13px">Team check-in</summary><p class="muted" style="font-size:13px">Sign in with the team account in this browser to check in here.</p><button type="button" id="ci">Check in</button><p id="ci-msg" role="status"></p></details>
+  <script>(function(){var b=document.getElementById('ci');if(!b)return;b.onclick=function(){var m=document.getElementById('ci-msg');m.textContent='';fetch('/api/appointment-checkin',{method:'POST',headers:{'content-type':'application/json','x-pghl':'1','x-location-id':${jsonForScript(a.location_id)}},body:JSON.stringify({code:${jsonForScript(a.manage_token)}})}).then(function(r){return r.json().then(function(j){if(r.status===401)throw new Error('Please sign in to HyperLevel first.');if(!r.ok)throw new Error(j.error||'Something went wrong');m.textContent=j.status==='already'?'Already checked in.':'Checked in ✓ '+(j.name||'')})}).catch(function(e){m.textContent=e.message})}})();</script>`}
 </div></div>`;
       return html(publicPage({ title: `Ticket: ${a.calendar_name}`, body, color: loc.settings?.branding?.color || undefined, head: '<meta name="robots" content="noindex">' }));
     });

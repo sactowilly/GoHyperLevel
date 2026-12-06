@@ -423,7 +423,7 @@ async function sendInvoiceNow(app: App, locationId: string, inv0: Inv, opts: Sen
     throw bad(inv.finalised_at && !isQuote ? `The invoice is finalised (${inv.number}), but sending failed: ${m.error}` : m.error);
   }
   app.db.run(`UPDATE invoices SET status = CASE WHEN status = 'draft' THEN 'sent' ELSE status END, sent_at = ?, updated_at = ? WHERE id = ?`, now(), now(), inv.id);
-  invAudit(app, locationId, inv.id, 'invoice.sent', `${channel === 'sms' ? 'SMS' : 'E-Mail'} an ${channel === 'sms' ? c.phone : c.email}${attachments.length ? ` · Anhänge: ${attachments.map((a) => a.filename).join(', ')}` : ''}`, actor);
+  invAudit(app, locationId, inv.id, 'invoice.sent', `${channel === 'sms' ? 'SMS' : 'Email'} to ${channel === 'sms' ? c.phone : c.email}${attachments.length ? ` · Attachments: ${attachments.map((a) => a.filename).join(', ')}` : ''}`, actor);
   return mustInvoice(app, locationId, inv.id);
 }
 

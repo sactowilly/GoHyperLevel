@@ -60,14 +60,14 @@ const collectScript = (slug: string, maxMb: number) => `
 document.getElementById('vt').addEventListener('submit', async (e) => {
   e.preventDefault();
   const f = e.target, file = f.video.files[0], out = document.getElementById('vt-msg'), btn = f.querySelector('button');
-  if (!file) { out.textContent = 'Bitte ein Video aufnehmen oder auswählen.'; return; }
-  if (file.size > ${maxMb} * 1048576) { out.textContent = 'Das Video ist zu groß (max. ${maxMb} MB).'; return; }
+  if (!file) { out.textContent = 'Record or select a video.'; return; }
+  if (file.size > ${maxMb} * 1048576) { out.textContent = 'The video is too large (maximum ${maxMb} MB).'; return; }
   btn.disabled = true; out.textContent = 'Wird hochgeladen …';
   try {
     const s = await fetch('/testimonials/${slug}/start', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ name: f.name.value, email: f.email.value, text: f.text.value, consent: f.consent.checked, size: file.size }) });
-    const j = await s.json(); if (!s.ok) throw new Error(j.error || 'Fehler');
+    const j = await s.json(); if (!s.ok) throw new Error(j.error || 'Something went wrong');
     const u = await fetch('/testimonials/${slug}/upload/' + j.id + '?t=' + encodeURIComponent(j.token), { method: 'PUT', body: file });
-    const k = await u.json(); if (!u.ok) throw new Error(k.error || 'Fehler');
+    const k = await u.json(); if (!u.ok) throw new Error(k.error || 'Something went wrong');
     f.hidden = true; out.textContent = document.getElementById('vt').dataset.thanks;
   } catch (err) { out.textContent = err.message; btn.disabled = false; }
 });`;
@@ -98,7 +98,7 @@ export const videoTestimonialsModule: Module = {
      * uploads only reach a sub-account that switched its collect page on. */
     const defaults = (loc: string) => {
       const name = app.location(loc)?.name ?? "Business";
-      return { location_id: loc, slug: loc, title: `Dein Video für ${name}`, intro: 'Erzähl in 30–60 Sekunden, wie dir unsere Arbeit geholfen hat. Einfach mit dem Handy aufnehmen.', thank_you: 'Danke! Wir haben dein Video erhalten.', active: 0, updated_at: now() };
+      return { location_id: loc, slug: loc, title: `Your video for ${name}`, intro: 'In 30–60 seconds, tell us how our work helped you. You can record it on your phone.', thank_you: 'Thank you! We received your video.', active: 0, updated_at: now() };
     };
     const pageOf = (loc: string) => {
       const p = db.get<any>('SELECT * FROM testimonial_pages WHERE location_id = ?', loc) ?? defaults(loc);
@@ -149,7 +149,7 @@ export const videoTestimonialsModule: Module = {
     });
 
     // --- customer ------------------------------------------------------------------------------------------------------------------
-    const closed = () => html(publicPage({ title: "Not available", body: '<div class="wrap"><div class="card"><h1>Not available</h1><p class="muted">Diese Seite nimmt gerade keine Videos an.</p></div></div>' }), 404);
+    const closed = () => html(publicPage({ title: "Not available", body: '<div class="wrap"><div class="card"><h1>Not available</h1><p class="muted">This page is not accepting videos right now.</p></div></div>' }), 404);
     router.get('/testimonials/:slug', 'public', (ctx) => {
       const p = bySlug(ctx.params.slug);
       if (!p || !p.active) return closed();
@@ -157,10 +157,10 @@ export const videoTestimonialsModule: Module = {
 <form id="vt" data-thanks="${escapeHtml(p.thank_you)}">
 <label for="vt-video">Video</label><input id="vt-video" name="video" type="file" accept="video/*" capture="user" required>
 <label for="vt-name">Your name</label><input id="vt-name" name="name" required maxlength="80" autocomplete="name">
-<label for="vt-email">E-Mail (wird nicht veröffentlicht)</label><input id="vt-email" name="email" type="email" maxlength="160" autocomplete="email">
+<label for="vt-email">Email (not published)</label><input id="vt-email" name="email" type="email" maxlength="160" autocomplete="email">
 <label for="vt-text">Ein Satz dazu (optional)</label><textarea id="vt-text" name="text" rows="2" maxlength="500"></textarea>
-<label style="display:flex;gap:8px;align-items:flex-start;margin-top:10px"><input type="checkbox" name="consent" required style="width:auto"> <span>Ich bin einverstanden, dass ${escapeHtml(app.location(p.location_id)?.name ?? 'das Unternehmen')} mein Video mit meinem Namen auf der Website und in sozialen Netzwerken zeigt. Widerruf jederzeit per E-Mail.</span></label>
-<button type="submit" style="margin-top:12px">Video senden</button></form><p id="vt-msg" role="status"></p></div></div>
+<label style="display:flex;gap:8px;align-items:flex-start;margin-top:10px"><input type="checkbox" name="consent" required style="width:auto"> <span>I agree that ${escapeHtml(app.location(p.location_id)?.name ?? 'the company')} may display my video with my name on its website and social media. I can withdraw my consent at any time by email.</span></label>
+<button type="submit" style="margin-top:12px">Submit video</button></form><p id="vt-msg" role="status"></p></div></div>
 <script>${collectScript(escapeHtml(p.slug), Math.round(MAX / 1048576))}</script>`;
       const r = html(publicPage({ title: p.title, body, head: '<meta name="robots" content="noindex">' }));
       r.headers['cache-control'] = 'no-store';
@@ -256,7 +256,7 @@ export const videoTestimonialsModule: Module = {
       const cards = items
         .map((v) => `<figure class="card" style="margin:0"><video controls preload="metadata" playsinline src="/testimonials/${escapeHtml(p.slug)}/v/${escapeHtml(v.id)}" style="width:100%;border-radius:8px;background:#000"></video><figcaption><strong>${escapeHtml(v.name)}</strong>${v.text ? `<br><span class="muted">${escapeHtml(v.text)}</span>` : ''}</figcaption></figure>`)
         .join('');
-      const r = html(publicPage({ title: "Testimonials", embed: true, body: `<div style="display:grid;gap:16px;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));padding:16px">${cards || '<p class="muted">Noch keine Videos.</p>'}</div>` }));
+      const r = html(publicPage({ title: "Testimonials", embed: true, body: `<div style="display:grid;gap:16px;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));padding:16px">${cards || '<p class="muted">No videos yet.</p>'}</div>` }));
       r.headers['cache-control'] = 'public, max-age=300';
       return r;
     });
@@ -271,8 +271,8 @@ export const videoTestimonialsModule: Module = {
     const TOOLS: Tool[] = [
       {
         name: 'ghl_video_testimonials',
-        title: 'Video-Testimonials anzeigen',
-        description: 'Listet eingegangene Video-Testimonials (Name, Satz, Status pending/approved/rejected) und die Links der Sammelseite und der Video-Wand.',
+        title: 'List video testimonials',
+        description: 'List submitted video testimonials (name, caption, pending/approved/rejected status) and the links to the collection page and video wall.',
         inputSchema: { type: 'object', properties: { location_id: { type: 'string' } }, required: ['location_id'], additionalProperties: false },
         annotations: { readOnlyHint: true, openWorldHint: false },
         untrusted: true,
@@ -280,8 +280,8 @@ export const videoTestimonialsModule: Module = {
       },
       {
         name: 'ghl_video_testimonial_review',
-        title: 'Video-Testimonial freigeben oder ablehnen',
-        description: 'Setzt den Status eines Video-Testimonials: approved (erscheint auf der Video-Wand), rejected oder pending.',
+        title: 'Approve or reject a video testimonial',
+        description: 'Set the status of a video testimonial: approved (shown on the video wall), rejected, or pending.',
         inputSchema: { type: 'object', properties: { location_id: { type: 'string' }, testimonial_id: { type: 'string' }, status: { type: 'string', enum: ['approved', 'rejected', 'pending'] } }, required: ['location_id', 'testimonial_id', 'status'], additionalProperties: false },
         annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false },
         run: (call, a) => call.api('PATCH', `/api/video-testimonials/${encodeURIComponent(a.testimonial_id)}`, { location: a.location_id, body: { status: a.status } }),

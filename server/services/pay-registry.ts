@@ -131,13 +131,13 @@ type FetchLike = (url: string, init: { method: string; headers: Record<string, s
 /** The network of PayPal and Mollie; tests put a fake into app.services.payFetch. Hosts are fixed per provider. */
 export const payFetch = (app: App): FetchLike => app.services.payFetch ?? ((url, init) => fetch(url, init));
 
-/** JSON over HTTPS with a German error on failure. */
+/** JSON over HTTPS with an English error on failure. */
 export async function payJson(app: App, label: string, url: string, init: { method: string; headers: Record<string, string>; body?: string }): Promise<any> {
   let r: Response;
   try {
     r = await payFetch(app)(url, { ...init, signal: AbortSignal.timeout(15_000) });
-  } catch (e) {
-    throw new PayError(0, `${label} not reachable: ${(e as Error).message}`);
+  } catch {
+    throw new PayError(0, `${label} is not reachable. Check the connection and try again.`);
   }
   const text = await r.text();
   let j: any = {};
@@ -147,8 +147,12 @@ export async function payJson(app: App, label: string, url: string, init: { meth
     j = {};
   }
   if (!r.ok) {
-    const msg = j?.message || j?.detail || j?.error_description || j?.details?.[0]?.description || j?.title || `${label}-Fehler ${r.status}`;
-    throw new PayError(r.status, r.status === 401 ? `${label} lehnt die Zugangsdaten ab (401) – bitte prüfen` : String(msg).slice(0, 300));
+    const msg = r.status === 401 || r.status === 403
+      ? `${label}: access denied (${r.status}); check the configured credentials and permissions`
+      : r.status === 400 || r.status === 422
+        ? `${label} rejected the request (${r.status}); check the payment details and settings`
+        : `${label} request failed (${r.status})`;
+    throw new PayError(r.status, msg);
   }
   return j;
 }
@@ -387,13 +391,13 @@ export function bookInvoicePayment(app: App, locationId: string, invoiceId: stri
     if (inv.contact_id) logActivity(app, locationId, inv.contact_id, 'invoice.payment_mismatch', text);
   };
   const open = inv.status !== 'paid' && inv.status !== 'void' ? openCents(inv) : 0;
-  const got = `${o.via}-Zahlung über ${money(o.amount, o.currency)}`;
+  const got = `${o.via} payment for ${money(o.amount, o.currency)}`;
   if (o.currency.toUpperCase() !== String(inv.currency).toUpperCase() || !(o.amount > 0)) {
-    flag(`${got} passt nicht zu Rechnung ${inv.number} (${money(open)} offen) – nicht gebucht, bitte prüfen`);
+    flag(`${got} does not match invoice ${inv.number} (${money(open)} outstanding). It was not recorded; review the payment.`);
     return 'amount_mismatch';
   }
   if (open <= 0) {
-    flag(`${got} für Rechnung ${inv.number}, auf der nichts mehr offen ist – nicht gebucht, bitte erstatten`);
+    flag(`${got} is for invoice ${inv.number}, which has no balance due. It was not recorded; issue a refund.`);
     return 'nothing_open';
   }
   const amount = Math.min(o.amount, open);
@@ -403,7 +407,7 @@ export function bookInvoicePayment(app: App, locationId: string, invoiceId: stri
     if (e instanceof HttpError && e.status === 409) return 'already_paid';
     throw e;
   }
-  if (o.amount > open) flag(`${got} ist mehr als der offene Betrag ${money(open)} – ${money(o.amount - open)} zu viel gezahlt, bitte erstatten`);
-  else if (o.amount < open) flag(`${got} ist weniger als der offene Betrag ${money(open)} – als Teilzahlung gebucht, ${money(open - o.amount)} bleiben offen`);
+  if (o.amount > open) flag(`${got} exceeds the outstanding balance of ${money(open)} by ${money(o.amount - open)}. Issue a refund.`);
+  else if (o.amount < open) flag(`${got} is less than the outstanding balance of ${money(open)}. Recorded as a partial payment; ${money(open - o.amount)} remains due.`);
   return o.amount < open ? 'invoice_partially_paid' : 'invoice_paid';
 }

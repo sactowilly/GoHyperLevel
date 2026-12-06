@@ -412,14 +412,14 @@ export const stripeModule: Module = {
         invoiceId = createInvoice(app, locationId, {
           kind: 'invoice',
           contact_id: contactId,
-          title: `${name} (Verlängerung)`,
+          title: `${name} (renewal)`,
           items: [{ name, description: product?.description ?? '', qty: 1, price_cents: Number(md.price_cents ?? product?.price_cents ?? 0), tax_rate: Number(md.tax_rate ?? defaultTax(locationId)) }],
           currency: String(sinv.currency ?? 'eur').toUpperCase(),
           notes: 'Subscription renewal, paid online through Stripe.',
         }).id;
       }
       db.run(`UPDATE stripe_checkouts SET contact_id = ?, invoice_id = ?, status = 'paid', paid_at = ? WHERE id = ?`, contactId, invoiceId, now(), sinv.id);
-      markInvoicePaid(app, locationId, invoiceId, 'Stripe-Abo');
+      markInvoicePaid(app, locationId, invoiceId, 'Stripe subscription');
       return { handled: 'renewal', invoiceId };
     }
 
@@ -441,7 +441,7 @@ export const stripeModule: Module = {
       const row = db.get('SELECT * FROM stripe_checkouts WHERE location_id = ? AND ((payment_intent IS NOT NULL AND payment_intent = ?) OR id = ?)', locationId, charge.payment_intent ?? '', charge.invoice ?? '');
       if (!row) return { handled: 'ignored' };
       const amount = Number(charge.amount_refunded ?? 0);
-      if (row.contact_id) logActivity(app, locationId, row.contact_id, 'payment.refunded', `Stripe-Erstattung über ${money(amount, String(charge.currency ?? row.currency))}`);
+      if (row.contact_id) logActivity(app, locationId, row.contact_id, 'payment.refunded', `Stripe refund: ${money(amount, String(charge.currency ?? row.currency))}`);
       app.events.emit(locationId, 'payment.refunded', { contactId: row.contact_id, invoiceId: row.invoice_id, productId: row.product_id, amount_cents: amount, currency: String(charge.currency ?? row.currency).toUpperCase(), full: charge.refunded === true, paymentIntent: charge.payment_intent ?? null });
       return { handled: 'refunded', invoiceId: row.invoice_id };
     }

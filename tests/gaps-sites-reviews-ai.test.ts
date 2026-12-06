@@ -39,7 +39,7 @@ describe('video testimonials', () => {
     await t.api.put('/api/video-testimonials/page', { active: true });
     const slug = g.page.slug;
     const page = await (await t.api.raw(`/testimonials/${slug}`)).text();
-    expect(page).toContain('Video senden');
+    expect(page).toContain('Submit video');
     expect(page).toContain('capture="user"');
     const start = (b: any) => t.api.raw(`/testimonials/${slug}/start`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(b) });
     expect((await start({ name: 'Anna', size: 100 })).status).toBe(400);

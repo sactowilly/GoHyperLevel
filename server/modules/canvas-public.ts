@@ -35,7 +35,7 @@ document.getElementById('zin').onclick=function(){zoom(1.25,wrap.clientWidth/2,w
 document.getElementById('zout').onclick=function(){zoom(0.8,wrap.clientWidth/2,wrap.clientHeight/2);};
 document.getElementById('zfit').onclick=fit;
 window.addEventListener('resize',fit);fit();
-setInterval(function(){if(document.hidden)return;fetch('/api/public/canvas/'+tok+'?seq='+seq).then(function(r){return r.ok?r.json():null;}).then(function(d){if(!d){document.getElementById('state').textContent='Link nicht mehr gültig';return;}if(d.unchanged)return;seq=d.seq;stage.innerHTML=d.svg;document.getElementById('state').textContent='aktualisiert';}).catch(function(){});},15000);
+setInterval(function(){if(document.hidden)return;fetch('/api/public/canvas/'+tok+'?seq='+seq).then(function(r){return r.ok?r.json():null;}).then(function(d){if(!d){document.getElementById('state').textContent='Link is no longer valid';return;}if(d.unchanged)return;seq=d.seq;stage.innerHTML=d.svg;document.getElementById('state').textContent='Updated';}).catch(function(){});},15000);
 })();`;
 const VIEWER_HASH = `sha256-${createHash('sha256').update(VIEWER_JS).digest('base64')}`;
 
@@ -87,12 +87,12 @@ export const canvasPublicModule: Module = {
 
     router.get('/canvas/s/:token', 'public', (ctx) => {
       const hit = shared(ctx.params.token);
-      if (!hit) return page('Link ungültig', `<div class="msg"><h1>Link ungültig</h1><p>Dieser Link ist abgelaufen oder wurde widerrufen.</p></div>`, { brand: brand() });
+      if (!hit) return page('Invalid link', `<div class="msg"><h1>Invalid link</h1><p>This link has expired or been revoked.</p></div>`, { brand: brand() });
       db.run('UPDATE canvas_shares SET views = views + 1, last_used_at = ? WHERE id = ?', now(), hit.share.id);
       const b = hit.board;
       return page(
         b.name,
-        `<header><h1>${esc(b.name)}</h1><span class="badge">Nur ansehen</span><span class="badge" id="state">live</span></header><div id="wrap"><div id="stage">${publicSvg(b)}</div><div class="tools"><button id="zout" aria-label="Verkleinern">−</button><button id="zfit" aria-label="Einpassen">⤢</button><button id="zin" aria-label="Vergrößern">+</button></div></div>`,
+        `<header><h1>${esc(b.name)}</h1><span class="badge">View only</span><span class="badge" id="state">Live</span></header><div id="wrap"><div id="stage">${publicSvg(b)}</div><div class="tools"><button id="zout" aria-label="Zoom out">−</button><button id="zfit" aria-label="Fit to screen">⤢</button><button id="zin" aria-label="Zoom in">+</button></div></div>`,
         { token: ctx.params.token, seq: b.seq, brand: brand() },
       );
     });

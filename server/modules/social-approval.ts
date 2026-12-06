@@ -116,16 +116,16 @@ export const socialApprovalModule: Module = {
 ${a.note ? `<p class="muted">Anmerkung: ${escapeHtml(a.note)}</p>` : ''}
 ${done ? '' : `<form method="post" action="/social-review/${escapeHtml(raw)}/${escapeHtml(a.id)}">
 <label for="n-${escapeHtml(a.id)}">Anmerkung (optional)</label><textarea id="n-${escapeHtml(a.id)}" name="note" rows="2"></textarea>
-<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px"><button name="decision" value="approved">✓ Freigeben</button><button name="decision" value="changes" class="secondary">Änderung wünschen</button><button name="decision" value="rejected" class="secondary">Ablehnen</button></div></form>`}</div>`;
+<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px"><button name="decision" value="approved">✓ Approve</button><button name="decision" value="changes" class="secondary">Request changes</button><button name="decision" value="rejected" class="secondary">Reject</button></div></form>`}</div>`;
         })
         .join('');
-      const body = `<div class="wrap" style="max-width:640px"><h1>${escapeHtml(l.title || 'Social-Posts zur Freigabe')}</h1><p class="muted">${escapeHtml(loc?.name ?? '')} bittet dich, diese Posts zu prüfen.</p>${notice ? `<p role="status"><strong>${escapeHtml(notice)}</strong></p>` : ''}${cards || '<p>Keine Posts mehr offen.</p>'}</div>`;
+      const body = `<div class="wrap" style="max-width:640px"><h1>${escapeHtml(l.title || 'Social posts for review')}</h1><p class="muted">${escapeHtml(loc?.name ?? '')} asked you to review these posts.</p>${notice ? `<p role="status"><strong>${escapeHtml(notice)}</strong></p>` : ''}${cards || '<p>No posts left to review.</p>'}</div>`;
       const r = html(publicPage({ title: "Approval", body, head: '<meta name="robots" content="noindex, nofollow">' }));
       r.headers['cache-control'] = 'no-store';
       r.headers['referrer-policy'] = 'no-referrer';
       return r;
     };
-    const gone = () => html(publicPage({ title: "Link expired", body: '<div class="wrap"><div class="card"><h1>Link expired</h1><p class="muted">Bitte frag nach einem neuen Freigabe-Link.</p></div></div>' }), 404);
+    const gone = () => html(publicPage({ title: "Link expired", body: '<div class="wrap"><div class="card"><h1>Link expired</h1><p class="muted">Please ask for a new review link.</p></div></div>' }), 404);
     router.get('/social-review/:token', 'public', (ctx) => {
       const l = linkOf(ctx.params.token);
       return l ? reviewPage(ctx.params.token, l) : gone();
@@ -134,23 +134,23 @@ ${done ? '' : `<form method="post" action="/social-review/${escapeHtml(raw)}/${e
       const l = linkOf(ctx.params.token);
       if (!l) return gone();
       const a = rows('a.id = ? AND a.link_id = ?', ctx.params.id, l.id)[0];
-      if (!a) return reviewPage(ctx.params.token, l, 'Post nicht gefunden.');
+      if (!a) return reviewPage(ctx.params.token, l, 'Post not found.');
       const decision = String(ctx.body?.decision ?? '') as Status;
-      if (!['approved', 'changes', 'rejected'].includes(decision)) return reviewPage(ctx.params.token, l, 'Bitte eine Entscheidung wählen.');
-      if (a.status !== 'pending' && a.status !== 'changes') return reviewPage(ctx.params.token, l, 'Dieser Post ist schon entschieden.');
+      if (!['approved', 'changes', 'rejected'].includes(decision)) return reviewPage(ctx.params.token, l, 'Choose an action.');
+      if (a.status !== 'pending' && a.status !== 'changes') return reviewPage(ctx.params.token, l, 'This post has already been reviewed.');
       const note = String(ctx.body?.note ?? '').trim().slice(0, 1000);
       db.run('UPDATE social_approvals SET status = ?, note = ?, decided_at = ?, updated_at = ? WHERE id = ?', decision, note, now(), now(), a.id);
       app.events.emit(l.location_id, 'social.approval', { approvalId: a.id, decision, note });
       if (decision === 'approved') await schedule({ ...a, status: 'approved' });
-      return reviewPage(ctx.params.token, l, decision === 'approved' ? 'Danke – freigegeben.' : decision === 'changes' ? 'Danke – wir passen den Post an.' : 'Danke – der Post wird nicht veröffentlicht.');
+      return reviewPage(ctx.params.token, l, decision === 'approved' ? 'Thanks – approved.' : decision === 'changes' ? 'Thanks – we’ll update the post.' : 'Thanks – the post will not be published.');
     });
 
     // --- MCP ---------------------------------------------------------------------------------------------------------------------
     const TOOLS: Tool[] = [
       {
         name: 'ghl_social_approval_list',
-        title: 'Social-Freigaben anzeigen',
-        description: 'Listet Social-Posts, die per Magic-Link beim Kunden zur Freigabe liegen, mit Status (pending, approved, changes, rejected, scheduled) und Anmerkung des Kunden.',
+        title: 'List social post approvals',
+        description: 'List social posts awaiting customer approval through a magic link, with their status (pending, approved, changes, rejected, scheduled) and the customer’s note.',
         inputSchema: { type: 'object', properties: { location_id: { type: 'string' } }, required: ['location_id'], additionalProperties: false },
         annotations: { readOnlyHint: true, openWorldHint: false },
         untrusted: true,
@@ -158,14 +158,14 @@ ${done ? '' : `<form method="post" action="/social-review/${escapeHtml(raw)}/${e
       },
       {
         name: 'ghl_social_approval_create',
-        title: 'Social-Posts zur Freigabe schicken',
-        description: 'Legt einen Freigabe-Link für einen oder mehrere Social-Posts an (ohne Login für den Kunden). Gibt die URL zurück – sie wird nicht automatisch verschickt. Freigegebene Posts werden über den Social Planner eingeplant.',
+        title: 'Send social posts for approval',
+        description: 'Create an approval link for one or more social posts. Customers do not need to sign in. Returns the URL without sending it automatically. Approved posts are scheduled through the Social Planner.',
         inputSchema: {
           type: 'object',
           properties: {
             location_id: { type: 'string' },
             title: { type: 'string' },
-            posts: { type: 'array', items: { type: 'object', properties: { content: { type: 'string' }, integration_ids: { type: 'array', items: { type: 'string' } }, date: { type: 'string', description: 'ISO-Zeitpunkt' } }, required: ['content'] } },
+            posts: { type: 'array', items: { type: 'object', properties: { content: { type: 'string' }, integration_ids: { type: 'array', items: { type: 'string' } }, date: { type: 'string', description: 'ISO date and time' } }, required: ['content'] } },
           },
           required: ['location_id', 'posts'],
           additionalProperties: false,

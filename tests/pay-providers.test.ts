@@ -166,12 +166,12 @@ describe('settings', () => {
   it('checks PayPal credentials on save, seals them and never sends them back', async () => {
     const bad = await t.api.put('/api/pay/providers/paypal', { ...PP, client_secret: 'EwrongSecretForTests00000000000' });
     expect(bad.status).toBe(400);
-    expect(bad.data.error).toMatch(/PayPal lehnt die Zugangsdaten ab/);
+    expect(bad.data.error).toMatch(/access denied \(401\)/);
     const ok = await t.api.put('/api/pay/providers/paypal', { ...PP, mode: 'sandbox' });
     expect(ok.status, JSON.stringify(ok.data)).toBe(200);
     const pp = ok.data.providers.find((p: any) => p.id === 'paypal');
     expect(pp).toMatchObject({ ready: true, webhook_set: true, options: { mode: 'sandbox', pay_later: true }, webhook_url: `http://localhost/hooks/paypal/${loc}` });
-    expect(pp.methods).toEqual(['PayPal', 'Später bezahlen']);
+    expect(pp.methods).toEqual(['PayPal', 'Pay Later']);
     expect(JSON.stringify(ok.data)).not.toContain(PP.client_secret);
     expect(JSON.stringify(ok.data)).not.toContain(PP.client_id);
     const row = t.app.db.get<any>('SELECT secrets FROM pay_accounts WHERE location_id = ? AND provider = ?', loc, 'paypal')!;
@@ -197,8 +197,8 @@ describe('invoices through the registry', () => {
   it('PayPal: the invoice page offers it, the pay page sends the buyer to PayPal, the webhook captures and books the payment', async () => {
     const inv = await invoice(11900);
     const page = (await t.api.get(`/i/${inv.public_token}`)).data as string;
-    expect(page).toContain('Jetzt online bezahlen');
-    expect(page).toContain('Später bezahlen');
+    expect(page).toContain('Pay online now');
+    expect(page).toContain('Pay Later');
     const pay = loc303(await t.api.post(`/i/${inv.public_token}/pay-options`, {}, { 'content-type': 'application/x-www-form-urlencoded' }));
     expect(pay).toMatch(/^\/pay\/ps_/);
     const sid = pay.split('/')[2];
@@ -279,8 +279,8 @@ describe('invoices through the registry', () => {
     const inv = await invoice(2380);
     const page = (await t.api.get(`/i/${inv.public_token}`)).data as string;
     // Stripe's own button stays, the registry adds the others
-    expect(page).toContain('Jetzt bezahlen (Karte, SEPA, Apple Pay');
-    expect(page).toContain('Mit PayPal oder Mollie bezahlen');
+    expect(page).toContain('Pay now (card, SEPA, Apple Pay');
+    expect(page).toContain('Pay with PayPal or Mollie');
     const sid = loc303(await t.api.post(`/i/${inv.public_token}/pay-options`, {})).split('/')[2];
     const go = await t.api.raw(`/pay/${sid}/go`, { method: 'POST', headers: { 'content-type': 'application/x-www-form-urlencoded' }, body: 'provider=stripe', redirect: 'manual' });
     expect(go.headers.get('location')).toMatch(/^https:\/\/checkout\.stripe\.com\/c\/pay\/cs_test_reg/);
@@ -327,7 +327,7 @@ describe('buy links with another provider', () => {
     const p = (await t.api.post('/api/products', { name: 'Abo', price_cents: 1000, recurring: 'month' })).data;
     expect((await t.api.get(`/buy/${p.id}`)).data).not.toContain('name="provider"');
     const r = await t.api.raw(`/buy/${p.id}`, { method: 'POST', headers: { 'content-type': 'application/x-www-form-urlencoded' }, body: 'provider=paypal' });
-    expect(await r.text()).toContain('Abos lassen sich nur mit Karte oder SEPA (Stripe) abschließen');
+    expect(await r.text()).toContain('Subscriptions can only be paid by card or SEPA (Stripe).');
   });
 });
 

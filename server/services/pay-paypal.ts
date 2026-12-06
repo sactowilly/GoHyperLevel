@@ -23,7 +23,7 @@ async function accessToken(app: App, acc: Account): Promise<string> {
     headers: { authorization: `Basic ${Buffer.from(`${acc.secrets.client_id}:${acc.secrets.client_secret}`).toString('base64')}`, 'content-type': 'application/x-www-form-urlencoded', accept: 'application/json' },
     body: 'grant_type=client_credentials',
   });
-  if (!j.access_token) throw new PayError(502, 'PayPal hat kein Zugriffstoken geliefert');
+  if (!j.access_token) throw new PayError(502, 'PayPal did not return an access token');
   tokens.set(cacheKey, { token: String(j.access_token), until: Date.now() + Math.max(60, Number(j.expires_in ?? 3000) - 120) * 1000 });
   if (tokens.size > 2000) tokens.clear();
   return String(j.access_token);
@@ -41,7 +41,7 @@ export async function paypalApi(app: App, acc: Account, method: 'GET' | 'POST', 
 
 const accOf = (app: App, locationId: string): Account => {
   const a = accountOf(app, locationId, 'paypal');
-  if (!a?.secrets.client_id || !a.secrets.client_secret) throw new PayError(409, 'PayPal ist für diesen Sub-Account nicht eingerichtet');
+  if (!a?.secrets.client_id || !a.secrets.client_secret) throw new PayError(409, 'PayPal is not configured for this sub-account');
   return a;
 };
 
@@ -95,7 +95,7 @@ export async function verifyPaypalWebhook(app: App, acc: Account, headers: Recor
 export const paypalProvider: PayProvider = {
   id: 'paypal',
   label: 'PayPal',
-  methods: (app, locationId) => ['PayPal', ...(accountOf(app, locationId, 'paypal')?.options.pay_later === false ? [] : ['Später bezahlen'])],
+  methods: (app, locationId) => ['PayPal', ...(accountOf(app, locationId, 'paypal')?.options.pay_later === false ? [] : ['Pay Later'])],
   ready: (app, locationId) => {
     const a = accountOf(app, locationId, 'paypal');
     return !!(a?.secrets.client_id && a.secrets.client_secret);
@@ -140,7 +140,7 @@ export const paypalProvider: PayProvider = {
   },
   async refund(app: App, s: PaySession, amountCents: number) {
     const acc = accOf(app, s.location_id);
-    if (!s.capture_ref) throw new PayError(409, 'Zu dieser PayPal-Zahlung fehlt die Capture-ID – bitte bei PayPal erstatten');
+    if (!s.capture_ref) throw new PayError(409, 'This PayPal payment has no capture ID. Issue the refund in PayPal.');
     const r = await paypalApi(app, acc, 'POST', `/v2/payments/captures/${encodeURIComponent(s.capture_ref)}/refund`, { amount: { value: amountValue(amountCents), currency_code: s.currency } }, { 'paypal-request-id': `ref-${s.id}-${s.refunded_cents}-${amountCents}` });
     return { id: String(r?.id ?? '') };
   },
