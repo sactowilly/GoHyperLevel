@@ -165,7 +165,7 @@ export const communityFeedModule: Module = {
       const action = `${kit.postHref(p, g, post.id)}/vote`;
       const results = poll.options.map((o) => `<div class="o${o.mine ? ' mine' : ''}"><i style="width:${Math.round((o.votes / base) * 100)}%"></i><span>${escapeHtml(o.text)}${o.mine ? ' ✓' : ''}</span><span class="n">${o.votes} · ${Math.round((o.votes / base) * 100)} %</span></div>`).join('');
       const form = `<form method="post" action="${action}">${kit.tokenInput(m)}${poll.options.map((o) => `<label class="o"><span><input type="${poll.multi ? 'checkbox' : 'radio'}" name="option" value="${escapeHtml(o.id)}"${o.mine ? ' checked' : ''}${poll.multi ? '' : ' required'}>${escapeHtml(o.text)}</span></label>`).join('')}<button class="btn" style="margin-top:6px">${poll.voted ? "Change reply" : 'Abstimmen'}</button></form>`;
-      const foot = `${poll.voters} ${poll.voters === 1 ? "Voice" : "Votes"}${poll.multi ? ' · Mehrfachauswahl' : ''}${poll.closes_at ? ` · ${poll.closed ? 'beendet' : `endet in ${untilText(poll.closes_at)}`}` : ''}`;
+      const foot = `${poll.voters} ${poll.voters === 1 ? "Vote" : "Votes"}${poll.multi ? ' · Multiple answers allowed' : ''}${poll.closes_at ? ` · ${poll.closed ? 'closed' : `ends in ${untilText(poll.closes_at)}`}` : ''}`;
       return `<div class="cm-poll"><h3>📊 ${escapeHtml(poll.question)}</h3>${showResults ? results : ''}${showResults && !poll.closed ? `<details style="margin-top:8px"><summary class="cm-link" style="min-height:40px;display:flex;align-items:center">${poll.voted ? "Change reply" : 'Abstimmen'}</summary>${form}</details>` : showResults ? '' : form}<div class="ft">${escapeHtml(foot)}</div></div>`;
     };
 

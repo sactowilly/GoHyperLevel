@@ -142,7 +142,7 @@ export const siteSeoModule: Module = {
     ];
 
     // --- MCP ---------------------------------------------------------------------------------------------------------------------
-    const loc = { location_id: { type: 'string', description: 'Sub-Account/Projekt-ID' } };
+    const loc = { location_id: { type: 'string', description: 'Sub-account/project ID' } };
     const TOOLS: Tool[] = [
       {
         name: 'ghl_site_seo_check',

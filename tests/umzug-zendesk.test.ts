@@ -20,7 +20,7 @@ describe('Zendesk: pure parts', () => {
   it('accepts only a plain subdomain', () => {
     expect(zendeskBase('Muster')).toBe('https://muster.zendesk.com/api/v2');
     expect(zendeskBase('https://muster.zendesk.com/agent/')).toBe('https://muster.zendesk.com/api/v2');
-    expect(() => zendeskBase('evil.example.com/x')).toThrow(/ungültig/);
+    expect(() => zendeskBase('evil.example.com/x')).toThrow(/invalid/i);
     expect(() => zendeskBase('a b')).toThrow();
     expect(() => zendeskBase('')).toThrow();
   });
@@ -56,7 +56,7 @@ describe('Zendesk: connect and preview', () => {
     expect(refs).toEqual(expect.arrayContaining(['uf:kundennummer', 'uf:geburtstag']));
     expect(refs).not.toContain('uf:alt');
     expect(r.data.mapping).toMatchObject({ email: 'email', first_name: 'first_name', phone: 'phone', org_name: 'company', tags: 'tag', notes: 'note', 'uf:kundennummer': 'new:text:Kundennummer', 'uf:geburtstag': 'new:date:Geburtstag' });
-    expect(r.data.warnings.join(' ')).toContain('Kommentare einzeln');
+    expect(r.data.warnings.join(' ')).toContain('comments for each ticket separately');
   });
 });
 
@@ -89,7 +89,7 @@ describe('Zendesk: import', () => {
 
   it('marks support contacts as having given no advertising consent', () => {
     expect(h.ledger('anna@example.com')).toMatchObject([{ channel: 'email', action: 'declined', source_label: 'Import from Zendesk' }]);
-    expect(h.ledger('anna@example.com')[0].note).toContain('keine Werbeeinwilligung');
+    expect(h.ledger('anna@example.com')[0].note).toContain('Zendesk does not record marketing consent');
     const row = h.email('anna@example.com');
     expect(h.t.app.services.consent.allowMarketing(h.loc(), { id: row.id, dnd: row.dnd }, 'email').allow).toBe(false);
     expect(row.dnd).toBe(0);
@@ -115,9 +115,9 @@ describe('Zendesk: import', () => {
     const reply = ev.find((e) => e.type === 'reply')!;
     expect(reply.body).toBe('Agnes Agent:\n\nWir schauen nach.');
     expect(reply.created_at).toBe('2024-03-01T10:00:00.000Z');
-    expect(ev.filter((e) => e.type === 'note').map((e) => e.body)).toEqual(expect.arrayContaining([expect.stringContaining('Aus Zendesk übernommen (Ticket #500)'), expect.stringContaining('Agnes Agent:\n\nBuchhaltung fragen')]));
-    expect(ev.find((e) => e.type === 'note')!.body).toContain('Bearbeiter dort: Agnes Agent');
-    expect(ev[ev.length - 1].body).toContain('Anhänge (liegen bei Zendesk): bestellung.pdf');
+    expect(ev.filter((e) => e.type === 'note').map((e) => e.body)).toEqual(expect.arrayContaining([expect.stringContaining('Imported from Zendesk (ticket #500)'), expect.stringContaining('Agnes Agent:\n\nBuchhaltung fragen')]));
+    expect(ev.find((e) => e.type === 'note')!.body).toContain('Assignee there: Agnes Agent');
+    expect(ev[ev.length - 1].body).toContain('Attachments (hosted by Zendesk): bestellung.pdf');
     const html = h.t.app.db.all<any>("SELECT body FROM ticket_events WHERE type = 'reply' AND ticket_id = (SELECT id FROM tickets WHERE location_id = ? AND subject = 'Passwort vergessen')", h.loc());
     expect(html[0].body).toContain('Link zum Zurücksetzen ist unterwegs.');
     const tt = h.one("SELECT last_customer_at, last_agent_at FROM tickets WHERE location_id = ? AND subject = 'Rechnung fehlt'");
@@ -135,7 +135,7 @@ describe('Zendesk: import', () => {
     expect(konto.body).toContain('[Anmelden](https://muster.example.com/signup)');
     expect(JSON.parse(konto.tags)).toEqual(['konto', 'start']);
     expect(arts.find((a) => a.title === 'Entwurf zur API')!.body).toContain('- eins');
-    expect(imported.warnings.join('\n')).toContain('Bilder oder Anhänge liegen noch bei Zendesk');
+    expect(imported.warnings.join('\n')).toContain('images or attachments remain in Zendesk');
   });
 
   it('reports the counts of every kind', () => {

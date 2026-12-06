@@ -32,14 +32,14 @@ describe('sevDesk: pure parts', () => {
     expect(p.company).toBeUndefined();
     expect(p.contact).toMatchObject({ ext: 'c:200', org: 'co:100' });
     expect(p.contact.values).toMatchObject({ first_name: 'Anna', last_name: 'Alt' });
-    expect(sevdeskContact(fake.contacts[3], undefined)!.contact.tags).toEqual(['Interessent']);
+    expect(sevdeskContact(fake.contacts[3], undefined)!.contact.tags).toEqual(['Prospect']);
   });
   it('turns a document into a history entry, with the status words of sevDesk – and nothing for drafts', () => {
     const a = sevdeskDocument(KIND.inv as any, fake.invoices[2])!;
-    expect(nb(a.summary)).toBe('Rechnung RE-3 · 59,50 € · offen · aus sevDesk');
-    expect(a.data).toMatchObject({ number: 'RE-3', date: '2024-02-29', due: '2024-03-14', total: 59.5, open: 59.5, status: 'offen' });
+    expect(nb(a.summary)).toBe('Invoice RE-3 · 59,50 € · open · from sevDesk');
+    expect(a.data).toMatchObject({ number: 'RE-3', date: '2024-02-29', due: '2024-03-14', total: 59.5, open: 59.5, status: 'open' });
     expect(sevdeskDocument(KIND.inv as any, fake.invoices[1])).toBeUndefined();
-    expect(nb(sevdeskDocument(KIND.inv as any, fake.invoices[3])!.summary)).toBe('Stornorechnung RE-4 · 1.190,00 € · teilweise bezahlt · aus sevDesk');
+    expect(nb(sevdeskDocument(KIND.inv as any, fake.invoices[3])!.summary)).toBe('Cancellation invoice RE-4 · 1.190,00 € · partly paid · from sevDesk');
     expect(sevdeskDocument(KIND.inv as any, fake.invoices[0])!.data?.open).toBeNull();
   });
 });
@@ -61,7 +61,7 @@ describe('sevDesk: connect and preview', () => {
     expect(total('invoices')).toBe(5);
     expect(total('credit_notes')).toBe(1);
     expect(total('orders')).toBe(2);
-    expect(r.data.warnings.join(' ')).toContain('nicht als Rechnungen in HyperLevel');
+    expect(r.data.warnings.join(' ')).toContain('not as HyperLevel invoices');
     expect(r.data.fields.map((f: any) => f.ref)).toContain('vat_id');
   });
 });
@@ -79,7 +79,7 @@ describe('sevDesk: import', () => {
     expect(h.email('anna@muster.example.com')).toMatchObject({ first_name: 'Anna', last_name: 'Alt', company: 'Muster GmbH', phone: '+491701234567' });
     expect(h.email('info@muster.example.com')).toMatchObject({ last_name: 'Muster GmbH', company: 'Muster GmbH', phone: '+49301234567', city: 'Berlin' });
     expect(h.email('ben@example.com')).toBeTruthy();
-    expect(h.tags('ben@example.com')).toEqual(['Interessent']);
+    expect(h.tags('ben@example.com')).toEqual(['Prospect']);
     // the main address is taken, not the first one
     expect(h.count('contacts')).toBe(3);
     expect(h.q('SELECT name FROM companies WHERE location_id = ?').map((c: any) => c.name)).toEqual(['Muster GmbH']);
@@ -89,13 +89,13 @@ describe('sevDesk: import', () => {
 
   it('files the documents in the history of their contact, not as invoices', () => {
     expect(docs('info@muster.example.com').map((d: any) => d.summary)).toEqual([
-      'Rechnung RE-1 · 1.190,00 € · bezahlt · aus sevDesk',
-      'Gutschrift GU-1 · 100,00 € · offen · aus sevDesk',
-      'Angebot AN-1 · 500,00 € · angenommen · aus sevDesk',
-      'Lieferschein LI-1 · 0,00 € · versendet · aus sevDesk',
+      'Invoice RE-1 · 1.190,00 € · paid · from sevDesk',
+      'Credit note GU-1 · 100,00 € · open · from sevDesk',
+      'Quote AN-1 · 500,00 € · accepted · from sevDesk',
+      'Delivery note LI-1 · 0,00 € · sent · from sevDesk',
     ]);
-    expect(docs('anna@muster.example.com').map((d: any) => d.summary)).toEqual(['Rechnung RE-3 · 59,50 € · offen · aus sevDesk']);
-    expect(docs('ben@example.com').map((d: any) => d.summary)).toEqual(['Stornorechnung RE-4 · 1.190,00 € · teilweise bezahlt · aus sevDesk']);
+    expect(docs('anna@muster.example.com').map((d: any) => d.summary)).toEqual(['Invoice RE-3 · 59,50 € · open · from sevDesk']);
+    expect(docs('ben@example.com').map((d: any) => d.summary)).toEqual(['Cancellation invoice RE-4 · 1.190,00 € · partly paid · from sevDesk']);
     expect(h.count('invoices')).toBe(0);
     // the draft and the invoice of an unknown contact are not written
     expect(h.lines(imported).activities).toMatchObject({ created: 6, skipped: 1 });

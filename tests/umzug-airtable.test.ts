@@ -62,7 +62,7 @@ describe('Airtable: pure parts', () => {
   it('reads a base id from a link and refuses nonsense', () => {
     expect(baseId('https://airtable.com/appAbCdEfGhIjKlM/tblX/viwY')).toBe('appAbCdEfGhIjKlM');
     expect(baseId('')).toBeUndefined();
-    expect(() => baseId('foo')).toThrow(/Base-ID/);
+    expect(() => baseId('foo')).toThrow(/base ID/i);
   });
 });
 
@@ -84,7 +84,7 @@ describe('Airtable: connect and preview', () => {
     expect(total('bases')).toBe(2);
     expect(total('tables')).toBe(3);
     expect(total('records')).toBe(6);
-    expect(r.data.warnings.join(' ')).toContain('30 Sekunden');
+    expect(r.data.warnings.join(' ')).toContain('30-second cooldown');
   });
 });
 
@@ -108,7 +108,7 @@ describe('Airtable: import', () => {
     expect(defs.map((d: any) => [d.key, d.type])).toEqual([['name', 'text'], ['e_mail', 'email'], ['telefon', 'phone'], ['branche', 'select'], ['tags', 'multiselect'], ['umsatz', 'currency'], ['quote', 'number'], ['bewertung', 'number'], ['dauer', 'text'], ['aktiv', 'checkbox'], ['kunde_seit', 'date'], ['angelegt', 'datetime'], ['betreuer', 'text'], ['dateien', 'text'], ['anrede', 'text'], ['projektsumme', 'number'], ['projektnamen', 'text'], ['nr', 'number'], ['notiz', 'textarea'], ['webseite', 'url']]);
     expect(JSON.parse(defs.find((d: any) => d.key === 'branche').options)).toEqual(['IT', 'Handel']);
     expect(defs.find((d: any) => d.key === 'name').label).toBe('Name');
-    expect(imported.warnings.join(' ')).toContain('Anhänge werden nicht kopiert');
+    expect(imported.warnings.join(' ')).toContain('attachments are not copied');
     expect(imported.warnings.join(' ')).toContain('Aktion (button)');
   });
 
@@ -125,7 +125,7 @@ describe('Airtable: import', () => {
     // an invalid e-mail is left out and noted, the record stays
     expect(recs[1].properties.e_mail).toBeUndefined();
     expect(recs[1].properties.name).toBe('Beispiel AG');
-    expect(imported.warnings.join(' ')).toContain('passt nicht zum Typ');
+    expect(imported.warnings.join(' ')).toContain('does not match the field type');
     // a record without any value still exists
     expect(recs[2].display).toBe('');
     expect(records(objectType('CRM › Projekte')!.key)[0].properties).toMatchObject({ name: 'Relaunch', budget: 5000, start: '2024-03-01T09:30:00.000Z' });
@@ -205,7 +205,7 @@ describe('Airtable: undo', () => {
     h.t.app.services.customObjects.upsert(h.loc(), k.key, { properties: { name: 'Eigener Kunde' } }, { quiet: true });
     const undone = await h.undo(again.id);
     expect(undone.undo.kept).toMatchObject({ object_types: 1 });
-    expect(undone.undo.notes.join(' ')).toContain('Ein eigenes Objekt bleibt');
+    expect(undone.undo.notes.join(' ')).toContain('A custom object was kept');
     expect(objectType('CRM › Kunden')).toBeTruthy();
     expect(records(k.key)).toHaveLength(1);
   });

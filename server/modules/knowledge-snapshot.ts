@@ -50,7 +50,7 @@ const euro = (cents: number) => `${Math.round(cents / 100).toLocaleString('de-DE
 export function learningsMarkdown(app: App, locationId: string): string {
   const db = app.db;
   const loc = app.location(locationId);
-  const lines: string[] = [`Stand ${new Date().toISOString().slice(0, 10)} · aus „${loc?.name ?? "Sub-account"}“. Erzeugt beim Erstellen des Snapshots – Zahlen, keine Meinungen.`, ''];
+  const lines: string[] = [`As of ${new Date().toISOString().slice(0, 10)} · from “${loc?.name ?? "Sub-account"}”. Generated when the snapshot was created; numbers, not opinions.`, ''];
 
   const camps = db.all<{ id: string; name: string; subject: string; sent: number; opened: number; clicked: number }>(
     `SELECT c.id, c.name, c.subject,
@@ -60,13 +60,13 @@ export function learningsMarkdown(app: App, locationId: string): string {
      FROM campaigns c WHERE c.location_id = ? AND c.channel = 'email' AND c.status IN ('sent', 'sending')`,
     locationId,
   ).filter((c) => c.sent >= 20);
-  lines.push('## E-Mail: Betreffzeilen, die geöffnet wurden', '');
+  lines.push('## Email: subject lines that were opened', '');
   if (camps.length) {
     const top = [...camps].sort((a, b) => b.opened / b.sent - a.opened / a.sent).slice(0, 5);
     const avg = pct(camps.reduce((n, c) => n + c.opened, 0), camps.reduce((n, c) => n + c.sent, 0));
-    lines.push(`Durchschnittliche Öffnungsrate: ${avg} % über ${camps.length} Kampagnen.`, '', '| Betreff | Gesendet | Geöffnet | Geklickt |', '|---|---|---|---|');
+    lines.push(`Average open rate: ${avg}% across ${camps.length} campaigns.`, '', '| Subject | Sent | Opened | Clicked |', '|---|---|---|---|');
     for (const c of top) lines.push(`| ${(c.subject || c.name).replace(/\|/g, '/')} | ${c.sent} | ${pct(c.opened, c.sent)} % | ${pct(c.clicked, c.sent)} % |`);
-  } else lines.push('Noch keine E-Mail-Kampagne mit mindestens 20 Empfängern.');
+  } else lines.push('No email campaigns with at least 20 recipients yet.');
   lines.push('');
 
   const sources = db.all<{ source: string; n: number; won: number; won_value: number }>(
@@ -75,11 +75,11 @@ export function learningsMarkdown(app: App, locationId: string): string {
      FROM contacts c LEFT JOIN opportunities o ON o.contact_id = c.id WHERE c.location_id = ? GROUP BY 1 ORDER BY won_value DESC, n DESC LIMIT 8`,
     locationId,
   );
-  lines.push('## Lead-Quellen: woher die Kunden kommen', '');
+  lines.push('## Lead sources: where customers come from', '');
   if (sources.length) {
-    lines.push('| Quelle | Kontakte | Gewonnene Deals | Gewonnener Umsatz |', '|---|---|---|---|');
+    lines.push('| Source | Contacts | Deals won | Revenue won |', '|---|---|---|---|');
     for (const r of sources) lines.push(`| ${r.source.replace(/\|/g, '/')} | ${r.n} | ${r.won} | ${euro(r.won_value)} |`);
-  } else lines.push('Noch keine Kontakte.');
+  } else lines.push('No contacts yet.');
   lines.push('');
 
   const channels = db.all<{ channel: string; inbound: number; outbound: number }>(
@@ -288,7 +288,7 @@ export function knowledgeParts(app: App): SnapshotPart[] {
     export: (_a, loc, only) => (only ? [] : [{ title: 'Learnings', icon: '📈', body: learningsMarkdown(app, loc) }]),
     apply: (_a, loc, items, c) => {
       if (!items.length || !has('wiki_spaces')) return void (c.created.knowledge_learnings = 0);
-      const spaceId = insertSpace(app, loc, { name: 'Learnings', icon: '📈', description: 'Was im Ursprungs-Sub-Account funktioniert hat – Startwerte für diesen Markt.' });
+      const spaceId = insertSpace(app, loc, { name: 'Learnings', icon: '📈', description: 'What worked in the source sub-account; starting points for this market.' });
       for (const p of items.slice(0, 20)) insertPage(app, loc, spaceId, null, p as any);
       c.created.knowledge_learnings = Math.min(items.length, 20);
     },
@@ -360,7 +360,7 @@ export async function translateKnowledge(app: App, d: SnapshotData, locationId: 
       locationId,
       purpose: 'snapshot_translate',
       userId,
-      system: [{ text: `Du übersetzt das Wissen eines Unternehmens (Anweisungen für KI-Agenten, Notizen, Wiki- und Hilfe-Artikel) ins ${language} und passt es an diesen Markt an (Anrede, Datums- und Zahlenformate, Feiertage). Namen, Marken, Links, E-Mail-Adressen, Tags, Code und Platzhalter wie {{contact.first_name}} bleiben unverändert, Markdown bleibt erhalten. Gib genau so viele Texte in derselben Reihenfolge zurück.` }],
+      system: [{ text: `Translate the company's knowledge (AI agent instructions, notes, wiki pages, and help articles) into ${language} and adapt it to that market (forms of address, date and number formats, holidays). Keep names, brands, links, email addresses, tags, code, and placeholders such as {{contact.first_name}} unchanged. Preserve Markdown. Return the same number of texts in the same order.` }],
       user: JSON.stringify({ texts: batch.map(([get]) => get()) }),
       schema: TRANSLATE_SCHEMA,
       maxTokens: 16_000,
@@ -370,9 +370,9 @@ export async function translateKnowledge(app: App, d: SnapshotData, locationId: 
     try {
       outTexts = JSON.parse(String(r.text ?? '').replace(/^```(json)?|```$/g, '').trim()).texts;
     } catch {
-      throw new Error('Die Übersetzung kam nicht im erwarteten Format zurück – nichts wurde angewendet');
+      throw new Error('The translation response was not in the expected format; nothing was applied.');
     }
-    if (!Array.isArray(outTexts) || outTexts.length !== batch.length) throw new Error('Die Übersetzung war unvollständig – nichts wurde angewendet');
+    if (!Array.isArray(outTexts) || outTexts.length !== batch.length) throw new Error('The translation was incomplete; nothing was applied.');
     batch.forEach(([, set], i) => set(String(outTexts[i] ?? '')));
     done += batch.length;
   }

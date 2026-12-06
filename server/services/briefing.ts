@@ -344,7 +344,7 @@ export function greetingName(user: { id?: string; name?: string | null } | null 
 
 /** The spoken mentor sentence by the rules: greeting, how many things need the person, the top ones, the first step. Pure. */
 export function rulesSay(hotspots: Hotspot[], next: NextStep[], o: { lang: Lang; hm: string; name?: string }): string {
-  const L = (de: string, en: string) => (o.lang === 'en' ? en : de);
+  const L = (_de: string, en: string) => en;
   const h = Number(o.hm.slice(0, 2));
   const hello = h < 11 ? L("Good morning", 'Good morning') : h < 18 ? L("Hello", 'Hello') : L("Good evening", 'Good evening');
   const who = o.name ? `, ${o.name}` : '';
@@ -361,9 +361,11 @@ export function rulesSay(hotspots: Hotspot[], next: NextStep[], o: { lang: Lang;
 /** All signals for one viewer (each read with their rights; a refused or failing one adds nothing), ranked. */
 export async function collectBriefing(app: App, ctx: Ctx, o: { lang: Lang; now?: Date; name?: string }): Promise<BriefingCore> {
   const now = o.now ?? new Date();
+  // English is the only UI language in this fork, including for legacy saved preferences.
+  const lang: Lang = 'en';
   const tz = app.location(ctx.locationId)?.timezone || 'Europe/Berlin';
-  const L = (de: string, en: string) => (o.lang === 'en' ? en : de);
-  const env: Env = { app, ctx, lang: o.lang, tz, now, L, get: (path) => callRoute(app, ctx, 'GET', path, {}, { quiet: true }) };
+  const L = (_de: string, en: string) => en;
+  const env: Env = { app, ctx, lang, tz, now, L, get: (path) => callRoute(app, ctx, 'GET', path, {}, { quiet: true }) };
   const found = await Promise.all(
     Object.values(COLLECTORS).map((c) =>
       c(env).catch(() => null), // a 403 (area not granted), a missing module or broken data: this signal stays silent
@@ -371,5 +373,5 @@ export async function collectBriefing(app: App, ctx: Ctx, o: { lang: Lang; now?:
   );
   const hotspots = rankHotspots(found.flat().filter((x): x is Hotspot => !!x));
   const next = nextSteps(hotspots);
-  return { hotspots, next, say: rulesSay(hotspots, next, { lang: o.lang, hm: hmInTz(now, tz), name: o.name }), sig: briefingSig(hotspots) };
+  return { hotspots, next, say: rulesSay(hotspots, next, { lang, hm: hmInTz(now, tz), name: o.name }), sig: briefingSig(hotspots) };
 }

@@ -19,7 +19,7 @@ const TOOLS: Tool[] = [
       'Die Vorlagengalerie: fertige deutsche E-Mail-Designs (Newsletter, Angebot, Willkommen, Event, Webinar, Kurs, Rechnung & Zahlung, Feiertage, B2B, Coach, Handwerk, E-Commerce, Feedback). Ohne use: Liste mit optionaler Suche (q) und Kategorie. Mit use (Schlüssel): legt daraus eine eigene E-Mail-Vorlage an (name optional), die sich im Designer weiter bearbeiten lässt.',
     inputSchema: {
       type: 'object',
-      properties: { location_id: { type: 'string', description: 'Sub-Account/Projekt-ID' }, q: { type: 'string', description: 'Suchwörter, z. B. „Rabatt“ oder „Webinar“' }, category: { type: 'string', enum: CATEGORIES.map((c) => c.key) }, use: { type: 'string', description: 'Schlüssel einer Vorlage aus der Liste' }, name: { type: 'string', description: 'Name der neuen Vorlage (mit use)' } },
+      properties: { location_id: { type: 'string', description: 'Sub-account/project ID' }, q: { type: 'string', description: 'Suchwörter, z. B. „Rabatt“ oder „Webinar“' }, category: { type: 'string', enum: CATEGORIES.map((c) => c.key) }, use: { type: 'string', description: 'Schlüssel einer Vorlage aus der Liste' }, name: { type: 'string', description: 'Name der neuen Vorlage (mit use)' } },
       additionalProperties: false,
     },
     annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: false },

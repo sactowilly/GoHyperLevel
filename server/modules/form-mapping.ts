@@ -66,7 +66,7 @@ const PROTECTED = ['id', 'location_id', 'owner_id', 'assigned_to', 'lifecycle_st
 const NO_FORM_TYPES = ['user', 'file'];
 /** Field types without an answer that could go anywhere. */
 const NO_ANSWER = ['heading', 'page_break', 'payment', 'file', 'signature'];
-const TARGET_LABEL: Record<MapTarget, string> = { company: "Company", opportunity: 'Deal', object: 'Objekt' };
+const TARGET_LABEL: Record<MapTarget, string> = { company: "Company", opportunity: 'Opportunity', object: 'Object' };
 
 const schema = (app: App): ObjectSchema => app.services.objectSchema;
 const assoc = (app: App): AssociationsService => app.services.associations;
@@ -78,24 +78,24 @@ function resolveKey(app: App, loc: string, target: MapTarget, key: string, objec
     const t = object && CUSTOM_OBJECT_RE.test(object) ? objectType(app, loc, object) : undefined;
     if (!t) return 'das Objekt gibt es in diesem Sub-Account nicht';
     const def = schema(app).defs(loc, t.key).find((d) => d.key === key);
-    if (!def) return `die Eigenschaft „${key}“ gibt es bei ${t.singular} nicht`;
-    if (NO_FORM_TYPES.includes(def.type)) return `„${def.label}“ (${def.type === 'user' ? 'Nutzer' : "File"}) kann ein Formular nicht setzen`;
+    if (!def) return `Property “${key}” does not exist on ${t.singular}`;
+    if (NO_FORM_TYPES.includes(def.type)) return `A form cannot set “${def.label}” (${def.type === 'user' ? 'user' : "file"})`;
     return { def, label: `${t.singular}: ${def.label}` };
   }
   const obj = target;
   if (key.startsWith('custom.')) {
     const def = schema(app).defs(loc, obj).find((d) => d.key === key.slice(7));
-    if (!def) return `die Eigenschaft „${key.slice(7)}“ gibt es nicht`;
-    if (NO_FORM_TYPES.includes(def.type)) return `„${def.label}“ (${def.type === 'user' ? 'Nutzer' : "File"}) kann ein Formular nicht setzen`;
+    if (!def) return `Property “${key.slice(7)}” does not exist`;
+    if (NO_FORM_TYPES.includes(def.type)) return `A form cannot set “${def.label}” (${def.type === 'user' ? 'user' : "file"})`;
     return { def, label: `${TARGET_LABEL[target]}: ${def.label}` };
   }
   const allowed: readonly string[] = target === 'company' ? COMPANY_KEYS : DEAL_KEYS;
-  if (!allowed.includes(key)) return PROTECTED.includes(key) || STANDARD_PROPS[obj]?.some((p) => p.key === key) ? `„${key}“ ist geschützt – ein Formular kann es nicht setzen` : `das Feld „${key}“ gibt es nicht`;
+  if (!allowed.includes(key)) return PROTECTED.includes(key) || STANDARD_PROPS[obj]?.some((p) => p.key === key) ? `“${key}” is protected and cannot be set by a form` : `Field “${key}” does not exist`;
   return { std: key, label: `${TARGET_LABEL[target]}: ${STANDARD_PROPS[obj]?.find((p) => p.key === key)?.label ?? key}` };
 }
 
 /**
- * The editor's mapping → what is stored. Throws a German message for anything that cannot work (strict, when the mapping itself is
+ * The editor's mapping → what is stored. Throws a message for anything that cannot work (strict, when the mapping itself is
  * sent); `lenient` (the fields changed, the mapping was not sent) drops what no longer fits instead. Returns undefined for "none".
  */
 export function cleanMapping(app: App, loc: string, input: any, fields: FormField[], opts: { lenient?: boolean; legacyPipeline?: string; legacyStage?: string } = {}): FormMapping | undefined {
@@ -113,12 +113,12 @@ export function cleanMapping(app: App, loc: string, input: any, fields: FormFiel
     if (!f) continue; // the field was removed
     const label = f.label || f.name;
     if (NO_ANSWER.includes(f.type)) {
-      fail(`„${label}“ hat keine Antwort, die gespeichert werden kann`);
+      fail(`“${label}” has no answer that can be saved`);
       continue;
     }
     const target = String(m.target) as MapTarget;
     if (!['company', 'opportunity', 'object'].includes(target)) {
-      fail(`„${label}“: unbekanntes Ziel`);
+      fail(`“${label}”: unknown target`);
       continue;
     }
     const key = String(m.key ?? '').trim().slice(0, 70);
@@ -137,7 +137,7 @@ export function cleanMapping(app: App, loc: string, input: any, fields: FormFiel
   for (const [fid, m] of Object.entries(out.fields)) {
     const k = `${m.target}:${m.object ?? ''}:${m.key}`;
     if (seen.has(k)) {
-      fail(`zwei Felder schreiben in dasselbe Ziel (${resolveLabel(app, loc, m)})`);
+      fail(`Two fields map to the same target (${resolveLabel(app, loc, m)})`);
       delete out.fields[fid];
     }
     seen.add(k);
@@ -147,12 +147,12 @@ export function cleanMapping(app: App, loc: string, input: any, fields: FormFiel
     const pid = String(d.pipeline_id || opts.legacyPipeline || '');
     const p = pid ? getPipeline(app, loc, pid) : undefined;
     if (!p) {
-      fail('für Deal-Felder bitte eine Pipeline wählen');
+      fail('Choose a pipeline for deal fields');
       for (const [fid, m] of Object.entries(out.fields)) if (m.target === 'opportunity') delete out.fields[fid];
     } else {
       const sid = String(d.stage_id || (d.pipeline_id ? '' : opts.legacyStage) || '');
       const stage = p.stages.find((s: any) => s.id === sid) ?? p.stages[0];
-      if (sid && stage?.id !== sid) fail('die Stufe gehört nicht zur Pipeline');
+      if (sid && stage?.id !== sid) fail('The stage does not belong to this pipeline');
       out.deal = { mode: d.mode === 'open' ? 'open' : 'new', pipeline_id: p.id, stage_id: stage?.id ?? '' };
     }
   }
@@ -161,7 +161,7 @@ export function cleanMapping(app: App, loc: string, input: any, fields: FormFiel
   // A new record needs every required property: say so at save, not at the first submission.
   if (!opts.lenient) {
     const need = (obj: string, mapped: string[], what: string) => {
-      for (const d of schema(app).defs(loc, obj)) if (d.required && !mapped.includes(d.key)) fail(`${what}: die Pflicht-Eigenschaft „${d.label}“ fehlt in der Zuordnung`);
+      for (const d of schema(app).defs(loc, obj)) if (d.required && !mapped.includes(d.key)) fail(`${what}: required property “${d.label}” is missing from the mapping`);
     };
     const keysOf = (target: MapTarget, object?: string) => Object.values(out.fields).filter((m) => m.target === target && m.object === object).map((m) => (target === 'object' ? m.key : m.key.replace(/^custom\./, '')));
     if (list.some((m) => m.target === 'company')) need('company', keysOf('company'), "Company");
@@ -412,14 +412,14 @@ export function applySubmission(app: App, form: any, plan: Plan, contactId: stri
 
 // --- editor data, agent tool --------------------------------------------------------------------------------------------------------
 
-const LOC = { location_id: { type: 'string', description: 'Sub-Account/Projekt-ID (aus ghl_list_projects)' } };
+const LOC = { location_id: { type: 'string', description: 'Sub-account/project ID (from ghl_list_projects)' } };
 export const FORM_MAPPING_TOOLS: Tool[] = [
   {
     name: 'ghl_form_mapping',
-    title: 'Formular-Zuordnung (Firma, Deal, Objekt)',
+    title: 'Form field mapping (company, deal, object)',
     description:
-      'Wohin die Felder eines Formulars schreiben, außer in den Kontakt: Firma, Deal (mit Pipeline/Stufe, neu oder offener Deal des Kontakts) oder eigenes Objekt. Nur lesen – ändern im Formular-Editor oder per PATCH /api/forms/:id (settings.mapping).',
-    inputSchema: { type: 'object', properties: { ...LOC, form_id: { type: 'string', description: 'Formular-ID (aus ghl_list_forms)' } }, required: ['form_id'], additionalProperties: false },
+      'Inspect where form fields are stored besides the contact: company, deal (with pipeline/stage, new or open contact deal), or custom object. Read-only; change this in the form editor or with PATCH /api/forms/:id (settings.mapping).',
+    inputSchema: { type: 'object', properties: { ...LOC, form_id: { type: 'string', description: 'Form ID (from ghl_list_forms)' } }, required: ['form_id'], additionalProperties: false },
     annotations: { readOnlyHint: true, openWorldHint: false },
     run: async (call, a) => {
       const r = await call.api('GET', `/api/forms/${encodeURIComponent(a.form_id)}/mapping`, { location: a.location_id });

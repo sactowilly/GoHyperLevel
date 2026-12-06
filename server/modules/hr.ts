@@ -236,7 +236,7 @@ const docDir = (app: App) => join(app.config.dataDir, 'hr-docs');
 export const hrDocPath = (app: App, d: { id: string; mime: string }) => join(docDir(app), d.id + extFor(d.mime));
 const CATEGORIES = ['vertrag', 'zeugnis', 'bescheinigung', 'abrechnung', 'sonstiges'];
 
-export const ABSENCE_TYPES: Record<string, string> = { vacation: "Holiday", sick: 'Krankmeldung', other: 'Sonstige Abwesenheit' };
+export const ABSENCE_TYPES: Record<string, string> = { vacation: "Vacation", sick: 'Sick leave', other: 'Other time off' };
 export const HR_TRIGGERS = ['absence.requested', 'absence.approved', 'absence.rejected'];
 
 export interface AbsenceRow {
@@ -271,9 +271,9 @@ interface TemplateItem {
 const TOOLS: Tool[] = [
   {
     name: 'ghl_create_absence_request',
-    title: 'Abwesenheit beantragen',
+    title: 'Request time off',
     description:
-      'Legt einen Abwesenheitsantrag an (vacation = Urlaub, sick = Krankmeldung, other = sonstige). Ohne employee_id/email wird der Antrag für den eigenen Mitarbeiterdatensatz der angemeldeten Person gestellt. Urlaub bleibt "requested" bis das Personalbüro oder die Führungskraft genehmigt; Resturlaub und Überschneidungen werden geprüft. Bei Krankmeldungen wird nie ein Grund gespeichert.',
+      'Creates a time-off request (vacation, sick, or other). Without employee_id/email, the request is for the signed-in person’s own employee record. Vacation remains "requested" until HR or a manager approves it; remaining days and overlapping requests are checked. A reason is never stored for sick leave.',
     inputSchema: {
       type: 'object',
       properties: {
@@ -282,11 +282,11 @@ const TOOLS: Tool[] = [
         email: { type: 'string', description: 'E-Mail-Adresse des Mitarbeiters (statt employee_id)' },
         type: { type: 'string', enum: ['vacation', 'sick', 'other'] },
         start_date: { type: 'string', description: "YYYY-MM-DD" },
-        end_date: { type: 'string', description: 'JJJJ-MM-TT (Standard: wie start_date)' },
-        half_start: { type: 'boolean', description: 'erster Tag nur halber Tag' },
-        half_end: { type: 'boolean', description: 'letzter Tag nur halber Tag' },
-        label: { type: 'string', description: 'Bezeichnung bei type=other (z. B. Sonderurlaub)' },
-        reason: { type: 'string', description: 'Anmerkung (bei Krankmeldungen ignoriert)' },
+        end_date: { type: 'string', description: 'YYYY-MM-DD (defaults to start_date)' },
+        half_start: { type: 'boolean', description: 'First day is a half day' },
+        half_end: { type: 'boolean', description: 'Last day is a half day' },
+        label: { type: 'string', description: 'Label when type=other (for example, special leave)' },
+        reason: { type: 'string', description: 'Note (ignored for sick leave)' },
       },
       required: ['type', 'start_date'],
       additionalProperties: false,
@@ -369,7 +369,7 @@ export const hrModule: Module = {
         next.sensitive_user_ids = ids;
       }
       db.run(`INSERT INTO hr_settings (location_id, data, updated_at) VALUES (?, ?, ?) ON CONFLICT(location_id) DO UPDATE SET data = excluded.data, updated_at = excluded.updated_at`, ctx.locationId, JSON.stringify(next), now());
-      if (b.sensitive_user_ids !== undefined) audit(ctx, 'hr.sensitive.access.update', ctx.locationId, `Zugriff auf sensible Daten: ${next.sensitive_user_ids.length} Person(en)`);
+      if (b.sensitive_user_ids !== undefined) audit(ctx, 'hr.sensitive.access.update', ctx.locationId, `Sensitive data access: ${next.sensitive_user_ids.length} people`);
       return settingsOut(ctx);
     });
 
@@ -450,7 +450,7 @@ export const hrModule: Module = {
       return out;
     };
 
-    const SENSITIVE_DENIED = 'Sensible Daten (Gehalt, Bankverbindung, Steuer-ID, Sozialversicherungsnummer, Geburtsdatum) dürfen nur Administratoren und die in den Personal-Einstellungen freigegebenen Personen sehen und ändern – nur in der Oberfläche';
+    const SENSITIVE_DENIED = 'Sensitive data (salary, bank details, tax ID, social security number, date of birth) may only be viewed and changed by administrators and people authorised in HR settings, through the user interface';
     const saveSensitive = (e: EmployeeRow, patch: Sensitive, replace = false) => {
       const cur = readSensitive(e);
       const next: Sensitive = replace ? patch : { ...cur, ...patch };
@@ -543,7 +543,7 @@ export const hrModule: Module = {
       const e = getEmployee(app, ctx.locationId, ctx.params.id);
       if (!canSeeSensitive(app, ctx)) throw new HttpError(403, SENSITIVE_DENIED);
       // Every look at personal data of this kind is logged: who, which person – never the values.
-      audit(ctx, 'hr.sensitive.read', e.id, `Sensible Daten von ${fullName(e)} angesehen`);
+      audit(ctx, 'hr.sensitive.read', e.id, `Viewed sensitive data for ${fullName(e)}`);
       return { employee_id: e.id, ...readSensitive(e) };
     });
     router.put('/api/hr/employees/:id/sensitive', 'location', (ctx) => {
@@ -605,7 +605,7 @@ export const hrModule: Module = {
       const d = db.get<any>('SELECT * FROM hr_documents WHERE id = ? AND location_id = ?', ctx.params.id, ctx.locationId);
       if (!d) throw notFound("Document not found");
       if (d.visibility === 'sensitive' && !canSeeSensitive(app, ctx)) throw new HttpError(403, SENSITIVE_DENIED);
-      audit(ctx, 'hr.document.read', d.employee_id, `${d.name} (${d.category}) geöffnet`);
+      audit(ctx, 'hr.document.read', d.employee_id, `${d.name} (${d.category}) opened`);
       return fileOf(d);
     });
     router.delete('/api/hr/documents/:id', 'location', (ctx) => {
@@ -627,7 +627,7 @@ export const hrModule: Module = {
       const e = selfEmployee(app, ctx);
       const d = e && db.get<any>(`SELECT * FROM hr_documents WHERE id = ? AND employee_id = ? AND location_id = ? AND visibility = 'employee'`, ctx.params.id, e.id, ctx.locationId);
       if (!d) throw notFound("Document not found");
-      audit(ctx, 'hr.document.read', d.employee_id, `${d.name} geöffnet (eigene Unterlagen)`);
+      audit(ctx, 'hr.document.read', d.employee_id, `${d.name} opened (own documents)`);
       return fileOf(d);
     });
     router.get('/api/me/hr/holidays', 'location', (ctx) => {
@@ -777,7 +777,7 @@ export const hrModule: Module = {
       const ids = new Set(usersWithArea(app, e.location_id, 'personal', { explicit: true }));
       if (e.manager_user_id) ids.add(e.manager_user_id);
       for (const skip of [actorId, e.user_id]) if (skip) ids.delete(skip);
-      push([...ids], `${ABSENCE_TYPES[a.type]} beantragt: ${fullName(e)}`, `${range(a)} (${a.days} ${a.days === 1 ? 'Tag' : 'Tage'})`, `absence-${a.id}`);
+      push([...ids], `${ABSENCE_TYPES[a.type]} requested: ${fullName(e)}`, `${range(a)} (${a.days} ${a.days === 1 ? 'day' : 'days'})`, `absence-${a.id}`);
     };
 
     /** Files an absence for `e`; sick notes are approved at once when the setting says so, HR may enter one already approved. */
@@ -786,13 +786,13 @@ export const hrModule: Module = {
       const settings = getHrSettings(app, e.location_id);
       const actor = userId(ctx);
       const approvedNow = (plan.type === 'sick' && settings.sick_auto_approve) || (o.hr && b.approved === true && canDecide(ctx, e));
-      const row: AbsenceRow = { id: id(), location_id: e.location_id, employee_id: e.id, ...plan, status: approvedNow ? 'approved' : 'requested', requested_by: actor, decided_by: approvedNow && !(plan.type === 'sick' && settings.sick_auto_approve) ? actor : null, decided_at: approvedNow ? now() : null, decision_note: approvedNow && plan.type === 'sick' && settings.sick_auto_approve ? 'automatisch bestätigt' : '', created_at: now(), updated_at: now() };
+      const row: AbsenceRow = { id: id(), location_id: e.location_id, employee_id: e.id, ...plan, status: approvedNow ? 'approved' : 'requested', requested_by: actor, decided_by: approvedNow && !(plan.type === 'sick' && settings.sick_auto_approve) ? actor : null, decided_at: approvedNow ? now() : null, decision_note: approvedNow && plan.type === 'sick' && settings.sick_auto_approve ? 'Automatically approved' : '', created_at: now(), updated_at: now() };
       db.insert('hr_absences', row);
       absenceEvent('absence.requested', e, row);
       if (row.status === 'approved') absenceEvent('absence.approved', e, row);
       // A request by the employee is announced to the approvers; HR entering something for someone else is not news to HR.
       if (row.status === 'requested') notifyApprovers(e, row, actor);
-      else if (e.user_id && e.user_id !== actor) push([e.user_id], `${ABSENCE_TYPES[row.type]} eingetragen`, range(row), `absence-${row.id}`);
+      else if (e.user_id && e.user_id !== actor) push([e.user_id], `${ABSENCE_TYPES[row.type]} recorded`, range(row), `absence-${row.id}`);
       return row;
     }
 
@@ -805,7 +805,7 @@ export const hrModule: Module = {
       db.update('hr_absences', a.id, patch, ctx.locationId);
       const fresh = getAbsence(ctx.locationId, a.id);
       absenceEvent(decision === 'approved' ? 'absence.approved' : 'absence.rejected', e, fresh);
-      if (e.user_id && e.user_id !== ctx.user?.id) push([e.user_id], `${ABSENCE_TYPES[a.type]} ${decision === 'approved' ? 'genehmigt' : 'abgelehnt'}`, `${range(a)}${patch.decision_note ? ` – ${patch.decision_note}` : ''}`, `absence-${a.id}`);
+      if (e.user_id && e.user_id !== ctx.user?.id) push([e.user_id], `${ABSENCE_TYPES[a.type]} ${decision === 'approved' ? 'approved' : 'rejected'}`, `${range(a)}${patch.decision_note ? ` – ${patch.decision_note}` : ''}`, `absence-${a.id}`);
       return fresh;
     }
 
@@ -1018,33 +1018,33 @@ export const hrModule: Module = {
     });
 
     // --- onboarding / offboarding checklists ---------------------------------------------------------------------------------------------------------------
-    const ASSIGNEES: Record<string, string> = { hr: 'Personalbüro', employee: 'Mitarbeiter/in', manager: 'Vorgesetzte/r', it: 'IT / Technik' };
+    const ASSIGNEES: Record<string, string> = { hr: 'HR', employee: 'Employee', manager: 'Manager', it: 'IT / Technology' };
     const SEED: { kind: string; name: string; items: TemplateItem[] }[] = [
       {
         kind: 'onboarding',
         name: 'Onboarding Standard',
         items: [
-          { title: 'Arbeitsvertrag unterschrieben und abgelegt', assignee: 'hr', due_days: -7 },
-          { title: 'Personalfragebogen, Steuer-ID und Sozialversicherungsnummer erhalten', assignee: 'employee', due_days: -7 },
-          { title: 'Anmeldung zur Sozialversicherung', assignee: 'hr', due_days: 0 },
-          { title: 'Zugänge einrichten (E-Mail, HyperLevel-Login, Tools)', assignee: 'it', due_days: -1 },
-          { title: 'Arbeitsgeräte und Schlüssel übergeben', assignee: 'it', due_days: 0 },
-          { title: 'Datenschutz- und Verschwiegenheitsverpflichtung unterschrieben', assignee: 'employee', due_days: 0 },
-          { title: 'Einarbeitungsplan und Ansprechperson festgelegt', assignee: 'manager', due_days: 0 },
-          { title: 'Feedbackgespräch zum Ende der Probezeit', assignee: 'manager', due_days: 150 },
+          { title: 'Employment contract signed and filed', assignee: 'hr', due_days: -7 },
+          { title: 'Employee information, tax ID, and social security number received', assignee: 'employee', due_days: -7 },
+          { title: 'Register for social security', assignee: 'hr', due_days: 0 },
+          { title: 'Set up access (email, HyperLevel login, tools)', assignee: 'it', due_days: -1 },
+          { title: 'Hand over work equipment and keys', assignee: 'it', due_days: 0 },
+          { title: 'Data protection and confidentiality agreement signed', assignee: 'employee', due_days: 0 },
+          { title: 'Set onboarding plan and point of contact', assignee: 'manager', due_days: 0 },
+          { title: 'Hold feedback meeting at the end of probation', assignee: 'manager', due_days: 150 },
         ],
       },
       {
         kind: 'offboarding',
         name: 'Offboarding Standard',
         items: [
-          { title: 'Kündigung oder Aufhebungsvertrag schriftlich bestätigt', assignee: 'hr', due_days: -30 },
-          { title: 'Resturlaub und Überstunden geklärt', assignee: 'hr', due_days: -14 },
-          { title: 'Aufgaben und Zugangsdaten übergeben', assignee: 'employee', due_days: -7 },
-          { title: 'Arbeitsgeräte, Schlüssel und Unterlagen zurückgegeben', assignee: 'employee', due_days: 0 },
-          { title: 'Zugänge gesperrt, E-Mail-Weiterleitung eingerichtet', assignee: 'it', due_days: 0 },
-          { title: 'Abmeldung bei der Sozialversicherung', assignee: 'hr', due_days: 0 },
-          { title: 'Arbeitszeugnis erstellt und übergeben', assignee: 'hr', due_days: 14 },
+          { title: 'Resignation or termination agreement confirmed in writing', assignee: 'hr', due_days: -30 },
+          { title: 'Settle remaining leave and overtime', assignee: 'hr', due_days: -14 },
+          { title: 'Hand over tasks and credentials', assignee: 'employee', due_days: -7 },
+          { title: 'Return work equipment, keys, and documents', assignee: 'employee', due_days: 0 },
+          { title: 'Revoke access and set up email forwarding', assignee: 'it', due_days: 0 },
+          { title: 'Deregister from social security', assignee: 'hr', due_days: 0 },
+          { title: 'Prepare and hand over employment reference', assignee: 'hr', due_days: 14 },
         ],
       },
     ];

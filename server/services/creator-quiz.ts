@@ -50,7 +50,7 @@ export function cleanQuestions(input: unknown): Question[] {
     const base = { id: qid, kind, text, points, explanation: clip(raw?.explanation, 1000), accepted: [] as string[], review: 'auto' as 'auto' | 'manual', options: [] as Option[] };
     if (kind === 'truefalse') {
       const value = raw?.correct_value ?? raw?.options?.find?.((o: any) => o?.id === 'true')?.correct;
-      return { ...base, options: [{ id: 'true', text: 'Wahr', correct: value === true || value === 'true' }, { id: 'false', text: 'Falsch', correct: !(value === true || value === 'true') }] };
+      return { ...base, options: [{ id: 'true', text: 'True', correct: value === true || value === 'true' }, { id: 'false', text: 'False', correct: !(value === true || value === 'true') }] };
     }
     if (kind === 'short') {
       const accepted = [...new Set((Array.isArray(raw?.accepted) ? raw.accepted : String(raw?.accepted ?? '').split('\n')).map((a: unknown) => clip(a, 200)).filter(Boolean))].slice(0, 20) as string[];

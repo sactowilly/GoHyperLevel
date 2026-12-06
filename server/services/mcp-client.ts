@@ -72,11 +72,11 @@ export interface McpSession {
 
 const netError = (e: unknown): McpError => {
   const m = (e as Error)?.message ?? '';
-  if (/internen Netz/.test(m)) return new McpError('Die Adresse liegt in einem internen Netz und ist gesperrt (nur die Agentur kann „internes Netz“ erlauben).', 'private', 400);
-  if (/zu groß/.test(m)) return new McpError(`Die Antwort des MCP-Servers ist zu groß (Limit ${Math.round(LIMITS.maxBytes / 1024 / 1024)} MB).`, 'too_large', 502);
-  if (/Zeitüberschreitung|timeout/i.test(m)) return new McpError('Der MCP-Server hat nicht rechtzeitig geantwortet.', 'timeout', 504);
-  if (/Ungültige URL|Nur http/.test(m)) return new McpError(m, 'protocol', 400);
-  return new McpError(`Der MCP-Server ist nicht erreichbar${m ? ` (${m.slice(0, 120)})` : ''}.`, 'network', 504);
+  if (/internal network/i.test(m)) return new McpError('This address is on an internal network and is blocked. Only the agency can allow internal network access.', 'private', 400);
+  if (/too large/i.test(m)) return new McpError(`The MCP server response is too large (limit ${Math.round(LIMITS.maxBytes / 1024 / 1024)} MB).`, 'too_large', 502);
+  if (/Zeitüberschreitung|timeout/i.test(m)) return new McpError('The MCP server did not respond in time.', 'timeout', 504);
+  if (/Invalid URL|Only http/i.test(m)) return new McpError(m, 'protocol', 400);
+  return new McpError(`The MCP server is unreachable${m ? ` (${m.slice(0, 120)})` : ''}.`, 'network', 504);
 };
 
 const header = (h: Record<string, unknown>, name: string) => {

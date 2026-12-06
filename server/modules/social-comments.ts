@@ -38,7 +38,7 @@ const CHANNEL = 'comment';
 const POLL_MS = 15 * 60_000;
 const SUGGEST_CAP = 60;
 const TRIGGER = 'social_comment.received';
-const LOC = { location_id: { type: 'string', description: 'Sub-Account/Projekt-ID (aus ghl_list_projects)' } };
+const LOC = { location_id: { type: 'string', description: 'Sub-account/project ID (from ghl_list_projects)' } };
 
 interface CommentRow {
   id: string;

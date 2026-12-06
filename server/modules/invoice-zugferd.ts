@@ -33,7 +33,7 @@ const TOOL: Tool = {
   inputSchema: {
     type: 'object',
     properties: {
-      location_id: { type: 'string', description: 'Sub-Account/Projekt-ID (aus ghl_list_projects)' },
+      location_id: { type: 'string', description: 'Sub-account/project ID (from ghl_list_projects)' },
       invoice_id: { type: 'string', description: 'ID der Rechnung (aus ghl_list_invoices)' },
       profile: { type: 'string', enum: ['en16931', 'xrechnung'], description: 'Standard: en16931' },
       include_pdf: { type: 'boolean', description: 'PDF als Base64 mitliefern (Standard: nein)' },

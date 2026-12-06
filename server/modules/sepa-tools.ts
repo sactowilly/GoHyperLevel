@@ -6,7 +6,7 @@ import type { Tool } from './mcp.js';
  * so rights and sub-account scope are the same as in the app. IBANs come back masked.
  */
 
-const LOC = { location_id: { type: 'string', description: 'Sub-Account/Projekt-ID (aus ghl_list_projects)' } };
+const LOC = { location_id: { type: 'string', description: 'Sub-account/project ID (from ghl_list_projects)' } };
 const RO = { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false };
 
 const TOOLS: Tool[] = [

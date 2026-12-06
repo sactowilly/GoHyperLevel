@@ -22,7 +22,7 @@ import type { Tool } from './mcp.js';
 const LOW = 3;
 const DAY = 24 * 3600_000;
 const MASK = '••••••';
-const LOC = { location_id: { type: 'string', description: 'Sub-Account/Projekt-ID (aus ghl_list_projects)' } };
+const LOC = { location_id: { type: 'string', description: 'Sub-account/project ID (from ghl_list_projects)' } };
 
 interface Conn {
   id: string;

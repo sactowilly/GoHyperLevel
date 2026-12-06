@@ -43,7 +43,7 @@ const TOOLS: Tool[] = [
     inputSchema: {
       type: 'object',
       properties: {
-        location_id: { type: 'string', description: 'Sub-Account/Projekt-ID' },
+        location_id: { type: 'string', description: 'Sub-account/project ID' },
         group_id: { type: 'string', description: 'Gruppen-ID (aus GET /api/community/groups)' },
         channel_id: { type: 'string' },
         status: { type: 'string', enum: ['visible', 'hidden'] },

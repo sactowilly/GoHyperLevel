@@ -59,7 +59,7 @@ import { siteAiDraftsModule } from './site-ai-drafts.js';
 
 const PURPOSE = 'site_builder';
 const HOUR = 3600_000;
-const LOC = { location_id: { type: 'string', description: 'Sub-Account/Projekt-ID (aus ghl_list_projects)' } };
+const LOC = { location_id: { type: 'string', description: 'Sub-account/project ID (from ghl_list_projects)' } };
 const obj = (props: Record<string, any>, required: string[] = []) => ({ type: 'object', properties: props, required, additionalProperties: false });
 
 export const EXAMPLES = [

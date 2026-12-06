@@ -52,7 +52,7 @@ const DEFAULTS: AttributionSettings = {
   cookie: 'consent',
   cookie_days: 90,
   banner: false,
-  banner_text: 'Wir merken uns mit einem eigenen Cookie (kein Fremd-Tracking), über welche Werbung oder Seite du zu uns gefunden hast.',
+  banner_text: 'We use a first-party cookie (no third-party tracking) to remember which ad or page brought you here.',
 };
 const REPEAT_MS = 30 * 60_000;
 const GROUPS = ['source', 'source_medium', 'campaign', 'funnel'] as const;
@@ -61,13 +61,13 @@ type Group = (typeof GROUPS)[number];
 const TOOLS: Tool[] = [
   {
     name: 'ghl_attribution_report',
-    title: 'Attribution: Leads & Umsatz je Quelle',
+    title: 'Attribution: leads and revenue by source',
     description:
-      'Woher Leads, gewonnene Deals und Umsatz (bezahlte Rechnungen inkl. Stripe) kommen – je Quelle, Quelle/Medium, Kampagne (utm_campaign) oder Funnel. from/to als YYYY-MM-DD (Standard: letzte 30 Tage), model first|last (erster oder letzter Kontaktpunkt).',
+      'Shows where leads, won deals, and revenue (paid invoices, including Stripe) come from, grouped by source, source/medium, campaign (utm_campaign), or funnel. Set from/to as YYYY-MM-DD (defaults to the last 30 days); model is first|last (first or last touchpoint).',
     inputSchema: {
       type: 'object',
       properties: {
-        location_id: { type: 'string', description: 'Sub-Account/Projekt-ID (aus ghl_list_projects)' },
+        location_id: { type: 'string', description: 'Sub-account/project ID (from ghl_list_projects)' },
         from: { type: 'string' },
         to: { type: 'string' },
         group: { type: 'string', enum: [...GROUPS] },

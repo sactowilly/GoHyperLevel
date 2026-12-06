@@ -222,38 +222,38 @@ export const mobileAppModule: Module = {
       const r = info();
       const page = `${app.baseUrl()}/android`;
       const qr = await QRCode.toString(page, { type: 'svg', margin: 1, errorCorrectionLevel: 'M', color: { dark: '#111827', light: '#ffffff' } });
-      const mb = r ? (r.size / 1024 / 1024).toFixed(1).replace('.', ',') : '';
+      const mb = r ? (r.size / 1024 / 1024).toFixed(1) : '';
       // the agency's own logo, else the app icon – the page never shows a bare letter
       const logo = /^(https?:\/\/|\/)/.test(b.logo_url) ? `<img src="${escapeHtml(b.logo_url)}" alt="" style="max-height:44px;max-width:160px;border-radius:8px">` : `<img src="/icon.svg" alt="" width="44" height="44" style="border-radius:10px">`;
       const body = `<div class="wrap">
   <div class="card">
-    <div class="head">${logo}<div><h1>${escapeHtml(b.name)} fürs Handy</h1><p class="muted" style="margin:0">Die App für Android – Posteingang, Aufgaben, Termine, Deals und Zahlen aller Projekte.</p></div></div>
+    <div class="head">${logo}<div><h1>${escapeHtml(b.name)} for Android</h1><p class="muted" style="margin:0">Inbox, tasks, appointments, deals, and metrics for all your projects.</p></div></div>
     ${
       r
         ? `<div class="grid">
       <div>
         <p><a class="btn big" href="/downloads/hyperlevel.apk" download>App herunterladen</a></p>
-        <p class="muted small">Version ${escapeHtml(r.version_name)} (${r.version_code}) · ${mb} MB · ${escapeHtml(new Date(r.uploaded_at).toLocaleDateString('de-DE'))}</p>
-        ${r.changelog ? `<h2>Neu in dieser Version</h2><p class="pre">${escapeHtml(r.changelog)}</p>` : ''}
+        <p class="muted small">Version ${escapeHtml(r.version_name)} (${r.version_code}) · ${mb} MB · ${escapeHtml(new Date(r.uploaded_at).toLocaleDateString('en-US'))}</p>
+        ${r.changelog ? `<h2>What’s new</h2><p class="pre">${escapeHtml(r.changelog)}</p>` : ''}
       </div>
-      <div class="qr" aria-label="QR-Code zu dieser Seite">${qr}<p class="muted small">Mit der Handy-Kamera scannen</p></div>
+      <div class="qr" aria-label="QR code for this page">${qr}<p class="muted small">Scan with your phone camera</p></div>
     </div>`
-        : `<p class="ok">Die App ist noch nicht verfügbar – schau bald wieder vorbei.</p>`
+        : `<p class="ok">The app is not available yet. Please check back soon.</p>`
     }
-    <h2>So installierst du die App</h2>
+    <h2>Install the app</h2>
     <ol>
-      <li>Diese Seite auf dem Android-Handy öffnen (QR-Code scannen) und <b>App herunterladen</b> tippen.</li>
-      <li>Die geladene Datei <code>hyperlevel.apk</code> öffnen. Fragt Android nach, für den Browser <b>„Apps aus dieser Quelle zulassen“</b> einschalten und zurück.</li>
-      <li><b>Installieren</b> tippen. Warnt Google Play Protect, über „Weitere Details“ → „Trotzdem installieren“ bestätigen – die App kommt direkt von uns, nicht aus dem Play Store.</li>
-      <li>App öffnen und mit deinen gewohnten Zugangsdaten anmelden. Abmelden oder ein verlorenes Handy sperren: im Browser unter <b>Einstellungen → Mein Konto → Geräte (App)</b>.</li>
+      <li>Open this page on your Android phone (or scan the QR code) and tap <b>Download app</b>.</li>
+      <li>Open the downloaded <code>hyperlevel.apk</code> file. If Android asks, enable <b>Allow apps from this source</b> for your browser, then return.</li>
+      <li>Tap <b>Install</b>. If Google Play Protect warns you, choose <b>More details</b> → <b>Install anyway</b>. The app comes directly from us, not the Play Store.</li>
+      <li>Open the app and sign in with your usual credentials. To sign out or lock a lost phone, open <b>Settings → My account → Devices (app)</b> in your browser.</li>
     </ol>
-    <p class="muted small">Updates meldet die App selbst. ${r ? `Prüfsumme (SHA-256): <code class="sum">${escapeHtml(r.sha256)}</code>` : ''}</p>
+    <p class="muted small">The app will notify you about updates. ${r ? `Checksum (SHA-256): <code class="sum">${escapeHtml(r.sha256)}</code>` : ''}</p>
   </div>
 </div>`;
       const res = html(
         publicPage({
-          title: `${b.name} – App für Android`,
-          description: `${b.name} als App für Android herunterladen`,
+          title: `${b.name} – Android app`,
+          description: `Download the ${b.name} Android app`,
           color: b.color,
           body,
           head: `<style>

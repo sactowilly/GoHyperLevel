@@ -77,7 +77,7 @@ const RANGE_LABEL: Record<string, [de: string, en: string]> = {
   last_12_months: ['in den letzten 12 Monaten', 'in the last 12 months'],
   this_year: ['dieses Jahr', 'this year'],
 };
-export const rangeWords = (range: string, lang: Lang) => RANGE_LABEL[range]?.[lang === 'en' ? 1 : 0] ?? '';
+export const rangeWords = (range: string, _lang: Lang) => RANGE_LABEL[range]?.[1] ?? '';
 
 interface Mods {
   /** true = only mine, false = everybody's, null = the widget's default */
@@ -191,8 +191,9 @@ function sayFor(intent: Intent, m: Mods, L: (de: string, en: string) => string, 
 }
 
 /** The plan for a question. `history` = the person's previous questions (newest last) for follow-ups like "und nur meine?". */
-export function planRules(text: string, lang: Lang = 'de', history: string[] = []): RulePlan {
-  const L = (de: string, en: string) => (lang === 'en' ? en : de);
+export function planRules(text: string, lang: Lang = 'en', history: string[] = []): RulePlan {
+  void lang;
+  const L = (_de: string, en: string) => en;
   const t = fold(text);
   const wantsAction = ACTION.test(t) && !VIEW.test(t);
   let intents = intentsOf(t);

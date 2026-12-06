@@ -39,7 +39,7 @@ export class ComposioError extends Error {
 export const retry = { ms: 400 };
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
-/** Composio's error body `{error: {message, slug, suggested_fix}}` → German message + status. */
+/** Composio's error body `{error: {message, slug, suggested_fix}}` → English message + status. */
 export function errorFor(status: number, body: any): ComposioError {
   const e = body?.error ?? body ?? {};
   const msg = String(e.message ?? e.detail ?? '').trim().slice(0, 300);
@@ -49,25 +49,25 @@ export function errorFor(status: number, body: any): ComposioError {
   switch (status) {
     case 400:
     case 422:
-      return new ComposioError(`Composio hat die Anfrage abgelehnt${detail}`, 400, slug, false, status);
+      return new ComposioError(`Composio rejected the request${detail}`, 400, slug, false, status);
     case 401:
-      return new ComposioError('Der Composio-API-Schlüssel ist ungültig (Agentur → Integrationen oder Apps → Composio prüfen).', 502, slug, false, status);
+      return new ComposioError('The Composio API key is invalid. Check Agency → Integrations or Apps → Composio.', 502, slug, false, status);
     case 402:
-      return new ComposioError(`Composio: Kontingent oder Guthaben aufgebraucht${detail}`, 402, slug, false, status);
+      return new ComposioError(`Composio quota or credit limit reached${detail}`, 402, slug, false, status);
     case 403:
-      return new ComposioError(`Composio verweigert den Zugriff${detail}`, 403, slug, false, status);
+      return new ComposioError(`Composio denied access${detail}`, 403, slug, false, status);
     case 404:
-      return new ComposioError(`Bei Composio nicht gefunden${detail}`, 404, slug, false, status);
+      return new ComposioError(`Not found in Composio${detail}`, 404, slug, false, status);
     case 408:
-      return new ComposioError('Die App hat bei Composio zu lange gebraucht – bitte erneut versuchen.', 504, slug, true, status);
+      return new ComposioError('The app took too long to respond through Composio. Please try again.', 504, slug, true, status);
     case 410:
-      return new ComposioError(`Diese Aktion gibt es bei Composio nicht mehr${detail}`, 410, slug, false, status);
+      return new ComposioError(`This action is no longer available in Composio${detail}`, 410, slug, false, status);
     case 429:
-      return new ComposioError('Zu viele Anfragen bei Composio – bitte kurz warten.', 429, slug, true, status);
+      return new ComposioError('Too many requests to Composio. Please wait a moment.', 429, slug, true, status);
     default:
       return status >= 500
-        ? new ComposioError(`Composio oder die App hat gerade ein Problem${detail}`, 503, slug, status !== 500 && status !== 501, status)
-        : new ComposioError(`Fehler von Composio (${status})${detail}`, 502, slug, false, status);
+        ? new ComposioError(`Composio or the app has a problem right now${detail}`, 503, slug, status !== 500 && status !== 501, status)
+        : new ComposioError(`Composio error (${status})${detail}`, 502, slug, false, status);
   }
 }
 

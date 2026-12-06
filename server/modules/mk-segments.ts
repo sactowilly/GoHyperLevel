@@ -24,9 +24,9 @@ const TRIGGERS: TriggerMeta[] = [
     type: 'segment.entered',
     label: "Contact enters a segment",
     category: 'marketing',
-    summary: 'Ein Kontakt erfüllt die Bedingungen eines Segments neu (z. B. hat die Mail geklickt, aber nicht gekauft).',
+    summary: 'A contact newly matches the conditions for a segment (for example, clicked an email but did not buy).',
     doc: 'Gilt für Segmente mit „Beitritt und Austritt beobachten“. Die Mitgliedschaft wird alle paar Minuten neu berechnet; wer neu dazukommt, startet den Workflow. Beim Einschalten werden die bisherigen Mitglieder nur gemerkt – sie lösen nichts aus. Segment-ID leer = jedes beobachtete Segment. {{event.segmentName}} nennt das Segment.',
-    fields: [{ key: 'segment_id', label: 'Segment-ID', type: 'text', help: 'Aus Kampagnen → Segmente; leer = jedes beobachtete Segment' }],
+    fields: [{ key: 'segment_id', label: 'Segment ID', type: 'text', help: 'From Campaigns → Segments; leave blank for every watched segment' }],
     sample: { segmentId: 's1', segmentName: 'Interessenten ohne Kauf' },
     keywords: 'segment beitritt eintritt zielgruppe verhalten',
   },
@@ -34,9 +34,9 @@ const TRIGGERS: TriggerMeta[] = [
     type: 'segment.left',
     label: "Contact leaves a segment",
     category: 'marketing',
-    summary: 'Ein Kontakt erfüllt die Bedingungen eines Segments nicht mehr (z. B. hat gekauft).',
+    summary: 'A contact no longer matches the conditions for a segment (for example, made a purchase).',
     doc: 'Gegenstück zu „tritt einem Segment bei“ für Segmente mit „Beitritt und Austritt beobachten“. Typisch: eine Warteschleife beenden, sobald jemand nicht mehr zur Zielgruppe gehört.',
-    fields: [{ key: 'segment_id', label: 'Segment-ID', type: 'text', help: 'Leer = jedes beobachtete Segment' }],
+    fields: [{ key: 'segment_id', label: 'Segment ID', type: 'text', help: 'Leave blank for every watched segment' }],
     sample: { segmentId: 's1', segmentName: 'Interessenten ohne Kauf' },
     keywords: 'segment austritt verlassen zielgruppe',
   },
@@ -54,8 +54,8 @@ const TOOLS: Tool[] = [
   {
     name: 'ghl_list_segments',
     title: "Segments",
-    description: 'Gespeicherte Verhaltens-Segmente eines Projekts mit Mitgliederzahl und einer Beschreibung in Klartext. Segmente lassen sich als Zielgruppe von Kampagnen (filter.segment_id) und als Auslöser von Workflows (Segment-Beitritt) verwenden.',
-    inputSchema: { type: 'object', properties: { location_id: { type: 'string', description: 'Sub-Account/Projekt-ID' } }, additionalProperties: false },
+    description: 'Saved behavioral segments for a project, with member counts and plain-text descriptions. Segments can be used as campaign audiences (filter.segment_id) and workflow triggers (segment entry).',
+    inputSchema: { type: 'object', properties: { location_id: { type: 'string', description: 'Sub-account/project ID' } }, additionalProperties: false },
     annotations: { readOnlyHint: true, openWorldHint: false },
     run: async (call, a) => {
       const list: any[] = await call.api('GET', '/api/segments', { location: a.location_id });
@@ -64,7 +64,7 @@ const TOOLS: Tool[] = [
   },
   {
     name: 'ghl_segment_count',
-    title: 'Segment zählen',
+    title: 'Count segment members',
     description: `Zählt live, wie viele Kontakte ein Segment (segment_id) oder eine noch nicht gespeicherte Definition treffen, mit Beispielkontakten. ${DEFINITION_HELP}`,
     inputSchema: { type: 'object', properties: { location_id: { type: 'string' }, segment_id: { type: 'string' }, definition: { type: 'object' } }, additionalProperties: false },
     annotations: { readOnlyHint: true, openWorldHint: false },
@@ -79,9 +79,9 @@ const TOOLS: Tool[] = [
   },
   {
     name: 'ghl_save_segment',
-    title: 'Segment speichern',
+    title: 'Save segment',
     description: `Legt ein Segment an (ohne id) oder ändert es. watch:true startet Workflows mit dem Auslöser „Segment-Beitritt“ bzw. „-Austritt“. ${DEFINITION_HELP}`,
-    inputSchema: { type: 'object', properties: { location_id: { type: 'string' }, id: { type: 'string', description: 'Segment ändern statt neu anlegen' }, name: { type: 'string' }, description: { type: 'string' }, definition: { type: 'object' }, watch: { type: 'boolean' } }, additionalProperties: false },
+    inputSchema: { type: 'object', properties: { location_id: { type: 'string' }, id: { type: 'string', description: 'Update an existing segment instead of creating one' }, name: { type: 'string' }, description: { type: 'string' }, definition: { type: 'object' }, watch: { type: 'boolean' } }, additionalProperties: false },
     annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: false },
     run: async (call, a) => {
       const body: Record<string, unknown> = {};

@@ -69,7 +69,7 @@ async function* lists(h: VendorHttp, ctx: StepCtx): AsyncGenerator<Ctxs> {
   }
 }
 
-const projectName = (c: Ctxs) => clip([c.spaces > 1 ? c.space.name : '', c.folder?.name, c.list.name].filter(Boolean).join(' › '), 120) || `Liste ${c.list.id}`;
+const projectName = (c: Ctxs) => clip([c.spaces > 1 ? c.space.name : '', c.folder?.name, c.list.name].filter(Boolean).join(' › '), 120) || `List ${c.list.id}`;
 
 // --- custom fields ----------------------------------------------------------------------------------------------
 
@@ -170,7 +170,7 @@ export function clickupTask(t: Json, listId: string, fields: CField[]): RPmTask 
     ext: `t:${t.id}`,
     project: `l:${listId}`,
     parent: t.parent ? `t:${t.parent}` : undefined,
-    title: String(t.name ?? `Aufgabe ${t.id}`),
+    title: String(t.name ?? `Task ${t.id}`),
     description: String(t.markdown_description ?? t.text_content ?? t.description ?? '').trim() || undefined,
     status,
     done: closed,
@@ -290,7 +290,7 @@ const steps = (): StepDef[] => [
   },
   {
     id: 'tasks',
-    label: 'Aufgaben und Unteraufgaben',
+    label: 'Tasks and subtasks',
     part: 'projects',
     async *run(ctx): AsyncGenerator<Batch> {
       const withComments = ctx.parts.includes('comments');
@@ -326,7 +326,7 @@ const steps = (): StepDef[] => [
   },
   {
     id: 'docs',
-    label: 'Docs → Wiki-Seiten',
+    label: 'Docs → wiki pages',
     part: 'docs',
     async *run(ctx): AsyncGenerator<Batch> {
       const resume = ctx.cursor as { team?: string; next?: string } | undefined;

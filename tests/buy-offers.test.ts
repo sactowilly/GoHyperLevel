@@ -100,8 +100,8 @@ describe('Order bump', () => {
     const usd = await product({ name: 'USD', price_cents: 900, currency: 'USD' });
     expect((await t.api.put(`/api/buy-offers/${main.id}`, { bump_product_id: abo.id })).status).toBe(400);
     expect((await t.api.put(`/api/buy-offers/${main.id}`, { bump_product_id: main.id })).status).toBe(400);
-    expect((await t.api.put(`/api/buy-offers/${main.id}`, { bump_product_id: usd.id })).data.error).toContain("Currency");
-    expect((await t.api.put(`/api/buy-offers/${abo.id}`, { upsell_product_id: bump.id })).data.error).toContain('Abos');
+    expect((await t.api.put(`/api/buy-offers/${main.id}`, { bump_product_id: usd.id })).data.error).toContain("currency");
+    expect((await t.api.put(`/api/buy-offers/${abo.id}`, { upsell_product_id: bump.id })).data.error).toContain('subscriptions');
     const r = await t.api.put(`/api/buy-offers/${main.id}`, { bump_product_id: bump.id, bump_title: 'Ja, das Workbook dazu!', bump_text: 'Nur hier zum Sonderpreis.' });
     expect(r.data).toMatchObject({ bump_product_id: bump.id, bump_title: 'Ja, das Workbook dazu!', upsell_product_id: '', coupons: [] });
     const { requiredPermission } = await import('../server/core/permissions.js');
@@ -112,7 +112,7 @@ describe('Order bump', () => {
     const page = await (await t.api.raw(`/buy/${main.id}`)).text();
     expect(page).toContain('Ja, das Workbook dazu!');
     expect(page).toContain('name="bump" value="1" data-bump="1605"');
-    expect(page).toContain('Gesamt:');
+    expect(page).toContain('Total:');
 
     // Without the tick: one line.
     await t.api.raw(`/buy/${main.id}`, form({ email: 'kim@kunde.de' }));
@@ -144,7 +144,7 @@ describe('Order bump', () => {
     ]);
     const c = (await t.api.get(`/api/contacts/${r.contactId}`)).data;
     expect(c.tags).toEqual(expect.arrayContaining(['kauf:online-kurs', 'kauf:workbook']));
-    expect(c.activities.map((a: any) => a.summary).join('\n')).toContain('Gekauft (Order-Bump): Workbook');
+    expect(c.activities.map((a: any) => a.summary).join('\n')).toContain('Purchased (order bump): Workbook');
   });
 });
 
@@ -165,13 +165,13 @@ describe('Discount codes', () => {
     ]);
     const abo = await product({ name: 'Abo', price_cents: 900, recurring: 'month' });
     expect((await t.api.post(`/api/buy-offers/${abo.id}/coupons`, { code: 'ABO10', value: 10 })).status).toBe(400);
-    expect(await (await t.api.raw(`/buy/${p.id}`)).text()).toContain('Rabattcode eingeben');
+    expect(await (await t.api.raw(`/buy/${p.id}`)).text()).toContain('Enter discount code');
   });
 
   it('checks a code on the buy page', async () => {
     expect((await t.api.get(`/api/public/buy/${p.id}/coupon?code=sommer20`)).data).toEqual({ ok: true, code: 'SOMMER20', label: '−20 %', discount_cents: 2380, total_cents: 9520 });
-    expect((await t.api.get(`/api/public/buy/${p.id}/coupon?code=nix`)).data).toEqual({ ok: false, error: 'Diesen Rabattcode gibt es nicht' });
-    expect((await t.api.get(`/api/public/buy/${p.id}/coupon?code=ALT`)).data.error).toContain('abgelaufen');
+    expect((await t.api.get(`/api/public/buy/${p.id}/coupon?code=nix`)).data).toEqual({ ok: false, error: 'This discount code does not exist' });
+    expect((await t.api.get(`/api/public/buy/${p.id}/coupon?code=ALT`)).data.error).toContain('expired');
   });
 
   it('charges the discounted price and shows the discount on the invoice', async () => {
@@ -179,14 +179,14 @@ describe('Discount codes', () => {
     expect(go.status).toBe(303);
     const q = lastCheckout();
     expect(q.get('line_items[0][price_data][unit_amount]')).toBe('9520');
-    expect(q.get('line_items[0][price_data][product_data][description]')).toContain('Rabattcode SOMMER20: −20 %');
+    expect(q.get('line_items[0][price_data][product_data][description]')).toContain('Discount code SOMMER20: −20 %');
     expect(q.get('metadata[coupon_code]')).toBe('SOMMER20');
     expect(q.has('allow_promotion_codes')).toBe(false);
     const r = await hook(paid(go.headers.get('location')!.split('/').pop()!, { payment_intent: 'pi_c1' }));
     const inv = (await t.api.get(`/api/invoices/${r.invoiceId}`)).data;
     expect(inv.items.map((i: any) => [i.name, i.price_cents])).toEqual([
       ['Masterclass', 10000],
-      ['Rabatt (SOMMER20)', -2000],
+      ['Discount (SOMMER20)', -2000],
     ]);
     expect(inv.total_cents).toBe(9520);
 
@@ -203,7 +203,7 @@ describe('Discount codes', () => {
     ]);
     const again = await t.api.raw(`/buy/${p.id}`, form({ coupon: 'ZEHN' }));
     expect(again.status).toBe(400);
-    expect(await again.text()).toContain('schon aufgebraucht');
+    expect(await again.text()).toContain('used up');
     // Switched off: unknown.
     await t.api.patch(`/api/buy-coupons/${offers.coupons[0].id}`, { active: false });
     expect((await t.api.raw(`/buy/${p.id}`, form({ coupon: 'SOMMER20' }))).status).toBe(400);
@@ -213,7 +213,7 @@ describe('Discount codes', () => {
   it('lets Stripe promotion codes in and books their discount on the invoice', async () => {
     const promo = await product({ name: 'Webinar', price_cents: 10000, tax_rate: 19 });
     await t.api.put(`/api/buy-offers/${promo.id}`, { stripe_promo: true });
-    expect(await (await t.api.raw(`/buy/${promo.id}`)).text()).toContain('Gutscheincode?');
+    expect(await (await t.api.raw(`/buy/${promo.id}`)).text()).toContain('Have a discount code?');
     const go = await t.api.raw(`/buy/${promo.id}`, form({}));
     expect(lastCheckout().get('allow_promotion_codes')).toBe('true');
     const sid = go.headers.get('location')!.split('/').pop()!;
@@ -221,7 +221,7 @@ describe('Discount codes', () => {
     const inv = (await t.api.get(`/api/invoices/${r.invoiceId}`)).data;
     expect(inv.items.map((i: any) => [i.name, i.price_cents])).toEqual([
       ['Webinar', 10000],
-      ['Gutschein (Stripe)', -1000],
+      ['Coupon (Stripe)', -1000],
     ]);
     expect(inv.total_cents).toBe(10710);
   });
@@ -253,8 +253,8 @@ describe('One-click upsell', () => {
     expect(back.headers.get('location')).toMatch(/^\/upsell\/[A-Za-z0-9]{24}$/);
     const offer = await (await t.api.raw(back.headers.get('location')!)).text();
     expect(offer).toContain('Willst du noch einen VIP-Call?');
-    expect(offer).toContain('Ja, hinzufügen – 117,81');
-    expect(offer).toContain('Nein danke');
+    expect(offer).toContain('Yes, add this – €117.81');
+    expect(offer).toContain('No thanks');
   });
 
   it('charges the saved card off-session on "Ja, hinzufügen"', async () => {
@@ -322,7 +322,7 @@ describe('One-click upsell', () => {
     sessions.set(fsid, paid(fsid, { payment_intent: 'pi_fallback' }));
     const done = await t.api.raw(`/buy/${up.id}/danke?session_id=${fsid}`, { redirect: 'manual' });
     expect(done.status).toBe(200);
-    expect(await done.text()).toContain('Die Zahlung ist eingegangen');
+    expect(await done.text()).toContain('payment has been received');
     await t.app.events.flush();
     expect(events.filter((e) => e.data.productId === up.id).length).toBe(before + 1);
   });
@@ -340,7 +340,7 @@ describe('One-click upsell', () => {
     piMode = 'processing';
     const { back } = await buy();
     const res = await t.api.raw(`${back.headers.get('location')}/accept`, { method: 'POST', redirect: 'manual' });
-    expect(await res.text()).toContain('wird bearbeitet');
+    expect(await res.text()).toContain('is processing');
     const row = t.app.db.get(`SELECT * FROM buy_upsells WHERE status = 'pending'`)!;
     intents.set(row.upsell_payment_intent, {
       ...intents.get(row.upsell_payment_intent),

@@ -6,7 +6,7 @@ import type { Tool } from './mcp.js';
  * sub-account scope and the audit log are the same as in the app.
  */
 
-const LOC = { location_id: { type: 'string', description: 'Sub-Account/Projekt-ID (aus ghl_list_projects)' } };
+const LOC = { location_id: { type: 'string', description: 'Sub-account/project ID (from ghl_list_projects)' } };
 
 const TOOLS: Tool[] = [
   {

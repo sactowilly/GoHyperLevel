@@ -9,8 +9,8 @@ import type { Caller, Tool } from './mcp.js';
  * relays onto the REST routes of modules/teaminbox.ts: the key's sub-account, the member's areas and the audit log apply.
  */
 
-const LOC = { location_id: { type: 'string', description: 'Sub-Account/Projekt-ID (aus ghl_list_projects)' } };
-const CONV = { conversation_id: { type: 'string', description: 'Konversations-ID (aus ghl_inbox_queue)' } };
+const LOC = { location_id: { type: 'string', description: 'Sub-account/project ID (from ghl_list_projects)' } };
+const CONV = { conversation_id: { type: 'string', description: 'Conversation ID (from ghl_inbox_queue)' } };
 const obj = (props: Record<string, unknown>, required: string[] = []) => ({ type: 'object', properties: props, required, additionalProperties: false });
 const RO = { readOnlyHint: true, openWorldHint: false };
 const W = { readOnlyHint: false, destructiveHint: false, openWorldHint: false };
@@ -22,7 +22,7 @@ const q = (params: Record<string, unknown>) => {
 const link = (id?: string) => `/app/conversations${id ? `/${id}` : ''}`;
 
 const NOTE =
-  'Interne Notizen sieht nur das Team – sie werden nie an den Kontakt gesendet. Status: open (offen), waiting (wartet auf den Kontakt), closed (erledigt); eine neue Nachricht des Kontakts öffnet die Konversation wieder.';
+  'Internal notes are only visible to the team and are never sent to the contact. Status: open, waiting (awaiting the contact), or closed; a new message from the contact reopens the conversation.';
 
 /** A person by id, "me", "none" (unassign), e-mail or name – the way an assistant would name them. */
 async function person(call: Caller, location: string, who: unknown): Promise<string | null | undefined> {
@@ -42,17 +42,17 @@ async function person(call: Caller, location: string, who: unknown): Promise<str
 export const INBOX_TOOLS: Tool[] = [
   {
     name: 'ghl_inbox_queue',
-    title: 'Posteingang: Warteschlange',
-    description: `Die Konversationen des Team-Posteingangs, sortiert wie in der Oberfläche: Kontakt, Kanal, letzte Nachricht, Bearbeiter, Status, Priorität, Antwortfrist (sla.state: ok, warning, breached) und Zurückstellung. view: open (offen), mine (mir zugewiesen), unassigned (nicht zugewiesen), team, waiting, done (erledigt), snoozed (zurückgestellt), sla (Antwortfrist gefährdet oder überschritten), mentions (Erwähnungen von mir), all. ${NOTE}`,
+    title: 'Team inbox: queue',
+    description: `Team inbox conversations, sorted as in the UI: contact, channel, latest message, assignee, status, priority, response deadline (sla.state: ok, warning, breached), and snooze. view: open, mine (assigned to me), unassigned, team, waiting, done, snoozed, sla (deadline at risk or breached), mentions (mentions of me), all. ${NOTE}`,
     inputSchema: obj(
       {
         ...LOC,
-        view: { type: 'string', enum: [...VIEWS], description: 'Ansicht, Standard open' },
-        assignee: { type: 'string', description: 'me, none oder die ID einer Person' },
+        view: { type: 'string', enum: [...VIEWS], description: 'View, defaults to open' },
+        assignee: { type: 'string', description: 'me, none, or a person ID' },
         status: { type: 'string', enum: [...STATUSES] },
         priority: { type: 'string', enum: [...PRIORITIES] },
         channel: { type: 'string', description: 'email, sms, chat, whatsapp …' },
-        query: { type: 'string', description: 'Suche in Name, E-Mail, Telefon und letzter Nachricht' },
+        query: { type: 'string', description: 'Search names, email, phone, and latest message' },
         limit: { type: 'integer', minimum: 1, maximum: 100 },
       },
       ['location_id'],
@@ -66,9 +66,9 @@ export const INBOX_TOOLS: Tool[] = [
   },
   {
     name: 'ghl_inbox_assign',
-    title: 'Posteingang: Konversation zuweisen',
-    description: `Weist eine Konversation einer Person zu. assignee: ID, E-Mail oder Name der Person, „me“ (die Person hinter dem Zugang) oder „none“, um die Zuweisung aufzuheben. team_id weist zusätzlich einem Team zu (Service → Teams). Die Person bekommt eine Push-Nachricht, wenn jemand anderes zuweist. ${NOTE}`,
-    inputSchema: obj({ ...LOC, ...CONV, assignee: { type: 'string', description: 'Person: ID, E-Mail, Name, „me“ oder „none“' }, team_id: { type: 'string', description: 'Team-ID oder leer' } }, ['location_id', 'conversation_id']),
+    title: 'Team inbox: assign conversation',
+    description: `Assign a conversation to a person. assignee can be the person’s ID, email, or name, "me" (the user who owns the connection), or "none" to clear the assignment. team_id also assigns it to a team (Service → Teams). The assignee gets a push notification when another person assigns it. ${NOTE}`,
+    inputSchema: obj({ ...LOC, ...CONV, assignee: { type: 'string', description: 'Person: ID, email, name, "me", or "none"' }, team_id: { type: 'string', description: 'Team ID or empty' } }, ['location_id', 'conversation_id']),
     annotations: { ...W, idempotentHint: true },
     run: async (call, a) => {
       if (a.assignee === undefined && a.team_id === undefined) throw new HttpError(400, "Give assignee or team_id");
@@ -79,14 +79,14 @@ export const INBOX_TOOLS: Tool[] = [
   },
   {
     name: 'ghl_inbox_set_status',
-    title: 'Posteingang: Status, Zurückstellen, Priorität',
-    description: `Setzt den Status einer Konversation (open, waiting, closed) und/oder stellt sie bis zu einem Zeitpunkt zurück (snooze_until, ISO-Zeitstempel in der Zukunft; sie kommt dann von selbst wieder, auch bei einer neuen Nachricht des Kontakts) und/oder ändert die Priorität (low, normal, high, urgent). ${NOTE}`,
+    title: 'Team inbox: status, snooze, priority',
+    description: `Set a conversation status (open, waiting, closed), snooze it until a future ISO timestamp (snoozed conversations return automatically, including when the contact sends a new message), and/or change its priority (low, normal, high, urgent). ${NOTE}`,
     inputSchema: obj(
       {
         ...LOC,
         ...CONV,
         status: { type: 'string', enum: [...STATUSES] },
-        snooze_until: { type: 'string', description: 'ISO-Zeitpunkt, bis zu dem die Konversation ausgeblendet wird; leer hebt das Zurückstellen auf' },
+        snooze_until: { type: 'string', description: 'ISO time until the conversation is hidden; empty clears the snooze' },
         priority: { type: 'string', enum: [...PRIORITIES] },
       },
       ['location_id', 'conversation_id'],
@@ -103,9 +103,9 @@ export const INBOX_TOOLS: Tool[] = [
   },
   {
     name: 'ghl_inbox_note',
-    title: 'Posteingang: Interne Notiz',
-    description: `Schreibt eine interne Notiz in eine Konversation. Mit @Name (ganzer Name oder eindeutiger Vorname) werden Kolleginnen und Kollegen erwähnt und per App, Push und – wenn eingeschaltet – E-Mail benachrichtigt. ${NOTE}`,
-    inputSchema: obj({ ...LOC, ...CONV, body: { type: 'string', description: 'Text der Notiz, bis 10.000 Zeichen' } }, ['location_id', 'conversation_id', 'body']),
+    title: 'Team inbox: internal note',
+    description: `Add an internal note to a conversation. Use @Name (full name or unique first name) to mention colleagues and notify them in the app, by push notification, and by email if enabled. ${NOTE}`,
+    inputSchema: obj({ ...LOC, ...CONV, body: { type: 'string', description: 'Note text, up to 10,000 characters' } }, ['location_id', 'conversation_id', 'body']),
     annotations: W,
     run: async (call, a) => {
       const r = await call.api('POST', `/api/inbox/conversations/${encodeURIComponent(a.conversation_id)}/notes`, { location: a.location_id, body: { body: a.body } });

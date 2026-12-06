@@ -79,7 +79,7 @@ export const quizPortalModule: Module = {
         sol =
           q.kind === 'short'
             ? q.accepted.length ? `For example: ${escapeHtml(q.accepted[0])}` : ''
-            : `Richtig: ${q.options.filter((o) => o.correct).map((o) => escapeHtml(o.text)).join(', ')}`;
+            : `Correct answers: ${q.options.filter((o) => o.correct).map((o) => escapeHtml(o.text)).join(', ')}`;
         if (q.explanation) sol += `${sol ? ' – ' : ''}${escapeHtml(q.explanation)}`;
       }
       const note = a.reviews[q.id]?.comment ? `<div class="sol">Instructor: ${escapeHtml(a.reviews[q.id].comment!)}</div>` : '';
@@ -92,14 +92,14 @@ export const quizPortalModule: Module = {
       const last = st.last as AttemptRow | undefined;
       const parts: string[] = [`<section class="qz" id="quiz"><h2>${escapeHtml(quiz.title || 'Quiz')}</h2>`];
       if (quiz.intro) parts.push(`<div class="prose muted" style="margin:0 0 12px">${renderMarkdown(quiz.intro)}</div>`);
-      parts.push(`<p class="muted small">${quiz.questions.length} questions · pass with ${quiz.pass_percent}%${quiz.max_attempts ? ` · ${quiz.max_attempts} attempts${st.left !== null ? ` (${st.left} left)` : ''}` : ''}</p>`);
+      parts.push(`<p class="muted small">${quiz.questions.length} questions · passing score ${quiz.pass_percent}%${quiz.max_attempts ? ` · ${quiz.max_attempts} attempts${st.left !== null ? ` (${st.left} left)` : ''}` : ''}</p>`);
       if (last) {
         const reveal = quiz.show_answers === 'always' || (quiz.show_answers === 'after_pass' && (!!last.passed || st.left === 0));
         if (last.status === 'pending') parts.push(`<div class="box">Your answers have been submitted. The instructor will review some questions and email you when the results are ready.</div>`);
-        else parts.push(`<div class="box ${last.passed ? 'pass' : 'fail'}"><b>${last.passed ? `Passed — ${last.percent}%` : `Not passed — ${last.percent}%`}</b> <span class="muted small">(Attempt ${last.attempt_no}, ${last.score} of ${last.max_score} points)</span>${last.comment ? `<div class="fb small" style="margin-top:8px">${escapeHtml(last.comment)}</div>` : ''}</div>`);
+        else parts.push(`<div class="box ${last.passed ? 'pass' : 'fail'}"><b>${last.passed ? `Passed — ${last.percent}%` : `Not passed yet — ${last.percent}%`}</b> <span class="muted small">(Attempt ${last.attempt_no}, ${last.score} of ${last.max_score} points)</span>${last.comment ? `<div class="fb small" style="margin-top:8px">${escapeHtml(last.comment)}</div>` : ''}</div>`);
         if (quiz.show_answers !== 'never') parts.push(`<ol class="small" style="padding-left:20px">${quiz.questions.map((q, i) => review(q, last, quiz, reveal, i)).join('')}</ol>`);
       }
-      if (st.passed) parts.push(`<p class="ok">✓ Dieses Quiz ist abgeschlossen.</p>`);
+      if (st.passed) parts.push(`<p class="ok">✓ This quiz is complete.</p>`);
       else if (st.canTry) {
         const seed = `${m.contact.id}:${quiz.id}`;
         const form = quiz.questions
@@ -113,7 +113,7 @@ export const quizPortalModule: Module = {
           })
           .join('');
         parts.push(`<form method="post" action="${lessonUrl(p, s.course.slug, l.id)}/quiz">${last ? '<p class="muted">You can try again:</p>' : ''}${form}<button class="btn ok">Submit answers</button></form>`);
-      } else if (!st.pending) parts.push(`<p class="muted">You have used all attempts. Contact the instructor.</p>`);
+      } else if (!st.pending) parts.push(`<p class="muted">All attempts have been used. Contact the instructor.</p>`);
       parts.push('</section>');
       return CSS + parts.join('');
     }
@@ -128,8 +128,8 @@ export const quizPortalModule: Module = {
         const label = last.status === 'passed' ? 'Passed' : last.status === 'failed' ? 'Not passed' : last.status === 'revision' ? 'Needs revision' : 'Submitted — under review';
         parts.push(`<div class="box ${last.status === 'passed' ? 'pass' : last.status === 'submitted' ? '' : 'fail'}"><b>${label}</b> <span class="muted small">(Submission ${last.attempt_no}, ${escapeHtml(deDate(last.submitted_at, tz))})</span>${last.feedback ? `<div class="fb small" style="margin-top:8px"><b>Feedback:</b>\n${escapeHtml(last.feedback)}</div>` : ''}${last.file_name ? `<div class="small" style="margin-top:8px"><a href="${lessonUrl(p, s.course.slug, l.id)}/aufgabe/datei/${encodeURIComponent(last.id)}">${escapeHtml(last.file_name)}</a></div>` : ''}</div>`);
       }
-      if (st.passed) parts.push('<p class="ok">✓ Diese Aufgabe ist abgeschlossen.</p>');
-      else if (st.canSubmit) parts.push(`<p><a class="btn ok" href="${lessonUrl(p, s.course.slug, l.id)}/aufgabe">${last ? 'Erneut abgeben' : 'Aufgabe bearbeiten und abgeben'}</a></p>`);
+      if (st.passed) parts.push('<p class="ok">✓ This assignment is complete.</p>');
+      else if (st.canSubmit) parts.push(`<p><a class="btn ok" href="${lessonUrl(p, s.course.slug, l.id)}/aufgabe">${last ? 'Submit again' : 'Work on and submit assignment'}</a></p>`);
       parts.push('</section>');
       return CSS + parts.join('');
     }
@@ -191,7 +191,7 @@ export const quizPortalModule: Module = {
         if (!st.canSubmit || st.passed) return redirect(`${back}#aufgabe`, 303);
         const err = String(ctx.query.get('fehler') ?? '');
         const text = a.kind === 'file' ? '' : `<label for="a-text" style="display:block;font-weight:600;margin:0 0 6px">Your answer</label><textarea id="a-text" name="text" maxlength="20000"></textarea>`;
-        const file = a.kind === 'text' ? '' : `<label for="a-file" style="display:block;font-weight:600;margin:14px 0 6px">Datei (optional, bis 5 MB: PDF, Bild, Word, Excel, ZIP, Text)</label><input id="a-file" type="file" data-assign accept=".pdf,.png,.jpg,.jpeg,.zip,.txt,.csv,.docx,.xlsx,.pptx"><input type="hidden" id="a-data" name="data"><input type="hidden" id="a-name" name="file_name"><div id="a-msg" class="muted small" role="status"></div>`;
+        const file = a.kind === 'text' ? '' : `<label for="a-file" style="display:block;font-weight:600;margin:14px 0 6px">File (optional, up to 5 MB: PDF, image, Word, Excel, ZIP, or text)</label><input id="a-file" type="file" data-assign accept=".pdf,.png,.jpg,.jpeg,.zip,.txt,.csv,.docx,.xlsx,.pptx"><input type="hidden" id="a-data" name="data"><input type="hidden" id="a-name" name="file_name"><div id="a-msg" class="muted small" role="status"></div>`;
         return withScript(
           k.page(p, {
             title: a.title,

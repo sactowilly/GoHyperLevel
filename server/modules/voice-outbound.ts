@@ -41,7 +41,7 @@ export const GOALS: Record<string, { label: string; task: string; greeting: stri
 };
 export const RESULTS: Record<string, string> = { answered: 'Answered', booked: 'Appointment booked', no_answer: 'No answer', voicemail: 'Voicemail' };
 const DEFAULTS = { daily_limit: 50, caller_id: '', voicemail_text: '' };
-const LOC = { location_id: { type: 'string', description: 'Sub-Account/Projekt-ID (aus ghl_list_projects)' } };
+const LOC = { location_id: { type: 'string', description: 'Sub-account/project ID (from ghl_list_projects)' } };
 
 interface Settings {
   daily_limit: number;

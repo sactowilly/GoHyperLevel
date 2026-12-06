@@ -11,7 +11,7 @@ import { registerActions, registerTriggers, requireText, text as fill } from '..
 import type { Tool } from './mcp.js';
 
 /**
- * Kommentar-zu-DM (ManyChat style) for Instagram and Facebook pages. A rule says: when a comment (on all posts or one post/reel)
+ * Comment-to-DM (ManyChat style) for Instagram and Facebook pages. A rule says: when a comment (on all posts or one post/reel)
  * contains a keyword, answer publicly with one of several rotating texts and send a private reply – a direct message with a
  * lead magnet link and buttons –, create or update the contact, tag it and start a workflow. Story replies with a keyword work
  * the same way. Comments arrive on the Meta webhook (`comments` for Instagram, `feed` for pages) through
@@ -19,7 +19,7 @@ import type { Tool } from './mcp.js';
  * account safe. Also here: the workflow action for messages with buttons / quick replies. Docs: docs/comment-to-dm.md.
  */
 
-const LOC = { location_id: { type: 'string', description: 'Sub-Account/Projekt-ID (aus ghl_list_projects)' } };
+const LOC = { location_id: { type: 'string', description: 'Sub-account/project ID (from ghl_list_projects)' } };
 const obj = (props: Record<string, any>, required: string[] = []) => ({ type: 'object', properties: props, required, additionalProperties: false });
 /** Hard cap of private replies per account and hour, below Meta's own limit. */
 const ACCOUNT_DMS_PER_HOUR = 200;
@@ -28,16 +28,16 @@ const HOUR = 3600_000;
 const TOOLS: Tool[] = [
   {
     name: 'ghl_ig_comment_rules',
-    title: 'Kommentar-zu-DM-Regeln',
+    title: 'Comment-to-DM rules',
     description:
-      'Verwaltet die Regeln für Instagram-/Facebook-Kommentare und Story-Antworten: action list (Standard), create, update, delete, events (letzte Treffer) oder test (prüft einen Beispieltext, ohne etwas zu senden). Eine Regel: name, kind comment|story_reply, platform instagram|facebook|both, scope all|post (+ media_id), keywords [..], match_mode contains|exact|any, public_replies [..] (rotieren), dm_text, link_url, link_label, buttons [{type: url|reply, title, value}], tags [..], workflow_id, max_per_hour, enabled. Meta erlaubt eine private Antwort je Kommentar.',
+      'Manage rules for Instagram/Facebook comments and story replies: action list (default), create, update, delete, events (recent matches), or test (checks sample text without sending anything). A rule has name, kind comment|story_reply, platform instagram|facebook|both, scope all|post (+ media_id), keywords [..], match_mode contains|exact|any, public_replies [..] (rotated), dm_text, link_url, link_label, buttons [{type: url|reply, title, value}], tags [..], workflow_id, max_per_hour, and enabled. Meta allows one private reply per comment.',
     inputSchema: obj(
       {
         ...LOC,
         action: { type: 'string', enum: ['list', 'create', 'update', 'delete', 'events', 'test'] },
         rule_id: { type: 'string' },
-        rule: { type: 'object', description: 'Felder der Regel (bei create/update)' },
-        text: { type: 'string', description: 'Beispielkommentar (bei test)' },
+        rule: { type: 'object', description: 'Rule fields (for create/update)' },
+        text: { type: 'string', description: 'Sample comment (for test)' },
         platform: { type: 'string', enum: ['instagram', 'facebook'] },
         media_id: { type: 'string' },
       },
@@ -62,7 +62,7 @@ const TOOLS: Tool[] = [
         case 'test':
           return call.api('POST', '/api/ig-comments/test', { body: { text: a.text, platform: a.platform, media_id: a.media_id }, location: L });
         default:
-          throw new Error("action: list, create, update, delete, events or test");
+          throw new Error("Action must be list, create, update, delete, events, or test");
       }
     },
   },
@@ -146,9 +146,9 @@ export const igCommentsModule: Module = {
         type: 'igcomment.matched',
         label: "Comment keyword matched (Instagram/Facebook)",
         category: 'marketing',
-        summary: 'Ein Kommentar oder eine Story-Antwort trifft eine Regel unter Kommentar-zu-DM.',
+        summary: 'A comment or story reply matches a Comment-to-DM rule.',
         doc: 'Der Kontakt ist der Kommentierende (wird angelegt oder wiedererkannt). {{event.text}} ist der Kommentar, {{event.keyword}} das getroffene Stichwort, {{event.dm_sent}} ob die private Nachricht rausging, {{event.platform}} instagram oder facebook. Die Regel startet die gewählte Workflow-Vorlage selbst – dieser Auslöser ist für zusätzliche Abläufe.',
-        fields: [{ key: 'rule_id', label: 'Nur Regel (ID)', type: 'text' }, { key: 'platform', label: 'Nur Plattform', type: 'select', options: [['instagram', 'Instagram'], ['facebook', 'Facebook']] }],
+        fields: [{ key: 'rule_id', label: 'Only this rule (ID)', type: 'text' }, { key: 'platform', label: 'Only this platform', type: 'select', options: [['instagram', 'Instagram'], ['facebook', 'Facebook']] }],
         sample: { ruleId: 'r1', rule: { id: 'r1', name: 'Stichwort „guide“' }, kind: 'comment', platform: 'instagram', commentId: '178…', mediaId: '179…', text: 'Guide bitte 🙏', keyword: 'guide', dm_sent: true, public_reply_sent: true },
         keywords: 'instagram facebook kommentar manychat stichwort keyword dm lead magnet story',
       },
@@ -165,7 +165,7 @@ export const igCommentsModule: Module = {
       const known = [ev.from_id, alt].filter(Boolean).map((x) => identityOf(loc, ch, x!)).find((x) => x && getContact(app, loc, x.contact_id));
       if (known) return { id: known.contact_id, created: false };
       const name = ev.from_username ? `@${ev.from_username}` : ev.from_name || `${CHANNEL_LABEL[ch]}-Kontakt`;
-      const c = upsertContact(app, loc, { name, ...(ev.from_username ? { custom: { instagram: `@${ev.from_username}` } } : {}) }, { source: 'Kommentar-zu-DM', tags: [ch] }).contact;
+      const c = upsertContact(app, loc, { name, ...(ev.from_username ? { custom: { instagram: `@${ev.from_username}` } } : {}) }, { source: 'Comment-to-DM', tags: [ch] }).contact;
       for (const ext of new Set([ev.from_id, alt].filter(Boolean) as string[])) db.run('INSERT OR IGNORE INTO meta_identities (location_id, channel, external_id, contact_id, name, created_at) VALUES (?, ?, ?, ?, ?, ?)', loc, ch, ext, c.id, name.slice(0, 120), now());
       return { id: c.id, created: true };
     }
@@ -466,16 +466,16 @@ export const igCommentsModule: Module = {
           label: "Send message with buttons (Instagram/Messenger/WhatsApp)",
           category: 'messaging',
           icon: 'chat',
-          summary: 'Sendet eine Nachricht mit Antwort-Buttons, Link-Button oder Quick-Replies.',
+        summary: 'Send a message with reply buttons, a link button, or quick replies.',
           doc: 'Nur innerhalb von 24 Stunden nach der letzten Nachricht des Kontakts. Instagram/Messenger: bis zu 3 Buttons (Link oder Antwort) – nur Antworten gehen auch als Quick-Replies (bis 13). WhatsApp: bis zu 3 Antwort-Buttons oder ein Link-Button. Tippt jemand einen Button an, kommt sein Titel als Nachricht zurück („Nachricht empfangen“ mit Filter auf den Text).',
           needs: 'Einstellungen → Kanäle (Meta)',
           fields: [
             { key: 'channel', label: "Channel", type: 'select', options: [['instagram', 'Instagram'], ['messenger', 'Messenger'], ['whatsapp', 'WhatsApp']], default: 'instagram' },
-            { key: 'text', label: 'Text', type: 'textarea', required: true, default: 'Wie möchtest du weitermachen?' },
-            { key: 'buttons', label: 'Buttons', type: 'rows', addLabel: '+ Button', rows: [{ key: 'type', label: 'Art', type: 'select', options: [['reply', 'Antwort'], ['url', 'Link']] }, { key: 'title', label: 'Beschriftung (max. 20)', type: 'text' }, { key: 'value', label: 'Link oder Antworttext', type: 'text' }] },
-            { key: 'style', label: 'Instagram/Messenger: Darstellung', type: 'select', options: [['auto', "Automatic"], ['buttons', 'Buttons'], ['quick', 'Quick-Replies']], default: 'auto' },
+            { key: 'text', label: 'Text', type: 'textarea', required: true, default: 'How would you like to continue?' },
+            { key: 'buttons', label: 'Buttons', type: 'rows', addLabel: '+ Button', rows: [{ key: 'type', label: 'Type', type: 'select', options: [['reply', 'Reply'], ['url', 'Link']] }, { key: 'title', label: 'Label (max. 20)', type: 'text' }, { key: 'value', label: 'Link or reply text', type: 'text' }] },
+            { key: 'style', label: 'Instagram/Messenger: display', type: 'select', options: [['auto', "Automatic"], ['buttons', 'Buttons'], ['quick', 'Quick Replies']], default: 'auto' },
           ],
-          sample: { channel: 'instagram', text: 'Welchen Guide möchtest du?', buttons: [{ type: 'reply', title: 'Anfänger', value: 'anfaenger' }, { type: 'reply', title: "Pro", value: 'profi' }] },
+          sample: { channel: 'instagram', text: 'Which guide would you like?', buttons: [{ type: 'reply', title: 'Beginner', value: 'beginner' }, { type: 'reply', title: "Pro", value: 'pro' }] },
         },
         run: async (run, step, vars) => {
           const channel: MetaChannel = ['instagram', 'messenger', 'whatsapp'].includes(step.channel) ? step.channel : 'instagram';

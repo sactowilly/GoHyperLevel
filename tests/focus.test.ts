@@ -17,12 +17,12 @@ import { registerCoreWidgets } from '../server/services/boards-widgets-core.js';
 const types = (plan: { tiles: { type: string; config: Record<string, unknown> }[] }) => plan.tiles.map((x) => (x.type === 'kpi' || x.type === 'chart' ? `${x.type}:${x.config.preset}` : x.type === 'list' ? `list:${x.config.entity}` : x.type));
 
 describe('rules without AI: each intent → its widgets', () => {
-  it('maps the suggestion chips (German)', () => {
+  it('maps German-language questions to English suggestion chips', () => {
     expect(types(planRules('Offene Deals'))).toEqual(['kpi:open_pipeline_value', 'kpi:open_deals', 'list:deals', 'pipeline']);
     const revenue = planRules('Umsatz diesen Monat');
     expect(types(revenue)).toEqual(['kpi:paid_revenue', 'kpi:won_revenue', 'kpi:open_invoices', 'chart:revenue_by_month']);
     expect(revenue.tiles[0].config.range).toBe('this_month');
-    expect(revenue.say).toContain('diesen Monat');
+    expect(revenue.say).toContain('this month');
     const overdue = planRules('Was ist überfällig?');
     expect(types(overdue)).toEqual(['kpi:overdue_tasks', 'kpi:overdue_invoices', 'tasks', 'list:deals']);
     expect(overdue.tiles.find((x) => x.type === 'tasks')!.config.due).toBe('overdue');
@@ -39,7 +39,7 @@ describe('rules without AI: each intent → its widgets', () => {
     expect(types(planRules('Meine Aufgaben heute'))).toEqual(['kpi:open_tasks', 'kpi:overdue_tasks', 'tasks']);
   });
 
-  it('understands English and answers in the language asked for', () => {
+  it('understands English and keeps output English', () => {
     expect(types(planRules('open deals', 'en'))).toEqual(['kpi:open_pipeline_value', 'kpi:open_deals', 'list:deals', 'pipeline']);
     expect(planRules('open deals', 'en').tiles[0].title).toBe('Open pipeline value');
     expect(planRules('revenue this month', 'en').say).toBe('This is your revenue this month.');
@@ -47,6 +47,7 @@ describe('rules without AI: each intent → its widgets', () => {
     expect(types(planRules('appointments today', 'en'))).toEqual(['kpi:appointments', 'agenda']);
     expect(planRules('new contacts this week', 'en').tiles[0].config.range).toBe('this_week');
     expect(types(planRules('unread messages', 'en'))).toEqual(['kpi:unread_conversations', 'inbox']);
+    expect(planRules('Umsatz diesen Monat', 'de').say).toBe('This is your revenue this month.');
   });
 
   it('gives an overview for anything else, combines two subjects, and follows up on the last question', () => {
@@ -54,7 +55,7 @@ describe('rules without AI: each intent → its widgets', () => {
     expect(other.fallback).toBe(true);
     expect(other.intents).toEqual(['overview']);
     expect(other.tiles.every((x) => x.optional)).toBe(true);
-    expect(other.say).toContain('Übersicht');
+    expect(other.say).toContain('overview');
     expect(planRules('Gib mir einen Überblick').fallback).toBe(false);
     const both = planRules('Offene Deals und Termine heute');
     expect(both.intents).toEqual(['deals', 'appointments']);

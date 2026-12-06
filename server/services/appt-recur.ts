@@ -33,7 +33,7 @@ export function parseRrule(text: string): Record<string, unknown> {
   }
   for (const k of Object.keys(parts))
     if (!['FREQ', 'INTERVAL', 'BYDAY', 'BYMONTHDAY', 'COUNT', 'UNTIL', 'WKST'].includes(k))
-      throw new RecurrenceError(`Wiederholung: ${k} wird nicht unterstützt (nur täglich, wöchentlich an Tagen, alle N Wochen, monatlich)`);
+      throw new RecurrenceError(`Recurrence: ${k} is not supported (use daily, weekly on selected days, every N weeks, or monthly)`);
   const freq = Object.entries(FREQ_TEXT).find(([, v]) => v === parts.FREQ)?.[0];
   if (!freq) throw new RecurrenceError('Wiederholung: FREQ=DAILY, WEEKLY oder MONTHLY');
   const out: Record<string, unknown> = { freq, interval: parts.INTERVAL ? Number(parts.INTERVAL) : 1 };

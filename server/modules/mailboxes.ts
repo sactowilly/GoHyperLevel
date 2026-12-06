@@ -204,15 +204,15 @@ export const mailboxesModule: Module = {
       const { ctx, provider, pending, back } = a;
       const mp = db.get<any>('SELECT * FROM mailbox_pending WHERE nonce = ?', pending.nonce);
       db.run('DELETE FROM mailbox_pending WHERE nonce = ?', pending.nonce);
-      if (!mp || mp.user_id !== a.user.id || Date.parse(mp.expires_at) < Date.now()) return back({ oauth: 'error', msg: 'Die Anmeldung ist abgelaufen oder wurde schon benutzt – bitte noch einmal verbinden' });
+      if (!mp || mp.user_id !== a.user.id || Date.parse(mp.expires_at) < Date.now()) return back({ oauth: 'error', msg: 'This sign-in link has expired or was already used. Please connect again.' });
       if (ctx.query.get('error')) {
         const denied = ctx.query.get('error') === 'access_denied';
-        return back({ oauth: 'error', msg: denied ? 'Zugriff wurde nicht erlaubt' : `${PROVIDER_LABEL[provider]}: ${String(ctx.query.get('error_description') || ctx.query.get('error')).slice(0, 200)}` });
+        return back({ oauth: 'error', msg: denied ? 'Access was not granted.' : `${PROVIDER_LABEL[provider]}: ${String(ctx.query.get('error_description') || ctx.query.get('error')).slice(0, 200)}` });
       }
       const code = String(ctx.query.get('code') ?? '');
-      if (!code) return back({ oauth: 'error', msg: 'Kein Code erhalten' });
+      if (!code) return back({ oauth: 'error', msg: 'No authorization code received.' });
       const cfg = clientConfig(app, provider);
-      if (!cfg) return back({ oauth: 'error', msg: `Die ${PROVIDER_LABEL[provider]}-App der Agentur fehlt` });
+      if (!cfg) return back({ oauth: 'error', msg: `The agency’s ${PROVIDER_LABEL[provider]} app is not configured.` });
       const user: User = { id: a.user.id, email: a.user.email, name: a.user.name, role: a.user.role, locations: JSON.parse(a.user.locations || '[]'), permissions: a.user.permissions ? JSON.parse(a.user.permissions) : null };
       try {
         if (mp.scope === 'location' && (!mp.location_id || !app.location(mp.location_id) || !canManageLocation(user, mp.location_id))) throw new Error("No access to this sub-account");
@@ -220,9 +220,9 @@ export const mailboxesModule: Module = {
         const missing = t.scope ? missingMailScopes(provider, mp.access, !!mp.shared_address, t.scope) : [];
         if (missing.length) {
           await revokeToken(fetcher(), provider, cfg, t.refresh_token ?? t.access_token);
-          return back({ oauth: 'error', msg: `Bitte beim Verbinden alle Berechtigungen für E-Mails erlauben (${mp.access === 'full' ? 'lesen, senden und verwalten' : mp.access === 'readonly' ? 'lesen' : 'senden'})` });
+          return back({ oauth: 'error', msg: `Please grant all requested email permissions when connecting (${mp.access === 'full' ? 'read, send, and manage' : mp.access === 'readonly' ? 'read' : 'send'}).` });
         }
-        if (!t.refresh_token) return back({ oauth: 'error', msg: `${PROVIDER_LABEL[provider]} hat keinen dauerhaften Zugriff erteilt – bitte noch einmal verbinden` });
+        if (!t.refresh_token) return back({ oauth: 'error', msg: `${PROVIDER_LABEL[provider]} did not grant ongoing access. Please connect again.` });
         const claims = idTokenClaims(t.id_token);
         // The mailbox's own address: the shared mailbox that was asked for, else the account that signed in.
         const probe = provider === 'google' ? gmailApi(fetcher(), async () => t.access_token) : graphApi(fetcher(), async () => t.access_token, mp.shared_address);
@@ -471,7 +471,7 @@ export const mailboxesModule: Module = {
           icon: 'email',
           scope: 'both',
           setup: { location: 'settings/messaging', agency: 'agency/integrations' },
-          description: 'Posteingang, Gesendet und Entwürfe über die offiziellen Gmail- und Microsoft-Graph-Schnittstellen, Antworten aus HyperLevel über das eigene Postfach, Archivieren und Labels in beide Richtungen.',
+          description: 'Inbox, sent messages, and drafts through the official Gmail and Microsoft Graph APIs; reply from your own mailbox in HyperLevel; archive and sync labels in both directions.',
           credentials: 'Google-/Microsoft-OAuth-App der Agentur (Agentur → Integrationen); verbinden unter Einstellungen → E-Mail & SMS → Postfach verbinden. Push optional über Pub/Sub bzw. Graph-Benachrichtigungen.',
           docs: 'docs/mailbox-sync.md',
         },

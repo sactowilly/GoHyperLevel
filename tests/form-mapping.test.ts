@@ -149,30 +149,30 @@ describe('form mapping', () => {
   it('refuses protected columns and unknown targets at save', async () => {
     const field = [...BASE, { id: 'x', type: 'text', label: 'X', name: 'x' }];
     for (const [target, key, msg] of [
-      ['company', 'owner_id', /geschützt/],
-      ['company', 'lifecycle_stage', /geschützt/],
-      ['company', 'location_id', /geschützt/],
-      ['opportunity', 'status', /geschützt/],
-      ['opportunity', 'stage_id', /geschützt/],
-      ['opportunity', 'assigned_to', /geschützt/],
-      ['company', 'custom.gibtsnicht', /gibt es nicht/],
+      ['company', 'owner_id', /protected/],
+      ['company', 'lifecycle_stage', /protected/],
+      ['company', 'location_id', /protected/],
+      ['opportunity', 'status', /protected/],
+      ['opportunity', 'stage_id', /protected/],
+      ['opportunity', 'assigned_to', /protected/],
+      ['company', 'custom.gibtsnicht', /does not exist/],
     ] as const) {
       const r = await mk('Böse', field, { mapping: { fields: { x: { target, key } }, deal: { pipeline_id: pipe.id } } });
       expect(r.status, `${target}.${key}`).toBe(400);
       expect(r.data.error, `${target}.${key}`).toMatch(msg);
     }
     expect((await mk('Böse', field, { mapping: { fields: { x: { target: 'object', object: 'p_gibtsnicht', key: 'name' } } } })).status).toBe(400);
-    expect((await mk('Ohne Pipeline', field, { mapping: { fields: { x: { target: 'opportunity', key: 'name' } } } })).data.error).toMatch(/Pipeline/);
+    expect((await mk('Ohne Pipeline', field, { mapping: { fields: { x: { target: 'opportunity', key: 'name' } } } })).data.error).toMatch(/pipeline/i);
     // a user-type property cannot be filled by a visitor
     await t.api.post('/api/properties', { object: 'company', label: 'Betreuer', type: 'user' });
-    expect((await mk('Böse', field, { mapping: { fields: { x: { target: 'company', key: 'custom.betreuer' } } } })).data.error).toMatch(/nicht setzen/);
+    expect((await mk('Böse', field, { mapping: { fields: { x: { target: 'company', key: 'custom.betreuer' } } } })).data.error).toMatch(/cannot set/);
     // a stored mapping edited behind the API's back: protected keys are still never written
     const ok = (await mk('Ok', field, { mapping: { fields: { x: { target: 'company', key: 'name' } } } })).data;
     const settings = { ...ok.settings, mapping: { fields: { x: { target: 'company', key: 'owner_id' } } } };
     db().run('UPDATE forms SET settings = ? WHERE id = ?', JSON.stringify(settings), ok.id);
     const s = await submit(ok.id, { first_name: 'Fred', email: 'fred@gmail.com', x: 'someone' });
     expect(s.status).toBe(200);
-    expect(JSON.parse(db().get('SELECT meta FROM form_submissions WHERE id = ?', s.data.id).meta).mapping.errors[0]).toMatch(/geschützt/);
+    expect(JSON.parse(db().get('SELECT meta FROM form_submissions WHERE id = ?', s.data.id).meta).mapping.errors[0]).toMatch(/protected/);
     // extra keys a visitor sends are ignored (only the form's fields count)
     const s2 = await submit(ok.id, { first_name: 'Gus', email: 'gus@gmail.com', x: 'Gus GmbH', owner_id: 'u1', status: 'won' });
     expect(s2.status).toBe(200);
@@ -199,7 +199,7 @@ describe('form mapping', () => {
     expect(c.assigned_to ?? null).toBeNull();
     expect(c.source).toBe('Gefälscht');
     const meta = JSON.parse(db().get('SELECT meta FROM form_submissions WHERE id = ?', s.data.id).meta);
-    expect(meta.mapping.errors).toEqual([expect.stringMatching(/assigned_to.*geschützt/)]);
+    expect(meta.mapping.errors).toEqual([expect.stringMatching(/assigned_to.*protected/)]);
     // the allowed contact keys still work
     expect((await mk('Erlaubt', [...BASE, { id: 'z', type: 'text', label: 'Ort', name: 'city' }, { id: 'w', type: 'text', label: 'Land', name: 'country' }])).status).toBe(200);
   });
@@ -251,7 +251,7 @@ describe('form mapping', () => {
   it('shows the mapping and the targets read-only (route and agent tool)', async () => {
     const f = (await mk('Lesen', [...BASE, { id: 'x', type: 'text', label: 'Firmenname', name: 'x' }], { mapping: { fields: { x: { target: 'company', key: 'name' } } } })).data;
     const r = (await t.api.get(`/api/forms/${f.id}/mapping`)).data;
-    expect(r.fields).toEqual([expect.objectContaining({ field_id: 'x', field: 'Firmenname', target: 'company', key: 'name', label: 'Firma: Name' })]);
+    expect(r.fields).toEqual([expect.objectContaining({ field_id: 'x', field: 'Firmenname', target: 'company', key: 'name', label: 'Company: Name' })]);
     expect(r.targets.company.map((x: any) => x.key)).toEqual(expect.arrayContaining(['name', 'domain', 'custom.mitarbeiter_notiz']));
     expect(r.targets.company.map((x: any) => x.key)).not.toContain('owner_id');
     expect(r.targets.company.map((x: any) => x.key)).not.toContain('custom.betreuer');
@@ -261,7 +261,7 @@ describe('form mapping', () => {
     const tool = (t.app.services.mcpTools as any[]).find((x) => x.name === 'ghl_form_mapping');
     expect(tool.annotations.readOnlyHint).toBe(true);
     const out = await tool.run({ api: async (m: string, path: string) => (await t.api.get(path)).data, agency: false }, { form_id: f.id });
-    expect(out.fields[0].label).toBe('Firma: Name');
+    expect(out.fields[0].label).toBe('Company: Name');
     const list = (t.app.services.mcpTools as any[]).find((x) => x.name === 'ghl_list_forms');
     const forms = await list.run({ api: async (m: string, path: string) => (await t.api.get(path)).data, agency: false }, {});
     expect(forms.find((x: any) => x.id === f.id).mapping).toEqual({ company: 1 });

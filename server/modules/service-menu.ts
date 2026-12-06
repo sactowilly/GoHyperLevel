@@ -33,7 +33,7 @@ function throttled(ip: string, max = 15, windowMs = 10 * 60_000): boolean {
   return list.length > max;
 }
 
-const LOC = { location_id: { type: 'string', description: 'Sub-Account/Projekt-ID (aus ghl_list_projects)' } };
+const LOC = { location_id: { type: 'string', description: 'Sub-account/project ID (from ghl_list_projects)' } };
 const obj = (props: Record<string, unknown>, required: string[] = []) => ({ type: 'object', properties: props, required, additionalProperties: false });
 
 export const SERVICE_MENU_TOOLS: Tool[] = [

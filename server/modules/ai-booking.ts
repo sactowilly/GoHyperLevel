@@ -20,7 +20,7 @@ import { managePage } from '../services/teamcal-pages.js';
  * (hook `chatBotTurn`, switched on per sub-account). The page behind the reschedule link is `/book/move/<token>`.
  */
 
-const LOC = { location_id: { type: 'string', description: 'Sub-Account/Projekt-ID (aus ghl_list_projects)' } };
+const LOC = { location_id: { type: 'string', description: 'Sub-account/project ID (from ghl_list_projects)' } };
 const CHANNELS = ['email', 'sms', 'chat', 'whatsapp', 'messenger', 'instagram'];
 
 export const BOOKING_TOOLS: Tool[] = [

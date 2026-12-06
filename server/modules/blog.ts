@@ -100,7 +100,7 @@ const TOOLS: Tool[] = [
     description: 'Blog posts on a project’s websites (omit funnel_id to include all websites), with status (draft, scheduled, published), date, tags, and public URL.',
     inputSchema: {
       type: 'object',
-      properties: { location_id: { type: 'string', description: 'Sub-Account/Projekt-ID' }, funnel_id: { type: 'string', description: 'Website-ID (aus GET /api/funnels)' }, status: { type: 'string', enum: POST_STATUS } },
+      properties: { location_id: { type: 'string', description: 'Sub-account/project ID' }, funnel_id: { type: 'string', description: 'Website-ID (aus GET /api/funnels)' }, status: { type: 'string', enum: POST_STATUS } },
       required: ['location_id'],
       additionalProperties: false,
     },

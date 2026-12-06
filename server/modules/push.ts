@@ -194,10 +194,10 @@ export const pushModule: Module = {
     });
     router.post('/api/push/test', 'user', async (ctx) => {
       if (!db.get('SELECT id FROM push_subscriptions WHERE user_id = ?', ctx.user!.id)) throw bad("Notifications are not turned on on any device yet");
-      const r = await pushNotify({ userIds: [ctx.user!.id], kind: 'test', title: 'Test-Benachrichtigung', body: 'So sehen Benachrichtigungen auf diesem Gerät aus.', url: '/app/settings/account', tag: 'test' });
+      const r = await pushNotify({ userIds: [ctx.user!.id], kind: 'test', title: 'Test notification', body: 'This is how notifications look on this device.', url: '/app/settings/account', tag: 'test' });
       if (!r.sent) {
         const err = db.get(`SELECT last_error FROM push_subscriptions WHERE user_id = ? AND last_error != '' ORDER BY created_at DESC`, ctx.user!.id)?.last_error;
-        throw bad(`Sending failed${err ? `: ${err}` : ' – bitte Benachrichtigungen auf dem Gerät neu einschalten'}`);
+        throw bad(`Sending failed${err ? `: ${err}` : ' – please turn notifications back on for this device'}`);
       }
       return r;
     });
@@ -222,7 +222,7 @@ export const pushModule: Module = {
         if (lastConv.size > 5000) lastConv.clear();
       }
       const who = [c.first_name, c.last_name].filter(Boolean).join(' ') || c.email || c.phone || "Unknown";
-      const label = m.channel === 'email' ? 'Neue E-Mail' : m.channel === 'sms' ? 'Neue SMS' : m.channel === 'chat' ? 'Neue Chat-Nachricht' : "New message";
+      const label = m.channel === 'email' ? 'New email' : m.channel === 'sms' ? 'New SMS' : m.channel === 'chat' ? 'New chat message' : "New message";
       // Assigned contacts notify their owner only; everyone else's go to the team.
       // A conversation with an assignee (Team-Posteingang) tells only them; otherwise the contact's owner, otherwise the team.
       const owner = (conv ? (app.services.inboxAudience?.(e.locationId, conv) as string[] | undefined) : undefined) ?? (c.assigned_to && mayAccess(c.assigned_to, e.locationId) ? [c.assigned_to as string] : undefined);
@@ -230,7 +230,7 @@ export const pushModule: Module = {
         locationId: e.locationId,
         userIds: owner,
         kind: 'messages',
-        title: `${label} von ${who}${projectSuffix(e.locationId)}`,
+        title: `${label} from ${who}${projectSuffix(e.locationId)}`,
         body: [m.subject, preview(m.body)].filter(Boolean).join(' – '),
         url: conv ? `/app/conversations/${conv}` : '/app/conversations',
         tag: conv ? `conv-${conv}` : undefined,
@@ -242,7 +242,7 @@ export const pushModule: Module = {
       return fire({
         locationId: e.locationId,
         kind: 'uptime',
-        title: down ? `⚠️ ${name} ist nicht erreichbar` : `✅ ${name} ist wieder online`,
+        title: down ? `⚠️ ${name} is unreachable` : `✅ ${name} is back online`,
         body: `${e.data.website ?? ''} – Status ${e.data.status || "no reply"}${e.data.ms ? ` (${e.data.ms} ms)` : ''}`,
         url: '/app/project',
         tag: `uptime-${e.locationId}`,
@@ -254,7 +254,7 @@ export const pushModule: Module = {
 
     // Tasks: assigned to someone else (through the app, API or MCP) …
     const seen = (taskId: string, kind: string) => db.run('INSERT OR IGNORE INTO push_task_seen (task_id, kind, at) VALUES (?, ?, ?)', taskId, kind, now()).changes === 0;
-    const due = (d: string | null) => (d ? new Date(d).toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit' }) : '');
+    const due = (d: string | null) => (d ? new Date(d).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) : '');
     function taskAssigned(locationId: string, task: any, actorId?: string) {
       if (!task?.assigned_to || task.done) return;
       if (seen(task.id, `assigned:${task.assigned_to}`)) return;
@@ -263,8 +263,8 @@ export const pushModule: Module = {
         locationId,
         userIds: [task.assigned_to],
         kind: 'tasks',
-        title: `Neue Aufgabe für dich${projectSuffix(locationId)}`,
-        body: `${task.title}${task.due_at ? ` · fällig ${due(task.due_at)}` : ''}`,
+        title: `New task for you${projectSuffix(locationId)}`,
+        body: `${task.title}${task.due_at ? ` · due ${due(task.due_at)}` : ''}`,
         url: '/app/tasks',
         tag: `task-${task.id}`,
       });
@@ -298,7 +298,7 @@ export const pushModule: Module = {
             locationId: loc.id,
             userIds: [userId],
             kind: 'tasks',
-            title: list.length === 1 ? `Heute fällig: ${list[0].title}` : `${list.length} Aufgaben heute fällig${projectSuffix(loc.id)}`,
+            title: list.length === 1 ? `Due today: ${list[0].title}` : `${list.length} tasks due today${projectSuffix(loc.id)}`,
             body: list.length === 1 ? (list[0].description || app.location(loc.id)?.name || '') : list.map((t) => t.title).join(' · '),
             url: '/app/tasks',
             tag: `due-${loc.id}-${today}`,

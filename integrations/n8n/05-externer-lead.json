@@ -17,7 +17,7 @@
         300
       ],
       "webhookId": "3f0a8af2-83b5-462c-a812-56ddbd5416af",
-      "notes": "Any source can send JSON with email, first_name, last_name, phone, and nachricht.",
+      "notes": "Send JSON with email, first_name, last_name, phone, and the optional nachricht field. The webhook creates or merges the contact and adds the message as a note.",
       "notesInFlow": true
     },
     {

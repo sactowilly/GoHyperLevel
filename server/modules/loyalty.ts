@@ -22,7 +22,7 @@ const DEFAULTS: Settings = {
   points_per_euro: 1,
   tiers: [
     { name: 'Bronze', min_points: 0 },
-    { name: 'Silber', min_points: 500 },
+    { name: 'Silver', min_points: 500 },
     { name: 'Gold', min_points: 2000 },
   ],
   rewards: [],
@@ -32,43 +32,43 @@ const DEFAULTS: Settings = {
 const TRIGGERS: TriggerMeta[] = [
   {
     type: 'loyalty.points_earned',
-    label: 'Treuepunkte gutgeschrieben',
+    label: 'Loyalty points credited',
     category: 'payments',
-    summary: 'Ein Kontakt hat Treuepunkte bekommen – durch eine bezahlte Rechnung, von Hand oder per Workflow.',
-    doc: '{{event.points}} (diese Gutschrift), {{event.balance}} (Stand), {{event.lifetime}} (insgesamt gesammelt), {{event.tier}} und {{event.reason}} stehen im Ereignis.',
+    summary: 'A contact received loyalty points through a paid invoice, manually, or in a workflow.',
+    doc: '{{event.points}} (points credited), {{event.balance}} (balance), {{event.lifetime}} (total earned), {{event.tier}}, and {{event.reason}} are available in the event.',
     fields: [],
-    sample: { points: 120, balance: 620, lifetime: 820, tier: 'Silber', reason: 'Rechnung RE-2026-0042' },
-    keywords: 'treuepunkte loyalty punkte kundenbindung bonus',
+    sample: { points: 120, balance: 620, lifetime: 820, tier: 'Silver', reason: 'Invoice INV-2026-0042' },
+    keywords: 'loyalty points rewards bonus',
   },
   {
     type: 'loyalty.tier_reached',
-    label: 'Treue-Stufe erreicht',
+    label: 'Loyalty tier reached',
     category: 'payments',
-    summary: 'Ein Kontakt hat mit seinen gesammelten Punkten eine neue Stufe erreicht (z. B. Silber oder Gold).',
-    doc: '{{event.tier}} (neue Stufe), {{event.previous}} (vorher) und {{event.lifetime}} stehen im Ereignis – z. B. für eine Dankes-Mail mit Einmal-Rabattcode.',
-    fields: [{ key: 'tier', label: 'Nur diese Stufe', type: 'text', help: 'Name der Stufe, leer = jede' }],
-    sample: { tier: 'Gold', previous: 'Silber', lifetime: 2010 },
-    keywords: 'treuestufe level gold silber vip loyalty',
+    summary: 'A contact reached a new tier with their accumulated points (for example, Silver or Gold).',
+    doc: '{{event.tier}} (new tier), {{event.previous}} (previous tier), and {{event.lifetime}} are available in the event, for example, to send a thank-you email with a one-time discount code.',
+    fields: [{ key: 'tier', label: 'Only this tier', type: 'text', help: 'Tier name; leave blank for every tier' }],
+    sample: { tier: 'Gold', previous: 'Silver', lifetime: 2010 },
+    keywords: 'loyalty tier gold silver vip rewards',
   },
 ];
 
-const LOC = { location_id: { type: 'string', description: 'Sub-Account/Projekt-ID (aus ghl_list_projects)' } };
+const LOC = { location_id: { type: 'string', description: 'Sub-account/project ID (from ghl_list_projects)' } };
 const obj = (props: Record<string, unknown>, required: string[] = []) => ({ type: 'object', properties: props, required, additionalProperties: false });
 
 export const LOYALTY_TOOLS: Tool[] = [
   {
     name: 'ghl_loyalty_contact',
-    title: 'Treuepunkte eines Kontakts',
-    description: 'Punktestand, insgesamt gesammelte Punkte, Stufe, nächste Stufe, einlösbare Prämien und die letzten Buchungen eines Kontakts im Treueprogramm.',
+    title: 'Contact loyalty points',
+    description: 'View a contact’s points balance, lifetime points, current and next tier, redeemable rewards, and recent loyalty transactions.',
     inputSchema: obj({ ...LOC, contact_id: { type: 'string' } }, ['location_id', 'contact_id']),
     annotations: { readOnlyHint: true, openWorldHint: false },
     run: (call, a) => call.api('GET', `/api/loyalty/contacts/${encodeURIComponent(a.contact_id)}`, { location: a.location_id }),
   },
   {
     name: 'ghl_loyalty_adjust',
-    title: 'Treuepunkte gutschreiben oder abziehen, Prämie einlösen',
-    description: 'Schreibt einem Kontakt Punkte gut (positiv) oder zieht welche ab (negativ, nie unter 0) – mit Grund. Mit reward_id statt points löst du eine Prämie ein (Punkte werden abgezogen, es entsteht ein Einmal-Rabattcode oder Gutschein; den Code gibst du weiter).',
-    inputSchema: obj({ ...LOC, contact_id: { type: 'string' }, points: { type: 'integer', minimum: -100000, maximum: 100000 }, reason: { type: 'string' }, reward_id: { type: 'string', description: 'Prämie einlösen (aus ghl_loyalty_contact)' } }, ['location_id', 'contact_id']),
+    title: 'Add or remove loyalty points, redeem a reward',
+    description: 'Add points to a contact (positive) or deduct points (negative, never below zero), with a reason. Set reward_id instead of points to redeem a reward. Points are deducted and a one-time discount code or gift card is created; share the code with the contact.',
+    inputSchema: obj({ ...LOC, contact_id: { type: 'string' }, points: { type: 'integer', minimum: -100000, maximum: 100000 }, reason: { type: 'string' }, reward_id: { type: 'string', description: 'Reward to redeem (from ghl_loyalty_contact)' } }, ['location_id', 'contact_id']),
     annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: false },
     run: (call, a) =>
       a.reward_id
@@ -254,11 +254,11 @@ export const loyaltyModule: Module = {
     const step: ActionDef = {
       meta: {
         type: 'loyalty_points',
-        label: 'Treuepunkte gutschreiben',
+        label: 'Credit loyalty points',
         category: 'payments',
         icon: 'gift',
-        summary: 'Schreibt dem Kontakt Treuepunkte gut (oder zieht welche ab) – z. B. für eine Bewertung, eine Empfehlung oder den Geburtstag.',
-        doc: 'Eine negative Zahl zieht ab (nie unter 0). Das Treueprogramm muss unter Umsatz → Gutscheine → Treuepunkte eingeschaltet sein. {{var.loyalty_balance}} ist danach der neue Stand.',
+        summary: 'Credit loyalty points to a contact or deduct them, for example, for a review, referral, or birthday.',
+        doc: 'A negative number deducts points (never below zero). Enable the loyalty program under Revenue → Coupons → Loyalty points. {{var.loyalty_balance}} contains the new balance.',
         fields: [
           { key: 'points', label: 'Punkte', type: 'number', required: true, default: 50 },
           { key: 'reason', label: "Reason", type: 'text', placeholder: 'Danke für deine Bewertung' },
@@ -273,7 +273,7 @@ export const loyaltyModule: Module = {
         const points = Math.round(Number(text(s.points, vars)));
         if (!Number.isFinite(points) || !points || Math.abs(points) > 100_000) throw new Error("Points: a whole number other than 0");
         const after = book(run.location_id, run.contact_id, points, { reason: text(s.reason, vars).trim() || "workflow", source: 'workflow' });
-        return { result: `${points > 0 ? '+' : ''}${points} Treuepunkte (Stand ${after?.balance ?? '?'})`, vars: { loyalty_balance: after?.balance ?? 0 } };
+        return { result: `${points > 0 ? '+' : ''}${points} loyalty points (balance ${after?.balance ?? '?'})`, vars: { loyalty_balance: after?.balance ?? 0 } };
       },
     };
     registerActions(app, [step]);

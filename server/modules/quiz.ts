@@ -16,20 +16,20 @@ import type { Tool } from './mcp.js';
  * quiz-portal.ts, assignments in quiz-assignments.ts, certificates in quiz-certificates.ts. Docs: docs/quizzes-certificates.md.
  */
 
-const LOC = { location_id: { type: 'string', description: 'Sub-Account/Projekt-ID (aus ghl_list_projects)' } };
+const LOC = { location_id: { type: 'string', description: 'Sub-account/project ID (from ghl_list_projects)' } };
 const obj = (props: Record<string, any>, required: string[] = []) => ({ type: 'object', properties: props, required, additionalProperties: false });
 
 const QUESTION_SCHEMA = {
   type: 'array',
-  description: 'Fragen: {kind: single|multiple|truefalse|short, text, options: [{text, correct}] (single/multiple), correct_value: true|false (truefalse), accepted: ["richtige Antwort", …] und review: auto|manual (short), points, explanation}',
+  description: 'Questions: {kind: single|multiple|truefalse|short, text, options: [{text, correct}] (single/multiple), correct_value: true|false (truefalse), accepted: ["correct answer", …], review: auto|manual (short), points, explanation}',
   items: { type: 'object' },
 };
 
 const TOOLS: Tool[] = [
   {
     name: 'ghl_quiz_list',
-    title: 'Quizze eines Kurses',
-    description: 'Quizze (und mit with_attempts=true die letzten Versuche) eines Sub-Accounts, optional nur eines Kurses: Lektion, Bestehensgrenze, Versuche, Anzahl Fragen und offene Prüfungen.',
+    title: 'Quizzes in a course',
+    description: 'Lists quizzes in a sub-account (with_attempts=true also includes recent attempts), optionally filtered by course. Returns the lesson, passing score, attempt limit, question count, and pending reviews.',
     inputSchema: obj({ ...LOC, course_id: { type: 'string' }, quiz_id: { type: 'string' }, with_attempts: { type: 'boolean' } }, ['location_id']),
     annotations: { readOnlyHint: true, openWorldHint: false },
     run: async (call, a) => {
@@ -42,9 +42,9 @@ const TOOLS: Tool[] = [
   },
   {
     name: 'ghl_quiz_save',
-    title: 'Quiz anlegen oder ändern',
+    title: 'Create or update quiz',
     description:
-      'Legt ein Quiz an einer Lektion an (course_id + lesson_id; die Lektion mit ghl_… Kurs-Werkzeugen oder in der Oberfläche anlegen) oder ändert es (quiz_id). Alle Fragen werden ersetzt. pass_percent (Standard 70), max_attempts (0 = unbegrenzt), gate (nächste Lektionen erst nach Bestehen), show_answers after_pass|always|never, shuffle.',
+      'Creates a quiz for a lesson (course_id + lesson_id; create the lesson with the ghl_… course tools or in the app) or updates a quiz (quiz_id). Replaces all questions. pass_percent (default 70), max_attempts (0 = unlimited), gate (unlock later lessons only after passing), show_answers after_pass|always|never, and shuffle.',
     inputSchema: obj(
       {
         ...LOC,
@@ -70,17 +70,17 @@ const TOOLS: Tool[] = [
   },
   {
     name: 'ghl_quiz_reviews',
-    title: 'Offene Prüfungen',
-    description: 'Wartende Kurzantworten aus Quizzen und abgegebene Aufgaben, die die Kursleitung noch prüfen muss.',
+    title: 'Pending reviews',
+    description: 'Lists pending short-answer quiz responses and submitted assignments that the course instructor must review.',
     inputSchema: obj({ ...LOC }, ['location_id']),
     annotations: { readOnlyHint: true, openWorldHint: false },
     run: (call, a) => call.api('GET', '/api/quizzes/reviews', { location: a.location_id }),
   },
   {
     name: 'ghl_quiz_review',
-    title: 'Quiz-Versuch oder Aufgabe prüfen',
+    title: 'Review quiz attempt or assignment',
     description:
-      'Bewertet einen wartenden Quiz-Versuch (attempt_id, answers: {frage_id: {correct: true|false, comment}}) oder eine abgegebene Aufgabe (submission_id, status passed|failed|revision, feedback). Die Person bekommt eine E-Mail mit dem Ergebnis; ein bestandenes Quiz bzw. eine bestandene Aufgabe schließt die Lektion ab.',
+      'Grades a pending quiz attempt (attempt_id, answers: {question_id: {correct: true|false, comment}}) or reviews a submitted assignment (submission_id, status passed|failed|revision, feedback). The learner receives an email with the result. Passing a quiz or assignment completes the lesson.',
     inputSchema: obj({ ...LOC, attempt_id: { type: 'string' }, answers: { type: 'object' }, comment: { type: 'string' }, submission_id: { type: 'string' }, status: { type: 'string', enum: ['passed', 'failed', 'revision'] }, feedback: { type: 'string' } }, ['location_id']),
     annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: true },
     run: (call, a) => {
@@ -174,21 +174,21 @@ export const quizModule: Module = {
         type: 'quiz.passed',
         label: "Quiz passed",
         category: 'content',
-        summary: 'Eine Person besteht ein Quiz (auch nach der Prüfung einer Kurzantwort).',
-        doc: '{{event.percent}} ist das Ergebnis, {{event.quiz.title}} das Quiz, {{event.attempt}} die Nummer des Versuchs. Mit dem Filter nur für ein Quiz oder einen Kurs.',
-        fields: [{ key: 'course_id', label: 'Nur für Kurs', type: 'text' }, { key: 'quiz_id', label: 'Nur für Quiz (ID)', type: 'text' }],
-        sample: { quizId: 'q1', courseId: 'k1', quiz: { id: 'q1', title: 'Abschlusstest' }, course: { id: 'k1', title: 'Online-Kurs' }, percent: 90, attempt: 1 },
-        keywords: 'quiz test prüfung bestanden kurs lernen',
+        summary: 'A person passes a quiz, including after a short-answer review.',
+        doc: '{{event.percent}} is the score, {{event.quiz.title}} is the quiz, and {{event.attempt}} is the attempt number. Filter by quiz or course.',
+        fields: [{ key: 'course_id', label: 'Only this course', type: 'text' }, { key: 'quiz_id', label: 'Only this quiz (ID)', type: 'text' }],
+        sample: { quizId: 'q1', courseId: 'k1', quiz: { id: 'q1', title: 'Final test' }, course: { id: 'k1', title: 'Online course' }, percent: 90, attempt: 1 },
+        keywords: 'quiz test exam passed course learning',
       },
       {
         type: 'quiz.failed',
         label: "Quiz failed",
         category: 'content',
-        summary: 'Ein Versuch liegt unter der Bestehensgrenze.',
-        doc: '{{event.percent}} Ergebnis, {{event.attempts_left}} verbleibende Versuche (leer = unbegrenzt). Gut für eine Mail mit Lerntipps.',
-        fields: [{ key: 'course_id', label: 'Nur für Kurs', type: 'text' }, { key: 'quiz_id', label: 'Nur für Quiz (ID)', type: 'text' }],
-        sample: { quizId: 'q1', courseId: 'k1', quiz: { id: 'q1', title: 'Abschlusstest' }, course: { id: 'k1', title: 'Online-Kurs' }, percent: 40, attempt: 1, attempts_left: 2 },
-        keywords: 'quiz test durchgefallen nicht bestanden',
+        summary: 'An attempt scored below the passing threshold.',
+        doc: '{{event.percent}} is the score, and {{event.attempts_left}} is the number of attempts remaining (blank = unlimited). Useful for a study tips email.',
+        fields: [{ key: 'course_id', label: 'Only this course', type: 'text' }, { key: 'quiz_id', label: 'Only this quiz (ID)', type: 'text' }],
+        sample: { quizId: 'q1', courseId: 'k1', quiz: { id: 'q1', title: 'Final test' }, course: { id: 'k1', title: 'Online course' }, percent: 40, attempt: 1, attempts_left: 2 },
+        keywords: 'quiz test failed not passed',
       },
     ]);
     app.services.workflowTriggerFilters = {
@@ -280,7 +280,7 @@ export const quizModule: Module = {
       const contactId = clip(ctx.body?.contact_id, 40);
       if (!contactId || !getContact(app, ctx.locationId, contactId)) throw notFound("Contact not found");
       const n = db.run('DELETE FROM quiz_attempts WHERE quiz_id = ? AND contact_id = ?', q.id, contactId).changes;
-      auditLog(app, ctx, ctx.locationId, 'quiz.reset', `Versuche zurückgesetzt (${q.title}, ${n})`, q.id);
+      auditLog(app, ctx, ctx.locationId, 'quiz.reset', `Quiz attempts reset (${q.title}, ${n})`, q.id);
       return { ok: true, removed: n };
     });
     router.post('/api/quizzes/attempts/:id/review', 'location', async (ctx) => {
@@ -342,15 +342,15 @@ export const quizModule: Module = {
       };
       if (a.passed) {
         completeLesson(app, a.enrollment_id, quiz.lesson_id);
-        logActivity(app, quiz.location_id, contactId, 'quiz.passed', `Quiz „${quiz.title}“ bestanden (${a.percent} %, Versuch ${a.attempt_no})`);
+        logActivity(app, quiz.location_id, contactId, 'quiz.passed', `Passed quiz “${quiz.title}” (${a.percent}%, attempt ${a.attempt_no})`);
         app.events.emit(quiz.location_id, 'quiz.passed', data);
       } else {
-        logActivity(app, quiz.location_id, contactId, 'quiz.failed', `Quiz „${quiz.title}“ nicht bestanden (${a.percent} %, Versuch ${a.attempt_no})`);
+        logActivity(app, quiz.location_id, contactId, 'quiz.failed', `Did not pass quiz “${quiz.title}” (${a.percent}%, attempt ${a.attempt_no})`);
         app.events.emit(quiz.location_id, 'quiz.failed', data);
       }
     }
 
-    /** Grades and stores one attempt. Throws German messages for "no more tries", "waiting for review", "already passed". */
+    /** Grades and stores one attempt. Throws English messages when attempts are exhausted, under review, or already passed. */
     function submit(quiz: QuizRow, enrollmentId: string, contactId: string, answers: Answers): { attempt: AttemptRow; result: ReturnType<typeof gradeAttempt> } {
       const st = standing(quiz, contactId);
       if (st.passed) throw bad("You have already passed this quiz.");
@@ -366,8 +366,8 @@ export const quizModule: Module = {
       const attempt = attemptOut(db.get('SELECT * FROM quiz_attempts WHERE id = ?', row.id));
       if (!result.pending) announce(quiz, attempt, contactId);
       else {
-        logActivity(app, quiz.location_id, contactId, 'quiz.submitted', `Quiz „${quiz.title}“ abgegeben – wartet auf Prüfung`);
-        void Promise.resolve(app.services.pushNotify?.({ locationId: quiz.location_id, kind: 'courses', title: 'Quiz wartet auf Prüfung', body: quiz.title, url: '/app/quizzes/reviews', tag: `quiz-${row.id}` })).catch(() => undefined);
+        logActivity(app, quiz.location_id, contactId, 'quiz.submitted', `Submitted quiz “${quiz.title}” — awaiting review`);
+        void Promise.resolve(app.services.pushNotify?.({ locationId: quiz.location_id, kind: 'courses', title: 'Quiz ready for review', body: quiz.title, url: '/app/quizzes/reviews', tag: `quiz-${row.id}` })).catch(() => undefined);
       }
       return { attempt, result };
     }
@@ -381,15 +381,15 @@ export const quizModule: Module = {
       db.run(`UPDATE quiz_attempts SET status = 'graded', reviews = ?, score = ?, max_score = ?, percent = ?, passed = ?, comment = ?, reviewed_at = ?, reviewer = ? WHERE id = ?`, JSON.stringify(reviews), result.score, result.max, result.percent, passed ? 1 : 0, comment, now(), by, a.id);
       const done = attemptOut(db.get('SELECT * FROM quiz_attempts WHERE id = ?', a.id));
       announce(quiz, done, a.contact_id);
-      auditLog(app, ctx, a.location_id, 'quiz.review', `Quiz-Versuch bewertet (${quiz.title}: ${result.percent} %, ${passed ? 'bestanden' : "failed"})`, a.id, ctx ? undefined : by);
+      auditLog(app, ctx, a.location_id, 'quiz.review', `Quiz attempt reviewed (${quiz.title}: ${result.percent}%, ${passed ? 'passed' : 'not passed'})`, a.id, ctx ? undefined : by);
       const course = getCourse(app, a.location_id, quiz.course_id);
       const slug = course?.slug ?? '';
       void sendToContact(app, a.location_id, {
         contactId: a.contact_id,
         channel: 'email',
-        subject: `Dein Quiz „${quiz.title}“ wurde ausgewertet`,
-        body: `Hallo ${getContact(app, a.location_id, a.contact_id)?.first_name || ''},\n\ndeine Antworten zu „${quiz.title}“ wurden geprüft: ${result.percent} % – ${passed ? 'bestanden, glückwunsch!' : `leider noch nicht bestanden (nötig: ${quiz.pass_percent} %).`}${comment ? `\n\nAnmerkung der Kursleitung:\n${comment}` : ''}\n\nZur Lektion: ${portalUrl(app, a.location_id)}/c/${encodeURIComponent(slug)}/${encodeURIComponent(quiz.lesson_id)}\n\n${app.location(a.location_id)?.name ?? ''}`,
-        source: 'Kurse',
+        subject: `Your quiz “${quiz.title}” has been reviewed`,
+        body: `Hello ${getContact(app, a.location_id, a.contact_id)?.first_name || ''},\n\nYour answers for “${quiz.title}” have been reviewed: ${result.percent}% — ${passed ? 'you passed, congratulations!' : `you did not pass yet (passing score: ${quiz.pass_percent}%).`}${comment ? `\n\nInstructor feedback:\n${comment}` : ''}\n\nGo to the lesson: ${portalUrl(app, a.location_id)}/c/${encodeURIComponent(slug)}/${encodeURIComponent(quiz.lesson_id)}\n\n${app.location(a.location_id)?.name ?? ''}`,
+        source: 'Courses',
         ignoreDnd: true,
       }).catch(() => undefined);
       return { ...done, passed, percent: result.percent };

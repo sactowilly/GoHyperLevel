@@ -30,7 +30,7 @@ export const MSG_DRAFT_TOOLS: Tool[] = [
     inputSchema: {
       type: 'object',
       properties: {
-        location_id: { type: 'string', description: 'Sub-Account/Projekt-ID (aus ghl_list_projects)' },
+        location_id: { type: 'string', description: 'Sub-account/project ID (from ghl_list_projects)' },
         contact_id: { type: 'string', description: 'Kontakt (oder conversation_id)' },
         conversation_id: { type: 'string', description: 'Konversation (oder contact_id)' },
         channel: { type: 'string', enum: [...DRAFT_CHANNELS] },

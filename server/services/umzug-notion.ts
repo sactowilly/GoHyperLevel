@@ -260,7 +260,7 @@ export async function blocksMd(blocks: Json[], env: BlockEnv, depth = 0, indent 
       case 'image': {
         const url = d.external?.url ?? d.file?.url;
         if (url) {
-          out.push(`${indent}![${plain(d.caption) || 'Bild bei Notion'}](${url})`);
+          out.push(`${indent}![${plain(d.caption) || 'File in Notion'}](${url})`);
           if (d.file?.url) env.images.n++;
         }
         break;
@@ -638,7 +638,7 @@ const steps = (): StepDef[] => [
         const skipped = Object.entries((db.properties ?? {}) as Record<string, Json>)
           .filter(([, p]) => !OBJECT_TYPES[String(p.type)] && !['title', 'relation', 'formula'].includes(String(p.type)))
           .map(([n, p]) => `${n} (${p.type})`);
-        if (skipped.length) ctx.warn(`Datenbank „${clip(dbTitle(db), 40)}“: Eigenschaften ohne Gegenstück (nicht übernommen): ${skipped.slice(0, 6).join(', ')}`);
+        if (skipped.length) ctx.warn(`Database “${clip(dbTitle(db), 40)}”: unsupported properties (not imported): ${skipped.slice(0, 6).join(', ')}`);
       }
       if (records.length) yield { records };
     },

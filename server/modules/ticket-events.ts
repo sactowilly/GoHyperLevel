@@ -48,7 +48,7 @@ CREATE INDEX tix_tickets_order ON tix_tickets(order_id);
 CREATE INDEX tix_tickets_code ON tix_tickets(location_id, code);
 `;
 
-const LOC = { location_id: { type: 'string', description: 'Sub-Account/Projekt-ID (aus ghl_list_projects)' } };
+const LOC = { location_id: { type: 'string', description: 'Sub-account/project ID (from ghl_list_projects)' } };
 const obj = (props: Record<string, unknown>, required: string[] = []) => ({ type: 'object', properties: props, required, additionalProperties: false });
 const TYPE_SCHEMA = {
   type: 'object',

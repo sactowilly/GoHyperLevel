@@ -25,7 +25,7 @@ const TOOLS: Tool[] = [
     title: 'Zustellbarkeit & Reputation',
     description:
       'Bounce-, Beschwerde- und Abmelderaten der Kampagnen-Mails eines Projekts (gesamt, je Kampagne, je Empfänger-Domain, je Woche) mit Schwellen und Warnungen, dazu der Stand des Aufwärmplans (Tageslimit) und die Adressprüfung (ungültig/riskant).',
-    inputSchema: { type: 'object', properties: { location_id: { type: 'string', description: 'Sub-Account/Projekt-ID' }, days: { type: 'number', description: 'Zeitraum in Tagen (7–365, Standard 90)' } }, additionalProperties: false },
+    inputSchema: { type: 'object', properties: { location_id: { type: 'string', description: 'Sub-account/project ID' }, days: { type: 'number', description: 'Zeitraum in Tagen (7–365, Standard 90)' } }, additionalProperties: false },
     annotations: { readOnlyHint: true, openWorldHint: false },
     run: async (call, a) => {
       const q = a.days ? `?days=${encodeURIComponent(String(a.days))}` : '';

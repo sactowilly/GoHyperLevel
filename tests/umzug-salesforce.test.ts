@@ -25,8 +25,8 @@ describe('Salesforce: the org address', () => {
     expect(salesforceBase('https://muster.my.salesforce.com/lightning/page/home')).toBe('https://muster.my.salesforce.com');
     expect(salesforceBase('muster.lightning.force.com')).toBe('https://muster.my.salesforce.com');
     expect(salesforceBase('https://muster--dev.sandbox.my.salesforce.com')).toBe('https://muster--dev.sandbox.my.salesforce.com');
-    expect(() => salesforceBase('https://evil.example.com')).toThrow(/ungültig/);
-    expect(() => salesforceBase('https://muster.my.salesforce.com.evil.example.com')).toThrow(/ungültig/);
+    expect(() => salesforceBase('https://evil.example.com')).toThrow(/invalid/i);
+    expect(() => salesforceBase('https://muster.my.salesforce.com.evil.example.com')).toThrow(/invalid/i);
     expect(() => salesforceBase('https://169.254.169.254')).toThrow();
     expect(() => salesforceBase('')).toThrow();
   });
@@ -40,7 +40,7 @@ describe('Salesforce: connect and preview', () => {
     const r = await h.t.api.put('/api/umzug/connections/salesforce', creds);
     expect(r.status, JSON.stringify(r.data)).toBe(200);
     expect(r.data.account).toBe('muster');
-    expect(r.data.label).toContain('14.876');
+    expect(r.data.label).toContain('14,876');
     expect(JSON.stringify(r.data)).not.toContain(SF_CLIENT_SECRET);
     expect(fake.requests.every((q) => q.url.hostname === 'muster.my.salesforce.com')).toBe(true);
   });
@@ -144,7 +144,7 @@ describe('Salesforce: re-run, limits, undo', () => {
     expect((await h.t.api.put('/api/umzug/connections/salesforce', creds)).status).toBe(200);
     const job = await h.run({ source: 'salesforce', parts: ['contacts'], mapping: { 'f:Email': 'email' } });
     expect(job.status).toBe('failed');
-    expect(job.error).toContain('Tageslimit');
+    expect(job.error).toContain('daily API request limit');
     f.limitAfter = 0;
     const resumed = await h.t.api.post(`/api/umzug/jobs/${job.id}/resume`, {});
     expect(resumed.status, JSON.stringify(resumed.data)).toBe(200);

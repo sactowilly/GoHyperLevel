@@ -63,7 +63,7 @@ describe('ClickUp: connect and preview', () => {
     expect(total('lists')).toBe(3);
     expect(total('tasks')).toBe(4);
     expect(total('docs')).toBe(2);
-    expect(r.data.warnings.join(' ')).toContain('100 Anfragen pro Minute');
+    expect(r.data.warnings.join(' ')).toContain('100 requests per minute');
   });
 });
 

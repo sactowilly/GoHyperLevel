@@ -149,7 +149,7 @@ describe('project files (REST)', () => {
     expect(r.ok).toBe(false);
     expect(r.text).toContain('404');
     const r2 = await rpc(keyA, 'ghl_list_files', { location_id: B });
-    expect(r2.text).toMatch(/403.*nur für einen Sub-Account/);
+    expect(r2.text).toMatch(/403.*only applies to one sub-account/i);
     // deleting the sub-account takes its files along
     t.api.setLocation(A);
     expect((await t.api.del(`/api/locations/${B}`)).status).toBe(200);
@@ -166,7 +166,7 @@ describe('MCP: file tools and ghl_import_claude_project', () => {
     expect(list.data.files).toHaveLength(1);
     const read = await rpc(readKey, 'ghl_read_file', { location_id: A, id: list.data.files[0].id });
     expect(read.data).toMatchObject({ path: 'repo/README.md', content: 'Hallo', source: 'claude-code' });
-    expect((await rpc(readKey, 'ghl_upload_files', { location_id: A, files: [{ path: 'x.md', content: 'x' }] })).text).toContain('darf nur lesen');
+    expect((await rpc(readKey, 'ghl_upload_files', { location_id: A, files: [{ path: 'x.md', content: 'x' }] })).text).toContain('read-only');
     const del = await rpc(agencyKey, 'ghl_delete_file', { location_id: A, id: list.data.files[0].id });
     expect(del.ok).toBe(true);
     expect(t.app.db.get(`SELECT COUNT(*) n FROM audit_log WHERE via = 'mcp' AND route LIKE '% /api/project-files%'`)!.n).toBeGreaterThanOrEqual(2);
@@ -267,7 +267,7 @@ describe('ghl_api', () => {
       '/api/me%2Fpassword',
       '/api/users?x=1',
     ];
-    for (const p of denied) expect(() => apiPath(p), p).toThrow(/gesperrt/);
+    for (const p of denied) expect(() => apiPath(p), p).toThrow(/blocked/);
     for (const p of ['https://evil.example/api/contacts', '//evil.example/api/x', 'api/contacts', '/apix', '/hooks/x', '/api\\..\\auth', '']) expect(() => apiPath(p), p).toThrow(/path/);
     expect(apiPath('/api/contacts?limit=5')).toBe('/api/contacts?limit=5');
     expect(apiPath('/api/contacts/./x/../')).toBe('/api/contacts');
@@ -280,20 +280,20 @@ describe('ghl_api', () => {
     expect(contacts.ok, contacts.text).toBe(true);
     const list = await rpc(agencyKey, 'ghl_api', { method: 'GET', path: '/api/contacts?q=api@example.com', location_id: A });
     expect(list.data.contacts[0].email).toBe('api@example.com');
-    expect((await rpc(agencyKey, 'ghl_api', { method: 'GET', path: '/api/contacts' })).text).toContain("location_id is missing");
+    expect((await rpc(agencyKey, 'ghl_api', { method: 'GET', path: '/api/contacts' })).text).toContain('No sub-account selected');
     expect((await rpc(agencyKey, 'ghl_api', { method: 'GET', path: '/api/agency/projects' })).ok).toBe(true);
     // denied routes
     const users = await rpc(agencyKey, 'ghl_api', { method: 'GET', path: '/api/users' });
-    expect(users.text).toMatch(/\(403\).*gesperrt/);
+    expect(users.text).toMatch(/\(403\).*blocked/);
     const keys = await rpc(agencyKey, 'ghl_api', { method: 'POST', path: '/api/agency/api-keys', body: { name: 'mehr' } });
     expect(keys.ok).toBe(false);
     expect(t.app.db.get('SELECT COUNT(*) n FROM agency_api_keys')!.n).toBe(2);
     // read-only stays read-only
     expect((await rpc(readKey, 'ghl_api', { method: 'GET', path: '/api/contacts', location_id: A })).ok).toBe(true);
-    expect((await rpc(readKey, 'ghl_api', { method: 'POST', path: '/api/tasks', location_id: A, body: { title: 'nein' } })).text).toContain('darf nur lesen');
+    expect((await rpc(readKey, 'ghl_api', { method: 'POST', path: '/api/tasks', location_id: A, body: { title: 'nein' } })).text).toContain('read-only');
     // a sub-account key stays in its sub-account and off agency routes
     expect((await rpc(keyA, 'ghl_api', { method: 'GET', path: '/api/contacts' })).ok).toBe(true);
-    expect((await rpc(keyA, 'ghl_api', { method: 'GET', path: '/api/contacts', location_id: B })).text).toMatch(/403.*nur für einen Sub-Account/);
+    expect((await rpc(keyA, 'ghl_api', { method: 'GET', path: '/api/contacts', location_id: B })).text).toMatch(/403.*only applies to one sub-account/i);
     const agencyRoute = await rpc(keyA, 'ghl_api', { method: 'GET', path: '/api/agency/projects' });
     expect(agencyRoute.ok).toBe(false);
     expect(agencyRoute.text).toMatch(/\((401|403)\)/);

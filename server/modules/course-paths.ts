@@ -64,21 +64,21 @@ export const courseCohortModule: Module = {
     registerTriggers(app, [
       {
         type: 'course.path_enrolled',
-        label: 'Lernpfad freigeschaltet',
+        label: 'Learning path unlocked',
         category: 'content',
-        summary: 'Jemand bekommt Zugang zu einem Lernpfad (per Tag, Kauf oder von Hand).',
-        doc: '{{event.path.title}} nennt den Lernpfad, {{event.source}} wie der Zugang kam (tag, purchase, manual, api).',
-        fields: [{ key: 'path_id', label: 'Nur für Lernpfad (ID)', type: 'text' }],
-        sample: { contactId: 'c1', pathId: 'p1', path: { id: 'p1', title: 'Grundlagen bis Praxis' }, source: 'tag' },
+        summary: 'Someone gets access to a learning path through a tag, purchase, or manual action.',
+        doc: '{{event.path.title}} is the learning path, and {{event.source}} describes how access was granted (tag, purchase, manual, api).',
+        fields: [{ key: 'path_id', label: 'Only this learning path (ID)', type: 'text' }],
+        sample: { contactId: 'c1', pathId: 'p1', path: { id: 'p1', title: 'From basics to practice' }, source: 'tag' },
         keywords: 'lernpfad kurs paket freigeschaltet zugang bundle',
       },
       {
         type: 'course.path_completed',
         label: "Learning path completed",
         category: 'content',
-        summary: 'Jemand hat alle Kurse eines Lernpfads abgeschlossen.',
-        doc: '{{event.path.title}} nennt den Lernpfad. Passend für Zertifikat, Glückwunsch-Mail oder ein Folgeangebot.',
-        fields: [{ key: 'path_id', label: 'Nur für Lernpfad (ID)', type: 'text' }],
+        summary: 'Someone completed all courses in a learning path.',
+        doc: '{{event.path.title}} is the learning path. Use this for a certificate, congratulatory email, or follow-up offer.',
+        fields: [{ key: 'path_id', label: 'Only this learning path (ID)', type: 'text' }],
         sample: { contactId: 'c1', pathId: 'p1', path: { id: 'p1', title: 'Grundlagen bis Praxis' } },
         keywords: 'lernpfad abgeschlossen fertig programm zertifikat',
       },
@@ -86,9 +86,9 @@ export const courseCohortModule: Module = {
         type: 'course.cohort_joined',
         label: "Joined a cohort",
         category: 'content',
-        summary: 'Jemand wird einem Cohort eines Kurses zugewiesen (von Hand oder automatisch).',
+        summary: 'Someone is assigned to a course cohort, manually or automatically.',
         doc: '{{event.cohort.name}} nennt den Cohort, {{event.cohort.starts_at}} den Starttag (JJJJ-MM-TT).',
-        fields: [{ key: 'course_id', label: 'Nur für Kurs', type: 'text' }],
+        fields: [{ key: 'course_id', label: 'Only this course', type: 'text' }],
         sample: { contactId: 'c1', courseId: 'k1', cohortId: 'h1', cohort: { id: 'h1', name: 'Herbst 2026', starts_at: '2026-10-12' } },
         keywords: 'cohort gruppe kursstart startdatum',
       },
@@ -142,7 +142,7 @@ export const courseCohortModule: Module = {
       if (!had) db.insert('course_path_members', { path_id: pid, contact_id: contactId, location_id: loc, source, source_ref: ref, enrolled_at: now(), completed_at: null });
       for (const it of itemsOf(pid)) grantAccess(app, loc, it.course_id, contactId, 'path', pid);
       if (!had) {
-        logActivity(app, loc, contactId, 'course.path_enrolled', `Lernpfad „${p.title}“ freigeschaltet (${source})`);
+        logActivity(app, loc, contactId, 'course.path_enrolled', `Learning path “${p.title}” unlocked (${source})`);
         app.events.emit(loc, 'course.path_enrolled', { contactId, pathId: pid, path: { id: pid, title: p.title }, source });
       }
       return { changed: !had };
@@ -154,7 +154,7 @@ export const courseCohortModule: Module = {
       // Only access that came from this path goes with it.
       for (const it of itemsOf(pid)) {
         const e = getEnrollment(app, it.course_id, contactId);
-        if (e?.status === 'active' && e.source === 'path' && e.source_ref === pid) revokeAccess(app, loc, it.course_id, contactId, why || 'Lernpfad entzogen');
+        if (e?.status === 'active' && e.source === 'path' && e.source_ref === pid) revokeAccess(app, loc, it.course_id, contactId, why || 'Learning path access revoked');
       }
       return true;
     }
@@ -299,7 +299,7 @@ export const courseCohortModule: Module = {
           return !en || en.status !== 'active' || en.completed_at;
         });
         if (all && items.length && db.run('UPDATE course_path_members SET completed_at = ? WHERE path_id = ? AND contact_id = ? AND completed_at IS NULL', now(), m.path_id, contactId).changes) {
-          logActivity(app, e.locationId, contactId, 'course.path_completed', `Lernpfad „${m.title}“ abgeschlossen`);
+          logActivity(app, e.locationId, contactId, 'course.path_completed', `Learning path “${m.title}” completed`);
           app.events.emit(e.locationId, 'course.path_completed', { contactId, pathId: m.path_id, path: { id: m.path_id, title: m.title } });
         }
       }
@@ -361,7 +361,7 @@ export const courseCohortModule: Module = {
             return `<div class="panel path"><h3>${escapeHtml(path.title)}</h3>${path.description ? `<p class="muted small" style="margin:0">${escapeHtml(path.description)}</p>` : ''}<div class="bar" role="progressbar" aria-valuenow="${pct}" aria-valuemin="0" aria-valuemax="100" style="margin-top:10px"><i style="width:${pct}%"></i></div><p class="muted small" style="margin:6px 0 0">${steps.filter((x) => x.state === 'done').length} von ${steps.length} Kursen abgeschlossen${path.sequential ? ' · der Reihe nach' : ''}</p><ol class="steps">${list}</ol></div>`;
           })
           .join('');
-        return `${CSS}<section class="lp"><h2>Deine Lernpfade</h2>${cards}</section>`;
+        return `${CSS}<section class="lp"><h2>Your learning paths</h2>${cards}</section>`;
       },
     ];
 

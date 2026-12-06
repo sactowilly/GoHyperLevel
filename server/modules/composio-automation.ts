@@ -78,7 +78,7 @@ export const composioAutomationModule: Module = {
       const tool = String(step.tool ?? '').trim();
       if (!tool) throw new Error("No app action chosen");
       const r = await composio().execute(run.location_id, tool, step.arguments ?? {}, { vars, source: 'workflow' });
-      if (!r.successful) throw new Error(`${r.tool}: ${r.error ?? 'von der App abgelehnt'}`);
+      if (!r.successful) throw new Error(`${r.tool}: ${r.error ?? 'rejected by the app'}`);
       // Later steps read the result as {{event.app_result.…}}.
       run.event = { ...(run.event ?? {}), app_result: r.data };
       try {
@@ -92,7 +92,7 @@ export const composioAutomationModule: Module = {
         const c = getContact(app, run.location_id, run.contact_id);
         if (c && (Object.keys(m.fields).length || Object.keys(m.custom).length)) {
           app.db.update('contacts', c.id, { ...m.fields, ...(Object.keys(m.custom).length ? { custom: { ...c.custom, ...m.custom } } : {}), updated_at: now() });
-          mapped = ` · übernommen: ${[...Object.keys(m.fields), ...Object.keys(m.custom).map((k) => `custom.${k}`)].join(', ')}`;
+          mapped = ` · mapped: ${[...Object.keys(m.fields), ...Object.keys(m.custom).map((k) => `custom.${k}`)].join(', ')}`;
         }
         if (m.skipped.length) mapped += ` · nicht gefunden: ${m.skipped.join(', ')}`;
       }
@@ -155,7 +155,7 @@ export const composioAutomationModule: Module = {
         if (s.action === 'search') {
           const q = String(s.query ?? '').slice(0, 200);
           const found = await c.searchAllowed(loc, q, s.toolkit || undefined, 8).catch((e: Error) => {
-            history.push(`search „${q}“ → Fehler: ${e.message}`);
+            history.push(`search “${q}” → Error: ${e.message}`);
             return null;
           });
           if (!found) continue;
@@ -169,7 +169,7 @@ export const composioAutomationModule: Module = {
         try {
           args = s.arguments_json ? JSON.parse(s.arguments_json) : {};
         } catch {
-          history.push(`execute ${tool} → Fehler: arguments_json ist kein gültiges JSON`);
+          history.push(`execute ${tool} → Error: arguments_json is not valid JSON`);
           continue;
         }
         try {
@@ -177,7 +177,7 @@ export const composioAutomationModule: Module = {
           history.push(`execute ${res.tool} → ${res.successful ? `OK: ${clip(res.data, 2500)}` : `abgelehnt: ${res.error}`}`);
           steps.push({ action: 'execute', tool: res.tool, ok: res.successful, detail: res.successful ? clip(res.data, 300) : String(res.error) });
         } catch (e) {
-          history.push(`execute ${tool} → Fehler: ${(e as Error).message}`);
+          history.push(`execute ${tool} → Error: ${(e as Error).message}`);
           steps.push({ action: 'execute', tool, ok: false, detail: (e as Error).message });
         }
       }
@@ -202,7 +202,7 @@ export const composioAutomationModule: Module = {
         if (c) app.db.update('contacts', c.id, { custom: { ...c.custom, [field.slice(7)]: r.answer.slice(0, 5000) }, updated_at: now() });
       }
       run.event = { ...(run.event ?? {}), app_answer: r.answer };
-      const did = r.steps.filter((s) => s.action === 'execute').map((s) => `${s.tool}${s.ok ? '' : ' (Fehler)'}`);
+      const did = r.steps.filter((s) => s.action === 'execute').map((s) => `${s.tool}${s.ok ? '' : ' (Error)'}`);
       return `${did.length ? `Aktionen: ${did.join(', ')} · ` : ''}${clip(r.answer, 400)}`;
     };
 
@@ -219,13 +219,13 @@ function mcpTools(): Tool[] {
   return [
     {
       name: 'ghl_app_action',
-      title: 'App-Aktion (Composio)',
+      title: 'App action (Composio)',
       description:
-        'Aktionen in den verbundenen Apps eines Projekts über Composio (Slack, Notion, HubSpot, Shopify, Google Sheets, Calendly …). mode=connections: verbundene Apps; mode=search: freigegebene Aktionen finden (query, optional toolkit) – liefert Slug und Eingaben (input_parameters); mode=execute: Aktion ausführen (tool = Slug aus search, arguments = Objekt nach input_parameters). Nur Aktionen, die im Projekt unter Apps → Composio → KI & MCP freigegeben sind. Ausgeführte Aktionen wirken sofort in der App.',
+        'Run actions in connected Composio apps (Slack, Notion, HubSpot, Shopify, Google Sheets, Calendly, and more). mode=connections lists connected apps; mode=search finds allowed actions (query, optional toolkit) and returns the slug and inputs (input_parameters); mode=execute runs an action (tool = slug from search, arguments = object matching input_parameters). Only actions allowed for this project under Apps → Composio → AI & MCP can run. Actions take effect immediately in the app.',
       inputSchema: {
         type: 'object',
         properties: {
-          location_id: { type: 'string', description: 'Sub-Account/Projekt-ID (aus ghl_list_projects)' },
+          location_id: { type: 'string', description: 'Sub-account/project ID (from ghl_list_projects)' },
           mode: { type: 'string', enum: ['connections', 'search', 'execute'] },
           query: { type: 'string', description: 'search: was die Aktion tun soll, z. B. „Nachricht in Slack-Kanal senden“' },
           toolkit: { type: 'string', description: 'search: nur diese App (Slug, z. B. slack)' },
@@ -252,7 +252,7 @@ function mcpTools(): Tool[] {
           for (const t of items.slice(0, 5)) detailed.push(await call.api('GET', `/api/composio/tools/${encodeURIComponent(t.slug)}`, { location }).catch(() => t));
           return {
             tools: [...detailed.map((t: any) => ({ slug: t.slug, name: t.name, toolkit: t.toolkit?.slug, description: t.description, input_parameters: t.input_parameters })), ...items.slice(5).map((t) => ({ slug: t.slug, name: t.name, toolkit: t.toolkit?.slug, description: t.description }))],
-            hint: items.length ? undefined : 'Keine freigegebene Aktion gefunden – im Projekt unter Apps → Composio → KI & MCP freigeben.',
+            hint: items.length ? undefined : 'No allowed action found. Allow one for this project under Apps → Composio → AI & MCP.',
           };
         }
         if (a.mode === 'execute') {

@@ -68,7 +68,7 @@ export const API_TOOL: Tool = {
     properties: {
       method: { type: 'string', enum: [...API_METHODS] },
       path: { type: 'string', description: 'Beginnt mit /api/, Query-Parameter erlaubt' },
-      location_id: { type: 'string', description: 'Sub-Account/Projekt-ID (aus ghl_list_projects); mit einem Sub-Account-Zugang weglassen' },
+      location_id: { type: 'string', description: 'Sub-account/project ID (from ghl_list_projects); omit when using sub-account access' },
       body: { type: 'object', description: 'JSON-Body für POST/PUT/PATCH' },
     },
     required: ['method', 'path'],

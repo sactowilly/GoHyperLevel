@@ -45,9 +45,9 @@ export interface TelegramSendInput {
 const TOOLS = [
   {
     name: 'ghl_telegram_link',
-    title: 'Telegram-Link für Kampagne',
-    description: 'Deep Link zum Telegram-Bot eines Projekts (t.me/<bot>?start=<kampagne>). Wer ihn öffnet und „Start“ drückt, wird Kontakt mit der Kampagne als Quelle. campaign: 1–64 Zeichen A–Z, a–z, 0–9, _ und -.',
-    inputSchema: { type: 'object', properties: { location_id: { type: 'string', description: 'Sub-Account/Projekt-ID (aus ghl_list_projects)' }, campaign: { type: 'string' } }, required: ['location_id'], additionalProperties: false },
+    title: 'Telegram campaign link',
+    description: 'Deep link to a project Telegram bot (t.me/<bot>?start=<campaign>). Anyone who opens the link and presses Start becomes a contact with the campaign as the source. campaign: 1–64 characters, A–Z, a–z, 0–9, _ and -.',
+    inputSchema: { type: 'object', properties: { location_id: { type: 'string', description: 'Sub-account/project ID (from ghl_list_projects)' }, campaign: { type: 'string' } }, required: ['location_id'], additionalProperties: false },
     annotations: { readOnlyHint: true, openWorldHint: false },
     run: (call: any, a: any) => call.api('GET', `/api/settings/channels/telegram/link${a.campaign ? `?campaign=${encodeURIComponent(a.campaign)}` : ''}`, { location: a.location_id }),
   },
@@ -291,7 +291,7 @@ export const telegramModule: Module = {
     app.services.catalogExtra = [
       ...(app.services.catalogExtra ?? []),
       {
-        entry: { key: 'telegram', name: 'Telegram', category: 'Kommunikation', icon: 'telegram', scope: 'location', setup: { location: 'settings/more-channels' }, description: 'Telegram-Bot im Posteingang: Nachrichten, Fotos, Sprachnachrichten, Dokumente; Deep Links t.me/<bot>?start=<kampagne> als Lead-Quelle.', credentials: 'Bot-Token von @BotFather unter Einstellungen → Weitere Kanäle, dann „Webhook setzen“.', docs: 'docs/channels.md#telegram' },
+        entry: { key: 'telegram', name: 'Telegram', category: 'Communication', icon: 'telegram', scope: 'location', setup: { location: 'settings/more-channels' }, description: 'Telegram bot in the inbox: messages, photos, voice messages, and documents; deep links t.me/<bot>?start=<campaign> as a lead source.', credentials: 'Get a bot token from @BotFather, then open Settings → More channels and set the webhook.', docs: 'docs/channels.md#telegram' },
         location: (_ctx: Ctx, loc: string) => {
           const a = getAccount(app, loc, CH);
           if (!configured(a)) return { status: 'missing', detail: 'Kein Bot-Token' };

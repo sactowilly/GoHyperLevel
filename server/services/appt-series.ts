@@ -283,7 +283,7 @@ export async function createSeries(app: App, locationId: string, b: SeriesInput,
   const appts = app.db.all<any>('SELECT * FROM appointments WHERE series_id = ? ORDER BY start_at', seriesId);
   if (!blocked && s.contact_id) {
     const first = appts[0];
-    logActivity(app, locationId, s.contact_id, 'appointment.series', `Terminserie gebucht: ${describeRecurrence(rule)}, ab ${formatInTz(first.start_at, cal.timezone)}`);
+    logActivity(app, locationId, s.contact_id, 'appointment.series', `Appointment series booked: ${describeRecurrence(rule)}, starting ${formatInTz(first.start_at, cal.timezone)}`);
     app.events.emit(locationId, 'appointment.booked', {
       contactId: s.contact_id,
       appointment: { ...first, ...(app.services.teamcalPayload?.(first) ?? {}) },
@@ -293,7 +293,7 @@ export async function createSeries(app: App, locationId: string, b: SeriesInput,
     });
     if (b.notify !== false && cal.settings.confirmation_email !== false) void notifySeries(app, s, cal, 'booked').catch(() => undefined);
     if (cal.settings.notify_team)
-      void notifyTeam(app, locationId, `Neue Terminserie: ${s.title}`, `${s.title}\n${describeRecurrence(rule)}, ab ${formatInTz(first.start_at, cal.timezone)} (${cal.timezone})`).catch(
+      void notifyTeam(app, locationId, `New appointment series: ${s.title}`, `${s.title}\n${describeRecurrence(rule)}, starting ${formatInTz(first.start_at, cal.timezone)} (${cal.timezone})`).catch(
         () => undefined,
       );
   }
@@ -316,9 +316,9 @@ async function notifySeries(app: App, s: SeriesRow, cal: CalendarRow, what: 'boo
   const hello = `Hallo${c.first_name ? ` ${c.first_name}` : ''},\n\n`;
   const body =
     what === 'cancelled'
-      ? `${hello}deine Terminserie „${cal.name}“ ist${fromDay ? ` ab dem ${formatInTz(zonedToUtc(fromDay, '12:00', cal.timezone), cal.timezone, { hour: undefined, minute: undefined })}` : ''} abgesagt.\n\nEinen neuen Termin findest du hier: ${app.baseUrl()}/book/${cal.slug}\n\n${loc.name}`
-      : `${hello}${what === 'booked' ? 'deine Terminserie ist gebucht' : 'deine Terminserie wurde geändert'}: „${cal.name}“, ${rule} um ${s.start_time} Uhr (${cal.timezone}).${list ? `\n\nDie nächsten Termine:\n${list}` : ''}\n\nJeden Termin kannst du einzeln verwalten oder absagen – der Link steht in der Erinnerung vor dem Termin.${next[0] ? `\nNächster Termin: ${app.baseUrl()}/book/manage/${next[0].manage_token}` : ''}\n\n${loc.name}`;
-  const subject = what === 'cancelled' ? `Terminserie abgesagt: ${cal.name}` : what === 'booked' ? `Terminserie bestätigt: ${cal.name}` : `Terminserie geändert: ${cal.name}`;
+      ? `${hello}your appointment series “${cal.name}” is canceled${fromDay ? ` starting ${formatInTz(zonedToUtc(fromDay, '12:00', cal.timezone), cal.timezone, { hour: undefined, minute: undefined })}` : ''}.\n\nBook a new appointment here: ${app.baseUrl()}/book/${cal.slug}\n\n${loc.name}`
+      : `${hello}${what === 'booked' ? 'your appointment series is booked' : 'your appointment series has been updated'}: “${cal.name}”, ${rule} at ${s.start_time} (${cal.timezone}).${list ? `\n\nUpcoming appointments:\n${list}` : ''}\n\nYou can manage or cancel each appointment individually using the link in its reminder.${next[0] ? `\nNext appointment: ${app.baseUrl()}/book/manage/${next[0].manage_token}` : ''}\n\n${loc.name}`;
+  const subject = what === 'cancelled' ? `Appointment series canceled: ${cal.name}` : what === 'booked' ? `Appointment series confirmed: ${cal.name}` : `Appointment series updated: ${cal.name}`;
   await sendToContact(app, s.location_id, { contactId: c.id, channel: 'email', subject, body, source: 'Terminbestätigung', ignoreDnd: true });
 }
 
@@ -474,7 +474,7 @@ export async function updateSeries(app: App, locationId: string, seriesId: strin
     });
     target = getSeries(app, locationId, s.id);
   }
-  if (target.contact_id) logActivity(app, locationId, target.contact_id, 'appointment.series', `Terminserie geändert: ${describeRecurrence(ruleOf(target))} um ${target.start_time}`);
+  if (target.contact_id) logActivity(app, locationId, target.contact_id, 'appointment.series', `Appointment series updated: ${describeRecurrence(ruleOf(target))} at ${target.start_time}`);
   if (b.notify !== false && (result!.moved || result!.removed || result!.added) && !target.blocked) void notifySeries(app, target, cal, 'changed').catch(() => undefined);
   return { series: seriesOut(target), ...result! };
 }
@@ -501,7 +501,7 @@ export async function cancelSeries(app: App, locationId: string, seriesId: strin
       else {
         app.db.run(`UPDATE appointments SET status = 'cancelled' WHERE id = ?`, a.id);
         const next = app.db.get<any>('SELECT * FROM appointments WHERE id = ?', a.id)!;
-        if (a.contact_id) logActivity(app, locationId, a.contact_id, 'appointment.status_changed', `Termin abgesagt${reason ? `: ${reason}` : ''}`);
+        if (a.contact_id) logActivity(app, locationId, a.contact_id, 'appointment.status_changed', `Appointment canceled${reason ? `: ${reason}` : ''}`);
         app.events.emit(locationId, 'appointment.status_changed', { contactId: a.contact_id, appointment: next, status: 'cancelled', calendarId: a.calendar_id, series: { id: s.id, scope } });
       }
     }
@@ -522,7 +522,7 @@ export async function cancelSeries(app: App, locationId: string, seriesId: strin
   });
   if (rows.length) {
     const first = app.db.get<any>('SELECT * FROM appointments WHERE id = ?', rows[0].id)!;
-    if (s.contact_id) logActivity(app, locationId, s.contact_id, 'appointment.status_changed', `Terminserie abgesagt (${rows.length} Termine)${reason ? `: ${reason}` : ''}`);
+    if (s.contact_id) logActivity(app, locationId, s.contact_id, 'appointment.status_changed', `Appointment series canceled (${rows.length} appointments)${reason ? `: ${reason}` : ''}`);
     app.events.emit(locationId, 'appointment.status_changed', {
       contactId: s.contact_id,
       appointment: first,

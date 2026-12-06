@@ -205,7 +205,7 @@ const steps = (): StepDef[] => [
       const start = (ctx.cursor as { after?: string } | undefined)?.after || undefined;
       for await (const pg of pages(ctx.http, '/help_center/articles.json', 'articles', ctx, {}, start)) {
         const records: RArticle[] = pg.items.map((a) => ({ kind: 'article', ext: `a:${a.id}`, title: String(a.title ?? `Artikel ${a.id}`), html: String(a.body ?? ''), category: a.section_id ? `s:${a.section_id}` : undefined, tags: Array.isArray(a.label_names) ? a.label_names : [], created_at: toIso(a.created_at) }));
-        for (const a of pg.items) if (/(src|href)="https?:\/\/[^"]*(zdassets|zendesk)\.com/i.test(String(a.body ?? ''))) ctx.warn(`Artikel „${String(a.title).slice(0, 60)}“: Bilder oder Anhänge liegen noch bei Zendesk – vor dem Kündigen herunterladen und neu einfügen`);
+        for (const a of pg.items) if (/(src|href)="https?:\/\/[^"]*(zdassets|zendesk)\.com/i.test(String(a.body ?? ''))) ctx.warn(`Article “${String(a.title).slice(0, 60)}”: images or attachments remain in Zendesk. Download them before closing your account and add them again here.`);
         yield { records, cursor: pg.next ? { after: pg.next } : undefined };
       }
     },

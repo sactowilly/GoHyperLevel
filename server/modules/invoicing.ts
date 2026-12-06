@@ -77,9 +77,9 @@ ALTER TABLE invoices ADD COLUMN calc TEXT NOT NULL DEFAULT 'line';
 ALTER TABLE invoices ADD COLUMN issued_auto INTEGER NOT NULL DEFAULT 0;
 
 -- Existing documents: tax treatment recognised from what the old versions stored
-UPDATE invoices SET tax_mode = 'small_business', tax_note = 'Gemäß § 19 UStG wird keine Umsatzsteuer berechnet.'
+UPDATE invoices SET tax_mode = 'small_business', tax_note = 'No VAT is charged under Section 19 of the German VAT Act (UStG).'
  WHERE tax_cents = 0 AND EXISTS (SELECT 1 FROM locations l WHERE l.id = invoices.location_id AND json_extract(l.settings, '$.invoices.small_business') IN (1, 'true'));
-UPDATE invoices SET tax_mode = 'reverse_charge', tax_note = 'Steuerschuldnerschaft des Leistungsempfängers (Reverse Charge) gemäß § 13b UStG bzw. Art. 196 MwStSystRL.'
+UPDATE invoices SET tax_mode = 'reverse_charge', tax_note = 'The recipient is liable for VAT under Section 13b of the German VAT Act (UStG) or Article 196 of the EU VAT Directive.'
  WHERE tax_mode = 'standard' AND tax_cents = 0 AND total_cents > 0 AND kind != 'estimate'
    AND (lower(title || ' ' || notes) LIKE '%reverse%charge%' OR lower(title || ' ' || notes) LIKE '%13b%' OR lower(title || ' ' || notes) LIKE '%steuerschuldnerschaft%');
 -- Drafts get no number any more (a placeholder keeps the unique key), sent / paid / cancelled invoices are finalised with the number they have
@@ -124,25 +124,25 @@ SELECT i.location_id, 'invoice', '', MAX(CAST(SUBSTR(i.number, LENGTH(p.prefix) 
 -- A finalised invoice cannot change: content, amounts, parties, number and date are frozen; note, due date, payment link and status handling stay open
 CREATE TRIGGER invoices_frozen BEFORE UPDATE OF ${FROZEN.join(', ')} ON invoices
 WHEN OLD.finalised_at IS NOT NULL AND (${FROZEN.map((c) => `NEW.${c} IS NOT OLD.${c}`).join(' OR ')})
-BEGIN SELECT RAISE(ABORT, 'Festgeschriebene Rechnung: der Inhalt kann nicht mehr geändert werden'); END;
+BEGIN SELECT RAISE(ABORT, 'Finalized invoice: its contents can no longer be changed'); END;
 CREATE TRIGGER invoices_frozen_contact BEFORE UPDATE OF contact_id ON invoices
 WHEN OLD.finalised_at IS NOT NULL AND NEW.contact_id IS NOT NULL AND NEW.contact_id IS NOT OLD.contact_id
-BEGIN SELECT RAISE(ABORT, 'Festgeschriebene Rechnung: der Kunde kann nicht mehr gewechselt werden'); END;
+BEGIN SELECT RAISE(ABORT, 'Finalized invoice: its customer can no longer be changed'); END;
 CREATE TRIGGER invoices_frozen_snapshot BEFORE UPDATE OF snapshot, doc_hash ON invoices
 WHEN OLD.finalised_at IS NOT NULL AND OLD.doc_hash IS NOT NULL AND (NEW.snapshot IS NOT OLD.snapshot OR NEW.doc_hash IS NOT OLD.doc_hash)
-BEGIN SELECT RAISE(ABORT, 'Festgeschriebene Rechnung: Momentaufnahme und Prüfsumme sind unveränderlich'); END;
+BEGIN SELECT RAISE(ABORT, 'Finalized invoice: its snapshot and checksum are immutable'); END;
 CREATE TRIGGER invoices_no_reopen BEFORE UPDATE OF status ON invoices
 WHEN OLD.finalised_at IS NOT NULL AND (NEW.status = 'draft' OR (OLD.status = 'void' AND NEW.status != 'void'))
-BEGIN SELECT RAISE(ABORT, 'Festgeschriebene Rechnung: nicht zurück in den Entwurf, eine stornierte bleibt storniert'); END;
+BEGIN SELECT RAISE(ABORT, 'Finalized invoice: it cannot be returned to draft, and a voided invoice remains voided'); END;
 CREATE TRIGGER invoices_no_delete BEFORE DELETE ON invoices
 WHEN OLD.finalised_at IS NOT NULL AND EXISTS (SELECT 1 FROM locations WHERE id = OLD.location_id)
-BEGIN SELECT RAISE(ABORT, 'Festgeschriebene Rechnungen werden nicht gelöscht (Aufbewahrungspflicht) – stornieren statt löschen'); END;
-CREATE TRIGGER invoice_audit_no_update BEFORE UPDATE ON invoice_audit BEGIN SELECT RAISE(ABORT, 'Das Rechnungsprotokoll ist unveränderlich'); END;
-CREATE TRIGGER invoice_audit_no_delete BEFORE DELETE ON invoice_audit WHEN EXISTS (SELECT 1 FROM locations WHERE id = OLD.location_id) BEGIN SELECT RAISE(ABORT, 'Das Rechnungsprotokoll ist unveränderlich'); END;
-CREATE TRIGGER invoice_payments_no_update BEFORE UPDATE ON invoice_payments BEGIN SELECT RAISE(ABORT, 'Zahlungen sind unveränderlich – eine falsche Zahlung wird zurückgenommen'); END;
-CREATE TRIGGER invoice_payments_no_delete BEFORE DELETE ON invoice_payments WHEN EXISTS (SELECT 1 FROM locations WHERE id = OLD.location_id) AND EXISTS (SELECT 1 FROM invoices WHERE id = OLD.invoice_id) BEGIN SELECT RAISE(ABORT, 'Zahlungen sind unveränderlich'); END;
-CREATE TRIGGER invoice_documents_no_update BEFORE UPDATE ON invoice_documents BEGIN SELECT RAISE(ABORT, 'Archivierte Dokumente sind unveränderlich'); END;
-CREATE TRIGGER invoice_documents_no_delete BEFORE DELETE ON invoice_documents WHEN EXISTS (SELECT 1 FROM locations WHERE id = OLD.location_id) AND EXISTS (SELECT 1 FROM invoices WHERE id = OLD.invoice_id) BEGIN SELECT RAISE(ABORT, 'Archivierte Dokumente sind unveränderlich'); END;
+BEGIN SELECT RAISE(ABORT, 'Finalized invoices cannot be deleted (record retention requirement); void the invoice instead'); END;
+CREATE TRIGGER invoice_audit_no_update BEFORE UPDATE ON invoice_audit BEGIN SELECT RAISE(ABORT, 'The invoice audit log is immutable'); END;
+CREATE TRIGGER invoice_audit_no_delete BEFORE DELETE ON invoice_audit WHEN EXISTS (SELECT 1 FROM locations WHERE id = OLD.location_id) BEGIN SELECT RAISE(ABORT, 'The invoice audit log is immutable'); END;
+CREATE TRIGGER invoice_payments_no_update BEFORE UPDATE ON invoice_payments BEGIN SELECT RAISE(ABORT, 'Payments are immutable; reverse an incorrect payment instead'); END;
+CREATE TRIGGER invoice_payments_no_delete BEFORE DELETE ON invoice_payments WHEN EXISTS (SELECT 1 FROM locations WHERE id = OLD.location_id) AND EXISTS (SELECT 1 FROM invoices WHERE id = OLD.invoice_id) BEGIN SELECT RAISE(ABORT, 'Payments are immutable'); END;
+CREATE TRIGGER invoice_documents_no_update BEFORE UPDATE ON invoice_documents BEGIN SELECT RAISE(ABORT, 'Archived documents are immutable'); END;
+CREATE TRIGGER invoice_documents_no_delete BEFORE DELETE ON invoice_documents WHEN EXISTS (SELECT 1 FROM locations WHERE id = OLD.location_id) AND EXISTS (SELECT 1 FROM invoices WHERE id = OLD.invoice_id) BEGIN SELECT RAISE(ABORT, 'Archived documents are immutable'); END;
 `;
 
 const attachment = (name: string, type: string, body: Buffer | string, inline = true): RawResult => ({

@@ -1,5 +1,5 @@
 /**
- * Recurring tasks, pure: validation of the rule, the next date after a given day, and a German description.
+ * Recurring tasks, pure: validation of the rule, the next date after a given day, and an English description.
  * Dates are `YYYY-MM-DD` strings; the callers keep a task's time of day (if any) themselves.
  */
 
@@ -34,30 +34,30 @@ export class RecurrenceError extends Error {}
 /** Validates and normalises a rule from the API; null/empty clears it. */
 export function cleanRecurrence(input: unknown): Recurrence | null {
   if (input === null || input === undefined || input === '' || input === false) return null;
-  if (typeof input !== 'object') throw new RecurrenceError('Wiederholung: ungültige Angabe');
+  if (typeof input !== 'object') throw new RecurrenceError('Recurrence: invalid value');
   const b = input as Record<string, any>;
-  if (!FREQS.includes(b.freq)) throw new RecurrenceError('Wiederholung: täglich, wöchentlich, monatlich oder jährlich wählen');
+  if (!FREQS.includes(b.freq)) throw new RecurrenceError('Recurrence: choose daily, weekly, monthly, or yearly');
   const interval = Math.round(Number(b.interval ?? 1));
-  if (!Number.isFinite(interval) || interval < 1 || interval > 365) throw new RecurrenceError('Wiederholung: Abstand zwischen 1 und 365');
+  if (!Number.isFinite(interval) || interval < 1 || interval > 365) throw new RecurrenceError('Recurrence: interval must be between 1 and 365');
   const out: Recurrence = { freq: b.freq, interval, mode: b.mode === 'completion' ? 'completion' : 'due', end: { type: 'never' } };
   if (b.freq === 'weekly' && Array.isArray(b.weekdays) && b.weekdays.length) {
     const days = [...new Set(b.weekdays.map((x: unknown) => Math.round(Number(x))))].filter((x) => x >= 0 && x <= 6).sort((x, y) => x - y);
-    if (!days.length) throw new RecurrenceError('Wiederholung: Wochentage ungültig');
+    if (!days.length) throw new RecurrenceError('Recurrence: invalid weekdays');
     out.weekdays = days as number[];
   }
   if (b.freq === 'monthly' && b.day_of_month !== undefined && b.day_of_month !== null && b.day_of_month !== '') {
     const d = Math.round(Number(b.day_of_month));
-    if (!Number.isFinite(d) || d < 1 || d > 31) throw new RecurrenceError('Wiederholung: Tag im Monat zwischen 1 und 31');
+    if (!Number.isFinite(d) || d < 1 || d > 31) throw new RecurrenceError('Recurrence: day of month must be between 1 and 31');
     out.day_of_month = d;
   }
   const end = b.end;
   if (end && typeof end === 'object') {
     if (end.type === 'count') {
       const c = Math.round(Number(end.count));
-      if (!Number.isFinite(c) || c < 1 || c > 1000) throw new RecurrenceError('Wiederholung: Anzahl zwischen 1 und 1000');
+      if (!Number.isFinite(c) || c < 1 || c > 1000) throw new RecurrenceError('Recurrence: count must be between 1 and 1,000');
       out.end = { type: 'count', count: c };
     } else if (end.type === 'date') {
-      if (!YMD.test(String(end.date))) throw new RecurrenceError('Wiederholung: Enddatum ungültig');
+      if (!YMD.test(String(end.date))) throw new RecurrenceError('Recurrence: invalid end date');
       out.end = { type: 'date', date: String(end.date) };
     }
   }
@@ -109,29 +109,29 @@ export function nextOccurrence(rule: Recurrence, from: string): string | null {
 
 const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 
-/** "Alle 2 Wochen (Mo, Do)" – for the task card. */
+/** For task and appointment cards. */
 export function describeRecurrence(rule: Recurrence | null | undefined): string {
   if (!rule) return '';
   const n = rule.interval;
   let s: string;
   switch (rule.freq) {
     case 'daily':
-      s = n === 1 ? "Daily" : `Alle ${n} Tage`;
+      s = n === 1 ? "Daily" : `Every ${n} days`;
       break;
     case 'weekly':
-      s = n === 1 ? "Weekly" : `Alle ${n} Wochen`;
+      s = n === 1 ? "Weekly" : `Every ${n} weeks`;
       if (rule.weekdays?.length) s += ` (${rule.weekdays.map((w) => WEEKDAYS[w]).join(', ')})`;
       break;
     case 'monthly':
-      s = n === 1 ? "Monthly" : `Alle ${n} Monate`;
-      if (rule.day_of_month) s += ` am ${rule.day_of_month}.`;
+      s = n === 1 ? "Monthly" : `Every ${n} months`;
+      if (rule.day_of_month) s += ` on day ${rule.day_of_month}`;
       break;
     case 'yearly':
-      s = n === 1 ? "Yearly" : `Alle ${n} Jahre`;
+      s = n === 1 ? "Yearly" : `Every ${n} years`;
       break;
   }
   if (rule.mode === 'completion') s += ", from completion";
   if (rule.end.type === 'count') s += `, ${rule.end.count}×`;
-  if (rule.end.type === 'date') s += `, bis ${rule.end.date.split('-').reverse().join('.')}`;
+  if (rule.end.type === 'date') s += `, through ${rule.end.date}`;
   return s;
 }

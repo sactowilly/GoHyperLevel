@@ -301,7 +301,7 @@ describe('API: domains, status, check, send dialog', () => {
     expect((await t.api.post('/api/mail-domains', { domain: 'kunde.de', selector: 'a b' })).status).toBe(400);
     const add = await t.api.post('/api/mail-domains', { domain: 'Kunde.de' });
     expect(add.status).toBe(200);
-    expect(add.data).toMatchObject({ domain: 'kunde.de', status: 'new', summary: 'Noch nicht geprüft' });
+    expect(add.data).toMatchObject({ domain: 'kunde.de', status: 'new', summary: 'Not checked yet' });
     expect((await t.api.post('/api/mail-domains', { domain: 'kunde.de' })).status).toBe(400);
   });
 

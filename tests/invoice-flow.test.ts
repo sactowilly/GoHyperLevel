@@ -186,20 +186,20 @@ describe('finalising: number, freeze, snapshot', () => {
   it('the database enforces it, even for code that bypasses the routes', async () => {
     const inv = await issued([item(7000)]);
     const raw = (q: string, ...p: any[]) => () => t.app.db.run(q, ...p);
-    expect(raw('UPDATE invoices SET items = ? WHERE id = ?', '[]', inv.id)).toThrow(/Festgeschrieben/);
-    expect(raw('UPDATE invoices SET total_cents = 1 WHERE id = ?', inv.id)).toThrow(/Festgeschrieben/);
-    expect(raw('UPDATE invoices SET number = ? WHERE id = ?', 'RE-9999', inv.id)).toThrow(/Festgeschrieben/);
-    expect(raw('UPDATE invoices SET doc_hash = ? WHERE id = ?', 'x', inv.id)).toThrow(/Prüfsumme/);
-    expect(raw(`UPDATE invoices SET status = 'draft' WHERE id = ?`, inv.id)).toThrow(/Entwurf/);
-    expect(raw('DELETE FROM invoices WHERE id = ?', inv.id)).toThrow(/gelöscht/);
-    expect(raw('UPDATE invoice_audit SET detail = ? WHERE invoice_id = ?', 'x', inv.id)).toThrow(/unveränderlich/);
-    expect(raw('DELETE FROM invoice_audit WHERE invoice_id = ?', inv.id)).toThrow(/unveränderlich/);
+    expect(raw('UPDATE invoices SET items = ? WHERE id = ?', '[]', inv.id)).toThrow(/Finalized invoice/);
+    expect(raw('UPDATE invoices SET total_cents = 1 WHERE id = ?', inv.id)).toThrow(/Finalized invoice/);
+    expect(raw('UPDATE invoices SET number = ? WHERE id = ?', 'RE-9999', inv.id)).toThrow(/Finalized invoice/);
+    expect(raw('UPDATE invoices SET doc_hash = ? WHERE id = ?', 'x', inv.id)).toThrow(/snapshot and checksum are immutable/);
+    expect(raw(`UPDATE invoices SET status = 'draft' WHERE id = ?`, inv.id)).toThrow(/cannot be returned to draft/);
+    expect(raw('DELETE FROM invoices WHERE id = ?', inv.id)).toThrow(/cannot be deleted/);
+    expect(raw('UPDATE invoice_audit SET detail = ? WHERE invoice_id = ?', 'x', inv.id)).toThrow(/audit log is immutable/);
+    expect(raw('DELETE FROM invoice_audit WHERE invoice_id = ?', inv.id)).toThrow(/audit log is immutable/);
     // what stays open is open
     expect(raw('UPDATE invoices SET notes = ?, due_at = ? WHERE id = ?', 'ok', '2030-01-01T00:00:00Z', inv.id)).not.toThrow();
     // an erased contact only loses the link
     t.app.db.run('UPDATE invoices SET contact_id = NULL WHERE id = ?', inv.id);
     expect((await get(inv.id)).locked).toBe(true);
-    expect(raw('UPDATE invoices SET contact_id = ? WHERE id = ?', contactId, inv.id)).toThrow(/Kunde/); // a link is never added afterwards
+    expect(raw('UPDATE invoices SET contact_id = ? WHERE id = ?', contactId, inv.id)).toThrow(/customer/); // a link is never added afterwards
   });
 
   it('verifies the SHA-256 and notices tampering', async () => {
@@ -379,8 +379,8 @@ describe('payments', () => {
     const rows = (await get(inv.id)).payments;
     expect(rows.map((r: any) => [r.kind, r.amount_cents])).toEqual([['payment', 40000], ['payment', 79000]]);
     // payments are immutable rows
-    expect(() => t.app.db.run('UPDATE invoice_payments SET amount_cents = 1 WHERE invoice_id = ?', inv.id)).toThrow(/unveränderlich/);
-    expect(() => t.app.db.run('DELETE FROM invoice_payments WHERE invoice_id = ?', inv.id)).toThrow(/unveränderlich/);
+    expect(() => t.app.db.run('UPDATE invoice_payments SET amount_cents = 1 WHERE invoice_id = ?', inv.id)).toThrow(/Payments are immutable/);
+    expect(() => t.app.db.run('DELETE FROM invoice_payments WHERE invoice_id = ?', inv.id)).toThrow(/Payments are immutable/);
   });
 
   it('takes a payment back with a reversal row: the invoice is open again', async () => {

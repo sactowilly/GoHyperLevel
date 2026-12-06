@@ -35,21 +35,21 @@ describe('property types (pure)', () => {
     }
   });
   it('validates definitions, required and unknown keys', () => {
-    expect(() => cleanPropertyDef({ label: 'Farbe', type: 'select' })).toThrow(/Option/);
+    expect(() => cleanPropertyDef({ label: 'Farbe', type: 'select' })).toThrow(/option/i);
     expect(cleanPropertyDef({ label: 'Erstzulassung am', type: 'date' }).key).toBe('erstzulassung_am');
     expect(cleanPropertyDef({ label: 'Notizen', type: 'textarea', unique: true }).unique).toBe(false);
-    expect(() => cleanPropertyDef({ label: 'X', type: 'magic' })).toThrow(/Typ/);
+    expect(() => cleanPropertyDef({ label: 'X', type: 'magic' })).toThrow(/unknown type/i);
     const defs = [cleanPropertyDef({ label: 'Kennzeichen', required: true }), cleanPropertyDef({ label: 'km', type: 'number' })];
-    expect(() => validateProps(defs, { km: 5 })).toThrow(/Pflichtfeld/);
+    expect(() => validateProps(defs, { km: 5 })).toThrow(/is required/);
     expect(validateProps(defs, { km: '7' }, { partial: true })).toEqual({ km: 7 });
-    expect(() => validateProps(defs, { kennzeichen: '' }, { partial: true })).toThrow(/Pflichtfeld/);
-    expect(() => validateProps(defs, { farbe: 'rot' }, { partial: true })).toThrow(/Unbekannte/);
+    expect(() => validateProps(defs, { kennzeichen: '' }, { partial: true })).toThrow(/is required/);
+    expect(() => validateProps(defs, { farbe: 'rot' }, { partial: true })).toThrow(/unknown property/i);
   });
   it('builds filters and knows free-mail domains', () => {
     const f = filterSql([{ field: 'km', op: 'gt', value: '100' }, { field: 'tags', op: 'contains', value: 'a,b' }], (x) => (x === 'km' ? { sql: 'k', type: 'number' } : x === 'tags' ? { sql: 't', type: 'multiselect' } : undefined));
     expect(f.where[0]).toBe('CAST(k AS REAL) > ?');
     expect(f.params).toEqual([100, 'a', 'b']);
-    expect(() => filterSql([{ field: 'x', op: 'eq', value: 1 }], () => undefined)).toThrow(/unbekanntes Feld/);
+    expect(() => filterSql([{ field: 'x', op: 'eq', value: 1 }], () => undefined)).toThrow(/unknown field/i);
     expect(companyDomain('https://www.Acme.de/kontakt?x=1')).toBe('acme.de');
     expect(companyDomain('anna@shop.acme.de')).toBe('shop.acme.de');
     expect(companyDomain('kein domain')).toBe('');
@@ -68,7 +68,7 @@ describe('companies', () => {
     const again = await t.api.post('/api/companies', { name: 'Acme', domain: 'acme.de', city: 'Berlin' });
     expect(again.data).toMatchObject({ id: acme.id, created: false, name: 'Acme', city: 'Berlin' });
     expect((await t.api.post('/api/companies', { name: 'Ohne', size: 'riesig' })).status).toBe(400);
-    expect((await t.api.post('/api/companies', { name: 'Kaputt', domain: 'no domain' })).data.error).toMatch(/Domain/);
+    expect((await t.api.post('/api/companies', { name: 'Kaputt', domain: 'no domain' })).data.error).toMatch(/invalid domain/i);
     await t.api.post('/api/companies', { name: 'Bäckerei Krume', industry: 'Handwerk', domain: 'krume.de' });
     const list = await t.api.get(`/api/companies?filters=${encodeURIComponent(JSON.stringify([{ field: 'industry', op: 'eq', value: 'software' }]))}`);
     expect(list.data.total).toBe(1);
@@ -85,9 +85,9 @@ describe('companies', () => {
     const r = await t.api.patch(`/api/companies/${acme.id}`, { custom: { kundennummer: 'K-1', tier: 'a' } });
     expect(r.data.custom).toEqual({ kundennummer: 'K-1', tier: 'A' });
     const other = (await t.api.get('/api/companies?q=Krume')).data.companies[0];
-    expect((await t.api.patch(`/api/companies/${other.id}`, { custom: { kundennummer: 'K-1' } })).data.error).toMatch(/eindeutig/);
-    expect((await t.api.patch(`/api/companies/${other.id}`, { custom: { tier: 'Z' } })).data.error).toMatch(/keine Option/);
-    expect((await t.api.patch(`/api/companies/${other.id}`, { custom: { unbekannt: 1 } })).data.error).toMatch(/Unbekannte/);
+    expect((await t.api.patch(`/api/companies/${other.id}`, { custom: { kundennummer: 'K-1' } })).data.error).toMatch(/unique/i);
+    expect((await t.api.patch(`/api/companies/${other.id}`, { custom: { tier: 'Z' } })).data.error).toMatch(/not an option/i);
+    expect((await t.api.patch(`/api/companies/${other.id}`, { custom: { unbekannt: 1 } })).data.error).toMatch(/unknown property/i);
     const f = await t.api.get(`/api/companies?filters=${encodeURIComponent(JSON.stringify([{ field: 'custom.tier', op: 'eq', value: 'A' }]))}`);
     expect(f.data.companies.map((c: any) => c.id)).toEqual([acme.id]);
   });
@@ -236,8 +236,8 @@ describe('custom objects', () => {
       const x = await t.api.post('/api/properties', { object: car.key, ...p });
       expect(x.status, JSON.stringify(x.data)).toBe(200);
     }
-    expect((await t.api.post('/api/properties', { object: car.key, label: 'created_at' })).data.error).toMatch(/reserviert/);
-    expect((await t.api.post('/api/properties', { object: 'p_gibtsnicht', label: 'X' })).data.error).toMatch(/Unbekanntes Objekt/);
+    expect((await t.api.post('/api/properties', { object: car.key, label: 'created_at' })).data.error).toMatch(/reserved/i);
+    expect((await t.api.post('/api/properties', { object: 'p_gibtsnicht', label: 'X' })).data.error).toMatch(/Unknown object/i);
     expect((await t.api.post('/api/object-types', { singular: 'Fahrzeug', plural: 'Fahrzeuge' })).status).toBe(400);
     const objs = (await t.api.get('/api/objects')).data;
     expect(objs[0].properties).toHaveLength(8);
@@ -245,8 +245,8 @@ describe('custom objects', () => {
 
   it('records CRUD with validation, unique upsert and filters', async () => {
     const base = `/api/objects/${car.key}/records`;
-    expect((await t.api.post(base, { properties: { marke: 'VW' } })).data.error).toMatch(/Kennzeichen.*Pflichtfeld/);
-    expect((await t.api.post(base, { properties: { name: 'B-XY 1', marke: 'Opel' } })).data.error).toMatch(/keine Option/);
+    expect((await t.api.post(base, { properties: { marke: 'VW' } })).data.error).toMatch(/Kennzeichen.*required/i);
+    expect((await t.api.post(base, { properties: { name: 'B-XY 1', marke: 'Opel' } })).data.error).toMatch(/not an option/i);
     vw = (await t.api.post(base, { properties: { name: 'B-XY 1', marke: 'vw', kilometer: '120.000', preis: '12.500,00', erstzulassung: '01.02.2020', extras: 'Klima, Navi', elektro: 'nein' } })).data;
     expect(vw).toMatchObject({ created: true, display: 'B-XY 1', properties: { marke: 'VW', kilometer: 120000, preis: 12500, erstzulassung: '2020-02-01', extras: ['Klima', 'Navi'], elektro: false } });
     await t.api.post(base, { properties: { name: 'M-EL 9', marke: 'Tesla', kilometer: 8000, elektro: true, extras: ['Navi'] } });
@@ -254,7 +254,7 @@ describe('custom objects', () => {
     // Same unique value → update instead of a duplicate.
     const up = (await t.api.post(base, { properties: { name: 'b-xy 1', kilometer: 121000 } })).data;
     expect(up).toMatchObject({ id: vw.id, created: false, properties: { kilometer: 121000, marke: 'VW' } });
-    expect((await t.api.patch(`${base}/${vw.id}`, { properties: { name: 'M-EL 9' } })).data.error).toMatch(/eindeutig/);
+    expect((await t.api.patch(`${base}/${vw.id}`, { properties: { name: 'M-EL 9' } })).data.error).toMatch(/unique/i);
 
     const q = (filters: any[], sort = '') => t.api.get(`${base}?filters=${encodeURIComponent(JSON.stringify(filters))}&sort=${sort}`).then((r) => r.data);
     expect((await q([{ field: 'kilometer', op: 'gt', value: 50000 }], 'kilometer')).records.map((r: any) => r.display)).toEqual(['HH-A 2', 'B-XY 1']);
@@ -287,7 +287,7 @@ describe('custom objects', () => {
   it('CSV import with dedupe and errors, export', async () => {
     const r = await t.api.post(`/api/objects/${car.key}/import`, { csv: 'Kennzeichen,Marke,Kilometer\nK-AB 3,BMW,1000\nB-XY 1,VW,130000\nK-ZZ 4,Fiat,5' });
     expect(r.data).toMatchObject({ created: 1, updated: 1, skipped: 1 });
-    expect(r.data.errors[0].error).toMatch(/keine Option/);
+    expect(r.data.errors[0].error).toMatch(/not an option/i);
     const csv = (await t.api.get(`/api/objects/${car.key}/export.csv`)).data;
     expect(csv).toContain('Kennzeichen,Marke');
     expect(csv).toContain('K-AB 3');
@@ -307,7 +307,7 @@ describe('associations', () => {
 
     const l = await t.api.post('/api/associations', { from_type: car.key, from_id: rec.id, to_type: 'contact', to_id: anna.id, labels: ['Halter'] });
     expect(l.status).toBe(200);
-    expect((await t.api.post('/api/associations', { from_type: car.key, from_id: rec.id, to_type: 'contact', to_id: anna.id, labels: ['Entscheider'] })).data.error).toMatch(/Unbekanntes Label/);
+    expect((await t.api.post('/api/associations', { from_type: car.key, from_id: rec.id, to_type: 'contact', to_id: anna.id, labels: ['Entscheider'] })).data.error).toMatch(/Unknown label/);
     await t.api.post('/api/associations', { from_type: 'contact', from_id: anna.id, to_type: car.key, to_id: rec.id }); // idempotent
     await t.api.post('/api/associations', { from_type: car.key, from_id: rec.id, to_type: 'company', to_id: acme.id });
     const annaCo = (await t.api.get(`/api/associations?type=contact&id=${anna.id}&to_type=company`)).data[0];
@@ -318,7 +318,7 @@ describe('associations', () => {
     const fromAnna = (await t.api.get(`/api/associations?type=contact&id=${anna.id}`)).data;
     expect(fromAnna.find((x: any) => x.type === car.key)).toMatchObject({ record_id: rec.id, labels: [{ name: 'Halter' }], link: `objects/${car.key}/${rec.id}` });
     expect((await t.api.post('/api/associations', { from_type: 'contact', from_id: anna.id, to_type: 'contact', to_id: anna.id })).status).toBe(400);
-    expect((await t.api.post('/api/associations', { from_type: 'contact', from_id: anna.id, to_type: 'raumschiff', to_id: 'x' })).data.error).toMatch(/Unbekannter Objekttyp/);
+    expect((await t.api.post('/api/associations', { from_type: 'contact', from_id: anna.id, to_type: 'raumschiff', to_id: 'x' })).data.error).toMatch(/Unknown object type/);
     const types = (await t.api.get('/api/associations/types')).data.map((x: any) => x.type);
     expect(types).toEqual(expect.arrayContaining(['contact', 'company', 'opportunity', 'task', 'ticket', car.key]));
     expect((await t.api.get(`/api/associations/search?type=company&q=acm`)).data[0].id).toBe(acme.id);
@@ -362,7 +362,7 @@ describe('properties page', () => {
     expect(f).toMatchObject({ object_key: 'contact', key: 'budget' });
     // Still a normal custom field for the contact page and the old API.
     expect((await t.api.get('/api/custom-fields')).data.find((x: any) => x.key === 'budget')).toMatchObject({ group_key: 'vertrieb', description: 'Jahresbudget' });
-    expect((await t.api.post('/api/properties', { object: 'contact', label: 'Farben', type: 'multiselect', options: ['a'] })).data.error).toMatch(/Typ/);
+    expect((await t.api.post('/api/properties', { object: 'contact', label: 'Farben', type: 'multiselect', options: ['a'] })).data.error).toMatch(/unknown type/i);
     expect((await t.api.post('/api/properties', { object: 'contact', label: 'Groups', group_key: 'gibtsnicht' })).data.error).toMatch(/Group/i);
     const deal = (await t.api.post('/api/properties', { object: 'opportunity', label: 'Laufzeit (Monate)', type: 'number', required: false })).data;
     expect(deal.object_key).toBe('opportunity');
@@ -494,7 +494,7 @@ describe('permissions, API keys and MCP', () => {
     const link = await call('ghl_associate', { location_id: loc, from_type: 'p_fahrzeuge', from_id: rec.id, to_type: 'company', to_id: co.id });
     expect(link.id).toBeTruthy();
     expect(await call('ghl_associate', { location_id: loc, from_type: 'p_fahrzeuge', from_id: rec.id, to_type: 'company', to_id: co.id, remove: true })).toMatchObject({ removed: true });
-    await expect(call('ghl_upsert_record', { location_id: loc, object: 'p_fahrzeuge', properties: { name: 'MCP 2', marke: 'Trabant' } })).rejects.toThrow(/keine Option/);
+    await expect(call('ghl_upsert_record', { location_id: loc, object: 'p_fahrzeuge', properties: { name: 'MCP 2', marke: 'Trabant' } })).rejects.toThrow(/not an option/i);
   });
 
   it('mirrors companies, records and associations to Supabase', async () => {

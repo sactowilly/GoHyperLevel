@@ -25,7 +25,7 @@ const TOOLS: Tool[] = [
     title: 'A/B-Test einer Kampagne',
     description:
       'Ergebnis des A/B-Tests einer E-Mail-Kampagne: je Variante (A–D) Betreff, Gesendet, Öffnungen und Klicks von Personen (Maschinen zählen nicht), Käufer und Umsatz, dazu Einschätzung gegen das Original, Stand (Test läuft / wartet auf Entscheidung / Gewinner), Entscheidungszeit und – falls eingerichtet – die Erinnerung an Nicht-Öffner. Ohne campaign_id: die Kampagnen mit A/B-Test oder Erinnerung.',
-    inputSchema: { type: 'object', properties: { location_id: { type: 'string', description: 'Sub-Account/Projekt-ID' }, campaign_id: { type: 'string', description: 'Kampagne; leer = Liste der Kampagnen mit Test' } }, additionalProperties: false },
+    inputSchema: { type: 'object', properties: { location_id: { type: 'string', description: 'Sub-account/project ID' }, campaign_id: { type: 'string', description: 'Kampagne; leer = Liste der Kampagnen mit Test' } }, additionalProperties: false },
     annotations: { readOnlyHint: true, openWorldHint: false },
     run: async (call, a) => {
       if (!a.campaign_id) {

@@ -37,14 +37,14 @@ export function pipelineOf(ext: string, name: string, stages: RStage[], seen: It
  */
 export function documentActivity(o: { vendor: string; ext: string; contact: string; label: string; number?: string; date?: string; due?: string; status?: string; total?: number; open?: number; currency?: string; link?: string; contactName?: string }): RActivity {
   const money = (n: number) => new Intl.NumberFormat('de-DE', { style: 'currency', currency: /^[A-Z]{3}$/.test(o.currency ?? '') ? o.currency! : 'EUR' }).format(n);
-  const parts = [`${o.label}${o.number ? ` ${o.number}` : ''}`, o.total !== undefined && Number.isFinite(o.total) ? money(o.total) : '', o.status ?? '', `aus ${o.vendor}`].filter(Boolean);
+  const parts = [`${o.label}${o.number ? ` ${o.number}` : ''}`, o.total !== undefined && Number.isFinite(o.total) ? money(o.total) : '', o.status ?? '', `from ${o.vendor}`].filter(Boolean);
   return {
     kind: 'activity',
     ext: o.ext,
     contact: o.contact,
     type: 'document.imported',
     summary: parts.join(' · ').slice(0, 300),
-    data: { source: o.vendor, document: o.label, number: o.number ?? '', date: o.date ?? '', due: o.due ?? '', status: o.status ?? '', total: o.total ?? null, open: o.open ?? null, currency: o.currency ?? 'EUR', link: o.link ?? '', note: 'Nur zur Ansicht übernommen – das Original liegt beim alten Anbieter; keine Rechnung dieses Systems' },
+    data: { source: o.vendor, document: o.label, number: o.number ?? '', date: o.date ?? '', due: o.due ?? '', status: o.status ?? '', total: o.total ?? null, open: o.open ?? null, currency: o.currency ?? 'EUR', link: o.link ?? '', note: 'Imported for reference only — the original remains with the previous provider; this is not an invoice in this system.' },
     at: o.date,
   };
 }

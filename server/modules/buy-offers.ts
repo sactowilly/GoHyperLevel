@@ -151,18 +151,18 @@ export const buyOffersModule: Module = {
         const coupons = !p.recurring && db.get('SELECT 1 AS x FROM buy_coupons WHERE product_id = ? AND active = 1 LIMIT 1', p.id);
         if (coupons) {
           parts.push(
-            `<details style="margin:14px 0 0"><summary style="cursor:pointer;color:var(--muted);font-size:14px">Rabattcode eingeben</summary><div class="row" style="align-items:center;margin-top:8px"><input name="coupon" autocomplete="off" placeholder="Code" style="text-transform:uppercase"><button type="button" class="btn secondary" data-coupon style="flex:0 0 auto">Einlösen</button></div><div data-coupon-msg style="font-size:14px;margin-top:6px"></div></details>`,
+            `<details style="margin:14px 0 0"><summary style="cursor:pointer;color:var(--muted);font-size:14px">Enter discount code</summary><div class="row" style="align-items:center;margin-top:8px"><input name="coupon" autocomplete="off" placeholder="Code" style="text-transform:uppercase"><button type="button" class="btn secondary" data-coupon style="flex:0 0 auto">Apply</button></div><div data-coupon-msg style="font-size:14px;margin-top:6px"></div></details>`,
           );
         } else if (o?.stripe_promo) {
-          parts.push(`<p class="muted" style="font-size:13px;margin:12px 0 0">Gutscheincode? Den gibst du gleich auf der Bezahlseite ein.</p>`);
+          parts.push(`<p class="muted" style="font-size:13px;margin:12px 0 0">Have a discount code? Enter it on the checkout page.</p>`);
         }
         if (!bump && !coupons) return parts.join('');
     parts.push(`<p style="margin:14px 0 12px;font-size:15px">Total: <strong data-total>${escapeHtml(money(base, p.currency))}</strong><span data-saved class="muted" style="font-size:13px"></span></p>`);
         const cfg = { key, base, currency: p.currency };
         parts.push(`<script>(function(){
-const C=${jsonForScript(cfg)},f=document.currentScript.closest('form'),fmt=(c)=>new Intl.NumberFormat('de-DE',{style:'currency',currency:C.currency}).format(c/100);
+const C=${jsonForScript(cfg)},f=document.currentScript.closest('form'),fmt=(c)=>new Intl.NumberFormat('en-US',{style:'currency',currency:C.currency}).format(c/100);
 let disc=0;const bump=f.querySelector('[data-bump]'),msg=f.querySelector('[data-coupon-msg]'),code=f.querySelector('[name=coupon]');
-const draw=()=>{f.querySelector('[data-total]').textContent=fmt(C.base-disc+(bump&&bump.checked?Number(bump.dataset.bump):0));f.querySelector('[data-saved]').textContent=disc?' (du sparst '+fmt(disc)+')':'';};
+const draw=()=>{f.querySelector('[data-total]').textContent=fmt(C.base-disc+(bump&&bump.checked?Number(bump.dataset.bump):0));f.querySelector('[data-saved]').textContent=disc?' (you save '+fmt(disc)+')':'';};
 if(bump)bump.addEventListener('change',draw);
 const btn=f.querySelector('[data-coupon]');
 if(btn)btn.addEventListener('click',async()=>{msg.textContent='';disc=0;if(!code.value.trim()){draw();return;}
@@ -203,7 +203,7 @@ if(code)code.addEventListener('keydown',(e)=>{if(e.key==='Enter'){e.preventDefau
           const line = params.line_items[0];
           const label = couponLabel(r.coupon, p.currency);
           line.price_data.unit_amount = unit;
-          line.price_data.product_data.description = [line.price_data.product_data.description, `Rabattcode ${r.coupon.code}: ${label}`].filter(Boolean).join(' · ').slice(0, 500);
+          line.price_data.product_data.description = [line.price_data.product_data.description, `Discount code ${r.coupon.code}: ${label}`].filter(Boolean).join(' · ').slice(0, 500);
           Object.assign(meta, { coupon_code: r.coupon.code, coupon_net_cents: disc, coupon_label: label });
           if (r.coupon.max_uses) {
             // the use is held from now on (see heldUses); the page expires so an abandoned purchase frees it again
@@ -245,14 +245,14 @@ if(code)code.addEventListener('keydown',(e)=>{if(e.key==='Enter'){e.preventDefau
         const main = items[0];
         const out = [...items];
         const net = Number(md.coupon_net_cents);
-        if (md.coupon_code && net) out.push({ name: `Rabatt (${md.coupon_code})`, description: String(md.coupon_label ?? ''), qty: 1, price_cents: net, tax_rate: main.tax_rate });
+        if (md.coupon_code && net) out.push({ name: `Discount (${md.coupon_code})`, description: String(md.coupon_label ?? ''), qty: 1, price_cents: net, tax_rate: main.tax_rate });
         else {
           const d = Number(session.total_details?.amount_discount ?? 0);
-          if (d > 0) out.push({ name: 'Gutschein (Stripe)', description: '', qty: 1, price_cents: netForGross(-d, main.tax_rate), tax_rate: main.tax_rate });
+          if (d > 0) out.push({ name: 'Coupon (Stripe)', description: '', qty: 1, price_cents: netForGross(-d, main.tax_rate), tax_rate: main.tax_rate });
         }
         if (md.bump_product_id) {
           const b = db.get('SELECT description FROM products WHERE id = ?', md.bump_product_id);
-          out.push({ name: String(md.bump_name || 'Zusatzprodukt'), description: b?.description ?? '', qty: 1, price_cents: Number(md.bump_price_cents) || 0, tax_rate: Number(md.bump_tax_rate) || 0 });
+          out.push({ name: String(md.bump_name || 'Additional product'), description: b?.description ?? '', qty: 1, price_cents: Number(md.bump_price_cents) || 0, tax_rate: Number(md.bump_tax_rate) || 0 });
         }
         return out;
       },

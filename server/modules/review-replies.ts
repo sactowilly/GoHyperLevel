@@ -26,7 +26,7 @@ const TOOLS: Tool[] = [
     inputSchema: {
       type: 'object',
       properties: {
-        location_id: { type: 'string', description: 'Sub-Account/Projekt-ID (aus ghl_list_projects)' },
+        location_id: { type: 'string', description: 'Sub-account/project ID (from ghl_list_projects)' },
         review_id: { type: 'string', description: 'ID der Rezension (aus ghl_google_reviews)' },
         tone: { type: 'string', enum: Object.keys(TONES), description: 'Tonfall (Standard: Einstellung des Projekts)' },
         instruction: { type: 'string', description: 'Optionaler Hinweis, z. B. „Rückruf anbieten“' },

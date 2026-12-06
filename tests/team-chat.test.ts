@@ -846,7 +846,7 @@ describe('team chat: slash commands /aufgabe and /kontakt', () => {
     const before = (await admin('GET', `/api/team-chat/channels/${ch.id}/messages`)).data.messages.length;
     const bad = await admin('POST', `/api/team-chat/channels/${ch.id}/messages`, { body: '/aufgabe morgen' });
     expect(bad.status).toBe(400);
-    expect(bad.data.error).toContain("Title");
+    expect(bad.data.error).toContain("Please give a title");
     expect((await admin('GET', `/api/team-chat/channels/${ch.id}/messages`)).data.messages.length).toBe(before);
     // people without the CRM's task right cannot create tasks from the chat (the regular guard applies)
     await vera('POST', `/api/team-chat/channels/${ch.id}/join`);
@@ -933,7 +933,7 @@ describe('team chat: notes, MCP tools and the mobile API', () => {
     const priv = await mkChannel(admin, 'agenten-privat', 'private');
     const denied = await rpc('ghl_chat_post', { channel: priv.id, text: 'hallo' });
     expect(denied.isError).toBe(true);
-    expect(denied.content[0].text).toContain('nicht gefunden');
+    expect(denied.content[0].text).toContain('not found');
     expect((await rpc('ghl_chat_history', { channel: 'agenten-privat' })).isError).toBe(true);
     // keys cannot create channels or use other sub-accounts
     const r = await realFetch(`${t.base}/api/team-chat/channels`, { method: 'POST', headers: { authorization: `Bearer ${key}`, 'x-location-id': loc, 'content-type': 'application/json' }, body: JSON.stringify({ name: 'bot-kanal' }) });

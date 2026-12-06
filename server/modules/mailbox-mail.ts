@@ -13,7 +13,7 @@ import { apiFor, flushOutbox, getMailbox, getMap, type MailboxRow } from '../ser
 import type { Tool } from './mcp.js';
 
 /**
- * The inbox side of native mailboxes (/api/mail/*, area Konversationen): which mailboxes are usable, archive and
+ * The inbox side of native mailboxes (/api/mail/*, Conversations area): which mailboxes are usable, archive and
  * labels on a conversation, answering a thread through the mailbox, new mail, drafts that live in Gmail/Outlook,
  * scheduled send, search, attachment download. Also: the mailbox as sender for workflow e-mails (provider
  * "Verbundenes Postfach"), the four MCP tools and the mobile endpoints.
@@ -33,39 +33,39 @@ async function viaProvider<T>(fn: () => Promise<T>): Promise<T> {
 }
 
 const TOOL_ANNOTATIONS = { read: { readOnlyHint: true, openWorldHint: false }, write: { readOnlyHint: false, destructiveHint: false, openWorldHint: false }, send: { readOnlyHint: false, destructiveHint: false, openWorldHint: true } };
-const LOC = { location_id: { type: 'string', description: 'Sub-Account/Projekt-ID (aus ghl_list_projects); mit einem Sub-Account-Schlüssel weglassen' } };
+const LOC = { location_id: { type: 'string', description: 'Sub-account/project ID (from ghl_list_projects); omit when using a sub-account key' } };
 const MAIL_FIELDS = {
-  mailbox_id: { type: 'string', description: 'Postfach (id aus ghl_mailbox_list)' },
-  to: { type: ['array', 'string'], items: { type: 'string' }, description: 'Empfänger (E-Mail-Adressen)' },
+  mailbox_id: { type: 'string', description: 'Mailbox (ID from ghl_mailbox_list)' },
+  to: { type: ['array', 'string'], items: { type: 'string' }, description: 'Recipients (email addresses)' },
   cc: { type: ['array', 'string'], items: { type: 'string' } },
   bcc: { type: ['array', 'string'], items: { type: 'string' } },
   subject: { type: 'string' },
-  body: { type: 'string', description: 'Text der Nachricht (Klartext; mit html=true HTML). Die Signatur des Postfachs wird angehängt.' },
-  html: { type: 'boolean', description: 'body ist HTML' },
-  reply_to_message_id: { type: 'string', description: 'Nachricht (id aus ghl_mail_search / ghl_get_conversation), auf die geantwortet wird – die Antwort bleibt im selben Thread' },
-  contact_id: { type: 'string', description: 'Kontakt, in dessen Konversation die Nachricht landet (sonst der erste Empfänger)' },
-  attachments: { type: 'array', items: { type: 'object', properties: { filename: { type: 'string' }, content_base64: { type: 'string' }, content_type: { type: 'string' } }, required: ['filename', 'content_base64'] }, description: 'Anhänge (zusammen höchstens 8 MB)' },
+  body: { type: 'string', description: 'Message body (plain text; HTML when html=true). The mailbox signature is appended.' },
+  html: { type: 'boolean', description: 'Whether body contains HTML' },
+  reply_to_message_id: { type: 'string', description: 'Message ID from ghl_mail_search / ghl_get_conversation to reply to; the reply stays in the same thread' },
+  contact_id: { type: 'string', description: 'Contact whose conversation receives the message (otherwise the first recipient)' },
+  attachments: { type: 'array', items: { type: 'object', properties: { filename: { type: 'string' }, content_base64: { type: 'string' }, content_type: { type: 'string' } }, required: ['filename', 'content_base64'] }, description: 'Attachments (8 MB total maximum)' },
 };
 
 const TOOLS: Tool[] = [
   {
     name: 'ghl_mailbox_list',
-    title: 'Verbundene Postfächer',
-    description: 'Gmail- und Outlook-Postfächer, die in diesem Sub-Account verbunden sind (id, Adresse, Anbieter, Status, letzter Abgleich, ob gesendet/verwaltet werden darf). Persönliche Postfächer einzelner Personen sind hier nicht sichtbar.',
+    title: 'Connected mailboxes',
+    description: 'Gmail and Outlook mailboxes connected to this sub-account (ID, address, provider, status, last sync, and whether they can be used to send or manage mail). Personal mailboxes belonging to individual users are not shown here.',
     inputSchema: { type: 'object', properties: { ...LOC }, additionalProperties: false },
     annotations: TOOL_ANNOTATIONS.read,
     run: (call, a) => call.api('GET', '/api/mail/mailboxes', { location: a.location_id }),
   },
   {
     name: 'ghl_mail_search',
-    title: 'E-Mails durchsuchen',
+    title: 'Search email',
     description:
-      'Sucht in den synchronisierten E-Mails eines Sub-Accounts (Betreff, Text, Absender/Empfänger-Kontakt). Filter: mailbox_id, folder (inbox|archive|sent|drafts|all), unread, label. remote=true sucht zusätzlich direkt bei Gmail/Outlook (mailbox_id nötig) und liefert auch Mails außerhalb des Abgleich-Zeitraums.',
+      'Search synced email in a sub-account (subject, body, sender/recipient contact). Filters: mailbox_id, folder (inbox|archive|sent|drafts|all), unread, label. remote=true also searches Gmail/Outlook directly (mailbox_id required) and includes messages outside the sync window.',
     inputSchema: {
       type: 'object',
       properties: {
         ...LOC,
-        q: { type: 'string', description: 'Suchtext' },
+        q: { type: 'string', description: 'Search text' },
         mailbox_id: { type: 'string' },
         folder: { type: 'string', enum: FOLDER_FILTERS },
         unread: { type: 'boolean' },
@@ -86,9 +86,9 @@ const TOOLS: Tool[] = [
   },
   {
     name: 'ghl_mail_draft',
-    title: 'E-Mail-Entwurf anlegen',
+    title: 'Create an email draft',
     description:
-      'Legt einen Entwurf im Postfach an (er erscheint auch in Gmail/Outlook unter „Entwürfe“ und in der Konversation) – es wird nichts gesendet. Mit draft_id (Nachrichten-id eines Entwurfs) wird ein bestehender Entwurf geändert. Antworten: reply_to_message_id setzen, dann bleibt der Entwurf im Thread.',
+      'Create a draft in the mailbox (also appears in Gmail/Outlook drafts and the conversation); nothing is sent. Set draft_id (message ID of a draft) to edit an existing draft. To reply, set reply_to_message_id so the draft stays in the thread.',
     inputSchema: { type: 'object', properties: { ...LOC, ...MAIL_FIELDS, draft_id: { type: 'string', description: 'Entwurf ändern statt neu anlegen (Nachrichten-id)' }, signature: { type: 'boolean', description: 'Signatur anhängen (Standard: ja)' } }, required: ['body'], additionalProperties: false },
     annotations: TOOL_ANNOTATIONS.write,
     run: (call, a) => {
@@ -98,9 +98,9 @@ const TOOLS: Tool[] = [
   },
   {
     name: 'ghl_mail_send',
-    title: 'E-Mail über Postfach senden',
+    title: 'Send email from mailbox',
     description:
-      'Sendet eine E-Mail über ein verbundenes Postfach (echt, vom Konto der Person/des Sub-Accounts) – neu oder als Antwort im selben Thread (reply_to_message_id). draft_id sendet einen vorhandenen Entwurf. send_at (ISO-Zeit, bis 90 Tage voraus) plant das Senden. Die Nachricht landet in der Konversation des Kontakts.',
+      'Send an email through a connected mailbox, from the user or sub-account email address, either as a new message or a reply in the same thread (reply_to_message_id). Set draft_id to send an existing draft. Set send_at (ISO time, up to 90 days ahead) to schedule it. The message appears in the contact’s conversation.',
     inputSchema: { type: 'object', properties: { ...LOC, ...MAIL_FIELDS, draft_id: { type: 'string', description: 'Vorhandenen Entwurf senden (Nachrichten-id)' }, send_at: { type: 'string', description: 'ISO-Zeitpunkt für geplantes Senden' }, signature: { type: 'boolean' }, reply_all: { type: 'boolean' }, track: { type: 'boolean', description: 'false = diese Mail ohne Öffnungs- und Klick-Verfolgung senden (ob das Postfach überhaupt verfolgt, stellt die Person in den Postfach-Einstellungen ein; true schaltet nichts ein)' } }, additionalProperties: false },
     annotations: TOOL_ANNOTATIONS.send,
     run: (call, a) => {

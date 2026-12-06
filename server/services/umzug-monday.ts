@@ -45,9 +45,9 @@ async function gql(h: VendorHttp, query: string, variables: Record<string, unkno
     const e = errs[0];
     const code = String(e?.extensions?.code ?? '');
     const msg = String(e?.message ?? "Error");
-    if (/DAILY_LIMIT/i.test(code) || /daily/i.test(msg)) throw new UmzugError(429, 'monday.com: Das Tageslimit für API-Aufrufe ist erreicht – morgen fortsetzen (der Umzug macht dort weiter, wo er stehen geblieben ist)');
-    if (/unauthori[sz]ed|not authenticated|invalid token/i.test(`${code} ${msg}`) && !/user_unauthorized/i.test(code)) throw new UmzugError(401, 'monday.com: Zugangsdaten ungültig oder abgelaufen');
-    if (/permission|not allowed|unauthori[sz]ed|forbidden|access/i.test(`${code} ${msg}`)) throw new UmzugError(403, `monday.com: fehlende Berechtigung (${msg.slice(0, 120)})`);
+    if (/DAILY_LIMIT/i.test(code) || /daily/i.test(msg)) throw new UmzugError(429, 'monday.com: The daily API request limit has been reached. Resume tomorrow; the migration will continue where it stopped.');
+    if (/unauthori[sz]ed|not authenticated|invalid token/i.test(`${code} ${msg}`) && !/user_unauthorized/i.test(code)) throw new UmzugError(401, 'monday.com: Credentials are invalid or expired.');
+    if (/permission|not allowed|unauthori[sz]ed|forbidden|access/i.test(`${code} ${msg}`)) throw new UmzugError(403, `monday.com: Permission denied (${msg.slice(0, 120)})`);
     throw new UmzugError(400, `monday.com: ${msg.slice(0, 200)}`);
   }
   return j.data ?? {};
@@ -381,7 +381,7 @@ export function blocksMd(blocks: Json[]): string {
         break;
       case 'image':
       case 'gif':
-        if (c.url || c.publicUrl) lines.push(`![Bild bei monday.com](${c.publicUrl ?? c.url})`);
+        if (c.url || c.publicUrl) lines.push(`![Image hosted by monday.com](${c.publicUrl ?? c.url})`);
         break;
       case 'video':
         if (c.url) lines.push(`Video: ${c.url}`);
@@ -435,7 +435,7 @@ async function docBlocks(h: VendorHttp, id: string, ctx: StepCtx): Promise<Json[
 const steps = (): StepDef[] => [
   {
     id: 'boards',
-    label: 'Boards → Projekte',
+    label: 'Boards → projects',
     part: 'projects',
     async *run(ctx): AsyncGenerator<Batch> {
       for await (const pg of boards(ctx.http, ctx, Number(ctx.cursor) || 1)) {
@@ -443,7 +443,7 @@ const steps = (): StepDef[] => [
         for (const b of pg.items) {
           const L = mondayLayout(b);
           records.push(mondayProject(b, L));
-          if (L.skipped.length) ctx.warn(`Board „${clip(b.name, 40)}“: Spalten ohne Gegenstück (nicht übernommen): ${L.skipped.slice(0, 6).join(', ')}${L.skipped.length > 6 ? ' …' : ''}`);
+          if (L.skipped.length) ctx.warn(`Board “${clip(b.name, 40)}”: unsupported columns (not imported): ${L.skipped.slice(0, 6).join(', ')}${L.skipped.length > 6 ? ' …' : ''}`);
         }
         yield { records, cursor: pg.next };
       }
@@ -451,7 +451,7 @@ const steps = (): StepDef[] => [
   },
   {
     id: 'items',
-    label: 'Items → Aufgaben',
+    label: 'Items → tasks',
     part: 'projects',
     async *run(ctx): AsyncGenerator<Batch> {
       const comments = ctx.parts.includes('comments');
@@ -490,7 +490,7 @@ const steps = (): StepDef[] => [
   },
   {
     id: 'docs',
-    label: 'Docs → Wiki-Seiten',
+    label: 'Docs → Wiki pages',
     part: 'docs',
     async *run(ctx): AsyncGenerator<Batch> {
       for await (const pg of docs(ctx.http, ctx, Number(ctx.cursor) || 1)) {
@@ -498,10 +498,10 @@ const steps = (): StepDef[] => [
         for (const d of pg.items) {
           try {
             const blocks = await docBlocks(ctx.http, String(d.id), ctx);
-            if (blocks.some((b) => b.type === 'image' || b.type === 'gif')) ctx.warn(`Doc „${clip(d.name, 50)}“: Bilder bleiben bei monday.com (der Verweis steht im Text) – vor dem Kündigen herunterladen`);
+            if (blocks.some((b) => b.type === 'image' || b.type === 'gif')) ctx.warn(`Doc “${clip(d.name, 50)}”: images remain in monday.com (the text contains a reference). Download them before closing your account.`);
             records.push({ kind: 'doc', ext: `d:${d.id}`, title: String(d.name ?? `Doc ${d.id}`), body: blocksMd(blocks) });
           } catch (e) {
-            if (e instanceof UmzugError && e.skippable) ctx.warn(`Doc „${clip(d.name, 50)}“ nicht lesbar: ${e.message}`);
+            if (e instanceof UmzugError && e.skippable) ctx.warn(`Doc “${clip(d.name, 50)}” could not be read: ${e.message}`);
             else throw e;
           }
         }
@@ -534,8 +534,8 @@ async function describe(h: VendorHttp, parts: PartKey[]) {
       }
       return { n, capped };
     });
-    await count('projects', 'items', 'Items (Aufgaben, ohne Subitems)', async () => items);
-    warnings.push('Zu jedem Item liest HyperLevel Spalten, Subitems und Updates in einem Aufruf (50 Items pro Seite). monday.com begrenzt die Komplexität pro Minute – bei großen Boards wartet der Umzug automatisch und macht weiter.');
+    await count('projects', 'items', 'Items (excluding subitems)', async () => items);
+    warnings.push('HyperLevel reads columns, subitems, and updates for each item in one request (50 items per page). monday.com limits API complexity per minute; large boards are throttled automatically and resumed.');
   }
   if (parts.includes('docs')) {
     await count('docs', 'docs', 'Docs', async () => {
@@ -554,24 +554,24 @@ async function describe(h: VendorHttp, parts: PartKey[]) {
 export const MONDAY: SourceDef = {
   key: 'monday',
   label: 'monday.com',
-  tagline: 'Boards als Projekte mit Aufgaben, Unteraufgaben, Kommentaren und Docs als Wiki',
-  credentials: [{ key: 'token', label: 'API-Token', secret: true, placeholder: 'eyJhbGciOi…', hint: 'monday.com → Profilbild → Developers → „My access tokens“ → „Show“ und kopieren' }],
+  tagline: 'Boards as projects with tasks, subtasks, comments, and Docs as Wiki pages',
+  credentials: [{ key: 'token', label: 'API token', secret: true, placeholder: 'eyJhbGciOi…', hint: 'monday.com → profile picture → Developers → “My access tokens” → “Show” and copy the token' }],
   howto: [
-    'Bei monday.com oben rechts auf dein Profilbild klicken → „Developers“ → „My access tokens“ → den Token anzeigen und kopieren (Admins finden ihn auch unter Verwaltung → Verbindungen → API).',
-    'Den Token hier einfügen. Er sieht alle Boards, die du sehen darfst – HyperLevel liest nur und ändert bei monday.com nichts.',
-    'Nach dem Umzug den Token bei monday.com neu erzeugen (das macht den alten ungültig).',
+    'In monday.com, click your profile picture → “Developers” → “My access tokens” → show and copy the token. Admins can also find it under Administration → Connections → API.',
+    'Paste the token here. It can access the boards you can see. HyperLevel only reads from monday.com and does not make changes.',
+    'After the migration, create a new token in monday.com to invalidate the old one.',
   ],
   limits: [
-    'Dateien und Bilder (Datei-Spalten, Bilder in Docs): die Dateien bleiben bei monday.com – Bilder in Docs verweisen noch dorthin',
-    'Automationen, Integrationen und Rezepte, Dashboards, Widgets und Ansichten (Gantt, Kalender, Kanban-Einstellungen) – in HyperLevel neu als Aufgabenregeln und Workflows bauen',
-    'Spalten ohne Gegenstück: Dateien, Zeiterfassung, Abstimmung, Fortschritt, Abhängigkeiten (Board-Beziehungen und Formeln kommen als Text mit dem aktuellen Wert)',
-    'Zuständige: nur Personen, deren E-Mail in HyperLevel ein Teammitglied hat, werden zugewiesen – alle anderen stehen mit Namen in der Beschreibung',
-    'Archivierte Boards, gelöschte Items, Aktivitätsprotokoll und Formulare',
+    'Files and images (file columns and images in Docs): files remain in monday.com; Docs images still link there.',
+    'Automations, integrations and recipes, dashboards, widgets, and views (Gantt, calendar, and Kanban settings); recreate them in HyperLevel as task rules and workflows.',
+    'Unsupported columns: files, time tracking, voting, progress, and dependencies (board relationships and formulas are imported as text with their current values).',
+    'Assignees: only people whose email matches a HyperLevel team member are assigned; other names appear in the task description.',
+    'Archived boards, deleted items, activity logs, and forms',
   ],
   parts: [
-    { key: 'projects', label: 'Boards → Projekte, Items → Aufgaben, Subitems → Unteraufgaben', on: true, note: 'Gruppen werden Abschnitte, die Status-Spalte wird zu den Status des Projekts, Priorität, Zeitplan und Fälligkeit zu den Feldern der Aufgabe, weitere Spalten zu eigenen Projektfeldern.' },
-    { key: 'comments', label: 'Updates → Kommentare an den Aufgaben', on: true, note: 'Mit dem Namen des Autors und dem Zeitpunkt; ohne Benachrichtigung ans Team.' },
-    { key: 'docs', label: 'Docs → Wiki-Seiten', on: true, note: 'Im Wiki-Bereich „monday.com“; Überschriften, Listen, Tabellen und Code kommen als Text mit.' },
+    { key: 'projects', label: 'Boards → projects, items → tasks, subitems → subtasks', on: true, note: 'Groups become sections; the status column becomes project statuses; priority, timeline, and due date become task fields; other columns become custom project fields.' },
+    { key: 'comments', label: 'Updates → task comments', on: true, note: 'Includes the author name and timestamp; no team notifications are sent.' },
+    { key: 'docs', label: 'Docs → Wiki pages', on: true, note: 'Saved to the “monday.com” Wiki section; headings, lists, tables, and code are imported as text.' },
   ],
   exports: [],
   http,
@@ -579,7 +579,7 @@ export const MONDAY: SourceDef = {
     const h = http(creds, {}, deps);
     const d = await gql(h, '{ me { id name email account { id name slug } } }');
     const me = d.me;
-    if (!me?.account?.id) throw new UmzugError(401, 'monday.com: Zugangsdaten ungültig oder abgelaufen');
+    if (!me?.account?.id) throw new UmzugError(401, 'monday.com: Credentials are invalid or expired.');
     return { account: `acc-${me.account.id}`, label: `${me.account.name ?? me.account.slug ?? 'monday.com'} (${me.email ?? me.name ?? 'monday.com'})`, meta: { slug: String(me.account.slug ?? '') } };
   },
   describe: (h, parts) => describe(h, parts),

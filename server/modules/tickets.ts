@@ -40,7 +40,7 @@ import {
 
 const TRIGGERS = ['ticket.created', 'ticket.status_changed', 'ticket.assigned'];
 
-const LOC = { location_id: { type: 'string', description: 'Sub-Account/Projekt-ID (aus ghl_list_projects)' } };
+const LOC = { location_id: { type: 'string', description: 'Sub-account/project ID (from ghl_list_projects)' } };
 const obj = (props: Record<string, any>, required: string[] = []) => ({ type: 'object', properties: props, required, additionalProperties: false });
 const qs = (params: Record<string, unknown>) => {
   const s = new URLSearchParams();

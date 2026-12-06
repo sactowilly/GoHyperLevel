@@ -8,7 +8,7 @@ import type { Caller, Tool } from './mcp.js';
  * (/api/team-chat/…), so rights, validation, notifications and the audit log are the ordinary ones.
  */
 
-const LOC = { location_id: { type: 'string', description: 'Sub-Account/Projekt-ID (aus ghl_list_projects)' } };
+const LOC = { location_id: { type: 'string', description: 'Sub-account/project ID (from ghl_list_projects)' } };
 const obj = (props: Record<string, unknown>, required: string[] = []) => ({ type: 'object', properties: props, required, additionalProperties: false });
 const link = (id: string) => `/app/team-chat/${id}`;
 

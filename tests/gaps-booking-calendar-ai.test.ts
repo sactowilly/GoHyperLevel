@@ -71,7 +71,7 @@ describe('calendar AI', () => {
   it('the MCP tool relays and is read-only', async () => {
     const r = await rpc('ghl_calendar_explain_slot', { location_id: t.api.location, calendar_id: calId, start: '2026-11-04T09:00:00Z' });
     expect(r.ok, JSON.stringify(r.raw)).toBe(true);
-    expect(r.data.reasons[0].text).toBe('Ein anderer Termin liegt in dieser Zeit');
+    expect(r.data.reasons[0].text).toBe('Another appointment is scheduled at this time');
     const tool = (t.app.services.mcpTools as any[]).find((x) => x.name === 'ghl_calendar_explain_slot');
     expect(tool.annotations.readOnlyHint).toBe(true);
   });

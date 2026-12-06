@@ -227,7 +227,7 @@ const TOOLS: Tool[] = [
     name: 'ghl_google_reviews',
     title: "Google reviews",
     description: 'Google-Bewertung eines Projekts: Durchschnitt, Anzahl, Verlauf und die zuletzt gespeicherten Rezensionen (ID, Autor, Sterne, Text, eigene Antwort, Link). Mit verbundenem Unternehmensprofil antwortet ghl_reply_google_review direkt.',
-    inputSchema: { type: 'object', properties: { location_id: { type: 'string', description: 'Sub-Account/Projekt-ID (aus ghl_list_projects)' } }, required: ['location_id'], additionalProperties: false },
+    inputSchema: { type: 'object', properties: { location_id: { type: 'string', description: 'Sub-account/project ID (from ghl_list_projects)' } }, required: ['location_id'], additionalProperties: false },
     annotations: { readOnlyHint: true, openWorldHint: false },
     run: async (call, a) => {
       const r = await call.api('GET', '/api/google-reviews', { location: a.location_id });

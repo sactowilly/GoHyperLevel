@@ -275,7 +275,7 @@ export const mcpClientModule: Module = {
     const toHttp = (e: unknown, s?: ServerRow): never => {
       if (e instanceof McpError) {
         let msg = e.message;
-        if (e.code === 'unauthorized' && s && s.auth !== 'oauth' && parseWwwAuthenticate(e.detail.wwwAuthenticate).resource_metadata) msg += ' Der Server nutzt OAuth – Anmeldung auf „OAuth“ umstellen.';
+        if (e.code === 'unauthorized' && s && s.auth !== 'oauth' && parseWwwAuthenticate(e.detail.wwwAuthenticate).resource_metadata) msg += ' This server uses OAuth; change the sign-in method to “OAuth”.';
         // Never 401 towards the browser (that means "HyperLevel login expired" there).
         throw new HttpError(e.status === 401 ? 409 : e.status, msg);
       }
@@ -321,8 +321,8 @@ export const mcpClientModule: Module = {
       const changed: ServerRow['changed'] = s.changed.filter((c) => byName.has(c.name) && !s.enabled.some((x) => x.name === c.name));
       for (const e of s.enabled) {
         const t = byName.get(e.name);
-        if (!t) changed.push({ name: e.name, why: 'nicht mehr vorhanden' });
-        else if (t.hash !== e.hash) changed.push({ name: e.name, why: 'Beschreibung oder Eingaben geändert – bitte prüfen und wieder freigeben' });
+        if (!t) changed.push({ name: e.name, why: 'No longer available' });
+        else if (t.hash !== e.hash) changed.push({ name: e.name, why: 'Description or inputs changed; review and enable it again' });
         else enabled.push(e);
       }
       save(s.id, { tools: result.tools, tools_at: now(), enabled_tools: enabled, tools_changed: changed, server_info: result.info, status: 'ok', last_error: '' });
@@ -557,34 +557,34 @@ export const mcpClientModule: Module = {
       db.insert('mcp_oauth_pending', { id: nonce, server_id: s.id, location_id: o.location_id, user_id: o.user_id, started_by: ctx.user.id, verifier: sealSecret(app, pk.verifier), session_hash: sha256(sid), return_to: returnTo, created_at: now(), expires_at: new Date(Date.now() + OAUTH_TTL_MS).toISOString() });
       const state = signState(app.config.secret, { n: nonce, e: Date.now() + OAUTH_TTL_MS });
       const d = oauth.discovery!;
-      app.services.audit?.({ ctx, action: 'mcp_client.connect', summary: `MCP-Server verbinden: ${s.name}`, locationId: loc ?? undefined, entityId: s.id });
+      app.services.audit?.({ ctx, action: 'mcp_client.connect', summary: `Connect MCP server: ${s.name}`, locationId: loc ?? undefined, entityId: s.id });
       return { url: authorizeUrl(d.as, { clientId: oauth.client!.client_id, redirectUri: redirectUri(), state, challenge: pk.challenge, scope: oauth.scope || d.scopes.join(' ') || undefined, resource: d.resource }) };
     };
 
     router.get('/mcp-client/oauth/callback', 'public', async (ctx) => {
       const sid = ctx.cookies[SESSION_COOKIE];
       const user = sid ? db.get('SELECT u.id FROM sessions s JOIN users u ON u.id = s.user_id WHERE s.token_hash = ? AND s.expires_at > ?', sha256(sid), now()) : undefined;
-      if (!user) return html(messagePage("Not signed in", 'Bitte zuerst bei HyperLevel anmelden und den MCP-Server dann noch einmal verbinden.'), 401);
+      if (!user) return html(messagePage("Not signed in", 'Sign in to HyperLevel, then connect the MCP server again.'), 401);
       let st: { n: string };
       try {
         st = verifyState(app.config.secret, String(ctx.query.get('state') ?? ''));
       } catch (e) {
-        return html(messagePage('Verbinden fehlgeschlagen', (e as Error).message), 400);
+        return html(messagePage('Connection failed', (e as Error).message), 400);
       }
       const p = db.get('SELECT * FROM mcp_oauth_pending WHERE id = ?', st.n);
-      if (!p || p.started_by !== user.id || p.session_hash !== sha256(sid!) || Date.parse(p.expires_at) < Date.now()) return html(messagePage('Verbinden fehlgeschlagen', 'Dieser Anmelde-Link ist abgelaufen, wurde schon benutzt oder gehört zu einer anderen Anmeldung.'), 400);
+      if (!p || p.started_by !== user.id || p.session_hash !== sha256(sid!) || Date.parse(p.expires_at) < Date.now()) return html(messagePage('Connection failed', 'This sign-in link has expired, has already been used, or belongs to another sign-in.'), 400);
       db.run('DELETE FROM mcp_oauth_pending WHERE id = ?', p.id);
       const base = p.return_to === 'agency' ? '/app/agency/mcp-servers' : '/app/apps/mcp';
       const back = (q: Record<string, string>) => redirect(`${base}?${new URLSearchParams({ server: p.server_id, ...q })}`);
       const s = get(p.server_id);
-      if (!s || !s.oauth.discovery || !s.oauth.client) return back({ mcp: 'error', msg: 'Der Server wurde inzwischen geändert – bitte noch einmal verbinden.' });
+      if (!s || !s.oauth.discovery || !s.oauth.client) return back({ mcp: 'error', msg: 'The server has changed. Connect again.' });
       const err = ctx.query.get('error');
-      if (err) return back({ mcp: 'error', msg: `Anmeldung abgelehnt (${String(err).slice(0, 60)})` });
+      if (err) return back({ mcp: 'error', msg: `Sign-in was declined (${String(err).slice(0, 60)})` });
       const code = String(ctx.query.get('code') ?? '');
-      if (!code || code.length > 4000) return back({ mcp: 'error', msg: 'Kein Code vom Autorisierungs-Server.' });
+      if (!code || code.length > 4000) return back({ mcp: 'error', msg: 'No code was returned by the authorization server.' });
       // RFC 9207: when the server names its issuer, it must be the one we started with (mix-up protection).
       const iss = ctx.query.get('iss');
-      if (iss && iss.replace(/\/+$/, '') !== s.oauth.discovery.as.issuer.replace(/\/+$/, '')) return back({ mcp: 'error', msg: 'Die Antwort kommt von einem anderen Autorisierungs-Server.' });
+      if (iss && iss.replace(/\/+$/, '') !== s.oauth.discovery.as.issuer.replace(/\/+$/, '')) return back({ mcp: 'error', msg: 'The response came from a different authorization server.' });
       try {
         const t = await tokenRequest(s.oauth.discovery.as, oauthClient(s), { grant_type: 'authorization_code', code, redirect_uri: s.oauth.client.redirect_uri, code_verifier: open(p.verifier), resource: s.oauth.discovery.resource }, fetcher(), !!s.allow_private);
         saveToken(s.id, { location_id: p.location_id, user_id: p.user_id }, t);
@@ -752,9 +752,9 @@ export const mcpClientModule: Module = {
           const c = getContact(app, run.location_id, run.contact_id);
           if (c && (Object.keys(m.fields).length || Object.keys(m.custom).length)) {
             app.db.update('contacts', c.id, { ...m.fields, ...(Object.keys(m.custom).length ? { custom: { ...c.custom, ...m.custom } } : {}), updated_at: now() });
-            mapped = ` · übernommen: ${[...Object.keys(m.fields), ...Object.keys(m.custom).map((k) => `custom.${k}`)].join(', ')}`;
+            mapped = ` · mapped: ${[...Object.keys(m.fields), ...Object.keys(m.custom).map((k) => `custom.${k}`)].join(', ')}`;
           }
-          if (m.skipped.length) mapped += ` · nicht gefunden: ${m.skipped.join(', ')}`;
+          if (m.skipped.length) mapped += ` · not found: ${m.skipped.join(', ')}`;
         }
         return `${r.server} · ${r.tool}: OK${mapped} · ${r.text.slice(0, 300)}${r.text.length > 300 ? '…' : ''}`;
       },
@@ -780,7 +780,7 @@ export const mcpClientModule: Module = {
                 const r = await call(locationId, s.id, t.name, args, { userId: userId ?? null, source: 'ai', expose: 'agent' });
                 return { content: untrustedData(`mcp:${s.slug}/${t.name}`, r.data, 20_000), is_error: !r.ok, data: r.data };
               } catch (e) {
-                return { content: `Fehler: ${(e as Error).message}`, is_error: true };
+                return { content: `Error: ${(e as Error).message}`, is_error: true };
               }
             },
           });
@@ -805,7 +805,7 @@ export const mcpClientModule: Module = {
             if (!s.enabled.some((e) => e.name === t.name)) continue;
             const props = (t.input_schema as any).properties ?? {};
             const schema = caller.agency
-              ? { ...t.input_schema, type: 'object', properties: { location_id: { type: 'string', description: 'Sub-Account/Projekt-ID (aus ghl_list_projects)' }, ...props }, required: ['location_id', ...(((t.input_schema as any).required ?? []) as string[]).filter((k) => k !== 'location_id')] }
+              ? { ...t.input_schema, type: 'object', properties: { location_id: { type: 'string', description: 'Sub-account/project ID (from ghl_list_projects)' }, ...props }, required: ['location_id', ...(((t.input_schema as any).required ?? []) as string[]).filter((k) => k !== 'location_id')] }
               : t.input_schema;
             out.push({
               name: exposedName(prefix.get(s.id)!, t.name),
@@ -843,12 +843,12 @@ export const mcpClientModule: Module = {
       location: (_ctx, loc) => {
         const list = available(loc);
         const on = list.filter((s) => s.enabled.length);
-        if (!list.length) return { status: 'info', detail: 'Bereit – noch kein MCP-Server' };
-        return on.length ? { status: 'ok', detail: `${on.length} Server mit ${on.reduce((n, s) => n + s.enabled.length, 0)} Werkzeugen` } : { status: 'partial', detail: `${list.length} Server – noch kein Werkzeug freigegeben` };
+        if (!list.length) return { status: 'info', detail: 'Ready — no MCP servers yet' };
+        return on.length ? { status: 'ok', detail: `${on.length} servers with ${on.reduce((n, s) => n + s.enabled.length, 0)} tools` } : { status: 'partial', detail: `${list.length} servers — no tools enabled yet` };
       },
       agency: () => {
         const n = Number(db.get('SELECT COUNT(*) AS n FROM mcp_servers WHERE location_id IS NULL')?.n ?? 0);
-        return n ? { status: 'ok', detail: `${n} Agentur-Server` } : { status: 'info', detail: 'Bereit – noch kein Agentur-Server' };
+        return n ? { status: 'ok', detail: `${n} agency servers` } : { status: 'info', detail: 'Ready — no agency servers yet' };
       },
     };
     app.services.catalogExtra = [...(app.services.catalogExtra ?? []), catalog];

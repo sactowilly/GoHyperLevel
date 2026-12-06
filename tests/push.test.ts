@@ -130,8 +130,8 @@ describe('push notifications', () => {
     expect(s.headers['content-encoding']).toBe('aes128gcm');
     expect(s.headers.ttl).toBe('86400');
     expect(s.headers.authorization).toMatch(/^vapid t=.+, k=.+$/);
-    expect(payloadOf(s)).toMatchObject({ title: 'Test-Benachrichtigung', url: '/app/settings/account', kind: 'test' });
-    expect((await t.api.get('/api/push/latest')).data).toMatchObject({ title: 'Test-Benachrichtigung' });
+    expect(payloadOf(s)).toMatchObject({ title: 'Test notification', url: '/app/settings/account', kind: 'test' });
+    expect((await t.api.get('/api/push/latest')).data).toMatchObject({ title: 'Test notification' });
   });
 
   it('pushes new inbound messages to the team, once per conversation burst', async () => {
@@ -141,7 +141,7 @@ describe('push notifications', () => {
     await t.app.events.flush();
     expect(sent.length).toBe(n + 1);
     const p = payloadOf(last());
-    expect(p.title).toBe('Neue SMS von +491701234567');
+    expect(p.title).toBe('New SMS from +491701234567');
     expect(p.body).toBe('Hallo, haben Sie morgen Zeit?');
     expect(p.url).toMatch(/^\/app\/conversations\/\w+$/);
     expect(p.location_id).toBe(loc);
@@ -161,7 +161,7 @@ describe('push notifications', () => {
     t.app.events.emit(loc, 'website.down', { website: 'https://kunde.de', status: 503, ms: 120 });
     await t.app.events.flush();
     const p = payloadOf(last());
-    expect(p).toMatchObject({ title: '⚠️ Testfirma ist nicht erreichbar', url: '/app/project', kind: 'uptime' });
+    expect(p).toMatchObject({ title: '⚠️ Testfirma is unreachable', url: '/app/project', kind: 'uptime' });
     expect(p.body).toContain('503');
     expect(last().headers.urgency).toBe('high');
   });
@@ -177,7 +177,7 @@ describe('push notifications', () => {
     await until(() => sent.length > n);
     expect(sent.length).toBe(n + 1);
     expect(last().url).toBe(phone.sub.endpoint);
-    expect(payloadOf(last(), phone)).toMatchObject({ title: 'Neue Aufgabe für dich', body: 'Angebot nachfassen · fällig 09.10.', url: '/app/tasks' });
+    expect(payloadOf(last(), phone)).toMatchObject({ title: 'New task for you', body: 'Angebot nachfassen · due Oct 9', url: '/app/tasks' });
     await t.api.patch(`/api/tasks/${task.id}`, { title: 'Angebot nachfassen!' }); // same assignee: no repeat
     await new Promise((r) => setTimeout(r, 30));
     expect(sent.length).toBe(n + 1);
@@ -191,13 +191,13 @@ describe('push notifications', () => {
     t.app.db.run('INSERT INTO tasks (id, location_id, title, description, due_at, assigned_to, done, created_at) VALUES (?, ?, ?, ?, ?, ?, 0, ?)', 'due-3', loc, 'Morgen', '', '2026-10-06T09:00:00.000Z', member.id, '2026-10-01T08:00:00.000Z');
     await t.app.services.scanTaskPushes(new Date('2026-10-05T05:00:00.000Z')); // fixed instant before the 08:00 summary, so the real date never matters
     await until(() => sent.length > n + 1);
-    expect(payloadOf(last(), phone).title).toBe('Neue Aufgabe für dich');
+    expect(payloadOf(last(), phone).title).toBe('New task for you');
     const before = sent.length;
     await t.app.services.scanTaskPushes(new Date('2026-10-05T05:00:00.000Z')); // 07:00 in Berlin: too early
     expect(sent.length).toBe(before);
     await t.app.services.scanTaskPushes(at);
     expect(sent.length).toBe(before + 1);
-    expect(payloadOf(last(), phone)).toMatchObject({ title: '2 Aufgaben heute fällig', body: 'Rechnung schreiben · Website prüfen' });
+    expect(payloadOf(last(), phone)).toMatchObject({ title: '2 tasks due today', body: 'Rechnung schreiben · Website prüfen' });
     await t.app.services.scanTaskPushes(at);
     expect(sent.length).toBe(before + 1);
   });

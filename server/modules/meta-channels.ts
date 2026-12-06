@@ -106,13 +106,13 @@ export interface MetaSendInput {
 
 const preview = (s: string) => s.replace(/\s+/g, ' ').trim().slice(0, 140);
 const obj = (props: Record<string, any>, required: string[] = []) => ({ type: 'object', properties: props, required, additionalProperties: false });
-const LOC = { location_id: { type: 'string', description: 'Sub-Account/Projekt-ID (aus ghl_list_projects)' } };
+const LOC = { location_id: { type: 'string', description: 'Sub-account/project ID (from ghl_list_projects)' } };
 
 const TOOLS = [
   {
     name: 'ghl_list_whatsapp_templates',
-    title: 'WhatsApp-Vorlagen',
-    description: 'Freigegebene WhatsApp-Vorlagen eines Projekts mit Text und Platzhaltern (slots, z. B. "body.1"). Außerhalb des 24-Stunden-Fensters lässt sich nur eine Vorlage senden.',
+    title: 'WhatsApp templates',
+    description: 'Lists approved WhatsApp templates for a project, including text and placeholders (slots, e.g. "body.1"). Only a template can be sent outside the 24-hour messaging window.',
     inputSchema: obj({ ...LOC }, ['location_id']),
     annotations: { readOnlyHint: true, openWorldHint: true },
     run: (call: any, a: any) => call.api('GET', '/api/messages/meta/templates', { location: a.location_id }),
@@ -121,15 +121,15 @@ const TOOLS = [
     name: 'ghl_send_whatsapp',
     title: "Send WhatsApp",
     description:
-      'Sendet eine WhatsApp-Nachricht an einen Kontakt: freien Text (body, nur innerhalb von 24 h nach der letzten Nachricht des Kontakts) oder eine freigegebene Vorlage (template: {name, language, values: {"body.1": "Anna"}}). Verschickt echt; Messenger/Instagram gehen über ghl_send_message.',
+      'Sends a WhatsApp message to a contact: free text (body, only within 24 hours of the contact’s last message) or an approved template (template: {name, language, values: {"body.1": "Anna"}}). Sends a real message. Use ghl_send_message for Messenger or Instagram.',
     inputSchema: obj(
       {
         ...LOC,
         contact_id: { type: 'string' },
-        body: { type: 'string', description: 'Freier Text (24-Stunden-Fenster)' },
+        body: { type: 'string', description: 'Free text (24-hour messaging window)' },
         template: {
           type: 'object',
-          properties: { name: { type: 'string' }, language: { type: 'string', description: 'z. B. de oder en_US' }, values: { type: 'object', description: 'Werte je slot aus ghl_list_whatsapp_templates' } },
+          properties: { name: { type: 'string' }, language: { type: 'string', description: 'Template language, e.g. en_US' }, values: { type: 'object', description: 'Values for each slot from ghl_list_whatsapp_templates' } },
           required: ['name'],
         },
       },
@@ -288,7 +288,7 @@ export const metaChannelsModule: Module = {
       const c2 = again ? getContact(app, loc, again.contact_id) : undefined;
       if (c2) return c2;
       const label = CHANNEL_LABEL[e.channel];
-      const name = profile.name || (profile.username ? `@${profile.username}` : `${label}-Kontakt`);
+      const name = profile.name || (profile.username ? `@${profile.username}` : `${label} contact`);
       const c = upsertContact(app, loc, { name, ...(profile.username ? { custom: { instagram: `@${profile.username}` } } : {}) }, { source: label, tags: [e.channel] }).contact;
       link(loc, e.channel, e.from, c.id, profile.username ? `@${profile.username}` : name, e.account);
       return c;
@@ -336,7 +336,7 @@ export const metaChannelsModule: Module = {
       // Receive hook (services/inbound-gate.ts): a blocked sender's message is archived silently – no event, no workflow.
       const claim = inboundGate(app, { locationId: loc, contactId: contact.id, channel: e.channel });
       if (claim) return (claim.archive(conversationId, msg.id), true);
-      logActivity(app, loc, contact.id, `${e.channel}.received`, `${CHANNEL_LABEL[e.channel]}-Nachricht empfangen`);
+      logActivity(app, loc, contact.id, `${e.channel}.received`, `${CHANNEL_LABEL[e.channel]} message received`);
       app.events.emit(loc, 'message.inbound', { contactId: contact.id, contact: getContact(app, loc, contact.id), message: msg });
       return true;
     };
@@ -359,8 +359,8 @@ export const metaChannelsModule: Module = {
         let n = 0;
         const next = nextStatus(m.status, e.status);
         if (next === 'failed') {
-          db.run(`UPDATE messages SET status = 'failed', error = ? WHERE id = ?`, e.error || 'Zustellung fehlgeschlagen', m.id);
-          logActivity(app, loc, m.contact_id, `${e.channel}.failed`, `${CHANNEL_LABEL[e.channel]}-Nachricht nicht zugestellt${e.error ? `: ${e.error}` : ''}`);
+          db.run(`UPDATE messages SET status = 'failed', error = ? WHERE id = ?`, e.error || 'Delivery failed', m.id);
+          logActivity(app, loc, m.contact_id, `${e.channel}.failed`, `${CHANNEL_LABEL[e.channel]} message not delivered${e.error ? `: ${e.error}` : ''}`);
           n++;
         } else if (next) n += db.run('UPDATE messages SET status = ? WHERE id = ?', next, m.id).changes;
         // Instagram reports the last read message: everything before it is read as well.
@@ -426,7 +426,7 @@ export const metaChannelsModule: Module = {
         const target = route(hook, appSecret, e);
         if (!target) {
           result.skipped++;
-          if (e.kind === 'message') noteError(hook.location_id, `${CHANNEL_LABEL[e.channel]}-Nachricht an unbekannte ID ${String(e.account).slice(0, 40) || '–'} ignoriert – bitte unter Einstellungen → Kanäle prüfen`);
+          if (e.kind === 'message') noteError(hook.location_id, `${CHANNEL_LABEL[e.channel]} message for unknown ID ${String(e.account).slice(0, 40) || '–'} ignored. Check Settings → Channels.`);
           continue;
         }
         try {
@@ -435,7 +435,7 @@ export const metaChannelsModule: Module = {
         } catch (err) {
           // Answer 200 anyway: Meta would retry the whole batch and eventually switch the webhook off.
           console.error('[meta] webhook event failed', err);
-          noteError(target.account.location_id, `Eingang fehlgeschlagen: ${(err as Error).message}`);
+          noteError(target.account.location_id, `Inbound message failed: ${(err as Error).message}`);
         }
       }
       return { ok: true, ...result };
@@ -473,10 +473,10 @@ export const metaChannelsModule: Module = {
         const to = ident?.external_id || waRecipient(c.phone);
         return to ? { to } : { to: '', reason: "The contact has no valid phone number" };
       }
-      if (!ident) return { to: '', reason: `Kontakt hat noch nicht über ${CHANNEL_LABEL[ch]} geschrieben` };
+      if (!ident) return { to: '', reason: `The contact has not messaged you on ${CHANNEL_LABEL[ch]} yet.` };
       // Identities from before several pages existed carry no account: they belong to the (then only) primary page.
       const page = ident.account_id ? pageByAccount(loc, ch, ident.account_id) : primary(loc, ch);
-      if (!pageOk(page, ch)) return { to: '', reason: ch === 'instagram' ? 'Das Instagram-Konto, an das der Kontakt geschrieben hat, ist nicht mehr verbunden' : 'Die Seite, an die der Kontakt geschrieben hat, ist nicht mehr verbunden' };
+      if (!pageOk(page, ch)) return { to: '', reason: ch === 'instagram' ? 'The Instagram account the contact messaged is no longer connected.' : 'The page the contact messaged is no longer connected.' };
       return { to: ident.external_id, page };
     };
 
@@ -513,7 +513,7 @@ export const metaChannelsModule: Module = {
         }
         payload = { messaging_product: 'whatsapp', recipient_type: 'individual', to, type: 'template', template: { name: t.name, language: { code: t.language }, ...(built.components.length ? { components: built.components } : {}) } };
         body = built.text;
-        subject = `Vorlage: ${t.name}`;
+        subject = `Template: ${t.name}`;
         marketing = String(t.category).toUpperCase() === 'MARKETING';
       } else {
         body = String(input.body ?? '').trim();
@@ -552,7 +552,7 @@ export const metaChannelsModule: Module = {
         const providerId = String((ch === 'whatsapp' ? r?.messages?.[0]?.id : r?.message_id) ?? '') || null;
         // A status webhook may already have moved it on; only a queued message becomes "sent".
         db.run(`UPDATE messages SET status = CASE WHEN status = 'queued' THEN 'sent' ELSE status END, provider_id = ?, external_id = ? WHERE id = ?`, providerId, providerId ? externalId(ch, providerId) : null, msg.id);
-        logActivity(app, loc, c.id, `${ch}.sent`, `${label}-Nachricht gesendet${subject ? ` (${subject})` : ''}`);
+        logActivity(app, loc, c.id, `${ch}.sent`, `${label} message sent${subject ? ` (${subject})` : ''}`);
         return { ...msg, status: 'sent', provider_id: providerId };
       } catch (e) {
         return fail((e as Error).message);

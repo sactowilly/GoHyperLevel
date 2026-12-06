@@ -27,7 +27,7 @@ const TOOLS: Tool[] = [
     name: 'ghl_list_email_templates',
     title: 'E-Mail-Vorlagen',
     description: 'E-Mail- und SMS-Vorlagen eines Projekts (ohne HTML). has_design = mit dem Drag-and-drop-Builder gestaltet. Startvorlagen des Builders: starters.',
-    inputSchema: { type: 'object', properties: { location_id: { type: 'string', description: 'Sub-Account/Projekt-ID' } }, additionalProperties: false },
+    inputSchema: { type: 'object', properties: { location_id: { type: 'string', description: 'Sub-account/project ID' } }, additionalProperties: false },
     annotations: { readOnlyHint: true, openWorldHint: false },
     run: async (call, a) => {
       const list: any[] = await call.api('GET', '/api/templates', { location: a.location_id });

@@ -205,7 +205,7 @@ const steps = (parts: PartKey[]): StepDef[] => {
   if (parts.includes('submissions') || parts.includes('contacts'))
     out.push({
       id: 'responses',
-      label: 'Antworten',
+      label: 'Responses',
       part: parts.includes('submissions') ? 'submissions' : 'contacts',
       async *run(ctx): AsyncGenerator<Batch> {
         const wantSubmissions = ctx.parts.includes('submissions');

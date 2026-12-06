@@ -104,7 +104,7 @@ export const communityDmModule: Module = {
         });
         const blocks = db.all<{ blocked_id: string; created_at: string }>('SELECT blocked_id, created_at FROM community_blocks WHERE location_id = ? AND blocker_id = ?', loc, c.id).map((b) => ({ blockiert: nameOf(app, loc, b.blocked_id), at: b.created_at }));
         const reports = db.all('SELECT reason, status, action, created_at, resolved_at FROM community_dm_reports WHERE location_id = ? AND reporter_id = ?', loc, c.id);
-        return { ...(threads.length ? { 'Community-Direktnachrichten': threads } : {}), ...(blocks.length ? { 'Community-Blockierungen': blocks } : {}), ...(reports.length ? { 'Community-Meldungen (Nachrichten)': reports } : {}) };
+        return { ...(threads.length ? { 'Community direct messages': threads } : {}), ...(blocks.length ? { 'Community blocks': blocks } : {}), ...(reports.length ? { 'Community reports (messages)': reports } : {}) };
       },
     ];
     app.services.privacyErase = [
@@ -123,7 +123,7 @@ export const communityDmModule: Module = {
     headerLinks.push((p: PortalCtx, m: PortalMember) => {
       if (!dmGroups(app, p.locationId, m.contact.id).length && !inbox(app, p.locationId, m.contact.id).length) return '';
       const n = unreadCount(app, p.locationId, m.contact.id);
-      return `<a class="pn-msg" href="${p.base}/community/messages" aria-label="Nachrichten${n ? ` (${n} ungelesen)` : ''}">${ICON_CHAT}${n ? `<b>${n > 99 ? '99+' : n}</b>` : ''}</a>`;
+      return `<a class="pn-msg" href="${p.base}/community/messages" aria-label="Messages${n ? ` (${n} unread)` : ''}">${ICON_CHAT}${n ? `<b>${n > 99 ? '99+' : n}</b>` : ''}</a>`;
     });
     ui.notificationIcon.push((k) => (k === 'dm' ? ICON_CHAT : undefined));
     ui.notificationTarget.push((p, n) => {

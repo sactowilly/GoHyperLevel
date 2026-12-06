@@ -377,7 +377,7 @@ export const siteAnalyticsModule: Module = {
         title: 'Funnel analytics (steps, drop-off, revenue)',
         description:
           'Analytics by page (step) for a funnel or website: visitors, views, progression to the next step (drop-off), conversions (form, appointment, purchase) and revenue, time on page, A/B test by step, and attributed revenue. Without funnel_id, compare all funnels in the project. Use from/to as YYYY-MM-DD (defaults to the last 30 days).',
-        inputSchema: { type: 'object', properties: { location_id: { type: 'string', description: 'Sub-Account/Projekt-ID' }, funnel_id: { type: 'string' }, from: { type: 'string' }, to: { type: 'string' } }, required: ['location_id'], additionalProperties: false },
+        inputSchema: { type: 'object', properties: { location_id: { type: 'string', description: 'Sub-account/project ID' }, funnel_id: { type: 'string' }, from: { type: 'string' }, to: { type: 'string' } }, required: ['location_id'], additionalProperties: false },
         annotations: { readOnlyHint: true, openWorldHint: false },
         run: (call, a) => {
           if (!a.funnel_id) return call.api('GET', '/api/funnel-analytics', { location: a.location_id });

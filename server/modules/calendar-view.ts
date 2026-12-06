@@ -22,16 +22,16 @@ import { grants } from '../core/permissions.js';
  */
 
 const ISSUE_TEXT: Record<Issue['kind'], string> = {
-  appointment: 'überschneidet sich mit einem anderen Termin',
-  blocked: 'liegt in einer blockierten Zeit',
-  buffer: 'verletzt den Puffer zu einem anderen Termin',
-  person: 'die Person hat zu der Zeit einen anderen Termin',
-  busy: 'ist im verbundenen Kalender (Google/Outlook/iCal) belegt',
-  hours: 'liegt außerhalb der Buchungszeiten',
-  limit: 'das Tages- oder Wochenlimit ist erreicht',
-  absence: 'die Person ist abwesend',
+  appointment: 'overlaps another appointment',
+  blocked: 'is in a blocked time slot',
+  buffer: 'violates the buffer around another appointment',
+  person: 'the person has another appointment at that time',
+  busy: 'is busy in the connected calendar (Google/Outlook/iCal)',
+  hours: 'is outside the available booking hours',
+  limit: 'the daily or weekly limit has been reached',
+  absence: 'the person is away',
 };
-export const issueMessage = (issues: Issue[]) => `Die Zeit ${[...new Set(issues.map((i) => ISSUE_TEXT[i.kind]))].join(', ')}`;
+export const issueMessage = (issues: Issue[]) => `This time ${[...new Set(issues.map((i) => ISSUE_TEXT[i.kind]))].join(', ')}`;
 
 /** May this request see another area's data (invoices, tasks)? Admins, unrestricted members and API keys may. */
 const mayArea = (ctx: Ctx, area: string) => (ctx.user ? ctx.user.role === 'admin' || ctx.user.permissions === null || grants(ctx.user.permissions, area) : !!ctx.viaApiKey);
@@ -69,9 +69,9 @@ async function tellMoved(app: App, a: any, cal: CalendarRow) {
   const r = await sendToContact(app, a.location_id, {
     contactId: a.contact_id,
     channel: 'email',
-    subject: `Termin verschoben: ${cal.name}`,
-    body: `Hallo,\n\ndein Termin findet jetzt am ${formatInTz(a.start_at, cal.timezone)} (${cal.timezone}) statt.${a.meeting_url ? `\nLink: ${a.meeting_url}` : ''}\n\nTermin verwalten: ${app.baseUrl()}/book/manage/${a.manage_token}`,
-    source: 'Terminbestätigung',
+    subject: `Appointment rescheduled: ${cal.name}`,
+    body: `Hello,\n\nyour appointment is now scheduled for ${formatInTz(a.start_at, cal.timezone)} (${cal.timezone}).${a.meeting_url ? `\nMeeting link: ${a.meeting_url}` : ''}\n\nManage your appointment: ${app.baseUrl()}/book/manage/${a.manage_token}`,
+    source: 'Appointment notification',
     ignoreDnd: true,
   }).catch(() => null);
   return !!r && r.status !== 'failed';

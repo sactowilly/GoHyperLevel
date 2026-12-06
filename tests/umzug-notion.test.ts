@@ -98,7 +98,7 @@ describe('Notion: connect and preview', () => {
     fake.databases = [];
     const r = await h.t.api.post('/api/umzug/preview', { source: 'notion', parts: ['projects'] });
     fake.databases = saved;
-    expect(r.data.warnings.join(' ')).toContain('Verbindungen');
+    expect(r.data.warnings.join(' ')).toContain('Connections');
   });
 });
 
@@ -128,7 +128,7 @@ describe('Notion: import', () => {
     expect(t1.priority).toBe(3);
     expect(JSON.parse(t1.tags)).toEqual(['a', 'b']);
     expect(h.t.app.db.all('SELECT user_id FROM pm_assignees WHERE task_id = ?', t1.id)).toHaveLength(1);
-    expect(imported.warnings.join(' ')).toContain('liegen bei Notion');
+    expect(imported.warnings.join(' ')).toContain('images and files in page content remain in Notion');
   });
 
   it('imports comments of the tasks', () => {

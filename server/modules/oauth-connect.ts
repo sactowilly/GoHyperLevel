@@ -57,7 +57,7 @@ export interface OAuthConnection {
 /** What the browser may see of a connection (never tokens). */
 export function connectionOut(c: any) {
   const { access_token: _a, refresh_token: _r, state: _s, ...rest } = c;
-  return { ...rest, needs_reconnect: c.status === 'error' && /neu verbinden/.test(c.last_error ?? '') };
+  return { ...rest, needs_reconnect: c.status === 'error' && /reconnect|neu verbinden/i.test(c.last_error ?? '') };
 }
 
 function savedClients(app: App): Record<string, any> {
@@ -141,8 +141,8 @@ export const oauthConnectModule: Module = {
       if (running) return running;
       const p = (async () => {
         if (!c.refresh_token) {
-          markError(cid, `${PROVIDER_LABEL[c.provider]}: Zugriff abgelaufen – bitte neu verbinden`);
-          throw new OAuthError('Zugriff abgelaufen – bitte neu verbinden', 'invalid_grant');
+          markError(cid, `${PROVIDER_LABEL[c.provider]}: access expired; reconnect`);
+          throw new OAuthError('Access expired; reconnect.', 'invalid_grant');
         }
         const cfg = clientConfig(app, c.provider);
         if (!cfg) throw new OAuthError(`Die ${PROVIDER_LABEL[c.provider]}-App der Agentur fehlt (Agentur → Integrationen)`, 'invalid_client');
@@ -158,7 +158,7 @@ export const oauthConnectModule: Module = {
           );
           return t.access_token;
         } catch (e) {
-          if (e instanceof OAuthError && e.needsReconnect) markError(cid, `${PROVIDER_LABEL[c.provider]}: Zugriff abgelaufen oder entzogen – bitte neu verbinden`);
+          if (e instanceof OAuthError && e.needsReconnect) markError(cid, `${PROVIDER_LABEL[c.provider]}: access expired or revoked; reconnect`);
           throw e;
         }
       })().finally(() => inflight.delete(cid));
@@ -171,7 +171,7 @@ export const oauthConnectModule: Module = {
       get,
       fetcher,
       markError,
-      clearError: (cid: string) => db.run(`UPDATE oauth_connections SET status = 'ok', last_error = NULL WHERE id = ? AND status = 'error' AND last_error NOT LIKE '%neu verbinden%'`, cid),
+      clearError: (cid: string) => db.run(`UPDATE oauth_connections SET status = 'ok', last_error = NULL WHERE id = ? AND status = 'error' AND last_error NOT LIKE '%neu verbinden%' AND last_error NOT LIKE '%reconnect%'`, cid),
       configured: (p: Provider) => !!clientConfig(app, p),
       /** The Business Profile connection of a sub-account (Google), if any. */
       business: (locationId: string) => parseJson(db.get(`SELECT * FROM oauth_connections WHERE purpose = 'business' AND provider = 'google' AND location_id = ?`, locationId), ['settings', 'state']) as OAuthConnection | undefined,
@@ -281,7 +281,7 @@ export const oauthConnectModule: Module = {
         payload = verifyState(app.config.secret, String(ctx.query.get('state') ?? ''), { sessionHash: sha256(sid!) });
         if (payload.p !== provider || payload.u !== user.id) throw new Error("Invalid request (state does not match)");
       } catch (e) {
-        return html(messagePage('Verbinden fehlgeschlagen', (e as Error).message), 400);
+        return html(messagePage('Connection failed', (e as Error).message), 400);
       }
       const pending = db.get('SELECT * FROM oauth_pending WHERE nonce = ?', payload.n);
       db.run('DELETE FROM oauth_pending WHERE nonce = ?', payload.n);

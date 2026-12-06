@@ -48,7 +48,7 @@ describe('monday.com: pure parts', () => {
     expect(md).toContain('| Name | Rolle |');
     expect(md).toContain('| Anna | Chefin |');
     expect(md).not.toContain('Chefin\n\nChefin');
-    expect(md).toContain('![Bild bei monday.com](https://files.monday.com/x/logo.png)');
+    expect(md).toContain('![Image hosted by monday.com](https://files.monday.com/x/logo.png)');
   });
 });
 
@@ -107,12 +107,12 @@ describe('monday.com: import', () => {
     expect(start.due_at.slice(0, 10)).toBe('2024-06-30');
     expect(start.start_at.slice(0, 10)).toBe('2024-06-01');
     expect(start.description).toContain('Entwurf und Abstimmung mit dem Kunden');
-    expect(start.description).toContain('Aus monday.com übernommen');
+    expect(start.description).toContain('Imported from monday.com');
     expect(start.description).toContain('https://muster.monday.com/boards/1001/pulses/9001');
     // Anna is a team member (matched by e-mail), Ben is not: noted in the text
     const who = h.t.app.db.all('SELECT a.user_id FROM pm_assignees a WHERE a.task_id = ?', start.id);
     expect(who).toHaveLength(1);
-    expect(start.description).toContain('Zuständig dort: Ben Fremd');
+    expect(start.description).toContain('Assignees there: Ben Fremd');
     expect(JSON.parse(start.custom)).toEqual({ kunde: 'Muster GmbH', budget: 1200, briefing: 'https://muster.example.com/briefing', freigegeben: true, art: 'Kunde' });
     expect(start.section_id).toBe(h.raw('SELECT id FROM pm_sections WHERE project_id = ? AND name = ?', p.id, 'Planung').id);
     const done = list.find((t: any) => t.title === 'Texte schreiben');
@@ -150,11 +150,11 @@ describe('monday.com: import', () => {
     expect(page.body).toContain('| Anna | Chefin |');
     expect(page.updated_by_name).toBe('Umzug (monday.com)');
     expect(h.lines(imported).docs.created).toBe(2);
-    expect(imported.warnings.join(' ')).toContain('Bilder bleiben bei monday.com');
+    expect(imported.warnings.join(' ')).toContain('images remain in monday.com');
   });
 
   it('warns about columns without a counterpart', () => {
-    expect(imported.warnings.join(' ')).toContain('Spalten ohne Gegenstück');
+    expect(imported.warnings.join(' ')).toContain('unsupported columns');
   });
 
   it('a second run changes nothing and creates nothing twice', async () => {
@@ -191,7 +191,7 @@ describe('monday.com: import', () => {
     const failed = await h.run({ source: 'monday', parts: ['projects'] }, 'dry-run');
     fake.daily = false;
     expect(failed.status).toBe('failed');
-    expect(failed.error).toContain('Tageslimit');
+    expect(failed.error).toContain('daily API request limit');
   });
 
   it('never wrote the token anywhere', () => {
@@ -212,7 +212,7 @@ describe('monday.com: undo', () => {
     expect(project('Website-Relaunch')).toBeTruthy();
     expect(h.q('SELECT title FROM tasks WHERE location_id = ? AND project_id = ?', t.project_id).map((x: any) => x.title)).toEqual(['Texte schreiben']);
     expect(h.count('wiki_pages')).toBe(0);
-    expect(job.undo.notes.join(' ')).toContain('Aufgaben bleiben');
+    expect(job.undo.notes.join(' ')).toContain('Tasks were kept');
   });
 
   it('after removing the last task a new run creates everything again, and it can be undone too', async () => {

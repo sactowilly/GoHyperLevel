@@ -66,7 +66,7 @@ export class ObjectsWriter {
     }
     if (!this.available()) {
       this.host.stat('object_types', 'skipped');
-      return void this.env.warn(`Tabelle „${clip(rec.singular, 60)}“ nicht angelegt: eigene Objekte sind in dieser Installation nicht verfügbar`);
+      return void this.env.warn(`Table “${clip(rec.singular, 60)}” was not created: custom objects are not available in this installation.`);
     }
     const there = known && !known.local.startsWith('dry:') ? this.db.get<{ id: string; key: string }>('SELECT id, key FROM object_types WHERE id = ? AND location_id = ?', known.local, this.loc) : undefined;
     let key: string;
@@ -112,7 +112,7 @@ export class ObjectsWriter {
       if (p === primary && !there) continue;
       if (there && this.host.getId('object_prop', `${rec.ext}:${p.ext}`)) continue;
       if (n >= MAX_PROPS) {
-        this.tell(`props:${rec.ext}`, `„${clip(rec.singular, 60)}“: mehr als ${MAX_PROPS} Spalten – die übrigen wurden nicht übernommen`);
+        this.tell(`props:${rec.ext}`, `“${clip(rec.singular, 60)}”: more than ${MAX_PROPS} fields; the rest were not imported.`);
         break;
       }
       let pk = keyFromLabel(p.label).slice(0, 56);
@@ -124,7 +124,7 @@ export class ObjectsWriter {
         n++;
         this.host.setId('object_prop', `${rec.ext}:${p.ext}`, pk);
       } catch (e) {
-        this.tell(`prop:${rec.ext}:${p.ext}`, `Spalte „${clip(p.label, 40)}“ in „${clip(rec.singular, 40)}“ nicht angelegt: ${(e as Error).message}`);
+        this.tell(`prop:${rec.ext}:${p.ext}`, `Field “${clip(p.label, 40)}” in “${clip(rec.singular, 40)}” was not created: ${(e as Error).message}`);
       }
     }
     this.defsOf(key, true);
@@ -152,7 +152,7 @@ export class ObjectsWriter {
           }
         }
       }
-      this.tell(`val:${typeKey}:${d.key}`, `${where}: ein Wert in „${d.label}“ passt nicht zum Typ und wurde weggelassen (${e.message.slice(0, 100)})`);
+      this.tell(`val:${typeKey}:${d.key}`, `${where}: a value in “${d.label}” does not match the field type and was skipped (${e.message.slice(0, 100)})`);
       return undefined;
     }
   }
@@ -166,7 +166,7 @@ export class ObjectsWriter {
     const t = this.host.getId('object_type', rec.type);
     if (!t || t.local.startsWith('dry:') || !t.extra) {
       this.host.stat('object_records', 'skipped');
-      return void this.tell(`notype:${rec.type}`, `Datensätze übersprungen: die Tabelle „${clip(rec.type, 40)}“ ist nicht angelegt`);
+      return void this.tell(`notype:${rec.type}`, `Records were skipped: table “${clip(rec.type, 40)}” was not created.`);
     }
     const typeKey = t.extra;
     const defs = this.defsOf(typeKey);
@@ -243,7 +243,7 @@ export function undoObjects(app: App, loc: string, items: Item[], h: UndoHelpers
       if (!t) continue;
       if (db.get('SELECT 1 FROM object_records WHERE type_id = ? LIMIT 1', it.local_id)) {
         h.keep('object_types');
-        h.notes.push('Ein eigenes Objekt bleibt, weil es noch Datensätze enthält, die nicht aus dem Umzug stammen.');
+        h.notes.push('A custom object was kept because it still contains records that were not imported.');
         continue;
       }
       db.tx(() => {

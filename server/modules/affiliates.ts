@@ -33,7 +33,7 @@ const TOOLS: Tool[] = [
     description: 'Lists project affiliates with program, status, code/link, clicks, leads, sales, revenue, and pending/approved/paid commissions. Filters: program_id, status (pending|active|blocked).',
     inputSchema: {
       type: 'object',
-      properties: { location_id: { type: 'string', description: 'Sub-Account/Projekt-ID (aus ghl_list_projects)' }, program_id: { type: 'string' }, status: { type: 'string', enum: ['pending', 'active', 'blocked'] } },
+      properties: { location_id: { type: 'string', description: 'Sub-account/project ID (from ghl_list_projects)' }, program_id: { type: 'string' }, status: { type: 'string', enum: ['pending', 'active', 'blocked'] } },
       required: ['location_id'],
       additionalProperties: false,
     },

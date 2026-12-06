@@ -26,7 +26,7 @@ const TOOLS: Tool[] = [
     inputSchema: {
       type: 'object',
       properties: {
-        location_id: { type: 'string', description: 'Sub-Account/Projekt-ID (aus ghl_list_projects)' },
+        location_id: { type: 'string', description: 'Sub-account/project ID (from ghl_list_projects)' },
         review_id: { type: 'string', description: 'ID der Rezension (aus ghl_google_reviews)' },
         reply: { type: 'string', description: 'Antworttext (höflich, ohne persönliche Daten, max. 4096 Zeichen)' },
         delete: { type: 'boolean', description: 'true = vorhandene Antwort löschen' },
@@ -48,7 +48,7 @@ const TOOLS: Tool[] = [
     inputSchema: {
       type: 'object',
       properties: {
-        location_id: { type: 'string', description: 'Sub-Account/Projekt-ID (aus ghl_list_projects)' },
+        location_id: { type: 'string', description: 'Sub-account/project ID (from ghl_list_projects)' },
         text: { type: 'string', description: 'Beitragstext, max. 1500 Zeichen' },
         image_url: { type: 'string', description: 'Optional: öffentlich erreichbare https-Bild-URL (JPG/PNG)' },
         cta_type: { type: 'string', enum: [...CTA_TYPES], description: 'Optional: Button – LEARN_MORE, BOOK, ORDER, SHOP, SIGN_UP oder CALL' },

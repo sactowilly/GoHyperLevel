@@ -20,7 +20,7 @@ import type { Tool } from './mcp.js';
  * verification page invalid. No library: the PDF comes from the canvas PDF writer. Docs: docs/quizzes-certificates.md.
  */
 
-const LOC = { location_id: { type: 'string', description: 'Sub-Account/Projekt-ID (aus ghl_list_projects)' } };
+const LOC = { location_id: { type: 'string', description: 'Sub-account/project ID (from ghl_list_projects)' } };
 const obj = (props: Record<string, any>, required: string[] = []) => ({ type: 'object', properties: props, required, additionalProperties: false });
 const VERIFY_LIMIT = limiter(120, 10 * 60_000);
 

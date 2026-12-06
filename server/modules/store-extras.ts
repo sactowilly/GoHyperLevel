@@ -87,7 +87,7 @@ export function packingSlipPdf(app: App, locationId: string, orders: any[]): Buf
 
 const pdf = (body: Buffer, filename: string) => ({ __raw: true as const, status: 200, headers: { 'content-type': 'application/pdf', 'content-disposition': `inline; filename="${filename}"`, 'cache-control': 'private, no-store' }, body });
 
-const LOC = { location_id: { type: 'string', description: 'Sub-Account/Projekt-ID (aus ghl_list_projects)' } };
+const LOC = { location_id: { type: 'string', description: 'Sub-account/project ID (from ghl_list_projects)' } };
 
 export const STORE_EXTRA_TOOLS: Tool[] = [
   {

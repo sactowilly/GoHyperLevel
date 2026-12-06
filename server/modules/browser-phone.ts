@@ -273,26 +273,26 @@ export const browserPhoneModule: Module = {
     /** TwiML app voice URL: a browser places a call (or resumes one it put on hold). */
     route('phone-out', (loc, p) => {
       const c = config(loc.id);
-      if (!c.s.enabled) return hangup('Das Browser-Telefon ist ausgeschaltet.');
-      if (p.AccountSid && p.AccountSid !== c.tel.accountSid) return hangup('Falsches Twilio-Konto.');
-      if (p.ApplicationSid && c.s.twiml_app_sid && p.ApplicationSid !== c.s.twiml_app_sid) return hangup('Falsche TwiML-App.');
+      if (!c.s.enabled) return hangup('Browser calling is disabled.');
+      if (p.AccountSid && p.AccountSid !== c.tel.accountSid) return hangup('Incorrect Twilio account.');
+      if (p.ApplicationSid && c.s.twiml_app_sid && p.ApplicationSid !== c.s.twiml_app_sid) return hangup('Incorrect TwiML app.');
       const who = parseIdentity(p.From ?? p.Caller);
       const user = who && who.locationId === loc.id ? db.get('SELECT * FROM users WHERE id = ?', who.userId) : undefined;
-      if (!user || !mayTakeCalls(user, loc.id)) return hangup('Dieser Browser darf hier nicht telefonieren.');
+      if (!user || !mayTakeCalls(user, loc.id)) return hangup('This browser is not allowed to place calls here.');
       if (!p.CallSid) return hangup();
 
       if (p.resume) {
         const pc = phoneCall(loc.id, p.resume);
         const call = pc ? getCall(pc.call_id) : undefined;
-        if (!pc || !call || call.ended_at || !pc.hold || pc.user_id !== user.id) return hangup('Dieser Anruf wird nicht mehr gehalten.');
+        if (!pc || !call || call.ended_at || !pc.hold || pc.user_id !== user.id) return hangup('This call is no longer on hold.');
         db.run('UPDATE phone_calls SET hold = 0, agent_sid = ?, updated_at = ? WHERE call_id = ?', p.CallSid, now(), pc.call_id);
         return resumeTwiml(holdRoom(pc.call_id), `${hook('phone-dial', loc.id)}?call=${pc.call_id}`);
       }
 
       const to = normalizePhone(String(p.To ?? ''));
-      if (!E164.test(to)) return hangup('Diese Nummer ist ungültig.');
+      if (!E164.test(to)) return hangup('This phone number is invalid.');
       const tel = c.tel;
-      if (tel.numbers.includes(to)) return hangup('Das ist eine eigene Nummer.');
+      if (tel.numbers.includes(to)) return hangup('That is one of your own numbers.');
       let contactId: string | null = null;
       if (p.contactId) contactId = getContact(app, loc.id, p.contactId)?.id ?? null;
       if (!contactId) contactId = db.get('SELECT id FROM contacts WHERE location_id = ? AND phone = ?', loc.id, to)?.id ?? upsertContact(app, loc.id, { phone: to }, { source: 'Anruf' }).contact.id;
@@ -301,7 +301,7 @@ export const browserPhoneModule: Module = {
       let listFrom = '';
       if (p.dialerItem) {
         const v: { ok: boolean; reason?: string; itemId?: string; from?: string } | undefined = app.services.dialer?.authorize(loc.id, p.dialerItem, user.id);
-        if (!v?.ok) return hangup(v?.reason || 'Dieser Kontakt darf gerade nicht angerufen werden.');
+        if (!v?.ok) return hangup(v?.reason || 'This contact cannot be called right now.');
         dialerItem = v.itemId ?? null;
         listFrom = v.from ?? '';
       }
@@ -313,7 +313,7 @@ export const browserPhoneModule: Module = {
       db.insert('calls', { id: callId, location_id: loc.id, contact_id: contactId, sid: p.CallSid, direction: 'out', from_number: from, to_number: to, status: 'initiated', user_id: user.id, dialer_item_id: dialerItem, consent_announced: tel.s.record_outbound && tel.s.record_announce ? 1 : 0, started_at: t, updated_at: t });
       db.insert('phone_calls', { call_id: callId, location_id: loc.id, user_id: user.id, direction: 'out', agent_sid: p.CallSid, created_at: t, updated_at: t });
       syncMessage(app, getCall(callId)!);
-      if (contactId) logActivity(app, loc.id, contactId, 'call.started', `Anruf aus dem Browser von ${user.name}${tel.s.record_outbound ? ' (mit Aufzeichnung)' : ''}`);
+      if (contactId) logActivity(app, loc.id, contactId, 'call.started', `Browser call placed by ${user.name}${tel.s.record_outbound ? ' (recorded)' : ''}`);
       return outgoingTwiml({
         callerId: from,
         number: to,
@@ -421,7 +421,7 @@ export const browserPhoneModule: Module = {
       );
       db.run('UPDATE calls SET user_id = ?, answered = 1, answered_at = COALESCE(answered_at, ?), updated_at = ? WHERE id = ?', user.id, t, t, call.id);
       syncMessage(app, getCall(call.id)!);
-      if (call.contact_id) logActivity(app, ctx.locationId, call.contact_id, 'call.answered', `Anruf im Browser angenommen von ${user.name}`);
+      if (call.contact_id) logActivity(app, ctx.locationId, call.contact_id, 'call.answered', `Call answered in browser by ${user.name}`);
       return callState(ctx.locationId, call.id);
     });
     router.get('/api/phone/calls/:id', 'location', (ctx) => callState(ctx.locationId, ctx.params.id));
@@ -449,7 +449,7 @@ export const browserPhoneModule: Module = {
         db.run('UPDATE calls SET sid = ? WHERE id = ?', prevSid, call.id);
         throw e;
       }
-      if (call.contact_id) logActivity(app, ctx.locationId, call.contact_id, 'call.hold', 'Anruf gehalten');
+      if (call.contact_id) logActivity(app, ctx.locationId, call.contact_id, 'call.hold', 'Call put on hold');
       return callState(ctx.locationId, call.id);
     });
     /** Ends a held call (the browser leg is already gone). */

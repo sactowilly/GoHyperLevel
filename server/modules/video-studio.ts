@@ -1091,7 +1091,7 @@ export const videoStudioModule: Module = {
 };
 
 // --- MCP tools ------------------------------------------------------------------------------------
-const LOC = { location_id: { type: 'string', description: 'Sub-Account/Projekt-ID (aus ghl_list_projects)' } };
+const LOC = { location_id: { type: 'string', description: 'Sub-account/project ID (from ghl_list_projects)' } };
 const TOOLS: Tool[] = [
   {
     name: 'ghl_create_shorts',

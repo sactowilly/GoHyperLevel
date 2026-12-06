@@ -228,12 +228,12 @@ export function initiativeUser(o: { first: string; time: string; candidates: Can
     ...(o.candidates.length ? o.candidates.map((c) => `- ${c.ref} · ${c.type} · ${c.label} · ${c.facts}`) : ['- none']),
     '',
     `Project goals: ${o.goals || '–'}`,
-    'Notizen (gemerkte Hinweise, offene Punkte):',
-    ...(o.notes.length ? o.notes.map((n) => `- ${n}`) : ['- keine']),
+    'Notes (remembered context and open items):',
+    ...(o.notes.length ? o.notes.map((n) => `- ${n}`) : ['- none']),
     '',
-    'Schon vorgeschlagen (nicht wiederholen):',
-    ...(o.recent.length ? o.recent.map((r) => `- ${r}`) : ['- nichts']),
-    ...(o.declinedKinds.length ? ['', `Die Person lehnt zuletzt oft ab: ${o.declinedKinds.join(', ')} – nur wenn es wirklich wichtig ist.`] : []),
+    'Already suggested (do not repeat):',
+    ...(o.recent.length ? o.recent.map((r) => `- ${r}`) : ['- none']),
+    ...(o.declinedKinds.length ? ['', `The user has often declined these lately: ${o.declinedKinds.join(', ')} — include them only if truly important.`] : []),
   ];
   return lines.join('\n');
 }

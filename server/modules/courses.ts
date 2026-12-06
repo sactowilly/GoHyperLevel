@@ -36,7 +36,7 @@ const TOOLS: Tool[] = [
     name: 'ghl_list_courses',
     title: 'List courses',
     description: 'List courses in a location, including status, lessons, enrollment count, and member portal URL.',
-    inputSchema: { type: 'object', properties: { location_id: { type: 'string', description: 'Sub-Account/Projekt-ID' } }, required: ['location_id'], additionalProperties: false },
+    inputSchema: { type: 'object', properties: { location_id: { type: 'string', description: 'Sub-account/project ID' } }, required: ['location_id'], additionalProperties: false },
     annotations: { readOnlyHint: true, openWorldHint: false },
     run: (call, a) => call.api('GET', '/api/courses', { location: a.location_id }),
   },

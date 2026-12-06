@@ -509,7 +509,7 @@ export const funnelAbModule: Module = {
         inputSchema: {
           type: 'object',
           properties: {
-            location_id: { type: 'string', description: 'Sub-Account/Projekt-ID (aus ghl_list_projects)' },
+            location_id: { type: 'string', description: 'Sub-account/project ID (from ghl_list_projects)' },
             test_id: { type: 'string' },
             funnel_id: { type: 'string' },
             page_id: { type: 'string' },

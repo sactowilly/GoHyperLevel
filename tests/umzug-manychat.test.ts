@@ -37,8 +37,8 @@ describe('ManyChat: connect and preview', () => {
     expect(row('flows').total).toBe(2);
     expect(row('fields').total).toBe(2);
     expect(row('subscribers')).toMatchObject({ total: null });
-    expect(row('subscribers').error).toContain('Export-Datei');
-    expect(r.data.warnings.join(' ')).toContain('nicht über die Schnittstelle auflisten');
+    expect(row('subscribers').error).toContain('Upload export file');
+    expect(r.data.warnings.join(' ')).toContain('cannot list contacts through its API');
   });
 });
 
@@ -47,15 +47,15 @@ describe('ManyChat: tags and the reference list (API)', () => {
     imported = await h.run({ source: 'manychat', parts: ['contacts', 'reference'] });
     expect(imported.status, imported.error).toBe('done');
     expect(h.q('SELECT name FROM tags WHERE location_id = ? ORDER BY name').map((t) => t.name)).toEqual(['Kunde', 'Lead', 'Webinar | Mai']);
-    const page = h.one("SELECT body FROM wiki_pages WHERE location_id = ? AND title = 'ManyChat-Konto: Flows, Tags und Felder'");
+    const page = h.one("SELECT body FROM wiki_pages WHERE location_id = ? AND title = 'ManyChat account: flows, tags, and fields'");
     expect(page.body).toContain('| Quiz Auswertung | Funnel A | content20240102120000_222222 |');
     expect(page.body).toContain('| Willkommen | – |');
     expect(page.body).toContain('- Webinar / Mai');
-    expect(page.body).toContain('| Budget | Zahl |');
+    expect(page.body).toContain('| Budget | Number |');
     expect(page.body).toContain('- stripe_key (Text)');
     expect(page.body).not.toContain('sk_live_GEHEIM_4711');
     expect(page.body).not.toContain('2025-01-01');
-    expect(imported.warnings.join(' ')).toContain('2 Flows');
+    expect(imported.warnings.join(' ')).toContain('2 flows');
   });
   it('undo removes tags and page', async () => {
     const done = await h.undo(imported.id);
