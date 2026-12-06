@@ -448,43 +448,43 @@ production deploy. The Android app keeps its own version (`versionName` 1.0.x).
 ## [1.0.52] – 2026-10-21
 
 ### Added
-- **Fokus-Modus mit Companion** – focus mode and a voice companion are one mode: one entry at the top left (*Fokus · mit Jarvis*),
+- **Focus mode with companion** – focus mode and a voice companion are one mode: one entry at the top left (*Focus · with Jarvis*),
   one prompt, one voice. The companion is the HyperLevel Agent as the persona "Jarvis" or any custom agent the person may use
-  (name and wake phrase follow it); settings per person and sub-account (`GET/PUT /api/companion/prefs`, chip under the prompt,
+  (name and wake phrase follow it); settings per person and sub-account (`GET/PUT /api/companion/prefs`, a chip under the prompt,
   ✕/Esc close).
 - Three ways in on every page, all opening focus mode with the companion listening: the **edge button** on the right (idle,
   listening, thinking, speaking, unseen check-ins; hidden in focus mode, where the prompt's microphone is the companion),
-  **Alt+J** (hold = push to talk, tap = hands-free until a pause; no clash with Strg/⌘+K, J, B, Z) and an opt-in **wake word**
+  **Alt+J** (hold to push to talk, tap for hands-free until a pause; no conflict with Ctrl/⌘+K, J, B, or Z) and an opt-in **wake word**
   ("Hey Jarvis") with the browser's own continuous speech recognition – per device, only while the tab is visible, an
   always-visible green ear with one-click off, honest note that Chrome/Edge send the audio to Google/Microsoft and Safari to
   Apple; not offered in Firefox and most Android WebViews. Nothing is recorded or stored; only what follows the phrase is asked.
-- Requests to *do* something are routed (focus intent detection: KI-Assistent or keyword rules) to the companion's agent inside
+- Requests to *do* something are routed (focus intent detection: AI assistant or keyword rules) to the companion's agent inside
   focus mode: streamed answer, tool cards with undo and the confirmation card inline (`POST /api/agent/chat` with
-  `source: "focus"`, history label *Fokus*, *Im Agent-Panel weiterführen*). Voice never confirms: a bare "ja" is not sent, a bare
-  "nein" declines, anything else rejects the waiting action as before. Without a model, questions keep working by the rules and
+  `source: "focus"`, history label *Focus*, *Continue in agent panel*). Voice never confirms: a bare “yes” is not sent, a bare
+  “no” declines, and anything else rejects the pending action as before. Without a model, questions keep working through rules and
   actions show the offer with a note.
 - One voice for every answer (the view's sentence, the agent's final words, the confirmation question) – server voice or the
   browser's, a browser voice by name; barge-in by microphone, edge button, Alt+J, wake word or Esc. Hands-free recordings end on a
   pause (a voice-activity check on the microphone level in the page).
-- **Was brennt?** – chip, wake phrase or "Lagebericht": the **Brennpunkte** (top 5 by urgency × impact, rules only, each read
+- **What needs attention?** – chip, wake phrase, or “Status briefing”: the **Top priorities** (top five by urgency × impact, rules only, each read
   through the viewer's own routes and rights: overdue tasks and invoices, dunning, unread conversations with the longest wait,
   stale or past-close deals, the next appointments, tickets at/over the SLA, failed automation runs, website down, low stock,
-  open approvals), **Wo geht's weiter** (1–3 next steps that one click hands to the agent – which still asks before anything goes
-  out) and the hotspots' tiles. With the KI-Assistent a short mentor sentence and one strategic tip from the project's goals
+  open approvals), **What next** (one to three next steps handed to the agent with one click—the agent still asks before anything goes
+  out) and priority tiles. With the AI assistant, a short mentor sentence and one strategic tip based on project goals
   (purpose *Companion-Check-in*, 24 per person and day, numbers only from the data). `GET /api/companion/briefing`.
-- **Proaktive Check-ins**: off / every 5–240 minutes or custom / fixed daily times (up to 6, in the person's time zone), quiet
-  hours (default 20:00–08:00, for interval check-ins), weekdays only, "nur wenn sich etwas geändert hat" (default on). A
-  scheduler checks once a minute, stores check-ins for 30 days (`companion_checkins`) and announces them as web push (kind
-  *Check-ins des Companions*), in the Android feed and with a card at the edge button (optionally read aloud); opening one shows it
-  as the focus view (`/app/focus?checkin=<id>`). `GET /api/companion/checkins[/:id]`, `POST …/:id/seen`,
-  `POST /api/companion/checkins/run` ("Check-in jetzt ausprobieren"), history in the settings.
-- MCP tool **`ghl_briefing`** (read-only): the same Brennpunkte and next steps for other agents, scoped like every tool.
+- **Proactive check-ins**: off / every 5–240 minutes or a custom interval / fixed daily times (up to six, in the person's time zone), quiet
+  hours (default 20:00–08:00 for interval check-ins), weekdays only, and “only when something has changed” (on by default). A
+-  scheduler checks once a minute, stores check-ins for 30 days (`companion_checkins`), and announces them through web push (kind
+  *Companion check-ins*), the Android feed, and a card on the edge button (optionally read aloud). Opening one shows it in focus view
+  (`/app/focus?checkin=<id>`). `GET /api/companion/checkins[/:id]`, `POST …/:id/seen`,
+  `POST /api/companion/checkins/run` (“Try a check-in now”), with history in settings.
+- MCP tool **`ghl_briefing`** (read-only): the same priorities and next steps for other agents, scoped like every tool.
 - Tests: `tests/companion.test.ts` (schedule incl. time zones, quiet hours, grace window and dedupe, settings validation, wake
-  phrase matcher, ranking, rights scoping, AI guard and cap, check-ins, MCP, the agent in focus mode never confirming by text).
+  phrase matcher, ranking, permission scoping, AI guard and cap, check-ins, MCP, and ensuring the agent in focus mode never confirms by text).
 
 ### Changed
 - `ghl_focus_view` is unchanged; the focus page's prompt, chip row and result area now host the companion. The old browser switch
-  *Antworten vorlesen* is used until the person chooses in the companion settings.
+  *Read answers aloud* is used until the person chooses in companion settings.
 - `startRecording` (web/src/agent/voice.ts) takes an optional silence check; `readAloud` a browser voice; the agent panel exports
   its event reducer, tool and confirmation cards for focus mode and opens a conversation by id (`pghl:agent` `conversationId`).
 
@@ -495,30 +495,30 @@ production deploy. The Android app keeps its own version (`versionName` 1.0.x).
   sign up for the cloud, enter payment data or be charged: `POST /start`, the verification link, the Google return and, in cloud
   mode, the SaaS self-signup `/signup` answer 403 – no signup row, account, sub-account, mail or Stripe Checkout, also for direct
   calls. Existing customers keep working; a Checkout paid before the switch still completes.
-- Waitlist form on the landing page (`#warteliste`, German and English), `/cloud` and `/start` (the waitlist page, German or
-  English): `POST /api/public/cloud-waitlist` (JSON or a plain form post), with honeypot, signed time token, rate limits and a
-  required consent with the privacy link. With `PGHL_LANDING_LOCATION` it posts into the HQ waitlist form (source
-  „Cloud-Warteliste“, plan, Double-Opt-in); otherwise into a built-in list (`cloud_waitlist`: e-mail, optional name, plan,
-  language, consent text and time, hashed IP) that never sends mail and notifies the admins by push.
-- *Agentur → Cloud → Warteliste*: mode and reason, where entries go, the list with search, CSV export and delete
+- Waitlist form on the landing page (`#warteliste`, German and English), `/cloud`, and `/start` (the waitlist page in either
+  language): `POST /api/public/cloud-waitlist` (JSON or a plain form post), with a honeypot, signed time token, rate limits, and
+  required consent with a privacy link. With `PGHL_LANDING_LOCATION`, it posts to the HQ waitlist form (source “Cloud waitlist”,
+  plan, double opt-in); otherwise, it posts to a built-in list (`cloud_waitlist`: email, optional name, plan, language, consent text
+  and time, hashed IP) that never sends email and notifies admins by push.
+- *Agency → Cloud → Waitlist*: mode and reason, where entries go, the list with search, CSV export, and delete
   (`GET /api/cloud/waitlist[.csv]`, `DELETE /api/cloud/waitlist/:id`, admins only).
 - `GET /api/version` → `cloud.waitlist`, `GET /api/public/cloud/pricing` → `waitlist`.
 - Demo without a login step: `/demo` signs the visitor in and opens the app (`?next=/app/…` for a page inside the app, anything
-  else is ignored), the landing page's "Live-Demo testen" links there, and the demo's login page opens the demo by itself – only
+  else is ignored), the landing page's “Try the live demo” links there, and the demo's login page opens the demo by itself—only
   after signing out does it stay on the login page (for that tab).
 
 ### Changed
-- In waitlist mode the landing page leads with *Kostenlos selbst hosten*; cloud plans keep their prices but are marked
-  *Bald verfügbar* / *voraussichtlich*, every cloud button reads *Auf die Warteliste*, and trial, card, Stripe-Tax and "start now"
-  wording is gone – hero, pricing, *Cloud oder selbst hosten?*, calculator, stack total, HighLevel table, FAQ, comparison notes,
-  *Warum wechseln?*, app notes, meta and Open Graph texts. `/cloud` marks the plans as planned and swaps the trial and payment
+- In waitlist mode, the landing page leads with *Free to self-host*; cloud plans keep their prices but are marked
+  *Coming soon* / *planned*, every cloud button says *Join the waitlist*, and trial, card, Stripe Tax, and “start now” wording is
+  removed from the hero, pricing, *Cloud or self-host?*, calculator, stack total, HighLevel table, FAQ, comparison notes,
+  *Why switch?*, app notes, metadata, and Open Graph text. `/cloud` marks the plans as planned and replaces trial and payment
   FAQ for waitlist answers.
 - The cloud pages (`/cloud`, `/start`, legal pages) got a skip link.
 
 ### Fixed
 - The SaaS reseller sign-up (`/signup`) no longer offers or sells the hosted cloud's plans (`cloud-solo|team|agency` and the
   price-less `cloud-agency-client`), whatever the mode: hidden-plan links to them redirect to `/cloud` in cloud mode, a `POST`
-  with one is refused with „Bitte einen Tarif wählen.“ – before, a direct link or post could buy a cloud plan past `/start`
+  with one is refused with “Please select a plan.”—before, a direct link or post could buy a cloud plan past `/start`
   (or get the free client plan) as soon as the SaaS sign-up was switched on. In waitlist mode the SaaS admin routes
   (`PUT /api/saas/locations/:id`, `…/checkout`) refuse cloud plans for sub-accounts that are not cloud customers (409).
 - READMEs: the hosted cloud is planned, not open yet (waitlist on gohyperlevel.com).
@@ -526,12 +526,12 @@ production deploy. The Android app keeps its own version (`versionName` 1.0.x).
 ## [1.0.50] – 2026-10-21
 
 ### Added
-- Fokus-Modus: a *Fokus* button at the top left (route `/app/focus`) hides sidebar, top bar and bottom bar; a round button opens the
-  menu as a drawer, *Fokus beenden* or Esc returns, the browser remembers the choice. Say or type a question and get an ephemeral view
+- Focus mode: a *Focus* button at the top left (route `/app/focus`) hides the sidebar, top bar, and bottom bar; a round button opens the
+  menu as a drawer, *Exit focus mode* or Esc returns, and the browser remembers the choice. Say or type a question and get a temporary view
   of Living Boards widgets – a short answer whose numbers come from the tiles, tiles that each name their source and link to it,
-  suggestion chips, the last questions, push-to-talk, *Antworten vorlesen* (the sub-account's voice or the browser's), *Als Board
-  speichern*, and *Im Agent fortsetzen* for requests to do something.
-- `POST /api/focus/ask` (and the same as `GET` for agents), `GET /api/focus/status`: the KI-Assistent only picks widgets and settings in
+  suggestion chips, recent questions, push-to-talk, *Read answers aloud* (the sub-account's voice or the browser's), *Save as
+  board*, and *Continue with agent* for requests to do something.
+- `POST /api/focus/ask` (and the same as `GET` for agents), `GET /api/focus/status`: the AI assistant only picks widgets and settings in
   a strict schema (purpose *Fokus-Modus*, 40 per person and hour); without AI, after a failed or invalid answer, or over the limit,
   German/English keyword rules answer. Tiles are checked against the widget catalogue and read with the caller's rights and
   sub-account; nothing is written.
