@@ -7,12 +7,12 @@ agency or a hosting partner).
 
 Prices (list prices per month, all configurable by the operator): **Self-hosted 0 €** (AGPL) · **Cloud Solo 49,99 €**
 (1 user, contacts, funnels and workflows unlimited) · **Cloud Team & Company 99,99 €** (unlimited users; plan id
-`cloud-team`) · **Cloud Agentur 199 €** (unlimited users, **white-label**, client sub-accounts, custom domains). Prices
+`cloud-team`) · **Cloud Agency €199** (unlimited users, **white-label**, client sub-accounts, custom domains). Prices
 are **net plus VAT** – Stripe Tax adds the tax at checkout (reverse charge for EU businesses with a VAT ID), and the pricing
 page says so. Yearly: twelve months minus the yearly discount (default 20 %), **rounded down** to whole euros so the
 customer never gets less than the advertised discount – 479 €, 959 € and 1.910 € a year with the defaults. **Every plan
 has every feature – the one exception is white-label and client sub-accounts (with custom domains), which only the
-Agentur plan has. There is no fee per user and no contact tiers.**
+Agency plan has. There is no fee per user and no contact tiers.**
 
 **Not open yet? Waitlist mode.** Without a Stripe key – or with `PGHL_CLOUD_WAITLIST=1` – the cloud mode runs as a waitlist:
 nobody can sign up, enter payment data or be charged, and `/cloud`, `/start` and the landing page offer self-hosting plus a
@@ -34,7 +34,7 @@ Options considered:
 
 How it fits together:
 
-- A **tenant** (`cloud_tenants`) is one paying customer. It owns one **primary sub-account**; on the Agentur
+- A **tenant** (`cloud_tenants`) is one paying customer. It owns one **primary sub-account**; on the Agency
   plan it can add **client sub-accounts** (`cloud_locations`) for its own customers.
 - People are `users` with rows in `cloud_members` (role `owner` or `member`, optional `all_locations`).
   Customer logins are ordinary non-admin users – they never have the operator's admin role.
@@ -56,11 +56,11 @@ cloud domain) – nothing in the design prevents it.
 ## What the customer gets
 
 1. **`/cloud`** – public pricing page (no cookies, no scripts needed): the three plans, monthly/yearly toggle,
-   "all features in every plan – white-label and client accounts only in Cloud Agentur", "no fee per user", the VAT note
-   ("net plus VAT, calculated by Stripe Tax"), a white-label section for the Agentur plan, "Cloud oder selbst hosten?" and
+   "all features in every plan – white-label and client accounts only in Cloud Agency", "no fee per user", the VAT note
+   ("net plus VAT, calculated by Stripe Tax"), a white-label section for the Agency plan, "Cloud or self-host?" and
    the link to the self-hosting guide (0 €).
-2. **`/start`** – signup: company name, e-mail, plan, interval, optional coupon, acceptance of **AGB, AVV and
-   Datenschutz** (the accepted version of each is stored with a timestamp), password or **Sign in with Google**. B2B only by
+2. **`/start`** – signup: company name, e-mail, plan, interval, optional coupon, acceptance of **Terms of Service, DPA and
+   Privacy Policy** (the accepted version of each is stored with a timestamp), password or **Sign in with Google**. B2B only by
    default: a VAT ID or the confirmation "I order as a business" is required ([B2B-only signup](#b2b-only-signup)).
    An e-mail with a confirmation link follows; confirming creates the account (after the trial / checkout).
    **No account and no password before the address is proven** (protection against account pre-hijacking): nothing
@@ -77,16 +77,16 @@ cloud domain) – nothing in the design prevents it.
 4. **Provisioning in seconds** – tenant, sub-account, owner login, default pipeline and templates (or the
    operator's snapshot), welcome e-mail, an onboarding checklist, and – with a cloud domain – `<name>.<cloud-domain>`
    as the login address.
-5. **Settings → Cloud-Konto** – plan and usage, change plan (prorated by Stripe), billing portal, invoices,
-   cancel (with an optional reason), team, clients and white-label (Agentur), **data export**, **support access
-   consent**, **AVV download**, **delete account**.
+5. **Settings → Cloud account** – plan and usage, change plan (prorated by Stripe), billing portal, invoices,
+   cancel (with an optional reason), team, clients and white-label (Agency), **data export**, **support access
+   consent**, **DPA download**, **delete account**.
 
 ### Fair use (transparent, never a feature lock)
 
 Every plan has the same features. To protect the service from abuse there are operator-set limits per
 sub-account, shown to the customer as meters in their account:
 
-| Limit | Solo | Team & Company | Agentur |
+| Limit | Solo | Team & Company | Agency |
 | --- | --- | --- | --- |
 | Users | 1 | unlimited | unlimited |
 | E-mails per month | 10,000 | 50,000 | 50,000 |
@@ -98,12 +98,12 @@ Media storage counts everything a sub-account keeps on disk: media uploads, cour
 meeting recordings and the files visitors send through public forms. Form uploads that would pass the plan are refused
 with 413 and the customer is told at 90 % and 100 % ([forms.md](forms.md#limits-and-settings)).
 
-All values are defaults; the operator changes them (empty = unlimited) under *Agentur → Cloud → Einstellungen →
+All values are defaults; the operator changes them (empty = unlimited) under *Agency → Cloud → Settings →
 Fair Use*, and chooses per metric whether reaching the limit **blocks** (with a notice) or **bills at cost plus
 markup** on the next Stripe invoice. Own provider keys (SMTP, Twilio, "bring your own key" for AI) are not
-counted against the operator. Contacts, funnels, workflows, courses … are never limited. Agentur: client
+counted against the operator. Contacts, funnels, workflows, courses … are never limited. Agency: client
 accounts are for the agency's own clients, not for reselling the software (fair use; optionally capped with
-*Kunden-Accounts im Tarif Agentur*).
+*Kunden-Accounts im Plan Agency*).
 
 ## Operator setup
 
@@ -121,12 +121,12 @@ PGHL_CLOUD_SITES_DOMAIN=example-sites.net  # customers' sites live on <slug>.exa
 ```
 
 Only `PGHL_CLOUD_MODE` is required. The other values seed the settings once; afterwards the console
-(*Agentur → Cloud → Einstellungen*) is the source of truth. With the mode off, none of the routes exist and
+(*Agency → Cloud → Settings*) is the source of truth. With the mode off, none of the routes exist and
 `/cloud` and `/start` return 404. Until the Stripe key of step 2 is set, the instance stays in
 [waitlist mode](#waitlist-mode) (no signup, no payment); `PGHL_CLOUD_WAITLIST=1` keeps it there after that, `=0` opens it
 without Stripe (trials without a card only).
 
-In cloud mode **leave the SaaS sign-up page `/signup` off** (*Agentur → SaaS → Einstellungen*); the console's
+In cloud mode **leave the SaaS sign-up page `/signup` off** (*Agency → SaaS → Settings*); the console's
 checklist warns if it is on. Self-serve signups run through `/start`. Either way `/signup` never shows or accepts the cloud
 plans (`cloud-solo|team|agency`, `cloud-agency-client`): a link to one redirects to `/cloud`, a `POST` with one is refused.
 
@@ -136,7 +136,7 @@ The cloud mode reuses the SaaS Stripe connection of the instance (the operator's
 never a customer's).
 
 1. Stripe Dashboard → Developers → API keys: create a **restricted or secret key** and enter it under
-   *Agentur → SaaS → Einstellungen* (stored sealed, never shown again) – or set
+   *Agency → SaaS → Settings* (stored sealed, never shown again) – or set
    `PGHL_CLOUD_STRIPE_SECRET_KEY`.
 2. Developers → Webhooks → add endpoint `https://<your host>/hooks/stripe-agency` with the events
    `checkout.session.completed`, `customer.subscription.created`, `customer.subscription.updated`,
@@ -147,7 +147,7 @@ never a customer's).
    created in Stripe and kept in sync when you change a price. Changing a price only affects new subscriptions;
    running ones keep their price until the customer changes plan.
 4. Optional: *Settings → Tax* in Stripe to switch on **Stripe Tax** (VAT, reverse charge for EU companies with a
-   VAT ID). In the console, "Stripe Tax" and "USt-IdNr. abfragen" decide whether Checkout uses them.
+   VAT ID). In the console, "Stripe Tax" and "Collect VAT ID" decide whether Checkout uses them.
 5. Optional: create **promotion codes** in Stripe; customers enter them at signup or in Checkout.
 6. Customers manage cards and see invoices in the **Stripe customer portal** (button in their account); the
    invoices are also listed in the app.
@@ -164,7 +164,7 @@ app domain, so the existing domain handling applies):
 - DNS: `*.cloud.example.com  A  <server IP>` (one wildcard record).
 - TLS: the Caddy profile (`docker compose --profile caddy`) fetches each certificate on the first visit and asks
   `GET /api/tls/ask?domain=…` first – known sub-domains are answered with 200. No wildcard certificate needed.
-- Agentur customers can add their own domain per sub-account (*Kunden & White-Label → Domain*): `A` record to the
+- Agency customers can add their own domain per sub-account (*Clients & White Label → Domain*): `A` record to the
   server, certificate follows by itself.
 - Customer **sites** get an origin of their own: `PGHL_CLOUD_SITES_DOMAIN=example-sites.net` with
   `*.example-sites.net  A  <server IP>`; a site's custom domain starts after a TXT record proves it
@@ -172,23 +172,23 @@ app domain, so the existing domain handling applies):
 
 ### 4. Sign in with Google (optional)
 
-Set up Google sign-in as for the rest of the instance (*Einstellungen → Anmeldung (SSO)*). Add this
+Set up Google sign-in as for the rest of the instance (*Settings → Sign-in (SSO)*). Add this
 **authorized redirect URI** in the Google console: `https://<your host>/start/google/callback`. The console
 shows the URI and whether Google is ready. Without it the signup page simply offers the password form.
 
 ### 5. Mail
 
 Confirmation, welcome, invitation, trial and payment mails are sent from one sub-account of the operator's
-(*Einstellungen → Absender der System-Mails*; default: the SaaS mail sender, else the oldest operator sub-account). Set
+(*Settings → System email sender*; default: the SaaS mail sender, else the oldest operator sub-account). Set
 up e-mail sending there (SMTP/API, SPF/DKIM – see [deliverability.md](deliverability.md)). The overview
-checklist tells you when no sender exists. Mail texts are German and live in `server/services/cloud-mail.ts`.
+checklist tells you when no sender exists. System emails are in English and live in `server/services/cloud-mail.ts`.
 
 ### 6. Legal texts
 
-*Agentur → Cloud → Rechtliches* holds **AGB, AVV (Auftragsverarbeitungsvertrag), Datenschutzerklärung and
+*Agency → Cloud → Legal* holds **Terms of Service, DPA (Data Processing Agreement), Privacy Policy and
 Impressum** as editable texts with placeholders (`{{operator.name}}`, `{{operator.address}}`, `{{operator.hosting}}`,
-`{{customer.company}}`, `{{service}}`, `{{date}}`, `{{trial_days}}` …) filled from *Einstellungen → Anbieter*.
-`{{operator.hosting}}` is the field *Hosting-Anbieter und Serverstandort*; the AVV (§ 7, Anlage 2) and the privacy policy
+`{{customer.company}}`, `{{service}}`, `{{date}}`, `{{trial_days}}` …) filled from *Settings → Provider*.
+`{{operator.hosting}}` is the field *Hosting provider and server location*; the DPA (section 7, Annex 2) and the privacy policy
 name it. For gohyperlevel.com that is the Hostinger VPS in **Frankfurt am Main, Germany** – enter the provider's legal name
 from the hosting contract (an IP lookup is no proof of location). Texts saved before keep their version; add the line
 there by hand.
@@ -198,12 +198,12 @@ there by hand.
 > stays red until no placeholder is open.
 
 Every save creates a **new version**. New customers accept the current version at signup (stored with
-version, time and tenant); existing customers get a banner to confirm after a change. The AVV is available to the
+version, time and tenant); existing customers get a banner to confirm after a change. The DPA is available to the
 customer as a PDF with their company name filled in. The public pages are `/cloud/legal/agb|avv|datenschutz|impressum`.
 
 ### 7. Fair use, dunning, signup protection
 
-All in *Agentur → Cloud → Einstellungen*: prices, yearly discount, trial days, card at start or not, limits and
+All in *Agency → Cloud → Settings*: prices, yearly discount, trial days, card at start or not, limits and
 overage behaviour, the times below, signup rate limit, disposable-address blocking and extra blocked domains,
 status page, support e-mail, snapshot for new accounts.
 
@@ -234,20 +234,20 @@ operator's own books, and the audit entries of the operator's actions (written w
 table (contacts, tasks, messages, invoices …), `team.json`, the uploaded files, a manifest and a short README
 (`LIESMICH.txt`). Passwords, API keys, tokens and other secrets are never included.
 
-## Operator console (*Agentur → Cloud*)
+## Operator console (*Agency → Cloud*)
 
 | Tab | What it does |
 | --- | --- |
-| Übersicht | MRR and ARR, paying customers, trials running, **trial → subscription conversion** (90 days), **churn** (30 days), customers per plan, recent events, and the setup checklist (Stripe, webhook, signup open, mail sender, legal texts, cloud domain) |
-| Kunden | list with search and filters (status, plan), CSV export; per customer: history, **extend trial**, **comp a plan** (free, optionally for N months), **change plan**, note, **open account** (only with the customer's consent), **delete** (typed confirmation) |
-| Einstellungen | prices, yearly discount, trial, card, fair use, overage, dunning times, Stripe URL/events, signup protection, cloud domain, mail sender, snapshot, provider details |
-| Rechtliches | the four legal texts with versions, open placeholders and how many customers accepted the current version |
-| Anmeldungen | signups that paid but could not be provisioned (retry); open signups are deleted after 7 days, failed ones after 30 |
-| Missbrauch | notices from `/abuse` with the decision back to the reporter, accounts with a measure in place, the measures (pause sending, sites offline, suspend), the abuse address and the automatic pause ([Abuse handling](#abuse-handling)) |
+| Overview | MRR and ARR, paying customers, trials running, **trial → subscription conversion** (90 days), **churn** (30 days), customers per plan, recent events, and the setup checklist (Stripe, webhook, signup open, mail sender, legal texts, cloud domain) |
+| Customers | list with search and filters (status, plan), CSV export; per customer: history, **extend trial**, **comp a plan** (free, optionally for N months), **change plan**, note, **open account** (only with the customer's consent), **delete** (typed confirmation) |
+| Settings | prices, yearly discount, trial, card, fair use, overage, dunning times, Stripe URL/events, signup protection, cloud domain, mail sender, snapshot, provider details |
+| Legal | the four legal texts with versions, open placeholders and how many customers accepted the current version |
+| Signups | signups that paid but could not be provisioned (retry); open signups are deleted after 7 days, failed ones after 30 |
+| Abuse | notices from `/abuse` with the decision back to the reporter, accounts with a measure in place, the measures (pause sending, sites offline, suspend), the abuse address and the automatic pause ([Abuse handling](#abuse-handling)) |
 
 Access control: every `/api/cloud/console/*` route is admin-only (customers get 403 from the router itself).
-Statuses: **Testphase**, **Aktiv**, **Geschenkt**, **Zahlung offen**, **Schreibgeschützt**, **Gekündigt**,
-**Löschung geplant**. MRR counts paying, non-comped subscriptions, yearly plans as a twelfth.
+Statuses: **Trial**, **Active**, **Comped**, **Payment pending**, **Read-only**, **Cancelled**,
+**Deletion scheduled**. MRR counts paying, non-comped subscriptions, yearly plans as a twelfth.
 
 ## Isolation and support access
 
@@ -255,10 +255,10 @@ Statuses: **Testphase**, **Aktiv**, **Geschenkt**, **Zahlung offen**, **Schreibg
   that hides the operator's admins from tenants (`hideUser`). The attack harness in
   `tests/security-fixtures.ts` (`crossTenantAttack`) and `tests/cloud-isolation.test.ts` fire every route of the
   app from a tenant login at a second tenant and the operator.
-- **Operator access is opt-in by the customer.** Under *Daten & Konto → Support-Zugriff* the owner allows access
+- **Operator access is opt-in by the customer.** Under *Data & Account → Support access* the owner allows access
   for 1 hour, 24 hours, 7 or 30 days, or revokes it. Without it, operator admins get 403 on that tenant's
   sub-accounts and the agency-wide content lists (contacts, deals, tasks, documents, invoices, privacy) skip it.
-  Every opening is written to the **customer's own audit log** ("Support hat das Konto geöffnet") and to the
+  Every opening is written to the **customer's own audit log** ("Support access used to open the account") and to the
   tenant's history. The same consent guards the other doors: **reports across all sub-accounts** and the
   operator's **audit log** skip customers who have not opened their account, and the operator's **user
   management** cannot set a password, reset 2FA, sign out or delete a customer's login – or add a login to a
@@ -272,9 +272,9 @@ Statuses: **Testphase**, **Aktiv**, **Geschenkt**, **Zahlung offen**, **Schreibg
   (course and community videos) or arrives (audio). Community members can start about three videos' worth of
   uploads per day.
 - Honest limit: the operator runs the server and the database file. The consent toggle protects the product
-  surface (UI, API, MCP); it is not end-to-end encryption. Say so in your AVV and your technical measures.
+  surface (UI, API, MCP); it is not end-to-end encryption. Say so in your DPA and your technical measures.
 - Customers cannot reach agency routes (all `admin`-only) or other sub-accounts; client logins created by an
-  Agentur customer get 403 on the cloud account routes.
+  Agency customer get 403 on the cloud account routes.
 - Signup protection without a captcha: hidden honeypot field, a minimum fill time (signed form token),
   per-address and per-e-mail rate limits, optional disposable-domain blocking, verification by e-mail with a
   confirm click (a link scanner opening the mail does not create anything), and **no account enumeration**
@@ -292,8 +292,8 @@ restriction. `modules/cloud-abuse.ts` provides the parts:
   page) with the fields of Art. 16 DSA: kind of violation, the exact URL(s), a substantiated explanation, name and e-mail (optional
   for child sexual abuse material) and the good-faith statement. The reporter gets a receipt with a reference number, the operator
   an alert (e-mail, push, webhook – [backups.md](backups.md#alerts)), and the notice is matched to the customer by its URL (site path,
-  sites domain, custom domain, form, login domain). An abuse e-mail address for the form is set under *Missbrauch*.
-- **Decisions** – under *Agentur → Cloud → Missbrauch* each notice gets a status (new, in review, actioned, rejected); closing it needs a
+  sites domain, custom domain, form, login domain). An abuse e-mail address for the form is set under *Abuse*.
+- **Decisions** – under *Agency → Cloud → Abuse* each notice gets a status (new, in review, actioned, rejected); closing it needs a
   reason, which goes to the reporter by e-mail (Art. 16(5)). Closed notices are deleted a year after the decision.
 - **Measures per customer** – *pause sending* (e-mail and SMS fail with the reason, everything else works), *sites offline* (the
   customer's sites, blogs, help centers and forms answer 410), *suspend* (no customer route but the profile, the cloud account
@@ -301,8 +301,8 @@ restriction. `modules/cloud-abuse.ts` provides the parts:
   reasons (Art. 17), is logged in the customer's history and the operator's audit log, and is undone with one click.
 - **Automatic pause** – every 10 minutes the last 500 sent e-mails of each customer are checked (from 100 on): more than **0.1 %**
   reported as spam or more than **5 %** bounced pauses the customer's sending, with the rate as the reason, a mail to the owner and an
-  alert to the operator. After the operator resumes it only mails sent afterwards count. Off with the switch under *Missbrauch*.
-- The AGB template names these measures and the notice form (§ 7).
+  alert to the operator. After the operator resumes it only mails sent afterwards count. Off with the switch under *Abuse*.
+- The Terms of Service template names these measures and the notice form (section 7).
 
 ## Customer sites: their own origin and verified domains
 
@@ -323,16 +323,16 @@ Phishing pages on website builders are common, and a Safe Browsing entry for the
 
 ## B2B-only signup
 
-*Agentur → Cloud → Einstellungen → Stripe → Nur Unternehmen (B2B)*, **on by default**: the signup form asks for the company name (always
-required) and a VAT ID or the confirmation "Ich bestelle als Unternehmen (§ 14 BGB)"; a consumer cannot finish the signup. The VAT ID
-is checked for its format (Stripe Tax validates it at checkout when *USt-IdNr. abfragen* is on); the confirmation and the VAT ID are
-stored in the customer's history (*Unternehmer bestätigt*). The AGB template states that the service is for businesses only and
+*Agency → Cloud → Settings → Stripe → Businesses only (B2B)*, **on by default**: the signup form asks for the company name (always
+required) and a VAT ID or the confirmation "I am ordering as a business (section 14 BGB)"; a consumer cannot finish the signup. The VAT ID
+is checked for its format (Stripe Tax validates it at checkout when *Collect VAT ID* is on); the confirmation and the VAT ID are
+stored in the customer's history (*Business customer confirmed*). The Terms of Service template states that the service is for businesses only and
 that a contract with a consumer may be terminated – which spares you the consumer rules (withdrawal right, cancellation button,
 OSS for EU consumers). Switching it off removes the questions; then those consumer rules apply to you.
 
-## Agentur plan: client accounts and white-label
+## Agency plan: client accounts and white-label
 
-White-label is the Agentur plan's headline, and only this plan has it: `entitlements()` in `server/services/cloud.ts`
+White-label is the Agency plan's headline, and only this plan has it: `entitlements()` in `server/services/cloud.ts`
 gives `white_label`, `client_accounts` and `custom_domain` to `agency` alone, and every white-label route checks its own
 entitlement (`/api/cloud/branding` → white-label, `/api/cloud/domain` → custom domain, `/api/cloud/clients` → client
 accounts) – Solo and Team & Company customers get 403 (`tests/cloud.test.ts`). It includes:
@@ -357,15 +357,15 @@ therefore not say "SaaS mode from 199 €": it is "white-label from 199 € in t
 The short version of the comparison on `/cloud` and the landing page ([landing.md](landing.md)) – same software, every
 feature; the difference is who runs the server:
 
-| | Cloud (Solo 49,99 € · Team & Company 99,99 € · Agentur 199 €) | Self-hosted (0 €, AGPL) |
+| | Cloud (Solo 49,99 € · Team & Company 99,99 € · Agency 199 €) | Self-hosted (0 €, AGPL) |
 | --- | --- | --- |
 | Start | an account in minutes, no server, Docker or Linux | one command on your server ([deploy](deploy/README.md)) |
 | Updates, security patches | the operator installs them | yours ([self-hosting.md → Updates](self-hosting.md#updates)) |
 | Backups | the operator's hourly encrypted off-site backups with a monthly restore test ([backups.md](backups.md)); your own ZIP export any time | yours ([self-hosting.md → Backup](self-hosting.md#operations-backup-and-performance), [backups.md](backups.md)) |
-| TLS, domains, mail deliverability | handled; custom domains on the Agentur plan | yours ([deliverability.md](deliverability.md)) |
-| Where the data is | the operator's server – gohyperlevel.com: planned in Frankfurt am Main, Germany (not open yet, [waitlist](#waitlist-mode)); AVV at signup | your server |
-| White-label, SaaS mode | white-label on the Agentur plan; no SaaS mode | both included |
-| Help | the operator's support address (*Agentur → Cloud → Einstellungen → Support-E-Mail*) | the community (GitHub Issues/Discussions) |
+| TLS, domains, mail deliverability | handled; custom domains on the Agency plan | yours ([deliverability.md](deliverability.md)) |
+| Where the data is | the operator's server – gohyperlevel.com: planned in Frankfurt am Main, Germany (not open yet, [waitlist](#waitlist-mode)); DPA at signup | your server |
+| White-label, SaaS mode | white-label on the Agency plan; no SaaS mode | both included |
+| Help | the operator's support address (*Agency → Cloud → Settings → Support-E-Mail*) | the community (GitHub Issues/Discussions) |
 
 Switching: the cloud export (ZIP with JSON/CSV per table and the files) can be read back in part – contacts through the
 CSV import; a one-click move between the cloud and a self-hosted instance (either way) does not exist yet.
@@ -377,7 +377,7 @@ up, enter payment data or be charged, and the public pages lead with self-hostin
 
 | `PGHL_CLOUD_WAITLIST` | |
 | --- | --- |
-| unset (default) | on while the cloud mode has no Stripe key (*Agentur → SaaS → Einstellungen* or `PGHL_CLOUD_STRIPE_SECRET_KEY`); entering the key opens the signup at once, without a restart |
+| unset (default) | on while the cloud mode has no Stripe key (*Agency → SaaS → Settings* or `PGHL_CLOUD_STRIPE_SECRET_KEY`); entering the key opens the signup at once, without a restart |
 | `1` | on, even with Stripe – and on the [landing page](landing.md#cloud-waitlist-mode) of an instance without cloud mode |
 | `0` | off, even without Stripe (a test instance whose trials need no card; card-required signups still stop at "Bezahlung nicht möglich") |
 
@@ -390,14 +390,14 @@ before the switch still completes (webhook or `/start/done`). The agency's SaaS 
 `POST /api/saas/locations/:id/checkout`, the MCP tool on top) answer **409** when they would put a cloud plan on a sub-account
 that is not already a cloud customer.
 
-**What the pages show.** `/start` is the waitlist page (German; English with `?lang=en` or an English browser). `/cloud`
-keeps the plans and prices but marks them *Bald verfügbar* and *voraussichtlich*, every button reads *Auf die Warteliste*
-(with the plan preselected), and trial, card and payment wording, the "Beliebt" tag and the payment FAQ are gone. The landing
-page leads with *Kostenlos selbst hosten* ([landing.md](landing.md#cloud-waitlist-mode)). `GET /api/version` says
+**What the pages show.** `/start` is the waitlist page. `/cloud`
+keeps the plans and prices with a planned-availability label, every button reads *Join the waitlist*
+(with the plan preselected), and trial, card and payment wording, the "Popular" tag and the payment FAQ are gone. The landing
+page leads with *Free self-hosting* ([landing.md](landing.md#cloud-waitlist-mode)). `GET /api/version` says
 `cloud.waitlist: true`, `GET /api/public/cloud/pricing` says `waitlist: true`.
 
 **Where the sign-ups go.** With `PGHL_LANDING_LOCATION` into that sub-account's waitlist form through the
-[landing waitlist hook](company-playbook.md#landing-page-waitlist-dogfooding): source „Cloud-Warteliste“, the plan in
+[landing waitlist hook](company-playbook.md#landing-page-waitlist-dogfooding): source „Cloud waitlist“, the plan in
 `custom.plan`, the form's Double-Opt-in and consent proof – the page then shows the form's own consent text and asks for the
 first name it requires. Without it into the **built-in list**: e-mail, optional name, plan, language, the consent text as
 shown (with the privacy link) and its time, the IP only as a keyed hash; one row per address (a second sign-up updates plan
@@ -406,7 +406,7 @@ built-in list **never sends mail**; a new entry reaches the admins as a push not
 links `PGHL_LANDING_PRIVACY_URL`, else `/cloud/legal/datenschutz` – mention the waitlist (purpose, consent, deletion) in that
 privacy policy.
 
-**The list.** *Agentur → Cloud → Warteliste*: whether the mode is on and why, where entries go, the list with search, CSV
+**The list.** *Agency → Cloud → Waitlist*: whether the mode is on and why, where entries go, the list with search, CSV
 export and delete (access and erasure under the GDPR; export and delete land in the audit log). On a landing-page instance
 without cloud mode there is no console tab – use the admin routes below (e.g. the CSV export). When the cloud opens, send
 the launch notice yourself, once – the entries were collected without Double-Opt-in.
@@ -426,19 +426,19 @@ tenant shows up there (`server/modules/cloud-hq-bridge.ts`):
 
 | Cloud event | In the HQ |
 | --- | --- |
-| signup / trial started (`provisioned`, `trial_started`) | contact (e-mail, company, the owner's name) + deal in **Kunden (Cloud)** → *Testphase*, tag `status:testphase`, field *Testphase endet am* |
+| signup / trial started (`provisioned`, `trial_started`) | contact (e-mail, company, the owner's name) + deal in **Cloud customers** → *Trial*, tag `status:testphase`, field *Trial endet am* |
 | trial ending (the 3-day reminder), trial extended | tag `testphase:endet-bald` (removed again on extension or subscription) |
 | subscribed, trial converted, reactivated | *Kunde*, tag `status:kunde`, MRR on the contact and as the deal value |
 | plan changed | plan, interval, MRR and the deal name updated |
 | payment failed, read-only / payment recovered | tag `zahlung:offen` set / removed (dunning) |
-| cancellation scheduled / undone, cancelled | tag `kuendigung:vorgemerkt`; on the end *Gekündigt / Rückgewinnung*, tag `status:gekuendigt`, the cancel reason in *Kündigungsgrund* |
+| cancellation scheduled / undone, cancelled | tag `kuendigung:vorgemerkt`; on the end *Cancelled / Rückgewinnung*, tag `status:gekuendigt`, the cancel reason in *Cancellation reason* |
 | deletion scheduled / undone | tag `loeschung:geplant` |
 | account erased (`deleted`) | the contact is **anonymised**: name, e-mail, company and the other personal fields are cleared, its notes, tasks, messages, conversations, form submissions and timeline deleted; plan, MRR, interval, source, dates and the pseudonymous account id stay (like the tenant's own tombstone) |
 
-The stage always follows the subscription status (trialing → *Testphase*, active or past due → *Kunde*, cancelled or a
-trial that ran out unpaid → *Gekündigt / Rückgewinnung*), so a missed event heals with the next one. Fields: *Tarif*,
-*MRR*, *Abrechnung* (interval), *Quelle* (`Cloud-Anmeldung`, or `Landingpage` when the person came through the waitlist
-first – matched by e-mail) and *Cloud-Konto (ID)*; nothing else of the customer's data is copied. Every event adds one
+The stage always follows the subscription status (trialing → *Trial*, active or past due → *Kunde*, cancelled or a
+trial that ran out unpaid → *Cancelled / Rückgewinnung*), so a missed event heals with the next one. Fields: *Plan*,
+*MRR*, *Billing interval* (interval), *Source* (`Cloud signup`, or `Landing page` when the person came through the waitlist
+first – matched by e-mail) and *Cloud account (ID)*; nothing else of the customer's data is copied. Every event adds one
 line to the contact's timeline. One contact and one deal per tenant (`cloud_hq_links`); the HQ's own workflows react to
 the status tags once you activate them. A customer's sub-account is refused as HQ, and without `PGHL_CLOUD_MODE=1` the
 bridge is off. It hangs on `app.services.cloudEventTaps` (below).
@@ -491,17 +491,17 @@ tenants.csv|settings|legal|signups|reconcile|abuse`, `tenants/:id[/extend-trial|
 ## Operating it
 
 - A background tick (`reconcile`, about once a minute) handles trial expiry and reminders, comped plans running
-  out, payment reminders, read-only, the deletion schedule, self-deleted accounts and housekeeping. *Agentur →
+  out, payment reminders, read-only, the deletion schedule, self-deleted accounts and housekeeping. *Agency →
   Cloud* has no button you must press; `POST /api/cloud/console/reconcile` runs it on demand.
 - **Backups**: the SQLite file and the upload folders hold all customers together. Set up the **off-site encrypted
   backups** before the first paying customer – hourly to S3-compatible storage at another provider, retention 48 hourly /
   14 daily / 6 monthly, a monthly restore test, `npm run backup:restore` ([backups.md](backups.md)). The overview checklist
   stays red until they are configured. A restore brings back deleted customers; keep that in mind for the deletion promise in
-  your AVV (deleted customers can remain in backups for up to six months with the default retention).
+  your DPA (deleted customers can remain in backups for up to six months with the default retention).
 - **Uptime and alerts**: point an external monitor at `/healthz?strict=1`; alerts for disk, backup age, a stalled scheduler and
   error spikes go by e-mail, push and webhook ([backups.md → Uptime and alerts](backups.md#uptime-and-alerts)).
 - **Status page**: `/status` is on in cloud mode – components, 90 days of uptime from the instance's own health samples and the
-  incidents you write under *Agentur → System* ([backups.md → Status page](backups.md#status-page)). Enter its address (or an
+  incidents you write under *Agency → System* ([backups.md → Status page](backups.md#status-page)). Enter its address (or an
   external status page) as *Status-Seite* in the settings; it is linked from the pricing page and the account.
 - **Incidents**: the [incident runbook](incident-runbook.md) – contacts, the GDPR 72-hour steps with templates, restore, key rotation.
 
@@ -510,11 +510,11 @@ tenants.csv|settings|legal|signups|reconcile|abuse`, `tenants/:id[/extend-trial|
 - One SQLite instance serves all customers (see above); scale out by running instances.
 - The auto-pause looks at the last 500 sent mails: there one complaint is already 0.2 %, above the 0.1 % limit – a single spam
   report pauses the customer's sending until you resume it. That is deliberately strict for a new service; switch the automatic
-  pause off under *Missbrauch* if it bites honest senders.
+  pause off under *Abuse* if it bites honest senders.
 - Taken offline are sites, their blog and help center (`/p/…`) and forms (`/f/…`); booking pages, webinars and the members' area of
   a blocked customer stay up – suspend the account to stop its logins and sending as well.
 - The operator has database-level access; consent covers the product surface only.
-- The operator's sub-account lists (`/api/me` switcher, *Agentur → Projekte*, the agency overview and `/api/locations`)
+- The operator's sub-account lists (`/api/me` switcher, *Agency → Projekte*, the agency overview and `/api/locations`)
   leave out customers that have not opened their account for support, so the operator lands in an own account and
   the console is the customer list. Other agency-wide views that aggregate across all accounts (reports, SaaS
   dashboard) can still count tenants; the SaaS dashboard also overcounts comped tenants' MRR – the cloud console's
@@ -526,7 +526,7 @@ tenants.csv|settings|legal|signups|reconcile|abuse`, `tenants/:id[/extend-trial|
   `office-files`, … – the list `FILE_DIRS` in `server/services/cloud-export.ts`, plus the scaled picture copies in
   `uploads-opt`); a module that stores files elsewhere has to be added to that list. Queued deletions for the knowledge memory (`cognee_deletions`, with the
   sub-account's own Cognee login) outlive the customer until Cognee has deleted its datasets.
-- The Agentur plan does not yet include "SaaS mode for the agency's own customers".
+- The Agency plan does not yet include "SaaS mode for the agency's own customers".
 - The legal templates need a lawyer; the product name in the shipped texts comes from the agency branding.
 - Invoices for the subscription come from Stripe (Billing invoices with Stripe Tax); they are listed in the app but
   not turned into German GoBD invoices of the operator's bookkeeping.

@@ -341,7 +341,7 @@ export const PLANS: LocPlan[] = [
       { key: 'tarif', label: "Plan", type: 'select', options: ['Starter', 'Team', 'Business'] },
     ],
     values: [["Status page", 'https://status.taktwerk.example'], ["Support email", 'support@taktwerk.example'], ["Trial (days)", '14']],
-    pipeline: 'Kunden (Cloud)',
+    pipeline: 'Cloud customers',
     deals: [
       ['Pflegedienst Lichtblick – Business', 4788],
       ['Burgerei Ostkreuz – Team', 1188],

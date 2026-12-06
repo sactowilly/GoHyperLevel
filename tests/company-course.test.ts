@@ -10,7 +10,7 @@ import { tourText } from '../web/src/tour/handbook';
 /** The Academy course "Run your company with …" (web/src/tour/content/company.ts) – the generic tour checks live in academy.test.ts. */
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 
-describe('course „Deine Firma führen“', () => {
+describe('company operations course', () => {
   it('has 10 chained lessons in its own Academy group, each with a 10-minute task in the app', () => {
     expect(GROUPS.map((g) => g.id)).toContain('company');
     expect(COMPANY_TOURS).toHaveLength(10);
@@ -26,7 +26,7 @@ describe('course „Deine Firma führen“', () => {
       expect(t.docs?.file).toBe('company-playbook');
     });
     expect(COMPANY_TOURS.map((t) => tourText(t.title, 'en').split(':')[0])).toEqual(['Company setup', 'Sales', 'Marketing', 'Customer service', 'Finance', 'Projects & time', 'AI employees & automation', 'Metrics & weekly routine', 'Privacy & compliance', 'Scaling']);
-    expect(tourById('firma-9-compliance')!.steps.some((s) => /Steuerberat/.test(s.text) && /Anwalt|Anwältin/.test(s.text))).toBe(true);
+    expect(tourById('firma-9-compliance')!.steps.some((s) => /tax adviser/.test(s.text) && /lawyer/.test(s.text))).toBe(true);
   });
 
   it('docs/kurs-firma-fuehren.de.md is the English compatibility copy generated from the course', () => {

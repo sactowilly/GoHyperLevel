@@ -76,13 +76,13 @@ function Overview({ goSettings }: { goSettings: () => void }) {
       <SortableGrid id="saas.stats" className="stats">
         <Stat label="MRR" value={money(x.mrr_cents, cur)} sub={`ARR ${money(x.arr_cents, cur)}`} />
         <Stat label="Active subscriptions" value={x.counts.active} sub={`${x.new_30d} new in 30 days`} />
-        <Stat label="Testphase" value={x.counts.trialing} sub="no revenue yet" />
-        <Stat label="Zahlung offen" value={x.counts.past_due + x.counts.paused} sub={`${x.counts.paused} davon pausiert`} />
+        <Stat label="Trial" value={x.counts.trialing} sub="no revenue yet" />
+        <Stat label="Payment overdue" value={x.counts.past_due + x.counts.paused} sub={`${x.counts.paused} paused`} />
         <Stat label="Churn (30 days)" value={`${x.churn.rate_percent} %`} sub={`${x.churn.lost_30d} ended`} />
       </SortableGrid>
       <SortableGrid id="saas.cards" className="grid2 saas-grid">
         <div className="card">
-          <h3 style={{ marginTop: 0 }}>Abos je Tarif</h3>
+          <h3 style={{ marginTop: 0 }}>Subscriptions by plan</h3>
           {x.plans.length ? (
             <table className="t saas-plan-table">
               <thead>

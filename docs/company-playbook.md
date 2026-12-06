@@ -7,22 +7,22 @@ free) in the DACH market. It works just as well for any small SaaS.
 
 It has three parts that belong together:
 
-- the template **„Software- & SaaS-Firma (HQ)“** – the building blocks, loaded into a sub-account in one click
+- the template **"Software & SaaS Company (HQ)"** – the building blocks, loaded into a sub-account in one click
   ([what it contains](#the-hq-template)),
-- the Academy course **„Deine Firma mit HyperLevel führen“** – ten lessons with a 10-minute task each
+- the Academy course **"Run your company with HyperLevel"** – ten lessons with a 10-minute task each
   ([printable version](kurs-firma-fuehren.md)),
 - this playbook – the routines, numbers and decisions for the years after.
 
-> **Hinweis:** Dieses Playbook ersetzt keine Beratung. Steuerliche Fragen (Rechtsform, Umsatzsteuer, Buchführung,
-> Aufbewahrung) gehören zu deiner Steuerberaterin oder deinem Steuerberater, rechtliche Fragen (AGB, AVV, Datenschutz,
-> Arbeitsverträge) zu einer Anwältin oder einem Anwalt. Alle Zahlen hier sind Faustregeln, keine Zusagen.
+> **Note:** This playbook is not professional advice. Ask a tax adviser about legal form, VAT, bookkeeping, and retention;
+> consult a lawyer about terms and conditions, data-processing agreements, privacy, and employment contracts. Figures here
+> are rules of thumb, not guarantees.
 
 ## Quick start (one afternoon)
 
-1. Create a sub-account for your own company (*Einstellungen → Sub-Accounts*), e.g. „HyperLevel GmbH“.
-2. *Agentur → Snapshots → Vorlagen von …* → **Software- & SaaS-Firma (HQ)** → *In Sub-Account laden*. Workflows arrive
+1. Create a sub-account for your company (*Settings → Sub-accounts*), such as "HyperLevel GmbH".
+2. *Agency → Snapshots → Templates from …* → **Software & SaaS Company (HQ)** → *Load into sub-account*. Workflows arrive
    as drafts, help articles as drafts.
-3. Work through lesson 1 of the course (*Akademie → Kurs: Deine Firma führen*): company data, tax data, team, 2FA.
+3. Work through lesson 1 of the course (*Academy → Course: Run your company*): company details, tax information, team, and two-factor authentication.
 4. Connect e-mail sending, read the template's mails once, dry-run the workflows, then activate them.
 5. Point the landing page at the waitlist form ([landing page](#landing-page-waitlist-dogfooding)) and, on the cloud
    instance, set `PGHL_HQ_LOCATION` ([cloud bridge](#cloud--hq-crm-bridge)).
@@ -33,64 +33,64 @@ Each heading is one lesson of the course; the lesson walks you through the scree
 
 ### 1. Company setup
 
-*Einstellungen → Firma, Rechnungen, Team, Mein Konto.* Legal name with legal form, address, logo, tax number or VAT ID,
-bank account, invoice numbering, small-business rule (Kleinunternehmer) yes/no. One login per person, rights per area,
-2FA for every admin. Lesson: [Firmen-Setup](kurs-firma-fuehren.md#lektion-1-firmen-setup-branding-team-rechte-steuerdaten).
+*Settings → Company, Invoices, Team, My account.* Legal name and form, address, logo, tax number or VAT ID,
+bank account, invoice numbering, small-business VAT scheme status. One login per person, rights per area,
+two-factor authentication for every admin. Lesson: [Company setup](kurs-firma-fuehren.md#lesson-1-company-setup-branding-team-permissions-tax-details).
 
 ### 2. Sales
 
 *Opportunities, lead scoring, and sales.* The pipeline **Cloud customers** is your customer lifecycle: Waitlist →
 Trial → Customer → Cancelled / Win-back; **Agency partners** and **Press & influencers** track the two channels
 that compound. Lead scoring tells you whom to call first, sequences send personal follow-ups that stop on reply, quotes
-carry an online signature. Lesson: [Vertrieb](kurs-firma-fuehren.md#lektion-2-vertrieb-pipeline-lead-scoring-sequenzen-angebote).
+carry an online signature. Lesson: [Sales](kurs-firma-fuehren.md#lesson-2-sales-pipeline-lead-scoring-sequences-quotes).
 
 ### 3. Marketing
 
-*Funnels, Formulare, Kampagnen, Social Planner, Attribution.* One landing page with one promise and the waitlist form
+*Funnels, Forms, Campaigns, Social Planner, Attribution.* One landing page with one promise and the waitlist form
 (Double-Opt-in), a weekly newsletter, social posts planned a week ahead, and attribution to see which source brings
-customers, not just leads. Lesson: [Marketing](kurs-firma-fuehren.md#lektion-3-marketing-funnels-formulare-e-mail-social-attribution).
+customers, not just leads. Lesson: [Marketing](kurs-firma-fuehren.md#lesson-3-marketing-funnels-forms-e-mail-social-attribution).
 
 ### 4. Customer service
 
-*Konversationen, Tickets, Wissensdatenbank, Einstellungen → Service.* Conversations for quick answers, tickets for
+*Conversations, Tickets, Knowledge base, Settings → Service.* Conversations for quick answers, tickets for
 anything with a deadline. The support form creates tickets; the SLA workflows warn before a deadline and mark a breach.
-Every question that comes twice becomes a help article. Lesson: [Kundenservice](kurs-firma-fuehren.md#lektion-4-kundenservice-posteingang-helpdesk-slas-wissensdatenbank).
+Every question that comes twice becomes a help article. Lesson: [Customer service](kurs-firma-fuehren.md#lesson-4-customer-service-inbox-helpdesk-slas-knowledge-base).
 
 ### 5. Finance
 
-*Rechnungen, SEPA, Mahnwesen, Buchhaltung, Gewinnrechner.* E-invoices (ZUGFeRD/XRechnung), SEPA direct debit without a
+*Invoices, SEPA, Dunning, Accounting, Profit calculator.* E-invoices (ZUGFeRD/XRechnung), SEPA direct debit without a
 payment provider, dunning with your approval for the last step, receipts and bank matching, the monthly DATEV export for
-your tax advisor, and the profit calculator to test prices against real costs. Lesson: [Finanzen](kurs-firma-fuehren.md#lektion-5-finanzen-rechnungen-sepa-mahnwesen-datev-gewinnrechner).
+your tax advisor, and the profit calculator to test prices against real costs. Lesson: [Finance](kurs-firma-fuehren.md#lesson-5-finance-invoices-sepa-dunning-datev-profit-calculator).
 
 ### 6. Projects & time
 
 *Tasks, projects, and time.* The template's project **CEO routines** holds the recurring tasks of this playbook. Keep a
 second project "Roadmap" (Ideas → Planned → In progress → Done). Track time for one week per quarter to see where your
-hours go. Lesson: [Projekte & Zeit](kurs-firma-fuehren.md#lektion-6-projekte--zeit).
+hours go. Lesson: [Projects & time](kurs-firma-fuehren.md#lesson-6-projects--time).
 
 ### 7. AI employees & automation
 
-*Automationen, KI-Agenten.* Dry-run every workflow before activating it. AI agents get only the tools they need; they
+*Automations, AI agents.* Dry-run every workflow before activating it. AI agents get only the tools they need; they
 write drafts, people send. Set a cost limit, read the log weekly, send customer data only to providers with a DPA
-(AVV). Lesson: [KI-Mitarbeiter & Automatisierung](kurs-firma-fuehren.md#lektion-7-ki-mitarbeiter--automatisierung).
+(DPA). Lesson: [AI employees & automation](kurs-firma-fuehren.md#lesson-7-ai-employees--automation).
 
 ### 8. KPIs & weekly routine
 
 *Reports → CEO dashboard (SaaS).* MRR, ARR, active subscriptions, running trials, lead → customer, cancellations, leads
 per source, support SLA. Schedule it by e-mail for Monday 8:00. Targets: [KPIs](#kpis-and-target-ranges). Lesson:
-[Kennzahlen & Wochen-Routine](kurs-firma-fuehren.md#lektion-8-kennzahlen--wochen-routine).
+[Metrics & weekly routine](kurs-firma-fuehren.md#lesson-8-metrics--weekly-routine).
 
 ### 9. Privacy & compliance
 
-*Einstellungen → Einwilligung & Recht, Protokoll, Buchhaltung.* Double-Opt-in with proof, versioned consent texts,
+*Settings → Consent & legal, Audit log, Accounting.* Double opt-in with proof, versioned consent texts,
 cookie banner, imprint and privacy policy; a list of every processor with a DPA; retention periods; GoBD: finalised
 invoices and bookings are immutable, corrections go through cancellation and credit notes. You still write your own
-procedure documentation (Verfahrensdokumentation). Lesson: [Datenschutz & Compliance](kurs-firma-fuehren.md#lektion-9-datenschutz--compliance-dsgvo-avv-aufbewahrung-gobd).
+procedure documentation. Lesson: [Privacy & compliance](kurs-firma-fuehren.md#lesson-9-privacy--compliance-gdpr-dpa-retention-gobd).
 
 ### 10. Scaling
 
-*Einstellungen → Team, Agentur → Snapshots, Agentur → Kunden.* Rights by role (support, sales, bookkeeping), your own
-improved HQ saved as a snapshot, agency partners with their own sub-accounts. Lesson: [Skalieren](kurs-firma-fuehren.md#lektion-10-skalieren-team-rollen-snapshots-agentur-modus).
+*Settings → Team, Agency → Snapshots, Agency → Clients.* Rights by role (support, sales, bookkeeping), your own
+improved HQ saved as a snapshot, agency partners with their own sub-accounts. Lesson: [Scaling](kurs-firma-fuehren.md#lesson-10-scaling-team-roles-snapshots-agency-mode).
 
 ## Routines
 
@@ -110,7 +110,7 @@ The template creates these as recurring tasks in the project **CEO routines**; a
 3. **Customers:** every cancellation reason of the week, every SLA breach.
 4. **Three decisions** for the week – not ten.
 
-Friday: roadmap round – contacts tagged `roadmap:wunsch`, the „Feature-Wunsch“ submissions, top 3 into the roadmap
+Friday: roadmap review – contacts tagged `roadmap:request`, feature-request submissions, and the top 3 ideas added to the roadmap
 project, a reply to everyone who asked.
 
 ### Monthly (first working days)
@@ -143,10 +143,10 @@ fewer than ~30 customers every percentage is noise.
 | KPI | Where in the app | Healthy range | Act when |
 | --- | --- | --- | --- |
 | MRR growth (month over month) | CEO cockpit: MRR | 10–20 % in year one, 5–10 % later | below 5 % for two months |
-| Waitlist → trial | Pipeline *Kunden (Cloud)* | 20–40 % of confirmed sign-ups | below 15 % – invite faster, sharpen the promise |
-| Trial → paid | Cockpit: Lead → Kunde, pipeline | 15–25 % without card, 40–60 % with card upfront | below 10 % – onboarding, not marketing |
+| Waitlist → trial | Pipeline *Cloud customers* | 20–40 % of confirmed sign-ups | below 15 % – invite faster, sharpen the promise |
+| Trial → paid | Cockpit: Lead → Customer, pipeline | 15–25 % without card, 40–60 % with card upfront | below 10 % – onboarding, not marketing |
 | Activation (setup done within 3 days) | Trial check-in tasks, notes | more than 50 % | below 30 % – fix the first ten minutes |
-| Logo churn per month | Cockpit: Kündigungen | below 3 % | above 5 % – read every reason this week |
+| Logo churn per month | Cockpit: Cancellations | below 3 % | above 5 % – read every reason this week |
 | Net revenue retention | Subscriptions (MRR per cohort) | above 100 % | below 90 % |
 | LTV : CAC | Profit calculator, attribution | above 3 : 1 | below 2 : 1 |
 | CAC payback | Profit calculator | below 12 months | above 18 months |
@@ -169,7 +169,7 @@ Hire when:
 
 Before hiring, write the routine into the wiki (what, how often, which screens, what „done“ means) and create a role
 with exactly the rights it needs. Freelancers first, employees when the work is permanent – and let your tax advisor or
-lawyer check the contract (Scheinselbstständigkeit is a real risk in Germany).
+lawyer check the contract (false self-employment is a real risk in Germany).
 
 ## The HQ template
 
@@ -180,7 +180,7 @@ lawyer check the contract (Scheinselbstständigkeit is a real risk in Germany).
 | Part | Contents |
 | --- | --- |
 | Pipelines | **Cloud customers**: Waitlist → Trial → Customer → Cancelled / Win-back · **Agency partners** · **Press & influencers** |
-| Fields | Tarif (plan), MRR, Quelle (source), Betrieb (Cloud / Self-hosted), Testphase endet am, Kündigungsgrund, Abrechnung (interval), Cloud-Konto (ID) |
+| Fields | Plan, MRR, Source, Hosting (cloud / self-hosted), Trial end date, Cancellation reason, Billing interval, Cloud account ID |
 | Tags | `status:waitlist`, `status:trial`, `status:customer`, `status:cancelled`, `plan:*`, `betrieb:*`, `quelle:*`, `roadmap:request`, `support:sla-breached`, `newsletter`, `demo-request` … |
 | Forms | Waitlist & newsletter (double opt-in, always on), Demo request, Support (creates tickets), Feature request |
 | Workflows (drafts) | Waitlist DOI confirmed → welcome series · trial onboarding day 0/1/3/7/12 with a check-in task · trial ends (3 days before) → offer · became customer → clean up · cancellation → thanks, reason, winback after 45 days · SLA at risk → team + task · SLA breached → tag + escalate · feature wish → roadmap tag + thanks · demo request → task |
@@ -219,7 +219,7 @@ mail → `consent.confirmed` → the waitlist workflow starts the welcome series
 landing page, `/cloud` and `/start` show a waitlist form of their own that posts to `POST /api/public/cloud-waitlist`. With
 `PGHL_LANDING_LOCATION` set it goes through this hook – source **„Cloud-Warteliste“**, the chosen plan as `Solo` / `Team &
 Company` / `Agency` in `custom.plan`, the form's consent text shown on the page – so every interested person lands in the
-pipeline *Kunden (Cloud)* with Double-Opt-in like any other waitlist sign-up. Without it, the entries stay in a built-in list
+pipeline *Cloud customers* with double opt-in like any other waitlist sign-up. Without it, the entries stay in a built-in list
 under *Agentur → Cloud → Warteliste* (CSV export, delete; no mail is ever sent from it); import that CSV into HQ later if you
 like.
 
@@ -227,5 +227,5 @@ like.
 
 On the cloud instance, set `PGHL_HQ_LOCATION` to the HQ sub-account and every customer's lifecycle shows up in your own
 CRM: signup and trial, trial ending, subscribed, plan change, failed payment and dunning, cancellation and deletion
-create or update one contact and one deal in **Kunden (Cloud)**, with plan, MRR, interval, source and the cloud account
+create or update one contact and one deal in **Cloud customers**, with plan, MRR, interval, source and the cloud account
 id. An erased account anonymises the contact. Details: [cloud.md](cloud.md#cloud--hq-crm-bridge).

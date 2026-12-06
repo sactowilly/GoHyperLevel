@@ -1,15 +1,15 @@
 import type { Tour, TourStep } from '../types';
 
 /**
- * Kurs „Deine Firma mit {brand} führen“: zehn Lektionen für Gründerinnen und Gründer, die ihre eigene Firma mit der App
- * führen – jede mit einer 10-Minuten-Aufgabe in der echten Oberfläche. Am besten im eigenen HQ-Sub-Account mit der Vorlage
- * „Software- & SaaS-Firma (HQ)“ (Agentur → Snapshots). Die gedruckte Fassung erzeugt web/src/tour/company-course.ts
- * (docs/kurs-firma-fuehren.md); das Betriebs-Handbuch dazu ist docs/company-playbook.md.
+ * Course "Run your company with {brand}": ten lessons for founders who run their business in the app,
+ * each with a 10-minute task in the live interface. Use your own HQ sub-account with the
+ * "Software & SaaS Company (HQ)" template (Agency → Snapshots). The printable version generates
+ * web/src/tour/company-course.ts (docs/kurs-firma-fuehren.md); the companion operations manual is docs/company-playbook.md.
  */
 
 const PLAYBOOK = 'Company-Playbook';
 const docs = (anchor: string) => ({ label: PLAYBOOK, file: 'company-playbook', anchor });
-const task = (text: string, todo: string, extra: Partial<TourStep> = {}): TourStep => ({ title: 'Deine 10-Minuten-Aufgabe', text, do: todo, ...extra });
+const task = (text: string, todo: string, extra: Partial<TourStep> = {}): TourStep => ({ title: 'Your 10-minute task', text, do: todo, ...extra });
 
 const LESSONS: Omit<Tour, 'group' | 'chapter' | 'next'>[] = [
   {
@@ -21,15 +21,15 @@ const LESSONS: Omit<Tour, 'group' | 'chapter' | 'next'>[] = [
     minutes: 15,
     routes: ['settings/company', 'settings/team'],
     keywords: 'gründung gmbh einzelunternehmen logo branding steuernummer ust-id rechte team rollen',
-    learned: ['Firmendaten und Branding pflegen', 'Steuer- und Rechnungsdaten für korrekte Rechnungen hinterlegen', 'Kolleginnen mit genau den Bereichen einladen, die sie brauchen'],
+    learned: ['Maintain your company details and branding', 'Add tax and billing details so invoices are correct', 'Invite teammates with access to only the areas they need'],
     docs: docs('1-company-setup'),
     steps: [
-      { title: 'Warum zuerst das Setup?', text: 'Alles, was {brand} verschickt – Rechnungen, E-Mails, Angebote, das Hilfe-Center – nimmt Name, Adresse, Logo und Steuerdaten von hier. Zehn Minuten jetzt sparen dir später jede Korrektur.' },
-      { title: "Company details", route: 'settings/company', target: 'page-title', text: 'Name, Adresse, Zeitzone, Website und Logo. Bei einer GmbH gehört der vollständige Firmenname mit Rechtsform hinein, bei Einzelunternehmen dein Name.' },
-      { title: 'Rechnungs- und Steuerdaten', route: 'settings/billing', target: 'page-title', text: 'Steuernummer oder USt-IdNr., Bankverbindung, Kleinunternehmer-Regel ja/nein, Zahlungsziel und Nummernkreis. Was hier steht, steht auf jeder Rechnung – im Zweifel mit der Steuerberatung abstimmen.' },
-      { title: 'Das Team', route: 'settings/team', target: 'page-title', text: 'Jede Person bekommt einen eigenen Login – nie geteilte Passwörter. Admins sehen alles; Mitglieder nur die Bereiche, die du anhakst (z. B. nur Service oder nur Vertrieb).' },
-      { title: "Two-factor sign-in", route: 'settings/account', target: 'page-title', text: 'Für dich als Gründerin oder Gründer Pflicht: 2FA einschalten und die Backup-Codes in den Passwort-Manager legen.' },
-      task('Trag Firmendaten, Logo und Steuerdaten ein, lade eine Person mit eingeschränkten Rechten ein (z. B. nur Service) und schalte 2FA ein.', 'Arbeite die drei Reiter **Firma**, **Rechnungen** und **Team** einmal von oben nach unten durch.', { route: 'settings/company' }),
+      { title: 'Why start with setup?', text: 'Everything {brand} sends—invoices, emails, quotes, and help-center pages—gets its company name, address, logo, and tax details from here. Ten minutes now can save you repeated corrections later.' },
+      { title: 'Company details', route: 'settings/company', target: 'page-title', text: 'Add your name, address, time zone, website, and logo. For a German GmbH, enter the full registered company name and legal form; sole proprietors should enter their own name.' },
+      { title: 'Billing and tax details', route: 'settings/billing', target: 'page-title', text: 'Add your tax number or VAT ID, bank details, small-business VAT status, payment terms, and invoice numbering. These details appear on every invoice—check them with your tax adviser if unsure.' },
+      { title: 'Your team', route: 'settings/team', target: 'page-title', text: 'Give every person their own login; never share passwords. Admins can see everything. Members can access only the areas you select, such as service or sales.' },
+      { title: 'Two-factor sign-in', route: 'settings/account', target: 'page-title', text: 'If you are a founder, turn on two-factor authentication and save the backup codes in your password manager.' },
+      task('Add your company details, logo, and tax information; invite one person with limited permissions, such as service-only access; and turn on two-factor authentication.', 'Review the **Company**, **Invoices**, and **Team** tabs from top to bottom.', { route: 'settings/company' }),
     ],
   },
   {
@@ -41,15 +41,15 @@ const LESSONS: Omit<Tour, 'group' | 'chapter' | 'next'>[] = [
     minutes: 15,
     routes: ['opportunities', 'lead-scoring', 'sales'],
     keywords: 'pipeline deal lead scoring sequenz angebot unterschrift vertrieb warteliste testphase',
-    learned: ['Die Kunden-Pipeline lesen und pflegen', 'Mit Lead-Scoring die heißesten Kontakte zuerst anrufen', 'Sequenzen und Angebote für den persönlichen Verkauf nutzen'],
+    learned: ['Maintain and understand your customer pipeline', 'Call your hottest leads first using lead scores', 'Use sequences and quotes for personal sales'],
     docs: docs('2-sales'),
     steps: [
-      { title: 'Deine Kunden-Pipeline', route: 'opportunities', target: 'nav-opportunities', text: 'Mit der HQ-Vorlage gibt es **Kunden (Cloud)**: Warteliste → Testphase → Kunde → Gekündigt / Rückgewinnung. Dazu **Agentur-Partner** und **Presse & Influencer**.' },
-      { title: 'Eine Pipeline ist eine Prognose', target: 'page-title', text: 'Jede Karte ist ein Deal mit Wert. Wer die Pipeline täglich pflegt, sieht im Dashboard, was nächsten Monat reinkommt – wer nicht, rät.' },
-      { title: "Lead scoring", route: 'lead-scoring', target: 'nav-lead-scoring', text: 'Punkte für Verhalten (Formular, Klick, Termin) und Merkmale (Teamgröße, Tarif). Sortiere deine Kontakte nach Score und ruf die heißesten zuerst an.' },
-      { title: 'Sequenzen und Angebote', route: 'sales', target: 'nav-sales', text: 'Sequenzen sind persönliche Mail-Folgen, die stoppen, sobald jemand antwortet. Angebote verschickst du mit Positionen, Online-Unterschrift und optionaler Anzahlung.' },
-      { title: 'Ehrlich verkaufen', text: 'Keine künstliche Knappheit, keine erfundenen Rabatte. In einer kleinen Firma ist dein Ruf das wichtigste Vertriebswerkzeug – die Vorlagen-Mails sind deshalb bewusst schlicht.' },
-      task('Leg drei echte Kontakte als Deals in **Kunden (Cloud)** an, verschiebe einen in **Testphase** und schreibe ein Angebot für den Tarif Team & Company.', 'Öffne **Opportunities** und lege den ersten Deal an.', { route: 'opportunities' }),
+      { title: 'Your customer pipeline', route: 'opportunities', target: 'nav-opportunities', text: 'The HQ template includes **Cloud customers**: Waitlist → Trial → Customer → Churned / Win-back. It also includes **Agency partners** and **Press & influencers**.' },
+      { title: 'A pipeline is a forecast', target: 'page-title', text: 'Each card is a deal with a value. Keep the pipeline current to see what may close next month; without it, you are guessing.' },
+      { title: 'Lead scoring', route: 'lead-scoring', target: 'nav-lead-scoring', text: 'Score behavior (forms, clicks, appointments) and attributes (team size, plan). Sort contacts by score and call the hottest leads first.' },
+      { title: 'Sequences and quotes', route: 'sales', target: 'nav-sales', text: 'Sequences are personal email follow-ups that stop when someone replies. Send quotes with line items, online signatures, and an optional deposit.' },
+      { title: 'Sell honestly', text: 'Avoid fake scarcity and invented discounts. Your reputation is your most important sales tool in a small business, so keep template emails straightforward.' },
+      task('Create deals for three real contacts in **Cloud customers**, move one to **Trial**, and prepare a quote for the Team & Company plan.', 'Open **Opportunities** and create your first deal.', { route: 'opportunities' }),
     ],
   },
   {
@@ -61,15 +61,15 @@ const LESSONS: Omit<Tour, 'group' | 'chapter' | 'next'>[] = [
     minutes: 15,
     routes: ['funnels', 'forms', 'campaigns', 'social', 'attribution'],
     keywords: 'landingpage funnel formular double opt-in newsletter social attribution quelle utm warteliste',
-    learned: ['Ein Formular mit Double-Opt-in auf die Website bringen', 'Newsletter und Social-Posts planen', 'Mit Attribution sehen, welche Quelle Kunden bringt'],
+    learned: ['Add a double opt-in form to your website', 'Plan newsletters and social posts', 'Use attribution to see which channels bring in customers'],
     docs: docs('3-marketing'),
     steps: [
-      { title: 'Formulare zuerst', route: 'forms', target: 'nav-forms', text: 'Die HQ-Vorlage bringt **Warteliste & Newsletter** (Double-Opt-in), **Demo-Anfrage**, **Support** und **Feature-Wunsch** mit. Jedes Formular hat einen Link und einen Einbett-Code.' },
-      { title: 'Funnels und Website', route: 'funnels', target: 'nav-funnels', text: 'Eine Landingpage mit einem klaren Versprechen und einem Formular reicht für den Anfang. A/B-Tests lohnen sich erst ab einigen hundert Besuchen pro Woche.' },
-      { title: 'E-Mail-Kampagnen', route: 'campaigns', target: 'nav-campaigns', text: 'Newsletter nur an Kontakte mit bestätigter Einwilligung. Lieber einmal pro Woche etwas Nützliches als täglich Werbung.' },
-      { title: 'Social Planner', route: 'social', target: 'nav-social', text: 'Plane Beiträge eine Woche im Voraus – am besten als Entwurf, den du am Montag freigibst.' },
-      { title: 'Attribution', route: 'attribution', target: 'nav-attribution', text: 'Welche Quelle bringt Leads, welche bringt Kunden? Erst damit weißt du, wo dein Marketing-Budget hingehört.' },
-      task('Bette das Formular **Warteliste & Newsletter** auf deiner Website ein, melde dich selbst an und bestätige die Double-Opt-in-Mail.', 'Öffne **Formulare**, kopiere den Einbett-Code und teste die Anmeldung.', { route: 'forms' }),
+      { title: 'Start with forms', route: 'forms', target: 'nav-forms', text: 'The HQ template includes **Waitlist & newsletter** (double opt-in), **Request a demo**, **Support**, and **Feature request** forms. Each form has a link and embed code.' },
+      { title: 'Funnels and website', route: 'funnels', target: 'nav-funnels', text: 'A landing page with a clear promise and one form is enough to get started. A/B tests become useful once you have a few hundred visits per week.' },
+      { title: 'Email campaigns', route: 'campaigns', target: 'nav-campaigns', text: 'Send newsletters only to contacts with confirmed consent. One useful email a week is better than daily advertising.' },
+      { title: 'Social planner', route: 'social', target: 'nav-social', text: 'Plan posts a week ahead, ideally as drafts you can approve on Monday.' },
+      { title: 'Attribution', route: 'attribution', target: 'nav-attribution', text: 'Which sources bring leads, and which bring customers? Attribution helps you decide where your marketing budget should go.' },
+      task('Embed **Waitlist & newsletter** on your website, sign yourself up, and confirm the double opt-in email.', 'Open **Forms**, copy the embed code, and test the sign-up.', { route: 'forms' }),
     ],
   },
   {
@@ -81,15 +81,15 @@ const LESSONS: Omit<Tour, 'group' | 'chapter' | 'next'>[] = [
     minutes: 15,
     routes: ['conversations', 'tickets', 'help-center'],
     keywords: 'support posteingang ticket sla wissensdatenbank hilfe-center faq csat',
-    learned: ['Posteingang und Tickets auseinanderhalten', 'SLAs so einstellen, dass sie realistisch sind', 'Die Wissensdatenbank mit den häufigsten Fragen füllen'],
+    learned: ['Know when to use the inbox or a ticket', 'Set realistic SLAs', 'Fill your knowledge base with common questions'],
     docs: docs('4-customer-service'),
     steps: [
-      { title: 'Ein Posteingang für alles', route: 'conversations', target: 'nav-conversations', text: 'E-Mail, Chat, WhatsApp, SMS und Anrufe landen hier. Gespräche sind für schnelle Antworten, Tickets für Anliegen mit Frist.' },
-      { title: 'Tickets mit SLA', route: 'tickets', target: 'nav-tickets', text: 'Das Formular **Support** legt Tickets an. Zwei HQ-Workflows melden, wenn eine Frist in Gefahr ist oder verletzt wurde.' },
-      { title: 'Realistische Fristen', route: 'settings/helpdesk', target: 'page-title', text: 'Versprich nur, was du halten kannst. Allein gegründet? Dann lieber „erste Antwort innerhalb eines Werktags“ als eine Stunde, die du nicht schaffst.' },
-      { title: "Knowledge base", route: 'help-center', target: 'nav-help-center', text: 'Die Vorlage legt vier Entwürfe an: Cloud vs. Self-Hosting, Preise, Umzug von HighLevel, DSGVO/AVV. Lies sie, passe sie an und veröffentliche sie.' },
-      { title: 'Die goldene Regel', text: 'Jede Frage, die zweimal kommt, wird ein Hilfe-Artikel. So beantwortet die Wissensdatenbank mit der Zeit die Hälfte der Tickets für dich.' },
-      task('Passe die Fristen an, veröffentliche zwei der vier Hilfe-Artikel und schicke dir selbst ein Ticket über das Formular **Support**.', 'Öffne **Wissensdatenbank** und veröffentliche den Artikel „Was kostet HyperLevel?“.', { route: 'help-center' }),
+      { title: 'One inbox for everything', route: 'conversations', target: 'nav-conversations', text: 'Email, chat, WhatsApp, SMS, and calls appear here. Use conversations for quick replies and tickets for issues with a deadline.' },
+      { title: 'Tickets with SLAs', route: 'tickets', target: 'nav-tickets', text: 'The **Support** form creates tickets. Two HQ workflows alert you when a deadline is at risk or has been missed.' },
+      { title: 'Realistic deadlines', route: 'settings/helpdesk', target: 'page-title', text: 'Promise only what you can deliver. If you work alone, promise a first response within one business day instead of one hour you cannot meet.' },
+      { title: 'Knowledge base', route: 'help-center', target: 'nav-help-center', text: 'The template creates four drafts: cloud vs. self-hosting, pricing, migrating from HighLevel, and GDPR/data-processing agreements. Review, adapt, and publish them.' },
+      { title: 'A useful rule', text: 'Turn every question you receive twice into a help article. Over time, your knowledge base can answer half your tickets.' },
+      task('Adjust your deadlines, publish two of the four help articles, and submit a ticket using the **Support** form.', 'Open the **Knowledge base** and publish the article "How much does HyperLevel cost?".', { route: 'help-center' }),
     ],
   },
   {
@@ -101,15 +101,15 @@ const LESSONS: Omit<Tour, 'group' | 'chapter' | 'next'>[] = [
     minutes: 20,
     routes: ['invoices', 'sepa', 'dunning', 'accounting', 'calc'],
     keywords: 'rechnung xrechnung zugferd e-rechnung sepa lastschrift mahnung datev buchhaltung gewinnrechner preise steuerberater',
-    learned: ['E-Rechnungen schreiben, die der Pflicht entsprechen', 'SEPA-Lastschrift und Mahnwesen einrichten', 'Den DATEV-Export für die Steuerberatung erzeugen', 'Preise mit dem Gewinnrechner prüfen'],
+    learned: ['Create compliant e-invoices', 'Set up SEPA direct debit and dunning', 'Prepare a DATEV export for your tax adviser', 'Check your pricing with the profit calculator'],
     docs: docs('5-finance'),
     steps: [
-      { title: "Invoices", route: 'invoices', target: 'nav-invoices', text: 'Rechnungen gehen als PDF mit eingebetteter E-Rechnung (ZUGFeRD) oder als XRechnung raus. Festgeschriebene Rechnungen sind unveränderbar – korrigiert wird per Gutschrift.' },
-      { title: 'SEPA-Lastschrift', route: 'sepa', target: 'nav-sepa', text: 'Für Kunden ohne Karte: Mandat online einholen, Lastschrift-Datei erzeugen, im Online-Banking hochladen. Ohne Zahlungsanbieter.' },
-      { title: "Dunning", route: 'dunning', target: 'nav-dunning', text: 'Freundliche Erinnerung, dann Mahnstufen – automatisch, aber mit deiner Freigabe für die letzte Stufe.' },
-      { title: 'Buchhaltung light und DATEV', route: 'accounting', target: 'nav-accounting', text: 'Belege hochladen, Bankumsätze zuordnen, monatlich den DATEV-Export an die Steuerberatung. Die Buchhaltung bereitet vor – die Steuerberatung entscheidet.' },
-      { title: "Profit calculator", route: 'calc', target: 'nav-calc', text: 'Was bleibt bei 49,99 €, 99,99 € und 199 € nach USt, Gebühren, Kosten und Steuern? Lege ein Szenario mit deinen echten Zahlen an – eine Schätzung, keine Steuerberatung.' },
-      task('Schreib eine Test-Rechnung an dich selbst, aktiviere eine Mahnstufe und lege im Gewinnrechner ein Szenario mit deinen drei Tarifen an.', 'Öffne den **Gewinnrechner** und nimm die Vorlage „HyperLevel Staffel“ als Start.', { route: 'calc' }),
+      { title: 'Invoices', route: 'invoices', target: 'nav-invoices', text: 'Send invoices as PDFs with embedded ZUGFeRD e-invoices or as XRechnung files. Finalized invoices cannot be changed; correct them with a credit note.' },
+      { title: 'SEPA direct debit', route: 'sepa', target: 'nav-sepa', text: 'For customers who do not pay by card: collect a mandate online, create a direct-debit file, and upload it to online banking. No payment provider is needed.' },
+      { title: 'Dunning', route: 'dunning', target: 'nav-dunning', text: 'Send a friendly reminder followed by payment notices. Automate the process, but require your approval for the final notice.' },
+      { title: 'Bookkeeping and DATEV', route: 'accounting', target: 'nav-accounting', text: 'Upload receipts, match bank transactions, and send a monthly DATEV export to your tax adviser. The bookkeeping tool prepares the data; your tax adviser makes the decisions.' },
+      { title: 'Profit calculator', route: 'calc', target: 'nav-calc', text: 'What remains from €49.99, €99.99, and €199 after VAT, fees, costs, and taxes? Create a scenario with your actual figures. It is an estimate, not tax advice.' },
+      task('Create a test invoice for yourself, enable a dunning stage, and build a profit scenario for your three plans.', 'Open the **Profit calculator** and start with the "HyperLevel pricing tiers" template.', { route: 'calc' }),
     ],
   },
   {
@@ -121,15 +121,15 @@ const LESSONS: Omit<Tour, 'group' | 'chapter' | 'next'>[] = [
     minutes: 10,
     routes: ['tasks', 'pm', 'time'],
     keywords: 'projekt aufgaben roadmap wiederkehrend routine zeiterfassung stundenzettel',
-    learned: ['Projekte mit Board, Liste und Kalender führen', 'Wiederkehrende Routinen als Aufgaben anlegen', 'Zeit erfassen und auswerten'],
+    learned: ['Manage projects with boards, lists, and calendars', 'Create tasks for recurring routines', 'Track and review time'],
     docs: docs('6-projects--time'),
     steps: [
-      { title: "Tasks", route: 'tasks', target: 'nav-tasks', text: 'Alles mit Datum ist eine Aufgabe – auch das, was Workflows anlegen (Check-in-Anruf in der Testphase, SLA in Gefahr).' },
-      { title: "Projects", route: 'pm', target: 'nav-pm', text: 'Die HQ-Vorlage legt das Projekt **CEO-Routinen** an: Morgenrunde, Wochen-Review, Roadmap-Runde, Monatsabschluss, Quartals- und Jahres-Check – alle wiederkehrend.' },
-      { title: 'Roadmap als Projekt', text: 'Leg ein zweites Projekt „Roadmap“ an: Spalten Ideen → Geplant → In Arbeit → Fertig. Feature-Wünsche mit dem Tag roadmap:wunsch landen dort als Aufgaben.' },
-      { title: "Time tracking", route: 'time', target: 'nav-time', text: 'Auch als Gründerin lohnt es sich, eine Woche lang alles zu erfassen: Wie viel Zeit geht in Support, Vertrieb, Entwicklung? Das zeigt, was du zuerst abgeben oder automatisieren solltest.' },
-      { title: 'Weniger ist mehr', text: 'Drei Prioritäten pro Woche reichen. Alles andere ist ein Backlog, kein Versprechen.' },
-      task('Öffne **CEO-Routinen**, passe die Wochentage an deinen Kalender an und leg das Projekt „Roadmap“ mit vier Spalten an.', 'Öffne **Projekte** und wähle **CEO-Routinen**.', { route: 'pm' }),
+      { title: 'Tasks', route: 'tasks', target: 'nav-tasks', text: 'Anything with a date is a task, including work created by workflows, such as a trial check-in call or an SLA warning.' },
+      { title: 'Projects', route: 'pm', target: 'nav-pm', text: 'The HQ template creates a **CEO routines** project with daily check-ins, weekly reviews, roadmap reviews, month-end close, and quarterly and annual reviews—all recurring.' },
+      { title: 'Use a project for your roadmap', text: 'Create a second project called **Roadmap** with the columns Ideas → Planned → In progress → Done. Tag feature requests with roadmap:request to add them as tasks.' },
+      { title: 'Time tracking', route: 'time', target: 'nav-time', text: 'Track everything for a week, even as a founder. How much time goes to support, sales, and development? Use the results to decide what to delegate or automate first.' },
+      { title: 'Less is more', text: 'Three priorities per week are enough. Everything else is a backlog, not a promise.' },
+      task('Open **CEO routines**, adjust the weekdays to match your calendar, and create a four-column **Roadmap** project.', 'Open **Projects** and choose **CEO routines**.', { route: 'pm' }),
     ],
   },
   {
@@ -141,15 +141,15 @@ const LESSONS: Omit<Tour, 'group' | 'chapter' | 'next'>[] = [
     minutes: 15,
     routes: ['workflows', 'agents'],
     keywords: 'workflow automation ki agent freigabe sicherheit trockenlauf entwurf protokoll',
-    learned: ['Workflows erst im Trockenlauf testen, dann aktivieren', 'KI-Agenten mit eingeschränkten Werkzeugen und Freigaben einsetzen', 'Im Protokoll nachsehen, was automatisch passiert ist'],
+    learned: ['Test workflows with a dry run before activating them', 'Give AI agents limited tools and require approval', 'Review the audit log to see what ran automatically'],
     docs: docs('7-ai-employees--automation'),
     steps: [
-      { title: 'Die HQ-Workflows', route: 'workflows', target: 'nav-workflows', text: 'Neun Workflows kommen als **Entwurf**: Warteliste, Testphase-Onboarding (Tag 0/1/3/7/12), Testphase endet, Kunde geworden, Kündigung & Rückgewinnung, zwei SLA-Workflows, Feature-Wunsch, Demo-Anfrage.' },
-      { title: 'Erst testen, dann aktivieren', target: 'page-title', text: 'Jeder Workflow hat einen **Trockenlauf**: Er zeigt Schritt für Schritt, was passieren würde – ohne eine Mail zu senden. Aktiviere erst, wenn E-Mail-Versand und Texte stimmen.' },
-      { title: "AI agents", route: 'agents', target: 'nav-agents', text: 'Ein Agent bekommt nur die Werkzeuge, die er braucht, z. B. „Tickets lesen, Antwort-Entwurf schreiben“. Senden, löschen oder bezahlen bleibt bei dir.' },
-      { title: 'Freigaben und Grenzen', text: 'Regel für den Anfang: KI schreibt Entwürfe, Menschen schicken ab. Kosten-Limit setzen, Protokoll wöchentlich ansehen, Kundendaten nur an Anbieter mit AVV.' },
-      { title: 'Was automatisieren?', text: 'Automatisiere, was du dreimal gleich gemacht hast und was bei einem Fehler niemandem schadet. Persönliche Gespräche – Kündigungen, Beschwerden – bleiben persönlich.' },
-      task('Öffne den Workflow **Testphase: Onboarding**, mach einen Trockenlauf mit dir selbst als Kontakt und aktiviere ihn erst danach.', 'Öffne **Automationen** und wähle den Onboarding-Workflow.', { route: 'workflows' }),
+      { title: 'The HQ workflows', route: 'workflows', target: 'nav-workflows', text: 'Nine workflows are added as **drafts**: waitlist, trial onboarding (days 0/1/3/7/12), trial ending, new customer, cancellation and win-back, two SLA workflows, feature request, and demo request.' },
+      { title: 'Test before activating', target: 'page-title', text: 'Every workflow has a **dry run** that shows what would happen, step by step, without sending email. Activate it only after you verify the messages and email settings.' },
+      { title: 'AI agents', route: 'agents', target: 'nav-agents', text: 'Give an agent only the tools it needs, such as reading tickets and drafting replies. Keep sending, deleting, and payments under your control.' },
+      { title: 'Approvals and boundaries', text: 'Start with AI drafting and people sending. Set a cost limit, review the audit log weekly, and share customer data only with providers covered by a data-processing agreement.' },
+      { title: 'What should you automate?', text: 'Automate work you have repeated three times when a mistake would not harm anyone. Keep personal conversations, such as cancellations and complaints, personal.' },
+      task('Open the **Trial onboarding** workflow, run a dry run with yourself as the contact, and activate it only afterward.', 'Open **Automations** and select the onboarding workflow.', { route: 'workflows' }),
     ],
   },
   {
@@ -161,15 +161,15 @@ const LESSONS: Omit<Tour, 'group' | 'chapter' | 'next'>[] = [
     minutes: 15,
     routes: ['reports', 'dashboard'],
     keywords: 'kennzahlen kpi mrr arr churn conversion dashboard wochen review routine ceo',
-    learned: ['Die wichtigsten SaaS-Kennzahlen lesen', 'Ein 30-Minuten-Wochen-Review mit festen Fragen machen', 'Den Bericht automatisch per E-Mail bekommen'],
+    learned: ['Understand the key SaaS metrics', 'Run a 30-minute weekly review with a consistent agenda', 'Receive the report automatically by email'],
     docs: docs('8-kpis--weekly-routine'),
     steps: [
-      { title: 'Das CEO-Cockpit', route: 'reports', target: 'nav-reports', text: 'Die HQ-Vorlage legt das Dashboard **CEO-Cockpit (SaaS)** an: MRR, ARR, aktive Abos, laufende Testphasen, Lead → Kunde, Kündigungen, SLA-Quote, Leads je Quelle.' },
-      { title: 'MRR zuerst', text: 'Monatlich wiederkehrender Umsatz ist die eine Zahl, die zählt. Ein gesundes frühes SaaS wächst 10–20 % im Monat; wichtiger als das Tempo ist, dass die Kurve nicht wieder fällt.' },
-      { title: 'Trichter und Kündigungen', text: 'Testphase → Kunde sollte bei 15–25 % (ohne Karte) bzw. 40–60 % (mit Karte) liegen. Kündigungen unter 3 % pro Monat. Jede Kündigung hat einen Grund – er steht im Feld „Kündigungsgrund“.' },
-      { title: 'Das Wochen-Review (30 Min.)', text: 'Montag, immer gleich: 1. Zahlen ansehen (10 Min.), 2. drei Auffälligkeiten notieren, 3. Tickets mit SLA-Verletzung besprechen, 4. drei Entscheidungen für die Woche festlegen.' },
-      { title: 'Automatisch per E-Mail', route: 'reports', target: 'page-title', text: 'Unter Berichte → Zeitpläne lässt du dir das Cockpit jeden Montag um 8 Uhr schicken. Dann beginnt das Review, bevor du die App öffnest.' },
-      task('Öffne das **CEO-Cockpit**, plane den Versand für Montag 8 Uhr und notiere deine drei Zahlen der Woche in der Aufgabe „Wochen-Review“.', 'Öffne **Berichte** und wähle **CEO-Cockpit (SaaS)**.', { route: 'reports' }),
+      { title: 'The CEO cockpit', route: 'reports', target: 'nav-reports', text: 'The HQ template creates a **CEO cockpit (SaaS)** dashboard with MRR, ARR, active subscriptions, trials, lead-to-customer conversion, churn, SLA rate, and leads by source.' },
+      { title: 'Start with MRR', text: 'Monthly recurring revenue is the key number. A healthy early-stage SaaS may grow 10–20% a month; consistency matters more than speed.' },
+      { title: 'Conversion and churn', text: 'Trial-to-customer conversion might be 15–25% without a card or 40–60% with a card. Aim for monthly churn below 3%. Record a reason for every cancellation in the cancellation reason field.' },
+      { title: 'The 30-minute weekly review', text: 'Use the same agenda every Monday: 1. Review metrics (10 min), 2. note three anomalies, 3. discuss tickets with SLA breaches, 4. set three priorities for the week.' },
+      { title: 'Email the report automatically', route: 'reports', target: 'page-title', text: 'Schedule the cockpit under Reports → Schedules to arrive every Monday at 8 a.m. Start the review before opening the app.' },
+      task('Open the **CEO cockpit**, schedule it for Monday at 8 a.m., and record your three weekly metrics in the **Weekly review** task.', 'Open **Reports** and select **CEO cockpit (SaaS)**.', { route: 'reports' }),
     ],
   },
   {
@@ -181,15 +181,15 @@ const LESSONS: Omit<Tour, 'group' | 'chapter' | 'next'>[] = [
     minutes: 15,
     routes: ['settings/consent'],
     keywords: 'dsgvo datenschutz avv auftragsverarbeitung aufbewahrung löschfrist gobd einwilligung double opt-in impressum',
-    learned: ['Einwilligungen und Double-Opt-in nachweisbar machen', 'Wissen, wann ein AVV nötig ist', 'Aufbewahrungsfristen und GoBD-Grundsätze kennen', 'Wann die Steuerberatung oder ein Anwalt gefragt ist'],
+    learned: ['Keep proof of consent and double opt-in', 'Know when you need a data-processing agreement', 'Understand retention periods and GoBD principles', 'Know when to ask a tax adviser or lawyer'],
     docs: docs('9-privacy--compliance'),
     steps: [
-      { title: "Consent & legal", route: 'settings/consent', target: 'page-title', text: 'Double-Opt-in, Texte der Einwilligung mit Versionen, Cookie-Banner, Impressum und Datenschutzerklärung. Jede Einwilligung wird mit Zeitpunkt und Text nachweisbar gespeichert.' },
-      { title: 'Auftragsverarbeitung (AVV)', text: 'Jeder Dienst, der Kundendaten für dich verarbeitet (Hosting, E-Mail-Versand, KI-Anbieter), braucht einen AVV. Leg dir eine Liste an – im Wiki oder als Hilfe-Artikel.' },
-      { title: 'Aufbewahrung', text: 'Rechnungen und Buchungsbelege: in der Regel 8 bzw. 10 Jahre, Geschäftsbriefe 6 Jahre. Werbe-Kontakte ohne Einwilligung: löschen. Die genauen Fristen klärt deine Steuerberatung.' },
-      { title: 'GoBD', text: 'Festgeschriebene Rechnungen und Buchungen sind unveränderbar, Änderungen laufen über Storno und Gutschrift, jede Änderung steht im Protokoll. Eine Verfahrensdokumentation schreibst du trotzdem selbst.' },
-      { title: 'Grenzen dieses Kurses', text: 'Dieser Kurs ersetzt keine Beratung. Steuerfragen gehören zur Steuerberaterin oder zum Steuerberater, Rechtsfragen zur Anwältin oder zum Anwalt.' },
-      task('Prüfe den Double-Opt-in-Text, trage Impressum und Datenschutz ein und schreib deine AVV-Liste (Hosting, Mail, KI, Zahlung) ins Wiki.', 'Öffne **Einstellungen → Einwilligung & Recht**.', { route: 'settings/consent' }),
+      { title: 'Consent and legal pages', route: 'settings/consent', target: 'page-title', text: 'Set up double opt-in, versioned consent text, a cookie banner, a legal notice, and a privacy policy. The app stores the time and text for each consent as evidence.' },
+      { title: 'Data-processing agreements', text: 'Any service that processes customer data for you—hosting, email delivery, or AI providers—may need a data-processing agreement. Keep a list in your wiki or knowledge base.' },
+      { title: 'Data retention', text: 'Invoices and accounting records are generally retained for 8 or 10 years, and business correspondence for 6 years. Delete marketing contacts without consent. Ask your tax adviser to confirm the applicable periods.' },
+      { title: 'GoBD', text: 'Finalized invoices and accounting entries cannot be changed. Correct them with a cancellation and credit note, and keep every change in the audit log. You still need to write your own process documentation.' },
+      { title: 'Course limitations', text: 'This course is not professional advice. Ask a tax adviser about tax questions and a lawyer about legal questions.' },
+      task('Review your double opt-in text, add your legal notice and privacy policy, and document your hosting, email, AI, and payment providers in the wiki.', 'Open **Settings → Consent & legal**.', { route: 'settings/consent' }),
     ],
   },
   {
@@ -201,15 +201,15 @@ const LESSONS: Omit<Tour, 'group' | 'chapter' | 'next'>[] = [
     minutes: 15,
     routes: ['agency/snapshots', 'agency/clients'],
     keywords: 'skalieren team rollen einstellen snapshot vorlage agentur partner sub-account white-label',
-    learned: ['Rechte nach Rollen vergeben', 'Mit Snapshots und Vorlagen wiederholbar arbeiten', 'Agentur-Partner mit eigenen Sub-Accounts betreuen', 'Entscheiden, ob du einstellst oder automatisierst'],
+    learned: ['Assign permissions by role', 'Repeat successful setups with snapshots and templates', 'Manage agency partners in their own sub-accounts', 'Decide when to hire or automate'],
     docs: docs('10-scaling'),
     steps: [
-      { title: 'Rollen statt Einzelrechte', route: 'settings/team', target: 'page-title', text: 'Denk in Rollen: Support (Posteingang, Tickets, Wissensdatenbank), Vertrieb (Kontakte, Opportunities), Buchhaltung (Rechnungen, Buchhaltung). Jede neue Person bekommt eine Rolle, keine Sonder-Rechte.' },
-      { title: "Templates by {brand}", route: 'agency/snapshots', target: 'snapshot-templates', text: 'Hier liegt **Software- & SaaS-Firma (HQ)** – mit einem Klick in einen Sub-Account geladen. Deinen eigenen, verbesserten Stand speicherst du darunter als Snapshot.' },
-      { title: 'Agentur-Modus', route: 'agency/clients', target: 'page-title', text: 'Agentur-Partner bekommen eigene Sub-Accounts – aus einem Snapshot, mit eigenem Login und auf Wunsch unter ihrer Marke.' },
-      { title: 'Einstellen oder automatisieren?', text: 'Faustregel: Kostet dich eine Aufgabe mehr als 10 Stunden pro Woche und ist sie nicht automatisierbar, ist es Zeit für eine Person. Zuerst meistens Support, dann Vertrieb.' },
-      { title: 'Dokumentiere, was funktioniert', text: 'Jede Routine, die gut läuft, gehört ins Wiki – dann kann sie jemand anderes übernehmen. Das Company-Playbook ist dafür der Startpunkt.' },
-      task('Speichere deinen HQ-Sub-Account als Snapshot „HQ – Stand heute“ und schreib im Wiki auf, welche Rolle du als Erstes besetzen würdest.', 'Öffne **Agentur → Snapshots** und klicke auf **Snapshot erstellen**.', { route: 'agency/snapshots' }),
+      { title: 'Roles instead of one-off permissions', route: 'settings/team', target: 'page-title', text: 'Think in roles: support (inbox, tickets, knowledge base), sales (contacts, opportunities), and bookkeeping (invoices, accounting). Give each new teammate a role instead of custom permissions.' },
+      { title: 'Templates by {brand}', route: 'agency/snapshots', target: 'snapshot-templates', text: 'The **Software & SaaS Company (HQ)** template can be loaded into a sub-account with one click. Save your improved setup as a snapshot.' },
+      { title: 'Agency mode', route: 'agency/clients', target: 'page-title', text: 'Give agency partners their own sub-accounts, created from a snapshot, with their own login and optional branding.' },
+      { title: 'Hire or automate?', text: 'A rule of thumb: if a task takes more than 10 hours a week and cannot be automated, consider hiring. Support is often the first role, followed by sales.' },
+      { title: 'Document what works', text: 'Document reliable routines in the wiki so someone else can take them over. The Company Playbook is a good starting point.' },
+      task('Save your HQ sub-account as a snapshot called "HQ — current setup" and note in the wiki which role you would hire first.', 'Open **Agency → Snapshots** and click **Create snapshot**.', { route: 'agency/snapshots' }),
     ],
   },
 ];

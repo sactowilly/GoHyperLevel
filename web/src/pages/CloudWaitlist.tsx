@@ -33,7 +33,7 @@ interface Data {
   items: Item[];
 }
 
-const PLAN: Record<string, string> = { solo: 'Cloud Solo', team: 'Cloud Team & Company', agency: 'Cloud Agentur' };
+const PLAN: Record<string, string> = { solo: 'Cloud Solo', team: 'Cloud Team & Company', agency: 'Cloud Agency' };
 const REASON: Record<string, string> = {
   env: 'PGHL_CLOUD_WAITLIST=1 is set.',
   no_billing: 'Stripe is not configured, so the cloud stays on the waitlist until billing is set up.',

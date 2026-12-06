@@ -83,10 +83,10 @@ const custom_fields: SnapshotData['custom_fields'] = [
   { key: 'plan', label: "Plan", type: 'select', options: PLANS, position: 0 },
   { key: 'mrr', label: 'MRR (€ / month)', type: 'number', options: [], position: 1 },
   { key: 'quelle', label: "Source", type: 'select', options: SOURCES, position: 2 },
-  { key: 'betrieb', label: "Operations", type: 'select', options: ['Cloud', 'Self-hosted'], position: 3 },
+  { key: 'betrieb', label: 'Hosting model', type: 'select', options: ['Cloud', 'Self-hosted'], position: 3 },
   { key: 'testphase_ende', label: 'Trial ends on', type: 'date', options: [], position: 4 },
   { key: 'kuendigungsgrund', label: 'Cancellation reason', type: 'text', options: [], position: 5 },
-  { key: 'intervall', label: 'Abrechnung', type: 'select', options: ["Monthly", "Yearly"], position: 6 },
+  { key: 'intervall', label: 'Billing interval', type: 'select', options: ["Monthly", "Yearly"], position: 6 },
   { key: 'cloud_konto', label: 'Cloud account (ID)', type: 'text', options: [], position: 7 },
 ];
 

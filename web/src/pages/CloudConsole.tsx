@@ -60,7 +60,7 @@ const EVENTS: Record<string, string> = {
 const PLANS: [string, string][] = [
   ['solo', 'Cloud Solo'],
   ['team', 'Cloud Team & Company'],
-  ['agency', 'Cloud Agentur'],
+  ['agency', 'Cloud Agency'],
 ];
 const PHASES: [string, string][] = [
   ['', "All statuses"],
@@ -73,7 +73,7 @@ const PHASES: [string, string][] = [
   ['deletion_scheduled', 'Deletion scheduled'],
 ];
 
-const pct = (n: number | null | undefined) => (n === null || n === undefined ? '–' : `${String(n).replace('.', ',')} %`);
+const pct = (n: number | null | undefined) => (n === null || n === undefined ? '–' : `${n} %`);
 
 function Overview({ go }: { go: (t: string) => void }) {
   const o = useLoad(() => api.get('/api/cloud/console/overview'), []);
