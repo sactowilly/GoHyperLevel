@@ -215,8 +215,8 @@ export interface GoogleAuth {
 /** Access token (cached for most of its hour) plus the headers' ingredients. */
 export async function googleAuth(app: App, conn: Connection | undefined): Promise<GoogleAuth> {
   const g = googleCreds(app, conn);
-  if (!g.developerToken) throw new AdsError('Google Ads: Developer-Token fehlt (Anzeigen → Verbindungen → Agentur)');
-  if (!g.clientId || !g.clientSecret) throw new AdsError('Google Ads: Die Google-App der Agentur fehlt (Agentur → Integrationen)');
+  if (!g.developerToken) throw new AdsError('Google Ads: Developer token is missing (Ads → Connections → Agency)');
+  if (!g.clientId || !g.clientSecret) throw new AdsError('Google Ads: The agency Google app is missing (Agency → Integrations)');
   if (!g.refreshToken) throw new AdsError("Google Ads is not connected yet");
   const key = `${conn!.location_id}:${g.refreshToken.slice(-12)}`;
   let hit = accessTokens.get(key);

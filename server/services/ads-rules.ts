@@ -5,7 +5,7 @@
 
 export const RULE_METRICS = ['cpl', 'cpc', 'ctr', 'spend', 'leads'] as const;
 export type RuleMetric = (typeof RULE_METRICS)[number];
-export const RULE_LABEL: Record<RuleMetric, string> = { cpl: 'Kosten pro Lead', cpc: 'Kosten pro Klick', ctr: 'Klickrate (CTR)', spend: 'Ausgaben', leads: 'Leads' };
+export const RULE_LABEL: Record<RuleMetric, string> = { cpl: 'Cost per lead', cpc: 'Cost per click', ctr: 'Click-through rate (CTR)', spend: 'Spend', leads: 'Leads' };
 export const RULE_ACTIONS = ['pause', 'notify'] as const;
 export type RuleAction = (typeof RULE_ACTIONS)[number];
 
@@ -67,26 +67,26 @@ export function evaluate(rule: Pick<Rule, 'metric' | 'op' | 'value' | 'min_spend
 }
 
 export function describeRule(r: Pick<Rule, 'metric' | 'op' | 'value' | 'window_days' | 'min_spend_cents' | 'action'>, currency = 'EUR'): string {
-  const money = (c: number) => (c / 100).toLocaleString('de-DE', { style: 'currency', currency });
-  const v = r.metric === 'ctr' ? `${r.value.toLocaleString('de-DE')} %` : r.metric === 'leads' ? String(r.value) : money(r.value);
-  const act = r.action === 'pause' ? 'pausieren' : 'benachrichtigen';
-  return `${RULE_LABEL[r.metric]} ${r.op === '>' ? 'über' : 'unter'} ${v} (letzte ${r.window_days} Tage${r.min_spend_cents ? `, ab ${money(r.min_spend_cents)} Ausgaben` : ''}) → ${act}`;
+  const money = (c: number) => (c / 100).toLocaleString('en-US', { style: 'currency', currency });
+  const v = r.metric === 'ctr' ? `${r.value.toLocaleString('en-US')}%` : r.metric === 'leads' ? String(r.value) : money(r.value);
+  const act = r.action === 'pause' ? 'pause' : 'notify';
+  return `${RULE_LABEL[r.metric]} ${r.op === '>' ? 'above' : 'below'} ${v} (last ${r.window_days} days${r.min_spend_cents ? `, after ${money(r.min_spend_cents)} spend` : ''}) → ${act}`;
 }
 
-/** Cleans a rule from a request; throws a plain German message. */
+/** Cleans a rule from a request and throws a plain English message on invalid input. */
 export function cleanRule(b: any, fail: (msg: string) => Error): Omit<Rule, 'id' | 'enabled'> {
   const metric = String(b?.metric ?? '') as RuleMetric;
-  if (!RULE_METRICS.includes(metric)) throw fail('Kennzahl: cpl, cpc, ctr, spend oder leads');
+  if (!RULE_METRICS.includes(metric)) throw fail('Metric must be cpl, cpc, ctr, spend, or leads');
   const op = b?.op === '<' ? '<' : b?.op === '>' ? '>' : '';
-  if (!op) throw fail('Bedingung: > or <');
+  if (!op) throw fail('Condition must be > or <');
   const value = Number(b?.value);
-  if (!Number.isFinite(value) || value < 0 || value > 1e9) throw fail('Schwellenwert fehlt');
+  if (!Number.isFinite(value) || value < 0 || value > 1e9) throw fail('Threshold is missing or invalid');
   const action = (RULE_ACTIONS as readonly string[]).includes(b?.action) ? (b.action as RuleAction) : 'pause';
   const window = Math.round(Number(b?.window_days ?? 3));
-  if (!(window >= 1 && window <= 30)) throw fail('Zeitraum: 1 bis 30 Tage');
+  if (!(window >= 1 && window <= 30)) throw fail('Window must be between 1 and 30 days');
   const platform = b?.platform === 'meta' || b?.platform === 'google' ? b.platform : 'all';
   const ref = String(b?.campaign_ref ?? '').trim();
-  if (ref && !/^([\w-]{8,40}|(meta|google):\d{3,25})$/.test(ref)) throw fail('Kampagne ungültig');
+  if (ref && !/^([\w-]{8,40}|(meta|google):\d{3,25})$/.test(ref)) throw fail('Campaign reference is invalid');
   return {
     name: String(b?.name ?? '').trim().slice(0, 100) || `${RULE_LABEL[metric]} ${op} ${value}`,
     platform,

@@ -96,22 +96,22 @@ export const adsRulesModule: Module = {
           if (!res.hit) continue;
           const recent = db.get('SELECT 1 FROM ads_rule_log WHERE rule_id = ? AND platform = ? AND campaign_id = ? AND created_at > ?', rule.id, c.platform, c.campaign_id, new Date(Date.now() - COOLDOWN_MS).toISOString());
           if (recent && !o.dryRun) continue;
-          const hit: RuleHit = { rule_id: rule.id, rule: rule.name, platform: c.platform, campaign_id: c.campaign_id, campaign: c.name, value: res.value, action: rule.action, result: o.dryRun ? 'würde ausgelöst' : '' };
+          const hit: RuleHit = { rule_id: rule.id, rule: rule.name, platform: c.platform, campaign_id: c.campaign_id, campaign: c.name, value: res.value, action: rule.action, result: o.dryRun ? 'Would trigger' : '' };
           if (!o.dryRun) {
             try {
               if (rule.action === 'pause') {
-                await applyStatus(app, undefined, { locationId, platform: c.platform, remoteId: c.campaign_id, status: 'paused', actor: `Regel „${rule.name}“`, why: describeRule(rule, row.currency) });
-                hit.result = 'pausiert';
-              } else hit.result = 'gemeldet';
+                await applyStatus(app, undefined, { locationId, platform: c.platform, remoteId: c.campaign_id, status: 'paused', actor: `Rule "${rule.name}"`, why: describeRule(rule, row.currency) });
+                hit.result = 'Paused';
+              } else hit.result = 'Notified';
             } catch (e) {
-              hit.result = `Fehler: ${(e as Error).message}`.slice(0, 300);
+              hit.result = `Error: ${(e as Error).message}`.slice(0, 300);
             }
             db.insert('ads_rule_log', { id: id(), location_id: locationId, rule_id: rule.id, rule_name: rule.name, platform: c.platform, campaign_id: c.campaign_id, campaign_name: c.name, value: res.value, action: rule.action, result: hit.result, created_at: now() });
             db.run('UPDATE ads_rules SET last_triggered_at = ?, times_triggered = times_triggered + 1 WHERE id = ?', now(), rule.id);
             const local = localOf(app, locationId, c.platform, c.campaign_id);
-            const summary = `Regel „${rule.name}“ hat bei „${c.name}“ ausgelöst: ${hit.result}`;
-            audit(app, undefined, 'ads.rule.trigger', summary, { locationId, entityId: rule.id, actor: `Regel „${rule.name}“` });
-            activity(app, locationId, { campaignId: local?.id, platform: c.platform, remoteId: c.campaign_id, kind: 'rule', summary, actor: `Regel „${rule.name}“`, via: 'system' });
+            const summary = `Rule “${rule.name}” triggered for “${c.name}”: ${hit.result}`;
+            audit(app, undefined, 'ads.rule.trigger', summary, { locationId, entityId: rule.id, actor: `Rule "${rule.name}"` });
+            activity(app, locationId, { campaignId: local?.id, platform: c.platform, remoteId: c.campaign_id, kind: 'rule', summary, actor: `Rule "${rule.name}"`, via: 'system' });
             app.events.emit(locationId, 'ads.rule_triggered', { ruleId: rule.id, rule: rule.name, platform: c.platform, campaignId: c.campaign_id, campaign: c.name, value: res.value, action: rule.action, result: hit.result });
           }
           hits.push(hit);

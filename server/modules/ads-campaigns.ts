@@ -93,8 +93,8 @@ export const adsCampaignsModule: Module = {
         updated_at: now(),
       };
       db.insert('ads_campaigns', row);
-      audit(app, ctx, 'ads.campaign.draft', `Kampagnen-Entwurf „${row.name}“ (${spec.platform === 'meta' ? 'Meta' : 'Google Ads'}) angelegt`, { locationId: ctx.locationId, entityId: row.id });
-      activity(app, ctx.locationId, { campaignId: row.id, platform: spec.platform, kind: 'draft', summary: `Entwurf „${row.name}“ angelegt`, actor: ctx.user?.name, via: ctx.via });
+      audit(app, ctx, 'ads.campaign.draft', `Campaign draft “${row.name}” (${spec.platform === 'meta' ? 'Meta' : 'Google Ads'}) created`, { locationId: ctx.locationId, entityId: row.id });
+      activity(app, ctx.locationId, { campaignId: row.id, platform: spec.platform, kind: 'draft', summary: `Draft “${row.name}” created`, actor: ctx.user?.name, via: ctx.via });
       return mustCampaign(app, ctx.locationId, row.id);
     };
 
@@ -145,7 +145,7 @@ export const adsCampaignsModule: Module = {
       const c = mustCampaign(app, ctx.locationId, ctx.params.id);
       if (c.status !== 'draft' && c.status !== 'error') throw new HttpError(409, "Please delete a created campaign in Meta or Google Ads; here it can be paused");
       db.run('DELETE FROM ads_campaigns WHERE id = ? AND location_id = ?', c.id, ctx.locationId);
-      audit(app, ctx, 'ads.campaign.delete', `Kampagnen-Entwurf „${c.name}“ gelöscht`, { locationId: ctx.locationId, entityId: c.id });
+      audit(app, ctx, 'ads.campaign.delete', `Campaign draft “${c.name}” deleted`, { locationId: ctx.locationId, entityId: c.id });
       return { ok: true };
     });
 
@@ -154,7 +154,7 @@ export const adsCampaignsModule: Module = {
       const spec = cleanSpec({ ...c.spec, name: `${c.name} (Kopie)` });
       // A copy is a fresh draft: nothing of the original's platform ids, always paused when published.
       const copy = create(ctx, spec);
-      audit(app, ctx, 'ads.campaign.duplicate', `Kampagne „${c.name}“ dupliziert`, { locationId: ctx.locationId, entityId: copy.id });
+      audit(app, ctx, 'ads.campaign.duplicate', `Campaign “${c.name}” duplicated`, { locationId: ctx.locationId, entityId: copy.id });
       return campaignOut(copy);
     });
 
@@ -162,7 +162,7 @@ export const adsCampaignsModule: Module = {
     router.post('/api/ads/campaigns/:id/publish', 'location', async (ctx) => {
       const c = mustCampaign(app, ctx.locationId, ctx.params.id);
       const done = await publish(app, ctx, c, String(ctx.body?.review_hash ?? ''));
-      return { ...campaignOut(done), message: 'Pausiert angelegt – es wird nichts ausgegeben, bis du die Kampagne aktivierst.' };
+      return { ...campaignOut(done), message: 'Created paused. No money will be spent unless you activate the campaign.' };
     });
 
     // --- status & budget ------------------------------------------------------------------------------------------------
@@ -173,7 +173,7 @@ export const adsCampaignsModule: Module = {
       if (status === 'paused') {
         // Stopping never costs money: no confirmation, whoever asks.
         await applyStatus(app, ctx, { locationId: ctx.locationId, platform: t.platform, remoteId: t.remoteId, status: 'paused' });
-        return { status: 'done', summary: `„${t.name}“ pausiert` };
+        return { status: 'done', summary: `“${t.name}” paused` };
       }
       return spend(app, ctx, { locationId: ctx.locationId, platform: t.platform, remoteId: t.remoteId, action: 'activate' }, ctx.body?.confirm === true);
     });

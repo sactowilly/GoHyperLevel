@@ -108,8 +108,8 @@ export const agencyBannersModule: Module = {
     const TOOLS: Tool[] = [
       {
         name: 'ghl_agency_banners',
-        title: 'Agentur-Ankündigungen anzeigen',
-        description: 'Listet die Ankündigungs-Banner der Agentur für Sub-Accounts (Titel, Text, Zeitraum, Ziel-Sub-Accounts, aktiv).',
+        title: 'List agency announcements',
+        description: 'Lists agency announcement banners for sub-accounts (title, text, date range, target sub-accounts, active status).',
         inputSchema: { type: 'object', properties: {}, additionalProperties: false },
         annotations: { readOnlyHint: true, openWorldHint: false },
         agencyOnly: true,
@@ -117,8 +117,8 @@ export const agencyBannersModule: Module = {
       },
       {
         name: 'ghl_agency_banner_create',
-        title: 'Agentur-Ankündigung anlegen',
-        description: 'Legt ein Ankündigungs-Banner an, das oben in der App der Sub-Accounts erscheint (alle oder location_ids). tone: info, success, warning. Optional Link (https://), Beginn/Ende (ISO).',
+        title: 'Create an agency announcement',
+        description: 'Creates an announcement banner shown at the top of sub-account apps (all sub-accounts or selected location_ids). tone: info, success, warning. Optional link (https://), start/end dates (ISO).',
         inputSchema: {
           type: 'object',
           properties: { title: { type: 'string' }, message: { type: 'string' }, link_url: { type: 'string' }, link_label: { type: 'string' }, tone: { type: 'string', enum: [...TONES] }, location_ids: { type: 'array', items: { type: 'string' } }, starts_at: { type: 'string' }, ends_at: { type: 'string' } },

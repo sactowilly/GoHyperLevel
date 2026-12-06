@@ -142,7 +142,7 @@ export const adsModule: Module = {
 
     async function pull(locationId: string, platform: Platform, since: string, until: string): Promise<AdsDay[]> {
       const a = account(locationId, platform);
-      if (!connected(platform, a)) throw new AdsError('Noch nicht vollständig verbunden');
+      if (!connected(platform, a)) throw new AdsError('The account is not fully connected yet');
       if (platform === 'meta') return fetchMetaInsights(fetcher(), { token: a!.secrets.token, adAccountId: a!.config.ad_account_id, since, until, version: a!.config.api_version });
       const g = gcreds(locationId);
       const accessToken = await googleAccessToken(fetcher(), { client_id: g.clientId, client_secret: g.clientSecret, refresh_token: g.refreshToken });
@@ -167,7 +167,7 @@ export const adsModule: Module = {
         });
         return { rows: rows.length, campaigns: new Set(rows.map((r) => r.campaign_id)).size };
       } catch (e) {
-        const msg = e instanceof AdsError ? e.message : `Abruf fehlgeschlagen: ${(e as Error).message}`;
+        const msg = e instanceof AdsError ? e.message : `Data retrieval failed: ${(e as Error).message}`;
         db.run('UPDATE ads_accounts SET last_sync_at = ?, last_error = ? WHERE location_id = ? AND platform = ?', now(), msg.slice(0, 500), locationId, platform);
         throw new HttpError(502, msg);
       }

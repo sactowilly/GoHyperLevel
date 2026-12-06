@@ -69,7 +69,7 @@ export const accountingAutopostModule: Module = {
 
     router.post('/api/accounting/autopost/run', 'location', (ctx) => {
       if (!getSettings(app, ctx.locationId).enabled) throw new HttpError(409, "Accounting has not been set up yet");
-      return safe(ctx.locationId) ?? { posted: 0, payments: 0, cancelled: 0, errors: ['Fehler beim Buchen – siehe Protokoll'] };
+      return safe(ctx.locationId) ?? { posted: 0, payments: 0, cancelled: 0, errors: ['Posting failed; see the log'] };
     });
   },
 };

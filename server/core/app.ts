@@ -155,7 +155,7 @@ export function createApp(config: Config, modules: Module[]) {
           }),
         ]);
         clearTimeout(late);
-        if (overBudget) console.warn(`[tick] Job „${label}“ läuft schon über ${Math.round(jobBudgetMs / 1000)} s – die anderen Jobs laufen weiter, er wird erst wieder gestartet, wenn er fertig ist`);
+        if (overBudget) console.warn(`[tick] Job "${label}" is still running after ${Math.round(jobBudgetMs / 1000)} s; other jobs will continue, and this job will run again when it finishes`);
         perf.job(label, performance.now() - t);
         // Jobs run one after the other; let requests through between two of them.
         await new Promise<void>((r) => setImmediate(r));
@@ -397,7 +397,7 @@ async function handleRequest(app: App, req: IncomingMessage, res: ServerResponse
   if (app.config.baseUrl.startsWith('https://')) res.setHeader('strict-transport-security', 'max-age=31536000');
   const ip = clientIp(req, app.config.behindProxy, app.config.proxyHops);
   if (path.startsWith('/api/') || path === '/mcp' || path.startsWith('/hooks/')) {
-    if (overLimit(ip, 900)) return send(res, 429, { error: 'Zu viele Anfragen – bitte kurz warten' });
+    if (overLimit(ip, 900)) return send(res, 429, { error: 'Too many requests; please wait a moment' });
   }
 
   if (isPublicApi) {
@@ -419,7 +419,7 @@ async function handleRequest(app: App, req: IncomingMessage, res: ServerResponse
   // provider webhooks (/hooks/…), the domain agent and MCP keep the API limit above.
   // One-click unsubscribes (/u/…) come from the mail providers' servers, many people from one address: the signed link is the protection.
   if (found.route.auth === 'public' && !bodylessMethod(method) && !path.startsWith('/hooks/') && !path.startsWith('/u/') && !path.startsWith('/api/agent/') && path !== '/mcp' && overLimit(ip, 120, 'public-write')) {
-    return send(res, 429, { error: 'Zu viele Anfragen – bitte kurz warten' }, { 'retry-after': '60' });
+    return send(res, 429, { error: 'Too many requests; please wait a moment' }, { 'retry-after': '60' });
   }
 
   const cookies = parseCookies(req.headers.cookie);

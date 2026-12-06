@@ -94,7 +94,7 @@ export const adsConversionsModule: Module = {
         `INSERT INTO ads_gconv_queue (id, location_id, event, order_id, contact_id, conversion_action, value, currency, occurred_at, status, next_at, error, created_at)
          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT(location_id, order_id, conversion_action) DO NOTHING`,
         id(), loc, ev, o.orderId.slice(0, 64), o.contactId, cfg.action, o.value ?? null, (o.currency || s.config.currency || 'EUR').toUpperCase(), o.at ?? t,
-        allowed ? 'pending' : 'blocked', t, allowed ? '' : 'Keine Einwilligung (Marketing) – nicht hochgeladen', t,
+          allowed ? 'pending' : 'blocked', t, allowed ? '' : 'No marketing consent; not uploaded', t,
       );
       if (allowed) await run(loc).catch((e) => console.warn('[ads-conversions]', loc, (e as Error).message));
     }
@@ -109,23 +109,23 @@ export const adsConversionsModule: Module = {
       for (const r of rows) {
         const c = r.contact_id ? getContact(app, loc, r.contact_id) : undefined;
         if (!c) {
-          mark(r, 'skipped', 'Kontakt gibt es nicht mehr');
+          mark(r, 'skipped', 'Contact no longer exists');
           continue;
         }
         if (!consentOk(loc, c.id)) {
-          mark(r, 'blocked', 'Keine Einwilligung (Marketing) – nicht hochgeladen');
+          mark(r, 'blocked', 'No marketing consent; not uploaded');
           continue;
         }
         const touches: TouchRow[] = app.services.attribution?.touchesOf?.(loc, c.id) ?? [];
         const click = googleClick(touches);
         const identifiers = cfg.enhanced_leads ? userIdentifiers(c) : [];
         if (!click && !identifiers.length) {
-          mark(r, 'skipped', cfg.enhanced_leads ? 'Keine Google-Klick-ID und weder E-Mail noch Telefon' : 'Keine Google-Klick-ID (gclid/gbraid/wbraid) in den letzten 90 Tagen');
+          mark(r, 'skipped', cfg.enhanced_leads ? 'No Google click ID, email, or phone number' : 'No Google click ID (gclid/gbraid/wbraid) in the last 90 days');
           continue;
         }
         const at = new Date(r.occurred_at);
         if (click && at.getTime() < Date.parse(click.at)) {
-          mark(r, 'skipped', 'Die Conversion liegt vor dem Klick');
+          mark(r, 'skipped', 'The conversion occurred before the click');
           continue;
         }
         out.push({ row: r, click: click?.kind ?? '', conv: clickConversion({ action: r.conversion_action, orderId: r.order_id, at, timeZone: tzOf(loc), value: r.value ?? undefined, currency: r.currency, click, identifiers }) });

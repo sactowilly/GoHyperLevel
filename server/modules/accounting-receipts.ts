@@ -196,7 +196,7 @@ export const receiptsModule: Module = {
         return ai.extraction;
       }
       db.run('UPDATE acc_receipts SET extraction = ?, updated_at = ? WHERE id = ?', JSON.stringify({ method: 'manual', status: 'manual', warnings: [], note: ai.unavailable }), now(), receiptId);
-      return { unavailable: ai.unavailable ?? 'Nicht lesbar' };
+      return { unavailable: ai.unavailable ?? 'Unreadable' };
     }
 
     const background = (loc: string, receiptId: string, ai: boolean) => {

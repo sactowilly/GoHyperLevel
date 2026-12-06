@@ -131,10 +131,10 @@ export const adsLeadsModule: Module = {
       try {
         fields = await subscribeLeadgen(metaApi(fetcher(), c.version, c.pageToken), c.pageId, agencyAds(app).meta.app_id || undefined);
       } catch (e) {
-        warn = `Webhook-Abo bei Meta nicht gesetzt (${(e as Error).message}) – die Leads werden trotzdem alle 10 Minuten abgeholt`;
+        warn = `Meta webhook subscription was not set up (${(e as Error).message}); leads will still be fetched every 10 minutes`;
       }
       saveConnection(app, ctx.locationId, 'meta', { config: { leads: { ...(conn!.config.leads ?? {}), enabled: true, enabled_at: conn!.config.leads?.enabled_at ?? now(), tags: tags.length ? tags : DEFAULT_LEAD_TAGS, subscribed: fields } } });
-      audit(app, ctx, 'ads.leads.enable', `Lead-Import für die Seite „${conn!.config.page_name ?? c.pageId}“ eingeschaltet`, { locationId: ctx.locationId });
+      audit(app, ctx, 'ads.leads.enable', `Lead import enabled for page “${conn!.config.page_name ?? c.pageId}”`, { locationId: ctx.locationId });
       return { ...status(ctx.locationId), warning: warn || undefined };
     });
 
@@ -198,13 +198,13 @@ export const adsLeadsModule: Module = {
         description: str(b.description, "Description", { max: 500 }) || undefined,
         questions,
         privacy_url: privacy,
-        thank_you: { title: str(thank.title, "Thank-you title", { max: 60 }) || 'Danke!', body: str(thank.body, "Thank-you text", { max: 200 }) || 'Wir melden uns bei dir.', button_text: str(thank.button_text, 'Button', { max: 30 }) || undefined, url: thankUrl || undefined },
+        thank_you: { title: str(thank.title, "Thank-you title", { max: 60 }) || 'Thank you!', body: str(thank.body, "Thank-you text", { max: 200 }) || 'We will be in touch.', button_text: str(thank.button_text, 'Button', { max: 30 }) || undefined, url: thankUrl || undefined },
       };
       const formId = await relay(() => createLeadForm(metaApi(fetcher(), c.version, c.pageToken), c.pageId, spec));
       const row = { id: id(), location_id: ctx.locationId, name, page_id: c.pageId, form_id: formId, spec: JSON.stringify(spec), status: 'ready', created_by: ctx.user?.id ?? null, created_at: now(), updated_at: now() };
       db.insert('ads_leadforms', row);
-      audit(app, ctx, 'ads.leadform.create', `Sofortformular „${name}“ bei Meta angelegt (Seite ${conn!.config.page_name ?? c.pageId})`, { locationId: ctx.locationId, entityId: row.id });
-      activity(app, ctx.locationId, { platform: 'meta', kind: 'leadform', summary: `Sofortformular „${name}“ angelegt`, actor: ctx.user?.name, via: ctx.via });
+      audit(app, ctx, 'ads.leadform.create', `Created Meta lead form “${name}” (page ${conn!.config.page_name ?? c.pageId})`, { locationId: ctx.locationId, entityId: row.id });
+      activity(app, ctx.locationId, { platform: 'meta', kind: 'leadform', summary: `Instant form “${name}” created`, actor: ctx.user?.name, via: ctx.via });
       return formOut(row);
     });
 

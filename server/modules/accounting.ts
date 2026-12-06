@@ -106,67 +106,67 @@ CREATE INDEX acc_bank_txns_loc ON acc_bank_txns(location_id, status, booking_dat
 -- GoBD principles: posted entries are immutable (a mistake is cancelled by a Storno entry), the audit trail is append-only,
 -- a locked period (Festschreibung) stays locked. The delete triggers step aside only while a whole sub-account is removed.
 CREATE TRIGGER acc_entries_no_update BEFORE UPDATE OF location_id, seq, number, date, doc_date, due_date, period, text, doc_ref, source, source_id, source_key, postings, currency, party_name, reverses_id, prev_hash, hash, created_by, created_at ON acc_entries
-BEGIN SELECT RAISE(ABORT, 'Gebuchte Buchungen sind unveränderbar (GoBD) – bitte stornieren'); END;
+BEGIN SELECT RAISE(ABORT, 'Posted entries cannot be changed (GoBD); reverse the entry instead'); END;
 CREATE TRIGGER acc_entries_reversed_once BEFORE UPDATE OF reversed_by ON acc_entries WHEN OLD.reversed_by IS NOT NULL
-BEGIN SELECT RAISE(ABORT, 'Diese Buchung wurde schon storniert'); END;
+BEGIN SELECT RAISE(ABORT, 'This entry has already been reversed'); END;
 CREATE TRIGGER acc_entries_no_delete BEFORE DELETE ON acc_entries WHEN EXISTS (SELECT 1 FROM locations WHERE id = OLD.location_id)
-BEGIN SELECT RAISE(ABORT, 'Gebuchte Buchungen lassen sich nicht löschen (GoBD) – bitte stornieren'); END;
+BEGIN SELECT RAISE(ABORT, 'Posted entries cannot be deleted (GoBD); reverse the entry instead'); END;
 CREATE TRIGGER acc_lines_no_update BEFORE UPDATE ON acc_lines
-BEGIN SELECT RAISE(ABORT, 'Gebuchte Buchungen sind unveränderbar (GoBD) – bitte stornieren'); END;
+BEGIN SELECT RAISE(ABORT, 'Posted entries cannot be changed (GoBD); reverse the entry instead'); END;
 CREATE TRIGGER acc_lines_no_delete BEFORE DELETE ON acc_lines WHEN EXISTS (SELECT 1 FROM acc_entries WHERE id = OLD.entry_id)
-BEGIN SELECT RAISE(ABORT, 'Gebuchte Buchungen lassen sich nicht löschen (GoBD) – bitte stornieren'); END;
+BEGIN SELECT RAISE(ABORT, 'Posted entries cannot be deleted (GoBD); reverse the entry instead'); END;
 CREATE TRIGGER acc_periods_stay_locked BEFORE UPDATE OF locked_at, period ON acc_periods WHEN OLD.locked_at IS NOT NULL
-BEGIN SELECT RAISE(ABORT, 'Festgeschriebene Zeiträume lassen sich nicht wieder öffnen'); END;
+BEGIN SELECT RAISE(ABORT, 'Locked periods cannot be reopened'); END;
 CREATE TRIGGER acc_periods_no_delete BEFORE DELETE ON acc_periods WHEN OLD.locked_at IS NOT NULL AND EXISTS (SELECT 1 FROM locations WHERE id = OLD.location_id)
-BEGIN SELECT RAISE(ABORT, 'Festgeschriebene Zeiträume lassen sich nicht wieder öffnen'); END;
+BEGIN SELECT RAISE(ABORT, 'Locked periods cannot be reopened'); END;
 CREATE TRIGGER acc_audit_no_update BEFORE UPDATE ON acc_audit
-BEGIN SELECT RAISE(ABORT, 'Das Änderungsprotokoll der Buchhaltung ist unveränderbar'); END;
+BEGIN SELECT RAISE(ABORT, 'The accounting audit log cannot be changed'); END;
 CREATE TRIGGER acc_audit_no_delete BEFORE DELETE ON acc_audit WHEN EXISTS (SELECT 1 FROM locations WHERE id = OLD.location_id)
-BEGIN SELECT RAISE(ABORT, 'Das Änderungsprotokoll der Buchhaltung ist unveränderbar'); END;
+BEGIN SELECT RAISE(ABORT, 'The accounting audit log cannot be changed'); END;
 CREATE TRIGGER acc_documents_no_update BEFORE UPDATE OF location_id, name, mime, size, sha256, source, created_at ON acc_documents
-BEGIN SELECT RAISE(ABORT, 'Archivierte Belege sind unveränderbar (GoBD)'); END;
+BEGIN SELECT RAISE(ABORT, 'Archived receipts cannot be changed (GoBD)'); END;
 CREATE TRIGGER acc_documents_no_delete BEFORE DELETE ON acc_documents WHEN EXISTS (SELECT 1 FROM locations WHERE id = OLD.location_id)
-BEGIN SELECT RAISE(ABORT, 'Archivierte Belege lassen sich nicht löschen (GoBD)'); END;
+BEGIN SELECT RAISE(ABORT, 'Archived receipts cannot be deleted (GoBD)'); END;
 `;
 
 /** Who acts, for the accounting trail and the entries' created_by. */
 export function actor(ctx: Ctx): { id: string | null; name: string } {
   if (ctx.user && ctx.via !== 'agency_key' && ctx.via !== 'mcp') return { id: ctx.user.id, name: ctx.user.name || ctx.user.email };
-  if (ctx.via === 'mcp' || ctx.via === 'agency_key') return { id: null, name: 'MCP/Agentur-Schlüssel' };
-  return { id: null, name: ctx.viaApiKey ? 'API-Schlüssel' : 'System' };
+  if (ctx.via === 'mcp' || ctx.via === 'agency_key') return { id: null, name: 'MCP/agency key' };
+  return { id: null, name: ctx.viaApiKey ? 'API key' : 'System' };
 }
 
 const TOOLS: Tool[] = [
   {
     name: 'ghl_booking_summary',
-    title: 'Buchungsübersicht für einen Zeitraum',
+    title: 'Booking summary for a date range',
     description:
-      'Zusammenfassung der Buchhaltung (Buchhaltung light, Vorbereitung für den Steuerberater) für einen Zeitraum: Anzahl Buchungen, Erlöse, Aufwand, Ergebnis, größte Kostenarten, offene Forderungen und Verbindlichkeiten. from/to als JJJJ-MM-TT (Standard: laufendes Jahr). Keine Steuerberatung.',
+      'Accounting summary for a date range: booking count, income, expenses, result, largest expense categories, open receivables, and payables. Give from/to as YYYY-MM-DD (defaults to the current year). This is not tax advice.',
     inputSchema: { type: 'object', properties: { location_id: { type: 'string' }, from: { type: 'string' }, to: { type: 'string' } }, additionalProperties: false },
     annotations: { readOnlyHint: true, openWorldHint: false },
     run: (call, a) => call.api('GET', `/api/accounting/summary?${new URLSearchParams({ ...(a.from ? { from: a.from } : {}), ...(a.to ? { to: a.to } : {}) })}`, { location: a.location_id }),
   },
   {
     name: 'ghl_euer_report',
-    title: 'EÜR (Einnahmen-Überschuss-Rechnung)',
+    title: 'Cash-basis income statement (EÜR)',
     description:
-      'Einnahmen-Überschuss-Rechnung für ein Jahr oder einen Zeitraum nach Zufluss/Abfluss (Betriebseinnahmen und -ausgaben nach Gruppen, Umsatzsteuer, Gewinn). year (z. B. 2025) oder from/to. Übersicht zur Vorbereitung für den Steuerberater, keine Steuererklärung.',
+      'Cash-basis income statement for a year or date range (income and expenses by category, VAT, and profit). Give year (for example, 2025) or from/to. This is a summary for tax preparation, not a tax return.',
     inputSchema: { type: 'object', properties: { location_id: { type: 'string' }, year: { type: 'integer' }, from: { type: 'string' }, to: { type: 'string' } }, additionalProperties: false },
     annotations: { readOnlyHint: true, openWorldHint: false },
     run: (call, a) => call.api('GET', `/api/accounting/reports/euer?${new URLSearchParams({ ...(a.year ? { year: String(a.year) } : {}), ...(a.from ? { from: a.from } : {}), ...(a.to ? { to: a.to } : {}) })}`, { location: a.location_id }),
   },
   {
     name: 'ghl_vat_overview',
-    title: 'USt-Voranmeldung (Übersicht)',
-    description: 'Kennzahlen der Umsatzsteuer-Voranmeldung (81, 86, 66 …, Zahllast) für einen Monat (JJJJ-MM), ein Quartal (JJJJ-Q1) oder ein Jahr. Nur Vorbereitung – keine Übermittlung an ELSTER.',
-    inputSchema: { type: 'object', properties: { location_id: { type: 'string' }, period: { type: 'string', description: 'JJJJ-MM, JJJJ-Q1 … JJJJ-Q4 oder JJJJ' } }, required: ['period'], additionalProperties: false },
+    title: 'VAT advance return overview (USt-Voranmeldung)',
+    description: 'VAT advance return figures (codes 81, 86, 66, and payable amount) for a month (YYYY-MM), quarter (YYYY-Q1), or year. Preparation only; this does not submit anything to ELSTER.',
+    inputSchema: { type: 'object', properties: { location_id: { type: 'string' }, period: { type: 'string', description: 'YYYY-MM, YYYY-Q1 … YYYY-Q4, or YYYY' } }, required: ['period'], additionalProperties: false },
     annotations: { readOnlyHint: true, openWorldHint: false },
     run: (call, a) => call.api('GET', `/api/accounting/reports/ustva?period=${encodeURIComponent(a.period)}`, { location: a.location_id }),
   },
   {
     name: 'ghl_open_items',
-    title: 'Offene Posten',
-    description: 'Offene Posten: Forderungen (receivable) oder Verbindlichkeiten (payable) mit Belegnummer, Betrag und Überfälligkeit.',
+    title: 'Open items',
+    description: 'Open receivables or payables with document number, amount, and overdue status.',
     inputSchema: { type: 'object', properties: { location_id: { type: 'string' }, type: { type: 'string', enum: ['receivable', 'payable'] }, asof: { type: 'string' } }, additionalProperties: false },
     annotations: { readOnlyHint: true, openWorldHint: false },
     run: (call, a) => call.api('GET', `/api/accounting/reports/open-items?${new URLSearchParams({ type: a.type ?? 'receivable', ...(a.asof ? { asof: a.asof } : {}) })}`, { location: a.location_id }),

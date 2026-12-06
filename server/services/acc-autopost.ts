@@ -264,10 +264,10 @@ export function syncInvoices(app: App, locationId: string, opts: { invoiceId?: s
             if (postInvoicePayment(app, locationId, inv, { date: day(app, locationId, p.paid_at), amount_cents: p.amount_cents, via, key })) out.payments++;
           } else if (p.kind === 'reversal') {
             const orig = entryBySourceKey(app, locationId, `invoice:${inv.id}:pay:${p.reverses_id}`);
-            if (orig && !orig.reversed_by) stornoEntry(app, locationId, orig.id, { reason: 'Zahlung zurückgenommen', user: { id: null, name: 'Automatik (Zahlung)' } });
+            if (orig && !orig.reversed_by) stornoEntry(app, locationId, orig.id, { reason: 'Payment reversed', user: { id: null, name: 'Automatic (payment)' } });
           } else if (p.kind === 'skonto') {
             // a Skonto deduction has no bank movement: the difference stays open on the receivable until the advisor clears it (said once)
-            const detail = `${inv.number}: Skonto-Abzug von ${(p.amount_cents / 100).toFixed(2)} € nicht gebucht – die Differenz bleibt auf dem Forderungskonto offen (Erlösschmälerung mit dem Steuerberater klären)`;
+            const detail = `${inv.number}: The ${(p.amount_cents / 100).toFixed(2)} € discount was not booked. The difference remains open on accounts receivable (confirm the sales allowance with your tax adviser).`;
             if (!app.db.get(`SELECT 1 AS x FROM acc_audit WHERE location_id = ? AND action = 'autopost.warning' AND detail = ?`, locationId, detail)) trail(app, locationId, null, 'autopost.warning', issued.id, detail);
           }
         }
@@ -303,7 +303,7 @@ export function bookStripePayout(app: App, locationId: string, payout: any): { h
   const cur = String(payout?.currency ?? 'eur').toUpperCase();
   if (!payout?.id || !Number.isInteger(amount) || amount <= 0) return { handled: 'ignored' };
   if (cur !== 'EUR') {
-    trail(app, locationId, null, 'autopost.error', null, `Stripe-Auszahlung ${payout.id} in ${cur} nicht gebucht (nur EUR)`);
+    trail(app, locationId, null, 'autopost.error', null, `Stripe payout ${payout.id} in ${cur} was not booked (EUR only)`);
     return { handled: 'ignored' };
   }
   const m = settings.mapping;
@@ -350,12 +350,12 @@ export async function bookStripeFees(app: App, locationId: string, payout: any):
   postEntry(app, locationId, {
     date: bookingDate(app, locationId, date),
     doc_date: date,
-    text: `Stripe-Gebühren zur Auszahlung ${payout.id}`,
+    text: `Stripe fees for payout ${payout.id}`,
     doc_ref: String(payout.id),
     source: 'stripe',
     source_id: String(payout.id),
     source_key: key,
-    postings: [{ debit: m.fees, credit: m.transit, amount_cents: fees, tax_code: 'none', text: 'Zahlungsgebühren Stripe' }],
+    postings: [{ debit: m.fees, credit: m.transit, amount_cents: fees, tax_code: 'none', text: 'Stripe payment fees' }],
     party_name: 'Stripe',
     actor: 'Automatik (Stripe)',
   });
@@ -377,12 +377,12 @@ export function bookStripeRefund(app: App, locationId: string, e: { invoiceId?: 
   postEntry(app, locationId, {
     date: bookingDate(app, locationId, today),
     doc_date: today,
-    text: `Stripe-Rückzahlung ${inv.number}`,
+    text: `Stripe refund ${inv.number}`,
     doc_ref: inv.number,
     source: 'stripe',
     source_id: inv.id,
     source_key: `refund:${inv.id}:${Number(e.amount_cents)}`,
-    postings: [{ debit: m.receivable, credit: m.transit, amount_cents: amount, tax_code: 'none', text: `Rückzahlung ${inv.number}` }],
+    postings: [{ debit: m.receivable, credit: m.transit, amount_cents: amount, tax_code: 'none', text: `Refund ${inv.number}` }],
     party_name: partyOf(app, inv),
     contact_id: inv.contact_id ?? null,
     actor: 'Automatik (Stripe)',

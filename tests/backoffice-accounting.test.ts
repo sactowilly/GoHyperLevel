@@ -569,7 +569,7 @@ describe('bank import and matching', () => {
     expect(list.todo).toBe(4);
     const byPurpose = (p: string) => list.txns.find((x: any) => x.purpose.includes(p));
     expect(byPurpose('Wartung')).toMatchObject({ status: 'matched', counterparty: 'Müller GmbH', match: { kind: 'invoice', id: inv.id, partial: false } });
-    expect(byPurpose('Wartung').match.reasons.join()).toMatch(/Belegnummer/);
+    expect(byPurpose('Wartung').match.reasons.join()).toMatch(/Document number/);
     expect(byPurpose('DS-9')).toMatchObject({ status: 'matched', match: { kind: 'receipt', id: rec.id } });
     expect(byPurpose('Unbekannt')).toMatchObject({ status: 'open', match: null });
     expect(byPurpose('Anzahlung').match.partial).toBe(true);

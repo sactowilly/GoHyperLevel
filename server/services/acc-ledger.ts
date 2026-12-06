@@ -6,7 +6,7 @@ import { CHARTS, DEFAULT_MAPPING, MAPPING_KEYS, isStandard, type AccKind, type A
 import { TAX_CODES, cleanTaxCode, splitAmount, type TaxCode } from './acc-vat.js';
 
 /**
- * The double-entry journal of the light accounting ("Buchhaltung light, Vorbereitung für Steuerberater").
+ * The double-entry journal for lightweight accounting.
  *
  * Not certified accounting software and no GoBD certification. The GoBD principles are followed where
  * practical: posted entries are immutable (database triggers refuse UPDATE/DELETE; a mistake is cancelled by a
@@ -19,7 +19,7 @@ export interface AccSettings {
   standard: Standard;
   mapping: Mapping;
   vat_mode: 'regular' | 'small';
-  /** Soll = Umsatzsteuer by invoice date, ist = by payment (Ist-Versteuerung). */
+  /** Accrual = VAT by invoice date; cash = by payment (cash-basis VAT). */
   vat_method: 'soll' | 'ist';
   fy_start_month: number;
   autopost: { invoices: boolean; payments: boolean; stripe: boolean; skip_linked: boolean };
@@ -136,7 +136,7 @@ export interface Line {
   side: 'S' | 'H';
   cents: number;
   tax_code: string;
-  /** 0 = ordinary line, 1 = output VAT (Umsatzsteuer), 2 = input VAT (Vorsteuer). */
+  /** 0 = ordinary line, 1 = output VAT, 2 = input VAT. */
   is_tax: number;
   text: string;
 }
@@ -290,7 +290,7 @@ export function expandPosting(p: Posting, mapping: Mapping): Line[] {
     if (p.tax_cents) {
       // Input tax and output tax of § 13b UStG cancel out: the recipient owes and deducts the same amount.
       lines.push({ account: a.in!, side: taxedSide, cents: p.tax_cents, tax_code: code, is_tax: 2, text: `${text ? `${text} – ` : ''}Vorsteuer § 13b` });
-      lines.push({ account: a.out!, side: counterSide, cents: p.tax_cents, tax_code: code, is_tax: 1, text: `${text ? `${text} – ` : ''}Umsatzsteuer § 13b` });
+      lines.push({ account: a.out!, side: counterSide, cents: p.tax_cents, tax_code: code, is_tax: 1, text: `${text ? `${text} – ` : ''}Reverse-charge VAT § 13b` });
     }
     return lines;
   }
@@ -426,7 +426,7 @@ export function postEntry(app: App, locationId: string, input: EntryInput): { en
     if (existing) return { entry: existing, created: false };
   }
   const date = cleanDate(input.date, 'Buchungsdatum');
-  const docDate = input.doc_date ? cleanDate(input.doc_date, 'Belegdatum') : date;
+  const docDate = input.doc_date ? cleanDate(input.doc_date, 'Document date') : date;
   const dueDate = input.due_date ? cleanDate(input.due_date, "Due date") : null;
   const text = String(input.text ?? '').trim().slice(0, 200);
   if (!text) throw bad("Booking text is missing");
@@ -538,9 +538,9 @@ export function verifyChain(app: App, locationId: string): { ok: boolean; checke
       /* broken */
     }
     const want = entryHash(prev, { seq: r.seq, number: r.number, date: r.date, doc_date: r.doc_date, text: r.text, doc_ref: r.doc_ref, source_key: r.source_key, postings, lines });
-    if (r.seq !== expectSeq) return { ok: false, checked, broken_at: r.number, reason: `Lücke in der Nummerierung vor ${r.number}` };
-    if (r.prev_hash !== prev || r.hash !== want) return { ok: false, checked, broken_at: r.number, reason: `Buchung ${r.number} wurde nachträglich verändert` };
-    if (!balance(lines).balanced) return { ok: false, checked, broken_at: r.number, reason: `Buchung ${r.number} ist nicht ausgeglichen` };
+    if (r.seq !== expectSeq) return { ok: false, checked, broken_at: r.number, reason: `Sequence gap before entry ${r.number}` };
+    if (r.prev_hash !== prev || r.hash !== want) return { ok: false, checked, broken_at: r.number, reason: `Entry ${r.number} was changed after posting` };
+    if (!balance(lines).balanced) return { ok: false, checked, broken_at: r.number, reason: `Entry ${r.number} is not balanced` };
     prev = r.hash;
     expectSeq++;
     checked++;

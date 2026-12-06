@@ -38,7 +38,7 @@ export const reportsModule: Module = {
       const out = susa(app, ctx.locationId, r.from, r.to);
       if (ctx.query.get('format') === 'csv') {
         exported(ctx, 'reports/susa', `${r.from} bis ${r.to}`);
-        return file(`SuSa_${r.from}_${r.to}.csv`, 'text/csv; charset=utf-8', csv([['Konto', "Description", 'Anfangssaldo', 'Soll', 'Haben', 'Endsaldo'], ...out.rows.map((x) => [x.account, x.name, money(x.opening_cents), money(x.debit_cents), money(x.credit_cents), money(x.closing_cents)])]));
+        return file(`trial-balance_${r.from}_${r.to}.csv`, 'text/csv; charset=utf-8', csv([['Account', "Description", 'Opening balance', 'Debit', 'Credit', 'Closing balance'], ...out.rows.map((x) => [x.account, x.name, money(x.opening_cents), money(x.debit_cents), money(x.credit_cents), money(x.closing_cents)])]));
       }
       return out;
     });

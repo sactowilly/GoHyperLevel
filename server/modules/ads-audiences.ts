@@ -144,7 +144,7 @@ export const adsAudiencesModule: Module = {
           sent = r.sent;
         }
         db.run(`UPDATE ads_audiences SET platform_id = ?, status = 'ready', sent = ?, last_sync_at = ?, updated_at = ?, last_error = NULL WHERE id = ?`, platformId, sent, now(), now(), aid);
-        const summary = `Zielgruppe „${name}“: ${sent} Kontakte (nur als SHA-256-Hash, ${rows.skipped.opted_out} abgemeldete und ${rows.skipped.no_identifier} ohne E-Mail/Telefon ausgelassen) an ${PLATFORM_LABEL[platform]} übertragen`;
+        const summary = `Audience “${name}”: sent ${sent} contacts to ${PLATFORM_LABEL[platform]} as SHA-256 hashes only; skipped ${rows.skipped.opted_out} opted-out contacts and ${rows.skipped.no_identifier} contacts without an email or phone number`;
         audit(app, ctx, 'ads.audience.upload', summary, { locationId: ctx.locationId, entityId: aid });
         activity(app, ctx.locationId, { platform, kind: 'audience', summary, actor: ctx.user?.name, via: ctx.via });
         return out(db.get('SELECT * FROM ads_audiences WHERE id = ?', aid));
@@ -172,7 +172,7 @@ export const adsAudiencesModule: Module = {
         sent = (await relay(() => appendCustomerMatch(api, a.platform_id, rows.google))).sent;
       }
       db.run(`UPDATE ads_audiences SET sent = ?, skipped = ?, last_sync_at = ?, updated_at = ?, status = 'ready', last_error = NULL WHERE id = ?`, sent, rows.skipped.no_identifier + rows.skipped.opted_out, now(), now(), a.id);
-      audit(app, ctx, 'ads.audience.upload', `Zielgruppe „${a.name}“ aktualisiert: ${sent} Kontakte (Hash) an ${PLATFORM_LABEL[platform]} übertragen`, { locationId: ctx.locationId, entityId: a.id });
+      audit(app, ctx, 'ads.audience.upload', `Audience “${a.name}” updated: sent ${sent} hashed contacts to ${PLATFORM_LABEL[platform]}`, { locationId: ctx.locationId, entityId: a.id });
       return out(db.get('SELECT * FROM ads_audiences WHERE id = ?', a.id));
     });
 
@@ -190,7 +190,7 @@ export const adsAudiencesModule: Module = {
       const lid = id();
       const platformId = await relay(() => createLookalike(metaApi(fetcherOf(app), c.version, c.token), c.adAccountId, { name, originId: src.platform_id, country, ratio }));
       db.insert('ads_audiences', { id: lid, location_id: ctx.locationId, platform: 'meta', kind: 'lookalike', name, source_id: src.id, platform_id: platformId, status: 'ready', spec: JSON.stringify({ country, ratio }), created_by: ctx.user?.id ?? null, created_at: now(), updated_at: now(), last_sync_at: now() });
-      audit(app, ctx, 'ads.audience.lookalike', `Lookalike „${name}“ (${country}, ${Math.round(ratio * 100)} %) aus „${src.name}“ bei Meta angelegt`, { locationId: ctx.locationId, entityId: lid });
+      audit(app, ctx, 'ads.audience.lookalike', `Lookalike audience “${name}” (${country}, ${Math.round(ratio * 100)}%) created on Meta from “${src.name}”`, { locationId: ctx.locationId, entityId: lid });
       return out(db.get('SELECT * FROM ads_audiences WHERE id = ?', lid));
     });
 
@@ -217,7 +217,7 @@ export const adsAudiencesModule: Module = {
         }
       }
       db.run('DELETE FROM ads_audiences WHERE id = ? AND location_id = ?', a.id, ctx.locationId);
-      audit(app, ctx, 'ads.audience.delete', `Zielgruppe „${a.name}“ gelöscht${removed ? ` (auch bei ${PLATFORM_LABEL[a.platform as Platform]})` : ''}`, { locationId: ctx.locationId, entityId: a.id });
+      audit(app, ctx, 'ads.audience.delete', `Audience “${a.name}” deleted${removed ? ` (also removed from ${PLATFORM_LABEL[a.platform as Platform]})` : ''}`, { locationId: ctx.locationId, entityId: a.id });
       return { ok: true, removed_at_platform: removed };
     });
 

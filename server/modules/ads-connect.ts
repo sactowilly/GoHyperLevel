@@ -125,7 +125,7 @@ export const adsConnectModule: Module = {
         `INSERT INTO ads_settings (location_id, max_daily_budget_cents, updated_at) VALUES (?, ?, ?) ON CONFLICT(location_id) DO UPDATE SET max_daily_budget_cents = excluded.max_daily_budget_cents, updated_at = excluded.updated_at`,
         ctx.locationId, v, now(),
       );
-      audit(app, ctx, 'ads.settings.limit', `Tageslimit für Anzeigen auf ${(v / 100).toLocaleString('de-DE', { style: 'currency', currency: 'EUR' })} gesetzt`, { locationId: ctx.locationId });
+      audit(app, ctx, 'ads.settings.limit', `Daily ad spend limit set to ${(v / 100).toLocaleString('en-US', { style: 'currency', currency: 'EUR' })}`, { locationId: ctx.locationId });
       return { max_daily_budget_cents: v };
     });
 
@@ -191,7 +191,7 @@ export const adsConnectModule: Module = {
         }
       }
       saveAgencyAds(app, { meta, google });
-      audit(app, ctx, 'ads.agency.update', `Anzeigen-Zugänge der Agentur geändert (${[...Object.keys(meta).map((k) => `Meta ${k}`), ...Object.keys(google).map((k) => `Google ${k}`)].join(', ') || 'nichts'})`, { locationId: null });
+      audit(app, ctx, 'ads.agency.update', `Agency ad access updated (${[...Object.keys(meta).map((k) => `Meta ${k}`), ...Object.keys(google).map((k) => `Google ${k}`)].join(', ') || 'none'})`, { locationId: null });
       return agencyOut();
     });
 
@@ -235,22 +235,22 @@ export const adsConnectModule: Module = {
       if (!PLATFORMS.includes(platform)) throw notFound();
       const sid = ctx.cookies[SESSION_COOKIE];
       const user = sid ? db.get(`SELECT u.* FROM sessions s JOIN users u ON u.id = s.user_id WHERE s.token_hash = ? AND s.expires_at > ?`, sha256(sid), now()) : undefined;
-      if (!user) return html(messagePage("Not signed in", 'Bitte zuerst anmelden und dann noch einmal verbinden.'), 401);
+      if (!user) return html(messagePage("Not signed in", 'Sign in first, then try connecting again.'), 401);
       let payload: StatePayload;
       try {
         payload = verifyState(app.config.secret, String(ctx.query.get('state') ?? ''), { sessionHash: sha256(sid!) });
         if ((payload.p as string) !== platform || payload.u !== user.id) throw new Error("Invalid request (state does not match)");
       } catch (e) {
-        return html(messagePage('Verbinden fehlgeschlagen', (e as Error).message), 400);
+        return html(messagePage('Connection failed', (e as Error).message), 400);
       }
       const pending = db.get('SELECT * FROM ads_oauth_pending WHERE nonce = ?', payload.n);
       db.run('DELETE FROM ads_oauth_pending WHERE nonce = ?', payload.n);
-      if (!pending || pending.user_id !== user.id || pending.platform !== platform || Date.parse(pending.expires_at) < Date.now()) return back({ oauth: 'error', msg: 'Die Anmeldung ist abgelaufen oder wurde schon benutzt – bitte noch einmal verbinden' });
+      if (!pending || pending.user_id !== user.id || pending.platform !== platform || Date.parse(pending.expires_at) < Date.now()) return back({ oauth: 'error', msg: 'This authorization expired or was already used. Please connect again.' });
       const locationId: string = pending.location_id;
       if (!canManageLocation(fullUser(user), locationId)) return back({ oauth: 'error', msg: "No access to this sub-account's settings" });
       if (ctx.query.get('error')) {
         const denied = ['access_denied', 'user_denied'].includes(String(ctx.query.get('error_reason') ?? ctx.query.get('error')));
-        return back({ oauth: 'error', msg: denied ? 'Zugriff wurde nicht erlaubt' : `${platform === 'meta' ? 'Meta' : 'Google'}: ${String(ctx.query.get('error_description') || ctx.query.get('error')).slice(0, 200)}` });
+        return back({ oauth: 'error', msg: denied ? 'Access was not granted' : `${platform === 'meta' ? 'Meta' : 'Google'}: ${String(ctx.query.get('error_description') || ctx.query.get('error')).slice(0, 200)}` });
       }
       const code = String(ctx.query.get('code') ?? '');
       if (!code) return back({ oauth: 'error', msg: 'Kein Code erhalten' });
@@ -299,7 +299,7 @@ export const adsConnectModule: Module = {
       if (!same) config.pixel_id = '';
       saveConnection(app, locationId, 'meta', { config, secrets });
       setConnectionError(app, locationId, 'meta', null);
-      audit(app, ctx, 'ads.connect', `Meta verbunden: ${found.user.name}${granted.includes('ads_management') ? '' : ' (nur lesend – ads_management fehlt)'}`, { locationId, userId: user.id, actor: user.name });
+      audit(app, ctx, 'ads.connect', `Meta connected: ${found.user.name}${granted.includes('ads_management') ? '' : ' (read-only; ads_management permission missing)'}`, { locationId, userId: user.id, actor: user.name });
     }
 
     async function finishGoogle(ctx: Ctx, user: any, locationId: string, code: string, pending: any) {
@@ -319,7 +319,7 @@ export const adsConnectModule: Module = {
       // The OAuth app is the agency's: values from an earlier manual setup must not shadow it.
       saveConnection(app, locationId, 'google', { config, secrets: { refresh_token: t.refresh_token, client_id: null, client_secret: null } });
       setConnectionError(app, locationId, 'google', null);
-      audit(app, ctx, 'ads.connect', `Google Ads verbunden: ${claims.email}`, { locationId, userId: user.id, actor: user.name });
+      audit(app, ctx, 'ads.connect', `Google Ads connected: ${claims.email}`, { locationId, userId: user.id, actor: user.name });
     }
 
     // --- choose the ad account ---------------------------------------------------------------------------------
@@ -384,7 +384,7 @@ export const adsConnectModule: Module = {
           config.pixel_id = px;
         }
         saveConnection(app, ctx.locationId, 'meta', { config, secrets });
-        audit(app, ctx, 'ads.connect.select', `Meta: Werbekonto/Seite/Pixel gewählt (${config.ad_account_name ?? c.adAccountId})`, { locationId: ctx.locationId });
+      audit(app, ctx, 'ads.connect.select', `Meta: selected ad account, page, and pixel (${config.ad_account_name ?? c.adAccountId})`, { locationId: ctx.locationId });
         return out(ctx.locationId, 'meta');
       }
       const conn = loadConnection(app, ctx.locationId, 'google');
@@ -406,7 +406,7 @@ export const adsConnectModule: Module = {
         config.login_customer_id = v;
       }
       saveConnection(app, ctx.locationId, 'google', { config });
-      audit(app, ctx, 'ads.connect.select', `Google Ads: Konto gewählt (${config.customer_name ?? g.customerId})`, { locationId: ctx.locationId });
+      audit(app, ctx, 'ads.connect.select', `Google Ads: selected account (${config.customer_name ?? g.customerId})`, { locationId: ctx.locationId });
       return out(ctx.locationId, 'google');
     });
 
@@ -454,7 +454,7 @@ export const adsConnectModule: Module = {
           saveConnection(app, row.location_id, 'meta', { config: { token_expires_at: new Date(Date.now() + t.expires_in * 1000).toISOString() }, secrets: { token: t.access_token } });
           setConnectionError(app, row.location_id, 'meta', null);
         } catch (e) {
-          if (left < 3 * 86400_000) setConnectionError(app, row.location_id, 'meta', 'Der Meta-Zugang läuft bald ab – bitte unter Anzeigen → Verbindungen neu verbinden');
+          if (left < 3 * 86400_000) setConnectionError(app, row.location_id, 'meta', 'Meta access expires soon. Reconnect under Ads → Connections.');
           console.warn('[ads] token refresh', row.location_id, (e as Error).message);
         }
       }

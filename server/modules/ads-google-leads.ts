@@ -129,8 +129,8 @@ export const adsGoogleLeadsModule: Module = {
     const TOOLS: Tool[] = [
       {
         name: 'ghl_google_lead_forms',
-        title: 'Google-Lead-Formulare: Status und letzte Leads',
-        description: 'Zeigt, ob Google-Ads-Lead-Formulare als Lead-Quelle verbunden sind (Webhook-URL, Tags) und die letzten 20 importierten Leads.',
+        title: 'Google lead forms: status and recent leads',
+        description: 'Shows whether Google Ads lead forms are connected as a lead source (webhook URL and tags), along with the 20 most recently imported leads.',
         inputSchema: { type: 'object', properties: { location_id: { type: 'string' } }, required: ['location_id'], additionalProperties: false },
         annotations: { readOnlyHint: true, openWorldHint: false },
         untrusted: true,
