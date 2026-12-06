@@ -275,7 +275,7 @@ URLs are masked.
 
 | App | Steps | Credentials (Apps → Direct connections) | Notes |
 | --- | --- | --- | --- |
-| Slack | `slack_post_message` | Bot token (`xoxb-…`, scope `chat:write`, `chat:write.public` for channels without invite), default channel | Thread replies via `{{var.slack_ts}}`; Slack's error codes are explained in German. Nango path prefix: none. |
+| Slack | `slack_post_message` | Bot token (`xoxb-…`, scope `chat:write`, `chat:write.public` for channels without invite), default channel | Thread replies via `{{var.slack_ts}}`; provider error codes appear in the run log. Nango path prefix: none. |
 | Microsoft Teams | `teams_post` | Webhook URL of a channel (Workflows "post to a channel when a webhook request is received", or the classic Incoming Webhook) | Posts an adaptive card with title, text and optional https button. Only Microsoft webhook hosts are accepted. |
 | Trello | `trello_create_card` | API key + token, default list id | Due date, labels, position. Nango prefix `/1`. |
 | Asana | `asana_create_task` | Personal access token, default project (or workspace) | Due date, assignee (`me`, e-mail or gid). Nango prefix `/api/1.0`. |

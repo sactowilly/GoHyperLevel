@@ -65,7 +65,7 @@ export interface ActionMeta {
   icon?: string;
   /** One line for the picker. */
   summary: string;
-  /** Longer help (a few lines, German), shown in the picker and under the step's form. */
+  /** Longer English help, shown in the picker and under the step's form. */
   doc: string;
   fields: FieldDef[];
   /** Variables/fields the step sets, e.g. ['var.total']; shown as chips so people know what to use later. */
@@ -76,7 +76,7 @@ export interface ActionMeta {
   custom?: boolean;
   /** Search words besides label and summary. */
   keywords?: string;
-  /** What has to be set up first, e.g. "Slack-Token unter Apps → Direkt-Verbindungen". */
+  /** What has to be set up first, e.g. "Slack bot token under Apps → Direct connections". */
   needs?: string;
   /** Another app/connector provides it (shown as a badge). */
   app?: string;
