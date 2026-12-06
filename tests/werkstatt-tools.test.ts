@@ -42,7 +42,7 @@ beforeAll(async () => {
   for (const loc of [A]) expect((await admin('PUT', '/api/ai/settings', { model: 'claude-opus-5-5' }, { 'x-location-id': loc })).status).toBe(200);
   t.app.services.aiReady = () => null;
   t.app.services.aiRun = async (input: any) => {
-    const body = input.purpose === 'werkstatt_plan' ? plan() : input.purpose === 'werkstatt_spec' ? { title: 'Geburtstags-Erinnerungen im Kern', spec_markdown: '## Ziel\nGeburtstage gehören zu den Kontakten.' } : input.purpose === 'werkstatt_review' ? { verdict: 'pass', summary: 'ok', checks: allOk } : pluginAnswer('geburtstags-erinnerungen');
+    const body = input.purpose === 'werkstatt_plan' ? plan() : input.purpose === 'werkstatt_spec' ? { title: 'Birthday reminders in core', spec_markdown: '## Goal\nBirthdays belong to contacts.' } : input.purpose === 'werkstatt_review' ? { verdict: 'pass', summary: 'ok', checks: allOk } : pluginAnswer('geburtstags-erinnerungen');
     return { text: JSON.stringify(body), model: 'claude-opus-5-5', stopReason: 'end_turn', usage, ms: 5 };
   };
   t.app.services.githubFetch = (async (url: string, init: any = {}) => {
@@ -183,8 +183,8 @@ describe('stage 3 „Kernfeature“: spec, GitHub issue for a coding agent, trac
     expect(r.data).toMatchObject({ status: 'issue_open', issue_number: 42, issue_url: 'https://github.com/acme/gohigh/issues/42', repo: 'acme/gohigh', agent: 'codex', issue_error: '' });
     const issue = ghCalls.find((c) => c.method === 'POST')!;
     expect(issue.url).toBe('https://api.github.com/repos/acme/gohigh/issues');
-    expect(issue.body.title).toBe('[Kernfeature] Geburtstags-Erinnerungen im Kern');
-    expect(issue.body.body).toContain('Geburtstage gehören zu den Kontakten.');
+    expect(issue.body.title).toBe('[Core feature] Birthday reminders in core');
+    expect(issue.body.body).toContain('Birthdays belong to contacts.');
     expect(issue.body.body).toContain('Geburtstags-Erinnerungen');
     expect(issue.body.body).toContain('core.');
     expect(issue.body.body).toMatch(/\n\n@codex Setze die oben beschriebene Spezifikation/);

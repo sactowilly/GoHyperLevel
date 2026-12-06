@@ -183,7 +183,7 @@ describe('stage 1 „Einrichtung“: built from existing blocks, only in the req
     // the audit log names the Werkstatt acting for the user
     const audit = (await admin('GET', '/api/audit?limit=50')).data;
     const rows = Array.isArray(audit) ? audit : audit.entries ?? audit.rows ?? [];
-    expect(JSON.stringify(rows)).toContain('Werkstatt (im Auftrag von');
+    expect(JSON.stringify(rows)).toContain('Werkstatt (on behalf of');
     // undo removes what was created
     const u = await member('POST', `/api/werkstatt/builds/${b.id}/undo`, {});
     expect(u.status).toBe(200);

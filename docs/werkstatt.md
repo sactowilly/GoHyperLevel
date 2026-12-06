@@ -9,10 +9,10 @@ then, if they prove good, for everyone.
            approval, build  sees it           (team)            (admin)           sub-account     enthalten"
 ```
 
-- **Werkstatt** (`/app/werkstatt`) is where a wish is built: *Bauen lassen* on a wish (or in the done screen of
-  "Neuer Wunsch") makes the AI propose a plan, the requester confirms it, the build runs with a log, cost tracking and
+- **Workshop** (`/app/werkstatt`) is where a request is built: *Build this* on a request (or on the confirmation screen for
+  "New request") makes the AI propose a plan, the requester confirms it, the build runs with a log, cost tracking and
   a monthly budget per sub-account.
-- **Marktplatz** (`/app/marktplatz`) is where plugins are discovered and installed – with categories, search,
+- **Marketplace** (`/app/marktplatz`) is where plugins are discovered and installed – with categories, search,
   screenshots, ratings, install counts, consent screens, updates and uninstall.
 - **Plugins** are small apps that run in a sandbox: a menu page, a panel on the contact/deal page, a dashboard widget,
   a workflow action or a scheduled job.
@@ -133,7 +133,7 @@ Costs: the plan shows the model and an estimate (typical and worst case with rep
 confirms; the build's real cost (from the provider's usage) is added to the order and to the month's total. The AI
 connection used is whatever `aiRun` resolves for the sub-account: the BYOK routing for "Text" (a sub-account's own or the
 agency's), otherwise the assistant's own Anthropic/OpenAI key. **The KI-Assistent must be switched on in the
-sub-account** (Einstellungen → KI-Assistent) – the Werkstatt shows exactly that as a hint when it is not.
+sub-account** (Settings → AI assistant) – the Workshop shows exactly that as a hint when it is not.
 
 <a id="model-gate-and-denkstufe"></a>
 ## Model gate and reasoning effort
@@ -198,17 +198,17 @@ The safety net around what AI agents build, from the first line to the Marktplat
 - **Before it runs:** static checks, the sandbox self-test with **one smoke run per entry point** (page, every panel with
   the context of its contact or deal, every widget, every action and job) – a panel that crashes fails the version even if
   the page works.
-- **Badge row on every version** (plugin page → *Versionen*): static ✓ · tests ✓ (with „3/3 Einstiegspunkte“) ·
+- **Badge row on every version** (plugin page → *Versions*): static ✓ · tests ✓ (with "3/3 entry points") ·
   security review passed · second opinion · signed / "unverified" · model and reasoning effort. Under the changelog a
   diff summary says what changed (new permissions, entry points, lines of UI and server code).
 - **Before the Marktplatz:** the AI security review (checklist, only with a top model), then – **Pro** – a **second opinion**
   by a *different* allowed top model. It must differ from the model that wrote the version and from the one that did the
   first review; it answers the same checklist independently, and the publish dialog shows both verdicts side by side
   with what differs. A failed second opinion blocks publishing; hints need the same explicit „gelesen“. When a second
-  model is connected (routing *Werkstatt: Zweitmeinung*) and the policy asks for it (default), publishing waits for it.
+  model is connected (routing *Workshop: Second opinion*) and the policy asks for it (default), publishing waits for it.
 - **While it runs:** health per plugin (errors, **average response time**, usage), the [kill switch](#kill-switch) with
   notification, and one-click rollback.
-- **Core proposals never auto-deploy.** *Als Kernfeature vorschlagen* only writes a spec and opens an issue; the pull
+- **Core proposals never auto-deploy.** *Propose as core feature* only writes a spec and opens an issue; the pull
   request needs green CI (typecheck, tests, build) and a human review, and the feature starts behind a feature flag
   (`core.<slug>`, off). The issue says so.
 
@@ -223,7 +223,7 @@ The HyperLevel Agent runs the whole lifecycle in the conversation (*Realtime Fea
    route as in the Werkstatt, same consent: the confirm must list exactly the plan's permissions). The agent itself never
    confirms a plan unless the person says „ja, bauen“ in the chat – and then the agent's confirm still asks first (class
    *sensitive*, also in „Autonom“).
-3. **Live progress:** the same card shows the step names while the build runs (polling), „Wartet auf Freigabe“ when the
+3. **Live progress:** the same card shows the step names while the build runs (polling), "Awaiting approval" when the
    policy asks for an admin's approval.
 4. **A preview card:** the finished plugin appears inline in a sandboxed frame (`sandbox="allow-scripts"`, no
    `allow-same-origin`; panels in sample-data mode) with its seals and the buttons **Open**, **Request a change** (a text
@@ -270,8 +270,8 @@ locked today and self-hosters change nothing. A future license module only has t
 | **invalid** | signature does not match the content – edited after signing or forged | refused, no way around it |
 
 Trusted keys: the built-in HyperLevel keys (`services/werkstatt/trusted-keys.ts`, public keys only; the built-in id always
-wins, nobody can claim it through the settings), `PGHL_PLUGIN_TRUSTED_KEYS` (JSON), and *Werkstatt → Richtlinien →
-Signierte Plugins*. An installation that sets `PGHL_PLUGIN_SIGNING_KEY` signs its own exports. `scripts/werkstatt-sign.mjs`
+wins, nobody can claim it through the settings), `PGHL_PLUGIN_TRUSTED_KEYS` (JSON), and *Workshop → Policy →
+Signed plugins*. An installation that sets `PGHL_PLUGIN_SIGNING_KEY` signs its own exports. `scripts/werkstatt-sign.mjs`
 makes keys and signs/verifies bundles for publishers:
 
 ```bash
@@ -327,7 +327,7 @@ runs every handler and the UI scripts in the sandbox with sample data (nothing r
 - Node's permission model does **not** restrict the network. The runner patches every function that opens a
   connection (net/tls/http/https/http2/dgram/dns) and the sandbox probe verifies it, but the strongest guarantee is
   an own network namespace: where `unshare -rn` works (Linux with user namespaces) the child runs inside one and has
-  no network device at all. The status screen (*Richtlinien → Sandbox*) shows which of the two protects this server.
+  no network device at all. The status screen (*Policy → Sandbox*) shows which of the two protects this server.
   Set `PGHL_PLUGIN_NETNS=off` to disable the namespace.
 - `vm` is not a security boundary on its own; it is one layer under the permission model, the memory cap, the
   timeout and the namespace.
@@ -372,8 +372,8 @@ older version ran before, so what it needs was accepted.
 
 ## Writing a plugin by hand
 
-You do not need the AI. A plugin is one JSON bundle (`*.gohigh-plugin.json`); *Werkstatt → Meine Plugins → Plugin
-importieren* takes it, shows the consent list and runs the same checks and self-test as for an AI-written one. *Exportieren*
+You do not need the AI. A plugin is one JSON bundle (`*.gohigh-plugin.json`); *Workshop → My plugins → Import plugin*
+takes it, shows the consent list and runs the same checks and self-test as for an AI-written one. *Export*
 makes one from any plugin you can see – that is also how self-hosters share plugins.
 
 ```json
@@ -385,15 +385,15 @@ makes one from any plugin you can see – that is also how self-hosters share pl
   "version": {
     "version": "1.0.0",
     "manifest": {
-      "name": "Hallo", "slug": "hallo", "icon": "sparkles", "version": "1.0.0",
+      "name": "Hello", "slug": "hello", "icon": "sparkles", "version": "1.0.0",
       "description": "Shows a greeting.", "category": "sonstiges",
       "scopes": ["contacts:read"],
-      "entries": { "page": { "title": "Hallo" } }
+      "entries": { "page": { "title": "Hello" } }
     },
-    "ui_html": "<div id=\"out\"></div><script>gohigh.ready(async function (ctx) { var r = await gohigh.contacts.list({ limit: 1 }); document.getElementById('out').textContent = 'Kontakte: ' + r.total; });</script>",
+    "ui_html": "<div id=\"out\"></div><script>gohigh.ready(async function (ctx) { var r = await gohigh.contacts.list({ limit: 1 }); document.getElementById('out').textContent = 'Contacts: ' + r.total; });</script>",
     "server_js": "",
     "steps": null,
-    "changelog": "Erste Version"
+    "changelog": "Initial version"
   },
   "integrity": "<sha256 over manifest, ui_html, server_js, steps – a hand-written bundle may leave it wrong; the importer is told>"
 }
@@ -446,7 +446,7 @@ Every operation also needs the user's own permission area. `storage.*` (plugin s
 ```js
 gohigh.ready(async function (ctx) {          // ctx: { entry, entity, today, location, plugin, demo }
   const { contacts } = await gohigh.contacts.list({ limit: 20 });
-  gohigh.toast('Fertig');                     // gohigh.toast(text, 'error')
+  gohigh.toast('Done');                       // gohigh.toast(text, 'error')
   gohigh.navigate('contacts/' + contacts[0].id);   // internal pages only (also <a href="contacts/<id>">)
   gohigh.resize(240);                         // pages/widgets can ask for a height
 });
@@ -470,7 +470,7 @@ gohigh.action('notify_owner', async function (input) {   // input: the manifest 
 });
 gohigh.job('daily_check', async function () {
   const today = gohigh.context.today;                      // { today, today_md, now, location, input }
-  gohigh.log('Heute ist ' + today);
+  gohigh.log('Today is ' + today);
 });
 ```
 
@@ -494,14 +494,14 @@ Steps: `{op, args?, as?}`, `{foreach, as, do, limit?}`, `{if:{path, op: eq|ne|gt
 `{set, value}`, `{result}`. At most 50 steps, 3 levels, 200 iterations. Templates: `{{input.field}}`, `{{contact.id}}`,
 `{{today}}`, `{{today_md}}`, `{{name.path|fallback}}`.
 
-**Examples** to start from (and to install from *Werkstatt → Meine Plugins → Beispiele*): `geburtstags-erinnerungen`
+**Examples** to start from (and to install from *Workshop → My plugins → Examples*): `geburtstags-erinnerungen`
 (daily job creating tasks, plus a page), `deal-ampel` (dashboard widget and page showing deals as traffic lights),
 `notizen-zusammenfassung` (contact panel, AI summary), `followup-aufgabe` (declarative workflow action). Source:
 [`examples.ts`](../server/services/werkstatt/examples.ts).
 
 ## Marktplatz
 
-- **Installing.** Per sub-account (team right "Einstellungen") or just for yourself. The consent screen lists exactly
+- **Installing.** Per sub-account (team right "Settings") or just for yourself. The consent screen lists exactly
   the manifest's permissions with their risk; the server only accepts the install when the consent equals that list.
   Plugins whose server logic or external hosts the policy does not allow cannot be installed.
 - **Updates** show the changelog since the installed version; new permissions need a new consent, unchanged ones
@@ -516,16 +516,16 @@ Steps: `{op, args?, as?}`, `{foreach, as, do, limit?}`, `{if:{path, op: eq|ne|gt
 - **Curation.** Only admins publish, in two steps: an **AI security review** (a checklist: scopes minimal, no
   exfiltration, no external resources, no dangerous APIs, data handling, writes justified, AI injection, matches
   description, robustness) merged with the program's own findings (which can only make the verdict worse), then the
-  admin's own approval. `fail` blocks, `warn` needs an explicit "ich habe die Hinweise gelesen". A review belongs to
+  admin's own approval. `fail` blocks, `warn` needs an explicit "I have read the warnings". A review belongs to
   the exact version. Only a top model reviews ([Model gate](#model-gate-mindest-modell)); with **Pro** a **second opinion**
   by a different top model comes in between ([Sicherheitsnetz](#sicherheitsnetz)). Publishing, installing and updating
-  through the Marktplatz are Pro features ([License](#license-agpl-core-and-pro)); browsing is free.
+  through the Marketplace are Pro features ([License](#license-agpl-core-and-pro)); browsing is free.
 - **Health** per plugin: installs, usage, errors (24 h / 7 d), votes of the wish, rating – and the kill switch.
 - **Export / import** as JSON bundle (see above).
 
 ## Stage 3: core features and feature flags
 
-For a popular plugin, admins choose *Als Kernfeature vorschlagen*: the AI writes a spec from the wish, the plugin's
+For a popular plugin, admins choose *Propose as core feature*: the AI writes a spec from the request, the plugin's
 code and its usage data; the **github-codex** module opens an issue in the configured repository with an
 `@codex` or `@claude` instruction (the GitHub token is the sealed one of *Settings → AI tools → GitHub for
 Codex*; repository and agent are in the policy or typed in the dialog). Without token or repository the dialog says
@@ -535,7 +535,7 @@ target version of a merged proposal) the plugin is marked **"im Kern enthalten"*
 (switched off, data kept) or **retire** (removed); everyone who had it is notified.
 
 **Feature flags** let core features roll out in stages: `Aus → Privat (chosen users) → Sub-Accounts (chosen) → Prozent
-(a stable share of sub-accounts) → Alle`, each stage including the ones before. The percentage stage is the advanced
+(a stable share of sub-accounts) → All`, each stage including the ones before. The percentage stage is the advanced
 rollout and a **Pro** feature (the other stages are free).
 
 ```ts
@@ -569,13 +569,13 @@ the admin tool are *sensitive* (a confirmation card even in „Autonom“). The 
 
 | Setting | Where | Notes |
 | --- | --- | --- |
-| Policy | Werkstatt → Richtlinien | see above |
-| AI connection | Einstellungen → KI-Anbieter / Agentur → KI-Werkzeuge | Anthropic, OpenAI or any OpenAI-compatible preset; routing "Text" decides who serves `aiRun` |
-| KI-Assistent on | Einstellungen → KI-Assistent | per sub-account |
-| Denkstufe | Einstellungen → KI-Anbieter → Denkstufe | default `xhigh`; per capability; the Werkstatt never below `high` |
+| Policy | Workshop → Policy | see above |
+| AI connection | Settings → AI providers / Agency → AI tools | Anthropic, OpenAI or any OpenAI-compatible preset; routing "Text" decides who serves `aiRun` |
+| AI assistant on | Settings → AI assistant | per sub-account |
+| Reasoning effort | Settings → AI providers → Reasoning effort | default `xhigh`; per capability; Workshop never below `high` |
 | Routing "Workshop", "Workshop: Second opinion" | Settings → AI providers → Model routing | which model builds / gives the second opinion |
-| Mindest-Modell, signierte Plugins, Zweitmeinung | Werkstatt → Richtlinien | see [Model gate](#model-gate-mindest-modell) |
-| `PGHL_PLUGIN_TRUSTED_KEYS` | environment | JSON `[{"id","label","public_key"}]`: more publishers whose signed bundles count as „signiert“ |
+| Minimum model, signed plugins, second opinion | Workshop → Policy | see [Model gate](#model-gate-mindest-modell) |
+| `PGHL_PLUGIN_TRUSTED_KEYS` | environment | JSON `[{"id","label","public_key"}]`: more publishers whose signed bundles count as "signed" |
 | `PGHL_PLUGIN_SIGNING_KEY`, `PGHL_PLUGIN_SIGNING_KEY_ID` | environment | PKCS#8 PEM (`\n` allowed) + id: this installation signs its exports with it and trusts it |
 | `PGHL_PLUGIN_NETNS=off` | environment | Do not use `unshare -rn` for the child process |
 | `PGHL_PLUGIN_SCREENSHOTS=1`, `PGHL_CHROMIUM=/path/to/chromium` | environment | Capture Marktplatz screenshots automatically with a headless Chromium on the server (off by default: it runs a browser on plugin code) |

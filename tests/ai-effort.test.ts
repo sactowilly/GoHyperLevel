@@ -33,7 +33,7 @@ describe('what a model can take (pure)', () => {
     expect(m('llama-3.3-70b-versatile', 'groq')).toBeNull();
   });
 
-  it('lowers a level to the highest the model takes and says so in plain German', () => {
+  it('lowers a level to the highest the model takes and reports it in plain English', () => {
     const sonnet = { provider: 'anthropic', wire: 'anthropic', model: 'claude-sonnet-5-5' };
     expect(planEffort(sonnet, 'xhigh')).toEqual({ requested: 'xhigh', applied: 'high', sent: true, note: 'xhigh → high, not supported by the model' });
     expect(planEffort(sonnet, 'medium')).toMatchObject({ applied: 'medium', note: '' });

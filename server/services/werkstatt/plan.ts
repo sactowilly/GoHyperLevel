@@ -62,7 +62,7 @@ export const BLOCKS: Record<string, BlockDef> = {
     undo: (id) => `/api/workflows/${id}`,
   },
   custom_field: {
-    label: 'Eigenes Kontaktfeld',
+    label: 'Custom contact field',
     doc: 'custom_field: { label, key? (a-z0-9_), type: text|textarea|number|date|select|checkbox|email|phone|url, options?:[…] for select } – Example: {"label":"Budget","type":"number"}',
     build: (p) => ({ method: 'POST', path: '/api/custom-fields', body: { label: str(p.label, 'label', 100), ...(p.key ? { key: str(p.key, 'key', 60) } : {}), type: str(p.type || 'text', 'type', 20), options: textList(p.options, 'options') } }),
     result: (r) => ({ id: idOf(r), name: String(r?.label ?? '') }),
@@ -76,8 +76,8 @@ export const BLOCKS: Record<string, BlockDef> = {
     undo: (id) => `/api/object-types/${id}`,
   },
   property: {
-    label: 'Eigenschaft an Kontakt/Firma/Objekt',
-    doc: 'property: { object: "contact"|"company"|"p_<objekt>", key, label, type, options?:[…] } – Beispiel: {"object":"company","key":"umsatz","label":"Jahresumsatz","type":"number"}',
+    label: 'Property on contact/company/object',
+    doc: 'property: { object: "contact"|"company"|"p_<object>", key, label, type, options?:[…] } – Example: {"object":"company","key":"revenue","label":"Annual revenue","type":"number"}',
     build: (p) => ({ method: 'POST', path: '/api/properties', body: { object: str(p.object, 'object', 60), key: str(p.key, 'key', 60), label: str(p.label, 'label', 100), type: str(p.type || 'text', 'type', 20), options: textList(p.options, 'options') } }),
     result: (r) => ({ id: idOf(r), name: String(r?.label ?? '') }),
     undo: (id) => `/api/properties/${id}`,
@@ -91,7 +91,7 @@ export const BLOCKS: Record<string, BlockDef> = {
   },
   dashboard: {
     label: 'Dashboard',
-    doc: 'dashboard: { name, widgets:[{title, viz, query, w?(1-12), h?(1-12)}] } – query wie bei report. Beispiel: {"name":"Vertrieb","widgets":[{"title":"Neue Kontakte","viz":"kpi","query":{"source":"contacts","measures":["count"],"range":"last_30_days"},"w":4,"h":2}]}',
+    doc: 'dashboard: { name, widgets:[{title, viz, query, w?(1-12), h?(1-12)}] } – query as for a report. Example: {"name":"Sales","widgets":[{"title":"New contacts","viz":"kpi","query":{"source":"contacts","measures":["count"],"range":"last_30_days"},"w":4,"h":2}]}',
     build: (p) => ({
       method: 'POST',
       path: '/api/reports/dashboards',
@@ -100,7 +100,7 @@ export const BLOCKS: Record<string, BlockDef> = {
         visibility: 'private',
         widgets: list(p.widgets, 'widgets', 20, true).map((w, i) => {
           const o = obj(w, 'widgets[]');
-          return { title: str(o.title || `Bericht ${i + 1}`, 'title', 120), config: { viz: str(o.viz || 'table', 'viz', 20), query: obj(o.query, 'query') }, w: Number(o.w) || 6, h: Number(o.h) || 4, x: (i % 2) * 6, y: Math.floor(i / 2) * 4 };
+          return { title: str(o.title || `Report ${i + 1}`, 'title', 120), config: { viz: str(o.viz || 'table', 'viz', 20), query: obj(o.query, 'query') }, w: Number(o.w) || 6, h: Number(o.h) || 4, x: (i % 2) * 6, y: Math.floor(i / 2) * 4 };
         }),
       },
     }),
@@ -120,8 +120,8 @@ export const BLOCKS: Record<string, BlockDef> = {
     undo: (id) => `/api/agents/${id}`,
   },
   template: {
-    label: 'Vorlage (E-Mail/SMS)',
-    doc: 'template: { name, channel: "email"|"sms", subject? (E-Mail), body } – Platzhalter {{contact.first_name|du}}. Beispiel: {"name":"Termin-Erinnerung","channel":"sms","body":"Hallo {{contact.first_name|}}, wir sehen uns morgen!"}',
+    label: 'Template (email/SMS)',
+    doc: 'template: { name, channel: "email"|"sms", subject? (email), body } – Placeholder {{contact.first_name|there}}. Example: {"name":"Appointment reminder","channel":"sms","body":"Hello {{contact.first_name|there}}, see you tomorrow!"}',
     build: (p) => ({ method: 'POST', path: '/api/templates', body: { name: str(p.name, 'name', 120), channel: p.channel === 'sms' ? 'sms' : 'email', subject: str(p.subject, 'subject', 200, false), body: str(p.body, 'body', 20_000) } }),
     result: (r) => ({ id: idOf(r), name: String(r?.name ?? ''), url: 'campaigns' }),
     undo: (id) => `/api/templates/${id}`,
@@ -142,7 +142,7 @@ export const BLOCKS: Record<string, BlockDef> = {
   },
   tag: {
     label: 'Tag',
-    doc: 'tag: { name } – Beispiel: {"name":"vip"}',
+    doc: 'tag: { name } – Example: {"name":"vip"}',
     build: (p) => ({ method: 'POST', path: '/api/tags', body: { name: str(p.name, 'name', 80) } }),
     result: (r) => ({ id: idOf(r), name: String(r?.name ?? '') }),
     undo: (id) => `/api/tags/${id}`,
@@ -186,7 +186,7 @@ export interface Created {
 /** The context stage 1 runs under: the requester's rights, shown in the audit log as the Werkstatt. */
 export function buildContext(base: Ctx | undefined, user: User, locationId: string, label: string): Ctx {
   const b = base ?? backgroundContext(user, locationId);
-  return { ...b, user: { ...user, name: `${label} (im Auftrag von ${user.name})`.slice(0, 200) }, via: 'werkstatt' as Ctx['via'], viaApiKey: false, scope: undefined, locationId, skipAfterWrite: false };
+  return { ...b, user: { ...user, name: `${label} (on behalf of ${user.name})`.slice(0, 200) }, via: 'werkstatt' as Ctx['via'], viaApiKey: false, scope: undefined, locationId, skipAfterWrite: false };
 }
 
 /** Routes stage 1 may call (the catalogue's creates and their undo) – a guard checks this for via "werkstatt". */

@@ -66,7 +66,7 @@ export function backgroundContext(user: User, locationId: string): Ctx {
 /** The context plugin calls run under: the user's rights, shown in the audit log as the plugin. */
 export function pluginContext(base: Ctx | undefined, user: User, locationId: string, pluginName: string): Ctx {
   const b = base ?? backgroundContext(user, locationId);
-  return { ...b, user: { ...user, name: `Plugin ${pluginName} (im Auftrag von ${user.name})`.slice(0, 200) }, via: 'plugin' as Ctx['via'], viaApiKey: false, scope: undefined, locationId, skipAfterWrite: false };
+  return { ...b, user: { ...user, name: `Plugin ${pluginName} (on behalf of ${user.name})`.slice(0, 200) }, via: 'plugin' as Ctx['via'], viaApiKey: false, scope: undefined, locationId, skipAfterWrite: false };
 }
 
 /** Does the user have the permission area behind a scope? */
@@ -103,7 +103,7 @@ export class Bridge {
       record(kind, `${name}: ${detail}`);
       return new HttpError(status, message);
     };
-    if (!def) throw fault('denied', 400, `Unbekannte Funktion „${name}“.`);
+    if (!def) throw fault('denied', 400, `Unknown operation "${name}".`);
     if (def.scope && !manifest.scopes.includes(def.scope)) throw fault('denied', 403, `"${plugin.name}" did not request the "${def.scope}" permission in its manifest.`, `scope ${def.scope} is missing from the manifest`);
     if (++this.calls > this.maxCalls) throw fault('error', 429, `Too many calls in one run (maximum ${this.maxCalls}).`);
     let size = 0;
@@ -113,10 +113,10 @@ export class Bridge {
       throw bad("The input is not valid JSON.");
     }
     if (size > MAX_ARGS_BYTES) throw bad("The input is too large.");
-    // The user's own rights: a client login without "Kontakte" cannot read contacts through a plugin either.
-    if (def.scope && !userMayScope(user, def.scope)) throw new HttpError(403, `You lack the “${SCOPES[def.scope]?.area}” permission for this function.`);
+    // The user's own rights: a client login without "Contacts" cannot read contacts through a plugin either.
+    if (def.scope && !userMayScope(user, def.scope)) throw new HttpError(403, `You lack the "${SCOPES[def.scope]?.area}" permission for this function.`);
     if (this.o.dry) {
-      record('call', `${name} (Vorschau)`);
+      record('call', `${name} (preview)`);
       return sampleFor(name, app.location(locationId)?.timezone || 'Europe/Berlin');
     }
     try {

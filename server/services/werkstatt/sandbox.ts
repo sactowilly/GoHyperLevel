@@ -193,7 +193,7 @@ export function probeSandbox(force = false): Promise<SandboxStatus> {
         try {
           child = launch(DEFAULT_MEMORY);
         } catch (e) {
-          return finish({ ok: false, reason: `Start fehlgeschlagen: ${(e as Error).message}` });
+          return finish({ ok: false, reason: `Failed to start: ${(e as Error).message}` });
         }
         const timer = setTimeout(() => (child.kill('SIGKILL'), finish({ ok: false, reason: 'The sandbox is not responding (time limit).' })), 8000);
         let got = false;
@@ -210,7 +210,7 @@ export function probeSandbox(force = false): Promise<SandboxStatus> {
             clearTimeout(timer);
             child.kill('SIGKILL');
             const p = m.probe as Record<string, any> | undefined;
-            if (!p) return finish({ ok: false, reason: String(m.error ?? 'Keine Antwort') });
+            if (!p) return finish({ ok: false, reason: String(m.error ?? 'No response') });
             const closed = (v: unknown) => typeof v === 'string' && v.startsWith('blocked');
             const ctx = p.context ?? {};
             const problems = [

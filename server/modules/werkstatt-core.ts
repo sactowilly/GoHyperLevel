@@ -79,10 +79,10 @@ export const werkstattCoreModule: Module = {
       const gh = issues();
       const policy = loadPolicy(app);
       const locId = githubLocation(current);
-      if (!gh) return { ready: false, location: locId, hint: 'GitHub ist in dieser Installation nicht verfügbar.' };
-      if (!gh.hasToken(locId)) return { ready: false, location: locId, hint: `Es ist noch kein GitHub-Token hinterlegt${app.location(locId) ? ` (Sub-Account „${app.location(locId)!.name}“)` : ''}: Einstellungen → KI-Werkzeuge → „GitHub für Codex“ → Token eintragen. Die Spezifikation wird trotzdem erstellt; das Issue legst du danach unter Werkstatt → Kernfeatures an.` };
+      if (!gh) return { ready: false, location: locId, hint: 'GitHub is not available in this installation.' };
+      if (!gh.hasToken(locId)) return { ready: false, location: locId, hint: `No GitHub token is configured yet${app.location(locId) ? ` (sub-account "${app.location(locId)!.name}")` : ''}. Go to Settings → AI tools → "GitHub for Codex" and add a token. The specification will still be created; you can open the issue later under Workshop → Core features.` };
       const repo = repoWanted || policy.core.repo || gh.defaultRepo?.(locId) || '';
-      if (!repo) return { ready: false, location: locId, hint: 'Es ist noch kein Repository festgelegt: Werkstatt → Richtlinien → Kernfeatures → „GitHub-Repository“ (besitzer/name) eintragen. Die Spezifikation wird trotzdem erstellt.' };
+      if (!repo) return { ready: false, location: locId, hint: 'No repository is configured yet. Go to Workshop → Policy → Core features and enter the GitHub repository (owner/name). The specification will still be created.' };
       return { ready: true, location: locId, hint: '' };
     };
 
@@ -93,15 +93,15 @@ export const werkstattCoreModule: Module = {
       const body = [
         spec,
         '---',
-        `**Ausgangspunkt:** Plugin „${p.name}“ (Version ${v?.version ?? '?'}) aus der ${NAMES.werkstatt}${wish ? `, Wunsch „${wish.title}“ (${app.baseUrl()}/app/wishes/${p.wish_id})` : ''}.`,
-        `**Nutzung:** ${h.installs} Installation${h.installs === 1 ? '' : 'en'}, ${h.usage_30d} Nutzungen in 30 Tagen, ${h.errors_7d} Fehler in 7 Tagen, ${h.votes} Stimmen${h.rating !== null ? `, Bewertung ${h.rating}/5` : ''}.`,
-        `**Kein automatisches Ausrollen:** Dieser Vorschlag wird nie von selbst ausgeliefert – der Pull Request braucht grüne CI (Typprüfung, Tests, Build) und ein Review durch einen Menschen, und das Feature startet ausgeschaltet.`,
-        `**Feature-Flag:** Bitte hinter dem Flag \`${flag}\` einführen (\`app.services.flags.enabled('${flag}', { locationId, userId })\`), damit es stufenweise freigegeben werden kann (privat → Sub-Account → Prozent → alle).`,
+        `**Source:** Plugin "${p.name}" (version ${v?.version ?? '?'}) from ${NAMES.werkstatt}${wish ? `, request "${wish.title}" (${app.baseUrl()}/app/wishes/${p.wish_id})` : ''}.`,
+        `**Usage:** ${h.installs} installation${h.installs === 1 ? '' : 's'}, ${h.usage_30d} uses in 30 days, ${h.errors_7d} errors in 7 days, ${h.votes} votes${h.rating !== null ? `, rating ${h.rating}/5` : ''}.`,
+        `**No automatic rollout:** This proposal is never deployed on its own. The pull request needs green CI (typecheck, tests, build) and human review; the feature starts disabled.`,
+        `**Feature flag:** Put the implementation behind the \`${flag}\` flag (\`app.services.flags.enabled('${flag}', { locationId, userId })\`) so it can be rolled out in stages (private → sub-account → percentage → all).`,
         v ? `<details><summary>Manifest des Plugins</summary>\n\n\`\`\`json\n${JSON.stringify(v.manifest, null, 2)}\n\`\`\`\n</details>` : '',
       ]
         .filter(Boolean)
         .join('\n\n');
-      return { body, prompt: `Setze die oben beschriebene Spezifikation als festen Bestandteil des Produkts um – als eigenes Modul (siehe docs/code-layout.md bzw. docs/architecture.md), mit deutscher Oberfläche, Tests, Dokumentation und hinter dem Feature-Flag ${flag}. Öffne dazu einen Pull Request.` };
+      return { body, prompt: `Implement the specification above as a core product feature in its own module (see docs/code-layout.md or docs/architecture.md), with an English-language interface, tests, documentation, and the ${flag} feature flag. Open a pull request.` };
     };
 
     const createIssue = async (r: Row, current: string): Promise<{ ok: boolean; error?: string }> => {
@@ -115,7 +115,7 @@ export const werkstattCoreModule: Module = {
       const locId = r.github_location_id || githubLocation(current);
       const { body, prompt } = issueBody(p, r.spec, r.flag);
       try {
-        const i = await gh.create(locId, { repo: r.repo || loadPolicy(app).core.repo || undefined, title: `[Kernfeature] ${r.title}`.slice(0, 240), body, prompt, labels: ['kernfeature', 'plugin'], agent: r.agent });
+        const i = await gh.create(locId, { repo: r.repo || loadPolicy(app).core.repo || undefined, title: `[Core feature] ${r.title}`.slice(0, 240), body, prompt, labels: ['kernfeature', 'plugin'], agent: r.agent });
         set(r.id, { status: 'issue_open', issue_number: Number(i.number) || null, issue_url: i.url, repo: i.repo, github_location_id: locId, error: '' });
         db.run(`UPDATE plugins SET core_status = 'proposed', updated_at = ? WHERE id = ?`, now(), p.id);
         return { ok: true };
@@ -159,13 +159,13 @@ export const werkstattCoreModule: Module = {
       if (refused) throw new HttpError(409, refused);
       const wish = p.wish_id ? db.get<{ title: string; body: string }>('SELECT title, body FROM feedback_items WHERE id = ?', p.wish_id) : undefined;
       const h = healthOf(app, p.id);
-      const usage = `${h.installs} Installation(en), ${h.usage_30d} Nutzungen in 30 Tagen, ${h.errors_7d} Fehler in 7 Tagen, ${h.votes} Stimmen, Bewertung ${h.rating ?? 'keine'} (${h.reviews}).`;
-      const r = await run!({ locationId: ctx.locationId, purpose: 'werkstatt_spec', system: [{ text: SPEC_SYSTEM, cache: true }], user: specUser({ wish: wish ? `${wish.title}\n${wish.body}` : `(kein Wunsch verknüpft) ${p.description}`, manifest: v.manifest, ui_html: v.ui_html, server_js: v.server_js, steps: v.steps, usage }), schema: SPEC_SCHEMA, maxTokens: 6000, timeoutMs: 240_000, userId: ctx.user!.id });
+      const usage = `${h.installs} installations, ${h.usage_30d} uses in 30 days, ${h.errors_7d} errors in 7 days, ${h.votes} votes, rating ${h.rating ?? 'none'} (${h.reviews}).`;
+      const r = await run!({ locationId: ctx.locationId, purpose: 'werkstatt_spec', system: [{ text: SPEC_SYSTEM, cache: true }], user: specUser({ wish: wish ? `${wish.title}\n${wish.body}` : `(no request linked) ${p.description}`, manifest: v.manifest, ui_html: v.ui_html, server_js: v.server_js, steps: v.steps, usage }), schema: SPEC_SCHEMA, maxTokens: 6000, timeoutMs: 240_000, userId: ctx.user!.id });
       callCost(app, ctx.locationId, r);
       const parsed = parseSpec(r.text);
       if (!parsed.ok) throw new HttpError(502, `The AI did not return a usable specification (${parsed.error}).`);
       const flag = `core.${p.slug}`.slice(0, 59);
-      (app.services.flags as { define?: Function } | undefined)?.define?.(flag, { description: `Kernfeature aus dem Plugin „${p.name}“` });
+      (app.services.flags as { define?: Function } | undefined)?.define?.(flag, { description: `Core feature from plugin "${p.name}"` });
       const row = { id: newId(), plugin_id: p.id, status: 'spec', repo, agent, github_location_id: '', issue_number: null, issue_url: '', title: parsed.value.title, spec: parsed.value.spec, flag, prs: '[]', target_version: targetVersion, shipped_version: '', core_action: coreAction, error: '', last_checked_at: null, created_by: (ctx.user as User).id, created_at: now(), updated_at: now() };
       db.insert('plugin_core', row);
       const res = ctx.body?.create_issue === false ? { ok: true } : await createIssue(row, ctx.locationId);
@@ -224,7 +224,7 @@ export const werkstattCoreModule: Module = {
       } else db.run('UPDATE plugin_installs SET enabled = 0, updated_at = ? WHERE plugin_id = ?', now(), p.id);
       db.run(`UPDATE plugins SET status = 'in_core', core_status = 'shipped', core_version = ?, updated_at = ? WHERE id = ?`, version, now(), p.id);
       set(r.id, { status: 'shipped', shipped_version: version, core_action: action });
-      if (people.length) void Promise.resolve(app.services.pushNotify?.({ userIds: people, kind: 'plugin', title: `„${p.name}“ ist jetzt ${NAMES.inCore}`, body: `Ab Version ${version} gehört die Funktion fest zu ${app.services.brandName?.() ?? 'HyperLevel'}.${action === 'migrate' ? ' Das Plugin ist abgeschaltet, die Daten bleiben erhalten.' : ''}`, url: '/app/marktplatz', tag: `plugin-core-${p.id}` })).catch(() => {});
+      if (people.length) void Promise.resolve(app.services.pushNotify?.({ userIds: people, kind: 'plugin', title: `"${p.name}" is now ${NAMES.inCore}`, body: `Starting with version ${version}, this feature is part of ${app.services.brandName?.() ?? 'HyperLevel'}.${action === 'migrate' ? ' The plugin is disabled; its data is preserved.' : ''}`, url: '/app/marktplatz', tag: `plugin-core-${p.id}` })).catch(() => {});
     };
     router.post('/api/werkstatt/core/:id/ship', 'admin', (ctx) => {
       const r = get(ctx.params.id);

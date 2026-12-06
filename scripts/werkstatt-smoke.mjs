@@ -33,10 +33,10 @@ if (flag('help') || flag('h')) {
 const base = opt('base', 'PGHL_BASE_URL').replace(/\/$/, '');
 const key = opt('key', 'PGHL_AGENCY_KEY');
 const session = opt('session', 'PGHL_SESSION');
-const wish = opt('wish') || 'Ich möchte auf einen Blick sehen, welche Deals seit über 14 Tagen nicht angefasst wurden – als Ampel (grün, gelb, rot).';
+const wish = opt('wish') || 'I want to see at a glance which deals have not been touched for over 14 days, with green, yellow, and red indicators.';
 const json = flag('json');
 if (!base || (!key && !session)) {
-  console.error('Es fehlt die Adresse (PGHL_BASE_URL) oder ein Agentur-Schlüssel (PGHL_AGENCY_KEY) bzw. eine Sitzung (PGHL_SESSION). Mit --help siehst du alles.');
+  console.error('Missing the URL (PGHL_BASE_URL), agency key (PGHL_AGENCY_KEY), or session (PGHL_SESSION). Run with --help for details.');
   process.exit(2);
 }
 
@@ -70,98 +70,98 @@ async function call(method, path, body, extra = {}) {
   }
   return { ok: res.ok, status: res.status, data };
 }
-const err = (r) => (r.status === 0 ? `Keine Verbindung: ${r.data}` : `${r.status} ${typeof r.data === 'object' && r.data?.error ? r.data.error : String(r.data).slice(0, 120)}`);
-const usd = (n) => `${Number(n).toLocaleString('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} $`;
+const err = (r) => (r.status === 0 ? `Connection failed: ${r.data}` : `${r.status} ${typeof r.data === 'object' && r.data?.error ? r.data.error : String(r.data).slice(0, 120)}`);
+const usd = (n) => `$${Number(n).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 
 async function main() {
-  head(`Verbindung zu ${base}`);
+  head(`Connecting to ${base}`);
   const health = await fetch(`${base}/healthz`).then((r) => r.ok).catch(() => false);
-  out(health ? 'ok' : 'warn', health ? 'Server antwortet (/healthz)' : 'Kein /healthz – Adresse prüfen');
+  out(health ? 'ok' : 'warn', health ? 'Server responds (/healthz)' : 'No /healthz response; check the URL');
 
   const locs = await call('GET', '/api/locations');
   if (!locs.ok) {
-    out('fail', 'Anmeldung mit diesem Schlüssel/dieser Sitzung abgelehnt', `${err(locs)}\nBraucht Admin-Rechte (Agentur-Schlüssel mit „schreiben“ oder Admin-Sitzung).`);
+    out('fail', 'Login rejected for this key or session', `${err(locs)}\nAdmin access is required (an agency key with write access or an admin session).`);
     return;
   }
-  out('ok', 'Anmeldung als Admin', `${locs.data.length} Sub-Account${locs.data.length === 1 ? '' : 's'}`);
+  out('ok', 'Logged in as admin', `${locs.data.length} sub-account${locs.data.length === 1 ? '' : 's'}`);
   const want = opt('location').toLowerCase();
   const pick = want ? locs.data.find((l) => l.id === opt('location') || String(l.name).toLowerCase() === want) ?? locs.data.find((l) => String(l.name).toLowerCase().includes(want)) : locs.data[0];
   if (!pick) {
-    out('fail', `Sub-Account „${opt('location')}“ nicht gefunden`, `Vorhanden: ${locs.data.map((l) => l.name).join(', ')}`);
+    out('fail', `Sub-account "${opt('location')}" not found`, `Available: ${locs.data.map((l) => l.name).join(', ')}`);
     return;
   }
   location = pick.id;
-  out('info', `Geprüft wird Sub-Account „${pick.name}“`, pick.id);
+  out('info', `Checking sub-account "${pick.name}"`, pick.id);
 
-  head('Richtlinie (Werkstatt → Richtlinien)');
+  head('Policy (Workshop → Policy)');
   const pol = await call('GET', '/api/werkstatt/policy');
-  if (!pol.ok) out('fail', 'Richtlinie nicht lesbar', err(pol));
+  if (!pol.ok) out('fail', 'Unable to read policy', err(pol));
   else {
     const p = pol.data.policy;
     const names = (ids, list, f) => ids.map((id) => list.find((x) => x.id === id)).filter(Boolean).map(f);
-    out('info', `Wer darf bauen: ${{ admins: 'nur Admins (Standard)', team: 'das Team', everyone: 'alle Personen' }[p.who] ?? p.who}`);
+    out('info', `Who can build: ${{ admins: 'admins only (default)', team: 'the team', everyone: 'everyone' }[p.who] ?? p.who}`);
     const users = names(p.allow_users, pol.data.users, (u) => `${u.name} (${u.email})`);
     const locsAllowed = names(p.allow_locations, pol.data.locations, (l) => l.name);
-    out('info', `Zusätzlich freigeschaltet: ${users.length ? users.join(', ') : 'keine Person'}${locsAllowed.length ? ` · Sub-Accounts: ${locsAllowed.join(', ')}` : ''}`);
-    out('info', `Freigabe durch Admin: ${p.approval ? 'ja (mit App-Hinweis, Push und E-Mail)' : 'nein'} · Monatsbudget ${usd(p.budgets?.[pick.id] ?? p.budget_usd)} je Sub-Account · Korrekturrunden der KI: ${p.repair_rounds}`);
+    out('info', `Additional allowlist: ${users.length ? users.join(', ') : 'no users'}${locsAllowed.length ? ` · Sub-accounts: ${locsAllowed.join(', ')}` : ''}`);
+    out('info', `Admin approval: ${p.approval ? 'yes (in-app notice, push, and email)' : 'no'} · Monthly budget ${usd(p.budgets?.[pick.id] ?? p.budget_usd)} per sub-account · AI repair rounds: ${p.repair_rounds}`);
     const gate = p.model_gate;
-    out('info', `Mindest-Modell: ${gate.enabled ? `nur Spitzenmodelle${gate.newer ? ' (auch neuere Versionen)' : ''}${gate.extra.length ? `, eigene Muster: ${gate.extra.join(', ')}` : ''}; Einrichtungen mit dem normalen Modell: ${gate.stage1_normal ? 'ja' : 'nein'}` : 'ausgeschaltet – jedes Modell ist erlaubt'}`);
+    out('info', `Model gate: ${gate.enabled ? `top-tier models only${gate.newer ? ' (including newer versions)' : ''}${gate.extra.length ? `, custom patterns: ${gate.extra.join(', ')}` : ''}; stage 1 with standard models: ${gate.stage1_normal ? 'yes' : 'no'}` : 'disabled; all models are allowed'}`);
     const lic = pol.data.license;
-    out('info', `Pro-Funktionen (Marktplatz, signierte Plugins, Zweitmeinung, Prozent-Rollout): ${lic.pro ? `freigeschaltet${lic.stub ? ' (kein Lizenzsystem eingebaut – alles an)' : ''}` : 'GESPERRT – keine Pro-Lizenz'} · eigene Signatur-Schlüssel: ${p.trusted_keys.length}`);
-    out('info', `Server-Logik: ${p.server_logic} · Kernfeatures: ${p.core.repo ? `${p.core.repo} (${p.core.agent === 'claude' ? '@claude' : '@codex'})` : 'noch kein Repository'}`);
+    out('info', `Pro features (marketplace, signed plugins, second opinion, percentage rollout): ${lic.pro ? `enabled${lic.stub ? ' (no license system is built in; all features are on)' : ''}` : 'LOCKED — no Pro license'} · custom signing keys: ${p.trusted_keys.length}`);
+    out('info', `Server logic: ${p.server_logic} · Core features: ${p.core.repo ? `${p.core.repo} (${p.core.agent === 'claude' ? '@claude' : '@codex'})` : 'no repository configured'}`);
     const sb = pol.data.sandbox;
-    out(sb.ok ? 'ok' : 'warn', sb.ok ? `Skript-Sandbox bereit (Node ${sb.node}, Netzwerk: ${sb.network === 'namespace' ? 'eigener Namensraum' : 'Sperre im Prozess'})` : 'Skript-Sandbox nicht verfügbar – nur deklarative Plugins', sb.reason ?? '');
+    out(sb.ok ? 'ok' : 'warn', sb.ok ? `Script sandbox ready (Node ${sb.node}, network: ${sb.network === 'namespace' ? 'namespace isolation' : 'process-level restriction'})` : 'Script sandbox unavailable; declarative plugins only', sb.reason ?? '');
     const who = opt('user').toLowerCase();
     if (who) {
       const u = pol.data.users.find((x) => String(x.email).toLowerCase() === who);
-      if (!u) out('warn', `Person ${who} nicht gefunden`);
+      if (!u) out('warn', `User ${who} not found`);
       else {
         const granted = p.allow_users.includes(u.id);
         const may = u.role === 'admin' || granted || p.who === 'everyone' || p.who === 'team';
-        out(may ? 'ok' : 'warn', `${u.name} darf bauen: ${may ? 'ja' : 'nein'}`, u.role === 'admin' ? 'Admin' : granted ? 'ausdrücklich freigeschaltet' : p.who === 'team' ? 'Team (Recht „Einstellungen“ nötig)' : p.who === 'everyone' ? 'alle dürfen' : 'nur Admins – unter „Zusätzlich erlaubte Personen“ freischalten');
+        out(may ? 'ok' : 'warn', `${u.name} can build: ${may ? 'yes' : 'no'}`, u.role === 'admin' ? 'Admin' : granted ? 'explicitly allowlisted' : p.who === 'team' ? 'Team (Settings permission required)' : p.who === 'everyone' ? 'everyone is allowed' : 'admins only; add this user under "Additional allowlist"');
       }
     }
   }
 
-  head('KI-Verbindungen (Einstellungen → KI-Anbieter)');
+  head('AI connections (Settings → AI providers)');
   const ai = await call('GET', '/api/ai-connections');
-  if (!ai.ok) out('warn', 'KI-Verbindungen nicht lesbar', err(ai));
+  if (!ai.ok) out('warn', 'Unable to read AI connections', err(ai));
   else {
     const list = ai.data.connections.filter((c) => (c.capabilities ?? []).includes('text'));
-    if (!list.length) out('info', 'Keine eigene Text-Verbindung eingetragen (dann zählt der Anthropic-/OpenAI-Schlüssel des KI-Assistenten)');
-    for (const c of list) out(c.enabled && c.key_set ? 'ok' : 'warn', `${c.label || c.provider_label} (${c.scope === 'agency' ? 'Agentur' : 'Sub-Account'}, ${c.provider}) – Modell ${c.models?.text || c.model || '?'}`, `${c.enabled ? 'an' : 'AUS'} · Schlüssel ${c.key_set ? c.key_hint : 'FEHLT'}${c.status ? ` · letzte Prüfung: ${c.status}` : ''}`);
+    if (!list.length) out('info', 'No custom text connection configured (the AI assistant Anthropic/OpenAI key is used instead)');
+    for (const c of list) out(c.enabled && c.key_set ? 'ok' : 'warn', `${c.label || c.provider_label} (${c.scope === 'agency' ? 'agency' : 'sub-account'}, ${c.provider}) – model ${c.models?.text || c.model || '?'}`, `${c.enabled ? 'on' : 'OFF'} · key ${c.key_set ? c.key_hint : 'MISSING'}${c.status ? ` · last check: ${c.status}` : ''}`);
     const eff = ai.data.routing?.effective?.text;
-    out(eff ? 'ok' : 'info', eff ? `Text-Anfragen laufen über „${eff.label}“ (${eff.model})` : 'Kein Routing für Text – es gilt der Anbieter des KI-Assistenten');
+    out(eff ? 'ok' : 'info', eff ? `Text requests use "${eff.label}" (${eff.model})` : 'No text routing configured; using the AI assistant provider');
   }
 
-  head('Trockenlauf: Plan für einen Beispielwunsch (ohne KI-Aufruf, ohne Kosten)');
+  head('Dry run: plan for an example request (no AI call or cost)');
   const dry = await call('GET', `/api/werkstatt/dry-run?text=${encodeURIComponent(wish)}`);
-  if (!dry.ok) out('fail', 'Trockenlauf fehlgeschlagen', err(dry));
+  if (!dry.ok) out('fail', 'Dry run failed', err(dry));
   else {
     const d = dry.data;
-    out('info', `Wunsch: ${wish.slice(0, 110)}${wish.length > 110 ? ' …' : ''}`);
-    out(d.policy.allowed ? 'ok' : 'fail', d.policy.allowed ? 'Richtlinie erlaubt das Bauen' : 'Richtlinie verbietet das Bauen', d.policy.allowed ? `Freigabe nötig: ${d.policy.needs_approval ? 'ja' : 'nein'}` : d.problems[0]);
-    out(d.ai.ready ? 'ok' : 'fail', d.ai.ready ? `KI bereit: ${d.ai.label} · ${d.ai.model}${d.ai.key_source ? ` (Schlüssel: ${d.ai.key_source})` : ''}` : 'KI nicht bereit', d.ai.problem ?? '');
+    out('info', `Request: ${wish.slice(0, 110)}${wish.length > 110 ? ' …' : ''}`);
+    out(d.policy.allowed ? 'ok' : 'fail', d.policy.allowed ? 'Policy allows building' : 'Policy blocks building', d.policy.allowed ? `Approval required: ${d.policy.needs_approval ? 'yes' : 'no'}` : d.problems[0]);
+    out(d.ai.ready ? 'ok' : 'fail', d.ai.ready ? `AI ready: ${d.ai.label} · ${d.ai.model}${d.ai.key_source ? ` (key: ${d.ai.key_source})` : ''}` : 'AI is not ready', d.ai.problem ?? '');
     const g = d.model_gate;
-    out(g.ok ? 'ok' : 'warn', g.ok ? `Modell für Mini-Apps: ${g.model}${g.matched ? ` (${g.matched})` : ''}` : `Das Modell „${g.model}“ ist kein Spitzenmodell – Mini-Apps lassen sich damit nicht bauen`, g.ok ? `Denkstufe ${g.effort.label || 'nicht gesendet'}${g.effort.note ? ` – ${g.effort.note}` : ''}` : `${g.message}\nEinrichtungen (Stufe 1) planen und bauen: ${g.plan_ok ? 'ja' : 'nein'}`);
-    out(g.review.model ? (g.review.ok && g.review.differs ? 'ok' : 'warn') : 'info', g.review.model ? `Zweitmeinung (Pro): ${g.review.model}${g.review.ok ? '' : ' – kein Spitzenmodell'}${g.review.differs ? '' : ' – dasselbe Modell wie beim Bauen'}` : 'Zweitmeinung (Pro): noch kein zweites Modell eingestellt (KI-Anbieter → „Werkstatt: Zweitmeinung“)');
+    out(g.ok ? 'ok' : 'warn', g.ok ? `Model for mini-apps: ${g.model}${g.matched ? ` (${g.matched})` : ''}` : `Model "${g.model}" is not top-tier; mini-apps cannot be built with it`, g.ok ? `Reasoning level ${g.effort.label || 'not sent'}${g.effort.note ? ` – ${g.effort.note}` : ''}` : `${g.message}\nStage 1 planning and building: ${g.plan_ok ? 'yes' : 'no'}`);
+    out(g.review.model ? (g.review.ok && g.review.differs ? 'ok' : 'warn') : 'info', g.review.model ? `Second opinion (Pro): ${g.review.model}${g.review.ok ? '' : ' – not a top-tier model'}${g.review.differs ? '' : ' – same model used for building'}` : 'Second opinion (Pro): no second model configured (AI providers → "Workshop: Second opinion")');
     out(d.budget.problem ? 'fail' : 'ok', `Budget: ${usd(d.budget.used_usd)} von ${usd(d.budget.limit_usd)} verbraucht`, d.budget.problem ?? '');
-    out('info', `Kosten (geschätzt): Plan ≈ ${usd(d.estimate.plan.typical_usd)} · Mini-App ≈ ${usd(d.estimate.build.typical_usd)} (höchstens ${usd(d.estimate.build.max_usd)}) · Änderung ≈ ${usd(d.estimate.change.typical_usd)}`);
+    out('info', `Estimated cost: plan ≈ ${usd(d.estimate.plan.typical_usd)} · mini-app ≈ ${usd(d.estimate.build.typical_usd)} (up to ${usd(d.estimate.build.max_usd)}) · change ≈ ${usd(d.estimate.change.typical_usd)}`);
     out('info', `Prompt: etwa ${d.prompt.approx_tokens} Token + Schema ${d.prompt.schema_bytes} Byte`);
-    out(d.sandbox.ok ? 'ok' : 'warn', d.sandbox.ok ? 'Sandbox für Plugin-Skripte bereit' : 'Sandbox nicht verfügbar', d.sandbox.reason ?? '');
+    out(d.sandbox.ok ? 'ok' : 'warn', d.sandbox.ok ? 'Plugin script sandbox ready' : 'Sandbox unavailable', d.sandbox.reason ?? '');
     for (const p of d.problems) if (!results.some((r) => r.detail === p || r.title === p)) out('fail', p);
     out('info', d.note);
   }
 
-  head('Kernfeature-Vorschläge (GitHub)');
+  head('Core feature proposals (GitHub)');
   const gh = await call('GET', '/api/werkstatt/core/github');
-  if (!gh.ok) out('warn', 'GitHub-Status nicht lesbar', err(gh));
-  else out(gh.data.ready ? 'ok' : 'warn', gh.data.ready ? 'GitHub-Token und Repository sind eingerichtet' : 'Kernfeature-Issues noch nicht möglich', gh.data.hint);
+  if (!gh.ok) out('warn', 'Unable to read GitHub status', err(gh));
+  else out(gh.data.ready ? 'ok' : 'warn', gh.data.ready ? 'GitHub token and repository are configured' : 'Core feature issues are not available yet', gh.data.hint);
 
   if (flag('live-plan')) {
-    head('Echter Plan (verbraucht KI-Budget!)');
+    head('Live plan (uses AI budget!)');
     const b = await call('POST', '/api/werkstatt/builds', { text: wish });
-    if (!b.ok) out('fail', 'Auftrag nicht angelegt', err(b));
+    if (!b.ok) out('fail', 'Build request was not created', err(b));
     else {
       let cur = b.data;
       for (let i = 0; i < 90 && cur.status === 'planning'; i++) {
@@ -173,10 +173,10 @@ async function main() {
         }
       }
       if (!json) process.stdout.write('\n');
-      if (cur.status === 'planned') out('ok', `Plan: ${cur.plan.title} (Stufe ${cur.stage}: ${cur.stage_label})`, `${cur.plan.summary}\nKosten bisher ${usd(cur.cost_usd)}`);
-      else out('fail', `Plan nicht erstellt (${cur.status_label})`, cur.error);
+      if (cur.status === 'planned') out('ok', `Plan: ${cur.plan.title} (stage ${cur.stage}: ${cur.stage_label})`, `${cur.plan.summary}\nCost so far ${usd(cur.cost_usd)}`);
+      else out('fail', `Plan was not created (${cur.status_label})`, cur.error);
       await call('POST', `/api/werkstatt/builds/${b.data.id}/cancel`);
-      out('info', 'Auftrag wieder abgebrochen – es wurde nichts gebaut');
+      out('info', 'Build request cancelled; nothing was built');
     }
   }
 }
@@ -185,5 +185,5 @@ await main();
 const fails = results.filter((r) => r.level === 'fail').length;
 const warns = results.filter((r) => r.level === 'warn').length;
 if (json) console.log(JSON.stringify({ ok: fails === 0, fails, warns, results }, null, 2));
-else console.log(`\n${fails ? `${fails} Problem${fails === 1 ? '' : 'e'}` : 'Alles Nötige ist da'}${warns ? `, ${warns} Hinweis${warns === 1 ? '' : 'e'}` : ''}.`);
+else console.log(`\n${fails ? `${fails} issue${fails === 1 ? '' : 's'}` : 'Everything is ready'}${warns ? `, ${warns} warning${warns === 1 ? '' : 's'}` : ''}.`);
 process.exit(fails ? 1 : 0);

@@ -82,18 +82,18 @@ const answer = (key: string, ui = '', changelog = 'Erste Version') => {
     ui_html: e.ui_html + ui, server_js: e.server_js, steps_json: e.steps ? JSON.stringify(e.steps) : '', changelog, notes: [],
   };
 };
-const planOf = (key: string) => ({ stage: 2, title: EXAMPLES[key].manifest.name, summary: EXAMPLES[key].manifest.description, rationale: 'Eine eigene Ansicht ist nötig, die Bausteine zeigen keine Ampel.', steps: [], manifest_json: JSON.stringify(EXAMPLES[key].manifest), notes: [] });
-const okReview = (verdict = 'pass', note = 'Geprüft – unauffällig.') => ({
+const planOf = (key: string) => ({ stage: 2, title: EXAMPLES[key].manifest.name, summary: EXAMPLES[key].manifest.description, rationale: 'A custom view is needed because the available building blocks do not show a status indicator.', steps: [], manifest_json: JSON.stringify(EXAMPLES[key].manifest), notes: [] });
+const okReview = (verdict = 'pass', note = 'Reviewed — no issues found.') => ({
   verdict,
-  summary: verdict === 'pass' ? 'Das Plugin liest nur die nötigen Daten und hat keinen Weg nach außen.' : 'Das Plugin ist unbedenklich, die Berechtigungen könnten aber enger sein.',
-  checks: REVIEW_CHECKS.map(([id]) => ({ id, ok: verdict === 'pass' || id !== 'scopes-minimal', note: verdict === 'pass' || id !== 'scopes-minimal' ? note : 'Mehr Rechte als der Code braucht.' })),
+  summary: verdict === 'pass' ? 'The plugin reads only the data it needs and cannot contact external services.' : 'The plugin appears safe, but its permissions could be narrower.',
+  checks: REVIEW_CHECKS.map(([id]) => ({ id, ok: verdict === 'pass' || id !== 'scopes-minimal', note: verdict === 'pass' || id !== 'scopes-minimal' ? note : 'The plugin requests more permissions than its code needs.' })),
 });
 let wished = 'deal-ampel';
 let ui = '';
-const effort = { requested: 'xhigh', applied: 'high', sent: true, note: 'xhigh → high, vom Modell nicht unterstützt' };
+const effort = { requested: 'xhigh', applied: 'high', sent: true, note: 'xhigh → high; unsupported by the model' };
 app.services.aiReady = () => null;
 app.services.aiRun = async (input: any) => {
-  const body = input.purpose === 'werkstatt_plan' ? planOf(wished) : input.purpose === 'werkstatt_review' ? okReview() : input.purpose === 'werkstatt_review2' ? okReview('warn') : answer(wished, ui, ui ? 'Hinweiszeile ergänzt' : 'Erste Version');
+  const body = input.purpose === 'werkstatt_plan' ? planOf(wished) : input.purpose === 'werkstatt_review' ? okReview() : input.purpose === 'werkstatt_review2' ? okReview('warn') : answer(wished, ui, ui ? 'Added notice line' : 'First version');
   const model = input.purpose === 'werkstatt_review2' ? 'openai/gpt-6-sol' : 'claude-opus-5-5';
   return { text: JSON.stringify(body), model, stopReason: 'end_turn', usage, ms: 5, effort };
 };
@@ -152,8 +152,8 @@ try {
   console.log('Plugins, versions, reviews …');
   wished = 'deal-ampel';
   const ampel = await aa.call('POST', '/api/plugins/examples/deal-ampel/install', { consent: EXAMPLES['deal-ampel'].manifest.scopes });
-  ui = '\n<p class="muted small">Ampel jetzt mit Hinweiszeile</p>';
-  const ch = await aa.call('POST', `/api/werkstatt/plugins/${ampel.id}/change`, { feedback: 'Bitte eine Hinweiszeile unter der Ampel ergänzen.' });
+  ui = '\n<p class="muted small">Status indicator with a notice</p>';
+  const ch = await aa.call('POST', `/api/werkstatt/plugins/${ampel.id}/change`, { feedback: 'Please add a notice below the status indicator.' });
   await idle();
   void ch;
   const rev = await aa.call('POST', `/api/marktplatz/${ampel.id}/security-review`, {});
@@ -254,10 +254,10 @@ try {
     };
     // plan
     script.push(
-      sse(anthropicSse([say('Das kann ich dir bauen lassen.'), tool('tu_1', 'ghl_build_from_wish', { text: 'Ich hätte gern eine Ampel, die zeigt, welche Deals lange liegen.', wait: true })])),
-      sse(anthropicSse([say('Ich habe einen Plan erstellt – du siehst ihn in der Karte. Bestätige ihn dort, wenn er passt.')])),
+      sse(anthropicSse([say('I can build that for you.'), tool('tu_1', 'ghl_build_from_wish', { text: 'I want a status indicator that shows which deals have been inactive for a long time.', wait: true })])),
+      sse(anthropicSse([say('I created a plan. Review it in the card and confirm it if it looks right.')])),
     );
-    await ask('Ich hätte gern eine Ampel, die zeigt, welche Deals lange liegen.');
+    await ask('I want a status indicator that shows which deals have been inactive for a long time.');
     await page.waitForSelector('[data-tour="wk-plan"]', { timeout: 60_000 });
     await page.waitForTimeout(800);
     await shot(page, `werkstatt-chat-plan${suffix}`);
@@ -269,14 +269,14 @@ try {
     await shot(page, `werkstatt-chat-done${suffix}`);
     // a conversational change
     const pluginId = (await aa.call('GET', '/api/plugins')).plugins.find((p: any) => p.mine && p.origin === 'werkstatt')?.id;
-    ui = '\n<style>.gh-card{border-width:2px}</style>\n<p class="muted small">Dunkler Rahmen, mit Hinweis.</p>';
+    ui = '\n<style>.gh-card{border-width:2px}</style>\n<p class="muted small">Darker border with a notice.</p>';
     script.push(
-      sse(anthropicSse([say('Ich passe das an.'), tool('tu_2', 'ghl_change_plugin', { plugin_id: pluginId, feedback: 'Mach die Karten kräftiger umrandet und ergänze einen Hinweis.' })])),
-      sse(anthropicSse([say('Version 1.0.1 ist aktiv: kräftigere Rahmen und ein Hinweistext. Die alte Version bleibt erhalten.')])),
+      sse(anthropicSse([say('I’ll make that change.'), tool('tu_2', 'ghl_change_plugin', { plugin_id: pluginId, feedback: 'Make the card borders stronger and add a notice.' })])),
+      sse(anthropicSse([say('Version 1.0.1 is active with stronger borders and a notice. The previous version is preserved.')])),
     );
-    await ask('Mach die Karten kräftiger umrandet und ergänze einen Hinweis.');
+    await ask('Make the card borders stronger and add a notice.');
     await page.getByRole('button', { name: /Ausführen/ }).first().click();
-    await page.waitForSelector('text=Das hat sich geändert', { timeout: 120_000 });
+    await page.waitForSelector('text=Change applied', { timeout: 120_000 });
     await page.waitForTimeout(1500);
     await shot(page, `werkstatt-chat-change${suffix}`);
     await context.close();

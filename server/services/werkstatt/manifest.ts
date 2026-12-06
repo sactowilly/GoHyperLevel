@@ -104,42 +104,42 @@ export type ManifestResult = { ok: true; manifest: Manifest } | { ok: false; err
 /** Validates and normalises a manifest from any source (AI output, a bundle, a hand-written file). */
 export function parseManifest(raw: unknown): ManifestResult {
   const errors: string[] = [];
-  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return { ok: false, errors: ['Das Manifest muss ein Objekt sein.'] };
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return { ok: false, errors: ['The manifest must be an object.'] };
   const m = raw as Record<string, any>;
-  for (const k of Object.keys(m)) if (!TOP_KEYS.includes(k)) errors.push(`Unbekanntes Feld im Manifest: ${k}`);
+  for (const k of Object.keys(m)) if (!TOP_KEYS.includes(k)) errors.push(`Unknown field in manifest: ${k}`);
 
   const name = text(m.name, 60);
-  if (name.length < 2) errors.push('Name fehlt (2–60 Zeichen).');
+  if (name.length < 2) errors.push('Name is required (2–60 characters).');
   const slug = text(m.slug, 40) || slugify(name);
   if (!SLUG_RE.test(slug)) errors.push('Slug must contain only a-z, 0-9, and hyphens, and be 2–40 characters long.');
   const icon = text(m.icon, 30).toLowerCase() || 'puzzle';
   if (!/^[a-z0-9-]{2,30}$/.test(icon)) errors.push('Icon must contain only a-z, 0-9, and hyphens.');
   const version = text(m.version, 20) || '1.0.0';
-  if (!VERSION_RE.test(version)) errors.push('Version bitte als 1.0.0 angeben.');
+  if (!VERSION_RE.test(version)) errors.push('Version must use the format 1.0.0.');
   const description = text(m.description, 400);
-  if (description.length < 5) errors.push('Beschreibung fehlt (mindestens ein Satz).');
+  if (description.length < 5) errors.push('Description is required (at least one sentence).');
   const category = text(m.category, 30) || 'sonstiges';
   if (!CATEGORY_KEYS.includes(category)) errors.push(`Category "${category}" does not exist (${CATEGORY_KEYS.join(', ')}).`);
 
   const scopesIn = m.scopes === undefined ? [] : m.scopes;
   const scopes: string[] = [];
-  if (!Array.isArray(scopesIn)) errors.push('scopes muss eine Liste sein.');
+  if (!Array.isArray(scopesIn)) errors.push('scopes must be a list.');
   else {
     if (scopesIn.length > LIMITS.scopes) errors.push(`At most ${LIMITS.scopes} permissions are allowed.`);
     for (const s of scopesIn) {
       const k = String(s);
-      if (!SCOPES[k]) errors.push(`Unbekannte Berechtigung: ${k}`);
+      if (!SCOPES[k]) errors.push(`Unknown permission: ${k}`);
       else if (!scopes.includes(k)) scopes.push(k);
     }
   }
 
   const entries: Manifest['entries'] = {};
   const e = m.entries === undefined ? {} : m.entries;
-  if (!e || typeof e !== 'object' || Array.isArray(e)) errors.push('entries muss ein Objekt sein.');
+  if (!e || typeof e !== 'object' || Array.isArray(e)) errors.push('entries must be an object.');
   else {
-    for (const k of Object.keys(e)) if (!['page', 'panels', 'widgets', 'actions', 'jobs'].includes(k)) errors.push(`Unbekannter Einstiegspunkt: ${k}`);
+    for (const k of Object.keys(e)) if (!['page', 'panels', 'widgets', 'actions', 'jobs'].includes(k)) errors.push(`Unknown entry point: ${k}`);
     if (e.page !== undefined) {
-      if (!e.page || typeof e.page !== 'object') errors.push('entries.page muss ein Objekt sein.');
+      if (!e.page || typeof e.page !== 'object') errors.push('entries.page must be an object.');
       else {
         const title = text(e.page.title, 40) || name;
         entries.page = { title, ...(e.page.icon ? { icon: text(e.page.icon, 30).toLowerCase() } : {}) };
@@ -148,17 +148,17 @@ export function parseManifest(raw: unknown): ManifestResult {
     const list = <T,>(key: string, max: number, one: (x: any, i: number) => T | null): T[] | undefined => {
       if (e[key] === undefined) return undefined;
       if (!Array.isArray(e[key])) {
-        errors.push(`entries.${key} muss eine Liste sein.`);
+        errors.push(`entries.${key} must be a list.`);
         return undefined;
       }
       if (e[key].length > max) errors.push(`At most ${max} entries are allowed for entries.${key}.`);
       const ids = new Set<string>();
       const out: T[] = [];
       e[key].slice(0, max).forEach((x: any, i: number) => {
-        if (!x || typeof x !== 'object') return void errors.push(`entries.${key}[${i}] ist kein Objekt.`);
+        if (!x || typeof x !== 'object') return void errors.push(`entries.${key}[${i}] must be an object.`);
         const id = String(x.id ?? '');
         if (!ID_RE.test(id)) errors.push(`entries.${key}[${i}].id must use a-z, 0-9, and _, and start with a letter.`);
-        else if (ids.has(id)) errors.push(`entries.${key}: id „${id}“ doppelt.`);
+        else if (ids.has(id)) errors.push(`entries.${key}: duplicate id "${id}".`);
         ids.add(id);
         const v = one(x, i);
         if (v) out.push(v);
@@ -195,9 +195,9 @@ export function parseManifest(raw: unknown): ManifestResult {
         errors.push(`Job ${x.id}: every must be hourly, daily, or weekly.`);
         return null;
       }
-      if (x.at !== undefined && !TIME_RE.test(String(x.at))) errors.push(`Job ${x.id}: at bitte als HH:MM.`);
+      if (x.at !== undefined && !TIME_RE.test(String(x.at))) errors.push(`Job ${x.id}: at must use HH:MM format.`);
       const wd = x.weekday === undefined ? undefined : Number(x.weekday);
-      if (wd !== undefined && !(Number.isInteger(wd) && wd >= 0 && wd <= 6)) errors.push(`Job ${x.id}: weekday 0 (Sonntag) bis 6.`);
+      if (wd !== undefined && !(Number.isInteger(wd) && wd >= 0 && wd <= 6)) errors.push(`Job ${x.id}: weekday must be from 0 (Sunday) to 6.`);
       return { id: String(x.id), label: text(x.label, 60) || String(x.id), every: x.every as JobEvery, ...(x.at !== undefined && TIME_RE.test(String(x.at)) ? { at: String(x.at) } : {}), ...(wd !== undefined && Number.isInteger(wd) ? { weekday: wd } : {}) };
     });
     if (jobs?.length) entries.jobs = jobs;
@@ -213,7 +213,7 @@ export function parseManifest(raw: unknown): ManifestResult {
 
   let externalHosts: string[] | undefined;
   if (m.externalHosts !== undefined) {
-    if (!Array.isArray(m.externalHosts)) errors.push('externalHosts muss eine Liste sein.');
+    if (!Array.isArray(m.externalHosts)) errors.push('externalHosts must be a list.');
     else {
       if (m.externalHosts.length > LIMITS.hosts) errors.push(`At most ${LIMITS.hosts} external hosts are allowed.`);
       externalHosts = [];

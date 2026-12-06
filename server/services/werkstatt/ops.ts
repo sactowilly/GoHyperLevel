@@ -100,14 +100,14 @@ const today = (tz = sampleTz) => {
 };
 const md = (offsetDays = 0) => addDaysYmd(today(), offsetDays);
 const SAMPLE_CONTACTS = () => [
-  { id: 'demo-c1', first_name: 'Anna', last_name: 'Beispiel', email: 'anna@example.com', phone: '+49 30 1234567', company: 'Muster GmbH', city: 'Berlin', date_of_birth: `1988-${md(0).slice(5)}`, tags: ['kunde'], custom: {}, created_at: `${md(-30)}T09:00:00.000Z` },
-  { id: 'demo-c2', first_name: 'Ben', last_name: 'Beispiel', email: 'ben@example.com', phone: '', company: 'Beispiel AG', city: 'Hamburg', date_of_birth: `1979-${md(3).slice(5)}`, tags: ['lead'], custom: {}, created_at: `${md(-12)}T09:00:00.000Z` },
+  { id: 'demo-c1', first_name: 'Anna', last_name: 'Example', email: 'anna@example.com', phone: '+49 30 1234567', company: 'Acme Inc.', city: 'Berlin', date_of_birth: `1988-${md(0).slice(5)}`, tags: ['customer'], custom: {}, created_at: `${md(-30)}T09:00:00.000Z` },
+  { id: 'demo-c2', first_name: 'Ben', last_name: 'Example', email: 'ben@example.com', phone: '', company: 'Example Corp.', city: 'Hamburg', date_of_birth: `1979-${md(3).slice(5)}`, tags: ['lead'], custom: {}, created_at: `${md(-12)}T09:00:00.000Z` },
   { id: 'demo-c3', first_name: 'Clara', last_name: "Pattern", email: 'clara@example.com', phone: '', company: '', city: 'Munich', date_of_birth: null, tags: [], custom: {}, created_at: `${md(-2)}T09:00:00.000Z` },
 ];
 const SAMPLE_DEALS = () => [
-  { id: 'demo-o1', name: 'Website-Relaunch', value: 8400, status: 'open', stage_id: 's2', pipeline_id: 'demo-p1', contact_id: 'demo-c1', first_name: 'Anna', last_name: 'Beispiel', updated_at: `${md(-1)}T10:00:00.000Z`, stage_changed_at: `${md(-2)}T10:00:00.000Z` },
-  { id: 'demo-o2', name: 'Wartungsvertrag', value: 2400, status: 'open', stage_id: 's1', pipeline_id: 'demo-p1', contact_id: 'demo-c2', first_name: 'Ben', last_name: 'Beispiel', updated_at: `${md(-12)}T10:00:00.000Z`, stage_changed_at: `${md(-12)}T10:00:00.000Z` },
-  { id: 'demo-o3', name: 'Beratung Q4', value: 1200, status: 'won', stage_id: 's3', pipeline_id: 'demo-p1', contact_id: 'demo-c3', first_name: 'Clara', last_name: "Pattern", updated_at: `${md(-5)}T10:00:00.000Z`, stage_changed_at: `${md(-5)}T10:00:00.000Z` },
+  { id: 'demo-o1', name: 'Website redesign', value: 8400, status: 'open', stage_id: 's2', pipeline_id: 'demo-p1', contact_id: 'demo-c1', first_name: 'Anna', last_name: 'Example', updated_at: `${md(-1)}T10:00:00.000Z`, stage_changed_at: `${md(-2)}T10:00:00.000Z` },
+  { id: 'demo-o2', name: 'Maintenance contract', value: 2400, status: 'open', stage_id: 's1', pipeline_id: 'demo-p1', contact_id: 'demo-c2', first_name: 'Ben', last_name: 'Example', updated_at: `${md(-12)}T10:00:00.000Z`, stage_changed_at: `${md(-12)}T10:00:00.000Z` },
+  { id: 'demo-o3', name: 'Q4 consulting', value: 1200, status: 'won', stage_id: 's3', pipeline_id: 'demo-p1', contact_id: 'demo-c3', first_name: 'Clara', last_name: "Pattern", updated_at: `${md(-5)}T10:00:00.000Z`, stage_changed_at: `${md(-5)}T10:00:00.000Z` },
 ];
 
 export const OPS: Record<string, OpDef> = {
@@ -128,7 +128,7 @@ export const OPS: Record<string, OpDef> = {
     scope: 'contacts:write', write: true, kind: 'route',
     build: (a) => ({ method: 'POST', path: '/api/contacts', body: { ...pick(a, CONTACT_FIELDS.filter((f) => f !== 'assigned_to')), ...(strList(a.tags) ? { tags: strList(a.tags) } : {}), ...(customValues(a.custom) ? { custom: customValues(a.custom) } : {}) } }),
     sample: () => ({ ...SAMPLE_CONTACTS()[2], created: true }),
-    created: { kind: 'Kontakt', label: "Contacts", ref: (r) => (r?.created === true && typeof r.id === 'string' ? r.id : undefined), remove: (ref) => `/api/contacts/${ref}` },
+    created: { kind: 'Contact', label: "Contacts", ref: (r) => (r?.created === true && typeof r.id === 'string' ? r.id : undefined), remove: (ref) => `/api/contacts/${ref}` },
   },
   'contacts.update': {
     doc: 'contacts.update({id, first_name?, last_name?, email?, phone?, company?, city?, date_of_birth?, custom?}) → contact',
@@ -147,32 +147,32 @@ export const OPS: Record<string, OpDef> = {
     scope: 'notes:write', write: true, kind: 'route',
     build: (a) => ({ method: 'POST', path: `/api/contacts/${id(a, 'contact_id')}/notes`, body: { body: reqStr(a, 'body', 20_000) } }),
     sample: () => ({ id: 'demo-n3', contact_id: 'demo-c1', body: "Note", created_at: new Date().toISOString() }),
-    created: { kind: 'Notiz', label: "Notes", ref: (r) => (typeof r?.id === 'string' ? r.id : undefined), remove: (ref) => `/api/notes/${ref}` },
+    created: { kind: 'Note', label: "Notes", ref: (r) => (typeof r?.id === 'string' ? r.id : undefined), remove: (ref) => `/api/notes/${ref}` },
   },
   'tasks.list': {
     doc: 'tasks.list({status?: "open"|"done"|"all"}) → [{id, title, description, due_at, done, contact_id, first_name, last_name}]',
     scope: 'tasks:read', write: false, kind: 'route',
     build: (a) => ({ method: 'GET', path: `/api/tasks${query({ status: oneOf(a, 'status', ['open', 'done', 'all']) })}` }),
-    sample: () => [{ id: 'demo-t1', title: 'Angebot nachfassen', description: '', due_at: `${md(1)}T09:00:00.000Z`, done: 0, contact_id: 'demo-c1', first_name: 'Anna', last_name: 'Beispiel' }],
+    sample: () => [{ id: 'demo-t1', title: 'Follow up on quote', description: '', due_at: `${md(1)}T09:00:00.000Z`, done: 0, contact_id: 'demo-c1', first_name: 'Anna', last_name: 'Example' }],
   },
   'tasks.create': {
     doc: 'tasks.create({title, description?, due_at?(ISO), contact_id?}) → task',
     scope: 'tasks:write', write: true, kind: 'route',
     build: (a) => ({ method: 'POST', path: '/api/tasks', body: { title: reqStr(a, 'title', 300), ...(str(a, 'description', 5000) ? { description: str(a, 'description', 5000) } : {}), ...(iso(a, 'due_at') ? { due_at: iso(a, 'due_at') } : {}), ...(optId(a, 'contact_id') ? { contact_id: optId(a, 'contact_id') } : {}) } }),
-    sample: () => ({ id: 'demo-t2', title: 'Beispiel-Aufgabe', description: '', due_at: null, done: 0, contact_id: null }),
-    created: { kind: 'Aufgabe', label: "Tasks", ref: (r) => (typeof r?.id === 'string' ? r.id : undefined), remove: (ref) => `/api/tasks/${ref}` },
+    sample: () => ({ id: 'demo-t2', title: 'Example task', description: '', due_at: null, done: 0, contact_id: null }),
+    created: { kind: 'Task', label: "Tasks", ref: (r) => (typeof r?.id === 'string' ? r.id : undefined), remove: (ref) => `/api/tasks/${ref}` },
   },
   'tasks.update': {
     doc: 'tasks.update({id, title?, description?, due_at?, done?}) → task',
     scope: 'tasks:write', write: true, kind: 'route',
     build: (a) => ({ method: 'PATCH', path: `/api/tasks/${id(a)}`, body: { ...(str(a, 'title', 300) !== undefined ? { title: str(a, 'title', 300) } : {}), ...(str(a, 'description', 5000) !== undefined ? { description: str(a, 'description', 5000) } : {}), ...(a.due_at !== undefined ? { due_at: iso(a, 'due_at') ?? null } : {}), ...(a.done !== undefined ? { done: !!a.done } : {}) } }),
-    sample: () => ({ id: 'demo-t1', title: 'Angebot nachfassen', done: 1 }),
+    sample: () => ({ id: 'demo-t1', title: 'Follow up on quote', done: 1 }),
   },
   'conversations.list': {
     doc: 'conversations.list({filter?: "unread"|"starred", channel?, q?, limit?}) → [{id, contact_id, first_name, last_name, last_message, last_message_at, unread, last_channel}]',
     scope: 'conversations:read', write: false, kind: 'route',
     build: (a) => ({ method: 'GET', path: `/api/conversations${query({ filter: oneOf(a, 'filter', ['unread', 'starred']), channel: oneOf(a, 'channel', ['email', 'sms', 'chat', 'whatsapp', 'messenger', 'instagram', 'telegram', 'discord']), q: str(a, 'q', 200), limit: int(a, 'limit', 1, 200) })}` }),
-    sample: () => [{ id: 'demo-v1', contact_id: 'demo-c1', first_name: 'Anna', last_name: 'Beispiel', last_message: 'Passt, danke!', last_message_at: new Date().toISOString(), unread: 1, last_channel: 'email' }],
+    sample: () => [{ id: 'demo-v1', contact_id: 'demo-c1', first_name: 'Anna', last_name: 'Example', last_message: 'That works, thanks!', last_message_at: new Date().toISOString(), unread: 1, last_channel: 'email' }],
   },
   'conversations.messages': {
     doc: 'conversations.messages({id}) → [{id, direction:"in"|"out", channel, body, created_at}]',
@@ -208,26 +208,26 @@ export const OPS: Record<string, OpDef> = {
     doc: 'companies.list({q?, limit?, offset?}) → {total, companies:[{id, name, domain, industry, city}]}',
     scope: 'companies:read', write: false, kind: 'route',
     build: (a) => ({ method: 'GET', path: `/api/companies${query({ q: str(a, 'q', 200), limit: int(a, 'limit', 1, 500), offset: int(a, 'offset', 0, 1_000_000) })}` }),
-    sample: () => ({ total: 1, companies: [{ id: 'demo-f1', name: 'Muster GmbH', domain: 'muster.example.com', industry: 'Handwerk', city: 'Berlin' }] }),
+    sample: () => ({ total: 1, companies: [{ id: 'demo-f1', name: 'Acme Inc.', domain: 'acme.example.com', industry: 'Construction', city: 'Berlin' }] }),
   },
   'companies.create': {
     doc: 'companies.create({name, domain?, phone?, industry?, city?, country?, website?}) → company',
     scope: 'companies:write', write: true, kind: 'route',
     build: (a) => ({ method: 'POST', path: '/api/companies', body: { name: reqStr(a, 'name', 200), ...pick(a, ['domain', 'phone', 'industry', 'city', 'country', 'website'], 200) } }),
-    sample: () => ({ id: 'demo-f2', name: 'Neue Firma' }),
-    created: { kind: 'Firma', label: "Companies", ref: (r) => (typeof r?.id === 'string' ? r.id : undefined), remove: (ref) => `/api/companies/${ref}` },
+    sample: () => ({ id: 'demo-f2', name: 'New company' }),
+    created: { kind: 'Company', label: "Companies", ref: (r) => (typeof r?.id === 'string' ? r.id : undefined), remove: (ref) => `/api/companies/${ref}` },
   },
   'tickets.list': {
     doc: 'tickets.list({q?, status?, limit?}) → {total, tickets:[{id, number, subject, status, priority, created_at}]}',
     scope: 'tickets:read', write: false, kind: 'route',
     build: (a) => ({ method: 'GET', path: `/api/tickets${query({ q: str(a, 'q', 200), status: str(a, 'status', 30), limit: int(a, 'limit', 1, 200) })}` }),
-    sample: () => ({ total: 1, tickets: [{ id: 'demo-k1', number: 12, subject: 'Frage zur Rechnung', status: 'open', priority: 'normal', created_at: `${md(-1)}T09:00:00.000Z` }] }),
+    sample: () => ({ total: 1, tickets: [{ id: 'demo-k1', number: 12, subject: 'Question about invoice', status: 'open', priority: 'normal', created_at: `${md(-1)}T09:00:00.000Z` }] }),
   },
   'invoices.list': {
     doc: 'invoices.list({kind?: "invoice"|"estimate"}) → [{id, number, status, total, currency, due_at, first_name, last_name}]',
     scope: 'invoices:read', write: false, kind: 'route',
     build: (a) => ({ method: 'GET', path: `/api/invoices${query({ kind: oneOf(a, 'kind', ['invoice', 'estimate']) })}` }),
-    sample: () => [{ id: 'demo-i1', number: 'R-1001', status: 'sent', total: 119000, currency: 'EUR', due_at: `${md(7)}T00:00:00.000Z`, first_name: 'Anna', last_name: 'Beispiel' }],
+    sample: () => [{ id: 'demo-i1', number: 'INV-1001', status: 'sent', total: 119000, currency: 'EUR', due_at: `${md(7)}T00:00:00.000Z`, first_name: 'Anna', last_name: 'Example' }],
   },
   'objects.types': {
     doc: 'objects.types() → [{key, singular, plural, properties:[…]}] of the sub-account’s own objects',

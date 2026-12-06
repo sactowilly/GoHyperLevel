@@ -280,7 +280,7 @@ export const werkstattModule: Module = {
         notify({ userIds: [b.user_id], kind: 'plan', title: `${NAMES.werkstatt}: Your plan is ready`, body: plan.title, path: `/app/werkstatt/${id}`, buildId: id, locationId: b.location_id });
       } catch (e) {
         const msg = (e as Error).message || "Error";
-        log(id, `Analyse fehlgeschlagen: ${msg}`, 'error');
+        log(id, `Analysis failed: ${msg}`, 'error');
         set(id, { status: 'failed', error: msg, finished_at: now(), progress: {} });
         const b2 = get(id);
         if (b2) notify({ userIds: [b2.user_id], kind: 'failed', title: `${NAMES.werkstatt}: Plan failed`, body: msg.slice(0, 200), path: `/app/werkstatt/${id}`, buildId: id, locationId: b2.location_id });

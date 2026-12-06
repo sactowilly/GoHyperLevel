@@ -310,10 +310,10 @@ function ApprovalsTab() {
   return (
     <>
       <h3>Awaiting approval</h3>
-      {waiting.length ? waiting.map((b) => <BuildRow key={b.id} b={b} admin />) : <p className="muted">Nichts offen.</p>}
+      {waiting.length ? waiting.map((b) => <BuildRow key={b.id} b={b} admin />) : <p className="muted">Nothing pending.</p>}
       <h3>Recent agency builds</h3>
       {rest.length ? rest.map((b) => <BuildRow key={b.id} b={b} admin />) : <p className="muted">No builds yet.</p>}
-      <h3>KI-Budget je Sub-Account</h3>
+      <h3>AI budget by sub-account</h3>
       <div className="table-wrap">
         <table>
           <thead>

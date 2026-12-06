@@ -153,7 +153,7 @@ export const PLUGIN_SYSTEM = `You are a developer in ${NAMES.werkstatt}, a CRM p
 
 ${AUTHORING_GUIDE}
 
-## Ausgabe
+## Output
 Return the manifest (fields as described; the server sets version), ui_html (empty when there is no interface), server_js (only for server_mode "script"), steps_json (only for "declarative", otherwise ""), changelog (one sentence in English), and notes (user guidance). Size limits: ui_html ${SIZE_LIMITS.ui / 1000} KB, server_js ${SIZE_LIMITS.server / 1000} KB.`;
 
 const entryProps = {

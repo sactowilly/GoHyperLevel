@@ -393,10 +393,10 @@ describe('Stufe 3: "Als Kernfeature vorschlagen" opens a GitHub issue', () => {
     expect(r.data).toMatchObject({ status: 'issue_open', issue_number: 42, repo: 'acme/gohigh', agent: 'codex' });
     expect(issues).toHaveLength(1);
     expect(issues[0].url).toBe('https://api.github.com/repos/acme/gohigh/issues');
-    expect(issues[0].body.title).toContain('[Kernfeature]');
+    expect(issues[0].body.title).toContain('[Core feature]');
     expect(issues[0].body.body).toContain('Deal-Ampel');
     expect(issues[0].body.body).toContain('2 Installationen');
-    expect(issues[0].body.body).toMatch(/@codex Setze die oben beschriebene/);
+    expect(issues[0].body.body).toMatch(/@codex Implement the specification above/);
     expect(issues[0].body.labels).toEqual(['kernfeature', 'plugin']);
     const list = (await admin('GET', '/api/werkstatt/core')).data;
     expect(list.proposals[0]).toMatchObject({ plugin_id: pluginId, issue_url: 'https://github.com/acme/gohigh/issues/42' });

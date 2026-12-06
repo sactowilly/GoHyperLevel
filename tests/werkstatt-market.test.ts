@@ -290,7 +290,7 @@ describe('server logic: scheduled jobs and the workflow action â€žPlugin-Aktionâ
     expect((await member('GET', '/api/tasks')).data.filter((x: any) => x.contact_id === c.id)).toHaveLength(1);
     // the audit log shows who acted for whom
     const audit = JSON.stringify((await admin('GET', '/api/audit?limit=80')).data);
-    expect(audit).toContain('Plugin Geburtstags-Erinnerungen (im Auftrag von');
+    expect(audit).toContain('Plugin Geburtstags-Erinnerungen (on behalf of');
     // the policy can switch server logic off
     await admin('PUT', '/api/werkstatt/policy', { server_logic: 'off' });
     t.app.db.run('UPDATE plugin_job_state SET next_run_at = ? WHERE plugin_id = ?', new Date(Date.now() - 1000).toISOString(), id);

@@ -22,11 +22,11 @@ export function autoChecks(files: PluginFiles, v: Pick<Verification, 'ok' | 'sta
   const c = (id: string, ok: boolean, note: string): Check => ({ id, label: label(id), ok, note, source: 'auto' });
   const hasHosts = (m.externalHosts?.length ?? 0) > 0 || st.stats.external_hosts.length > 0;
   return [
-    c('scopes-minimal', unused.length === 0, unused.length ? `Nicht benutzte Berechtigungen: ${unused.join(', ')}.` : `${m.scopes.length} Berechtigung${m.scopes.length === 1 ? '' : 'en'}, alle im Code benutzt.`),
+    c('scopes-minimal', unused.length === 0, unused.length ? `Unused permissions: ${unused.join(', ')}.` : `${m.scopes.length} permission${m.scopes.length === 1 ? '' : 's'}, all used in the code.`),
     c('no-exfiltration', st.ok && !hasHosts, !st.ok ? 'The automated check found prohibited access.' : hasHosts ? 'The plugin declares external hosts.' : 'No network access, navigation, or external addresses in the code.'),
-    c('no-external-resources', !hasHosts, hasHosts ? `Externe Hosts: ${[...new Set([...(m.externalHosts ?? []), ...st.stats.external_hosts])].join(', ')}.` : 'Keine externen Ressourcen.'),
-    c('no-dangerous-apis', st.ok, st.ok ? 'Keine verbotenen APIs gefunden.' : st.issues.filter((i) => i.level === 'error').slice(0, 3).map((i) => i.message).join(' ')),
-    c('writes-justified', writes.length <= 2, writes.length ? `Schreibende Berechtigungen: ${writes.join(', ')}.` : 'Nur lesender Zugriff.'),
+    c('no-external-resources', !hasHosts, hasHosts ? `External hosts: ${[...new Set([...(m.externalHosts ?? []), ...st.stats.external_hosts])].join(', ')}.` : 'No external resources.'),
+    c('no-dangerous-apis', st.ok, st.ok ? 'No prohibited APIs found.' : st.issues.filter((i) => i.level === 'error').slice(0, 3).map((i) => i.message).join(' ')),
+    c('writes-justified', writes.length <= 2, writes.length ? `Write permissions: ${writes.join(', ')}.` : 'Read-only access.'),
     c('ai-injection', !(m.scopes.includes('ai:run') && writes.length > 0), m.scopes.includes('ai:run') && writes.length ? 'The plugin uses AI and can write. AI responses must not trigger write operations.' : 'No combination of AI and write access.'),
     c('robustness', !!v.selftest?.ok, v.selftest?.ok ? 'The sandbox self-test completed without errors.' : 'The self-test reported errors.'),
   ];
@@ -43,7 +43,7 @@ export function mergeReview(ai: Review, auto: Check[]): Review {
     // Both views are kept: a failing automatic finding wins, otherwise the AI's note is shown.
     if (p && !p.ok) return { ...p, note: `${p.note}${a && a.note ? ` – AI: ${a.note}` : ''}` };
     if (a) return p ? { ...a, note: a.note || p.note } : a;
-    return p ?? { id, label, ok: true, note: 'Nicht beurteilt.', source: 'auto' };
+    return p ?? { id, label, ok: true, note: 'Not assessed.', source: 'auto' };
   });
   let verdict = ai.verdict;
   if (auto.some((c) => !c.ok && CRITICAL.includes(c.id))) verdict = 'fail';

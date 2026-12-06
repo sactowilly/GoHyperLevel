@@ -20,10 +20,10 @@ describe('manifest', () => {
   });
   it('rejects unknown scopes, fields, entries and missing server mode', () => {
     const bad = (m: any) => (parseManifest({ name: 'Test', description: 'Eine Beschreibung', entries: { page: {} }, ...m }) as any).errors?.join(' ') ?? 'ok';
-    expect(bad({ scopes: ['contacts:delete'] })).toContain('Unbekannte Berechtigung');
-    expect(bad({ evil: 1 })).toContain('Unbekanntes Feld');
+    expect(bad({ scopes: ['contacts:delete'] })).toContain('Unknown permission');
+    expect(bad({ evil: 1 })).toContain('Unknown field');
     expect(bad({ entries: { jobs: [{ id: 'a', every: 'daily' }] } })).toContain('server.mode');
-    expect(bad({ entries: { cron: [] } })).toContain('Unbekannter Einstiegspunkt');
+    expect(bad({ entries: { cron: [] } })).toContain('Unknown entry point');
     expect(bad({ externalHosts: ['not a host'] })).toContain('Invalid host');
     expect(bad({ version: '1.0' })).toContain('Version');
     expect(parseManifest({ name: 'x' }).ok).toBe(false);
@@ -116,9 +116,9 @@ describe('declarative steps', () => {
   const m = EXAMPLES['followup-aufgabe'].manifest;
   it('validates against the manifest', () => {
     expect(validateSteps(EXAMPLES['followup-aufgabe'].steps, m).errors).toEqual([]);
-    expect(validateSteps({ actions: {} }, m).errors.join()).toContain('Schritte fehlen');
+    expect(validateSteps({ actions: {} }, m).errors.join()).toContain('missing steps');
     expect(validateSteps({ actions: { followup: [{ op: 'contacts.list' }] } }, m).errors.join()).toContain('permission');
-    expect(validateSteps({ actions: { followup: [{ op: 'nope.nope' }] } }, m).errors.join()).toContain('unbekannte Funktion');
+    expect(validateSteps({ actions: { followup: [{ op: 'nope.nope' }] } }, m).errors.join()).toContain('unknown operation');
     expect(validateSteps({ actions: { followup: [{ foreach: 'x', do: [] }] } }, m).errors.join()).toContain('as');
   });
   it('runs with merge fields, loops and conditions', async () => {

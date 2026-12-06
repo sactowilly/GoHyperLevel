@@ -88,7 +88,7 @@ const TOOLS: Tool[] = [
   },
   {
     name: 'ghl_build_from_wish',
-    title: 'Aus Wunsch bauen lassen',
+    title: 'Build from request',
     description: `Build a user request in ${NAMES.werkstatt} (wish_id from ghl_list_wishes or free-form text). The AI analyzes it and returns a plan: Stage 1, “${NAMES.stage1}” (no code: automations, fields, objects, reports, agents, templates, and forms) or Stage 2, “${NAMES.stage2}” (an isolated plugin). The user sees a chat card with the plan, permissions, costs, model, and reasoning effort, and approves it with one click. The card then shows progress and a preview. Only create a plan; do not set confirm. Build only when confirm: true AND accept_permissions: true, after the user explicitly says “yes, build it” in chat instead of using the card. Follow the build policy, minimum model, admin approval, and sub-account monthly budget. With wait: false, return immediately while the card updates live.`,
     inputSchema: obj({ ...LOC, wish_id: { type: 'string' }, text: { type: 'string', description: 'Describe the request in one or two sentences (when there is no wish_id).' }, build_id: { type: 'string', description: 'An already planned build that needs confirmation.' }, confirm: { type: 'boolean' }, accept_permissions: { type: 'boolean' }, wait: { type: 'boolean', description: 'Wait for the plan (default: yes, up to about 100 seconds).' } }),
     annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: true },
