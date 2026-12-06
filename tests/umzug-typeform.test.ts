@@ -112,7 +112,7 @@ describe('Typeform: import', () => {
     if (!h.email('anna@example.com')) h.t.app.db.insert('contacts', { id: 'c-anna', location_id: h.loc(), first_name: 'Anna', last_name: '', email: 'anna@example.com', phone: '', tags: '[]', custom: '{}', created_at: new Date().toISOString(), updated_at: new Date().toISOString() });
     imported = await h.run({ source: 'typeform', parts: ['forms', 'submissions'] });
     expect(imported.status, imported.error).toBe('done');
-    const f = form('Kontaktformular (aus Typeform, bitte prüfen)')!;
+    const f = form('Kontaktformular (from Typeform, review required)')!;
     expect(f).toBeTruthy();
     const fields = JSON.parse(f.fields);
     expect(fields.map((x: any) => x.type)).toEqual(['text', 'email', 'phone', 'textarea', 'radio', 'checkbox', 'radio', 'checkbox', 'select', 'number', 'date', 'text', 'text', 'consent']);
@@ -134,7 +134,7 @@ describe('Typeform: import', () => {
     expect(list[2].contact_id).toBe(anna.id);
     expect(list[1].contact_id).toBeNull();
     expect(h.email('ben@example.com')).toBeUndefined();
-    expect(form('Umfrage (aus Typeform, bitte prüfen)')).toBeTruthy();
+    expect(form('Umfrage (from Typeform, review required)')).toBeTruthy();
     expect(h.lines(imported).submissions.created).toBe(6);
     expect(h.count('form_submissions')).toBe(6);
     expect(h.count('consent_events')).toBe(0);
@@ -145,12 +145,12 @@ describe('Typeform: import', () => {
     expect(job.status, job.error).toBe('done');
     expect(h.email('ben@example.com')).toMatchObject({ first_name: 'Ben', last_name: 'Bau' });
     expect(h.email('cleo@example.com')).toBeTruthy();
-    expect(h.ledger('cleo@example.com')).toMatchObject([{ action: 'declined', channel: 'email', source_label: 'Umzug aus Typeform' }]);
+    expect(h.ledger('cleo@example.com')).toMatchObject([{ action: 'declined', channel: 'email', source_label: 'Import from Typeform' }]);
     expect(h.ledger('cleo@example.com')[0].note).toContain('Kontaktformular');
     const l = h.lines(job);
     expect(l.contacts).toMatchObject({ created: 2, updated: 1 });
     expect(l.submissions).toMatchObject({ created: 0, updated: 6 });
-    const f = form('Kontaktformular (aus Typeform, bitte prüfen)')!;
+    const f = form('Kontaktformular (from Typeform, review required)')!;
     expect(subs(f.id).filter((s: any) => s.contact_id).length).toBe(4);
     expect(h.count('form_submissions')).toBe(6);
   });

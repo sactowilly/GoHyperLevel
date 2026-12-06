@@ -100,13 +100,13 @@ describe('KlickTipp: import', () => {
   });
   it('maps status to do-not-disturb and the ledger: confirmed with the opt-in time, legacy, pending = nothing', () => {
     expect(h.email('cleo@example.com').dnd).toBe(1);
-    expect(h.tags('cleo@example.com')).toContain('KlickTipp: unbestätigt');
+    expect(h.tags('cleo@example.com')).toContain('KlickTipp: unconfirmed');
     expect(h.ledger('cleo@example.com')).toEqual([]);
     expect(h.email('dora@example.com').dnd).toBe(1);
-    expect(h.tags('dora@example.com')).toContain('KlickTipp: unzustellbar');
+    expect(h.tags('dora@example.com')).toContain('KlickTipp: undeliverable');
     expect(h.ledger('dora@example.com')).toMatchObject([{ action: 'revoked' }]);
     const anna = h.ledger('anna@example.com');
-    expect(anna).toMatchObject([{ channel: 'email', action: 'granted', purpose: 'newsletter', created_at: '2024-02-01T09:00:00.000Z', source_label: 'Umzug aus KlickTipp' }]);
+    expect(anna).toMatchObject([{ channel: 'email', action: 'granted', purpose: 'newsletter', created_at: '2024-02-01T09:00:00.000Z', source_label: 'Import from KlickTipp' }]);
     expect(anna[0].note).toContain('Opt-in im KlickTipp-Anmeldeprozess bestätigt');
     expect(h.ledger('ben@example.com')).toMatchObject([{ action: 'legacy' }]);
     const gate = (e: string) => h.t.app.services.consent.allowMarketing(h.loc(), { id: h.email(e).id, dnd: h.email(e).dnd }, 'email');

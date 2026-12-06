@@ -295,3 +295,19 @@ Translated the systeme.io import connector's source setup, part names and notes,
 The typecheck, production build, app-wide frontend checker, docs checker (147 Markdown files), direct systeme.io label/rule-warning assertions, and `git diff --check` passed. The systeme.io Vitest file could not initialize its test app because the environment denied its local HTTP connection (`EACCES` to `127.0.0.1`); all 21 tests were skipped. The build retains the existing large JavaScript chunk warning.
 
 English-only coverage remains incomplete. Other migration providers still contain German setup and generated text, as do common import consent labels; workshop/repair surfaces, site templates, integrations, historical documentation, user-generated content, and visual assets also remain open. No live application walkthrough or Coolify deployment has been done.
+
+## Continuation update (2026-12-06, shared import consent output)
+
+Translated common import output across providers: consent status tags and activity summaries, consent-ledger notes and source labels, imported form consent copy, wiki import labels, and review notes attached to imported workflow drafts. Translated the remaining Klaviyo-generated consent reasons and method labels. Updated the affected importer test expectations.
+
+The direct Klaviyo consent checks, typecheck, production build, app-wide frontend checker, docs checker (147 Markdown files), and `git diff --check` passed. The build retains the existing large JavaScript chunk warning. The connected migration integration suites were not rerun in this checkpoint; their app harness cannot bind to loopback in this environment, as recorded in the systeme.io test attempt above. The current repository-wide heuristic scan reports 7,047 display, 13,099 translation-ID, 964 comment, 1,950 documentation, 2,582 identifier, 7,648 fixture, 133 visual-review, and two unsupported-path candidates across 2,841 tracked paths; these are triage candidates and include false positives.
+
+English-only coverage remains incomplete. Provider-specific setup steps and warnings outside the systeme.io and Klaviyo connectors still need review, along with workshop/repair surfaces, site templates, other integrations, historical documentation, generated or user-submitted content, and visual assets. A fresh-install browser walkthrough and live Coolify deployment review remain outstanding.
+
+## Continuation update (2026-12-06, Klaviyo connector)
+
+Translated Klaviyo setup and permission instructions, preview labels, profile-property warnings, list/segment guidance, template warnings, flow action/trigger labels, generated wiki reference, and API-key validation error. List tags now use the English “List:” prefix. Klaviyo consent reasons and double-opt-in method text are also English. Updated the connector test expectations.
+
+Direct Klaviyo setup and consent assertions, typecheck, production build, app-wide frontend checker, docs checker (147 Markdown files), and `git diff --check` passed. Its Vitest file could not initialize the app because loopback access was denied (`EACCES` to `127.0.0.1`); all 17 tests were skipped. The current heuristic scan reports 7,014 display, 13,099 translation-ID, 964 comment, 1,950 documentation, 2,582 identifier, 7,642 fixture, 133 visual-review, and two unsupported-path candidates across 2,841 tracked paths. These are not confirmed German display-string counts.
+
+English-only coverage remains incomplete. Provider-specific setup and output outside the systeme.io and Klaviyo connectors, other German runtime strings, historical documentation, visual assets, and user-generated content still need review. No rendered-page audit, fresh-install walkthrough, or live Coolify deployment has been completed.

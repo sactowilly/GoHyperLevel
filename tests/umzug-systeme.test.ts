@@ -92,10 +92,10 @@ describe('systeme.io: import', () => {
     expect(h.email('anna@example.com').created_at).toBe('2024-01-05T10:00:00.000Z');
     // unsubscribed / bounced / unconfirmed → do not disturb plus a tag naming why
     expect(h.email('ben@example.com').dnd).toBe(1);
-    expect(h.tags('ben@example.com')).toContain('systeme.io: abgemeldet');
-    expect(h.tags('cleo@example.com')).toContain('systeme.io: unzustellbar');
+    expect(h.tags('ben@example.com')).toContain('systeme.io: unsubscribed');
+    expect(h.tags('cleo@example.com')).toContain('systeme.io: undeliverable');
     expect(h.email('dirk@example.com').dnd).toBe(1);
-    expect(h.tags('dirk@example.com')).toContain('systeme.io: unbestätigt');
+    expect(h.tags('dirk@example.com')).toContain('systeme.io: unconfirmed');
     expect(h.email('emil@example.com').dnd).toBe(0);
     expect(h.lines(imported).contacts.created).toBe(6); // five + the person only known from a course access
   });
@@ -103,8 +103,8 @@ describe('systeme.io: import', () => {
   it('writes the consent ledger: legacy for "subscribed" (with the page as proof), revoked for withdrawals, nothing for unconfirmed', () => {
     const anna = h.ledger('anna@example.com');
     expect(anna).toHaveLength(1);
-    expect(anna[0]).toMatchObject({ channel: 'email', action: 'legacy', purpose: '*', source_kind: 'import', source_label: 'Umzug aus systeme.io', proof_url: 'https://meinshop.systeme.io/webinar-anmeldung', created_at: '2024-01-05T10:00:00.000Z' });
-    expect(anna[0].note).toContain('ohne eigenen Nachweis');
+    expect(anna[0]).toMatchObject({ channel: 'email', action: 'legacy', purpose: '*', source_kind: 'import', source_label: 'Import from systeme.io', proof_url: 'https://meinshop.systeme.io/webinar-anmeldung', created_at: '2024-01-05T10:00:00.000Z' });
+    expect(anna[0].note).toContain('no proof is available');
     expect(anna[0].note).toContain('systeme.io');
     expect(h.ledger('ben@example.com')).toMatchObject([{ channel: 'email', action: 'revoked', purpose: '*' }]);
     expect(h.ledger('cleo@example.com')).toMatchObject([{ action: 'revoked' }]);

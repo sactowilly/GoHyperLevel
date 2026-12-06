@@ -80,10 +80,10 @@ describe('Mailchimp import', () => {
     // unsubscribed and cleaned → do not disturb, with a tag that says why
     const cleo = list[2];
     expect(cleo.dnd).toBe(1);
-    expect(JSON.parse(cleo.tags)).toContain('Mailchimp: abgemeldet');
+    expect(JSON.parse(cleo.tags)).toContain('Mailchimp: unsubscribed');
     const dirk = list[3];
     expect(dirk.dnd).toBe(1);
-    expect(JSON.parse(dirk.tags)).toContain('Mailchimp: unzustellbar');
+    expect(JSON.parse(dirk.tags)).toContain('Mailchimp: undeliverable');
     expect(t.app.db.get<any>(`SELECT COUNT(*) n FROM activities WHERE type = 'umzug.consent'`)!.n).toBe(2);
     // segments: static → tag + smart list; saved → frozen list with a warning
     expect(JSON.parse(list[1].tags)).toContain('Segment: Messe 2023');

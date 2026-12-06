@@ -84,7 +84,7 @@ describe('sevDesk: import', () => {
     expect(h.count('contacts')).toBe(3);
     expect(h.q('SELECT name FROM companies WHERE location_id = ?').map((c: any) => c.name)).toEqual(['Muster GmbH']);
     expect(JSON.parse(h.email('info@muster.example.com').custom)).toMatchObject({ kundennummer: 'K-100', ust_idnr: 'DE123456789' });
-    expect(h.ledger('ben@example.com')).toMatchObject([{ action: 'declined', source_label: 'Umzug aus sevDesk' }]);
+    expect(h.ledger('ben@example.com')).toMatchObject([{ action: 'declined', source_label: 'Import from sevDesk' }]);
   });
 
   it('files the documents in the history of their contact, not as invoices', () => {

@@ -84,7 +84,7 @@ describe('Lexware Office: import', () => {
     expect(h.count('contacts')).toBe(4);
     expect(h.q('SELECT name FROM companies WHERE location_id = ? ORDER BY name').map((c: any) => c.name)).toEqual(['Muster GmbH', 'Ohne Person AG']);
     expect(JSON.parse(h.email('anna@muster.example.com').custom)).toMatchObject({ kundennummer: '10001', steuernummer: '12/345/67890', ust_idnr: 'DE123456789' });
-    expect(h.ledger('anna@muster.example.com')).toMatchObject([{ action: 'declined', channel: 'email', source_label: 'Umzug aus Lexware Office (lexoffice)' }]);
+    expect(h.ledger('anna@muster.example.com')).toMatchObject([{ action: 'declined', channel: 'email', source_label: 'Import from Lexware Office (lexoffice)' }]);
   });
 
   it('files the documents in the history of the contact – as read-only entries, not as invoices', () => {

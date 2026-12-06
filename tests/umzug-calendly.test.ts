@@ -128,7 +128,7 @@ describe('Calendly: import', () => {
     const anna = h.email('anna@example.com');
     expect(anna).toMatchObject({ first_name: 'Anna', last_name: 'Alt', phone: '+49301234567' });
     expect(appts().filter((a: any) => a.contact_id === anna.id)).toHaveLength(2);
-    expect(h.ledger('ben@example.com')).toMatchObject([{ action: 'declined', source_label: 'Umzug aus Calendly' }]);
+    expect(h.ledger('ben@example.com')).toMatchObject([{ action: 'declined', source_label: 'Import from Calendly' }]);
     expect(h.count('messages')).toBe(0);
     expect(h.lines(imported).contacts.created).toBe(3);
   });

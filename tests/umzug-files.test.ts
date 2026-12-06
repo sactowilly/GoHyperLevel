@@ -160,8 +160,8 @@ describe('Mailchimp audience export (ZIP) – upload, preview, mapping, import, 
     expect(JSON.parse(anna.tags)).toEqual(expect.arrayContaining(['alt', 'Kunde', 'VIP', 'Umzug 2026']));
     expect(JSON.parse(anna.custom)).toEqual({ farbe: 'Blau' });
     expect(email('cleo@example.com').dnd).toBe(1);
-    expect(JSON.parse(email('cleo@example.com').tags)).toContain('Mailchimp: abgemeldet');
-    expect(JSON.parse(email('dirk@example.com').tags)).toContain('Mailchimp: unzustellbar');
+    expect(JSON.parse(email('cleo@example.com').tags)).toContain('Mailchimp: unsubscribed');
+    expect(JSON.parse(email('dirk@example.com').tags)).toContain('Mailchimp: undeliverable');
     expect(email('ben@example.com').dnd).toBe(0);
     expect(t.app.db.get<any>(`SELECT type FROM custom_fields WHERE location_id = ? AND key = 'farbe'`, loc())?.type).toBe('select');
     expect(t.app.db.all<any>(`SELECT body FROM notes WHERE contact_id = ?`, email('anna@example.com').id).map((n) => n.body)).toEqual(['Notiz hier']);

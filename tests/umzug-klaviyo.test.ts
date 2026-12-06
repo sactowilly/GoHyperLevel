@@ -23,7 +23,7 @@ describe('Klaviyo: consent mapping (pure)', () => {
     expect(klaviyoConsent(mk({ consent: 'SUBSCRIBED', consent_timestamp: at, method: 'API' })).proof).toMatchObject([{ basis: 'legacy' }]);
     expect(klaviyoConsent(mk({ consent: 'SUBSCRIBED', consent_timestamp: at, method: 'Checkout' })).proof).toMatchObject([{ basis: 'confirmed' }]);
     expect(klaviyoConsent(mk({ consent: 'UNSUBSCRIBED', consent_timestamp: at }))).toMatchObject({ consent: 'unsubscribed', proof: [{ basis: 'revoked' }] });
-    expect(klaviyoConsent(mk({ consent: 'SUBSCRIBED', suppression: [{ reason: 'SPAM_COMPLAINT', timestamp: at }] }))).toMatchObject({ consent: 'complained', proof: [{ basis: 'revoked', reason: 'Spam-Beschwerde' }] });
+    expect(klaviyoConsent(mk({ consent: 'SUBSCRIBED', suppression: [{ reason: 'SPAM_COMPLAINT', timestamp: at }] }))).toMatchObject({ consent: 'complained', proof: [{ basis: 'revoked', reason: 'spam complaint' }] });
     expect(klaviyoConsent(mk({ consent: 'SUBSCRIBED', suppression: [{ reason: 'HARD_BOUNCE', timestamp: at }] })).consent).toBe('bounced');
     expect(klaviyoConsent(mk({ consent: 'SUBSCRIBED', suppression: [{ reason: 'USER_SUPPRESSED', timestamp: at }] })).consent).toBe('blocked');
     expect(klaviyoConsent(mk({ consent: 'NEVER_SUBSCRIBED' }))).toMatchObject({ consent: 'unknown', proof: [{ basis: 'none' }] });
@@ -90,7 +90,7 @@ describe('Klaviyo: import', () => {
     const anna = h.email('anna@example.com');
     expect(anna).toMatchObject({ first_name: 'Anna', last_name: 'Alt', company: 'Muster GmbH', address: 'Hauptstr. 1', city: 'Berlin', postal_code: '10115', country: 'Germany', phone: '+4930123456', dnd: 0 });
     expect(JSON.parse(anna.custom)).toMatchObject({ lieblingsfarbe: 'Blau', kundennummer: 1042, position: 'Inhaberin' });
-    expect(h.tags('anna@example.com').sort()).toEqual(['Liste: Newsletter', 'Liste: VIP', 'Segment: Aktive Käufer']);
+    expect(h.tags('anna@example.com').sort()).toEqual(['List: Newsletter', 'List: VIP', 'Segment: Aktive Käufer']);
     expect(h.count('contacts')).toBe(6);
     // a profile that only has a phone number
     expect(h.one("SELECT * FROM contacts WHERE location_id = ? AND phone = '+4915112345678'")).toMatchObject({ first_name: 'Frida' });
@@ -98,9 +98,9 @@ describe('Klaviyo: import', () => {
 
   it('turns suppression and unsubscribes into do-not-disturb with the reason as a tag', () => {
     expect(h.email('cleo@example.com').dnd).toBe(1);
-    expect(h.tags('cleo@example.com')).toContain('Klaviyo: abgemeldet');
+    expect(h.tags('cleo@example.com')).toContain('Klaviyo: unsubscribed');
     expect(h.email('dora@example.com').dnd).toBe(1);
-    expect(h.tags('dora@example.com')).toContain('Klaviyo: Spam-Beschwerde');
+    expect(h.tags('dora@example.com')).toContain('Klaviyo: spam complaint');
     expect(h.email('ben@example.com').dnd).toBe(0);
     expect(h.email('emil@example.com').dnd).toBe(0);
   });
@@ -108,16 +108,16 @@ describe('Klaviyo: import', () => {
   it('writes confirmed lines with date, method and a source note; legacy for API imports; declined for never-subscribed', () => {
     const anna = h.ledger('anna@example.com');
     expect(anna.map((e) => `${e.channel}:${e.action}:${e.purpose}`)).toEqual(['email:granted:newsletter', 'sms:granted:marketing']);
-    expect(anna[0]).toMatchObject({ source_kind: 'import', source_label: 'Umzug aus Klaviyo', created_at: '2024-02-01T09:00:00.000Z' });
-    expect(anna[0].note).toContain('Einwilligung beim alten Anbieter dokumentiert');
+    expect(anna[0]).toMatchObject({ source_kind: 'import', source_label: 'Import from Klaviyo', created_at: '2024-02-01T09:00:00.000Z' });
+    expect(anna[0].note).toContain('consent was recorded by the previous provider');
     expect(anna[0].note).toContain('Klaviyo Form – Footer-Formular');
-    expect(anna[0].note).toContain('Double-Opt-in bestätigt');
-    expect(anna[0].note).toContain('Stand: 01.02.2024');
+    expect(anna[0].note).toContain('Double opt-in confirmed');
+    expect(anna[0].note).toContain('Date: 01.02.2024');
     expect(h.ledger('ben@example.com')).toMatchObject([{ channel: 'email', action: 'legacy', purpose: '*' }]);
-    expect(h.ledger('ben@example.com')[0].note).toContain('ohne eigenen Nachweis');
+    expect(h.ledger('ben@example.com')[0].note).toContain('no proof is available');
     expect(h.ledger('cleo@example.com')).toMatchObject([{ action: 'revoked', created_at: '2024-04-01T09:00:00.000Z' }]);
     expect(h.ledger('dora@example.com')[0]).toMatchObject({ action: 'revoked', created_at: '2024-05-05T09:00:00.000Z' });
-    expect(h.ledger('dora@example.com')[0].note).toContain('Spam-Beschwerde');
+    expect(h.ledger('dora@example.com')[0].note).toContain('spam complaint');
     expect(h.ledger('emil@example.com')).toMatchObject([{ action: 'declined', purpose: '*' }]);
   });
 
@@ -139,7 +139,7 @@ describe('Klaviyo: import', () => {
   });
 
   it('brings lists and segments as tags (the segment also as a smart list) and says a segment is no longer a rule', () => {
-    expect(h.q("SELECT name FROM tags WHERE location_id = ? AND name LIKE 'Liste:%' ORDER BY name").map((t) => t.name)).toEqual(['Liste: Newsletter', 'Liste: VIP']);
+    expect(h.q("SELECT name FROM tags WHERE location_id = ? AND name LIKE 'List:%' ORDER BY name").map((t) => t.name)).toEqual(['List: Newsletter', 'List: VIP']);
     const sl = h.one('SELECT name, filter FROM smart_lists WHERE location_id = ?');
     expect(sl.name).toBe('Aktive Käufer');
     expect(JSON.parse(sl.filter)).toEqual({ tags: ['Segment: Aktive Käufer'] });
@@ -155,12 +155,12 @@ describe('Klaviyo: import', () => {
     expect(h.one("SELECT body FROM templates WHERE location_id = ? AND name = 'Schlicht'").body).toContain('{{contact.email}}');
     const w = imported.warnings.join('\n');
     expect(w).toContain('Platzhalter ohne Entsprechung');
-    expect(w).toContain('liefert kein HTML');
+    expect(w).toContain('has no HTML');
   });
 
   it('keeps the flows as a reference page', () => {
-    const page = h.one("SELECT body, created_by_name FROM wiki_pages WHERE location_id = ? AND title = 'Flows aus Klaviyo'");
-    expect(page.body).toContain('| Willkommens-Serie | live | Zu Liste hinzugefügt | 2 E-Mails, 0 SMS, 1× Warten, 0× Verzweigung | E-Mail → Warten → E-Mail |');
+    const page = h.one("SELECT body, created_by_name FROM wiki_pages WHERE location_id = ? AND title = 'Flows from Klaviyo'");
+    expect(page.body).toContain('| Willkommens-Serie | live | Added to list | 2 emails, 0 SMS, 1× waits, 0× branches | Email → Wait → Email |');
     expect(page.body).toContain('| Warenkorb / Abbruch | draft | Ereignis (Metrik) |');
     expect(page.created_by_name).toBe('Umzug (Klaviyo)');
   });
@@ -205,7 +205,7 @@ describe('Klaviyo: re-run, undo, limits', () => {
     expect(job.status).toBe('done');
     const l = h.ledger('cleo@example.com');
     expect(l.length).toBe(b + 1);
-    expect(l.find((e) => e.source_label === 'Umzug aus Klaviyo')).toMatchObject({ action: 'revoked' });
+    expect(l.find((e) => e.source_label === 'Import from Klaviyo')).toMatchObject({ action: 'revoked' });
     // Anna is new in this location → her full history; Cleo's own line is still there
     expect(h.ledger('anna@example.com').length).toBe(2);
     expect(l.find((e) => e.source_label === 'API')).toMatchObject({ action: 'granted' });

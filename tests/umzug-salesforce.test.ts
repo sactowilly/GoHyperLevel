@@ -83,9 +83,9 @@ describe('Salesforce: import', () => {
 
   it('records no advertising consent: opt-out → do not disturb, everybody else "declined"', () => {
     expect(h.email('ben@example.com').dnd).toBe(1);
-    expect(h.tags('ben@example.com')).toContain('Salesforce: abgemeldet');
+    expect(h.tags('ben@example.com')).toContain('Salesforce: unsubscribed');
     expect(h.ledger('ben@example.com')).toMatchObject([{ action: 'revoked' }]);
-    expect(h.ledger('anna@example.com')).toMatchObject([{ action: 'declined', source_label: 'Umzug aus Salesforce' }]);
+    expect(h.ledger('anna@example.com')).toMatchObject([{ action: 'declined', source_label: 'Import from Salesforce' }]);
     expect(h.ledger('anna@example.com')[0].note).toContain('nur ein Opt-out');
     const row = h.email('anna@example.com');
     expect(h.t.app.services.consent.allowMarketing(h.loc(), { id: row.id, dnd: row.dnd }, 'email').allow).toBe(false);

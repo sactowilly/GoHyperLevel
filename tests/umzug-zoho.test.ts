@@ -107,7 +107,7 @@ describe('Zoho CRM: preview and import', () => {
   it('records no advertising consent', () => {
     expect(h.email('ben@example.com').dnd).toBe(1);
     expect(h.ledger('ben@example.com')).toMatchObject([{ action: 'revoked' }]);
-    expect(h.ledger('anna@example.com')).toMatchObject([{ action: 'declined', source_label: 'Umzug aus Zoho CRM' }]);
+    expect(h.ledger('anna@example.com')).toMatchObject([{ action: 'declined', source_label: 'Import from Zoho CRM' }]);
   });
   it('a re-run changes nothing; undo removes it all', async () => {
     const before = { c: h.count('contacts'), o: h.count('opportunities'), n: h.count('notes'), e: h.count('consent_events') };

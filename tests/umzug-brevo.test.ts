@@ -77,13 +77,13 @@ describe('Brevo: import', () => {
   });
   it('treats the blocklist as do-not-disturb with a tag', () => {
     expect(h.email('ben@example.com').dnd).toBe(1);
-    expect(h.tags('ben@example.com')).toContain('Brevo: gesperrt');
+    expect(h.tags('ben@example.com')).toContain('Brevo: blocked');
     expect(h.email('cleo@example.com').dnd).toBe(0);
     expect(h.email('dora@example.com').dnd).toBe(0); // only the SMS blocklist
   });
   it('writes ledger lines: confirmed for a double opt-in, legacy for the rest, revoked for blocklists (also SMS only)', () => {
     const anna = h.ledger('anna@example.com');
-    expect(anna).toMatchObject([{ channel: 'email', action: 'granted', purpose: 'newsletter', source_label: 'Umzug aus Brevo' }]);
+    expect(anna).toMatchObject([{ channel: 'email', action: 'granted', purpose: 'newsletter', source_label: 'Import from Brevo' }]);
     expect(anna[0].note).toContain('DOUBLE_OPT-IN');
     expect(h.ledger('ben@example.com')).toMatchObject([{ action: 'revoked' }]);
     expect(h.ledger('ben@example.com')[0].note).toContain('Sperrliste');

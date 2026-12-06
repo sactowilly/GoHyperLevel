@@ -75,12 +75,12 @@ describe('Intercom: import', () => {
     expect(anna).toMatchObject({ first_name: 'Anna', last_name: 'Alt', city: 'Berlin', country: 'Germany', company: 'Muster GmbH', dnd: 0 });
     expect(JSON.parse(anna.custom)).toMatchObject({ tarif: 'Pro', mrr: 49 });
     expect(h.tags('anna@example.com').sort()).toEqual(['Beta-Tester', 'Kunde']);
-    expect(h.tags('cleo@example.com')).toEqual(expect.arrayContaining(['Intercom: Lead', 'Intercom: unzustellbar']));
+    expect(h.tags('cleo@example.com')).toEqual(expect.arrayContaining(['Intercom: Lead', 'Intercom: undeliverable']));
     expect(h.email('ben@example.com').dnd).toBe(1);
     expect(h.email('dora@example.com').dnd).toBe(1);
-    expect(h.tags('dora@example.com')).toContain('Intercom: Spam-Beschwerde');
+    expect(h.tags('dora@example.com')).toContain('Intercom: spam complaint');
     expect(h.one("SELECT 1 x FROM companies WHERE location_id = ? AND name = 'Muster GmbH'")).toBeTruthy();
-    expect(h.ledger('anna@example.com')).toMatchObject([{ action: 'legacy', source_label: 'Umzug aus Intercom' }]);
+    expect(h.ledger('anna@example.com')).toMatchObject([{ action: 'legacy', source_label: 'Import from Intercom' }]);
     expect(h.ledger('ben@example.com')).toMatchObject([{ action: 'revoked' }]);
   });
   it('stores conversations as history in the contact\'s thread – received/sent, original time, nothing unread', () => {
