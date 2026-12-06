@@ -311,3 +311,11 @@ Translated Klaviyo setup and permission instructions, preview labels, profile-pr
 Direct Klaviyo setup and consent assertions, typecheck, production build, app-wide frontend checker, docs checker (147 Markdown files), and `git diff --check` passed. Its Vitest file could not initialize the app because loopback access was denied (`EACCES` to `127.0.0.1`); all 17 tests were skipped. The current heuristic scan reports 7,014 display, 13,099 translation-ID, 964 comment, 1,950 documentation, 2,582 identifier, 7,642 fixture, 133 visual-review, and two unsupported-path candidates across 2,841 tracked paths. These are not confirmed German display-string counts.
 
 English-only coverage remains incomplete. Provider-specific setup and output outside the systeme.io and Klaviyo connectors, other German runtime strings, historical documentation, visual assets, and user-generated content still need review. No rendered-page audit, fresh-install walkthrough, or live Coolify deployment has been completed.
+
+## Continuation update (2026-12-06, Mailchimp connector)
+
+Translated Mailchimp API-key validation and setup, preview counts and address-field labels, segment/template warnings, campaign-history notes, source limitations, and export instructions. Mailchimp audience tags now use the “List:” prefix, consistent with the other translated connector. Updated the affected test expectation.
+
+Direct Mailchimp setup/key-validation assertions, typecheck, production build, app-wide frontend checker, docs checker (147 Markdown files), and `git diff --check` passed. Its Vitest file could not initialize the test app because local HTTP access was denied (`EACCES` to `127.0.0.1`); all six tests were skipped. The current heuristic scan reports 6,981 display, 13,099 translation-ID, 964 comment, 1,950 documentation, 2,582 identifier, 7,641 fixture, 133 visual-review, and two unsupported-path candidates across 2,841 tracked paths. These include false positives and are not confirmed German display-string counts.
+
+English-only coverage remains incomplete. German setup and generated output persists in other import providers and app areas, in addition to historical docs, visual assets, and user-generated content. No rendered-page audit, fresh-install walkthrough, or live Coolify deployment has been completed.

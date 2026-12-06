@@ -75,7 +75,7 @@ describe('Mailchimp import', () => {
     const anna = list[0];
     expect(anna).toMatchObject({ first_name: 'Anna', last_name: 'Alt', phone: '+49301234567', company: 'Muster GmbH', address: 'Hauptstr. 1', city: 'Berlin', postal_code: '10115', country: 'DE', dnd: 0 });
     const tags = JSON.parse(anna.tags);
-    expect(tags).toEqual(expect.arrayContaining(['Liste: Newsletter', 'Liste: Kunden', 'Kunde', 'VIP']));
+    expect(tags).toEqual(expect.arrayContaining(['List: Newsletter', 'List: Kunden', 'Kunde', 'VIP']));
     expect(JSON.parse(anna.custom)).toMatchObject({ lieblingsfarbe: 'Blau' });
     // unsubscribed and cleaned → do not disturb, with a tag that says why
     const cleo = list[2];
