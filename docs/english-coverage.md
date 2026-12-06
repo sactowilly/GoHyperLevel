@@ -477,6 +477,10 @@ The latest heuristic scan covered 2,741 of 2,846 tracked paths and flagged 5,187
 
 English-only coverage remains incomplete. The audit candidates, the 103 German UI screenshots, other public and integration routes, generated and imported content, and rendered pages still need review. No full browser walkthrough, fresh-install walkthrough, or live Coolify deployment has been completed.
 
+## Continuation update (2026-12-06, public README and Living Boards guide)
+
+Translated remaining German feature names and descriptions in the public README, the theme names in the theming guide, and the English prose and interface labels through the Living Boards and focus-mode guide. Preserved route slugs, API fields, and theme enum values where they are compatibility identifiers. This guide still contains untranslated labels and examples in later sections; the screenshot assets it embeds also need review. Do not treat the documentation pass as complete.
+
 ## Continuation update (2026-12-06, canvas, tours, and import copy)
 
 Translated the remaining Canvas runtime labels, dialogs, generated wireframe/card/public-board copy, icon names, and Canvas walkthrough. Translated the service, calls, creator, revenue, back-office, AI, sales, project, mailbox, media, boards, calculator, SEPA, and service guided tours. Continued translating provider setup notes and public-facing import instructions, warnings, and errors for WebAuthn, Notion, Zendesk, Typeform, and ClickUp. Stable provider IDs, routes, source-language lookup IDs, and data-schema keys remain unchanged.

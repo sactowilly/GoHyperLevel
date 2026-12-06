@@ -195,12 +195,12 @@ reset, nothing ever leaves the server).
     <td><b>Team chat</b><br>Channels, DMs and threads inside the CRM – record cards, <code>/task</code>, <code>/contact</code> and an AI agent that answers in the channel.<br><img src="docs/assets/team-chat.png" alt="Team chat channel with a contact card and a task created by a slash command"></td>
   </tr>
   <tr>
-    <td><b>Werkstatt</b><br>Wishes build themselves: the AI proposes a plan with permissions and cost, you confirm, an admin approves – the result is a private plugin first.<br><img src="docs/assets/werkstatt-plan.png" alt="Werkstatt: build plan with permissions and estimated cost"></td>
-    <td><b>Marktplatz</b><br>Plugins to discover and install per sub-account – live preview, ratings, consent screen, AI security review before publishing.<br><img src="docs/assets/marktplatz.png" alt="Marktplatz with plugins, ratings and install counts"></td>
+    <td><b>Workshop</b><br>Wishes build themselves: the AI proposes a plan with permissions and cost, you confirm, an admin approves – the result is a private plugin first.<br><img src="docs/assets/werkstatt-plan.png" alt="Workshop: build plan with permissions and estimated cost"></td>
+    <td><b>Marketplace</b><br>Plugins to discover and install per sub-account – live preview, ratings, consent screen, AI security review before publishing.<br><img src="docs/assets/marktplatz.png" alt="Marketplace with plugins, ratings and install counts"></td>
   </tr>
   <tr>
-    <td><b>Werkstatt in the agent chat</b><br>A wish becomes a plan card you confirm yourself, a live build and a sandboxed preview – with Ask for changes, Revert version, and Discard.<br><img src="docs/assets/werkstatt-chat-done.png" alt="Agent chat: finished plugin with sandboxed preview and buttons"></td>
-    <td><b>Sicherheitsnetz</b><br>Seals per version, second opinion by another top model, health monitoring and one-click rollback.<br><img src="docs/assets/werkstatt-publish.png" alt="Publish dialog: security review and second opinion side by side"></td>
+    <td><b>Workshop in the agent chat</b><br>A wish becomes a plan card you confirm yourself, a live build and a sandboxed preview – with Ask for changes, Revert version, and Discard.<br><img src="docs/assets/werkstatt-chat-done.png" alt="Agent chat: finished plugin with sandboxed preview and buttons"></td>
+    <td><b>Safety net</b><br>Seals per version, second opinion by another top model, health monitoring and one-click rollback.<br><img src="docs/assets/werkstatt-publish.png" alt="Publish dialog: security review and second opinion side by side"></td>
   </tr>
   <tr>
     <td><b>Funnels, websites & blog</b><br>Page builder, custom domains, SEO, A/B tests, forms and surveys.<br><img src="docs/assets/funnel-builder.png" alt="Funnel builder"></td>
@@ -211,12 +211,12 @@ reset, nothing ever leaves the server).
     <td><b>Revenue</b><br>Invoices & offers, subscriptions, Stripe checkout with order bumps and upsells, contracts with e-signature.<br><img src="docs/assets/invoices.png" alt="Invoices"></td>
   </tr>
   <tr>
-    <td><b>Focus mode with your AI assistant</b><br>Ask instead of click: <i>Was brennt?</i> gives a briefing with hot spots and next steps, requests go straight to the agent – typed or spoken.<br><img src="docs/assets/jarvis-focus.png" alt="Focus mode: the assistant's briefing with hot spots and next steps"></td>
+    <td><b>Focus mode with your AI assistant</b><br>Ask instead of click: <i>What's on fire?</i> gives a briefing with hot spots and next steps, requests go straight to the agent – typed or spoken.<br><img src="docs/assets/jarvis-focus.png" alt="Focus mode: the assistant's briefing with hot spots and next steps"></td>
     <td><b>Academy</b><br>Guided tours in the real interface – a 14-chapter handover guide, 110+ module tours, badges and a practice company.<br><img src="docs/assets/academy.png" alt="The Academy with a running tour that points at the 14-chapter guide"></td>
   </tr>
   <tr>
     <td><b>Themes & white label</b><br>19 themes in light and dark, accent and area colours, six icon packs and your own logo – per person, with agency defaults.<br><img src="docs/assets/themes.png" alt="Four looks of the dashboard: standard, dark with duotone icons, area colours and a white-label logo"></td>
-    <td><b>XR</b><br>Raum-Modus for headsets and display glasses, boards as floating panels in WebXR – or as a 3D preview in the browser.<br><img src="docs/assets/xr.png" alt="A board as floating panels on a curved wall in the 3D preview"></td>
+    <td><b>XR</b><br>Room mode for headsets and display glasses, boards as floating panels in WebXR – or as a 3D preview in the browser.<br><img src="docs/assets/xr.png" alt="A board as floating panels on a curved wall in the 3D preview"></td>
   </tr>
   <tr>
     <td><b>Agency cockpit</b><br>All sub-accounts at a glance, snapshots, white-label, SaaS mode.<br><img src="docs/assets/agency.png" alt="Agency overview"></td>

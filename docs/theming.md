@@ -24,7 +24,7 @@ goes through CSS custom properties and a handful of attributes on `<html>`.
 
 ## What people can choose
 
-![Four looks of the same dashboard: HyperLevel Standard (light), Mitternacht (dark, duotone icons), Wald (vibrant area colours, solid icons) and a white-label agency with its own logo and colour](assets/themes.png)
+![Four looks of the same dashboard: HyperLevel Standard (light), Midnight (dark, duotone icons), Forest (vibrant area colours, solid icons) and a white-label agency with its own logo and colour](assets/themes.png)
 
 Per user (stored on the server, so it follows the account to every device; `localStorage` only makes the first
 paint fast):
