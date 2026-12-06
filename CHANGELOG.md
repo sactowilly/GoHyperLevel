@@ -9,192 +9,189 @@ production deploy. The Android app keeps its own version (`versionName` 1.0.x).
 ## [1.0.77] – 2026-11-25
 
 ### Added
-- **MCP 2026-07-28:** `/mcp` spricht die neue, zustandslose MCP-Version (Version und Fähigkeiten in jeder Anfrage, `server/discover`,
-  `resultType`, Cache-Hinweise, Header-Prüfung) und weiter den alten Handshake – inklusive 2025-11-25.
-- **Skills über MCP:** HyperLevel liefert eigene Anleitungen mit (Grundlagen, Rechnungen, Deals, Termine, Social-Posts, Insights
-  speichern); Claude lädt sie nur bei Bedarf. Jede Wiki-Seite in einem Bereich „Skills“ wird zum eigenen Skill des Sub-Accounts.
-- **Rückfrage vor riskanten Aktionen:** Vor Senden, Löschen, Bezahlen und Veröffentlichen fragt der Server im Client nach (Elicitation),
-  Löschen braucht ein getipptes `LÖSCHEN` – auch über `ghl_execute` im Kompaktmodus.
-- **Hintergrund-Aufgaben (Tasks):** Bilder, Videos, Audio, Transkription und Umzüge laufen für Clients mit Tasks-Erweiterung im
-  Hintergrund; das Ergebnis kommt per `tasks/get`.
-- **Datei-Uploads (Beta):** `ghl_upload_file` nimmt Dateien direkt vom Client entgegen (Erweiterung `io.modelcontextprotocol/files`),
-  nicht durch den Chat; ohne Erweiterung als Base64.
+- **MCP 2026-07-28:** `/mcp` supports the new stateless MCP version (version and capabilities in every request, `server/discover`,
+  `resultType`, cache hints, and header checks) while retaining the older handshake, including 2025-11-25.
+- **Skills through MCP:** HyperLevel provides its own guides for fundamentals, invoices, deals, appointments, social posts, and
+  saved insights. Claude loads them only when needed. Each wiki page in a “Skills” section becomes a skill for that sub-account.
+- **Confirmation before risky actions:** Before sending, deleting, paying, or publishing, the server asks the client for confirmation
+  (Elicitation). Deletion requires a typed confirmation, including through `ghl_execute` in compact mode.
+- **Background tasks:** Images, video, audio, transcription, and migrations run in the background for clients that support Tasks;
+  retrieve the result with `tasks/get`.
+- **File uploads (beta):** `ghl_upload_file` accepts files directly from the client through the `io.modelcontextprotocol/files`
+  extension, not through the chat. Without the extension, files are sent as Base64.
 
 ## [1.0.76] – 2026-11-22
 
 ### Added
-- **A2UI-Termin-Auswahl (A2UI 1.0):** Hat der Website-Chat-Bot freie Zeiten nachgesehen, hängt unter seiner Antwort eine
-  Auswahl – freie Zeiten als Chips, Name und E-Mail nur wenn nötig, „Termin buchen“. Beim Antippen fragt der Chat, ob die Zeit
-  noch frei ist; gebucht wird nach denselben Regeln wie beim Bot. Im Assistenten zeigt `ghl_booking_slots` dieselbe Auswahl, die
-  Wahl geht als Nachricht an den Agenten. Eigener, abhängigkeitsfreier Renderer (`/a2ui-renderer.js`), Doku in `docs/a2ui.md`.
+- **A2UI appointment picker (A2UI 1.0):** When the website chat bot finds available times, its response includes a picker with
+  time-slot chips and asks for a name and email only when needed. Selecting a time prompts the chat to recheck availability, then
+  books it using the same rules as the bot. The assistant's `ghl_booking_slots` tool shows the same picker and sends the selection
+  to the agent as a message. Includes a dependency-free renderer (`/a2ui-renderer.js`); see `docs/a2ui.md`.
 
 ## [1.0.75] – 2026-11-22
 
 ### Added
-- **MCP-Kompaktmodus:** `/mcp?tools=compact` (oder Header `x-mcp-tools: compact`) zeigt nur `ghl_search` und `ghl_execute` statt über 350
-  Werkzeugen – rund 1,4 KB statt 337 KB Werkzeugbeschreibungen im Kontext. Die Suche versteht Deutsch und Englisch, ausgeführt wird mit
-  denselben Rechten, Prüfungen und demselben Protokoll wie beim direkten Aufruf.
-- Englischer Kurs „Run your company with HyperLevel“ (#27, danke @jeffrey-graham).
+- **MCP compact mode:** `/mcp?tools=compact` (or the `x-mcp-tools: compact` header) exposes only `ghl_search` and `ghl_execute`
+  instead of more than 350 tools—about 1.4 KB rather than 337 KB of tool descriptions in context. Search understands German and
+  English; execution uses the same permissions, checks, and audit log as a direct call.
+- English course “Run your company with HyperLevel” (#27, thanks @jeffrey-graham).
 
 ## [1.0.74] – 2026-11-15
 
 ### Added
-- **Bankkonto verbinden (Bank-Sync):** Buchhaltung → Bank verbindet Geschäftskonten per PSD2 über Enable Banking
-  (nur lesen, bis 180 Tage Freigabe). Umsätze und Kontostand kommen alle 8 Stunden von selbst, „Jetzt abrufen“ jederzeit;
-  Rechnungen werden wie beim Datei-Import zugeordnet. Die Agentur hinterlegt App-ID und privaten Schlüssel einmal.
+- **Connect a bank account (bank sync):** Accounting → Bank connects business accounts through Enable Banking via PSD2
+  (read-only, with authorization lasting up to 180 days). Transactions and balances sync every eight hours; you can also sync
+  immediately. Invoices are matched as they are during file import. The agency enters the app ID and private key once.
 
 ### Changed
-- Erster Download wieder unter dem Budget: Strg+K-Palette, Schnellmenü, Plugin-Rahmen, Passkeys und Editor-Stile laden erst bei Bedarf.
+- Kept the initial download within budget: the Ctrl+K palette, quick menu, plugin frame, passkeys, and editor styles now load on demand.
 
 ## [1.0.73] – 2026-11-12
 
 ### Added
-- **Willkommens-Assistent:** drei Schritte beim ersten Start (Ziel → Daten holen → erster Erfolg), jederzeit überspringbar,
-  mit Fortschritt; dazu eine Karte „Erste Schritte“ im Dashboard.
-- **Darstellung → Stil & Fenster:** sieben Voreinstellungen plus Feineinstellung für Fensterstil, Ecken, Schatten, Rahmen,
-  Schrift, Seitenleiste, Kopfzeile und Hintergrund, je Nutzer gespeichert; die Agentur kann einen Stil vorgeben und sperren.
-- **Assistent mit eigenem Namen:** Name, Avatar und Ton wählt jede Person selbst (Standard „Assistent“, Vorgabe je
-  Sub-Account und Agentur möglich); ein selbst gesetztes „Jarvis“ bleibt. Strg+K findet Seiten, Einstellungen, Kontakte und
-  Deals und merkt sich Favoriten; das Menü sortiert sich nicht mehr von selbst um.
-- **Demo-Daten in jeder Rubrik:** echte Gesprächsverläufe, Google-Bewertungen mit Antworten, Formulare mit Einsendungen,
-  Buchhaltung, Lager, Team und mehr.
-- **Handbuch auf Englisch** (#30, von alikazmidev): *Akademie → Handbuch* folgt der Sprache der Oberfläche; die englischen
-  Texte stehen in `web/src/tour/handbook.en.ts` (ein Test meldet jede fehlende Zeile). `npm run docs:gen` schreibt
-  `docs/handbook.md` (Englisch) und `docs/handbook.de.md` (Deutsch, vorher `docs/handbuch.md`).
-- **Server-Fehlermeldungen auf Englisch** (#29, von alikazmidev), wenn die App auf Englisch steht: die Web-App schickt ihre
-  Sprache mit (`x-pghl-lang`), der Server übersetzt jede Fehlerantwort mit `server/i18n/errors-en.ts` (rund 4.700 Meldungen,
-  Werte wie Feld- und Bereichsnamen werden mitübersetzt, halb deutsche Sätze gibt es nicht). API-Schlüssel, MCP und Skripte
-  bekommen weiter Deutsch.
-- **Akademie auf Englisch:** Akademie-Seite (Tour-Karten, Gesamt-Guide, Abzeichen, Übungs-Firma), Handbuch- und
-  Anleitungsseiten folgen der Sprache der Oberfläche; Tour-Titel, Zusammenfassungen und Kapitel kommen aus den Zeilen des
-  Handbuchs, die Suche findet auch englische Titel, und eine deutsche Anleitung öffnet in Englisch ihre englische Fassung.
-  Die Tour-Blase und die Schritte der Modul-Touren sind noch deutsch.
+- **Welcome assistant:** Three steps on first launch (choose a goal → import data → get a first result), with progress and an
+  option to skip at any time, plus a “Getting started” card on the dashboard.
+- **Appearance → Style & windows:** Seven presets plus detailed controls for window style, corners, shadows, borders, fonts,
+  sidebar, header, and background. Preferences are saved per user; agencies can set and lock a style.
+- **Name your assistant:** Each person can choose the assistant's name, avatar, and tone (default: “Assistant”; a sub-account or
+  agency can set a default). A custom name such as “Jarvis” is preserved. Ctrl+K searches pages, settings, contacts, and deals,
+  and remembers favorites; the menu no longer rearranges itself.
+- **Demo data in every area:** Realistic conversations, Google reviews and replies, forms and submissions, accounting, inventory,
+  team data, and more.
+- **English handbook** (#30, by alikazmidev): *Academy → Handbook* follows the interface language. English text lives in
+  `web/src/tour/handbook.en.ts`, and a test reports missing lines. `npm run docs:gen` writes `docs/handbook.md` (English) and
+  `docs/handbook.de.md` (German; previously `docs/handbuch.md`).
+- **English server errors** (#29, by alikazmidev) when the app is set to English: the web app sends its language
+  (`x-pghl-lang`), and the server translates error responses through `server/i18n/errors-en.ts` (about 4,700 messages, including
+  field and area names). API keys, MCP, and scripts still receive German at that time.
+- **English Academy:** The Academy page (tour cards, guide, badges, practice company), handbook, and guide pages follow the
+  interface language. Tour titles, summaries, and chapters come from handbook entries; search also finds English titles, and an
+  English interface opens the English version of a guide. The tour bubble and module-tour steps were still German at this release.
 
 ### Fixed
-- Die „Mehr dazu“-Links der Touren auf deutsche Anleitungen (`helpdesk.de`, `self-hosting.de` …) öffnen wieder in der App
-  statt mit „nicht gefunden“; Kunden-Logins lesen ihre Anleitungen auch auf Deutsch, Server-Details bleiben der Agentur.
-- CLA-Prüfung auf GitHub: der Workflow legt den Branch `cla-signatures` beim ersten Lauf selbst an (vorher scheiterte jede
-  Prüfung daran) und verlinkt die CLA des eigenen Repos statt der alten Adresse `BAISESYSTEMS/hyperlevel`.
+- Tour “Learn more” links to German guides (`helpdesk.de`, `self-hosting.de`, and others) now open inside the app instead of
+  returning “not found”. Customer logins can also read their guides in German; server details remain available to the agency.
+- GitHub CLA check: the workflow creates the `cla-signatures` branch on its first run (previously every check failed) and links
+  to this repository's CLA instead of the old `BAISESYSTEMS/hyperlevel` URL.
 
 ## [1.0.72] – 2026-11-04
 
 ### Added
-- **Eigener Bereich „Aufgaben & Projekte“** (`tasks`), getrennt von „Kontakte“: Aufgaben, Projektplanung und Zeiterfassung.
-  „Kontakte“ schließt Aufgaben weiter ein (gespeicherte Rechte, Rollen, Einladungen und SaaS-Pläne bekommen `tasks` dazu);
-  `tasks` allein ist die neue, engere Freigabe: Kontaktnamen an Aufgaben sind dann ausgeblendet – ein KI-Agent plant mit,
-  ohne Kunden zu sehen.
-- **Nur-Lesen-Schlüssel für Sub-Accounts** (`scope: "read"`, Einstellungen → API-Schlüssel „nur lesen“): nur GET und
-  lesende MCP-Tools, jedes Schreiben 403.
+- **Dedicated Tasks & Projects area** (`tasks`), separate from Contacts, for tasks, project planning, and time tracking.
+  Contacts access continues to include tasks (saved permissions, roles, invitations, and SaaS plans now include `tasks`).
+  Granting only `tasks` is a narrower permission: contact names on tasks are hidden, so an AI agent can help plan without seeing
+  customer details.
+- **Read-only sub-account keys** (`scope: "read"`, Settings → API keys → “Read only”): allow GET requests and read-only MCP tools;
+  every write returns 403.
 
 ## [1.0.71] – 2026-11-03
 
 ### Added
-- **Herkunft auf der Cloud-Warteliste:** Landingpage und `/cloud` geben `utm_source` der Seite ins Wartelisten-Formular; die
-  Liste (*Agentur → Cloud → Warteliste*, CSV) zeigt dann z. B. `producthunt` oder `reddit` statt „Cloud-Warteliste“ (#22).
+- **Cloud waitlist source tracking:** The landing page and `/cloud` pass the page's `utm_source` to the waitlist form. The
+  *Agency → Cloud → Waitlist* CSV then shows values such as `producthunt` or `reddit` instead of “Cloud waitlist” (#22).
 
 ### Changed
-- Der Hero der Landingpage spricht von „deinen KI-Agenten“ statt von Jarvis.
-- Die HighLevel-Vergleichsseite heißt jetzt „Die Open-Source-Alternative zu GoHighLevel“ / „The open-source GoHighLevel
-  alternative“ (Titel, Überschrift, Beschreibung).
+- The landing page hero now speaks about “your AI agents” instead of Jarvis.
+- The HighLevel comparison page is titled “The open-source GoHighLevel alternative” (page title, headline, and description).
 
 ## [1.0.70] – 2026-11-03
 
 ### Added
-- **Wissens-Snapshot:** Snapshots können das Gelernte eines Sub-Accounts mitnehmen (*Agentur → Snapshots → Wissen mitnehmen*,
-  `include_knowledge`): KI-Agenten mit Anweisungen und Tools, ihr Gedächtnis und gemerkte Notizen, Wiki, Hilfe-Artikel (als Entwurf)
-  und eine erzeugte *Learnings*-Seite (beste Betreffzeilen, Lead-Quellen, Kanäle). Beim Anwenden übersetzt `translate_to` alles mit
-  dem KI-Assistenten des Ziel-Sub-Accounts in die neue Sprache – für ein neues Land oder eine neue Marke ohne Neustart bei null.
+- **Knowledge snapshots:** Snapshots can include what a sub-account has learned (*Agency → Snapshots → Include knowledge*,
+  `include_knowledge`): AI agents with their instructions and tools, their memory and saved notes, the wiki, help articles as
+  drafts, and a generated *Learnings* page with top subject lines, lead sources, and channels. On import, `translate_to` uses
+  the destination sub-account's AI assistant to translate the content for a new language, market, or brand.
 
 ## [1.0.69] – 2026-11-03
 
 ### Added
-- **Ein Schlüssel je KI-Agent:** API-Schlüssel lassen sich an einen Team-Nutzer binden (`user_id`, Einstellungen → API-Schlüssel
-  „wie …“). Der Agent darf dann nur die Bereiche dieses Nutzers, das Protokoll nennt ihn beim Namen; ohne Nutzer oder Zugriff
-  ist der Schlüssel gesperrt statt unbeschränkt. Ungebundene Schlüssel bleiben wie bisher.
-- **Ereignisse seit letzter Abfrage:** `GET /api/events?since=<cursor>` und MCP-Tool `ghl_events_since` – eingehende
-  Nachrichten, Aufgaben mit Tag `agent`, @Erwähnungen im Team-Chat und fällige Wiedervorlagen in einem Feed mit Cursor
-  (30 Tage, je Aufrufer nach Bereichen gefiltert).
-- **Wiedervorlage am Kontakt:** Kontakt bis zu einem Datum zurückstellen (Kontaktseite, `PUT /api/contacts/:id/follow-up`,
-  `ghl_update_contact` mit `follow_up_at`); die Kontaktliste blendet zurückgestellte aus, am Datum oder bei einer Antwort
-  ist der Kontakt wieder da (Auslöser `contact.follow_up_due`, `ghl_follow_ups`).
+- **One key per AI agent:** API keys can be bound to a team member (`user_id`, Settings → API keys → “Act as…”). The agent can
+  then access only that person's areas, and the audit log names them. Without an assigned user or access, the key is blocked rather
+  than unrestricted. Unbound keys continue to work as before.
+- **Events since the last poll:** `GET /api/events?since=<cursor>` and the `ghl_events_since` MCP tool combine incoming
+  messages, tasks tagged `agent`, team-chat mentions, and due follow-ups in a cursor-based feed (30 days, filtered by the caller's
+  areas).
+- **Contact follow-up:** Defer a contact until a date (contact page, `PUT /api/contacts/:id/follow-up`, or `ghl_update_contact`
+  with `follow_up_at`). The contact list hides deferred contacts until that date or a reply; then the contact returns (`contact.follow_up_due`,
+  `ghl_follow_ups`).
 
 ### Changed
-- **Dashboard:** Jede Kachel und Karte öffnet ihren Bereich (Kontakte, Pipeline, Termine, Formulare, Nachrichten, Rechnungen,
-  Bewertungen, Aufgaben, Lead-Quellen); Widgets eigener Dashboards öffnen den Bereich ihrer Datenquelle. Strg/⌘ oder die
-  mittlere Maustaste öffnet einen neuen Tab, Ziehen zum Sortieren navigiert nie.
-- **Favicon:** rund und randlos (`favicon.svg`, `favicon-48/96/192.png`) – Suchmaschinen legen jedes Favicon in einen hellen
-  Kreis, die abgerundeten Ecken des App-Icons erschienen darin weiß. `/favicon.ico` liefert das neue Icon.
+- **Dashboard:** Every tile and card opens its area (contacts, pipeline, appointments, forms, messages, invoices, reviews, tasks,
+  or lead sources). Custom dashboard widgets open their data source. Ctrl/⌘ or middle-click opens a new tab; dragging to sort never navigates.
+- **Favicon:** Rounded and borderless (`favicon.svg`, `favicon-48/96/192.png`). Search engines place each favicon in a light circle,
+  where the app icon's rounded corners previously appeared white. `/favicon.ico` now serves the new icon.
 - Landingpage: „public since Nov 1, 2026“ neben den GitHub-Sternen (offizieller Release-Tag).
-- Kontaktseite: Service- und Herkunft-Karte auf Englisch.
-- Doku-Website: Startseite mit Kennzahlen, Screenshots und Ein-Befehl-Installation; die Seitenleiste bleibt sichtbar.
-- Roadmap: neue geplante Funktionen (Rebilling mit Faktor, 3D-Workflow-Karte, anpassbare Navigation, Branchenpakete,
-  Meeting-Räume, Postfach-Ansichten, E-Mail-Gesundheitskonsole, Demo-Unterkonto, Social Intelligence).
+- Contact page: service and source cards are in English.
+- Documentation site: homepage with metrics, screenshots, and one-command installation; the sidebar remains visible.
+- Roadmap: added planned features for factor-based rebilling, 3D workflow maps, customizable navigation, industry packs,
+  meeting rooms, mailbox views, an email health console, demo sub-accounts, and social intelligence.
 
 ## [1.0.68] – 2026-10-24
 
 ### Changed
-- Demo-Modus: Zurücksetzen mehrmals am Tag (`PGHL_DEMO_RESET_HOURS`, z. B. `3,11,19`); `PGHL_DEMO_RESET_HOUR` gilt weiter als
-  einzelne Stunde.
+- Demo mode: Reset several times a day with `PGHL_DEMO_RESET_HOURS` (for example, `3,11,19`); `PGHL_DEMO_RESET_HOUR` still
+  accepts one hour.
 
-- Repository-Links zeigen auf `github.com/sactowilly/GoHyperLevel` (README, Landingpage, Docs, Installskript, Issue-Vorlagen).
-- CI: Zeitlimit für Server & Web auf 45 Minuten – die Testsuite brauchte länger als 20 Minuten, jeder Lauf wurde abgebrochen.
-- Dokumentation: Website `docs-site/` (Astro + Starlight, für docs.gohyperlevel.com) mit Suche und Sprachumschalter Englisch/Deutsch,
-  gebaut aus `docs/` und bei jedem Push über GitHub Pages veröffentlicht (`.github/workflows/docs.yml`); Startseiten `docs/README.md` und `docs/README.de.md`. `docs/self-hosting.md` ist jetzt Englisch, die deutsche
-  Fassung liegt in `docs/self-hosting.de.md`.
-- Dokumentation auf Englisch: 24 weitere Seiten (u. a. API, Aufbau, Websites, E-Mail-Marketing, Helpdesk, Stripe, SaaS, Android-App)
-  sind jetzt Englisch, die deutsche Fassung liegt jeweils als `<seite>.de.md` daneben; Querverweise und Anker sind angepasst,
-  deutsche Seiten verlinken auf die deutschen Fassungen.
-- Schnellstart: `git clone … hyperlevel && cd hyperlevel` – nach der Umbenennung legte `git clone` den Ordner `GoHyperLevel` an,
-  das `cd hyperlevel` aus README, CONTRIBUTING und `docs/deploy/docker.md` lief ins Leere.
-- Demo: Die Demo-Firmen zeigen ein gesundes, wachsendes Jahr – 12 Monate Umsatz, Deals (gewonnen und verloren), 35 Abos mit
-  MRR/ARR, Testphasen und Kündigungen im CEO-Cockpit, 8 Kurse mit Lektionen, Quiz und Fortschritt, Buchungs-, Landing- und
-  Webinar-Funnels mit Besuchen, Kampagnen mit Öffnungen und Klicks, aktive Workflows, Tickets mit CSAT, Wiki, Team-Chat,
-  Communities und Webinare. Der Seed bleibt deterministisch und dauert rund 18 Sekunden (Test sichert < 60 s und 0 Fehler).
-- Vergleich: Zoho CRM / Zoho One auf der Landingpage (/vergleich, alle 63 Merkmale mit Quelle, „Warum wechseln“) und als Spalte
-  im README.
-- Tests: Die Landingpage fragt in Tests nie die echte GitHub-API (die Sternzahl des öffentlichen Repos erschien sonst auf der Seite).
+- Repository links now point to `github.com/sactowilly/GoHyperLevel` (README, landing page, docs, installer, and issue templates).
+- CI: Increased the server and web timeout to 45 minutes; the test suite exceeded 20 minutes and every run had been cancelled.
+- Documentation: Added the `docs-site/` website (Astro + Starlight, for docs.gohyperlevel.com) with search and an English/German
+  language switcher. It builds from `docs/` and publishes to GitHub Pages on each push (`.github/workflows/docs.yml`). Entry pages
+  are `docs/README.md` and `docs/README.de.md`. The English self-hosting guide is `docs/self-hosting.md`; its German version is
+  `docs/self-hosting.de.md`.
+- English documentation: Translated 24 more pages, including API, architecture, websites, email marketing, helpdesk, Stripe, SaaS,
+  and the Android app. Each retains a German `<page>.de.md` version; cross-references and anchors were updated, and German pages
+  link to the German versions.
+- Quick start: Fixed `git clone … hyperlevel && cd hyperlevel`. After the repository was renamed, `git clone` created a `GoHyperLevel`
+  directory, so the `cd hyperlevel` instructions in the README, CONTRIBUTING, and `docs/deploy/docker.md` failed.
+- Demo: Demo companies now show a healthy, growing year: 12 months of revenue, won and lost deals, 35 subscriptions with MRR/ARR,
+  trials and cancellations in the CEO cockpit, 8 courses with lessons, quizzes, and progress, booking/landing/webinar funnels with
+  visits, campaigns with opens and clicks, active workflows, tickets with CSAT, a wiki, team chat, communities, and webinars.
+  The seed remains deterministic and takes about 18 seconds (a test verifies under 60 seconds and zero errors).
+- Comparison: Added Zoho CRM / Zoho One to the landing page (`/vergleich`, all 63 features with sources and “Why switch?”) and as a
+  README column.
+- Tests: Landing-page tests no longer call the live GitHub API, which had caused the public repository's star count to appear on the page.
 
 ### Fixed
-- Absturz beim Verlassen einer Seite in aktuellen Chrome-Versionen („TypeError: d is not a function“, Bildschirm „Die App konnte
-  nicht starten“), zuerst auf Berichte und in der Werkstatt: `scrollTo`/`scrollIntoView` geben dort ein Promise zurück, und ein
-  einzeiliger Effekt reichte es an React als Aufräumfunktion weiter. Dasselbe bei `data && setX(…)`, wenn die Daten `null` waren
-  (Kanal-Einstellungen, Einwilligungen). Alle zehn Stellen haben jetzt einen Block; `tests/react-effects.test.ts` verhindert neue.
-- Cloud-Konsole: Der Punkt „System-Mails“ der Einrichtungs-Checkliste ist erst grün, wenn der Absender-Sub-Account wirklich
-  verschickt – vorher zählte jeder Sub-Account, auch mit dem Standard „nur speichern“, und Bestätigungsmails kamen nie an.
+- Fixed a crash when leaving a page in recent Chrome versions (`TypeError: d is not a function`, “The app could not start”), first
+  seen in Reports and Werkstatt. There, `scrollTo`/`scrollIntoView` return a Promise, and a one-line effect returned it to React
+  as a cleanup function. The same issue occurred with `data && setX(…)` when data was `null` (channel settings, consent). All ten
+  locations now use blocks; `tests/react-effects.test.ts` prevents regressions.
+- Cloud console: The “System emails” setup checklist item turns green only after the sender sub-account has actually sent mail.
+  Previously any sub-account counted, even with the default “save only”, so confirmation emails were never delivered.
 
 ### Security
-- Demo-Modus: Öffentliche Seiten (Websites, Formulare, Buchung, Helpcenter …) sieht nur, wer in der Demo angemeldet ist. Ein Link
-  auf eine Demo-Seite zeigt allen anderen nur einen neutralen Hinweis – die Demo taugt nicht als Phishing-Hoster.
+- Demo mode: Only signed-in demo users can see public pages (websites, forms, booking, help center, and more). Others see a neutral
+  notice when they open a demo-page link, preventing the demo from being used as a phishing host.
 
 ## [1.0.67] – 2026-10-23
 
 ### Added
-- Landingpage: aufklappbarer Funktionsvergleich unter den Preisen (Selbst gehostet, Solo, Team & Company, Agentur) mit Häkchen –
-  passend zu den Berechtigungen der Tarife (White-Label, Kunden-Accounts, Domains und App nur Agentur, SaaS-Modus nur selbst gehostet).
+- Landing page: Added an expandable feature comparison below pricing (self-hosted, Solo, Team & Company, Agency) with checks aligned
+  to plan permissions (white label, customer accounts, domains, and app for Agency only; SaaS mode for self-hosted only).
 
 ### Changed
-- Domain-Agent: `PGHL_AGENT_PREFIX` gibt jeder Instanz auf einem Server ihr eigenes Datei-Präfix (Standard `pghl-`), damit zwei
-  Agenten (z. B. eine private Instanz und eine Cloud-Instanz) nie die nginx-Seiten des anderen entfernen.
-- Positionierung „Kein weiteres AIOS – die Business-Schicht für deins“: Landingpage-Abschnitt, Hero-Badge und README sagen, dass sich
-  jeder bestehende Agent oder AIOS-Harness per MCP und REST einfach andockt (Universaladapter).
-- Zielgruppe überall „for agentic solopreneurs, agencies, small businesses & startups“ / „für agentische Solopreneure, Agenturen,
-  kleine Unternehmen und Startups“: Hero-Zeile, Seitenbeschreibungen, Social-Karten (neu gerendert), README und README-Banner.
+- Domain agent: `PGHL_AGENT_PREFIX` gives each instance its own file prefix on a server (default `pghl-`), so two agents—for
+  example, a private instance and a cloud instance—never remove each other's nginx pages.
+- Positioning: “Not another AIOS—the business layer under yours.” Landing page section, hero badge, and README explain that any
+  existing agent or AIOS harness can connect through MCP and REST (universal adapter).
+- Audience: Standardized on “for agentic solopreneurs, agencies, small businesses & startups” in the hero, page descriptions,
+  regenerated social cards, README, and README banner.
 
 ## [1.0.66] – 2026-10-23
 
 ### Changed
-- Landingpage: der Hero rotiert wieder („Deine Plattform für KI-Agenten / Vertrieb & CRM / Funnels & Websites …“), darunter
-  „für Solopreneure, Agenturen, kleine Unternehmen und Startups“ (EN: „for solopreneurs, agencies, small businesses & startups“).
+- Landing page: The hero rotates again through “Your platform for AI agents / sales & CRM / funnels & websites …”, followed by
+  “for solopreneurs, agencies, small businesses & startups”.
 
 ### Fixed
-- Landingpage: eine erzwungene Aktualisierung der GitHub-Sterne wartet auf einen schon laufenden Abruf und fragt danach neu
-  (vorher gab sie dessen ältere Antwort zurück – ein gelegentlich roter Test).
+- Landing page: A forced GitHub star refresh now waits for an in-flight request and then fetches again (previously it returned the
+  older response, causing an occasional test failure).
 
 ## [1.0.65] – 2026-10-23
 
 ### Changed
 - **Landing page, agentic first:** new tagline "The free, open-source growth OS for solopreneurs, agencies & small agentic
-  businesses" (DE: „Das freie Open-Source-Wachstums-Betriebssystem …"); an "Integrates with your favorite tools" row of real
+  businesses"; an "Integrates with your favorite tools" row of real
   integrations under the hero (CSS-only, pauses on hover/focus, still with reduced motion, each mark checked against the
   catalogue); new sections *One single source of truth* (agents fill the CRM over MCP/REST with the same rights, audit log and
   undo), *Jarvis*, *What makes HyperLevel different* (nine reasons), the Academy (14 chapters, 120+ module tours, 10 lessons),
@@ -202,97 +199,98 @@ production deploy. The Android app keeps its own version (`versionName` 1.0.x).
   live; features, FAQ and the apps section updated (APK at `/downloads/hyperlevel.apk`, the HyperLevel mark on the download
   buttons, in the footer and as SVG favicon); optional screenshots `shot-jarvis|academy|themes|xr.webp` show once present, at
   their real size. Social cards re-rendered with the new tagline.
-- Markenzeichen ohne hochgeladenes Logo ist überall das HyperLevel-Icon (`/icon.svg`) statt eines Anfangsbuchstabens: Seitenleiste,
-  Login, OAuth-Freigabe und Logo-Vorschau – auch für die Demo („HyperLevel Demo“). Ein hochgeladenes Logo oder Zeichen gewinnt weiter.
-- README- und Landing-Bilder neu gerendert (HyperLevel-Icon statt „G GoHigh“, ohne Erststart-Hinweise), dazu neu: Fokus-Modus mit
-  Jarvis, Akademie, Designs nebeneinander und die 3D-Vorschau (XR); Canvas, Wiki und Team-Chat kommen jetzt auch aus dem Skript
-  (`scripts/shots-kit.mjs`). PNGs auf 256 Farben (8,8 → 3,3 MB).
+- When no logo is uploaded, use the HyperLevel icon (`/icon.svg`) instead of an initial across the sidebar, login, OAuth consent,
+  and logo preview, including “HyperLevel Demo”. An uploaded logo or mark still takes precedence.
+- Regenerated README and landing-page images with the HyperLevel icon instead of “G GoHigh” and without first-run notices. Added
+  screenshots for focus mode with Jarvis, the Academy, themes, and the 3D/XR preview. Canvas, wiki, and team chat screenshots are now
+  generated by `scripts/shots-kit.mjs`. PNGs use 256 colors (8.8 → 3.3 MB).
 
 ### Fixed
-- Landing page research: our own cells and notes re-checked against the code (store with cart, PayPal and Mollie, reviews from
-  several platforms, outbound AI calls, several signers, list and calendar views, visual workflow editor, Funnel AI, Office as
-  *partial*, 350+ MCP tools); the *Warum wechseln?* paragraphs no longer name these as gaps; the test count is current.
+- Landing-page research: Rechecked our comparison table against the code (store with cart, PayPal and Mollie, multi-platform reviews,
+  outbound AI calls, multiple signers, list and calendar views, visual workflow editor, Funnel AI, Office as *partial*, and 350+ MCP
+  tools). “Why switch?” paragraphs no longer list these as gaps, and the test count is current.
 
 ## [1.0.64] – 2026-10-22
 
 ### Changed
-- Android-App: Download heißt jetzt `/downloads/hyperlevel.apk` (die alte Adresse `gohigh.apk` bleibt für installierte Apps); die Seite
-  `/android` zeigt das App-Icon bzw. das Agentur-Logo statt eines Anfangsbuchstabens.
+- Android app: Downloads now use `/downloads/hyperlevel.apk` (the old `gohigh.apk` URL remains for installed apps). The `/android`
+  page shows the app icon or agency logo instead of an initial.
 
 ### Fixed
-- Wachstums-Briefing: antwortet das Ersatzmodell mit normalem Text statt im JSON-Format, wird die Antwort jetzt genutzt (die
-  Zahlenprüfung bleibt) – bisher fiel das Briefing dann auf die Regel-Worte zurück.
+- Growth briefing: If the fallback model returns plain text instead of JSON, the app now uses the response while keeping numeric
+  validation. Previously the briefing fell back to rule-based wording.
 
 ## [1.0.63] – 2026-10-22
 
 ### Fixed
-- Wachstums-Briefing: fehlgeschlagene KI-Aufrufe (Ausfall beim Anbieter) verbrauchen nicht mehr die vier KI-Formulierungen pro Tag – nur
-  echte Antworten zählen.
-- Wachstums-Briefing: eine KI-Formulierung, die eine Zahl aus dem letzten Briefing aufgreift (z. B. „seit 28 Tagen“), wird nicht mehr
-  verworfen – auch diese Zahlen stammen aus den Daten; Verwerfen und Fehler stehen jetzt im Server-Log.
+- Growth briefing: Failed AI calls (provider outages) no longer count toward the four daily AI-written summaries; only real
+  responses count.
+- Growth briefing: AI wording that repeats a number from the last briefing (for example, “for 28 days”) is no longer rejected.
+  Those numbers also come from the data; rejected output and errors now appear in the server log.
 
 ## [1.0.62] – 2026-10-22
 
 ### Added
-- **Wachstumsidee „Lead-Fluss aufbauen“:** seit 28 Tagen kein neuer Kontakt → Lead-Magnet, Formular, Landingpage-Abschnitt und
-  Willkommens-Mail als Entwurf, mit einem Klick an den Agenten.
+- **Growth idea “Build a lead flow”:** If no contact has arrived in 28 days, prepare a lead magnet, form, landing-page section,
+  and welcome email as drafts, ready to send to the agent with one click.
 
 ### Changed
-- **Jarvis formuliert mit KI:** Wochenbilanz und „Wachstums-Briefing jetzt ansehen“ gehen immer ans Sprachmodell – auch wenn es nichts
-  Neues gibt (dann eine ehrliche Einschätzung aus Zahlen und Zielen des Steckbriefs mit einem Hebel für mehr Umsatz); Zahlen, die nicht
-  in den Daten stehen, lassen weiter die Regel-Worte sprechen. Die Ziele aus dem Steckbrief gehören jetzt zu den Daten des Modells.
+- **Jarvis uses AI for wording:** The weekly review and “View growth briefing now” always go to the language model, even when there
+  is no new activity; in that case it gives an honest assessment from the profile's numbers and goals with one revenue lever.
+  Rule-based wording remains for numbers that are not in the data. The model now receives the profile goals.
 
 ## [1.0.61] – 2026-10-22
 
 ### Added
-- **Jarvis als Business Developer** (neue Standard-Rolle, „Assistent“ bleibt wählbar): denkt ans ganze Geschäft – Umsatz und Pipeline,
-  Lead-Fluss, Kundenbindung, Marketing, Engpässe, Ziele aus dem Steckbrief –, antwortet mit Zahlen aus den Werkzeugen, ordnet nach
-  €-Wirkung und endet mit 1–3 Schritten, die er vorbereitet; wiederholt nicht, was er in den letzten Tagen schon gesagt hat.
-- **Wachstums-Briefing** (auf Wunsch einschaltbar, Standard aus): täglich zur eigenen Uhrzeit Top-3-Chancen und -Risiken mit €-Betrag
-  und eine Wachstumsidee mit fertigem Entwurf, nur wenn es Neues gibt, nie in der Ruhezeit; montags die **Wochenbilanz** mit Umsatz,
-  Leads, gewonnenen Deals, Abschlussquote und Pipeline gegenüber der Vorwoche. Zählungen folgen den Datensatz-Rechten.
-- **Ersatzmodelle:** fällt ein Modell aus (5xx, 429, Überlastung, kie.ai „no_available_account“, Zeitüberschreitung), versucht der Agent
-  einen zweiten Anlauf, dann das nächste Modell derselben Verbindung (kie.ai: Sonnet 5.5 → Sonnet 5 → Haiku 5.5), dann andere
-  Verbindungen; pro Verwendung einstellbar. Antwortet kein Modell, antwortet Jarvis im Fokus-Modus aus den Zahlen.
-- Lesendes MCP-Werkzeug `ghl_growth_review`, `GET /api/companion/growth`.
+- **Jarvis as a Business Developer** (new default role; “Assistant” remains selectable): considers revenue and pipeline, lead flow,
+  retention, marketing, bottlenecks, and profile goals. It answers with figures from tools, prioritizes by revenue impact, and ends
+  with 1–3 prepared steps; it avoids repeating recent advice.
+- **Growth briefing** (optional, off by default): At a chosen time each day, show the top three opportunities and risks with their
+  amounts and a growth idea with a prepared draft, only when something is new and never during quiet hours. On Mondays, the weekly
+  review compares revenue, leads, won deals, close rate, and pipeline with the previous week. Counts follow record access.
+- **Fallback models:** When a model fails (5xx, 429, overload, kie.ai `no_available_account`, or timeout), the agent retries, then
+  tries the next model in the same connection (kie.ai: Sonnet 5.5 → Sonnet 5 → Haiku 5.5), then other connections. Configure the
+  order per use. If no model responds, Jarvis answers from the available numbers in focus mode.
+- Read-only MCP tool `ghl_growth_review`, `GET /api/companion/growth`.
 
 ## [1.0.60] – 2026-10-22
 
 ### Added
-- **Dateien im Kundenportal:** Dokumente eines Kontakts per „Im Portal freigeben“ für genau diesen Kunden freigeben; „Meine Dateien“ im
-  Mitgliederbereich; optional Kunden-Uploads (Größe, Speicher, Typen einstellbar, max. 20/Tag), Downloads immer als Anhang; Agent/MCP
-  `ghl_portal_files`, `ghl_portal_file_share`.
-- **Formular-Mapping:** Formularfelder schreiben auch in Firma, Deal (Pipeline/Stufe, neu oder offener Deal) und eigene Objekte; geschützte
-  Spalten (Zuständig, Quelle, Status, Stufe, IDs) sind gesperrt; Einfach-Modus unter „Weitere Felder“; Lese-Tool `ghl_form_mapping`.
-- **Event-Tickets mit Ticketarten:** Kalender → Events & Tickets – bis zu 20 Arten je Event mit Preis, Kontingent, Verkaufsfenster und
-  Höchstzahl; eigener QR je Ticket, Check-in mit Art, Bericht; kein Überverkauf (Transaktion); Zahlung über Stripe/PayPal/Mollie/Gutschein;
-  Auslöser `tickets.ordered`; Tools `ghl_ticket_sales`, `ghl_ticket_event_save`, `ghl_event_ticket_checkin`.
-- **Vermietung:** Kalender → Vermietung – Dinge mit Stückzahl nach Tagen oder Nächten buchen, Seite `/book/rent/<name>` mit Monatskalender,
-  Preis + Kaution, keine Überbuchung, mehrtägige Termine in der Kalenderansicht; Tools `ghl_rental_availability`, `ghl_rental_book`,
-  `ghl_rental_save`.
+- **Customer portal files:** Share a contact's documents with that customer through “Share in portal”; add “My files” to the member area;
+  optionally allow customer uploads (configurable size, storage, and file types; up to 20 per day). Downloads are always attachments.
+  Agent/MCP tools: `ghl_portal_files`, `ghl_portal_file_share`.
+- **Form mapping:** Form fields can also write to a company, deal (pipeline/stage, new or open deal), and custom objects. Protected
+  columns (owner, source, status, stage, and IDs) are locked. Simple mode is under “More fields”; read tool: `ghl_form_mapping`.
+- **Event tickets with ticket types:** Calendar → Events & Tickets supports up to 20 types per event, with price, capacity, sales
+  window, and ticket limit; a unique QR code per ticket; check-in by type and reporting; transaction-safe inventory; and payment via
+  Stripe, PayPal, Mollie, or voucher. Trigger: `tickets.ordered`; tools: `ghl_ticket_sales`, `ghl_ticket_event_save`,
+  `ghl_event_ticket_checkin`.
+- **Rentals:** Calendar → Rentals lets customers book inventory by day or night on `/book/rent/<name>`, with a monthly calendar,
+  price and deposit, overbooking prevention, and multi-day events in the calendar view. Tools: `ghl_rental_availability`,
+  `ghl_rental_book`, `ghl_rental_save`.
 
 ## [1.0.59] – 2026-10-22
 
 ### Added
-- **SMS- und WhatsApp-Entwürfe:** der HyperLevel-Agent, eigene KI-Agenten und MCP-Assistenten legen mit `ghl_draft_message` einen
-  Antwort-Entwurf per SMS oder WhatsApp in der Konversation ab, ohne zu verschicken. Im Posteingang steht er im Eingabefeld des Kanals
-  (prüfen, ändern, mit einem Klick senden – „Nicht stören“, 24-Stunden-Fenster und Vorlagenpflicht gelten); was gerade getippt wird,
-  überschreibt er nie („Neuer Entwurf verfügbar – übernehmen“). `POST /api/conversations/drafts`.
-- **Smart Lists 2.0 für Kontakte:** gespeicherte Ansichten mit Suche, Filtern, Spalten (auch eigene Felder) und Sortierung, geteilt oder
-  privat, Schnellwechsel über der Tabelle, „Verwalten“ (umbenennen, teilen, löschen), Sortieren nach jeder Spalte auf dem Server;
-  Lese-Werkzeuge `ghl_smart_lists` und `ghl_smart_list_contacts`. Ohne geöffneten Kontakt zeigt die Liste die volle Tabelle.
+- **SMS and WhatsApp drafts:** The HyperLevel agent, custom AI agents, and MCP assistants can use `ghl_draft_message` to place an
+  unsent reply in an SMS or WhatsApp conversation. In the inbox it appears in that channel's composer for review, editing, and
+  one-click sending; do-not-disturb rules, the 24-hour window, and template requirements still apply. Existing typed text is never
+  overwritten; the user is prompted to apply the new draft. `POST /api/conversations/drafts`.
+- **Smart Lists 2.0 for contacts:** Saved views support search, filters, columns (including custom fields), and sorting; they can be
+  shared or private. Switch views above the table, manage them (rename, share, or delete), and sort any column on the server.
+  Read tools: `ghl_smart_lists` and `ghl_smart_list_contacts`. With no contact open, the list shows the full table.
 
 ### Fixed
-- SMS-/WhatsApp-Entwürfe des Auto-Antworters ließen sich in der Sprechblase fälschlich als E-Mail senden.
-- Private Smart Lists bleiben überall privat (Dialer, Kampagnen, Sequenzen, Umfragen, Werbe-Zielgruppen); eine gelöschte oder nicht
-  freigegebene Liste wählt niemanden mehr aus statt alle Kontakte.
+- Auto-reply SMS/WhatsApp drafts could incorrectly be sent as email from the message bubble.
+- Private Smart Lists now remain private everywhere (dialer, campaigns, sequences, surveys, and ad audiences). A deleted or
+  unauthorized list selects nobody instead of selecting every contact.
 
 ## [1.0.58] – 2026-10-22
 
 ### Added
-- **Jarvis speaks through kie.ai:** the kie.ai connection now offers *Sprachausgabe* (ElevenLabs Turbo 2.5 / Multilingual v2 on kie's
+- **Jarvis speaks through kie.ai:** the kie.ai connection now offers *Text to speech* (ElevenLabs Turbo 2.5 / Multilingual v2 on kie's
   Market API) and can be picked as Jarvis's voice. `auto` is the ElevenLabs voice *Brian*, told the app's language (`language_code`), so
-  German is spoken without an accent; kie's voice list is offered in the settings; speech tasks are polled every 0.8 s. "auto" now
+  German is spoken without an accent; kie's voice list is available in settings; speech tasks are polled every 0.8 s. "auto" now
   resolves per provider (Google: native Chirp 3 HD voice, kie.ai: Brian, others: their default) and the companion passes its language.
 
 ### Fixed
@@ -301,7 +299,7 @@ production deploy. The Android app keeps its own version (`versionName` 1.0.x).
 ## [1.0.57] – 2026-10-22
 
 ### Fixed
-- **„Die App konnte nicht starten“ zwischendurch:** the quick-settings button next to the logo measured itself inside a React state
+- **Intermittent “The app couldn't start” error:** the quick-settings button next to the logo measured itself inside a React state
   updater; when React ran that updater later (while rendering) the click event was already gone (`Cannot read properties of null
   (reading 'getBoundingClientRect')`) and the whole app fell to the start-up error page. It now measures on click. A source check
   (`tests/updater-events.test.ts`) keeps state updaters across the web app from reading the event again.
@@ -309,10 +307,10 @@ production deploy. The Android app keeps its own version (`versionName` 1.0.x).
 ## [1.0.56] – 2026-10-22
 
 ### Added
-- **Kacheln sortieren – überall:** tiles and cards are dragged into your own order on their whole surface, no drag handles
+- **Reorder tiles everywhere:** tiles and cards can be dragged into a custom order across their full surface, without drag handles
   (mouse/pen after 6 px, touch after a 350 ms long-press so swiping still scrolls; clicks and links keep working; Esc cancels;
-  Alt+Shift+arrows move a focused tile with a screen-reader announcement; "Reihenfolge zurücksetzen" once changed). Covers the
-  dashboard (key figures, cards, pipelines, plugin widgets – also in Einfach-Modus and behind "Mehr anzeigen"), Agentur → Projekte
+  Alt+Shift+arrows move a focused tile with a screen-reader announcement; “Reset order” appears after a change). Covers the
+  dashboard (key figures, cards, pipelines, plugin widgets—including in Simple mode and behind “Show more”), Agency → Projects
   and the projects overview, about 50 key-figure rows and card lists across the app, and focus-mode tiles. The order is saved per
   person in the appearance preferences (`tile_order`, `PATCH /api/appearance`) with a browser copy for instant and offline use
   (`web/src/sortable/`, docs/theming.md#kacheln-sortieren).
@@ -323,17 +321,17 @@ production deploy. The Android app keeps its own version (`versionName` 1.0.x).
 ## [1.0.55] – 2026-10-22
 
 ### Added
-- **Einfach-Modus for forms and tables** (`web/src/areas/fields.tsx`): `MoreFields` (one "Weitere Felder" toggle that opens by itself
+- **Simple mode for forms and tables** (`web/src/areas/fields.tsx`): `MoreFields` (one “More fields” toggle that opens by itself
   when a field holds a value and stays open once opened), `ProOnly`, `SimpleOnly` and `useSimpleColumns` (essential columns plus a
-  "Spalten" picker). Profi shows everything as before.
+-  “Columns” picker). Pro mode continues to show everything.
 - **Einfach-Modus on the daily pages:** dashboard with four action tiles (open/overdue tasks, unread messages, upcoming appointments,
   open pipeline) and the next appointments, the rest behind "Mehr anzeigen"; contacts (4 columns, folded filters and bulk actions,
   5-field forms, side panels behind "Mehr zum Kontakt"), companies, deals, custom objects and calendar settings trimmed the same way.
 - **Einfach-Modus in marketing and automation:** campaigns, workflow steps (catalogue steps show required fields plus at most five,
   retries/headers/auth/mapping folded), workflow settings, email designer ("Darstellung"), forms, blog, website settings, sequences,
   quizzes, NPS, webinars, courses, community groups and ads forms show the essentials first.
-- **Einfach-Modus in Einstellungen and Agentur:** 8–10 of 29 settings tabs (by goal) and 6–7 of 22 agency tabs, the rest grouped and
-  searchable under "Weitere Einstellungen" / "Weitere Bereiche"; **"Was muss ich einrichten?"** lists only what is still missing;
+- **Simple mode in Settings and Agency:** 8–10 of 29 settings tabs (by goal) and 6–7 of 22 agency tabs, with the rest grouped and
+  searchable under “More settings” / “More areas”; **“What do I need to set up?”** lists only what is still missing;
   technical fields (SMTP port, tracking, webhook URLs and secrets, Twilio IDs, SSO claims, number ranges, e-invoice options, limits,
   retention, Double-Opt-in texts …) folded on 20+ settings pages; webhook guides fold away once everything works. Guided tours
   unfold folded fields and tabs by themselves.
