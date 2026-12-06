@@ -34,7 +34,7 @@ import org.gohigh.android.ui.common.IconCircle
 /**
  * Native error screen over the WebView: the page did not start (empty page, the web app's own failure page, page never
  * finished, render process lost over and over, server error). Says why, shows the last errors and the WebView version,
- * and has the four ways out: Neu laden, Cache & Offline-Daten löschen, Im Browser öffnen, Diagnose senden.
+ * and has four recovery actions: Reload, Clear cache and offline data, Open in browser, and Send diagnostics.
  * An outdated Android System WebView gets its own hint with a link to its Play Store page.
  */
 @Composable

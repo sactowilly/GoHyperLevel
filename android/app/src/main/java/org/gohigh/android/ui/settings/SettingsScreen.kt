@@ -84,7 +84,7 @@ data class SettingsState(
     val now: Long = System.currentTimeMillis(),
 )
 
-/** Einstellungen → Diagnose: what helps when the web view stays blank. */
+/** Settings → Diagnostics: what helps when the web view stays blank. */
 data class DiagState(
     /** Package and version of the system WebView. */
     val webView: String = "",

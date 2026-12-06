@@ -465,7 +465,7 @@ fun DealScreen(deal: Deal, onClose: () -> Unit) {
     }
 }
 
-// ------------------------------------------------------------------ Termin
+// ------------------------------------------------------------------ Appointment
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -536,7 +536,7 @@ private fun ActionTile(icon: Int, label: String, onClick: () -> Unit) {
     }
 }
 
-// ------------------------------------------------------------------ Anrufen / Rückruf
+// ------------------------------------------------------------------ Call / callback
 
 @Composable
 fun CallScreen(name: String, number: String?, contactId: String?, summary: String?, locationId: String?, onClose: () -> Unit, onBack: (() -> Unit)? = null) {

@@ -231,7 +231,7 @@ class TasksWidget : GoHighWidget<Loaded<List<TaskItem>>>(WidgetKind.TASKS) {
     }
 }
 
-// ---------------------------------------------------------------- Termine
+// ---------------------------------------------------------------- Appointments
 
 class AppointmentsWidget : GoHighWidget<Loaded<List<Appointment>>>(WidgetKind.APPOINTMENTS) {
     override val sizes = setOf(Sizes.S3x2, Sizes.S4x2, Sizes.S4x3, Sizes.S5x3)

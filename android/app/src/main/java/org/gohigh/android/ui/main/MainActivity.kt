@@ -215,7 +215,7 @@ class MainActivity : ComponentActivity() {
         when (intent?.action) {
             ACTION_CHECK_UPDATE -> updates.check(manual = true)
             ACTION_SIGN_IN -> if (g.session.status.value != AuthStatus.ACTIVE) lifecycleScope.launch { onPairResult(pairing.maybePair(force = true)) }
-            ACTION_RELOAD -> monitor.afterReset() // after Einstellungen → App zurücksetzen (Web-Daten)
+            ACTION_RELOAD -> monitor.afterReset() // after Settings → Reset app (web data)
         }
     }
 
@@ -247,7 +247,7 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-    /** „Fehler melden“ (menu or shake): screenshot of what is on screen, then the report form. */
+    /** "Report a bug" (menu or shake): screenshot of what is on screen, then the report form. */
     private fun reportBug() {
         if (reporting) return
         reporting = true
@@ -370,7 +370,7 @@ class MainActivity : ComponentActivity() {
             ui.progress = newProgress / 100f
         }
 
-        /** Console errors go to the ring buffer of the error screen and Einstellungen → Diagnose. */
+        /** Console errors go to the ring buffer of the error screen and Settings → Diagnostics. */
         override fun onConsoleMessage(consoleMessage: ConsoleMessage): Boolean {
             monitor.console(consoleMessage)
             return super.onConsoleMessage(consoleMessage)

@@ -265,7 +265,7 @@ class WebMonitor(
 
     // ------------------------------------------------------------------ actions (error screen, menu, settings)
 
-    /** „Neu laden“: reload the page – or load the start page when there is no page to reload (reload() would do nothing). */
+    /** "Reload": reload the page, or load the start page when there is no page to reload (reload() would do nothing). */
     override fun reload() {
         val neverFinished = log.status.state == LoadState.NO_FINISH
         ui.fallback = null

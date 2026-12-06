@@ -43,7 +43,7 @@ class AppGraph(
     /** Last failed API calls, attached to bug reports. */
     val apiErrors = ApiErrorLog(clock = clock)
 
-    /** Console errors, failed requests and the last load status of the main WebView (error screen, Einstellungen → Diagnose); the status survives a restart. */
+    /** Console errors, failed requests and the last load status of the main WebView (error screen, Settings → Diagnostics); the status survives a restart. */
     val webLog = WebLog(clock = clock).also { log ->
         val prefs = this.context.getSharedPreferences("gohigh_meta", Context.MODE_PRIVATE)
         log.restore(prefs.getString("web_diag", null))

@@ -133,7 +133,7 @@ class SettingsActivity : ComponentActivity(), SettingsActions {
             try {
                 g.api.revokeDevice(d.id)
                 devices = devices?.filterNot { it.id == d.id }
-                toast("${d.label} abgemeldet")
+                toast("Signed out ${d.label}")
             } catch (e: Exception) {
                 toast(e.message ?: "Error")
             }

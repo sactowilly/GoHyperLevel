@@ -89,7 +89,7 @@ class AppSettings(private val prefs: SharedPreferences) {
         get() = prefs.getBoolean(K_MENU, true)
         set(v) = put { putBoolean(K_MENU, v) }
 
-    /** „Schütteln zum Melden“: shaking the phone in the app opens „Fehler melden“ with a screenshot. */
+    /** "Shake to report": shaking the phone in the app opens "Report a bug" with a screenshot. */
     var shakeToReport: Boolean
         get() = prefs.getBoolean(K_SHAKE, false)
         set(v) = put { putBoolean(K_SHAKE, v) }

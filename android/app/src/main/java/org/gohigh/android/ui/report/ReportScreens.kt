@@ -74,7 +74,7 @@ import org.gohigh.android.api.Wish
 import org.gohigh.android.ui.theme.Brand
 import org.gohigh.android.util.Fmt
 
-/** Tabs of the „Fehler & Wünsche“ screen. */
+/** Tabs on the "Bug reports and feature requests" screen. */
 enum class ReportTab(val key: String, val label: String) {
     REPORT("report", "Report"),
     MINE("mine", "Reports"),

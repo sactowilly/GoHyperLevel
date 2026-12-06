@@ -169,3 +169,7 @@ English-only coverage remains incomplete. Older changelog history remains German
 ## Continuation update (2026-12-05, legal export language)
 
 The legal document generator’s generated prose was already English. Fixed the exported HTML document root to declare `lang="en"` and added an assertion to the legal export test. German statute abbreviations and legacy legal document kinds/slugs remain stable identifiers. TypeScript checks, the production build, app-wide frontend English checker, 147-file documentation check, and `git diff --check` passed. The legal test file could not initialize because the environment denied its loopback HTTP connection (`EACCES` to `127.0.0.1`); all 21 cases were skipped. This regression assertion still needs execution in an environment that allows loopback.
+
+## Continuation update (2026-12-05, Android device feedback copy)
+
+Translated the device-revocation confirmation toast to English and cleaned up German comments in the Android app sources. Android resource strings were already English. The Android Gradle test command could not start because the environment has no Java runtime or `JAVA_HOME`; no Android test result is claimed. Android API test fixtures still contain German demo payloads/status labels and need a separate pass.

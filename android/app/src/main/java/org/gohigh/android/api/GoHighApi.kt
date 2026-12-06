@@ -174,7 +174,7 @@ class GoHighApi(
         send("POST", "api/mobile/appointments", listOf(id, "status"), encode(StatusRequest.serializer(), StatusRequest(status)), JsonElement.serializer())
     }
 
-    // ---------------- Fehler & Wünsche ----------------
+    // ---------------- Bug reports and feature requests ----------------
 
     suspend fun bugReports(): List<BugReport> = get("api/mobile/bug-reports", resp = ListSerializer(BugReport.serializer()))
 

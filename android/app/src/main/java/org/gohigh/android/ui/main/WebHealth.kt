@@ -12,11 +12,11 @@ import java.time.format.DateTimeFormatter
  * types, unit-tested (WebHealthTest):
  *
  *  - [RestorePolicy]: when to load the start page after the WebView state was restored (an empty history loads nothing),
- *    and how "Neu laden" works on a WebView that has no page to reload;
+ *    and how "Reload" works on a WebView that has no page to reload;
  *  - [RenderCrashTracker]: render-process losses – reload once, show the error screen from the second one within a minute;
  *  - [PageHealth] / [LoadWatchdog]: did the web app really start 6 s after the page finished (and did the page finish at all);
  *  - [WebLog]: ring buffer of console errors / HTTP errors / events plus the last load status (shown in the error screen
- *    and under Einstellungen → Diagnose);
+ *    and under Settings → Diagnostics);
  *  - [WebViewVersion]: the system WebView's version against the oldest one the web app is built for.
  *
  * The Android side (MainActivity, WebMonitor) only wires WebView callbacks to these.

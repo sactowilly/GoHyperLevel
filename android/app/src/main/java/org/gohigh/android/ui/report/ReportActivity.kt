@@ -45,8 +45,8 @@ import kotlinx.coroutines.launch
 import java.io.File
 
 /**
- * „Fehler & Wünsche“ in the app: report a bug (with a screenshot of the screen it was started from,
- * device info and the last failed API calls – all visible and removable), „Meine Meldungen“ and a simple
+ * "Bug reports and feature requests" in the app: report a bug (with a screenshot of the screen it was started from,
+ * device info and the last failed API calls – all visible and removable), "My reports" and a simple
  * wish list (vote, submit). Details open in the web app (/app/feedback/<id>, /app/wishes/<id>).
  */
 class ReportActivity : ComponentActivity() {
