@@ -36,7 +36,7 @@ Password, two-factor sign-in, devices, who has access – and where credentials 
 7. **Who has access?** *(Settings → Team)* – Delete the accounts of former staff and check who is an **admin**. Every admin should have the green 2FA mark – otherwise “Reset 2FA” and have them set it up again.
 8. **Handover status** *(Academy)* – This shows at a glance who is still without 2FA, what is set up and what is missing. We come back to it at the end.
 9. **Keys for Claude & co.** *(Agency → API & MCP)* – Agency keys let Claude (MCP) and other programs access the system. Delete unknown or old keys; new ones are shown only once – straight into the password manager.
-10. **sub-account API keys** *(Settings → API & webhooks)* – The same for each sub-account: delete anything you don't recognise. “Last used” shows what is still needed.
+10. **Sub-account API keys** *(Settings → API & webhooks)* – The same for each sub-account: delete anything you don't recognise. “Last used” shows what is still needed.
 11. **Accounts outside HyperLevel** – List every account that belongs to the company: domain registrar, server (e.g. Hostinger), Stripe, Twilio, Meta, Google, Anthropic, e-mail mailbox. For each one: credentials in the password manager, 2FA on, billing and contact e-mail up to date.
 
 **What you have learnt:**
@@ -347,7 +347,7 @@ More: [Operations & integrations](self-hosting.md)
 
 Backups, the log, the weekly server resources routine and what to do when a website is down. *(about 20 minutes, agency only)*
 
-1. **Backups** *(Settings → sub-accounts)* – Automatic every day; the last 14 stay on the server. Download one now and keep it in a second place – repeat monthly. – *How to:* Click **Download now**.
+1. **Backups** *(Settings → Sub-accounts)* – Automatic every day; the last 14 stay on the server. Download one now and keep it in a second place – repeat monthly. – *How to:* Click **Download now**.
 2. **What is in the backup** – The complete database (all sub-accounts, contacts, invoices …). Images and uploads are also in the server's data folder – the server provider backs those up too.
 3. **The log** *(Agency → Log)* – Every change with time, person and route (interface, API, MCP). If something has changed “by itself”, this is where you find the cause.
 4. **Weekly server routine** – Once a week (10 minutes): 1) Is the last backup from today? 2) Are all websites green? 3) In the server panel (e.g. Hostinger → VPS), look at CPU, memory and disk space – over 80 % disk means: clear out old backups/logs or upgrade the plan. 4) Are there any warnings from the domain or server provider?
