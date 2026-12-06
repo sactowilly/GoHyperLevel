@@ -94,22 +94,22 @@ export function checkSeo(html: string, o: { host?: string; slug?: string } = {})
   const f = seoFacts(html, o.host);
   const out: SeoIssue[] = [];
   const add = (rule: string, level: SeoLevel, message: string, hint: string) => out.push({ rule, level, message, hint });
-  if (f.noindex) add('noindex', 'warning', 'Die Seite ist auf „noindex“ gestellt.', 'Google zeigt sie nicht an. Gewollt? Sonst unter SEO den Haken „Nicht in Google anzeigen“ entfernen.');
-  if (!f.title) add('title_missing', 'error', 'Kein Seitentitel.', 'Unter SEO einen Titel mit dem wichtigsten Suchbegriff eintragen (30–60 Zeichen).');
-  else if (f.title.length < 15) add('title_short', 'warning', `Seitentitel sehr kurz (${f.title.length} Zeichen).`, 'Ein Titel mit 30–60 Zeichen beschreibt die Seite besser und wird häufiger angeklickt.');
-  else if (f.title.length > 65) add('title_long', 'warning', `Seitentitel zu lang (${f.title.length} Zeichen).`, 'Google kürzt nach etwa 60 Zeichen – das Wichtigste nach vorne.');
-  if (!f.description) add('description_missing', 'error', 'Keine Meta-Beschreibung.', 'Unter SEO 1–2 Sätze (50–160 Zeichen) eintragen – sie erscheinen in den Suchergebnissen.');
-  else if (f.description.length < 50) add('description_short', 'warning', `Meta-Beschreibung kurz (${f.description.length} Zeichen).`, '50–160 Zeichen nutzen: Nutzen, Angebot, Handlungsaufforderung.');
-  else if (f.description.length > 165) add('description_long', 'info', `Meta-Beschreibung lang (${f.description.length} Zeichen).`, 'Google kürzt nach etwa 160 Zeichen.');
-  if (f.h1 === 0) add('h1_missing', 'error', 'Keine Hauptüberschrift (H1).', 'Eine Überschrift der Ebene 1 (z. B. im Hero-Block) mit dem Thema der Seite setzen.');
-  else if (f.h1 > 1) add('h1_many', 'warning', `${f.h1} Hauptüberschriften (H1).`, 'Genau eine H1 je Seite; weitere Überschriften als H2/H3.');
-  if (f.images_without_alt > 0) add('img_alt', 'warning', `${f.images_without_alt} von ${f.images} Bildern ohne Alternativtext.`, 'Im Bild-Block einen kurzen beschreibenden Alternativtext eintragen – gut für Google-Bildersuche und Barrierefreiheit.');
-  if (f.words < 120) add('thin', 'warning', `Wenig Text (${f.words} Wörter).`, 'Seiten mit mindestens 300 Wörtern ranken meist besser. Leistungen, Fragen und Antworten ergänzen.');
-  else if (f.words < 300) add('thin', 'info', `Eher wenig Text (${f.words} Wörter).`, 'Mehr Inhalt (300+ Wörter) hilft bei Suchbegriffen mit Wettbewerb.');
-  if (f.links_internal === 0) add('links_internal', 'info', 'Keine internen Links.', 'Auf andere eigene Seiten verlinken (Leistungen, Kontakt) – so findet Google sie leichter.');
-  if (!f.og_image) add('og_image', 'info', 'Kein Vorschaubild für soziale Netzwerke.', 'Unter SEO ein Vorschaubild setzen oder ein Bild auf der Seite einbauen.');
-  if (!f.schema) add('schema', 'info', 'Keine strukturierten Daten (Schema.org).', 'Unten unter „Strukturierte Daten“ einen Typ wählen (z. B. Lokales Unternehmen, FAQ) – Google kann dann Rich Results zeigen.');
-  if (o.slug && (o.slug.length > 60 || /[^a-z0-9-]/.test(o.slug))) add('slug', 'info', 'Der Pfad der Seite ist lang oder enthält Sonderzeichen.', 'Kurze Pfade aus Kleinbuchstaben und Bindestrichen (z. B. /leistungen).');
+  if (f.noindex) add('noindex', 'warning', 'This page is set to “noindex.”', 'Search engines will not show it. If that is not intended, clear “Hide from search engines” in SEO settings.');
+  if (!f.title) add('title_missing', 'error', 'Page title is missing.', 'Add a 30–60 character title in SEO settings that includes the main search term.');
+  else if (f.title.length < 15) add('title_short', 'warning', `Page title is very short (${f.title.length} characters).`, 'A 30–60 character title describes the page better and is more likely to get clicks.');
+  else if (f.title.length > 65) add('title_long', 'warning', `Page title is too long (${f.title.length} characters).`, 'Search engines may truncate it after about 60 characters; put the key information first.');
+  if (!f.description) add('description_missing', 'error', 'Meta description is missing.', 'Add 1–2 sentences (50–160 characters) in SEO settings; they appear in search results.');
+  else if (f.description.length < 50) add('description_short', 'warning', `Meta description is short (${f.description.length} characters).`, 'Use 50–160 characters to explain the value, offer, and next step.');
+  else if (f.description.length > 165) add('description_long', 'info', `Meta description is long (${f.description.length} characters).`, 'Search engines may truncate it after about 160 characters.');
+  if (f.h1 === 0) add('h1_missing', 'error', 'Main heading (H1) is missing.', 'Add one level-one heading that describes the page, for example in the hero block.');
+  else if (f.h1 > 1) add('h1_many', 'warning', `${f.h1} main headings (H1).`, 'Use exactly one H1 per page; use H2 or H3 for other headings.');
+  if (f.images_without_alt > 0) add('img_alt', 'warning', `${f.images_without_alt} of ${f.images} images have no alt text.`, 'Add a short, descriptive alt text in the image block. This helps image search and accessibility.');
+  if (f.words < 120) add('thin', 'warning', `Very little text (${f.words} words).`, 'Pages with at least 300 words often rank better. Add services, questions, and answers.');
+  else if (f.words < 300) add('thin', 'info', `Limited text (${f.words} words).`, 'More content (300+ words) can help with competitive search terms.');
+  if (f.links_internal === 0) add('links_internal', 'info', 'No internal links.', 'Link to other pages on your site, such as services or contact, so search engines can find them.');
+  if (!f.og_image) add('og_image', 'info', 'No social sharing image.', 'Set a preview image in SEO settings or add an image to the page.');
+  if (!f.schema) add('schema', 'info', 'No structured data (Schema.org).', 'Choose a type under “Structured data,” such as Local Business or FAQ, to help search engines show rich results.');
+  if (o.slug && (o.slug.length > 60 || /[^a-z0-9-]/.test(o.slug))) add('slug', 'info', 'The page path is long or contains special characters.', 'Use short paths with lowercase letters and hyphens (for example, /services).');
   const order: Record<SeoLevel, number> = { error: 0, warning: 1, info: 2 };
   out.sort((a, b) => order[a.level] - order[b.level]);
   return { facts: f, issues: out };
@@ -119,12 +119,12 @@ export function checkSeo(html: string, o: { host?: string; slug?: string } = {})
 export function externalSeoIssues(html: string, o: { url: string; status: number; ms: number; bytes: number }): SeoIssue[] {
   const out: SeoIssue[] = [];
   const add = (rule: string, level: SeoLevel, message: string, hint: string) => out.push({ rule, level, message, hint });
-  if (o.status >= 400) add('status', 'error', `Die Seite antwortet mit Status ${o.status}.`, 'Google nimmt nur erreichbare Seiten auf – Adresse und Server prüfen.');
-  if (!o.url.startsWith('https://')) add('https', 'error', 'Die Seite läuft ohne HTTPS.', 'Ein SSL-Zertifikat einrichten (meist kostenlos über den Hoster) – Browser warnen sonst vor der Seite.');
-  if (!/<meta[^>]+name\s*=\s*["']?viewport/i.test(html)) add('viewport', 'error', 'Keine Einstellung für Handys (viewport).', 'Ohne `<meta name="viewport">` ist die Seite auf dem Handy winzig – Google bewertet mobil zuerst.');
-  if (!/<html[^>]*\slang\s*=/i.test(html)) add('lang', 'info', 'Die Sprache der Seite ist nicht angegeben.', '`<html lang="de">` hilft Suchmaschinen und Screenreadern.');
-  if (o.ms > 3000) add('slow', 'warning', `Die Seite lädt langsam (${(o.ms / 1000).toFixed(1)} s bis zur Antwort).`, 'Hosting, Bildgrößen und Plugins prüfen – unter 1 s ist gut.');
-  if (o.bytes > 1_500_000) add('heavy', 'warning', `Das HTML ist sehr groß (${Math.round(o.bytes / 1024)} KB).`, 'Eingebettete Bilder/Skripte auslagern.');
+  if (o.status >= 400) add('status', 'error', `The page returned status ${o.status}.`, 'Search engines index reachable pages. Check the URL and server.');
+  if (!o.url.startsWith('https://')) add('https', 'error', 'The page does not use HTTPS.', 'Set up an SSL certificate, usually available free from your host, to avoid browser security warnings.');
+  if (!/<meta[^>]+name\s*=\s*["']?viewport/i.test(html)) add('viewport', 'error', 'Mobile viewport setting is missing.', 'Without `<meta name="viewport">`, the page may appear tiny on phones. Search engines index mobile pages first.');
+  if (!/<html[^>]*\slang\s*=/i.test(html)) add('lang', 'info', 'The page language is not specified.', '`<html lang="en">` helps search engines and screen readers.');
+  if (o.ms > 3000) add('slow', 'warning', `The page loads slowly (${(o.ms / 1000).toFixed(1)} s to respond).`, 'Check hosting, image sizes, and plugins. Under 1 second is good.');
+  if (o.bytes > 1_500_000) add('heavy', 'warning', `The HTML is very large (${Math.round(o.bytes / 1024)} KB).`, 'Move embedded images and scripts into separate files.');
   return out;
 }
 
@@ -140,7 +140,7 @@ export function siteSeoIssues(pages: { name: string; facts: SeoFacts }[]): SeoIs
       const v = p.facts[key].trim().toLowerCase();
       if (v) by.set(v, [...(by.get(v) ?? []), p.name]);
     }
-    for (const [, names] of by) if (names.length > 1) out.push({ rule: `${key}_duplicate`, level: 'warning', message: `Gleicher ${label} auf ${names.length} Seiten: ${names.join(', ')}.`, hint: `Jede Seite braucht einen eigenen ${label}, sonst konkurrieren die Seiten miteinander.` });
+    for (const [, names] of by) if (names.length > 1) out.push({ rule: `${key}_duplicate`, level: 'warning', message: `The same ${label} appears on ${names.length} pages: ${names.join(', ')}.`, hint: `Give each page a unique ${label} so the pages do not compete with each other.` });
   };
   dupes('title', "Page title");
   dupes('description', "Description");
@@ -151,67 +151,67 @@ export function siteSeoIssues(pages: { name: string; facts: SeoFacts }[]): SeoIs
 
 export const SCHEMA_TYPES: Record<string, { label: string; fields: { key: string; label: string; required?: boolean }[] }> = {
   LocalBusiness: {
-    label: 'Lokales Unternehmen',
+    label: 'Local business',
     fields: [
       { key: 'name', label: 'Name', required: true },
       { key: 'telephone', label: "Phone" },
       { key: 'email', label: 'E-Mail' },
       { key: 'street', label: "Street" },
       { key: 'zip', label: "Postcode" },
-      { key: 'city', label: 'Ort' },
-      { key: 'country', label: 'Land (z. B. DE)' },
-      { key: 'opening_hours', label: 'Öffnungszeiten (z. B. Mo-Fr 09:00-18:00)' },
-      { key: 'price_range', label: 'Preisniveau (z. B. €€)' },
+      { key: 'city', label: 'City' },
+      { key: 'country', label: 'Country (for example, US)' },
+      { key: 'opening_hours', label: 'Opening hours (for example, Mon-Fri 09:00-18:00)' },
+      { key: 'price_range', label: 'Price range (for example, $$)' },
       { key: 'image', label: "Image URL" },
     ],
   },
   Organization: {
-    label: 'Organisation / Firma',
+    label: 'Organization',
     fields: [
       { key: 'name', label: 'Name', required: true },
       { key: 'logo', label: "Logo URL" },
       { key: 'telephone', label: "Phone" },
       { key: 'email', label: 'E-Mail' },
-      { key: 'same_as', label: 'Profile (URLs, durch Komma getrennt)' },
+      { key: 'same_as', label: 'Profiles (comma-separated URLs)' },
     ],
   },
-  FAQPage: { label: 'FAQ (aus den FAQ-Blöcken der Seite)', fields: [] },
+  FAQPage: { label: 'FAQ (from the page FAQ blocks)', fields: [] },
   Service: {
-    label: 'Dienstleistung',
+    label: 'Service',
     fields: [
       { key: 'name', label: "Service", required: true },
       { key: 'description', label: "Description" },
       { key: 'provider', label: "Provider" },
-      { key: 'area_served', label: 'Einzugsgebiet' },
+      { key: 'area_served', label: 'Service area' },
     ],
   },
   Product: {
-    label: "Product",
+    label: 'Product',
     fields: [
-      { key: 'name', label: 'Produktname', required: true },
+      { key: 'name', label: 'Product name', required: true },
       { key: 'description', label: "Description" },
       { key: 'image', label: "Image URL" },
       { key: 'brand', label: "Brand" },
-      { key: 'price', label: 'Preis (z. B. 49.00)' },
-      { key: 'currency', label: 'Währung (z. B. EUR)' },
+      { key: 'price', label: 'Price (for example, 49.00)' },
+      { key: 'currency', label: 'Currency (for example, USD)' },
     ],
   },
   Event: {
-    label: 'Veranstaltung',
+    label: 'Event',
     fields: [
       { key: 'name', label: "Title", required: true },
-      { key: 'start', label: 'Beginn (YYYY-MM-DDTHH:MM)', required: true },
-      { key: 'end', label: 'Ende (YYYY-MM-DDTHH:MM)' },
-      { key: 'location', label: 'Ort oder „online“' },
+      { key: 'start', label: 'Start (YYYY-MM-DDTHH:MM)', required: true },
+      { key: 'end', label: 'End (YYYY-MM-DDTHH:MM)' },
+      { key: 'location', label: 'Location or “online”' },
       { key: 'description', label: "Description" },
     ],
   },
   Article: {
-    label: "Items",
+    label: 'Article',
     fields: [
       { key: 'headline', label: "Heading", required: true },
       { key: 'author', label: "Author" },
-      { key: 'published', label: 'Veröffentlicht am (YYYY-MM-DD)' },
+      { key: 'published', label: 'Published on (YYYY-MM-DD)' },
       { key: 'image', label: "Image URL" },
     ],
   },

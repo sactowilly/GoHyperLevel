@@ -164,7 +164,7 @@ export const siteSeoModule: Module = {
       {
         name: 'ghl_site_schema_set',
         title: 'Strukturierte Daten einer Seite setzen',
-        description: `Setzt die schema.org-Auszeichnung (JSON-LD) einer Seite. type: ${Object.keys(SCHEMA_TYPES).join(', ')} – leer entfernt sie. FAQPage liest die FAQ-Blöcke der Seite. Felder je Typ: GET /api/funnel-pages/<id>/schema → types.`,
+        description: `Sets the schema.org markup (JSON-LD) for a page. type: ${Object.keys(SCHEMA_TYPES).join(', ')}; an empty value removes it. FAQPage reads the page's FAQ blocks. Fields by type: GET /api/funnel-pages/<id>/schema → types.`,
         inputSchema: { type: 'object', properties: { ...loc, page_id: { type: 'string' }, type: { type: 'string' }, data: { type: 'object', additionalProperties: { type: 'string' } } }, required: ['location_id', 'page_id', 'type'], additionalProperties: false },
         annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false },
         run: (call, a) => call.api('PUT', `/api/funnel-pages/${encodeURIComponent(a.page_id)}/schema`, { location: a.location_id, body: { type: a.type, data: a.data ?? {} } }),

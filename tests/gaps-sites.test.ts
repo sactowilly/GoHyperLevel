@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { startTestApp } from './helpers.js';
-import { buildSchema, checkSeo, faqOf, schemaScript, seoScore, siteSeoIssues } from '../server/services/site-seo.js';
+import { buildSchema, checkSeo, externalSeoIssues, faqOf, schemaScript, SCHEMA_TYPES, seoScore, siteSeoIssues } from '../server/services/site-seo.js';
 import { fillUrlParams } from '../server/modules/site-dyntext.js';
 import { cleanFamily, fontCss, fontFormat } from '../server/modules/site-fonts.js';
 
@@ -25,6 +25,16 @@ describe('SEO check (pure)', () => {
     expect(facts.images_without_alt).toBe(1);
     expect(issues[0].level).toBe('error');
     expect(seoScore(issues)).toBeLessThan(60);
+    expect(JSON.stringify(issues)).not.toMatch(/[äöüß]|\b(Keine|Ein|Google zeigt|Wenig Text)\b/);
+  });
+  it('returns English guidance and schema labels', () => {
+    const issues = checkSeo('<html><head><meta name="robots" content="noindex"></head><body></body></html>').issues;
+    expect(issues.find((i) => i.rule === 'noindex')?.message).toBe('This page is set to “noindex.”');
+    expect(JSON.stringify(issues)).not.toMatch(/[äöüß]|\b(Keine|Ein|Google zeigt|Wenig Text)\b/);
+    expect(JSON.stringify(SCHEMA_TYPES)).not.toMatch(/[äöüß]|\b(Lokales Unternehmen|Öffnungszeiten|Währung|Veranstaltung)\b/);
+    const external = externalSeoIssues('', { url: 'http://example.test', status: 404, ms: 4000, bytes: 2_000_000 });
+    expect(external.find((i) => i.rule === 'lang')?.hint).toContain('<html lang="en">');
+    expect(JSON.stringify(external)).not.toMatch(/[äöüß]|\b(Die Seite|Google nimmt|Keine Einstellung)\b/);
   });
   it('a good page scores high; duplicates across pages are reported', () => {
     const words = Array.from({ length: 320 }, (_, i) => `Wort${i} text`).join(' ');
