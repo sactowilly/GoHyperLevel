@@ -47,21 +47,21 @@ export const connectorSheetsModule: Module = {
     registerConnector(app, {
       key: 'google_sheets',
       name: 'Google Sheets',
-      category: 'Daten',
+      category: 'Data',
       icon: 'csv',
-      description: 'Kontakte in eine Google-Tabelle exportieren oder aus einer importieren – über die Google-OAuth-App der Agentur.',
-      credentials: 'Mit Google verbinden unter Apps → Direkt-Verbindungen (braucht die Google-OAuth-App der Agentur mit der zusätzlichen Weiterleitungs-URI …/oauth/google/sheets/callback).',
+      description: 'Export contacts to or import them from a Google spreadsheet using the agency’s Google OAuth app.',
+      credentials: 'Connect Google under Apps → Direct connections. This requires the agency’s Google OAuth app with the additional redirect URI …/oauth/google/sheets/callback.',
       fields: [],
       custom: true,
       guide: [
-        'Agentur: In der Google Cloud Console die Google Sheets API aktivieren und bei der OAuth-App die Weiterleitungs-URI https://<deine-domain>/oauth/google/sheets/callback ergänzen.',
-        'Im Sub-Account Apps → Direkt-Verbindungen → Google Sheets → „Mit Google verbinden“.',
-        'Exportieren legt eine neue Tabelle (oder einen neuen Reiter) an; Importieren liest die erste Zeile als Spaltennamen (E-Mail, Vorname, Telefon …).',
+        'In the agency’s Google Cloud Console, enable the Google Sheets API and add https://<your-domain>/oauth/google/sheets/callback as a redirect URI in the OAuth app.',
+        'In the sub-account, go to Apps → Direct connections → Google Sheets → “Connect Google.”',
+        'Export creates a new spreadsheet or sheet tab. Import uses the first row as column names (email, first name, phone, and more).',
       ],
       probe: (_a, loc) => {
         const c = conn(loc);
-        if (c) return { status: 'ok', detail: `Verbunden: ${c.account_email || 'Google-Konto'}` };
-        return clientConfig(app, 'google') ? { status: 'info', detail: 'Bereit – mit Google verbinden' } : { status: 'missing', detail: 'Google-OAuth-App fehlt (Agentur)' };
+        if (c) return { status: 'ok', detail: `Connected: ${c.account_email || 'Google account'}` };
+        return clientConfig(app, 'google') ? { status: 'info', detail: 'Ready – connect Google' } : { status: 'missing', detail: 'Google OAuth app is missing (agency)' };
       },
     });
 
@@ -129,27 +129,27 @@ export const connectorSheetsModule: Module = {
     router.get('/oauth/google/sheets/callback', 'public', async (ctx) => {
       const sid = ctx.cookies[SESSION_COOKIE];
       const user = sid ? db.get(`SELECT u.id FROM sessions s JOIN users u ON u.id = s.user_id WHERE s.token_hash = ? AND s.expires_at > ?`, sha256(sid), now()) : undefined;
-      if (!user) return html(messagePage("Not signed in", 'Bitte zuerst anmelden und dann noch einmal verbinden.'), 401);
+      if (!user) return html(messagePage("Not signed in", 'Please sign in before connecting Google Sheets.'), 401);
       let st;
       try {
         st = verifyState(app.config.secret, String(ctx.query.get('state') ?? ''), { sessionHash: sha256(sid!) });
         if (st.u !== user.id || st.k !== PURPOSE) throw new Error("Invalid request (state does not match)");
       } catch (e) {
-        return html(messagePage('Verbinden fehlgeschlagen', (e as Error).message), 400);
+        return html(messagePage('Connection failed', 'The Google authorization request could not be verified. Please try connecting again.'), 400);
       }
       const pending = db.get('SELECT * FROM sheets_pending WHERE nonce = ?', st.n);
       db.run('DELETE FROM sheets_pending WHERE nonce = ?', st.n);
-      if (!pending || pending.user_id !== user.id || pending.location_id !== st.l || Date.parse(pending.expires_at) < Date.now()) return back({ sheets: 'error', msg: 'Die Anmeldung ist abgelaufen – bitte noch einmal verbinden.' });
-      if (ctx.query.get('error')) return back({ sheets: 'error', msg: ctx.query.get('error') === 'access_denied' ? 'Zugriff wurde nicht erlaubt.' : String(ctx.query.get('error')).slice(0, 100) });
+      if (!pending || pending.user_id !== user.id || pending.location_id !== st.l || Date.parse(pending.expires_at) < Date.now()) return back({ sheets: 'error', msg: 'The authorization expired. Please connect Google Sheets again.' });
+      if (ctx.query.get('error')) return back({ sheets: 'error', msg: ctx.query.get('error') === 'access_denied' ? 'Google access was denied.' : 'Google authorization failed. Please try again.' });
       const cfg = clientConfig(app, 'google');
-      if (!cfg) return back({ sheets: 'error', msg: 'Die Google-OAuth-App der Agentur fehlt.' });
+      if (!cfg) return back({ sheets: 'error', msg: 'The agency Google OAuth app is missing.' });
       try {
         const t = await exchangeCode(oauthFetch(), 'google', cfg, { code: String(ctx.query.get('code') ?? ''), verifier: pending.verifier, redirectUri: pending.redirect_uri, scopes: SCOPES });
         if (t.scope && !t.scope.split(/\s+/).includes('https://www.googleapis.com/auth/spreadsheets')) {
           await revokeToken(oauthFetch(), 'google', cfg, t.refresh_token ?? t.access_token);
-          return back({ sheets: 'error', msg: 'Bitte beim Verbinden den Zugriff auf Google Tabellen erlauben.' });
+          return back({ sheets: 'error', msg: 'Allow Google Sheets access when connecting.' });
         }
-        if (!t.refresh_token) return back({ sheets: 'error', msg: 'Google hat keinen dauerhaften Zugriff erteilt – bitte noch einmal verbinden.' });
+        if (!t.refresh_token) return back({ sheets: 'error', msg: 'Google did not grant ongoing access. Please connect again.' });
         const claims = idTokenClaims(t.id_token);
         db.run('DELETE FROM sheets_connections WHERE location_id = ?', pending.location_id);
         db.insert('sheets_connections', {
@@ -162,10 +162,10 @@ export const connectorSheetsModule: Module = {
           created_at: now(),
           updated_at: now(),
         });
-        app.services.audit?.({ ctx, action: 'sheets.connect', summary: `Google Sheets verbunden: ${claims.email}`, userId: user.id, locationId: pending.location_id, entityId: pending.location_id });
+        app.services.audit?.({ ctx, action: 'sheets.connect', summary: `Google Sheets connected: ${claims.email}`, userId: user.id, locationId: pending.location_id, entityId: pending.location_id });
         return back({ sheets: 'ok' });
       } catch (e) {
-        return back({ sheets: 'error', msg: (e as Error).message.slice(0, 200) });
+        return back({ sheets: 'error', msg: 'Google Sheets connection failed. Please try again.' });
       }
     });
     router.delete('/api/sheets', 'location', async (ctx) => {

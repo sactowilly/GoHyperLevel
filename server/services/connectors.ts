@@ -83,7 +83,7 @@ export type ConnectorFetch = (url: string, init?: { method?: string; headers?: R
 /** Outbound HTTP of native connectors: safeFetch (no internal targets), swappable in tests. */
 export const connectorFetch = (app: App): ConnectorFetch => app.services.connectorFetch ?? safeFetch;
 
-/** Reads a JSON answer and turns HTTP errors into a German message naming the service. */
+/** Reads a JSON answer and turns HTTP errors into an English message naming the service. */
 export async function readJson(r: SafeResponse, service: string): Promise<any> {
   const raw = await r.text();
   let data: any = null;
@@ -93,11 +93,10 @@ export async function readJson(r: SafeResponse, service: string): Promise<any> {
     /* not JSON */
   }
   if (r.ok) return data;
-  const msg = String(data?.message ?? data?.error?.message ?? data?.error ?? raw ?? '').slice(0, 200);
-  if (r.status === 401 || r.status === 403) throw new Error(`${service}: access denied (${r.status}); check the token/permission${msg ? `: ${msg}` : ''}`);
-  if (r.status === 404 || r.status === 410) throw new Error(`${service}: not found (${r.status})${msg ? ` – ${msg}` : ''}`);
+  if (r.status === 401 || r.status === 403) throw new Error(`${service}: access denied (${r.status}); check the token or permission`);
+  if (r.status === 404 || r.status === 410) throw new Error(`${service}: not found (${r.status})`);
   if (r.status === 429) throw new Error(`${service}: too many requests; please try again later`);
-  throw new Error(`${service} answers ${r.status}${msg ? `: ${msg}` : ''}`);
+  throw new Error(`${service} request failed (${r.status})`);
 }
 
 // --- Slack & Discord (pure) ----------------------------------------------------------------------

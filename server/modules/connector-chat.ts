@@ -17,11 +17,11 @@ async function post(app: App, service: Service, url: string, text: string, title
   const body = JSON.stringify(service === 'slack' ? slackPayload(text, title) : discordPayload(text, title, 'HyperLevel'));
   const r = await connectorFetch(app)(url, { method: 'POST', headers: { 'content-type': 'application/json' }, body, timeoutMs: 15_000, maxBytes: 64 * 1024 });
   if (!r.ok) {
-    const detail = (await r.text()).slice(0, 120);
+    await r.text();
     if (r.status === 404 || r.status === 410) throw new Error(`${LABEL[service]}: the webhook no longer exists (${r.status}); enter a new URL`);
-    throw new Error(`${LABEL[service]} answers ${r.status}${detail ? `: ${detail}` : ''}`);
+    throw new Error(`${LABEL[service]} delivery failed (${r.status}); please check the webhook URL and try again`);
   }
-  return `${LABEL[service]}: gesendet`;
+  return `${LABEL[service]}: sent`;
 }
 
 export const connectorChatModule: Module = {
@@ -36,25 +36,25 @@ export const connectorChatModule: Module = {
         max: 400,
         pattern: service === 'slack' ? SLACK_WEBHOOK : DISCORD_WEBHOOK,
         placeholder: service === 'slack' ? 'https://hooks.slack.com/services/…' : 'https://discord.com/api/webhooks/…',
-        patternHint: service === 'slack' ? 'Slack-Webhook-URLs beginnen mit https://hooks.slack.com/services/' : 'Discord-Webhook-URLs beginnen mit https://discord.com/api/webhooks/',
-        help: service === 'slack' ? 'Slack → Apps → „Incoming Webhooks“ → Kanal wählen → Webhook-URL kopieren.' : 'Discord → Kanal bearbeiten → Integrationen → Webhooks → Neuer Webhook → URL kopieren.',
+        patternHint: service === 'slack' ? 'Slack webhook URLs start with https://hooks.slack.com/services/' : 'Discord webhook URLs start with https://discord.com/api/webhooks/',
+        help: service === 'slack' ? 'Slack → Apps → “Incoming Webhooks” → choose a channel → copy the webhook URL.' : 'Discord → Edit channel → Integrations → Webhooks → New Webhook → copy the URL.',
       },
     ];
     for (const service of ['slack', 'discord'] as Service[]) {
       registerConnector(app, {
         key: service,
         name: `${LABEL[service]} (Webhook)`,
-        category: 'Kommunikation',
+        category: 'Communication',
         icon: 'chat',
-        description: `Benachrichtigungen aus Workflows direkt in einen ${LABEL[service]}-Kanal – ohne Composio, ohne Bot.`,
-        credentials: `${LABEL[service]}-Incoming-Webhook-URL unter Apps → Direkt-Verbindungen (wird verschlüsselt gespeichert).`,
+        description: `Send workflow notifications directly to a ${LABEL[service]} channel without Composio or a bot.`,
+        credentials: `${LABEL[service]} incoming webhook URL under Apps → Direct connections (stored encrypted).`,
         fields: fields(service),
         steps: ["Notify Slack/Discord"],
-        test: (a, cfg) => post(a, service, cfg.webhook_url, '✅ HyperLevel ist verbunden – Benachrichtigungen aus Workflows kommen hier an.'),
+        test: (a, cfg) => post(a, service, cfg.webhook_url, '✅ HyperLevel is connected. Workflow notifications will appear here.'),
         guide:
           service === 'slack'
-            ? ['In Slack: api.slack.com/apps → App erstellen → „Incoming Webhooks“ aktivieren → „Add New Webhook to Workspace“ → Kanal wählen.', 'Die Webhook-URL unter Apps → Direkt-Verbindungen → Slack eintragen und testen.', 'Im Workflow den Schritt „Benachrichtigung an Slack/Discord“ einfügen.']
-            : ['In Discord: Servereinstellungen oder Kanal bearbeiten → Integrationen → Webhooks → „Neuer Webhook“ → URL kopieren.', 'Unter Apps → Direkt-Verbindungen → Discord eintragen und testen.', 'Im Workflow den Schritt „Benachrichtigung an Slack/Discord“ einfügen.'],
+            ? ['In Slack, open api.slack.com/apps → Create an app → enable “Incoming Webhooks” → “Add New Webhook to Workspace” → choose a channel.', 'Enter and test the webhook URL under Apps → Direct connections → Slack.', 'Add the “Slack/Discord notification” step to a workflow.']
+            : ['In Discord, open server settings or edit a channel → Integrations → Webhooks → “New Webhook” → copy the URL.', 'Enter and test it under Apps → Direct connections → Discord.', 'Add the “Slack/Discord notification” step to a workflow.'],
       });
     }
 
