@@ -129,7 +129,7 @@ describe('the growth review (services/growth-review.ts)', () => {
     const keys = (xs: GrowthItem[]) => xs.map((x) => x.key);
     expect(keys(r.risks)).toEqual(['risk:past_close', 'risk:revenue_drop', 'risk:overdue_invoices']);
     expect(r.risks.find((x) => x.key === 'risk:overdue_invoices')).toMatchObject({ impact_eur: 1200, estimate: false });
-    expect(r.risks[0]).toMatchObject({ impact_eur: 5000, title: expect.stringContaining('5.000') });
+    expect(r.risks[0]).toMatchObject({ impact_eur: 5000, title: expect.stringContaining('€5,000') });
     expect(keys(r.opportunities)).toContain('opp:stale_deals');
     // expected value of the idle deal: 8 000 € × win rate 2/3
     expect(r.opportunities.find((x) => x.key === 'opp:stale_deals')!.impact_eur).toBe(5333);
@@ -139,15 +139,15 @@ describe('the growth review (services/growth-review.ts)', () => {
     expect(r.actions.length).toBeLessThanOrEqual(3);
     // an agent prompt never carries a third-party name – the record is the selected entity
     for (const a of r.actions) expect(a.prompt).not.toMatch(/Anna|Bernd|Clara|Dora/);
-    expect(r.say).toMatch(/Umsatz.*Vorwoche/);
+    expect(r.say).toMatch(/revenue.*last week/i);
   });
 
   it('no new contact for 28 days → the idea is a lead flow (drafts only); the profile’s goals are part of the facts the model may use', () => {
     const empty = computeReview(seeded({ leads: [], deals: [], invoices: [] }), { lang: 'de', kind: 'daily' });
     expect(empty.idea).toMatchObject({ key: 'growth:lead_flow', kind: 'growth', area: 'leads', url: 'forms' });
-    expect(empty.idea!.action.prompt).toMatch(/nur als Entwurf/);
+    expect(empty.idea!.action.prompt).toMatch(/drafts only/);
     expect(empty.fresh).toBe(true);
-    expect(empty.say).toMatch(/Lead-Fluss/);
+    expect(empty.say).toMatch(/lead flow/i);
     const full = computeReview(seeded(), { lang: 'de', kind: 'daily' });
     expect([...full.opportunities, ...full.risks, full.idea].map((x) => x?.key)).not.toContain('growth:lead_flow');
     expect(reviewFacts(empty, 'de')).toContain('20 neue Kunden bis Jahresende');
@@ -165,7 +165,7 @@ describe('the growth review (services/growth-review.ts)', () => {
     const changed = computeReview(more, { lang: 'de', kind: 'daily', memory: said });
     expect(changed.fresh).toBe(true);
     expect(changed.risks[0]).toMatchObject({ key: 'risk:overdue_invoices', update: true, impact_eur: 4200 });
-    expect(changed.say).toMatch(/Update|Inzwischen|Neu bewertet/);
+    expect(changed.say).toMatch(/Update|Meanwhile|Re-assessed/);
     // after REPEAT_MS the same item may come again; a declined one not
     const item = first.risks[0];
     expect(applyMemory([item], [{ key: item.key, sig: item.sig, at: new Date(NOW - REPEAT_MS - 1000).toISOString() }], NOW)).toHaveLength(1);
@@ -182,9 +182,9 @@ describe('the growth review (services/growth-review.ts)', () => {
     const a = rulesAnswer(r, { lang: 'de', question: 'Was ist mit meinen Rechnungen?', seed: 's1' });
     const b = rulesAnswer(r, { lang: 'de', question: 'Wie läuft die Pipeline?', seed: 's1' });
     expect(a).not.toBe(b);
-    expect(a.split('\n\n')[1]).toMatch(/^- \*\*\d+ überfällige Rechnung|^- \*\*Umsatz/);
-    expect(b).toMatch(/Nächste Schritte, die ich vorbereiten kann/);
-    expect(a).toMatch(/1\.200\s€/);
+    expect(a.split('\n\n')[1]).toMatch(/^- \*\*\d+ overdue invoice|^- \*\*Revenue/);
+    expect(b).toMatch(/Next steps I can prepare/);
+    expect(a).toContain('€1,200');
   });
 
   it('the initiative’s rules vary their sentence per record and day', () => {
@@ -196,9 +196,9 @@ describe('the growth review (services/growth-review.ts)', () => {
   it('the role prompt names every business area, the € priority, 1–3 next actions and what was said lately', () => {
     const p = bizdevPrompt({ name: 'Jarvis', goals: '20 neue Kunden', recent: ['3 überfällige Rechnungen'], lang: 'de' });
     for (const area of BIZDEV_AREAS) expect(p).toContain(area);
-    expect(p).toMatch(/Geschäftswirkung in Euro/);
-    expect(p).toMatch(/1–3 konkreten nächsten Schritten/);
-    expect(p).toMatch(/Bestätigungskarte/);
+    expect(p).toMatch(/business impact in euros/);
+    expect(p).toMatch(/1–3 concrete next steps/);
+    expect(p).toMatch(/confirmation card/);
     expect(p).toContain('3 überfällige Rechnungen');
     expect(p).toContain('ghl_growth_review');
   });
@@ -320,7 +320,7 @@ describe('the scheduler: Wachstums-Briefing and Wochenbilanz', () => {
     expect(data.next.length).toBeGreaterThan(0);
     expect(data.next.length).toBeLessThanOrEqual(3);
     expect(data.suggestions.some((s: any) => s.draft_type === 'campaign')).toBe(true);
-    expect(pushes.at(-1)).toMatchObject({ kind: 'checkin', title: expect.stringContaining('Wachstums-Briefing') });
+    expect(pushes.at(-1)).toMatchObject({ kind: 'checkin', title: expect.stringContaining('growth briefing') });
     // the check-in route returns the growth block
     const out = await t.api.get(`/api/companion/checkins/${c[0].id}`);
     expect(out.data.growth.kpis.pipeline).toBe(13000);
@@ -369,13 +369,13 @@ describe('the agent: role prompt, fallback models, rules when no model answers',
     model.reply(sse(anthropicSse([{ type: 'text', text: 'Pipeline: 13.000 €.' }])));
     await chat('Wie läuft das Geschäft?');
     const sys = JSON.stringify(model.calls[0].body.system);
-    expect(sys).toContain('Deine Rolle: Business Developer');
+    expect(sys).toContain('# Your role: Business Developer');
     for (const area of BIZDEV_AREAS) expect(sys).toContain(area);
     model.reset();
     expect((await t.api.put('/api/companion/prefs', { role: 'assistant' })).status).toBe(200);
     model.reply(sse(anthropicSse([{ type: 'text', text: 'Okay.' }])));
     await chat('Hallo');
-    expect(JSON.stringify(model.calls[0].body.system)).not.toContain('Deine Rolle: Business Developer');
+    expect(JSON.stringify(model.calls[0].body.system)).not.toContain('# Your role: Business Developer');
     await t.api.put('/api/companion/prefs', { role: 'business_developer' });
   });
 
@@ -424,7 +424,7 @@ describe('the agent: role prompt, fallback models, rules when no model answers',
       expect(w.status, JSON.stringify(w.data)).toBe(200);
       expect(w.data.review).toMatchObject({ source: 'ai', say: expect.stringContaining('13.000 €') });
       const sys = JSON.stringify(model.calls[0].body.system ?? model.calls[0].body);
-      expect(sys).toContain('Business Developer');
+      expect(sys).toContain('business developer');
       // the same day again by hand: nothing new – still phrased by the model
       model.reset();
       model.reply(says('Gerade ist alles ruhig – ich würde die Reaktivierung deiner Bestandskunden vorbereiten. Sollen wir?'));
@@ -469,12 +469,12 @@ describe('the agent: role prompt, fallback models, rules when no model answers',
     expect(one.some((e) => e.type === 'error')).toBe(false);
     const text1 = one.filter((e) => e.type === 'text').map((e) => e.delta).join('');
     expect(one.find((e) => e.type === 'model')).toMatchObject({ provider: 'rules' });
-    expect(text1).toMatch(/1\.200\s€/);
-    expect(text1).toMatch(/Nächste Schritte/);
+    expect(text1).toContain('€1,200');
+    expect(text1).toMatch(/Next steps/);
     model.reset();
     const two = await chat('Welche Deals sollte ich nachfassen?');
     const text2 = two.filter((e) => e.type === 'text').map((e) => e.delta).join('');
-    expect(text2).toMatch(/5\.000\s€|8\.000\s€/);
+    expect(text2).toMatch(/€5,000|€8,000/);
     expect(text2).not.toBe(text1);
   });
 });

@@ -11,7 +11,7 @@ import { cleanBlocks } from '../services/site-layout.js';
 
 /**
  * Funnel & Website AI, the safety net around generation: AI-built sites stay DRAFTS (off the public web – /p/<site>, custom
- * domains, sitemap – until someone clicks „Veröffentlichen“), RESTORE POINTS of a page taken before an AI change is applied in the
+ * domains, sitemap – until someone publishes), RESTORE POINTS of a page taken before an AI change is applied in the
  * editor (the last 20 per page, 30 days), and the AI WRITER for blog posts and e-mail text blocks – the same service, model routing,
  * cost estimate and monthly limit (purpose `site_writer`). Hooks: `app.services.siteAiDrafts` (`mark`, `isDraft`, `restorePoint`).
  */
@@ -62,7 +62,7 @@ export const siteAiDraftsModule: Module = {
     const previous = app.services.siteRedirect as ((ctx: Ctx, f: any, segments: string[]) => unknown) | undefined;
     app.services.siteRedirect = (ctx: Ctx, f: any, segments: string[]) => {
       if (f?.id && isDraft(f.id)) {
-        const r = html(messagePage('Noch nicht veröffentlicht', 'Diese Seite wird gerade vorbereitet.'), 404);
+        const r = html(messagePage('Not published yet', 'This page is being prepared.'), 404);
         r.headers['cache-control'] = 'no-store';
         r.headers['x-robots-tag'] = 'noindex';
         return r;
@@ -83,7 +83,7 @@ export const siteAiDraftsModule: Module = {
       if (!f) throw notFound("Website/funnel not found");
       const r = db.run('UPDATE site_ai_drafts SET published_at = ?, published_by = ? WHERE funnel_id = ? AND published_at IS NULL', now(), ctx.user?.name ?? '', f.id);
       if (!r.changes) throw new HttpError(409, "This page is already published.");
-      auditLog(app, ctx, ctx.locationId, 'site_ai.publish', `KI-Entwurf „${f.name}“ veröffentlicht`, f.id);
+      auditLog(app, ctx, ctx.locationId, 'site_ai.publish', `AI draft “${f.name}” published`, f.id);
       return { ok: true, funnel_id: f.id, published: true };
     });
 
@@ -126,10 +126,10 @@ export const siteAiDraftsModule: Module = {
       if (topic.length + instruction.length < 6 && !current) throw bad("What should it be about? A topic or a sentence is enough.");
       const lang = (LANGS as readonly string[]).includes(b.language) ? b.language : 'de';
       const address = b.address === 'sie' ? 'sie' : 'du';
-      const tone = (TONES as readonly string[]).includes(b.tone) ? b.tone : 'freundlich';
+      const tone = (TONES as readonly string[]).includes(b.tone) ? b.tone : 'friendly';
       const length = ['kurz', 'mittel', 'lang'].includes(b.length) ? b.length : 'mittel';
       const rules = writerRules(kind, lang, address, tone);
-      const user = [`Thema: ${topic || '(siehe Text)'}`, kind === 'blog' ? `Länge: ${length === 'kurz' ? 'etwa 400' : length === 'lang' ? 'etwa 1500' : 'etwa 800'} Wörter` : '', instruction && `Auftrag: ${instruction}`, current && `BISHERIGER TEXT (überarbeiten, nicht neu erfinden)\n${current}`].filter(Boolean).join('\n');
+      const user = [`Topic: ${topic || '(see text)'}`, kind === 'blog' ? `Length: about ${length === 'kurz' ? '400' : length === 'lang' ? '1,500' : '800'} words` : '', instruction && `Task: ${instruction}`, current && `CURRENT TEXT (revise it; do not invent new facts)\n${current}`].filter(Boolean).join('\n');
       const est = estimate(app, ctx.locationId, 'site_writer', ctx.user?.id, estimateTokens({ mode: 'write', systemChars: rules.length, userChars: user.length + (kind === 'blog' ? 4000 : 0) }));
       if (writeLimit(ctx.locationId)) throw new HttpError(429, "Too many AI texts in a short time; please try again in a few minutes.");
       const ready: string | null = app.services.aiReady?.(ctx.locationId) ?? (app.services.aiRun ? null : "The AI assistant is not available.");

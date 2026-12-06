@@ -179,7 +179,7 @@ const clip = (s: unknown, n: number) => {
   return v.length > n ? `${v.slice(0, n - 1)}…` : v;
 };
 const plural = (n: number, one: string, many: string) => (n === 1 ? one : many);
-export const euro = (v: number, lang: Lang) => new Intl.NumberFormat(lang === 'en' ? 'en-GB' : 'de-DE', { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 }).format(Math.round(v || 0));
+export const euro = (v: number, _lang: Lang) => new Intl.NumberFormat('en-GB', { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 }).format(Math.round(v || 0));
 /** Rounded for signatures: 1 240 € and 1 260 € are "the same numbers", 2 000 € is not. */
 const bucket = (v: number) => (v < 100 ? Math.round(v / 10) : Math.round(Math.log(v) * 8));
 
@@ -236,11 +236,11 @@ export function kpisFor(d: GrowthData, end: number): Kpis {
 /** Relative change in percent (rounded), null when there is nothing to compare with. Pure. */
 export const delta = (cur: number | null, prev: number | null): number | null => (cur === null || prev === null ? null : prev === 0 ? (cur === 0 ? 0 : null) : Math.round(((cur - prev) / Math.abs(prev)) * 100));
 
-const deltaText = (cur: number, prev: number, lang: Lang) => {
+const deltaText = (cur: number, prev: number, _lang: Lang) => {
   const p = delta(cur, prev);
-  if (p === null) return cur > 0 ? (lang === 'en' ? 'new' : 'neu') : lang === 'en' ? 'none yet' : "none yet";
-  if (p === 0) return lang === 'en' ? 'same as last week' : 'wie in der Vorwoche';
-  return lang === 'en' ? `${p > 0 ? '+' : '−'}${Math.abs(p)} % vs. last week` : `${p > 0 ? '+' : '−'}${Math.abs(p)} % zur Vorwoche`;
+  if (p === null) return cur > 0 ? 'new' : 'none yet';
+  if (p === 0) return 'same as last week';
+  return `${p > 0 ? '+' : '−'}${Math.abs(p)} % vs. last week`;
 };
 
 // --- the items --------------------------------------------------------------------------------------------------------------
@@ -711,7 +711,7 @@ const short = (it: GrowthItem) => it.title.replace(/ · .*$/, '');
 
 /** The spoken words: opener, the top opportunity, the top risk, the idea, a closing question – phrased per day and person. Pure. */
 export function sayReview(r: Pick<GrowthReview, 'kind' | 'kpis' | 'prev' | 'opportunities' | 'risks' | 'idea'>, o: { lang: Lang; seed: string; lastSay?: string }): string {
-  const lang = o.lang;
+  const lang: Lang = 'en';
   const op = vary(`${o.seed}:open`, OPENERS[r.kind][lang], (s) => !!o.lastSay?.startsWith(s));
   const parts: string[] = [op];
   if (r.kind === 'weekly') {
@@ -720,7 +720,7 @@ export function sayReview(r: Pick<GrowthReview, 'kind' | 'kpis' | 'prev' | 'oppo
     const won = k.won_count ? (lang === 'en' ? `${k.won_count} ${plural(k.won_count, 'deal', 'deals')} won worth ${euro(k.won_value, lang)}` : `${k.won_count} ${plural(k.won_count, 'gewonnener Deal', 'gewonnene Deals')} über ${euro(k.won_value, lang)}`) : lang === 'en' ? 'no deal won' : 'kein Deal gewonnen';
     parts.push(
       lang === 'en'
-        ? `${euro(k.revenue, lang)} revenue (${deltaText(k.revenue, p.revenue, lang)}), ${k.leads} new leads (${deltaText(k.leads, p.leads, lang)}), ${won}${k.win_rate !== null ? `, win rate ${Math.round(k.win_rate * 100)} %` : ''}.`
+        ? `${euro(k.revenue, lang)} revenue (${deltaText(k.revenue, p.revenue, lang)}), ${k.leads} ${plural(k.leads, 'new lead', 'new leads')} (${deltaText(k.leads, p.leads, lang)}), ${won}${k.win_rate !== null ? `, win rate ${Math.round(k.win_rate * 100)} %` : ''}.`
         : `${euro(k.revenue, lang)} Umsatz (${deltaText(k.revenue, p.revenue, lang)}), ${k.leads} neue Leads (${deltaText(k.leads, p.leads, lang)}), ${won}${k.win_rate !== null ? `, Abschlussquote ${Math.round(k.win_rate * 100)} %` : ''}.`,
     );
   }
@@ -745,11 +745,13 @@ const IDEA_ORDER = ['growth:reactivation', 'growth:reviews', 'growth:best_source
  * `memory` it leaves out what was said lately with the same numbers (`fresh` = something is left). Pure.
  */
 export function computeReview(d: GrowthData, o: { lang: Lang; kind: GrowthKind; memory?: MemoryRow[]; seed?: string; lastSay?: string }): GrowthReview {
-  const L = (de: string, en: string) => (o.lang === 'en' ? en : de);
+  // This fork is English-only; keep the legacy language argument for API compatibility.
+  const lang: Lang = 'en';
+  const L = (_de: string, en: string) => en;
   const kpis = kpisFor(d, d.now);
   const prev = kpisFor(d, d.now - 7 * DAY);
   const wrKnown = kpis.win_rate !== null;
-  const env: Env = { d, lang: o.lang, L, wr: kpis.win_rate ?? DEFAULT_WIN_RATE, wrKnown, avg: kpis.avg_deal || 0, today: new Date(d.now).toISOString().slice(0, 10) };
+  const env: Env = { d, lang, L, wr: kpis.win_rate ?? DEFAULT_WIN_RATE, wrKnown, avg: kpis.avg_deal || 0, today: new Date(d.now).toISOString().slice(0, 10) };
   const all = [staleDeals(env), pastClose(env), openQuotes(env), dormant(env), upsell(env), reviewAsks(env), bestSource(env), leadFlow(env), unansweredLeads(env), overdueInvoices(env), leadDrop(env, kpis, prev), revenueDrop(env, kpis, prev), badReviews(env), bottleneck(env)].filter((x): x is GrowthItem => !!x);
   const memory = o.memory ?? [];
   const kept = o.memory ? applyMemory(all, memory, d.now) : all;
@@ -772,7 +774,7 @@ export function computeReview(d: GrowthData, o: { lang: Lang; kind: GrowthKind; 
     at: new Date(d.now).toISOString(),
     deltas,
     actions,
-    say: sayReview(base, { lang: o.lang, seed, lastSay: o.lastSay }),
+    say: sayReview(base, { lang, seed, lastSay: o.lastSay }),
     sig,
     fresh: o.kind === 'weekly' || opportunities.length + risks.length + (idea ? 1 : 0) > 0,
     source: 'rules',
@@ -781,7 +783,8 @@ export function computeReview(d: GrowthData, o: { lang: Lang; kind: GrowthKind; 
 }
 
 /** Every number and fact the words may use – the AI's phrasing is checked against this (noInventedNumbers). Pure. */
-export function reviewFacts(r: GrowthReview, lang: Lang): string {
+export function reviewFacts(r: GrowthReview, _lang: Lang): string {
+  const lang: Lang = 'en';
   const k = r.kpis;
   return [
     `Revenue ${k.revenue} (${euro(k.revenue, lang)}), previous week ${r.prev.revenue} (${euro(r.prev.revenue, lang)}); leads ${k.leads}, previous week ${r.prev.leads}; won ${k.won_count} worth ${k.won_value} (${euro(k.won_value, lang)}); win rate ${k.win_rate !== null ? Math.round(k.win_rate * 100) : '–'}%; average deal ${k.avg_deal} (${euro(k.avg_deal, lang)}); pipeline ${k.pipeline} (${euro(k.pipeline, lang)}); overdue ${k.overdue} (${euro(k.overdue, lang)})`,
@@ -842,7 +845,7 @@ const AREA_WORDS: [Area, RegExp][] = [
  * the next steps – phrased per question and day, so it never repeats one canned sentence. Pure.
  */
 export function rulesAnswer(r: GrowthReview, o: { lang: Lang; question: string; seed: string }): string {
-  const lang = o.lang;
+  const lang: Lang = 'en';
   const area = AREA_WORDS.find(([, re]) => re.test(o.question))?.[0];
   const items = [...r.opportunities, ...r.risks, ...(r.idea ? [r.idea] : [])];
   const ranked = area ? [...items.filter((x) => x.area === area), ...items.filter((x) => x.area !== area)] : items.sort((a, b) => b.impact_eur - a.impact_eur);

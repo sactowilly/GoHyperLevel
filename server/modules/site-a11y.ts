@@ -11,19 +11,19 @@ import { tokensOf } from '../services/site-style.js';
 import type { Tool } from './mcp.js';
 
 /**
- * Barrierefreiheits-Prüfung (BFSG, EN 301 549 / WCAG 2.1 AA): checks the pages of a site the way visitors get them – alt texts,
+ * Accessibility check (BFSG, EN 301 549 / WCAG 2.1 AA): checks the pages of a site the way visitors get them – alt text,
  * heading order, form labels, link/button names, iframes, contrast, focus, language – with a fix hint per finding and the block
- * it sits in; drafts the "Erklärung zur Barrierefreiheit" from the result and the company data (never publishes without a click).
+ * where it appears; drafts an accessibility statement from the results and company data (never publishes without a click).
  * The automatic check is a start, not a certificate: the report lists what has to be tested by hand.
  */
 
 const MANUAL = [
-  'Die ganze Seite nur mit der Tastatur bedienen (Tab, Shift+Tab, Enter, Esc): Ist immer sichtbar, wo der Fokus ist? Kommt man überall hin?',
-  'Auf 200 % vergrößern und auf dem Handy quer/hochkant ansehen: Geht nichts verloren, scrollt nichts seitwärts?',
-  'Mit einem Screenreader (VoiceOver, NVDA) die wichtigsten Wege durchgehen: Formular ausfüllen, Termin buchen, Kaufen.',
-  'Videos und Audio: Untertitel bzw. ein Transkript vorhanden? Nichts startet von allein mit Ton?',
-  'Sind Texte verständlich geschrieben, Fehlermeldungen in Formularen klar und Pflichtfelder gekennzeichnet?',
-  'Sind alle Informationen auch ohne Farbe verständlich (nicht nur „der rote Button“)?',
+  'Navigate the entire site using only the keyboard (Tab, Shift+Tab, Enter, Esc): Is the focus always visible? Can you reach every control?',
+  'Zoom to 200% and view the site on a phone in portrait and landscape: Is any content lost? Is there horizontal scrolling?',
+  'Use a screen reader (VoiceOver, NVDA) to try the main journeys: fill out a form, book an appointment, and make a purchase.',
+  'Video and audio: Are captions or transcripts available? Does anything play sound automatically?',
+  'Is the text clear? Are form errors understandable and required fields identified?',
+  'Can people understand all information without relying on color (for example, “the red button”)?',
 ];
 
 export const siteA11yModule: Module = {
@@ -66,8 +66,8 @@ export const siteA11yModule: Module = {
           rule: 'statement',
           level: 'info',
           wcag: 'BFSG §14',
-          message: 'Es gibt noch keine Erklärung zur Barrierefreiheit.',
-          hint: 'Wer vom BFSG erfasst ist (Online-Handel, Buchungs- und Bezahlstrecken für Verbraucher), muss eine Erklärung veröffentlichen. Erstelle unten den Entwurf – Kleinstunternehmen mit reinen Dienstleistungen sind ausgenommen.',
+          message: 'There is no accessibility statement yet.',
+          hint: 'Businesses covered by the German Accessibility Strengthening Act (BFSG), including online shops and consumer booking or payment flows, must publish an accessibility statement. Create a draft below. Micro-enterprises that provide services only are exempt.',
         });
       }
       return out;
@@ -151,9 +151,9 @@ export const siteA11yModule: Module = {
     const TOOLS: Tool[] = [
       {
         name: 'ghl_site_a11y_check',
-        title: 'Barrierefreiheits-Prüfung (BFSG)',
-        description: 'Prüft die Seiten einer Website/eines Funnels automatisch auf Barrierefreiheit (Alternativtexte, Überschriften, Formular-Labels, Link-/Button-Namen, Kontraste, Sprache, Fokus) und liefert je Befund Hinweis und Block. Das ist eine Hilfe, kein Zertifikat – manuelle Prüfungen stehen unter `manual`.',
-        inputSchema: { type: 'object', properties: { location_id: { type: 'string', description: 'Sub-Account/Projekt-ID' }, funnel_id: { type: 'string', description: 'Website/Funnel-ID (aus GET /api/funnels)' }, page_id: { type: 'string', description: "only one page" } }, required: ['location_id', 'funnel_id'], additionalProperties: false },
+        title: 'Accessibility check (BFSG)',
+        description: 'Automatically checks website and funnel pages for accessibility (alt text, headings, form labels, link and button names, contrast, language, and focus) and returns a hint and block for each finding. This is a guide, not a certification; manual checks are listed under `manual`.',
+        inputSchema: { type: 'object', properties: { location_id: { type: 'string', description: 'Sub-account/project ID' }, funnel_id: { type: 'string', description: 'Website/funnel ID (from GET /api/funnels)' }, page_id: { type: 'string', description: 'Check only this page' } }, required: ['location_id', 'funnel_id'], additionalProperties: false },
         annotations: { readOnlyHint: true, openWorldHint: false },
         run: (call, a) => call.api('GET', `/api/funnels/${encodeURIComponent(a.funnel_id)}/a11y${a.page_id ? `?page=${encodeURIComponent(a.page_id)}` : ''}`, { location: a.location_id }),
       },

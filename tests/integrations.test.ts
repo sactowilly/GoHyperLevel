@@ -59,7 +59,7 @@ describe('integrations: pure helpers', () => {
     expect(verifyHmac('geheim', raw, undefined)).toBe(false);
   });
   it('aggregates per-sub-account status for the agency', () => {
-    expect(aggregate([{ status: 'ok', detail: '' }, { status: 'missing', detail: '' }, { status: 'partial', detail: '' }])).toEqual({ status: 'ok', detail: '1 von 3 Sub-Accounts eingerichtet, 1 unvollständig' });
+    expect(aggregate([{ status: 'ok', detail: '' }, { status: 'missing', detail: '' }, { status: 'partial', detail: '' }])).toEqual({ status: 'ok', detail: '1 of 3 sub-accounts configured, 1 partially configured' });
     expect(aggregate([{ status: 'missing', detail: '' }]).status).toBe('missing');
   });
 });
@@ -380,7 +380,7 @@ describe('integrations: REST hooks, actions, OpenAPI, inbound webhooks, catalogu
   it('shows live status in the catalogue (sub-account and agency)', async () => {
     let cat = (await t.api.get('/api/integrations/catalog')).data;
     const item = (k: string) => cat.items.find((i: any) => i.key === k);
-    expect(item('stripe')).toMatchObject({ status: 'missing', category: 'Zahlungen', setup: { location: 'settings/stripe' } });
+    expect(item('stripe')).toMatchObject({ status: 'missing', category: 'Payments', setup: { location: 'settings/stripe' } });
     expect(item('email').status).toBe('missing');
     expect(item('todoist').status).toBe('missing');
     expect(item('postiz').status).toBe('missing');
@@ -400,8 +400,8 @@ describe('integrations: REST hooks, actions, OpenAPI, inbound webhooks, catalogu
 
     const agency = (await t.api.get('/api/agency/integrations/catalog')).data;
     const a = (k: string) => agency.items.find((i: any) => i.key === k);
-    expect(a('stripe').detail).toBe('0 von 1 Sub-Account eingerichtet, 1 unvollständig');
-    expect(a('email').detail).toContain('1 von 1 Sub-Account eingerichtet');
+    expect(a('stripe').detail).toBe('0 of 1 sub-account configured, 1 partially configured');
+    expect(a('email').detail).toContain('1 of 1 sub-account configured');
     expect(a('mcp')).toMatchObject({ status: 'ok' });
 
     // a client login only sees agency items as "Agentur"
