@@ -14,13 +14,13 @@ import { RESOURCE, USAGE_URL } from './chatgpt-oauth.js';
  *
  * Errors follow …/errors-and-recovery: usage limits, ineligible workspaces and revoked sessions get their own message.
  * Registered as wire "responses" in services/agent-llm.ts (`extraWires`), so the agent loop, the quick texts and the
- * Werkstatt use it like any other connection. The access token is added by the caller's fetch (modules/ai-subscriptions.ts).
+ * Workshop use it like any other connection. The access token is added by the caller's fetch (modules/ai-subscriptions.ts).
  */
 
 export const NAMESPACE = 'gohigh';
 export const RESPONSES_URL = `${RESOURCE}/responses`;
 
-const textOfFile = (p: Extract<Part, { type: 'file' }>) => `[Datei „${p.name}“ (${p.mime}), file_id: ${p.fileId}]\n${p.preview}`;
+const textOfFile = (p: Extract<Part, { type: 'file' }>) => `[File “${p.name}” (${p.mime}), file_id: ${p.fileId}]\n${p.preview}`;
 
 /** Messages as Responses `input` items: text and images as messages, tool calls and their results as function_call items. */
 export function toResponsesInput(messages: Msg[], vision: boolean): any[] {
@@ -37,8 +37,8 @@ export function toResponsesInput(messages: Msg[], vision: boolean): any[] {
     for (const p of m.content) {
       if (p.type === 'text' && p.text) parts.push({ type: 'input_text', text: p.text });
       else if (p.type === 'file') parts.push({ type: 'input_text', text: textOfFile(p) });
-      else if (p.type === 'image') parts.push(vision ? { type: 'input_image', image_url: `data:${p.mediaType};base64,${p.data}` } : { type: 'input_text', text: `[Bild „${p.name ?? "Image"}“ – dieses Modell kann keine Bilder sehen]` });
-      else if (p.type === 'document') parts.push({ type: 'input_file', filename: p.name || 'beleg.pdf', file_data: `data:${p.mediaType};base64,${p.data}` });
+      else if (p.type === 'image') parts.push(vision ? { type: 'input_image', image_url: `data:${p.mediaType};base64,${p.data}` } : { type: 'input_text', text: `[Image “${p.name ?? "Image"}” — this model cannot view images]` });
+      else if (p.type === 'document') parts.push({ type: 'input_file', filename: p.name || 'document.pdf', file_data: `data:${p.mediaType};base64,${p.data}` });
     }
     if (!parts.length) continue;
     out.push({ role: 'user', content: parts.every((x) => x.type === 'input_text') ? parts.map((x) => x.text).join('\n\n') : parts });
@@ -56,7 +56,7 @@ export function responsesBody(req: ChatRequest, skipEffort = false): Record<stri
     store: false,
     stream: true,
   };
-  if (req.tools.length) body.tools = [{ type: 'namespace', name: NAMESPACE, description: 'Werkzeuge des CRM HyperLevel', tools: req.tools.map((t) => ({ type: 'function', name: t.name, description: t.description.slice(0, 1024), parameters: t.inputSchema })) }];
+  if (req.tools.length) body.tools = [{ type: 'namespace', name: NAMESPACE, description: 'HyperLevel CRM tools', tools: req.tools.map((t) => ({ type: 'function', name: t.name, description: t.description.slice(0, 1024), parameters: t.inputSchema })) }];
   Object.assign(body, effortFields('responses', effortPlanOf(req, skipEffort)));
   return body;
 }
@@ -68,34 +68,34 @@ function usageOf(u: any): Usage | null {
   return { input_tokens: Math.max(0, n(u.input_tokens) - cached), output_tokens: n(u.output_tokens), cache_read_tokens: cached, cache_write_tokens: 0 };
 }
 
-const LIMIT = `Das Nutzungslimit deines ChatGPT-Plans (oder das für diese App eingestellte Limit) ist erreicht. Unter ${USAGE_URL} kannst du es prüfen und anpassen.`;
+const LIMIT = `Your ChatGPT plan usage limit (or the limit set for this app) has been reached. You can check and adjust it at ${USAGE_URL}.`;
 
-/** A structured Responses error (HTTP body or stream event) → German message with the right status. */
+/** A structured Responses error (HTTP body or stream event) → an English message with the right status. */
 export function planError(status: number, code: string, message: string, param?: string, usage: Usage = ZERO_USAGE): AgentError {
-  const e = (msg: string, st = status, c = code || 'api_error') => new AgentError(`ChatGPT-Abo: ${msg}`, st, c, usage);
+  const e = (msg: string, st = status, c = code || 'api_error') => new AgentError(`ChatGPT subscription: ${msg}`, st, c, usage);
   switch (code) {
     case 'subscription_sharing_usage_limit_exceeded':
       return e(LIMIT, 429, 'rate_limit');
     case 'subscription_sharing_user_not_eligible':
-      return e('Dein ChatGPT-Plan, Workspace oder eine Richtlinie erlaubt die Nutzung in Apps nicht. Nimm stattdessen einen API-Schlüssel (Einstellungen → KI-Anbieter).', 403, 'permission');
+      return e('Your ChatGPT plan, workspace, or a policy does not allow use in apps. Use an API key instead (Settings → AI providers).', 403, 'permission');
     case 'subscription_sharing_usage_unavailable':
     case 'subscription_sharing_user_unavailable':
-      return e('Die Nutzung konnte gerade nicht geprüft werden – bitte gleich noch einmal versuchen.', 503, 'overloaded');
+      return e('Usage could not be checked right now. Please try again shortly.', 503, 'overloaded');
     case 'subscription_sharing_unsupported_capability':
-      return e(`Das Modell oder die Anfrage nutzt etwas, das ChatGPT-Pläne in Apps nicht unterstützen${param ? ` (${param})` : ''}.`, 400, 'invalid_request');
+      return e(`The model or request uses a feature that ChatGPT plans do not support in apps${param ? ` (${param})` : ''}.`, 400, 'invalid_request');
     case 'subscription_sharing_route_not_supported':
-      return e('Diese Schnittstelle ist für ChatGPT-Pläne nicht freigegeben.', 403, 'permission');
+      return e('This endpoint is not enabled for ChatGPT plans.', 403, 'permission');
     case 'subscription_sharing_invalid_user':
     case 'chatpass_v2_scope_not_authorized':
     case 'chatpass_v2_invalid_authorization_context':
-      return e('Die Anmeldung wurde nicht akzeptiert. Bitte trenne die Verbindung und melde dich neu an.', status === 401 ? 401 : 403, 'auth');
+      return e('The sign-in was not accepted. Disconnect and sign in again.', status === 401 ? 401 : 403, 'auth');
   }
-  if (status === 401) return e('Die Anmeldung wurde nicht akzeptiert. Bitte unter Einstellungen → KI-Anbieter neu anmelden.', 401, 'auth');
-  if (status === 403) return e(`Eine Richtlinie hat die Anfrage abgelehnt${message ? `: ${message.slice(0, 200)}` : ' (z. B. die erlaubte Region)'}.`, 403, 'permission');
+  if (status === 401) return e('The sign-in was not accepted. Sign in again under Settings → AI providers.', 401, 'auth');
+  if (status === 403) return e(`A policy rejected the request${message ? `: ${message.slice(0, 200)}` : ' (for example, the permitted region)'}.`, 403, 'permission');
   if (status === 429) return e(LIMIT, 429, 'rate_limit');
-  if (status === 503 || status === 502) return e('ChatGPT ist gerade nicht erreichbar – bitte gleich noch einmal versuchen.', 503, 'overloaded');
-  if (status >= 500) return e('ChatGPT hat gerade ein Problem – bitte später erneut versuchen.', 503, 'server');
-  return e(`Die Anfrage wurde abgelehnt (${status})${message ? `: ${message.slice(0, 240)}` : ''}`, 502, code || 'invalid_request');
+  if (status === 503 || status === 502) return e('ChatGPT is temporarily unavailable. Please try again shortly.', 503, 'overloaded');
+  if (status >= 500) return e('ChatGPT is having a problem. Please try again later.', 503, 'server');
+  return e(`The request was rejected (${status})${message ? `: ${message.slice(0, 240)}` : ''}`, 502, code || 'invalid_request');
 }
 
 const errFields = (data: any) => {
@@ -129,9 +129,9 @@ export async function chatResponses(req: ChatRequest, fetchImpl: FetchLike): Pro
     } catch (e) {
       if (req.signal?.aborted) throw new AgentError("Cancelled.", 499, 'aborted');
       const name = (e as Error)?.name;
-      if (name === 'TimeoutError' || name === 'AbortError') throw new AgentError('Das Modell hat nicht rechtzeitig geantwortet – bitte erneut versuchen.', 504, 'timeout');
+      if (name === 'TimeoutError' || name === 'AbortError') throw new AgentError('The model did not respond in time. Please try again.', 504, 'timeout');
       if (e instanceof AgentError) throw e;
-      throw new AgentError(`ChatGPT-Abo: ChatGPT ist nicht erreichbar (${(e as Error).message}).`, 504, 'network');
+      throw new AgentError(`ChatGPT subscription: ChatGPT is unavailable (${(e as Error).message}).`, 504, 'network');
     }
     if (res.ok) break;
     const raw = await res.text().catch(() => '');
@@ -164,7 +164,7 @@ export async function chatResponses(req: ChatRequest, fetchImpl: FetchLike): Pro
   const callAt = (key: string) => calls.find((c) => c.key === key);
   const finalItems: any[] = [];
   const isStream = !!res.body && (res.headers.get('content-type') ?? 'text/event-stream').includes('event-stream');
-  if (!isStream) throw new AgentError('ChatGPT-Abo: ChatGPT hat keinen Antwort-Stream geschickt.', 502, 'bad_response');
+  if (!isStream) throw new AgentError('ChatGPT subscription: ChatGPT did not send a response stream.', 502, 'bad_response');
   for await (const ev of sseEvents(res.body as unknown as AsyncIterable<Uint8Array>)) {
     if (ev.data.trim() === '[DONE]') break;
     let d: any;
@@ -232,7 +232,7 @@ export async function chatResponses(req: ChatRequest, fetchImpl: FetchLike): Pro
       }
     }
   }
-  if (!completed) throw new AgentError('ChatGPT-Abo: Die Antwort wurde unterbrochen, bevor sie fertig war. Bitte erneut versuchen.', 502, 'stream_interrupted');
+  if (!completed) throw new AgentError('ChatGPT subscription: The response was interrupted before it finished. Please try again.', 502, 'stream_interrupted');
 
   const content: Part[] = [];
   if (text) content.push({ type: 'text', text });
@@ -244,7 +244,7 @@ export async function chatResponses(req: ChatRequest, fetchImpl: FetchLike): Pro
     toolCalls.push(call);
     content.push({ type: 'tool_call', id: call.id, name: call.name, args: call.args });
   });
-  if (stopReason === 'content_filter' && !text && !toolCalls.length) throw new AgentError('Das Modell hat diese Anfrage aus Sicherheitsgründen abgelehnt.', 422, 'refusal');
+  if (stopReason === 'content_filter' && !text && !toolCalls.length) throw new AgentError('The model refused this request for safety reasons.', 422, 'refusal');
   const estimated = !usage;
   const out: ChatResult = { message: { role: 'assistant', content }, text, toolCalls, stopReason: stopReason === 'max_output_tokens' ? 'length' : stopReason || (toolCalls.length ? 'tool_use' : 'stop'), usage: usage ?? estimateUsage(req, text, toolCalls), model, ms: Date.now() - started, effort: effortPlanOf(req, skipEffort) };
   if (estimated) out.estimated = true;

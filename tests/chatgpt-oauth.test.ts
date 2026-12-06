@@ -201,7 +201,7 @@ describe('model catalogue', () => {
 });
 
 // --- the Responses adapter ------------------------------------------------------------------------------------------------
-const conn = { provider: 'chatgpt_plan', baseUrl: 'https://api.openai.com/v1', model: 'gpt-6.1-sol', headers: {}, options: {}, wire: 'responses' as const, capabilities: ['text', 'vision'], label: 'Mein ChatGPT-Abo' };
+const conn = { provider: 'chatgpt_plan', baseUrl: 'https://api.openai.com/v1', model: 'gpt-6.1-sol', headers: {}, options: {}, wire: 'responses' as const, capabilities: ['text', 'vision'], label: 'My ChatGPT subscription' };
 const FORBIDDEN = ['background', 'conversation', 'max_output_tokens', 'max_tool_calls', 'metadata', 'moderation', 'multi_agent', 'prompt', 'prompt_cache_retention', 'safety_identifier', 'temperature', 'top_logprobs', 'top_p', 'truncation', 'user', 'previous_response_id'];
 const tools = [{ name: 'ghl_search_contacts', description: 'Kontakte suchen', inputSchema: { type: 'object', properties: { q: { type: 'string' } } } }];
 const req = (over: Partial<ChatRequest> = {}): ChatRequest => ({ connection: conn, system: 'Du bist ein Agent.', messages: [{ role: 'user', content: [{ type: 'text', text: 'Finde Lena' }] }], tools, maxTokens: 4000, ...over });
@@ -234,7 +234,7 @@ describe('Responses request rules of the ChatGPT-plan route', () => {
       { type: 'function_call', call_id: 'call_1', name: 'ghl_search_contacts', namespace: 'gohigh', arguments: '{"q":"Lena"}' },
       { type: 'function_call_output', call_id: 'call_1', output: '[]' },
     ]);
-    expect(toResponsesInput([{ role: 'user', content: [{ type: 'image', mediaType: 'image/png', data: 'AAAA' }] }], false)[0].content).toContain('keine Bilder');
+    expect(toResponsesInput([{ role: 'user', content: [{ type: 'image', mediaType: 'image/png', data: 'AAAA' }] }], false)[0].content).toContain('cannot view images');
   });
 });
 
@@ -278,12 +278,12 @@ describe('Responses stream', () => {
     expect(r.message.content.find((p) => p.type === 'tool_call')).toMatchObject({ id: 'call_abc' });
   });
 
-  it('turns the documented error codes into German messages with the right status', async () => {
+  it('turns the documented error codes into English messages with the right status', async () => {
     const f = await login();
     ai.responses = () => [{ type: 'response.created' }, { type: 'response.failed', response: { error: { code: 'subscription_sharing_usage_limit_exceeded', message: 'x' }, usage: { input_tokens: 5, output_tokens: 0 } } }];
     await expect(chatWithTools(req(), f as any)).rejects.toMatchObject({ status: 429, code: 'rate_limit', message: expect.stringContaining('chatgpt.com/settings/usage') });
     ai.responses = () => new Response(JSON.stringify({ error: { code: 'subscription_sharing_user_not_eligible', message: 'no' } }), { status: 403 });
-    await expect(chatWithTools(req(), f as any)).rejects.toMatchObject({ status: 403, message: expect.stringContaining('API-Schlüssel') });
+    await expect(chatWithTools(req(), f as any)).rejects.toMatchObject({ status: 403, message: expect.stringContaining('API key') });
     ai.responses = () => new Response(JSON.stringify({ error: { code: 'subscription_sharing_unsupported_capability', param: 'tools[0]', message: 'no' } }), { status: 400 });
     await expect(chatWithTools(req(), f as any)).rejects.toMatchObject({ status: 400, message: expect.stringContaining('tools[0]') });
     ai.responses = () => new Response(JSON.stringify({ detail: 'region not served' }), { status: 403 });

@@ -123,7 +123,7 @@ describe('sign-in state machine', () => {
     expect((await t.api.post('/api/ai-subscriptions/chatgpt/complete', { callback: 'https://evil.example/?code=x&state=y' })).status).toBe(400);
     const denied = await t.api.post('/api/ai-subscriptions/chatgpt/complete', { callback: `http://127.0.0.1:1455/auth/callback?error=access_denied&state=${new URL(start.data.authorize_url).searchParams.get('state')}` });
     expect(denied.status).toBe(400);
-    expect(denied.data.error).toContain('abgelehnt');
+    expect(denied.data.error).toContain('declined permission');
     expect(rowOf(annaId)).toBeUndefined();
     t.app.db.run('UPDATE ai_subscription_pending SET expires_at = ?', '2000-01-01T00:00:00.000Z');
     const late = await t.api.post('/api/ai-subscriptions/chatgpt/complete', { callback: ai.consent(start.data.authorize_url) });
@@ -153,7 +153,7 @@ describe('sign-in state machine', () => {
     }
     expect(auditRows().map((a) => a.action)).toEqual(expect.arrayContaining(['ai.subscription.start', 'ai.subscription.connect']));
     const connectRow = auditRows().find((a) => a.action === 'ai.subscription.connect')!;
-    expect(connectRow).toMatchObject({ user_id: annaId, via: 'session', summary: 'ChatGPT-Abo verbunden (Plan: ChatGPT Plus)' });
+    expect(connectRow).toMatchObject({ user_id: annaId, via: 'session', summary: 'Connected ChatGPT subscription (plan: ChatGPT Plus)' });
     expect(everything()).not.toMatch(/code-\d|at-secret|rt-secret|id_token|eyJ/);
   });
 
@@ -191,13 +191,13 @@ describe('sign-in state machine', () => {
     expect(bearers.size).toBe(1);
   });
 
-  it('an unusable refresh token ends the sign-in (status "abgelaufen", audit entry) and a reconnect reuses the registration', async () => {
+  it('an unusable refresh token ends the sign-in (status "expired", audit entry) and a reconnect reuses the registration', async () => {
     ai.expiresIn = 60;
     await connect();
     ai.failRefresh = 'invalid_grant';
     const r = await t.api.get('/api/ai-subscriptions/chatgpt/models?refresh=1');
     expect(r.status).toBe(409);
-    expect(r.data.error).toContain('neu an');
+    expect(r.data.error).toContain('sign in again');
     expect(rowOf(annaId)).toMatchObject({ status: 'expired', creds: null });
     expect((await t.api.get('/api/ai-subscriptions')).data.chatgpt).toMatchObject({ connected: false, status: 'expired' });
     expect(auditRows().some((a) => a.action === 'ai.subscription.expired')).toBe(true);
@@ -229,7 +229,7 @@ describe('sign-in state machine', () => {
     ai.grantPlan = false;
     const { done } = await connect();
     expect(done.status).toBe(400);
-    expect(done.data.error).toContain('nicht erlaubt');
+    expect(done.data.error).toContain('did not allow');
     expect(rowOf(annaId)).toMatchObject({ status: 'plan_disabled', creds: null });
     expect(ai.revoked.length).toBe(1);
     ai.grantPlan = true;
@@ -247,7 +247,7 @@ describe('sign-in state machine', () => {
     expect(ai.revoked).toHaveLength(1);
     expect(ai.revoked[0]).toContain(refresh as string);
     expect(rowOf(annaId)).toMatchObject({ status: 'disconnected', creds: null, model: '', client_id: 'oaiapp_test1' });
-    expect(auditRows().find((a) => a.action === 'ai.subscription.disconnect')!.summary).toBe('ChatGPT-Abo getrennt (Widerruf bei OpenAI bestätigt)');
+    expect(auditRows().find((a) => a.action === 'ai.subscription.disconnect')!.summary).toBe('Disconnected ChatGPT subscription (OpenAI revocation confirmed)');
     expect((await t.api.get('/api/ai-subscriptions/chatgpt/models')).status).toBe(409);
     expect((await t.api.del('/api/ai-subscriptions/chatgpt')).status).toBe(200);
     expect(sub().chatModelsFor({ id: annaId } as any, locA)).toEqual([]);
@@ -303,7 +303,7 @@ describe('personal by construction', () => {
     await connect('anna@example.com');
     const u = { id: annaId } as any;
     const ok = sub().resolveFor({ user: u, locationId: locA, usage: 'agent', via: 'session' });
-    expect(ok).toMatchObject({ provider: 'chatgpt_plan', wire: 'responses', model: 'gpt-6.1-sol', label: 'Mein ChatGPT-Abo', apiKey: '', headers: {} });
+    expect(ok).toMatchObject({ provider: 'chatgpt_plan', wire: 'responses', model: 'gpt-6.1-sol', label: 'My ChatGPT subscription', apiKey: '', headers: {} });
     expect(JSON.stringify(ok)).not.toMatch(/at-secret|rt-secret/);
     for (const via of [undefined, 'api_key', 'agency_key', 'mcp', 'app']) expect(sub().resolveFor({ user: u, locationId: locA, usage: 'agent', via }), String(via)).toBeNull();
     expect(sub().resolveFor({ user: u, locationId: locA, usage: 'agent', via: 'session', automatic: true })).toBeNull();
@@ -316,7 +316,7 @@ describe('personal by construction', () => {
     expect(sub().providerFor({ locationId: locA, purpose: 'suggest', userId: null })).toBeNull();
     expect(sub().providerFor({ locationId: locA, purpose: 'suggest', userId: 'nobody' })).toBeNull();
     const p: any = sub().providerFor({ locationId: locA, purpose: 'suggest', userId: annaId });
-    expect(p).toMatchObject({ provider: 'chatgpt_plan', model: 'gpt-6.1-sol', label: 'Mein ChatGPT-Abo' });
+    expect(p).toMatchObject({ provider: 'chatgpt_plan', model: 'gpt-6.1-sol', label: 'My ChatGPT subscription' });
     // the token is never sent anywhere but api.openai.com/v1
     await expect(sub().fetchFor({ connectionId: p.connectionId })('https://evil.example/v1/responses', { method: 'POST' })).rejects.toThrow(/api\.openai\.com/);
     expect(ai.calls.some((c) => c.url.includes('evil.example'))).toBe(false);
@@ -359,7 +359,7 @@ describe('use in the agent chat and the assistant', () => {
   it('runs the agent loop over the Responses API with the person’s token and logs the usage', async () => {
     await connect('anna@example.com');
     const boot = (await t.api.get('/api/agent/bootstrap')).data;
-    expect(boot.models).toContainEqual({ id: 'sub:chatgpt', label: 'Mein ChatGPT-Abo', model: 'gpt-6.1-sol', provider: 'chatgpt_plan', vision: true });
+    expect(boot.models).toContainEqual({ id: 'sub:chatgpt', label: 'My ChatGPT subscription', model: 'gpt-6.1-sol', provider: 'chatgpt_plan', vision: true });
     ai.responses = (body, n) =>
       n === 1
         ? [
@@ -422,12 +422,13 @@ describe('use in the agent chat and the assistant', () => {
     expect(ai.calls.filter((c) => c.url.endsWith('/v1/responses'))).toHaveLength(1);
   });
 
-  it('reports a usage limit in plain German', async () => {
+  it('reports a usage limit in English with a link to ChatGPT usage settings', async () => {
     await connect('anna@example.com');
     ai.responses = () => [{ type: 'response.failed', response: { error: { code: 'subscription_sharing_usage_limit_exceeded', message: 'limit' } } }];
     const chat = await streamChat(t.api.cookie, { message: 'Hallo', connection: 'sub:chatgpt' });
     const err = chat.events.find((e) => e.type === 'error');
     expect(JSON.stringify(err)).toContain('chatgpt.com/settings/usage');
+    expect(JSON.stringify(err)).toContain('Your ChatGPT plan usage limit');
   });
 });
 
@@ -439,7 +440,7 @@ describe('admin switch and hosted installations', () => {
     const off = await t.api.put('/api/ai-subscriptions/admin', { chatgpt: false });
     expect(off.status).toBe(200);
     expect(off.data.features.chatgpt).toMatchObject({ available: false, state: 'off_admin' });
-    expect(auditRows().find((a) => a.action === 'ai.subscription.admin')!.summary).toContain('ausgeschaltet');
+    expect(auditRows().find((a) => a.action === 'ai.subscription.admin')!.summary).toContain('disabled');
     await login('anna@example.com');
     const ov = (await t.api.get('/api/ai-subscriptions')).data;
     expect(ov.features.chatgpt).toMatchObject({ available: false, state: 'off_admin' });
