@@ -52,7 +52,7 @@ export const wfxActionsModule: Module = {
     // DND per channel: sendToContact (e-mail, SMS) and the Meta sender (WhatsApp, Messenger, Instagram) ask this before they send.
     const CHANNEL_LABEL: Record<string, string> = { email: 'E-Mail', sms: 'SMS', whatsapp: 'WhatsApp', messenger: 'Messenger', instagram: 'Instagram' };
     app.services.channelDnd = (_loc: string, contactId: string, channel: string): string | undefined =>
-      app.db.get('SELECT 1 FROM wfx_dnd WHERE contact_id = ? AND channel = ?', contactId, channel) ? `Kontakt hat „Nicht stören“ für ${CHANNEL_LABEL[channel] ?? channel} aktiv` : undefined;
+      app.db.get('SELECT 1 FROM wfx_dnd WHERE contact_id = ? AND channel = ?', contactId, channel) ? `Contact has Do not disturb enabled for ${CHANNEL_LABEL[channel] ?? channel}` : undefined;
 
     // Checked when a workflow is saved: broken expressions and out-of-range limits are refused early, with a clear message.
     const clamp = (v: unknown, lo: number, hi: number, d: number) => {

@@ -78,7 +78,7 @@ export function reportStepError(app: App, run: { id: string; location_id: string
   app.events.emit(run.location_id, STEP_FAILED_EVENT, { contactId: run.contact_id, failure, errorOf: run.event?.errorOf ?? null, wfDepth: Number(run.event?.wfDepth ?? 0) });
 }
 
-/** Repeats a stopped run from the step that failed. Throws German 4xx errors when it cannot. */
+/** Repeats a stopped run from the step that failed. Throws 4xx errors when it cannot. */
 export async function retryRun(app: App, locationId: string, runId: string, processRun: (app: App, id: string) => Promise<void>): Promise<{ id: string; status: string }> {
   const run = parseJson(app.db.get<any>('SELECT * FROM workflow_runs WHERE id = ? AND location_id = ?', runId, locationId), ['cursor', 'log', 'vars']);
   if (!run) throw new HttpError(404, "Run not found");
@@ -92,7 +92,7 @@ export async function retryRun(app: App, locationId: string, runId: string, proc
   // A fresh step budget and a fresh report: another failure is announced again.
   vars._steps = 0;
   delete vars._err_reported;
-  log.push({ at: now(), step: failed?.step ?? '', type: 'retry', result: `Wiederholung ab dem fehlgeschlagenen Schritt${failed?.type ? ` (${failed.type})` : ''}` });
+  log.push({ at: now(), step: failed?.step ?? '', type: 'retry', result: `Retry from failed step${failed?.type ? ` (${failed.type})` : ''}` });
   app.db.update('workflow_runs', run.id, { status: 'active', vars, log: log.slice(-200), next_run_at: null, updated_at: now() });
   await processRun(app, run.id);
   const after = app.db.get<{ status: string }>('SELECT status FROM workflow_runs WHERE id = ?', run.id);

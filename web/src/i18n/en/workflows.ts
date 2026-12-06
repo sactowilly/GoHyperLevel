@@ -137,7 +137,7 @@ export default {
   Tage: 'Days',
   'Uhrzeit (Zeitzone des Sub-Accounts)': 'Time (sub-account’s time zone)',
   'Liegt der Zeitpunkt schon in der Vergangenheit, geht es sofort weiter.': 'If that moment has already passed, the workflow goes on right away.',
-  'Ist die Bedingung erfüllt (z. B. Tag „termin-gebucht“), endet der Workflow hier für den Kontakt.': 'When the condition is met (e.g. the tag “termin-gebucht”), the workflow ends here for the contact.',
+  'Ist die Bedingung erfüllt (z. B. Tag „termin-gebucht“), endet der Workflow hier für den Kontakt.': 'When the condition is met (e.g. the tag “appointment-booked”), the workflow ends here for the contact.',
   Feld: 'Field',
   'Wert (Platzhalter erlaubt)': 'Value (placeholders allowed)',
   '„Nicht stören“ einschalten': 'Turn on “Do not disturb”',

@@ -460,7 +460,7 @@ export function ExprHelp() {
       </summary>
       <p className="wt-note">
         {/* i18n-ignore – the <code> examples stay as they are */}
-        {t('Zugriff auf')} <code>contact</code>, <code>event</code>, <code>var</code> {t('und')} <code>location</code>. {t('Beispiele:')} <code>contact.custom.budget &gt; 1000 && 'vip' in contact.tags</code> · <code>round(var.netto * 1.19, 2)</code> · <code>`Hallo ${'${contact.first_name}'}`</code>. {t('Mehrzeilig mit')} <code>let</code>, <code>if</code>, <code>for … of</code>, <code>return</code>; <code>var.x = …</code> {t('schreibt eine Variable.')} {t('Kein')} <code>eval</code>
+        {t('Zugriff auf')} <code>contact</code>, <code>event</code>, <code>var</code> {t('und')} <code>location</code>. {t('Beispiele:')} <code>contact.custom.budget &gt; 1000 && 'vip' in contact.tags</code> · <code>round(var.netto * 1.19, 2)</code> · <code>`Hello ${'${contact.first_name}'}`</code>. {t('Mehrzeilig mit')} <code>let</code>, <code>if</code>, <code>for … of</code>, <code>return</code>; <code>var.x = …</code> {t('schreibt eine Variable.')} {t('Kein')} <code>eval</code>
         {t(', keine Netzwerk- oder Dateizugriffe; höchstens 150 ms Rechenzeit.')}
       </p>
       <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder={t('Funktion suchen …')} aria-label={t('Funktion suchen')} style={{ width: '100%', marginBottom: 6 }} />

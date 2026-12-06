@@ -77,7 +77,7 @@ export const workflowClipboardModule: Module = {
           const v = f.step[k];
           if (typeof v === 'string' && v && !fresh.has(v) && !existing.has(v)) {
             f.step[k] = '';
-            warnings.push(`Schritt ${i + 1} (${f.step.type}): Sprungziel liegt außerhalb der eingefügten Schritte – bitte neu wählen`);
+            warnings.push(`Step ${i + 1} (${f.step.type}): the jump target is outside the pasted steps; select a new target`);
           }
         }
       });

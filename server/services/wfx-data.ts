@@ -492,7 +492,7 @@ export function dataActions(app: App): ActionDef[] {
       keywords: 'json path api response parse',
       pure: true,
       fields: [
-        { key: 'input', label: 'JSON / Objekt', type: 'text', default: '{{var.response}}', required: true },
+        { key: 'input', label: 'JSON / object', type: 'text', default: '{{var.response}}', required: true },
         { key: 'rows', label: 'Values', type: 'rows', addLabel: '+ Value', rows: [{ key: 'path', label: 'Path', type: 'text', placeholder: 'data.items.0.id' }, { key: 'to', label: 'Save to', type: 'target', default: 'var.' }] },
       ],
       sample: { input: '{{var.response}}', rows: [{ path: 'data.id', to: 'custom.crm_id' }] },

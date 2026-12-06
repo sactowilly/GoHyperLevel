@@ -39,24 +39,24 @@ export function httpActions(app: App): ActionDef[] {
       label: "HTTP request (webhook with response)",
       category: 'integration',
       icon: 'webhook',
-      summary: 'Ruft eine URL auf – mit eigenen Headern, Body, Wiederholungen und Übernahme der Antwort in Felder.',
-      doc: 'Methode, URL, Header, Body (JSON, Formular oder Text) und Anmeldung (Bearer, Basic oder API-Key-Header) mit Platzhaltern. Bei Fehlern (429, 5xx, Verbindungsabbruch) wird bis zu 5-mal wiederholt: 1, 2, 4 … Sekunden, „Retry-After“ des Servers wird beachtet. Die Antwort steht als {{var.response.data.…}} bereit (Name einstellbar); „Antwort übernehmen“ legt einzelne Werte direkt in Variablen oder Kontaktfelder: Pfad data.items.0.id, oder $status, $text, $headers.name. Interne Netzwerkziele sind gesperrt. Zugangsdaten gehören besser in Apps → Direkt-Verbindungen; Header mit Schlüsseln werden in Protokoll und Export unkenntlich gemacht.',
+      summary: 'Call a URL with custom headers and a request body, retry failures, and map the response to fields.',
+      doc: 'Set the method, URL, headers, body (JSON, form, or text), and authentication (Bearer, Basic, or API-key header). Placeholders are supported. Retry failures (429, 5xx, or dropped connections) up to five times with exponential backoff; the server’s Retry-After value is honored. The response is available as {{var.response.data.…}} (the variable name is configurable). Map individual values directly to variables or contact fields using paths such as data.items.0.id, $status, $text, or $headers.name. Requests to internal network targets are blocked. Store credentials in Apps → Direct connections; secret headers are redacted from logs and exports.',
       keywords: 'http request api webhook rest post get response antwort retry',
       fields: [
         { key: 'method', label: "Method", type: 'select', options: [['GET', 'GET'], ['POST', 'POST'], ['PUT', 'PUT'], ['PATCH', 'PATCH'], ['DELETE', 'DELETE']], default: 'POST' },
         { key: 'url', label: 'URL', type: 'text', placeholder: 'https://api.example.com/leads', required: true },
-        { key: 'query', label: 'Query-Parameter', type: 'rows', addLabel: '+ Parameter', rows: [{ key: 'name', label: 'Name', type: 'text' }, { key: 'value', label: "Value", type: 'text' }] },
+        { key: 'query', label: 'Query parameters', type: 'rows', addLabel: '+ Parameter', rows: [{ key: 'name', label: 'Name', type: 'text' }, { key: 'value', label: "Value", type: 'text' }] },
         { key: 'headers', label: 'Header', type: 'rows', addLabel: '+ Header', rows: [{ key: 'name', label: 'Name', type: 'text' }, { key: 'value', label: "Value", type: 'text' }] },
-        { key: 'auth', label: 'Anmeldung', type: 'select', options: [['none', "None"], ['bearer', 'Bearer-Token'], ['basic', 'Benutzer und Passwort (Basic)'], ['header', 'API-Key im Header']], default: 'none' },
-        { key: 'auth_user', label: 'Benutzer / Header-Name', type: 'text', showIf: { field: 'auth', in: ['basic', 'header'] } },
-        { key: 'auth_secret', label: 'Token / Passwort / Key', type: 'text', showIf: { field: 'auth', in: ['bearer', 'basic', 'header'] } },
-        { key: 'body_type', label: 'Body', type: 'select', options: [['none', 'Kein Body'], ['json', 'JSON'], ['form', 'Formular (key=value)'], ['text', 'Text']], default: 'json' },
-        { key: 'body', label: 'Body-Inhalt', type: 'code', default: '{"email": "{{contact.email}}", "name": "{{contact.name}}"}', showIf: { field: 'body_type', in: ['json', 'form', 'text'] } },
-        { key: 'retries', label: 'Wiederholungen bei Fehlern', type: 'number', default: 2, help: '0 bis 5' },
-        { key: 'timeout_s', label: 'Zeitlimit je Versuch (Sekunden)', type: 'number', default: 15 },
-        { key: 'fail_on_error', label: 'Bei Fehlerstatus (4xx/5xx) den Schritt als Fehler werten', type: 'bool', default: true },
-        { key: 'response_var', label: 'Antwort speichern als Variable', type: 'text', default: 'response', help: 'Leer = nicht speichern.' },
-        { key: 'map', label: 'Antwort übernehmen', type: 'rows', addLabel: "+ Value", rows: [{ key: 'path', label: 'Pfad in der Antwort', type: 'text', placeholder: 'data.id  ·  $status' }, TARGET] },
+        { key: 'auth', label: 'Authentication', type: 'select', options: [['none', 'None'], ['bearer', 'Bearer token'], ['basic', 'Username and password (Basic)'], ['header', 'API key in header']], default: 'none' },
+        { key: 'auth_user', label: 'Username / header name', type: 'text', showIf: { field: 'auth', in: ['basic', 'header'] } },
+        { key: 'auth_secret', label: 'Token / password / key', type: 'text', showIf: { field: 'auth', in: ['bearer', 'basic', 'header'] } },
+        { key: 'body_type', label: 'Body', type: 'select', options: [['none', 'No body'], ['json', 'JSON'], ['form', 'Form (key=value)'], ['text', 'Text']], default: 'json' },
+        { key: 'body', label: 'Body content', type: 'code', default: '{"email": "{{contact.email}}", "name": "{{contact.name}}"}', showIf: { field: 'body_type', in: ['json', 'form', 'text'] } },
+        { key: 'retries', label: 'Retries on failure', type: 'number', default: 2, help: '0 to 5' },
+        { key: 'timeout_s', label: 'Timeout per attempt (seconds)', type: 'number', default: 15 },
+        { key: 'fail_on_error', label: 'Treat error status (4xx/5xx) as a failed step', type: 'bool', default: true },
+        { key: 'response_var', label: 'Save response as variable', type: 'text', default: 'response', help: 'Leave blank to skip saving.' },
+        { key: 'map', label: 'Map response values', type: 'rows', addLabel: "+ Value", rows: [{ key: 'path', label: 'Response path', type: 'text', placeholder: 'data.id  ·  $status' }, TARGET] },
       ],
       provides: ['var.response'],
       sample: { method: 'POST', url: 'https://api.example.com/leads', body_type: 'json', body: '{"email":"{{contact.email}}"}', retries: 2, map: [{ path: 'id', to: 'custom.crm_id' }] },
@@ -115,11 +115,11 @@ export function httpActions(app: App): ActionDef[] {
           res = null;
           lastError = (e as Error).message;
           // a refused target (internal network) will not get better
-          if (/interne|gesperrt|Ungültige URL|Nur http/.test(lastError) || attempt === retries) break;
+          if (/interne|gesperrt|Ungültige URL|Nur http|internal network|blocked|invalid URL|only http/i.test(lastError) || attempt === retries) break;
           await sleep(backoffMs(attempt + 1, undefined, app.services.wfxRandom));
         }
       }
-      if (!res) throw new Error(`${method} ${url.origin}${url.pathname}: ${lastError} (${attempts} attempt${attempts === 1 ? '' : 'e'})`);
+      if (!res) throw new Error(`${method} ${url.origin}${url.pathname}: ${lastError} (${attempts} attempt${attempts === 1 ? '' : 's'})`);
       const raw = await res.text();
       let data: unknown = raw;
       const ct = String(res.headers['content-type'] ?? '');
@@ -150,7 +150,7 @@ export function httpActions(app: App): ActionDef[] {
           mapped.push(p);
         }
       }
-      const retried = attempts > 1 ? ` nach ${attempts} Versuchen` : '';
+      const retried = attempts > 1 ? ` after ${attempts} attempts` : '';
       out.result = `${method} ${url.host}${url.pathname} → ${res.status}${retried}${mapped.length ? ` · mapped: ${mapped.join(', ')}` : ''}${missing.length ? ` · not found: ${missing.join(', ')}` : ''}`;
       if (!res.ok && step.fail_on_error !== false) throw new Error(`${method} ${url.host}${url.pathname} → HTTP ${res.status}${retried}: ${preview(raw.replace(/\s+/g, ' '), 120)}`);
       return out;

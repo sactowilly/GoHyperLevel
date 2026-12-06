@@ -55,7 +55,7 @@ const RECIPES: Record<string, Recipe> = {
       { type: 'send_email', purpose: 'transactional', subject: 'Thanks for reaching out, {{contact.first_name|}}!', body: 'Hello {{contact.first_name|}},\n\nThanks for your message. We will get back to you within 24 hours.\n\nBest regards,\n{{location.name}}' },
       { type: 'notify', subject: 'New lead: {{contact.name}}', body: '{{contact.name}} ({{contact.email}}, {{contact.phone}}) submitted a form.' },
       { type: 'wait', amount: 2, unit: 'days' },
-      { type: 'goal', conditions: [{ field: 'tag', op: 'has', value: 'termin-gebucht' }] },
+      { type: 'goal', conditions: [{ field: 'tag', op: 'has', value: 'appointment-booked' }] },
       { type: 'send_email', subject: 'A quick follow-up', body: 'Hello {{contact.first_name|}},\n\nWould you like to book a time? Here is the calendar: …\n\n{{location.name}}' },
     ],
   },
@@ -63,7 +63,7 @@ const RECIPES: Record<string, Recipe> = {
     name: 'Appointment booked: tag and task',
     trigger: { type: 'appointment.booked', config: {} },
     steps: [
-      { type: 'add_tag', tags: ['termin-gebucht'] },
+      { type: 'add_tag', tags: ['appointment-booked'] },
       { type: 'create_task', title: 'Prepare for appointment with {{contact.name}}', due_in_days: 0 },
     ],
   },
@@ -85,7 +85,7 @@ const RECIPES: Record<string, Recipe> = {
     name: 'Deal won: tag the customer',
     trigger: { type: 'opportunity.status_changed', config: { status: 'won' } },
     steps: [
-      { type: 'add_tag', tags: ['kunde'] },
+      { type: 'add_tag', tags: ['customer'] },
       { type: 'remove_tag', tags: ['lead'] },
       { type: 'send_email', subject: 'Welcome aboard!', body: 'Hello {{contact.first_name|}},\n\nWe are glad to be working with you!\n\n{{location.name}}' },
     ],

@@ -23,7 +23,7 @@ HyperLevel syncs the tasks of all sub-accounts with **your personal Todoist** �
    - With sections: **Tasks without a section** – *Ignore* (default) or assign them to a sub-account (e.g. as an inbox: whatever you type directly into the project in Todoist ends up there).
    - With projects: **Parent project** (default `HyperLevel`): automatically created projects are placed under it; empty = top level.
    - **Label `ghp`** on tasks that come from HyperLevel (can be turned off).
-4. **Section or project per sub-account:** *automatic* creates a section (or project) named after the sub-account – or uses an existing one with the same name; *Existing section/existing project …* picks one from your Todoist; *Do not sync* leaves the sub-account out. Sub-accounts without a setting of their own follow “Sub-accounts without a setting of their own”. If a sub-account is renamed, its automatic section is renamed with it.
+4. **Section or project per sub-account:** *automatic* creates a section (or project) named after the sub-account – or uses an existing one with the same name; *Existing section/existing project …* picks one from your Todoist; *Do not sync* leaves the sub-account out. sub-accounts without a setting of their own follow “sub-accounts without a setting of their own”. If a sub-account is renamed, its automatic section is renamed with it.
 
 **First connection:** With “One project with sections”, syncing starts right after “Save & test” (at most one project is created). With “One project per sub-account” it stays off until you tick **Sync active** – the card then tells you how many projects would be created. That way you never get a surprising number of projects.
 

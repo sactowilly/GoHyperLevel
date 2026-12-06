@@ -23,17 +23,17 @@ const bodyIds = (body: any): string[] => (Array.isArray(body?.ids) ? [...new Set
 const TOOLS: Tool[] = [
   {
     name: 'ghl_workflow_folders',
-    title: 'Workflow-Ordner auflisten',
-    description: 'Ordner der Workflows (verschachtelt über parent_id) mit Anzahl Workflows; ghl_workflow_bulk verschiebt Workflows hinein.',
+    title: 'List workflow folders',
+    description: 'Lists workflow folders (nested with parent_id) and their workflow counts. Use ghl_workflow_bulk to move workflows into folders.',
     inputSchema: { type: 'object', properties: { location_id: { type: 'string' } }, additionalProperties: false },
     annotations: { readOnlyHint: true, openWorldHint: false },
     run: (call, a) => call.api('GET', '/api/workflow-folders', { location: a.location_id }),
   },
   {
     name: 'ghl_workflow_bulk',
-    title: 'Mehrere Workflows verschieben, aktivieren, pausieren, löschen',
+    title: 'Move, activate, pause, or delete workflows in bulk',
     description:
-      'Massenaktion für Workflows (IDs aus der Workflow-Liste). action: move (folder_id oder leer = ohne Ordner; folder_name legt den Ordner bei Bedarf an), activate, pause, draft, delete. Aktivieren prüft jeden Workflow wie von Hand; was die Prüfung nicht besteht, steht in failed. Jede Änderung ist rückgängig machbar.',
+      'Bulk action for workflows (IDs from the workflow list). action: move (folder_id, or empty to remove from a folder; folder_name creates a folder if needed), activate, pause, draft, or delete. Activation validates each workflow as it would when done individually; validation failures appear in failed. Every change can be undone.',
     inputSchema: {
       type: 'object',
       properties: {

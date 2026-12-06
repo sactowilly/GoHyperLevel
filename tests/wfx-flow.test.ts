@@ -26,8 +26,8 @@ describe('go to and goal jump', () => {
     // n starts empty (0): start, jump(1), start, jump(2), start, jump(3), start, jump (cap) → done
     expect(vars.n).toBe(4);
     expect(vars.done).toBe('ja');
-    expect(results(log).filter((r) => String(r).startsWith('Sprung zu'))).toHaveLength(3);
-    expect(results(log).some((r) => String(r).includes('Sprunggrenze erreicht'))).toBe(true);
+    expect(results(log).filter((r) => String(r).startsWith('Jump to'))).toHaveLength(3);
+    expect(results(log).some((r) => String(r).includes('Jump limit reached'))).toBe(true);
     expect(run.status).toBe('completed');
   });
 
@@ -46,7 +46,7 @@ describe('go to and goal jump', () => {
     const a = await runWorkflow(t, [{ type: 'goto', target: 'ziel', conditions: [{ field: 'tag', op: 'has', value: 'vip' }] }, set('a', '1'), { id: 'ziel', type: 'end' }]);
     expect(a.vars.a).toBe('1');
     const b = await runWorkflow(t, [{ type: 'goto', target: 'gibts-nicht' }, set('b', '1')]);
-    expect(results(b.log)[0]).toMatch(/Sprungziel nicht gefunden/);
+    expect(results(b.log)[0]).toMatch(/Jump target not found/);
     expect(b.vars.b).toBe('1');
   });
 
@@ -54,14 +54,14 @@ describe('go to and goal jump', () => {
     // max_jumps can be at most 100, but two go-tos chasing each other are stopped by the per-run step cap
     const { run, log } = await runWorkflow(t, [{ id: 'a', type: 'goto', target: 'b', max_jumps: 100 }, { id: 'b', type: 'goto', target: 'a', max_jumps: 100 }], { settings: { max_steps: 50 } });
     expect(run.status).toBe('failed');
-    expect(String(log[log.length - 1].error)).toMatch(/Grenze von 50 Schritten/);
+    expect(String(log[log.length - 1].error)).toMatch(/Limit of 50 steps/);
   });
 
   it('jumps to a step when the goal is reached and goes on otherwise', async () => {
     const yes = await runWorkflow(t, [{ type: 'goal_jump', conditions: [{ field: 'tag', op: 'has', value: 'termin' }], on_reached: 'goto', target: 'danke' }, set('nachfass', 'ja'), { id: 'danke', ...set('danke', 'ja') }], { contact: { tags: ['termin'] } });
     expect(yes.vars).toMatchObject({ danke: 'ja' });
     expect(yes.vars.nachfass).toBeUndefined();
-    expect(results(yes.log)[0]).toContain('erreicht →');
+    expect(results(yes.log)[0]).toContain('Goal reached →');
     const no = await runWorkflow(t, [{ type: 'goal_jump', conditions: [{ field: 'tag', op: 'has', value: 'termin' }], on_reached: 'end' }, set('weiter', 'ja')]);
     expect(no.vars.weiter).toBe('ja');
     const end = await runWorkflow(t, [{ type: 'goal_jump', conditions: [{ field: 'tag', op: 'has', value: 'termin' }], on_reached: 'end' }, set('weiter', 'ja')], { contact: { tags: ['termin'] } });
@@ -103,7 +103,7 @@ describe('split test', () => {
     ];
     const r = await runWorkflow(t, steps);
     expect(r.vars).toMatchObject({ split: 'B', path: 'b-mail', extra: 'nur-b', after: 'gemeinsam' });
-    expect(results(r.log)[0]).toBe('Pfad B (50 %)');
+    expect(results(r.log)[0]).toBe('Path B (50%)');
     expect(r.run.status).toBe('completed');
     const row = t.app.db.get('SELECT * FROM wfx_split WHERE workflow_id = ?', r.wf.id)!;
     expect(row).toMatchObject({ step_id: 'sp', variant: 1, name: 'B' });
@@ -155,8 +155,8 @@ describe('loop', () => {
     expect(vars.summe).toBe(3); // 0 + 1 + 2
     expect(vars.liste).toBe('rot;grün;blau;'); // the template reads the value of the round before
     expect(vars.fertig).toBe('ja');
-    expect(results(log).filter((r) => String(r).startsWith('Element'))).toEqual(['Element 1 von 3', 'Element 2 von 3', 'Element 3 von 3']);
-    expect(results(log)).toContain('Schleife beendet (3 Elemente)');
+    expect(results(log).filter((r) => String(r).startsWith('Item'))).toEqual(['Item 1 of 3', 'Item 2 of 3', 'Item 3 of 3']);
+    expect(results(log)).toContain('Loop finished (3 items)');
     expect(run.vars._loops).toEqual({});
   });
 
@@ -165,9 +165,9 @@ describe('loop', () => {
     const first = await runWorkflow(t, [{ type: 'loop', items: big, max_items: 9999, each: [{ type: 'math', operation: 'add', a: '{{var.n}}', b: '1', save_to: 'var.n' }] }], { settings: { max_steps: 20000 } });
     const a = { ...first, ...(await settle(t, first.wf.id)) };
     expect(a.vars.n).toBe(500);
-    expect(results(first.log).some((r) => String(r).includes('von 500'))).toBe(true);
+    expect(results(first.log).some((r) => String(r).includes('of 500'))).toBe(true);
     const cut = await runWorkflow(t, [{ type: 'loop', items: 'a\nb\nc\nd\ne\nf\ng', max_items: 3, each: [set('x', '1')] }]);
-    expect(results(cut.log)[0]).toContain('Liste auf 3 gekürzt, 7 vorhanden');
+    expect(results(cut.log)[0]).toContain('list truncated to 3 of 7 items');
     const small = await runWorkflow(t, [{ type: 'loop', items: big, max_items: 3, each: [{ type: 'math', operation: 'add', a: '{{var.n}}', b: '1', save_to: 'var.n' }] }]);
     expect(small.vars.n).toBe(3);
     const empty = await runWorkflow(t, [{ type: 'loop', items: '', each: [set('x', '1')] }, set('after', '1')]);
@@ -225,7 +225,7 @@ describe('drip', () => {
     const st = ids.map((id) => readRun(t, wf.id, id).run);
     expect(st.map((r) => r.status)).toEqual(['completed', 'completed', 'waiting']);
     expect(st[2].next_run_at).toBe('2026-05-04T09:00:00.000Z');
-    expect(readRun(t, wf.id, ids[2]).log[0].result).toContain('Freigabe in Gruppen zu 2');
+    expect(readRun(t, wf.id, ids[2]).log[0].result).toContain('release groups of 2');
     at('2026-05-04T09:00:01Z');
     await resume(t, st[2].id);
     expect(readRun(t, wf.id, ids[2]).run.status).toBe('completed');
@@ -250,7 +250,7 @@ describe('waits', () => {
     const done = readRun(t, wf.id);
     expect(done.run.status).toBe('completed');
     expect(done.vars.weiter).toBe('ja');
-    expect(results(done.log)).toContain('Bedingung erfüllt');
+    expect(results(done.log)).toContain('Condition met');
   });
 
   it('ends at the timeout when the condition never holds', async () => {
@@ -265,7 +265,7 @@ describe('waits', () => {
     const done = readRun(t, wf.id);
     expect(done.run.status).toBe('completed');
     expect(done.vars.weiter).toBeUndefined();
-    expect(results(done.log).at(-1)).toContain('Zeitlimit erreicht → Ende');
+    expect(results(done.log).at(-1)).toContain('Time limit reached → end');
   });
 
   it('waits for the next business-hours window in the sub-account time zone', async () => {

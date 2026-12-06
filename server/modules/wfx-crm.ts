@@ -23,7 +23,7 @@ import { ensureFinal } from '../services/invoice-flow.js';
 
 const CONDITIONS: FieldDef[] = [
   { key: 'conditions', label: "Conditions", type: 'conditions' },
-  { key: 'expression', label: 'Oder Ausdruck', type: 'code', placeholder: 'contact.custom.budget > 1000' },
+  { key: 'expression', label: 'Or expression', type: 'code', placeholder: 'contact.custom.budget > 1000' },
 ];
 const gate = (step: any, vars: Record<string, any>) => evalConditions({ id: step.id, type: step.type, conditions: step.conditions, match: step.match, expression: step.expression }, vars);
 
@@ -62,10 +62,10 @@ export function crmActions(app: App): ActionDef[] {
   /** When something should happen "in X minutes/…" or "at <date>" – shared by appointment steps. */
   const whenFields = (prefix = ''): FieldDef[] => [
     { key: `${prefix}when`, label: "Time", type: 'select', options: [['in', 'In … from now'], ['at', 'At a date']], default: 'in' },
-    { key: `${prefix}amount`, label: 'Menge', type: 'number', default: 1, showIf: { field: `${prefix}when`, in: ['in'] } },
-    { key: `${prefix}unit`, label: "Unit", type: 'select', options: [['hours', "Hours"], ['days', 'Tage'], ['weeks', "weeks"], ['business_days', 'Werktage']], default: 'days', showIf: { field: `${prefix}when`, in: ['in'] } },
+    { key: `${prefix}amount`, label: 'Amount', type: 'number', default: 1, showIf: { field: `${prefix}when`, in: ['in'] } },
+    { key: `${prefix}unit`, label: 'Unit', type: 'select', options: [['hours', 'Hours'], ['days', 'Days'], ['weeks', 'Weeks'], ['business_days', 'Business days']], default: 'days', showIf: { field: `${prefix}when`, in: ['in'] } },
     { key: `${prefix}date`, label: "Date / time", type: 'text', placeholder: '{{var.slot}}  ·  2026-12-01 14:00', showIf: { field: `${prefix}when`, in: ['at'] } },
-    { key: `${prefix}time`, label: 'Uhrzeit (HH:mm)', type: 'time', default: '10:00', help: 'Wird auf den berechneten Tag gesetzt (Zeitzone des Sub-Accounts).' },
+    { key: `${prefix}time`, label: 'Time (HH:mm)', type: 'time', default: '10:00', help: 'Applied to the calculated date in the sub-account time zone.' },
   ];
   const whenDate = (run: any, step: any, vars: Record<string, any>, prefix = ''): Date => {
     const tz = tzOf(app, run.location_id);
@@ -96,12 +96,12 @@ export function crmActions(app: App): ActionDef[] {
       doc: 'Finds the contact’s newest open deal (optionally in a pipeline) or uses a deal ID (for example, {{var.deal.id}} after “Find deal”). The value can be set, increased, or multiplied by a factor. Stage and status changes trigger the usual events.',
       keywords: 'deal opportunity update value stage',
       fields: [
-        { key: 'source', label: "Which deal", type: 'select', options: [['current', 'Neuester offener Deal des Kontakts'], ['id', 'Deal-ID']], default: 'current' },
+        { key: 'source', label: "Which deal", type: 'select', options: [['current', 'Contact’s latest open deal'], ['id', 'Deal ID']], default: 'current' },
         { key: 'deal_id', label: 'Deal-ID', type: 'text', placeholder: '{{var.deal.id}}', showIf: { field: 'source', in: ['id'] } },
         { key: 'pipeline_id', label: 'Pipeline', type: 'pipeline' },
         { key: 'stage_id', label: "New stage", type: 'stage' },
         { key: 'status', label: "New status", type: 'select', options: [['', 'Unchanged'], ['open', "Open"], ['won', "Won"], ['lost', "Lost"], ['abandoned', "Abandoned"]] },
-        { key: 'lost_reason', label: 'Verlustgrund', type: 'text', placeholder: 'Preis zu hoch', showIf: { field: 'status', in: ['lost'] } },
+        { key: 'lost_reason', label: 'Loss reason', type: 'text', placeholder: 'Price too high', showIf: { field: 'status', in: ['lost'] } },
         { key: 'name', label: "New name", type: 'text' },
         { key: 'value', label: "Value", type: 'text', placeholder: '{{var.summe}}' },
         { key: 'currency', label: "Currency", type: 'text', placeholder: 'EUR' },
@@ -161,10 +161,10 @@ export function crmActions(app: App): ActionDef[] {
       fields: [
         { key: 'match', label: 'Tasks to match', type: 'select', options: [['open', 'All open tasks for the contact'], ['title', 'Title contains…'], ['id', 'Task ID']], default: 'open' },
         { key: 'title_contains', label: "Title contains", type: 'text', showIf: { field: 'match', in: ['title'] } },
-        { key: 'task_id', label: 'Aufgaben-ID', type: 'text', showIf: { field: 'match', in: ['id'] } },
-        { key: 'action', label: "Action", type: 'select', options: [['complete', 'Abhaken'], ['reopen', "Reopen"], ['update', "Change"]], default: 'complete' },
-        { key: 'new_title', label: 'Neuer Titel', type: 'text', showIf: { field: 'action', in: ['update'] } },
-        { key: 'due_in_days', label: 'Neue Frist in Tagen', type: 'number', showIf: { field: 'action', in: ['update'] } },
+        { key: 'task_id', label: 'Task ID', type: 'text', showIf: { field: 'match', in: ['id'] } },
+        { key: 'action', label: "Action", type: 'select', options: [['complete', 'Complete'], ['reopen', "Reopen"], ['update', "Change"]], default: 'complete' },
+        { key: 'new_title', label: 'New title', type: 'text', showIf: { field: 'action', in: ['update'] } },
+        { key: 'due_in_days', label: 'New deadline in days', type: 'number', showIf: { field: 'action', in: ['update'] } },
         { key: 'assigned_to', label: 'Assignee', type: 'user', showIf: { field: 'action', in: ['update'] } },
       ],
       sample: { match: 'title', title_contains: "Quote", action: 'complete' },
@@ -179,7 +179,7 @@ export function crmActions(app: App): ActionDef[] {
         if (step.action !== 'reopen') tasks = tasks.filter((t) => !t.done);
         else tasks = tasks.filter((t) => t.done);
       }
-      if (!tasks.length) return { result: 'Keine passende Aufgabe' };
+      if (!tasks.length) return { result: 'No matching task' };
       let n = 0;
       for (const t of tasks) {
         const patch: Record<string, any> = {};

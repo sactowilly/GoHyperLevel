@@ -188,7 +188,7 @@ export function assign(out: ActionOutcome, target: unknown, value: unknown, fall
 
 export const describeTarget = (target: unknown, fallback = 'var.result') => {
   const t = String(target ?? '').trim() || fallback;
-  return t.startsWith('var.') ? `Variable ${t.slice(4)}` : `Feld ${t}`;
+  return t.startsWith('var.') ? `Variable ${t.slice(4)}` : `Field ${t}`;
 };
 
 /** Short, readable preview of a value for the one-line result of a step. */

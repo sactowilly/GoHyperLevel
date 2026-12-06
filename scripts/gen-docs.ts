@@ -76,7 +76,7 @@ function syncRegion(lines: string[], entries: CatalogEntry[], categories: { key:
  * (with the label and the cells the catalogue knows), vanished ones removed; everything else stays as written.
  */
 export function syncWorkflowLists(page: string, c: Catalog): string {
-  const lines = page.split('\n');
+  const lines = page.split(/\r?\n/);
   const ia = lines.indexOf('## All actions');
   const it = lines.indexOf('## All triggers');
   if (ia < 0 || it < ia) throw new Error('docs/workflow-actions.md needs the headings "## All actions" and "## All triggers"');
