@@ -79,7 +79,7 @@ export const aiProvidersModule: Module = {
     const hint = (sealed: string | null | undefined) => {
       if (!sealed) return '';
       const k = open(sealed);
-      return k ? `…${k.slice(-4)}` : '(nicht lesbar – bitte neu eintragen)';
+      return k ? `…${k.slice(-4)}` : '(unreadable; please enter it again)';
     };
     const agency = (): AgencyDefault => {
       const row = db.get('SELECT value FROM agency_settings WHERE key = ?', AGENCY_KEY);
@@ -108,7 +108,7 @@ export const aiProvidersModule: Module = {
       apiKey,
       keySource,
       call: (input) => {
-        if (!apiKey) throw new AiError('Kein OpenAI-API-Schlüssel hinterlegt (Einstellungen → KI-Assistent).', 409, 'no_key');
+        if (!apiKey) throw new AiError('No OpenAI API key is configured (Settings → AI Assistant).', 409, 'no_key');
         return callOpenAi({ apiKey, model, system: input.system, messages: input.messages, maxTokens: input.maxTokens, schema: input.schema, timeoutMs: input.timeoutMs, effort: input.effort, strictEffort: input.strictEffort }, fetchAi);
       },
       cost: (m, usage) => costMicros(m, usage),
@@ -136,19 +136,19 @@ export const aiProvidersModule: Module = {
           icon: 'ai',
           scope: 'location',
           setup: { location: 'settings/ai', agency: 'agency/ai-tools' },
-          description: 'KI-Assistent mit GPT statt Claude: Antwortvorschläge, Chat-Bot, KI-Texte in Workflows, Telefonagent, Video-Recycling.',
-          credentials: 'OpenAI-API-Schlüssel (sk-…) unter Einstellungen → KI-Assistent → KI-Anbieter – oder einer für alle unter Agentur → KI-Werkzeuge.',
+          description: 'Use GPT instead of Claude for AI Assistant features: suggested replies, chatbots, workflow copy, voice agents, and video recycling.',
+          credentials: 'Add an OpenAI API key (sk-…) in Settings → AI Assistant → AI providers, or configure a shared key under Agency → AI tools.',
           docs: 'docs/ai-assistant.md#ai-provider-anthropic-or-openai',
-          guide: ['Schlüssel unter platform.openai.com → API keys erzeugen.', 'Einstellungen → KI-Assistent → KI-Anbieter „OpenAI“ wählen, Schlüssel eintragen, Modell wählen, „OpenAI testen“.', 'Assistent einschalten – Limit und Protokoll gelten wie bei Claude.'],
+          guide: ['Create a key at platform.openai.com → API keys.', 'Go to Settings → AI Assistant → AI providers, choose “OpenAI,” enter the key, select a model, and choose “Test OpenAI.”', 'Enable the assistant. The same usage limit and log apply as with Claude.'],
         },
         location: (_ctx: unknown, loc: string) => {
           const r = resolve(loc);
-          if (r.provider !== 'openai') return { status: 'info', detail: 'Nicht gewählt (Claude aktiv)' };
-          return r.apiKey ? { status: 'ok', detail: `${r.model} · ${r.keySource === 'account' ? 'eigener Schlüssel' : r.keySource === 'agency' ? 'Agentur-Schlüssel' : 'Server-Schlüssel'}` } : { status: 'missing', detail: 'Kein OpenAI-Schlüssel' };
+          if (r.provider !== 'openai') return { status: 'info', detail: 'Not selected (Claude is active)' };
+          return r.apiKey ? { status: 'ok', detail: `${r.model} · ${r.keySource === 'account' ? 'account key' : r.keySource === 'agency' ? 'agency key' : 'server key'}` } : { status: 'missing', detail: 'No OpenAI key' };
         },
         agency: () => {
           const a = agency();
-          return a.provider === 'openai' ? { status: a.openai_key || envKey() ? 'ok' : 'missing', detail: `Standard: OpenAI ${a.openai_model || DEFAULT_MODEL}` } : { status: 'info', detail: 'Standard: Claude' };
+          return a.provider === 'openai' ? { status: a.openai_key || envKey() ? 'ok' : 'missing', detail: `Default: OpenAI ${a.openai_model || DEFAULT_MODEL}` } : { status: 'info', detail: 'Default: Claude' };
         },
       },
     ];
@@ -160,7 +160,7 @@ export const aiProvidersModule: Module = {
       return s;
     };
     const cleanKey = (v: unknown) => {
-      const k = str(v, 'API-Schlüssel', { max: 400 });
+      const k = str(v, 'API key', { max: 400 });
       if (!KEY_RE.test(k)) throw bad("That does not look like an OpenAI API key (starts with sk-).");
       return k;
     };

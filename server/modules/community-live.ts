@@ -94,7 +94,7 @@ export const communityLiveModule: Module = {
       if (!ch) throw bad("Channel not found");
       const author: Author = { kind: 'team', userId: ctx.user?.id ?? (ctx.via ?? 'api'), name: ctx.user?.name || 'Team' };
       const prepared = ui.postExtras.map((h) => h.fromApi?.({ video_url: b.video_url, video_upload: b.video_upload }, g));
-      const post = createPost(app, g, ch, author, { title: b.title || `Aufzeichnung: ${e.title}`, body: b.body ?? `Hier ist die Aufzeichnung von „${e.title}“ zum Nachschauen.` }, { notifyAll: b.notify !== false });
+      const post = createPost(app, g, ch, author, { title: b.title || `Recording: ${e.title}`, body: b.body ?? `Watch the recording of “${e.title}” here.` }, { notifyAll: b.notify !== false });
       ui.postExtras.forEach((h, i) => h.attach?.(post, g, prepared[i], 'team'));
       db.run(
         `INSERT INTO community_event_ext (event_id, group_id, location_id, live, room, recording_post_id) VALUES (?, ?, ?, 0, '', ?)
@@ -116,7 +116,7 @@ export const communityLiveModule: Module = {
         const g = db.get<any>('SELECT * FROM community_groups WHERE id = ? AND status = ?', x.group_id, 'active');
         if (!e || !g) continue;
         const members = db.all<{ contact_id: string }>('SELECT contact_id FROM community_members WHERE group_id = ? AND banned_at IS NULL', g.id).map((r) => r.contact_id);
-        notify(app, g, members, { kind: 'event', text: `Gleich geht’s los: ${e.title}`, actor: 'Live-Call' });
+        notify(app, g, members, { kind: 'event', text: `Starting soon: ${e.title}`, actor: 'Live call' });
       }
     });
 
@@ -127,12 +127,12 @@ export const communityLiveModule: Module = {
         const kit = kitOf(app);
         const e = db.get<any>('SELECT * FROM community_events WHERE id = ? AND group_id = ?', ctx.params.eid, g.id);
         const x = e && extOfEvent(app, e.id);
-        if (!e || !x?.live) return kit.errorPage(p, m, 'Diesen Live-Call gibt es nicht.', 404);
+        if (!e || !x?.live) return kit.errorPage(p, m, 'This live call does not exist.', 404);
         const ph = phaseOf(e);
         const base = `${kit.gHref(p, g)}/live/${encodeURIComponent(e.id)}`;
         const joined = !!db.get('SELECT 1 FROM community_event_attendance WHERE event_id = ? AND contact_id = ?', e.id, m.contact.id);
         const head = `${kit.groupHead(p, g)}${kit.groupTabs(p, m, g, 'events')}<div class="crumb"><a href="${kit.gHref(p, g)}/events">Calendars</a></div>`;
-        const ics = `<a class="cm-btn" href="${kit.gHref(p, g)}/events/${encodeURIComponent(e.id)}/ics">In meinen Kalender</a>`;
+        const ics = `<a class="cm-btn" href="${kit.gHref(p, g)}/events/${encodeURIComponent(e.id)}/ics">Add to my calendar</a>`;
         if (ph === 'on' && ctx.query.get('in') === '1' && joined) {
           const origin = jitsiBase(app, g);
           const name = nameOf(app, p.locationId, m.contact.id);
@@ -143,7 +143,7 @@ export const communityLiveModule: Module = {
             p,
             m,
             `${e.title} · Live`,
-            `${head}<h1 style="margin:0 0 10px"><span class="cm-pulse"></span>${escapeHtml(e.title)}</h1><iframe class="cm-live" src="${escapeHtml(url)}" allow="camera; microphone; display-capture; fullscreen; autoplay; clipboard-write" allowfullscreen referrerpolicy="no-referrer" title="Live-Call ${escapeHtml(e.title)}"></iframe><p class="muted small" style="margin:10px 0 0">Läuft das Bild nicht (z. B. auf dem Handy)? <a href="${escapeHtml(url)}" target="_blank" rel="noopener noreferrer">Call in neuem Tab öffnen</a>. Videodaten laufen über ${escapeHtml(new URL(origin).host)}.</p>`,
+            `${head}<h1 style="margin:0 0 10px"><span class="cm-pulse"></span>${escapeHtml(e.title)}</h1><iframe class="cm-live" src="${escapeHtml(url)}" allow="camera; microphone; display-capture; fullscreen; autoplay; clipboard-write" allowfullscreen referrerpolicy="no-referrer" title="Live call: ${escapeHtml(e.title)}"></iframe><p class="muted small" style="margin:10px 0 0">Having trouble with the video (for example, on a phone)? <a href="${escapeHtml(url)}" target="_blank" rel="noopener noreferrer">Open the call in a new tab</a>. Video is served by ${escapeHtml(new URL(origin).host)}.</p>`,
             200,
             { frameSrc: [origin], permissions: policy },
           );
@@ -151,17 +151,17 @@ export const communityLiveModule: Module = {
         const rec = x.recording_post_id ? db.get<any>(`SELECT id, title FROM community_posts WHERE id = ? AND status = 'visible'`, x.recording_post_id) : undefined;
         let body: string;
         if (ph === 'on') {
-          body = `<p><span class="cm-pulse"></span><strong>Der Call läuft.</strong></p><form method="post" action="${base}/join">${kit.tokenInput(m)}<button class="btn" style="font-size:17px;padding:14px 28px">Jetzt beitreten</button></form><p class="muted small" style="margin:12px 0 0">Beim Beitreten wird der Raum auf ${escapeHtml(new URL(jitsiBase(app, g)).host)} geladen. Kamera und Mikrofon fragt dein Browser erst dort ab.</p>`;
+          body = `<p><span class="cm-pulse"></span><strong>The call is live.</strong></p><form method="post" action="${base}/join">${kit.tokenInput(m)}<button class="btn" style="font-size:17px;padding:14px 28px">Join now</button></form><p class="muted small" style="margin:12px 0 0">When you join, the room opens on ${escapeHtml(new URL(jitsiBase(app, g)).host)}. Your browser will request camera and microphone access there.</p>`;
         } else if (ph === 'before') {
-          body = `<p>Der Raum öffnet ${OPEN_BEFORE_MIN} Minuten vor dem Start.</p><p>${ics}</p>`;
+          body = `<p>The room opens ${OPEN_BEFORE_MIN} minutes before the event starts.</p><p>${ics}</p>`;
         } else {
-          body = rec ? `<p><strong>Die Aufzeichnung ist da.</strong></p><p><a class="btn" href="${kit.postHref(p, g, rec.id)}">Aufzeichnung ansehen</a></p>` : '<p>Der Call ist vorbei. Eine Aufzeichnung gibt es (noch) nicht.</p>';
+          body = rec ? `<p><strong>The recording is ready.</strong></p><p><a class="btn" href="${kit.postHref(p, g, rec.id)}">Watch the recording</a></p>` : '<p>The call has ended. No recording is available yet.</p>';
         }
         return kit.frame(
           p,
           m,
-          `${e.title} · Live-Call`,
-          `${head}<div class="cm-box cm-livecard"><div class="muted small">Live-Call</div><h1>${escapeHtml(e.title)}</h1><div class="muted">${escapeHtml(whenText(p, e.starts_at))} Uhr</div>${e.description ? `<div class="prose small" style="margin:12px auto;max-width:560px;text-align:left">${kit.renderText(p, e.description, false)}</div>` : ''}${body}</div>`,
+          `${e.title} · Live call`,
+          `${head}<div class="cm-box cm-livecard"><div class="muted small">Live call</div><h1>${escapeHtml(e.title)}</h1><div class="muted">${escapeHtml(whenText(p, e.starts_at))}</div>${e.description ? `<div class="prose small" style="margin:12px auto;max-width:560px;text-align:left">${kit.renderText(p, e.description, false)}</div>` : ''}${body}</div>`,
         );
       });
     router.get('/portal/:p/community/g/:group/live/:eid', 'public', livePage);
@@ -170,7 +170,7 @@ export const communityLiveModule: Module = {
         const kit = kitOf(app);
         const e = db.get<any>('SELECT * FROM community_events WHERE id = ? AND group_id = ?', ctx.params.eid, g.id);
         const x = e && extOfEvent(app, e.id);
-        if (!e || !x?.live) return kit.errorPage(p, m, 'Diesen Live-Call gibt es nicht.', 404);
+        if (!e || !x?.live) return kit.errorPage(p, m, 'This live call does not exist.', 404);
         if (phaseOf(e) !== 'on') return redirect(`${kit.gHref(p, g)}/live/${encodeURIComponent(e.id)}`, 303);
         recordAttendance(app, g, e, m.contact.id);
         return redirect(`${kit.gHref(p, g)}/live/${encodeURIComponent(e.id)}?in=1`, 303);
@@ -185,7 +185,7 @@ export const communityLiveModule: Module = {
         .find((x) => phaseOf(x) === 'on');
       if (!e) return '';
       const live = e.starts_at <= now();
-      return `<div class="cm-box cm-ch"><span class="cm-pulse"></span><div class="grow"><strong>${live ? 'Live jetzt' : 'Gleich live'}: ${escapeHtml(e.title)}</strong><div class="muted small">${live ? 'Der Call läuft – komm dazu.' : `Startet um ${escapeHtml(formatInTz(e.starts_at, kit.tz(p), { weekday: undefined, day: undefined, month: undefined, year: undefined }))} Uhr`}</div></div><a class="btn" href="${kit.gHref(p, g)}/live/${encodeURIComponent(e.id)}">${live ? 'Beitreten' : 'Zum Call'}</a></div>`;
+      return `<div class="cm-box cm-ch"><span class="cm-pulse"></span><div class="grow"><strong>${live ? 'Live now' : 'Live soon'}: ${escapeHtml(e.title)}</strong><div class="muted small">${live ? 'The call is live – join now.' : `Starts at ${escapeHtml(formatInTz(e.starts_at, kit.tz(p), { weekday: undefined, day: undefined, month: undefined, year: undefined }))}`}</div></div><a class="btn" href="${kit.gHref(p, g)}/live/${encodeURIComponent(e.id)}">${live ? 'Join' : 'View call'}</a></div>`;
     });
   },
 };

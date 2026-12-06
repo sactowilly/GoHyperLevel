@@ -106,7 +106,7 @@ export const companionLiveModule: Module = {
   register(app) {
     const { db, router } = app;
     Object.assign(PURPOSES, { companion_initiative: 'Companion-Eigeninitiative' });
-    Object.assign(PUSH_KINDS, { companion_event: { label: 'Sofort-Meldungen des Companions (neuer Lead, wartende Nachricht …)', perm: '' } });
+    Object.assign(PUSH_KINDS, { companion_event: { label: 'Companion alerts (new lead, waiting message …)', perm: '' } });
 
     const clock = (): Date => (app.services.companionLiveNow?.() as Date | undefined) ?? new Date();
     const cmp = () => app.services.companion as { prefsOf: (u: string, l: string) => CompanionPrefs; nameOf: (p: CompanionPrefs, u: User, l: string) => string; langOf: (u: User, q?: string | null) => Lang; tzOf: (l: string, p?: CompanionPrefs) => string; buildBriefing: (ctx: Ctx, o: any) => Promise<BriefingCore> };
@@ -203,7 +203,7 @@ export const companionLiveModule: Module = {
         .filter((x) => x.idle >= 7)
         .sort((a, b) => Number(b.d.value) - Number(a.d.value))
         .slice(0, 5)
-        .forEach((x, i) => !has('opportunity', String(x.d.id)) && cands.push({ ref: `d${i + 1}`, type: 'opportunity', id: String(x.d.id), label: clean(x.d.name, 60), facts: `offener Deal, Wert ${Number(x.d.value) || 0} EUR, seit ${x.idle} Tagen unberührt` }));
+        .forEach((x, i) => !has('opportunity', String(x.d.id)) && cands.push({ ref: `d${i + 1}`, type: 'opportunity', id: String(x.d.id), label: clean(x.d.name, 60), facts: `Open deal, value ${Number(x.d.value) || 0} EUR, untouched for ${x.idle} days` }));
       const contacts: any[] = (await get('/api/contacts?limit=40'))?.contacts ?? [];
       let li = 0;
       for (const c of contacts) {
@@ -212,7 +212,7 @@ export const companionLiveModule: Module = {
         const answered = db.get("SELECT 1 AS x FROM messages WHERE contact_id = ? AND direction = 'out' LIMIT 1", c.id);
         if (answered) continue;
         li++;
-        cands.push({ ref: `l${li}`, type: 'contact', id: String(c.id), label: clean([c.first_name, c.last_name].filter(Boolean).join(' ') || c.email || c.company, 60), facts: `neuer Kontakt seit ${days} Tagen${c.source ? `, Quelle ${clean(c.source, 30)}` : ''}${c.company ? `, Firma ${clean(c.company, 40)}` : ''}, noch keine Nachricht von uns` });
+        cands.push({ ref: `l${li}`, type: 'contact', id: String(c.id), label: clean([c.first_name, c.last_name].filter(Boolean).join(' ') || c.email || c.company, 60), facts: `New contact from ${days} days ago${c.source ? `, source ${clean(c.source, 30)}` : ''}${c.company ? `, company ${clean(c.company, 40)}` : ''}; we have not messaged them yet` });
       }
       const invoices: any[] = (await get('/api/invoices')) ?? [];
       const paid = new Map<string, { sum: number; name: string }>();
@@ -229,7 +229,7 @@ export const companionLiveModule: Module = {
         const days = last ? Math.floor((at - Date.parse(last)) / 864e5) : 0;
         if (days < 45) continue;
         qi++;
-        cands.push({ ref: `q${qi}`, type: 'contact', id: cid, label: clean(p.name, 60), facts: `Kunde mit bezahlten Rechnungen über ${Math.round(p.sum)} EUR im letzten Jahr, seit ${days} Tagen keine Aktivität` });
+        cands.push({ ref: `q${qi}`, type: 'contact', id: cid, label: clean(p.name, 60), facts: `Customer paid ${Math.round(p.sum)} EUR in invoices last year, with no activity for ${days} days` });
       }
       const mem: any[] = (await get('/api/cognee/memories')) ?? [];
       const notes = (Array.isArray(mem) ? mem : []).slice(0, 5).map((m) => clean(m.text, 200));
@@ -465,7 +465,7 @@ export const companionLiveModule: Module = {
     /** "Nachricht unbeantwortet" honours each person's own threshold (a later scan fires for the others). */
     const fireUnanswered = async (loc: string, r: any, minutes: number): Promise<number> => {
       const data = { conversationId: r.conversation_id, contact: r, minutes };
-      const facts = `Kontakt: ${clean([r.first_name, r.last_name].filter(Boolean).join(' '), 80)}\nLetzte Nachricht des Kontakts:\n${clean(r.body, 800)}`;
+      const facts = `Contact: ${clean([r.first_name, r.last_name].filter(Boolean).join(' '), 80)}\nContact’s latest message:\n${clean(r.body, 800)}`;
       return (await fire(loc, 'message_unanswered', String(r.message_id), data, { assignee: r.assignee_id ?? r.assigned_to, facts, only: (rc) => minutes >= rc.prefs.events.unanswered_minutes })).length;
     };
 
@@ -651,7 +651,7 @@ export const companionLiveModule: Module = {
           else if (e.type === 'error') send({ type: 'error', message: e.message });
         },
         onClose: () => {
-          if (!ended) send({ type: 'error', message: lang === 'en' ? 'The live service ended the session.' : 'Der Live-Dienst hat das Gespräch beendet.', fallback: true });
+          if (!ended) send({ type: 'error', message: 'The live service ended the session.', fallback: true });
           end();
         },
       });

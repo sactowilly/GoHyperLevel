@@ -168,8 +168,8 @@ export const communityDmModule: Module = {
           p,
           m,
           "Messages",
-          `<div class="crumb"><a href="${kit.cbase(p)}">Community</a></div><div class="cm-row" style="margin-bottom:14px"><h1 class="grow" style="margin:0">Messages</h1>${allowed ? `<a class="btn ghost" href="${kit.cbase(p)}/messages/${TEAM}">Team schreiben</a>` : ''}</div>
-<div class="cm-box" style="padding:0;max-width:760px;overflow:hidden">${rows ? `<ul class="dm-list">${rows}</ul>` : `<p class="cm-empty">${allowed ? 'Noch keine Nachrichten. Öffne ein Profil oder das Mitgliederverzeichnis und schreib jemandem.' : 'Nachrichten sind in deinen Gruppen ausgeschaltet.'}</p>`}</div>`,
+          `<div class="crumb"><a href="${kit.cbase(p)}">Community</a></div><div class="cm-row" style="margin-bottom:14px"><h1 class="grow" style="margin:0">Messages</h1>${allowed ? `<a class="btn ghost" href="${kit.cbase(p)}/messages/${TEAM}">Message the team</a>` : ''}</div>
+<div class="cm-box" style="padding:0;max-width:760px;overflow:hidden">${rows ? `<ul class="dm-list">${rows}</ul>` : `<p class="cm-empty">${allowed ? 'No messages yet. Open a profile or the member directory to message someone.' : 'Messaging is disabled in your groups.'}</p>`}</div>`,
         );
       }),
     );
@@ -179,7 +179,7 @@ export const communityDmModule: Module = {
       const kit = kitOf(app);
       const team = other === TEAM;
       const pr = team ? undefined : kit.profile(p, other);
-      if (!team && !pr) return kit.errorPage(p, m, 'Dieses Mitglied gibt es nicht.', 404);
+      if (!team && !pr) return kit.errorPage(p, m, 'This member does not exist.', 404);
       const name = team ? 'Team' : pr!.display_name;
       const handle = team ? TEAM : pr!.handle;
       const th = threadOf(app, p.locationId, m.contact.id, other);
@@ -203,26 +203,26 @@ export const communityDmModule: Module = {
         ? ''
         : `<details class="dm-menu"><summary aria-label="Mehr">⋯</summary><div class="pop">
 <form method="post" action="${base}/${blocked ? 'unblock' : 'block'}">${kit.tokenInput(m)}<button>${blocked ? 'Blockierung aufheben' : "Block"}</button></form>
-${msgs.filter((x) => x.sender_id === other).slice(-1).map((x) => `<form method="post" action="${base}/report" data-confirm="Die letzte Nachricht von ${escapeHtml(name)} ans Team melden?">${kit.tokenInput(m)}<input type="hidden" name="message_id" value="${escapeHtml(x.id)}"><button>Letzte Nachricht melden</button></form>`).join('')}
-<a class="cm-link" style="display:block;padding:10px 12px" href="${kit.cbase(p)}/u/${encodeURIComponent(handle)}">Profil ansehen</a></div></details>`;
+${msgs.filter((x) => x.sender_id === other).slice(-1).map((x) => `<form method="post" action="${base}/report" data-confirm="Report ${escapeHtml(name)}’s last message to the team?">${kit.tokenInput(m)}<input type="hidden" name="message_id" value="${escapeHtml(x.id)}"><button>Report last message</button></form>`).join('')}
+<a class="cm-link" style="display:block;padding:10px 12px" href="${kit.cbase(p)}/u/${encodeURIComponent(handle)}">View profile</a></div></details>`;
       return kit.frame(
         p,
         m,
-        `Nachricht an ${name}`,
+        `Message to ${name}`,
         `<div class="crumb"><a href="${kit.cbase(p)}/messages">Messages</a></div>
 <div class="dm-head">${team ? `<span class="av" style="background:var(--brand)" aria-hidden="true">★</span>` : kit.avatar(p, name, pr)}<div><h1>${escapeHtml(name)}</h1>${online ? '<div class="muted small"><span class="dot on"></span> online</div>' : ''}</div>${menu}</div>
 ${opts.error ? `<div class="cm-err" role="alert">${escapeHtml(opts.error)}</div>` : ''}
-<div data-dm-thread data-poll="${base}/poll" data-last="${escapeHtml(last)}" data-scroll><div class="dm-thread" data-dm-list>${list || '<p class="muted">Noch keine Nachrichten – schreib die erste.</p>'}</div>
-${why ? `<p class="cm-hint" style="margin-top:14px">${escapeHtml(why)}</p>` : `<form class="dm-compose" method="post" action="${base}">${kit.tokenInput(m)}<textarea name="body" required maxlength="4000" rows="2" placeholder="Nachricht schreiben … (Enter sendet, Umschalt+Enter für eine neue Zeile)" aria-label="Nachricht">${escapeHtml(opts.draft ?? '')}</textarea><button class="btn">Send</button></form>`}</div>`,
+<div data-dm-thread data-poll="${base}/poll" data-last="${escapeHtml(last)}" data-scroll><div class="dm-thread" data-dm-list>${list || '<p class="muted">No messages yet. Start the conversation.</p>'}</div>
+${why ? `<p class="cm-hint" style="margin-top:14px">${escapeHtml(why)}</p>` : `<form class="dm-compose" method="post" action="${base}">${kit.tokenInput(m)}<textarea name="body" required maxlength="4000" rows="2" placeholder="Write a message… (Enter to send, Shift+Enter for a new line)" aria-label="Message">${escapeHtml(opts.draft ?? '')}</textarea><button class="btn">Send</button></form>`}</div>`,
         opts.status,
       );
     };
     router.get('/portal/:p/community/messages/:handle', 'public', (ctx) =>
       kitOf(app).withMember(ctx, (p, m) => {
         const other = byHandle(p.locationId, ctx.params.handle);
-        if (!other) return kitOf(app).errorPage(p, m, 'Dieses Mitglied gibt es nicht.', 404);
+        if (!other) return kitOf(app).errorPage(p, m, 'This member does not exist.', 404);
         // Somebody I can't see (no shared group) is not a conversation either – except an old one.
-        if (other !== TEAM && !threadOf(app, p.locationId, m.contact.id, other) && !sharedGroups(app, p.locationId, m.contact.id, other).length) return kitOf(app).errorPage(p, m, 'Dieses Mitglied gibt es nicht.', 404);
+        if (other !== TEAM && !threadOf(app, p.locationId, m.contact.id, other) && !sharedGroups(app, p.locationId, m.contact.id, other).length) return kitOf(app).errorPage(p, m, 'This member does not exist.', 404);
         return thread(p, m, other);
       }),
     );
@@ -244,7 +244,7 @@ ${why ? `<p class="cm-hint" style="margin-top:14px">${escapeHtml(why)}</p>` : `<
       kitOf(app).withMember(ctx, (p, m) => {
         const kit = kitOf(app);
         const other = byHandle(p.locationId, ctx.params.handle);
-        if (!other) return kit.errorPage(p, m, 'Dieses Mitglied gibt es nicht.', 404);
+        if (!other) return kit.errorPage(p, m, 'This member does not exist.', 404);
         try {
           sendDm(app, p.locationId, m.contact.id, other, ctx.body?.body);
         } catch (e) {
@@ -258,7 +258,7 @@ ${why ? `<p class="cm-hint" style="margin-top:14px">${escapeHtml(why)}</p>` : `<
       router.post(`/portal/:p/community/messages/:handle/${action}`, 'public', (ctx) =>
         kitOf(app).withMember(ctx, (p, m) => {
           const other = byHandle(p.locationId, ctx.params.handle);
-          if (!other || other === TEAM || other === m.contact.id) return kitOf(app).errorPage(p, m, 'Das geht hier nicht.', 400);
+          if (!other || other === TEAM || other === m.contact.id) return kitOf(app).errorPage(p, m, 'You cannot do that here.', 400);
           setBlocked(app, p.locationId, m.contact.id, other, action === 'block');
           return redirect(`${kitOf(app).cbase(p)}/messages/${encodeURIComponent(ctx.params.handle)}`, 303);
         }),
@@ -273,7 +273,7 @@ ${why ? `<p class="cm-hint" style="margin-top:14px">${escapeHtml(why)}</p>` : `<
           if (e instanceof HttpError) return kit.errorPage(p, m, e.message, e.status);
           throw e;
         }
-        return kit.frame(p, m, "Thank you", `<div class="cm-box cm-empty" style="max-width:560px"><p><strong>Danke – das Team schaut sich die Nachricht an.</strong></p><p class="small">Du kannst die Person zusätzlich blockieren.</p><p><a class="btn" href="${kit.cbase(p)}/messages/${encodeURIComponent(ctx.params.handle)}">Back</a></p></div>`);
+        return kit.frame(p, m, "Thank you", `<div class="cm-box cm-empty" style="max-width:560px"><p><strong>Thanks. The team will review the message.</strong></p><p class="small">You can also block this person.</p><p><a class="btn" href="${kit.cbase(p)}/messages/${encodeURIComponent(ctx.params.handle)}">Back</a></p></div>`);
       }),
     );
 
@@ -342,8 +342,8 @@ ${why ? `<p class="cm-hint" style="margin-top:14px">${escapeHtml(why)}</p>` : `<
       if (action !== 'dismiss' && msg) db.run(`UPDATE community_dm_messages SET status = 'removed' WHERE id = ?`, msg.id);
       if (action === 'ban' && msg && msg.sender_id !== TEAM) {
         const g = sharedGroups(app, ctx.locationId, msg.sender_id, r.reporter_id)[0];
-        if (g) setBan(app, g, msg.sender_id, true, { reason: 'Nachricht gemeldet', by: ctx.user?.name ?? '' });
-        logActivity(app, ctx.locationId, msg.sender_id, 'community.dm_banned', 'Wegen einer gemeldeten Nachricht gesperrt');
+        if (g) setBan(app, g, msg.sender_id, true, { reason: 'Message reported', by: ctx.user?.name ?? '' });
+        logActivity(app, ctx.locationId, msg.sender_id, 'community.dm_banned', 'Blocked because of a reported message');
       }
       db.run(`UPDATE community_dm_reports SET status = ?, action = ?, resolved_at = ?, resolved_by = ? WHERE message_id = ? AND status = 'open'`, action === 'dismiss' ? 'dismissed' : 'resolved', action, now(), ctx.user?.name ?? '', r.message_id);
       return { ok: true };

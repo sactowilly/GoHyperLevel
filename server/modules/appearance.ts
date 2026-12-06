@@ -49,10 +49,10 @@ export function checkBackdropDataUrl(dataUrl: unknown): { ok: true; mime: string
   const m = String(dataUrl ?? '').match(/^data:([\w/+.-]+);base64,([A-Za-z0-9+/=\s]+)$/);
   if (!m) return { ok: false, error: "A data: URL is expected" };
   const mime = m[1].toLowerCase();
-  if (!BACKDROP_TYPES[mime]) return { ok: false, error: 'Nur JPG, PNG oder WebP' };
+  if (!BACKDROP_TYPES[mime]) return { ok: false, error: 'Only JPG, PNG, or WebP files are supported' };
   const buf = Buffer.from(m[2], 'base64');
   if (!buf.length) return { ok: false, error: "The file is empty" };
-  if (buf.length > BACKDROP_MAX) return { ok: false, error: 'Bild größer als 4 MB' };
+  if (buf.length > BACKDROP_MAX) return { ok: false, error: 'Image is larger than 4 MB' };
   if (!contentMatches(mime, buf)) return { ok: false, error: "The file content does not match the file type" };
   return { ok: true, mime, ext: BACKDROP_TYPES[mime], buf };
 }

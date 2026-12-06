@@ -599,13 +599,13 @@ export const agentModule: Module = {
       if (!mayOpen(o.user, o.locationId)) throw new HttpError(403, "No access to this sub-account");
       if (!locSettings(o.locationId).enabled && !o.automatic) throw new HttpError(409, "The AI agent is turned off for this sub-account (Settings → AI agent).");
       const text = str(o.text, "Message", { max: 20_000 });
-      if (!text && !o.files?.length) throw bad('Nachricht fehlt');
+      if (!text && !o.files?.length) throw bad('Message is required');
       const emit = o.emit ?? (() => {});
       let conv: any = o.conversationId ? getConv(o.conversationId, o.user.id, o.locationId) : null;
       const agentId = conv ? conv.agent_id : (o.agentId ?? null);
       agentConfig(agentId, o.user, o.locationId); // visibility check before anything is stored
       if (!conv) {
-        const row = { id: id(), location_id: o.locationId, user_id: o.user.id, agent_id: agentId, connection: o.connection ?? '', title: (o.title ?? text).replace(/\s+/g, ' ').slice(0, 80) || 'Neue Unterhaltung', source: o.source, created_at: now(), updated_at: now() };
+        const row = { id: id(), location_id: o.locationId, user_id: o.user.id, agent_id: agentId, connection: o.connection ?? '', title: (o.title ?? text).replace(/\s+/g, ' ').slice(0, 80) || 'New conversation', source: o.source, created_at: now(), updated_at: now() };
         db.insert('agent_conversations', row);
         conv = db.get('SELECT * FROM agent_conversations WHERE id = ?', row.id);
       }

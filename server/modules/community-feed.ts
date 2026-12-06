@@ -174,9 +174,9 @@ export const communityFeedModule: Module = {
         const opts = [0, 1, 2, 3, 4, 5].map((i) => `<input type="text" name="poll_option" maxlength="80" placeholder="Antwort ${i + 1}${i < 2 ? '' : ' (optional)'}" value="${escapeHtml(String(Array.isArray(d.poll_option) ? (d.poll_option[i] ?? '') : i === 0 ? (d.poll_option ?? '') : ''))}" aria-label="Antwort ${i + 1}">`).join('');
         const ext = extSettings(app, g.id);
         return `<div class="cm-extras">
-<details class="cm-extra"${d.poll_question ? ' open' : ''}><summary>📊 Umfrage hinzufügen</summary><div class="in"><input type="text" name="poll_question" maxlength="200" placeholder="Deine Frage" value="${escapeHtml(String(d.poll_question ?? ''))}" aria-label="Frage der Umfrage">${opts}<label class="cm-pick"><input type="checkbox" name="poll_multi" value="1"${d.poll_multi ? ' checked' : ''}> Mehrere Antworten erlauben</label><label class="cm-hint" for="pd">Endet nach</label><select id="pd" name="poll_days" aria-label="Dauer der Umfrage"><option value="0">offen, ohne Ende</option><option value="1">1 Tag</option><option value="3">3 Tagen</option><option value="7">7 Tagen</option></select></div></details>
-<details class="cm-extra"${d.video_url ? ' open' : ''}><summary>▶ Video hinzufügen</summary><div class="in"><input type="text" name="video_url" maxlength="500" placeholder="YouTube-, Vimeo-, Loom- oder MP4-Link" value="${escapeHtml(String(d.video_url ?? ''))}" aria-label="Video-Link">${ext.video.upload ? '<label class="cm-pick cm-btn" data-video-pick hidden>Upload file<input type="file" accept="video/mp4,video/quicktime,video/webm,video/x-matroska,video/ogg" hidden></label><input type="hidden" name="video_upload" value=""><div class="cm-hint" data-video-state></div>' : ''}</div></details>
-<details class="cm-extra"${d.gif_url ? ' open' : ''}><summary>GIF hinzufügen</summary><div class="in"><input type="text" name="gif_url" maxlength="500" placeholder="Link zu einem GIF (Giphy, Tenor, Imgur)" value="${escapeHtml(String(d.gif_url ?? ''))}" aria-label="GIF-Link"><span class="cm-hint">Am einfachsten: auf giphy.com das GIF öffnen und den Link der Seite einfügen.</span></div></details></div>`;
+<details class="cm-extra"${d.poll_question ? ' open' : ''}><summary>📊 Add a poll</summary><div class="in"><input type="text" name="poll_question" maxlength="200" placeholder="Your question" value="${escapeHtml(String(d.poll_question ?? ''))}" aria-label="Poll question">${opts}<label class="cm-pick"><input type="checkbox" name="poll_multi" value="1"${d.poll_multi ? ' checked' : ''}> Allow multiple answers</label><label class="cm-hint" for="pd">Ends after</label><select id="pd" name="poll_days" aria-label="Poll duration"><option value="0">Never</option><option value="1">1 day</option><option value="3">3 days</option><option value="7">7 days</option></select></div></details>
+<details class="cm-extra"${d.video_url ? ' open' : ''}><summary>▶ Add a video</summary><div class="in"><input type="text" name="video_url" maxlength="500" placeholder="YouTube, Vimeo, Loom, or MP4 link" value="${escapeHtml(String(d.video_url ?? ''))}" aria-label="Video link">${ext.video.upload ? '<label class="cm-pick cm-btn" data-video-pick hidden>Upload file<input type="file" accept="video/mp4,video/quicktime,video/webm,video/x-matroska,video/ogg" hidden></label><input type="hidden" name="video_upload" value=""><div class="cm-hint" data-video-state></div>' : ''}</div></details>
+<details class="cm-extra"${d.gif_url ? ' open' : ''}><summary>Add a GIF</summary><div class="in"><input type="text" name="gif_url" maxlength="500" placeholder="GIF link (Giphy, Tenor, Imgur)" value="${escapeHtml(String(d.gif_url ?? ''))}" aria-label="GIF link"><span class="cm-hint">The easiest way: open a GIF on giphy.com and paste the page URL.</span></div></details></div>`;
       },
       fromForm(ctx, g, m) {
         const b = ctx.body ?? {};
@@ -200,7 +200,7 @@ export const communityFeedModule: Module = {
         const tags: string[] = [];
         if (poll) {
           const v = pollOf(app, post.id, m.contact.id)!;
-          tags.push(`<span class="cm-tag">📊 Umfrage · ${v.voters} ${v.voters === 1 ? "Voice" : "Votes"}${v.closed ? ' · beendet' : ''}</span>`);
+          tags.push(`<span class="cm-tag">📊 Poll · ${v.voters} ${v.voters === 1 ? "vote" : "votes"}${v.closed ? ' · closed' : ''}</span>`);
         }
         if (ext?.video) tags.push('<span class="cm-tag">▶ Video</span>');
         void p;
@@ -228,7 +228,7 @@ export const communityFeedModule: Module = {
     ui.postExtras.push(hook);
 
     ui.feedFilters.push(() => [
-      { key: 'polls', label: '📊 Umfragen', where: 'id IN (SELECT post_id FROM community_polls)' },
+      { key: 'polls', label: '📊 Polls', where: 'id IN (SELECT post_id FROM community_polls)' },
       { key: 'videos', label: '▶ Videos', where: "id IN (SELECT post_id FROM community_post_ext WHERE video != '')" },
       { key: 'pinned', label: 'Angeheftet', where: 'pinned = 1' },
     ]);
@@ -320,7 +320,7 @@ export const communityFeedModule: Module = {
       kitOf(app).withMember(ctx, (p, m) => {
         const up = db.get<VideoUpload>(`SELECT * FROM community_videos WHERE id = ? AND location_id = ? AND status = 'complete'`, ctx.params.id, p.locationId);
         const g = up && parseJson(db.get<any>('SELECT * FROM community_groups WHERE id = ?', up.group_id), ['access', 'settings']);
-        if (!up || !g || groupAccess(app, g, m.contact) !== 'ok' || !videoExists(app, up)) return kitOf(app).errorPage(p, m, 'Das Video gibt es nicht (mehr) oder du hast keinen Zugang.', 404);
+        if (!up || !g || groupAccess(app, g, m.contact) !== 'ok' || !videoExists(app, up)) return kitOf(app).errorPage(p, m, 'This video is unavailable or you do not have access to it.', 404);
         return stream(videoPath(app, up), ctx, MIME[extOf(up.file)] ?? 'video/mp4');
       }),
     );

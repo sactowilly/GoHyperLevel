@@ -107,7 +107,7 @@ export const appPushModule: Module = {
     router.post('/api/mobile/push-token', 'user', async (ctx) => {
       const deviceId = deviceIdOf(ctx);
       const mode = pushMode();
-      if (mode === 'off') return { ok: false, mode, reason: 'Native Mitteilungen sind auf diesem Server ausgeschaltet' };
+      if (mode === 'off') return { ok: false, mode, reason: 'Native notifications are disabled on this server' };
       const provider = String(ctx.body?.provider ?? '') as PushProvider;
       if (provider !== 'fcm' && provider !== 'apns') throw bad("provider must be fcm or apns");
       const tok = str(ctx.body?.token, 'token', { required: true, max: 4096 });

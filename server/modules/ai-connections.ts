@@ -193,9 +193,9 @@ export const aiConnectionsModule: Module = {
         /* no provider module */
       }
       const envA = (process.env.PGHL_ANTHROPIC_API_KEY ?? '').trim();
-      if (envA) out.push(base('implicit:env-anthropic', 'anthropic', 'Anthropic (Server-Schlüssel)', envA, CLAUDE_DEFAULT, null));
+      if (envA) out.push(base('implicit:env-anthropic', 'anthropic', 'Anthropic (server key)', envA, CLAUDE_DEFAULT, null));
       const envO = (process.env.PGHL_OPENAI_API_KEY ?? '').trim();
-      if (envO) out.push(base('implicit:env-openai', 'openai', 'OpenAI (Server-Schlüssel)', envO, OPENAI_DEFAULT, null));
+      if (envO) out.push(base('implicit:env-openai', 'openai', 'OpenAI (server key)', envO, OPENAI_DEFAULT, null));
       return out;
     };
 
@@ -746,9 +746,9 @@ export const aiConnectionsModule: Module = {
           const res = await chatWithTools(
             {
               connection: r,
-              system: 'Du testest eine Verbindung. Rufe das Werkzeug ping auf.',
-              messages: [{ role: 'user', content: [{ type: 'text', text: 'Bitte rufe jetzt das Werkzeug ping mit ok=true auf.' }] }],
-              tools: [{ name: 'ping', description: 'Verbindungstest', inputSchema: { type: 'object', properties: { ok: { type: 'boolean' } }, required: ['ok'] } }],
+              system: 'You are testing a connection. Call the ping tool.',
+              messages: [{ role: 'user', content: [{ type: 'text', text: 'Call the ping tool now with ok=true.' }] }],
+              tools: [{ name: 'ping', description: 'Connection test', inputSchema: { type: 'object', properties: { ok: { type: 'boolean' } }, required: ['ok'] } }],
               maxTokens: 300,
               timeoutMs: 45_000,
               app: { baseUrl: app.baseUrl(), name: 'HyperLevel' },
@@ -760,17 +760,17 @@ export const aiConnectionsModule: Module = {
         }
         if ((!url || noList) && cap !== 'text') {
           out.ok = true;
-          out.message = 'Gespeichert. Dieser Anbieter hat keine Modell-Liste zum Prüfen – der Schlüssel wird beim ersten Auftrag geprüft.';
+          out.message = 'Saved. This provider does not offer a model list, so the key will be checked on the first request.';
           return out;
         }
         out.ok = true;
         out.ms = Date.now() - started;
         out.message =
           out.model_found === false
-            ? `Verbunden – aber das Modell „${r.model}“ steht nicht in der Liste des Anbieters (Freitext ist trotzdem erlaubt).`
+            ? `Connected, but model “${r.model}” is not listed by the provider. You can still enter a custom model name.`
             : out.tools === false
-              ? 'Verbunden – das Modell hat das Test-Werkzeug aber nicht benutzt. Für den KI-Agenten bitte ein Modell mit Werkzeug-Unterstützung (Tool Calling) wählen.'
-              : 'Verbindung funktioniert.';
+              ? 'Connected, but the model did not use the test tool. Choose a model with tool-calling support to use it with the AI agent.'
+              : 'Connection is working.';
         if (row) db.run('UPDATE ai_connections SET status = ?, status_message = ?, checked_at = ? WHERE id = ?', out.model_found === false || out.tools === false ? 'warning' : 'ok', out.message, now(), row.id);
         return out;
       } catch (e) {

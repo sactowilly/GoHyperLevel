@@ -87,7 +87,7 @@ export const communityMobileModule: Module = {
     });
     router.post('/api/mobile/community/requests/:id', 'user', async (ctx) => {
       relay(ctx);
-      const loc = ownLoc(ctx, 'community_memberships', ctx.params.id, 'Anfrage nicht gefunden');
+      const loc = ownLoc(ctx, 'community_memberships', ctx.params.id, 'Request not found');
       const action = String(ctx.body?.action ?? '');
       if (!['approve', 'reject'].includes(action)) throw bad("Action: approve or reject");
       await callRoute(app, ctx, 'PATCH', `/api/community/memberships/${encodeURIComponent(ctx.params.id)}`, { locationId: loc.id, body: { action, note: ctx.body?.note ? str(ctx.body.note, "Note", { max: 300 }) : undefined } });

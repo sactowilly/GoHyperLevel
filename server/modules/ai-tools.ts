@@ -90,8 +90,8 @@ export const aiToolsModule: Module = {
     // Integrations catalogue: status of keys and OAuth connections per sub-account / agency.
     const count = (sql: string, ...p: string[]) => Number(db.get(sql, ...p)?.n ?? 0);
     const status = (keys: number, apps: number) => {
-      const parts = [keys && `${keys} Schlüssel`, apps && `${apps} ${apps === 1 ? 'App' : 'Apps'}`].filter(Boolean).join(' · ');
-      return parts ? { status: 'ok' as const, detail: parts } : { status: 'info' as const, detail: 'Bereit – Schlüssel anlegen oder App verbinden' };
+      const parts = [keys && `${keys} ${keys === 1 ? 'key' : 'keys'}`, apps && `${apps} ${apps === 1 ? 'app' : 'apps'}`].filter(Boolean).join(' · ');
+      return parts ? { status: 'ok' as const, detail: parts } : { status: 'info' as const, detail: 'Ready – create a key or connect an app' };
     };
     app.services.catalogExtra = [
       ...(app.services.catalogExtra ?? []),
@@ -103,10 +103,10 @@ export const aiToolsModule: Module = {
           icon: 'aiTools',
           scope: 'both',
           setup: { location: 'settings/ai-tools', agency: 'agency/ai-tools' },
-          description: 'OpenAI Codex (CLI/IDE), Claude Code, Cursor sowie ChatGPT- und Claude.ai-Konnektoren arbeiten über MCP direkt mit Kontakten, Deals, Aufgaben und Posteingang.',
-          credentials: 'Ein Schlüssel je Werkzeug (ein Klick unter Einstellungen → KI-Werkzeuge) oder ohne Schlüssel per OAuth-Anmeldung (ChatGPT, Claude.ai, codex mcp login).',
+          description: 'OpenAI Codex (CLI/IDE), Claude Code, Cursor, and the ChatGPT and Claude.ai connectors use MCP to work with contacts, deals, tasks, and the inbox.',
+          credentials: 'Create one key per tool in Settings → AI tools, or sign in with OAuth without a key (ChatGPT, Claude.ai, codex mcp login).',
           docs: 'docs/ai-tools.md',
-          guide: ['Einstellungen → KI-Werkzeuge → Werkzeug und Gerät wählen → „Schlüssel erzeugen“.', 'Den angezeigten Schnipsel übernehmen (Codex: ~/.codex/config.toml, Claude Code: claude mcp add …, Cursor: mcp.json) und „Verbindung testen“.', 'ChatGPT/Claude.ai: Konnektor mit der MCP-Adresse anlegen, im Login den Sub-Account wählen und zulassen.'],
+          guide: ['Go to Settings → AI tools, choose the tool and device, then select “Create key.”', 'Copy the displayed snippet (Codex: ~/.codex/config.toml, Claude Code: claude mcp add …, Cursor: mcp.json), then select “Test connection.”', 'For ChatGPT or Claude.ai, add a connector with the MCP address, choose the sub-account when signing in, and authorize access.'],
         },
         location: (_ctx: Ctx, loc: string) => status(count('SELECT COUNT(*) AS n FROM api_keys WHERE location_id = ?', loc), apps({ locationId: loc }).length),
         agency: () => status(count('SELECT COUNT(*) AS n FROM agency_api_keys'), apps({ agency: true }).length),
@@ -176,7 +176,7 @@ export const aiToolsModule: Module = {
       const row = { id: id(), name: nameOf(tool, ctx.body?.label), prefix: key.slice(0, 12), key_hash: sha256(key), scope: ctx.body?.scope === 'read' ? 'read' : 'write', created_by: u.id, created_at: now() };
       db.insert('agency_api_keys', row);
       db.insert('ai_tool_keys', { key_id: row.id, kind: 'agency', tool, created_by: u.id, created_at: row.created_at });
-      audit({ ctx, action: 'ai_tools.agency_key.create', summary: `${row.name} (${row.scope === 'read' ? "read only" : 'lesen & schreiben'})`, entityId: row.id });
+      audit({ ctx, action: 'ai_tools.agency_key.create', summary: `${row.name} (${row.scope === 'read' ? 'read only' : 'read and write'})`, entityId: row.id });
       return { id: row.id, name: row.name, prefix: row.prefix, tool, key, scope: row.scope, mcp_url: mcpUrl() };
     });
     router.delete('/api/agency/ai-tools/keys/:id', 'admin', (ctx) => {
