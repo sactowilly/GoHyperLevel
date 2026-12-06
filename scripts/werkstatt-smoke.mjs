@@ -8,10 +8,10 @@
  *
  * Options
  *   --base <url>        address of the instance (or PGHL_BASE_URL)
- *   --key <pghla_…>     agency API key, admin rights (or PGHL_AGENCY_KEY) – Einstellungen → Agentur → API-Schlüssel
+ *   --key <pghla_…>     agency API key, admin rights (or PGHL_AGENCY_KEY) – Settings → Agency → API key
  *   --session <value>   the pghl_session cookie of an admin login instead of a key (or PGHL_SESSION)
  *   --location <x>      sub-account (id or name) to check; default: the first one
- *   --user <email>      also tell whether this person may build ("Mia darf bauen: ja/nein")
+ *   --user <email>      also report whether this person may build ("Mia can build: yes/no")
  *   --wish "<text>"     sample wish for the dry run
  *   --live-plan         OPT-IN, spends a few cents: really asks the AI for a plan, prints it, then cancels the order
  *   --json              machine-readable result

@@ -42,15 +42,15 @@ describe('JOSE: ID token verification', () => {
     const good = signJwt(base(), rsa.privateKey, { alg: 'RS256', kid: 'r1' });
     const [h, , s] = good.split('.');
     const forged = `${h}.${Buffer.from(JSON.stringify(base({ sub: 'admin' }))).toString('base64url')}.${s}`;
-    await expect(verifyIdToken(forged, cache, 'u', expect0)).rejects.toThrow(/Signatur/);
+    await expect(verifyIdToken(forged, cache, 'u', expect0)).rejects.toThrow(/signature/i);
     const none = `${Buffer.from(JSON.stringify({ alg: 'none' })).toString('base64url')}.${Buffer.from(JSON.stringify(base())).toString('base64url')}.`;
-    await expect(verifyIdToken(none, cache, 'u', expect0)).rejects.toThrow(/nicht erlaubt/);
+    await expect(verifyIdToken(none, cache, 'u', expect0)).rejects.toThrow(/not allowed/);
     const hs = `${Buffer.from(JSON.stringify({ alg: 'HS256', kid: 'r1' })).toString('base64url')}.${Buffer.from(JSON.stringify(base())).toString('base64url')}.c2ln`;
-    await expect(verifyIdToken(hs, cache, 'u', expect0)).rejects.toThrow(/nicht erlaubt/);
+    await expect(verifyIdToken(hs, cache, 'u', expect0)).rejects.toThrow(/not allowed/);
     // An ES256 header pointing at the RSA key must not verify.
     const mixed = signJwt(base(), ec.privateKey, { alg: 'ES256', kid: 'r1' });
-    await expect(verifyIdToken(mixed, cache, 'u', expect0)).rejects.toThrow(/Signatur|kid/);
-    expect(() => decodeJwt('a.b')).toThrow(/JWT-Format/);
+    await expect(verifyIdToken(mixed, cache, 'u', expect0)).rejects.toThrow(/signature|kid/i);
+    expect(() => decodeJwt('a.b')).toThrow(/JWT format/);
     expect(verifyJws(decodeJwt(good), ecJwk)).toBe(false);
   });
 
@@ -59,11 +59,11 @@ describe('JOSE: ID token verification', () => {
     expect(() => checkIdTokenClaims(base({ aud: 'other' }), expect0)).toThrow(/aud/);
     expect(() => checkIdTokenClaims(base({ aud: ['client-1', 'other'] }), expect0)).toThrow(/azp/);
     expect(() => checkIdTokenClaims(base({ aud: ['client-1', 'other'], azp: 'client-1' }), expect0)).not.toThrow();
-    expect(() => checkIdTokenClaims(base({ exp: nowS() - 120 }), expect0)).toThrow(/abgelaufen/);
+    expect(() => checkIdTokenClaims(base({ exp: nowS() - 120 }), expect0)).toThrow(/has expired/);
     expect(() => checkIdTokenClaims(base({ exp: nowS() - 30 }), expect0)).not.toThrow(); // within leeway
-    expect(() => checkIdTokenClaims(base({ iat: nowS() + 3600 }), expect0)).toThrow(/Zukunft/);
-    expect(() => checkIdTokenClaims(base({ iat: nowS() - 3600 }), expect0)).toThrow(/zu alt/);
-    expect(() => checkIdTokenClaims(base({ nbf: nowS() + 3600 }), expect0)).toThrow(/noch nicht/);
+    expect(() => checkIdTokenClaims(base({ iat: nowS() + 3600 }), expect0)).toThrow(/issue date in the future/);
+    expect(() => checkIdTokenClaims(base({ iat: nowS() - 3600 }), expect0)).toThrow(/too old/);
+    expect(() => checkIdTokenClaims(base({ nbf: nowS() + 3600 }), expect0)).toThrow(/not valid yet/);
     expect(() => checkIdTokenClaims(base({ sub: '' }), expect0)).toThrow(/sub/);
     expect(() => checkIdTokenClaims(base({ nonce: 'replayed' }), expect0)).toThrow(/nonce/);
     expect(() => checkIdTokenClaims(base({ nonce: undefined }), expect0)).toThrow(/nonce/);
@@ -246,11 +246,11 @@ describe('login policy', () => {
     expect(readPolicy({ session_days: 9999, signup: { mode: 'weird' } })).toMatchObject({ session_days: 365, signup: { mode: 'closed' } });
     const p = patchPolicy(DEFAULT_POLICY, { magic_link: true, session_days: 7, signup: { mode: 'domains', domains: '@Acme.test, beispiel.de', locations: ['locA00'] } }, { locationExists: exists });
     expect(p).toMatchObject({ magic_link: true, session_days: 7, signup: { mode: 'domains', domains: ['acme.test', 'beispiel.de'], locations: ['locA00'] } });
-    expect(() => patchPolicy(DEFAULT_POLICY, { session_days: 0 }, { locationExists: exists })).toThrow(/Sitzungsdauer/);
+    expect(() => patchPolicy(DEFAULT_POLICY, { session_days: 0 }, { locationExists: exists })).toThrow(/Session duration/);
     expect(() => patchPolicy(DEFAULT_POLICY, { signup: { mode: 'domains' } }, { locationExists: exists })).toThrow(/Domain/);
-    expect(() => patchPolicy(DEFAULT_POLICY, { signup: { locations: ['nope00'] } }, { locationExists: exists })).toThrow(/nicht gefunden/);
-    expect(() => domainList('not a domain!')).toThrow(/ungültig/);
-    expect(() => assertUsable({ ...DEFAULT_POLICY, password: false, passkey: false, magic_link: false }, 0)).toThrow(/Mindestens/);
+    expect(() => patchPolicy(DEFAULT_POLICY, { signup: { locations: ['nope00'] } }, { locationExists: exists })).toThrow(/not found/);
+    expect(() => domainList('not a domain!')).toThrow(/invalid/i);
+    expect(() => assertUsable({ ...DEFAULT_POLICY, password: false, passkey: false, magic_link: false }, 0)).toThrow(/At least/);
     expect(() => assertUsable({ ...DEFAULT_POLICY, password: false, passkey: false, magic_link: false }, 1)).not.toThrow();
   });
 

@@ -125,6 +125,8 @@ describe('settings and variants', () => {
   });
 
   it('the unsubscribe line names the link', () => {
-    expect(footerText('https://x.example/u/1/2')).toContain('https://x.example/u/1/2');
+    const footer = footerText('https://x.example/u/1/2');
+    expect(footer).toContain('https://x.example/u/1/2');
+    expect(footer).toContain('No longer want these messages? Unsubscribe here:');
   });
 });

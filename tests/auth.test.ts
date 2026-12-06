@@ -177,12 +177,12 @@ describe('generic OIDC (Keycloak-like) with JIT, groups and enforced SSO', () =>
   it('rejects bad signatures, expired tokens, wrong audience and a replayed nonce', async () => {
     const acc: Account = { sub: 'kc-bob', email: 'bob@acme.test', email_verified: true };
     for (const [tamper, msg] of [
-      [{ badSignature: true }, /Signatur/],
-      [{ expired: true }, /abgelaufen/],
+      [{ badSignature: true }, /signature/i],
+      [{ expired: true }, /expired/],
       [{ aud: 'someone-else' }, /aud/],
       [{ iss: 'https://evil.test' }, /iss/],
       [{ nonce: 'from-an-old-login' }, /nonce/],
-      [{ noIdToken: true }, /ID-Token/],
+      [{ noIdToken: true }, /ID token/i],
     ] as [Tamper, RegExp][]) {
       const b = w.browser();
       const r = await sso(b, `oidc:${providerId}`, w.kc, acc, { tamper });
@@ -195,7 +195,7 @@ describe('generic OIDC (Keycloak-like) with JIT, groups and enforced SSO', () =>
     // the same callback a second time: the flow is gone
     const again = await w.browser().get(`${new URL(ok.auth.redirect).pathname}?code=${ok.auth.code}&state=${ok.auth.state}`);
     expect(again.status).toBe(400);
-    expect(again.data).toContain('abgelaufen');
+    expect(again.data).toContain('expired');
   });
 
   it('a finished login can only be redeemed by the browser that started it (no login CSRF)', async () => {

@@ -18,7 +18,7 @@
  *
  * It reconnects on its own after network trouble or a restart of the server (waiting 1 s, then longer, up to a minute), and keeps waiting
  * while an agency admin has switched the bridge off. It only works while this computer is on and the bridge is running.
- * The model is chosen in HyperLevel (Einstellungen → KI-Anbieter → your computer) and passed to the CLI as --model / -m.
+ * Choose the model in HyperLevel (Settings → AI providers → your computer); it is passed to the CLI as --model / -m.
  *
  * Environment: GOHIGH_BRIDGE_CONFIG (config file, default ~/.gohigh-bridge.json), GOHIGH_CODEX_BIN,
  * GOHIGH_CLAUDE_BIN (paths to the CLIs), GOHIGH_CODEX_ARGS / GOHIGH_CLAUDE_ARGS (extra arguments).

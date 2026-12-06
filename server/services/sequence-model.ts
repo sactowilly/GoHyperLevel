@@ -216,5 +216,5 @@ export function pickVariant(step: Pick<Step, 'id' | 'subject' | 'body' | 'varian
   return all[n % all.length];
 }
 
-/** The unsubscribe line: plain text, short, in German. */
-export const footerText = (url: string) => `\n\n—\nKeine weiteren Nachrichten von mir? Hier abmelden: ${url}`;
+/** The unsubscribe line: plain text and concise. */
+export const footerText = (url: string) => `\n\n—\nNo longer want these messages? Unsubscribe here: ${url}`;

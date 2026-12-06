@@ -141,7 +141,7 @@ export interface EInvoice {
 }
 
 export interface EInvoiceProblem {
-  /** The missing or wrong information, in German, for the person who has to fix it. */
+  /** The missing or invalid information the person needs to fix. */
   message: string;
 }
 
