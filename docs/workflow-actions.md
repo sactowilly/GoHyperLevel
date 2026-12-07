@@ -123,7 +123,7 @@ The *Split test* step has the option **Automatically select winner**. While the 
 
 Above the workflow list, **Create folder** starts folders; a folder can hold sub-folders (up to five levels, *+* next to the folder row creates one inside the selected folder). Clicking a folder shows its workflows and those of its sub-folders, *Unfiled* shows the rest. ✎ renames, ✕ deletes a folder – its workflows and sub-folders move one level up, nothing is lost.
 
-**Mehrere bearbeiten** opens a list of the workflows shown: tick several and move them into a folder, **activate**, **pause** or **delete** them together. Status changes and deletes run through the normal routes one by one, so each workflow gets the same [check](#validation) as when activated by hand – a workflow that fails it is reported by name, the others go on – and each change lands in the history (undo). Folders travel in snapshots (by name). API: `GET/POST /api/workflow-folders`, `PATCH/DELETE /api/workflow-folders/:id`, `POST /api/workflows/bulk` `{action: move|activate|pause|draft|delete, ids, folder_id}`; MCP `ghl_workflow_folders`, `ghl_workflow_bulk` (activate/delete need a confirmation in the agent).
+**Bulk edit** opens a list of the workflows shown: select several and move them into a folder, **activate**, **pause** or **delete** them together. Status changes and deletions run through the normal routes one by one, so each workflow gets the same [check](#validation) as when activated by hand – a workflow that fails it is reported by name, the others continue – and each change appears in the history (undo). Folders travel in snapshots (by name). API: `GET/POST /api/workflow-folders`, `PATCH/DELETE /api/workflow-folders/:id`, `POST /api/workflows/bulk` `{action: move|activate|pause|draft|delete, ids, folder_id}`; MCP `ghl_workflow_folders`, `ghl_workflow_bulk` (activate/delete need a confirmation in the agent).
 
 ## Validation
 
@@ -237,14 +237,14 @@ every pass is logged.
 *Variablen setzen*, *Mehrere Felder setzen*, *Felder leeren*, *Feld kopieren*, *Liste bearbeiten*, *JSON auslesen*, *Wert
 zuordnen*, *Zufall*, *Code (Ausdruck)* and *Rechnen* cover data work. *Kontakt suchen* / *Kontakt suchen oder anlegen*
 find a contact by e-mail, phone or a custom field and can **switch the run to the found contact**; *Deal suchen* sets
-`var.deal.*`. *Deal ändern*, *Aufgabe ändern/abhaken*, *Termin anlegen*, *Termin ändern/absagen*, *DND je Kanal*, *Tags je
+`var.deal.*`. *Update deal*, *Update/complete task*, *Create appointment*, *Update/cancel appointment*, *DND by channel*, *Tags by
 nach Bedingung*, *Nutzer zuweisen (Round-Robin)* (weighted, fair across restarts), *Aus allen Workflows entfernen*,
 *Interne Benachrichtigung* (app, web push, e-mail to staff, SMS to fixed numbers), *Custom event auslösen*,
 *Rechnung / Angebot erstellen*, *Zahlungslink erstellen*, *Vertrag aus Vorlage erstellen*, *In/Aus Community* and
 *Social-Post-Entwurf (mit KI)* reuse the existing modules and their rules (permissions, audit log, DND, plan limits).
 
 Per-channel **DND** is respected when sending from workflows, campaigns and the inbox: single channels (e-mail, SMS) are
-blocked at send time; "all channels" sets the contact's general *Nicht stören*.
+blocked at send time; "all channels" sets the contact's general *Do not disturb* status.
 
 ## AI steps
 
@@ -561,8 +561,8 @@ that has no `sample` is run with empty settings, so give it one. What a step act
 
 | Action (name in the UI) | Type | Sets |
 | --- | --- | --- |
-| Aufgabe ändern / abhaken | `update_task` |  |
-| Aufgabe anlegen | `create_task` |  |
+| Update / complete task | `update_task` |  |
+| Create task | `create_task` |  |
 | Create project task | `pm_create_task` |  |
 | Set task status | `pm_move_task` |  |
 | Assign task | `pm_assign_task` |  |
@@ -573,7 +573,7 @@ that has no `sample` is run with empty settings, so give it one. What a step act
 | Firma/Datensatz anlegen | `create_record` |  |
 | Kontakt suchen | `find_contact` | `var.contact_found` `var.found_contact` |
 | Kontakt suchen oder anlegen | `find_or_create_contact` | `var.contact_found` `var.contact_created` `var.found_contact` |
-| Nicht stören | `set_dnd` |  |
+| Do not disturb | `set_dnd` |  |
 | Notiz hinzufügen | `add_note` |  |
 | Nutzer zuweisen (Round-Robin) | `assign_user` | `var.assigned_user` |
 | Tag entfernen | `remove_tag` |  |

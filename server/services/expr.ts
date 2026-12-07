@@ -34,7 +34,7 @@ import { ymdInTz } from '../core/time.js';
  *
  * Limits (see DEFAULT_LIMITS): 8 000 characters of source, 4 000 syntax nodes, nesting 60, 20 000 evaluation steps
  * (so `while (true) {}` ends with an error), 150 ms, call depth 40, strings 100 000 characters, lists 10 000 items.
- * Errors are ExprError with a German message; nothing here throws anything else.
+ * Errors are ExprError with an English message; nothing here throws anything else.
  */
 
 export class ExprError extends Error {
@@ -573,7 +573,7 @@ export function parseProgram(source: string, limits: Partial<ExprLimits> = {}): 
   return new Parser(tokenize(source, budget, 0), budget, 0).program();
 }
 
-/** Syntax check only: null when the program parses, else the German error text (with position). */
+/** Syntax check only: null when the program parses, otherwise the English error text (with position). */
 export function checkSyntax(source: string, limits: Partial<ExprLimits> = {}): string | null {
   try {
     parseProgram(source, limits);
