@@ -292,6 +292,10 @@ describe('who may merge', () => {
   });
 
   it('is offered to AI tools', () => {
-    expect((t.app.services.mcpTools as { name: string }[]).map((x) => x.name)).toContain('ghl_contact_duplicates');
+    const tool = (t.app.services.mcpTools as any[]).find((x) => x.name === 'ghl_contact_duplicates');
+    expect(tool).toMatchObject({
+      title: 'Find duplicate contacts',
+      description: expect.stringContaining('List groups of likely duplicate contacts'),
+    });
   });
 });

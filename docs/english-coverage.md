@@ -551,3 +551,11 @@ The English tour and generated handbook regressions passed (9 passed; 14 unrelat
 Translated remaining hard-coded German text on the agency client and snapshot screens, including snapshot contents, knowledge transfer, import/apply actions, and Postiz settings. Preserved API fields, snapshot behavior, and the supported target-language choices.
 
 The fresh whole-repository audit no longer flags `web/src/pages/Agency.tsx`; the app-wide i18n checker, docs checker, web TypeScript check, server TypeScript build, Vite production build, landing stats, precompression, form runtime, and `git diff --check` passed. The build still reports the existing ~700 KB engine chunk warning. The audit still reports 2,897 display candidates elsewhere, many of which are catalog message IDs or technical/fixture strings; each remaining user-facing cluster still needs review.
+
+## Continuation update (2026-12-06, MCP tool descriptions)
+
+Translated the MCP descriptions and titles for documents, community posts, and duplicate-contact lookup, including their human-readable input guidance. MCP tool names, field names, endpoints, enums, and behavior remain unchanged. Added assertions for the English tool metadata.
+
+Continued through public community experiences: default channels and empty channel labels, push-install prompts, member notifications, activity descriptions, level progress text, and the daily digest email are now English. Updated the associated expectations; community member content remains user-authored data.
+
+Translated the community portal's relative-time labels (from "just now" through years ago), channel accessibility label, and team-only posting hint. Updated the stale word-filter expectation after confirming the returned error is already English. The full focused community and PWA suites passed (29/29), along with the app-wide i18n checker, documentation checker, server TypeScript check, and production build for the preceding checkpoint. Further app-wide source and asset review remains necessary.

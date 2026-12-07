@@ -132,20 +132,20 @@ export function mentionHandles(text: string): string[] {
 /** Members can't embed outside images (tracking pixels); their ![x](url) turns into a plain link. */
 export const stripMarkdownImages = (md: string) => String(md ?? '').replace(/!\[([^\]]*)\]\(((?:[^()\s]|\([^()\s]*\))+)\)/g, (_m, alt, u) => `[${alt || "Image"}](${u})`);
 
-/** "vor 5 Min." – short German relative time. */
+/** Short English relative time for community activity. */
 export function relTime(iso: string | null | undefined, at = Date.now()): string {
   if (!iso) return '';
   const m = Math.round((at - Date.parse(iso)) / 60_000);
-  if (m < 1) return 'gerade eben';
-  if (m < 60) return `vor ${m} Min.`;
+  if (m < 1) return 'just now';
+  if (m < 60) return `${m} ${m === 1 ? 'minute' : 'minutes'} ago`;
   const h = Math.round(m / 60);
-  if (h < 24) return `vor ${h} Std.`;
+  if (h < 24) return `${h} ${h === 1 ? 'hour' : 'hours'} ago`;
   const d = Math.round(h / 24);
-  if (d < 30) return `vor ${d} ${d === 1 ? 'Tag' : 'Tagen'}`;
+  if (d < 30) return `${d} ${d === 1 ? 'day' : 'days'} ago`;
   const mo = Math.round(d / 30);
-  if (mo < 12) return `vor ${mo} ${mo === 1 ? 'Monat' : 'Monaten'}`;
+  if (mo < 12) return `${mo} ${mo === 1 ? 'month' : 'months'} ago`;
   const y = Math.round(mo / 12);
-  return `vor ${y} ${y === 1 ? 'Jahr' : 'Jahren'}`;
+  return `${y} ${y === 1 ? 'year' : 'years'} ago`;
 }
 
 export const IMAGE_TYPES = ['image/png', 'image/jpeg', 'image/gif', 'image/webp'] as const;

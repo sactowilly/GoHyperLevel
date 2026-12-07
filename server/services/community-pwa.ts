@@ -105,8 +105,8 @@ export const PWA_JS = `(function(){
   function recent(){var t=Number(ls('cm-install-closed')||0);return t&&Date.now()-t<14*864e5;}
   function banner(html,onGo,goLabel){
     if(shown||standalone||recent())return;shown=true;
-    var b=document.createElement('div');b.className='cm-install';b.setAttribute('role','region');b.setAttribute('aria-label','App installieren');
-    b.innerHTML='<span class="ic" aria-hidden="true">📲</span><div class="tx"></div>'+(onGo?'<button type="button" class="go"></button>':'')+'<button type="button" class="x" aria-label="Schließen">✕</button>';
+    var b=document.createElement('div');b.className='cm-install';b.setAttribute('role','region');b.setAttribute('aria-label','Install app');
+    b.innerHTML='<span class="ic" aria-hidden="true">📲</span><div class="tx"></div>'+(onGo?'<button type="button" class="go"></button>':'')+'<button type="button" class="x" aria-label="Close">✕</button>';
     b.querySelector('.tx').innerHTML=html;
     if(onGo){var g=b.querySelector('.go');g.textContent=goLabel;g.onclick=function(){onGo();b.remove();};}
     function close(){ls('cm-install-closed',String(Date.now()));b.remove();}
@@ -114,19 +114,19 @@ export const PWA_JS = `(function(){
     document.addEventListener('keydown',function k(e){if(e.key==='Escape'&&b.parentNode){close();document.removeEventListener('keydown',k);}});
     document.body.appendChild(b);
   }
-  window.addEventListener('beforeinstallprompt',function(e){e.preventDefault();deferred=e;setTimeout(function(){banner('<strong>Als App installieren</strong><br><span>Schneller öffnen, Benachrichtigungen erhalten.</span>',function(){deferred.prompt();deferred=null;},'Installieren');},4000);});
+  window.addEventListener('beforeinstallprompt',function(e){e.preventDefault();deferred=e;setTimeout(function(){banner('<strong>Install this app</strong><br><span>Open it faster and receive notifications.</span>',function(){deferred.prompt();deferred=null;},'Install');},4000);});
   window.addEventListener('appinstalled',function(){var b=document.querySelector('.cm-install');if(b)b.remove();});
-  if(ios&&!standalone){setTimeout(function(){banner('<strong>Als App auf dem iPhone</strong><br><span>Tippe auf <b>Share</b> und dann auf <b>„Zum Home-Bildschirm“</b>.</span>');},5000);}
+  if(ios&&!standalone){setTimeout(function(){banner('<strong>Install on iPhone</strong><br><span>Tap <b>Share</b>, then <b>Add to Home Screen</b>.</span>');},5000);}
 
   // --- push ----------------------------------------------------------------------------------------------------------------------
   function b64(s){s=s.replace(/-/g,'+').replace(/_/g,'/');var r=atob(s+'==='.slice((s.length+3)%4)),a=new Uint8Array(r.length);for(var i=0;i<r.length;i++)a[i]=r.charCodeAt(i);return a;}
   function send(path,body){return fetch(base+'/community/'+path,{method:'POST',credentials:'same-origin',headers:{'content-type':'application/json','x-community-pwa':'1'},body:JSON.stringify(body)});}
   function box(){
     var el=document.querySelector('[data-push-box]');if(!el||el.dataset.ready)return;el.dataset.ready='1';
-    if(!keyMeta||!('serviceWorker' in navigator)||!('PushManager' in window)||!('Notification' in window)){el.innerHTML='<p class="cm-hint" style="margin:0 0 6px">'+(ios&&!standalone?'Auf dem iPhone: erst „Zum Home-Bildschirm“ hinzufügen, dann kannst du Benachrichtigungen einschalten.':'Dieses Gerät unterstützt keine Benachrichtigungen.')+'</p>';return;}
+    if(!keyMeta||!('serviceWorker' in navigator)||!('PushManager' in window)||!('Notification' in window)){el.innerHTML='<p class="cm-hint" style="margin:0 0 6px">'+(ios&&!standalone?'On iPhone, add this page to your Home Screen before turning on notifications.':'This device does not support notifications.')+'</p>';return;}
     var btn=document.createElement('button'),st=document.createElement('p');btn.type='button';btn.className='btn ghost';st.className='cm-hint';st.style.margin='6px 0 8px';
     el.appendChild(btn);el.appendChild(st);
-    function paint(on){btn.textContent=on?'Auf diesem Gerät ausschalten':'Auf diesem Gerät einschalten';btn.dataset.on=on?'1':'';st.textContent=on?'Benachrichtigungen sind auf diesem Gerät an.':(Notification.permission==='denied'?'Du hast Benachrichtigungen im Browser gesperrt – bitte in den Browser-Einstellungen erlauben.':'');}
+    function paint(on){btn.textContent=on?'Turn off on this device':'Turn on on this device';btn.dataset.on=on?'1':'';st.textContent=on?'Notifications are on for this device.':(Notification.permission==='denied'?'Notifications are blocked in your browser. Allow them in your browser settings.':'');}
     function state(){return navigator.serviceWorker.ready.then(function(r){return r.pushManager.getSubscription();});}
     state().then(function(s){paint(!!s);});
     btn.onclick=function(){
@@ -137,7 +137,7 @@ export const PWA_JS = `(function(){
           if(p!=='granted'){paint(false);return;}
           return navigator.serviceWorker.ready.then(function(r){return r.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64(keyMeta.content)});}).then(function(sub){return send('push',{subscription:sub.toJSON()});}).then(function(r){if(!r.ok)throw new Error();paint(true);});
         });
-      }).catch(function(){st.textContent='Hat nicht geklappt – bitte noch einmal versuchen.';}).then(function(){btn.disabled=false;});
+      }).catch(function(){st.textContent='That did not work. Please try again.';}).then(function(){btn.disabled=false;});
     };
   }
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',box);else box();

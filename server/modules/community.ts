@@ -38,16 +38,16 @@ import type { Tool } from './mcp.js';
 const TOOLS: Tool[] = [
   {
     name: 'ghl_list_community_posts',
-    title: 'Community-Beiträge',
-    description: 'Neueste Beiträge der Community-Gruppen eines Projekts (ohne group_id: alle Gruppen) mit Gruppe, Kanal, Autor, Likes, Kommentaren und Status (visible, hidden).',
+    title: 'Community posts',
+    description: 'List recent posts in a project’s community groups. Omit `group_id` to include every group. Results include the group, channel, author, likes, comments, and visibility status (`visible` or `hidden`).',
     inputSchema: {
       type: 'object',
       properties: {
         location_id: { type: 'string', description: 'Sub-account/project ID' },
-        group_id: { type: 'string', description: 'Gruppen-ID (aus GET /api/community/groups)' },
+        group_id: { type: 'string', description: 'Group ID (from GET /api/community/groups)' },
         channel_id: { type: 'string' },
         status: { type: 'string', enum: ['visible', 'hidden'] },
-        limit: { type: 'number', description: 'Standard 20, höchstens 100' },
+        limit: { type: 'number', description: 'Default 20, maximum 100' },
       },
       required: ['location_id'],
       additionalProperties: false,
@@ -61,9 +61,9 @@ const TOOLS: Tool[] = [
   },
   {
     name: 'ghl_create_community_post',
-    title: 'Community-Beitrag schreiben',
+    title: 'Create a community post',
     description:
-      'Schreibt einen Beitrag als Team (Admin) in eine Community-Gruppe. body ist Markdown (**fett**, Listen, [Link](https://…)); @handle erwähnt Mitglieder. Ohne channel_id landet er im ersten Kanal. pinned heftet ihn oben an, notify benachrichtigt alle Mitglieder der Gruppe.',
+      'Post to a community group as the team (admin). `body` accepts Markdown (**bold**, lists, [links](https://…)); `@handle` mentions members. If `channel_id` is omitted, the post goes in the first channel. Set `pinned` to keep it at the top and `notify` to notify every group member.',
     inputSchema: {
       type: 'object',
       properties: {
@@ -337,7 +337,7 @@ export const communityModule: Module = {
         name,
         slug: uniqueSlug('community_groups', ctx.locationId, b.slug || name),
         description: str(b.description, "Description", { max: 2000 }),
-        cover_image: cleanImage(b.cover_image, 'Titelbild'),
+        cover_image: cleanImage(b.cover_image, 'Cover image'),
         status: 'active',
         position: db.get<{ n: number }>('SELECT COALESCE(MAX(position), -1) + 1 AS n FROM community_groups WHERE location_id = ?', ctx.locationId)!.n,
         access,
@@ -348,9 +348,9 @@ export const communityModule: Module = {
       db.tx(() => {
         db.insert('community_groups', g);
         // A sensible start: general chat, introductions and team-only announcements.
-        const starters: [string, string, number][] = Array.isArray(b.channels) && b.channels.length ? b.channels.map((c: any) => [String(c?.name ?? c), '', c?.admin_only ? 1 : 0]) : [["General", '💬', 0], ['Vorstellungsrunde', '👋', 0], ['Ankündigungen', '📣', 1]];
+        const starters: [string, string, number][] = Array.isArray(b.channels) && b.channels.length ? b.channels.map((c: any) => [String(c?.name ?? c), '', c?.admin_only ? 1 : 0]) : [["General", '💬', 0], ['Introductions', '👋', 0], ['Announcements', '📣', 1]];
         starters.slice(0, 20).forEach(([cname, emoji, adminOnly], i) => {
-          const n = String(cname).trim().slice(0, 60) || `Kanal ${i + 1}`;
+          const n = String(cname).trim().slice(0, 60) || `Channel ${i + 1}`;
           db.insert('community_channels', { id: id(), location_id: ctx.locationId, group_id: g.id, name: n, slug: uniqueSlug('community_channels', g.id, n), emoji, admin_only: adminOnly, position: i, created_at: now(), updated_at: now() });
         });
       });
@@ -727,7 +727,7 @@ export const communityModule: Module = {
           });
           const chs = Array.isArray(raw.channels) && raw.channels.length ? raw.channels : [{ name: "General" }];
           chs.slice(0, 50).forEach((c: any, i: number) => {
-            const cname = String(c?.name ?? '').slice(0, 60) || `Kanal ${i + 1}`;
+            const cname = String(c?.name ?? '').slice(0, 60) || `Channel ${i + 1}`;
             db.insert('community_channels', {
               id: id(),
               location_id: loc,

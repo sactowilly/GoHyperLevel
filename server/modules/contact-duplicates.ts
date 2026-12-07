@@ -18,9 +18,9 @@ import type { Tool } from './mcp.js';
 const TOOLS: Tool[] = [
   {
     name: 'ghl_contact_duplicates',
-    title: 'Doppelte Kontakte finden',
-    description: 'Listet Gruppen wahrscheinlich doppelter Kontakte (gleiche E-Mail, Telefonnummer oder Name + Firma) mit Vorschlag, welcher bleiben sollte. Nur lesen – zusammengeführt wird in der App (Vertrieb → Dubletten), dort lässt sich jedes Feld wählen und alles rückgängig machen.',
-    inputSchema: { type: 'object', properties: { location_id: { type: 'string' }, confidence: { type: 'string', enum: ['high', 'medium'], description: 'high = nur sichere (E-Mail/Telefon/Name+Firma)' } }, additionalProperties: false },
+    title: 'Find duplicate contacts',
+    description: 'List groups of likely duplicate contacts (matching email, phone number, or name + company) and recommend which contact to keep. This is read-only; merge contacts in the app under Sales → Duplicates, where you can choose each field and undo the merge.',
+    inputSchema: { type: 'object', properties: { location_id: { type: 'string' }, confidence: { type: 'string', enum: ['high', 'medium'], description: 'high = strong matches only (email/phone/name + company)' } }, additionalProperties: false },
     annotations: { readOnlyHint: true, openWorldHint: false },
     run: (call, a) => call.api('GET', `/api/contact-duplicates${a.confidence ? `?min=${a.confidence}` : ''}`, { location: a.location_id }),
   },

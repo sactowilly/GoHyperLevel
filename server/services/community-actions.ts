@@ -276,11 +276,11 @@ export function createPost(app: App, g: any, channel: any, author: Author, input
   });
   if (member) {
     award(app, g, author.contact.id, groupSettings(g).points.post, 'post', post.id);
-    logActivity(app, g.location_id, author.contact.id, 'community.post', `Community-Beitrag „${title}“ in „${g.name}“`);
+      logActivity(app, g.location_id, author.contact.id, 'community.post', `Community post “${title}” in “${g.name}”`);
   }
   const short = title.length > 60 ? `${title.slice(0, 60)}…` : title;
   const tagged = mentioned(app, g, `${title}\n${body}`).filter((c) => c !== post.contact_id);
-  notify(app, g, tagged, { kind: 'mention', postId: post.id, actor: name, text: `${name} hat dich in „${short}“ erwähnt` });
+  notify(app, g, tagged, { kind: 'mention', postId: post.id, actor: name, text: `${name} mentioned you in “${short}”` });
   if (opts.notifyAll && !member) {
     const all = app.db.all<{ contact_id: string }>('SELECT contact_id FROM community_members WHERE group_id = ? AND banned_at IS NULL', g.id).map((r) => r.contact_id);
     notify(app, g, stillMembers(app, g, all).filter((c) => !tagged.includes(c)), { kind: 'announcement', postId: post.id, actor: name, text: `${name}: „${short}“` });
@@ -340,13 +340,13 @@ export function addComment(app: App, g: any, post: any, author: Author, input: {
   const me = member ? author.contact.id : '';
   const short = post.title.length > 50 ? `${post.title.slice(0, 50)}…` : post.title;
   const tagged = new Set(mentioned(app, g, body).filter((x) => x !== me));
-  notify(app, g, tagged, { kind: 'mention', postId: post.id, commentId: c.id, actor: name, text: `${name} hat dich in einem Kommentar zu „${short}“ erwähnt` });
+  notify(app, g, tagged, { kind: 'mention', postId: post.id, commentId: c.id, actor: name, text: `${name} mentioned you in a comment on “${short}”` });
   // The author of the comment that was answered (before flattening) hears about the reply.
   const replyTo = direct?.contact_id && direct.contact_id !== me && !tagged.has(direct.contact_id) ? stillMembers(app, g, [direct.contact_id]) : [];
-  notify(app, g, replyTo, { kind: 'reply', postId: post.id, commentId: c.id, actor: name, text: `${name} hat auf deinen Kommentar zu „${short}“ geantwortet` });
+  notify(app, g, replyTo, { kind: 'reply', postId: post.id, commentId: c.id, actor: name, text: `${name} replied to your comment on “${short}”` });
   const followers = app.db.all<{ contact_id: string }>('SELECT contact_id FROM community_follows WHERE post_id = ?', post.id).map((r) => r.contact_id);
   const rest = followers.filter((x) => x !== me && !tagged.has(x) && !replyTo.includes(x));
-  notify(app, g, stillMembers(app, g, rest), { kind: 'comment', postId: post.id, commentId: c.id, actor: name, text: `${name} hat „${short}“ kommentiert` });
+  notify(app, g, stillMembers(app, g, rest), { kind: 'comment', postId: post.id, commentId: c.id, actor: name, text: `${name} commented on “${short}”` });
   return c;
 }
 
@@ -368,7 +368,7 @@ export function toggleLike(app: App, g: any, kind: 'post' | 'comment', target: a
       const name = ensureProfile(app, g.location_id, contact).display_name;
       const post = kind === 'post' ? target : app.db.get('SELECT id, title FROM community_posts WHERE id = ?', target.post_id);
       const short = post.title.length > 50 ? `${post.title.slice(0, 50)}…` : post.title;
-      notify(app, g, stillMembers(app, g, [target.contact_id]), { kind: 'like', postId: post.id, commentId: kind === 'comment' ? target.id : undefined, actor: name, text: kind === 'post' ? `${name} gefällt dein Beitrag „${short}“` : `${name} gefällt dein Kommentar zu „${short}“` });
+      notify(app, g, stillMembers(app, g, [target.contact_id]), { kind: 'like', postId: post.id, commentId: kind === 'comment' ? target.id : undefined, actor: name, text: kind === 'post' ? `${name} liked your post “${short}”` : `${name} liked your comment on “${short}”` });
     }
   }
   const count = app.db.get<{ n: number }>('SELECT COUNT(*) AS n FROM community_likes WHERE target_id = ?', target.id)!.n;
@@ -530,16 +530,16 @@ export async function runDigest(app: App, at = new Date(), portalUrl: (locationI
       if (!items.length) continue;
       const link = (n: any) => `${base}/community/notifications/${encodeURIComponent(n.id)}`;
       const shown = items.slice(0, 20);
-      const hello = contact.first_name ? `Hallo ${contact.first_name}` : "Hello";
-      const text = `${hello},\n\ndas ist neu in der Community:\n\n${shown.map((n) => `• ${n.text}${n.group_name ? ` (${n.group_name})` : ''}\n  ${link(n)}`).join('\n')}${items.length > shown.length ? `\n…und ${items.length - shown.length} weitere.` : ''}\n\nAlle Benachrichtigungen: ${base}/community/notifications\nDiese Zusammenfassung abbestellen: ${base}/community/profile\n\n${brand}`;
+      const hello = contact.first_name ? `Hi ${contact.first_name}` : 'Hello';
+      const text = `${hello},\n\nHere is what is new in your community:\n\n${shown.map((n) => `• ${n.text}${n.group_name ? ` (${n.group_name})` : ''}\n  ${link(n)}`).join('\n')}${items.length > shown.length ? `\n…and ${items.length - shown.length} more.` : ''}\n\nAll notifications: ${base}/community/notifications\nUnsubscribe from this summary: ${base}/community/profile\n\n${brand}`;
       const htmlMail = `<!doctype html><html><body style="margin:0;background:#f6f7fb;font-family:Arial,sans-serif;color:#0f172a"><div style="max-width:560px;margin:0 auto;padding:28px 18px"><div style="background:#fff;border:1px solid #e2e8f0;border-radius:14px;padding:26px">
-<h2 style="margin:0 0 6px;font-size:20px">Neu in der Community</h2><p style="margin:0 0 18px;color:#64748b">${escapeHtml(hello)}, das ist seit gestern passiert:</p>
+<h2 style="margin:0 0 6px;font-size:20px">New in your community</h2><p style="margin:0 0 18px;color:#64748b">${escapeHtml(hello)}, here is what happened since yesterday:</p>
 ${shown.map((n) => `<p style="margin:0 0 12px;line-height:1.45"><a href="${escapeHtml(link(n))}" style="color:#0f172a;text-decoration:none"><strong>${escapeHtml(n.text)}</strong></a>${n.group_name ? `<br><span style="font-size:13px;color:#64748b">${escapeHtml(n.group_name)}</span>` : ''}</p>`).join('')}
 ${items.length > shown.length ? `<p style="color:#64748b">…und ${items.length - shown.length} weitere.</p>` : ''}
-<p style="margin:22px 0 0"><a href="${escapeHtml(`${base}/community/notifications`)}" style="display:inline-block;background:#2563eb;color:#fff;text-decoration:none;font-weight:bold;padding:11px 20px;border-radius:10px">Zur Community</a></p>
-</div><p style="font-size:12px;color:#94a3b8;text-align:center">${escapeHtml(brand)} · <a href="${escapeHtml(`${base}/community/profile`)}" style="color:#94a3b8">Zusammenfassung abbestellen</a></p></div></body></html>`;
+<p style="margin:22px 0 0"><a href="${escapeHtml(`${base}/community/notifications`)}" style="display:inline-block;background:#2563eb;color:#fff;text-decoration:none;font-weight:bold;padding:11px 20px;border-radius:10px">Go to the community</a></p>
+</div><p style="font-size:12px;color:#94a3b8;text-align:center">${escapeHtml(brand)} · <a href="${escapeHtml(`${base}/community/profile`)}" style="color:#94a3b8">Unsubscribe from this summary</a></p></div></body></html>`;
       try {
-        await mailer(loc, { to: contact.email, subject: `${items.length} ${items.length === 1 ? 'Neuigkeit' : 'Neuigkeiten'} in der Community`, text, html: htmlMail });
+        await mailer(loc, { to: contact.email, subject: `${items.length} new ${items.length === 1 ? 'item' : 'items'} in your community`, text, html: htmlMail });
       } catch (e) {
         console.error('[community] digest', (e as Error).message);
         continue;

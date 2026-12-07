@@ -435,7 +435,7 @@ export const communityPortalModule: Module = {
       const evs = db.all('SELECT * FROM community_events WHERE group_id = ? AND ends_at >= ? ORDER BY starts_at LIMIT ?', g.id, new Date().toISOString(), limit);
       if (!evs.length) return '';
       return `<div class="cm-box"><h3>Next appointments</h3>${evs
-        .map((e) => `<a class="cm-mev" href="${gHref(p, g)}/events#e-${escapeHtml(e.id)}"><span class="d">${escapeHtml(formatInTz(e.starts_at, tz(p), { weekday: undefined, day: '2-digit', month: undefined, year: undefined, hour: undefined, minute: undefined }))}<small>${escapeHtml(formatInTz(e.starts_at, tz(p), { weekday: undefined, day: undefined, month: 'short', year: undefined, hour: undefined, minute: undefined }))}</small></span><span><strong>${escapeHtml(e.title)}</strong><br><span class="muted small">${escapeHtml(formatInTz(e.starts_at, tz(p), { weekday: 'short', day: undefined, month: undefined, year: undefined }))} Uhr</span></span></a>`)
+        .map((e) => `<a class="cm-mev" href="${gHref(p, g)}/events#e-${escapeHtml(e.id)}"><span class="d">${escapeHtml(formatInTz(e.starts_at, tz(p), { weekday: undefined, day: '2-digit', month: undefined, year: undefined, hour: undefined, minute: undefined }))}<small>${escapeHtml(formatInTz(e.starts_at, tz(p), { weekday: undefined, day: undefined, month: 'short', year: undefined, hour: undefined, minute: undefined }))}</small></span><span><strong>${escapeHtml(e.title)}</strong><br><span class="muted small">${escapeHtml(formatInTz(e.starts_at, tz(p), { weekday: 'short', day: undefined, month: undefined, year: undefined }))} at</span></span></a>`)
         .join('')}</div>`;
     };
 
@@ -481,7 +481,7 @@ ${opts.error ? `<div class="cm-err" role="alert">${escapeHtml(opts.error)}</div>
 <textarea name="body" placeholder="What would you like to share? **bold**, lists, links – @name mentions someone." maxlength="20000" aria-label="Text">${escapeHtml(d.body ?? '')}</textarea>
 <div class="cm-previews"></div>
 ${extras}
-<div class="cm-row"><select name="channel_id" aria-label="Kanal" style="max-width:240px">${writable.map((c) => `<option value="${escapeHtml(c.id)}"${c.id === sel ? ' selected' : ''}>${escapeHtml(`${c.emoji ? `${c.emoji} ` : ''}${c.name}`)}</option>`).join('')}</select>
+<div class="cm-row"><select name="channel_id" aria-label="Channel" style="max-width:240px">${writable.map((c) => `<option value="${escapeHtml(c.id)}"${c.id === sel ? ' selected' : ''}>${escapeHtml(`${c.emoji ? `${c.emoji} ` : ''}${c.name}`)}</option>`).join('')}</select>
 <label class="cm-pick cm-btn" hidden>${I.image} Image<input type="file" accept="image/png,image/jpeg,image/gif,image/webp" multiple data-images="${MAX_POST_IMAGES}" data-name="image" hidden></label>
 <span class="grow"></span><button class="btn">Publish</button></div>
 <span class="cm-hint">Up to ${MAX_POST_IMAGES} images (PNG, JPG, GIF, WebP, 3 MB each). Ctrl+Enter submits.</span>
@@ -541,7 +541,7 @@ ${extras}
 <div class="cm-grid"><section>
 ${chips}${top}
 ${current?.description ? `<p class="muted" style="margin:0 0 12px">${escapeHtml(current.description)}</p>` : ''}
-${lockedHere ? '' : current?.admin_only && !CAN.writeAnnouncements(roleIn(g, m.contact.id)) ? '<p class="cm-hint" style="margin:0 0 12px">In diesem Kanal schreibt nur das Team.</p>' : composer(p, m, g, open, current && !lockedHere ? current : null, opts)}
+${lockedHere ? '' : current?.admin_only && !CAN.writeAnnouncements(roleIn(g, m.contact.id)) ? '<p class="cm-hint" style="margin:0 0 12px">Only the team can post in this channel.</p>' : composer(p, m, g, open, current && !lockedHere ? current : null, opts)}
 ${filterBar}${feed}${pager}
 </section><aside class="cm-side"><nav class="cm-box cm-chlist" aria-label="Channels">${sideList}</nav>${meCard(p, m, g)}${side}${upcoming(p, g)}${about}</aside></div>`,
         opts.status,
@@ -903,7 +903,7 @@ ${rows.length ? `<ol class="cm-lb">${rows
             .map((l, i) => {
               const n = atLevel(i);
               const u = unlock(i + 1);
-              return `<div class="${myLvl === i + 1 ? 'on' : ''}"><b>${escapeHtml(l.name)}</b><span class="muted small">ab ${l.points} Punkten · ${total ? Math.round((n / total) * 100) : 0} %</span>${u.length ? `<br><span class="small">🔓 ${escapeHtml(u.join(', '))}</span>` : ''}</div>`;
+              return `<div class="${myLvl === i + 1 ? 'on' : ''}"><b>${escapeHtml(l.name)}</b><span class="muted small">from ${l.points} points · ${total ? Math.round((n / total) * 100) : 0} %</span>${u.length ? `<br><span class="small">🔓 ${escapeHtml(u.join(', '))}</span>` : ''}</div>`;
             })
             .join('')}</div></div></aside></div>`,
         );

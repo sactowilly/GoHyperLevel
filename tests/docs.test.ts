@@ -174,7 +174,14 @@ describe('what the running app has, against what the docs say', () => {
   it('the MCP tool count in the READMEs, docs/ai-tools.md and package.json is real', async () => {
     const key = (await t.api.post('/api/agency/api-keys', { name: 'docs', scope: 'read' })).data.key;
     const res = await t.api.raw('/mcp', { method: 'POST', headers: { authorization: `Bearer ${key}`, 'content-type': 'application/json' }, body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/list' }) });
-    const tools: string[] = ((await res.json()) as any).result.tools.map((x: any) => x.name);
+    const listed: any[] = (await res.json() as any).result.tools;
+    const tools: string[] = listed.map((x: any) => x.name);
+    expect(listed.find((x) => x.name === 'ghl_list_docs')).toMatchObject({
+      title: 'Reports & artifacts',
+      description: expect.stringContaining('List reports'),
+    });
+    expect(listed.find((x) => x.name === 'ghl_save_docs')?.title).toBe('Save reports and artifacts');
+    expect(listed.find((x) => x.name === 'ghl_assign_doc')?.description).toContain('agency inbox');
     expect(tools.length).toBeGreaterThan(200);
     const claimed = (text: string) => [...text.matchAll(/\b(\d{2,4})\+? (?:MCP[- ])?(?:tools|Werkzeuge[n]?)\b/g)].map((m) => Number(m[1]));
     const claims = [

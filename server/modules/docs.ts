@@ -91,8 +91,8 @@ const SELECT = `SELECT d.*, l.name AS project FROM docs d LEFT JOIN locations l 
 const TOOLS: Tool[] = [
   {
     name: 'ghl_list_docs',
-    title: 'Berichte & Artefakte',
-    description: 'Berichte, Claude-/ChatGPT-Artefakte, Codex-Aufgaben und Dokumente – pro Projekt (location_id) oder alle; unassigned=true zeigt den Eingang ohne Projekt.',
+    title: 'Reports & artifacts',
+    description: 'List reports, Claude and ChatGPT artifacts, Codex tasks, and documents for one project (`location_id`) or across the agency. Set `unassigned=true` to view the agency inbox.',
     inputSchema: { type: 'object', properties: { location_id: { type: 'string' }, unassigned: { type: 'boolean' }, query: { type: 'string' } } },
     annotations: { readOnlyHint: true, openWorldHint: false },
     run: (call, a) =>
@@ -102,9 +102,9 @@ const TOOLS: Tool[] = [
   },
   {
     name: 'ghl_save_docs',
-    title: 'Berichte & Artefakte ablegen',
+    title: 'Save reports and artifacts',
     description:
-      'Legt Dokumente per URL ab oder aktualisiert sie (z. B. Claude-Artefakte von claude.ai/artifact/…, ChatGPT-Canvas/-Chats oder Codex-Aufgaben von chatgpt.com – Art und Quelle werden dann erkannt, wenn kind/source fehlen). docs: [{url, title, kind: artifact|report|doc|session|link, location_id?, source?, session_url?, summary?, updated_at?}]. Ohne location_id landet ein neues Dokument im Eingang. Eine manuelle Zuordnung bleibt erhalten, außer force=true.',
+      'Save documents from a URL or update an existing one. Claude artifacts, ChatGPT canvases or chats, and Codex tasks are recognized automatically when `kind` or `source` is omitted. `docs` accepts [{url, title, kind: artifact|report|doc|session|link, location_id?, source?, session_url?, summary?, updated_at?}]. A new document without `location_id` goes to the agency inbox. Manual project assignments are preserved unless `force=true`.',
     inputSchema: {
       type: 'object',
       properties: { docs: { type: 'array', items: { type: 'object' } }, force: { type: 'boolean' } },
@@ -116,8 +116,8 @@ const TOOLS: Tool[] = [
   },
   {
     name: 'ghl_assign_doc',
-    title: 'Dokument einem Projekt zuordnen',
-    description: 'Ordnet ein Dokument (id aus ghl_list_docs) einem Projekt zu; location_id leer = zurück in den Eingang. pinned hebt es im Projekt hervor.',
+    title: 'Assign a document to a project',
+    description: 'Assign a document (ID from `ghl_list_docs`) to a project. Leave `location_id` empty to move it back to the agency inbox. Set `pinned=true` to highlight it in the project.',
     inputSchema: { type: 'object', properties: { id: { type: 'string' }, location_id: { type: 'string' }, pinned: { type: 'boolean' } }, required: ['id'] },
     annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false },
     agencyOnly: true,
