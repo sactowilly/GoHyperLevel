@@ -667,3 +667,11 @@ Translated the visible navigation, filters, action labels, status names, and liv
 Translated validation and failure text for SVG/logo uploads, community direct messages and staff notifications, appointment recurrence, Google Ads API errors, Nango proxy errors, and MCP OAuth redirect URI validation. Preserved validation rules, provider fields, routes, identifiers, and error behavior; updated regression expectations to English. The focused tests for SVG/logo validation, community messages, appointment recurrence, Google Ads, Nango, and MCP OAuth passed (120/120 across six suites).
 
 The latest whole-repository heuristic scan reports 1,926 display candidates, 1,210 documentation candidates, 133 visual-review assets, and 2 unscanned paths. Candidate counts include translation source IDs, dormant language branches, identifiers, fixtures, examples, and false positives; they are not counts of confirmed German user-visible text. Historical and operational guide passages, visual assets, and a fresh-install runtime walkthrough still need review. English-only coverage is not yet verified.
+
+## Continuation update (2026-12-07, invoice copy and documentation)
+
+Translated the remaining hard-coded invoice warning label to English and removed the stale catalog note that said the invoice legal panels were German. Reworked the invoicing guide's status labels, actions, settings, PDF and audit wording into English while preserving API routes, event and data values, legal references, and e-invoice standards.
+
+The English policy and invoice-flow tests passed (36/36). The app-wide English checker and docs checker passed (120 Markdown files). The production Vite/server/form-runtime pipeline and landing statistics/precompression passed; the existing ~700 KB engine chunk warning remains.
+
+The refreshed whole-repository heuristic scan reports 1,925 display candidates, 1,177 documentation candidates, 133 visual-review assets, and 2 unscanned paths. The figures are candidate queues, not confirmed untranslated-string counts. Historical changelog and other operational-guide passages, visual assets, and a fresh-install runtime walkthrough still need review. English-only coverage remains unverified.

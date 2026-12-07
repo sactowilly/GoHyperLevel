@@ -85,7 +85,7 @@ export function FinaliseModal({ inv, onClose, onDone, send, email }: { inv: any;
     const r = await act(() => api.post<any>(send ? `/api/invoices/${inv.id}/send` : `/api/invoices/${inv.id}/finalise`, {}), send ? 'Finalized and sent' : 'Invoice finalized');
     setBusy(false);
     if (r) {
-      if (r.warnings?.length) toast(`Hinweis: ${r.warnings[0]}`);
+      if (r.warnings?.length) toast(`Warning: ${r.warnings[0]}`);
       onDone(r);
     }
   };

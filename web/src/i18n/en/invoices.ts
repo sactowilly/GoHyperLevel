@@ -1,8 +1,7 @@
 import type { Catalog } from '../registry';
 
 /**
- * English – invoices, quotes, credit notes, subscriptions and products (pages/Payments.tsx). The legal panels of an invoice
- * (pages/InvoiceLegal.tsx: finalising, Storno, payments, e-invoice files) stay German in phase 1.
+ * English – invoices, quotes, credit notes, subscriptions and products (pages/Payments.tsx and pages/InvoiceLegal.tsx).
  */
 export default {
   // states, document titles from the server, units, intervals
