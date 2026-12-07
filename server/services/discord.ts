@@ -131,9 +131,9 @@ export function inviteUrl(appId: string): string {
 export const SUPPORT_COMMAND = {
   name: 'support',
   type: 1,
-  description: 'Nachricht an das Team schicken',
+  description: 'Send a message to the team',
   dm_permission: true,
-  options: [{ type: 3, name: 'nachricht', description: 'Deine Nachricht', required: true, max_length: 2000 }],
+  options: [{ type: 3, name: 'nachricht', description: 'Your message', required: true, max_length: 2000 }],
 };
 
 // --- Gateway -------------------------------------------------------------------------------

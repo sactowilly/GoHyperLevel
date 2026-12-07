@@ -87,8 +87,8 @@ export const sitePagesModule: Module = {
     const TOOLS: Tool[] = [
       {
         name: 'ghl_site_page_offline',
-        title: 'Seite offline nehmen oder wieder online stellen',
-        description: 'Nimmt eine einzelne Seite einer Website offline (Besucher sehen die 404-Seite, die Domain und andere Seiten bleiben online) oder stellt sie wieder online.',
+        title: 'Take a page offline or bring it back online',
+        description: 'Take a single website page offline (visitors see the 404 page; the domain and other pages stay online) or bring it back online.',
         inputSchema: { type: 'object', properties: { location_id: { type: 'string' }, page_id: { type: 'string' }, offline: { type: 'boolean' } }, required: ['location_id', 'page_id', 'offline'], additionalProperties: false },
         annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false },
         run: (call, a) => call.api('PUT', `/api/funnel-pages/${encodeURIComponent(a.page_id)}/offline`, { location: a.location_id, body: { offline: a.offline } }),

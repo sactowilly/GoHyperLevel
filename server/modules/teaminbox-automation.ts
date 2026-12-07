@@ -240,7 +240,7 @@ export const teamInboxAutomationModule: Module = {
         doc: 'The text can include merge fields. Mention teammates with @FirstName or @FirstName LastName; they receive an in-app and push notification, plus email if enabled. The note appears with a distinct style in the inbox as “Internal note.”',
         fields: [{ key: 'body', label: "Note", type: 'textarea', required: true, placeholder: '@Anna please follow up: {{contact.first_name}} asked about the quote' }],
         keywords: 'posteingang inbox interne notiz erwähnung mention team kommentar konversation',
-        sample: { body: '@Anna bitte nachfassen' },
+        sample: { body: '@Anna please follow up' },
       },
       run: (run, step, vars) => {
         try {

@@ -213,34 +213,34 @@ export const PROFILES: Profile[] = [
   {
     id: 'agency',
     label: "Agency",
-    text: 'Kunden betreuen: Posteingang, Pipeline, Kampagnen, Seiten, Berichte und Rechnungen.',
+    text: 'Manage customers: inbox, pipeline, campaigns, pages, reports, and invoices.',
     visible: ['boards', 'workspace', 'reports', 'project', 'conversations', 'calls', 'calendars', 'contacts', 'companies', 'opportunities', 'sales', 'tasks', 'pm', 'time', 'canvas', 'wiki', 'team-chat', 'campaigns', 'ads', 'workflows', 'social', 'video-studio', 'ki-studio', 'ai-studio', 'attribution', 'webinars', 'comment-dm', 'funnels', 'forms', 'invoices', 'contracts', 'products', 'dunning', 'calc', 'profit', 'reviews', 'accounting', 'agents', 'werkstatt', 'marktplatz', 'apps', 'academy'],
   },
   {
     id: 'coach',
-    label: 'Coach & Kurse',
-    text: 'Wissen verkaufen: Kurse, Community, Termine, Funnels, E-Mail und Zahlungen.',
+    label: 'Coach & Courses',
+    text: 'Sell expertise: courses, community, appointments, funnels, email, and payments.',
     visible: ['boards', 'workspace', 'reports', 'conversations', 'calendars', 'contacts', 'opportunities', 'sales', 'tasks', 'surveys', 'campaigns', 'ads', 'workflows', 'social', 'ki-studio', 'ai-studio', 'webinars', 'comment-dm', 'funnels', 'forms', 'courses', 'quizzes', 'community', 'invoices', 'products', 'payment-plans', 'dunning', 'calc', 'reviews', 'accounting', 'agents', 'apps', 'academy'],
   },
   {
     id: 'local',
-    label: 'Lokales Business / Handwerk',
-    text: 'Anfragen, Termine, Angebote und Rechnungen, dazu Bewertungen und eine einfache Website.',
+    label: 'Local Business / Trades',
+    text: 'Manage inquiries, appointments, quotes, and invoices, plus reviews and a simple website.',
     visible: ['boards', 'workspace', 'conversations', 'calls', 'calendars', 'contacts', 'companies', 'opportunities', 'sales', 'tasks', 'pm', 'time', 'campaigns', 'ads', 'workflows', 'social', 'funnels', 'forms', 'invoices', 'contracts', 'products', 'dunning', 'calc', 'profit', 'reviews', 'accounting', 'inventory', 'personal', 'apps', 'academy'],
   },
   {
     id: 'ecommerce',
     label: 'E-Commerce',
-    text: 'Käufer gewinnen und halten: Funnels, Produkte, Affiliates, Attribution, Support und Bewertungen.',
+    text: 'Attract and retain buyers with funnels, products, affiliates, attribution, support, and reviews.',
     visible: ['boards', 'workspace', 'reports', 'conversations', 'contacts', 'opportunities', 'sales', 'tasks', 'tickets', 'help-center', 'surveys', 'campaigns', 'ads', 'workflows', 'social', 'ki-studio', 'ai-studio', 'attribution', 'webinars', 'comment-dm', 'funnels', 'forms', 'invoices', 'products', 'payment-plans', 'dunning', 'affiliates', 'reviews', 'accounting', 'inventory', 'agents', 'apps', 'academy'],
   },
   {
     id: 'sales',
-    label: 'Vertriebsteam',
-    text: 'Pipeline, Anrufe, Firmen und Objekte, Lead-Scoring, Verträge und Auswertungen.',
+    label: 'Sales Team',
+    text: 'Manage pipelines, calls, companies and objects, lead scoring, contracts, and reporting.',
     visible: ['boards', 'workspace', 'reports', 'conversations', 'calls', 'calendars', 'contacts', 'companies', 'objects', 'opportunities', 'sales', 'tasks', 'team-chat', 'campaigns', 'workflows', 'attribution', 'lead-scoring', 'invoices', 'contracts', 'products', 'dunning', 'agents', 'apps', 'academy'],
   },
-  { id: 'all', label: "Everything", text: 'Nichts ausblenden – alle Bereiche bleiben im Menü.', visible: [...MODULE_IDS] },
+  { id: 'all', label: "Everything", text: 'Keep every section visible in the menu.', visible: [...MODULE_IDS] },
 ];
 export const PROFILE_IDS = PROFILES.map((p) => p.id);
 
@@ -460,7 +460,7 @@ export function cleanPrefs(input: unknown): Partial<{ [K in keyof Prefs]: Prefs[
         out.backdrop = oneOf(BACKDROPS, v, "Background");
         break;
       case 'backdrop_image':
-        if (v !== '' && !(typeof v === 'string' && BACKDROP_IMAGE_RE.test(v))) throw new Error('Hintergrundbild: bitte über „Bild hochladen“ wählen');
+        if (v !== '' && !(typeof v === 'string' && BACKDROP_IMAGE_RE.test(v))) throw new Error('Background image: choose it with “Upload image”');
         out.backdrop_image = v;
         break;
       case 'dept_tint':

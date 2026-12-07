@@ -342,7 +342,7 @@ export const ticketsModule: Module = {
         {
           ...ctx.body,
           subject: str(ctx.body.subject, "Subject", { max: 300 }) || `${call.direction === 'in' ? "Call" : 'Callback'} on ${when}`,
-          description: ctx.body.description ?? (call.transcription ? `Voicemail/Transkript:\n${call.transcription}` : `Anruf (${call.direction === 'in' ? 'eingehend' : 'ausgehend'}, ${call.status}) am ${when}.`),
+          description: ctx.body.description ?? (call.transcription ? `Voicemail/transcript:\n${call.transcription}` : `Phone call (${call.direction === 'in' ? 'inbound' : 'outbound'}, ${call.status}) on ${when}.`),
           contact_id: call.contact_id,
           source: 'Telefon',
           channel: ctx.body.channel ?? 'sms',

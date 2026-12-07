@@ -171,8 +171,8 @@ UPDATE pm_statuses SET name = CASE name
       });
       assoc.registerType({
         type: 'pm_project',
-        label: 'Projekt (Planung)',
-        plural: 'Projekte (Planung)',
+        label: 'Project (Planning)',
+        plural: 'Projects (Planning)',
         icon: 'kanban',
         table: 'pm_projects',
         get: (loc: string, rid: string) => {

@@ -187,14 +187,14 @@ describe('wiki: page tree', () => {
     const tpls = (await admin('GET', '/api/wiki/templates')).data;
     expect(tpls.map((x: any) => x.key)).toEqual(expect.arrayContaining(['meeting', 'sop', 'brief', 'handbook']));
     const meeting = (await admin('POST', '/api/wiki/pages', { space_id: space, template: 'meeting' })).data;
-    expect(meeting.title).toMatch(/^Meeting \d{2}\.\d{2}\.\d{4}$/);
+    expect(meeting.title).toMatch(/^Meeting \d{2}\/\d{2}\/\d{4}$/);
     expect(meeting.body).toContain('## Agenda');
     expect(meeting.body).toContain('Chef'); // {{autor}}
     expect(meeting.html).toContain('<table');
     expect(meeting.html).toContain('type="checkbox"');
     const hb = (await admin('POST', '/api/wiki/pages', { space_id: space, template: 'handbook' })).data;
-    expect(hb.title).toBe('Willkommen bei Testfirma');
-    expect(hb.children.map((c: any) => c.title)).toEqual(['Erste Woche', 'Tools & Zugänge', 'Team & Kultur']);
+    expect(hb.title).toBe('Welcome to Testfirma');
+    expect(hb.children.map((c: any) => c.title)).toEqual(['First week', 'Tools & access', 'Team & culture']);
     expect((await admin('POST', '/api/wiki/pages', { space_id: space, template: 'gibtsnicht' })).status).toBe(400);
   });
 });
@@ -625,7 +625,7 @@ describe('wiki: help center and AI', () => {
     expect(art.status).toBe('published');
     expect(art.title).toBe('Rechnung ändern');
     // the help center's renderer has no checklists/tables/callouts and no internal links: converted
-    expect(art.body).toContain('**Tipp:**');
+    expect(art.body).toContain('**Tip:**');
     expect(art.body).toContain('☐ Schritt eins');
     expect(art.body).toContain('☑ Schritt zwei');
     expect(art.body).toContain('- **Feld:** Name · **Wert:** Max');
@@ -720,7 +720,7 @@ describe('wiki: MCP tools and keys', () => {
     expect((await rpc('ghl_wiki_get', { page_id: id })).structuredContent.markdown).toBe('## Notizen\n\n- [ ] prüfen\n\n- [ ] nachfassen');
     const stale = await rpc('ghl_wiki_upsert_page', { page_id: id, body: 'weg', base_version: 1 });
     expect(stale.isError).toBe(true);
-    expect(stale.content[0].text).toContain('inzwischen');
+    expect(stale.content[0].text).toContain('in the meantime');
     // the same title in the same space is the same page (upsert)
     const again = await rpc('ghl_wiki_upsert_page', { title: 'Von Claude', body: 'Ersetzt', space: 'Team-Wiki' });
     expect(again.structuredContent).toMatchObject({ created: false, id });

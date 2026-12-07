@@ -169,7 +169,7 @@ async function sendOne(app: App, campaign: any, c: Contact, variant: string): Pr
 
 /** A recipient stays 'sending' only while its message is on the way; one older than this was left behind by a restart. */
 const SENDING_STALE_MS = 30 * 60_000;
-const SEND_INTERRUPTED = 'Versand unterbrochen (Neustart) – nicht noch einmal gesendet, um keine doppelte Nachricht zu riskieren';
+const SEND_INTERRUPTED = 'Sending interrupted (restart) — not sent again to avoid a duplicate message';
 
 /**
  * Sends the next batch of a campaign that is sending; returns how many went out. The size of the batch is the campaign's own speed

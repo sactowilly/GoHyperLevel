@@ -58,7 +58,7 @@ export const pmAutomationModule: Module = {
         const base = taskFromTemplate(app, run.location_id, { title: render(String(step.title ?? ''), vars) || "Task", description: render(String(step.description ?? ''), vars), priority: step.priority, due_in_days: step.due_in_days === '' || step.due_in_days === undefined ? undefined : Number(step.due_in_days), subtasks: Array.isArray(step.subtasks) ? step.subtasks.map((s: string) => render(String(s), vars)) : undefined }, tz, { project_id: step.project_id || undefined, contact_id: run.contact_id });
         const assignee = step.assignee && team(app, run.location_id).some((p) => p.id === step.assignee) ? [step.assignee] : undefined;
         const t = createTask(app, run.location_id, { ...base, assignees: assignee }, WORKFLOW_ACTOR);
-        return `Aufgabe „${t.title}“ im Projekt ${t.project?.name ?? ''} angelegt`;
+        return `Task “${t.title}” created in project ${t.project?.name ?? ''}`;
       },
       pm_move_task: async (run: any, step: any, vars: any) => {
         const t = target(run, step, vars);

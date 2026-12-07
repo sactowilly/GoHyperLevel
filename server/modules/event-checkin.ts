@@ -92,7 +92,7 @@ export const eventCheckinModule: Module = {
       const a = apptByToken(hit.manage_token);
       const who = [a.first_name, a.last_name].filter(Boolean).join(' ') || a.email || '';
       const out = { appointment_id: a.id, name: who, calendar: a.calendar_name, start_at: a.start_at };
-      if (a.status === 'cancelled') throw new HttpError(409, `Cancelled: ${who || 'dieser Termin'}, ${a.calendar_name}`);
+      if (a.status === 'cancelled') throw new HttpError(409, `Cancelled: ${who || 'this appointment'}, ${a.calendar_name}`);
       if (a.checked_in_at) return { ...out, status: 'already', checked_in_at: a.checked_in_at };
       await callRoute(app, ctx, 'PATCH', `/api/appointments/${encodeURIComponent(a.id)}`, { status: 'showed' });
       const at = new Date().toISOString();

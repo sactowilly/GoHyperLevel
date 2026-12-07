@@ -336,8 +336,8 @@ export const cloudAccountModule: Module = {
     router.get('/api/cloud/export', 'user', (ctx) => {
       const t = requireTenant(app, ctx);
       const r = exportTenant(app, { id: t.id, name: t.name }, tenantLocationIds(app, t.id));
-      logCloudEvent(app, t.id, 'export', `${r.tables} Tabellen, ${r.rows} Zeilen, ${r.files} Dateien`);
-      app.services.audit?.({ ctx, action: 'cloud.export', summary: `${r.tables} Tabellen, ${r.files} Dateien`, locationId: t.location_id });
+      logCloudEvent(app, t.id, 'export', `${r.tables} tables, ${r.rows} rows, ${r.files} files`);
+      app.services.audit?.({ ctx, action: 'cloud.export', summary: `${r.tables} tables, ${r.files} files`, locationId: t.location_id });
       return { __raw: true, status: 200, headers: { 'content-type': 'application/zip', 'content-disposition': `attachment; filename="export-${slugify(t.slug)}-${new Date().toISOString().slice(0, 10)}.zip"`, 'cache-control': 'no-store' }, body: r.zip };
     });
 

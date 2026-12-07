@@ -416,7 +416,7 @@ export const ssoModule: Module = {
         outcome = flow.mode === 'link' ? linkOutcome(p, flow, ident) : decide(p, ident);
       } catch (e) {
         const expected = e instanceof LoginError || e instanceof JoseError || e instanceof OidcError || e instanceof PolicyError;
-        const msg = expected ? (e as Error).message : `Anmeldung fehlgeschlagen: ${(e as Error).message}`.slice(0, 300);
+        const msg = expected ? (e as Error).message : `Sign-in failed: ${(e as Error).message}`.slice(0, 300);
         if (!expected) console.error('[sso]', flow.provider, e);
         app.services.audit?.({ ctx, action: 'login.sso_failed', summary: `${labelOf(flow.provider)}: ${msg}`.slice(0, 300) });
         outcome = { kind: 'error', data: { message: msg } };

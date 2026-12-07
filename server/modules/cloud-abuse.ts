@@ -133,7 +133,7 @@ export const cloudAbuseModule: Module = {
       if (!t) return;
       const f = flagsOf(t.id);
       if (!f?.suspended_at || SUSPENDED_OPEN.test(ctx.path)) return;
-      throw new HttpError(403, `This account is suspended: ${f.suspend_reason}.${support() ? ` Fragen und Widerspruch: ${support()}.` : ''} You can still export your data.`);
+      throw new HttpError(403, `This account is suspended: ${f.suspend_reason}.${support() ? ` Questions or appeals: ${support()}.` : ''} You can still export your data.`);
     });
 
     // --- sites and forms offline: the public routes of a blocked customer answer 410 --------------------------------

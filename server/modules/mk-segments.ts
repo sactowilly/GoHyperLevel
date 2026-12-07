@@ -44,11 +44,11 @@ const TRIGGERS: TriggerMeta[] = [
 
 const DEFINITION_HELP =
   `Definition: {type:"group", op:"and"|"or", items:[…]} — items are conditions or nested groups (up to ${MAX_DEPTH} levels and ${MAX_NODES} conditions). ` +
-  'Bedingungen: {type:"tag", tag, has:true|false} · {type:"field", field:"city"|"custom.key", op:"eq|neq|contains|not_contains|starts|empty|not_empty|gt|lt|gte|lte|before|after", value} · ' +
+  'Conditions: {type:"tag", tag, has:true|false} · {type:"field", field:"city"|"custom.key", op:"eq|neq|contains|not_contains|starts|empty|not_empty|gt|lt|gte|lte|before|after", value} · ' +
   '{type:"email", event:"opened|clicked|not_opened|received", campaign_id?, days?} · {type:"page", url_contains, days?} · {type:"purchase", product_id?, bought:true|false, days?} · ' +
   '{type:"form", form_id?, submitted:true|false, days?} · {type:"consent", channel:"email|sms|whatsapp", state:"granted|missing"} · {type:"activity", op:"within|older_than|never", days} · ' +
   '{type:"created", op:"within|older_than", days} · {type:"engagement", state:"active|inactive", days, min_received?} · {type:"email_check", verdict:"ok|risky|invalid|unchecked"} · {type:"dnd", value:true|false} · {type:"segment", segment_id}. ' +
-  'Jede Bedingung kann mit negate:true umgekehrt werden.';
+  'Set negate:true to invert any condition.';
 
 const TOOLS: Tool[] = [
   {
@@ -272,7 +272,7 @@ export const mkSegmentsModule: Module = {
           entered += r.entered;
           left += r.left;
         } catch (e) {
-          console.error('[segments] Beobachtung fehlgeschlagen', s.id, (e as Error).message);
+          console.error('[segments] Monitoring failed', s.id, (e as Error).message);
         }
       }
       return { entered, left };
@@ -288,7 +288,7 @@ export const mkSegmentsModule: Module = {
         try {
           watch(s);
         } catch (e) {
-          console.error('[segments] Beobachtung fehlgeschlagen', s.id, (e as Error).message);
+          console.error('[segments] Monitoring failed', s.id, (e as Error).message);
         }
         await new Promise<void>((r) => setImmediate(r));
       }

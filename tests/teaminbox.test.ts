@@ -346,7 +346,7 @@ describe('automatic assignment', () => {
     await anna('DELETE', `/api/team-people/away/${t.app.db.get<any>('SELECT id FROM team_away WHERE user_id = ?', ids.anna)!.id}`);
     await inbound(t.app.db.get<any>('SELECT email FROM contacts WHERE id = ?', conv(owned).contact_id)!.email, 'noch eine');
     expect(conv(owned).assignee_id).toBe(ids.anna);
-    expect(t.app.db.get<any>(`SELECT body FROM inbox_timeline WHERE conversation_id = ? AND type = 'auto'`, owned)?.body).toMatch(/abwesend/);
+    expect(t.app.db.get<any>(`SELECT body FROM inbox_timeline WHERE conversation_id = ? AND type = 'auto'`, owned)?.body).toMatch(/away/);
     await ben('PUT', '/api/team-people/me', { paused: false });
   });
 

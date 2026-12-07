@@ -106,7 +106,7 @@ export const pushModule: Module = {
 
     async function pushNotify(input: PushInput) {
       const users = (input.userIds ?? (input.locationId ? audience(input.locationId, input.kind) : [])).filter((u) => input.kind === 'test' || prefsOf(u)[input.kind] !== false);
-      const title = str(input.title, "Title").slice(0, 120) || 'Benachrichtigung';
+      const title = str(input.title, "Title").slice(0, 120) || 'Notification';
       const body = String(input.body ?? '').replace(/\s+/g, ' ').trim().slice(0, 300);
       const url = String(input.url ?? '/app').startsWith('/') ? String(input.url ?? '/app') : '/app';
       const actions = (input.actions ?? [])
@@ -302,7 +302,7 @@ export const pushModule: Module = {
             body: list.length === 1 ? (list[0].description || app.location(loc.id)?.name || '') : list.map((t) => t.title).join(' · '),
             url: '/app/tasks',
             tag: `due-${loc.id}-${today}`,
-          }).catch((e) => console.error('[push] fällig', (e as Error).message));
+          }).catch((e) => console.error('[push] due task', (e as Error).message));
         }
       }
       db.run('DELETE FROM push_task_seen WHERE at < ?', new Date(at.getTime() - 14 * 864e5).toISOString());

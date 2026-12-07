@@ -816,7 +816,7 @@ export const stripeModule: Module = {
         }
       }
       if (state === 'paid' && found?.link?.redirect_url) return redirect(found.link.redirect_url, 303);
-      const name = found?.p.name ?? 'deinen Kauf';
+      const name = found?.p.name ?? 'your purchase';
       const msg =
         state === 'paid' ? 'Your payment has been received. Your invoice will arrive by email shortly.'
         : state === 'pending' ? 'Your payment is processing (for example, a SEPA direct debit). You will receive an email once it is confirmed.'

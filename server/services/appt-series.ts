@@ -313,7 +313,7 @@ async function notifySeries(app: App, s: SeriesRow, cal: CalendarRow, what: 'boo
   );
   const list = next.map((a) => `- ${formatInTz(a.start_at, cal.timezone)}`).join('\n');
   const rule = describeRecurrence(ruleOf(s));
-  const hello = `Hallo${c.first_name ? ` ${c.first_name}` : ''},\n\n`;
+  const hello = `Hello${c.first_name ? ` ${c.first_name}` : ''},\n\n`;
   const body =
     what === 'cancelled'
       ? `${hello}your appointment series “${cal.name}” is canceled${fromDay ? ` starting ${formatInTz(zonedToUtc(fromDay, '12:00', cal.timezone), cal.timezone, { hour: undefined, minute: undefined })}` : ''}.\n\nBook a new appointment here: ${app.baseUrl()}/book/${cal.slug}\n\n${loc.name}`

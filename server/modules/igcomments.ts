@@ -149,7 +149,7 @@ export const igCommentsModule: Module = {
         summary: 'A comment or story reply matches a Comment-to-DM rule.',
         doc: 'The contact is the person who commented (created or matched to an existing contact). {{event.text}} is the comment, {{event.keyword}} is the matching keyword, {{event.dm_sent}} indicates whether the private message was sent, and {{event.platform}} is instagram or facebook. The rule starts its selected workflow template; use this trigger for additional workflows.',
         fields: [{ key: 'rule_id', label: 'Only this rule (ID)', type: 'text' }, { key: 'platform', label: 'Only this platform', type: 'select', options: [['instagram', 'Instagram'], ['facebook', 'Facebook']] }],
-        sample: { ruleId: 'r1', rule: { id: 'r1', name: 'Stichwort „guide“' }, kind: 'comment', platform: 'instagram', commentId: '178…', mediaId: '179…', text: 'Guide bitte 🙏', keyword: 'guide', dm_sent: true, public_reply_sent: true },
+        sample: { ruleId: 'r1', rule: { id: 'r1', name: 'Keyword “guide”' }, kind: 'comment', platform: 'instagram', commentId: '178…', mediaId: '179…', text: 'Please send the guide 🙏', keyword: 'guide', dm_sent: true, public_reply_sent: true },
         keywords: 'instagram facebook kommentar manychat stichwort keyword dm lead magnet story',
       },
     ]);

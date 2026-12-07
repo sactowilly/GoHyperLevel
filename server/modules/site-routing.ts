@@ -315,7 +315,7 @@ export const siteRoutingModule: Module = {
         id: 'search',
         name: "Search",
         slug: 'search',
-        seo: { title: q ? `Suche: ${q}` : "Search" },
+        seo: { title: q ? `Search: ${q}` : "Search" },
         layout: {},
         blocks: [{ id: 'search1', type: 'search', q, results: hits.map((h) => ({ title: h.title, url: h.url, snippet: h.snippet, label: h.label })), padding: 56 }],
       };

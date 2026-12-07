@@ -148,7 +148,7 @@ export const composioAutomationModule: Module = {
           s = { action: 'answer', answer: r.text };
         }
         if (s.action === 'answer' || !s.action) {
-          const answer = String(s.answer ?? '').trim() || 'Fertig.';
+          const answer = String(s.answer ?? '').trim() || 'Done.';
           steps.push({ action: 'answer', detail: answer });
           return { answer, steps };
         }
@@ -159,9 +159,9 @@ export const composioAutomationModule: Module = {
             return null;
           });
           if (!found) continue;
-          const detail = found.length ? await toolBlock(loc, found.slice(0, 5).map((t) => t.slug)) : '(nichts gefunden)';
+          const detail = found.length ? await toolBlock(loc, found.slice(0, 5).map((t) => t.slug)) : '(nothing found)';
           history.push(`search „${q}“ → ${found.length} Aktion(en):\n${detail}`);
-          steps.push({ action: 'search', detail: `Suche „${q}“: ${found.map((t) => t.slug).join(', ') || 'nichts'}` });
+          steps.push({ action: 'search', detail: `Search “${q}”: ${found.map((t) => t.slug).join(', ') || 'nothing'}` });
           continue;
         }
         const tool = String(s.tool ?? '').trim();

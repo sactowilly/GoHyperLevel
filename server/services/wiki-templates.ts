@@ -31,14 +31,14 @@ export const WIKI_TEMPLATES: WikiTemplate[] = [
 1. First item
 2. Second item
 
-## Notizen
+## Notes
 -
 
-## Entscheidungen
+## Decisions
 > [!TIP] Decision
 > What was decided, and by whom?
 
-## Aufgaben
+## Action items
 - [ ] Action item – owner – due date
 - [ ] Action item – owner – due date
 
@@ -60,17 +60,17 @@ export const WIKI_TEMPLATES: WikiTemplate[] = [
 | **Applies to** | {{projekt}} |
 | **Last reviewed** | {{datum}} |
 
-## Voraussetzungen
+## Prerequisites
 - Access to …
 - Template / materials …
 
-## Schritte
+## Steps
 1. First step – what exactly happens?
 2. Second step
 3. Third step
 4. Review and document the result
 
-## Checkliste vor dem Abschluss
+## Pre-completion checklist
 - [ ] Everything is complete
 - [ ] Customer has been informed
 - [ ] Result has been filed
@@ -92,39 +92,39 @@ Contact: {{autor}}
     body: `> [!NOTE] At a glance
 > What is this about, who is it for, and how will we know it succeeded?
 
-## Ziel
+## Goal
 -
 
 ## Background
 Why now? What prompted this?
 
-## Zielgruppe
+## Audience
 -
 
-## Umfang
+## Scope
 **Included:**
 - …
 
 **Not included:**
 - …
 
-## Meilensteine
+## Milestones
 | Milestone | Owner | Due |
 |---|---|---|
 | Kick-off | {{autor}} | |
 | First draft | | |
 | Approval | | |
 
-## Budget & Zeitplan
+## Budget & timeline
 -
 
-## Risiken
+## Risks
 - [ ] Risk – mitigation
 
-## Beteiligte
+## Stakeholders
 - {{autor}} (Project lead)
 
-*Stand: {{datum}}*
+*As of: {{datum}}*
 `,
   },
   {
@@ -154,12 +154,12 @@ Why now? What prompted this?
       {
         title: 'First week',
         icon: '📅',
-        body: `## Tag 1
+        body: `## Day 1
 - [ ] Get access (email, CRM, team chat)
 - [ ] Meet the team
 - [ ] Read this handbook
 
-## Tag 2–3
+## Days 2–3
 - [ ] Shadow a customer case
 - [ ] Review the key processes (SOPs)
 - [ ] Take on a first small task
@@ -174,7 +174,7 @@ Why now? What prompted this?
         icon: '🧰',
         body: `| Tool | Purpose | Access through |
 |---|---|---|
-| HyperLevel | CRM, Posteingang, Aufgaben | {{autor}} |
+| HyperLevel | CRM, inbox, tasks | {{autor}} |
 | Team chat | Quick coordination | Invitation in the CRM |
 | Wiki | Knowledge and processes | You already have access |
 

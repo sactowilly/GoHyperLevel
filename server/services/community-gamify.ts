@@ -154,7 +154,7 @@ export function awardBadge(app: App, g: any, contactId: string, badge: Badge, by
   if (!r.changes) return false;
   logActivity(app, g.location_id, contactId, 'community.badge', `Earned badge “${badge.name}” (${g.name})`);
   if (badge.points) award(app, g, contactId, badge.points, 'badge', badge.id);
-  notify(app, g, [contactId], { kind: 'badge', text: `Neues Abzeichen: ${badge.emoji ? `${badge.emoji} ` : ''}${badge.name}` });
+  notify(app, g, [contactId], { kind: 'badge', text: `New badge: ${badge.emoji ? `${badge.emoji} ` : ''}${badge.name}` });
   app.events.emit(g.location_id, 'community.badge_earned', { contactId, groupId: g.id, group: { id: g.id, name: g.name }, badge: { id: badge.id, name: badge.name, emoji: badge.emoji }, by });
   return true;
 }

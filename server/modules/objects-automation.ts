@@ -151,7 +151,7 @@ export const objectsAutomationModule: Module = {
         if (target === 'trigger') ids = [triggerRecord(run, object)?.id].filter(Boolean) as string[];
         else if (target === 'primary' && object === 'company') ids = [A.primary(loc, contactRef(run), 'company')].filter(Boolean) as string[];
         else ids = A.list(loc, contactRef(run), { type: object, label: step.label || undefined }).map((l) => l.record_id);
-        if (!ids.length) return 'kein Datensatz';
+        if (!ids.length) return 'No records found';
         for (const rid of ids.slice(0, 50)) {
           if (object === 'company') updateCompany(app, loc, rid, companyInput(values), {});
           else updateRecord(app, loc, needType(loc, object), rid, { properties: values }, {});

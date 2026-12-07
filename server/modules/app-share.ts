@@ -29,8 +29,8 @@ export const appShareModule: Module = {
       }
       if (!link && !note && !fileUrl) throw bad("Nothing to share (url, text or file)");
       const title = str(b.title, "Title", { max: 200 }) || fileName || link.replace(/^https?:\/\//, '').slice(0, 120) || note.slice(0, 120);
-      const description = [note, link, fileUrl && `Datei: ${fileUrl}`].filter(Boolean).join('\n\n');
-      const task = await callRoute(app, ctx, 'POST', '/api/tasks', { locationId: loc.id, body: { title: `Geteilt: ${title}`.slice(0, 300), description, contact_id: b.contact_id || null } });
+      const description = [note, link, fileUrl && `File: ${fileUrl}`].filter(Boolean).join('\n\n');
+      const task = await callRoute(app, ctx, 'POST', '/api/tasks', { locationId: loc.id, body: { title: `Shared: ${title}`.slice(0, 300), description, contact_id: b.contact_id || null } });
       return { ok: true, task_id: task.id, file_url: fileUrl || null };
     });
   },

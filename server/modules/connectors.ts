@@ -104,7 +104,7 @@ export const connectorsModule: Module = {
         }
         const s = String(v).trim();
         if (s.length > (f.max ?? 500)) throw bad(`${f.label} is too long`);
-        if (f.pattern && !f.pattern.test(s)) throw bad(f.patternHint ?? `${f.label} sieht nicht richtig aus`);
+        if (f.pattern && !f.pattern.test(s)) throw bad(f.patternHint ?? `${f.label} does not look valid`);
         data[f.key] = f.secret ? sealSecret(app, s) : s;
       }
       const missing = d.fields.filter((f) => f.required && !data[f.key]).map((f) => f.label);

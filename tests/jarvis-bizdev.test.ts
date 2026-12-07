@@ -189,9 +189,9 @@ describe('the growth review (services/growth-review.ts)', () => {
   });
 
   it('the initiative’s rules vary their sentence per record and day', () => {
-    const says = Array.from({ length: 8 }, (_, i) => rulesSuggestions({ steps: [{ key: 'deal:o1', label: '„Relaunch“ nachfassen', entity: { type: 'opportunity', id: 'o1', label: 'Relaunch' } }], candidates: [{ ref: 'h1', type: 'opportunity', id: 'o1', label: 'Relaunch', facts: 'offener Deal' }], level: 'high', history: [], now: NOW + i * DAY, lang: 'de' })[0].say);
+    const says = Array.from({ length: 8 }, (_, i) => rulesSuggestions({ steps: [{ key: 'deal:o1', label: 'Follow up “Relaunch”', entity: { type: 'opportunity', id: 'o1', label: 'Relaunch' } }], candidates: [{ ref: 'h1', type: 'opportunity', id: 'o1', label: 'Relaunch', facts: 'open deal' }], level: 'high', history: [], now: NOW + i * DAY, lang: 'de' })[0].say);
     expect(new Set(says).size).toBeGreaterThan(1);
-    for (const s of says) expect(s).toContain('„Relaunch“ nachfassen');
+    for (const s of says) expect(s).toContain('Follow up “Relaunch”');
   });
 
   it('the role prompt names every business area, the € priority, 1–3 next actions and what was said lately', () => {

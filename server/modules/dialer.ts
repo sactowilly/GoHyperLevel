@@ -232,7 +232,7 @@ export const dialerModule: Module = {
       const out: Record<string, unknown> = {};
       if (b.name !== undefined || !cur) out.name = str(b.name ?? cur?.name, 'Name', { required: true, max: 100 });
       if (b.status !== undefined) {
-        if (!['active', 'paused', 'archived'].includes(b.status)) throw bad("Status: aktiv, pausiert or archiviert");
+        if (!['active', 'paused', 'archived'].includes(b.status)) throw bad('Status must be active, paused, or archived');
         out.status = b.status;
       }
       if (b.notes !== undefined) out.notes = str(b.notes, "Note", { max: 2000 });

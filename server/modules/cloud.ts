@@ -485,7 +485,7 @@ export async function eraseTenant(app: App, t: Tenant, why: string): Promise<{ r
     );
     logCloudEvent(app, t.id, 'deleted', why);
   });
-  app.services.audit?.({ action: 'cloud.deleted', summary: `${why} (${out.rows} Zeilen, ${out.files} Dateien)`, actor: 'Cloud', entityId: t.id });
+  app.services.audit?.({ action: 'cloud.deleted', summary: `${why} (${out.rows} rows, ${out.files} files)`, actor: 'Cloud', entityId: t.id });
   return out;
 }
 
