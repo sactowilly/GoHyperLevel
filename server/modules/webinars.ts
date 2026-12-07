@@ -94,7 +94,7 @@ export const webinarsModule: Module = {
   register(app) {
     const { db, router } = app;
     const dir = join(app.config.dataDir, 'webinars');
-    const actor = (ctx: Ctx) => ctx.user?.name || (ctx.via === 'mcp' ? 'MCP' : ctx.viaApiKey ? 'API-Schlüssel' : '');
+    const actor = (ctx: Ctx) => ctx.user?.name || (ctx.via === 'mcp' ? 'MCP' : ctx.viaApiKey ? 'API key' : '');
 
     const mine = (ctx: Ctx, wid = ctx.params.id): Webinar => {
       const w = getWebinar(app, { id: wid }, ctx.locationId);

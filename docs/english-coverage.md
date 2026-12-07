@@ -527,3 +527,9 @@ Translated the Android reviews-widget count label to English and translated its 
 Translated German UI references and examples in the Agent guide while preserving its existing anchor IDs. Source review also found a file-lock error that bypassed the frontend catalog; it now returns English copy, and its regression expectations were updated.
 
 The app-wide i18n checker, 147-file docs checker, server TypeScript check, and `git diff --check` passed. The focused Office Vitest files produced no test output during startup and were interrupted; their tests are not reported as passing. The Android preview images and full English-only audit remain open.
+
+## Continuation update (2026-12-07, webinar and voice validation)
+
+Translated webinar schedule/video validation errors, publish warnings, room configuration error labels, the default offer button, calendar metadata, workflow trigger keywords, API-key audit actor text, and the public embed title. Updated stale German webinar test expectations and samples while keeping API enum values and route IDs intact. Translated the spoken call filler, wiki read-only access errors, streaming speech-provider errors, and voice WebSocket payload-size errors. German legacy call greetings remain only as migration match values; `withVoiceDefaults` converts them to the English defaults.
+
+Verification passed: webinar pure suite (33/33), webinar HTTP/API suite (23/23 with loopback), voice-phone and English voice suites (32/32), focused wiki read-only denial test (1 passed), server TypeScript check, docs checker (147 files), and `git diff --check`. The focused wiki command skipped the other 30 cases by name filter. The full fork audit and visual-asset review remain incomplete, including the German Android preview images.

@@ -97,7 +97,9 @@ describe('wiki: access', () => {
     const ro = (await admin('POST', '/api/wiki/spaces', { name: 'Handbuch (lesen)', team_access: 'view' })).data.id;
     const p = (await admin('POST', '/api/wiki/pages', { space_id: ro, title: 'Regeln', body: 'Pünktlich sein' })).data;
     expect((await reader('GET', `/api/wiki/pages/${p.id}`)).data).toMatchObject({ title: 'Regeln', access: 'view' });
-    expect((await reader('PATCH', `/api/wiki/pages/${p.id}`, { body: 'x' })).status).toBe(403);
+    const deniedEdit = await reader('PATCH', `/api/wiki/pages/${p.id}`, { body: 'x' });
+    expect(deniedEdit.status).toBe(403);
+    expect(deniedEdit.data.error).toBe('This space is read-only for you');
     expect((await reader('DELETE', `/api/wiki/pages/${p.id}`)).status).toBe(403);
     expect((await reader('POST', `/api/wiki/pages/${p.id}/comments`, { body: 'Danke!' })).status).toBe(200);
     // checklists in a read-only page are not clickable

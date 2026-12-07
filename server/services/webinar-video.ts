@@ -37,7 +37,7 @@ export function httpsUrl(v: unknown, what = 'Link'): string {
   } catch {
     throw new VideoError(`${what}: please give a full address with https://`);
   }
-  if (u.protocol !== 'https:') throw new VideoError(`${what}: nur https:// ist erlaubt (Browser blockieren gemischte Inhalte)`);
+  if (u.protocol !== 'https:') throw new VideoError(`${what}: only https:// addresses are allowed (browsers block mixed content)`);
   if (u.username || u.password) throw new VideoError(`${what}: credentials do not belong in the address`);
   return u.href;
 }
@@ -45,7 +45,7 @@ export function httpsUrl(v: unknown, what = 'Link'): string {
 /** Validates a video source from the editor or the API. YouTube and Vimeo links of any form are reduced to their id. */
 export function cleanVideo(input: unknown): VideoSource {
   if (input === undefined || input === null || input === '') return NO_VIDEO;
-  if (typeof input !== 'object' || Array.isArray(input)) throw new VideoError('Video: Objekt erwartet');
+  if (typeof input !== 'object' || Array.isArray(input)) throw new VideoError('Video source must be an object');
   const i = input as Record<string, any>;
   const type = String(i.type ?? 'none');
   switch (type) {
@@ -53,7 +53,7 @@ export function cleanVideo(input: unknown): VideoSource {
       return NO_VIDEO;
     case 'upload': {
       const id = String(i.upload_id ?? '').trim();
-      if (!/^[A-Za-z0-9]{8,32}$/.test(id)) throw new VideoError('Video: Upload fehlt');
+      if (!/^[A-Za-z0-9]{8,32}$/.test(id)) throw new VideoError('Video upload is required');
       return { type, upload_id: id, name: String(i.name ?? '').slice(0, 200) };
     }
     case 'url': {
@@ -66,21 +66,21 @@ export function cleanVideo(input: unknown): VideoSource {
     case 'vimeo': {
       const raw = String(i.id ?? i.url ?? '').trim();
       const embed = embedOf(raw) ?? (type === 'youtube' && /^[\w-]{11}$/.test(raw) ? ({ type: 'youtube', id: raw } as VideoSource) : type === 'vimeo' && /^\d{5,12}$/.test(raw) ? ({ type: 'vimeo', id: raw } as VideoSource) : undefined);
-      if (!embed || embed.type !== type) throw new VideoError(type === 'youtube' ? 'YouTube: bitte den Link oder die Video-ID angeben' : 'Vimeo: bitte den Link oder die Video-ID angeben');
+      if (!embed || embed.type !== type) throw new VideoError(type === 'youtube' ? 'YouTube: provide a link or video ID' : 'Vimeo: provide a link or video ID');
       return embed;
     }
     case 'studio_clip': {
       const id = String(i.clip_id ?? '').trim();
-      if (!ID.test(id)) throw new VideoError('Video-Studio: Clip fehlt');
+      if (!ID.test(id)) throw new VideoError('Video Studio clip is required');
       return { type, clip_id: id, title: String(i.title ?? '').slice(0, 200) };
     }
     case 'studio_upload': {
       const id = String(i.upload_id ?? '').trim();
-      if (!ID.test(id)) throw new VideoError('Video-Studio: Upload fehlt');
+      if (!ID.test(id)) throw new VideoError('Video Studio upload is required');
       return { type, upload_id: id, name: String(i.name ?? '').slice(0, 200) };
     }
     default:
-      throw new VideoError(`Videoquelle „${type.slice(0, 30)}“ gibt es nicht (${VIDEO_TYPES.join(', ')})`);
+      throw new VideoError(`Unknown video source “${type.slice(0, 30)}” (expected one of: ${VIDEO_TYPES.join(', ')})`);
   }
 }
 

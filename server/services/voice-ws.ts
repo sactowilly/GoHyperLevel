@@ -75,11 +75,11 @@ export class FrameParser {
       } else if (len === 127) {
         if (b.length < 10) break;
         const big = b.readBigUInt64BE(2);
-        if (big > BigInt(this.maxPayload)) throw new WsProtocolError(1009, 'Nachricht zu groß');
+        if (big > BigInt(this.maxPayload)) throw new WsProtocolError(1009, 'Message is too large');
         len = Number(big);
         pos = 10;
       }
-      if (len > this.maxPayload) throw new WsProtocolError(1009, 'Nachricht zu groß');
+      if (len > this.maxPayload) throw new WsProtocolError(1009, 'Message is too large');
       const isControl = opcode >= 0x8;
       if (isControl && (!fin || len > 125)) throw new WsProtocolError(1002, 'Ungültiger Steuer-Frame');
       if (![0x0, 0x1, 0x2, 0x8, 0x9, 0xa].includes(opcode)) throw new WsProtocolError(1002, 'Unbekannter Opcode');
@@ -215,7 +215,7 @@ export class ServerWs implements WsLike {
         }
         this.fragments.push(f.payload);
         this.fragmentBytes += f.payload.length;
-        if (this.fragmentBytes > (this.opts.maxPayload ?? 1024 * 1024)) return this.fail(new WsProtocolError(1009, 'Nachricht zu groß'));
+        if (this.fragmentBytes > (this.opts.maxPayload ?? 1024 * 1024)) return this.fail(new WsProtocolError(1009, 'Message is too large'));
         if (f.fin) {
           const data = Buffer.concat(this.fragments);
           const binary = this.fragmentOpcode === 0x2;

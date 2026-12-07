@@ -63,7 +63,7 @@ export function spaceAccess(ctx: Ctx, s: SpaceRow): SpaceAccess | null {
   return s.team_access === 'edit' ? 'edit' : s.team_access === 'view' ? 'view' : null;
 }
 
-const needMessage = (need: SpaceAccess) => (need === 'owner' ? 'Nur die Besitzerin/der Besitzer des Bereichs (oder die Agentur) darf das' : 'Dieser Bereich ist für dich nur lesbar');
+const needMessage = (need: SpaceAccess) => (need === 'owner' ? 'Only the space owner or agency can do this' : 'This space is read-only for you');
 
 /** The space if the caller may use it at the needed level (404 without any access – never a hint that it exists). */
 export function loadSpace(app: App, ctx: Ctx, spaceId: string, need: SpaceAccess = 'view'): { space: SpaceRow; access: SpaceAccess } {

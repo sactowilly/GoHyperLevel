@@ -240,7 +240,7 @@ function cleanPolls(v: unknown, durationS: number): PollDef[] {
     const question = text(p.question, `Survey ${n + 1}: question`, 200);
     if (!question) throw bad(`Poll ${n + 1}: question is missing`);
     if (options.length < 2) throw bad(`Poll ${n + 1}: at least two answers needed`);
-    return { id: /^[A-Za-z0-9]{6,16}$/.test(String(p.id ?? '')) ? String(p.id) : newId(8), at_s: whole(p.at_s, `Umfrage ${n + 1}: Zeitpunkt`, 0, durationS > 0 ? durationS : 86_400, 0), question, options, multiple: flag(p.multiple, false), show_results: flag(p.show_results, true) };
+    return { id: /^[A-Za-z0-9]{6,16}$/.test(String(p.id ?? '')) ? String(p.id) : newId(8), at_s: whole(p.at_s, `Poll ${n + 1}: time`, 0, durationS > 0 ? durationS : 86_400, 0), question, options, multiple: flag(p.multiple, false), show_results: flag(p.show_results, true) };
   });
 }
 
@@ -252,7 +252,7 @@ function cleanScripted(v: unknown, durationS: number): ScriptedMessage[] {
       if (!isObj(m)) throw bad(`Message ${n + 1}: an object expected`);
       const body = text(m.text, `Message ${n + 1}`, 300);
       if (!body) throw bad(`Message ${n + 1}: text is missing`);
-      return { id: /^[A-Za-z0-9]{6,16}$/.test(String(m.id ?? '')) ? String(m.id) : newId(8), at_s: whole(m.at_s, `Nachricht ${n + 1}: Zeitpunkt`, 0, durationS > 0 ? durationS : 86_400, 0), name: text(m.name, `Message ${n + 1}: name`, 40, 'Team') || 'Team', text: body };
+      return { id: /^[A-Za-z0-9]{6,16}$/.test(String(m.id ?? '')) ? String(m.id) : newId(8), at_s: whole(m.at_s, `Message ${n + 1}: time`, 0, durationS > 0 ? durationS : 86_400, 0), name: text(m.name, `Message ${n + 1}: name`, 40, 'Team') || 'Team', text: body };
     })
     .sort((a, b) => a.at_s - b.at_s);
 }
@@ -262,7 +262,7 @@ function cleanReminders(v: unknown, base: ReminderDef[]): ReminderDef[] {
   const seen = new Set<string>();
   return v.slice(0, 8).map((r, n) => {
     if (!isObj(r)) throw bad(`Reminder ${n + 1}: an object expected`);
-    const offset = whole(r.offset_min, `Erinnerung ${n + 1}: Minuten vor dem Start`, 0, 14 * 1440, 60);
+    const offset = whole(r.offset_min, `Reminder ${n + 1}: minutes before start`, 0, 14 * 1440, 60);
     let key = String(r.key ?? '').replace(/[^\w-]/g, '').slice(0, 20) || `r${offset}`;
     while (seen.has(key)) key = `${key}x`;
     seen.add(key);
@@ -284,18 +284,18 @@ function cleanOffer(v: unknown, base: OfferDef, durationS: number): OfferDef {
   if (!isObj(v)) throw bad("Offer: an object expected");
   const out: OfferDef = JSON.parse(JSON.stringify(base));
   out.enabled = flag(v.enabled, out.enabled);
-  if (v.at_s !== undefined) out.at_s = whole(v.at_s, 'Angebot: Zeitpunkt', 0, durationS > 0 ? durationS : 86_400, out.at_s);
+  if (v.at_s !== undefined) out.at_s = whole(v.at_s, 'Offer: time', 0, durationS > 0 ? durationS : 86_400, out.at_s);
   if (v.title !== undefined) out.title = text(v.title, "Offer: title", 120);
   if (v.text !== undefined) out.text = text(v.text, "Offer: text", 600);
-  if (v.button_text !== undefined) out.button_text = text(v.button_text, "Offer: button text", 60, 'Zum Angebot') || 'Zum Angebot';
-  if (v.countdown_s !== undefined) out.countdown_s = whole(v.countdown_s, 'Angebot: Frist (Sekunden)', 0, 30 * 86_400, 0);
+  if (v.button_text !== undefined) out.button_text = text(v.button_text, "Offer: button text", 60, 'View offer') || 'View offer';
+  if (v.countdown_s !== undefined) out.countdown_s = whole(v.countdown_s, 'Offer: deadline (seconds)', 0, 30 * 86_400, 0);
   if (v.show_in_replay !== undefined) out.show_in_replay = flag(v.show_in_replay, true);
   if (v.target !== undefined) {
     if (!isObj(v.target)) throw bad("Offer: target is missing");
     const t = v.target;
     if (t.type === 'product') out.target = { type: 'product', product_id: String(t.product_id ?? '').trim().slice(0, 100) };
     else if (t.type === 'form') out.target = { type: 'form', form_id: String(t.form_id ?? '').trim().slice(0, 100) };
-    else if (t.type === 'url') out.target = { type: 'url', url: cleanUrl(t.url, 'Angebot: Link') };
+    else if (t.type === 'url') out.target = { type: 'url', url: cleanUrl(t.url, 'Offer: link') };
     else throw bad("Offer: the target must be a product, a form or a link");
   }
   if (out.enabled) {
@@ -326,7 +326,7 @@ export function cleanSettings(input: unknown, base: WebinarSettings, durationS: 
     if (r.sms_consent_text !== undefined) o.sms_consent_text = text(r.sms_consent_text, "SMS consent", 400, d.registration.sms_consent_text) || d.registration.sms_consent_text;
     if (r.thanks_text !== undefined) o.thanks_text = text(r.thanks_text, "Thank-you text", 600, d.registration.thanks_text) || d.registration.thanks_text;
     if (r.redirect_url !== undefined) o.redirect_url = cleanUrl(r.redirect_url, "Forwarding");
-    if (r.tags !== undefined) o.tags = tags(r.tags, 'Tags bei Anmeldung');
+    if (r.tags !== undefined) o.tags = tags(r.tags, 'Registration tags');
     if (r.form_ids !== undefined) o.form_ids = ids(r.form_ids, "Forms");
     if (r.notify_team !== undefined) o.notify_team = flag(r.notify_team, false);
     if (o.phone_required) o.ask_phone = true;
@@ -335,10 +335,10 @@ export function cleanSettings(input: unknown, base: WebinarSettings, durationS: 
     const r = input.room;
     if (!isObj(r)) throw bad("Room: an object expected");
     const o = out.room;
-    if (r.label !== undefined) o.label = honestText(r.label, 'Bezeichnung des Raums', 60, DEFAULT_LABEL);
-    if (r.replay_label !== undefined) o.replay_label = honestText(r.replay_label, 'Bezeichnung der Aufzeichnung', 60, DEFAULT_REPLAY_LABEL);
-    if (r.waiting_text !== undefined) o.waiting_text = honestText(r.waiting_text, 'Text im Warteraum', 400, d.room.waiting_text);
-    if (r.ended_text !== undefined) o.ended_text = honestText(r.ended_text, 'Text nach dem Ende', 400, d.room.ended_text);
+    if (r.label !== undefined) o.label = honestText(r.label, 'Room label', 60, DEFAULT_LABEL);
+    if (r.replay_label !== undefined) o.replay_label = honestText(r.replay_label, 'Recording label', 60, DEFAULT_REPLAY_LABEL);
+    if (r.waiting_text !== undefined) o.waiting_text = honestText(r.waiting_text, 'Waiting room text', 400, d.room.waiting_text);
+    if (r.ended_text !== undefined) o.ended_text = honestText(r.ended_text, 'Post-session text', 400, d.room.ended_text);
     if (r.show_counter !== undefined) o.show_counter = flag(r.show_counter, false);
     if (r.questions !== undefined) o.questions = flag(r.questions, true);
     if (r.scripted_enabled !== undefined) o.scripted_enabled = flag(r.scripted_enabled, false);
@@ -357,7 +357,7 @@ export function cleanSettings(input: unknown, base: WebinarSettings, durationS: 
     const r = input.replay;
     if (!isObj(r)) throw bad("Recording: an object expected");
     if (r.enabled !== undefined) out.replay.enabled = flag(r.enabled, true);
-    if (r.hours !== undefined) out.replay.hours = whole(r.hours, 'Aufzeichnung: Stunden', 1, 24 * 365, 48);
+    if (r.hours !== undefined) out.replay.hours = whole(r.hours, 'Recording: hours', 1, 24 * 365, 48);
   }
   if (input.tags !== undefined) {
     const r = input.tags;
@@ -389,8 +389,8 @@ export function cleanWebinar(input: Record<string, any>, base?: WebinarInput): W
   if (!out.title) throw bad("Title is missing");
   if (input.description !== undefined) out.description = text(input.description, "Description", 4000);
   if (input.presenter_name !== undefined) out.presenter_name = text(input.presenter_name, "Speaker name", 100);
-  if (input.presenter_photo !== undefined) out.presenter_photo = cleanUrl(input.presenter_photo, 'Foto', {});
-  if (input.duration_s !== undefined) out.duration_s = whole(input.duration_s, 'Dauer (Sekunden)', 0, 12 * 3600, 0);
+    if (input.presenter_photo !== undefined) out.presenter_photo = cleanUrl(input.presenter_photo, 'Photo', {});
+    if (input.duration_s !== undefined) out.duration_s = whole(input.duration_s, 'Duration (seconds)', 0, 12 * 3600, 0);
   if (input.duration_min !== undefined && input.duration_s === undefined) out.duration_s = whole(Number(input.duration_min) * 60, "Duration (minutes)", 0, 12 * 3600, 0);
   if (input.video !== undefined) out.video = guard(() => cleanVideo(input.video));
   if (input.schedule !== undefined) out.schedule = guard(() => cleanSchedule(input.schedule, out.schedule));
@@ -409,13 +409,13 @@ export function cleanWebinar(input: Record<string, any>, base?: WebinarInput): W
   return out;
 }
 
-/** What is still missing before a webinar can be published (German sentences); empty = ready. */
+/** What is still missing before a webinar can be published; empty = ready. */
 export function publishProblems(w: Pick<WebinarInput, 'video' | 'duration_s' | 'schedule' | 'title'>): string[] {
   const out: string[] = [];
-  if (w.video.type === 'none') out.push('Eine Videoquelle fehlt');
-  if (!(w.duration_s > 0)) out.push('Die Dauer des Videos fehlt');
+  if (w.video.type === 'none') out.push('A video source is required');
+  if (!(w.duration_s > 0)) out.push('Video duration is required');
   const s = w.schedule;
-  if (!(s.fixed.enabled || s.dates.length || s.jit.enabled || s.ondemand.enabled)) out.push('Es ist kein Termin eingerichtet (feste Zeiten, Einzeltermine, „Just in time“ oder „Sofort starten“)');
+  if (!(s.fixed.enabled || s.dates.length || s.jit.enabled || s.ondemand.enabled)) out.push('No session is configured (fixed schedule, individual dates, just in time, or on demand)');
   return out;
 }
 

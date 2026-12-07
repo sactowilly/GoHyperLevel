@@ -77,7 +77,7 @@ function rig(settings: Partial<PhoneCall['settings']> = {}, begin: 'ok' | 'refus
   const ws = new FakeWs();
   const script: Rig['script'] = { reply: (s) => listen(`Antwort auf ${s}`), chunk: [Buffer.alloc(640, 0x7f), Buffer.alloc(640, 0x7f)], ttsDelayMs: 0, ttsFail: () => null, openSttFail: null, silenceReply: null };
   const call: Rig['call'] = {
-    greeting: 'Guten Tag, hier ist der digitale Assistent.',
+    greeting: 'Hello, this is the digital assistant.',
     maxMs: 60_000,
     settings: { bargeIn: true, filler: true, endpointMs: 700, ...settings },
     spoken: [],
@@ -320,13 +320,13 @@ describe('turns', () => {
     expect(r.call.turns[1]).toBe('und noch etwas dazu');
   });
 
-  it('says "Einen Moment bitte" once when the agent is slow, before the answer', async () => {
+  it('says "One moment, please" once when the agent is slow, before the answer', async () => {
     const r = await live();
-    r.script.reply = () => new Promise<PhoneReply>((res) => setTimeout(() => res(listen('Fertig.')), 220));
+    r.script.reply = () => new Promise<PhoneReply>((res) => setTimeout(() => res(listen('Done.')), 220));
     r.call.stts[0].h.onFinal('Frage', { speechFinal: true });
-    await until(() => r.call.spoken.includes('Fertig.'));
+    await until(() => r.call.spoken.includes('Done.'));
     expect(r.call.spoken.filter((t) => t === FILLER)).toHaveLength(1);
-    expect(r.call.spoken.indexOf(FILLER)).toBeLessThan(r.call.spoken.indexOf('Fertig.'));
+    expect(r.call.spoken.indexOf(FILLER)).toBeLessThan(r.call.spoken.indexOf('Done.'));
     // no filler when the answer is quick
     const q = await live();
     q.call.stts[0].h.onFinal('Frage', { speechFinal: true });
@@ -336,11 +336,11 @@ describe('turns', () => {
 
   it('asks "are you still there" after a silence, using the brain\'s line', async () => {
     const r = await live();
-    r.script.silenceReply = listen('Sind Sie noch da?');
-    await until(() => r.call.spoken.includes('Sind Sie noch da?'));
+    r.script.silenceReply = listen('Are you still there?');
+    await until(() => r.call.spoken.includes('Are you still there?'));
     // no silence prompt while the caller talks
     const q = await live();
-    q.script.silenceReply = listen('Hallo?');
+    q.script.silenceReply = listen('Hello?');
     const stop = Date.now() + 250;
     while (Date.now() < stop) {
       q.media(tone(20));

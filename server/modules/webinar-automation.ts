@@ -6,7 +6,7 @@ import { attributePurchase } from '../services/webinar-track.js';
 import { getWebinar, linksOf, whenText, webinarTz } from '../services/webinar-store.js';
 
 /**
- * Webinars in the automations: six triggers, the action "Kontakt für Webinar anmelden", forms that register their senders,
+ * Webinars in the automations: six triggers, the action "Register contact for webinar", forms that register their senders,
  * the link between a purchase and the webinar that led to it, and the background job (reminders, end-of-session booking).
  * The events themselves are emitted where things happen (services/webinar-register.ts, webinar-track.ts) with the data
  * `contactId`, `webinarId`, `webinar {id, title, slug}`, `registrationId`, `session {start, end, kind}`, `join_url`,
@@ -20,17 +20,17 @@ const sample = {
   webinar: { id: 'w1', title: 'Get more customers with automated webinars', slug: 'more-customers' },
   registrationId: 'r1',
   session: { start: '2026-11-05T18:00:00.000Z', end: '2026-11-05T19:00:00.000Z', kind: 'fixed' },
-  join_url: 'https://example.com/w/mehr-kunden/watch?t=r1.signatur',
-  replay_url: 'https://example.com/w/mehr-kunden/replay?t=r1.signatur',
+  join_url: 'https://example.com/w/more-customers/watch?t=r1.signature',
+  replay_url: 'https://example.com/w/more-customers/replay?t=r1.signature',
 };
 
 export const WEBINAR_TRIGGERS: TriggerMeta[] = [
-  { type: 'webinar.registered', label: "Registered for webinar", category: 'marketing', summary: 'Someone registers for a webinar through its registration page, a form, a workflow, or a team member.', doc: 'Runs once for each new registration per contact and session. Available values include {{event.webinar.title}}, {{event.session.start}}, {{event.join_url}} (the personal room link), and {{event.replay_url}}. The webinar sends the confirmation with a calendar file and any reminders (under “Reminders”). Use this trigger to add a tag, create a task, or start a welcome workflow.', fields: [WEBINAR], sample, keywords: 'webinar anmeldung registriert termin' },
-  { type: 'webinar.attended', label: "Attended webinar", category: 'marketing', summary: 'A registrant enters the room while the webinar is live.', doc: 'Counts only after the video starts; entering the waiting room does not count. Fires once per registration. {{event.offset_s}} is the second of the video when the person joined; late arrivals start at the current position.', fields: [WEBINAR], sample: { ...sample, offset_s: 0 }, keywords: 'webinar teilgenommen erschienen anwesend' },
-  { type: 'webinar.missed', label: "Missed webinar", category: 'marketing', summary: 'A registrant did not join the session.', doc: 'Runs once per registration shortly after the session ends (about five minutes later). {{event.replay_url}} links directly to the recording, which is useful for a follow-up email.', fields: [WEBINAR], sample, keywords: 'webinar verpasst nicht erschienen aufzeichnung' },
-  { type: 'webinar.watched_percent', label: "Webinar watched (share)", category: 'marketing', summary: 'After the session, shows how much each attendee watched; filter by a minimum percentage.', doc: 'Runs shortly after the session for each attendee. {{event.percent}} is the percentage watched (0–100), {{event.watched_s}} is the number of seconds watched, and {{event.left_at}} is when the person left. Filter with “At least …% watched,” for example 50% for interested attendees and 90% for the offer.', fields: [WEBINAR, { key: 'min_percent', label: 'At least … percent watched', type: 'number', default: 50, help: '0 = everyone who joined the room' }], sample: { ...sample, percent: 72, watched_s: 2592, left_at: '2026-11-05T18:43:12.000Z' }, keywords: 'webinar prozent angesehen sehdauer watch' },
-  { type: 'webinar.cta_clicked', label: "Webinar offer clicked", category: 'marketing', summary: 'Someone clicks the offer button in the webinar room.', doc: 'Runs on the first click per registration (all clicks are included in analytics). {{event.offer.title}} and {{event.offer.url}} identify the offer. A later purchase is attributed to the webinar when the offer is a product.', fields: [WEBINAR], sample: { ...sample, offer: { title: 'Get 20% off the webinar', url: 'https://example.com/buy/course' } }, keywords: 'webinar angebot cta button klick' },
-  { type: 'webinar.replay_watched', label: "Webinar replay watched", category: 'marketing', summary: 'Someone watches the webinar recording.', doc: 'Runs once per registration when playback starts. {{event.percent}} is the position in the video at the first playback signal.', fields: [WEBINAR], sample: { ...sample, percent: 0 }, keywords: 'webinar replay aufzeichnung angesehen' },
+  { type: 'webinar.registered', label: "Registered for webinar", category: 'marketing', summary: 'Someone registers for a webinar through its registration page, a form, a workflow, or a team member.', doc: 'Runs once for each new registration per contact and session. Available values include {{event.webinar.title}}, {{event.session.start}}, {{event.join_url}} (the personal room link), and {{event.replay_url}}. The webinar sends the confirmation with a calendar file and any reminders (under “Reminders”). Use this trigger to add a tag, create a task, or start a welcome workflow.', fields: [WEBINAR], sample, keywords: 'webinar registration registered session invite' },
+  { type: 'webinar.attended', label: "Attended webinar", category: 'marketing', summary: 'A registrant enters the room while the webinar is live.', doc: 'Counts only after the video starts; entering the waiting room does not count. Fires once per registration. {{event.offset_s}} is the second of the video when the person joined; late arrivals start at the current position.', fields: [WEBINAR], sample: { ...sample, offset_s: 0 }, keywords: 'webinar attended joined participation' },
+  { type: 'webinar.missed', label: "Missed webinar", category: 'marketing', summary: 'A registrant did not join the session.', doc: 'Runs once per registration shortly after the session ends (about five minutes later). {{event.replay_url}} links directly to the recording, which is useful for a follow-up email.', fields: [WEBINAR], sample, keywords: 'webinar missed absent recording replay' },
+  { type: 'webinar.watched_percent', label: "Webinar watched (share)", category: 'marketing', summary: 'After the session, shows how much each attendee watched; filter by a minimum percentage.', doc: 'Runs shortly after the session for each attendee. {{event.percent}} is the percentage watched (0–100), {{event.watched_s}} is the number of seconds watched, and {{event.left_at}} is when the person left. Filter with “At least …% watched,” for example 50% for interested attendees and 90% for the offer.', fields: [WEBINAR, { key: 'min_percent', label: 'At least … percent watched', type: 'number', default: 50, help: '0 = everyone who joined the room' }], sample: { ...sample, percent: 72, watched_s: 2592, left_at: '2026-11-05T18:43:12.000Z' }, keywords: 'webinar percentage watched viewing time' },
+  { type: 'webinar.cta_clicked', label: "Webinar offer clicked", category: 'marketing', summary: 'Someone clicks the offer button in the webinar room.', doc: 'Runs on the first click per registration (all clicks are included in analytics). {{event.offer.title}} and {{event.offer.url}} identify the offer. A later purchase is attributed to the webinar when the offer is a product.', fields: [WEBINAR], sample: { ...sample, offer: { title: 'Get 20% off the webinar', url: 'https://example.com/buy/course' } }, keywords: 'webinar offer cta button click' },
+  { type: 'webinar.replay_watched', label: "Webinar replay watched", category: 'marketing', summary: 'Someone watches the webinar recording.', doc: 'Runs once per registration when playback starts. {{event.percent}} is the position in the video at the first playback signal.', fields: [WEBINAR], sample: { ...sample, percent: 0 }, keywords: 'webinar replay recording watched' },
 ];
 
 type Filter = (c: Record<string, any>, d: Record<string, any>) => boolean;
@@ -65,7 +65,7 @@ export const webinarAutomationModule: Module = {
           { key: 'silent', label: 'Do not send confirmation email', type: 'bool' },
         ],
         provides: ['var.webinar_join_url', 'var.webinar_session'],
-        keywords: 'webinar anmelden registrieren termin einladen',
+        keywords: 'webinar register registration session invite',
         needs: 'A published webinar (Marketing → Webinars)',
         sample: { webinar_id: '', session: 'next' },
       },
@@ -88,7 +88,7 @@ export const webinarAutomationModule: Module = {
     };
     registerActions(app, [register]);
 
-    // Forms that register their senders (Anmeldung → „Formulare, die anmelden“): the next free session.
+    // Forms that register their submitters: the next available session.
     app.events.on('form.submitted', (e) => {
       const formId = e.data.formId;
       const contactId = e.data.contactId;

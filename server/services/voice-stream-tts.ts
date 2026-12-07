@@ -196,7 +196,7 @@ async function* elevenlabsSocket(ctx: StreamCtx, req: StreamTtsReq): AsyncGenera
 // --- Cartesia ---------------------------------------------------------------------------------------------------------
 
 export const cartesiaStream: TtsStreamer = async function* (ctx, req) {
-  if (!req.voice) throw new VoiceError('Cartesia braucht eine Stimmen-ID – bitte unter „Stimme“ eine wählen', false, 0, 'cartesia');
+  if (!req.voice) throw new VoiceError('Cartesia requires a voice ID; choose one under Voice settings', false, 0, 'cartesia');
   const headers = { 'cartesia-version': '2025-04-16', ...authFor(ctx.conn, 'header:x-api-key').headers };
   const model = req.model || 'sonic-2';
   const body = {

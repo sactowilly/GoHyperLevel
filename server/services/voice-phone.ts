@@ -22,9 +22,9 @@ import type { WsLike } from './voice-ws.js';
 export const phoneTiming = {
   /** `start` must arrive (and be authorised) within this time after the socket opened. */
   startMs: 8000,
-  /** The agent needs longer than this: say "Einen Moment bitte" once. */
+  /** If the agent needs longer than this, say "One moment, please" once. */
   fillerMs: 3000,
-  /** Nobody says anything this long after the agent finished: "Sind Sie noch da?". */
+  /** Nobody says anything this long after the agent finishes: "Are you still there?". */
   silenceMs: 12_000,
   /** Extra wait for Twilio's `mark` after the audio should have been played. */
   markExtraMs: 3000,
@@ -38,7 +38,7 @@ export const phoneTiming = {
   quietMs: 2000,
 };
 
-export const FILLER = 'Einen Moment bitte.';
+export const FILLER = 'One moment, please.';
 const MAX_BUFFERED_FRAMES = 150;
 
 export interface StartInfo {

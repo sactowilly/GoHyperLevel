@@ -128,7 +128,7 @@ export const assemblyaiOpen: SttOpener = async (ctx, o, h) => {
   // The key never goes into a URL: a short-lived token does.
   const tr = await ctx.fetch(`https://${host}/v3/token?expires_in_seconds=300`, { method: 'GET', headers });
   const tj: any = await tr.json().catch(() => null);
-  if (!tr.ok || !tj?.token) throw new VoiceError(`AssemblyAI: Echtzeit-Token nicht erhalten (HTTP ${tr.status})`, tr.status === 429 || tr.status >= 500, tr.status, 'assemblyai');
+  if (!tr.ok || !tj?.token) throw new VoiceError(`AssemblyAI: failed to get a real-time token (HTTP ${tr.status})`, tr.status === 429 || tr.status >= 500, tr.status, 'assemblyai');
   const q = new URLSearchParams({ sample_rate: '8000', encoding: 'pcm_mulaw', format_turns: 'false', token: tj.token });
   if (langOf(o.language) !== 'en') q.set('speech_model', 'universal-streaming-multilingual');
   if (o.endpointMs) q.set('min_end_of_turn_silence_when_confident', String(Math.max(160, Math.min(2000, o.endpointMs))));
