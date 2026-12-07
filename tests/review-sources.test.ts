@@ -44,7 +44,7 @@ beforeAll(async () => {
   loc = t.api.location;
   t.app.services.reviewSourceFetch = fake;
   t.app.services.aiReady = () => null;
-  t.app.services.aiRun = async (input: any) => (aiPrompts.push(input), { text: 'Vielen Dank für die ehrliche Rückmeldung!', model: 'fake' });
+  t.app.services.aiRun = async (input: any) => (aiPrompts.push(input), { text: 'Thank you for your honest feedback!', model: 'fake' });
   t.app.events.on('*', (e) => void events.push(e));
 });
 afterAll(async () => t?.close());
@@ -95,11 +95,11 @@ describe('review sources', () => {
     const no = await t.api.post(`/api/review-items/${item.id}/reply`, { text: 'Danke' });
     expect(no.status).toBe(409);
     expect(no.data.reply_link).toContain('trustpilot');
-    const d = await t.api.post(`/api/review-items/${item.id}/suggest-reply`, { instruction: 'Rückruf anbieten' });
+    const d = await t.api.post(`/api/review-items/${item.id}/suggest-reply`, { instruction: 'Offer a callback' });
     expect(d.status, JSON.stringify(d.data)).toBe(200);
-    expect(d.data.item.reply_draft).toBe('Vielen Dank für die ehrliche Rückmeldung!');
-    expect(aiPrompts.at(-1).system[0].text).toContain('auf eine Trustpilot-Bewertung');
-    expect(aiPrompts.at(-1).user).toContain('Rückruf anbieten');
+    expect(d.data.item.reply_draft).toBe('Thank you for your honest feedback!');
+    expect(aiPrompts.at(-1).system[0].text).toContain('to a Trustpilot review');
+    expect(aiPrompts.at(-1).user).toContain('Offer a callback');
     await t.api.patch(`/api/review-sources/${tp}`, { api_secret: 'tp-secret', username: 'chef@malerei.example', password: 'pw-123456' });
     const r = await t.api.post(`/api/review-items/${item.id}/reply`, { text: 'Das tut uns leid – wir rufen Sie an.' });
     expect(r.status, JSON.stringify(r.data)).toBe(200);

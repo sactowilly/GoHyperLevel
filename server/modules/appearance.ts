@@ -160,7 +160,7 @@ function applyChanges(target: Record<string, unknown>, changes: Record<string, u
 
 const lockMessage = (keys: string[]) => {
   const groups = [...new Set(keys.map((k) => LOCK_OF[k as keyof Prefs]).filter(Boolean))].map((l) => LOCK_LABELS[l!]);
-  return `Von deiner Agentur festgelegt: ${groups.join(', ')}`;
+  return `Set by your agency: ${groups.join(', ')}`;
 };
 
 export const appearanceModule: Module = {
@@ -289,4 +289,3 @@ export const appearanceModule: Module = {
     });
   },
 };
-

@@ -189,7 +189,7 @@ export const composioModule: Module = {
     };
     const hintOf = (k: string) => `…${k.slice(-4)}`;
     const cleanKey = (v: unknown) => {
-      const k = str(v, 'API-Schlüssel', { required: true, max: 200 });
+      const k = str(v, 'API key', { required: true, max: 200 });
       if (!KEY_RE.test(k)) throw bad("The Composio API key does not look right (Composio → Settings → API Keys).");
       return k;
     };

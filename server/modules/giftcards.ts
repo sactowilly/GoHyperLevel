@@ -134,7 +134,7 @@ export const giftCardsModule: Module = {
         if (take > 0) recordPayment(app, loc, invoiceId, { amount_cents: take, method: "Gift card", note: `${masked} · ${ref}` }, { id: null, name: 'Automatik (Gutschein)' }, { source: 'auto', via: "Gift card" });
         if (amount > take) {
           app.services.giftCards.refund(loc, cardId, amount - take, 'invoice', invoiceId);
-          invAudit(app, loc, invoiceId, 'payment.mismatch', `Gutschein ${masked}: ${centsToMoney(amount - take, inv?.currency ?? 'EUR')} passten nicht mehr auf die Rechnung und sind wieder auf dem Gutschein`);
+          invAudit(app, loc, invoiceId, 'payment.mismatch', `Gutschein ${masked}: ${centsToMoney(amount - take, inv?.currency ?? 'EUR')} exceeded the invoice balance and was returned to the gift card`);
         }
         return take;
       },
@@ -181,7 +181,7 @@ export const giftCardsModule: Module = {
         currency: b.currency,
         expires_at: expires ? expires.toISOString() : null,
         contact_id: contactId,
-        recipient_name: str(b.recipient_name, 'Empfänger', { max: 120 }),
+        recipient_name: str(b.recipient_name, 'Recipient', { max: 120 }),
         recipient_email: email,
         message: str(b.message, "Message", { max: 500 }),
         note: str(b.note, "Note", { max: 300 }),
@@ -210,7 +210,7 @@ export const giftCardsModule: Module = {
         patch.expires_at = d ? d.toISOString() : null;
       }
       if (b.note !== undefined) patch.note = str(b.note, "Note", { max: 300 });
-      if (b.recipient_name !== undefined) patch.recipient_name = str(b.recipient_name, 'Empfänger', { max: 120 });
+      if (b.recipient_name !== undefined) patch.recipient_name = str(b.recipient_name, 'Recipient', { max: 120 });
       if (b.recipient_email !== undefined) {
         const e = normalizeEmail(b.recipient_email);
         if (e && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e)) throw bad("The recipient email is invalid");

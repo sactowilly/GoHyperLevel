@@ -141,7 +141,7 @@ export const loyaltyModule: Module = {
       const points = Math.floor((Number(inv.total_cents) || 0) / 100 * s.points_per_euro);
       if (points <= 0) return;
       try {
-        book(e.locationId, contactId, points, { reason: `Rechnung ${inv.number || inv.id}`, source: 'invoice', ref: inv.id });
+        book(e.locationId, contactId, points, { reason: `Invoice ${inv.number || inv.id}`, source: 'invoice', ref: inv.id });
       } catch (err) {
         console.error('[loyalty]', (err as Error).message);
       }
@@ -233,9 +233,9 @@ export const loyaltyModule: Module = {
         else {
           const svc = app.services.giftCards;
           if (!svc?.issue) throw bad("Vouchers are not available");
-          code = svc.issue(ctx.locationId, { amount_cents: r.value, contact_id: c.id, source: 'loyalty', note: `Treueprämie: ${r.name}`, by: ctx.user?.id ?? null }).code;
+          code = svc.issue(ctx.locationId, { amount_cents: r.value, contact_id: c.id, source: 'loyalty', note: `Loyalty reward: ${r.name}`, by: ctx.user?.id ?? null }).code;
         }
-        book(ctx.locationId, c.id, -r.points, { reason: `Prämie: ${r.name}`, source: 'reward', by: ctx.user?.id ?? null });
+        book(ctx.locationId, c.id, -r.points, { reason: `Reward: ${r.name}`, source: 'reward', by: ctx.user?.id ?? null });
       });
       return { ...contactOut(ctx.locationId, c.id), redeemed: { reward: r.name, kind: r.kind, code } };
     });
@@ -260,8 +260,8 @@ export const loyaltyModule: Module = {
         summary: 'Credit loyalty points to a contact or deduct them, for example, for a review, referral, or birthday.',
         doc: 'A negative number deducts points (never below zero). Enable the loyalty program under Revenue → Coupons → Loyalty points. {{var.loyalty_balance}} contains the new balance.',
         fields: [
-          { key: 'points', label: 'Punkte', type: 'number', required: true, default: 50 },
-          { key: 'reason', label: "Reason", type: 'text', placeholder: 'Danke für deine Bewertung' },
+          { key: 'points', label: 'Points', type: 'number', required: true, default: 50 },
+          { key: 'reason', label: "Reason", type: 'text', placeholder: 'Thanks for your review' },
         ],
         provides: ['var.loyalty_balance'],
         keywords: 'treuepunkte loyalty punkte bonus belohnung kundenbindung',

@@ -58,7 +58,7 @@ export const siteDesignModule: Module = {
         const cid = String(b.component_id ?? '');
         if (!cid || env.trail.includes(cid) || env.trail.length >= MAX_DEPTH) return '';
         const c = getComp(env.locationId, cid);
-        if (!c || !Array.isArray(c.blocks)) return env.preview ? '<div class="blk" style="padding:20px;text-align:center;color:#9ca3af">Komponente nicht gefunden</div>' : '';
+        if (!c || !Array.isArray(c.blocks)) return env.preview ? '<div class="blk" style="padding:20px;text-align:center;color:#9ca3af">Component not found</div>' : '';
         env.trail.push(cid);
         try {
           return env.render(c.blocks, { bare: o.bare });

@@ -45,9 +45,9 @@ interface Conn {
 const TOOLS: Tool[] = [
   {
     name: 'ghl_review_sources',
-    title: 'Bewertungen aller Plattformen',
+    title: 'Reviews across platforms',
     description:
-      'Bewertungen von Facebook, Trustpilot, ProvenExpert, Yelp, Tripadvisor und importierten Plattformen (Jameda, Kununu …) eines Projekts: action list (Standard; Filter source, max_rating), summary (Note und Anzahl je Plattform inkl. Google und eigener Anfragen), suggest (KI-Antwortentwurf, veröffentlicht nichts) oder reply (öffentliche Antwort – nur wo die Plattform-API das erlaubt, sonst kommt reply_link). Google-Bewertungen: ghl_google_reviews.',
+      'Reviews from Facebook, Trustpilot, ProvenExpert, Yelp, Tripadvisor, and imported platforms (Jameda, Kununu, and others) for a project. Actions: list (default; filter by source and max_rating), summary (rating and count per platform, including Google and your own requests), suggest (draft an AI reply; does not publish), or reply (public reply where the platform API allows it; otherwise returns reply_link). For Google reviews, use ghl_google_reviews.',
     inputSchema: {
       type: 'object',
       properties: {
@@ -56,8 +56,8 @@ const TOOLS: Tool[] = [
         item_id: { type: 'string', description: 'ID der Bewertung (aus list)' },
         source: { type: 'string', description: 'facebook, trustpilot, provenexpert, yelp, tripadvisor oder import' },
         max_rating: { type: 'integer', minimum: 1, maximum: 5 },
-        text: { type: 'string', description: 'Antworttext (bei reply)' },
-        instruction: { type: 'string', description: 'Hinweis für den KI-Entwurf' },
+        text: { type: 'string', description: 'Reply text (for reply)' },
+        instruction: { type: 'string', description: 'AI reply guidance' },
       },
       required: ['location_id'],
       additionalProperties: false,
@@ -282,7 +282,7 @@ export const reviewSourcesModule: Module = {
       for (const r of fresh) {
         const low = r.rating !== null && r.rating <= LOW;
         if (r.contact_id) logActivity(app, c.location_id, r.contact_id, 'review.received', `${label}-Bewertung: ${r.rating ? stars(r.rating) : ''}${r.text ? ` – ${String(r.text).slice(0, 80)}` : ''}`);
-        if (low) void notifyTeam(app, c.location_id, `Neue ${label}-Bewertung: ${r.rating}★ von ${r.author}`, `${r.author} hat ${r.rating} von 5 Sternen gegeben:\n\n${r.text || '(ohne Text)'}\n\n${r.link ? `Ansehen: ${r.link}\n` : ''}Alle Bewertungen: ${app.baseUrl()}/app/reviews`);
+        if (low) void notifyTeam(app, c.location_id, `New ${label} review: ${r.rating}★ von ${r.author}`, `${r.author} left a ${r.rating}-star rating:\n\n${r.text || '(ohne Text)'}\n\n${r.link ? `View review: ${r.link}\n` : ''}All reviews: ${app.baseUrl()}/app/reviews`);
         app.events.emit(c.location_id, 'review.received', { contactId: r.contact_id ?? undefined, reviewId: r.id, source: c.source, platform: label, rating: r.rating, comment: r.text, author: r.author, link: r.link, low });
       }
       return { fetched: list.length, new: fresh.length };
@@ -462,7 +462,7 @@ export const reviewSourcesModule: Module = {
     });
     router.put('/api/review-items/:id/reply-draft', 'location', (ctx) => {
       const r = itemOf(ctx.locationId, ctx.params.id);
-      const t = str(ctx.body?.text, 'Entwurf', { required: true, max: MAX_REPLY });
+      const t = str(ctx.body?.text, 'Draft', { required: true, max: MAX_REPLY });
       db.run('UPDATE review_items SET reply_draft = ?, reply_draft_at = ?, reply_draft_source = ?, updated_at = ? WHERE id = ?', t, now(), r.reply_draft === t ? r.reply_draft_source : 'edited', now(), r.id);
       return itemOut(itemOf(ctx.locationId, r.id), connMap(ctx.locationId));
     });
@@ -474,7 +474,7 @@ export const reviewSourcesModule: Module = {
     /** Public reply through the platform's API; platforms without one answer 409 with the link to reply there. */
     router.post('/api/review-items/:id/reply', 'location', async (ctx) => {
       const r = itemOf(ctx.locationId, ctx.params.id);
-      const t = str(ctx.body?.text, 'Antwort', { required: true, max: MAX_REPLY }).trim();
+      const t = str(ctx.body?.text, 'Reply', { required: true, max: MAX_REPLY }).trim();
       const c = connMap(ctx.locationId).get(r.connection_id);
       const a = reviewAdapter(r.source);
       if (!c || !a) throw notFound("Connection not found");

@@ -83,7 +83,7 @@ export function updateRecord(app: App, locationId: string, t: any, rid: string, 
   const record = { ...getRecord(app, locationId, t.id, rid)!, object: t.key };
   const defs = new Map(schema(app).defs(locationId, t.key).map((d) => [d.key, d]));
   const parts = changed.map((k) => `${defs.get(k)?.label ?? k}: ${displayValue(defs.get(k), cur.properties[k]) || '–'} → ${displayValue(defs.get(k), next[k]) || '–'}`);
-  if (ownerChanged) parts.push('Zuständig geändert');
+  if (ownerChanged) parts.push('Owner changed');
   schema(app).log(locationId, t.key, rid, 'record.updated', parts.join(' · ').slice(0, 480), { changed }, opts.userId);
   if (!opts.quiet) {
     app.events.emit(locationId, 'record.updated', { recordId: rid, objectKey: t.key, objectLabel: t.singular, record, changed: ownerChanged ? [...changed, 'owner_id'] : changed });
@@ -213,7 +213,7 @@ export const customObjectsModule: Module = {
         if (!CUSTOM_OBJECT_RE.test(me.type)) continue;
         const o = A.type(c.locationId, other.type);
         const name = o?.get(c.locationId, other.id)?.name;
-        if (name) S.log(c.locationId, me.type, me.id, c.kind === 'linked' ? 'association.added' : 'association.removed', `${o!.label} „${name}“ ${c.kind === 'linked' ? 'verknüpft' : 'entfernt'}`);
+        if (name) S.log(c.locationId, me.type, me.id, c.kind === 'linked' ? 'association.added' : 'association.removed', `${o!.label} „${name}“ ${c.kind === 'linked' ? 'linked' : 'unlinked'}`);
       }
     });
 

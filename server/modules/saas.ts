@@ -433,7 +433,7 @@ export const saasModule: Module = {
             priceId = '';
           }
           if (!priceId && want > 0) {
-            priceId = (await saasStripe(app, 'POST', '/v1/prices', { product: productId, currency: plan.currency.toLowerCase(), unit_amount: want, recurring: { interval }, nickname: `${plan.name} (${interval === 'month' ? 'monatlich' : 'jährlich'})`, metadata: { saas_plan_id: plan.id, interval } })).id;
+            priceId = (await saasStripe(app, 'POST', '/v1/prices', { product: productId, currency: plan.currency.toLowerCase(), unit_amount: want, recurring: { interval }, nickname: `${plan.name} (${interval === 'month' ? 'monthly' : 'yearly'})`, metadata: { saas_plan_id: plan.id, interval } })).id;
           }
           next[field] = priceId;
           synced[interval] = { amount: want, currency: plan.currency };
@@ -597,7 +597,7 @@ export const saasModule: Module = {
         allow_promotion_codes: true,
       });
       if (!session?.url) throw new HttpError(502, "Stripe did not return a payment page");
-      logSaasEvent(app, loc.id, 'checkout_link', `${plan.name} (${interval === 'year' ? 'jährlich' : 'monatlich'})`);
+      logSaasEvent(app, loc.id, 'checkout_link', `${plan.name} (${interval === 'year' ? 'yearly' : 'monthly'})`);
       return { url: session.url, id: session.id };
     });
 
@@ -925,4 +925,3 @@ export const saasModule: Module = {
     });
   },
 };
-

@@ -449,7 +449,7 @@ export const canvasModule: Module = {
       const plan = planAdd(existing, { elements: b.elements, layout, origin }, () => id(12));
       const r = ops(ctx, board, plan.ops);
       const failed = r.results.filter((x) => x.status === 'error');
-      if (failed.length && failed.length === r.results.length) throw bad(failed[0].error ?? 'Elemente ungültig');
+      if (failed.length && failed.length === r.results.length) throw bad(failed[0].error ?? 'Invalid elements');
       return { id: board.id, name: board.name, seq: r.seq, refs: plan.refs, created: r.results.filter((x) => x.status === 'ok').map((x) => x.id), errors: failed, elements: r.elements };
     });
 

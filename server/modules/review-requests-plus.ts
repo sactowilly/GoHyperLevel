@@ -62,11 +62,11 @@ export const reviewRequestsPlusModule: Module = {
           continue;
         }
         if (channel === 'email' ? !c.email : !c.phone) {
-          skipped.push({ contact_id: cid, reason: channel === 'email' ? 'Keine E-Mail-Adresse' : 'Keine Telefonnummer' });
+          skipped.push({ contact_id: cid, reason: channel === 'email' ? 'No email address' : 'No phone number' });
           continue;
         }
         if (skip_days > 0 && db.get('SELECT 1 FROM review_requests WHERE location_id = ? AND contact_id = ? AND created_at >= ?', ctx.locationId, cid, since)) {
-          skipped.push({ contact_id: cid, reason: `Schon in den letzten ${skip_days} Tagen gefragt` });
+          skipped.push({ contact_id: cid, reason: `Already asked within the last ${skip_days} days` });
           continue;
         }
         try {

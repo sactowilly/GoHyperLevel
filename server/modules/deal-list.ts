@@ -21,7 +21,7 @@ const asHttp = <T>(fn: () => T): T => {
   }
 };
 
-const STATUS: Record<string, string> = { open: 'offen', won: 'gewonnen', lost: 'verloren', abandoned: 'aufgegeben' };
+const STATUS: Record<string, string> = { open: 'Open', won: 'Won', lost: 'Lost', abandoned: 'Abandoned' };
 const MAX_EXPORT = 20_000;
 
 export const dealListModule: Module = {
@@ -111,7 +111,7 @@ export const dealListModule: Module = {
       const pipes = new Map(parseRows(db.all('SELECT id, name, stages FROM pipelines WHERE location_id = ?', ctx.locationId), ['stages']).map((p) => [p.id, p]));
       const users = new Map(db.all<{ id: string; name: string }>('SELECT id, name FROM users').map((u) => [u.id, u.name]));
       const props = dealProps(app, ctx.locationId);
-      const header = ['Name', "Contact", 'E-Mail', "Phone", "Company", 'Pipeline', 'Stufe', 'Status', "Value", "Currency", 'Zuständig', "Expected close", "Source", 'Verlustgrund', 'Tags', "Created", "Changed", ...props.map((p) => p.label)];
+      const header = ['Name', "Contact", 'Email', "Phone", "Company", 'Pipeline', 'Stage', 'Status', "Value", "Currency", 'Owner', "Expected close", "Source", 'Loss reason', 'Tags', "Created", "Changed", ...props.map((p) => p.label)];
       const lines = rows.map((r) => {
         const p = pipes.get(r.pipeline_id);
         const cell = (v: unknown) => (v === null || v === undefined ? '' : Array.isArray(v) ? v.join(', ') : typeof v === 'object' ? JSON.stringify(v) : String(v));
@@ -153,7 +153,7 @@ export const dealListModule: Module = {
         action: (_b: unknown, a: unknown) => (!a ? 'delete' : 'bulk'),
         groupLabel: (ctx: Ctx, rows: unknown[]) => {
           const n = rows.length;
-          const what = ctx.body?.action === 'delete' ? 'gelöscht' : ctx.body?.action === 'owner' ? 'neu zugewiesen' : 'in andere Stufe verschoben';
+          const what = ctx.body?.action === 'delete' ? 'deleted' : ctx.body?.action === 'owner' ? 'reassigned' : 'moved to another stage';
           return `${n} ${n === 1 ? 'Deal' : 'Deals'} ${what}`;
         },
       });

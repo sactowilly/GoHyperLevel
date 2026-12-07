@@ -222,8 +222,8 @@ export const leadScoringModule: Module = {
       'message.inbound': SCORE_EVENTS['message.inbound'],
       'opportunity.created': SCORE_EVENTS['opportunity.created'],
       'call.completed': SCORE_EVENTS['call.completed'],
-      'association.created': 'Verknüpfung geändert',
-      'association.removed': 'Verknüpfung geändert',
+      'association.created': 'Association changed',
+      'association.removed': 'Association changed',
     };
     for (const [type, reason] of Object.entries(REASONS)) app.events.on(type, (e) => queue(e.locationId, e.data.contactId, reason));
     app.events.on('company.updated', async (e) => {
@@ -241,11 +241,11 @@ export const leadScoringModule: Module = {
       const lastRun = state('nightly');
       if (!force && lastRun && Date.now() - Date.parse(lastRun) < 20 * 3600_000) return false;
       setState('nightly', now());
-      for (const m of db.all('SELECT * FROM lead_score_models WHERE active = 1').map(modelOut)) recompute(m.location_id, m, null, 'Nächtliche Neuberechnung');
+      for (const m of db.all('SELECT * FROM lead_score_models WHERE active = 1').map(modelOut)) recompute(m.location_id, m, null, 'Nightly recalculation');
       return true;
     };
     app.onTick(() => {
-      for (const m of db.all('SELECT * FROM lead_score_models WHERE active = 1 AND dirty = 1 LIMIT 5').map(modelOut)) recompute(m.location_id, m, null, 'Regeln geändert');
+      for (const m of db.all('SELECT * FROM lead_score_models WHERE active = 1 AND dirty = 1 LIMIT 5').map(modelOut)) recompute(m.location_id, m, null, 'Rules changed');
       if (new Date().getHours() >= 2 || !state('nightly')) nightly();
     });
     app.services.leadScoringNightly = nightly;
@@ -304,7 +304,7 @@ export const leadScoringModule: Module = {
     };
     const fullRecalc = (loc: string, m: any) => {
       const n = db.get<{ n: number }>('SELECT COUNT(*) AS n FROM contacts WHERE location_id = ?', loc)!.n;
-      if (n <= 5000) recompute(loc, m, null, 'Regeln geändert');
+      if (n <= 5000) recompute(loc, m, null, 'Rules changed');
       else db.run('UPDATE lead_score_models SET dirty = 1 WHERE id = ?', m.id);
     };
 
@@ -362,7 +362,7 @@ export const leadScoringModule: Module = {
       const m = getModel(ctx.locationId, ctx.params.id);
       if (!m) throw notFound("Model not found");
       if (!m.active) throw bad("The model is paused");
-      const changed = recompute(ctx.locationId, m, null, 'Manuell neu berechnet');
+      const changed = recompute(ctx.locationId, m, null, 'Manually recalculated');
       return { changed, ...stats(m, ctx) };
     });
 
@@ -378,7 +378,7 @@ export const leadScoringModule: Module = {
     router.get('/api/lead-scoring/contacts/:id', 'location', (ctx) => contactScores(ctx.locationId, ctx.params.id));
     router.post('/api/lead-scoring/contacts/:id/recalculate', 'location', (ctx) => {
       if (!db.get('SELECT id FROM contacts WHERE id = ? AND location_id = ?', ctx.params.id, ctx.locationId)) throw notFound("Contact not found");
-      recomputeContact(ctx.locationId, ctx.params.id, 'Manuell neu berechnet');
+      recomputeContact(ctx.locationId, ctx.params.id, 'Manually recalculated');
       return contactScores(ctx.locationId, ctx.params.id);
     });
     /** Scores of the primary model for a list of contacts (list column). */

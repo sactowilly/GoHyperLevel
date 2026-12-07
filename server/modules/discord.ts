@@ -305,9 +305,9 @@ export const discordModule: Module = {
       const user = i.member?.user ?? i.user;
       const text = Array.isArray(i.data?.options) ? String(i.data.options.find((o: any) => o?.name === 'nachricht')?.value ?? '') : '';
       if (i.type !== 2 || i.data?.name !== 'support' || !user || !SNOWFLAKE.test(String(user.id ?? '')) || !text.trim()) {
-        return { type: 4, data: { content: 'Diesen Befehl kenne ich nicht.', flags: 64 } };
+        return { type: 4, data: { content: "I don't recognize that command.", flags: 64 } };
       }
-      if (!a.enabled) return { type: 4, data: { content: 'Gerade nicht erreichbar.', flags: 64 } };
+      if (!a.enabled) return { type: 4, data: { content: 'Temporarily unavailable.', flags: 64 } };
       const dm = !i.guild_id;
       try {
         receiveChat(app, a.location_id, {

@@ -271,7 +271,7 @@ export const quotesModule: Module = {
     router.get('/q/:token', 'public', (ctx) => {
       const q = quoteByToken(app, ctx.params.token);
       if (!q || q.status === 'draft') return html(messagePage("Not found", "This offer does not exist."), 404);
-      if (throttled(ctx.ip, 120)) return html(messagePage("Please wait a moment", 'Zu viele Aufrufe – bitte in einer Minute noch einmal.'), 429);
+      if (throttled(ctx.ip, 120)) return html(messagePage("Please wait a moment", 'Too many requests. Please try again in one minute.'), 429);
       markViewed(app, q);
       return { __raw: true, status: 200, headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'private, no-store', 'x-robots-tag': 'noindex' }, body: quoteHtml(app, getQuote(app, q.location_id, q.id)!) };
     });
