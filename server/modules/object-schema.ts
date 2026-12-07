@@ -201,7 +201,7 @@ export const objectSchemaModule: Module = {
       addNote: (loc, obj, rid, body, userId = null) => {
         const note = { id: id(), location_id: loc, object_key: obj, record_id: rid, body: body.slice(0, 20000), user_id: userId, created_at: now() };
         db.insert('record_notes', note);
-        log(loc, obj, rid, 'note.added', 'Notiz hinzugefügt', {}, userId);
+        log(loc, obj, rid, 'note.added', 'Note added', {}, userId);
         return note;
       },
       forget: (obj, rid) => {

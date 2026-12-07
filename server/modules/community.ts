@@ -642,7 +642,7 @@ export const communityModule: Module = {
         const tz = app.location(ctx.locationId)?.timezone || 'Europe/Berlin';
         const when = formatInTz(e.starts_at, tz, { weekday: 'short', year: undefined });
         const all = db.all<{ contact_id: string }>('SELECT contact_id FROM community_members WHERE group_id = ? AND banned_at IS NULL', g.id).map((r) => r.contact_id);
-        notify(app, g, all, { kind: 'event', text: `Neuer Termin: ${e.title} (${when})`, actor: ctx.user?.name ?? 'Team' });
+        notify(app, g, all, { kind: 'event', text: `New event: ${e.title} (${when})`, actor: ctx.user?.name ?? 'Team' });
       }
       return e;
     });

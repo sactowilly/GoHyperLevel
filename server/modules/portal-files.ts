@@ -331,7 +331,7 @@ ${mine.length ? `<h2 style="margin-top:28px">Files you sent</h2>${mine.map(row).
         );
         if (!d?.data) return k.notFoundPage(p, m);
         db.run('UPDATE portal_files SET downloads = downloads + 1, last_download_at = ? WHERE doc_id = ?', now(), d.id);
-        if (!d.downloads && d.source === 'team') logActivity(app, p.locationId, m.contact.id, 'portal.file_downloaded', `Datei im Kundenportal geöffnet: ${d.name}`, { document_id: d.id });
+        if (!d.downloads && d.source === 'team') logActivity(app, p.locationId, m.contact.id, 'portal.file_downloaded', `File opened in customer portal: ${d.name}`, { document_id: d.id });
         return {
           __raw: true,
           status: 200,
@@ -393,14 +393,14 @@ ${mine.length ? `<h2 style="margin-top:28px">Files you sent</h2>${mine.map(row).
           db.insert('contact_document_blobs', { doc_id: docId, data: file.data });
           db.insert('portal_files', { doc_id: docId, location_id: loc, contact_id: cid, source: 'customer', shared: 1, shared_by: null, created_at: at, shared_at: at });
         });
-        logActivity(app, loc, cid, 'portal.file_uploaded', `Datei im Kundenportal hochgeladen: ${name}`, { document_id: docId, size: file.data.length });
+        logActivity(app, loc, cid, 'portal.file_uploaded', `File uploaded in customer portal: ${name}`, { document_id: docId, size: file.data.length });
         app.events.emit(loc, 'portal.file_uploaded', { contactId: cid, documentId: docId, name, mime, size: file.data.length });
         if (s.notify) {
           const c = getContact(app, loc, cid);
-          const who = [c?.first_name, c?.last_name].filter(Boolean).join(' ') || c?.email || 'Ein Kunde';
+          const who = [c?.first_name, c?.last_name].filter(Boolean).join(' ') || c?.email || 'A customer';
           const owner = c?.assigned_to ? [String(c.assigned_to)] : [];
           const to = owner.length ? owner : membersWhere(app, loc, (u) => u.role === 'admin').slice(0, 5);
-          for (const userId of to) notifyMember(app, { locationId: loc, userId, kind: 'portal_file', title: `${who} hat eine Datei gesendet`, body: name, link: `/app/contacts/${cid}`, ref: `portal-file:${docId}`, area: 'contacts' });
+          for (const userId of to) notifyMember(app, { locationId: loc, userId, kind: 'portal_file', title: `${who} sent a file`, body: name, link: `/app/contacts/${cid}`, ref: `portal-file:${docId}`, area: 'contacts' });
         }
         return back('ok');
       }),

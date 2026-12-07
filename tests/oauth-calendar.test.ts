@@ -199,7 +199,7 @@ describe('connecting Google Calendar (PKCE + state)', () => {
     const r = await t.api.post('/api/oauth/start', { provider: 'google' });
     const f = fake.authorize(r.data.url);
     const back = await t.api.get(`/oauth/google/callback?error=access_denied&state=${encodeURIComponent(f.state)}`);
-    expect(back.headers.get('location')).toBe('/app/settings/account?oauth=error&msg=Zugriff+wurde+nicht+erlaubt');
+    expect(back.headers.get('location')).toBe('/app/settings/account?oauth=error&msg=Access+was+not+granted.');
   });
 });
 

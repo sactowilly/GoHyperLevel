@@ -71,11 +71,11 @@ const TRIGGERS: TriggerMeta[] = [
     type: 'dialer.disposition',
     label: "Power dialer: call completed",
     category: 'messages',
-    summary: 'Ein Anruf aus einer Anrufliste wurde mit einem Ergebnis abgeschlossen (interessiert, Rückruf, nicht erreicht, nicht mehr anrufen …).',
-    doc: 'Startet nach jedem abgeschlossenen Anruf im Power-Dialer. {{event.disposition}} ist der Schlüssel des Ergebnisses, {{event.label}} sein Name, {{event.positive}} ob es ein gutes Gespräch war, {{event.note}} die Notiz. Typisch: bei „Termin vereinbart“ eine Bestätigungs-SMS, bei „Interessiert“ eine Aufgabe oder Opportunity, bei „Falsche Nummer“ ein Tag.',
-    fields: [{ key: 'disposition', label: 'Ergebnis (Schlüssel)', type: 'text', placeholder: 'z. B. booked – leer = jedes' }],
-    sample: { disposition: 'booked', label: 'Termin vereinbart', positive: true, note: 'Termin am Donnerstag', listId: 'l1' },
-    keywords: 'anruf power dialer ergebnis disposition rückruf vertrieb telefon',
+    summary: 'A call from a call list was completed with an outcome (interested, callback, no answer, do not call, and more).',
+    doc: 'Starts after each completed Power Dialer call. {{event.disposition}} is the outcome key, {{event.label}} its name, {{event.positive}} indicates a positive conversation, and {{event.note}} is the note. For example, send a confirmation text for “Appointment booked”, create a task or opportunity for “Interested”, or add a tag for “Wrong number”.',
+    fields: [{ key: 'disposition', label: 'Outcome (key)', type: 'text', placeholder: 'e.g. booked — leave blank for any outcome' }],
+    sample: { disposition: 'booked', label: 'Appointment booked', positive: true, note: 'Appointment on Thursday', listId: 'l1' },
+    keywords: 'call power dialer outcome disposition callback sales phone',
   },
 ];
 

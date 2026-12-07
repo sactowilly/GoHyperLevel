@@ -314,7 +314,7 @@ export function syncContact(app: App, locationId: string, contactId: string) {
     if (!prim || prim.name.toLowerCase() !== textValue.toLowerCase()) {
       // The typed name wins over the e-mail domain (a consultant may write the client's name).
       let target = findCompanyByName(app, locationId, textValue);
-      if (!target && set.create_from_text) target = createCompany(app, locationId, { name: textValue }, { source: 'Kontakt' });
+      if (!target && set.create_from_text) target = createCompany(app, locationId, { name: textValue }, { source: 'Contact' });
       if (target) A.link(locationId, ref, { type: 'company', id: target.id }, { primary: true });
     }
   } else if (prim) {
@@ -323,7 +323,7 @@ export function syncContact(app: App, locationId: string, contactId: string) {
   }
   if (workDomain && set.auto_associate) {
     let byDomain = findCompanyByDomain(app, locationId, workDomain);
-    if (!byDomain && set.create_from_domain && !A.primary(locationId, ref, 'company')) byDomain = createCompany(app, locationId, { domain: workDomain }, { source: 'E-Mail-Domain' });
+    if (!byDomain && set.create_from_domain && !A.primary(locationId, ref, 'company')) byDomain = createCompany(app, locationId, { domain: workDomain }, { source: 'Email domain' });
     if (byDomain && !A.ids(locationId, ref, 'company').includes(byDomain.id)) A.link(locationId, ref, { type: 'company', id: byDomain.id }, { primary: !A.primary(locationId, ref, 'company') && !textValue });
   }
 }

@@ -122,8 +122,8 @@ export const reviewRequestsPlusModule: Module = {
     const TOOLS: Tool[] = [
       {
         name: 'ghl_review_request_bulk',
-        title: 'Bewertungsanfragen an viele Kontakte senden',
-        description: `Sendet Bewertungsanfragen an gewählte Kontakte (contact_ids) oder alle mit einem Tag (tag), höchstens ${MAX_BULK}. Überspringt Kontakte ohne Adresse und solche, die kürzlich gefragt wurden – mit Grund. Verschickt echt.`,
+        title: 'Send review requests to multiple contacts',
+        description: `Sends review requests to selected contacts (contact_ids) or everyone with a tag (tag), up to ${MAX_BULK}. Skips contacts without a delivery address and those contacted recently, with a reason. Sends real messages.`,
         inputSchema: { type: 'object', properties: { location_id: { type: 'string' }, contact_ids: { type: 'array', items: { type: 'string' } }, tag: { type: 'string' }, channel: { type: 'string', enum: ['email', 'sms'] } }, required: ['location_id'], additionalProperties: false },
         annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: true },
         run: (call, a) => call.api('POST', '/api/reviews/request/bulk', { location: a.location_id, body: { contact_ids: a.contact_ids, tag: a.tag, channel: a.channel } }),

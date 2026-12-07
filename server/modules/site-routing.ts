@@ -202,7 +202,7 @@ export const siteRoutingModule: Module = {
       db.tx(() => {
         for (const r of parsed.rules) {
           if (total >= MAX_RULES) {
-            errors.push(`Höchstens ${MAX_RULES} Umleitungen je Website – der Rest wurde nicht übernommen`);
+            errors.push(`A website can have at most ${MAX_RULES} redirects; the remaining rules were skipped`);
             break;
           }
           const { source, wildcard } = cleanSource(r.source);

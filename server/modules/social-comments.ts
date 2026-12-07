@@ -77,19 +77,19 @@ interface Settings {
 const TOOLS: Tool[] = [
   {
     name: 'ghl_social_comments',
-    title: 'Social-Kommentare',
+    title: 'Social comments',
     description:
-      'Kommentare unter eigenen Facebook-, Instagram-, YouTube- und LinkedIn-Beiträgen (Kanal „Kommentare“ im Posteingang): action list (Standard, Filter platform und open=true für unbeantwortete), reply (öffentliche Antwort, text), hide (hidden true/false; LinkedIn kann nicht ausblenden) oder suggest (KI-Antwortvorschlag, veröffentlicht nichts). comment_id aus list.',
+      'Manage comments on your Facebook, Instagram, YouTube, and LinkedIn posts (the “Comments” inbox channel): action=list (default; filter by platform and set open=true for unanswered comments), reply (post a public reply using text), hide (hidden true/false; LinkedIn does not support hiding), or suggest (generate an AI reply suggestion without publishing it). Use comment_id from list.',
     inputSchema: {
       type: 'object',
       properties: {
         ...LOC,
         action: { type: 'string', enum: ['list', 'reply', 'hide', 'suggest'] },
         comment_id: { type: 'string' },
-        text: { type: 'string', description: 'Antworttext (bei reply)' },
-        hidden: { type: 'boolean', description: 'Ausblenden (true) oder wieder zeigen (false)' },
+        text: { type: 'string', description: 'Reply text (for the reply action)' },
+        hidden: { type: 'boolean', description: 'Hide (true) or show again (false)' },
         platform: { type: 'string', enum: [...COMMENT_PLATFORMS] },
-        open: { type: 'boolean', description: 'Nur unbeantwortete' },
+        open: { type: 'boolean', description: 'Only unanswered comments' },
       },
       required: ['location_id'],
       additionalProperties: false,
@@ -153,10 +153,10 @@ export const socialCommentsModule: Module = {
     registerTriggers(app, [
       {
         type: TRIGGER,
-        label: 'Neuer Social-Kommentar (Facebook/Instagram/YouTube/LinkedIn)',
+        label: 'New social comment (Facebook/Instagram/YouTube/LinkedIn)',
         category: 'messages',
-        summary: 'Jemand hat unter einem eigenen Beitrag kommentiert – der Kommentar steht im Posteingang (Kanal „Kommentare“).',
-        doc: 'Der Kontakt ist der Kommentierende (wird angelegt oder wiedererkannt). {{event.platform}} ist facebook, instagram, youtube oder linkedin, {{event.text}} der Kommentar, {{event.permalink}} der Link zum Beitrag. Typisch: Aufgabe fürs Social-Team, Tag, KI-Vorschlag prüfen lassen.',
+        summary: 'Someone commented on one of your posts. The comment appears in the Comments inbox channel.',
+        doc: 'The contact is the commenter (created or matched to an existing contact). {{event.platform}} is facebook, instagram, youtube, or linkedin; {{event.text}} is the comment; {{event.permalink}} is the post link. Common actions: create a task for the social team, add a tag, or review an AI suggestion.',
         fields: [{ key: 'platform', label: 'Nur Plattform', type: 'select', options: COMMENT_PLATFORMS.map((p): [string, string] => [p, PLATFORM_LABEL[p]]) }],
         sample: { platform: 'instagram', text: 'Wie lange dauert so ein Umbau?', commentId: 'c1', postId: '1789…', permalink: 'https://www.instagram.com/p/…' },
         keywords: 'kommentar social facebook instagram youtube linkedin posteingang antwort',
@@ -283,7 +283,7 @@ export const socialCommentsModule: Module = {
       if (!conn || !app.services.nango?.request) throw new HttpError(409, `${PLATFORM_LABEL[provider]} is not connected via Nango (Apps → Nango)`);
       const headers = provider === 'linkedin' ? { 'LinkedIn-Version': LINKEDIN_VERSION, 'X-Restli-Protocol-Version': '2.0.0' } : undefined;
       const r = await app.services.nango.request(loc, { integration: conn.integration, method, path, query, headers, body }, { source: 'api' });
-      if (!r.ok) throw new HttpError(502, `${PLATFORM_LABEL[provider]}: ${r.data?.error?.message || r.data?.message || `Fehler ${r.status}`}`);
+      if (!r.ok) throw new HttpError(502, `${PLATFORM_LABEL[provider]}: ${r.data?.error?.message || r.data?.message || `Error ${r.status}`}`);
       return r.data;
     };
     const pollYouTube = async (loc: string, since: string | null) => {
@@ -421,7 +421,7 @@ export const socialCommentsModule: Module = {
         const msg = { id: id(), location_id: ctx.locationId, conversation_id: conversationId, contact_id: contactId, channel: CHANNEL, direction: 'out', subject: '', body: text, status: 'sent', error: '', source: `Antwort auf ${PLATFORM_LABEL[c.platform]}-Kommentar`, user_id: ctx.user?.id ?? null, created_at: now() };
         db.insert('messages', msg);
         db.run('UPDATE conversations SET last_message = ?, last_message_at = ? WHERE id = ?', preview(text), msg.created_at, conversationId);
-        logActivity(app, ctx.locationId, contactId, 'comment.replied', `Öffentlich auf ${PLATFORM_LABEL[c.platform]} geantwortet`);
+        logActivity(app, ctx.locationId, contactId, 'comment.replied', `Public reply posted on ${PLATFORM_LABEL[c.platform]}`);
         messageId = msg.id;
       }
       db.run(`UPDATE social_comments SET reply_text = ?, reply_id = ?, reply_message_id = ?, replied_at = ?, replied_by = ?, suggestion = '', updated_at = ? WHERE id = ?`, text, replyId.slice(0, 300), messageId, now(), ctx.user?.id ?? null, now(), c.id);

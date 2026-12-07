@@ -536,7 +536,7 @@ export const nangoModule: Module = {
               const r = await request(locationId, args as unknown as NangoRequestInput, { enforceAllow: true, source: 'ai' });
               return { content: untrustedData(`nango:${r.integration}`, { status: r.status, data: r.data }), is_error: !r.ok, data: r };
             } catch (e) {
-              return { content: `Fehler: ${(e as Error).message}`, is_error: true };
+              return { content: `Error: ${(e as Error).message}`, is_error: true };
             }
           },
         },

@@ -95,14 +95,14 @@ export const pmPortalModule: Module = {
     };
 
     // --- portal hooks -------------------------------------------------------------------------------
-    app.services.portalHeader = [...(app.services.portalHeader ?? []), (p: Portal, m: Member) => (sharedWith(p.locationId, m.contact.id).length ? `<a class="pj-link" href="${base(p)}" aria-label="Meine Projekte">${ICON}<span>Meine Projekte</span></a>` : '')];
+    app.services.portalHeader = [...(app.services.portalHeader ?? []), (p: Portal, m: Member) => (sharedWith(p.locationId, m.contact.id).length ? `<a class="pj-link" href="${base(p)}" aria-label="My projects">${ICON}<span>My projects</span></a>` : '')];
     app.services.portalDashboard = [
       ...(app.services.portalDashboard ?? []),
       (p: Portal, m: Member) => {
         const list = sharedWith(p.locationId, m.contact.id);
         if (!list.length) return '';
         const open = list.map((x) => progressOf(x.id)).reduce((s, x) => s + (x.total - x.done), 0);
-        return `<section class="pj-dash"><h2>${ICON} Meine Projekte</h2><div class="pj-card"><div><strong>${list.length} ${list.length === 1 ? "Project" : "Projects"}</strong><div class="muted small">${open} ${open === 1 ? "Task" : "Tasks"} noch offen</div></div><a class="btn" href="${base(p)}">Projekte ansehen</a></div></section>`;
+        return `<section class="pj-dash"><h2>${ICON} My projects</h2><div class="pj-card"><div><strong>${list.length} ${list.length === 1 ? "Project" : "Projects"}</strong><div class="muted small">${open} ${open === 1 ? "Task" : "Tasks"} still open</div></div><a class="btn" href="${base(p)}">View projects</a></div></section>`;
       },
     ];
     app.services.portalMemberCheck = [...(app.services.portalMemberCheck ?? []), (loc: string, cid: string) => sharedWith(loc, cid).length > 0];
@@ -124,10 +124,10 @@ export const pmPortalModule: Module = {
         const tiles = list
           .map((x) => {
             const pr = progressOf(x.id);
-            return `<a class="pj-tile" style="--pc:${escapeHtml(x.color)}" href="${base(p)}/${encodeURIComponent(x.id)}"><h2>${escapeHtml(x.name)}</h2>${x.description ? `<div class="muted small">${escapeHtml(String(x.description).slice(0, 160))}</div>` : ''}<div class="bar"><i style="width:${pr.pct}%"></i></div><div class="pj-meta"><span>${pr.done} von ${pr.total} Aufgaben erledigt</span>${x.due_at ? `<span>bis ${day(p, x.due_at)}</span>` : ''}</div></a>`;
+            return `<a class="pj-tile" style="--pc:${escapeHtml(x.color)}" href="${base(p)}/${encodeURIComponent(x.id)}"><h2>${escapeHtml(x.name)}</h2>${x.description ? `<div class="muted small">${escapeHtml(String(x.description).slice(0, 160))}</div>` : ''}<div class="bar"><i style="width:${pr.pct}%"></i></div><div class="pj-meta"><span>${pr.done} of ${pr.total} tasks complete</span>${x.due_at ? `<span>Due ${day(p, x.due_at)}</span>` : ''}</div></a>`;
           })
           .join('');
-        return frame(p, m, 'Meine Projekte', `<div class="crumb"><a href="${p.base}">Start</a></div><h1>Meine Projekte</h1><p class="muted" style="margin:0 0 20px">So weit sind deine Projekte – immer aktuell.</p>${tiles ? `<div class="pj-grid">${tiles}</div>` : '<div class="panel empty"><h2>Noch kein Projekt freigegeben</h2><p class="muted">Sobald wir ein Projekt mit dir teilen, siehst du es hier.</p></div>'}`);
+        return frame(p, m, 'My projects', `<div class="crumb"><a href="${p.base}">Home</a></div><h1>My projects</h1><p class="muted" style="margin:0 0 20px">Your projects, always up to date.</p>${tiles ? `<div class="pj-grid">${tiles}</div>` : '<div class="panel empty"><h2>No projects shared yet</h2><p class="muted">Projects shared with you will appear here.</p></div>'}`);
       }),
     );
 
@@ -148,12 +148,12 @@ export const pmPortalModule: Module = {
         const card = (t: any) => {
           const s = subs.get(t.id);
           const who = (assignee.get(t.id) ?? []).map((u) => names.get(u)).filter(Boolean).join(', ');
-          return `<div class="pj-task${t.done ? ' done' : ''}"><strong>${t.milestone ? '◆ ' : ''}${escapeHtml(t.title)}</strong><div class="m">${t.due_at ? `<span class="${late(t) ? 'pj-late' : ''}">${t.milestone ? 'am' : 'bis'} ${day(p, t.due_at)}</span>` : ''}${s ? `<span>${s.d}/${s.n} Unteraufgaben</span>` : ''}${who ? `<span>${escapeHtml(who)}</span>` : ''}</div></div>`;
+          return `<div class="pj-task${t.done ? ' done' : ''}"><strong>${t.milestone ? '◆ ' : ''}${escapeHtml(t.title)}</strong><div class="m">${t.due_at ? `<span class="${late(t) ? 'pj-late' : ''}">${t.milestone ? 'On' : 'Due'} ${day(p, t.due_at)}</span>` : ''}${s ? `<span>${s.d}/${s.n} subtasks</span>` : ''}${who ? `<span>${escapeHtml(who)}</span>` : ''}</div></div>`;
         };
         const cols = statuses
           .map((st) => {
             const list = tasks.filter((t) => t.status_id === st.id);
-            return `<div class="pj-col" style="--sc:${escapeHtml(st.color)}"><h3><span style="color:var(--text)"><i></i>${escapeHtml(st.name)}</span><span>${list.length}</span></h3>${list.map(card).join('') || '<div class="muted small" style="padding:4px 6px">Nichts</div>'}</div>`;
+            return `<div class="pj-col" style="--sc:${escapeHtml(st.color)}"><h3><span style="color:var(--text)"><i></i>${escapeHtml(st.name)}</span><span>${list.length}</span></h3>${list.map(card).join('') || '<div class="muted small" style="padding:4px 6px">No tasks</div>'}</div>`;
           })
           .join('');
         const milestones = tasks
@@ -165,11 +165,11 @@ export const pmPortalModule: Module = {
           p,
           m,
           proj.name,
-          `<div class="crumb"><a href="${p.base}">Start</a> / <a href="${base(p)}">Meine Projekte</a></div>
+          `<div class="crumb"><a href="${p.base}">Home</a> / <a href="${base(p)}">My projects</a></div>
 <div class="pj-head"><div><h1>${escapeHtml(proj.name)}</h1>${proj.description ? `<p class="muted" style="margin:4px 0 0;max-width:720px">${escapeHtml(String(proj.description).slice(0, 600))}</p>` : ''}</div></div>
-<div class="pj-stats"><div><strong>${pr.pct} %</strong><span>erledigt</span></div><div><strong>${pr.done}/${pr.total}</strong><span>Tasks</span></div>${proj.due_at ? `<div><strong>${day(p, proj.due_at)}</strong><span>Target date</span></div>` : ''}</div>
+<div class="pj-stats"><div><strong>${pr.pct}%</strong><span>complete</span></div><div><strong>${pr.done}/${pr.total}</strong><span>Tasks</span></div>${proj.due_at ? `<div><strong>${day(p, proj.due_at)}</strong><span>Target date</span></div>` : ''}</div>
 <div class="bar" style="margin-bottom:22px"><i style="width:${pr.pct}%"></i></div>
-${milestones ? `<section class="panel" style="margin-bottom:22px"><h2>Meilensteine</h2>${milestones}</section>` : ''}
+${milestones ? `<section class="panel" style="margin-bottom:22px"><h2>Milestones</h2>${milestones}</section>` : ''}
 <div class="pj-board">${cols}</div>`,
         );
       }),

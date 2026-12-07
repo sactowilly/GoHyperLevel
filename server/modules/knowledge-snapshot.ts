@@ -88,12 +88,12 @@ export function learningsMarkdown(app: App, locationId: string): string {
     locationId,
     new Date(Date.now() - 180 * 864e5).toISOString(),
   );
-  lines.push('## Kanäle: wo Kunden antworten (letzte 180 Tage)', '');
+  lines.push('## Channels: where customers reply (last 180 days)', '');
   if (channels.length) {
-    lines.push('| Kanal | Eingehend | Ausgehend | Antwortquote |', '|---|---|---|---|');
+    lines.push('| Channel | Inbound | Outbound | Reply rate |', '|---|---|---|---|');
     for (const c of channels) lines.push(`| ${c.channel} | ${c.inbound} | ${c.outbound} | ${c.outbound ? `${pct(c.inbound, c.outbound)} %` : '–'} |`);
   } else lines.push("No messages yet.");
-  lines.push('', '## Für Agenten', '', 'Nutze diese Zahlen als Startwerte im neuen Markt: übernimm die Muster der besten Betreffzeilen und Kanäle, prüfe sie dort neu und ersetze diese Seite, sobald eigene Zahlen da sind.');
+  lines.push('', '## For agents', '', 'Use these figures as starting points in a new market: carry over patterns from the best subject lines and channels, validate them there, and replace this page once you have your own data.');
   return lines.join('\n');
 }
 

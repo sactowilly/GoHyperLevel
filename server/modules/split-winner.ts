@@ -13,9 +13,9 @@ import { walk, type Step } from '../services/workflow-engine.js';
 
 const FIELD = {
   key: 'auto_winner',
-  label: 'Gewinner automatisch übernehmen',
+  label: 'Automatically select the winner',
   type: 'bool' as const,
-  help: 'Ab 100 Kontakten je Pfad und einem signifikanten Vorsprung bei den erreichten Zielen bekommt der beste Pfad 100 %.',
+  help: 'Once each path has at least 100 contacts and one path has a significant lead in goal completions, the best path receives 100%.',
 };
 const EVERY_MS = 10 * 60_000;
 

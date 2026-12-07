@@ -81,7 +81,7 @@ function BootFallback({ error }: { error: Error }) {
     if (!boot || !host.current) return;
     boot.add('render', text, '', 0, 0, error.stack ?? '');
     boot.render(host.current, text);
-    boot.report('Darstellungsfehler', text); // i18n-ignore (headline of the bug report)
+    boot.report('render error', text);
   }, []);
   if (boot) return <div ref={host} />;
   return (
@@ -102,7 +102,7 @@ export class RootBoundary extends Component<{ children: ReactNode }, { error: Er
   }
   componentDidCatch(error: Error, info: ErrorInfo) {
     window.__pghlMounted = false;
-    console.error('Darstellungsfehler:', error, info.componentStack); // i18n-ignore
+    console.error('Render error:', error, info.componentStack); // i18n-ignore
   }
   render() {
     return this.state.error ? <BootFallback error={this.state.error} /> : this.props.children;

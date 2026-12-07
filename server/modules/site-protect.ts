@@ -50,7 +50,7 @@ export const lockCookieValue = (secret: string, lockId: string, version: number)
 function lockForm(o: { lockId: string; back: string; hint: string; title: string; error?: string; color?: string }): string {
   const body = `<div class="wrap"><div class="card" style="max-width:420px;margin:12vh auto">
 <h1>🔒 ${escapeHtml(o.title)}</h1>
-<p class="muted">Diese Seite ist passwortgeschützt.${o.hint ? ` ${escapeHtml(o.hint)}` : ''}</p>
+<p class="muted">This page is password protected.${o.hint ? ` ${escapeHtml(o.hint)}` : ''}</p>
 ${o.error ? `<p role="alert" style="color:#b91c1c">${escapeHtml(o.error)}</p>` : ''}
 <form method="post" action="/api/site-unlock">
 <input type="hidden" name="lock" value="${escapeHtml(o.lockId)}">
@@ -210,16 +210,16 @@ export const siteProtectModule: Module = {
     const TOOLS: Tool[] = [
       {
         name: 'ghl_site_lock_list',
-        title: 'Passwortschutz einer Website anzeigen',
-        description: 'Listet, welche Seiten einer Website (oder die ganze Website, page_id null) passwortgeschützt sind – ohne Passwörter.',
+        title: 'List website password protection',
+        description: 'Lists which pages on a website (or the entire website when page_id is null) are password protected, without exposing passwords.',
         inputSchema: { type: 'object', properties: { location_id: { type: 'string' }, funnel_id: { type: 'string' } }, required: ['location_id', 'funnel_id'], additionalProperties: false },
         annotations: { readOnlyHint: true, openWorldHint: false },
         run: (call, a) => call.api('GET', `/api/funnels/${encodeURIComponent(a.funnel_id)}/locks`, { location: a.location_id }),
       },
       {
         name: 'ghl_site_lock_set',
-        title: 'Seite mit Passwort schützen',
-        description: 'Setzt ein Passwort für eine Seite (page_id) oder die ganze Website (ohne page_id). Ein neues Passwort beendet alle offenen Zugänge.',
+        title: 'Protect a page with a password',
+        description: 'Sets a password for a page (page_id) or the entire website (omit page_id). A new password ends all existing access.',
         inputSchema: { type: 'object', properties: { location_id: { type: 'string' }, funnel_id: { type: 'string' }, page_id: { type: 'string' }, password: { type: 'string', minLength: 4 }, hint: { type: 'string' } }, required: ['location_id', 'funnel_id', 'password'], additionalProperties: false },
         annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: false },
         run: (call, a) => call.api('PUT', `/api/funnels/${encodeURIComponent(a.funnel_id)}/locks`, { location: a.location_id, body: { page_id: a.page_id, password: a.password, hint: a.hint } }),

@@ -23,8 +23,8 @@ const TOOLS: Tool[] = [
     name: 'ghl_smart_lists',
     title: "Smart lists",
     description:
-      'Gespeicherte Kontakt-Ansichten (Smart Lists) eines Projekts: Name, Filter, sichtbare Spalten, Sortierung und ob die Liste fürs Team geteilt oder privat ist. ' +
-      'Private Listen sieht nur, wer sie angelegt hat (mit einem API-Schlüssel nur die geteilten). Die Kontakte einer Liste liefert ghl_smart_list_contacts.',
+      'List saved contact views (Smart Lists) for a project: name, filters, visible columns, sorting, and whether the list is shared with the team or private. ' +
+      'Only the creator can see private lists (API keys can see shared lists only). Use ghl_smart_list_contacts to list contacts in a smart list.',
     inputSchema: { type: 'object', properties: { location_id: { type: 'string', description: 'Sub-account/project ID' } }, additionalProperties: false },
     annotations: { readOnlyHint: true, openWorldHint: false },
     run: async (call, a) => {
@@ -34,8 +34,8 @@ const TOOLS: Tool[] = [
   },
   {
     name: 'ghl_smart_list_contacts',
-    title: 'Kontakte einer Smart List',
-    description: `Die Kontakte einer Smart List (list_id aus ghl_smart_lists) mit Filter und Sortierung der Liste, seitenweise (limit bis 200, offset). Mit sort/dir lässt sich anders sortieren: ${SORT_KEYS.join(', ')} oder custom.<feld>. Es gelten die Datensatz-Rechte der Person.`,
+    title: 'List contacts in a smart list',
+    description: `List contacts in a Smart List (list_id from ghl_smart_lists), using the list's filters and sorting, with pagination (limit up to 200, offset). Override sorting with sort/dir: ${SORT_KEYS.join(', ')} or custom.<field>. The user's record permissions apply.`,
     inputSchema: {
       type: 'object',
       properties: { location_id: { type: 'string' }, list_id: { type: 'string' }, limit: { type: 'number' }, offset: { type: 'number' }, sort: { type: 'string' }, dir: { type: 'string', enum: ['asc', 'desc'] } },

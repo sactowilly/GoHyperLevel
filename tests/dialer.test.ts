@@ -190,7 +190,7 @@ describe('power dialer', () => {
     expect((await next()).item.contact.name).toBe('Chris');
     const after = await items();
     expect(after.find((i) => i.name === 'Dana')).toMatchObject({ status: 'blocked', blocked_reason: expect.stringContaining('Do not call') });
-    expect(after.find((i) => i.name === 'Rita')).toMatchObject({ status: 'blocked', blocked_reason: 'Keine Werbung erlaubt: Revoke' });
+    expect(after.find((i) => i.name === 'Rita')).toMatchObject({ status: 'blocked', blocked_reason: 'Consent revoked' });
     // Another person is not offered the entry Chris is locked to.
     const other = await t.api.post(`/api/dialer/lists/${listId}/next`, {}, {});
     expect(other.data.item.contact.name).toBe('Chris'); // (the same login here – the lock is per person)

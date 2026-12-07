@@ -313,7 +313,7 @@ export const marktplatzModule: Module = {
       const p = getPlugin(app, ctx.params.id);
       if (!p) throw notFound("Plugin not found");
       const v = checkedVersion(p, ctx.body?.version_id);
-      aiProblem(ctx.locationId, 'Die Sicherheitsprüfung');
+      aiProblem(ctx.locationId, 'the security review');
       // Only a top model judges code – the same gate as for writing it.
       const refused = gateProblem(app, ctx.locationId, 'werkstatt_review', ctx.user);
       if (refused) throw new HttpError(409, refused);
@@ -343,7 +343,7 @@ export const marktplatzModule: Module = {
       if (!db.get(`SELECT 1 FROM plugin_security_reviews WHERE version_id = ? AND kind = 'review'`, v.id)) throw new HttpError(409, "Run the security check first; the second opinion comes after that.");
       const st = secondState(app, ctx.locationId, v, ctx.user);
       if (!st.available) throw new HttpError(409, st.reason);
-      aiProblem(ctx.locationId, 'Die Zweitmeinung');
+      aiProblem(ctx.locationId, 'the second opinion');
       await reviewOnce(ctx, p, v, 'werkstatt_review2', 'second_opinion');
       return checkState(p, ctx.locationId, ctx.user!, v.id);
     });
@@ -371,7 +371,7 @@ export const marktplatzModule: Module = {
       void autoShot(getPlugin(app, p.id)!).catch(() => false);
       // People who run an older version hear that an update is there.
       const people = db.all<{ installed_by: string }>(`SELECT DISTINCT installed_by FROM plugin_installs WHERE plugin_id = ? AND version_id IS NOT NULL AND version_id <> ? AND installed_by IS NOT NULL`, p.id, v.id).map((r) => r.installed_by);
-      if (people.length) void Promise.resolve(app.services.pushNotify?.({ userIds: people, kind: 'plugin', title: `Update für „${v.manifest.name}“`, body: v.changelog || `Version ${v.version}`, url: `/app/marktplatz/${p.id}`, tag: `plugin-update-${p.id}` })).catch(() => {});
+      if (people.length) void Promise.resolve(app.services.pushNotify?.({ userIds: people, kind: 'plugin', title: `Update available for “${v.manifest.name}”`, body: v.changelog || `Version ${v.version}`, url: `/app/marktplatz/${p.id}`, tag: `plugin-update-${p.id}` })).catch(() => {});
       return card(getPlugin(app, p.id)!, ctx.user!, ctx.locationId);
     });
     router.post('/api/marktplatz/:id/unpublish', 'admin', (ctx) => {

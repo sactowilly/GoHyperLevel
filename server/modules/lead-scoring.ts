@@ -422,8 +422,8 @@ export const leadScoringModule: Module = {
     const TOOLS: Tool[] = [
       {
         name: 'ghl_lead_score',
-        title: 'Lead-Score eines Kontakts',
-        description: 'Lead-Score(s) eines Kontakts mit Schwelle (z. B. MQL/SQL), Aufschlüsselung je Kriterium und Verlauf. Kontakt per contact_id oder email.',
+        title: 'Contact lead score',
+        description: 'Contact lead score(s), thresholds (such as MQL/SQL), a breakdown by criterion, and history. Identify the contact with contact_id or email.',
         inputSchema: { type: 'object', properties: { location_id: { type: 'string', description: 'Sub-account/project ID' }, contact_id: { type: 'string' }, email: { type: 'string' } }, required: ['location_id'], additionalProperties: false },
         annotations: { readOnlyHint: true, openWorldHint: false },
         run: async (call, a) => {

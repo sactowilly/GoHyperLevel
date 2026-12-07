@@ -79,9 +79,9 @@ ${field('signed_place', 'Place of signature', { value: c?.city ?? '', max: 60 })
 
     /** What the token may show: the form (pending), the confirmation (signed) or why it does not work any more. */
     const state = (m: MandateRow | undefined): { loc?: LocationRow; page?: RawResult } => {
-      if (!m) return { page: gone(undefined, 'Link ungültig', "This link is not valid.", 404) };
+      if (!m) return { page: gone(undefined, 'Invalid link', "This link is not valid.", 404) };
       const loc = app.location(m.location_id);
-      if (!loc) return { page: gone(undefined, 'Link ungültig', "This link is not valid.", 404) };
+      if (!loc) return { page: gone(undefined, 'Invalid link', "This link is not valid.", 404) };
       if (m.status === 'active' || m.status === 'used' || m.status === 'final') return { loc, page: done(loc, m) };
       if (m.status !== 'pending') return { loc, page: gone(loc, 'No longer valid', 'This mandate has been withdrawn. No further action is needed.') };
       if (!m.capture_expires_at || m.capture_expires_at <= new Date().toISOString()) return { loc, page: gone(loc, "Link expired", `This link has expired. Please ask ${loc.name} for a new one.`) };

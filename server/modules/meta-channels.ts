@@ -677,7 +677,7 @@ export const metaChannelsModule: Module = {
       if (buf.length > MEDIA_MAX) throw new HttpError(413, "File too large for the preview");
       const type = (mime || r.headers.get('content-type') || 'application/octet-stream').split(';')[0].trim().toLowerCase();
       const inline = inlineMime(type);
-      const filename = String(att.filename || att.kind || 'datei').replace(/[^\w.\- ]+/g, '_').slice(0, 100);
+      const filename = String(att.filename || att.kind || 'file').replace(/[^\w.\- ]+/g, '_').slice(0, 100);
       return {
         __raw: true,
         status: 200,
@@ -689,7 +689,7 @@ export const metaChannelsModule: Module = {
     // --- settings (Einstellungen → Kanäle) ---------------------------------------------------
     router.get('/api/settings/meta', 'location', (ctx) => out(ensureAccount(ctx.locationId)));
 
-    const ID_LABEL: Record<string, string> = { wa_phone_number_id: 'Telefonnummer-ID', wa_business_account_id: 'WhatsApp-Business-Konto-ID', page_id: "Page ID", ig_account_id: 'Instagram-Konto-ID' };
+    const ID_LABEL: Record<string, string> = { wa_phone_number_id: 'Phone number ID', wa_business_account_id: 'WhatsApp Business account ID', page_id: "Page ID", ig_account_id: 'Instagram account ID' };
     const cleanId = (b: any, f: string) => {
       const v = str(b[f], f, { max: 40 }).replace(/\s+/g, '');
       if (v && !/^\d{3,40}$/.test(v)) throw bad(`${ID_LABEL[f]}: digits only`);

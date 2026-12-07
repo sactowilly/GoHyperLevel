@@ -28,9 +28,9 @@ export const coursePwaModule: Module = {
         if (!hasCourses(p.locationId)) return;
         const name = String(p.name ?? p.title ?? '').trim() || "Member portal";
         m.start_url = `${p.base}/?source=app`;
-        m.description = `Kurse und Community von ${name}`;
+        m.description = `Courses and community from ${name}`;
         m.categories = ['education', 'social'];
-        m.shortcuts = [{ name: 'Meine Kurse', url: `${p.base}/`, icons: [{ src: `${p.base}/icon/192.png`, sizes: '192x192', type: 'image/png' }] }, ...(m.shortcuts ?? [])];
+        m.shortcuts = [{ name: 'My courses', url: `${p.base}/`, icons: [{ src: `${p.base}/icon/192.png`, sizes: '192x192', type: 'image/png' }] }, ...(m.shortcuts ?? [])];
       },
     ];
 

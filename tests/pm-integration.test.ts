@@ -46,8 +46,8 @@ describe('customer portal', () => {
     await api().post('/api/associations', { from_type: 'contact', from_id: hanna, to_type: 'company', to_id: company });
 
     const shared = await project({ name: 'Website Hell', contact_id: hanna, portal_visible: true, description: 'Euer neuer Auftritt', due_at: '2026-12-01' });
-    await task({ title: 'Design fertig', project_id: shared.id, status: 'Erledigt', due_at: '2026-10-20' });
-    await task({ title: 'Texte <script>alert(1)</script>', project_id: shared.id, status: 'In Arbeit', due_at: day(-3), assignees: [p.anna.id] });
+    await task({ title: 'Design fertig', project_id: shared.id, status: 'Done', due_at: '2026-10-20' });
+    await task({ title: 'Texte <script>alert(1)</script>', project_id: shared.id, status: 'In progress', due_at: day(-3), assignees: [p.anna.id] });
     await task({ title: 'Go-live', project_id: shared.id, milestone: true, due_at: '2026-11-30' });
     await task({ title: 'Interner Aufschlag kalkulieren', project_id: shared.id, internal: true });
     const parent = await task({ title: 'Seitenstruktur', project_id: shared.id, subtasks: ['Startseite', { title: 'Interne Unteraufgabe', internal: true }] });
@@ -64,20 +64,20 @@ describe('customer portal', () => {
     const cookie = memberCookie(hanna);
     const list = await get(`/portal/${p.A}/projects`, cookie);
     expect(list.status).toBe(200);
-    expect(list.html).toContain('Meine Projekte');
+    expect(list.html).toContain('My projects');
     expect(list.html).toContain('Website Hell');
     expect(list.html).toContain('Marke Hell AG');
-    for (const hidden of ['Nicht geteilt', 'Für Otto', 'Altes Projekt', 'Allgemein']) expect(list.html).not.toContain(hidden);
-    expect(list.html).toContain('1 von 5 Aufgaben erledigt');
+    for (const hidden of ['Nicht geteilt', 'Für Otto', 'Altes Projekt', 'General']) expect(list.html).not.toContain(hidden);
+    expect(list.html).toContain('1 of 5 tasks complete');
 
     const board = await get(`/portal/${p.A}/projects/${shared.id}`, cookie);
     expect(board.status).toBe(200);
     expect(board.html).toContain('Design fertig');
     expect(board.html).toContain('◆ Go-live');
-    expect(board.html).toContain('Meilensteine');
+    expect(board.html).toContain('Milestones');
     expect(board.html).toContain('Euer neuer Auftritt');
-    expect(board.html).toContain('0/1 Unteraufgaben');
-    expect(board.html).toContain('In Arbeit');
+    expect(board.html).toContain('0/1 subtasks');
+    expect(board.html).toContain('In progress');
     expect(board.html).toContain('Anna'); // first name of an assignee
     // the title is escaped, nothing internal shows
     expect(board.html).toContain('Texte &lt;script&gt;alert(1)&lt;/script&gt;');
@@ -89,7 +89,7 @@ describe('customer portal', () => {
 
     // someone else's, unshared, archived and unknown projects are not found
     const other = (await api().get('/api/pm/projects?status=all')).data;
-    for (const name of ['Nicht geteilt', 'Für Otto', 'Altes Projekt', 'Allgemein']) expect((await get(`/portal/${p.A}/projects/${other.find((x: any) => x.name === name).id}`, cookie)).status).toBe(404);
+    for (const name of ['Nicht geteilt', 'Für Otto', 'Altes Projekt', 'General']) expect((await get(`/portal/${p.A}/projects/${other.find((x: any) => x.name === name).id}`, cookie)).status).toBe(404);
     expect((await get(`/portal/${p.A}/projects/unbekannt`, cookie)).status).toBe(404);
     // Otto sees his own only
     const ottos = await get(`/portal/${p.A}/projects`, memberCookie(otto));
@@ -102,10 +102,10 @@ describe('customer portal', () => {
     expect(anon.html).toContain(`name="next" value="/portal/${p.A}/projects"`);
     // the start page links to it, and a customer with nothing shared has no link
     const home = await get(`/portal/${p.A}`, cookie);
-    expect(home.html).toContain('Meine Projekte');
-    expect(home.html).toContain('Projekte ansehen');
+    expect(home.html).toContain('My projects');
+    expect(home.html).toContain('View projects');
     const nobody = (await api().post('/api/contacts', { first_name: 'Nina', email: 'nina@kunde.de' })).data.id;
-    expect((await get(`/portal/${p.A}`, memberCookie(nobody))).html).not.toContain('Projekte ansehen');
+    expect((await get(`/portal/${p.A}`, memberCookie(nobody))).html).not.toContain('View projects');
     // switching sharing off hides it at once; a customer with a shared project may log in
     expect(t.app.services.portalMemberCheck.some((fn: any) => fn(p.A, hanna))).toBe(true);
     await api().patch(`/api/pm/projects/${shared.id}`, { portal_visible: false });
@@ -124,7 +124,7 @@ describe('rights and sub-account isolation', () => {
     expect((await anna('GET', '/api/pm/projects')).status).toBe(200);
     for (const [method, path] of [['GET', '/api/pm/billing/unbilled'], ['GET', '/api/pm/billing/rates'], ['PUT', '/api/pm/billing/rates'], ['POST', '/api/pm/billing/invoice'], ['GET', '/api/pm/billing/entries']] as const) expect((await anna(method, path, method === 'GET' ? undefined : {})).status, path).toBe(403);
     // the leadership-only settings
-    expect((await anna('PUT', '/api/pm/settings', { approval_required: true })).data.error).toContain('Leitung');
+    expect((await anna('PUT', '/api/pm/settings', { approval_required: true })).data.error).toContain('management');
     expect((await anna('GET', '/api/pm/settings')).data.approval_required).toBe(false);
     // billing parameters need the invoices area as well: a member with "Einstellungen" but without it is refused
     const sven = (await t.api.post('/api/users', { email: 'sven@example.com', name: 'Sven Leitung', password: 'passwort-1', role: 'member', locations: [p.A], permissions: ['contacts', 'settings'] })).data;
@@ -190,7 +190,7 @@ describe('rights and sub-account isolation', () => {
       ['PATCH', `/api/pm/tasks/${bTask.id}`, { title: 'gekapert' }],
       ['DELETE', `/api/pm/tasks/${bTask.id}`],
       ['PATCH', `/api/pm/tasks/${bTask.id}/dates`, { start: '2030-01-01', due: '2030-01-02' }],
-      ['POST', `/api/pm/tasks/${bTask.id}/move`, { status: 'Erledigt' }],
+      ['POST', `/api/pm/tasks/${bTask.id}/move`, { status: 'Done' }],
       ['POST', `/api/pm/tasks/${bTask.id}/duplicate`, {}],
       ['POST', `/api/pm/tasks/${bTask.id}/watch`, {}],
       ['GET', `/api/pm/tasks/${bTask.id}/comments`],
@@ -325,15 +325,15 @@ describe('MCP tools', () => {
     expect(byTitle('Entwurf').parent_id).toBe(byTitle('Texte').id);
     expect((await ok('ghl_pm_list_tasks', { location_id: p.A, project_id: proj.id, top_level: true })).total).toBe(1);
 
-    const moved = await ok('ghl_pm_move_task', { location_id: p.A, task_id: byTitle('Entwurf').id, status: 'In Arbeit' });
-    expect(moved.status).toBe('In Arbeit');
+    const moved = await ok('ghl_pm_move_task', { location_id: p.A, task_id: byTitle('Entwurf').id, status: 'In progress' });
+    expect(moved.status).toBe('In progress');
     const done = await ok('ghl_pm_move_task', { location_id: p.A, task_id: byTitle('Entwurf').id, category: 'done' });
-    expect(done).toMatchObject({ done: true, status: 'Erledigt' });
-    expect((await ok('ghl_pm_list_tasks', { location_id: p.A, project_id: proj.id, status: 'Erledigt', done: 'all' })).total).toBe(1);
+    expect(done).toMatchObject({ done: true, status: 'Done' });
+    expect((await ok('ghl_pm_list_tasks', { location_id: p.A, project_id: proj.id, status: 'Done', done: 'all' })).total).toBe(1);
     expect((await ok('ghl_pm_list_tasks', { location_id: p.A, project_id: proj.id, assignee: 'Ben Muster' })).tasks.map((x: any) => x.title)).toEqual(['Texte']);
     const bad = await rpc(agency, 'ghl_pm_move_task', { location_id: p.A, task_id: byTitle('Bilder').id, status: 'Gibt es nicht' });
     expect(bad.isError).toBe(true);
-    expect(bad.content[0].text).toContain('verfügbar');
+    expect(bad.content[0].text).toContain('available');
 
     const upd = await ok('ghl_pm_update_task', { location_id: p.A, task_id: byTitle('Bilder').id, add_assignees: ['Anna Beispiel'], due_at: day(5), tags: ['Grafik'] });
     expect(upd.assignees).toEqual(['Anna Beispiel']);
@@ -350,7 +350,7 @@ describe('MCP tools', () => {
     const full = await ok('ghl_pm_get_task', { location_id: p.A, task_id: root.id });
     expect(full.comments.map((c: any) => c.text)).toEqual(['Bitte prüfen @Ben Muster']);
     expect(full.subtasks.map((x: any) => x.title)).toEqual(['Texte', 'Bilder', 'Freigabe']);
-    expect(full.project_statuses).toEqual(['Offen', 'In Arbeit', 'In Prüfung', 'Erledigt']);
+    expect(full.project_statuses).toEqual(['Open', 'In progress', 'In review', 'Done']);
 
     const projects = await ok('ghl_pm_list_projects', { location_id: p.A });
     expect(projects.find((x: any) => x.name === 'Von der KI geplant')).toMatchObject({ tasks: 6, open: 5, progress_percent: 17 });
@@ -361,7 +361,7 @@ describe('MCP tools', () => {
     expect(team.map((x: any) => x.name)).toEqual(expect.arrayContaining(['Anna Beispiel', 'Ben Muster']));
     const unknown = await rpc(agency, 'ghl_pm_create_task', { location_id: p.A, title: 'X', assignees: ['Niemand Bekanntes'] });
     expect(unknown.isError).toBe(true);
-    expect(unknown.content[0].text).toContain('nicht gefunden');
+    expect(unknown.content[0].text).toContain('not found');
     const mine = await ok('ghl_pm_my_tasks', { location_id: p.A, user_id: 'anna@example.com' });
     expect(Object.values(mine).flat().length).toBeGreaterThan(0);
   });
@@ -380,7 +380,7 @@ describe('MCP tools', () => {
     expect(overlap.hours).toBe(1);
     const clash = await rpc(locKey, 'ghl_pm_log_time', { location_id: p.A, task_id: x.id, start_at: `${day(-9)}T08:30:00Z`, end_at: `${day(-9)}T09:30:00Z`, user_id: 'Anna Beispiel' });
     expect(clash.isError).toBe(true);
-    expect(clash.content[0].text).toContain('Überschneidung');
+    expect(clash.content[0].text).toContain('Overlaps');
 
     const timer = await ok('ghl_pm_timer', { location_id: p.A, action: 'start', task_id: x.id, user_id: 'Anna Beispiel' }, locKey);
     expect(timer.running.task).toBe('Beratung');
@@ -409,7 +409,7 @@ describe('MCP tools', () => {
     expect(own.length).toBeGreaterThan(0);
     const cross = await rpc(locKey, 'ghl_pm_list_projects', { location_id: p.B });
     expect(cross.isError).toBe(true);
-    expect(cross.content[0].text).toContain('gilt nur für einen Sub-Account');
+    expect(cross.content[0].text).toContain('only applies to one sub-account');
     // writes are in the audit log with the way they came in
     expect(t.app.db.get(`SELECT via FROM audit_log WHERE action = 'pm.tasks.create' AND via = 'mcp' LIMIT 1`)).toBeTruthy();
     await settle(t);
@@ -438,12 +438,12 @@ describe('mobile API', () => {
     const list = await app('GET', '/api/mobile/pm/tasks', tokenA);
     expect(list.status).toBe(200);
     const row = list.data.find((x: any) => x.id === mine.id);
-    expect(row).toMatchObject({ title: 'Kunden anrufen', project_name: 'Unterwegs', status: 'Offen', status_category: 'todo', priority: 3, location_id: p.A, location_name: 'Testfirma' });
+    expect(row).toMatchObject({ title: 'Kunden anrufen', project_name: 'Unterwegs', status: 'Open', status_category: 'todo', priority: 3, location_id: p.A, location_name: 'Testfirma' });
     expect(list.data.some((x: any) => x.title === 'Nicht meine')).toBe(false);
     expect((await app('GET', '/api/mobile/pm/tasks?filter=today', tokenA)).data.some((x: any) => x.id === mine.id)).toBe(true);
     expect((await app('GET', '/api/mobile/pm/tasks?filter=overdue', tokenA)).data.some((x: any) => x.id === mine.id)).toBe(false);
     const detail = await app('GET', `/api/mobile/pm/tasks/${mine.id}`, tokenA);
-    expect(detail.data.statuses.map((s: any) => s.name)).toEqual(['Offen', 'In Arbeit', 'In Prüfung', 'Erledigt']);
+    expect(detail.data.statuses.map((s: any) => s.name)).toEqual(['Open', 'In progress', 'In review', 'Done']);
 
     const comment = await app('POST', `/api/mobile/pm/tasks/${mine.id}/comments`, tokenA, { body: 'Habe ihn erreicht' });
     expect(comment.status).toBe(200);
@@ -462,7 +462,7 @@ describe('mobile API', () => {
 
     // status
     const done = await app('POST', `/api/mobile/pm/tasks/${mine.id}/status`, tokenA, { category: 'done' });
-    expect(done.data).toMatchObject({ done: true, status: 'Erledigt' });
+    expect(done.data).toMatchObject({ done: true, status: 'Done' });
     expect((await app('GET', '/api/mobile/pm/tasks', tokenA)).data.some((x: any) => x.id === mine.id)).toBe(false);
     expect((await app('GET', '/api/mobile/pm/tasks?filter=done', tokenA)).data.some((x: any) => x.id === mine.id)).toBe(true);
     expect((await app('POST', `/api/mobile/pm/tasks/${mine.id}/status`, tokenA, {})).status).toBe(400);

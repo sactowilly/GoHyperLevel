@@ -65,7 +65,7 @@ const TOOLS: Tool[] = [
   {
     name: 'ghl_segment_count',
     title: 'Count segment members',
-    description: `Zählt live, wie viele Kontakte ein Segment (segment_id) oder eine noch nicht gespeicherte Definition treffen, mit Beispielkontakten. ${DEFINITION_HELP}`,
+    description: `Counts how many contacts currently match a segment (segment_id) or an unsaved definition, with sample contacts. ${DEFINITION_HELP}`,
     inputSchema: { type: 'object', properties: { location_id: { type: 'string' }, segment_id: { type: 'string' }, definition: { type: 'object' } }, additionalProperties: false },
     annotations: { readOnlyHint: true, openWorldHint: false },
     run: async (call, a) => {
@@ -80,7 +80,7 @@ const TOOLS: Tool[] = [
   {
     name: 'ghl_save_segment',
     title: 'Save segment',
-    description: `Legt ein Segment an (ohne id) oder ändert es. watch:true startet Workflows mit dem Auslöser „Segment-Beitritt“ bzw. „-Austritt“. ${DEFINITION_HELP}`,
+    description: `Creates a segment (omit id) or updates one. watch:true starts workflows on segment entry and exit. ${DEFINITION_HELP}`,
     inputSchema: { type: 'object', properties: { location_id: { type: 'string' }, id: { type: 'string', description: 'Update an existing segment instead of creating one' }, name: { type: 'string' }, description: { type: 'string' }, definition: { type: 'object' }, watch: { type: 'boolean' } }, additionalProperties: false },
     annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: false },
     run: async (call, a) => {

@@ -88,7 +88,7 @@ export const cloudSitesModule: Module = {
     async function check(domain: string, lid: string): Promise<Check> {
       ensure(domain, lid);
       const ok = txtHas(await lookup(verifyRecordName(domain)), verifyToken(app.config.secret, lid, domain));
-      db.run('UPDATE site_domain_checks SET checked_at = ?, verified_at = COALESCE(verified_at, ?), error = ? WHERE domain = ?', now(), ok ? now() : null, ok ? '' : 'TXT-Eintrag noch nicht gefunden', domain);
+      db.run('UPDATE site_domain_checks SET checked_at = ?, verified_at = COALESCE(verified_at, ?), error = ? WHERE domain = ?', now(), ok ? now() : null, ok ? '' : 'TXT record not found yet', domain);
       return row(domain)!;
     }
     const info = (domain: string, lid: string) => {

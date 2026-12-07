@@ -145,7 +145,7 @@ export const oauthConnectModule: Module = {
           throw new OAuthError('Access expired; reconnect.', 'invalid_grant');
         }
         const cfg = clientConfig(app, c.provider);
-        if (!cfg) throw new OAuthError(`Die ${PROVIDER_LABEL[c.provider]}-App der Agentur fehlt (Agentur → Integrationen)`, 'invalid_client');
+        if (!cfg) throw new OAuthError(`The agency's ${PROVIDER_LABEL[c.provider]} app is missing (Agency → Integrations)`, 'invalid_client');
         try {
           const t = await refreshTokens(fetcher(), c.provider, cfg, { refreshToken: openSecret(app, c.refresh_token), scopes: scopesFor(c.provider, c.purpose) });
           db.run(
@@ -275,7 +275,7 @@ export const oauthConnectModule: Module = {
       if (!PROVIDERS.includes(provider)) throw notFound();
       const sid = ctx.cookies[SESSION_COOKIE];
       const user = sid ? db.get(`SELECT u.* FROM sessions s JOIN users u ON u.id = s.user_id WHERE s.token_hash = ? AND s.expires_at > ?`, sha256(sid), now()) : undefined;
-      if (!user) return html(messagePage("Not signed in", 'Bitte zuerst anmelden und dann noch einmal verbinden.'), 401);
+      if (!user) return html(messagePage("Not signed in", 'Please sign in first, then connect again.'), 401);
       let payload;
       try {
         payload = verifyState(app.config.secret, String(ctx.query.get('state') ?? ''), { sessionHash: sha256(sid!) });

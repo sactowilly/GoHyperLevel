@@ -252,8 +252,8 @@ describe('address checks', () => {
     // Tagging the failed ones for a clean-up.
     const tagged = (await t.api.post('/api/email-validation/tag', {})).data;
     expect(tagged.tag).toBe('Check email');
-    expect((await t.api.get(`/api/contacts/${nomx}`)).data.tags).toContain('E-Mail prüfen');
-    expect((await t.api.get(`/api/contacts/${good}`)).data.tags).not.toContain('E-Mail prüfen');
+    expect((await t.api.get(`/api/contacts/${nomx}`)).data.tags).toContain('Check email');
+    expect((await t.api.get(`/api/contacts/${good}`)).data.tags).not.toContain('Check email');
     // A changed address is checked again.
     await t.api.patch(`/api/contacts/${nomx}`, { email: 'jetzt@firma.de' });
     expect((await t.api.post('/api/email-validation/scan', {})).data.checked).toBeGreaterThanOrEqual(1);

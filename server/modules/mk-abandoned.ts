@@ -20,7 +20,7 @@ const TRIGGER: TriggerMeta = {
   category: 'payments',
   summary: 'A customer opened the Stripe checkout page for a product but did not pay before the session expired.',
   doc: 'Stripe expires an unpaid checkout session after 24 hours and sends `checkout.session.expired` (enable this event in the Stripe webhook). The contact is matched by email; the address is known if it was entered on the checkout page or the purchase link belongs to a contact. Unknown addresses create a contact only when allowed under Campaigns → Deliverability → Settings. The contact receives the `warenkorbabbruch` tag, which is removed after purchase. Marketing emails still require valid consent. The event includes {{event.product_name}}, {{event.recovery_url}} (checkout link), {{event.amount_cents}}, and {{event.currency}}.',
-  fields: [{ key: 'product_id', label: "Product", type: 'text', help: 'Produkt-ID, leer = jedes' }],
+  fields: [{ key: 'product_id', label: "Product", type: 'text', help: 'Product ID; leave empty for all products' }],
   sample: { productId: 'p1', product_name: 'Online course', amount_cents: 19700, currency: 'EUR', recovery_url: 'https://example.com/buy/online-course', checkoutId: 'cs_test_1' },
   keywords: 'warenkorbabbruch abandoned cart checkout abgebrochen stripe kauf',
 };

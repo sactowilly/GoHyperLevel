@@ -166,7 +166,7 @@ export function flowchartToWorkflow(els: CanvasElement[]): { trigger: { type: st
           return [stepFor(label(o.to)), ...chain(o.to, depth + 1)];
         };
         steps.push({ type: 'if', conditions: [], match: 'all', note: label(target), then: branch(yes), else: branch(no) });
-        notes.push(`Bedingung „${label(target) || 'Entscheidung'}“ bitte im Workflow festlegen`);
+        notes.push(`Configure the “${label(target) || 'Decision'}” condition in the workflow`);
         break;
       }
       steps.push(stepFor(label(target)));

@@ -22,9 +22,9 @@ import type { Tool } from './mcp.js';
 const TOOLS: Tool[] = [
   {
     name: 'ghl_deliverability_report',
-    title: 'Zustellbarkeit & Reputation',
+    title: 'Deliverability & reputation',
     description:
-      'Bounce-, Beschwerde- und Abmelderaten der Kampagnen-Mails eines Projekts (gesamt, je Kampagne, je Empfänger-Domain, je Woche) mit Schwellen und Warnungen, dazu der Stand des Aufwärmplans (Tageslimit) und die Adressprüfung (ungültig/riskant).',
+      'Campaign email bounce, complaint, and unsubscribe rates for a project (overall, by campaign, recipient domain, and week), with thresholds and alerts. Also returns the sending warm-up plan status (daily limit) and email address validation (invalid or risky).',
     inputSchema: { type: 'object', properties: { location_id: { type: 'string', description: 'Sub-account/project ID' }, days: { type: 'number', description: 'Zeitraum in Tagen (7–365, Standard 90)' } }, additionalProperties: false },
     annotations: { readOnlyHint: true, openWorldHint: false },
     run: async (call, a) => {

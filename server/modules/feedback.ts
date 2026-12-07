@@ -402,7 +402,7 @@ export const feedbackModule: Module = {
       const d = reportDetail(ctx, f);
       if (!d.can_reopen) throw bad("This report cannot be reopened");
       const reason = str(ctx.body?.reason, "Reason", { max: 5000 });
-      addUserMessage(app, f, ctx.user!, reason ? `Wieder geöffnet: ${reason}` : 'Wieder geöffnet – das Problem besteht noch.');
+      addUserMessage(app, f, ctx.user!, reason ? `Reopened: ${reason}` : 'Reopened — the issue is still happening.');
       excludeOnce(f.ticket_id, ctx.user!.id);
       setStatus(app, f, 'neu', { userId: ctx.user!.id, via: 'feedback' });
       return reportDetail(ctx, getItem(app, f.id)!);

@@ -192,7 +192,7 @@ describe('Nango: connect, sync, proxy', () => {
     expect(call.headers.authorization).toBe('Bearer nango-secret-1234567890');
     expect((await t.api.post('/api/nango/request', { integration: 'github', path: '/a/../b' })).status).toBe(400);
     expect((await t.api.post('/api/nango/request', { integration: 'github', path: '/user', headers: { Authorization: 'x' } })).status).toBe(400);
-    expect((await t.api.post('/api/nango/request', { integration: 'zendesk', path: '/x' })).data.error).toMatch(/nicht verbunden/);
+    expect((await t.api.post('/api/nango/request', { integration: 'zendesk', path: '/x' })).data.error).toMatch(/is not connected in this sub-account/);
     const calls = (await t.api.get('/api/nango/calls')).data;
     expect(calls[0]).toMatchObject({ integration: 'github', method: 'GET', path: '/user', status: 200, ok: true, source: 'ui' });
   });
@@ -239,7 +239,7 @@ describe('Nango: connect, sync, proxy', () => {
     const run = { id: 'run_n', location_id: locA, contact_id: c.id, event: {} as any };
     const step = { integration: 'github', method: 'POST', path: '/repos/{{event.repo}}/issues', body: '{"title":"Lead {{contact.first_name}}","body":"Mail: {{contact.email}}"}', map: [{ from: 'number', to: 'custom.issue_no' }] };
     const msg = await t.app.services.workflowActions.nango_request(run, step, { contact: { first_name: 'Erika', email: 'erika@example.com' }, event: { repo: 'acme/app' } });
-    expect(msg).toMatch(/github: POST \/repos\/acme\/app\/issues → 201 · übernommen: custom.issue_no/);
+    expect(msg).toMatch(/github: POST \/repos\/acme\/app\/issues → 201 · mapped: custom.issue_no/);
     expect(nango.last('/proxy/repos/acme/app/issues')!.body).toEqual({ title: 'Lead Erika', body: 'Mail: erika@example.com' });
     expect(run.event.nango_result).toMatchObject({ status: 201, data: { number: 7 } });
     expect((await t.api.get(`/api/contacts/${c.id}`)).data.custom.issue_no).toBe('7');

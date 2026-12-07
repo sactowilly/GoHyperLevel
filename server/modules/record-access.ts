@@ -91,10 +91,10 @@ const CONTACT_LISTS: Record<string, { key?: string; field: string; conversation?
 const MEMORY_PERSONAL = ['contacts', 'notes', 'conversations'];
 /** Credentials and exports that would hand a restricted person more than they may see. */
 const REFUSED: { method?: string; re: RegExp; what: string }[] = [
-  { method: 'POST', re: /^\/api\/api-keys$/, what: 'API-Schlüssel anlegen' },
+  { method: 'POST', re: /^\/api\/api-keys$/, what: 'create API keys' },
   { re: /^\/api\/(webhooks|hooks)(\/|$)/, what: 'Webhooks und REST-Hooks' },
   { re: /^\/api\/sheets\/export(\/|$)/, what: 'der Export nach Google Sheets' },
-  { method: 'POST', re: /^\/api\/(contacts|companies)\/import$/, what: 'der Import (er würde fremde Kontakte und Firmen überschreiben)' },
+  { method: 'POST', re: /^\/api\/(contacts|companies)\/import$/, what: 'the import (it could overwrite another user’s contacts and companies)' },
   { method: 'POST', re: /^\/api\/mcp-oauth(\/|$)/, what: 'KI-Apps verbinden' },
   { method: 'POST', re: /^\/api\/oauth\/consent(\/|$)/, what: 'KI-Apps verbinden' },
 ];
@@ -102,8 +102,8 @@ const REFUSED: { method?: string; re: RegExp; what: string }[] = [
 const TOOLS: Tool[] = [
   {
     name: 'ghl_sales_access',
-    title: 'Datensatz-Zugriff und Teams',
-    description: 'Zeigt, wie der Datensatz-Zugriff dieses Sub-Accounts eingestellt ist (an/aus, Regel je Datensatzart für alle, Personen und Teams) und die Vertriebsteams mit ihren Mitgliedern. Nur lesen. Schlüssel und MCP sehen unabhängig davon alle Datensätze.',
+    title: 'Record access and teams',
+    description: 'Shows this sub-account’s record-access settings (enabled/disabled, rules per record type for everyone, individuals, and teams) and its sales teams and members. Read-only. API keys and MCP still see all records.',
     inputSchema: { type: 'object', properties: { location_id: { type: 'string' } }, additionalProperties: false },
     annotations: { readOnlyHint: true, openWorldHint: false },
     run: (call, a) => call.api('GET', '/api/sales/access', { location: a.location_id }),
@@ -400,7 +400,7 @@ export const recordAccessModule: Module = {
     app.services.reportBlocked = (p: Principal, sourceKey: string, locations: string[]) => {
       if (sourceKey !== 'opportunities' && sourceKey !== 'companies') return undefined;
       const hidden = locations.some((l) => resolve(app, { locationId: l, user: p.user, via: p.via })?.hidden.deals.has('value'));
-      return hidden ? 'Der Betrag von Deals ist für dich ausgeblendet – dieser Bericht ist nicht verfügbar' : undefined;
+      return hidden ? 'Deal amounts are hidden from you, so this report is unavailable' : undefined;
     };
 
     // --- configuration ----------------------------------------------------------------------------------------------------------

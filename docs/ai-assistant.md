@@ -105,7 +105,7 @@ Tool `ghl_ai_suggest_reply` (`conversation_id` or `contact_id`, optionally `chan
 - **Monthly limit:** once it is reached, the assistant refuses further calls (message in the inbox and in the workflow log; the chat bot hands over to the team).
 - **Prompt caching:** the fixed rules and the knowledge sit at the front of the system prompt and are cached; repeated requests pay only a fraction for it (visible as “of which from cache”).
 - **Secrets:** before sending, API keys, tokens, passwords (“Passwort: …”), card numbers and IBANs are removed from all texts; custom fields with names like `passwort`, `token`, `iban`, `zugang` aren't sent at all.
-- **Errors** from Anthropic (invalid key, rate limit, overload, rejected request) appear as a German message; on overload it retries once.
+- **Errors** from Anthropic (invalid key, rate limit, overload, rejected request) appear in English; on overload it retries once.
 - For Sonnet 5.5 and Opus 5.5, Anthropic's server-side fallback on safety refusals is turned on (`fallbacks: "default"`, beta `server-side-fallback-2026-07-01`); if the account doesn't know the beta, it retries without it.
 
 ## API

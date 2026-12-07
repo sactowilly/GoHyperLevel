@@ -42,7 +42,7 @@ describe('boot guard – buffering', () => {
     const e = t.guard.errors;
     expect(e.map((x: any) => x.kind)).toEqual(['error', 'resource', 'rejection', 'csp']);
     expect(e[0]).toMatchObject({ message: 'Uncaught SyntaxError: Unexpected token', line: 3, col: 9 });
-    expect(e[1].message).toBe('Datei nicht geladen: /assets/app-2.js');
+    expect(e[1].message).toBe('Could not load file: /assets/app-2.js');
     expect(e[1].source).toBe('https://crm.example.test/assets/app-2.js');
     expect(e[2].message).toBe('Error: boom');
     for (let i = 0; i < 40; i++) t.emit('error', { message: `fehler ${i}`, target: t.win });
@@ -79,14 +79,14 @@ describe('boot guard – the 10 s check', () => {
     const page = t.fallback()!;
     expect(page).not.toBeNull();
     const text = page.textContent;
-    expect(text).toContain('Die App konnte nicht starten');
+    expect(text).toContain('The app could not start');
     expect(text).toContain('Uncaught SyntaxError: Unexpected token (/assets/index-1.js:3)');
     t.guard.errors.length = 0;
     t.emit('error', { target: { tagName: 'SCRIPT', src: 'https://crm.example.test/assets/index-9.js' } });
-    expect(t.guard.text(3)).toBe('Datei nicht geladen: /assets/index-9.js');
-    expect(text).toContain('Neu laden');
-    expect(text).toContain('Offline-Daten löschen');
-    expect(page.find((n) => n.tagName === 'BUTTON' && n.textContent === 'Neu laden')).not.toBeNull();
+    expect(t.guard.text(3)).toBe('Could not load file: /assets/index-9.js');
+    expect(text).toContain('Reload');
+    expect(text).toContain('Clear offline data');
+    expect(page.find((n) => n.tagName === 'BUTTON' && n.textContent === 'Reload')).not.toBeNull();
     expect(t.guard.isShown()).toBe(true);
     expect(t.guard.mounted()).toBe(false);
   });
@@ -107,20 +107,20 @@ describe('boot guard – the 10 s check', () => {
   it('says so when there is no error message at all', () => {
     const t = boot();
     t.guard.check();
-    expect(t.fallback()!.textContent).toContain('Keine Fehlermeldung');
+    expect(t.fallback()!.textContent).toContain('No error details are available');
   });
 
-  it('Neu laden reloads the page', () => {
+  it('Reload reloads the page', () => {
     const t = boot();
     t.guard.check();
-    t.fallback()!.find((n) => n.textContent === 'Neu laden')!.click();
+    t.fallback()!.find((n) => n.textContent === 'Reload')!.click();
     expect(t.reload).toHaveBeenCalledTimes(1);
   });
 
-  it('Offline-Daten löschen unregisters service workers, deletes all caches, then reloads', async () => {
+  it('Clear offline data unregisters service workers, deletes all caches, then reloads', async () => {
     const t = boot();
     t.guard.check();
-    t.fallback()!.find((n) => n.textContent === 'Offline-Daten löschen')!.click();
+    t.fallback()!.find((n) => n.textContent === 'Clear offline data')!.click();
     await t.flush();
     expect(t.unregistered).toEqual(['reg', 'reg2']);
     expect(t.deletedCaches).toEqual(['pghl-shell-v1', 'pghl-api-v1']);
@@ -179,8 +179,8 @@ describe('boot guard – report', () => {
     expect(call.init).toMatchObject({ method: 'POST', credentials: 'same-origin', headers: { 'x-pghl': '1', 'content-type': 'application/json' } });
     const body = bodyOf(call);
     expect(body.errors).toHaveLength(3);
-    expect(body.errors[0].message).toBe('App-Start fehlgeschlagen (nicht gestartet nach 10 s): Uncaught SyntaxError: Unexpected token');
-    expect(body.errors[0].stack).toContain('Geladene /assets/-Dateien: 1');
+    expect(body.errors[0].message).toBe('App startup failed (not started after 10 s): Uncaught SyntaxError: Unexpected token');
+    expect(body.errors[0].stack).toContain('Loaded /assets/ files: 1');
     expect(body.errors[1]).toMatchObject({ message: 'Uncaught SyntaxError: Unexpected token', line: 3, col: 9 });
     expect(body.diagnostics).toMatchObject({ route: '/app/contacts', build: 'Ab12Cd34', online: true });
     expect(body.diagnostics.user_agent).toContain('Chrome/74');
@@ -215,8 +215,8 @@ describe('boot guard – report', () => {
   it('the app can add its own error (render error) and report with it as the headline', () => {
     const t = boot();
     t.guard.add('render', 'TypeError: Cannot read properties of undefined', '', 0, 0, 'at Sidebar');
-    t.guard.report('Darstellungsfehler', 'TypeError: Cannot read properties of undefined');
-    expect(bodyOf(t.fetchCalls[0]).errors[0].message).toBe('App-Start fehlgeschlagen (Darstellungsfehler): TypeError: Cannot read properties of undefined');
+    t.guard.report('render error', 'TypeError: Cannot read properties of undefined');
+    expect(bodyOf(t.fetchCalls[0]).errors[0].message).toBe('App startup failed (render error): TypeError: Cannot read properties of undefined');
   });
 });
 
@@ -281,9 +281,9 @@ describe('boot guard – with the real server', () => {
     const again = await send();
     expect(again.data.results.map((r: any) => r.created)).toEqual([false, false]);
     const items = (await t.api.get('/api/feedback/admin/items?kind=auto')).data;
-    const ticket = items.find((i: any) => /App-Start fehlgeschlagen/.test(i.title));
+    const ticket = items.find((i: any) => /App startup failed/.test(i.title));
     expect(ticket).toMatchObject({ platform: 'web', occurrences: 2 });
-    expect(ticket.title).toMatch(/^\[Browser\] App-Start fehlgeschlagen/);
+    expect(ticket.title).toMatch(/^\[Browser\] App startup failed/);
   });
 
   it('needs a login: a signed-out device sends nothing the server would keep (no anonymous reports)', async () => {

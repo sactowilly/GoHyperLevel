@@ -629,7 +629,7 @@ export const composioModule: Module = {
       },
       agency: () => {
         const info = agencyKey();
-        return info ? { status: 'ok', detail: `Agentur-Schlüssel ${info.hint}${info.source === 'env' ? ' (Umgebung)' : ''}` } : { status: 'missing', detail: 'Kein Composio-Schlüssel' };
+        return info ? { status: 'ok', detail: `Agency key ${info.hint}${info.source === 'env' ? ' (environment)' : ''}` } : { status: 'missing', detail: 'No Composio key' };
       },
     };
     app.services.catalogExtra = [...(app.services.catalogExtra ?? []), catalog];

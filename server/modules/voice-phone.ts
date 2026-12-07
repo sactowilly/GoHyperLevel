@@ -198,7 +198,7 @@ export const voicePhoneModule: Module = {
         return e.next ?? HANGUP;
       }
       // Nobody told us: the connection broke while the call is alive → carry on with Twilio's voice instead of silence.
-      return brain()?.degrade(loc.id, sid, '', 'Verbindung zum Live-Stream abgebrochen')?.twiml ?? HANGUP;
+      return brain()?.degrade(loc.id, sid, '', 'Connection to live stream was interrupted')?.twiml ?? HANGUP;
     });
 
     // --- recorded turns -------------------------------------------------------------------------------------------------------

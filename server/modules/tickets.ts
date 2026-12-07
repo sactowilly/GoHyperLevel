@@ -310,7 +310,7 @@ export const ticketsModule: Module = {
       const conv = db.get('SELECT * FROM conversations WHERE id = ? AND location_id = ?', str(ctx.body.conversation_id, "Conversation", { required: true }), ctx.locationId);
       if (!conv) throw notFound("Conversation not found");
       const last = db.get(`SELECT * FROM messages WHERE conversation_id = ? AND direction = 'in' AND status != 'draft' ORDER BY created_at DESC LIMIT 1`, conv.id);
-      const channelSource: Record<string, string> = { email: 'E-Mail', sms: 'SMS', chat: 'Chat', whatsapp: 'WhatsApp', call: "Phone" };
+      const channelSource: Record<string, string> = { email: 'Email', sms: 'SMS', chat: 'Chat', whatsapp: 'WhatsApp', call: "Phone" };
       const linked = last && !db.get('SELECT 1 FROM ticket_events WHERE message_id = ?', last.id) ? last : undefined;
       const t = createTicket(
         app,

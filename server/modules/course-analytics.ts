@@ -175,7 +175,7 @@ export const courseAnalyticsModule: Module = {
     router.get('/api/courses/:id/analytics.csv', 'location', (ctx) => {
       const a = analytics(ctx.locationId, ctx.params.id, cohortArg(ctx, ctx.params.id));
       const q = (v: unknown) => `"${String(v ?? '').replace(/"/g, '""').replace(/^([=+\-@])/, "'$1")}"`;
-      const head = ['Nr', "Lesson", "Modules", "Opened", "Completed", 'Geöffnet %', 'Abgeschlossen %', 'Abbruch gegenüber Vorgänger %', 'Video gesehen % (Ø)', 'Video-Zuschauer'];
+      const head = ['No.', "Lesson", "Modules", "Opened", "Completed", 'Opened %', 'Completed %', 'Drop-off vs. previous %', 'Video watched % (avg.)', 'Video viewers'];
       const lines = a.lessons.map((l) => [l.position, q(l.title), q(l.module), l.viewed, l.completed, l.viewed_percent, l.completion_percent, l.drop_off_percent, l.video?.avg_watched_percent ?? '', l.video?.viewers ?? ''].join(';'));
       const r = text(`﻿${head.join(';')}\n${lines.join('\n')}\n`, 'text/csv; charset=utf-8');
       r.headers['content-disposition'] = `attachment; filename="kurs-analyse.csv"`;

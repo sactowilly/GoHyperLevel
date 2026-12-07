@@ -2,10 +2,10 @@
 //
 //   node scripts/sync-docs.mjs      (runs before `astro dev` and `astro build`)
 //
-// - docs/<page>.md → src/content/docs/<page>.md; docs/<page>.de.md → src/content/docs/de/<page>.md as English compatibility URLs
+// - English docs/<page>.md → src/content/docs/<page>.md
 // - the first "# Title" becomes the frontmatter title, and any legacy language-switcher line at the top is dropped
 // - links to other pages become site URLs, links outside docs/ point to the file on GitHub, images move to /assets/
-// - the sidebar comes from docs/README.md (English labels); the .de files remain URL aliases, not a second locale
+// - the sidebar comes from docs/README.md (English labels); German-only duplicates are excluded
 // - pages marked export-ignore in .gitattributes stay private and are left out
 import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join, posix, relative } from 'node:path';
@@ -30,22 +30,21 @@ const pages = [];
 for (const dir of ['', 'deploy']) {
   for (const f of readdirSync(join(DOCS, dir))) {
     const rel = dir ? `${dir}/${f}` : f;
-    if (!f.endsWith('.md') || /^README(\.de)?\.md$/.test(rel) || ignored.has(`docs/${rel}`)) continue;
+    if (!f.endsWith('.md') || /^README(\.de)?\.md$/.test(rel) || rel.endsWith('.de.md') || ignored.has(`docs/${rel}`)) continue;
     pages.push(rel);
   }
 }
 
-/** docs/-relative page path → { locale, slug } (deploy/README.md is the deploy section's index). */
+/** docs/-relative English page path → slug (deploy/README.md is the deploy section's index). */
 const pageInfo = (rel) => {
-  const de = rel.endsWith('.de.md');
-  let slug = rel.replace(/\.de\.md$|\.md$/, '');
+  let slug = rel.replace(/\.md$/, '');
   if (/(^|\/)README$/.test(slug)) slug = slug.replace(/\/?README$/, '');
-  return { locale: de ? 'de' : 'root', slug };
+  return { slug };
 };
-const urlOf = (slug, locale) => `/${locale === 'de' ? 'de/' : ''}${slug ? `${slug}/` : ''}`;
+const urlOf = (slug) => `/${slug ? `${slug}/` : ''}`;
 
 /** Rewrites a link target found in docs/<from>. */
-const rewrite = (target, from, locale) => {
+const rewrite = (target, from) => {
   if (/^(https?:|mailto:|#|\/)/.test(target)) return target;
   const [path, hash = ''] = target.split('#');
   const anchor = hash ? `#${hash}` : '';
@@ -54,25 +53,25 @@ const rewrite = (target, from, locale) => {
     const rel = repoRel.slice(5);
     if (ignored.has(repoRel)) return `${REPO}/blob/main/${repoRel}${anchor}`;
     const info = pageInfo(rel);
-    // A legacy .de page keeps links inside its alias path; all published copy is English.
-    return urlOf(info.slug, info.locale === 'de' ? 'de' : locale) + anchor;
+    // Legacy .de links resolve to the corresponding English page.
+    return urlOf(info.slug) + anchor;
   }
   if (repoRel.startsWith('docs/assets/')) return `/${repoRel.slice(5)}`;
   return `${REPO}/blob/main/${repoRel}${anchor}`;
 };
 
 const convert = (rel) => {
-  const { locale, slug } = pageInfo(rel);
+  const { slug } = pageInfo(rel);
   let text = readFileSync(join(DOCS, rel), 'utf8').replace(/\r\n/g, '\n');
   // Language switcher line ("**English** · [Deutsch](x.de.md)") – the site has its own.
   text = text.replace(/^(\*\*English\*\*|\[English\]\([^)]*\))[^\n]*\n+/, '');
   const h1 = text.match(/^#\s+(.+)\n/m);
   const title = h1 ? h1[1].replace(/`/g, '').trim() : slug;
   if (h1) text = text.replace(h1[0], '');
-  text = text.replace(/\]\(([^)\s]+)(\s+"[^"]*")?\)/g, (m, target, t = '') => `](${rewrite(target, rel, locale)}${t})`);
-  text = text.replace(/(<img[^>]+src=")(?!https?:|\/)([^"]+)"/g, (m, a, src) => `${a}${rewrite(src, rel, locale)}"`);
+  text = text.replace(/\]\(([^)\s]+)(\s+"[^"]*")?\)/g, (m, target, t = '') => `](${rewrite(target, rel)}${t})`);
+  text = text.replace(/(<img[^>]+src=")(?!https?:|\/)([^"]+)"/g, (m, a, src) => `${a}${rewrite(src, rel)}"`);
   const front = ['---', `title: ${JSON.stringify(title)}`, `editUrl: ${JSON.stringify(`${REPO}/edit/main/docs/${rel}`)}`, '---', ''].join('\n');
-  const file = join(OUT, locale === 'de' ? 'de' : '', slug ? `${slug}.md` : 'index.md');
+  const file = join(OUT, slug ? `${slug}.md` : 'index.md');
   mkdirSync(dirname(file), { recursive: true });
   writeFileSync(file, front + text.replace(/^\n+/, ''));
 };
@@ -90,32 +89,25 @@ const parseIndex = (file) => {
 };
 const sidebar = () => {
   const en = parseIndex('README.md');
-  const de = existsSync(join(DOCS, 'README.de.md')) ? parseIndex('README.de.md') : [];
   return en.map((g, gi) => {
-    const dg = de[gi];
     const seen = new Set();
     const items = [];
     for (const it of g.items) {
-      const deLabel = dg?.items.find((x) => x.target === it.target)?.label;
-      const translations = deLabel ? { de: deLabel } : undefined;
-      const href = rewrite(it.target, 'README.md', 'root');
+      if (it.de) continue;
+      const href = rewrite(it.target, 'README.md');
       if (seen.has(href)) continue;
       seen.add(href);
       if (href.startsWith('/') && !href.includes('#') && href !== '/')
-        items.push({ label: it.label + (it.de ? ' (DE)' : ''), slug: href.replace(/^\/|\/$/g, ''), ...(translations && { translations }) });
-      else items.push({ label: it.label, link: href, ...(translations && { translations }), attrs: href.startsWith('http') ? { target: '_blank' } : undefined });
+        items.push({ label: it.label, slug: href.replace(/^\/|\/$/g, '') });
+      else items.push({ label: it.label, link: href, attrs: href.startsWith('http') ? { target: '_blank' } : undefined });
     }
-    return { label: g.label, ...(dg && { translations: { de: dg.label } }), items };
+    return { label: g.label, items };
   });
 };
 
 // Fresh output every run: only the generated pages and the two hand-written home pages live there.
 for (const f of readdirSync(OUT, { withFileTypes: true })) {
   if (f.name === 'index.mdx') continue;
-  if (f.name === 'de') {
-    for (const g of readdirSync(join(OUT, 'de'))) if (g !== 'index.mdx') rmSync(join(OUT, 'de', g), { recursive: true, force: true });
-    continue;
-  }
   rmSync(join(OUT, f.name), { recursive: true, force: true });
 }
 for (const rel of pages) convert(rel);

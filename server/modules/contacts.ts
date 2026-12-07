@@ -240,7 +240,7 @@ export const contactsModule: Module = {
       if (!getContact(app, ctx.locationId, ctx.params.id)) throw notFound();
       const note = { id: id(), location_id: ctx.locationId, contact_id: ctx.params.id, body: str(ctx.body.body, "Note", { required: true, max: 20000 }), user_id: ctx.user?.id ?? null, created_at: now() };
       db.insert('notes', note);
-      logActivity(app, ctx.locationId, ctx.params.id, 'note.added', 'Notiz hinzugefügt');
+      logActivity(app, ctx.locationId, ctx.params.id, 'note.added', 'Note added');
       return note;
     });
     router.delete('/api/notes/:id', 'location', (ctx) => {

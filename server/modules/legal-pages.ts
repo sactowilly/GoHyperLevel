@@ -314,7 +314,7 @@ export const legalPagesModule: Module = {
       if (!loc || !['impressum', 'datenschutz', 'widerruf'].includes(kind)) return html(publicPage({ title: "Not found", body: '<div class="wrap"><div class="card"><h1>Not found</h1></div></div>' }), 404);
       const profile = profileOf(loc.id).profile;
       // Nothing is published before the owner entered at least the name and one way to reach them.
-      if (!ready(profile)) return html(publicPage({ title: "Not set up yet", body: '<div class="wrap"><div class="card"><h1>Not set up yet</h1><p class="muted">Diese Seite wird vom Betreiber noch vorbereitet.</p></div></div>' }), 404);
+      if (!ready(profile)) return html(publicPage({ title: "Not set up yet", body: '<div class="wrap"><div class="card"><h1>Not set up yet</h1><p class="muted">The site owner has not prepared this page yet.</p></div></div>' }), 404);
       // Anybody can ask for this page, and generating it looks at the sub-account's data: keep the result for half a minute.
       const doc = db.memo(`legal-page:${loc.id}:${kind}`, 30_000, () => {
         const d = generate(loc.id, kind, {});

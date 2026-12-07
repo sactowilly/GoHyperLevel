@@ -77,11 +77,11 @@ export const pmCostingModule: Module = {
 
     // --- cost rates -----------------------------------------------------------------------------------------------------------------
     router.get('/api/pm/billing/cost-rates', 'location', (ctx) => {
-      leitung(ctx, 'Kostensätze sieht');
+      leitung(ctx, 'can view cost rates');
       return listCostRates(app, ctx.locationId);
     });
     router.put('/api/pm/billing/cost-rates', 'location', (ctx) => {
-      leitung(ctx, 'Kostensätze ändert');
+      leitung(ctx, 'can change cost rates');
       const b = ctx.body ?? {};
       if (b.default_cost_cents !== undefined) saveCostSettings(app, ctx.locationId, b);
       if (b.user_id !== undefined) setCostRate(app, ctx.locationId, b);
@@ -116,7 +116,7 @@ export const pmCostingModule: Module = {
     router.get('/api/pm/billing/budgets', 'location', (ctx) => ({ budgets: listBudgets(app, ctx.locationId) }));
     router.get('/api/pm/billing/budgets/:projectId', 'location', (ctx) => budgetStatus(app, ctx.locationId, ctx.params.projectId));
     router.put('/api/pm/billing/budgets/:projectId', 'location', (ctx) => {
-      leitung(ctx, 'Budgets ändert');
+      leitung(ctx, 'can change budgets');
       return saveBudget(app, ctx.locationId, ctx.params.projectId, ctx.body ?? {}, actorOf(ctx));
     });
     router.delete('/api/pm/billing/budgets/:projectId', 'location', (ctx) => {
@@ -128,11 +128,11 @@ export const pmCostingModule: Module = {
     // --- profitability ------------------------------------------------------------------------------------------------------------------
     const filter = (ctx: Ctx) => ({ group: ctx.query.get('group') ?? undefined, from: ymd(ctx.query.get('from')), to: ymd(ctx.query.get('to')), project_id: ctx.query.get('project_id') || undefined });
     router.get('/api/pm/billing/profitability', 'location', (ctx) => {
-      leitung(ctx, 'Die Rentabilität sieht');
+      leitung(ctx, 'can view profitability');
       return profitability(app, ctx.locationId, filter(ctx), retainerFacts(app, ctx.locationId));
     });
     router.get('/api/pm/billing/profitability/export.csv', 'location', (ctx): RawResult => {
-      leitung(ctx, 'Die Rentabilität sieht');
+      leitung(ctx, 'can view profitability');
       const report = profitability(app, ctx.locationId, filter(ctx), retainerFacts(app, ctx.locationId));
       return { __raw: true, status: 200, headers: { 'content-type': 'text/csv; charset=utf-8', 'content-disposition': `attachment; filename="rentabilitaet-${report.group === 'client' ? 'kunden' : 'projekte'}.csv"` }, body: '﻿' + toCsv(profitCsv(report)) };
     });
@@ -161,7 +161,7 @@ export const pmCostingModule: Module = {
         label: "Project budget: threshold reached",
         category: 'sales',
         summary: 'A project has reached a budget threshold (for example, 80% or 100% of its hours or monetary budget).',
-        doc: '{{event.project.name}}, {{event.kind}} (hours oder amount), {{event.threshold}} (Schwelle in %), {{event.percent}}, {{event.used}} und {{event.budget}} (Stunden bzw. Cent). Startet für den Kunden des Projekts – Projekte ohne Kunde starten keinen Workflow.',
+        doc: '{{event.project.name}}, {{event.kind}} (hours or amount), {{event.threshold}} (percentage threshold), {{event.percent}}, {{event.used}}, and {{event.budget}} (hours or cents). Runs for the project’s customer; projects without a customer do not start a workflow.',
         fields: [
           { key: 'project_id', label: 'Only for project (ID)', type: 'text' },
           { key: 'kind', label: 'Budget type', type: 'select', options: [['', 'Hours or money'], ['hours', "Hours"], ['amount', "Money"]] },

@@ -154,12 +154,12 @@ describe('files and versions', () => {
       [2, 'Chef', 'user', 'Kapitel 2'],
       [1, 'Chef', 'user', 'Neu angelegt'],
     ]);
-    expect(() => t.app.db.run('UPDATE office_versions SET message = ? WHERE file_id = ?', 'manipuliert', doc.id)).toThrow(/unveränderlich/);
+    expect(() => t.app.db.run('UPDATE office_versions SET message = ? WHERE file_id = ?', 'manipulated', doc.id)).toThrow(/immutable/);
     const restored = await admin('POST', `/api/office/files/${doc.id}/versions/2/restore`);
     expect(restored.data.saved_version).toBe(4);
     const v4 = await raw(`/api/office/files/${doc.id}/raw?version=4`);
     expect(extractText('docx', Buffer.from(await v4.arrayBuffer()))).toBe('Zweite Fassung');
-    expect((await admin('GET', `/api/office/files/${doc.id}/versions`)).data[0]).toMatchObject({ version: 4, restored_from: 2, message: 'Version 2 wiederhergestellt' });
+    expect((await admin('GET', `/api/office/files/${doc.id}/versions`)).data[0]).toMatchObject({ version: 4, restored_from: 2, message: 'Restored version 2' });
     expect((await admin('POST', `/api/office/files/${doc.id}/versions/4/restore`)).status).toBe(400);
     expect((await admin('POST', `/api/office/files/${doc.id}/versions/99/restore`)).status).toBe(404);
   });

@@ -7,7 +7,6 @@ import { ymdInTz } from '../core/time.js';
 import { getContact, logActivity, upsertContact } from '../services/contacts.js';
 import { cleanAccess, enrollmentProgress, getCourse, getEnrollment, grantAccess, portalUrl, revokeAccess, courseSettings, dripOrigin } from '../services/courses.js';
 import { cleanYmd, cohortState, pathPercent, pathSteps, pickCohort } from '../services/course-paths.js';
-import { deDate } from '../services/creator-kit.js';
 import { registerTriggers } from '../services/wfx-kit.js';
 
 /**
@@ -70,7 +69,7 @@ export const courseCohortModule: Module = {
         doc: '{{event.path.title}} is the learning path, and {{event.source}} describes how access was granted (tag, purchase, manual, api).',
         fields: [{ key: 'path_id', label: 'Only this learning path (ID)', type: 'text' }],
         sample: { contactId: 'c1', pathId: 'p1', path: { id: 'p1', title: 'From basics to practice' }, source: 'tag' },
-        keywords: 'lernpfad kurs paket freigeschaltet zugang bundle',
+        keywords: 'learning path course bundle access unlock',
       },
       {
         type: 'course.path_completed',
@@ -352,13 +351,13 @@ export const courseCohortModule: Module = {
               .map((x, i) => {
                 const slug = items[i].slug;
                 const icon = x.state === 'done' ? '✓' : x.state === 'locked' ? '🔒' : '▶';
-                const note = x.state === 'locked' ? 'gesperrt' : x.percent !== undefined ? `${x.percent} %` : '';
+                const note = x.state === 'locked' ? 'Locked' : x.percent !== undefined ? `${x.percent}%` : '';
                 const inner = `<span class="st" aria-hidden="true">${icon}</span><span class="t">${escapeHtml(x.title)}</span><span class="d">${escapeHtml(note)}</span>`;
                 return x.state === 'locked' ? `<li><span class="s locked" title="${escapeHtml(x.reason)}">${inner}</span></li>` : `<li><a class="${x.state === 'done' ? 'done' : ''}${x === next ? ' current' : ''}" href="${p.base}/c/${encodeURIComponent(slug)}">${inner}</a></li>`;
               })
               .join('');
             const pct = pathPercent(steps);
-            return `<div class="panel path"><h3>${escapeHtml(path.title)}</h3>${path.description ? `<p class="muted small" style="margin:0">${escapeHtml(path.description)}</p>` : ''}<div class="bar" role="progressbar" aria-valuenow="${pct}" aria-valuemin="0" aria-valuemax="100" style="margin-top:10px"><i style="width:${pct}%"></i></div><p class="muted small" style="margin:6px 0 0">${steps.filter((x) => x.state === 'done').length} von ${steps.length} Kursen abgeschlossen${path.sequential ? ' · der Reihe nach' : ''}</p><ol class="steps">${list}</ol></div>`;
+            return `<div class="panel path"><h3>${escapeHtml(path.title)}</h3>${path.description ? `<p class="muted small" style="margin:0">${escapeHtml(path.description)}</p>` : ''}<div class="bar" role="progressbar" aria-valuenow="${pct}" aria-valuemin="0" aria-valuemax="100" style="margin-top:10px"><i style="width:${pct}%"></i></div><p class="muted small" style="margin:6px 0 0">${steps.filter((x) => x.state === 'done').length} of ${steps.length} courses complete${path.sequential ? ' · in order' : ''}</p><ol class="steps">${list}</ol></div>`;
           })
           .join('');
         return `${CSS}<section class="lp"><h2>Your learning paths</h2>${cards}</section>`;
@@ -478,7 +477,7 @@ export const courseCohortModule: Module = {
       app.events.emit(e.locationId, 'course.cohort_joined', { contactId, courseId, cohortId: pick, cohort: { id: pick, name: k.name, starts_at: k.starts_at } });
     });
 
-    // Cohort banner on the course page: name, start (or "läuft seit"), a link into the community channel.
+    // Cohort banner on the course page: name, start (or "running since"), a link into the community channel.
     app.services.courseExtras = [
       ...((app.services.courseExtras as unknown[] | undefined) ?? []),
       (p: any, _m: any, s: any): { top: string } | undefined => {
@@ -486,11 +485,12 @@ export const courseCohortModule: Module = {
         if (!k) return undefined;
         const tz = p.loc.timezone;
         const state = cohortState(k, ymdInTz(new Date(), tz));
-        const when = state === 'upcoming' ? `startet am ${deDate(dripOrigin(app, s.enrollment), tz)}` : state === 'running' ? `läuft seit ${deDate(dripOrigin(app, s.enrollment), tz)}` : 'ist beendet';
+        const cohortDate = new Intl.DateTimeFormat('en-US', { year: 'numeric', month: 'long', day: 'numeric', timeZone: tz }).format(new Date(dripOrigin(app, s.enrollment)));
+        const when = state === 'upcoming' ? `Starts ${cohortDate}` : state === 'running' ? `running since ${cohortDate}` : 'has ended';
         const g = k.group_id && db.get<any>('SELECT slug FROM community_groups WHERE id = ? AND location_id = ?', k.group_id, p.locationId);
         const ch = g && k.channel_id && db.get<any>('SELECT slug FROM community_channels WHERE id = ? AND group_id = ?', k.channel_id, k.group_id);
-        const link = g ? `<a class="btn ghost" href="${p.base}/community/g/${encodeURIComponent(g.slug)}${ch ? `?ch=${encodeURIComponent(ch.slug)}` : ''}">Zum Cohort-Chat</a>` : '';
-        return { top: `${CSS}<div class="panel ch"><span><strong>Dein Cohort: ${escapeHtml(k.name)}</strong> <span class="muted">– ${escapeHtml(when)}</span></span>${link}</div>` };
+        const link = g ? `<a class="btn ghost" href="${p.base}/community/g/${encodeURIComponent(g.slug)}${ch ? `?ch=${encodeURIComponent(ch.slug)}` : ''}">Open cohort chat</a>` : '';
+        return { top: `${CSS}<div class="panel ch"><span><strong>Your cohort: ${escapeHtml(k.name)}</strong> <span class="muted">– ${escapeHtml(when)}</span></span>${link}</div>` };
       },
     ];
     app.services.coursePaths = { grantPath, revokePath };

@@ -451,7 +451,7 @@ export const calendarConnectModule: Module = {
         });
       };
       const settings = { ...c.settings };
-      if (b.check_calendars !== undefined) settings.check_calendars = ids(b.check_calendars, 'Kalender für Konflikte');
+      if (b.check_calendars !== undefined) settings.check_calendars = ids(b.check_calendars, 'Calendars to check for conflicts');
       if (b.target_calendar !== undefined) {
         const t = String(b.target_calendar ?? '').trim();
         if (t.length > 400) throw bad("Target calendar: ID too long");
@@ -460,7 +460,7 @@ export const calendarConnectModule: Module = {
       oauth().setSettings(c.id, settings);
       if (b.booking_calendars !== undefined) {
         const allowed = new Set(usableCalendars(ctx.user!).map((k) => k.id));
-        const want = ids(b.booking_calendars, 'Buchungskalender');
+        const want = ids(b.booking_calendars, 'Booking calendars');
         for (const k of want) if (!allowed.has(k)) throw bad("Booking calendar not found or no access");
         db.tx(() => {
           db.run('DELETE FROM oauth_calendar_links WHERE connection_id = ?', c.id);

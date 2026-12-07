@@ -3,7 +3,7 @@
 Everything about running, using and extending HyperLevel – the open-source business OS your AI agents run on.
 New here? Start with the [quick start](../README.md#quick-start) or try the [live demo](https://demo.gohyperlevel.com/demo).
 
-The app interface and its default copy are English-only in this fork. Historical changelog entries, compatibility identifiers, and a set of older screenshots still contain German; see the [English coverage report](english-coverage.md) for the audit and remaining work.
+The app interface defaults to English in this fork. Historical changelog entries, some source examples and comments, compatibility identifiers, and visual assets still need review; see the [English coverage report](english-coverage.md) for the audit status.
 
 ## Get started
 
@@ -71,16 +71,3 @@ The app interface and its default copy are English-only in this fork. Historical
 
 - [Roadmap](roadmap.md) · [Changelog](../CHANGELOG.md) · [Contributing](../CONTRIBUTING.md) · [Security policy](../SECURITY.md)
 - Questions and ideas: [GitHub Discussions](https://github.com/sactowilly/GoHyperLevel/discussions)
-
-## Legacy documentation URLs
-
-These `.de.md` paths are retained for old links. Each page contains a short English pointer to its canonical guide; old fragment IDs remain available where changelog links use them.
-
-- [Academy legacy URL](academy.de.md) · [AI assistant legacy URL](ai-assistant.de.md) · [Android app legacy URL](android-app.de.md) · [App setup legacy URL](app.de.md)
-- [Architecture legacy URL](architecture.de.md) · [Bug reports legacy URL](bug-reports.de.md) · [Collaboration legacy URL](collaboration.de.md)
-- [Email builder legacy URL](email-builder.de.md) · [Email marketing legacy URL](email-marketing.de.md) · [Growth legacy URL](growth.de.md)
-- [Handbook legacy URL](handbook.de.md) · [Helpdesk legacy URL](helpdesk.de.md) · [Integrations legacy URL](integrations.de.md)
-- [Company course legacy URL](kurs-firma-fuehren.de.md) · [Meta channels legacy URL](meta-channels.de.md) · [Objects legacy URL](objects.de.md) · [Office legacy URL](office.de.md)
-- [Partner program legacy URL](partner-program.de.md) · [Documentation index legacy URL](README.de.md) · [Reports legacy URL](reports.de.md) · [SaaS legacy URL](saas.de.md)
-- [Self-hosting legacy URL](self-hosting.de.md) · [Website builder legacy URL](sites.de.md) · [Social planner legacy URL](social-planner.de.md) · [Stripe legacy URL](stripe.de.md)
-- [Todoist legacy URL](todoist.de.md) · [Video studio legacy URL](video-studio.de.md)

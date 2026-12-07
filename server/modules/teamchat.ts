@@ -118,8 +118,8 @@ export const teamchatModule: Module = {
     app.services.chatFts = createFts(db, 'teamchat_fts', ['body']);
     ftsOf(app).backfill(() => db.all<{ r: number; body: string }>(`SELECT rowid AS r, body FROM teamchat_messages WHERE deleted_at IS NULL`).map((m) => ({ rowid: m.r, values: { body: markdownToText(m.body) } })));
     Object.assign(PUSH_KINDS, {
-      chat: { label: 'Team-Chat: Direktnachrichten und Erwähnungen', perm: 'teamchat' },
-      wiki: { label: 'Wiki: Erwähnungen und Kommentare', perm: 'wiki' },
+      chat: { label: 'Team chat: direct messages and mentions', perm: 'teamchat' },
+      wiki: { label: 'Wiki: mentions and comments', perm: 'wiki' },
     });
     hub.revalidate = (s) => {
       const u = userById(app, s.userId);
@@ -144,7 +144,7 @@ export const teamchatModule: Module = {
       if (Date.now() - (lastAudit.get(key) ?? 0) < 10 * 60_000) return;
       lastAudit.set(key, Date.now());
       if (lastAudit.size > 5000) lastAudit.clear();
-      app.services.audit?.({ ctx, action: 'chat.post', route: 'POST /api/team-chat/channels/:id/messages', entityId: ch.id, summary: `Nachricht in ${channelLabel(app, ch, ctx.user?.id ?? null)}` });
+      app.services.audit?.({ ctx, action: 'chat.post', route: 'POST /api/team-chat/channels/:id/messages', entityId: ch.id, summary: `Message in ${channelLabel(app, ch, ctx.user?.id ?? null)}` });
     };
     const log = (ctx: Ctx, action: string, route: string, ch: ChannelRow, entityId: string, summary: string) => {
       quiet(ctx);
@@ -249,7 +249,7 @@ export const teamchatModule: Module = {
       }
       const fresh = db.get<ChannelRow>('SELECT * FROM teamchat_channels WHERE id = ?', ch.id)!;
       if (manage) {
-        log(ctx, 'chat.channel.update', 'PATCH /api/team-chat/channels/:id', fresh, ch.id, `Kanal geändert: ${Object.keys(patch).filter((k) => k !== 'updated_at').join(', ')}`);
+        log(ctx, 'chat.channel.update', 'PATCH /api/team-chat/channels/:id', fresh, ch.id, `Channel updated: ${Object.keys(patch).filter((k) => k !== 'updated_at').join(', ')}`);
         publish(app, fresh, 'channel', { id: fresh.id, change: 'updated' });
       }
       return channelOut(ctx, fresh, role);
@@ -346,7 +346,7 @@ export const teamchatModule: Module = {
     router.patch('/api/team-chat/messages/:id', 'location', (ctx) => {
       const { msg, ch } = loadMessage(app, ctx, ctx.params.id, 'member');
       const { out, fresh } = editMessage(app, ctx, ch, msg, String(ctx.body?.body ?? ''));
-      log(ctx, 'chat.edit', 'PATCH /api/team-chat/messages/:id', ch, msg.id, 'Nachricht bearbeitet');
+      log(ctx, 'chat.edit', 'PATCH /api/team-chat/messages/:id', ch, msg.id, 'Message edited');
       if (fresh.length) notifyMessage(app, ctx, ch, { ...msg, body: out.body, author_name: msg.author_name } as MessageRow, fresh);
       return out;
     });
@@ -354,14 +354,14 @@ export const teamchatModule: Module = {
     router.delete('/api/team-chat/messages/:id', 'location', (ctx) => {
       const { msg, ch, role } = loadMessage(app, ctx, ctx.params.id, 'member');
       deleteMessage(app, ctx, ch, role, msg);
-      log(ctx, 'chat.delete', 'DELETE /api/team-chat/messages/:id', ch, msg.id, 'Nachricht gelöscht');
+      log(ctx, 'chat.delete', 'DELETE /api/team-chat/messages/:id', ch, msg.id, 'Message deleted');
       return { ok: true, id: msg.id };
     });
 
     router.post('/api/team-chat/messages/:id/pin', 'location', (ctx) => {
       const { msg, ch } = loadMessage(app, ctx, ctx.params.id, 'member');
       const out = setPinned(app, ctx, ch, msg, true);
-      log(ctx, 'chat.pin', 'POST /api/team-chat/messages/:id/pin', ch, msg.id, 'Nachricht angepinnt');
+      log(ctx, 'chat.pin', 'POST /api/team-chat/messages/:id/pin', ch, msg.id, 'Message pinned');
       return out;
     });
     router.delete('/api/team-chat/messages/:id/pin', 'location', (ctx) => {

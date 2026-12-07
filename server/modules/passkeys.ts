@@ -72,9 +72,9 @@ export const passkeysModule: Module = {
     function useCredential(cred: CredentialJSON, ch: any, rp: Rp, o: { userId?: string; requireUV?: boolean }) {
       const credId = typeof cred?.id === 'string' ? cred.id.replace(/=+$/, '') : '';
       const row = credId ? db.get('SELECT * FROM webauthn_credentials WHERE credential_id = ? AND rp_id = ?', credId, rp.id) : undefined;
-      if (!row || (o.userId && row.user_id !== o.userId)) throw new WebAuthnError('Dieser Passkey ist hier nicht bekannt');
+      if (!row || (o.userId && row.user_id !== o.userId)) throw new WebAuthnError('This passkey is not recognized here');
       const r = verifyAssertion(cred, { challenge: ch.challenge, origins: [rp.origin], rpId: rp.id, jwk: JSON.parse(row.public_key), alg: row.alg, storedSignCount: row.sign_count, requireUV: o.requireUV });
-      if (r.userHandle && r.userHandle !== row.user_id) throw new WebAuthnError('Passkey gehört zu einem anderen Konto');
+      if (r.userHandle && r.userHandle !== row.user_id) throw new WebAuthnError('This passkey belongs to a different account');
       db.run('UPDATE webauthn_credentials SET sign_count = ?, backed_up = ?, last_used_at = ? WHERE id = ?', r.signCount, r.backedUp ? 1 : 0, now(), row.id);
       return { row, uv: r.uv };
     }
@@ -150,7 +150,7 @@ export const passkeysModule: Module = {
         throw bad((e as Error).message);
       }
       if (db.get('SELECT id FROM webauthn_credentials WHERE credential_id = ?', r.credentialId)) throw bad("This passkey is already registered");
-      const name = str(ctx.body.name, 'Name', { max: 60 }) || (r.backedUp ? 'Passkey (synchronisiert)' : 'Sicherheitsschlüssel');
+      const name = str(ctx.body.name, 'Name', { max: 60 }) || (r.backedUp ? 'Passkey (synced)' : 'Security key');
       const row = { id: id(), credential_id: r.credentialId, user_id: u.id, name, public_key: JSON.stringify(r.jwk), alg: r.alg, sign_count: r.signCount, transports: JSON.stringify(r.transports), rp_id: rp.id, backed_up: r.backedUp ? 1 : 0, created_at: now() };
       db.insert('webauthn_credentials', row);
       app.services.audit?.({ ctx, action: 'passkey.create', summary: `${name} (${rp.id})` });

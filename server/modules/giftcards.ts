@@ -189,7 +189,7 @@ export const giftCardsModule: Module = {
         source: 'manual',
         by: actor(ctx),
       });
-      if (contactId) logActivity(app, ctx.locationId, contactId, 'gift_card.issued', `Gutschein ${maskCode(card.code)} über ${centsToMoney(card.initial_cents, card.currency)}`);
+      if (contactId) logActivity(app, ctx.locationId, contactId, 'gift_card.issued', `Gift card ${maskCode(card.code)} for ${centsToMoney(card.initial_cents, card.currency)}`);
       const sent = b.send ? await send(card).catch((e) => ({ status: 'failed', to: '', error: (e as Error).message })) : null;
       return { ...out(card), sent };
     });

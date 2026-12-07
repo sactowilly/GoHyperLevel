@@ -86,7 +86,7 @@ export const teamInboxEngineModule: Module = {
         if (!conv.assignee_id || away) {
           const before = conv.assignee_id;
           conv = autoAssign(app, conv.id, locationId, s);
-          if (away && conv.assignee_id !== before) addTimeline(app, conv, 'auto', { name: 'Automatik', body: 'Neu zugewiesen, weil die bisherige Person abwesend ist' });
+          if (away && conv.assignee_id !== before) addTimeline(app, conv, 'auto', { name: 'Automation', body: 'Reassigned because the previous assignee is away' });
         }
       }
       if (conv.sla_dirty) conv = computeSla(conv, s);

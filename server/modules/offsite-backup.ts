@@ -192,7 +192,7 @@ export const offsiteBackupModule: Module = {
     };
     const need = () => {
       const c = cfg();
-      if (!c.config) throw new HttpError(400, c.error ?? 'Off-site-Backup ist nicht eingerichtet (PGHL_BACKUP_S3_* und PGHL_BACKUP_KEY, siehe docs/backups.md)');
+      if (!c.config) throw new HttpError(400, c.error ?? 'Off-site backups are not configured (PGHL_BACKUP_S3_* and PGHL_BACKUP_KEY; see docs/backups.md)');
       return c.config;
     };
 

@@ -89,7 +89,7 @@ export const videoStudioToolsModule: Module = {
     };
     // A restart drops running background calls: free the task so it can be retried.
     app.onTick(() => {
-      db.run(`UPDATE video_tasks SET busy = NULL, error = 'Abgebrochen (Neustart) – bitte erneut versuchen', status = CASE WHEN status = 'analyzing' THEN 'failed' ELSE status END WHERE busy IS NOT NULL AND updated_at < ?`, new Date(Date.now() - 60 * 60_000).toISOString());
+      db.run(`UPDATE video_tasks SET busy = NULL, error = 'Interrupted by restart; please try again', status = CASE WHEN status = 'analyzing' THEN 'failed' ELSE status END WHERE busy IS NOT NULL AND updated_at < ?`, new Date(Date.now() - 60 * 60_000).toISOString());
     });
 
     router.get('/api/video-studio/tasks', 'location', (ctx) => {

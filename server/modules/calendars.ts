@@ -199,7 +199,7 @@ export function beginBooking(app: App, cal: CalendarRow, input: BookInput) {
         channel: 'email',
         subject: render(cal.settings.confirmation_subject, vars),
         body: render(cal.settings.confirmation_body, vars),
-        source: 'Terminbestätigung',
+        source: 'Appointment confirmation',
         ignoreDnd: true,
       });
     }

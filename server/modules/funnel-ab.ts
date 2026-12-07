@@ -503,9 +503,9 @@ export const funnelAbModule: Module = {
       ...(app.services.mcpTools ?? []),
       {
         name: 'ghl_ab_test_results',
-        title: 'A/B-Test-Ergebnisse',
+        title: 'A/B test results',
         description:
-          'Ergebnisse der A/B-Tests auf Funnel-/Website-Seiten: je Variante Besucher, Conversions, Conversion-Rate, Uplift gegenüber dem Original, p-Wert (z-Test), Signifikanz und Wahrscheinlichkeit, das Original zu schlagen; small_sample warnt vor zu wenig Daten. Mit test_id ein Test, sonst alle des Projekts (optional nach funnel_id, page_id oder status gefiltert).',
+          'Results for A/B tests on funnel and website pages: visitors, conversions, conversion rate, lift over the original, p-value (z-test), significance, and probability of beating the original for each variant. small_sample warns when data is limited. Provide test_id for one test, or omit it to list all tests in the project (optionally filter by funnel_id, page_id, or status).',
         inputSchema: {
           type: 'object',
           properties: {

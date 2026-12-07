@@ -61,8 +61,8 @@ export const connectorsModule: Module = {
     app.services.connectorConfig = config;
     app.services.connectorStatus = (loc: string, key: string) => {
       const r = row(loc, key);
-      if (!config(loc, key)) return { status: 'missing', detail: r ? 'Unvollständig' : 'Nicht eingerichtet' };
-      if (r?.last_ok === 0) return { status: 'partial', detail: `Test fehlgeschlagen: ${String(r.last_result).slice(0, 80)}` };
+      if (!config(loc, key)) return { status: 'missing', detail: r ? 'Incomplete' : 'Not configured' };
+      if (r?.last_ok === 0) return { status: 'partial', detail: `Test failed: ${String(r.last_result).slice(0, 80)}` };
       return { status: 'ok', detail: r?.last_ok === 1 ? String(r.last_result || "Connected").slice(0, 100) : "Saved" };
     };
 

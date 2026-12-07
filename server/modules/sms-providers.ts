@@ -164,13 +164,13 @@ export const smsProvidersModule: Module = {
       {
         entry: {
           key: 'sms_providers',
-          name: 'SMS-Anbieter (seven.io, Bird, Vonage, Plivo)',
-          category: 'Kommunikation',
+          name: 'SMS providers (seven.io, Bird, Vonage, Plivo)',
+          category: 'Communication',
           icon: 'sms',
           scope: 'location',
           setup: { location: 'settings/messaging' },
-          description: 'SMS über europäische und weltweite Anbieter statt Twilio – mit Zustellberichten und eingehenden SMS.',
-          credentials: 'API-Zugang des Anbieters und Absender unter Einstellungen → E-Mail & SMS; Webhook-Adresse beim Anbieter eintragen.',
+          description: 'Send SMS through European and global providers instead of Twilio, with delivery reports and inbound messages.',
+          credentials: 'Add the provider API credentials and sender under Settings → Email & SMS, then register the webhook URL with the provider.',
           docs: 'docs/channels.md#sms-providers',
         },
         location: (_ctx: Ctx, loc: string) => probe(app, loc),
@@ -181,9 +181,9 @@ export const smsProvidersModule: Module = {
 
 function probe(app: App, loc: string) {
   const p = app.location(loc)?.settings.sms?.provider;
-  if (!isSmsProvider(p)) return { status: 'info' as const, detail: p === 'twilio' ? 'Twilio aktiv' : p === 'http' ? 'HTTP-Gateway aktiv' : 'Kein API-Anbieter gewählt' };
+  if (!isSmsProvider(p)) return { status: 'info' as const, detail: p === 'twilio' ? 'Twilio is active' : p === 'http' ? 'HTTP gateway is active' : 'No API provider selected' };
   const a = getAccount(app, loc, chan(p));
-  if (!smsConfigured(p, a)) return { status: 'partial' as const, detail: `${SMS_PROVIDERS[p].label} unvollständig` };
+  if (!smsConfigured(p, a)) return { status: 'partial' as const, detail: `${SMS_PROVIDERS[p].label} is not fully configured` };
   if (a.last_error) return { status: 'partial' as const, detail: `${SMS_PROVIDERS[p].label}: ${a.last_error.slice(0, 80)}` };
   return { status: 'ok' as const, detail: SMS_PROVIDERS[p].label };
 }

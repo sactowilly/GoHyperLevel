@@ -148,7 +148,7 @@ export const teamInboxModule: Module = {
   ],
   register(app) {
     const { db, router } = app;
-    Object.assign(PUSH_KINDS, { inbox: { label: 'Team-Posteingang: Zuweisungen, Erwähnungen und überfällige Antworten', perm: 'conversations' } });
+    Object.assign(PUSH_KINDS, { inbox: { label: 'Team inbox: assignments, mentions, and overdue replies', perm: 'conversations' } });
 
     // --- hooks into the normal conversation list ---------------------------------------------------------------
     app.services.conversationFilters = [

@@ -162,7 +162,7 @@ export const officeModule: Module = {
       );
       CREATE INDEX office_versions_location ON office_versions(location_id);
       -- A version is never changed: a save, a restore or an agent edit always adds a new one.
-      CREATE TRIGGER office_versions_immutable BEFORE UPDATE ON office_versions BEGIN SELECT RAISE(ABORT, 'Versionen sind unveränderlich – jede Änderung ist eine neue Version'); END;
+      CREATE TRIGGER office_versions_immutable BEFORE UPDATE ON office_versions BEGIN SELECT RAISE(ABORT, 'Versions are immutable; save each change as a new version'); END;
       CREATE TABLE office_locks (
         file_id TEXT PRIMARY KEY REFERENCES office_files(id) ON DELETE CASCADE,
         location_id TEXT NOT NULL REFERENCES locations(id) ON DELETE CASCADE,
@@ -184,7 +184,7 @@ export const officeModule: Module = {
     const { db, router } = app;
 
     // Comments and mentions reach people as push/bell notices (they can switch the kind off under Mein Konto).
-    Object.assign(PUSH_KINDS, { office: { label: 'Kommentare und Erwähnungen in Office-Dateien', perm: 'office' } });
+    Object.assign(PUSH_KINDS, { office: { label: 'Comments and mentions in Office files', perm: 'office' } });
 
     // Raw uploads (the editor's save, the upload button) up to the file size limit; JSON with base64 `data` stays for API and MCP.
     const prevLimit = app.services.rawBodyLimit;
@@ -374,7 +374,7 @@ export const officeModule: Module = {
       if (!Number.isInteger(n) || n < 1) throw bad("Invalid version number");
       const old = getVersion(app, f, n);
       if (old.version === f.version) throw bad("This is already the current version");
-      const v = saveVersion(app, ctx, f, readVersion(app, old), { message: `Version ${old.version} wiederhergestellt`, restoredFrom: old.version });
+      const v = saveVersion(app, ctx, f, readVersion(app, old), { message: `Restored version ${old.version}`, restoredFrom: old.version });
       return { ...fileOut(app, f as FileRow & Record<string, unknown>), saved_version: v.version };
     });
 

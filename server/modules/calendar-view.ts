@@ -263,7 +263,7 @@ export const calendarViewModule: Module = {
       const inv = await callRoute(app, ctx, 'POST', '/api/invoices', {
         contact_id: a.contact_id,
         title: cal.name,
-        items: [{ name: cal.name, description: `Termin am ${formatInTz(a.start_at, cal.timezone)}`, qty: 1, price_cents: price }],
+        items: [{ name: cal.name, description: `Appointment on ${formatInTz(a.start_at, cal.timezone)}`, qty: 1, price_cents: price }],
       });
       db.run('INSERT OR REPLACE INTO appointment_invoices (appointment_id, location_id, invoice_id, created_at) VALUES (?, ?, ?, ?)', a.id, ctx.locationId, inv.id, now());
       return { invoice_id: inv.id, number: inv.number, status: inv.status, link: `/app/invoices/${inv.id}` };

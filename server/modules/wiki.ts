@@ -298,7 +298,7 @@ export const wikiModule: Module = {
         case 'pipeline':
           return db.all<any>(`SELECT id, name FROM pipelines WHERE location_id = ? AND (? = '' OR name LIKE ? ESCAPE '\\') ORDER BY name LIMIT 20`, loc, q, like).map((p) => ({ id: p.id, label: p.name, sub: 'Pipeline' }));
         case 'task':
-          return db.all<any>(`SELECT id, title, done, due_at FROM tasks WHERE location_id = ? AND (? = '' OR title LIKE ? ESCAPE '\\') ORDER BY done, created_at DESC LIMIT 20`, loc, q, like).map((t) => ({ id: t.id, label: t.title, sub: t.done ? 'erledigt' : t.due_at ? `fällig ${String(t.due_at).slice(0, 10)}` : 'offen' }));
+          return db.all<any>(`SELECT id, title, done, due_at FROM tasks WHERE location_id = ? AND (? = '' OR title LIKE ? ESCAPE '\\') ORDER BY done, created_at DESC LIMIT 20`, loc, q, like).map((t) => ({ id: t.id, label: t.title, sub: t.done ? 'Complete' : t.due_at ? `Due ${String(t.due_at).slice(0, 10)}` : 'Open' }));
         case 'ticket':
           return db.all<any>(`SELECT id, number, subject, status_kind FROM tickets WHERE location_id = ? AND (? = '' OR subject LIKE ? ESCAPE '\\' OR CAST(number AS TEXT) = ?) ORDER BY created_at DESC LIMIT 20`, loc, q, like, q).map((t) => ({ id: t.id, label: `#${t.number} ${t.subject}`, sub: t.status_kind }));
         case 'canvas':
@@ -306,7 +306,7 @@ export const wikiModule: Module = {
             .all<BoardRow>(`SELECT * FROM canvas_boards WHERE location_id = ? AND (? = '' OR name LIKE ? ESCAPE '\\') ORDER BY updated_at DESC LIMIT 60`, loc, q, like)
             .filter((b) => accessOf(app, ctx, b))
             .slice(0, 20)
-            .map((b) => ({ id: b.id, label: b.name, sub: `${b.element_count} Elemente` }));
+            .map((b) => ({ id: b.id, label: b.name, sub: `${b.element_count} elements` }));
         case 'doc':
           return db.all<any>(`SELECT id, title, kind, source FROM docs WHERE location_id = ? AND (? = '' OR title LIKE ? ESCAPE '\\') ORDER BY updated_at DESC LIMIT 20`, loc, q, like).map((d) => ({ id: d.id, label: d.title, sub: [d.source, d.kind].filter(Boolean).join(' · ') }));
         case 'wiki':
@@ -436,7 +436,7 @@ export const wikiModule: Module = {
         if (Date.now() - (lastAudit.get(key) ?? 0) > 10 * 60_000 || fresh.title !== page.title) {
           lastAudit.set(key, Date.now());
           if (lastAudit.size > 5000) lastAudit.clear();
-          app.services.audit?.({ ctx, action: 'wiki.edit', route: 'PATCH /api/wiki/pages/:id', entityId: page.id, summary: `Seite „${fresh.title}“ bearbeitet` });
+          app.services.audit?.({ ctx, action: 'wiki.edit', route: 'PATCH /api/wiki/pages/:id', entityId: page.id, summary: `Page “${fresh.title}” edited` });
         }
       } else quiet(ctx);
       return pageOut(ctx, fresh, space, access);

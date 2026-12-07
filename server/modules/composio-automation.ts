@@ -94,7 +94,7 @@ export const composioAutomationModule: Module = {
           app.db.update('contacts', c.id, { ...m.fields, ...(Object.keys(m.custom).length ? { custom: { ...c.custom, ...m.custom } } : {}), updated_at: now() });
           mapped = ` · mapped: ${[...Object.keys(m.fields), ...Object.keys(m.custom).map((k) => `custom.${k}`)].join(', ')}`;
         }
-        if (m.skipped.length) mapped += ` · nicht gefunden: ${m.skipped.join(', ')}`;
+        if (m.skipped.length) mapped += ` · not found: ${m.skipped.join(', ')}`;
       }
       return `${r.tool}: OK${mapped} · ${clip(r.data, 400)}`;
     };
