@@ -4,7 +4,7 @@ HyperLevel connects to the tools your clients already use in four ways:
 
 - **Composio** – one API key unlocks 250+ apps (Slack, Notion, Google Sheets/Drive/Docs, HubSpot, Salesforce, Pipedrive, Airtable, Asana, Trello, ClickUp, Jira, Linear, GitHub, Shopify, WooCommerce, Calendly, Typeform, Mailchimp, Discord, Zoom, Dropbox, Stripe …) with **managed sign-in**: Composio runs the OAuth flows and keeps the tokens. Use the apps as a workflow action, as a workflow trigger, from the AI assistant and from Claude/Codex over MCP.
 - **Native connectors** – small direct integrations that need no Composio: Slack/Discord incoming webhooks, a Notion integration token, Google Sheets through the agency's Google OAuth app.
-- **Nango** – hundreds of APIs with **your own OAuth apps** (Nango Cloud or self-hosted, Elastic License): the agency registers one OAuth app per provider in Nango once, sub-accounts only click „Verbinden“; calls go through Nango's Proxy. See [nango.md](nango.md).
+- **Nango** – hundreds of APIs with **your own OAuth apps** (Nango Cloud or self-hosted, Elastic License): the agency registers one OAuth app per provider in Nango once, sub-accounts click **Connect**; calls go through Nango's Proxy. See [nango.md](nango.md).
 - **External MCP servers** – any remote MCP server (GitHub, Notion, Linear, Atlassian, Zapier, Make, Stripe, Supabase, Sentry, Cloudflare, AnythingMCP …) as a tool source for workflows, the HyperLevel Agent and HyperLevel's own `/mcp`. See [mcp-client.md](mcp-client.md).
 
 ### Which one?
@@ -12,7 +12,7 @@ HyperLevel connects to the tools your clients already use in four ways:
 | | Composio | Nango | External MCP server | Native connector |
 | --- | --- | --- | --- | --- |
 | Keys the agency enters | one Composio project API key | Nango URL + secret key; **one OAuth app (client id/secret) per provider** in the Nango dashboard | per server: nothing, a token, or OAuth (usually automatic registration) | per sub-account: webhook URL / token; Google Sheets uses the agency's Google OAuth app |
-| What users do | „Verbinden“ (Composio's hosted sign-in) | „Verbinden“ (redirect to the provider) | „Verbinden“ for OAuth servers, else nothing | enter the webhook/token |
+| What users do | Connect (Composio's hosted sign-in) | Connect (redirect to the provider) | Connect for OAuth servers, else nothing | enter the webhook/token |
 | Managed OAuth apps | **yes** (Composio-managed for most apps) | **no** – your own apps (your branding, your quotas, no lock-in) | depends on the server (most remote servers handle OAuth themselves) | no |
 | What you get | ready-made actions + triggers with schemas | raw API calls through the Proxy (any endpoint the API has) | the server's tools with schemas | a few fixed workflow steps |
 | Workflows / AI / MCP | action + trigger / allow-list / `ghl_app_action` | action / allow-list / `ghl_nango_request` | action / enabled tools / re-exposed as `ext_<server>_<tool>` | steps only |
@@ -20,52 +20,52 @@ HyperLevel connects to the tools your clients already use in four ways:
 | Licence | proprietary SaaS | Elastic License 2.0 (source-available, not OSI) | per server (AnythingMCP: AGPL-3.0) | part of HyperLevel (AGPL-3.0) |
 | Costs | free tier, then plans by tool calls | Cloud: free tier, then plans; self-hosted free edition: your server | per vendor (often included in the vendor's plan) | none beyond the service itself |
 
-Everything lives in the sub-account under **Apps** (tabs *Katalog*, *Composio-Apps*, *App-Ereignisse*, *KI & MCP*, *Direkt-Verbindungen*, *Buchhaltung* – the Lexware Office / sevDesk live sync, see [integrations.md](integrations.md#lexware-office-and-sevdesk-live-sync) –, *Nango*, *MCP-Server*). The integrations catalogue shows native integrations, matching Composio apps and the integrations configured in Nango („via Nango“) side by side.
+Everything lives in the sub-account under **Apps** (tabs *Catalog*, *Composio apps*, *App events*, *AI & MCP*, *Direct connections*, *Accounting* – the Lexware Office / sevDesk live sync, see [integrations.md](integrations.md#lexware-office-and-sevdesk-live-sync) –, *Nango*, *MCP servers*). The integrations catalogue shows native integrations, matching Composio apps and the integrations configured in Nango (*via Nango*) side by side.
 
 ## Composio setup
 
 1. Create an account at [composio.dev](https://composio.dev) and open your project.
 2. **Settings → API Keys**: create a *project* API key.
-3. In HyperLevel: **Agentur → Integrationen → Einrichtung → Composio (250+ Apps)**, paste the key, **Speichern**, then **Verbindung testen**. The key is sealed (AES-256-GCM with the server secret) and never sent back to the browser.
+3. In HyperLevel: **Agency → Integrations → Setup → Composio (250+ Apps)**, paste the key, click **Save**, then **Test connection**. The key is sealed (AES-256-GCM with the server secret) and never sent back to the browser.
    - Alternatively set `PGHL_COMPOSIO_API_KEY` in the server environment.
-   - A sub-account can use its **own** Composio project: *Apps → Composio-Apps → Eigenen Schlüssel für diesen Sub-Account*. Apps connected under one key do not work under another.
-4. In a sub-account: *Apps → Composio-Apps*, search an app, **Verbinden**. The browser goes to Composio's hosted Connect Link, the user signs in at the app, and Composio sends the browser back to HyperLevel (`/composio/callback`).
+   - A sub-account can use its **own** Composio project: *Apps → Composio apps → Use a separate key for this sub-account*. Apps connected under one key do not work under another.
+4. In a sub-account: *Apps → Composio apps*, search for an app, then click **Connect**. The browser goes to Composio's hosted Connect Link, the user signs in at the app, and Composio sends the browser back to HyperLevel (`/composio/callback`).
 
-**Costs.** Composio has a free tier with a monthly allowance of tool calls, and paid plans above it; check [composio.dev/pricing](https://composio.dev/pricing) for the current limits. HyperLevel logs every app action (*Apps → KI & MCP → Letzte Aufrufe*) so you can see what counts against your plan. AI agent steps additionally count against the sub-account's AI budget (KI-Assistent).
+**Costs.** Composio has a free tier with a monthly allowance of tool calls, and paid plans above it; check [composio.dev/pricing](https://composio.dev/pricing) for the current limits. HyperLevel logs every app action (*Apps → AI & MCP → Recent calls*) so you can see what counts against your plan. AI agent steps additionally count against the sub-account's AI budget (AI assistant).
 
 ### How it works
 
 - **One Composio user per sub-account**: `gohigh:<locationId>`. Connected accounts and triggers belong to that user, so sub-accounts never see each other's connections.
 - **Auth configs**: when a sub-account connects an app for the first time, HyperLevel uses an enabled auth config of that toolkit (Composio-managed preferred) or creates one with Composio-managed auth. Apps without managed auth (some API-key apps, custom OAuth) need an auth config created once in the Composio dashboard – HyperLevel then picks it up.
-- **Callback verification**: the callback carries a signed, single-use state bound to the login session and the sub-account. HyperLevel checks that the `connected_account_id` Composio reports is the one this attempt created, then reads the account from Composio (status, toolkit, user) before marking it *verbunden*. Composio's optional "callback identity verification" (project setting) is not needed for this.
-- Statuses: *verbunden*, *wird verbunden*, *abgelaufen* (re-connect), *fehlgeschlagen*. **Aktualisieren** syncs them with Composio; an expired-account webhook marks them automatically.
+- **Callback verification**: the callback carries a signed, single-use state bound to the login session and the sub-account. HyperLevel checks that the `connected_account_id` Composio reports is the one this attempt created, then reads the account from Composio (status, toolkit, user) before marking it *connected*. Composio's optional "callback identity verification" (project setting) is not needed for this.
+- Statuses: *connected*, *connecting*, *expired* (re-connect), *failed*. **Refresh** syncs them with Composio; an expired-account webhook marks them automatically.
 
-## Workflow action „App-Aktion ausführen (Composio)“
+## Workflow action "Run app action (Composio)"
 
-Pick the app, search the action (e.g. *Send message*, *Create deal*, *Append row*), fill in the form. The form is built from the action's JSON schema: required fields first, the rest under *Weitere Felder*. Every text field takes merge fields (`{{contact.email}}`, `{{contact.custom.budget}}`, `{{event.total_price}}` …); right before the call HyperLevel renders them and converts values to the schema's types (numbers, yes/no, lists one per line or as JSON, objects as JSON) and checks required fields and allowed values.
+Pick the app, search the action (e.g. *Send message*, *Create deal*, *Append row*), fill in the form. The form is built from the action's JSON schema: required fields first, the rest under *More fields*. Every text field takes merge fields (`{{contact.email}}`, `{{contact.custom.budget}}`, `{{event.total_price}}` …); right before the call HyperLevel renders them and converts values to the schema's types (numbers, yes/no, lists one per line or as JSON, objects as JSON) and checks required fields and allowed values.
 
-- The result goes into the run log (*Verlauf*) and is available to later steps as `{{event.app_result.<path>}}`.
-- **Ergebnis übernehmen** maps values from the result into contact fields or custom fields (`id` → `custom.hubspot_deal_id`).
-- Errors (the app said no, missing connection, invalid input) appear in the run log; with *Bei Fehler stoppen* in the workflow settings the run stops there. Short outages at Composio (HTTP 429/502/503/504, lost connections) are retried twice with backoff; a write that timed out is not retried, so nothing runs twice.
+- The result goes into the run log (*History*) and is available to later steps as `{{event.app_result.<path>}}`.
+- **Map result** maps values from the result into contact fields or custom fields (`id` → `custom.hubspot_deal_id`).
+- Errors (the app said no, missing connection, invalid input) appear in the run log; with *Stop on error* in the workflow settings the run stops there. Short outages at Composio (HTTP 429/502/503/504, lost connections) are retried twice with backoff; a write that timed out is not retried, so nothing runs twice.
 
-## Workflow trigger „App-Ereignis (Composio)“
+## Workflow trigger "App event (Composio)"
 
-*Apps → App-Ereignisse → + App-Ereignis*: choose a connected app and one of its events (new Shopify order, new Typeform response, Calendly invitee created, new Stripe charge, new GitHub issue …), fill in its settings, optionally tags for the contact. Then create a workflow with the trigger **App-Ereignis (Composio)** (optionally limited to one subscription).
+*Apps → App events → + App event*: choose a connected app and one of its events (new Shopify order, new Typeform response, Calendly invitee created, new Stripe charge, new GitHub issue …), fill in its settings, optionally tags for the contact. Then create a workflow with the trigger **App event (Composio)** (optionally limited to one subscription).
 
 When the event fires:
 
 1. Composio posts it to `https://<your-domain>/hooks/composio/agency` (or `/hooks/composio/<locationId>` for a sub-account with its own key). HyperLevel creates the project's webhook subscription itself on the first subscription; if the project already has one pointing elsewhere, each trigger gets a per-trigger delivery URL (`egress_url`) instead, so other uses of the project keep working.
 2. HyperLevel verifies the signature (`webhook-signature: v1,<base64 HMAC-SHA256>` over `webhook-id.webhook-timestamp.body`, 5-minute window), drops repeated deliveries of the same `webhook-id`, and checks that the trigger belongs to that key and sub-account.
-3. The contact is created or updated by e-mail/phone – found automatically (the first e-mail address, a phone number, names next to it) or through the field mapping (*Felder*, with preview). Events without e-mail or phone are logged as *ohne Kontakt*.
+3. The contact is created or updated by e-mail/phone – found automatically (the first e-mail address, a phone number, names next to it) or through the field mapping (*Fields*, with preview). Events without e-mail or phone are logged as *no contact*.
 4. Workflows start with the payload as `{{event.*}}`, plus `{{event.app}}`, `{{event.trigger}}` and `{{event.subscriptionId}}`. Very large payloads are cut to their top-level values.
 
 Composio can only reach a public **HTTPS** address – app events don't work on `http://localhost` (use a tunnel for testing).
 
 ## AI & MCP
 
-*Apps → KI & MCP* holds the sub-account's **allow-list**: whole apps (`slack:*`) or single actions (`HUBSPOT_CREATE_DEAL`). Only these may be used by:
+*Apps → AI & MCP* holds the sub-account's **allow-list**: whole apps (`slack:*`) or single actions (`HUBSPOT_CREATE_DEAL`). Only these may be used by:
 
-- **The AI assistant** – workflow step **KI-Agent mit Apps (Composio)** and the test box on the same page (`POST /api/composio/ai`). The agent runs on the KI-Assistent's `aiRun` (same model, key, monthly limit and log): each step is one structured Claude call that either searches allowed actions, executes one, or answers. At most six steps; anything outside the allow-list is refused before it reaches Composio.
+- **The AI assistant** – workflow step **AI agent with apps (Composio)** and the test box on the same page (`POST /api/composio/ai`). The agent runs on the AI assistant's `aiRun` (same model, key, monthly limit and log): each step is one structured Claude call that either searches allowed actions, executes one, or answers. At most six steps; anything outside the allow-list is refused before it reaches Composio.
 - **MCP clients** (Claude, Codex, Cursor …) through HyperLevel's own MCP server at `/mcp` with the tool **`ghl_app_action`**:
 
 ```json
@@ -80,20 +80,20 @@ API-key callers of the REST endpoints (`/api/composio/tools`, `/api/composio/exe
 
 ## Native connectors
 
-All of them: *Apps → Direkt-Verbindungen*. Secrets are sealed and only shown as „gespeichert“.
+All of them: *Apps → Direct connections*. Secrets are sealed and only shown as "saved".
 
 | Connector | What you enter | Workflow step |
 | --- | --- | --- |
-| Slack | Incoming-webhook URL (`https://hooks.slack.com/services/…`, Slack → Apps → Incoming Webhooks) | „Benachrichtigung an Slack/Discord“ – title + text with merge fields; optional other channel URL |
+| Slack | Incoming-webhook URL (`https://hooks.slack.com/services/…`, Slack → Apps → Incoming Webhooks) | "Notify Slack/Discord" – title + text with merge fields; optional other channel URL |
 | Discord | Webhook URL (`https://discord.com/api/webhooks/…`, channel → Integrations → Webhooks) | same step, service Discord (mentions are switched off) |
-| Notion | Internal integration secret (`ntn_…`/`secret_…`, notion.so/my-integrations) and a default page shared with the integration | „Notion-Seite ergänzen“ – heading + paragraphs/bullets appended to the page (or another one) |
-| Google Sheets | „Mit Google verbinden“ – uses the agency's Google OAuth app | export contacts (new spreadsheet or new tab, all contact and custom fields, optional tag filter), import contacts (first row = headers like *E-Mail, Vorname, Telefon, Firma, Tags* or custom field names; dry run; optional workflow start) |
+| Notion | Internal integration secret (`ntn_…`/`secret_…`, notion.so/my-integrations) and a default page shared with the integration | "Append to Notion page" – heading + paragraphs/bullets appended to the page (or another one) |
+| Google Sheets | "Connect to Google" – uses the agency's Google OAuth app | export contacts (new spreadsheet or new tab, all contact and custom fields, optional tag filter), import contacts (first row = headers like *Email, First name, Phone, Company, Tags* or custom field names; dry run; optional workflow start) |
 
 Google Sheets needs, once per agency: the **Google Sheets API** enabled in the Google Cloud project of the OAuth app, and the extra redirect URI `https://<your-domain>/oauth/google/sheets/callback` added to the OAuth client. The connection asks for the `spreadsheets` scope (a sensitive scope – Google may require app verification before external users can grant it).
 
 ### Adding a native connector
 
-A connector is one small module. It describes its fields, an optional connection test and its workflow actions; the framework (`server/modules/connectors.ts`) stores the values per sub-account (secret fields sealed), shows the form in *Direkt-Verbindungen*, adds a catalogue entry with live status and wires the actions into workflows.
+A connector is one small module. It describes its fields, an optional connection test and its workflow actions; the framework (`server/modules/connectors.ts`) stores the values per sub-account (secret fields sealed), shows the form in *Direct connections*, adds a catalogue entry with live status and wires the actions into workflows.
 
 ```ts
 // server/modules/connector-pushover.ts
@@ -107,24 +107,24 @@ export const connectorPushoverModule: Module = {
     registerConnector(app, {
       key: 'pushover',
       name: 'Pushover',
-      category: 'Kommunikation',
+      category: 'Communication',
       icon: 'notify',
-      description: 'Push-Nachrichten aufs Handy aus Workflows.',
-      credentials: 'App-Token und User-Key unter Apps → Direkt-Verbindungen.',
+      description: 'Send push notifications to your phone from workflows.',
+      credentials: 'Find the app token and user key under Apps → Direct connections.',
       fields: [
-        { key: 'token', label: 'App-Token', secret: true, required: true, pattern: /^\w{30}$/ },
-        { key: 'user', label: 'User-Key', secret: true, required: true },
+        { key: 'token', label: 'App token', secret: true, required: true, pattern: /^\w{30}$/ },
+        { key: 'user', label: 'User key', secret: true, required: true },
       ],
-      steps: ['Pushover-Nachricht'],
+      steps: ['Send Pushover notification'],
       test: async (a, cfg) => {
         await readJson(await connectorFetch(a)('https://api.pushover.net/1/users/validate.json', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(cfg) }), 'Pushover');
-        return 'Verbunden';
+        return 'Connected';
       },
       actions: {
         pushover_send: async (a, cfg, _run, step, vars) => {
           const body = JSON.stringify({ ...cfg, message: render(String(step.text ?? ''), vars) });
           await readJson(await connectorFetch(a)('https://api.pushover.net/1/messages.json', { method: 'POST', headers: { 'content-type': 'application/json' }, body }), 'Pushover');
-          return 'Pushover: gesendet';
+          return 'Pushover: sent';
         },
       },
     });
@@ -172,12 +172,12 @@ The integration was written against Composio's published OpenAPI spec (Platform 
 4. **Webhook secret**: HyperLevel reads `secret` from the webhook-subscription responses and keys the HMAC with it as UTF-8 (as Composio's SDK does). If the dashboard shows a different secret format, verify one real delivery.
 5. **`egress_url`** on trigger upsert is only sent when the project's subscription points somewhere else; confirm your plan supports it.
 6. **Execute response**: failures inside the app come back as HTTP 200 with `successful: false` and `error` – HyperLevel shows that error in the run log.
-7. **Trigger payloads**: the contact finder expects the e-mail somewhere in `data` (V3). Check the payload of the triggers you use in *App-Ereignisse → Protokoll → Daten* and add a field mapping where needed.
+7. **Trigger payloads**: the contact finder expects the e-mail somewhere in `data` (V3). Check the payload of the triggers you use in *App events → Log → Data* and add a field mapping where needed.
 
 ## Troubleshooting
 
-- *„Composio ist noch nicht eingerichtet“* – no agency key, no sub-account key and no `PGHL_COMPOSIO_API_KEY`.
-- *„Der Composio-API-Schlüssel ist ungültig“* – the key was revoked or belongs to another project.
-- *„… ist in diesem Sub-Account nicht verbunden“* – connect the app under *Apps → Composio-Apps* (or re-connect an expired one). Connections made with another key don't count.
-- App events don't arrive – the server must be reachable over HTTPS; *App-Ereignisse → Protokoll* lists every delivery (ignored ones with a reason). A signature error after rotating the secret in Composio fixes itself: HyperLevel fetches the secret again (at most every 5 minutes).
-- *„… ist für KI & MCP nicht freigegeben“* – add the action or the whole app under *Apps → KI & MCP*.
+- *"Composio is not configured yet"* – no agency key, no sub-account key and no `PGHL_COMPOSIO_API_KEY`.
+- *"The Composio API key is invalid"* – the key was revoked or belongs to another project.
+- *"… is not connected in this sub-account"* – connect the app under *Apps → Composio apps* (or re-connect an expired one). Connections made with another key don't count.
+- App events don't arrive – the server must be reachable over HTTPS; *App events → Log* lists every delivery (ignored ones with a reason). A signature error after rotating the secret in Composio fixes itself: HyperLevel fetches the secret again (at most every 5 minutes).
+- *"… is not allowed for AI & MCP"* – add the action or the whole app under *Apps → AI & MCP*.

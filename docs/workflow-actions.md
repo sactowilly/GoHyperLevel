@@ -173,9 +173,9 @@ let sum = 0; for (let line of var.lines) { sum += line.qty * line.price } return
 iif(diff_days(today(), contact.custom.contract_end) < 30, 'soon', 'later')
 ```
 
-Functions (the editor lists them under *Ausdruckssprache: Funktionen und Beispiele*; names are lower-case):
+Functions (the editor lists them under *Expression language: functions and examples*; names are lower-case):
 
-`abs(zahl)`, `add_business(datum, n)`, `add_business_days(datum, n)`, `add_days(datum, n)`, `add_hours(datum, n)`, `add_months(datum, n)`, `avg(liste)`, `bool(wert)`, `capitalize(text)`, `ceil(zahl)`, `clamp(zahl, min, max)`, `coalesce(a, b, …)`, `concat(a, b, …)`, `contains(text|liste, wert)`, `count_if(liste, x => …)`, `date(wert)`, `diff(von, bis, einheit)`, `diff_days(von, bis)`, `ends_with(text, ende)`, `every(liste, x => …)`, `filter(liste, x => …)`, `find(liste, x => …)`, `first(liste)`, `flatten(liste)`, `floor(zahl)`, `format_currency(zahl, währung?)`, `format_date(datum, muster?, zeitzone?)`, `format_number(zahl, stellen?, sprache?)`, `get(objekt, "pfad.zum.feld", ersatz?)`, `group_count(liste, x => schlüssel)`, `iif(bedingung, dann, sonst)`, `int(wert)`, `is_empty(wert)`, `is_number(wert)`, `is_weekend(datum)`, `join(liste, trenner)`, `json_parse(text)`, `json_stringify(wert)`, `keys(objekt)`, `last(liste)`, `len(text|liste)`, `lower(text)`, `map(liste, x => …)`, `max(a, b, …)`, `min(a, b, …)`, `now()`, `number(wert)`, `pad_left(text, länge, füllzeichen?)`, `pad_right(text, länge, füllzeichen?)`, `phone(text, vorwahl?)`, `pow(basis, exponent)`, `random()`, `random_int(von, bis)`, `range(von, bis, schritt?)`, `reduce(liste, (summe, x) => …, start)`, `regex_match(text, muster, gruppe?)`, `regex_replace(text, muster, ersatz)`, `regex_test(text, muster, optionen?)`, `repeat(text, n)`, `replace(text, suche, ersatz)`, `reverse(liste)`, `round(zahl, stellen?)`, `slice(liste|text, von, bis?)`, `slug(text)`, `some(liste, x => …)`, `sort(liste, (a, b) => …?)`, `sort_by(liste, x => schlüssel)`, `split(text, trenner)`, `sqrt(zahl)`, `starts_with(text, anfang)`, `string(wert)`, `strip_html(text)`, `substr(text, start, länge?)`, `sum(liste)`, `title_case(text)`, `today()`, `trim(text)`, `unique(liste)`, `upper(text)`, `values(objekt)`, `weekday(datum)`
+`abs(number)`, `add_business(date, n)`, `add_business_days(date, n)`, `add_days(date, n)`, `add_hours(date, n)`, `add_months(date, n)`, `avg(list)`, `bool(value)`, `capitalize(text)`, `ceil(number)`, `clamp(number, min, max)`, `coalesce(a, b, …)`, `concat(a, b, …)`, `contains(text|list, value)`, `count_if(list, x => …)`, `date(value)`, `diff(from, to, unit)`, `diff_days(from, to)`, `ends_with(text, ending)`, `every(list, x => …)`, `filter(list, x => …)`, `find(list, x => …)`, `first(list)`, `flatten(list)`, `floor(number)`, `format_currency(number, currency?)`, `format_date(date, pattern?, time_zone?)`, `format_number(number, places?, locale?)`, `get(object, "path.to.field", fallback?)`, `group_count(list, x => key)`, `iif(condition, then, else)`, `int(value)`, `is_empty(value)`, `is_number(value)`, `is_weekend(date)`, `join(list, separator)`, `json_parse(text)`, `json_stringify(value)`, `keys(object)`, `last(list)`, `len(text|list)`, `lower(text)`, `map(list, x => …)`, `max(a, b, …)`, `min(a, b, …)`, `now()`, `number(value)`, `pad_left(text, length, fill?)`, `pad_right(text, length, fill?)`, `phone(text, country_code?)`, `pow(base, exponent)`, `random()`, `random_int(from, to)`, `range(from, to, step?)`, `reduce(list, (sum, x) => …, start)`, `regex_match(text, pattern, group?)`, `regex_replace(text, pattern, replacement)`, `regex_test(text, pattern, options?)`, `repeat(text, n)`, `replace(text, search, replacement)`, `reverse(list)`, `round(number, places?)`, `slice(list|text, from, to?)`, `slug(text)`, `some(list, x => …)`, `sort(list, (a, b) => …?)`, `sort_by(list, x => key)`, `split(text, separator)`, `sqrt(number)`, `starts_with(text, start)`, `string(value)`, `strip_html(text)`, `substr(text, start, length?)`, `sum(list)`, `title_case(text)`, `today()`, `trim(text)`, `unique(list)`, `upper(text)`, `values(object)`, `weekday(date)`
 
 
 Methods work on values too – strings: `toUpperCase`, `toLowerCase`, `trim`, `startsWith`, `endsWith`, `split`, `replace`, `padStart`,
@@ -186,11 +186,11 @@ Methods work on values too – strings: `toUpperCase`, `toLowerCase`, `trim`, `s
 (`while (true) {}` ends with an error), 150 ms, call depth 40, strings of 100 000 characters, lists of 10 000 items,
 200 000 characters of output. Keys named `__proto__`, `constructor` and `prototype` are refused. Regular expressions go
 through a guard that rejects catastrophic patterns (nested quantifiers) and cuts the input at 10 000 characters. Errors are
-German messages; in conditions an expression that fails counts as "no". Syntax is checked when the workflow is saved.
+shown in English; in conditions an expression that fails counts as "no". Syntax is checked when the workflow is saved.
 
 ## Formatter
 
-*Text formatieren*, *Zahl formatieren* and *Datum / Zeit* (`format_text`, `format_number`, `format_date`) apply one
+*Format text*, *Format number* and *Date / time* (`format_text`, `format_number`, `format_date`) apply one
 operation and store the result.
 
 - **Text**: upper/lower/capitalize/title case, trim, collapse spaces, replace, regex replace and extract, split (list, or
@@ -218,15 +218,15 @@ Time zone rules (all in `server/services/formatters.ts`, tested in `tests/format
 
 | Step | Notes |
 | --- | --- |
-| *Go to Schritt* (`goto`) | Jumps to any step, optionally under a condition. At most `max_jumps` jumps (default 10, hard cap 100), then the flow simply continues. |
-| *Ziel erreicht → springe* (`goal_jump`) | If the goal condition holds: jump to a step or end the flow. Counts as success in split-test statistics. |
-| *Split-Test (A/B/n)* (`split_test`) | 2–5 paths with percentage weights; each path is a lane of steps, afterwards the flow continues together. "Immer derselbe Pfad" keeps a contact on its path on re-entry. `{{var.<name>}}` holds the path name. Assignments are stored for the statistics. |
-| *Schleife* (`loop`) | Runs its steps for each item of a list (`{{var.items}}`, JSON, or one entry per line). `{{var.item}}` and `{{var.index}}` (names configurable). At most 100 items by default, 500 at most; the list is remembered when the loop starts. |
-| *Tröpfchen-Freigabe* (`drip`) | N contacts per period (for example 20 per hour); a contact that arrives when the slot is full waits for the next one. |
-| *Wait until Bedingung* (`wait_until`) | Checks every N minutes (default 15). Optional time limit with continue / end / jump. |
-| *Warten auf Zeitfenster* (`wait_window`) | Business hours: allowed weekdays, from–to in the zone, holidays skipped. Inside the window the flow continues immediately. |
-| *Wait until Datum (relativ)* (`wait_date`) | Waits until a date from the contact, event or a variable plus/minus an offset (minutes … business days) at an optional time; "every year" takes the next anniversary. |
-| *Warten auf Antwort* (`wait_reply`) | Checks every N minutes for a reply of the contact; `{{var.replied}}` is yes/no after the wait. |
+| *Go to step* (`goto`) | Jumps to any step, optionally under a condition. At most `max_jumps` jumps (default 10, hard cap 100), then the flow simply continues. |
+| *Goal reached → jump* (`goal_jump`) | If the goal condition holds: jump to a step or end the flow. Counts as success in split-test statistics. |
+| *Split test (A/B/n)* (`split_test`) | 2–5 paths with percentage weights; each path is a lane of steps, afterwards the flow continues together. "Always use the same path" keeps a contact on its path on re-entry. `{{var.<name>}}` holds the path name. Assignments are stored for the statistics. |
+| *Loop* (`loop`) | Runs its steps for each item of a list (`{{var.items}}`, JSON, or one entry per line). `{{var.item}}` and `{{var.index}}` (names configurable). At most 100 items by default, 500 at most; the list is remembered when the loop starts. |
+| *Drip release* (`drip`) | N contacts per period (for example 20 per hour); a contact that arrives when the slot is full waits for the next one. |
+| *Wait until condition* (`wait_until`) | Checks every N minutes (default 15). Optional time limit with continue / end / jump. |
+| *Wait for time window* (`wait_window`) | Business hours: allowed weekdays, from–to in the zone, holidays skipped. Inside the window the flow continues immediately. |
+| *Wait until date (relative)* (`wait_date`) | Waits until a date from the contact, event or a variable plus/minus an offset (minutes … business days) at an optional time; "every year" takes the next anniversary. |
+| *Wait for reply* (`wait_reply`) | Checks every N minutes for a reply of the contact; `{{var.replied}}` is yes/no after the wait. |
 
 Engine guards: at most **5 000 steps per run** (`settings.max_steps` raises it to 20 000), so no loop or go-to chain runs
 away; a run that needs many steps carries on in short passes instead of blocking the server. Loops re-enter their lanes;
@@ -234,21 +234,20 @@ every pass is logged.
 
 ## Data and CRM steps
 
-*Variablen setzen*, *Mehrere Felder setzen*, *Felder leeren*, *Feld kopieren*, *Liste bearbeiten*, *JSON auslesen*, *Wert
-zuordnen*, *Zufall*, *Code (Ausdruck)* and *Rechnen* cover data work. *Kontakt suchen* / *Kontakt suchen oder anlegen*
+*Set variables*, *Set multiple fields*, *Clear fields*, *Copy field*, *Edit list*, *Extract JSON*, *Map value*, *Random pick*, *Code (expression)* and *Math* cover data work. *Find contact* / *Find or create contact*
 find a contact by e-mail, phone or a custom field and can **switch the run to the found contact**; *Deal suchen* sets
-`var.deal.*`. *Update deal*, *Update/complete task*, *Create appointment*, *Update/cancel appointment*, *DND by channel*, *Tags by
-nach Bedingung*, *Nutzer zuweisen (Round-Robin)* (weighted, fair across restarts), *Aus allen Workflows entfernen*,
-*Interne Benachrichtigung* (app, web push, e-mail to staff, SMS to fixed numbers), *Custom event auslösen*,
-*Rechnung / Angebot erstellen*, *Zahlungslink erstellen*, *Vertrag aus Vorlage erstellen*, *In/Aus Community* and
-*Social-Post-Entwurf (mit KI)* reuse the existing modules and their rules (permissions, audit log, DND, plan limits).
+`var.deal.*`. *Update deal*, *Update/complete task*, *Create appointment*, *Update/cancel appointment*, *DND by channel*, *Tag by
+condition*, *Assign user (round robin)* (weighted, fair across restarts), *Remove from all workflows*,
+*Internal notification* (app, web push, e-mail to staff, SMS to fixed numbers), *Emit custom event*,
+*Create invoice / estimate*, *Create payment link*, *Create contract from template*, *Join/leave community* and
+*AI social post draft* reuse the existing modules and their rules (permissions, audit log, DND, plan limits).
 
 Per-channel **DND** is respected when sending from workflows, campaigns and the inbox: single channels (e-mail, SMS) are
 blocked at send time; "all channels" sets the contact's general *Do not disturb* status.
 
 ## AI steps
 
-*KI: Text einordnen*, *Felder aus Text lesen*, *Stimmung erkennen*, *Zusammenfassen* and *Übersetzen* call the
+*AI: Classify text*, *Extract fields from text*, *Detect sentiment*, *Summarize* and *Translate* call the
 sub-account's AI (`app.services.aiRun`) with a **JSON schema**, so the answer is structured and validated: classify returns one
 label from your list (or several) plus a confidence, extract fills only fields that are really in the text, sentiment
 returns positive/neutral/negative and a score, summarise and translate return text. The customer's text is passed between
@@ -325,7 +324,7 @@ Notes on the newer triggers:
   back** (`DATE_CATCH_UP_DAYS`, `server/services/wfx-triggers.ts`); older days are skipped. It never fires twice for the same
   contact, date and year (the same records as on time: `wfx_fired`, `date_trigger_fires`), only for contacts that existed on
   that day, and only for days after the workflow was last switched on or changed – a workflow switched on today, or paused over
-  the day, does not send it afterwards. The run carries `{{event.late_days}}` (1–3), so a step can say "nachträglich".
+  the day, does not send it afterwards. The run carries `{{event.late_days}}` (1–3), so a step can say "sent late".
 - **Form abandoned**: as soon as an active workflow with this trigger exists, the form remembers name, e-mail and phone
   while they are typed (nothing else) and starts the workflow when the form is not submitted after the set minutes. Partial
   entries are deleted after 3 days. Use it only if your form's privacy notice says so.
@@ -334,7 +333,7 @@ Notes on the newer triggers:
 - **Payment failed / refunded, subscription ended**: come from Stripe webhooks; see [Self-hoster setup](#self-hoster-setup).
 - **Appointment no-show / canceled / rescheduled / starts soon**, **Unanswered message**, **Invoice overdue**:
   short forms and scanners with a calendar or channel filter and grace times.
-- **Invoice overdue** counts *Tage nach Fälligkeit* in **calendar days of the sub-account's time zone**, like the dunning
+- **Invoice overdue** counts *days past due* in **calendar days of the sub-account's time zone**, like the dunning
   levels: an invoice due yesterday at 23:00 is 1 day overdue at 08:00 today (the due day itself is 0). `{{event.daysOverdue}}`
   counts the same way; 0 days fires as soon as the due time has passed.
 - **Task overdue**, **Task created**, **Task status changed**, **Task assigned**, **Task completed**:
@@ -358,7 +357,7 @@ Every path a message takes out (composer, workflows, campaigns, mailbox sync, ch
 Every trigger has **Additional filters** in the editor, stored in the trigger config:
 
 ```json
-{ "filters": [{ "field": "event.amount", "op": "gte", "value": "100" }], "filters_match": "all", "filter_expression": "contact.city == 'Köln'" }
+{ "filters": [{ "field": "event.amount", "op": "gte", "value": "100" }], "filters_match": "all", "filter_expression": "contact.city == 'Cologne'" }
 ```
 
 `field` is a contact field (`tag`, `email`, `first_name`, or `contact.custom.<key>` for a custom field), `event.…` or `var.…`; `filters_match` is `all` or
@@ -376,11 +375,11 @@ with sample data without sending or changing anything:
 - Steps that only compute (**formatter, math, code, variables, find, flow control, loops, split test, waits as "would wait
   until …"**) really run; their results appear in the log and in the variables at the end.
 - Steps with side effects (messages, writes, API calls, AI) show **what they would do**: the rendered inputs, marked
-  "nicht ausgeführt".
-- Sample contact (Erika Muster) or a real contact that is only **read**; the event comes from the trigger's sample
+  "not executed".
+- Sample contact (Erika Example) or a real contact that is only **read**; the event comes from the trigger's sample
   (editable JSON), plus optional preset variables. Unsaved changes can be tested without saving
   (`workflow: { trigger, steps, settings }`).
-- Waits end the run with the status "würde warten"; the step cap and loop caps apply.
+- Waits end the run with the status "would wait"; the step cap and loop caps apply.
 
 ## Run log
 
@@ -406,7 +405,7 @@ What happens when a step fails (**Settings** of the workflow and the step's own 
   - **Bell** sends a push notification (kind *Workflow error*, switchable under *My account*) to everyone with access to the
     area *Automations*; **Email** goes to the company e-mail with the failing step, the message and the contact. At most 10 notices per
     workflow and hour.
-- **Repeat from the failed step:** a stopped run offers **Retry from error** in *Verlauf* (and **Retry all from error** for the
+- **Repeat from the failed step:** a stopped run offers **Retry from error** in *History* (and **Retry all from error** for the
   whole workflow): it continues at the step that failed – the steps before it do not run again – after you fixed the step or its
   cause. `POST /api/workflow-runs/:id/retry`, `POST /api/workflows/:id/retry-failed` (at most 100, oldest first). Needs an active
   workflow; the step budget starts fresh. Runs that continued after an error (no stop on error) cannot be repeated – their
@@ -418,14 +417,14 @@ What happens when a step fails (**Settings** of the workflow and the step's own 
 
 - Every saved change (editor, API, MCP, import) creates a **version** (hash-deduplicated, the last 50 are kept) with the
   user and a short summary ("2 steps added · 1 changed").
-- **Entwurf**: *Versions → Save current state as draft* stores the editor state without touching the live workflow
-  (`PUT /api/workflows/:id/draft`). **Entwurf veröffentlichen** (`POST …/publish`, optional note) replaces the workflow and
-  becomes a version. *Als Entwurf wiederherstellen* puts an old version into the draft; nothing goes live until you publish.
+- **Draft**: *Versions → Save current state as draft* stores the editor state without touching the live workflow
+  (`PUT /api/workflows/:id/draft`). **Publish draft** (`POST …/publish`, optional note) replaces the workflow and
+  becomes a version. *Restore as draft* puts an old version into the draft; nothing goes live until you publish.
 - Saving in the editor stays immediate, as before – the draft is for bigger rebuilds that you test first.
 
 ## Import and export
 
-*Settings → Als JSON exportieren* (one workflow), *Alle exportieren* and *Importieren* on the list. The format is
+*Settings → Export as JSON* (one workflow), *Export all* and *Import* on the list. The format is
 `gohigh-workflow` (one) or `gohigh-workflows` (bundle), version 1:
 
 ```json
@@ -439,10 +438,10 @@ calendars, workflows, products, groups, courses, links and templates that do not
 
 ## Custom events
 
-`POST /api/custom-events` with `{ "name": "bestellung_versendet", "email": "a@b.de", "create": true, "data": { … } }`
+`POST /api/custom-events` with `{ "name": "order_shipped", "email": "a@example.com", "create": true, "data": { … } }`
 (contact by `contact_id`, `email` or `phone`; `create` makes the contact if needed; data up to 50 KB) fires the trigger
 **Custom event** (name empty = any). The data is `{{event.<field>}}`. The same works from MCP (`ghl_emit_event`) and from the step
-*Custom event auslösen*. Chains are limited to 4 levels and a workflow never starts itself.
+*Emit custom event*. Chains are limited to 4 levels and a workflow never starts itself.
 
 ## API and MCP
 
@@ -521,41 +520,41 @@ that has no `sample` is run with empty settings, so give it one. What a step act
 
 | Action (name in the UI) | Type | Sets |
 | --- | --- | --- |
-| Aus allen Workflows entfernen | `remove_all_workflows` |  |
-| Aus Workflow entfernen | `remove_from_workflow` |  |
-| Custom event auslösen | `emit_event` |  |
+| Remove from all workflows | `remove_all_workflows` |  |
+| Remove from workflow | `remove_from_workflow` |  |
+| Emit custom event | `emit_event` |  |
 | Ende | `end` |  |
-| In anderen Workflow | `add_to_workflow` |  |
-| Schleife (für jedes Element) | `loop` | `var.item` `var.index` |
-| Split-Test (A/B/n) | `split_test` |  |
-| Go to Schritt | `goto` |  |
-| Tröpfchen-Freigabe (Drip) | `drip` |  |
-| Warten | `wait` |  |
-| Warten auf Antwort | `wait_reply` | `var.replied` |
-| Warten auf Zeitfenster | `wait_window` |  |
-| Wait until Bedingung | `wait_until` |  |
-| Wait until Datum (relativ) | `wait_date` |  |
-| Wenn / Sonst | `if` |  |
-| Ziel erreicht → springe | `goal_jump` |  |
-| Ziel erreicht? → Ende | `goal` |  |
+| Add to another workflow | `add_to_workflow` |  |
+| Loop (for each item) | `loop` | `var.item` `var.index` |
+| Split test (A/B/n) | `split_test` |  |
+| Go to step | `goto` |  |
+| Drip release | `drip` |  |
+| Wait | `wait` |  |
+| Wait for reply | `wait_reply` | `var.replied` |
+| Wait for time window | `wait_window` |  |
+| Wait until condition | `wait_until` |  |
+| Wait until date (relative) | `wait_date` |  |
+| If / else | `if` |  |
+| Goal reached → jump | `goal_jump` |  |
+| Goal reached? → end | `goal` |  |
 
 ### Daten & Formatierung
 
 | Action (name in the UI) | Type | Sets |
 | --- | --- | --- |
-| Code (Ausdruck) | `code` |  |
-| Datum / Zeit | `format_date` |  |
-| Feld kopieren | `copy_field` |  |
-| Felder leeren | `clear_fields` |  |
-| JSON auslesen | `json_extract` |  |
-| Liste bearbeiten | `array_op` |  |
-| Mehrere Felder setzen | `set_fields` |  |
-| Rechnen | `math` |  |
-| Text formatieren | `format_text` |  |
-| Variablen setzen | `set_variable` |  |
-| Wert zuordnen | `value_map` |  |
-| Zahl formatieren | `format_number` |  |
-| Zufall | `random_pick` |  |
+| Code (expression) | `code` |  |
+| Date / time | `format_date` |  |
+| Copy field | `copy_field` |  |
+| Clear fields | `clear_fields` |  |
+| Extract JSON | `json_extract` |  |
+| Edit list | `array_op` |  |
+| Set multiple fields | `set_fields` |  |
+| Math | `math` |  |
+| Format text | `format_text` |  |
+| Set variables | `set_variable` |  |
+| Map value | `value_map` |  |
+| Format number | `format_number` |  |
+| Random pick | `random_pick` |  |
 
 ### Kontakte & CRM
 
@@ -566,109 +565,109 @@ that has no `sample` is run with empty settings, so give it one. What a step act
 | Create project task | `pm_create_task` |  |
 | Set task status | `pm_move_task` |  |
 | Assign task | `pm_assign_task` |  |
-| Datensätze verknüpfen | `associate_records` |  |
-| DND je Kanal | `update_dnd` |  |
-| Feld setzen | `update_field` |  |
-| Firma/Datensatz ändern | `update_record` |  |
-| Firma/Datensatz anlegen | `create_record` |  |
-| Kontakt suchen | `find_contact` | `var.contact_found` `var.found_contact` |
-| Kontakt suchen oder anlegen | `find_or_create_contact` | `var.contact_found` `var.contact_created` `var.found_contact` |
+| Associate records | `associate_records` |  |
+| DND by channel | `update_dnd` |  |
+| Set field | `update_field` |  |
+| Update company/record | `update_record` |  |
+| Create company/record | `create_record` |  |
+| Find contact | `find_contact` | `var.contact_found` `var.found_contact` |
+| Find or create contact | `find_or_create_contact` | `var.contact_found` `var.contact_created` `var.found_contact` |
 | Do not disturb | `set_dnd` |  |
-| Notiz hinzufügen | `add_note` |  |
-| Nutzer zuweisen (Round-Robin) | `assign_user` | `var.assigned_user` |
-| Tag entfernen | `remove_tag` |  |
-| Tag hinzufügen | `add_tag` |  |
-| Tags je nach Bedingung | `tag_if` |  |
-| Ticket ändern / eskalieren | `ticket_update` |  |
-| Ticket anlegen | `ticket_create` |  |
-| Als Spam markieren & blockieren | `block_contact` |  |
-| Blockierung aufheben | `unblock_contact` |  |
+| Add note | `add_note` |  |
+| Assign user (round robin) | `assign_user` | `var.assigned_user` |
+| Remove tag | `remove_tag` |  |
+| Add tag | `add_tag` |  |
+| Tag by condition | `tag_if` |  |
+| Update / escalate ticket | `ticket_update` |  |
+| Create ticket | `ticket_create` |  |
+| Mark as spam and block | `block_contact` |  |
+| Unblock contact | `unblock_contact` |  |
 
 ### Vertrieb & Termine
 
 | Action (name in the UI) | Type | Sets |
 | --- | --- | --- |
-| Deal ändern | `update_opportunity` |  |
-| Deal suchen | `find_opportunity` | `var.deal_found` `var.deal` |
-| Opportunity anlegen | `create_opportunity` |  |
-| Opportunity verschieben | `move_opportunity` |  |
-| Opportunity-Status | `set_opportunity_status` |  |
-| Termin ändern / absagen | `update_appointment` |  |
-| Termin anlegen | `create_appointment` | `var.appointment_id` |
-| In Sequenz aufnehmen | `sequence_enroll` |  |
+| Update deal | `update_opportunity` |  |
+| Find deal | `find_opportunity` | `var.deal_found` `var.deal` |
+| Create opportunity | `create_opportunity` |  |
+| Move opportunity | `move_opportunity` |  |
+| Opportunity status | `set_opportunity_status` |  |
+| Update / cancel appointment | `update_appointment` |  |
+| Create appointment | `create_appointment` | `var.appointment_id` |
+| Enroll in sequence | `sequence_enroll` |  |
 
 ### Nachrichten & Benachrichtigungen
 
 | Action (name in the UI) | Type | Sets |
 | --- | --- | --- |
-| Benachrichtigung an Slack/Discord | `chat_notify` |  |
-| Bewertung anfragen | `review_request` |  |
-| Discord senden | `discord_send` |  |
-| Email senden | `send_email` |  |
-| Interne Benachrichtigung | `notify_user` |  |
-| Push an Kontakt | `push_contact` |  |
-| SMS senden | `send_sms` |  |
-| Team benachrichtigen | `notify` |  |
-| Telegram senden | `telegram_send` |  |
-| WhatsApp senden | `whatsapp_send` |  |
-| Konversation zuweisen | `inbox_assign` | `var.inbox_assignee` |
-| Konversation: Status setzen | `inbox_set_status` |  |
-| Interne Notiz an Konversation | `inbox_note` |  |
-| Nachricht mit Buttons senden (Instagram/Messenger/WhatsApp) | `meta_buttons_send` |  |
-| KI-Anruf starten (Voice AI) | `voice_ai_call` |  |
+| Notify Slack/Discord | `chat_notify` |  |
+| Request a review | `review_request` |  |
+| Send Discord message | `discord_send` |  |
+| Send email | `send_email` |  |
+| Internal notification | `notify_user` |  |
+| Push to contact | `push_contact` |  |
+| Send SMS | `send_sms` |  |
+| Notify team | `notify` |  |
+| Send Telegram message | `telegram_send` |  |
+| Send WhatsApp | `whatsapp_send` |  |
+| Assign conversation | `inbox_assign` | `var.inbox_assignee` |
+| Set conversation status | `inbox_set_status` |  |
+| Add internal conversation note | `inbox_note` |  |
+| Send message with buttons (Instagram/Messenger/WhatsApp) | `meta_buttons_send` |  |
+| Start AI call (Voice AI) | `voice_ai_call` |  |
 
-### Zahlung & Verträge
+### Payments & contracts
 
 | Action (name in the UI) | Type | Sets |
 | --- | --- | --- |
-| Rechnung / Angebot erstellen | `invoice_create` | `var.invoice_url` `var.invoice_number` `var.invoice_id` |
-| Vertrag aus Vorlage erstellen | `contract_send` | `var.contract_url` `var.contract_id` |
-| Zahlungslink erstellen | `payment_link` | `var.payment_url` |
-| Karten-Update-Link senden | `dunning_send_link` | `var.billing_url` |
-| Mahnung zur Rechnung senden | `invoice_dunning_send` | `var.dunning_level` |
-| Einmal-Rabattcode erstellen | `coupon_create` | `var.coupon_code` `var.coupon_expires` |
-| Treuepunkte gutschreiben | `loyalty_points` | `var.loyalty_balance` |
+| Create invoice / estimate | `invoice_create` | `var.invoice_url` `var.invoice_number` `var.invoice_id` |
+| Create contract from template | `contract_send` | `var.contract_url` `var.contract_id` |
+| Create payment link | `payment_link` | `var.payment_url` |
+| Send card update link | `dunning_send_link` | `var.billing_url` |
+| Send invoice reminder | `invoice_dunning_send` | `var.dunning_level` |
+| Create one-time discount code | `coupon_create` | `var.coupon_code` `var.coupon_expires` |
+| Credit loyalty points | `loyalty_points` | `var.loyalty_balance` |
 
 ### Inhalte, Kurse & Community
 
 | Action (name in the UI) | Type | Sets |
 | --- | --- | --- |
-| Aus Community entfernen | `community_leave` |  |
-| Google-Beitrag erstellen | `google_post` |  |
-| In Community aufnehmen | `community_join` |  |
-| Kurszugang entziehen | `course_revoke` |  |
-| Kurszugang geben | `course_grant` |  |
-| Shorts aus Video erstellen | `shorts_create` |  |
-| Social-Post erstellen | `social_post` |  |
-| Social-Post-Entwurf (mit KI) | `social_draft` |  |
-| Video recyceln | `video_recycle` |  |
-| Kontakt für Webinar anmelden | `webinar_register` | `var.webinar_join_url` `var.webinar_session` |
-| Community-Abzeichen vergeben | `community_grant_badge` |  |
-| Community-Nachricht senden (als Team) | `community_send_dm` |  |
-| Community-Punkte vergeben | `community_award_points` |  |
-| Community-Beitrag schreiben (als Team) | `community_post` |  |
-| Zertifikat ausstellen | `certificate_issue` | `var.certificate_url` `var.certificate_pdf_url` `var.certificate_number` |
+| Leave community | `community_leave` |  |
+| Create Google post | `google_post` |  |
+| Join community | `community_join` |  |
+| Revoke course access | `course_revoke` |  |
+| Grant course access | `course_grant` |  |
+| Create shorts from video | `shorts_create` |  |
+| Create social post | `social_post` |  |
+| AI social post draft | `social_draft` |  |
+| Recycle video | `video_recycle` |  |
+| Register contact for webinar | `webinar_register` | `var.webinar_join_url` `var.webinar_session` |
+| Grant community badge | `community_grant_badge` |  |
+| Send community message (as team) | `community_send_dm` |  |
+| Award community points | `community_award_points` |  |
+| Write community post (as team) | `community_post` |  |
+| Issue certificate | `certificate_issue` | `var.certificate_url` `var.certificate_pdf_url` `var.certificate_number` |
 
 ### KI
 
 | Action (name in the UI) | Type | Sets |
 | --- | --- | --- |
-| KI-Agent ausführen | `agent_run` |  |
-| KI-Bild generieren | `genmedia_image` |  |
-| KI-Text erzeugen | `ai_text` |  |
-| KI-Video generieren | `genmedia_video` |  |
-| KI: Felder aus Text lesen | `ai_extract` |  |
-| KI: Stimmung erkennen | `ai_sentiment` | `var.stimmung` `var.stimmung_wert` |
-| KI: Text einordnen | `ai_classify` | `var.kategorie` `var.kategorie_sicherheit` |
-| KI: Übersetzen | `ai_translate` | `var.uebersetzung` `var.uebersetzung_quelle` |
-| KI: Zusammenfassen | `ai_summarize` | `var.zusammenfassung` |
-| Text in Sprache | `genmedia_tts` |  |
+| Run AI agent | `agent_run` |  |
+| Generate AI image | `genmedia_image` |  |
+| Generate AI text | `ai_text` |  |
+| Generate AI video | `genmedia_video` |  |
+| AI: Extract fields from text | `ai_extract` |  |
+| AI: Detect sentiment | `ai_sentiment` | `var.stimmung` `var.stimmung_wert` |
+| AI: Classify text | `ai_classify` | `var.kategorie` `var.kategorie_sicherheit` |
+| AI: Translate | `ai_translate` | `var.uebersetzung` `var.uebersetzung_quelle` |
+| AI: Summarize | `ai_summarize` | `var.zusammenfassung` |
+| Text to speech | `genmedia_tts` |  |
 
 ### Webhooks & APIs
 
 | Action (name in the UI) | Type | Sets |
 | --- | --- | --- |
-| GitHub-Issue für Codex anlegen | `github_issue` |  |
+| Create GitHub issue for Codex | `github_issue` |  |
 | HTTP request (webhook with response) | `http_request` | `var.response` |
 | Webhook aufrufen | `webhook` |  |
 
@@ -676,97 +675,97 @@ that has no `sample` is run with empty settings, so give it one. What a step act
 
 | Action (name in the UI) | Type | Sets |
 | --- | --- | --- |
-| Airtable: Datensatz ändern | `airtable_update_record` | `var.airtable_record_id` `var.airtable_found` |
-| Airtable: Datensatz anlegen | `airtable_create_record` | `var.airtable_record_id` |
-| Asana: Aufgabe anlegen | `asana_create_task` | `var.asana_task_url` `var.asana_task_gid` |
-| Brevo: Kontakt hinzufügen | `brevo_add_contact` | `var.brevo_contact_id` |
-| Calendly: Termin absagen | `calendly_cancel_event` | `var.calendly_cancelled` |
-| ClickUp: Aufgabe anlegen | `clickup_create_task` | `var.clickup_task_url` `var.clickup_task_id` |
-| Google Kalender: Termin anlegen | `gcal_create_event` | `var.gcal_event_url` `var.gcal_event_id` |
-| Google Sheets: Zeile ändern | `gsheets_update_row` | `var.sheet_row` |
-| Google Sheets: Zeile anhängen | `gsheets_append_row` | `var.sheet_range` |
-| HubSpot: Kontakt aktualisieren | `hubspot_update_contact` | `var.hubspot_contact_id` `var.hubspot_found` |
-| HubSpot: Kontakt anlegen | `hubspot_create_contact` | `var.hubspot_contact_id` `var.hubspot_created` |
-| Mailchimp: Zur Audience hinzufügen | `mailchimp_add_member` | `var.mailchimp_status` `var.mailchimp_member_id` |
-| Notion-Seite ergänzen | `notion_append` |  |
-| Notion: Datenbank-Eintrag anlegen | `notion_create_item` | `var.notion_page_url` `var.notion_page_id` |
-| Shopify: Bestellung abrufen | `shopify_get_order` | `var.shopify_found` `var.shopify_order_status` `var.shopify_fulfillment` `var.shopify_order_total` `var.shopify_order_items` `var.shopify_order_email` |
-| Shopify: Rabattcode erstellen | `shopify_create_discount` | `var.discount_code` `var.discount_id` |
-| Slack: Nachricht in Kanal | `slack_post_message` | `var.slack_ts` `var.slack_channel` |
-| Stripe: Kunde anlegen | `stripe_create_customer` | `var.stripe_customer_id` `var.stripe_customer_created` |
-| Stripe: Zahlungslink erstellen | `stripe_create_payment_link` | `var.stripe_payment_link` `var.stripe_payment_link_id` |
-| Teams: Nachricht in Kanal | `teams_post` |  |
-| Trello: Karte anlegen | `trello_create_card` | `var.trello_card_url` `var.trello_card_id` |
-| Typeform: Antwort abrufen | `typeform_get_response` | `var.typeform_found` `var.typeform` `var.typeform_text` `var.typeform_response_id` `var.typeform_hidden` |
-| WooCommerce: Bestellung abrufen | `woocommerce_get_order` | `var.woo_found` `var.woo_order_status` `var.woo_order_total` `var.woo_order_items` `var.woo_order_email` |
-| Zoom: Meeting anlegen | `zoom_create_meeting` | `var.zoom_join_url` `var.zoom_meeting_id` `var.zoom_password` |
-| Plugin-Aktion ausführen | `plugin_action` |  |
+| Airtable: Update record | `airtable_update_record` | `var.airtable_record_id` `var.airtable_found` |
+| Airtable: Create record | `airtable_create_record` | `var.airtable_record_id` |
+| Asana: Create task | `asana_create_task` | `var.asana_task_url` `var.asana_task_gid` |
+| Brevo: Add contact | `brevo_add_contact` | `var.brevo_contact_id` |
+| Calendly: Cancel appointment | `calendly_cancel_event` | `var.calendly_cancelled` |
+| ClickUp: Create task | `clickup_create_task` | `var.clickup_task_url` `var.clickup_task_id` |
+| Google Calendar: Create event | `gcal_create_event` | `var.gcal_event_url` `var.gcal_event_id` |
+| Google Sheets: Update row | `gsheets_update_row` | `var.sheet_row` |
+| Google Sheets: Append row | `gsheets_append_row` | `var.sheet_range` |
+| HubSpot: Update contact | `hubspot_update_contact` | `var.hubspot_contact_id` `var.hubspot_found` |
+| HubSpot: Create contact | `hubspot_create_contact` | `var.hubspot_contact_id` `var.hubspot_created` |
+| Mailchimp: Add to audience | `mailchimp_add_member` | `var.mailchimp_status` `var.mailchimp_member_id` |
+| Append to Notion page | `notion_append` |  |
+| Notion: Create database item | `notion_create_item` | `var.notion_page_url` `var.notion_page_id` |
+| Shopify: Get order | `shopify_get_order` | `var.shopify_found` `var.shopify_order_status` `var.shopify_fulfillment` `var.shopify_order_total` `var.shopify_order_items` `var.shopify_order_email` |
+| Shopify: Create discount code | `shopify_create_discount` | `var.discount_code` `var.discount_id` |
+| Slack: Post channel message | `slack_post_message` | `var.slack_ts` `var.slack_channel` |
+| Stripe: Create customer | `stripe_create_customer` | `var.stripe_customer_id` `var.stripe_customer_created` |
+| Stripe: Create payment link | `stripe_create_payment_link` | `var.stripe_payment_link` `var.stripe_payment_link_id` |
+| Teams: Post channel message | `teams_post` |  |
+| Trello: Create card | `trello_create_card` | `var.trello_card_url` `var.trello_card_id` |
+| Typeform: Get response | `typeform_get_response` | `var.typeform_found` `var.typeform` `var.typeform_text` `var.typeform_response_id` `var.typeform_hidden` |
+| WooCommerce: Get order | `woocommerce_get_order` | `var.woo_found` `var.woo_order_status` `var.woo_order_total` `var.woo_order_items` `var.woo_order_email` |
+| Zoom: Create meeting | `zoom_create_meeting` | `var.zoom_join_url` `var.zoom_meeting_id` `var.zoom_password` |
+| Run plugin action | `plugin_action` |  |
 
 ### Apps (Composio, Nango, MCP)
 
 | Action (name in the UI) | Type | Sets |
 | --- | --- | --- |
-| API-Aufruf über Nango | `nango_request` |  |
-| App-Aktion ausführen (Composio) | `composio_action` |  |
-| KI-Agent mit Apps (Composio) | `composio_ai` |  |
-| MCP-Werkzeug ausführen | `mcp_tool` |  |
+| Call API through Nango | `nango_request` |  |
+| Run app action (Composio) | `composio_action` |  |
+| AI agent with apps (Composio) | `composio_ai` |  |
+| Run MCP tool | `mcp_tool` |  |
 
 ## All triggers
 
-### Kontakt
+### Contacts
 
 | Trigger (name in the UI) | Type | Settings |
 | --- | --- | --- |
-| Kontakt angelegt | `contact.created` |  |
-| Tag hinzugefügt | `contact.tag_added` |  |
-| Tag entfernt | `contact.tag_removed` |  |
-| Kontakt geändert | `contact.updated` |  |
-| Kontakt hat sich abgemeldet | `contact.unsubscribed` |  |
-| Firma angelegt | `company.created` |  |
-| Firma geändert | `company.updated` |  |
-| Firmen-Eigenschaft geändert | `company.property_changed` |  |
-| Datensatz (eigenes Objekt) angelegt | `record.created` |  |
-| Datensatz (eigenes Objekt) geändert | `record.updated` |  |
-| Eigenschaft eines Datensatzes geändert | `record.property_changed` |  |
-| Lead-Score erreicht Schwelle | `lead_score.threshold_reached` |  |
-| Lead-Score geändert | `lead_score.changed` |  |
+| Contact created | `contact.created` |  |
+| Tag added | `contact.tag_added` |  |
+| Tag removed | `contact.tag_removed` |  |
+| Contact updated | `contact.updated` |  |
+| Contact unsubscribed | `contact.unsubscribed` |  |
+| Company created | `company.created` |  |
+| Company updated | `company.updated` |  |
+| Company property changed | `company.property_changed` |  |
+| Custom object record created | `record.created` |  |
+| Custom object record updated | `record.updated` |  |
+| Record property changed | `record.property_changed` |  |
+| Lead score threshold reached | `lead_score.threshold_reached` |  |
+| Lead score changed | `lead_score.changed` |  |
 | Field changed (alt → neu) | `field.changed` | Feld, Alter Wert (optional), Neuer Wert (optional), Nur wenn das Feld jetzt leer ist |
-| Zuständiger geändert | `contact.owner_changed` |  |
-| Kontakt tritt einem Segment bei | `segment.entered` | Segment-ID (leer = jedes beobachtete Segment) |
-| Kontakt verlässt ein Segment | `segment.left` | Segment-ID (leer = jedes beobachtete Segment) |
-| Einwilligung bestätigt | `consent.confirmed` | Kanal, Zweck |
-| Einwilligung widerrufen | `consent.revoked` | Kanal |
-| Wiedervorlage fällig | `contact.follow_up_due` |  |
+| Contact owner changed | `contact.owner_changed` |  |
+| Contact enters a segment | `segment.entered` | Segment ID (blank = every observed segment) |
+| Contact leaves a segment | `segment.left` | Segment ID (blank = every observed segment) |
+| Consent confirmed | `consent.confirmed` | Channel, purpose |
+| Consent revoked | `consent.revoked` | Channel |
+| Follow-up due | `contact.follow_up_due` |  |
 
 ### Nachrichten & Anrufe
 
 | Trigger (name in the UI) | Type | Settings |
 | --- | --- | --- |
-| Nachricht empfangen | `message.inbound` |  |
-| Email geöffnet | `email.opened` |  |
-| Link in Email geklickt | `email.clicked` |  |
+| Message received | `message.inbound` |  |
+| Email opened | `email.opened` |  |
+| Email link clicked | `email.clicked` |  |
 
 Both e-mail triggers fire for **people only**: Apple Mail Privacy Protection, image proxies and link scanners are recognised and start nothing ([docs/email-tracking.md](email-tracking.md)).
 
-| KI-Assistent übergibt an Team | `ai.handoff` |  |
-| Anruf verpasst | `call.missed` |  |
-| Voicemail erhalten | `call.voicemail` |  |
-| Anruf beendet | `call.completed` |  |
-| KI-Anruf beendet | `voice_ai.completed` |  |
-| Telegram-Bot gestartet | `telegram.started` |  |
-| Email unzustellbar (Bounce) | `email.bounced` |  |
-| Email als Spam gemeldet | `email.complained` |  |
-| Unanswered message | `conversation.unanswered` | Unbeantwortet seit … Minuten, Kanal |
-| Konversation zugewiesen | `conversation.assigned` | Zugewiesen an |
-| Konversation: Status geändert | `conversation.status_changed` | Neuer Status |
-| Antwortfrist im Posteingang überschritten | `conversation.sla_breached` | Art der Frist |
-| Power-Dialer: Anruf abgeschlossen | `dialer.disposition` | Ergebnis (Schlüssel) |
-| Gespräch ausgewertet | `call.analyzed` | Stimmung |
-| Neuer Social-Kommentar (Facebook/Instagram/YouTube/LinkedIn) | `social_comment.received` | Nur Plattform |
-| KI-Anruf: angenommen | `voice_ai_call.answered` |  |
-| KI-Anruf: Termin gebucht | `voice_ai_call.booked` |  |
-| KI-Anruf: nicht erreicht | `voice_ai_call.no_answer` |  |
-| KI-Anruf: Mailbox | `voice_ai_call.voicemail` |  |
+| AI assistant hands over to team | `ai.handoff` |  |
+| Call missed | `call.missed` |  |
+| Voicemail received | `call.voicemail` |  |
+| Call ended | `call.completed` |  |
+| AI call ended | `voice_ai.completed` |  |
+| Telegram bot started | `telegram.started` |  |
+| Email bounced | `email.bounced` |  |
+| Email reported as spam | `email.complained` |  |
+| Unanswered message | `conversation.unanswered` | Unanswered for … minutes, channel |
+| Conversation assigned | `conversation.assigned` | Assigned to |
+| Conversation status changed | `conversation.status_changed` | New status |
+| Inbox response deadline exceeded | `conversation.sla_breached` | Deadline type |
+| Power dialer: Call completed | `dialer.disposition` | Outcome (key) |
+| Call analyzed | `call.analyzed` | Sentiment |
+| New social comment (Facebook/Instagram/YouTube/LinkedIn) | `social_comment.received` | Platform only |
+| AI call: answered | `voice_ai_call.answered` |  |
+| AI call: appointment booked | `voice_ai_call.booked` |  |
+| AI call: no answer | `voice_ai_call.no_answer` |  |
+| AI call: voicemail | `voice_ai_call.voicemail` |  |
 | Outbound message sent | `message.outbound` | Kanal, Absender |
 | Team member replied | `message.team_reply` | Kanal, Team member |
 
@@ -774,154 +773,154 @@ Both e-mail triggers fire for **people only**: Apple Mail Privacy Protection, im
 
 | Trigger (name in the UI) | Type | Settings |
 | --- | --- | --- |
-| Termin gebucht | `appointment.booked` |  |
-| Terminstatus geändert | `appointment.status_changed` |  |
-| Opportunity angelegt | `opportunity.created` |  |
-| Pipeline-Stufe geändert | `opportunity.stage_changed` |  |
-| Opportunity-Status geändert | `opportunity.status_changed` |  |
+| Appointment booked | `appointment.booked` |  |
+| Appointment status changed | `appointment.status_changed` |  |
+| Opportunity created | `opportunity.created` |  |
+| Pipeline stage changed | `opportunity.stage_changed` |  |
+| Opportunity status changed | `opportunity.status_changed` |  |
 | Task completed | `task.completed` |  |
-| Mindestbestand unterschritten (Lager) | `stock.low` |  |
-| Bestellung eingegangen (Einkauf) | `purchase_order.received` |  |
+| Stock below minimum | `stock.low` |  |
+| Purchase order received | `purchase_order.received` |  |
 | Task created (Projektplanung) | `task.created` | Projekt |
 | Task status changed (Projektplanung) | `task.status_changed` | Projekt, Status, Kategorie |
 | Task assigned (Projektplanung) | `task.assigned` | Projekt, Person |
-| Projekt-Budget: Schwelle erreicht | `project.budget_threshold` | Nur für Projekt (ID), Budget, Nur bei Schwelle (%) |
-| Angebot: Genehmigung angefragt | `quote.approval_requested` |  |
-| Angebot: Genehmigung entschieden | `quote.approval_decided` |  |
-| Termin nicht wahrgenommen | `appointment.noshow` | Kalender |
-| Termin abgesagt | `appointment.cancelled` | Kalender |
-| Termin verschoben | `appointment.rescheduled` | Kalender |
+| Project budget threshold reached | `project.budget_threshold` | Project ID only, budget, only at threshold (%) |
+| Quote approval requested | `quote.approval_requested` |  |
+| Quote approval decided | `quote.approval_decided` |  |
+| Appointment no-show | `appointment.noshow` | Calendar |
+| Appointment canceled | `appointment.cancelled` | Calendar |
+| Appointment rescheduled | `appointment.rescheduled` | Calendar |
 | Appointment starts soon | `appointment.starts_soon` | Kalender, Minuten vor Beginn |
 | Task overdue | `task.overdue` | Projekt |
-| Angebot gesendet | `quote.sent` |  |
-| Angebot geöffnet | `quote.viewed` |  |
-| Angebot angenommen und unterschrieben | `quote.accepted` |  |
-| Angebot abgelehnt | `quote.declined` |  |
-| Angebot abgelaufen | `quote.expired` |  |
-| Angebots-Rechnung bezahlt | `quote.paid` |  |
-| Antwort auf eine Sequenz | `sequence.replied` |  |
-| Sequenz durchlaufen | `sequence.finished` |  |
-| Sequenz beendet | `sequence.stopped` |  |
-| Gesprächsnotiz angelegt | `meeting_note.added` |  |
+| Quote sent | `quote.sent` |  |
+| Quote viewed | `quote.viewed` |  |
+| Quote accepted and signed | `quote.accepted` |  |
+| Quote declined | `quote.declined` |  |
+| Quote expired | `quote.expired` |  |
+| Quote invoice paid | `quote.paid` |  |
+| Sequence reply received | `sequence.replied` |  |
+| Sequence completed | `sequence.finished` |  |
+| Sequence ended | `sequence.stopped` |  |
+| Meeting note created | `meeting_note.added` |  |
 
-### Zahlung
+### Payments
 
 | Trigger (name in the UI) | Type | Settings |
 | --- | --- | --- |
-| Rechnung bezahlt | `invoice.paid` |  |
-| Beleg eingegangen (Buchhaltung) | `receipt.received` |  |
-| Beleg gebucht (Buchhaltung) | `receipt.booked` |  |
-| Produkt gekauft | `product.purchased` |  |
-| Vertrag unterschrieben | `contract.signed` |  |
-| Vertrag abgelehnt | `contract.declined` |  |
-| Vertrag: Unterzeichner hat unterschrieben | `contract.signer_signed` |  |
-| Treuepunkte gutgeschrieben | `loyalty.points_earned` |  |
-| Treue-Stufe erreicht | `loyalty.tier_reached` | `tier` |
-| Neuer Affiliate | `affiliate.created` |  |
-| Provision erstellt | `affiliate.commission_created` |  |
-| Zahlung failed | `payment.failed` | Produkt |
-| Checkout abgebrochen (Warenkorbabbruch) | `checkout.abandoned` | Produkt |
-| Zahlung erstattet | `payment.refunded` | Produkt, Nur vollständige Erstattungen |
-| Abo gekündigt / beendet | `product.subscription_ended` | Produkt |
-| Invoice overdue | `invoice.overdue` | Tage nach Fälligkeit |
-| Wiederkehrende Rechnung erstellt | `invoice.created` |  |
-| Angebot angenommen | `estimate.accepted` |  |
-| Formular bezahlt | `form.paid` | Nur für Formular (ID), Nur für Produkt (ID) |
-| Ratenzahlung abgeschlossen | `payment_plan.completed` | Nur für Produkt |
-| Ratenzahlung ausgefallen | `payment_plan.defaulted` | Nur für Produkt |
-| Zahlung failed (Abo/Rate) | `dunning.started` | Nur für Produkt |
-| Mahnwesen: Zahlung endgültig failed | `dunning.final_failed` | Nur für Produkt |
-| Mahnwesen: Zahlung nachträglich eingegangen | `dunning.recovered` | Nur für Produkt |
-| Mahnung zu Rechnung versendet | `invoice.dunning_sent` | Nur Mahnstufe (Schlüssel, z. B. dunning2) |
-| SEPA-Mandat erteilt | `sepa.mandate_signed` |  |
-| SEPA-Lastschrift zurückgegeben | `sepa.returned` |  |
-| Shop: Bestellung aufgegeben | `store.order_placed` | Nur mit Produkt (ID) |
-| Shop: Bestellung bezahlt | `store.order_paid` | Nur mit Produkt (ID) |
-| Shop: Bestellung versendet | `store.order_shipped` |  |
-| Event-Tickets bestellt | `tickets.ordered` |  |
+| Invoice paid | `invoice.paid` |  |
+| Receipt received (accounting) | `receipt.received` |  |
+| Receipt booked (accounting) | `receipt.booked` |  |
+| Product purchased | `product.purchased` |  |
+| Contract signed | `contract.signed` |  |
+| Contract declined | `contract.declined` |  |
+| Contract signer signed | `contract.signer_signed` |  |
+| Loyalty points credited | `loyalty.points_earned` |  |
+| Loyalty tier reached | `loyalty.tier_reached` | `tier` |
+| New affiliate | `affiliate.created` |  |
+| Commission created | `affiliate.commission_created` |  |
+| Payment failed | `payment.failed` | Product |
+| Checkout abandoned | `checkout.abandoned` | Product |
+| Payment refunded | `payment.refunded` | Product, full refunds only |
+| Subscription canceled / ended | `product.subscription_ended` | Product |
+| Invoice overdue | `invoice.overdue` | Days past due |
+| Recurring invoice created | `invoice.created` |  |
+| Estimate accepted | `estimate.accepted` |  |
+| Form paid | `form.paid` | Form ID only, product ID only |
+| Payment plan completed | `payment_plan.completed` | Product only |
+| Payment plan defaulted | `payment_plan.defaulted` | Product only |
+| Payment failed (subscription/installment) | `dunning.started` | Product only |
+| Dunning: payment permanently failed | `dunning.final_failed` | Product only |
+| Dunning: payment recovered | `dunning.recovered` | Product only |
+| Invoice reminder sent | `invoice.dunning_sent` | Dunning level only (key, e.g. dunning2) |
+| SEPA mandate signed | `sepa.mandate_signed` |  |
+| SEPA direct debit returned | `sepa.returned` |  |
+| Store: Order placed | `store.order_placed` | Product ID only |
+| Store: Order paid | `store.order_paid` | Product ID only |
+| Store: Order shipped | `store.order_shipped` |  |
+| Event tickets ordered | `tickets.ordered` |  |
 
 ### Formulare, Seiten & Links
 
 | Trigger (name in the UI) | Type | Settings |
 | --- | --- | --- |
-| Formular ausgefüllt | `form.submitted` |  |
-| Trigger-Link geklickt | `link.clicked` |  |
-| Form abandoned | `form.abandoned` | Formular, Abgebrochen nach … Minuten ohne Absenden |
-| Page visited | `page.visited` | Funnel, Seite, Pfad enthält |
-| Neuer Lead aus Anzeige (Meta Lead Ads) | `ads.lead` | Formular-ID, Campaignn-ID, Plattform |
-| Formular ausgewertet (Punkte / Ergebnis) | `form.scored` | Nur für Formular (ID), Nur bei Ergebnis mit Tag |
-| Für Webinar angemeldet | `webinar.registered` | Webinar |
-| Im Webinar erschienen | `webinar.attended` | Webinar |
-| Webinar verpasst | `webinar.missed` | Webinar |
-| Webinar angesehen (Anteil) | `webinar.watched_percent` | Webinar, Mindestens … Prozent gesehen |
-| Angebot im Webinar angeklickt | `webinar.cta_clicked` | Webinar |
-| Webinar-Aufzeichnung angesehen | `webinar.replay_watched` | Webinar |
-| Kommentar-Stichwort getroffen (Instagram/Facebook) | `igcomment.matched` | Nur Regel (ID), Nur Plattform |
+| Form submitted | `form.submitted` |  |
+| Trigger link clicked | `link.clicked` |  |
+| Form abandoned | `form.abandoned` | Form, abandoned after … minutes without submission |
+| Page visited | `page.visited` | Funnel, page, path contains |
+| New lead from ad (Meta Lead Ads) | `ads.lead` | Form ID, campaign ID, platform |
+| Form scored (points / result) | `form.scored` | Form ID only, only when result has a tag |
+| Registered for webinar | `webinar.registered` | Webinar |
+| Attended webinar | `webinar.attended` | Webinar |
+| Missed webinar | `webinar.missed` | Webinar |
+| Webinar watched (percentage) | `webinar.watched_percent` | Webinar, at least … percent watched |
+| Clicked webinar offer | `webinar.cta_clicked` | Webinar |
+| Webinar replay watched | `webinar.replay_watched` | Webinar |
+| Comment keyword matched (Instagram/Facebook) | `igcomment.matched` | Rule ID only, platform only |
 
 ### Zeit & Datum
 
 | Trigger (name in the UI) | Type | Settings |
 | --- | --- | --- |
-| Birthday / Datum erreicht | `date.reached` |  |
-| Birthday | `contact.birthday` | Tage davor (−) / danach (+), Uhrzeit, Zeitzone |
-| Anniversary (Kunde seit …) | `contact.anniversary` | Datum aus, Mindestens Jahre, Tage davor (−) / danach (+), Uhrzeit, Zeitzone |
-| Schedule (Cron) | `schedule.cron` | Schedule, Zeitzone, Nur Kontakte mit allen Tags, Nur Kontakte mit einem dieser Tags, Ohne diese Tags, Maximum Kontakte je Start |
+| Birthday / date reached | `date.reached` |  |
+| Birthday | `contact.birthday` | Days before (−) / after (+), time, time zone |
+| Anniversary (customer since …) | `contact.anniversary` | Date field, minimum years, days before (−) / after (+), time, time zone |
+| Schedule (Cron) | `schedule.cron` | Schedule, time zone, contacts with all tags only, contacts with any of these tags only, exclude these tags, maximum contacts per start |
 
 ### Kurse, Community & Bewertungen
 
 | Trigger (name in the UI) | Type | Settings |
 | --- | --- | --- |
-| Bewertung erhalten | `review.received` |  |
-| Kurszugang erhalten | `course.enrolled` |  |
-| Kurs begonnen | `course.started` |  |
-| Lektion abgeschlossen | `lesson.completed` |  |
-| Kurs abgeschlossen | `course.completed` |  |
-| Neue Google-Bewertung | `google_review.received` |  |
-| Community-Beitrag erstellt | `community.post_created` |  |
-| Mitglied ist Gruppe beigetreten | `community.member_joined` |  |
+| Review received | `review.received` |  |
+| Course access granted | `course.enrolled` |  |
+| Course started | `course.started` |  |
+| Lesson completed | `lesson.completed` |  |
+| Course completed | `course.completed` |  |
+| New Google review | `google_review.received` |  |
+| Community post created | `community.post_created` |  |
+| Member joined group | `community.member_joined` |  |
 | Level erreicht | `community.level_reached` |  |
 | Kurszugang entzogen | `course.access_revoked` |  |
-| Kommentar in einer Lektion | `course.comment_posted` | Nur für Kurs |
-| Kurs bewertet | `course.review_posted` | Nur für Kurs, Mindestens Sterne |
-| Lernpfad freigeschaltet | `course.path_enrolled` | Nur für Lernpfad (ID) |
-| Lernpfad abgeschlossen | `course.path_completed` | Nur für Lernpfad (ID) |
-| Cohort beigetreten | `course.cohort_joined` | Nur für Kurs |
-| Mitglied hat die Community verlassen | `community.member_left` | Community-Gruppe |
-| Testphase in der Community gestartet | `community.trial_started` | Community-Gruppe, Stufe (ID) |
-| Testphase wurde zum Abo | `community.trial_converted` | Community-Gruppe, Stufe (ID) |
-| Beitrittsanfrage gestellt | `community.join_requested` | Community-Gruppe |
-| Challenge gestartet | `community.challenge_joined` | Community-Gruppe, Challenge (ID) |
-| Challenge geschafft | `community.challenge_completed` | Community-Gruppe, Challenge (ID) |
-| Abzeichen erhalten | `community.badge_earned` | Community-Gruppe, Abzeichen (ID) |
-| Community-Nachricht erhalten | `community.dm_received` | Richtung |
-| Live-Call besucht | `community.event_attended` | Community-Gruppe, Termin (ID) |
-| Quiz bestanden | `quiz.passed` | Nur für Kurs, Nur für Quiz (ID) |
-| Quiz nicht bestanden | `quiz.failed` | Nur für Kurs, Nur für Quiz (ID) |
-| Aufgabe abgegeben | `assignment.submitted` | Nur für Kurs |
-| Aufgabe geprüft | `assignment.reviewed` | Nur für Kurs, Nur Ergebnis |
-| Zertifikat ausgestellt | `certificate.issued` | Nur für Kurs |
+| Lesson comment posted | `course.comment_posted` | Course only |
+| Course reviewed | `course.review_posted` | Course only, minimum stars |
+| Learning path access granted | `course.path_enrolled` | Learning path ID only |
+| Learning path completed | `course.path_completed` | Learning path ID only |
+| Joined cohort | `course.cohort_joined` | Course only |
+| Member left community | `community.member_left` | Community group |
+| Community trial started | `community.trial_started` | Community group, tier ID |
+| Community trial converted to subscription | `community.trial_converted` | Community group, tier ID |
+| Join request submitted | `community.join_requested` | Community group |
+| Challenge started | `community.challenge_joined` | Community group, challenge ID |
+| Challenge completed | `community.challenge_completed` | Community group, challenge ID |
+| Badge earned | `community.badge_earned` | Community group, badge ID |
+| Community message received | `community.dm_received` | Direction |
+| Live call attended | `community.event_attended` | Community group, event ID |
+| Quiz passed | `quiz.passed` | Course only, quiz ID only |
+| Quiz failed | `quiz.failed` | Course only, quiz ID only |
+| Assignment submitted | `assignment.submitted` | Course only |
+| Assignment reviewed | `assignment.reviewed` | Course only, result only |
+| Certificate issued | `certificate.issued` | Course only |
 
 ### Service & Tickets
 
 | Trigger (name in the UI) | Type | Settings |
 | --- | --- | --- |
-| Ticket angelegt | `ticket.created` |  |
-| Ticket-Status geändert | `ticket.status_changed` |  |
+| Ticket created | `ticket.created` |  |
+| Ticket status changed | `ticket.status_changed` |  |
 | Ticket zugewiesen | `ticket.assigned` |  |
-| SLA läuft bald ab | `sla.warning` |  |
-| SLA überschritten | `sla.breached` |  |
+| SLA approaching | `sla.warning` |  |
+| SLA breached | `sla.breached` |  |
 | Health-Score gesunken | `health_score.dropped` |  |
 | Zufriedenheit bewertet (CSAT) | `csat.received` |  |
-| NPS-Antwort erhalten | `nps.received` |  |
+| NPS response received | `nps.received` |  |
 
 ### System & Integrationen
 
 | Trigger (name in the UI) | Type | Settings |
 | --- | --- | --- |
-| Manuell (Kontakt / Massenaktion) | `manual` |  |
+| Manual (contact / bulk action) | `manual` |  |
 | Abwesenheit beantragt (Personal) | `absence.requested` |  |
 | Abwesenheit genehmigt (Personal) | `absence.approved` |  |
-| Abwesenheit abgelehnt (Personal) | `absence.rejected` |  |
+| Absence request rejected (HR) | `absence.rejected` |  |
 | Eingehender Webhook | `webhook` |  |
 | Webhook received (mit Feldzuordnung) | `webhook.received` |  |
 | Shorts fertig (Video-Studio) | `shorts.ready` |  |
