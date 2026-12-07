@@ -220,17 +220,17 @@ a name, a start (and optional end), a place, a description and a currency; it ha
 
 | Field | Meaning |
 | --- | --- |
-| **Name** | e.g. *Stehplatz*, *VIP*, *Frühbucher* |
-| **Preis** | gross per ticket; empty or 0 = free (paid types at least 0,50 €) |
-| **Kontingent** | how many can be sold; empty = unlimited. When it is used up the type shows *Ausverkauft* |
-| **Verkaufsstart / Verkaufsende** | optional sale window; without an end the sale stops when the event begins |
+| **Name** | e.g. *Standing*, *VIP*, *Early bird* |
+| **Price** | gross per ticket; empty or 0 = free (paid types at least 0,50 €) |
+| **Capacity** | how many can be sold; empty = unlimited. When it is used up the type shows *Sold out* |
+| **Sale start / sale end** | optional sale window; without an end the sale stops when the event begins |
 | **Maximum per order** | optional limit per order (1–20, default 10) |
 
 In Einfach-Modus only name, start, place and per type name, price and quota show; the sale window, the per-order limit, the
 description, end, currency, tax rate and the link's short name are folded under *More fields* (they open by themselves when set).
 
 **Buying.** The public page `/book/event/<slug>` (a plain form – it works without JavaScript) lists the types with price and state
-(*noch 3*, *Verkauf ab …*, *Verkauf beendet*, *Ausverkauft*); the buyer picks a quantity per type, gives name and e-mail and orders.
+(*noch 3*, *Verkauf ab …*, *Verkauf beendet*, *Sold out*); the buyer picks a quantity per type, gives name and e-mail and orders.
 The buyer becomes a contact (source *Event-Tickets: <event>*). Every ticket is a row of its own with its **own QR code and code**:
 the order page `/book/event-order/<token>` shows all of them, `/book/event-ticket/<token>` one ticket with the type in large print;
 the confirmation e-mail links both.

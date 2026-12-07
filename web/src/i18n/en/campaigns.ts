@@ -272,14 +272,6 @@ export default {
   'Entspricht etwa {n} Nachrichten alle {s} Sekunden.': 'That is about {n} messages every {s} seconds.',
   'Standard: {n} Nachrichten alle {s} Sekunden (Einstellung des Sub-Accounts).': 'Default: {n} messages every {s} seconds (sub-account setting).',
   'Die Zeit ist eine Schätzung – langsame Mailserver oder Fehler verlängern sie.': 'The time is an estimate – slow mail servers or errors make it longer.',
-  'unter 1 Min.': 'under 1 min',
-  '{n} Min.': '{n} min',
-  '{h} Std. {m} Min.': '{h} h {m} min',
-  '{h} Std.': '{h} h',
-  '{n} Tage {h} Std.': { one: '{n} day {h} h', other: '{n} days {h} h' },
-  '{n} Tage': { one: '{n} day', other: '{n} days' },
-  'Dauer ca. {duration} für {n} Empfänger – fertig gegen {when} Uhr.': { one: 'About {duration} for {n} recipient – done around {when}.', other: 'About {duration} for {n} recipients – done around {when}.' },
-  'Dauer ca. {duration} für {n} Empfänger – fertig am {when} Uhr.': { one: 'About {duration} for {n} recipient – done on {when}.', other: 'About {duration} for {n} recipients – done on {when}.' },
   // sender domain
   'Achtung: Bei deiner Absender-Domain {domain} gibt es Probleme mit der E-Mail-Zustellung ({what}). Die Mails können im Spam landen. Wie du das behebst, steht unter Einstellungen → E-Mail-Zustellung.':
     'Careful: your sender domain {domain} has email delivery problems ({what}). The emails may end up in spam. Settings → Email delivery explains how to fix it.',

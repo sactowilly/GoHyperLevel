@@ -162,13 +162,13 @@ your proxy (`PGHL_PROXY_HOPS`), never one a client made up.
 - Every authenticated write is logged (who, how – session, API key, agency key, MCP, app – from where, which
   sub-account), plus logins, failed logins, lockouts, failed 2FA, rights changes (with the changed fields) and
   every export/download/backup. Entries are kept for one year.
-- GDPR: **DSGVO-Auskunft** (`GET /api/contacts/:id/privacy-export`) exports everything about one person;
-  **DSGVO-Löschung** (`POST /api/contacts/:id/erase`) removes them from every module (files on disk included: form
+- GDPR: **GDPR data export** (`GET /api/contacts/:id/privacy-export`) exports everything about one person;
+  **GDPR erasure** (`POST /api/contacts/:id/erase`) removes them from every module (files on disk included: form
   uploads, community pictures and videos, course hand-ins, task attachments, cached certificate PDFs, call-analysis audio,
   and call recordings and voicemails at Twilio);
   invoices, signed contracts and sent payment reminders are kept for legal retention without the link, and so are
   the agency's own records about the client (projects, retainers, payment plans). Audit entries about the person or naming
-  them (e-mail, full name, phone) keep the action but lose the summary, and other records' timelines say `[gelöscht]`
+  them (e-mail, full name, phone) keep the action but lose the summary, and other records' timelines say `[deleted]`
   instead of the name. Agency-wide by e-mail:
   `/api/agency/privacy/export|erase`. MCP: `ghl_contact_privacy_export`, `ghl_contact_erase`.
 - **Deleting a login** (a team member, a cloud team member or the logins of a deleted client account) also removes what was
@@ -177,17 +177,17 @@ your proxy (`PGHL_PROXY_HOPS`), never one a client made up.
   places as task assignee and watcher (`server/services/user-erase.ts`). Sessions, passkeys, devices, presence settings, push
   subscriptions, OAuth connections and personal mailboxes go through their foreign keys. What the person did for the team
   (messages, notes, comments, tasks, time entries, the audit log) stays with the name on it.
-- The **Wissensgedächtnis (Cognee)** ([docs/cognee.md](cognee.md)) sends data to a Cognee server only for sub-accounts that
+- The **Knowledge memory (Cognee)** ([docs/cognee.md](cognee.md)) sends data to a Cognee server only for sub-accounts that
   opted in, per data type, into datasets named after the sub-account (a dataset of another sub-account is refused in code
-  before a request is made); e-mail addresses, phone numbers and IBANs can be redacted first. **DSGVO-Löschung** queues the
+  before a request is made); e-mail addresses, phone numbers and IBANs can be redacted first. **GDPR erasure** queues the
   deletion of the contact's data items in Cognee in the same transaction; record deletions, switching a type off and deleting a
   sub-account follow. Logins to Cognee are sealed at rest and never returned; every push, search and deletion is audited
   (counts only). HyperLevel warns about, and by default does not feed, a server without access control.
-- The **undo journal** (Rückgängig, Verlauf, Papierkorb – [docs/undo.md](undo.md)) keeps copies of changed and deleted
+- The **undo journal** (Undo, history, trash – [docs/undo.md](undo.md)) keeps copies of changed and deleted
   records for 30 days (setting 1–365, daily cleanup). People undo their own changes, admins anyone's within their
   sub-accounts, and a member sees only entries of areas they may use; entries never cross sub-accounts. Credentials of a
-  deleted person (portal sessions, login links) are not copied; **DSGVO-Löschung** removes the contact's journal entries
-  too. Deleted records stay restorable for the retention time unless an admin uses *Endgültig löschen*.
+  deleted person (portal sessions, login links) are not copied; **GDPR erasure** removes the contact's journal entries
+  too. Deleted records stay restorable for the retention time unless an admin uses *Delete permanently*.
 - Private channels and direct messages of the Team-Chat are readable by their members only – agency admins,
   API keys and MCP connections included (they reach public channels of one sub-account); the retention setting
   deletes old messages and their files.

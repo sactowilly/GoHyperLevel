@@ -106,33 +106,33 @@ describe('welcome', () => {
 describe('onboarding checklist and "Start here"', () => {
   it('shows the checklist to new members, ticks what they did and lets them hide it', async () => {
     const first = await visit('cara');
-    expect(first).toContain('So startest du');
-    expect(first).toContain('0 von 4');
+    expect(first).toContain('Getting started');
+    expect(first).toContain('0 of 4');
     expect(first).toContain('/profile'); // link of the profile item
     const profile = await submit(`${base()}/profile`, `${base()}/profile`, { display_name: 'Cara', bio: 'Ich mache Podcasts und liebe Kaffee.' }, cookies.cara);
     expect(profile.status).toBe(200);
     const r = await submit(gUrl(), `${gUrl()}/posts`, { title: 'Hallo, ich bin Cara', body: 'Podcasterin', channel_id: ch }, cookies.cara);
     expect(r.status).toBe(303);
     const after = await visit('cara');
-    expect(after).toContain('2 von 4'); // profile + intro
+    expect(after).toContain('2 of 4'); // profile + intro
     const dismiss = await submit(gUrl(), `${gUrl()}/checklist/dismiss`, {}, cookies.cara);
     expect(dismiss.status).toBe(303);
-    expect(await visit('cara')).not.toContain('So startest du');
+    expect(await visit('cara')).not.toContain('Getting started');
   });
 
   it('supports custom items and ends after the window', async () => {
     await putExt({ welcome: { checklist: { enabled: true, days: 30, items: [{ id: 'regeln', label: 'Die Regeln gelesen', kind: 'custom' }, { id: 'like', label: 'Einen Beitrag liken', kind: 'like' }] } } });
     expect(await visit('dora')).toContain('Die Regeln gelesen');
     const html = await visit('dora');
-    expect(html).toContain('0 von 2');
+    expect(html).toContain('0 of 2');
     expect((await submit(gUrl(), `${gUrl()}/checklist/regeln/done`, {}, cookies.dora)).status).toBe(303);
-    expect(await visit('dora')).toContain('1 von 2');
+    expect(await visit('dora')).toContain('1 of 2');
     expect((await submit(gUrl(), `${gUrl()}/checklist/unbekannt/done`, {}, cookies.dora)).status).toBe(404);
     t.app.db.run('UPDATE community_members SET joined_at = ? WHERE group_id = ? AND contact_id = ?', iso(40), g.id, people.dora.id);
-    expect(await visit('dora')).not.toContain('So startest du');
+    expect(await visit('dora')).not.toContain('Getting started');
     // Off: not shown at all.
     await putExt({ welcome: { checklist: { enabled: false } } });
-    expect(await visit('emil')).not.toContain('So startest du');
+    expect(await visit('emil')).not.toContain('Getting started');
     await putExt({ welcome: { checklist: { enabled: true } } });
   });
 
@@ -140,10 +140,10 @@ describe('onboarding checklist and "Start here"', () => {
     const p = (await t.api.post(`/api/community/groups/${g.id}/posts`, { title: 'Willkommen – so funktioniert alles', body: 'Lies das zuerst', channel_id: ch, pinned: true })).data;
     await putExt({ start_here: { post_id: p.id, label: 'Hier starten' } });
     const before = await visit('ben');
-    expect(before).toContain('Los geht’s');
+    expect(before).toContain('Let’s go');
     expect(before).toContain('Willkommen – so funktioniert alles');
     await page(`${gUrl()}/p/${p.id}`, cookies.ben); // opening it marks it read
-    expect(await visit('ben')).not.toContain('Los geht’s');
+    expect(await visit('ben')).not.toContain('Let’s go');
   });
 });
 
@@ -292,15 +292,15 @@ describe('partner links for members', () => {
     const tab = await visit('anna');
     expect(tab).toContain('Partner</a>');
     const invite = await page(`${gUrl()}/partner`, cookies.anna);
-    expect(invite.html).toContain('Partner werden');
-    expect(invite.html).toContain('20 % Provision');
+    expect(invite.html).toContain('Become a partner');
+    expect(invite.html).toContain('20% commission');
     const noTerms = await post(`${gUrl()}/partner`, [['csrf', csrfOf(invite.html)]], cookies.anna);
     expect(noTerms.status).toBe(400);
     const signed = await submit(`${gUrl()}/partner`, `${gUrl()}/partner`, { accept: '1' }, cookies.anna);
     expect(signed.status).toBe(303);
     const mine = await page(`${gUrl()}/partner`, cookies.anna);
     expect(mine.html).toMatch(/value="http:\/\/localhost\/c\/wachstum-club\?ref=[a-z0-9]+"/);
-    expect(mine.html).toContain('Klicks');
+    expect(mine.html).toContain('Clicks');
     expect(t.app.db.get<{ n: number }>('SELECT COUNT(*) AS n FROM affiliates WHERE contact_id = ?', people.anna.id)!.n).toBe(1);
     // A second sign-up does not make a second affiliate.
     await submit(gUrl(), `${gUrl()}/partner`, { accept: '1' }, cookies.anna);

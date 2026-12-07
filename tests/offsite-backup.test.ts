@@ -65,13 +65,13 @@ describe('encryption', () => {
     const out = join(dir, 'out.txt');
     await decryptFile(enc, out, [parseBackupKey(OLD_KEY_HEX), key]);
     expect(readFileSync(out, 'utf8')).toBe(readFileSync(src, 'utf8'));
-    await expect(decryptFile(enc, join(dir, 'wrong.txt'), [parseBackupKey(OLD_KEY_HEX)])).rejects.toThrow(/anderen Schlüssel/);
+    await expect(decryptFile(enc, join(dir, 'wrong.txt'), [parseBackupKey(OLD_KEY_HEX)])).rejects.toThrow(/different key/i);
     const bad = readFileSync(enc);
     bad[bad.length - 40] ^= 1;
     writeFileSync(join(dir, 'bad.enc'), bad);
-    await expect(decryptFile(join(dir, 'bad.enc'), join(dir, 'bad.txt'), [key])).rejects.toThrow(/beschädigt/);
+    await expect(decryptFile(join(dir, 'bad.enc'), join(dir, 'bad.txt'), [key])).rejects.toThrow(/damaged/i);
     expect(existsSync(join(dir, 'bad.txt'))).toBe(false);
-    expect(() => parseBackupKey('zu-kurz')).toThrow(/32 Bytes/);
+    expect(() => parseBackupKey('zu-kurz')).toThrow(/32 bytes/i);
   });
 });
 
@@ -117,7 +117,7 @@ describe('off-site backup against a local S3', () => {
   it('reads its configuration from the environment and names what is missing', () => {
     expect(offsiteConfig({}).config).toBeUndefined();
     expect(offsiteConfig({ PGHL_BACKUP_S3_BUCKET: 'x' }).error).toMatch(/PGHL_BACKUP_S3_ENDPOINT/);
-    expect(offsiteConfig({ ...env(), PGHL_BACKUP_KEY: 'kurz' }).error).toMatch(/32 Bytes/);
+    expect(offsiteConfig({ ...env(), PGHL_BACKUP_KEY: 'kurz' }).error).toMatch(/32 bytes/i);
     const c = offsiteConfig(env()).config!;
     expect(c).toMatchObject({ prefix: 'gohigh/', intervalMin: 60, files: true, retention: { hourly: 48, daily: 14, monthly: 6 } });
   });
@@ -199,7 +199,7 @@ describe('off-site backup against a local S3', () => {
       expect(readFileSync(join(dir, 'form-files/abc/vertrag.pdf'), 'utf8')).toBe('PDF-DATEN-GEHEIM');
       const cli = await promisify(execFile)(process.execPath, ['--no-warnings', '--import', 'tsx', 'server/cli/backup-restore.ts', 'latest', '--to', join(dir, 'cli'), '--files'], { cwd: ROOT, env: { ...process.env, PGHL_DATA_DIR: t.app.config.dataDir } });
       expect(cli.stdout).toContain('integrity_check: ok');
-      expect(cli.stdout).toContain('Geprüft und bereit');
+      expect(cli.stdout).toContain('Verified and ready');
       expect(existsSync(join(dir, 'cli', 'pghl.db'))).toBe(true);
       expect(readFileSync(join(dir, 'cli', 'uploads/logo-aaaaaaaaaaaaaaaa.png'), 'utf8')).toBe('PNG-DATEN-GEHEIM');
     } finally {
@@ -218,10 +218,10 @@ describe('off-site backup against a local S3', () => {
     s3.objects.set(newest, { body, at: new Date().toISOString() });
     const bad = await svc().restoreTest();
     expect(bad.status).toBe('failed');
-    expect(bad.error).toMatch(/beschädigt/);
+    expect(bad.error).toMatch(/damaged/i);
     expect(t.app.db.get(`SELECT * FROM ops_alerts WHERE key = 'restore_test_failed'`)).toBeTruthy();
     // the alert goes out in the background (mail, push, then the webhook)
-    await vi.waitFor(() => expect(alerts.some((a) => a.url.includes('ntfy.sh') && a.body.includes('beschädigt'))).toBe(true));
+    await vi.waitFor(() => expect(alerts.some((a) => a.url.includes('ntfy.sh') && /damaged/i.test(a.body))).toBe(true));
   });
 
   it('records a failed upload and retries; the admin buttons start jobs', async () => {

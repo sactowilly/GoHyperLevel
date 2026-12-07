@@ -33,7 +33,7 @@ the Einfach-Modus it sits under "Mehr" until someone uses it a few times, then t
 
 ## Publish
 
-*Veröffentlichen* in a project builds it and copies the build to `<workspace>/site/`; it is then public at `/apps/<adresse>/`
+*Publish* in a project builds it and copies the build to `<workspace>/site/`; it is then public at `/apps/<slug>/`
 (the address is taken from the name unless you choose one: 3–48 characters `a–z 0–9 -`, unique on the instance).
 
 - **Static only**, served with `Content-Security-Policy: sandbox allow-scripts allow-forms allow-popups …; default-src 'none';

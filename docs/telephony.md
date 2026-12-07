@@ -73,10 +73,10 @@ The queue is built from plain webhooks (a `<Dial>` attempt, a hold segment, a re
 
 In the browser phone (and for every call in the call log):
 
-- **Notiz:** a note written during or after the call stays with the call (with the second it was written at) **and** appears in the contact's notes and timeline.
-- **Übergeben** to a colleague (their browser phone must be open) or any number, in two ways:
-  - **Sofort weiterleiten** (*cold*): the other party is redirected at once; if nobody answers, an inbound caller gets the normal voicemail.
-  - **Mit Ansage** (*announced*, "warm"): the call is put on hold, the colleague is rung, hears *who* is calling and your note, and presses **1** to accept – then joins the caller. Any other key, no key or an unreachable colleague leaves the caller on hold with you.
+- **Note:** a note written during or after the call stays with the call (with the second it was written at) **and** appears in the contact's notes and timeline.
+- **Transfer** to a colleague (their browser phone must be open) or any number, in two ways:
+  - **Transfer immediately** (*cold*): the other party is redirected at once; if nobody answers, an inbound caller gets the normal voicemail.
+  - **Announced transfer** (*announced*, "warm"): the call is put on hold, the colleague is rung, hears *who* is calling and your note, and presses **1** to accept – then joins the caller. Any other key, no key or an unreachable colleague leaves the caller on hold with you.
 - The hand-over, the new owner and the outcome are recorded on the call and the contact's timeline. It cannot be handed to a group (use a number or a person).
 
 ## Numbers, buying and release

@@ -85,7 +85,7 @@ The confirmation carries the `.ics` as an **attachment** with the SMTP sender an
 
 ## Honest by design and German law (UWG)
 
-An automated webinar that pretends to be live misleads the audience (irreführende geschäftliche Handlung, § 5 UWG; the same applies in other EU countries). HyperLevel builds the honesty in:
+An automated webinar that pretends to be live misleads the audience (misleading commercial practice, § 5 UWG; the same applies in other EU countries). HyperLevel builds the honesty in:
 
 - The registration page, room and recording **always show a label**: *Automated webinar* by default and *Recording* for the replay. You can change the **wording**, but settings **reject anything that claims the event is live** in the labels, waiting and end text, or registration headline. Blank values use the default. The label also appears on the video.
 - **Automatic chat messages are off by default.** When enabled, **each message carries the fixed note "Automated message"** that cannot be removed; they never look like contributions from real viewers. Attendees' questions are never shown to other attendees.

@@ -30,7 +30,7 @@ export function contributions(app: App, locationId: string, contactId: string, t
 
 export const heatLevel = (n: number) => (n <= 0 ? 0 : n === 1 ? 1 : n <= 3 ? 2 : n <= 6 ? 3 : 4);
 
-const MONTHS = ['Jan', 'Feb', 'Mär', 'Apr', 'Mai', 'Jun', 'Jul', 'Aug', 'Sep', 'Okt', 'Nov', 'Dez'];
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
 /** Longest run of consecutive active days ending today or yesterday (current streak). */
 export function currentStreak(map: Map<string, number>, today: string): number {
@@ -67,8 +67,8 @@ export function heatmapSvg(map: Map<string, number>, today: string): string {
       labels.push(`<text x="${left + col * pitch}" y="10" class="hml">${MONTHS[month]}</text>`);
       lastMonth = month;
     }
-    cells.push(`<rect x="${left + col * pitch}" y="${top + row * pitch}" width="${cell}" height="${cell}" rx="2" class="hm${heatLevel(n)}"><title>${escapeHtml(`${day.slice(8, 10)}.${day.slice(5, 7)}.${day.slice(0, 4)}: ${n} ${n === 1 ? "Post" : 'Beiträge'}`)}</title></rect>`);
+    cells.push(`<rect x="${left + col * pitch}" y="${top + row * pitch}" width="${cell}" height="${cell}" rx="2" class="hm${heatLevel(n)}"><title>${escapeHtml(`${day.slice(8, 10)}.${day.slice(5, 7)}.${day.slice(0, 4)}: ${n} ${n === 1 ? "Post" : 'posts'}`)}</title></rect>`);
   }
   const w = left + cols * pitch;
-  return `<svg class="cm-heat" viewBox="0 0 ${w} ${top + 7 * pitch}" role="img" aria-label="Aktivität der letzten 12 Monate">${labels.join('')}${cells.join('')}</svg>`;
+  return `<svg class="cm-heat" viewBox="0 0 ${w} ${top + 7 * pitch}" role="img" aria-label="Activity in the past 12 months">${labels.join('')}${cells.join('')}</svg>`;
 }

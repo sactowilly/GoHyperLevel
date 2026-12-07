@@ -164,7 +164,7 @@ export function checkLevel(app: App, g: any, contactId: string) {
     const name = s.levels[l - 1]?.name ?? `Level ${l}`;
     logActivity(app, g.location_id, contactId, 'community.level', `Community „${g.name}“: ${name} erreicht`);
     app.events.emit(g.location_id, 'community.level_reached', { contactId, groupId: g.id, level: l, level_name: name, group: { id: g.id, name: g.name } });
-    notify(app, g, [contactId], { kind: 'level', text: `Glückwunsch! Du hast ${name} erreicht.` });
+    notify(app, g, [contactId], { kind: 'level', text: `Congratulations! You reached ${name}.` });
     for (const u of s.level_unlocks.filter((x) => x.level === l)) {
       try {
         grantAccess(app, g.location_id, u.course_id, contactId, 'community', g.id);

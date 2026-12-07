@@ -229,14 +229,14 @@ export async function restoreSnapshot(cfg: OffsiteConfig, o: { stamp?: string; d
   if (manifest) {
     const diff = Object.entries(manifest.rows).filter(([t, n]) => rows[t] !== n);
     rowsMatch = diff.length === 0;
-    if (!rowsMatch) problems.push(`Zeilen stimmen nicht: ${diff.map(([t, n]) => `${t} ${rows[t] ?? '–'} statt ${n}`).join(', ')}`);
+    if (!rowsMatch) problems.push(`Row counts do not match: ${diff.map(([t, n]) => `${t} ${rows[t] ?? '–'} statt ${n}`).join(', ')}`);
   }
   let filesChecked = 0;
   const list = manifest?.files ?? [];
   const wanted = o.files ? list : o.sampleFiles ? pickSample(list, o.sampleFiles) : [];
   for (const [rel, key, size] of wanted) {
     if (rel.split('/').some((p) => p === '..' || p === '')) {
-      problems.push(`Ungültiger Pfad im Manifest: ${rel}`);
+      problems.push(`Invalid path in manifest: ${rel}`);
       continue;
     }
     const dst = join(o.dir, ...rel.split('/'));

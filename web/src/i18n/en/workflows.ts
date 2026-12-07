@@ -436,7 +436,6 @@ export default {
   // the catalogue: actions
 
 
-  'Aufgabe anlegen': 'Create task',
 
 
   // the catalogue: triggers
@@ -448,7 +447,6 @@ export default {
   'Kurs abgeschlossen': 'Course completed',
 
 
-  'Lernpfad freigeschaltet': 'Learning path unlocked',
 
 
 } satisfies Catalog;

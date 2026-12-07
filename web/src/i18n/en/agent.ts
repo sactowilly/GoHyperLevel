@@ -66,7 +66,6 @@ export default {
   Deal: 'Deal',
   Pipeline: 'Pipeline',
 
-  Rechnung: 'Invoice',
   Zuständig: 'Owner',
   // errors for people
 

@@ -27,12 +27,8 @@ export default {
   Abschlagsrechnung: 'Partial invoice',
 
 
-  'Std.': 'hrs',
   Tag: 'day',
-  Woche: 'week',
-  Monat: 'month',
 
-  pauschal: 'flat rate',
   wöchentlich: 'weekly',
   monatlich: 'monthly',
   vierteljährlich: 'quarterly',

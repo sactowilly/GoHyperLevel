@@ -239,7 +239,7 @@ export function releaseWinner(app: App, campaign: any, by: 'auto' | 'manual', ke
   const pick = pickWinner(stats, ab.metric);
   const winner = key && ab.variants.some((v) => v.key === key) ? key : pick.winner;
   const decidedBy = by === 'manual' ? 'manual' : pick.reason === 'no_data' ? 'fallback' : 'auto';
-  const reason = by === 'manual' ? 'von Hand gewählt' : pick.reason === 'no_data' ? 'keine Öffnungen oder Klicks – die Originalversion geht raus' : pick.reason === 'tie' ? 'Gleichstand – entschieden nach der nächsten Kennzahl' : 'beste Variante';
+  const reason = by === 'manual' ? 'selected manually' : pick.reason === 'no_data' ? 'no opens or clicks, so the original version will be sent' : pick.reason === 'tie' ? 'tie; the next metric decides' : 'best-performing variant';
   const next: AbConfig = { ...ab, phase: 'winner', winner, decided_at: now(), decided_by: decidedBy, decided_reason: reason, snapshot: stats };
   const held = app.db.all<{ contact_id: string }>(`SELECT contact_id FROM campaign_recipients WHERE campaign_id = ? AND status = 'held'`, campaign.id).map((r) => r.contact_id);
   const times = campaign.send_mode === 'sto' ? stoTimes(app, campaign.location_id, held) : new Map<string, string>();
@@ -260,7 +260,7 @@ export function createResend(app: App, parent: any): string | null {
   const cfg: ResendConfig = parent.resend;
   const left = nonOpenerIds(app, parent.id, parent.location_id);
   if (!left.length) {
-    app.db.run('UPDATE campaigns SET resend = ? WHERE id = ?', toSql({ ...cfg, status: 'skipped', note: 'Alle haben geöffnet oder geklickt – es gibt niemanden zu erinnern' }), parent.id);
+    app.db.run('UPDATE campaigns SET resend = ? WHERE id = ?', toSql({ ...cfg, status: 'skipped', note: 'Everyone opened or clicked; no one needs a reminder' }), parent.id);
     return null;
   }
   // The winner's content when the first campaign was an A/B test.

@@ -285,7 +285,6 @@ export default {
   Verlustgrund: 'Loss reason',
 
   Währung: 'Currency',
-  'Abschluss überfällig': 'Close overdue',
 
 
   'Fällig am': 'Due on',
@@ -317,9 +316,7 @@ export default {
   Voicemail: 'Voicemail',
 
   'Nicht erreicht': 'Not reached',
-  Abgebrochen: 'Aborted',
 
-  Läuft: 'In progress',
 
 
   Mitarbeiter: 'Team member',
@@ -328,8 +325,6 @@ export default {
   Rechnungsdatum: 'Invoice date',
   'Bezahlt am': 'Paid on',
   Art: 'Type',
-  Rechnung: 'Invoice',
-  Angebot: 'Quote',
 
 
   'Produkt/Position': 'Product/line',
@@ -376,7 +371,6 @@ export default {
   'Zugang über': 'Access via',
 
 
-  Abschlussquote: 'Completion rate',
 
 
   // dashboard templates (services/report-templates.ts)
@@ -413,7 +407,6 @@ export default {
   Team: 'Team',
 
 
-  'Zufriedenheit (CSAT)': 'Satisfaction (CSAT)',
 
 
   'Bewertet am': 'Rated on',
@@ -452,7 +445,6 @@ export default {
   Timer: 'Timer',
 
 
-  Überschritten: 'Missed',
 
 
   'Nachricht eingegangen am': 'Message received on',
@@ -464,8 +456,6 @@ export default {
   Clips: 'Clips',
 
 
-  Geplant: 'Planned',
-  Sofort: 'Immediately',
 
 
 } satisfies Catalog;

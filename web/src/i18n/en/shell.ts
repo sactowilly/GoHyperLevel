@@ -32,11 +32,9 @@ export default {
   Attribution: 'Attribution',
 
 
-  'Kommentar-zu-DM': 'Comment to DM',
   'Funnels & Websites': 'Funnels & websites',
   'AI Studio': 'AI Studio',
 
-  Kurse: 'Courses',
 
   Community: 'Community',
 

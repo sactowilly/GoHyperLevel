@@ -200,7 +200,7 @@ export const inRegion = (region: Region, lat: number, lon: number) => {
 const W = 720;
 
 /** The map as inline SVG: a dotted land mask (one path of round dots) and a bigger dot for every place with members. */
-export function mapSvg(region: Region, points: MapPoint[], label = 'Karte der Mitglieder'): string {
+export function mapSvg(region: Region, points: MapPoint[], label = 'Member map'): string {
   const r = REGIONS[region];
   const sx = W / (r.lon1 - r.lon0);
   const H = Math.round((r.lat1 - r.lat0) * sx * (region === 'world' ? 1 : 1.55));

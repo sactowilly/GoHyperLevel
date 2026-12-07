@@ -294,8 +294,8 @@ export async function budgetTarget(api: GoogleApi, campaignId: string): Promise<
   if (!r) throw new AdsError("Campaign not found");
   const resource = String(r.campaign?.campaignBudget ?? r.campaign?.campaign_budget ?? '');
   const b = r.campaignBudget ?? r.campaign_budget ?? {};
-  if (!resource) throw new AdsError('Für diese Kampagne ist bei Google kein Budget gesetzt');
-  if (b.explicitlyShared ?? b.explicitly_shared) throw new AdsError('Das Budget wird von mehreren Kampagnen geteilt – bitte direkt in Google Ads ändern');
+  if (!resource) throw new AdsError('No budget is set for this campaign in Google Ads');
+  if (b.explicitlyShared ?? b.explicitly_shared) throw new AdsError('This budget is shared by multiple campaigns. Update it directly in Google Ads.');
   return { resource, amount: Number(b.amountMicros ?? b.amount_micros ?? 0), shared: false };
 }
 

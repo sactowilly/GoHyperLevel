@@ -17,17 +17,17 @@ import { award, notify } from './community-actions.js';
 // --- badges ---------------------------------------------------------------------------------------------------------------
 
 export const RULE_LABELS = {
-  manual: 'Nur von Hand vergeben',
-  points: 'Punkte gesammelt',
+  manual: 'Awarded manually',
+  points: 'Points earned',
   level: "Level reached",
-  posts: 'Beiträge geschrieben',
-  comments: 'Kommentare geschrieben',
-  likes: 'Likes erhalten',
-  courses: 'Kurse abgeschlossen',
-  events: 'Live-Calls besucht',
-  challenges: 'Challenges abgeschlossen',
-  days: 'Tage Mitglied',
-  streak: 'Tage in Folge aktiv',
+  posts: 'Posts written',
+  comments: 'Comments written',
+  likes: 'Likes received',
+  courses: 'Courses completed',
+  events: 'Live calls attended',
+  challenges: 'Challenges completed',
+  days: 'Days as a member',
+  streak: 'Consecutive active days',
 } as const;
 export type RuleType = keyof typeof RULE_LABELS;
 
@@ -341,9 +341,9 @@ export function closedByRules(app: App, g: { id: string }, contactId: string): M
   for (const r of rules) {
     if (r.tier_ids.length && !r.tier_ids.includes(tier)) {
       const names = r.tier_ids.map((t) => app.db.get<{ name: string }>('SELECT name FROM community_tiers WHERE id = ?', t)?.name).filter(Boolean);
-      out.set(r.channel_id, `Dieser Kanal gehört zu ${names.length > 1 ? 'den Stufen' : 'der Stufe'} ${names.map((n) => `„${n}“`).join(', ')}.`);
+      out.set(r.channel_id, `This channel belongs to ${names.length > 1 ? 'these tiers' : 'this tier'} ${names.map((n) => `„${n}“`).join(', ')}.`);
     } else if (lvl < r.min_level) {
-      out.set(r.channel_id, `Dieser Kanal öffnet sich ab Level ${r.min_level}. Du bist auf Level ${lvl} – sammle Punkte mit Beiträgen, Kommentaren und Check-ins.`);
+      out.set(r.channel_id, `This channel unlocks at level ${r.min_level}. You are at level ${lvl}; earn points by posting, commenting, and checking in.`);
     }
   }
   return out;

@@ -105,7 +105,6 @@ export default {
   Beobachtet: 'Watching',
   'Nichts zu tun – dir ist gerade nichts zugewiesen.': 'Nothing to do – nothing is assigned to you right now.',
   // views and buckets
-  Liste: 'List',
   Board: 'Board',
   Kalender: 'Calendar',
   Gantt: 'Gantt',

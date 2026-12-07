@@ -32,10 +32,10 @@ download buttons, the favicon (`/icon.svg`, `/favicon.ico`, `apple-touch-icon.pn
 
 The home page leads with the agentic side, in this order:
 
-1. **Hero** – "Your platform for" / "Deine Plattform für" with rotating words in gold (AI agents, sales & CRM, funnels &
+1. **Hero** – “Your platform for” with rotating words in gold (AI agents, sales & CRM, funnels &
    websites, email marketing, online courses, bookings, invoicing – pure CSS, one word at a time, the first one only with
    `prefers-reduced-motion`; every language needs the same number of words), who it is for as a smaller line below
-   ("for agentic solopreneurs, agencies, small businesses & startups" / "für agentische Solopreneure, Agenturen, kleine Unternehmen und
+   ("for agentic solopreneurs, agencies, small businesses & startups" / “for solo founders, agencies, small businesses, and
    Startups"; screen readers get the whole sentence from the heading's label), a sub
    line on the AI assistant and "one single source of truth", the three calls to action (live demo, self-host in one command,
    cloud), the GitHub link with the star count, a badge row (MCP, your own Claude/ChatGPT plan for your own chats …) and a
@@ -101,11 +101,11 @@ The home page leads with the agentic side, in this order:
 While the hosted cloud is not open – cloud mode without a Stripe key, or `PGHL_CLOUD_WAITLIST=1`
 ([cloud.md → Waitlist mode](cloud.md#waitlist-mode)) – the page sells nothing that cannot be bought:
 
-- **Self-hosting first.** The hero's main button is *Kostenlos selbst hosten* / *Self-host for free* (to the install
-  section), then the live demo, then *Cloud: auf die Warteliste* / *Cloud: join the waitlist*. Eyebrow, sub line, badges
-  ("Dein Server, deine Daten" instead of "Gehostet in Frankfurt"), meta description and Open Graph texts say the same.
-- **Plans stay, marked as planned.** The cloud cards carry *Bald verfügbar* and *voraussichtlich* before the price; their
-  button *Auf die Warteliste* / *Join the waitlist* opens the page with the plan preselected in the form (`?plan=team#warteliste`).
+- **Self-hosting first.** The hero's main button is *Self-host for free* (to the install
+  section), then the live demo, then *Cloud: join the waitlist*. Eyebrow, sub line, badges
+  ("Your server, your data" instead of "Hosted in Frankfurt"), meta description and Open Graph texts say the same.
+- **Plans stay, marked as planned.** The cloud cards carry *Not yet available* and *expected* before the price; their
+  button *Join the waitlist* opens the page with the plan preselected in the form (`?plan=team#warteliste`).
   The self-hosted card has the primary button. No trial, card, Stripe Tax or "start now" wording anywhere.
 - **The waitlist form** (`#warteliste`, below the prices): name (optional), e-mail, plan, a consent checkbox with the privacy
   link, a honeypot. It is a plain form post – no script, the CSP's `form-action 'self'` covers it – to
@@ -115,10 +115,10 @@ While the hosted cloud is not open – cloud mode without a Stripe key, or `PGHL
   own consent text and requires the first name ([company-playbook.md](company-playbook.md#landing-page-waitlist-dogfooding)).
 - **Everything else** that spoke of the cloud as available is reworded (`server/services/landing-waitlist-copy.ts`):
   *Cloud oder selbst hosten?* puts self-hosting first and marks the cloud column planned, the calculator says "Cloud
-  (geplant)", the stack total "Cloud geplant", the HighLevel table "Cloud Solo geplant: 49,99 €", the FAQ answers (plus "Kann ich
+  (geplant)", the stack total "planned for cloud", the HighLevel table "Cloud Solo geplant: 49,99 €", the FAQ answers (plus "Kann ich
   die Cloud schon nutzen?"), the white-label lead, the Android and iPhone notes, and the phrases of the *Warum wechseln?*
   paragraphs that quote cloud prices or Frankfurt hosting. Research notes about our cloud in the comparison matrix and the stack
-  table get "(Cloud: geplant, noch nicht verfügbar)"; the matrix price row says "0 € · Cloud geplant".
+  table get "(planned for cloud; not yet available)"; the matrix price row says "0 € · planned for cloud".
 
 Social shares get `og-waitlist-<lang>.png` instead of the card with "Cloud ab 49,99 €". There is no JSON-LD on the page, so
 there are no `offers` to change.

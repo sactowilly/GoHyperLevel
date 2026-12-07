@@ -132,7 +132,7 @@ export function importLead(app: App, locationId: string, lead: any, source: 'web
   const key: LeadKey = { location_id: locationId, leadgen_id: leadId, page_id: String(lead.page_id ?? ''), form_id: String(lead.form_id ?? ''), ad_id: String(lead.ad_id ?? ''), campaign_id: String(lead.campaign_id ?? ''), campaign_name: String(lead.campaign_name ?? '').slice(0, 300) };
   const m = mapLead(lead);
   if (!m.input.email && !m.input.phone && !m.input.name && !m.input.first_name && !m.input.last_name) {
-    const error = 'Der Lead enthält keine Kontaktdaten';
+    const error = 'The lead has no contact details';
     record(app, key, 'skipped', { error, source });
     return { status: 'skipped', error };
   }

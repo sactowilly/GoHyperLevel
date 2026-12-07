@@ -22,10 +22,10 @@ describe('speed (pure)', () => {
     expect(cleanSpeed('250')).toBe(250);
     expect(cleanSpeed(10)).toBe(10);
     expect(cleanSpeed(50_000)).toBe(50_000);
-    expect(() => cleanSpeed(9)).toThrow(/between 10 and 50\.000/i);
-    expect(() => cleanSpeed(50_001)).toThrow(/zwischen/);
-    expect(() => cleanSpeed(12.5)).toThrow(/ganze Zahl/);
-    expect(() => cleanSpeed('schnell')).toThrow(/ganze Zahl/);
+    expect(() => cleanSpeed(9)).toThrow(/between 10 and 50,000/i);
+    expect(() => cleanSpeed(50_001)).toThrow(/between 10 and 50,000/i);
+    expect(() => cleanSpeed(12.5)).toThrow(/whole number/i);
+    expect(() => cleanSpeed('schnell')).toThrow(/whole number/i);
   });
 
   it('keeps the default batch inside 1 and 500', () => {
@@ -68,24 +68,24 @@ describe('speed (pure)', () => {
   it('warns new senders – only e-mail, only for bigger sends – and says what to do', () => {
     const w = warmupAdvice({ channel: 'email', sentTotal: 12, remaining: 1500, perHour: 7200 });
     expect(w).toMatchObject({ level: 'warn', sent_total: 12, recommended_per_hour: 60 });
-    expect(w.advice).toContain('erst 12 E-Mails');
-    expect(w.advice).toContain('höchstens 60 pro Stunde');
+    expect(w.advice).toContain('Only 12 emails');
+    expect(w.advice).toContain('no more than 60 per hour');
     expect(warmupAdvice({ channel: 'email', sentTotal: 12, remaining: 1500, perHour: 50 })).toMatchObject({ level: 'info' });
     expect(warmupAdvice({ channel: 'email', sentTotal: 12, remaining: 150, perHour: 7200 }).advice).toBeNull();
     expect(warmupAdvice({ channel: 'email', sentTotal: 5000, remaining: 5000, perHour: 7200 }).advice).toBeNull();
     expect(warmupAdvice({ channel: 'sms', sentTotal: 0, remaining: 5000, perHour: 7200 }).advice).toBeNull();
   });
 
-  it('tells the time in plain German', () => {
-    expect(durationText(0)).toBe('unter 1 Min.');
-    expect(durationText(25)).toBe('25 Min.');
-    expect(durationText(60)).toBe('1 Std.');
-    expect(durationText(149)).toBe('2 Std. 29 Min.');
-    expect(durationText(1440)).toBe('1 Tag');
-    expect(durationText(3 * 1440 + 240)).toBe('3 Tage 4 Std.');
+  it('shows the time estimate in English', () => {
+    expect(durationText(0)).toBe('under 1 min');
+    expect(durationText(25)).toBe('25 min');
+    expect(durationText(60)).toBe('1 hr');
+    expect(durationText(149)).toBe('2 hr 29 min');
+    expect(durationText(1440)).toBe('1 day');
+    expect(durationText(3 * 1440 + 240)).toBe('3 days 4 hr');
     const at = new Date('2026-10-05T10:00:00');
-    expect(etaText(1240, 500, at)).toBe('Dauer ca. 2 Std. 29 Min. für 1.240 Empfänger – fertig gegen 12:29 Uhr.');
-    expect(etaText(1000, 50, at)).toContain('fertig am');
+    expect(etaText(1240, 500, at)).toMatch(/About 2 hr 29 min for 1,240 recipients — done around 12:29/);
+    expect(etaText(1000, 50, at)).toContain('done on');
     expect(etaText(0, 500, at)).toBe('');
     expect(speedValue('')).toBeNull();
     expect(speedValue(' 250 ')).toBe(250);
@@ -226,7 +226,7 @@ describe('campaign speed over the API', () => {
     const d = (await t.api.get(`/api/campaigns/${c.id}`)).data;
     expect(d.throttle).toMatchObject({ speed_per_hour: null, per_hour: 7200, default_per_hour: 7200, batch_per_tick: 30, tick_seconds: 15, remaining: 260, eta_minutes: 3, min_speed: 10, max_speed: 50_000 });
     expect(d.warmup).toMatchObject({ level: 'warn', recommended_per_hour: 60, sent_total: 0 });
-    expect(d.warmup.advice).toContain('aufwärmen');
+    expect(d.warmup.advice).toContain('warm-up');
     const slow = (await t.api.patch(`/api/campaigns/${c.id}`, { speed_per_hour: 50 })).data;
     expect(slow.speed_per_hour).toBe(50);
     const s = (await t.api.get(`/api/campaigns/${c.id}`)).data;

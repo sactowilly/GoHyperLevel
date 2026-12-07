@@ -147,7 +147,6 @@ export default {
   'Fußzeile auf dieser Seite ausblenden': 'Hide the footer on this page',
   'Sprache dieser Seite': 'Language of this page',
   'Wird im Quelltext (lang) und in hreflang für Google verwendet.': 'Used in the source (lang) and in hreflang for Google.',
-  Deutsch: 'German',
   English: 'English',
   'Standard ({lang})': 'Default ({lang})',
   'Übersetzung anlegen': 'Create translation',

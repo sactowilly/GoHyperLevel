@@ -207,7 +207,7 @@ export function lexVoucher(doc: DocSnapshot, o: LexVoucherInput): Record<string,
     totalTaxAmount: amount(groups.reduce((n, g) => n + g.tax_cents, 0)),
     taxType: 'net',
     ...(o.contactId ? { contactId: o.contactId, useCollectiveContact: false } : { useCollectiveContact: true }),
-    remark: clip(o.remark ?? `Aus HyperLevel übertragen: ${doc.title || doc.number}`, 250),
+    remark: clip(o.remark ?? `Transferred from HyperLevel: ${doc.title || doc.number}`, 250),
     voucherItems: groups.map((g) => ({ amount: amount(g.net_cents), taxAmount: amount(g.tax_cents), taxRatePercent: g.rate, categoryId: o.categoryId })),
   };
 }
@@ -247,7 +247,7 @@ function sevPositions(doc: DocSnapshot, unityId: string, kind: 'InvoicePos' | 'C
   });
   for (const d of doc.deductions ?? [])
     for (const g of d.groups ?? [])
-      pos.push({ objectName: kind, mapAll: true, quantity: 1, price: -amount(g.net_cents), priceNet: -amount(g.net_cents), name: clip(`Abzüglich Abschlagsrechnung ${d.number}`, 250), unity: { id: Number(unityId) || 1, objectName: 'Unity' }, taxRate: g.rate, positionNumber: pos.length });
+      pos.push({ objectName: kind, mapAll: true, quantity: 1, price: -amount(g.net_cents), priceNet: -amount(g.net_cents), name: clip(`Less advance invoice ${d.number}`, 250), unity: { id: Number(unityId) || 1, objectName: 'Unity' }, taxRate: g.rate, positionNumber: pos.length });
   return pos;
 }
 

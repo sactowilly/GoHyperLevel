@@ -341,7 +341,7 @@ mytheme: {
 Applying a theme sets `data-theme-id` and `data-theme="light|dark"` on `<html>` and writes one generated
 `<style id="pghl-theme">` with the variables (`--bg --panel --text --muted --line --side* --brand* --d-*` and the
 status colours `--green --red --yellow`, moved in lightness until they read ≥ 4.5:1 as text on the page and on cards).
-Filled badges and buttons with white text (*Löschen*, error toasts, counters) use the fixed `--green-fill
+Filled badges and buttons with white text (*Delete*, error toasts, counters) use the fixed `--green-fill
 --red-fill --yellow-fill` from `styles.css` instead.
 Existing rules in `styles.css` keep working because they use the same variables; `theme.css` adds the new ones.
 The generated CSS is `@media screen` only, so printing stays light.

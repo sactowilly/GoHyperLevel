@@ -182,7 +182,6 @@ export default {
   // default texts of new blocks (server/services/email-render.ts)
 
 
-  Abmelden: 'Unsubscribe',
   // the design check
 
 
@@ -192,7 +191,6 @@ export default {
   // starter templates (server/services/email-starters.ts)
   Newsletter: 'Newsletter',
 
-  Angebot: 'Offer',
 
 
   Bewertungsanfrage: 'Review request',

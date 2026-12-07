@@ -379,7 +379,7 @@ up, enter payment data or be charged, and the public pages lead with self-hostin
 | --- | --- |
 | unset (default) | on while the cloud mode has no Stripe key (*Agency → SaaS → Settings* or `PGHL_CLOUD_STRIPE_SECRET_KEY`); entering the key opens the signup at once, without a restart |
 | `1` | on, even with Stripe – and on the [landing page](landing.md#cloud-waitlist-mode) of an instance without cloud mode |
-| `0` | off, even without Stripe (a test instance whose trials need no card; card-required signups still stop at "Bezahlung nicht möglich") |
+| `0` | off, even without Stripe (a test instance whose trials need no card; card-required signups still stop at "Payment is unavailable") |
 
 **What is refused.** A router wrapper (`server/modules/cloud-waitlist.ts`) answers `POST /start`, `GET|POST
 /start/verify/:token`, `GET /start/google/callback` and – in cloud mode – the SaaS self-signup `GET|POST /signup` with
@@ -431,12 +431,12 @@ tenant shows up there (`server/modules/cloud-hq-bridge.ts`):
 | subscribed, trial converted, reactivated | *Kunde*, tag `status:kunde`, MRR on the contact and as the deal value |
 | plan changed | plan, interval, MRR and the deal name updated |
 | payment failed, read-only / payment recovered | tag `zahlung:offen` set / removed (dunning) |
-| cancellation scheduled / undone, cancelled | tag `kuendigung:vorgemerkt`; on the end *Cancelled / Rückgewinnung*, tag `status:gekuendigt`, the cancel reason in *Cancellation reason* |
+| cancellation scheduled / undone, cancelled | tag `kuendigung:vorgemerkt`; on the end *Cancelled / Win-back*, tag `status:gekuendigt`, the cancel reason in *Cancellation reason* |
 | deletion scheduled / undone | tag `loeschung:geplant` |
 | account erased (`deleted`) | the contact is **anonymised**: name, e-mail, company and the other personal fields are cleared, its notes, tasks, messages, conversations, form submissions and timeline deleted; plan, MRR, interval, source, dates and the pseudonymous account id stay (like the tenant's own tombstone) |
 
 The stage always follows the subscription status (trialing → *Trial*, active or past due → *Kunde*, cancelled or a
-trial that ran out unpaid → *Cancelled / Rückgewinnung*), so a missed event heals with the next one. Fields: *Plan*,
+trial that ran out unpaid → *Cancelled / Win-back*), so a missed event heals with the next one. Fields: *Plan*,
 *MRR*, *Billing interval* (interval), *Source* (`Cloud signup`, or `Landing page` when the person came through the waitlist
 first – matched by e-mail) and *Cloud account (ID)*; nothing else of the customer's data is copied. Every event adds one
 line to the contact's timeline. One contact and one deal per tenant (`cloud_hq_links`); the HQ's own workflows react to

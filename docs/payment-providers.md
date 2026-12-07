@@ -17,9 +17,9 @@ Every sub-account can take money through **Stripe**, **PayPal** and **Mollie** �
 
 | Provider | Methods | Set up under |
 | --- | --- | --- |
-| **Stripe** | Card, SEPA Direct Debit, Apple Pay, Google Pay, Klarna … (what is active in your Stripe dashboard) | *Einstellungen → Stripe & Zahlungen* (key and webhook as in [stripe.md](stripe.md)) |
-| **PayPal** | PayPal balance, card, and **Pay Later** (*Später bezahlen* in 30 days, *Ratenzahlung*) for buyers PayPal finds eligible | *Einstellungen → Stripe & Zahlungen → PayPal* |
-| **Mollie** | iDEAL, SEPA bank transfer, cards, Klarna, Bancontact, eps … (popular in Germany, Austria, Switzerland and the Netherlands) | *Einstellungen → Stripe & Zahlungen → Mollie* |
+| **Stripe** | Card, SEPA Direct Debit, Apple Pay, Google Pay, Klarna … (what is active in your Stripe dashboard) | *Settings → Stripe & Payments* (key and webhook as in [stripe.md](stripe.md)) |
+| **PayPal** | PayPal balance, card, and **Pay Later** (*Pay Later* in 30 days, *Installments*) for buyers PayPal finds eligible | *Settings → Stripe & Payments → PayPal* |
+| **Mollie** | iDEAL, SEPA bank transfer, cards, Klarna, Bancontact, eps … (popular in Germany, Austria, Switzerland and the Netherlands) | *Settings → Stripe & Payments → Mollie* |
 
 Credentials belong to one sub-account, are checked with the provider when you save them, are stored **sealed** (AES-256-GCM, like every other secret – `npm run rotate-secret` rotates them) and are never sent back to the browser – the settings page shows only the first and last characters.
 
@@ -29,15 +29,15 @@ Subscriptions (recurring products) and payment plans stay with Stripe – PayPal
 
 1. [developer.paypal.com](https://developer.paypal.com) → *Apps & Credentials* → create an app (first in **Sandbox**, later **Live**). Copy the **Client ID** and the **Secret**.
 2. In the same app add a **webhook** with the address shown in HyperLevel (`https://<your-domain>/hooks/paypal/<locationId>`) and the events `CHECKOUT.ORDER.APPROVED`, `PAYMENT.CAPTURE.COMPLETED`, `PAYMENT.CAPTURE.PENDING`, `PAYMENT.CAPTURE.DENIED`, `PAYMENT.CAPTURE.DECLINED`. Copy the **Webhook ID**.
-3. In HyperLevel enter client ID, secret, webhook ID and the environment (*Sandbox* or *Live*) and press *Speichern und prüfen* – HyperLevel asks PayPal for an access token; wrong credentials are refused right away.
-4. **Pay Later** is on by default: PayPal shows *Später bezahlen* and *Ratenzahlung* on its own page to buyers who qualify (PayPal decides; it needs no extra setting in HyperLevel). Switch the hint off if you do not want it advertised.
+3. In HyperLevel enter client ID, secret, webhook ID and the environment (*Sandbox* or *Live*) and press *Save and verify* – HyperLevel asks PayPal for an access token; wrong credentials are refused right away.
+4. **Pay Later** is on by default: PayPal shows *Pay Later* and *Installments* on its own page to buyers who qualify (PayPal decides; it needs no extra setting in HyperLevel). Switch the hint off if you do not want it advertised.
 
 A payment is an **order** (Orders API v2, intent `CAPTURE`). The buyer approves it on PayPal's page; HyperLevel captures it as soon as they come back – or when `CHECKOUT.ORDER.APPROVED` arrives, whichever is first – and the capture settles the payment.
 
 ## Setting up Mollie
 
 1. [my.mollie.com](https://my.mollie.com) → *Developers* → *API keys*: copy the **test** key (`test_…`) first, later the **live** key (`live_…`).
-2. Enter it in HyperLevel and press *Speichern und prüfen* – HyperLevel lists the methods active on your account.
+2. Enter it in HyperLevel and press *Save and verify* – HyperLevel lists the methods active on your account.
 3. Optionally pick the methods HyperLevel offers (iDEAL, credit card, SEPA bank transfer, Klarna …); none picked = everything active in Mollie.
 
 There is **no webhook to set up**: HyperLevel sends Mollie its address (`https://<your-domain>/hooks/mollie/<locationId>`) with every payment. Klarna wants order lines; the store sends them when they add up to the amount exactly (otherwise Klarna is not offered for that payment). Klarna payments are authorised first and captured right away.

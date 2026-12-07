@@ -411,7 +411,7 @@ export const communityPortalModule: Module = {
         ['feed', gHref(p, g), `${I.chat} Community`],
         ['events', `${gHref(p, g)}/events`, `${I.cal} Events${evs ? ` <span class="cm-n">${evs}</span>` : ''}`],
         ['members', `${gHref(p, g)}/members`, `${I.users} Members`],
-        ['leaderboard', `${gHref(p, g)}/leaderboard`, `${I.trophy} Rangliste`],
+        ['leaderboard', `${gHref(p, g)}/leaderboard`, `${I.trophy} Leaderboard`],
         ...ui.tabs.flatMap((fn) => fn(p, m, g).map((x): [string, string, string] => [x.key, x.href, x.label])),
       ];
       return `<nav class="cm-tabs">${t.map(([k, href, label]) => `<a href="${href}" class="${k === on ? 'on' : ''}">${label}</a>`).join('')}</nav>`;
@@ -886,7 +886,7 @@ ${geo.countries.length ? `<div class="cm-box" style="margin-top:12px"><h3>By cou
         return frame(
           p,
           m,
-          `Rangliste · ${g.name}`,
+          `Leaderboard · ${g.name}`,
           `${head(p, g)}${tabs(p, m, g, 'leaderboard')}
 <div class="cm-grid"><section><div class="cm-box">
 <div class="cm-seg">${seg('week', "7 days")}${seg('month', monthly ? "This month" : "30 days")}${monthly ? seg('last', "Last month") : ''}${seg('all', 'All time')}</div>
