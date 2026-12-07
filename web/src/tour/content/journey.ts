@@ -1,8 +1,8 @@
 import type { Tour } from '../types';
 
 /**
- * Gesamt-Guide „Firma übernehmen“: everything a successor needs to run the company, in 14 chapters.
- * Each chapter is its own tour (resumable); `next` chains them. docs/handbook.md and docs/handbook.de.md are generated from this.
+ * Company handover guide: everything a successor needs to run the company, in 14 chapters.
+ * Each chapter is its own tour (resumable); `next` chains them. docs/handbook.md is generated from this.
  */
 export const JOURNEY: Tour[] = [
   {
@@ -14,7 +14,7 @@ export const JOURNEY: Tour[] = [
     icon: 'lock',
     group: 'journey',
     minutes: 20,
-    keywords: 'sicherheit 2fa passwort zugang übergabe',
+    keywords: 'security 2fa two-factor password access handover',
     learned: ["Where credentials belong: in the password manager, never in notes or e-mails", "Securing your own account with 2FA and backup codes", "Signing out unknown devices", "Checking accounts, admins and keys"],
     docs: { label: "Features: security", file: 'README', anchor: 'funktionen' },
     steps: [
@@ -40,7 +40,7 @@ export const JOURNEY: Tour[] = [
     icon: 'agency',
     group: 'journey',
     minutes: 15,
-    keywords: 'agentur projekte kunden wechsler strg k claude',
+    keywords: 'agency projects clients switcher ctrl k claude',
     learned: ["Finding all projects and clients", "Jumping quickly with the project switcher and Ctrl+K", "Where a project's Claude sessions and documents live", "Using cross-project lists"],
     docs: { label: "As an agency", file: 'README', anchor: 'als-agentur' },
     steps: [
@@ -65,7 +65,7 @@ export const JOURNEY: Tour[] = [
     icon: 'tasks',
     group: 'journey',
     minutes: 20,
-    keywords: 'tagesroutine posteingang aufgaben termine pipeline tickets berichte dashboard morgen',
+    keywords: 'daily routine inbox tasks appointments pipeline tickets reports dashboard morning',
     learned: ["The fixed order of the morning round", "Working through unread messages and missed calls", "Keeping tasks and appointments in view", "Keeping the pipeline up to date", "Using your own dashboard under Reports"],
     docs: { label: "Features at a glance", file: 'README', anchor: 'funktionen' },
     steps: [
@@ -73,9 +73,9 @@ export const JOURNEY: Tour[] = [
       { title: '1. Dashboard', route: 'dashboard', target: 'dashboard-stats', perm: 'dashboard', text: "One glance is enough: new contacts, messages, appointments, revenue. Unusual numbers? Follow up." },
       { title: "2. Inbox: new items only", route: 'conversations', target: 'tab-unread', kind: 'click', perm: 'conversations', text: "E-mail, SMS, WhatsApp, Messenger, Instagram, chat and calls all land here.", do: "Click **New**." },
       { title: "Work through it", target: 'inbox-list', perm: 'conversations', text: "From top to bottom: open, reply or keep as a task. Under “Drafts”, replies from the AI assistant and imported e-mail drafts wait for your approval." },
-      { title: 'Antworten', target: 'inbox-thread', perm: 'conversations', text: "Choose the channel at the bottom of the thread and write. WhatsApp has a 24-hour window – after that, only with a template." },
+      { title: 'Reply', target: 'inbox-thread', perm: 'conversations', text: "Choose the channel at the bottom of the thread and write. WhatsApp has a 24-hour window – after that, only with a template." },
       { title: "3. Missed calls", route: 'calls', target: 'tab-missed', kind: 'click', perm: 'conversations', text: "Who called and didn't reach anyone – with voicemail to listen to.", do: "Click **Missed**." },
-      { title: "Calling back", target: 'calls-list', optional: true, perm: 'conversations', text: "“Call back” rings you first (phone or browser) and then connects.", missing: 'Keine verpassten Anrufe – super.' },
+      { title: "Calling back", target: 'calls-list', optional: true, perm: 'conversations', text: "“Call back” rings you first (phone or browser) and then connects.", missing: 'There are no missed calls. Great!' },
       { title: "4. Tasks", route: 'tasks', target: 'page-head', perm: 'contacts', text: "What is due today, what is overdue (red)? Tick off what's done, add new tasks with a date." },
       { title: "5. Appointments", route: 'calendars', target: 'tab-appointments', perm: 'calendars', text: "Upcoming appointments. After an appointment, set its status (showed / no-show) – it counts towards the dashboard and can start workflows." },
       { title: '6. Pipeline', route: 'opportunities', target: 'opps-board', perm: 'opportunities', text: "Move deals on, update values, mark won and lost. A well-kept pipeline is your revenue forecast." },
@@ -95,12 +95,12 @@ export const JOURNEY: Tour[] = [
     group: 'journey',
     minutes: 25,
     practice: true,
-    keywords: 'kontakte firmen objekte eigenschaften steckbrief website überwachung dokumente artefakte',
+    keywords: 'contacts companies objects properties profile website monitoring documents artifacts',
     learned: ["Finding a client and seeing everything about them", "Using tags and notes sensibly", "Companies, custom objects and properties", "Keeping the project profile up to date", "Website monitoring, documents and Claude artefacts"],
     docs: { label: "Features: contacts & projects", file: 'README', anchor: 'funktionen' },
     steps: [
       { title: "Finding a client", route: 'contacts', target: 'contacts-search', kind: 'fill', perm: 'contacts', text: "Name, e-mail, phone or company – search finds everything.", do: "Search for a client, e.g. “Anna”.", demo: { fill: 'Anna' } },
-      { title: "Open", target: 'contacts-table', kind: 'click', optional: true, perm: 'contacts', text: "Clicking the row opens the contact profile with all the details and the history.", do: "Click a contact.", missing: 'Keine Treffer – leere das Suchfeld oder wechsle in die Übungs-Firma.' },
+      { title: "Open", target: 'contacts-table', kind: 'click', optional: true, perm: 'contacts', text: "Clicking the row opens the contact profile with all the details and the history.", do: "Click a contact.", missing: 'No results. Clear the search field or switch to the demo project.' },
       { title: "The profile", target: 'contact-card', perm: 'contacts', text: "All details, custom fields, tags, “Do not disturb” and actions: call, request a review, write an invoice." },
       { title: "The history", target: 'contact-timeline', perm: 'contacts', text: "Everything that has happened with the client: messages, appointments, forms, purchases, notes, tasks. For important clients, read through it all once." },
       { title: 'Tags', target: 'contact-tags', perm: 'contacts', text: "Tags control newsletters, workflows and course access. Change them deliberately – removing a tag can, for example, take away access to a course." },
@@ -125,7 +125,7 @@ export const JOURNEY: Tour[] = [
     group: 'journey',
     minutes: 30,
     practice: true,
-    keywords: 'marketing kampagne newsletter workflow social attribution affiliate werbung lead scoring mql sql bericht',
+    keywords: 'marketing campaign newsletter workflow social attribution affiliate advertising lead scoring mql sql report',
     learned: ["What is currently running in campaigns and workflows", "Where newsletters and templates are designed", "Scheduling social posts", "Where customers come from and what advertising costs", "Which leads are ready to buy (lead scoring)"],
     docs: { label: "Attribution, affiliates & advertising", file: 'growth.de' },
     steps: [
@@ -133,7 +133,7 @@ export const JOURNEY: Tour[] = [
       { title: "Campaigns", route: 'campaigns', target: 'page-head', perm: 'campaigns', text: "Newsletters by e-mail or SMS. Scheduled campaigns go out on their own – check that they still fit." },
       { title: "Templates & designer", target: 'tab-templates', perm: 'campaigns', text: "The inbox and every workflow use templates. They are designed with the e-mail designer (it has its own tour)." },
       { title: "Automations", route: 'workflows', target: 'page-head', perm: 'workflows', text: "Workflows run in the background – e.g. welcome e-mails, reminders, “Missed call → SMS”. Status “active” means it really is running." },
-      { title: "Check the list", target: 'workflows-list', optional: true, perm: 'workflows', text: "Open every active workflow once: trigger, steps, history. Pause what nobody needs any more instead of deleting it.", missing: 'Hier gibt es (noch) keine Workflows.' },
+      { title: "Check the list", target: 'workflows-list', optional: true, perm: 'workflows', text: "Open every active workflow once: trigger, steps, history. Pause what nobody needs any more instead of deleting it.", missing: 'There are no workflows here yet.' },
       { title: 'Social Planner', route: 'social', target: 'page-head', perm: 'social', text: "Scheduled posts for Instagram, Facebook, LinkedIn & co. in a monthly calendar." },
       { title: "Where do the customers come from?", route: 'attribution/report', target: 'page-head', perm: 'dashboard', text: "Attribution shows leads, deals and revenue per source, campaign or funnel – without any third-party tracking." },
       { title: "Marketing", target: 'tab-ads', perm: 'dashboard', text: "If Meta or Google Ads are connected: cost per lead and revenue per euro spent on ads, for each campaign. That shows you which ad pays off." },
@@ -153,19 +153,19 @@ export const JOURNEY: Tour[] = [
     group: 'journey',
     minutes: 30,
     practice: true,
-    keywords: 'website funnel blog ab test formular kalender buchung domain',
+    keywords: 'website funnel blog ab test form calendar booking domain',
     learned: ["Which websites and funnels exist and how to edit them", "Where the blog and A/B tests are", "Forms and booking pages", "How domains work"],
     docs: { label: "Blog & courses", file: 'README', anchor: 'blog--kurse' },
     steps: [
       { title: "All pages", route: 'funnels', target: 'page-head', perm: 'funnels', text: "Funnels (sequences such as sign-up → thank you) and whole websites. Each card shows views and domain." },
-      { title: "The list", target: 'funnels-list', optional: true, perm: 'funnels', text: "Open every website once and click “Live ↗”: does everything look right, are the legal notice and privacy policy correct?", missing: 'Hier gibt es noch keine Seiten.' },
+      { title: "The list", target: 'funnels-list', optional: true, perm: 'funnels', text: "Open every website once and click “Live ↗”: does everything look right, are the legal notice and privacy policy correct?", missing: 'There are no pages here yet.' },
       { title: "Edit", target: 'funnels-new', perm: 'funnels', text: "Pages are made of blocks (hero, text, image, form, calendar, FAQ, pricing …) with a live preview. The “Funnels & websites” tour shows it step by step." },
       { title: 'Blog', text: "Every website has a blog (the “Blog” tab in the editor). Posts can be scheduled; Claude can write drafts." },
       { title: "A/B tests", text: "For each page you can test two versions against each other (the “A/B test” tab) and put the winner live with one click." },
       { title: "Forms", route: 'forms', target: 'page-head', perm: 'forms', text: "Forms and surveys create contacts and start workflows. Under “Submissions” you see everything that came in." },
-      { title: "Form list", target: 'forms-list', optional: true, perm: 'forms', text: "Keep an eye on the submissions: if nothing comes in any more, a form may be broken or may have disappeared from the website.", missing: 'Noch keine Formulare.' },
+      { title: "Form list", target: 'forms-list', optional: true, perm: 'forms', text: "Keep an eye on the submissions: if nothing comes in any more, a form may be broken or may have disappeared from the website.", missing: 'There are no forms yet.' },
       { title: "Online booking", route: 'calendars', target: 'tab-calendars', kind: 'click', perm: 'calendars', text: "Calendars have a public booking page.", do: "Click **Calendar**." },
-      { title: "Booking link", target: 'calendar-link', optional: true, perm: 'calendars', text: "You'll find this link on websites, in e-mails and with the AI phone agent. Don't change it lightly.", missing: 'Noch kein Kalender angelegt.' },
+      { title: "Booking link", target: 'calendar-link', optional: true, perm: 'calendars', text: "You'll find this link on websites, in e-mails and with the AI phone agent. Don't change it lightly.", missing: 'No calendar has been created yet.' },
       { title: 'Domains', route: 'agency/domains', target: 'domains-howto', admin: true, text: "Custom domains: an A record at the domain registrar pointing to the server, HTTPS comes by itself. Important: renew domains in good time!" },
     ],
   },
@@ -178,12 +178,12 @@ export const JOURNEY: Tour[] = [
     icon: 'courses',
     group: 'journey',
     minutes: 15,
-    keywords: 'kurs mitgliederbereich community gruppe moderation zugang',
+    keywords: 'course membership community group moderation access',
     learned: ["How courses are structured and how members get access", "The members' area (login by e-mail link)", "Community groups and moderation"],
     docs: { label: 'Community', file: 'README', anchor: 'community' },
     steps: [
       { title: "Courses", route: 'courses', target: 'page-head', perm: 'courses', text: "Courses with modules and lessons. Members learn in the members' area without a password – they get a login link by e-mail." },
-      { title: "Course list", target: 'courses-list', optional: true, perm: 'courses', text: "Status, lessons, participants. Open a course to see its content, participants and access.", missing: 'Noch keine Kurse.' },
+      { title: "Course list", target: 'courses-list', optional: true, perm: 'courses', text: "Status, lessons, participants. Open a course to see its content, participants and access.", missing: 'There are no courses yet.' },
       { title: "Member portal", target: 'tab-portal', perm: 'courses', text: "Address and look of the members' area. Without working e-mail delivery, no login links arrive!" },
       { title: "How people get access", text: "By tag (e.g. kauf:kurs), when buying a product, by workflow or by hand. If the tag is removed, the access is gone." },
       { title: 'Community', route: 'community', target: 'page-head', perm: 'courses', text: "Groups with channels, posts, events and a leaderboard in the members' area." },
@@ -200,7 +200,7 @@ export const JOURNEY: Tour[] = [
     group: 'journey',
     minutes: 30,
     practice: true,
-    keywords: 'umsatz rechnung angebot stripe produkt kauf link norman buchhaltung vertrag',
+    keywords: 'revenue invoice quote stripe product purchase link payments accounting contract',
     learned: ["Keeping track of outstanding and paid invoices", "Checking invoice details and Stripe", "Products, buy links and subscriptions", "How invoices get into the accounts (Norman)", "Having contracts signed online"],
     docs: { label: "Stripe & payments", file: 'stripe.de' },
     steps: [
@@ -224,7 +224,7 @@ export const JOURNEY: Tour[] = [
     icon: 'reviews',
     group: 'journey',
     minutes: 10,
-    keywords: 'bewertung google profil rezension antworten',
+    keywords: 'reviews google profile reputation replies',
     learned: ["Sending review requests", "Reading and replying to Google reviews", "The review widget"],
     docs: { label: "Google reviews", file: 'self-hosting.de', anchor: 'google-bewertungen' },
     steps: [
@@ -250,7 +250,7 @@ export const JOURNEY: Tour[] = [
     steps: [
       { title: "Service at a glance", text: "If the company does customer service, it runs through tickets: every request with a number, an owner and a deadline. When you take over, first clarify: who handles tickets – and which deadlines were promised to customers?" },
       { title: "Open tickets", route: 'tickets', target: 'tickets-filters', perm: 'helpdesk', text: "Filter by “Unassigned” and “SLA: Breached”. Whatever is there is the most urgent job – assign it first." },
-      { title: "The list", target: 'tickets-table', optional: true, perm: 'helpdesk', text: "One click opens the ticket with its history, replies, internal notes, SLA and satisfaction. The “Tickets” tour shows everything step by step.", missing: 'Gerade keine Tickets – gut so.' },
+      { title: "The list", target: 'tickets-table', optional: true, perm: 'helpdesk', text: "One click opens the ticket with its history, replies, internal notes, SLA and satisfaction. The “Tickets” tour shows everything step by step.", missing: 'There are no tickets right now. Good!' },
       { title: "Overview", route: 'tickets/uebersicht', target: 'tickets-stats', perm: 'helpdesk', text: "SLA rates, response and resolution times, CSAT and NPS for the last few weeks – so you can see how well service is going right now." },
       { title: "Workload", route: 'tickets/auslastung', target: 'tickets-workload', perm: 'helpdesk', text: "Who has how many open, urgent and overdue tickets? If someone is overloaded or leaving, you reassign here." },
       { title: "SLAs & assignment", route: 'settings/helpdesk', target: 'hd-sla', perm: 'settings', text: "Which deadlines apply per priority, and do only business hours count? “Teams & assignment” shows who gets new tickets – check whether former staff are still in teams." },
@@ -292,7 +292,7 @@ export const JOURNEY: Tour[] = [
     group: 'journey',
     admin: true,
     minutes: 45,
-    keywords: 'einstellungen integrationen katalog zapier make n8n hubspot import android app kanäle telefonie stripe oauth todoist supabase saas white label domains snapshots',
+    keywords: 'settings integrations catalog zapier make n8n hubspot import android app channels telephony stripe oauth todoist supabase saas white label domains snapshots',
     learned: ["Which integrations exist and where they are set up", "That secrets are never shown again – only replaced", "Checking automation tools, imports and paired phones", "Agency-wide settings: white label, domains, SaaS, snapshots"],
     docs: { label: "Operations & integrations", file: 'self-hosting' },
     steps: [
@@ -326,7 +326,7 @@ export const JOURNEY: Tour[] = [
     group: 'journey',
     admin: true,
     minutes: 20,
-    keywords: 'betrieb backup protokoll server ressourcen website down störung update',
+    keywords: 'operations backup logs server resources website outage incident update',
     learned: ["Downloading backups and storing them safely", "Using the log to see who changed what", "The weekly server routine", "The emergency plan for a website that is down"],
     docs: { label: 'Backup', file: 'README', anchor: 'backup' },
     steps: [
@@ -350,9 +350,9 @@ export const JOURNEY: Tour[] = [
     group: 'journey',
     admin: true,
     minutes: 15,
-    keywords: 'checkliste übergabe abschluss fertig',
+    keywords: 'checklist handover completion finish',
     learned: ["All accounts belong to you and are secured", "Sending, payments and backups work", "You know what happens automatically and where to look", "The handbook is printed and ready"],
-    docs: { label: "Handbook", file: 'handbook.de' },
+    docs: { label: "Handbook", file: 'handbook' },
     steps: [
       { title: "The handover status", route: 'academy', target: 'academy-handover', text: "Go through the open items from top to bottom. Each item links to where it gets done." },
       { title: "☐ Access", text: "All passwords in the password manager, 2FA for all admins, old accounts, keys and unknown phones (app devices) removed, accounts with domain, server, payment and AI providers switched over to you." },

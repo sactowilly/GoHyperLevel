@@ -84,7 +84,7 @@ The 15-minute round every morning: inbox (including WhatsApp and calls), tasks, 
 2. **1. Dashboard** *(Dashboard)* – One glance is enough: new contacts, messages, appointments, revenue. Unusual numbers? Follow up.
 3. **2. Inbox: new items only** *(Conversations)* – E-mail, SMS, WhatsApp, Messenger, Instagram, chat and calls all land here. – *How to:* Click **New**.
 4. **Work through it** – From top to bottom: open, reply or keep as a task. Under “Drafts”, replies from the AI assistant and imported e-mail drafts wait for your approval.
-5. **Replying** – Choose the channel at the bottom of the thread and write. WhatsApp has a 24-hour window – after that, only with a template.
+5. **Reply** – Choose the channel at the bottom of the thread and write. WhatsApp has a 24-hour window – after that, only with a template.
 6. **3. Missed calls** *(Calls)* – Who called and didn't reach anyone – with voicemail to listen to. – *How to:* Click **Missed**.
 7. **Calling back** – “Call back” rings you first (phone or browser) and then connects.
 8. **4. Tasks** *(Tasks)* – What is due today, what is overdue (red)? Tick off what's done, add new tasks with a date.
@@ -513,7 +513,7 @@ Besides the complete guide, every area has a short tour (5–15 steps). You will
 - **AI providers (BYOK)** (8 steps, about 4 min.) – Any model with your own key: OpenAI, Anthropic, Gemini, OpenRouter, Groq, local models, fal.ai, kie.ai and more.
 - **AI Studio: build apps in the chat (beta)** (5 steps, about 3 min.) – With your own Claude, OpenAI or OpenRouter key, build small apps and websites in the chat, check them in the preview and publish them at their own address.
 - **AI studio: images, videos & voice** (12 steps, about 5 min.) – Generate images, videos, music and speech with your own AI provider (fal.ai, kie.ai, Replicate, OpenAI, Gemini, ElevenLabs …) – with any model.
-- **Werkstatt: have wishes built** (15 steps, about 6 min.) – A wish becomes a plan and, after your confirmation, a setup or a plugin of your own – at first just for you.
+- **Workshop: build from a request** (15 steps, about 6 min.) – A wish becomes a plan and, after your confirmation, a setup or a plugin of your own – at first just for you.
 - **Marketplace: discovering and installing plugins** (8 steps, about 4 min.) – Plugins with categories, search, live preview and ratings – installed with a clear list of permissions.
 - **Voice & speech recognition** (10 steps, about 6 min.) – Your own voice for the phone agent and AI agent, a microphone button, voicemail as text – with your provider (ElevenLabs, OpenAI, Deepgram, local …).
 - **Building workflows with AI** (8 steps, about 5 min.) – Describe a process in everyday language, review the suggestion and save it as a draft.

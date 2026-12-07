@@ -539,3 +539,9 @@ Verification passed: webinar pure suite (33/33), webinar HTTP/API suite (23/23 w
 Translated the wiki AI helper's rewrite and page-creation prompts, prompt delimiters, input labels, and fallback status. New summaries, rewrites, and generated pages now receive English instructions; the translate action defaults to English but still honors an explicitly requested target language. Updated its regression case with English samples and an assertion for the default English translation target.
 
 The focused wiki AI test passed (1 passed; 30 other wiki cases skipped by name filter), along with server TypeScript, the app-wide i18n checker, the docs checker, and `git diff --check`. This does not complete the remaining repository or visual-asset audit.
+
+## Continuation update (2026-12-06, migration and handover tours)
+
+Translated remaining German text in the email deliverability guided tour and the English company handover journey, including empty-state guidance and tour search terms. Updated the handbook link to the English handbook and added a regression assertion. Technical route IDs and targets are unchanged.
+
+The English tour and generated handbook regressions passed (9 passed; 14 unrelated Academy cases skipped by name filter), as did web TypeScript, the app-wide i18n checker, the docs checker, generated-doc consistency check, and `git diff --check`.

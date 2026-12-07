@@ -36,7 +36,7 @@ Password, two-factor sign-in, devices, who has access – and where credentials 
 7. **Who has access?** *(Settings → Team)* – Delete the accounts of former staff and check who is an **admin**. Every admin should have the green 2FA mark – otherwise “Reset 2FA” and have them set it up again.
 8. **Handover status** *(Academy)* – This shows at a glance who is still without 2FA, what is set up and what is missing. We come back to it at the end.
 9. **Keys for Claude & co.** *(Agency → API & MCP)* – Agency keys let Claude (MCP) and other programs access the system. Delete unknown or old keys; new ones are shown only once – straight into the password manager.
-10. **Client account API keys** *(Settings → API & webhooks)* – The same for each client account: delete anything you don't recognise. “Last used” shows what is still needed.
+10. **Sub-account API keys** *(Settings → API & webhooks)* – The same for each sub-account: delete anything you don't recognise. “Last used” shows what is still needed.
 11. **Accounts outside HyperLevel** – List every account that belongs to the company: domain registrar, server (e.g. Hostinger), Stripe, Twilio, Meta, Google, Anthropic, e-mail mailbox. For each one: credentials in the password manager, 2FA on, billing and contact e-mail up to date.
 
 **What you have learnt:**
@@ -84,7 +84,7 @@ The 15-minute round every morning: inbox (including WhatsApp and calls), tasks, 
 2. **1. Dashboard** *(Dashboard)* – One glance is enough: new contacts, messages, appointments, revenue. Unusual numbers? Follow up.
 3. **2. Inbox: new items only** *(Conversations)* – E-mail, SMS, WhatsApp, Messenger, Instagram, chat and calls all land here. – *How to:* Click **New**.
 4. **Work through it** – From top to bottom: open, reply or keep as a task. Under “Drafts”, replies from the AI assistant and imported e-mail drafts wait for your approval.
-5. **Replying** – Choose the channel at the bottom of the thread and write. WhatsApp has a 24-hour window – after that, only with a template.
+5. **Reply** – Choose the channel at the bottom of the thread and write. WhatsApp has a 24-hour window – after that, only with a template.
 6. **3. Missed calls** *(Calls)* – Who called and didn't reach anyone – with voicemail to listen to. – *How to:* Click **Missed**.
 7. **Calling back** – “Call back” rings you first (phone or browser) and then connects.
 8. **4. Tasks** *(Tasks)* – What is due today, what is overdue (red)? Tick off what's done, add new tasks with a date.
@@ -347,7 +347,7 @@ More: [Operations & integrations](self-hosting.md)
 
 Backups, the log, the weekly server resources routine and what to do when a website is down. *(about 20 minutes, agency only)*
 
-1. **Backups** *(Settings → Client accounts)* – Automatic every day; the last 14 stay on the server. Download one now and keep it in a second place – repeat monthly. – *How to:* Click **Download now**.
+1. **Backups** *(Settings → Sub-accounts)* – Automatic every day; the last 14 stay on the server. Download one now and keep it in a second place – repeat monthly. – *How to:* Click **Download now**.
 2. **What is in the backup** – The complete database (all sub-accounts, contacts, invoices …). Images and uploads are also in the server's data folder – the server provider backs those up too.
 3. **The log** *(Agency → Log)* – Every change with time, person and route (interface, API, MCP). If something has changed “by itself”, this is where you find the cause.
 4. **Weekly server routine** – Once a week (10 minutes): 1) Is the last backup from today? 2) Are all websites green? 3) In the server panel (e.g. Hostinger → VPS), look at CPU, memory and disk space – over 80 % disk means: clear out old backups/logs or upgrade the plan. 4) Are there any warnings from the domain or server provider?
@@ -513,7 +513,7 @@ Besides the complete guide, every area has a short tour (5–15 steps). You will
 - **AI providers (BYOK)** (8 steps, about 4 min.) – Any model with your own key: OpenAI, Anthropic, Gemini, OpenRouter, Groq, local models, fal.ai, kie.ai and more.
 - **AI Studio: build apps in the chat (beta)** (5 steps, about 3 min.) – With your own Claude, OpenAI or OpenRouter key, build small apps and websites in the chat, check them in the preview and publish them at their own address.
 - **AI studio: images, videos & voice** (12 steps, about 5 min.) – Generate images, videos, music and speech with your own AI provider (fal.ai, kie.ai, Replicate, OpenAI, Gemini, ElevenLabs …) – with any model.
-- **Werkstatt: have wishes built** (15 steps, about 6 min.) – A wish becomes a plan and, after your confirmation, a setup or a plugin of your own – at first just for you.
+- **Workshop: build from a request** (15 steps, about 6 min.) – A wish becomes a plan and, after your confirmation, a setup or a plugin of your own – at first just for you.
 - **Marketplace: discovering and installing plugins** (8 steps, about 4 min.) – Plugins with categories, search, live preview and ratings – installed with a clear list of permissions.
 - **Voice & speech recognition** (10 steps, about 6 min.) – Your own voice for the phone agent and AI agent, a microphone button, voicemail as text – with your provider (ElevenLabs, OpenAI, Deepgram, local …).
 - **Building workflows with AI** (8 steps, about 5 min.) – Describe a process in everyday language, review the suggestion and save it as a draft.

@@ -55,6 +55,19 @@ describe('English onboarding tours', () => {
     });
   });
 
+  it('keeps migration and company handover tours in English', () => {
+    const deliverability = tourById('deliverability')!;
+    const resultStep = deliverability.steps.find((step) => step.target === 'dl-domain')!;
+    const indicatorsStep = deliverability.steps.find((step) => step.target === 'dl-badges')!;
+    const checklist = tourById('journey-14-checklist')!;
+
+    expect(resultStep).toMatchObject({ title: 'Your results', missing: 'Check a domain first.' });
+    expect(indicatorsStep.text).toContain('SPF authorizes your email provider to send');
+    expect(checklist.docs?.file).toBe('handbook');
+    expect(checklist.keywords).toContain('handover');
+    expect(checklist.keywords).not.toMatch(/ü|ä|ö|ß|\b(über|übergabe|checkliste|fertig)\b/i);
+  });
+
   it('opens legacy tour document links at headings in the English pages', async () => {
     vi.stubGlobal('localStorage', { getItem: () => null });
     const { englishDocAnchor } = await import('../web/src/tour/docs');
