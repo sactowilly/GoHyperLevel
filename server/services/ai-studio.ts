@@ -168,7 +168,7 @@ process.once('message', async (m) => {
     const ext = ['', '.jsx', '.js', '.tsx', '.ts', '/index.jsx', '/index.js'];
     const norm = (p) => { const out = []; for (const s of p.split('/')) { if (!s || s === '.') continue; if (s === '..') out.pop(); else out.push(s); } return out.join('/'); };
     const loaders = { js: 'jsx', jsx: 'jsx', ts: 'ts', tsx: 'tsx', css: 'css', json: 'json', svg: 'dataurl', txt: 'text' };
-    const inPkgs = (f) => f.startsWith(m.nodeModules + path.sep) ? { path: f, namespace: 'pkg' } : { errors: [{ text: 'Paket-Datei außerhalb: ' + f }] };
+    const inPkgs = (f) => f.startsWith(m.nodeModules + path.sep) ? { path: f, namespace: 'pkg' } : { errors: [{ text: 'Package file is outside the workspace: ' + f }] };
     const plugin = { name: 'studio', setup(b) {
       b.onResolve({ filter: /.*/ }, (a) => {
         if (a.namespace === 'pkg' && a.path.startsWith('.')) return inPkgs(require.resolve(path.join(a.resolveDir, a.path)));
@@ -176,10 +176,10 @@ process.once('message', async (m) => {
           const base = a.kind === 'entry-point' ? '' : a.resolveDir.replace(/^\\/ws\\/?/, '');
           const want = norm(a.path.startsWith('/') ? a.path : base + '/' + a.path);
           for (const e of ext) if (Object.prototype.hasOwnProperty.call(files, want + e)) return { path: '/ws/' + want + e, namespace: 'ws' };
-          return { errors: [{ text: 'Datei nicht gefunden: ' + a.path }] };
+          return { errors: [{ text: 'File not found: ' + a.path }] };
         }
         const pkg = a.path.split('/')[0];
-        if (!m.packages.includes(pkg)) return { errors: [{ text: 'Paket nicht verfügbar: ' + pkg + ' (eingebaut: ' + m.packages.join(', ') + ')' }] };
+        if (!m.packages.includes(pkg)) return { errors: [{ text: 'Package not available: ' + pkg + ' (available: ' + m.packages.join(', ') + ')' }] };
         return inPkgs(require.resolve(a.path, { paths: [m.nodeModules] }));
       });
       b.onLoad({ filter: /.*/, namespace: 'ws' }, (a) => {
@@ -237,11 +237,11 @@ function runChild(msg: Record<string, unknown>, nodeModules: string, timeoutMs: 
       child.kill('SIGKILL');
       resolve(r);
     };
-    const timer = setTimeout(() => finish({ ok: false, errors: [`Zeitlimit des Builds überschritten (${timeoutMs / 1000} s).`] }), timeoutMs);
+    const timer = setTimeout(() => finish({ ok: false, errors: [`Build timed out after ${timeoutMs / 1000} seconds.`] }), timeoutMs);
     child.stderr?.on('data', (d: Buffer) => (stderr = (stderr + d.toString()).slice(-1500)));
     child.on('message', finish);
-    child.on('error', (e) => finish({ ok: false, errors: [`Build konnte nicht starten: ${e.message}`] }));
-    child.on('exit', (code) => finish({ ok: false, errors: [`Build-Prozess beendet (${code}). ${stderr.split('\n').find((l) => l.trim()) ?? ''}`.trim()] }));
+    child.on('error', (e) => finish({ ok: false, errors: [`Could not start the build: ${e.message}`] }));
+    child.on('exit', (code) => finish({ ok: false, errors: [`Build process exited (${code}). ${stderr.split('\n').find((l) => l.trim()) ?? ''}`.trim()] }));
     child.send(msg);
   });
 }
@@ -254,19 +254,19 @@ export async function buildProject(ws: Workspace, stack: Stack, timeoutMs = 60_0
   const log: string[] = [];
   if (stack === 'html') {
     for (const [p, c] of Object.entries(files)) out[p] = c;
-    if (!out['index.html']) return { ok: false, ms: Date.now() - t0, errors: ['index.html fehlt.'], log, bytes: 0 };
+    if (!out['index.html']) return { ok: false, ms: Date.now() - t0, errors: ['index.html is missing.'], log, bytes: 0 };
   } else {
     const engine = buildEngine(engineName);
     const react = tryResolve('react/package.json');
-    if (!engine || !react) return { ok: false, ms: Date.now() - t0, errors: ['Keine Build-Engine installiert (esbuild-wasm und react gehören zu den dependencies – npm ci ohne --omit=prod).'], log, bytes: 0 };
+    if (!engine || !react) return { ok: false, ms: Date.now() - t0, errors: ['No build engine installed (esbuild-wasm and react are dependencies; run npm ci without --omit=prod).'], log, bytes: 0 };
     const html = files['index.html'] ?? '<!doctype html><html><head><meta charset="utf-8"></head><body><div id="root"></div><script type="module" src="/src/main.jsx"></script></body></html>';
     const entry = /<script[^>]*type="module"[^>]*src="\/?([^"]+)"/i.exec(html)?.[1] ?? 'src/main.jsx';
     const nodeModules = dirname(dirname(react));
     // esbuild-wasm: its browser build runs the WebAssembly in the sandboxed child itself (no service process, no file access).
     const wasm = engine.includes(`${sep}esbuild-wasm${sep}`) ? { engine: join(dirname(engine), 'browser.js'), wasm: join(dirname(dirname(engine)), 'esbuild.wasm') } : { engine };
     const r = await runChild({ ...wasm, files, entry: `/${entry}`, packages: ['react', 'react-dom', 'scheduler'], nodeModules }, nodeModules, timeoutMs);
-    if (!r?.ok) return { ok: false, ms: Date.now() - t0, errors: r?.errors?.length ? r.errors : [String(r?.message ?? 'Build fehlgeschlagen')], log, bytes: 0 };
-    log.push(...(r.warnings ?? []).slice(0, 20).map((w: string) => `Warnung: ${w}`));
+    if (!r?.ok) return { ok: false, ms: Date.now() - t0, errors: r?.errors?.length ? r.errors : [String(r?.message ?? 'Build failed')], log, bytes: 0 };
+    log.push(...(r.warnings ?? []).slice(0, 20).map((w: string) => `Warning: ${w}`));
     let css = false;
     for (const o of r.outputs as { path: string; text: string }[]) {
       const name = o.path.split('/').pop()!;
@@ -287,7 +287,7 @@ export async function buildProject(ws: Workspace, stack: Stack, timeoutMs = 60_0
   }
   rmSync(ws.dist, { recursive: true, force: true });
   renameSync(tmp, ws.dist);
-  log.push(`Build ok: ${Object.keys(out).length} Dateien, ${Math.round(bytes / 1024)} KB`);
+  log.push(`Build complete: ${Object.keys(out).length} files, ${Math.round(bytes / 1024)} KB`);
   return { ok: true, ms: Date.now() - t0, errors: [], log, bytes };
 }
 
@@ -306,8 +306,8 @@ export const TOOLS: ToolDef[] = [
 export const systemPrompt = (stack: Stack) =>
   `You are AI Studio, a builder of static websites and web apps inside a CRM. Work only through the tools on the project files.
 Stack: ${stack === 'react' ? 'React 19 bundled by esbuild (entry src/main.jsx from index.html; only the packages react and react-dom exist; plain CSS files imported from JS)' : 'plain HTML, CSS and JavaScript (index.html at the root)'}.
-Rules: the app runs fully client-side and static; never put secrets or API keys in files; keep files small and focused; after changes run_build and fix errors.
-Finish with a short summary for the user, in the user's language.`;
+Rules: the app runs fully client-side and static; never put secrets or API keys in files; keep files small and focused; write all generated UI copy and summaries in English, translating non-English requests as needed; after changes run_build and fix errors.
+Finish with a short summary for the user in English.`;
 
 export interface ToolCard {
   id: string;
@@ -385,31 +385,31 @@ export async function runTurn(d: TurnDeps, prompt: string, history: { prompt: st
             o.files.push({ action: 'write', path: cleanPath(a.path), bytes });
             o.changed = true;
             builtAfterChange = false;
-            content = `ok, ${bytes} Bytes`;
+            content = `ok, ${bytes} bytes`;
             break;
           }
           case 'delete_file':
-            content = d.ws.remove(a.path) ? 'gelöscht' : 'nicht vorhanden';
+            content = d.ws.remove(a.path) ? 'Deleted' : 'Not found';
             o.files.push({ action: 'delete', path: cleanPath(a.path), bytes: 0 });
             o.changed = true;
             builtAfterChange = false;
             break;
           case 'search_files':
-            content = d.ws.search(a.query).join('\n') || 'keine Treffer';
+            content = d.ws.search(a.query).join('\n') || 'No matches';
             break;
           case 'run_build': {
             const b = await d.build();
             builtAfterChange = true;
             ok = b.ok;
-            content = b.ok ? b.log.join('\n') : `Build fehlgeschlagen:\n${b.errors.join('\n')}`;
+            content = b.ok ? b.log.join('\n') : `Build failed:\n${b.errors.join('\n')}`;
             break;
           }
           case 'read_logs':
-            content = d.logs() || '(keine Logs)';
+            content = d.logs() || '(no logs)';
             break;
           default:
             ok = false;
-            content = `Unbekanntes Werkzeug ${call.name}`;
+            content = `Unknown tool: ${call.name}`;
         }
       } catch (e) {
         ok = false;
@@ -421,7 +421,7 @@ export async function runTurn(d: TurnDeps, prompt: string, history: { prompt: st
     messages.push({ role: 'user', content: results });
   }
   if (o.changed && !builtAfterChange) await d.build();
-  if (!o.reply && !o.error) o.reply = 'Schrittlimit erreicht – schreib „weiter“, um fortzufahren.';
+  if (!o.reply && !o.error) o.reply = 'Step limit reached – type “continue” to keep going.';
   return o;
 }
 
@@ -430,18 +430,18 @@ export async function stubChat(req: ChatRequest): Promise<ChatResult> {
   const results = req.messages.filter((m) => m.role === 'user' && m.content.some((p) => p.type === 'tool_result')).length;
   const firstUser = [...req.messages].reverse().find((m) => m.role === 'user' && m.content[0]?.type === 'text');
   const prompt = firstUser?.content[0]?.type === 'text' ? firstUser.content[0].text : '';
-  const title = prompt.replace(/[<>&"{}`$\\]/g, '').slice(0, 60) || 'Meine App';
+  const title = prompt.replace(/[<>&"{}`$\\]/g, '').slice(0, 60) || 'My App';
   const react = req.system.includes('React');
   const usage = { input_tokens: 1200, output_tokens: 160, cache_read_tokens: 0, cache_write_tokens: 0 };
   const calls =
     results === 0
       ? [{ id: 'stub_1', name: 'list_files', args: {} }]
       : results === 1
-        ? [react ? { id: 'stub_2', name: 'write_file', args: { path: 'src/App.jsx', content: `export default function App() {\n  return (\n    <main className="page">\n      <h1>${title}</h1>\n      <p>Gebaut vom Stub-Modell.</p>\n    </main>\n  );\n}\n` } } : { id: 'stub_2', name: 'write_file', args: { path: 'index.html', content: `<!doctype html>\n<html><head><meta charset="utf-8"><title>${title}</title><link rel="stylesheet" href="style.css"></head><body><main><h1>${title}</h1><p>Gebaut vom Stub-Modell.</p></main></body></html>\n` } }]
+        ? [react ? { id: 'stub_2', name: 'write_file', args: { path: 'src/App.jsx', content: `export default function App() {\n  return (\n    <main className="page">\n      <h1>${title}</h1>\n      <p>Built by the stub model.</p>\n    </main>\n  );\n}\n` } } : { id: 'stub_2', name: 'write_file', args: { path: 'index.html', content: `<!doctype html>\n<html><head><meta charset="utf-8"><title>${title}</title><link rel="stylesheet" href="style.css"></head><body><main><h1>${title}</h1><p>Built by the stub model.</p></main></body></html>\n` } }]
         : results === 2
           ? [{ id: 'stub_3', name: 'run_build', args: {} }]
           : [];
-  const text = calls.length ? '' : `Fertig: „${title}“ ist gebaut.`;
+  const text = calls.length ? '' : `Done: “${title}” has been built.`;
   const content: Part[] = [...(text ? [{ type: 'text' as const, text }] : []), ...calls.map((c) => ({ type: 'tool_call' as const, ...c }))];
   return { message: { role: 'assistant', content }, text, toolCalls: calls, stopReason: calls.length ? 'tool_use' : 'end_turn', usage, model: 'stub-1', ms: 5 };
 }

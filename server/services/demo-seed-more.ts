@@ -55,7 +55,7 @@ const THREADS: Record<string, Thread[]> = {
   physio: [
     { channel: 'email', subject: 'Prescription for six physical therapy sessions', lines: [
       ['in', 'Hello,\n\nI received a prescription for six physical therapy sessions for my lower back. Do you have any openings in the next two weeks, preferably after 5 p.m.?\n\nBest regards,\n{first} {last}'],
-      ['out', 'Hi {first} {last},\n\nwe would be happy to help! We can offer Tuesdays and Thursdays at 5:30 p.m., starting next week. Please bring your prescription and a towel.\n\nBest,\nPraxis Sonnenweg'],
+      ['out', 'Hi {first} {last},\n\nwe would be happy to help! We can offer Tuesdays and Thursdays at 5:30 p.m., starting next week. Please bring your prescription and a towel.\n\nBest,\nSun Path Clinic'],
       ['in', 'That is perfect, thank you! Is there anything I should know beforehand?'],
       ['out', 'Comfortable clothing is all you need. Your first session must be within 28 days of the prescription date, so you are all set.'],
     ] },
@@ -94,14 +94,14 @@ const THREADS: Record<string, Thread[]> = {
       ['out', 'There is no nationwide program right now, but some local utilities offer rebates. We would be happy to check during an on-site visit.'],
     ] },
     { channel: 'sms', lines: [
-      ['in', 'Will you be at the Lindenstraße job site at 7 tomorrow? The screed arrives at 9.'],
+      ['in', 'Will you be at the Linden Street job site at 7 tomorrow? The screed arrives at 9.'],
       ['out', 'Yes, two people will be there from 7. The ground-floor conduit will be finished by 9.'],
     ] },
   ],
   coach: [
     { channel: 'email', subject: 'Question about 1:1 coaching', lines: [
       ['in', 'Hi!\n\nI attended the masterclass and am thinking about signing up for 1:1 coaching. How much time should I plan for each week? I work full time on rotating shifts.\n\nBest, {first}'],
-      ['out', 'Hey {first},\n\ngreat to have you in the masterclass! Three 30–40 minute sessions are plenty to start with—we will build the plan around your shifts. Would you like to book a free strategy call?\n\nBest,\nFitWerk Coaching'],
+      ['out', 'Hey {first},\n\ngreat to have you in the masterclass! Three 30–40 minute sessions are plenty to start with—we will build the plan around your shifts. Would you like to book a free strategy call?\n\nBest,\nFitWorks Coaching'],
       ['in', 'Yes, please! Wednesday afternoon would be best.'],
       ['out', 'You are booked for Wednesday at 3 p.m. The call link will arrive by email. See you then! 💪'],
     ] },
@@ -121,8 +121,8 @@ const THREADS: Record<string, Thread[]> = {
   ],
   saas: [
     { channel: 'email', subject: 'CSV import fails on accented names', lines: [
-      ['in', 'Hello Taktwerk team,\n\nwe are testing the product and want to import 46 employees from a CSV file. The import fails for names with accented characters. Any tips?\n\nBest,\n{first}'],
-      ['out', 'Hi {first},\n\nthanks for letting us know! Please save the file as “CSV UTF-8” in Excel using “Save As.” I extended your trial by seven days as a precaution.\n\nBest,\nTaktwerk Support'],
+      ['in', 'Hello ShiftWorks team,\n\nwe are testing the product and want to import 46 employees from a CSV file. The import fails for names with accented characters. Any tips?\n\nBest,\n{first}'],
+      ['out', 'Hi {first},\n\nthanks for letting us know! Please save the file as “CSV UTF-8” in Excel using “Save As.” I extended your trial by seven days as a precaution.\n\nBest,\nShiftWorks Support'],
       ['in', 'That worked, all 46 are in. And thanks for the extension!'],
       ['out', 'Happy to help! If you like, we can show you shift swaps in a 20-minute call. Just book a time.'],
     ] },
@@ -132,8 +132,8 @@ const THREADS: Record<string, Thread[]> = {
       ['in', 'Good to know. We will take a look at the Business plan.'],
     ] },
     { channel: 'email', subject: 'Cancel at the end of the month', lines: [
-      ['in', 'Hello,\n\nwe closed our location and would like to cancel Taktwerk at the end of the month.\n\nBest, {first} {last}'],
-      ['out', 'Hi {first},\n\nsorry to see you go, and thank you for your trust! Your cancellation is confirmed. Your access will stay active through the end of the month, and you can export all your data for 90 days after that.\n\nBest,\nTaktwerk Software'],
+      ['in', 'Hello,\n\nwe closed our location and would like to cancel ShiftWorks at the end of the month.\n\nBest, {first} {last}'],
+      ['out', 'Hi {first},\n\nsorry to see you go, and thank you for your trust! Your cancellation is confirmed. Your access will stay active through the end of the month, and you can export all your data for 90 days after that.\n\nBest,\nShiftWorks Software'],
     ] },
     { channel: 'sms', lines: [
       ['in', 'The status page shows an incident. Does it affect us?'],
@@ -143,8 +143,8 @@ const THREADS: Record<string, Thread[]> = {
   ],
   shop: [
     { channel: 'email', subject: 'Received the wrong grind size', lines: [
-      ['in', 'Hi!\n\nI ordered Fördeblick as whole beans, but it arrived ground for a filter. Can I exchange it?\n\nBest, {first}'],
-      ['out', 'Hi {first},\n\nsorry about that! We will send you a new bag of whole beans today. You can keep the ground coffee.\n\nBest,\nHafenbohne Roastery'],
+      ['in', 'Hi!\n\nI ordered Fjord View as whole beans, but it arrived ground for a filter. Can I exchange it?\n\nBest, {first}'],
+      ['out', 'Hi {first},\n\nsorry about that! We will send you a new bag of whole beans today. You can keep the ground coffee.\n\nBest,\nHarbor Bean Roastery'],
       ['in', 'Wow, thank you! I will definitely order again.'],
     ] },
     { channel: 'whatsapp', lines: [
@@ -155,12 +155,12 @@ const THREADS: Record<string, Thread[]> = {
     ] },
     { channel: 'chat', lines: [
       ['in', 'Which espresso do you recommend for an automatic coffee machine?'],
-      ['out', 'Our Hafenbohne espresso is a great choice—chocolate notes, low acidity, and not too oily.'],
+      ['out', 'Our Harbor Bean espresso is a great choice—chocolate notes, low acidity, and not too oily.'],
       ['in', 'I will take two bags, thanks!'],
     ] },
     { channel: 'email', subject: 'Holiday gifts for our team', lines: [
       ['in', 'Hello,\n\nwe need 40 gift sets with coffee and a card by Dec 15. Can you do that, and how much will it cost?\n\nBest,\n{first} {last}'],
-      ['out', 'Hi {first},\n\nwe can do that! A set with 250 g of coffee, a card, and ribbon is €14.90 net, or €12.90 each for 30 or more. I will send you a quote with a sample photo.\n\nBest,\nHafenbohne Roastery'],
+      ['out', 'Hi {first},\n\nwe can do that! A set with 250 g of coffee, a card, and ribbon is €14.90 net, or €12.90 each for 30 or more. I will send you a quote with a sample photo.\n\nBest,\nHarbor Bean Roastery'],
       ['in', 'Sounds good. Please send me the quote.'],
     ] },
   ],
@@ -206,7 +206,7 @@ const GOOGLE: Record<string, [rating: number, text: string, reply: string][]> = 
     [5, 'A very creative team. Everyone loves our new logo.', 'We are delighted—thank you!'],
   ],
   physio: [
-    [5, 'After six sessions, my back pain is much better. The team is very compassionate!', 'We are so glad to hear that. Keep moving!—the Praxis Sonnenweg team'],
+    [5, 'After six sessions, my back pain is much better. The team is very compassionate!', 'We are so glad to hear that. Keep moving!—the Sun Path Clinic team'],
     [5, 'I booked an appointment online in two minutes and was seen on time. That is how it should be.', 'Thank you! That is exactly why we introduced online booking.'],
     [4, 'Competent care, but parking is limited in the area.', 'Thanks for letting us know! Tip: You can park for two hours free in the Market Square garage with our validation stamp.'],
     [5, 'Wednesday’s back-care class is great—and even fun.', ''],
@@ -227,7 +227,7 @@ const GOOGLE: Record<string, [rating: number, text: string, reply: string][]> = 
     [5, 'Super motivating while still being realistic.', ''],
   ],
   saas: [
-    [5, 'Taktwerk freed us from planning shifts in spreadsheets. Support responds incredibly fast.', 'Thank you! We are glad to hear that.'],
+    [5, 'ShiftWorks freed us from planning shifts in spreadsheets. Support responds incredibly fast.', 'Thank you! We are glad to hear that.'],
     [4, 'Very easy to use, though we still need a payroll integration.', 'Thanks for the feedback. The integration is planned for the first quarter.'],
     [5, 'Shift swaps save our managers hours every week.', ''],
     [5, 'Onboarding took one afternoon, and the whole team was up and running.', 'Thank you—we are delighted to hear it!'],
@@ -238,7 +238,7 @@ const GOOGLE: Record<string, [rating: number, text: string, reply: string][]> = 
     [4, 'Great coffee, but shipping could cost a little less.', 'Thanks! Shipping is free on orders over €40. Hope that helps.'],
     [5, 'Cozy shop with a view of the water and great advice.', ''],
     [5, 'Our corporate gifts were a hit and arrived on time.', 'We are glad to hear it—thanks for your order!'],
-    [5, 'Fördeblick filter coffee is my new favorite.', ''],
+    [5, 'Fjord View filter coffee is my new favorite.', ''],
   ],
 };
 
@@ -280,7 +280,7 @@ export async function seedGoogleReviews(k: Kit) {
 const SOCIAL: Record<string, { tips: string[]; approval: string[] }> = {
   agency: {
     tips: ['💡 Tip: Reply to every Google review, even critical ones. Prospective customers read your responses, too.', 'How quickly does your website load on a phone? More than 3 seconds, and one in two visitors will leave. We will check for free.', 'A contact form with three fields gets more inquiries than one with ten. Less is more!', 'Newsletter subject lines under 40 characters get opened more often. Give it a try.'],
-    approval: ['Before and after: Bäckerei Morgenrot’s new website is live! 🥐 Faster, mobile-friendly, and with online preorders.', 'We are hiring: Junior web designer in Berlin. Apply today!', 'Our free webinar “Get more inquiries from Google” is Thursday. Link in bio.'],
+    approval: ['Before and after: Dawn Bakery’s new website is live! 🥐 Faster, mobile-friendly, and with online preorders.', 'We are hiring: Junior web designer in Berlin. Apply today!', 'Our free webinar “Get more inquiries from Google” is Thursday. Link in bio.'],
   },
   physio: {
     tips: ['Exercise of the week: Cat-cow on all fours—10 reps mobilize your whole spine. 🐈', 'Sitting down right now? Stand up and stretch for a moment—your back will thank you.', 'Did you know? Many health insurers cover up to 80% of preventive care classes.', 'Heat or cold for back pain? Heat usually helps with muscle tension.'],
@@ -295,8 +295,8 @@ const SOCIAL: Record<string, { tips: string[]; approval: string[] }> = {
     approval: ['Our new 30-day challenge starts January 1! Who is in? 🙋', 'Customer story: “I got fitter in 30 days than in two years at the gym.” Thanks, Sophie!', 'Live Q&A on Thursday at 7 p.m. Ask your questions in the comments now.'],
   },
   saas: {
-    tips: ['Build a shift schedule in 10 minutes. Use templates for early, late, and overnight shifts to plan the week in a few clicks.', 'Shift swaps let your team trade shifts themselves—you just approve them.', 'Keep an eye on rest periods: Taktwerk warns you when less than 11 hours fall between shifts.', 'Tip: Subscribe to the calendar to see every shift on your phone.'],
-    approval: ['New in Taktwerk 2.0: shift groups for kitchen, service, and warehouse teams. Join the waitlist!', 'Webinar: Shift planning without spreadsheets, live Wednesday at 11 a.m.', 'Thanks to the 40 teams that already use Taktwerk every day! 🎉'],
+    tips: ['Build a shift schedule in 10 minutes. Use templates for early, late, and overnight shifts to plan the week in a few clicks.', 'Shift swaps let your team trade shifts themselves—you just approve them.', 'Keep an eye on rest periods: ShiftWorks warns you when less than 11 hours fall between shifts.', 'Tip: Subscribe to the calendar to see every shift on your phone.'],
+    approval: ['New in ShiftWorks 2.0: shift groups for kitchen, service, and warehouse teams. Join the waitlist!', 'Webinar: Shift planning without spreadsheets, live Wednesday at 11 a.m.', 'Thanks to the 40 teams that already use ShiftWorks every day! 🎉'],
   },
   shop: {
     tips: ['☕ Brewing tip: 60 g of coffee per liter of water is a reliable starting point for filter coffee.', 'Store coffee in an airtight container in a cool, dark place—but not in the refrigerator.', 'Freshly ground tastes best. Grind only as much as you need right now.', 'For filter coffee, use water at 92–96 °C, just below boiling.'],
@@ -407,7 +407,7 @@ const SEQUENCE: Partial<Record<string, { name: string; steps: Record<string, any
     { type: 'email', delay_days: 7, subject: 'Your quote: any questions?', body: 'Hello {{contact.first_name}} {{contact.last_name}},\n\ndo you have any questions about the quote? Installation is currently available in about six weeks.', reply_in_thread: true },
   ] },
   saas: { name: 'Trial activation', steps: [
-    { type: 'email', delay_days: 0, subject: 'Welcome to Taktwerk: your first schedule in 10 minutes', body: 'Hi {{contact.first_name}},\n\nwe are glad you are trying Taktwerk! Start with a shift template and build your first weekly schedule in ten minutes.' },
+    { type: 'email', delay_days: 0, subject: 'Welcome to ShiftWorks: your first schedule in 10 minutes', body: 'Hi {{contact.first_name}},\n\nwe are glad you are trying ShiftWorks! Start with a shift template and build your first weekly schedule in ten minutes.' },
     { type: 'email', delay_days: 3, subject: 'Tip: Let your team swap shifts', body: 'Hi {{contact.first_name}},\n\nshift swaps let your team trade shifts themselves—you just approve them.' },
     { type: 'call', delay_days: 4, title: 'Trial check-in: questions and next steps' },
     { type: 'email', delay_days: 4, subject: 'Three days left in your trial', body: 'Hi {{contact.first_name}},\n\nyour trial ends in three days. Choose a plan with one click to keep everything running smoothly.' },
@@ -452,7 +452,7 @@ const STOCK: Partial<Record<string, { places: [string, string][]; supplier: stri
   shop: {
     places: [['Roastery warehouse', 'LAG'], ['Shop', 'LAD']],
     supplier: 'North Green Coffee Imports Ltd.',
-    articles: [['RK-BRA-60', 'Brazilian Cerrado green coffee (60 kg bag)', 'bag', 4, 2, 41000], ['RK-ETH-60', 'Ethiopian Sidamo green coffee (60 kg bag)', 'bag', 1, 2, 52000], ['RK-COL-60', 'Colombian Huila green coffee (60 kg bag)', 'bag', 3, 1, 46500], ['VP-500', '500 g kraft valve bag', 'each', 1800, 500, 18], ['VP-250', '250 g kraft valve bag', 'each', 240, 400, 14], ['ET-HB', 'Hafenbohne labels (roll)', 'roll', 6, 2, 2900], ['VK-S', 'Small shipping carton', 'each', 320, 100, 45]],
+    articles: [['RK-BRA-60', 'Brazilian Cerrado green coffee (60 kg bag)', 'bag', 4, 2, 41000], ['RK-ETH-60', 'Ethiopian Sidamo green coffee (60 kg bag)', 'bag', 1, 2, 52000], ['RK-COL-60', 'Colombian Huila green coffee (60 kg bag)', 'bag', 3, 1, 46500], ['VP-500', '500 g kraft valve bag', 'each', 1800, 500, 18], ['VP-250', '250 g kraft valve bag', 'each', 240, 400, 14], ['ET-HB', 'Harbor Bean labels (roll)', 'roll', 6, 2, 2900], ['VK-S', 'Small shipping carton', 'each', 320, 100, 45]],
   },
   craft: {
     places: [['Main workshop warehouse', 'HL'], ['Van 1', 'T1'], ['Van 2', 'T2']],
@@ -514,7 +514,7 @@ const BOARDS: Record<string, [name: string, mermaid: string][]> = {
   craft: [['Solar project workflow', 'flowchart LR\n  A[Inquiry] --> B[On-site visit]\n  B --> C[Quote]\n  C --> D{Project approved?}\n  D -->|Yes| E[Order materials]\n  E --> F[Two-day installation]\n  F --> G[Utility registration]\n  G --> H[Commissioning and handover]\n  D -->|No| I[Follow up in 14 days]']],
   coach: [['Masterclass funnel', 'flowchart LR\n  A[Instagram reel] --> B[Masterclass landing page]\n  B --> C[Registration]\n  C --> D[Live webinar]\n  D --> E{Offer accepted?}\n  E -->|Yes| F[Fit in 30 Days]\n  E -->|No| G[Five-day email series]\n  F --> H[Community and 1:1 upsell]']],
   saas: [
-    ['Taktwerk 2.0 roadmap', 'flowchart TD\n  Q4[Q4: shift groups] --> Q1[Q1: payroll integration]\n  Q1 --> Q2[Q2: shift swap app]\n  Q2 --> Q3[Q3: AI schedule suggestions]'],
+    ['ShiftWorks 2.0 roadmap', 'flowchart TD\n  Q4[Q4: shift groups] --> Q1[Q1: payroll integration]\n  Q1 --> Q2[Q2: shift swap app]\n  Q2 --> Q3[Q3: AI schedule suggestions]'],
     ['Trial customer journey', 'flowchart LR\n  A[Waitlist] --> B[14-day trial]\n  B --> C[Onboarding emails]\n  C --> D[Day 4 check-in call]\n  D --> E{Plan selected?}\n  E -->|Yes| F[Customer]\n  E -->|No| G[Feedback survey]'],
   ],
   shop: [['Coffee bean journey', 'flowchart LR\n  A[Green coffee import] --> B[Thursday roast day]\n  B --> C[Pack and label]\n  C --> D{Sales channel}\n  D --> E[Shop]\n  D --> F[Online store]\n  D --> G[Cafe wholesale]\n  F --> H[Ship with DHL]']],
