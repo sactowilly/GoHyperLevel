@@ -47,22 +47,22 @@ describe('dependencies', () => {
     expect((await dep(c.id, b.id)).status).toBe(200);
     expect((await dep(d.id, c.id)).status).toBe(200);
 
-    expect((await dep(a.id, a.id)).data.error).toContain('sich selbst');
-    expect((await dep(b.id, a.id)).data.error).toContain('gibt es schon');
+    expect((await dep(a.id, a.id)).data.error).toContain('depend on itself');
+    expect((await dep(b.id, a.id)).data.error).toContain('already exists');
     // cycles of every length
-    expect((await dep(a.id, b.id)).data.error).toContain('Zirkelbezug');
-    expect((await dep(a.id, c.id)).data.error).toContain('Zirkelbezug');
-    expect((await dep(a.id, d.id)).data.error).toContain('Zirkelbezug');
+    expect((await dep(a.id, b.id)).data.error).toContain('Dependency cycle');
+    expect((await dep(a.id, c.id)).data.error).toContain('Dependency cycle');
+    expect((await dep(a.id, d.id)).data.error).toContain('Dependency cycle');
     expect((await dep(b.id, d.id)).status).toBe(400);
     // a diamond is fine
     expect((await dep(d.id, a.id)).status).toBe(200);
     // other project
     const other = await project({ name: 'Anderes' });
     const x = await task({ title: 'X', project_id: other.id });
-    expect((await dep(x.id, a.id)).data.error).toContain('innerhalb eines Projekts');
+    expect((await dep(x.id, a.id)).data.error).toContain('within one project');
     // parent and child may not depend on each other
     const kid = await task({ title: 'Kind', project_id: proj.id, parent_id: a.id });
-    expect((await dep(kid.id, a.id)).data.error).toContain('Unter- oder Oberaufgabe');
+    expect((await dep(kid.id, a.id)).data.error).toContain('parent or child task');
     expect((await dep(a.id, kid.id)).status).toBe(400);
     // type and lag
     expect((await dep(kid.id, d.id, { type: 'XX' })).status).toBe(400);

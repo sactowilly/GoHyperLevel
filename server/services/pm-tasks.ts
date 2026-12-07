@@ -588,7 +588,7 @@ export function announceCreated(app: App, t: TaskOut, actor: Actor, opts: { auto
 function notifyAssigned(app: App, t: TaskOut, userIds: string[], actor: Actor) {
   for (const u of userIds) {
     if (u === actor.id) continue;
-    notifyUser(app, { locationId: t.location_id, userId: u, kind: 'assigned', title: `Neue Aufgabe für dich: ${t.title}`, body: `${actor.name} hat dir eine Aufgabe zugewiesen${t.due_at ? ` · fällig ${t.due_at.slice(0, 10).split('-').reverse().join('.')}` : ''}`, taskId: t.id, projectId: t.project_id, ref: `assigned:${t.id}:${u}` });
+    notifyUser(app, { locationId: t.location_id, userId: u, kind: 'assigned', title: `New task assigned to you: ${t.title}`, body: `${actor.name} assigned you a task${t.due_at ? ` · due ${t.due_at.slice(0, 10)}` : ''}`, taskId: t.id, projectId: t.project_id, ref: `assigned:${t.id}:${u}` });
   }
 }
 
@@ -797,7 +797,7 @@ export function updateTask(app: App, locationId: string, taskId: string, b: any,
   if (completedNow) {
     app.events.emit(locationId, 'task.completed', base);
     if (!opts.noRecurrence) spawnNextOccurrence(app, locationId, cur.id, actor, depth, opts.automationChain);
-    notifyWatchers(app, out, actor, `${actor.name} hat „${out.title}“ erledigt`, `done:${out.id}`);
+    notifyWatchers(app, out, actor, `${actor.name} completed “${out.title}”`, `done:${out.id}`);
   } else if (statusChanged) notifyWatchers(app, out, actor, `${actor.name} hat „${out.title}“ auf „${out.status?.name ?? ''}“ gesetzt`, `status:${out.id}:${out.status_id}`);
   if (assigneeDelta?.added.length) {
     app.events.emit(locationId, 'task.assigned', { ...base, userIds: assigneeDelta.added });
@@ -910,7 +910,7 @@ export function addDependency(app: App, locationId: string, taskId: string, b: a
   try {
     const type = cleanDepType(b.type);
     const lag = cleanLag(b.lag);
-    if (related(treeAround(app, locationId, [task.id, on.id]), task.id, on.id)) throw new DepError('ancestor', 'Eine Aufgabe kann nicht von ihrer Unter- oder Oberaufgabe abhängen');
+    if (related(treeAround(app, locationId, [task.id, on.id]), task.id, on.id)) throw new DepError('ancestor', 'A task cannot depend on its parent or child task');
     const existing = depsOf(app, locationId, task.project_id!);
     assertDependency(existing, { task: task.id, on: on.id });
     const row = { id: newId(), location_id: locationId, project_id: task.project_id, task_id: task.id, depends_on: on.id, type, lag, created_at: now() };

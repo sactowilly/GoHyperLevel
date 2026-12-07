@@ -297,8 +297,8 @@ describe('subtasks and hierarchy', () => {
     const b = await task({ title: 'B', project_id: proj.id, parent_id: a.id });
     const c = await task({ title: 'C', project_id: proj.id, parent_id: b.id });
     const patch = (id: string, parent_id: string | null) => api().patch(`/api/pm/tasks/${id}`, { parent_id });
-    expect((await patch(a.id, a.id)).data.error).toContain('eigene Unteraufgabe');
-    expect((await patch(a.id, c.id)).data.error).toContain('Zirkelbezug');
+    expect((await patch(a.id, a.id)).data.error).toContain('own subtask');
+    expect((await patch(a.id, c.id)).data.error).toContain('hierarchy cycle');
     expect((await patch(b.id, c.id)).status).toBe(400);
     expect((await patch(c.id, null)).status).toBe(200);
     expect((await get(c.id)).task.parent_id).toBeNull();
@@ -313,7 +313,7 @@ describe('subtasks and hierarchy', () => {
     for (let i = 2; i <= 6; i++) cur = (await task({ title: `K${i}`, project_id: proj.id, parent_id: cur })).id;
     const tooDeep = await api().post('/api/pm/tasks', { title: 'K7', project_id: proj.id, parent_id: cur });
     expect(tooDeep.status).toBe(400);
-    expect(tooDeep.data.error).toContain('Ebenen');
+    expect(tooDeep.data.error).toContain('levels deep');
     // moving a task with its own subtree under the deep chain counts the subtree too
     const lone = await task({ title: 'Mit Kind', project_id: proj.id, subtasks: ['Kind'] });
     const nearBottom = (await api().get(`/api/pm/tasks?project_id=${proj.id}&q=K5`)).data.tasks[0];

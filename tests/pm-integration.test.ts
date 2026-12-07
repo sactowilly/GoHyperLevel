@@ -341,7 +341,7 @@ describe('MCP tools', () => {
     expect(dep.waits_for[0]).toMatchObject({ task: 'Bilder', type: 'FS' });
     const cycle = await rpc(agency, 'ghl_pm_add_dependency', { location_id: p.A, task_id: byTitle('Bilder').id, depends_on: byTitle('Freigabe').id });
     expect(cycle.isError).toBe(true);
-    expect(cycle.content[0].text).toContain('Zirkelbezug');
+    expect(cycle.content[0].text).toContain('Dependency cycle');
     const gantt = await ok('ghl_pm_gantt', { location_id: p.A, project_id: proj.id });
     expect(gantt.dependencies).toEqual([expect.objectContaining({ task: 'Freigabe', waits_for: 'Bilder', type: 'FS' })]);
 

@@ -47,7 +47,7 @@ export interface Actor {
 /** Who is acting: the signed-in user, or an API key / the system (no user id). */
 export function actorOf(ctx: Pick<Ctx, 'user' | 'via' | 'viaApiKey'>): Actor {
   const real = ctx.user && !String(ctx.user.id).startsWith('key:') ? ctx.user : undefined;
-  return { id: real?.id ?? null, name: ctx.user?.name ?? (ctx.viaApiKey ? 'API-Schlüssel' : 'System'), via: ctx.via };
+  return { id: real?.id ?? null, name: ctx.user?.name ?? (ctx.viaApiKey ? 'API key' : 'System'), via: ctx.via };
 }
 export const SYSTEM: Actor = { id: null, name: 'Automation', via: 'automation' };
 
