@@ -20,30 +20,30 @@ export const LEVELS = ['all', 'team', 'own'] as const;
 export type Level = (typeof LEVELS)[number];
 
 export const ENTITY_LABEL: Record<Entity, string> = { contacts: "Contacts", companies: "Companies", deals: 'Deals', tasks: "Tasks", conversations: "Conversations" };
-export const LEVEL_LABEL: Record<Level, string> = { all: 'Alle sehen', team: 'Nur das Team', own: 'Nur eigene' };
+export const LEVEL_LABEL: Record<Level, string> = { all: 'Everyone', team: 'Team members', own: 'Record owner' };
 
 /** Fields that can be hidden per record type; `custom.<key>` hides one custom field, `custom` all of them. */
 export const HIDEABLE: Record<Entity, { key: string; label: string }[]> = {
   contacts: [
     { key: 'email', label: 'E-Mail' },
     { key: 'phone', label: "Phone" },
-    { key: 'address', label: 'Adresse (mit Ort, PLZ, Land)' },
+    { key: 'address', label: 'Address (city, postal code, country)' },
     { key: 'date_of_birth', label: "Birthday" },
     { key: 'website', label: 'Website' },
-    { key: 'custom', label: 'Alle eigenen Felder' },
+    { key: 'custom', label: 'All custom fields' },
   ],
   companies: [
     { key: 'phone', label: "Phone" },
-    { key: 'address', label: 'Adresse (mit Ort, PLZ, Land)' },
+    { key: 'address', label: 'Address (city, postal code, country)' },
     { key: 'website', label: 'Website' },
-    { key: 'custom', label: 'Alle eigenen Felder' },
+    { key: 'custom', label: 'All custom fields' },
   ],
   deals: [
     { key: 'value', label: "Amount" },
     { key: 'source', label: "Source" },
   ],
   tasks: [{ key: 'description', label: "Description" }],
-  conversations: [{ key: 'preview', label: 'Vorschau der letzten Nachricht' }],
+  conversations: [{ key: 'preview', label: 'Last message preview' }],
 };
 
 export interface RuleSet {

@@ -565,3 +565,7 @@ The full Vitest run completed with 5,144 passed, 652 failed, and 326 skipped tes
 ## Continuation update (2026-12-06, deliverability warnings)
 
 Translated sender-reputation warning labels, generated warning details, and actionable tips that bypass the frontend catalog and appear directly in the deliverability dashboard. Updated the severity label and added a regression assertion for English output. The focused reputation suite passed (12/12), as did server and web TypeScript checks. Android widget-picker images remain visibly German; this runner has no Java/JDK to regenerate them.
+
+## Continuation update (2026-12-06, record-access labels)
+
+Translated the record-access settings API's visibility levels and hidden-field descriptions, plus the matching screen-reader label. The level keys and access behavior are unchanged. The focused record-access suite passed (21/21). The full suite remains noisy as described above, and Android widget previews remain a confirmed German visual-asset gap.

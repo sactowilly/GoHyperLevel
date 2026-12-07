@@ -22,6 +22,9 @@ const turnOff = () => setAccess(r, { enabled: false });
 
 describe('record access – defaults', () => {
   it('is off by default: everybody sees everything', async () => {
+    const accessInfo = (await r.admin('GET', '/api/sales/access')).data;
+    expect(accessInfo.levels.map((x: any) => x.label)).toEqual(['Everyone', 'Team members', 'Record owner']);
+    expect(accessInfo.entities.find((x: any) => x.key === 'conversations').hideable).toContainEqual({ key: 'preview', label: 'Last message preview' });
     const me = await r.alice('GET', '/api/sales/access/me');
     expect(me.data).toMatchObject({ restricted: false, enabled: false });
     const list = await r.alice('GET', '/api/contacts?limit=100');

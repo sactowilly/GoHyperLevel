@@ -33,7 +33,7 @@ function RuleBox({ info, rules, onChange, inherit }: { info: any; rules: RuleSet
                 <b>{e.label}</b>
               </td>
               <td>
-                <select aria-label={`Sichtbarkeit ${e.label}`} value={rules.levels[e.key] ?? ''} onChange={(ev) => onChange({ ...rules, levels: { ...rules.levels, [e.key]: ev.target.value } })}>
+                <select aria-label={`Visibility for ${e.label}`} value={rules.levels[e.key] ?? ''} onChange={(ev) => onChange({ ...rules, levels: { ...rules.levels, [e.key]: ev.target.value } })}>
                   {inherit && <option value="">Use default</option>}
                   {info.levels.map((l: any) => (
                     <option key={l.key} value={l.key}>
