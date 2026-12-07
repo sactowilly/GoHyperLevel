@@ -375,7 +375,7 @@ export function describe(n: Node, names: { campaign?: (id: string) => string; fo
     case 'activity': s = c.op === 'never' ? 'noch nie aktiv' : c.op === 'within' ? `aktiv in den letzten ${c.days} Tagen` : `seit ${c.days} Tagen inaktiv`; break;
     case 'created': s = c.op === 'within' ? `angelegt in den letzten ${c.days} Tagen` : `angelegt vor mehr als ${c.days} Tagen`; break;
     case 'engagement': s = c.state === 'active' ? `hat in den letzten ${c.days} Tagen geöffnet oder geklickt` : `hat in ${c.days} Tagen ${c.min_received ?? 3}+ Mails bekommen, aber nie geöffnet oder geklickt`; break;
-    case 'email_check': s = c.verdict === 'unchecked' ? 'E-Mail-Adresse noch nicht geprüft' : `E-Mail-Adresse ${c.verdict === 'ok' ? "OK" : c.verdict === 'risky' ? 'riskant' : 'ungültig'}`; break;
+    case 'email_check': s = c.verdict === 'unchecked' ? 'Email address not checked yet' : `Email address ${c.verdict === 'ok' ? 'OK' : c.verdict === 'risky' ? 'risky' : 'invalid'}`; break;
     case 'dnd': s = c.value === false ? 'ohne „Nicht stören“' : 'mit „Nicht stören“'; break;
     case 'segment': s = `ist in Segment „${names.segment?.(c.segment_id) ?? c.segment_id}“`; break;
   }

@@ -585,3 +585,11 @@ Translated the review-source names shown in seeded demo accounts to “Industry 
 ## Continuation update (2026-12-06, MCP validation)
 
 Translated MCP invalid-argument type descriptions and updated the compact tool-search guidance. The search still accepts legacy German keywords, but all displayed guidance is English. Updated stale regression expectations and kept the agency `location_id` hint useful with the English API error. The complete MCP sweep passed (13/13), including the tool-catalog contract sweep; server TypeScript verification follows this batch.
+
+## Continuation update (2026-12-06, email validation)
+
+Translated email-address syntax and DNS validation messages, deliverability risk explanations, verdict labels, campaign skip reasons, and segment summaries to English. Updated the deliverability verdict badge while preserving verdict keys and validation behavior. The focused validation and deliverability suites passed (26/26); app-wide i18n, docs, TypeScript checks, and the full production asset pipeline passed. The build reports the existing ~700 KB engine chunk warning.
+
+## Continuation update (2026-12-06, MCP client errors)
+
+Translated MCP client protocol, connection, and OAuth error messages to English while preserving error codes, HTTP status values, and protocol behavior. Updated the stale authentication-message assertion. The MCP client suite passed (23/23) and the MCP OAuth suite passed (14/14); the combined production pipeline is being rerun.

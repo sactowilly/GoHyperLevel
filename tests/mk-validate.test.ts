@@ -32,7 +32,7 @@ describe('address syntax', () => {
     expect(parseEmail('kontakt@bäckerei-müller.de')).toMatchObject({ ok: true, domain: 'xn--bckerei-mller-bfb28a.de' });
   });
 
-  it('refuses what cannot work, with a German reason', () => {
+  it('refuses what cannot work, with an English reason', () => {
     const bad = ['', 'max', 'max@', '@firma.de', 'max@@firma.de', 'a@b@firma.de', 'max@firma', 'max@firma..de', 'max@-firma.de', 'max@firma.d', 'max meier@firma.de', '.max@firma.de', 'max.@firma.de', 'ma..x@firma.de', 'max@firma.de.', 'max@fir ma.de', `${'a'.repeat(65)}@firma.de`, `max@${'a'.repeat(64)}.de`, `${'a'.repeat(250)}@firma.de`];
     for (const e of bad) {
       const p = parseEmail(e);
@@ -44,6 +44,8 @@ describe('address syntax', () => {
       expect(p.ok, e).toBe(false);
       if (!p.ok) expect(p.issues[0].text.length, e).toBeGreaterThan(5);
     }
+    expect(parseEmail('')).toMatchObject({ ok: false, issues: [{ text: 'No address provided' }] });
+    expect(parseEmail('max')).toMatchObject({ ok: false, issues: [{ text: 'The @ sign is missing' }] });
     expect(checkStatic('max@firma').verdict).toBe('invalid');
   });
 });

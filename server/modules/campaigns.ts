@@ -230,7 +230,7 @@ export const campaignsModule: Module = {
       const stored = channel === 'whatsapp' ? get(ctx.locationId, ctx.params.id)?.wa_template : undefined;
       const wa = { category: stored?.category ?? (typeof ctx.body.wa_category === 'string' ? ctx.body.wa_category : undefined) };
       const blocked = blockedContacts(app, { location_id: ctx.locationId, channel, wa_template: wa }, withAddress);
-      const noConsent = [...blocked.values()].filter((r) => !/E-Mail-Adresse/.test(r)).length;
+      const noConsent = [...blocked.values()].filter((r) => !/^(Invalid email address|Email address is (?:disposable|a role address))/.test(r)).length;
       const badAddress = blocked.size - noConsent;
       return { total: list.length, reachable: withAddress.length - blocked.size, ...(noConsent ? { no_consent: noConsent } : {}), ...(badAddress ? { bad_address: badAddress } : {}) };
     });

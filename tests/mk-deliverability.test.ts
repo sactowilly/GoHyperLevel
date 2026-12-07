@@ -287,7 +287,7 @@ describe('address checks', () => {
     expect(mails.map((m) => m.to).sort()).toEqual(['info@kunde.example', 'ok1@kunde.example', 'wegwerf@yopmail.com']);
     const rec = (await t.api.get(`/api/campaigns/${c.id}/recipients`)).data.find((r: any) => r.contact_id === bad);
     expect(rec).toMatchObject({ status: 'skipped' });
-    expect(rec.error).toContain('E-Mail-Adresse ungültig');
+    expect(rec.error).toContain('Invalid email address');
 
     // Disposable and role addresses are only skipped when the sub-account says so.
     await t.api.put('/api/deliverability/settings', { validation: { exclude_disposable: true, exclude_role: true } });

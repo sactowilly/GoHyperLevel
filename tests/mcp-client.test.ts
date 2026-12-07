@@ -186,7 +186,7 @@ describe('MCP servers: add, test, tools', () => {
     await t.api.patch(`/api/mcp-servers/${sid}`, { secret: 'wrong' });
     const r = await t.api.post('/api/mcp-servers/call', { server_id: sid, tool: 'echo', arguments: { text: 'x' } });
     expect(r.status).toBe(409);
-    expect(r.data.error).toMatch(/Anmeldung/);
+    expect(r.data.error).toMatch(/authentication/i);
     await t.api.patch(`/api/mcp-servers/${sid}`, { secret: 'secret-token-1' });
   });
 

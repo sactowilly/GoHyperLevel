@@ -161,18 +161,18 @@ export function addressBlocks(app: App, locationId: string, contacts: { id: stri
     if (s.exclude_invalid) {
       const err = st.issues.find((i) => i.level === 'error');
       if (err) {
-        out.set(c.id, `E-Mail-Adresse ungültig: ${err.text}`);
+        out.set(c.id, `Invalid email address: ${err.text}`);
         continue;
       }
       const row = stored.get(c.id);
       if (row && row.email === c.email && row.verdict === 'invalid') {
         const issues: Check['issues'] = JSON.parse(row.issues || '[]');
-        out.set(c.id, `E-Mail-Adresse ungültig: ${issues.find((i) => i.level === 'error')?.text ?? 'kann keine E-Mails empfangen'}`);
+        out.set(c.id, `Invalid email address: ${issues.find((i) => i.level === 'error')?.text ?? 'cannot receive email'}`);
         continue;
       }
     }
-    if (s.exclude_disposable && st.disposable) out.set(c.id, 'E-Mail-Adresse ist eine Wegwerf-Adresse');
-    else if (s.exclude_role && st.role) out.set(c.id, 'E-Mail-Adresse ist eine Funktionsadresse (z. B. info@)');
+    if (s.exclude_disposable && st.disposable) out.set(c.id, 'Email address is disposable');
+    else if (s.exclude_role && st.role) out.set(c.id, 'Email address is a role address (e.g. info@)');
   }
   return out;
 }
