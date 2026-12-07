@@ -31,18 +31,18 @@ export const MAIL_PROVIDERS: Record<MailProvider, MailProviderInfo> = {
   resend: {
     label: 'Resend',
     secrets: [
-      { key: 'api_key', label: 'API-Schlüssel', pattern: /^re_[\w]{8,100}$/, hint: 're_…' },
-      { key: 'webhook_secret', label: 'Webhook-Signing-Secret', pattern: /^whsec_[A-Za-z0-9+/=]{16,200}$/, hint: 'whsec_… (Webhooks → Signing Secret)', optional: true },
+      { key: 'api_key', label: 'API key', pattern: /^re_[\w]{8,100}$/, hint: 're_…' },
+      { key: 'webhook_secret', label: 'Webhook signing secret', pattern: /^whsec_[A-Za-z0-9+/=]{16,200}$/, hint: 'whsec_… (Webhooks → Signing Secret)', optional: true },
     ],
     config: [],
-    signed: 'Svix-Signatur (svix-id, svix-timestamp, svix-signature)',
+    signed: 'Svix signature (svix-id, svix-timestamp, svix-signature)',
     inbound: false,
   },
   postmark: {
     label: 'Postmark',
-    secrets: [{ key: 'server_token', label: 'Server-API-Token', pattern: /^[\w-]{20,64}$/ }],
+    secrets: [{ key: 'server_token', label: 'Server API token', pattern: /^[\w-]{20,64}$/ }],
     config: [{ key: 'message_stream', label: 'Message Stream', pattern: /^[\w-]{1,50}$/, hint: 'outbound', optional: true }],
-    signed: 'Geheimer Schlüssel in der Webhook-Adresse (Postmark signiert nicht)',
+    signed: 'Secret in the webhook URL (Postmark does not sign webhooks)',
     inbound: true,
   },
   ses: {
@@ -53,30 +53,30 @@ export const MAIL_PROVIDERS: Record<MailProvider, MailProviderInfo> = {
     ],
     config: [
       { key: 'region', label: 'Region', pattern: /^[a-z]{2}(-[a-z]+)+-\d$/, hint: 'eu-central-1' },
-      { key: 'configuration_set', label: 'Configuration Set (für Zustell-Meldungen)', pattern: /^[\w-]{1,64}$/, optional: true },
-      { key: 'topic_arn', label: 'SNS-Topic-ARN (nur diese Meldungen annehmen)', pattern: /^arn:aws(-cn)?:sns:[a-z0-9-]+:\d{12}:[\w-]{1,256}$/, optional: true },
+      { key: 'configuration_set', label: 'Configuration set (for delivery notifications)', pattern: /^[\w-]{1,64}$/, optional: true },
+      { key: 'topic_arn', label: 'SNS topic ARN (accept notifications from this topic only)', pattern: /^arn:aws(-cn)?:sns:[a-z0-9-]+:\d{12}:[\w-]{1,256}$/, optional: true },
     ],
-    signed: 'Signatur von Amazon SNS (Zertifikat von sns.<region>.amazonaws.com) + Schlüssel in der Adresse',
+    signed: 'Amazon SNS signature (certificate from sns.<region>.amazonaws.com) plus secret in the URL',
     inbound: true,
   },
   brevo: {
     label: 'Brevo',
-    secrets: [{ key: 'api_key', label: 'API-Schlüssel', pattern: /^xkeysib-[\w-]{20,200}$/, hint: 'xkeysib-…' }],
+    secrets: [{ key: 'api_key', label: 'API key', pattern: /^xkeysib-[\w-]{20,200}$/, hint: 'xkeysib-…' }],
     config: [],
-    signed: 'Geheimer Schlüssel in der Webhook-Adresse',
+    signed: 'Secret in the webhook URL',
     inbound: true,
   },
   mailgun: {
     label: 'Mailgun',
     secrets: [
-      { key: 'api_key', label: 'API-Schlüssel', pattern: /^[\w-]{20,100}$/ },
+      { key: 'api_key', label: 'API key', pattern: /^[\w-]{20,100}$/ },
       { key: 'webhook_signing_key', label: 'HTTP Webhook Signing Key', pattern: /^[\w-]{20,100}$/, optional: true },
     ],
     config: [
-      { key: 'domain', label: 'Versand-Domain', pattern: /^(?=.{3,253}$)[a-z0-9-]+(\.[a-z0-9-]+)+$/i, hint: 'mg.example.com' },
+      { key: 'domain', label: 'Sending domain', pattern: /^(?=.{3,253}$)[a-z0-9-]+(\.[a-z0-9-]+)+$/i, hint: 'mg.example.com' },
       { key: 'region', label: 'Region', options: [['eu', 'EU (api.eu.mailgun.net)'], ['us', 'USA (api.mailgun.net)']] },
     ],
-    signed: 'HMAC-Signatur (timestamp + token) mit dem Webhook Signing Key',
+    signed: 'HMAC signature (timestamp + token) using the webhook signing key',
     inbound: true,
   },
 };
@@ -217,24 +217,24 @@ export async function testMail(p: MailProvider, c: MailCreds, fetcher: FetchLike
     case 'resend': {
       const j = await readJson(await fetcher('https://api.resend.com/domains', { headers: { authorization: `Bearer ${c.secrets.api_key}` }, signal: T() }), 'Resend');
       const list: any[] = Array.isArray(j.data) ? j.data : [];
-      return list.length ? `Domains: ${list.slice(0, 5).map((d) => `${d.name} (${d.status === 'verified' ? 'bestätigt' : d.status})`).join(', ')}` : 'Verbunden – noch keine Domain bestätigt';
+      return list.length ? `Domains: ${list.slice(0, 5).map((d) => `${d.name} (${d.status === 'verified' ? 'verified' : d.status})`).join(', ')}` : 'Connected; no domain has been verified yet';
     }
     case 'postmark': {
       const j = await readJson(await fetcher('https://api.postmarkapp.com/server', { headers: { accept: 'application/json', 'x-postmark-server-token': c.secrets.server_token }, signal: T() }), 'Postmark', (x) => x?.Message);
-      return `Server „${j.Name ?? '?'}“`;
+      return `Server “${j.Name ?? '?'}”`;
     }
     case 'ses': {
       const j = await ses(fetcher, c, 'GET', '/v2/email/account');
-      const quota = j.SendQuota?.Max24HourSend ? ` · max. ${j.SendQuota.Max24HourSend} pro Tag` : '';
-      return `SES ${c.config.region}: ${j.ProductionAccessEnabled ? 'Produktion' : 'Sandbox – nur an bestätigte Adressen'}${quota}`;
+      const quota = j.SendQuota?.Max24HourSend ? ` · max. ${j.SendQuota.Max24HourSend} per day` : '';
+      return `SES ${c.config.region}: ${j.ProductionAccessEnabled ? 'production' : 'sandbox – verified addresses only'}${quota}`;
     }
     case 'brevo': {
       const j = await readJson(await fetcher('https://api.brevo.com/v3/account', { headers: { accept: 'application/json', 'api-key': c.secrets.api_key }, signal: T() }), 'Brevo');
-      return `Konto ${j.email ?? ''}${j.companyName ? ` (${j.companyName})` : ''}`.trim();
+      return `Account ${j.email ?? ''}${j.companyName ? ` (${j.companyName})` : ''}`.trim();
     }
     case 'mailgun': {
       const j = await readJson(await fetcher(`https://${mailgunHost(c)}/v3/domains/${encodeURIComponent(c.config.domain)}`, { headers: { authorization: `Basic ${Buffer.from(`api:${c.secrets.api_key}`).toString('base64')}` }, signal: T() }), 'Mailgun');
-      return `Domain ${j.domain?.name ?? c.config.domain} (${j.domain?.state === 'active' ? 'aktiv' : (j.domain?.state ?? '?')})`;
+      return `Domain ${j.domain?.name ?? c.config.domain} (${j.domain?.state === 'active' ? 'active' : (j.domain?.state ?? '?')})`;
     }
   }
 }
@@ -457,7 +457,7 @@ export async function parseSesMessage(message: string): Promise<MailWebhook> {
     case 'Complaint':
       return { events: [{ providerId: id, status: 'complained' }], inbound: [] };
     case 'Reject':
-      return { events: [{ providerId: id, status: 'failed', reason: String(n.reject?.reason ?? 'Von SES abgelehnt') }], inbound: [] };
+      return { events: [{ providerId: id, status: 'failed', reason: String(n.reject?.reason ?? 'Rejected by SES') }], inbound: [] };
   }
   return { events: [], inbound: [] };
 }

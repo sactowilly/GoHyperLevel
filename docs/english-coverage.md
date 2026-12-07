@@ -592,4 +592,8 @@ Translated email-address syntax and DNS validation messages, deliverability risk
 
 ## Continuation update (2026-12-06, MCP client errors)
 
-Translated MCP client protocol, connection, and OAuth error messages to English while preserving error codes, HTTP status values, and protocol behavior. Updated the stale authentication-message assertion. The MCP client suite passed (23/23) and the MCP OAuth suite passed (14/14); the combined production pipeline is being rerun.
+Translated MCP client protocol, connection, and OAuth error messages to English while preserving error codes, HTTP status values, and protocol behavior. Updated the stale authentication-message assertion. The MCP client suite passed (23/23) and the MCP OAuth suite passed (14/14); the combined production pipeline passed.
+
+## Continuation update (2026-12-06, OpenAI and email provider copy)
+
+Translated OpenAI model-picker labels, quota and API errors, generated-response failure messages, and transactional email provider field labels, webhook descriptions, connection statuses, and catalog guidance. Provider keys, model IDs, API fields, and status codes remain unchanged. Focused OpenAI and email provider suites passed (19/19), as did the production build pipeline, app-wide i18n check, docs checker, and server TypeScript check. The build reports the existing ~700 KB engine chunk warning.

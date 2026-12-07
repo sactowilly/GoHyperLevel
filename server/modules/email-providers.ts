@@ -5,15 +5,15 @@ import { MAIL_PROVIDERS, isMailProvider, parseBrevo, parseMailgun, parseMultipar
 import { receiveMessage, type OutMail } from '../services/messaging.js';
 
 /**
- * Transactional email APIs as senders per sub-account (Einstellungen → E-Mail & SMS → Anbieter):
+ * Transactional email APIs as senders per sub-account (Settings → Email & SMS → Providers):
  * Resend, Postmark, Amazon SES, Brevo, Mailgun. The chosen provider plugs into deliverEmail via
  * app.services.emailTransports. One webhook address per provider takes delivery reports (delivered,
- * bounced, complaint → message status; hard bounce/complaint → „Nicht stören“) and, where the
+ * bounced, complaint → message status; hard bounce/complaint → Do Not Disturb) and, where the
  * provider offers it, inbound mail (alternative to IMAP).
  */
 
 const chan = (p: MailProvider) => `mail:${p}`;
-const SETTINGS = 'Einstellungen → E-Mail & SMS';
+const SETTINGS = 'Settings → Email & SMS';
 
 export function mailCreds(a: ChannelAccount) {
   return { secrets: a.secrets, config: a.config };
@@ -205,7 +205,7 @@ export const emailProvidersModule: Module = {
                 const r = await fetcher()(String(body.SubscribeURL), { signal: AbortSignal.timeout(10_000) });
                 if (!r.ok) throw new Error(`SNS ${r.status}`);
               } catch (e) {
-                noteError(app, loc, chan(p), `SNS-Abo nicht bestätigt: ${(e as Error).message}`);
+                noteError(app, loc, chan(p), `SNS subscription not confirmed: ${(e as Error).message}`);
                 throw new HttpError(502, "SNS subscription not confirmed");
               }
               noteWebhook(app, loc, chan(p));
@@ -238,13 +238,13 @@ export const emailProvidersModule: Module = {
       {
         entry: {
           key: 'mail_providers',
-          name: 'E-Mail-Anbieter (Resend, Postmark, SES, Brevo, Mailgun)',
-          category: 'Kommunikation',
+          name: 'Email providers (Resend, Postmark, SES, Brevo, Mailgun)',
+          category: 'Communication',
           icon: 'email',
           scope: 'location',
           setup: { location: 'settings/messaging' },
-          description: 'Transaktionaler Versand über eine E-Mail-API mit Zustell-Meldungen (zugestellt, Bounce, Spam → „Nicht stören“) und optional eingehenden Mails per Webhook.',
-          credentials: 'API-Schlüssel des Anbieters und bestätigte Absender-Adresse unter Einstellungen → E-Mail & SMS; Webhook-Adresse beim Anbieter eintragen.',
+          description: 'Transactional email delivery through an email API, with delivery notifications (delivered, bounced, spam → Do Not Disturb) and optional inbound mail through a webhook.',
+          credentials: 'Add the provider API key and a verified sender address under Settings → Email & SMS, then register the webhook URL with the provider.',
           docs: 'docs/channels.md#email-providers',
         },
         location: (_ctx: Ctx, loc: string) => providerProbe(app, loc),
@@ -255,9 +255,9 @@ export const emailProvidersModule: Module = {
 
 function providerProbe(app: App, loc: string) {
   const p = app.location(loc)?.settings.email?.provider;
-  if (!isMailProvider(p)) return { status: 'info' as const, detail: p === 'smtp' ? 'SMTP aktiv' : 'Kein API-Anbieter gewählt' };
+  if (!isMailProvider(p)) return { status: 'info' as const, detail: p === 'smtp' ? 'SMTP active' : 'No API provider selected' };
   const a = getAccount(app, loc, chan(p));
-  if (!mailConfigured(p, a)) return { status: 'partial' as const, detail: `${MAIL_PROVIDERS[p].label} unvollständig` };
+  if (!mailConfigured(p, a)) return { status: 'partial' as const, detail: `${MAIL_PROVIDERS[p].label} is incomplete` };
   if (a.last_error) return { status: 'partial' as const, detail: `${MAIL_PROVIDERS[p].label}: ${a.last_error.slice(0, 80)}` };
-  return { status: 'ok' as const, detail: `${MAIL_PROVIDERS[p].label}${a.last_webhook_at ? ' · Meldungen kommen an' : ' · noch keine Zustell-Meldung'}` };
+  return { status: 'ok' as const, detail: `${MAIL_PROVIDERS[p].label}${a.last_webhook_at ? ' · notifications are arriving' : ' · no delivery notification yet'}` };
 }
