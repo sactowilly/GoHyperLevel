@@ -160,10 +160,10 @@ describe('with the (fake) engines', () => {
     await maria('POST', `/api/office/files/${f.id}/lock`);
     const r = await admin('POST', `/api/office/files/${f.id}/edit`, { commands: [{ command: 'format.bold' }] });
     expect(r.status).toBe(423);
-    expect(r.data.error).toMatch(/^Maria Muster bearbeitet die Datei gerade/);
+    expect(r.data.error).toMatch(/^Maria Muster is editing this file/);
     const viaMcp = await mcp('ghl_office_edit', { location_id: A, file_id: f.id, commands: [{ command: 'format.bold' }] });
     expect(viaMcp.ok).toBe(false);
-    expect(viaMcp.text).toContain('Maria Muster bearbeitet die Datei gerade');
+    expect(viaMcp.text).toContain('Maria Muster is editing this file');
     // Maria's own agent may edit her checked-out file
     const ok = await maria('POST', `/api/office/files/${f.id}/edit`, { commands: [{ command: 'format.bold' }] });
     expect(ok.status).toBe(200);

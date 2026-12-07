@@ -521,3 +521,9 @@ The whole-repository audit reports 2,996 display candidates, 13,094 translation-
 Updated `scripts/ios-shots.mjs` to use the English menu, install-sheet, keyboard-shortcut and dialog labels, and replaced its German sample reply with English copy. The iPhone 15 touch-check run confirmed the install sheet, installed-app state, keyboard behavior, form sizing, and pull-to-refresh in English; one existing check still fails because some buttons or bottom-bar targets are shorter than 44 px. That layout assertion is unrelated to language and remains open.
 
 Translated the Android reviews-widget count label to English and translated its surrounding source comments. The widget source scan found no other German-character display strings; legacy feedback category and status keys remain unchanged because the Android client sends them to existing API endpoints. The 13 Android widget-picker preview images still contain German text. The repository already includes `PreviewImagesTest` to render previews from the actual widget UI, but running it requires Java: `gradlew testDebugUnitTest --tests '*PreviewImagesTest*'` stopped before Gradle with `JAVA_HOME is not set and no 'java' command could be found`. The images have therefore not been regenerated or verified from the updated widget source in this environment.
+
+## Continuation update (2026-12-06, Agent guide and Office lock errors)
+
+Translated German UI references and examples in the Agent guide while preserving its existing anchor IDs. Source review also found a file-lock error that bypassed the frontend catalog; it now returns English copy, and its regression expectations were updated.
+
+The app-wide i18n checker, 147-file docs checker, server TypeScript check, and `git diff --check` passed. The focused Office Vitest files produced no test output during startup and were interrupted; their tests are not reported as passing. The Android preview images and full English-only audit remain open.

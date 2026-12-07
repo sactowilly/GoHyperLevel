@@ -218,7 +218,7 @@ describe('edit lock and comments', () => {
     // the admin's save, lock and delete are refused while Maria holds it
     const save = await admin('POST', `/api/office/files/${f.id}/versions`, { data: blankFile('xlsx').toString('base64') });
     expect(save.status).toBe(423);
-    expect(save.data.error).toMatch(/^Maria Muster bearbeitet die Datei gerade/);
+    expect(save.data.error).toMatch(/^Maria Muster is editing this file/);
     expect(save.data.locked_by).toBe('Maria Muster');
     expect((await admin('POST', `/api/office/files/${f.id}/lock`)).status).toBe(423);
     expect((await admin('DELETE', `/api/office/files/${f.id}`)).status).toBe(423);
