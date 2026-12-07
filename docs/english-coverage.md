@@ -569,3 +569,7 @@ Translated sender-reputation warning labels, generated warning details, and acti
 ## Continuation update (2026-12-06, record-access labels)
 
 Translated the record-access settings API's visibility levels and hidden-field descriptions, plus the matching screen-reader label. The level keys and access behavior are unchanged. The focused record-access suite passed (21/21). The full suite remains noisy as described above, and Android widget previews remain a confirmed German visual-asset gap.
+
+## Continuation update (2026-12-06, SEPA OpenAPI)
+
+Translated the SEPA API's human-readable OpenAPI summaries and field guidance into English. Routes, field names, scheme and sequence enums, and banking identifiers are unchanged. The focused schema regression passed (1/1), as did the app-wide i18n checker and server TypeScript check. Full production-build verification follows this change.
