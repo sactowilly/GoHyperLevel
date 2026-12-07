@@ -597,3 +597,7 @@ Translated MCP client protocol, connection, and OAuth error messages to English 
 ## Continuation update (2026-12-06, OpenAI and email provider copy)
 
 Translated OpenAI model-picker labels, quota and API errors, generated-response failure messages, and transactional email provider field labels, webhook descriptions, connection statuses, and catalog guidance. Provider keys, model IDs, API fields, and status codes remain unchanged. Focused OpenAI and email provider suites passed (19/19), as did the production build pipeline, app-wide i18n check, docs checker, and server TypeScript check. The build reports the existing ~700 KB engine chunk warning.
+
+## Continuation update (2026-12-07, MCP presets)
+
+Translated remote MCP preset names, setup hints, notes, and the generated external-tool source label to English. Server IDs, URLs, auth modes, and provider catalog keys are unchanged. The MCP client suite passed (23/23). Android CI exposed one stale test expecting a German substring in an English API error; updated that assertion to the current English response. CI rerun will verify Android, Docker ARM64, and full application checks.

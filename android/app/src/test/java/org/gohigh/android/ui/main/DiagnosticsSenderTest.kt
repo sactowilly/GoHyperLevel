@@ -92,7 +92,7 @@ class DiagnosticsSenderTest {
         val g = graph("ghm_test")
         val message = DiagnosticsSender.send(app, g, DiagnosticsSender.report(g, oldWebView, null))
         assertTrue(message, message.startsWith("Could not send"))
-        assertTrue(message.contains("kurz warten"))
+        assertTrue(message.contains("Please wait"))
         assertEquals(Intent.ACTION_CHOOSER, shadowOf(app).nextStartedActivity.action)
     }
 

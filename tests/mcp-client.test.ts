@@ -63,13 +63,15 @@ describe('MCP client: pure helpers', () => {
     b.close();
   });
 
-  it('presets name docs, mark OAuth and use catalogue ids for „Konto anlegen“', () => {
+  it('presets include docs, OAuth metadata, and provider catalog ids', () => {
     const ids = new Set(REFERRAL_PROVIDERS.map((p) => p.id));
     for (const id of ['anythingmcp', 'github', 'notion', 'linear', 'atlassian', 'zapier', 'make', 'stripe', 'supabase', 'sentry', 'cloudflare']) expect(MCP_PRESETS.map((p) => p.id)).toContain(id);
     for (const p of MCP_PRESETS) {
       expect(p.docs).toMatch(/^https:\/\//);
       if (p.signup) expect(ids.has(p.signup), p.id).toBe(true);
     }
+    expect(MCP_PRESETS.find((p) => p.id === 'anythingmcp')?.note).toContain('Self-hosted MCP gateway');
+    expect(MCP_PRESETS.find((p) => p.id === 'stripe')?.token_hint).toContain('Restricted key');
     expect(MCP_PRESETS.filter((p) => p.auth === 'oauth').map((p) => p.id)).toEqual(expect.arrayContaining(['notion', 'atlassian', 'sentry']));
     expect(ids.has('nango')).toBe(true);
   });
@@ -233,7 +235,7 @@ describe('MCP servers: add, test, tools', () => {
     const echo = tools.find((x) => x.name === 'ext_fake_bearer_echo')!;
     expect(echo.annotations).toEqual({ readOnlyHint: true });
     expect(echo.input_schema).toMatchObject({ type: 'object', required: ['text'] });
-    expect(echo.description).toMatch(/^\[Externer MCP-Server „Fake Bearer“\]/);
+    expect(echo.description).toMatch(/^\[External MCP server “Fake Bearer”\]/);
     const out = await tools.find((x) => x.name === 'ext_fake_bearer_injection')!.run({});
     const env = JSON.parse(out.content);
     expect(env).toMatchObject({ type: 'external_tool_result', untrusted: true, source: 'mcp:fake_bearer/injection' });
