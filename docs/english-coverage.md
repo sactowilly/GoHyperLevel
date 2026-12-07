@@ -561,3 +561,7 @@ Continued through public community experiences: default channels and empty chann
 Translated the community portal's relative-time labels (from "just now" through years ago), channel accessibility label, and team-only posting hint. Updated the stale word-filter expectation after confirming the returned error is already English. The full focused community and PWA suites passed (29/29), along with the app-wide i18n checker, documentation checker, server TypeScript check, and production build for the preceding checkpoint. Further app-wide source and asset review remains necessary.
 
 The full Vitest run completed with 5,144 passed, 652 failed, and 326 skipped tests (217 failed files; 25 unhandled errors). It includes many assertions that still expect German after existing code began returning English, plus environment/network failures (for example, Bash is unavailable on this Windows runner and some loopback fetches were refused) and unrelated timeouts. This run is not a passing full-suite result; the focused community tests above pass.
+
+## Continuation update (2026-12-06, deliverability warnings)
+
+Translated sender-reputation warning labels, generated warning details, and actionable tips that bypass the frontend catalog and appear directly in the deliverability dashboard. Updated the severity label and added a regression assertion for English output. The focused reputation suite passed (12/12), as did server and web TypeScript checks. Android widget-picker images remain visibly German; this runner has no Java/JDK to regenerate them.

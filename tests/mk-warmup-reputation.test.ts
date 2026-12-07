@@ -95,6 +95,11 @@ describe('reputation: thresholds and warnings', () => {
     expect(j.level).toBe('critical');
     expect(j.issues.map((i) => i.metric).sort()).toEqual(['bounce', 'complaint', 'unsubscribe']);
     for (const i of j.issues) expect(i.tip.length).toBeGreaterThan(30);
+    expect(j.issues.find((i) => i.metric === 'bounce')).toMatchObject({
+      text: 'Bounce-Rate 6 % (critical from 5 %)',
+      tip: expect.stringContaining('Too many addresses cannot receive mail.'),
+    });
+    expect(LEVEL_LABEL.critical).toBe('Critical');
   });
 
   it('says "zu wenig Daten" for small sends, but still warns when complaints pile up', () => {
@@ -103,7 +108,7 @@ describe('reputation: thresholds and warnings', () => {
     expect(few.level).toBe('few');
     expect(few.issues).toEqual([]);
     expect(judge({ sent: 40, bounced: 0, complained: 2, unsubscribed: 0, opened: 5, clicked: 1 }).level).toBe('critical');
-    expect(LEVEL_LABEL.few).toBe('zu wenig Daten');
+    expect(LEVEL_LABEL.few).toBe('too little data');
   });
 
   it('orders levels', () => {

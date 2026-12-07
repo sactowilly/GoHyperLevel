@@ -21,15 +21,15 @@ export type Metric = 'bounce' | 'complaint' | 'unsubscribe';
 export const THRESHOLDS: Record<Metric, { warn: number; critical: number; label: string }> = {
   bounce: { warn: 0.02, critical: 0.05, label: 'Bounce-Rate' },
   complaint: { warn: 0.001, critical: 0.003, label: "Spam complaints" },
-  unsubscribe: { warn: 0.005, critical: 0.01, label: 'Abmelderate' },
+  unsubscribe: { warn: 0.005, critical: 0.01, label: 'Unsubscribe rate' },
 };
 /** Below this many sent mails a rate says little; the level is "few" (unless complaints already pile up). */
 export const MIN_SAMPLE = 100;
 
 const TIPS: Record<Metric, string> = {
-  bounce: 'Zu viele Adressen sind unzustellbar. Adressen prüfen (Zustellbarkeit → Adressprüfung), alte oder gekaufte Listen nicht verwenden und Kontakte mit wiederholten Soft Bounces ausschließen.',
-  complaint: 'Zu viele Empfänger markieren die Mail als Spam. Nur an Kontakte mit Einwilligung senden, den Abmeldelink gut sichtbar halten, seltener und relevanter schreiben.',
-  unsubscribe: 'Viele melden sich ab. Betreff und Inhalt auf die Erwartung der Empfänger abstimmen, die Häufigkeit senken oder die Liste in Segmente teilen.',
+  bounce: 'Too many addresses cannot receive mail. Check addresses (Deliverability → Address checks), avoid old or purchased lists, and remove contacts with repeated soft bounces.',
+  complaint: 'Too many recipients mark the email as spam. Send only to contacts who have opted in, keep the unsubscribe link easy to find, and send less often with more relevant content.',
+  unsubscribe: 'Many recipients are unsubscribing. Match the subject and content to their expectations, reduce how often you send, or split the list into segments.',
 };
 
 export interface Rates {
@@ -69,7 +69,7 @@ export function judge(c: Counts): { level: Level; issues: Issue[]; rates: Rates 
     const level = rate >= t.critical ? 'critical' : rate >= t.warn ? 'warn' : null;
     if (!level) continue;
     const limit = level === 'critical' ? t.critical : t.warn;
-    issues.push({ metric: m, level, rate, text: `${t.label} ${pct(rate)} (${level === 'critical' ? 'kritisch ab' : 'Warnung ab'} ${pct(limit)})`, tip: TIPS[m] });
+    issues.push({ metric: m, level, rate, text: `${t.label} ${pct(rate)} (${level === 'critical' ? 'critical from' : 'warning from'} ${pct(limit)})`, tip: TIPS[m] });
   }
   const level: Level = issues.some((i) => i.level === 'critical') ? 'critical' : issues.length ? 'warn' : few ? 'few' : 'ok';
   return { level, issues, rates: r };
@@ -78,7 +78,7 @@ export function judge(c: Counts): { level: Level; issues: Issue[]; rates: Rates 
 const ORDER: Record<Level, number> = { ok: 0, few: 1, warn: 2, critical: 3 };
 export const worse = (a: Level, b: Level): Level => (ORDER[a] >= ORDER[b] ? a : b);
 
-export const LEVEL_LABEL: Record<Level, string> = { ok: "OK", few: "too little data", warn: "Warning", critical: 'kritisch' };
+export const LEVEL_LABEL: Record<Level, string> = { ok: "OK", few: "too little data", warn: "Warning", critical: 'Critical' };
 
 // --- the numbers from the database ----------------------------------------------------------------------
 
