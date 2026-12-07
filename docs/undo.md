@@ -2,18 +2,18 @@
 
 Back to the [README](../README.md).
 
-Ticking off the wrong to-do, deleting a contact with its notes, dragging a deal into the wrong stage: in HyperLevel none of that is final. Every change to the main records is written to a **journal** before it happens. You get an **Undo** link right after the change, **Ctrl/⌘ + Z**, a **Verlauf** (history) of your last changes and a **Papierkorb** (trash) for deleted records. Agents and the Android app use the same journal.
+Ticking off the wrong to-do, deleting a contact with its notes, dragging a deal into the wrong stage: in HyperLevel none of that is final. Every change to the main records is written to a **journal** before it happens. You get an **Undo** link right after the change, **Ctrl/⌘ + Z**, a **History** of your last changes, and a **Trash** for deleted records. Agents and the Android app use the same journal.
 
 ## For people
 
 | What | How |
 | --- | --- |
-| After every change | A message at the bottom: „Aufgabe „Angebot“ erledigt · **Rückgängig**“. It stays 8 seconds and stops counting down while the pointer or the keyboard focus is on it. After an undo it offers **Wiederholen** (redo). |
+| After every change | A message at the bottom: “Task ‘Proposal’ completed · **Undo**”. It stays 8 seconds and stops counting down while the pointer or the keyboard focus is on it. After an undo it offers **Redo**. |
 | Ctrl/⌘ + Z | Takes back your last change anywhere in the app – but not while you type in a text field (the field has its own undo) and not in the canvas editor (which has one of its own). Ctrl/⌘ + Shift + Z (or Ctrl + Y) repeats what you just undid. Screen readers announce every change and every undo. |
-| **Verlauf** | The clock button in the top bar (also in the command palette, Ctrl+K): your last changes grouped by day, with search, a filter by kind and „Wiederherstellen“ on each entry. Every entry shows **before → after** for the key fields. Admins can switch to everyone's changes in the sub-account. |
-| **Papierkorb** | Menu → Papierkorb (per sub-account): deleted records with what comes back with them („2 Notizen, 1 Aufgabe“) and how many days are left. Anyone with the right may restore; **admins** can also „Endgültig löschen“ (one record or everything) and set the retention. |
-| **Erledigt heute** | A tab in Aufgaben: everything ticked off today, one click away. |
-| Conflicts | If the record was changed again after the entry, nothing happens at first: a dialog shows **what changed since** (after the change / now / after restoring). „Trotzdem wiederherstellen“ overwrites, „Abbrechen“ keeps things as they are. |
+| **History** | The clock button in the top bar (also in the command palette, Ctrl+K): your last changes grouped by day, with search, a filter by kind, and **Restore** on each entry. Every entry shows **before → after** for the key fields. Admins can switch to everyone's changes in the sub-account. |
+| **Trash** | Menu → Trash (per sub-account): deleted records with what comes back with them (**2 notes, 1 task**) and how many days are left. Anyone with the right may restore; **admins** can also **Delete permanently** (one record or everything) and set the retention. |
+| **Completed today** | A tab in Tasks: everything ticked off today, one click away. |
+| Conflicts | If the record was changed again after the entry, nothing happens at first: a dialog shows **what changed since** (after the change / now / after restoring). **Restore anyway** overwrites; **Cancel** keeps things as they are. |
 | Bulk actions | One request is one group: tagging 40 contacts is one entry and one click takes all 40 back. |
 
 All dialogs have a ✕ at the top right and close with Esc; buttons and tick boxes are at least 48 px (56 px on touch) so they work with eye tracking and pinch.
@@ -38,11 +38,11 @@ All dialogs have a ✕ at the top right and close with Esc; buttons and tick box
 | Workflows | edit (name, trigger, steps), activate/pause, delete | the workflow's own **version history**: the entry names the version and a restore adds a new version | runs and mails already sent |
 | Wiki pages | edits (autosaves of ten minutes are one entry), move to trash | the wiki's own restore and version history | a page purged for good |
 | Canvas | boards changed by agents/MCP/API keys (a snapshot is secured first), rename, delete | the board's own snapshots | people editing in the browser use the editor's undo |
-| Contact merges | *Vertrieb → Dubletten* and the contact page: the whole merge is one entry – the second contact, its conversation and every row that moved to the kept one come back ([sales.md](sales.md#duplicate-assistant)) | the entry itself (*Rückgängig*) | sequence stops caused by the merge-time *Nicht stören*, and sequence history already written, stay as they are |
+| Contact merges | **Sales → Duplicates** and the contact page: the whole merge is one entry – the second contact, its conversation, and every row that moved to the kept one come back ([sales.md](sales.md#duplicate-assistant)) | the entry itself (**Undo**) | sequence stops caused by the merge-time **Do not disturb** setting, and sequence history already written, stay as they are |
 
 ### What can never be undone
 
-Sent e-mails and SMS, payments, published ads and posts, calls, and everything an outside service did. Undo only resets **your data**, and says so, e.g. „Absage-Benachrichtigungen wurden eventuell schon gesendet – nur der Termin wird wiederhergestellt“ (appointment), „Die Automation „Willkommen“ kann darauf reagiert haben … bereits Gesendetes lässt sich nicht zurückholen“ (tag, stage, status or task changes while an active automation listens for them). The text shows in the toast, the Verlauf and the Papierkorb.
+Sent emails and SMS, payments, published ads and posts, calls, and everything an outside service did. Undo only resets **your data**, and says so, for example, “Cancellation notifications may already have been sent – only the appointment will be restored” (appointment) and “The Welcome automation may have responded … messages already sent cannot be recalled” (tag, stage, status, or task changes while an active automation listens for them). The text appears in the toast, History, and Trash.
 
 ### Not covered (yet)
 
@@ -53,13 +53,13 @@ Sent e-mails and SMS, payments, published ads and posts, calls, and everything a
 - Contacts have no merge feature in this version, so there is nothing to undo there; the company merge is covered.
 - Dependent rescheduling in the planner (moving a task with „cascade“ shifts others): only the task you moved is restored.
 - Deleting a whole planner project, sub-accounts, users, API keys, settings, integrations and credentials.
-- More than 1,000 records in one request, or a delete that takes along more than 20,000 rows / 8 MB: the entry exists in the Verlauf („nicht im Papierkorb gespeichert“) but cannot be restored.
+- More than 1,000 records in one request, or a delete that takes along more than 20,000 rows / 8 MB: the entry exists in History (**not saved in Trash**) but cannot be restored.
 - Security tokens of a deleted contact (member-portal sessions and login links) are never copied into the journal, so a restored contact has to sign in again.
 
 ## Who may undo what
 
 - **Your own changes** – yours means made by you in the browser, in the app, or by the HyperLevel Agent acting for you.
-- **Admins** can undo anyone's in the sub-accounts they can open (the Verlauf's „Alle Änderungen im Sub-Account“, and the Papierkorb).
+- **Admins** can undo anyone's changes in the sub-accounts they can open (History's **All changes in sub-account** view and the Trash).
 - **Areas apply**: a member who lost the area of an entry (for example Opportunities) neither sees nor restores it; a SaaS plan that excludes an area does the same.
 - **Sub-account isolation**: an entry belongs to one sub-account; everyone else gets 404 – members, keys and admins working in another sub-account alike.
 - **API keys** (and MCP connections) are their own actors: a key lists and undoes **its own** changes; an agency key acts like an admin.
@@ -67,10 +67,10 @@ Sent e-mails and SMS, payments, published ads and posts, calls, and everything a
 
 ## Retention and privacy
 
-Entries and the trash are kept **30 days** (Papierkorb → Aufbewahrung, or `PUT /api/undo/settings`, 1–365). A daily job removes older entries; they cannot be restored once they are past the limit. The journal stores copies of the changed records (the snapshot, about 1.3 KB per entry), so it is covered by the same backups and by the privacy rules:
+Entries and the trash are kept **30 days** (Trash → Retention, or `PUT /api/undo/settings`, 1–365). A daily job removes older entries; they cannot be restored once they are past the limit. The journal stores copies of the changed records (the snapshot, about 1.3 KB per entry), so it is covered by the same backups and by the privacy rules:
 
-- **Erasing a contact for GDPR** (`POST /api/contacts/:id/erase`) also deletes every journal entry about it – nothing about an erased person stays in the Papierkorb.
-- Deleted records stay restorable for the retention time; shorten it (or use „Endgültig löschen“) if your processing requires earlier deletion.
+- **Erasing a contact for GDPR** (`POST /api/contacts/:id/erase`) also deletes every journal entry about it – nothing about an erased person stays in the Trash.
+- Deleted records stay restorable for the retention time; shorten it (or use **Delete permanently**) if your processing requires earlier deletion.
 
 ## API
 
@@ -80,14 +80,14 @@ All routes need a sub-account (`x-location-id`, or the sub-account key) and answ
 | --- | --- |
 | `GET /api/undo?scope=mine\|all&entity=&actor=&q=&include=undone&before=&limit=` | My changes (newest first, grouped per request). `scope=all` is for admins; for everyone else it is „mine“. `actor`: `me`, `user`, `agent`, `api_key`, `mcp`, `agency_key`, `app`. Items: `{id, at, label, entity, entity_id, actor, actor_kind, action, count, items?, changes: [{k, l, from, to}], notice, kind: change\|undo, undone_at, can_undo, restorable, reason, removes, expires_at}` |
 | `GET /api/undo/last` | `{undo, redo}`: what Ctrl+Z would take back, and the undo it could repeat (until the next change) |
-| `GET /api/undo/trash?entity=&q=` | Deleted records still restorable: the same items plus `kids_text` („2 Notizen, 1 Aufgabe“), `expires_at`, `can_purge` |
+| `GET /api/undo/trash?entity=&q=` | Deleted records still restorable: the same items plus `kids_text` (**2 notes, 1 task**), `expires_at`, `can_purge` |
 | `GET /api/undo/:id/preview` | Dry run: `{conflict, conflicts: [{id, label, diff}], notice}` |
 | `POST /api/undo/:id` `{force?, single?}` | Restores the whole group (or only this entry with `single`) in **one transaction**. 409 + `{conflict: true, diff: [{field, label, entry, now, restore}], notice}` if the record changed since – repeat with `force: true` to overwrite. Answer: `{ok, label, restored, redo_id, notices}`; `redo_id` is the entry that undoes the undo. 403 not yours / no area, 404 unknown or another sub-account, 409 already undone, 410 expired, 422 not restorable |
 | `DELETE /api/undo/:id`, `DELETE /api/undo/trash` | Admins: remove one record / everything from the trash for good |
 | `GET/PUT /api/undo/settings` | `{retention_days}` (admins and members with the settings area) |
-| `GET /api/undo/done-today` | Tasks completed today (the „Erledigt heute“ tab) |
+| `GET /api/undo/done-today` | Tasks completed today (the **Completed today** tab) |
 
-Every successful write that was journaled answers with headers: `x-undo-id` (the entry), `x-undo-label` (URL-encoded „Aufgabe „…“ erledigt“) and, when something cannot be taken back, `x-undo-notice` (URL-encoded). The web app builds its toast from them; so can any client.
+Every successful write that was journaled answers with headers: `x-undo-id` (the entry), `x-undo-label` (URL-encoded **Task ‘…’ completed**) and, when something cannot be taken back, `x-undo-notice` (URL-encoded). The web app builds its toast from them; so can any client.
 
 ### Mobile API (Android snackbar)
 
@@ -100,7 +100,7 @@ Every successful write that was journaled answers with headers: `x-undo-id` (the
 
 - `ghl_undo_list` – recent changes, filterable by `actor` (`me` = this key or login, `agent`, `api_key`, `mcp`, `user`, `all`), `entity`, `query`, `trash`, `include_undone`. Agency keys see every actor; a sub-account key sees its own changes.
 - `ghl_undo` – restores one entry by `entry_id`. A conflict is **returned, not forced**: `{restored: false, conflict: true, diff}`; call again with `force: true` to overwrite. Bulk entries are taken back as a whole unless `single: true`.
-- The agent can use both like any tool (class „write“: it asks first unless it runs autonomously). After an agent's write, its **tool card shows „Rückgängig“** (and the notice about anything that cannot be taken back); the call that changed a record is the one that carries the entry.
+- The agent can use both like any tool (class **write**: it asks first unless it runs autonomously). After an agent's write, its **tool card shows Undo** (and the notice about anything that cannot be taken back); the call that changed a record is the one that carries the entry.
 
 ## For developers
 
@@ -109,7 +109,7 @@ The journal is a module (`server/modules/undo.ts`), the engine is `server/servic
 ```ts
 const undo = app.services.undo;
 // What a record is and how to put it back (a table entity does the common case)
-undo.register('task', tableEntity(app, { noun: 'Aufgabe', area: 'contacts', table: 'tasks', title: (r) => r.title, volatile: ['updated_at'] }));
+undo.register('task', tableEntity(app, { noun: 'Task', area: 'contacts', table: 'tasks', title: (r) => r.title, volatile: ['updated_at'] }));
 // Which route changes which records
 undo.track({ method: 'PATCH', pattern: '/api/tasks/:id', entity: 'task', action: (before, after) => (before?.row.done !== after?.row.done ? 'status' : 'update') });
 ```

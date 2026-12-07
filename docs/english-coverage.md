@@ -681,3 +681,9 @@ The refreshed whole-repository heuristic scan reports 1,925 display candidates, 
 Translated the community guide's navigation, settings, workflow actions, and member-facing labels. Translated the dunning guide's settings, payment notices, approval modes, triggers, and actions. Preserved route names, API fields, event identifiers, legal references, and operational behavior.
 
 The docs checker passes for all 120 Markdown files; the app-wide English checker passes, and `git diff --check` is clean. The refreshed heuristic inventory reports 1,925 display candidates, 1,130 documentation candidates, 133 visual-review assets, and 2 unscanned paths. Candidate counts include legacy keys, technical identifiers, examples, fixtures, and false positives. Historical changelog and other operational guides, unreviewed visual assets, and fresh-install runtime flows remain under review; English-only coverage is not yet verified.
+
+## Continuation update (2026-12-07, sales and undo guides)
+
+Translated sales navigation and workflow labels, quote approval and signing instructions, duplicate-contact actions, quota controls, smart-list settings, CRM housekeeping, and customer-portal labels. Translated the undo guide's history, trash, restore, and conflict labels and examples. Preserved API routes, workflow and event identifiers, and the legacy `Anrufauswertung` source value.
+
+The docs checker passes for all 120 Markdown files and the sales and undo guides have no remaining candidates from the German-language documentation scan. The latest whole-repository heuristic inventory reports 1,925 display candidates, 1,073 documentation candidates, 133 visual-review assets, and 2 unscanned paths. Historical changelog passages, other operational guides, visual assets, and runtime walkthroughs remain to review; these candidate totals do not prove English-only coverage.
