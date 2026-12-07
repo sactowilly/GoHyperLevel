@@ -335,7 +335,7 @@ class KpiWidget : GoHighWidget<KpiState>(WidgetKind.KPI) {
     }
 }
 
-// ---------------------------------------------------------------- Sprach-Notiz (1×1)
+// ---------------------------------------------------------------- Voice note (1×1)
 
 class VoiceWidget : GoHighWidget<Unit>(WidgetKind.VOICE) {
     override val sizes = setOf(Sizes.S1x1, Sizes.S2x1)

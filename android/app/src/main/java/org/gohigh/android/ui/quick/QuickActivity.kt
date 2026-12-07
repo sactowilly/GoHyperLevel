@@ -599,7 +599,7 @@ fun CallPickScreen(initialLocation: String?, onClose: () -> Unit) {
     }
 }
 
-// ------------------------------------------------------------------ Sprach-Notiz
+// ------------------------------------------------------------------ Voice note
 
 @Composable
 fun VoiceScreen(initialLocation: String?, onClose: () -> Unit) {

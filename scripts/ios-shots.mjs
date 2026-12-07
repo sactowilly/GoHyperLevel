@@ -168,7 +168,7 @@ try {
           await go(page, 'dashboard');
           await shot(page, `${tag}-1-dashboard`);
           if (width < 600) {
-            await page.getByRole('button', { name: 'Mehr: ganzes Menü' }).click();
+            await page.getByRole('button', { name: 'More: full menu' }).click();
             await page.waitForTimeout(350);
             await shot(page, `${tag}-2-menu`);
             await page.keyboard.press('Escape');
@@ -241,8 +241,8 @@ try {
       await go(page, 'dashboard', 8500);
       await check('install sheet shows in Safari on an iPhone, with the steps and a ✕', async () => {
         assert.ok(await page.locator('.modal.ios-sheet').isVisible(), 'sheet visible');
-        assert.match(await page.locator('.modal.ios-sheet').innerText(), /Zum Home-Bildschirm/);
-        assert.ok(await page.locator('.modal.ios-sheet .modal-head [aria-label="Schließen"]').isVisible(), '✕ visible');
+        assert.match(await page.locator('.modal.ios-sheet').innerText(), /Add to Home Screen/);
+        assert.ok(await page.locator('.modal.ios-sheet .modal-head [aria-label="Close"]').isVisible(), '✕ visible');
       });
       await page.keyboard.press('Escape');
       await page.waitForTimeout(300);
@@ -259,7 +259,7 @@ try {
       await check('install sheet never shows inside the installed app', async () => assert.equal(await page.locator('.modal.ios-sheet').count(), 0));
       await check('the settings card says the app is installed and offers the explicit push step', async () => {
         await go(page, 'settings/account', 1500);
-        assert.match(await page.locator('[data-tour="ios-app"]').innerText(), /als App geöffnet/);
+        assert.match(await page.locator('[data-tour="ios-app"]').innerText(), /opened as an app/);
         assert.ok(await page.locator('[data-tour="push-step"]').count(), 'push step shown');
       });
       await context.close();
@@ -334,8 +334,8 @@ try {
       await check('⌘/ shows the shortcut overview (with ✕), Esc closes it', async () => {
         await page.keyboard.press('Control+/');
         await page.waitForTimeout(400);
-        assert.match(await page.locator('.modal').innerText(), /Tastaturkürzel/);
-        assert.ok(await page.locator('.modal .modal-head [aria-label="Schließen"]').isVisible(), '✕');
+        assert.match(await page.locator('.modal').innerText(), /Keyboard shortcuts/);
+        assert.ok(await page.locator('.modal .modal-head [aria-label="Close"]').isVisible(), '✕');
         await page.keyboard.press('Escape');
         await page.waitForTimeout(300);
         assert.equal(await page.locator('.modal').count(), 0);
@@ -425,7 +425,7 @@ try {
       const session = await page.evaluate(() => window.__session);
       const composer = page.locator('.inbox .thread textarea').last();
       await composer.click();
-      await composer.fill('Hallo Anna, danke für deine Nachricht – ich melde mich heute noch.');
+      await composer.fill("Hi Anna, thanks for your message — I'll get back to you today.");
       await composer.evaluate((el) => el.setSelectionRange(6, 10));
       // read the conversation half way up: the scroller is the whole thread in the phone layout
       const ratio = () =>
@@ -525,7 +525,7 @@ try {
       });
       await page.keyboard.press('Escape');
       await page.waitForTimeout(200);
-      await page.getByRole('button', { name: 'Mehr: ganzes Menü' }).click();
+      await page.getByRole('button', { name: 'More: full menu' }).click();
       await page.waitForTimeout(300);
       await switchTo(page, OPEN);
       await switchTo(page, FOLDED);

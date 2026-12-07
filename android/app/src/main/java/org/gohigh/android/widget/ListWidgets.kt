@@ -61,7 +61,7 @@ import java.time.ZoneId
 /** Stable Glance item id from a string id. */
 internal fun itemId(id: String): Long = id.hashCode().toLong() and 0xffffffffL
 
-// ---------------------------------------------------------------- Posteingang
+// ---------------------------------------------------------------- Inbox
 
 class InboxWidget : GoHighWidget<Loaded<List<InboxItem>>>(WidgetKind.INBOX) {
     override val sizes = setOf(Sizes.S3x2, Sizes.S4x2, Sizes.S4x3, Sizes.S5x3, Sizes.S5x4)

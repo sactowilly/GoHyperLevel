@@ -6,7 +6,7 @@ import kotlinx.serialization.json.JsonElement
 
 /*
  * Bug reports and feature requests (API: /api/mobile/bug-reports and /api/mobile/wishes).
- * Status keys are legacy API values (neu, bestaetigt, in_arbeit, behoben, ausgeliefert, abgelehnt, duplikat); wishes also carry a
+ * Status keys are legacy API identifiers (`neu`, `bestaetigt`, `in_arbeit`, `behoben`, `ausgeliefert`, `abgelehnt`, `duplikat`); wishes also carry a
  * board key (idea, planned, in_progress, done, declined).
  */
 

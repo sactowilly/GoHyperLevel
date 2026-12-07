@@ -187,7 +187,7 @@ class PipelineWidget : GoHighWidget<Loaded<DealsResponse>>(WidgetKind.PIPELINE) 
     }
 }
 
-// ---------------------------------------------------------------- Projekte
+// ---------------------------------------------------------------- Projects
 
 class ProjectsWidget : GoHighWidget<Loaded<List<ProjectItem>>>(WidgetKind.PROJECTS) {
     override val sizes = setOf(Sizes.S3x2, Sizes.S4x2, Sizes.S4x3, Sizes.S5x4)
@@ -348,7 +348,7 @@ object DpSizes {
     val S4x1Tall = androidx.compose.ui.unit.DpSize(250.dp, 64.dp)
 }
 
-// ---------------------------------------------------------------- Bewertungen
+// ---------------------------------------------------------------- Reviews
 
 class ReviewsWidget : GoHighWidget<Loaded<ReviewsResponse>>(WidgetKind.REVIEWS) {
     override val sizes = setOf(Sizes.S2x2, Sizes.S3x2, Sizes.S4x2)
@@ -390,7 +390,7 @@ class ReviewsWidget : GoHighWidget<Loaded<ReviewsResponse>>(WidgetKind.REVIEWS) 
                             }
                             Stars(r.avg, 15.dp)
                             VSpace(2.dp)
-                            Text("${Fmt.number(r.count.toLong())} Bewertungen", style = style(WC.muted, WT.small), maxLines = 1)
+                            Text("${Fmt.number(r.count.toLong())} reviews", style = style(WC.muted, WT.small), maxLines = 1)
                             if (r.new30d > 0) Text("+${r.new30d} in 30 days", style = style(WC.success, WT.small, medium = true), maxLines = 1)
                         }
                         val latest = r.latest.firstOrNull()
