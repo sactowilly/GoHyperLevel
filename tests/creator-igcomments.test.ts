@@ -331,7 +331,7 @@ describe('comment-to-DM: instagram comments', () => {
     expect(privateReplies()).toHaveLength(2);
     const third = t.app.db.get<any>('SELECT * FROM igc_events WHERE comment_id = ?', 'c143');
     expect(third.status).toBe('rate_limited');
-    expect(third.error).toContain('2 pro Stunde');
+    expect(third.error).toContain('2 per hour');
     expect((await t.api.get('/api/ig-comments/rules')).data.find((x: any) => x.id === r.id).stats.matches).toBe(3);
   });
 
@@ -342,7 +342,7 @@ describe('comment-to-DM: instagram comments', () => {
     calls.length = 0;
     await hook(igComment('c150', 'guide', '6690'));
     expect(privateReplies()).toHaveLength(0);
-    expect(t.app.db.get<any>('SELECT error FROM igc_events WHERE comment_id = ?', 'c150').error).toContain('Konto');
+    expect(t.app.db.get<any>('SELECT error FROM igc_events WHERE comment_id = ?', 'c150').error).toContain('Account limit');
     t.app.db.run(`DELETE FROM igc_events WHERE id LIKE 'cap%'`);
   });
 
