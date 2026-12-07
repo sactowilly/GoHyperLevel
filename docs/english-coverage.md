@@ -533,3 +533,9 @@ The app-wide i18n checker, 147-file docs checker, server TypeScript check, and `
 Translated webinar schedule/video validation errors, publish warnings, room configuration error labels, the default offer button, calendar metadata, workflow trigger keywords, API-key audit actor text, and the public embed title. Updated stale German webinar test expectations and samples while keeping API enum values and route IDs intact. Translated the spoken call filler, wiki read-only access errors, streaming speech-provider errors, and voice WebSocket payload-size errors. German legacy call greetings remain only as migration match values; `withVoiceDefaults` converts them to the English defaults.
 
 Verification passed: webinar pure suite (33/33), webinar HTTP/API suite (23/23 with loopback), voice-phone and English voice suites (32/32), focused wiki read-only denial test (1 passed), server TypeScript check, docs checker (147 files), and `git diff --check`. The focused wiki command skipped the other 30 cases by name filter. The full fork audit and visual-asset review remain incomplete, including the German Android preview images.
+
+## Continuation update (2026-12-07, wiki AI prompts)
+
+Translated the wiki AI helper's rewrite and page-creation prompts, prompt delimiters, input labels, and fallback status. New summaries, rewrites, and generated pages now receive English instructions; the translate action defaults to English but still honors an explicitly requested target language. Updated its regression case with English samples and an assertion for the default English translation target.
+
+The focused wiki AI test passed (1 passed; 30 other wiki cases skipped by name filter), along with server TypeScript, the app-wide i18n checker, the docs checker, and `git diff --check`. This does not complete the remaining repository or visual-asset audit.
