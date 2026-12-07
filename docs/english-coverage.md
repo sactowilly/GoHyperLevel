@@ -693,3 +693,9 @@ The docs checker passes for all 120 Markdown files and the sales and undo guides
 Translated the sign-in and SSO guide's settings, provider configuration, passkey, magic-link, and policy labels. Translated the XR guide's spatial mode, workspace, control panel, installation, and test-flow labels. Preserved provider slugs, routes, API preference values, and code identifiers.
 
 The docs checker passes for all 120 Markdown files, the app-wide i18n checker passes, and both guides have no remaining matches in the German-language documentation scan. The latest whole-repository heuristic inventory reports 1,925 display candidates, 1,013 documentation candidates, 133 visual-review assets, and 2 unscanned paths. The changelog, other operational guides, assets, and runtime walkthroughs still need review; English-only coverage remains unverified.
+
+## Continuation update (2026-12-07, historical changelog labels)
+
+Translated historical release-note labels and examples for provider setup, CRM, community, dunning, XR, undo, SSO, telephony, AI workflows, and the workshop. Preserved German statutory wording references where required by context, legacy route slugs, stored values, and API identifiers.
+
+The docs checker passes for all 120 Markdown files and the app-wide English checker passes. The latest whole-repository heuristic inventory reports 1,925 display candidates, 919 documentation candidates, 133 visual-review assets, and 2 unscanned paths. Many remaining documentation hits are historical anchors, product/legal names, technical identifiers, or examples; other operational guides, visual assets, and runtime flows still require review. English-only coverage is not yet verified.

@@ -930,21 +930,21 @@ production deploy. The Android app keeps its own version (`versionName` 1.0.x).
 - **English UI, phase 1.** A dependency-free language layer (`web/src/i18n`): German texts are the message ids, English
   comes from one lazy catalog per area (German users download none; about 1.5 KB gzip more in the first download),
   plural forms and numbers, money and dates through `Intl` in the active language, `<html lang>`, no raw keys ever (a
-  missing text shows in German). Translated: app shell (menu, sidebar, top bar, command palette, bottom bar,
+  missing text shows in English). Translated: app shell (menu, sidebar, top bar, command palette, bottom bar,
   notifications, undo toast), sign-in and 2FA, dashboard, contacts (list, contact page, new contact, CSV import),
   opportunities, conversations with the team inbox, calendars and bookings, settings (company, e-mail & SMS, fields &
-  tags, team & users, sub-accounts, API, *Mein Konto* with sign-in methods, passkeys, notifications and calendar
+  tags, team & users, sub-accounts, API, **My account** with sign-in methods, passkeys, notifications and calendar
   connections) and invoices, quotes and products, plus the most common
   generic server messages. Each person picks the language in *Settings → Mein Konto* or the sidebar (saved at
   the user: `PUT /api/me/language`, `user.lang` in `/api/me`); the login page follows the browser (`Accept-Language`,
   `GET /api/language`) and has its own switch. `npm run i18n:check` (also in the tests) reports missing English texts
   in the areas declared complete, German texts left untranslated in them and stale catalog entries. Tours, the
-  *Akademie*, the handbook and all other pages stay German for now – [docs/translating.md](docs/translating.md) explains
-  how to translate a page or add a language.
+  At that release point, the Academy, handbook, and other pages had not yet been translated. Follow-up entries in this
+  fork record those English translations; [docs/translating.md](docs/translating.md) explains the translation checks.
 
 ### Fixed
 - **Money, third pass** (amounts that came out wrong; `tests/data-correctness3.test.ts`):
-  - **OVER-CHARGE – online payment asked for the whole invoice again:** *Jetzt bezahlen* opened Stripe Checkout for the invoice
+- **OVER-CHARGE – online payment asked for the whole invoice again:** **Pay now** opened Stripe Checkout for the invoice
     **total**, whatever was already settled: a partly paid invoice, one reduced by a credit note (credit note) and a final invoice
     (Schlussrechnung) whose deducted partial invoices had been paid were charged in full a second time – and the webhook then
     marked the invoice paid whatever arrived. Checkout now charges exactly the **open amount** (the figure the invoice page, the
@@ -982,7 +982,7 @@ production deploy. The Android app keeps its own version (`versionName` 1.0.x).
     same campaign up meanwhile – both read the same "pending" recipients, so the first batch (and every batch of a
     WhatsApp campaign started with a double click) went out twice. A recipient is now claimed before its message is sent;
     a message that was on its way when the server restarted is not sent again but listed as failed with "Sending
-    unterbrochen" ([docs/email-marketing.md](docs/email-marketing.md#für-entwickler)).
+    **interrupted** ([docs/email-marketing.md](docs/email-marketing.md#for-developers)).
   - **The same Mahnung twice:** *Send now* on a notice waiting for approval was not blocked while the mail was on its
     way, so a double click, two colleagues or a workflow step at the same moment mailed the customer the same notice (with
     its fees) twice. A notice that is being sent is refused a second time (409) ([docs/dunning.md](docs/dunning.md)).
@@ -1148,7 +1148,7 @@ production deploy. The Android app keeps its own version (`versionName` 1.0.x).
     also fixes a Stripe partial refund after payout clawing back the original amount instead of what was paid, and a refund
     reversing a commission inside an open payout without changing the payout's sum); once clawed back, later corrections stay
     clawbacks (also when the payout is deleted), and a cancellation takes the rest back at once. A refund and a credit note for the
-    same money no longer add up ([docs/growth.md](docs/growth.md#so-wird-gezählt)).
+  same money no longer add up ([docs/growth.md](docs/growth.md#so-wird-gezählt)).
   - **An invoice credited in full stayed open for good:** with nothing paid and a credit note for the whole amount it kept the
     status "sent" – out of the overdue counts since the first pass, but listed as *open*, payable through the Stripe link
     and the SEPA run, open to a cancellation on top (which would credit it twice) and grouped as *Open* in reports. The credit
@@ -1161,7 +1161,7 @@ production deploy. The Android app keeps its own version (`versionName` 1.0.x).
     them started a full cleanup pass over the sub-account's mapped records and a sync cycle of its own – 10 000 passes for
     10 000 contacts (about 45 s in the test, and as many cycles queued behind each other). The events of one bulk delete are
     now coalesced into one pass and one cycle ([docs/cognee.md](docs/cognee.md#erasure-and-deletion)).
-- **Live collaboration: no reconnect loops, steadier presence** ([docs/collaboration.md](docs/collaboration.md#für-entwickler)): a person's
+- **Live collaboration: no reconnect loops, steadier presence** ([docs/collaboration.md](docs/collaboration.md#for-developers)): a person's
   11th tab still replaces the oldest one, but that tab is now told `bye` and waits until it is looked at again instead of reconnecting
   and pushing the next tab out (endless ping-pong with 11+ tabs); a full server answers 503 instead of a stream that ends at once and
   was retried every few seconds; a stream refused with an error is retried after 30 s, 60 s … 5 min; reconnects after a restart are
@@ -1422,29 +1422,29 @@ production deploy. The Android app keeps its own version (`versionName` 1.0.x).
   `xrechnung.xml` (profile XRECHNUNG), `/AFRelationship /Alternative`, `/AF` and EmbeddedFiles on the catalog, XMP with PDF/A-3B
   identification and the Factur-X extension schema, sRGB ICC output intent – written by a post-processing step on the own PDF writer
   (no new dependency). Archived like the XRechnung; `GET /api/invoices/:id/zugferd`, MCP tool `ghl_invoice_zugferd`, setting
-  *ZUGFeRD-PDF statt einfachem PDF anhängen* (`attach_zugferd`, off by default) and `attach_zugferd` per send. Limit: the base fonts are
+  **Attach ZUGFeRD PDF instead of standard PDF** (`attach_zugferd`, off by default) and `attach_zugferd` per send. Limit: the base fonts are
   not embedded, so a strict PDF/A-3 validator flags the PDF part.
 - **DATEV `document.xml`** ([docs/backoffice.md](docs/backoffice.md)): the documents ZIP carries DATEV's *Document v06.0* file for
-  Belegtransfer / DATEV Unternehmen online (Rechnungseingang = booked receipts, Rechnungsausgang = invoices and credit notes with their
+  Belegtransfer / DATEV Unternehmen online (incoming invoices = booked receipts, outgoing invoices = invoices and credit notes with their
   sent PDF), and the EXTF Buchungsstapel links each booking to its document with `BEDI "<GUID>"` in the *Beleglink* column. Options
   `index=0`, `process=archive` and `beleglink=0`.
-- **Lexware Office / sevDesk live sync** ([docs/integrations.md](docs/integrations.md#lexware-office-and-sevdesk-live-sync)), *Apps → Buchhaltung*:
-  connection per sub-account (API key sealed, *Verbindung testen*, mapping options), every finalised invoice and credit note pushed
+- **Lexware Office / sevDesk live sync** ([docs/integrations.md](docs/integrations.md#lexware-office-and-sevdesk-live-sync)), **Apps → Accounting**:
+  connection per sub-account (API key sealed, **Test connection**, mapping options), every finalised invoice and credit note pushed
   automatically – customer upsert (stored link → customer number → e-mail → create), Lexware sales voucher with one item per tax rate,
   GoHigh's number and PDF; sevDesk invoice with all lines, tax rule and *marked sent*, credit notes as sevDesk credit notes – remote id in
   `invoice_links` (new provider `sevdesk`), payment status pulled every two hours and recorded through `recordPayment`. One job per
   document plus a lookup by number before creating (never twice), per-key rate limiter (Lexware 2 req/s), retries with backoff, error log
   with retry, backfill of older invoices. `safeFetch` accepts Buffer bodies (multipart uploads).
-- **Google Ads offline conversions** ([docs/ads-manager.md](docs/ads-manager.md#offline-conversions-google-ads)), *Attribution → Tracking &
-  Werbekonten*: deal won (value/currency), form submitted, appointment booked and invoice paid uploaded with UploadClickConversions –
+- **Google Ads offline conversions** ([docs/ads-manager.md](docs/ads-manager.md#offline-conversions-google-ads)), **Attribution → Tracking &
+  Ad accounts**: deal won (value/currency), form submitted, appointment booked and invoice paid uploaded with UploadClickConversions –
   gclid/gbraid/wbraid from the attribution touches, enhanced conversions for leads with SHA-256-hashed e-mail/phone (Google's
   normalisation), order ids against duplicates, consent gate (ledger *Tracking → Marketing* confirmed, checked at the event and before the
   upload), queue with per-row partial-failure handling and backoff, dry run with `validate_only`, upload log.
-- **Job costing & retainers** for projects ([docs/projects.md](docs/projects.md#job-costing-and-retainers)), new menu *Rentabilität*
+- **Job costing & retainers** for projects ([docs/projects.md](docs/projects.md#job-costing-and-retainers)), new menu **Profitability**
   (lazy page) and *Budget & Kosten* in every project head:
   - **Budgets** in hours and/or money with alert thresholds (default 80 %/100 %); each threshold fires once – bell, push, app feed,
     audit line and the workflow trigger `project.budget_threshold` – and re-arms only when the use drops below it; burn-down chart.
-  - **Internal cost rates** per person (plus a default, Leitung only) and **external costs** per project, optionally linked to a
+  - **Internal cost rates** per person (plus a default, team leads only) and **external costs** per project, optionally linked to a
     receipt of the bookkeeping.
   - **Profitability** per project or client: revenue (invoiced at the billed rate + closed retainer months + unbilled billable time),
     cost (hours × cost rate + external costs), margin in € and %, CSV export.
@@ -1452,7 +1452,7 @@ production deploy. The Android app keeps its own version (`versionName` 1.0.x).
     overage rate; the month close (manual or automatic) makes an invoice draft with fee + overage, carries the rest over and marks
     the month's time as billed (cancelling the invoice re-opens the month).
 - **Internal approval of quotes** ([docs/sales.md](docs/sales.md#internal-approval)): an optional rule per sub-account – quotes above
-  a net amount or discount need the approval of a role (admins, Leitung, finance, sales team leads); request, approve/reject with
+  a net amount or discount need the approval of a role (admins, team leads, finance, sales team leads); request, approve/reject with
   comment, notifications and audit log, workflow triggers `quote.approval_requested` / `quote.approval_decided`. The gate runs inside
   `sendQuote` (`app.services.quoteSendGates`), so web, API keys, MCP and workflows get `409 approval_required` until the current
   content is approved; the customer page and signature are unchanged.
@@ -1461,9 +1461,9 @@ production deploy. The Android app keeps its own version (`versionName` 1.0.x).
     recurring/one-off) and a proof of consent (time, IP network, browser fingerprint, SHA-256 of the text); creditor identifier with check
     digits, IBAN mod 97, BIC mandatory outside the EEA, unique mandate references, sequence types FRST → RCUR, OOFF, FNAL, revoke/suspend
     and expiry after 36 months without a collection.
-  - **Collection runs** of open finalised invoices: preview grouped by scheme and sequence type with totals, **pre-notification** e-mails
+  - **Collection runs** of open finalised invoices: preview grouped by scheme and sequence type with totals, **pre-notification** emails
     (14 days by default, at least 1 day – the period is written into the mandate text), **pain.008.001.08** file (control sums, MsgId,
-    PmtInfId, invoice number as EndToEndId), *SEPA-Lastschrift eingereicht* in the invoice's audit trail and a Mahnstopp meanwhile.
+    PmtInfId, invoice number as EndToEndId), **SEPA direct debit submitted** in the invoice's audit trail and an invoice hold meanwhile.
   - **Paid / returned** collections through the invoice payment records (`recordPayment` / `revertPayment`): returns keep the reason code,
     block or end the mandate where the code says so and can bill the return fee as a draft invoice; withdrawing a rejected file restores
     the sequence state.
@@ -1489,7 +1489,7 @@ production deploy. The Android app keeps its own version (`versionName` 1.0.x).
   rund 80 Auslöser".
 - **Robustness and performance sweep** (found by fuzzing every route and by upgrading a 0.0.36 database with the current code):
   - **Scheduler:** a background job that hangs (a mail server or API that never answers) no longer holds up every job behind it – the tick moves on after 60 s (`jobBudgetMs`) and does not start the slow job again until it has finished; the tick timer can no longer get stuck after an error.
-  - **Bad input is a 4xx, not a 500:** a literal `null` body, a malformed `%`-escape in a path or cookie, an object or array where a column wants text, a required column sent as `null` (400 with the column name), a duplicate (409), a link to a record that is gone (400), a frozen record guarded by a database trigger (409), dates that are not dates (`?from=zzz` on planner and time routes: 400), and a network failure towards another service (502) used to end in "Interner Fehler".
+  - **Bad input is a 4xx, not a 500:** a literal `null` body, a malformed `%`-escape in a path or cookie, an object or array where a column wants text, a required column sent as `null` (400 with the column name), a duplicate (409), a link to a record that is gone (400), a frozen record guarded by a database trigger (409), dates that are not dates (`?from=zzz` on planner and time routes: 400), and a network failure towards another service (502) used to end in **Internal error**.
   - **Invoices:** one invoice that cannot be numbered and frozen no longer blocks all the invoices behind it, nor fills the log with 50 errors every 30 seconds.
   - **Segments:** with more than 40 watched segments the same 40 were checked forever; now the least recently checked come first, one segment at a time with a pause in between and at most 4 s per run.
   - **Backups:** two snapshots in the same second no longer fail (500); the database download is a worker-thread snapshot that is streamed instead of read into memory.
@@ -1512,16 +1512,16 @@ production deploy. The Android app keeps its own version (`versionName` 1.0.x).
   - **HubSpot import:** checking the token tries once with an 8-second timeout and answers 502 with a clear message when HubSpot does not
     answer – it used to run the import's retry and backoff and hang for more than 15 seconds.
   - **Campaigns and templates:** a JSON array (or a bare string or number) as the whole request body is a 400 instead of a 500.
-  - **Cloud signup** (`/start`): the empty form sent within the first seconds now shows what is missing instead of "Das ging zu schnell"; the
+  - **Cloud signup** (`/start`): the empty form sent within the first seconds now shows what is missing instead of **Too fast**; the
     time check still applies to every submission that would sign up.
   - **Touch:** the inbox channel chips, sortable table headers and the report-table headers on dashboards are 44 px high on touch screens.
-  - **Contrast:** rating stars use a darker amber on light panels (5:1 instead of 2.15:1); "Leer" on an empty canvas tile is readable in dark mode.
-  - Accessible names for the channel inputs of a community group and for Markdown text areas (*Beitritt → Über uns* and the other editors).
+- **Contrast:** rating stars use a darker amber on light panels (5:1 instead of 2.15:1); **Empty** on an empty canvas tile is readable in dark mode.
+- Accessible names for the channel inputs of a community group and for Markdown text areas (**Join → About** and the other editors).
 
 ### Security
 - **Security review of 0.0.37–0.0.40** (findings, exploit sketches and tests: [docs/security-review-2026-10.md](docs/security-review-2026-10.md#follow-up-review-versions-00370040)):
   - **Record access now covers what hangs on a contact in the conversation area.** The call log (list, search, one call, recording, notes, the
-    browser phone's call controls), call intelligence (analyses, transcripts, scores), the **power dialer** (lists, entries, callbacks – *Nächster
+  browser phone's call controls), call intelligence (analyses, transcripts, scores), the **power dialer** (lists, entries, callbacks – **Next
     contact* skips contacts the person may not open and no longer hands out their name, phone, e-mail and notes), AI phone sessions, drafts across
     threads, media files and mailbox attachments of a message, **bulk changes in the inbox**, segment members, campaign recipients, the phone app's
     call list and the *Calls* report source follow the rules. The **Cognee memory** no longer answers about contacts, notes and conversations for
@@ -1542,7 +1542,7 @@ production deploy. The Android app keeps its own version (`versionName` 1.0.x).
 - **E-mail marketing in depth** ([docs/email-marketing.md](docs/email-marketing.md)), all under *Kampagnen* with lazily loaded pages:
   - **A/B tests** of subject, sender name or content on a 5–50 % test share; winner by human opens, clicks or revenue after a waiting time
     (machine opens never count), automatic send of the winner, results with significance, manual winner while it waits.
-  - **Resend to non-openers** after N hours with a new subject (once, human opens only) and **send-time optimisation** ("zur besten Zeit
+- **Resend to non-openers** after N hours with a new subject (once, human opens only) and **send-time optimisation** ("at the best time
     je contact" within 24 hours from each person's open history, fallback to the sub-account's best hour).
   - **Behaviour segments** with a live count (opened/clicked/not opened, visited a page, bought, form, tag, field, consent, last activity;
     nested AND/OR); saved segments as campaign audience and workflow triggers `segment.entered` / `segment.left`.
@@ -1552,19 +1552,19 @@ production deploy. The Android app keeps its own version (`versionName` 1.0.x).
   - **Deliverability:** warm-up plan with rising daily caps (honoured by the campaign loop), reputation dashboard (bounce, complaint and
     unsubscribe rates per campaign, recipient domain and week with thresholds and warnings), list hygiene (repeated soft bounces →
     *Do not disturb*, sunset segment) and address validation (syntax, MX, disposable and role addresses).
-  - Campaign footers link the preference centre next to *Abmelden*; footer block option *Einstellungs-Link*.
+- Campaign footers link the preference centre next to **Unsubscribe**; footer block option **Preferences link**.
   - MCP tools `ghl_campaign_ab_results`, `ghl_list_segments`, `ghl_segment_count`, `ghl_save_segment`, `ghl_email_gallery`,
     `ghl_deliverability_report`; Akademie tour *email-Marketing*.
 - **Telephony: call centre and conversation intelligence** ([docs/telephony.md](docs/telephony.md)), tabs of *Calls*:
-  - **Telefonmenü (IVR) builder:** a tree of steps – greeting (text or your own recording), keys, schedule (business hours, German holidays per *Bundesland*, own holidays and special hours), say, forward to numbers and people, ring group or queue, **voicemail per branch** (own mailbox name and greeting, optional callback task), AI phone agent, hang up – with a **dry-run test** (keys and time), warnings for unreachable steps, and the path of every call in the call log. **Audio** files (MP3/WAV upload or spoken from text) for greetings, hold music and voicemail drops.
+- **Phone menu (IVR) builder:** a tree of steps – greeting (text or your own recording), keys, schedule (business hours, German public holidays by state, custom holidays and special hours), say, forward to numbers and people, ring group or queue, **voicemail per branch** (own mailbox name and greeting, optional callback task), AI phone agent, hang up – with a **dry-run test** (keys and time), warnings for unreachable steps, and the path of every call in the call log. **Audio** files (MP3/WAV upload or spoken from text) for greetings, hold music, and voicemail drops.
   - **Ring groups and queues:** all at once, in order or round robin; people ring in the browser phone only while reachable; queue with welcome, hold music (own file or a built-in melody), position announcements, longest wait and **overflow** (default, voicemail, number, other group, AI agent, hang up); numbers per group and a report (offered, answered, abandoned, waits, service level, answers per member).
   - **Call notes and transfer:** notes during and after a call (also in the contact's notes), **cold** hand-over and **announced** hand-over (the colleague hears who is calling and presses 1) to a colleague's browser or a number.
   - **Numbers:** a registry of every number with label, kind and route (default, menu, group, AI agent, voicemail box, forwarding, person); **buy** (search by country, type, area code and digits, pricing, German address and regulatory bundle explained and selected, explicit confirmation) and **release** over the Twilio API.
   - **Tracking numbers and dynamic number insertion:** a number per campaign, and pools whose number a website snippet swaps per visitor source (respects the cookie banner); calls are attributed through the existing attribution and the contact gets first/last touch; report *Calls nach Quelle* with CSV.
-  - **Power dialer:** call lists from smart lists or tags, auto-advance, outcome codes (editable), notes, callbacks as tasks, **voicemail drop**; *Do not disturb*, consent (ledger or strict), calling hours, holidays and attempt limits are enforced **on the server** – also for the browser phone and click-to-call; *Nicht mehr anrufen* withdraws the phone consent. Trigger *Power-Dialer: Ergebnis*.
-  - **Call intelligence** (opt-in): transcript per speaker for recorded calls (two channels), uploaded meeting recordings and pasted transcripts; talk-time ratio, longest monologue, questions, filler words, speech rate, keywords; AI summary, next step, **action items → tasks**, topics, objections and sentiment; summary in the contact's timeline and call log; trigger *Gespräch ausgewertet*; MCP tools `ghl_call_analyses`/`ghl_call_analysis`; hook `callSummaries`. **Scorecards** with weighted criteria, AI pre-score with reason and quote, manager review and a coaching report.
+- **Power dialer:** call lists from smart lists or tags, auto-advance, outcome codes (editable), notes, callbacks as tasks, **voicemail drop**; **Do not disturb**, consent (ledger or strict), calling hours, holidays, and attempt limits are enforced **on the server** – also for the browser phone and click-to-call; **Do not call** withdraws phone consent. Trigger **Power dialer: outcome**.
+- **Call intelligence** (opt-in): transcript per speaker for recorded calls (two channels), uploaded meeting recordings and pasted transcripts; talk-time ratio, longest monologue, questions, filler words, speech rate, keywords; AI summary, next step, **action items → tasks**, topics, objections and sentiment; summary in the contact's timeline and call log; trigger **Call analyzed**; MCP tools `ghl_call_analyses`/`ghl_call_analysis`; hook `callSummaries`. **Scorecards** with weighted criteria, AI pre-score with reason and quote, manager review and a coaching report.
   - **Recording notice and retention:** the notice before a recorded call (inbound: the caller; outbound: the called person), with your own wording; retention periods for recordings and voicemails, deleted at Twilio as well.
-  - Academy tours *Telefonmenü, Zeitpläne und Warteschlangen*, *Nummern kaufen, zuordnen und Calls nach Quelle*, *Power-Dialer* and *Gespräche auswerten*.
+- Academy tours **Phone menus, schedules, and queues**, **Buy numbers, assign them, and track calls by source**, **Power dialer**, and **Analyze conversations**.
 - **Website builder 2.0: sections, columns, design, 23 templates, CMS, accessibility and funnel analytics** ([docs/sites.md](docs/sites.md)):
   - **Layout and editor:** pages are built from **sections → rows → 1–4 columns → blocks** (the old flat lists keep working; *In Abschnitte umwandeln*
     keeps the look). The editor has a structure tree with **drag & drop** (plus ↑ ↓ / duplicate / remove buttons for touch and keyboard), undo/redo,
@@ -1597,10 +1597,10 @@ production deploy. The Android app keeps its own version (`versionName` 1.0.x).
     checkout-law button, withdrawal waiver and AGB box; the clicked page travels as `fp` into the Stripe metadata.
   - **Accessibility (BFSG / WCAG 2.1 AA):** a check of every page and of the editor's draft (alt texts, contrast, heading order, form labels, link names, language,
     skip link, iframes, tabindex, tables …) with the WCAG criterion, a **fix hint** and a jump to the block; a list of manual checks; a generated
-    **draft of the Barrierefreiheitserklärung** from the company data and the findings (publishable as a page; not legal advice, micro-enterprise note). MCP tool `ghl_site_a11y_check`.
+  **draft accessibility statement** from the company data and the findings (publishable as a page; not legal advice, micro-enterprise note). MCP tool `ghl_site_a11y_check`.
   - **Funnel analytics per step:** views → continued → conversions with drop-off, time on page, scroll depth, forms / bookings / purchases per step with revenue
     (Stripe `fp`), **A/B test per step**, revenue by the attribution report, devices, sources, days, CSV; counted **without cookies** (daily-rotating hash, no IP stored, bots
-    and Do-Not-Track / GPC excluded, 180 days retention, configurable); board widget *Funnel-Auswertung*; MCP tool `ghl_funnel_analytics`.
+  and Do-Not-Track / GPC excluded, 180 days retention, configurable); board widget **Funnel analytics**; MCP tool `ghl_funnel_analytics`.
   - **Copying a site** (agency snapshots, copy to another sub-account) carries the page layouts, components, collections with entries and redirects, with every reference
     (`component_id`, `collection_id`, `page:<id>` links, the custom 404 page) pointing at the copies.
   - Academy tours *Website-Baukasten* and *Sammlungen, Weiterleitungen, Barrierefreiheit & Statistik*; the *Funnels & Websites* tour points at the new editor.
@@ -1626,7 +1626,7 @@ production deploy. The Android app keeps its own version (`versionName` 1.0.x).
     funnel – no cookies, no IP, *Do Not Track* respected, deleted after 180 days), optional **Cloudflare Turnstile** with the sub-account's own
     keys (off by default, honeypot stays, fails closed) and a **gallery of 26 German form templates**.
   - Workflow triggers *Formular ausgewertet* (`form.scored`) and *Formular bezahlt* (`form.paid`).
-- Academy tours *Kurse & Mitgliederbereich* and *Formulare & Umfragen* cover the new areas; the member and form privacy export/erase
+- Academy tours **Courses & Member area** and **Forms & Surveys** cover the new areas; the member and form privacy export/erase
   includes watch progress, comments and reviews; the video folder is part of the tenant export and erase.
 - **Migration, second and third wave – 17 more importers, 24 in all** (`docs/umzug.md`): **systeme.io, Klaviyo, Brevo, KlickTipp, ManyChat, Zendesk, Intercom, Salesforce, Zoho CRM,
   monday.com, ClickUp, Notion, Airtable, Typeform, Calendly, Lexware Office (lexoffice) and sevDesk**, each through the tool's public API with a key entered in the
@@ -1676,7 +1676,7 @@ production deploy. The Android app keeps its own version (`versionName` 1.0.x).
   - UI: lazy `Vertrieb` page with tabs, positions/quotes/notes in the deal drawer, sequence box and duplicate hint on the contact page.
 
 ### Changed
-- **Recorded calls now announce the recording by default** (*Hinweis vor der Aufzeichnung*, on whenever call recording is on; switch it off or reword it under *Settings → Telefonie → Aufzeichnung*). Click-to-call, the browser phone and the power dialer play it to the called person, inbound calls to the caller. Without recording nothing changes.
+- **Recorded calls now announce the recording by default** (**Recording notice**, on whenever call recording is on; switch it off or reword it under **Settings → Telephony → Recording**). Click-to-call, the browser phone, and the power dialer play it to the called person, inbound calls to the caller. Without recording nothing changes.
 - `modules/funnels.ts` no longer holds the block code (moved to `services/site-*.ts`, blocks register through `siteBlocks`); public pages are rendered with minified inline CSS,
   design-token custom properties, a single `<main>` and the page language in `<html lang>`. Existing sites render as before (old colour, font, `<head>` code and footer text keep working).
 - The page editor, design, collections, redirects, statistics, accessibility check and template gallery are lazy chunks (`web/src/pages/site/*`); the first download does not grow.
@@ -1694,7 +1694,7 @@ production deploy. The Android app keeps its own version (`versionName` 1.0.x).
   Behaviour is otherwise the same (checked in a real browser, `tests/form-browser.test.ts`, opt in with `PGHL_BROWSER_TESTS=1`).
 
 ### Fixed
-- **Forms: hidden things stay hidden.** The `hidden` attribute lost against `display:flex` / the page's button rule, so a *Zurück* button showed on a form with a single
+- **Forms: hidden things stay hidden.** The `hidden` attribute lost against `display:flex` / the page's button rule, so a **Back** button showed on a form with a single
   screen and on the first screen of a multi-page form, the progress bar stayed visible next to the welcome screen and after sending. One rule (`.pf [hidden]`)
   fixes it, and a form with one screen no longer writes the back button and the empty captcha box into the page (the form is 4 px shorter than before).
 
@@ -1707,10 +1707,10 @@ production deploy. The Android app keeps its own version (`versionName` 1.0.x).
     written into `index.html` at build time from one device table (`server/services/pwa-devices.ts`); the manifest (`id`, `scope`,
     `display: standalone`, `orientation: any`, maskable icon) and the pictures follow the agency's **white-label name, colour and logo**
     (`/pwa/icon/*`, `/pwa/splash/*`, drawn on the server, stock icons unchanged without branding).
-  - **Install guide:** a friendly "Zum Home-Bildschirm hinzufügen" sheet with the Share icon drawn out, on iPhone and iPad in a browser only,
+  - **Install guide:** a friendly **Add to Home Screen** sheet with the Share icon drawn out, on iPhone and iPad in a browser only,
     remembered per person (later = 2 weeks, then 2 months, then never), never inside the installed or the Android app; the same guide in
     *Settings → Mein Konto → iPhone & iPad*. Academy tour *iPhone & iPad: GoHigh als App*.
-  - **Push on iOS 16.4+:** an explicit **Mitteilungen aktivieren** flow (install first → tap → allowed / blocked with the iOS setting named /
+  - **Push on iOS 16.4+:** an explicit **Enable notifications** flow (install first → tap → allowed / blocked with the iOS setting named /
     reconnect), the permission asked from the tap itself; the service worker re-subscribes on `pushsubscriptionchange`, opens only paths
     inside `/app` and falls back to a new window when an old one cannot be focused. **Badge:** the unread count on the app icon (Badging API) from
     the app (`GET /api/app-badge`) and from a `badge` number in every push message.
@@ -1761,40 +1761,40 @@ production deploy. The Android app keeps its own version (`versionName` 1.0.x).
 ## [0.0.38] – 2026-10-05
 
 ### Added
-- **Knowledge memory (Cognee), Settings → Gedächtnis / Agency → Integrationen → Einrichtung:** connects a self-hosted [Cognee](https://github.com/topoteretes/cognee) server (Apache-2.0, REST API, written against 1.6.2) as a knowledge-graph memory, with strict data governance. **Connection (agency):** address, login with e-mail + password or API key (sealed at rest, never returned), *Verbindung testen* (health, access control, login, datasets), all sub-accounts at a glance, optional own Cognee login per sub-account. **Governance:** opt-in per sub-account (default off) and per data type – wiki & documents (default), notes, tickets/helpdesk/knowledge base, course content, conversations, contacts, remembered notes – with warnings on personal types; one dataset per sub-account and type (`gh_<locationId>_<type>`), bound to the sub-account in code (a foreign dataset is refused before a request exists) and covered by the tenant isolation harness; redaction of e-mail addresses, phone numbers and IBANs before sending (default on for notes, tickets, conversations, contacts); erasure follows the GDPR erase (queued in the erase transaction, retried while Cognee is offline), deleted/trashed/private records and replaced versions are deleted in Cognee, *„Daten in Cognee löschen“* when a type or the sub-account is switched off, deleting a sub-account deletes its datasets; audit entries `cognee.*` with counts, never content; a status panel with sync state, counts, errors and a prominent warning when the server runs without `ENABLE_BACKEND_ACCESS_CONTROL` (detected through the API; sending is blocked until fixed). **Sync:** incremental background job (cursor per kind of record, hash check, `add` then one background `cognify`, retries with 1–60 min backoff, `Retry-After`, never inside a request). **Use:** *„Gedächtnis fragen“* with sources, MCP tool `ghl_memory_recall` (also the in-app agent's tool; compact, ≤ 4 KB, scoped to the sub-account, output treated as untrusted) and `ghl_memory_remember`. Akademie tour *Knowledge memory (Cognee)*; the optional `untrusted` flag on MCP tools. [docs/cognee.md](docs/cognee.md)
+- **Knowledge memory (Cognee), Settings → Memory / Agency → Integrations → Setup:** connects a self-hosted [Cognee](https://github.com/topoteretes/cognee) server (Apache-2.0, REST API, written against 1.6.2) as a knowledge-graph memory, with strict data governance. **Connection (agency):** address, login with email + password or API key (sealed at rest, never returned), **Test connection** (health, access control, login, datasets), all sub-accounts at a glance, optional own Cognee login per sub-account. **Governance:** opt-in per sub-account (default off) and per data type – wiki & documents (default), notes, tickets/helpdesk/knowledge base, course content, conversations, contacts, remembered notes – with warnings on personal types; one dataset per sub-account and type (`gh_<locationId>_<type>`), bound to the sub-account in code (a foreign dataset is refused before a request exists) and covered by the tenant isolation harness; redaction of email addresses, phone numbers, and IBANs before sending (default on for notes, tickets, conversations, contacts); erasure follows the GDPR erase (queued in the erase transaction, retried while Cognee is offline), deleted/trashed/private records and replaced versions are deleted in Cognee, **Delete data in Cognee** when a type or the sub-account is switched off, deleting a sub-account deletes its datasets; audit entries `cognee.*` with counts, never content; a status panel with sync state, counts, errors and a prominent warning when the server runs without `ENABLE_BACKEND_ACCESS_CONTROL` (detected through the API; sending is blocked until fixed). **Sync:** incremental background job (cursor per kind of record, hash check, `add` then one background `cognify`, retries with 1–60 min backoff, `Retry-After`, never inside a request). **Use:** **Ask memory** with sources, MCP tool `ghl_memory_recall` (also the in-app agent's tool; compact, ≤ 4 KB, scoped to the sub-account, output treated as untrusted) and `ghl_memory_remember`. Academy tour **Knowledge memory (Cognee)**; the optional `untrusted` flag on MCP tools. [docs/cognee.md](docs/cognee.md)
 - **Campaign sending speed:** each campaign has its own **Sendinggeschwindigkeit** (messages per hour: standard, 50 to 5,000 or a value between 10 and 50,000) in the *Sending* card, with the **time it takes and when it is through** for the reachable recipients, and a **warm-up hint** for new senders (fewer than 1,000 e-mails delivered so far and 200 or more recipients: start slow, increase daily; yellow above 60 per hour). The speed of a running campaign can be changed – it counts from that moment. Standard stays 30 messages per 15-second tick (sub-account setting `campaigns.batch_size`, now kept between 1 and 500); a speed sends the first message at once and never more than twice the nominal batch per tick. `speed_per_hour` on `POST/PATCH /api/campaigns`, `PUT /api/campaigns/:id/speed`, `throttle` and `warmup` on `GET /api/campaigns/:id`; migration `campaigns:003-throttle`; [docs/deliverability.md](docs/deliverability.md#sending-speed-and-warm-up-campaigns).
-- **Workflow error handling:** per step **„Fehler ignorieren und weiter“** (logged as ignored, the run goes on even when the workflow stops on errors); per workflow **„Bei Fehler: anderen Workflow starten“** (same contact, with `{{event.error.message}}`, `{{event.error.step}}`, `{{event.error.workflow}}`; handler runs never start handlers), a **bell** (push, new kind *Workflow-Fehler*) and/or **e-mail** notice to the team with the failing step, the message and the contact (once per run, at most 10 per workflow and hour); a stopped run can be **repeated from the failed step** (*Verlauf → Ab Fehler wiederholen*, or all stopped runs at once) without redoing the steps before it. New event `workflow.step_failed` for webhooks; snapshots remap the error workflow, imports drop it. `POST /api/workflow-runs/:id/retry`, `POST /api/workflows/:id/retry-failed`; module `workflow-errors`; [docs/workflow-actions.md](docs/workflow-actions.md#error-handling).
+- **Workflow error handling:** per step **Ignore error and continue** (logged as ignored, the run goes on even when the workflow stops on errors); per workflow **Start another workflow on error** (same contact, with `{{event.error.message}}`, `{{event.error.step}}`, `{{event.error.workflow}}`; handler runs never start handlers), a **bell** (push, new kind **Workflow error**) and/or **email** notice to the team with the failing step, the message and the contact (once per run, at most 10 per workflow and hour); a stopped run can be **repeated from the failed step** (**History → Retry from failed step**, or all stopped runs at once) without redoing the steps before it. New event `workflow.step_failed` for webhooks; snapshots remap the error workflow, imports drop it. `POST /api/workflow-runs/:id/retry`, `POST /api/workflows/:id/retry-failed`; module `workflow-errors`; [docs/workflow-actions.md](docs/workflow-actions.md#error-handling).
 - **Booking polish (Calendly parity)** – per calendar: **limits per day and per week** (the day, or the whole Monday-to-Sunday week, leaves the offer once reached; cancelled appointments do not count; staff can still force a booking), **date-specific hours** (*Custom dates*: a closed day for holidays or other windows on one date), **up to five reminders** such as 24 h and 1 h before, each by **e-mail and/or SMS** (SMS only with a set-up provider, a phone number and no *Do not disturb*; once per start time, none for a moment that was before the booking, only the closest when several are due), a **follow-up** after the appointment and a **no-show message** with a link to book again. Older calendars keep their single reminder. Buffer and minimum notice were already there. Editor: new *Follow-up* tab, *Availability* and *Confirmation & reminders* extended. Migration `calendars:002-reminders-sent`; module `booking-extras`; [docs/booking.md](docs/booking.md).
 - **Suggest an AI reply for Google reviews:** a button under every review (Reviews) lets the AI assistant write a public reply in a chosen **tone** (friendly, warm, professional, factual, casual), **address** (formal/informal address), the company's **brand voice** (the assistant's persona and facts), own hints and a signature line. The text lands as an **editable draft** ("AI draft – please review"); only *Reply publicly* posts it – without a connected business profile the draft is copied and pasted at Google. Optional **auto-draft for new reviews** (off by default; a draft only, never posted). Counts on the AI monthly limit (purpose *review_reply*), at most 60 per hour and sub-account; the review text is treated as data (prompt-injection safe). `GET/PUT /api/google-reviews/reply-settings`, `POST /api/google-reviews/:id/suggest-reply`, `PUT/DELETE …/reply-draft`, MCP `ghl_suggest_review_reply`; module `review-replies`, migrations `google-reviews:003-reply-drafts`, `review-replies:001-init`.
 - **QR codes for share links:** a small *QR-Code* button next to the booking page link, the Google review link (Settings → Reviews and Reviews → Google), buy links, funnel and funnel-page links, trigger links and routing forms opens a dialog with a preview, **PNG and SVG download** (256 to 2048 px, own colour with a scan-contrast warning, robust error correction for stickers) and a **print sheet** (heading, large code, text, link; prints only the sheet). `GET /api/qr?url=…&format=png|svg&size&fg&bg&ec&margin&download&name` (signed-in users, only http(s) links or paths of this server, limits checked); module `qr`.
 - **Deals like in HubSpot:** every deal has an **expected close date**, a **currency** (EUR, USD, CHF, GBP or any ISO code; amounts are never converted – the Kanban shows one sum per currency) and, when it is lost, a **required loss reason** chosen from a list per pipeline (*Edit pipeline → Loss reasons*, default list when empty) or typed in. Cards show the close date (red when overdue) and the reason. Reports: new fields *Expected close*, *Loss reason*, *Currency*, *Close overdue*, *Days until expected close* and the measure *Lost revenue*; the Sales dashboard gets *Forecast by expected close month* and *Lost deals by reason*, Living Boards the presets `forecast_by_close_month` and `lost_reasons`. MCP `ghl_create_opportunity` / `ghl_update_opportunity` / `ghl_list_opportunities`, REST hooks, workflow steps (reason field, falls back to "Per Automation") and the mobile API carry the new fields. Migration `pipelines:002-deal-close-fields`.
 - **Consent & legal – provable consent and the German/EU must-haves** (*Settings → Consent & legal*, docs: [docs/consent.md](docs/consent.md); templates and defaults, **not legal advice**):
   - **Consent ledger:** append-only events per contact × channel (e-mail, SMS, WhatsApp, phone, tracking) × purpose with source, time, IP network (/24 or /48 only), user-agent hash, the **versioned consent text** and a proof link; derived status *unknown / pending / confirmed / revoked* (legacy contacts without history stay usable under the default rule); *Do not disturb* counts as revoked and still works. New contact tab *Consent* with history, manual record/withdrawal and PDF/CSV export; the proof is part of the GDPR export; MCP tool `ghl_contact_consent`.
-  - **Double opt-in** for forms, funnels, webinar registration, community sign-up, imports and the API – per sub-account and per form: HMAC-signed link on a confirm page (only the button confirms, scanners do not), reminder after *X* hours, expiry, own mail and page texts, timeline entries, workflow triggers `consent.confirmed` and `consent.revoked`. Forms count as opt-in only with a ticked consent field. CSV import can record *Altbestand*, *Consent anderweitig belegt* or ask by double opt-in.
+  - **Double opt-in** for forms, funnels, webinar registration, community sign-up, imports and the API – per sub-account and per form: HMAC-signed link on a confirm page (only the button confirms, scanners do not), reminder after *X* hours, expiry, custom email and page text, timeline entries, workflow triggers `consent.confirmed` and `consent.revoked`. Forms count as opt-in only with a ticked consent field. CSV import can record **Legacy record**, **Consent documented elsewhere**, or request double opt-in.
   - **Send gate** in `sendToContact`, campaigns (skipped with a reason; the audience count shows them), workflow e-mail/SMS steps and WhatsApp marketing templates: *Confirmed + legacy records* (default) or *Confirmed only*. Service messages are exempt and marked (`messages.purpose`, `messages.consent_basis`); workflow steps get *Service message (not marketing)*. **Preference centre** (`/consent/p/…`) linked from the unsubscribe footer (`%%preferences_url%%`).
   - **Cookie banner (CMP)** of our own for funnels, websites, booking, buy, community pages and portals: categories necessary/statistics/marketing/external media, script blocking by `type="text/plain"` + `data-category`, embeds behind a placeholder, unknown third-party scripts blocked, **Google Consent Mode v2**, consent log (3 years), re-open button and `#cookie-settings` links, texts/colours/layout with live preview; replaces the attribution hint (one banner only) and the visitor cookie follows the choice. New core hook `app.services.htmlTransforms`.
   - **Legal text generators:** legal notice, privacy policy (names only the modules and trackers in use), withdrawal information, data processing agreement and processing-activity register drafts as PDF/HTML/Markdown/text with "not legal advice – please review", gaps marked `[please complete: …]`, hosted copies at `/legal/<sub-account>/…`, prefilled legal pages for new websites and *Add to a website*, optional eRecht24 placeholder (no external request is made). `app.services.legalTexts` for other modules.
-  - **Checkout law (DE):** button "zahlungspflichtig bestellen" (§ 312j BGB) instead of "Jetzt kaufen", required AGB box, withdrawal link, waiver checkbox for digital content/services with wording, version, time and IP network stored with the order, VAT notes, confirmation mail.
+  - **Checkout law (DE):** the legally required German checkout button text is used where German law requires it (§ 312j BGB), along with the required terms checkbox, withdrawal link, waiver checkbox for digital content/services, and stored wording, version, time, and IP network with the order; VAT notes and confirmation email.
   - Akademie tour *Consent & legal*; tests for the ledger, double opt-in, gate, proof export, banner blocking, Consent Mode, legal generation, checkout and tenant isolation.
 
 ### Changed
-- The buy-page button reads "zahlungspflichtig bestellen" by default (set under *Consent & legal → Checkout*).
+- The buy-page button uses the legally required German wording for German checkout flows (set under **Consent & legal → Checkout**).
 - Preference-centre links in mails are not routed through click tracking; the webinar docs no longer say "no double opt-in" (it is optional now).
-- The first mail of the *Neuer Lead* workflow recipe is a service message; the follow-up is advertising and goes through the send rule.
+- The first email of the **New lead** workflow recipe is a service message; the follow-up is advertising and goes through the send rule.
 
 ## [0.0.37] – 2026-10-05
 
 ### Added
 - **KI-Anbieter: 21 more presets** – every one checked against the provider's documentation and a live request (October 2026, `verified` on the preset): Requesty, Vercel AI Gateway, Cloudflare (Workers AI / AI Gateway), Nebius Token Factory, Novita AI, Hyperbolic, SambaNova Cloud, Featherless, Venice, Moonshot (Kimi), Zhipu GLM (Z.ai), Alibaba Qwen (Model Studio), MiniMax, Cohere (compatibility API), AI21 (Jamba), **kie.ai as a chat provider** (its Anthropic-compatible endpoint with Claude models) and the **EU providers IONOS AI Model Hub, STACKIT AI Model Serving, OVHcloud AI Endpoints, Scaleway Generative APIs and Mistral AI's EU endpoint**. Skipped: Lambda (Inference API winding down). OpenRouter and Mistral re-verified; OpenRouter now also sends `X-OpenRouter-Title`.
-- **Provider gallery** (Settings → KI-Anbieter): search, filters *EU-Hosting*, *günstig*, *schnell*, *lokal*, *Abo-Anmeldung* and the kind of provider; an **EU-Hosting badge** with the provider's own statement and its source (only where the documentation names the place of processing); "Konto anlegen ↗" partner links for every new provider; **Modelle & Pricing**: the live model list with search, context size, vision/tool flags and **prices per million tokens** where the provider's list has them (OpenRouter, Vercel, Requesty, Novita, Venice, SambaNova, OVHcloud, Featherless) – also used for the cost estimate; the connection test no longer fails for providers without a model list. Large hit targets (44 px, 60 px in spatial mode).
-- **Mit ChatGPT anmelden** – OpenAI's official "Sign in with ChatGPT" for open-source apps as a **personal** connection: PKCE and dynamic client registration, the 127.0.0.1 redirect pasted back (a web server cannot receive it), ID-token verification, tokens sealed per user, serialized automatic refresh with rotation, plan and expiry on the card, disconnect with revocation at OpenAI. Usable only by the owner's own browser session for their own agent chats (model "Mein ChatGPT-Abo"), assistant actions and Werkstatt builds (the model gate applies) – never by other users, the agency admin, API keys, MCP or app tokens, custom agents, workflows, schedules, auto-replies or background jobs. Agency off switch, **off by default on a hosted service** (`PGHL_HOSTED=1`) until the operator has OpenAI's approval (`PGHL_CHATGPT_SIGNIN_APPROVED=1`), `PGHL_SUBSCRIPTION_SIGNIN=off`. Audit entries `ai.subscription.*` without any token. New wire `responses` (OpenAI Responses API, `store: false`, streaming, namespaced tools).
-- **Mit Claude verbinden** – no OAuth sign-in, because Anthropic does not allow third-party apps to offer Claude.ai login or to route requests through Free/Pro/Max credentials. Instead the **local bridge** (Claude Code on your own computer) got a polished dialog: one copyable command (macOS/Linux and Windows) that downloads, pairs and starts it, a pairing code with **QR code** and countdown, **live status** (connected, last seen, version), the **model per computer** (passed as `--model`/`-m`), clear limits (only while the computer is on, personal use only), reconnect with back-off and while an admin has switched it off. The **Codex CLI** has the same dialog for ChatGPT. The Anthropic API key (Console) is the second way.
+- **Provider gallery** (Settings → AI providers): search, filters **EU hosting**, **low cost**, **fast**, **local**, **subscription sign-in**, and provider type; an **EU hosting badge** with the provider's own statement and its source (only where the documentation names the place of processing); **Create account ↗** partner links for every new provider; **Models & pricing**: the live model list with search, context size, vision/tool flags and **prices per million tokens** where the provider's list has them (OpenRouter, Vercel, Requesty, Novita, Venice, SambaNova, OVHcloud, Featherless) – also used for the cost estimate; the connection test no longer fails for providers without a model list. Large hit targets (44 px, 60 px in spatial mode).
+- **Sign in with ChatGPT** – OpenAI's official "Sign in with ChatGPT" for open-source apps as a **personal** connection: PKCE and dynamic client registration, the 127.0.0.1 redirect pasted back (a web server cannot receive it), ID-token verification, tokens sealed per user, serialized automatic refresh with rotation, plan and expiry on the card, disconnect with revocation at OpenAI. Usable only by the owner's own browser session for their own agent chats (model **My ChatGPT subscription**), assistant actions and workshop builds (the model gate applies) – never by other users, the agency admin, API keys, MCP or app tokens, custom agents, workflows, schedules, auto-replies or background jobs. Agency off switch, **off by default on a hosted service** (`PGHL_HOSTED=1`) until the operator has OpenAI's approval (`PGHL_CHATGPT_SIGNIN_APPROVED=1`), `PGHL_SUBSCRIPTION_SIGNIN=off`. Audit entries `ai.subscription.*` without any token. New wire `responses` (OpenAI Responses API, `store: false`, streaming, namespaced tools).
+- **Connect Claude** – no OAuth sign-in, because Anthropic does not allow third-party apps to offer Claude.ai login or to route requests through Free/Pro/Max credentials. Instead the **local bridge** (Claude Code on your own computer) got a polished dialog: one copyable command (macOS/Linux and Windows) that downloads, pairs, and starts it, a pairing code with **QR code** and countdown, **live status** (connected, last seen, version), the **model per computer** (passed as `--model`/`-m`), clear limits (only while the computer is on, personal use only), reconnect with back-off and while an admin has switched it off. The **Codex CLI** has the same dialog for ChatGPT. The Anthropic API key (Console) is the second way.
 - MCP tool `ghl_ai_providers` (providers with EU/price/speed tags, connections without keys, routing, sign-in availability); API `/api/ai-subscriptions/*`; docs: provider tables with sources, EU list, subscription sign-in with the legal position and sources in [docs/ai-providers.md](docs/ai-providers.md).
-- **Community, Skool level and beyond (menu *Seiten → Community*, docs: [docs/community.md](docs/community.md)):**
+- **Community, Skool level and beyond** (menu **Pages → Community**, docs: [docs/community.md](docs/community.md)):
   - **Public page and joining:** `/c/<name>` with cover or video, About text, search tags and up to three join questions; free or
     paid tiers (monthly, yearly, one-off, free trial days, grace period) backed by Stripe products, approval queue, invite links
     (`/c/<name>/i/<code>`, optionally skipping approval), discount codes, the opt-in directory `/communities`
-    (`PGHL_COMMUNITY_DISCOVERY=0` switches it off), a new access mode *Beitritt über die Community-Seite*. Memberships run through
+    (`PGHL_COMMUNITY_DISCOVERY=0` switches it off), a new access mode **Join through the community page**. Memberships run through
     request, approval, payment, trial, active, past due and ended.
   - **Members:** polls, video (link or chunked upload up to `PGHL_COMMUNITY_VIDEO_MB`, default 500 MB) and GIFs in posts, filter
     chips, direct messages (member to member and to the team, limits, block, report, team inbox), directory with online dots, member
@@ -1812,13 +1812,13 @@ production deploy. The Android app keeps its own version (`versionName` 1.0.x).
     confirmation), posts from Markdown files, member CSV and post JSON export, and a moving guide from Skool in the docs.
   - **Automation:** 9 new workflow triggers (member left, trial started, trial converted, join requested, challenge joined, challenge
     completed, badge earned, message received, live call attended), 4 new steps (grant a badge, send a message as the team, give
-    points, post as the team); the steps *In Community aufnehmen* / *Aus Community entfernen* now work with memberships; contact
+    points, post as the team); the **Add to community** / **Remove from community** steps now work with memberships; contact
     filters `community_group`, `community_min_level`, `community_active_days`, `community_inactive_days`; MCP tools
     `ghl_community_members`, `ghl_community_post`, `ghl_community_stats`, `ghl_community_grant`; mobile endpoints
     `/api/mobile/community*` (requests, reports, messages, post as the team); Akademie tour *Community* extended; all routes in
     [docs/api.md](docs/api.md#community).
-- **email-Tracking, dem man trauen kann:** every pixel load and link click is recorded as an event (`email_events`) and judged **human / proxy / scanner** with a reason – Apple Mail Privacy Protection (bare `Mozilla/5.0` or Apple's range), Gmail / Yahoo image proxies, security gateways and bots by User-Agent, `HEAD` requests, prefetch headers, an open within 5 s or a click within 10 s of sending, several different links within 2 s, clicks without browser headers. Only people count: `opened_at`, `clicked_at` and the counters, reports, lead score, health score, the activity log and the `email.opened` / `email.clicked` triggers; machines only raise the new `machine_open_count` / `machine_click_count` (and `tracked_links.machine_clicks`). A machine click still redirects, `HEAD` is answered like `GET`. Clicks are held for 2.5 s so a scanner's burst is recognised before a workflow can start. Campaign report, conversation and contact show the people's numbers plus a muted **"+N maschinell"** with an explanation (campaign report: reasons listed); reports gain *Maschinell geöffnet*. Stored per hit: the network of the address (IPv4 /24, IPv6 /48), a device class and a short hash of the User-Agent – never the address or the header; 400 days, capped per mail, part of the GDPR export and erasure. [docs/email-tracking.md](docs/email-tracking.md)
-- **Verfolgen von Mail aus dem eigenen Postfach (opt-in):** *Öffnungen und Klicks verfolgen* per connected mailbox (off by default, hint about consent for 1:1 mail), a per-mail switch in the reply composer, audit entry `mailbox.tracking`; goes through the `instrumentEmail` hook (new mail, replies, scheduled sends; not drafts).
+- **Trustworthy email tracking:** every pixel load and link click is recorded as an event (`email_events`) and judged **human / proxy / scanner** with a reason – Apple Mail Privacy Protection (bare `Mozilla/5.0` or Apple's range), Gmail / Yahoo image proxies, security gateways and bots by User-Agent, `HEAD` requests, prefetch headers, an open within 5 s or a click within 10 s of sending, several different links within 2 s, clicks without browser headers. Only people count: `opened_at`, `clicked_at` and the counters, reports, lead score, health score, the activity log and the `email.opened` / `email.clicked` triggers; machines only raise the new `machine_open_count` / `machine_click_count` (and `tracked_links.machine_clicks`). A machine click still redirects, `HEAD` is answered like `GET`. Clicks are held for 2.5 s so a scanner's burst is recognised before a workflow can start. Campaign report, conversation, and contact show the people's numbers plus a muted **"+N automated"** with an explanation (campaign report: reasons listed); reports gain **Automated opens**. Stored per hit: the network of the address (IPv4 /24, IPv6 /48), a device class and a short hash of the User-Agent – never the address or the header; 400 days, capped per mail, part of the GDPR export and erasure. [docs/email-tracking.md](docs/email-tracking.md)
+- **Track mail from a connected mailbox (opt-in):** **Track opens and clicks** per connected mailbox (off by default, with a consent reminder for 1:1 email), a per-mail switch in the reply composer, audit entry `mailbox.tracking`; goes through the `instrumentEmail` hook (new mail, replies, scheduled sends; not drafts).
 - **Tracking pixel can be disabled:** *Settings → Email & SMS → Track opens* (`settings.email.track_opens`, default on) – off inserts no pixel and keeps click tracking.
 
 ### Changed
@@ -1830,10 +1830,10 @@ production deploy. The Android app keeps its own version (`versionName` 1.0.x).
 
 ### Added
 - **Ratenzahlung (Revenue → Ratenzahlung):** payment plans on one-time products (2–60 instalments, weekly or monthly, optional different first payment). The buy page offers lump sum or plan; Stripe collects the instalments as a subscription that ends by itself after the last one; each instalment is booked as a paid invoice; access follows the payments and is paused, revoked or kept on a default. Purchases with progress, pause the access, end the plan. Triggers `payment_plan.completed` / `payment_plan.defaulted`, MCP tools, mobile list. [docs/payment-plans.md](docs/payment-plans.md)
-- **Mahnwesen (Revenue → Mahnwesen):** failed subscription and instalment payments open a case with reminders and a link to a hosted **billing page** (`/abo/<link>`: update the card, invoices, pause, cancel, switch plan – as far as each product allows), Stripe Smart Retries or own retry days, access pause and recovery. Overdue invoices get payment reminder, 1. and second notice with fees and default interest (§ 288 BGB) and a PDF – off by default, with approval or automatic, hold per invoice. Triggers `dunning.started`, `dunning.final_failed`, `dunning.recovered`, `invoice.dunning_sent`; actions *Send card update link* and *Mahnung zur Rechnung senden*; MCP tools, mobile list. [docs/dunning.md](docs/dunning.md)
-- **Quiz, Aufgaben und Zertifikate (Seiten → Quiz & Zertifikate):** quizzes as a lesson type (auto-graded, manual review of short answers, attempts, gate), assignments with text and private file hand-in and a review queue, certificates as server-made PDF with a public verification page; member-area pages, triggers `quiz.passed`, `quiz.failed`, `assignment.submitted`, `assignment.reviewed`, `certificate.issued`, action *Zertifikat ausstellen*, MCP tools, mobile review list. [docs/quizzes-certificates.md](docs/quizzes-certificates.md)
-- **Kommentar-zu-DM (Marketing → Kommentar-zu-DM):** Instagram and Facebook comment keywords (and Instagram story replies) trigger a rotating public reply, one private reply with link and buttons, a contact, tags and a workflow; hourly limits per rule and account; trigger `igcomment.matched`; workflow action *Nachricht mit Buttons senden* for Instagram, Messenger and WhatsApp; MCP tool `ghl_ig_comment_rules`. [docs/comment-to-dm.md](docs/comment-to-dm.md)
-- **KI-Workflow-Builder (Automationen → Mit KI erstellen / ändern):** a plain-language description becomes a workflow; the AI works from the live catalogue and the sub-account's ids, the answer is checked against the catalogue (up to three attempts), the dialog shows a diff and saves a **draft only** – never published. New AI-provider use **Workflows** for routing the builder to its own connection; MCP tool `ghl_workflow_generate`. [docs/workflow-ai.md](docs/workflow-ai.md)
+- **Dunning (Revenue → Dunning):** failed subscription and instalment payments open a case with reminders and a link to a hosted **billing page** (`/abo/<link>`: update the card, invoices, pause, cancel, switch plan – as far as each product allows), Stripe Smart Retries or custom retry days, access pause and recovery. Overdue invoices get a payment reminder, first and final notice with fees and default interest (§ 288 BGB), and a PDF – off by default, with approval or automatic sending, and a hold per invoice. Triggers `dunning.started`, `dunning.final_failed`, `dunning.recovered`, `invoice.dunning_sent`; actions **Send card update link** and **Send invoice notice**; MCP tools, mobile list. [docs/dunning.md](docs/dunning.md)
+- **Quizzes, assignments, and certificates (Pages → Quizzes & Certificates):** quizzes as a lesson type (auto-graded, manual review of short answers, attempts, gate), assignments with text and private file hand-in and a review queue, certificates as server-made PDF with a public verification page; member-area pages, triggers `quiz.passed`, `quiz.failed`, `assignment.submitted`, `assignment.reviewed`, `certificate.issued`, action **Issue certificate**, MCP tools, mobile review list. [docs/quizzes-certificates.md](docs/quizzes-certificates.md)
+- **Comment-to-DM (Marketing → Comment-to-DM):** Instagram and Facebook comment keywords (and Instagram story replies) trigger a rotating public reply, one private reply with link and buttons, a contact, tags and a workflow; hourly limits per rule and account; trigger `igcomment.matched`; workflow action **Send message with buttons** for Instagram, Messenger and WhatsApp; MCP tool `ghl_ig_comment_rules`. [docs/comment-to-dm.md](docs/comment-to-dm.md)
+- **AI workflow builder (Automation → Create / edit with AI):** a plain-language description becomes a workflow; the AI works from the live catalogue and the sub-account's IDs, the answer is checked against the catalogue (up to three attempts), the dialog shows a diff and saves a **draft only** – never published. New AI-provider use **Workflows** for routing the builder to its own connection; MCP tool `ghl_workflow_generate`. [docs/workflow-ai.md](docs/workflow-ai.md)
 - Akademie tours for all five features; mobile read endpoints `/api/mobile/creator/*`; hooks `stripeTaps`, `lessonGates`, `lessonExtras`, `lessonCompleteBlock`, `metaKit` (see [docs/architecture.md](docs/architecture.md)).
 - **Team inbox (Konversationen):** assignee (person or helpdesk team), status (open / waiting / done), snooze until a time
   (auto-reopen on time and on a new inbound message) and priority per conversation; views with live counts (mine, unassigned,
@@ -1843,8 +1843,8 @@ production deploy. The Android app keeps its own version (`versionName` 1.0.x).
   out-of-office entries (`/api/team-people`), internal notes with @mentions (app, push, e-mail; never sent to the contact), live
   "Anna is typing…" warnings (server-sent events), first / next response deadlines in business hours with warning and breach
   highlighting, auto-close after N days. Workflow triggers `conversation.assigned`, `conversation.status_changed`,
-  `conversation.sla_breached` and steps *Konversation zuweisen*, *Status setzen*, *Interne Notiz*; report sources
-  *Team inbox: Konversationen / Antworten* (response times, volume per person, SLA rate); MCP tools `ghl_inbox_queue`,
+  `conversation.sla_breached` and steps **Assign conversation**, **Set status**, **Internal note**; report sources
+  **Team inbox: Conversations / Replies** (response times, volume per person, SLA rate); MCP tools `ghl_inbox_queue`,
   `ghl_inbox_assign`, `ghl_inbox_set_status`, `ghl_inbox_note`; app endpoints under `/api/mobile/inbox` and
   `/api/mobile/conversations/:id/(team|assign|status|notes)`. Settings under *Settings → Team inbox*.
 - **Team-Calendar:** calendar types round robin (even / weighted, maximum availability / equal distribution, respects members'
@@ -1853,29 +1853,29 @@ production deploy. The Android app keeps its own version (`versionName` 1.0.x).
   price or deposit; the slot is held, the appointment and a paid invoice exist only after the payment; late payments are
   refunded when the slot is gone; cancellation refunds automatic or manual); automatic **video links** (Google Meet and
   Microsoft Teams through the host's connected calendar, Zoom through the connector, or a fixed place); reschedule and cancel
-  links with cutoffs and policy text; **routing forms** ("Wobei können wir helfen?" → calendar, the answer is stored with the
+  links with cutoffs and policy text; **routing forms** (**"How can we help?"** → calendar, the answer is stored with the
   booking); the round-robin host in the appointment payload and in e-mail variables; assigned appointments sync only to the
   host's calendar. MCP tools `ghl_calendar_types`, `ghl_book_slot`; app appointments carry `meeting_url` and `host_id`.
   Docs: [team-inbox.md](docs/team-inbox.md), [team-calendars.md](docs/team-calendars.md).
-- **XR: Raum-Modus, Arbeitsfläche and boards in the headset** ([docs/xr.md](docs/xr.md)) – GoHigh is now built for Apple Vision Pro, Meta Quest,
+- **XR: Spatial mode, workspace, and boards in the headset** ([docs/xr.md](docs/xr.md)) – GoHigh is now built for Apple Vision Pro, Meta Quest,
   Android XR and display glasses (Xreal, Viture):
-  - **Raum-Modus** (*Settings → Appearance*, preference `spatial`: *Automatisch* / *An* / *Aus*): a spatial UI mode as theme tokens and one stylesheet
+  - **Spatial mode** (*Settings → Appearance*, preference `spatial`: **Automatic** / **On** / **Off**): a spatial UI mode as theme tokens and one stylesheet
     that loads only while it is on (`<html data-spatial="1">`): 60 px hit targets, roomy spacing, a larger type scale (also for pages that
-    declare their own small text), a soft glow on gaze (hover) and `:focus-visible`, no hover-only actions, *Verschieben nach …* next to the
+    declare their own small text), a soft glow on gaze (hover) and `:focus-visible`, no hover-only actions, **Move to …** next to the
     drag handles (pipeline, tickets, planner board, board widgets), translucent glass whose text contrast is checked in every theme (AA, also
-    over pure black and white; the Kontrast theme keeps 7:1), `prefers-reduced-motion` and `prefers-contrast`. Automatic on a detected
+    over pure black and white; the Contrast theme keeps 7:1), `prefers-reduced-motion` and `prefers-contrast`. Automatic on a detected
     Quest, Vision Pro, Android XR, Pico or Wolvic browser; auto-suggestion never fires on a desktop that merely has WebXR.
-  - **Arbeitsfläche** (menu): 2–4 pages side by side for 21:9 / 32:9 (Inbox | contact | Board | Agent by default), resizable splitters with keyboard
+  - **Workspace** (menu): 2–4 pages side by side for 21:9 / 32:9 (Inbox | contact | Board | Agent by default), resizable splitters with keyboard
     support, any page in any panel, links open in the panel that already shows that kind of page, a pick in the inbox or pipeline updates the
     contact panel, saved per person (`/api/xr/workspace`), single-page navigation below 1000 px.
-  - **In XR öffnen** on boards and canvases: WebXR `immersive-vr` / `immersive-ar` with an in-house WebGL2 renderer (no 3D library, lazy chunk of
+  - **Open in XR** on boards and canvases: WebXR `immersive-vr` / `immersive-ar` with an in-house WebGL2 renderer (no 3D library, lazy chunk of
     ≈ 18 KB gzip), widgets as floating panels on a curved wall, a canvas as a large plane, grab and move with controllers, hands or the
     mouse (saved per person: `/api/boards/:id/xr-layout`, `/api/canvas/:id/xr-layout`), live over the realtime streams, push-to-talk to the
     board prompt, a 3D preview with mouse orbit where there is no WebXR. Widget views are drawn by a simplified 2D renderer (numbers, lists,
     tables, bars and lines, notes) – embedded pages, plugin frames and quick actions are not drawn (documented limitation).
   - Web app manifest for headsets: `display_override`, any orientation, one window, a 1024 px icon (also the large `apple-touch-icon`), a shortcut to the
-    Arbeitsfläche; install hints per device in the Raum-Modus card.
-  - Akademie tour *Raum-Modus und XR*, a step in *Appearance anpassen*; tests for detection, tokens, layouts, the layout API (isolation, permissions,
+  Workspace; install hints per device in the Spatial mode card.
+- Academy tour **Spatial mode and XR**, a step in **Customize appearance**; tests for detection, tokens, layouts, the layout API (isolation, permissions,
     seeded in the tenant isolation harness), geometry (arc placement, picking, grabbing), painters, scene interaction and push-to-talk.
 
 ### Changed
@@ -1886,7 +1886,7 @@ production deploy. The Android app keeps its own version (`versionName` 1.0.x).
 ## [0.0.35] – 2026-10-05
 
 ### Added
-- **Undo, history and trash (Rückgängig, Verlauf, Papierkorb):** every change to the main records is journaled before it
+- **Undo, history, and trash:** every change to the main records is journaled before it
   happens (a snapshot of the changed rows only, plus the rows a delete takes along): tasks – core list and project planner –,
   contacts (edit, delete, tags, bulk), companies (incl. merge), deals (stage, won/lost), pipelines, notes, appointments,
   conversations and drafts, tickets, products, invoice drafts, forms, funnels and pages, tags; workflows, wiki pages and
@@ -1896,38 +1896,38 @@ production deploy. The Android app keeps its own version (`versionName` 1.0.x).
   sub-account isolation apply; retention is 30 days (setting `PUT /api/undo/settings`, daily cleanup); erasing a contact for
   GDPR empties its journal entries. Irreversible side effects (sent e-mail/SMS, payments, ads, automations that reacted) are
   never pretended away: the entry says what stays and only the data is reset.
-- **Web:** a toast after every journaled change ("Aufgabe „…“ erledigt · Rückgängig", 8 s, pauses on hover/focus, announced to
-  screen readers), **Ctrl/⌘ + Z** and Ctrl+Shift+Z outside text fields, a conflict dialog, the **Verlauf** panel (top bar and
-  command palette: by day, search, filter by kind, before → after, "Wiederherstellen"), the **Papierkorb** page (restore for 30
-  days with what went with a record, "endgültig löschen" and retention for admins), the **Erledigt heute** tab in Aufgaben,
-  larger hit targets, Akademie tour *Rückgängig, Verlauf und Papierkorb*.
+- **Web:** a toast after every journaled change ("Task ‘…’ completed · Undo", 8 s, pauses on hover/focus, announced to
+  screen readers), **Ctrl/⌘ + Z** and Ctrl+Shift+Z outside text fields, a conflict dialog, the **History** panel (top bar and
+  command palette: by day, search, filter by kind, before → after, **Restore**), the **Trash** page (restore for 30
+  days with what went with a record, **Delete permanently**, and retention for admins), the **Completed today** tab in Tasks,
+  larger hit targets, Academy tour **Undo, history, and trash**.
 - **Agents and phones:** MCP tools `ghl_undo_list` (filter by person, API key, MCP, GoHigh Agent) and `ghl_undo`; the
-  GoHigh Agent's tool cards show **Rückgängig** after a write; mobile API `GET /api/mobile/undo/recent`,
+  GoHigh Agent's tool cards show **Undo** after a write; mobile API `GET /api/mobile/undo/recent`,
   `POST /api/mobile/undo/:id`; every journaled write answers with `x-undo-id`, `x-undo-label` and `x-undo-notice` headers.
   See [docs/undo.md](docs/undo.md).
 - **Android app 1.0.2 (versionCode 3) – never blank without a word.** A native watchdog records console errors
   (`onConsoleMessage`), failed main-frame and `/assets/` requests and, 6 s after a page finished, asks the page whether
   `#root` has content (a page that never finishes is reported after 30 s). If the web app did not start, the screen
-  **"Die Seite lädt nicht"** covers the page with the reason, the last errors, the WebView package and version and the
-  buttons *Neu laden*, *Cache & Offline-Daten löschen*, *Im Browser öffnen* and *Diagnose senden* (a high-severity bug
+  **"The page did not load"** covers the page with the reason, the last errors, the WebView package and version and the
+  buttons **Reload**, **Clear cache and offline data**, **Open in browser**, and **Send diagnostics** (a high-severity bug
   report through the existing feedback API; the share sheet when the app is not connected). A WebView older than version
   92 gets a hint with a link to its Play Store page. It disappears by itself if the app comes up after all.
-  **Settings → Diagnose** shows WebView, server, last load status and errors (kept across restarts) and has
-  *App zurücksetzen (Web-Daten)*. See [docs/android-app.md](docs/android-app.md#wenn-die-seite-leer-bleibt-fehlersuche).
+  **Settings → Diagnostics** shows WebView, server, last load status, and errors (kept across restarts) and has
+  **Reset app (web data)**. See [docs/android-app.md](docs/android-app.md#wenn-die-seite-leer-bleibt-fehlersuche).
 - **Web boot guard** (`web/public/boot-guard.js`, plain ES5, first script of `index.html`): buffers early `error` /
   `unhandledrejection` events, failed script and stylesheet loads and CSP violations; the app sets
   `window.__pghlMounted = true` after its first render. Not mounted after 10 s (30 s while the download is still running
-  without errors): a plain HTML page replaces the empty `#root` with the error text, *Neu laden* and *Offline-Daten
-  löschen* (unregisters service workers, deletes caches); a controlling service worker is cleared once automatically
+  without errors): a plain HTML page replaces the empty `#root` with the error text, **Reload** and **Clear offline data**
+  (unregisters service workers, deletes caches); a controlling service worker is cleared once automatically
   first. The buffered errors go to the automatic error capture (`/api/feedback/client-errors`, grouped as
-  "[Browser] App-Start fehlgeschlagen …", opt-in as before, once per page and 10 minutes per device).
+  **"[Browser] App startup failed …"**, opt-in as before, once per page and 10 minutes per device).
 - **Migration (menu *Migration*, *Settings → Migration*, *Agency → Migration*):** switch-over importers for **Mailchimp, ActiveCampaign,
   Kit (ConvertKit), Kajabi, Teachable, Keap and Pipedrive**, through each tool's public REST API (an API key, sealed like every
   integration secret, entered in the UI only) or from export files (CSV, TSV, JSON, HTML, ZIP; Windows-1252 and UTF-8). Wizard: source →
   connect or upload → preview with counts per part, warnings, an automatic field mapping that can be changed (new custom fields can be
   created on the fly) and options → dry run → import as a background job with progress, pause and resume → report with warnings.
   Idempotent (external ids per vendor account, contacts matched by e-mail or phone, fill or overwrite), unsubscribed/bounced people
-  arrive as *Do not disturb* plus a tag, ActiveCampaign automations and Kit sequences become workflow drafts (*bitte prüfen*),
+  arrive as **Do not disturb** plus a tag, ActiveCampaign automations and Kit sequences become workflow drafts (**review required**),
   segments become tags and smart lists, courses come with modules and lessons where the API provides them (a course-structure file
   where it does not). **Undo** takes an import back: created records are deleted, merged contacts are restored from a copy kept for
   30 days, changed or used ones are left and listed. Every import, dry run and undo is in the audit log; uploaded files are deleted
@@ -1979,13 +1979,13 @@ production deploy. The Android app keeps its own version (`versionName` 1.0.x).
 - **Android app: blank screen with only the quick-menu button.** Three ways the main screen could stay empty are closed:
   after the system restored the app, `WebView.restoreState()` could return a history that is not `null` but empty, so the
   start page was never loaded; a lost render process (killed for memory, crashed) recreated the activity with that stale
-  state instead of replacing the WebView; and *Neu laden* in the quick menu did nothing without a page (`reload()` needs
+  state instead of replacing the WebView; and **Reload** in the quick menu did nothing without a page (`reload()` needs
   one). The start page now loads whenever the restored history is missing, empty or has no current page, a lost render
-  process gets a new WebView (the second loss within a minute shows an error screen with the reason), and *Neu laden*
+  process gets a new WebView (the second loss within a minute shows an error screen with the reason), and **Reload**
   loads the start page when there is nothing to reload.
 - **Web: a render error outside a page boundary left a blank page.** React unmounts the whole tree on an uncaught render
-  error (shell, menu, login); a root error boundary now shows the plain "Die App konnte nicht starten" page and reports
-  the error. The first screen's lone spinner offers *Neu laden* after 15 s instead of waiting forever.
+  error (shell, menu, login); a root error boundary now shows the plain **The app could not start** page and reports
+  the error. The first screen's lone spinner offers **Reload** after 15 s instead of waiting forever.
 
 ## [0.0.34] – 2026-10-04
 
@@ -2029,29 +2029,29 @@ production deploy. The Android app keeps its own version (`versionName` 1.0.x).
   skipping – the server's clock decides), questions into Konversationen (channel Chat, answers show up in the room), polls and
   an offer button at a chosen second (product, form or link; a deadline is real and closes the button for everybody), the
   recording with an expiry (48 h by default), a preview for the team.
-- **Honest by design (UWG):** the room, registration page and recording always show *Automatisiertes Webinar* /
-  *Aufzeichnung*; the wording can be changed but never to anything claiming *live*; automatic chat messages and the attendee
-  counter are off by default, automatic messages carry the fixed note *Automatische Nachricht*, the counter is the real number.
+- **Honest by design (UWG):** the room, registration page and recording always show **Automated webinar** /
+  **Recording**; the wording can be changed but never to anything claiming **live**; automatic chat messages and the attendee
+  counter are off by default, automatic messages carry the fixed note **Automated message**, and the counter shows the real number.
 - **Tracking, automations and numbers:** per registration registered / attended / watch share / left at / offer clicked /
   bought / recording watched – on the contact's timeline; workflow triggers `webinar.registered`, `webinar.attended`,
-  `webinar.missed`, `webinar.watched_percent` (filter *minimum %*), `webinar.cta_clicked`, `webinar.replay_watched` and the
-  action *contact für Webinar anmelden*; analytics per webinar and session (show-up rate, watch time, drop-off curve, clicks,
+  `webinar.missed`, `webinar.watched_percent` (filter **minimum %**), `webinar.cta_clicked`, `webinar.replay_watched` and the
+  action **Register contact for webinar**; analytics per webinar and session (show-up rate, watch time, drop-off curve, clicks,
   sales, revenue, polls). REST API under `/api/webinars` (area *Funnels & Websites*, every write in the audit log), MCP tools
   `ghl_webinar_list`, `ghl_webinar_get`, `ghl_webinar_register`, `ghl_webinar_stats`, mobile endpoints
-  `/api/mobile/webinars*`, Akademie tour *Webinare*, [docs/webinars.md](docs/webinars.md).
+  `/api/mobile/webinars*`, Academy tour **Webinars**, [docs/webinars.md](docs/webinars.md).
 - E-mail attachments: `OutMail.attachments` / `SendInput.attachments` (SMTP sends them; other senders may ignore them).
 - Workflow field type `webinar` (a picker for the step and trigger forms).
 
 ## [0.0.32] – 2026-10-04
 
 ### Added
-- **Werkstatt:** wishes are built by AI agents. *Bauen lassen* on a wish (and in the done screen of "Neuer Wunsch"): the
-  AI proposes a plan – **Stufe 1 "Einrichtung"** from existing building blocks (workflows, fields, objects, reports,
-  dashboards, agents, templates, forms, pipelines, tags; undoable) or **Stufe 2 "Mini-App"** (a plugin) – with required
-  permissions and an estimated cost. The requester confirms, an admin approves by policy (notification in the app, push
-  with *Freigeben/Ablehnen* buttons and email), the build runs with a live progress line and log, cost tracking and a
+- **Workshop:** wishes are built by AI agents. **Build it** on a wish (and in the completion screen for **New wish**): the
+  AI proposes a plan – **Stage 1: Setup** from existing building blocks (workflows, fields, objects, reports,
+  dashboards, agents, templates, forms, pipelines, tags; undoable) or **Stage 2: Mini app** (a plugin) – with required
+  permissions and an estimated cost. The requester confirms, an admin approves according to policy (notification in the app, push
+  with **Approve/Reject** buttons and email), the build runs with a live progress line and log, cost tracking and a
   monthly budget per sub-account, through `aiRun` (Anthropic, OpenAI or any OpenAI-compatible provider such as
-  OpenRouter), with repair rounds when the model's answer is unusable. *Ändern lassen* writes new versions with history
+  OpenRouter), with repair rounds when the model's answer is unusable. **Make changes** writes new versions with history
   and rollback. Policy: who may build (admins by default, team, everyone – plus single people or sub-accounts), approval,
   budget, repair rounds, server logic, hosts, kill switch. Dry run (`/api/werkstatt/dry-run`) and
   `scripts/werkstatt-smoke.mjs` check a live instance without spending.
@@ -2064,35 +2064,35 @@ production deploy. The Android app keeps its own version (`versionName` 1.0.x).
 - **Marktplatz:** categories, search, live preview with sample data, screenshots, ratings, install per sub-account with a
   consent screen, updates with changelog, uninstall with optional cleanup; rollout scopes private → sub-account →
   agency-wide → Marktplatz; publishing needs an AI security review (checklist) and an admin's approval; health per plugin.
-- **Stage 3:** *Als Kernfeature vorschlagen* writes a spec and opens a GitHub issue for `@codex` or `@claude` (repository
-  configurable, clear hint without token); status tracking; "im Kern enthalten" migrates or retires the installs.
+- **Stage 3:** **Propose as a core feature** writes a spec and opens a GitHub issue for `@codex` or `@claude` (repository
+  configurable, clear hint without token); status tracking; **included in core** migrates or retires the installs.
   **Feature flags** (`app.services.flags.enabled`): off → people → sub-accounts → percent → all, with an admin screen.
 - MCP tools `ghl_list_plugins`, `ghl_install_plugin`, `ghl_build_from_wish`, `ghl_plugin_status`; the GoHigh Agent offers
-  to build what its tools do not cover; workflow action *Plugin-Aktion*; the GitHub issue action can address `@claude`.
-- **Werkstatt: Realtime Feature Lifecycle in the GoHigh Agent chat.** The agent recognises a feature wish and plans it
+  to build what its tools do not cover; workflow action **Plugin action**; the GitHub issue action can address `@claude`.
+- **Workshop: real-time feature lifecycle in the GoHigh Agent chat.** The agent recognises a feature wish and plans it
   (`ghl_build_from_wish`, planning only); the plan appears as a **card** (what is built, permissions, cost, model and
-  Denkstufe) and the person confirms with the card's own button – the agent never confirms by itself. The same card shows
-  the build live (step names), then an inline **sandboxed preview** with Öffnen / Ändern lassen / Version zurück /
-  Verwerfen. Conversational changes make **version 2 with a diff summary** (`ghl_change_plugin`); admins run the
+  reasoning effort) and the person confirms with the card's own button – the agent never confirms by itself. The same card shows
+  the build live (step names), then an inline **sandboxed preview** with **Open / Make changes / Restore version /
+  Discard**. Conversational changes make **version 2 with a diff summary** (`ghl_change_plugin`); admins run the
   lifecycle from the chat (`ghl_plugin_overview`, `ghl_plugin_admin`: approve, review, second opinion, publish, roll back,
   switch off, core proposal). New `ghl_discard_plugin`.
-- **Mindest-Modell:** the Werkstatt only writes and reviews code with a top model – GPT-6 Sol, Astra, Claude Opus 5.5,
-  Claude Fable 5.5 (OpenRouter prefixes, newer versions and own patterns supported; Stufe 1 may use the normal model).
-  German refusal with a link to *KI-Anbieter*; own routing capabilities **Werkstatt** and **Werkstatt: Zweitmeinung**.
-- **Denkstufe (reasoning effort):** one setting in *KI-Anbieter* (default `xhigh`, per capability, per sub-account) mapped
+- **Minimum model:** the Workshop only writes and reviews code with a top model – GPT-6 Sol, Astra, Claude Opus 5.5,
+  Claude Fable 5.5 (OpenRouter prefixes, newer versions and own patterns supported; Stage 1 may use the normal model).
+  refusal with a link to **AI providers**; own routing capabilities **Workshop** and **Workshop: second opinion**.
+- **Reasoning effort:** one setting in **AI providers** (default `xhigh`, per capability, per sub-account) mapped
   per provider (Anthropic `output_config.effort`, OpenAI `reasoning.effort` / `reasoning_effort`, OpenRouter
-  `reasoning`); a level a model cannot take is lowered and logged; the Werkstatt never goes below `high`; model and
-  Denkstufe are shown on every build and version. (Everyday calls used `low` before – they now follow the setting.)
-- **Sicherheitsnetz:** badge row per version (static, tests, review, second opinion, signature, model · Denkstufe), one
-  smoke test per entry point, **second opinion by a different top model** before the Marktplatz (side by side in the
+  `reasoning`); a level a model cannot take is lowered and logged; the Workshop never goes below `high`; model and
+  reasoning effort are shown on every build and version. (Everyday calls used `low` before – they now follow the setting.)
+- **Safety net:** badge row per version (static, tests, review, second opinion, signature, model · reasoning effort), one
+  smoke test per entry point, **second opinion by a different top model** before the marketplace (side by side in the
   publish dialog), latency as a kill criterion with note/push/email, **one-click rollback**, diff summaries; core
   proposals state that nothing is deployed automatically.
-- **Signed plugins and Pro:** Ed25519 signed bundles (`scripts/werkstatt-sign.mjs`, trusted keys in the policy / env), „ungeprüft“
-  warning for everything else; Marktplatz publish/install, signed installs, second opinion and the percent rollout are marked
+- **Signed plugins and Pro:** Ed25519 signed bundles (`scripts/werkstatt-sign.mjs`, trusted keys in the policy / env), **Unverified**
+  warning for everything else; marketplace publish/install, signed installs, second opinion and the percent rollout are marked
   **Pro** behind `app.services.license.has('pro')` – a stub that says yes (no license system yet); documented in
   docs/werkstatt.md.
-- Push notifications can carry up to two action buttons (`actions` in `pushNotify`); push kind "Werkstatt".
-- Academy tours *Werkstatt* and *Marktplatz*; [docs/werkstatt.md](docs/werkstatt.md) (architecture, security model,
+- Push notifications can carry up to two action buttons (`actions` in `pushNotify`); push kind **Workshop**.
+- Academy tours **Workshop** and **Marketplace**; [docs/werkstatt.md](docs/werkstatt.md) (architecture, security model,
   writing a plugin by hand, manifest reference, tester guide).
 
 ## [0.0.31] – 2026-10-04
@@ -2146,7 +2146,7 @@ production deploy. The Android app keeps its own version (`versionName` 1.0.x).
   waits), per-run variables and a step cap per run (5 000, `settings.max_steps` up to 20 000).
 - The README numbers for triggers and actions come from the registries; `tests/wfx-counts.test.ts` fails if they are overstated.
 - The project planner's triggers (`task.created`, `task.status_changed`, `task.assigned`, `task.overdue`) and steps (`pm_*`) show up in
-  the picker and the counts. The overdue scan lives in the planner (once per task and due date), so *Aufgabe überfällig* has a
+  the picker and the counts. The overdue scan lives in the planner (once per task and due date), so **Task overdue** has a
   project filter instead of a grace time.
 - `tests/wfx-sweep.test.ts` fires the event of every trigger and runs every action with its sample behind the outbound guard,
   so a step added later is covered the day it appears.
@@ -2158,28 +2158,28 @@ production deploy. The Android app keeps its own version (`versionName` 1.0.x).
 ## [0.0.29] – 2026-10-04
 
 ### Added
-- **Back-Office** (new menu group, [docs/backoffice.md](docs/backoffice.md)): three areas in the same system for German small businesses, each with its own permission (`accounting`, `inventory`, `personal`).
-  - **Buchhaltung light – preparation for the tax advisor** (not certified software, no GoBD certification, no ELSTER; the notice is shown in the app and the docs). SKR03/SKR04 chart, double-entry journal with immutable entries (storno instead of editing, SHA-256 hash chain, append-only audit trail, period lock, receipt archive with hash), VAT codes 19/7/0 %, intra-community, export, reverse charge, receipts inbox (upload, phone photo, mail forwarding webhook; XRechnung/ZUGFeRD read exactly, optional AI vision), auto-posting from invoices, payments and Stripe payouts/fees/refunds, bank CSV/CAMT.053 import with matching, EÜR, SuSa, BWA, VAT return key figures, open items, DATEV EXTF Buchungsstapel and documents ZIP.
-  - **Lager & Einkauf**: articles with variants, SKU and EAN, places, movements with moving-average valuation, automatic goods issue for paid invoices, minimum-stock alerts (push + `stock.low` trigger), stock-taking, purchase orders with goods receipt.
+- **Back Office** (new menu group, [docs/backoffice.md](docs/backoffice.md)): three areas in the same system for German small businesses, each with its own permission (`accounting`, `inventory`, `personal`).
+  - **Lightweight bookkeeping – preparation for a tax advisor** (not certified software, no GoBD certification, no ELSTER; the notice is shown in the app and the docs). SKR03/SKR04 chart, double-entry journal with immutable entries (reversals instead of editing, SHA-256 hash chain, append-only audit trail, period lock, receipt archive with hash), VAT codes 19/7/0 %, intra-community, export, reverse charge, receipts inbox (upload, phone photo, mail forwarding webhook; XRechnung/ZUGFeRD read exactly, optional AI vision), auto-posting from invoices, payments, and Stripe payouts/fees/refunds, bank CSV/CAMT.053 import with matching, EÜR, SuSa, BWA, VAT return key figures, open items, DATEV EXTF booking batch and documents ZIP.
+  - **Inventory & Purchasing**: articles with variants, SKU and EAN, locations, movements with moving-average valuation, automatic goods issue for paid invoices, minimum-stock alerts (push + `stock.low` trigger), stock-taking, purchase orders with goods receipt.
   - **Personal**: employees (logins or not), sealed sensitive fields behind a second gate (admins and a listed few, browser session only, audited), absences with request → approval, vacation account with pro-rata entitlement, carry-over and public holidays per Bundesland, team calendar, onboarding/offboarding checklists, working-time overview and a hook for time tracking.
 - MCP tools `ghl_booking_summary`, `ghl_euer_report`, `ghl_vat_overview`, `ghl_open_items`, `ghl_receipt_status`, `ghl_stock_levels`, `ghl_low_stock`, `ghl_stock_movement`, `ghl_create_absence_request`; workflow triggers `stock.low`, `purchase_order.received`, `receipt.received`, `receipt.booked`, `absence.requested`, `absence.approved`, `absence.rejected`; mobile endpoints for receipts, absences and low stock.
-- Academy tours for the three areas. Back-Office has its own department colour, hideable menu entries, a place in the starter profiles and glyphs in the solid icon pack.
-- The HR working-time overview shows the hours tracked in *Zeiterfassung* next to the target hours (`modules/backoffice-time.ts`).
+- Academy tours for the three areas. Back Office has its own department colour, hideable menu entries, a place in the starter profiles and glyphs in the solid icon pack.
+- The HR working-time overview shows the hours tracked in **Time tracking** next to the target hours (`modules/backoffice-time.ts`).
 
 ## [0.0.28] – 2026-10-04
 
 ### Added
-- **Project planning and time tracking** (menu *Projektplanung* and *Zeiterfassung*, area `contacts`; billing needs `payments`):
+- **Project planning and time tracking** (menu **Project planning** and **Time tracking**, area `contacts`; billing needs `payments`):
   projects per sub-account (linked to a contact, company or deal; every existing task moved into the default project
-  "Allgemein"), custom statuses per project, sections, custom fields, tasks with nested subtasks, checklists, several
+  **General**), custom statuses per project, sections, custom fields, tasks with nested subtasks, checklists, several
   assignees, watchers, tags, start/due date, estimates, dependencies (finish-to-start, start-to-start, finish-to-finish,
   start-to-finish with lag; cycles refused), recurring tasks, attachments and comments with @mentions. Views: list
   (grouping, sorting, filters, bulk edit), board with drag and drop, calendar, **Gantt** (drag to move/resize, draw
-  dependencies, critical path, baseline, zoom day/week/month, automatic planning), workload per person, "Meine Aufgaben",
+  dependencies, critical path, baseline, zoom day/week/month, automatic planning), workload per person, **My tasks**,
   saved views. Project templates ("customers-Onboarding", "Website-Projekt") and automations (status changed / completed /
   overdue → create task from template, move status, assign), workflow triggers `task.*` and actions `pm_*`. Time tracking
   with one running timer per person (global indicator), manual entries without overlaps, weekly timesheets with optional
-  approval, billable flag and rates per person/project, reports by project/person/client, and **"In Rechnung stellen"**
+  approval, billable flag and rates per person/project, reports by project/person/client, and **"Create invoice"**
   that creates an invoice draft (cancelling the invoice frees the hours). Read-only project boards in the customer portal,
   notifications (bell, push, Android feed), 17 MCP tools `ghl_pm_*`, mobile API `/api/mobile/pm/*`, academy tours,
   [docs/projects.md](docs/projects.md). The plain task list, Todoist sync, workflows and the app keep working unchanged.
@@ -2193,7 +2193,7 @@ production deploy. The Android app keeps its own version (`versionName` 1.0.x).
   import; export as Markdown or PDF (built in, with sub-pages); trash with 30 days; read-only **share links**
   (revocable, strict CSP, no script) and **publishing to the help center** through the knowledge-base routes;
   AI summarise/rewrite/continue/translate/find tasks and "write a page from a prompt" (suggestions only);
-  concurrent edits are detected (stale saves are refused with *Neu laden / Meine Fassung behalten*). Rendering is
+  concurrent edits are detected (stale saves are refused with **Reload / Keep my version**). Rendering is
   two-layer (escaping renderer + allow-list sanitiser) with a work budget. MCP tools `ghl_wiki_search`,
   `ghl_wiki_get`, `ghl_wiki_upsert_page`; mobile `GET /api/mobile/wiki/pages[/:id]`.
 - **Team-Chat – internal messenger** (menu *Team-Chat* with unread badge, area `teamchat`, [docs/team-chat.md](docs/team-chat.md)):
@@ -2221,22 +2221,22 @@ production deploy. The Android app keeps its own version (`versionName` 1.0.x).
 ## [0.0.27] – 2026-10-04
 
 ### Added
-- **Gewinnrechner (Revenue → Gewinnrechner):** what is left at which price and how many customers, after VAT,
+- **Profit calculator (Revenue → Profit calculator):** what is left at which price and how many customers, after VAT,
   payment fees, running costs, acquisition costs and taxes. A pure engine shared by the browser, the API and MCP:
   flat price per company, per seat, per location with included units, step price and cap, size bands by team size and
   agency tiers, customer mix, annual discount, setup fees, add-ons; customers as a count or a growth curve with
   churn; USt 19/7/0 %, reverse charge, Kleinunternehmer; Stripe-style fees on the gross charge; fixed costs and CAC;
   taxes by legal form (ESt § 32a with editable, year-labelled parameters, Soli, Kirchensteuer, Gewerbesteuer with
-  Hebesatz, Freibetrag and § 35 credit, GmbH with KSt) – always *Schätzung, keine Steuerberatung*. Heatmap matrix
+  Hebesatz, Freibetrag and § 35 credit, GmbH with KSt) – always **Estimate only; not tax advice**. Heatmap matrix
   customers × prices with a metric selector, break-even, LTV/CAC, payback, MRR/ARR, 12/24/36-month projection,
-  waterfall and tornado as hand-made SVG; six presets (GoHigh Staffel, Standort-Modell, SaaS pro Nutzer,
-  Agentur-Retainer, Kurs/Community, Handwerk); scenarios per sub-account (save, compare, CSV).
+  waterfall and tornado as hand-made SVG; six presets (**GoHigh tiered**, **Location model**, **SaaS per user**,
+  **Agency retainer**, **Course/community**, **Craft business**); scenarios per sub-account (save, compare, CSV).
 - **Gewinnrechner API and agents:** `POST /api/calc/run`, `/api/calc/breakeven`, scenario CRUD, `/api/calc/compare`,
-  CSV export, JSON Schema at `/api/calc/schema` (area *Rechnungen & Produkte*, calculations leave no audit entry);
+  CSV export, JSON Schema at `/api/calc/schema` (area **Invoices & Products**, calculations leave no audit entry);
   MCP tools `ghl_calc_run`, `ghl_calc_breakeven`, `ghl_calc_scenarios_list`, `ghl_calc_scenario_run`,
-  `ghl_calc_scenario_save`; mobile endpoints `/api/mobile/calc/*`; Akademie tour *Gewinnrechner: Was bleibt übrig?*;
+  `ghl_calc_scenario_save`; mobile endpoints `/api/mobile/calc/*`; Academy tour **Profit calculator: What is left?**;
   [docs/gewinnrechner.md](docs/gewinnrechner.md).
-- **Ads manager (Marketing → Anzeigen):** create and run **Meta (Facebook/Instagram)** and **Google Ads**
+- **Ads manager (Marketing → Ads):** create and run **Meta (Facebook/Instagram)** and **Google Ads**
   campaigns inside GoHigh. Connect with a normal sign-in (agency Meta app and Google OAuth app + developer token
   once, ad account per sub-account; long-lived Meta tokens are extended automatically), then a five-step wizard
   (goal, budget and schedule, audience, ad, review): Meta traffic/conversions/reach and **Lead Ads** with
@@ -2245,7 +2245,7 @@ production deploy. The Android app keeps its own version (`versionName` 1.0.x).
   Customer Match, interests and locations from the platforms' targeting search, creatives from the media library
   or KI-Studio with AI copy suggestions, funnel links with UTM added automatically.
 - **Lead Ads import:** Meta leads become contacts (tags, note, attribution) and start workflows – signed webhook
-  `/hooks/ads/meta` plus a 10-minute poll as fallback; new workflow trigger *Neuer Lead aus Anzeige*.
+  `/hooks/ads/meta` plus a 10-minute poll as fallback; new workflow trigger **New lead from ad**.
 - **Manage:** campaign list with spend, clicks, CRM leads, cost per lead and ROAS (reuses the ads report),
   pause/resume, budget change, duplicate, and rules such as "pause when the cost per lead is above X"
   (they can only pause or notify).
@@ -2253,10 +2253,10 @@ production deploy. The Android app keeps its own version (`versionName` 1.0.x).
   switching on and budget changes need a person's confirmation, API keys, MCP and the GoHigh Agent can only file
   an approval that a person decides on, daily budget limit per sub-account, audit log for every spend-related step.
 - **MCP tools** `ghl_ads_accounts`, `ghl_ads_create_campaign`, `ghl_ads_update_status`, `ghl_ads_update_budget`,
-  `ghl_ads_insights`; mobile endpoints `/api/mobile/ads*`; Akademie tour *Anzeigen: Meta & Google*;
+  `ghl_ads_insights`; mobile endpoints `/api/mobile/ads*`; Academy tour **Ads: Meta & Google**;
   [docs/ads-manager.md](docs/ads-manager.md) (Meta app and App Review, Google developer token access levels).
-- **Mailbox sync with Gmail and Outlook / Microsoft 365 over the official APIs** (*Settings → Email & SMS →
-  Postfach verbinden*): connect per user or per sub-account (several mailboxes, Microsoft shared mailboxes) with the
+- **Mailbox sync with Gmail and Outlook / Microsoft 365 over the official APIs** (**Settings → Email & SMS →
+  Connect mailbox**): connect per user or per sub-account (several mailboxes, Microsoft shared mailboxes) with the
   agency's Google/Microsoft OAuth app (access levels *full* = `gmail.modify` + `gmail.send` / `Mail.ReadWrite` +
   `Mail.Send`, *read only*, *send only*; tokens sealed, refreshed automatically). First import with a configurable window
   (default 90 days), then Gmail `history.list` / Graph delta queries; **push** through Gmail `users.watch` + Cloud Pub/Sub
@@ -2285,17 +2285,17 @@ production deploy. The Android app keeps its own version (`versionName` 1.0.x).
   tinted items and page headers, gradient pill and header), three palettes (*Harmonisch, Regenbogen, Gedeckt*) that
   adapt to theme and mode, optional tinting of buttons/links/tabs on a department's pages.
 - **Narrow sidebar**: icons only with tooltips and flyouts for sub-menus, **Ctrl/⌘ + B**, remembered per user;
-  phones keep the drawer. **Six icon packs** (Linien, Fein, Kräftig, Eckig, Duotone, and the hand-made *Gefüllt*,
+  phones keep the drawer. **Six icon packs** (Line, Fine, Bold, Angular, Duotone, and the hand-made **Filled**,
   which is loaded only when chosen).
 - **Visible areas**: hide menu entries you do not use (they disappear from the menu, search, Ctrl+K and the
-  dashboard; *Alle Bereiche anzeigen* brings them back) – a view, not a permission. **Starter profiles** (Agentur,
+  dashboard; **Show all areas** brings them back) – a view, not a permission. **Starter profiles** (Agency,
   Coach & Kurse, Lokales Business / Handwerk, E-Commerce, Vertriebsteam, Alles) with a preview, offered once to
   new accounts, in the Akademie and on the Appearance page.
 - **White-label look** (*Agency → White-Label*, and per client): logos for light and dark sidebars, a square mark
   for the narrow sidebar, favicon, app name beside the logo (or not), live preview; PNG/JPEG/WebP/SVG uploads are
   checked – an SVG with scripts, event handlers or outside references is refused. **Default look for the logins
-  with a lock per group** ("Nutzer dürfen … ändern"); agency admins are never locked.
-- Akademie tour *Appearance anpassen*, new steps in the white-label tour, [docs/theming.md](docs/theming.md)
+-  with a lock per group** (**Users can edit …**); agency admins are never locked.
+- Academy tour **Customize appearance**, new steps in the white-label tour, [docs/theming.md](docs/theming.md)
   (how to add a theme, a department or an icon pack).
 
 ### Changed
@@ -2347,15 +2347,15 @@ production deploy. The Android app keeps its own version (`versionName` 1.0.x).
 
 ### Added
 - **Nango connector** next to Composio: agency Nango access (Cloud or self-hosted, sealed secret key,
-  "Verbindung testen"), integrations "via Nango" in the catalogue, per-sub-account connect flow as a plain
+  **Test connection**), integrations "via Nango" in the catalogue, per-sub-account connect flow as a plain
   redirect (no popup, Android-safe), connection sync/status/disconnect, signed auth webhooks, workflow
-  action "API-Aufruf über Nango", MCP tool `ghl_nango_request` and agent tool within a per-sub-account
+  action **API request via Nango**, MCP tool `ghl_nango_request` and agent tool within a per-sub-account
   allow-list, optional `docker compose --profile nango` with licence notes (`deploy/nango/`).
 - **External MCP servers (MCP client):** add any remote MCP server for the agency or a sub-account
   (presets for GitHub, Notion, Linear, Atlassian, Zapier, Make, Stripe, Supabase, Sentry, Cloudflare,
   AnythingMCP), Streamable HTTP with SSE fallback, bearer or OAuth 2.1 (discovery, DCR, PKCE, refresh;
   tokens per server, sub-account or user), tool checklist with rug-pull protection, SSRF guard and size
-  limits, workflow action "MCP-Werkzeug ausführen", `app.services.agentToolSources` (the GoHigh Agent
+  limits, workflow action **Run MCP tool**, `app.services.agentToolSources` (the GoHigh Agent
   offers the tools; writes need a confirmation) and optional re-exposure on `/mcp` as `ext_<server>_<tool>`.
 
 ## [0.0.22] – 2026-10-04
@@ -2370,16 +2370,16 @@ production deploy. The Android app keeps its own version (`versionName` 1.0.x).
 - **KI-Studio:** image, video, music, TTS and transcription with BYOK (fal.ai, kie.ai, Replicate, OpenAI,
   Gemini, Stability, ElevenLabs, Runway, Luma, custom HTTP template), job engine with signed callbacks,
   media library, editor buttons, workflow actions, 5 MCP tools, mobile API.
-- Provider sign-up links ("Konto anlegen") next to every provider key field, with transparent, replaceable
+- Provider sign-up links (**Create account**) next to every provider key field, with transparent, replaceable
   partner links (Agency → Partner-Links, `/go/<provider>` click counts, `PGHL_REFERRALS`,
   `PGHL_REFERRALS_DISABLED`), MCP tool `ghl_provider_signup_link`.
 
 ## [0.0.21] – 2026-10-04
 
 ### Added
-- **Bug reports & wish list:** "Fehler melden" (web + Android) as helpdesk tickets with screenshots and
+- **Bug reports & wish list:** **Report a bug** (web + Android) as helpdesk tickets with screenshots and
   diagnostics, automatic error capture (browser, server 5xx, app crashes, grouped by fingerprint),
-  "Meine Meldungen", a public wish list with voting, roadmap and "Was ist neu" changelog, MCP triage tools.
+  **My reports**, a public wish list with voting, roadmap, and **What's new** changelog, MCP triage tools.
 - **Security review** (38 findings fixed, see `docs/security-review-2026-10.md`): tenant-isolation test
   harness over every route, encrypted credentials with `npm run rotate-secret`, SSRF guard on every
   outbound fetch, `PGHL_PROXY_HOPS`, body limits and public rate limits, GDPR export/erase per contact.
@@ -2396,7 +2396,7 @@ production deploy. The Android app keeps its own version (`versionName` 1.0.x).
   `scripts/install.sh` (`curl | bash`), Render and Railway templates, deploy guides for Docker, Coolify,
   Railway/Render, Hostinger VPS and plain Node.
 - **Demo mode** (`PGHL_DEMO_MODE=1`): fictional demo data across all modules, banner, demo login with a
-  one-click "Demo öffnen", nightly reset, and a socket- and DNS-level guard so nothing leaves the server
+  one-click **Open demo**, nightly reset, and a socket- and DNS-level guard so nothing leaves the server
   (e-mail, SMS, WhatsApp, social, payments, webhooks, AI are only logged). `npm run demo:seed` fills an
   empty data folder for screenshots.
 - `GET /api/version` and the version in the sidebar footer.
@@ -2433,7 +2433,7 @@ production deploy. The Android app keeps its own version (`versionName` 1.0.x).
 ### Added
 - **KI-Werkzeuge:** one-click keys and setup for Codex, Claude Code, Cursor, ChatGPT and Claude.ai; MCP
   OAuth 2.1 (discovery, dynamic client registration, PKCE); Codex tasks per project; OpenAI as AI
-  provider; workflow action "GitHub-Issue für Codex anlegen".
+  provider; workflow action **Create GitHub issue for Codex**.
 
 ## [0.0.18]
 
