@@ -69,7 +69,7 @@ export interface Who {
 export const whoOf = (ctx: Ctx): Who => {
   const u = ctx.user;
   const via = ctx.via === 'mcp' ? 'mcp' : ctx.viaApiKey ? 'api' : 'user';
-  return { userId: u?.id ?? null, name: ctx.viaApiKey ? 'API-Schlüssel' : (u?.name ?? 'System'), via, ctx };
+  return { userId: u?.id ?? null, name: ctx.viaApiKey ? 'API key' : (u?.name ?? 'System'), via, ctx };
 };
 export const SYSTEM: Who = { userId: null, name: 'System', via: 'system' };
 
@@ -229,7 +229,7 @@ export function setAssignee(app: App, who: Who, conv: ConvRow, input: AssignInpu
   app.db.run('UPDATE conversations SET assignee_id = ?, team_id = ?, assigned_at = ? WHERE id = ?', userId, teamId, userId ? at : null, conv.id);
   const next = getConv(app, loc, conv.id);
   const teamName = teamId ? (app.db.get<{ name: string }>('SELECT name FROM helpdesk_teams WHERE id = ?', teamId)?.name ?? '') : '';
-  const what = userId ? `${userName(app, userId)}${teamName ? ` (${teamName})` : ''}` : teamName ? `Team ${teamName}` : 'niemand';
+  const what = userId ? `${userName(app, userId)}${teamName ? ` (${teamName})` : ''}` : teamName ? `Team ${teamName}` : 'nobody';
   addTimeline(app, next, 'assigned', {
     userId: who.userId,
     name: who.name,
@@ -242,10 +242,10 @@ export function setAssignee(app: App, who: Who, conv: ConvRow, input: AssignInpu
   const s = settingsOf(app, loc);
   if (userId && userId !== who.userId && userId !== conv.assignee_id && !input.quiet) {
     const label = contactLabel(app, next);
-    if (s.notifications.assign_push) pushToUsers(app, [userId], `${who.name} hat dir eine Konversation zugewiesen`, `${label}${next.last_message ? ` – ${next.last_message}` : ''}`, next, `inbox-assign-${next.id}`);
+    if (s.notifications.assign_push) pushToUsers(app, [userId], `${who.name} assigned you a conversation`, `${label}${next.last_message ? ` – ${next.last_message}` : ''}`, next, `inbox-assign-${next.id}`);
     if (s.notifications.assign_email) {
       const u = agents.find((a) => a.id === userId);
-      if (u?.email) track(app, notifyTeam(app, loc, `Konversation zugewiesen: ${label}`, `${who.name} hat dir die Konversation mit ${label} zugewiesen.\n\n${app.baseUrl()}${url(next)}`, u.email).catch(() => undefined));
+      if (u?.email) track(app, notifyTeam(app, loc, `Conversation assigned: ${label}`, `${who.name} assigned you the conversation with ${label}.\n\n${app.baseUrl()}${url(next)}`, u.email).catch(() => undefined));
     }
   }
   return next;
@@ -300,8 +300,8 @@ export function setStatus(app: App, who: Who, conv: ConvRow, input: StatusInput)
   }
   if (snoozeChanged) {
     const until = snooze ? new Date(snooze).toLocaleString('en-GB', { timeZone: app.location(loc)?.timezone || 'Europe/Berlin', weekday: 'short', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : '';
-    addTimeline(app, next, 'snooze', { userId: who.userId, name: who.name, body: snooze ? `Zurückgestellt bis ${until}` : 'Zurückstellen aufgehoben', data: { until: snooze, via: who.via } });
-    audit(app, who, next, 'inbox.snooze', `${contactLabel(app, next)}: ${snooze ? `bis ${until}` : 'aufgehoben'}`);
+    addTimeline(app, next, 'snooze', { userId: who.userId, name: who.name, body: snooze ? `Snoozed until ${until}` : 'Snooze cleared', data: { until: snooze, via: who.via } });
+    audit(app, who, next, 'inbox.snooze', `${contactLabel(app, next)}: ${snooze ? `until ${until}` : 'cleared'}`);
   }
   app.events.emit(loc, 'conversation.status_changed', { contactId: next.contact_id, conversationId: next.id, status, previous: conv.inbox_status, snoozedUntil: snooze ?? null, by: who.name, via: who.via, reason: input.reason ?? '', conversation: brief(app, next) });
   announce(app, next, 'status');
@@ -313,7 +313,7 @@ export function setPriority(app: App, who: Who, conv: ConvRow, priority: unknown
   if (priority === conv.priority) return conv;
   app.db.run('UPDATE conversations SET priority = ? WHERE id = ?', priority, conv.id);
   const next = getConv(app, conv.location_id, conv.id);
-  addTimeline(app, next, 'priority', { userId: who.userId, name: who.name, body: `Priorität: ${PRIORITY_LABEL[conv.priority]} → ${PRIORITY_LABEL[priority]}`, data: { from: conv.priority, to: priority, via: who.via } });
+  addTimeline(app, next, 'priority', { userId: who.userId, name: who.name, body: `Priority: ${PRIORITY_LABEL[conv.priority]} → ${PRIORITY_LABEL[priority]}`, data: { from: conv.priority, to: priority, via: who.via } });
   audit(app, who, next, 'inbox.priority', `${contactLabel(app, next)}: ${PRIORITY_LABEL[priority]}`);
   announce(app, next, 'priority');
   return next;
@@ -323,7 +323,7 @@ export function setPriority(app: App, who: Who, conv: ConvRow, priority: unknown
 
 /**
  * Adds an internal note: visible to the team only, never sent to the contact. @mentions notify the person in the app
- * (the Erwähnungen view), by push and on the Android feed – and by e-mail unless the sub-account switched that off.
+ * (the Mentions view), by push and on the Android feed, and by email unless the sub-account switched that off.
  */
 export function addNote(app: App, who: Who, conv: ConvRow, raw: unknown): { note: TimelineRow; mentioned: string[] } {
   const text = String(raw ?? '').trim();
@@ -332,17 +332,17 @@ export function addNote(app: App, who: Who, conv: ConvRow, raw: unknown): { note
   const people = agentsOf(app, conv.location_id);
   const m = resolveMentions(text, people, who.userId);
   const note = addTimeline(app, conv, 'note', { userId: who.userId, name: who.name, body: m.body, mentions: m.ids });
-  audit(app, who, conv, 'inbox.note', `${contactLabel(app, conv)}: Interne Notiz`);
+  audit(app, who, conv, 'inbox.note', `${contactLabel(app, conv)}: Internal note`);
   announce(app, conv, 'note');
   if (m.ids.length) {
     const s = settingsOf(app, conv.location_id);
     const label = contactLabel(app, conv);
     const plain = plainNote(m.body).replace(/\s+/g, ' ');
-    pushToUsers(app, m.ids, `${who.name} hat dich in einer Notiz erwähnt`, `${label}: ${plain}`, conv, `inbox-mention-${note.id}`, 'high');
+    pushToUsers(app, m.ids, `${who.name} mentioned you in a note`, `${label}: ${plain}`, conv, `inbox-mention-${note.id}`, 'high');
     if (s.notifications.mention_email) {
       for (const uid of m.ids) {
         const u = people.find((p) => p.id === uid);
-        if (u?.email) track(app, notifyTeam(app, conv.location_id, `Erwähnung in einer internen Notiz: ${label}`, `${who.name} hat dich in einer internen Notiz zur Konversation mit ${label} erwähnt:\n\n${plainNote(m.body)}\n\n${app.baseUrl()}${url(conv)}`, u.email).catch(() => undefined));
+        if (u?.email) track(app, notifyTeam(app, conv.location_id, `Mention in an internal note: ${label}`, `${who.name} mentioned you in an internal note on the conversation with ${label}:\n\n${plainNote(m.body)}\n\n${app.baseUrl()}${url(conv)}`, u.email).catch(() => undefined));
       }
     }
   }

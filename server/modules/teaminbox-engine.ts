@@ -25,7 +25,7 @@ import {
 } from '../services/teaminbox-store.js';
 
 /**
- * The running parts of the Team-Posteingang:
+ * The runtime components of the team inbox:
  * - a new message reopens a finished or snoozed conversation and hands it to somebody (contact owner, rule, round robin);
  * - the answer timers (first and next response, in business hours): warning, breach, "conversation.sla_breached";
  * - snoozed conversations come back, silent ones close themselves (setting), a reply makes the answerer the owner;
@@ -99,18 +99,18 @@ export const teamInboxEngineModule: Module = {
       if (fresh.sla_state === 'breached' || !fresh.awaiting_since) return;
       db.run(`UPDATE conversations SET sla_state = 'breached' WHERE id = ? AND sla_state != 'breached'`, fresh.id);
       const kind = fresh.awaiting_kind === 'next' ? 'next' : 'first';
-      addTimeline(app, fresh, 'sla', { name: 'SLA', body: `${kind === 'first' ? 'Erste' : 'Weitere'} Antwort überfällig (fällig ${new Date(fresh.response_due_at ?? Date.now()).toLocaleString('en-GB', { timeZone: app.location(fresh.location_id)?.timezone || 'Europe/Berlin' })})`, data: { kind, due: fresh.response_due_at } });
-      app.services.audit?.({ action: 'inbox.sla_breached', actor: 'System', locationId: fresh.location_id, entityId: fresh.id, summary: `${kind === 'first' ? 'Erste' : 'Weitere'} Antwort überfällig` });
+      addTimeline(app, fresh, 'sla', { name: 'SLA', body: `${kind === 'first' ? 'First' : 'Next'} reply overdue (due ${new Date(fresh.response_due_at ?? Date.now()).toLocaleString('en-GB', { timeZone: app.location(fresh.location_id)?.timezone || 'Europe/Berlin' })})`, data: { kind, due: fresh.response_due_at } });
+      app.services.audit?.({ action: 'inbox.sla_breached', actor: 'System', locationId: fresh.location_id, entityId: fresh.id, summary: `${kind === 'first' ? 'First' : 'Next'} reply overdue` });
       const next = getConv(app, fresh.location_id, fresh.id);
       app.events.emit(next.location_id, 'conversation.sla_breached', { contactId: next.contact_id, conversationId: next.id, slaKind: kind, dueAt: next.response_due_at, assigneeId: next.assignee_id, conversation: brief(app, next) });
       announceConversation(app, next, 'sla');
       if (s.sla.notify_assignee) {
         const label = brief(app, next).contact_name;
-        pushToUsers(app, next.assignee_id ? [next.assignee_id] : [], `Antwort überfällig: ${label}`, next.last_message, next, `inbox-sla-${next.id}`, 'high', !next.assignee_id);
+        pushToUsers(app, next.assignee_id ? [next.assignee_id] : [], `Reply overdue: ${label}`, next.last_message, next, `inbox-sla-${next.id}`, 'high', !next.assignee_id);
       }
       if (s.sla.notify_email) {
         const a = next.assignee_id ? agentsOf(app, next.location_id).find((x) => x.id === next.assignee_id) : undefined;
-        track(app, notifyTeam(app, next.location_id, `Antwort überfällig: ${brief(app, next).contact_name}`, `Die Antwort an ${brief(app, next).contact_name} ist überfällig.\n\n${app.baseUrl()}/app/conversations/${next.id}`, a?.email).catch(() => undefined));
+        track(app, notifyTeam(app, next.location_id, `Reply overdue: ${brief(app, next).contact_name}`, `The reply to ${brief(app, next).contact_name} is overdue.\n\n${app.baseUrl()}/app/conversations/${next.id}`, a?.email).catch(() => undefined));
       }
     }
 
@@ -118,7 +118,7 @@ export const teamInboxEngineModule: Module = {
       if (!db.run(`UPDATE conversations SET sla_state = 'warning' WHERE id = ? AND sla_state = ''`, conv.id).changes) return;
       const next = getConv(app, conv.location_id, conv.id);
       announceConversation(app, next, 'sla');
-      if (s.sla.notify_assignee && next.assignee_id) pushToUsers(app, [next.assignee_id], `Antwort läuft bald ab: ${brief(app, next).contact_name}`, next.last_message, next, `inbox-sla-warn-${next.id}`);
+      if (s.sla.notify_assignee && next.assignee_id) pushToUsers(app, [next.assignee_id], `Reply due soon: ${brief(app, next).contact_name}`, next.last_message, next, `inbox-sla-warn-${next.id}`);
     }
 
     // --- scheduler -----------------------------------------------------------------------------------------
@@ -136,8 +136,8 @@ export const teamInboxEngineModule: Module = {
 
       // 2. Snoozes that ran out.
       for (const c of db.all<ConvRow>(`SELECT * FROM conversations WHERE snoozed_until IS NOT NULL AND snoozed_until <= ? AND inbox_status != 'closed' LIMIT ?`, iso, TICK_LIMIT)) {
-        const woke = wake(c, auto, 'Zurückstellen abgelaufen', sOf(c.location_id));
-        if (woke.assignee_id) pushToUsers(app, [woke.assignee_id], `Wieder da: ${brief(app, woke).contact_name}`, woke.last_message, woke, `inbox-wake-${woke.id}`);
+        const woke = wake(c, auto, 'Snooze expired', sOf(c.location_id));
+        if (woke.assignee_id) pushToUsers(app, [woke.assignee_id], `Snooze ended: ${brief(app, woke).contact_name}`, woke.last_message, woke, `inbox-wake-${woke.id}`);
       }
 
       // 3. Answer timers: warning, then breach.
@@ -159,9 +159,9 @@ export const teamInboxEngineModule: Module = {
         const s = sOf(c.location_id);
         let cur = c;
         if (!cur.assignee_id && s.assignment.assign_on_reply && cur.last_out_user && agentsOf(app, cur.location_id).some((a) => a.id === cur.last_out_user)) {
-          cur = setAssignee(app, { ...auto, name: 'Antwort', via: 'rule' }, cur, { userId: cur.last_out_user, reason: 'hat geantwortet', quiet: true });
+          cur = setAssignee(app, { ...auto, name: 'Reply', via: 'rule' }, cur, { userId: cur.last_out_user, reason: 'replied', quiet: true });
         }
-        if (s.reply_sets_waiting && cur.inbox_status === 'open') cur = setStatus(app, auto, cur, { status: 'waiting', reason: 'Antwort gesendet' });
+        if (s.reply_sets_waiting && cur.inbox_status === 'open') cur = setStatus(app, auto, cur, { status: 'waiting', reason: 'Reply sent' });
         announceConversation(app, cur, 'outbound');
       }
 
@@ -178,7 +178,7 @@ export const teamInboxEngineModule: Module = {
                AND awaiting_since IS NULL AND (snoozed_until IS NULL OR snoozed_until <= ?) LIMIT 100`,
             r.location_id, cutoff, iso,
           );
-          for (const c of rows) setStatus(app, auto, c, { status: 'closed', reason: `Keine Antwort seit ${s.auto_close_days} Tagen` });
+          for (const c of rows) setStatus(app, auto, c, { status: 'closed', reason: `No reply for ${s.auto_close_days} days` });
         }
       }
 

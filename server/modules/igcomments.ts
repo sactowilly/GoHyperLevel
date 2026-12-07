@@ -147,7 +147,7 @@ export const igCommentsModule: Module = {
         label: "Comment keyword matched (Instagram/Facebook)",
         category: 'marketing',
         summary: 'A comment or story reply matches a Comment-to-DM rule.',
-        doc: 'Der Kontakt ist der Kommentierende (wird angelegt oder wiedererkannt). {{event.text}} ist der Kommentar, {{event.keyword}} das getroffene Stichwort, {{event.dm_sent}} ob die private Nachricht rausging, {{event.platform}} instagram oder facebook. Die Regel startet die gewählte Workflow-Vorlage selbst – dieser Auslöser ist für zusätzliche Abläufe.',
+        doc: 'The contact is the person who commented (created or matched to an existing contact). {{event.text}} is the comment, {{event.keyword}} is the matching keyword, {{event.dm_sent}} indicates whether the private message was sent, and {{event.platform}} is instagram or facebook. The rule starts its selected workflow template; use this trigger for additional workflows.',
         fields: [{ key: 'rule_id', label: 'Only this rule (ID)', type: 'text' }, { key: 'platform', label: 'Only this platform', type: 'select', options: [['instagram', 'Instagram'], ['facebook', 'Facebook']] }],
         sample: { ruleId: 'r1', rule: { id: 'r1', name: 'Stichwort „guide“' }, kind: 'comment', platform: 'instagram', commentId: '178…', mediaId: '179…', text: 'Guide bitte 🙏', keyword: 'guide', dm_sent: true, public_reply_sent: true },
         keywords: 'instagram facebook kommentar manychat stichwort keyword dm lead magnet story',
@@ -182,9 +182,9 @@ export const igCommentsModule: Module = {
     const overLimit = (rule: Rule, exceptEvent: string) => {
       const since = new Date(Date.now() - HOUR).toISOString();
       const perRule = db.get<{ n: number }>(`SELECT COUNT(*) AS n FROM igc_events WHERE rule_id = ? AND created_at > ? AND id != ? AND status IN ('processing', 'done', 'failed')`, rule.id, since, exceptEvent)!.n;
-      if (perRule >= rule.max_per_hour) return `Grenze der Regel erreicht (${rule.max_per_hour} pro Stunde)`;
+      if (perRule >= rule.max_per_hour) return `Rule limit reached (${rule.max_per_hour} per hour)`;
       const perAccount = db.get<{ n: number }>(`SELECT COUNT(*) AS n FROM igc_events WHERE location_id = ? AND created_at > ? AND dm_status = 'sent'`, rule.location_id, since)!.n;
-      if (perAccount >= ACCOUNT_DMS_PER_HOUR) return `Grenze des Kontos erreicht (${ACCOUNT_DMS_PER_HOUR} private Antworten pro Stunde)`;
+      if (perAccount >= ACCOUNT_DMS_PER_HOUR) return `Account limit reached (${ACCOUNT_DMS_PER_HOUR} private replies per hour)`;
       return '';
     };
 
@@ -240,14 +240,14 @@ export const igCommentsModule: Module = {
           publicStatus = 'sent';
         } catch (e) {
           publicStatus = 'failed';
-          errors.push(`Antwort: ${(e as Error).message}`);
+          errors.push(`Reply: ${(e as Error).message}`);
         }
       }
       // the person becomes a contact whatever happened to the messages
       const c = contactFor(loc, ev, recipient);
       if (rule.tags.length) addTags(app, loc, c.id, rule.tags);
       if (dm === 'sent') recordOutbound(loc, c.id, ch, describeButtons(content.text, content.buttons), providerId, "Comment to DM");
-      logActivity(app, loc, c.id, 'igcomment.matched', `${CHANNEL_LABEL[ch]}-Kommentar „${ev.text.slice(0, 80)}“ traf ${rule.name}${dm === 'sent' ? ' – Direktnachricht gesendet' : dm === 'failed' ? ' – Direktnachricht fehlgeschlagen' : ''}`);
+      logActivity(app, loc, c.id, 'igcomment.matched', `${CHANNEL_LABEL[ch]} comment “${ev.text.slice(0, 80)}” matched ${rule.name}${dm === 'sent' ? ' – direct message sent' : dm === 'failed' ? ' – direct message failed' : ''}`);
       const data = { contactId: c.id, ruleId: rule.id, rule: { id: rule.id, name: rule.name }, kind: ev.kind, platform: ev.platform, commentId: ev.comment_id, mediaId: ev.media_id, text: ev.text, keyword: ev.keyword, dm_sent: dm === 'sent', public_reply_sent: publicStatus === 'sent' };
       finish({ status: dm === 'failed' && publicStatus !== 'sent' ? 'failed' : 'done', dm_status: dm, public_status: publicStatus, contact_id: c.id, error: errors.join(' · ').slice(0, 500) });
       app.events.emit(loc, 'igcomment.matched', data);
@@ -327,7 +327,7 @@ export const igCommentsModule: Module = {
       let dm = 'sent';
       let error = '';
       try {
-        const r = await app.services.metaSend(e.locationId, { contactId: e.data.contactId, channel: 'instagram', body: describeButtons(content.text, content.buttons), source: 'Story-Antwort', payload: (to: string) => ({ recipient: { id: to }, messaging_type: 'RESPONSE', message: messengerMessage(content.text, content.buttons) }) });
+        const r = await app.services.metaSend(e.locationId, { contactId: e.data.contactId, channel: 'instagram', body: describeButtons(content.text, content.buttons), source: 'Story reply', payload: (to: string) => ({ recipient: { id: to }, messaging_type: 'RESPONSE', message: messengerMessage(content.text, content.buttons) }) });
         if (r.status === 'failed') throw new Error(r.error);
       } catch (err) {
         dm = 'failed';
@@ -423,7 +423,7 @@ export const igCommentsModule: Module = {
       if (ids.messenger) {
         try {
           await kit()!.graph(ctx.locationId, 'messenger', 'POST', `${ids.page_id}/subscribed_apps?subscribed_fields=messages,messaging_postbacks,message_deliveries,message_reads,message_reactions,feed`);
-          res.facebook = { ok: true, info: 'Seite abonniert: Kommentare (feed) und Nachrichten' };
+          res.facebook = { ok: true, info: 'Subscribed page to comments (feed) and messages' };
         } catch (e) {
           res.facebook = { ok: false, error: (e as Error).message };
         }
@@ -431,13 +431,13 @@ export const igCommentsModule: Module = {
       if (ids.instagram) {
         try {
           await kit()!.graph(ctx.locationId, 'instagram', 'POST', `${ids.ig_account_id}/subscribed_apps?subscribed_fields=comments,messages`);
-          res.instagram = { ok: true, info: 'Instagram-Konto abonniert: Kommentare (comments) und Nachrichten' };
+          res.instagram = { ok: true, info: 'Subscribed Instagram account to comments and messages' };
         } catch (e) {
           res.instagram = { ok: false, error: `${(e as Error).message}; the “comments” field can also be subscribed in the Meta app under Webhooks → Instagram` };
         }
       }
       if (!Object.keys(res).length) throw bad("Neither a Facebook page nor an Instagram account is set up (Settings → Channels)");
-      auditLog(app, ctx, ctx.locationId, 'igcomments.subscribe', `Webhook-Abo für Kommentare gesetzt (${Object.entries(res).map(([k, v]) => `${k}: ${v.ok ? 'ok' : "Error"}`).join(', ')})`);
+      auditLog(app, ctx, ctx.locationId, 'igcomments.subscribe', `Comment webhook subscription updated (${Object.entries(res).map(([k, v]) => `${k}: ${v.ok ? 'ok' : "Error"}`).join(', ')})`);
       return { results: res };
     });
     const mustRule = (ctx: Ctx) => {
@@ -467,8 +467,8 @@ export const igCommentsModule: Module = {
           category: 'messaging',
           icon: 'chat',
         summary: 'Send a message with reply buttons, a link button, or quick replies.',
-          doc: 'Nur innerhalb von 24 Stunden nach der letzten Nachricht des Kontakts. Instagram/Messenger: bis zu 3 Buttons (Link oder Antwort) – nur Antworten gehen auch als Quick-Replies (bis 13). WhatsApp: bis zu 3 Antwort-Buttons oder ein Link-Button. Tippt jemand einen Button an, kommt sein Titel als Nachricht zurück („Nachricht empfangen“ mit Filter auf den Text).',
-          needs: 'Einstellungen → Kanäle (Meta)',
+          doc: 'Only within 24 hours of the contact’s last message. Instagram/Messenger: up to 3 buttons (link or reply); reply buttons can also be sent as quick replies (up to 13). WhatsApp: up to 3 reply buttons or one link button. When someone taps a button, its title is returned as a message (use “Message received” and filter by the text).',
+          needs: 'Settings → Channels (Meta)',
           fields: [
             { key: 'channel', label: "Channel", type: 'select', options: [['instagram', 'Instagram'], ['messenger', 'Messenger'], ['whatsapp', 'WhatsApp']], default: 'instagram' },
             { key: 'text', label: 'Text', type: 'textarea', required: true, default: 'How would you like to continue?' },
@@ -499,7 +499,7 @@ export const igCommentsModule: Module = {
             payload: (to: string) => (channel === 'whatsapp' ? whatsappInteractive(to, text, buttons) : { recipient: { id: to }, messaging_type: 'RESPONSE', message: messengerMessage(text, buttons, style) }),
           });
           if (r.status === 'failed') throw new Error(r.error);
-          return `Nachricht mit ${buttons.length} Button${buttons.length === 1 ? '' : 's'} gesendet (${CHANNEL_LABEL[channel]})`;
+          return `Message with ${buttons.length} button${buttons.length === 1 ? '' : 's'} sent (${CHANNEL_LABEL[channel]})`;
         },
       },
     ]);

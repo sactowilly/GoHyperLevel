@@ -601,3 +601,7 @@ Translated OpenAI model-picker labels, quota and API errors, generated-response 
 ## Continuation update (2026-12-07, MCP presets)
 
 Translated remote MCP preset names, setup hints, notes, and the generated external-tool source label to English. Server IDs, URLs, auth modes, and provider catalog keys are unchanged. The MCP client suite passed (23/23). Android CI exposed one stale test expecting a German substring in an English API error; updated that assertion to the current English response. CI rerun will verify Android, Docker ARM64, and full application checks.
+
+## Continuation update (2026-12-06, Instagram comments and team inbox)
+
+Translated Instagram comment-to-DM policy notes, webhook subscription results, workflow action guidance, error labels, activity descriptions, default link/reply text, and generated message results. Translated team inbox assignment and mention notifications, SLA alerts, snooze and priority timeline entries, and generated audit reasons. Preserved event keys, database values, API fields, and message-routing behavior. Updated stale German test expectations to the English API copy. The focused Instagram and team inbox suites passed (67/67); the full production build and asset pipeline, TypeScript checks, app-wide i18n checker, docs checker, and `git diff --check` passed. The existing ~700 KB engine chunk warning remains. The broad source and visual-asset review is still in progress.

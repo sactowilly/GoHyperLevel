@@ -96,10 +96,10 @@ describe('model (pure)', () => {
     expect(d.sla.enabled).toBe(false);
     expect(withDefaults('nonsense').assignment.rules).toEqual([]);
     expect(withDefaults({ sla: { first_response_min: -5, warn_percent: 500 } }).sla).toMatchObject({ first_response_min: 1, warn_percent: 99 });
-    expect(() => cleanSettings({ assignment: { mode: 'zufall' } }, d)).toThrow(/Modus/);
+    expect(() => cleanSettings({ assignment: { mode: 'zufall' } }, d)).toThrow(/mode/i);
     expect(() => cleanSettings({ business_hours: { mon: { open: true, from: '9', to: '17:00' } } }, d)).toThrow(/HH:MM/);
-    expect(() => cleanSettings({ holidays: ['24.12.2026'] }, d)).toThrow(/JJJJ-MM-TT/);
-    expect(() => cleanSettings({ assignment: { rules: [{ name: 'x', target: { type: 'user' } }] } }, d)).toThrow(/Ziel/);
+    expect(() => cleanSettings({ holidays: ['24.12.2026'] }, d)).toThrow(/YYYY-MM-DD/);
+    expect(() => cleanSettings({ assignment: { rules: [{ name: 'x', target: { type: 'user' } }] } }, d)).toThrow(/target/i);
     const next = cleanSettings({ assignment: { mode: 'round_robin', rules: [{ name: 'WhatsApp', channels: ['WhatsApp'], target: { type: 'team', id: 'abc' } }] }, auto_close_days: 7 }, d);
     expect(next.assignment.rules[0]).toMatchObject({ channels: ['whatsapp'], enabled: true, target: { type: 'team', id: 'abc' } });
     expect(next.auto_close_days).toBe(7);
@@ -181,7 +181,7 @@ describe('assignment, status, snooze, priority', () => {
     expect(r.data.timeline.at(-1)).toMatchObject({ type: 'assigned' });
     await settle();
     expect(events.at(-1)).toMatchObject({ conversationId: id, assigneeId: ids.anna, via: 'user' });
-    expect(pushes.some((p) => p.userIds?.includes(ids.anna) && /zugewiesen/.test(p.title))).toBe(true);
+    expect(pushes.some((p) => p.userIds?.includes(ids.anna) && /assigned/.test(p.title))).toBe(true);
     expect(audit('inbox.assign%').length).toBeGreaterThanOrEqual(0);
     expect(audit('conversations.%').length + audit('inbox.%').length).toBeGreaterThan(0);
     const mine = (await anna('GET', '/api/conversations?view=mine')).data as any[];
@@ -195,7 +195,7 @@ describe('assignment, status, snooze, priority', () => {
     expect((await ben('POST', `/api/inbox/conversations/${id}/assign`, { user_id: null })).data.assignee_id).toBeNull();
     const refused = await t.api.post(`/api/inbox/conversations/${id}/assign`, { user_id: ids.cleo });
     expect(refused.status).toBe(400);
-    expect(refused.data.error).toMatch(/Zugriff/);
+    expect(refused.data.error).toMatch(/no access/i);
     expect((await t.api.post(`/api/inbox/conversations/${id}/assign`, {})).status).toBe(400);
   });
 
@@ -238,7 +238,7 @@ describe('assignment, status, snooze, priority', () => {
     await tick(new Date(Date.now() + 3601_000));
     expect(conv(id).snoozed_until).toBeNull();
     expect(((await t.api.get('/api/conversations?view=open')).data as any[]).map((c) => c.id)).toContain(id);
-    expect(pushes.some((p) => /Wieder da/.test(p.title) && p.userIds?.includes(ids.anna))).toBe(true);
+    expect(pushes.some((p) => /Snooze ended/.test(p.title) && p.userIds?.includes(ids.anna))).toBe(true);
     // a message of the contact wakes it right away
     await t.api.post(`/api/inbox/conversations/${id}/snooze`, { until });
     await inbound(email, 'Hallo? Bitte antworten');
@@ -262,7 +262,7 @@ describe('assignment, status, snooze, priority', () => {
     const b = await inbound();
     const r = await t.api.post('/api/inbox/bulk', { ids: [a, b, 'gibtsnicht'], action: 'assign', user_id: ids.ben });
     expect(r.data.updated).toBe(2);
-    expect(r.data.skipped).toEqual([{ id: 'gibtsnicht', error: 'Konversation nicht gefunden' }]);
+    expect(r.data.skipped).toEqual([{ id: 'gibtsnicht', error: 'Conversation not found' }]);
     expect(conv(a).assignee_id).toBe(ids.ben);
     expect((await t.api.post('/api/inbox/bulk', { ids: [a, b], action: 'close' })).data.updated).toBe(2);
     expect(conv(b).inbox_status).toBe('closed');
@@ -282,7 +282,7 @@ describe('internal notes', () => {
     expect(r.data.mentioned).toEqual([ids.ben]);
     expect(r.data.body).toContain(`[@Ben Weber](user:${ids.ben})`);
     await settle();
-    expect(pushes.some((p) => p.userIds?.includes(ids.ben) && /erwähnt/.test(p.title))).toBe(true);
+    expect(pushes.some((p) => p.userIds?.includes(ids.ben) && /mentioned/.test(p.title))).toBe(true);
     // never in the conversation's messages, never sent to the contact
     const msgs = (await t.api.get(`/api/conversations/${id}/messages`)).data;
     expect(JSON.stringify(msgs.messages)).not.toContain('Angebot prüfen');
@@ -431,7 +431,7 @@ describe('answer timers', () => {
     await tick(new Date(Date.now() + 40 * 60_000));
     expect(conv(id).sla_state).toBe('warning');
     expect(((await t.api.get('/api/conversations?view=sla')).data as any[]).map((c) => c.id)).toContain(id);
-    expect(pushes.some((p) => /läuft bald ab/.test(p.title) && p.userIds?.includes(ids.anna))).toBe(true);
+    expect(pushes.some((p) => /Reply due soon/.test(p.title) && p.userIds?.includes(ids.anna))).toBe(true);
     // 70 minutes: breached – once
     pushes.length = 0;
     await tick(new Date(Date.now() + 70 * 60_000));
@@ -439,7 +439,7 @@ describe('answer timers', () => {
     expect(conv(id).sla_state).toBe('breached');
     expect(breaches.filter((b) => b.conversationId === id)).toHaveLength(1);
     expect(breaches.find((b) => b.conversationId === id)).toMatchObject({ slaKind: 'first', assigneeId: ids.anna });
-    expect(pushes.filter((p) => /überfällig/.test(p.title))).toHaveLength(1);
+    expect(pushes.filter((p) => /Reply overdue/.test(p.title))).toHaveLength(1);
     expect(audit('inbox.sla_breached').length).toBeGreaterThan(0);
     const viewRow = ((await t.api.get('/api/conversations?view=sla')).data as any[]).find((c) => c.id === id);
     expect(viewRow.sla).toMatchObject({ state: 'breached', kind: 'first' });
@@ -534,7 +534,7 @@ describe('automatic closing', () => {
     expect(conv(talking).inbox_status).toBe('open');
     expect(conv(unanswered).inbox_status).toBe('open');
     expect(conv(snoozed).inbox_status).toBe('open');
-    expect(events.find((e) => e.conversationId === silent)).toMatchObject({ status: 'closed', via: 'system', reason: 'Keine Antwort seit 3 Tagen' });
+    expect(events.find((e) => e.conversationId === silent)).toMatchObject({ status: 'closed', via: 'system', reason: 'No reply for 3 days' });
     expect(audit('inbox.status').some((a) => a.actor === 'Automatik')).toBe(true);
     await setSettings({ auto_close_days: 0 });
   });
@@ -571,10 +571,10 @@ describe('workflows', () => {
     expect(log.map((l: any) => l.error ?? l.result)).toEqual(['Assigned to Anna Schmidt', 'Note saved (1 mentioned)', 'Status: Waiting for contact', expect.stringMatching(/Automatic assignment is turned off/), 'No one assigned']);
     expect(conv(id)).toMatchObject({ inbox_status: 'waiting', priority: 'high' });
     const note = t.app.db.get<any>(`SELECT * FROM inbox_timeline WHERE conversation_id = ? AND type = 'note'`, id)!;
-    expect(note.author_name).toBe('Workflow');
+    expect(note.author_name).toBe('workflow');
     expect(note.body).toContain('anrufen');
     expect(note.mentions).toBe(JSON.stringify([ids.ben]));
-    expect(audit('inbox.assign').some((a) => a.actor === 'Workflow')).toBe(true);
+    expect(audit('inbox.assign').some((a) => a.actor === 'workflow')).toBe(true);
   });
 
   it('triggers start workflows with the right filters', async () => {

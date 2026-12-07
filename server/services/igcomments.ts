@@ -43,12 +43,12 @@ export const LIMITS = { dm: 1000, reply: 300, button: 20, keywords: 20, replies:
 
 /** Meta's rules for private replies, shown next to the settings (docs/comment-to-dm.md has the long version). */
 export const POLICY_NOTES = [
-  'Eine private Antwort (Private Reply) pro Kommentar – ein zweiter Versuch zum selben Kommentar wird abgelehnt.',
-  'Sie muss innerhalb von 7 Tagen nach dem Kommentar gesendet werden; HyperLevel antwortet sofort.',
-  'Danach öffnet erst die Antwort der Person das 24-Stunden-Fenster für weitere Nachrichten.',
-  'Nur auf Kommentare zu Beiträgen und Reels deines eigenen Kontos.',
-  'Öffentliche Antworten nur mit echtem Mehrwert – wiederholte, gleiche Texte können als Spam gelten. Rotierende Texte helfen.',
-  'Instagram: höchstens ca. 750 private Antworten pro Stunde und Konto; HyperLevel bremst früher (Grenze je Regel einstellbar).',
+  'One private reply per comment; a second attempt for the same comment will be rejected.',
+  'It must be sent within 7 days of the comment; HyperLevel replies immediately.',
+  'After that, only the person’s reply opens the 24-hour window for additional messages.',
+  'Only for comments on posts and reels from your own account.',
+  'Public replies should provide real value. Repeating the same text can be treated as spam; rotating replies helps.',
+  'Instagram allows about 750 private replies per hour per account; HyperLevel applies a lower limit (configurable per rule).',
 ];
 
 const HTTPS = /^https:\/\/[^\s<>"']+$/i;
@@ -76,7 +76,7 @@ export function cleanRule(b: any, cur?: Partial<RuleInput>): RuleInput {
   const replies = list(v.public_replies, LIMITS.replies, LIMITS.reply);
   const maxPerHour = Math.round(Number(v.max_per_hour ?? 60));
   if (!Number.isFinite(maxPerHour) || maxPerHour < 1 || maxPerHour > 700) throw bad("Maximum per hour: 1 to 700");
-  const name = clean(v.name, 120) || (keywords[0] ? `Stichwort „${keywords[0]}“` : "Rule");
+  const name = clean(v.name, 120) || (keywords[0] ? `Keyword “${keywords[0]}”` : "Rule");
   return {
     name,
     kind,
@@ -89,7 +89,7 @@ export function cleanRule(b: any, cur?: Partial<RuleInput>): RuleInput {
     public_replies: kind === 'story_reply' ? [] : replies,
     dm_text: dm,
     link_url: linkUrl,
-    link_label: clean(v.link_label, LIMITS.button) || 'Jetzt öffnen',
+    link_label: clean(v.link_label, LIMITS.button) || 'Open now',
     buttons,
     tags: list(v.tags, LIMITS.tags, 60),
     workflow_id: clean(v.workflow_id, 40),
@@ -214,8 +214,8 @@ export function parseStoryReplies(payload: any): StoryReply[] {
 /** The text and the buttons of a rule's direct message: the link is a button, so people don't have to copy it. */
 export function dmContent(rule: Pick<RuleInput, 'dm_text' | 'link_url' | 'link_label' | 'buttons'>): { text: string; buttons: Button[] } {
   const buttons: Button[] = [...rule.buttons];
-  if (rule.link_url) buttons.unshift({ type: 'url', title: rule.link_label || 'Jetzt öffnen', value: rule.link_url });
-  const text = rule.dm_text || (rule.link_url ? rule.link_label || 'Hier ist dein Link:' : 'Hallo!');
+  if (rule.link_url) buttons.unshift({ type: 'url', title: rule.link_label || 'Open now', value: rule.link_url });
+  const text = rule.dm_text || (rule.link_url ? rule.link_label || 'Here is your link:' : 'Hi!');
   return { text, buttons: buttons.slice(0, LIMITS.buttons) };
 }
 
