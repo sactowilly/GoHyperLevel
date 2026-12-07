@@ -5,14 +5,14 @@ challenges and live calls, an installable phone app, and the numbers to run it. 
 is good at: every member is a contact, every action can start a workflow, and the people, the money and the content live in one
 place.
 
-- **Team side:** menu *Seiten → Community* (`/community` in the app). One tab per job: *Beiträge*, *Meldungen*, *Kanäle*, *Mitglieder*,
-  *Termine*, *Rangliste*, *Beitritt*, *Zahlen*, *Wachstum*, *Aktivierung*, *Nachrichten*, *Einstellungen*.
-- **Member side:** the member area of the sub-account, `/portal/<sub-account>/community` (every group in the CRM links to it as *im Mitgliederbereich*). The same
+- **Team side:** **Pages → Community** (`/community` in the app). Tabs: **Posts**, **Reports**, **Channels**, **Members**,
+  **Events**, **Leaderboard**, **Join**, **Statistics**, **Growth**, **Engagement**, **Messages**, and **Settings**.
+- **Member side:** the member area of the sub-account, `/portal/<sub-account>/community` (every group in the CRM links to it as **Member area**). The same
   address works as the start page of the phone app.
 - **Public side:** `/c/<community-slug>` is the page people see before they join; `/communities` lists the communities that opted in.
 
 The interface and this guide are in English. All routes are listed in [api.md](api.md#community); every write is in the audit log; all
-data is scoped to the sub-account and to the *Kurse & Community* area of the user's permissions.
+data is scoped to the sub-account and to the **Courses & Community** area of the user's permissions.
 
 ## Contents
 
@@ -33,22 +33,21 @@ data is scoped to the sub-account and to the *Kurse & Community* area of the use
 
 ## Quick start
 
-1. *Seiten → Community → Neue Gruppe*. A group starts with the channels *Allgemein*, *Vorstellungsrunde* and *Ankündigungen*.
-2. *Einstellungen → Zugang*: choose who gets in (see [Access modes](#access-modes)). For a Skool-style paid club pick *Beitritt über
-   die Community-Seite*.
-3. *Beitritt*: write the About text, add a cover, create tiers (free or paid) and, if you want, invites and discount codes.
+1. **Pages → Community → New group**. A group starts with the **General**, **Introductions**, and **Announcements** channels.
+2. **Settings → Access**: choose who gets in (see [Access modes](#access-modes)). For a Skool-style paid club, choose **Join through the community page**.
+3. **Join**: write the About text, add a cover, create tiers (free or paid), and add invites or discount codes if you want.
    Copy the link of the public page (`/c/<slug>`) – that is your sales page.
-4. *Wachstum → Willkommen*: switch on the welcome message and the onboarding checklist so new members know what to do first.
-5. Post a first message and pin it, then *Aktivierung* for badges, perks and a first challenge.
+4. **Growth → Welcome**: turn on the welcome message and onboarding checklist so new members know what to do first.
+5. Post a first message and pin it, then set up **Engagement** with badges, perks, and a first challenge.
 
 ### Access modes
 
 | Mode | Who sees the group |
 | --- | --- |
-| *Alle im Mitgliederbereich* (`all`) | Everybody who can log in to the member area |
-| *Teilnehmer bestimmter Kurse* (`courses`) | People with active access to one of the chosen courses |
-| *Kontakte mit bestimmten Tags* (`tags`) | Contacts carrying one of the tags (set by a form, a purchase or a workflow) |
-| *Beitritt über die Community-Seite* (`join`) | People who joined through `/c/<slug>`, an invite, a workflow or the import – with or without approval and payment |
+| **Everyone in the member area** (`all`) | Everybody who can log in to the member area |
+| **Participants in selected courses** (`courses`) | People with active access to one of the chosen courses |
+| **Contacts with selected tags** (`tags`) | Contacts carrying one of the tags (set by a form, a purchase, or a workflow) |
+| **Join through the community page** (`join`) | People who joined through `/c/<slug>`, an invite, a workflow, or an import – with or without approval and payment |
 
 `join` is the Skool-style mode: it adds the public page, tiers, trials, approval, invites and discount codes. The other three keep
 working exactly as before.
@@ -65,7 +64,7 @@ working exactly as before.
   trial days (up to 90), the courses and tags it grants, a grace period for failed payments, and can be highlighted on the page. A membership
   moves through *request → approval → payment → trial → active → past due → ended*; it starts when `product.purchased` arrives and
   ends with `product.subscription_ended`, a failed payment that is not recovered in the grace period, a refund or a removal.
-- **Approval:** requests wait in *Beitritt → Anfragen* (and on the phone, see below). Approve, or reject with a reason; the
+- **Approval:** requests wait in **Join → Requests** (and on the phone, see below). Approve or reject with a reason; the
   person gets an e-mail either way (rejections can be sent silently). Moderators can answer requests from the member area.
 - **Invites:** a link `/c/<slug>/i/<code>` per campaign or person, with a label, an optional tier, trial days, use limit and expiry,
   and the option to skip approval; the list shows how many used it.
@@ -74,11 +73,11 @@ working exactly as before.
 - **Use limits hold while somebody pays:** an invite counts when the person is in, a code when the purchase is paid – minutes after
   they left for Stripe's page. Meanwhile the use is held by that Checkout page: it expires after 31 minutes (a SEPA payment holds it
   until the bank answers), an abandoned one frees the use again. So an invite or code "for the first 10" goes out ten times even when
-  many people join at once; the next one is told it is taken right now (at the join form or at *Jetzt kaufen*). A request the team
+  many people join at once; the next person is told it is full right away (at the join form or **Buy now**). A request the team
   approved is not stopped by the invite's limit at the checkout.
-- **Directory:** `/communities` lists communities that switch on *Im öffentlichen Verzeichnis zeigen*. Turn the page off for the
+- **Directory:** `/communities` lists communities that enable **Show in public directory**. Turn the page off for the
   whole server with `PGHL_COMMUNITY_DISCOVERY=0`.
-- **Welcome:** every new member gets the welcome mail of the group, the welcome message and checklist of [Wachstum](#admin-and-growth),
+- **Welcome:** every new member gets the group welcome email, the welcome message, and the checklist under [Growth](#admin-and-growth),
   the tags of the tier and the courses it includes.
 
 ## Member experience
@@ -92,11 +91,11 @@ working exactly as before.
 - **GIFs:** by link (https image URL); no third-party GIF service is called.
 - **Direct messages:** member to member (only between people who share a group where messages are on) and member to team.
   Limits per hour and new conversations per day, block, report, unread counts, a bell and a push message. The team answers member
-  messages in *Nachrichten → Postfach*. Messages between two members are never visible to the team – only a message somebody
-  reports shows up in *Nachrichten → Gemeldete Nachrichten*, with the four messages before it.
+  messages in **Messages → Inbox**. Messages between two members are never visible to the team – only a message somebody
+  reports appears in **Messages → Reported messages**, with the four messages before it.
 - **Directory:** all members with search, level, "online now" dot and role; what a member shows is their choice.
 - **Member map:** members who chose to show their city appear on a dotted world or Europe outline. It uses no map service, no
-  tiles and no outside request; the position is the town, never more exact. Off by default (*Einstellungen*).
+  tiles and no outside request; the position is the town, never more exact. Off by default (**Settings**).
 - **Online now and activity:** presence dot, "active today" and a profile heatmap of active days.
 - **Profile:** name, picture, about, headline, city, links, badges, level, points, and what others may see. E-mail addresses are
   never shown to other members.
@@ -106,42 +105,42 @@ working exactly as before.
 ## Gamification
 
 - **Points and levels:** points for posts, comments, likes received, finished lessons, live calls and challenges (all adjustable
-  under *Aktivierung → Punkte & Rangliste*); nine levels with your own names and thresholds. A level can unlock a course.
+  under **Engagement → Points & leaderboard**); nine levels with your own names and thresholds. A level can unlock a course.
 - **Leaderboard:** 7 days, 30 days or all time, plus an optional **monthly reset** with a **hall of fame** archive of past months.
-- **Badges:** a name, a description, an emoji, a colour and a rule. Rules: by hand only, points, level, posts, comments, likes received,
-  courses finished, live calls attended, challenges completed, days as a member, days in a row active. The *Vorschau* button shows who
+- **Badges:** a name, a description, an emoji, a colour, and a rule. Rules: by hand only, points, level, posts, comments, likes received,
+  courses finished, live calls attended, challenges completed, days as a member, days in a row active. The **Preview** button shows who
   would earn a badge before you save. Badges can pay bonus points (up to 1,000), appear on profiles and trigger workflows.
-- **Perks:** rewards that unlock at a level – a discount code, a file download (up to 8 MB), a link or a text. A *Vorteile* page
+- **Perks:** rewards that unlock at a level – a discount code, a file download (up to 8 MB), a link, or text. A **Perks** page
   shows unlocked and locked perks; unlocking sends one notification. Files are only handed out to members who reached the level.
 - **Channel rules:** a channel can need a minimum level or one of the tiers. Members below it see the channel locked with the reason.
-- **Manual points:** *Aktivierung → Punkte & Rangliste* adds or removes points with a reason (it shows on the member's history).
+- **Manual points:** **Engagement → Points & leaderboard** adds or removes points with a reason (shown in the member's history).
 
 ## Challenges
 
-A challenge is a start and end date with a check-in per day – "30 days of writing", "7 days of outreach". *Aktivierung → Challenges*:
+A challenge has a start date, an end date, and a daily check-in – for example, “30 days of writing” or “7 days of outreach.” **Engagement → Challenges**:
 title, emoji, description, dates (in the sub-account's time zone), the goal (how many check-ins finish it, all days by default),
 an optional task for each day, whether a note is required, points for check-ins and for finishing, a badge for finishing and a
 reminder hour.
 
 Members join from the challenge page, check in once per day (only for today – missed days cannot be filled in later), see their
 streak and the board of everybody's check-ins. The reminder goes out once per day from the reminder hour, as a bell entry and a push
-message, only to people who have not checked in yet. Workflow triggers *Challenge gestartet* and *Challenge geschafft* fire at the
+message, only to people who have not checked in yet. The **Challenge started** and **Challenge completed** workflow triggers fire at the
 first and at the goal-reaching check-in.
 
 ## Live calls
 
-Every event in *Termine* can become a **Live-Call** with one switch: a [Jitsi Meet](https://jitsi.org/) room is created, with a
+Every event under **Events** can become a **Live call** with one switch: a [Jitsi Meet](https://jitsi.org/) room is created, with a
 random room name no one can guess. Members get a reminder shortly before the start. The room page opens 15 minutes before the start
 and closes three hours after the end; members join with one tap. Attendance is booked when somebody enters (points per call are
-adjustable, the trigger *Live-Call besucht* fires once per person and call). Afterwards the team adds the **recording** – a video
+adjustable, the **Live call attended** trigger fires once per person and call). Afterwards the team adds the **recording** – a video
 link (YouTube, Vimeo, Loom, MP4) or an uploaded file – which is published as a post in the channel of your choice.
 
 By default the public server `meet.jit.si` is used. Set your own with `PGHL_JITSI_URL=https://meet.example.com` (or per group in
-*Aktivierung → Live-Calls*). Camera and microphone are allowed only on the live page.
+**Engagement → Live calls**). Camera and microphone are allowed only on the live page.
 
 ## Admin and growth
 
-- **Zahlen (analytics):** members over time, new and left members, MRR and ARR (net), churn, trial-to-paid rate, daily active
+- **Analytics:** members over time, new and departed members, MRR and ARR (net), churn, trial-to-paid rate, daily active
   members, posts and comments per day, top contributors, engagement rate and the mix per tier – for 7 to 366 days (30 by default).
   An overview adds one line per group. Available as MCP tool and as JSON.
 - **Welcome automation:** an automatic message from a name you choose, an automatic post (`{{name}}` placeholders), and an
@@ -166,7 +165,7 @@ submitted to a store.
   Home-Bildschirm*. A closed banner stays away for two weeks.
 - **Offline:** if the phone has no signal the app shows a friendly offline page. Pages themselves are never cached – a member who
   logs out sees nothing of the community afterwards.
-- **Push notifications:** members switch them on in *Profil → Benachrichtigungen aufs Gerät* for each device. Pushes go out for direct messages,
+- **Push notifications:** members switch them on under **Profile → Device notifications** for each device. Pushes go out for direct messages,
   mentions, replies, announcements and events, challenges and – only for members who asked for it – every new post. Each kind has its
   own switch. Push needs HTTPS and a browser that supports Web Push (on iPhone the app must be on the home screen, iOS 16.4 or newer).
 - **Android app:** the HyperLevel Android app is a WebView; open the member area with
@@ -201,11 +200,11 @@ The event data below is what `{{event.…}}` can read; every event also carries 
 
 | Step | What it does |
 | --- | --- |
-| *In Community aufnehmen* / *Aus Community entfernen* | The existing steps; for a `join` group they create or end a free membership with the tier you name (and the welcome automation) |
-| *Community-Abzeichen vergeben* | A badge by name or ID, once per member, with its notification and bonus points |
-| *Community-Nachricht senden* | A direct message from the team (or a named sender); a message sent by a workflow never starts the trigger *Nachricht erhalten* again, so loops cannot happen |
-| *Community-Punkte vergeben* | Positive or negative points with a reason |
-| *Community-Beitrag schreiben (als Team)* | A post in a channel, optionally notifying everybody; placeholders like `{{contact.first_name}}` work |
+| **Add to community** / **Remove from community** | Existing steps; for a `join` group they create or end a free membership with the tier you name (and the welcome automation) |
+| **Award community badge** | A badge by name or ID, once per member, with its notification and bonus points |
+| **Send community message** | A direct message from the team (or a named sender); a workflow message never starts the **Message received** trigger again, so loops cannot happen |
+| **Award community points** | Positive or negative points with a reason |
+| **Write community post as team** | A post in a channel, optionally notifying everybody; placeholders like `{{contact.first_name}}` work |
 
 ### MCP tools
 
@@ -227,7 +226,7 @@ rights, validation, events and the audit log are identical. See [api.md](api.md#
 
 ## Import and export
 
-*Community → Importieren / Exportieren* (see also [Moving from Skool](#moving-from-skool)):
+**Community → Import / Export** (see also [Moving from Skool](#moving-from-skool)):
 
 - **Members (CSV):** `name` (or `first_name` + `last_name`), `email`, `joined` (member since), `tier`, `tags`, `points`, `phone`. Column
   names are recognised in English and German; delimiter `,` `;` or tab; BOM and quoted line breaks are fine; up to 5,000 rows and 6 MB.
@@ -301,13 +300,13 @@ traffic does not come with you.
 
 Skool has no public API, so nothing can be pulled automatically. The route that works:
 
-1. **Prepare the new group.** Create it with access mode *Beitritt über die Community-Seite*, add the tiers (match the prices you
+1. **Prepare the new group.** Create it with access mode **Join through the community page**, add the tiers (match the prices you
    charge today), channels (one per Skool category) and the badges, levels and perks you want. Do it before you invite anybody.
 2. **Export the members.** In Skool, as the group owner, export the member list as CSV (the button is in the group's admin area; its
    place changes now and then). It typically has name, e-mail address and join date, and the answers to your membership questions. The
    importer recognises the usual column names and lets you fix the mapping. Rows without an e-mail address cannot be imported – the
    dry run lists them; ask those people to join through an invite link.
-3. **Import them.** *Importieren / Exportieren → Mitglieder*: choose the file, check the column mapping and the date order in the dry
+3. **Import them.** **Import / Export → Members**: choose the file, check the column mapping and date order in the dry
    run, map Skool's tier names to your tiers, tick the rights confirmation and import quietly first. Join dates are kept; points can
    come across if the CSV has them.
 4. **Bring the best posts.** Copy the posts worth keeping (welcome, rules, evergreen guides) into Markdown files – one file per post,

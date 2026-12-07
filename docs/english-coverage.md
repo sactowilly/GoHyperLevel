@@ -675,3 +675,9 @@ Translated the remaining hard-coded invoice warning label to English and removed
 The English policy and invoice-flow tests passed (36/36). The app-wide English checker and docs checker passed (120 Markdown files). The production Vite/server/form-runtime pipeline and landing statistics/precompression passed; the existing ~700 KB engine chunk warning remains.
 
 The refreshed whole-repository heuristic scan reports 1,925 display candidates, 1,177 documentation candidates, 133 visual-review assets, and 2 unscanned paths. The figures are candidate queues, not confirmed untranslated-string counts. Historical changelog and other operational-guide passages, visual assets, and a fresh-install runtime walkthrough still need review. English-only coverage remains unverified.
+
+## Continuation update (2026-12-07, community and dunning guides)
+
+Translated the community guide's navigation, settings, workflow actions, and member-facing labels. Translated the dunning guide's settings, payment notices, approval modes, triggers, and actions. Preserved route names, API fields, event identifiers, legal references, and operational behavior.
+
+The docs checker passes for all 120 Markdown files; the app-wide English checker passes, and `git diff --check` is clean. The refreshed heuristic inventory reports 1,925 display candidates, 1,130 documentation candidates, 133 visual-review assets, and 2 unscanned paths. Candidate counts include legacy keys, technical identifiers, examples, fixtures, and false positives. Historical changelog and other operational guides, unreviewed visual assets, and fresh-install runtime flows remain under review; English-only coverage is not yet verified.
