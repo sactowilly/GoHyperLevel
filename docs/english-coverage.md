@@ -581,3 +581,7 @@ Translated lead-scoring activity names, property/operator labels, rule descripti
 ## Continuation update (2026-12-06, seeded demo labels)
 
 Translated the review-source names shown in seeded demo accounts to “Industry directory,” “Medical directory,” and “Contractor directory.” Existing account, company, location, route, and template identifiers remain stable. The focused demo and English starter-template suites passed (10/10), alongside the app-wide i18n check and server TypeScript check. Android widget-picker preview images remain a confirmed German visual-asset gap; the runner has no Java/JDK available to regenerate them through the repository’s Android test.
+
+## Continuation update (2026-12-06, MCP validation)
+
+Translated MCP invalid-argument type descriptions and updated the compact tool-search guidance. The search still accepts legacy German keywords, but all displayed guidance is English. Updated stale regression expectations and kept the agency `location_id` hint useful with the English API error. The complete MCP sweep passed (13/13), including the tool-catalog contract sweep; server TypeScript verification follows this batch.

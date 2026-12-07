@@ -440,7 +440,7 @@ export const COMPACT_TOOLS = [
     name: 'ghl_search',
     title: 'Search tools',
     description:
-      'Search all HyperLevel tools (CRM, deals, tasks, inbox, invoices, social, courses, accounting, and more) by keyword in English or German. Returns the best matches with their names, descriptions, and inputSchema. Run a result with ghl_execute. For routes without a dedicated tool, use ghl_api_routes and ghl_api.',
+      'Search all HyperLevel tools (CRM, deals, tasks, inbox, invoices, social, courses, accounting, and more) by keyword. English keywords are recommended; common German search terms are also supported. Returns the best matches with their names, descriptions, and inputSchema. Run a result with ghl_execute. For routes without a dedicated tool, use ghl_api_routes and ghl_api.',
     inputSchema: obj({ query: { type: 'string', description: 'Keywords, for example "create contact", "invoice", "deal stage"' }, limit: { type: 'integer', minimum: 1, maximum: 20, description: 'Maximum number of results (defaults to 8)' } }, ['query']),
     annotations: { title: 'Search tools', ...RO },
   },
@@ -463,7 +463,7 @@ const SYNONYMS: Record<string, string[]> = {
 };
 const words = (s: string) => s.toLowerCase().split(/[^a-z0-9äöüß]+/).filter((w) => w.length > 1);
 
-/** Ranks tools by keyword hits in name (strongest), title and description; German and English everyday words count for each other. */
+/** Ranks tools by keyword hits in name (strongest), title and description; legacy German input synonyms remain supported. */
 export function searchTools(list: Tool[], query: string, limit = 8) {
   const terms = words(query);
   const max = Math.min(20, Math.max(1, Number.isFinite(limit) ? Math.floor(limit) : 8));
@@ -497,7 +497,7 @@ function checkArgs(tool: Tool, args: Json) {
   if (missing.length) throw new RpcError(-32602, `Missing parameters for ${tool.name}: ${missing.join(', ')}`);
 }
 
-const TYPE_WORD: Record<string, string> = { string: 'Text', integer: 'eine ganze Zahl', number: 'eine Zahl', boolean: 'true oder false', array: 'eine Liste', object: 'ein Objekt' };
+const TYPE_WORD: Record<string, string> = { string: 'text', integer: 'an integer', number: 'a number', boolean: 'true or false', array: 'a list', object: 'an object' };
 const INVALID = Symbol('invalid');
 const isPlain = (v: unknown) => !!v && typeof v === 'object' && !Array.isArray(v);
 const fits = (v: unknown, type: string) =>
@@ -542,7 +542,7 @@ export function normalizeArgs(tool: Pick<Tool, 'name' | 'inputSchema'>, input: u
     const types: string[] = (Array.isArray(s.type) ? s.type : [s.type]).filter((x: unknown): x is string => typeof x === 'string');
     if (!types.length) continue;
     const fixed = coerce(v, types);
-    if (fixed === INVALID) throw new HttpError(400, `Parameter “${k}” must be ${types.map((x) => TYPE_WORD[x] ?? x).join(' oder ')}`);
+    if (fixed === INVALID) throw new HttpError(400, `Parameter “${k}” must be ${types.map((x) => TYPE_WORD[x] ?? x).join(' or ')}`);
     out[k] = fixed;
   }
   return out;
@@ -826,7 +826,7 @@ export const mcpModule: Module = {
         });
         const data = await r.json().catch(() => null);
         // An agency connection reaches every sub-account: a tool without location_id cannot know which one is meant.
-        if (!r.ok && c.agency && !location && r.status === 400 && /^Kein Sub-Account gewählt/.test(String(data?.error ?? ''))) throw new HttpError(400, "location_id is missing; with agency access please give location_id (from ghl_list_projects)");
+        if (!r.ok && c.agency && !location && r.status === 400 && /^(?:Kein Sub-Account gewählt|No sub-account selected)/.test(String(data?.error ?? ''))) throw new HttpError(400, "location_id is missing; with agency access please give location_id (from ghl_list_projects)");
         if (!r.ok) throw new HttpError(r.status, data?.error ?? `HTTP ${r.status}`);
         return data;
       };
