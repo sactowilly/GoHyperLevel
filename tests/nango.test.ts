@@ -72,7 +72,7 @@ describe('Nango: pure helpers', () => {
     expect(endUserFor('loc1')).toBe('gohigh:loc1');
   });
 
-  it('verifies webhook signatures (X-Nango-Hmac-Sha256) and maps errors to German messages', () => {
+  it('verifies webhook signatures (X-Nango-Hmac-Sha256) and maps errors to English messages', () => {
     const body = '{"type":"auth"}';
     const sig = signWebhook(body, 'whkey');
     expect(verifyWebhook(body, sig, ['whkey'])).toBe(true);
@@ -80,7 +80,7 @@ describe('Nango: pure helpers', () => {
     expect(verifyWebhook(`${body} `, sig, ['whkey'])).toBe(false);
     expect(verifyWebhook(body, 'abc', ['whkey'])).toBe(false);
     expect(verifyWebhook(body, sig, [])).toBe(false);
-    expect(nangoErrorFor(401, {}).message).toMatch(/Secret-Key ist ungültig/);
+    expect(nangoErrorFor(401, {}).message).toMatch(/secret key is invalid/);
     expect(nangoErrorFor(400, { error: { code: 'invalid_body', errors: [{ path: ['allowed_integrations', 0], message: 'Integration does not exist' }] } }).message).toMatch(/allowed_integrations.0: Integration does not exist/);
     expect(nangoErrorFor(424, {}).status).toBe(409);
   });
@@ -136,7 +136,7 @@ describe('Nango: agency setup', () => {
     expect(nango.last('/integrations')!.headers.authorization).toBe('Bearer nango-secret-1234567890');
     // a wrong key gives a clear message
     await t.api.put('/api/agency/nango', { secret_key: 'nango-wrong-12345678901' });
-    expect((await t.api.post('/api/agency/nango/test')).data.error).toMatch(/Secret-Key ist ungültig/);
+    expect((await t.api.post('/api/agency/nango/test')).data.error).toMatch(/secret key is invalid/);
     await t.api.put('/api/agency/nango', { secret_key: 'nango-secret-1234567890' });
   });
 

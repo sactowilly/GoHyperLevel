@@ -65,10 +65,10 @@ describe('pure helpers', () => {
     expect(redirectUriProblem('http://127.0.0.1:43123/callback')).toBeNull();
     expect(redirectUriProblem('http://localhost:8080/cb')).toBeNull();
     expect(redirectUriProblem('cursor://anysphere.cursor-retrieval/oauth/callback')).toBeNull();
-    expect(redirectUriProblem('http://evil.example.com/cb')).toContain('http nur');
-    expect(redirectUriProblem('javascript:alert(1)')).toContain('Schema');
-    expect(redirectUriProblem('https://x.example/cb#frag')).toContain('#');
-    expect(redirectUriProblem('https://user:pw@x.example/cb')).toContain('Zugangsdaten');
+    expect(redirectUriProblem('http://evil.example.com/cb')).toContain('HTTP is allowed only for localhost/127.0.0.1');
+    expect(redirectUriProblem('javascript:alert(1)')).toContain('scheme');
+    expect(redirectUriProblem('https://x.example/cb#frag')).toContain('fragment');
+    expect(redirectUriProblem('https://user:pw@x.example/cb')).toContain('credentials');
     const v = verifier();
     expect(verifyPkce(v, s256(v))).toBe(true);
     expect(verifyPkce(v, s256(`${v}x`))).toBe(false);

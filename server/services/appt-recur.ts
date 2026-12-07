@@ -24,34 +24,34 @@ export function parseRrule(text: string): Record<string, unknown> {
   const s = String(text ?? '')
     .trim()
     .replace(/^RRULE:/i, '');
-  if (!s || s.length > 200) throw new RecurrenceError('Wiederholung: RRULE ungültig');
+  if (!s || s.length > 200) throw new RecurrenceError('Recurrence: invalid RRULE');
   const parts: Record<string, string> = {};
   for (const p of s.split(';').filter(Boolean)) {
     const [k, v, extra] = p.split('=');
-    if (!k || v === undefined || extra !== undefined || !v) throw new RecurrenceError('Wiederholung: RRULE ungültig');
+    if (!k || v === undefined || extra !== undefined || !v) throw new RecurrenceError('Recurrence: invalid RRULE');
     parts[k.trim().toUpperCase()] = v.trim().toUpperCase();
   }
   for (const k of Object.keys(parts))
     if (!['FREQ', 'INTERVAL', 'BYDAY', 'BYMONTHDAY', 'COUNT', 'UNTIL', 'WKST'].includes(k))
       throw new RecurrenceError(`Recurrence: ${k} is not supported (use daily, weekly on selected days, every N weeks, or monthly)`);
   const freq = Object.entries(FREQ_TEXT).find(([, v]) => v === parts.FREQ)?.[0];
-  if (!freq) throw new RecurrenceError('Wiederholung: FREQ=DAILY, WEEKLY oder MONTHLY');
+  if (!freq) throw new RecurrenceError('Recurrence: FREQ must be DAILY, WEEKLY, or MONTHLY');
   const out: Record<string, unknown> = { freq, interval: parts.INTERVAL ? Number(parts.INTERVAL) : 1 };
   if (parts.BYDAY) {
-    if (freq !== 'weekly') throw new RecurrenceError('Wiederholung: BYDAY nur bei FREQ=WEEKLY');
+    if (freq !== 'weekly') throw new RecurrenceError('Recurrence: BYDAY is only supported with FREQ=WEEKLY');
     const days = parts.BYDAY.split(',').map((d) => DAY_CODES.indexOf(d));
-    if (days.some((d) => d < 0)) throw new RecurrenceError('Wiederholung: BYDAY ungültig (MO, TU, WE, TH, FR, SA, SU)');
+    if (days.some((d) => d < 0)) throw new RecurrenceError('Recurrence: invalid BYDAY (MO, TU, WE, TH, FR, SA, SU)');
     out.weekdays = days;
   }
   if (parts.BYMONTHDAY) {
-    if (freq !== 'monthly' || !/^\d{1,2}$/.test(parts.BYMONTHDAY)) throw new RecurrenceError('Wiederholung: BYMONTHDAY nur als ein Tag bei FREQ=MONTHLY');
+    if (freq !== 'monthly' || !/^\d{1,2}$/.test(parts.BYMONTHDAY)) throw new RecurrenceError('Recurrence: BYMONTHDAY is only supported as a single day with FREQ=MONTHLY');
     out.day_of_month = Number(parts.BYMONTHDAY);
   }
-  if (parts.COUNT && parts.UNTIL) throw new RecurrenceError('Wiederholung: COUNT oder UNTIL, nicht beides');
+  if (parts.COUNT && parts.UNTIL) throw new RecurrenceError('Recurrence: use COUNT or UNTIL, not both');
   if (parts.COUNT) out.end = { type: 'count', count: Number(parts.COUNT) };
   if (parts.UNTIL) {
     const m = parts.UNTIL.match(/^(\d{4})(\d{2})(\d{2})(T\d{6}Z?)?$/);
-    if (!m) throw new RecurrenceError('Wiederholung: UNTIL ungültig');
+    if (!m) throw new RecurrenceError('Recurrence: invalid UNTIL date');
     out.end = { type: 'date', date: `${m[1]}-${m[2]}-${m[3]}` };
   }
   return out;
@@ -66,15 +66,15 @@ export function cleanApptRecurrence(input: unknown): ApptRule | null {
   let raw: unknown = input;
   if (typeof raw === 'string') raw = parseRrule(raw);
   else if (typeof raw === 'object' && !Array.isArray(raw) && typeof (raw as any).rrule === 'string') raw = parseRrule((raw as any).rrule);
-  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) throw new RecurrenceError('Wiederholung: ungültige Angabe');
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) throw new RecurrenceError('Recurrence: invalid value');
   const b = raw as Record<string, any>;
-  if (!['daily', 'weekly', 'monthly'].includes(b.freq)) throw new RecurrenceError('Wiederholung: täglich, wöchentlich oder monatlich wählen');
+  if (!['daily', 'weekly', 'monthly'].includes(b.freq)) throw new RecurrenceError('Recurrence: choose daily, weekly, or monthly');
   const interval = Math.round(Number(b.interval ?? 1));
   if (!Number.isFinite(interval) || interval < 1 || interval > MAX_INTERVAL[b.freq as keyof typeof MAX_INTERVAL])
-    throw new RecurrenceError(`Wiederholung: Abstand zwischen 1 und ${MAX_INTERVAL[b.freq as keyof typeof MAX_INTERVAL]}`);
+    throw new RecurrenceError(`Recurrence: interval must be between 1 and ${MAX_INTERVAL[b.freq as keyof typeof MAX_INTERVAL]}`);
   const r = cleanRecurrence({ freq: b.freq, interval, weekdays: b.weekdays, day_of_month: b.day_of_month, end: b.end, mode: 'due' })!;
   delete r.done;
-  if (r.end.type === 'count' && r.end.count > 500) throw new RecurrenceError('Wiederholung: höchstens 500 Termine');
+  if (r.end.type === 'count' && r.end.count > 500) throw new RecurrenceError('Recurrence: no more than 500 appointments');
   return r;
 }
 
@@ -94,7 +94,7 @@ export function toRrule(r: ApptRule): string {
  * day's date (a series that starts on the 31st stays on the last day of shorter months instead of drifting to the 28th).
  */
 export function anchorRule(r: ApptRule, first: string): ApptRule {
-  if (!YMD.test(first)) throw new RecurrenceError('Wiederholung: erster Tag ungültig');
+  if (!YMD.test(first)) throw new RecurrenceError('Recurrence: invalid first date');
   const out: ApptRule = { ...r, end: { ...r.end } as ApptRule['end'] };
   if (r.freq === 'weekly' && !r.weekdays?.length) out.weekdays = [weekdayOf(first)];
   if (r.freq === 'monthly' && !r.day_of_month) out.day_of_month = Number(first.slice(8, 10));

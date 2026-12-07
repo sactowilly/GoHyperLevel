@@ -28,14 +28,14 @@ const errorText = (j: any, status: number) => {
   const first = details.flatMap((d) => (Array.isArray(d?.errors) ? d.errors : []))[0];
   const code = first?.errorCode ? Object.values(first.errorCode)[0] : '';
   const known: Record<string, string> = {
-    DEVELOPER_TOKEN_NOT_APPROVED: 'Der Developer-Token ist nur für Testkonten freigegeben – Basic-Zugang bei Google beantragen',
-    DEVELOPER_TOKEN_PROHIBITED: 'Der Developer-Token ist für dieses Konto nicht erlaubt',
-    USER_PERMISSION_DENIED: 'Kein Zugriff auf dieses Google-Ads-Konto (Verwaltungskonto-ID prüfen)',
-    CUSTOMER_NOT_ENABLED: 'Das Google-Ads-Konto ist nicht aktiv',
-    OAUTH_TOKEN_INVALID: 'Der Google-Zugang ist abgelaufen – bitte neu verbinden',
-    OAUTH_TOKEN_REVOKED: 'Der Google-Zugang wurde entzogen – bitte neu verbinden',
-    AUTHENTICATION_ERROR: 'Google lehnt die Anmeldung ab – bitte neu verbinden',
-    RESOURCE_EXHAUSTED: 'Google drosselt gerade die Anfragen – bitte später noch einmal',
+    DEVELOPER_TOKEN_NOT_APPROVED: 'Your developer token is approved for test accounts only. Apply to Google for Basic access.',
+    DEVELOPER_TOKEN_PROHIBITED: 'Your developer token is not allowed for this account.',
+    USER_PERMISSION_DENIED: 'No access to this Google Ads account (check the manager account ID).',
+    CUSTOMER_NOT_ENABLED: 'The Google Ads account is inactive.',
+    OAUTH_TOKEN_INVALID: 'Your Google access has expired. Reconnect the account.',
+    OAUTH_TOKEN_REVOKED: 'Google access was revoked. Reconnect the account.',
+    AUTHENTICATION_ERROR: 'Google rejected the sign-in. Reconnect the account.',
+    RESOURCE_EXHAUSTED: 'Google is rate limiting requests. Try again later.',
   };
   const hint = known[String(code)] ?? '';
   return `Google Ads: ${hint || first?.message || e?.message || `HTTP ${status}`}${first?.location?.fieldPathElements?.length && !hint ? ` (${first.location.fieldPathElements.map((x: any) => x.fieldName).join('.')})` : ''}`.slice(0, 500);

@@ -289,14 +289,14 @@ describe('campaign builder: review, publish – paused by default', () => {
     const r = await t.api.post(`/api/ads/campaigns/${draft.id}/publish`, { review_hash: rv.hash });
     fake.f.failStep = '';
     expect(r.status).toBe(502);
-    expect(r.data.error).toContain('Feld in adcreatives fehlt');
+    expect(r.data.error).toContain('Invalid value in Meta');
     const created = fake.calls(/act_\d+\/campaigns/, 'POST');
     expect(created).toHaveLength(1);
     expect(fake.calls(/\/\d+$/, 'DELETE')).toHaveLength(1);
     expect(fake.f.remoteCampaigns.find((x) => x.name === 'Wird zurückgerollt')).toBeUndefined();
     const row = (await t.api.get(`/api/ads/campaigns/${draft.id}`)).data;
     expect(row).toMatchObject({ status: 'error' });
-    expect(row.last_error).toContain('Feld in adcreatives fehlt');
+    expect(row.last_error).toContain('Invalid value in Meta (code 100).');
     // after fixing the cause it can be published again
     const again = await t.api.post(`/api/ads/campaigns/${draft.id}/publish`, { review_hash: rv.hash });
     expect(again.status).toBe(200);
@@ -716,7 +716,7 @@ describe('audiences from smart lists: hashed, opt-outs excluded, consent confirm
     expect(up.body.session).toMatchObject({ batch_seq: 1, last_batch_flag: true, estimated_num_total: 2 });
     const wire = JSON.stringify(fake.reqs.map((x) => x.body));
     for (const secret of ['max.muster', 'Muster', 'nur.telefon', '11111111', 'abgemeldet']) expect(wire.toLowerCase()).not.toContain(secret.toLowerCase());
-    expect(t.app.db.all(`SELECT summary FROM audit_log WHERE action = 'ads.audience.upload'`).at(-1)!.summary).toMatch(/2 Kontakte \(nur als SHA-256-Hash/);
+    expect(t.app.db.all(`SELECT summary FROM audit_log WHERE action = 'ads.audience.upload'`).at(-1)!.summary).toMatch(/sent 2 contacts to Meta.*as SHA-256 hashes only/);
   });
 
   it('creates a lookalike from the customer list (country, ratio 1–20 %)', async () => {

@@ -44,9 +44,9 @@ function badCss(css: string): boolean {
 
 /** Why the SVG is refused, or null when it is a plain, self-contained graphic. */
 export function svgProblem(source: string): string | null {
-  if (source.includes('\u0000')) return 'Die Datei ist keine SVG-Grafik';
+  if (source.includes('\u0000')) return 'The file is not an SVG image';
   const src = source.replace(/^﻿/, '');
-  if (!/<svg[\s>]/i.test(src)) return 'Die Datei ist keine SVG-Grafik';
+  if (!/<svg[\s>]/i.test(src)) return 'The file is not an SVG image';
 
   const stack: string[] = [];
   let tags = 0;
@@ -60,32 +60,32 @@ export function svgProblem(source: string): string | null {
     const lt = src.indexOf('<', i);
     const text = src.slice(i, lt === -1 ? undefined : lt);
     if (inStyle) styleText += text;
-    else if (text.trim() && !stack.length) return 'Die Datei ist keine SVG-Grafik';
+    else if (text.trim() && !stack.length) return 'The file is not an SVG image';
     if (lt === -1) break;
     i = lt;
 
     if (src.startsWith('<!--', i)) {
       const end = src.indexOf('-->', i + 4);
-      if (end === -1) return 'SVG ist kein gültiges XML';
+      if (end === -1) return 'The SVG is not valid XML';
       i = end + 3;
       continue;
     }
     if (src.startsWith('<![CDATA[', i)) {
       const end = src.indexOf(']]>', i + 9);
-      if (end === -1) return 'SVG ist kein gültiges XML';
+      if (end === -1) return 'The SVG is not valid XML';
       if (inStyle) styleText += src.slice(i + 9, end);
       i = end + 3;
       continue;
     }
     if (src.startsWith('<?', i)) {
       const end = src.indexOf('?>', i + 2);
-      if (end === -1) return 'SVG ist kein gültiges XML';
+      if (end === -1) return 'The SVG is not valid XML';
       // Only the XML declaration; <?xml-stylesheet …?> could pull in an external style sheet.
-      if (!/^<\?xml\s/i.test(src.slice(i, end + 2)) || sawRoot) return 'Nicht erlaubt: Verarbeitungsanweisung in der SVG';
+      if (!/^<\?xml\s/i.test(src.slice(i, end + 2)) || sawRoot) return 'Not allowed: processing instructions in SVG';
       i = end + 2;
       continue;
     }
-    if (src.startsWith('<!', i)) return 'Nicht erlaubt: DOCTYPE oder Entities in der SVG';
+    if (src.startsWith('<!', i)) return 'Not allowed: DOCTYPE or entities in SVG';
 
     // A tag: scan to the closing ">" while respecting quoted attribute values.
     let j = i + 1;
@@ -97,34 +97,34 @@ export function svgProblem(source: string): string | null {
       } else if (ch === '"' || ch === "'") quote = ch;
       else if (ch === '>') break;
     }
-    if (j >= src.length) return 'SVG ist kein gültiges XML';
+    if (j >= src.length) return 'The SVG is not valid XML';
     const raw = src.slice(i + 1, j);
     i = j + 1;
 
     if (raw.startsWith('/')) {
       const name = raw.slice(1).trim().toLowerCase();
-      if (!ELEMENTS.has(name.replace(/^svg:/, ''))) return `Nicht erlaubtes SVG-Element „${name.slice(0, 30)}“`;
-      if (stack.pop() !== name) return 'SVG ist kein gültiges XML';
+      if (!ELEMENTS.has(name.replace(/^svg:/, ''))) return `SVG element is not allowed: “${name.slice(0, 30)}”`;
+      if (stack.pop() !== name) return 'The SVG is not valid XML';
       if (name === 'style') {
         inStyle = false;
-        if (badCss(styleText)) return 'Nicht erlaubt: <style> mit externen Verweisen oder Skriptwerten';
+        if (badCss(styleText)) return 'Not allowed: <style> contains external references or script values';
         styleText = '';
       }
       if (!stack.length) rootClosed = true;
       continue;
     }
 
-    if (rootClosed) return 'Die Datei ist keine SVG-Grafik';
+    if (rootClosed) return 'The file is not an SVG image';
     const selfClose = raw.endsWith('/');
     const body = selfClose ? raw.slice(0, -1) : raw;
     const nameMatch = body.match(/^([a-zA-Z][\w:.-]*)/);
-    if (!nameMatch) return 'SVG ist kein gültiges XML';
+    if (!nameMatch) return 'The SVG is not valid XML';
     const name = nameMatch[1].toLowerCase();
     const local = name.replace(/^svg:/, '');
-    if (++tags > MAX_TAGS) return 'Die SVG-Grafik ist zu komplex';
-    if (!ELEMENTS.has(local)) return `Nicht erlaubtes SVG-Element „${name.slice(0, 30)}“`;
+    if (++tags > MAX_TAGS) return 'The SVG is too complex';
+    if (!ELEMENTS.has(local)) return `SVG element is not allowed: “${name.slice(0, 30)}”`;
     if (!sawRoot) {
-      if (local !== 'svg') return 'Die Datei ist keine SVG-Grafik';
+      if (local !== 'svg') return 'The file is not an SVG image';
       sawRoot = true;
     }
 
@@ -140,16 +140,16 @@ export function svgProblem(source: string): string | null {
         return Number.isFinite(code) && code > 0 && code < 0x110000 ? String.fromCodePoint(code) : '';
       });
       const flat = value.replace(/[\s\u0000-\u001f]+/g, '');
-      if (key.startsWith('on')) return 'Nicht erlaubt: Event-Handler in der SVG';
-      if (['src', 'srcdoc', 'formaction', 'action', 'xml:base', 'xlink:actuate', 'xlink:show'].includes(key)) return `Nicht erlaubtes Attribut „${key}“`;
-      if (DANGEROUS_VALUE.test(flat) || DANGEROUS_VALUE.test(value)) return 'Nicht erlaubt: Skript-Adresse in der SVG';
+      if (key.startsWith('on')) return 'Not allowed: event handler in SVG';
+      if (['src', 'srcdoc', 'formaction', 'action', 'xml:base', 'xlink:actuate', 'xlink:show'].includes(key)) return `SVG attribute is not allowed: “${key}”`;
+      if (DANGEROUS_VALUE.test(flat) || DANGEROUS_VALUE.test(value)) return 'Not allowed: script URL in SVG';
       if (key === 'href' || key === 'xlink:href') {
         const v = value.trim();
         const okLocal = v.startsWith('#');
         const okImage = local === 'image' && RASTER_DATA.test(v);
-        if (!okLocal && !okImage) return 'Nicht erlaubt: Verweis nach außen in der SVG (nur #id oder eingebettete Bilder)';
+        if (!okLocal && !okImage) return 'Not allowed: external reference in SVG (use #id or an embedded image)';
       } else if (key === 'style' || /url\(/i.test(value)) {
-        if (badCss(value)) return 'Nicht erlaubt: externer Verweis in der SVG';
+        if (badCss(value)) return 'Not allowed: external reference in SVG';
       }
     }
     if (local === 'style') {
@@ -161,7 +161,7 @@ export function svgProblem(source: string): string | null {
     if (!selfClose) stack.push(name);
     else if (!stack.length) rootClosed = true;
   }
-  if (!sawRoot || stack.length) return 'SVG ist kein gültiges XML';
+  if (!sawRoot || stack.length) return 'The SVG is not valid XML';
   return null;
 }
 

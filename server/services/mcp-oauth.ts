@@ -37,21 +37,21 @@ const BLOCKED_SCHEMES = new Set(['javascript:', 'data:', 'file:', 'vbscript:', '
  * like cursor:// or com.example.app:/ – never with a fragment. Returns an error message or null.
  */
 export function redirectUriProblem(uri: unknown): string | null {
-  if (typeof uri !== 'string' || !uri || uri.length > 2000) return 'redirect_uri fehlt oder ist zu lang';
-  if (/[\s<>"]/.test(uri)) return 'redirect_uri enthält ungültige Zeichen';
+  if (typeof uri !== 'string' || !uri || uri.length > 2000) return 'redirect_uri is missing or too long';
+  if (/[\s<>"]/.test(uri)) return 'redirect_uri contains invalid characters';
   let u: URL;
   try {
     u = new URL(uri);
   } catch {
-    return 'redirect_uri ist keine gültige URL';
+    return 'redirect_uri is not a valid URL';
   }
-  if (u.hash || uri.includes('#')) return 'redirect_uri darf keinen #-Teil haben';
-  if (u.username || u.password) return 'redirect_uri darf keine Zugangsdaten enthalten';
-  if (BLOCKED_SCHEMES.has(u.protocol)) return 'redirect_uri: dieses Schema ist nicht erlaubt';
-  if (u.protocol === 'https:') return u.hostname ? null : 'redirect_uri braucht einen Host';
-  if (u.protocol === 'http:') return LOOPBACK.has(u.hostname) ? null : 'redirect_uri: http nur für localhost/127.0.0.1, sonst https';
+  if (u.hash || uri.includes('#')) return 'redirect_uri must not contain a fragment';
+  if (u.username || u.password) return 'redirect_uri must not contain credentials';
+  if (BLOCKED_SCHEMES.has(u.protocol)) return 'redirect_uri: this scheme is not allowed';
+  if (u.protocol === 'https:') return u.hostname ? null : 'redirect_uri requires a host';
+  if (u.protocol === 'http:') return LOOPBACK.has(u.hostname) ? null : 'redirect_uri: HTTP is allowed only for localhost/127.0.0.1; otherwise use HTTPS';
   // Private-use scheme (cursor://…, vscode://…, com.example.app:/…)
-  return /^[a-z][a-z0-9+.-]{1,40}:$/i.test(u.protocol) ? null : 'redirect_uri: unbekanntes Schema';
+  return /^[a-z][a-z0-9+.-]{1,40}:$/i.test(u.protocol) ? null : 'redirect_uri: unrecognized scheme';
 }
 
 /** Who will receive the code, as shown on the consent screen. */

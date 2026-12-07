@@ -35,7 +35,7 @@ export class NangoError extends Error {
   }
 }
 
-/** Nango's error body `{error: {code, message, errors}}` (or legacy `{message}`) → German message. */
+/** Nango's error body `{error: {code, message, errors}}` (or legacy `{message}`) → English message. */
 export function nangoErrorFor(status: number, body: any): NangoError {
   const e = body?.error ?? body ?? {};
   const code = String(typeof e === 'object' ? (e.code ?? '') : '');
@@ -46,19 +46,19 @@ export function nangoErrorFor(status: number, body: any): NangoError {
   switch (status) {
     case 400:
     case 422:
-      return new NangoError(`Nango hat die Anfrage abgelehnt${detail}`, 400, status, code);
+      return new NangoError(`Nango rejected the request${detail}`, 400, status, code);
     case 401:
-      return new NangoError('Der Nango-Secret-Key ist ungültig (Agentur → Integrationen → Nango prüfen).', 502, status, code);
+      return new NangoError('The Nango secret key is invalid (check Agency → Integrations → Nango).', 502, status, code);
     case 403:
-      return new NangoError(`Nango verweigert den Zugriff${detail}`, 403, status, code);
+      return new NangoError(`Nango denied access${detail}`, 403, status, code);
     case 404:
-      return new NangoError(`Bei Nango nicht gefunden${detail}`, 404, status, code);
+      return new NangoError(`Not found in Nango${detail}`, 404, status, code);
     case 424:
-      return new NangoError('Die Verbindung ist abgelaufen – bitte neu verbinden.', 409, status, code || 'refresh_exhausted');
+      return new NangoError('The connection has expired. Reconnect it.', 409, status, code || 'refresh_exhausted');
     case 429:
-      return new NangoError('Zu viele Anfragen bei Nango – bitte kurz warten.', 429, status, code);
+      return new NangoError('Too many requests to Nango. Try again shortly.', 429, status, code);
     default:
-      return status >= 500 ? new NangoError(`Nango hat gerade ein Problem${detail}`, 503, status, code) : new NangoError(`Fehler von Nango (${status})${detail}`, 502, status, code);
+      return status >= 500 ? new NangoError(`Nango is having a problem${detail}`, 503, status, code) : new NangoError(`Nango error (${status})${detail}`, 502, status, code);
   }
 }
 
