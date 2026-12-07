@@ -118,10 +118,10 @@ describe('registration page', () => {
 
 describe('registering', () => {
   it('needs consent, a valid e-mail, a name and an offered session', async () => {
-    expect((await registerPublic('a@example.com', { consent: false })).data.error).toMatch(/zustimmen|Einwilligung|stimme/i);
-    expect((await registerPublic('kein-mail')).data.error).toMatch(/E-Mail/);
-    expect((await registerPublic('b@example.com', { first_name: '' })).data.error).toMatch(/Vornamen/);
-    expect((await registerPublic('c@example.com', { session: '2026-11-10T18:00:00.000Z' })).data.error).toMatch(/Termin/);
+    expect((await registerPublic('a@example.com', { consent: false })).data.error).toMatch(/agree|consent/i);
+    expect((await registerPublic('kein-mail')).data.error).toMatch(/email/i);
+    expect((await registerPublic('b@example.com', { first_name: '' })).data.error).toMatch(/first name/i);
+    expect((await registerPublic('c@example.com', { session: '2026-11-10T18:00:00.000Z' })).data.error).toMatch(/date|session/i);
     expect(t.app.db.get('SELECT COUNT(*) n FROM webinar_registrations WHERE webinar_id = ?', wid)!.n).toBe(0);
   });
 
@@ -144,7 +144,7 @@ describe('registering', () => {
     const c = t.app.db.get<any>('SELECT * FROM contacts WHERE email = ?', 'anna@example.com')!;
     expect(c.source).toBe('Webinar: Grow with <b>webinars</b>');
     expect(c.phone).toBe('+491701234567');
-    expect(tagsOf('anna@example.com')).toContain('webinar-angemeldet');
+    expect(tagsOf('anna@example.com')).toContain('webinar-registered');
     const reg = regRow('anna@example.com');
     expect(reg).toMatchObject({ status: 'registered', session_kind: 'fixed', tz: 'Europe/Berlin', source: 'page', sms_consent: 1 });
     expect(reg.consent_at).toBeTruthy();
@@ -195,9 +195,9 @@ describe('registering', () => {
     expect((await registerPublic('cleo@example.com')).status).toBe(200);
     const full = await registerPublic('dora@example.com');
     expect(full.status).toBe(409);
-    expect(full.data.error).toMatch(/ausgebucht/);
+    expect(full.data.error).toMatch(/fully booked/i);
     const p = await page(`/w/${slug}`);
-    expect(p.html).toContain('ausgebucht');
+    expect(p.html).toContain('<small>full</small>');
     expect(p.html).toMatch(/<input type="radio" name="session" value="2026-11-09T18:00:00.000Z" disabled>/);
     // the next Monday is free
     expect((await registerPublic('dora@example.com', { session: '2026-11-16T18:00:00.000Z' })).status).toBe(200);
@@ -213,7 +213,7 @@ describe('registering', () => {
     // the link of a cancelled registration no longer opens
     const gone = await page(`/w/${slug}/watch?t=${encodeURIComponent(tokenOf(reg.id))}`);
     expect(gone.status).toBe(410);
-    expect(gone.html).toMatch(/abgesagt/);
+    expect(gone.html).toMatch(/registration was cancelled/i);
   });
 
   it('cancelling by link needs a click on a page (a link scanner must not cancel it)', async () => {
@@ -256,7 +256,7 @@ describe('reminders', () => {
     expect(mails.filter((m) => m.channel === 'email')).toHaveLength(2);
     const sms = mails.filter((m) => m.channel === 'sms');
     expect(sms).toHaveLength(1);
-    expect(sms[0].body).toContain('startet in einer Stunde');
+    expect(sms[0].body).toContain('starts in one hour');
     // Ben did not agree to SMS
     expect(messagesOf('ben@example.com', 'Webinar reminder').filter((m) => m.channel === 'sms')).toHaveLength(0);
     expect(messagesOf('ben@example.com', 'Webinar reminder').filter((m) => m.channel === 'email')).toHaveLength(2);
@@ -471,7 +471,7 @@ describe('questions, polls and the offer', () => {
     events = [];
     const reg = regRow('anna@example.com');
     const cfg = configOf((await page(`/w/${slug}/watch?t=${encodeURIComponent(tok())}`)).html);
-    expect(cfg.offer).toMatchObject({ enabled: true, at_s: 1800, title: 'Kurs mit 20 % Rabatt', button_text: 'Jetzt buchen' });
+    expect(cfg.offer).toMatchObject({ enabled: true, at_s: 1800, title: 'Course with 20% off', button_text: 'Book now' });
     // the deadline is real: start + 1800 s + 900 s
     expect(cfg.offer.deadline_ms).toBe(Date.parse(MONDAY) + 2700 * 1000);
 
@@ -492,7 +492,7 @@ describe('questions, polls and the offer', () => {
     tick(at(MONDAY, 2701));
     const late = await raw(`/w/${slug}/go?t=${encodeURIComponent(tok())}`, { redirect: 'manual' });
     expect(late.status).toBe(410);
-    expect(await late.text()).toMatch(/beendet/);
+    expect(await late.text()).toMatch(/Offer ended/i);
     expect(regRow('anna@example.com').cta_clicks).toBe(2);
     expect(reg.cta_clicks).toBe(0);
   });
@@ -508,7 +508,7 @@ describe('questions, polls and the offer', () => {
     const row = regRow('anna@example.com');
     expect(row).toMatchObject({ purchase_cents: 49000, purchase_count: 1 });
     expect(tagsOf('anna@example.com')).toContain('webinar-gekauft');
-    expect(activitiesOf('anna@example.com', 'webinar.purchased')[0].summary).toContain('490,00 €');
+    expect(activitiesOf('anna@example.com', 'webinar.purchased')[0].summary).toContain('490.00 €');
   });
 });
 
@@ -518,7 +518,7 @@ describe('after the session', () => {
     const tokA = encodeURIComponent(tokenOf(regRow('anna@example.com').id));
     const early = await page(`/w/${slug}/replay?t=${tokA}`);
     expect(early.status).toBe(200);
-    expect(early.html).toMatch(/steht nach dem Webinar bereit/);
+    expect(early.html).toMatch(/recording will be available after the webinar/i);
     const r = await ping(slug, tokenOf(regRow('anna@example.com').id), { mode: 'replay', pos: 5, playing: true });
     expect(r.status).toBe(410);
 
@@ -689,7 +689,7 @@ describe('forms and workflows', () => {
     expect(r.vars.webinar_session).toBe(MONDAY);
     const row = t.app.db.get<any>('SELECT * FROM webinar_registrations WHERE contact_id = ? AND webinar_id = ?', r.contact.id, wid)!;
     expect(row.source).toBe('workflow');
-    expect(t.app.db.get<any>(`SELECT * FROM audit_log WHERE action = 'webinars.registrations.create' AND entity_id = ?`, row.id)).toMatchObject({ actor: 'Workflow', location_id: loc });
+    expect(t.app.db.get<any>(`SELECT * FROM audit_log WHERE action = 'webinars.registrations.create' AND entity_id = ?`, row.id)).toMatchObject({ actor: 'workflow', location_id: loc });
     // the same contact again: no second registration
     const again = await runWorkflow(t, [{ type: 'webinar_register', webinar_id: wid }], { contact: { email: r.contact.email } });
     expect(again.log[0].result).toMatch(/Already registered/);
@@ -708,7 +708,7 @@ describe('the catalogue', () => {
     const triggers = cat.triggers.filter((x: any) => x.type.startsWith('webinar.')).map((x: any) => x.type);
     expect(triggers.sort()).toEqual(['webinar.attended', 'webinar.cta_clicked', 'webinar.missed', 'webinar.registered', 'webinar.replay_watched', 'webinar.watched_percent']);
     const action = cat.actions.find((a: any) => a.type === 'webinar_register');
-    expect(action).toMatchObject({ label: 'Kontakt für Webinar anmelden', category: 'content' });
+    expect(action).toMatchObject({ label: 'Register contact for webinar', category: 'content' });
     expect(action.fields.map((f: any) => f.type)).toContain('webinar');
     const wp = cat.triggers.find((x: any) => x.type === 'webinar.watched_percent');
     expect(wp.fields.map((f: any) => f.key)).toEqual(['webinar_id', 'min_percent']);

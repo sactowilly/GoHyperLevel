@@ -78,7 +78,7 @@ try {
   const login = async (context) => {
     const r = await context.request.post(`${base}/api/auth/login`, { data: { email: 'demo@example.com', password: 'demo1234' }, headers: { 'x-pghl': '1' } });
     if (!r.ok()) throw new Error(`login failed: ${r.status()}`);
-    // No first-run banners (Einfach-Modus offer, Academy welcome card) on the shots.
+    // No first-run banners or Academy welcome card on the shots.
     await tidy(context, base);
     const me = await (await context.request.get(`${base}/api/me`)).json();
     return Object.fromEntries(me.locations.map((l) => [l.name, l.id]));
@@ -148,7 +148,7 @@ try {
     await page.screenshot({ path: join(outDir, 'canvas.png') });
     await openCanvas(page, url(cpath, cloc), await agentDraws(context, base, coach, show.canvas), { hideMap: true });
     await page.screenshot({ path: join(outDir, 'canvas-agent.png') });
-    // Focus mode with the companion: "Was brennt?" – Jarvis' briefing (docs/living-boards.md#fokus-modus).
+    // Focus mode with the companion: Jarvis' briefing (docs/living-boards.md#focus-mode).
     await focusBriefing(page, url('focus', agency));
     await page.screenshot({ path: join(outDir, 'jarvis-focus.png') });
     // The Academy with its own tour running (docs/academy.md); paused again so it does not take over the next pages.
@@ -160,7 +160,7 @@ try {
     await xrPreview(page, url(`boards/${board.id}`, agency));
     await page.screenshot({ path: join(outDir, 'xr.png') });
     // Four looks side by side: standard, dark + duotone icons, area colours, white label (docs/theming.md).
-    writeFileSync(join(outDir, 'themes.png'), await themeCollage({ browser, context, base, loc: agency, lang: 'en' }));
+    writeFileSync(join(outDir, 'themes.png'), await themeCollage({ browser, context, base, loc: agency }));
     // Phone-sized view of the inbox for the mobile section.
     await page.setViewportSize({ width: 390, height: 844 });
     await go('dashboard', agency, 'mobile.png');

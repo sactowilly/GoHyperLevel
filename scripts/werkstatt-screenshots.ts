@@ -82,7 +82,7 @@ const answer = (key: string) => {
       jobs: (m.entries.jobs ?? []).map((j) => ({ id: j.id, label: j.label, every: j.every, at: j.at ?? '' })),
       server_mode: m.server?.mode ?? 'none',
     },
-    ui_html: e.ui_html, server_js: e.server_js, steps_json: e.steps ? JSON.stringify(e.steps) : '', changelog: 'Erste Version', notes: [],
+    ui_html: e.ui_html, server_js: e.server_js, steps_json: e.steps ? JSON.stringify(e.steps) : '', changelog: 'Initial release', notes: [],
   };
 };
 const stage1 = {
@@ -172,9 +172,9 @@ try {
   }
   // customers of other sub-accounts install and rate (fictional people)
   const crowd: [string, string, string, string[], [string, number, string][]][] = [
-    ['Sunrise Clinic', 'anna.berger@example.com', 'Anna Berger', ['deal-ampel', 'geburtstags-erinnerungen'], [['deal-ampel', 5, 'Exactly the overview I needed.'], ['geburtstags-erinnerungen', 4, 'The tasks arrive on time. I would like to choose the time of day.']]],
-    ['FitWorks Coaching', 'tom.weiss@example.com', 'Tom Weiss', ['deal-ampel'], [['deal-ampel', 4, 'Very useful. The yellow warning could appear sooner.']]],
-    ['Northlight Digital', 'lea.kraft@example.com', 'Lea Kraft', ['geburtstags-erinnerungen', 'notizen-zusammenfassung'], [['notizen-zusammenfassung', 5, 'Saves me ten minutes before every call.']]],
+    ['Praxis Sonnenweg', 'anna.berger@example.com', 'Anna Berger', ['deal-ampel', 'geburtstags-erinnerungen'], [['deal-ampel', 5, 'Exactly the overview I needed.'], ['geburtstags-erinnerungen', 4, 'The tasks arrive on time. I would like to choose the time of day.']]],
+    ['FitWerk Coaching', 'tom.weiss@example.com', 'Tom Weiss', ['deal-ampel'], [['deal-ampel', 4, 'Very useful. The yellow warning could appear sooner.']]],
+    ['Nordlicht Digital', 'lea.kraft@example.com', 'Lea Kraft', ['geburtstags-erinnerungen', 'notizen-zusammenfassung'], [['notizen-zusammenfassung', 5, 'Saves me ten minutes before every call.']]],
   ];
   for (const [where, mail, name, installs, reviews] of crowd) {
     await admin.call('POST', '/api/users', { email: mail, name, password: 'demo-password-1x', role: 'member', locations: [loc(where)], permissions: null });

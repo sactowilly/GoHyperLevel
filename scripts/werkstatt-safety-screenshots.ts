@@ -209,10 +209,10 @@ try {
     // 2. the publish dialog with both reviews (second opinion = GPT-6 Sol)
     await go(page, `werkstatt/plugins/${bday.id}`, '[data-tour="wk-publish"]');
     await page.click('[data-tour="wk-publish"]');
-    await page.getByRole('button', { name: /Sicherheitsprüfung starten/ }).click();
+    await page.getByRole('button', { name: /Start security review/ }).click();
     await page.waitForSelector('[data-tour="mk-checklist"]', { timeout: 20_000 });
     await page.waitForSelector('[data-tour="mk-second-opinion"]', { timeout: 20_000 });
-    await page.getByRole('button', { name: /Zweitmeinung einholen/ }).click();
+    await page.getByRole('button', { name: /Request second opinion/ }).click();
     await page.waitForSelector('.wk-review-cmp', { timeout: 20_000 });
     await page.waitForTimeout(800);
     await shot(page, `werkstatt-publish${suffix}`);
@@ -275,7 +275,7 @@ try {
       sse(anthropicSse([say('Version 1.0.1 is active with stronger borders and a notice. The previous version is preserved.')])),
     );
     await ask('Make the card borders stronger and add a notice.');
-    await page.getByRole('button', { name: /Ausführen/ }).first().click();
+    await page.getByRole('button', { name: /^Run$/ }).first().click();
     await page.waitForSelector('text=Change applied', { timeout: 120_000 });
     await page.waitForTimeout(1500);
     await shot(page, `werkstatt-chat-change${suffix}`);

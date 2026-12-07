@@ -152,7 +152,7 @@ export function defaultSettings(): WebinarSettings {
       sms_consent_text: 'I would also like to receive an SMS reminder for this event.',
       thanks_text: 'Thank you for registering! Your confirmation with the webinar room link is on its way.',
       redirect_url: '',
-      tags: ['webinar-angemeldet'],
+      tags: ['webinar-registered'],
       form_ids: [],
       notify_team: false,
     },

@@ -312,7 +312,7 @@ export async function seedDemo(app: App, opts: DemoSeedOptions = {}): Promise<De
           const first = FIRST[(i * 5 + 3 + pi) % FIRST.length];
           const last = LAST[(i * 3 + 17 + pi) % LAST.length];
           await step('form submit', () =>
-            submitForm(app, f, { first_name: first, last_name: last, email: `${ascii(first)}.${ascii(last)}.anfrage${pi}${i}@example.org`, phone: '', message: msgs[i % msgs.length], consent: 'yes', _utm_source: pick(['google', 'instagram', 'newsletter']), _utm_medium: pick(['cpc', 'social', 'email']) }),
+            submitForm(app, f, { first_name: first, last_name: last, email: `${ascii(first)}.${ascii(last)}.request${pi}${i}@example.org`, phone: '', message: msgs[i % msgs.length], consent: 'yes', _utm_source: pick(['google', 'instagram', 'newsletter']), _utm_medium: pick(['cpc', 'social', 'email']) }),
           );
         }
       }

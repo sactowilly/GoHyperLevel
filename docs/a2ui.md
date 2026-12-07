@@ -24,7 +24,7 @@ tap books nothing.
 ## Assistant: free times as a picker
 
 When the HyperLevel Agent looks up free times (`ghl_booking_slots`), its tool card shows the same picker. Tapping a time and
-**Diesen Termin nehmen** sends "Bitte buche den Termin am … im Kalender …" as your next message; the agent then books with
+**Use this time** sends "Please book the appointment at … in the … calendar" as your next message; the agent then books with
 `ghl_book_appointment` under its safety level. The model keeps reading the plain result – the picker costs no context.
 
 ## For developers
