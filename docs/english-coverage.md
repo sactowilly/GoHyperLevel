@@ -699,3 +699,9 @@ The docs checker passes for all 120 Markdown files, the app-wide i18n checker pa
 Translated historical release-note labels and examples for provider setup, CRM, community, dunning, XR, undo, SSO, telephony, AI workflows, and the workshop. Preserved German statutory wording references where required by context, legacy route slugs, stored values, and API identifiers.
 
 The docs checker passes for all 120 Markdown files and the app-wide English checker passes. The latest whole-repository heuristic inventory reports 1,925 display candidates, 919 documentation candidates, 133 visual-review assets, and 2 unscanned paths. Many remaining documentation hits are historical anchors, product/legal names, technical identifiers, or examples; other operational guides, visual assets, and runtime flows still require review. English-only coverage is not yet verified.
+
+## Continuation update (2026-12-07, site templates and demo seed data)
+
+Translated the website and funnel template categories, aligned the category filter map, translated the sample restaurant menu item, and replaced German demo business names and address labels with English names. Preserved template IDs, page and field slugs, account keys, and example domains. The focused template and demo-seed tests pass (10/10). The Vite build, landing statistics, asset compression, server TypeScript compile, and form-runtime bundle all pass; Vite retains the existing large-engine-chunk warning.
+
+The whole-repository heuristic scan currently reports 1,898 display candidates, 919 documentation candidates, 133 visual assets, and 2 unscanned binary assets. Display candidates include German source keys already rendered through English catalogs, internal route and field identifiers, technical vocabulary, and other false positives; they are not a verified count of visible German. Documentation, visual assets, and a fresh-install runtime walkthrough still need review, so English-only coverage remains unverified.
