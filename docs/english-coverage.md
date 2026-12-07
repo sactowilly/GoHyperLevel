@@ -687,3 +687,9 @@ The docs checker passes for all 120 Markdown files; the app-wide English checker
 Translated sales navigation and workflow labels, quote approval and signing instructions, duplicate-contact actions, quota controls, smart-list settings, CRM housekeeping, and customer-portal labels. Translated the undo guide's history, trash, restore, and conflict labels and examples. Preserved API routes, workflow and event identifiers, and the legacy `Anrufauswertung` source value.
 
 The docs checker passes for all 120 Markdown files and the sales and undo guides have no remaining candidates from the German-language documentation scan. The latest whole-repository heuristic inventory reports 1,925 display candidates, 1,073 documentation candidates, 133 visual-review assets, and 2 unscanned paths. Historical changelog passages, other operational guides, visual assets, and runtime walkthroughs remain to review; these candidate totals do not prove English-only coverage.
+
+## Continuation update (2026-12-07, sign-in and XR guides)
+
+Translated the sign-in and SSO guide's settings, provider configuration, passkey, magic-link, and policy labels. Translated the XR guide's spatial mode, workspace, control panel, installation, and test-flow labels. Preserved provider slugs, routes, API preference values, and code identifiers.
+
+The docs checker passes for all 120 Markdown files, the app-wide i18n checker passes, and both guides have no remaining matches in the German-language documentation scan. The latest whole-repository heuristic inventory reports 1,925 display candidates, 1,013 documentation candidates, 133 visual-review assets, and 2 unscanned paths. The changelog, other operational guides, assets, and runtime walkthroughs still need review; English-only coverage remains unverified.
