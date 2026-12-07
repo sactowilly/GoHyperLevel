@@ -545,3 +545,9 @@ The focused wiki AI test passed (1 passed; 30 other wiki cases skipped by name f
 Translated remaining German text in the email deliverability guided tour and the English company handover journey, including empty-state guidance and tour search terms. Updated the handbook link to the English handbook and added a regression assertion. Technical route IDs and targets are unchanged.
 
 The English tour and generated handbook regressions passed (9 passed; 14 unrelated Academy cases skipped by name filter), as did web TypeScript, the app-wide i18n checker, the docs checker, generated-doc consistency check, and `git diff --check`.
+
+## Continuation update (2026-12-06, agency snapshots)
+
+Translated remaining hard-coded German text on the agency client and snapshot screens, including snapshot contents, knowledge transfer, import/apply actions, and Postiz settings. Preserved API fields, snapshot behavior, and the supported target-language choices.
+
+The fresh whole-repository audit no longer flags `web/src/pages/Agency.tsx`; the app-wide i18n checker, docs checker, web TypeScript check, server TypeScript build, Vite production build, landing stats, precompression, form runtime, and `git diff --check` passed. The build still reports the existing ~700 KB engine chunk warning. The audit still reports 2,897 display candidates elsewhere, many of which are catalog message IDs or technical/fixture strings; each remaining user-facing cluster still needs review.

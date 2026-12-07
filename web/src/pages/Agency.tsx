@@ -102,8 +102,8 @@ function NewClient({ snapshots, onClose, onDone }: { snapshots: any[]; onClose: 
           </Field>
         </div>
       </MoreFields>
-      <Field label="Startpaket (Snapshot)" hint="Copies websites (including blog posts), funnels, forms, calendars, workflows, pipelines, templates, courses, and community groups — no contacts, students, or posts.">
-        <Select value={f.snapshot_id} onChange={(v) => setF({ ...f, snapshot_id: v })} placeholder="– start empty –" options={snapshots.map((s) => [s.id, `${s.name} (${s.summary.funnels} Seiten-Projekte, ${s.summary.workflows} Workflows)`])} />
+        <Field label="Starter package (snapshot)" hint="Copies websites (including blog posts), funnels, forms, calendars, workflows, pipelines, templates, courses, and community groups — no contacts, students, or posts.">
+        <Select value={f.snapshot_id} onChange={(v) => setF({ ...f, snapshot_id: v })} placeholder="– start empty –" options={snapshots.map((s) => [s.id, `${s.name} (${s.summary.funnels} pages, ${s.summary.workflows} workflows)`])} />
       </Field>
       {f.snapshot_id && <Check checked={f.activate_workflows} onChange={(v) => setF({ ...f, activate_workflows: v })} label="Activate workflows now (otherwise save as drafts)" />}
       <hr />
@@ -111,7 +111,7 @@ function NewClient({ snapshots, onClose, onDone }: { snapshots: any[]; onClose: 
       {login && (
         <>
           <div className="grid3">
-            <Field label="E-Mail">
+            <Field label="Email">
               <Input value={u.email} onChange={(v) => setU({ ...u, email: v })} />
             </Field>
             <Field label="Name">
@@ -145,8 +145,8 @@ function Clients() {
   return (
     <>
       <div className="row" style={{ marginBottom: 12, justifyContent: 'space-between' }}>
-        <span className="muted">
-          {list.length} Kunden · {list.reduce((n, l) => n + l.contacts, 0)} Kontakte · {list.reduce((n, l) => n + l.funnels.length, 0)} Websites/Funnels
+          <span className="muted">
+          {list.length} customers · {list.reduce((n, l) => n + l.contacts, 0)} contacts · {list.reduce((n, l) => n + l.funnels.length, 0)} websites/funnels
         </span>
         <button className="btn" data-tour="clients-new" onClick={() => setModal(true)}>
           + New customer
@@ -158,7 +158,7 @@ function Clients() {
             <tr>
               <th>Customer</th>
               <th>Contacts</th>
-              <th>Leads (30 T.)</th>
+              <th>Leads (30 days)</th>
               <th>Pipeline</th>
               <th>Appointments</th>
               <th>Websites &amp; funnels</th>
@@ -178,7 +178,7 @@ function Clients() {
                       <Badge tone="blue">{l.unread} unread</Badge>
                     </>
                   )}
-                  <div className="muted small">seit {d(l.created_at)}</div>
+                  <div className="muted small">since {d(l.created_at)}</div>
                 </td>
                 <td>{l.contacts}</td>
                 <td>
@@ -242,7 +242,7 @@ function Clients() {
         <Modal title={`${done.location.name} created`} onClose={() => setDone(null)} footer={<button className="btn" onClick={() => (setDone(null), open(done.location.id))}>Switch to customer</button>}>
           {done.created && (
             <p>
-              From the snapshot: {done.created.funnels.length} Websites/Funnels, {done.created.forms.length} Formulare, {done.created.calendars.length} Kalender, {done.created.workflows.length} Workflows.
+              From the snapshot: {done.created.funnels.length} websites/funnels, {done.created.forms.length} forms, {done.created.calendars.length} calendars, {done.created.workflows.length} workflows.
             </p>
           )}
           {done.user && (
@@ -258,7 +258,7 @@ function Clients() {
   );
 }
 
-/** A snapshot made with "Wissen mitnehmen" (agents, notes, wiki, help centre, learnings – server/modules/knowledge-snapshot.ts). */
+/** An account snapshot can include agents, notes, wiki, help centre and learnings (server/modules/knowledge-snapshot.ts). */
 const hasKnowledge = (s: any) => !!(s?.summary?.agents || s?.summary?.memories || s?.summary?.wiki_pages || s?.summary?.kb_articles || s?.summary?.learnings);
 
 function Snapshots() {
@@ -279,7 +279,7 @@ function Snapshots() {
     } catch {
       /* the server reports bad files */
     }
-    const r = await act(() => api.post('/api/snapshots/import', { name, data: text }), 'Snapshot importiert');
+    const r = await act(() => api.post('/api/snapshots/import', { name, data: text }), 'Snapshot imported');
     if (r) list.reload();
   };
   return (
@@ -287,7 +287,7 @@ function Snapshots() {
       <SnapshotTemplates />
       <p className="muted">A snapshot is a starter package: websites with blog posts, funnels, forms, calendars, workflows, pipelines, templates, products, custom fields, courses (modules and lessons), and community group structure from a sub-account — without contacts, students, or community posts. Create new customer accounts in seconds.</p>
       <p className="muted">
-        <b>Wissen mitnehmen</b> also includes what the account has learned: AI agents and their instructions, their memory and saved notes, the wiki, help articles, and an insights page based on your metrics (best subject lines, lead sources, and channels). This is useful for a new region or brand; you can translate everything when applying the snapshot. Snapshots can contain internal knowledge, so do not share them with customers.
+        <b>Include account knowledge</b> also copies what the account has learned: AI agents and their instructions, their memory and saved notes, the wiki, help articles, and an insights page based on your metrics (best subject lines, lead sources, and channels). This is useful for a new region or brand; you can translate everything when applying the snapshot. Snapshots can contain internal knowledge, so do not share them with customers.
       </p>
       <div className="card row" style={{ alignItems: 'flex-end' }} data-tour="snapshots-create">
         <Field label="From sub-account">
@@ -295,17 +295,17 @@ function Snapshots() {
         </Field>
         <div className="grow">
           <Field label="Name">
-            <Input value={nameV} onChange={setName} placeholder="z. B. Handwerker-Website" />
+          <Input value={nameV} onChange={setName} placeholder="e.g. Contractor website" />
           </Field>
         </div>
         <button className="btn" style={{ marginBottom: 12 }} onClick={() => act(() => api.post('/api/snapshots', { location_id: src, name: nameV, include_knowledge: knowledge }), 'Snapshot created').then(() => (setName(''), list.reload()))}>
-          Snapshot erstellen
+          Create snapshot
         </button>
         <div style={{ marginBottom: 12 }}>
-          <Check checked={knowledge} onChange={setKnowledge} label="Wissen mitnehmen" />
+          <Check checked={knowledge} onChange={setKnowledge} label="Include account knowledge" />
         </div>
         <label className="btn secondary" style={{ marginBottom: 12 }}>
-          JSON importieren
+          Import JSON
           <input type="file" accept="application/json,.json" hidden onChange={(e) => e.target.files?.[0] && importFile(e.target.files[0])} />
         </label>
       </div>
@@ -315,8 +315,8 @@ function Snapshots() {
             <thead>
               <tr>
                 <th>Name</th>
-                <th>Inhalt</th>
-                <th>Erstellt</th>
+                <th>Contents</th>
+                <th>Created</th>
                 <th></th>
               </tr>
             </thead>
@@ -328,20 +328,20 @@ function Snapshots() {
                     {s.description && <div className="muted small">{s.description}</div>}
                   </td>
                   <td className="small">
-                    {s.summary.funnels} Websites/Funnels ({s.summary.pages} Seiten) · {s.summary.forms} Formulare · {s.summary.calendars} Kalender · {s.summary.workflows} Workflows · {s.summary.pipelines} Pipelines · {s.summary.templates} Templates
+                    {s.summary.funnels} websites/funnels ({s.summary.pages} pages) · {s.summary.forms} forms · {s.summary.calendars} calendars · {s.summary.workflows} workflows · {s.summary.pipelines} pipelines · {s.summary.templates} templates
                     {s.summary.blog_posts ? ` · ${s.summary.blog_posts} blog posts` : ''}
-                    {s.summary.courses ? ` · ${s.summary.courses} Kurse (${s.summary.lessons} Lektionen)` : ''}
-                    {s.summary.community_groups ? ` · ${s.summary.community_groups} Community-Gruppen` : ''}
+                    {s.summary.courses ? ` · ${s.summary.courses} courses (${s.summary.lessons} lessons)` : ''}
+                    {s.summary.community_groups ? ` · ${s.summary.community_groups} community groups` : ''}
                     {hasKnowledge(s) && (
                       <div className="muted">
-                        Knowledge: {s.summary.agents} KI-Agenten · {s.summary.memories} Notizen · {s.summary.wiki_pages} Wiki-Seiten · {s.summary.kb_articles} Help articles{s.summary.learnings ? ' · Learnings-Seite' : ''}
+                        Knowledge: {s.summary.agents} AI agents · {s.summary.memories} notes · {s.summary.wiki_pages} wiki pages · {s.summary.kb_articles} help articles{s.summary.learnings ? ' · insights page' : ''}
                       </div>
                     )}
                   </td>
                   <td className="muted">{dt(s.created_at)}</td>
                   <td className="actions">
                     <button className="btn small" onClick={() => (setApply(s), setTarget(''), setLang(''))}>
-                      Anwenden
+                      Apply
                     </button>
                     <a className="btn small secondary" href={`/api/snapshots/${s.id}/download`}>
                       Download
@@ -360,7 +360,7 @@ function Snapshots() {
       )}
       {apply && (
         <Modal
-          title={`„${apply.name}“ anwenden`}
+          title={`Apply “${apply.name}”`}
           onClose={() => setApply(null)}
           footer={
             <button
@@ -369,8 +369,8 @@ function Snapshots() {
               onClick={async () => {
                 const r = await act(() => api.post(`/api/snapshots/${apply.id}/apply`, { location_id: target, activate_workflows: activate, translate_to: lang }));
                 if (r) {
-                  const k = hasKnowledge(apply) ? `, ${r.knowledge_agents ?? 0} KI-Agenten, ${r.knowledge_wiki ?? 0} Wiki-Seiten${r.translated ? `, ${r.translated} texts translated` : ''}` : '';
-                  toast(`Kopiert: ${r.funnels.length} Websites/Funnels, ${r.forms.length} Formulare, ${r.workflows.length} Workflows${k}`);
+                  const k = hasKnowledge(apply) ? `, ${r.knowledge_agents ?? 0} AI agents, ${r.knowledge_wiki ?? 0} wiki pages${r.translated ? `, ${r.translated} texts translated` : ''}` : '';
+                  toast(`Copied: ${r.funnels.length} websites/funnels, ${r.forms.length} forms, ${r.workflows.length} workflows${k}`);
                   setApply(null);
                 }
               }}
@@ -383,7 +383,7 @@ function Snapshots() {
           <Field label="Target sub-account">
             <Select value={target} onChange={setTarget} placeholder="choose…" options={session.locations.map((l) => [l.id, l.name])} />
           </Field>
-          <Check checked={activate} onChange={setActivate} label="Workflows gleich aktivieren" />
+          <Check checked={activate} onChange={setActivate} label="Activate workflows now" />
           {hasKnowledge(apply) && (
             <Field label="Translate knowledge into" hint="Translates agent instructions, notes, wiki, help articles, and insights with the target sub-account’s AI assistant (uses AI credits). Leave blank to keep the original text.">
               <Select value={lang} onChange={setLang} options={[['', '– do not translate –'], ["English", "English"], ["French", "French"], ["Spanish", "Spanish"], ["Italian", "Italian"], ["Dutch", "Dutch"], ["Polish", "Polish"], ["German", "German"]]} />
@@ -404,7 +404,7 @@ function Domains() {
       <div className="card" data-tour="domains-howto">
         <h2>Set up a customer domain</h2>
         <ol>
-          <li>In the customer account, enter the domain under Funnels & Websites → Settings & Domain (for example, <code>malerbetrieb-meier.de</code>).</li>
+          <li>In the customer account, enter the domain under Funnels & Websites → Settings & Domain (for example, <code>smith-painting.com</code>).</li>
           <li>
             At the domain provider, create an <strong>A record</strong> pointing to <code>{server_ip || "the server IP"}</code> for <code>@</code> and <code>www</code>.
           </li>
@@ -555,10 +555,10 @@ function Integrations() {
         <h2>Postiz (Social Planner) <SignupLink id="postiz" /></h2>
         <p className="muted small">Postiz publishes the posts. Your customers can plan them in Social Planner without seeing Postiz.</p>
         <Field label="Address">
-          <Input value={url ?? v.url} onChange={setUrl} placeholder="https://postiz.deine-domain.de" />
+          <Input value={url ?? v.url} onChange={setUrl} placeholder="https://postiz.your-domain.example" />
         </Field>
-        <Field label="API-Schlüssel" hint="Postiz → Einstellungen → Public API">
-          <Input type="password" value={key} onChange={setKey} placeholder={v.key_set ? '•••••••• (gespeichert)' : ''} autoComplete="off" />
+        <Field label="API key" hint="Postiz → Settings → Public API">
+          <Input type="password" value={key} onChange={setKey} placeholder={v.key_set ? '•••••••• (saved)' : ''} autoComplete="off" />
         </Field>
         <p>
           <button
