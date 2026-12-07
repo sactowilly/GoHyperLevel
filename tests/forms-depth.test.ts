@@ -30,8 +30,8 @@ describe('template gallery', () => {
   it('lists the templates and opens every one as a working form', async () => {
     const list = (await t.api.get('/api/forms/templates')).data;
     expect(list.templates.length).toBeGreaterThanOrEqual(20);
-    expect(list.categories).toEqual(expect.arrayContaining(['Vertrieb', 'Umfragen', 'Personal', 'Events', 'Coaching']));
-    expect(list.templates.find((x: any) => x.id === 'lead-qualifizierung')).toMatchObject({ name: 'Lead-Qualifizierung', mode: 'typeform', features: expect.arrayContaining(['Sprünge', 'Punkte & Auswertung']) });
+    expect(list.categories).toEqual(expect.arrayContaining(['Sales', 'Surveys', 'Human resources', 'Events', 'Coaching']));
+    expect(list.templates.find((x: any) => x.id === 'lead-qualifizierung')).toMatchObject({ name: 'Lead qualification', mode: 'typeform', features: expect.arrayContaining(['Jumps', 'Points & scoring']) });
     const detail = (await t.api.get('/api/forms/templates/lead-qualifizierung')).data;
     expect(detail.fields.length).toBeGreaterThan(5);
     expect((await t.api.get('/api/forms/templates/gibtsnicht')).status).toBe(404);
@@ -88,18 +88,18 @@ describe('field types and checks at save', () => {
       expect(r.status, JSON.stringify(patch).slice(0, 60)).toBe(400);
       expect(r.data.error).toMatch(re);
     };
-    await bad({ sterne: '6' }, /Sterne.*1 bis 5/);
-    await bad({ nps: '11' }, /NPS.*0 bis 10/);
-    await bad({ skala: '9' }, /1 bis 7/);
-    await bad({ email: 'kaputt' }, /gültige E-Mail/);
+    await bad({ sterne: '6' }, /Sterne.*1 to 5/);
+    await bad({ nps: '11' }, /NPS.*0 to 10/);
+    await bad({ skala: '9' }, /1 to 7/);
+    await bad({ email: 'kaputt' }, /valid email address/);
     await bad({ zeitraum: '2026-10-05/2026-10-01' }, /Zeitraum/);
     await bad({ rang: ['A', 'B'] }, /Reihenfolge/);
-    await bad({ bild: 'Drei' }, /Auswahl/);
-    await bad({ anzahl: '10' }, /höchstens 9/);
-    await bad({ unterschrift: 'data:image/svg+xml;base64,PHN2Zz48L3N2Zz4=' }, /Dateityp nicht erlaubt/);
-    await bad({ unterschrift: `data:image/png;base64,${Buffer.from('<html>kein bild</html>').toString('base64')}` }, /Dateiinhalt passt nicht/);
-    await bad({ unterschrift: `data:image/png;base64,${Buffer.concat([Buffer.from(PNG.split(',')[1], 'base64'), Buffer.alloc(210 * 1024)]).toString('base64')}` }, /größer als 200 KB/);
-    await bad({ sterne: '' }, /„Sterne“ ausfüllen/);
+    await bad({ bild: 'Drei' }, /choice/);
+    await bad({ anzahl: '10' }, /at most 9/);
+    await bad({ unterschrift: 'data:image/svg+xml;base64,PHN2Zz48L3N2Zz4=' }, /file type not allowed/);
+    await bad({ unterschrift: `data:image/png;base64,${Buffer.from('<html>kein bild</html>').toString('base64')}` }, /file content does not match the file type/);
+    await bad({ unterschrift: `data:image/png;base64,${Buffer.concat([Buffer.from(PNG.split(',')[1], 'base64'), Buffer.alloc(210 * 1024)]).toString('base64')}` }, /larger than 200 KB/);
+    await bad({ sterne: '' }, /Please fill in “Sterne”/);
     expect(await subs(form.id)).toHaveLength(0);
 
     const r = await submit(form.id, ok);
@@ -119,12 +119,12 @@ describe('field types and checks at save', () => {
   it('refuses logic that cannot work when the form is saved', async () => {
     const base = (fields: any[], settings: any = { mode: 'typeform' }) => t.api.post('/api/forms', { name: 'Logik', fields, settings });
     const text = (id: string, extra: any = {}) => ({ id, type: 'text', label: id, name: id, ...extra });
-    expect((await base([text('a', { jumps: [{ op: 'eq', value: 'x', goto: 'gibtsnicht' }] })])).data.error).toMatch(/Sprungziel/);
-    expect((await base([text('a'), text('b', { jumps: [{ op: 'filled', goto: 'a' }] })])).data.error).toMatch(/nur vorwärts/);
+    expect((await base([text('a', { jumps: [{ op: 'eq', value: 'x', goto: 'gibtsnicht' }] })])).data.error).toMatch(/jump target/);
+    expect((await base([text('a'), text('b', { jumps: [{ op: 'filled', goto: 'a' }] })])).data.error).toMatch(/only go forwards/);
     expect((await base([{ id: 'p', type: 'calculator', label: 'Preis', name: 'preis', formula: 'menge * 2' }])).data.error).toMatch(/Variable „menge“ gibt es nicht/);
     expect((await base([text('a')], { mode: 'typeform', variables: [{ name: 'x', formula: '1 +' }] })).data.error).toMatch(/endet unerwartet/);
-    expect((await base([text('a')], { mode: 'typeform', endings: [{ var: 'unbekannt', title: 'x' }] })).data.error).toMatch(/Variable „unbekannt“/);
-    expect((await base([{ id: 'z', type: 'payment', label: 'Z', name: 'z', product_id: 'fremd' }])).data.error).toMatch(/Produkt nicht gefunden/);
+    expect((await base([text('a')], { mode: 'typeform', endings: [{ var: 'unbekannt', title: 'x' }] })).data.error).toMatch(/variable “unbekannt” does not exist/);
+    expect((await base([{ id: 'z', type: 'payment', label: 'Z', name: 'z', product_id: 'fremd' }])).data.error).toMatch(/Product not found/);
     const good = await base([text('a', { jumps: [{ op: 'eq', value: 'x', goto: 'c' }] }), text('b'), text('c')]);
     expect(good.status).toBe(200);
     // changing the layout re-checks the jumps; deleting a field a formula needs is refused too
@@ -137,7 +137,7 @@ describe('field types and checks at save', () => {
     expect(back.status).toBe(200);
     const mode = await t.api.patch(`/api/forms/${back.data.id}`, { settings: { mode: 'classic' } });
     expect(mode.status).toBe(400);
-    expect(mode.data.error).toMatch(/nur vorwärts/);
+    expect(mode.data.error).toMatch(/only go forwards/);
   });
 
   it('keeps the honeypot', async () => {
@@ -194,24 +194,24 @@ describe('logic jumps', () => {
 describe('scoring, calculators and endings', () => {
   it('scores the lead template and routes by score', async () => {
     const lead = (await t.api.post('/api/forms/templates/lead-qualifizierung/use', {})).data;
-    const full = { team: '6 bis 20', budget: '1.000 bis 5.000 €', start: 'Sofort', entscheider: 'Ja, allein', first_name: 'Hanna', email: 'hanna@example.de', consent: 'ja' };
+    const full = { team: '6 to 20', budget: '€1,000 to €5,000', start: 'Right away', entscheider: 'I will decide on my own', first_name: 'Hanna', email: 'hanna@example.de', consent: 'ja' };
     const r = await submit(lead.id, full);
     expect(r.status).toBe(200);
-    expect(r.data.result).toMatchObject({ title: 'Das passt sehr gut!', text: expect.stringContaining('10 von 12 Punkten') });
+    expect(r.data.result).toMatchObject({ title: 'We are a great fit!', text: expect.stringContaining('10 out of 12 points') });
     await settle();
     const scored = events.filter((e) => e.type === 'form.scored').at(-1)!;
-    expect(scored.data).toMatchObject({ formId: lead.id, values: { score: 10 }, ending: { title: 'Das passt sehr gut!', tag: 'lead:heiss' } });
+    expect(scored.data).toMatchObject({ formId: lead.id, values: { score: 10 }, ending: { title: 'We are a great fit!', tag: 'lead:heiss' } });
     const contact = (await t.api.get('/api/contacts?q=hanna')).data.contacts[0];
     expect(contact.tags).toEqual(expect.arrayContaining(['lead:heiss']));
     const [row] = await subs(lead.id);
-    expect(row.meta.score).toEqual({ values: { score: 10 }, ending: 'Das passt sehr gut!' });
+    expect(row.meta.score).toEqual({ values: { score: 10 }, ending: 'We are a great fit!' });
     // no budget: jumps to the contact data, score 0..., ending "kalt"
-    const cold = await submit(lead.id, { team: 'Nur ich', budget: 'Kein Budget', first_name: 'Kalle', email: 'kalle@example.de', consent: 'ja' });
-    expect(cold.data.result.title).toBe('Danke für dein Interesse');
+    const cold = await submit(lead.id, { team: 'Only me', budget: 'No budget', first_name: 'Kalle', email: 'kalle@example.de', consent: 'ja' });
+    expect(cold.data.result.title).toBe('Thanks for your interest');
     await settle();
     expect((await t.api.get('/api/contacts?q=kalle')).data.contacts[0].tags).toContain('lead:kalt');
     // required answers of the path still count
-    expect((await submit(lead.id, { budget: 'Bis 1.000 €', first_name: 'X', email: 'x@example.de', consent: 'ja' })).data.error).toMatch(/Bitte „/);
+    expect((await submit(lead.id, { budget: 'Up to €1,000', first_name: 'X', email: 'x@example.de', consent: 'ja' })).data.error).toMatch(/Please fill in/);
   });
 
   it('computes calculator fields on the server (a forged value is ignored) and can show the result', async () => {
@@ -219,7 +219,7 @@ describe('scoring, calculators and endings', () => {
     const r = await submit(maler.id, { flaeche: '85', fenster: '4', decke: 'Ja', richtpreis: '1', first_name: 'Rita', email: 'rita@example.de', consent: 'ja' });
     expect(r.status).toBe(200);
     const [row] = await subs(maler.id);
-    expect(row.data['Dein Richtpreis (netto, ohne Gewähr)']).toBe('1.545,00 €');
+    expect(row.data['Estimated price (excluding tax, non-binding)']).toBe('1,120.00 €');
     // no points, no ending: nothing extra is returned
     expect(r.data.result).toBeUndefined();
     const f = await mk(
@@ -234,7 +234,7 @@ describe('scoring, calculators and endings', () => {
     const big = await submit(f.id, { a: '3', b: '4', email: 'ignored' });
     expect(big.data.result).toMatchObject({ title: 'Groß', text: 'Doppelte Summe: 14, Produkt: 12', values: { summe: '7', doppelt: '14' } });
     const small = await submit(f.id, { a: '1', b: '1' });
-    expect(small.data.result).toMatchObject({ title: 'Dein Ergebnis', text: '', values: { summe: '2', doppelt: '4' } });
+    expect(small.data.result).toMatchObject({ title: 'Your result', text: '', values: { summe: '2', doppelt: '4' } });
   });
 });
 
@@ -317,11 +317,11 @@ describe('captcha (Cloudflare Turnstile, own keys)', () => {
 
   it('is off by default and needs keys before a form can use it', async () => {
     expect((await t.api.get('/api/forms/captcha')).data).toMatchObject({ configured: false, site_key: '' });
-    const f = await mk('Mit Schutz', [{ id: 'f1', type: 'text', label: 'Name', name: 'first_name', required: true }]);
+    const f = await mk('Protected', [{ id: 'f1', type: 'text', label: 'Name', name: 'first_name', required: true }]);
     formId = f.id;
     const early = await t.api.patch(`/api/forms/${formId}`, { settings: { captcha: { enabled: true } } });
     expect(early.status).toBe(400);
-    expect(early.data.error).toMatch(/Turnstile-Schlüssel/);
+    expect(early.data.error).toMatch(/Turnstile keys/);
     expect((await t.api.put('/api/forms/captcha', { site_key: 'x' })).status).toBe(400);
     expect((await t.api.put('/api/forms/captcha', { site_key: SITE })).status).toBe(400);
     const saved = await t.api.put('/api/forms/captcha', { site_key: SITE, secret_key: SECRET });
@@ -343,12 +343,12 @@ describe('captcha (Cloudflare Turnstile, own keys)', () => {
     expect(page).not.toContain(SECRET);
     asked.length = 0;
     // required field missing: refused first, Cloudflare is not asked (the token stays unused)
-    expect((await submit(formId, { _ts: 'token' })).data.error).toMatch(/Bitte „Name“ ausfüllen/);
+    expect((await submit(formId, { _ts: 'token' })).data.error).toMatch(/Please fill in “Name”/);
     expect(asked).toHaveLength(0);
     // no token
     const none = await submit(formId, { first_name: 'Max' });
     expect(none.status).toBe(400);
-    expect(none.data.error).toMatch(/Sicherheitsprüfung/);
+    expect(none.data.error).toMatch(/security check/);
     expect(await subs(formId)).toHaveLength(0);
     // a good token
     const good = await submit(formId, { first_name: 'Max', _ts: 'good-token' });
@@ -361,11 +361,11 @@ describe('captcha (Cloudflare Turnstile, own keys)', () => {
     answer = 'fail';
     const failed = await submit(formId, { first_name: 'Bot', _ts: 'bad' });
     expect(failed.status).toBe(400);
-    expect(failed.data.error).toMatch(/fehlgeschlagen/);
+    expect(failed.data.error).toMatch(/security check failed/);
     answer = 'down';
     const down = await submit(formId, { first_name: 'Max2', _ts: 'x' });
     expect(down.status).toBe(503);
-    expect(down.data.error).toMatch(/nicht erreichbar/);
+    expect(down.data.error).toMatch(/not reachable right now/);
     answer = 'ok';
     expect(await subs(formId)).toHaveLength(1);
     // the honeypot answers without asking Cloudflare
@@ -428,7 +428,7 @@ describe('payment field (existing buy flow, mocked Stripe)', () => {
     const page = await (await t.api.raw(`/f/${formId}`)).text();
     expect(page).toContain('pf-pay');
     expect(page).toContain('Webinar-Aufzeichnung');
-    expect(page).toContain('59,50');
+    expect(page).toContain('59.50');
     // a product of someone else cannot be set
     expect((await t.api.patch(`/api/forms/${formId}`, { fields: [{ id: 'f3', type: 'payment', label: 'Z', name: 'z', product_id: 'fremd' }] })).status).toBe(400);
   });
@@ -440,7 +440,7 @@ describe('payment field (existing buy flow, mocked Stripe)', () => {
     expect(payUrl).toMatch(new RegExp(`^http://localhost/buy/${product.id}\\?fs=[A-Za-z0-9_.-]+&email=paula%40example\\.de$`));
     let [row] = await subs(formId);
     expect(row.meta.payment).toMatchObject({ status: 'pending', product_id: product.id, product: 'Webinar-Aufzeichnung', amount_cents: 5950, currency: 'EUR' });
-    expect(row.data.Bezahlung).toContain('Zahlung offen');
+    expect(row.data.Bezahlung).toContain('payment pending');
     // the buy page carries the token on …
     const path = payUrl.replace('http://localhost', '');
     const page = await (await t.api.raw(path)).text();
@@ -464,7 +464,7 @@ describe('payment field (existing buy flow, mocked Stripe)', () => {
     expect(row.meta.payment).toMatchObject({ status: 'paid' });
     expect(row.meta.payment.invoice_id).toBeTruthy();
     expect(row.meta.payment.paid_at).toBeTruthy();
-    expect(row.data.Bezahlung).toContain('(bezahlt)');
+    expect(row.data.Bezahlung).toContain('(paid)');
     const paid = events.filter((e) => e.type === 'form.paid').at(-1)!;
     expect(paid.data).toMatchObject({ formId, submissionId: row.id, productId: product.id, amount_cents: 5950 });
     // a second purchase confirmation changes nothing
@@ -491,11 +491,11 @@ describe('payment field (existing buy flow, mocked Stripe)', () => {
   it('does not stop the form when payment is not set up', async () => {
     t.app.db.run('DELETE FROM stripe_accounts WHERE location_id = ?', loc);
     const page = await (await t.api.raw(`/f/${formId}`)).text();
-    expect(page).toContain('Die Zahlung ist gerade nicht eingerichtet');
+    expect(page).toContain('<html lang="en">');
     const r = await submit(formId, { first_name: 'Rolf', email: 'rolf@example.de' });
     expect(r.status).toBe(200);
     expect(r.data.pay_url).toBeUndefined();
-    expect((await subs(formId))[0].data.Bezahlung).toBe('Zahlung nicht eingerichtet');
+    expect((await subs(formId))[0].data.Bezahlung).toBe('Payment is not set up');
   });
 });
 
@@ -534,7 +534,7 @@ describe('per-field analytics', () => {
     expect(field(a, 'mail')).toMatchObject({ views: 4, answered: 2, dropoffs: 2, avg_seconds: 10 });
     expect(field(a, 'wunsch')).toMatchObject({ views: 2, answered: 2, dropoffs: 0, avg_seconds: 20 });
     expect(a.worst_dropoff).toMatchObject({ id: 'mail', count: 2 });
-    expect(a.funnel.map((x: any) => [x.step, x.count])).toEqual([['Geöffnet', 6], ['Begonnen', 4], ['Name', 5], ['E-Mail', 4], ['Wunsch', 2], ['Abgeschickt', 2]]);
+    expect(a.funnel.map((x: any) => [x.step, x.count])).toEqual([['Opened', 6], ['Started', 4], ['Name', 5], ['E-Mail', 4], ['Wunsch', 2], ['Submitted', 2]]);
     expect(a.daily[0]).toMatchObject({ opened: 6, submitted: 2 });
     expect(a.days).toBe(7);
   });

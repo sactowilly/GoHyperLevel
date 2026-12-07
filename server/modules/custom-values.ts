@@ -65,9 +65,9 @@ const obj = (props: Record<string, any>, required: string[] = []) => ({ type: 'o
 const TOOLS: Tool[] = [
   {
     name: 'ghl_custom_values',
-    title: 'Custom Values lesen',
-    description: 'Listet die Custom Values (globale Platzhalter) eines Sub-Accounts: Schlüssel, Name, Wert, Ordner und den Platzhalter {{custom_values.schluessel}}, der in E-Mails, SMS, Workflows, Dokumenten und Seiten funktioniert. needs_value = aus einem Snapshot, Wert fehlt noch.',
-    inputSchema: obj({ ...LOC, folder: { type: 'string', description: 'Nur dieser Ordner' } }, ['location_id']),
+    title: 'List custom values',
+    description: 'Lists a project’s custom values (global placeholders): key, name, value, folder, and placeholder syntax such as {{custom_values.phone_hotline}}, which works in emails, SMS, workflows, documents, and pages. needs_value means a snapshot still needs a value.',
+    inputSchema: obj({ ...LOC, folder: { type: 'string', description: 'Limit results to this folder' } }, ['location_id']),
     annotations: { readOnlyHint: true, openWorldHint: false },
     run: async (call, a) => {
       const r = await call.api('GET', '/api/custom-values', { location: a.location_id });
@@ -76,13 +76,13 @@ const TOOLS: Tool[] = [
   },
   {
     name: 'ghl_custom_value_set',
-    title: 'Custom Value setzen',
-    description: 'Legt einen Custom Value an oder ändert ihn (über den Schlüssel, z. B. telefon_hotline). Danach ersetzt {{custom_values.<key>}} den Text überall, wo Platzhalter wirken. name und folder sind optional (Standard: Name aus dem Schlüssel, kein Ordner).',
+    title: 'Set a custom value',
+    description: 'Creates or updates a custom value by key, for example phone_hotline. {{custom_values.<key>}} is then replaced wherever placeholders are supported. name and folder are optional; by default, the display name comes from the key and no folder is used.',
     inputSchema: obj(
       {
         ...LOC,
-        key: { type: 'string', description: 'Schlüssel: Kleinbuchstaben, Ziffern, Unterstrich (wird sonst aus dem Text gebildet)' },
-        value: { type: 'string', description: 'Der Wert (Text, bis 5000 Zeichen)' },
+        key: { type: 'string', description: 'Key: lowercase letters, digits, and underscores. If omitted, it is generated from the text.' },
+        value: { type: 'string', description: 'Value text, up to 5,000 characters' },
         name: { type: 'string', description: "Display name" },
         folder: { type: 'string', description: "Folder (optional)" },
       },
@@ -192,7 +192,7 @@ export const customValuesModule: Module = {
       const key = cleanKey(ctx.params.key);
       if (!key) throw bad("Key: only lower-case letters, digits and underscores, starting with a letter");
       const b = ctx.body ?? {};
-      if (b.value === undefined) throw bad('Wert fehlt');
+      if (b.value === undefined) throw bad('Value is missing');
       const r = db.get<ValueRow>('SELECT * FROM custom_values WHERE location_id = ? AND key = ?', ctx.locationId, key);
       return out(r ? patch(ctx, r, { value: b.value, ...(b.name ? { name: b.name } : {}), ...(b.folder !== undefined ? { folder: b.folder } : {}) }) : create(ctx, { key, name: b.name || key, value: b.value, folder: b.folder }));
     });
@@ -303,7 +303,7 @@ export const customValuesModule: Module = {
     if (undo?.register) {
       undo.register(
         'custom_value',
-        tableEntity(app, { noun: "Custom value", plural: "Custom values", area: 'settings', table: 'custom_values', title: (r) => String(r.name), contactCol: null, volatile: ['updated_at'], fields: { name: { label: 'Name' }, key: { label: "Key" }, value: { label: "Value" }, folder: { label: 'Ordner' } } }),
+        tableEntity(app, { noun: "Custom value", plural: "Custom values", area: 'settings', table: 'custom_values', title: (r) => String(r.name), contactCol: null, volatile: ['updated_at'], fields: { name: { label: 'Name' }, key: { label: "Key" }, value: { label: "Value" }, folder: { label: 'Folder' } } }),
       );
       undo.track({ method: 'PATCH', pattern: '/api/custom-values/:id', entity: 'custom_value' });
       undo.track({ method: 'DELETE', pattern: '/api/custom-values/:id', entity: 'custom_value' });

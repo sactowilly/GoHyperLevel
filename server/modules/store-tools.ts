@@ -11,9 +11,9 @@ const LOC = { location_id: { type: 'string', description: 'Sub-account/project I
 const TOOLS: Tool[] = [
   {
     name: 'ghl_store_orders',
-    title: 'Shop-Bestellungen auflisten',
+    title: 'List store orders',
     description:
-      'Bestellungen des Online-Shops, neueste zuerst: Nummer, Käufer, Positionen, Summe, Zahlungsstatus (pending, paid, cancelled, refunded), Versandstatus (unfulfilled, processing, shipped, delivered, cancelled), Sendungsnummer, Rechnung. Filter: status, fulfilment ("open" = bezahlt und noch nicht versendet), q (Nummer, E-Mail, Name, Sendungsnummer), limit.',
+      'Lists online store orders, newest first: number, buyer, items, total, payment status (pending, paid, cancelled, refunded), fulfilment status (unfulfilled, processing, shipped, delivered, cancelled), tracking number, and invoice. Filters: status, fulfilment ("open" = paid and not yet shipped), q (number, email, name, tracking number), limit.',
     inputSchema: {
       type: 'object',
       properties: {
@@ -34,14 +34,14 @@ const TOOLS: Tool[] = [
   },
   {
     name: 'ghl_store_order_status',
-    title: 'Shop-Bestellung: Status ansehen oder setzen',
+    title: 'View or update store order status',
     description:
-      'Ohne Änderungsfelder: eine Bestellung mit Zahlung, Rechnung, Versand und verkauften Gutscheinen. Mit fulfilment (processing, shipped, delivered, cancelled), carrier (dhl, dpd, hermes, gls, ups, post_at, other) und/oder tracking_number: setzt den Versandstatus – „shipped“ schickt dem Käufer die Versand-Mail mit Sendungsverfolgung (notify=false: ohne Mail) und startet den Auslöser „Shop: Bestellung versendet“.',
+      'Without update fields, returns an order with payment, invoice, shipping, and gift cards sold. With fulfilment (processing, shipped, delivered, cancelled), carrier (dhl, dpd, hermes, gls, ups, post_at, other), or tracking_number, updates shipping. Setting "shipped" emails the buyer tracking details (notify=false suppresses the email) and starts the "Store: Order shipped" trigger.',
     inputSchema: {
       type: 'object',
       properties: {
         ...LOC,
-        order_id: { type: 'string', description: 'ID der Bestellung (aus ghl_store_orders)' },
+        order_id: { type: 'string', description: 'Order ID (from ghl_store_orders)' },
         fulfilment: { type: 'string', enum: ['processing', 'shipped', 'delivered', 'cancelled'] },
         carrier: { type: 'string', enum: ['dhl', 'dpd', 'hermes', 'gls', 'ups', 'post_at', 'other'] },
         tracking_number: { type: 'string' },
@@ -62,13 +62,13 @@ const TOOLS: Tool[] = [
     name: 'ghl_gift_card_create',
     title: "Issue gift card",
     description:
-      'Stellt einen Gutschein (Mehrzweck-Gutschein) mit Code und Guthaben aus: amount_cents (mindestens 100), optional expires_at (Datum, leer = unbegrenzt gültig), contact_id (Käufer/Inhaber), recipient_name/recipient_email/message (Beschenkte:r), note. send=true schickt den Code per E-Mail (an recipient_email, sonst an den Kontakt). Einlösbar im Online-Shop, auf Rechnungen und bei Terminbuchungen.',
+      'Issues a gift card with a code and balance: amount_cents (at least 100), optional expires_at (date; blank means no expiration), contact_id (buyer/owner), recipient_name/recipient_email/message (recipient), and note. send=true emails the code to recipient_email, or to the contact if no recipient email is supplied. Redeemable in the online store, on invoices, and for appointments.',
     inputSchema: {
       type: 'object',
       properties: {
         ...LOC,
         amount_cents: { type: 'integer', minimum: 100 },
-        expires_at: { type: 'string', description: 'YYYY-MM-DD, leer = ohne Ablauf' },
+        expires_at: { type: 'string', description: 'YYYY-MM-DD; blank means no expiration' },
         contact_id: { type: 'string' },
         recipient_name: { type: 'string' },
         recipient_email: { type: 'string' },

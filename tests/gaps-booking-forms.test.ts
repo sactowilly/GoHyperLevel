@@ -77,7 +77,7 @@ describe('save progress and continue later', () => {
     expect((await t.api.patch(`/api/forms/${formId}`, { settings: { ...f.settings, save_progress: true } })).status).toBe(200);
     const page = await (await t.api.raw(`/f/${formId}`)).text();
     expect(page).toContain('pghl_draft_');
-    expect(page).toContain('Später weitermachen');
+    expect(page).toContain('Continue later');
     const script = page.split('<script>').pop()!.split('</script>')[0];
     expect(() => new Function(script)).not.toThrow();
 

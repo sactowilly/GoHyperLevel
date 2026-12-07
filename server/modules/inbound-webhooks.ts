@@ -169,15 +169,15 @@ export const inboundWebhooksModule: Module = {
     // --- the public URL --------------------------------------------------------------------
     router.get('/hooks/in/:token', 'public', (ctx) => {
       if (!db.get('SELECT workflow_id FROM inbound_webhooks WHERE token = ?', ctx.params.token)) throw notFound();
-      return { ok: true, hint: 'POST mit JSON-Body senden' };
+      return { ok: true, hint: 'Send a POST request with a JSON body.' };
     });
     router.post('/hooks/in/:token', 'public', async (ctx: Ctx) => {
       const row = db.get('SELECT * FROM inbound_webhooks WHERE token = ?', ctx.params.token);
       if (!row) throw notFound();
       const stamp = (status: string) => db.run('UPDATE inbound_webhooks SET hits = hits + 1, last_at = ?, last_status = ? WHERE workflow_id = ?', now(), status.slice(0, 200), row.workflow_id);
       if (!limiter.allow(row.token, row.rate_limit)) {
-        stamp('429 zu viele Anfragen');
-        throw new HttpError(429, 'Zu viele Anfragen – bitte kurz warten');
+        stamp('429 too many requests');
+        throw new HttpError(429, 'Too many requests. Please wait a moment.');
       }
       let signed = false;
       if (row.secret_sealed) {
@@ -189,7 +189,7 @@ export const inboundWebhooksModule: Module = {
           /* unreadable secret = refuse */
         }
         if (!secret || !verifyHmac(secret, ctx.rawBody, header)) {
-          stamp('401 Signatur ungültig');
+        stamp('401 invalid signature');
           throw new HttpError(401, "Signature missing or invalid");
         }
         signed = true;
@@ -208,28 +208,28 @@ export const inboundWebhooksModule: Module = {
         KEEP_CAPTURES,
       );
       if (row.capture) {
-        stamp('200 als Test-Daten gespeichert');
+        stamp('200 saved as test data');
         return { ok: true, captured: true };
       }
       const w = parseJson(db.get('SELECT * FROM workflows WHERE id = ?', row.workflow_id), ['trigger', 'steps', 'settings']);
       if (!w || w.status !== 'active' || w.trigger?.type !== INBOUND_TRIGGER) {
-        stamp('409 Workflow nicht aktiv');
+        stamp('409 workflow is not active');
         throw new HttpError(409, "Workflow is not active");
       }
       const { input, tags } = applyMapping(payload, JSON.parse(row.mapping), JSON.parse(row.tags));
       if (!hasIdentity(input)) {
-        stamp('400 keine Kontaktdaten');
+        stamp('400 no contact details');
         throw bad("No contact details found (email, phone or name); check the field mapping");
       }
       // A sender that retries keeps its delivery id (webhook-id, Idempotency-Key …): the same delivery starts the workflow once.
       if (!firstSeen(app, w.location_id, `webhook:${w.id}`, deliveryIdOf(ctx.req.headers))) {
-        stamp('200 schon empfangen (gleiche Zustell-ID)');
+        stamp('200 already received (duplicate delivery ID)');
         return { ok: true, duplicate: true };
       }
       const { contact, created } = upsertContact(app, w.location_id, input, { source: `Webhook: ${w.name}`, tags });
       const rid = startWorkflow(app, w, contact.id, { webhook: payload });
       if (rid) await processRun(app, rid);
-      stamp(`200 ${created ? "Contact created" : 'Kontakt aktualisiert'}${rid ? ', gestartet' : ''}`);
+      stamp(`200 ${created ? "Contact created" : 'Contact updated'}${rid ? ', workflow started' : ''}`);
       return { ok: true, contactId: contact.id, created, enrolled: !!rid };
     });
   },

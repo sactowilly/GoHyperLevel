@@ -59,8 +59,8 @@ const META = 'd.id, d.contact_id, d.note_id, d.name, d.mime, d.size, d.private, 
 const TOOLS: Tool[] = [
   {
     name: 'ghl_contact_documents',
-    title: 'Dokumente eines Kontakts auflisten',
-    description: 'Dateien am Kontakt und an seinen Notizen (Name, Typ, Größe, Notiz, Datum, wer sie hochgeladen hat) – ohne Inhalt. „Nur für mich“-Dateien anderer Personen fehlen.',
+    title: 'List contact documents',
+    description: 'Lists files attached to a contact and its notes (name, type, size, note, date, and uploader), without file contents. Private files uploaded by other people are omitted.',
     inputSchema: { type: 'object', properties: { location_id: { type: 'string' }, contact_id: { type: 'string' } }, required: ['contact_id'], additionalProperties: false },
     annotations: { readOnlyHint: true, openWorldHint: false },
     run: (call, a) => call.api('GET', `/api/contacts/${encodeURIComponent(String(a.contact_id))}/documents`, { location: a.location_id }),

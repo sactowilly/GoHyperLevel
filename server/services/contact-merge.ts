@@ -18,17 +18,17 @@ import type { PartSpec } from './undo-table.js';
 export const MERGE_FIELDS: { key: string; label: string }[] = [
   { key: 'first_name', label: "First name" },
   { key: 'last_name', label: "Last name" },
-  { key: 'email', label: 'E-Mail' },
+  { key: 'email', label: 'Email' },
   { key: 'phone', label: "Phone" },
   { key: 'company', label: "Company" },
   { key: 'address', label: "Address" },
   { key: 'postal_code', label: "Postcode" },
-  { key: 'city', label: 'Ort' },
+  { key: 'city', label: 'City' },
   { key: 'country', label: "Country" },
   { key: 'website', label: 'Website' },
   { key: 'source', label: "Source" },
   { key: 'date_of_birth', label: "Birthday" },
-  { key: 'assigned_to', label: 'Zuständig' },
+  { key: 'assigned_to', label: 'Owner' },
 ];
 
 /** What the person reads in the preview for the tables that matter to them; everything else is counted as "weitere Verknüpfungen". */
@@ -37,16 +37,16 @@ export const TABLE_LABEL: Record<string, string> = {
   tasks: "Tasks",
   notes: "Notes",
   messages: "Messages",
-  activities: 'Aktivitäten',
+  activities: 'Activities',
   appointments: "Appointments",
   invoices: "Invoices",
   contracts: "Contracts",
   tickets: 'Tickets',
   deal_quotes: "Quotes",
   calls: "Calls",
-  form_submissions: 'Formular-Antworten',
-  consent_events: 'Einwilligungs-Nachweise',
-  sequence_enrollments: 'Sequenzen',
+  form_submissions: 'Form responses',
+  consent_events: 'Consent records',
+  sequence_enrollments: 'Sequences',
 };
 
 /** Tables that are never touched: the journal itself and the duplicate assistant's own memory. */

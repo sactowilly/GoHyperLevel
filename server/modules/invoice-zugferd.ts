@@ -27,16 +27,16 @@ function archive(app: App, inv: Inv, out: ZugferdOut, actor: Actor) {
 
 const TOOL: Tool = {
   name: 'ghl_invoice_zugferd',
-  title: 'ZUGFeRD-Rechnung (PDF mit XML) erzeugen',
+  title: 'Generate ZUGFeRD invoice (PDF with XML)',
   description:
-    'Erzeugt die ZUGFeRD 2.3 / Factur-X 1.07 einer festgeschriebenen Rechnung oder Gutschrift: das Rechnungs-PDF mit eingebetteter CII-XML (factur-x.xml, Profil EN 16931; profile xrechnung bettet die XRechnung als xrechnung.xml ein), prüft die XML gegen die eigenen EN-16931-Regeln und archiviert die Datei unveränderlich (SHA-256, 8 Jahre). Antwort: Dateiname, Prüfsumme, die eingebettete XML und der Download-Pfad; include_pdf=true liefert das PDF zusätzlich als Base64. Fehlen Angaben (z. B. Telefonnummer des Absenders, IBAN), kommt eine verständliche Fehlermeldung.',
+    'Generate a ZUGFeRD 2.3 / Factur-X 1.07 file for a finalised invoice or credit note: an invoice PDF with embedded CII XML (factur-x.xml, EN 16931 profile; the xrechnung profile embeds XRechnung as xrechnung.xml). The XML is validated against EN 16931 rules and the file is archived immutably with a SHA-256 hash for eight years. The response includes the filename, checksum, embedded XML, and download path. Set include_pdf=true to also return the PDF as Base64. Missing details, such as the sender’s phone number or IBAN, produce a readable error.',
   inputSchema: {
     type: 'object',
     properties: {
       location_id: { type: 'string', description: 'Sub-account/project ID (from ghl_list_projects)' },
-      invoice_id: { type: 'string', description: 'ID der Rechnung (aus ghl_list_invoices)' },
-      profile: { type: 'string', enum: ['en16931', 'xrechnung'], description: 'Standard: en16931' },
-      include_pdf: { type: 'boolean', description: 'PDF als Base64 mitliefern (Standard: nein)' },
+      invoice_id: { type: 'string', description: 'Invoice ID (from ghl_list_invoices)' },
+      profile: { type: 'string', enum: ['en16931', 'xrechnung'], description: 'Profile (default: en16931)' },
+      include_pdf: { type: 'boolean', description: 'Include the PDF as Base64 (default: false)' },
     },
     required: ['invoice_id'],
     additionalProperties: false,

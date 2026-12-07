@@ -108,11 +108,11 @@ export const conversationsModule: Module = {
     /** Checks the configured provider by sending a real message to the given address/number. */
     router.post('/api/settings/test-message', 'location', async (ctx) => {
       const loc = app.location(ctx.locationId)!;
-      const to = str(ctx.body.to, 'Empfänger', { required: true });
+      const to = str(ctx.body.to, 'Recipient', { required: true });
       try {
-        if (ctx.body.channel === 'sms') return await deliverSms(loc, to, `Test von ${loc.name}: SMS-Versand funktioniert.`);
-        const body = `Hallo,\n\ndiese Test-E-Mail kommt von ${loc.name}. Der Versand funktioniert.`;
-        return await deliverEmail(loc, { to, subject: 'Test-E-Mail', text: body, html: textToHtml(body) });
+        if (ctx.body.channel === 'sms') return await deliverSms(loc, to, `Test from ${loc.name}: SMS delivery is working.`);
+        const body = `Hello,\n\nThis test email was sent by ${loc.name}. Email delivery is working.`;
+        return await deliverEmail(loc, { to, subject: 'Test email', text: body, html: textToHtml(body) });
       } catch (e) {
         throw bad(`Sending failed: ${(e as Error).message}`);
       }

@@ -169,12 +169,12 @@ export const offsiteBackupModule: Module = {
         const detail = JSON.stringify({ integrity: r.integrity, rows: r.rows, expected: r.expectedRows, files: r.files, files_checked: r.filesChecked, seconds: Math.round((Date.now() - t0) / 1000), problems: r.problems });
         if (r.problems.length) {
           finish(runId, { status: 'failed', stamp: r.stamp, error: r.problems.slice(0, 5).join(' · ').slice(0, 500), detail });
-          app.services.opsAlert?.event({ key: 'restore_test_failed', severity: 'critical', title: 'Restore-Test fehlgeschlagen', body: `Sicherung ${r.stamp}: ${r.problems.slice(0, 5).join(' · ')}` });
+          app.services.opsAlert?.event({ key: 'restore_test_failed', severity: 'critical', title: 'Restore test failed', body: `Backup ${r.stamp}: ${r.problems.slice(0, 5).join(' · ')}` });
         } else finish(runId, { status: 'ok', stamp: r.stamp, detail });
       } catch (e) {
         const msg = (e as Error).message.slice(0, 500);
         finish(runId, { status: 'failed', error: msg });
-        app.services.opsAlert?.event({ key: 'restore_test_failed', severity: 'critical', title: 'Restore-Test fehlgeschlagen', body: msg });
+        app.services.opsAlert?.event({ key: 'restore_test_failed', severity: 'critical', title: 'Restore test failed', body: msg });
       } finally {
         rmSync(dir, { recursive: true, force: true });
       }

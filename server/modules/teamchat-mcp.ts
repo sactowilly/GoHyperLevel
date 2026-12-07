@@ -18,17 +18,17 @@ async function channelOf(call: Caller, location: string, wanted: unknown): Promi
   const list: any[] = r.channels ?? [];
   const q = String(wanted ?? '').trim().toLowerCase().replace(/^#/, '');
   const c = list.find((x) => x.id === wanted) ?? list.find((x) => String(x.name).toLowerCase() === q);
-  if (!c) throw new Error(`Channel “${wanted}” not found${list.length ? ` – verfügbar: ${list.map((x) => `#${x.name}`).join(', ')}` : ' – in diesem Sub-Account gibt es noch keinen öffentlichen Kanal (bitte einmal den Team-Chat öffnen)'}`);
+  if (!c) throw new Error(`Channel “${wanted}” not found${list.length ? ` – available: ${list.map((x) => `#${x.name}`).join(', ')}` : ' – this sub-account has no public channels yet; open Team Chat to create one'}`);
   return { id: c.id, name: c.label ?? `#${c.name}` };
 }
 
 const TOOLS: Tool[] = [
   {
     name: 'ghl_chat_post',
-    title: 'Im Team-Chat schreiben',
+    title: 'Post to team chat',
     description:
-      'Schreibt eine Nachricht in einen öffentlichen Team-Chat-Kanal des Sub-Accounts (channel = Name wie „allgemein“ oder ID; optional als Antwort in einem Thread: thread_id). Markdown und „@Vorname Nachname“ für Erwähnungen sind möglich (die Person bekommt eine Benachrichtigung). Die Nachricht erscheint unter dem Namen des Schlüssels. In private Kanäle und Direktnachrichten kann ein Schlüssel nicht schreiben.',
-    inputSchema: obj({ ...LOC, channel: { type: 'string', description: 'Kanalname (z. B. allgemein) oder ID' }, text: { type: 'string' }, thread_id: { type: 'string' } }, ['location_id', 'channel', 'text']),
+      'Post a message to a public team chat channel in the sub-account (channel = name such as “general” or ID; optionally reply in a thread with thread_id). Markdown and “@First Last” mentions are supported and notify the person. Messages appear under the API key name. API keys cannot post to private channels or direct messages.',
+    inputSchema: obj({ ...LOC, channel: { type: 'string', description: 'Channel name (for example, general) or ID' }, text: { type: 'string' }, thread_id: { type: 'string' } }, ['location_id', 'channel', 'text']),
     annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: false },
     run: async (call, a) => {
       const ch = await channelOf(call, a.location_id, a.channel);
@@ -38,8 +38,8 @@ const TOOLS: Tool[] = [
   },
   {
     name: 'ghl_chat_history',
-    title: 'Team-Chat lesen',
-    description: 'Liest den Verlauf eines öffentlichen Team-Chat-Kanals (neueste zuletzt) – oder einen Thread (thread_id). before = ID einer Nachricht: davor liegende laden. Ohne channel: die öffentlichen Kanäle des Sub-Accounts.',
+    title: 'Read team chat',
+    description: 'Read the history of a public team chat channel (oldest to newest), or a thread (thread_id). before = a message ID; loads earlier messages. Without channel, lists public channels in the sub-account.',
     inputSchema: obj({ ...LOC, channel: { type: 'string' }, limit: { type: 'integer', minimum: 1, maximum: 100 }, before: { type: 'string' }, thread_id: { type: 'string' } }, ['location_id']),
     annotations: { readOnlyHint: true, openWorldHint: false },
     run: async (call, a) => {

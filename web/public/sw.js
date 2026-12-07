@@ -228,7 +228,7 @@ self.addEventListener('push', (event) => {
           /* show a generic note below */
         }
       }
-      data = data && data.title ? data : { title: 'Neue Benachrichtigung', url: '/app' };
+      data = data && data.title ? data : { title: 'New notification', url: '/app' };
       // The number on the app icon (iOS 16.4+ from the installed app, Android, desktop): the server counts what is unread.
       // Not awaited before the notification: iOS wants it shown promptly, and the number is a bonus.
       const badge = typeof data.badge === 'number' ? setBadge(data.badge) : null;
@@ -238,7 +238,7 @@ self.addEventListener('push', (event) => {
         renotify: !!data.tag,
         icon: '/icon-192.png',
         badge: '/badge-72.png',
-        lang: 'de',
+        lang: 'en',
         timestamp: data.at ? Date.parse(data.at) : Date.now(),
         // Buttons (e.g. Werkstatt: "Freigeben" / "Ablehnen"): each one opens its own page in the app.
         actions: Array.isArray(data.actions) ? data.actions.slice(0, 2).map((a) => ({ action: a.action, title: a.title })) : [],

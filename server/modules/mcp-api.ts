@@ -60,16 +60,16 @@ export function apiPath(raw: unknown): string {
 
 export const API_TOOL: Tool = {
   name: 'ghl_api',
-  title: 'Beliebige API-Route',
+  title: 'Call an API route',
   description:
-    'Ruft eine REST-Route der App auf (alles, wofür es kein eigenes Tool gibt; passende Routen findet ghl_api_routes). method GET|POST|PUT|PATCH|DELETE, path wie „/api/contacts?limit=5“, body als Objekt. Mit einem Agentur-Zugang bei Routen eines Sub-Accounts location_id angeben. Es gelten die Rechte der Verbindung (nur-lesen bleibt nur-lesen, ein Sub-Account-Schlüssel bleibt in seinem Sub-Account). Gesperrt: Anmeldung, Personen, Schlüssel, Tokens, Passwörter, 2FA, Passkeys, Sitzungen, OAuth-Freigaben und Datenbank-Backups. Schreibende Aufrufe wirken sofort und landen im Protokoll.',
+    'Call an app REST route that does not have its own tool; use ghl_api_routes to find routes. Provide method GET|POST|PUT|PATCH|DELETE, a path such as “/api/contacts?limit=5”, and an object body. For sub-account routes called with agency access, provide location_id. The connection’s permissions apply: read-only access stays read-only, and a sub-account key stays within its sub-account. Login, people, keys, tokens, passwords, 2FA, passkeys, sessions, OAuth grants, and database backups are blocked. Write requests take effect immediately and are logged.',
   inputSchema: {
     type: 'object',
     properties: {
       method: { type: 'string', enum: [...API_METHODS] },
-      path: { type: 'string', description: 'Beginnt mit /api/, Query-Parameter erlaubt' },
+      path: { type: 'string', description: 'Must start with /api/; query parameters are allowed' },
       location_id: { type: 'string', description: 'Sub-account/project ID (from ghl_list_projects); omit when using sub-account access' },
-      body: { type: 'object', description: 'JSON-Body für POST/PUT/PATCH' },
+      body: { type: 'object', description: 'JSON body for POST/PUT/PATCH' },
     },
     required: ['method', 'path'],
   },
@@ -142,15 +142,15 @@ export function apiRoutesTool(app: App): Tool {
   };
   return {
     name: 'ghl_api_routes',
-    title: 'API-Routen finden',
+    title: 'Find API routes',
     description:
-      'Findet REST-Routen der App für ghl_api (alles ohne eigenes Tool): query = Stichworte („rechnung storno“, „formular einsendungen“, „workflow pause“), optional method und module. Liefert „METHODE /pfad – Beschreibung [Bereich]“; GET liest, alles andere ändert (im KI-Agenten mit Bestätigung).',
+      'Find app REST routes for ghl_api (routes without a dedicated tool). Provide query keywords such as “invoice cancel”, “form submissions”, or “pause workflow”; method and module are optional filters. Results include the method, path, description, and area. GET reads data; other methods make changes and require confirmation in the AI agent.',
     inputSchema: {
       type: 'object',
       properties: {
-        query: { type: 'string', description: 'Stichworte, Pfadteile oder Modulname' },
+        query: { type: 'string', description: 'Keywords, path fragments, or a module name' },
         method: { type: 'string', enum: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE'] },
-        module: { type: 'string', description: 'Nur Routen dieses Moduls (z. B. forms, calendars, campaigns)' },
+        module: { type: 'string', description: 'Restrict results to this module (for example, forms, calendars, campaigns)' },
         limit: { type: 'integer', minimum: 1, maximum: 100 },
       },
       additionalProperties: false,
@@ -177,9 +177,9 @@ export function apiRoutesTool(app: App): Tool {
         .sort((x, y) => y.score - x.score || x.r.pattern.length - y.r.pattern.length);
       const routes = hits.slice(0, limit).map(({ r, summary }) => {
         const area = requiredPermission(r.method, r.pattern);
-        return `${r.method} ${r.pattern}${summary ? ` – ${summary}` : ''}${area ? ` [${area}]` : ''}${r.auth === 'admin' ? ' [nur Agentur]' : ''}`;
+        return `${r.method} ${r.pattern}${summary ? ` – ${summary}` : ''}${area ? ` [${area}]` : ''}${r.auth === 'admin' ? ' [agency only]' : ''}`;
       });
-      return { total: hits.length, routes, hint: hits.length > limit ? 'Mehr Treffer – Stichworte genauer fassen oder module angeben.' : undefined };
+      return { total: hits.length, routes, hint: hits.length > limit ? 'More matches are available; narrow the keywords or specify a module.' : undefined };
     },
   };
 }

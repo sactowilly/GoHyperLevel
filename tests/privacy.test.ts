@@ -31,7 +31,7 @@ afterAll(async () => t.close());
 describe('GDPR', () => {
   it('exports everything stored about a contact, without tokens or secrets', async () => {
     const r = await t.api.raw(`/api/contacts/${contactId}/privacy-export`, { headers: { cookie: t.api.cookie, 'x-location-id': t.api.location } });
-    expect(r.headers.get('content-disposition')).toMatch(/attachment; filename="dsgvo-auskunft-/);
+    expect(r.headers.get('content-disposition')).toMatch(/attachment; filename="gdpr-data-export-/);
     const out = await r.json();
     expect(out.contact.email).toBe('dora@example.com');
     for (const table of ['notes', 'tasks', 'messages', 'form_submissions', 'tickets', 'invoices', 'activities', 'affiliates (E-Mail)']) expect(Object.keys(out.data), table).toContain(table);

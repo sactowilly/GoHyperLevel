@@ -103,14 +103,14 @@ function checkParams(v: unknown, at: string, depth = 0): void {
 
 /**
  * Commands for an engine, checked: known shape, no file/folder/URL parameters, no command that opens, saves or exports by
- * itself (the server hands the engine a temporary copy and stores the result as a new version). Throws a German message.
+ * itself (the server hands the engine a temporary copy and stores the result as a new version). Throws an English message.
  */
 export function cleanCommands(raw: unknown, kind: OfficeKind): OfficeCommand[] {
   if (raw === undefined || raw === null) return [];
   if (!Array.isArray(raw)) throw new Error("commands must be a list");
   if (raw.length > LIMITS.commands) throw new Error(`At most ${LIMITS.commands} commands at once`);
   return raw.map((c, i) => {
-    const at = `Befehl ${i + 1}`;
+    const at = `Command ${i + 1}`;
     const obj = typeof c === 'string' ? { command: c } : c;
     if (!obj || typeof obj !== 'object' || Array.isArray(obj)) throw new Error(`${at}: {command, params} expected`);
     const id = String((obj as any).command ?? (obj as any).tool ?? '').trim();
@@ -130,7 +130,7 @@ export function writesToCommands(raw: unknown): OfficeCommand[] {
   if (raw.length > LIMITS.commands) throw new Error(`At most ${LIMITS.commands} ranges at once`);
   const out: OfficeCommand[] = [];
   raw.forEach((w, i) => {
-    const at = `Bereich ${i + 1}`;
+    const at = `Range ${i + 1}`;
     if (!w || typeof w !== 'object' || Array.isArray(w)) throw new Error(`${at}: {range, values} expected`);
     const range = String((w as any).range ?? '').trim().toUpperCase();
     if (!/^\$?[A-Z]{1,3}\$?\d{1,7}(:\$?[A-Z]{1,3}\$?\d{1,7})?$/.test(range)) throw new Error(`${at}: invalid cell range (e.g. A1 or A1:C3)`);
@@ -169,6 +169,6 @@ export const lockMessage = (l: LockRow) => `${l.user_name || "Someone"} is editi
 
 /** How a version's author shows in the history. */
 export function authorLabel(v: { author_name: string; author_kind: string }): string {
-  if (v.author_kind === 'agent' && !v.author_name.endsWith('(KI-App)') && !v.author_name.startsWith("AI agent")) return `KI-Agent (im Auftrag von ${v.author_name})`;
+  if (v.author_kind === 'agent' && !v.author_name.endsWith('(KI-App)') && !v.author_name.startsWith("AI agent")) return `AI agent (on behalf of ${v.author_name})`;
   return v.author_name || "Unknown";
 }

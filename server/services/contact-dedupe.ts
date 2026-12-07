@@ -21,7 +21,7 @@ export interface DupRow {
 }
 
 export type Reason = 'email' | 'phone' | 'name_company' | 'name_fuzzy';
-export const REASON_LABEL: Record<Reason, string> = { email: 'Gleiche E-Mail-Adresse', phone: 'Gleiche Telefonnummer', name_company: 'Gleicher Name und gleiche Firma', name_fuzzy: 'Sehr ähnlicher Name bei derselben Firma' };
+export const REASON_LABEL: Record<Reason, string> = { email: 'Same email address', phone: 'Same phone number', name_company: 'Same name and company', name_fuzzy: 'Very similar name at the same company' };
 
 export interface DupGroup {
   /** Stable key of the group (its sorted ids), for ignoring and for links. */

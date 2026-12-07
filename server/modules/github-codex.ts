@@ -47,7 +47,7 @@ export const githubCodexModule: Module = {
       return r;
     };
     const ghError = (status: number, msg: string) =>
-      status === 401 ? 'GitHub-Token ist ungültig oder abgelaufen.' : status === 403 ? `GitHub verweigert den Zugriff (Rechte des Tokens: Issues lesen & schreiben?)${msg ? `: ${msg}` : ''}` : status === 404 ? 'Repository nicht gefunden – oder der Token darf es nicht sehen.' : status === 410 ? 'In diesem Repository sind Issues ausgeschaltet.' : `Fehler von GitHub (${status})${msg ? `: ${msg}` : ''}`;
+      status === 401 ? 'The GitHub token is invalid or expired.' : status === 403 ? `GitHub denied access (does the token have permission to read and write issues?)${msg ? `: ${msg}` : ''}` : status === 404 ? 'Repository not found, or the token cannot access it.' : status === 410 ? 'Issues are disabled in this repository.' : `GitHub error (${status})${msg ? `: ${msg}` : ''}`;
 
     const out = (locId: string) => {
       const s = load(locId);
@@ -154,10 +154,10 @@ export const githubCodexModule: Module = {
       github_issue: async (run: any, step: any, vars: Record<string, any>) => {
         const locId = run.location_id;
         const contact = run.contact_id ? getContact(app, locId, run.contact_id) : undefined;
-        const context = contact ? [`**Kontakt:** ${contactName(contact)}${contact.email ? ` <${contact.email}>` : ''}`, contact.company ? `**Firma:** ${contact.company}` : '', `**CRM:** ${app.baseUrl()}/app/contacts/${contact.id}`].filter(Boolean).join('\n') : '';
+        const context = contact ? [`**Contact:** ${contactName(contact)}${contact.email ? ` <${contact.email}>` : ''}`, contact.company ? `**Company:** ${contact.company}` : '', `**CRM:** ${app.baseUrl()}/app/contacts/${contact.id}`].filter(Boolean).join('\n') : '';
         const labels = (Array.isArray(step.labels) ? step.labels : String(step.labels ?? '').split(',')).map((l: unknown) => String(l).trim()).filter(Boolean);
         const i = await createIssue(locId, { repo: render(String(step.repo ?? ''), vars).trim(), title: render(String(step.title ?? ''), vars), body: render(String(step.body ?? ''), vars), prompt: render(String(step.prompt ?? ''), vars), labels, agent: step.agent === 'claude' ? 'claude' : 'codex', context });
-        if (contact) logActivity(app, locId, contact.id, 'github.issue', `GitHub-Issue für Codex angelegt: ${i.repo}#${i.number} ${i.title}`, { url: i.url });
+        if (contact) logActivity(app, locId, contact.id, 'github.issue', `GitHub issue created for Codex: ${i.repo}#${i.number} ${i.title}`, { url: i.url });
         return `Issue ${i.repo}#${i.number} angelegt${i.url ? `: ${i.url}` : ''}`;
       },
     };

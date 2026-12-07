@@ -57,15 +57,15 @@ async function storedText(call: Caller, loc: string, path: string): Promise<stri
 
 export const CLAUDE_IMPORT_TOOL: Tool = {
   name: 'ghl_import_claude_project',
-  title: 'Claude-Projekt übernehmen',
+  title: 'Import Claude project',
   description:
-    'Übernimmt ein claude.ai-Projekt als Sub-Account: name (exakter Projektname – gibt es den Sub-Account schon, wird er wiederverwendet, sonst angelegt; oder location_id), instructions (die Projekt-Anweisungen → Datei CLAUDE.md und, wenn dort noch nichts anderes steht, die Notizen im Steckbrief), description (→ Beschreibung im Steckbrief, wenn leer), files [{path, content} oder {path, data: Base64}] (Wissensdateien → Projektdateien, Herkunft claude-project), links [{url, title, kind: session|artifact|doc|link}] (Chats und Artefakte → Berichte & Artefakte des Projekts). Ein erneuter Aufruf mit denselben Daten ändert nichts. Ein MCP-Aufruf darf etwa 12 MB groß sein – viele große Dateien danach mit ghl_upload_files nachreichen.',
+    'Import a claude.ai project as a sub-account. Provide name (the exact project name; an existing sub-account is reused, otherwise one is created) or location_id. instructions become CLAUDE.md and, when no other notes exist, the project profile notes. description fills an empty profile description. files [{path, content}] or [{path, data: Base64}] become project files with source claude-project. links [{url, title, kind: session|artifact|doc|link}] become project reports and artifacts. Repeating the same import makes no changes. MCP calls support about 12 MB; upload additional large files with ghl_upload_files.',
   inputSchema: {
     type: 'object',
     properties: {
-      name: { type: 'string', description: 'Name des Claude-Projekts = Name des Sub-Accounts' },
-      location_id: { type: 'string', description: 'Vorhandener Sub-Account statt Suche nach dem Namen' },
-      instructions: { type: 'string', description: 'Die Projekt-Anweisungen (Custom Instructions)' },
+      name: { type: 'string', description: 'Claude project name; used to find or name the sub-account' },
+      location_id: { type: 'string', description: 'Existing sub-account ID instead of searching by name' },
+      instructions: { type: 'string', description: 'Project instructions (custom instructions)' },
       description: { type: 'string' },
       files: { type: 'array', items: { type: 'object', properties: { path: { type: 'string' }, content: { type: 'string' }, data: { type: 'string' }, mime: { type: 'string' } }, required: ['path'] } },
       links: { type: 'array', items: { type: 'object', properties: { url: { type: 'string' }, title: { type: 'string' }, kind: { type: 'string' } }, required: ['url'] } },

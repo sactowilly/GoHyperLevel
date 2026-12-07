@@ -2,7 +2,7 @@ import { generateKeyPairSync, sign } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { startTestApp } from './helpers.js';
 import { DiscordGateway, parseMessage, verifyInteraction, type WsLike } from '../server/services/discord.js';
-import { fromSlack, signSlack, slackQuote, verifySlack } from '../server/services/slack.js';
+import { fromSlack, signSlack, slackCall, slackQuote, verifySlack } from '../server/services/slack.js';
 
 // --- fakes ---------------------------------------------------------------------------------------
 
@@ -182,7 +182,7 @@ describe('Discord: settings, gateway messages, replies, /support', () => {
     expect(r.status).toBe(400);
     await t.api.put('/api/settings/channels/discord', { reply_in_channel: false });
     r = await t.api.post('/api/messages', { contact_id: c.id, channel: 'discord', body: 'dm-blocked' });
-    expect(r.data).toMatchObject({ status: 'failed', error: expect.stringContaining('Direktnachrichten') });
+    expect(r.data).toMatchObject({ status: 'failed', error: expect.stringContaining('direct messages') });
   });
 
   it('/support slash command: signed interactions only', async () => {
@@ -202,6 +202,10 @@ describe('Discord: settings, gateway messages, replies, /support', () => {
 });
 
 describe('Slack: team notifications and replies from threads', () => {
+  it('returns English provider errors', async () => {
+    await expect(slackCall(async () => json({ ok: false, error: 'invalid_auth' }), SLACK_TOKEN, 'auth.test')).rejects.toThrow('Bot token is invalid');
+  });
+
   it('pure: signature, quoting, Slack → plain text', () => {
     const ts = String(Math.floor(Date.now() / 1000));
     const raw = '{"type":"event_callback"}';

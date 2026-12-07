@@ -27,12 +27,12 @@ export class DiscordError extends Error {
 }
 
 export function discordErrorText(status: number, code: number, message: string): string {
-  if (status === 401) return 'Bot-Token ungültig';
-  if (code === 50007) return 'Kontakt nimmt keine Direktnachrichten vom Bot an (Datenschutz-Einstellung oder kein gemeinsamer Server)';
-  if (code === 50001 || code === 50013) return 'Dem Bot fehlt die Berechtigung für diesen Kanal';
+  if (status === 401) return 'Invalid bot token';
+  if (code === 50007) return 'The contact does not accept direct messages from this bot (privacy setting or no shared server)';
+  if (code === 50001 || code === 50013) return 'The bot is missing permission to access this channel';
   if (code === 10003) return "Channel not found";
-  if (status === 429) return 'Zu viele Anfragen – Discord bittet um eine kurze Pause';
-  return `Discord: ${message.slice(0, 200) || `Fehler ${status}`}`;
+  if (status === 429) return 'Too many requests; Discord asks you to wait briefly';
+  return `Discord: ${message.slice(0, 200) || `Error ${status}`}`;
 }
 
 export async function discordCall<T = any>(fetcher: FetchLike, botToken: string, method: string, path: string, body?: unknown, timeoutMs = 15_000): Promise<T> {
@@ -45,7 +45,7 @@ export async function discordCall<T = any>(fetcher: FetchLike, botToken: string,
       signal: AbortSignal.timeout(timeoutMs),
     });
   } catch (e) {
-    throw new DiscordError(0, 0, `Discord nicht erreichbar: ${(e as Error).message}`);
+    throw new DiscordError(0, 0, `Discord is unreachable: ${(e as Error).message}`);
   }
   if (r.status === 204) return undefined as T;
   const j: any = await r.json().catch(() => ({}));
@@ -106,7 +106,7 @@ export function parseMessage(d: any): DiscordInbound | null {
   const authorId = String(d.author.id ?? '');
   if (!SNOWFLAKE.test(id) || !SNOWFLAKE.test(channelId) || !SNOWFLAKE.test(authorId)) return null;
   const username = String(d.author.username ?? '').replace(/[^\w.]/g, '').slice(0, 64);
-  const name = String(d.member?.nick || d.author.global_name || username || 'Discord-Nutzer').slice(0, 120);
+  const name = String(d.member?.nick || d.author.global_name || username || 'Discord user').slice(0, 120);
   const atts: any[] = Array.isArray(d.attachments) ? d.attachments.filter((a: any) => isCdn(String(a?.url ?? ''))) : [];
   let media: DiscordMedia | null = null;
   if (atts.length) {
@@ -150,12 +150,12 @@ export interface WsLike {
 export type WsFactory = (url: string) => WsLike;
 
 const FATAL: Record<number, string> = {
-  4004: 'Bot-Token ungültig',
-  4010: 'Ungültiger Shard',
-  4011: 'Der Bot ist auf zu vielen Servern (Sharding nötig)',
-  4012: 'Ungültige API-Version',
-  4013: 'Ungültige Intents',
-  4014: 'Privileged Intent „Message Content“ fehlt – im Discord Developer Portal unter Bot einschalten',
+  4004: 'Invalid bot token',
+  4010: 'Invalid shard',
+  4011: 'The bot is in too many servers (sharding required)',
+  4012: 'Invalid API version',
+  4013: 'Invalid intents',
+  4014: 'Privileged intent “Message Content” is missing; enable it under Bot in the Discord Developer Portal',
 };
 
 export type GatewayStatus = 'idle' | 'connecting' | 'ready' | 'stopped' | 'error';

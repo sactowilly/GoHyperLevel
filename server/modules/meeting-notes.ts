@@ -48,9 +48,9 @@ export interface CallSummaryResult {
 const TOOLS: Tool[] = [
   {
     name: 'ghl_deal_meeting_note',
-    title: 'Gesprächsnotiz an einen Deal hängen',
+    title: 'Attach a meeting note to a deal',
     description:
-      'Hängt die Zusammenfassung eines Gesprächs oder Meetings an einen Deal und den Kontakt (mit Verlaufseintrag). Ohne deal_id nimmt es den offenen Deal des Kontakts. action_items + create_tasks=true legt Aufgaben für den Zuständigen an. Gleiche external_id = kein zweites Mal.',
+      'Attaches a call or meeting summary to a deal and contact, and adds it to the activity timeline. Without deal_id, uses the contact’s open deal. action_items with create_tasks=true creates tasks for the deal owner. The same external_id is only added once.',
     inputSchema: {
       type: 'object',
       properties: {
@@ -78,10 +78,10 @@ const TRIGGERS: TriggerMeta[] = [
     type: 'meeting_note.added',
     label: "Meeting note added",
     category: 'sales',
-    summary: 'Die Zusammenfassung eines Gesprächs wird an einen Deal gehängt (von Hand oder durch die Anruf-Auswertung).',
-    doc: '{{event.note.summary}}, {{event.note.title}}, {{event.note.action_items}} und {{event.dealId}} sind verfügbar. Typisch: Folgeaufgabe, Nachricht an den Zuständigen oder Deal-Phase ändern.',
+    summary: 'A call summary is attached to a deal, either manually or by call intelligence.',
+    doc: '{{event.note.summary}}, {{event.note.title}}, {{event.note.action_items}}, and {{event.dealId}} are available. Common actions: create a follow-up task, message the owner, or change the deal stage.',
     fields: [],
-    sample: { dealId: 'd1', note: { id: 'n1', title: "Discovery call", summary: 'Interesse am Paket Plus, Angebot bis Freitag.', action_items: ['Angebot senden'], source: 'Anrufauswertung' } },
+    sample: { dealId: 'd1', note: { id: 'n1', title: "Discovery call", summary: 'Interested in the Plus package; send a quote by Friday.', action_items: ['Send quote'], source: 'Call intelligence' } },
     keywords: 'gespräch notiz zusammenfassung anruf meeting deal call summary',
   },
 ];
@@ -136,7 +136,7 @@ export const meetingNotesModule: Module = {
       } else dealId = dealOf(loc, contact.id);
       const at = input.at && !Number.isNaN(Date.parse(input.at)) ? new Date(input.at).toISOString() : now();
       const items = (Array.isArray(input.actionItems) ? input.actionItems : []).map((x) => String(x).trim().slice(0, 300)).filter(Boolean).slice(0, 20);
-      const title = String(input.title ?? '').trim().slice(0, 200) || 'Gesprächsnotiz';
+      const title = String(input.title ?? '').trim().slice(0, 200) || 'Meeting note';
       const minutes = input.durationSec && input.durationSec > 0 ? Math.max(1, Math.round(input.durationSec / 60)) : 0;
       const row = {
         id: id(),
@@ -159,14 +159,14 @@ export const meetingNotesModule: Module = {
       db.tx(() => {
         // The contact's note shows up on the contact page like any other note; the deal's list shows the same text.
         const noteId = id();
-        db.insert('notes', { id: noteId, location_id: loc, contact_id: contact.id, body: `${title}${minutes ? ` (${minutes} Min.)` : ''}\n\n${summary}${items.length ? `\n\nFolgeschritte:\n${items.map((x) => `- ${x}`).join('\n')}` : ''}`, user_id: input.userId ?? null, created_at: at });
+        db.insert('notes', { id: noteId, location_id: loc, contact_id: contact.id, body: `${title}${minutes ? ` (${minutes} min)` : ''}\n\n${summary}${items.length ? `\n\nFollow-ups:\n${items.map((x) => `- ${x}`).join('\n')}` : ''}`, user_id: input.userId ?? null, created_at: at });
         row.note_id = noteId;
         db.insert('deal_meeting_notes', row);
         if (input.createTasks && items.length) {
           const owner = dealId ? (db.get<{ assigned_to: string | null }>('SELECT assigned_to FROM opportunities WHERE id = ?', dealId)?.assigned_to ?? contact.assigned_to ?? null) : (contact.assigned_to ?? null);
           for (const item of items) {
             const tid = id();
-            db.insert('tasks', { id: tid, location_id: loc, contact_id: contact.id, title: item, description: `Aus der Gesprächsnotiz „${title}“`, due_at: null, done: 0, assigned_to: owner, created_at: now() });
+            db.insert('tasks', { id: tid, location_id: loc, contact_id: contact.id, title: item, description: `From meeting note “${title}”`, due_at: null, done: 0, assigned_to: owner, created_at: now() });
             taskIds.push(tid);
           }
         }

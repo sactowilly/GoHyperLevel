@@ -30,14 +30,14 @@ export function verifySlack(raw: string, timestamp: string, signature: string, s
 }
 
 const SLACK_ERRORS: Record<string, string> = {
-  invalid_auth: 'Bot-Token ungültig',
-  not_authed: 'Bot-Token fehlt',
-  account_inactive: 'Slack-App wurde entfernt',
-  channel_not_found: 'Slack-Kanal nicht gefunden (Kanal-ID prüfen)',
-  not_in_channel: 'Der Bot ist nicht im Kanal – in Slack /invite @<bot> im Kanal eingeben',
-  is_archived: 'Der Slack-Kanal ist archiviert',
-  missing_scope: 'Der Slack-App fehlt eine Berechtigung (chat:write, reactions:write)',
-  ratelimited: 'Zu viele Anfragen an Slack – bitte kurz warten',
+  invalid_auth: 'Bot token is invalid',
+  not_authed: 'Bot token is missing',
+  account_inactive: 'The Slack app has been removed',
+  channel_not_found: 'Slack channel not found (check the channel ID)',
+  not_in_channel: 'The bot is not in the channel. In Slack, enter /invite @<bot> in the channel.',
+  is_archived: 'The Slack channel is archived',
+  missing_scope: 'The Slack app is missing a permission (chat:write, reactions:write)',
+  ratelimited: 'Too many requests to Slack; please wait briefly',
   already_reacted: '',
 };
 

@@ -220,7 +220,7 @@ export const azureSpeechAdapter: Adapter = {
   capabilities: ['audio_tts', 'stt'],
   defaultBase: '',
   defaultAuth: 'header:ocp-apim-subscription-key',
-  models: { audio_tts: [{ id: 'de-DE-KatjaNeural', label: 'Katja (de-DE)' }], stt: [{ id: 'fast-transcription', label: 'Fast transcription' }] },
+  models: { audio_tts: [{ id: 'en-US-JennyNeural', label: 'Jenny (en-US)' }], stt: [{ id: 'fast-transcription', label: 'Fast transcription' }] },
   async voices(ctx) {
     const ep = azureEndpoints(ctx.conn.baseUrl ?? '');
     const r = await jsonCall(ctx.fetch, 'GET', ep.voices, authFor(ctx.conn, 'header:ocp-apim-subscription-key').headers, undefined, 20_000, 'Azure Speech');
@@ -233,7 +233,7 @@ export const azureSpeechAdapter: Adapter = {
     const { headers } = authFor(ctx.conn, 'header:ocp-apim-subscription-key');
     const ep = azureEndpoints(ctx.conn.baseUrl ?? '');
     if (ctx.capability === 'audio_tts') {
-      const voice = ctx.input.voice || 'de-DE-KatjaNeural';
+      const voice = ctx.input.voice || 'en-US-JennyNeural';
       const r = await ctx.fetch(ep.tts, { method: 'POST', headers: { ...headers, 'content-type': 'application/ssml+xml', 'x-microsoft-outputformat': 'audio-24khz-48kbitrate-mono-mp3', 'user-agent': 'HyperLevel' }, body: azureSsml(ctx.input.prompt, voice, ctx.input.speed, ctx.input.language), timeoutMs: 90_000, maxBytes: MB60 });
       ensureOk(r, 'Azure Speech');
       return { status: 'done', outputs: [{ data: r.body, mime: 'audio/mpeg' }], cost: { amount: ctx.input.prompt.length, unit: 'characters' } };
@@ -287,7 +287,7 @@ export const googleSpeechAdapter: Adapter = {
   async submit(ctx): Promise<Step> {
     const { headers } = authFor(ctx.conn, 'header:x-goog-api-key');
     if (ctx.capability === 'audio_tts') {
-      const voice = ctx.input.voice || 'de-DE-Neural2-F';
+      const voice = ctx.input.voice || 'en-US-Neural2-F';
       const languageCode = /^[a-z]{2,3}-[A-Z]{2}/.exec(voice)?.[0] ?? localeOf(ctx.input.language);
       const body = {
         input: { text: ctx.input.prompt },

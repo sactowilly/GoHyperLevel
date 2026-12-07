@@ -447,7 +447,7 @@ describe('unsubscribe and the preference centre', () => {
     expect(composeEmail({ body: '<html><body><a href="%%preferences_url%%">x</a> <a href="%%unsubscribe_url%%">y</a></body></html>', isHtml: true, unsubUrl: 'https://crm.de/u/1', prefsUrl: url, company: 'F' }).html).toContain(`href="${url}"`);
     // Without the consent module's link the token falls back to the unsubscribe link, plain mails stay as they were.
     expect(composeEmail({ body: '<html><body><a href="%%preferences_url%%">x</a> <a href="%%unsubscribe_url%%">y</a></body></html>', isHtml: true, unsubUrl: 'https://crm.de/u/1', company: 'F' }).html).not.toContain('%%preferences_url%%');
-    expect(composeEmail({ body: 'Hallo', unsubUrl: 'https://crm.de/u/1', company: 'Firma' }).text).toBe('Hallo\n\n--\nFirma\nAbmelden: https://crm.de/u/1');
+    expect(composeEmail({ body: 'Hallo', unsubUrl: 'https://crm.de/u/1', company: 'Firma' }).text).toBe('Hallo\n\n--\nFirma\nUnsubscribe: https://crm.de/u/1');
     // The switch in the settings.
     await t.api.put('/api/consent/settings', { footer_link: false });
     expect(t.app.services.consent.footerPrefsUrl(loc, c3.id)).toBe('');

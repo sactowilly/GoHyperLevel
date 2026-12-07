@@ -22,10 +22,10 @@ const channelOf = (v: unknown) => (CHANNELS.includes(String(v)) ? String(v) : 'e
 const TOOLS: Tool[] = [
   {
     name: 'ghl_campaign_ab_results',
-    title: 'A/B-Test einer Kampagne',
+    title: 'Campaign A/B test results',
     description:
-      'Ergebnis des A/B-Tests einer E-Mail-Kampagne: je Variante (A–D) Betreff, Gesendet, Öffnungen und Klicks von Personen (Maschinen zählen nicht), Käufer und Umsatz, dazu Einschätzung gegen das Original, Stand (Test läuft / wartet auf Entscheidung / Gewinner), Entscheidungszeit und – falls eingerichtet – die Erinnerung an Nicht-Öffner. Ohne campaign_id: die Kampagnen mit A/B-Test oder Erinnerung.',
-    inputSchema: { type: 'object', properties: { location_id: { type: 'string', description: 'Sub-account/project ID' }, campaign_id: { type: 'string', description: 'Kampagne; leer = Liste der Kampagnen mit Test' } }, additionalProperties: false },
+      'Results for an email campaign A/B test: subject, sends, human opens and clicks, buyers, and revenue for each variant (A–D), plus comparison with the original, test status, decision time, and any configured non-opener reminder. Without campaign_id, lists campaigns with a test or reminder.',
+    inputSchema: { type: 'object', properties: { location_id: { type: 'string', description: 'Sub-account/project ID' }, campaign_id: { type: 'string', description: 'Campaign ID; omit to list campaigns with a test' } }, additionalProperties: false },
     annotations: { readOnlyHint: true, openWorldHint: false },
     run: async (call, a) => {
       if (!a.campaign_id) {

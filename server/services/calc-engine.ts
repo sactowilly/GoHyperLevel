@@ -1,12 +1,12 @@
 /**
- * Gewinnrechner engine: "What do I earn at which price and how many customers, after all costs, fees and taxes?"
+ * Profit calculator engine: "What do I earn at which price and how many customers, after all costs, fees and taxes?"
  *
  * Pure functions on a plain JSON input (calc-spec.ts: defaults, JSON Schema, validation). No database, no I/O, no
  * dependencies on the rest of the app – the same file runs on the server (REST, MCP, scenarios) and in the browser
  * (instant recalculation), and can be packaged as a plugin for the Werkstatt/Marktplatz later.
  *
  * Model in one paragraph: a *cell* is one steady-state month with N active customers at one price variant. Customers
- * are spread over plans (Staffeln, Agentur-Stufen, Standort-Modell …) by a mix; each plan has a flat price, included
+ * are spread over plans (tiers, agency levels, location models, and more) by a mix; each plan has a flat price, included
  * units, a step price and a cap, applied to a distribution of units per customer. Revenue is net; USt is added per
  * customer segment (Inland, EU B2B reverse charge, EU B2C one-stop-shop) – payment fees fall on the *gross* charge.
  * Costs: variable per customer/user/unit, fixed per month, CAC for the customers that replace the churn. Taxes are
@@ -329,7 +329,7 @@ export function currentColumn(input: CalcInput): Column {
   const ref = Math.min(input.matrix.plan_index, input.pricing.plans.length - 1);
   const plans = input.pricing.plans;
   const single = plans.length === 1;
-  return { key: 'current', label: single ? eur(plans[ref].base_price) : 'Aktuelle Preise', price: plans[ref].base_price };
+  return { key: 'current', label: single ? eur(plans[ref].base_price) : 'Current prices', price: plans[ref].base_price };
 }
 
 // --- unit economics, break-even ---------------------------------------------------------------------------------------

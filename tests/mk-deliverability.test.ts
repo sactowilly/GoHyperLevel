@@ -251,7 +251,7 @@ describe('address checks', () => {
     expect(issues.find((i: any) => i.email === 'weg@keinmx.de').issues[0].code).toBe('no_mx');
     // Tagging the failed ones for a clean-up.
     const tagged = (await t.api.post('/api/email-validation/tag', {})).data;
-    expect(tagged.tag).toBe('E-Mail prüfen');
+    expect(tagged.tag).toBe('Check email');
     expect((await t.api.get(`/api/contacts/${nomx}`)).data.tags).toContain('E-Mail prüfen');
     expect((await t.api.get(`/api/contacts/${good}`)).data.tags).not.toContain('E-Mail prüfen');
     // A changed address is checked again.

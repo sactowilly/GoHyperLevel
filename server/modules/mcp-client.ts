@@ -589,7 +589,7 @@ export const mcpClientModule: Module = {
         const t = await tokenRequest(s.oauth.discovery.as, oauthClient(s), { grant_type: 'authorization_code', code, redirect_uri: s.oauth.client.redirect_uri, code_verifier: open(p.verifier), resource: s.oauth.discovery.resource }, fetcher(), !!s.allow_private);
         saveToken(s.id, { location_id: p.location_id, user_id: p.user_id }, t);
         save(s.id, { status: 'ok', last_error: '' });
-        app.services.audit?.({ ctx, action: 'mcp_client.connected', summary: `MCP-Server verbunden: ${s.name}`, userId: user.id, locationId: p.location_id ?? undefined, entityId: s.id });
+        app.services.audit?.({ ctx, action: 'mcp_client.connected', summary: `MCP server connected: ${s.name}`, userId: user.id, locationId: p.location_id ?? undefined, entityId: s.id });
         return back({ mcp: 'ok' });
       } catch (e) {
         save(s.id, { last_error: (e as Error).message.slice(0, 300) });
@@ -614,7 +614,7 @@ export const mcpClientModule: Module = {
       const row: Record<string, any> = { id: id(), location_id: null, transport: 'auto', auth: 'none', share: ['*'], created_by: ctx.user?.id ?? null, created_at: now(), updated_at: now(), ...patch };
       if (ctx.body.share !== undefined) row.share = cleanShare(ctx.body.share);
       db.insert('mcp_servers', row);
-      app.services.audit?.({ ctx, action: 'mcp_client.create', summary: `MCP-Server angelegt: ${row.name}`, entityId: row.id });
+      app.services.audit?.({ ctx, action: 'mcp_client.create', summary: `MCP server created: ${row.name}`, entityId: row.id });
       return out(get(row.id)!, ctx, true);
     });
     const cleanShare = (v: unknown): string[] => {
@@ -636,7 +636,7 @@ export const mcpClientModule: Module = {
       sessionOnly(ctx);
       const s = agencyOne(ctx);
       db.run('DELETE FROM mcp_servers WHERE id = ?', s.id);
-      app.services.audit?.({ ctx, action: 'mcp_client.delete', summary: `MCP-Server gelöscht: ${s.name}`, entityId: s.id });
+      app.services.audit?.({ ctx, action: 'mcp_client.delete', summary: `MCP server deleted: ${s.name}`, entityId: s.id });
       return { ok: true };
     });
     router.post('/api/agency/mcp-servers/:id/test', 'admin', async (ctx) => testServer(agencyOne(ctx), null, ctx.user?.id, true));
@@ -667,7 +667,7 @@ export const mcpClientModule: Module = {
       const patch = cleanInput(ctx, ctx.body);
       const row: Record<string, any> = { id: id(), location_id: ctx.locationId, transport: 'auto', auth: 'none', share: [], created_by: ctx.user?.id ?? null, created_at: now(), updated_at: now(), ...patch };
       db.insert('mcp_servers', row);
-      app.services.audit?.({ ctx, action: 'mcp_client.create', summary: `MCP-Server angelegt: ${row.name}`, locationId: ctx.locationId, entityId: row.id });
+      app.services.audit?.({ ctx, action: 'mcp_client.create', summary: `MCP server created: ${row.name}`, locationId: ctx.locationId, entityId: row.id });
       return out(get(row.id)!, ctx, true);
     });
     router.get('/api/mcp-servers/tools', 'location', (ctx) => ({
@@ -703,7 +703,7 @@ export const mcpClientModule: Module = {
       sessionOnly(ctx);
       const s = mine(ctx);
       db.run('DELETE FROM mcp_servers WHERE id = ?', s.id);
-      app.services.audit?.({ ctx, action: 'mcp_client.delete', summary: `MCP-Server gelöscht: ${s.name}`, locationId: ctx.locationId, entityId: s.id });
+      app.services.audit?.({ ctx, action: 'mcp_client.delete', summary: `MCP server deleted: ${s.name}`, locationId: ctx.locationId, entityId: s.id });
       return { ok: true };
     });
     router.post('/api/mcp-servers/:id/test', 'location', async (ctx) => {
@@ -831,13 +831,13 @@ export const mcpClientModule: Module = {
     const catalog: CatalogExtra = {
       entry: {
         key: 'mcp_client',
-        name: 'Externe MCP-Server',
+        name: 'External MCP servers',
         category: "AI",
         icon: 'bot',
         scope: 'both',
         setup: { location: 'apps/mcp', agency: 'agency/mcp-servers' },
-        description: 'Beliebige MCP-Server (GitHub, Notion, Linear, Atlassian, Zapier, Make, Stripe, Supabase, Sentry, Cloudflare, AnythingMCP …) als Werkzeuge für Workflows, den KI-Agenten und Claude/Codex über HyperLevels /mcp.',
-        credentials: 'Server-Adresse und – je nach Server – Token oder „Verbinden“ (OAuth) unter Agentur → MCP-Server oder Apps → MCP-Server; einzelne Werkzeuge freigeben.',
+        description: 'Connect external MCP servers (GitHub, Notion, Linear, Atlassian, Zapier, Make, Stripe, Supabase, Sentry, Cloudflare, AnythingMCP, and others) as tools for workflows, the AI agent, and Claude or Codex through HyperLevel’s /mcp endpoint.',
+        credentials: 'Add the server URL and, depending on the provider, a token or OAuth connection under Agency → MCP Servers or Apps → MCP Servers. Enable individual tools as needed.',
         docs: 'docs/mcp-client.md',
       },
       location: (_ctx, loc) => {

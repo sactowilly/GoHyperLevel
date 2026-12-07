@@ -26,7 +26,7 @@ describe('Business Profile helpers', () => {
   it('maps reviews (stars, anonymous, Google translations, replies)', () => {
     expect(normalizeReview({ name: 'accounts/1/locations/2/reviews/R', reviewId: 'R', starRating: 'FOUR', reviewer: { isAnonymous: true }, comment: '(Translated by Google) Great\n\n(Original)\nToll gemacht', createTime: '2026-01-02T03:04:05Z' })).toMatchObject({
       rating: 4,
-      author: 'Google-Nutzer',
+      author: 'Google user',
       text: 'Toll gemacht',
       published_at: '2026-01-02T03:04:05.000Z',
       reply_text: '',
@@ -36,7 +36,7 @@ describe('Business Profile helpers', () => {
   });
 
   it('builds local posts with optional image and button', () => {
-    expect(localPostBody({ summary: 'Hallo' })).toEqual({ languageCode: 'de', summary: 'Hallo', topicType: 'STANDARD' });
+    expect(localPostBody({ summary: 'Hello' })).toEqual({ languageCode: 'en', summary: 'Hello', topicType: 'STANDARD' });
     expect(localPostBody({ summary: 'Ruf an', cta_type: 'CALL', cta_url: 'https://x' })).toMatchObject({ callToAction: { actionType: 'CALL' } });
     expect(localPostBody({ summary: 'Ruf an', cta_type: 'CALL' }).callToAction).toEqual({ actionType: 'CALL' });
     expect(localPostBody({ summary: 'S', image_url: 'https://e.de/a.jpg', cta_type: 'BOOK', cta_url: 'https://e.de/b' })).toMatchObject({ media: [{ mediaFormat: 'PHOTO', sourceUrl: 'https://e.de/a.jpg' }], callToAction: { actionType: 'BOOK', url: 'https://e.de/b' } });
@@ -115,7 +115,7 @@ describe('Google Business Profile', () => {
     expect(rows.map((x) => [x.author, x.rating, x.text, x.reply_text])).toEqual([
       ['Anna Alt', 5, 'Super Arbeit', ''],
       ['Bernd Neu', 2, 'Zu spät gekommen', 'Das tut uns leid'],
-      ['Google-Nutzer', 4, 'Toll', ''],
+      ['Google user', 4, 'Toll', ''],
     ]);
     expect(rows[0]).toMatchObject({ id: annaId, review_key: 'accounts/111/locations/222/reviews/R1' });
     await t.app.events.flush();
@@ -148,7 +148,7 @@ describe('Google Business Profile', () => {
     expect(r.status).toBe(200);
     expect(r.data).toMatchObject({ state: 'LIVE', source: 'manuell', cta_type: 'BOOK' });
     expect(calls(/\/localPosts$/, 'POST').pop()!.body).toEqual({
-      languageCode: 'de',
+      languageCode: 'en',
       summary: 'Herbstaktion: 10 % auf Innenanstrich',
       topicType: 'STANDARD',
       callToAction: { actionType: 'BOOK', url: 'https://example.com/termin' },
@@ -162,7 +162,7 @@ describe('Google Business Profile', () => {
     expect((await t.api.get('/api/google-reviews/posts')).data).toHaveLength(1);
   });
 
-  it('offers the workflow action "Google-Beitrag erstellen"', async () => {
+  it('offers the workflow action "Create Google post"', async () => {
     expect((await t.api.get('/api/workflows/meta')).data.steps).toContain('google_post');
     const contact = (await t.api.post('/api/contacts', { first_name: 'Karla', email: 'karla@example.com' })).data;
     const wf = (await t.api.post('/api/workflows', { name: 'Danke-Post', trigger: { type: 'manual', config: {} }, steps: [{ id: 's1', type: 'google_post', body: 'Danke an {{contact.first_name}} für den Auftrag!', cta_type: 'LEARN_MORE', cta_url: 'https://example.com' }] })).data;
@@ -170,8 +170,8 @@ describe('Google Business Profile', () => {
     expect((await t.api.post(`/api/workflows/${wf.id}/enroll`, { contact_ids: [contact.id] })).data.enrolled).toBe(1);
     expect(calls(/\/localPosts$/, 'POST').pop()!.body).toMatchObject({ summary: 'Danke an Karla für den Auftrag!', callToAction: { actionType: 'LEARN_MORE', url: 'https://example.com' } });
     const runs = (await t.api.get(`/api/workflows/${wf.id}/runs`)).data;
-    expect(JSON.stringify(runs)).toContain('Google-Beitrag veröffentlicht');
-    expect(t.app.db.get(`SELECT source FROM google_posts ORDER BY created_at DESC LIMIT 1`)!.source).toBe('Workflow');
+    expect(JSON.stringify(runs)).toContain('Google post published');
+    expect(t.app.db.get(`SELECT source FROM google_posts ORDER BY created_at DESC LIMIT 1`)!.source).toBe('workflow');
   });
 
   it('has MCP tools to reply and to post', async () => {
@@ -194,7 +194,7 @@ describe('Google Business Profile', () => {
     fake.g.gbpDenied = true;
     const r = await t.api.post('/api/google-reviews/sync');
     expect(r.status).toBe(502);
-    expect(r.data.error).toContain('freigeschaltet');
+    expect(r.data.error).toContain('enable the Business Profile APIs');
     fake.g.gbpDenied = false;
     t.app.db.run('UPDATE google_places SET api_key = NULL, last_sync_at = ? WHERE location_id = ?', new Date(Date.now() - 25 * 3600_000).toISOString(), loc);
     const n = calls(/\/locations\/222\/reviews\?/, 'GET').length;

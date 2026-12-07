@@ -16,7 +16,7 @@ import type { Tool } from './mcp.js';
  * see services/email-design.ts); this module only adds what the editor needs around them.
  */
 
-const SAMPLE_CONTACT = { first_name: 'Max', last_name: 'Mustermann', name: 'Max Mustermann', full_name: 'Max Mustermann', email: 'max@example.com', phone: '+49 151 23456789', company_name: "Sample Ltd", custom: {} };
+const SAMPLE_CONTACT = { first_name: 'Alex', last_name: 'Morgan', name: 'Alex Morgan', full_name: 'Alex Morgan', email: 'alex@example.com', phone: '+1 555 010 2000', company_name: 'Sample Ltd', custom: {} };
 
 /** At most this many test mails per sub-account and 10 minutes (no misuse as a mail relay). */
 const TEST_LIMIT = 20;
@@ -25,8 +25,8 @@ const testHits = new Map<string, number[]>();
 const TOOLS: Tool[] = [
   {
     name: 'ghl_list_email_templates',
-    title: 'E-Mail-Vorlagen',
-    description: 'E-Mail- und SMS-Vorlagen eines Projekts (ohne HTML). has_design = mit dem Drag-and-drop-Builder gestaltet. Startvorlagen des Builders: starters.',
+    title: 'Email templates',
+    description: 'List email and SMS templates for a project (without HTML). has_design indicates a template created with the drag-and-drop builder. Builder starter templates are returned in starters.',
     inputSchema: { type: 'object', properties: { location_id: { type: 'string', description: 'Sub-account/project ID' } }, additionalProperties: false },
     annotations: { readOnlyHint: true, openWorldHint: false },
     run: async (call, a) => {
@@ -40,14 +40,14 @@ const TOOLS: Tool[] = [
   },
   {
     name: 'ghl_save_email_template',
-    title: 'E-Mail-Vorlage speichern',
+    title: 'Save email template',
     description:
-      'Legt eine E-Mail-Vorlage an (ohne id) oder ändert sie. Entweder body (Text oder HTML mit is_html) oder design (Builder-JSON: {settings: {width, background, contentBackground, fontFamily, textColor, linkColor, fontSize, preheader}, sections: [{columns: [{blocks: [{type: heading|text|image|button|divider|spacer|social|video|html|footer, props, style}]}], widths}]}) oder starter (Schlüssel aus ghl_list_email_templates → starters) als Ausgangspunkt. Text-Blöcke: **fett**, *kursiv*, [Link](https://…), Listen mit "- ". Platzhalter wie {{contact.first_name|du}} bleiben erhalten; das HTML rendert der Server.',
+      'Create an email template (omit id) or update an existing one. Provide body (text or HTML with is_html), design (builder JSON: {settings: {width, background, contentBackground, fontFamily, textColor, linkColor, fontSize, preheader}, sections: [{columns: [{blocks: [{type: heading|text|image|button|divider|spacer|social|video|html|footer, props, style}]}], widths}]}), or a starter key from starters returned by ghl_list_email_templates. Text blocks support **bold**, *italic*, [links](https://…), and lists using "- ". Placeholders such as {{contact.first_name}} are preserved; the server renders the HTML.',
     inputSchema: {
       type: 'object',
       properties: {
         location_id: { type: 'string' },
-        id: { type: 'string', description: 'Vorlage ändern statt neu anlegen' },
+        id: { type: 'string', description: 'Update an existing template instead of creating one' },
         name: { type: 'string' },
         subject: { type: 'string' },
         body: { type: 'string' },
@@ -104,7 +104,7 @@ export const emailBuilderModule: Module = {
 
     router.post('/api/email-builder/test', 'location', async (ctx) => {
       const loc = app.location(ctx.locationId)!;
-      const to = normalizeEmail(str(ctx.body.to, 'Empfänger', { required: true, max: 200 }));
+      const to = normalizeEmail(str(ctx.body.to, 'Recipient', { required: true, max: 200 }));
       if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(to)) throw bad("Invalid email address");
       const design: EmailDesign = parseDesign(ctx.body.design);
       const t = Date.now();

@@ -16,15 +16,15 @@ const BASE = 'https://api.hubapi.com';
 export const HUBSPOT_PARTS = ['owners', 'contacts', 'companies', 'deals', 'notes', 'tasks', 'engagements', 'tickets', 'lists'] as const;
 export type HubSpotPart = (typeof HUBSPOT_PARTS)[number];
 export const PART_LABELS: Record<HubSpotPart, string> = {
-  owners: 'Owner → Nutzer (per E-Mail)',
-  contacts: 'Kontakte inkl. Eigenschaften → eigene Felder',
+  owners: 'Owners → users (matched by email)',
+  contacts: 'Contacts, including properties → custom fields',
   companies: "Companies",
-  deals: 'Deals mit Pipelines und Stufen',
+  deals: 'Deals with pipelines and stages',
   notes: "Notes",
   tasks: "Tasks",
-  engagements: 'Anrufe, E-Mails, Meetings → Aktivitäten',
-  tickets: 'Tickets (wenn ein Helpdesk-Modul da ist)',
-  lists: 'Listen → Tags',
+  engagements: 'Calls, emails, meetings → activities',
+  tickets: 'Tickets (if a help desk module is available)',
+  lists: 'Lists → tags',
 };
 
 /** Steps in run order; a part may have several (engagements = calls, emails, meetings). */
@@ -97,14 +97,14 @@ export class HubSpotClient {
           signal: AbortSignal.timeout(this.opts.timeoutMs ?? 30_000),
         });
       } catch (e) {
-        if (attempt >= max) throw new HubSpotError(0, `HubSpot nicht erreichbar: ${(e as Error).message}`, path);
+        if (attempt >= max) throw new HubSpotError(0, `HubSpot is unreachable: ${(e as Error).message}`, path);
         const wait = Math.min(1000 * 2 ** attempt, 30_000);
         this.waits.push(wait);
         await sleep(wait);
         continue;
       }
       if (r.status === 429 || r.status >= 500) {
-        if (attempt >= max) throw new HubSpotError(r.status, r.status === 429 ? 'HubSpot-Limit erreicht – bitte später fortsetzen' : `HubSpot antwortet mit ${r.status}`, path);
+        if (attempt >= max) throw new HubSpotError(r.status, r.status === 429 ? 'HubSpot rate limit reached; try again later' : `HubSpot returned status ${r.status}`, path);
         const ra = Number(r.headers.get('retry-after'));
         const wait = Number.isFinite(ra) && ra > 0 ? Math.min(ra * 1000, 60_000) : Math.min(1000 * 2 ** attempt, 30_000);
         this.waits.push(wait);
@@ -113,7 +113,7 @@ export class HubSpotClient {
       }
       const j: any = await r.json().catch(() => ({}));
       if (!r.ok) {
-        const msg = r.status === 401 ? 'HubSpot-Token ungültig oder abgelaufen' : r.status === 403 ? `Fehlende Berechtigung (Scope) für ${path.split('?')[0]}` : r.status === 404 ? `Bei HubSpot nicht vorhanden (${path.split('?')[0]})` : j.message || `HTTP ${r.status}`;
+        const msg = r.status === 401 ? 'HubSpot token is invalid or expired' : r.status === 403 ? `Missing permission (scope) for ${path.split('?')[0]}` : r.status === 404 ? `Not found in HubSpot (${path.split('?')[0]})` : j.message || `HTTP ${r.status}`;
         throw new HubSpotError(r.status, msg, path, j.category);
       }
       if (this.opts.pauseMs) await sleep(this.opts.pauseMs);
@@ -324,7 +324,7 @@ export async function runHubSpotImport(app: App, locationId: string, client: Hub
     } catch (e) {
       if (e instanceof Cancelled) throw e;
       if (e instanceof HubSpotError && (e.status === 403 || e.status === 404)) {
-        note(`${step}: übersprungen – ${e.message}`);
+        note(`${step}: skipped – ${e.message}`);
       } else throw e;
     }
     p.done_steps.push(step);
@@ -346,10 +346,10 @@ export async function runHubSpotImport(app: App, locationId: string, client: Hub
             count('owners');
           } else {
             skip('owners');
-            note(`Owner ohne passenden Nutzer: ${[o.firstName, o.lastName].filter(Boolean).join(' ') || o.email || o.id}`);
+            note(`Owner has no matching user: ${[o.firstName, o.lastName].filter(Boolean).join(' ') || o.email || o.id}`);
           }
         });
-        hooks.log(`Owner: ${p.counts.owners ?? 0} zugeordnet, ${p.skipped.owners ?? 0} ohne Nutzer`);
+        hooks.log(`Owners: ${p.counts.owners ?? 0} assigned, ${p.skipped.owners ?? 0} without a matching user`);
         return;
       }
       case 'properties': {
@@ -378,13 +378,13 @@ export async function runHubSpotImport(app: App, locationId: string, client: Hub
           }
         });
         count('custom_fields', n);
-        hooks.log(`Eigenschaften → eigene Felder: ${n}`);
+        hooks.log(`Properties → custom fields: ${n}`);
         return;
       }
       case 'companies': {
         await paged(client, '/crm/v3/objects/companies', { properties: 'name,domain,website,phone,address,city,zip,country,industry' }, p, hooks, async (o) => {
           const pr = o.properties ?? {};
-          const name = String(pr.name || pr.domain || `Firma ${o.id}`);
+          const name = String(pr.name || pr.domain || `Company ${o.id}`);
           let local = '';
           if (companies) {
             local =
@@ -406,8 +406,8 @@ export async function runHubSpotImport(app: App, locationId: string, client: Hub
           ids.set('company', o.id, local, name);
           count('companies');
         });
-        if (!companies) note('Firmen: kein Firmen-Modul – der Firmenname wird beim Kontakt (Feld „Firma“) eingetragen');
-        hooks.log(`Firmen: ${p.counts.companies ?? 0}`);
+        if (!companies) note('Companies: no company module is available; the company name will be added to the contact’s Company field');
+        hooks.log(`Companies: ${p.counts.companies ?? 0}`);
         return;
       }
       case 'contacts': {
@@ -444,7 +444,7 @@ export async function runHubSpotImport(app: App, locationId: string, client: Hub
           }
           count('contacts');
         });
-        hooks.log(`Kontakte: ${p.counts.contacts ?? 0}`);
+        hooks.log(`Contacts: ${p.counts.contacts ?? 0}`);
         return;
       }
       case 'lists': {
@@ -458,7 +458,7 @@ export async function runHubSpotImport(app: App, locationId: string, client: Hub
         }
         for (const l of lists) {
           if (hooks.cancelled()) throw new Cancelled("Paused");
-          const tag = String(l.name ?? `Liste ${l.listId}`).trim().slice(0, 80);
+          const tag = String(l.name ?? `List ${l.listId}`).trim().slice(0, 80);
           let after: string | undefined;
           let members = 0;
           for (let page = 0; page < 100_000; page++) {
@@ -478,7 +478,7 @@ export async function runHubSpotImport(app: App, locationId: string, client: Hub
           count('lists');
           count('list_members', members);
         }
-        hooks.log(`Listen → Tags: ${p.counts.lists ?? 0} (${p.counts.list_members ?? 0} Zuordnungen)`);
+        hooks.log(`Lists → tags: ${p.counts.lists ?? 0} (${p.counts.list_members ?? 0} memberships)`);
         return;
       }
       case 'pipelines': {
@@ -537,7 +537,7 @@ export async function runHubSpotImport(app: App, locationId: string, client: Hub
           }
           count('deals');
         });
-        hooks.log(`Deals: ${p.counts.deals ?? 0}${p.skipped.deals_no_contact ? ` (${p.skipped.deals_no_contact} ohne Kontakt übersprungen)` : ''}`);
+        hooks.log(`Deals: ${p.counts.deals ?? 0}${p.skipped.deals_no_contact ? ` (${p.skipped.deals_no_contact} skipped because they have no contact)` : ''}`);
         return;
       }
       case 'notes': {
@@ -559,7 +559,7 @@ export async function runHubSpotImport(app: App, locationId: string, client: Hub
           }
           count('notes');
         });
-        hooks.log(`Notizen: ${p.counts.notes ?? 0}`);
+        hooks.log(`Notes: ${p.counts.notes ?? 0}`);
         return;
       }
       case 'tasks': {
@@ -584,7 +584,7 @@ export async function runHubSpotImport(app: App, locationId: string, client: Hub
           }
           count('tasks');
         });
-        hooks.log(`Aufgaben: ${p.counts.tasks ?? 0}`);
+        hooks.log(`Tasks: ${p.counts.tasks ?? 0}`);
         return;
       }
       case 'calls':
@@ -592,7 +592,7 @@ export async function runHubSpotImport(app: App, locationId: string, client: Hub
       case 'meetings': {
         const cfg = {
           calls: { props: 'hs_call_title,hs_call_body,hs_call_direction,hs_call_duration,hs_call_status,hs_timestamp', label: "Call", title: 'hs_call_title', body: 'hs_call_body' },
-          emails: { props: 'hs_email_subject,hs_email_text,hs_email_direction,hs_timestamp', label: 'E-Mail', title: 'hs_email_subject', body: 'hs_email_text' },
+          emails: { props: 'hs_email_subject,hs_email_text,hs_email_direction,hs_timestamp', label: 'Email', title: 'hs_email_subject', body: 'hs_email_text' },
           meetings: { props: 'hs_meeting_title,hs_meeting_body,hs_meeting_start_time,hs_meeting_end_time,hs_timestamp', label: 'Meeting', title: 'hs_meeting_title', body: 'hs_meeting_body' },
         }[step]!;
         const type = `hubspot.${step.slice(0, -1)}`;
@@ -620,7 +620,7 @@ export async function runHubSpotImport(app: App, locationId: string, client: Hub
       case 'tickets': {
         const importer = app.services.ticketsImport;
         if (typeof importer !== 'function') {
-          note('Tickets übersprungen – kein Helpdesk-Modul installiert (app.services.ticketsImport fehlt)');
+          note('Tickets skipped because no help desk module is installed (app.services.ticketsImport is unavailable)');
           return;
         }
         const tp = await client.req('GET', '/crm/v3/pipelines/tickets').catch(() => ({ results: [] }));
@@ -683,7 +683,7 @@ export async function hubspotDryRun(app: App, locationId: string, client: HubSpo
   if (parts.includes('companies')) await add('companies', 'companies', "Companies", () => total('companies'), 'company');
   if (parts.includes('contacts')) await add('contacts', 'contacts', "Contacts", () => total('contacts'));
   if (parts.includes('lists'))
-    await add('lists', 'lists', 'Listen', async () => {
+    await add('lists', 'lists', 'Lists', async () => {
       const j = await client.req('POST', '/crm/v3/lists/search', { body: { count: 1, offset: 0, query: '' } });
       return Number(j.total ?? (j.lists ?? []).length);
     });
@@ -695,9 +695,9 @@ export async function hubspotDryRun(app: App, locationId: string, client: HubSpo
   if (parts.includes('tasks')) await add('tasks', 'tasks', "Tasks", () => total('tasks'));
   if (parts.includes('engagements')) {
     await add('engagements', 'calls', "Calls", () => total('calls'), 'calls');
-    await add('engagements', 'emails', 'E-Mails', () => total('emails'), 'emails');
+    await add('engagements', 'emails', 'Emails', () => total('emails'), 'emails');
     await add('engagements', 'meetings', 'Meetings', () => total('meetings'), 'meetings');
   }
-  if (parts.includes('tickets')) await add('tickets', 'tickets', typeof app.services.ticketsImport === 'function' ? 'Tickets' : 'Tickets (werden übersprungen – kein Helpdesk-Modul)', () => total('tickets'));
+  if (parts.includes('tickets')) await add('tickets', 'tickets', typeof app.services.ticketsImport === 'function' ? 'Tickets' : 'Tickets (will be skipped; no help desk module is installed)', () => total('tickets'));
   return rows.map((r) => ({ ...r, new: r.hubspot === null ? null : Math.max(0, r.hubspot - r.imported) }));
 }

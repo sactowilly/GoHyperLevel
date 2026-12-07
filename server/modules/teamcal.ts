@@ -80,7 +80,7 @@ export const teamCalModule: Module = {
   ],
   register(app) {
     const { db, router } = app;
-    Object.assign(PUSH_KINDS, { booking: { label: 'Neue und geänderte Termine, bei denen ich Gastgeber bin', perm: 'calendars' } });
+    Object.assign(PUSH_KINDS, { booking: { label: 'New and updated appointments where I am a host', perm: 'calendars' } });
 
     // --- hooks the plain calendars call (modules/calendars.ts) ------------------------------------------------------
     /** Rules and hosts of a booking: payment and required questions can't be skipped through the old API; teams pick the host. */
@@ -247,11 +247,11 @@ export const teamCalModule: Module = {
       if (b.members !== undefined) setMembers(app, ctx.locationId, cal.id, b.members);
       const members = membersOf(app, cal.id);
       if ((next.kind === 'round_robin' || next.kind === 'collective') && !members.length) throw bad("Round robin and collective need at least one person");
-      if (next.kind === 'collective' && members.length < 2) warnings.push('Ein Kollektiv-Termin mit nur einer Person verhält sich wie ein Einzeltermin.');
-      if (next.video === 'zoom' && !app.services.connectorConfig?.(ctx.locationId, 'zoom')) warnings.push('Zoom ist noch nicht eingerichtet (Apps → Direkt-Verbindungen) – bis dahin gibt es keinen Link.');
+      if (next.kind === 'collective' && members.length < 2) warnings.push('A group appointment with one person works like an individual appointment.');
+      if (next.video === 'zoom' && !app.services.connectorConfig?.(ctx.locationId, 'zoom')) warnings.push('Zoom is not connected yet (Apps → Direct connections), so no meeting link can be created.');
       if (next.video === 'meet' || next.video === 'teams') {
         const want = next.video === 'meet' ? 'google' : 'microsoft';
-        if (!members.some((m) => connections(m.user_id)[want === 'google' ? 'google' : 'microsoft'])) warnings.push(`${next.video === 'meet' ? 'Google Meet' : 'Microsoft Teams'} braucht eine verbundene ${next.video === 'meet' ? 'Google' : 'Outlook'}-Verbindung bei mindestens einem Gastgeber (Einstellungen → Mein Konto).`);
+        if (!members.some((m) => connections(m.user_id)[want === 'google' ? 'google' : 'microsoft'])) warnings.push(`${next.video === 'meet' ? 'Google Meet' : 'Microsoft Teams'} needs a connected ${next.video === 'meet' ? 'Google' : 'Outlook'} account for at least one host (Settings → My account).`);
       }
       saveConfig(app, ctx.locationId, cal.id, next);
       return { ...summary(ctx, cal), config: getConfig(app, cal.id), members: membersOf(app, cal.id), warnings };
@@ -349,7 +349,7 @@ export const teamCalModule: Module = {
         location_id: ctx.locationId,
         name,
         slug: uniqueRouteSlug(String(b.slug || name)),
-        question: String(b.question ?? 'Wobei können wir helfen?').trim().slice(0, 200) || 'Wobei können wir helfen?',
+        question: String(b.question ?? 'How can we help?').trim().slice(0, 200) || 'How can we help?',
         intro: String(b.intro ?? '').trim().slice(0, 1000),
         options: cleanOptions(b.options, ctx.locationId),
         color: /^#[0-9a-f]{6}$/i.test(b.color ?? '') ? b.color : '#2563eb',

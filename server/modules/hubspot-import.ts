@@ -104,7 +104,7 @@ export const hubspotImportModule: Module = {
 
     router.put('/api/import/hubspot/connection', 'location', async (ctx) => {
       uiOnly(ctx);
-      const t = str(ctx.body.token, 'HubSpot-Token', { required: true, max: 500 });
+      const t = str(ctx.body.token, 'HubSpot token', { required: true, max: 500 });
       const timeoutMs = app.services.hubspotCheckTimeoutMs ?? CHECK_TIMEOUT_MS;
       const check = new HubSpotClient(t, { fetch: app.services.hubspotFetch, maxRetries: 0, timeoutMs });
       let info: any;
@@ -114,7 +114,7 @@ export const hubspotImportModule: Module = {
         const status = e instanceof HubSpotError ? e.status : 0;
         // No answer, rate limit or HubSpot error: the token may be fine – a gateway error, not a bad request.
         if (status === 0) throw new HttpError(502, `HubSpot is not reachable (no answer within ${Math.max(1, Math.round(timeoutMs / 1000))} seconds); please try again later`);
-        if (status === 429 || status >= 500) throw new HttpError(502, `HubSpot is not available right now (${status === 429 ? 'Limit erreicht' : `Fehler ${status}`}); please try again later`);
+        if (status === 429 || status >= 500) throw new HttpError(502, `HubSpot is not available right now (${status === 429 ? 'rate limit reached' : `error ${status}`}); please try again later`);
         throw bad(e instanceof HubSpotError ? e.message : `The HubSpot token could not be checked: ${(e as Error).message}`);
       }
       const row = { token_sealed: sealSecret(app, t), token_hint: `…${t.slice(-4)}`, portal_id: String(info.portalId ?? ''), ui_domain: String(info.uiDomain ?? ''), time_zone: String(info.timeZone ?? ''), currency: String(info.companyCurrency ?? ''), updated_at: now() };
@@ -166,7 +166,7 @@ export const hubspotImportModule: Module = {
         })
         .catch((e) => {
           const paused = e instanceof Cancelled;
-          say(paused ? 'Pausiert – mit „Fortsetzen“ geht es an derselben Stelle weiter' : `Abgebrochen: ${(e as Error).message}`);
+          say(paused ? 'Paused — resume to continue from the same point' : `Cancelled: ${(e as Error).message}`);
           db.run(`UPDATE hubspot_jobs SET status = ?, error = ?, updated_at = ? WHERE id = ?`, paused ? 'interrupted' : 'failed', paused ? null : (e as Error).message, now(), jobId);
         })
         .finally(() => running.delete(loc));

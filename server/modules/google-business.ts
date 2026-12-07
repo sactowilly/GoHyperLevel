@@ -11,7 +11,7 @@ import { connectionOut, type OAuthConnection } from './oauth-connect.js';
  * Google Business Profile for a sub-account (OAuth connection per location, see oauth-connect):
  * pick the business location, read all reviews with their replies (feeds google-reviews instead of
  * the Places API), reply / edit / delete replies from the Bewertungen page and publish local posts
- * (text, image, call-to-action) – also as workflow action "Google-Beitrag erstellen" and MCP tools.
+ * (text, image, call-to-action) – also as the "Create Google post" workflow action and MCP tools.
  * Google must approve Business Profile API access for the Cloud project.
  */
 
@@ -20,16 +20,16 @@ export const GOOGLE_POST_ACTION = 'google_post';
 const TOOLS: Tool[] = [
   {
     name: 'ghl_reply_google_review',
-    title: 'Auf Google-Bewertung antworten',
+    title: 'Reply to a Google review',
     description:
-      'Antwortet öffentlich auf eine Google-Rezension (oder ändert die Antwort; mit delete: true wird sie gelöscht). Braucht ein verbundenes Google-Unternehmensprofil. review_id kommt aus ghl_google_reviews.',
+      'Publishes a public reply to a Google review, updates an existing reply, or deletes it when delete=true. Requires a connected Google Business Profile. Get review_id from ghl_google_reviews.',
     inputSchema: {
       type: 'object',
       properties: {
         location_id: { type: 'string', description: 'Sub-account/project ID (from ghl_list_projects)' },
-        review_id: { type: 'string', description: 'ID der Rezension (aus ghl_google_reviews)' },
-        reply: { type: 'string', description: 'Antworttext (höflich, ohne persönliche Daten, max. 4096 Zeichen)' },
-        delete: { type: 'boolean', description: 'true = vorhandene Antwort löschen' },
+        review_id: { type: 'string', description: 'Review ID (from ghl_google_reviews)' },
+        reply: { type: 'string', description: 'Reply text; be polite and do not include personal data. Maximum 4,096 characters.' },
+        delete: { type: 'boolean', description: 'Set true to delete the existing reply' },
       },
       required: ['location_id', 'review_id'],
       additionalProperties: false,
@@ -44,15 +44,15 @@ const TOOLS: Tool[] = [
   {
     name: 'ghl_create_google_post',
     title: "Create Google post",
-    description: 'Veröffentlicht sofort einen Beitrag im Google-Unternehmensprofil des Projekts (Text, optional Bild-URL und Button). Braucht ein verbundenes Unternehmensprofil.',
+    description: 'Immediately publishes a post to the project’s Google Business Profile (text, optional image URL, and button). Requires a connected profile.',
     inputSchema: {
       type: 'object',
       properties: {
         location_id: { type: 'string', description: 'Sub-account/project ID (from ghl_list_projects)' },
-        text: { type: 'string', description: 'Beitragstext, max. 1500 Zeichen' },
-        image_url: { type: 'string', description: 'Optional: öffentlich erreichbare https-Bild-URL (JPG/PNG)' },
-        cta_type: { type: 'string', enum: [...CTA_TYPES], description: 'Optional: Button – LEARN_MORE, BOOK, ORDER, SHOP, SIGN_UP oder CALL' },
-        cta_url: { type: 'string', description: 'Ziel-URL des Buttons (nicht bei CALL)' },
+        text: { type: 'string', description: 'Post text, up to 1,500 characters' },
+        image_url: { type: 'string', description: 'Optional public HTTPS image URL (JPG or PNG)' },
+        cta_type: { type: 'string', enum: [...CTA_TYPES], description: 'Optional button: LEARN_MORE, BOOK, ORDER, SHOP, SIGN_UP, or CALL' },
+        cta_url: { type: 'string', description: 'Button destination URL; not used with CALL' },
       },
       required: ['location_id', 'text'],
       additionalProperties: false,
@@ -307,7 +307,7 @@ export const googleBusinessModule: Module = {
       [GOOGLE_POST_ACTION]: async (run: any, step: any, vars: Record<string, any>) => {
         const input = cleanPost({ summary: render(String(step.body ?? ''), vars).slice(0, 1500), image_url: step.image_url, cta_type: step.cta_type, cta_url: render(String(step.cta_url ?? ''), vars) });
         const row = await createPost(run.location_id, input, "workflow");
-        return `Google-Beitrag veröffentlicht${row.state ? ` (${row.state})` : ''}`;
+        return `Google post published${row.state ? ` (${row.state})` : ''}`;
       },
     };
   },

@@ -70,14 +70,14 @@ export function quoteFigures(doc: QuoteDoc, mode: TaxMode = 'standard'): { max_n
 }
 
 const eur = (c: number) => `${(c / 100).toLocaleString('en-GB', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} €`;
-const pct = (n: number) => `${String(r1(n)).replace('.', ',')} %`;
+const pct = (n: number) => String(r1(n));
 
 /** Why a quote needs approval under a rule (empty: it does not). */
 export function approvalReasons(rule: ApprovalRule, f: { max_net_cents: number; max_discount_percent: number }): string[] {
   if (!rule.enabled) return [];
   const out: string[] = [];
-  if (rule.min_net_cents !== null && f.max_net_cents > rule.min_net_cents) out.push(`Netto-Summe ${eur(f.max_net_cents)} über ${eur(rule.min_net_cents)}`);
-  if (rule.max_discount_percent !== null && f.max_discount_percent > rule.max_discount_percent) out.push(`Rabatt ${pct(f.max_discount_percent)} über ${pct(rule.max_discount_percent)}`);
+  if (rule.min_net_cents !== null && f.max_net_cents > rule.min_net_cents) out.push(`Net amount ${eur(f.max_net_cents)} exceeds ${eur(rule.min_net_cents)}`);
+  if (rule.max_discount_percent !== null && f.max_discount_percent > rule.max_discount_percent) out.push(`Discount ${pct(f.max_discount_percent)}% exceeds ${pct(rule.max_discount_percent)}%`);
   return out;
 }
 

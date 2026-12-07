@@ -40,7 +40,7 @@ const TOOLS: Tool[] = [
     name: 'ghl_invoice_credit_note',
     title: 'Create credit note / invoice correction',
     description:
-      'Erstellt eine Teil-Gutschrift (Rechnungskorrektur) zu einer festgeschriebenen Rechnung. items positiv angeben (Menge × Preis netto, gutzuschreibender Betrag) – gespeichert wird negativ, mit Verweis auf die Rechnung. Standard: Entwurf; mit finalise=true gleich festschreiben (Nummer, Buchung). Die Summe aller Gutschriften darf die Rechnung nicht übersteigen. remainder=true statt items: „Restbetrag gutschreiben“ – je Steuersatz das, was noch nicht gutgeschrieben ist (so wird der Rest einer Rechnung mit Gutschriften aufgehoben; eine Stornorechnung ist dann nicht mehr möglich).',
+      'Create a partial credit note (invoice correction) for a finalised invoice. Provide positive items (quantity × net price, the amount to credit); stored amounts are negative and reference the invoice. By default, this creates a draft; set finalise=true to issue it immediately with a number and accounting entry. Total credits cannot exceed the invoice amount. Use remainder=true instead of items to credit the remaining amount by tax rate. Once the remainder is credited, the invoice can no longer be cancelled with a credit invoice.',
     inputSchema: {
       type: 'object',
       properties: {

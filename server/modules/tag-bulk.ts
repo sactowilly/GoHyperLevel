@@ -38,8 +38,8 @@ const renameSql = (from: string[]) =>
 const TOOLS: Tool[] = [
   {
     name: 'ghl_tags_usage',
-    title: 'Tags mit Nutzung auflisten',
-    description: 'Alle Tags des Sub-Accounts mit Farbe, Kategorie und Nutzung: Anzahl Kontakte, Workflows und Smart Lists, die den Tag nennen. Ungenutzte Tags haben überall 0.',
+    title: 'List tags and usage',
+    description: 'List all sub-account tags with color, category, and usage: the number of contacts, workflows, and smart lists that reference each tag. Unused tags have zero everywhere.',
     inputSchema: { type: 'object', properties: { location_id: { type: 'string' }, unused_only: { type: 'boolean' } }, additionalProperties: false },
     annotations: { readOnlyHint: true, openWorldHint: false },
     run: async (call, a) => {
@@ -49,9 +49,9 @@ const TOOLS: Tool[] = [
   },
   {
     name: 'ghl_tags_bulk',
-    title: 'Tags umbenennen, zusammenführen, löschen, färben',
+    title: 'Rename, merge, delete, or color tags',
     description:
-      'Massenpflege von Tags (IDs aus ghl_tags_usage). action: rename (ids=[eine ID], name), merge (ids = Quellen, into = Ziel-Tag-ID; die Quellen verschwinden, ihre Kontakte bekommen das Ziel), delete (ids; der Tag verschwindet von allen Kontakten), color (ids, color #rrggbb oder leer), category (ids, category_id oder leer). Löst keine Tag-Workflows aus; jede Aktion ist ein Eintrag im Verlauf (rückgängig machbar).',
+      'Manage tags in bulk (use IDs from ghl_tags_usage). action: rename (ids=[one ID], name), merge (ids = source IDs, into = target tag ID; sources are removed and their contacts receive the target), delete (ids; removes tags from all contacts), color (ids, color #rrggbb or empty), category (ids, category_id or empty). Does not trigger tag workflows; each action is recorded in history and can be undone.',
     inputSchema: {
       type: 'object',
       properties: {
@@ -192,7 +192,7 @@ export const tagBulkModule: Module = {
     // --- undo: one entry per request; the `tag` entity (services/undo-entities.ts) remembers the contacts carrying each tag ----------
     const undo = app.services.undo as { track(rule: unknown): void } | undefined;
     if (undo) {
-      const LABEL: Record<string, string> = { rename: 'umbenannt', merge: 'zusammengeführt', delete: 'gelöscht', color: 'neu gefärbt', category: 'neu einsortiert' };
+      const LABEL: Record<string, string> = { rename: 'renamed', merge: 'merged', delete: 'deleted', color: 'recolored', category: 'recategorized' };
       undo.track({
         method: 'POST',
         pattern: '/api/tags/bulk',
@@ -201,7 +201,7 @@ export const tagBulkModule: Module = {
         action: (_b: unknown, a: unknown) => (!a ? 'delete' : 'bulk'),
         groupLabel: (ctx: Ctx) => {
           const n = bodyIds(ctx.body).length;
-          return `${n} ${n === 1 ? 'Tag' : 'Tags'} ${LABEL[String(ctx.body?.action)] ?? 'geändert'}`;
+          return `${n} ${n === 1 ? 'tag' : 'tags'} ${LABEL[String(ctx.body?.action)] ?? 'updated'}`;
         },
       });
     }

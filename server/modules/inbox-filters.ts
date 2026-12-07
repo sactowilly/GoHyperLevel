@@ -41,14 +41,14 @@ export function cleanSnippet(s: string): string {
 const TOOLS: Tool[] = [
   {
     name: 'ghl_search_messages',
-    title: 'Nachrichten durchsuchen (Volltext)',
+    title: 'Search messages (full text)',
     description:
-      'Volltextsuche über alle Nachrichten aller Kanäle (E-Mail, SMS, Chat, WhatsApp …) des Sub-Accounts: findet Wörter in Betreff und Text (Wortanfänge genügen), mit Ausschnitt, Kanal, Richtung, Datum, Kontakt und Konversations-ID. Optional nach Kanal, Tag, Pipeline/Stufe oder Zuständigem filtern.',
+      'Searches all messages across a sub-account’s channels (email, SMS, chat, WhatsApp, and more). Finds words in subjects and message text; word prefixes are enough. Results include a snippet, channel, direction, date, contact, and conversation ID. Optionally filter by channel, tag, pipeline/stage, or owner.',
     inputSchema: {
       type: 'object',
       properties: {
         location_id: { type: 'string' },
-        q: { type: 'string', description: 'Suchwörter' },
+        q: { type: 'string', description: 'Search terms' },
         channel: { type: 'string', description: 'email, sms, chat, whatsapp …' },
         tag: { type: 'string' },
         pipeline_id: { type: 'string' },

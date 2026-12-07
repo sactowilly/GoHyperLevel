@@ -253,14 +253,14 @@ function withPrefsLink(html: string, prefsUrl: string): string {
 export function composeEmail(o: { body: string; isHtml?: boolean; text?: string; unsubUrl: string; /** Preference centre (modules/consent-pages.ts): a second link in the footer and for %%preferences_url%%. */ prefsUrl?: string; company: string; address?: string; unsubscribe?: boolean }): { html: string; text: string } {
   const withUnsub = o.unsubscribe !== false;
   const legal = `${escapeHtml(o.company)}${o.address ? ' · ' + escapeHtml(o.address) : ''}`;
-  const legalText = `\n\n--\n${o.company}${withUnsub ? `\n${o.prefsUrl ? `Einstellungen: ${o.prefsUrl}\n` : ''}Abmelden: ${o.unsubUrl}` : ''}`;
+  const legalText = `\n\n--\n${o.company}${withUnsub ? `\n${o.prefsUrl ? `Preferences: ${o.prefsUrl}\n` : ''}Unsubscribe: ${o.unsubUrl}` : ''}`;
   const prefsLink = o.prefsUrl ? `<a href="${o.prefsUrl}" style="color:#9ca3af">Settings</a> · ` : '';
-  const unsubLink = `${prefsLink}<a href="${o.unsubUrl}" style="color:#9ca3af">Abmelden</a>`;
+  const unsubLink = `${prefsLink}<a href="${o.unsubUrl}" style="color:#9ca3af">Unsubscribe</a>`;
   const swap = (s: string) => s.split(UNSUBSCRIBE_TOKEN).join(o.unsubUrl).split(PREFERENCES_TOKEN).join(o.prefsUrl ?? o.unsubUrl);
   if (o.isHtml && isFullHtmlDocument(o.body)) {
     let html = o.body;
     if (html.includes(UNSUBSCRIBE_TOKEN)) {
-      // A designer footer without its own %%preferences_url%% gets the link to the preference centre next to "Abmelden".
+      // A designer footer without its own %%preferences_url%% gets the link to the preference centre next to "Unsubscribe".
       if (o.prefsUrl && !html.includes(PREFERENCES_TOKEN)) html = withPrefsLink(html, o.prefsUrl);
       html = swap(html);
     } else {
@@ -271,7 +271,7 @@ export function composeEmail(o: { body: string; isHtml?: boolean; text?: string;
     let text = o.text?.trim() ? o.text : htmlToText(o.body);
     if (text.includes(UNSUBSCRIBE_TOKEN) && o.prefsUrl && !text.includes(PREFERENCES_TOKEN)) {
       const at = text.lastIndexOf('\n', text.indexOf(UNSUBSCRIBE_TOKEN)) + 1;
-      text = `${text.slice(0, at)}Einstellungen: ${PREFERENCES_TOKEN}\n${text.slice(at)}`;
+      text = `${text.slice(0, at)}Preferences: ${PREFERENCES_TOKEN}\n${text.slice(at)}`;
     }
     return { html, text: text.includes(UNSUBSCRIBE_TOKEN) ? swap(text) : text + legalText };
   }

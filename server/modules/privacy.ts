@@ -229,8 +229,8 @@ export function eraseContact(app: App, locationId: string, contactId: string) {
 const TOOLS: Tool[] = [
   {
     name: 'ghl_contact_privacy_export',
-    title: 'DSGVO-Auskunft für einen Kontakt',
-    description: 'Alle gespeicherten Daten zu einem Kontakt (Art. 15 DSGVO) als JSON: Kontakt, Nachrichten, Termine, Formulare, Tickets, Community, Partner, Attribution …',
+    title: 'Export contact data (GDPR)',
+    description: 'Export all stored data about a contact as JSON under GDPR Article 15: contact, messages, appointments, forms, tickets, community, partners, attribution, and more.',
     inputSchema: { type: 'object', properties: { location_id: { type: 'string' }, contact_id: { type: 'string' } }, required: ['contact_id'], additionalProperties: false },
     annotations: { readOnlyHint: true, openWorldHint: false },
     run: (call, a) => call.api('GET', `/api/contacts/${encodeURIComponent(a.contact_id)}/privacy-export`, { location: a.location_id }),
@@ -239,7 +239,7 @@ const TOOLS: Tool[] = [
     name: 'ghl_contact_erase',
     title: "Erase contact (GDPR)",
     description:
-      'Löscht einen Kontakt endgültig in allen Bereichen (Art. 17 DSGVO) – Nachrichten, Formulare, Dateien, Tickets, Community, Partnerdaten. Rechnungen/Verträge bleiben (gesetzliche Aufbewahrung). Nicht umkehrbar: confirm muss die E-Mail-Adresse des Kontakts (oder seine ID) sein.',
+      'Permanently erase a contact across the app under GDPR Article 17, including messages, forms, files, tickets, community, and partner data. Invoices and contracts remain for legally required retention. This cannot be undone: confirm must be the contact’s email address or ID.',
     inputSchema: { type: 'object', properties: { location_id: { type: 'string' }, contact_id: { type: 'string' }, confirm: { type: 'string' } }, required: ['contact_id', 'confirm'], additionalProperties: false },
     annotations: { readOnlyHint: false, destructiveHint: true, openWorldHint: false },
     run: (call, a) => call.api('POST', `/api/contacts/${encodeURIComponent(a.contact_id)}/erase`, { location: a.location_id, body: { confirm: a.confirm } }),
@@ -261,7 +261,7 @@ export const privacyModule: Module = {
     // Both exports land in the audit log through the security module's export hook (app.afterRead).
     router.get('/api/contacts/:id/privacy-export', 'location', (ctx) => {
       const out = exportContact(app, ctx.locationId, ctx.params.id, { userId: ctx.user?.id ?? null, admin: ctx.user?.role === 'admin' || (!ctx.user && !!ctx.viaApiKey) });
-      return { __raw: true, status: 200, headers: { 'content-type': 'application/json; charset=utf-8', 'content-disposition': `attachment; filename="dsgvo-auskunft-${ctx.params.id.replace(/[^\w-]/g, '')}.json"`, 'cache-control': 'no-store' }, body: JSON.stringify(out, null, 2) };
+      return { __raw: true, status: 200, headers: { 'content-type': 'application/json; charset=utf-8', 'content-disposition': `attachment; filename="gdpr-data-export-${ctx.params.id.replace(/[^\w-]/g, '')}.json"`, 'cache-control': 'no-store' }, body: JSON.stringify(out, null, 2) };
     });
 
     router.post('/api/contacts/:id/erase', 'location', (ctx) => {
@@ -278,7 +278,7 @@ export const privacyModule: Module = {
       const email = normalizeEmail(ctx.query.get('email'));
       if (!/^[^@\s]+@[^@\s]+$/.test(email)) throw bad("Email address is missing");
       const out = byEmail(email).map((c) => exportContact(app, c.location_id, c.id));
-      return { __raw: true, status: 200, headers: { 'content-type': 'application/json; charset=utf-8', 'content-disposition': 'attachment; filename="dsgvo-auskunft.json"', 'cache-control': 'no-store' }, body: JSON.stringify({ email, generated_at: now(), contacts: out }, null, 2) };
+      return { __raw: true, status: 200, headers: { 'content-type': 'application/json; charset=utf-8', 'content-disposition': 'attachment; filename="gdpr-data-export.json"', 'cache-control': 'no-store' }, body: JSON.stringify({ email, generated_at: now(), contacts: out }, null, 2) };
     });
     router.post('/api/agency/privacy/erase', 'admin', (ctx) => {
       const email = normalizeEmail(ctx.body?.email);

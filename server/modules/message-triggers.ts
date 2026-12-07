@@ -32,37 +32,37 @@ export function senderOf(m: { user_id?: string | null; source?: string | null })
 }
 
 const SENDERS: [string, string][] = [
-  ['', 'Alle außer Workflows'],
-  ['user', 'Teammitglied'],
+  ['', 'Everyone except workflows'],
+  ['user', 'Team member'],
   ['workflow', "workflow"],
   ['campaign', "Campaign"],
   ['ai', "AI"],
-  ['system', 'System (Termine, Rechnungen …)'],
-  ['any', 'Alle, auch Workflows'],
+  ['system', 'System (appointments, invoices, etc.)'],
+  ['any', 'Everyone, including workflows'],
 ];
-const CHANNEL = { key: 'channel', label: "Channel", type: 'select' as const, options: [['', 'Jeder'], ['email', 'E-Mail'], ['sms', 'SMS'], ['chat', "Website chat"], ['whatsapp', 'WhatsApp'], ['messenger', 'Messenger'], ['instagram', 'Instagram'], ['telegram', 'Telegram']] as [string, string][] };
-const sample = { message: { id: 'm1', channel: 'email', subject: 'Ihr Angebot', body: 'Hallo Erika, anbei das Angebot …', status: 'sent', source: 'manuell', user_id: 'u1' }, sender: 'user', userId: 'u1', userName: 'Anna' };
+const CHANNEL = { key: 'channel', label: "Channel", type: 'select' as const, options: [['', 'Any'], ['email', 'Email'], ['sms', 'SMS'], ['chat', "Website chat"], ['whatsapp', 'WhatsApp'], ['messenger', 'Messenger'], ['instagram', 'Instagram'], ['telegram', 'Telegram']] as [string, string][] };
+const sample = { message: { id: 'm1', channel: 'email', subject: 'Your quote', body: 'Hi Erika, here is the quote …', status: 'sent', source: 'manual', user_id: 'u1' }, sender: 'user', userId: 'u1', userName: 'Anna' };
 
 export const MESSAGE_TRIGGERS: TriggerMeta[] = [
   {
     type: 'message.outbound',
-    label: 'Ausgehende Nachricht gesendet',
+    label: 'Outbound message sent',
     category: 'messages',
-    summary: 'Eine E-Mail, SMS, Chat- oder WhatsApp-Nachricht an den Kontakt ist rausgegangen – von Hand, per Kampagne, KI oder System.',
-    doc: '{{event.message.body}}, {{event.message.subject}}, {{event.message.channel}}, {{event.sender}} (user, workflow, campaign, ai, system) und {{event.userName}} stehen zur Verfügung. Nachrichten von Workflows zählen nur mit „Absender: Workflow“ oder „Alle, auch Workflows“ – so stoßen sich Abläufe nicht gegenseitig an. Anrufe haben ihren eigenen Auslöser.',
+    summary: 'An email, SMS, chat, or WhatsApp message was sent to the contact manually, by a campaign, by AI, or by the system.',
+    doc: '{{event.message.body}}, {{event.message.subject}}, {{event.message.channel}}, {{event.sender}} (user, workflow, campaign, ai, system), and {{event.userName}} are available. Workflow messages are included only when “Sender: workflow” or “Everyone, including workflows” is selected, preventing workflows from triggering each other. Calls have their own trigger.',
     fields: [CHANNEL, { key: 'sender', label: "Sender", type: 'select', options: SENDERS }],
     sample,
-    keywords: 'ausgehend gesendet outbound sent nachricht email sms verschickt',
+    keywords: 'outbound sent message email sms delivered',
   },
   {
     type: 'message.team_reply',
-    label: 'Teammitglied hat geantwortet',
+    label: 'Team member replied',
     category: 'messages',
-    summary: 'Jemand aus dem Team schreibt dem Kontakt – im Posteingang, am Kontakt, in der App oder über API/MCP.',
-    doc: 'Typisch: Erinnerungs-Workflow beenden, Status setzen, Deal-Stufe ändern oder eine Aufgabe schließen. {{event.userId}} und {{event.userName}} sagen, wer geantwortet hat, {{event.message.body}} was.',
-    fields: [CHANNEL, { key: 'user_id', label: 'Teammitglied', type: 'user', help: 'Leer = jede Person' }],
+    summary: 'A team member sent a message to the contact from the inbox, contact record, app, API, or MCP.',
+    doc: 'Common uses: stop a reminder workflow, update a status, change a deal stage, or close a task. {{event.userId}} and {{event.userName}} identify who replied; {{event.message.body}} contains the reply.',
+    fields: [CHANNEL, { key: 'user_id', label: 'Team member', type: 'user', help: 'Leave blank for any team member' }],
     sample,
-    keywords: 'antwort geantwortet team mitarbeiter reply replied outbound',
+    keywords: 'team member replied reply response outbound',
   },
 ];
 

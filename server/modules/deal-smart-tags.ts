@@ -61,8 +61,8 @@ export function ruleSql(r: Rule, today: string, nowIso: string): { sql: string; 
 const TOOLS: Tool[] = [
   {
     name: 'ghl_deal_smart_tags',
-    title: 'Smart Tags der Deals',
-    description: 'Regeln für farbige Chips auf Deal-Karten (hoher Wert, überfällig, ohne Abschlussdatum, ohne Zuständigen, zu lange in einer Stufe, ohne Aktivität) und welche offenen Deals sie gerade markieren – gut, um verrottende Deals zu finden.',
+    title: 'Deal smart tags',
+    description: 'Lists the rules for colored deal-card labels (high value, overdue, no close date, no owner, too long in a stage, or inactive) and the open deals currently matching each rule. Helps identify deals that are going stale.',
     inputSchema: { type: 'object', properties: { location_id: { type: 'string' }, pipeline_id: { type: 'string' } }, additionalProperties: false },
     annotations: { readOnlyHint: true, openWorldHint: false },
     run: async (call, a) => {

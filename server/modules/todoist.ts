@@ -37,8 +37,8 @@ const FULL_MS = 23.5 * 3600_000;
 const TOOLS: Tool[] = [
   {
     name: 'ghl_todoist_sync_status',
-    title: 'Todoist-Abgleich: Status',
-    description: 'Status des Todoist-Abgleichs der Aufgaben: aktiv?, Layout (ein Projekt mit Abschnitten oder ein Projekt je Sub-Account), Richtung, letzter Abgleich, Zähler, letzter Fehler, erreichte Todoist-Limits, Zuordnung je Sub-Account und die letzten Protokolleinträge (Konflikte, Fehler).',
+    title: 'Todoist sync status',
+    description: 'Task sync status for Todoist: enabled state, layout (one project with sections or one project per sub-account), direction, last sync, counts, last error, Todoist limits reached, sub-account mappings, and recent log entries (conflicts and errors).',
     inputSchema: { type: 'object', properties: {}, additionalProperties: false },
     annotations: { readOnlyHint: true, openWorldHint: false },
     agencyOnly: true,
@@ -49,9 +49,9 @@ const TOOLS: Tool[] = [
   },
   {
     name: 'ghl_todoist_sync',
-    title: 'Todoist jetzt abgleichen',
-    description: 'Startet sofort einen Abgleich der Aufgaben mit Todoist (full=true liest alles neu statt nur Änderungen). Gibt die Zähler des Laufs zurück.',
-    inputSchema: { type: 'object', properties: { full: { type: 'boolean', description: 'Kompletter Abgleich statt nur Änderungen' } }, additionalProperties: false },
+    title: 'Sync tasks with Todoist now',
+    description: 'Start an immediate task sync with Todoist (full=true reads everything again instead of only changes). Returns the run counts.',
+    inputSchema: { type: 'object', properties: { full: { type: 'boolean', description: 'Run a full sync instead of syncing changes only' } }, additionalProperties: false },
     annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: true },
     agencyOnly: true,
     run: async (call, a) => {
@@ -194,7 +194,7 @@ export const todoistModule: Module = {
         // project). One project per sub-account waits until the user switches syncing on.
         if (!cfg.token_sealed && b.enabled === undefined) cfg.enabled = cfg.layout === 'sections';
         Object.assign(cfg, { token_sealed: sealSecret(app, tokenValue), token_hint: `…${tokenValue.slice(-4)}`, account, owner_user_id: ctx.user?.id ?? cfg.owner_user_id ?? null });
-        log(app, 'info', `Verbunden mit Todoist${account.name ? ` (${account.name})` : ''}.`);
+        log(app, 'info', `Connected to Todoist${account.name ? ` (${account.name})` : ''}.`);
       }
       if (b.enabled !== undefined) {
         if (b.enabled && !cfg.token_sealed) throw bad("Please enter the API token first");
@@ -244,7 +244,7 @@ export const todoistModule: Module = {
       const cfg = getConfig(app);
       saveConfig(app, { ...cfg, token_sealed: undefined, token_hint: undefined, enabled: false });
       saveState(app, { ...getState(app), sync_token: undefined, last_error: '' });
-      log(app, 'info', 'Todoist getrennt.');
+      log(app, 'info', 'Disconnected from Todoist.');
       return view(app);
     });
 

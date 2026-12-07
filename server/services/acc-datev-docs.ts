@@ -156,9 +156,9 @@ function fileFor(app: App, loc: string, x: Row): Found {
     if (f.data) return f;
   }
   const inv = x.source_id ? loadInvoice(app, loc, x.source_id) : undefined;
-  if (!inv) return { data: null, name: '', sha256: '', check: 'fehlt' };
+  if (!inv) return { data: null, name: '', sha256: '', check: 'missing' };
   const out = invoicePdfOf(app, inv);
-  return { data: out.pdf, name: out.filename, sha256: sha(out.pdf), check: 'neu erzeugt (nicht archiviert)' };
+  return { data: out.pdf, name: out.filename, sha256: sha(out.pdf), check: 'generated now (not archived)' };
 }
 
 /**

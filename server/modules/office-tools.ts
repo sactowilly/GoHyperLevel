@@ -48,7 +48,7 @@ const KIND = { type: 'string', enum: ['docx', 'xlsx', 'pptx', 'pdf'], descriptio
 const COMMANDS = {
   type: 'array',
   description:
-    'Befehle der Office-Engine in Reihenfolge, je {command, params}. Dokument z. B. {"command":"select.text","params":{"text":"Angebot"}}, {"command":"format.bold"}, {"command":"insert.text","params":{"text":"…"}}; Tabelle z. B. {"command":"cell.set","params":{"cell":"B2","input":"=SUMME(A1:A9)"}}, {"command":"insert.chart","params":{"range":"A1:B5","type":"column"}}; Präsentation z. B. {"command":"slide.new"}; PDF: Werkzeuge wie {"command":"page_rotate","params":{"pages":[1],"degrees":90}}. Öffnen, Speichern und Export (file.*) sowie Pfade/URLs sind nicht erlaubt.',
+    'Run Office engine commands in order, each as {command, params}. Document examples: {"command":"select.text","params":{"text":"Quote"}}, {"command":"format.bold"}, {"command":"insert.text","params":{"text":"…"}}. Spreadsheet examples: {"command":"cell.set","params":{"cell":"B2","input":"=SUM(A1:A9)"}}, {"command":"insert.chart","params":{"range":"A1:B5","type":"column"}}. Presentation example: {"command":"slide.new"}. PDF tools include {"command":"page_rotate","params":{"pages":[1],"degrees":90}}. Opening, saving, exporting (file.*), and using paths or URLs are not allowed.',
   items: { type: 'object', properties: { command: { type: 'string' }, params: { type: 'object' } }, required: ['command'] },
 };
 const link = (id: string) => `/app/office/${id}`;
@@ -93,7 +93,7 @@ const TOOLS: Tool[] = [
     description:
       'office_create: legt ein neues Dokument, eine Tabelle, eine Präsentation oder ein PDF an – leer, mit Starttext (text: Absätze; bei Präsentationen der Titel der ersten Folie) oder Startzeilen (rows, nur Tabellen), optional mit Kontakt/Deal/Projekt verknüpft; commands werden danach mit der Office-Engine ausgeführt (eine zweite Version). Gibt die Datei-ID und den Link zurück.',
     inputSchema: obj(
-      { ...LOC, kind: KIND, name: { type: 'string' }, text: { type: 'string' }, rows: { type: 'array', items: { type: 'array' }, description: 'Tabelle: Zeilen mit Zellwerten' }, contact_id: { type: 'string' }, deal_id: { type: 'string' }, project_id: { type: 'string' }, commands: COMMANDS },
+      { ...LOC, kind: KIND, name: { type: 'string' }, text: { type: 'string' }, rows: { type: 'array', items: { type: 'array' }, description: 'Spreadsheet rows with cell values' }, contact_id: { type: 'string' }, deal_id: { type: 'string' }, project_id: { type: 'string' }, commands: COMMANDS },
       ['location_id', 'kind', 'name'],
     ),
     annotations: W,
@@ -101,7 +101,7 @@ const TOOLS: Tool[] = [
       const { location_id, commands, ...body } = a;
       const f = await call.api('POST', '/api/office/files', { location: location_id, body });
       if (Array.isArray(commands) && commands.length) {
-        const e = await call.api('POST', `/api/office/files/${f.id}/edit`, { location: location_id, body: { commands, message: 'Vom KI-Agenten beim Anlegen bearbeitet' } });
+        const e = await call.api('POST', `/api/office/files/${f.id}/edit`, { location: location_id, body: { commands, message: 'Edited by AI agent during creation' } });
         return { created: true, ...short(e) };
       }
       return { created: true, ...short(f) };
@@ -167,7 +167,7 @@ export const officeToolsModule: Module = {
       assertWritable(app, f, actor);
       const base = b.base_version === undefined || b.base_version === null ? null : Number(b.base_version);
       if (base !== null && (!Number.isInteger(base) || base < 1)) throw bad("base_version must be a version number");
-      const message = str(b.message, "Note", { max: LIMITS.message }) || (actor.kind === 'agent' ? 'Vom KI-Agenten bearbeitet' : 'Per API bearbeitet');
+      const message = str(b.message, "Note", { max: LIMITS.message }) || (actor.kind === 'agent' ? 'Edited by AI agent' : 'Edited via API');
       const out = await engineEdit(f.kind, readVersion(app, getVersion(app, f)), commands, { maxBytes: maxFileBytes() });
       // the file may have moved on while the engine worked
       const fresh = getFile(app, ctx.locationId, f.id);

@@ -86,7 +86,7 @@ describe('Telegram: settings, webhook, inbox, workflows', () => {
     expect(r.status).toBe(400);
     r = await t.api.put('/api/settings/channels/telegram', { bot_token: '123456789:AAHdqTcvCH1vGWJxfSeofSAs0K5PALDsawX' });
     expect(r.status).toBe(400);
-    expect(r.data.error).toContain("Bot-Token invalid");
+    expect(r.data.error).toContain('Bot token is invalid');
     r = await t.api.put('/api/settings/channels/telegram', { bot_token: TOKEN, welcome: 'Hallo {{contact.first_name}}, schön dass du da bist!', start_tags: 'telegram-lead, neu' });
     expect(r.status).toBe(200);
     expect(r.data).toMatchObject({ configured: true, token_set: true, bot: { username: 'malerei_bot' }, link: 'https://t.me/malerei_bot', start_tags: ['telegram-lead', 'neu'] });

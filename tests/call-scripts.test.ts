@@ -25,7 +25,7 @@ afterAll(() => t?.close());
 describe('call scripts', () => {
   it('cleans steps: ids, unknown jump targets end the script, empty answers go', () => {
     const out = cleanSteps([{ title: '', text: 'x', options: [{ label: '', next: 'a' }, { label: 'Ja', next: 'nope' }] }]);
-    expect(out[0].title).toBe('Schritt 1');
+    expect(out[0].title).toBe('Step 1');
     expect(out[0].options).toEqual([{ label: 'Ja', next: '' }]);
     expect(() => cleanSteps([])).toThrow(/At least/i);
   });

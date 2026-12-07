@@ -51,7 +51,7 @@ describe('attachCallSummary', () => {
     expect((await t.api.get(`/api/opportunities/${lost}/meeting-notes`)).data).toEqual([]);
     // … and on the contact page, like any note and activity
     const body = rows('SELECT body FROM notes WHERE id = ?', r.noteId)[0].body as string;
-    expect(body).toContain('Erstgespräch (21 Min.)');
+    expect(body).toContain('Erstgespräch (21 min)');
     expect(body).toContain('Interesse am Paket Plus.');
     expect(body).toContain('- Angebot senden');
     expect(rows(`SELECT summary FROM activities WHERE contact_id = ? AND type = 'call.summary'`, c)[0].summary).toMatch(/^Erstgespräch: Interesse am Paket Plus/);
@@ -79,10 +79,10 @@ describe('attachCallSummary', () => {
     expect(attach({ contactId: c, dealId: first, summary: 'Zum ersten' }).dealId).toBe(first);
     const other = await contact();
     const foreign = await deal(other);
-    expect(() => attach({ contactId: c, dealId: foreign, summary: 'x' })).toThrow(/anderen Kontakt/);
-    expect(() => attach({ contactId: c, dealId: 'gibtsnicht', summary: 'x' })).toThrow(/nicht gefunden/);
-    expect(() => attach({ contactId: 'gibtsnicht', summary: 'x' })).toThrow(/Kontakt nicht gefunden/);
-    expect(() => attach({ contactId: c, summary: '   ' })).toThrow(/Zusammenfassung/);
+    expect(() => attach({ contactId: c, dealId: foreign, summary: 'x' })).toThrow(/another contact/);
+    expect(() => attach({ contactId: c, dealId: 'gibtsnicht', summary: 'x' })).toThrow(/Deal not found/);
+    expect(() => attach({ contactId: 'gibtsnicht', summary: 'x' })).toThrow(/Contact not found/);
+    expect(() => attach({ contactId: c, summary: '   ' })).toThrow(/summary/);
     const alone = await contact();
     const r = attach({ contactId: alone, summary: 'Noch kein Deal' });
     expect(r).toMatchObject({ dealId: null });

@@ -288,29 +288,29 @@ export const oauthConnectModule: Module = {
       const purpose = payload.k;
       const returnTo = RETURN_TO[purpose] ?? '/app';
       if (!pending || pending.user_id !== user.id || pending.provider !== provider || Date.parse(pending.expires_at) < Date.now()) {
-        return back(returnTo, { oauth: 'error', msg: 'Die Anmeldung ist abgelaufen oder wurde schon benutzt – bitte noch einmal verbinden' });
+        return back(returnTo, { oauth: 'error', msg: 'The authorization expired or was already used. Please connect again.' });
       }
       // Purposes other modules own (mail: modules/mailboxes.ts) finish the flow themselves – state and pending flow are checked above.
       const custom = (app.services.oauthPurposes ?? {})[purpose];
       if (custom) return custom.callback({ ctx, user, provider, pending, back: (p: Record<string, string>) => back(returnTo, p) });
-      if (ctx.query.get('error')) {
+        if (ctx.query.get('error')) {
         const denied = ctx.query.get('error') === 'access_denied';
-        return back(returnTo, { oauth: 'error', msg: denied ? 'Zugriff wurde nicht erlaubt' : `${PROVIDER_LABEL[provider]}: ${String(ctx.query.get('error_description') || ctx.query.get('error')).slice(0, 200)}` });
+          return back(returnTo, { oauth: 'error', msg: denied ? 'Access was not granted.' : `${PROVIDER_LABEL[provider]}: ${String(ctx.query.get('error_description') || ctx.query.get('error')).slice(0, 200)}` });
       }
       const code = String(ctx.query.get('code') ?? '');
-      if (!code) return back(returnTo, { oauth: 'error', msg: 'Kein Code erhalten' });
+      if (!code) return back(returnTo, { oauth: 'error', msg: 'No authorization code was received.' });
       const cfg = clientConfig(app, provider);
-      if (!cfg) return back(returnTo, { oauth: 'error', msg: `Die ${PROVIDER_LABEL[provider]}-App der Agentur fehlt` });
+      if (!cfg) return back(returnTo, { oauth: 'error', msg: `The agency ${PROVIDER_LABEL[provider]} app is not configured.` });
       try {
         const t = await exchangeCode(fetcher(), provider, cfg, { code, verifier: pending.verifier, redirectUri: pending.redirect_uri, scopes: scopesFor(provider, purpose) });
         if (t.scope) {
           const missing = missingScopes(provider, purpose, t.scope);
           if (missing.length) {
             await revokeToken(fetcher(), provider, cfg, t.refresh_token ?? t.access_token);
-            return back(returnTo, { oauth: 'error', msg: 'Bitte beim Verbinden alle Berechtigungen erlauben (Kalender lesen und Termine eintragen bzw. Unternehmensprofil verwalten)' });
+            return back(returnTo, { oauth: 'error', msg: 'Please grant all requested permissions when connecting (read calendars and create events, or manage the business profile).'});
           }
         }
-        if (!t.refresh_token) return back(returnTo, { oauth: 'error', msg: `${PROVIDER_LABEL[provider]} hat keinen dauerhaften Zugriff erteilt – bitte noch einmal verbinden` });
+        if (!t.refresh_token) return back(returnTo, { oauth: 'error', msg: `${PROVIDER_LABEL[provider]} did not grant ongoing access. Please connect again.` });
         const claims = idTokenClaims(t.id_token);
         const locationId = purpose === 'business' ? (pending.location_id as string) : null;
         if (purpose === 'business') {

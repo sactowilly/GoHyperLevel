@@ -816,12 +816,12 @@ export const metaChannelsModule: Module = {
         await attempt('whatsapp', async () => {
           const r = await graph<any>(a, 'whatsapp', 'GET', `${a.wa_phone_number_id}?fields=display_phone_number,verified_name,quality_rating`);
           db.run('UPDATE meta_accounts SET wa_display_phone = ?, wa_verified_name = ? WHERE location_id = ?', String(r?.display_phone_number ?? '').slice(0, 40), String(r?.verified_name ?? '').slice(0, 120), a.location_id);
-          let info = [r?.verified_name, r?.display_phone_number].filter(Boolean).join(' · ') || 'verbunden';
-          if (r?.quality_rating) info += ` · Qualität ${r.quality_rating}`;
+          let info = [r?.verified_name, r?.display_phone_number].filter(Boolean).join(' · ') || 'Connected';
+          if (r?.quality_rating) info += ` · Quality ${r.quality_rating}`;
           if (a.wa_business_account_id) {
             const w = await graph<any>(a, 'whatsapp', 'GET', `${a.wa_business_account_id}?fields=name`);
-            if (w?.name) info += ` · Konto „${w.name}“`;
-          } else info += ' · Business-Konto-ID fehlt (für Vorlagen nötig)';
+            if (w?.name) info += ` · Account “${w.name}”`;
+          } else info += ' · Business account ID is missing (required for templates)';
           return info;
         });
       }
@@ -833,14 +833,14 @@ export const metaChannelsModule: Module = {
           await attempt(`messenger${suffix}`, async () => {
             const r = await graph<any>(a, 'messenger', 'GET', `${p.page_id}?fields=name`, undefined, undefined, p);
             db.run('UPDATE meta_pages SET page_name = ? WHERE id = ?', String(r?.name ?? '').slice(0, 120), p.id);
-            return r?.name ? `Seite „${r.name}“` : 'verbunden';
+            return r?.name ? `Page “${r.name}”` : 'Connected';
           });
         }
         if (pageOk(p, 'instagram')) {
           await attempt(`instagram${suffix}`, async () => {
             const r = await graph<any>(a, 'instagram', 'GET', `${p.ig_account_id}?fields=username,name`, undefined, undefined, p);
             db.run('UPDATE meta_pages SET ig_username = ? WHERE id = ?', String(r?.username ?? '').slice(0, 60), p.id);
-            return r?.username ? `@${r.username}` : 'verbunden';
+            return r?.username ? `@${r.username}` : 'Connected';
           });
         }
       }
@@ -860,7 +860,7 @@ export const metaChannelsModule: Module = {
         else {
           try {
             await graph(a, 'whatsapp', 'POST', `${a.wa_business_account_id}/subscribed_apps`, { override_callback_uri: url, verify_token: a.verify_token });
-            res.whatsapp = { ok: true, info: 'App abonniert, Webhook-Adresse gesetzt' };
+            res.whatsapp = { ok: true, info: 'App subscribed and webhook URL configured' };
           } catch (e) {
             res.whatsapp = { ok: false, error: (e as Error).message };
           }
@@ -871,7 +871,7 @@ export const metaChannelsModule: Module = {
         const key = `messenger${n++ ? `:${p.page_id}` : ''}`;
         try {
           await graph(a, 'messenger', 'POST', `${p.page_id}/subscribed_apps?subscribed_fields=messages,messaging_postbacks,message_deliveries,message_reads,message_reactions`, undefined, undefined, p);
-          res[key] = { ok: true, info: `Seite ${p.page_name ? `„${p.page_name}“ ` : ''}abonniert (Messenger und Instagram)` };
+          res[key] = { ok: true, info: `Page ${p.page_name ? `“${p.page_name}” ` : ''}subscribed (Messenger and Instagram)` };
         } catch (e) {
           res[key] = { ok: false, error: (e as Error).message };
         }
@@ -898,7 +898,7 @@ export const metaChannelsModule: Module = {
           source: 'Workflow',
         });
         if (r.status === 'failed') throw new Error(r.error);
-        return useText ? 'Text gesendet' : `Vorlage ${step.template} gesendet`;
+        return useText ? 'Text message sent' : `Template ${step.template} sent`;
       },
     };
     app.services.mcpTools = [...(app.services.mcpTools ?? []), ...TOOLS];

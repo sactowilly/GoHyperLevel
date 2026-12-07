@@ -473,7 +473,7 @@ export const companiesModule: Module = {
         const other = c.a === company ? c.b : c.a;
         if (c.kind !== 'updated' && other.type !== 'task') {
           const info = A.type(c.locationId, other.type)?.get(c.locationId, other.id);
-          if (info) S.log(c.locationId, 'company', company.id, c.kind === 'linked' ? 'association.added' : 'association.removed', `${A.type(c.locationId, other.type)?.label ?? other.type} „${info.name}“ ${c.kind === 'linked' ? 'verknüpft' : 'entfernt'}`);
+          if (info) S.log(c.locationId, 'company', company.id, c.kind === 'linked' ? 'association.added' : 'association.removed', `${A.type(c.locationId, other.type)?.label ?? other.type} “${info.name}” ${c.kind === 'linked' ? 'linked' : 'unlinked'}`);
         }
       }
       if (!contact || !company) return;

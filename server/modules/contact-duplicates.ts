@@ -76,7 +76,7 @@ export const contactDuplicatesModule: Module = {
         targets: (ctx: Ctx) => [{ id: String(ctx.body?.keep_id ?? '') }, { id: String(ctx.body?.from_id ?? '') }],
         deep: true,
         action: (_b: unknown, a: unknown) => (a ? 'merge' : 'delete'),
-        groupLabel: (_ctx: Ctx, rows: { label: string }[]) => `Kontakte zusammengeführt: ${rows.map((r) => r.label.replace(/^Kontakt „|“( zusammengeführt| gelöscht)?$/g, '')).join(' + ')}`,
+        groupLabel: (_ctx: Ctx, rows: { label: string }[]) => `Contacts merged: ${rows.map((r) => r.label.replace(/^Contact “|”( merged| deleted)?$/g, '')).join(' + ')}`,
       });
     }
 
@@ -173,9 +173,9 @@ export const contactDuplicatesModule: Module = {
         dropped: f.dropped,
         frozen_invoices: frozen,
         notes: [
-          ...(from.dnd && !keep.dnd ? ['„Nicht stören“ des zweiten Kontakts gilt für den zusammengeführten.'] : []),
-          ...(f.dropped ? [`${f.dropped} Einträge, die nur zum zweiten Kontakt gehören (z. B. Mitgliedschaften, Kurszugänge, Scores), fallen weg – „Rückgängig“ holt sie zurück.`] : []),
-          ...(frozen ? [`${frozen} festgeschriebene ${frozen === 1 ? 'Rechnung verliert' : 'Rechnungen verlieren'} die Verknüpfung (Rollen tauschen behält sie).`] : []),
+          ...(from.dnd && !keep.dnd ? ['The second contact’s Do Not Disturb setting will apply to the merged contact.'] : []),
+          ...(f.dropped ? [`${f.dropped} records that belong only to the second contact (such as memberships, course access, and scores) will be removed. Undo will restore them.`] : []),
+          ...(frozen ? [`${frozen} finalized ${frozen === 1 ? 'invoice will' : 'invoices will'} lose their contact link. Swapping the contact roles will keep the link.`] : []),
         ],
       };
     });

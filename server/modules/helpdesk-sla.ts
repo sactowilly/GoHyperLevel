@@ -54,20 +54,20 @@ export const helpdeskSlaModule: Module = {
           const col = kind === 'first_response' ? 'sla_first_state' : 'sla_resolution_state';
           // Claim the transition so a parallel tick can't fire it twice.
           if (!db.run(`UPDATE tickets SET ${col} = ? WHERE id = ? AND ${col} != ?${type === 'warning' ? ` AND ${col} = ''` : ''}`, type, t.id, type).changes) continue;
-          const label = `${KIND_LABEL[kind]}: SLA ${type === 'warning' ? 'läuft bald ab' : 'überschritten'}`;
+          const label = `${KIND_LABEL[kind]}: SLA ${type === 'warning' ? 'due soon' : 'breached'}`;
           addTicketEvent(app, t, type === 'warning' ? 'sla_warning' : 'sla_breached', { body: label, data: { kind, due } });
           const fresh = getTicketRow(app, t.location_id, t.id);
           app.events.emit(t.location_id, `sla.${type}`, { contactId: fresh.contact_id, ticketId: fresh.id, ticket: ticketBrief(app, fresh), slaKind: kind, dueAt: due });
           out.push({ ticketId: t.id, kind, type });
           if (type === 'warning' && fresh.owner_id) {
-            void Promise.resolve(app.services.pushNotify?.({ userIds: [fresh.owner_id], kind: 'tasks', title: `SLA läuft bald ab: #${fresh.number}`, body: `${KIND_LABEL[kind]} – ${fresh.subject}`, url: `/app/tickets/${fresh.id}`, tag: `sla-${fresh.id}` })).catch(() => {});
+            void Promise.resolve(app.services.pushNotify?.({ userIds: [fresh.owner_id], kind: 'tasks', title: `SLA due soon: #${fresh.number}`, body: `${KIND_LABEL[kind]} – ${fresh.subject}`, url: `/app/tickets/${fresh.id}`, tag: `sla-${fresh.id}` })).catch(() => {});
           }
           if (type !== 'breached') continue;
           // Built-in escalation (more via workflows on sla.breached).
           if (s.sla.raise_priority_on_breach && fresh.priority !== 'dringend') {
             const p = raisePriority(fresh.priority);
             db.run('UPDATE tickets SET priority = ?, updated_at = ? WHERE id = ?', p, now(), fresh.id);
-            addTicketEvent(app, fresh, 'priority', { body: `Priorität: ${fresh.priority} → ${p} (SLA überschritten)`, data: { from: fresh.priority, to: p, via: 'sla' } });
+            addTicketEvent(app, fresh, 'priority', { body: `Priority: ${fresh.priority} → ${p} (SLA breached)`, data: { from: fresh.priority, to: p, via: 'sla' } });
           }
           if (s.sla.breach_team_id && fresh.team_id !== s.sla.breach_team_id && db.get('SELECT 1 FROM helpdesk_teams WHERE id = ? AND location_id = ?', s.sla.breach_team_id, t.location_id)) {
             updateTicket(app, t.location_id, fresh.id, { team_id: s.sla.breach_team_id, owner_id: 'round_robin' }, { via: 'sla' });
@@ -75,10 +75,10 @@ export const helpdeskSlaModule: Module = {
           const owner = fresh.owner_id ? db.get('SELECT id, email FROM users WHERE id = ?', fresh.owner_id) : undefined;
           if (s.sla.notify_owner) {
             const text = `${label}\n\n#${fresh.number} ${fresh.subject}\n${app.baseUrl()}/app/tickets/${fresh.id}`;
-            if (owner?.email) await notifyTeam(app, t.location_id, `SLA überschritten: Ticket #${fresh.number}`, text, owner.email).catch(() => undefined);
-            else await notifyTeam(app, t.location_id, `SLA überschritten: Ticket #${fresh.number}`, text).catch(() => undefined);
+            if (owner?.email) await notifyTeam(app, t.location_id, `SLA breached: Ticket #${fresh.number}`, text, owner.email).catch(() => undefined);
+            else await notifyTeam(app, t.location_id, `SLA breached: Ticket #${fresh.number}`, text).catch(() => undefined);
             void Promise.resolve(
-              app.services.pushNotify?.({ ...(owner ? { userIds: [owner.id] } : { locationId: t.location_id }), kind: 'tasks', title: `SLA überschritten: #${fresh.number}`, body: fresh.subject, url: `/app/tickets/${fresh.id}`, tag: `sla-${fresh.id}`, urgency: 'high' }),
+              app.services.pushNotify?.({ ...(owner ? { userIds: [owner.id] } : { locationId: t.location_id }), kind: 'tasks', title: `SLA breached: #${fresh.number}`, body: fresh.subject, url: `/app/tickets/${fresh.id}`, tag: `sla-${fresh.id}`, urgency: 'high' }),
             ).catch(() => {});
           }
         }

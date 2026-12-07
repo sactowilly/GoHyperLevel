@@ -12,9 +12,9 @@ const date = (key: string, label: string, sql: string): ReportField => ({ key, l
 const flag = (key: string, label: string, sql: string, yes = "Yes", no = "No"): ReportField => ({ key, label, type: 'boolean', sql: `(CASE WHEN ${sql} THEN 1 ELSE 0 END)`, options: { 1: yes, 0: no } });
 const minutes = (from: string, to: string) => `((julianday(${to}) - julianday(${from})) * 1440)`;
 
-const PRIORITIES = { niedrig: "Low", normal: 'Normal', hoch: 'Hoch', dringend: "Urgent" };
+const PRIORITIES = { niedrig: "Low", normal: 'Normal', hoch: 'High', dringend: "Urgent" };
 const KINDS = { new: "New", open: "Open", waiting: "Waiting", resolved: "Resolved", closed: "Closed" };
-const CSAT = { 1: '1 – sehr unzufrieden', 2: '2 – unzufrieden', 3: '3 – neutral', 4: '4 – zufrieden', 5: '5 – sehr zufrieden' };
+const CSAT = { 1: '1 – very dissatisfied', 2: '2 – dissatisfied', 3: '3 – neutral', 4: '4 – satisfied', 5: '5 – very satisfied' };
 
 /** Ticket stages ("<pipeline>:<stage>", stage ids repeat across pipelines) in pipeline order. */
 const ticketStageLookup: Lookup = (db, keys) => {
@@ -48,15 +48,15 @@ const TICKETS: ReportSource = {
   joins: ticketContact.joins,
   fields: [
     date('created_at', "Created on", 't.created_at'),
-    date('first_response_at', 'Erste Antwort am', 't.first_response_at'),
-    date('resolved_at', 'Gelöst am', 't.resolved_at'),
+    date('first_response_at', 'First response on', 't.first_response_at'),
+    date('resolved_at', 'Resolved on', 't.resolved_at'),
     date('closed_at', "Closed on", 't.closed_at'),
     { key: 'status', label: "Status (stage)", type: 'string', sql: `t.pipeline_id || ':' || t.stage_id`, lookup: ticketStageLookup },
     { key: 'status_kind', label: "Status type", type: 'enum', sql: 't.status_kind', options: KINDS },
     { key: 'priority', label: "Priority", type: 'enum', sql: 't.priority', options: PRIORITIES },
     { key: 'category', label: "Category", type: 'string', sql: 't.category', empty: "No category" },
     { key: 'source', label: "Source", type: 'string', sql: 't.source', empty: "Unknown" },
-    { key: 'owner', label: 'Zuständig', type: 'string', sql: 't.owner_id', lookup: userLookup, empty: "Unassigned" },
+    { key: 'owner', label: 'Assignee', type: 'string', sql: 't.owner_id', lookup: userLookup, empty: "Unassigned" },
     { key: 'team', label: 'Team', type: 'string', sql: 't.team_id', lookup: lookupTable('helpdesk_teams', 'name'), empty: "No team" },
     { key: 'pipeline', label: "Ticket pipeline", type: 'string', sql: 't.pipeline_id', lookup: lookupTable('ticket_pipelines', 'name') },
     { key: 'tags', label: 'Tags', type: 'tags', sql: 't.tags' },
@@ -65,7 +65,7 @@ const TICKETS: ReportSource = {
     flag('sla_breached', "SLA breached", `${FIRST_LATE} OR ${RESOLUTION_LATE}`, "Breached", "Met"),
     flag('first_response_breached', "SLA first response breached", FIRST_LATE, "Breached", "Met"),
     flag('resolution_breached', "SLA resolution breached", RESOLUTION_LATE, "Breached", "Met"),
-    flag('open', "Open", `t.status_kind IN ('new','open','waiting')`, "Open", 'Erledigt'),
+    flag('open', "Open", `t.status_kind IN ('new','open','waiting')`, "Open", 'Resolved'),
     { key: 'csat_score', label: "CSAT rating", type: 'number', sql: 't.csat_score', format: 'number' },
     ...ticketContact.fields,
   ],
@@ -96,7 +96,7 @@ const CSAT_SOURCE: ReportSource = {
     { key: 'score_label', label: "Rating (level)", type: 'enum', sql: 'CAST(t.csat_score AS TEXT)', options: CSAT },
     flag('satisfied', "Satisfied (4–5)", 't.csat_score >= 4', "Satisfied", "Not satisfied"),
     { key: 'comment', label: "Comment", type: 'string', sql: 't.csat_comment', noGroup: true },
-    { key: 'owner', label: 'Zuständig', type: 'string', sql: 't.owner_id', lookup: userLookup, empty: "Unassigned" },
+    { key: 'owner', label: 'Assignee', type: 'string', sql: 't.owner_id', lookup: userLookup, empty: "Unassigned" },
     { key: 'category', label: "Category", type: 'string', sql: 't.category', empty: "No category" },
     { key: 'priority', label: "Priority", type: 'enum', sql: 't.priority', options: PRIORITIES },
     ...csatContact.fields,

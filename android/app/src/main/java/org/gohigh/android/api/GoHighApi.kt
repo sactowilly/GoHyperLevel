@@ -162,7 +162,7 @@ class GoHighApi(
         send("POST", "api/mobile/notes", body = encode(NoteRequest.serializer(), request), resp = JsonElement.serializer())
     }
 
-    /** Twilio click-to-call; 400 with a German text when telephony isn't set up. */
+    /** Twilio click-to-call; 400 with an English message when telephony isn't set up. */
     suspend fun clickToCall(contactId: String): CallStartResponse =
         send("POST", "api/mobile/calls", body = encode(CallRequest.serializer(), CallRequest(contactId)), resp = CallStartResponse.serializer())
 

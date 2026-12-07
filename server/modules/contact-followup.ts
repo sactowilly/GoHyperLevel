@@ -35,18 +35,18 @@ const TRIGGER: TriggerMeta = {
   type: 'contact.follow_up_due',
   label: "Follow-up due",
   category: 'contact',
-  summary: 'Ein zurückgestellter Kontakt ist wieder da: sein Wiedervorlage-Datum ist erreicht oder er hat geantwortet.',
-  doc: 'Feuert einmal je Wiedervorlage, sobald das Datum erreicht ist (oder der Kontakt vorher schreibt). {{event.note}} ist der Grund der Wiedervorlage, {{event.due_at}} der Zeitpunkt.',
+  summary: 'A snoozed contact is due again because the follow-up date arrived or the contact replied.',
+  doc: 'Fires once per follow-up when its date arrives, or sooner if the contact replies. {{event.note}} is the reason for the follow-up; {{event.due_at}} is its due time.',
   fields: [],
-  sample: { note: 'Angebot nachfassen', due_at: '2026-11-20T08:00:00.000Z' },
+  sample: { note: 'Follow up on quote', due_at: '2026-11-20T08:00:00.000Z' },
 };
 
 const TOOLS: Tool[] = [
   {
     name: 'ghl_follow_ups',
-    title: 'Wiedervorlagen',
+    title: 'Contact follow-ups',
     description:
-      'Kontakte auf Wiedervorlage: state=due (Datum erreicht – jetzt bearbeiten), waiting (noch zurückgestellt) oder all. Setzen/aufheben: ghl_update_contact mit follow_up_at (Datum YYYY-MM-DD oder Zeitpunkt, null hebt auf) und follow_up_note.',
+      'Lists contacts with follow-ups: state=due (date reached; ready to work), waiting (snoozed), or all. Set or clear a follow-up with ghl_update_contact using follow_up_at (YYYY-MM-DD date or timestamp; null clears it) and follow_up_note.',
     inputSchema: { type: 'object', properties: { location_id: { type: 'string' }, state: { type: 'string', enum: ['due', 'waiting', 'all'] } }, additionalProperties: false },
     annotations: { readOnlyHint: true, openWorldHint: false },
     run: (call, a) => call.api('GET', `/api/follow-ups?state=${ENC(a.state ?? 'due')}`, { location: a.location_id }),

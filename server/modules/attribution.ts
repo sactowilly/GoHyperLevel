@@ -506,7 +506,7 @@ fetch(base+'/api/public/attribution/'+encodeURIComponent(loc)+'/touch',{method:'
       const { rows } = report(ctx.locationId, a);
       const head = a.group === 'funnel' ? ['Funnel'] : ["Source", 'Medium', "Campaign"];
       const csv = toCsv([
-        [...head, 'Leads', "Won deals", 'Deal-Wert (EUR)', "Customers", 'Umsatz (EUR)'],
+        [...head, 'Leads', "Won deals", 'Deal value (EUR)', "Customers", 'Revenue (EUR)'],
         ...rows.map((r) => [
           ...(a.group === 'funnel' ? [r.label] : [sourceLabel(r.source), a.group === 'source' ? '' : sourceLabel(r.medium), a.group === 'campaign' ? r.campaign : '']),
           r.leads,

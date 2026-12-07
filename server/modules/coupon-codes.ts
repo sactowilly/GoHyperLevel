@@ -59,7 +59,7 @@ export function issueCodes(app: App, locationId: string, i: IssueInput): { codes
       codes.push(code);
     }
   });
-  if (i.contactId) logActivity(app, locationId, i.contactId, 'coupon.issued', `Einmal-Rabattcode ${codes[0]} für „${p.name}“ erstellt`);
+  if (i.contactId) logActivity(app, locationId, i.contactId, 'coupon.issued', `One-time discount code ${codes[0]} created for “${p.name}”`);
   return { codes, expires_at: expires, product: { id: p.id, name: p.name } };
 }
 
@@ -70,7 +70,7 @@ export const COUPON_TOOLS: Tool[] = [
   {
     name: 'ghl_coupon_create',
     title: 'Generate one-time discount codes',
-    description: `Erzeugt Rabattcodes, die je genau einmal auf der Kaufseite eines Einmal-Produkts gelten (Prozent oder Betrag in Cent, Gültigkeit in Tagen, Standard 30). Mit contact_id ein persönlicher Code für diesen Kontakt, mit count bis ${MAX_BULK} Codes auf einmal (z. B. für eine Aktion). Die Codes gibst du dem Nutzer bzw. dem Kontakt weiter – verschickt wird nichts.`,
+    description: `Creates discount codes that can each be used once on a one-time product checkout (percentage or amount in cents, validity in days, default 30). Set contact_id to create a personal code for that contact. Set count to generate up to ${MAX_BULK} codes at once, for example for a promotion. The codes are returned for you to share; nothing is sent.`,
     inputSchema: obj(
       {
         ...LOC,
@@ -144,7 +144,7 @@ export const couponCodesModule: Module = {
         category: 'payments',
         icon: 'tag',
         summary: 'Creates a personal code for the contact that can be used once on a product checkout page. Use {{var.coupon_code}} in later steps.',
-        doc: 'Der Code (z. B. GEBURTSTAG-7KQ2M9XA) gilt genau einmal für das gewählte Einmal-Produkt, als Prozent- oder Betragsrabatt, bis zum Ablauf. Danach z. B. „E-Mail senden“ mit {{var.coupon_code}} und {{var.coupon_expires}}. Die Codes stehen unter Produkt → Kaufseite → Rabattcodes und unter /api/coupon-codes.',
+        doc: 'The code (for example, BIRTHDAY-7KQ2M9XA) can be used once on the selected one-time product as a percentage or amount discount, until it expires. You can then use a "Send email" step with {{var.coupon_code}} and {{var.coupon_expires}}. Codes are available under Product → Checkout → Discount codes and at /api/coupon-codes.',
         fields: [
           { key: 'product_id', label: "Product", type: 'product', required: true },
           { key: 'kind', label: 'Type', type: 'select', options: [['percent', "Percent"], ['amount', 'Amount (cents, gross)']], default: 'percent' },
@@ -154,7 +154,7 @@ export const couponCodesModule: Module = {
         ],
         provides: ['var.coupon_code', 'var.coupon_expires'],
         keywords: 'gutschein rabatt code coupon einmalig persönlich geburtstag rückgewinnung',
-        sample: { product_id: '', kind: 'percent', value: 10, valid_days: 30, prefix: 'DANKE' },
+        sample: { product_id: '', kind: 'percent', value: 10, valid_days: 30, prefix: 'THANKS' },
       },
       run: (run, s, vars) => {
         if (!run.contact_id) throw new Error("No contact in the run");

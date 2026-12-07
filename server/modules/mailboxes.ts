@@ -345,7 +345,7 @@ export const mailboxesModule: Module = {
       if (b.signature !== undefined) patch.signature = str(b.signature, "Signature", { max: 2000 });
       if (b.track_engagement !== undefined && !!b.track_engagement !== !!mb.track_engagement) {
         patch.track_engagement = b.track_engagement ? 1 : 0;
-        audit(ctx, 'mailbox.tracking', `${mb.shared_address || mb.address}: Öffnungen und Klicks ${b.track_engagement ? 'werden verfolgt' : 'werden nicht verfolgt'}`, mb);
+        audit(ctx, 'mailbox.tracking', `${mb.shared_address || mb.address}: opens and clicks ${b.track_engagement ? 'are tracked' : 'are not tracked'}`, mb);
       }
       if (reimport) {
         // A new folder or a longer window needs a fresh read (known mail is recognised, nothing is duplicated).
@@ -456,29 +456,29 @@ export const mailboxesModule: Module = {
     // --- status in the integrations catalogue -----------------------------------------------------------------
     const probe = (loc: string) => {
       const rows = db.all<MailboxRow>('SELECT * FROM mailboxes WHERE scope = ? AND location_id = ?', 'location', loc);
-      if (!rows.length) return { status: 'missing' as const, detail: 'Kein Postfach verbunden' };
+      if (!rows.length) return { status: 'missing' as const, detail: 'No mailbox connected' };
       const bad = rows.filter((r) => r.status === 'error');
       if (bad.length) return { status: 'partial' as const, detail: `${bad[0].shared_address || bad[0].address}: ${(bad[0].last_error ?? "Error").slice(0, 80)}` };
-      return { status: 'ok' as const, detail: `${rows.length} ${rows.length === 1 ? 'Postfach' : "Mailboxes"} (${rows.map((r) => (r.provider === 'google' ? 'Gmail' : 'Outlook')).join(', ')})` };
+      return { status: 'ok' as const, detail: `${rows.length} ${rows.length === 1 ? 'mailbox' : "mailboxes"} (${rows.map((r) => (r.provider === 'google' ? 'Gmail' : 'Outlook')).join(', ')})` };
     };
     app.services.catalogExtra = [
       ...list<unknown>(app.services.catalogExtra),
       {
         entry: {
           key: 'mailbox_sync',
-          name: 'Postfach-Sync: Gmail & Outlook',
-          category: 'Kommunikation',
+          name: 'Mailbox sync: Gmail & Outlook',
+          category: 'Communication',
           icon: 'email',
           scope: 'both',
           setup: { location: 'settings/messaging', agency: 'agency/integrations' },
           description: 'Inbox, sent messages, and drafts through the official Gmail and Microsoft Graph APIs; reply from your own mailbox in HyperLevel; archive and sync labels in both directions.',
-          credentials: 'Google-/Microsoft-OAuth-App der Agentur (Agentur → Integrationen); verbinden unter Einstellungen → E-Mail & SMS → Postfach verbinden. Push optional über Pub/Sub bzw. Graph-Benachrichtigungen.',
+          credentials: 'Agency Google or Microsoft OAuth app (Agency → Integrations); connect under Settings → Email & SMS → Connect mailbox. Push notifications are optional through Pub/Sub or Graph notifications.',
           docs: 'docs/mailbox-sync.md',
         },
         location: (_ctx: Ctx, loc: string) => probe(loc),
         agency: () => {
           const n = Number(db.get('SELECT COUNT(*) AS n FROM mailboxes')?.n ?? 0);
-          return { status: n ? ('ok' as const) : ('info' as const), detail: n ? `${n} ${n === 1 ? 'Postfach' : "Mailboxes"} verbunden` : 'Bereit – Postfach unter Einstellungen verbinden' };
+          return { status: n ? ('ok' as const) : ('info' as const), detail: n ? `${n} ${n === 1 ? 'mailbox' : 'mailboxes'} connected` : 'Ready — connect a mailbox in Settings' };
         },
       },
     ];

@@ -89,7 +89,7 @@ const TOOLS: Tool[] = [
     title: 'Create an email draft',
     description:
       'Create a draft in the mailbox (also appears in Gmail/Outlook drafts and the conversation); nothing is sent. Set draft_id (message ID of a draft) to edit an existing draft. To reply, set reply_to_message_id so the draft stays in the thread.',
-    inputSchema: { type: 'object', properties: { ...LOC, ...MAIL_FIELDS, draft_id: { type: 'string', description: 'Entwurf ändern statt neu anlegen (Nachrichten-id)' }, signature: { type: 'boolean', description: 'Signatur anhängen (Standard: ja)' } }, required: ['body'], additionalProperties: false },
+    inputSchema: { type: 'object', properties: { ...LOC, ...MAIL_FIELDS, draft_id: { type: 'string', description: 'Edit an existing draft instead of creating a new one (message ID)' }, signature: { type: 'boolean', description: 'Append the signature (default: yes)' } }, required: ['body'], additionalProperties: false },
     annotations: TOOL_ANNOTATIONS.write,
     run: (call, a) => {
       const { location_id: _l, draft_id, ...body } = a;
@@ -101,7 +101,7 @@ const TOOLS: Tool[] = [
     title: 'Send email from mailbox',
     description:
       'Send an email through a connected mailbox, from the user or sub-account email address, either as a new message or a reply in the same thread (reply_to_message_id). Set draft_id to send an existing draft. Set send_at (ISO time, up to 90 days ahead) to schedule it. The message appears in the contact’s conversation.',
-    inputSchema: { type: 'object', properties: { ...LOC, ...MAIL_FIELDS, draft_id: { type: 'string', description: 'Vorhandenen Entwurf senden (Nachrichten-id)' }, send_at: { type: 'string', description: 'ISO-Zeitpunkt für geplantes Senden' }, signature: { type: 'boolean' }, reply_all: { type: 'boolean' }, track: { type: 'boolean', description: 'false = diese Mail ohne Öffnungs- und Klick-Verfolgung senden (ob das Postfach überhaupt verfolgt, stellt die Person in den Postfach-Einstellungen ein; true schaltet nichts ein)' } }, additionalProperties: false },
+    inputSchema: { type: 'object', properties: { ...LOC, ...MAIL_FIELDS, draft_id: { type: 'string', description: 'Send an existing draft (message ID)' }, send_at: { type: 'string', description: 'Scheduled send time (ISO format)' }, signature: { type: 'boolean' }, reply_all: { type: 'boolean' }, track: { type: 'boolean', description: 'Set false to send this email without open or click tracking. Whether tracking is enabled for the mailbox is controlled in mailbox settings; true does not enable it.' } }, additionalProperties: false },
     annotations: TOOL_ANNOTATIONS.send,
     run: (call, a) => {
       const { location_id: _l, draft_id, ...body } = a;

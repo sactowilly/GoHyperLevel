@@ -46,8 +46,8 @@ async function ok(res: Response, what: string, provider: string): Promise<Respon
   } catch {
     /* no body */
   }
-  const hint = res.status === 401 || res.status === 403 ? ' – Schlüssel prüfen' : res.status === 402 ? ' – Guthaben aufladen' : res.status === 429 ? ' – Limit erreicht' : '';
-  throw new VoiceError(`${what}: ${msg.replace(/\s+/g, ' ').slice(0, 200) || `Fehler ${res.status}`} (HTTP ${res.status})${hint}`, retryable(res.status), res.status, provider);
+  const hint = res.status === 401 || res.status === 403 ? ' – check the API key' : res.status === 402 ? ' – add credits' : res.status === 429 ? ' – rate limit reached' : '';
+  throw new VoiceError(`${what}: ${msg.replace(/\s+/g, ' ').slice(0, 200) || `Error ${res.status}`} (HTTP ${res.status})${hint}`, retryable(res.status), res.status, provider);
 }
 
 const post = (ctx: StreamCtx, url: string, headers: Record<string, string>, body: string, signal?: AbortSignal) => ctx.fetch(url, { method: 'POST', headers, body, signal });

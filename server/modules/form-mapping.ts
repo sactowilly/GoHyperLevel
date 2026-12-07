@@ -76,7 +76,7 @@ const isEmpty = (v: unknown) => v === undefined || v === null || v === '' || (Ar
 function resolveKey(app: App, loc: string, target: MapTarget, key: string, object?: string): { std?: string; def?: PropertyDef; label: string } | string {
   if (target === 'object') {
     const t = object && CUSTOM_OBJECT_RE.test(object) ? objectType(app, loc, object) : undefined;
-    if (!t) return 'das Objekt gibt es in diesem Sub-Account nicht';
+    if (!t) return 'The object does not exist in this sub-account';
     const def = schema(app).defs(loc, t.key).find((d) => d.key === key);
     if (!def) return `Property “${key}” does not exist on ${t.singular}`;
     if (NO_FORM_TYPES.includes(def.type)) return `A form cannot set “${def.label}” (${def.type === 'user' ? 'user' : "file"})`;
@@ -366,7 +366,7 @@ export function applySubmission(app: App, form: any, plan: Plan, contactId: stri
         changed.push(...Object.keys(patch).map((k) => `custom.${k}`));
       }
       if (open && changed.length) {
-        schema(app).log(loc, 'opportunity', opp.id, 'opportunity.updated', `Aus ${source} ergänzt: ${changed.join(', ')}`.slice(0, 480), { changed });
+        schema(app).log(loc, 'opportunity', opp.id, 'opportunity.updated', `Updated from ${source}: ${changed.join(', ')}`.slice(0, 480), { changed });
         app.events.emit(loc, 'opportunity.updated', { contactId, opportunity: app.db.get('SELECT * FROM opportunities WHERE id = ?', opp.id), changed, source: 'form' });
       }
     });

@@ -222,7 +222,7 @@ export const socialModule: Module = {
           type: step.mode === 'now' ? 'now' : 'draft',
           source: 'Workflow',
         });
-        return r.type === 'now' ? 'veröffentlicht' : 'Entwurf in Postiz';
+        return r.type === 'now' ? 'Published' : 'Draft saved to Postiz';
       },
     };
 

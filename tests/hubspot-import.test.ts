@@ -128,7 +128,7 @@ describe('hubspot: pure mapping', () => {
     expect(await client.req('GET', '/x')).toEqual({ ok: true });
     expect(waits).toEqual([3000, 2000, 4000]);
     const dead = new HubSpotClient('t', { sleep: async () => {}, maxRetries: 2, fetch: (async () => new Response('{}', { status: 429 })) as any });
-    await expect(dead.req('GET', '/x')).rejects.toThrow('HubSpot-Limit');
+    await expect(dead.req('GET', '/x')).rejects.toThrow('HubSpot rate limit reached');
   });
 });
 
@@ -160,7 +160,7 @@ describe('hubspot: import end to end (mocked HubSpot)', () => {
 
   it('stores the private app token sealed and never returns it', async () => {
     expect((await t.api.post('/api/import/hubspot/dry-run', {})).status).toBe(400);
-    expect((await t.api.put('/api/import/hubspot/connection', { token: 'pat-falsch' })).data.error).toContain('ungültig');
+    expect((await t.api.put('/api/import/hubspot/connection', { token: 'pat-falsch' })).data.error).toContain('invalid');
     const r = await t.api.put('/api/import/hubspot/connection', { token: TOKEN });
     expect(r.data).toMatchObject({ connected: true, portal_id: '4711', token_hint: '…5555', currency: 'EUR' });
     const row = t.app.db.get('SELECT * FROM hubspot_connections WHERE location_id = ?', loc);
@@ -189,13 +189,13 @@ describe('hubspot: import end to end (mocked HubSpot)', () => {
       const started = Date.now();
       const r = await t.api.put('/api/import/hubspot/connection', { token: 'pat-eu1-00000000-0000-0000-0000-000000009999' });
       expect(r.status).toBe(502);
-      expect(r.data.error).toMatch(/HubSpot ist nicht erreichbar.*später/);
+      expect(r.data.error).toMatch(/HubSpot is not reachable.*please try again later/);
       expect(Date.now() - started).toBeLessThan(3000);
       expect(calls).toBe(1);
       t.app.services.hubspotFetch = (async () => (calls++, new Response('{}', { status: 503 }))) as any;
       const down = await t.api.put('/api/import/hubspot/connection', { token: 'pat-eu1-00000000-0000-0000-0000-000000009999' });
       expect(down.status).toBe(502);
-      expect(down.data.error).toContain('Fehler 503');
+      expect(down.data.error).toContain('error 503');
       expect(calls).toBe(2);
       expect(waits.length).toBe(before);
       // The stored connection is untouched.
@@ -213,8 +213,8 @@ describe('hubspot: import end to end (mocked HubSpot)', () => {
     expect(rows.owners).toMatchObject({ hubspot: 2, new: 2 });
     expect(rows.pipelines).toMatchObject({ hubspot: 1 });
     expect(rows.deals).toMatchObject({ hubspot: 3 });
-    expect(rows.tickets.label).toContain('kein Helpdesk-Modul');
-    expect(rows.tickets.error).toContain('Berechtigung');
+    expect(rows.tickets.label).toContain('no help desk module');
+    expect(rows.tickets.error).toContain('permission');
     expect((await t.api.get('/api/import/hubspot')).data.dry_run.id).toBe(r.data.id);
   });
 
@@ -229,8 +229,8 @@ describe('hubspot: import end to end (mocked HubSpot)', () => {
     expect(job.progress.done_steps).toContain('contacts');
     expect(job.progress.counts).toMatchObject({ owners: 1, contacts: 3, companies: 1, lists: 1, list_members: 2, pipelines: 1, deals: 2, notes: 1, tasks: 2, calls: 1, emails: 1 });
     expect(job.progress.skipped).toMatchObject({ owners: 1, deals_no_contact: 1 });
-    expect(job.progress.notes.join(' ')).toContain('Tickets übersprungen');
-    expect(job.progress.notes.join(' ')).not.toContain('kein Firmen-Modul');
+    expect(job.progress.notes.join(' ')).toContain('Tickets skipped');
+    expect(job.progress.notes.join(' ')).not.toContain('no companies module');
     expect(waits.filter((w) => w === 2000)).toHaveLength(2);
 
     const anna = t.app.db.get(`SELECT * FROM contacts WHERE location_id = ? AND email = 'anna@example.com'`, loc);
@@ -268,8 +268,8 @@ describe('hubspot: import end to end (mocked HubSpot)', () => {
     ]);
     const acts = t.app.db.all(`SELECT type, summary, contact_id, created_at FROM activities WHERE location_id = ? AND type LIKE 'hubspot.%' ORDER BY created_at`, loc);
     expect(acts).toEqual([
-      { type: 'hubspot.call', summary: 'Anruf (HubSpot): Erstgespräch', contact_id: ben.id, created_at: '2024-01-20T10:00:00.000Z' },
-      { type: 'hubspot.email', summary: 'E-Mail (HubSpot): Angebot', contact_id: anna.id, created_at: '2024-01-21T10:00:00.000Z' },
+      { type: 'hubspot.call', summary: 'Call (HubSpot): Erstgespräch', contact_id: ben.id, created_at: '2024-01-20T10:00:00.000Z' },
+      { type: 'hubspot.email', summary: 'Email (HubSpot): Angebot', contact_id: anna.id, created_at: '2024-01-21T10:00:00.000Z' },
     ]);
     // quiet import: no workflow/webhook events for imported contacts
     expect(count(`SELECT COUNT(*) n FROM workflow_runs`)).toBe(0);

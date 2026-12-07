@@ -141,7 +141,7 @@ fun PrimaryButton(label: String, busy: Busy, enabled: Boolean = true, icon: Int?
     }
 }
 
-/** Speech input (German) via the system recognizer. */
+/** English speech input via the system recognizer. */
 class Speech(private val launch: () -> Unit) {
     fun start() = launch()
 }

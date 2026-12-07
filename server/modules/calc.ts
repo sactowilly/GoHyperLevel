@@ -6,12 +6,12 @@ import { PRESETS, presetByKey, presetInput } from '../services/calc-presets.js';
 import { METRIC_KEYS, breakevenReport, compactRun, compare, kpisOf, type Kpis } from '../services/calc-summary.js';
 
 /**
- * Gewinnrechner: "What do I earn at which price and how many customers, after all costs, fees and taxes?"
+ * Profit calculator: "What do I earn at which price and how many customers, after all costs, fees and taxes?"
  *
  * The maths is a pure engine (services/calc-engine.ts) that also runs in the browser; this module is the
  * API around it – a stateless run/break-even endpoint and the sub-account's saved scenarios. Everything is
  * a plain JSON input (GET /api/calc/schema), so agents and scripts calculate exactly what people see.
- * Rights: the area "Rechnungen & Produkte" (permissions.ts, `/api/calc`); scenarios belong to one sub-account.
+ * Rights: the area "Invoices & Products" (permissions.ts, `/api/calc`); scenarios belong to one sub-account.
  * A calculation changes nothing, so it is not a write (no audit entry); saving, changing and deleting a scenario is.
  */
 
@@ -32,7 +32,7 @@ interface ScenarioRow {
   updated_at: string;
 }
 
-/** Engine input errors are the caller's mistake: 400 with the German list of problems. */
+/** Engine input errors are the caller's mistake: 400 with the list of problems. */
 function guarded<T>(fn: () => T): T {
   try {
     return fn();
@@ -252,7 +252,7 @@ export const calcModule: Module = {
     router.get('/api/calc/scenarios/:id/export.csv', 'location', (ctx) => {
       const row = scenario(ctx.locationId, ctx.params.id);
       const csv = csvDe(exportRows(run(storedInput(row))));
-      return { __raw: true, status: 200, headers: { 'content-type': 'text/csv; charset=utf-8', 'content-disposition': `attachment; filename="gewinnrechner-${slugify(row.name) || 'szenario'}.csv"` }, body: csv };
+      return { __raw: true, status: 200, headers: { 'content-type': 'text/csv; charset=utf-8', 'content-disposition': `attachment; filename="profit-calculator-${slugify(row.name) || 'scenario'}.csv"` }, body: csv };
     });
   },
 };

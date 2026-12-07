@@ -221,7 +221,7 @@ export async function settleOrder(app: App, s: PaySession, received: number) {
   if (!ev) return;
   const money = (c: number) => centsToMoney(c, o.currency);
   if (received + s.gift_cents < o.total_cents) {
-    void notifyTeam(app, o.location_id, `Tickets „${ev.name}“: Betrag passt nicht`, `Für die Bestellung von ${o.name} <${o.email}> kamen ${money(received + s.gift_cents)} statt ${money(o.total_cents)} an. Bitte prüfen.`).catch(() => undefined);
+    void notifyTeam(app, o.location_id, `Tickets “${ev.name}”: payment amount mismatch`, `Payment for ${o.name} <${o.email}> was ${money(received + s.gift_cents)} instead of ${money(o.total_cents)}. Please review.`).catch(() => undefined);
     return;
   }
   const ok = app.db.tx(() => {
@@ -240,11 +240,11 @@ export async function settleOrder(app: App, s: PaySession, received: number) {
   });
   if (!ok) {
     app.db.run(`UPDATE tix_orders SET status = 'refunded', pay_session_id = ?, updated_at = ? WHERE id = ?`, s.id, now(), o.id);
-    let how = 'automatisch erstattet';
+  let how = 'refunded automatically';
     await Promise.resolve(app.services.payRegistry?.refundAll(s.id)).catch((e: Error) => {
-      how = `NICHT automatisch erstattet (${e.message}) – bitte von Hand erstatten`;
+      how = `NOT refunded automatically (${e.message}); please issue a manual refund`;
     });
-    void notifyTeam(app, o.location_id, `Tickets „${ev.name}“: Zahlung nach Ablauf`, `${o.name} <${o.email}> hat nach Ablauf der Reservierung bezahlt (${money(o.total_cents)}), die Tickets waren inzwischen vergeben. Der Betrag wurde ${how}.`).catch(() => undefined);
+    void notifyTeam(app, o.location_id, `Tickets “${ev.name}”: payment received after reservation expired`, `${o.name} <${o.email}> paid ${money(o.total_cents)} after the reservation expired, but the tickets had already been taken. The amount was ${how}.`).catch(() => undefined);
     return;
   }
   const via = app.services.payRegistry?.label(s.provider) ?? s.provider;
@@ -255,7 +255,7 @@ export async function settleOrder(app: App, s: PaySession, received: number) {
     app.db.run('UPDATE tix_orders SET invoice_id = ? WHERE id = ?', inv, o.id);
   } catch (e) {
     console.error('[tickets] invoice', (e as Error).message);
-    void notifyTeam(app, o.location_id, `Tickets „${ev.name}“: Rechnung nicht erstellt`, `Die Bestellung von ${o.name} ist bezahlt, die Rechnung konnte nicht erstellt werden: ${(e as Error).message}`).catch(() => undefined);
+    void notifyTeam(app, o.location_id, `Tickets “${ev.name}”: invoice could not be created`, `The order from ${o.name} is paid, but its invoice could not be created: ${(e as Error).message}`).catch(() => undefined);
   }
   afterConfirmed(app, ev, { ...o, status: 'paid' });
 }

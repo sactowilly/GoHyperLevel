@@ -14,32 +14,32 @@ describe('segment definitions', () => {
     expect(cleanDefinition({ type: 'group', items: [] })).toEqual({ type: 'group', op: 'and', items: [] });
   });
 
-  it('refuses what makes no sense, in German', () => {
-    expect(() => cleanDefinition(null)).toThrow(/Definition fehlt/);
-    expect(() => cleanDefinition(g('and', { type: 'unbekannt' }))).toThrow(/unbekannte Bedingung/);
-    expect(() => cleanDefinition(g('and', { type: 'tag', tag: '' }))).toThrow(/Tag fehlt/);
-    expect(() => cleanDefinition(g('and', { type: 'field', field: 'passwort', op: 'eq', value: 'x' }))).toThrow(/unbekanntes Feld/);
-    expect(() => cleanDefinition(g('and', { type: 'field', field: 'custom.budget', op: 'gt', value: 'viel' }))).toThrow(/Zahl/);
-    expect(() => cleanDefinition(g('and', { type: 'field', field: 'city', op: 'eq', value: '' }))).toThrow(/Wert/);
-    expect(() => cleanDefinition(g('and', { type: 'field', field: 'date_of_birth', op: 'before', value: 'gestern' }))).toThrow(/Datum/);
-    expect(() => cleanDefinition(g('and', { type: 'page', url_contains: '' }))).toThrow(/Seitenadresse/);
-    expect(() => cleanDefinition(g('and', { type: 'email', event: 'opened', days: -3 }))).toThrow(/Tage/);
+  it('refuses invalid definitions with English messages', () => {
+    expect(() => cleanDefinition(null)).toThrow(/definition is missing/);
+    expect(() => cleanDefinition(g('and', { type: 'unbekannt' }))).toThrow(/unknown condition/);
+    expect(() => cleanDefinition(g('and', { type: 'tag', tag: '' }))).toThrow(/tag is missing/);
+    expect(() => cleanDefinition(g('and', { type: 'field', field: 'passwort', op: 'eq', value: 'x' }))).toThrow(/unknown field/);
+    expect(() => cleanDefinition(g('and', { type: 'field', field: 'custom.budget', op: 'gt', value: 'viel' }))).toThrow(/needs a number/);
+    expect(() => cleanDefinition(g('and', { type: 'field', field: 'city', op: 'eq', value: '' }))).toThrow(/value for .* is missing/);
+    expect(() => cleanDefinition(g('and', { type: 'field', field: 'date_of_birth', op: 'before', value: 'gestern' }))).toThrow(/give a date/);
+    expect(() => cleanDefinition(g('and', { type: 'page', url_contains: '' }))).toThrow(/part of the page address is missing/);
+    expect(() => cleanDefinition(g('and', { type: 'email', event: 'opened', days: -3 }))).toThrow(/Days/);
     expect(() => cleanDefinition(g('and', { type: 'segment', segment_id: '' }))).toThrow(/Segment/);
   });
 
   it('limits depth and size', () => {
     let deep: any = { type: 'tag', tag: 'x' };
     for (let i = 0; i < MAX_DEPTH + 1; i++) deep = g('and', deep);
-    expect(() => cleanDefinition(deep)).toThrow(/Ebenen/);
-    expect(() => cleanDefinition(g('and', ...Array.from({ length: MAX_NODES + 1 }, (_, i) => ({ type: 'tag', tag: `t${i}` }))))).toThrow(/Höchstens/);
+    expect(() => cleanDefinition(deep)).toThrow(/nest at most/);
+    expect(() => cleanDefinition(g('and', ...Array.from({ length: MAX_NODES + 1 }, (_, i) => ({ type: 'tag', tag: `t${i}` }))))).toThrow(/At most/);
     // exactly the limit works
     expect(() => cleanDefinition(g('and', ...Array.from({ length: MAX_NODES - 1 }, (_, i) => ({ type: 'tag', tag: `t${i}` }))))).not.toThrow();
   });
 
   it('reads a definition aloud', () => {
     const def = cleanDefinition(g('and', { type: 'tag', tag: 'lead' }, g('or', { type: 'email', event: 'not_opened', campaign_id: 'c1' }, { type: 'purchase', bought: false, days: 30 })));
-    expect(describeDef(def, { campaign: () => 'Herbst' })).toBe('(hat Tag „lead“ UND (hat Kampagne „Herbst“ nicht geöffnet ODER hat nicht gekauft in den letzten 30 Tagen))');
-    expect(describeDef({ type: 'group', op: 'and', items: [] })).toBe('alle Kontakte');
+    expect(describeDef(def, { campaign: () => 'Autumn' })).toBe('(has tag “lead” AND (did not open campaign “Autumn” OR did not buy in the last 30 days))');
+    expect(describeDef({ type: 'group', op: 'and', items: [] })).toBe('all contacts');
   });
 });
 
@@ -233,7 +233,7 @@ describe('saved segments', () => {
     const r = await t.api.post('/api/segments', { name: 'Interessenten ohne Kauf', description: 'Geöffnet, nicht gekauft', definition: g('and', { type: 'email', event: 'opened', campaign_id: campaignId }, { type: 'purchase', product_id: productId, bought: false }) });
     expect(r.status).toBe(200);
     expect(r.data).toMatchObject({ name: 'Interessenten ohne Kauf', count: 1, watch: 0 });
-    expect(r.data.summary).toBe('(hat Kampagne „Herbstmail“ geöffnet UND hat nicht gekauft: Kurs)');
+    expect(r.data.summary).toBe('(opened campaign “Herbstmail” AND did not buy: Kurs)');
     const list = (await t.api.get('/api/segments')).data;
     expect(list.map((s: any) => s.name)).toContain('Interessenten ohne Kauf');
     const detail = (await t.api.get(`/api/segments/${r.data.id}`)).data;
@@ -259,19 +259,19 @@ describe('saved segments', () => {
     const r = await count(g('and', { type: 'tag', tag: 'lead' }));
     expect(r.count).toBe(3);
     expect(r.sample.length).toBeLessThanOrEqual(5);
-    expect(r.summary).toBe('hat Tag „lead“');
+    expect(r.summary).toBe('has tag “lead”');
   });
 
   it('a segment can contain another one, but not in a circle', async () => {
     const a = (await t.api.post('/api/segments', { name: 'Leads A', definition: g('and', { type: 'tag', tag: 'lead' }) })).data;
     const b = (await t.api.post('/api/segments', { name: 'Berliner Leads', definition: g('and', { type: 'segment', segment_id: a.id }, { type: 'field', field: 'city', op: 'eq', value: 'Berlin' }) })).data;
     expect(b.count).toBe(2);
-    expect(b.summary).toContain('ist in Segment „Leads A“');
+    expect(b.summary).toContain('is in segment “Leads A”');
     // A may not contain itself, and not B (which contains A)
     expect((await t.api.patch(`/api/segments/${a.id}`, { definition: g('and', { type: 'segment', segment_id: a.id }) })).status).toBe(400);
     const cyc = await t.api.patch(`/api/segments/${a.id}`, { definition: g('and', { type: 'segment', segment_id: b.id }) });
     expect(cyc.status).toBe(400);
-    expect(cyc.data.error).toContain('im Kreis');
+    expect(cyc.data.error).toContain('refer to each other in a loop');
     // a segment that is part of another cannot be deleted
     const del = await t.api.del(`/api/segments/${a.id}`);
     expect(del.status).toBe(400);

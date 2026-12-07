@@ -227,13 +227,13 @@ describe('conversations', () => {
     const { unsubscribeToken } = await import('../server/services/messaging.js');
     const link = `/u/${c.id}/${unsubscribeToken(t.app, c.id)}`;
     // opening the link only asks (link scanners fetch every link of a mail); the button unsubscribes
-    expect((await t.api.get(link)).data).toContain('Ja, abmelden');
+    expect((await t.api.get(link)).data).toContain('Yes, unsubscribe');
     expect((await t.api.get(`/api/contacts/${c.id}`)).data.dnd).toBe(0);
     const r = await t.api.raw(link, { method: 'POST', headers: { 'content-type': 'application/x-www-form-urlencoded' }, body: 'confirm=1' });
-    expect(await r.text()).toContain('Abgemeldet');
+    expect(await r.text()).toContain('Unsubscribed');
     expect((await t.api.get(`/api/contacts/${c.id}`)).data.dnd).toBe(1);
-    expect((await t.api.get(link)).data).toContain('Abgemeldet');
-    expect((await t.api.get(`/u/${c.id}/falsch`)).data).toContain('ungültig');
+    expect((await t.api.get(link)).data).toContain('Unsubscribed');
+    expect((await t.api.get(`/u/${c.id}/falsch`)).data).toContain('not valid');
   });
 });
 

@@ -108,7 +108,7 @@ export const teamCalPublicModule: Module = {
     // --- paying -----------------------------------------------------------------------------------------------------
     router.get('/book/paid/:token', 'public', (ctx) => {
       const hold = holdBy(app, 'token', ctx.params.token);
-      if (!hold) return html(messagePage("Not found", 'Diese Buchung gibt es nicht (mehr).'), 404);
+      if (!hold) return html(messagePage("Not found", 'This booking is no longer available.'), 404);
       const cal = calendarById(app, hold.calendar_id);
       if (!cal) return html(messagePage("Not found", "This calendar no longer exists."), 404);
       const sid = String(ctx.query.get('session_id') ?? '');
@@ -172,7 +172,7 @@ export const teamCalPublicModule: Module = {
     // --- routing forms ------------------------------------------------------------------------------------------------
     router.get('/book/r/:slug', 'public', (ctx) => {
       const r = db.get<any>('SELECT * FROM teamcal_routes WHERE slug = ? AND active = 1', ctx.params.slug);
-      if (!r) return html(messagePage("Not found", 'Dieses Formular gibt es nicht (mehr).'), 404);
+      if (!r) return html(messagePage("Not found", 'This form is no longer available.'), 404);
       const options = parseJsonSafe<{ id: string; label: string; calendar_id: string }[]>(r.options, []);
       const slugs: Record<string, string> = {};
       for (const o of options) {

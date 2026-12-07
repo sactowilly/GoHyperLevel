@@ -17,9 +17,9 @@ const STATUSES = ['draft', 'sent', 'paid', 'overdue', 'cancelled'];
 const TOOLS: Tool[] = [
   {
     name: 'ghl_list_invoices',
-    title: 'Rechnungen auflisten',
+    title: 'List invoices',
     description:
-      'Rechnungen mit Kontakt, Positionen und Buchhaltungs-Verknüpfung. Agentur: alle Projekte, unsynced=true nur die noch nicht an Norman/Buchhaltung übergebenen (Status gesendet oder bezahlt). Mit location_id nur ein Projekt.',
+      'List invoices with contacts, line items, and accounting links. Agency access can list all projects; set unsynced=true to include only invoices not yet sent to Norman or accounting (status sent or paid). Provide location_id to list one project.',
     inputSchema: { type: 'object', properties: { location_id: { type: 'string' }, unsynced: { type: 'boolean' }, status: { type: 'string' } } },
     annotations: { readOnlyHint: true, openWorldHint: false },
     run: (call, a) =>
@@ -29,9 +29,9 @@ const TOOLS: Tool[] = [
   },
   {
     name: 'ghl_link_invoice',
-    title: 'Rechnung mit Buchhaltung verknüpfen',
+    title: 'Link invoice to accounting',
     description:
-      'Speichert, wo die Rechnung in der Buchhaltung liegt: provider (norman|lexware|sevdesk|other), external_id, number (Rechnungsnummer dort), status (draft|sent|paid|overdue|cancelled), url. Nach dem Anlegen in Norman aufrufen und bei Statuswechsel (z. B. bezahlt) aktualisieren.',
+      'Save the invoice’s record in accounting: provider (norman|lexware|sevdesk|other), external_id, number (invoice number there), status (draft|sent|paid|overdue|cancelled), and url. Call after creating the invoice in Norman and whenever its status changes.',
     inputSchema: {
       type: 'object',
       properties: {

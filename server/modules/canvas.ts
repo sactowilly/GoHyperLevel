@@ -694,7 +694,7 @@ export const canvasModule: Module = {
       const notify = [...mentioned].filter((u) => u !== actor.id);
       if (notify.length) {
         const link = `/app/canvas/${board.id}?comment=${row.id}`;
-        const title = `${actor.name} hat dich auf „${board.name}“ erwähnt`;
+        const title = `${actor.name} mentioned you on “${board.name}”`;
         try {
           await app.services.pushNotify?.({ userIds: notify, kind: 'canvas', title, body, url: link, tag: `canvas:${row.id}` });
         } catch (e) {

@@ -199,7 +199,7 @@ export const mkDeliverabilityModule: Module = {
     /** Tags the contacts whose address failed (or looks risky) so they can be fixed or cleaned up from the contact list. */
     router.post('/api/email-validation/tag', 'location', (ctx) => {
       const verdicts = ctx.body?.verdict === 'risky' ? ['invalid', 'risky'] : ['invalid'];
-      const tag = str(ctx.body?.tag, 'Tag', { max: 80 }) || 'E-Mail prüfen';
+      const tag = str(ctx.body?.tag, 'Tag', { max: 80 }) || 'Check email';
       const rows = db.all<{ contact_id: string }>(`SELECT k.contact_id FROM mk_email_checks k JOIN contacts c ON c.id = k.contact_id AND c.email = k.email WHERE k.location_id = ? AND c.location_id = ? AND k.verdict IN (${verdicts.map(() => '?').join(',')})`, ctx.locationId, ctx.locationId, ...verdicts);
       for (const r of rows) addTags(app, ctx.locationId, r.contact_id, [tag]);
       return { tagged: rows.length, tag };

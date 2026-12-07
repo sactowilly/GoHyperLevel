@@ -377,14 +377,14 @@ export const contactsModule: Module = {
       const c = db.get('SELECT id, location_id FROM contacts WHERE id = ?', contactId);
       if (!c || tokenStr !== unsubscribeToken(app, contactId)) return false;
       db.run('UPDATE contacts SET dnd = 1, updated_at = ? WHERE id = ?', now(), c.id);
-      logActivity(app, c.location_id, c.id, 'contact.unsubscribed', 'Vom E-Mail-Versand abgemeldet');
+      logActivity(app, c.location_id, c.id, 'contact.unsubscribed', 'Unsubscribed from email');
       // The consent ledger records the withdrawal with the proof data of this click (modules/consent.ts).
       app.services.consent?.unsubscribed?.(ctx, c.location_id, c.id);
       app.events.emit(c.location_id, 'contact.unsubscribed', { contactId: c.id });
       return true;
     };
-    const unsubscribed = (contactId: string) => app.services.consent?.unsubscribedPage?.(contactId) ?? html(messagePage("Signed out", 'Du bekommst von uns keine Nachrichten mehr.'));
-    const invalid = (status = 200) => html(messagePage('Link ungültig', 'Dieser Abmeldelink ist nicht gültig.'), status);
+    const unsubscribed = (contactId: string) => app.services.consent?.unsubscribedPage?.(contactId) ?? html(messagePage("Unsubscribed", 'You will no longer receive messages from us.'));
+    const invalid = (status = 200) => html(messagePage('Invalid link', 'This unsubscribe link is not valid.'), status);
     // The link in the mail opens a page with one button: opening it changes nothing. Link scanners of mail gateways and
     // anti-spam filters fetch every link of a mail (also the List-Unsubscribe header) with GET – that must not unsubscribe anybody.
     router.get('/u/:id/:token', 'public', (ctx) => {
@@ -394,8 +394,8 @@ export const contactsModule: Module = {
       const loc = app.location(c.location_id);
       const prefs: string = app.services.consent?.prefsUrl?.(c.id) ?? '';
       const action = `/u/${encodeURIComponent(c.id)}/${encodeURIComponent(ctx.params.token)}`;
-      const body = `<div class="wrap" style="max-width:560px"><div class="card">${loc ? `<p class="muted" style="margin:0 0 6px">${escapeHtml(loc.name)}</p>` : ''}<h1>Abmelden?</h1><p class="muted">Du bekommst dann keine E-Mails und SMS mehr von ${escapeHtml(loc?.name ?? 'uns')}.</p><form method="post" action="${escapeHtml(action)}"><input type="hidden" name="confirm" value="1"><button type="submit">Ja, abmelden</button></form>${prefs ? `<p style="margin-top:18px"><a href="${escapeHtml(prefs)}">Lieber nur einstellen, was ich bekomme</a></p>` : ''}</div></div>`;
-      const r = html(publicPage({ title: 'Abmelden', body }));
+      const body = `<div class="wrap" style="max-width:560px"><div class="card">${loc ? `<p class="muted" style="margin:0 0 6px">${escapeHtml(loc.name)}</p>` : ''}<h1>Unsubscribe?</h1><p class="muted">You will no longer receive emails or text messages from ${escapeHtml(loc?.name ?? 'us')}.</p><form method="post" action="${escapeHtml(action)}"><input type="hidden" name="confirm" value="1"><button type="submit">Yes, unsubscribe</button></form>${prefs ? `<p style="margin-top:18px"><a href="${escapeHtml(prefs)}">Choose which messages I receive</a></p>` : ''}</div></div>`;
+      const r = html(publicPage({ title: 'Unsubscribe', body }));
       r.headers['cache-control'] = 'no-store';
       r.headers['x-robots-tag'] = 'noindex, nofollow';
       r.headers['referrer-policy'] = 'no-referrer';

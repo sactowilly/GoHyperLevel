@@ -75,8 +75,8 @@ describe('email renderer', () => {
     expect(d.settings.background).toBe('#f3f4f6');
     expect(d.settings.fontFamily).toBe('Arial, Helvetica, sans-serif');
     expect(d.sections[0].columns[0].blocks[0].props.height).toBe(4);
-    expect(() => normalizeDesign({ sections: [one({ type: 'iframe' })] })).toThrow('Unbekannter Block');
-    expect(() => normalizeDesign({ sections: [{ columns: [{}, {}, {}, {}] }] })).toThrow('1 bis 3 Spalten');
+    expect(() => normalizeDesign({ sections: [one({ type: 'iframe' })] })).toThrow('Unknown block');
+    expect(() => normalizeDesign({ sections: [{ columns: [{}, {}, {}, {}] }] })).toThrow('1 to 3 columns');
     expect(() => normalizeDesign('kein json')).toThrow('JSON');
   });
 
@@ -102,7 +102,7 @@ describe('email renderer', () => {
     const withFooter = renderEmail(design(one({ type: 'text', props: { text: 'Hi' } }, footer)));
     expect(withFooter.html).toContain(`href="${UNSUBSCRIBE_TOKEN}"`);
     expect(withFooter.html).toContain('{{location.address}}');
-    expect(withFooter.text).toContain(`Abmelden: ${UNSUBSCRIBE_TOKEN}`);
+    expect(withFooter.text).toContain(`Unsubscribe: ${UNSUBSCRIBE_TOKEN}`);
     expect(withFooter.html.match(new RegExp(UNSUBSCRIBE_TOKEN.replace(/%/g, '%'), 'g'))).toHaveLength(1);
     // No footer block: a small legal footer is added automatically.
     const auto = renderEmail(design(one({ type: 'text', props: { text: 'Hi – [abmelden]({{unsubscribe_url}})' } })));
@@ -111,8 +111,8 @@ describe('email renderer', () => {
     expect(auto.html).not.toContain('{{unsubscribe_url}}');
     expect(auto.text).toContain(UNSUBSCRIBE_TOKEN);
     // Campaigns insist on a real footer with an address.
-    expect(designIssues(design(one({ type: 'text', props: { text: 'Hi' } })), { campaign: true }).some((i) => i.level === 'error' && i.text.includes('Footer'))).toBe(true);
-    expect(designIssues(design(one({ type: 'footer', props: { address: '' } })), { campaign: true }).some((i) => i.text.includes('Firmenadresse'))).toBe(true);
+    expect(designIssues(design(one({ type: 'text', props: { text: 'Hi' } })), { campaign: true }).some((i) => i.level === 'error' && i.text.toLowerCase().includes('footer'))).toBe(true);
+    expect(designIssues(design(one({ type: 'footer', props: { address: '' } })), { campaign: true }).some((i) => i.text.includes('company address'))).toBe(true);
     expect(designIssues(design(one({ type: 'text', props: { text: 'Hi' } }, footer)), { campaign: true }).filter((i) => i.level === 'error')).toHaveLength(0);
   });
 
@@ -171,18 +171,18 @@ describe('email renderer', () => {
     expect(mail.html).toContain('href="https://crm.de/u/1/abc"');
     expect(mail.html).not.toContain(UNSUBSCRIBE_TOKEN);
     expect(mail.html.match(/<html/g)).toHaveLength(1);
-    expect(mail.text).toContain('Abmelden: https://crm.de/u/1/abc');
+    expect(mail.text).toContain('Unsubscribe: https://crm.de/u/1/abc');
     expect(mail.text).not.toContain('--\nFirma\nAbmelden');
     // A complete document without the token still gets the legal footer, once.
     const foreign = composeEmail({ body: '<!doctype html><html><body><p>Hi</p></body></html>', isHtml: true, unsubUrl: 'https://crm.de/u/2', company: 'Firma' });
-    expect(foreign.html).toMatch(/Abmelden<\/a><\/p><\/body>/);
+    expect(foreign.html).toMatch(/Unsubscribe<\/a><\/p><\/body>/);
     expect(foreign.html.match(/<html/g)).toHaveLength(1);
-    expect(foreign.text).toBe('Hi\n\n--\nFirma\nAbmelden: https://crm.de/u/2');
+    expect(foreign.text).toBe('Hi\n\n--\nFirma\nUnsubscribe: https://crm.de/u/2');
     // Plain text emails keep the old wrapper (a stray token still becomes the link).
     const plain = composeEmail({ body: `Hallo\n\nAbmelden: ${UNSUBSCRIBE_TOKEN}`, unsubUrl: 'https://crm.de/u/3', company: 'Firma' });
     expect(plain.html).toContain('<p>Hallo</p>');
     expect(plain.html).not.toContain(UNSUBSCRIBE_TOKEN);
-    expect(plain.text).toContain('Abmelden: https://crm.de/u/3');
+    expect(plain.text).toContain('Unsubscribe: https://crm.de/u/3');
   });
 
   it('ships starter designs that render with a footer', () => {
@@ -245,12 +245,12 @@ describe('email builder API', () => {
     expect(camp.design.sections).toHaveLength(1);
     let r = await t.api.post(`/api/campaigns/${camp.id}/send`);
     expect(r.status).toBe(400);
-    expect(r.data.error).toContain('Footer');
+    expect(r.data.error.toLowerCase()).toContain('footer');
     // Footer with {{location.address}} needs an address on the sub-account.
     await t.api.patch(`/api/campaigns/${camp.id}`, { design: simple() });
     r = await t.api.post(`/api/campaigns/${camp.id}/send`);
     expect(r.status).toBe(400);
-    expect(r.data.error).toContain('Firmenadresse');
+    expect(r.data.error).toContain('company address');
     await t.api.patch('/api/location', { address: 'Hauptstraße 1, 10115 Berlin' });
     r = await t.api.post(`/api/campaigns/${camp.id}/send`);
     expect(r.status).toBe(200);
@@ -268,7 +268,7 @@ describe('email builder API', () => {
     expect(sms).toMatchObject({ body: 'Hi', is_html: 0 });
     expect(sms.design).toBeUndefined();
     const conv = (await t.api.get('/api/conversations')).data.find((x: any) => x.contact_id === c.id);
-    expect(conv.last_message).toMatch(/^Hallo Lea Los \(https:\/\/example\.com\/los\) Testfirma Hauptstraße 1, 10115 Berlin Abmelden$/);
+    expect(conv.last_message).toMatch(/^Hallo Lea Los \(https:\/\/example\.com\/los\) Testfirma Hauptstraße 1, 10115 Berlin Unsubscribe$/);
     expect(conv.last_message).not.toContain('%%');
   });
 
@@ -322,7 +322,7 @@ describe('email builder API', () => {
     };
     const saved = await call('ghl_save_email_template', { location_id: t.api.location, name: 'Von Claude', starter: 'welcome' });
     expect(saved).toMatchObject({ name: 'Von Claude', has_design: true });
-    expect(saved.subject).toContain('Willkommen');
+    expect(saved.subject).toContain('Welcome');
     const list = await call('ghl_list_email_templates', { location_id: t.api.location });
     expect(list.templates.find((x: any) => x.id === saved.id).has_design).toBe(true);
     expect(list.starters).toHaveLength(6);

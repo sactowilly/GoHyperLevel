@@ -1,12 +1,12 @@
 /**
  * Gewinnrechner: German taxes on business profit – pure functions, no imports (see calc-engine.ts).
  *
- * An estimate, not tax advice ("Schätzung, keine Steuerberatung"). Parameters are plain data so the user can
- * edit them: the income tax tariff of § 32a EStG for 2024–2026, Solidaritätszuschlag, Kirchensteuer,
- * Gewerbesteuer incl. § 35 EStG credit, Körperschaftsteuer. Sources: docs/gewinnrechner.md.
+ * An estimate, not tax advice. Parameters are plain data so the user can
+ * edit them: the income tax tariff under § 32a EStG for 2024–2026, solidarity surcharge, church tax,
+ * trade tax including the § 35 EStG credit, and corporate income tax. Sources: docs/gewinnrechner.md.
  *
- * Simplifications (all listed in the docs): no Verlustvortrag, no Hinzurechnungen/Kürzungen beyond a flat
- * amount, health/pension contributions are a flat yearly deduction, Kinderfreibeträge and other allowances
+ * Simplifications (all listed in the docs): no loss carryforward, no additions/reductions beyond a flat
+ * amount, health/pension contributions are a flat yearly deduction, child allowances and other allowances
  * are not modelled, no Lohnsteuer of a managing shareholder's salary.
  */
 
@@ -84,7 +84,7 @@ export interface SoliParams {
   milderung: number;
 }
 
-/** Solidaritätszuschlag on income tax: 0 below the Freigrenze, then min(5.5 % · ESt, 11.9 % · (ESt − Freigrenze)). */
+/** Solidarity surcharge on income tax: 0 below the exemption threshold, then min(5.5% · income tax, 11.9% · (income tax − threshold)). */
 export function soliOnEst(est: number, p: SoliParams, joint: boolean): number {
   const fg = p.freigrenze * (joint ? 2 : 1);
   if (est <= fg) return 0;
@@ -125,7 +125,7 @@ export interface PersonalTaxParams {
   est: EstParams;
   soli: SoliParams;
   church_enabled: boolean;
-  /** Percent of the income tax (8 in Bayern/Baden-Württemberg, otherwise 9). */
+  /** Percent of income tax (8 in Bavaria/Baden-Württemberg, otherwise 9). */
   church_rate: number;
   joint: boolean;
   /** Other taxable income per year the profit is added to (employment, partner …). */
@@ -146,7 +146,7 @@ export interface TaxBreakdown {
   gewst: number;
   /** Credit of Gewerbesteuer against the income tax (§ 35 EStG), a positive number that was subtracted from `est`. */
   s35: number;
-  /** Körperschaftsteuer (corporations only). */
+  /** Corporate income tax (corporations only). */
   kst: number;
   /** Tax on distributed profit (Abgeltungsteuer + Soli, corporations only). */
   dividend_tax: number;
@@ -187,7 +187,7 @@ export function taxEinzel(profit: number, p: PersonalTaxParams): TaxBreakdown {
 export interface CorpTaxParams {
   /** Percent (15). */
   kst_rate: number;
-  /** Soli on the Körperschaftsteuer, percent (5.5). */
+  /** Solidarity surcharge on corporate income tax, percent (5.5). */
   soli_rate: number;
   gewst: GewstParams;
   /** Share of the after-tax profit that is paid out to the owner, percent. */

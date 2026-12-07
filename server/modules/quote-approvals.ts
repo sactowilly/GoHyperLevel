@@ -71,7 +71,7 @@ export const quoteApprovalsModule: Module = {
       if (!person(ctx) || (ctx.via !== 'session' && ctx.via !== 'app') || !canConfigure(app, ctx)) throw new HttpError(403, "Only admins and management (Settings) change the approval rule, signed in to HyperLevel");
       const before = ruleOf(app, ctx.locationId);
       const rule = saveRule(app, ctx.locationId, ctx.body ?? {});
-      app.services.audit?.({ ctx, action: 'quote.approval.rule', entityId: ctx.locationId, summary: `Genehmigungsregel ${rule.enabled ? 'an' : 'aus'} (vorher ${before.enabled ? 'an' : 'aus'}): Betrag ${rule.min_net_cents ?? '–'} ct, Rabatt ${rule.max_discount_percent ?? '–'} %, Rolle ${rule.approver_role}` });
+      app.services.audit?.({ ctx, action: 'quote.approval.rule', entityId: ctx.locationId, summary: `Approval rule ${rule.enabled ? 'on' : 'off'} (previously ${before.enabled ? 'on' : 'off'}): amount ${rule.min_net_cents ?? '–'} cents, discount ${rule.max_discount_percent ?? '–'}%, role ${rule.approver_role}` });
       return { rule, approvers: approversOf(app, ctx.locationId, rule).length };
     });
 
@@ -122,18 +122,18 @@ export const quoteApprovalsModule: Module = {
       app,
       (
         [
-          ['quote.approval_requested', "Quote: approval requested", 'Für ein Angebot über der Betrags- oder Rabattgrenze wird die interne Genehmigung angefragt.'],
-          ['quote.approval_decided', "Quote: approval decided", 'Ein Angebot wurde intern genehmigt oder abgelehnt ({{event.approval.status}}: approved / rejected).'],
+          ['quote.approval_requested', "Quote: approval requested", 'Internal approval is requested when a quote exceeds the amount or discount limit.'],
+          ['quote.approval_decided', "Quote: approval decided", 'A quote was approved or rejected internally ({{event.approval.status}}: approved / rejected).'],
         ] as const
       ).map(([type, label, summary]) => ({
         type,
         label,
         category: 'sales',
         summary,
-        doc: '{{event.quote.title}}, {{event.quote.deal_id}}, {{event.approval.reasons}} bzw. {{event.approval.status}} und {{event.approval.comment}}. Startet für den Kontakt des Angebots.',
+        doc: '{{event.quote.title}}, {{event.quote.deal_id}}, {{event.approval.reasons}}, {{event.approval.status}}, and {{event.approval.comment}} are available. The workflow starts for the quote’s contact.',
         fields: [],
-        sample: { contactId: 'c1', quote: { id: 'q1', title: "Website", deal_id: 'd1' }, approval: { id: 'a1', status: 'approved', reasons: ['Rabatt 20 % über 15 %'], comment: 'Passt' } },
-        keywords: 'angebot genehmigung freigabe rabatt intern vier augen',
+        sample: { contactId: 'c1', quote: { id: 'q1', title: "Website", deal_id: 'd1' }, approval: { id: 'a1', status: 'approved', reasons: ['Discount of 20% exceeds the 15% limit'], comment: 'Approved' } },
+        keywords: 'quote approval review discount internal authorization',
       })),
     );
   },

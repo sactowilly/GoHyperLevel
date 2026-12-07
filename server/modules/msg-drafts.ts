@@ -12,7 +12,7 @@ import type { Tool } from './mcp.js';
  * the inbox puts the draft into the composer of that conversation, a person edits it and sends it through the normal send
  * path (POST /api/messages or /api/messages/meta), so DND, the WhatsApp 24-hour window and templates stay enforced there.
  * Discarding is the existing DELETE /api/messages/:id (drafts only, undo journal). The route sits under /api/conversations,
- * so the area right "Konversationen" and the sub-account scope apply as for every inbox route.
+ * so the "Conversations" area and sub-account scope apply as for every inbox route.
  */
 
 export const DRAFT_CHANNELS = ['sms', 'whatsapp'] as const;
@@ -24,17 +24,17 @@ const DEFAULT_SOURCE = 'KI-Agent';
 export const MSG_DRAFT_TOOLS: Tool[] = [
   {
     name: 'ghl_draft_message',
-    title: 'SMS-/WhatsApp-Entwurf anlegen',
+    title: 'Create SMS or WhatsApp draft',
     description:
-      'Legt einen Antwort-Entwurf per SMS oder WhatsApp in der Konversation eines Kontakts ab (Status Entwurf – es wird nichts verschickt; der Nutzer sieht ihn im Eingabefeld des Posteingangs, kann ihn ändern und mit einem Klick senden). Ein neuer Entwurf ersetzt den vorigen KI-Entwurf desselben Kanals. WhatsApp: freier Text geht nur innerhalb von 24 h nach der letzten Nachricht des Kontakts raus, sonst nur eine Vorlage (window_open im Ergebnis). E-Mail-Entwürfe: ghl_draft_email.',
+      'Create an SMS or WhatsApp reply draft in a contact’s conversation. Nothing is sent; the draft appears in the inbox composer for a person to edit and send. A new draft replaces the previous AI draft for that channel. WhatsApp free text can be sent only within 24 hours of the contact’s last message; otherwise use a template (see window_open in the result). For email drafts, use ghl_draft_email.',
     inputSchema: {
       type: 'object',
       properties: {
         location_id: { type: 'string', description: 'Sub-account/project ID (from ghl_list_projects)' },
-        contact_id: { type: 'string', description: 'Kontakt (oder conversation_id)' },
-        conversation_id: { type: 'string', description: 'Konversation (oder contact_id)' },
+        contact_id: { type: 'string', description: 'Contact ID (or provide conversation_id)' },
+        conversation_id: { type: 'string', description: 'Conversation ID (or provide contact_id)' },
         channel: { type: 'string', enum: [...DRAFT_CHANNELS] },
-        body: { type: 'string', description: 'Text der Antwort' },
+        body: { type: 'string', description: 'Reply text' },
       },
       required: ['channel', 'body'],
       additionalProperties: false,
@@ -58,7 +58,7 @@ export const msgDraftsModule: Module = {
       const channel = ctx.body.channel as DraftChannel;
       if (!DRAFT_CHANNELS.includes(channel)) throw bad("Channel: sms or whatsapp (email drafts: ghl_draft_email)");
       const body = str(ctx.body.body, "Message", { required: true, max: DRAFT_LIMITS[channel] }).trim();
-      if (!body) throw bad('Nachricht fehlt');
+      if (!body) throw bad('Message is required');
       let conversationId: string;
       let contactId: string;
       if (ctx.body.conversation_id) {
@@ -99,9 +99,9 @@ export const msgDraftsModule: Module = {
       if (channel === 'whatsapp') {
         const at = db.get<{ at: string | null }>(`SELECT MAX(created_at) AS at FROM messages WHERE location_id = ? AND contact_id = ? AND channel = 'whatsapp' AND direction = 'in'`, ctx.locationId, contactId)?.at;
         windowOpen = !!at && new Date(at).getTime() + WINDOW_MS > Date.now();
-        if (!windowOpen) hint = 'Das 24-Stunden-Fenster ist zu: der Text lässt sich erst nach einer neuen Nachricht des Kontakts senden, bis dahin nur eine freigegebene Vorlage.';
+        if (!windowOpen) hint = 'The 24-hour window has closed. Free text can be sent only after the contact sends another message; until then, use an approved template.';
       }
-      app.services.audit?.({ ctx, action: 'message.draft', summary: `${channel === 'sms' ? 'SMS' : 'WhatsApp'}-Entwurf für ${[contact.first_name, contact.last_name].filter(Boolean).join(' ') || contact.phone} angelegt`, locationId: ctx.locationId, entityId: row.id });
+      app.services.audit?.({ ctx, action: 'message.draft', summary: `${channel === 'sms' ? 'SMS' : 'WhatsApp'} draft created for ${[contact.first_name, contact.last_name].filter(Boolean).join(' ') || contact.phone}`, locationId: ctx.locationId, entityId: row.id });
       return { id: row.id, conversation_id: conversationId, contact_id: contactId, channel, status: 'draft', replaced, window_open: windowOpen, hint };
     });
   },

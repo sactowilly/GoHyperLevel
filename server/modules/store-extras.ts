@@ -11,7 +11,7 @@ import type { Tool } from './mcp.js';
  * order) with their value and the recovery link, plus an MCP tool for the agent. Reads only; the store module keeps the orders.
  */
 
-const COUNTRY: Record<string, string> = { DE: 'Deutschland', AT: 'Österreich', CH: 'Schweiz', NL: 'Niederlande', BE: 'Belgien', FR: 'Frankreich', IT: 'Italien', ES: 'Spanien', LU: 'Luxemburg', PL: 'Polen', DK: 'Dänemark' };
+const COUNTRY: Record<string, string> = { DE: 'Germany', AT: 'Austria', CH: 'Switzerland', NL: 'Netherlands', BE: 'Belgium', FR: 'France', IT: 'Italy', ES: 'Spain', LU: 'Luxembourg', PL: 'Poland', DK: 'Denmark' };
 const parse = (v: unknown, fb: any) => {
   try {
     return typeof v === 'string' ? JSON.parse(v) : (v ?? fb);
@@ -34,26 +34,26 @@ export function packingSlipPdf(app: App, locationId: string, orders: any[]): Buf
     page.text(L, y, latin(loc.name), 11, { bold: true });
     if (loc.address) page.para(L, y + 16, latin(loc.address), W / 2, 9, { color: '#64748b' });
     page.text(A4.w - 60, y, latin("Packing slip"), 20, { bold: true, color: '#1e3a8a', anchor: 'end' });
-    page.text(A4.w - 60, y + 28, latin(`Bestellung ${o.number}`), 11, { anchor: 'end' });
+    page.text(A4.w - 60, y + 28, latin(`Order ${o.number}`), 11, { anchor: 'end' });
     page.text(A4.w - 60, y + 44, latin(formatInTz(o.created_at, loc.timezone, { weekday: undefined, hour: undefined, minute: undefined })), 10, { color: '#64748b', anchor: 'end' });
     y = 140;
     const a = parse(o.address, {});
     const shipTo = [a.name || o.name, a.company, a.street, [a.postal_code, a.city].filter(Boolean).join(' '), a.country && a.country !== 'DE' ? COUNTRY[a.country] || a.country : ''].filter(Boolean).join('\n');
-    page.text(L, y, latin('Lieferadresse'), 9, { bold: true, color: '#475569' });
+    page.text(L, y, latin('Shipping address'), 9, { bold: true, color: '#475569' });
     y += 16;
     y += page.para(L, y, latin(shipTo || o.name || o.email || '–'), W / 2, 11) + 6;
     const ship = parse(o.shipping, {});
     if (ship?.name) {
-      page.text(L, y, latin(`Versandart: ${ship.name}`), 10, { color: '#475569' });
+      page.text(L, y, latin(`Shipping method: ${ship.name}`), 10, { color: '#475569' });
       y += 16;
     }
     if (o.phone) {
-      page.text(L, y, latin(`Telefon: ${o.phone}`), 10, { color: '#475569' });
+      page.text(L, y, latin(`Phone: ${o.phone}`), 10, { color: '#475569' });
       y += 16;
     }
     y += 14;
     page.rect(L, y, W, 22, { fill: '#f1f5f9' });
-    page.text(L + 8, y + 5, latin('Menge'), 9.5, { bold: true });
+    page.text(L + 8, y + 5, latin('Quantity'), 9.5, { bold: true });
     page.text(L + 70, y + 5, latin("Items"), 9.5, { bold: true });
     page.text(L + W - 8, y + 5, latin("Item number"), 9.5, { bold: true, anchor: 'end' });
     y += 30;
@@ -74,15 +74,15 @@ export function packingSlipPdf(app: App, locationId: string, orders: any[]): Buf
       count += Number(it.qty) || 0;
     }
     y += 6;
-    page.text(L, y, latin(`${count} Teile`), 10, { color: '#475569' });
+    page.text(L, y, latin(`${count} items`), 10, { color: '#475569' });
     y += 24;
     if (o.note) {
-      page.text(L, y, latin('Anmerkung des Käufers'), 9, { bold: true, color: '#475569' });
+      page.text(L, y, latin('Buyer note'), 9, { bold: true, color: '#475569' });
       y += 14;
       page.para(L, y, latin(o.note), W, 10);
     }
   }
-  return pdfOf(pages, { title: orders.length === 1 ? `Packzettel ${orders[0].number}` : `Packzettel (${orders.length})` });
+  return pdfOf(pages, { title: orders.length === 1 ? `Packing slip ${orders[0].number}` : `Packing slips (${orders.length})` });
 }
 
 const pdf = (body: Buffer, filename: string) => ({ __raw: true as const, status: 200, headers: { 'content-type': 'application/pdf', 'content-disposition': `inline; filename="${filename}"`, 'cache-control': 'private, no-store' }, body });
@@ -93,8 +93,8 @@ export const STORE_EXTRA_TOOLS: Tool[] = [
   {
     name: 'ghl_store_abandoned',
     title: "Abandoned carts",
-    description: 'Warenkörbe des Online-Shops mit E-Mail-Adresse, aber ohne bezahlte Bestellung: E-Mail, Kontakt, Wert (netto, Cent), Artikel, wann zuletzt geändert, ob die Erinnerung (Auslöser checkout.abandoned) schon lief, und der Link, der den Warenkorb wiederherstellt.',
-    inputSchema: { type: 'object', properties: { ...LOC, days: { type: 'integer', minimum: 1, maximum: 90, description: 'Zeitraum in Tagen, Standard 30' } }, required: ['location_id'], additionalProperties: false },
+    description: 'Lists online store carts with an email address and no paid order: email, contact, net value in cents, items, last updated time, whether the checkout.abandoned trigger already ran, and a link to restore the cart.',
+    inputSchema: { type: 'object', properties: { ...LOC, days: { type: 'integer', minimum: 1, maximum: 90, description: 'Number of days; defaults to 30' } }, required: ['location_id'], additionalProperties: false },
     annotations: { readOnlyHint: true, openWorldHint: false },
     run: (call, a) => call.api('GET', `/api/store/abandoned?days=${encodeURIComponent(a.days ?? 30)}`, { location: a.location_id }),
   },

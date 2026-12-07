@@ -788,7 +788,7 @@ describe('canvas API', () => {
     expect(com.mentions).toEqual([memberId]);
     expect(com.notified).toBe(1);
     // the member got a notification (push log) and sees the mention
-    expect(t.app.db.get(`SELECT kind, title FROM push_log WHERE user_id = ? AND kind = 'canvas'`, memberId)).toMatchObject({ title: expect.stringContaining('erwähnt') });
+    expect(t.app.db.get(`SELECT kind, title FROM push_log WHERE user_id = ? AND kind = 'canvas'`, memberId)).toMatchObject({ title: expect.stringContaining('mentioned you') });
     expect((await member('GET', '/api/canvas/mentions')).data[0]).toMatchObject({ board_id: board, body: 'Bitte prüfen @maria' });
     const list = await call('ghl_canvas_list', {});
     expect(list.boards.some((x: any) => x.id === board)).toBe(true);
@@ -806,7 +806,7 @@ describe('canvas API', () => {
     const els: CanvasElement[] = (await admin('GET', `/api/canvas/${b.id}`)).data.elements;
     expect(els.map((e) => [e.id, e.text])).toEqual([['v1', 'Original']]);
     const list = (await admin('GET', `/api/canvas/${b.id}/snapshots`)).data;
-    expect(list.map((s: any) => s.name)).toEqual(expect.arrayContaining(['Vorher', 'Vor Wiederherstellung von „Vorher“']));
+    expect(list.map((s: any) => s.name)).toEqual(expect.arrayContaining(['Vorher', 'Before restoring “Vorher”']));
     const svg = await admin('GET', `/api/canvas/${b.id}/snapshots/${snap.data.id}/svg`);
     expect(svg.text).toContain('Original');
   });

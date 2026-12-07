@@ -48,7 +48,7 @@ export const STARTERS: Starter[] = [
     build: () => {
       const hero = newSection(1, [
         [
-          newBlock('heading', { text: '20 % auf alles', level: 1 }, { align: 'center', color: '#ffffff', fontSize: 36, paddingY: 24 }),
+          newBlock('heading', { text: '20% off everything', level: 1 }, { align: 'center', color: '#ffffff', fontSize: 36, paddingY: 24 }),
           newBlock('text', { text: 'Through Sunday only. Enter code **AUTUMN20** at checkout.' }, { align: 'center', color: '#e0e7ff' }),
           newBlock('button', { label: 'Save now', href: 'https://example.com/shop', background: '#f59e0b', textColor: '#111827' }, { align: 'center', paddingY: 20 }),
         ],

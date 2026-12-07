@@ -28,7 +28,7 @@ export function cleanSteps(input: unknown): Step[] {
   if (!Array.isArray(input) || !input.length) throw new Error("At least one step");
   const steps = input.slice(0, 50).map((s: any, i: number) => ({
     id: typeof s?.id === 'string' && /^[A-Za-z0-9_-]{1,40}$/.test(s.id) ? s.id : id(8),
-    title: String(s?.title ?? '').trim().slice(0, 120) || `Schritt ${i + 1}`,
+    title: String(s?.title ?? '').trim().slice(0, 120) || `Step ${i + 1}`,
     text: String(s?.text ?? '').slice(0, 4000),
     options: Array.isArray(s?.options) ? s.options.slice(0, 8).map((o: any) => ({ label: String(o?.label ?? '').trim().slice(0, 80), next: String(o?.next ?? '') })).filter((o: { label: string }) => o.label) : [],
   }));
@@ -148,7 +148,7 @@ export const callScriptsModule: Module = {
     // --- undo ---------------------------------------------------------------------------------------------------------------
     const undo = app.services.undo as { register(type: string, e: unknown): void; track(rule: unknown): void } | undefined;
     if (undo) {
-      undo.register('call_script', tableEntity(app, { noun: "Call script", plural: 'Gesprächsleitfäden', area: 'settings', table: 'call_scripts', title: (r) => String(r.name), contactCol: null, volatile: ['updated_at'], fields: { name: { label: 'Name' }, steps: { label: "Steps", fmt: 'json' }, active: { label: "Active" } } }));
+      undo.register('call_script', tableEntity(app, { noun: "Call script", plural: 'Call scripts', area: 'settings', table: 'call_scripts', title: (r) => String(r.name), contactCol: null, volatile: ['updated_at'], fields: { name: { label: 'Name' }, steps: { label: "Steps", fmt: 'json' }, active: { label: "Active" } } }));
       undo.track({ method: 'PATCH', pattern: '/api/call-scripts/:id', entity: 'call_script' });
       undo.track({ method: 'DELETE', pattern: '/api/call-scripts/:id', entity: 'call_script' });
     }

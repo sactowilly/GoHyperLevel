@@ -20,16 +20,16 @@ const HOURLY_CAP = 60;
 const TOOLS: Tool[] = [
   {
     name: 'ghl_suggest_review_reply',
-    title: 'KI-Antwort für Google-Bewertung',
+    title: 'Suggest a reply to a Google review',
     description:
-      'Schreibt mit dem KI-Assistenten einen Antwortvorschlag auf eine Google-Rezension (Tonfall und Markenstimme des Projekts) und legt ihn als Entwurf an der Rezension ab. Veröffentlicht NICHTS – dafür ghl_reply_google_review nach Prüfung. review_id kommt aus ghl_google_reviews. Zählt aufs KI-Monatslimit.',
+      'Use the AI assistant to draft a reply to a Google review in the project’s tone and brand voice. The draft is saved on the review but is not published. After reviewing it, use ghl_reply_google_review to publish. Get review_id from ghl_google_reviews. Counts toward the monthly AI limit.',
     inputSchema: {
       type: 'object',
       properties: {
         location_id: { type: 'string', description: 'Sub-account/project ID (from ghl_list_projects)' },
-        review_id: { type: 'string', description: 'ID der Rezension (aus ghl_google_reviews)' },
-        tone: { type: 'string', enum: Object.keys(TONES), description: 'Tonfall (Standard: Einstellung des Projekts)' },
-        instruction: { type: 'string', description: 'Optionaler Hinweis, z. B. „Rückruf anbieten“' },
+        review_id: { type: 'string', description: 'Review ID (from ghl_google_reviews)' },
+        tone: { type: 'string', enum: Object.keys(TONES), description: 'Tone (defaults to the project setting)' },
+        instruction: { type: 'string', description: 'Optional instruction, for example “offer a callback”' },
       },
       required: ['location_id', 'review_id'],
       additionalProperties: false,

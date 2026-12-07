@@ -96,7 +96,7 @@ export const mailboxPushModule: Module = {
           endpoint_url: gmailUrl(),
           ready: !!c.gmail_topic,
         },
-        graph: { ready: graphReady(), notification_url: `${app.baseUrl()}/hooks/mailbox/graph`, lifecycle_url: `${app.baseUrl()}/hooks/mailbox/graph/lifecycle`, reason: graphReady() ? '' : 'HyperLevel braucht eine öffentliche https-Adresse (PGHL_BASE_URL), damit Microsoft Benachrichtigungen schicken kann.' },
+          graph: { ready: graphReady(), notification_url: `${app.baseUrl()}/hooks/mailbox/graph`, lifecycle_url: `${app.baseUrl()}/hooks/mailbox/graph/lifecycle`, reason: graphReady() ? '' : 'HyperLevel needs a public HTTPS address (PGHL_BASE_URL) so Microsoft can send notifications.' },
         active: {
           gmail: Number(db.get(`SELECT COUNT(*) AS n FROM mailboxes WHERE json_extract(push, '$.kind') = 'gmail_watch' AND json_extract(push, '$.id') IS NOT NULL`)?.n ?? 0),
           graph: Number(db.get(`SELECT COUNT(*) AS n FROM mailboxes WHERE json_extract(push, '$.kind') = 'graph_subscription' AND json_extract(push, '$.id') IS NOT NULL`)?.n ?? 0),
@@ -113,7 +113,7 @@ export const mailboxPushModule: Module = {
         s.gmail_topic = t;
       }
       if (b.audience !== undefined) {
-        const a = str(b.audience, 'Zielgruppe (audience)', { max: 300 });
+        const a = str(b.audience, 'Audience', { max: 300 });
         if (a && !/^[\x21-\x7e]+$/.test(a)) throw bad("Invalid audience");
         s.audience = a;
       }
@@ -153,12 +153,12 @@ export const mailboxPushModule: Module = {
       try {
         if (mb.provider === 'google') {
           const c = config();
-          if (!c.gmail_topic) return fail('Kein Pub/Sub-Thema eingetragen (Agentur → Integrationen)');
+          if (!c.gmail_topic) return fail('No Pub/Sub topic configured (Agency → Integrations).');
           const r = await gmailWatch(fetcher(), tokenFn(mb), c.gmail_topic, mb.folders);
           savePush(mailboxId, { kind: 'gmail_watch', id: 'watch', expires_at: r.expiresAt, registered_at: new Date().toISOString() });
           return { ok: true };
         }
-        if (!graphReady()) return fail('Push braucht eine öffentliche https-Adresse');
+        if (!graphReady()) return fail('Push notifications require a public HTTPS address.');
         if (mb.push?.id && mb.push.kind === 'graph_subscription') await graphUnsubscribe(fetcher(), tokenFn(mb), String(mb.push.id)).catch(() => undefined);
         const clientState = token(24);
         const r = await graphSubscribe(fetcher(), tokenFn(mb), { shared: mb.shared_address, notificationUrl: `${app.baseUrl()}/hooks/mailbox/graph`, lifecycleUrl: `${app.baseUrl()}/hooks/mailbox/graph/lifecycle`, clientState });
@@ -212,7 +212,7 @@ export const mailboxPushModule: Module = {
         return { ok: true, push: { active: false } };
       }
       const r = await register(mb.id);
-      if (!r.ok) throw new HttpError(409, r.error ?? 'Push konnte nicht eingerichtet werden');
+      if (!r.ok) throw new HttpError(409, r.error ?? 'Could not set up push notifications.');
       const next = getMailbox(app, mb.id)!;
       return { ok: true, push: { active: true, kind: next.push.kind, expires_at: next.push.expires_at } };
     });

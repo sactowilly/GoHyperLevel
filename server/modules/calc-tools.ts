@@ -19,13 +19,13 @@ const RO = { readOnlyHint: true, openWorldHint: false };
 const W = { readOnlyHint: false, destructiveHint: false, openWorldHint: false };
 
 const INPUT_DOC = `input is a partial override of the defaults or preset. Change only known values. Objects merge field by field; arrays are replaced completely; unknown fields return an error. Fields (amounts in €, percentages from 0 to 100):
-pricing.plans[] {name, mix (Kunden-Anteil %), base_price (€/Monat), included_units (enthaltene Standorte/Plätze/Accounts), unit_price (je weitere Einheit), cap (Deckel, 0 = keiner), setup_fee, users, avg_units, extra_cost}; pricing.price_basis net|gross; pricing.annual {share, discount}; pricing.addons[] {name, price, take_rate, per_unit}
-customers {count, avg_units, unit_mix[{units, share}], b2b_share, eu_share, churn (%/Monat), growth {start, monthly_new, monthly_new_growth, months}}
+pricing.plans[] {name, mix (customer share %), base_price (€/month), included_units (included locations/seats/accounts), unit_price (per additional unit), cap (maximum price, 0 = none), setup_fee, users, avg_units, extra_cost}; pricing.price_basis net|gross; pricing.annual {share, discount}; pricing.addons[] {name, price, take_rate, per_unit}
+customers {count, avg_units, unit_mix[{units, share}], b2b_share, eu_share, churn (%/month), growth {start, monthly_new, monthly_new_growth, months}}
 vat {rate 19|7|0, kleinunternehmer}
-costs.variable {payment.methods[{label, share, pct, fixed, cap}] (Standard Stripe 1,5 % + 0,25 €), hosting|ai|messaging {per_customer, per_user, per_unit}, support {minutes_per_customer, hourly_rate}, other, referral {commission_pct, share}, app_store {fee_pct, share}}; costs.fixed {servers_tools, salaries, insurance, marketing, other, one_time}; costs.cac
+costs.variable {payment.methods[{label, share, pct, fixed, cap}] (typical Stripe fee: 1.5% + €0.25), hosting|ai|messaging {per_customer, per_user, per_unit}, support {minutes_per_customer, hourly_rate}, other, referral {commission_pct, share}, app_store {fee_pct, share}}; costs.fixed {servers_tools, salaries, insurance, marketing, other, one_time}; costs.cac
 tax {legal_form: einzelunternehmen|kapitalgesellschaft|keine, est {year: 2024–2026}, joint, church, other_income, vorsorge_monat, gewerbesteuer {enabled, hebesatz (400)}, kst {…}}
 matrix {customers[], columns: price|factor|plan, prices[], factors[], plan_index}
-Das vollständige Schema mit allen Standardwerten liefert die REST-Route GET /api/calc/schema.`;
+The complete schema with all default values is available from the REST route GET /api/calc/schema.`;
 
 const HINT =
   'Use this when someone asks about pricing, profit, margin, break-even, customer lifetime value, costs, taxes, or “what is left over?” Include the key figures (revenue, net profit, break-even) AND the assumptions behind them. State “Estimate only; not tax advice.” Ask for the price or customer count if it is missing instead of guessing.';

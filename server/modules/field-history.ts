@@ -23,12 +23,12 @@ const SENSITIVE_DEAL = /^(value|source)$/;
 const hideKey = (field: string) => (/^(city|postal_code|country)$/.test(field) ? 'address' : field);
 
 const CONTACT_LABELS: Record<string, string> = {
-  first_name: "First name", last_name: "Last name", email: 'E-Mail', phone: "Phone", company: "Company", address: "Address", city: 'Ort',
-  postal_code: "Postcode", country: "Country", website: 'Website', source: 'Quelle', assigned_to: 'Zuständig', date_of_birth: "Birthday", dnd: "Do not disturb",
+  first_name: "First name", last_name: "Last name", email: 'Email', phone: "Phone", company: "Company", address: "Address", city: 'City',
+  postal_code: "Postcode", country: "Country", website: 'Website', source: 'Source', assigned_to: 'Owner', date_of_birth: "Birthday", dnd: "Do not disturb",
 };
 const DEAL_FIELDS: Record<string, string> = {
-  name: 'Name', value: 'Wert', currency: "Currency", status: 'Status', stage_id: 'Stufe', pipeline_id: 'Pipeline', assigned_to: 'Zuständig',
-  expected_close_date: "Expected close", source: 'Quelle', lost_reason: 'Verlustgrund',
+  name: 'Name', value: 'Value', currency: "Currency", status: 'Status', stage_id: 'Stage', pipeline_id: 'Pipeline', assigned_to: 'Owner',
+  expected_close_date: "Expected close", source: 'Source', lost_reason: 'Lost reason',
 };
 const MAX_VALUE = 120;
 const short = (v: unknown) => {
@@ -45,8 +45,8 @@ interface Actor {
 const TOOLS: Tool[] = [
   {
     name: 'ghl_field_history',
-    title: 'Änderungsverlauf eines Kontakts',
-    description: 'Wer hat wann welches Feld eines Kontakts oder seiner Deals geändert – mit altem und neuem Wert und ob es eine Person, ein Workflow oder die API war.',
+    title: 'Contact change history',
+    description: 'Shows who changed each contact or deal field and when, including the old and new values and whether the change came from a person, workflow, or API.',
     inputSchema: { type: 'object', properties: { location_id: { type: 'string' }, contact_id: { type: 'string' }, limit: { type: 'number' } }, required: ['contact_id'], additionalProperties: false },
     annotations: { readOnlyHint: true, openWorldHint: false },
     run: (call, a) => call.api('GET', `/api/contacts/${encodeURIComponent(String(a.contact_id))}/field-history${a.limit ? `?limit=${Number(a.limit)}` : ''}`, { location: a.location_id }),
@@ -74,7 +74,7 @@ export const fieldHistoryModule: Module = {
     app.services.mcpTools = [...(app.services.mcpTools ?? []), ...TOOLS];
 
     const userName = (id: string | null | undefined) => (id ? (db.get<{ name: string }>('SELECT name FROM users WHERE id = ?', id)?.name ?? '') : '');
-    const actorOf = (ctx: Ctx): Actor => (ctx.user ? { kind: 'user', id: ctx.user.id, name: ctx.user.name ?? userName(ctx.user.id) } : { kind: 'api', id: null, name: ctx.viaApiKey ? 'API-Schlüssel' : 'API' });
+    const actorOf = (ctx: Ctx): Actor => (ctx.user ? { kind: 'user', id: ctx.user.id, name: ctx.user.name ?? userName(ctx.user.id) } : { kind: 'api', id: null, name: ctx.viaApiKey ? 'API key' : 'API' });
     const record = (loc: string, contactId: string, opportunityId: string | null, field: string, label: string, oldV: unknown, newV: unknown, actor: Actor, summary: string) => {
       db.insert('field_changes', { id: newId(), location_id: loc, contact_id: contactId, opportunity_id: opportunityId, field, label, old: short(oldV), new: short(newV), actor_kind: actor.kind, actor_id: actor.id, actor_name: actor.name, created_at: nowIso() });
       logActivity(app, loc, contactId, opportunityId ? 'deal.field_changed' : 'field.changed', summary, { field, label, actor: actor.name, ...(opportunityId ? { opportunityId } : {}) });
@@ -106,10 +106,10 @@ export const fieldHistoryModule: Module = {
       for (const ch of changes.slice(0, 25)) {
         const key = ch.field.startsWith('custom.') ? ch.field.slice(7) : ch.field;
         const label = ch.field.startsWith('custom.') ? (labels.get(key) ?? key) : (CONTACT_LABELS[ch.field] ?? ch.field);
-        const show = (v: string) => (ch.field === 'assigned_to' ? userName(v) || v : ch.field === 'dnd' ? (Number(v) ? 'an' : 'aus') : v);
+        const show = (v: string) => (ch.field === 'assigned_to' ? userName(v) || v : ch.field === 'dnd' ? (Number(v) ? 'on' : 'off') : v);
         const oldV = short(show(ch.old));
         const newV = short(show(ch.new));
-        const text = SENSITIVE_CONTACT.test(ch.field) ? `${label} geändert · ${actor.name}` : `${label}: ${oldV || '–'} → ${newV || '–'} · ${actor.name}`;
+        const text = SENSITIVE_CONTACT.test(ch.field) ? `${label} changed · ${actor.name}` : `${label}: ${oldV || '–'} → ${newV || '–'} · ${actor.name}`;
         record(e.locationId, contactId, null, ch.field, label, oldV, newV, actor, text);
       }
     });
@@ -152,7 +152,7 @@ export const fieldHistoryModule: Module = {
           f === 'stage_id' ? (pipe(row.pipeline_id).stages.find((s) => s.id === v)?.name ?? v) : f === 'pipeline_id' ? pipe(String(v)).name || v : f === 'assigned_to' ? userName(v) || v : v;
         const oldV = short(show(a, was));
         const newV = short(show(b, now));
-        const text = SENSITIVE_DEAL.test(f) ? `Deal „${short(now.name)}“ – ${label} geändert · ${actor.name}` : `Deal „${short(now.name)}“ – ${label}: ${oldV || '–'} → ${newV || '–'} · ${actor.name}`;
+        const text = SENSITIVE_DEAL.test(f) ? `Deal “${short(now.name)}” — ${label} changed · ${actor.name}` : `Deal “${short(now.name)}” — ${label}: ${oldV || '–'} → ${newV || '–'} · ${actor.name}`;
         record(ctx.locationId, now.contact_id, now.id, f, label, oldV, newV, actor, text);
       }
     });

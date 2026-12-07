@@ -42,7 +42,7 @@ import {
  */
 
 const CH = 'discord';
-const SETUP = 'Discord ist nicht eingerichtet (Einstellungen → Weitere Kanäle)';
+const SETUP = 'Discord is not set up (Settings → More channels)';
 
 export interface DiscordSendInput {
   contactId: string;
@@ -87,7 +87,7 @@ export const discordModule: Module = {
         });
       } catch (e) {
         console.error('[discord] message failed', e);
-        noteError(app, loc, CH, `Eingang fehlgeschlagen: ${(e as Error).message}`);
+        noteError(app, loc, CH, `Inbound message failed: ${(e as Error).message}`);
       }
     };
     const ensure = (loc: string) => {
@@ -106,7 +106,7 @@ export const discordModule: Module = {
           if (t === 'MESSAGE_CREATE') onMessage(loc, d);
         },
         onState: (status, error) => {
-          if (status === 'error') noteError(app, loc, CH, error ?? 'Gateway-Fehler');
+          if (status === 'error') noteError(app, loc, CH, error ?? 'Gateway error');
           if (status === 'ready') noteError(app, loc, CH, null);
         },
       });
@@ -164,7 +164,7 @@ export const discordModule: Module = {
         secrets.bot_token = null;
         info = {};
       } else if (b.bot_token !== undefined && b.bot_token !== '' && b.bot_token !== '••••••') {
-        const t = str(b.bot_token, 'Bot-Token', { max: 200 }).replace(/\s+/g, '');
+        const t = str(b.bot_token, 'Bot token', { max: 200 }).replace(/\s+/g, '');
         if (!/^[\w-]{20,}\.[\w-]{4,}\.[\w-]{20,}$/.test(t)) throw bad("The bot token looks invalid (Developer Portal → Bot → Reset Token)");
         try {
           const me = await discordCall(fetcher(), t, 'GET', '/users/@me', undefined, 10_000);
@@ -214,7 +214,7 @@ export const discordModule: Module = {
         const me = await rest(a, 'GET', '/users/@me');
         const guilds = await rest<any[]>(a, 'GET', '/users/@me/guilds');
         const g = gateways.get(ctx.locationId);
-        return { ok: true, info: `${me?.username ?? 'Bot'} · ${guilds?.length ?? 0} Server${g?.status === 'ready' ? ' · verbunden' : g?.error ? ` · ${g.error}` : ' · verbindet …'}` };
+        return { ok: true, info: `${me?.username ?? 'Bot'} · ${guilds?.length ?? 0} servers${g?.status === 'ready' ? ' · connected' : g?.error ? ` · ${g.error}` : ' · connecting …'}` };
       } catch (e) {
         throw new HttpError(502, (e as Error).message);
       }
@@ -229,7 +229,7 @@ export const discordModule: Module = {
       const ident = identityOfContact(app, loc, c.id, CH);
       if (!ident) throw bad("The contact has not written via Discord yet");
       const body = String(input.body ?? '').trim();
-      if (!body) throw bad('Nachricht fehlt');
+      if (!body) throw bad('Message is required');
       if (body.length > TEXT_LIMIT) throw bad(`Too long for Discord: ${body.length} of max. ${TEXT_LIMIT} characters`);
       const rec = recordOutbound(app, loc, c, CH, body, { userId: input.userId, source: input.source });
       if (c.dnd && !input.ignoreDnd) return finishOutbound(app, rec, { ok: false, error: "The contact has “Do not disturb” on" });
@@ -321,7 +321,7 @@ export const discordModule: Module = {
           identityData: dm ? { dm_channel_id: String(i.channel_id ?? ''), last_from: 'dm' } : { last_from: 'command' },
         });
       } catch (e) {
-        noteError(app, a.location_id, CH, `Eingang fehlgeschlagen: ${(e as Error).message}`);
+        noteError(app, a.location_id, CH, `Inbound message failed: ${(e as Error).message}`);
       }
       const reply = String(a.config.command_reply || "Thanks! We'll reply by direct message.");
       return { type: 4, data: { content: render(reply, {}).slice(0, TEXT_LIMIT), flags: 64 } };
@@ -333,19 +333,19 @@ export const discordModule: Module = {
       discord_send: async (run: any, step: any, vars: Record<string, any>) => {
         const r = await sendDiscord(run.location_id, { contactId: run.contact_id, body: render(String(step.body ?? ''), vars), source: 'Workflow' });
         if (r.status === 'failed') throw new Error(r.error);
-        return 'Discord gesendet';
+        return 'Discord message sent';
       },
     };
     app.services.catalogExtra = [
       ...(app.services.catalogExtra ?? []),
       {
-        entry: { key: 'discord', name: 'Discord', category: 'Kommunikation', icon: 'discord', scope: 'location', setup: { location: 'settings/more-channels' }, description: 'Bot für deinen Community-Server: Direktnachrichten, gewählte Kanäle und /support landen im Posteingang, Antworten gehen zurück.', credentials: 'Bot-Token aus dem Discord Developer Portal (Message Content Intent an) unter Einstellungen → Weitere Kanäle.', docs: 'docs/channels.md#discord' },
+        entry: { key: 'discord', name: 'Discord', category: 'Communication', icon: 'discord', scope: 'location', setup: { location: 'settings/more-channels' }, description: 'Bot for your community server: direct messages, selected channels, and /support requests arrive in the inbox, and replies are sent back.', credentials: 'Get a bot token from the Discord Developer Portal (enable Message Content Intent), then open Settings → More channels.', docs: 'docs/channels.md#discord' },
         location: (_ctx: Ctx, loc: string) => {
           const a = getAccount(app, loc, CH);
-          if (!configured(a)) return { status: 'missing', detail: 'Kein Bot-Token' };
+          if (!configured(a)) return { status: 'missing', detail: 'No bot token' };
           const g = gateways.get(loc);
-          if (g?.status === 'error' || a.last_error) return { status: 'partial', detail: `Fehler: ${(g?.error || a.last_error || '').slice(0, 80)}` };
-          return { status: 'ok', detail: `${a.info.bot_name || 'Bot'}${g?.status === 'ready' ? ' · verbunden' : ''}` };
+          if (g?.status === 'error' || a.last_error) return { status: 'partial', detail: `Error: ${(g?.error || a.last_error || '').slice(0, 80)}` };
+          return { status: 'ok', detail: `${a.info.bot_name || 'Bot'}${g?.status === 'ready' ? ' · connected' : ''}` };
         },
       },
     ];

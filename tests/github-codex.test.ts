@@ -31,7 +31,7 @@ describe('GitHub for Codex', () => {
     expect((await t.api.post('/api/github-codex/test', {})).data).toEqual({ ok: true, repo: 'acme/website', private: true });
     expect(calls.at(-1)).toMatchObject({ url: 'https://api.github.com/repos/acme/website', headers: { authorization: `Bearer ${TOKEN}` } });
     respond = () => ({ status: 404, json: { message: 'Not Found' } });
-    expect((await t.api.post('/api/github-codex/test', { repo: 'acme/geheim' })).data.error).toContain('nicht gefunden');
+    expect((await t.api.post('/api/github-codex/test', { repo: 'acme/geheim' })).data.error).toContain('not found');
   });
 
   it('the workflow action creates an issue with the context and an @codex line', async () => {

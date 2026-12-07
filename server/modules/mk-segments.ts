@@ -25,25 +25,25 @@ const TRIGGERS: TriggerMeta[] = [
     label: "Contact enters a segment",
     category: 'marketing',
     summary: 'A contact newly matches the conditions for a segment (for example, clicked an email but did not buy).',
-    doc: 'Gilt für Segmente mit „Beitritt und Austritt beobachten“. Die Mitgliedschaft wird alle paar Minuten neu berechnet; wer neu dazukommt, startet den Workflow. Beim Einschalten werden die bisherigen Mitglieder nur gemerkt – sie lösen nichts aus. Segment-ID leer = jedes beobachtete Segment. {{event.segmentName}} nennt das Segment.',
+    doc: 'Applies to segments with “Watch for entry and exit” enabled. Membership is recalculated every few minutes; contacts who newly join the segment start the workflow. Existing members are recorded when this is enabled and do not trigger it. Leave segment ID blank to watch every segment. {{event.segmentName}} gives the segment name.',
     fields: [{ key: 'segment_id', label: 'Segment ID', type: 'text', help: 'From Campaigns → Segments; leave blank for every watched segment' }],
-    sample: { segmentId: 's1', segmentName: 'Interessenten ohne Kauf' },
-    keywords: 'segment beitritt eintritt zielgruppe verhalten',
+    sample: { segmentId: 's1', segmentName: 'Prospects who have not purchased' },
+    keywords: 'segment entry joins audience behavior',
   },
   {
     type: 'segment.left',
     label: "Contact leaves a segment",
     category: 'marketing',
     summary: 'A contact no longer matches the conditions for a segment (for example, made a purchase).',
-    doc: 'Gegenstück zu „tritt einem Segment bei“ für Segmente mit „Beitritt und Austritt beobachten“. Typisch: eine Warteschleife beenden, sobald jemand nicht mehr zur Zielgruppe gehört.',
+    doc: 'The counterpart to “joins a segment” for segments with “Watch for entry and exit” enabled. For example, end a nurture sequence when someone is no longer in the target audience.',
     fields: [{ key: 'segment_id', label: 'Segment ID', type: 'text', help: 'Leave blank for every watched segment' }],
-    sample: { segmentId: 's1', segmentName: 'Interessenten ohne Kauf' },
-    keywords: 'segment austritt verlassen zielgruppe',
+    sample: { segmentId: 's1', segmentName: 'Prospects who have not purchased' },
+    keywords: 'segment exit leaves audience',
   },
 ];
 
 const DEFINITION_HELP =
-  `Definition: {type:"group", op:"and"|"or", items:[…]} – Elemente sind Bedingungen oder weitere Gruppen (höchstens ${MAX_DEPTH} Ebenen, ${MAX_NODES} Bedingungen). ` +
+  `Definition: {type:"group", op:"and"|"or", items:[…]} — items are conditions or nested groups (up to ${MAX_DEPTH} levels and ${MAX_NODES} conditions). ` +
   'Bedingungen: {type:"tag", tag, has:true|false} · {type:"field", field:"city"|"custom.key", op:"eq|neq|contains|not_contains|starts|empty|not_empty|gt|lt|gte|lte|before|after", value} · ' +
   '{type:"email", event:"opened|clicked|not_opened|received", campaign_id?, days?} · {type:"page", url_contains, days?} · {type:"purchase", product_id?, bought:true|false, days?} · ' +
   '{type:"form", form_id?, submitted:true|false, days?} · {type:"consent", channel:"email|sms|whatsapp", state:"granted|missing"} · {type:"activity", op:"within|older_than|never", days} · ' +

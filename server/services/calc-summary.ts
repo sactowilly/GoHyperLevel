@@ -13,7 +13,7 @@ export const METRIC_KEYS = METRICS.map((m) => m.key) as MetricKey[];
 /** The figures a scenario is judged by (stored with the scenario, shown in lists and the comparison). */
 export interface Kpis {
   customers: number;
-  /** Price variant of the focus cell ("49 €", "Aktuelle Preise"). */
+  /** Price variant of the focus cell ("€49", "Current prices"). */
   price: string;
   arpu_net: number;
   revenue_net_month: number;
@@ -41,25 +41,25 @@ export interface Kpis {
 export type KpiUnit = 'eur' | 'pct' | 'count' | 'months' | 'ratio';
 export const KPI_ROWS: { key: keyof Kpis; label: string; unit: KpiUnit; /** true: a higher value is better, false: lower is better, null: neutral */ better: boolean | null }[] = [
   { key: 'customers', label: "Customers", unit: 'count', better: null },
-  { key: 'arpu_net', label: 'Umsatz je Kunde und Monat (netto)', unit: 'eur', better: true },
-  { key: 'revenue_net_month', label: 'Umsatz netto pro Monat', unit: 'eur', better: true },
-  { key: 'contribution_month', label: 'Nach variablen Kosten pro Monat', unit: 'eur', better: true },
-  { key: 'ebit_month', label: 'EBIT pro Monat', unit: 'eur', better: true },
-  { key: 'tax_month', label: 'Steuern pro Monat', unit: 'eur', better: null },
-  { key: 'net_profit_month', label: 'Nettogewinn pro Monat', unit: 'eur', better: true },
-  { key: 'net_profit_year', label: 'Nettogewinn pro Jahr', unit: 'eur', better: true },
-  { key: 'margin_pct', label: 'Marge (Nettogewinn vom Umsatz)', unit: 'pct', better: true },
-  { key: 'breakeven_customers', label: 'Break-even (Kunden, vor Steuern)', unit: 'count', better: false },
-  { key: 'breakeven_customers_net', label: 'Break-even (Kunden, nach Steuern)', unit: 'count', better: false },
-  { key: 'ltv', label: 'Kundenwert (LTV)', unit: 'eur', better: true },
-  { key: 'cac', label: 'Kosten je Neukunde (CAC)', unit: 'eur', better: false },
+  { key: 'arpu_net', label: 'Revenue per customer per month (net)', unit: 'eur', better: true },
+  { key: 'revenue_net_month', label: 'Net revenue per month', unit: 'eur', better: true },
+  { key: 'contribution_month', label: 'After variable costs per month', unit: 'eur', better: true },
+  { key: 'ebit_month', label: 'EBIT per month', unit: 'eur', better: true },
+  { key: 'tax_month', label: 'Tax per month', unit: 'eur', better: null },
+  { key: 'net_profit_month', label: 'Net profit per month', unit: 'eur', better: true },
+  { key: 'net_profit_year', label: 'Net profit per year', unit: 'eur', better: true },
+  { key: 'margin_pct', label: 'Margin (net profit as a share of revenue)', unit: 'pct', better: true },
+  { key: 'breakeven_customers', label: 'Break-even customers (before tax)', unit: 'count', better: false },
+  { key: 'breakeven_customers_net', label: 'Break-even customers (after tax)', unit: 'count', better: false },
+  { key: 'ltv', label: 'Customer lifetime value (LTV)', unit: 'eur', better: true },
+  { key: 'cac', label: 'Customer acquisition cost (CAC)', unit: 'eur', better: false },
   { key: 'ltv_cac', label: 'LTV / CAC', unit: 'ratio', better: true },
-  { key: 'payback_months', label: 'Amortisation je Kunde (Monate)', unit: 'months', better: false },
-  { key: 'mrr_12', label: 'MRR nach 12 Monaten', unit: 'eur', better: true },
-  { key: 'mrr_24', label: 'MRR nach 24 Monaten', unit: 'eur', better: true },
-  { key: 'mrr_36', label: 'MRR nach 36 Monaten', unit: 'eur', better: true },
-  { key: 'net_profit_36m', label: 'Gewinn kumuliert nach 36 Monaten', unit: 'eur', better: true },
-  { key: 'breakeven_month', label: 'Gesamt im Plus ab Monat', unit: 'count', better: false },
+  { key: 'payback_months', label: 'Payback per customer (months)', unit: 'months', better: false },
+  { key: 'mrr_12', label: 'MRR after 12 months', unit: 'eur', better: true },
+  { key: 'mrr_24', label: 'MRR after 24 months', unit: 'eur', better: true },
+  { key: 'mrr_36', label: 'MRR after 36 months', unit: 'eur', better: true },
+  { key: 'net_profit_36m', label: 'Cumulative profit after 36 months', unit: 'eur', better: true },
+  { key: 'breakeven_month', label: 'Cumulative break-even from month', unit: 'count', better: false },
 ];
 
 /** Key figures of one detail (the focus of a run). */
@@ -94,7 +94,7 @@ export function kpisOf(d: Detail): Kpis {
   };
 }
 
-/** "12,50 €" / "7,5 %" / "3,2" / "14 Monate" / "–" for a key figure. */
+/** Format a KPI such as "€12.50", "7.5%", "3.2", "14 months", or "–". */
 export function formatKpi(v: number | null | undefined, unit: KpiUnit): string {
   if (v === null || v === undefined || !Number.isFinite(v)) return '–';
   const n = (x: number, digits = 0) => new Intl.NumberFormat('en-GB', { maximumFractionDigits: digits }).format(x);
@@ -106,7 +106,7 @@ export function formatKpi(v: number | null | undefined, unit: KpiUnit): string {
     case 'ratio':
       return `${n(v, 1)}×`;
     case 'months':
-      return `${n(v, 1)} Monate`;
+      return `${n(v, 1)} months`;
     default:
       return n(v);
   }
@@ -145,7 +145,7 @@ export function assumptions(input: CalcInput) {
   const total = input.pricing.plans.reduce((s, p) => s + Math.max(0, p.mix), 0) || 1;
   const f = input.costs.fixed;
   return {
-    price_basis: input.pricing.price_basis === 'gross' ? 'Preise brutto (inkl. USt)' : 'Preise netto (ohne USt)',
+    price_basis: input.pricing.price_basis === 'gross' ? 'Gross prices (including VAT)' : 'Net prices (excluding VAT)',
     plans: input.pricing.plans.map((p) => ({ name: p.name, share_pct: Math.round((Math.max(0, p.mix) / total) * 1000) / 10, base_price: p.base_price, included_units: p.included_units, unit_price: p.unit_price, cap: p.cap, setup_fee: p.setup_fee })),
     annual_share_pct: input.pricing.annual.share,
     annual_discount_pct: input.pricing.annual.discount,
@@ -153,7 +153,7 @@ export function assumptions(input: CalcInput) {
     churn_pct_per_month: input.customers.churn,
     avg_units: input.customers.avg_units,
     unit_mix: input.customers.unit_mix.length ? input.customers.unit_mix : undefined,
-    vat: input.vat.kleinunternehmer ? 'Kleinunternehmer (keine USt)' : `${input.vat.rate} % USt`,
+    vat: input.vat.kleinunternehmer ? 'Small business (no VAT)' : `${input.vat.rate}% VAT`,
     eu_share_pct: input.customers.eu_share,
     legal_form: input.tax.legal_form,
     tax_year: input.tax.legal_form === 'einzelunternehmen' ? input.tax.est.year : undefined,
@@ -194,7 +194,7 @@ export function compactRun(input: CalcInput, r: RunResult, opts: { metric?: Metr
       top_levers: f.sensitivity ? f.sensitivity.bars.slice(0, 6).map((b) => ({ lever: b.label, net_profit_year_low: b.low, net_profit_year_high: b.high, swing: b.swing })) : undefined,
     },
     matrix: {
-      metric: `${meta.label}${metric === 'margin' ? '' : period === 'year' ? ' pro Jahr' : ' pro Monat'}`,
+      metric: `${meta.label}${metric === 'margin' ? '' : period === 'year' ? ' per year' : ' per month'}`,
       metric_key: metric,
       period,
       unit: meta.unit === 'pct' ? '%' : '€',
@@ -269,8 +269,8 @@ export function breakevenReport(input: CalcInput, customers: number, target?: nu
   const b = unit.breakeven;
   const text =
     b.customers === null
-      ? 'Bei diesen Preisen deckt kein Kunde seine eigenen Kosten – ein Break-even gibt es nicht. Preis erhöhen oder variable Kosten senken.'
-      : `Break-even vor Steuern ab ${b.customers} ${b.customers === 1 ? "Customer" : "Customers"}${b.customers_net !== null && b.customers_net !== b.customers ? `, nach Steuern und Vorsorge ab ${b.customers_net}` : ''} (Umsatz netto ${b.revenue_net === null ? '–' : eur(Math.round(b.revenue_net))} pro Monat bei Fixkosten von ${eur(Math.round(fx.total))}).`;
+      ? 'At these prices, no customer covers their own costs, so there is no break-even point. Increase prices or reduce variable costs.'
+      : `Break-even before tax at ${b.customers} ${b.customers === 1 ? "customer" : "customers"}${b.customers_net !== null && b.customers_net !== b.customers ? `, after tax and savings contributions at ${b.customers_net}` : ''} (net revenue ${b.revenue_net === null ? '–' : eur(Math.round(b.revenue_net))} per month with fixed costs of ${eur(Math.round(fx.total))}).`;
   return rounded({
     disclaimer: DISCLAIMER,
     headline: `${text} ${DISCLAIMER}.`,

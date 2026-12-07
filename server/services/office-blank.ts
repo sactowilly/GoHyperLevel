@@ -115,7 +115,7 @@ function pptx(input: BlankInput): Buffer {
   const title = String(input.text ?? '').split(/\r?\n/)[0]?.slice(0, 500) ?? '';
   const ns = `xmlns:a="${A}" xmlns:r="${REL}" xmlns:p="${P}"`;
   const titleShape = title
-    ? `<p:sp><p:nvSpPr><p:cNvPr id="2" name="Titel"/><p:cNvSpPr txBox="1"/><p:nvPr/></p:nvSpPr><p:spPr><a:xfrm><a:off x="838200" y="2286000"/><a:ext cx="10515600" cy="1325563"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></p:spPr><p:txBody><a:bodyPr anchor="ctr"/><a:lstStyle/><a:p><a:pPr algn="ctr"/><a:r><a:rPr lang="de-DE" sz="4400"/><a:t>${xmlText(title)}</a:t></a:r></a:p></p:txBody></p:sp>`
+    ? `<p:sp><p:nvSpPr><p:cNvPr id="2" name="Title"/><p:cNvSpPr txBox="1"/><p:nvPr/></p:nvSpPr><p:spPr><a:xfrm><a:off x="838200" y="2286000"/><a:ext cx="10515600" cy="1325563"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></p:spPr><p:txBody><a:bodyPr anchor="ctr"/><a:lstStyle/><a:p><a:pPr algn="ctr"/><a:r><a:rPr lang="en-US" sz="4400"/><a:t>${xmlText(title)}</a:t></a:r></a:p></p:txBody></p:sp>`
     : '';
   const slideTree = emptyTree.replace('<p:grpSpPr/>', `<p:grpSpPr/>${titleShape}`);
   const clrMap = '<p:clrMap bg1="lt1" tx1="dk1" bg2="lt2" tx2="dk2" accent1="accent1" accent2="accent2" accent3="accent3" accent4="accent4" accent5="accent5" accent6="accent6" hlink="hlink" folHlink="folHlink"/>';

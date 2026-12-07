@@ -42,24 +42,24 @@ export function validEan(v: string): boolean {
 const TOOLS: Tool[] = [
   {
     name: 'ghl_stock_levels',
-    title: 'Lagerbestand',
-    description: 'Bestände der Artikel im Lager (Menge gesamt und je Lagerort, Mindestbestand, Einheit, Warnung bei Unterschreitung). query sucht in Artikelnummer, Name und EAN; low_only=true nur Artikel am oder unter dem Mindestbestand.',
+    title: 'Inventory stock levels',
+    description: 'Lists item stock (total and by storage location), minimum stock, unit, and low-stock warning. query searches item number, name, and EAN; low_only=true returns only items at or below minimum stock.',
     inputSchema: { type: 'object', properties: { location_id: { type: 'string' }, query: { type: 'string' }, low_only: { type: 'boolean' } }, additionalProperties: false },
     annotations: { readOnlyHint: true, openWorldHint: false },
     run: (call, a) => call.api('GET', `/api/inventory/stock?${new URLSearchParams({ ...(a.query ? { q: a.query } : {}), ...(a.low_only ? { low: '1' } : {}) })}`, { location: a.location_id }),
   },
   {
     name: 'ghl_low_stock',
-    title: 'Mindestbestand unterschritten',
-    description: 'Artikel, deren Bestand den Mindestbestand erreicht oder unterschreitet – mit Fehlmenge, Nachbestellmenge und Lieferant.',
+    title: 'Items at or below minimum stock',
+    description: 'Lists items at or below minimum stock, including the shortage, reorder quantity, and supplier.',
     inputSchema: { type: 'object', properties: { location_id: { type: 'string' } }, additionalProperties: false },
     annotations: { readOnlyHint: true, openWorldHint: false },
     run: (call, a) => call.api('GET', '/api/inventory/low-stock', { location: a.location_id }),
   },
   {
     name: 'ghl_stock_movement',
-    title: 'Lagerbewegung buchen',
-    description: 'Bucht einen Wareneingang (receipt, optional unit_cost_cents), Warenausgang (issue) oder eine Korrektur (correction, auch negativ) für einen Artikel (article_id oder sku). Ändert den Bestand.',
+    title: 'Record an inventory movement',
+    description: 'Records a goods receipt (receipt, optional unit_cost_cents), goods issue (issue), or stock correction (correction, including negative adjustments) for an item (article_id or sku). Updates stock levels.',
     inputSchema: {
       type: 'object',
       properties: {
@@ -97,7 +97,7 @@ CREATE TABLE inv_places (
 );
 CREATE TABLE inv_articles (
   id TEXT PRIMARY KEY, location_id TEXT NOT NULL REFERENCES locations(id) ON DELETE CASCADE, sku TEXT NOT NULL, name TEXT NOT NULL, description TEXT NOT NULL DEFAULT '',
-  ean TEXT NOT NULL DEFAULT '', unit TEXT NOT NULL DEFAULT 'Stk', product_id TEXT, parent_id TEXT, variant TEXT NOT NULL DEFAULT '',
+  ean TEXT NOT NULL DEFAULT '', unit TEXT NOT NULL DEFAULT 'pcs', product_id TEXT, parent_id TEXT, variant TEXT NOT NULL DEFAULT '',
   min_stock REAL NOT NULL DEFAULT 0, reorder_qty REAL NOT NULL DEFAULT 0, avg_cost_cents INTEGER NOT NULL DEFAULT 0, last_cost_cents INTEGER NOT NULL DEFAULT 0,
   supplier_contact_id TEXT, supplier_name TEXT NOT NULL DEFAULT '', supplier_sku TEXT NOT NULL DEFAULT '',
   track INTEGER NOT NULL DEFAULT 1, auto_issue INTEGER NOT NULL DEFAULT 1, default_place_id TEXT, low_notified INTEGER NOT NULL DEFAULT 0, active INTEGER NOT NULL DEFAULT 1,
@@ -218,7 +218,7 @@ export const inventoryModule: Module = {
       const name = str(ctx.body?.name, 'Name', { required: true, max: 80 });
       if (db.get('SELECT 1 FROM inv_places WHERE location_id = ? AND name = ?', ctx.locationId, name)) throw bad("This storage location already exists");
       const first = !db.get('SELECT 1 FROM inv_places WHERE location_id = ?', ctx.locationId);
-      const row = { id: id(), location_id: ctx.locationId, name, code: str(ctx.body?.code, 'Kürzel', { max: 20 }), is_default: first ? 1 : 0, active: 1, created_at: now() };
+      const row = { id: id(), location_id: ctx.locationId, name, code: str(ctx.body?.code, 'Code', { max: 20 }), is_default: first ? 1 : 0, active: 1, created_at: now() };
       db.insert('inv_places', row);
       return row;
     });
@@ -230,7 +230,7 @@ export const inventoryModule: Module = {
         patch.name = str(ctx.body.name, 'Name', { required: true, max: 80 });
         if (db.get('SELECT 1 FROM inv_places WHERE location_id = ? AND name = ? AND id != ?', ctx.locationId, patch.name, p.id)) throw bad("This storage location already exists");
       }
-      if (ctx.body?.code !== undefined) patch.code = str(ctx.body.code, 'Kürzel', { max: 20 });
+      if (ctx.body?.code !== undefined) patch.code = str(ctx.body.code, 'Code', { max: 20 });
       if (ctx.body?.active !== undefined) {
         if (!ctx.body.active && db.get('SELECT 1 FROM inv_stock WHERE place_id = ? AND qty != 0', p.id)) throw bad("There is still stock in this location; please move it first");
         patch.active = ctx.body.active ? 1 : 0;
@@ -300,7 +300,7 @@ export const inventoryModule: Module = {
       }
       if (b.name !== undefined || !cur) out.name = str(b.name, 'Name', { required: true, max: 200 });
       for (const [k, max] of [['description', 2000], ['variant', 80], ['supplier_name', 200], ['supplier_sku', 60]] as const) if (b[k] !== undefined) out[k] = str(b[k], k, { max });
-      if (b.unit !== undefined) out.unit = str(b.unit, "Unit", { max: 12 }) || 'Stk';
+      if (b.unit !== undefined) out.unit = str(b.unit, "Unit", { max: 12 }) || 'pcs';
       if (b.ean !== undefined) {
         const ean = str(b.ean, 'EAN', { max: 14 }).replace(/\s+/g, '');
         if (ean && !validEan(ean)) throw bad("The EAN is not valid (8, 12, 13 or 14 digits with a correct check digit)");
@@ -342,7 +342,7 @@ export const inventoryModule: Module = {
       const b = { ...(ctx.body ?? {}) };
       if (!str(b.sku, "Item number")) b.sku = nextSku(ctx.locationId);
       const f = cleanArticle(ctx.locationId, b);
-      const row = { id: id(), location_id: ctx.locationId, description: '', ean: '', unit: 'Stk', variant: '', min_stock: 0, reorder_qty: 0, avg_cost_cents: 0, last_cost_cents: 0, supplier_name: '', supplier_sku: '', track: 1, auto_issue: 1, active: 1, low_notified: 0, created_at: now(), updated_at: now(), ...f };
+      const row = { id: id(), location_id: ctx.locationId, description: '', ean: '', unit: 'pcs', variant: '', min_stock: 0, reorder_qty: 0, avg_cost_cents: 0, last_cost_cents: 0, supplier_name: '', supplier_sku: '', track: 1, auto_issue: 1, active: 1, low_notified: 0, created_at: now(), updated_at: now(), ...f };
       const initial = q3(num(b.initial_qty, 0));
       db.tx(() => {
         db.insert('inv_articles', row);
@@ -356,7 +356,7 @@ export const inventoryModule: Module = {
       const existing = db.get<{ id: string }>('SELECT id FROM inv_articles WHERE location_id = ? AND product_id = ?', ctx.locationId, p.id);
       if (existing) return articleOut(getArticle(app, ctx.locationId, existing.id));
       const f = cleanArticle(ctx.locationId, { sku: str(ctx.body?.sku, "Item number") || nextSku(ctx.locationId), name: p.name, description: p.description, product_id: p.id });
-      const row = { id: id(), location_id: ctx.locationId, description: '', ean: '', unit: 'Stk', variant: '', min_stock: 0, reorder_qty: 0, avg_cost_cents: 0, last_cost_cents: 0, supplier_name: '', supplier_sku: '', track: 1, auto_issue: 1, active: 1, low_notified: 0, created_at: now(), updated_at: now(), ...f };
+      const row = { id: id(), location_id: ctx.locationId, description: '', ean: '', unit: 'pcs', variant: '', min_stock: 0, reorder_qty: 0, avg_cost_cents: 0, last_cost_cents: 0, supplier_name: '', supplier_sku: '', track: 1, auto_issue: 1, active: 1, low_notified: 0, created_at: now(), updated_at: now(), ...f };
       db.insert('inv_articles', row);
       return articleOut(getArticle(app, ctx.locationId, row.id));
     });
@@ -558,9 +558,9 @@ export const inventoryModule: Module = {
       if (!o.contact_email) throw bad("The supplier has no email address");
       if (o.status === 'cancelled' || o.status === 'received') throw bad("This order is completed");
       const loc = app.location(ctx.locationId)!;
-      const list = o.lines.map((l: any, i: number) => `${i + 1}. ${l.sku} – ${l.name}: ${q3(l.qty)} ${l.unit}${l.unit_cost_cents ? ` à ${centsToMoney(l.unit_cost_cents, 'EUR')}` : ''}`).join('\n');
-      const body = str(ctx.body?.body, 'Text', { max: 5000 }) || `Guten Tag,\n\nwir bestellen bei Ihnen (Bestellung ${o.number}):\n\n${list}\n${o.expected_at ? `\nGewünschter Liefertermin: ${o.expected_at}\n` : ''}${o.notes ? `\n${o.notes}\n` : ''}\nBitte bestätigen Sie die Bestellung kurz.\n\nViele Grüße\n${loc.name}`;
-      const m = await sendToContact(app, ctx.locationId, { contactId: o.contact_id, channel: 'email', subject: str(ctx.body?.subject, "Subject", { max: 200 }) || `Bestellung ${o.number} von ${loc.name}`, body, source: 'Bestellung', ignoreDnd: true, userId: userId(ctx) ?? undefined });
+      const list = o.lines.map((l: any, i: number) => `${i + 1}. ${l.sku} – ${l.name}: ${q3(l.qty)} ${l.unit}${l.unit_cost_cents ? ` at ${centsToMoney(l.unit_cost_cents, 'EUR')}` : ''}`).join('\n');
+      const body = str(ctx.body?.body, 'Text', { max: 5000 }) || `Hello,\n\nWe would like to place order ${o.number}:\n\n${list}\n${o.expected_at ? `\nRequested delivery date: ${o.expected_at}\n` : ''}${o.notes ? `\n${o.notes}\n` : ''}\nPlease confirm the order.\n\nBest regards,\n${loc.name}`;
+      const m = await sendToContact(app, ctx.locationId, { contactId: o.contact_id, channel: 'email', subject: str(ctx.body?.subject, "Subject", { max: 200 }) || `Order ${o.number} from ${loc.name}`, body, source: 'Purchase order', ignoreDnd: true, userId: userId(ctx) ?? undefined });
       if (m.status === 'failed') throw bad(m.error);
       if (o.status === 'draft') db.run(`UPDATE inv_orders SET status = 'ordered', ordered_at = ?, updated_at = ? WHERE id = ?`, now(), now(), o.id);
       return orderOut(ctx.locationId, o.id);
@@ -579,7 +579,7 @@ export const inventoryModule: Module = {
           const qty = q3(num(l?.qty, NaN));
           if (!Number.isFinite(qty) || qty <= 0) continue;
           const cost = l?.unit_cost_cents === undefined || l?.unit_cost_cents === '' ? line.unit_cost_cents : Math.round(num(l.unit_cost_cents, NaN));
-          applyMovement(app, ctx.locationId, { article_id: line.article_id, place_id: l?.place_id ? String(l.place_id) : null, type: 'receipt', qty, unit_cost_cents: cost, ref_type: 'po', ref_id: o.id, note: `Bestellung ${o.number}${ctx.body?.note ? `: ${str(ctx.body.note, "Note", { max: 200 })}` : ''}`, user_id: userId(ctx) });
+          applyMovement(app, ctx.locationId, { article_id: line.article_id, place_id: l?.place_id ? String(l.place_id) : null, type: 'receipt', qty, unit_cost_cents: cost, ref_type: 'po', ref_id: o.id, note: `Purchase order ${o.number}${ctx.body?.note ? `: ${str(ctx.body.note, "Note", { max: 200 })}` : ''}`, user_id: userId(ctx) });
           db.run('UPDATE inv_order_lines SET received = ?, unit_cost_cents = ? WHERE id = ?', q3(line.received + qty), cost, line.id);
           booked++;
         }

@@ -170,14 +170,14 @@ describe('mails and public pages', () => {
       const page = await t.api.raw(link);
       expect(page.status).toBe(200);
       const html = await page.text();
-      expect(html).toContain('Ja, abmelden');
+      expect(html).toContain('Yes, unsubscribe');
       expect(html).toContain(`action="${link}"`);
       expect(page.headers.get('cache-control')).toBe('no-store');
     }
     expect((await t.api.get(`/api/contacts/${c.id}`)).data.dnd).toBe(0);
     const done = await t.api.raw(link, { method: 'POST', headers: { 'content-type': 'application/x-www-form-urlencoded' }, body: 'confirm=1' });
     expect(done.status).toBe(200);
-    expect(await done.text()).toContain('Abgemeldet');
+    expect(await done.text()).toContain('Unsubscribed');
     expect((await t.api.get(`/api/contacts/${c.id}`)).data.dnd).toBe(1);
     // RFC 8058 one-click from the mail client stays one POST without a page
     const c2 = (await t.api.post('/api/contacts', { email: 'oneclick@kunde.example' })).data;
@@ -186,7 +186,7 @@ describe('mails and public pages', () => {
     expect((await t.api.get(`/api/contacts/${c2.id}`)).data.dnd).toBe(1);
     const wrong = await t.api.raw(`/u/${c2.id}/falsch`, { method: 'POST', headers: { 'content-type': 'application/x-www-form-urlencoded' }, body: 'confirm=1' });
     expect(wrong.status).toBe(400);
-    expect(await wrong.text()).toContain('nicht gültig');
+    expect(await wrong.text()).toContain('not valid');
   });
 
   it('the review page can be used with the keyboard and says when sending failed', async () => {

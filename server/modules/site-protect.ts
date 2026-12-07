@@ -133,7 +133,7 @@ export const siteProtectModule: Module = {
           return undefined;
         }
       })();
-      const title = lock.page_name || lock.site_name || 'Geschützte Seite';
+      const title = lock.page_name || lock.site_name || 'Protected page';
       // Counted before the comparison (see tooMany); verifyPasswordAsync compares in constant time.
       if (tooMany(key)) {
         const r = html(lockForm({ lockId: lock.id, back, hint: lock.hint, title, color, error: "Too many attempts; please try again in a few minutes." }), 429);
@@ -180,7 +180,7 @@ export const siteProtectModule: Module = {
       const site = f?.id ? db.get<any>('SELECT id, hint, version FROM site_locks WHERE funnel_id = ? AND page_id IS NULL', f.id) : undefined;
       if (site && !(segments.length === 1 && OPEN_PATHS.has(segments[0]))) {
         let lock = site;
-        let title = String(f.settings?.site_name || f.name || 'Geschützte Seite');
+        let title = String(f.settings?.site_name || f.name || 'Protected page');
         if (segments.length <= 1) {
           const page = parseJson(
             segments.length

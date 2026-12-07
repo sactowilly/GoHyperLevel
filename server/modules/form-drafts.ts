@@ -117,8 +117,8 @@ export const formDraftsModule: Module = {
       db.insert('form_drafts', { id: sha256(tok), location_id: f!.location_id, form_id: f!.id, email, data: json, created_at: now(), expires_at: new Date(Date.now() + DAYS * 86_400_000).toISOString() });
       const loc = app.location(f!.location_id)!;
       const title = f!.settings?.title || f!.name;
-      const text = `Hallo,\n\nhier ist dein Link, um „${title}“ weiter auszufüllen – deine bisherigen Antworten sind gespeichert:\n${app.baseUrl()}/f/${f!.id}?resume=${tok}\n\nDer Link gilt ${DAYS} Tage. Wenn du das nicht angefordert hast, ignoriere diese E-Mail einfach.\n\nViele Grüße\n${loc.name}`;
-      const r = await deliverEmail(loc, { to: email, subject: `Später weitermachen: ${title}`, text, html: textToHtml(text) });
+      const text = `Hello,\n\nUse this link to continue filling out “${title}”. Your answers so far have been saved:\n${app.baseUrl()}/f/${f!.id}?resume=${tok}\n\nThis link is valid for ${DAYS} days. If you did not request it, you can ignore this email.\n\nBest regards,\n${loc.name}`;
+      const r = await deliverEmail(loc, { to: email, subject: `Continue later: ${title}`, text, html: textToHtml(text) });
       return { ok: true, status: r.status, expires_in_days: DAYS };
     });
     const draftOf = (fid: string, tok: string) => db.get<any>('SELECT * FROM form_drafts WHERE id = ? AND form_id = ? AND expires_at > ?', sha256(tok), fid, now());

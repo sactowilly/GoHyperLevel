@@ -36,10 +36,10 @@ describe('merge fields on a line of their own (pure)', () => {
     const vars = (place: string) => ({ contact: { first_name: 'Anna' }, calendar: { name: 'Beratung', meeting_location: place }, appointment: { start_text: 'Mo., 5.10.2026, 10:00 (Europe/Berlin)', manage_url: 'https://crm.example/book/manage/x' }, location: { name: 'Testfirma' } });
     const none = render(DEFAULT_SETTINGS.confirmation_body, vars(''));
     expect(none).not.toContain('\n\n\n');
-    expect(none).toContain('ist bestätigt.\n\nTermin verwalten oder absagen:');
+    expect(none).toContain('is confirmed.\n\nManage or cancel your appointment:');
     const place = render(DEFAULT_SETTINGS.confirmation_body, vars('Ort/Link: Hauptstraße 1'));
-    expect(place).toContain('ist bestätigt.\nOrt/Link: Hauptstraße 1\n\nTermin verwalten');
-    expect(render(DEFAULT_SETTINGS.reminder_body, vars(''))).toContain('(Europe/Berlin).\n\nAbsagen oder verschieben:');
+    expect(place).toContain('is confirmed.\nOrt/Link: Hauptstraße 1\n\nManage or cancel');
+    expect(render(DEFAULT_SETTINGS.reminder_body, vars(''))).toContain('(Europe/Berlin).\n\nCancel or reschedule:');
   });
 });
 
@@ -55,7 +55,7 @@ describe('footer of service mails (pure)', () => {
     expect(doc.html).not.toContain('Abmelden');
     expect(doc.text).toBe('Hi\n\n--\nFirma');
     // default unchanged: the link is there
-    expect(composeEmail({ body: 'Hallo', unsubUrl: 'https://crm.de/u/1', company: 'Firma' }).text).toBe('Hallo\n\n--\nFirma\nAbmelden: https://crm.de/u/1');
+    expect(composeEmail({ body: 'Hallo', unsubUrl: 'https://crm.de/u/1', company: 'Firma' }).text).toBe('Hallo\n\n--\nFirma\nUnsubscribe: https://crm.de/u/1');
   });
 });
 
@@ -149,7 +149,7 @@ describe('through the app', () => {
     expect((await t.api.post('/api/messages', { contact_id: c.id, channel: 'email', subject: 'Hallo', body: 'Wie geht es? https://example.com/x' })).status).toBe(200);
     const conv = mailTo('gespraech@kunde.example')[0];
     expect(conv.html).toMatch(PIXEL);
-    expect(conv.text).toContain('Abmelden: https://crm.example.com/u/');
+    expect(conv.text).toContain('Unsubscribe: https://crm.example.com/u/');
     await setEmail({ track_business_opens: true });
   });
 

@@ -132,8 +132,8 @@ export const composioAutomationModule: Module = {
         const user = [
           `You are completing a task for "${loc_?.name ?? 'this sub-account'}" and may use actions in connected apps, limited to those allowed below.`,
           `Task: ${task}`,
-          contact ? `Kontakt: ${contactName(contact)} · E-Mail ${contact.email || '–'} · Telefon ${contact.phone || '–'} · Firma ${contact.company || '–'}` : '',
-          tools ? `Erlaubte Aktionen:\n${tools}` : '',
+          contact ? `Contact: ${contactName(contact)} · Email ${contact.email || '–'} · Phone ${contact.phone || '–'} · Company ${contact.company || '–'}` : '',
+          tools ? `Allowed actions:\n${tools}` : '',
           apps.length ? `Full apps (find actions with action "search", optionally set toolkit): ${apps.join(', ')}` : '',
           history.length ? `Previous steps:\n${history.map((h, n) => `${n + 1}. ${h}`).join('\n')}` : 'No steps yet.',
           `Respond with exactly one next step: action "search" (query, toolkit optional), "execute" (tool = slug, arguments_json = inputs as a JSON object string), or "answer" (answer = a brief result in English for the user). Do only what the task requests; do not invent data. Use "" for unused fields.${i === MAX_AGENT_STEPS - 1 ? ' This is the final step; return "answer" now.' : ''}`,
@@ -174,14 +174,14 @@ export const composioAutomationModule: Module = {
         }
         try {
           const res = await c.execute(loc, tool, args, { enforceAllow: true, source: 'ai' });
-          history.push(`execute ${res.tool} → ${res.successful ? `OK: ${clip(res.data, 2500)}` : `abgelehnt: ${res.error}`}`);
+          history.push(`execute ${res.tool} → ${res.successful ? `OK: ${clip(res.data, 2500)}` : `rejected: ${res.error}`}`);
           steps.push({ action: 'execute', tool: res.tool, ok: res.successful, detail: res.successful ? clip(res.data, 300) : String(res.error) });
         } catch (e) {
           history.push(`execute ${tool} → Error: ${(e as Error).message}`);
           steps.push({ action: 'execute', tool, ok: false, detail: (e as Error).message });
         }
       }
-      return { answer: 'Abgebrochen – zu viele Schritte.', steps };
+      return { answer: 'Stopped because the step limit was reached.', steps };
     };
     app.services.composioAgent = runAgent;
 
@@ -203,7 +203,7 @@ export const composioAutomationModule: Module = {
       }
       run.event = { ...(run.event ?? {}), app_answer: r.answer };
       const did = r.steps.filter((s) => s.action === 'execute').map((s) => `${s.tool}${s.ok ? '' : ' (Error)'}`);
-      return `${did.length ? `Aktionen: ${did.join(', ')} · ` : ''}${clip(r.answer, 400)}`;
+      return `${did.length ? `Actions: ${did.join(', ')} · ` : ''}${clip(r.answer, 400)}`;
     };
 
     app.services.workflowActions = {
@@ -227,10 +227,10 @@ function mcpTools(): Tool[] {
         properties: {
           location_id: { type: 'string', description: 'Sub-account/project ID (from ghl_list_projects)' },
           mode: { type: 'string', enum: ['connections', 'search', 'execute'] },
-          query: { type: 'string', description: 'search: was die Aktion tun soll, z. B. „Nachricht in Slack-Kanal senden“' },
-          toolkit: { type: 'string', description: 'search: nur diese App (Slug, z. B. slack)' },
-          tool: { type: 'string', description: 'execute: Slug der Aktion, z. B. SLACK_SEND_MESSAGE' },
-          arguments: { type: 'object', description: 'execute: Eingaben der Aktion' },
+          query: { type: 'string', description: 'search: describe what the action should do, for example "send a message to a Slack channel"' },
+          toolkit: { type: 'string', description: 'search: limit results to this app (slug, for example slack)' },
+          tool: { type: 'string', description: 'execute: action slug, for example SLACK_SEND_MESSAGE' },
+          arguments: { type: 'object', description: 'execute: action inputs' },
         },
         required: ['location_id', 'mode'],
         additionalProperties: false,

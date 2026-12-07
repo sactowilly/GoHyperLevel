@@ -167,15 +167,15 @@ export interface RowResult {
 const RETRY_CODES = new Set(['CLICK_NOT_FOUND', 'TOO_RECENT_CONVERSION_ACTION', 'TOO_RECENT_CLICK', 'CONVERSION_NOT_FOUND', 'INTERNAL_ERROR', 'TRANSIENT_ERROR', 'RESOURCE_EXHAUSTED', 'RESOURCE_TEMPORARILY_EXHAUSTED']);
 const DUPLICATE_CODES = new Set(['CLICK_CONVERSION_ALREADY_EXISTS', 'DUPLICATE_ORDER_ID', 'ORDER_ID_ALREADY_IN_USE']);
 const HINT: Record<string, string> = {
-  CLICK_NOT_FOUND: 'Google kennt den Klick (noch) nicht – neuer Versuch später',
-  TOO_RECENT_CONVERSION_ACTION: 'Die Conversion-Aktion ist jünger als 6 Stunden – neuer Versuch später',
-  EXPIRED_CLICK: 'Der Klick ist älter als das Conversion-Fenster',
-  CONVERSION_PRECEDES_CLICK: 'Die Conversion liegt vor dem Klick',
-  INVALID_CONVERSION_ACTION: 'Unbekannte Conversion-Aktion',
-  NO_CONVERSION_ACTION_FOUND: 'Unbekannte Conversion-Aktion',
-  CONVERSION_ACTION_NOT_ELIGIBLE_FOR_ENHANCED_CONVERSIONS: 'Die Aktion ist nicht für erweiterte Conversions für Leads eingerichtet',
-  CUSTOMER_NOT_ACCEPTED_CUSTOMER_DATA_TERMS: 'Im Google-Ads-Konto sind die Bedingungen für Kundendaten noch nicht akzeptiert',
-  UNPARSEABLE_GCLID: 'Die Klick-ID ist ungültig',
+  CLICK_NOT_FOUND: 'Google does not recognize the click yet; try again later',
+  TOO_RECENT_CONVERSION_ACTION: 'The conversion action is less than 6 hours old; try again later',
+  EXPIRED_CLICK: 'The click is older than the conversion window',
+  CONVERSION_PRECEDES_CLICK: 'The conversion happened before the click',
+  INVALID_CONVERSION_ACTION: 'Unknown conversion action',
+  NO_CONVERSION_ACTION_FOUND: 'Unknown conversion action',
+  CONVERSION_ACTION_NOT_ELIGIBLE_FOR_ENHANCED_CONVERSIONS: 'The action is not set up for enhanced conversions for leads',
+  CUSTOMER_NOT_ACCEPTED_CUSTOMER_DATA_TERMS: 'The customer data terms have not been accepted in the Google Ads account',
+  UNPARSEABLE_GCLID: 'The click ID is invalid',
   CLICK_CONVERSION_ALREADY_EXISTS: "Already uploaded",
   DUPLICATE_ORDER_ID: "Already uploaded",
 };

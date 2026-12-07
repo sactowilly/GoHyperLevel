@@ -1,6 +1,6 @@
 /**
- * Gewinnrechner: the input of the calculation engine – one declarative spec that produces the defaults, the
- * JSON Schema, the validation (German messages) and the defaults table of docs/gewinnrechner.md. Pure, no imports
+ * Profit calculator: the input of the calculation engine – one declarative spec that produces the defaults, the
+ * JSON Schema, English validation messages and the defaults table of docs/gewinnrechner.md. Pure, no imports
  * from the app (calc-tax.ts only), so the engine can be packaged as a plugin later.
  *
  * Every field has a documented default; nothing is hidden in code. Amounts are euros, per month unless noted,
@@ -11,7 +11,7 @@ import { EST_YEARS, LATEST_EST_YEAR, SOLI_FREIGRENZE, type EstParams } from './c
 // --- typed input ---------------------------------------------------------------------------------------------------
 
 export interface CalcPlan {
-  /** Plan or band name ("Solo", "Team", "Agentur Pro"). */
+  /** Plan or band name ("Solo", "Team", "Agency Pro"). */
   name: string;
   /** Share of all customers on this plan in percent (the plans' shares are scaled to 100 %). */
   mix: number;
@@ -31,7 +31,7 @@ export interface CalcPlan {
   avg_units: number;
   /** Extra variable cost per customer and month of this plan (e.g. white-label app). */
   extra_cost: number;
-  /** Free text shown next to the plan ("2–99 Nutzer", "bis 5 Clients"). */
+  /** Free text shown next to the plan ("2–99 users", "up to 5 clients"). */
   note: string;
 }
 export interface CalcAddon {
@@ -216,7 +216,7 @@ export const SPEC: ObjNode = obj('Profit calculator inputs', {
             fixed: num(0.25, 'Fixed amount per charge (Stripe: €0.25)', { unit: EUR, max: 1000 }),
             cap: num(0, 'Maximum fee per charge (0 = no cap)', { unit: EUR, max: 100_000 }),
           }),
-          [{ label: 'Karte (EU)', share: 100, pct: 1.5, fixed: 0.25, cap: 0 }],
+          [{ label: 'EU card', share: 100, pct: 1.5, fixed: 0.25, cap: 0 }],
           8,
         ),
       }),
@@ -231,11 +231,11 @@ export const SPEC: ObjNode = obj('Profit calculator inputs', {
         per_customer: num(0, 'Other variable costs per customer per month', { unit: EURM, max: 1_000_000 }),
         pct_of_revenue: num(0, 'Other variable costs as a percentage of net revenue', { unit: PCT, max: 100 }),
       }),
-      referral: obj('Partner-/Empfehlungsprovision', {
+      referral: obj('Partner/referral commission', {
       commission_pct: num(20, 'Commission as a percentage of referred customers’ net revenue (ongoing)', { unit: PCT, max: 100 }),
       share: num(0, 'Share of customers acquired through partners', { unit: PCT, max: 100 }),
       }),
-      app_store: obj('App-Store', {
+      app_store: obj('App store', {
       fee_pct: num(15, 'Store fee as a percentage of net revenue (Apple/Google: 15–30%)', { unit: PCT, max: 100 }),
       share: num(0, 'Share of customers paying through an app store (payment processing fees do not apply)', { unit: PCT, max: 100 }),
       }),
@@ -289,7 +289,7 @@ export const SPEC: ObjNode = obj('Profit calculator inputs', {
       hinzurechnung: num(0, 'Annual additions to trade income', { unit: '€/year', max: 100_000_000 }),
       s35_factor: num(4, 'Income tax credit under § 35 EStG: multiple of the tax base amount (sole proprietorship)', { max: 10 }),
     }),
-    kst: obj('Kapitalgesellschaft (GmbH/UG)', {
+    kst: obj('Corporation (GmbH/UG)', {
       rate: num(15, "Corporation tax", { unit: PCT, max: 100 }),
       soli_rate: num(5.5, 'Solidarity surcharge on corporation tax', { unit: PCT, max: 100 }),
       distribution_pct: num(0, 'Share of after-tax profit distributed to the owner', { unit: PCT, max: 100 }),
@@ -327,7 +327,7 @@ function schemaOf(n: Node): any {
   return s;
 }
 /** JSON Schema (draft 2020-12) of the input; every field carries `description` and `default`. All fields are optional. */
-export const inputSchema = () => ({ $schema: 'https://json-schema.org/draft/2020-12/schema', title: 'HyperLevel Gewinnrechner', ...schemaOf(SPEC) });
+export const inputSchema = () => ({ $schema: 'https://json-schema.org/draft/2020-12/schema', title: 'HyperLevel Profit Calculator', ...schemaOf(SPEC) });
 
 /** Leaf fields as `path` rows with default and description (the docs table is generated from this). */
 export function specRows(): { path: string; type: string; unit: string; def: string; desc: string }[] {
@@ -338,9 +338,9 @@ export function specRows(): { path: string; type: string; unit: string; def: str
       for (const [k, v] of Object.entries(n.props)) walk(v, path ? `${path}.${k}` : k);
     } else if (n.kind === 'array') {
       if (n.item.kind === 'object') {
-        rows.push({ path: `${path}[]`, type: 'Liste', unit: '', def: show(n.def.map((d: any) => d?.name ?? d?.label ?? d)), desc: n.desc });
+        rows.push({ path: `${path}[]`, type: 'List', unit: '', def: show(n.def.map((d: any) => d?.name ?? d?.label ?? d)), desc: n.desc });
         for (const [k, v] of Object.entries(n.item.props)) walk(v, `${path}[].${k}`);
-      } else rows.push({ path, type: 'Liste', unit: n.item.kind === 'number' && (n.item as Leaf).unit ? String((n.item as Leaf).unit) : '', def: show(n.def), desc: n.desc });
+      } else rows.push({ path, type: 'List', unit: n.item.kind === 'number' && (n.item as Leaf).unit ? String((n.item as Leaf).unit) : '', def: show(n.def), desc: n.desc });
     } else rows.push({ path, type: n.kind === 'enum' ? n.values!.join(' \\| ') : n.kind === 'integer' ? 'Integer' : n.kind === 'number' ? "Number" : n.kind === 'boolean' ? 'Boolean' : 'Text', unit: n.unit ?? '', def: show(n.def), desc: n.desc });
   };
   walk(SPEC, '');

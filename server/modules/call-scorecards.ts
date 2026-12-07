@@ -135,7 +135,7 @@ export const callScorecardsModule: Module = {
       const intel = db.get<{ id: string; transcript: string; separated: number; status: string; contact_id: string | null }>('SELECT id, transcript, separated, status, contact_id FROM call_intel WHERE id = ? AND location_id = ?', intelId, locationId);
       if (!intel) throw notFound("Analysis not found");
       if (intel.status !== 'done' || !intel.transcript) throw bad("The call has not been analysed yet");
-      const problem: string | null = app.services.aiReady ? app.services.aiReady(locationId) : 'Das Modul KI-Assistent fehlt.';
+      const problem: string | null = app.services.aiReady ? app.services.aiReady(locationId) : 'The AI assistant module is missing.';
       if (problem || !app.services.aiRun) throw new HttpError(409, problem || "The AI assistant is missing");
       const res = await app.services.aiRun({ locationId, purpose: 'call_intel', user: scorePrompt({ transcript: intel.transcript, criteria: c.criteria, name: c.name, separated: !!intel.separated }), schema: SCORE_SCHEMA, maxTokens: 2500, contactId: intel.contact_id });
       const parsed = parseScores(res.text, c.criteria);

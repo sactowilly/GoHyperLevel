@@ -149,7 +149,7 @@ export const voicePhoneModule: Module = {
             active.set(loc.id, Math.max(0, (active.get(loc.id) ?? 1) - 1));
             streamEnd.set(sid, { next, at: Date.now() });
             bumpUsage(app, loc.id, 'phone', 0, Date.now() - started);
-            if (why !== 'caller') b.note(loc.id, sid, 'stream_end', true, `Live-Stream beendet (${why})`);
+            if (why !== 'caller') b.note(loc.id, sid, 'stream_end', true, `Live stream ended (${why})`);
           },
         };
       },

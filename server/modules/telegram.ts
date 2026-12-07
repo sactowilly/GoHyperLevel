@@ -31,7 +31,7 @@ import { BOT_TOKEN, CAPTION_LIMIT, TEXT_LIMIT, TG_API, TelegramError, deepLink, 
  */
 
 const CH = 'telegram';
-const SETUP = 'Telegram ist nicht eingerichtet (Einstellungen → Weitere Kanäle)';
+const SETUP = 'Telegram is not set up (Settings → More channels)';
 
 export interface TelegramSendInput {
   contactId: string;
@@ -76,7 +76,7 @@ export const telegramModule: Module = {
       last_error: a?.last_error ?? null,
     });
 
-    // --- settings (Einstellungen → Weitere Kanäle) ---------------------------------------
+    // --- settings (Settings → More channels) ---------------------------------------
     router.get('/api/settings/channels/telegram', 'location', (ctx) => {
       const a = getAccount(app, ctx.locationId, CH);
       return { ...out(a), webhook_url: `${app.baseUrl()}/hooks/telegram/${ctx.locationId}` };
@@ -86,7 +86,7 @@ export const telegramModule: Module = {
       const b = ctx.body ?? {};
       const cur = getAccount(app, ctx.locationId, CH);
       const config: Record<string, any> = {};
-      if (b.welcome !== undefined) config.welcome = str(b.welcome, 'Begrüßung', { max: 2000 });
+      if (b.welcome !== undefined) config.welcome = str(b.welcome, 'Welcome message', { max: 2000 });
       if (b.start_tags !== undefined) config.start_tags = (Array.isArray(b.start_tags) ? b.start_tags : String(b.start_tags).split(',')).map((t: unknown) => String(t).trim().slice(0, 60)).filter(Boolean).slice(0, 10);
       const secrets: Record<string, string | null> = {};
       let info = cur?.info ?? {};
@@ -94,7 +94,7 @@ export const telegramModule: Module = {
         secrets.bot_token = null;
         info = {};
       } else if (b.bot_token !== undefined && b.bot_token !== '' && b.bot_token !== '••••••') {
-        const t = str(b.bot_token, 'Bot-Token', { max: 100 }).replace(/\s+/g, '');
+        const t = str(b.bot_token, 'Bot token', { max: 100 }).replace(/\s+/g, '');
         if (!BOT_TOKEN.test(t)) throw bad("The bot token looks invalid (format 123456789:ABC… from @BotFather)");
         let me: any;
         try {
@@ -145,7 +145,7 @@ export const telegramModule: Module = {
         const ours = wh?.url === `${app.baseUrl()}/hooks/telegram/${ctx.locationId}`;
         return {
           ok: true,
-          info: `@${me.username}${ours ? ' · Webhook aktiv' : wh?.url ? ' · Webhook zeigt woandershin' : ' · Webhook noch nicht gesetzt'}${wh?.pending_update_count ? ` · ${wh.pending_update_count} wartende Updates` : ''}`,
+          info: `@${me.username}${ours ? ' · Webhook active' : wh?.url ? ' · Webhook points elsewhere' : ' · Webhook not set'}${wh?.pending_update_count ? ` · ${wh.pending_update_count} pending updates` : ''}`,
           webhook: { url: wh?.url ?? '', ours, pending: Number(wh?.pending_update_count) || 0, last_error: wh?.last_error_message ?? null },
         };
       } catch (e) {
@@ -171,7 +171,7 @@ export const telegramModule: Module = {
       if (!ident?.chat_id) throw bad("The contact has not started the Telegram bot yet");
       const body = String(input.body ?? '').trim();
       const mediaUrl = String(input.mediaUrl ?? '').trim();
-      if (!body && !mediaUrl) throw bad('Nachricht fehlt');
+      if (!body && !mediaUrl) throw bad('Message is required');
       if (mediaUrl && (!/^https:\/\/[^\s]+$/i.test(mediaUrl) || mediaUrl.length > 2000)) throw bad("File link must start with https://");
       const limit = mediaUrl ? CAPTION_LIMIT : TEXT_LIMIT;
       if (body.length > limit) throw bad(`Too long for Telegram: ${body.length} of max. ${limit} characters${mediaUrl ? ' (Bildunterschrift)' : ''}`);
@@ -184,7 +184,7 @@ export const telegramModule: Module = {
           : await call(a, 'sendMessage', { chat_id: ident.chat_id, text: body });
         return finishOutbound(app, rec, { ok: true, providerId: r?.message_id !== undefined ? String(r.message_id) : null });
       } catch (e) {
-        if (e instanceof TelegramError && e.code === 403) logActivity(app, loc, c.id, 'telegram.blocked', 'Kontakt hat den Telegram-Bot blockiert');
+        if (e instanceof TelegramError && e.code === 403) logActivity(app, loc, c.id, 'telegram.blocked', 'Contact blocked the Telegram bot');
         return finishOutbound(app, rec, { ok: false, error: (e as Error).message });
       }
     };
@@ -235,7 +235,7 @@ export const telegramModule: Module = {
       const base = { channel: CH, externalUser: m.fromId, name: m.name, handle: m.username, chatId: m.chatId, externalId: `tg:${m.chatId}:${m.messageId}`, at: m.at };
       if (m.start !== null) {
         const campaign = m.start;
-        const r = receiveChat(app, loc, { ...base, body: campaign ? `▶️ Bot gestartet · Kampagne „${campaign}“` : '▶️ Bot gestartet', tags: a.config.start_tags ?? [], emit: false });
+        const r = receiveChat(app, loc, { ...base, body: campaign ? `▶️ Bot started · Campaign “${campaign}”` : '▶️ Bot started', tags: a.config.start_tags ?? [], emit: false });
         if (!r) return;
         // The deep link's campaign becomes the lead's source (Attribution: telegram / bot / <campaign>).
         if (campaign || r.created) {
@@ -245,7 +245,7 @@ export const telegramModule: Module = {
         const welcome = String(a.config.welcome ?? '').trim();
         if (welcome) {
           const text = render(welcome, { contact: contactVars(getContact(app, loc, r.contact.id)), location: { name: app.location(loc)?.name ?? '' } });
-          await sendTelegram(loc, { contactId: r.contact.id, body: text, source: 'Begrüßung', ignoreDnd: true });
+          await sendTelegram(loc, { contactId: r.contact.id, body: text, source: 'Welcome message', ignoreDnd: true });
         }
         return;
       }
@@ -268,7 +268,7 @@ export const telegramModule: Module = {
       } catch (e) {
         // Answer 200 anyway: Telegram would otherwise retry the same update for hours.
         console.error('[telegram] update failed', e);
-        noteError(app, a.location_id, CH, `Eingang fehlgeschlagen: ${(e as Error).message}`);
+        noteError(app, a.location_id, CH, `Inbound message failed: ${(e as Error).message}`);
       }
       return { ok: true };
     });
@@ -279,7 +279,7 @@ export const telegramModule: Module = {
       telegram_send: async (run: any, step: any, vars: Record<string, any>) => {
         const r = await sendTelegram(run.location_id, { contactId: run.contact_id, body: render(String(step.body ?? ''), vars), mediaUrl: render(String(step.media_url ?? ''), vars).trim() || undefined, source: 'Workflow' });
         if (r.status === 'failed') throw new Error(r.error);
-        return 'Telegram gesendet';
+        return 'Telegram message sent';
       },
     };
     app.services.workflowTriggers = [...(app.services.workflowTriggers ?? []), 'telegram.started'];
@@ -294,9 +294,9 @@ export const telegramModule: Module = {
         entry: { key: 'telegram', name: 'Telegram', category: 'Communication', icon: 'telegram', scope: 'location', setup: { location: 'settings/more-channels' }, description: 'Telegram bot in the inbox: messages, photos, voice messages, and documents; deep links t.me/<bot>?start=<campaign> as a lead source.', credentials: 'Get a bot token from @BotFather, then open Settings → More channels and set the webhook.', docs: 'docs/channels.md#telegram' },
         location: (_ctx: Ctx, loc: string) => {
           const a = getAccount(app, loc, CH);
-          if (!configured(a)) return { status: 'missing', detail: 'Kein Bot-Token' };
-          if (a.last_error) return { status: 'partial', detail: `Fehler: ${a.last_error.slice(0, 80)}` };
-          return a.info.webhook_set_at ? { status: 'ok', detail: `@${a.info.username}` } : { status: 'partial', detail: `@${a.info.username} · Webhook noch nicht gesetzt` };
+          if (!configured(a)) return { status: 'missing', detail: 'No bot token' };
+          if (a.last_error) return { status: 'partial', detail: `Error: ${a.last_error.slice(0, 80)}` };
+          return a.info.webhook_set_at ? { status: 'ok', detail: `@${a.info.username}` } : { status: 'partial', detail: `@${a.info.username} · Webhook not set` };
         },
       },
     ];

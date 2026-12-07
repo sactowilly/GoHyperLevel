@@ -344,9 +344,9 @@ describe('configuration', () => {
 
   it('warns when a video service has nobody to create it', async () => {
     const meet = await makeCal('Meet', { kind: 'round_robin', video: 'meet' }, [{ user_id: ids.ben }]);
-    expect(meet.warnings.join(' ')).toMatch(/Google Meet braucht/);
+    expect(meet.warnings.join(' ')).toMatch(/Google Meet needs/);
     const zoom = await makeCal('Zoom', { video: 'zoom' });
-    expect(zoom.warnings.join(' ')).toMatch(/Zoom ist noch nicht eingerichtet/);
+    expect(zoom.warnings.join(' ')).toMatch(/Zoom is not connected yet/);
   });
 
   it('is for members with the calendars area only, and stays inside the sub-account', async () => {

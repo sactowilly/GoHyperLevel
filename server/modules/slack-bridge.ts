@@ -40,7 +40,7 @@ export const slackBridgeModule: Module = {
     const api = <T = any>(a: ChannelAccount, method: string, body: Record<string, unknown>) => slackCall<T>(fetcher(), a.secrets.bot_token, method, body);
     const postWebhook = async (a: ChannelAccount, text: string) => {
       const r = await fetcher()(a.secrets.webhook_url, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ text }), signal: AbortSignal.timeout(10_000) });
-      if (!r.ok) throw new Error(`Slack-Webhook ${r.status}: ${(await r.text().catch(() => '')).slice(0, 100)}`);
+      if (!r.ok) throw new Error(`Slack webhook ${r.status}: ${(await r.text().catch(() => '')).slice(0, 100)}`);
     };
 
     const out = (loc: string, a: ChannelAccount | undefined) => ({
@@ -185,7 +185,7 @@ export const slackBridgeModule: Module = {
         secrets.bot_token = null;
         info = {};
       } else if (b.bot_token !== undefined && b.bot_token !== '' && b.bot_token !== '••••••') {
-        const t = str(b.bot_token, 'Bot-Token', { max: 300 });
+        const t = str(b.bot_token, 'Bot token', { max: 300 });
         if (!BOT_TOKEN.test(t)) throw bad("Bot token such as xoxb-… (OAuth & Permissions → Bot User OAuth Token)");
         try {
           const r = await slackCall(fetcher(), t, 'auth.test');

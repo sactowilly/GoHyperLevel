@@ -239,7 +239,7 @@ export const composioTriggersModule: Module = {
       const { input, tags } = contactFrom(data, JSON.parse(row.mapping || '[]'), JSON.parse(row.tags || '[]'));
       db.run('UPDATE composio_triggers SET events = events + 1, last_event_at = ?, last_error = ? WHERE id = ?', now(), '', row.id);
       if (!input.email && !input.phone) {
-        record(msgId, { location_id: row.location_id, trigger_id: row.id, type: ev.triggerSlug || ev.type, status: 'no_contact', detail: 'Keine E-Mail oder Telefonnummer im Ereignis – Feldzuordnung prüfen', payload: data });
+        record(msgId, { location_id: row.location_id, trigger_id: row.id, type: ev.triggerSlug || ev.type, status: 'no_contact', detail: 'The event has no email address or phone number; check the field mapping.', payload: data });
         return null;
       }
       const { contact } = upsertContact(app, row.location_id, input, { source: `App: ${row.toolkit_name || row.toolkit}`, tags });
@@ -276,7 +276,7 @@ export const composioTriggersModule: Module = {
         }
         const ev = normalizeEvent(payload);
         if (!ev) {
-          record(msgId, { type: 'unknown', status: 'ignored', detail: 'Unbekanntes Format' });
+          record(msgId, { type: 'unknown', status: 'ignored', detail: 'Unrecognized event format' });
           return { ok: true, ignored: true };
         }
         const inScope = (scope: string, loc: string) => (sk === 'agency' ? scope === 'agency' : scope === 'location' && loc === sk);
@@ -292,11 +292,11 @@ export const composioTriggersModule: Module = {
           return { ok: true, ignored: true };
         }
         if (ev.userId && ev.userId !== userIdFor(row.location_id)) {
-          record(msgId, { location_id: row.location_id, trigger_id: row.id, type: ev.triggerSlug, status: 'ignored', detail: 'Ereignis gehört zu einem anderen Sub-Account' });
+          record(msgId, { location_id: row.location_id, trigger_id: row.id, type: ev.triggerSlug, status: 'ignored', detail: 'The event belongs to another sub-account.' });
           return { ok: true, ignored: true };
         }
         if (row.status !== 'active') {
-          record(msgId, { location_id: row.location_id, trigger_id: row.id, type: ev.triggerSlug, status: 'ignored', detail: 'Auslöser pausiert', payload: ev.data });
+          record(msgId, { location_id: row.location_id, trigger_id: row.id, type: ev.triggerSlug, status: 'ignored', detail: 'Trigger is paused', payload: ev.data });
           return { ok: true, ignored: true };
         }
         const contactId = handle(row, ev, msgId);
@@ -318,11 +318,11 @@ function workflowRecipes(app: App) {
   app.services.workflowRecipes = {
     ...(app.services.workflowRecipes ?? {}),
     composio_event: {
-      name: 'App-Ereignis: Kontakt taggen + Aufgabe',
+      name: 'App event: tag contact and create task',
       trigger: { type: APP_EVENT, config: {} },
       steps: [
         { type: 'add_tag', tags: ['app-ereignis'] },
-        { type: 'create_task', title: 'Neues Ereignis aus {{event.app}} für {{contact.name}} prüfen', due_in_days: 0 },
+        { type: 'create_task', title: 'Review new {{event.app}} event for {{contact.name}}', due_in_days: 0 },
       ],
     },
   };

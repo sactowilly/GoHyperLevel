@@ -51,7 +51,7 @@ describe('model and blank files', () => {
   it('names files with their extension, without paths or control characters', () => {
     expect(cleanName('Angebot Müller', 'docx')).toBe('Angebot Müller.docx');
     expect(cleanName('../../etc/passwd', 'xlsx')).toBe('-..-etc-passwd.xlsx');
-    expect(cleanName('', 'xlsx')).toBe('Neue Tabelle.xlsx');
+    expect(cleanName('', 'xlsx')).toBe('New spreadsheet.xlsx');
     expect(cleanName('Bericht.PDF', 'pdf')).toBe('Bericht.pdf');
     expect(kindOf('application/pdf', 'x')).toBe('pdf');
     expect(kindOf('', 'Folien.pptx')).toBe('pptx');
@@ -60,17 +60,17 @@ describe('model and blank files', () => {
 
   it('refuses engine commands that name files, folders or addresses, or open/save by themselves', () => {
     expect(cleanCommands([{ command: 'insert.text', params: { text: 'Hallo' } }], 'docx')).toEqual([{ command: 'insert.text', params: { text: 'Hallo' } }]);
-    expect(() => cleanCommands([{ command: 'insert.picture', params: { path: '/etc/passwd' } }], 'docx')).toThrow(/„path“ ist nicht erlaubt/);
-    expect(() => cleanCommands([{ command: 'x.y', params: { nested: [{ imageUrl: 'http://x' }] } }], 'docx')).toThrow(/nicht erlaubt/);
-    expect(() => cleanCommands([{ command: 'file.save', params: {} }], 'docx')).toThrow(/übernimmt HyperLevel/);
-    expect(() => cleanCommands([{ command: 'doc_save', params: {} }], 'pdf')).toThrow(/übernimmt HyperLevel/);
+    expect(() => cleanCommands([{ command: 'insert.picture', params: { path: '/etc/passwd' } }], 'docx')).toThrow(/parameter “path” is not allowed/);
+    expect(() => cleanCommands([{ command: 'x.y', params: { nested: [{ imageUrl: 'http://x' }] } }], 'docx')).toThrow(/not allowed/);
+    expect(() => cleanCommands([{ command: 'file.save', params: {} }], 'docx')).toThrow(/takes care of opening, saving and exporting/);
+    expect(() => cleanCommands([{ command: 'doc_save', params: {} }], 'pdf')).toThrow(/takes care of opening, saving and exporting/);
     expect(cleanCommands([{ command: 'page_rotate', params: { pages: [1], degrees: 90 } }], 'pdf')).toHaveLength(1);
-    expect(() => cleanCommands('x', 'docx')).toThrow('commands muss eine Liste sein');
+    expect(() => cleanCommands('x', 'docx')).toThrow('commands must be a list');
     expect(writesToCommands([{ range: 'a1:b2', values: [[1, 'x'], [true, null]], sheet: 'Umsatz' }])).toEqual([
       { command: 'sheet.activate', params: { sheet: 'Umsatz' } },
       { command: 'range.setValues', params: { range: 'A1:B2', values: [[1, 'x'], [true, null]] } },
     ]);
-    expect(() => writesToCommands([{ range: 'A1; rm -rf', values: [[1]] }])).toThrow(/Zellbereich/);
+    expect(() => writesToCommands([{ range: 'A1; rm -rf', values: [[1]] }])).toThrow(/range/);
   });
 
   it('makes valid blank files and reads their text without an engine', () => {
@@ -328,7 +328,7 @@ describe('browser editor page', () => {
     expect((await fetch(`${t.base}/office/app/docx/`)).status).toBe(401);
     const r = await raw('/office/app/docx/');
     expect(r.status).toBe(200);
-    expect(await r.text()).toContain('Editor nicht installiert');
+    expect(await r.text()).toContain('Editor not installed');
   });
 
   it('serves the upstream page with a strict CSP for WebAssembly, a nonce on every script and the bridge in front', async () => {

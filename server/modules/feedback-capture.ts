@@ -38,7 +38,7 @@ export function ignorable(e: { message: string; stack?: string; source?: string 
 
 export function captureError(app: App, input: CaptureInput, newTickets: RateLimiter): { id: string; created: boolean; dropped?: boolean } | null {
   const { db } = app;
-  const message = redact(input.message, 500) || 'Unbekannter Fehler';
+  const message = redact(input.message, 500) || 'Unknown error';
   const stack = redact(input.stack ?? '', 6000);
   const fp = fingerprint(input.source, message, stack);
   const user = input.user ?? null;
@@ -70,13 +70,13 @@ export function captureError(app: App, input: CaptureInput, newTickets: RateLimi
     const t = ticketOf(app, f);
     if (t && MILESTONES.includes(n)) {
       const users = db.get<{ n: number }>('SELECT COUNT(*) AS n FROM feedback_links WHERE feedback_id = ?', f.id)!.n;
-      addTicketEvent(app, t, 'note', { body: `Dieser Fehler ist jetzt ${n}× aufgetreten (${Object.keys(d.locations ?? {}).length} Sub-Accounts, ${users} Nutzer mit Fehlerberichten).`, data: { via: 'system', occurrences: n } });
+      addTicketEvent(app, t, 'note', { body: `This error has occurred ${n} times (${Object.keys(d.locations ?? {}).length} sub-accounts, ${users} users who reported it).`, data: { via: 'system', occurrences: n } });
     }
     // Fixed, but it happens again: back to work (the people affected only hear about the next fix).
     const st = statusOf(app, f, t);
     if (t && (st.key === 'behoben' || st.key === 'ausgeliefert')) {
       db.run('UPDATE feedback_items SET fixed_at = NULL WHERE id = ?', f.id);
-      setStatus(app, f, 'bestaetigt', { via: 'system' }, { note: `Der Fehler tritt wieder auf${f.version ? ` (war behoben in Version ${f.version})` : ''}.` });
+      setStatus(app, f, 'bestaetigt', { via: 'system' }, { note: `The error has recurred${f.version ? ` (previously fixed in version ${f.version})` : ''}.` });
     }
     return { id: f.id, created: false };
   }
@@ -85,10 +85,10 @@ export function captureError(app: App, input: CaptureInput, newTickets: RateLimi
   const prefix = input.source === 'server' ? '[Server]' : input.source === 'android' ? '[Android]' : '[Browser]';
   const frame = topFrame(stack);
   const body = [
-    `${input.source === 'server' ? 'Unerwarteter Server-Fehler' : input.source === 'android' ? 'Fehler in der Android-App' : 'Fehler im Browser'} – automatisch erfasst.`,
+    `${input.source === 'server' ? 'Unexpected server error' : input.source === 'android' ? 'Android app error' : 'Browser error'} — captured automatically.`,
     '',
-    `Meldung: ${message}`,
-    frame ? `Stelle: ${frame}` : '',
+    `Message: ${message}`,
+    frame ? `Frame: ${frame}` : '',
     sample.route ? `Route: ${sample.route}` : '',
     input.requestId ? `Request-ID: ${input.requestId}` : '',
     sample.version ? `Version: ${sample.version}` : '',
@@ -104,7 +104,7 @@ export function captureError(app: App, input: CaptureInput, newTickets: RateLimi
     diagnostics: { ...(input.diagnostics ?? {}), message, stack, request_id: input.requestId, samples: [sample], locations: input.locationId ? { [input.locationId]: 1 } : {} } as any,
     fingerprint: fp,
     priority: input.source === 'server' ? 'hoch' : 'normal',
-    tags: [input.source === 'server' ? 'server-fehler' : input.source === 'android' ? 'android-fehler' : 'browser-fehler'],
+    tags: [input.source === 'server' ? 'server-error' : input.source === 'android' ? 'android-error' : 'browser-error'],
   });
   return { id: f.id, created: true };
 }

@@ -18,9 +18,9 @@ const bodyIds = (body: any): string[] => (Array.isArray(body?.ids) ? [...new Set
 const TOOLS: Tool[] = [
   {
     name: 'ghl_companies_bulk',
-    title: 'Mehrere Firmen bearbeiten',
+    title: 'Bulk edit companies',
     description:
-      'Massenaktion für Firmen (IDs aus ghl_list_companies): owner (owner_id = Nutzer-ID oder leer), delete, enroll (die mit den Firmen verknüpften Kontakte in workflow_id aufnehmen). Jede Firma läuft über die normale Route; Fehler stehen je Firma in failed.',
+      'Bulk action for companies (IDs from ghl_list_companies): set an owner (owner_id = user ID or empty), delete, or enroll the contacts linked to the companies in workflow_id. Each company uses its standard route; any failures are returned per company in failed.',
     inputSchema: {
       type: 'object',
       properties: { location_id: { type: 'string' }, action: { type: 'string', enum: [...ACTIONS] }, ids: { type: 'array', items: { type: 'string' } }, owner_id: { type: 'string' }, workflow_id: { type: 'string' } },

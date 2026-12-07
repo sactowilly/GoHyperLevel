@@ -513,7 +513,7 @@ describe('automatic error capture', () => {
     await t.api.post('/api/test-boom', { password: 'x' });
     const d = (await t.api.get(`/api/feedback/admin/items/${item.id}`)).data;
     expect(d.status.key).toBe('bestaetigt');
-    expect(d.notes.some((n: any) => n.body.includes('wieder auf'))).toBe(true);
+    expect(d.notes.some((n: any) => n.body.includes('The error has recurred'))).toBe(true);
   });
 });
 

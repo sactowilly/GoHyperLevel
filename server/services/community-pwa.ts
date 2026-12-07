@@ -13,13 +13,13 @@ export interface PwaPortal {
 
 const HEX = /^#[0-9a-f]{6}$/i;
 
-export function manifestOf(p: PwaPortal, lang = 'de') {
+export function manifestOf(p: PwaPortal, lang = 'en') {
   const name = p.name.trim() || "Member portal";
   return {
     id: `${p.base}/community`,
     name,
     short_name: [...name].slice(0, 12).join(''),
-    description: `Die Community von ${name}`,
+    description: `${name} community`,
     lang,
     dir: 'ltr',
     start_url: `${p.base}/community?source=app`,

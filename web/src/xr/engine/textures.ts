@@ -331,7 +331,7 @@ function badge(ctx: Ctx, t: XrTheme, text: string, tone: Tone | undefined, xRigh
 }
 
 function list(ctx: Ctx, r: Rect, t: XrTheme, rows: ListRow[], total?: number, empty?: string) {
-  if (!rows.length) return quiet(ctx, r, t, empty ?? 'Nichts zu zeigen.');
+  if (!rows.length) return quiet(ctx, r, t, empty ?? 'Nothing to show.');
   const rowH = 52;
   const fit = Math.max(1, Math.floor((r.h - (total && total > rows.length ? 24 : 0)) / rowH));
   const shown = rows.slice(0, fit);
@@ -385,7 +385,7 @@ function list(ctx: Ctx, r: Rect, t: XrTheme, rows: ListRow[], total?: number, em
 }
 
 function table(ctx: Ctx, r: Rect, t: XrTheme, v: Extract<View, { kind: 'table' }>) {
-  if (!v.rows.length) return quiet(ctx, r, t, v.empty ?? 'Nichts zu zeigen.');
+  if (!v.rows.length) return quiet(ctx, r, t, v.empty ?? 'Nothing to show.');
   const cols = v.columns.slice(0, 6);
   const cw = r.w / cols.length;
   ctx.font = font(14, 700);
@@ -598,7 +598,7 @@ export interface HudState {
   /** What was understood, what happened, an error. */
   message?: string;
   messageTone?: 'normal' | 'error' | 'good';
-  /** A proposal that waits for "Übernehmen". */
+  /** A proposal waiting for the user to apply it. */
   proposal?: { summary: string; risk: string } | null;
   /** The buttons this panel shows (the board: mic + reset + exit; the canvas: refresh + exit). */
   buttons: HudButton[];
