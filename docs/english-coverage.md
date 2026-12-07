@@ -577,3 +577,7 @@ Translated the SEPA API's human-readable OpenAPI summaries and field guidance in
 ## Continuation update (2026-12-06, lead scoring)
 
 Translated lead-scoring activity names, property/operator labels, rule descriptions, decay and score-cap breakdowns, editor guidance, and validation errors. Technical field names, event keys, and scoring behavior are unchanged. The focused lead-scoring suite passed (7/7) after updating stale German error-message expectations. App-wide i18n, docs, server/web/scripts TypeScript checks, Vite production build, landing-stat generation, precompression, and form-runtime generation passed. The full source and visual-asset audit remains in progress.
+
+## Continuation update (2026-12-06, seeded demo labels)
+
+Translated the review-source names shown in seeded demo accounts to “Industry directory,” “Medical directory,” and “Contractor directory.” Existing account, company, location, route, and template identifiers remain stable. The focused demo and English starter-template suites passed (10/10), alongside the app-wide i18n check and server TypeScript check. Android widget-picker preview images remain a confirmed German visual-asset gap; the runner has no Java/JDK available to regenerate them through the repository’s Android test.
