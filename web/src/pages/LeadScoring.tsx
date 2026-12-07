@@ -183,12 +183,12 @@ function ModelEditor({ model, meta, onSaved, onDeleted }: { model: any; meta: an
           <div className="ls-th">
             <span className="muted">−</span>
             <Input type="number" value={m.decay?.percent ?? 0} onChange={(v) => setM({ ...m, decay: { ...m.decay, percent: Number(v) } })} aria-label="Percent" className="ls-small" />
-            <span className="muted">% je</span>
+            <span className="muted">% per</span>
             <Input type="number" value={m.decay?.days ?? 30} onChange={(v) => setM({ ...m, decay: { ...m.decay, days: Number(v) } })} aria-label="Days" className="ls-small" />
             <span className="muted">days without activity</span>
           </div>
           <Field label="Maximum score (leave blank for none)">
-            <Input type="number" value={m.max_score ?? ''} onChange={(v) => setM({ ...m, max_score: v === '' ? null : Number(v) })} placeholder="z. B. 100" />
+            <Input type="number" value={m.max_score ?? ''} onChange={(v) => setM({ ...m, max_score: v === '' ? null : Number(v) })} placeholder="e.g. 100" />
           </Field>
           <p className="muted small">Recalculated nightly for decay and time windows, and immediately when new events arrive.</p>
         </div>

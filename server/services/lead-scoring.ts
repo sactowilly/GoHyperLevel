@@ -10,15 +10,15 @@ export const SCORE_EVENTS = {
   'email.opened': "Email opened",
   'email.clicked': "Email link clicked",
   'form.submitted': "Form submitted",
-  'page.visited': 'Seitenbesuch (Attribution)',
-  'appointment.booked': 'Termin gebucht',
-  'message.inbound': 'Nachricht erhalten (jeder Kanal)',
-  'chat.inbound': 'Live-Chat-Nachricht',
-  'whatsapp.inbound': 'WhatsApp-Nachricht',
-  'sms.inbound': 'SMS erhalten',
-  'email.inbound': 'E-Mail-Antwort erhalten',
-  'call.completed': 'Telefonat geführt',
-  'opportunity.created': 'Deal angelegt',
+  'page.visited': 'Page visited (attribution)',
+  'appointment.booked': 'Appointment booked',
+  'message.inbound': 'Message received (any channel)',
+  'chat.inbound': 'Live chat message received',
+  'whatsapp.inbound': 'WhatsApp message received',
+  'sms.inbound': 'SMS received',
+  'email.inbound': 'Email reply received',
+  'call.completed': 'Call completed',
+  'opportunity.created': 'Deal created',
 } as const;
 export type ScoreEvent = keyof typeof SCORE_EVENTS;
 
@@ -64,48 +64,48 @@ export class ScoreError extends Error {}
 const fail = (m: string) => new ScoreError(m);
 const int = (v: unknown, lo: number, hi: number, what: string) => {
   const n = Math.round(Number(v));
-  if (!Number.isFinite(n) || n < lo || n > hi) throw fail(`${what}: Zahl von ${lo} bis ${hi}`);
+  if (!Number.isFinite(n) || n < lo || n > hi) throw fail(`${what}: must be a number from ${lo} to ${hi}`);
   return n;
 };
 
 /** Checks a model's settings from the API; ids of rules are kept or made up. */
 export function cleanModel(input: any, makeId: () => string): ScoreModel {
   const rulesIn = Array.isArray(input?.rules) ? input.rules : [];
-  if (rulesIn.length > 100) throw fail('Höchstens 100 Kriterien');
+  if (rulesIn.length > 100) throw fail('At most 100 criteria are allowed');
   const rules: ScoreRule[] = rulesIn.map((r: any, i: number) => {
     const kind: ScoreRule['kind'] | null = r?.kind === 'event' ? 'event' : r?.kind === 'property' ? 'property' : null;
-    if (!kind) throw fail(`Kriterium ${i + 1}: Art fehlt (Eigenschaft oder Aktivität)`);
-    const points = int(r.points, -1000, 1000, `Kriterium ${i + 1}: Punkte`);
-    if (!points) throw fail(`Kriterium ${i + 1}: Punkte dürfen nicht 0 sein`);
+    if (!kind) throw fail(`Criterion ${i + 1}: type is required (property or activity)`);
+    const points = int(r.points, -1000, 1000, `Criterion ${i + 1}: points`);
+    if (!points) throw fail(`Criterion ${i + 1}: points cannot be 0`);
     const base = { id: typeof r.id === 'string' && /^[\w-]{1,40}$/.test(r.id) ? r.id : makeId(), kind, points, label: String(r.label ?? '').trim().slice(0, 120) };
     if (kind === 'property') {
       const field = String(r.field ?? '').trim();
-      if (!FIELD_RE.test(field)) throw fail(`Kriterium ${i + 1}: unbekanntes Feld „${field.slice(0, 60)}“`);
+      if (!FIELD_RE.test(field)) throw fail(`Criterion ${i + 1}: unknown field “${field.slice(0, 60)}”`);
       const op = SCORE_OPS.includes(r.op) ? (r.op as ScoreOp) : field === 'tag' ? 'has' : 'equals';
       const value = String(r.value ?? '').trim().slice(0, 200);
-      if (!['empty', 'not_empty'].includes(op) && !value) throw fail(`Kriterium ${i + 1}: Wert fehlt`);
+      if (!['empty', 'not_empty'].includes(op) && !value) throw fail(`Criterion ${i + 1}: value is required`);
       return { ...base, field, op, value };
     }
     const event = String(r.event ?? '') as ScoreEvent;
-    if (!(event in SCORE_EVENTS)) throw fail(`Kriterium ${i + 1}: unbekannte Aktivität`);
+    if (!(event in SCORE_EVENTS)) throw fail(`Criterion ${i + 1}: unknown activity`);
     const out: ScoreRule = { ...base, event };
-    if (r.within_days !== undefined && r.within_days !== null && r.within_days !== '' && Number(r.within_days) > 0) out.within_days = int(r.within_days, 1, 3650, `Kriterium ${i + 1}: Zeitraum`);
-    if (r.max_points !== undefined && r.max_points !== null && r.max_points !== '' && Number(r.max_points) > 0) out.max_points = int(r.max_points, 1, 100000, `Kriterium ${i + 1}: Höchstpunkte`);
+    if (r.within_days !== undefined && r.within_days !== null && r.within_days !== '' && Number(r.within_days) > 0) out.within_days = int(r.within_days, 1, 3650, `Criterion ${i + 1}: time window`);
+    if (r.max_points !== undefined && r.max_points !== null && r.max_points !== '' && Number(r.max_points) > 0) out.max_points = int(r.max_points, 1, 100000, `Criterion ${i + 1}: maximum points`);
     return out;
   });
   const thIn = Array.isArray(input?.thresholds) ? input.thresholds : [];
-  if (thIn.length > 10) throw fail('Höchstens 10 Schwellen');
+  if (thIn.length > 10) throw fail('At most 10 thresholds are allowed');
   const thresholds = thIn
     .map((t: any) => {
       const label = String(t?.label ?? '').trim().slice(0, 40);
-      if (!label) throw fail('Schwelle: Name fehlt');
-      return { label, min: int(t.min, 0, 100000, `Schwelle „${label}“`) };
+      if (!label) throw fail('Threshold name is required');
+      return { label, min: int(t.min, 0, 100000, `Threshold “${label}”`) };
     })
     .sort((a: Threshold, b: Threshold) => a.min - b.min);
-  if (new Set(thresholds.map((t: Threshold) => t.label.toLowerCase())).size !== thresholds.length) throw fail('Schwellen brauchen verschiedene Namen');
+  if (new Set(thresholds.map((t: Threshold) => t.label.toLowerCase())).size !== thresholds.length) throw fail('Threshold names must be unique');
   const d = input?.decay ?? {};
-  const decay = { percent: d.percent ? int(d.percent, 0, 100, 'Zerfall in %') : 0, days: d.days ? int(d.days, 1, 365, 'Zerfall: Tage') : 30 };
-  const max = input?.max_score === null || input?.max_score === undefined || input?.max_score === '' || Number(input.max_score) === 0 ? null : int(input.max_score, 1, 100000, 'Höchstwert');
+  const decay = { percent: d.percent ? int(d.percent, 0, 100, 'Decay percentage') : 0, days: d.days ? int(d.days, 1, 365, 'Decay period in days') : 30 };
+  const max = input?.max_score === null || input?.max_score === undefined || input?.max_score === '' || Number(input.max_score) === 0 ? null : int(input.max_score, 1, 100000, 'Maximum score');
   return { rules, thresholds, decay, max_score: max };
 }
 
@@ -137,20 +137,20 @@ export function labelFor(score: number, thresholds: Threshold[]): string {
 export const labelRank = (label: string, thresholds: Threshold[]) => [...thresholds].sort((a, b) => a.min - b.min).findIndex((t) => t.label === label);
 
 const FIELD_LABELS: Record<string, string> = {
-  source: 'Quelle', email: 'E-Mail', phone: "Phone", company: "Company", website: "Website", city: 'Ort', postal_code: "Postcode", country: "Country",
+  source: 'Source', email: 'Email', phone: "Phone", company: "Company", website: "Website", city: 'City', postal_code: "Postal code", country: "Country",
   first_name: "First name", last_name: "Last name", 'company.industry': "Company: industry", 'company.size': "Company: size", 'company.lifecycle_stage': "Company: stage",
-  'company.city': "Company: city", 'company.country': "Company: country", 'company.domain': 'Firma: Domain', 'attribution.first_source': 'Erste Quelle',
-  'attribution.last_source': 'Letzte Quelle', 'attribution.first_medium': 'Erstes Medium', 'attribution.last_medium': 'Letztes Medium',
-  'attribution.first_campaign': 'Erste Kampagne', 'attribution.last_campaign': 'Letzte Kampagne', 'attribution.touches': 'Besuche',
+  'company.city': "Company: city", 'company.country': "Company: country", 'company.domain': 'Company: domain', 'attribution.first_source': 'First source',
+  'attribution.last_source': 'Last source', 'attribution.first_medium': 'First medium', 'attribution.last_medium': 'Last medium',
+  'attribution.first_campaign': 'First campaign', 'attribution.last_campaign': 'Last campaign', 'attribution.touches': 'Visits',
 };
-const OP_LABELS: Record<string, string> = { equals: 'ist', not_equals: "is not", contains: 'enthält', has: 'enthält', not_has: "does not contain", empty: "is empty", not_empty: "is not empty", gt: "greater than", lt: "less than" };
+const OP_LABELS: Record<string, string> = { equals: 'is', not_equals: "is not", contains: 'contains', has: 'contains', not_has: "does not contain", empty: "is empty", not_empty: "is not empty", gt: "greater than", lt: "less than" };
 
-/** Readable name of a rule when it has no own label ("Quelle ist Website", "Tag „vip“"). */
+/** Readable name of a rule when it has no own label ("Source is website", "Has tag ‘vip’"). */
 export function describeRule(r: ScoreRule, fieldLabels: Record<string, string> = {}): string {
   if (r.label) return r.label;
   if (r.kind === 'event') return SCORE_EVENTS[r.event!] ?? String(r.event);
-  if (r.field === 'tag') return r.op === 'not_has' ? `ohne Tag „${r.value}“` : `Tag „${r.value}“`;
-  const f = fieldLabels[r.field!] ?? FIELD_LABELS[r.field!] ?? r.field!.replace(/^(company\.)?custom\./, (m) => (m.startsWith('company') ? 'Firma: ' : ''));
+  if (r.field === 'tag') return r.op === 'not_has' ? `Without tag “${r.value}”` : `Has tag “${r.value}”`;
+  const f = fieldLabels[r.field!] ?? FIELD_LABELS[r.field!] ?? r.field!.replace(/^(company\.)?custom\./, (m) => (m.startsWith('company') ? 'Company: ' : ''));
   return `${f} ${OP_LABELS[r.op!] ?? r.op}${['empty', 'not_empty'].includes(r.op!) ? '' : ` ${r.value ?? ''}`}`.trim();
 }
 
@@ -176,10 +176,10 @@ export function scoreFrom(model: ScoreModel, matches: Record<string, boolean>, c
     }
   }
   const decayed = applyDecay(raw, model.decay, lastEngagement, now);
-  if (Math.round(decayed) !== Math.round(raw)) breakdown.push({ rule: 'decay', label: `Inaktivität (−${model.decay.percent} % je ${model.decay.days} Tage)`, points: Math.round(decayed) - Math.round(raw) });
+  if (Math.round(decayed) !== Math.round(raw)) breakdown.push({ rule: 'decay', label: `Inactivity (−${model.decay.percent}% every ${model.decay.days} days)`, points: Math.round(decayed) - Math.round(raw) });
   let score = Math.max(0, Math.round(decayed));
   if (model.max_score !== null && score > model.max_score) {
-    breakdown.push({ rule: 'cap', label: `Höchstwert ${model.max_score}`, points: model.max_score - score });
+    breakdown.push({ rule: 'cap', label: `Maximum score ${model.max_score}`, points: model.max_score - score });
     score = model.max_score;
   }
   return { score, label: labelFor(score, model.thresholds), breakdown };

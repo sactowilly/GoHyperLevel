@@ -573,3 +573,7 @@ Translated the record-access settings API's visibility levels and hidden-field d
 ## Continuation update (2026-12-06, SEPA OpenAPI)
 
 Translated the SEPA API's human-readable OpenAPI summaries and field guidance into English. Routes, field names, scheme and sequence enums, and banking identifiers are unchanged. The focused schema regression passed (1/1), as did the app-wide i18n checker and server TypeScript check. Full production-build verification follows this change.
+
+## Continuation update (2026-12-06, lead scoring)
+
+Translated lead-scoring activity names, property/operator labels, rule descriptions, decay and score-cap breakdowns, editor guidance, and validation errors. Technical field names, event keys, and scoring behavior are unchanged. The focused lead-scoring suite passed (7/7) after updating stale German error-message expectations. App-wide i18n, docs, server/web/scripts TypeScript checks, Vite production build, landing-stat generation, precompression, and form-runtime generation passed. The full source and visual-asset audit remains in progress.
