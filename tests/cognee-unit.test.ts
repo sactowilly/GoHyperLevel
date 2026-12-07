@@ -63,7 +63,7 @@ describe('dataset names and the opt-in defaults', () => {
 describe('PII redaction', () => {
   it('replaces e-mail addresses, phone numbers and IBANs and counts them', () => {
     const r = redact('Max schreibt an max.mustermann@example.com, Tel. +49 170 1234567 oder 0170/1234567, Konto DE89 3704 0044 0532 0130 00.');
-    expect(r.text).toBe('Max schreibt an [E-Mail], Tel. [Telefon] oder [Telefon], Konto [IBAN].');
+    expect(r.text).toBe('Max schreibt an [email], Tel. [phone] oder [phone], Konto [IBAN].');
     expect(r.counts).toEqual({ email: 1, phone: 2, iban: 1 });
   });
 
@@ -97,9 +97,9 @@ describe('what is sent', () => {
 
   it('cuts a passage to a short single paragraph without the header and the descriptive lead', () => {
     expect(snippetOf('HyperLevel · Wiki & documents · page:1\n\nErste Zeile\n\nzweite   Zeile', 100)).toBe('Erste Zeile zweite Zeile');
-    expect(snippetOf('HyperLevel · Wiki & documents · page:1\n\nWiki-Seite: Preise\nBereich: Team\n\nDas Paket kostet 49 Euro.', 100)).toBe('Das Paket kostet 49 Euro.');
+    expect(snippetOf('HyperLevel · Wiki & documents · page:1\n\nWiki page: Prices\nSpace: Team\n\nDas Paket kostet 49 Euro.', 100)).toBe('Das Paket kostet 49 Euro.');
     // Nothing but label lines (a contact): kept.
-    expect(snippetOf('HyperLevel · Kontakte · contact:1\n\nKontakt: Erika\nFirma: Muster GmbH', 100)).toBe('Kontakt: Erika Firma: Muster GmbH');
+    expect(snippetOf('HyperLevel · Contacts · contact:1\n\nContact: Erika\nCompany: Muster GmbH', 100)).toBe('Contact: Erika Company: Muster GmbH');
     // documents synced before the rename still carry the old header
     expect(snippetOf('GoHigh · Wiki & documents · page:1\n\nAlter Kopf', 100)).toBe('Alter Kopf');
     expect(snippetOf('x'.repeat(50), 10)).toHaveLength(10);

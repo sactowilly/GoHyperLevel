@@ -326,7 +326,7 @@ export async function syncCycle(app: App, locationId: string, opts: { full?: boo
       out.more ||= rep.more;
       const parts = [rep.added && `${rep.added} added`, rep.updated && `${rep.updated} updated`, rep.removed && `${rep.removed} removed`, rep.skipped && `${rep.skipped} rejected`].filter(Boolean);
       const red = rep.redacted.email + rep.redacted.phone + rep.redacted.iban;
-      if (parts.length) audit(app, locationId, 'cognee.push', `${CATALOG[type].label}: ${parts.join(', ')}${red ? ` – ${red} Angaben (E-Mail/Telefon/IBAN) unkenntlich gemacht` : ''}`);
+      if (parts.length) audit(app, locationId, 'cognee.push', `${CATALOG[type].label}: ${parts.join(', ')}${red ? ` – ${red} values (email/phone/IBAN) redacted` : ''}`);
     }
   }
   out.deleted = await processDeletions(app, locationId);
@@ -370,4 +370,3 @@ export function queuePurge(app: App, locationId: string, types: CogneeType[]): {
   });
   return { types: done, items };
 }
-

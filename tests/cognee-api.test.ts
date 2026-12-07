@@ -46,8 +46,8 @@ describe('the connection (agency)', () => {
     const put = (b: Record<string, unknown>) => c.admin('PUT', '/api/agency/cognee', b);
     expect((await put({ base_url: 'not a url', email: 'a@b.de', password: 'x' })).data.error).toMatch(/Invalid address/i);
     expect((await put({ base_url: 'http://cognee.example.com', email: 'a@b.de', password: 'x' })).data.error).toMatch(/https/);
-    expect((await put({ base_url: 'https://cognee.example.com', email: 'kaputt', password: 'x' })).data.error).toMatch(/E-Mail/);
-    expect((await put({ base_url: 'https://cognee.example.com', email: 'a@b.de' })).data.error).toMatch(/Passwort/);
+    expect((await put({ base_url: 'https://cognee.example.com', email: 'kaputt', password: 'x' })).data.error).toMatch(/email address is missing/i);
+    expect((await put({ base_url: 'https://cognee.example.com', email: 'a@b.de' })).data.error).toMatch(/password is missing/i);
     expect((await put({ base_url: 'https://cognee.example.com', auth_mode: 'api_key' })).data.error).toMatch(/API key/);
     expect((await put({ base_url: 'https://cognee.example.com', auth_mode: 'api_key', api_key: 'abcd1234' })).status).toBe(200);
     expect((await c.admin('GET', '/api/agency/cognee')).data).toMatchObject({ auth_mode: 'api_key', email: '', hint: '…1234' });
@@ -140,7 +140,7 @@ describe('asking the memory', () => {
     c = await cogneeApp();
     expect((await c.at(c.A)('GET', '/api/cognee/recall?q=x')).data.error).toMatch(/not turned on/i);
     await c.at(c.A)('PUT', '/api/cognee/admin/settings', { enabled: true });
-    expect((await c.at(c.A)('GET', '/api/cognee/recall?q=x')).data.error).toMatch(/noch nicht eingerichtet/);
+    expect((await c.at(c.A)('GET', '/api/cognee/recall?q=x')).data.error).toMatch(/not set up yet/i);
     expect((await c.at(c.A)('GET', '/api/cognee/info')).data).toMatchObject({ enabled: true, connected: false, can_ask: false });
     await c.connect();
     expect((await c.at(c.A)('GET', '/api/cognee/info')).data).toMatchObject({ enabled: true, connected: true, can_ask: true, can_remember: false, types: [{ key: 'wiki', label: 'Wiki & documents' }] });
@@ -280,7 +280,7 @@ describe('remembering a note', () => {
     c = await cogneeApp();
     await c.connect();
     await c.at(c.A)('PUT', '/api/cognee/admin/settings', { enabled: true });
-    expect((await c.at(c.A)('POST', '/api/cognee/remember', { text: 'x' })).data.error).toMatch(/not permitted/i);
+    expect((await c.at(c.A)('POST', '/api/cognee/remember', { text: 'x' })).data.error).toMatch(/not enabled/i);
     await c.share(c.A, { memory: true });
     expect((await c.at(c.A)('POST', '/api/cognee/remember', { text: '' })).status).toBe(400);
     expect((await c.at(c.A)('POST', '/api/cognee/remember', { text: 'y'.repeat(4001) })).status).toBe(400);
@@ -294,7 +294,7 @@ describe('remembering a note', () => {
     await c.idle();
     await c.sync(c.A);
     expect((await writer('GET', '/api/cognee/memories')).data[0].synced).toBe(true);
-    expect((await c.at(c.A)('GET', '/api/cognee/recall?q=Rechnungen')).data.results[0]).toMatchObject({ type: 'memory', title: expect.stringContaining('Gemerkter Hinweis') });
+    expect((await c.at(c.A)('GET', '/api/cognee/recall?q=Rechnungen')).data.results[0]).toMatchObject({ type: 'memory', title: expect.stringContaining('Saved note') });
     expect(audit('cognee.remember')[0].summary).toBe('Memory note saved (36 characters)');
     expect(JSON.stringify(audit())).not.toContain('Buchhaltung');
   });

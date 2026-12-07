@@ -9,7 +9,7 @@ What you get:
 - **Connect** Meta and Google with a normal sign-in, then pick the ad account (and for Meta the Page and pixel) per sub-account.
 - **Wizard** with five steps: goal, budget and schedule, audience, ad, review. Meta: website traffic/conversions, reach, and **Lead Ads** with an instant form created from HyperLevel. Google: **Search** (responsive search ads) and **Performance Max** basics.
 - **Audiences** from smart lists (customer lists uploaded as SHA-256 hashes), Meta lookalikes, Google Customer Match, interests and locations from the platforms' own targeting search.
-- **Creatives** from the media library or the KI-Studio, texts with AI suggestions (your own AI connection, character limits respected), call-to-action, link to a HyperLevel funnel page with UTM parameters added automatically.
+- **Creatives** from the media library or the AI Studio, texts with AI suggestions (your own AI connection, character limits respected), call-to-action, link to a HyperLevel funnel page with UTM parameters added automatically.
 - **Leads** from Meta instant forms become contacts (webhook, plus a poll every 10 minutes as a fallback) and start workflows.
 - **Manage:** campaign list with metrics, pause/resume, budget change, duplicate, rules such as "pause when the cost per lead is above 25 €".
 - **Safety:** paused by default, review hash, spend confirmation, approvals, daily limit, audit log (details below).
@@ -30,7 +30,7 @@ HyperLevel talks to the **Marketing API** (Graph API `v25.0`, see [API versions]
 
 ### Per sub-account: connect and choose
 
-**Ads → Connections → Mit Meta verbinden.** Tick **Lead forms** first if you want Lead Ads. Facebook asks for these permissions:
+**Ads → Connections → Connect Meta.** Tick **Lead forms** first if you want Lead Ads. Facebook asks for these permissions:
 
 | Permission | Why |
 | --- | --- |
@@ -39,7 +39,7 @@ HyperLevel talks to the **Marketing API** (Graph API `v25.0`, see [API versions]
 | `business_management` | find the ad accounts and Pages of the Business Portfolio |
 | `pages_show_list`, `pages_read_engagement`, `pages_manage_ads`, `pages_manage_metadata`, `leads_retrieval` | only if you tick **Lead forms**: create instant forms, subscribe the Page to leads, read the leads |
 
-Then pick the **ad account**, the **Facebook Page** the ads run as, optionally the **pixel**. HyperLevel exchanges the short-lived login for a long-lived token (about 60 days) and extends it automatically before it runs out; if Meta revokes it, the connection shows *neu verbinden* and nothing is changed behind your back. Disconnecting revokes the grant at Meta where possible and deletes the stored tokens and the cached reporting numbers; campaigns already created at Meta stay as they are (pause them first if you want them off).
+Then pick the **ad account**, the **Facebook Page** the ads run as, optionally the **pixel**. HyperLevel exchanges the short-lived login for a long-lived token (about 60 days) and extends it automatically before it runs out; if Meta revokes it, the connection shows *reconnect* and nothing is changed behind your back. Disconnecting revokes the grant at Meta where possible and deletes the stored tokens and the cached reporting numbers; campaigns already created at Meta stay as they are (pause them first if you want them off).
 
 ### Development mode, roles and App Review
 
@@ -55,7 +55,7 @@ HyperLevel uses the **Google Ads API** over REST (`v25`, see [API versions](#api
 ### Agency: OAuth app, developer token, manager account
 
 1. **Google Cloud project:** create or reuse the project of your Google OAuth app (the same one that serves Gmail/Business Profile/Sheets). Enable the **Google Ads API** in *APIs & Services → Library*.
-2. **OAuth client** (type *Web application*): add the redirect URI `https://<your-domain>/oauth/ads/google/callback`. The client ID and secret are the agency's Google app under **Agentur → Integrationen** (or `PGHL_GOOGLE_CLIENT_ID` / `PGHL_GOOGLE_CLIENT_SECRET`); the ads manager reuses them.
+2. **OAuth client** (type *Web application*): add the redirect URI `https://<your-domain>/oauth/ads/google/callback`. The client ID and secret are the agency's Google app under **Agency → Integrations** (or `PGHL_GOOGLE_CLIENT_ID` / `PGHL_GOOGLE_CLIENT_SECRET`); the ads manager reuses them.
 3. **OAuth consent screen:** add the scope `https://www.googleapis.com/auth/adwords`. It is a *sensitive* scope: while the consent screen is in *Testing*, only listed test users can sign in; for real clients publish the app and go through Google's verification.
 4. **Developer token:** sign in to a Google Ads **manager account** (MCC; create one for free at ads.google.com/home/tools/manager-accounts) → **Tools → API Center** → apply for a token. Access levels (Google can rename or change them, check the API Center):
    - **Test account access** – every new token. It works with **test accounts only**; real accounts answer with `DEVELOPER_TOKEN_NOT_APPROVED`. Enough to try the whole flow: create a test manager account and test client accounts in the Google Ads help center.
@@ -65,20 +65,20 @@ HyperLevel uses the **Google Ads API** over REST (`v25`, see [API versions](#api
 
 ### Per sub-account
 
-**Ads → Connections → Mit Google verbinden** → sign in with the Google account that has access to the client's Google Ads account → choose the **customer account** from the list (every account the login reaches). HyperLevel stores only the refresh token (sealed) and the chosen customer ID. If the chosen account is a client of the agency's manager account, that manager is used as login customer ID automatically; for any other manager the ID can be entered per connection (`PUT /api/ads/connections/google/selection` with `login_customer_id`).
+**Ads → Connections → Connect Google** → sign in with the Google account that has access to the client's Google Ads account → choose the **customer account** from the list (every account the login reaches). HyperLevel stores only the refresh token (sealed) and the chosen customer ID. If the chosen account is a client of the agency's manager account, that manager is used as login customer ID automatically; for any other manager the ID can be entered per connection (`PUT /api/ads/connections/google/selection` with `login_customer_id`).
 
 Manual connections made before this feature (customer ID, developer token, refresh token typed in under **Settings → Advertising**) keep working for reporting; to manage campaigns, connect via the button so the token carries the `adwords` scope.
 
 ## Build a campaign
 
-**Anzeigen → Neue Kampagne.** Nothing exists at Meta or Google until the last step; the draft is saved in HyperLevel and can be edited, duplicated or deleted.
+**Ads → New campaign.** Nothing exists at Meta or Google until the last step; the draft is saved in HyperLevel and can be edited, duplicated or deleted.
 
-1. **Goal and platform.** *Leads*, *Besucher* (traffic), *Conversions* or *Reichweite* (reach, Meta only). Meta: *Website* or *Sofortformular*. Google: *Suche* (RSA) or *Performance Max*.
+1. **Goal and platform.** *Leads*, *Traffic*, *Conversions* or *Reach* (Meta only). Meta: *Website* or *Instant form*. Google: *Search* (RSA) or *Performance Max*.
 2. **Budget and schedule.** Daily or lifetime budget in the account currency, start and end date. A lifetime budget needs an end date. Google campaigns always run on a daily budget, so a lifetime budget is spread over the days of the run. The sub-account's **daily limit** (default 500 per day, a lifetime budget counts per day) caps any budget.
 3. **Audience.**
    - *Meta:* countries, regions, cities and ZIP codes (searched live at Meta), age, gender, **interests** (targeting search), **custom audiences** and **lookalikes** from HyperLevel. Advantage+ audience expansion is switched off so the targeting is what you set. For EU targeting Meta requires the beneficiary and payer of the ads (DSA); the wizard has a section for both and falls back to the Page name with a warning.
    - *Google:* **keywords** with match types (broad, phrase, exact), negative keywords, locations (Geo Target IDs from the suggestion search), languages, and **Customer Match** lists.
-4. **Ad.** Image or video from the media library or the KI-Studio, primary text, headline, description, call-to-action and the destination: pick a funnel page (UTM parameters are added automatically) or paste an https URL. **AI suggestions** writes variants with your own AI connection (BYOK) and respects the platform limits: Meta: primary text is cut after about 125 characters, headline after about 40 (review warnings); Google RSA: 3–15 headlines up to 30 characters and 2–4 descriptions up to 90; Performance Max: at least 3 headlines, 1 long headline (up to 90), 2 descriptions (one up to 60), a business name (up to 25) and three images – landscape 1.91:1, square 1:1 and a logo 1:1. *Lead Ads:* choose or create the **instant form** (questions, privacy policy link, thank-you screen) in the *Lead forms* tab.
+4. **Ad.** Image or video from the media library or the AI Studio, primary text, headline, description, call-to-action and the destination: pick a funnel page (UTM parameters are added automatically) or paste an https URL. **AI suggestions** writes variants with your own AI connection (BYOK) and respects the platform limits: Meta: primary text is cut after about 125 characters, headline after about 40 (review warnings); Google RSA: 3–15 headlines up to 30 characters and 2–4 descriptions up to 90; Performance Max: at least 3 headlines, 1 long headline (up to 90), 2 descriptions (one up to 60), a business name (up to 25) and three images – landscape 1.91:1, square 1:1 and a logo 1:1. *Lead Ads:* choose or create the **instant form** (questions, privacy policy link, thank-you screen) in the *Lead forms* tab.
 5. **Review.** Every setting as it will be sent, the ad preview, the destination with the UTM parameters spelled out, warnings (small audience, missing pixel, text too long) and errors that block publishing. **Create paused** creates campaign, ad set(s) and ad(s) at the platform with status **paused**.
 
 ### Tracking
@@ -102,7 +102,7 @@ Ad platforms bill in real money, so the manager is deliberately strict.
 
 ## Audiences from smart lists
 
-**Anzeigen → Zielgruppen → + Zielgruppe.** Pick a smart list and a platform; the preview shows how many contacts can be sent, how many have no e-mail/phone and how many are opted out. You must tick that these contacts agreed to the use of their data for advertising (`consent: true`) – the upload is refused without it.
+**Ads → Audiences → + Audience.** Pick a smart list and a platform; the preview shows how many contacts can be sent, how many have no e-mail/phone and how many are opted out. You must tick that these contacts agreed to the use of their data for advertising (`consent: true`) – the upload is refused without it.
 
 - Contacts with **Do not disturb** are never sent.
 - Only **SHA-256 hashes** leave HyperLevel – no plain e-mail or phone numbers. Values are normalised first, per platform:
@@ -116,20 +116,20 @@ Ad platforms bill in real money, so the manager is deliberately strict.
 
 Meta **instant forms** keep the lead on Facebook/Instagram until your system fetches it. HyperLevel fetches every lead and creates a contact.
 
-1. **Ads → Connections → Mit Meta verbinden** with the option **Lead forms** ticked (adds the page permissions and `leads_retrieval`), choose the Page.
+1. **Ads → Connections → Connect Meta** with the option **Lead forms** ticked (adds the page permissions and `leads_retrieval`), choose the Page.
 2. **Ads → Lead forms → Enable lead import** (the *+ Formular* button creates instant forms). HyperLevel subscribes the Page to the `leadgen` field of your app (keeping whatever it already gets, such as `messages`) and starts polling.
 3. **Webhook (agency, once per app):** in the Meta app open **Webhooks → Page** and set the **Callback URL** to `https://<your-domain>/hooks/ads/meta` and the **Verify Token** shown under **Agency: Access for all sub-accounts**; subscribe to the `leadgen` field. (The same app can keep its WhatsApp/Messenger callback at `/hooks/meta/<locationId>`; leadgen events arriving there are handled too.) Every delivery is checked with the `X-Hub-Signature-256` header against the app secret; unsigned or wrongly signed deliveries are rejected with `401`, and the lead data is always fetched from Meta with the Page token – the payload itself is never trusted. A lead is routed only to the sub-account that owns the Page.
 4. **Polling fallback:** every 10 minutes HyperLevel asks Meta for new leads of every form of the Page, so a missed webhook costs a delay, not a lead. **Fetch now** does it on demand.
 
 For each lead HyperLevel creates or updates the contact (matched by e-mail or phone like every contact import), maps `full_name`, `first_name`, `last_name`, `email`, `phone_number`, `company_name`, `city`, `zip_code`, `street_address`, `country` and `date_of_birth`, stores other questions (and `job_title`, `state`, `gender` …) as custom fields, writes the answers into a note, adds the tags (default `meta-lead`, editable), records the activity, and sets the attribution (source `facebook` or `instagram`, medium `paid_social`, campaign name, ad and ad set as `utm_campaign`, `utm_content`, `utm_term`). Each lead is imported **once** (idempotent by lead ID).
 
-**Workflow trigger:** *Neuer Lead aus Anzeige (Meta Lead Ads)* (`ads.lead`) with filters for form, campaign and platform. The event carries the contact, form, campaign, ad and the answers.
+**Workflow trigger:** *New lead from ad (Meta Lead Ads)* (`ads.lead`) with filters for form, campaign and platform. The event carries the contact, form, campaign, ad and the answers.
 
 In development mode Meta only delivers leads for people with a role in the app; test with Meta's *Lead Ads Testing Tool* (developers.facebook.com/tools/lead-ads-testing).
 
 ## Google lead forms
 
-*Ads → Leads → Leads aus Google-Lead-Formularen → Verbinden* gives the sub-account its own **webhook URL** and a **key** (shown once). In Google Ads, open the lead form asset → *Lead delivery* → *Webhook integration*, paste both and click *Send test data*. Every lead becomes a contact (full name, e-mail, phone, company, address fields; the other answers as custom fields, tag `google-lead`, test data additionally `test-lead`), gets the attribution `google / cpc` with the click id, and fires the trigger **„Neuer Lead aus Anzeige“** (`ads.lead`, `platform: "Google"`). A lead id is imported once; a wrong key gets `401`. No Google Ads API access is needed – Google pushes the leads. *New key* replaces the key, *Disconnect* stops the intake. API: `GET /api/ads/google-leads`, `POST /api/ads/google-leads/enable|disable`; webhook `POST /hooks/ads/google-leads/<sub-account>`; MCP `ghl_google_lead_forms`. Module `server/modules/ads-google-leads.ts`.
+*Ads → Leads → Google lead forms → Connect* gives the sub-account its own **webhook URL** and a **key** (shown once). In Google Ads, open the lead form asset → *Lead delivery* → *Webhook integration*, paste both and click *Send test data*. Every lead becomes a contact (full name, e-mail, phone, company, address fields; the other answers as custom fields, tag `google-lead`, test data additionally `test-lead`), gets the attribution `google / cpc` with the click id, and fires the trigger **“New lead from ad”** (`ads.lead`, `platform: "Google"`). A lead id is imported once; a wrong key gets `401`. No Google Ads API access is needed – Google pushes the leads. *New key* replaces the key, *Disconnect* stops the intake. API: `GET /api/ads/google-leads`, `POST /api/ads/google-leads/enable|disable`; webhook `POST /hooks/ads/google-leads/<sub-account>`; MCP `ghl_google_lead_forms`. Module `server/modules/ads-google-leads.ts`.
 
 ## Manage campaigns
 
@@ -145,7 +145,7 @@ In development mode Meta only delivers leads for people with a role in the app; 
 
 The Google counterpart of the Meta Conversions API: what happens in the CRM goes back to Google Ads as a conversion, so Smart Bidding learns from real deals instead of form fills. Where: **Attribution → Tracking & Werbekonten → Google Ads: Offline-Conversions**. It uses the Google Ads connection above (developer token, OAuth client, refresh token, customer id and login customer id – all sealed in `ads_accounts`); there is nothing else to enter but the conversion actions.
 
-1. In Google Ads: **Ziele → Conversions → Neue Conversion-Aktion → Import → CRM / Dateien / andere Datenquellen → Conversions aus Klicks verfolgen** (for enhanced conversions for leads: turn them on in the conversion settings and accept the customer data terms). Open the action and copy its id (`ctId` in the address bar) or the resource name `customers/1234567890/conversionActions/987654321`.
+1. In Google Ads: **Goals → Conversions → New conversion action → Import → CRM / files / other data sources → Track conversions from clicks** (for enhanced conversions for leads: turn them on in the conversion settings and accept the customer data terms). Open the action and copy its id (`ctId` in the address bar) or the resource name `customers/1234567890/conversionActions/987654321`.
 2. In HyperLevel tick the events and paste the action per event:
 
 | Event | Fires on | Value |
@@ -190,7 +190,7 @@ All routes are scoped to the sub-account (`X-Location` or the signed-in project)
 - Offline conversions (Google): `GET|PUT /api/ads/conversions`, `GET /api/ads/conversions/log`, `POST /api/ads/conversions/run|validate`, `POST /api/ads/conversions/:id/retry` – see [Offline conversions](#offline-conversions-google-ads).
 - Native app: `GET /api/mobile/ads` (campaigns with metrics and open approvals), `POST /api/mobile/ads/:ref/status` (pause; resume with the confirmation flag), `GET /api/mobile/ads/approvals`, `POST /api/mobile/ads/approvals/:id/approve|reject`.
 
-**Events** (workflow triggers, outgoing webhooks): `ads.lead` (also the workflow trigger *Neuer Lead aus Anzeige*), `ads.rule_triggered`, `ads.approval_requested`, `ads.campaign_activated`, `ads.campaign_paused`. Connect, disconnect, publish, audience and settings changes are audit-log entries (`ads.connect`, `ads.disconnect`, `ads.campaign.publish`, …).
+**Events** (workflow triggers, outgoing webhooks): `ads.lead` (also the workflow trigger *New lead from ad*), `ads.rule_triggered`, `ads.approval_requested`, `ads.campaign_activated`, `ads.campaign_paused`. Connect, disconnect, publish, audience and settings changes are audit-log entries (`ads.connect`, `ads.disconnect`, `ads.campaign.publish`, …).
 
 ## Self-hosting checklist
 
@@ -226,7 +226,7 @@ Meta Graph API `v25.0` and Google Ads API `v25` are pinned in `server/services/a
 | *The campaign changed after review* (`409`) on publish | The draft or account changed after the review – open the review again. |
 | Meta `(#200)` / `(#10)` permission errors | The login lacks `ads_management`, or the app is in development mode and the user has no role in the app, or Advanced Access is missing. |
 | Meta `Ad account is disabled` / payment error | Meta needs a valid payment method on the ad account; fix in Meta Business Settings. |
-| *neu verbinden* | Token revoked or expired (password change, removed app). Connect again. |
+| *reconnect* | Token revoked or expired (password change, removed app). Connect again. |
 | Google `DEVELOPER_TOKEN_NOT_APPROVED` | The token still has test access: use a test account or apply for Basic access. |
 | Google `USER_PERMISSION_DENIED` | The login has no access to the customer, or a login customer ID is needed (the manager account of the client). |
 | Google `AUTHENTICATION_ERROR` after a while | The refresh token was revoked, or the consent screen is in *Testing* (refresh tokens of test users expire after 7 days). Publish the app, then reconnect. |

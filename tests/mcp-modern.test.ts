@@ -164,7 +164,7 @@ describe('confirmation before sensitive tools (elicitation)', () => {
     const ask = first.inputRequests.confirm;
     expect(ask.method).toBe('elicitation/create');
     expect(ask.params.requestedSchema.properties.confirm.type).toBe('string');
-    expect(ask.params.message).toMatch(/Projektdatei löschen/);
+    expect(ask.params.message).toMatch(/Run “Delete project file”/);
     expect(exists(fid)).toBe(true);
 
     const wrong = (await modern(agencyKey, 'tools/call', { name: 'ghl_delete_file', arguments: args, inputResponses: { confirm: { action: 'accept', content: { confirm: 'ja' } } }, requestState: first.requestState }, ELICIT)).json.result;
@@ -173,7 +173,7 @@ describe('confirmation before sensitive tools (elicitation)', () => {
     const declined = (await modern(agencyKey, 'tools/call', { name: 'ghl_delete_file', arguments: args, inputResponses: { confirm: { action: 'decline' } }, requestState: first.requestState }, ELICIT)).json.result;
     expect(declined.isError).toBe(true);
     // Another id, other key or a changed state: asked again, nothing deleted.
-    const yes = { confirm: { action: 'accept', content: { confirm: 'LÖSCHEN' } } };
+    const yes = { confirm: { action: 'accept', content: { confirm: 'DELETE' } } };
     const otherArgs = (await modern(agencyKey, 'tools/call', { name: 'ghl_delete_file', arguments: { ...args, id: 'x' }, inputResponses: yes, requestState: first.requestState }, ELICIT)).json.result;
     expect(otherArgs.resultType).toBe('input_required');
     const otherCaller = (await modern(otherKey, 'tools/call', { name: 'ghl_delete_file', arguments: args, inputResponses: yes, requestState: first.requestState }, ELICIT)).json.result;
@@ -182,7 +182,7 @@ describe('confirmation before sensitive tools (elicitation)', () => {
     expect(tampered.resultType).toBe('input_required');
     expect(exists(fid)).toBe(true);
 
-    const ok = (await modern(agencyKey, 'tools/call', { name: 'ghl_delete_file', arguments: args, inputResponses: { confirm: { action: 'accept', content: { confirm: 'loeschen' } } }, requestState: first.requestState }, ELICIT)).json.result;
+    const ok = (await modern(agencyKey, 'tools/call', { name: 'ghl_delete_file', arguments: args, inputResponses: { confirm: { action: 'accept', content: { confirm: 'DELETE' } } }, requestState: first.requestState }, ELICIT)).json.result;
     expect(ok.resultType).toBe('complete');
     expect(ok.isError).toBe(false);
     expect(exists(fid)).toBe(false);

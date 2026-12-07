@@ -42,7 +42,7 @@ const todayAt = (k: Kit) => Math.min(Date.parse(k.inDays(0, 9)), k.nowMs - 60_00
 export async function payInvoice(k: Kit, invoiceId: string, issued: string, days: [number, number] = [2, 12]) {
   const r = (a: number, b: number) => a + Math.floor(k.aux() * (b - a + 1));
   const paidAt = new Date(Math.min(Date.parse(issued) + r(days[0], days[1]) * DAY + r(0, 360) * 60e3, todayAt(k))).toISOString();
-  return k.call('POST', `/api/invoices/${invoiceId}/payments`, { paid_at: paidAt, method: ['Überweisung', 'Überweisung', 'Überweisung', 'Lastschrift', "Card"][r(0, 4)] });
+  return k.call('POST', `/api/invoices/${invoiceId}/payments`, { paid_at: paidAt, method: ['Bank transfer', 'Bank transfer', 'Bank transfer', 'Direct debit', 'Card'][r(0, 4)] });
 }
 
 /** Paid invoices over the last twelve months, a few more every month (the dashboard's revenue and the revenue reports). */

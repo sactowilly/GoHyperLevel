@@ -7,20 +7,20 @@ Notion, Linear, Atlassian, Zapier, Make, Stripe, Supabase, Sentry, Cloudflare, a
 [AnythingMCP](https://github.com/HelpCode-ai/anythingmcp) gateway in front of your ERP …) becomes
 available in
 
-1. the workflow action **„MCP-Werkzeug ausführen“**,
+1. the workflow action **“Run MCP tool”**,
 2. the **HyperLevel Agent** (and every other consumer of `app.services.agentToolSources`),
 3. optionally HyperLevel's own **`/mcp`**, re-exposed as `ext_<server>_<tool>` – one HyperLevel connection in
    Claude or Codex gives access to everything, scoped and logged by HyperLevel.
 
 ## Where
 
-- **Agentur → MCP-Server** – servers for **all** or **selected** sub-accounts. Only here (and only
-  agency admins) can **„Internes Netz erlauben“** be ticked.
-- **Apps → MCP-Server** (sub-account) – own servers plus the agency's shared ones (read-only; a shared
-  server that connects per sub-account or per user has its own „Verbinden“ there).
+- **Agency → MCP servers** – servers for **all** or **selected** sub-accounts. Only here (and only
+  agency admins) can **“Allow internal network”** be checked.
+- **Apps → MCP servers** (sub-account) – own servers plus the agency's shared ones (read-only; a shared
+  server that connects per sub-account or per user has its own **Connect** button there).
 
-Each server: name, URL, transport, sign-in, tools checklist, switches **Im KI-Agenten** (default on)
-and **Über HyperLevels /mcp** (default off), a try-out box and the log of the last calls.
+Each server: name, URL, transport, sign-in, tools checklist, switches **In AI agent** (default on)
+and **Expose through HyperLevel /mcp** (default off), a try-out box and the log of the last calls.
 
 ## Presets
 
@@ -55,7 +55,7 @@ Vendors move endpoints – every preset links its docs; check them if a test fai
 ## Sign-in
 
 - **None.**
-- **Token / API key:** stored sealed (AES-256-GCM), shown only as „gespeichert …1234“. Header
+- **Token / API key:** stored sealed (AES-256-GCM), shown only as “saved …1234”. Header
   `Authorization` (HyperLevel adds `Bearer `) or any other header name (e.g. `X-API-Key`).
 - **OAuth 2.1** (MCP authorization spec): HyperLevel probes the server, reads the
   **protected-resource metadata** (RFC 9728, from the 401's `resource_metadata` or
@@ -67,23 +67,23 @@ Vendors move endpoints – every preset links its docs; check them if a test fai
   **resource indicator** (RFC 8707). The callback is `https://<your-gohigh>/mcp-client/oauth/callback`
   (enter it when you register an OAuth app by hand). Access and refresh tokens are sealed; HyperLevel
   refreshes them shortly before they expire and once after a 401 (rotating refresh tokens are handled;
-  parallel refreshes are merged). A dead refresh token removes the connection and asks for „neu
-  verbinden“. Servers that refuse S256 or publish non-https endpoints are refused.
-- **Whose token:** *„Ein Zugang für alle“* (agency server: the agency connects once; sub-account server:
-  the sub-account), *„Je Sub-Account“* (agency servers: every sub-account connects its own account) or
-  *„Je Nutzer“* (every user their own – not usable in workflows or with API keys, which have no user).
+  parallel refreshes are merged). A dead refresh token removes the connection and asks you to “reconnect”.
+  Servers that refuse S256 or publish non-https endpoints are refused.
+- **Whose token:** *“One connection for everyone”* (agency server: the agency connects once; sub-account server:
+  the sub-account), *“Per sub-account”* (agency servers: every sub-account connects its own account) or
+  *“Per user”* (every user their own – not usable in workflows or with API keys, which have no user).
 
 ## Tools and the allow-list
 
-- **Testen** runs `initialize` + `tools/list` (paginated, up to 200 tools) and stores names,
+- **Test connection** runs `initialize` + `tools/list` (paginated, up to 200 tools) and stores names,
   descriptions, input schemas and annotations. Calls use the stored schemas; the list is reloaded on
-  „Testen“/„Neu laden“ (cached otherwise, so listing tools for the agent or `/mcp` never hits the
+  *Test connection* / *Reload* (cached otherwise, so listing tools for the agent or `/mcp` never hits the
   server).
 - Only **enabled** tools run – for every caller (workflow, agent, `/mcp`, REST). Arguments are rendered
   (merge fields) and checked against the tool's schema (required fields, types, enums) before the call.
 - **Rug-pull protection:** each enabled tool is stored with a hash of its name, description and schema.
   When a reload shows a changed definition (or the tool is gone), HyperLevel switches it off and flags it
-  „geändert – bitte prüfen“ until an admin enables it again.
+  “Changed – please review” until an admin enables it again.
 - Tool names must match `[A-Za-z0-9_.-/]{1,128}`; descriptions are cut to 2000 characters and stripped of
   control/bidi characters; schemas above 16 KB are replaced by a generic object.
 
@@ -99,28 +99,28 @@ Vendors move endpoints – every preset links its docs; check them if a test fai
 - **Results are data:** the agent gets them inside an `external_tool_result` envelope marked
   `untrusted`, wrapped again in `<tool_output trust="untrusted">`; a call to an external tool taints the
   run, so later sensitive actions need a confirmation. Tool descriptions get the prefix
-  `[Externer MCP-Server „…“]`.
+  `[External MCP server “…”]`.
 - **HyperLevel Agent classes:** an external tool is **read** only when the server marks it
-  `readOnlyHint: true` (and not `destructiveHint`); everything else is **sensitive** („may write / goes
-  outbound“) and follows the agent's confirmation rules („Vor Änderungen fragen“ always asks,
-  „Autonom“ asks unless an admin switched confirmations off). Members without the automations area
+  `readOnlyHint: true` (and not `destructiveHint`); everything else is **sensitive** (“may write / goes
+  outbound”) and follows the agent's confirmation rules (“Ask before changes” always asks,
+  “Autonomous” asks unless an admin switched confirmations off). Members without the workflows area
   (`workflows`) get no external tools.
 - **Configuration only signed in:** adding, changing or deleting servers and enabling tools needs a
   browser session – an API key or MCP client can use enabled tools but never widen its own access.
 - **Log:** every call with source (`workflow`, `ai`, `mcp`, `api`, `ui`), duration, size and error –
-  per server under „Letzte Aufrufe“ (30 days).
+  per server under *Recent calls* (30 days).
 
-## Workflow action „MCP-Werkzeug ausführen“
+## Workflow action “Run MCP tool”
 
 Pick a server and one of its enabled tools; the form is built from the tool's input schema (required
 fields first, merge fields everywhere). The result (structured content, else the text – parsed as JSON
 when it is JSON) is in the run log and available as `{{event.mcp_result.data.<path>}}`;
-**Ergebnis übernehmen** maps values into contact or custom fields. A tool answer with `isError` fails
+**Use result** maps values into contact or custom fields. A tool answer with `isError` fails
 the step.
 
 ## Re-exposure on HyperLevel's /mcp
 
-With **Über HyperLevels /mcp** on, the enabled tools appear in `tools/list` of HyperLevel's MCP endpoint:
+With **Expose through HyperLevel /mcp** on, the enabled tools appear in `tools/list` of HyperLevel's MCP endpoint:
 
 - **sub-account keys / OAuth tokens:** the servers available to that sub-account, as
   `ext_<server>_<tool>` with the original schema;
@@ -166,7 +166,7 @@ them like every other tool. Sources today: external MCP servers (`ext_<server>_<
 
 See [api.md](api.md#external-mcp-servers-mcp-client). Test hook: `app.services.mcpClientFetch` replaces
 `safeFetch` for buffered requests (the tests use real in-process MCP servers on 127.0.0.1 with
-„internes Netz“ allowed).
+“Allow internal network” enabled).
 
 ## What to verify with real servers
 

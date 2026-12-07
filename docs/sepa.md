@@ -3,11 +3,11 @@
 **Umsatz → SEPA** collects open invoices by **SEPA direct debit with your own mandate** and writes **transfer files** for supplier invoices and payout lists – no payment provider, no fees per transaction. HyperLevel writes the ISO 20022 files; you upload them in your online banking. HyperLevel never connects to a bank.
 
 - **Mandates** per contact: on paper (you record them) or **online** through a personal link with the legally required mandate text and a proof of consent.
-- **Collection runs:** open finalised invoices of contacts with a valid mandate → preview grouped by sequence type → **pre-notification** e-mails → **pain.008.001.08** file → invoices marked *SEPA-Lastschrift eingereicht*.
-- **Paid and returned collections** go through the invoice flow (the same payment records as a manual payment): a return (*Rücklastschrift*) reopens the invoice, keeps the reason code and can bill a return fee.
+- **Collection runs:** open finalised invoices of contacts with a valid mandate → preview grouped by sequence type → **pre-notification** emails → **pain.008.001.08** file → invoices marked *SEPA direct debit submitted*.
+- **Paid and returned collections** go through the invoice flow (the same payment records as a manual payment): a return (*direct debit return*) reopens the invoice, keeps the reason code and can bill a return fee.
 - **Transfers:** **pain.001.001.09** for booked, unpaid supplier invoices (*Buchhaltung → Belegeingang*) and/or a manual payout list.
 
-Everything is per sub-account and belongs to the permission area **Rechnungen & Produkte** (`payments`).
+Everything is per sub-account and belongs to the **Invoices & products** permission area (`payments`).
 
 - [Set up](#set-up)
 - [Mandates](#mandates)
@@ -20,11 +20,11 @@ Everything is per sub-account and belongs to the permission area **Rechnungen & 
 
 ## Set up
 
-1. **Creditor identifier (Gläubiger-ID).** Apply for it free of charge at the Deutsche Bundesbank (online form, a few days); outside Germany at your central bank. Enter it in *SEPA → Einstellungen*. HyperLevel checks the format and the check digits (ISO 7064 mod 97 over the national part – the three-letter business code is not part of the check; German ids have 18 characters, e.g. the Bundesbank test id `DE98ZZZ09999999999`).
-2. **Your account.** The IBAN/BIC the collections are paid into and transfers are made from. Empty = the bank details of *Einstellungen → Rechnungen*. The creditor name defaults to the invoice sender.
+1. **Creditor identifier.** Apply for it free of charge at the Deutsche Bundesbank (online form, a few days); outside Germany at your central bank. Enter it in *SEPA → Settings*. HyperLevel checks the format and the check digits (ISO 7064 mod 97 over the national part – the three-letter business code is not part of the check; German ids have 18 characters, e.g. the Bundesbank test id `DE98ZZZ09999999999`).
+2. **Your account.** The IBAN/BIC the collections are paid into and transfers are made from. Empty = the bank details of *Settings → Invoices*. The creditor name defaults to the invoice sender.
 3. **Your bank.** Most banks need a separate agreement for direct debits (*Inkassovereinbarung*, with a limit) before they accept pain.008 files. Ask whether they accept **pain.008.001.08 / pain.001.001.09** (the current versions of the German banking industry's specification since November 2023) and whether you upload through online banking or EBICS.
-4. **Pre-notification (Vorabankündigung).** Default **14 days** before the collection date. A shorter period (at least **1 day**) is only valid if it was agreed – HyperLevel writes the period you set into the mandate text, so it is part of every new mandate. The e-mail text is editable (placeholders `{{due_date}}`, `{{total}}`, `{{items}}`, `{{iban}}` (masked), `{{mandate_reference}}`, `{{creditor_id}}`, `{{creditor_name}}`, `{{contact.first_name}}`, `{{location.name}}`).
-5. **A sender for e-mail** (*Einstellungen → Kanäle*) – pre-notifications, mandate links and confirmations are transactional mails (no marketing consent needed, *Nicht stören* does not block them). With the provider *log* they are only recorded.
+4. **Pre-notification.** Default **14 days** before the collection date. A shorter period (at least **1 day**) is only valid if it was agreed – HyperLevel writes the period you set into the mandate text, so it is part of every new mandate. The e-mail text is editable (placeholders `{{due_date}}`, `{{total}}`, `{{items}}`, `{{iban}}` (masked), `{{mandate_reference}}`, `{{creditor_id}}`, `{{creditor_name}}`, `{{contact.first_name}}`, `{{location.name}}`).
+5. **An email sender** (*Settings → Channels*) – pre-notifications, mandate links and confirmations are transactional emails (no marketing consent needed, *Do not disturb* does not block them). With the *log* provider they are only recorded.
 
 Other settings: prefix of the mandate reference (`M-` → `M-2026-000001`), how long an online mandate link stays valid (default 30 days), default scheme (CORE/B2B), **batch booking** (off by default: every collection is its own line on your statement, so the bank match of *Buchhaltung → Bank* finds each invoice by its number), and a suggested return fee.
 
@@ -36,11 +36,11 @@ Other settings: prefix of the mandate reference (`M-` → `M-2026-000001`), how 
 | --- | --- |
 | Mandatsreferenz | Unique per sub-account, up to 35 characters `A–Z a–z 0–9 + ? / - : ( ) . , '`, no spaces, no leading `/`, no `//`. Empty = the next number. A paper mandate's reference must be exactly the one printed on it. |
 | Lastschriftart | **CORE** (*Basislastschrift*, consumers and businesses, the payer can ask for a refund within 8 weeks) or **B2B** (*Firmenlastschrift*, businesses only, no refund – the payer must also register the mandate with their bank). |
-| Mandat für | **wiederkehrend** (RCUR) or **einmalig** (OOFF, exactly one collection). |
+| Mandate type | **Recurring** (RCUR) or **one-off** (OOFF, exactly one collection). |
 | Kontoinhaber, IBAN, BIC | IBAN with mod-97 check and a SEPA country; the BIC is optional inside the EEA and **mandatory** for accounts in CH, GB, MC, SM, AD, VA, the Channel Islands and other non-EEA SEPA countries – where the payer's town and country are mandatory too (they go into the file as a structured address). |
 | Unterschrieben am / Ort | Date of signature (goes into every collection as `DtOfSgntr`). |
 
-**Sequence types** are tracked per mandate: the first collection is **FRST**, every further one **RCUR**. A first collection that comes back (or a withdrawn file) does not count – the next one is FRST again. A one-off mandate uses **OOFF** and is *verbraucht* after its collection; mark *Nächster Einzug ist der letzte* and the next collection is **FNAL**, after which the mandate is *beendet*.
+**Sequence types** are tracked per mandate: the first collection is **FRST**, every further one **RCUR**. A first collection that comes back (or a withdrawn file) does not count – the next one is FRST again. A one-off mandate uses **OOFF** and is *used* after its collection; mark *Next collection is the last* and the next collection is **FNAL**, after which the mandate is *ended*.
 
 **Status:** *Wartet auf Unterschrift* (online, link open) → *Aktiv* → *Widerrufen* (by you, or by the return codes AC04, MD01, MD07), *Gesperrt* (by the return codes AC01, AC06, AC13, AG01, MD02, RC01, SL01 – check the data, then *Wieder freigeben*) or **Abgelaufen**: a mandate expires when **36 months** pass without a collection (counted from the last collection, or the signature if it was never used). A daily job marks expired mandates; they never get into a run.
 
@@ -60,24 +60,24 @@ On submit HyperLevel stores, as the **proof of consent** (the same minimised evi
 
 1. The list shows **finalised, open invoices in euro** of contacts with an **active mandate** (the newest active one per contact) that are not in a run yet, with the open amount (after partial payments, credit notes and deducted partial invoices) and the sequence type. A one-off mandate takes only the oldest invoice.
 2. Choose the **collection date**: at least the pre-notification period from today and at least one TARGET2 business day ahead (no weekends, 1 Jan, Good Friday, Easter Monday, 1 May, 25/26 Dec). The **preview** shows one block per scheme and sequence type with count and sum.
-3. **Lauf anlegen** creates a draft run and sends the **pre-notification** – one e-mail per mandate listing its invoices, amounts, date, masked IBAN, mandate reference and creditor identifier. Contacts without an e-mail address are flagged (deliver it yourself, then *Vorabankündigung erneut senden* or proceed). Untick *per E-Mail senden* if you pre-notify another way (e.g. on the invoice).
-4. **Einreichen** (*Läufe → Lauf*), at the latest one TARGET2 day before the collection date: HyperLevel checks every invoice again (an invoice paid, cancelled or with a changed open amount since the pre-notification is taken out – a new amount needs a new pre-notification), writes the **pain.008.001.08** file and marks the invoices *SEPA-Lastschrift eingereicht* in their audit trail. Download the XML and upload it to your bank.
+3. **Create run** creates a draft run and sends the **pre-notification** – one email per mandate listing its invoices, amounts, date, masked IBAN, mandate reference and creditor identifier. Contacts without an email address are flagged (deliver it yourself, then *Resend pre-notification* or proceed). Untick *Send by email* if you pre-notify another way (e.g. on the invoice).
+4. **Submit** (*Runs → Run*), at the latest one TARGET2 day before the collection date: HyperLevel checks every invoice again (an invoice paid, cancelled or with a changed open amount since the pre-notification is taken out – a new amount needs a new pre-notification), writes the **pain.008.001.08** file and marks the invoices *SEPA direct debit submitted* in their audit trail. Download the XML and upload it to your bank.
 
 The file: one `PmtInf` block per scheme, sequence type and date with `NbOfTxs` and `CtrlSum`, header totals over all blocks, `MsgId` per run, `PmtInfId` = `MsgId-<n>`, **`EndToEndId` = the invoice number** (it comes back on your bank statement and on returns), mandate id and date of signature, creditor identifier as `CdtrSchmeId`, `BICFI` where a BIC is known (`NOTPROVIDED` otherwise), text reduced to the SEPA character set (umlauts spelled out).
 
-While a collection is with the bank, the invoice gets a **Mahnstopp** (*Mahnwesen*) with the reason *SEPA-Lastschrift eingereicht*; a return or a withdrawn file lifts it again (a hold you set yourself is never touched).
+While a collection is with the bank, the invoice gets a **dunning hold** (*dunning*) with the reason *SEPA direct debit submitted*; a return or a withdrawn file lifts it again (a hold you set yourself is never touched).
 
 ## Paid, returned, withdrawn
 
 - **Bezahlt** (per item or *Alle als bezahlt*): records the payment on the invoice through the invoice flow (`recordPayment`, method *SEPA-Lastschrift*, source `sepa`) – the invoice becomes paid, `invoice.paid` runs, accounting books it like any other payment. An invoice that gets paid another way (bank match, by hand) settles its collection automatically.
-- **Rücklastschrift**: choose the **reason code** your bank reports (AM04 *Keine ausreichende Deckung*, MD06/MS02 *Widerspruch*, AC04 *Konto erloschen*, MD01 *Kein gültiges Mandat* …). The payment is taken back (`revertPayment` – a reversal row, the invoice is open again; for a collection the bank match had booked, the matching payment is reversed), the code is kept on the item and in the invoice's audit trail, the mandate is blocked or ended for codes that make it unusable, the workflow trigger `sepa.returned` runs. Optionally the **return fee** of your bank becomes a draft invoice to the customer (*Rücklastschriftgebühr*, as non-taxable damages – check it before finalising; only pass on the real bank costs). The invoice can then be collected again in a new run (with a new pre-notification) or go to dunning.
-- **Verwerfen / Zurückziehen**: a draft run can be thrown away; a submitted run whose file the bank rejected as a whole can be withdrawn as long as nothing in it is marked paid or returned – the mandates get their sequence state back and the invoices' audit trail says *zurückgezogen*.
+- **Direct debit return**: choose the **reason code** your bank reports (AM04 *Insufficient funds*, MD06/MS02 *Disputed*, AC04 *Account closed*, MD01 *No valid mandate* …). The payment is taken back (`revertPayment` – a reversal row, the invoice is open again; for a collection the bank match had booked, the matching payment is reversed), the code is kept on the item and in the invoice's audit trail, the mandate is blocked or ended for codes that make it unusable, the workflow trigger `sepa.returned` runs. Optionally the **return fee** of your bank becomes a draft invoice to the customer (*Direct debit return fee*, as non-taxable damages – check it before finalising; only pass on the real bank costs). The invoice can then be collected again in a new run (with a new pre-notification) or go to dunning.
+- **Discard / withdraw**: a draft run can be thrown away; a submitted run whose file the bank rejected as a whole can be withdrawn as long as nothing in it is marked paid or returned – the mandates get their sequence state back and the invoices' audit trail says *withdrawn*.
 
-A run closes once every item is paid or returned. *Läufe* is the history of all runs (direct debits and transfers) with their files.
+A run closes once every item is paid or returned. *Runs* is the history of all runs (direct debits and transfers) with their files.
 
 ## Transfer files
 
-*SEPA → Überweisungen* writes **pain.001.001.09** from your own account:
+*SEPA → Transfers* writes **pain.001.001.09** from your own account:
 
 - **Open supplier invoices**: receipts of *Buchhaltung → Belegeingang* that are booked, not credit notes and not yet paid (`payment = open`), with the supplier's IBAN from the receipt. The supplier's invoice number is the `EndToEndId`. HyperLevel does not book the payment: the bank match of the accounting does that when the statement arrives (it finds the invoice number in the purpose).
 - **Manual payout list**: name, IBAN, optional BIC (mandatory outside the EEA), amount, purpose – refunds, fees, anything.

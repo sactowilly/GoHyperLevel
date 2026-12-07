@@ -120,7 +120,7 @@ export function openState(secret: string, state: unknown): { p: string; t: strin
 
 /** Tools where typing a word is asked for, not just a tick: deleting, erasing, merging. */
 const HARD = /(^|_)(delete|erase|remove|merge|cancel|revoke|refund)(_|$)/;
-export const CONFIRM_WORD = 'LÖSCHEN';
+export const CONFIRM_WORD = 'DELETE';
 export const needsWord = (tool: string) => HARD.test(tool.replace(/^ghl_/, ''));
 
 /** A short, readable summary of the arguments for the confirmation text (no long texts, no secrets). */
@@ -143,10 +143,10 @@ export function confirmRequest(tool: { name: string; title: string }, args: Json
     method: 'elicitation/create',
     params: {
       mode: 'form',
-      message: `HyperLevel: „${tool.title}“ ausführen?${summary ? ` (${summary})` : ''} Das wirkt sofort${word ? ' und lässt sich nicht einfach rückgängig machen' : ''}.`,
+      message: `HyperLevel: Run “${tool.title}”?${summary ? ` (${summary})` : ''} This takes effect immediately${word ? ' and may not be easy to undo' : ''}.`,
       requestedSchema: word
-        ? { type: 'object', properties: { confirm: { type: 'string', title: `Zum Bestätigen ${CONFIRM_WORD} eintippen`, minLength: 1, maxLength: 20 } }, required: ['confirm'] }
-        : { type: 'object', properties: { confirm: { type: 'boolean', title: 'Ja, ausführen', default: false } }, required: ['confirm'] },
+        ? { type: 'object', properties: { confirm: { type: 'string', title: `Type ${CONFIRM_WORD} to confirm`, minLength: 1, maxLength: 20 } }, required: ['confirm'] }
+        : { type: 'object', properties: { confirm: { type: 'boolean', title: 'Confirm', default: false } }, required: ['confirm'] },
     },
   };
 }

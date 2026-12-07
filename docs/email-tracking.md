@@ -1,6 +1,6 @@
 # E-mail tracking you can trust (opens and clicks)
 
-HyperLevel measures opens (a 1×1 pixel) and clicks (links that go through `/t/c/<id>` and redirect) in campaign, workflow and inbox mail, and – opt-in – in mail you send from a connected mailbox. It also **tells people from machines**: Apple Mail Privacy Protection, Gmail's image proxy and corporate link scanners load pixels and follow links on their own, and counting those as "opened" and "clicked" made reports, lead scores and every workflow that reacts to them wrong. Now every hit is recorded with a verdict and a reason, **only people count**, and what the machines did is shown apart as **"+N maschinell"**.
+HyperLevel measures opens (a 1×1 pixel) and clicks (links that go through `/t/c/<id>` and redirect) in campaign, workflow and inbox mail, and – opt-in – in mail you send from a connected mailbox. It also **tells people from machines**: Apple Mail Privacy Protection, Gmail's image proxy and corporate link scanners load pixels and follow links on their own, and counting those as "opened" and "clicked" made reports, lead scores and every workflow that reacts to them wrong. Now every hit is recorded with a verdict and a reason, **only people count**, and what the machines did is shown apart as **"+N machine opens"**.
 
 - [What counts and what does not](#what-counts-and-what-does-not)
 - [The rules](#the-rules)
@@ -16,7 +16,7 @@ HyperLevel measures opens (a 1×1 pixel) and clicks (links that go through `/t/c
 | Hit | Counts as | What happens |
 | --- | --- | --- |
 | **human** – looks like a person in a browser or mail app | opened / clicked | `messages.opened_at`, `open_count`, `clicked_at`, `click_count`, `tracked_links.clicks`; the contact's activity log; workflow triggers `email.opened` / `email.clicked`; lead score, health score, reports |
-| **proxy** – a mail provider loaded the pixel for the recipient (Apple Mail Privacy Protection, Gmail, Yahoo …) | *maschinelle Öffnung* | only `messages.machine_open_count`; nothing else |
+| **proxy** – a mail provider loaded the pixel for the recipient (Apple Mail Privacy Protection, Gmail, Yahoo …) | *machine open* | only `messages.machine_open_count`; nothing else |
 | **scanner** – a security gateway or bot followed a link or probed the pixel | *maschineller Klick* | only `messages.machine_click_count` and `tracked_links.machine_clicks`; nothing else |
 
 A click that is recognised as a machine **still redirects** – a link is never broken. The same goes for `HEAD` requests (they get the redirect / the image headers, not a 404, so scanners do not flag your link as dead).
@@ -50,28 +50,28 @@ Apple Mail Privacy Protection is the hard case: when it is on, Apple fetches the
 
 ## Where you see it
 
-- **Campaign report** (*Kampagnen → eine gesendete Kampagne → Öffnungen & Klicks*): the rates and numbers are people; below, a muted **"+N maschinell"** (recipients that only had machine hits) with a tooltip that says what it means and lists the reasons ("Apple Mail Datenschutz: 12×, Sicherheits-Scanner: 3×"). Each link row shows its own `+N maschinell`. API: `GET /api/campaigns/:id/engagement` → `opened`, `clicked`, `open_rate`, `click_rate` (people), `machine_opened`, `machine_clicked` (recipients with only machine hits), `machine_open_events`, `machine_click_events`, `machine: [{reason, label, verdict, count}]`, `links: [{url, clicks, machine_clicks, people}]`.
-- **Conversation and contact:** under every sent mail "geöffnet", "geklickt" (people) and a muted "+N maschinell". Messages carry `machine_open_count` and `machine_click_count` next to the existing columns.
-- **Reports:** the sources *Nachrichten* and *Kampagnen* keep *Geöffnet*, *Geklickt*, *Öffnungsrate*, *Klickrate* (people) and gain *Maschinell geöffnet (nicht gezählt)* (and *Maschinell geklickt* for campaigns).
+- **Campaign report** (*Campaigns → a sent campaign → Opens & clicks*): the rates and numbers are people; below, a muted **"+N machine opens"** (recipients that only had machine hits) with a tooltip that says what it means and lists the reasons ("Apple Mail privacy protection: 12×, Sicherheits-Scanner: 3×"). Each link row shows its own `+N machine opens`. API: `GET /api/campaigns/:id/engagement` → `opened`, `clicked`, `open_rate`, `click_rate` (people), `machine_opened`, `machine_clicked` (recipients with only machine hits), `machine_open_events`, `machine_click_events`, `machine: [{reason, label, verdict, count}]`, `links: [{url, clicks, machine_clicks, people}]`.
+- **Conversation and contact:** under every sent mail "opened", "clicked" (people) and a muted "+N machine opens". Messages carry `machine_open_count` and `machine_click_count` next to the existing columns.
+- **Reports:** the sources *Messages* and *Campaigns* keep *Opened*, *Clicked*, *Open rate*, *Click rate* (people) and gain *Machine opens (not counted)* (and *Maschinell clicked* for campaigns).
 - **Workflows, lead scoring, health score** read the people-only columns and triggers – nothing to change in them.
 
 Numbers from before the update are not corrected: the old counters were filled without any judgement and cannot be sorted afterwards (the User-Agent was never stored). From the update on, everything is judged.
 
 ## Settings
 
-*Einstellungen → E-Mail & SMS → E-Mail-Versand*:
+*Settings → Email & SMS → Email sending*:
 
 | Setting | Default | Effect |
 | --- | --- | --- |
-| **Öffnungen und Klicks messen** (`settings.email.tracking`) | on | off: no pixel, no link rewriting, for every mail of the sub-account (also mailbox mail) |
-| **Öffnungen messen (Zählpixel einfügen)** (`settings.email.track_opens`) | on | off: **no pixel** is inserted, links are still tracked – the privacy-friendlier setting; opens are then simply not measured |
-| **Öffnungen bei Geschäftsmails messen** (`settings.email.track_business_opens`) | on | off: no pixel in **business mails** – invoices, quotes, dunning letters, appointment confirmations, reminders and cancellations, SEPA and order mails (every mail sent as a service mail, `purpose: 'transactional'`); their links are still tracked. Campaign, workflow and conversation mails keep the pixel. On by default, so "has the customer opened the invoice?" keeps working as before |
+| **Track opens and clicks** (`settings.email.tracking`) | on | off: no pixel, no link rewriting, for every mail of the sub-account (also mailbox mail) |
+| **Track opens (insert tracking pixel)** (`settings.email.track_opens`) | on | off: **no pixel** is inserted, links are still tracked – the privacy-friendlier setting; opens are then simply not measured |
+| **Track opens in business emails** (`settings.email.track_business_opens`) | on | off: no pixel in **business mails** – invoices, quotes, dunning letters, appointment confirmations, reminders and cancellations, SEPA and order mails (every mail sent as a service mail, `purpose: 'transactional'`); their links are still tracked. Campaign, workflow and conversation mails keep the pixel. On by default, so "has the customer opened the invoice?" keeps working as before |
 
 **Never measured:** the double opt-in mail and its reminder – no pixel, no tracked links, whatever the switches say. The person has not consented yet ([docs/consent.md](consent.md#double-opt-in), § 25 TDDDG). Mails to users (sign-in link, invitation, cloud sign-up) are not tracked either.
 
 ## Mail from your own mailbox (opt-in)
 
-Mail you send from HyperLevel through a connected Gmail / Outlook mailbox (new mail, replies from the inbox, scheduled sends) is **not tracked by default**. *Einstellungen → E-Mail & SMS →* the mailbox *→ Einstellungen → Öffnungen und Klicks verfolgen* turns it on for that mailbox. The hint next to the switch says it plainly: tracking 1:1 mail may need the recipient's consent – clear that first and mention it in your privacy notice.
+Mail you send from HyperLevel through a connected Gmail / Outlook mailbox (new mail, replies from the inbox, scheduled sends) is **not tracked by default**. *Settings → Email & SMS →* the mailbox *→ Settings → Track opens and clicks* turns it on for that mailbox. The hint next to the switch says it plainly: tracking 1:1 mail may need the recipient's consent – clear that first and mention it in your privacy notice.
 
 - The reply composer shows the same switch for a tracking mailbox, so a single mail can go out untracked (`track: false` on `POST /api/mail/send` and the reply route; `track: true` never switches tracking on – the mailbox decides).
 - The sub-account switches above still apply (tracking off = nothing is added).

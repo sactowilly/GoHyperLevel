@@ -305,7 +305,7 @@ export const cogneeModule: Module = {
       } catch (e) {
         throw bad((e as Error).message);
       }
-      const email = auth_mode === 'password' ? str(b.email ?? cur?.email, 'E-Mail', { max: 200 }).toLowerCase() : '';
+      const email = auth_mode === 'password' ? str(b.email ?? cur?.email, 'Email', { max: 200 }).toLowerCase() : '';
       if (auth_mode === 'password' && !/^[^@\s]+@[^@\s]+$/.test(email)) throw bad("Cognee user's email address is missing");
       const given = auth_mode === 'password' ? str(b.password, "Password", { max: 300 }) : str(b.api_key, 'API key', { max: 500 });
       // Blank = keep the stored secret (only while the way of logging in stays the same).
@@ -377,7 +377,7 @@ export const cogneeModule: Module = {
       if (busy) throw new HttpError(409, "Cognee still holds data from this sub-account. First “Delete data in Cognee”, then switch the access; the data belongs to the previous Cognee user.");
       const b = ctx.body ?? {};
       const auth_mode: AuthMode = b.auth_mode === 'api_key' ? 'api_key' : 'password';
-      const email = auth_mode === 'password' ? str(b.email, 'E-Mail', { required: true, max: 200 }).toLowerCase() : '';
+      const email = auth_mode === 'password' ? str(b.email, 'Email', { required: true, max: 200 }).toLowerCase() : '';
       const secret = auth_mode === 'password' ? str(b.password, "Password", { required: true, max: 300 }) : str(b.api_key, 'API key', { required: true, max: 500 });
       writeOverride(app, { location_id: ctx.params.id, auth_mode, email, secret, hint: secretHint(secret) });
       app.services.audit?.({ ctx, action: 'cognee.account', locationId: ctx.params.id, summary: 'Dedicated Cognee access set for this sub-account' });

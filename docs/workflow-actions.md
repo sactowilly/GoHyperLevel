@@ -235,7 +235,7 @@ every pass is logged.
 ## Data and CRM steps
 
 *Set variables*, *Set multiple fields*, *Clear fields*, *Copy field*, *Edit list*, *Extract JSON*, *Map value*, *Random pick*, *Code (expression)* and *Math* cover data work. *Find contact* / *Find or create contact*
-find a contact by e-mail, phone or a custom field and can **switch the run to the found contact**; *Deal suchen* sets
+  find a contact by e-mail, phone or a custom field and can **switch the run to the found contact**; *Find deal* sets
 `var.deal.*`. *Update deal*, *Update/complete task*, *Create appointment*, *Update/cancel appointment*, *DND by channel*, *Tag by
 condition*, *Assign user (round robin)* (weighted, fair across restarts), *Remove from all workflows*,
 *Internal notification* (app, web push, e-mail to staff, SMS to fixed numbers), *Emit custom event*,
@@ -319,7 +319,7 @@ Notes on the newer triggers:
   contacts matching the tag filters (up to *Maximum*, at most 5 000); a contact enters only once unless re-entry is allowed.
 - **Birthday / anniversary**: once a year per contact at the chosen time in the zone; 29 February counts on 28 February in
   other years; offset in days before/after; `{{event.age}}` / `{{event.years}}`.
-- **Missed days (server off)** – *Birthday*, *Anniversary* and *Birthday / Datum erreicht* (`date.reached`): a day whose
+- **Missed days (server off)** – *Birthday*, *Anniversary* and *Birthday / Date reached* (`date.reached`): a day whose
   time passed while the server was off (or between two scans around midnight) is caught up at the next scan, **at most 3 days
   back** (`DATE_CATCH_UP_DAYS`, `server/services/wfx-triggers.ts`); older days are skipped. It never fires twice for the same
   contact, date and year (the same records as on time: `wfx_fired`, `date_trigger_fires`), only for contacts that existed on
@@ -347,7 +347,7 @@ Notes on the newer triggers:
 
 Two triggers react to the sending side of a conversation:
 
-- **Outbound message sent** (`message.outbound`) – an e-mail, SMS, chat, WhatsApp or other message to the contact went out (sent, delivered, or recorded without a provider; failed sends and drafts do not count, calls have *Anruf beendet*). Filters: channel and **sender** – *Team member*, *Campaign*, *KI*, *System* (appointment confirmations, invoices …), *Workflow*. By default messages of workflows are left out, so two automations cannot keep triggering each other; choose *Workflow* or *All, including workflows* to include them. `{{event.sender}}`, `{{event.userName}}`, `{{event.message.body}}` are available.
+- **Outbound message sent** (`message.outbound`) – an e-mail, SMS, chat, WhatsApp or other message to the contact went out (sent, delivered, or recorded without a provider; failed sends and drafts do not count, calls have *Call ended*). Filters: channel and **sender** – *Team member*, *Campaign*, *AI*, *System* (appointment confirmations, invoices …), *Workflow*. By default messages of workflows are left out, so two automations cannot keep triggering each other; choose *Workflow* or *All, including workflows* to include them. `{{event.sender}}`, `{{event.userName}}`, `{{event.message.body}}` are available.
 - **Team member replied** (`message.team_reply`) – a person answered the contact (inbox, contact page, app, API/MCP). Filters: channel and person. Typical: stop a reminder sequence, close the conversation, move the deal.
 
 Every path a message takes out (composer, workflows, campaigns, mailbox sync, channel modules) is covered: SQL triggers on the messages table note each message that turns *sent* in a small queue, which is emptied right after each request and on every tick.
@@ -538,7 +538,7 @@ that has no `sample` is run with empty settings, so give it one. What a step act
 | Goal reached → jump | `goal_jump` |  |
 | Goal reached? → end | `goal` |  |
 
-### Daten & Formatierung
+### Data & formatting
 
 | Action (name in the UI) | Type | Sets |
 | --- | --- | --- |
@@ -556,7 +556,7 @@ that has no `sample` is run with empty settings, so give it one. What a step act
 | Format number | `format_number` |  |
 | Random pick | `random_pick` |  |
 
-### Kontakte & CRM
+### Contacts & CRM
 
 | Action (name in the UI) | Type | Sets |
 | --- | --- | --- |
@@ -583,7 +583,7 @@ that has no `sample` is run with empty settings, so give it one. What a step act
 | Mark as spam and block | `block_contact` |  |
 | Unblock contact | `unblock_contact` |  |
 
-### Vertrieb & Termine
+### Sales & appointments
 
 | Action (name in the UI) | Type | Sets |
 | --- | --- | --- |
@@ -596,7 +596,7 @@ that has no `sample` is run with empty settings, so give it one. What a step act
 | Create appointment | `create_appointment` | `var.appointment_id` |
 | Enroll in sequence | `sequence_enroll` |  |
 
-### Nachrichten & Benachrichtigungen
+### Messages & notifications
 
 | Action (name in the UI) | Type | Sets |
 | --- | --- | --- |
@@ -671,7 +671,7 @@ that has no `sample` is run with empty settings, so give it one. What a step act
 | HTTP request (webhook with response) | `http_request` | `var.response` |
 | Webhook aufrufen | `webhook` |  |
 
-### Apps (direkt)
+### Apps (direct)
 
 | Action (name in the UI) | Type | Sets |
 | --- | --- | --- |
@@ -729,7 +729,7 @@ that has no `sample` is run with empty settings, so give it one. What a step act
 | Record property changed | `record.property_changed` |  |
 | Lead score threshold reached | `lead_score.threshold_reached` |  |
 | Lead score changed | `lead_score.changed` |  |
-| Field changed (alt → neu) | `field.changed` | Feld, Alter Wert (optional), Neuer Wert (optional), Nur wenn das Feld jetzt leer ist |
+| Field changed (old → new) | `field.changed` | Field, old value (optional), new value (optional), only when the field is now empty |
 | Contact owner changed | `contact.owner_changed` |  |
 | Contact enters a segment | `segment.entered` | Segment ID (blank = every observed segment) |
 | Contact leaves a segment | `segment.left` | Segment ID (blank = every observed segment) |
@@ -737,7 +737,7 @@ that has no `sample` is run with empty settings, so give it one. What a step act
 | Consent revoked | `consent.revoked` | Channel |
 | Follow-up due | `contact.follow_up_due` |  |
 
-### Nachrichten & Anrufe
+### Messages & calls
 
 | Trigger (name in the UI) | Type | Settings |
 | --- | --- | --- |
@@ -766,10 +766,10 @@ Both e-mail triggers fire for **people only**: Apple Mail Privacy Protection, im
 | AI call: appointment booked | `voice_ai_call.booked` |  |
 | AI call: no answer | `voice_ai_call.no_answer` |  |
 | AI call: voicemail | `voice_ai_call.voicemail` |  |
-| Outbound message sent | `message.outbound` | Kanal, Absender |
-| Team member replied | `message.team_reply` | Kanal, Team member |
+| Outbound message sent | `message.outbound` | Channel, sender |
+| Team member replied | `message.team_reply` | Channel, team member |
 
-### Termine & Vertrieb
+### Appointments & sales
 
 | Trigger (name in the UI) | Type | Settings |
 | --- | --- | --- |
@@ -781,17 +781,17 @@ Both e-mail triggers fire for **people only**: Apple Mail Privacy Protection, im
 | Task completed | `task.completed` |  |
 | Stock below minimum | `stock.low` |  |
 | Purchase order received | `purchase_order.received` |  |
-| Task created (Projektplanung) | `task.created` | Projekt |
-| Task status changed (Projektplanung) | `task.status_changed` | Projekt, Status, Kategorie |
-| Task assigned (Projektplanung) | `task.assigned` | Projekt, Person |
+| Task created (project planning) | `task.created` | Project |
+| Task status changed (project planning) | `task.status_changed` | Project, status, category |
+| Task assigned (project planning) | `task.assigned` | Project, person |
 | Project budget threshold reached | `project.budget_threshold` | Project ID only, budget, only at threshold (%) |
 | Quote approval requested | `quote.approval_requested` |  |
 | Quote approval decided | `quote.approval_decided` |  |
 | Appointment no-show | `appointment.noshow` | Calendar |
 | Appointment canceled | `appointment.cancelled` | Calendar |
 | Appointment rescheduled | `appointment.rescheduled` | Calendar |
-| Appointment starts soon | `appointment.starts_soon` | Kalender, Minuten vor Beginn |
-| Task overdue | `task.overdue` | Projekt |
+| Appointment starts soon | `appointment.starts_soon` | Calendar, minutes before start |
+| Task overdue | `task.overdue` | Project |
 | Quote sent | `quote.sent` |  |
 | Quote viewed | `quote.viewed` |  |
 | Quote accepted and signed | `quote.accepted` |  |
@@ -839,7 +839,7 @@ Both e-mail triggers fire for **people only**: Apple Mail Privacy Protection, im
 | Store: Order shipped | `store.order_shipped` |  |
 | Event tickets ordered | `tickets.ordered` |  |
 
-### Formulare, Seiten & Links
+### Forms, pages & links
 
 | Trigger (name in the UI) | Type | Settings |
 | --- | --- | --- |
@@ -857,7 +857,7 @@ Both e-mail triggers fire for **people only**: Apple Mail Privacy Protection, im
 | Webinar replay watched | `webinar.replay_watched` | Webinar |
 | Comment keyword matched (Instagram/Facebook) | `igcomment.matched` | Rule ID only, platform only |
 
-### Zeit & Datum
+### Time & date
 
 | Trigger (name in the UI) | Type | Settings |
 | --- | --- | --- |
@@ -879,7 +879,7 @@ Both e-mail triggers fire for **people only**: Apple Mail Privacy Protection, im
 | Community post created | `community.post_created` |  |
 | Member joined group | `community.member_joined` |  |
 | Level erreicht | `community.level_reached` |  |
-| Kurszugang entzogen | `course.access_revoked` |  |
+| Course access revoked | `course.access_revoked` |  |
 | Lesson comment posted | `course.comment_posted` | Course only |
 | Course reviewed | `course.review_posted` | Course only, minimum stars |
 | Learning path access granted | `course.path_enrolled` | Learning path ID only |
@@ -906,7 +906,7 @@ Both e-mail triggers fire for **people only**: Apple Mail Privacy Protection, im
 | --- | --- | --- |
 | Ticket created | `ticket.created` |  |
 | Ticket status changed | `ticket.status_changed` |  |
-| Ticket zugewiesen | `ticket.assigned` |  |
+| Ticket assigned | `ticket.assigned` |  |
 | SLA approaching | `sla.warning` |  |
 | SLA breached | `sla.breached` |  |
 | Health-Score gesunken | `health_score.dropped` |  |
@@ -918,12 +918,12 @@ Both e-mail triggers fire for **people only**: Apple Mail Privacy Protection, im
 | Trigger (name in the UI) | Type | Settings |
 | --- | --- | --- |
 | Manual (contact / bulk action) | `manual` |  |
-| Abwesenheit beantragt (Personal) | `absence.requested` |  |
-| Abwesenheit genehmigt (Personal) | `absence.approved` |  |
+| Absence requested (HR) | `absence.requested` |  |
+| Absence approved (HR) | `absence.approved` |  |
 | Absence request rejected (HR) | `absence.rejected` |  |
-| Eingehender Webhook | `webhook` |  |
-| Webhook received (mit Feldzuordnung) | `webhook.received` |  |
-| Shorts fertig (Video-Studio) | `shorts.ready` |  |
-| App-Ereignis (Composio) | `composio.event` |  |
-| KI-Medium fertig (KI-Studio) | `genmedia.completed` |  |
+| Incoming webhook | `webhook` |  |
+| Webhook received (with field mapping) | `webhook.received` |  |
+| Shorts ready (Video Studio) | `shorts.ready` |  |
+| App event (Composio) | `composio.event` |  |
+| AI media ready (AI Studio) | `genmedia.completed` |  |
 | Custom event | `event.custom` | Name des Ereignisses |

@@ -29,13 +29,13 @@ Everything is per sub-account. The menu entry and the API use the area **Funnels
 
 | Mode | What it does |
 | --- | --- |
-| Fixed times | Chosen weekdays at one or more times, in the zone of the webinar (daylight saving safe – 19:00 stays 19:00). Offered up to *Wie weit im Voraus* days ahead. |
+| Fixed times | Chosen weekdays at one or more times, in the zone of the webinar (daylight saving safe – 19:00 stays 19:00). Offered up to *How far in advance* days ahead. |
 | Single dates | Any date and time, in addition to or instead of fixed times. |
 | Just in time | The next start is always minutes away: every 5–720 minutes on the clock face, inside a daily window and on chosen weekdays (e.g. every 15 minutes from 9 to 21 o'clock). The next three starts are offered. |
-| Start right away | "Jetzt starten": the session begins for this person when they register, and they land in the room immediately. Registering twice while it runs returns the same session. |
+| Start right away | "Start now": the session begins for this person when they register, and they land in the room immediately. Registering twice while it runs returns the same session. |
 | Blackout days | Days (or ranges) without sessions; they also remove single dates. |
-| Seats | *Plätze pro Termin* (0 = unlimited). A full session shows *ausgebucht*; cancelled registrations give their seat back. |
-| Entry after the start | *nur pünktlich*, up to 5 / 15 / 30 / 60 minutes after the start, or until the end. Somebody who is already in stays in. Later arrivals see *Der Einlass ist geschlossen* and the recording after the end. |
+| Seats | *Seats per session* (0 = unlimited). A full session shows *full*; cancelled registrations give their seat back. |
+| Entry after the start | *on time only*, up to 5 / 15 / 30 / 60 minutes after the start, or until the end. Somebody who is already in stays in. Later arrivals see *Entry is closed* and the recording after the end. |
 
 Times are shown in the **viewer's time zone** (the browser's); e-mails use the zone the person registered in; the editor shows a preview of the next sessions.
 
@@ -46,7 +46,7 @@ Times are shown in the **viewer's time zone** (the browser's); e-mails use the z
 | **Upload** | Chunked (8 MB parts) so it works behind proxies; MP4, MOV, WebM, MKV, Ogg; the first bytes are checked. Stored in `data/webinars/`; streamed with byte ranges to people whose session is running (or whose recording is open) – never to the waiting room. The editor reads the length from the file. Limit 4 GB (`PGHL_WEBINAR_MAX_MB`). |
 | **Link** | An `https://` link to an MP4/WebM file or an **HLS** playlist (`.m3u8`). |
 | **YouTube / Vimeo** | Any link form or the id. Starts at the right second with controls hidden and a layer that blocks clicks; **no drift correction** (the players are not ours) – use a file when exact timing matters. |
-| **Video-Studio** | A finished clip or an upload of the Video-Studio of the same sub-account. |
+| **Video Studio** | A finished clip or an upload of the Video Studio of the same sub-account. |
 
 For a **file** the room is the clock: the video is set to the schedule's second at the start and every 2 seconds if it drifts more than 2.5 s; seeking is undone, there is no scrubber while the session runs. The recording is free playback with a scrubber and resumes where the viewer stopped.
 
@@ -55,7 +55,7 @@ For a **file** the room is the clock: the video is set to the schedule's second 
 Nothing to install. What matters:
 
 - **`PGHL_BASE_URL`** must be the public `https://` address – it is in every link of the confirmation and reminders, and browsers only autoplay and sync reliably over HTTPS.
-- **A sender.** Mail and SMS go through the sub-account's senders (*Einstellungen → Kanäle*). With the provider *log* nothing is sent (messages are only recorded) – fine for trying it out.
+- **A sender.** Mail and SMS go through the sub-account's senders (*Settings → Channels*). With the provider *log* nothing is sent (messages are only recorded) – fine for trying it out.
 - **The background tick** (`PGHL_TICK_MS`, default 15 s) sends reminders and books finished sessions; keep the server running.
 - **Uploads:** `data/webinars/` needs space for your videos (the editor refuses an upload when the disk would run below ~256 MB free). Back it up like the rest of `data/`. A reverse proxy must pass `PUT` bodies of 8 MB and **Range** requests (Caddy and Traefik do by default; nginx: `client_max_body_size 16m;`, and do not buffer the stream: `proxy_buffering off;` for `/w/`).
 - **HLS in Chrome and Firefox** needs the small player library *hls.js*, which HyperLevel does not ship (no new dependencies). Safari, iOS and recent Android browsers play HLS natively. To support the others, download `hls.min.js` from the hls.js release page and save it as `data/webinar-assets/hls.min.js`; it is then served from your own domain at `/w/_hls.js` (no third-party request). Without it the room says that the browser cannot play HLS.
@@ -79,7 +79,7 @@ Six tabs; **Save** saves the whole form, **Publish** saves and publishes (it tel
 | **Reminders** | Confirmation subject and text plus reminders scheduled minutes, hours or days before the start by e-mail and/or SMS, each with its own text. Merge fields: `{{contact.first_name|du}}`, `{{webinar.title}}`, `{{session.start_text}}`, `{{session.start_time}}`, `{{join_url}}`, `{{ics_url}}`, `{{cancel_url}}`, `{{replay_url}}`, `{{location.name}}`. |
 | **Analytics** | Numbers, drop-off curve, polls, registrations (filter by session, attended or missed) and questions with a link to the inbox. |
 
-Reminders are sent **once** per registration and channel, never for a moment that was before the person registered ("24 hours before" a minute after signing up), and not when the moment is more than 20 minutes past (a server that was off). SMS needs the person's consent (checkbox on the page, shown when they enter a number) and a phone number; **Nicht stören** is respected for reminders (the confirmation is transactional and always goes out).
+Reminders are sent **once** per registration and channel, never for a moment that was before the person registered ("24 hours before" a minute after signing up), and not when the moment is more than 20 minutes past (a server that was off). SMS needs the person's consent (checkbox on the page, shown when they enter a number) and a phone number; **Do not disturb** is respected for reminders (the confirmation is transactional and always goes out).
 
 The confirmation carries the `.ics` as an **attachment** with the SMTP sender and as a **link** (`/w/<slug>/ics?t=…`) with every sender. Calendar entries have a 15-minute alert and the personal link.
 
@@ -98,7 +98,7 @@ The text of the title and description is yours – HyperLevel does not police ed
 
 ## Tracking and automations
 
-Per registration HyperLevel records: registered, **attended** (the first heartbeat while the video runs), **watch share** and **watch seconds**, **left at**, **clicked the offer**, **bought** (a purchase of the offer's product within 14 days of a click is booked to the webinar), **watched the recording**. The timeline of the contact shows each step (*Für Webinar angemeldet*, *Im Webinar*, *Webinar … 72 % gesehen*, *Angebot angeklickt*, *Nach dem Webinar gekauft*, *Aufzeichnung angesehen*, *verpasst*, *Frage*, *Umfrage*), and the tags of the *Anmeldung* tab are set.
+Per registration HyperLevel records: registered, **attended** (the first heartbeat while the video runs), **watch share** and **watch seconds**, **left at**, **clicked the offer**, **bought** (a purchase of the offer's product within 14 days of a click is booked to the webinar), **watched the recording**. The timeline of the contact shows each step (*Registered for webinar*, *In webinar*, *Watched 72% of webinar*, *Clicked offer*, *Bought after webinar*, *Watched recording*, *missed*, *Question*, *Poll*), and the tags of the *Registration* tab are set.
 
 Live watch time is measured by the **server's clock** from the heartbeats (every 20 seconds); what the browser reports cannot lengthen or shorten it. Only the recording trusts the reported position.
 
@@ -150,7 +150,7 @@ Team routes (login with `x-location-id`, sub-account API key or agency key; area
 ## Data protection
 
 - A registration stores name, e-mail (and optionally phone) as a **contact**, the consent time and the viewer's time zone, and the viewing data above. It is part of the contact's **export and erasure** (DSGVO): erasing a contact deletes its registrations, questions and votes.
-- **Double opt-in is optional.** Anybody can type an address into a registration page; the person then gets the confirmation with the personal link, and the link goes **only by e-mail** (for a session in the future the page itself never shows it), so a stranger cannot watch "as" somebody else. Pages limit registrations per address (20 a minute) and a hidden field catches simple bots. The registration itself is not held back, but **consent to webinar mail and SMS reminders** is recorded in the consent ledger (box text and version, time, IP network) and, if you switch on *Einstellungen → Einwilligung & Recht → Double-Opt-in → Webinar-Anmeldung*, only counts after the person clicked a confirmation link (one extra mail; trigger `consent.confirmed`). Details: [docs/consent.md](consent.md#double-opt-in).
+- **Double opt-in is optional.** Anybody can type an address into a registration page; the person then gets the confirmation with the personal link, and the link goes **only by e-mail** (for a session in the future the page itself never shows it), so a stranger cannot watch "as" somebody else. Pages limit registrations per address (20 a minute) and a hidden field catches simple bots. The registration itself is not held back, but **consent to webinar mail and SMS reminders** is recorded in the consent ledger (box text and version, time, IP network) and, if you switch on *Settings → Consent & legal → Double opt-in → Webinar registration*, only counts after the person clicked a confirmation link (one extra mail; trigger `consent.confirmed`). Details: [docs/consent.md](consent.md#double-opt-in).
 - Pages are `noindex`, `no-store`, send no referrer, and load nothing from third parties – except YouTube (privacy-enhanced domain) or Vimeo (do-not-track) when you chose those as video source.
 - The viewer link contains a signature (HMAC with the server secret); cancelling the registration revokes it.
 

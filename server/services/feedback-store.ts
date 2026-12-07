@@ -214,7 +214,7 @@ export function reporterContact(app: App, locationId: string, user: { email: str
   return upsertContact(app, locationId, { email: user.email, ...splitName(user.name) }, { source: 'GoHigh-App', tags: ['GoHigh-Nutzer'], quiet: true }).contact.id;
 }
 
-const ROLE_LABEL = (u: Pick<User, 'role' | 'permissions'>) => (u.role === 'admin' ? 'Agentur-Admin' : u.permissions ? 'Kunden-Login (eingeschränkt)' : 'Kunden-Login');
+const ROLE_LABEL = (u: Pick<User, 'role' | 'permissions'>) => (u.role === 'admin' ? 'Agency admin' : u.permissions ? 'Limited customer login' : 'Customer login');
 export const roleLabel = ROLE_LABEL;
 
 export interface NewItem {
@@ -252,7 +252,7 @@ export function readFile(app: App, fileRow: any): Buffer | null {
   return existsSync(path) ? readFileSync(path) : null;
 }
 
-const SEVERITY_TEXT: Record<string, string> = { gering: "Minor", mittel: 'Stört bei der Arbeit', hoch: 'Blockiert mich', kritisch: "Critical" };
+const SEVERITY_TEXT: Record<string, string> = { gering: "Minor", mittel: 'Disrupts my work', hoch: 'Blocks my work', kritisch: "Critical" };
 
 /** Creates the ticket in the support sub-account and the feedback row. */
 export function createItem(app: App, input: NewItem): FeedbackRow {

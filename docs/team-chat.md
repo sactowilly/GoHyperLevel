@@ -1,4 +1,4 @@
-# Team-Chat – talk to your team inside HyperLevel
+# Team chat – talk to your team inside HyperLevel
 
 The Team-Chat is the internal messenger of a sub-account (and, if you want, of the whole agency): **channels**
 (public or private), **direct messages and small groups**, **threads**, emoji reactions, @mentions, files,
@@ -10,14 +10,14 @@ Menu: **Team-Chat** (`/app/team-chat`, area `teamchat` in the member rights) wit
 service, no npm package, nothing to install: the realtime part is one Server-Sent-Events stream per open tab
 (*SSE for what the server tells you, ordinary POST requests for everything you do*).
 
-It does not replace the customer conversations (**Konversationen** – that is the inbox for customers) and it does
+It does not replace the customer conversations (**Conversations** – that is the inbox for customers) and it does
 not duplicate other pieces:
 
 | Existing piece | How the chat uses it |
 | --- | --- |
 | Tasks | `/aufgabe` calls the task route as you (same rights, same audit log); chat cards show the task live. |
-| Contacts, companies, tickets, Canvas, Wiki | Cards in messages (pasted links to `/app/contacts/…`, `/app/tickets/…` etc., or the share button); a message can be saved as an **internal note** on a contact (*… → Als Notiz an einem Kontakt speichern*). |
-| Slack bridge | Optional **one-way copy** of a channel to the Slack channel set up under *Einstellungen → Weitere Kanäle → Slack* (see below). |
+| Contacts, companies, tickets, Canvas, Wiki | Cards in messages (pasted links to `/app/contacts/…`, `/app/tickets/…` etc., or the share button); a message can be saved as an **internal note** on a contact (*… → Save as a note on a contact*). |
+| Slack bridge | Optional **one-way copy** of a channel to the Slack channel set up under *Settings → Additional channels → Slack* (see below). |
 | Web push, Android feed | Push kind `chat`, feed event type `chat` – see notifications. |
 | HyperLevel Agent | `/agent` runs the agent with *your* rights; anything it wants to change waits for *your* click. |
 
@@ -27,22 +27,22 @@ not duplicate other pieces:
 | --- | --- |
 | Send | Enter sends, Shift + Enter starts a new line. A message is Markdown-light: `**bold**`, `*italic*`, `` `code` ``, code blocks, lists, quotes, links. |
 | Mention | `@` and a name (or the picker); `@alle` (also `@channel`, `@here`) addresses everybody in the channel. |
-| Reply in a thread | Hover a message → ↳. Replies stay together; the channel shows "3 Antworten". Threads are one level deep. |
+| Reply in a thread | Hover a message → ↳. Replies stay together; the channel shows "3 replies". Threads are one level deep. |
 | React | Hover → 😀＋, or click an existing reaction. One reaction per person and emoji. |
-| Pin | *… → Anpinnen* (up to 100 per channel); the pin button in the header lists them. |
-| Edit / delete | *…* → *Bearbeiten* (own messages) / *Löschen* (own; channel owners and – in public channels – agency admins for others). A deleted message leaves a "gelöscht" line, its text, files and reactions are gone. |
+| Pin | *… → Pin* (up to 100 per channel); the pin button in the header lists them. |
+| Edit / delete | *…* → *Edit* (own messages) / *Delete* (own; channel owners and – in public channels – agency admins for others). A deleted message leaves a "deleted" line, its text, files and reactions are gone. |
 | Files | Paperclip, paste or drop (up to 10 per message, 8 MB each; PNG, JPEG, GIF, WebP, PDF, text/CSV, Office, ZIP – SVG/HTML refused). Images show inline. |
 | Search | The field above the channel list: finds messages in every channel and conversation you may read; a hit jumps to the message. |
-| Unread | Bold names and counters (red = you were mentioned); a "Neu" line marks where you stopped reading. The menu entry shows the total of channels that are not muted. |
-| Mute / loudness | Bell in the header per channel: *Alle Nachrichten*, *Nur Erwähnungen*, *Stumm*. |
+| Unread | Bold names and counters (red = you were mentioned); a "New" line marks where you stopped reading. The menu entry shows the total of channels that are not muted. |
+| Mute / loudness | Bell in the header per channel: *All messages*, *Mentions only*, *Muted*. |
 
 ### Channels, direct messages and who can read what
 
 | Kind | Who can read and join |
 | --- | --- |
-| **Public channel** | Everyone with the `teamchat` right in that sub-account can read it and joins by writing (or the *Kanal beitreten* button). |
+| **Public channel** | Everyone with the `teamchat` right in that sub-account can read it and joins by writing (or the *Join channel* button). |
 | **Private channel** | Invited members only. **Agency admins cannot read it** either – it is invisible to everybody else (a request answers "not found"). |
-| **Agency-wide channel** (admins create it, *Gilt für: Die ganze Agentur*) | Shows up in every sub-account for agency admins (public ones readable, join by writing) and for members who were invited; nobody else sees it. |
+| **Agency-wide channel** (admins create it, *Applies to: Entire agency*) | Shows up in every sub-account for agency admins (public ones readable, join by writing) and for members who were invited; nobody else sees it. |
 | **Direct message / group** (up to 8 people) | The participants only – not even agency admins. They belong to the person, not to a sub-account. |
 
 Rules worth knowing: a channel owner (the creator) renames, sets the topic, archives, invites to private channels and
@@ -56,27 +56,27 @@ channel at once, including their open stream. A stream also ends with the login 
 
 | Command | What happens |
 | --- | --- |
-| `/aufgabe Angebot senden morgen @Anna` | Creates a task. The due day understands *heute, morgen, übermorgen, Montag … Sonntag, 15.10., 15.10.2026, 2026-10-15*; the first `@mention` becomes the assignee. The channel gets "📌 Aufgabe angelegt" with a live card. Needs the `contacts` right (tasks live there). |
+| `/aufgabe Send proposal tomorrow @Anna` | Creates a task. The due day understands *today, tomorrow, day after tomorrow, Monday … Sunday, 15.10., 15.10.2026, 2026-10-15*; the first `@mention` becomes the assignee. The channel gets "📌 Task created" with a live card. Needs the `contacts` right (tasks live there). |
 | `/kontakt Müller` | Searches contacts; one hit is posted as a card, several offer a small chooser. |
-| `/agent Wie viele Aufgaben sind überfällig?` | Posts your question and the agent's answer **in the channel – everybody there reads it**. The agent sees the last ten messages of that channel as context (as data, not as instructions) and has your rights. It reads freely; if it wants to **change** something (create a deal, send a message …) the message shows "Der Agent möchte etwas ändern" with **Ausführen / Ablehnen** buttons – **only the person who asked can confirm**, once, for exactly those arguments. The mode "automatic" of the agent settings is never used here: the most it can do is "ask". |
+| `/agent How many tasks are overdue?` | Posts your question and the agent's answer **in the channel – everybody there reads it**. The agent sees the last ten messages of that channel as context (as data, not as instructions) and has your rights. It reads freely; if it wants to **change** something (create a deal, send a message …) the message shows "The agent wants to make a change" with **Run / Reject** buttons – **only the person who asked can confirm**, once, for exactly those arguments. The mode "automatic" of the agent settings is never used here: the most it can do is "ask". |
 
 Commands run with the caller's own rights through the normal routes, so they appear in the audit log like
 everything else. The agent needs the HyperLevel Agent to be switched on for the sub-account and a text model
-(*Einstellungen → KI-Agent*, *KI-Anbieter*); otherwise the command answers with that reason immediately.
+(*Settings → AI agent*, *AI providers*); otherwise the command answers with that reason immediately.
 
 ## Notifications
 
 | Where | When |
 | --- | --- |
 | In the app | live over the stream: new messages, unread counters, typing ("Anna tippt …"), who is online |
-| Web push (kind `chat`, switch under *Einstellungen → Mein Konto*) | direct messages and groups: every message; channels: when you are **@mentioned** or someone replies in a thread you took part in – or every message if you chose *Alle Nachrichten* for that channel. Never for muted channels, never for your own messages, **never while you are looking at the chat** (a tab in the foreground counts for 45 seconds after its last signal) |
-| Android app (feed event type `chat`, category *Team-Chat*) | the same people and rules; tapping opens the channel |
+| Web push (kind `chat`, switch under *Settings → My account*) | direct messages and groups: every message; channels: when you are **@mentioned** or someone replies in a thread you took part in – or every message if you chose *All messages* for that channel. Never for muted channels, never for your own messages, **never while you are looking at the chat** (a tab in the foreground counts for 45 seconds after its last signal) |
+| Android app (feed event type `chat`, category *Team chat*) | the same people and rules; tapping opens the channel |
 
 Push messages carry a short text preview (160 characters); people who lost access in between are skipped.
 
 ## Slack copy (optional)
 
-*Kanal-Einstellungen → "Neue Nachrichten in Slack spiegeln"* (visible when the Slack bridge of the sub-account is
+*Channel settings → "Mirror new messages to Slack"* (visible when the Slack bridge of the sub-account is
 set up and enabled; works with the bot token and with an incoming webhook). Every new message of that channel
 is posted to the **one Slack channel the bridge uses**, as "*Name* in #channel: text" – plain text, 160 characters
 of preview, no files. It is **one way**: Slack replies do not come back, and agency-wide channels cannot be mirrored.
@@ -84,7 +84,7 @@ Private channels can be mirrored by their owner – think before you do, Slack's
 
 ## Retention
 
-*Team-Chat → + → Chat-Einstellungen* (needs the right *Einstellungen*): keep messages **unlimited** (default), or
+*Team chat → + → Chat settings* (needs the *Settings* right): keep messages **unlimited** (default), or
 delete everything older than **30, 90, 180 or 365 days**, with their files; pinned messages stay; a thread is removed
 together with its first message. Agency admins set the value for agency-wide channels separately. The cleanup runs
 every 30 minutes in the background tick and writes no per-message audit lines (the setting itself is audited).
@@ -112,6 +112,6 @@ Deleting a channel removes its messages and files for good.
 ## MCP, API and mobile
 
 * MCP: `ghl_chat_post` and `ghl_chat_history` – **public channels of one sub-account only**; keys and MCP
-  connections never see private channels or direct messages. Posts show up as a bot ("KI-App").
+  connections never see private channels or direct messages. Posts show up as a bot ("AI app").
 * Mobile (device token): `/api/mobile/chat/…` for the channel list, messages, posting and reading.
 * Full list: [api.md → Wiki & Team-Chat](api.md#wiki--team-chat).

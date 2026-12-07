@@ -19,23 +19,23 @@ HyperLevel speaks MCP revision 2026-07-28 with three of its new extensions – c
 
 - **Skills:** the server brings its own instructions – how to work with sub-accounts, invoices (GoBD), deals, appointments, social posts and saving insights. The client loads a skill only when it needs it, so it costs no context. **Your own skills:** create a wiki space named **Skills** in a sub-account; every page in it becomes a skill (title = name, first paragraph = when to use it). That is how an agency teaches the assistant its own processes, without code.
 - **Background tasks:** images, videos, audio, transcriptions and migrations run as a task – the assistant gets a ticket, you keep chatting, and it fetches the result when it is ready.
-- **Confirmation:** before sending, deleting, paying or publishing, the client shows a question from HyperLevel ("„Projektdatei löschen“ ausführen?"), deleting needs `LÖSCHEN` typed in. This also covers compact mode, where every tool runs through `ghl_execute`.
+- **Confirmation:** before sending, deleting, paying or publishing, the client shows a question from HyperLevel ("Run “Delete project file”?"), deletion requires typing `DELETE`. This also covers compact mode, where every tool runs through `ghl_execute`.
 - **File uploads (beta):** `ghl_upload_file` takes a file straight from the client, not through the chat. Claude only sends files to connectors from its directory, so for now this works with clients that send `file.data`.
 
 Details for developers: [MCP 2026-07-28](api.md#mcp-2026-07-28-skills-tasks-confirmations-file-uploads).
 
 ## Where
 
-- **Settings → KI-Werkzeuge** (per sub-account): for everyone with the *Einstellungen* (settings) area – also client logins. Keys created here are always **sub-account keys** (`pghl_…`): they only reach this one sub-account. A client login can never get an agency key.
-- **Agency → KI-Werkzeuge** (admins only): **agency keys** (`pghla_…`, "read only" or "read & write") for all sub-accounts, agency-wide OAuth connections and the default AI provider of the [AI assistant](ai-assistant.md#ai-provider-anthropic-or-openai).
+- **Settings → AI tools** (per sub-account): for everyone with the *Settings* area – also client logins. Keys created here are always **sub-account keys** (`pghl_…`): they only reach this one sub-account. A client login can never get an agency key.
+- **Agency → AI tools** (admins only): **agency keys** (`pghla_…`, "read only" or "read & write") for all sub-accounts, agency-wide OAuth connections and the default AI provider of the [AI assistant](ai-assistant.md#ai-provider-anthropic-or-openai).
 
 The page shows your exact MCP address, copy-paste setup for every tool (with the new key filled in), a connection test, all keys with "last used", and the apps connected via OAuth. Keys and connections can be revoked there at any time – access ends immediately.
 
 ## Create a key
 
-1. Settings → KI-Werkzeuge → pick the tool (Codex, Claude Code, Cursor, other) and a device name, e.g. "Laptop".
-2. **Schlüssel erzeugen** creates a key named "Codex – Laptop". It is shown **only once** – set it up right away or store it in your password manager.
-3. **Verbindung testen** runs a real MCP `initialize` + `tools/list` against your instance with that key, exactly like Codex or Claude Code would, and shows the server, protocol version and number of tools.
+1. Settings → AI tools → pick the tool (Codex, Claude Code, Cursor, other) and a device name, e.g. "Laptop".
+2. **Create key** creates a key named "Codex – Laptop". It is shown **only once** – set it up right away or store it in your password manager.
+3. **Test connection** runs a real MCP `initialize` + `tools/list` against your instance with that key, exactly like Codex or Claude Code would, and shows the server, protocol version and number of tools.
 
 HyperLevel stores only a SHA-256 hash of each key.
 
@@ -116,12 +116,12 @@ Then enable "gohigh" under Cursor Settings → MCP.
 Move your Claude work into HyperLevel – one sub-account per project, with its instructions, knowledge files and chat links:
 
 1. **Connect with agency scope.** Add the custom connector as above; on the consent screen (`/app/oauth-consent`) sign in as an
-   admin, pick **Ganze Agentur** (agency) and **read & write**. Only an agency connection sees `ghl_import_claude_project`.
+   admin, pick **Ganze Agency** (agency) and **read & write**. Only an agency connection sees `ghl_import_claude_project`.
 2. **claude.ai Projects.** Open the project in claude.ai and ask, for example: *"Call ghl_import_claude_project with this project's
    name, its instructions and description, every knowledge file (path + content) and links to the chats and artifacts that matter."*
    The tool finds the sub-account with exactly that name or creates it, stores the instructions as `CLAUDE.md` (and in the profile's
    notes when they are empty), the knowledge files as [project files](#project-files) (source `claude-project`) and the links under
-   *Berichte & Artefakte*. Running it again with the same input changes nothing – files are matched by path, links by URL, and notes
+   *Reports & artifacts*. Running it again with the same input changes nothing – files are matched by path, links by URL, and notes
    you wrote yourself are never overwritten. Binary files go as Base64 (`data`); one MCP call can be about 12 MB, so hand in big
    knowledge bases in several `ghl_upload_files` calls afterwards.
 3. **Claude Desktop / Claude Code repos.** In the repository ask: *"Upload the files that matter for this project (README, CLAUDE.md,
@@ -129,7 +129,7 @@ Move your Claude work into HyperLevel – one sub-account per project, with its 
    (`docs/plan.md`); a later upload of the same path replaces the file, unchanged files stay as they are. Link the session itself with
    `ghl_update_project` (`claude_sessions`).
 
-The result lands in **Projekt → Dateien** (path, size, last change, download, delete) next to *Berichte & Artefakte*.
+The result lands in **Project → Files** (path, size, last change, download, delete) next to *Reports & artifacts*.
 
 ## Project files
 
@@ -137,7 +137,7 @@ Every sub-account has a small file store for whatever belongs to a project: text
 and 25 MB per call**, and `PGHL_PROJECT_FILES_MB` per sub-account (default 1024 MB, `0` = no cap of its own; in the hosted cloud the
 files also count against the plan's media storage). Paths are relative and normalised (`./a//b` → `a/b`); absolute drive paths, empty
 segments and `..` are refused. Downloads are always attachments with `nosniff` and a sandbox CSP – an uploaded HTML or SVG file never
-runs on your domain. Who may see them: logins with the *Einstellungen* area of the sub-account, its keys and MCP connections.
+runs on your domain. Who may see them: logins with the *Settings* area of the sub-account, its keys and MCP connections.
 
 MCP tools: `ghl_upload_files` (`files: [{path, content}` or `{path, data: Base64}, mime?]`, `source`), `ghl_list_files` (`prefix`),
 `ghl_read_file` (metadata, plus the text of text files up to 1 MB), `ghl_delete_file`. REST: [docs/api.md](api.md#project-files).
@@ -157,13 +157,13 @@ the router sees them. The HyperLevel Agent treats a `GET` as a read and everythi
 
 ## AGENTS.md / CLAUDE.md
 
-The KI-Werkzeuge page has a ready-made snippet for your repositories' `AGENTS.md` (Codex) or `CLAUDE.md` (Claude Code). It tells the agent which HyperLevel tools exist (project profile, contacts, deals, tasks, inbox, drafts), which sub-account the connection is scoped to, that `ghl_send_message` really sends (ask first), and to link its Codex task or Claude session to the project with `ghl_update_project` (`codex_sessions` / `claude_sessions`).
+The AI tools page has a ready-made snippet for your repositories' `AGENTS.md` (Codex) or `CLAUDE.md` (Claude Code). It tells the agent which HyperLevel tools exist (project profile, contacts, deals, tasks, inbox, drafts), which sub-account the connection is scoped to, that `ghl_send_message` really sends (ask first), and to link its Codex task or Claude session to the project with `ghl_update_project` (`codex_sessions` / `claude_sessions`).
 
 ## Connected apps and revoking
 
-"Verbundene Apps (OAuth)" lists every app connected via OAuth with its rights, who allowed it and when it was last used. **Trennen** ends the connection at once (all its tokens). Apps can also sign out themselves via the revocation endpoint.
+"Connected apps (OAuth)" lists every app connected via OAuth with its rights, who allowed it and when it was last used. **Disconnect** ends the connection at once (all its tokens). Apps can also sign out themselves via the revocation endpoint.
 
-A connection also ends by itself when the login that allowed it is deleted, loses access to the sub-account or loses the *Einstellungen* area (or, for agency connections, is no longer an admin).
+A connection also ends by itself when the login that allowed it is deleted, loses access to the sub-account or loses the *Settings* area (or, for agency connections, is no longer an admin).
 
 ## Security model
 
@@ -189,18 +189,18 @@ Endpoints for developers: [docs/api.md](api.md#oauth-for-mcp-clients).
 
 ## Codex tasks per project
 
-Like Claude sessions, a project profile can link Codex tasks: **Projekt → Codex-Aufgaben** takes any `https://chatgpt.com/codex/…` link (task or environment) or a bare task id (`task_e_…`). The **Codex** button next to **Claude** opens it from the project page, the project switcher and the project overview; **Ctrl+K** lists "Codex: <project>". Over MCP: `ghl_update_project` with `codex_sessions: [{label, url}]`.
+Like Claude sessions, a project profile can link Codex tasks: **Project → Codex tasks** takes any `https://chatgpt.com/codex/…` link (task or environment) or a bare task id (`task_e_…`). The **Codex** button next to **Claude** opens it from the project page, the project switcher and the project overview; **Ctrl+K** lists "Codex: <project>". Over MCP: `ghl_update_project` with `codex_sessions: [{label, url}]`.
 
 Documents and the agency inbox accept chatgpt.com links too: Codex tasks are filed as sessions (source "Codex"), ChatGPT canvases as artifacts, shared chats as documents – recognised automatically when `kind`/`source` are left out.
 
 ## GitHub issues for Codex (workflow action)
 
-Workflow action **"GitHub-Issue für Codex anlegen"**: creates an issue in a repository with your title and description, the contact's name, e-mail, company and a link back to the CRM, and a last line `@codex <your instruction>`, so Codex cloud picks the issue up as a task.
+Workflow action **"Create GitHub issue for Codex"**: creates an issue in a repository with your title and description, the contact's name, e-mail, company and a link back to the CRM, and a last line `@codex <your instruction>`, so Codex cloud picks the issue up as a task.
 
-1. Settings → KI-Werkzeuge → **GitHub für Codex**: a fine-grained GitHub token with "Issues: read & write" for the repositories (stored encrypted, never shown again) and a default repository (`owner/name`). **Zugriff prüfen** checks token and repository without creating anything.
+1. Settings → AI tools → **GitHub for Codex**: a fine-grained GitHub token with "Issues: read & write" for the repositories (stored encrypted, never shown again) and a default repository (`owner/name`). **Check access** checks token and repository without creating anything.
 2. The repository must have the **Codex GitHub integration** enabled (connect GitHub in Codex at chatgpt.com/codex and allow the repository) – otherwise the issue is created but nobody picks it up.
 3. In a workflow, add the step, set title, description, the instruction for Codex and optional labels (merge fields like `{{contact.first_name}}` work everywhere). The contact's timeline gets an entry with the issue link.
 
 ## OpenAI as AI provider
 
-The AI assistant (reply suggestions, summaries, chat bot, workflow "KI-Text", phone agent, video recycling, app dictation) can run on OpenAI instead of Claude – per sub-account with an agency default. See [docs/ai-assistant.md](ai-assistant.md#ai-provider-anthropic-or-openai).
+The AI assistant (reply suggestions, summaries, chat bot, workflow "AI text", phone agent, video recycling, app dictation) can run on OpenAI instead of Claude – per sub-account with an agency default. See [docs/ai-assistant.md](ai-assistant.md#ai-provider-anthropic-or-openai).

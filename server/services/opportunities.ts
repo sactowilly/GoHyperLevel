@@ -6,7 +6,7 @@ import { getContact, logActivity } from './contacts.js';
 export const OPP_STATUSES = ['open', 'won', 'lost', 'abandoned'] as const;
 
 /** Reasons offered when a deal is lost, until a pipeline brings its own list (pipelines.lost_reasons). */
-export const DEFAULT_LOST_REASONS = ['Preis zu hoch', 'Kein Budget', 'Mitbewerber gewählt', 'Kein Bedarf mehr', "No response", 'Zeitpunkt passt nicht', "Other"];
+export const DEFAULT_LOST_REASONS = ['Price too high', 'No budget', 'Chose a competitor', 'No longer needed', 'No response', 'Bad timing', 'Other'];
 /** Reason of a deal that a workflow, which has no person to ask, marks as lost. */
 export const AUTO_LOST_REASON = 'Per Automation';
 export const DEAL_CURRENCIES = ['EUR', 'USD', 'CHF', 'GBP'];
