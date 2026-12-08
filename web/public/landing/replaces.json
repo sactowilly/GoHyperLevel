@@ -16,10 +16,10 @@
  "rows": [
   {
    "id": "crm",
-   "label_de": "CRM & Pipelines",
+   "label_de": "CRM & pipelines",
    "label_en": "CRM & pipelines",
    "coverage": "full",
-   "coverage_note_de": "Kontakte, Firmen, Custom Objects, mehrere Pipelines mit gewichtetem Forecast, Lead-Scoring; keine Gebühr pro Nutzer.",
+   "coverage_note_de": "Contacts, companies, custom objects, multiple pipelines with weighted forecast, lead scoring; no per-user fee.",
    "coverage_note_en": "Contacts, companies, custom objects, multiple pipelines with weighted forecast, lead scoring; no per-user fee.",
    "tools": [
     {
@@ -27,27 +27,27 @@
      "plan": "Starter",
      "price_month": 20,
      "currency": "USD",
-     "billing": "monatlich, pro Platz (7 $ jährlich abgerechnet laut Seite)",
+     "billing": "monthly, per seat (7 $ billed annually according to page)",
      "source": "https://www.hubspot.com/pricing/sales/starter",
-     "note": "EUR-Preis auf hubspot.de nur per JavaScript, nicht abrufbar; kostenloses CRM mit 1 Pipeline vorhanden"
+     "note": "EUR pricing on hubspot.de is loaded with JavaScript and could not be retrieved; a free CRM plan with one pipeline is available."
     },
     {
      "name": "Pipedrive",
      "plan": "Lite",
      "price_month": 24,
      "currency": "EUR",
-     "billing": "monatlich, pro Nutzer (14 € jährlich abgerechnet)",
+     "billing": "monthly, per user (14 € billed annually)",
      "source": "https://www.pipedrive.com/de/pricing",
-     "note": "EUR-Werte aus den eingebetteten pricingData der Preisseite (lite_monthly_v2 / lite_annual_v2)"
+     "note": "EUR values come from the page's embedded pricingData (lite_monthly_v2 / lite_annual_v2)."
     },
     {
      "name": "Zoho CRM",
      "plan": "Standard",
      "price_month": 20,
      "currency": "EUR",
-     "billing": "monatlich, pro Nutzer (14 € jährlich abgerechnet)",
+     "billing": "monthly, per user (14 € billed annually)",
      "source": "https://www.zoho.com/de/crm/zohocrm-pricing.html",
-     "note": "EUR-Werte aus der Preisdatei der Seite (zoho.com/sites/zweb/json/pricing/crm-pricing-val.json); Standard enthält mehrere Pipelines; Free-Edition für 3 Nutzer vorhanden"
+     "note": "EUR values come from the page's pricing file (zoho.com/sites/zweb/json/pricing/crm-pricing-val.json); Standard includes multiple pipelines; a free edition is available for three users."
     }
    ],
    "min_price": 20,
@@ -68,10 +68,10 @@
   },
   {
    "id": "funnels",
-   "label_de": "Sales-Funnels & Landingpages",
+   "label_de": "Sales funnels & landing pages",
    "label_en": "Sales funnels & landing pages",
    "coverage": "full",
-   "coverage_note_de": "Drag-and-drop-Builder, Funnel-Schritte, Order-Bump, One-Click-Upsell, A/B-Tests, Funnel-Analytics; kein KI-Seitengenerator.",
+   "coverage_note_de": "Drag-and-drop builder, funnel steps, order bump, one-click upsell, A/B tests, funnel analytics; no AI page generator.",
    "coverage_note_en": "Drag-and-drop builder, funnel steps, order bump, one-click upsell, A/B tests, funnel analytics; no AI page generator.",
    "tools": [
     {
@@ -79,25 +79,25 @@
      "plan": "Launch",
      "price_month": 97,
      "currency": "USD",
-     "billing": "monatlich",
+     "billing": "monthly",
      "source": "https://www.clickfunnels.com/pricing",
-     "note": "Reused from competitors.json (verified 2026-10-09)"
+     "note": "Reused from competitors.json (verified 2026-10-09)."
     },
     {
      "name": "systeme.io",
      "plan": "Startup",
      "price_month": 17,
      "currency": "USD",
-     "billing": "monatlich",
+     "billing": "monthly",
      "source": "https://systeme.io/pricing",
-     "note": "Reused from competitors.json (verified 2026-10-09); free plan with 3 funnels exists"
+     "note": "Reused from competitors.json (verified 2026-10-09); a free plan with three funnels is available."
     },
     {
      "name": "Leadpages",
      "plan": "Grow",
      "price_month": 99,
      "currency": "USD",
-     "billing": "monatlich (79 $ jährlich abgerechnet)",
+     "billing": "monthly (79 $ billed annually)",
      "source": "https://www.leadpages.com/pricing"
     }
    ],
@@ -119,10 +119,10 @@
   },
   {
    "id": "website",
-   "label_de": "Website-Builder inkl. Blog",
+   "label_de": "Website builder incl. blog",
    "label_en": "Website builder incl. blog",
    "coverage": "full",
-   "coverage_note_de": "Websites mit CMS-Sammlungen, eigener Domain inkl. TLS, SEO-Feldern und Blog (Markdown-Editor, RSS, Planung).",
+   "coverage_note_de": "Websites with CMS collections, custom domain incl. TLS, SEO fields and a blog (Markdown editor, RSS, scheduling).",
    "coverage_note_en": "Websites with CMS collections, custom domain incl. TLS, SEO fields and a blog (Markdown editor, RSS, scheduling).",
    "tools": [
     {
@@ -130,27 +130,27 @@
      "plan": "Light",
      "price_month": 17,
      "currency": "USD",
-     "billing": "jährlich abgerechnet (Monatspreis bei monatlicher Zahlung nur im Checkout)",
+     "billing": "Billed annually (monthly price shown only at checkout when paying monthly)",
      "source": "https://www.wix.com/plans",
-     "note": "Seite zeigt Preise standortabhängig; unser Abruf zeigte 17,77 $ inkl. GST, die US-Seite laut Suche 17 $"
+     "note": "Pricing varies by region; our request showed $17.77 including GST, while search results showed $17 on the U.S. page."
     },
     {
      "name": "Squarespace",
      "plan": "Basic",
      "price_month": 25,
      "currency": "USD",
-     "billing": "monatlich (19 $ jährlich abgerechnet)",
+     "billing": "monthly (19 $ billed annually)",
      "source": "https://www.squarespace.com/pricing",
-     "note": "Blog in allen Plänen; Basic mit 7 % Gebühr auf verkaufte Inhalte"
+     "note": "A blog is included in all plans; Basic charges a 7% fee on sold content."
     },
     {
      "name": "Webflow",
      "plan": "Premium (Site-Plan mit CMS)",
      "price_month": 39,
      "currency": "USD",
-     "billing": "monatlich (25 $ jährlich abgerechnet)",
+     "billing": "monthly (25 $ billed annually)",
      "source": "https://webflow.com/pricing",
-     "note": "Basic (25 $) hat kein CMS/Blog"
+     "note": "Basic ($25) has no CMS or blog."
     }
    ],
    "min_price": 17,
@@ -171,10 +171,10 @@
   },
   {
    "id": "forms",
-   "label_de": "Formulare, Umfragen & Quizze",
+   "label_de": "Forms, surveys & quizzes",
    "label_en": "Forms, surveys & quizzes",
    "coverage": "full",
-   "coverage_note_de": "Mehrstufige Formulare mit Logik, Datei-Upload, Unterschrift, NPS, Bewertungs- und Rechenfeldern (Quiz-Funnels), Zahlungsfeld.",
+   "coverage_note_de": "Multi-step forms with logic, file upload, signature, NPS, scoring and calculator fields (quiz funnels), payment field.",
    "coverage_note_en": "Multi-step forms with logic, file upload, signature, NPS, scoring and calculator fields (quiz funnels), payment field.",
    "tools": [
     {
@@ -182,27 +182,27 @@
      "plan": "Basic",
      "price_month": 39,
      "currency": "USD",
-     "billing": "monatlich (28 $ jährlich abgerechnet)",
+     "billing": "monthly (28 $ billed annually)",
      "source": "https://www.typeform.com/pricing",
-     "note": "Free-Plan vorhanden; Vergleichstabelle der Seite nennt teils andere Werte (29/25 $), Preiskarte zeigt 39 $"
+     "note": "A free plan is available; the page's comparison table lists different values in places ($29/$25), while its pricing card shows $39."
     },
     {
      "name": "Jotform",
      "plan": "Bronze",
      "price_month": 39,
      "currency": "USD",
-     "billing": "monatlich (34 $ jährlich abgerechnet)",
+     "billing": "monthly (34 $ billed annually)",
      "source": "https://www.jotform.com/pricing/",
-     "note": "Kostenloser Starter-Plan mit Limits vorhanden"
+     "note": "A limited free Starter plan is available."
     },
     {
      "name": "SurveyMonkey",
      "plan": "Standard Monthly",
      "price_month": 149,
      "currency": "USD",
-     "billing": "monatlich (Advantage Annual: 39 $/Monat, jährlich abgerechnet)",
+     "billing": "monthly (Advantage Annual: 39 $/month, billed annually)",
      "source": "https://www.surveymonkey.com/pricing/individual/",
-     "note": "Kostenloser Basic-Plan mit Limits vorhanden"
+     "note": "A limited free Basic plan is available."
     }
    ],
    "min_price": 39,
@@ -223,10 +223,10 @@
   },
   {
    "id": "email",
-   "label_de": "E-Mail-Marketing",
+   "label_de": "Email marketing",
    "label_en": "Email marketing",
    "coverage": "full",
-   "coverage_note_de": "Kampagnen, Drag-and-drop-Designer, A/B-Tests, Zustellbarkeits-Tools, unbegrenzte Kontakte. Versand über eigenen Anbieter (SMTP, SES, Brevo usw.) – dessen Versandkosten kommen hinzu.",
+   "coverage_note_de": "Campaigns, drag-and-drop designer, A/B tests, deliverability tools, unlimited contacts. Sending via your own provider (SMTP, SES, Brevo etc.) – its sending fees apply.",
    "coverage_note_en": "Campaigns, drag-and-drop designer, A/B tests, deliverability tools, unlimited contacts. Sending via your own provider (SMTP, SES, Brevo etc.) – its sending fees apply.",
    "tools": [
     {
@@ -234,30 +234,30 @@
      "plan": "Essentials",
      "price_month": 13,
      "currency": "USD",
-     "billing": "monatlich, Einstiegspreis (500 Kontakte)",
+     "billing": "monthly, entry price (500 contacts)",
      "source": "https://mailchimp.com/pricing/marketing/",
-     "note": "Seite zeigt 13 $/Monat 'für 12 Monate'; der reguläre Folgepreis wird per JavaScript geladen; Free-Plan bis 250 Kontakte"
+     "note": "The page shows $13/month 'for 12 months'; JavaScript loads the regular renewal price; the free plan supports up to 250 contacts."
     },
     {
      "name": "ActiveCampaign",
      "plan": "Starter",
      "price_month": 19,
      "currency": "EUR",
-     "billing": "monatlich (15 € jährlich abgerechnet), 1.000 Kontakte",
+     "billing": "monthly (15 € billed annually), 1,000 contacts",
      "source": "https://www.activecampaign.com/pricing",
-     "note": "Reused from competitors.json (verified 2026-10-09)"
+     "note": "Reused from competitors.json (verified 2026-10-09)."
     },
     {
      "name": "Brevo",
      "plan": "Starter",
      "price_month": 7,
      "currency": "EUR",
-     "billing": "monatlich, ab 5.000 E-Mails/Monat",
+     "billing": "monthly, from 5,000 emails/month",
      "source": "https://www.brevo.com/pricing/",
-     "note": "Reused from competitors.json (verified 2026-10-09 via brevo.com/pricing.md); free plan with 300 emails/day exists"
+     "note": "Reused from competitors.json (verified 2026-10-09 via brevo.com/pricing.md); a free plan with 300 emails/day is available."
     }
    ],
-   "extra_costs_de": "Versandkosten beim eigenen Anbieter (z. B. SES, Brevo, Postmark).",
+   "extra_costs_de": "Sending fees at your own provider (e.g. SES, Brevo, Postmark).",
    "extra_costs_en": "Sending fees at your own provider (e.g. SES, Brevo, Postmark).",
    "min_price": 7,
    "min_currency": "EUR",
@@ -280,7 +280,7 @@
    "label_de": "SMS & WhatsApp",
    "label_en": "SMS & WhatsApp",
    "coverage": "full",
-   "coverage_note_de": "Zwei-Wege-SMS, WhatsApp Cloud API mit Vorlagen-Kampagnen, Messenger/Instagram im Posteingang. Eigener Anbieter nötig (Twilio, seven.io u. a. bzw. Meta) – Nachrichtengebühren zahlst du dort.",
+   "coverage_note_de": "Two-way SMS, WhatsApp Cloud API with template campaigns, Messenger/Instagram in the inbox. Bring your own provider (Twilio, seven.io etc. or Meta) – message fees are paid there.",
    "coverage_note_en": "Two-way SMS, WhatsApp Cloud API with template campaigns, Messenger/Instagram in the inbox. Bring your own provider (Twilio, seven.io etc. or Meta) – message fees are paid there.",
    "tools": [
     {
@@ -288,30 +288,30 @@
      "plan": "Starter",
      "price_month": 99,
      "currency": "USD",
-     "billing": "monatlich (79 $ jährlich abgerechnet), 5 Nutzer",
+     "billing": "monthly (79 $ billed annually), 5 users",
      "source": "https://respond.io/pricing",
-     "note": "WhatsApp-Gebühren von Meta nicht enthalten"
+     "note": "Meta WhatsApp fees are not included."
     },
     {
      "name": "Superchat",
      "plan": "Basic",
      "price_month": 89,
      "currency": "EUR",
-     "billing": "monatlich, netto, Mindestlaufzeit 12 Monate, 3 Nutzer",
+     "billing": "monthly, excluding VAT, minimum term 12 months, 3 users",
      "source": "https://www.superchat.com/de/preise",
-     "note": "Deutscher Anbieter; WhatsApp, SMS, Instagram, Messenger im Posteingang; Free-Plan mit 1 Nutzer vorhanden; vom Unternehmen gestartete WhatsApp-Nachrichten kosten extra"
+     "note": "German vendor; WhatsApp, SMS, Instagram and Messenger in the inbox; a free plan with one user is available; business-initiated WhatsApp messages cost extra."
     },
     {
      "name": "Textedly",
      "plan": "Basic",
      "price_month": 29,
      "currency": "USD",
-     "billing": "monatlich, 500 SMS/Monat",
+     "billing": "monthly, 500 SMS/month",
      "source": "https://www.textedly.com/pricing",
-     "note": "SMS-Marketing (USA); kostenloses Konto mit 50 SMS"
+     "note": "SMS marketing (U.S.); a free account includes 50 SMS messages."
     }
    ],
-   "extra_costs_de": "SMS- und WhatsApp-Nachrichtengebühren beim eigenen Anbieter bzw. bei Meta – wie bei den Vergleichstools auch.",
+   "extra_costs_de": "SMS and WhatsApp message fees at your own provider or Meta – as with the compared tools.",
    "extra_costs_en": "SMS and WhatsApp message fees at your own provider or Meta – as with the compared tools.",
    "min_price": 29,
    "min_currency": "USD",
@@ -331,10 +331,10 @@
   },
   {
    "id": "booking",
-   "label_de": "Terminbuchung",
+   "label_de": "Booking & appointments",
    "label_en": "Booking & appointments",
    "coverage": "full",
-   "coverage_note_de": "Buchungsseiten, Round-Robin, Gruppen-/Kurstermine, Erinnerungen per E-Mail/SMS, Zahlung bei Buchung, Google/Outlook-Sync.",
+   "coverage_note_de": "Booking pages, round robin, collective/class events, email/SMS reminders, payment at booking, Google/Outlook sync.",
    "coverage_note_en": "Booking pages, round robin, collective/class events, email/SMS reminders, payment at booking, Google/Outlook sync.",
    "tools": [
     {
@@ -342,16 +342,16 @@
      "plan": "Standard",
      "price_month": 12,
      "currency": "EUR",
-     "billing": "monatlich, pro Platz (10 € jährlich abgerechnet)",
+     "billing": "monthly, per seat (10 € billed annually)",
      "source": "https://calendly.com/pricing",
-     "note": "EUR-Preise aus den eingebetteten Preisdaten der Seite; Free-Plan mit 1 Termintyp; Round-Robin erst im Teams-Plan (20 € monatlich)"
+     "note": "EUR prices come from the page's embedded pricing data; the free plan includes one appointment type; round-robin starts with the Teams plan (€20/month)."
     },
     {
      "name": "Acuity Scheduling",
      "plan": "Starter",
      "price_month": 20,
      "currency": "USD",
-     "billing": "monatlich (16 $ jährlich abgerechnet)",
+     "billing": "monthly (16 $ billed annually)",
      "source": "https://acuityscheduling.com/signup.php"
     },
     {
@@ -359,9 +359,9 @@
      "plan": "Teams",
      "price_month": 12,
      "currency": "USD",
-     "billing": "jährlich abgerechnet, pro Nutzer (Monatspreis nicht angezeigt)",
+     "billing": "Billed annually, per user (monthly price not shown)",
      "source": "https://cal.com/pricing",
-     "note": "Kostenloser Plan für Einzelpersonen inkl. Zahlungen vorhanden; Round-Robin erst in Teams"
+     "note": "A free individual plan with payments is available; round-robin is available only in Teams."
     }
    ],
    "min_price": 12,
@@ -382,10 +382,10 @@
   },
   {
    "id": "automation",
-   "label_de": "Workflow-Automatisierung",
+   "label_de": "Workflow automation",
    "label_en": "Workflow automation",
    "coverage": "full",
-   "coverage_note_de": "140+ Trigger, 130+ Aktionen, Verzweigungen, Wartezeiten, A/B-Splits, HTTP/Webhooks. Ersetzt Zapier/Make für Abläufe rund ums CRM; für Fremd-Apps gibt es rund 20 native Schritte plus Composio (250+ Apps) – nicht die tausenden Apps von Zapier.",
+   "coverage_note_de": "140+ triggers, 130+ actions, branches, waits, A/B splits, HTTP/webhooks. Replaces Zapier/Make for CRM-centred flows; for third-party apps there are ~20 native steps plus Composio (250+ apps) – not Zapier's thousands of apps.",
    "coverage_note_en": "140+ triggers, 130+ actions, branches, waits, A/B splits, HTTP/webhooks. Replaces Zapier/Make for CRM-centred flows; for third-party apps there are ~20 native steps plus Composio (250+ apps) – not Zapier's thousands of apps.",
    "tools": [
     {
@@ -393,27 +393,27 @@
      "plan": "Professional",
      "price_month": 29.99,
      "currency": "USD",
-     "billing": "monatlich, 750 Tasks (19,99 $ jährlich abgerechnet)",
+     "billing": "monthly, 750 Tasks (19.99 $ billed annually)",
      "source": "https://zapier.com/pricing",
-     "note": "Free-Plan nur mit Zwei-Schritt-Zaps, 100 Tasks"
+     "note": "Free plan is limited to two-step Zaps and 100 tasks."
     },
     {
      "name": "Make",
      "plan": "Core",
      "price_month": 12,
      "currency": "USD",
-     "billing": "monatlich, 10.000 Credits (jährlich mind. 15 % günstiger)",
+     "billing": "monthly, 10,000 Credits (annually at least 15 % cheaper)",
      "source": "https://www.make.com/en/pricing",
-     "note": "Free-Plan mit 1.000 Credits; Seite blockt curl (403), WebFetch ging"
+     "note": "Free plan includes 1,000 credits; the page blocked curl (403), but WebFetch worked."
     },
     {
      "name": "n8n Cloud",
      "plan": "Starter",
      "price_month": 24,
      "currency": "EUR",
-     "billing": "monatlich, 2.500 Ausführungen (20 € jährlich abgerechnet)",
+     "billing": "monthly, 2,500 executions (20 € billed annually)",
      "source": "https://n8n.io/pricing/",
-     "note": "Monatspreis aus den eingebetteten Preisdaten; selbst gehostete Community Edition kostenlos"
+     "note": "Monthly price comes from the embedded pricing data; the self-hosted Community Edition is free."
     }
    ],
    "min_price": 12,
@@ -434,10 +434,10 @@
   },
   {
    "id": "ai_chat_content",
-   "label_de": "KI-Chat & Inhalte",
+   "label_de": "AI chat & content",
    "label_en": "AI chat & content",
    "coverage": "partial",
-   "coverage_note_de": "KI-Agent, KI-Mitarbeiter, Website-Chatbot und KI-Schritte sind eingebaut – das Modell kommt von einem KI-Anbieter (eigene Schlüssel oder das KI-Kontingent der Cloud). Nicht in der Summe.",
+   "coverage_note_de": "AI agent, AI employees, website chat bot and AI steps are built in – the model comes from an AI provider (your own keys or the cloud's AI allowance). Not in the total.",
    "coverage_note_en": "AI agent, AI employees, website chat bot and AI steps are built in – the model comes from an AI provider (your own keys or the cloud's AI allowance). Not in the total.",
    "tools": [
     {
@@ -445,12 +445,12 @@
      "plan": "Pro",
      "price_month": 69,
      "currency": "USD",
-     "billing": "monatlich, pro Platz (59 $ jährlich abgerechnet)",
+     "billing": "monthly, per seat (59 $ billed annually)",
      "source": "https://www.jasper.ai/pricing",
-     "note": "Strukturierte Daten der Seite tragen priceValidUntil 2025-12-31, FAQ-Text nennt dieselben Preise"
+     "note": "The page's structured data sets priceValidUntil to 2025-12-31; the FAQ lists the same prices."
     }
    ],
-   "extra_costs_de": "KI-Nutzung (Tokens) direkt beim KI-Anbieter; lokale Modelle (Ollama) kostenlos.",
+   "extra_costs_de": "AI usage (tokens) paid to the AI provider; local models (Ollama) are free.",
    "extra_costs_en": "AI usage (tokens) paid to the AI provider; local models (Ollama) are free.",
    "min_price": 69,
    "min_currency": "USD",
@@ -471,10 +471,10 @@
   },
   {
    "id": "ai_voice",
-   "label_de": "KI-Telefonagent",
+   "label_de": "AI voice agent",
    "label_en": "AI voice agent",
    "coverage": "partial",
-   "coverage_note_de": "Eingehende und ausgehende KI-Anrufe: bucht Termine, nimmt Nachrichten auf, leitet weiter; ausgehend aus einem Workflow (qualifizieren, buchen, erinnern). Eigenes Twilio-Konto und eigene TTS/STT-Schlüssel nötig.",
+   "coverage_note_de": "Inbound and outbound AI calls: books appointments, takes messages, transfers; outbound from a workflow (qualify, book, remind). Requires your own Twilio account and TTS/STT keys.",
    "coverage_note_en": "Inbound and outbound AI calls: books appointments, takes messages, transfers; outbound from a workflow (qualify, book, remind). Requires your own Twilio account and TTS/STT keys.",
    "tools": [
     {
@@ -482,7 +482,7 @@
      "plan": "Starter",
      "price_month": 79,
      "currency": "USD",
-     "billing": "monatlich, 100 Anrufer/Monat",
+     "billing": "monthly, 100 callers/month",
      "source": "https://www.goodcall.com/pricing"
     },
     {
@@ -490,21 +490,21 @@
      "plan": "AI Receptionist Pro",
      "price_month": 150,
      "currency": "USD",
-     "billing": "monatlich, ab 75 Anrufe",
+     "billing": "monthly, from 75 calls",
      "source": "https://smith.ai/pricing/ai-receptionist",
-     "note": "Free-Stufe mit 25 Anrufen/Monat vorhanden"
+     "note": "A free tier with 25 calls/month is available."
     },
     {
      "name": "fonio.ai",
      "plan": "KI Telefonassistent Solo",
      "price_month": 119,
      "currency": "EUR",
-     "billing": "monatlich, netto, 1.000 Minuten (99 € jährlich abgerechnet)",
+     "billing": "monthly, excluding VAT, 1,000 minutes (99 € billed annually)",
      "source": "https://www.fonio.ai/preise",
-     "note": "Österreichischer Anbieter; Seite zeigt 119 € durchgestrichen und 99 € 'pro Monat, jährlich abgerechnet' mit Umschalter Monatlich/Jährlich – 119 € als Monatspreis gelesen"
+     "note": "Austrian vendor; the page shows €119 crossed out and €99 'per month, billed annually' with a Monthly/Annual switch. We treated €119 as the monthly price."
     }
    ],
-   "extra_costs_de": "Twilio-Minuten und TTS/STT-Nutzung beim eigenen Anbieter.",
+   "extra_costs_de": "Twilio minutes and TTS/STT usage at your own providers.",
    "extra_costs_en": "Twilio minutes and TTS/STT usage at your own providers.",
    "min_price": 79,
    "min_currency": "USD",
@@ -524,10 +524,10 @@
   },
   {
    "id": "social",
-   "label_de": "Social-Media-Planer",
+   "label_de": "Social media planner",
    "label_en": "Social media planner",
    "coverage": "full",
-   "coverage_note_de": "Planen und Posten auf X, LinkedIn, Facebook, Instagram, Threads, Bluesky, TikTok, YouTube Shorts, Google u. a.; Kalender, KI-Entwürfe. Benötigt einen selbst gehosteten Postiz-Dienst; einfache Statistik.",
+   "coverage_note_de": "Plan and post to X, LinkedIn, Facebook, Instagram, Threads, Bluesky, TikTok, YouTube Shorts, Google and more; calendar, AI drafts. Needs a self-hosted Postiz service; basic analytics.",
    "coverage_note_en": "Plan and post to X, LinkedIn, Facebook, Instagram, Threads, Bluesky, TikTok, YouTube Shorts, Google and more; calendar, AI drafts. Needs a self-hosted Postiz service; basic analytics.",
    "tools": [
     {
@@ -535,7 +535,7 @@
      "plan": "Standard",
      "price_month": 99,
      "currency": "USD",
-     "billing": "jährlich abgerechnet (laut FAQ 'Paid plans start at $99'; Monatspreis nicht angezeigt)",
+     "billing": "billed annually (according to FAQ 'Paid plans start at $99'; monthly price not shown)",
      "source": "https://www.hootsuite.com/plans"
     },
     {
@@ -543,20 +543,20 @@
      "plan": "Essentials",
      "price_month": 5,
      "currency": "USD",
-     "billing": "jährlich abgerechnet, pro Kanal (60 $/Jahr); Monatspreis nicht im Seitentext",
+     "billing": "Billed annually, per channel ($60/year); monthly price is not shown on the page",
      "source": "https://buffer.com/pricing",
-     "note": "Preis pro verbundenem Kanal; Free-Plan mit 3 Kanälen vorhanden"
+     "note": "Price is per connected channel; a free plan with three channels is available."
     },
     {
      "name": "Later",
      "plan": "Starter",
      "price_month": 18.75,
      "currency": "USD",
-     "billing": "jährlich abgerechnet (monatliche Zahlung laut FAQ 25 % teurer)",
+     "billing": "billed annually (monthly billing according to FAQ 25 % costs more)",
      "source": "https://later.com/pricing/"
     }
    ],
-   "extra_costs_de": "Postiz läuft als eigener Dienst (Open Source, selbst gehostet).",
+   "extra_costs_de": "Postiz runs as a separate service (open source, self-hosted).",
    "extra_costs_en": "Postiz runs as a separate service (open source, self-hosted).",
    "min_price": 5,
    "min_currency": "USD",
@@ -576,10 +576,10 @@
   },
   {
    "id": "courses",
-   "label_de": "Kurse & Mitgliederbereiche",
+   "label_de": "Courses & memberships",
    "label_en": "Courses & memberships",
    "coverage": "full",
-   "coverage_note_de": "Kurse mit gehostetem Video, Drip, Quizze, Zertifikate, Kohorten, Mitgliederportal als PWA; keine Store-Apps.",
+   "coverage_note_de": "Courses with hosted video, drip, quizzes, certificates, cohorts, member portal as PWA; no store apps.",
    "coverage_note_en": "Courses with hosted video, drip, quizzes, certificates, cohorts, member portal as PWA; no store apps.",
    "tools": [
     {
@@ -587,16 +587,16 @@
      "plan": "Basic",
      "price_month": 179,
      "currency": "USD",
-     "billing": "monatlich (143 $ jährlich abgerechnet)",
+     "billing": "monthly (143 $ billed annually)",
      "source": "https://kajabi.com/pricing",
-     "note": "Reused from competitors.json (verified 2026-10-09)"
+     "note": "Reused from competitors.json (verified 2026-10-09)."
     },
     {
      "name": "Teachable",
      "plan": "Starter",
      "price_month": 39,
      "currency": "USD",
-     "billing": "monatlich (29 $ jährlich abgerechnet); 7,5 % Transaktionsgebühr",
+     "billing": "monthly (29 $ billed annually); 7,5 % transaction fee",
      "source": "https://www.teachable.com/pricing"
     },
     {
@@ -604,7 +604,7 @@
      "plan": "Basic",
      "price_month": 54,
      "currency": "USD",
-     "billing": "monatlich (40 $ jährlich abgerechnet)",
+     "billing": "monthly (40 $ billed annually)",
      "source": "https://www.thinkific.com/pricing/"
     }
    ],
@@ -629,7 +629,7 @@
    "label_de": "Communities",
    "label_en": "Communities",
    "coverage": "full",
-   "coverage_note_de": "Skool-artige Community: Feed, kostenpflichtige Stufen, Punkte/Level, Challenges, Events, Live-Calls (Jitsi), DMs, PWA mit Push.",
+   "coverage_note_de": "Skool-style community: feed, paid tiers, points/levels, challenges, events, live calls (Jitsi), DMs, PWA with push.",
    "coverage_note_en": "Skool-style community: feed, paid tiers, points/levels, challenges, events, live calls (Jitsi), DMs, PWA with push.",
    "tools": [
     {
@@ -637,7 +637,7 @@
      "plan": "Hobby",
      "price_month": 9,
      "currency": "USD",
-     "billing": "monatlich; 10 % Transaktionsgebühr (Pro: 99 $, 2,9 %)",
+     "billing": "monthly; 10 % transaction fee (Pro: 99 $, 2,9 %)",
      "source": "https://www.skool.com/pricing"
     },
     {
@@ -645,7 +645,7 @@
      "plan": "Professional",
      "price_month": 89,
      "currency": "USD",
-     "billing": "jährlich abgerechnet (Seite: 'based on annual billing'); 2 % Transaktionsgebühr",
+     "billing": "billed annually (page: 'based on annual billing'); 2 % transaction fee",
      "source": "https://circle.so/pricing"
     },
     {
@@ -653,7 +653,7 @@
      "plan": "Launch",
      "price_month": 79,
      "currency": "USD",
-     "billing": "monatlich",
+     "billing": "monthly",
      "source": "https://www.mightynetworks.com/pricing"
     }
    ],
@@ -675,10 +675,10 @@
   },
   {
    "id": "call_tracking",
-   "label_de": "Call-Tracking",
+   "label_de": "Call tracking",
    "label_en": "Call tracking",
    "coverage": "full",
-   "coverage_note_de": "Statische Nummern je Kampagne, dynamische Nummern (DNI) auf Websites, Zuordnung zur Quelle, Bericht „Anrufe nach Quelle“. Nummern und Minuten über dein eigenes Twilio-Konto.",
+   "coverage_note_de": "Static numbers per campaign, dynamic number insertion (DNI) on websites, source attribution, calls-by-source report. Numbers and minutes via your own Twilio account.",
    "coverage_note_en": "Static numbers per campaign, dynamic number insertion (DNI) on websites, source attribution, calls-by-source report. Numbers and minutes via your own Twilio account.",
    "tools": [
     {
@@ -686,16 +686,16 @@
      "plan": "Call Tracking (Lead Tracking)",
      "price_month": 50,
      "currency": "USD",
-     "billing": "ab 50 $/Monat zzgl. Nutzung, 5 Nummern, 250 Minuten (jährlich bis 10 % günstiger)",
+     "billing": "from 50 $/month plus usage, 5 Nummern, 250 minutes (annually up to 10 % cheaper)",
      "source": "https://www.callrail.com/pricing",
-     "note": "Seite ordnet 50 $ nicht eindeutig monatlicher oder jährlicher Zahlung zu"
+     "note": "The page does not clearly say whether the $50 price is monthly or annual."
     },
     {
      "name": "CallTrackingMetrics",
      "plan": "Marketing Lite",
      "price_month": 79,
      "currency": "USD",
-     "billing": "monatlich zzgl. Nutzung (65 $ jährlich abgerechnet)",
+     "billing": "monthly plus usage (65 $ billed annually)",
      "source": "https://www.ctm.com/plans-pricing/"
     },
     {
@@ -703,11 +703,11 @@
      "plan": "Call Tracking",
      "price_month": 30,
      "currency": "USD",
-     "billing": "monatlich, inkl. 30 $ Nutzungsguthaben",
+     "billing": "monthly, incl. 30 $ usage credit",
      "source": "https://www.whatconverts.com/pricing/"
     }
    ],
-   "extra_costs_de": "Nummern und Minuten im eigenen Twilio-Konto.",
+   "extra_costs_de": "Numbers and minutes in your own Twilio account.",
    "extra_costs_en": "Numbers and minutes in your own Twilio account.",
    "min_price": 30,
    "min_currency": "USD",
@@ -727,10 +727,10 @@
   },
   {
    "id": "reputation",
-   "label_de": "Bewertungsmanagement",
+   "label_de": "Reputation management",
    "label_en": "Reputation management",
    "coverage": "partial",
-   "coverage_note_de": "Bewertungsanfragen per E-Mail/SMS (auch in Massen), Bewertungen von Google, Facebook, Trustpilot, ProvenExpert, Yelp und Tripadvisor in einer Liste, KI-Antwortentwürfe, Widget. Kein Listings-Management.",
+   "coverage_note_de": "Review requests by email/SMS (also in bulk), reviews from Google, Facebook, Trustpilot, ProvenExpert, Yelp and Tripadvisor in one list, AI reply drafts, widget. No listings management.",
    "coverage_note_en": "Review requests by email/SMS (also in bulk), reviews from Google, Facebook, Trustpilot, ProvenExpert, Yelp and Tripadvisor in one list, AI reply drafts, widget. No listings management.",
    "tools": [
     {
@@ -738,16 +738,16 @@
      "plan": "—",
      "price_month": null,
      "currency": "USD",
-     "billing": "Preis nicht veröffentlicht (nur auf Anfrage)",
+     "billing": "Price not published (available on request)",
      "source": "https://birdeye.com/pricing/",
-     "note": "Nicht in Minimum/Spanne eingerechnet"
+     "note": "Not included in the minimum/range."
     },
     {
      "name": "NiceJob",
      "plan": "Starter",
      "price_month": 75,
      "currency": "USD",
-     "billing": "monatlich",
+     "billing": "monthly",
      "source": "https://get.nicejob.com/pricing"
     },
     {
@@ -755,9 +755,9 @@
      "plan": "Basic",
      "price_month": 49.99,
      "currency": "EUR",
-     "billing": "monatlich, netto (29,99 €/Monat bei jährlicher Vorauszahlung)",
+     "billing": "monthly, excluding VAT (29.99 €/month with annual prepayment)",
      "source": "https://www.provenexpert.com/de-de/funktionen-preise/",
-     "note": "Deutscher Anbieter; Google-Sterne ab Basic; Free-Plan vorhanden"
+     "note": "German vendor; Google reviews start with Basic; a free plan is available."
     }
    ],
    "min_price": 49.99,
@@ -778,10 +778,10 @@
   },
   {
    "id": "esign_quotes",
-   "label_de": "Dokumente signieren & Angebote",
+   "label_de": "Document signing & quotes",
    "label_en": "Document signing & quotes",
    "coverage": "partial",
-   "coverage_note_de": "Verträge mit E-Signatur (gezeichnet oder getippt, Audit-Trail, mehrere Unterzeichner mit Reihenfolge) und Angebote mit Varianten, die online angenommen werden. Kein Drag-and-drop-Angebotsbaukasten.",
+   "coverage_note_de": "Contracts with e-signature (drawn or typed, audit trail, several signers in order) and quotes with variants accepted online. No drag-and-drop proposal builder.",
    "coverage_note_en": "Contracts with e-signature (drawn or typed, audit trail, several signers in order) and quotes with variants accepted online. No drag-and-drop proposal builder.",
    "tools": [
     {
@@ -789,29 +789,29 @@
      "plan": "Personal",
      "price_month": 14,
      "currency": "EUR",
-     "billing": "monatlich, 5 Umschläge/Monat (9 € jährlich abgerechnet = 108 €/Jahr)",
+     "billing": "Monthly, five envelopes/month (€9 billed annually = €108/year)",
      "source": "https://ecom.docusign.com/de-DE/plans-and-pricing/esignature",
-     "note": "Monatspreis aus den eingebetteten Preisdaten der deutschen Preisseite; Standard: 39 € monatlich"
+     "note": "Monthly price comes from the embedded pricing data on the German pricing page; Standard is €39/month."
     },
     {
      "name": "PandaDoc",
      "plan": "Starter",
      "price_month": 35,
      "currency": "USD",
-     "billing": "monatlich, pro Platz (19 $ jährlich abgerechnet)",
+     "billing": "monthly, per seat (19 $ billed annually)",
      "source": "https://www.pandadoc.com/pricing/",
-     "note": "Herstellerseite antwortete mit 429 (Rate Limit); Preis über mehrere Quellen per Suche bestätigt; kostenlose eSign-Stufe vorhanden"
+     "note": "Vendor page returned 429 (rate limit); the price was confirmed by multiple search sources; a free e-signature tier is available."
     },
     {
      "name": "Proposify",
      "plan": "Build",
      "price_month": 49,
      "currency": "USD",
-     "billing": "monatlich, pro Nutzer (35 $ jährlich abgerechnet)",
+     "billing": "monthly, per user (35 $ billed annually)",
      "source": "https://www.proposify.com/pricing"
     }
    ],
-   "row_note_de": "DocuSign Personal deckt nur das Signieren ab (5 Umschläge/Monat); Angebote mit Annahme online bieten PandaDoc und Proposify.",
+   "row_note_de": "DocuSign Personal covers signing only (5 envelopes/month); online-accepted quotes come with PandaDoc and Proposify.",
    "row_note_en": "DocuSign Personal covers signing only (5 envelopes/month); online-accepted quotes come with PandaDoc and Proposify.",
    "min_price": 14,
    "min_currency": "EUR",
@@ -831,10 +831,10 @@
   },
   {
    "id": "invoicing",
-   "label_de": "Rechnungen inkl. XRechnung/ZUGFeRD & DATEV",
+   "label_de": "Invoicing incl. XRechnung/ZUGFeRD & DATEV",
    "label_en": "Invoicing incl. XRechnung/ZUGFeRD & DATEV",
    "coverage": "full",
-   "coverage_note_de": "GoBD-orientierte Nummernkreise, XRechnung 3.0, ZUGFeRD 2.3, Mahnwesen, SEPA, DATEV-Export, Live-Sync mit Lexware Office und sevDesk. Buchhaltung nur „light“, ersetzt keine Steuerkanzlei-Software.",
+   "coverage_note_de": "GoBD-style number ranges, XRechnung 3.0, ZUGFeRD 2.3, dunning, SEPA, DATEV export, live sync with Lexware Office and sevDesk. Bookkeeping is 'light' only.",
    "coverage_note_en": "GoBD-style number ranges, XRechnung 3.0, ZUGFeRD 2.3, dunning, SEPA, DATEV export, live sync with Lexware Office and sevDesk. Bookkeeping is 'light' only.",
    "tools": [
     {
@@ -842,18 +842,18 @@
      "plan": "M",
      "price_month": 12.9,
      "currency": "EUR",
-     "billing": "monatlich, netto, ohne Mindestlaufzeit (Aktion: 6,45 € für 3 Monate)",
+     "billing": "Monthly, excluding VAT, no minimum term (promotion: €6.45 for three months)",
      "source": "https://www.lexware.de/preise/",
-     "note": "E-Rechnungen (ZUGFeRD/XRechnung) erstellen erst ab Version M (S nur empfangen); Steuerberater-Zugang und elektronische Pendelakte in allen Versionen"
+     "note": "Create e-invoices (ZUGFeRD/XRechnung) from version M; version S can only receive them. Tax adviser access and a digital document exchange are included in every version."
     },
     {
      "name": "sevDesk",
-     "plan": "Rechnung",
+     "plan": "Invoice",
      "price_month": 11.9,
      "currency": "EUR",
-     "billing": "monatlich, netto (Aktion: 4,45 €; jährlich 9,90 €)",
+     "billing": "Monthly, excluding VAT (promotion: €4.45; €9.90 annually)",
      "source": "https://sevdesk.de/preise/",
-     "note": "Unbegrenzte E-Rechnungen, ZUGFeRD/XRechnung, DATEV-/ADDISON-Schnittstelle; Kostenlos-Tarif mit 3 Rechnungen/Monat"
+     "note": "Unlimited e-invoices, ZUGFeRD/XRechnung and DATEV/ADDISON integration; the free plan includes three invoices/month."
     }
    ],
    "min_price": 11.9,
@@ -874,10 +874,10 @@
   },
   {
    "id": "helpdesk",
-   "label_de": "Helpdesk & Wissensdatenbank",
+   "label_de": "Helpdesk & knowledge base",
    "label_en": "Helpdesk & knowledge base",
    "coverage": "full",
-   "coverage_note_de": "Tickets mit Pipelines, SLAs in Geschäftszeiten, Eskalation, Kundenportal, Wissensdatenbank/Help Center mit eigener Domain, CSAT/NPS.",
+   "coverage_note_de": "Tickets with pipelines, SLAs in business hours, escalation, customer portal, knowledge base/help center on your domain, CSAT/NPS.",
    "coverage_note_en": "Tickets with pipelines, SLAs in business hours, escalation, customer portal, knowledge base/help center on your domain, CSAT/NPS.",
    "tools": [
     {
@@ -885,18 +885,18 @@
      "plan": "Suite Team",
      "price_month": 69,
      "currency": "EUR",
-     "billing": "monatlich, pro Agent (55 € jährlich abgerechnet)",
+     "billing": "monthly, per agent (55 € billed annually)",
      "source": "https://www.zendesk.de/pricing/",
-     "note": "Günstigster Plan mit Help Center; SLAs laut Vergleichstabelle erst ab Suite Professional (149 € monatlich)"
+     "note": "Cheapest plan with a help center; the comparison table lists SLAs from Suite Professional (€149/month)."
     },
     {
      "name": "Freshdesk",
      "plan": "Growth",
      "price_month": 17,
      "currency": "EUR",
-     "billing": "jährlich abgerechnet, pro Agent (Monatspreis nicht angezeigt)",
+     "billing": "billed annually, per agent (monthly price not shown)",
      "source": "https://www.freshworks.com/de/freshdesk/pricing/",
-     "note": "Wissensdatenbank ab Growth; mehrere SLA-Richtlinien erst ab Pro (52 €); Free-Programm für 2 Agenten"
+     "note": "Knowledge base from Growth; multiple SLA policies from Pro (€52); free plan for two agents."
     }
    ],
    "min_price": 17,
@@ -917,10 +917,10 @@
   },
   {
    "id": "projects",
-   "label_de": "Projektmanagement inkl. Gantt & Zeiterfassung",
+   "label_de": "Project management incl. Gantt & time tracking",
    "label_en": "Project management incl. Gantt & time tracking",
    "coverage": "full",
-   "coverage_note_de": "Liste, Board, Kalender, Gantt mit kritischem Pfad, Abhängigkeiten, Auslastung, Zeiterfassung mit Freigabe bis zur Rechnung, Budgets. Keine Gebühr pro Nutzer.",
+   "coverage_note_de": "List, board, calendar, Gantt with critical path, dependencies, workload, time tracking with approval through to invoice, budgets. No per-user fee.",
    "coverage_note_en": "List, board, calendar, Gantt with critical path, dependencies, workload, time tracking with approval through to invoice, budgets. No per-user fee.",
    "tools": [
     {
@@ -928,32 +928,32 @@
      "plan": "Advanced",
      "price_month": 60.98,
      "currency": "USD",
-     "billing": "monatlich, 30,49 $ pro Nutzer, mind. 2 Nutzer (24,99 $ jährlich abgerechnet)",
+     "billing": "monthly, 30.49 $ per user, at least 2 users (24.99 $ billed annually)",
      "source": "https://asana.com/de/pricing",
      "seats_min": 2,
      "price_per_seat": 30.49,
-     "note": "Gantt/Zeitleiste ab Starter (13,49 $ monatlich), eigene Zeiterfassung erst in Advanced; Pläne für Teams ab 2 Mitgliedern (FAQ); Personal-Plan kostenlos für bis zu 2 Nutzer"
+     "note": "Gantt/timeline from Starter ($13.49/month); built-in time tracking only in Advanced; team plans start at two members (FAQ); Personal plan is free for up to two users."
     },
     {
      "name": "ClickUp",
      "plan": "Core",
      "price_month": 12,
      "currency": "USD",
-     "billing": "jährlich abgerechnet, pro Nutzer, regulärer Preis (Aktion: 8 $); ältere Tabelle derselben Seite: Unlimited 7 $ jährlich / 10 $ monatlich",
+     "billing": "Billed annually, per user, regular price ($8 promotion); an older table on the same page lists Unlimited at $7 annually / $10 monthly.",
      "source": "https://clickup.com/pricing",
      "price_per_seat": 12,
-     "note": "Unbegrenzte Gantt-Diagramme und Zeiterfassung ab Core/Unlimited; Free Forever nur mit Testkontingent"
+     "note": "Unlimited Gantt charts and time tracking from Core/Unlimited; Free Forever includes only a limited trial allowance."
     },
     {
      "name": "monday.com",
      "plan": "Pro",
      "price_month": 57,
      "currency": "USD",
-     "billing": "jährlich abgerechnet, 19 $ pro Platz, mind. 3 Plätze (monatliche Zahlung laut FAQ ohne Rabatt, Preis nicht angezeigt)",
+     "billing": "billed annually, 19 $ per seat, at least 3 seats (monthly billing according to FAQ without discount, price not shown)",
      "source": "https://monday.com/pricing",
      "seats_min": 3,
      "price_per_seat": 19,
-     "note": "Gantt ab Standard (12 $), Zeiterfassung erst in Pro"
+     "note": "Gantt from Standard ($12); time tracking only in Pro."
     }
    ],
    "min_price": 12,
@@ -974,10 +974,10 @@
   },
   {
    "id": "webinars",
-   "label_de": "Automatisierte Webinare (Evergreen)",
+   "label_de": "Automated (evergreen) webinars",
    "label_en": "Automated (evergreen) webinars",
    "coverage": "partial",
-   "coverage_note_de": "Automatisierte/Evergreen-Webinare mit Terminen, Just-in-time, Erinnerungen, Fragen, Umfragen, Angebotsbutton, Replay, Analytics. Kein Live-Streaming.",
+   "coverage_note_de": "Automated/evergreen webinars with schedules, just-in-time, reminders, Q&A, polls, offer button, replay, analytics. No live streaming.",
    "coverage_note_en": "Automated/evergreen webinars with schedules, just-in-time, reminders, Q&A, polls, offer button, replay, analytics. No live streaming.",
    "tools": [
     {
@@ -985,7 +985,7 @@
      "plan": "Monthly",
      "price_month": 199,
      "currency": "USD",
-     "billing": "monatlich (99 $ effektiv bei jährlicher Zahlung, 79 $ bei 2 Jahren)",
+     "billing": "Monthly ($99 effective with annual billing, $79 with a two-year term).",
      "source": "https://everwebinar.com/pricing/"
     },
     {
@@ -993,18 +993,18 @@
      "plan": "Basic (inkl. EverWebinar)",
      "price_month": 99,
      "currency": "USD",
-     "billing": "monatlich (79 $ jährlich abgerechnet)",
+     "billing": "monthly (79 $ billed annually)",
      "source": "https://www.webinarjam.com/pricing",
-     "note": "Laut Seite ist EverWebinar (automatisierte Webinare) in Basic, Professional und Enterprise ohne Aufpreis enthalten; Starter (49 $) ohne"
+     "note": "The page lists EverWebinar (automated webinars) at no extra cost in Basic, Professional and Enterprise; it is not included in Starter ($49)."
     },
     {
      "name": "Demio",
      "plan": "Growth",
      "price_month": null,
      "currency": "USD",
-     "billing": "Preis wird nur per JavaScript geladen, nicht abrufbar",
+     "billing": "Price is loaded only with JavaScript and could not be retrieved",
      "source": "https://demio.com/pricing",
-     "note": "Automatisierte Webinare erst ab Growth (Starter 63 $ monatlich ohne); Premium 196 $/Monat jährlich; eine Drittquelle nennt 109 $/Monat für Growth – nicht übernommen"
+     "note": "Automated webinars start at Growth (not included in Starter at $63/month); Premium is $196/month billed annually. A third-party source lists Growth at $109/month; we did not use that figure."
     }
    ],
    "min_price": 99,
@@ -1025,10 +1025,10 @@
   },
   {
    "id": "team_chat_wiki",
-   "label_de": "Team-Chat & Wiki",
+   "label_de": "Team chat & wiki",
    "label_en": "Team chat & wiki",
    "coverage": "full",
-   "coverage_note_de": "Kanäle, DMs, Threads, Reaktionen, Dateien, Suche, CRM-Karten; Wiki mit Seitenbaum, Versionen, Vorlagen, Freigabelinks. Keine Gebühr pro Nutzer.",
+   "coverage_note_de": "Channels, DMs, threads, reactions, files, search, CRM cards; wiki with page tree, versions, templates, share links. No per-user fee.",
    "coverage_note_en": "Channels, DMs, threads, reactions, files, search, CRM cards; wiki with page tree, versions, templates, share links. No per-user fee.",
    "tools": [
     {
@@ -1036,21 +1036,21 @@
      "plan": "Pro",
      "price_month": 8.75,
      "currency": "USD",
-     "billing": "monatlich, pro Person (7,25 $ jährlich abgerechnet; Aktion 50 % für 3 Monate)",
+     "billing": "monthly, per person (7.25 $ billed annually; promotion 50 % for 3 months)",
      "source": "https://slack.com/intl/de-de/pricing",
-     "note": "Deutsche Seite nennt USD; Free-Plan mit 90 Tagen Nachrichtenverlauf"
+     "note": "The German page lists USD; the free plan includes 90 days of message history."
     },
     {
      "name": "Notion",
      "plan": "Plus",
      "price_month": 12,
      "currency": "USD",
-     "billing": "monatlich, pro Mitglied (10 $ jährlich abgerechnet)",
+     "billing": "monthly, per member (10 $ billed annually)",
      "source": "https://www.notion.com/de/pricing",
-     "note": "Werte aus den eingebetteten Preisdaten (plus_monthly_usd 1200 Cent, plus_yearly_usd 12000 Cent); Free-Plan für Einzelpersonen"
+     "note": "Values come from embedded pricing data (plus_monthly_usd 1,200 cents, plus_yearly_usd 12,000 cents); free plan for individuals."
     }
    ],
-   "row_note_de": "Zeile fasst zwei Kategorien zusammen: Minimum = günstigstes Einzeltool (Slack), nicht die Summe Slack + Notion (20,75 $).",
+   "row_note_de": "Row combines two categories: minimum = cheapest single tool (Slack), not Slack + Notion (20.75 $).",
    "row_note_en": "Row combines two categories: minimum = cheapest single tool (Slack), not Slack + Notion (20.75 $).",
    "min_price": 8.75,
    "min_currency": "USD",
@@ -1073,7 +1073,7 @@
    "label_de": "Whiteboard",
    "label_en": "Whiteboard",
    "coverage": "full",
-   "coverage_note_de": "Unendliche Boards mit Formen, Pfeilen, Frames, Vorlagen, Live-Karten aus dem CRM, KI-Zeichnen, Export als PNG/SVG/PDF.",
+   "coverage_note_de": "Infinite boards with shapes, arrows, frames, templates, live CRM cards, AI drawing, PNG/SVG/PDF export.",
    "coverage_note_en": "Infinite boards with shapes, arrows, frames, templates, live CRM cards, AI drawing, PNG/SVG/PDF export.",
    "tools": [
     {
@@ -1081,18 +1081,18 @@
      "plan": "Starter",
      "price_month": 8,
      "currency": "USD",
-     "billing": "jährlich abgerechnet, pro Mitglied (monatliche Zahlung laut Seite 20 % teurer, Preis nicht angezeigt)",
+     "billing": "billed annually, per member (monthly billing according to page 20 % costs more, price not shown)",
      "source": "https://miro.com/de/pricing/",
-     "note": "Free-Plan mit 3 bearbeitbaren Boards"
+     "note": "Free plan includes three editable boards."
     },
     {
      "name": "Mural",
      "plan": "Team+",
      "price_month": 12,
      "currency": "USD",
-     "billing": "monatlich, pro Mitglied (9,99 $ jährlich abgerechnet)",
+     "billing": "monthly, per member (9.99 $ billed annually)",
      "source": "https://www.mural.co/pricing",
-     "note": "Free-Plan vorhanden"
+     "note": "Free plan available."
     }
    ],
    "min_price": 8,
@@ -1113,10 +1113,10 @@
   },
   {
    "id": "affiliate",
-   "label_de": "Affiliate-Management",
+   "label_de": "Affiliate management",
    "label_en": "Affiliate management",
    "coverage": "full",
-   "coverage_note_de": "Partnerprogramme mit %- oder Festprovision, wiederkehrend, First/Last Click, Partnerportal, Auszahlung als CSV oder SEPA.",
+   "coverage_note_de": "Affiliate programmes with % or fixed commission, recurring, first/last click, affiliate portal, payouts as CSV or SEPA.",
    "coverage_note_en": "Affiliate programmes with % or fixed commission, recurring, first/last click, affiliate portal, payouts as CSV or SEPA.",
    "tools": [
     {
@@ -1124,7 +1124,7 @@
      "plan": "Starter",
      "price_month": 49,
      "currency": "USD",
-     "billing": "monatlich (490 $/Jahr), bis 5.000 $ Affiliate-Umsatz/Monat",
+     "billing": "monthly (490 $/year), up to 5,000 $ Affiliate-revenue/month",
      "source": "https://firstpromoter.com/pricing"
     },
     {
@@ -1132,7 +1132,7 @@
      "plan": "Launch",
      "price_month": 89,
      "currency": "USD",
-     "billing": "monatlich (74 $ jährlich abgerechnet), 50 Affiliates",
+     "billing": "monthly (74 $ billed annually), 50 Affiliates",
      "source": "https://tapfiliate.com/pricing/"
     },
     {
@@ -1140,7 +1140,7 @@
      "plan": "Starter",
      "price_month": 49,
      "currency": "USD",
-     "billing": "monatlich (490 $/Jahr), bis 7.500 $ Umsatz/Monat",
+     "billing": "monthly (490 $/year), up to 7,500 $ revenue/month",
      "source": "https://www.rewardful.com/pricing"
     }
    ],
@@ -1162,10 +1162,10 @@
   },
   {
    "id": "ads",
-   "label_de": "Ads-Management (Meta & Google)",
+   "label_de": "Ads management (Meta & Google)",
    "label_en": "Ads management (Meta & Google)",
    "coverage": "full",
-   "coverage_note_de": "Kampagnen-Assistent für Meta und Google, Zielgruppen aus Smart-Listen, Regeln (z. B. pausieren bei CPL > X), Lead-Ads, Offline-Conversions, ROAS-Berichte. Kein TikTok, LinkedIn oder Microsoft Ads.",
+   "coverage_note_de": "Campaign wizard for Meta and Google, audiences from smart lists, rules (e.g. pause when CPL > X), lead ads, offline conversions, ROAS reports. No TikTok, LinkedIn or Microsoft Ads.",
    "coverage_note_en": "Campaign wizard for Meta and Google, audiences from smart lists, rules (e.g. pause when CPL > X), lead ads, offline conversions, ROAS reports. No TikTok, LinkedIn or Microsoft Ads.",
    "tools": [
     {
@@ -1173,18 +1173,18 @@
      "plan": "Starter",
      "price_month": 49,
      "currency": "USD",
-     "billing": "monatlich, bis 1.000 $ Werbebudget/Monat",
+     "billing": "monthly, up to 1,000 $ ad spend/month",
      "source": "https://adespresso.com/pricing/",
-     "note": "Laut Seite nur noch Facebook und Instagram (kein Google)"
+     "note": "The page lists only Facebook and Instagram (no Google)."
     },
     {
      "name": "Bïrch (ehem. Revealbot)",
      "plan": "Pro",
      "price_month": 99,
      "currency": "USD",
-     "billing": "monatlich, bis 10.000 $ Werbebudget (20 % Rabatt jährlich)",
+     "billing": "monthly, up to 10,000 $ ad spend (20 % discount annually)",
      "source": "https://bir.ch/pricing",
-     "note": "Automatische Regeln erst in Pro; Meta, Google, Snapchat, TikTok; Essential 49 $ ohne Regeln"
+     "note": "Automated rules are available only in Pro; Meta, Google, Snapchat and TikTok; Essential ($49) has no rules."
     }
    ],
    "min_price": 49,
@@ -1205,10 +1205,10 @@
   },
   {
    "id": "reporting",
-   "label_de": "Reporting-Dashboards",
+   "label_de": "Reporting dashboards",
    "label_en": "Reporting dashboards",
    "coverage": "partial",
-   "coverage_note_de": "Berichts-Builder mit 30+ Datenquellen, Dashboards, TV-Modus, geplante E-Mail-Berichte, über alle Sub-Accounts – aber nur für die eigenen CRM-, Funnel-, Ads- und Umsatzdaten. Keine Anbindung an Google Analytics oder Search Console.",
+   "coverage_note_de": "Report builder with 30+ sources, dashboards, TV mode, scheduled email reports, across sub-accounts – but only on its own CRM, funnel, ads and revenue data. No Google Analytics or Search Console integration.",
    "coverage_note_en": "Report builder with 30+ sources, dashboards, TV mode, scheduled email reports, across sub-accounts – but only on its own CRM, funnel, ads and revenue data. No Google Analytics or Search Console integration.",
    "tools": [
     {
@@ -1216,20 +1216,20 @@
      "plan": "Core",
      "price_month": 20,
      "currency": "USD",
-     "billing": "jährlich abgerechnet, pro Kunde (monatliche Zahlung teurer, Preis nicht angezeigt)",
+     "billing": "billed annually, per customer (monthly billing costs more, price not shown)",
      "source": "https://agencyanalytics.com/pricing",
-     "note": "85+ Marketing-Integrationen (u. a. Google Analytics/Search Console) – mehr Datenquellen als HyperLevel"
+     "note": "85+ marketing integrations (including Google Analytics/Search Console) provide more data sources than HyperLevel."
     },
     {
      "name": "DashThis",
      "plan": "Individual",
      "price_month": 54,
      "currency": "USD",
-     "billing": "monatlich, 3 Dashboards (44 $ jährlich abgerechnet)",
+     "billing": "monthly, 3 Dashboards (44 $ billed annually)",
      "source": "https://dashthis.com/pricing/"
     }
    ],
-   "row_note_de": "AgencyAnalytics und DashThis verbinden viele externe Datenquellen (GA4, Search Console, SEO, Social); HyperLevel berichtet nur über eigene Daten plus Meta/Google Ads.",
+   "row_note_de": "AgencyAnalytics and DashThis connect many external sources (GA4, Search Console, SEO, social); HyperLevel reports on its own data plus Meta/Google Ads.",
    "row_note_en": "AgencyAnalytics and DashThis connect many external sources (GA4, Search Console, SEO, social); HyperLevel reports on its own data plus Meta/Google Ads.",
    "min_price": 20,
    "min_currency": "USD",
@@ -1249,13 +1249,13 @@
   },
   {
    "id": "mcp_server",
-   "label_de": "MCP-Server für Claude, ChatGPT & Codex",
+   "label_de": "MCP server for Claude, ChatGPT & Codex",
    "label_en": "MCP server for Claude, ChatGPT & Codex",
    "coverage": "unique",
-   "coverage_note_de": "MCP-Server mit 350+ Werkzeugen und OAuth 2.1 – als Open Source und selbst hostbar nur hier. Einen MCP-Server haben auch HighLevel, HubSpot, ActiveCampaign, Kajabi, Pipedrive und Brevo.",
+   "coverage_note_de": "MCP server with 350+ tools and OAuth 2.1 – open source and self-hostable only here. HighLevel, HubSpot, ActiveCampaign, Kajabi, Pipedrive and Brevo have an MCP server too.",
    "coverage_note_en": "MCP server with 350+ tools and OAuth 2.1 – open source and self-hostable only here. HighLevel, HubSpot, ActiveCampaign, Kajabi, Pipedrive and Brevo have an MCP server too.",
    "tools": [],
-   "price_display_de": "einzigartig",
+   "price_display_de": "unique",
    "price_display_en": "unique",
    "min_price": null,
    "min_currency": null,
@@ -1264,10 +1264,10 @@
   },
   {
    "id": "mobile_app",
-   "label_de": "Mobile App",
+   "label_de": "Mobile app",
    "label_en": "Mobile app",
    "coverage": "partial",
-   "coverage_note_de": "Installierbare PWA mit Push auf allen Geräten plus Android-App als APK (13 Widgets). Keine Apps im App Store oder Play Store, keine native iOS-App; White-Label-APK selbst bauen.",
+   "coverage_note_de": "Installable PWA with push on every device plus an Android APK (13 widgets). No App Store or Play Store apps, no native iOS app; white-label APK is self-built.",
    "coverage_note_en": "Installable PWA with push on every device plus an Android APK (13 widgets). No App Store or Play Store apps, no native iOS app; white-label APK is self-built.",
    "tools": [
     {
@@ -1275,21 +1275,21 @@
      "plan": "Founder",
      "price_month": 25,
      "currency": "USD",
-     "billing": "monatlich, 1 App (15 $ jährlich abgerechnet)",
+     "billing": "monthly, 1 App (15 $ billed annually)",
      "source": "https://progressier.com/pricing",
-     "note": "PWA mit Installation und Push; Werte aus den eingebetteten Plandaten der Seite"
+     "note": "PWA installation and push notifications; values come from the page's embedded plan data."
     },
     {
      "name": "Median.co",
      "plan": "Starter",
      "price_month": null,
      "currency": "USD",
-     "billing": "Herstellerseite blockt Abruf (403); Drittquellen: einmalig 229 $ plus 179 $/Jahr – nicht übernommen",
+     "billing": "Vendor page blocks requests (403); third-party sources list $229 one-time plus $179/year, which we did not use",
      "source": "https://median.co/pricing",
-     "note": "Web-zu-App (Android/iOS) für Stores – geht über HyperLevel hinaus; nicht in Minimum/Spanne"
+     "note": "Web-to-app publishing (Android/iOS) for app stores goes beyond HyperLevel; excluded from the minimum and range."
     }
    ],
-   "row_note_de": "Vergleich mit PWA-/App-Wrapper-Diensten; CRM-Apps der Wettbewerber sind meist im Preis enthalten und kein eigener Posten.",
+   "row_note_de": "Compared with PWA/app-wrapper services; competitors' CRM apps are usually included in their price, not a separate line item.",
    "row_note_en": "Compared with PWA/app-wrapper services; competitors' CRM apps are usually included in their price, not a separate line item.",
    "min_price": 25,
    "min_currency": "USD",
@@ -1310,20 +1310,20 @@
  ],
  "excluded_rows": [
   {
-   "label": "E-Commerce-Shop / Storefront (z. B. Shopify)",
-   "reason": "Ein Onlineshop mit Warenkorb, Checkout auf der eigenen Seite und Versand ist inzwischen eingebaut (docs/store.md); für die Zeile fehlen noch recherchierte Vergleichspreise."
+   "label": "E-commerce store / storefront (e.g. Shopify)",
+   "reason": "An online store with a cart, on-site checkout and shipping is now built in (docs/store.md); researched comparison prices are still missing for this row."
   },
   {
-   "label": "SEO-Tools & Local Listings (z. B. Semrush, Yext)",
-   "reason": "Ein SEO-Check je Seite und für beliebige Adressen ist eingebaut, aber keine Keyword-Recherche und kein Listings-/Citations-Management; dazu SEO-Felder, Sitemaps und strukturierte Daten auf eigenen Seiten."
+   "label": "SEO tools & local listings (e.g. Semrush, Yext)",
+   "reason": "A per-page SEO check and checks for arbitrary URLs are built in, but keyword research and listings/citations management are not. Site pages also support SEO fields, sitemaps and structured data."
   },
   {
-   "label": "Gehostete Telefonie (z. B. Aircall, sipgate, LC Phone)",
-   "reason": "Kein eigener Telefondienst: Nummern und Minuten laufen über das eigene Twilio-Konto; keine Portierung, kein A2P 10DLC, kein MMS."
+   "label": "Hosted telephony (e.g. Aircall, sipgate, LC Phone)",
+   "reason": "No hosted phone service: numbers and minutes use your own Twilio account; no porting, A2P 10DLC or MMS."
   },
   {
-   "label": "Office: Dokumente, Tabellen, Präsentationen (z. B. Google Workspace, Microsoft 365)",
-   "reason": "Das Office-Modul ist inzwischen eingebaut (docs/office.md), die Browser-Editoren werden optional selbst installiert; für die Zeile fehlen noch recherchierte Vergleichspreise."
+   "label": "Office: documents, spreadsheets and presentations (e.g. Google Workspace, Microsoft 365)",
+   "reason": "The Office module is now built in (docs/office.md); browser editors are optional self-hosted installs. Researched comparison prices are still missing for this row."
   }
  ],
  "totals": {
@@ -1339,27 +1339,27 @@
    "combined_eur_estimate": 353.36
   },
   "notes": {
-   "de": "Summe = je Zeile das günstigste gelistete Tool (Einstiegsplan), getrennt nach Währung; Zeilen ohne Preis (MCP-Server) fehlen. Bei HyperLevel kommen Nutzungskosten beim eigenen Anbieter hinzu (SMS, E-Mail-Versand, KI-Tokens, Telefonminuten); manche Vergleichstools enthalten ein Kontingent (z. B. Textedly 500 SMS, fonio.ai 1.000 Minuten, Brevo 5.000 E-Mails), andere rechnen ebenfalls nach Verbrauch ab. Viele Tools rechnen pro Nutzer ab; die Summe gilt für 1 Nutzer bzw. die kleinste kaufbare Konfiguration. 'full_coverage_only' zählt nur Zeilen, die HyperLevel vollständig abdeckt. Preise ohne MwSt.",
+   "de": "Sum = cheapest listed tool (entry plan) per row, per currency; rows without a price (MCP server) are left out. With HyperLevel, usage costs at your own providers come on top (SMS, email sending, AI tokens, call minutes); some compared tools include an allowance (e.g. Textedly 500 SMS, fonio.ai 1,000 minutes, Brevo 5,000 emails), others also bill usage. Many tools charge per user; the sum is for 1 user or the smallest purchasable configuration. 'full_coverage_only' counts only rows HyperLevel fully covers. Prices exclude VAT.",
    "en": "Sum = cheapest listed tool (entry plan) per row, per currency; rows without a price (MCP server) are left out. With HyperLevel, usage costs at your own providers come on top (SMS, email sending, AI tokens, call minutes); some compared tools include an allowance (e.g. Textedly 500 SMS, fonio.ai 1,000 minutes, Brevo 5,000 emails), others also bill usage. Many tools charge per user; the sum is for 1 user or the smallest purchasable configuration. 'full_coverage_only' counts only rows HyperLevel fully covers. Prices exclude VAT."
   },
   "fx_rate_usd_per_eur": 1.1206,
   "fx_date": "2026-10-09",
   "fx_source": "https://www.ecb.europa.eu/stats/eurofxref/eurofxref-daily.xml",
-  "fx_note": "ECB-Referenzkurs vom 2026-10-09 (Freitag; der 2026-10-10 ist ein Samstag, an dem die EZB keinen Kurs veröffentlicht): 1 EUR = 1,1206 USD. Die kombinierte EUR-Schätzung rechnet die USD-Summe mit diesem Kurs um. Preise ohne MwSt., wie vom Anbieter angezeigt.",
-  "corrections": "Checked against the code on 2026-10-10: Office row removed (module not released), ChatGPT/Claude removed from \"KI-Chat & Inhalte\" (HyperLevel uses an AI provider, it does not replace one; row partial and not in the total), MCP row: other vendors have MCP servers too."
+  "fx_note": "ECB reference rate on 2026-10-09 (Friday; 2026-10-10 was a Saturday, when the ECB does not publish a rate): 1 EUR = 1.1206 USD. The combined EUR estimate converts the USD total at this rate. Prices exclude VAT as listed by each vendor.",
+  "corrections": "Checked against the code on 2026-10-10: Office row removed (module not released), ChatGPT/Claude removed from ‘AI chat & content’ (HyperLevel uses an AI provider and does not replace one; row is partial and excluded from the total), MCP row: other vendors also have MCP servers."
  },
  "unverified": [
-  "Wix Light: Preisseite ist standortabhängig; Abruf zeigte 17,77 $/Monat inkl. GST (jährlich), US-Listenpreis 17 $ nur über Suche bestätigt; Monatszahlungspreis nicht öffentlich.",
-  "HubSpot Sales Hub Starter: hubspot.de lädt EUR-Preise nur per JavaScript; USD-Seite zeigt 20 $/Platz monatlich und 7 $ jährlich (vermutlich Aktion).",
-  "Mailchimp Essentials: 13 $/Monat ist der Einstiegspreis 'für 12 Monate'; der reguläre Preis danach wird erst per JavaScript eingeblendet.",
-  "ChatGPT Plus: chatgpt.com/pricing und openai.com antworten mit 403; 20 $/Monat nur über Drittquellen per Suche bestätigt.",
-  "Birdeye: keine öffentlichen Preise (nur Formular 'GET PRICING').",
-  "CallRail: 50 $/Monat ohne eindeutige Zuordnung zu monatlicher oder jährlicher Zahlung (Seite lädt per JavaScript).",
-  "PandaDoc: pandadoc.com/pricing antwortete mit 429; 35 $/Monat (Starter, monatlich) nur über Drittquellen per Suche bestätigt.",
-  "Demio Growth (günstigster Plan mit automatisierten Webinaren): Preis nur per JavaScript, nicht verifiziert; daher ohne Preis.",
-  "ClickUp: Preisseite zeigt zwei Tabellen (neu: Core 8 $ Aktion / 12 $ regulär, jährlich; alt: Unlimited 7 $ jährlich / 10 $ monatlich). Übernommen: 12 $ regulär.",
-  "Google Workspace Business Starter: Preisseite zeigt Beträge nur per JavaScript; 8,40 $ (flexibel) / 7 $ (Jahresvertrag) über mehrere Drittquellen per Suche bestätigt.",
-  "Microsoft 365 Business Basic: microsoft.com antwortete mit 503; Drittquellen widersprüchlich (7 € bzw. 7–7,50 $ nach Erhöhung zum 1. Juli 2026); ohne Preis.",
-  "Median.co: Preisseite blockt Abruf (403); Drittquellen (229 $ einmalig + 179 $/Jahr) nicht übernommen; ohne Preis."
+  "Wix Light: the pricing page varies by region; our request showed $17.77/month including GST (annual billing); the $17 U.S. list price was confirmed only through search; the monthly billing price is not public.",
+  "HubSpot Sales Hub Starter: hubspot.de loads EUR prices only through JavaScript; the USD page shows $20/seat monthly and $7 annually (likely a promotion).",
+  "Mailchimp Essentials: $13/month is the entry price 'for 12 months'; JavaScript loads the regular renewal price afterward.",
+  "ChatGPT Plus: chatgpt.com/pricing and openai.com returned 403; the $20/month price was confirmed only through third-party search results.",
+  "Birdeye: no public prices (only a 'GET PRICING' form).",
+  "CallRail: the $50/month price is not clearly identified as monthly or annual (the page loads with JavaScript).",
+  "PandaDoc: pandadoc.com/pricing returned 429; the $35/month Starter price was confirmed only by third-party search results.",
+  "Demio Growth (the cheapest plan with automated webinars): price is loaded only with JavaScript and could not be verified, so no price is used.",
+  "ClickUp: the pricing page shows two tables (new: Core $8 promotional / $12 regular, billed annually; old: Unlimited $7 annually / $10 monthly). We use the regular $12 price.",
+  "Google Workspace Business Starter: the pricing page loads amounts only with JavaScript; $8.40 (flexible) / $7 (annual contract) was confirmed by multiple third-party sources.",
+  "Microsoft 365 Business Basic: microsoft.com returned 503; third-party sources conflict (€7 or $7–$7.50 after the 1 July 2026 increase), so no price is used.",
+  "Median.co: the vendor page blocks requests (403); third-party sources list $229 one-time plus $179/year, which we did not use; no price is included."
  ]
 }

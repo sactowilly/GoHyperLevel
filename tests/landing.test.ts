@@ -177,6 +177,27 @@ describe('landing: the comparison research', () => {
 });
 
 describe('landing: the committed research file', () => {
+  it('keeps the publicly served research copy in English, including legacy locale fields', async () => {
+    const { readFileSync } = await import('node:fs');
+    for (const file of ['web/public/landing/competitors.json', 'web/public/landing/replaces.json']) {
+      const data = JSON.parse(readFileSync(file, 'utf8'));
+      const strings: string[] = [];
+      const visit = (value: unknown): void => {
+        if (Array.isArray(value)) return value.forEach(visit);
+        if (!value || typeof value !== 'object') {
+          if (typeof value === 'string') strings.push(value);
+          return;
+        }
+        for (const [key, child] of Object.entries(value)) {
+          if (key.endsWith('_de')) expect(child, `${file}:${key}`).toBe((value as Record<string, unknown>)[key.slice(0, -3) + '_en']);
+          visit(child);
+        }
+      };
+      visit(data);
+      expect(strings.join('\n'), file).not.toMatch(/[äöüßÄÖÜ]|\b(?:monatlich|jährlich|Gebühr|Nutzer|Kontakte|Kostenloser|Kostenlose|übernommen|nicht abrufbar)\b/i);
+    }
+  });
+
   it('parses, keeps every competitor cell sourced, and says what we do not have', async () => {
     const { readFileSync } = await import('node:fs');
     const raw = JSON.parse(readFileSync('web/public/landing/competitors.json', 'utf8'));

@@ -460,7 +460,7 @@
    "features": [
     {
      "id": "open_source",
-     "label_de": "Open Source",
+     "label_de": "Open source",
      "label_en": "Open source",
      "cells": {
       "gohyperlevel": {
@@ -527,7 +527,7 @@
     },
     {
      "id": "self_hosting",
-     "label_de": "Self-hosting available",
+     "label_de": "Self-hosting possible",
      "label_en": "Self-hosting possible",
      "cells": {
       "gohyperlevel": {
@@ -594,7 +594,7 @@
     },
     {
      "id": "price_entry",
-     "label_de": "Starting price (per month)",
+     "label_de": "Entry price (per month)",
      "label_en": "Entry price (per month)",
      "cells": {
       "gohyperlevel": {
@@ -661,7 +661,7 @@
     },
     {
      "id": "price_agency",
-     "label_de": "Agency pricing (many client accounts)",
+     "label_de": "Price for agencies (many client accounts)",
      "label_en": "Price for agencies (many client accounts)",
      "cells": {
       "gohyperlevel": {
@@ -728,7 +728,7 @@
     },
     {
      "id": "price_whitelabel",
-     "label_de": "White-label pricing",
+     "label_de": "Price for white-label",
      "label_en": "Price for white-label",
      "cells": {
       "gohyperlevel": {
@@ -795,7 +795,7 @@
     },
     {
      "id": "no_seat_fees",
-     "label_de": "No per-user fee",
+     "label_de": "No per-user (seat) fees",
      "label_en": "No per-user (seat) fees",
      "cells": {
       "gohyperlevel": {
@@ -862,7 +862,7 @@
     },
     {
      "id": "no_contact_pricing",
-     "label_de": "Pricing does not depend on contact count",
+     "label_de": "Price independent of contact count",
      "label_en": "Price independent of contact count",
      "cells": {
       "gohyperlevel": {
@@ -929,7 +929,7 @@
     },
     {
      "id": "eu_hosting",
-     "label_de": "Hosting in der EU / in Deutschland",
+     "label_de": "EU / German hosting",
      "label_en": "EU / German hosting",
      "cells": {
       "gohyperlevel": {
@@ -996,7 +996,7 @@
     },
     {
      "id": "dpa",
-     "label_de": "DSGVO-AVV (Auftragsverarbeitungsvertrag)",
+     "label_de": "GDPR data processing agreement (DPA)",
      "label_en": "GDPR data processing agreement (DPA)",
      "cells": {
       "gohyperlevel": {
@@ -1137,7 +1137,7 @@
     },
     {
      "id": "custom_objects",
-     "label_de": "Eigene Objekte (Custom Objects)",
+     "label_de": "Custom objects",
      "label_en": "Custom objects",
      "cells": {
       "gohyperlevel": {
@@ -1204,7 +1204,7 @@
     },
     {
      "id": "pipelines",
-     "label_de": "Pipelines / Deals",
+     "label_de": "Pipelines / deals",
      "label_en": "Pipelines / deals",
      "cells": {
       "gohyperlevel": {
@@ -1271,7 +1271,7 @@
     },
     {
      "id": "lead_scoring",
-     "label_de": "Lead-Scoring",
+     "label_de": "Lead scoring",
      "label_en": "Lead scoring",
      "cells": {
       "gohyperlevel": {
@@ -1412,7 +1412,7 @@
    "features": [
     {
      "id": "email_campaigns",
-     "label_de": "E-Mail-Kampagnen",
+     "label_de": "Email campaigns",
      "label_en": "Email campaigns",
      "cells": {
       "gohyperlevel": {
@@ -1479,7 +1479,7 @@
     },
     {
      "id": "email_builder",
-     "label_de": "E-Mail-Designer (Drag & Drop)",
+     "label_de": "Email builder (drag and drop)",
      "label_en": "Email builder (drag and drop)",
      "cells": {
       "gohyperlevel": {
@@ -1680,7 +1680,7 @@
     },
     {
      "id": "social_planner",
-     "label_de": "Social-Media-Planer",
+     "label_de": "Social media planner",
      "label_en": "Social media planner",
      "cells": {
       "gohyperlevel": {
@@ -1814,7 +1814,7 @@
     },
     {
      "id": "funnels_websites",
-     "label_de": "Funnel- und Website-Builder",
+     "label_de": "Funnel and website builder",
      "label_en": "Funnel and website builder",
      "cells": {
       "gohyperlevel": {
@@ -1948,7 +1948,7 @@
     },
     {
      "id": "ab_tests",
-     "label_de": "A/B-Tests",
+     "label_de": "A/B tests",
      "label_en": "A/B tests",
      "cells": {
       "gohyperlevel": {
@@ -2015,7 +2015,7 @@
     },
     {
      "id": "reputation",
-     "label_de": "Bewertungsmanagement (Reviews)",
+     "label_de": "Reputation / review management",
      "label_en": "Reputation / review management",
      "cells": {
       "gohyperlevel": {
@@ -2084,12 +2084,12 @@
   },
   {
    "id": "automation_ai",
-   "label_de": "Automatisierung & KI",
+   "label_de": "Automation & AI",
    "label_en": "Automation & AI",
    "features": [
     {
      "id": "workflow_builder",
-     "label_de": "Workflow-Builder",
+     "label_de": "Workflow builder",
      "label_en": "Workflow builder",
      "cells": {
       "gohyperlevel": {
@@ -2156,7 +2156,7 @@
     },
     {
      "id": "ai_agent_tools",
-     "label_de": "KI-Agent mit Werkzeugzugriff",
+     "label_de": "AI agent with tool access",
      "label_en": "AI agent with tool access",
      "cells": {
       "gohyperlevel": {
@@ -2223,7 +2223,7 @@
     },
     {
      "id": "conversation_ai",
-     "label_de": "Conversational AI (chat replies)",
+     "label_de": "Conversation AI (chat replies)",
      "label_en": "Conversation AI (chat replies)",
      "cells": {
       "gohyperlevel": {
@@ -2290,7 +2290,7 @@
     },
     {
      "id": "voice_ai",
-     "label_de": "Voice-KI-Telefonagent",
+     "label_de": "Voice AI phone agent",
      "label_en": "Voice AI phone agent",
      "cells": {
       "gohyperlevel": {
@@ -2424,7 +2424,7 @@
     },
     {
      "id": "byok",
-     "label_de": "Bring your own AI keys (BYOK)",
+     "label_de": "Bring your own AI keys",
      "label_en": "Bring your own AI keys",
      "cells": {
       "gohyperlevel": {
@@ -2491,7 +2491,7 @@
     },
     {
      "id": "hosted_phone",
-     "label_de": "Telefonie inklusive (Nummern vom Anbieter)",
+     "label_de": "Hosted telephony (numbers from the vendor)",
      "label_en": "Hosted telephony (numbers from the vendor)",
      "cells": {
       "gohyperlevel": {
@@ -2565,7 +2565,7 @@
    "features": [
     {
      "id": "calendar_booking",
-     "label_de": "Calendar / online appointment booking",
+     "label_de": "Calendar / online booking",
      "label_en": "Calendar / online booking",
      "cells": {
       "gohyperlevel": {
@@ -2632,7 +2632,7 @@
     },
     {
      "id": "quotes_proposals",
-     "label_de": "Angebote / Proposals",
+     "label_de": "Quotes / proposals",
      "label_en": "Quotes / proposals",
      "cells": {
       "gohyperlevel": {
@@ -2766,7 +2766,7 @@
     },
     {
      "id": "invoicing",
-     "label_de": "Invoices",
+     "label_de": "Invoicing",
      "label_en": "Invoicing",
      "cells": {
       "gohyperlevel": {
@@ -2833,7 +2833,7 @@
     },
     {
      "id": "payment_links",
-     "label_de": "Zahlungslinks",
+     "label_de": "Payment links",
      "label_en": "Payment links",
      "cells": {
       "gohyperlevel": {
@@ -2900,7 +2900,7 @@
     },
     {
      "id": "subscriptions_plans",
-     "label_de": "Abos und Ratenzahlung",
+     "label_de": "Subscriptions and payment plans",
      "label_en": "Subscriptions and payment plans",
      "cells": {
       "gohyperlevel": {
@@ -2967,7 +2967,7 @@
     },
     {
      "id": "dunning",
-     "label_de": "Mahnwesen / Zahlungsausfall-Management",
+     "label_de": "Dunning",
      "label_en": "Dunning",
      "cells": {
       "gohyperlevel": {
@@ -3034,7 +3034,7 @@
     },
     {
      "id": "storefront_cart",
-     "label_de": "Onlineshop mit Warenkorb",
+     "label_de": "Storefront with cart",
      "label_en": "Storefront with cart",
      "cells": {
       "gohyperlevel": {
@@ -3101,7 +3101,7 @@
     },
     {
      "id": "payment_gateways",
-     "label_de": "Mehrere Zahlungsanbieter (Karte)",
+     "label_de": "Multiple card payment gateways",
      "label_en": "Multiple card payment gateways",
      "cells": {
       "gohyperlevel": {
@@ -3170,12 +3170,12 @@
   },
   {
    "id": "dach",
-   "label_de": "DACH-Compliance",
+   "label_de": "DACH compliance",
    "label_en": "DACH compliance",
    "features": [
     {
      "id": "xrechnung_zugferd",
-     "label_de": "E-invoicing: XRechnung / ZUGFeRD",
+     "label_de": "E-invoice XRechnung / ZUGFeRD",
      "label_en": "E-invoice XRechnung / ZUGFeRD",
      "cells": {
       "gohyperlevel": {
@@ -3242,7 +3242,7 @@
     },
     {
      "id": "gobd_numbering",
-     "label_de": "GoBD-orientierte Rechnungsnummern und Festschreibung",
+     "label_de": "GoBD-style invoice numbering and locking",
      "label_en": "GoBD-style invoice numbering and locking",
      "cells": {
       "gohyperlevel": {
@@ -3309,7 +3309,7 @@
     },
     {
      "id": "sepa_dd",
-     "label_de": "SEPA-Lastschrift",
+     "label_de": "SEPA direct debit",
      "label_en": "SEPA direct debit",
      "cells": {
       "gohyperlevel": {
@@ -3376,7 +3376,7 @@
     },
     {
      "id": "datev_export",
-     "label_de": "DATEV-Export",
+     "label_de": "DATEV export",
      "label_en": "DATEV export",
      "cells": {
       "gohyperlevel": {
@@ -3443,7 +3443,7 @@
     },
     {
      "id": "doi_proof",
-     "label_de": "Double-Opt-in mit Nachweis",
+     "label_de": "Double opt-in with proof",
      "label_en": "Double opt-in with proof",
      "cells": {
       "gohyperlevel": {
@@ -3510,7 +3510,7 @@
     },
     {
      "id": "german_ui",
-     "label_de": "German-language interface",
+     "label_de": "German user interface",
      "label_en": "German user interface",
      "cells": {
       "gohyperlevel": {
@@ -3584,7 +3584,7 @@
    "features": [
     {
      "id": "courses",
-     "label_de": "Kurse / Mitgliederbereiche",
+     "label_de": "Courses / memberships",
      "label_en": "Courses / memberships",
      "cells": {
       "gohyperlevel": {
@@ -3718,7 +3718,7 @@
     },
     {
      "id": "helpdesk",
-     "label_de": "Helpdesk / Tickets",
+     "label_de": "Helpdesk / tickets",
      "label_en": "Helpdesk / tickets",
      "cells": {
       "gohyperlevel": {
@@ -3852,7 +3852,7 @@
     },
     {
      "id": "webinars",
-     "label_de": "Webinare",
+     "label_de": "Webinars",
      "label_en": "Webinars",
      "cells": {
       "gohyperlevel": {
@@ -3919,7 +3919,7 @@
     },
     {
      "id": "office_suite",
-     "label_de": "Office: Dokumente, Tabellen, Folien, PDF",
+     "label_de": "Office: documents, spreadsheets, slides, PDF",
      "label_en": "Office: documents, spreadsheets, slides, PDF",
      "cells": {
       "gohyperlevel": {
@@ -3988,12 +3988,12 @@
   },
   {
    "id": "agency",
-   "label_de": "Agentur",
+   "label_de": "Agency",
    "label_en": "Agency",
    "features": [
     {
      "id": "unlimited_subaccounts",
-     "label_de": "Unlimited client accounts (sub-accounts)",
+     "label_de": "Unlimited client sub-accounts",
      "label_en": "Unlimited client sub-accounts",
      "cells": {
       "gohyperlevel": {
@@ -4127,7 +4127,7 @@
     },
     {
      "id": "white_label",
-     "label_de": "White-Label",
+     "label_de": "White-label",
      "label_en": "White-label",
      "cells": {
       "gohyperlevel": {
@@ -4194,7 +4194,7 @@
     },
     {
      "id": "saas_mode",
-     "label_de": "SaaS-Modus / Weiterverkauf",
+     "label_de": "SaaS mode / reselling",
      "label_en": "SaaS mode / reselling",
      "cells": {
       "gohyperlevel": {
@@ -4261,7 +4261,7 @@
     },
     {
      "id": "client_portal",
-     "label_de": "Kundenportal",
+     "label_de": "Client portal",
      "label_en": "Client portal",
      "cells": {
       "gohyperlevel": {
@@ -4335,7 +4335,7 @@
    "features": [
     {
      "id": "rest_api",
-     "label_de": "REST-API",
+     "label_de": "REST API",
      "label_en": "REST API",
      "cells": {
       "gohyperlevel": {
@@ -4536,7 +4536,7 @@
     },
     {
      "id": "ios_app",
-     "label_de": "iOS-App",
+     "label_de": "iOS app",
      "label_en": "iOS app",
      "cells": {
       "gohyperlevel": {
@@ -4603,7 +4603,7 @@
     },
     {
      "id": "android_app",
-     "label_de": "Android-App",
+     "label_de": "Android app",
      "label_en": "Android app",
      "cells": {
       "gohyperlevel": {
@@ -4670,7 +4670,7 @@
     },
     {
      "id": "marketplace",
-     "label_de": "App-Marktplatz / Integrationen",
+     "label_de": "App marketplace / integrations",
      "label_en": "App marketplace / integrations",
      "cells": {
       "gohyperlevel": {
