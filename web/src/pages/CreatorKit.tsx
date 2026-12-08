@@ -95,13 +95,13 @@ export function Fold({ title, children, open: start = false, tour }: { title: Re
 }
 
 export const STATUS: Record<string, [string, 'gray' | 'green' | 'red' | 'blue' | 'yellow' | 'purple']> = {
-  active: ['läuft', 'blue'],
-  completed: ['abgeschlossen', 'green'],
-  defaulted: ['ausgefallen', 'red'],
-  canceled: ['beendet', 'gray'],
-  open: ['offen', 'yellow'],
-  failed: ['gescheitert', 'red'],
-  recovered: ['wieder bezahlt', 'green'],
+  active: ['Active', 'blue'],
+  completed: ['Completed', 'green'],
+  defaulted: ['Defaulted', 'red'],
+  canceled: ['Canceled', 'gray'],
+  open: ['Open', 'yellow'],
+  failed: ['Failed', 'red'],
+  recovered: ['Recovered', 'green'],
   closed: ['Closed', 'gray'],
   pending: ["awaiting approval", 'yellow'],
   sent: ['Sent', 'green'],
@@ -122,7 +122,7 @@ export function StatusBadge({ status }: { status: string }) {
   return <Badge tone={tone}>{label}</Badge>;
 }
 
-export const ACCESS_LABEL: Record<string, string> = { active: 'Zugang aktiv', paused: 'Zugang pausiert', revoked: "Access revoked" };
+export const ACCESS_LABEL: Record<string, string> = { active: 'Access active', paused: 'Access paused', revoked: "Access revoked" };
 
 /** Opens a file from an admin route (PDF, hand-in) in a new tab – or saves it under `saveAs`: the request carries the session, a plain link would not. */
 export async function openAuthed(path: string, saveAs?: string) {

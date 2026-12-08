@@ -357,7 +357,7 @@ export function PaymentPlans({ tab: tabParam }: { tab?: string }) {
                     >
                       <strong>{p.name || p.label}</strong>
                       <div className="cr-sub">
-                        {p.name ? `${p.label} · ` : ''}insgesamt {money(p.total_cents, p.currency)} · {p.running} laufend · {p.completed} abgeschlossen · {p.defaulted} ausgefallen
+                        {p.name ? `${p.label} · ` : ''}total {money(p.total_cents, p.currency)} · {p.running} running · {p.completed} completed · {p.defaulted} in default
                       </div>
                     </Item>
                   ))}

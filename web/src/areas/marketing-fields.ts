@@ -155,7 +155,7 @@ export function sequenceMoreValues(seq: Record<string, any>): unknown[] {
 
 /** The tags a new webinar sets (server/services/webinar-model.ts → defaultSettings; tests/easy-marketing.test.ts keeps them in sync). */
 export const WEBINAR_DEFAULT_TAGS: Record<string, string[]> = { attended: ['webinar-teilgenommen'], missed: ['webinar-verpasst'], cta: ['webinar-angebot-geklickt'], purchased: ['webinar-gekauft'], replay: ['webinar-replay'] };
-export const WEBINAR_DEFAULT_BUTTON = 'Kostenlos anmelden';
+export const WEBINAR_DEFAULT_BUTTON = 'Register for free';
 
 /**
  * For MoreFields `values` of the webinar editor tabs. Einfach-Modus keeps title, description, presenter, video, fixed times,
