@@ -149,7 +149,7 @@ describe('the inquiry acknowledgment of the "Neuer Lead" recipe', () => {
     await new Promise((r) => setTimeout(r, 50));
     await flush();
     const mails = t.app.db.all<any>(`SELECT subject, status, purpose, consent_basis FROM messages WHERE contact_id = ? AND source = 'Workflow'`, contactByEmail('anfrage@example.com').id);
-    expect(mails).toMatchObject([{ subject: expect.stringContaining('Danke für deine Anfrage'), purpose: 'transactional', consent_basis: 'exempt' }]);
+    expect(mails).toMatchObject([{ subject: expect.stringContaining('Thanks for reaching out'), purpose: 'transactional', consent_basis: 'exempt' }]);
     expect(mails[0].status).not.toBe('failed');
     await t.api.put('/api/consent/settings', { policy: 'legacy' });
   });

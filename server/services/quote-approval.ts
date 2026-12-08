@@ -19,10 +19,10 @@ import { grants } from '../core/permissions.js';
 export const APPROVER_ROLES = ['admin', 'leitung', 'finance', 'team_lead'] as const;
 export type ApproverRole = (typeof APPROVER_ROLES)[number];
 export const APPROVER_LABEL: Record<ApproverRole, string> = {
-  admin: 'Agentur-Admins',
-  leitung: 'Leitung (Einstellungen)',
+  admin: 'Agency admins',
+  leitung: 'Settings managers',
   finance: "Invoices & products",
-  team_lead: 'Teamleitung eines Vertriebsteams',
+  team_lead: 'Sales team leads',
 };
 
 export interface ApprovalRule {
@@ -221,8 +221,8 @@ export function assertSendable(app: App, loc: string, q: QuoteRow): void {
   if (!reasons.length) return;
   const cur = latest(app, loc, q.id);
   if (cur && cur.status === 'approved' && cur.fingerprint === fingerprint(q)) return;
-  const why = cur?.status === 'approved' ? 'Das Angebot wurde nach der Genehmigung geändert – bitte neu genehmigen lassen' : cur?.status === 'pending' ? 'Die interne Genehmigung steht noch aus' : 'Dieses Angebot braucht vor dem Senden eine interne Genehmigung';
-  app.services.audit?.({ action: 'quote.approval.blocked', actor: 'System', locationId: loc, entityId: q.id, summary: `Senden ohne Genehmigung verhindert: ${reasons.join(', ')}` });
+  const why = cur?.status === 'approved' ? 'The quote changed after approval; request approval again' : cur?.status === 'pending' ? 'Internal approval is still pending' : 'This quote needs internal approval before it can be sent';
+  app.services.audit?.({ action: 'quote.approval.blocked', actor: 'System', locationId: loc, entityId: q.id, summary: `Quote send blocked without approval: ${reasons.join(', ')}` });
   throw new HttpError(409, `${why} (${reasons.join(', ')})`, { approval_required: true, reasons });
 }
 
@@ -234,7 +234,7 @@ export interface Actor {
 }
 
 const quoteLink = (q: QuoteRow) => `/app/sales/angebote?quote=${q.id}`;
-const label = (q: QuoteRow) => `„${q.title}“`;
+const label = (q: QuoteRow) => `“${q.title}”`;
 
 export function requestApproval(app: App, loc: string, q: QuoteRow, comment: string, actor: Actor | null) {
   if (q.status !== 'draft') throw new HttpError(409, "Only drafts need approval");
@@ -269,9 +269,9 @@ export function requestApproval(app: App, loc: string, q: QuoteRow, comment: str
     app.db.run(`UPDATE quote_approvals SET status = 'withdrawn', decided_at = ? WHERE quote_id = ? AND location_id = ? AND status = 'pending'`, now(), q.id, loc);
     app.db.insert('quote_approvals', row);
   });
-  const who = actor?.name ?? 'API-Schlüssel';
-  for (const u of approvers) notifyMember(app, { locationId: loc, userId: u, kind: 'approval', title: `Genehmigung angefragt: Angebot ${label(q)}`, body: `${who}: ${reasons.join(', ')}${row.request_comment ? ` – „${row.request_comment}“` : ''}`, link: quoteLink(q), ref: `quote-approval:${row.id}`, area: 'opportunities', push: 'tasks' });
-  app.services.audit?.({ action: 'quote.approval.requested', actor: who, userId: actor?.id ?? null, locationId: loc, entityId: q.id, summary: `Genehmigung für Angebot ${label(q)} angefragt: ${reasons.join(', ')}` });
+  const who = actor?.name ?? 'API key';
+  for (const u of approvers) notifyMember(app, { locationId: loc, userId: u, kind: 'approval', title: `Approval requested: quote ${label(q)}`, body: `${who}: ${reasons.join(', ')}${row.request_comment ? ` – “${row.request_comment}”` : ''}`, link: quoteLink(q), ref: `quote-approval:${row.id}`, area: 'opportunities', push: 'tasks' });
+  app.services.audit?.({ action: 'quote.approval.requested', actor: who, userId: actor?.id ?? null, locationId: loc, entityId: q.id, summary: `Approval requested for quote ${label(q)}: ${reasons.join(', ')}` });
   app.events.emit(loc, 'quote.approval_requested', { contactId: q.contact_id, quote: { id: q.id, title: q.title, deal_id: q.deal_id }, approval: { id: row.id, reasons } });
   return row;
 }
@@ -302,11 +302,11 @@ export function decide(app: App, loc: string, aid: string, decision: 'approved' 
   if (decision === 'rejected' && !note) throw bad("Please give a reason for the rejection");
   const done = app.db.run(`UPDATE quote_approvals SET status = ?, decided_by = ?, decision_comment = ?, decided_at = ? WHERE id = ? AND status = 'pending'`, decision, actor.id, note, now(), a.id).changes;
   if (!done) throw new HttpError(409, "This request has already been decided");
-  const verb = decision === 'approved' ? 'genehmigt' : 'abgelehnt';
+  const verb = decision === 'approved' ? 'approved' : 'rejected';
   if (a.requested_by && a.requested_by !== actor.id) {
-    notifyMember(app, { locationId: loc, userId: a.requested_by, kind: 'approval', title: `Angebot ${label(q)} ${verb}`, body: `${actor.name}${note ? `: „${note}“` : ''}`, link: quoteLink(q), ref: `quote-approval-decided:${a.id}`, area: 'opportunities', push: 'tasks' });
+    notifyMember(app, { locationId: loc, userId: a.requested_by, kind: 'approval', title: `Quote ${label(q)} ${verb}`, body: `${actor.name}${note ? `: “${note}”` : ''}`, link: quoteLink(q), ref: `quote-approval-decided:${a.id}`, area: 'opportunities', push: 'tasks' });
   }
-  app.services.audit?.({ action: `quote.approval.${decision}`, actor: actor.name, userId: actor.id, locationId: loc, entityId: q.id, summary: `Angebot ${label(q)} ${verb}${note ? `: ${note}` : ''}` });
+  app.services.audit?.({ action: `quote.approval.${decision}`, actor: actor.name, userId: actor.id, locationId: loc, entityId: q.id, summary: `Quote ${label(q)} ${verb}${note ? `: ${note}` : ''}` });
   app.events.emit(loc, 'quote.approval_decided', { contactId: q.contact_id, quote: { id: q.id, title: q.title, deal_id: q.deal_id }, approval: { id: a.id, status: decision, comment: note } });
   return approvalOut(app, approvalRow(app, loc, a.id), q);
 }
@@ -316,6 +316,6 @@ export function withdraw(app: App, loc: string, aid: string, actor: Actor | null
   if (a.status !== 'pending') throw new HttpError(409, "This request has already been decided");
   if (!manager && a.requested_by !== actor?.id) throw new HttpError(403, "Only the person who requested it can withdraw it");
   app.db.run(`UPDATE quote_approvals SET status = 'withdrawn', decided_at = ? WHERE id = ? AND status = 'pending'`, now(), a.id);
-  app.services.audit?.({ action: 'quote.approval.withdrawn', actor: actor?.name ?? 'API-Schlüssel', userId: actor?.id ?? null, locationId: loc, entityId: q.id, summary: `Genehmigungsanfrage für Angebot ${label(q)} zurückgezogen` });
+  app.services.audit?.({ action: 'quote.approval.withdrawn', actor: actor?.name ?? 'API key', userId: actor?.id ?? null, locationId: loc, entityId: q.id, summary: `Approval request for quote ${label(q)} withdrawn` });
   return approvalOut(app, approvalRow(app, loc, a.id), q);
 }

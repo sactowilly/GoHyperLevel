@@ -177,9 +177,9 @@ export async function importFromGhl(
         );
         count('custom_fields');
       }
-      say(`Eigene Felder: ${progress.counts.custom_fields ?? 0}`);
+      say(`Custom fields: ${progress.counts.custom_fields ?? 0}`);
     } catch (e) {
-      say(`Eigene Felder übersprungen: ${(e as Error).message}`);
+      say(`Custom fields skipped: ${(e as Error).message}`);
     }
   }
 
@@ -192,7 +192,7 @@ export async function importFromGhl(
       count('tags', names.length);
       say(`Tags: ${names.length}`);
     } catch (e) {
-      say(`Tags übersprungen: ${(e as Error).message}`);
+      say(`Tags skipped: ${(e as Error).message}`);
     }
   }
 
@@ -252,9 +252,9 @@ export async function importFromGhl(
         startAfterId = j.meta.startAfterId;
         startAfter = j.meta.startAfter;
       }
-      say(`Kontakte: ${progress.counts.contacts ?? 0}`);
+      say(`Contacts: ${progress.counts.contacts ?? 0}`);
     } catch (e) {
-      say(`Kontakte abgebrochen: ${(e as Error).message}`);
+      say(`Contacts import stopped: ${(e as Error).message}`);
     }
   }
 
@@ -274,7 +274,7 @@ export async function importFromGhl(
       }
       say(`Pipelines: ${progress.counts.pipelines ?? 0}`);
     } catch (e) {
-      say(`Pipelines übersprungen: ${(e as Error).message}`);
+      say(`Pipelines skipped: ${(e as Error).message}`);
     }
   }
 
@@ -311,7 +311,7 @@ export async function importFromGhl(
       }
       say(`Opportunities: ${progress.counts.opportunities ?? 0}`);
     } catch (e) {
-      say(`Opportunities abgebrochen: ${(e as Error).message}`);
+      say(`Opportunities import stopped: ${(e as Error).message}`);
     }
   }
 
@@ -352,9 +352,9 @@ export async function importFromGhl(
         calendarByGhl.set(c.id, { id: cid, duration });
         count('calendars');
       }
-      say(`Kalender: ${progress.counts.calendars ?? 0}`);
+      say(`Calendars: ${progress.counts.calendars ?? 0}`);
     } catch (e) {
-      say(`Kalender übersprungen: ${(e as Error).message}`);
+      say(`Calendars skipped: ${(e as Error).message}`);
     }
   }
 
@@ -376,10 +376,10 @@ export async function importFromGhl(
           }
         });
       } catch (e) {
-        say(`Termine (${ghlCal}) übersprungen: ${(e as Error).message}`);
+        say(`Appointments for ${ghlCal} skipped: ${(e as Error).message}`);
       }
     }
-    say(`Termine: ${progress.counts.appointments ?? 0}`);
+    say(`Appointments: ${progress.counts.appointments ?? 0}`);
   }
 
   progress.part = 'fertig';
