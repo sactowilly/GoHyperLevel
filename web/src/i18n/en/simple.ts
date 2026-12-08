@@ -21,12 +21,6 @@ export default {
   Beta: 'Beta',
 
 
-  'Aufgabe anlegen': 'Add task',
-
-
-  'Kurs anlegen': 'Add course',
-
-
   'Ziele': 'Goals',
   'So sieht dein Menü aus – alles andere findest du unter „Mehr“:': 'This is your menu – everything else is under “More”:',
   'Was willst du tun?': 'What do you want to do?',

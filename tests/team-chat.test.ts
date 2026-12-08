@@ -415,7 +415,7 @@ describe('team chat: mentions, unread counters and notifications', () => {
     await t.app.services.collabIdle();
     const pushed = t.app.db.all(`SELECT user_id, title, url FROM push_log WHERE kind = 'chat' ORDER BY user_id`);
     expect(pushed.map((p: any) => p.user_id).sort()).toEqual([ids['Maria Muster'], ids['Vera Vogel']].sort());
-    expect(pushed[0].title).toBe('Chef hat dich in #projekt-x erwähnt');
+    expect(pushed[0].title).toBe('Chef mentioned you in #projekt-x');
     expect(pushed[0].url).toBe(`/app/team-chat/${ch}`);
     // Kai was not mentioned: no push for an ordinary channel message
     expect(pushed.some((p: any) => p.user_id === ids['Kai Klein'])).toBe(false);
@@ -818,6 +818,8 @@ describe('team chat: slash commands /aufgabe and /kontakt', () => {
     expect(parseTaskArgs('Test 2026-12-24', o).due).toBe('2026-12-24');
     expect(parseTaskArgs('Kein Datum hier', o).due).toBeNull();
     expect(parseTaskArgs('Morgenroutine planen', o).due).toBeNull(); // "Morgen" inside a word is not a date
+    expect(parseTaskArgs('Send the quote by tomorrow', o)).toEqual({ title: 'Send the quote', due: '2026-10-08', assignee: 'u1' });
+    expect(parseTaskArgs('Prepare report next Monday', o)).toEqual({ title: 'Prepare report', due: '2026-10-12', assignee: 'u1' });
     expect(parseTaskArgs('  ', o).title).toBe('');
   });
 
@@ -825,7 +827,7 @@ describe('team chat: slash commands /aufgabe and /kontakt', () => {
     const ch = await mkChannel(admin, 'befehle');
     await maria('POST', `/api/team-chat/channels/${ch.id}/join`);
     t.app.db.run('DELETE FROM push_log');
-    const r = await admin('POST', `/api/team-chat/channels/${ch.id}/messages`, { body: '/aufgabe Angebot schicken übermorgen @Maria' });
+    const r = await admin('POST', `/api/team-chat/channels/${ch.id}/messages`, { body: '/task Angebot schicken übermorgen @Maria' });
     expect(r.status, JSON.stringify(r.data)).toBe(200);
     expect(r.data.command).toBe('aufgabe');
     const task = t.app.db.get<any>('SELECT * FROM tasks WHERE id = ?', r.data.task.id)!;
@@ -865,7 +867,7 @@ describe('team chat: slash commands /aufgabe and /kontakt', () => {
     const ch = await mkChannel(admin, 'kontakte-teilen');
     const a = (await admin('POST', '/api/contacts', { first_name: 'Karla', last_name: 'Kontakt', email: 'karla@kontakt.example', company: 'Kontakt AG' })).data;
     await admin('POST', '/api/contacts', { first_name: 'Karl', last_name: 'Kontakt', email: 'karl@kontakt.example' });
-    const one = await admin('POST', `/api/team-chat/channels/${ch.id}/messages`, { body: '/kontakt karla' });
+    const one = await admin('POST', `/api/team-chat/channels/${ch.id}/messages`, { body: '/contact karla' });
     expect(one.data.message.body).toBe(`👤 Kontakt: [Karla Kontakt](card:contact:${a.id})`);
     expect(one.data.message.cards).toEqual([{ kind: 'contact', id: a.id, label: 'Karla Kontakt' }]);
     // several: nothing is posted, the choices come back; "id:" picks one
@@ -944,7 +946,7 @@ describe('team chat: notes, MCP tools and the mobile API', () => {
     expect(t.app.db.get(`SELECT via FROM audit_log WHERE via = 'mcp' AND route LIKE '%team-chat%' LIMIT 1`)).toBeTruthy();
     // mentions from a key notify too
     await t.app.services.collabIdle();
-    expect(t.app.db.get(`SELECT title FROM push_log WHERE kind = 'chat' AND user_id = ? ORDER BY created_at DESC LIMIT 1`, ids['Maria Muster'])).toMatchObject({ title: 'API: Claude hat dich in #agenten erwähnt' });
+    expect(t.app.db.get(`SELECT title FROM push_log WHERE kind = 'chat' AND user_id = ? ORDER BY created_at DESC LIMIT 1`, ids['Maria Muster'])).toMatchObject({ title: 'API: Claude mentioned you in #agenten' });
   });
 
   it('mobile API: channels with unread counters, messages, posting, reading – and the wiki pages', async () => {

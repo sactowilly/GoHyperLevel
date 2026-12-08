@@ -329,11 +329,11 @@ describe('personal by construction', () => {
     expect(p()).toMatchObject({ model: 'gpt-6.1-sol' });
     expect(gateProblem(t.app, locA, 'werkstatt_build', { role: 'member', id: annaId })).toBeNull();
     // … another person without such a connection is still stopped by the gate
-    expect(gateProblem(t.app, locA, 'werkstatt_build', { role: 'member', id: berndId })).toContain('Spitzenmodell');
+    expect(gateProblem(t.app, locA, 'werkstatt_build', { role: 'member', id: berndId })).toContain('top-tier model');
     // an everyday model does not: the call falls back to the sub-account's routing (and its gate)
     await t.api.patch('/api/ai-subscriptions/chatgpt', { model: 'gpt-5.6-luna' });
     expect(p()).toBeNull();
-    expect(gateProblem(t.app, locA, 'werkstatt_build', { role: 'member', id: annaId })).toContain('Spitzenmodell');
+    expect(gateProblem(t.app, locA, 'werkstatt_build', { role: 'member', id: annaId })).toContain('top-tier model');
     // a separate Werkstatt model fixes it for builds, the assistant keeps the everyday one
     await t.api.patch('/api/ai-subscriptions/chatgpt', { werkstatt_model: 'gpt-6.1-sol' });
     expect(p()).toMatchObject({ model: 'gpt-6.1-sol' });
@@ -484,7 +484,7 @@ describe('MCP tool ghl_ai_providers', () => {
     };
     const eu = await call({ filter: 'eu' });
     expect(eu.data.providers.map((p: any) => p.id).sort()).toEqual(['ionos', 'mistral_eu', 'ovh', 'scaleway', 'stackit']);
-    expect(eu.data.providers.find((p: any) => p.id === 'ionos')).toMatchObject({ base_url: 'https://openai.inference.de-txl.ionos.com/v1', eu_hosting: { region: 'Deutschland' } });
+    expect(eu.data.providers.find((p: any) => p.id === 'ionos')).toMatchObject({ base_url: 'https://openai.inference.de-txl.ionos.com/v1', eu_hosting: { region: 'Germany' } });
     expect(eu.data.connections).toContainEqual(expect.objectContaining({ provider: 'scaleway', key_set: true }));
     expect(eu.data.subscription_sign_in.chatgpt).toMatchObject({ available: true });
     expect(eu.data.subscription_sign_in.claude).toMatchObject({ available: false, oauth: false, paths: ['bridge', 'api_key'] });

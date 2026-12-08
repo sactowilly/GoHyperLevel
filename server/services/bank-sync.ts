@@ -104,7 +104,7 @@ export function ebClient(f: typeof fetch, c: EbCreds) {
         signal: AbortSignal.timeout(30_000),
       });
     } catch (e) {
-      throw new BankSyncError(`Enable Banking ist nicht erreichbar (${(e as Error).message})`, 502);
+      throw new BankSyncError(`Enable Banking is unreachable (${(e as Error).message})`, 502);
     }
     const text = await r.text();
     let j: any = {};

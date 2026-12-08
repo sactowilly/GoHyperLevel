@@ -352,7 +352,7 @@ export function designIssues(d: EmailDesign, opts: { campaign?: boolean } = {}):
     else if (!String(footer.props.address ?? '').trim()) err("The footer has no company address");
   } else if (!footer && blocks.length) warn("Without a footer block, the company name, address and an unsubscribe link are added automatically");
   for (const b of blocks) {
-    if (b.type === 'button' && !safeUrl(b.props.href)) err(`Button „${b.props.label}“: Link fehlt oder ist ungültig (https://, mailto: oder tel:)`);
+    if (b.type === 'button' && !safeUrl(b.props.href)) err(`Button “${b.props.label}”: Link is missing or invalid (https://, mailto: or tel:)`);
     if (b.type === 'image' && b.props.src && !safeUrl(b.props.src, 'image')) err("Image: the URL must start with https://");
     if (b.type === 'image' && b.props.href && !safeUrl(b.props.href)) err("Image link must start with https://, mailto: or tel:");
     if (b.type === 'image' && !b.props.src) warn("An image block has no image yet (it is left out)");

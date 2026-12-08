@@ -302,7 +302,7 @@ export const canvasIntegrationsModule: Module = {
       const pages: { frame_id: string; page_id: string; name: string; url?: string }[] = [];
       for (const [i, fr] of frames.entries()) {
         const blocks = frameBlocks(fr, els, base);
-        const name = (fr.name ?? `Seite ${i + 1}`).slice(0, 120);
+        const name = (fr.name ?? `Page ${i + 1}`).slice(0, 120);
         let p: any;
         if (i === 0 && firstPage) p = await callRoute(app, ctx, 'PATCH', `/api/funnel-pages/${firstPage}`, { name, blocks });
         else p = await callRoute(app, ctx, 'POST', `/api/funnels/${funnelId}/pages`, { name, blocks });

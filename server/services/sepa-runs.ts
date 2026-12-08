@@ -288,7 +288,7 @@ async function prenotify(app: App, loc: string, runId: string) {
       creditor_name: cr.name,
     };
     try {
-      const msg = await sendToContact(app, loc, { contactId: c.id, channel: 'email', subject: render(s.prenotify_subject, vars), body: render(s.prenotify_body, vars), source: 'SEPA-Vorabankündigung', ignoreDnd: true, purpose: 'transactional' });
+      const msg = await sendToContact(app, loc, { contactId: c.id, channel: 'email', subject: render(s.prenotify_subject, vars), body: render(s.prenotify_body, vars), source: 'SEPA pre-notification', ignoreDnd: true, purpose: 'transactional' });
       if (msg.status === 'failed') mark('failed', clip(msg.error, 200) || 'Delivery failed');
       else mark('sent');
     } catch (e) {

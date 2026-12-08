@@ -1,13 +1,19 @@
 import { describe, expect, it } from 'vitest';
 import { createHash } from 'node:crypto';
 import { chunks, googleEmail, googleIdentifiers, googlePhone, metaEmail, metaName, metaPhone, metaRow, metaZip, sha256, META_SCHEMA } from '../server/services/ads-hash.js';
-import { cleanSpec, reviewOf, tracking, validateSpec, withUtm, type AdSpec } from '../server/services/ads-manager.js';
+import { cleanSpec, reviewOf, tracking, validateSpec, withUtm, CTA_LABEL, type AdSpec } from '../server/services/ads-manager.js';
 import { adPayload, adsetPayload, campaignPayload, creativePayload, leadFormPayload, optimisation, targetingOf, targetsEu } from '../server/services/ads-meta.js';
 import { dailyCents, languageConstant, pmaxMutate, searchMutate, statusMutate } from '../server/services/ads-google.js';
 import { cleanRule, evaluate, metricValue } from '../server/services/ads-rules.js';
 import { mapLead } from '../server/services/ads-leads.js';
 
 const hex = (s: string) => createHash('sha256').update(s, 'utf8').digest('hex');
+describe('ad interface copy', () => {
+  it('uses English labels for API call-to-action values', () => {
+    expect(CTA_LABEL).toMatchObject({ LEARN_MORE: 'Learn more', SIGN_UP: 'Sign up', GET_QUOTE: 'Get a quote', APPLY_NOW: 'Apply now', SUBSCRIBE: 'Subscribe', BOOK_TRAVEL: 'Book now', SHOP_NOW: 'Shop now', ORDER_NOW: 'Order now', GET_OFFER: 'Get offer' });
+  });
+});
+
 
 describe('audience hashing (normalisation + SHA-256 per platform spec)', () => {
   it('hashes with SHA-256 (hex, lower case)', () => {
@@ -102,7 +108,7 @@ describe('Meta payloads: campaign, ad set, creative, ad – all PAUSED', () => {
   it('ad set: optimisation per goal, budget in minor units, targeting, paused', () => {
     const p = adsetPayload(meta(), 'C1', ctx);
     expect(p).toMatchObject({
-      name: 'Sommer-Aktion – Anzeigengruppe',
+      name: 'Sommer-Aktion – Ad set',
       campaign_id: 'C1',
       status: 'PAUSED',
       billing_event: 'IMPRESSIONS',
@@ -169,7 +175,7 @@ describe('Meta payloads: campaign, ad set, creative, ad – all PAUSED', () => {
   });
 
   it('ad: paused, bound to ad set and creative', () => {
-    expect(adPayload(meta(), 'AS1', 'CR1')).toEqual({ name: 'Sommer-Aktion – Anzeige', adset_id: 'AS1', creative: { creative_id: 'CR1' }, status: 'PAUSED' });
+    expect(adPayload(meta(), 'AS1', 'CR1')).toEqual({ name: 'Sommer-Aktion – Ad', adset_id: 'AS1', creative: { creative_id: 'CR1' }, status: 'PAUSED' });
   });
 
   it('instant form payload: questions, privacy policy, thank-you page', () => {

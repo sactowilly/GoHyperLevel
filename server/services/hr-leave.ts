@@ -64,7 +64,7 @@ export function holidayRules(year: number): Holiday[] {
   const off = (n: number) => ymd(plus(e, n));
   const list: Holiday[] = [
     { date: `${year}-01-01`, name: 'Neujahr', states: ALL },
-    { date: `${year}-01-06`, name: 'Heilige Drei Könige', states: ['BW', 'BY', 'ST'] },
+    { date: `${year}-01-06`, name: 'Epiphany', states: ['BW', 'BY', 'ST'] },
     { date: off(-2), name: 'Karfreitag', states: ALL },
     { date: off(0), name: 'Ostersonntag', states: ['BB'] },
     { date: off(1), name: 'Ostermontag', states: ALL },
@@ -73,7 +73,7 @@ export function holidayRules(year: number): Holiday[] {
     { date: off(49), name: 'Pfingstsonntag', states: ['BB'] },
     { date: off(50), name: 'Pfingstmontag', states: ALL },
     { date: off(60), name: 'Fronleichnam', states: ['BW', 'BY', 'HE', 'NW', 'RP', 'SL'] },
-    { date: `${year}-08-15`, name: 'Mariä Himmelfahrt', states: ['SL'] },
+    { date: `${year}-08-15`, name: 'Assumption of Mary', states: ['SL'] },
     { date: `${year}-10-03`, name: 'Tag der Deutschen Einheit', states: ALL },
     { date: `${year}-10-31`, name: 'Reformationstag', states: year === 2017 ? ALL : ['BB', 'HB', 'HH', 'MV', 'NI', 'SN', 'ST', 'SH', 'TH'] },
     { date: `${year}-11-01`, name: 'Allerheiligen', states: ['BW', 'BY', 'NW', 'RP', 'SL'] },
@@ -85,7 +85,7 @@ export function holidayRules(year: number): Holiday[] {
   // Buß- und Bettag: the Wednesday before 23 November (Sachsen).
   const nov23 = utc(year, 11, 23);
   const back = ((nov23.getUTCDay() + 7 - 3) % 7) || 7;
-  list.push({ date: ymd(plus(nov23, -back)), name: 'Buß- und Bettag', states: ['SN'] });
+  list.push({ date: ymd(plus(nov23, -back)), name: 'Repentance and Prayer Day', states: ['SN'] });
   // One-off holidays in Berlin: 75th and 80th anniversary of the liberation.
   if (year === 2020 || year === 2025) list.push({ date: `${year}-05-08`, name: 'Tag der Befreiung', states: ['BE'] });
   return list.sort((a, b) => a.date.localeCompare(b.date));

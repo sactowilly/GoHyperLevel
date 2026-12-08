@@ -56,7 +56,7 @@ async function call(app: App, conn: Conn, url: string, init: { method?: string; 
     if (r.status === 401 && attempt === 0) continue;
     const json = r.status === 204 ? {} : await r.json().catch(() => ({}));
     if (r.ok || allow.includes(r.status)) return { status: r.status, json };
-    throw new Error(String(json?.error?.message ?? json?.error_description ?? `Fehler ${r.status}`).slice(0, 200));
+    throw new Error(String(json?.error?.message ?? json?.error_description ?? `Error ${r.status}`).slice(0, 200));
   }
   throw new Error("Sign-in rejected");
 }

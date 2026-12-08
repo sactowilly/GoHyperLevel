@@ -71,7 +71,7 @@ describe('plan maths', () => {
     expect(() => cleanPlan({ ...ok, installments: 61 })).toThrow('Instalments');
     expect(() => cleanPlan({ ...ok, amount_cents: 10 })).toThrow('Instalment');
     expect(() => cleanPlan({ ...ok, interval_count: 13 })).toThrow('Interval');
-    expect(() => cleanPlan({ ...ok, on_default: 'burn' })).toThrow('Zahlungsausfall');
+    expect(() => cleanPlan({ ...ok, on_default: 'burn' })).toThrow('On payment failure');
     expect(cleanPlan({ ...ok, first_amount_cents: 9900 }).first_amount_cents).toBeNull();
   });
 });

@@ -592,7 +592,7 @@ async function push(app: App, client: TodoistClient, cfg: TodoistConfig, state: 
     else projectGone(app, t, counts);
   };
   const fail = (link: Row, s: CommandStatus | undefined, what: string) => {
-    const msg = `${what} „${link.title ?? link.task_id}“ fehlgeschlagen: ${commandError(s)}`;
+    const msg = `${what} “${link.title ?? link.task_id}” failed: ${commandError(s)}`;
     db.run('UPDATE todoist_links SET fail_count = fail_count + 1, last_error = ? WHERE task_id = ?', msg, link.task_id);
     log(app, 'error', msg, { task_id: link.task_id, todoist_id: link.todoist_id });
     counts.errors++;

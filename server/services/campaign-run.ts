@@ -200,7 +200,7 @@ export async function sendBatch(app: App, campaign: any): Promise<number> {
     taken++;
     const c = getContact(app, campaign.location_id, r.contact_id);
     if (!c) {
-      app.db.run(`UPDATE campaign_recipients SET status = 'skipped', error = 'gelöscht' WHERE campaign_id = ? AND contact_id = ?`, campaign.id, r.contact_id);
+      app.db.run(`UPDATE campaign_recipients SET status = 'skipped', error = 'deleted' WHERE campaign_id = ? AND contact_id = ?`, campaign.id, r.contact_id);
       continue;
     }
     const m = await sendOne(app, campaign, c, r.variant ?? '');

@@ -261,7 +261,7 @@ function openStream(url: string, headers: Record<string, string>, o: { allowPriv
         size += chunk.length;
         if (size > o.maxBytes) {
           req.destroy();
-          return end(new McpError('Der SSE-Stream des MCP-Servers ist zu groß geworden.', 'too_large'));
+          return end(new McpError('The MCP server SSE stream exceeded the size limit.', 'too_large'));
         }
         const parsed = parseSse(buf + chunk);
         buf = parsed.rest;
@@ -751,7 +751,7 @@ export async function tokenRequest(as: AuthServerMeta, client: OAuthClient, para
   }
   if (!r.ok || !d?.access_token) {
     const why = String(d?.error ?? '');
-    throw new McpError(`Token-Abruf fehlgeschlagen (${r.status}${why ? ` ${stripControl(why).slice(0, 60)}` : ''})${d?.error_description ? `: ${stripControl(String(d.error_description)).slice(0, 200)}` : ''}.`, 'oauth', why === 'invalid_grant' ? 401 : 502);
+    throw new McpError(`Token request failed (${r.status}${why ? ` ${stripControl(why).slice(0, 60)}` : ''})${d?.error_description ? `: ${stripControl(String(d.error_description)).slice(0, 200)}` : ''}.`, 'oauth', why === 'invalid_grant' ? 401 : 502);
   }
   const exp = Number(d.expires_in);
   return {

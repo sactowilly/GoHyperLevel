@@ -319,7 +319,7 @@ async function notifySeries(app: App, s: SeriesRow, cal: CalendarRow, what: 'boo
       ? `${hello}your appointment series “${cal.name}” is canceled${fromDay ? ` starting ${formatInTz(zonedToUtc(fromDay, '12:00', cal.timezone), cal.timezone, { hour: undefined, minute: undefined })}` : ''}.\n\nBook a new appointment here: ${app.baseUrl()}/book/${cal.slug}\n\n${loc.name}`
       : `${hello}${what === 'booked' ? 'your appointment series is booked' : 'your appointment series has been updated'}: “${cal.name}”, ${rule} at ${s.start_time} (${cal.timezone}).${list ? `\n\nUpcoming appointments:\n${list}` : ''}\n\nYou can manage or cancel each appointment individually using the link in its reminder.${next[0] ? `\nNext appointment: ${app.baseUrl()}/book/manage/${next[0].manage_token}` : ''}\n\n${loc.name}`;
   const subject = what === 'cancelled' ? `Appointment series canceled: ${cal.name}` : what === 'booked' ? `Appointment series confirmed: ${cal.name}` : `Appointment series updated: ${cal.name}`;
-  await sendToContact(app, s.location_id, { contactId: c.id, channel: 'email', subject, body, source: 'Terminbestätigung', ignoreDnd: true });
+  await sendToContact(app, s.location_id, { contactId: c.id, channel: 'email', subject, body, source: 'Appointment confirmation', ignoreDnd: true });
 }
 
 const occurrenceOf = (app: App, s: SeriesRow, appointmentId: unknown) => {

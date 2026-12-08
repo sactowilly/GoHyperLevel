@@ -183,7 +183,7 @@ export function businessApi(fetcher: typeof fetch, token: TokenFn) {
       return { name: String(json.name ?? ''), state: String(json.state ?? ''), search_url: /^https:\/\//.test(String(json.searchUrl ?? '')) ? String(json.searchUrl) : '' };
     },
     async deletePost(postName: string): Promise<void> {
-      if (!/^accounts\/[0-9]+\/locations\/[0-9]+\/localPosts\/[\w-]+$/.test(postName)) throw new BusinessError('Beitrag ungültig', 400);
+      if (!/^accounts\/[0-9]+\/locations\/[0-9]+\/localPosts\/[\w-]+$/.test(postName)) throw new BusinessError('Invalid post', 400);
       await req(`${V4}/${postName}`, { method: 'DELETE' }, [404]);
     },
   };

@@ -34,7 +34,7 @@ What arrives: private chats only (groups and channels are ignored). Text, photos
 
 1. [Discord Developer Portal](https://discord.com/developers/applications) → **New Application** → **Bot** → *Reset Token*, copy it. On the same page switch on the privileged **Message Content Intent**.
 2. HyperLevel → **Settings → Additional channels → Discord**: paste the token, optionally the IDs of channels to read (enable *Developer Mode* in Discord, right-click a channel → *Copy Channel ID*) → **Save**. HyperLevel reads the application id and public key itself.
-3. **Bot auf deinen Server einladen** opens the invite link (permissions: view channels, send messages, read message history).
+3. **Invite bot to your server** opens the invite link (permissions: view channels, send messages, read message history).
 4. Optional slash command: paste the **Interactions Endpoint URL** (`https://<domain>/hooks/discord/<locationId>`) into *General Information* (Discord sends a signed PING; HyperLevel checks the Ed25519 signature) and click **/support registrieren**. Members can then type `/support nachricht:…` anywhere the bot is; they get a private confirmation and the message lands in the inbox.
 
 How messages arrive: HyperLevel keeps one Gateway connection (WebSocket) per sub-account with a bot – direct messages to the bot and messages in the chosen channels become conversations; other channels and bots are ignored. The connection resumes after drops; a bad token or a missing intent is shown on the card.

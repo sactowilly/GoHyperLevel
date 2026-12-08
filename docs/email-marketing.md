@@ -99,11 +99,11 @@ Trigger **Checkout abandoned (abandoned cart)** (`checkout.abandoned`) and the w
 - The contact is recognized by their e-mail address (from the checkout or the purchase link). Unknown addresses create a contact only if *Deliverability → Settings → Abandoned cart* allows it – default: no. Anyone who has bought the product in the meantime gets nothing.
 - The **online store** ([store.md](store.md#abandoned-carts)) also reports `checkout.abandoned`: a cart with an e-mail address and no paid order after the set time (default 60 minutes). `{{event.recovery_url}}` then leads to the checkout with the cart, `{{event.source}}` is `store`.
 - The contact gets the tag `warenkorbabbruch` (the purchase removes it again). The event contains `{{event.product_name}}`, `{{event.recovery_url}}` (link to the purchase page), `{{event.amount_cents}}` and `{{event.currency}}`.
-- The template sends three e-mails from the template gallery (E-commerce: *Warenkorb: du hast etwas vergessen* (“Cart: you forgot something”), *noch unsicher?* (“still unsure?”), *letzte Erinnerung* (“last reminder”)) after 0, 2 and 5 days. After each wait, a goal checks whether the tag is still there; anyone who has bought in the meantime leaves the series. Advertising e-mails need valid consent here too.
+- The template sends three e-mails from the template gallery (E-commerce: *Cart: You left something behind*, *Still deciding?*, *Last reminder*) after 0, 2 and 5 days. After each wait, a goal checks whether the tag is still there; anyone who has bought in the meantime leaves the series. Advertising e-mails need valid consent here too.
 
 ## Template gallery
 
-**Campaigns → Template gallery**: 60 ready-made, responsive German templates in 13 categories – Newsletter, Offer & discount, Welcome, Event & invitation, Webinar, Course & training, Invoice & payment, Holidays & seasons, B2B & sales, Coach & consulting, Trades & services, E-commerce, Feedback & reactivation.
+**Campaigns → Template gallery**: 60 ready-made, responsive English-language templates in 13 categories – Newsletter, Offer & discount, Welcome, Event & invitation, Webinar, Course & training, Invoice & payment, Holidays & seasons, B2B & sales, Coach & consulting, Trades & services, E-commerce, Feedback & reactivation.
 
 - **Search** across name, description and keywords (umlaut-tolerant: “gruesse” finds “Grüße”); the numbers on the categories belong to the search.
 - A click opens the **preview** (computer and smartphone, with sample data). *Create a new campaign with it* or *Save as your own template* (appears under *Templates*). In the campaign draft, *Choose from the gallery* takes the template into the current campaign (optionally with the template's subject).
@@ -142,9 +142,9 @@ The [preference center](consent.md) (choose topics and channels instead of unsub
 In every e-mail, SMS, workflow message and document with placeholders, you can tie sections to conditions – in the e-mail designer, simply write it into a text block:
 
 ```
-{{#if contact.tags has "VIP"}}Dein VIP-Rabatt: 20 %{{else}}Jetzt 10 % sichern{{/if}}
+{{#if contact.tags has "VIP"}}Your VIP discount: 20%{{else}}Save 10% today{{/if}}
 {{#if contact.city == "Köln"}}Visit us on Main Street!{{/if}}
-{{#if contact.custom.budget >= 5000}}…{{/if}}   {{#unless contact.phone}}Bitte Telefonnummer nachtragen.{{/unless}}
+{{#if contact.custom.budget >= 5000}}…{{/if}}   {{#unless contact.phone}}Please add a phone number.{{/unless}}
 ```
 
 - **Operators:** `==`, `!=`, `contains`/`contains` (text contains), `has`/`has` (list contains – e.g. tags), `>`, `>=`, `<`, `<=` (numbers); without an operator the field only has to be filled, `not`/`!` in front reverses it. Case doesn't matter. A word operator is preceded by a space (`contact.tags has "VIP"`, not `contact.tagshas "VIP"`).
@@ -189,6 +189,6 @@ Logic and database are separate, every function has its own module – no functi
 | `server/modules/mk-abandoned.ts` | Trigger `checkout.abandoned` through `app.services.stripeTaps` and the workflow template |
 | `web/src/pages/Segments.tsx`, `EmailGallery.tsx`, `Deliverability*.tsx`, `CampaignAb.tsx`, `CampaignExtras.tsx` | Interface (segments, gallery and deliverability are only loaded when the tab is opened) |
 
-**Every recipient exactly once:** before sending, the recipient is reserved (status *sending*); a second sending run at the same time – “Send” and the scheduler – skips them. A campaign is only finished when nothing is waiting and nothing is in flight any more. A message thas was in flight during a server restart is not repeated (the provider may have accepted it already): after 30 minutes it appears in the list as *Error* with “Versand unterbrochen” (“sending interrupted”).
+**Every recipient exactly once:** before sending, the recipient is reserved (status *sending*); a second sending run at the same time – “Send” and the scheduler – skips them. A campaign is only finished when nothing is waiting and nothing is in flight any more. A message thas was in flight during a server restart is not repeated (the provider may have accepted it already): after 30 minutes it appears in the list as *Error* with “Sending interrupted”.
 
 Tests: `tests/mk-*.test.ts` (A/B winner, reminder, send time, segments and counting, abandoned cart, warm-up limits, thresholds, address check, WhassApp, gallery, preferences link) and tenant isolation in `tests/tenant-isolation.test.ts` (seeds in `tests/security-fixtures.ts`).

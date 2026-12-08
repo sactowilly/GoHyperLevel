@@ -363,7 +363,7 @@ export function blockEmbeds(html: string, o: BlockOptions): { html: string; bloc
     const link = cat === 'necessary' ? '' : (o.allowLink?.(cat as Optional) ?? '#');
     const w = attrOf(a, 'width');
     const style = `${w && /^\d{2,4}$/.test(w) ? `max-width:${w}px;` : ''}`;
-    return `<div class="pghl-cmp-ph" data-category="${cat}" data-src="${escapeHtml(src)}" style="${style}"><p>Dieser Inhalt${host ? ` von <strong>${escapeHtml(host)}</strong>` : ''} wird erst nach deiner Zustimmung geladen.</p><a class="pghl-cmp-btn" href="${escapeHtml(link)}" rel="nofollow">${escapeHtml(label)} erlauben</a></div>`;
+    return `<div class="pghl-cmp-ph" data-category="${cat}" data-src="${escapeHtml(src)}" style="${style}"><p>This content${host ? ` from <strong>${escapeHtml(host)}</strong>` : ''} will load after you give consent.</p><a class="pghl-cmp-btn" href="${escapeHtml(link)}" rel="nofollow">Allow ${escapeHtml(label)}</a></div>`;
   });
   return { html: out, blocked };
 }

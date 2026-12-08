@@ -34,7 +34,7 @@ async function readJson(r: Response): Promise<any> {
   try {
     return t ? JSON.parse(t) : {};
   } catch {
-    throw new AdsError(`Antwort ist kein JSON (HTTP ${r.status})`);
+    throw new AdsError(`Response is not JSON (HTTP ${r.status})`);
   }
 }
 

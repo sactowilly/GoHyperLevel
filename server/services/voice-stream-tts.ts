@@ -182,12 +182,12 @@ async function* elevenlabsSocket(ctx: StreamCtx, req: StreamTtsReq): AsyncGenera
     }
   };
   sock.onerror = () => {
-    if (!finished) queue.fail(new VoiceError('ElevenLabs: WebSocket-Fehler', true, 0, 'elevenlabs'));
+    if (!finished) queue.fail(new VoiceError('ElevenLabs: WebSocket error', true, 0, 'elevenlabs'));
   };
   sock.onclose = (ev) => {
     if (finished) return queue.end();
     finished = true;
-    if (ev?.code && ev.code !== 1000) queue.fail(new VoiceError(`ElevenLabs: Verbindung beendet (${ev.code}${ev.reason ? `: ${String(ev.reason).slice(0, 100)}` : ''})`, true, 0, 'elevenlabs'));
+    if (ev?.code && ev.code !== 1000) queue.fail(new VoiceError(`ElevenLabs: Connection closed (${ev.code}${ev.reason ? `: ${String(ev.reason).slice(0, 100)}` : ''})`, true, 0, 'elevenlabs'));
     else queue.end();
   };
   yield* queue;
@@ -247,7 +247,7 @@ export const googleStream: TtsStreamer = async function* (ctx, req) {
   };
   const res = await ok(await post(ctx, 'https://texttospeech.googleapis.com/v1/text:synthesize', { ...headers, 'content-type': 'application/json' }, JSON.stringify(body), req.signal), 'Google Speech', 'google_speech');
   const j: any = await res.json().catch(() => null);
-  if (!j?.audioContent) throw new VoiceError('Google Speech hat keine Sprachausgabe geliefert', false, 0, 'google_speech');
+  if (!j?.audioContent) throw new VoiceError('Google Speech returned no audio output', false, 0, 'google_speech');
   yield wavToUlaw8k(Buffer.from(j.audioContent, 'base64'));
 };
 

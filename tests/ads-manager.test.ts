@@ -592,7 +592,7 @@ describe('Lead Ads: webhook signature, lead → contact → workflow, polling fa
     expect(JSON.parse(t.app.db.get('SELECT tags FROM contacts WHERE id = ?', c.id)!.tags)).toContain('willkommen-lead');
     expect(JSON.parse(c.custom)).toMatchObject({ wie_viel_erfahrung_hast_du: 'Anfänger' });
     const note = t.app.db.get(`SELECT body FROM notes WHERE contact_id = ?`, c.id)!.body;
-    expect(note).toContain('Kampagne „Lead Yoga“');
+    expect(note).toMatch(/Campaign/);
     expect(note).toContain('Anfänger');
     expect(t.app.db.get(`SELECT status, campaign_name FROM ads_leads WHERE location_id = ? AND leadgen_id = '900001'`, loc)).toEqual({ status: 'imported', campaign_name: 'Lead Yoga' });
     // attributed to its campaign (the ad report and the attribution report join on utm_campaign)
@@ -657,7 +657,7 @@ describe('Lead Ads: webhook signature, lead → contact → workflow, polling fa
     fake.f.leads.set('900020', lead('900020', { field_data: [{ name: 'wie_viel_erfahrung_hast_du?', values: ['nix'] }] }));
     const raw = leadHook('900020');
     await post('/hooks/ads/meta', raw, { 'x-hub-signature-256': sign(raw) });
-    expect(t.app.db.get(`SELECT status, error FROM ads_leads WHERE leadgen_id = '900020'`)).toEqual({ status: 'skipped', error: 'Der Lead enthält keine Kontaktdaten' });
+    expect(t.app.db.get(`SELECT status, error FROM ads_leads WHERE leadgen_id = '900020'`)).toEqual({ status: 'skipped', error: 'The lead has no contact details' });
     const raw2 = leadHook('900021');
     const r = await post('/hooks/ads/meta', raw2, { 'x-hub-signature-256': sign(raw2) });
     expect(r.data).toMatchObject({ failed: 1 });

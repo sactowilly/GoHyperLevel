@@ -11,17 +11,17 @@ import type { FormKind, SiteTemplate } from './site-templates-kit.js';
  */
 
 export const TEMPLATES: SiteTemplate[] = [...SITE_TEMPLATES, ...FUNNEL_TEMPLATES];
-export const CATEGORIES = ['Services', 'Trades & local', 'Health', 'Real estate', 'Sales & courses', 'Events & webinars', 'Lead funnel', 'Personal'];
-/** Template category values and their displayed labels are English. */
+export const CATEGORIES = ['Dienstleistung', 'Handwerk & Lokal', 'Gesundheit', 'Immobilien', 'Verkauf & Kurse', 'Events & Webinare', 'Lead-Funnel', 'Persönlich'];
+/** Stable category identifiers map to English labels for display. */
 export const CATEGORY_LABELS: Record<string, string> = {
-  Services: 'Services',
-  'Trades & local': 'Trades & local businesses',
-  Health: 'Health',
-  'Real estate': 'Real estate',
-  'Sales & courses': 'Sales & courses',
-  'Events & webinars': 'Events & webinars',
-  'Lead funnel': 'Lead funnels',
-  Personal: 'Personal',
+  Dienstleistung: 'Services',
+  'Handwerk & Lokal': 'Trades & local businesses',
+  Gesundheit: 'Health',
+  Immobilien: 'Real estate',
+  'Verkauf & Kurse': 'Sales & courses',
+  'Events & Webinare': 'Events & webinars',
+  'Lead-Funnel': 'Lead funnels',
+  Persönlich: 'Personal',
 };
 export const templateOf = (id: unknown) => TEMPLATES.find((t) => t.id === id);
 

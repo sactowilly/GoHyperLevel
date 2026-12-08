@@ -79,7 +79,7 @@ export async function safeFetch(
   const timeoutMs = init.timeoutMs ?? 10_000;
   const res = await new Promise<{ status: number; headers: any; body: Buffer }>((resolve, reject) => {
     // `timeout` below only notices an idle socket; this also ends a server that drips bytes forever.
-    const deadline = setTimeout(() => req.destroy(new Error('Zeitüberschreitung')), timeoutMs + 5_000);
+    const deadline = setTimeout(() => req.destroy(new Error('Request timed out')), timeoutMs + 5_000);
     deadline.unref();
     const done = <T>(fn: (v: T) => void) => (v: T) => {
       clearTimeout(deadline);
@@ -96,7 +96,7 @@ export async function safeFetch(
         r.on('data', (c: Buffer) => {
           size += c.length;
           if (size > maxBytes) {
-            req.destroy(new Error('Antwort zu groß'));
+            req.destroy(new Error('Response exceeded the size limit'));
             return;
           }
           chunks.push(c);
@@ -105,7 +105,7 @@ export async function safeFetch(
         r.on('error', reject);
       },
     );
-    req.on('timeout', () => req.destroy(new Error('Zeitüberschreitung')));
+    req.on('timeout', () => req.destroy(new Error('Request timed out')));
     req.on('error', reject);
     if (init.body) req.write(init.body);
     req.end();

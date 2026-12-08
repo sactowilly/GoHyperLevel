@@ -55,16 +55,16 @@ describe('HyperLevel Agent on the canvas', () => {
     expect(r.status).toBe(200);
     expect(r.events.filter((e) => e.type === 'tool_result').map((e) => e.status)).toEqual(['ok', 'ok']);
     // the page the user looks at is passed along
-    expect(JSON.stringify(model.calls[0].body.messages[0])).toContain('Seite: Board: Agenten-Board');
+    expect(JSON.stringify(model.calls[0].body.messages[0])).toContain('Page: Board: Agenten-Board');
     // the result goes back to the model as data and carries a link to the board
     expect(JSON.stringify(model.calls[1].body)).toContain('/app/canvas/');
     const els = (await t.api.get(`/api/canvas/${board}`)).data;
     expect(els.elements.filter((e: any) => e.type !== 'arrow').map((e: any) => e.text)).toEqual(expect.arrayContaining(['Start', 'Prüfen']));
     expect(els.elements.find((e: any) => e.type === 'arrow')).toMatchObject({ text: 'dann' });
     // everyone watching sees a labelled agent cursor, named like the audit actor
-    expect(els.viewers).toContainEqual(expect.objectContaining({ kind: 'agent', name: 'KI-Agent (im Auftrag von Chef)' }));
+    expect(els.viewers).toContainEqual(expect.objectContaining({ kind: 'agent', name: 'AI agent (on behalf of Chef)' }));
     const audit = (await t.api.get('/api/audit?limit=20')).data.find((a: any) => String(a.route).includes('/canvas/'));
-    expect(audit).toMatchObject({ via: 'agent', actor: 'KI-Agent (im Auftrag von Chef)' });
+    expect(audit).toMatchObject({ via: 'agent', actor: 'AI agent (on behalf of Chef)' });
     // the tool card offers a link to the board
     const card = r.events.find((e) => e.type === 'tool_result' && e.id === 'tu_1');
     expect(JSON.stringify(card)).toContain(`canvas/${board}`);

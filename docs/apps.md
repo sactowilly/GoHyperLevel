@@ -59,7 +59,7 @@ instance (messages, tasks, payments, websites … – the same events and prefer
 | `own` | straight to Google/Apple with `PGHL_FCM_SERVICE_ACCOUNT` and `PGHL_APNS_KEY`, `PGHL_APNS_KEY_ID`, `PGHL_APNS_TEAM_ID`, `PGHL_APNS_TOPIC` (`PGHL_APNS_SANDBOX=1` for development builds) – for own-brand apps |
 | `off` | no native push; the Android app keeps polling its feed |
 
-**Privacy.** By default a push carries **no content**: a generic title („Neue Nachricht“, „Neue Aufgabe“ …), no body, only the app
+**Privacy.** By default a push carries **no content**: a generic title (“New message,” “New task,” and so on), no body, only the app
 section (`/app/conversations`, no record ids) and the unread number. The app fetches the details from its own instance. An admin
 may switch to short previews (`PATCH /api/agency/app-push {"content": "preview"}`: title ≤ 80, body ≤ 160 characters, plain text).
 `GET /api/agency/app-push` shows mode, relay registration and device count; `POST /api/agency/app-push/relay/register` registers again.

@@ -86,15 +86,15 @@ export const geminiAdapter: Adapter = {
       { id: 'lyria-3.5', label: 'Lyria 3.5' },
     ],
     stt: [
-      { id: 'gemini-2.5-flash', label: 'Gemini 2.5 Flash (Transkription)' },
-      { id: 'gemini-2.5-pro', label: 'Gemini 2.5 Pro (Transkription)' },
+      { id: 'gemini-2.5-flash', label: 'Gemini 2.5 Flash (transcription)' },
+      { id: 'gemini-2.5-pro', label: 'Gemini 2.5 Pro (transcription)' },
     ],
   },
   voices: async () => GEMINI_VOICES.map((v) => ({ id: v, name: v })),
   async submit(ctx): Promise<Step> {
     const p = ctx.input.params ?? {};
     const model = ctx.model.replace(/^models\//, '');
-    if (!model) throw new ProviderError('Bitte ein Gemini-Modell angeben');
+    if (!model) throw new ProviderError('Enter a Gemini model');
     if (ctx.capability === 'image') {
       if (/^imagen/.test(model)) {
         const r = await call(ctx, `models/${model}:predict`, { instances: [{ prompt: ctx.input.prompt }], parameters: { sampleCount: 1, ...(ctx.input.aspect_ratio ? { aspectRatio: ctx.input.aspect_ratio } : {}), ...p } });
@@ -149,7 +149,7 @@ export const geminiAdapter: Adapter = {
   async poll(ctx, state): Promise<Step> {
     const { headers } = authFor(ctx.conn, 'header:x-goog-api-key');
     const name = String(state.name).replace(/^\/+/, '');
-    if (!/^[\w./-]+$/.test(name) || name.includes('..')) throw new ProviderError('Ungültige Operation');
+    if (!/^[\w./-]+$/.test(name) || name.includes('..')) throw new ProviderError('Invalid operation');
     const op = await jsonCall(ctx.fetch, 'GET', `${base(ctx)}/${name}`, headers, undefined, 30_000, 'Gemini');
     if (!op.done) return { status: 'pending', state, pollAfterMs: 12_000 };
     if (op.error) return { status: 'failed', error: `Gemini: ${String(op.error.message ?? "Error").slice(0, 300)}` };

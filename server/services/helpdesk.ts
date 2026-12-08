@@ -233,7 +233,7 @@ export function cleanHelpdeskSettings(b: any, cur: HelpdeskSettings): HelpdeskSe
       if (a.some((x) => !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(x))) throw bad("Invalid support address");
       out.email_to_ticket.addresses = a;
     }
-    if (e.keywords !== undefined) out.email_to_ticket.keywords = list(e.keywords, 'Stichwörter', 50, 60).map((x) => x.toLowerCase());
+    if (e.keywords !== undefined) out.email_to_ticket.keywords = list(e.keywords, 'Keywords', 50, 60).map((x) => x.toLowerCase());
     if (e.domains !== undefined) out.email_to_ticket.domains = list(e.domains, 'Domains', 50, 120).map((x) => x.toLowerCase().replace(/^@/, ''));
     if (e.include_imported !== undefined) out.email_to_ticket.include_imported = bool(e.include_imported);
     if (e.priority !== undefined) {
@@ -251,7 +251,7 @@ export function cleanHelpdeskSettings(b: any, cur: HelpdeskSettings): HelpdeskSe
   if (b.csat && typeof b.csat === 'object') {
     const c = b.csat;
     if (c.enabled !== undefined) out.csat.enabled = bool(c.enabled);
-    if (c.delay_min !== undefined) out.csat.delay_min = Math.min(minutes(c.delay_min, 'Verzögerung'), 43_200);
+    if (c.delay_min !== undefined) out.csat.delay_min = Math.min(minutes(c.delay_min, 'Delay'), 43_200);
     if (c.channel !== undefined) {
       if (!['auto', 'email', 'sms'].includes(c.channel)) throw bad("Unknown channel");
       out.csat.channel = c.channel;
@@ -274,7 +274,7 @@ export function cleanHelpdeskSettings(b: any, cur: HelpdeskSettings): HelpdeskSe
       const raw = str(h.slug, "Address", { max: 60 });
       out.help_center.slug = raw ? slugify(raw) : '';
     }
-    for (const [k, label, max] of [['title', "Title", 120], ['intro', "Introduction", 300], ['seo_title', "SEO title", 120], ['seo_description', "SEO description", 300], ['contact_text', 'Kontakt-Hinweis', 500]] as const) {
+    for (const [k, label, max] of [['title', "Title", 120], ['intro', "Introduction", 300], ['seo_title', "SEO title", 120], ['seo_description', "SEO description", 300], ['contact_text', 'Contact note', 500]] as const) {
       if (h[k] !== undefined) out.help_center[k] = str(h[k], label, { max });
     }
     if (h.color !== undefined) {

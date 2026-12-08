@@ -147,18 +147,18 @@ export function completeLesson(app: App, enrollmentId: string, lessonId: string)
   ).changes;
   if (!changed) return { lesson: false, course: false };
   if (!e.started_at && app.db.run('UPDATE course_enrollments SET started_at = ? WHERE id = ? AND started_at IS NULL', now(), e.id).changes) {
-    logActivity(app, e.location_id, e.contact_id, 'course.started', `Kurs „${course.title}“ begonnen`);
+  logActivity(app, e.location_id, e.contact_id, 'course.started', `Started course “${course.title}”`);
     app.events.emit(e.location_id, 'course.started', { contactId: e.contact_id, courseId: course.id, course: { id: course.id, title: course.title } });
   }
   const lessons = flatLessons(courseOutline(app, course.id, { publishedOnly: true }));
   const progress = computeProgress(lessons.map((l) => l.id), completedLessonIds(app, e.id));
   const ref = { id: course.id, title: course.title };
-  logActivity(app, e.location_id, e.contact_id, 'lesson.completed', `Lektion „${lesson.title}“ abgeschlossen (${course.title}, ${progress.percent} %)`);
+  logActivity(app, e.location_id, e.contact_id, 'lesson.completed', `Completed lesson “${lesson.title}” (${course.title}, ${progress.percent}%)`);
   app.events.emit(e.location_id, 'lesson.completed', { contactId: e.contact_id, courseId: ref.id, lessonId: lesson.id, course: ref, lesson: { id: lesson.id, title: lesson.title }, progress });
   let courseDone = false;
   if (progress.total && progress.done >= progress.total && app.db.run('UPDATE course_enrollments SET completed_at = ? WHERE id = ? AND completed_at IS NULL', now(), e.id).changes) {
     courseDone = true;
-    logActivity(app, e.location_id, e.contact_id, 'course.completed', `Kurs „${course.title}“ abgeschlossen`);
+  logActivity(app, e.location_id, e.contact_id, 'course.completed', `Completed course “${course.title}”`);
     app.events.emit(e.location_id, 'course.completed', { contactId: e.contact_id, courseId: ref.id, course: ref });
   }
   return { lesson: true, course: courseDone };

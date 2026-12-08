@@ -172,7 +172,7 @@ export function composioClient(o: ClientOptions) {
           await sleep(retry.ms * 3 ** attempt);
           continue;
         }
-        throw new ComposioError(timeout ? 'Composio hat nicht rechtzeitig geantwortet – bitte erneut versuchen.' : 'Composio ist nicht erreichbar – bitte Internetverbindung des Servers prüfen.', 504, timeout ? 'timeout' : 'network', true);
+        throw new ComposioError(timeout ? 'Composio did not respond in time. Please try again.' : 'Composio is unreachable. Check the server internet connection.', 504, timeout ? 'timeout' : 'network', true);
       }
       const raw = await r.text();
       let data: any = null;
@@ -221,13 +221,13 @@ export function composioClient(o: ClientOptions) {
     async createManagedAuthConfig(toolkit: string): Promise<string> {
       const r = await request('POST', '/auth_configs', { body: { toolkit: { slug: toolkit }, auth_config: { type: 'use_composio_managed_auth' } }, retries: 0 });
       const id = r?.auth_config?.id;
-      if (!id) throw new ComposioError('Composio hat keine Auth-Konfiguration angelegt.', 502);
+      if (!id) throw new ComposioError('Composio did not create an auth configuration.', 502);
       return String(id);
     },
     /** POST /connected_accounts/link – hosted "Connect Link"; Composio redirects back to callback_url. */
     async createLink(p: { authConfigId: string; userId: string; callbackUrl: string }): Promise<{ redirect_url: string; connected_account_id: string; expires_at: string }> {
       const r = await request('POST', '/connected_accounts/link', { body: { auth_config_id: p.authConfigId, user_id: p.userId, callback_url: p.callbackUrl }, retries: 0 });
-      if (!r?.redirect_url || !/^https:\/\//.test(String(r.redirect_url))) throw new ComposioError('Composio hat keinen Anmelde-Link geliefert.', 502);
+      if (!r?.redirect_url || !/^https:\/\//.test(String(r.redirect_url))) throw new ComposioError('Composio did not return a sign-in link.', 502);
       return { redirect_url: String(r.redirect_url), connected_account_id: String(r.connected_account_id ?? ''), expires_at: String(r.expires_at ?? '') };
     },
     async listConnectedAccounts(q: { userId: string; toolkit?: string; limit?: number }): Promise<{ id: string; toolkit: string; status: string; status_reason: string; alias: string }[]> {
@@ -277,7 +277,7 @@ export function composioClient(o: ClientOptions) {
         retries: 0,
       });
       const id = r?.trigger_id;
-      if (!id) throw new ComposioError('Composio hat keinen Auslöser angelegt.', 502);
+      if (!id) throw new ComposioError('Composio did not create a trigger.', 502);
       return String(id);
     },
     async setTriggerStatus(id: string, on: boolean): Promise<void> {

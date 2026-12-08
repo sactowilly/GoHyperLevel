@@ -162,7 +162,7 @@ export class PhoneSession {
     const s = m.start ?? {};
     const streamSid = String(s.streamSid ?? m.streamSid ?? '');
     const callSid = String(s.callSid ?? '');
-    if (!STREAM_SID.test(streamSid) || !callSid) return this.stop(1008, 'Ungültiger Start');
+    if (!STREAM_SID.test(streamSid) || !callSid) return this.stop(1008, 'Invalid start');
     this.phase = 'starting';
     this.streamSid = streamSid;
     const params: Record<string, string> = {};
@@ -179,7 +179,7 @@ export class PhoneSession {
       })
       .catch((e) => {
         console.error('[voice-phone] start', (e as Error).message);
-        this.stop(1011, 'Fehler beim Start');
+        this.stop(1011, 'Startup failed');
       });
   }
 

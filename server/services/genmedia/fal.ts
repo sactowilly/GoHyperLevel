@@ -101,7 +101,7 @@ export const resetFalJwks = () => (jwksCache = null);
 async function falKeys(ctx: AdapterCtx): Promise<string[]> {
   if (jwksCache && Date.now() - jwksCache.at < 12 * 3600_000) return jwksCache.keys;
   const r = await ctx.fetch(FAL_JWKS, { timeoutMs: 10_000 });
-  if (!r.ok) throw new ProviderError('fal.ai-Schlüsselliste nicht erreichbar', true);
+  if (!r.ok) throw new ProviderError('The fal.ai key list is unreachable', true);
   const keys = ((r.json()?.keys ?? []) as any[]).map((k) => String(k?.x ?? '')).filter(Boolean);
   jwksCache = { at: Date.now(), keys };
   return keys;
@@ -136,17 +136,17 @@ export const falAdapter: Adapter = {
     image: [
       { id: 'fal-ai/nano-banana-2', label: 'Nano Banana 2 (Google)' },
       { id: 'fal-ai/flux/dev', label: 'FLUX.1 [dev]' },
-      { id: 'fal-ai/flux/schnell', label: 'FLUX.1 [schnell] – schnell & günstig' },
+      { id: 'fal-ai/flux/schnell', label: 'FLUX.1 [schnell] – fast and affordable' },
       { id: 'fal-ai/flux-pro/v1.1-ultra', label: 'FLUX 1.1 Pro Ultra' },
       { id: 'fal-ai/recraft/v4/pro/text-to-image', label: 'Recraft V4 Pro (Design)' },
-      { id: 'fal-ai/flux-pro/kontext', label: 'FLUX Kontext Pro (Bild bearbeiten)', ref: true },
+      { id: 'fal-ai/flux-pro/kontext', label: 'FLUX Kontext Pro (image editing)', ref: true },
       { id: 'fal-ai/nano-banana-2/edit', label: 'Nano Banana 2 Edit', ref: true },
     ],
     video: [
-      { id: 'fal-ai/veo3.1', label: 'Veo 3.1 (mit Ton)' },
+      { id: 'fal-ai/veo3.1', label: 'Veo 3.1 (with audio)' },
       { id: 'fal-ai/veo3', label: 'Veo 3' },
       { id: 'fal-ai/kling-video/v2.5-turbo/pro/text-to-video', label: 'Kling 2.5 Turbo Pro' },
-      { id: 'fal-ai/kling-video/v2.5-turbo/pro/image-to-video', label: 'Kling 2.5 Turbo Pro – Bild zu Video', ref: true },
+      { id: 'fal-ai/kling-video/v2.5-turbo/pro/image-to-video', label: 'Kling 2.5 Turbo Pro – image to video', ref: true },
       { id: 'fal-ai/sora-2/text-to-video', label: 'Sora 2' },
       { id: 'fal-ai/minimax/hailuo-02/standard/text-to-video', label: 'MiniMax Hailuo 02' },
     ],
@@ -160,18 +160,18 @@ export const falAdapter: Adapter = {
       { id: 'fal-ai/stable-audio', label: 'Stable Audio' },
     ],
     stt: [
-      { id: 'fal-ai/wizper', label: 'Wizper (Whisper v3, schnell)' },
+      { id: 'fal-ai/wizper', label: 'Wizper (Whisper v3, fast)' },
       { id: 'fal-ai/whisper', label: 'Whisper' },
     ],
   },
   async submit(ctx) {
-    if (!ctx.model) throw new ProviderError('Bitte eine fal.ai-Modell-ID angeben, z. B. fal-ai/flux/dev');
+    if (!ctx.model) throw new ProviderError('Enter a fal.ai model ID, e.g. fal-ai/flux/dev');
     const { headers, query } = authFor(ctx.conn, 'key');
     const url = new URL(`${queueBase(ctx)}/${ctx.model.replace(/^\/+/, '')}`);
     if (ctx.callbackUrl) url.searchParams.set('fal_webhook', ctx.callbackUrl);
     if (query) url.searchParams.set(query[0], query[1]);
     const r = await jsonCall(ctx.fetch, 'POST', url.toString(), headers, falInput(ctx), 60_000, 'fal.ai');
-    if (!r.request_id) throw new ProviderError('fal.ai hat keine Auftrags-ID geliefert');
+    if (!r.request_id) throw new ProviderError('fal.ai did not return a request ID');
     return { status: 'pending', state: { request_id: r.request_id, status_url: r.status_url, response_url: r.response_url }, pollAfterMs: ctx.capability === 'video' ? 8000 : 2500 };
   },
   async poll(ctx, state) {
@@ -202,7 +202,7 @@ export const falAdapter: Adapter = {
     const ts = header(req.headers, 'x-fal-webhook-timestamp');
     const sig = header(req.headers, 'x-fal-webhook-signature');
     if (!rid || !uid || !ts || !sig) return null;
-    if (Math.abs(Date.now() / 1000 - Number(ts)) > 300) throw new ProviderError('Signatur abgelaufen', false, 401);
+    if (Math.abs(Date.now() / 1000 - Number(ts)) > 300) throw new ProviderError('Signature expired', false, 401);
     let keys: string[];
     try {
       keys = await falKeys(ctx);
@@ -212,7 +212,7 @@ export const falAdapter: Adapter = {
     const msg = falMessage(rid, uid, ts, req.rawBody);
     if (!keys.some((k) => verifyEd25519(k, msg, sig))) throw new ProviderError("Invalid signature", false, 401);
     const body = req.body ?? {};
-    if (state.request_id && body.request_id && body.request_id !== state.request_id) throw new ProviderError('Falscher Auftrag', false, 401);
+    if (state.request_id && body.request_id && body.request_id !== state.request_id) throw new ProviderError('Request ID mismatch', false, 401);
     if (body.status === 'ERROR') return { status: 'failed', error: `fal.ai: ${String(body.error ?? "Error").slice(0, 300)}` };
     if (!body.payload) return null; // too large for the webhook → fetch it from the queue
     return finish(ctx, body.payload);

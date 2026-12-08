@@ -51,7 +51,7 @@ export function focusSchema(types: string[]) {
 
 export const FOCUS_SYSTEM = `You are {brand}'s focus mode. The user says or types what they want to know, and you assemble a useful view from widgets instead of making them navigate menus.
 
-Regeln:
+Rules:
 - Respond only with the supplied JSON schema.
 - Choose widget types and settings from the catalog only. Widgets fetch figures and lists from the CRM using the user's permissions. You do not know the data: NEVER include numbers, amounts, names, or results in "say" or titles, and never invent anything.
 - Do not invent types, fields, values, or IDs. Use IDs (pipelines, calendars, projects, etc.) only from the user's data; omit missing values.
@@ -161,7 +161,7 @@ export function validateTiles(list: { type: string; title: string; config: unkno
   for (const x of list) {
     const def = allowed.get(String(x.type));
     if (!def) {
-      dropped.push(`Unbekanntes oder nicht erlaubtes Widget „${String(x.type).slice(0, 40)}“`);
+      dropped.push(`Unknown or disallowed widget “${String(x.type).slice(0, 40)}”`);
       continue;
     }
     const raw = x.config && typeof x.config === 'object' && !Array.isArray(x.config) ? (x.config as Record<string, unknown>) : {};
@@ -246,7 +246,7 @@ export function sourceOf(def: WidgetDef, config: Record<string, unknown>, view: 
     const area = AREAS[preset?.query.source ?? ''] ?? REPORTS;
     const range = String(config.range || (preset?.fixedRange ? 'all' : preset?.query.range) || '');
     const when = ALWAYS.includes(range) ? (lang === 'en' ? 'all time' : 'gesamt') : rangeWords(range, lang) || range;
-    if (config.report_id) return { label: lang === 'en' ? 'Saved report' : 'Gespeicherter Bericht', url: '/app/reports', hint: '' };
+    if (config.report_id) return { label: 'Saved report', url: '/app/reports', hint: '' };
     return { label: `${pick(area)} · ${when}`, url: area[2], hint: preset?.hint ?? '' };
   }
   if (def.type === 'list') {

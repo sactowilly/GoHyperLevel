@@ -7,7 +7,7 @@ import { Badge, Check, Field, Modal, Select, act, toast, useLoad } from '../ui';
 /**
  * Built-in templates („Vorlagen“) on the agency's Snapshots tab: ready-made snapshots that ship with the app – the first is
  * „Software- & SaaS-Firma (HQ)“ – loaded into a sub-account in one click (server/modules/hq-template.ts,
- * docs/company-playbook.md). Names and descriptions come from the server as data and stay German.
+ * docs/company-playbook.md). Names and descriptions come from the server as English template data.
  */
 
 interface TemplateCard {

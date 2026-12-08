@@ -320,8 +320,8 @@ export const blogModule: Module = {
       const b = ctx.body ?? {};
       const p = {
         id: String(b.id || 'preview'),
-        slug: slugify(String(b.slug || b.title || 'vorschau')),
-        title: String(b.title || 'Ohne Titel').slice(0, 200),
+        slug: slugify(String(b.slug || b.title || 'preview')),
+        title: String(b.title || 'Untitled').slice(0, 200),
         excerpt: String(b.excerpt ?? '').slice(0, 600),
         content: String(b.content ?? '').slice(0, 200_000),
         author: String(b.author ?? '').slice(0, 120),

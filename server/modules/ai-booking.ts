@@ -301,7 +301,7 @@ export const aiBookingModule: Module = {
           channel,
           body: out.confirmation,
           subject: channel === 'email' ? `Appointment booked: ${out.calendar.name}` : undefined,
-          source: 'KI-Terminbestätigung',
+          source: 'AI appointment confirmation',
           ignoreDnd: true,
         };
         const m = await (send ? send(ctx.locationId, input) : sendToContact(app, ctx.locationId, { ...input, channel: channel as 'email' | 'sms' | 'chat' })).catch((e: Error) => ({

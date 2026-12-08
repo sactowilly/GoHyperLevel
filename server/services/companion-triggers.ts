@@ -1,5 +1,5 @@
 /**
- * Ereignis-Auslöser des Companions (docs/living-boards.md#ereignis-ausloser) – pure: the trigger registry, each trigger's words and
+ * Companion event triggers (docs/living-boards.md#ereignis-ausloser) – pure: the trigger registry, each trigger's words and
  * next action, and the routing rules (speak now / card / push / digest, rate limit, quiet hours). modules/companion-live.ts listens to
  * the app's events (contact.created, review.received, opportunity.status_changed, payment.failed) and scans what has no event
  * (unanswered messages, invoices that became overdue, appointments about to start, failed automation runs), then asks this file
@@ -14,7 +14,7 @@ export type Lang = 'de' | 'en';
 
 export interface TriggerDef {
   id: string;
-  /** label in the settings (German = message id; the browser translates) */
+  /** Label stored in settings (German text is the message ID; the browser translates it). */
   label: string;
   hint: string;
   defaultPriority: TriggerPriority;

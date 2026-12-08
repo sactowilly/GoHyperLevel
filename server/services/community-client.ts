@@ -27,7 +27,7 @@ document.querySelectorAll('[data-video-pick]').forEach(function(lab){
       }
       return next(0).then(function(){hid.value=id;if(link)link.value='';say('✓ '+f.name+' ist hochgeladen und wird mit dem Beitrag veröffentlicht.');busy(false)});
     })
-    .catch(function(e){say(e&&e.message?e.message:'Upload fehlgeschlagen');busy(false)});
+    .catch(function(e){say(e&&e.message?e.message:'Upload failed');busy(false)});
   });
 });
 `;

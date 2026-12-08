@@ -174,7 +174,7 @@ describe('list hygiene', () => {
     expect(r.status).toBe(200);
     expect(r.data).toMatchObject({ months: 6, count: 1, tagged: 0 });
     const seg = (await t.api.get(`/api/segments/${r.data.segment_id}`)).data;
-    expect(seg.name).toBe('Sunset: lange nicht geöffnet');
+    expect(seg.name).toBe('Sunset: no recent opens');
     expect(seg.definition.items[0]).toMatchObject({ type: 'engagement', state: 'inactive', days: 180, min_received: 3 });
     expect((await t.api.get(`/api/segments/${seg.id}/contacts`)).data.contacts.map((c: any) => c.id)).toEqual([ids[0]]);
     // asking again updates the same segment (and can tag the people)

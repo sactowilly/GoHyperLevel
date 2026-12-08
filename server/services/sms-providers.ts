@@ -48,7 +48,7 @@ export const SMS_PROVIDERS: Record<SmsProvider, SmsProviderInfo> = {
       { key: 'signature_secret', label: 'Signature Secret (signierte Webhooks)', pattern: /^[A-Za-z0-9]{16,128}$/, optional: true },
     ],
     config: [SENDER],
-    signed: 'Signiertes JWT (HS256 mit dem Signature Secret, payload_hash), wenn eingetragen',
+    signed: 'Signed JWT (HS256 with the Signature Secret and payload_hash) when configured',
   },
   plivo: {
     label: 'Plivo',
@@ -87,7 +87,7 @@ export async function sendSms(p: SmsProvider, c: SmsCreds, to: string, text: str
       const j = await readJson(r, 'seven.io');
       const code = String(j.success ?? j);
       const m = Array.isArray(j.messages) ? j.messages[0] : null;
-      if (code !== '100' || (m && m.success === false)) throw new Error(`seven.io: ${m?.error_text || m?.error || `Fehlercode ${code}`}`);
+      if (code !== '100' || (m && m.success === false)) throw new Error(`seven.io: ${m?.error_text || m?.error || `Error code ${code}`}`);
       return { providerId: String(m?.id ?? '') };
     }
     case 'bird': {
@@ -271,7 +271,7 @@ export function parsePlivo(b: any): SmsWebhook {
   if (b.Status) {
     const s = String(b.Status).toLowerCase();
     const status: DeliveryEvent['status'] | undefined = s === 'delivered' ? 'delivered' : ['failed', 'undelivered', 'rejected'].includes(s) ? 'failed' : s === 'sent' ? 'sent' : undefined;
-    return status ? { events: [{ providerId: id, status, reason: b.ErrorCode && b.ErrorCode !== '0' ? `Fehlercode ${b.ErrorCode}` : undefined, eventId: `${id}:${s}` }], inbound: [] } : none();
+    return status ? { events: [{ providerId: id, status, reason: b.ErrorCode && b.ErrorCode !== '0' ? `Error code ${b.ErrorCode}` : undefined, eventId: `${id}:${s}` }], inbound: [] } : none();
   }
   const from = phone(b.From);
   return from && b.Text !== undefined ? { events: [], inbound: [{ from, to: String(b.To ?? ''), text: String(b.Text).slice(0, 5000), id }] } : none();

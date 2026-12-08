@@ -290,7 +290,7 @@ const RETRY_MS = 5 * 60_000;
 const MAX_TRIES = 3;
 /** A planned mail stays 'sending' only while its send is on the way (a request times out after 30 s); one older was left by a crash. */
 const SENDING_STALE_MS = 30 * 60_000;
-const MAYBE_SENT = 'die Mail ist vielleicht trotzdem gesendet worden. Bitte im Ordner „Gesendet“ nachsehen und bei Bedarf neu planen.';
+const MAYBE_SENT = 'The message may still have been sent. Check the “Sent” folder and reschedule it if needed.';
 /** Planned mails this process is sending right now (never taken for left behind, however long Gmail or Outlook takes). */
 const inFlight = new Set<string>();
 
@@ -302,7 +302,7 @@ export async function runScheduled(app: App, limit = 5): Promise<number> {
   // `sent_at` holds the claim time while a row is 'sending'; rows claimed before that was written fall back to their send time.
   const stale = db.all<{ id: string }>(`SELECT id FROM mailbox_scheduled WHERE status = 'sending' AND COALESCE(sent_at, send_at) < ?`, new Date(Date.now() - SENDING_STALE_MS).toISOString());
   for (const r of stale) {
-    if (!inFlight.has(r.id)) db.run(`UPDATE mailbox_scheduled SET status = 'failed', error = ?, sent_at = NULL WHERE id = ? AND status = 'sending'`, `Versand unterbrochen (Neustart) – ${MAYBE_SENT}`, r.id);
+    if (!inFlight.has(r.id)) db.run(`UPDATE mailbox_scheduled SET status = 'failed', error = ?, sent_at = NULL WHERE id = ? AND status = 'sending'`, `Sending interrupted (server restart) – ${MAYBE_SENT}`, r.id);
   }
   const due = db.all<any>(`SELECT * FROM mailbox_scheduled WHERE status = 'pending' AND send_at <= ? ORDER BY send_at LIMIT ?`, now(), limit);
   let sent = 0;

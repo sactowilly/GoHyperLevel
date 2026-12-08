@@ -135,7 +135,7 @@ const headers = (extra: Record<string, string> = {}): Record<string, string> => 
 async function readError(r: Response): Promise<string> {
   const data = (r.headers.get('content-type') ?? '').includes('json') ? await r.json().catch(() => null) : null;
   if (r.status === 401) window.dispatchEvent(new Event('pghl:logout'));
-  return data?.error || `Fehler ${r.status}`;
+  return data?.error || `Error ${r.status}`;
 }
 
 /** Recording → text with the sub-account's speech recognition. */

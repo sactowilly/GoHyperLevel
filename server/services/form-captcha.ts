@@ -51,7 +51,7 @@ export async function verifyTurnstile(app: App, secret: string, token: unknown, 
   if (json?.success !== true) {
     const codes: string[] = Array.isArray(json?.['error-codes']) ? json['error-codes'] : [];
     // A wrong secret key is the owner's problem, not the visitor's: say so in the log.
-    if (codes.some((c) => c === 'invalid-input-secret' || c === 'missing-input-secret')) console.error('[forms] turnstile: der geheime Schlüssel wurde abgelehnt');
+    if (codes.some((c) => c === 'invalid-input-secret' || c === 'missing-input-secret')) console.error('[forms] turnstile: the secret key was rejected');
     throw new HttpError(400, "The security check failed. Please try again.");
   }
 }

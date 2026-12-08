@@ -504,7 +504,7 @@ export const dialerModule: Module = {
       if (!remote || !CALL_SID.test(remote)) throw bad("The other side is not connected (yet)");
       await twilioRequest(app, cfg, 'POST', `/Calls/${remote}.json`, [['Twiml', twiml(`<Play>${xml(audioUrl(app, audio))}</Play><Hangup/>`)]]);
       db.run('UPDATE calls SET disposition = ?, updated_at = ? WHERE id = ?', 'voicemail_drop', now(), call.id);
-      if (call.contact_id) logActivity(app, ctx.locationId, call.contact_id, 'call.voicemail_drop', `Nachricht auf der Mailbox hinterlassen („${audio.name}“)`);
+      if (call.contact_id) logActivity(app, ctx.locationId, call.contact_id, 'call.voicemail_drop', `Voicemail left (“${audio.name}”)`);
       app.events.emit(ctx.locationId, 'dialer.voicemail_drop', { contactId: call.contact_id ?? undefined, callId: call.id, audioId: audio.id });
       const s = settingsOf(ctx.locationId);
       const d = s.dispositions.find((x) => x.key === 'voicemail_drop');

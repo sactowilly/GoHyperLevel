@@ -173,7 +173,7 @@ async function applyPatch(app: App, f: FeedbackRow, b: any, ctx: Ctx) {
   if (b.note !== undefined && String(b.note).trim() && t) addTicketEvent(app, t, 'note', { body: str(b.note, "Note", { max: 20_000 }), userId: actor.userId ?? null });
   if (b.reply !== undefined && String(b.reply).trim()) await publicReply(app, getItem(app, f.id)!, b.reply, actor);
   const stage = b.status !== undefined && b.status !== '' ? stageFromInput(b.status) : undefined;
-  if (b.status !== undefined && b.status !== '' && !stage) throw bad(`Unknown status. Allowed status IDs: neu, bestaetigt, in_arbeit, behoben, ausgeliefert, abgelehnt (requests: ${WISH_BOARD.map((x) => x[0]).join(', ')})`);
+  if (b.status !== undefined && b.status !== '' && !stage) throw bad(`Unknown status. Allowed status IDs: \`neu\` (new), \`bestaetigt\` (confirmed), \`in_arbeit\` (in progress), \`behoben\` (resolved), \`ausgeliefert\` (released), or \`abgelehnt\` (declined). Requests: ${WISH_BOARD.map((x) => x[0]).join(', ')}`);
   const version = b.fixed_in ?? b.shipped_in ?? b.version;
   if (version !== undefined && String(version).trim()) {
     await markFixed(app, getItem(app, f.id)!, { version, note: b.changelog ?? undefined, shipped: stage ? stage !== 'behoben' : b.shipped !== false }, actor);

@@ -145,7 +145,7 @@ export const WHY_WAITLIST: Record<string, Record<Lang, [string, string][]>> = {
   },
   clickfunnels: {
     de: [['auf Deutsch, gehostet in Frankfurt, dazu', 'auf Deutsch, auf deinem eigenen Server in der EU, dazu']],
-    en: [['in German, hosted in Frankfurt, plus', 'in German, on your own server in the EU, plus']],
+    en: [['in English, hosted in Frankfurt, plus', 'in English, on your own server in the EU, plus']],
   },
   kajabi: {
     de: [['ab 49,99 € ohne Kontaktgrenze', 'selbst gehostet kostenlos und ohne Kontaktgrenze']],

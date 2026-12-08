@@ -54,7 +54,7 @@ export function notifyMessage(app: App, ctx: Ctx, ch: ChannelRow, row: MessageRo
     if (!(pref === 'all' || isMention || participants.has(uid))) continue;
     // somebody reading the chat right now sees it there
     if (hub.looking(uid)) continue;
-    const title = direct ? (ch.kind === 'group' ? `${row.author_name} (Gruppe)` : row.author_name) : isMention ? `${row.author_name} hat dich in ${label} erwähnt` : `${row.author_name} in ${label}`;
+    const title = direct ? (ch.kind === 'group' ? `${row.author_name} (group)` : row.author_name) : isMention ? `${row.author_name} mentioned you in ${label}` : `${row.author_name} in ${label}`;
     const g = groups.get(title) ?? { title, users: [] };
     g.users.push(uid);
     groups.set(title, g);

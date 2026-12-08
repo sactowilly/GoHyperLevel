@@ -188,7 +188,7 @@ sha256sum app/build/outputs/apk/release/app-release.apk
 # upload (agency key with write access, or signed in as admin)
 curl -X PUT https://gohyperlevel.com/api/mobile/app \
   -H "Authorization: Bearer pghla_…" -H "content-type: application/vnd.android.package-archive" \
-  -H "x-version-code: 4" -H "x-version-name: 1.0.3" -H "x-changelog: Ausgehende%20Anrufe%20zeigen%20die%20Nummer" \
+  -H "x-version-code: 4" -H "x-version-name: 1.0.3" -H "x-changelog: Show%20outgoing%20caller%20ID" \
   --data-binary @app/build/outputs/apk/release/app-release.apk
 ```
 

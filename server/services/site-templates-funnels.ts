@@ -44,7 +44,7 @@ export const FUNNEL_TEMPLATES: SiteTemplate[] = [
   {
     id: 'leadmagnet',
     name: 'Lead magnet (checklist or e-book)',
-    category: 'Lead funnel',
+    category: 'Lead-Funnel',
     kind: 'funnel',
     description: 'An opt-in page and a thank-you page for offering a PDF, checklist, template, or short course.',
     tags: ['Opt-in', "Checklist", 'Email list'],
@@ -74,7 +74,7 @@ export const FUNNEL_TEMPLATES: SiteTemplate[] = [
   {
     id: 'webinar',
     name: 'Webinar funnel',
-    category: 'Events & webinars',
+    category: 'Events & Webinare',
     kind: 'funnel',
     description: 'Registration with a countdown, a confirmation page, and a replay page with an offer for live or on-demand webinars.',
     tags: ['Webinar', 'Registration', 'Countdown', 'Replay'],
@@ -120,7 +120,7 @@ export const FUNNEL_TEMPLATES: SiteTemplate[] = [
   {
     id: 'kurs-verkauf',
     name: 'Course sales',
-    category: 'Sales & courses',
+    category: 'Verkauf & Kurse',
     kind: 'funnel',
     description: 'A course sales page with a syllabus, testimonials, pricing, a guarantee, FAQs, and an order confirmation page.',
     tags: ['Online course', 'Sales page', 'Checkout', "Withdrawal"],
@@ -153,7 +153,7 @@ export const FUNNEL_TEMPLATES: SiteTemplate[] = [
   {
     id: 'event',
     name: 'Event and conference',
-    category: 'Events & webinars',
+    category: 'Events & Webinare',
     kind: 'funnel',
     description: 'A landing page for conferences, workshops, and meetups with a programme, speakers, tickets, and FAQs.',
     tags: ['Event', 'Tickets', "Programme", 'Countdown'],
@@ -185,7 +185,7 @@ export const FUNNEL_TEMPLATES: SiteTemplate[] = [
   {
     id: 'link-in-bio',
     name: 'Link in bio',
-    category: 'Personal',
+    category: 'Persönlich',
     kind: 'funnel',
     description: 'A page for Instagram, TikTok, or YouTube with a photo, short bio, and buttons for your important links.',
     tags: ["Social media", "Links", 'Creator'],
@@ -224,7 +224,7 @@ export const FUNNEL_TEMPLATES: SiteTemplate[] = [
   {
     id: 'newsletter',
     name: 'Newsletter sign-up',
-    category: 'Lead funnel',
+    category: 'Lead-Funnel',
     kind: 'funnel',
     description: 'A sign-up page that explains what readers will get, shows sample topics, and supports email confirmation.',
     tags: ['Newsletter', 'Opt-in', 'Creator'],
@@ -254,7 +254,7 @@ export const FUNNEL_TEMPLATES: SiteTemplate[] = [
   {
     id: 'podcast',
     name: 'Podcast',
-    category: 'Personal',
+    category: 'Persönlich',
     kind: 'website',
     description: 'A podcast site with an episode list, subscribe buttons, an about page, and a guest inquiry form.',
     tags: ['Podcast', 'Episodes', "Subscription"],
@@ -288,7 +288,7 @@ export const FUNNEL_TEMPLATES: SiteTemplate[] = [
   {
     id: 'produkt-launch',
     name: 'Product launch',
-    category: 'Sales & courses',
+    category: 'Verkauf & Kurse',
     kind: 'funnel',
     description: 'A product launch page with a countdown, benefits, pricing, FAQs, and an order confirmation page.',
     tags: ['Launch', 'Countdown', "Product", 'Checkout'],
@@ -318,7 +318,7 @@ export const FUNNEL_TEMPLATES: SiteTemplate[] = [
   {
     id: 'vsl',
     name: 'Video sales letter',
-    category: 'Sales & courses',
+    category: 'Verkauf & Kurse',
     kind: 'funnel',
     description: 'A page with a headline, sales video, and offer for consulting, coaching, or digital products.',
     tags: ['Video', "Sale", 'Coaching'],
@@ -348,7 +348,7 @@ export const FUNNEL_TEMPLATES: SiteTemplate[] = [
   {
     id: 'termin-funnel',
     name: 'Application and booking funnel',
-    category: 'Lead funnel',
+    category: 'Lead-Funnel',
     kind: 'funnel',
     description: 'Applicants for a consulting or coaching programme fill in a form, book a call, and see a confirmation page.',
     tags: ['Application', 'Consultation', "Appointment booking", 'High-Ticket'],

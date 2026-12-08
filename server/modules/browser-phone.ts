@@ -295,7 +295,7 @@ export const browserPhoneModule: Module = {
       if (tel.numbers.includes(to)) return hangup('That is one of your own numbers.');
       let contactId: string | null = null;
       if (p.contactId) contactId = getContact(app, loc.id, p.contactId)?.id ?? null;
-      if (!contactId) contactId = db.get('SELECT id FROM contacts WHERE location_id = ? AND phone = ?', loc.id, to)?.id ?? upsertContact(app, loc.id, { phone: to }, { source: 'Anruf' }).contact.id;
+      if (!contactId) contactId = db.get('SELECT id FROM contacts WHERE location_id = ? AND phone = ?', loc.id, to)?.id ?? upsertContact(app, loc.id, { phone: to }, { source: 'Call' }).contact.id;
       // A call from the power dialer: its rules (Nicht stören, consent, calling hours) are checked on the server, not in the browser.
       let dialerItem: string | null = null;
       let listFrom = '';

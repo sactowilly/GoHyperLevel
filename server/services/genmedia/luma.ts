@@ -18,7 +18,7 @@ function outcome(ctx: AdapterCtx, g: any, state: Record<string, any>): Step {
     const urls = urlsIn(url);
     return urls.length ? { status: 'done', outputs: urls.map((u) => ({ url: u })) } : { status: 'failed', error: "Luma did not return a file" };
   }
-  if (g.state === 'failed') return { status: 'failed', error: `Luma: ${String(g.failure_reason ?? 'fehlgeschlagen').slice(0, 300)}` };
+  if (g.state === 'failed') return { status: 'failed', error: `Luma: ${String(g.failure_reason ?? 'generation failed').slice(0, 300)}` };
   return { status: 'pending', state, pollAfterMs: ctx.capability === 'video' ? 10_000 : 4000 };
 }
 

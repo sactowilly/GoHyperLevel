@@ -40,7 +40,7 @@ export function SiteAiPanel({ page, blocks, selId, onApply, onClose }: { page: a
   const section = useMemo(() => sectionOf(blocks, selId), [blocks, selId]);
   const [scope, setScope] = useState<'section' | 'page'>(section ? 'section' : 'page');
   const [address, setAddress] = useState('du');
-  const [language, setLanguage] = useState(page.layout?.lang === 'en' ? 'en' : 'de');
+  const [language] = useState('en');
   const [tone, setTone] = useState('freundlich');
   const [text, setText] = useState('');
   const [busy, setBusy] = useState('');
@@ -167,7 +167,7 @@ export function SiteAiPanel({ page, blocks, selId, onApply, onClose }: { page: a
             <details>
               <summary className="small">{t('Ton, Anrede und Sprache')}</summary>
               <RadioCards name="ai-addr" label={t('Anrede')} small value={address} onChange={setAddress} options={[{ value: 'du', title: t('Du') }, { value: 'sie', title: t('Sie') }]} />
-              <RadioCards name="ai-language" label={t('Sprache')} small value={language} onChange={setLanguage} options={[{ value: 'de', title: t('Deutsch') }, { value: 'en', title: t('Englisch') }]} />
+              <div className="ai-label">{t('Sprache')}: {t('Englisch')}</div>
               <RadioCards name="ai-tone2" label={t('Ton')} small value={tone} onChange={setTone} options={[{ value: 'freundlich', title: t('Freundlich') }, { value: 'professionell', title: t('Professionell') }, { value: 'locker', title: t('Locker') }, { value: 'premium', title: t('Premium') }]} />
             </details>
             {msgs.map((m, i) => (

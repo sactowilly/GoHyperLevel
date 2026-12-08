@@ -50,7 +50,7 @@ Fields on `POST /api/templates`, `PATCH /api/templates/:id`, `POST /api/campaign
     "sections": [
       { "widths": [50, 50], "style": { "background": "", "paddingY": 0, "paddingX": 0 },
         "columns": [
-          { "blocks": [ { "type": "heading", "props": { "text": "Hallo {{contact.first_name|du}}", "level": 1 } } ] },
+          { "blocks": [ { "type": "heading", "props": { "text": "Hello {{contact.first_name|}}", "level": 1 } } ] },
           { "blocks": [ { "type": "button", "props": { "label": "Ansehen", "href": "https://example.com" }, "style": { "align": "center" } } ] }
         ] },
       { "columns": [ { "blocks": [ { "type": "footer" } ] } ] }

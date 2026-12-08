@@ -122,7 +122,7 @@ export const openaiAdapter: Adapter = {
     const b = base(ctx);
     const v = await jsonCall(ctx.fetch, 'GET', `${b}/videos/${encodeURIComponent(state.id)}`, headers, undefined, 30_000, 'OpenAI');
     if (v.status === 'completed') return { status: 'done', outputs: [{ url: `${b}/videos/${encodeURIComponent(state.id)}/content`, auth: true }] };
-    if (v.status === 'failed') return { status: 'failed', error: `OpenAI: ${String(v.error?.message ?? 'Video fehlgeschlagen').slice(0, 300)}` };
+    if (v.status === 'failed') return { status: 'failed', error: `OpenAI: ${String(v.error?.message ?? 'Video generation failed').slice(0, 300)}` };
     return { status: 'pending', state, progress: Number(v.progress) || undefined, pollAfterMs: 15_000 };
   },
 };

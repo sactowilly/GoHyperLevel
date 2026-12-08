@@ -50,12 +50,12 @@ export function explainSlot(app: App, cal: CalendarRow, startIso: string, at = n
   if (!cal.active) add('inactive');
   if (!bookable) {
     if (start.getTime() < at.getTime()) add('past');
-    else if (start.getTime() < at.getTime() + cal.min_notice * 3600_000) add('notice', { detail: `${cal.min_notice} Std. Vorlauf` });
+    else if (start.getTime() < at.getTime() + cal.min_notice * 3600_000) add('notice', { detail: `${cal.min_notice} hours' notice required` });
     if (ymd > addDaysYmd(ymdInTz(at, cal.timezone), cal.max_days)) add('horizon', { detail: `${cal.max_days} Tage` });
     const people = cfg.kind === 'single' ? [] : membersOf(app, cal.id).map((m) => m.user_id);
     for (const i of checkTime(app, cal, iso, end.toISOString(), { people })) add(i.kind, { detail: i.label || undefined, start_at: i.start_at, end_at: i.end_at });
     if (!reasons.length) {
-      if (!computeSlots(cal, ymd, [], at).includes(iso)) add('grid', { detail: `alle ${cal.interval} Min.` });
+      if (!computeSlots(cal, ymd, [], at).includes(iso)) add('grid', { detail: `Every ${cal.interval} minutes` });
       else if (team) add('team');
     }
   }

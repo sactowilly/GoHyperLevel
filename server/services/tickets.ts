@@ -411,7 +411,7 @@ export function createTicket(app: App, locationId: string, input: TicketInput, a
   db.insert('tickets', row);
   addTicketEvent(app, row as any, 'created', { body: description, userId: actor.userId ?? null, data: { source, via: actor.via ?? 'user', stage: stage.name, priority } });
   if (opts.messageId) addTicketEvent(app, row as any, 'customer_reply', { messageId: opts.messageId, body: description, data: { origin: true } });
-  if (contact) logActivity(app, locationId, contact.id, 'ticket.created', `Ticket #${number} „${subject}“ angelegt`, { ticketId: row.id });
+  if (contact) logActivity(app, locationId, contact.id, 'ticket.created', `Ticket #${number} “${subject}” created`, { ticketId: row.id });
   const t = getTicketRow(app, locationId, row.id);
   const brief = ticketBrief(app, t);
   app.events.emit(locationId, 'ticket.created', { contactId: t.contact_id, ticketId: t.id, ticket: brief });
@@ -538,7 +538,7 @@ export function updateTicket(app: App, locationId: string, ticketId: string, pat
   for (const [type, data] of emits) app.events.emit(locationId, type, { contactId: next.contact_id, ticketId: next.id, ticket: brief, ...data });
   if (upd.owner_id && upd.owner_id !== t.owner_id && upd.owner_id !== actor.userId) notifyOwner(app, locationId, upd.owner_id, next, 'Ticket an dich zugewiesen');
   if (next.contact_id && upd.status_kind && upd.status_kind !== t.status_kind && (upd.status_kind === 'resolved' || upd.status_kind === 'closed')) {
-    logActivity(app, locationId, next.contact_id, 'ticket.resolved', `Ticket #${next.number} ${upd.status_kind === 'closed' ? 'geschlossen' : 'gelöst'}`, { ticketId: next.id });
+    logActivity(app, locationId, next.contact_id, 'ticket.resolved', `Ticket #${next.number} ${upd.status_kind === 'closed' ? 'closed' : 'resolved'}`, { ticketId: next.id });
   }
   return next;
 }
@@ -680,11 +680,11 @@ export function mergeTickets(app: App, locationId: string, targetId: string, sou
     for (const src of sources) {
       db.run('UPDATE ticket_events SET ticket_id = ? WHERE ticket_id = ?', target.id, src.id);
       tags = uniq([...tags, ...(src.tags ?? [])]);
-      addTicketEvent(app, target, 'merged', { body: `Ticket #${src.number} „${src.subject}“ zusammengeführt${src.description ? `\n\n${src.description}` : ''}`, userId: actor.userId ?? null, data: { from: src.id, number: src.number } });
+      addTicketEvent(app, target, 'merged', { body: `Ticket #${src.number} “${src.subject}” merged${src.description ? `\n\n${src.description}` : ''}`, userId: actor.userId ?? null, data: { from: src.id, number: src.number } });
       const pipe = pipelineOf(app, locationId, src.pipeline_id);
       const closed = firstOfKind(pipe.stages, 'closed', 'resolved');
       db.update('tickets', src.id, { merged_into: target.id, stage_id: closed.id, status_kind: closed.kind, closed_at: now(), resolved_at: src.resolved_at ?? now(), updated_at: now() }, locationId);
-      addTicketEvent(app, src, 'merged', { body: `Zusammengeführt in Ticket #${target.number}`, userId: actor.userId ?? null, data: { into: target.id } });
+      addTicketEvent(app, src, 'merged', { body: `Merged into ticket #${target.number}`, userId: actor.userId ?? null, data: { into: target.id } });
     }
     db.update('tickets', target.id, { tags, contact_id: target.contact_id ?? sources.find((x) => x.contact_id)?.contact_id ?? null, updated_at: now() }, locationId);
   });

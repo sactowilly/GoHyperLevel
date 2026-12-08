@@ -102,18 +102,18 @@ const clean = (v: unknown, max: number) =>
 export function cleanClientMeta(b: any): { ok: true; value: ClientMeta } | { ok: false; error: 'invalid_redirect_uri' | 'invalid_client_metadata'; description: string } {
   if (!b || typeof b !== 'object') return { ok: false, error: 'invalid_client_metadata', description: "A JSON object is expected" };
   const uris = b.redirect_uris;
-  if (!Array.isArray(uris) || !uris.length) return { ok: false, error: 'invalid_redirect_uri', description: 'redirect_uris fehlt' };
-  if (uris.length > 10) return { ok: false, error: 'invalid_redirect_uri', description: 'Höchstens 10 redirect_uris' };
+  if (!Array.isArray(uris) || !uris.length) return { ok: false, error: 'invalid_redirect_uri', description: 'redirect_uris is required' };
+  if (uris.length > 10) return { ok: false, error: 'invalid_redirect_uri', description: 'At most 10 redirect_uris' };
   for (const u of uris) {
     const p = redirectUriProblem(u);
     if (p) return { ok: false, error: 'invalid_redirect_uri', description: p };
   }
   const grants = b.grant_types === undefined ? ['authorization_code', 'refresh_token'] : b.grant_types;
   if (!Array.isArray(grants) || !grants.length || grants.some((g: unknown) => g !== 'authorization_code' && g !== 'refresh_token'))
-    return { ok: false, error: 'invalid_client_metadata', description: 'grant_types: nur authorization_code und refresh_token' };
-  if (!grants.includes('authorization_code')) return { ok: false, error: 'invalid_client_metadata', description: 'grant_types braucht authorization_code' };
+    return { ok: false, error: 'invalid_client_metadata', description: 'grant_types supports authorization_code and refresh_token only' };
+  if (!grants.includes('authorization_code')) return { ok: false, error: 'invalid_client_metadata', description: 'grant_types must include authorization_code' };
   const responses = b.response_types === undefined ? ['code'] : b.response_types;
-  if (!Array.isArray(responses) || responses.some((r: unknown) => r !== 'code')) return { ok: false, error: 'invalid_client_metadata', description: 'response_types: nur code' };
+  if (!Array.isArray(responses) || responses.some((r: unknown) => r !== 'code')) return { ok: false, error: 'invalid_client_metadata', description: 'response_types supports code only' };
   const method = b.token_endpoint_auth_method === undefined ? 'client_secret_basic' : b.token_endpoint_auth_method;
   if (!['none', 'client_secret_post', 'client_secret_basic'].includes(method))
     return { ok: false, error: 'invalid_client_metadata', description: 'token_endpoint_auth_method: none, client_secret_post oder client_secret_basic' };

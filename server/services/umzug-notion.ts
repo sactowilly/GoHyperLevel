@@ -633,7 +633,7 @@ const steps = (): StepDef[] => [
       const records: RObjectType[] = [];
       for (const db of (await databases(ctx.http, ctx)).filter((d) => !isProject(d))) {
         const o = notionObject(db);
-        if (ctx.parts.includes('docs')) o.rec.properties.push({ ext: '__inhalt', label: 'Inhalt', type: 'textarea' });
+        if (ctx.parts.includes('docs')) o.rec.properties.push({ ext: '__inhalt', label: 'Content', type: 'textarea' });
         records.push(o.rec);
         const skipped = Object.entries((db.properties ?? {}) as Record<string, Json>)
           .filter(([, p]) => !OBJECT_TYPES[String(p.type)] && !['title', 'relation', 'formula'].includes(String(p.type)))

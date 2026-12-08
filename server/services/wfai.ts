@@ -96,7 +96,7 @@ export const STEP_SHAPES: Record<string, AiField[]> = {
   remove_from_workflow: [f('workflow_id', 'workflow', "workflow", { required: true })],
   course_grant: [f('course_id', 'text', 'Course ID', { required: true, ref: 'course' })],
   course_revoke: [f('course_id', 'text', 'Course ID', { required: true, ref: 'course' })],
-  ticket_create: [f('subject', 'text', "Subject", { required: true }), f('description', 'textarea', "Description"), f('priority', 'select', "Priority", { options: sel(['low', 'niedrig'], ['normal', 'normal'], ['high', 'hoch'], ['urgent', 'dringend']), default: 'normal' })],
+  ticket_create: [f('subject', 'text', "Subject", { required: true }), f('description', 'textarea', "Description"), f('priority', 'select', "Priority", { options: sel(['low', 'Low'], ['normal', 'Normal'], ['high', 'High'], ['urgent', 'Urgent']), default: 'normal' })],
   ai_text: [f('prompt', 'textarea', 'AI instruction', { required: true }), f('target', 'select', 'Save result to', { options: sel(['field', "Contact field"], ['note', "Note"], ['email_draft', 'Email draft']), default: 'note' }), f('field', 'contact_field', "Contact field", { showIf: { field: 'target', in: ['field'] } }), f('subject', 'text', "Subject", { showIf: { field: 'target', in: ['email_draft'] } })],
 };
 
@@ -116,7 +116,7 @@ export const TRIGGER_SHAPES: Record<string, AiField[]> = {
   'google_review.received': [f('min_rating', 'number', 'Minimum rating'), f('max_rating', 'number', 'Maximum rating')],
   'call.completed': [f('direction', 'select', "Direction", { options: sel(['in', 'inbound'], ['out', 'outbound']) })],
   'link.clicked': [f('link_id', 'text', 'Only this link', { ref: 'link' })],
-  'product.purchased': [f('product_id', 'product', 'Nur dieses Produkt')],
+  'product.purchased': [f('product_id', 'product', 'Only this product')],
   'email.clicked': [f('url_contains', 'text', 'Link contains')],
   'course.enrolled': [f('course_id', 'text', 'Only this course', { ref: 'course' })],
   'course.started': [f('course_id', 'text', 'Only this course', { ref: 'course' })],

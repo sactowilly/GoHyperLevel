@@ -38,7 +38,7 @@ export const SITE_TEMPLATES: SiteTemplate[] = [
   {
     id: 'coach',
     name: 'Coaching & consulting',
-    category: 'Services',
+    category: 'Dienstleistung',
     kind: 'website',
     description: 'A personal website for coaches, trainers, and consultants with services, discovery call booking, and testimonials.',
     tags: ['Coaching', 'Consulting', 'Appointment', "Testimonials"],
@@ -122,7 +122,7 @@ export const SITE_TEMPLATES: SiteTemplate[] = [
   {
     id: 'handwerk',
     name: 'Trades business',
-    category: 'Trades & local',
+    category: 'Handwerk & Lokal',
     kind: 'website',
     description: 'A website for skilled trades with services, past projects, and quote requests. Designed for painters, electricians, plumbers, roofers, and carpenters.',
     tags: ['Skilled trades', 'Past projects', 'Inquiry', 'Emergency service'],
@@ -198,7 +198,7 @@ export const SITE_TEMPLATES: SiteTemplate[] = [
   {
     id: 'agentur',
     name: "Agency",
-    category: 'Services',
+    category: 'Dienstleistung',
     kind: 'website',
     description: 'A modern website for marketing, design, and web agencies, with services, case studies, team profiles, and an inquiry form.',
     tags: ["Agency", 'Portfolio', 'Team', "Projects"],
@@ -254,7 +254,7 @@ export const SITE_TEMPLATES: SiteTemplate[] = [
   {
     id: 'saas',
     name: 'SaaS & Software',
-    category: 'Services',
+    category: 'Dienstleistung',
     kind: 'website',
     description: 'A software product site with benefits, features, pricing, FAQs, and a demo request form.',
     tags: ['Software', "Pricing", 'Demo', "Product"],
@@ -310,7 +310,7 @@ export const SITE_TEMPLATES: SiteTemplate[] = [
   {
     id: 'restaurant',
     name: 'Restaurant & Café',
-    category: 'Trades & local',
+    category: 'Handwerk & Lokal',
     kind: 'website',
     description: 'A restaurant site with a menu, opening hours, table reservations, and directions.',
     tags: ['Dining', 'Menu', 'Reservations'],
@@ -352,7 +352,7 @@ export const SITE_TEMPLATES: SiteTemplate[] = [
   {
     id: 'praxis',
     name: 'Clinic and therapy',
-    category: 'Health',
+    category: 'Gesundheit',
     kind: 'website',
     description: 'A site for medical, therapy, or physiotherapy practices with services, staff profiles, and appointment booking.',
     tags: ['Clinic', 'Therapy', 'Appointment', 'Team'],
@@ -397,7 +397,7 @@ export const SITE_TEMPLATES: SiteTemplate[] = [
   {
     id: 'immobilien',
     name: 'Real estate agency',
-    category: 'Real estate',
+    category: 'Immobilien',
     kind: 'website',
     description: 'A real estate agency site with listings, an explanation of the sales process, and valuation and contact forms.',
     tags: ['Real estate', 'Properties', 'Valuation'],
@@ -434,7 +434,7 @@ export const SITE_TEMPLATES: SiteTemplate[] = [
   {
     id: 'kanzlei',
     name: 'Legal and tax advisory firm',
-    category: 'Services',
+    category: 'Dienstleistung',
     kind: 'website',
     description: 'A professional site for tax advisers and legal firms, with services, team profiles, and an initial consultation form.',
     tags: ['Legal services', 'Tax advice', 'Lawyer', 'Consulting'],
@@ -469,7 +469,7 @@ export const SITE_TEMPLATES: SiteTemplate[] = [
   {
     id: 'fitness',
     name: 'Gym and personal training',
-    category: 'Health',
+    category: 'Gesundheit',
     kind: 'website',
     description: 'A site for gyms and trainers with services, membership prices, and trial session booking.',
     tags: ['Fitness', 'Trial session', 'Membership'],
@@ -509,7 +509,7 @@ export const SITE_TEMPLATES: SiteTemplate[] = [
   {
     id: 'fotograf',
     name: 'Photography portfolio',
-    category: 'Personal',
+    category: 'Persönlich',
     kind: 'website',
     description: 'A simple portfolio for photographers and other creatives to show their work, list packages, and receive inquiries.',
     tags: ['Portfolio', 'Photography', 'Packages'],
@@ -543,7 +543,7 @@ export const SITE_TEMPLATES: SiteTemplate[] = [
   {
     id: 'salon',
     name: 'Hair and beauty salon',
-    category: 'Trades & local',
+    category: 'Handwerk & Lokal',
     kind: 'website',
     description: 'A website for hair, beauty, and nail salons with a price list and online booking.',
     tags: ['Hair salon', 'Beauty', "Appointment booking", 'Price list'],
@@ -581,7 +581,7 @@ export const SITE_TEMPLATES: SiteTemplate[] = [
   {
     id: 'verein',
     name: 'Association and nonprofit',
-    category: 'Personal',
+    category: 'Persönlich',
     kind: 'website',
     description: 'A website for community groups and nonprofits to share activities, recruit members, and accept donations.',
     tags: ['Association', 'Donate', 'Get involved'],
@@ -616,7 +616,7 @@ export const SITE_TEMPLATES: SiteTemplate[] = [
   {
     id: 'karriere',
     name: 'Careers and recruiting',
-    category: 'Services',
+    category: 'Dienstleistung',
     kind: 'website',
     description: 'A careers site with benefits, job listings, and an application form.',
     tags: ['Careers', 'Jobs', 'Recruiting'],

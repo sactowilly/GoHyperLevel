@@ -74,14 +74,14 @@ export function googleApi(f: typeof fetch, auth: GoogleAuth): GoogleApi {
           signal: AbortSignal.timeout(TIMEOUT_MS),
         });
       } catch (e) {
-        throw new AdsError(`Google Ads nicht erreichbar: ${(e as Error).message}`);
+        throw new AdsError(`Google Ads is unreachable: ${(e as Error).message}`);
       }
       const t = await r.text();
       let j: any = {};
       try {
         j = t ? JSON.parse(t) : {};
       } catch {
-        throw new AdsError(`Google Ads: Antwort ist kein JSON (HTTP ${r.status})`);
+        throw new AdsError(`Google Ads response is not JSON (HTTP ${r.status})`);
       }
       if (!r.ok || (Array.isArray(j) ? j.some((x) => x?.error) : j?.error)) throw new AdsError(errorText(j, r.status));
       return j;
@@ -257,7 +257,7 @@ export function parseMutate(r: any): GooglePublished {
       else if (k === 'assetGroupResult') out.asset_group = name;
     }
   }
-  if (!out.campaign) throw new AdsError('Google Ads hat keine Kampagne angelegt');
+  if (!out.campaign) throw new AdsError('Google Ads did not create a campaign');
   return { budget: out.budget ?? '', campaign: out.campaign, ad_group: out.ad_group, ad_group_ad: out.ad_group_ad, asset_group: out.asset_group, campaign_id: out.campaign.split('/').pop()! };
 }
 
@@ -387,7 +387,7 @@ export async function uploadCustomerMatch(api: GoogleApi, o: { name: string; des
     operations: [{ create: { name: o.name.slice(0, 120), description: o.description.slice(0, 200), membershipLifeSpan: 540, crmBasedUserList: { uploadKeyType: 'CONTACT_INFO', dataSourceType: 'FIRST_PARTY' } } }],
   });
   const userList = String(created?.results?.[0]?.resourceName ?? '');
-  if (!userList) throw new AdsError('Google hat die Kundenliste nicht angelegt');
+  if (!userList) throw new AdsError('Google did not create the customer list');
   const r = await appendCustomerMatch(api, userList, o.members);
   return { userList, ...r };
 }
@@ -399,7 +399,7 @@ export async function appendCustomerMatch(api: GoogleApi, userList: string, memb
     job: { type: 'CUSTOMER_MATCH_USER_LIST', customerMatchUserListMetadata: { userList, consent: { adUserData: 'GRANTED', adPersonalization: 'GRANTED' } } },
   });
   const jobName = String(job?.resourceName ?? '');
-  if (!jobName) throw new AdsError('Google hat den Upload nicht gestartet');
+  if (!jobName) throw new AdsError('Google did not start the upload');
   let sent = 0;
   for (const batch of chunks(members, 2000)) {
     await api.call('POST', `${jobName}:addOperations`, { operations: batch.map((userIdentifiers) => ({ create: { userIdentifiers } })), enablePartialFailure: true });

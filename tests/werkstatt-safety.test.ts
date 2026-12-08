@@ -39,7 +39,7 @@ describe('model gate (pure)', () => {
       expect(checkModel(m, g), m).toMatchObject({ ok: true });
       expect(checkModel(m, { ...g, newer: false }).ok, `${m} without newer`).toBe(false);
     }
-    expect(checkModel('claude-opus-5-6', g).matched).toContain('neuere Version');
+    expect(checkModel('claude-opus-5-6', g).matched).toContain('newer version');
     // Astra matches every version by its pattern, with or without the toggle
     expect(checkModel('astra-9', { ...g, newer: false }).ok).toBe(true);
   });
@@ -57,20 +57,20 @@ describe('model gate (pure)', () => {
   it('custom patterns are validated (no blanket "*", no odd characters)', () => {
     const fail = (m: string) => new Error(m);
     expect(cleanPatterns([' *Mein-Modell* ', 'x/y-123', ''], fail)).toEqual(['*mein-modell*', 'x/y-123']);
-    expect(() => cleanPatterns(['*'], fail)).toThrow('zu allgemein');
-    expect(() => cleanPatterns(['a*'], fail)).toThrow('zu allgemein');
-    expect(() => cleanPatterns(['rm -rf /'], fail)).toThrow('Ungültiges Muster');
-    expect(() => cleanPatterns('nope', fail)).toThrow('Liste');
-    expect(loadGate({ enabled: false, families: ['astra', 'gibts-nicht'], extra: ['*ok-muster*', 'böse muster'] })).toMatchObject({ enabled: false, families: ['astra'], extra: ['*ok-muster*'], newer: true, stage1_normal: true });
+    expect(() => cleanPatterns(['*'], fail)).toThrow('too broad');
+    expect(() => cleanPatterns(['a*'], fail)).toThrow('too broad');
+    expect(() => cleanPatterns(['rm -rf /'], fail)).toThrow('Invalid pattern');
+    expect(() => cleanPatterns('nope', fail)).toThrow('as a list');
+    expect(loadGate({ enabled: false, families: ['astra', 'missing'], extra: ['*valid-pattern*', 'invalid pattern'] })).toMatchObject({ enabled: false, families: ['astra'], extra: ['*valid-pattern*'], newer: true, stage1_normal: true });
   });
 
-  it('says in German what to do, and where', () => {
+  it('says what to do, and where', () => {
     const m = gateMessage('claude-sonnet-5-5', true);
-    expect(m).toContain(`Für die Werkstatt brauchst du ein Spitzenmodell (z. B. ${GATE_EXAMPLES})`);
-    expect(m).toContain('„claude-sonnet-5-5“');
+    expect(m).toContain(`The Workshop requires a top-tier model (e.g. ${GATE_EXAMPLES})`);
+    expect(m).toContain('“claude-sonnet-5-5”');
     expect(m).toContain(GATE_LINK);
-    expect(gateMessage('x', false)).toContain('Bitte einen Admin');
-    expect(GATE_EXAMPLES).toBe('GPT-6 Sol, Astra, Claude Opus 5.5 oder Fable 5.5');
+    expect(gateMessage('x', false)).toContain('Ask an admin');
+    expect(GATE_EXAMPLES).toBe('GPT-6 Sol, Astra, Claude Opus 5.5, or Fable 5.5');
   });
 
   it('knows which purposes need the top model: code and reviews always, planning only when Stufe 1 may not use the normal one', () => {
@@ -133,7 +133,7 @@ let plan: (input: any) => any = () => stage1Plan(` ${++seq}`);
 let seq = 0;
 let build: (input: any) => any = () => pluginAnswer('deal-ampel');
 const models: Record<string, string> = {};
-let review = () => ({ verdict: 'pass', summary: 'Unbedenklich.', checks: REVIEW_CHECKS.map(([id]) => ({ id, ok: true, note: 'Geprüft.' })) });
+let review = () => ({ verdict: 'pass', summary: 'No issues found.', checks: REVIEW_CHECKS.map(([id]) => ({ id, ok: true, note: 'Reviewed.' })) });
 const effortFor = (purpose: string) => (/review|build|plan|spec/.test(purpose) ? { requested: 'xhigh', applied: 'high', sent: true, note: 'xhigh → high, not supported by the model' } : undefined);
 const idle = async () => void (await t.app.services.werkstatt.idle());
 const accept = (b: any) => ({ accept_scopes: b.plan.scopes.map((s: any) => s.key), accept_areas: b.plan.areas });
@@ -186,12 +186,12 @@ beforeAll(async () => {
 afterAll(() => t.close());
 
 describe('the model gate in the Werkstatt', () => {
-  it('everyday model: the status screen says so in German with a link – and Stufe 1 still works', async () => {
+  it('everyday model: the status screen explains the restriction and links to settings – and stage 1 still works', async () => {
     const me = (await member('GET', '/api/werkstatt/me')).data;
     expect(me.model_gate).toMatchObject({ enabled: true, ok: false, model: 'claude-sonnet-5-5', link: GATE_LINK, stage1_normal: true });
-    expect(me.model_gate.message).toContain('Für die Werkstatt brauchst du ein Spitzenmodell (z. B. GPT-6 Sol, Astra, Claude Opus 5.5 oder Fable 5.5)');
-    expect(me.model_gate.message).toContain('Bitte einen Admin');
-    expect((await admin('GET', '/api/werkstatt/me')).data.model_gate.message).toContain('Wähle unter Einstellungen');
+    expect(me.model_gate.message).toContain('The Workshop requires a top-tier model (e.g. GPT-6 Sol, Astra, Claude Opus 5.5, or Fable 5.5)');
+    expect(me.model_gate.message).toContain('Ask an admin');
+    expect((await admin('GET', '/api/werkstatt/me')).data.model_gate.message).toContain('Choose a suitable model under Settings');
     expect(me.model_gate.families.map((f: any) => f.label)).toEqual(['GPT-6 Sol', 'Astra', 'Claude Opus 5.5', 'Claude Fable 5.5']);
     plan = () => stage1Plan(` ${++seq}`);
     const b = await planned(member);
@@ -207,11 +207,11 @@ describe('the model gate in the Werkstatt', () => {
     const b = await planned(member);
     expect(b).toMatchObject({ stage: 2, status: 'planned' });
     expect(b.plan.model_gate.ok).toBe(false);
-    expect(b.plan.model_gate.message).toContain('Spitzenmodell');
-    expect(b.plan.notes.join(' ')).toContain('Spitzenmodell');
+    expect(b.plan.model_gate.message).toContain('top-tier model');
+    expect(b.plan.notes.join(' ')).toContain('top-tier model');
     const c = await member('POST', `/api/werkstatt/builds/${b.id}/confirm`, accept(b));
     expect(c.status).toBe(409);
-    expect(c.data.error).toContain('Für die Werkstatt brauchst du ein Spitzenmodell');
+    expect(c.data.error).toContain('The Workshop requires a top-tier model');
     expect(c.data.error).toContain(GATE_LINK);
     expect(aiCalls.some((x) => x.purpose === 'werkstatt_build')).toBe(false);
     // the admin connects Opus 5.5 – the same wish is planned again with one click
@@ -239,17 +239,17 @@ describe('the model gate in the Werkstatt', () => {
     expect((await policy({ model_gate: { stage1_normal: false } })).data.policy.model_gate.stage1_normal).toBe(false);
     const r = await other('POST', '/api/werkstatt/builds', { text: 'Ich möchte etwas Neues haben.' });
     expect(r.status).toBe(409);
-    expect(r.data.error).toContain('Spitzenmodell');
+    expect(r.data.error).toContain('top-tier model');
     const dry = (await other('POST', '/api/werkstatt/dry-run', { text: 'Ich möchte etwas Neues haben.' })).data;
     expect(dry.ok).toBe(false);
-    expect(dry.problems.join(' ')).toContain('Spitzenmodell');
+    expect(dry.problems.join(' ')).toContain('top-tier model');
     expect(dry.model_gate).toMatchObject({ ok: false, model: 'claude-sonnet-5-5', plan_ok: false });
     // the sub-account with Opus is unaffected
     expect((await member('POST', '/api/werkstatt/dry-run', { text: 'Ich möchte etwas Neues haben.' })).data.ok).toBe(true);
     await policy({ model_gate: { stage1_normal: true } });
     const dry2 = (await other('POST', '/api/werkstatt/dry-run', { text: 'Ich möchte etwas Neues haben.' })).data;
     expect(dry2.ok).toBe(true);
-    expect(dry2.warnings.join(' ')).toContain('Spitzenmodell');
+    expect(dry2.warnings.join(' ')).toContain('top-tier model');
   });
 
   it('the build itself checks the model again – a switch between plan and build cannot sneak a weak model in', async () => {
@@ -264,7 +264,7 @@ describe('the model gate in the Werkstatt', () => {
     expect((await assistantModel(A, 'claude-sonnet-5-5')).status).toBe(200);
     const ch = await member('POST', `/api/werkstatt/plugins/${done.plugin_id}/change`, { feedback: 'Bitte die Farben ändern.' });
     expect(ch.status).toBe(409);
-    expect(ch.data.error).toContain('Spitzenmodell');
+    expect(ch.data.error).toContain('top-tier model');
     expect((await assistantModel(A, 'claude-opus-5-5')).status).toBe(200);
   });
 
@@ -273,10 +273,10 @@ describe('the model gate in the Werkstatt', () => {
     expect((await assistantModel(A, 'claude-sonnet-5-5')).status).toBe(200);
     const r = await admin('POST', `/api/marktplatz/${done.plugin_id}/security-review`, {});
     expect(r.status).toBe(409);
-    expect(r.data.error).toContain('Spitzenmodell');
+    expect(r.data.error).toContain('top-tier model');
     const spec = await admin('POST', `/api/werkstatt/plugins/${done.plugin_id}/core-proposal`, {});
     expect(spec.status).toBe(409);
-    expect(spec.data.error).toContain('Spitzenmodell');
+    expect(spec.data.error).toContain('top-tier model');
     expect((await assistantModel(A, 'claude-opus-5-5')).status).toBe(200);
   });
 
@@ -320,7 +320,7 @@ describe('model and Denkstufe on every build and version', () => {
     const done = await miniApp(member);
     expect(done.ai).toMatchObject({ model: 'claude-opus-5-5', requested: 'xhigh', applied: 'high', label: 'High', note: 'xhigh → high, not supported by the model' });
     const texts = done.log.map((l: any) => l.text).join('\n');
-    expect(texts).toContain('AI: claude-opus-5-5 · Reasoning effort High (xhigh → high, not supported by the model)');
+    expect(texts).toContain('AI: claude-opus-5-5 · reasoning effort High (xhigh → high, not supported by the model)');
     const p = (await member('GET', `/api/plugins/${done.plugin_id}`)).data;
     const v = p.versions[0];
     expect(v.badges).toMatchObject({ static: true, tests: true, model: 'claude-opus-5-5', effort: 'High', effort_note: 'xhigh → high, not supported by the model', review: null, second_opinion: null, signature: null });
@@ -341,7 +341,7 @@ describe('the second opinion (Pro): another top model, independently, before the
     expect(chk.review.verdict).toBe('pass');
     expect(chk.second_opinion).toBeNull();
     expect(chk.second_state).toMatchObject({ pro: true, available: false, required: false, done: false });
-    expect(chk.second_state.reason).toContain('Zweitmeinung');
+    expect(chk.second_state.reason).toContain('second opinion');
     expect((await admin('POST', `/api/marktplatz/${pluginId}/second-opinion`, {})).status).toBe(409);
     // publishing is not blocked by a missing second model
     const pub = await admin('POST', `/api/marktplatz/${pluginId}/publish`, { review_id: rev.data.id, approve: true });
@@ -356,7 +356,7 @@ describe('the second opinion (Pro): another top model, independently, before the
     expect((await admin('PUT', '/api/ai-connections/routing', { scope: 'agency', usage: 'werkstatt_review', connection_id: conn })).status).toBe(200);
     const chk = (await admin('GET', `/api/marktplatz/${pluginId}/publish-check`)).data;
     expect(chk.second_state).toMatchObject({ available: false, required: true });
-    expect(chk.second_state.reason).toContain('anderes Modell');
+    expect(chk.second_state.reason).toContain('different model');
     expect((await admin('POST', `/api/marktplatz/${pluginId}/second-opinion`, {})).status).toBe(409);
   });
 
@@ -365,7 +365,7 @@ describe('the second opinion (Pro): another top model, independently, before the
     const rev = await admin('POST', `/api/marktplatz/${pluginId}/security-review`, {});
     const needs = await admin('POST', `/api/marktplatz/${pluginId}/publish`, { review_id: rev.data.id, approve: true });
     expect(needs.status).toBe(409);
-    expect(needs.data.error).toContain('Zweitmeinung');
+    expect(needs.data.error).toContain('second opinion');
     review = () => ({ verdict: 'warn', summary: 'Eine Berechtigung ist breit.', checks: REVIEW_CHECKS.map(([id]) => ({ id, ok: id !== 'scopes-minimal', note: id === 'scopes-minimal' ? 'Mehr als nötig.' : 'ok.' })) });
     models.werkstatt_review2 = 'openai/gpt-6-sol';
     const r = await admin('POST', `/api/marktplatz/${pluginId}/second-opinion`, {});
@@ -390,7 +390,7 @@ describe('the second opinion (Pro): another top model, independently, before the
     const rev = await admin('POST', `/api/marktplatz/${pluginId}/security-review`, {});
     const blocked = await admin('POST', `/api/marktplatz/${pluginId}/publish`, { review_id: rev.data.id, approve: true, accept_warnings: true });
     expect(blocked.status).toBe(409);
-    expect(blocked.data.error).toContain('Zweitmeinung ist durchgefallen');
+    expect(blocked.data.error).toContain('second opinion failed');
     // the policy only decides whether a missing second opinion blocks – a failed one always does
     await policy({ second_opinion: false });
     expect((await admin('GET', `/api/marktplatz/${pluginId}/publish-check`)).data.second_state.required).toBe(false);
@@ -437,7 +437,7 @@ describe('Pro: the Marktplatz, signed plugins and the advanced rollout – the s
     const pub = await admin('POST', `/api/marktplatz/${pluginId}/publish`, { review_id: rev.data.id, approve: true, accept_warnings: true });
     expect(pub.status).toBe(403);
     expect(pub.data.error).toContain('Pro feature');
-    expect(pub.data.error).toContain('ohne Lizenz');
+    expect(pub.data.error).toContain('Pro license');
     // agency-wide rollout and the plugin itself work without a license
     expect((await admin('POST', `/api/plugins/${pluginId}/scope`, { scope: 'agency' })).status).toBe(200);
     expect((await member('GET', '/api/plugins/active')).data.map((p: any) => p.id)).toContain(pluginId);
@@ -683,7 +683,7 @@ describe('scripts/werkstatt-sign.mjs (for publishers of plugin catalogues)', () 
     const dir = mkdtempSync(join(tmpdir(), 'wk-sign-'));
     const k = run('keygen', '--id', 'acme-1', '--out', dir);
     expect(k.status, k.stderr).toBe(0);
-    expect(k.stdout).toContain('geheim halten');
+    expect(k.stdout).toContain('keep secret');
     expect(run('keygen', '--id', 'acme-1', '--out', dir).status).toBe(1); // never overwrites a private key
     const pub = readFileSync(join(dir, 'acme-1.public.txt'), 'utf8').trim();
     expect(readFileSync(join(dir, 'acme-1.private.pem'), 'utf8')).toContain('PRIVATE KEY');
@@ -697,17 +697,17 @@ describe('scripts/werkstatt-sign.mjs (for publishers of plugin catalogues)', () 
     expect(checkSignature(signed, [{ id: 'acme-1', label: 'Acme', public_key: pub }]).state).toBe('signed');
     const ok = run('verify', join(dir, 'p.signed.json'), '--public', pub, '--id', 'acme-1');
     expect(ok.status, ok.stderr).toBe(0);
-    expect(ok.stdout).toContain('Signatur in Ordnung');
+    expect(ok.stdout).toContain('Signature is valid');
     // changed after signing
     signed.version.ui_html = '<script>evil()</script>';
     writeFileSync(join(dir, 'evil.json'), JSON.stringify(signed));
     const bad = run('verify', join(dir, 'evil.json'), '--public', pub);
     expect(bad.status).toBe(1);
-    expect(bad.stderr).toContain('NICHT');
+    expect(bad.stderr).toContain('INVALID');
     expect(checkSignature(signed, [{ id: 'acme-1', label: 'Acme', public_key: pub }]).state).toBe('invalid');
     // not signed at all, wrong key id, no arguments
-    expect(run('verify', file, '--public', pub).stderr).toContain('nicht signiert');
-    expect(run('verify', join(dir, 'p.signed.json'), '--public', pub, '--id', 'anders').stderr).toContain('nicht mit');
+    expect(run('verify', file, '--public', pub).stderr).toContain('not signed');
+    expect(run('verify', join(dir, 'p.signed.json'), '--public', pub, '--id', 'different').stderr).toContain('not "different"');
     expect(run('sign', file).status).toBe(1);
     expect(run().status).toBe(0);
   });

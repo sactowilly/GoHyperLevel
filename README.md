@@ -165,6 +165,8 @@ npm run demo:seed -- --data-dir ./demo-data
 PGHL_DATA_DIR=./demo-data npm start     # http://localhost:4700 · demo@example.com / demo1234
 ```
 
+For Windows PowerShell, see the [local laptop guide](docs/laptop-local.md).
+
 <p>
   <a href="https://render.com/deploy?repo=https://github.com/sactowilly/GoHyperLevel"><img src="https://render.com/images/deploy-to-render-button.svg" alt="Deploy to Render" height="32"></a>
 </p>

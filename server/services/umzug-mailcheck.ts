@@ -217,8 +217,8 @@ async function checkSpf(r: DnsResolver, domain: string, provider: MailProviderKe
     c.status = 'fail';
     c.summary = 'No SPF record found';
     c.problems.push('Without SPF, recipients cannot verify that your provider is allowed to send for this domain. Gmail and Yahoo may filter these messages.');
-    const value = subdomainOnly ? 'v=spf1 ~all' : mergeSpf(undefined, include ?? 'DEIN-ANBIETER.example');
-    c.records.push(rec(domain, 'TXT', domain, value, include ? undefined : { note: 'Replace DEIN-ANBIETER.example with the include value from your email provider’s SPF documentation.' }));
+    const value = subdomainOnly ? 'v=spf1 ~all' : mergeSpf(undefined, include ?? 'YOUR-PROVIDER.example');
+    c.records.push(rec(domain, 'TXT', domain, value, include ? undefined : { note: 'Replace YOUR-PROVIDER.example with the include value from your email provider’s SPF documentation.' }));
     c.steps = GENERIC_STEPS('a TXT record', '@', 'TXT');
     return c;
   }

@@ -151,7 +151,7 @@ export function joinChallenge(app: App, g: any, c: Challenge, contactId: string)
   const cur = participantOf(app, c.id, contactId);
   if (cur) return cur;
   app.db.run('INSERT OR IGNORE INTO community_challenge_members (challenge_id, contact_id, location_id, joined_at, checkins, streak, best_streak, last_day) VALUES (?, ?, ?, ?, 0, 0, 0, \'\')', c.id, contactId, c.location_id, now());
-  logActivity(app, c.location_id, contactId, 'community.challenge_joined', `Challenge „${c.title}“ gestartet`);
+  logActivity(app, c.location_id, contactId, 'community.challenge_joined', `Started challenge “${c.title}”`);
   app.events.emit(c.location_id, 'community.challenge_joined', { contactId, groupId: g.id, group: { id: g.id, name: g.name }, challenge: { id: c.id, title: c.title } });
   return participantOf(app, c.id, contactId)!;
 }

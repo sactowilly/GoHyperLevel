@@ -66,7 +66,6 @@ export default {
   Deal: 'Deal',
   Pipeline: 'Pipeline',
 
-  Zuständig: 'Owner',
   // errors for people
 
 

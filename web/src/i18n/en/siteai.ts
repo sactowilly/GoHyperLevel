@@ -20,7 +20,6 @@ export default {
   Du: 'Informal (du)',
   Sie: 'Formal (Sie)',
   Sprache: 'Language',
-  Deutsch: 'German',
   Englisch: 'English',
   Ton: 'Tone',
   Freundlich: 'Friendly',

@@ -35,7 +35,7 @@ function AiWriter({ kind, topic: start, current, onClose, onText }: { kind: 'blo
   const [instruction, setInstruction] = useState('');
   const [length, setLength] = useState('mittel');
   const [address, setAddress] = useState('du');
-  const [language, setLanguage] = useState('de');
+  const language = 'en';
   const [revise, setRevise] = useState(!!current.trim());
   const [busy, setBusy] = useState(false);
   const [out, setOut] = useState<(Written & { cost_usd: number }) | null>(null);
@@ -98,7 +98,7 @@ function AiWriter({ kind, topic: start, current, onClose, onText }: { kind: 'blo
           {kind === 'blog' && <RadioCards name="ai-length" label={t('Länge')} small value={length} onChange={setLength} options={[{ value: 'kurz', title: t('Kurz'), text: t('ca. 400 Wörter') }, { value: 'mittel', title: t('Mittel'), text: t('ca. 800 Wörter') }, { value: 'lang', title: t('Lang'), text: t('ca. 1500 Wörter') }]} />}
           <div className="grid2">
             <RadioCards name="ai-waddr" label={t('Anrede')} small value={address} onChange={setAddress} options={[{ value: 'du', title: t('Du') }, { value: 'sie', title: t('Sie') }]} />
-            <RadioCards name="ai-wlang" label={t('Sprache')} small value={language} onChange={setLanguage} options={[{ value: 'de', title: t('Deutsch') }, { value: 'en', title: t('Englisch') }]} />
+            <div className="ai-label">{t('Sprache')}: {t('Englisch')}</div>
           </div>
           <CostLine estimate={est} />
         </>

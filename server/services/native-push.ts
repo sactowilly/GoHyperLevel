@@ -40,11 +40,11 @@ export const GENERIC_TITLES: Record<string, string> = {
   messages: "New message",
   chat: "New message",
   tasks: "New task",
-  uptime: 'Website-Status geändert',
-  payments: 'Neue Zahlung',
-  feedback: 'Neue Antwort',
-  canvas: 'Neue Erwähnung',
-  test: 'Test-Benachrichtigung',
+  uptime: 'Website status changed',
+  payments: 'New payment',
+  feedback: 'New reply',
+  canvas: 'New mention',
+  test: 'Test notification',
 };
 export const DEFAULT_TITLE = "New message";
 

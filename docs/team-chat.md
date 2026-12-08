@@ -3,7 +3,7 @@
 The Team-Chat is the internal messenger of a sub-account (and, if you want, of the whole agency): **channels**
 (public or private), **direct messages and small groups**, **threads**, emoji reactions, @mentions, files,
 pinned messages, search, typing indicators and presence. It is wired into the CRM: pasting a link to a contact or
-ticket shows a **live card**, `/aufgabe` creates a task, `/kontakt` shares a contact, `/agent` asks the HyperLevel
+ticket shows a **live card**, `/task` creates a task, `/contact` shares a contact, `/agent` asks the HyperLevel
 Agent in the channel. Notifications arrive as in-app counters, **web push** and on the **Android app**.
 
 Menu: **Team-Chat** (`/app/team-chat`, area `teamchat` in the member rights) with an unread badge. No extra
@@ -15,7 +15,7 @@ not duplicate other pieces:
 
 | Existing piece | How the chat uses it |
 | --- | --- |
-| Tasks | `/aufgabe` calls the task route as you (same rights, same audit log); chat cards show the task live. |
+| Tasks | `/task` calls the task route as you (same rights, same audit log); chat cards show the task live. The legacy `/aufgabe` alias still works. |
 | Contacts, companies, tickets, Canvas, Wiki | Cards in messages (pasted links to `/app/contacts/…`, `/app/tickets/…` etc., or the share button); a message can be saved as an **internal note** on a contact (*… → Save as a note on a contact*). |
 | Slack bridge | Optional **one-way copy** of a channel to the Slack channel set up under *Settings → Additional channels → Slack* (see below). |
 | Web push, Android feed | Push kind `chat`, feed event type `chat` – see notifications. |
@@ -56,8 +56,8 @@ channel at once, including their open stream. A stream also ends with the login 
 
 | Command | What happens |
 | --- | --- |
-| `/aufgabe Send proposal tomorrow @Anna` | Creates a task. The due day understands *today, tomorrow, day after tomorrow, Monday … Sunday, 15.10., 15.10.2026, 2026-10-15*; the first `@mention` becomes the assignee. The channel gets "📌 Task created" with a live card. Needs the `contacts` right (tasks live there). |
-| `/kontakt Müller` | Searches contacts; one hit is posted as a card, several offer a small chooser. |
+| `/task Send proposal tomorrow @Anna` | Creates a task. The due day understands *today, tomorrow, day after tomorrow, Monday … Sunday, 15.10., 15.10.2026, 2026-10-15*; the first `@mention` becomes the assignee. The channel gets "📌 Task created" with a live card. Needs the `contacts` right (tasks live there). The legacy `/aufgabe` alias still works. |
+| `/contact Miller` | Searches contacts; one hit is posted as a card, several offer a small chooser. The legacy `/kontakt` alias still works. |
 | `/agent How many tasks are overdue?` | Posts your question and the agent's answer **in the channel – everybody there reads it**. The agent sees the last ten messages of that channel as context (as data, not as instructions) and has your rights. It reads freely; if it wants to **change** something (create a deal, send a message …) the message shows "The agent wants to make a change" with **Run / Reject** buttons – **only the person who asked can confirm**, once, for exactly those arguments. The mode "automatic" of the agent settings is never used here: the most it can do is "ask". |
 
 Commands run with the caller's own rights through the normal routes, so they appear in the audit log like

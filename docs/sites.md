@@ -36,7 +36,7 @@ In addition, the server reads the **size of every uploaded image from the file h
 - **Colors** (Brand, Accent, Text, Muted, Background, Surface, Line, Success, Error) with a **contrast check** (WCAG ratios for text on background, gray text, brand, white text on brand).
 - **Fonts & sizes:** nine **system fonts** (nothing is loaded from elsewhere – that keeps the page fast and GDPR-clean), base size, scale of the headings (the phone scale is tighter), spacing unit. Your own font files: see [Own fonts](#own-fonts).
 - **Corners & shadows** (small/medium/large).
-- **Header:** name or logo, menu, button, **sticky**, search field, language switcher; with a skip link “Zum Inhalt springen” (skip to content) and a menu that becomes a hamburger on phones.
+- **Header:** name or logo, menu, button, **sticky**, search field, language switcher; with a skip link “Skip to content” and a menu that becomes a hamburger on phones.
 - **Menus:** any number of named menus (`main`, `footer` …) with entries, one level of submenu and order; an entry points to a page (follows renames) or an address.
 - **Footer:** up to four columns (menu or your own links), text; links to **Impressum, Datenschutz, Widerruf, AGB and Barrierefreiheit** (imprint, privacy, withdrawal, terms and accessibility) appear automatically as soon as those pages exist, plus *Cookie settings* if the cookie banner is on.
 - **Languages, search, 404 page, analytics:** see below.

@@ -415,10 +415,10 @@ export function buildOpenApi(baseUrl: string) {
     webhooks: {
       restHook: {
         post: {
-          summary: 'Zustellung an eine abonnierte URL',
+          summary: 'Delivery to a subscribed URL',
           description: `Headers: x-pghl-signature = sha256(secret + body) (hex), x-pghl-event, x-pghl-delivery, x-pghl-hook, x-pghl-attempt. 2xx = delivered; 410 = subscription is disabled after 3 attempts; network errors, 408, 429, and 5xx are retried up to 6 times (1 min, 5 min, 30 min, 2 hours, 6 hours). Triggers: ${HOOK_TRIGGERS.map((t) => t.key).join(', ')}.`,
           requestBody: { content: { 'application/json': { schema: ref('HookPayload') } } },
-          responses: { '200': { description: 'Angenommen' }, '410': { description: 'Ziel existiert nicht mehr' } },
+          responses: { '200': { description: 'Accepted' }, '410': { description: 'Target no longer exists' } },
         },
       },
     },

@@ -271,7 +271,7 @@ export const saasSignupModule: Module = {
         .join('');
       const field = (name: string, label: string, type = 'text', extra = '') =>
         `<label for="f-${name}">${label}</label><input id="f-${name}" name="${name}" type="${type}" value="${escapeHtml(v[name] ?? '')}" ${extra}>`;
-      const body = `<h1>${escapeHtml(s.signup_title || `${b.name} jetzt starten`)}</h1>
+      const body = `<h1>${escapeHtml(s.signup_title || `${b.name} — get started now`)}</h1>
 <p class="lead">${escapeHtml(s.signup_text || 'Choose a plan, create your account, and get started in two minutes.')}</p>
 ${opts.error ? `<div class="error" role="alert">${escapeHtml(opts.error)}</div>` : ''}
 <form method="post" action="/signup">

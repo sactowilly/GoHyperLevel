@@ -271,7 +271,7 @@ export async function publish(app: App, ctx: Ctx | undefined, row: CampaignRow, 
   } catch (e) {
     const msg = (e as Error).message;
     app.db.run(`UPDATE ads_campaigns SET status = 'error', last_error = ?, updated_at = ? WHERE id = ?`, msg.slice(0, 500), now(), row.id);
-    activity(app, row.location_id, { campaignId: row.id, platform: spec.platform, kind: 'error', summary: `Anlegen fehlgeschlagen: ${msg}`, actor: o.actor ?? ctx?.user?.name, via: ctx?.via });
+    activity(app, row.location_id, { campaignId: row.id, platform: spec.platform, kind: 'error', summary: `Creation failed: ${msg}`, actor: o.actor ?? ctx?.user?.name, via: ctx?.via });
     if (e instanceof HttpError) throw e;
     throw new HttpError(e instanceof AdsError || (e as any)?.status ? 502 : 500, msg);
   }
@@ -519,8 +519,8 @@ export async function decide(app: App, ctx: Ctx, locationId: string, approvalId:
   const claimed = app.db.run(`UPDATE ads_approvals SET status = ?, decided_by = ?, decided_by_name = ?, decided_at = ? WHERE id = ? AND status = 'pending'`, approve ? 'approved' : 'rejected', ctx.user?.id ?? null, who, now(), row.id).changes;
   if (!claimed) throw new HttpError(409, "This approval has already been decided");
   if (!approve) {
-    audit(app, ctx, 'ads.approval.reject', `Freigabe abgelehnt: ${row.summary}`, { locationId, entityId: row.id });
-    activity(app, locationId, { campaignId: row.campaign_id, platform: row.platform, remoteId: row.remote_id, kind: 'approval', summary: `Freigabe abgelehnt: ${row.summary}`, actor: who, via: ctx.via });
+    audit(app, ctx, 'ads.approval.reject', `Approval rejected: ${row.summary}`, { locationId, entityId: row.id });
+    activity(app, locationId, { campaignId: row.campaign_id, platform: row.platform, remoteId: row.remote_id, kind: 'approval', summary: `Approval rejected: ${row.summary}`, actor: who, via: ctx.via });
     return { status: 'rejected', summary: row.summary };
   }
   const p = JSON.parse(row.payload || '{}');
@@ -531,7 +531,7 @@ export async function decide(app: App, ctx: Ctx, locationId: string, approvalId:
   } catch (e) {
     const msg = (e as Error).message;
     app.db.run(`UPDATE ads_approvals SET status = 'failed', result = ? WHERE id = ?`, msg.slice(0, 500), row.id);
-    audit(app, ctx, 'ads.approval.failed', `Freigabe fehlgeschlagen: ${row.summary} – ${msg}`, { locationId, entityId: row.id });
+    audit(app, ctx, 'ads.approval.failed', `Approval failed: ${row.summary} – ${msg}`, { locationId, entityId: row.id });
     throw e;
   }
 }

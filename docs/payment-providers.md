@@ -46,9 +46,9 @@ There is **no webhook to set up**: HyperLevel sends Mollie its address (`https:/
 
 | Where | What changes |
 | --- | --- |
-| **Invoice page** (`/i/<token>`) | Next to Stripe's *Jetzt bezahlen* a second button *Mit PayPal, Mollie oder Gutschein bezahlen* leads to the **pay page**. Without Stripe the button is *Jetzt online bezahlen*. It asks for the **open amount**, like Stripe. |
+| **Invoice page** (`/i/<token>`) | Next to Stripe's *Pay now* button, a second button *Pay with PayPal, Mollie, or gift card* leads to the **pay page**. Without Stripe the button is *Pay online now*. It asks for the **open amount**, like Stripe. |
 | **Pay page** (`/pay/<id>`) | Amount, a field for a **gift-card code** and one button per connected provider. A gift card that covers everything settles the payment without a provider. |
-| **Buy links** (`/buy/<product>`) | With PayPal or Mollie connected the page asks *Bezahlen mit* (Stripe, PayPal, Mollie). Order bump and discount codes apply to every provider; payment plans and subscriptions need Stripe. The purchase ends exactly like a Stripe one: contact, paid invoice, tag `kauf:<produkt>`, trigger *Produkt gekauft*. |
+| **Buy links** (`/buy/<product>`) | With PayPal or Mollie connected, the page asks *Pay with* (Stripe, PayPal, Mollie). Order bumps and discount codes apply to every provider; payment plans and subscriptions need Stripe. The purchase ends exactly like a Stripe one: contact, paid invoice, tag `kauf:<produkt>`, trigger *Product purchased*. |
 | **Forms** with a payment field | They lead to the buy page, so they get the same choice. |
 | **Bookings** (team calendars with *pay at booking*) | With PayPal/Mollie connected or gift cards in use, the booking goes to the pay page instead of straight to Stripe; the slot is held the same way and becomes the appointment (with its paid invoice) once the money is there ([team-calendars.md](team-calendars.md)). |
 | **Online store** | The checkout lists every connected provider ([store.md](store.md)). |

@@ -535,7 +535,7 @@ export const AutoTextarea = forwardRef<HTMLTextAreaElement, AutoProps>(function 
       const cands = people.filter((p) => p.name.toLowerCase().includes(q));
       cands.sort((a, b) => Number(b.name.toLowerCase().startsWith(q)) - Number(a.name.toLowerCase().startsWith(q)) || a.name.localeCompare(b.name));
       const items: PopItem[] = cands.slice(0, 8).map((p) => ({ key: p.id, label: p.name, insert: `[@${cleanName(p.name)}](user:${p.id}) ` }));
-      if (groupMention && 'alle'.startsWith(q)) items.push({ key: '@alle', label: 'alle', insert: '@alle ', sub: t('ganzer Kanal') });
+      if (groupMention && 'alle'.startsWith(q)) items.push({ key: '@alle', label: 'Everyone', insert: '@alle ', sub: t('ganzer Kanal') });
       if (items.length) {
         const from = pos - mm[2].length - 1;
         const c = caretXY(el, from);

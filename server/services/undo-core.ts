@@ -45,7 +45,7 @@ export interface Snapshot {
 
 export class TooBig extends Error {
   constructor() {
-    super('Zu viele verknüpfte Datensätze für den Papierkorb');
+    super('Too many linked records to move to Trash');
   }
 }
 

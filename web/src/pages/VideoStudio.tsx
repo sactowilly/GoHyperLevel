@@ -369,9 +369,9 @@ function NewJob({ studio, onCreated }: { studio: Studio; onCreated: () => void }
         </div>
       )}
       <Check checked={rights} onChange={setRights} label="I have the rights to this video" tour="vs-rights" />
-      {progress !== null && <Progress value={progress * 100} label={`Hochladen … ${Math.round(progress * 100)} %`} />}
+      {progress !== null && <Progress value={progress * 100} label={`Uploading … ${Math.round(progress * 100)} %`} />}
       <button className="btn vs-go" disabled={!ready || busy || ytBlocked} onClick={submit}>
-        <Icon name="studio" /> {busy ? (progress !== null ? "Uploading …" : 'Startet …') : 'Shorts erstellen'}
+        <Icon name="studio" /> {busy ? (progress !== null ? "Uploading …" : 'Starting …') : 'Create shorts'}
       </button>
       <p className="muted small vs-note">
         {studio.mode === 'hosted' ? 'Runs on openshorts.app (GPU; about 1 minute per 8 minutes of video).' : 'Runs on your server; expect 5–8 minutes per 8 minutes of video.'}
@@ -748,9 +748,9 @@ function SourcePicker({ studio, onStart, label }: { studio: Studio; onStart: (sr
       ) : (
         <DropZone file={file} onFile={setFile} maxMb={studio.max_upload_mb} />
       )}
-      {progress !== null && <Progress value={progress * 100} label={`Hochladen … ${Math.round(progress * 100)} %`} />}
+      {progress !== null && <Progress value={progress * 100} label={`Uploading … ${Math.round(progress * 100)} %`} />}
       <button className="btn" disabled={busy || (mode === 'url' ? !/^https?:\/\/\S+$/i.test(url.trim()) : !file)} onClick={start}>
-        {busy ? 'Startet …' : label}
+        {busy ? 'Starting …' : label}
       </button>
     </>
   );

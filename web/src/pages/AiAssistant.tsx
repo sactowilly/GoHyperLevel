@@ -394,7 +394,7 @@ function Usage({ s, set, saveBtn }: { s: any; set: (p: any) => void; saveBtn: Re
 
 // --- inbox ---------------------------------------------------------------------------------
 
-/** "Antwort vorschlagen" next to the composer: the draft lands in the text box, nothing is sent. */
+/** Suggest a reply next to the composer: the draft lands in the text box; nothing is sent. */
 export function AiComposerAddon({ contactId, conversationId, channel, setDraft }: { contactId: string; conversationId?: string; channel: string; setDraft: (body: string, subject?: string) => void }) {
   const status = useAiStatus();
   const [hint, setHint] = useState('');
@@ -412,7 +412,7 @@ export function AiComposerAddon({ contactId, conversationId, channel, setDraft }
   return (
     <div className="ai-addon">
       <button type="button" className="btn small secondary" disabled={busy} onClick={go} title="Write a draft with the AI assistant">
-        <Icon name="ai" size={14} /> {busy ? 'Schreibt…' : 'Antwort vorschlagen'}
+        <Icon name="ai" size={14} /> {busy ? 'Writing…' : 'Suggest a reply'}
       </button>
       <input value={hint} onChange={(e) => setHint(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && !busy && go()} placeholder="Instruction for the AI (optional)" aria-label="Instruction for the AI" />
     </div>

@@ -458,7 +458,7 @@ export async function flushOutbox(app: App, mailboxId?: string): Promise<{ done:
         } else {
           // Gone (404) or not allowed (403): retrying will not help.
           db.run('DELETE FROM mailbox_outbox WHERE id = ?', row.id);
-          if (err instanceof MailError && err.status === 403) db.run('UPDATE mailboxes SET last_error = ?, updated_at = ? WHERE id = ?', `Keine Berechtigung zum Ändern von Mails: ${err.message}`.slice(0, 300), now(), mid);
+          if (err instanceof MailError && err.status === 403) db.run('UPDATE mailboxes SET last_error = ?, updated_at = ? WHERE id = ?', `Not allowed to modify messages: ${err.message}`.slice(0, 300), now(), mid);
         }
         out.failed++;
       }
@@ -593,7 +593,7 @@ export async function syncMailbox(app: App, mailboxId: string, opts: SyncOptions
       }
     }
     if (counts.created || counts.deleted) {
-      app.services.audit?.({ action: 'mailbox.sync', summary: `${mb.name}: ${counts.created} neu${counts.linked ? `, ${counts.linked} verknüpft` : ''}${counts.deleted ? `, ${counts.deleted} gelöscht` : ''}`, locationId: mb.location_id, entityId: mb.id });
+      app.services.audit?.({ action: 'mailbox.sync', summary: `${mb.name}: ${counts.created} new${counts.linked ? `, ${counts.linked} linked` : ''}${counts.deleted ? `, ${counts.deleted} deleted` : ''}`, locationId: mb.location_id, entityId: mb.id });
     }
     return { ...counts, more };
   } catch (e) {

@@ -105,10 +105,10 @@ export const QUICK_ACTIONS: QuickAction[] = [
   { id: 'appointment', label: "Add appointment", icon: 'calendars', area: 'calendars', to: 'calendars?new=1' },
   { id: 'deal', label: "Add deal", icon: 'deal', area: 'opportunities', to: 'opportunities?new=1' },
   { id: 'invoice', label: "Write invoice", icon: 'invoices', area: 'invoices', to: 'invoices?new=1' },
-  { id: 'task', label: 'Aufgabe anlegen', icon: 'tasks', area: 'tasks', to: 'tasks?new=1' },
+  { id: 'task', label: 'Create task', icon: 'tasks', area: 'tasks', to: 'tasks?new=1' },
   { id: 'form', label: "Build form", icon: 'forms', area: 'forms', to: 'forms?new=1' },
   { id: 'funnel', label: "Build website or funnel", icon: 'funnels', area: 'funnels', to: 'funnels?new=1' },
   { id: 'campaign', label: "Write email campaign", icon: 'campaigns', area: 'campaigns', to: 'campaigns?new=1' },
   { id: 'workflow', label: "Build automation", icon: 'workflows', area: 'workflows', to: 'workflows?new=1' },
-  { id: 'course', label: 'Kurs anlegen', icon: 'courses', area: 'courses', to: 'courses?new=1' },
+  { id: 'course', label: 'Create course', icon: 'courses', area: 'courses', to: 'courses?new=1' },
 ];

@@ -44,15 +44,15 @@ async function call<T = any>(method: string, path: string, body?: unknown): Prom
       credentials: 'same-origin',
     });
   } catch (e) {
-    announce(method, path, 0, (e as Error).message || 'Netzwerkfehler'); // i18n-ignore (diagnostics for bug reports)
+    announce(method, path, 0, (e as Error).message || 'Network error'); // i18n-ignore (diagnostics for bug reports)
     throw e;
   }
   const type = r.headers.get('content-type') ?? '';
   const data = type.includes('json') ? await r.json() : await r.text();
   if (!r.ok) {
     if (r.status === 401 && !path.startsWith('/api/auth')) window.dispatchEvent(new Event('pghl:logout'));
-    // The server's (German) text; ui.tsx shows it through serverText(), which translates the common ones.
-    const message = (data && (data as any).error) || `Fehler ${r.status}`; // i18n-ignore
+    // The server's text; ui.tsx shows it through serverText(), which translates common legacy messages.
+    const message = (data && (data as any).error) || `Error ${r.status}`; // i18n-ignore
     announce(method, path, r.status, message);
     throw new ApiError(r.status, message, data);
   }

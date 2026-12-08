@@ -66,7 +66,7 @@ uninstallOutboundGuard();
 
 // --- the scripted Werkstatt AI -------------------------------------------------------------------------------------
 const usage = { input_tokens: 5200, output_tokens: 2100, cache_read_tokens: 0, cache_write_tokens: 0 };
-const answer = (key: string, ui = '', changelog = 'Erste Version') => {
+const answer = (key: string, ui = '', changelog = 'First version') => {
   const e = EXAMPLES[key];
   const m = e.manifest;
   return {
@@ -135,7 +135,7 @@ try {
   const admin = client();
   await admin.call('POST', '/api/auth/login', { email, password });
   const locations: { id: string; name: string }[] = (await admin.call('GET', '/api/locations')).map((l: any) => ({ id: l.id, name: l.name }));
-  const A = locations.find((l) => l.name === 'Nordlicht Digital')!.id;
+  const A = locations.find((l) => l.name === 'Northern Lights Digital')!.id;
   const aa = client(A);
   await aa.call('POST', '/api/auth/login', { email, password });
   for (const l of locations) await admin.call('PUT', '/api/ai/settings', { model: 'claude-opus-5-5' }, { 'x-location-id': l.id });
@@ -220,7 +220,7 @@ try {
     // 3. the policy with the model gate
     await go(page, 'werkstatt/policy', '[data-tour="wk-model-policy"]');
     await shot(page, `werkstatt-model-policy${suffix}`, '[data-tour="wk-model-policy"]');
-    // 4. KI-Anbieter: Denkstufe
+    // 4. AI providers: reasoning effort
     await go(page, 'settings/ai-providers', '[data-tour="aic-effort"]');
     await shot(page, `ai-effort${suffix}`, '[data-tour="aic-effort"]');
     // 5. the model gate says no (an everyday model is connected)
@@ -276,7 +276,7 @@ try {
     );
     await ask('Make the card borders stronger and add a notice.');
     await page.getByRole('button', { name: /^Run$/ }).first().click();
-    await page.waitForSelector('text=Change applied', { timeout: 120_000 });
+    await page.waitForSelector('text=Version 1.0.1 is active', { timeout: 120_000 });
     await page.waitForTimeout(1500);
     await shot(page, `werkstatt-chat-change${suffix}`);
     await context.close();

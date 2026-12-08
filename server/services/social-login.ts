@@ -120,6 +120,6 @@ export function appleClientSecret(o: { teamId: string; keyId: string; clientId: 
 /** Token request of the OAuth providers that don't fit the generic helper (GitHub answers 200 with an error body). */
 export async function socialTokenRequest(fetcher: Fetcher, endpoint: string, form: Record<string, string>): Promise<{ access_token: string; id_token?: string }> {
   const j = await fetchJson(fetcher, endpoint, { method: 'POST', headers: { 'content-type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams(form).toString() });
-  if (!j.access_token) throw new Error(String(j.error_description || j.error || 'Keine Tokens erhalten').slice(0, 300));
+  if (!j.access_token) throw new Error(String(j.error_description || j.error || 'No tokens received').slice(0, 300));
   return { access_token: String(j.access_token), id_token: j.id_token ? String(j.id_token) : undefined };
 }

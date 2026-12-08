@@ -96,7 +96,7 @@ export const cartesiaAdapter: Adapter = {
   models: {
     audio_tts: [
       { id: 'sonic-2', label: 'Sonic 2' },
-      { id: 'sonic-turbo', label: 'Sonic Turbo (schnellste)' },
+      { id: 'sonic-turbo', label: 'Sonic Turbo (fastest)' },
       { id: 'sonic-3', label: 'Sonic 3 (ausdrucksstark, 40+ Sprachen)' },
     ],
     stt: [{ id: 'ink-whisper', label: 'Ink Whisper' }],

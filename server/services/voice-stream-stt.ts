@@ -90,12 +90,12 @@ export const deepgramOpen: SttOpener = (ctx, o, h) => {
     else if (m.type === 'Error' || m.err_code) h.onError(new VoiceError(`Deepgram: ${String(m.description ?? m.err_msg ?? m.message ?? "Error").slice(0, 200)}`, false, 0, 'deepgram'));
   };
   sock.onerror = () => {
-    if (!closed) h.onError(new VoiceError('Deepgram: WebSocket-Fehler', true, 0, 'deepgram'));
+    if (!closed) h.onError(new VoiceError('Deepgram: WebSocket error', true, 0, 'deepgram'));
   };
   sock.onclose = (ev) => {
     const wasOpen = !closed;
     end();
-    if (wasOpen && ev?.code !== 1000) h.onError(new VoiceError(`Deepgram: Verbindung beendet (${ev?.code ?? '?'}${ev?.reason ? `: ${String(ev.reason).slice(0, 100)}` : ''})`, true, 0, 'deepgram'));
+    if (wasOpen && ev?.code !== 1000) h.onError(new VoiceError(`Deepgram: Connection closed (${ev?.code ?? '?'}${ev?.reason ? `: ${String(ev.reason).slice(0, 100)}` : ''})`, true, 0, 'deepgram'));
     h.onClose?.();
   };
   return {
@@ -153,12 +153,12 @@ export const assemblyaiOpen: SttOpener = async (ctx, o, h) => {
     } else if (m.error) h.onError(new VoiceError(`AssemblyAI: ${String(m.error).slice(0, 200)}`, false, 0, 'assemblyai'));
   };
   sock.onerror = () => {
-    if (!closed) h.onError(new VoiceError('AssemblyAI: WebSocket-Fehler', true, 0, 'assemblyai'));
+    if (!closed) h.onError(new VoiceError('AssemblyAI: WebSocket error', true, 0, 'assemblyai'));
   };
   sock.onclose = (ev) => {
     const wasOpen = !closed;
     closed = true;
-    if (wasOpen && ev?.code && ev.code !== 1000) h.onError(new VoiceError(`AssemblyAI: Verbindung beendet (${ev.code}${ev.reason ? `: ${String(ev.reason).slice(0, 100)}` : ''})`, true, 0, 'assemblyai'));
+    if (wasOpen && ev?.code && ev.code !== 1000) h.onError(new VoiceError(`AssemblyAI: Connection closed (${ev.code}${ev.reason ? `: ${String(ev.reason).slice(0, 100)}` : ''})`, true, 0, 'assemblyai'));
     h.onClose?.();
   };
   return {

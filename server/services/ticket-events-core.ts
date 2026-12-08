@@ -266,14 +266,14 @@ function paidInvoice(app: App, ev: TicketEventRow, o: OrderRow, via: string): st
   const tz = app.location(o.location_id)?.timezone || 'Europe/Berlin';
   const when = formatInTz(ev.starts_at, tz);
   const items = linesOf(app, o).flatMap((l) => itemsForGross({ name: `Ticket ${l.name} – ${ev.name}`, description: `${l.qty} × ${centsToMoney(l.unit, o.currency)} · Event am ${when}` }, l.qty * l.unit, rate));
-  return createInvoice(app, o.location_id, { kind: 'invoice', contact_id: o.contact_id, title: `Tickets: ${ev.name}`, items, currency: o.currency, notes: `Online bezahlt über ${via}. Deine Tickets: ${orderUrl(app, o)}` }).id;
+  return createInvoice(app, o.location_id, { kind: 'invoice', contact_id: o.contact_id, title: `Tickets: ${ev.name}`, items, currency: o.currency, notes: `Paid online via ${via}. Your tickets: ${orderUrl(app, o)}` }).id;
 }
 
 /** Confirmation: activity on the contact and an e-mail with the link to the tickets (each with its own QR code). */
 export function afterConfirmed(app: App, ev: TicketEventRow, o: OrderRow) {
   const tickets = ticketsOfOrder(app, o.id);
   const tz = app.location(o.location_id)?.timezone || 'Europe/Berlin';
-  if (o.contact_id) logActivity(app, o.location_id, o.contact_id, 'tickets.ordered', `${tickets.length} Ticket(s) für „${ev.name}“${o.total_cents ? ` (${centsToMoney(o.total_cents, o.currency)})` : ''}`);
+  if (o.contact_id) logActivity(app, o.location_id, o.contact_id, 'tickets.ordered', `${tickets.length} ticket${tickets.length === 1 ? '' : 's'} for “${ev.name}”${o.total_cents ? ` (${centsToMoney(o.total_cents, o.currency)})` : ''}`);
   app.events.emit(o.location_id, 'tickets.ordered', { contactId: o.contact_id ?? undefined, eventId: ev.id, orderId: o.id, count: tickets.length, amount_cents: o.total_cents, currency: o.currency });
   if (!o.contact_id) return;
   const list = tickets.map((t) => `- ${t.type_name}: ${ticketUrl(app, t.token)} (Code ${t.code})`).join('\n');

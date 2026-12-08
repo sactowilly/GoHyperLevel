@@ -214,7 +214,7 @@ export const videoExists = (app: App, up: Pick<VideoUpload, 'file'>) => existsSy
 export function videoHtml(v: PostVideo, src: (uploadId: string) => string, title = 'Video'): string {
   if (v.kind === 'link') {
     const e = videoEmbed(v.url);
-    return e ? embedHtml(e, title) : `<p><a href="${escapeHtml(v.url)}" target="_blank" rel="noopener noreferrer">Video öffnen</a></p>`;
+    return e ? embedHtml(e, title) : `<p><a href="${escapeHtml(v.url)}" target="_blank" rel="noopener noreferrer">Open video</a></p>`;
   }
   return `<div class="md-video"><video src="${escapeHtml(src(v.upload_id))}" controls preload="metadata" playsinline></video></div>`;
 }

@@ -1,6 +1,6 @@
 import type { Catalog } from '../registry';
 
-/** English – Ersteinstieg: the welcome wizard, the "Erste Schritte" card, the academy hint and the practice-company banner (web/src/onboarding, web/src/tour/welcome.tsx). */
+/** English – first-run wizard, first-steps card, academy hint and practice-company banner. */
 export default {
   // welcome wizard (onboarding/FirstRun.tsx)
   'Willkommen! Was machst du?': 'Welcome! What do you do?',
@@ -18,9 +18,6 @@ export default {
   'Such dir eine Sache aus, die heute live geht. Die Seite öffnet sich direkt mit dem passenden Dialog.': 'Pick one thing that goes live today. The page opens with the right dialog straight away.',
   'Danach zeigt dir die Karte „Erste Schritte“ auf dem Dashboard, was noch fehlt.': 'After that, the “First steps” card on the dashboard shows you what is still missing.',
   // choices and steps (onboarding/first-run-model.ts)
-
-
-  'Leer starten': 'Start empty',
 
 
   // "Erste Schritte" card (onboarding/FirstSteps.tsx)

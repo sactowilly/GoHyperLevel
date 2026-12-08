@@ -280,14 +280,14 @@ export function templateInfo(t: any): TemplateInfo {
     placeholders(header.text).forEach((p, i) => slots.push({ key: `header.${p}`, label: `Kopfzeile {{${p}}}`, kind: 'text', example: ex[i] }));
   } else if (['IMAGE', 'VIDEO', 'DOCUMENT'].includes(format)) {
     const kind = format.toLowerCase() as 'image' | 'video' | 'document';
-    slots.push({ key: 'header.media', label: `${kind === 'image' ? "Image" : kind === 'video' ? 'Video' : "Document"} für die Kopfzeile (https-Link)`, kind });
-  } else if (format) reason = `Kopfzeile vom Typ ${format} wird hier nicht unterstützt`;
+    slots.push({ key: 'header.media', label: `${kind === 'image' ? "Image" : kind === 'video' ? 'Video' : "Document"} for the header (HTTPS link)`, kind });
+  } else if (format) reason = `Header type ${format} is not supported here`;
   const bodyEx = body?.example?.body_text?.[0] ?? (body?.example?.body_text_named_params ?? []).map((x: any) => x.example);
   placeholders(body?.text).forEach((p, i) => slots.push({ key: `body.${p}`, label: `Text {{${p}}}`, kind: 'text', example: bodyEx?.[i] }));
   buttons.forEach((b, i) => {
     const type = String(b.type).toUpperCase();
     if (type === 'URL') placeholders(b.url).forEach((p) => slots.push({ key: `button.${i}.${p}`, label: `Button „${clip(b.text, 40)}“ (Link-Ende)`, kind: 'text', example: b.example?.[0] }));
-    else if (!['QUICK_REPLY', 'PHONE_NUMBER'].includes(type)) reason ||= `Button vom Typ ${type} wird hier nicht unterstützt`;
+    else if (!['QUICK_REPLY', 'PHONE_NUMBER'].includes(type)) reason ||= `Buttons of type ${type} are not supported here`;
   });
   return {
     name: String(t?.name ?? ''),

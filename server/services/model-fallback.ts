@@ -96,7 +96,7 @@ export async function chatWithFallback(
   fetchFor: (t: Resolved) => FetchLike,
   o: { onAttempt?: (a: Attempt) => void } = {},
 ): Promise<{ result: ChatResult; target: Resolved; attempts: Attempt[] }> {
-  if (!targets.length) throw new AgentError('Kein Text-Modell verbunden.', 409, 'no_model');
+  if (!targets.length) throw new AgentError('No text model is connected.', 409, 'no_model');
   const attempts: Attempt[] = [];
   let streamed = false;
   const onText = req.onText
@@ -136,5 +136,5 @@ export async function chatWithFallback(
   }
   const tried = [...new Set(attempts.map((a) => a.model))].join(', ');
   const f = first!;
-  throw new AgentError(targets.length > 1 ? `${f.message} Auch die Ersatzmodelle haben nicht geantwortet (versucht: ${tried}).` : f.message, f.status, 'all_failed', f.usage);
+  throw new AgentError(targets.length > 1 ? `${f.message} The fallback models did not respond either (tried: ${tried}).` : f.message, f.status, 'all_failed', f.usage);
 }

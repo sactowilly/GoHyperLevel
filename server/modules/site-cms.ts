@@ -351,7 +351,7 @@ export const siteCmsModule: Module = {
         if (preset && b.with_samples) {
           preset.samples.forEach((raw, i) => {
             const data = cleanData(fields, raw);
-            db.insert('site_items', { id: id(), location_id: ctx.locationId, funnel_id: f.id, collection_id: c.id, slug: uniqueSlug(c.id, String(data[settings.title_field] ?? 'eintrag')), data, status: 'published', position: i, views: 0, published_at: now(), created_at: now(), updated_at: now() });
+            db.insert('site_items', { id: id(), location_id: ctx.locationId, funnel_id: f.id, collection_id: c.id, slug: uniqueSlug(c.id, String(data[settings.title_field] ?? 'entry')), data, status: 'published', position: i, views: 0, published_at: now(), created_at: now(), updated_at: now() });
           });
         }
       });

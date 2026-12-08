@@ -437,7 +437,7 @@ function MenuRow({ icon, label, sub, onClick, extra, tour }: { icon: IconName; l
 }
 
 export function FeedbackButton() {
-  // The top-bar button and its menu are translated (shell catalog); the report forms and pages are German in phase 1.
+  // The top-bar menu uses the shell catalog; report forms and pages use English copy.
   const t = useT('shell');
   const me = useFeedbackMe();
   const route = useRoute();

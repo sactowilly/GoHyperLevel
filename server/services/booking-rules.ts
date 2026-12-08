@@ -183,8 +183,8 @@ export function cleanAfter(input: unknown, prev: Partial<AfterMessage> | undefin
  */
 export function normalizeBookingSettings(next: Record<string, any>, prev: Record<string, any>, today: string, at = new Date().toISOString()): Record<string, any> {
   const out = { ...next };
-  if ('limit_day' in next) out.limit_day = cleanLimit(next.limit_day, 'Limit pro Tag');
-  if ('limit_week' in next) out.limit_week = cleanLimit(next.limit_week, 'Limit pro Woche');
+  if ('limit_day' in next) out.limit_day = cleanLimit(next.limit_day, 'Daily limit');
+  if ('limit_week' in next) out.limit_week = cleanLimit(next.limit_week, 'Weekly limit');
   if ('date_overrides' in next) out.date_overrides = cleanOverrides(next.date_overrides, today);
   if ('reminder_sms_body' in next) out.reminder_sms_body = text(next.reminder_sms_body, 'SMS-Text', 480);
   if ('reminders' in next) {

@@ -124,7 +124,7 @@ export const siteA11yModule: Module = {
         phone: profile?.phone ?? '',
         website: pageUrl(app, f),
         address: [profile?.street, [profile?.zip, profile?.city].filter(Boolean).join(' ')].filter(Boolean).join(', '),
-        scope: f.kind === 'website' ? 'diese Website' : 'diese Seiten',
+        scope: f.kind === 'website' ? 'this website' : 'these pages',
         date,
         issues: [...r.site.issues, ...r.pages.flatMap((p) => p.issues)] as A11yIssue[],
         pages: r.pages.filter((p) => p.slug !== 'barrierefreiheit').map((p) => p.name),

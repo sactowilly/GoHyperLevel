@@ -94,7 +94,7 @@ export class S3Client {
     return new Promise<IncomingMessage>((resolve, reject) => {
       req.once('response', resolve);
       req.once('error', reject);
-      req.once('timeout', () => req.destroy(new Error(`S3: keine Antwort von ${url.host}`)));
+      req.once('timeout', () => req.destroy(new Error(`S3: no response from ${url.host}`)));
       if (typeof o.body === 'function') {
         const src = o.body();
         src.once('error', (e) => req.destroy(e));

@@ -394,7 +394,7 @@ export function AdsLeads() {
 
       {(leads.data ?? []).length > 0 && (
         <div className="card">
-          <h2>Zuletzt importierte Leads</h2>
+          <h2>Recently imported leads</h2>
           <div className="table-wrap">
             <table className="t">
               <thead>
@@ -412,7 +412,7 @@ export function AdsLeads() {
                     <td>{l.contact_id ? <Link to={`contacts/${l.contact_id}`}>{[l.first_name, l.last_name].filter(Boolean).join(' ') || l.email || "Contact"}</Link> : '–'}</td>
                     <td className="muted">{l.campaign_name || '–'}</td>
                     <td>
-                      <Badge tone={l.status === 'imported' ? 'green' : l.status === 'failed' ? 'red' : 'gray'}>{l.status === 'imported' ? 'importiert' : l.status === 'failed' ? "Error" : 'übersprungen'}</Badge>
+                      <Badge tone={l.status === 'imported' ? 'green' : l.status === 'failed' ? 'red' : 'gray'}>{l.status === 'imported' ? 'Imported' : l.status === 'failed' ? "Error" : 'Skipped'}</Badge>
                       {l.error && <span className="muted small"> {l.error}</span>}
                     </td>
                   </tr>

@@ -253,7 +253,7 @@ export const socialModule: Module = {
         if (url && !/^https:\/\/[^/\s]+/.test(url)) throw bad("Give an address starting with https://");
         next.url = url;
       }
-      if (ctx.body.api_key) next.api_key = str(ctx.body.api_key, 'API-Schlüssel', { max: 300 });
+      if (ctx.body.api_key) next.api_key = str(ctx.body.api_key, 'API key', { max: 300 });
       if (next.url && next.api_key) {
         const ok = await postiz<any>({ url: next.url, api_key: next.api_key }, 'GET', '/is-connected');
         if (!ok?.connected) throw bad("Postiz reports: key not connected");

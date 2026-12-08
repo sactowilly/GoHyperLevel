@@ -286,7 +286,7 @@ export function runAutomations(app: App, locationId: string, trigger: string, da
     }
     fired++;
     app.db.run('UPDATE pm_automations SET runs = runs + 1, last_run_at = ?, last_error = ? WHERE id = ?', now(), error, rule.id);
-    app.services.audit?.({ action: 'pm.automation.run', actor: `Automation: ${rule.name}`, locationId, entityId: taskId, summary: `${TRIGGERS[trigger]} → ${task.title}${error ? ` (Fehler: ${error})` : ''}`, userId: null });
+    app.services.audit?.({ action: 'pm.automation.run', actor: `Automation: ${rule.name}`, locationId, entityId: taskId, summary: `${TRIGGERS[trigger]} → ${task.title}${error ? ` (Error: ${error})` : ''}`, userId: null });
   }
   return fired;
 }

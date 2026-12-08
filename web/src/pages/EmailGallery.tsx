@@ -131,7 +131,7 @@ function DetailBody({ tkey, campaignId, onUsed, onDone }: { tkey: string; campai
             <dt>{t('Vorschautext')}</dt>
             <dd>{tpl.preheader}</dd>
             <dt>{t('Anrede')}</dt>
-            <dd>{tpl.formal === 'sie' ? t('Sie (förmlich)') : t('Du (persönlich)')}</dd>
+            <dd>{tpl.formal === 'sie' ? t('Formal') : t('Informal')}</dd>
           </dl>
           <p className="muted small" style={{ margin: 0 }}>{tpl.description}</p>
           {tpl.service && <p className="mk-note">{t('Service-Mail für bestehende Kundenbeziehungen (Rechnung, Bestellung) – keine Werbung. Werbliche Zusätze brauchen eine Einwilligung.')}</p>}
@@ -185,7 +185,7 @@ export function EmailGallery({ campaignId, onUsed, onDone }: { campaignId?: stri
     <div data-tour="gallery-page">
       <div className="mk-gal-bar">
         <p className="muted mk-lead" style={{ margin: 0 }}>
-          {r.data ? t('{n} fertige deutsche Vorlagen', { n: de(r.data.total) }) : t('Fertige deutsche Vorlagen')} {t('für Newsletter, Angebote, Events, Rechnungen und mehr – alle auch auf dem Smartphone gut lesbar. Vorlage anklicken, ansehen, übernehmen und im Designer anpassen.')}
+          {r.data ? t('{n} ready-made templates', { n: de(r.data.total) }) : t('Ready-made templates')} {t('for newsletters, offers, events, invoices, and more. They are easy to read on phones. Select a template to preview it, apply it, and customize it in the designer.')}
         </p>
         <div className="mk-gal-search" data-tour="gallery-search">
           <input

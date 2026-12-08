@@ -228,7 +228,7 @@ function ConnectModal({ provider, state, onClose, onSaved }: { provider: Provide
             <Input value={o.customer_number_field} onChange={(v) => set('customer_number_field', v)} placeholder="customer_number" />
           </Field>
           {provider === 'lexware' && (
-            <Field label="Buchungskategorie (ID)" hint="Standard: Einnahmen. Andere IDs liefert GET /v1/posting-categories.">
+            <Field label="Posting category (ID)" hint="Default: Income. Other IDs are returned by GET /v1/posting-categories.">
               <Input value={o.category_id} onChange={(v) => set('category_id', v)} />
             </Field>
           )}

@@ -110,7 +110,7 @@ While the hosted cloud is not open – cloud mode without a Stripe key, or `PGHL
 - **The waitlist form** (`#warteliste`, below the prices): name (optional), e-mail, plan, a consent checkbox with the privacy
   link, a honeypot. It is a plain form post – no script, the CSP's `form-action 'self'` covers it – to
   `POST /api/public/cloud-waitlist`, which sends the visitor back with `?wl=ok` and the thank-you note
-  ("Danke! Wir melden uns, sobald die Cloud startet." / "Thanks! We'll be in touch as soon as the cloud launches."), or with
+  ("Thanks! We'll be in touch as soon as the cloud launches."), or with
   the error above the form. Pages with `?wl=` are served `no-store`. With `PGHL_LANDING_LOCATION` the form shows the HQ form's
   own consent text and requires the first name ([company-playbook.md](company-playbook.md#landing-page-waitlist-dogfooding)).
 - **Everything else** that spoke of the cloud as available is reworded (`server/services/landing-waitlist-copy.ts`):

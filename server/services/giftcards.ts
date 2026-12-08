@@ -98,7 +98,7 @@ export function commit(app: App, ref: string, refType: string, refId: string): n
     if (!h) return 0;
     app.db.run('DELETE FROM gift_card_holds WHERE ref = ?', ref);
     // A hold that ran out still pays: the money was promised to this checkout (a balance spent meanwhile makes ledger() refuse).
-    ledger(app, { id: h.card_id, location_id: h.location_id }, 'redeem', -h.amount_cents, { type: refType, id: refId, note: `Zahlung ${ref}` });
+    ledger(app, { id: h.card_id, location_id: h.location_id }, 'redeem', -h.amount_cents, { type: refType, id: refId, note: `Payment ${ref}` });
     return h.amount_cents;
   });
 }

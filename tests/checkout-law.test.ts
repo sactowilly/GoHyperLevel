@@ -228,7 +228,7 @@ describe('checkout rules (§ 312j, § 356 BGB)', () => {
     expect((await t.api.get('/api/checkout-law/settings', { 'x-location-id': other.id })).data.settings).toMatchObject({ terms_url: '', content_type: 'none' });
     await t.api.put('/api/checkout-law/settings', { enabled: false });
     const h = await page(prod.id);
-    expect(h).toContain('Jetzt kaufen');
+    expect(h).toContain('Buy now');
     expect(h).not.toContain('law_terms');
     expect((await buy(prod.id, 'email=frei%40example.com')).status).toBe(303);
     await t.api.put('/api/checkout-law/settings', { enabled: true });

@@ -75,7 +75,7 @@ export const withDialerDefaults = (stored: Partial<DialerSettings> | null | unde
     ? stored!.dispositions.map((d) => {
         const english = DEFAULT_DISPOSITIONS.find((base) => base.key === d.key);
         const oldLabels: Record<string, string> = {
-          interested: 'Interessiert', booked: 'Termin vereinbart', callback: 'Rückruf vereinbart', no_answer: 'Nicht erreicht',
+          interested: 'Interested', booked: 'Appointment booked', callback: 'Callback requested', no_answer: 'No answer',
           voicemail: 'Mailbox, nichts hinterlassen', voicemail_drop: 'Nachricht auf der Mailbox hinterlassen', wrong_number: 'Falsche Nummer',
           not_interested: 'Kein Interesse', do_not_call: 'Nicht mehr anrufen',
         };

@@ -85,7 +85,7 @@ export function decide(app: App, conv: ConvRow, s: InboxSettings, at = new Date(
   const agents = new Set(agentsOf(app, loc).map((a) => a.id));
   // 1. The contact's owner, when they work here and are around.
   const owner = s.assignment.prefer_contact_owner ? ((contact as any)?.assigned_to as string | undefined) : undefined;
-  if (owner && agents.has(owner) && (!s.assignment.respect_availability || !isAway(app, loc, owner, at, true))) return { userId: owner, teamId: rule?.target.type === 'team' ? rule.target.id : null, reason: 'Zuständig am Kontakt', priority: rule?.priority || undefined };
+  if (owner && agents.has(owner) && (!s.assignment.respect_availability || !isAway(app, loc, owner, at, true))) return { userId: owner, teamId: rule?.target.type === 'team' ? rule.target.id : null, reason: 'Contact owner', priority: rule?.priority || undefined };
   // 2. The first rule that fits, 3. the default pool.
   const target = rule?.target;
   const pool = poolOf(app, loc, s, target?.type === 'pool' ? undefined : target);

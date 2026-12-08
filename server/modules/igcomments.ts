@@ -164,7 +164,7 @@ export const igCommentsModule: Module = {
       const ch = channelOf(ev.platform);
       const known = [ev.from_id, alt].filter(Boolean).map((x) => identityOf(loc, ch, x!)).find((x) => x && getContact(app, loc, x.contact_id));
       if (known) return { id: known.contact_id, created: false };
-      const name = ev.from_username ? `@${ev.from_username}` : ev.from_name || `${CHANNEL_LABEL[ch]}-Kontakt`;
+      const name = ev.from_username ? `@${ev.from_username}` : ev.from_name || `${CHANNEL_LABEL[ch]}-Contact`;
       const c = upsertContact(app, loc, { name, ...(ev.from_username ? { custom: { instagram: `@${ev.from_username}` } } : {}) }, { source: 'Comment-to-DM', tags: [ch] }).contact;
       for (const ext of new Set([ev.from_id, alt].filter(Boolean) as string[])) db.run('INSERT OR IGNORE INTO meta_identities (location_id, channel, external_id, contact_id, name, created_at) VALUES (?, ?, ?, ?, ?, ?)', loc, ch, ext, c.id, name.slice(0, 120), now());
       return { id: c.id, created: true };

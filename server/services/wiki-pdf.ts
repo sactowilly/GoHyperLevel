@@ -437,7 +437,7 @@ export function buildWikiPdf(app: App, pages: PageRow[], opts: { space: string; 
             L.ensure(34);
             const d = L.begin({ kind: 'box', x, w: width, fill: '#eef2ff', bar: '#6366f1' });
             L.y += 6;
-            paragraph([{ tag: '#text', attrs: {}, children: [], text: `Datensatz: ${textOf(n).trim()}` }], x + 12, width - 20, 12, { color: LINK }, 4);
+            paragraph([{ tag: '#text', attrs: {}, children: [], text: `Record: ${textOf(n).trim()}` }], x + 12, width - 20, 12, { color: LINK }, 4);
             L.end(d);
             L.y += 6;
           } else block(n.children, x, width);

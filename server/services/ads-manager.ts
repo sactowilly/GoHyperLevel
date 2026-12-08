@@ -18,17 +18,17 @@ export const KIND_LABEL: Record<Kind, string> = { website: 'Website link ad', le
 
 /** Call-to-action buttons offered for Meta (API names → label). */
 export const CTA_LABEL: Record<string, string> = {
-  LEARN_MORE: 'Mehr dazu',
-  SIGN_UP: 'Registrieren',
+  LEARN_MORE: 'Learn more',
+  SIGN_UP: 'Sign up',
   CONTACT_US: "Contact",
-  GET_QUOTE: 'Angebot einholen',
-  APPLY_NOW: 'Jetzt bewerben',
+  GET_QUOTE: 'Get a quote',
+  APPLY_NOW: 'Apply now',
   DOWNLOAD: "Download",
-  SUBSCRIBE: 'Abonnieren',
-  BOOK_TRAVEL: 'Jetzt buchen',
-  SHOP_NOW: 'Jetzt kaufen',
-  ORDER_NOW: 'Jetzt bestellen',
-  GET_OFFER: 'Angebot sichern',
+  SUBSCRIBE: 'Subscribe',
+  BOOK_TRAVEL: 'Book now',
+  SHOP_NOW: 'Shop now',
+  ORDER_NOW: 'Order now',
+  GET_OFFER: 'Get offer',
 };
 
 export const CONVERSION_EVENTS = ['PURCHASE', 'LEAD', 'COMPLETE_REGISTRATION', 'ADD_TO_CART', 'INITIATE_CHECKOUT', 'SCHEDULE', 'CONTACT'] as const;

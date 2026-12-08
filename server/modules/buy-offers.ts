@@ -479,7 +479,7 @@ if(code)code.addEventListener('keydown',(e)=>{if(e.key==='Enter'){e.preventDefau
             db.update('buy_upsells', u.id, { status: 'failed', error: `Status ${pi.status}`, done_at: now(), checked_at: now() });
           } else db.update('buy_upsells', u.id, { checked_at: now() });
         } catch (e) {
-          console.error('[buy-offers] Upsell prüfen', (e as Error).message);
+          console.error('[buy-offers] Upsell review', (e as Error).message);
         }
       }
     });

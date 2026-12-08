@@ -44,7 +44,7 @@ export interface Actor {
   name: string;
 }
 export const SYSTEM: Actor = { id: null, name: 'System' };
-export const actorOf = (ctx: { user?: { id: string; name: string } | undefined; via?: string }): Actor => (ctx.user ? { id: ctx.user.id, name: ctx.user.name } : { id: null, name: ctx.via === 'agency_key' || ctx.via === 'api_key' ? 'API-Schlüssel' : 'System' });
+export const actorOf = (ctx: { user?: { id: string; name: string } | undefined; via?: string }): Actor => (ctx.user ? { id: ctx.user.id, name: ctx.user.name } : { id: null, name: ctx.via === 'agency_key' || ctx.via === 'api_key' ? 'API key' : 'System' });
 
 export type Inv = Record<string, any> & {
   id: string;

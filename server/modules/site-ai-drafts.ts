@@ -124,7 +124,7 @@ export const siteAiDraftsModule: Module = {
       const current = typeof b.current === 'string' ? b.current.trim().slice(0, 12_000) : '';
       const instruction = typeof b.instruction === 'string' ? b.instruction.trim().slice(0, 600) : '';
       if (topic.length + instruction.length < 6 && !current) throw bad("What should it be about? A topic or a sentence is enough.");
-      const lang = (LANGS as readonly string[]).includes(b.language) ? b.language : 'de';
+      const lang = (LANGS as readonly string[]).includes(b.language) ? b.language : 'en';
       const address = b.address === 'sie' ? 'sie' : 'du';
       const tone = (TONES as readonly string[]).includes(b.tone) ? b.tone : 'friendly';
       const length = ['kurz', 'mittel', 'lang'].includes(b.length) ? b.length : 'mittel';

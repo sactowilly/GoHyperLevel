@@ -18,7 +18,7 @@ It does not replace the pieces that already exist – it connects to them:
 | Project documents (`docs`) | A document can be embedded as a card (`[Title](card:doc:ID)`). |
 | Canvas | A board can be embedded as a card with a thumbnail (`card:canvas:ID`), the Canvas can link pages. |
 | Internal notes | Chat messages can be kept as a note on a contact; wiki pages stay team-internal. |
-| Tasks | Pages link tasks by id (`card:task:ID`); the Wiki never owns tasks. Checklists on a page are text, not tasks – the AI helper's "Find tasks" produces them, `/aufgabe` in Team chat creates real ones. |
+| Tasks | Pages link tasks by id (`card:task:ID`); the Wiki never owns tasks. Checklists on a page are text, not tasks – the AI helper's "Find tasks" produces them, `/task` in Team chat creates real ones. |
 | Web push, Android feed | Mentions and comments notify (push kind `wiki`, see below). |
 | HyperLevel Agent, MCP | Three tools (`ghl_wiki_search`, `ghl_wiki_get`, `ghl_wiki_upsert_page`), see [api.md](api.md#wiki--team-chat). |
 

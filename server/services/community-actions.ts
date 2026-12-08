@@ -141,7 +141,7 @@ export function joinGroup(app: App, g: any, contact: Contact): boolean {
     return false;
   }
   ensureProfile(app, g.location_id, contact);
-  logActivity(app, g.location_id, contact.id, 'community.joined', `Community-Gruppe „${g.name}“ beigetreten`);
+  logActivity(app, g.location_id, contact.id, 'community.joined', `Joined community group “${g.name}”`);
   app.events.emit(g.location_id, 'community.member_joined', { contactId: contact.id, groupId: g.id, group: { id: g.id, name: g.name } });
   return true;
 }
@@ -162,7 +162,7 @@ export function checkLevel(app: App, g: any, contactId: string) {
   app.db.run('UPDATE community_members SET level = ? WHERE group_id = ? AND contact_id = ?', lvl, g.id, contactId);
   for (let l = member.level + 1; l <= lvl; l++) {
     const name = s.levels[l - 1]?.name ?? `Level ${l}`;
-    logActivity(app, g.location_id, contactId, 'community.level', `Community „${g.name}“: ${name} erreicht`);
+    logActivity(app, g.location_id, contactId, 'community.level', `Reached “${name}” in community “${g.name}”`);
     app.events.emit(g.location_id, 'community.level_reached', { contactId, groupId: g.id, level: l, level_name: name, group: { id: g.id, name: g.name } });
     notify(app, g, [contactId], { kind: 'level', text: `Congratulations! You reached ${name}.` });
     for (const u of s.level_unlocks.filter((x) => x.level === l)) {
@@ -441,7 +441,7 @@ export function report(app: App, g: any, kind: 'post' | 'comment', target: any, 
     setHidden(app, kind, target, true, `${open} Meldungen`);
     hidden = true;
   }
-  if (r.changes) logActivity(app, g.location_id, contactId, 'community.report', `${kind === 'post' ? "Post" : "Comment"} in „${g.name}“ gemeldet`);
+  if (r.changes) logActivity(app, g.location_id, contactId, 'community.report', `Reported a ${kind === 'post' ? "post" : "comment"} in “${g.name}”`);
   return { created: r.changes > 0, hidden };
 }
 
@@ -459,15 +459,15 @@ export function setBan(app: App, g: any, contactId: string, ban: boolean, opts: 
       opts.by ?? '',
     );
     if (opts.hideContent) {
-      app.db.run(`UPDATE community_posts SET status = 'hidden', hidden_reason = 'Mitglied gesperrt', pinned = 0 WHERE group_id = ? AND contact_id = ?`, g.id, contactId);
+      app.db.run(`UPDATE community_posts SET status = 'hidden', hidden_reason = 'Member banned', pinned = 0 WHERE group_id = ? AND contact_id = ?`, g.id, contactId);
       const posts = app.db.all<{ post_id: string }>(`SELECT DISTINCT post_id FROM community_comments WHERE group_id = ? AND contact_id = ?`, g.id, contactId);
       app.db.run(`UPDATE community_comments SET status = 'hidden' WHERE group_id = ? AND contact_id = ?`, g.id, contactId);
       for (const p of posts) recount(app, p.post_id);
     }
-    logActivity(app, g.location_id, contactId, 'community.banned', `Aus Community-Gruppe „${g.name}“ ausgeschlossen${opts.reason ? ` (${opts.reason})` : ''}`);
+    logActivity(app, g.location_id, contactId, 'community.banned', `Removed from community group “${g.name}”${opts.reason ? ` (${opts.reason})` : ''}`);
   } else {
     app.db.run(`UPDATE community_members SET banned_at = NULL, ban_reason = '', banned_by = '' WHERE group_id = ? AND contact_id = ?`, g.id, contactId);
-    logActivity(app, g.location_id, contactId, 'community.unbanned', `Sperre in Community-Gruppe „${g.name}“ aufgehoben`);
+    logActivity(app, g.location_id, contactId, 'community.unbanned', `Ban lifted in community group “${g.name}”`);
   }
 }
 
@@ -535,7 +535,7 @@ export async function runDigest(app: App, at = new Date(), portalUrl: (locationI
       const htmlMail = `<!doctype html><html><body style="margin:0;background:#f6f7fb;font-family:Arial,sans-serif;color:#0f172a"><div style="max-width:560px;margin:0 auto;padding:28px 18px"><div style="background:#fff;border:1px solid #e2e8f0;border-radius:14px;padding:26px">
 <h2 style="margin:0 0 6px;font-size:20px">New in your community</h2><p style="margin:0 0 18px;color:#64748b">${escapeHtml(hello)}, here is what happened since yesterday:</p>
 ${shown.map((n) => `<p style="margin:0 0 12px;line-height:1.45"><a href="${escapeHtml(link(n))}" style="color:#0f172a;text-decoration:none"><strong>${escapeHtml(n.text)}</strong></a>${n.group_name ? `<br><span style="font-size:13px;color:#64748b">${escapeHtml(n.group_name)}</span>` : ''}</p>`).join('')}
-${items.length > shown.length ? `<p style="color:#64748b">…und ${items.length - shown.length} weitere.</p>` : ''}
+${items.length > shown.length ? `<p style="color:#64748b">…and ${items.length - shown.length} more.</p>` : ''}
 <p style="margin:22px 0 0"><a href="${escapeHtml(`${base}/community/notifications`)}" style="display:inline-block;background:#2563eb;color:#fff;text-decoration:none;font-weight:bold;padding:11px 20px;border-radius:10px">Go to the community</a></p>
 </div><p style="font-size:12px;color:#94a3b8;text-align:center">${escapeHtml(brand)} · <a href="${escapeHtml(`${base}/community/profile`)}" style="color:#94a3b8">Unsubscribe from this summary</a></p></div></body></html>`;
       try {

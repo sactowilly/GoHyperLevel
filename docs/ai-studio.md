@@ -2,9 +2,9 @@
 
 A chat-first builder for small static apps and websites, like HighLevel's AI Studio or Lovable/Bolt – but **BYOK**: the agent runs on
 the sub-account's own text connection (Anthropic Claude, OpenAI, OpenRouter or any other provider of the [AI providers](ai-providers.md)).
-In the app it lives at `/app/ai-studio`: menu entry **AI Studio** with a *Beta* pill under *Seiten* (permission area *Funnels & Websites*); in
-the Einfach-Modus it sits under "Mehr" until someone uses it a few times, then the adaptive menu promotes it. The Academy has a short tour
-(*AI Studio: Apps im Chat bauen*).
+In the app it lives at `/app/ai-studio`: menu entry **AI Studio** with a *Beta* pill under *Pages* (permission area *Funnels & Websites*); in
+Simple mode places it under **More** until someone uses it a few times, then the adaptive menu promotes it. The Academy has a short tour
+(*AI Studio: Build apps in chat*).
 
 ## What it does
 
@@ -16,7 +16,7 @@ the Einfach-Modus it sits under "Mehr" until someone uses it a few times, then t
   tool cards ("N tools used") and the files each turn changed.
 - **Versions**: every turn that changed files makes a snapshot (the last 40 are kept); restoring one makes a new snapshot, so it can
   be undone again.
-- **Getting started**: without a text connection the studio shows "Verbinde deinen Claude-, OpenAI- oder OpenRouter-Key" with a link to
+- **Getting started**: without a text connection the studio shows "Connect your Claude, OpenAI, or OpenRouter key" with a link to
   *Settings → AI Providers*; three example prompts (landing page, booking widget, small calculator app) create a project and fill the chat.
 - **Build sandbox**: HTML projects are copied; React projects are bundled by esbuild in a child process – Node permission model (read access only to the installed packages, no file writes), empty environment,
   256 MB memory, 60 s wall clock, and a new network namespace (`unshare -rn`) where the host allows it. The project's files are sent

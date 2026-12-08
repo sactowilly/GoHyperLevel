@@ -246,15 +246,12 @@ export default {
   Entwurf: 'Draft',
 
 
-  Angenommen: 'Accepted',
-
   Kontakte: 'Contacts',
 
 
   'Erstellt am': 'Created on',
   'Letzte Aktivität': 'Last activity',
   Quelle: 'Source',
-  Zuständig: 'Owner',
   Stadt: 'City',
   Land: 'Country',
   Firma: 'Company',
@@ -315,7 +312,6 @@ export default {
 
   Voicemail: 'Voicemail',
 
-  'Nicht erreicht': 'Not reached',
 
 
 

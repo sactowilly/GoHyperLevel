@@ -24,4 +24,4 @@ export function checkBusiness(b: Record<string, unknown>, on: boolean): { error?
 }
 
 /** The line for the customer's history. */
-export const businessNote = (d: Business) => [d.confirmed ? 'Bestellung als Unternehmen bestätigt (§ 14 BGB)' : '', d.vat_id ? `USt-IdNr. ${d.vat_id}` : ''].filter(Boolean).join(' · ');
+export const businessNote = (d: Business) => [d.confirmed ? 'Business order confirmed (§ 14 BGB)' : '', d.vat_id ? `VAT ID ${d.vat_id}` : ''].filter(Boolean).join(' · ');

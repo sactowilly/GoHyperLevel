@@ -230,7 +230,7 @@ const steps = (): StepDef[] => [
           const d: Json = await ctx.http.get(`/payment/digital-products/${p.id}`);
           const plans: Json[] = Array.isArray(d.pricePlans) ? d.pricePlans : [];
           const gives = (Array.isArray(d.resources) ? d.resources : [])
-            .map((r: Json) => (r.type === 'membership_course' ? `Kurs „${courseName.get(String(r.courseId)) ?? r.courseId}“` : r.type === 'systemeio_tag' ? `Tag ${r.value ?? ''}`.trim() : r.type === 'community_access' ? 'Community-Zugang' : r.type === 'downloadable_file' ? 'Download' : r.type === 'booking_event' ? 'Buchungstermin' : ''))
+            .map((r: Json) => (r.type === 'membership_course' ? `Course “${courseName.get(String(r.courseId)) ?? r.courseId}”` : r.type === 'systemeio_tag' ? `Tag ${r.value ?? ''}`.trim() : r.type === 'community_access' ? 'Community access' : r.type === 'downloadable_file' ? 'Download' : r.type === 'booking_event' ? 'Booking event' : ''))
             .filter(Boolean);
           if (!plans.length) ctx.warn(`Product “${clip(p.name, 60)}” has no price plan in systeme.io and was not imported.`);
           for (const plan of plans) {

@@ -113,11 +113,11 @@ export function parseMessage(d: any): DiscordInbound | null {
     const a = atts[0];
     const mime = String(a.content_type ?? '').split(';')[0].toLowerCase();
     const kind: DiscordMedia['kind'] = mime.startsWith('image/') ? 'image' : mime.startsWith('audio/') ? 'audio' : mime.startsWith('video/') ? 'video' : 'document';
-    media = { kind, url: String(a.url), mime: mime || undefined, filename: String(a.filename ?? 'datei').slice(0, 120), size: Number(a.size) || undefined };
+    media = { kind, url: String(a.url), mime: mime || undefined, filename: String(a.filename ?? 'file').slice(0, 120), size: Number(a.size) || undefined };
   }
   const extra = atts.slice(media ? 1 : 0).map((a) => `📎 ${String(a.filename ?? "File").slice(0, 120)}`);
   let body = String(d.content ?? '').slice(0, TEXT_LIMIT * 2);
-  if (!body && media) body = media.kind === 'image' ? '📷 Bild' : media.kind === 'audio' ? '🎤 Audio' : media.kind === 'video' ? '🎬 Video' : `📄 ${media.filename}`;
+  if (!body && media) body = media.kind === 'image' ? '📷 Image' : media.kind === 'audio' ? '🎤 Audio' : media.kind === 'video' ? '🎬 Video' : `📄 ${media.filename}`;
   if (extra.length) body = [body, ...extra].filter(Boolean).join('\n');
   if (!body.trim()) return null;
   return { id, channelId, guildId: d.guild_id ? String(d.guild_id) : null, authorId, name, username, body, media, at: d.timestamp ? new Date(d.timestamp).toISOString() : new Date().toISOString() };

@@ -283,11 +283,11 @@ describe('Gemini Live adapter (fake WebSocket server)', () => {
   afterAll(() => live.close());
 
   it('framing: setup, audio, tool response; server events from text and binary frames', () => {
-    const s = setupMessage({ model: 'gemini-2.5-flash', system: 'Du bist Jarvis.', language: 'de-DE', tools: [{ name: 'x', description: 'y', parameters: { type: 'object', properties: {} } }] }) as any;
+    const s = setupMessage({ model: 'gemini-2.5-flash', system: 'You are Jarvis.', language: 'en-US', tools: [{ name: 'x', description: 'y', parameters: { type: 'object', properties: {} } }] }) as any;
     expect(s.setup.model).toBe(`models/${DEFAULT_LIVE_MODEL}`); // a text model is not a Live model
     expect(liveModel('models/gemini-2.5-flash-native-audio-preview-09-2025')).toBe('gemini-2.5-flash-native-audio-preview-09-2025');
     expect(s.setup.generationConfig.responseModalities).toEqual(['AUDIO']);
-    expect(s.setup.generationConfig.speechConfig.languageCode).toBe('de-DE');
+    expect(s.setup.generationConfig.speechConfig.languageCode).toBe('en-US');
     expect(s.setup.tools[0].functionDeclarations[0].name).toBe('x');
     expect(s.setup.inputAudioTranscription).toEqual({});
     expect(JSON.parse(audioMessage(new Uint8Array([1, 2, 3, 4])))).toEqual({ realtimeInput: { audio: { data: 'AQIDBA==', mimeType: 'audio/pcm;rate=16000' } } });
@@ -296,7 +296,7 @@ describe('Gemini Live adapter (fake WebSocket server)', () => {
     const ev = parseServerMessage(Buffer.from(JSON.stringify({ serverContent: { modelTurn: { parts: [{ inlineData: { mimeType: 'audio/pcm;rate=24000', data: 'AQI=' } }] }, interrupted: true, turnComplete: true }, toolCall: { functionCalls: [{ id: '1', name: 'f', args: { a: 1 } }] } })));
     expect(ev.map((e) => e.type)).toEqual(['audio', 'interrupted', 'turn_complete', 'tool_call']);
     expect((ev[0] as any).rate).toBe(24000);
-    expect(parseServerMessage('{kaputt')).toEqual([{ type: 'error', message: 'Ungültige Nachricht vom Live-Dienst' }]);
+    expect(parseServerMessage('{kaputt')).toEqual([{ type: 'error', message: 'Invalid message from the live service' }]);
     expect(parseServerMessage(JSON.stringify({ goAway: { timeLeft: '9s' } }))).toEqual([{ type: 'go_away', timeLeft: '9s' }]);
   });
 
@@ -317,9 +317,9 @@ describe('Gemini Live adapter (fake WebSocket server)', () => {
 
   it('no setupComplete in time or a closed socket: open() rejects (the caller falls back to classic)', async () => {
     live.mode = 'silent';
-    await expect(new GeminiLiveSession({ url: liveUrl('k', live.url), ws: defaultWsClient, setup: {}, onEvent: () => undefined, timeoutMs: 300 }).open()).rejects.toThrow(/nicht rechtzeitig/);
+    await expect(new GeminiLiveSession({ url: liveUrl('k', live.url), ws: defaultWsClient, setup: {}, onEvent: () => undefined, timeoutMs: 300 }).open()).rejects.toThrow(/did not respond in time/);
     live.mode = 'close';
-    await expect(new GeminiLiveSession({ url: liveUrl('k', live.url), ws: defaultWsClient, setup: {}, onEvent: () => undefined, timeoutMs: 3000 }).open()).rejects.toThrow(/beendet|nicht erreichbar/);
+    await expect(new GeminiLiveSession({ url: liveUrl('k', live.url), ws: defaultWsClient, setup: {}, onEvent: () => undefined, timeoutMs: 3000 }).open()).rejects.toThrow(/closed|unavailable/i);
     await expect(new GeminiLiveSession({ url: 'ws://127.0.0.1:1/x', ws: defaultWsClient, setup: {}, onEvent: () => undefined, timeoutMs: 3000 }).open()).rejects.toThrow();
   });
 });

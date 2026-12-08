@@ -18,7 +18,7 @@ the editor is React + SVG, the scene is plain JSON, exports are rendered by Hype
 | Draw | Rectangle `R`, ellipse `O`, diamond `D`, line `L`, arrow `A`, pen `P` (smoothed, pressure-aware), text `T` (or double-click), sticky note `S`, frame `F`, eraser `X` |
 | Arrows | Start or end an arrow on a shape and it **sticks**: it follows when the shape moves. Straight, elbow or curved, with heads and a label (double-click) |
 | Frames / artboards | Presets Desktop 1440, Tablet 834, Mobile 390, Social 1080×1080 / 1080×1350 / 1200×675, Story, A4, Slide 16:9. Things dropped inside belong to the frame and move with it |
-| Insert | Images (upload, drag & drop, paste with `Ctrl V`, media library, **KI-Studio**), icons from the app's icon set, tables (paste from Excel), charts (bar, line, area, pie, donut), templates, Mermaid text, **live CRM cards** |
+| Insert | Images (upload, drag & drop, paste with `Ctrl V`, media library, **AI Studio**), icons from the app's icon set, tables (paste from Excel), charts (bar, line, area, pie, donut), templates, Mermaid text, **live CRM cards** |
 | Style | Colours, fill, stroke, opacity, corners, font, size – and **Handgezeichnet**: the same shapes in a sketchy hand-drawn look |
 | Select | Click, `⇧` click, marquee, lasso (`Q` or `Ctrl` + drag), `Ctrl A`; groups select as one |
 | Arrange | Smart guides and grid snapping, align and distribute, z-order (`[` `]`), group `Ctrl G`, lock `Ctrl L`, hide, layers panel |
@@ -93,7 +93,7 @@ monthly AI limit. Without a connection the buttons answer with a clear error; ev
 Every board is an API, so agents work on the very same objects people see. Edits appear **live** for
 everyone watching, with a **labelled agent cursor** (the name of the key or “AI agent (on behalf of …)”).
 A click on a person (or agent) in the header **follows** them: your view stays centred on their cursor until you pan,
-zoom or press ✕. *Team ist hier → Mauszeiger anderer zeigen: Aus* hides the others' cursors and stops sending yours
+zoom or press ✕. *Team is here → Show other cursors: Off* hides the others' cursors and stops sending yours
 ([Live-Zusammenarbeit](collaboration.md)).
 
 | Tool | Does |
@@ -111,7 +111,7 @@ zoom or press ✕. *Team ist hier → Mauszeiger anderer zeigen: Aus* hides the 
 
 The **HyperLevel Agent** (Ctrl/⌘ + J) offers these tools automatically (group “Canvas”); while a board is open
 it knows which one. Try: *“Draw the customer journey for our online course on this board”*, *“Create one for every
-Notiz hier eine Aufgabe an“*, *„Exportiere den Rahmen ‚Mobil‘ als PNG und mach daraus einen Social-Post-Entwurf“*.
+note here as a task”*, or *“Export the ‘Mobile’ frame as a PNG and make it a social post draft”*.
 Claude, ChatGPT and Codex use the same tools over `/mcp`. Tool results include a `link` to the board
 (`/app/canvas/<id>?focus=<ids>` opens it zoomed to what was just drawn).
 

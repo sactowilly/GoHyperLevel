@@ -145,9 +145,9 @@ async function main() {
     const g = d.model_gate;
     out(g.ok ? 'ok' : 'warn', g.ok ? `Model for mini-apps: ${g.model}${g.matched ? ` (${g.matched})` : ''}` : `Model "${g.model}" is not top-tier; mini-apps cannot be built with it`, g.ok ? `Reasoning level ${g.effort.label || 'not sent'}${g.effort.note ? ` – ${g.effort.note}` : ''}` : `${g.message}\nStage 1 planning and building: ${g.plan_ok ? 'yes' : 'no'}`);
     out(g.review.model ? (g.review.ok && g.review.differs ? 'ok' : 'warn') : 'info', g.review.model ? `Second opinion (Pro): ${g.review.model}${g.review.ok ? '' : ' – not a top-tier model'}${g.review.differs ? '' : ' – same model used for building'}` : 'Second opinion (Pro): no second model configured (AI providers → "Workshop: Second opinion")');
-    out(d.budget.problem ? 'fail' : 'ok', `Budget: ${usd(d.budget.used_usd)} von ${usd(d.budget.limit_usd)} verbraucht`, d.budget.problem ?? '');
+    out(d.budget.problem ? 'fail' : 'ok', `Budget: ${usd(d.budget.used_usd)} of ${usd(d.budget.limit_usd)} used`, d.budget.problem ?? '');
     out('info', `Estimated cost: plan ≈ ${usd(d.estimate.plan.typical_usd)} · mini-app ≈ ${usd(d.estimate.build.typical_usd)} (up to ${usd(d.estimate.build.max_usd)}) · change ≈ ${usd(d.estimate.change.typical_usd)}`);
-    out('info', `Prompt: etwa ${d.prompt.approx_tokens} Token + Schema ${d.prompt.schema_bytes} Byte`);
+    out('info', `Prompt: about ${d.prompt.approx_tokens} tokens + schema ${d.prompt.schema_bytes} bytes`);
     out(d.sandbox.ok ? 'ok' : 'warn', d.sandbox.ok ? 'Plugin script sandbox ready' : 'Sandbox unavailable', d.sandbox.reason ?? '');
     for (const p of d.problems) if (!results.some((r) => r.detail === p || r.title === p)) out('fail', p);
     out('info', d.note);

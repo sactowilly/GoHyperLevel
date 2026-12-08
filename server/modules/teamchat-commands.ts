@@ -20,8 +20,8 @@ import { markdownToText } from '../services/wiki-markdown.js';
  * asked – nobody else can confirm it (single-use token, bound to that person and to exactly those arguments).
  */
 
-const COMMAND = /^\s*\/(aufgabe|kontakt|agent)(?=\s|$)/i;
-const WEEKDAYS: Record<string, number> = { sonntag: 0, montag: 1, dienstag: 2, mittwoch: 3, donnerstag: 4, freitag: 5, samstag: 6, so: 0, mo: 1, di: 2, mi: 3, do: 4, fr: 5, sa: 6 };
+const COMMAND = /^\s*\/(task|contact|aufgabe|kontakt|agent)(?=\s|$)/i;
+const WEEKDAYS: Record<string, number> = { sunday: 0, monday: 1, tuesday: 2, wednesday: 3, thursday: 4, friday: 5, saturday: 6, sun: 0, mon: 1, tue: 2, wed: 3, thu: 4, fri: 5, sat: 6, sonntag: 0, montag: 1, dienstag: 2, mittwoch: 3, donnerstag: 4, freitag: 5, samstag: 6, so: 0, mo: 1, di: 2, mi: 3, do: 4, fr: 5, sa: 6 };
 const DAY_NUM = { sun: 0, mon: 1, tue: 2, wed: 3, thu: 4, fri: 5, sat: 6 } as const;
 
 export interface TaskCommand {
@@ -31,7 +31,7 @@ export interface TaskCommand {
   assignee: string | null;
 }
 
-/** Reads "/aufgabe …": a due day in German words or numbers, a mention as assignee, the rest is the title. */
+/** Reads a task command: an English or legacy German due day, a mention as assignee, and the remaining title. */
 export function parseTaskArgs(text: string, o: { today: string; mentions: string[] }): TaskCommand {
   let rest = text.replace(/\[@[^\]]*\]\(user:[A-Za-z0-9_-]+\)/g, ' ');
   let due: string | null = null;
@@ -44,7 +44,7 @@ export function parseTaskArgs(text: string, o: { today: string; mentions: string
     due = v;
     rest = `${rest.slice(0, m.index)} ${rest.slice(m.index + m[0].length)}`;
   };
-  const lead = '(?:(?:bis|am|für|zum|spätestens)\\s+)?';
+  const lead = '(?:(?:by|on|for|no later than|bis|am|für|zum|spätestens)\\s+)?';
   take(new RegExp(`(?<![\\p{L}\\p{N}])${lead}(\\d{4})-(\\d{2})-(\\d{2})(?![\\p{L}\\p{N}-])`, 'iu'), (m) => (Number(m[3]) >= 1 && Number(m[3]) <= 31 && Number(m[2]) >= 1 && Number(m[2]) <= 12 ? `${m[1]}-${m[2]}-${m[3]}` : null));
   take(new RegExp(`(?<![\\p{L}\\p{N}])${lead}(\\d{1,2})\\.(\\d{1,2})\\.(\\d{4}|\\d{2})?(?![\\p{L}\\p{N}])`, 'iu'), (m) => {
     const day = Number(m[1]);
@@ -57,26 +57,26 @@ export function parseTaskArgs(text: string, o: { today: string; mentions: string
     if (!m[3] && iso < o.today) iso = `${year + 1}-${String(mon).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
     return iso;
   });
-  take(new RegExp(`(?<![\\p{L}\\p{N}])${lead}(heute|morgen|übermorgen|uebermorgen)(?![\\p{L}\\p{N}])`, 'iu'), (m) => {
+  take(new RegExp(`(?<![\\p{L}\\p{N}])${lead}(day after tomorrow|today|tomorrow|heute|morgen|übermorgen|uebermorgen)(?![\\p{L}\\p{N}])`, 'iu'), (m) => {
     const w = m[1].toLowerCase();
-    return addDaysYmd(o.today, w === 'heute' ? 0 : w === 'morgen' ? 1 : 2);
+    return addDaysYmd(o.today, ['heute', 'today'].includes(w) ? 0 : ['morgen', 'tomorrow'].includes(w) ? 1 : 2);
   });
-  take(new RegExp(`(?<![\\p{L}\\p{N}])${lead}(?:(?:nächsten|nächste|kommenden)\\s+)?(montag|dienstag|mittwoch|donnerstag|freitag|samstag|sonntag)(?![\\p{L}\\p{N}])`, 'iu'), (m) => {
+  take(new RegExp(`(?<![\\p{L}\\p{N}])${lead}(?:(?:next|following|nächsten|nächste|kommenden)\\s+)?(sunday|monday|tuesday|wednesday|thursday|friday|saturday|sun|mon|tue|wed|thu|fri|sat|montag|dienstag|mittwoch|donnerstag|freitag|samstag|sonntag)(?![\\p{L}\\p{N}])`, 'iu'), (m) => {
     const want = WEEKDAYS[m[1].toLowerCase()];
     const have = DAY_NUM[weekdayKey(o.today)];
     return addDaysYmd(o.today, ((want - have + 7) % 7) || 7);
   });
   const title = rest
     .replace(/\s+/g, ' ')
-    .replace(/(^|\s)(für|an|bei)\s*$/i, '')
-    .replace(/^\s*(für|an)\s+/i, '')
+    .replace(/(^|\s)(for|to|by|on|für|an|bei)\s*$/i, '')
+    .replace(/^\s*(for|to|für|an)\s+/i, '')
     .replace(/[\s,;:–-]+$/g, '')
     .trim();
   return { title, due, assignee: o.mentions[0] ?? null };
 }
 
 const label = (s: string) => s.replace(/[[\]]/g, (c) => (c === '[' ? '(' : ')')).replace(/\s+/g, ' ').trim().slice(0, 200);
-const dayLabel = (ymd: string) => `${ymd.slice(8, 10)}.${ymd.slice(5, 7)}.${ymd.slice(0, 4)}`;
+const dayLabel = (ymd: string) => new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' }).format(new Date(`${ymd}T12:00:00.000Z`));
 
 interface RunRow {
   message_id: string;
@@ -253,8 +253,9 @@ export const teamchatCommandsModule: Module = {
     app.services.teamchatCommands = {
       match: (text: string) => COMMAND.test(text),
       run: async (ctx: Ctx, ch: ChannelRow, text: string, threadId: string | null) => {
-        const m = /^\s*\/(aufgabe|kontakt|agent)\b\s*([\s\S]*)$/i.exec(text)!;
-        const cmd = m[1].toLowerCase();
+        const m = /^\s*\/(task|contact|aufgabe|kontakt|agent)\b\s*([\s\S]*)$/i.exec(text)!;
+        const rawCommand = m[1].toLowerCase();
+        const cmd = rawCommand === 'task' ? 'aufgabe' : rawCommand === 'contact' ? 'kontakt' : rawCommand;
         if (ctx.scope === 'read') throw new HttpError(403, "This connection is read-only");
         if (cmd === 'aufgabe') return aufgabe(ctx, ch, m[2], threadId);
         if (cmd === 'kontakt') return kontakt(ctx, ch, m[2], threadId);

@@ -340,7 +340,7 @@ export const LOCK_LABELS: Record<LockKey, string> = {
   dept: 'Bereichsfarben',
   sidebar: 'Seitenleiste (voll/schmal)',
   icons: 'Icon-Pack',
-  density: 'Dichte und Schriftgröße',
+  density: 'Density and font size',
   style: 'Stil & Fenster (Formen, Schrift, Hintergrund)',
   modules: 'Sichtbare Bereiche',
 };

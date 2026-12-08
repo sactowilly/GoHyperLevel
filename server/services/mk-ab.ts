@@ -137,7 +137,7 @@ export function planSplit(ids: string[], keys: string[], percent: number, seed: 
   const k = keys.length;
   const n = ids.length;
   if (k < 2) return { test: new Map(), held: [], skipped: 'Weniger als zwei Varianten' };
-  if (n < k * 2) return { test: new Map(), held: [], skipped: `Zu wenige Empfänger für einen Test (mindestens ${k * 2})` };
+  if (n < k * 2) return { test: new Map(), held: [], skipped: `Not enough recipients for a test (at least ${k * 2})` };
   const shuffled = ids.map((id) => [sha256(`${seed}:${id}`), id] as const).sort((a, b) => (a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0)).map((x) => x[1]);
   const testCount = Math.min(n - 1, Math.max(k, Math.round((n * percent) / 100)));
   const test = new Map<string, string>();
@@ -275,12 +275,12 @@ export function abResults(app: App, campaign: { id: string; location_id: string;
   });
   const note =
     cfg.phase === 'winner'
-      ? `Gewinner: Variante ${cfg.winner}${cfg.decided_by === 'manual' ? ' (von dir gewählt)' : cfg.decided_by === 'fallback' ? ' (keine Daten – die Originalversion geht raus)' : ''}.`
+      ? `Winner: variant ${cfg.winner}${cfg.decided_by === 'manual' ? ' (chosen by you)' : cfg.decided_by === 'fallback' ? ' (no data — the original will be sent)' : ''}.`
       : cfg.phase === 'waiting'
-        ? `Testversand abgeschlossen – die Entscheidung fällt ${cfg.decide_at ? `am ${new Date(cfg.decide_at).toLocaleString('en-GB', { timeZone: app.location(campaign.location_id)?.timezone ?? 'Europe/Berlin' })}` : "after the waiting time"}.`
+        ? `Test send complete — a winner will be chosen ${cfg.decide_at ? `on ${new Date(cfg.decide_at).toLocaleString('en-GB', { timeZone: app.location(campaign.location_id)?.timezone ?? 'Europe/Berlin' })}` : "after the waiting period"}.`
         : cfg.skipped
           ? cfg.skipped
-          : 'Der Test startet mit dem Versand.';
+          : 'The test starts when the campaign is sent.';
   return {
     enabled: true,
     phase: cfg.phase ?? null,

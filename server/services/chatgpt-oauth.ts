@@ -364,7 +364,7 @@ export async function listPlanModels(f: Fetch, accessToken: string): Promise<Pla
     const { message } = errorOf(body);
     throw new OAuthError(res.status === 401 ? 'ChatGPT did not accept the sign-in. Please sign in again.' : `ChatGPT rejected the model list request (${res.status})${message ? `: ${message.slice(0, 160)}` : ''}`, 'models_failed', res.status === 401 ? 401 : 502, res.status === 401);
   }
-  if (!body || !Array.isArray(body.models)) throw new OAuthError('ChatGPT hat eine unerwartete Modell-Liste geschickt.', 'invalid_model_catalog', 502);
+  if (!body || !Array.isArray(body.models)) throw new OAuthError('ChatGPT returned an unexpected model list.', 'invalid_model_catalog', 502);
   const out: PlanModel[] = [];
   for (const m of body.models) {
     if (!m || typeof m !== 'object' || m.visibility !== 'list') continue;

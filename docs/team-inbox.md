@@ -95,7 +95,7 @@ The HyperLevel Agent, a custom agent or an outside assistant over MCP can prepar
 A new draft replaces the previous one of the same author and channel in that conversation.
 
 In **Conversations** the draft opens right in the composer of its conversation, in its channel, with a line saying where it
-came from: check it, change it if needed, press **Senden** – one click. A draft never overwrites what someone is typing: it only fills an empty
+came from: check it, change it if needed, press **Send** – one click. A draft never overwrites what someone is typing: it only fills an empty
 composer (or one still holding the previous draft untouched), otherwise a note **New draft available – load it** swaps
 it in on click. Sending uses the normal send path with all its rules:
 DND asks first, SMS goes through the configured provider, and WhatsApp free text only goes out inside the **24-hour window**

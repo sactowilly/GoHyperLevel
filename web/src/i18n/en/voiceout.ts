@@ -36,8 +36,6 @@ export default {
   // sent by the server: goals and results
 
 
-  Angenommen: 'Answered',
   'Termin gebucht': 'Booked',
-  'Nicht erreicht': 'No answer',
 
 } satisfies Catalog;

@@ -229,7 +229,7 @@ function prettyResult(s: string) {
 
 /** Readable names for the arguments a confirmation shows (the raw key stays as the tooltip). */
 const ARG_LABELS: Record<string, string> = {
-  to: 'Empfänger',
+  to: 'Recipient',
   cc: "Cc",
   subject: "Subject",
   body: 'Text',
@@ -265,7 +265,7 @@ const ARG_LABELS: Record<string, string> = {
   stage_id: "Stage",
   workflow_id: "workflow",
   invoice_id: "Invoice",
-  assigned_to: 'Zuständig',
+  assigned_to: 'Assignee',
 };
 const argLabel = (k: string) => ARG_LABELS[k] ?? k.replace(/_/g, ' ').replace(/^./, (x) => x.toUpperCase());
 const argValue = (v: unknown, t: (s: string) => string): string => {

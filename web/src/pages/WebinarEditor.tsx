@@ -78,7 +78,7 @@ export function WebinarEditor({ id, tab = 'basics' }: { id: string; tab?: string
         title={form.title || 'Webinar'}
         sub={
           <>
-            <Badge tone={published ? 'green' : 'gray'}>{published ? "Published" : 'Entwurf'}</Badge> <a href={w.urls.page} target="_blank" rel="noreferrer">{w.urls.page}</a>
+            <Badge tone={published ? 'green' : 'gray'}>{published ? "Published" : 'Draft'}</Badge> <a href={w.urls.page} target="_blank" rel="noreferrer">{w.urls.page}</a>
           </>
         }
       >

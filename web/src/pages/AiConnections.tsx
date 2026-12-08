@@ -16,7 +16,7 @@ import '../agent/agent.css';
  * ElevenLabs, Runway, Luma, custom HTTP). Card grid of presets, capability chips, sealed keys,
  * "Test connection", model picker (live list + free text) and routing per usage (agent chat, quick
  * texts, summaries, embeddings, images, video, speech, transcription) – per sub-account or agency-wide.
- * On top: "Mit deinem Abo" (Mit ChatGPT anmelden, Mit Claude verbinden – AiSubscriptions.tsx); below: the provider gallery with search,
+ * At the top: subscription sign-in options (AiSubscriptions.tsx); below: the provider gallery with search,
  * filters and EU-Hosting badges (AiGallery.tsx).
  */
 
@@ -77,7 +77,7 @@ export function ModelPicker({ value, onChange, connectionId, suggestions, placeh
       </datalist>
       {connectionId && (
         <button type="button" className="btn small secondary" onClick={() => void load(!!live)} disabled={loading}>
-          {loading ? '…' : live ? `${live.length} Modelle ↻` : 'Liste laden'}
+          {loading ? '…' : live ? `${live.length} models ↻` : 'Load list'}
         </button>
       )}
     </div>

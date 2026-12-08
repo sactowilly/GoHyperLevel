@@ -194,7 +194,7 @@ export async function resolvePendingLinks(app: App) {
     app.db.run(`UPDATE appointments SET meeting_url = ?, meeting_state = '' WHERE id = ?`, url, a.id);
     if (a.contact_id) {
       const cal = app.db.get<any>('SELECT timezone, name FROM calendars WHERE id = ?', a.calendar_id);
-      track(app, sendToContact(app, a.location_id, { contactId: a.contact_id, channel: 'email', subject: `Your video link: ${cal?.name ?? 'appointment'}`, body: `Hello,\n\nHere is the link to your appointment on ${formatInTz(a.start_at, cal?.timezone ?? 'Europe/Berlin')}:\n${url}\n\nManage your appointment: ${app.baseUrl()}/book/manage/${a.manage_token}`, source: 'Terminbestätigung', ignoreDnd: true }).then(() => undefined));
+      track(app, sendToContact(app, a.location_id, { contactId: a.contact_id, channel: 'email', subject: `Your video link: ${cal?.name ?? 'appointment'}`, body: `Hello,\n\nHere is the link to your appointment on ${formatInTz(a.start_at, cal?.timezone ?? 'Europe/Berlin')}:\n${url}\n\nManage your appointment: ${app.baseUrl()}/book/manage/${a.manage_token}`, source: 'Appointment confirmation', ignoreDnd: true }).then(() => undefined));
     }
   }
 }
@@ -244,7 +244,7 @@ export async function completeHold(app: App, holdId: string, session: { id?: str
       return { hold: holdBy(app, 'id', hold.id)!, refunded: true };
     }
   }
-  const { contact } = upsertContact(app, hold.location_id, hold.contact, { source: `Kalender: ${cal.name}`, publicInput: (hold.meta.source || 'Buchungsseite') !== 'manuell' });
+  const { contact } = upsertContact(app, hold.location_id, hold.contact, { source: `Calendar: ${cal.name}`, publicInput: (hold.meta.source || 'booking page') !== 'manual' });
   const invoice = createPaidInvoice(app, cal, cfg, hold, contact.id);
   const payment = { status: 'paid', mode: hold.mode, amount_cents: hold.amount_cents, due_cents: hold.due_cents, currency: hold.currency, invoice_id: invoice.id, payment_intent: hold.payment_intent, paid_at: hold.paid_at };
   const appt = await bookNow(app, cal, cfg, { start: hold.start_at, contact: { ...hold.contact }, notes: hold.notes, answers: hold.answers, meta: hold.meta, source: hold.meta.source || 'Buchungsseite', extra: { assignee_id: hold.host_ids[0] ?? null, host_ids: hold.host_ids, payment }, paid: true, skipCheck: true, checked: true });
@@ -403,7 +403,7 @@ export async function rescheduleAppointment(app: App, appt: any, startIso: strin
   app.events.emit(appt.location_id, 'appointment.rescheduled', { contactId: appt.contact_id, appointment: { ...next, ...(app.services.teamcalPayload?.(next) ?? {}) }, previousStart: appt.start_at, calendarId: appt.calendar_id, by: o.by });
   void moveVideo(app, next).catch((e) => console.error('[teamcal] video', (e as Error).message));
   notifyHosts(app, cal, next, 'moved');
-  if (appt.contact_id) track(app, sendToContact(app, appt.location_id, { contactId: appt.contact_id, channel: 'email', subject: `Appointment rescheduled: ${cal.name}`, body: `Hello,\n\nYour appointment is now scheduled for ${formatInTz(next.start_at, cal.timezone)} (${cal.timezone}).${next.meeting_url ? `\nLink: ${next.meeting_url}` : ''}\n\nManage your appointment: ${app.baseUrl()}/book/manage/${next.manage_token}`, source: 'Terminbestätigung', ignoreDnd: true }).then(() => undefined));
+  if (appt.contact_id) track(app, sendToContact(app, appt.location_id, { contactId: appt.contact_id, channel: 'email', subject: `Appointment rescheduled: ${cal.name}`, body: `Hello,\n\nYour appointment is now scheduled for ${formatInTz(next.start_at, cal.timezone)} (${cal.timezone}).${next.meeting_url ? `\nLink: ${next.meeting_url}` : ''}\n\nManage your appointment: ${app.baseUrl()}/book/manage/${next.manage_token}`, source: 'Appointment confirmation', ignoreDnd: true }).then(() => undefined));
   if (cfg.kind === 'group') void offerNext(app, cal, cfg, appt.start_at).catch(() => undefined);
   return next;
 }
@@ -433,7 +433,7 @@ export async function offerNext(app: App, cal: CalendarRow, cfg: TeamCalConfig, 
   const contact = JSON.parse(w.contact);
   const expires = new Date(Date.now() + 24 * 3600_000).toISOString();
   app.db.run(`UPDATE teamcal_waitlist SET status = 'offered', offered_at = ?, offer_expires_at = ? WHERE id = ?`, now(), expires, w.id);
-  const { contact: c } = upsertContact(app, cal.location_id, contact, { source: `Kalender: ${cal.name}`, publicInput: true });
+  const { contact: c } = upsertContact(app, cal.location_id, contact, { source: `Calendar: ${cal.name}`, publicInput: true });
   await sendToContact(app, cal.location_id, { contactId: c.id, channel: 'email', subject: `A seat is available: ${cal.name}`, body: `Hello ${contact.first_name || ''},\n\nA seat has opened for ${cal.name} on ${formatInTz(startIso, cal.timezone)} (${cal.timezone}). You can book it within 24 hours:\n${app.baseUrl()}/book/waitlist/${w.token}\n\nThe seat goes to the first person to book.`, source: 'Warteliste', ignoreDnd: true });
 }
 

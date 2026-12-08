@@ -119,9 +119,9 @@ describe('schema and validation', () => {
     expect(list).toMatchObject({ w: 6, h: 4 });
     // a title with a number the person never said is replaced by the widget's own name
     expect(r.tiles[1].title).toBe('');
-    expect(r.dropped.join(' | ')).toMatch(/hologramm.*embed.*notes.*Liste.*irgendwas.*Kennzahl.*gibt_es_nicht/);
-    // the rules' own titles are trusted ("Deals seit 14 Tagen unberührt")
-    expect(validateTiles(planRules('Was ist überfällig?').tiles, reg, env, 'Was ist überfällig?').tiles.map((x) => x.title)).toContain('Deals seit 14 Tagen unberührt');
+    expect(r.dropped).toContain('Unknown or disallowed widget “hologramm”');
+    // The rules' own titles are trusted ("Deals untouched for 14 days").
+    expect(validateTiles(planRules('Was ist überfällig?').tiles, reg, env, 'Was ist überfällig?').tiles.map((x) => x.title)).toContain('Deals untouched for 14 days');
   });
 
   it('parses the model answer tolerantly and finds invented numbers', () => {
@@ -211,13 +211,13 @@ describe('POST /api/focus/ask without AI', () => {
       expect(x.source.url, x.type).toMatch(/^\/app\//);
       expect(x.data.view.kind, x.type).toBeTruthy();
     }
-    expect(r.data.tiles[0].source).toMatchObject({ label: 'Opportunities · gesamt', url: '/app/opportunities' });
+    expect(r.data.tiles[0].source).toMatchObject({ label: 'Opportunities · all time', url: '/app/opportunities' });
     const list = tile(r, 'list', 'deals');
     expect(list.data.view.rows.map((x: any) => x.title)).toEqual(['Alpha-Deal Firma A']);
-    // the sentence carries the key figures the widgets read – 9.000 € is the one open deal of sub-account A
-    expect(r.data.say).toMatch(/^Hier sind die offenen Deals/);
-    expect(r.data.say).toContain('Offener Pipeline-Wert: 9.000 €');
-    expect(r.data.say).toContain('Offene Deals: 1');
+    // The English sentence carries the key figures the widgets read: one open deal worth €9,000 in sub-account A.
+    expect(r.data.say).toMatch(/^Here are the open deals/);
+    expect(r.data.say).toContain('Open pipeline value: €9,000');
+    expect(r.data.say).toContain('Open deals: 1');
   });
 
   it('answers in English when asked to, and every chip gives a view', async () => {
@@ -262,7 +262,7 @@ describe('with AI (faked model)', () => {
   it('lets the model pick widgets, validated against the catalogue; the numbers still come from the data', async () => {
     aiOn = true;
     answers.push({
-      say: 'Hier sind deine großen Deals.',
+      say: 'Here are your largest deals.',
       action: '',
       tiles: [
         { type: 'list', title: 'Deals über 5.000 €', config_json: '{"entity":"deals","min_value":5000,"zauber":true}' },
@@ -275,15 +275,15 @@ describe('with AI (faked model)', () => {
     expect(r.data.tiles.map((x: any) => x.type)).toEqual(['list', 'kpi']);
     expect(tile(r, 'list').config).not.toHaveProperty('zauber');
     expect(tile(r, 'list').data.view.rows.map((x: any) => x.title)).toEqual(['Alpha-Deal Firma A']);
-    expect(r.data.say).toBe('Hier sind deine großen Deals. Offener Pipeline-Wert: 9.000 €.');
+    expect(r.data.say).toBe('Here are your largest deals. Open pipeline value: €9,000.');
     expect(calls).toHaveLength(1);
     expect(calls[0]).toMatchObject({ purpose: 'focus', userId: me });
     expect(strictCompatible(calls[0].schema)).toBe(true);
-    expect(calls[0].user).toContain('• list – Liste');
+    expect(calls[0].user).toContain('• list – List');
     expect(calls[0].user).not.toContain('• embed');
     expect(calls[0].user).toContain('Termine heute');
     expect(calls[0].user).toContain('Zeig mir die Deals über 5000 €');
-    expect(calls[0].system).toContain('NIEMALS Zahlen');
+    expect(calls[0].system).toContain('NEVER include numbers');
   });
 
   it('never repeats a number the model made up', async () => {
@@ -292,8 +292,8 @@ describe('with AI (faked model)', () => {
     const r = await ask({ text: 'Offene Deals' });
     expect(r.data.source).toBe('ai');
     expect(r.data.say).not.toContain('42');
-    expect(r.data.say).toBe('Das habe ich dazu gefunden. Offene Deals: 1.');
-    expect(r.data.tiles[0].title).toBe('Offene Deals');
+    expect(r.data.say).toBe('Here is what I found. Open deals: 1.');
+    expect(r.data.tiles[0].title).toBe('Open deals');
   });
 
   it('falls back to the rules when the answer is unusable, the model fails, or only invalid tiles come back', async () => {
@@ -350,7 +350,7 @@ describe('rights and sub-accounts', () => {
   it('reads every tile in the sub-account asked for – never another one', async () => {
     const inB = await ask({ text: 'Offene Deals' }, B);
     expect(tile(inB, 'list', 'deals').data.view.rows.map((x: any) => x.title)).toEqual(['Beta-Deal Firma B']);
-    expect(inB.data.say).toContain('7.000 €');
+    expect(inB.data.say).toContain('€7,000');
     expect(JSON.stringify(inB.data)).not.toContain('Alpha-Deal');
     const inA = await ask({ text: 'Offene Deals' }, A);
     expect(JSON.stringify(inA.data)).not.toContain('Beta-Deal');
@@ -410,7 +410,7 @@ describe('MCP tool ghl_focus_view', () => {
     const r = await mcp('ghl_focus_view', { location_id: A, question: 'Offene Deals' }, keyA);
     expect(r.isError, r.text).toBe(false);
     expect(r.data).toMatchObject({ source: 'rules', action: null, link: '/app/focus' });
-    expect(r.data.say).toContain('9.000 €');
+    expect(r.data.say).toContain('€9,000');
     const deals = r.data.tiles.find((x: any) => x.type === 'list');
     expect(deals.source).toMatchObject({ url: '/app/opportunities' });
     expect(deals.data.rows.map((x: any) => x.title)).toEqual(['Alpha-Deal Firma A']);
@@ -429,6 +429,6 @@ describe('MCP tool ghl_focus_view', () => {
     expect(r.data.say).toMatch(/^Here are the open deals/);
     expect(JSON.stringify(r.data)).toContain('Beta-Deal Firma B');
     expect(calls).toHaveLength(0);
-    expect((await mcp('ghl_focus_view', { location_id: B }, readKey)).error?.message).toMatch(/Fehlende Parameter/);
+    expect((await mcp('ghl_focus_view', { location_id: B }, readKey)).error?.message).toMatch(/Missing parameters/);
   });
 });

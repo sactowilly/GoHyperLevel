@@ -70,7 +70,7 @@ export function estimate(app: App, locationId: string, purpose: string, userId: 
     model: { label: info.label, model: info.model, byok: info.byok },
     budget: { used_usd: b.used_usd, limit_usd: b.limit_usd, remaining_usd: b.remaining_usd },
     fits: !b.problem && usd <= b.remaining_usd,
-    problem: b.problem ?? (usd > b.remaining_usd ? `Das Monatslimit des KI-Assistenten reicht dafür voraussichtlich nicht (geschätzt ${usd.toFixed(2)} $, frei ${b.remaining_usd.toFixed(2)} $). Das Limit lässt sich unter Einstellungen → KI-Assistent erhöhen.` : null),
+    problem: b.problem ?? (usd > b.remaining_usd ? `The AI assistant's monthly limit may not be enough (estimated $${usd.toFixed(2)}, $${b.remaining_usd.toFixed(2)} remaining). You can raise the limit under Settings → AI assistant.` : null),
   };
 }
 
@@ -107,7 +107,7 @@ export async function askChecked<T>(
     cost += r.costMicros ?? info.price(u);
     model = r.model || model;
     const raw = parseAnswer(r.text ?? '');
-    const checked = raw ? o.check(raw) : { errors: ['Die Antwort war kein einzelnes JSON-Objekt. Antworte ausschließlich mit dem JSON-Objekt.'], warnings: [] };
+    const checked = raw ? o.check(raw) : { errors: ['The response was not a single JSON object. Return only the JSON object.'], warnings: [] };
     errors = checked.errors;
     if (!errors.length && checked.value !== undefined) return { value: checked.value, warnings: checked.warnings, attempts: attempt, tokens, cost_micros: Math.round(cost), model };
     user = retryText(o.user, r.text ?? '', errors);

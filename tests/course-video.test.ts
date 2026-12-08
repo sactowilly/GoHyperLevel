@@ -218,7 +218,7 @@ describe('resume, speed and completion at X % watched', () => {
     expect(t.app.db.get('SELECT cp.completed_at FROM course_progress cp JOIN course_enrollments e ON e.id = cp.enrollment_id WHERE e.contact_id = ? AND cp.lesson_id = ?', annaId, lesson.id)?.completed_at ?? null).toBeNull();
     const html = (await page(anna)).html;
     expect(html).not.toContain('Als erledigt markieren');
-    expect(html).toMatch(/Gesehen: \d+ % von 90 %/);
+    expect(html).toMatch(/Watched: \d+% of 90%/);
   });
 
   it('completes the lesson at 90 % – and not by a report that claims it all in a second', async () => {
@@ -237,7 +237,7 @@ describe('resume, speed and completion at X % watched', () => {
     await settle();
     expect(events.some((e) => e.type === 'lesson.completed' && e.data.lessonId === lesson.id && e.data.contactId === annaId)).toBe(true);
     const html = (await page(anna)).html;
-    expect(html).toContain('✓ Erledigt');
+    expect(html).toContain('✓ Completed');
     // the finished video starts from the beginning next time
     expect(html).toContain('&quot;resume&quot;:0');
   });

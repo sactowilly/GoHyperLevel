@@ -139,9 +139,9 @@ export function importLead(app: App, locationId: string, lead: any, source: 'web
   const platformName = String(lead.platform ?? '').toLowerCase() === 'ig' ? 'instagram' : 'facebook';
   const organic = lead.is_organic === true || lead.is_organic === 'true';
   try {
-    const { contact, created } = upsertContact(app, locationId, { ...m.input, custom: m.custom }, { source: organic ? 'Meta Lead (organisch)' : 'Meta Lead Ad', tags: o.tags ?? DEFAULT_LEAD_TAGS, publicInput: true });
+    const { contact, created } = upsertContact(app, locationId, { ...m.input, custom: m.custom }, { source: organic ? 'Organic Meta lead' : 'Meta Lead Ad', tags: o.tags ?? DEFAULT_LEAD_TAGS, publicInput: true });
     record(app, key, 'imported', { contactId: contact.id, source });
-    const where = [o.formName ? `Formular „${o.formName}“` : '', lead.campaign_name ? `Kampagne „${lead.campaign_name}“` : '', lead.ad_name ? `Anzeige „${lead.ad_name}“` : ''].filter(Boolean).join(', ');
+    const where = [o.formName ? `Form “${o.formName}”` : '', lead.campaign_name ? `Campaign “${lead.campaign_name}”` : '', lead.ad_name ? `Ad “${lead.ad_name}”` : ''].filter(Boolean).join(', ');
     app.db.insert('notes', {
       id: id(),
       location_id: locationId,

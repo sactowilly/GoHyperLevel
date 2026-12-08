@@ -133,7 +133,7 @@ describe('WhatsApp template campaign', () => {
     expect(unknown.data.error).toContain('nicht gefunden oder noch nicht freigegeben');
     expect((await send(wa('abgelehnt'))).data.error).toContain('noch nicht freigegeben');
     const unsupported = await send(wa('standort'));
-    expect(unsupported.data.error).toContain('wird hier nicht unterstützt');
+    expect(unsupported.data.error).toContain('is not supported here');
     const missing = await send(wa('angebot_herbst', { 'body.1': 'Hallo' }));
     expect(missing.status).toBe(400);
     expect(missing.data.error).toContain('ausfüllen');

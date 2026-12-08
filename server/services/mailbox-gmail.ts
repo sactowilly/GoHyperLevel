@@ -134,7 +134,7 @@ export function gmailApi(fetcher: typeof fetch, token: TokenFn): MailApi {
         { id: 'INBOX', name: 'Posteingang', kind: 'inbox', system: true },
         { id: 'SENT', name: "Sent", kind: 'sent', system: true },
         { id: 'DRAFT', name: "Drafts", kind: 'drafts', system: true },
-        { id: '*', name: 'Alle E-Mails (außer Spam und Papierkorb)', kind: 'other', system: true },
+        { id: '*', name: 'All mail (excluding spam and trash)', kind: 'other', system: true },
       ];
       for (const l of labels) if (l.type === 'user') folders.push({ id: String(l.id), name: String(l.name), kind: 'other', system: false });
       return { folders, state: {} };

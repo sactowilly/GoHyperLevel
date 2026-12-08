@@ -51,7 +51,7 @@ export const socialApprovalModule: Module = {
       }
       try {
         const future = a.publish_at && new Date(a.publish_at).getTime() > Date.now() + 120_000;
-        const post = await app.services.socialPost(a.location_id, { integrationIds: a.integration_ids, content: a.content, type: future ? 'schedule' : 'draft', date: a.publish_at ?? undefined, uploadIds: a.upload_ids, source: 'Kunden-Freigabe' });
+        const post = await app.services.socialPost(a.location_id, { integrationIds: a.integration_ids, content: a.content, type: future ? 'schedule' : 'draft', date: a.publish_at ?? undefined, uploadIds: a.upload_ids, source: 'Client approval' });
         db.run("UPDATE social_approvals SET status = 'scheduled', post_id = ?, error = '', updated_at = ? WHERE id = ?", post?.id ?? null, now(), a.id);
       } catch (e) {
         db.run('UPDATE social_approvals SET error = ?, updated_at = ? WHERE id = ?', String((e as Error).message).slice(0, 300), now(), a.id);

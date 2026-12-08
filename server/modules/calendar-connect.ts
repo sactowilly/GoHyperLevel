@@ -361,7 +361,7 @@ export const calendarConnectModule: Module = {
           } catch (e) {
             if (e instanceof OAuthError) throw e;
             patchState(cid, { inbound_at: now(), inbound_error: (e as Error).message });
-            log(cid, 'error', `Abgleich aus ${label(c)}: ${(e as Error).message}`);
+            log(cid, 'error', `Sync from ${label(c)}: ${(e as Error).message}`);
             res.errors.push((e as Error).message);
           }
           c = getConn(cid)!;
@@ -373,7 +373,7 @@ export const calendarConnectModule: Module = {
             res.busy = await refreshBusy(c);
           } catch (e) {
             if (e instanceof OAuthError) throw e;
-            log(cid, 'error', `Belegte Zeiten: ${(e as Error).message}`);
+            log(cid, 'error', `Busy-time lookup: ${(e as Error).message}`);
             res.errors.push((e as Error).message);
           }
         }

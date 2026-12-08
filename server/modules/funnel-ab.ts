@@ -29,7 +29,7 @@ interface Goal {
   page_id?: string;
   url?: string;
 }
-const GOAL_LABEL: Record<GoalType, string> = { form: "Form submitted", booking: 'Termin gebucht', purchase: 'Kauf', page: "Target page visited" };
+const GOAL_LABEL: Record<GoalType, string> = { form: "Form submitted", booking: 'Appointment booked', purchase: 'Purchase', page: "Target page visited" };
 const ACTIVE = `('draft', 'running', 'paused')`;
 
 const random = () => randomBytes(4).readUInt32BE() / 2 ** 32;

@@ -306,7 +306,6 @@ export default {
   Link: 'Link',
 
 
-  'Jetzt starten': 'Get started',
   Video: 'Video',
 
 
@@ -323,7 +322,6 @@ export default {
   Titel: 'Title',
 
   Beschreibung: 'Description',
-  Ablauf: 'Process',
   Schritt: 'Step',
 
   Kontakt: 'Contact',
@@ -352,7 +350,6 @@ export default {
   Preis: 'Price',
 
 
-  Wählen: 'Choose',
   Formular: 'Form',
 
   Kalender: 'Calendar',

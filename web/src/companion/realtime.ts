@@ -126,7 +126,7 @@ export class GeminiLiveEngine implements RealtimeEngine {
       void this.h
         .onTool(String(m.request ?? ''))
         .then((r) => this.ws?.send(JSON.stringify({ type: 'tool_result', id: m.id, result: r.result, confirm: r.confirm })))
-        .catch((e) => this.ws?.send(JSON.stringify({ type: 'tool_result', id: m.id, result: `Fehler: ${(e as Error).message}`, confirm: false })));
+        .catch((e) => this.ws?.send(JSON.stringify({ type: 'tool_result', id: m.id, result: `Error: ${(e as Error).message}`, confirm: false })));
     } else if (m.type === 'end') {
       this.ending = true;
       // let the goodbye finish playing

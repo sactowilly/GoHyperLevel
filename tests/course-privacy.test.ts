@@ -86,8 +86,8 @@ describe('course data and the right to be forgotten', () => {
     expect(rows.map((x) => x.id)).toEqual(['cm-forget-1', 'cm-reply', 'cm-stays']);
     const stub = rows[0];
     expect(stub.contact_id).toBeNull();
-    expect(stub.author_name).toBe('Gelöscht (DSGVO)');
-    expect(stub.body).toBe('[Kommentar gelöscht]');
+    expect(stub.author_name).toBe('Deleted (GDPR)');
+    expect(stub.body).toBe('[Comment deleted]');
     expect(JSON.stringify(rows)).not.toMatch(/privaten Angaben|Forget/);
     expect(rows[1].body).toBe('Antwort einer anderen Person');
     expect(t.app.db.get('SELECT 1 AS x FROM course_reviews WHERE id = ?', 'rv-forget')).toBeUndefined();

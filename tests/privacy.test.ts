@@ -58,7 +58,7 @@ describe('GDPR', () => {
     }
     expect(t.app.db.get('SELECT contact_id FROM invoices WHERE id = ?', invoiceId)).toEqual({ contact_id: null });
     const aff = t.app.db.get(`SELECT name, email, iban FROM affiliates`)!;
-    expect(aff).toMatchObject({ name: 'Gelöscht (DSGVO)', iban: '' });
+    expect(aff).toMatchObject({ name: 'Deleted (GDPR)', iban: '' });
     expect(JSON.stringify(t.app.db.all('SELECT * FROM audit_log'))).not.toContain('dora@example.com');
   });
 

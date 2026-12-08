@@ -605,7 +605,7 @@ export const communityModule: Module = {
         if (target?.status === 'hidden') setHidden(app, r.kind, target, false);
       } else if (action === 'hide') {
         settle('resolved');
-        if (target) setHidden(app, r.kind, target, true, 'nach Meldung');
+        if (target) setHidden(app, r.kind, target, true, 'after report');
       } else {
         settle('resolved');
         if (target) r.kind === 'post' ? deletePost(app, parseJson(target, ['images'])) : deleteComment(app, target);

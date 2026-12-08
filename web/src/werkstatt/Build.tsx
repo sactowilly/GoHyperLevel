@@ -155,7 +155,7 @@ export function PlanView({ b, me, onChange }: { b: Build; me?: WerkstattMe; onCh
   return (
     <div className="wk-plan" data-tour="wk-plan">
       <div className="row" style={{ alignItems: 'baseline', gap: 8 }}>
-        <Badge tone={b.stage === 2 ? 'purple' : 'blue'}>{b.stage === 2 ? `Stufe 2 · ${NAMES.stage2}` : `Stufe 1 · ${NAMES.stage1}`}</Badge>
+        <Badge tone={b.stage === 2 ? 'purple' : 'blue'}>{b.stage === 2 ? `Stage 2 · ${NAMES.stage2}` : `Stage 1 · ${NAMES.stage1}`}</Badge>
         <h3 style={{ margin: 0 }}>{plan.title ?? b.title}</h3>
       </div>
       <p>{plan.summary}</p>
@@ -180,7 +180,7 @@ export function PlanView({ b, me, onChange }: { b: Build; me?: WerkstattMe; onCh
           ))}
         </ul>
       )}
-      <h4>Berechtigungen</h4>
+      <h4>Permissions</h4>
       {b.stage === 2 ? (
         <ScopeList scopes={plan.scopes ?? []} />
       ) : (

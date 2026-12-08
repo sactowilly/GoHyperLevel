@@ -543,7 +543,7 @@ function NewEntry({ accounts, lockedThrough, onClose, onDone }: { accounts: any[
         Journal entries cannot be changed after posting. Correct errors with a reversal.{lockedThrough ? ` The period through ${lockedThrough.slice(5, 7)}/${lockedThrough.slice(0, 4)} is locked.` : ''}
       </p>
       <div className="grid3">
-        <Field label="Buchungsdatum">
+        <Field label="Posting date">
           <Input type="date" value={f.date} onChange={(v) => setF({ ...f, date: v })} />
         </Field>
         <Field label="Booking text">

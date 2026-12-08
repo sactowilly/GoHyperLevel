@@ -271,7 +271,7 @@ export const creatorPlansModule: Module = {
       if (!s.contact_id) throw bad("No contact has been assigned to the purchase yet");
       const on = ctx.body?.on !== false;
       setAccess(s, on, on ? 'manually resumed' : 'manually paused');
-      auditLog(app, ctx, s.location_id, 'payment_plan.access', `Zugang ${on ? 'fortgesetzt' : 'pausiert'} (${s.plan_name})`, s.id);
+      auditLog(app, ctx, s.location_id, 'payment_plan.access', `Access ${on ? 'resumed' : 'paused'} (${s.plan_name})`, s.id);
       return subOut(db.get<PlanSub>('SELECT * FROM plan_subscriptions WHERE id = ?', s.id)!);
     });
     router.post('/api/payment-plans/subscriptions/:id/cancel', 'location', async (ctx) => {
@@ -533,7 +533,7 @@ ${plans.map((x) => radio(x.id, x.name || planLabel(x, p.currency), `${x.name ? `
       const done = setPurchaseAccess(app, s.location_id, s.contact_id, s.product_id, tag, on, why);
       const state = on ? 'active' : s.on_default === 'revoke' ? 'revoked' : 'paused';
       db.run('UPDATE plan_subscriptions SET access = ?, updated_at = ? WHERE id = ?', state, now(), s.id);
-      logActivity(app, s.location_id, s.contact_id, on ? 'payment_plan.access_on' : 'payment_plan.access_off', `Zugang ${on ? 'fortgesetzt' : state === 'revoked' ? 'entzogen' : 'pausiert'} (${why})${done.length ? `: ${done.join(', ')}` : ''}`);
+      logActivity(app, s.location_id, s.contact_id, on ? 'payment_plan.access_on' : 'payment_plan.access_off', `Access ${on ? 'resumed' : state === 'revoked' ? 'revoked' : 'paused'} (${why})${done.length ? `: ${done.join(', ')}` : ''}`);
     }
 
     /** A plan that Stripe gave up on (or the buyer ended): the setting decides what happens to the access. */
@@ -599,7 +599,7 @@ ${plans.map((x) => radio(x.id, x.name || planLabel(x, p.currency), `${x.name ? `
           );
           markInvoicePaid(app, s.location_id, created.id, 'Stripe installment payment');
         } catch (e) {
-          console.error('[payment-plans] Rechnung', (e as Error).message);
+          console.error('[payment-plans] Invoice', (e as Error).message);
         }
       }
     }
@@ -666,7 +666,7 @@ ${plans.map((x) => radio(x.id, x.name || planLabel(x, p.currency), `${x.name ? `
         const s = subOf(loc, subId);
         if (!s || s.status !== 'defaulted' || s.access === 'revoked') return false;
         db.run(`UPDATE plan_subscriptions SET status = 'active', defaulted_at = NULL, default_reason = '' WHERE id = ?`, s.id);
-        if (s.contact_id) setAccess(s, true, 'Zahlung eingegangen');
+        if (s.contact_id) setAccess(s, true, 'Payment received');
         return true;
       },
       reconcile,

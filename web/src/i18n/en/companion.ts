@@ -93,7 +93,7 @@ export default {
   'Zeitzone: {tz}': 'Time zone: {tz}',
   '{tz} übernehmen': 'Use {tz}',
   'Nächster Check-in frühestens: {when}': 'Next check-in at the earliest: {when}',
-  'Aufs Handy: Push unter Einstellungen → Mein Konto einschalten (Art „Check-ins des Companions“).': 'On your phone: turn on push under Settings → My account (kind “Check-ins des Companions”).',
+  'Aufs Handy: Push unter Einstellungen → Mein Konto einschalten (Art „Check-ins des Companions“).': 'On your phone: turn on push under Settings → My account (kind “companion check-ins”).',
   'Wird erstellt …': 'Creating …',
   'Check-in jetzt ausprobieren': 'Try a check-in now',
   'Verlauf (30 Tage)': 'History (30 days)',
@@ -105,7 +105,7 @@ export default {
 
   // the agent's run in focus mode
   '„{text}“': '“{text}”',
-  'Per Stimme bestätige ich nichts – bitte selbst auf „Ausführen“ tippen.': 'I never confirm by voice – please tap “Ausführen” yourself.',
+  'Per Stimme bestätige ich nichts – bitte selbst auf „Ausführen“ tippen.': 'I never confirm by voice – please tap “Run” yourself.',
   Stopp: 'Stop',
   'Im Agent-Panel weiterführen': 'Continue in the agent panel',
   // the briefing

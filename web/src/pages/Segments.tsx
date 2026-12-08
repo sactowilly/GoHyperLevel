@@ -72,7 +72,7 @@ const STARTERS: { name: string; def: () => Group; text: string }[] = [
   { name: "Clicked but did not buy", text: "Clicked an email link in the last 30 days and bought nothing", def: () => ({ type: 'group', op: 'and', items: [{ type: 'email', event: 'clicked', campaign_id: '', days: 30 }, { type: 'purchase', bought: false, product_id: '', days: 30 }] }) },
   { name: "Not opened for a long time", text: "Receive emails but have not opened or clicked in 6 months", def: () => ({ type: 'group', op: 'and', items: [{ type: 'engagement', state: 'inactive', days: 180, min_received: 3 }, { type: 'dnd', value: false }] }) },
   { name: "New on the list", text: "Created in the last 30 days", def: () => ({ type: 'group', op: 'and', items: [{ type: 'created', op: 'within', days: 30 }] }) },
-  { name: "Visited the pricing page, did not buy", text: "Visited a page with “preis” in the last 14 days and bought nothing", def: () => ({ type: 'group', op: 'and', items: [{ type: 'page', url_contains: 'preis', days: 14 }, { type: 'purchase', bought: false, product_id: '', days: 14 }] }) },
+  { name: "Visited the pricing page, did not buy", text: "Visited a page with “pricing” in the last 14 days and bought nothing", def: () => ({ type: 'group', op: 'and', items: [{ type: 'page', url_contains: 'pricing', days: 14 }, { type: 'purchase', bought: false, product_id: '', days: 14 }] }) },
   { name: "Active readers", text: "Opened an email in the last 30 days", def: () => ({ type: 'group', op: 'and', items: [{ type: 'engagement', state: 'active', days: 30 }] }) },
 ];
 

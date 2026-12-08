@@ -61,7 +61,7 @@ export const runwayAdapter: Adapter = {
       const urls = urlsIn(t.output);
       return urls.length ? { status: 'done', outputs: urls.map((url) => ({ url })) } : { status: 'failed', error: "Runway did not return a file" };
     }
-    if (t.status === 'FAILED' || t.status === 'CANCELLED') return { status: 'failed', error: `Runway: ${String(t.failure ?? t.failureCode ?? 'fehlgeschlagen').slice(0, 300)}` };
+    if (t.status === 'FAILED' || t.status === 'CANCELLED') return { status: 'failed', error: `Runway: ${String(t.failure ?? t.failureCode ?? 'generation failed').slice(0, 300)}` };
     return { status: 'pending', state, progress: t.progress ? Math.round(Number(t.progress) * 100) : undefined, pollAfterMs: ctx.capability === 'video' ? 12_000 : 5000 };
   },
   async cancel(ctx, state) {

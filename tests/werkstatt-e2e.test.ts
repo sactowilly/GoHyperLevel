@@ -29,10 +29,10 @@ const sent: { url: string; kind: Kind; body: any; auth: string }[] = [];
 const mails: { to: string; subject: string; text: string }[] = [];
 let handler: (kind: Kind, body: any) => string | Promise<string> = () => '{}';
 
-const fenced = (o: unknown) => `Hier ist mein Vorschlag:\n\n\`\`\`json\n${JSON.stringify(o, null, 2)}\n\`\`\`\n\nSag Bescheid, wenn ich etwas ändern soll.`;
-const okReview = () => ({ verdict: 'pass', summary: 'Das Plugin liest nur Deals und zeigt sie an. Keine Auffälligkeiten.', checks: REVIEW_CHECKS.map(([id]) => ({ id, ok: true, note: 'Geprüft, unauffällig.' })) });
+const fenced = (o: unknown) => `Here is my proposal:\n\n\`\`\`json\n${JSON.stringify(o, null, 2)}\n\`\`\`\n\nLet me know if you would like any changes.`;
+const okReview = () => ({ verdict: 'pass', summary: 'The plugin reads deals and displays them. No issues were found.', checks: REVIEW_CHECKS.map(([id]) => ({ id, ok: true, note: 'Reviewed; no issues found.' })) });
 const defaults = (kind: Kind) =>
-  kind === 'plan' ? fenced(stage2Plan('deal-ampel')) : kind === 'build' ? fenced(pluginAnswer('deal-ampel')) : kind === 'review' ? JSON.stringify(okReview()) : JSON.stringify({ title: 'Deal-Ampel im Kern', spec_markdown: '## Ziel\nDie Deal-Ampel gehört fest ins Dashboard.\n\n## Umsetzung\nEigenes Modul, Feature-Flag, Tests.' });
+  kind === 'plan' ? fenced(stage2Plan('deal-ampel')) : kind === 'build' ? fenced(pluginAnswer('deal-ampel')) : kind === 'review' ? JSON.stringify(okReview()) : JSON.stringify({ title: 'Deal status overview in core', spec_markdown: '## Goal\nThe deal status overview belongs on the dashboard.\n\n## Implementation\nSeparate module, feature flag, and tests.' });
 const reset = () => {
   sent.length = 0;
   handler = defaults;
@@ -71,7 +71,7 @@ beforeAll(async () => {
   t.app.services.aiConnectionsFetch = (async (url: string, init: any = {}) => {
     const body = JSON.parse(init.body);
     const sys = String(body.messages?.[0]?.content ?? '');
-    const kind: Kind = sys.includes('Bau-Assistent') ? 'plan' : sys.includes('Sicherheitsprüfer') ? 'review' : sys.includes('Coding-Agent-Team') ? 'spec' : 'build';
+    const kind: Kind = sys.includes('You are the build assistant') ? 'plan' : sys.includes('You review the safety') ? 'review' : sys.includes('actionable English Markdown specification') ? 'spec' : 'build';
     sent.push({ url: String(url), kind, body, auth: String(new Headers(init.headers).get('authorization') ?? '') });
     const text = await handler(kind, body);
     return new Response(JSON.stringify({ id: `gen-${sent.length}`, model: body.model, choices: [{ index: 0, message: { role: 'assistant', content: text }, finish_reason: 'stop' }], usage: { prompt_tokens: 6200, completion_tokens: 2400 } }), { status: 200, headers: { 'content-type': 'application/json' } });
@@ -92,7 +92,7 @@ describe('safe defaults and clear errors before anything is set up', () => {
   it('a member cannot build by default and is told why', async () => {
     const me = (await mia('GET', '/api/werkstatt/me')).data;
     expect(me).toMatchObject({ can_build: false, who: 'admins' });
-    expect(me.reason).toContain('Admins');
+    expect(me.reason).toContain('Only admins');
     const r = await mia('POST', '/api/werkstatt/builds', { text: 'Ich möchte meine Deals als Ampel sehen.' });
     expect(r.status).toBe(403);
     expect((await mia('GET', '/api/werkstatt/policy')).status).toBe(403);
@@ -119,7 +119,7 @@ describe('safe defaults and clear errors before anything is set up', () => {
     expect(me.ai_hint).toContain("AI provider");
     const r = await mia('POST', '/api/werkstatt/builds', { text: 'Ich möchte meine Deals als Ampel sehen.' });
     expect(r.status).toBe(409);
-    expect(r.data.error).toContain('KI');
+    expect(r.data.error).toContain('AI');
     expect(sent).toHaveLength(0);
   });
 
@@ -163,7 +163,7 @@ describe('the member flow: wish → plan → approval → private plugin', () =>
       if (kind !== 'plan') return defaults(kind);
       await wait;
       // The first answer is prose without the structure – the second one is right.
-      return ++n === 1 ? 'Gern! Ich würde dafür ein kleines Plugin bauen, das die Deals farbig anzeigt.' : fenced(stage2Plan('deal-ampel'));
+      return ++n === 1 ? 'I can build a small plugin that displays deals in color.' : fenced(stage2Plan('deal-ampel'));
     };
     const r = await mia('POST', '/api/werkstatt/builds', { wish_id: wishId });
     expect(r.status, r.text).toBe(200);
@@ -175,7 +175,7 @@ describe('the member flow: wish → plan → approval → private plugin', () =>
       seen = (await buildOf(mia, planId)).progress?.label ?? '';
       if (!seen) await sleep(25);
     }
-    expect(seen).toContain('analysiert');
+    expect(seen).toContain('Analyzing');
     gate();
     await idle();
     const b = await buildOf(mia, planId);
@@ -186,16 +186,16 @@ describe('the member flow: wish → plan → approval → private plugin', () =>
     expect(b.cost_usd).toBeGreaterThanOrEqual(0);
     expect(b.progress).toEqual({});
     const texts = b.log.map((l: any) => `${l.level}: ${l.text}`).join('\n');
-    expect(texts).toContain('unbrauchbar');
-    expect(texts).toContain('Versuch 2 von 2');
-    expect(texts).toContain('Plan: Mini-App');
+    expect(texts).toContain('invalid');
+    expect(texts).toContain('attempt 2 of 2');
+    expect(texts).toContain('Plan: Mini app');
     // through the OpenAI-compatible wire, with the key the admin entered, for the wish's text
     expect(sent.map((s) => s.kind)).toEqual(['plan', 'plan']);
     expect(sent[0].url).toBe('https://openrouter.ai/api/v1/chat/completions');
     expect(sent[0].auth).toBe('Bearer sk-or-v1-testkey-abcdef123456');
     expect(sent[0].body.model).toBe('anthropic/claude-opus-5.5');
     expect(JSON.stringify(sent[0].body.messages)).toContain('Deals als Ampel');
-    expect(JSON.stringify(sent[1].body.messages)).toContain('Dein letzter Plan war ungültig');
+    expect(JSON.stringify(sent[1].body.messages)).toContain('Your previous plan was invalid');
   });
 
   it('an unusable structure beyond the repair rounds ends with a readable error – and the log stays', async () => {
@@ -262,7 +262,7 @@ describe('the member flow: wish → plan → approval → private plugin', () =>
     expect(b.approval).toMatchObject({ by: 'Chef', note: 'Sieht gut aus.' });
     pluginId = b.plugin_id;
     expect(pluginId).toBeTruthy();
-    expect(b.log.map((l: any) => l.text).join('\n')).toContain('private, only in this sub-account');
+    expect(b.log.map((l: any) => l.text).join('\n')).toContain('privately in this sub-account');
     expect(sent.filter((s) => s.kind === 'build').length).toBeGreaterThanOrEqual(1);
     // Mia is told by mail and in the app
     expect(mails.some((m) => m.to === 'mia@example.com' && m.subject.includes('Approved'))).toBe(true);
@@ -363,18 +363,18 @@ describe('Stufe 3: "Als Kernfeature vorschlagen" opens a GitHub issue', () => {
   it('without a GitHub token the dialog says what to do instead of failing – the spec is kept', async () => {
     const hint = (await admin('GET', '/api/werkstatt/core/github')).data;
     expect(hint.ready).toBe(false);
-    expect(hint.hint).toContain('Token');
+    expect(hint.hint).toContain('token');
     expect((await mia('GET', '/api/werkstatt/core/github')).status).toBe(403);
     const r = await admin('POST', `/api/werkstatt/plugins/${pluginId}/core-proposal`, { target_version: '0.0.40' });
     expect(r.status, r.text).toBe(200);
     proposalId = r.data.id;
     expect(r.data).toMatchObject({ status: 'spec', issue_number: null });
-    expect(r.data.issue_error).toContain('Token');
-    expect(r.data.spec).toContain('Deal-Ampel');
+    expect(r.data.issue_error).toContain('token');
+    expect(r.data.spec).toContain('belongs on the dashboard');
     expect(sent.some((s) => s.kind === 'spec')).toBe(true);
     // asking for the issue again says the same
     const again = await admin('POST', `/api/werkstatt/core/${proposalId}/issue`, {});
-    expect(again.data.issue_error).toContain('Token');
+    expect(again.data.issue_error).toContain('token');
   });
 
   it('with token and repository (configurable) the issue is opened for the chosen agent and tracked', async () => {
@@ -385,7 +385,7 @@ describe('Stufe 3: "Als Kernfeature vorschlagen" opens a GitHub issue', () => {
     }) as unknown as typeof fetch;
     expect((await admin('PUT', '/api/github-codex/settings', { token: 'github_pat_11ABCDEFG0123456789_abcdefghijklmnopqrstuvwxyz' })).status).toBe(200);
     // no repository yet → a clear hint
-    expect((await admin('GET', '/api/werkstatt/core/github')).data.hint).toContain('Repository');
+    expect((await admin('GET', '/api/werkstatt/core/github')).data.hint).toContain('repository');
     expect((await admin('PUT', '/api/werkstatt/policy', { core: { repo: 'acme/gohigh', agent: 'claude', location_id: A } })).status).toBe(200);
     expect((await admin('GET', '/api/werkstatt/core/github')).data.ready).toBe(true);
     const r = await admin('POST', `/api/werkstatt/core/${proposalId}/issue`, {});
@@ -394,8 +394,8 @@ describe('Stufe 3: "Als Kernfeature vorschlagen" opens a GitHub issue', () => {
     expect(issues).toHaveLength(1);
     expect(issues[0].url).toBe('https://api.github.com/repos/acme/gohigh/issues');
     expect(issues[0].body.title).toContain('[Core feature]');
-    expect(issues[0].body.body).toContain('Deal-Ampel');
-    expect(issues[0].body.body).toContain('2 Installationen');
+    expect(issues[0].body.body).toContain('Deal status overview');
+    expect(issues[0].body.body).toContain('2 installations');
     expect(issues[0].body.body).toMatch(/@codex Implement the specification above/);
     expect(issues[0].body.labels).toEqual(['kernfeature', 'plugin']);
     const list = (await admin('GET', '/api/werkstatt/core')).data;
@@ -415,11 +415,11 @@ describe('budget and approval details', () => {
     // Mia's builds have cost 0.02 $ by now – more than this sub-account's budget of 0.01 $.
     t.app.db.run(`UPDATE werkstatt_builds SET cost_micros = 20000 WHERE id = (SELECT id FROM werkstatt_builds WHERE location_id = ? ORDER BY created_at LIMIT 1)`, B);
     const me = (await mia('GET', '/api/werkstatt/me')).data;
-    expect(me.budget_problem).toContain('Monatsbudget');
+    expect(me.budget_problem).toContain('monthly budget');
     const r = await mia('POST', '/api/werkstatt/builds', { text: 'Ich möchte noch etwas Neues bauen lassen.' });
     expect(r.status).toBe(409);
-    expect(r.data.error).toContain('Monatsbudget');
-    expect(r.data.error).toContain('Richtlinien');
+    expect(r.data.error).toContain('monthly budget');
+    expect(r.data.error).toContain('Policies');
     expect((await mia('POST', '/api/werkstatt/dry-run', {})).data).toMatchObject({ ok: false });
     await admin('PUT', '/api/werkstatt/policy', { budgets: {} });
   });
@@ -454,7 +454,7 @@ describe('budget and approval details', () => {
     expect(rej.data).toMatchObject({ status: 'rejected' });
     expect((await buildOf(mia, r.data.id)).error).toContain('Das gibt es schon als Bericht.');
     expect(mails.find((m) => m.to === 'mia@example.com')!.text).toContain('Das gibt es schon als Bericht.');
-    expect((await mia('GET', '/api/werkstatt/notices')).data.notices.some((n: any) => n.title.includes('Abgelehnt'))).toBe(true);
+    expect((await mia('GET', '/api/werkstatt/notices')).data.notices.some((n: any) => n.title.includes('Rejected'))).toBe(true);
     // notes can be marked as read
     await mia('POST', '/api/werkstatt/notices/read', {});
     expect((await mia('GET', '/api/werkstatt/notices')).data.unread).toBe(0);
@@ -478,20 +478,20 @@ describe('live smoke script', () => {
     const calls = sent.length;
     const billed = t.app.db.get('SELECT COUNT(*) AS n FROM ai_calls')!.n;
     const r = await smoke(t.base, k, ['--location', 'Mias Praxis', '--user', 'mia@example.com']);
-    expect(r.out).toContain('Geprüft wird Sub-Account „Mias Praxis“');
+    expect(r.out).toContain('Checking sub-account "Mias Praxis"');
     expect(r.out).toContain('Mia Beispiel (mia@example.com)');
-    expect(r.out).toContain('Mia Beispiel darf bauen: ja');
+    expect(r.out).toContain('Mia Beispiel can build: yes');
     expect(r.out).toContain('OpenRouter');
-    expect(r.out).toContain('KI bereit');
-    expect(r.out).toContain('Trockenlauf');
-    expect(r.out).toContain('Es wurde keine KI angefragt');
+    expect(r.out).toContain('AI ready');
+    expect(r.out).toContain('Dry run: plan for an example request');
+    expect(r.out).toContain('no AI call or cost');
     // the model gate, the Denkstufe and the Pro switch are part of the report
-    expect(r.out).toContain('Mindest-Modell: nur Spitzenmodelle (auch neuere Versionen)');
-    expect(r.out).toContain('Modell für Mini-Apps: anthropic/claude-opus-5.5 (Claude Opus 5.5)');
-    expect(r.out).toContain('Denkstufe maximal (xhigh)');
-    expect(r.out).toContain('Zweitmeinung (Pro): noch kein zweites Modell eingestellt');
-    expect(r.out).toContain('Pro-Funktionen');
-    expect(r.out).toContain('kein Lizenzsystem eingebaut – alles an');
+    expect(r.out).toContain('Model gate: top-tier models only (including newer versions)');
+    expect(r.out).toContain('Model for mini-apps: anthropic/claude-opus-5.5 (Claude Opus 5.5)');
+    expect(r.out).toContain('Reasoning level Maximum (xhigh)');
+    expect(r.out).toContain('Second opinion (Pro): no second model configured');
+    expect(r.out).toContain('Pro features');
+    expect(r.out).toContain('no license system is built in; all features are on');
     expect(r.out).not.toContain('sk-or-v1');
     expect(r.code, r.out).toBe(0);
     // nothing was asked, nothing was billed, nothing was stored
@@ -510,10 +510,10 @@ describe('live smoke script', () => {
       const r = await smoke(bare.base, k);
       expect(r.code).toBe(1);
       expect(r.out).toContain('FAIL');
-      expect(r.out).toContain('KI nicht bereit');
+      expect(r.out).toContain('AI is not ready');
       const wrong = await smoke(bare.base, 'pghla_falsch');
       expect(wrong.code).toBe(1);
-      expect(wrong.out).toContain('abgelehnt');
+      expect(wrong.out).toContain('Login rejected');
     } finally {
       await bare.close();
     }

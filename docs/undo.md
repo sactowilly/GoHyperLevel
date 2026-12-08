@@ -74,7 +74,7 @@ Entries and the trash are kept **30 days** (Trash → Retention, or `PUT /api/un
 
 ## API
 
-All routes need a sub-account (`x-location-id`, or the sub-account key) and answer in German. `:id` is an entry id.
+All routes need a sub-account (`x-location-id`, or the sub-account key) and return English text. `:id` is an entry id.
 
 | Route | What |
 | --- | --- |

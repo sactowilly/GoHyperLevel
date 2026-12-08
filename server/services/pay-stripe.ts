@@ -51,7 +51,7 @@ export const stripeProvider: PayProvider = {
     }
   },
   async refund(app: App, s: PaySession, amountCents: number) {
-    if (!s.capture_ref) throw new PayError(409, 'Zu dieser Stripe-Zahlung fehlt die Zahlungsreferenz – bitte im Stripe-Dashboard erstatten');
+    if (!s.capture_ref) throw new PayError(409, 'This Stripe payment has no capture reference. Issue the refund in the Stripe dashboard.');
     try {
       const r = await stripeRequest(keyOf(app, s.location_id), 'POST', '/v1/refunds', { payment_intent: s.capture_ref, amount: amountCents, metadata: { location_id: s.location_id, pay_session: s.id } }, { idempotencyKey: `pay-refund-${s.id}-${s.refunded_cents}-${amountCents}` });
       return { id: String(r?.id ?? '') };

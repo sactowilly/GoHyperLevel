@@ -19,13 +19,13 @@ describe('rules (pure)', () => {
     expect(cleanOverrides({ '2020-01-01': [] }, '2099-01-01')).toEqual({});
     expect(cleanOverrides(null, '2099-01-01')).toEqual({});
     expect(() => cleanOverrides({ '24.12.2099': [] }, '2099-01-01')).toThrow(/date/i);
-    expect(() => cleanOverrides({ '2099-02-30': [] }, '2099-01-01')).toThrow(/Datum/);
-    expect(() => cleanOverrides({ '2099-12-24': [['12:00', '10:00']] }, '2099-01-01')).toThrow(/vor/);
-    expect(() => cleanOverrides({ '2099-12-24': [['09:00', '11:00'], ['10:00', '12:00']] }, '2099-01-01')).toThrow(/überschneiden/);
-    expect(() => cleanOverrides({ '2099-12-24': 'zu' }, '2099-01-01')).toThrow(/Liste/);
-    expect(() => cleanOverrides([], '2099-01-01')).toThrow(/Objekt/);
+    expect(() => cleanOverrides({ '2099-02-30': [] }, '2099-01-01')).toThrow(/Exception day/i);
+    expect(() => cleanOverrides({ '2099-12-24': [['12:00', '10:00']] }, '2099-01-01')).toThrow(/must be before/);
+    expect(() => cleanOverrides({ '2099-12-24': [['09:00', '11:00'], ['10:00', '12:00']] }, '2099-01-01')).toThrow(/overlap/);
+    expect(() => cleanOverrides({ '2099-12-24': 'zu' }, '2099-01-01')).toThrow(/a list of time slots expected/);
+    expect(() => cleanOverrides([], '2099-01-01')).toThrow(/an object/);
     const many = Object.fromEntries(Array.from({ length: 400 }, (_, i) => [new Date(Date.UTC(2100, 0, 1 + i)).toISOString().slice(0, 10), []]));
-    expect(() => cleanOverrides(many, '2099-01-01')).toThrow(/Höchstens/);
+    expect(() => cleanOverrides(many, '2099-01-01')).toThrow(/At most/);
   });
 
   it('picks the windows of a day: the date-specific ones, else the weekly ones', () => {
@@ -51,18 +51,18 @@ describe('rules (pure)', () => {
     expect(cleanLimit('3', 'x')).toBe(3);
     expect(cleanLimit(9999, 'x')).toBe(500);
     expect(() => cleanLimit(-1, 'x')).toThrow(/0 = unlimited/i);
-    expect(() => cleanLimit('viele', 'x')).toThrow(/Zahl/);
+    expect(() => cleanLimit('viele', 'x')).toThrow(/give a number/i);
 
     const list = cleanReminders([{ hours: 1, email: true }, { hours: 24, email: true, sms: true, subject: ' Morgen ', sms_body: 'Hi' }]);
     expect(list.map((r) => [r.id, r.hours, r.email, r.sms])).toEqual([['h24', 24, true, true], ['h1', 1, true, false]]);
     expect(list[0]).toMatchObject({ subject: 'Morgen', sms_body: 'Hi' });
     expect(cleanReminders([{ hours: 0.5, sms: true }])[0].id).toBe('h0_5');
-    expect(() => cleanReminders([{ hours: 24 }])).toThrow(/E-Mail oder SMS/);
-    expect(() => cleanReminders([{ hours: 24, email: true }, { hours: 24, sms: true }])).toThrow(/Zwei Erinnerungen/);
-    expect(() => cleanReminders([{ hours: 0, email: true }])).toThrow(/zwischen/);
-    expect(() => cleanReminders([{ hours: 721, email: true }])).toThrow(/zwischen/);
-    expect(() => cleanReminders(Array.from({ length: 6 }, (_, i) => ({ hours: i + 1, email: true })))).toThrow(/Höchstens 5/);
-    expect(() => cleanReminders('x')).toThrow(/Liste/);
+    expect(() => cleanReminders([{ hours: 24 }])).toThrow(/needs email or SMS/);
+    expect(() => cleanReminders([{ hours: 24, email: true }, { hours: 24, sms: true }])).toThrow(/Two reminders.*please only one/);
+    expect(() => cleanReminders([{ hours: 0, email: true }])).toThrow(/between/);
+    expect(() => cleanReminders([{ hours: 721, email: true }])).toThrow(/between/);
+    expect(() => cleanReminders(Array.from({ length: 6 }, (_, i) => ({ hours: i + 1, email: true })))).toThrow(/At most 5/);
+    expect(() => cleanReminders('x')).toThrow(/Reminders: a list expected/);
 
     const on = cleanAfter({ enabled: true, hours: 2, sms: true }, undefined, 'followup', '2026-10-05T10:00:00.000Z');
     expect(on).toMatchObject({ enabled: true, hours: 2, email: true, sms: true, enabled_at: '2026-10-05T10:00:00.000Z' });
@@ -72,8 +72,8 @@ describe('rules (pure)', () => {
     expect(off.enabled_at).toBeNull();
     expect(cleanAfter({ enabled: true }, off, 'followup', '2026-10-10T10:00:00.000Z').enabled_at).toBe('2026-10-10T10:00:00.000Z');
     expect(cleanAfter({ enabled: true, hours: 5 }, undefined, 'noshow', 'x').hours).toBe(0);
-    expect(() => cleanAfter({ enabled: true, email: false, sms: false }, undefined, 'noshow', 'x')).toThrow(/E-Mail oder SMS/);
-    expect(() => cleanAfter({ enabled: true, hours: 999 }, undefined, 'followup', 'x')).toThrow(/zwischen/);
+    expect(() => cleanAfter({ enabled: true, email: false, sms: false }, undefined, 'noshow', 'x')).toThrow(/choose email or SMS/);
+    expect(() => cleanAfter({ enabled: true, hours: 999 }, undefined, 'followup', 'x')).toThrow(/between/);
   });
 
   it('only touches the booking keys of the settings', () => {
@@ -400,7 +400,7 @@ describe('follow-up and no-show messages', () => {
     await t.api.patch(`/api/appointments/${appt2.id}`, { status: 'noshow' });
     await flush();
     expect(mails(c.id)).toHaveLength(1);
-    expect(mails(c.id)[0].subject).toBe('Schade, wir haben dich vermisst');
+    expect(mails(c.id)[0].subject).toBe('Sorry we missed you');
     expect(mails(c.id)[0].body).toContain(`/book/${cal.slug}`);
     expect(mails(other.id)).toHaveLength(0);
     // set again later: no second message for the same appointment
@@ -424,7 +424,7 @@ describe('follow-up and no-show messages', () => {
 describe('the editor', () => {
   it('has the controls for limits, date-specific hours, reminders, follow-up and no-show', () => {
     const ui = read('web/src/pages/BookingExtras.tsx');
-    for (const needle of ['limit_day', 'limit_week', 'date_overrides', 'reminders', 'followup', 'noshow', 'Abweichende Tage', 'Nicht erschienen']) expect(ui, needle).toContain(needle);
+    for (const needle of ['limit_day', 'limit_week', 'date_overrides', 'reminders', 'followup', 'noshow', 'Date overrides', 'No-show']) expect(ui, needle).toContain(needle);
     const cal = read('web/src/pages/Calendars.tsx');
     expect(cal).toContain('<LimitsEditor');
     expect(cal).toContain('<OverridesEditor');

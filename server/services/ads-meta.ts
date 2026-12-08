@@ -129,7 +129,7 @@ export function adsetPayload(spec: AdSpec, campaignId: string, ctx: MetaContext)
   const opt = optimisation(spec, ctx);
   const amount = Math.round((spec.budget.amount_cents / 100) * ctx.divisor);
   const p: Record<string, any> = {
-    name: `${spec.name} – Anzeigengruppe`,
+    name: `${spec.name} – Ad set`,
     campaign_id: campaignId,
     status: 'PAUSED',
     billing_event: 'IMPRESSIONS',
@@ -177,7 +177,7 @@ export function creativePayload(spec: AdSpec, ctx: MetaContext) {
   return { name: `${spec.name} – Creative`, object_story_spec: story, ...(ctx.urlTags ? { url_tags: ctx.urlTags } : {}) };
 }
 
-export const adPayload = (spec: AdSpec, adsetId: string, creativeId: string) => ({ name: `${spec.name} – Anzeige`, adset_id: adsetId, creative: { creative_id: creativeId }, status: 'PAUSED' });
+export const adPayload = (spec: AdSpec, adsetId: string, creativeId: string) => ({ name: `${spec.name} – Ad`, adset_id: adsetId, creative: { creative_id: creativeId }, status: 'PAUSED' });
 
 // --- publishing ----------------------------------------------------------------------------------------
 
@@ -202,7 +202,7 @@ export interface MediaFile {
 
 const idOf = (r: any, what: string): string => {
   const v = String(r?.id ?? '');
-  if (!v) throw new AdsError(`Meta hat keine ${what}-ID geliefert`);
+  if (!v) throw new AdsError(`Meta did not return a ${what} ID`);
   return v;
 };
 
@@ -475,7 +475,7 @@ async function tokenCall(f: FetchLike, version: string, params: Record<string, s
     throw new AdsError(`Meta is unavailable: ${(e as Error).message}`);
   }
   const j: any = await r.json().catch(() => ({}));
-  if (!r.ok || !j.access_token) throw new AdsError(`Meta: ${j.error?.message ?? `Anmeldung fehlgeschlagen (HTTP ${r.status})`}`.slice(0, 300));
+  if (!r.ok || !j.access_token) throw new AdsError(`Meta: ${j.error?.message ?? `Sign-in failed (HTTP ${r.status})`}`.slice(0, 300));
   return { access_token: String(j.access_token), expires_in: Number(j.expires_in) > 0 ? Number(j.expires_in) : 60 * 86400 };
 }
 

@@ -140,7 +140,7 @@ export function exportContact(app: App, locationId: string, contactId: string, v
     location: { id: locationId, name: app.location(locationId)?.name ?? '' },
     contact: clean(contact),
     data,
-    note: 'Auskunft nach Art. 15 DSGVO: alle gespeicherten Daten zu dieser Person in diesem Sub-Account. Dateien sind als Liste enthalten.',
+    note: 'GDPR Article 15 data access request: all stored data about this person in this sub-account. Files are included as a list.',
   };
 }
 
@@ -185,7 +185,7 @@ export function eraseContact(app: App, locationId: string, contactId: string) {
       for (const a of affs) {
         if (has('affiliate_sessions')) db.run('DELETE FROM affiliate_sessions WHERE affiliate_id = ?', a.id);
         if (has('affiliate_login_tokens')) db.run('DELETE FROM affiliate_login_tokens WHERE affiliate_id = ?', a.id);
-        db.run(`UPDATE affiliates SET name = 'Gelöscht (DSGVO)', email = ?, iban = '', paypal_email = '', login_ip_hash = '', contact_id = NULL, status = 'disabled' WHERE id = ?`, `deleted-${a.id}@invalid`, a.id);
+        db.run(`UPDATE affiliates SET name = 'Deleted (GDPR)', email = ?, iban = '', paypal_email = '', login_ip_hash = '', contact_id = NULL, status = 'disabled' WHERE id = ?`, `deleted-${a.id}@invalid`, a.id);
         count('affiliates', 1);
       }
     }
@@ -198,13 +198,13 @@ export function eraseContact(app: App, locationId: string, contactId: string) {
     // names the person ("Termin … – Dora Muster", "Zertifikat … für Dora Muster", the e-mail address, the phone number).
     const named = mentionsOf(contact);
     const anyNamed = named.map(() => ' OR instr(lower(summary), lower(?)) > 0').join('');
-    count('audit_log', db.run(`UPDATE audit_log SET summary = '[gelöscht]' WHERE location_id = ? AND summary != '[gelöscht]' AND (entity_id = ?${anyNamed})`, locationId, contactId, ...named).changes);
+    count('audit_log', db.run(`UPDATE audit_log SET summary = '[deleted]' WHERE location_id = ? AND summary != '[deleted]' AND (entity_id = ?${anyNamed})`, locationId, contactId, ...named).changes);
     // Timelines of other records (the company the contact was linked to, the member a message went to) keep the event, not the name.
     for (const t of ['activities', 'record_activities']) {
       if (!has(t)) continue;
       for (const m of named) {
-        count(t, db.run(`UPDATE "${t}" SET summary = replace(summary, ?, '[gelöscht]') WHERE location_id = ? AND instr(summary, ?) > 0`, m, locationId, m).changes);
-        count(t, db.run(`UPDATE "${t}" SET summary = '[gelöscht]' WHERE location_id = ? AND instr(lower(summary), lower(?)) > 0`, locationId, m).changes);
+        count(t, db.run(`UPDATE "${t}" SET summary = replace(summary, ?, '[deleted]') WHERE location_id = ? AND instr(summary, ?) > 0`, m, locationId, m).changes);
+        count(t, db.run(`UPDATE "${t}" SET summary = '[deleted]' WHERE location_id = ? AND instr(lower(summary), lower(?)) > 0`, locationId, m).changes);
       }
     }
     // Notes, activity and properties the relational CRM keeps per record (object "contact").

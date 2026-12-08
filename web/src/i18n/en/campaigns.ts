@@ -410,8 +410,8 @@ export default {
   Kategorie: 'Category',
   Vorschautext: 'Preview text',
   Anrede: 'Form of address',
-  'Sie (förmlich)': 'Sie (formal)',
-  'Du (persönlich)': 'Du (personal)',
+  Formal: 'Formal',
+  Informal: 'Informal',
   'Service-Mail für bestehende Kundenbeziehungen (Rechnung, Bestellung) – keine Werbung. Werbliche Zusätze brauchen eine Einwilligung.':
     'Service email for existing customer relationships (invoice, order) – no advertising. Marketing additions need consent.',
   'Die Vorschau zeigt Beispieldaten. Platzhalter wie': 'The preview shows sample data. Placeholders like',
@@ -421,11 +421,11 @@ export default {
   'Neue Kampagne damit anlegen': 'Create a new campaign with it',
   'Als eigene Vorlage speichern': 'Save as your own template',
   '← Zurück zur Galerie': '← Back to the gallery',
-  '{n} fertige deutsche Vorlagen': '{n} ready-made German templates',
-  'Fertige deutsche Vorlagen': 'Ready-made German templates',
-  'für Newsletter, Angebote, Events, Rechnungen und mehr – alle auch auf dem Smartphone gut lesbar. Vorlage anklicken, ansehen, übernehmen und im Designer anpassen.':
-    'for newsletters, offers, events, invoices and more – all easy to read on a phone too. Click a template, look at it, apply it and adjust it in the designer.',
-  'Suchen, z. B. Rabatt, Webinar, Mahnung, Ostern …': 'Search, e.g. Rabatt, Webinar, Mahnung, Ostern …',
+  '{n} ready-made templates': '{n} ready-made templates',
+  'Ready-made templates': 'Ready-made templates',
+  'for newsletters, offers, events, invoices, and more. They are easy to read on phones. Select a template to preview it, apply it, and customize it in the designer.':
+    'for newsletters, offers, events, invoices, and more. They are easy to read on phones. Select a template to preview it, apply it, and customize it in the designer.',
+  'Suchen, z. B. Rabatt, Webinar, Mahnung, Ostern …': 'Search, e.g. discount, webinar, overdue invoice, Easter …',
   'Vorlagen suchen': 'Search templates',
   Kategorien: 'Categories',
   '{name} ansehen': 'View {name}',

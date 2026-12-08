@@ -100,7 +100,7 @@ export const communityDmModule: Module = {
         const threads = threadsOf(loc, c.id).map((t) => {
           const other = t.contact_a === c.id ? t.contact_b : t.contact_a;
           const messages = db.all<Message>('SELECT * FROM community_dm_messages WHERE thread_id = ? ORDER BY created_at, rowid', t.id);
-          return { mit: nameOf(app, loc, other), begonnen: t.created_at, letzte_nachricht: t.last_message_at, nachrichten: messages.map((m) => ({ von: m.sender_id === c.id ? 'ich' : m.sender_name, text: m.body, status: m.status, at: m.created_at })) };
+          return { mit: nameOf(app, loc, other), begonnen: t.created_at, letzte_nachricht: t.last_message_at, nachrichten: messages.map((m) => ({ von: m.sender_id === c.id ? 'me' : m.sender_name, text: m.body, status: m.status, at: m.created_at })) };
         });
         const blocks = db.all<{ blocked_id: string; created_at: string }>('SELECT blocked_id, created_at FROM community_blocks WHERE location_id = ? AND blocker_id = ?', loc, c.id).map((b) => ({ blockiert: nameOf(app, loc, b.blocked_id), at: b.created_at }));
         const reports = db.all('SELECT reason, status, action, created_at, resolved_at FROM community_dm_reports WHERE location_id = ? AND reporter_id = ?', loc, c.id);

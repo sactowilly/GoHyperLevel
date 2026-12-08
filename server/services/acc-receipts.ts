@@ -257,7 +257,7 @@ export async function extractWithAi(app: App, locationId: string, file: { mime: 
     }
     return { extraction: normalizeAi(raw, accounts, r.model) };
   } catch (e) {
-    return { unavailable: `KI-Auslesen fehlgeschlagen: ${(e as Error).message}` };
+    return { unavailable: `AI extraction failed: ${(e as Error).message}` };
   }
 }
 

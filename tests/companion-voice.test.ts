@@ -133,7 +133,7 @@ describe('POST /api/voice/speak with the companion’s voice', () => {
 });
 
 describe('Google adapter: language code from the voice name', () => {
-  it('en-GB-Neural2-B → en-GB even when the sub-account speaks German; a voice without locale falls back to the language', async () => {
+  it('en-GB-Neural2-B → en-GB; a voice without locale falls back to English', async () => {
     const calls: any[] = [];
     const ctx = (voice: string | undefined, language?: string): any => ({
       conn: { provider: 'google_speech', apiKey: 'k', baseUrl: '', headers: {} },
@@ -151,7 +151,7 @@ describe('Google adapter: language code from the voice name', () => {
     expect(calls.map((c) => c.voice)).toEqual([
       { languageCode: 'en-GB', name: 'en-GB-Neural2-B' },
       { languageCode: 'cmn-CN', name: 'cmn-CN-Wavenet-A' },
-      { languageCode: 'de-DE', name: 'de-DE-Neural2-F' },
+      { languageCode: 'en-US', name: 'en-US-Neural2-F' },
     ]);
   });
 });
@@ -172,8 +172,8 @@ describe('companion voice preference', () => {
     expect(cleanPrefs({ tts_provider: 'openai', tts_voice: 'onyx' }, cur)).toMatchObject({ tts_provider: 'openai', tts_voice: 'onyx' });
     expect(cleanPrefs({ tts_provider: '' }, cur).tts_provider).toBe('google_speech');
     expect(() => cleanPrefs({ tts_provider: 'nope_provider' }, cur)).toThrow(/provider/i);
-    expect(() => cleanPrefs({ tts_provider: 'openai' as any, tts_connection_id: 'a b' }, cur)).toThrow(/Verbindung/);
-    expect(() => cleanPrefs({ tts_voice: '<x>' }, cur)).toThrow(/Stimme/);
+    expect(() => cleanPrefs({ tts_provider: 'openai' as any, tts_connection_id: 'a b' }, cur)).toThrow(/connection/i);
+    expect(() => cleanPrefs({ tts_voice: '<x>' }, cur)).toThrow(/voice/i);
     expect(withPrefDefaults({ tts_provider: 'evil', tts_voice: '<x>', tts_connection_id: '../x' })).toMatchObject({ tts_provider: 'google_speech', tts_voice: 'auto', tts_connection_id: '' });
   });
 
@@ -202,9 +202,9 @@ describe('browser side: who speaks (pure)', () => {
   const without: VoiceInfo = { stt: true, tts: true, connections: [{ id: 'oa', label: 'OpenAI', provider: 'openai' }] };
 
   it('uses the Google connection with the native voice of the app language when there is one', () => {
-    expect(speechPlan(prefs, withGoogle)).toEqual({ tts: { connection_id: 'g1', voice: 'de-DE-Chirp3-HD-Iapetus', lang: 'de' }, server: false, voice: undefined, preferNative: true });
+    expect(speechPlan(prefs, withGoogle)).toEqual({ tts: { connection_id: 'g1', voice: 'en-US-Chirp3-HD-Iapetus', lang: 'en' }, server: false, voice: undefined, preferNative: true });
     expect(speechPlan(prefs, withGoogle, 'en').tts).toEqual({ connection_id: 'g1', voice: 'en-US-Chirp3-HD-Iapetus', lang: 'en' });
-    expect(speechPlan({ ...prefs, tts_voice: 'en-GB-Neural2-B' }, withGoogle).tts?.voice).toBe('de-DE-Chirp3-HD-Iapetus');
+    expect(speechPlan({ ...prefs, tts_voice: 'en-GB-Neural2-B' }, withGoogle).tts?.voice).toBe('en-US-Chirp3-HD-Iapetus');
     expect(speechPlan({ ...prefs, tts_voice: 'de-DE-Wavenet-B' }, withGoogle).tts?.voice).toBe('de-DE-Wavenet-B');
     expect(resolveVoice('auto', 'en')).toBe('en-US-Chirp3-HD-Iapetus');
     expect(companionConnection({ ...prefs, tts_connection_id: 'g2' }, withGoogle.connections)?.id).toBe('g2');
@@ -247,10 +247,10 @@ describe('briefing greeting without a person', () => {
     expect(greetingName({ id: 'u1', name: '' })).toBe('');
     expect(greetingName(undefined)).toBe('');
     expect(greetingName({ id: 'u1', name: 'Clara Schmidt' })).toBe('Clara');
-    expect(rulesSay([], [], { lang: 'de', hm: '19:30', name: greetingName({ id: 'x', name: 'API: Zapier' }) })).toMatch(/^Guten Abend\. /);
+    expect(rulesSay([], [], { lang: 'de', hm: '19:30', name: greetingName({ id: 'x', name: 'API: Zapier' }) })).toMatch(/^Good evening\. /);
   });
 
-  it('ghl_briefing over MCP with a sub-account key and with an agency key: "Guten Abend." / "Hallo." without "API:"', async () => {
+  it('ghl_briefing over MCP with a sub-account key and with an agency key: "Good evening." / "Hello." without "API:"', async () => {
     const key = (await t.api.post('/api/api-keys', { name: 'Zapier' })).data.key;
     const agency = (await t.api.post('/api/agency/api-keys', { name: 'Agentur-Bot' })).data.key;
     let id = 0;
@@ -261,7 +261,7 @@ describe('briefing greeting without a person', () => {
       expect(j.result?.isError, text).toBeFalsy();
       const say = JSON.parse(text).say as string;
       expect(say).not.toMatch(/API|Agentur-Bot|Zapier/);
-      expect(say).toMatch(/^(Guten Morgen|Hallo|Guten Abend|Good morning|Hello|Good evening)\. /);
+      expect(say).toMatch(/^(Good morning|Hello|Good evening)\. /);
     }
   });
 });

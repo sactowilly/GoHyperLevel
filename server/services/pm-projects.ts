@@ -129,7 +129,7 @@ function cleanProject(app: App, locationId: string, b: any, cur?: ProjectRow) {
   if (b.description !== undefined) out.description = str(b.description, "Description", { max: 20_000 });
   if (b.color !== undefined) out.color = cleanColor(b.color, cur?.color ?? '#2563eb');
   if (b.status !== undefined) {
-    if (!PROJECT_STATES.includes(b.status)) throw bad("Status: aktiv, pausiert, abgeschlossen or archiviert");
+    if (!PROJECT_STATES.includes(b.status)) throw bad("Status must be one of these status IDs: `active`, `paused`, `completed`, or `archived`");
     if (cur?.is_default && b.status === 'archived') throw bad("The “General” project cannot be archived");
     out.status = b.status;
   }

@@ -102,7 +102,7 @@ export const pushRelayModule: Module = {
     router.delete('/api/push-relay/instances/me', 'public', (ctx) => {
       const inst = instanceOf(ctx);
       db.run('DELETE FROM push_relay_devices WHERE instance_id = ?', inst.id);
-      db.run(`UPDATE push_relay_instances SET status = 'revoked', revoked_reason = 'von der Instanz selbst zurückgezogen' WHERE id = ?`, inst.id);
+      db.run(`UPDATE push_relay_instances SET status = 'revoked', revoked_reason = 'Revoked by the instance itself' WHERE id = ?`, inst.id);
       return { ok: true };
     });
 

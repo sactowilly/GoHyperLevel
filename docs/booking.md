@@ -41,9 +41,9 @@ Reminders and follow-ups run on the background tick (`PGHL_TICK_MS`, default 15 
 
 | View | What it shows |
 | --- | --- |
-| **Tag / Woche** | A time grid per day (Monday to Sunday), 07:00–20:00 and wider when something lies outside |
-| **Monat** | Six weeks; up to four appointments per day, "+n weitere" opens the day |
-| **Team** | One column per person for a day (filtered people, or everybody with the calendar area); appointments without a person (plain calendars) get a column "Ohne Person" |
+| **Day / Week** | A time grid per day (Monday to Sunday), 07:00–20:00 and wider when something lies outside |
+| **Month** | Six weeks; up to four appointments per day; “+n more” opens the day |
+| **Team** | One column per person for a day (filtered people, or everybody with the calendar area); appointments without a person (plain calendars) get an “Unassigned” column |
 | **Agenda** | A list of the next two weeks – the default on phones (below 700 px; week and team are hidden there, a round **+** books) |
 
 - **Editing.** Drag an appointment to move it (to another day in the week view), drag its lower edge to change its length,
@@ -119,12 +119,12 @@ MCP: `ghl_appointment_series_create`, `ghl_appointment_series_cancel`.
 **person** – on round-robin calendars "Any available person" or one team member, whose free times alone are shown – then a
 **day and time** and fill in their details and the calendar's questions.
 
-- **A service is a booking calendar.** Duration, price (*Zahlung*), questions, consent text, team, buffers and limits stay in the
+- **A service is a booking calendar.** Duration, price (*Payment*), questions, consent text, team, buffers and limits stay in the
   calendar; the menu only groups and presents them. Inactive calendars disappear from the page by themselves.
 - **Booking goes through the team-calendar pipeline** with the chosen person: questions and consent are checked on the server,
   paid calendars send the visitor to the payment (the slot is held), confirmation, video link, reminders and workflows are the
   calendar's own. The appointment's source is *Service menu*.
-- **More fields** (folded in Einfach-Modus): introduction, short name, and whether visitors may pick the person at all.
+- **More fields** (folded in Simple mode): introduction, short name, and whether visitors may pick the person at all.
 - **API** (area calendars): `GET/POST /api/service-menus` (`{name, slug?, intro?, staff_choice?, active?, categories: [{name,
   calendar_ids}]}` – up to 20 categories with 30 services), `GET/PATCH/DELETE /api/service-menus/:id`; public `GET
   /api/public/service-menus/:slug`, `GET …/:slug/slots?calendar_id&host_id&from&days`, `POST …/:slug/book` `{calendar_id, host_id?,
@@ -152,7 +152,7 @@ shows the same page; `?embed=1` for an iframe).
   the sub-account has set up); the range is held for 30 minutes. The payment confirms the booking and writes an invoice marked
   paid (rent with the usual tax rate, deposit as a line without tax). A payment that arrives after the reservation ran out is
   accepted while the range is still free, otherwise refunded and the team is told. Without a payment set-up a paid item cannot be
-  booked online; the team can still book it with *Ohne Online-Zahlung buchen*. **Free items** are confirmed at once.
+  booked online; the team can still book it with *Book without online payment*. **Free items** are confirmed at once.
 - **Each item is a booking calendar** (`settings.rental`, no weekly hours, so it is never offered as a time slot and stays out of
   service menus and routing forms). A booking is an **appointment from check-in to check-out time** (defaults: night 15:00–11:00,
   day 09:00–18:00): the calendar view draws it in the all-day row across its days (month and agenda list it on each day), the
@@ -162,7 +162,7 @@ shows the same page; `?embed=1` for an iframe).
 - **Cancelling.** The link in the confirmation shows the booking (range, items, amount) and lets the customer cancel until the
   start; the units are free again at once. Paid bookings are not refunded automatically – the team gets a notice to refund.
   The team cancels in the calendar view or the appointment list like any appointment.
-- **Einfach-Modus:** name, quantity, per day/night and price are visible; description, deposit, minimum/maximum length, times,
+- **Simple mode:** name, quantity, per day/night and price are visible; description, deposit, minimum/maximum length, times,
   booking horizon and *available online* sit behind **More fields** (opened by itself when one of them holds a value).
 - **API** (area calendars): `GET/POST /api/rentals` (`{name, quantity, unit: day|night, price_cents, deposit_cents?, min_units?,
   max_units? (0 = no limit), checkin_time?, checkout_time?, max_days?, description?, active?}`), `GET/PATCH/DELETE /api/rentals/:id`
@@ -195,7 +195,7 @@ The agent (HyperLevel-Agent, Claude, ChatGPT … over MCP) can **set up a calend
 
 ## Appointments in the customer portal
 
-The customer portal (*Mitgliederbereich*, `/portal/<id>`) gets **Meine Termine** as soon as a contact has an appointment (the last
+The customer portal (`/portal/<id>`) gets **My appointments** as soon as a contact has an appointment (the last
 90 days or upcoming): the next appointment on the start page, a link in the top bar and a page with the upcoming appointments (time
 in the calendar's time zone, place or video link, status, **Reschedule or cancel** – the appointment's own page, where the
 calendar's cutoffs and refund rules apply), **Book a new appointment** (the active service menus and booking calendars) and the past
@@ -205,11 +205,11 @@ changed on the portal page itself.
 ## Tickets and check-in
 
 Every booked appointment – a consultation, a class seat, an event – has a **ticket**: `/book/ticket/<token>` (linked from the
-appointment's own page and from *Meine Termine* in the customer portal) with calendar, time, name, a **QR code** and a 10-character
+appointment's own page and from *My appointments* in the customer portal) with calendar, time, name, a **QR code** and a 10-character
 **ticket code**. At the door the team scans the QR code with the phone: the ticket page opens, and a team member signed in to
 HyperLevel in that browser taps *Team check-in*. Without the page, the code works too (`POST /api/appointment-checkin`
 `{code}` – the code, the full token or the ticket link; MCP `ghl_appointment_checkin`). Checking in sets the appointment to
-**erschienen** through the normal appointment route (status event, workflows, reports); a second scan answers *schon eingecheckt*
+**checked in** through the normal appointment route (status event, workflows, reports); a second scan answers *Already checked in*
 with the time, a cancelled appointment is refused. `GET /api/appointment-checkin/summary?date=YYYY-MM-DD&calendar_id=` lists who is
 checked in. Events with several ticket types, prices and quotas: see [Ticket types](#ticket-types) below. Not included: wallet passes.
 
@@ -226,11 +226,11 @@ a name, a start (and optional end), a place, a description and a currency; it ha
 | **Sale start / sale end** | optional sale window; without an end the sale stops when the event begins |
 | **Maximum per order** | optional limit per order (1–20, default 10) |
 
-In Einfach-Modus only name, start, place and per type name, price and quota show; the sale window, the per-order limit, the
+In **Simple mode**, only name, start, place and each type's name, price and quota show; the sale window, the per-order limit, the
 description, end, currency, tax rate and the link's short name are folded under *More fields* (they open by themselves when set).
 
 **Buying.** The public page `/book/event/<slug>` (a plain form – it works without JavaScript) lists the types with price and state
-(*noch 3*, *Verkauf ab …*, *Verkauf beendet*, *Sold out*); the buyer picks a quantity per type, gives name and e-mail and orders.
+(*3 remaining*, *On sale from …*, *Sale ended*, *Sold out*); the buyer picks a quantity per type, gives name and e-mail and orders.
 The buyer becomes a contact (source *Event-Tickets: <event>*). Every ticket is a row of its own with its **own QR code and code**:
 the order page `/book/event-order/<token>` shows all of them, `/book/event-ticket/<token>` one ticket with the type in large print;
 the confirmation e-mail links both.
@@ -245,11 +245,11 @@ the confirmation e-mail links both.
   tickets at the same time, exactly as many orders succeed as tickets are left; the others get *only … remaining*.
 
 **Check-in.** At the door scan the QR code (the ticket page has *Team check-in*) or type the code: `POST
-/api/ticket-events/checkin` `{code}` answers with holder, **ticket type** and event; a second scan says *schon eingecheckt*,
+/api/ticket-events/checkin` `{code}` answers with holder, **ticket type** and event; a second scan says *Already checked in*,
 unpaid or cancelled tickets are refused. The appointment check-in (`POST /api/appointment-checkin`, MCP `ghl_appointment_checkin`)
 accepts event-ticket codes too, so one scanner serves both.
 
-**Report.** *Bericht* on the event (and `GET /api/ticket-events/:id/report`) counts per type: sold (of the quota), checked in, held
+**Report.** *Report* on the event (and `GET /api/ticket-events/:id/report`) counts per type: sold (of the quota), checked in, held
 (payment running), left and revenue. `GET /api/ticket-events/:id/tickets` is the guest list with type, code and check-in time.
 
 **API and agents.** `GET/POST /api/ticket-events`, `GET/PATCH/DELETE /api/ticket-events/:id` (with `types: [...]` the whole list is

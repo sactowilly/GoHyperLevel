@@ -257,7 +257,7 @@ describe('A/B tests on funnel pages', () => {
     const contact = (await t.api.get(`/api/contacts/${sub.data.contactId}`)).data;
     const line = contact.activities.find((a: any) => a.type === 'ab.converted');
     expect(line.summary).toContain(`A/B-Test „Test: Opt-in“: Variante ${buyer.variant}`);
-    expect(line.summary).toContain('Formular abgeschickt');
+    expect(line.summary).toContain('Form submitted');
   });
 
   it('counts the visit of a goal page for visitors who saw the test page', async () => {
@@ -310,7 +310,7 @@ describe('A/B tests on funnel pages', () => {
     const appt = (await t.api.get('/api/appointments')).data[0];
     const acts = (await t.api.get(`/api/contacts/${appt.contact_id}`)).data.activities.map((a: any) => a.summary).join('\n');
     expect(acts).toContain('A/B-Test „Termin“');
-    expect(acts).toContain('Termin gebucht');
+    expect(acts).toContain('Appointment booked');
   });
 
   it('attributes a Stripe purchase from a buy link on the page', async () => {
@@ -391,7 +391,7 @@ describe('A/B tests on funnel pages', () => {
       body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'ghl_ab_test_results', arguments: { location_id: t.api.location, test_id: test.id } } }),
     });
     const out = JSON.parse((await r.json()).result.content[0].text);
-    expect(out).toMatchObject({ id: test.id, status: 'ended', goal_label: 'Zielseite besucht' });
+    expect(out).toMatchObject({ id: test.id, status: 'ended', goal_label: 'Target page visited' });
     expect(out.variants[0]).toHaveProperty('prob_beat');
     expect(out.variants[0]).not.toHaveProperty('blocks');
     const list = await t.api.get(`/api/ab-tests?funnel_id=${funnel.id}`);

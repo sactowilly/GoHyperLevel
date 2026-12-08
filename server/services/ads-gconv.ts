@@ -11,7 +11,7 @@ import type { TouchRow } from './attribution.js';
 
 export type GEvent = 'deal_won' | 'form_submitted' | 'booking' | 'invoice_paid';
 export const G_EVENTS: GEvent[] = ['deal_won', 'form_submitted', 'booking', 'invoice_paid'];
-export const G_EVENT_LABEL: Record<GEvent, string> = { deal_won: "Deal won", form_submitted: "Form submitted", booking: 'Termin gebucht', invoice_paid: "Invoice paid" };
+export const G_EVENT_LABEL: Record<GEvent, string> = { deal_won: "Deal won", form_submitted: "Form submitted", booking: 'Appointment booked', invoice_paid: "Invoice paid" };
 
 /** Google keeps clicks for 90 days; older ones can't be uploaded. */
 export const CLICK_WINDOW_MS = 90 * 864e5;

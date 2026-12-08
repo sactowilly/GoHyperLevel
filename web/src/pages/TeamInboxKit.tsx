@@ -553,7 +553,7 @@ function Mentions({ text }: { text: string }) {
 export function TimelineEntry({ t: item, me, admin, convId, onChanged }: { t: TimelineItem; me: string | null; admin: boolean; convId: string; onChanged: () => void }) {
   const t = useT('inbox');
   if (item.type !== 'note') {
-    // The line itself ("Anna hat zugewiesen …") is written by the server and stays German.
+    // System timeline entries are written in English by the server; notes retain the author's text.
     return (
       <div className="tx-sys" data-type={item.type}>
         <Icon name={item.type === 'assigned' ? 'contact' : item.type === 'snooze' ? 'schedule' : item.type === 'priority' || item.type === 'sla' ? 'flag' : 'history'} size={12} />

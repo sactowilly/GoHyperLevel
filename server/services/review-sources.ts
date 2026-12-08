@@ -102,7 +102,7 @@ const round1 = (v: number | null) => (v === null ? null : Math.round(v * 10) / 1
 function must(r: HttpResult, label: string) {
   if (!r.ok) {
     const msg = r.data?.error?.message ?? r.data?.error?.description ?? r.data?.message ?? r.data?.errorMessage ?? (typeof r.data?.error === 'string' ? r.data.error : '');
-    throw new Error(`${label}: ${clip(msg, 200) || `Fehler ${r.status}`}`);
+    throw new Error(`${label}: ${clip(msg, 200) || `Error ${r.status}`}`);
   }
   return r.data;
 }

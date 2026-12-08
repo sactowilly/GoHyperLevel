@@ -42,9 +42,9 @@ export function cleanSegment(app: App, g: { id: string; location_id: string }, i
     if (!Number.isFinite(x) || x < 1 || x > max) throw bad(`${what}: 1 to ${max}`);
     return x;
   };
-  out.min_level = n(s.min_level, 'Mindest-Level', 50);
-  out.active_days = n(s.active_days, 'Aktiv in den letzten Tagen', 365);
-  out.inactive_days = n(s.inactive_days, 'Nicht aktiv seit Tagen', 365);
+  out.min_level = n(s.min_level, 'Minimum level', 50);
+  out.active_days = n(s.active_days, 'Active within the last number of days', 365);
+  out.inactive_days = n(s.inactive_days, 'Inactive for this number of days', 365);
   if (Array.isArray(s.tags) && s.tags.length) out.tags = [...new Set<string>(s.tags.map((t: unknown) => String(t).trim().slice(0, 60)).filter(Boolean))].slice(0, 10);
   for (const k of Object.keys(out) as (keyof Segment)[]) if (out[k] === undefined) delete out[k];
   return out;
@@ -348,7 +348,7 @@ export async function sendBroadcast(app: App, g: any, input: ReturnType<typeof c
   let campaignId = '';
   if (input.channels.includes('email')) {
     campaignId = id();
-    const html = `${renderMarkdown(input.body)}<hr><p style="color:#6b7280;font-size:13px">Du bekommst diese Nachricht, weil du Mitglied von „${g.name.replace(/[<>&"]/g, '')}“ bist. <a href="${url}">Zur Community</a></p>`;
+    const html = `${renderMarkdown(input.body)}<hr><p style="color:#6b7280;font-size:13px">You received this message because you are a member of “${g.name.replace(/[<>&"]/g, '')}”. <a href="${url}">Visit the community</a></p>`;
     db.insert('campaigns', { id: campaignId, location_id: g.location_id, name: `Community: ${input.subject}`.slice(0, 200), channel: 'email', subject: input.subject, body: html, is_html: 1, filter: { community_group: g.id, community_segment: input.segment }, status: 'scheduled', scheduled_at: input.scheduled_at ?? now(), created_at: now(), updated_at: now() });
     res.email = { campaign_id: campaignId, reachable: people.filter((p) => p.email && !p.dnd).length };
   }

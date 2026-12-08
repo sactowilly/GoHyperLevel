@@ -174,6 +174,13 @@ describe('theme gallery', () => {
 });
 
 describe('department colours', () => {
+  it('shows English area names while retaining stable route and department IDs', () => {
+    expect(DEPTS.find((d) => d.id === 'pages')?.label).toBe('Pages & funnels');
+    expect(DEPTS.find((d) => d.id === 'system')?.label).toBe('Settings & help');
+    expect(DEPTS.map((d) => d.id)).toContain('pages');
+    expect(DEPTS.map((d) => d.id)).toContain('system');
+  });
+
   it('maps every menu route to a department and covers every department', () => {
     const main = read('web/src/main.tsx');
     const routes = [...main.matchAll(/\[\s*'([\w-]+)',\s*'[\w]+',\s*'[^']+',\s*'[^']*'\s*\]/g)].map((m) => m[1]);

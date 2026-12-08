@@ -18,6 +18,8 @@ export const PRIORITY: Record<string, [string, Tone]> = { niedrig: ["Low", 'gray
 const KIND_TONE: Record<string, Tone> = { new: 'blue', open: 'purple', waiting: 'yellow', resolved: 'green', closed: 'gray' };
 // German labels (message ids of the helpdesk catalog), shown through t()
 const CHANNELS: [string, string][] = [['email', 'E-Mail'], ['sms', 'SMS'], ['chat', "Live chat"], ['whatsapp', 'WhatsApp']];
+const SOURCE_LABELS: Record<string, string> = { 'E-Mail': 'Email', manuell: 'Manual' };
+const ticketSourceLabel = (source: string) => SOURCE_LABELS[source] ?? source;
 
 export function PriorityBadge({ p }: { p: string }) {
   const t = useT('helpdesk');
@@ -157,7 +159,7 @@ export function NewTicket({ onClose, onSaved, initial = {} }: { onClose: () => v
             </Field>
             {!f.conversation_id && !f.call_id && (
               <Field label={t('Quelle')}>
-                <Select value={f.source} onChange={(v) => setF({ ...f, source: v })} options={m.sources} />
+                <Select value={f.source} onChange={(v) => setF({ ...f, source: v })} options={m.sources.map((source: string) => [source, SOURCE_LABELS[source] ?? source])} />
               </Field>
             )}
             <Field label={t('Fällig am (optional)')}>
@@ -348,7 +350,7 @@ function TicketList() {
           <Select value={f.sla} onChange={(v) => set({ sla: v })} placeholder={t('SLA: alle')} options={[['at_risk', t('Gefährdet')], ['warning', t('Läuft bald ab')], ['breached', t('Überschritten')]]} />
         </div>
         <div style={{ width: 140 }}>
-          <Select value={f.source} onChange={(v) => set({ source: v })} placeholder={t('Jede Quelle')} options={m.sources} />
+          <Select value={f.source} onChange={(v) => set({ source: v })} placeholder={t('Jede Quelle')} options={m.sources.map((source: string) => [source, SOURCE_LABELS[source] ?? source])} />
         </div>
         {(layout === 'kanban' || m.pipelines.length > 1) && m.pipelines.length > 1 && (
           <div style={{ width: 150 }}>
@@ -434,7 +436,7 @@ function TicketList() {
                     <div className="muted small">
                       {tk.contact_name || t('ohne Kontakt')}
                       {tk.category ? ` · ${tk.category}` : ''}
-                      {tk.source ? ` · ${tk.source}` : ''}
+                      {tk.source ? ` · ${ticketSourceLabel(tk.source)}` : ''}
                       {tk.tags.slice(0, 3).map((x: string) => (
                         <span key={x} className="tag" style={{ marginLeft: 6 }}>
                           {x}
@@ -733,7 +735,7 @@ function Timeline({ data, meta }: { data: any; meta: any }) {
           return (
             <div key={e.id}>
               <div className="tl-sys">
-                <Icon name="ticket" size={13} /> {t('Ticket angelegt ·')} {tk.source}
+                <Icon name="ticket" size={13} /> {t('Ticket angelegt ·')} {ticketSourceLabel(tk.source)}
                 {d.via && d.via !== 'user' ? ` (${d.via === 'email' ? t('E-Mail') : d.via === 'portal' ? t('Kundenportal') : d.via === 'form' ? t('Formular') : d.via === 'workflow' ? t('Workflow') : d.via.toUpperCase()})` : ''}
                 {e.user_name ? ` · ${e.user_name}` : ''} · {dt(e.created_at)}
               </div>
@@ -932,7 +934,7 @@ export function TicketDetail({ id }: { id: string }) {
         title={`#${tk.number} ${tk.subject}`}
         sub={
           <span className="row" style={{ gap: 8, alignItems: 'center' }}>
-            <StatusBadge t={tk} /> <PriorityBadge p={tk.priority} /> <SlaChip t={tk} /> <span className="muted small">{t('angelegt')} {dt(tk.created_at)} · {tk.source}</span>
+            <StatusBadge t={tk} /> <PriorityBadge p={tk.priority} /> <SlaChip t={tk} /> <span className="muted small">{t('angelegt')} {dt(tk.created_at)} · {ticketSourceLabel(tk.source)}</span>
           </span>
         }
       >

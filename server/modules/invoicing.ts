@@ -236,7 +236,7 @@ export const invoicingModule: Module = {
       '002-credited-closed',
       `
       INSERT INTO invoice_audit (id, location_id, invoice_id, at, actor, action, detail)
-      SELECT lower(hex(randomblob(8))), location_id, id, strftime('%Y-%m-%dT%H:%M:%fZ', 'now'), 'Update', 'invoice.credited', 'Vollständig gutgeschrieben – beim Update geschlossen'
+      SELECT lower(hex(randomblob(8))), location_id, id, strftime('%Y-%m-%dT%H:%M:%fZ', 'now'), 'Update', 'invoice.credited', 'Fully credited — closed during update'
         FROM invoices WHERE kind = 'invoice' AND status = 'sent' AND finalised_at IS NOT NULL AND paid_cents = 0 AND credited_cents > 0 AND total_cents - deducted_cents - credited_cents <= 0;
       UPDATE invoices SET status = 'void', cancelled_at = COALESCE(cancelled_at, updated_at)
        WHERE kind = 'invoice' AND status = 'sent' AND finalised_at IS NOT NULL AND paid_cents = 0 AND credited_cents > 0 AND total_cents - deducted_cents - credited_cents <= 0;
@@ -249,7 +249,7 @@ export const invoicingModule: Module = {
     // The invoices of the update get their snapshot and SHA-256; invoices flipped to "sent" by raw SQL are adopted.
     try {
       const n = backfillSnapshots(app);
-      if (n) console.log(`[invoices] ${n} bestehende Rechnungen festgeschrieben (Momentaufnahme + SHA-256)`);
+      if (n) console.log(`[invoices] Finalized ${n} existing invoices (snapshot + SHA-256)`);
     } catch (e) {
       console.error('[invoices] backfill', (e as Error).message);
     }

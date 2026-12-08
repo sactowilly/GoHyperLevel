@@ -146,7 +146,7 @@ const steps = (): StepDef[] => [
   },
   {
     id: 'broadcasts',
-    label: 'Broadcasts → Vorlagen',
+    label: 'Broadcasts → Templates',
     part: 'templates',
     async *run(ctx): AsyncGenerator<Batch> {
       for await (const pg of cursorPages(ctx.http, '/broadcasts', 'broadcasts', {}, ctx, ctx.cursor ? String(ctx.cursor) : undefined)) {

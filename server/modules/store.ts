@@ -90,8 +90,8 @@ const TRIGGERS: TriggerMeta[] = [
     category: 'payments',
     summary: 'A customer placed an online store order; payment is pending.',
     doc: '{{event.order.number}}, {{event.order.total_cents}}, {{event.order.currency}}, {{event.order.items}} (line items), and {{event.order.status_url}} (order status) are available.',
-    fields: [{ key: 'product_id', label: 'Nur mit Produkt (ID)', type: 'text' }],
-    sample: { orderId: 'o1', productIds: ['p1'], order: { number: 'B-1001', total_cents: 4490, currency: 'EUR', items: [{ name: 'Tasse', qty: 2 }], status_url: 'https://example.com/store/shop/order/abc' } },
+    fields: [{ key: 'product_id', label: 'Only with product (ID)', type: 'text' }],
+    sample: { orderId: 'o1', productIds: ['p1'], order: { number: 'B-1001', total_cents: 4490, currency: 'EUR', items: [{ name: 'Mug', qty: 2 }], status_url: 'https://example.com/store/shop/order/abc' } },
     keywords: 'shop bestellung aufgegeben warenkorb kasse online-shop order',
   },
   {
@@ -100,8 +100,8 @@ const TRIGGERS: TriggerMeta[] = [
     category: 'payments',
     summary: 'Payment for a store order was received and an invoice was issued.',
     doc: '{{event.order.number}}, {{event.order.total_cents}}, {{event.invoiceId}}, {{event.provider}} (stripe, paypal, mollie, giftcard), and {{event.order.items}} are available, for example for a thank-you sequence or tag.',
-    fields: [{ key: 'product_id', label: 'Nur mit Produkt (ID)', type: 'text' }],
-    sample: { orderId: 'o1', invoiceId: 'i1', provider: 'paypal', productIds: ['p1'], order: { number: 'B-1001', total_cents: 4490, currency: 'EUR', items: [{ name: 'Tasse', qty: 2 }] } },
+    fields: [{ key: 'product_id', label: 'Only with product (ID)', type: 'text' }],
+    sample: { orderId: 'o1', invoiceId: 'i1', provider: 'paypal', productIds: ['p1'], order: { number: 'B-1001', total_cents: 4490, currency: 'EUR', items: [{ name: 'Mug', qty: 2 }] } },
     keywords: 'shop order paid payment received online store',
   },
   {

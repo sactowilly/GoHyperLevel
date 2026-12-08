@@ -247,7 +247,7 @@ export function contactForUser(app: App, locationId: string, e: Pick<InboundChat
     linkIdentity(app, locationId, e.channel, e.externalUser, linked.id, { name: e.name, handle: e.handle, chatId: e.chatId, data: e.identityData });
     return { contact: linked, created: false };
   }
-  const name = e.name || (e.handle ? `@${e.handle}` : `${label}-Kontakt`);
+  const name = e.name || (e.handle ? `@${e.handle}` : `${label}-contact`);
   const custom = e.handle ? { [e.channel]: `@${e.handle}` } : {};
   const { contact, created } = upsertContact(app, locationId, { name, ...(e.fields ?? {}), custom }, { source: label, tags: [e.channel, ...(e.tags ?? [])] });
   linkIdentity(app, locationId, e.channel, e.externalUser, contact.id, { name, handle: e.handle, chatId: e.chatId, data: e.identityData });
@@ -291,7 +291,7 @@ export function receiveChat(app: App, locationId: string, e: InboundChat): { mes
   // Receive hook (services/inbound-gate.ts): a blocked sender is archived silently and treated like a duplicate (no welcome, no event).
   const claim = inboundGate(app, { locationId, contactId: contact.id, channel: e.channel });
   if (claim) return (claim.archive(conversationId, message.id), null);
-  logActivity(app, locationId, contact.id, `${e.channel}.received`, `${label}-Nachricht empfangen`);
+  logActivity(app, locationId, contact.id, `${e.channel}.received`, `${label}-message received`);
   if (e.emit !== false) app.events.emit(locationId, 'message.inbound', { contactId: contact.id, contact: getContact(app, locationId, contact.id), message });
   return { message, contact, created };
 }
@@ -345,7 +345,7 @@ export function finishOutbound(app: App, msg: OutRecord, r: { ok: true; provider
   }
   app.db.run(`UPDATE messages SET status = CASE WHEN status = 'queued' THEN 'sent' ELSE status END, provider_id = ? WHERE id = ?`, r.providerId ?? null, msg.id);
   const label = CHANNEL_LABEL[msg.channel] ?? msg.channel;
-  logActivity(app, msg.location_id, msg.contact_id, `${msg.channel}.sent`, r.activity ?? `${label}-Nachricht gesendet`);
+  logActivity(app, msg.location_id, msg.contact_id, `${msg.channel}.sent`, r.activity ?? `${label} message sent`);
   return { ...msg, status: 'sent', provider_id: r.providerId ?? null };
 }
 
@@ -382,18 +382,18 @@ export function applyDelivery(app: App, locationId: string, channel: 'email' | '
       return app.db.run('UPDATE messages SET status = ? WHERE id = ?', e.status, m.id).changes;
     }
     case 'deferred':
-      if (m.status === 'queued' || m.status === 'sent') app.db.run('UPDATE messages SET error = ? WHERE id = ?', reason ? `Verzögert: ${reason}` : 'Zustellung verzögert – der Anbieter versucht es weiter', m.id);
+      if (m.status === 'queued' || m.status === 'sent') app.db.run('UPDATE messages SET error = ? WHERE id = ?', reason ? `Delayed: ${reason}` : 'Delivery delayed — the provider will retry', m.id);
       return 0;
     case 'failed':
     case 'bounced': {
       const hard = e.status === 'bounced' && e.permanent !== false;
       const status = hard ? 'bounced' : 'failed';
       if (m.status === status) return 0;
-      app.db.run('UPDATE messages SET status = ?, error = ? WHERE id = ?', status, reason || (hard ? 'Unzustellbar (Hard Bounce)' : 'Nicht zugestellt'), m.id);
-      logActivity(app, locationId, m.contact_id, `${channel}.${status}`, `${label} nicht zugestellt${reason ? `: ${reason}` : ''}`);
+      app.db.run('UPDATE messages SET status = ?, error = ? WHERE id = ?', status, reason || (hard ? 'Undeliverable (hard bounce)' : 'Not delivered'), m.id);
+      logActivity(app, locationId, m.contact_id, `${channel}.${status}`, `${label} not delivered${reason ? `: ${reason}` : ''}`);
       if (hard && channel === 'email') {
         app.db.run('UPDATE contacts SET dnd = 1 WHERE id = ?', m.contact_id);
-        logActivity(app, locationId, m.contact_id, 'contact.dnd', '„Nicht stören“ nach Hard Bounce');
+        logActivity(app, locationId, m.contact_id, 'contact.dnd', 'Do not contact after a hard bounce');
         app.events.emit(locationId, 'email.bounced', { contactId: m.contact_id, messageId: m.id, reason });
       }
       return 1;
@@ -401,13 +401,13 @@ export function applyDelivery(app: App, locationId: string, channel: 'email' | '
     case 'complained': {
       app.db.run(`UPDATE messages SET status = 'complained', error = ? WHERE id = ?`, reason || 'Als Spam gemeldet', m.id);
       app.db.run('UPDATE contacts SET dnd = 1 WHERE id = ?', m.contact_id);
-      logActivity(app, locationId, m.contact_id, `${channel}.complained`, `${label} als Spam gemeldet – „Nicht stören“ an`);
+      logActivity(app, locationId, m.contact_id, `${channel}.complained`, `${label} reported as spam – do not contact enabled`);
       app.events.emit(locationId, 'email.complained', { contactId: m.contact_id, messageId: m.id });
       return 1;
     }
     case 'unsubscribed':
       app.db.run('UPDATE contacts SET dnd = 1 WHERE id = ?', m.contact_id);
-      logActivity(app, locationId, m.contact_id, 'contact.dnd', `Beim ${label}-Anbieter abgemeldet – „Nicht stören“ an`);
+      logActivity(app, locationId, m.contact_id, 'contact.dnd', `Unsubscribed at the ${label} provider – do not contact enabled`);
       return 1;
   }
   return 0;
@@ -452,7 +452,7 @@ export async function serveMedia(fetcher: FetchLike, url: string, opts: { allowH
   if (buf.length > MEDIA_MAX) throw new HttpError(413, "File too large for the preview");
   const type = (opts.mime || r.headers.get('content-type') || 'application/octet-stream').split(';')[0].trim().toLowerCase();
   const inline = inlineMime(type);
-  const filename = String(opts.filename || 'datei').replace(/[^\w.\- ]+/g, '_').slice(0, 100);
+  const filename = String(opts.filename || 'file').replace(/[^\w.\- ]+/g, '_').slice(0, 100);
   return {
     __raw: true,
     status: 200,

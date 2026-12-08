@@ -297,17 +297,17 @@ export function newsletterDesign(c: Record<string, any>, media: { videoUrl: stri
   d.settings.preheader = String(c.preheader ?? '').slice(0, 200);
   const color = /^#[0-9a-f]{6}$/i.test(media.color ?? '') ? media.color! : '#2563eb';
   const one = (...blocks: ReturnType<typeof newBlock>[]) => d.sections.push(newSection(1, [blocks]));
-  one(newBlock('heading', { text: c.headline || c.subject, level: 1 }, { paddingY: 18 }), newBlock('text', { text: `Hallo {{contact.first_name|du}},\n\n${c.intro}` }));
+  one(newBlock('heading', { text: c.headline || c.subject, level: 1 }, { paddingY: 18 }), newBlock('text', { text: `Hi {{contact.first_name|there}},\n\n${c.intro}` }));
   if (media.videoUrl && media.videoThumb) one(newBlock('video', { url: media.videoUrl, thumbnail: media.videoThumb, alt: "Watch the video", caption: "▶ Watch the video" }));
   if (c.takeaways?.length) {
     one(
-      newBlock('heading', { text: c.takeaways.length === 3 ? 'Die 3 wichtigsten Punkte' : 'Die wichtigsten Punkte', level: 2 }),
+      newBlock('heading', { text: c.takeaways.length === 3 ? 'The 3 key takeaways' : 'Key takeaways', level: 2 }),
       newBlock('text', { text: c.takeaways.map((t: any, i: number) => `**${i + 1}. ${t.title}**\n${t.text}`).join('\n\n') }),
     );
   }
   const clips = media.clips.slice(0, 3);
   if (clips.length) {
-    one(newBlock('heading', { text: 'Die besten Momente als Kurzvideo', level: 3 }, { paddingY: 8 }));
+    one(newBlock('heading', { text: 'Best moments as short clips', level: 3 }, { paddingY: 8 }));
     if (clips.every((x) => x.thumb)) {
       const widths = clips.length === 3 ? [33, 34, 33] : clips.length === 2 ? [50, 50] : [100];
       d.sections.push(newSection(clips.length, clips.map((x) => [newBlock('image', { src: x.thumb, alt: x.title, href: x.url, width: 0 }, { paddingX: 8 }), newBlock('text', { text: `[▶ ${x.title}](${x.url})` }, { paddingX: 8, fontSize: 14, align: 'center' })]), widths));

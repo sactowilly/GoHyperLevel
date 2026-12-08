@@ -57,5 +57,5 @@ fictional data (it is reset nightly and cannot send anything).
 - Keep the data folder private and back it up: it holds the database and the `secret` that encrypts
   stored credentials (AES-256-GCM). Never commit `.env` or the data folder.
 - Turn on two-factor login for every admin, give client logins only the areas they need, and review
-  *Einstellungen → Sicherheit* (audit log, signed-in devices) regularly.
+  *Settings → Security* (audit log, signed-in devices) regularly.
 - Leave `PGHL_ALLOW_PRIVATE_FETCH` off unless you know you need webhooks into your private network.

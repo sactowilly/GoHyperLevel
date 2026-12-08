@@ -157,8 +157,8 @@ export const socialCommentsModule: Module = {
         category: 'messages',
         summary: 'Someone commented on one of your posts. The comment appears in the Comments inbox channel.',
         doc: 'The contact is the commenter (created or matched to an existing contact). {{event.platform}} is facebook, instagram, youtube, or linkedin; {{event.text}} is the comment; {{event.permalink}} is the post link. Common actions: create a task for the social team, add a tag, or review an AI suggestion.',
-        fields: [{ key: 'platform', label: 'Nur Plattform', type: 'select', options: COMMENT_PLATFORMS.map((p): [string, string] => [p, PLATFORM_LABEL[p]]) }],
-        sample: { platform: 'instagram', text: 'Wie lange dauert so ein Umbau?', commentId: 'c1', postId: '1789…', permalink: 'https://www.instagram.com/p/…' },
+        fields: [{ key: 'platform', label: 'Platform only', type: 'select', options: COMMENT_PLATFORMS.map((p): [string, string] => [p, PLATFORM_LABEL[p]]) }],
+        sample: { platform: 'instagram', text: 'How long does a renovation like this take?', commentId: 'c1', postId: '1789…', permalink: 'https://www.instagram.com/p/…' },
         keywords: 'kommentar social facebook instagram youtube linkedin posteingang antwort',
       },
     ]);
@@ -214,7 +214,7 @@ export const socialCommentsModule: Module = {
         : db.get<{ contact_id: string }>('SELECT contact_id FROM social_comment_authors WHERE location_id = ? AND platform = ? AND author_id = ?', loc, c.platform, c.authorId);
       if (known && getContact(app, loc, known.contact_id)) return known.contact_id;
       const username = c.platform === 'instagram' ? c.authorName.replace(/^@/, '') : '';
-      const name = username ? `@${username}` : c.authorName || `${PLATFORM_LABEL[c.platform]}-Kontakt`;
+      const name = username ? `@${username}` : c.authorName || `${PLATFORM_LABEL[c.platform]}-Contact`;
       const contact = upsertContact(app, loc, { name, ...(username ? { custom: { instagram: `@${username}` } } : {}) }, { source: `${PLATFORM_LABEL[c.platform]}-Kommentar`, tags: [`${c.platform}-kommentar`] }).contact;
       if (!c.authorId) return contact.id;
       if (meta) db.run('INSERT OR IGNORE INTO meta_identities (location_id, channel, external_id, contact_id, name, created_at, account_id) VALUES (?, ?, ?, ?, ?, ?, ?)', loc, ch, c.authorId, contact.id, name.slice(0, 120), now(), c.accountId);
@@ -400,7 +400,7 @@ export const socialCommentsModule: Module = {
     /** Public reply under the comment, written to the conversation like any outgoing message. */
     router.post('/api/social-comments/:id/reply', 'location', async (ctx) => {
       const c = commentOf(ctx.locationId, ctx.params.id);
-      const text = str(ctx.body?.text, 'Antwort', { required: true, max: REPLY_LIMIT[c.platform] }).trim();
+      const text = str(ctx.body?.text, 'Reply', { required: true, max: REPLY_LIMIT[c.platform] }).trim();
       if (!text) throw bad("Reply is missing");
       let replyId = '';
       if (c.platform === 'facebook' || c.platform === 'instagram') {
@@ -418,7 +418,7 @@ export const socialCommentsModule: Module = {
       let messageId: string | null = null;
       if (contactId && getContact(app, ctx.locationId, contactId)) {
         const conversationId = getOrCreateConversation(app, ctx.locationId, contactId);
-        const msg = { id: id(), location_id: ctx.locationId, conversation_id: conversationId, contact_id: contactId, channel: CHANNEL, direction: 'out', subject: '', body: text, status: 'sent', error: '', source: `Antwort auf ${PLATFORM_LABEL[c.platform]}-Kommentar`, user_id: ctx.user?.id ?? null, created_at: now() };
+        const msg = { id: id(), location_id: ctx.locationId, conversation_id: conversationId, contact_id: contactId, channel: CHANNEL, direction: 'out', subject: '', body: text, status: 'sent', error: '', source: `Reply to ${PLATFORM_LABEL[c.platform]} comment`, user_id: ctx.user?.id ?? null, created_at: now() };
         db.insert('messages', msg);
         db.run('UPDATE conversations SET last_message = ?, last_message_at = ? WHERE id = ?', preview(text), msg.created_at, conversationId);
         logActivity(app, ctx.locationId, contactId, 'comment.replied', `Public reply posted on ${PLATFORM_LABEL[c.platform]}`);

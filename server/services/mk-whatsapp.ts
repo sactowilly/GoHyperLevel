@@ -49,7 +49,7 @@ export async function resolveWaTemplate(app: App, locationId: string, cfg: WaTem
   const find = (l: TemplateInfo[]) => l.find((t) => t.name === cfg.name && (!cfg.language || t.language === cfg.language));
   const info = find(await list(locationId)) ?? find(await list(locationId, true));
   if (!info) throw bad(`WhatsApp template “${cfg.name}”${cfg.language ? ` (${cfg.language})` : ''} not found or not approved yet`);
-  if (!info.supported) throw bad(`WhatsApp template “${cfg.name}”: ${info.reason ?? 'wird hier nicht unterstützt'}`);
+  if (!info.supported) throw bad(`WhatsApp template “${cfg.name}”: ${info.reason ?? 'is not supported here'}`);
   const category = String(info.category ?? '').toUpperCase();
   if (category === 'AUTHENTICATION') throw bad("Authentication templates (one-time codes) cannot be sent as a campaign");
   for (const s of info.slots) {

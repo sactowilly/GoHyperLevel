@@ -120,9 +120,9 @@ export function nangoClient(o: ClientOptions) {
       });
     } catch (e) {
       const m = (e as Error).message ?? '';
-      if (/internen Netz/.test(m)) throw new NangoError('Die Nango-Adresse liegt in einem internen Netz – unter Agentur → Integrationen → Nango „internes Netz“ erlauben oder die öffentliche Adresse eintragen.', 400, 0, 'private');
-      if (/zu groß/.test(m)) throw new NangoError('Die Antwort ist zu groß (Limit 1 MB) – Filter oder Seitengröße nutzen.', 502, 0, 'too_large');
-      throw new NangoError(/Zeitüberschreitung/.test(m) ? 'Nango hat nicht rechtzeitig geantwortet – bitte erneut versuchen.' : 'Nango ist nicht erreichbar – Adresse und Internetverbindung des Servers prüfen.', 504, 0, 'network');
+      if (/private network/i.test(m)) throw new NangoError('The Nango address is on a private network. Allow private network access under Agency → Integrations → Nango, or enter a public address.', 400, 0, 'private');
+      if (/size limit/i.test(m)) throw new NangoError('The response is too large (1 MB limit). Use filters or reduce the page size.', 502, 0, 'too_large');
+      throw new NangoError(/timed out/i.test(m) ? 'Nango did not respond in time. Please try again.' : 'Nango is unreachable. Check the address and server internet connection.', 504, 0, 'network');
     }
     const raw = await r.text();
     let data: any = null;

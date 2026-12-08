@@ -65,7 +65,7 @@ export class FrameParser {
       if (b[0] & 0x70) throw new WsProtocolError(1002, 'Reservierte Bits');
       const opcode = b[0] & 0x0f;
       const masked = !!(b[1] & 0x80);
-      if (!masked) throw new WsProtocolError(1002, 'Client-Frames müssen maskiert sein');
+      if (!masked) throw new WsProtocolError(1002, 'Client frames must be masked');
       let len = b[1] & 0x7f;
       let pos = 2;
       if (len === 126) {
@@ -81,7 +81,7 @@ export class FrameParser {
       }
       if (len > this.maxPayload) throw new WsProtocolError(1009, 'Message is too large');
       const isControl = opcode >= 0x8;
-      if (isControl && (!fin || len > 125)) throw new WsProtocolError(1002, 'Ungültiger Steuer-Frame');
+      if (isControl && (!fin || len > 125)) throw new WsProtocolError(1002, 'Invalid control frame');
       if (![0x0, 0x1, 0x2, 0x8, 0x9, 0xa].includes(opcode)) throw new WsProtocolError(1002, 'Unbekannter Opcode');
       if (b.length < pos + 4 + len) break;
       const mask = b.subarray(pos, pos + 4);
@@ -130,7 +130,7 @@ export class ServerWs implements WsLike {
       this.emit('error', e);
       this.finish(1006);
     });
-    (socket as any).setTimeout?.(opts.idleMs ?? 60_000, () => this.close(1001, 'Zeitüberschreitung'));
+    (socket as any).setTimeout?.(opts.idleMs ?? 60_000, () => this.close(1001, 'Request timed out'));
     (socket as any).setNoDelay?.(true);
   }
 
@@ -210,7 +210,7 @@ export class ServerWs implements WsLike {
         if (f.opcode === 0x0) {
           if (!this.fragmentOpcode) return this.fail(new WsProtocolError(1002, 'Unerwartete Fortsetzung'));
         } else {
-          if (this.fragmentOpcode) return this.fail(new WsProtocolError(1002, 'Neue Nachricht in einer unvollständigen'));
+          if (this.fragmentOpcode) return this.fail(new WsProtocolError(1002, 'New message received before the previous one was complete'));
           this.fragmentOpcode = f.opcode;
         }
         this.fragments.push(f.payload);

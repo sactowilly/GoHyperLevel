@@ -14,7 +14,7 @@ export default {
   Bewertung: 'Rating',
   'Bewertungen importieren – {platform}': 'Import reviews – {platform}',
   Bewertungen: 'Reviews',
-  'CSV mit Kopfzeile: author, rating, text, date, link, id (auch deutsch: Name, Sterne, Kommentar, Datum).': 'CSV with a header row: author, rating, text, date, link, id (German headers work too: Name, Sterne, Kommentar, Datum).',
+  'CSV mit Kopfzeile: author, rating, text, date, link, id (auch deutsch: Name, Sterne, Kommentar, Datum).': 'CSV with a header row: author, rating, text, date, link, and id. German-language source headers are also supported.',
   'CSV-Datei wählen': 'Choose CSV file',
   'Diese Plattform erlaubt keine Antwort über ihre API – der Text wird kopiert, die Plattform öffnet sich.': 'This platform does not allow replies through its API – the text is copied and the platform opens.',
   'Entwurf gespeichert': 'Draft saved',

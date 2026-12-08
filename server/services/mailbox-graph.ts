@@ -111,12 +111,12 @@ export function graphApi(fetcher: typeof fetch, token: TokenFn, shared = ''): Ma
       }
       const s = await req(`${u}/messages/${encodeURIComponent(messageId)}/attachments/createUploadSession`, { method: 'POST', body: { AttachmentItem: { attachmentType: 'file', name: f.filename, size: f.content.length, contentType: f.contentType } } });
       const url = String(s.json.uploadUrl ?? '');
-      if (!url.startsWith('https://')) throw new MailError('Microsoft: Upload-Adresse fehlt', 502);
+      if (!url.startsWith('https://')) throw new MailError('Microsoft: upload URL is missing', 502);
       for (let start = 0; start < f.content.length; start += CHUNK) {
         const part = f.content.subarray(start, Math.min(start + CHUNK, f.content.length));
         // The upload URL is pre-authorised: no bearer token (Graph refuses one here).
         const r = await fetcher(url, { method: 'PUT', headers: { 'content-type': 'application/octet-stream', 'content-range': `bytes ${start}-${start + part.length - 1}/${f.content.length}` }, body: new Uint8Array(part), signal: AbortSignal.timeout(60_000) });
-        if (!r.ok) throw new MailError(`Microsoft: Anhang „${f.filename}“ konnte nicht hochgeladen werden (${r.status})`, r.status);
+        if (!r.ok) throw new MailError(`Microsoft: could not upload attachment “${f.filename}” (${r.status})`, r.status);
       }
     }
   }
@@ -241,7 +241,7 @@ export function graphApi(fetcher: typeof fetch, token: TokenFn, shared = ''): Ma
 
     async attachment(messageId, attachmentId) {
       const r = await req(`${u}/messages/${encodeURIComponent(messageId)}/attachments/${encodeURIComponent(attachmentId)}`);
-      if (!r.json.contentBytes) throw new MailError('Microsoft: Dieser Anhang hat keinen Inhalt zum Herunterladen', 404);
+      if (!r.json.contentBytes) throw new MailError('Microsoft: this attachment has no content to download', 404);
       return Buffer.from(String(r.json.contentBytes), 'base64');
     },
 
@@ -298,7 +298,7 @@ export function graphApi(fetcher: typeof fetch, token: TokenFn, shared = ''): Ma
       if (change.archived !== undefined) {
         const wk = await wellKnown(state);
         const dest = change.archived ? wk.archive : wk.inbox;
-        if (!dest) throw new MailError('Microsoft: Der Ordner „Archiv“ fehlt in diesem Postfach', 404);
+        if (!dest) throw new MailError('Microsoft: the “Archive” folder is missing from this mailbox', 404);
         await req(`${u}/messages/${encodeURIComponent(id)}/move`, { method: 'POST', body: { destinationId: dest }, headers: { prefer: PREFER }, allow: [404] });
       }
     },

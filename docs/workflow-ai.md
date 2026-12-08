@@ -68,6 +68,6 @@ Area `workflows`:
 
 - The AI makes mistakes. **Read the preview, run the *Testlauf*, and activate yourself.** The check guarantees that the workflow is *valid*, not that it is *what you meant*.
 - It only knows the steps and triggers of this installation – features you have not set up (WhatsApp templates, Stripe, calendars) appear in the notes, not as invented ids.
-- Texts to customers are written in German (Du) unless you ask otherwise, with merge fields like `{{contact.first_name|du}}`. Review them – no prices, dates or promises are invented, but check anyway.
+- Customer-facing text is written in English by default, with merge fields such as `{{contact.first_name}}`. Review it – no prices, dates or promises are invented, but check anyway.
 - One request is up to three AI calls, each billed by your provider; the monthly limit of the AI assistant applies.
 - Proposals older than 30 days are deleted; applied workflows are of course kept.

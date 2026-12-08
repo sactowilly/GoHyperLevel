@@ -1,6 +1,6 @@
 # SEPA direct debit and transfer files (without Stripe)
 
-**Umsatz → SEPA** collects open invoices by **SEPA direct debit with your own mandate** and writes **transfer files** for supplier invoices and payout lists – no payment provider, no fees per transaction. HyperLevel writes the ISO 20022 files; you upload them in your online banking. HyperLevel never connects to a bank.
+**Revenue → SEPA** collects open invoices by **SEPA direct debit with your own mandate** and writes **transfer files** for supplier invoices and payout lists – no payment provider, no fees per transaction. HyperLevel writes the ISO 20022 files; you upload them in your online banking. HyperLevel never connects to a bank.
 
 - **Mandates** per contact: on paper (you record them) or **online** through a personal link with the legally required mandate text and a proof of consent.
 - **Collection runs:** open finalised invoices of contacts with a valid mandate → preview grouped by sequence type → **pre-notification** emails → **pain.008.001.08** file → invoices marked *SEPA direct debit submitted*.
@@ -30,27 +30,27 @@ Other settings: prefix of the mandate reference (`M-` → `M-2026-000001`), how 
 
 ## Mandates
 
-*SEPA → Mandate.* A mandate belongs to a contact and has:
+*SEPA → Mandates.* A mandate belongs to a contact and has:
 
 | Field | Meaning |
 | --- | --- |
-| Mandatsreferenz | Unique per sub-account, up to 35 characters `A–Z a–z 0–9 + ? / - : ( ) . , '`, no spaces, no leading `/`, no `//`. Empty = the next number. A paper mandate's reference must be exactly the one printed on it. |
-| Lastschriftart | **CORE** (*Basislastschrift*, consumers and businesses, the payer can ask for a refund within 8 weeks) or **B2B** (*Firmenlastschrift*, businesses only, no refund – the payer must also register the mandate with their bank). |
+| Mandate reference | Unique per sub-account, up to 35 characters `A–Z a–z 0–9 + ? / - : ( ) . , '`, no spaces, no leading `/`, no `//`. Empty = the next number. A paper mandate's reference must be exactly the one printed on it. |
+| Debit type | **CORE** (consumer and business direct debit; the payer can ask for a refund within 8 weeks) or **B2B** (businesses only; no refund – the payer must also register the mandate with their bank). |
 | Mandate type | **Recurring** (RCUR) or **one-off** (OOFF, exactly one collection). |
-| Kontoinhaber, IBAN, BIC | IBAN with mod-97 check and a SEPA country; the BIC is optional inside the EEA and **mandatory** for accounts in CH, GB, MC, SM, AD, VA, the Channel Islands and other non-EEA SEPA countries – where the payer's town and country are mandatory too (they go into the file as a structured address). |
-| Unterschrieben am / Ort | Date of signature (goes into every collection as `DtOfSgntr`). |
+| Account holder, IBAN, BIC | IBAN with mod-97 check and a SEPA country; the BIC is optional inside the EEA and **mandatory** for accounts in CH, GB, MC, SM, AD, VA, the Channel Islands and other non-EEA SEPA countries – where the payer's town and country are mandatory too (they go into the file as a structured address). |
+| Signed on / place | Date of signature (goes into every collection as `DtOfSgntr`). |
 
 **Sequence types** are tracked per mandate: the first collection is **FRST**, every further one **RCUR**. A first collection that comes back (or a withdrawn file) does not count – the next one is FRST again. A one-off mandate uses **OOFF** and is *used* after its collection; mark *Next collection is the last* and the next collection is **FNAL**, after which the mandate is *ended*.
 
-**Status:** *Wartet auf Unterschrift* (online, link open) → *Aktiv* → *Widerrufen* (by you, or by the return codes AC04, MD01, MD07), *Gesperrt* (by the return codes AC01, AC06, AC13, AG01, MD02, RC01, SL01 – check the data, then *Wieder freigeben*) or **Abgelaufen**: a mandate expires when **36 months** pass without a collection (counted from the last collection, or the signature if it was never used). A daily job marks expired mandates; they never get into a run.
+**Status:** *Waiting for signature* (online, link open) → *Active* → *Revoked* (by you, or by the return codes AC04, MD01, MD07), *Blocked* (by the return codes AC01, AC06, AC13, AG01, MD02, RC01, SL01 – check the data, then *Unblock*) or **Expired**: a mandate expires when **36 months** pass without a collection (counted from the last collection, or the signature if it was never used). A daily job marks expired mandates; they never get into a run.
 
 Account data cannot be changed after the first collection – record a new mandate instead. Lists and mails only show the IBAN masked (`DE89 •••• 3000`); the detail dialog shows it in full.
 
 ## The online mandate page
 
-*Online-Mandat anfordern* creates a pending mandate and a link `https://<your-domain>/sepa/m/<token>` (random, per mandate; optionally sent by e-mail). The page shows the full mandate text – creditor, creditor identifier, mandate reference, the authorisation and the refund notice in the wording of the German banking industry, and the agreed pre-notification period – and asks for account holder, IBAN, optional BIC, address, place and a tick *Ich erteile dieses SEPA-Lastschriftmandat*.
+*Request online mandate* creates a pending mandate and a link `https://<your-domain>/sepa/m/<token>` (random, per mandate; optionally sent by e-mail). The page shows the full mandate text – creditor, creditor identifier, mandate reference, the authorisation and the refund notice in the wording of the German banking industry, and the agreed pre-notification period – and asks for account holder, IBAN, optional BIC, address, place and a checkbox *I authorise this SEPA direct debit mandate*.
 
-On submit HyperLevel stores, as the **proof of consent** (the same minimised evidence the consent ledger keeps, `services/consent.ts`): the time, the **IP network** (/24 resp. /48, not the full address), a fingerprint of the browser string, the **SHA-256 of the exact text** shown (the form carries the hash; if the text changed in between, the person is asked to read it again) and the text itself. The person gets a confirmation e-mail with the mandate text. The page is server-rendered without scripts, `noindex`, rate-limited, and shows nothing but this mandate; once signed, the link only shows a confirmation with the masked IBAN. A revoked mandate's link stops working; an expired link can be renewed (*Neuen Link*).
+On submit HyperLevel stores, as the **proof of consent** (the same minimised evidence the consent ledger keeps, `services/consent.ts`): the time, the **IP network** (/24 resp. /48, not the full address), a fingerprint of the browser string, the **SHA-256 of the exact text** shown (the form carries the hash; if the text changed in between, the person is asked to read it again) and the text itself. The person gets a confirmation e-mail with the mandate text. The page is server-rendered without scripts, `noindex`, rate-limited, and shows nothing but this mandate; once signed, the link only shows a confirmation with the masked IBAN. A revoked mandate's link stops working; an expired link can be renewed (*New link*).
 
 > An online mandate without a qualified signature is accepted by banks in practice, but in a dispute the creditor has to prove the mandate – keep the proof, and expect a refund claim of up to 13 months for an unauthorised collection. B2B mandates additionally have to be confirmed by the payer to their bank.
 

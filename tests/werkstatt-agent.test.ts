@@ -74,17 +74,17 @@ let pluginId = '';
 describe('wish → plan card → confirm → live progress → preview', () => {
   it('the agent knows what to do: the prompt and the tools are there for a member who may build', async () => {
     model.reset();
-    model.reply(sse(anthropicSse([say('Hallo!')])));
+    model.reply(sse(anthropicSse([say('Hi!')])));
     await chat(member, 'Hallo');
     const system = JSON.stringify(model.calls[0].body.system);
     expect(system).toContain('ghl_build_from_wish');
-    expect(system).toContain('als Karte im Chat');
+    expect(system).toContain('chat card');
     expect(system).not.toContain('ghl_plugin_admin');
     expect(toolNames()).toEqual(expect.arrayContaining(['ghl_build_from_wish', 'ghl_change_plugin', 'ghl_discard_plugin', 'ghl_plugin_status', 'ghl_list_plugins']));
     // lifecycle tools are for admins only
     expect(toolNames()).not.toContain('ghl_plugin_admin');
     expect(toolNames()).not.toContain('ghl_plugin_overview');
-    model.reply(sse(anthropicSse([say('Hallo, Chef!')])));
+    model.reply(sse(anthropicSse([say('Hello, Admin!')])));
     await chat(admin, 'Hallo');
     expect(toolNames()).toEqual(expect.arrayContaining(['ghl_plugin_admin', 'ghl_plugin_overview']));
     expect(WERKSTATT_TOOL_NAMES).toEqual(expect.arrayContaining(['ghl_build_from_wish', 'ghl_change_plugin', 'ghl_plugin_admin']));
@@ -93,8 +93,8 @@ describe('wish → plan card → confirm → live progress → preview', () => {
   it('a wish becomes a plan: planning needs no extra click, the plan comes back for the card – and nothing is built', async () => {
     model.reset();
     model.reply(
-      sse(anthropicSse([say('Das kann ich dir bauen lassen.'), tool('tu_1', 'ghl_build_from_wish', { text: 'Ich hätte gern eine Ampel, die zeigt, welche Deals lange liegen.' })])),
-      sse(anthropicSse([say('Ich habe einen Plan erstellt – du siehst ihn in der Karte.')])),
+      sse(anthropicSse([say('I can help build that.'), tool('tu_1', 'ghl_build_from_wish', { text: 'Ich hätte gern eine Ampel, die zeigt, welche Deals lange liegen.' })])),
+      sse(anthropicSse([say('I created a plan. You can review it in the card.')])),
     );
     const r = await chat(member, 'Ich hätte gern eine Ampel, die zeigt, welche Deals lange liegen.');
     expect(r.status).toBe(200);
@@ -102,7 +102,7 @@ describe('wish → plan card → confirm → live progress → preview', () => {
     expect(r.events.find((e) => e.type === 'confirm')).toBeUndefined();
     const { status, data } = resultOf(r.events, 'tu_1');
     expect(status).toBe('ok');
-    expect(data).toMatchObject({ status: 'planned', stage: 'Mini app', title: 'Deal-Ampel', model: 'claude-opus-5-5', denkstufe: 'Maximum (xhigh)' });
+    expect(data).toMatchObject({ status: 'planned', stage: 'Mini app', title: 'Deal status overview', model: 'claude-opus-5-5', denkstufe: 'Maximum (xhigh)' });
     expect(data.permissions[0]).toContain('opportunities:read');
     expect(data.estimated_cost_usd).toBeGreaterThan(0);
     expect(data.link).toBe(`werkstatt/${data.build_id}`);
@@ -110,7 +110,7 @@ describe('wish → plan card → confirm → live progress → preview', () => {
     const preview = r.events.find((e) => e.type === 'tool_result')!.preview as string;
     expect(preview.startsWith('{"build_id"')).toBe(true);
     expect(JSON.stringify(r.events)).toContain(`werkstatt/${data.build_id}`);
-    expect(r.events.find((e) => e.type === 'tool_result')!.links[0]).toMatchObject({ label: 'Öffnen', to: `werkstatt/${data.build_id}` });
+    expect(r.events.find((e) => e.type === 'tool_result')!.links[0]).toMatchObject({ label: 'Open', to: `werkstatt/${data.build_id}` });
     planId = data.build_id;
     const b = (await member('GET', `/api/werkstatt/builds/${planId}`)).data;
     expect(b).toMatchObject({ status: 'planned', stage: 2, plugin_id: null });
@@ -127,7 +127,7 @@ describe('wish → plan card → confirm → live progress → preview', () => {
     expect(r.events.find((e) => e.type === 'done')).toMatchObject({ status: 'awaiting' });
     expect((await member('GET', `/api/werkstatt/builds/${planId}`)).data.status).toBe('planned');
     // declined: nothing happens
-    model.reply(sse(anthropicSse([say('Okay, ich baue nichts.')])));
+    model.reply(sse(anthropicSse([say("Okay, I won't build it.")])));
     const no = events((await member('POST', '/api/agent/confirm', { pending_id: card.pending_id, token: card.token, approve: false })).text);
     expect(no.find((e) => e.type === 'tool_result')).toMatchObject({ status: 'rejected' });
     expect((await member('GET', `/api/werkstatt/builds/${planId}`)).data.status).toBe('planned');
@@ -152,7 +152,7 @@ describe('wish → plan card → confirm → live progress → preview', () => {
     clearInterval(watcher);
     const done = (await member('GET', `/api/werkstatt/builds/${planId}`)).data;
     expect(done.status, done.error).toBe('done');
-    expect(done.log.map((l: any) => l.text).join('\n')).toContain('Das Plugin „Deal-Ampel“ ist jetzt für dich aktiv');
+    expect(done.log.map((l: any) => l.text).join('\n')).toContain('Plugin “Deal status overview” is now active for you');
     pluginId = done.plugin_id;
     // the plugin is there, private, with its model and Denkstufe on the version
     const p = (await member('GET', `/api/plugins/${pluginId}`)).data;
@@ -168,14 +168,14 @@ describe('wish → plan card → confirm → live progress → preview', () => {
 
   it('status by chat: the agent can ask for the build and the plugin (version badges)', async () => {
     model.reset();
-    model.reply(sse(anthropicSse([tool('tu_s', 'ghl_plugin_status', { build_id: planId }), tool('tu_p', 'ghl_plugin_status', { plugin_id: pluginId })])), sse(anthropicSse([say('Fertig.')])));
+    model.reply(sse(anthropicSse([tool('tu_s', 'ghl_plugin_status', { build_id: planId }), tool('tu_p', 'ghl_plugin_status', { plugin_id: pluginId })])), sse(anthropicSse([say('Done.')])));
     const r = await chat(member, 'Wie weit ist das Plugin?');
     const b = resultOf(r.events, 'tu_s').data;
-    expect(b).toMatchObject({ build_id: planId, status: 'Done', plugin_id: pluginId, model: 'claude-opus-5-5', denkstufe: 'high' });
+    expect(b).toMatchObject({ build_id: planId, status: 'Done', plugin_id: pluginId, model: 'claude-opus-5-5', denkstufe: 'High' });
     const p = resultOf(r.events, 'tu_p').data;
-    expect(p.versions[0]).toContain('1.0.0 (aktiv)');
-    expect(p.versions[0]).toContain('statisch ✓');
-    expect(p.versions[0]).toContain('claude-opus-5-5, Reasoning effort High');
+    expect(p.versions[0]).toContain('1.0.0 (active)');
+    expect(p.versions[0]).toContain('static ✓');
+    expect(p.versions[0]).toContain('claude-opus-5-5, reasoning effort High');
   });
 });
 
@@ -183,7 +183,7 @@ describe('conversational change → version 2 with a diff summary', () => {
   it('"mach die Farben dunkler" asks, builds version 2 and answers with what changed; the old version stays', async () => {
     build = () => pluginAnswer('deal-ampel', { ui_html: EXAMPLES['deal-ampel'].ui_html + '\n<style>.gh-card{background:#111}</style>\n<p class="muted">Dunkler Modus</p>' });
     model.reset();
-    model.reply(sse(anthropicSse([say('Ich passe das an.'), tool('tu_ch', 'ghl_change_plugin', { plugin_id: pluginId, feedback: 'Mach die Karten dunkler und füge einen Hinweistext hinzu.' })])));
+    model.reply(sse(anthropicSse([say("I'll make that change."), tool('tu_ch', 'ghl_change_plugin', { plugin_id: pluginId, feedback: 'Mach die Karten dunkler und füge einen Hinweistext hinzu.' })])));
     const first = await chat(member, 'Mach die Farben der Ampel dunkler.');
     const card = first.events.find((e) => e.type === 'confirm');
     expect(card).toMatchObject({ tool: 'ghl_change_plugin', klass: 'sensitive' });
@@ -214,7 +214,7 @@ describe('conversational change → version 2 with a diff summary', () => {
     const evs = await confirmCard(member, first.events.find((e) => e.type === 'confirm'), 'Das hat nicht geklappt.');
     const { data } = resultOf(evs, 'tu_bad');
     expect(data.status).toBe('failed');
-    expect(data.error).toContain('Versuch');
+    expect(data.error).toContain('attempt');
     // version 1.0.1 stays active
     expect((await member('GET', `/api/plugins/${pluginId}`)).data.version).toBe('1.0.1');
     build = () => pluginAnswer('deal-ampel');
@@ -224,7 +224,7 @@ describe('conversational change → version 2 with a diff summary', () => {
 describe('admin lifecycle in the chat', () => {
   it('members never get the lifecycle tools – and calling them anyway is refused', async () => {
     model.reset();
-    model.reply(sse(anthropicSse([tool('tu_x', 'ghl_plugin_admin', { action: 'disable', plugin_id: pluginId })])), sse(anthropicSse([say('Geht nicht.')])));
+    model.reply(sse(anthropicSse([tool('tu_x', 'ghl_plugin_admin', { action: 'disable', plugin_id: pluginId })])), sse(anthropicSse([say("I can't do that.")])));
     const r = await chat(member, 'Schalte das Plugin ab.');
     expect(resultOf(r.events, 'tu_x').status).toBe('error');
     expect((await member('GET', `/api/plugins/${pluginId}`)).data.status).toBe('active');
@@ -235,7 +235,7 @@ describe('admin lifecycle in the chat', () => {
     model.reply(sse(anthropicSse([tool('tu_o', 'ghl_plugin_overview', {})])), sse(anthropicSse([tool('tu_r', 'ghl_plugin_admin', { action: 'rollback', plugin_id: pluginId })])));
     const r = await chat(admin, 'Was gibt es Neues in der Werkstatt? Rolle bitte die Ampel zurück.');
     const overview = resultOf(r.events, 'tu_o').data;
-    expect(overview.plugins.find((p: any) => p.plugin_id === pluginId)).toMatchObject({ name: 'Deal-Ampel', version: '1.0.1', scope: 'private', link: `werkstatt/plugins/${pluginId}` });
+    expect(overview.plugins.find((p: any) => p.plugin_id === pluginId)).toMatchObject({ name: 'Deal status overview', version: '1.0.1', scope: 'private', link: `werkstatt/plugins/${pluginId}` });
     const card = r.events.find((e) => e.type === 'confirm');
     expect(card).toMatchObject({ tool: 'ghl_plugin_admin', klass: 'sensitive' });
     expect((await admin('GET', `/api/plugins/${pluginId}`)).data.version).toBe('1.0.1');
@@ -250,7 +250,7 @@ describe('admin lifecycle in the chat', () => {
     build = () => pluginAnswer('notizen-zusammenfassung');
     // Mia asks through the chat, confirms with the card's button – and waits for approval
     model.reset();
-    model.reply(sse(anthropicSse([tool('tu_w', 'ghl_build_from_wish', { text: 'Ich hätte gern eine Zusammenfassung der Notizen pro Kontakt.' })])), sse(anthropicSse([say('Plan steht.')])));
+    model.reply(sse(anthropicSse([tool('tu_w', 'ghl_build_from_wish', { text: 'Ich hätte gern eine Zusammenfassung der Notizen pro Kontakt.' })])), sse(anthropicSse([say('The plan is ready.')])));
     const r = await chat(member, 'Ich hätte gern eine Zusammenfassung der Notizen pro Kontakt.');
     const id = resultOf(r.events, 'tu_w').data.build_id as string;
     const b0 = (await member('GET', `/api/werkstatt/builds/${id}`)).data;
@@ -280,10 +280,10 @@ describe('admin lifecycle in the chat', () => {
     expect(review).toMatchObject({ kind: 'review', verdict: 'pass', model: 'claude-opus-5-5', denkstufe: 'High' });
     // publishing without the review id or without approve is refused by the route's own rules
     model.reset();
-    model.reply(sse(anthropicSse([tool('tu_pub0', 'ghl_plugin_admin', { action: 'publish', plugin_id: pluginId })])), sse(anthropicSse([say('Es fehlt die Prüfung.')])));
+    model.reply(sse(anthropicSse([tool('tu_pub0', 'ghl_plugin_admin', { action: 'publish', plugin_id: pluginId })])), sse(anthropicSse([say('The review is missing.')])));
     const p0 = await chat(admin, 'Veröffentliche die Ampel.');
     const card0 = p0.events.find((e) => e.type === 'confirm');
-    model.reply(sse(anthropicSse([say('Das ging nicht.')])));
+    model.reply(sse(anthropicSse([say("That didn't work.")])));
     const ev0 = events((await admin('POST', '/api/agent/confirm', { pending_id: card0.pending_id, token: card0.token, approve: true, args_hash: card0.args_hash })).text);
     expect(resultOf(ev0, 'tu_pub0').status).toBe('error');
     expect((await admin('GET', `/api/plugins/${pluginId}`)).data.scope).toBe('private');
@@ -302,11 +302,11 @@ describe('the model gate in the chat and discarding a plugin', () => {
     expect((await admin('PUT', '/api/ai/settings', { model: 'claude-sonnet-5-5' })).status).toBe(200);
     plan = () => stage2Plan('deal-ampel');
     model.reset();
-    model.reply(sse(anthropicSse([tool('tu_g', 'ghl_build_from_wish', { text: 'Ich hätte gern noch eine Ampel für Aufgaben.' })])), sse(anthropicSse([say('Dafür braucht es ein Spitzenmodell.')])));
+    model.reply(sse(anthropicSse([tool('tu_g', 'ghl_build_from_wish', { text: 'Ich hätte gern noch eine Ampel für Aufgaben.' })])), sse(anthropicSse([say('This requires a top-tier model.')])));
     const r = await chat(member, 'Ich hätte gern noch eine Ampel für Aufgaben.');
     const { data } = resultOf(r.events, 'tu_g');
     expect(data.status).toBe('planned');
-    expect(data.model_gate).toContain('Spitzenmodell');
+    expect(data.model_gate).toContain('top-tier model');
     expect(data.model_gate).toContain('/app/settings/ai-providers');
     // the card's button is refused by the route
     const b0 = (await member('GET', `/api/werkstatt/builds/${data.build_id}`)).data;

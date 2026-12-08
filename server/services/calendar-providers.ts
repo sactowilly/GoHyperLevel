@@ -219,7 +219,7 @@ export function googleCalendar(fetcher: typeof fetch, token: TokenFn): CalendarA
         if (json.nextSyncToken) return { events, cursor: String(json.nextSyncToken), reset };
         break;
       }
-      throw new ProviderError('Google Kalender: keine Änderungsmarke erhalten', 500);
+      throw new ProviderError('Google Calendar did not return a sync token', 500);
     },
   };
 }
@@ -340,7 +340,7 @@ export function graphCalendar(fetcher: typeof fetch, token: TokenFn): CalendarAp
         if (delta) return { events, cursor: delta, reset };
         break;
       }
-      throw new ProviderError('Outlook-Kalender: kein Delta-Link erhalten', 500);
+      throw new ProviderError('Outlook Calendar did not return a delta link', 500);
     },
   };
 }

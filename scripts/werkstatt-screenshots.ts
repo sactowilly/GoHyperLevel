@@ -139,7 +139,7 @@ try {
   await admin.call('POST', '/api/auth/login', { email, password });
   const locations: { id: string; name: string }[] = (await admin.call('GET', '/api/locations')).map((l: any) => ({ id: l.id, name: l.name }));
   const loc = (name: string) => locations.find((l) => l.name === name)!.id;
-  const A = loc('Nordlicht Digital');
+  const A = loc('Northern Lights Digital');
   // The Werkstatt needs a top model (its model gate): the scripted AI answers as one.
   for (const l of locations) await admin.call('PUT', '/api/ai/settings', { model: 'claude-opus-5-5' }, { 'x-location-id': l.id });
   const aa = client(A);
@@ -147,7 +147,7 @@ try {
   await aa.call('PUT', '/api/werkstatt/policy', { who: 'admins', approval: true, budget_usd: 10 });
 
   console.log('Building plans and plugins …');
-  // an order that is done (Stufe 1) and one that waits for the requester's confirmation (Stufe 2)
+  // an order that is done (Stage 1) and one that waits for the requester's confirmation (Stage 2)
   const wish1 = await aa.call('POST', '/api/feedback/reports', { category: 'wish', title: 'Manage callback requests', what: 'I do not want to lose callback requests from the form; ideally, I would like a list with a follow-up task.', area: 'CRM' });
   const b1 = await aa.call('POST', '/api/werkstatt/builds', { wish_id: wish1.id });
   await idle();
@@ -172,9 +172,9 @@ try {
   }
   // customers of other sub-accounts install and rate (fictional people)
   const crowd: [string, string, string, string[], [string, number, string][]][] = [
-    ['Praxis Sonnenweg', 'anna.berger@example.com', 'Anna Berger', ['deal-ampel', 'geburtstags-erinnerungen'], [['deal-ampel', 5, 'Exactly the overview I needed.'], ['geburtstags-erinnerungen', 4, 'The tasks arrive on time. I would like to choose the time of day.']]],
-    ['FitWerk Coaching', 'tom.weiss@example.com', 'Tom Weiss', ['deal-ampel'], [['deal-ampel', 4, 'Very useful. The yellow warning could appear sooner.']]],
-    ['Nordlicht Digital', 'lea.kraft@example.com', 'Lea Kraft', ['geburtstags-erinnerungen', 'notizen-zusammenfassung'], [['notizen-zusammenfassung', 5, 'Saves me ten minutes before every call.']]],
+    ['Sun Path Clinic', 'anna.berger@example.com', 'Anna Berger', ['deal-ampel', 'geburtstags-erinnerungen'], [['deal-ampel', 5, 'Exactly the overview I needed.'], ['geburtstags-erinnerungen', 4, 'The tasks arrive on time. I would like to choose the time of day.']]],
+    ['FitWorks Coaching', 'tom.weiss@example.com', 'Tom Weiss', ['deal-ampel'], [['deal-ampel', 4, 'Very useful. The yellow warning could appear sooner.']]],
+    ['Northern Lights Digital', 'lea.kraft@example.com', 'Lea Kraft', ['geburtstags-erinnerungen', 'notizen-zusammenfassung'], [['notizen-zusammenfassung', 5, 'Saves me ten minutes before every call.']]],
   ];
   for (const [where, mail, name, installs, reviews] of crowd) {
     await admin.call('POST', '/api/users', { email: mail, name, password: 'demo-password-1x', role: 'member', locations: [loc(where)], permissions: null });

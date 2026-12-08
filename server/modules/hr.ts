@@ -1159,7 +1159,7 @@ export const hrModule: Module = {
           /* already gone */
         }
       }
-      audit(ctx, 'hr.employee.delete', e.id, `${fullName(e)} gelöscht (${docs.length} Dokument(e))`);
+      audit(ctx, 'hr.employee.delete', e.id, `${fullName(e)} deleted (${docs.length} document(s))`);
       return { ok: true };
     });
 

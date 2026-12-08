@@ -133,7 +133,7 @@ export function StripeSettings() {
 
 /** Next to the page title of the invoice list. */
 export function StripeStatusBadge() {
-  // The badges of the invoice list are translated with it (invoices catalog); the Stripe settings are German in phase 1.
+  // Stripe status labels use the invoice catalog so the billing page and its settings use the same English terms.
   const t = useT('invoices');
   const s = useStripe();
   if (!s) return null;

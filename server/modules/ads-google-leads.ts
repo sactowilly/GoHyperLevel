@@ -41,7 +41,7 @@ export function mapGoogleLead(body: any): { input: Record<string, string>; custo
     const field = COLUMNS[id];
     if (field && !input[field]) input[field] = value;
     else {
-      const key = String(c?.column_name || id || 'antwort').toLowerCase().normalize('NFKD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '').slice(0, 40) || 'antwort';
+      const key = String(c?.column_name || id || 'response').toLowerCase().normalize('NFKD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '').slice(0, 40) || 'response';
       custom[key] = value;
     }
   }

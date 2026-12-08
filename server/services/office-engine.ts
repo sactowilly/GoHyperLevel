@@ -24,7 +24,7 @@ export const ENGINE_LIMITS = {
 
 export class EngineMissing extends HttpError {
   constructor(kind: OfficeKind) {
-    super(503, `Die Office-Engine für ${KINDS[kind].label} ist nicht installiert (PGHL_OFFICE_BIN_DIR) – Dateien verwalten und im Browser bearbeiten geht trotzdem; Einrichtung: docs/office.md`);
+    super(503, `The Office engine for ${KINDS[kind].label} is not installed (PGHL_OFFICE_BIN_DIR). You can still manage files and edit them in the browser. Setup: docs/office.md`);
   }
 }
 

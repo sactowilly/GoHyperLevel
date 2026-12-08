@@ -54,7 +54,7 @@ export async function stripeRequest<T = any>(secretKey: string, method: 'GET' | 
   }
   const j: any = await r.json().catch(() => ({}));
   if (!r.ok) {
-    const msg = j?.error?.message || `Stripe-Fehler ${r.status}`;
+    const msg = j?.error?.message || `Stripe error ${r.status}`;
   throw new StripeError(r.status, r.status === 401 ? 'Stripe rejected the key (401). Check the secret key.' : msg, j?.error?.code ?? '');
   }
   return j as T;

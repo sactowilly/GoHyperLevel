@@ -706,7 +706,7 @@ export const stripeModule: Module = {
     function buyPage(ctx: Ctx, p: any, key: string, attr = '') {
       const loc = app.location(p.location_id)!;
       const { tax, gross } = grossOf(p);
-      const every = p.recurring === 'month' ? ' / Monat' : p.recurring === 'year' ? ' / Jahr' : '';
+      const every = p.recurring === 'month' ? ' / month' : p.recurring === 'year' ? ' / year' : '';
       const small = !!loc.settings.invoices?.small_business;
       const email = normalizeEmail(ctx.query.get('email') ?? '');
       // Extra fields from other modules (order bump, discount code): app.services.buyPageHtml = [(ctx, product, link, key) => html].
@@ -716,7 +716,7 @@ export const stripeModule: Module = {
   <h1>${escapeHtml(p.name)}</h1>
   ${p.description ? `<p>${escapeHtml(p.description).replace(/\n/g, '<br>')}</p>` : ''}
   <p style="font-size:28px;font-weight:700;margin:18px 0 2px">${escapeHtml(money(gross, p.currency))}<span class="muted" style="font-size:16px;font-weight:400">${every}</span></p>
-  <p class="muted" style="font-size:13px;margin-top:0">${small ? 'VAT not charged under § 19 of the German VAT Act' : tax ? `Includes ${String(tax).replace('.', ',')}% VAT` : ''}</p>
+  <p class="muted" style="font-size:13px;margin-top:0">${small ? 'VAT not charged under § 19 of the German VAT Act' : tax ? `Includes ${String(tax)}% VAT` : ''}</p>
   <form method="post" action="/buy/${encodeURIComponent(key)}">
     ${email ? `<input type="hidden" name="email" value="${escapeHtml(email)}">` : ''}
     ${extras}
@@ -775,7 +775,7 @@ export const stripeModule: Module = {
       try {
         const params: Record<string, any> = {
           mode: recurring ? 'subscription' : 'payment',
-          line_items: lineItemParams([{ name: p.name, description: [p.description, tax ? `Includes ${String(tax).replace('.', ',')}% VAT` : ''].filter(Boolean).join(' · ').slice(0, 500) || undefined, unit_amount: gross, quantity: 1 }], p.currency, recurring),
+          line_items: lineItemParams([{ name: p.name, description: [p.description, tax ? `Includes ${String(tax)}% VAT` : ''].filter(Boolean).join(' · ').slice(0, 500) || undefined, unit_amount: gross, quantity: 1 }], p.currency, recurring),
           ...(/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email) ? { customer_email: email } : {}),
           client_reference_id: p.id,
           success_url: `${self}/danke?session_id={CHECKOUT_SESSION_ID}`,

@@ -110,8 +110,8 @@ export const tagMetaModule: Module = {
       undo.register(
         'tag_category',
         tableEntity(app, {
-          noun: 'Tag-Kategorie',
-          plural: 'Tag-Kategorien',
+          noun: 'Tag category',
+          plural: 'Tag categories',
           area: 'settings',
           table: 'tag_categories',
           title: (r) => String(r.name),

@@ -42,12 +42,12 @@ Everything works per sub-account with the sub-account's own Twilio credentials, 
 | --- | --- |
 | *Menu* | Plays a greeting (read by the German voice or your own recording), waits for **one key** (0–9, `*`, `#`), repeats up to *Retries* times, then follows *no input* / *invalid key*. |
 | *Schedule* | Branches on a [schedule](#schedules-and-holidays): *open*, *closed*, *holiday*. Without a schedule it uses the business hours of *Settings → Telephony*. |
-| *Ansage* | Plays a message, then continues. |
-| *Weiterleiten* | Rings numbers and the browsers of chosen people at once; *niemand erreichbar* leads on. |
+| *Play message* | Plays a message, then continues. |
+| *Forward call* | Rings numbers and the browsers of chosen people at once; *no one available* leads on. |
 | *Gruppe* | Hands the call to a [ring group or queue](#ring-groups-and-queues). |
 | *voicemail* | A **mailbox of its own** (*Sales*, *Support*): greeting, recording, notification with the box name, optional callback task for a person. |
 | *AI phone agent* | The AI phone agent takes the call (even when its mode would not answer now); if it is off or fails, the next step runs. |
-| *Auflegen* | A last sentence, then the call ends. |
+| *Hang up* | A last sentence, then the call ends. |
 
 The path a call took (*Main menu › Key 2 Support*) is written onto the call and shown in the call log. **Test run** walks the *saved* menu with key presses ("1", "12", `_` for "no input") at a chosen time without dialling anyone – ideal for checking holidays and evenings. The builder warns about unreachable steps, menus without keys and loops that never ask for a key.
 
@@ -61,11 +61,11 @@ A number leads to a menu via *Numbers → Number → Where should calls go?*. No
 
 *Phone menu → Groups & queues.* Members are **people** (they ring in the browser phone while they are reachable, not away and not on another call) and **numbers** (always).
 
-- **Distribution:** *alle gleichzeitig*, *der Reihe nach* (fixed order) or *reihum* (round robin: whoever took the last call goes to the end).
-- **Ruf-Gruppe:** one round of ringing, then the **overflow**.
-- **Warteschlange:** the caller hears an optional welcome, then **hold music** (your own file under *Audio* or a built-in melody) and their **position**, while the members are tried again – until the *maximum wait time*. Callers are served first come, first served.
+- **Distribution:** *all at once*, *in order* (fixed order) or *round robin* (whoever took the last call goes to the end).
+- **Ring group:** one round of ringing, then the **overflow**.
+- **Queue:** the caller hears an optional welcome, then **hold music** (your own file under *Audio* or a built-in melody) and their **position**, while the members are tried again – until the *maximum wait time*. Callers are served first come, first served.
 - **Overflow:** the normal flow (AI agent or voicemail), a voicemail with its own greeting and box, a number, another group, the AI phone agent or hang up.
-- **Zahlen** per group: calls offered, answered, abandoned while waiting, average and longest wait, share answered within 20 s, answers per member.
+- **Metrics** per group: calls offered, answered, abandoned while waiting, average and longest wait, share answered within 20 s, answers per member.
 
 The queue is built from plain webhooks (a `<Dial>` attempt, a hold segment, a redirect back), not from Twilio Queues, so it needs no extra Twilio resource and works the same with the browser phone and with numbers.
 
@@ -113,7 +113,7 @@ The visitor's origin comes from the **existing attribution** of the app (UTM par
 - **The server decides** who may be called – for the dialer, for the browser phone and for click-to-call alike, in this order: has a number → not *Do not disturb* → no channel-level do-not-disturb → **consent** (the sub-account's consent rule, or *streng*: only a confirmed phone consent) → **calling window** (days, hours, optionally no statutory holidays) → attempts left (default 3) → pause after the last attempt. Blocked contacts are marked with the reason and checked again when the list is synced.
 - **Callback scheduled** needs a date and time and becomes a **task** for you (or a colleague) at that time; due callbacks come first in the list.
 - ***Do not call*** withdraws the contact's phone consent in the ledger, stops every open entry of that contact in all lists and tags the contact.
-- **Mailbox:** *Play message* plays a recording you chose for the list (*Phone menu → Audio*, kind *Voicemail-Drop*) to the answering machine and hangs up; the entry gets the outcome *Nachricht hinterlassen*.
+- **Mailbox:** *Play message* plays a recording you chose for the list (*Phone menu → Audio*, kind *Voicemail-Drop*) to the answering machine and hangs up; the entry gets the outcome *Message left*.
 - Two people never get the same contact; an entry left open (browser closed) is released after a few minutes. **My callbacks** and the stats (calls, reached, successes) are on the overview.
 - Outcomes are workflow triggers (*Power-Dialer: Ergebnis*, filter by code) and events; every outcome lands in the contact's timeline.
 
