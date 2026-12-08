@@ -441,9 +441,6 @@ export default {
   // the catalogue: triggers
 
 
-  'Termin gebucht': 'Appointment booked',
-
-
   'Kurs abgeschlossen': 'Course completed',
 
 
