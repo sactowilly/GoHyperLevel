@@ -187,7 +187,7 @@ export function VideoStudio({ path = [] }: { path?: string[] }) {
           <p className="muted">Video studio processes videos through OpenShorts, either self-hosted alongside HyperLevel or through openshorts.app.</p>
           {session.user.role === 'admin' ? (
             <button className="btn" onClick={() => navigate('agency/integrations/setup')}>
-              OpenShorts verbinden
+              Connect OpenShorts
             </button>
           ) : (
             <p className="muted small">The agency configures this under Integrations.</p>
@@ -338,7 +338,7 @@ function NewJob({ studio, onCreated }: { studio: Studio; onCreated: () => void }
         </Field>
       </div>
       <button type="button" className="btn small ghost vs-more" onClick={() => setMore(!more)} aria-expanded={more}>
-        {more ? '▾' : '▸'} Weitere Optionen
+        {more ? '▾' : '▸'} More options
       </button>
       {more && (
         <div className="vs-more-box">
@@ -535,7 +535,7 @@ function ClipCard({ c, focus, studio, onEdit, onPlan, onChange }: { c: any; focu
         <button className="btn small secondary" onClick={saveDoc} title="Save as a document in the project" aria-label="Save as a document in the project">
           <Icon name="doc" />
         </button>
-        <button className="btn small ghost" onClick={remove} title="Clip entfernen" aria-label="Clip entfernen">
+        <button className="btn small ghost" onClick={remove} title="Remove clip" aria-label="Remove clip">
           <Icon name="trash" />
         </button>
       </div>
@@ -954,7 +954,7 @@ function UgcStudio({ studio }: { studio: Studio }) {
           </Field>
         </div>
         <button className="btn" disabled={busy || (!/^https?:\/\/\S+$/i.test(f.url.trim()) && f.description.trim().length < 10)} onClick={start}>
-          Skripte schreiben
+          Write scripts
         </button>
         {!studio.ai_shorts && <p className="vs-warn small">Video generation requires fal.ai and ElevenLabs keys in OpenShorts (Agency → Integrations → OpenShorts). Scripts can still be generated without them.</p>}
         {list.length > 0 && <TaskList tasks={list} sel={cur?.id} onSel={setSel} />}

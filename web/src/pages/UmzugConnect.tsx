@@ -93,7 +93,7 @@ export function UmzugConnect({
       {mode === 'api' ? (
         <div className="um-two">
           <div className="card">
-            <h3>{src.label} verbinden</h3>
+            <h3>Connect {src.label}</h3>
             {connected ? (
               <>
                 <p>

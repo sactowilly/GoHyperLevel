@@ -597,7 +597,7 @@ function Coupons({ group, data }: { group: any; data: any }) {
         {!data.stripe.connected && <div className="cma-note">Stripe is not connected yet. Discount codes work only with Stripe.</div>}
         <div className="cma-two">
           <Field label="Code">
-            <Input value={f.code} onChange={(v) => setF({ ...f, code: v.toUpperCase() })} placeholder="WILLKOMMEN20" />
+            <Input value={f.code} onChange={(v) => setF({ ...f, code: v.toUpperCase() })} placeholder="WELCOME20" />
           </Field>
           <Field label="Label (optional)">
             <Input value={f.label} onChange={(v) => setF({ ...f, label: v })} />

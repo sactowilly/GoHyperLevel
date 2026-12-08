@@ -61,7 +61,7 @@ export function ProjectDocs() {
   const edit = can(session, 'settings');
   return (
     <div className="card" data-tour="project-docs">
-      <h2>Berichte & Artefakte</h2>
+      <h2>Reports & artifacts</h2>
       {!docs.data ? (
         <Spinner />
       ) : docs.data.length ? (

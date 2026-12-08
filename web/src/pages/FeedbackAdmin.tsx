@@ -468,8 +468,8 @@ export function AgencyFeedback() {
         <Check checked={data.capture_client} onChange={(v) => save({ capture_client: v })} label="Accept browser and app errors (each user decides; enabled by default for admins)" />
       </div>
       <SortableGrid id="feedback-admin.stats" className="stats" style={{ marginTop: 14 }}>
-        <Stat label="Offene Meldungen" value={data.open.bugs} />
-        <Stat label="Offene automatische Fehler" value={data.open.auto} />
+        <Stat label="Open reports" value={data.open.bugs} />
+        <Stat label="Open automated errors" value={data.open.auto} />
         <Stat label="Open requests" value={data.open.wishes} />
       </SortableGrid>
       <Tabs

@@ -52,7 +52,7 @@ export const githubCodexModule: Module = {
     const out = (locId: string) => {
       const s = load(locId);
       const tok = tokenOf(locId);
-      return { token_set: !!s.token, token_hint: tok ? `…${tok.slice(-4)}` : s.token ? '(nicht lesbar – bitte neu eintragen)' : '', default_repo: s.default_repo };
+      return { token_set: !!s.token, token_hint: tok ? `…${tok.slice(-4)}` : s.token ? '(unreadable — please enter it again)' : '', default_repo: s.default_repo };
     };
     router.get('/api/github-codex/settings', 'location', (ctx) => out(ctx.locationId));
     router.put('/api/github-codex/settings', 'location', (ctx) => {

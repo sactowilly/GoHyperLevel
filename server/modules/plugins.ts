@@ -140,7 +140,7 @@ export const pluginsModule: Module = {
       return ctx.user;
     };
     /** Read-only routes also answer sub-account API keys (MCP): they see what everyone of the sub-account sees. */
-    const actor = (ctx: Ctx): User => ctx.user ?? { id: '', email: '', name: 'API-Schlüssel', role: 'member', locations: [ctx.locationId], permissions: null };
+    const actor = (ctx: Ctx): User => ctx.user ?? { id: '', email: '', name: 'API key', role: 'member', locations: [ctx.locationId], permissions: null };
     const loc = (id: string) => app.location(id);
 
     // --- guards: what "via plugin" may reach, and the Werkstatt's own routes -------------------------------------
@@ -367,7 +367,7 @@ export const pluginsModule: Module = {
     });
     router.post('/api/plugins/:id/kill', 'admin', (ctx) => {
       const p = pluginOrThrow(app, ctx.params.id);
-      killPlugin(app, p.id, String(ctx.body?.reason ?? '').slice(0, 200) || 'Von einem Admin abgeschaltet.');
+      killPlugin(app, p.id, String(ctx.body?.reason ?? '').slice(0, 200) || 'Disabled by an admin.');
       return { ok: true };
     });
     router.post('/api/plugins/:id/revive', 'admin', (ctx) => {

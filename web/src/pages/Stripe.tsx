@@ -89,8 +89,8 @@ export function StripeSettings() {
         <Input type="password" value={f.secret_key} onChange={(v) => setF({ ...f, secret_key: v.trim() })} placeholder={s.key_set ? `saved (${s.key_hint}) — leave blank to keep` : 'sk_live_… or sk_test_…'} autoComplete="off" />
       </Field>
 
-      <h3 style={{ marginTop: 18 }} data-tour="stripe-webhook">Webhook {s.webhook_set ? <Badge tone="green">eingerichtet</Badge> : <Badge tone="yellow">fehlt</Badge>}</h3>
-      <MoreFields id="stripe-webhook" label="Webhook einrichten" values={[s.key_set && !s.webhook_set]}>
+      <h3 style={{ marginTop: 18 }} data-tour="stripe-webhook">Webhook {s.webhook_set ? <Badge tone="green">configured</Badge> : <Badge tone="yellow">missing</Badge>}</h3>
+      <MoreFields id="stripe-webhook" label="Set up webhook" values={[s.key_set && !s.webhook_set]}>
       <ol className="steps small">
         <li>Stripe Dashboard → Developers → Webhooks → “Add endpoint”.</li>
         <li>
@@ -123,7 +123,7 @@ export function StripeSettings() {
       </div>
       {check && (
         <p className="small" style={{ marginBottom: 0 }}>
-          <Badge tone="green">✓ Verbindung klappt</Badge> {check.account.name} ({check.account.country || '–'}, {check.live ? 'Live' : 'Testmodus'})
+          <Badge tone="green">✓ Connection works</Badge> {check.account.name} ({check.account.country || '–'}, {check.live ? 'Live' : 'Test mode'})
           {!check.account.charges_enabled && <span style={{ color: 'var(--red)' }}> — Payments are not enabled on this Stripe account yet</span>}
         </p>
       )}
@@ -174,7 +174,7 @@ export function StripeInvoiceBox({ inv }: { inv: any }) {
   return (
     <div className="stripe-box" data-tour="invoice-stripe">
       <strong>
-        <Icon name="card" /> Online-Zahlung
+        <Icon name="card" /> Online payment
       </strong>
       {paid ? (
         <p>

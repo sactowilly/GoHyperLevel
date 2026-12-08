@@ -109,7 +109,7 @@ export const inboxFiltersModule: Module = {
       if (st && st.cursor < st.max) backfill = { cursor: st.cursor, max: st.max };
       fts = true;
     } catch (e) {
-      console.error('[inbox-filters] FTS5 nicht verfügbar – Suche über LIKE', (e as Error).message);
+      console.error('[inbox-filters] FTS5 unavailable — searching with LIKE', (e as Error).message);
     }
     /** One slice of the backfill (rowid order); true while more is left. */
     const backfillStep = (budgetMs = 40): boolean => {

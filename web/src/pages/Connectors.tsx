@@ -229,7 +229,7 @@ export function ChatNotifyStep({ step, set }: { step: Json; set: (p: Json) => vo
   const ready = list?.find((c) => c.key === service)?.configured;
   return (
     <>
-      <Field label="Dienst">
+      <Field label="Service">
         <Select value={service} onChange={(v) => set({ service: v })} options={[['slack', 'Slack'], ['discord', 'Discord']]} />
       </Field>
       {list && !ready && !step.webhook_url && <p className="small" style={{ color: 'var(--yellow)' }}>{service === 'slack' ? 'Slack' : 'Discord'} is not set up yet: Apps → Direct connections.</p>}

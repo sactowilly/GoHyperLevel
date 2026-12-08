@@ -653,7 +653,7 @@ function TriggerLog({ row, onClose }: { row: Json; onClose: () => void }) {
                     </button>
                   )}
                   <button className="btn small ghost" onClick={() => setOpen(open === e.id ? null : e.id)}>
-                    Daten
+                    Data
                   </button>
                 </td>
               </tr>
@@ -719,7 +719,7 @@ function TriggerMapping({ row, onClose, onDone }: { row: Json; onClose: () => vo
         ))}
       </datalist>
       <button className="btn small secondary" onClick={() => setMap([...map, { from: '', to: 'email' }])}>
-        + Zuordnung
+        + Mapping
       </button>
       <Field label="Tags for the contact">
         <TagInput value={tags} onChange={setTags} />
@@ -768,7 +768,7 @@ function ComposioAi() {
         )}
         {orphan.length > 0 && (
           <div className="chips" style={{ marginTop: 8 }}>
-            <span className="muted small">Weitere Freigaben:</span>
+            <span className="muted small">Additional grants:</span>
             {orphan.map((a) => (
               <span key={a} className="chip on">
                 {a}
@@ -792,10 +792,10 @@ function ComposioAi() {
           HyperLevel’s MCP server (<code>{location.origin}/mcp</code>; find keys under Settings → API & Webhooks or Agency → API & MCP) provides <code>ghl_app_action</code>: <code>mode: "search"</code> finds permitted actions and their inputs; <code>mode: "execute"</code> runs one in the sub-account
           associated with the key or the supplied <code>location_id</code>.
         </p>
-        <CodeBox text={`{"location_id": "${session.locationId}", "mode": "execute", "tool": "SLACK_SEND_MESSAGE", "arguments": {"channel": "#vertrieb", "text": "Neuer Lead!"}}`} />
+        <CodeBox text={`{"location_id": "${session.locationId}", "mode": "execute", "tool": "SLACK_SEND_MESSAGE", "arguments": {"channel": "#sales", "text": "New lead!"}}`} />
       </div>
       <div className="card">
-        <h2>Letzte Aufrufe</h2>
+        <h2>Recent calls</h2>
         {calls.data?.length ? (
           <div className="cx-table">
             <table className="t">
@@ -872,7 +872,7 @@ function AllowApp({ conn, allow, setAllow }: { conn: Conn; allow: string[]; setA
                       <Badge tone="green">approved</Badge>
                     ) : (
                       <button className="btn small" onClick={() => setAllow([...allow, t.slug])}>
-                        + Freigeben
+                        + Grant access
                       </button>
                     )}
                   </div>
@@ -1039,7 +1039,7 @@ export function ComposioActionStep({ step, set, customFields }: { step: Json; se
             </div>
           ))}
           <button type="button" className="btn small secondary" onClick={() => set({ map: [...map, { from: '', to: '' }] })}>
-            + Zuordnung
+            + Mapping
           </button>
           <p className="muted small">Errors (for example, an app rejection) appear in the contact timeline. Temporary Composio outages are retried automatically. “Stop on error” in workflow settings ends the workflow after a failure.</p>
         </>

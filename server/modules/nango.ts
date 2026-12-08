@@ -510,7 +510,7 @@ export const nangoModule: Module = {
       const connected = [...new Set(connections(locationId).filter((c) => c.status === 'active').map((c) => String(c.integration)))].filter((k) => allow.some((a) => a.integration === k));
       if (!connected.length) return [];
       const mine = allow.filter((a) => connected.includes(a.integration));
-      const rules = mine.map((a) => `${a.integration}: ${a.methods.join('/')} ${a.path || '(alle Pfade)'}`);
+      const rules = mine.map((a) => `${a.integration}: ${a.methods.join('/')} ${a.path || '(all paths)'}`);
       // Read-only for the agent only when every allowed rule is GET-only (the allow-list enforces it).
       const readOnly = mine.every((a) => a.methods.length === 1 && a.methods[0] === 'GET');
       return [

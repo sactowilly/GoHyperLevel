@@ -108,13 +108,13 @@ export function LinesEditor({ lines, onChange, products, currency = 'EUR', defau
               <input inputMode="decimal" value={l.qty} onChange={(e) => set(i, { qty: e.target.value })} />
             </label>
             <label>
-              <span>Preis ({currency})</span>
+              <span>Price ({currency})</span>
               <input inputMode="decimal" value={l.price} onChange={(e) => set(i, { price: e.target.value })} />
             </label>
             <label>
               <span>Discount</span>
               <span className="line-disc">
-                <select aria-label="Rabattart" value={l.discount_type} onChange={(e) => set(i, { discount_type: e.target.value as LineDraft['discount_type'], discount_value: '0' })}>
+                <select aria-label="Discount type" value={l.discount_type} onChange={(e) => set(i, { discount_type: e.target.value as LineDraft['discount_type'], discount_value: '0' })}>
                   <option value="none">–</option>
                   <option value="percent">%</option>
                   <option value="amount">{currency}</option>
@@ -146,7 +146,7 @@ export function LinesEditor({ lines, onChange, products, currency = 'EUR', defau
               <button type="button" className="icon-btn" disabled={i === lines.length - 1} onClick={() => move(i, 1)} aria-label="Move down">
                 ↓
               </button>
-              <button type="button" className="icon-btn" onClick={() => onChange(lines.filter((_, j) => j !== i))} aria-label={`${label} entfernen`}>
+              <button type="button" className="icon-btn" onClick={() => onChange(lines.filter((_, j) => j !== i))} aria-label={`Remove ${label}`}>
                 ✕
               </button>
             </span>

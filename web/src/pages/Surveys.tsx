@@ -57,7 +57,7 @@ function Csat() {
                 <th>Rating</th>
                 <th>Ticket</th>
                 <th>Contact</th>
-                <th>Zuständig</th>
+                <th>Assigned to</th>
                 <th>Date</th>
               </tr>
             </thead>
@@ -141,7 +141,7 @@ function CampaignModal({ c, onClose, onSaved }: { c?: any; onClose: () => void; 
 function Responses({ c, onClose }: { c: any; onClose: () => void }) {
   const { data } = useLoad(() => api.get<any[]>(`/api/surveys/nps/${c.id}/responses`), [c.id]);
   return (
-    <Modal title={`Antworten: ${c.name}`} onClose={onClose} wide>
+    <Modal title={`Responses: ${c.name}`} onClose={onClose} wide>
       {!data ? (
         <Spinner />
       ) : data.length ? (
@@ -162,7 +162,7 @@ function Responses({ c, onClose }: { c: any; onClose: () => void }) {
           </tbody>
         </table>
       ) : (
-        <p className="muted">Noch keine Antworten.</p>
+        <p className="muted">No responses yet.</p>
       )}
     </Modal>
   );

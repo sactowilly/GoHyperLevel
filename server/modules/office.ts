@@ -269,7 +269,7 @@ export const officeModule: Module = {
       const rows = ctx.body?.rows;
       if (rows !== undefined && (!Array.isArray(rows) || !rows.every((r: unknown) => Array.isArray(r)))) throw bad("rows must be a list of rows");
       const bytes = blankFile(kind, { text, rows });
-      return fileOut(app, createFile(app, ctx, { kind, name, bytes, links: linked, message: 'Neu angelegt' }) as FileRow & Record<string, unknown>);
+      return fileOut(app, createFile(app, ctx, { kind, name, bytes, links: linked, message: 'Created' }) as FileRow & Record<string, unknown>);
     });
 
     router.get('/api/office/files/:id', 'location', (ctx) => {

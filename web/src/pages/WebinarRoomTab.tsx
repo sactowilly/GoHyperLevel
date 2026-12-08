@@ -77,7 +77,7 @@ export function RoomTab({ form, set, w }: TabProps) {
       <Section title="Questions, viewer count, and notices" tour="webinar-room">
         <Check checked={room.questions} onChange={(v) => set('settings.room.questions', v)} label="Viewers can send questions to the team (shown in Conversations, Chat channel)" />
         <Check checked={room.show_counter} onChange={(v) => set('settings.room.show_counter', v)} label="Show the room viewer count. This is always the actual count and cannot be inflated." />
-        <Check checked={room.scripted_enabled} onChange={(v) => set('settings.room.scripted_enabled', v)} label="Automatische Chat-Nachrichten zu bestimmten Zeitpunkten einblenden" />
+        <Check checked={room.scripted_enabled} onChange={(v) => set('settings.room.scripted_enabled', v)} label="Show automatic chat messages at scheduled times" />
         {room.scripted_enabled && (
           <div className="wb-list">
             <p className="muted small">Each message is marked “Automated message” in the room so it cannot be mistaken for a real viewer's post.</p>

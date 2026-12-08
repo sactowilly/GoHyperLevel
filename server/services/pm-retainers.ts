@@ -77,12 +77,12 @@ function cleanRetainer(app: App, loc: string, b: any, cur?: RetainerRow) {
   }
   if (b.hours_per_month !== undefined || !cur) out.hours_per_month = round2(num(b.hours_per_month, "Hours per month", 0.25, 744));
   if (b.price_cents !== undefined || !cur) out.price_cents = centsOf(b.price_cents, "Price per month");
-  if (b.overage_rate_cents !== undefined) out.overage_rate_cents = centsOf(b.overage_rate_cents || 0, 'Satz für Mehrstunden');
+  if (b.overage_rate_cents !== undefined) out.overage_rate_cents = centsOf(b.overage_rate_cents || 0, 'Overage rate');
   if (b.rollover !== undefined) {
     if (!(ROLLOVERS as readonly string[]).includes(b.rollover)) throw bad("Carry-over: none, capped or unlimited");
     out.rollover = b.rollover;
   }
-  if (b.rollover_max_hours !== undefined) out.rollover_max_hours = round2(num(b.rollover_max_hours || 0, 'Höchster Übertrag', 0, 10_000));
+  if (b.rollover_max_hours !== undefined) out.rollover_max_hours = round2(num(b.rollover_max_hours || 0, 'Maximum rollover hours', 0, 10_000));
   if (b.start_month !== undefined || !cur) {
     const m = b.start_month ? String(b.start_month) : thisMonth(app, loc);
     if (!isMonth(m)) throw bad("Start month as YYYY-MM");
@@ -317,7 +317,7 @@ export function closeMonth(app: App, loc: string, rid: string, b: { month?: stri
     app.db.run('DELETE FROM invoices WHERE id = ? AND location_id = ?', invoice.id, loc);
     throw e;
   }
-  app.services.audit?.({ action: 'pm.retainer.close', actor: actor.name, userId: actor.id, locationId: loc, entityId: r.id, summary: `Retainer „${r.name}“ ${preview.label}: ${preview.used_hours} Std. genutzt, ${preview.overage_hours} Std. Mehrstunden, Übertrag ${preview.carry_out_hours} Std.` });
+  app.services.audit?.({ action: 'pm.retainer.close', actor: actor.name, userId: actor.id, locationId: loc, entityId: r.id, summary: `Retainer “${r.name}” ${preview.label}: ${preview.used_hours} hours used, ${preview.overage_hours} hours overage, ${preview.carry_out_hours} hours rolled over.` });
   app.events.emit(loc, 'retainer.closed', { contactId, retainerId: r.id, month, invoiceId: invoice.id, used_hours: preview.used_hours, overage_hours: preview.overage_hours, carry_out_hours: preview.carry_out_hours });
   return { period: row, invoice: { id: invoice.id, total_cents: invoice.total_cents, subtotal_cents: invoice.subtotal_cents, status: invoice.status, contact_id: invoice.contact_id } };
 }

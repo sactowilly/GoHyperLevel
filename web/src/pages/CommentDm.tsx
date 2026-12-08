@@ -185,7 +185,7 @@ function RuleDialog({ rule, onClose, onSaved }: { rule?: any; onClose: () => voi
             <div className="cr-line" key={i}>
               <Select value={b.type} onChange={(v) => setBtn(i, { type: v as 'reply' | 'url' })} options={[['reply', 'Reply'], ['url', 'Link']]} />
               <Input value={b.title} className="grow" onChange={(v) => setBtn(i, { title: v })} maxLength={20} placeholder="Label" />
-              <Input value={b.value} className="grow" onChange={(v) => setBtn(i, { value: v })} placeholder={b.type === 'url' ? 'https://…' : 'Antworttext (leer = Beschriftung)'} />
+              <Input value={b.value} className="grow" onChange={(v) => setBtn(i, { value: v })} placeholder={b.type === 'url' ? 'https://…' : 'Reply text (blank = label)'} />
               <button type="button" className="btn small ghost" aria-label="Remove button" onClick={() => set({ buttons: r.buttons.filter((_, j) => j !== i) })}>
                 ✕
               </button>

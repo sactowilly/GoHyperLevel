@@ -113,7 +113,7 @@ export function TodoistSync() {
       </p>
       <div className="grid2">
         <Field label="Personal API token" hint="Todoist → Settings → Integrations → Developer → copy the API token (stored here encrypted)">
-          <Input type="password" value={token} onChange={setToken} placeholder={v.token_set ? `•••••••• ${v.token_hint} (gespeichert)` : ''} autoComplete="off" />
+          <Input type="password" value={token} onChange={setToken} placeholder={v.token_set ? `•••••••• ${v.token_hint} (saved)` : ''} autoComplete="off" />
         </Field>
         <div className="todoist-conn">
           {v.token_set && v.account ? (
@@ -252,7 +252,7 @@ export function TodoistSync() {
               <span className="muted">Not synced yet.</span>
             )}
           </p>
-          {counts.length > 0 && !st.last_error && <p className="muted small">Letzter Lauf: {counts.join(', ')}</p>}
+          {counts.length > 0 && !st.last_error && <p className="muted small">Last run: {counts.join(', ')}</p>}
           <p className="actions">
             <button className="btn secondary" disabled={!v.enabled || busy} onClick={() => runNow(false)}>
               {busy ? 'Syncing…' : "Sync now"}
@@ -278,7 +278,7 @@ export function TodoistSync() {
                 </div>
               </Field>
               <Field label="Client Secret">
-                <Input type="password" value={secret} onChange={setSecret} placeholder={v.webhook_secret_set ? '•••••••• (gespeichert)' : ''} autoComplete="off" />
+                <Input type="password" value={secret} onChange={setSecret} placeholder={v.webhook_secret_set ? '•••••••• (saved)' : ''} autoComplete="off" />
               </Field>
             </div>
             <p className="actions">

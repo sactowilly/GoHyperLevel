@@ -270,7 +270,7 @@ export const creatorPlansModule: Module = {
       const s = mustSub(ctx);
       if (!s.contact_id) throw bad("No contact has been assigned to the purchase yet");
       const on = ctx.body?.on !== false;
-      setAccess(s, on, on ? 'manuell fortgesetzt' : 'manuell pausiert');
+      setAccess(s, on, on ? 'manually resumed' : 'manually paused');
       auditLog(app, ctx, s.location_id, 'payment_plan.access', `Zugang ${on ? 'fortgesetzt' : 'pausiert'} (${s.plan_name})`, s.id);
       return subOut(db.get<PlanSub>('SELECT * FROM plan_subscriptions WHERE id = ?', s.id)!);
     });
@@ -636,7 +636,7 @@ ${plans.map((x) => radio(x.id, x.name || planLabel(x, p.currency), `${x.name ? `
           const msg = (e as Error).message.slice(0, 300);
           if (attempts >= 8) {
             db.run(`UPDATE plan_jobs SET status = 'failed', attempts = ?, error = ?, done_at = ? WHERE id = ?`, attempts, msg, now(), job.id);
-            auditLog(app, undefined, job.location_id, 'payment_plan.job_failed', `${job.kind} fehlgeschlagen: ${msg}`, job.plan_subscription_id);
+            auditLog(app, undefined, job.location_id, 'payment_plan.job_failed', `${job.kind} failed: ${msg}`, job.plan_subscription_id);
           } else db.run('UPDATE plan_jobs SET attempts = ?, error = ?, next_at = ? WHERE id = ?', attempts, msg, new Date(Date.now() + 2 ** attempts * 60_000).toISOString(), job.id);
         }
       }

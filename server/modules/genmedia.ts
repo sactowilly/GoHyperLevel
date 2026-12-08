@@ -284,7 +284,7 @@ export const genmediaModule: Module = {
       mkdirSync(dir, { recursive: true });
       const file = `${id(24)}${EXT[mime] ?? ''}`;
       writeFileSync(join(dir, file), buf);
-      const clean = (name || `datei${EXT[mime] ?? ''}`).replace(/[^\w.\- äöüÄÖÜß]+/g, '_').slice(0, 120);
+      const clean = (name || `file${EXT[mime] ?? ''}`).replace(/[^\w.\- äöüÄÖÜß]+/g, '_').slice(0, 120);
       db.insert('genmedia_files', { file, location_id: ctx.locationId, job_id: null, kind: 'input', name: clean, mime, size: buf.length, created_at: now() });
       return { file, name: clean, mime, size: buf.length, url: `${app.baseUrl()}/genmedia/f/${file}` };
     });
@@ -342,7 +342,7 @@ export const genmediaModule: Module = {
         'cache-control': 'public, max-age=31536000, immutable',
         'x-content-type-options': 'nosniff',
         'content-security-policy': "default-src 'none'; img-src 'self'; media-src 'self'; style-src 'unsafe-inline'",
-        'content-disposition': `${download ? 'attachment' : 'inline'}; filename="${slugify(row.name.replace(/\.[a-z0-9]+$/i, '')) || 'datei'}${EXT[row.mime] ?? ''}"`,
+        'content-disposition': `${download ? 'attachment' : 'inline'}; filename="${slugify(row.name.replace(/\.[a-z0-9]+$/i, '')) || 'file'}${EXT[row.mime] ?? ''}"`,
       };
       const range = parseRange(ctx.req.headers.range, size);
       if (range) {

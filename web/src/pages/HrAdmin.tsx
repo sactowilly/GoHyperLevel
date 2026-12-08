@@ -158,7 +158,7 @@ function EmployeeData({ employee, defaultState, states, onSaved }: { employee?: 
         <Field label="Manager (approves requests)">
           <Select value={f.manager_user_id} onChange={set('manager_user_id')} placeholder="– none –" options={userOpts} />
         </Field>
-        <Field label="CRM-Kontakt" hint="Allows workflows to reach this person">
+        <Field label="CRM contact" hint="Allows workflows to reach this person">
           <ContactPick value={f.contact} onChange={set('contact')} />
         </Field>
       </div>

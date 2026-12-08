@@ -54,7 +54,7 @@ export function CogneeAgencySetup() {
       <Field label="Cognee server URL" hint="For example, https://cognee.example.com or http://cognee:8000 on the same Docker network. Use plain HTTP only on a private network.">
         <Input value={f.base_url} onChange={(x) => set({ base_url: x })} placeholder="https://cognee.example.com" autoComplete="off" />
       </Field>
-      <Field label="Anmeldung">
+      <Field label="Sign-in">
         <Select value={f.auth_mode} onChange={(x) => set({ auth_mode: x, secret: '' })} options={[['password', 'Email and password (Cognee user for HyperLevel)'], ['api_key', 'API key (Cognee → /api/v1/auth/api-keys)']]} />
       </Field>
       {password && (
@@ -108,7 +108,7 @@ export function CogneeAgencySetup() {
       {test && <TestResult r={test} />}
       {v.configured && !test && v.last_test && (
         <p className="muted small">
-          Letzter Test {dt(v.last_test.at)}: {v.last_test.ok ? <Badge tone="green">ok</Badge> : <Badge tone="red">failed</Badge>} <PostureBadge state={v.posture?.state} />
+          Last test {dt(v.last_test.at)}: {v.last_test.ok ? <Badge tone="green">ok</Badge> : <Badge tone="red">failed</Badge>} <PostureBadge state={v.posture?.state} />
         </p>
       )}
       {v.configured && <CogneeOverview />}
@@ -285,7 +285,7 @@ function AccountDialog({ row, onClose }: { row: Json; onClose: () => void }) {
       <p>
         Current: {own ? <Badge tone="blue">Custom account ({row.account_label})</Badge> : <Badge>Agency account</Badge>}
       </p>
-      <Field label="Anmeldung">
+      <Field label="Sign-in">
         <Select value={mode} onChange={setMode} options={[['password', 'Email and password'], ['api_key', 'API key']]} />
       </Field>
       {mode === 'password' && (

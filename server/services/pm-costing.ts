@@ -347,7 +347,7 @@ export function listBudgets(app: App, loc: string) {
 /** Leitung of a sub-account: agency admins and members with the settings area. */
 export const managersOf = (app: App, loc: string) => membersWhere(app, loc, (u) => u.role === 'admin' || !u.permissions || u.permissions.includes('settings'));
 
-const fmtHours = (h: number) => `${round2(h).toLocaleString('en-GB')} Std.`;
+const fmtHours = (h: number) => `${round2(h).toLocaleString('en-GB')} hours`;
 const fmtEur = (c: number) => `${(c / 100).toLocaleString('en-GB', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} €`;
 
 /**
@@ -386,10 +386,10 @@ export function checkBudget(app: App, loc: string, projectId: string): { kind: '
     const mine = hits.filter((h) => h.kind === kind);
     if (!mine.length) continue;
     const top = mine[mine.length - 1];
-    const what = kind === 'hours' ? `${fmtHours(top.used)} von ${fmtHours(top.budget)}` : `${fmtEur(top.used)} von ${fmtEur(top.budget)}`;
-    const title = `Budget „${project.name}“: ${String(round1(top.percent)).replace('.', ',')} % ${kind === 'hours' ? 'der Stunden' : 'des Budgets'} verbraucht`;
+    const what = kind === 'hours' ? `${fmtHours(top.used)} of ${fmtHours(top.budget)}` : `${fmtEur(top.used)} of ${fmtEur(top.budget)}`;
+    const title = `Budget for “${project.name}”: ${round1(top.percent)}% of ${kind === 'hours' ? 'hours' : 'the budget'} used`;
     const stamp = now().slice(0, 16);
-    for (const u of people) notifyMember(app, { locationId: loc, userId: u, kind: 'budget', title, body: `${what} (Schwelle ${top.threshold} %)`, link: `/app/pm/${project.id}`, projectId: project.id, ref: `budget:${project.id}:${kind}:${top.threshold}:${stamp}`, area: kind === 'amount' ? 'payments' : 'tasks', push: 'payments' });
+    for (const u of people) notifyMember(app, { locationId: loc, userId: u, kind: 'budget', title, body: `${what} (threshold ${top.threshold}%)`, link: `/app/pm/${project.id}`, projectId: project.id, ref: `budget:${project.id}:${kind}:${top.threshold}:${stamp}`, area: kind === 'amount' ? 'payments' : 'tasks', push: 'payments' });
     app.services.audit?.({ action: 'pm.budget.threshold', actor: 'System', locationId: loc, entityId: project.id, summary: `${title} – ${what}` });
   }
   for (const h of hits) {
@@ -482,7 +482,7 @@ export function profitability(app: App, loc: string, f: ProfitFilter, retainers:
     const k = projectId ?? '-';
     if (clientCache.has(k)) return clientCache.get(k)!;
     const p = projectId ? projects.get(projectId) : undefined;
-    let out = { key: '-', label: 'Ohne Kunde' };
+    let out = { key: '-', label: 'No customer' };
     const cid = p ? projectContact(app, loc, p) : null;
     if (cid) out = { key: `c:${cid}`, label: nameOfContact(cid) };
     else if (p?.company_id) {
@@ -535,7 +535,7 @@ export function profitability(app: App, loc: string, f: ProfitFilter, retainers:
     if (!i || i.void) continue;
     let r: ProfitRow;
     if (p.project_id && projects.has(p.project_id)) r = projectRow(p.project_id);
-    else if (group === 'client') r = p.contact_id ? rowOf(`c:${p.contact_id}`, nameOfContact(p.contact_id)) : rowOf('-', 'Ohne Kunde');
+    else if (group === 'client') r = p.contact_id ? rowOf(`c:${p.contact_id}`, nameOfContact(p.contact_id)) : rowOf('-', 'No customer');
     else r = rowOf(`r:${p.retainer_id}`, `Retainer „${p.name}“`);
     r.revenue_invoiced_cents += i.subtotal_cents;
   }
@@ -575,11 +575,11 @@ export function profitability(app: App, loc: string, f: ProfitFilter, retainers:
   return { group, from: f.from ?? null, to: f.to ?? null, rows: list, totals };
 }
 
-const money = (c: number) => (c / 100).toFixed(2).replace('.', ',');
-const dec = (n: number) => n.toFixed(2).replace('.', ',');
+const money = (c: number) => (c / 100).toFixed(2);
+const dec = (n: number) => n.toFixed(2);
 
 export function profitCsv(report: ReturnType<typeof profitability>): string[][] {
-  const head = [report.group === 'client' ? "Customer" : "Project", "Hours", 'davon abrechenbar', 'Umsatz abgerechnet (EUR)', 'Umsatz offen (EUR)', 'Umsatz gesamt (EUR)', 'Kosten Zeit (EUR)', 'Fremdkosten (EUR)', 'Kosten gesamt (EUR)', 'Marge (EUR)', 'Marge (%)'];
+  const head = [report.group === 'client' ? "Customer" : "Project", "Hours", 'Billable hours', 'Billed revenue (EUR)', 'Unbilled revenue (EUR)', 'Total revenue (EUR)', 'Time cost (EUR)', 'External costs (EUR)', 'Total costs (EUR)', 'Margin (EUR)', 'Margin (%)'];
   const line = (label: string, r: Omit<ProfitRow, 'key' | 'label'> | typeof report.totals) => [label, dec(r.hours), dec(r.billable_hours), money(r.revenue_invoiced_cents), money(r.revenue_unbilled_cents), money(r.revenue_cents), money(r.time_cost_cents), money(r.external_cost_cents), money(r.cost_cents), money(r.margin_cents), r.margin_percent === null ? '' : dec(r.margin_percent)];
   return [head, ...report.rows.map((r) => line(r.label, r)), line("Total", report.totals)];
 }

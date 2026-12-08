@@ -189,7 +189,7 @@ function NewKeyModal({ created, mcpUrl, agency, onClose }: { created: any; mcpUr
       <Snippet text={created.key} />
       <p>
         <button className="btn secondary" onClick={async () => setRes(await act(() => api.post(agency ? '/api/agency/ai-tools/test' : '/api/ai-tools/test', { key: created.key })))}>
-          Verbindung testen
+          Test connection
         </button>
       </p>
       <TestResult r={res} />

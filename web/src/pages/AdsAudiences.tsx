@@ -243,7 +243,7 @@ export function LeadFormModal({ onClose, onCreated }: { onClose: () => void; onC
           <Input value={f.privacy_url} onChange={(v) => set('privacy_url', v)} placeholder="https://" />
         </Field>
       </div>
-      <h3>Fragen</h3>
+      <h3>Questions</h3>
       <div className="ads-langs">
         {STANDARD.map(([k, label]) => (
           <Check key={k} checked={std.includes(k)} onChange={(v) => setStd(v ? [...std, k] : std.filter((x) => x !== k))} label={label} />
@@ -366,7 +366,7 @@ export function AdsLeads() {
               <thead>
                 <tr>
                   <th>Form</th>
-                  <th>Fragen</th>
+                  <th>Questions</th>
               <th>Created</th>
                   <th />
                 </tr>

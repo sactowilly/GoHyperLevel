@@ -344,7 +344,7 @@ function Movements({ articles, places, onChange }: { articles: any[]; places: an
         </div>
         <div style={{ marginLeft: 'auto', marginBottom: 12 }}>
           <button className="btn" data-tour="inv-book" onClick={() => setModal(true)}>
-            Bewegung buchen
+            Record stock movement
           </button>
         </div>
       </div>
@@ -570,7 +570,7 @@ function OrderEditor({ order, articles, onClose, onDone }: { order?: any; articl
             <tr>
               <th>Items</th>
               <th style={{ width: 110 }}>Menge</th>
-              <th style={{ width: 130 }}>Preis je Einheit (€)</th>
+              <th style={{ width: 130 }}>Price per unit (€)</th>
               <th />
             </tr>
           </thead>

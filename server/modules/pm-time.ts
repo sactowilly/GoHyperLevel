@@ -80,9 +80,9 @@ export const pmTimeModule: Module = {
     });
     router.get('/api/pm/time/export.csv', 'location', (ctx): RawResult => {
       const entries = listEntries(app, ctx.locationId, { ...timeFilter(ctx.query), limit: 5000 }, viewerOf(ctx));
-      const rows = entries.map((e) => [e.day, e.user_name, e.project_name, e.task_title, e.note, (e.seconds / 3600).toFixed(2).replace('.', ','), e.billable ? 'ja' : 'nein', e.approval, e.invoice_number ?? '']);
+      const rows = entries.map((e) => [e.day, e.user_name, e.project_name, e.task_title, e.note, (e.seconds / 3600).toFixed(2), e.billable ? 'yes' : 'no', e.approval, e.invoice_number ?? '']);
       const body = '\uFEFF' + toCsv([["Date", 'Person', "Project", "Task", "Note", "Hours", "Billable", "Approval", "Invoice"], ...rows]);
-      return { __raw: true, status: 200, headers: { 'content-type': 'text/csv; charset=utf-8', 'content-disposition': 'attachment; filename="zeiten.csv"' }, body };
+      return { __raw: true, status: 200, headers: { 'content-type': 'text/csv; charset=utf-8', 'content-disposition': 'attachment; filename="timesheet.csv"' }, body };
     });
 
     // --- timesheets -----------------------------------------------------------------------------------

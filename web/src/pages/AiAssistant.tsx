@@ -183,13 +183,13 @@ export function AiSettings() {
       )}
       {tab === 'knowledge' && (
         <div className="card" data-tour="ai-knowledge">
-          <h2>Fragen & Antworten</h2>
+          <h2>Questions & answers</h2>
           <p className="muted small">The assistant treats only this information as fact. It will pass other questions to your team.</p>
           {s.knowledge.map((k: any, i: number) => (
             <div key={i} className="ai-qa">
               <Input value={k.q} onChange={(v) => set({ knowledge: s.knowledge.map((x: any, j: number) => (j === i ? { ...x, q: v } : x)) })} placeholder="Question, for example: How much does a website cost?" />
-              <Textarea value={k.a} onChange={(v) => set({ knowledge: s.knowledge.map((x: any, j: number) => (j === i ? { ...x, a: v } : x)) })} rows={2} placeholder="Antwort" />
-              <button className="icon-btn" aria-label="Frage entfernen" onClick={() => set({ knowledge: s.knowledge.filter((_: any, j: number) => j !== i) })}>
+              <Textarea value={k.a} onChange={(v) => set({ knowledge: s.knowledge.map((x: any, j: number) => (j === i ? { ...x, a: v } : x)) })} rows={2} placeholder="Answer" />
+              <button className="icon-btn" aria-label="Remove question" onClick={() => set({ knowledge: s.knowledge.filter((_: any, j: number) => j !== i) })}>
                 ✕
               </button>
             </div>
@@ -436,10 +436,10 @@ export function AiPanel({ conversationId, refreshKey }: { conversationId: string
       </h3>
       {d.bot_mode !== 'off' && (
         <section>
-          <div className="muted small">Live-Chat-Bot</div>
+          <div className="muted small">Live chat bot</div>
           {d.bot_status === 'active' && (
             <p>
-              <Badge tone="green">active</Badge> <span className="small muted">{d.bot_replies} Antworten</span>
+              <Badge tone="green">active</Badge> <span className="small muted">{d.bot_replies} responses</span>
             </p>
           )}
           {d.bot_status === 'handoff' && (
@@ -555,7 +555,7 @@ export function AiTextStep({ step, set, customFields }: { step: any; set: (p: an
         </Field>
       )}
       {target === 'email_draft' && (
-        <Field label="Betreff (Platzhalter erlaubt)">
+        <Field label="Subject (placeholders allowed)">
           <Input value={step.subject} onChange={(v) => set({ subject: v })} />
         </Field>
       )}

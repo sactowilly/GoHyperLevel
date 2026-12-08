@@ -298,8 +298,8 @@ function Members({ members, onChange, people, weighted, label, calId, onLinked }
                 <strong>{m.name}</strong>
                 {p?.me && <span className="muted"> (me)</span>}
                 <div className="tc-conn">
-                  {conn.google && <Badge tone="green">Google verbunden</Badge>}
-                  {conn.microsoft && <Badge tone="green">Outlook verbunden</Badge>}
+                  {conn.google && <Badge tone="green">Google connected</Badge>}
+                  {conn.microsoft && <Badge tone="green">Outlook connected</Badge>}
                   {!conn.google && !conn.microsoft && <Badge tone="yellow">No calendar connected — only appointments here count</Badge>}
                   {(conn.google || conn.microsoft) && !linked && <Badge tone="gray">Not linked to this calendar yet</Badge>}
                 </div>
@@ -311,7 +311,7 @@ function Members({ members, onChange, people, weighted, label, calId, onLinked }
               <button type="button" className="tx-btn" aria-label={`Move ${m.name} up`} disabled={i === 0} onClick={() => onChange(members.flatMap((x, j) => (j === i - 1 ? [members[i], x] : j === i ? [] : [x])))}>
                 <Icon name="up" size={16} />
               </button>
-              <button type="button" className="tx-btn danger" aria-label={`${m.name} entfernen`} onClick={() => onChange(members.filter((_, j) => j !== i))}>
+              <button type="button" className="tx-btn danger" aria-label={`Remove ${m.name}`} onClick={() => onChange(members.filter((_, j) => j !== i))}>
                 <Icon name="trash" size={16} />
               </button>
             </div>
@@ -497,7 +497,7 @@ export function RoutingForms({ calendars }: { calendars: any[] }) {
                   {r.name} {!r.active && <Badge>inactive</Badge>}
                 </h2>
                 <span className="muted">
-                  „{r.question}“ · {r.options.length} Antworten
+                  “{r.question}” · {r.options.length} responses
                 </span>
               </div>
               <div className="actions">
@@ -565,7 +565,7 @@ function RouteEditor({ route, calendars, onClose, onSaved }: { route: any; calen
         <Field label="Einleitung (optional)">
           <Textarea value={r.intro} onChange={(v) => setR({ ...r, intro: v })} rows={2} />
         </Field>
-        <h3 className="tx-h">Antworten</h3>
+        <h3 className="tx-h">Responses</h3>
         {r.options.map((o: any, i: number) => (
           <div key={o.id ?? i} className="tc-route-opt">
             <Input value={o.label} aria-label={`Answer ${i + 1}`} placeholder="e.g. I’d like a quote" onChange={(v) => setOpt(i, { label: v })} />

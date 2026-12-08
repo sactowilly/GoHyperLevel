@@ -247,7 +247,7 @@ const Chips = ({ items, onRemove }: { items: { label: string; key: string }[]; o
     {items.map((i) => (
       <span key={i.key} className="tag">
         {i.label}
-        <button type="button" onClick={() => onRemove(i.key)} aria-label={`${i.label} entfernen`}>
+        <button type="button" onClick={() => onRemove(i.key)} aria-label={`Remove ${i.label}`}>
           ×
         </button>
       </span>
@@ -393,7 +393,7 @@ function ListEditor({ label, hint, values, onChange, max, perItem, min }: { labe
         ))}
         {rows.length < max && (
           <button type="button" className="btn small secondary" onClick={() => onChange([...rows, ''])}>
-            + weitere
+            + more
           </button>
         )}
       </div>

@@ -99,7 +99,7 @@ function Check({ row }: { row: ListRow }) {
 }
 
 function ListView({ v }: { v: Extract<View, { kind: 'list' }> }) {
-  if (!v.rows.length) return <Quiet text={v.empty ?? 'Nichts zu zeigen.'} />;
+  if (!v.rows.length) return <Quiet text={v.empty ?? 'Nothing to show.'} />;
   return (
     <div className="bd-list">
       <ul>
@@ -129,7 +129,7 @@ function ListView({ v }: { v: Extract<View, { kind: 'list' }> }) {
 }
 
 function TableView({ v }: { v: Extract<View, { kind: 'table' }> }) {
-  if (!v.rows.length) return <Quiet text={v.empty ?? 'Nichts zu zeigen.'} />;
+  if (!v.rows.length) return <Quiet text={v.empty ?? 'Nothing to show.'} />;
   return (
     <div className="bd-table-wrap">
       <table className="bd-table">

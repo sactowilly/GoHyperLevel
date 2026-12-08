@@ -741,7 +741,7 @@ function MailReply({ conversationId, info, contact, onDone }: { conversationId: 
           {files.map((x, i) => (
             <span key={i} className="chip small">
               <Icon name="file" size={12} /> {x.filename} <span className="muted">{size(x.size)}</span>
-              <button type="button" className="icon-btn" aria-label={`${x.filename} entfernen`} onClick={() => setFiles(files.filter((_, j) => j !== i))}>
+              <button type="button" className="icon-btn" aria-label={`Remove ${x.filename}`} onClick={() => setFiles(files.filter((_, j) => j !== i))}>
                 ✕
               </button>
             </span>

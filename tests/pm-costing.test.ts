@@ -20,9 +20,9 @@ describe('pure maths', () => {
     const lines = retainerLines({ name: 'Wartung', price_cents: 150000, overage_rate_cents: 9000 }, over, '2026-09');
     expect(lines).toEqual([
       expect.objectContaining({ name: 'Retainer „Wartung“ – September 2026', qty: 1, price_cents: 150000 }),
-      expect.objectContaining({ name: 'Mehrstunden September 2026', qty: 1.75, price_cents: 9000, unit: 'HUR' }),
+      expect.objectContaining({ name: 'Overage hours September 2026', qty: 1.75, price_cents: 9000, unit: 'HUR' }),
     ]);
-    expect(lines[0].description).toContain('Übertrag 2,5 Std.');
+    expect(lines[0].description).toContain('Rollover: 2.5 hours');
     // no overage rate: no overage line
     expect(retainerLines({ name: 'X', price_cents: 1, overage_rate_cents: 0 }, over, '2026-09')).toHaveLength(1);
   });
@@ -94,7 +94,7 @@ describe('project budgets', () => {
     const notes = t.app.db.all<any>(`SELECT * FROM pm_notifications WHERE kind = 'budget' AND project_id = ?`, proj.id);
     expect(notes.length).toBeGreaterThan(0);
     expect(notes[0]).toMatchObject({ link: `/app/pm/${proj.id}` });
-    expect(notes[0].title).toContain('85 % der Stunden');
+    expect(notes[0].title).toContain('85% of hours used');
     expect(t.app.db.get<any>(`SELECT COUNT(*) AS n FROM audit_log WHERE action = 'pm.budget.threshold' AND entity_id = ?`, proj.id).n).toBe(1);
 
     await log(proj.id, 30); // 90 %: nothing new
@@ -195,7 +195,7 @@ describe('retainers', () => {
     const ret = (await api().post('/api/pm/billing/retainers', { name: 'Auto', project_id: proj.id, hours_per_month: 5, price_cents: 50000, start_month: M1, auto_close: true })).data;
     const r = await api().post(`/api/pm/billing/retainers/${ret.id}/close`, {});
     expect(r.status).toBe(409);
-    expect(r.data.error).toContain("not permitted");
+    expect(r.data.error).toContain("not approved yet");
     expect(t.app.services.pmRetainers.autoClose()).toBe(0);
     await api().put('/api/pm/settings', { approval_required: false });
     expect(t.app.services.pmRetainers.autoClose()).toBe(1);
@@ -228,8 +228,8 @@ describe('profitability', () => {
     const csv = await api().raw(`/api/pm/billing/profitability/export.csv?project_id=${proj.id}`, { headers: { cookie: api().cookie, 'x-location-id': p.A } });
     expect(csv.status).toBe(200);
     const text = await csv.text();
-    expect(text).toContain('Marge-Projekt,"5,00","5,00","300,00","200,00","500,00","200,00","50,00","250,00","250,00","50,00"');
-    expect(text.split('\r\n')[0]).toContain('Marge (%)');
+    expect(text).toContain('Marge-Projekt,5.00,5.00,300.00,200.00,500.00,200.00,50.00,250.00,250.00,50.00');
+    expect(text.split('\r\n')[0]).toContain('Margin (%)');
   });
 });
 

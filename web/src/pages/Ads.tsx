@@ -238,7 +238,7 @@ function AccountCard({ a, onChange }: { a: any; onChange: () => void }) {
         {FIELDS[a.platform].map(([k, label, secret, hint]) => (
           <Field key={k} label={label} hint={hint}>
             {secret ? (
-              <Input type="password" autoComplete="off" value={f[k] ?? ''} onChange={(v) => set(k, v)} placeholder={a.secrets[k] ? '•••••• gespeichert' : ''} />
+              <Input type="password" autoComplete="off" value={f[k] ?? ''} onChange={(v) => set(k, v)} placeholder={a.secrets[k] ? '•••••• saved' : ''} />
             ) : (
               <Input value={val(k)} onChange={(v) => set(k, v)} />
             )}
@@ -254,7 +254,7 @@ function AccountCard({ a, onChange }: { a: any; onChange: () => void }) {
               <Input value={val('pixel_id')} onChange={(v) => set('pixel_id', v)} />
             </Field>
             <Field label="CAPI token (optional)" hint="Leave blank to use the access token above">
-              <Input type="password" autoComplete="off" value={f.capi_token ?? ''} onChange={(v) => set('capi_token', v)} placeholder={a.secrets.capi_token ? '•••••• gespeichert' : ''} />
+              <Input type="password" autoComplete="off" value={f.capi_token ?? ''} onChange={(v) => set('capi_token', v)} placeholder={a.secrets.capi_token ? '•••••• saved' : ''} />
             </Field>
             <Field label="Test code (optional)" hint="From Events Manager; for testing only">
               <Input value={val('test_event_code')} onChange={(v) => set('test_event_code', v)} />
@@ -273,7 +273,7 @@ function AccountCard({ a, onChange }: { a: any; onChange: () => void }) {
             <button className="btn secondary" disabled={busy} onClick={() => run(() => api.post(`/api/ads/accounts/${a.platform}/test`, {}).then((r) => (r ? { ...r, ok: true } : r)), 'Connection successful')}>
               Test connection
             </button>
-            <button className="btn secondary" disabled={busy} onClick={() => run(() => api.post('/api/ads/sync', { platform: a.platform, days: 30 }), 'Letzte 30 Tage abgerufen')}>
+            <button className="btn secondary" disabled={busy} onClick={() => run(() => api.post('/api/ads/sync', { platform: a.platform, days: 30 }), 'Last 30 days retrieved')}>
               <Icon name="refresh" /> 30 Tage abrufen
             </button>
             <button className="btn ghost" disabled={busy} onClick={() => confirmAsk('Disconnect and delete saved ad data?') && run(() => api.del(`/api/ads/accounts/${a.platform}`), "Disconnected")}>

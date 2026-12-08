@@ -98,7 +98,7 @@ function Overview({ st }: { st: any }) {
       <SortableGrid id="acc-stats" className="stats" data-tour="acc-stats">
         <Stat label={`Income ${year}`} value={money(s?.income_cents ?? 0)} sub="net, by posting date" />
         <Stat label={`Expenses ${year}`} value={money(s?.expenses_cents ?? 0)} />
-        <Stat label="Result" value={signedMoney(s?.result_cents ?? 0)} sub={`${s?.entries ?? 0} Buchungen`} />
+        <Stat label="Result" value={signedMoney(s?.result_cents ?? 0)} sub={`${s?.entries ?? 0} transactions`} />
         <Stat label="Open receivables" value={money(s?.open_receivables_cents ?? 0)} />
         <Stat label="Open payables" value={money(s?.open_payables_cents ?? 0)} />
       </SortableGrid>
@@ -559,7 +559,7 @@ function NewEntry({ accounts, lockedThrough, onClose, onDone }: { accounts: any[
             <tr>
               <th>Debit</th>
               <th>Credit</th>
-              <th>Betrag (€, brutto)</th>
+              <th>Amount (€ gross)</th>
               <th>Tax</th>
               <th />
             </tr>
@@ -606,7 +606,7 @@ function NewEntry({ accounts, lockedThrough, onClose, onDone }: { accounts: any[
 function EntryView({ entry, accounts, onClose }: { entry: any; accounts: any[]; onClose: () => void }) {
   const name = (n: string) => accounts.find((a) => a.number === n)?.name ?? '';
   return (
-    <Modal wide title={`Buchung ${entry.number}`} onClose={onClose}>
+    <Modal wide title={`Transaction ${entry.number}`} onClose={onClose}>
       <div className="grid2">
         <p>
           <strong>{entry.text}</strong>
@@ -660,7 +660,7 @@ function StornoModal({ entry, onClose, onDone }: { entry: any; onClose: () => vo
   const [date, setDate] = useState(ymdLocal());
   return (
     <Modal
-      title={`Buchung ${entry.number} stornieren`}
+      title={`Reverse transaction ${entry.number}`}
       onClose={onClose}
       footer={
         <>

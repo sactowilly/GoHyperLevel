@@ -66,7 +66,7 @@ export const inboxSpamModule: Module = {
         else db.insert('blocked_contacts', { id: id(), location_id: locationId, contact_id: contactId, reason, note, source: o.source, blocked_by: o.by ?? null, created_at: now() });
         for (const c of db.all<{ id: string }>('SELECT id FROM conversations WHERE location_id = ? AND contact_id = ?', locationId, contactId)) archiveConversation(c.id);
       });
-      if (!cur) logActivity(app, locationId, contactId, 'contact.blocked', `Als ${REASON_TEXT[reason]} markiert und blockiert`);
+      if (!cur) logActivity(app, locationId, contactId, 'contact.blocked', `Marked and blocked as ${REASON_TEXT[reason]}`);
       return { ...blockOf(locationId, contactId), blocked: true };
     };
     const unblock = (locationId: string, contactId: string) => {
@@ -159,7 +159,7 @@ export const inboxSpamModule: Module = {
         },
         run: (run, step, vars) => {
           block(run.location_id, run.contact_id, { reason: step.reason, note: text(step.note, vars), source: 'workflow' });
-          return { result: `Blockiert (${REASON_TEXT[BLOCK_REASONS.includes(step.reason) ? step.reason : 'spam']})` };
+          return { result: `Blocked (${REASON_TEXT[BLOCK_REASONS.includes(step.reason) ? step.reason : 'spam']})` };
         },
       },
       {
@@ -174,7 +174,7 @@ export const inboxSpamModule: Module = {
           fields: [],
           sample: {},
         },
-        run: (run) => ({ result: unblock(run.location_id, run.contact_id) ? "Unblocked" : 'War nicht blockiert' }),
+        run: (run) => ({ result: unblock(run.location_id, run.contact_id) ? "Unblocked" : 'Was not blocked' }),
       },
     ];
     registerActions(app, steps);

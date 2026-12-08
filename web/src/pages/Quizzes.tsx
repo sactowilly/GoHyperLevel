@@ -81,7 +81,7 @@ function QuestionEditor({ q, i, n, set, move, remove }: { q: Q; i: number; n: nu
               <label className="check" title="Correct answer">
                 <input type={q.kind === 'single' ? 'radio' : 'checkbox'} name={`q${i}`} checked={o.correct} onChange={(e) => setOpt(k, { correct: e.target.checked })} aria-label={`Answer ${k + 1} is correct`} />
               </label>
-              <Input value={o.text} className="grow" onChange={(v) => setOpt(k, { text: v })} placeholder={`Antwort ${k + 1}`} maxLength={300} />
+              <Input value={o.text} className="grow" onChange={(v) => setOpt(k, { text: v })} placeholder={`Answer ${k + 1}`} maxLength={300} />
               {q.options.length > 2 && (
                 <button className="btn small ghost" aria-label="Remove answer" onClick={() => set({ options: q.options.filter((_, j) => j !== k) })}>
                   ✕

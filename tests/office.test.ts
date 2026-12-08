@@ -152,7 +152,7 @@ describe('files and versions', () => {
     expect(list.map((v: any) => [v.version, v.author_name, v.author_kind, v.message])).toEqual([
       [3, 'Maria Muster', 'user', 'Meine Fassung'],
       [2, 'Chef', 'user', 'Kapitel 2'],
-      [1, 'Chef', 'user', 'Neu angelegt'],
+      [1, 'Chef', 'user', 'Created'],
     ]);
     expect(() => t.app.db.run('UPDATE office_versions SET message = ? WHERE file_id = ?', 'manipulated', doc.id)).toThrow(/immutable/);
     const restored = await admin('POST', `/api/office/files/${doc.id}/versions/2/restore`);

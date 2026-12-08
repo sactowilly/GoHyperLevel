@@ -131,7 +131,7 @@ function Addons() {
           <N p={`pricing.addons.${i}.price`} label="Price" />
           <N p={`pricing.addons.${i}.take_rate`} label="Take rate" />
           <Chk p={`pricing.addons.${i}.per_unit`} label="Per unit" />
-          <Remove label={`Add-on ${a.name} entfernen`} onClick={() => update((x) => void x.pricing.addons.splice(i, 1))} />
+          <Remove label={`Remove add-on ${a.name}`} onClick={() => update((x) => void x.pricing.addons.splice(i, 1))} />
         </div>
       ))}
       <button type="button" className="btn secondary small" disabled={list.length >= 12} onClick={() => update((x) => void x.pricing.addons.push({ name: `Add-on ${x.pricing.addons.length + 1}`, price: 19, take_rate: 10, per_unit: false }))}>
@@ -250,7 +250,7 @@ function Methods() {
         <div className="calc-plan slim" role="group" aria-label={`Payment method ${m.label}`} key={i}>
           <div className="calc-plan-head">
             <T p={`costs.variable.payment.methods.${i}.label`} label="Payment method" />
-            <Remove label={`${m.label} entfernen`} onClick={() => update((x) => void x.costs.variable.payment.methods.splice(i, 1))} />
+            <Remove label={`Remove ${m.label}`} onClick={() => update((x) => void x.costs.variable.payment.methods.splice(i, 1))} />
           </div>
           <div className="calc-grid-f">
             <N p={`costs.variable.payment.methods.${i}.share`} label="Share" />

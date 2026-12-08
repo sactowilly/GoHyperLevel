@@ -280,7 +280,7 @@ function AgencyCard() {
           <Input value={f['meta.app_id'] ?? data.meta.app_id} onChange={(v) => set('meta.app_id', v)} />
         </Field>
         <Field label="App-Secret">
-          <Input type="password" autoComplete="off" value={f['meta.app_secret'] ?? ''} onChange={(v) => set('meta.app_secret', v)} placeholder={data.meta.secret_set ? '•••••• gespeichert' : ''} />
+          <Input type="password" autoComplete="off" value={f['meta.app_secret'] ?? ''} onChange={(v) => set('meta.app_secret', v)} placeholder={data.meta.secret_set ? '•••••• saved' : ''} />
         </Field>
       </div>
       <p className="small muted">Valid OAuth redirect URI (Facebook Login → Settings):</p>
@@ -295,7 +295,7 @@ function AgencyCard() {
       <h3>Google Ads</h3>
       <div className="grid2">
         <Field label="Developer-Token" hint="Google Ads (Verwaltungskonto) → Tools → API-Center">
-          <Input type="password" autoComplete="off" value={f['google.developer_token'] ?? ''} onChange={(v) => set('google.developer_token', v)} placeholder={data.google.developer_token_set ? '•••••• gespeichert' : ''} />
+          <Input type="password" autoComplete="off" value={f['google.developer_token'] ?? ''} onChange={(v) => set('google.developer_token', v)} placeholder={data.google.developer_token_set ? '•••••• saved' : ''} />
         </Field>
         <Field label="Manager account ID (MCC, optional)" hint="Only if customer accounts are under a manager account">
           <Input value={f['google.login_customer_id'] ?? data.google.login_customer_id} onChange={(v) => set('google.login_customer_id', v)} placeholder="123-456-7890" />

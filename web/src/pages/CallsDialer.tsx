@@ -283,7 +283,7 @@ function Session({ list, onBack }: { list: any; onBack: () => void }) {
         <Spinner />
       ) : item ? (
         <div className="cr-panels two">
-          <Panel title="Aktueller Kontakt" tour="dialer-contact">
+          <Panel title="Current contact" tour="dialer-contact">
             <div className="tl-stage">
               <div className="tl-contact">
                 <h3>{item.contact.name}</h3>

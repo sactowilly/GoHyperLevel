@@ -117,7 +117,7 @@ function DeliveryDetail({ id, onClose, onChange }: { id: string; onClose: () => 
           <pre className="hook-pre">{JSON.stringify(x.payload, null, 2)}</pre>
           {x.response_body ? (
             <>
-              <h3 className="integ-h">Antwort</h3>
+              <h3 className="integ-h">Response</h3>
               <pre className="hook-pre">{x.response_body}</pre>
             </>
           ) : null}

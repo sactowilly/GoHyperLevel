@@ -106,7 +106,7 @@ function ApkUpload({ current, onDone }: { current: any; onDone: () => void }) {
         Signed release APK for <code>{cfg.data?.effective_package_name ?? 'org.gohigh.android'}</code>. It will be available immediately at <a href="/android">/android</a>, and the app will notify users about the update.
         {current ? ` Current version: ${current.version_name} (${current.version_code}).` : ''}
       </p>
-      <Field label="APK-Datei">
+      <Field label="APK file">
         <input ref={file} type="file" accept=".apk,application/vnd.android.package-archive" />
       </Field>
       <div className="row">

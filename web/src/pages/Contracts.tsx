@@ -140,7 +140,7 @@ function ContactPick({ value, onChange, disabled }: { value: string | null; onCh
     );
   return (
     <>
-      <Input value={q} onChange={setQ} placeholder="Kontakt suchen…" />
+      <Input value={q} onChange={setQ} placeholder="Search contacts…" />
       {found.map((c) => (
         <a key={c.id} href="#" style={{ display: 'block' }} onClick={(e) => (e.preventDefault(), onChange(c.id), setQ(''))}>
           {name(c)} <span className="muted">{c.email}</span>

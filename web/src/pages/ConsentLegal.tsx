@@ -158,7 +158,7 @@ export function LegalWizard() {
         <h3>Privacy</h3>
         <div className="grid2">
           <Field label="Data protection officer (name)" hint="Only if one has been appointed."><Input value={p.dpo_name} onChange={(v) => set({ dpo_name: v })} /></Field>
-          <Field label="Kontakt Datenschutz (E-Mail)"><Input value={p.dpo_email} onChange={(v) => set({ dpo_email: v })} /></Field>
+          <Field label="Privacy contact (email)"><Input value={p.dpo_email} onChange={(v) => set({ dpo_email: v })} /></Field>
           <Field label="Hosting / server location"><Input value={p.hosting} onChange={(v) => set({ hosting: v })} placeholder="e.g. hosting provider, data center in Germany" /></Field>
           <Field label="Supervisory authority"><Input value={p.supervisory} onChange={(v) => set({ supervisory: v })} placeholder="e.g. regional data protection authority" /></Field>
         </div>
@@ -226,7 +226,7 @@ export function LegalWizard() {
           <div className="grid2">
             <Field label="Provider"><Select value={p.external.provider} onChange={(v) => set({ external: { ...p.external, provider: v } })} options={[['erecht24', 'eRecht24']]} /></Field>
             <Field label="Project ID"><Input value={p.external.project} onChange={(v) => set({ external: { ...p.external, project: v } })} /></Field>
-            <Field label="API-Schlüssel" hint="Stored encrypted and never shown again."><Input type="password" value={p.external.apiKey} onChange={(v) => set({ external: { ...p.external, apiKey: v } })} /></Field>
+            <Field label="API key" hint="Stored encrypted and never shown again."><Input type="password" value={p.external.apiKey} onChange={(v) => set({ external: { ...p.external, apiKey: v } })} /></Field>
           </div>
         )}
         <p><button className="btn secondary" onClick={save}>Save</button></p>

@@ -650,7 +650,7 @@ export function ObjectStep({ step, set }: { step: any; set: (p: any) => void }) 
       )}
       {object && step.type === 'associate_records' && (
         <>
-          <Field label="Datensatz finden">
+          <Field label="Find record">
             <Select value={step.target ?? 'match'} onChange={(v) => set({ target: v })} options={[['match', 'Match a property'], ['trigger', 'Record from the trigger']]} />
           </Field>
           {(step.target ?? 'match') === 'match' && (

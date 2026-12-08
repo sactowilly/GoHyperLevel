@@ -256,7 +256,7 @@ export function QuoteEditor({ id, onClose, onChanged }: { id: string; onClose: (
               <Field label="Deposit type">
                 <Select value={f.payment.type} onChange={(v) => setP({ type: v, value: v === 'amount' ? '0.00' : '30' })} options={[['percent', 'Percent of total'], ['amount', 'Fixed net amount']]} />
               </Field>
-              <Field label={f.payment.type === 'percent' ? "Percent" : `Betrag netto (${cur})`}>
+              <Field label={f.payment.type === 'percent' ? "Percent" : `Net amount (${cur})`}>
                 <Input inputMode="decimal" value={f.payment.value} onChange={(v) => setP({ value: v })} />
               </Field>
             </div>

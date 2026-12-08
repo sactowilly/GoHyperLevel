@@ -202,7 +202,7 @@ function ServerForm({ agency, base, initial, canInternal, locations, callbackUrl
         </Field>
         <div className="row">
           <div className="grow">
-            <Field label="Anmeldung">
+            <Field label="Sign-in">
               <Select value={f.auth} onChange={(v) => set({ auth: v })} options={[['none', 'No authentication'], ['bearer', 'Token / API key'], ['oauth', 'OAuth 2.1 (Connect)']]} />
             </Field>
           </div>

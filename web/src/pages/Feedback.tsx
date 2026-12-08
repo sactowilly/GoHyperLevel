@@ -316,7 +316,7 @@ export function ReportModal({ initial = 'bug', onClose }: { initial?: 'bug' | 'w
 
   if (done)
     return (
-      <Modal title="Danke!" onClose={onClose}>
+      <Modal title="Thank you!" onClose={onClose}>
         <div className="fb-done" data-tour="fb-done">
           <Icon name="ok" size={36} />
           <h2>{done.kind === 'wish' ? 'Your request is on the wishlist' : `Your ${done.kind === 'question' ? "question" : 'report'} has been received`}</h2>

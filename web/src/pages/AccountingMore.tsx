@@ -703,7 +703,7 @@ export function AccountsTab({ onChange }: { onChange: () => void }) {
                   <td className="muted small">{a.grp}</td>
                   <td className="num">{a.lines}</td>
                   <td>
-                    <input type="checkbox" checked={!!a.active} aria-label={`${a.number} aktiv`} onChange={async (e) => (await act(() => api.patch(`/api/accounting/accounts/${a.id}`, { active: e.target.checked }))) && (void list.reload(), onChange())} />
+                    <input type="checkbox" checked={!!a.active} aria-label={`${a.number} active`} onChange={async (e) => (await act(() => api.patch(`/api/accounting/accounts/${a.id}`, { active: e.target.checked }))) && (void list.reload(), onChange())} />
                   </td>
                 </tr>
               ))}

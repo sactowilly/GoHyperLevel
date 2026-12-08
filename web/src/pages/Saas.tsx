@@ -213,7 +213,7 @@ function PlanEditor({ plan, settings, onClose, onSaved }: { plan?: any; settings
         <Textarea value={f.description} onChange={(v) => setF({ ...f, description: v })} rows={2} />
       </Field>
       <div className="grid3">
-        <Field label="Preis per month (€)" hint="leave blank for no monthly price">
+        <Field label="Price per month (€)" hint="leave blank for no monthly price">
           <Input value={f.price_month} onChange={(v) => setF({ ...f, price_month: v })} inputMode="decimal" placeholder="49" />
         </Field>
         <Field label="Yearly price (€)" hint="leave blank for no yearly price">
@@ -225,7 +225,7 @@ function PlanEditor({ plan, settings, onClose, onSaved }: { plan?: any; settings
       </div>
       <div className="actions">
         <Check checked={f.public} onChange={(v) => setF({ ...f, public: v })} label="Show on signup page (otherwise available only through ?plan=…)" />
-        <Check checked={f.active} onChange={(v) => setF({ ...f, active: v })} label="Aktiv (buchbar)" />
+        <Check checked={f.active} onChange={(v) => setF({ ...f, active: v })} label="Active (available for booking)" />
       </div>
 
       <h4>Plan features</h4>
@@ -317,7 +317,7 @@ function Plans({ settings }: { settings: any }) {
                   {p.subscribers} {p.subscribers === 1 ? 'Account' : 'Accounts'} ·{' '}
                   {p.sync_error ? (
                     <span title={p.sync_error} style={{ color: 'var(--red)' }}>
-                      Stripe-Fehler
+                      Stripe error
                     </span>
                   ) : p.stripe_product_id ? (
                     'Synced with Stripe'

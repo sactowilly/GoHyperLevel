@@ -282,7 +282,7 @@ export const cloudAccountModule: Module = {
           else db.update('users', m.id, { locations: rest });
         }
       }
-      logCloudEvent(app, t.id, 'client_deleted', `${out.rows} Zeilen`);
+      logCloudEvent(app, t.id, 'client_deleted', `${out.rows} rows`);
       app.services.audit?.({ ctx, action: 'cloud.client.delete', summary: loc.name, locationId: t.location_id });
       return { ok: true, ...out };
     };

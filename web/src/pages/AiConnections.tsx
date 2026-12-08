@@ -238,10 +238,10 @@ function ConnectionForm({ preset, conn, meta, agency, onClose, onSaved }: { pres
           </Field>
           {f.capabilities.includes('text') && (
             <div className="grid2">
-              <Field label="Preis Eingabe ($ je 1 Mio. Tokens)" hint={`Standard: ${preset.price.input}`}>
+              <Field label="Input price ($ per 1 million tokens)" hint={`Default: ${preset.price.input}`}>
                 <Input type="number" step="0.01" value={f.options.price_in} onChange={(v) => set({ options: { ...f.options, price_in: v } })} />
               </Field>
-              <Field label="Preis Ausgabe ($ je 1 Mio. Tokens)" hint={`Standard: ${preset.price.output}`}>
+              <Field label="Output price ($ per 1 million tokens)" hint={`Default: ${preset.price.output}`}>
                 <Input type="number" step="0.01" value={f.options.price_out} onChange={(v) => set({ options: { ...f.options, price_out: v } })} />
               </Field>
             </div>
@@ -257,7 +257,7 @@ function ConnectionForm({ preset, conn, meta, agency, onClose, onSaved }: { pres
       {test && (
         <div className={`agent-${test.ok ? 'notice' : 'error'}`} style={{ marginTop: 10 }}>
           {test.message}
-          {test.models?.length ? <div className="muted small">{test.models.length} Modelle gefunden.</div> : null}
+          {test.models?.length ? <div className="muted small">{test.models.length} models found.</div> : null}
           {test.tools === true && <div className="muted small">Tool calls work; this connection is suitable for the AI agent.</div>}
         </div>
       )}
@@ -397,7 +397,7 @@ export function AiConnections({ agency = false }: { agency?: boolean }) {
                 </button>
                 {presetOf(c.provider)?.list_models && (
                   <button className="btn small secondary" onClick={() => setModels(c)}>
-                    Modelle &amp; Preise
+                    Models &amp; prices
                   </button>
                 )}
                 {c.editable && (

@@ -90,8 +90,8 @@ export function isText(mime: string, buf: Uint8Array): boolean {
 const ACTIVE = /html|svg|xml|javascript|ecmascript|xhtml/;
 const servedType = (mime: string) => (ACTIVE.test(mime) ? 'application/octet-stream' : mime);
 const disposition = (path: string) => {
-  const name = path.slice(path.lastIndexOf('/') + 1) || 'datei';
-  const ascii = name.replace(/[^\w.-]+/g, '_').slice(0, 150) || 'datei';
+  const name = path.slice(path.lastIndexOf('/') + 1) || 'file';
+  const ascii = name.replace(/[^\w.-]+/g, '_').slice(0, 150) || 'file';
   return `attachment; filename="${ascii}"; filename*=UTF-8''${encodeURIComponent(name).slice(0, 600)}`;
 };
 

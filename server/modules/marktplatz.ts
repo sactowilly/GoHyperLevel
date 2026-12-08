@@ -67,7 +67,7 @@ export const marktplatzModule: Module = {
       if (!ctx.user) throw new HttpError(403, "The marketplace needs a sign-in (not an API key).");
       return ctx.user;
     };
-    const actor = (ctx: Ctx): User => ctx.user ?? { id: '', email: '', name: 'API-Schlüssel', role: 'member', locations: [ctx.locationId], permissions: null };
+    const actor = (ctx: Ctx): User => ctx.user ?? { id: '', email: '', name: 'API key', role: 'member', locations: [ctx.locationId], permissions: null };
     /** Admin routes that act in a sub-account (AI budget, card of the plugin) need x-location-id like every other route. */
     const adminOnly = (ctx: Ctx) => {
       if (ctx.user?.role !== 'admin') throw new HttpError(403, "Admins only");

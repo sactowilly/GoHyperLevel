@@ -245,7 +245,7 @@ function Report({ card, onClose }: { card: any; onClose: () => void }) {
   const rep = useLoad(() => api.get(`/api/call-scorecards/${card.id}/report?days=${days}`), [card.id, days]);
   const r = rep.data;
   return (
-    <Modal title={`Auswertung: ${card.name}`} wide onClose={onClose}>
+    <Modal title={`Report: ${card.name}`} wide onClose={onClose}>
       <Field label="Period">
         <Select value={days} onChange={setDays} options={[['7', "7 days"], ['30', "30 days"], ['90', "90 days"], ['365', "1 year"]]} />
       </Field>

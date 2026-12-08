@@ -451,13 +451,13 @@ export function HelpdeskSettings() {
             {s.email_to_ticket.mode === 'rules' && (
               <>
                 <Field label={t('An diese Adressen (Komma-getrennt)')}>
-                  <Input value={s.email_to_ticket.addresses.join(', ')} onChange={(v) => set('email_to_ticket', { addresses: v.split(',').map((x: string) => x.trim()).filter(Boolean) })} placeholder={t('support@firma.de, hilfe@firma.de')} />
+                  <Input value={s.email_to_ticket.addresses.join(', ')} onChange={(v) => set('email_to_ticket', { addresses: v.split(',').map((x: string) => x.trim()).filter(Boolean) })} placeholder="support@example.com, help@example.com" />
                 </Field>
                 <Field label={t('…oder Betreff enthält')}>
-                  <Input value={s.email_to_ticket.keywords.join(', ')} onChange={(v) => set('email_to_ticket', { keywords: v.split(',').map((x: string) => x.trim()).filter(Boolean) })} placeholder={t('hilfe, problem, reklamation')} />
+                  <Input value={s.email_to_ticket.keywords.join(', ')} onChange={(v) => set('email_to_ticket', { keywords: v.split(',').map((x: string) => x.trim()).filter(Boolean) })} placeholder="help, issue, complaint" />
                 </Field>
                 <Field label={t('…oder Absender-Domain')}>
-                  <Input value={s.email_to_ticket.domains.join(', ')} onChange={(v) => set('email_to_ticket', { domains: v.split(',').map((x: string) => x.trim()).filter(Boolean) })} placeholder="kunde.de" />
+                  <Input value={s.email_to_ticket.domains.join(', ')} onChange={(v) => set('email_to_ticket', { domains: v.split(',').map((x: string) => x.trim()).filter(Boolean) })} placeholder="customer.example.com" />
                 </Field>
               </>
             )}
@@ -515,7 +515,7 @@ export function HelpdeskSettings() {
             <Field label={t('Betreff')}>
               <Input value={s.csat.subject} onChange={(v) => set('csat', { subject: v })} />
             </Field>
-            <Field label={t('Text')} hint="{{csat_link}} ist Pflicht – per E-Mail erscheinen dort fünf Smiley-Knöpfe. Der Link ist signiert und gilt nur für dieses Ticket.">
+            <Field label={t('Text')} hint="{{csat_link}} is required. Five rating buttons appear there in the email. The link is signed and only valid for this ticket.">
               <Textarea value={s.csat.body} onChange={(v) => set('csat', { body: v })} rows={7} />
             </Field>
             {saveBtn}

@@ -125,7 +125,7 @@ export function Matrix({ res, metric, setMetric, period, setPeriod, focus, setFo
                   const on = sel?.row === ri && sel?.col === ci;
                   return (
                     <td key={ci} style={{ background: heat(v, max, diverging) }} className={on ? 'sel' : ''}>
-                      <button type="button" className="calc-cell" aria-pressed={on} aria-label={`${de(n)} Kunden zu ${res.columns[ci].label}: ${meta.label}${unit} ${show(v)}`} onClick={() => setFocus({ cell: on ? null : { row: ri, col: ci } })}>
+                      <button type="button" className="calc-cell" aria-pressed={on} aria-label={`${de(n)} customers at ${res.columns[ci].label}: ${meta.label}${unit} ${show(v)}`} onClick={() => setFocus({ cell: on ? null : { row: ri, col: ci } })}>
                         {show(v)}
                       </button>
                     </td>

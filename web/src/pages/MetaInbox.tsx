@@ -123,7 +123,7 @@ export function WindowState({ channel, st }: { channel: string; st: any }) {
   if (w.open) {
     return (
       <div className="win-state open">
-        <Icon name="ok" size={14} /> 24-Stunden-Fenster offen · {left(w.ends_at)}
+        <Icon name="ok" size={14} /> 24-hour window open · {left(w.ends_at)}
       </div>
     );
   }

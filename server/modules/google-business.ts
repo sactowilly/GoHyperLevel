@@ -236,7 +236,7 @@ export const googleBusinessModule: Module = {
       return { r, c, reviewId: m[3] };
     };
     router.post('/api/google-reviews/:id/reply', 'location', async (ctx) => {
-      const comment = str(ctx.body.comment, 'Antwort', { required: true, max: 4096 });
+      const comment = str(ctx.body.comment, 'Reply', { required: true, max: 4096 });
       const { r, c, reviewId } = reviewFor(ctx.locationId, ctx.params.id);
       let res;
       try {

@@ -86,7 +86,7 @@ function StepEditor({ step, index, count, onChange, onRemove, onMove }: { step: 
           {index > 0 && <Check checked={step.reply_in_thread} onChange={(v) => set({ reply_in_thread: v })} label="Send as a reply in the same conversation (keep the subject)" />}
           {!step.reply_in_thread && (
             <Field label="Subject">
-              <Input value={step.subject} onChange={(v) => set({ subject: v })} maxLength={300} placeholder="Kurze Frage zu {{contact.company}}" />
+              <Input value={step.subject} onChange={(v) => set({ subject: v })} maxLength={300} placeholder="A quick question about {{contact.company}}" />
             </Field>
           )}
           <Field label="Text">
@@ -164,7 +164,7 @@ function SequenceEditor({ seq, tokens, onClose, onSaved }: { seq?: any; tokens: 
         </Field>
 
         {hasMail && (
-          <Section title="Art der Nachrichten" tour="seq-mode">
+          <Section title="Message type" tour="seq-mode">
             <Choice
               name="mode"
               value={s.mode}

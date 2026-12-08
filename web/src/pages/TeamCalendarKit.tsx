@@ -69,7 +69,7 @@ export function ApptDetails({ a }: { a: any }) {
       )}
       {answers.length > 0 && (
         <details className="tc-answers">
-          <summary>Antworten ({answers.length})</summary>
+          <summary>Responses ({answers.length})</summary>
           <dl>
             {answers.map((x) => (
               <div key={x.id}>
