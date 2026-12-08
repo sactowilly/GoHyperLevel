@@ -159,9 +159,9 @@ Connectors to outside services follow the same module pattern:
 app.services.catalogExtra = [
   ...(app.services.catalogExtra ?? []),
   {
-    entry: { key: 'acme', name: 'Acme CRM', category: 'Produktivität', icon: 'apps', scope: 'location',
+    entry: { key: 'acme', name: 'Acme CRM', category: 'Productivity', icon: 'apps', scope: 'location',
              setup: { location: 'settings' }, description: '…', credentials: 'API key under …', docs: 'docs/acme.md' },
-    location: async (ctx, locationId) => ({ status: 'ok', detail: 'Verbunden' }),
+    location: async (ctx, locationId) => ({ status: 'ok', detail: 'Connected' }),
   },
 ];
 ```

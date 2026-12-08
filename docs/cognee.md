@@ -102,16 +102,16 @@ Tip: for the strongest separation create one Cognee user per sub-account and ent
 | --- | --- |
 | Address | `https://cognee.example.com`, or `http://cognee:8000` inside the Docker network. Plain `http://` is only accepted for addresses inside a network (single-label host names, `.local`, private IPs) – credentials must not travel unencrypted over the internet. |
 | Sign-in | E-mail + password of the Cognee user, or its API key. |
-| Internes Netz erlauben | Needed when Cognee runs in the same Docker network or LAN: HyperLevel's outbound guard otherwise refuses private addresses. |
+| Allow access to the internal network | Needed when Cognee runs in the same Docker network or LAN: HyperLevel's outbound guard otherwise refuses private addresses. |
 | Sub-account admins may enable memory themselves | Off: only the agency switches sub-accounts on. |
-| Auch an einen Server ohne Zugriffskontrolle senden | Not recommended (see below). |
+| Send to a server without access control | Not recommended (see below). |
 
 **Test connection** runs four steps and says where it fails:
 
-1. *Server erreichbar* – `GET /health`.
-2. *Zugriffskontrolle* – does the server ask for a login at all?
+1. *Server reachable* – `GET /health`.
+2. *Access control* – does the server ask for a login at all?
 3. *Sign-in* – login (or API key) works, `GET /api/v1/auth/me`.
-4. *Datasets lesen* – `GET /api/v1/datasets`, how many of them are HyperLevel's.
+4. *Read datasets* – `GET /api/v1/datasets`, how many of them are HyperLevel's.
 
 The card also lists **all sub-accounts**: what they share, item counts, last sync, errors, which login they use – and lets the agency switch one off or delete its data in Cognee.
 
@@ -135,13 +135,13 @@ Per record one text document that starts with a header line (`HyperLevel · <Dat
 
 | Data type (label) | Records | What goes into the text | Needed to ask | Redaction default |
 | --- | --- | --- | --- | --- |
-| Wiki & Dokumente | Wiki pages (not in the trash, not in private spaces `team_access = none`), the *Dokumente* entries of the sub-account | Title, space, page text; document title, kind, source, summary, link without query string | Wiki | off |
-| Notizen | Notes on contacts | Contact name, date, note text | Contacts | on |
-| Tickets, Helpdesk & Wissensdatenbank | Tickets (not merged ones) with customer messages, replies and internal notes; published knowledge-base articles | Subject, status, priority, category, contact name, history; article title, category, text | Service | on |
-| Kursinhalte | Published lessons of published courses | Course, module and lesson title, lesson text (no videos, no learners) | Kurse | off |
+| Wiki & documents | Wiki pages (not in the trash, not in private spaces `team_access = none`), the *Documents* entries of the sub-account | Title, space, page text; document title, kind, source, summary, link without query string | Wiki | off |
+| Notes | Notes on contacts | Contact name, date, note text | Contacts | on |
+| Tickets, helpdesk & knowledge base | Tickets (not merged ones) with customer messages, replies and internal notes; published knowledge-base articles | Subject, status, priority, category, contact name, history; article title, category, text | Service | on |
+| Course content | Published lessons of published courses | Course, module and lesson title, lesson text (no videos, no learners) | Courses | off |
 | Conversation history (email/chat) | Messages of the inbox without drafts, one document per conversation and month | Contact name, channel, subject, direction, time, text (each message cut at 2,000 characters) | Conversations | on |
 | Personal data (contacts) | Contacts | Name, company, city, country, source, tags, e-mail, phone, custom fields – **never** street address, postal code, date of birth | Contacts | on |
-| Gemerkte Hinweise (manuell) | Notes someone asked to remember (`ghl_memory_remember`, the form) | The note | everybody in the sub-account | off |
+| Saved notes (manual) | Notes someone asked to remember (`ghl_memory_remember`, the form) | The note | everybody in the sub-account | off |
 
 Documents are cut at 40,000 characters. **Redaction** replaces e-mail addresses with `[E-Mail]`, phone numbers (international or with a leading 0, 7–15 digits, dates and amounts are left alone) with `[Telefon]` and valid IBANs (ISO 13616 checksum) with `[IBAN]`. It is a safety net, not anonymisation: names and free text stay – hence the warnings on the personal types. Changing the redaction rule re-sends the affected records in their new form and removes the old copies.
 
@@ -170,8 +170,8 @@ Documents are cut at 40,000 characters. **Redaction** replaces e-mail addresses 
 
 **Access control of the server.** Cognee has no endpoint that reports `ENABLE_BACKEND_ACCESS_CONTROL`, so HyperLevel infers it: `GET /api/v1/datasets` **without** credentials answers `401` (login required, the body names the posture) or `200` (the server runs as one default user: access control is off). Searches add a second signal: with access control the answer is a list of `{dataset_id, …}` entries, without it a bare list. The result is stored, refreshed daily and with every test, and shown in the status panel:
 
-- *Zugriffskontrolle an* – fine.
-- *Server has no authentication!* – a red warning in the status panels and the agency card; **HyperLevel sends nothing and refuses searches** until it is fixed (unless the agency ticks *Auch an einen Server ohne Zugriffskontrolle senden*; deletions still go through).
+- *Access control enabled* – fine.
+- *Server has no authentication!* – a red warning in the status panels and the agency card; **HyperLevel sends nothing and refuses searches** until it is fixed (unless the agency enables *Send to a server without access control*; deletions still go through).
 - *not checked* – could not be told (e.g. the server only requires authentication explicitly); the static hint stays visible: *`ENABLE_BACKEND_ACCESS_CONTROL=true` must be set on the Cognee server.*
 
 **Audit log** (*Agency → Audit log*, and the last entries in the status panel). Counts only – never the question, the passages or any record content:
@@ -183,7 +183,7 @@ Documents are cut at 40,000 characters. **Redaction** replaces e-mail addresses 
 | `cognee.push` | the sync sent records | *Notes: 3 new, 1 changed, 2 values (email/phone/IBAN) redacted* |
 | `cognee.search` | somebody (or a tool) asked | *Memory queried: 2 results in wiki & documents, with answer* |
 | `cognee.delete`, `cognee.erase`, `cognee.purge` | data was deleted in Cognee / queued by a GDPR erase / requested | *4 items for a deleted person queued for removal from Cognee* |
-| `cognee.remember`, `cognee.forget`, `cognee.sync` | a note was kept or deleted, a sync was started by hand | *Hinweis zum Merken gespeichert (36 Zeichen)* |
+| `cognee.remember`, `cognee.forget`, `cognee.sync` | a note was kept or deleted, a sync was started manually | *Memory note saved (36 characters)* |
 
 ## Erasure and deletion
 
@@ -255,15 +255,15 @@ Not used on purpose: `/api/v1/forget` with `everything` (would delete all of the
 
 | Message / sign | Cause and fix |
 | --- | --- |
-| *Cognee ist nicht erreichbar … „Internes Netz erlauben“* | The server is in the Docker network or LAN: tick *Internes Netz erlauben*. |
-| *E-Mail oder Passwort bei Cognee stimmen nicht.* | Wrong login; check with the `curl` above. After a Cognee restart without `FASTAPI_USERS_JWT_SECRET` tokens change – HyperLevel logs in again by itself. |
+| *Cognee is unreachable … “Allow access to the internal network”* | The server is in the Docker network or LAN: enable *Allow access to the internal network*. |
+| *The Cognee email or password is incorrect.* | Wrong login; check with the `curl` above. After a Cognee restart without `FASTAPI_USERS_JWT_SECRET` tokens change – HyperLevel logs in again by itself. |
 | *Server has no authentication!* | Set `ENABLE_BACKEND_ACCESS_CONTROL=true` (and restart Cognee), then *Test connection*. |
-| *Cognee verweigert den Zugriff – dem Cognee-Nutzer fehlen Rechte auf das Dataset* | The datasets belong to another Cognee user (login changed, or another user created them). Use the user that created them, or delete the data and start again. |
-| *Der Wissensgraph konnte … nicht gebaut werden* / *Pipeline run errored* | Cognee's own log: usually the LLM key, model name or budget (`LLM_API_KEY`). HyperLevel retries with backoff. |
+| *Cognee denied access – the Cognee user does not have permission for the dataset* | The datasets belong to another Cognee user (login changed, or another user created them). Use the user that created them, or delete the data and start again. |
+| *The knowledge graph could not be built* / *Pipeline run errored* | Cognee's own log: usually the LLM key, model name or budget (`LLM_API_KEY`). HyperLevel retries with backoff. |
 | *Cognee rejected the data (422)* | A record was refused; the status shows *n items rejected*. Check the server log; the record is tried again on the next full pass. |
 | *Results refer to records that no longer exist* | Deleted records whose removal is still queued – by design not shown. |
-| *Cognee hat die Treffer keinem Dataset zugeordnet* | The server returned results without dataset ids (access control off). Fix the server. |
-| Nothing is found right after switching on | The first sync and graph build take a while (status: *Wissensgraph wird gebaut*). |
+| *Cognee did not associate the results with a dataset* | The server returned results without dataset ids (access control off). Fix the server. |
+| Nothing is found right after switching on | The first sync and graph build take a while (status: *Building knowledge graph*). |
 
 ## For developers
 

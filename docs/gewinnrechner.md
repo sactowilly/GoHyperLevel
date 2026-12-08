@@ -86,7 +86,7 @@ The *Meaning* column contains the English tooltip shown for each field.
 | Field | Type | Unit | Default | Meaning |
 | --- | --- | --- | --- | --- |
 | `pricing.price_basis` | net \| gross |  | `net` | Prices are net (excluding VAT) or gross (including German VAT, as shown to consumers) |
-| `pricing.plans[]` | Liste |  | `[Default]` | Plans and customer mix (tiers by team size, agency tiers, location model, etc.) |
+| `pricing.plans[]` | List |  | `[Default]` | Plans and customer mix (tiers by team size, agency tiers, location model, etc.) |
 | `pricing.plans[].name` | Text |  | `Default` | Plan name (e.g. Solo, Team, Agency Pro) |
 | `pricing.plans[].mix` | Number | % | `100` | Share of customers on this plan; shares across all plans are scaled to 100% |
 | `pricing.plans[].base_price` | Number | €/month | `49` | Flat monthly price per customer (tier price, not per user) |
@@ -100,14 +100,14 @@ The *Meaning* column contains the English tooltip shown for each field.
 | `pricing.plans[].note` | Text |  | – | Plan note (e.g. “2–99 users”, “up to 5 clients”) |
 | `pricing.annual.share` | Number | % | `0` | Share of customers who pay annually in advance |
 | `pricing.annual.discount` | Number | % | `16.7` | Annual billing discount (16.7% = two months free) |
-| `pricing.addons[]` | Liste |  | `[]` | Optional add-ons |
+| `pricing.addons[]` | List |  | `[]` | Optional add-ons |
 | `pricing.addons[].name` | Text |  | `Add-on` | Name |
 | `pricing.addons[].price` | Number | €/month | `0` | Price per month |
 | `pricing.addons[].take_rate` | Number | % | `0` | Share of customers who buy this add-on |
 | `pricing.addons[].per_unit` | Boolean |  | `false` | Price applies per unit (location/user) instead of per customer |
 | `customers.count` | Integer |  | `100` | Number of paying customers for the single calculation (“What do I earn with … customers?”) |
 | `customers.avg_units` | Number |  | `1` | Average units (locations/users/accounts) per customer when no distribution is provided |
-| `customers.unit_mix[]` | Liste |  | `[]` | Distribution of units per customer, e.g. 40% with 1 location and 10% with 30 (more accurate than an average because caps and included units are nonlinear) |
+| `customers.unit_mix[]` | List |  | `[]` | Distribution of units per customer, e.g. 40% with 1 location and 10% with 30 (more accurate than an average because caps and included units are nonlinear) |
 | `customers.unit_mix[].units` | Number |  | `1` | Units |
 | `customers.unit_mix[].share` | Number | % | `0` | Share of customers |
 | `customers.b2b_share` | Number | % | `80` | Share of business customers (B2B); relevant for VAT on sales to customers in other EU countries |
@@ -122,7 +122,7 @@ The *Meaning* column contains the English tooltip shown for each field.
 | `vat.kleinunternehmer` | Boolean |  | `false` | Small business (§ 19 UStG): no VAT on sales but no input tax either; purchases cost the gross amount |
 | `vat.eu_b2c_rate` | Number | % | `21` | VAT rate for consumers in other EU countries (One Stop Shop, average) |
 | `vat.input_rate` | Number | % | `19` | Input VAT rate on purchases (relevant only for small businesses) |
-| `costs.variable.payment.methods[]` | Liste |  | `[Karte (EU)]` | Payment methods with share and fee (estimates; confirm with the provider); fees apply to the gross amount per charge |
+| `costs.variable.payment.methods[]` | List |  | `[EU card]` | Payment methods with share and fee (estimates; confirm with the provider); fees apply to the gross amount per charge |
 | `costs.variable.payment.methods[].label` | Text |  | `EU card` | Name |
 | `costs.variable.payment.methods[].share` | Number | % | `100` | Share of payments |
 | `costs.variable.payment.methods[].pct` | Number | % | `1.5` | Percentage of the gross amount (Stripe EU cards: 1.5%) |
@@ -186,10 +186,10 @@ The *Meaning* column contains the English tooltip shown for each field.
 | `tax.kst.soli_rate` | Number | % | `5.5` | Solidarity surcharge on corporation tax |
 | `tax.kst.distribution_pct` | Number | % | `0` | Share of after-tax profit distributed to the owner |
 | `tax.kst.dividend_rate` | Number | % | `25` | Withholding tax on distributions (plus solidarity surcharge) |
-| `matrix.customers` | Liste |  | `[10,25,50,100,250,500,1000,5000]` | Rows: customer counts |
+| `matrix.customers` | List |  | `[10,25,50,100,250,500,1000,5000]` | Rows: customer counts |
 | `matrix.columns` | price \| factor \| plan |  | `price` | Columns: price = base price for plan_index, factor = all prices multiplied by a factor, plan = one plan per column |
-| `matrix.prices` | Liste | €/month | `[29,49,79,99,149]` | Columns when columns=price: monthly base prices |
-| `matrix.factors` | Liste |  | `[0.6,0.8,1,1.25,1.5]` | Columns when columns=factor: price factors (1 = current prices) |
+| `matrix.prices` | List | €/month | `[29,49,79,99,149]` | Columns when columns=price: monthly base prices |
+| `matrix.factors` | List |  | `[0.6,0.8,1,1.25,1.5]` | Columns when columns=factor: price factors (1 = current prices) |
 | `matrix.plan_index` | Integer |  | `0` | Plan (0 = first) whose base price is replaced with columns=price |
 | `matrix.sensitivity_pct` | Number | % | `20` | Change used in the sensitivity analysis (tornado chart) |
 <!-- defaults:end -->

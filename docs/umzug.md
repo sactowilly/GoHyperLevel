@@ -72,7 +72,7 @@ All vendor traffic is plain HTTPS to the vendor's documented API host, with retr
 
 - **Moves:** contacts (lists become the tags *List: …*, tags, custom fields), accounts as companies, deals with pipelines and stages, notes, and – optional – automations as **workflow drafts** marked *review needed*: common triggers and actions are translated, the rest becomes a note holding the original.
 - **Does not move:** campaign content and statistics, forms, landing pages, site tracking, custom deal fields and deal tasks, scoring rules and condition-based segments; automations only as drafts (branches, goals and conditions are yours to rebuild).
-- **API key:** ActiveCampaign → *Einstellungen* → *Entwickler* → *API-Zugriff*: the API URL (`https://<account>.api-us1.com`) and the key. Only hosts of the form `*.api-us*.com` / `*.activehosted.com` are accepted.
+- **API key:** In ActiveCampaign, open **Settings → Developers → API access** to find the API URL (`https://<account>.api-us1.com`) and key. Only hosts of the form `*.api-us*.com` / `*.activehosted.com` are accepted.
 
 ### Kit (ConvertKit)
 
@@ -84,19 +84,19 @@ All vendor traffic is plain HTTPS to the vendor's documented API host, with retr
 
 - **Moves:** contacts with tags (unsubscribed ones get *Do not disturb*), offers as products, products as courses (without lessons), purchases as course access.
 - **Does not move:** lessons, videos and files (the API does not provide them – use the *course structure* file), community, podcasts, coaching products, pages, funnels and e-mail sequences. Running subscriptions stay with the payment provider; new payments have to be set up in HyperLevel.
-- **API access:** Kajabi → *Einstellungen* → *API* / *Entwickler* → create an API key (client ID and client secret). Not every Kajabi plan includes it – use the export files then (contacts, purchases, course structure).
+- **API access:** In Kajabi, open **Settings → API / Developers** and create an API key (client ID and client secret). Not every Kajabi plan includes it – use the export files then (contacts, purchases, course structure).
 
 ### Teachable
 
 - **Moves:** students as contacts, courses with sections and lessons (as drafts; text and video links as far as the API delivers them), pricing plans as products, enrolments with progress (the API gives a percentage – the first lessons are marked done as an approximation).
 - **Does not move:** video files (they stay at Teachable; links and hints are taken over), quizzes, certificates, comments, course design and pages, payments and running subscriptions.
-- **API key:** Teachable → *Einstellungen* → *Public API* (Pro plan or higher). Optionally enter the school's address so the id mapping survives a key change.
+- **API key:** In Teachable, open **Settings → Public API** (Pro plan or higher). Optionally enter the school's address so the ID mapping survives a key change.
 
 ### Keap
 
 - **Moves:** contacts with tags and custom fields (email status *Unsubscribed*, *NonMarketable* and *Bounced* → *Do not disturb* plus a tag), companies, opportunities as deals, notes, tasks, products.
 - **Does not move:** the Campaign Builder (not readable through the REST API – rebuild it as a workflow), invoices, orders and subscriptions, forms and landing pages. Pipeline stages come from the configuration and the opportunities that exist.
-- **API key:** Keap → *Einstellungen* → *Keap Developer* / *API* → create a **Service Account Key** (read access is enough). An OAuth access token works too.
+- **API key:** In Keap, open **Keap Developer → API** and create a **Service Account Key** (read access is enough). An OAuth access token works too.
 
 ### Pipedrive
 
@@ -139,7 +139,7 @@ All vendor traffic is plain HTTPS to the vendor's documented API host, with retr
 - **Moves:** end users as contacts (name, e-mail, phone, tags, notes, your own user fields) linked to their organizations, organizations as companies, **tickets with every comment** – status and priority mapped by meaning (*pending* and *on hold* → waiting, *solved* → resolved), tags, the requester as contact (created from the ticket when the person is not in the user list), customer messages, public team replies and **internal notes** with their original time and author; a first note says where the ticket came from, who handled it and on which channel – and help-center articles as knowledge-base **drafts** in categories named after Zendesk category and section (HTML converted to Markdown).
 - **Imported tickets** get no SLA timers, send no mail and start no workflow; a comment that is there already (a re-run) is not added twice. **Undo** deletes the tickets the import created together with their timeline – except a ticket somebody has answered in since.
 - **Does not move:** attachments and images (the files stay at Zendesk; names stand in the ticket, articles still link there – download them first), macros, triggers, automations, views, SLA policies and reports (rebuild them as canned responses, workflows and SLAs), agents and groups (the assignee is noted in the ticket), satisfaction ratings, Talk calls and chat transcripts outside tickets, article translations.
-- **Consent:** Zendesk knows no marketing consent, so people come in with a *declined* ledger line ("keine Werbeeinwilligung"): service mails and ticket replies work, newsletters and advertising workflows skip them until they opt in.
+- **Consent:** Zendesk knows no marketing consent, so people come in with a *declined* ledger line ("no advertising consent"): service mails and ticket replies work, newsletters and advertising workflows skip them until they opt in.
 - **API token:** Zendesk Admin Center → *Apps and integrations* → *APIs* → *Zendesk API* → enable *Token access* → *Add API token*; enter the subdomain, the admin's email and the token. Zendesk allows 200–700 requests per minute depending on the plan (`429` with `Retry-After` is honoured); every ticket's comments are one call each, so a big helpdesk takes a while – the dry run reads only the first tickets' comments.
 
 ### Intercom
@@ -151,7 +151,7 @@ All vendor traffic is plain HTTPS to the vendor's documented API host, with retr
 ### Salesforce
 
 - **Moves:** accounts as companies (billing address, website, industry), contacts and leads with the standard fields and **every custom field of the org** (type-aware: numbers, dates, picklists), linked to their company; leads get the tag *Salesforce: Lead* and *Lead-Status: …* (converted leads are skipped – they exist as contacts); opportunities as **deals in one pipeline** whose stages come from the org's stage setup in its order with their default probability (a stage only deals still use is added at the end), *Closed Won* / *Closed Lost* → won / lost, the **primary contact role** as the deal's contact (without a role: the oldest contact of the account; without either the deal is counted as "Deals ohne Kontakt"), currency in multi-currency orgs; tasks for contacts, leads and deals.
-- **Consent:** Salesforce has an e-mail opt-out flag but no opt-in. Opted-out contacts get *Do not disturb*, a tag and a *revoked* ledger line; **everybody else gets a *declined* line** ("no advertising consent carried over") – service mails and replies work, newsletters and advertising workflows wait for a new opt-in. *Do Not Call* becomes the tag *Salesforce: Nicht anrufen*.
+- **Consent:** Salesforce has an e-mail opt-out flag but no opt-in. Opted-out contacts get *Do not disturb*, a tag and a *revoked* ledger line; **everybody else gets a *declined* line** ("no advertising consent carried over") – service mails and replies work, newsletters and advertising workflows wait for a new opt-in. *Do Not Call* becomes the tag *Salesforce: Do not call*.
 - **Does not move:** reports, dashboards, flows, Apex and approval processes, e-mails and files, notes as ContentNote and the activity history except tasks, products, price books, quotes and contracts, several sales processes (everything lands in one pipeline), campaigns and members, cases, permissions and teams.
 - **Access:** the My Domain address of the org (`https://<name>.my.salesforce.com`; only Salesforce hosts are accepted, a Lightning address is converted) and either the **client id and secret** of an app with the *client credentials flow* and a run-as user with read access (robust: HyperLevel fetches and renews the token itself) or an **access token** (for a few hours – paste a new one and use *Resume* when it expires). Records are read in blocks of 500 ordered by `Id` (`WHERE Id > …`), so a pause or restart continues exactly there; no link from a response is ever followed. The daily API limit of the org counts about one call per 500 records; when it is reached the job stops with a clear message and goes on after the next reset.
 
@@ -209,7 +209,7 @@ All vendor traffic is plain HTTPS to the vendor's documented API host, with retr
 
 - **Moves:** customers and prospects (suppliers excluded) as **contacts and companies** – an organisation becomes a company and a contact of its own, its persons contacts linked to it; prospects get the tag *Interessent*; main email and phone, address, customer number, tax number and VAT id; **documents** – invoices (types: invoice, cancellation, reminder, partial, advance and final invoice), credit notes, quotations, order confirmations and delivery notes, not drafts – as **read-only entries in the contact's history** with number, date, amount, status and due date (same rules as for Lexware: no HyperLevel invoice, no number, nothing frozen).
 - **Does not move:** vouchers of suppliers, bookings, bank accounts and transactions, VAT, cash book, products, templates, recurring invoices, tags, line items and PDFs, drafts.
-- **API token:** sevDesk → *Einstellungen* → *Benutzer* → your user → API token (administrators; the API belongs to the top plan). The account is named by sevDesk's client id, not by the token, so a new token does not duplicate anything.
+- **API token:** In sevDesk, open **Settings → Users**, select your user, and copy the API token (administrators; the API belongs to the top plan). The account is named by sevDesk's client ID, not by the token, so a new token does not duplicate anything.
 
 ## Switching from another tool (provider guides)
 
@@ -405,11 +405,11 @@ For **consent**: anyone who unsubscribed or was blocked in the old tool is impor
 
 ## Field mapping
 
-The preview lists every field of the source (standard fields and the account's own custom fields) and what it becomes. The automatic mapping recognises the usual names in German and English (*Email-Adresse*, *First Name*, *Vorname*, *Telefon*, *PLZ* …). For each field you can choose:
+The preview lists every field of the source (standard fields and the account's own custom fields) and what it becomes. The automatic mapping recognises common German and English source headers, such as *Email-Adresse* / *Email address*, *Vorname* / *First name*, *Telefon* / *Phone*, and *PLZ* / *ZIP*. For each field you can choose:
 
 - a **standard field** (first name, last name, e-mail, phone, company, street, city, postcode, country, website, birthday, source),
 - an **existing custom field**,
-- **Neues eigenes Feld anlegen …** – asks for a label and a type (text, long text, number, date, choice, yes/no, e-mail, phone, URL); the field is created when the import starts, and an existing field with the same name is reused,
+- **Create a new custom field …** – asks for a label and a type (text, long text, number, date, choice, yes/no, e-mail, phone, URL); the field is created when the import starts, and an existing field with the same name is reused,
 - **a tag** (the value becomes a tag; comma-separated values become several),
 - **a note** on the contact,
 - or **skip** it.

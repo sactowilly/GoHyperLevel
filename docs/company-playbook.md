@@ -173,7 +173,7 @@ lawyer check the contract (false self-employment is a real risk in Germany).
 
 ## The HQ template
 
-*Agentur → Snapshots → Vorlagen* (`POST /api/snapshot-templates/saas-hq/apply`, admins; data in
+*Agency → Snapshots → Templates* (`POST /api/snapshot-templates/saas-hq/apply`, admins; data in
 `server/services/hq-template.ts`, mails in `server/services/hq-template-mails.ts`). It loads once per sub-account
 (a second load needs `again: true`); a fresh sub-account's empty default pipeline is replaced.
 

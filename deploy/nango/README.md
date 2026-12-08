@@ -58,10 +58,10 @@ profile of the repository's `docker-compose.yml`. What the connector does and wh
    **integration per provider** with your own OAuth app (client id/secret; callback URL
    `https://nango.example.com/oauth/callback`).
 
-5. In HyperLevel: **Agentur → Integrationen → Einrichtung → Nango** → „Selbst gehostet“, address and
-   secret key, **Verbindung testen**. Two ways to reach the instance:
+5. In HyperLevel: **Agency → Integrations → Setup → Nango** → **Self-hosted**, address and
+   secret key, **Test connection**. Two ways to reach the instance:
    - the public URL (`https://nango.example.com`) – nothing else to set, or
-   - inside the Docker network: `http://nango-server:3003` and tick **„Internes Netz erlauben“**
+   - inside the Docker network: `http://nango-server:3003` and enable **Allow access to the internal network**
      (HyperLevel blocks internal addresses unless an agency admin allows them). The browser still uses
      the public URLs Nango generates (`NANGO_SERVER_URL`, `NANGO_PUBLIC_CONNECT_URL`).
 

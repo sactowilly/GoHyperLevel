@@ -625,7 +625,7 @@ production deploy. The Android app keeps its own version (`versionName` 1.0.x).
   `/api/review-items`, `/hooks/reviews/:id/:key`, MCP `ghl_review_sources`, UI slot `reviews.panel`, i18n namespace `reviewsources`.
 - **Social comments inbox** ([docs/social-comments.md](docs/social-comments.md)): comments under the sub-account's own Facebook and
   Instagram posts (Meta webhook fields `feed`/`comments`) and – through Nango – YouTube videos and LinkedIn organisation posts
-  (polled every 15 minutes, only what comes after switching on) land in Konversationen as the channel *Kommentare*, one message
+  (polled every 15 minutes, only what comes after switching on) land in Conversations as the *Comments* channel, one message
   per comment on the commenter's contact, with public reply, hide/show and an AI reply suggestion (UI slot `inbox.message`).
   Trigger `social_comment.received`, API `/api/social-comments`, MCP `ghl_social_comments`, i18n namespace `socialcomments`.
 - **Several Facebook pages and Instagram accounts per sub-account** ([docs/meta-channels.md](docs/meta-channels.md#mehrere-seiten-und-instagram-konten)):
@@ -831,7 +831,7 @@ production deploy. The Android app keeps its own version (`versionName` 1.0.x).
 - **Academy course *Run your company with GoHyperLevel*** – ten lessons (setup, sales, marketing, service, finance,
   projects & time, AI & automation with approvals, KPIs & the 30-minute weekly CEO review, privacy & compliance,
   scaling), each with a 10-minute task in the app, as a group of its own with a badge; printable as
-  [docs/kurs-firma-fuehren.md](docs/kurs-firma-fuehren.md), generated from the lessons and kept current by a test.
+   [docs/company-playbook.md](docs/company-playbook.md), generated from the lessons and kept current by a test.
 - **Landing page waitlist hook**: `GET/POST /api/public/landing/waitlist` posts the public landing page's sign-ups into
   the sub-account in `PGHL_LANDING_LOCATION` (form `PGHL_LANDING_FORM`, default the HQ template's waitlist form) through
   the forms module – validation, rate limit, Double-Opt-in, consent proof, attribution and workflows included;
@@ -1484,9 +1484,9 @@ production deploy. The Android app keeps its own version (`versionName` 1.0.x).
   invoice module's IBAN helpers – same output.
 
 ### Fixed
-- The links in `docs/handbuch.md` to the README pointed at the English README with German anchors; they now point at `README.de.md`. The Akademie
-  step *Der Gesamt-Guide* said 13 chapters (there are 14), and the tour *Workflows: Schritte finden und einstellen* promised "über 100 Aktionen und
-  rund 80 Auslöser".
+- The handbook's README links used outdated anchors; they now match the published English README. The Academy
+  step *The Complete Guide* said 13 chapters (there are 14), and the tour *Workflows: Find and configure steps* promised "more than 100 actions and
+  about 80 triggers".
 - **Robustness and performance sweep** (found by fuzzing every route and by upgrading a 0.0.36 database with the current code):
   - **Scheduler:** a background job that hangs (a mail server or API that never answers) no longer holds up every job behind it – the tick moves on after 60 s (`jobBudgetMs`) and does not start the slow job again until it has finished; the tick timer can no longer get stuck after an error.
   - **Bad input is a 4xx, not a 500:** a literal `null` body, a malformed `%`-escape in a path or cookie, an object or array where a column wants text, a required column sent as `null` (400 with the column name), a duplicate (409), a link to a record that is gone (400), a frozen record guarded by a database trigger (409), dates that are not dates (`?from=zzz` on planner and time routes: 400), and a network failure towards another service (502) used to end in **Internal error**.
@@ -2198,7 +2198,7 @@ production deploy. The Android app keeps its own version (`versionName` 1.0.x).
   `ghl_wiki_get`, `ghl_wiki_upsert_page`; mobile `GET /api/mobile/wiki/pages[/:id]`.
 - **Team-Chat – internal messenger** (menu *Team-Chat* with unread badge, area `teamchat`, [docs/team-chat.md](docs/team-chat.md)):
   public and private channels per sub-account or agency-wide, direct messages and groups (up to 8), threads, emoji
-  reactions, @mentions (`@alle`), files and inline images, pins, edit/delete, unread counters with a "Neu" line,
+  reactions, @mentions (`@alle`), files and inline images, pins, edit/delete, unread counters with a "New" line,
   message search, typing indicator and presence over SSE + POST, per-channel loudness (all / mentions / muted).
   Private channels and direct messages are readable by their members only – agency admins, keys and MCP included.
   Notifications by web push (kind `chat`) and on the Android app (feed type `chat`, new category *Team-Chat*) only
