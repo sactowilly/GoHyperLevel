@@ -139,7 +139,7 @@ export const reviewRepliesModule: Module = {
     });
     router.put('/api/google-reviews/:id/reply-draft', 'location', (ctx) => {
       const review = reviewOf(ctx.locationId, ctx.params.id);
-      const text = str(ctx.body?.text, 'Entwurf', { max: MAX_REPLY });
+      const text = str(ctx.body?.text, 'Draft', { max: MAX_REPLY });
       if (!text) throw bad("The draft is empty; use the delete function to delete it");
       // An edited suggestion is the team's text now; "ai" stays only while nobody touched it.
       db.run('UPDATE google_reviews SET reply_draft = ?, reply_draft_at = ?, reply_draft_source = ?, updated_at = ? WHERE id = ? AND location_id = ?', text, now(), review.reply_draft === text ? review.reply_draft_source : 'edited', now(), review.id, ctx.locationId);

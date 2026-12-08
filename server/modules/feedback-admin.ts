@@ -56,7 +56,7 @@ export function adminDetail(app: App, f: FeedbackRow, ctx: Ctx) {
   const counts = new Map<string, number>();
   for (const r of reporters) if (r.location_id) counts.set(r.location_id, (counts.get(r.location_id) ?? 0) + 1);
   for (const [loc, n] of Object.entries((f.diagnostics as any)?.locations ?? {})) counts.set(loc, Math.max(counts.get(loc) ?? 0, Number(n) || 0));
-  const locations = [...counts.entries()].map(([id, n]) => ({ id, name: app.location(id)?.name ?? '(gelöscht)', n })).sort((a, b) => b.n - a.n);
+  const locations = [...counts.entries()].map(([id, n]) => ({ id, name: app.location(id)?.name ?? '(deleted)', n })).sort((a, b) => b.n - a.n);
   const dup = f.duplicate_of ? getItem(app, f.duplicate_of) : undefined;
   const duplicates = db.all('SELECT id, title, ticket_id, support_location_id FROM feedback_items WHERE duplicate_of = ? ORDER BY created_at', f.id).map((d) => ({ id: d.id, title: d.title, ticket_id: d.ticket_id, number: db.get('SELECT number FROM tickets WHERE id = ?', d.ticket_id)?.number ?? null }));
   const voters = f.kind === 'wish' ? db.all('SELECT u.name FROM feedback_votes v JOIN users u ON u.id = v.user_id WHERE v.feedback_id = ? ORDER BY v.created_at LIMIT 100', f.id).map((r) => r.name as string) : [];

@@ -373,7 +373,7 @@ export const telephonyDniModule: Module = {
     router.get('/api/telephony/tracking/report.csv', 'location', (ctx) => {
       const r = report(ctx);
       const out = text('﻿' + toCsv([["Source", "Calls", 'Answered', "Missed", 'Avg duration (s)', 'Callers'], ...r.rows.map((x) => [x.label, x.calls, x.answered, x.missed, x.avg_duration, x.callers])]), 'text/csv; charset=utf-8');
-      out.headers['content-disposition'] = `attachment; filename="anrufe-nach-quelle-${r.from}-${r.to}.csv"`;
+      out.headers['content-disposition'] = `attachment; filename="calls-by-source-${r.from}-${r.to}.csv"`;
       return out;
     });
   },

@@ -54,12 +54,12 @@ async function applyExtras(app: App, ctx: Ctx, locationId: string, x: TemplateEx
     }
   };
   if (x.helpdesk)
-    await attempt('Service-Einstellungen', async () => {
+    await attempt('Helpdesk settings', async () => {
       await call('PUT', '/api/helpdesk/settings', x.helpdesk!);
       created.helpdesk = true;
     });
   for (const cat of x.kb ?? [])
-    await attempt(`Wissensdatenbank „${cat.name}“`, async () => {
+    await attempt(`Knowledge base “${cat.name}”`, async () => {
       const c = await call('POST', '/api/kb/categories', { name: cat.name, description: cat.description });
       created.kb_categories++;
       for (const a of cat.articles) {

@@ -111,7 +111,7 @@ export function whatsappBody(m: any): { body: string; attachment?: Attachment } 
     case 'video':
       return { body: withCaption('🎬 Video', m.video?.caption), attachment: media('video', m.video) };
     case 'audio':
-      return { body: m.audio?.voice ? '🎤 Sprachnachricht' : '🎵 Audio', attachment: media('audio', m.audio) };
+      return { body: m.audio?.voice ? '🎤 Voice message' : '🎵 Audio', attachment: media('audio', m.audio) };
     case 'document':
       return { body: withCaption(`📄 ${clip(m.document?.filename || "Document", 200)}`, m.document?.caption), attachment: media('document', m.document) };
     case 'sticker':
@@ -121,11 +121,11 @@ export function whatsappBody(m: any): { body: string; attachment?: Attachment } 
       const lat = Number(l.latitude);
       const lng = Number(l.longitude);
       const place = [l.name, l.address].filter(Boolean).map((x) => clip(x, 300)).join(', ');
-      return { body: `📍 Standort${place ? `: ${place}` : ''}`, attachment: Number.isFinite(lat) && Number.isFinite(lng) ? { kind: 'location', lat, lng } : undefined };
+      return { body: `📍 Location${place ? `: ${place}` : ''}`, attachment: Number.isFinite(lat) && Number.isFinite(lng) ? { kind: 'location', lat, lng } : undefined };
     }
     case 'contacts': {
       const list = (Array.isArray(m.contacts) ? m.contacts : []).map((c: any) => [c.name?.formatted_name, c.phones?.[0]?.phone].filter(Boolean).join(' '));
-      return { body: `👤 Kontakt geteilt: ${clip(list.join('; '), 1000) || '–'}` };
+      return { body: `👤 Contact shared: ${clip(list.join('; '), 1000) || '–'}` };
     }
     case 'button':
       return { body: clip(m.button?.text || m.button?.payload) };
@@ -133,14 +133,14 @@ export function whatsappBody(m: any): { body: string; attachment?: Attachment } 
       const i = m.interactive ?? {};
       const r = i.button_reply ?? i.list_reply;
       if (r) return { body: clip(r.title || r.id) + (r.description ? `\n${clip(r.description, 300)}` : '') };
-      return { body: 'Antwort auf ein Formular' };
+      return { body: 'Form response' };
     }
     case 'reaction':
-      return { body: m.reaction?.emoji ? `Reagiert mit ${clip(m.reaction.emoji, 20)}` : '' };
+      return { body: m.reaction?.emoji ? `Reacted with ${clip(m.reaction.emoji, 20)}` : '' };
     case 'order':
-      return { body: `🛒 Bestellung (${(m.order?.product_items ?? []).length} Artikel)` };
+      return { body: `🛒 Order (${(m.order?.product_items ?? []).length} items)` };
     default:
-      return { body: '(Nachrichtentyp wird hier nicht angezeigt – bitte in WhatsApp ansehen)' };
+      return { body: '(This message type is not shown here. View it in WhatsApp.)' };
   }
 }
 
@@ -150,7 +150,7 @@ function messengerBody(msg: any): { body: string; attachment?: Attachment } {
   const a = Array.isArray(msg?.attachments) ? msg.attachments[0] : undefined;
   if (!a) return { body: text };
   const url = typeof a.payload?.url === 'string' && /^https:\/\//.test(a.payload.url) ? a.payload.url : undefined;
-  const LABEL: Record<string, string> = { image: '📷 Bild', video: '🎬 Video', audio: '🎤 Audio', file: '📄 Datei', share: '🔗 Geteilter Beitrag', story_mention: '📣 Hat dich in einer Story erwähnt', reel: '🎬 Reel', ig_reel: '🎬 Reel', sticker: 'Sticker', location: '📍 Standort' };
+  const LABEL: Record<string, string> = { image: '📷 Image', video: '🎬 Video', audio: '🎤 Audio', file: '📄 File', share: '🔗 Shared post', story_mention: '📣 Mentioned you in a story', reel: '🎬 Reel', ig_reel: '🎬 Reel', sticker: 'Sticker', location: '📍 Location' };
   if (a.type === 'location' && a.payload?.coordinates) {
     const lat = Number(a.payload.coordinates.lat);
     const lng = Number(a.payload.coordinates.long);

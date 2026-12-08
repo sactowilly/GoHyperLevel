@@ -94,8 +94,8 @@ describe('AI read-out is validated, never trusted', () => {
     const derived = normalizeAi({ is_receipt: true, supplier: 'A', gross: 119, vat_rate: 19, account: '4930' }, accounts);
     expect(derived.fields).toMatchObject({ net_cents: 10000, vat_cents: 1900, account: '4930', vat_rate: 19 });
     const wrongSum = normalizeAi({ is_receipt: true, supplier: 'A', net: 100, vat: 19, gross: 150, vat_rate: 19 }, accounts);
-    expect(wrongSum.warnings.join()).toMatch(/ergeben nicht den Bruttobetrag/);
-    expect(normalizeAi({ is_receipt: false }, accounts).warnings.join()).toMatch(/nicht für einen Beleg/);
+    expect(wrongSum.warnings.join()).toMatch(/do not equal the gross amount/);
+    expect(normalizeAi({ is_receipt: false }, accounts).warnings.join()).toMatch(/does not consider this document/);
     expect(normalizeAi({ is_receipt: true, gross: 5, currency: 'USD' }, accounts).warnings.join()).toMatch(/USD/);
     // Negative or absurd numbers are ignored.
     expect(normalizeAi({ gross: -5, net: 1e15 }, accounts).fields.gross_cents).toBeUndefined();
@@ -154,7 +154,7 @@ Buchung;Valuta;Auftraggeber/Empfänger;Buchungstext;Verwendungszweck;Saldo;Währ
     const n = parseBankCsv(N26);
     expect(n.txns.map((x) => x.amount_cents)).toEqual([119000, -999]);
     expect(n.txns[0].purpose).toBe('RE-1004');
-    expect(parseBankCsv('foo;bar\n1;2').errors[0]).toMatch(/Kopfzeile/);
+    expect(parseBankCsv('foo;bar\n1;2').errors[0]).toMatch(/Could not find a header row/);
     const sh = parseBankCsv('Datum;Soll;Haben;Text\n01.02.2025;50,00;;Miete\n02.02.2025;;75,00;Kunde\n');
     expect(sh.txns.map((x) => x.amount_cents)).toEqual([-5000, 7500]);
   });
@@ -376,7 +376,7 @@ describe('receipts', () => {
     await flush();
     const m = (await t.api.get(`/api/accounting/receipts/${manual.data.receipt.id}`)).data;
     expect(m.status).toBe('inbox');
-    expect(m.extraction.note).toMatch(/KI-Verbindung|KI-Anbieter/);
+    expect(m.extraction.note).toMatch(/No AI connection|AI provider/);
     expect(seen).toHaveLength(0);
     // With the assistant's Anthropic key there is an implicit connection with vision.
     expect((await t.api.put('/api/ai/settings', { api_key: 'sk-ant-api03-TestKeyForReceiptsTestKey123', enabled: true })).status).toBe(200);
@@ -385,7 +385,7 @@ describe('receipts', () => {
     expect(seen).toHaveLength(1);
     const content = seen[0].body.messages[0].content;
     expect(content.some((b: any) => b.type === 'image' && b.source.media_type === 'image/png')).toBe(true);
-    expect(JSON.stringify(seen[0].body.system)).toContain('4530 Laufende Kfz-Betriebskosten');
+    expect(JSON.stringify(seen[0].body.system)).toContain('4530 Vehicle running costs');
     expect(seen[0].body.tools).toBeUndefined();
     const r = (await t.api.get(`/api/accounting/receipts/${up.data.receipt.id}`)).data;
     expect(r).toMatchObject({ status: 'review', source: 'mobile', supplier: 'Tankstelle Nord', gross_cents: 6000, net_cents: 5042, vat_cents: 958, vat_rate: 19, account: '4530', extraction: { method: 'ai' } });
@@ -413,8 +413,8 @@ describe('receipts', () => {
     expect(((await t.api.get('/api/accounting/receipts')).data as any[]).some((r) => r.id === id)).toBe(false);
     expect(((await t.api.get('/api/accounting/receipts?status=discarded')).data as any[]).some((r) => r.id === id)).toBe(true);
     expect((await t.api.get(`/api/accounting/documents/${docId}/verify`)).data.ok).toBe(true);
-    expect(() => t.app.db.run('DELETE FROM acc_documents WHERE id = ?', docId)).toThrow(/nicht löschen/);
-    expect(() => t.app.db.run('UPDATE acc_documents SET sha256 = ? WHERE id = ?', 'x', docId)).toThrow(/unveränderbar/);
+    expect(() => t.app.db.run('DELETE FROM acc_documents WHERE id = ?', docId)).toThrow(/cannot be deleted/);
+    expect(() => t.app.db.run('UPDATE acc_documents SET sha256 = ? WHERE id = ?', 'x', docId)).toThrow(/cannot be changed/);
     // A booking needs an account, a date and an amount.
     const bare = await t.api.post('/api/accounting/receipts', { name: 'leer.png', data: dataUrl('image/png', Buffer.concat([PNG, Buffer.from('bare')])) });
     expect((await t.api.post(`/api/accounting/receipts/${bare.data.receipt.id}/book`, {})).data.error).toMatch(/account/i);

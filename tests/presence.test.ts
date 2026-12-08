@@ -576,8 +576,8 @@ describe('presence: the sub-account switch', () => {
     expect((await nina('PUT', '/api/presence/prefs', { invisible: false })).status).toBe(200);
     const added = lines().slice(before);
     expect(added.map((r) => [r.action, r.summary, r.location_id, r.user_id, r.via])).toEqual([
-      ['presence.settings.update', 'Live-Zusammenarbeit ausgeschaltet', loc, ids['Nina Nebel'], 'session'],
-      ['presence.settings.update', 'Live-Zusammenarbeit eingeschaltet', loc, ids['Nina Nebel'], 'session'],
+      ['presence.settings.update', 'Live collaboration disabled', loc, ids['Nina Nebel'], 'session'],
+      ['presence.settings.update', 'Live collaboration enabled', loc, ids['Nina Nebel'], 'session'],
     ]);
     expect(t.app.db.all("SELECT * FROM audit_log WHERE route LIKE '%/api/presence/prefs%' OR route = 'POST /api/presence'")).toEqual([]);
   });

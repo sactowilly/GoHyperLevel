@@ -277,8 +277,8 @@ export function afterConfirmed(app: App, ev: TicketEventRow, o: OrderRow) {
   app.events.emit(o.location_id, 'tickets.ordered', { contactId: o.contact_id ?? undefined, eventId: ev.id, orderId: o.id, count: tickets.length, amount_cents: o.total_cents, currency: o.currency });
   if (!o.contact_id) return;
   const list = tickets.map((t) => `- ${t.type_name}: ${ticketUrl(app, t.token)} (Code ${t.code})`).join('\n');
-  const body = `Hallo ${o.name.split(/\s+/)[0]},\n\ndeine Tickets für „${ev.name}“ am ${formatInTz(ev.starts_at, tz)} Uhr${ev.venue ? ` (${ev.venue})` : ''}:\n\n${list}\n\nAlle Tickets mit QR-Code: ${orderUrl(app, o)}\nZeig beim Einlass den QR-Code oder den Code.\n\nViele Grüße\n${app.location(o.location_id)?.name ?? ''}`;
-  void sendToContact(app, o.location_id, { contactId: o.contact_id, channel: 'email', subject: `Deine Tickets: ${ev.name}`, body, source: 'Event-Tickets', purpose: 'transactional', ignoreDnd: true }).catch((e) => console.error('[tickets] mail', (e as Error).message));
+  const body = `Hello ${o.name.split(/\s+/)[0]},\n\nYour tickets for “${ev.name}” on ${formatInTz(ev.starts_at, tz)}${ev.venue ? ` (${ev.venue})` : ''}:\n\n${list}\n\nAll tickets with QR codes: ${orderUrl(app, o)}\nShow the QR code or ticket code at the entrance.\n\nBest regards,\n${app.location(o.location_id)?.name ?? ''}`;
+  void sendToContact(app, o.location_id, { contactId: o.contact_id, channel: 'email', subject: `Your tickets: ${ev.name}`, body, source: 'Event-Tickets', purpose: 'transactional', ignoreDnd: true }).catch((e) => console.error('[tickets] mail', (e as Error).message));
 }
 
 /** Code (10 characters), full token or ticket link → the ticket of this sub-account. */

@@ -114,9 +114,9 @@ export function setVars(out: ActionOutcome, values: Record<string, unknown>): Ac
 
 export const MAP_FIELD: FieldDef = {
   key: 'save_to',
-  label: 'Ergebnis speichern in',
+  label: 'Save result to',
   type: 'target',
-  help: 'Optional: z. B. die ID/den Link in ein Kontaktfeld legen (custom.trello_link). Immer auch als Variable verfügbar.',
+  help: 'Optional: store the ID or link in a contact field (for example, custom.trello_link). It is also available as a variable.',
 };
 
 /** Writes `value` where the step's "Ergebnis speichern in" says, if set. */

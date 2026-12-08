@@ -14,7 +14,7 @@ import type { Tool } from './mcp.js';
 
 export const ROLE_PRESETS: { key: string; name: string; description: string; permissions: Permission[]; readonly: Permission[] }[] = [
   { key: 'sales', name: "Sales", description: 'Contacts, deals, calendars, and conversations, without settings.', permissions: ['dashboard', 'contacts', 'tasks', 'opportunities', 'calendars', 'conversations', 'payments'], readonly: ['payments'] },
-  { key: 'marketing', name: 'Marketing', description: 'Kampagnen, Websites, Formulare, Social Media, Bewertungen.', permissions: ['dashboard', 'campaigns', 'funnels', 'forms', 'social', 'reviews', 'contacts'], readonly: ['contacts'] },
+  { key: 'marketing', name: 'Marketing', description: 'Campaigns, websites, forms, social media, and reviews.', permissions: ['dashboard', 'campaigns', 'funnels', 'forms', 'social', 'reviews', 'contacts'], readonly: ['contacts'] },
   { key: 'support', name: 'Customer support', description: 'Inbox, tickets, and contacts.', permissions: ['dashboard', 'conversations', 'helpdesk', 'contacts', 'tasks', 'calendars'], readonly: [] },
   { key: 'accounting', name: "Accounting", description: 'Invoices and accounting; contacts are read-only.', permissions: ['dashboard', 'payments', 'accounting', 'contacts'], readonly: ['contacts'] },
   { key: 'assistant', name: 'Assistant (read-only)', description: 'Can view contacts, calendars, and deals, but cannot make changes.', permissions: ['dashboard', 'contacts', 'tasks', 'calendars', 'opportunities'], readonly: ['contacts', 'tasks', 'calendars', 'opportunities'] },

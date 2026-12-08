@@ -108,7 +108,7 @@ describe('Meta channels: pure helpers', () => {
       }),
     );
     const bodies = ev.filter((e) => e.kind === 'message').map((e: any) => e.body);
-    expect(bodies).toEqual(['📍 Standort: Büro, Hauptstr. 1', 'Ja, passt', '📄 Angebot.pdf', 'Termin bestätigen', '🎤 Sprachnachricht']);
+    expect(bodies).toEqual(['📍 Location: Büro, Hauptstr. 1', 'Ja, passt', '📄 Angebot.pdf', 'Termin bestätigen', '🎤 Voice message']);
     expect((ev[0] as any).attachment).toEqual({ kind: 'location', lat: 52.5, lng: 13.4 });
     expect((ev[2] as any).attachment).toMatchObject({ kind: 'document', media_id: '9', mime: 'application/pdf', filename: 'Angebot.pdf' });
     expect(ev.at(-1)).toMatchObject({ kind: 'status', status: 'failed', externalId: 'wa:wamid.X', error: 'Outside the 24-hour window. Send a template message instead.' });
@@ -402,7 +402,7 @@ describe('Meta channels: Messenger and Instagram', () => {
     };
     expect((await (await hook(payload)).json()).messages).toBe(1);
     const msg = t.app.db.get(`SELECT * FROM messages WHERE external_id = 'ig:ig_IN1'`);
-    expect(msg).toMatchObject({ channel: 'instagram', body: '📷 Bild' });
+    expect(msg).toMatchObject({ channel: 'instagram', body: '📷 Image' });
     expect(JSON.parse(msg.meta_media)).toEqual({ kind: 'image', url: 'https://scontent.cdninstagram.com/v/x.jpg' });
     const c = (await t.api.get(`/api/contacts/${msg.contact_id}`)).data;
     expect(c).toMatchObject({ first_name: 'Lena', last_name: 'Lustig', source: 'Instagram' });

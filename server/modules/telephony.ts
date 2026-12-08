@@ -758,7 +758,7 @@ export const telephonyModule: Module = {
         'content-length': String(body.length),
         'accept-ranges': 'bytes',
         'cache-control': 'private, max-age=3600',
-        'content-disposition': `inline; filename="anruf-${c.started_at.slice(0, 10)}.mp3"`,
+        'content-disposition': `inline; filename="call-${c.started_at.slice(0, 10)}.mp3"`,
       };
       const cr = r.headers.get('content-range');
       if (cr) headers['content-range'] = cr;

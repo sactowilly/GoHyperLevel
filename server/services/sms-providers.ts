@@ -16,17 +16,17 @@ export interface SmsProviderInfo {
   signed: string;
 }
 
-const SENDER: FieldSpec = { key: 'from', label: 'Absender (Nummer oder Name, max. 11 Zeichen)', pattern: /^(\+?\d{3,15}|[A-Za-z0-9 ]{1,11})$/, hint: '+4930… oder Firma' };
+const SENDER: FieldSpec = { key: 'from', label: 'Sender (number or name, max. 11 characters)', pattern: /^(\+?\d{3,15}|[A-Za-z0-9 ]{1,11})$/, hint: '+4930… or company name' };
 
 export const SMS_PROVIDERS: Record<SmsProvider, SmsProviderInfo> = {
   seven: {
     label: 'seven.io',
     secrets: [
-      { key: 'api_key', label: 'API-Schlüssel', pattern: /^[A-Za-z0-9]{20,100}$/ },
-      { key: 'signing_secret', label: 'Signatur-Geheimnis (Webhooks)', pattern: /^[\w-]{8,200}$/, optional: true },
+      { key: 'api_key', label: 'API key', pattern: /^[A-Za-z0-9]{20,100}$/ },
+      { key: 'signing_secret', label: 'Signing secret (webhooks)', pattern: /^[\w-]{8,200}$/, optional: true },
     ],
     config: [{ ...SENDER, optional: true }],
-    signed: 'HMAC-Signatur (X-Signature, X-Timestamp, X-Nonce), wenn ein Signatur-Geheimnis eingetragen ist; sonst Schlüssel in der Adresse',
+    signed: 'HMAC signature (X-Signature, X-Timestamp, X-Nonce) when a signing secret is set; otherwise, the key is in the URL',
   },
   bird: {
     label: 'Bird (MessageBird)',
@@ -35,10 +35,10 @@ export const SMS_PROVIDERS: Record<SmsProvider, SmsProviderInfo> = {
       { key: 'signing_key', label: 'Webhook Signing Key', pattern: /^[\w-]{8,200}$/, optional: true },
     ],
     config: [
-      { key: 'workspace_id', label: 'Workspace-ID', pattern: /^[0-9a-f-]{36}$/i },
-      { key: 'channel_id', label: 'SMS-Kanal-ID', pattern: /^[0-9a-f-]{36}$/i },
+      { key: 'workspace_id', label: 'Workspace ID', pattern: /^[0-9a-f-]{36}$/i },
+      { key: 'channel_id', label: 'SMS channel ID', pattern: /^[0-9a-f-]{36}$/i },
     ],
-    signed: 'HMAC-Signatur (messagebird-signature, messagebird-request-timestamp), wenn ein Signing Key eingetragen ist',
+    signed: 'HMAC signature (messagebird-signature, messagebird-request-timestamp) when a signing key is set',
   },
   vonage: {
     label: 'Vonage',
@@ -57,7 +57,7 @@ export const SMS_PROVIDERS: Record<SmsProvider, SmsProviderInfo> = {
       { key: 'auth_token', label: "Auth token", pattern: /^[A-Za-z0-9]{20,64}$/ },
     ],
     config: [SENDER],
-    signed: 'X-Plivo-Signature-V2 (HMAC mit dem Auth Token) – immer geprüft',
+    signed: 'X-Plivo-Signature-V2 (HMAC with the auth token) — always verified',
   },
 };
 export const isSmsProvider = (p: unknown): p is SmsProvider => typeof p === 'string' && Object.hasOwn(SMS_PROVIDERS, p);
@@ -132,7 +132,7 @@ export async function testSms(p: SmsProvider, c: SmsCreds, fetcher: FetchLike): 
     }
     case 'bird': {
       const j = await readJson(await fetcher(`https://api.bird.com/workspaces/${encodeURIComponent(c.config.workspace_id)}/channels/${encodeURIComponent(c.config.channel_id)}`, { headers: { authorization: `AccessKey ${c.secrets.access_key}` }, signal: T() }), 'Bird');
-      return `Kanal „${j.name ?? j.id ?? '?'}“${j.status ? ` (${j.status})` : ''}`;
+      return `Channel “${j.name ?? j.id ?? '?'}”${j.status ? ` (${j.status})` : ''}`;
     }
     case 'vonage': {
       const j = await readJson(await fetcher('https://rest.nexmo.com/account/get-balance', { headers: { authorization: basic(c.secrets.api_key, c.secrets.api_secret) }, signal: T() }), 'Vonage', (x) => x?.['error-code-label']);

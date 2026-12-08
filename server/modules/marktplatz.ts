@@ -299,7 +299,7 @@ export const marktplatzModule: Module = {
       const files = { manifest: v.manifest, ui_html: v.ui_html, server_js: v.server_js, steps: v.steps };
       const verification = await verify(app, files, ctx.locationId);
       const auto = autoChecks(files, verification);
-      const r = await aiRunner()!({ locationId: ctx.locationId, purpose, system: [{ text: REVIEW_SYSTEM, cache: true }], user: reviewUser({ ...files, staticReport: verification.ok ? 'Alle automatischen Prüfungen bestanden.' : verificationText(verification) }), schema: REVIEW_SCHEMA, maxTokens: 3000, timeoutMs: 180_000, userId: ctx.user!.id });
+      const r = await aiRunner()!({ locationId: ctx.locationId, purpose, system: [{ text: REVIEW_SYSTEM, cache: true }], user: reviewUser({ ...files, staticReport: verification.ok ? 'All automated checks passed.' : verificationText(verification) }), schema: REVIEW_SCHEMA, maxTokens: 3000, timeoutMs: 180_000, userId: ctx.user!.id });
       const parsed = parseReview(r.text);
       if (!parsed.ok) throw new HttpError(502, `The AI did not return a usable review (${parsed.error}).`);
       const merged: Review = mergeReview(parsed.value, auto);

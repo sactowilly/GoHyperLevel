@@ -280,7 +280,7 @@ describe('ghl_api', () => {
     expect(contacts.ok, contacts.text).toBe(true);
     const list = await rpc(agencyKey, 'ghl_api', { method: 'GET', path: '/api/contacts?q=api@example.com', location_id: A });
     expect(list.data.contacts[0].email).toBe('api@example.com');
-    expect((await rpc(agencyKey, 'ghl_api', { method: 'GET', path: '/api/contacts' })).text).toContain('No sub-account selected');
+    expect((await rpc(agencyKey, 'ghl_api', { method: 'GET', path: '/api/contacts' })).text).toContain('location_id is missing');
     expect((await rpc(agencyKey, 'ghl_api', { method: 'GET', path: '/api/agency/projects' })).ok).toBe(true);
     // denied routes
     const users = await rpc(agencyKey, 'ghl_api', { method: 'GET', path: '/api/users' });

@@ -129,7 +129,7 @@ export async function checkWebsite(app: App, locationId: string) {
   // Tell the team when the site goes down or comes back.
   if (prev && prev.ok !== row.ok) {
     const name = app.location(locationId)?.name ?? "Project";
-    void notifyTeam(app, locationId, row.ok ? `✅ ${name} ist wieder online` : `⚠️ ${name} ist nicht erreichbar`, `${p.website}\nStatus: ${status || "no reply"} (${row.ms} ms)\n\n${app.baseUrl()}/app/project`);
+    void notifyTeam(app, locationId, row.ok ? `✅ ${name} is back online` : `⚠️ ${name} is unreachable`, `${p.website}\nStatus: ${status || "no reply"} (${row.ms} ms)\n\n${app.baseUrl()}/app/project`);
     app.events.emit(locationId, row.ok ? 'website.up' : 'website.down', { website: p.website, status, ms: row.ms });
   }
   app.db.run(`DELETE FROM project_checks WHERE location_id = ? AND at < ?`, locationId, new Date(Date.now() - 30 * 864e5).toISOString());

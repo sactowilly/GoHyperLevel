@@ -119,11 +119,11 @@ export interface ProFeature {
 }
 
 export const PRO_FEATURES: ProFeature[] = [
-  { key: 'invoices.legal', area: 'invoices', label: 'Weitere Rechnungsangaben', desc: 'Leistungszeitraum, Steuerbehandlung, USt-IdNr., Leitweg-ID (XRechnung für Behörden), Kundenreferenz und Skonto.' },
-  { key: 'invoices.recurring', area: 'invoices', label: 'Wiederkehrende Rechnungen (Abos) und Zahlungslink', desc: 'Eine Rechnung monatlich oder jährlich automatisch neu erzeugen; eigener Online-Zahlungslink.' },
-  { key: 'sites.advanced', area: 'funnels', label: 'Website-Profiwerkzeuge', desc: 'A/B-Tests von Seiten, Inhalte (CMS), Weiterleitungen und der Barrierefreiheits-Check.' },
-  { key: 'inbox.views', area: 'conversations', label: 'Team-Ansichten im Posteingang', desc: 'Ansichten SLA gefährdet, Erwähnungen, Wartet auf Kontakt, Zurückgestellt und die Priorität.' },
-  { key: 'contacts.advanced', area: 'contacts', label: 'Kontakt-Profiwerkzeuge', desc: 'Lead-Score, Verknüpfungen mit anderen Datensätzen und Sequenzen auf der Kontaktseite.' },
+  { key: 'invoices.legal', area: 'invoices', label: 'Additional invoice details', desc: 'Service period, tax treatment, VAT ID, Leitweg-ID (XRechnung for public authorities), customer reference, and cash discount.' },
+  { key: 'invoices.recurring', area: 'invoices', label: 'Recurring invoices and payment links', desc: 'Automatically create an invoice monthly or yearly, with its own online payment link.' },
+  { key: 'sites.advanced', area: 'funnels', label: 'Advanced website tools', desc: 'Page A/B tests, CMS content, redirects, and accessibility checks.' },
+  { key: 'inbox.views', area: 'conversations', label: 'Team inbox views', desc: 'Views for at-risk SLAs, mentions, waiting for contact, snoozed conversations, and priority.' },
+  { key: 'contacts.advanced', area: 'contacts', label: 'Advanced contact tools', desc: 'Lead scores, record relationships, and sequences on the contact page.' },
 ];
 export const PRO_KEYS = PRO_FEATURES.map((f) => f.key);
 

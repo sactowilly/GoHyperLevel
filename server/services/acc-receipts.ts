@@ -232,7 +232,7 @@ export async function extractWithAi(app: App, locationId: string, file: { mime: 
     const r = await chatWithTools(
       {
         connection: conn,
-        system: `${AI_SYSTEM}\n\nAufwandskonten:\n${list}\n\nAntworte nur mit JSON nach diesem Schema: ${JSON.stringify(AI_SCHEMA)}`,
+        system: `${AI_SYSTEM}\n\nExpense accounts:\n${list}\n\nReturn JSON only using this schema: ${JSON.stringify(AI_SCHEMA)}`,
         messages: [{ role: 'user', content: [part, { type: 'text', text: 'Read this receipt and return the JSON object.' }] }],
         tools: [],
         maxTokens: 1200,

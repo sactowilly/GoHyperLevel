@@ -36,7 +36,7 @@ beforeAll(async () => {
 afterAll(() => t.close());
 
 describe('migration of existing tasks', () => {
-  it('puts every task into a default "Allgemein" project per sub-account, with status, done flag and assignee', async () => {
+  it('puts every task into a default "General" project per sub-account, with status, done flag and assignee', async () => {
     const dir = mkdtempSync(join(tmpdir(), 'pghl-mig-'));
     const cfg = { port: 0, host: '127.0.0.1', dataDir: dir, dbFile: join(dir, 'm.db'), baseUrl: 'http://localhost', webDir: join(dir, 'web'), behindProxy: false, tickMs: 0, secret: 's' };
     try {
@@ -48,7 +48,7 @@ describe('migration of existing tasks', () => {
       db.insert('locations', { id: 'locB', name: 'Alt B', created_at: iso });
       db.insert('locations', { id: 'locC', name: 'Ohne Aufgaben', created_at: iso });
       db.insert('users', { id: 'u1', email: 'u1@example.com', name: 'U Eins', password_hash: 'x', role: 'member', locations: '["locA"]', created_at: iso });
-      db.insert('tasks', { id: 't1', location_id: 'locA', title: 'Offen', done: 0, assigned_to: 'u1', due_at: '2026-10-10T00:00:00.000Z', created_at: iso });
+      db.insert('tasks', { id: 't1', location_id: 'locA', title: 'Open', done: 0, assigned_to: 'u1', due_at: '2026-10-10T00:00:00.000Z', created_at: iso });
       db.insert('tasks', { id: 't2', location_id: 'locA', title: 'Fertig', done: 1, completed_at: iso, created_at: iso });
       db.insert('tasks', { id: 't3', location_id: 'locB', title: 'Andere Firma', done: 0, created_at: iso });
       await before.close();
@@ -56,16 +56,16 @@ describe('migration of existing tasks', () => {
       const after = createApp(cfg, MODULES);
       const q = after.app.db;
       const projects = q.all('SELECT * FROM pm_projects ORDER BY location_id');
-      expect(projects.map((x) => [x.location_id, x.name, x.is_default])).toEqual([['locA', 'Allgemein', 1], ['locB', 'Allgemein', 1], ['locC', 'Allgemein', 1]]);
+      expect(projects.map((x) => [x.location_id, x.name, x.is_default])).toEqual([['locA', 'General', 1], ['locB', 'General', 1], ['locC', 'General', 1]]);
       const row = (id: string) => q.get(`SELECT t.*, s.name AS status, s.category, p.location_id AS plocation FROM tasks t JOIN pm_statuses s ON s.id = t.status_id JOIN pm_projects p ON p.id = t.project_id WHERE t.id = ?`, id)!;
-      expect(row('t1')).toMatchObject({ status: 'Offen', category: 'todo', done: 0, plocation: 'locA', parent_id: null, priority: 0, tags: '[]' });
-      expect(row('t2')).toMatchObject({ status: 'Erledigt', category: 'done', done: 1, plocation: 'locA' });
+      expect(row('t1')).toMatchObject({ status: 'Open', category: 'todo', done: 0, plocation: 'locA', parent_id: null, priority: 0, tags: '[]' });
+      expect(row('t2')).toMatchObject({ status: 'Done', category: 'done', done: 1, plocation: 'locA' });
       // other sub-accounts keep their own project
       expect(row('t3').plocation).toBe('locB');
       expect(q.all('SELECT user_id FROM pm_assignees WHERE task_id = ?', 't1').map((x) => x.user_id)).toEqual(['u1']);
-      expect(q.all('SELECT name, category FROM pm_statuses WHERE project_id = ? ORDER BY position', row('t1').project_id).map((s) => s.name)).toEqual(['Offen', 'In Arbeit', 'In Prüfung', 'Erledigt']);
+      expect(q.all('SELECT name, category FROM pm_statuses WHERE project_id = ? ORDER BY position', row('t1').project_id).map((s) => s.name)).toEqual(['Open', 'In progress', 'In review', 'Done']);
       // untouched columns survive
-      expect(q.get('SELECT title, due_at, completed_at FROM tasks WHERE id = ?', 't1')).toMatchObject({ title: 'Offen', due_at: '2026-10-10T00:00:00.000Z' });
+      expect(q.get('SELECT title, due_at, completed_at FROM tasks WHERE id = ?', 't1')).toMatchObject({ title: 'Open', due_at: '2026-10-10T00:00:00.000Z' });
       await after.close();
 
       // opening it a second time changes nothing (migrations run once)
@@ -82,8 +82,8 @@ describe('migration of existing tasks', () => {
     t.app.db.insert('tasks', { id: 'raw-1', location_id: A, title: 'Direkt eingetragen', done: 0, created_at: new Date().toISOString() });
     t.app.db.insert('tasks', { id: 'raw-2', location_id: A, title: 'Direkt erledigt', done: 1, completed_at: new Date().toISOString(), created_at: new Date().toISOString() });
     const list = (await api().get(`/api/pm/tasks?project_id=${before.id}`)).data.tasks;
-    expect(list.find((x: any) => x.id === 'raw-1')).toMatchObject({ project: { name: 'Allgemein' }, status: { name: 'Offen' }, done: false });
-    expect(list.find((x: any) => x.id === 'raw-2')).toMatchObject({ status: { name: 'Erledigt' }, done: true });
+    expect(list.find((x: any) => x.id === 'raw-1')).toMatchObject({ project: { name: 'General' }, status: { name: 'Open' }, done: false });
+    expect(list.find((x: any) => x.id === 'raw-2')).toMatchObject({ status: { name: 'Done' }, done: true });
   });
 });
 
@@ -92,15 +92,15 @@ describe('the plain task list keeps working', () => {
     const created = (await api().post('/api/tasks', { title: 'Alt-API Aufgabe', due_at: `${day(3)}T00:00:00.000Z` })).data;
     expect(created).toMatchObject({ title: 'Alt-API Aufgabe', done: 0, assigned_to: p.chef });
     let t1 = await get(created.id);
-    expect(t1.task).toMatchObject({ project: { name: 'Allgemein' }, status: { name: 'Offen', category: 'todo' }, done: false });
+    expect(t1.task).toMatchObject({ project: { name: 'General' }, status: { name: 'Open', category: 'todo' }, done: false });
     expect(t1.task.assignees.map((a: any) => a.id)).toEqual([p.chef]);
 
     await api().patch(`/api/tasks/${created.id}`, { done: true });
     t1 = await get(created.id);
-    expect(t1.task).toMatchObject({ done: true, status: { name: 'Erledigt' } });
+    expect(t1.task).toMatchObject({ done: true, status: { name: 'Done' } });
     expect(t1.task.completed_at).toBeTruthy();
     await api().patch(`/api/tasks/${created.id}`, { done: false });
-    expect((await get(created.id)).task).toMatchObject({ done: false, status: { name: 'Offen' } });
+    expect((await get(created.id)).task).toMatchObject({ done: false, status: { name: 'Open' } });
 
     // legacy reassignment replaces the assignee list
     await api().patch(`/api/tasks/${created.id}`, { assigned_to: p.anna.id });
@@ -138,26 +138,26 @@ describe('projects', () => {
     const proj = await project({ name: 'Relaunch', contact_id: contact.id, company_id: company.id, opportunity_id: deal.id, color: '#10b981', hourly_rate_cents: 9500 });
     expect(proj).toMatchObject({ name: 'Relaunch', status: 'active', contact_name: 'Karla Kunde', company_name: 'Kunde GmbH', opportunity_name: 'Website für Kunde', color: '#10b981', hourly_rate_cents: 9500, billable: true, portal_visible: false, is_default: false, progress: 0 });
     const full = (await api().get(`/api/pm/projects/${proj.id}`)).data;
-    expect(full.statuses.map((s: any) => [s.name, s.category])).toEqual([['Offen', 'todo'], ['In Arbeit', 'active'], ['In Prüfung', 'active'], ['Erledigt', 'done']]);
+    expect(full.statuses.map((s: any) => [s.name, s.category])).toEqual([['Open', 'todo'], ['In progress', 'active'], ['In review', 'active'], ['Done', 'done']]);
     expect((await api().get(`/api/pm/projects?contact_id=${contact.id}`)).data.map((x: any) => x.name)).toEqual(['Relaunch']);
     // links must belong to this sub-account
     expect((await api().post('/api/pm/projects', { name: 'X', contact_id: 'gibts-nicht' })).status).toBe(400);
     expect((await api().post('/api/pm/projects', { name: 'X', company_id: 'gibts-nicht' })).status).toBe(400);
     expect((await api().post('/api/pm/projects', { name: 'X', opportunity_id: 'gibts-nicht' })).status).toBe(400);
     expect((await api().post('/api/pm/projects', { name: '' })).status).toBe(400);
-    expect((await api().post('/api/pm/projects', { name: 'Y', start_at: '2026-10-10', due_at: '2026-10-01' })).data.error).toContain('Start');
+    expect((await api().post('/api/pm/projects', { name: 'Y', start_at: '2026-10-10', due_at: '2026-10-01' })).data.error).toContain('The start');
   });
 
-  it('shows progress and counts, updates, archives and protects "Allgemein"', async () => {
+  it('shows progress and counts, updates, archives and protects "General"', async () => {
     const proj = await project({ name: 'Zählen' });
     const a = await task({ title: 'Eins', project_id: proj.id, due_at: `${day(-2)}T00:00:00.000Z` });
     await task({ title: 'Zwei', project_id: proj.id, due_at: `${day(5)}T00:00:00.000Z` });
-    await api().patch(`/api/pm/tasks/${(await task({ title: 'Drei', project_id: proj.id })).id}`, { status: 'Erledigt' });
+    await api().patch(`/api/pm/tasks/${(await task({ title: 'Drei', project_id: proj.id })).id}`, { status: 'Done' });
     const list = (await api().get('/api/pm/projects')).data;
     const mine = list.find((x: any) => x.id === proj.id);
     expect(mine.stats).toMatchObject({ tasks: 3, done: 1, open: 2, overdue: 1 });
     expect(mine.progress).toBe(33);
-    expect(a.status.name).toBe('Offen');
+    expect(a.status.name).toBe('Open');
 
     const patched = (await api().patch(`/api/pm/projects/${proj.id}`, { name: 'Zählen 2', status: 'paused', portal_visible: true, skip_weekends: true })).data;
     expect(patched).toMatchObject({ name: 'Zählen 2', status: 'paused', portal_visible: true, skip_weekends: true });
@@ -173,17 +173,17 @@ describe('projects', () => {
     expect((await api().del(`/api/pm/projects/${def.id}`)).status).toBe(400);
   });
 
-  it('deleting a project moves its tasks to "Allgemein" (statuses mapped) or deletes them', async () => {
+  it('deleting a project moves its tasks to "General" (statuses mapped) or deletes them', async () => {
     const proj = await project({ name: 'Wird gelöscht' });
-    const done = await task({ title: 'Schon fertig', project_id: proj.id, status: 'Erledigt' });
+    const done = await task({ title: 'Schon fertig', project_id: proj.id, status: 'Done' });
     const open = await task({ title: 'Noch offen', project_id: proj.id, subtasks: ['Teil 1'] });
     expect((await api().del(`/api/pm/projects/${proj.id}`)).status).toBe(200);
     expect((await api().get(`/api/pm/projects/${proj.id}`)).status).toBe(404);
     const moved = (await get(open.id)).task;
-    expect(moved.project.name).toBe('Allgemein');
-    expect(moved.status.name).toBe('Offen');
-    expect((await get(done.id)).task).toMatchObject({ done: true, status: { name: 'Erledigt' } });
-    expect((await api().get(`/api/pm/tasks?parent=${open.id}`)).data.tasks[0].project.name).toBe('Allgemein');
+    expect(moved.project.name).toBe('General');
+    expect(moved.status.name).toBe('Open');
+    expect((await get(done.id)).task).toMatchObject({ done: true, status: { name: 'Done' } });
+    expect((await api().get(`/api/pm/tasks?parent=${open.id}`)).data.tasks[0].project.name).toBe('General');
 
     const gone = await project({ name: 'Mit Aufgaben weg' });
     const doomed = await task({ title: 'Verschwindet', project_id: gone.id });
@@ -210,16 +210,16 @@ describe('projects', () => {
 describe('statuses and sections', () => {
   it('adds, renames, reorders and deletes custom statuses; "done" follows the category', async () => {
     const proj = await project({ name: 'Eigene Status' });
-    const add = await api().post(`/api/pm/projects/${proj.id}/statuses`, { name: 'Freigabe Kunde', category: 'active', color: '#8b5cf6' });
+    const add = await api().post(`/api/pm/projects/${proj.id}/statuses`, { name: 'Customer approval', category: 'active', color: '#8b5cf6' });
     expect(add.status).toBe(200);
     let list = (await api().get(`/api/pm/projects/${proj.id}/statuses`)).data;
     // goes in front of "Erledigt"
-    expect(list.map((s: any) => s.name)).toEqual(['Offen', 'In Arbeit', 'In Prüfung', 'Freigabe Kunde', 'Erledigt']);
-    expect((await api().post(`/api/pm/projects/${proj.id}/statuses`, { name: 'freigabe kunde' })).status).toBe(400);
+    expect(list.map((s: any) => s.name)).toEqual(['Open', 'In progress', 'In review', 'Customer approval', 'Done']);
+    expect((await api().post(`/api/pm/projects/${proj.id}/statuses`, { name: 'customer approval' })).status).toBe(400);
     expect((await api().post(`/api/pm/projects/${proj.id}/statuses`, { name: 'X', category: 'weird' })).status).toBe(400);
 
-    const x = await task({ title: 'Im Status', project_id: proj.id, status: 'Freigabe Kunde' });
-    expect(x.status).toMatchObject({ name: 'Freigabe Kunde', category: 'active' });
+    const x = await task({ title: 'Im Status', project_id: proj.id, status: 'Customer approval' });
+    expect(x.status).toMatchObject({ name: 'Customer approval', category: 'active' });
     expect(x.done).toBe(false);
     // the status becomes a "done" status: its tasks are done
     await api().patch(`/api/pm/statuses/${add.data.id}`, { category: 'done' });
@@ -229,14 +229,14 @@ describe('statuses and sections', () => {
 
     // deleting a status with tasks needs somewhere to put them
     expect((await api().del(`/api/pm/statuses/${add.data.id}`)).status).toBe(400);
-    const open = await statusOf(proj.id, 'Offen');
+    const open = await statusOf(proj.id, 'Open');
     expect((await api().del(`/api/pm/statuses/${add.data.id}?move_to=${open.id}`)).data).toMatchObject({ ok: true, moved: 1 });
-    expect((await get(x.id)).task.status.name).toBe('Offen');
+    expect((await get(x.id)).task.status.name).toBe('Open');
 
     list = (await api().get(`/api/pm/projects/${proj.id}/statuses`)).data;
     const order = [...list].reverse().map((s: any) => s.id);
     const re = await api().put(`/api/pm/projects/${proj.id}/statuses/order`, { ids: order });
-    expect(re.data.map((s: any) => s.name)).toEqual(['Erledigt', 'In Prüfung', 'In Arbeit', 'Offen']);
+    expect(re.data.map((s: any) => s.name)).toEqual(['Done', 'In review', 'In progress', 'Open']);
     expect((await api().put(`/api/pm/projects/${proj.id}/statuses/order`, { ids: order.slice(1) })).status).toBe(400);
   });
 
@@ -245,8 +245,8 @@ describe('statuses and sections', () => {
     const list = (await api().get(`/api/pm/projects/${proj.id}/statuses`)).data;
     const todo = list.find((s: any) => s.category === 'todo');
     const done = list.find((s: any) => s.category === 'done');
-    expect((await api().del(`/api/pm/statuses/${todo.id}`)).data.error).toContain('Zu erledigen');
-    expect((await api().del(`/api/pm/statuses/${done.id}`)).data.error).toContain('Erledigt');
+    expect((await api().del(`/api/pm/statuses/${todo.id}`)).data.error).toContain('To do');
+    expect((await api().del(`/api/pm/statuses/${done.id}`)).data.error).toContain('Done');
     expect((await api().patch(`/api/pm/statuses/${done.id}`, { category: 'active' })).status).toBe(400);
   });
 
@@ -284,7 +284,7 @@ describe('subtasks and hierarchy', () => {
     expect((await get(phase1.id)).trail.map((x: any) => x.title)).toEqual(['Projektplan']);
     // a subtask can't live in another project than its parent
     const other = await project({ name: 'Anderes' });
-    expect((await api().post('/api/pm/tasks', { title: 'X', parent_id: root.id, project_id: other.id })).data.error).toContain('Projekt der übergeordneten');
+    expect((await api().post('/api/pm/tasks', { title: 'X', parent_id: root.id, project_id: other.id })).data.error).toContain("Subtasks stay in the parent task's project");
     // too many tasks in one call
     const many = Array.from({ length: 301 }, (_, i) => `T${i}`);
     expect((await api().post('/api/pm/tasks', { title: 'Viele', project_id: proj.id, subtasks: many })).status).toBe(400);
@@ -325,13 +325,13 @@ describe('subtasks and hierarchy', () => {
     const one = await project({ name: 'Quelle' });
     const two = await project({ name: 'Ziel' });
     await api().post(`/api/pm/projects/${two.id}/statuses`, { name: 'Review', category: 'active' });
-    const parent = await task({ title: 'Eltern', project_id: one.id, status: 'In Arbeit', subtasks: [{ title: 'Kind', status: 'Erledigt' }] });
+    const parent = await task({ title: 'Eltern', project_id: one.id, status: 'In progress', subtasks: [{ title: 'Kind', status: 'Done' }] });
     const moved = (await api().patch(`/api/pm/tasks/${parent.id}`, { project_id: two.id })).data;
     expect(moved.project.name).toBe('Ziel');
-    expect(moved.status.name).toBe('In Arbeit');
+    expect(moved.status.name).toBe('In progress');
     const kid = (await api().get(`/api/pm/tasks?parent=${parent.id}`)).data.tasks[0];
     expect(kid).toMatchObject({ project_id: two.id, done: true });
-    expect(kid.status.name).toBe('Erledigt');
+    expect(kid.status.name).toBe('Done');
     // a subtask moved on its own becomes a top-level task there
     const sub = await task({ title: 'Allein', project_id: one.id, parent_id: (await task({ title: 'Mutter', project_id: one.id })).id });
     const alone = (await api().patch(`/api/pm/tasks/${sub.id}`, { project_id: two.id })).data;
@@ -362,7 +362,7 @@ describe('task fields', () => {
       custom: { budget: 1200, kanal: 'Web' },
       internal: true,
     });
-    expect(x).toMatchObject({ priority: 4, priority_label: 'Dringend', tags: ['Design', 'Kunde'], estimate_minutes: 90, start_at: '2026-10-05T00:00:00.000Z', due_at: '2026-10-09T00:00:00.000Z', custom: { budget: 1200, kanal: 'Web' }, internal: true });
+    expect(x).toMatchObject({ priority: 4, priority_label: 'Urgent', tags: ['Design', 'Kunde'], estimate_minutes: 90, start_at: '2026-10-05T00:00:00.000Z', due_at: '2026-10-09T00:00:00.000Z', custom: { budget: 1200, kanal: 'Web' }, internal: true });
     expect(x.checklists[0]).toMatchObject({ title: 'Vorbereitung' });
     expect(x.checklists[0].items.map((i: any) => [i.text, i.done])).toEqual([['Briefing lesen', true], ['Entwurf', false]]);
     // checking an item
@@ -373,11 +373,11 @@ describe('task fields', () => {
     const bad = (body: any) => api().patch(`/api/pm/tasks/${x.id}`, body);
     expect((await bad({ custom: { budget: 'viel' } })).status).toBe(400);
     expect((await bad({ custom: { kanal: 'Radio' } })).status).toBe(400);
-    expect((await bad({ custom: { gibtsnicht: 1 } })).data.error).toContain('gibt es in diesem Projekt nicht');
+    expect((await bad({ custom: { gibtsnicht: 1 } })).data.error).toContain('does not exist in this project');
     expect((await bad({ priority: 9 })).status).toBe(400);
     expect((await bad({ title: '' })).status).toBe(400);
     expect((await bad({ title: 'x'.repeat(301) })).status).toBe(400);
-    expect((await bad({ start_at: '2026-10-20' })).data.error).toContain('Start liegt nach');
+    expect((await bad({ start_at: '2026-10-20' })).data.error).toContain('The start is after the due date');
     expect((await bad({ due_at: 'irgendwann' })).status).toBe(400);
     expect((await bad({ estimate_minutes: -5 })).status).toBe(400);
     expect((await bad({ tags: Array.from({ length: 21 }, (_, i) => `t${i}`) })).status).toBe(400);
@@ -443,16 +443,16 @@ describe('bulk edit', () => {
   it('changes many tasks at once, reports failures and deletes', async () => {
     const proj = await project({ name: 'Bulk' });
     const ids = [(await task({ title: 'B1', project_id: proj.id })).id, (await task({ title: 'B2', project_id: proj.id, tags: ['alt'] })).id, (await task({ title: 'B3', project_id: proj.id })).id];
-    const r = await api().post('/api/pm/tasks/bulk', { ids, patch: { status: 'In Arbeit', priority: 'high', add_assignees: [p.anna.id], due_at: '2026-11-01' }, add_tags: ['neu'], remove_tags: ['alt'] });
+    const r = await api().post('/api/pm/tasks/bulk', { ids, patch: { status: 'In progress', priority: 'high', add_assignees: [p.anna.id], due_at: '2026-11-01' }, add_tags: ['neu'], remove_tags: ['alt'] });
     expect(r.data).toMatchObject({ updated: 3, failed: [] });
     const rows = (await api().get(`/api/pm/tasks?project_id=${proj.id}`)).data.tasks;
-    for (const x of rows) expect(x).toMatchObject({ status: { name: 'In Arbeit' }, priority: 3, due_at: '2026-11-01T00:00:00.000Z' });
+    for (const x of rows) expect(x).toMatchObject({ status: { name: 'In progress' }, priority: 3, due_at: '2026-11-01T00:00:00.000Z' });
     expect(rows.find((x: any) => x.title === 'B2').tags).toEqual(['neu']);
     expect(rows[0].assignees.map((a: any) => a.id)).toEqual([p.anna.id]);
     // one id fails (another sub-account's), the rest goes through
-    const mixed = await api().post('/api/pm/tasks/bulk', { ids: [ids[0], 'fremd-1'], patch: { status: 'Erledigt' } });
+    const mixed = await api().post('/api/pm/tasks/bulk', { ids: [ids[0], 'fremd-1'], patch: { status: 'Done' } });
     expect(mixed.data.updated).toBe(1);
-    expect(mixed.data.failed).toEqual([{ id: 'fremd-1', error: 'Aufgabe nicht gefunden' }]);
+    expect(mixed.data.failed).toEqual([{ id: 'fremd-1', error: 'Task not found' }]);
     expect((await api().post('/api/pm/tasks/bulk', { ids: [], patch: {} })).status).toBe(400);
     expect((await api().post('/api/pm/tasks/bulk', { ids })).data.failed).toHaveLength(3);
     expect((await api().post('/api/pm/tasks/bulk', { ids, action: 'delete' })).data.updated).toBe(3);
@@ -470,10 +470,10 @@ describe('bulk edit', () => {
     expect(await order()).toEqual(['A', 'C', 'B']);
     await api().post(`/api/pm/tasks/${c.id}/move`, { before_id: a.id });
     expect(await order()).toEqual(['C', 'A', 'B']);
-    const moved = (await api().post(`/api/pm/tasks/${b.id}/move`, { status: 'In Prüfung' })).data;
-    expect(moved.status.name).toBe('In Prüfung');
+    const moved = (await api().post(`/api/pm/tasks/${b.id}/move`, { status: 'In review' })).data;
+    expect(moved.status.name).toBe('In review');
     const done = (await api().post(`/api/pm/tasks/${a.id}/move`, { category: 'done' })).data;
-    expect(done).toMatchObject({ done: true, status: { name: 'Erledigt' } });
+    expect(done).toMatchObject({ done: true, status: { name: 'Done' } });
   });
 });
 
@@ -494,7 +494,7 @@ describe('comments, mentions and notifications', () => {
     const notes = async (who: any) => (await who('GET', '/api/pm/notifications')).data;
     const forBen = await notes(ben);
     expect(forBen.unread).toBeGreaterThanOrEqual(1);
-    expect(forBen.items.find((n: any) => n.kind === 'mention')).toMatchObject({ title: expect.stringContaining('Anna Beispiel hat dich erwähnt'), task_id: x.id, link: `/app/pm/task/${x.id}` });
+    expect(forBen.items.find((n: any) => n.kind === 'mention')).toMatchObject({ title: expect.stringContaining('Anna Beispiel mentioned you'), task_id: x.id, link: `/app/pm/task/${x.id}` });
     expect((await api().get('/api/pm/notifications')).data.items.some((n: any) => n.kind === 'mention' && n.task_id === x.id)).toBe(true);
     // the author gets nothing for her own comment
     expect((await notes(anna)).items.some((n: any) => n.kind === 'mention' || n.kind === 'comment')).toBe(false);

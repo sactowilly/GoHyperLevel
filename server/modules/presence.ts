@@ -218,7 +218,7 @@ export const presenceModule: Module = {
       hub.publish('settings', { enabled: on }, (s) => s.locationId === ctx.locationId);
       // a sub-account setting like any other: one audit line, saying what changed (instead of the generic one without it)
       ctx.skipAfterWrite = true;
-      app.services.audit?.({ ctx, action: 'presence.settings.update', route: 'PUT /api/presence/settings', summary: `Live-Zusammenarbeit ${on ? 'eingeschaltet' : 'ausgeschaltet'}${was === on ? ' (unverändert)' : ''}` });
+      app.services.audit?.({ ctx, action: 'presence.settings.update', route: 'PUT /api/presence/settings', summary: `Live collaboration ${on ? 'enabled' : 'disabled'}${was === on ? ' (unchanged)' : ''}` });
       return { enabled: on };
     });
 

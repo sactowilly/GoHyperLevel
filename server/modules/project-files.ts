@@ -170,7 +170,7 @@ export function saveProjectFiles(app: App, locationId: string, list: unknown, so
     }
   });
   const count = (s: string) => out.filter((f) => f.status === s).length;
-  return { name: `${out.length} Datei(en)`, created: count('created'), updated: count('updated'), unchanged: count('unchanged'), files: out };
+  return { name: `${out.length} file(s)`, created: count('created'), updated: count('updated'), unchanged: count('unchanged'), files: out };
 }
 
 const LOC = { location_id: { type: 'string', description: 'Sub-account/project ID (from ghl_list_projects); omit when using sub-account access' } };

@@ -336,9 +336,9 @@ export const siteRoutingModule: Module = {
         const list = results
           ? results.length
             ? `<ul class="sres">${results.slice(0, 20).map((r: any) => `<li><a href="${escapeHtml(String(r.url ?? '#'))}">${escapeHtml(String(r.title ?? ''))}</a>${r.label ? `<small>${escapeHtml(String(r.label))}</small>` : ''}${r.snippet ? `<p>${escapeHtml(String(r.snippet))}</p>` : ''}</li>`).join('')}</ul>`
-            : `<p class="muted">Nichts gefunden${q ? ` zu „${escapeHtml(q)}“` : ''}. Versuch es mit einem anderen Wort.</p>`
+            : `<p class="muted">Nothing found${q ? ` for “${escapeHtml(q)}”` : ''}. Try another word.</p>`
           : '';
-        return wrap(env, b, o.bare, `${b.heading ? `<h1>${escapeHtml(String(b.heading))}</h1>` : results ? '<h1>Search</h1>' : ''}<form class="sform" role="search" action="${escapeHtml(action)}" method="get"><input type="search" name="q" value="${escapeHtml(q)}" aria-label="Suchbegriff" placeholder="${escapeHtml(String(b.placeholder || "Search …"))}" maxlength="80"><button type="submit">Search</button></form>${list}`);
+        return wrap(env, b, o.bare, `${b.heading ? `<h1>${escapeHtml(String(b.heading))}</h1>` : results ? '<h1>Search</h1>' : ''}<form class="sform" role="search" action="${escapeHtml(action)}" method="get"><input type="search" name="q" value="${escapeHtml(q)}" aria-label="Search term" placeholder="${escapeHtml(String(b.placeholder || "Search …"))}" maxlength="80"><button type="submit">Search</button></form>${list}`);
       },
     });
   },

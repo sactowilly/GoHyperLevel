@@ -31,8 +31,8 @@ const TOOLS: Tool[] = [
       {
         ...LOC,
         actor: { type: 'string', enum: ['me', 'agent', 'api_key', 'mcp', 'agency_key', 'user', 'app', 'all'] },
-        entity: { type: 'string', description: 'Art, z. B. task, contact, deal, company, appointment, workflow' },
-        query: { type: 'string', description: 'Suchtext im Eintrag' },
+        entity: { type: 'string', description: 'Type, for example task, contact, deal, company, appointment, or workflow' },
+        query: { type: 'string', description: 'Search text in the entry' },
         trash: { type: 'boolean', description: 'Only deleted records (trash)' },
         include_undone: { type: 'boolean' },
         limit: { type: 'integer', minimum: 1, maximum: 100 },

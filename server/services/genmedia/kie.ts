@@ -189,15 +189,15 @@ export function kieRecord(ctx: AdapterCtx, d: any): Step {
   if (!d || typeof d !== 'object') return { status: 'pending', state: {}, pollAfterMs: 5000 };
   const credits = Number(d.creditsConsumed);
   const cost = Number.isFinite(credits) && credits > 0 ? { amount: credits, unit: 'Credits' } : undefined;
-  const fail = (msg: unknown) => ({ status: 'failed' as const, error: `kie.ai: ${String(msg || 'Erzeugung fehlgeschlagen').slice(0, 300)}` });
+  const fail = (msg: unknown) => ({ status: 'failed' as const, error: `kie.ai: ${String(msg || 'Generation failed').slice(0, 300)}` });
   const done = (): Step => {
     if (ctx.capability === 'stt') {
       const rj = parseJson(d.resultJson);
       const text = rj?.resultObject?.text ?? rj?.text ?? rj?.resultObject?.transcript;
-      return typeof text === 'string' ? { status: 'done', outputs: [], text, cost } : fail('kein Text im Ergebnis');
+      return typeof text === 'string' ? { status: 'done', outputs: [], text, cost } : fail('No text in the result');
     }
     const outputs: Output[] = kieUrls(d).map((url) => ({ url }));
-    return outputs.length ? { status: 'done', outputs, cost } : fail('keine Datei im Ergebnis');
+    return outputs.length ? { status: 'done', outputs, cost } : fail('No file in the result');
   };
   if (typeof d.state === 'string') {
     const st = d.state.toLowerCase();

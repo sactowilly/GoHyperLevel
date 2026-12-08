@@ -25,7 +25,7 @@ export function writeAudit(app: App, a: AuditInput) {
     id: id(),
     at: now(),
     user_id: a.userId ?? ctx?.user?.id ?? null,
-    actor: (a.actor ?? ctx?.user?.name ?? (ctx?.viaApiKey ? 'API-Schlüssel' : '')).slice(0, 200),
+    actor: (a.actor ?? ctx?.user?.name ?? (ctx?.viaApiKey ? 'API key' : '')).slice(0, 200),
     via: ctx?.via ?? (ctx ? 'public' : 'system'),
     ip: ctx?.ip ?? '',
     action: a.action.slice(0, 120),
@@ -93,7 +93,7 @@ export const securityModule: Module = {
     app.afterWrite.push((ctx, route) => {
       if (route.pattern !== '/api/users/:id' || ctx.method !== 'PATCH') return;
       const fields = ['role', 'locations', 'permissions', 'password', 'name'].filter((k) => ctx.body?.[k] !== undefined);
-      if (fields.length) writeAudit(app, { ctx, action: 'users.rights.update', route: `PATCH ${route.pattern}`, entityId: ctx.params.id, summary: `geändert: ${fields.join(', ')}${ctx.body?.role ? ` (Rolle: ${String(ctx.body.role).slice(0, 20)})` : ''}` });
+      if (fields.length) writeAudit(app, { ctx, action: 'users.rights.update', route: `PATCH ${route.pattern}`, entityId: ctx.params.id, summary: `Updated: ${fields.join(', ')}${ctx.body?.role ? ` (role: ${String(ctx.body.role).slice(0, 20)})` : ''}` });
     });
     // Old entries go after a year.
     let lastPrune = 0;

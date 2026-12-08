@@ -169,9 +169,9 @@ export function issue(app: App, locationId: string, o: IssueInput): GiftCard {
 /** The text of the mail with the code (buyer or recipient). */
 export function giftMailText(c: GiftCard, shop: string, from = ''): { subject: string; body: string } {
   const value = centsToMoney(c.initial_cents, c.currency);
-  const until = c.expires_at ? `\nGültig bis: ${new Date(c.expires_at).toLocaleDateString('en-GB', { timeZone: 'Europe/Berlin' })}` : '';
+  const until = c.expires_at ? `\nValid until: ${new Date(c.expires_at).toLocaleDateString('en-GB', { timeZone: 'Europe/Berlin' })}` : '';
   return {
-    subject: `Dein Gutschein über ${value} von ${shop}`,
-    body: `Hallo${c.recipient_name ? ` ${c.recipient_name}` : ''},\n\n${from ? `${from} schenkt dir einen Gutschein` : 'hier ist dein Gutschein'} über ${value} für ${shop}.${c.message ? `\n\n„${c.message}“` : ''}\n\nGutscheincode: ${c.code}${until}\n\nDu kannst ihn im Online-Shop, auf Rechnungen und bei Terminbuchungen einlösen.\n\nViele Grüße\n${shop}`,
+    subject: `Your ${value} gift card from ${shop}`,
+    body: `Hello${c.recipient_name ? ` ${c.recipient_name}` : ''},\n\n${from ? `${from} has sent you a gift card` : 'Here is your gift card'} for ${value} at ${shop}.${c.message ? `\n\n“${c.message}”` : ''}\n\nGift card code: ${c.code}${until}\n\nYou can redeem it in the online store, on invoices, and when booking appointments.\n\nBest regards,\n${shop}`,
   };
 }

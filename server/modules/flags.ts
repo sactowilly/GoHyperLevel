@@ -65,7 +65,7 @@ export const flagsModule: Module = {
         if (!Array.isArray(v)) throw bad(`Give ${what} as a list.`);
         return [...new Set(v.map((x) => String(x).trim()).filter(Boolean))].slice(0, 500);
       };
-      if (b.users !== undefined) patch.users = JSON.stringify(ids(b.users, 'Nutzer').filter((u) => db.get('SELECT 1 FROM users WHERE id = ?', u)));
+      if (b.users !== undefined) patch.users = JSON.stringify(ids(b.users, 'users').filter((u) => db.get('SELECT 1 FROM users WHERE id = ?', u)));
       if (b.locations !== undefined) patch.locations = JSON.stringify(ids(b.locations, "Sub-accounts").filter((l) => app.location(l)));
       return patch;
     };

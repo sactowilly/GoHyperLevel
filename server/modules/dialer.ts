@@ -171,7 +171,7 @@ export const dialerModule: Module = {
       name: l.name,
       source: l.source,
       smart_list_id: l.smart_list_id,
-      smart_list_name: l.smart_list_id ? (smartListById(app, l.location_id, l.smart_list_id, who)?.name ?? '(gelöscht)') : null,
+      smart_list_name: l.smart_list_id ? (smartListById(app, l.location_id, l.smart_list_id, who)?.name ?? '(deleted)') : null,
       tags: l.tags,
       status: l.status,
       from_number: l.from_number,

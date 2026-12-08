@@ -88,11 +88,11 @@ export const INITIATIVE_SCHEMA = obj(
       items: obj(
         {
           kind: { type: 'string', enum: [...KINDS] },
-          ref: { type: 'string', description: 'Referenz eines Datensatzes aus den Fakten (z. B. "c2") oder leer' },
+          ref: { type: 'string', description: 'Reference to a record from the facts (for example, "c2"), or leave blank' },
           title: { type: 'string' },
-          say: { type: 'string', description: 'Gesprochen, höchstens zwei Sätze, endet mit einer Frage' },
+          say: { type: 'string', description: 'Spoken aloud; at most two sentences and ends with a question' },
           draft_type: { type: 'string', enum: [...DRAFT_TYPES] },
-          draft: { type: 'string', description: 'Vorbereiteter Text (Antwort, E-Mail, Aufgabenliste, Social-Post) oder leer' },
+          draft: { type: 'string', description: 'Prepared text (reply, email, task list, or social post), or leave blank' },
         },
         ['kind', 'ref', 'title', 'say', 'draft_type', 'draft'],
       ),

@@ -172,7 +172,7 @@ export const teamchatModule: Module = {
         unread: me ? c.unread : 0,
         mentions: me ? c.mentions : 0,
         last_message_at: ch.last_message_at,
-        preview: last ? { text: markdownToText(last.body).slice(0, 100) || (last.kind === 'agent' ? 'Antwort des Agenten' : '📎'), author: last.author_name } : null,
+        preview: last ? { text: markdownToText(last.body).slice(0, 100) || (last.kind === 'agent' ? 'Agent reply' : '📎'), author: last.author_name } : null,
         archived: !!ch.archived_at,
         slack_mirror: !!ch.slack_mirror,
         created_by_name: ch.created_by_name,

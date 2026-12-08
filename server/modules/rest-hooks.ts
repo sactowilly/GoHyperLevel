@@ -129,7 +129,7 @@ export const restHooksModule: Module = {
       if (!d) return undefined;
       const hook = db.get('SELECT * FROM rest_hooks WHERE id = ?', d.hook_id);
       if (!hook) {
-        db.run(`UPDATE rest_hook_deliveries SET status = 'cancelled', error = ?, next_attempt_at = NULL, updated_at = ? WHERE id = ?`, 'Abo gelöscht', now(), d.id);
+        db.run(`UPDATE rest_hook_deliveries SET status = 'cancelled', error = ?, next_attempt_at = NULL, updated_at = ? WHERE id = ?`, 'Subscription deleted', now(), d.id);
         return db.get('SELECT * FROM rest_hook_deliveries WHERE id = ?', d.id);
       }
       db.run(`UPDATE rest_hook_deliveries SET status = 'pending', updated_at = ? WHERE id = ?`, now(), d.id);
@@ -176,7 +176,7 @@ export const restHooksModule: Module = {
           at,
           hook.id,
         );
-        if (off) db.run(`UPDATE rest_hook_deliveries SET status = 'cancelled', next_attempt_at = NULL, error = 'Abo deaktiviert', updated_at = ? WHERE hook_id = ? AND status = 'retrying'`, at, hook.id);
+        if (off) db.run(`UPDATE rest_hook_deliveries SET status = 'cancelled', next_attempt_at = NULL, error = 'Subscription disabled', updated_at = ? WHERE hook_id = ? AND status = 'retrying'`, at, hook.id);
       } else {
         const delay = shouldRetry(status) ? retryDelayMs(attempts) : null;
         state = delay === null ? 'failed' : 'retrying';
@@ -251,7 +251,7 @@ export const restHooksModule: Module = {
       for (const d of due) {
         const hook = db.get('SELECT h.status FROM rest_hooks h JOIN rest_hook_deliveries d ON d.hook_id = h.id WHERE d.id = ?', d.id);
         if (hook && hook.status !== 'active') {
-          db.run(`UPDATE rest_hook_deliveries SET status = 'cancelled', next_attempt_at = NULL, error = 'Abo pausiert oder deaktiviert', updated_at = ? WHERE id = ?`, now(), d.id);
+          db.run(`UPDATE rest_hook_deliveries SET status = 'cancelled', next_attempt_at = NULL, error = 'Subscription paused or disabled', updated_at = ? WHERE id = ?`, now(), d.id);
           continue;
         }
         await attempt(d.id);
@@ -518,7 +518,7 @@ export const restHooksModule: Module = {
     });
     router.delete('/api/hooks/:id', 'location', (ctx) => {
       if (!db.run('DELETE FROM rest_hooks WHERE id = ? AND location_id = ?', ctx.params.id, ctx.locationId).changes) throw notFound("Subscription not found");
-      db.run(`UPDATE rest_hook_deliveries SET status = 'cancelled', next_attempt_at = NULL, error = 'Abo gelöscht', updated_at = ? WHERE hook_id = ? AND status = 'retrying'`, now(), ctx.params.id);
+      db.run(`UPDATE rest_hook_deliveries SET status = 'cancelled', next_attempt_at = NULL, error = 'Subscription deleted', updated_at = ? WHERE hook_id = ? AND status = 'retrying'`, now(), ctx.params.id);
       return { ok: true };
     });
     router.post('/api/hooks/:id/test', 'location', async (ctx) => {

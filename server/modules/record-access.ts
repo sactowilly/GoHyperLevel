@@ -92,11 +92,11 @@ const MEMORY_PERSONAL = ['contacts', 'notes', 'conversations'];
 /** Credentials and exports that would hand a restricted person more than they may see. */
 const REFUSED: { method?: string; re: RegExp; what: string }[] = [
   { method: 'POST', re: /^\/api\/api-keys$/, what: 'create API keys' },
-  { re: /^\/api\/(webhooks|hooks)(\/|$)/, what: 'Webhooks und REST-Hooks' },
-  { re: /^\/api\/sheets\/export(\/|$)/, what: 'der Export nach Google Sheets' },
+  { re: /^\/api\/(webhooks|hooks)(\/|$)/, what: 'webhooks and REST hooks' },
+  { re: /^\/api\/sheets\/export(\/|$)/, what: 'the Google Sheets export' },
   { method: 'POST', re: /^\/api\/(contacts|companies)\/import$/, what: 'the import (it could overwrite another user’s contacts and companies)' },
-  { method: 'POST', re: /^\/api\/mcp-oauth(\/|$)/, what: 'KI-Apps verbinden' },
-  { method: 'POST', re: /^\/api\/oauth\/consent(\/|$)/, what: 'KI-Apps verbinden' },
+  { method: 'POST', re: /^\/api\/mcp-oauth(\/|$)/, what: 'connect AI apps' },
+  { method: 'POST', re: /^\/api\/oauth\/consent(\/|$)/, what: 'connect AI apps' },
 ];
 
 const TOOLS: Tool[] = [

@@ -384,7 +384,7 @@ async function sendInvoiceNow(app: App, locationId: string, inv0: Inv, opts: Sen
   if (channel === 'sms' && !c.phone) throw bad("The contact has no phone number");
   const loc = app.location(locationId)!;
   const cfg = loc.settings.invoices ?? {};
-  const actor = opts.actor ?? (opts.userId ? { id: opts.userId, name: 'Nutzer' } : { id: null, name: 'System' });
+  const actor = opts.actor ?? (opts.userId ? { id: opts.userId, name: 'User' } : { id: null, name: 'System' });
   const isQuote = inv.kind === 'estimate';
   if (!isQuote && inv.status === 'void') throw new HttpError(409, "The document is cancelled");
   // Number and freeze come first – the mail names the number and carries the PDF.

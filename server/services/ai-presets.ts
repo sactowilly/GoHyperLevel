@@ -37,18 +37,18 @@ export const isCapability = (v: unknown): v is Capability => typeof v === 'strin
 
 /** What a connection is used for (routing) and which capability that needs. */
 export const USAGES = {
-  agent: { label: 'KI-Agent (Chat & Werkzeuge)', cap: 'text' },
-  text: { label: 'Schnelle KI-Texte (KI-Assistent, Workflows, Telefon …)', cap: 'text' },
+  agent: { label: 'AI agent (chat and tools)', cap: 'text' },
+  text: { label: 'Fast AI text (assistant, workflows, phone, etc.)', cap: 'text' },
   summary: { label: 'Zusammenfassungen', cap: 'text' },
   workflows: { label: 'Workflow builder (create and edit workflows)', cap: 'text' },
-  sites: { label: 'Funnel & Website AI (Seiten, Funnels, Blog- und E-Mail-Texte)', cap: 'text' },
+  sites: { label: 'Website and funnel AI (pages, funnels, blog and email copy)', cap: 'text' },
   werkstatt: { label: 'Workshop: build mini apps, make changes, specify core features (top model)', cap: 'text' },
   werkstatt_review: { label: 'Workshop: independent review (another top model)', cap: 'text' },
-  embeddings: { label: 'Embeddings (Suche)', cap: 'embeddings' },
-  image: { label: 'Bilder erzeugen', cap: 'image' },
-  video: { label: 'Videos erzeugen', cap: 'video' },
+  embeddings: { label: 'Embeddings (search)', cap: 'embeddings' },
+  image: { label: 'Image generation', cap: 'image' },
+  video: { label: 'Video generation', cap: 'video' },
   audio_tts: { label: 'Speech generation (TTS)', cap: 'audio_tts' },
-  audio_music: { label: 'Musik', cap: 'audio_music' },
+  audio_music: { label: 'Music generation', cap: 'audio_music' },
   stt: { label: 'Transcription', cap: 'stt' },
 } as const satisfies Record<string, { label: string; cap: Capability }>;
 export type UsageKey = keyof typeof USAGES;
