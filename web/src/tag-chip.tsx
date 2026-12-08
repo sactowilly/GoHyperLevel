@@ -1,5 +1,6 @@
 import { useEffect, useState, type CSSProperties } from 'react';
 import { api, currentLocation } from './api';
+import { tagLabel } from './tag-label';
 import { TagInput } from './ui';
 import './tag-chip.css';
 
@@ -79,7 +80,7 @@ export function TagChip({ name, meta }: { name: string; meta?: TagMeta }) {
   const color = tagColor(meta ?? own, name);
   return (
     <span className={`tag${color ? ' tc' : ''}`} style={chipStyle(color)}>
-      {name}
+      {tagLabel(name)}
     </span>
   );
 }
