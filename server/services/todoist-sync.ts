@@ -144,6 +144,7 @@ export interface Fields {
   description: string;
   due: string | null;
 }
+export const formatTaskSyncFailure = (action: 'Syncing' | 'Creating' | 'Deleting', title: string, error: string) => `${action} task “${title}” failed: ${error}`;
 export const stripFooter = (s: unknown) => String(s ?? '').replace(FOOTER_RE, '').trim();
 export const withFooter = (desc: string, url: string) => `${desc.trim()}${desc.trim() ? '\n\n' : ''}${FOOTER} ${url}`;
 export const localFields = (t: Row): Fields => ({ title: String(t.title ?? '').trim(), description: String(t.description ?? '').trim(), due: normalizeDue(t.due_at) });
@@ -591,8 +592,8 @@ async function push(app: App, client: TodoistClient, cfg: TodoistConfig, state: 
     if (cfg.layout === 'sections') sectionGone(app, t, counts);
     else projectGone(app, t, counts);
   };
-  const fail = (link: Row, s: CommandStatus | undefined, what: string) => {
-    const msg = `${what} “${link.title ?? link.task_id}” failed: ${commandError(s)}`;
+  const fail = (link: Row, s: CommandStatus | undefined, what: 'Syncing' | 'Creating' | 'Deleting') => {
+    const msg = formatTaskSyncFailure(what, String(link.title ?? link.task_id), commandError(s));
     db.run('UPDATE todoist_links SET fail_count = fail_count + 1, last_error = ? WHERE task_id = ?', msg, link.task_id);
     log(app, 'error', msg, { task_id: link.task_id, todoist_id: link.todoist_id });
     counts.errors++;
@@ -639,7 +640,7 @@ async function push(app: App, client: TodoistClient, cfg: TodoistConfig, state: 
       if (mine.some((c) => isGone(st[c.uuid]))) {
         const task = db.get('SELECT * FROM tasks WHERE id = ?', r.task_id);
         if (task) remoteDeleted(app, cfg, r, task, counts);
-      } else fail(r, st[mine.find((c) => st[c.uuid] !== 'ok')!.uuid], 'Abgleich von');
+      } else fail(r, st[mine.find((c) => st[c.uuid] !== 'ok')!.uuid], 'Syncing');
     });
   }
 
@@ -687,7 +688,7 @@ async function push(app: App, client: TodoistClient, cfg: TodoistConfig, state: 
         if (!state.limit_error) hitLimit(state, `Task “${localFields(t).title}” could not be created`, s, counts);
       } else if (s.error_tag === 'PROJECT_NOT_FOUND' || s.error_tag === 'SECTION_NOT_FOUND') {
         lostContainer(locationId);
-      } else fail({ ...t, task_id: t.id }, s, 'Anlegen von');
+      } else fail({ ...t, task_id: t.id }, s, 'Creating');
     });
   }
 

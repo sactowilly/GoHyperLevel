@@ -469,8 +469,8 @@ describe('provider trouble: Twilio\'s own voice takes over', () => {
     await until(() => r.call.finished.length === 1);
     expect(r.call.finished[0].why).toBe('fallback');
     expect(r.call.finished[0].next).toContain('degraded Antwort auf Hallo');
-    expect(r.call.finished[0].next).toContain('Sprachausgabe: ElevenLabs');
-    expect(r.call.notes.some((n) => n.startsWith('tts_error:false:ElevenLabs'))).toBe(true);
+    expect(r.call.finished[0].next).toContain('Text-to-speech failed; switched to the Twilio voice.');
+    expect(r.call.notes.some((n) => n === 'tts_error:false:Text-to-speech failed.')).toBe(true);
     expect(r.ws.closed?.code).toBe(1000);
     // what was already queued at Twilio is cleared
     expect(r.ws.of('clear')).toHaveLength(1);
@@ -512,7 +512,8 @@ describe('provider trouble: Twilio\'s own voice takes over', () => {
     await until(() => r.call.stts.length === 3);
     r.call.stts[2].h.onError(err('Deepgram: Verbindung beendet (1011)', true));
     await until(() => r.call.finished.length === 1);
-    expect(r.call.finished[0].next).toContain('Spracherkennung: Deepgram');
+    expect(r.call.finished[0].next).toContain('Speech recognition failed; switched to the Twilio voice.');
+    expect(r.call.notes.some((n) => n === 'stt_retry:true:Speech recognition reconnected.')).toBe(true);
     // a permanent error falls back at once
     const q = rig();
     q.start();
@@ -531,7 +532,7 @@ describe('provider trouble: Twilio\'s own voice takes over', () => {
     r.call.stts[0].h.onFinal('Hallo', { speechFinal: true });
     await until(() => r.call.finished.length === 1);
     expect(r.call.finished[0].why).toBe('fallback');
-    expect(r.call.notes.some((n) => n.startsWith('turn_error:false:Absturz'))).toBe(true);
+    expect(r.call.notes.some((n) => n === 'turn_error:false:The AI response failed.')).toBe(true);
   });
 });
 

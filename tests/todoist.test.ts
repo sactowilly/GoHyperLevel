@@ -1,7 +1,7 @@
 import { createHmac } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { fromTodoistDue, normalizeDue, retryDelayMs, toTodoistDue, verifyTodoistHmac } from '../server/services/todoist.js';
-import { stripFooter, withFooter } from '../server/services/todoist-sync.js';
+import { formatTaskSyncFailure, stripFooter, withFooter } from '../server/services/todoist-sync.js';
 import { startTestApp } from './helpers.js';
 import { FakeTodoist } from './todoist-fake.js';
 
@@ -51,6 +51,12 @@ describe('todoist helpers', () => {
     // Footers written under the former product name are still recognised.
     expect(stripFooter('Angebot schicken\n\n↗ GoHighPaul: https://gh.example.com/app/tasks')).toBe('Angebot schicken');
     expect(stripFooter('Angebot schicken\n\n↗ GoHigh: https://gh.example.com/app/tasks')).toBe('Angebot schicken');
+  });
+
+  it('formats task sync failures in English', () => {
+    expect(formatTaskSyncFailure('Syncing', 'Changed task', 'INVALID_DATA Invalid task')).toBe('Syncing task “Changed task” failed: INVALID_DATA Invalid task');
+    expect(formatTaskSyncFailure('Creating', 'New task', 'INVALID_DATA Invalid task')).toBe('Creating task “New task” failed: INVALID_DATA Invalid task');
+    expect(formatTaskSyncFailure('Deleting', 'Old task', 'INVALID_DATA Invalid task')).toBe('Deleting task “Old task” failed: INVALID_DATA Invalid task');
   });
 
   it('verifies webhook signatures and reads retry hints', () => {
@@ -238,7 +244,7 @@ describe('todoist sync – one project per sub-account', () => {
     fake.loseNextResponse = true;
     const r = await t.api.post('/api/agency/todoist/sync', {});
     expect(r.status).toBe(502);
-    expect(r.data.error).toContain('not reachable');
+    expect(r.data.error).toContain('unreachable');
     expect(t.app.db.get(`SELECT status FROM todoist_links l JOIN tasks t ON t.id = l.task_id WHERE t.title = 'Antwort verloren'`).status).toBe('pending');
     await sync();
     expect([...fake.items.values()].filter((i) => i.content === 'Antwort verloren').length).toBe(1);
