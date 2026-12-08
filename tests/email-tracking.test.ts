@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { startTestApp } from './helpers.js';
-import { BURST_WINDOW_MS, CLICK_FAST_MS, OPEN_FAST_MS, classifyHit, ipPrefix, isAppleIp, uaClass, uaHash, type HitSignals } from '../server/services/email-classify.js';
+import { BURST_WINDOW_MS, CLICK_FAST_MS, OPEN_FAST_MS, REASON_LABEL, classifyHit, ipPrefix, isAppleIp, uaClass, uaHash, type HitSignals } from '../server/services/email-classify.js';
 import { HOLD_MS, pruneEvents } from '../server/services/email-events.js';
 
 /**
@@ -17,6 +17,13 @@ describe('classification heuristics', () => {
     const r = classifyHit({ ...base, ...o });
     return `${r.verdict}:${r.reason}`;
   };
+
+  it('shows English explanations for tracking classifications', () => {
+    expect(REASON_LABEL['bot-ua']).toBe('Bot or link preview');
+    expect(REASON_LABEL['link-burst']).toBe('Multiple links clicked within seconds (scanner)');
+    expect(REASON_LABEL['no-browser-headers']).toBe('No browser (typical headers missing)');
+    expect(REASON_LABEL.human).toBe('Human');
+  });
 
   it('treats a browser an hour after sending as a person', () => {
     expect(verdict({})).toBe('human:human');

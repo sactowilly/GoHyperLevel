@@ -139,7 +139,7 @@ export function prepareMail(app: App, mb: MailboxRow, actor: Actor, input: MailI
   }
   if (!prepared.to.length) throw bad("Recipient is missing");
   if (prepared.to.length + cc.length + bcc.length > MAX_RECIPIENTS) throw bad(`At most ${MAX_RECIPIENTS} recipients`);
-  prepared.subject = subject || '(kein Betreff)';
+  prepared.subject = subject || '(No subject)';
   const composed = composeBody(body, !!input.html);
   const signed = input.signature === false ? composed : withSignature(composed, mb.signature);
   prepared.text = signed.text;

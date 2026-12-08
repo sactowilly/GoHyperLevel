@@ -156,7 +156,10 @@ describe('what is missing, with records to copy', () => {
   it('DKIM per provider: Resend host, Postmark needs the selector, SMTP probes common selectors', async () => {
     const z = good();
     z.txt['resend._domainkey.kunde.de'] = [`p=${KEY2048}`];
-    expect(by(await run(z, 'resend'), 'dkim').status).toBe('ok');
+    const resend = by(await run(z, 'resend'), 'dkim');
+    expect(resend.status).toBe('ok');
+    expect(resend.records[0].value).toContain('value from your Resend account');
+    expect(resend.records[0].note).toContain('copy it exactly');
     expect(by(await run(good(), 'postmark'), 'dkim')).toMatchObject({ status: 'unknown', summary: 'Selector missing; enter the value from Postmark' });
     z.txt['20240101120000pm._domainkey.kunde.de'] = [`k=rsa; p=${KEY2048}`];
     expect(by(await run(z, 'postmark', { selector: '20240101120000pm' }), 'dkim').status).toBe('ok');

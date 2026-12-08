@@ -321,7 +321,7 @@ async function checkDkim(r: DnsResolver, domain: string, provider: MailProviderK
     hosts.push(`${sel}._domainkey.${domain}`);
   } else if (provider === 'resend') {
     hosts.push(`resend._domainkey.${domain}`);
-    c.records.push(rec(domain, 'TXT', `resend._domainkey.${domain}`, 'p=… (Wert aus deinem Resend-Konto: Domains → deine Domain → DKIM)', { note: 'Den langen Wert zeigt Resend an – 1:1 kopieren.' }));
+    c.records.push(rec(domain, 'TXT', `resend._domainkey.${domain}`, 'p=… (value from your Resend account: Domains → your domain → DKIM)', { note: 'Resend displays the long value; copy it exactly.' }));
   } else if (provider === 'brevo') {
     required = 2;
     hosts.push(`brevo1._domainkey.${domain}`, `brevo2._domainkey.${domain}`);
