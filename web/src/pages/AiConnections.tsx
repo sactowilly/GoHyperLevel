@@ -405,7 +405,7 @@ export function AiConnections({ agency = false }: { agency?: boolean }) {
                     <button className="btn small secondary" onClick={() => setForm({ preset: presetOf(c.provider), conn: c })}>
                       Edit
                     </button>
-                    <button className="btn small ghost" onClick={async () => confirmAsk(`„${c.label}“ entfernen?`) && (await act(() => api.del(`/api/ai-connections/${c.id}`), "Removed")) && data.reload()}>
+                    <button className="btn small ghost" onClick={async () => confirmAsk(`Remove “${c.label}”?`) && (await act(() => api.del(`/api/ai-connections/${c.id}`), "Removed")) && data.reload()}>
                       Remove
                     </button>
                   </>

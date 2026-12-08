@@ -28,11 +28,11 @@ const clipMeta = (jobId: string, i: number, score: number) => ({
   start: 10 * i,
   end: 10 * i + 32.5,
   predicted_score: score,
-  why: `Starker Hook ${i}`,
+  why: `Strong hook ${i}`,
   viral_hook_text: `Hook ${i}`,
-  video_title_for_youtube_short: `Titel ${i}`,
-  video_description_for_tiktok: `TikTok ${i} #shorts #tipp`,
-  video_description_for_instagram: `So geht das wirklich ${i} #Marketing #shorts`,
+  video_title_for_youtube_short: `Title ${i}`,
+  video_description_for_tiktok: `TikTok ${i} #shorts #tip`,
+  video_description_for_instagram: `Here's how it works ${i} #marketing #shorts`,
   video_url: `/videos/${jobId}/talk_clip_${i}.mp4`,
 });
 
@@ -123,9 +123,9 @@ describe('openshorts helpers', () => {
   it('builds the process body and follow-up steps from the options', () => {
     expect(os.osBase(' https://api.openshorts.app/docs/ ')).toBe('https://api.openshorts.app');
     expect(() => os.cleanBaseUrl('ftp://x')).toThrow(/http/);
-    expect(() => os.cleanBaseUrl('http://user:pw@openshorts:8000')).toThrow(/Zugangsdaten/);
-    expect(() => os.cleanOptions({ clips: 30 })).toThrow(/Anzahl Clips/);
-    expect(() => os.cleanOptions({ min_seconds: 30, max_seconds: 32 })).toThrow(/5 Sekunden/);
+    expect(() => os.cleanBaseUrl('http://user:pw@openshorts:8000')).toThrow(/Credentials/);
+    expect(() => os.cleanOptions({ clips: 30 })).toThrow(/Number of clips/);
+    expect(() => os.cleanOptions({ min_seconds: 30, max_seconds: 32 })).toThrow(/5 seconds/);
     expect(() => os.cleanOptions({ layout: 'zoom' })).toThrow(/Layout/);
     const o = os.cleanOptions({ clips: '4', layout: 'general', subtitles: 'hormozi', hook: false, dub_language: 'EN' });
     expect(os.processBody(o, { url: 'https://youtu.be/x' }, { url: 'https://gh/h', secret: 's' })).toEqual({
@@ -144,7 +144,7 @@ describe('openshorts helpers', () => {
       [2, 88, '/videos/j1/talk_clip_3.mp4'],
       [0, 100, '/videos/j1/talk_clip_1.mp4'],
     ]);
-    expect(clips[0]).toMatchObject({ title: 'Titel 3', description: 'So geht das wirklich 3', hashtags: ['#marketing', '#shorts', '#tipp'], duration: 32.5, reason: 'Starker Hook 3' });
+    expect(clips[0]).toMatchObject({ title: 'Title 3', description: "Here's how it works 3", hashtags: ['#marketing', '#shorts', '#tip'], duration: 32.5, reason: 'Strong hook 3' });
     expect(os.mediaPath('/thumbnails/s1/a.jpg')).toBe('/thumbnails/s1/a.jpg');
     expect(os.mediaPath('/videos/x/%2e%2e/a.mp4')).toBeNull();
     expect(os.progressOf('queued', [], 0, { position: 2, eta_seconds: 240 })).toEqual({ progress: 2, stage: 'Queued (position 2, about 4 min)' });
@@ -173,7 +173,7 @@ describe('video studio (OpenShorts)', () => {
     expect((await t.api.get('/api/video-studio')).data.configured).toBe(false);
     expect((await t.api.post('/api/video-studio/jobs', { url: 'https://youtu.be/abc' })).status).toBe(409);
     expect((await t.api.patch('/api/agency/video-studio', { url: 'ftp://openshorts' })).status).toBe(400);
-    expect((await t.api.post('/api/agency/video-studio/test', { url: 'https://dashboard.test' })).data.error).toMatch(/Backend/);
+    expect((await t.api.post('/api/agency/video-studio/test', { url: 'https://dashboard.test' })).data.error).toMatch(/backend/i);
 
     const r = await t.api.patch('/api/agency/video-studio', { url: 'http://openshorts:8000/docs', elevenlabs_key: 'el_secret_123', max_active: 20 });
     expect(r.status).toBe(200);
@@ -185,7 +185,7 @@ describe('video studio (OpenShorts)', () => {
     expect(s.languages).toMatchObject({ de: 'German' });
 
     const cat = (await t.api.get('/api/agency/integrations/catalog')).data.items.find((i: any) => i.key === 'openshorts');
-    expect(cat).toMatchObject({ status: 'ok', category: 'Marketing', detail: 'Selbst gehostet' });
+    expect(cat).toMatchObject({ status: 'ok', category: 'Marketing', detail: 'Self-hosted' });
   });
 
   it('needs a valid osk_ key for the hosted API', async () => {
@@ -227,7 +227,7 @@ describe('video studio (OpenShorts)', () => {
     j = (await t.api.get(`/api/video-studio/jobs/${job.id}`)).data;
     expect(j).toMatchObject({ status: 'completed', progress: 100, clips_count: 2, best_score: 93 });
     expect(j.clips.map((c: any) => c.score)).toEqual([93, 61]);
-    expect(j.clips[0]).toMatchObject({ title: 'Titel 2', hashtags: ['#marketing', '#shorts', '#tipp'], video_url: `/api/video-studio/clips/${j.clips[0].id}/video`, pending: 0 });
+    expect(j.clips[0]).toMatchObject({ title: 'Title 2', hashtags: ['#marketing', '#shorts', '#tip'], video_url: `/api/video-studio/clips/${j.clips[0].id}/video`, pending: 0 });
     expect(JSON.stringify(j)).not.toContain('hook_sealed');
     const ev = events.find((e) => e.data.jobId === job.id);
     expect(ev).toMatchObject({ type: 'shorts.ready', locationId: loc, data: { clips: 2, bestScore: 93, title: 'Podcast #12' } });
@@ -236,7 +236,7 @@ describe('video studio (OpenShorts)', () => {
     // Too short: German error, nothing stored. Low resolution: asks first.
     const short = await t.api.post('/api/video-studio/jobs', { url: 'https://example.com/kurz.mp4' });
     expect(short.status).toBe(400);
-    expect(short.data.error).toMatch(/nur 20 s lang/);
+    expect(short.data.error).toMatch(/only 20 seconds long/);
     const low = (await t.api.post('/api/video-studio/jobs', { url: 'https://example.com/lowres.mp4' })).data;
     expect(low).toMatchObject({ status: 'confirm' });
     expect(low.stage).toMatch(/360p/);
@@ -286,7 +286,7 @@ describe('video studio (OpenShorts)', () => {
       expect((await post(new URL(b2.webhook_url).pathname, p2, os.signBody(b2.webhook_secret, p2))).status).toBe(200);
       j = (await t.api.get(`/api/video-studio/jobs/${job2.id}`)).data;
       expect(j).toMatchObject({ status: 'failed' });
-      expect(j.error).toMatch(/Gemini Error: 429/);
+      expect(j.error).toMatch(/could not complete this job/i);
     } finally {
       t.app.config.baseUrl = before;
     }
@@ -306,7 +306,7 @@ describe('video studio (OpenShorts)', () => {
     await vs().idle();
     const j = (await t.api.get(`/api/video-studio/jobs/${job.id}`)).data;
     expect(j.status).toBe('failed');
-    expect(j.error).toMatch(/kennt diesen Job nicht mehr/);
+    expect(j.error).toMatch(/no longer has this job/);
   });
 
   it('takes a chunked upload and streams it to the OpenShorts upload slot', async () => {
@@ -319,7 +319,7 @@ describe('video studio (OpenShorts)', () => {
     expect((await put(10, video.subarray(10, 20))).status).toBe(409);
     expect(await (await put(0, video.subarray(0, 20))).json()).toMatchObject({ received: 20, complete: false });
     expect(await (await put(0, video.subarray(0, 20))).json()).toMatchObject({ received: 20 }); // retried chunk
-    expect((await t.api.post('/api/video-studio/jobs', { upload_id: up.id })).data.error).toMatch(/nicht vollständig/);
+    expect((await t.api.post('/api/video-studio/jobs', { upload_id: up.id })).data.error).toMatch(/not complete yet/);
     expect(await (await put(20, video.subarray(20))).json()).toMatchObject({ received: video.length, complete: true });
 
     // Something that is not a video is refused at the first chunk.
@@ -337,7 +337,7 @@ describe('video studio (OpenShorts)', () => {
     expect(fakeOs.last('/api/uploads')!.body).toEqual({ filename: 'Interview.mp4' });
     // The temporary file is gone once OpenShorts has it; the upload can't be used twice.
     expect(readdirSync(join(t.app.config.dataDir, 'video-studio', 'uploads')).filter((f) => f.endsWith('.mp4') && !f.startsWith('.')).length).toBeLessThanOrEqual(1);
-    expect((await t.api.post('/api/video-studio/jobs', { upload_id: up.id })).data.error).toMatch(/schon verwendet/);
+    expect((await t.api.post('/api/video-studio/jobs', { upload_id: up.id })).data.error).toMatch(/already been used/);
   });
 
   it('falls back to a signed HyperLevel download link for OpenShorts versions without upload slots', async () => {
@@ -394,13 +394,13 @@ describe('video studio (OpenShorts)', () => {
     expect(part.headers.get('content-range')).toBe('bytes 0-4/22');
     expect(await part.text()).toBe('VIDEO');
     const dl = await raw(`/api/video-studio/clips/${clip.id}/video?download=1`);
-    expect(dl.headers.get('content-disposition')).toMatch(/^attachment; filename="Titel 1\.mp4"/);
+    expect(dl.headers.get('content-disposition')).toMatch(/^attachment; filename="Title 1\.mp4"/);
     expect(dl.headers.get('content-type')).toBe('video/mp4');
     // <video src> can't send headers: the sub-account comes as query parameter.
     expect((await t.api.raw(`/api/video-studio/clips/${clip.id}/video?locationId=${loc}`, { headers: { cookie: t.api.cookie } })).status).toBe(200);
 
-    const e = await t.api.patch(`/api/video-studio/clips/${clip.id}`, { title: 'Mein Titel', description: 'Neu', hashtags: '#Handwerk, malerei #handwerk' });
-    expect(e.data).toMatchObject({ title: 'Mein Titel', description: 'Neu', hashtags: ['#handwerk', '#malerei'], edited: 1 });
+    const e = await t.api.patch(`/api/video-studio/clips/${clip.id}`, { title: 'My title', description: 'New description', hashtags: '#craft, painting #craft' });
+    expect(e.data).toMatchObject({ title: 'My title', description: 'New description', hashtags: ['#craft', '#painting'], edited: 1 });
     expect((await t.api.patch(`/api/video-studio/clips/${clip.id}`, { hashtags: '#a-b' })).status).toBe(400);
 
     t.app.db.run(`UPDATE video_clips SET ops = '[{"op":"subtitles","preset":"clean"}]' WHERE id = ?`, clip.id);
@@ -418,7 +418,7 @@ describe('video studio (OpenShorts)', () => {
     t.app.db.run(`UPDATE video_clips SET video_path = '/videos/gone/x_clip_1.mp4' WHERE id = ?`, clip.id);
     const gone = await raw(`/api/video-studio/clips/${clip.id}/video`);
     expect(gone.status).toBe(404);
-    expect((await gone.json()).error).toMatch(/nicht mehr vorhanden/);
+    expect((await gone.json()).error).toMatch(/no longer exists/);
 
     expect((await t.api.del(`/api/video-studio/clips/${clip.id}`)).status).toBe(200);
     expect((await t.api.get(`/api/video-studio/jobs/${job.id}`)).data.clips).toHaveLength(0);
@@ -430,7 +430,7 @@ describe('video studio (OpenShorts)', () => {
     setJob(osId, { status: 'completed', result: { clips: [clipMeta(osId, 1, 81)] } });
     const clip = (await t.api.post(`/api/video-studio/jobs/${job.id}/refresh`)).data.clips[0];
 
-    expect((await t.api.post(`/api/video-studio/clips/${clip.id}/schedule`, { integration_ids: ['int-x'] })).data.error).toMatch(/öffentlich per https/);
+    expect((await t.api.post(`/api/video-studio/clips/${clip.id}/schedule`, { integration_ids: ['int-x'] })).data.error).toMatch(/publicly reachable over https/);
     expect((await t.api.post(`/api/video-studio/clips/${clip.id}/doc`)).data.error).toMatch(/https/);
 
     const realPost = t.app.services.socialPost;
@@ -447,7 +447,7 @@ describe('video studio (OpenShorts)', () => {
       expect(r.status).toBe(200);
       expect(r.data.clip.planned).toBe(1);
       expect(seen[0].l).toBe(loc);
-      expect(seen[0].input).toMatchObject({ integrationIds: ['int-x', 'int-yt'], type: 'schedule', date, video: true, title: 'Titel 1', source: 'Video-Studio', content: 'So geht das wirklich 1\n\n#marketing #shorts #tipp' });
+      expect(seen[0].input).toMatchObject({ integrationIds: ['int-x', 'int-yt'], type: 'schedule', date, video: true, title: 'Title 1', source: 'Video studio', content: "Here's how it works 1\n\n#marketing #shorts #tip" });
       const media = seen[0].input.mediaUrls[0] as string;
       expect(media).toMatch(new RegExp(`^https://gh\\.example\\.com/hooks/openshorts/media/${clip.id}\\.\\d+\\.[\\w-]{32}\\.mp4$`));
       // Postiz fetches the clip from this public, signed, short-lived link.
@@ -456,13 +456,13 @@ describe('video studio (OpenShorts)', () => {
       expect(await got.text()).toBe('VIDEO-BYTES-0123456789');
       expect((await t.api.raw(new URL(media).pathname.replace(clip.id, 'AAAAAAAAAAAAAAAA'))).status).toBe(404);
       expect(t.app.db.get('SELECT * FROM video_posts WHERE clip_id = ?', clip.id)).toMatchObject({ social_post_id: 'sp-1', channels: 2, type: 'schedule', publish_at: date });
-      await t.api.post(`/api/video-studio/clips/${clip.id}/schedule`, { integration_ids: ['int-x'], type: 'draft', caption: 'Eigener Text' });
-      expect(seen[1].input.content).toBe('Eigener Text');
+      await t.api.post(`/api/video-studio/clips/${clip.id}/schedule`, { integration_ids: ['int-x'], type: 'draft', caption: 'Custom text' });
+      expect(seen[1].input.content).toBe('Custom text');
 
       const d = await t.api.post(`/api/video-studio/clips/${clip.id}/doc`);
       expect(d.data.url).toBe(`https://gh.example.com/app/video-studio/${job.id}?clip=${clip.id}`);
       const doc = (await t.api.get('/api/docs')).data.find((x: any) => x.url === d.data.url);
-      expect(doc).toMatchObject({ title: 'Short: Titel 1', kind: 'doc', source: 'Video-Studio' });
+      expect(doc).toMatchObject({ title: 'Short: Title 1', kind: 'doc', source: 'Video studio' });
       expect(doc.summary).toMatch(/Virality: 81\/100/);
     } finally {
       t.app.services.socialPost = realPost;
@@ -548,28 +548,28 @@ describe('video studio (OpenShorts)', () => {
     await t.api.post('/api/auth/login', { email: 'chef@example.com', password: 'geheim123' });
   });
 
-  it('adds the workflow trigger "Shorts fertig" and the action "Shorts aus Video erstellen"', async () => {
+  it('adds the "Shorts ready" workflow trigger and "Create shorts from video" action', async () => {
     const meta = (await t.api.get('/api/workflows/meta')).data;
     expect(meta.triggers).toContain('shorts.ready');
     expect(meta.steps).toContain('shorts_create');
     const contact = (await t.api.post('/api/contacts', { first_name: 'Vera', email: 'vera@example.com' })).data;
-    const wf = (await t.api.post('/api/workflows', { name: 'Shorts fertig → Tag', trigger: { type: 'shorts.ready', config: {} }, steps: [{ id: 's1', type: 'add_tag', tags: ['shorts-fertig'] }] })).data;
+    const wf = (await t.api.post('/api/workflows', { name: 'Shorts ready → Add tag', trigger: { type: 'shorts.ready', config: {} }, steps: [{ id: 's1', type: 'add_tag', tags: ['shorts-ready'] }] })).data;
     await t.api.patch(`/api/workflows/${wf.id}`, { status: 'active' });
 
     const result = await t.app.services.workflowActions.shorts_create(
       { location_id: loc, contact_id: contact.id },
-      { url: '{{contact.custom.video}}', title: 'Video von {{contact.first_name}}', clips: 2, layout: 'track' },
+      { url: '{{contact.custom.video}}', title: 'Video for {{contact.first_name}}', clips: 2, layout: 'track' },
       { contact: { first_name: 'Vera', custom: { video: 'https://youtu.be/vera' } } },
     );
-    expect(result).toMatch(/Video von Vera/);
-    const job = t.app.db.get(`SELECT * FROM video_jobs WHERE title = 'Video von Vera'`)!;
-    expect(job).toMatchObject({ contact_id: contact.id, origin: 'Workflow', status: 'queued' });
+    expect(result).toMatch(/Video for Vera/);
+    const job = t.app.db.get(`SELECT * FROM video_jobs WHERE title = 'Video for Vera'`)!;
+    expect(job).toMatchObject({ contact_id: contact.id, origin: 'workflow', status: 'queued' });
     expect(fakeOs.last('/api/process')!.body).toMatchObject({ url: 'https://youtu.be/vera', target_clips: 2, layouts: ['none'] });
     setJob(job.os_job_id, { status: 'completed', result: { clips: [clipMeta(job.os_job_id, 1, 70)] } });
     await t.api.post(`/api/video-studio/jobs/${job.id}/refresh`);
     await t.app.events.flush();
-    expect((await t.api.get(`/api/contacts/${contact.id}`)).data.tags).toContain('shorts-fertig');
-    await expect(t.app.services.workflowActions.shorts_create({ location_id: loc, contact_id: contact.id }, { url: '{{contact.custom.missing}}' }, { contact: {} })).rejects.toThrow(/Video-Link fehlt/);
+    expect((await t.api.get(`/api/contacts/${contact.id}`)).data.tags).toContain('shorts-ready');
+    await expect(t.app.services.workflowActions.shorts_create({ location_id: loc, contact_id: contact.id }, { url: '{{contact.custom.missing}}' }, { contact: {} })).rejects.toThrow(/video link is missing/i);
   });
 
   it('offers the MCP tools ghl_create_shorts, ghl_list_shorts_jobs and ghl_schedule_clip', async () => {
@@ -595,7 +595,7 @@ describe('video studio (OpenShorts)', () => {
     const list = await tool('ghl_list_shorts_jobs', { location_id: loc });
     expect(list.data.find((j: any) => j.id === created.data.id)).toMatchObject({ status: 'completed', clips: 1, best_score: 64 });
     const detail = await tool('ghl_list_shorts_jobs', { location_id: loc, job_id: created.data.id });
-    expect(detail.data.clips[0]).toMatchObject({ title: 'Titel 1', score: 64 });
+    expect(detail.data.clips[0]).toMatchObject({ title: 'Title 1', score: 64 });
 
     const seen: any[] = [];
     const realPost = t.app.services.socialPost;

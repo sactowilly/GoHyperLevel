@@ -27,7 +27,6 @@ export default {
 
   Automationen: 'Automations',
   'Social Planner': 'Social Planner',
-  'Video-Studio': 'Video studio',
   'KI-Studio': 'AI studio',
   Attribution: 'Attribution',
 

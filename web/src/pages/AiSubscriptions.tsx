@@ -492,7 +492,7 @@ export function BridgeConnect({ cli, onClose }: { cli: 'claude' | 'codex'; onClo
                   </div>
                   <div className="aisub-row">
                     <span className="aisub-note grow">In the AI agent chat, select “My subscription through bridge” as the model.</span>
-                    <button className="btn ghost aisub-btn" onClick={async () => confirmAsk(`„${d.name}“ entfernen?`) && (await act(() => api.del(`/api/agent/bridge/devices/${d.id}`))) && reload()}>
+                    <button className="btn ghost aisub-btn" onClick={async () => confirmAsk(`Remove “${d.name}”?`) && (await act(() => api.del(`/api/agent/bridge/devices/${d.id}`))) && reload()}>
                       Remove
                     </button>
                   </div>

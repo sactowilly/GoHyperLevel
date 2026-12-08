@@ -375,9 +375,9 @@ export function GithubCodex() {
           <div className="row" style={{ alignItems: 'center' }}>
             <Badge tone="green">Saved {s.data.token_hint}</Badge>
             <button className="btn small secondary" onClick={() => setToken(' ')}>
-              Ersetzen
+              Replace
             </button>
-            <button className="btn small secondary" onClick={() => confirmAsk('Token entfernen?') && save({ token: null })}>
+            <button className="btn small secondary" onClick={() => confirmAsk('Remove token?') && save({ token: null })}>
               Remove
             </button>
           </div>

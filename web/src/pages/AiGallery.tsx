@@ -159,7 +159,7 @@ export function ModelsModal({ conn, preset, onClose, onChanged }: { conn: any; p
       <div className="aim-bar">
         <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search models …" aria-label="Search models" />
         <button className="btn secondary aisub-btn" onClick={() => void load(true)} disabled={loading}>
-          {loading ? 'Lade …' : "Reload"}
+          {loading ? 'Loading…' : "Reload"}
         </button>
       </div>
       {r?.error && <p className="aisub-err">Model list unavailable: {r.error}</p>}

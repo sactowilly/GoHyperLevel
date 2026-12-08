@@ -15,7 +15,7 @@ const ids = (o: Partial<Parameters<typeof filterPresets>[1]> = {}) => filterPres
 describe('provider gallery filters', () => {
   it('offers the filters the task asks for', () => {
     expect(FILTERS.map(([k]) => k)).toEqual(['eu', 'cheap', 'fast', 'local', 'sub']);
-    expect(FILTERS.map(([, l]) => l)).toEqual(['EU-Hosting', 'günstig', 'schnell', 'lokal', 'Abo-Anmeldung']);
+    expect(FILTERS.map(([, l]) => l)).toEqual(['EU hosting', 'Low cost', 'Fast', 'Local', 'Subscription sign-in']);
   });
 
   it('EU-Hosting shows exactly the providers whose documentation names the place of processing', () => {
@@ -34,8 +34,8 @@ describe('provider gallery filters', () => {
   it('combines filters (all must match), the kind of provider and the search', () => {
     expect(ids({ tags: ['eu', 'cheap'] }).sort()).toEqual(['ovh', 'scaleway']);
     expect(ids({ tags: ['eu'], kind: 'media' })).toEqual([]);
-    expect(ids({ q: 'frankreich' })).toEqual(['ovh']);
-    expect(ids({ q: 'DEUTSCHLAND', tags: ['eu'] })).toEqual(['ionos']);
+    expect(ids({ q: 'france' })).toEqual(['ovh']);
+    expect(ids({ q: 'GERMANY', tags: ['eu'] })).toEqual(['ionos']);
     expect(ids({ q: 'kimi' })).toEqual(['moonshot']);
     expect(ids({ q: 'zzz-nothing' })).toEqual([]);
     expect(ids({ kind: 'media' })).toEqual(expect.arrayContaining(['fal', 'kie', 'replicate']));
@@ -89,8 +89,8 @@ describe('the new screens', () => {
     const all = [...files, 'server/modules/ai-subscriptions.ts', 'server/services/chatgpt-oauth.ts'].map(read).join('\n');
     expect(all).not.toMatch(/claude\.ai\/oauth|console\.anthropic\.com\/oauth|platform\.claude\.com\/oauth/);
     expect(all).not.toMatch(/9d1c250a-e61b-44d9-88ed-5944d1962f5e/); // Claude Code's public OAuth client id must not appear
-    expect(read('web/src/pages/AiSubscriptions.tsx')).toContain('Mit Claude verbinden');
-    expect(read('web/src/pages/AiSubscriptions.tsx')).not.toMatch(/>\s*Mit Claude anmelden\s*</); // no button with that label
+    expect(read('web/src/pages/AiSubscriptions.tsx')).toContain('Connect Claude');
+    expect(read('web/src/pages/AiSubscriptions.tsx')).not.toMatch(/>\s*Sign in with Claude\s*</); // no button with that label
     expect(read('web/src/pages/AiSubscriptions.tsx')).toContain('code.claude.com/docs/en/legal-and-compliance');
     // and the codebase has no Anthropic OAuth token endpoint
     const walk = (d: string): string[] => readdirSync(d).flatMap((f) => (statSync(join(d, f)).isDirectory() ? walk(join(d, f)) : [join(d, f)]));

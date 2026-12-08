@@ -646,7 +646,7 @@ export const videoStudioModule: Module = {
       },
       /** AI Shorts: a finished UGC render becomes a job with one clip (same review and planning). */
       addUgcJob(loc: string, input: { os_job_id: string; title: string; user_id?: string | null }) {
-        const row = { id: id(), location_id: loc, kind: 'ugc', title: input.title.slice(0, 200) || "AI short", source_type: 'ugc', options: {}, status: 'processing', progress: 5, stage: 'KI-Short wird erzeugt', os_job_id: input.os_job_id, user_id: input.user_id ?? null, origin: 'KI-Shorts', polled_at: now(), created_at: now(), updated_at: now() };
+        const row = { id: id(), location_id: loc, kind: 'ugc', title: input.title.slice(0, 200) || "AI short", source_type: 'ugc', options: {}, status: 'processing', progress: 5, stage: 'Creating AI short', os_job_id: input.os_job_id, user_id: input.user_id ?? null, origin: 'KI-Shorts', polled_at: now(), created_at: now(), updated_at: now() };
         db.insert('video_jobs', row);
         return jobOut(getJob(row.id));
       },
@@ -988,7 +988,7 @@ export const videoStudioModule: Module = {
       const tags: string[] = JSON.parse(c.hashtags || '[]');
       const summary = [c.description, tags.join(' '), c.score !== null ? `Virality: ${c.score}/100${c.reason ? ` – ${c.reason}` : ''}` : '', c.duration ? `Length: ${Math.round(c.duration)} s` : ''].filter(Boolean).join('\n').slice(0, 2000);
       const url = `${app.baseUrl()}/app/video-studio/${c.job_id}?clip=${c.id}`;
-      app.services.saveDocs([{ url, title: `Short: ${c.title}`.slice(0, 300), kind: 'doc', source: 'Video-Studio', summary, location_id: ctx.locationId }], { force: true });
+      app.services.saveDocs([{ url, title: `Short: ${c.title}`.slice(0, 300), kind: 'doc', source: 'Video studio', summary, location_id: ctx.locationId }], { force: true });
       db.run('UPDATE video_clips SET doc_saved = 1, updated_at = ? WHERE id = ?', now(), c.id);
       return { ok: true, url };
     });

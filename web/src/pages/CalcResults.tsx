@@ -262,7 +262,7 @@ export function Detail({ input, res, period, focusLabel, onReset, isCell }: { in
           <Table
             head={['Year (annualized from one month)', "Amount"]}
             rows={[
-              ['EBIT (Gewinn vor Steuern)', eur(f.cell.y.ebit)],
+              ['EBIT (earnings before tax)', eur(f.cell.y.ebit)],
               ...(input.tax.legal_form === 'einzelunternehmen' ? [['Taxable income (including other income)', eur(t.zve)], ['Income tax on profit', eur(t.est)], ...(t.s35 > 0 ? [['Includes trade tax credit (§ 35 EStG)', `− ${eur(t.s35)}`]] : []), ["Solidarity surcharge", eur(t.soli)], ["Church tax", eur(t.church)]] : []),
               ...(input.tax.legal_form === 'kapitalgesellschaft' ? [["Corporation tax", eur(t.kst)], ["Solidarity surcharge", eur(t.soli)], ["Tax on distributions", eur(t.dividend_tax)]] : []),
               ...(input.tax.legal_form !== 'keine' ? [["Trade tax", eur(t.gewst)]] : []),

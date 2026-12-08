@@ -200,11 +200,11 @@ export function VideoStudio({ path = [] }: { path?: string[] }) {
   const jobId = sub && tab === 'jobs' ? sub : undefined;
   // YouTube-Studio also shows the descriptions taken over from Content-Recycling.
   const tabs: [string, string][] = [['jobs', 'Video shorts'], ['autopilot', 'Autopilot'], ['youtube', 'YouTube studio']];
-  if (s.features.ai_shorts) tabs.push(['ugc', 'KI-Shorts']);
+  if (s.features.ai_shorts) tabs.push(['ugc', 'AI Shorts']);
   return (
     <>
       {head}
-      {s.error && <p className="vs-warn">OpenShorts meldet: {s.error}</p>}
+      {s.error && <p className="vs-warn">OpenShorts reported: {s.error}</p>}
       {jobId ? (
         <JobDetail id={jobId} studio={s} />
       ) : (
@@ -232,7 +232,7 @@ function Jobs({ studio }: { studio: Studio }) {
       <div className="card vs-jobs" data-tour="vs-jobs">
         <div className="vs-jobs-head">
           <h2>Jobs</h2>
-          {active && <span className="muted small">aktualisiert sich selbst</span>}
+          {active && <span className="muted small">Updates automatically</span>}
         </div>
         {!jobs.data ? (
           <Spinner />
@@ -258,10 +258,10 @@ function JobRow({ j }: { j: any }) {
         <strong>{j.title}</strong>
         <span className="muted small">
           {ago(j.created_at)}
-          {j.origin && j.origin !== 'manuell' ? ` · via ${j.origin}` : ''}
+          {j.origin && j.origin !== 'manuell' ? ` · via ${j.origin === 'KI-Shorts' ? 'AI Shorts' : j.origin}` : ''}
           {j.clips_count ? ` · ${j.clips_count} ${j.clips_count === 1 ? 'Clip' : 'Clips'}` : ''}
-          {j.best_score !== null && j.best_score !== undefined ? ` · bester Score ${j.best_score}` : ''}
-          {j.planned_count ? ` · ${j.planned_count} eingeplant` : ''}
+          {j.best_score !== null && j.best_score !== undefined ? ` · best score ${j.best_score}` : ''}
+          {j.planned_count ? ` · ${j.planned_count} scheduled` : ''}
         </span>
         {running && <Progress value={j.progress} label={j.stage} />}
         {j.status === 'confirm' && <span className="small vs-warn-text">{j.stage}</span>}
@@ -485,7 +485,7 @@ function ClipCard({ c, focus, studio, onEdit, onPlan, onChange }: { c: any; focu
     if (await act(() => api.post(`/api/video-studio/clips/${c.id}/doc`), 'Saved under Documents in the project')) onChange();
   };
   const remove = async () => {
-    if (!confirmAsk(`Clip „${c.title}“ entfernen?`)) return;
+    if (!confirmAsk(`Remove clip “${c.title}”?`)) return;
     if (await act(() => api.del(`/api/video-studio/clips/${c.id}`), "Removed")) onChange();
   };
   const busy = c.pending > 0;

@@ -3,7 +3,7 @@ import type { Catalog } from '../registry';
 /**
  * English – the team wiki and the team chat with their shared pieces (pages/Wiki.tsx, WikiEditor.tsx, WikiDialogs.tsx,
  * TeamChat.tsx, ChatParts.tsx, ChatDialogs.tsx, CollabKit.tsx). Page, space and channel names are the team's own content;
- * the chat commands /aufgabe, /kontakt, /agent and @alle keep their names.
+ * the legacy chat aliases /aufgabe, /kontakt and @alle remain accepted alongside English commands.
  */
 export default {
   // Wiki.tsx – navigation, spaces, page view
@@ -329,7 +329,7 @@ export default {
   'Anfang von {name}.': 'Beginning of {name}.',
   'Schreibe die erste Nachricht an {name}.': 'Write the first message to {name}.',
   'Hier ist noch nichts los. Schreibe die erste Nachricht in {name}.': 'Nothing here yet. Write the first message in {name}.',
-  'Tipp: „/aufgabe …“ legt eine Aufgabe an, „/kontakt …“ teilt einen Kontakt, „/agent …“ fragt den KI-Agenten.': 'Tip: “/aufgabe …” creates a task, “/kontakt …” shares a contact, “/agent …” asks the AI agent.',
+  'Tipp: „/aufgabe …“ legt eine Aufgabe an, „/kontakt …“ teilt einen Kontakt, „/agent …“ fragt den KI-Agenten.': 'Tip: “/task …” creates a task, “/contact …” shares a contact, and “/agent …” asks the AI agent.',
   neue: 'new',
 
   // ChatParts.tsx – messages and composer
