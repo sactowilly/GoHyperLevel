@@ -100,8 +100,10 @@ describe('community member experience', () => {
   });
 
   it('locates cities offline and draws a map without external tiles', () => {
-    expect(locate('Berlin', 'Deutschland')).toMatchObject({ place: 'Berlin', country: 'Deutschland', precision: 'city' });
-    expect(locate('', 'Österreich')).toMatchObject({ country: 'Österreich', precision: 'country' });
+    expect(locate('Berlin', 'Deutschland')).toMatchObject({ place: 'Berlin', country: 'Germany', precision: 'city' });
+    expect(locate('München', 'Germany')).toMatchObject({ place: 'Munich', country: 'Germany', precision: 'city' });
+    expect(locate('Munich', 'Deutschland')).toMatchObject({ place: 'Munich', country: 'Germany', precision: 'city' });
+    expect(locate('', 'Österreich')).toMatchObject({ country: 'Austria', precision: 'country' });
     expect(locate('Nirgendwo', '')).toBeNull();
     const svg = mapSvg('europe', [{ lat: 52.52, lon: 13.4, label: 'Berlin', href: '/x' }]);
     expect(svg).toContain('<svg');
