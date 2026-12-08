@@ -261,17 +261,17 @@ are part of the contact export; erasing a contact removes name and e-mail from i
 
 ## AI books appointments
 
-The KI-Telefonagent's booking logic – free times from the calendar's own rules (hours, buffers, notice, limits, Google/Outlook
+The AI phone agent's booking logic – free times from the calendar's own rules (hours, buffers, notice, limits, Google/Outlook
 busy times, round robin / collective / seats of team calendars) and booking a free slot through the normal pipeline – is shared:
 
-- **Website chat bot of the [KI-Assistent](ai-assistant.md#booking-appointments):** *KI-Assistent → Live-Chat-Bot → Termine buchen*
+- **Website chat bot of the [AI assistant](ai-assistant.md#booking-appointments):** *AI assistant → Live chat bot → Book appointments*
   switches it on. The bot gets the free times of the next two weeks, can look up a day and books once the visitor confirmed a
   time and gave name and e-mail (or phone). Its answer carries the confirmation. After it looked up free times, its answer
   carries a tappable **appointment picker** ([A2UI](a2ui.md)) that books with one tap.
 - **Agents' auto-replies in every inbox channel** (e-mail, SMS, website chat, WhatsApp, Messenger, Instagram) and the agent chat:
   the agent's safety level **"Book appointments"** ([agent.md](agent.md#safety-model)) lets it look up free times and book a free
   slot without a click – also after reading the customer's message – while every other change still asks. The reply itself
-  stays a draft unless the agent is *Autonom*; "Autonom" agents may book in auto-replies too.
+  stays a draft unless the agent is *Autonomous*; autonomous agents may book in auto-replies too.
 - **MCP / API:** `ghl_booking_slots`, `ghl_book_appointment`; `GET /api/ai-booking/slots?calendar_id&date&days`, `POST
   /api/ai-booking/book` `{calendar_id, contact_id, date, time, notes?, channel?, confirm?}`.
 
@@ -283,5 +283,5 @@ contact in 24 hours and 30 per sub-account and hour; a calendar id the AI made u
 **The confirmation** goes to the contact in the channel they last wrote in (chat bot: inside its answer) and always carries two
 links: **Reschedule** – `/book/move/<token>`, the appointment page with the picker of free times open, for every calendar
 (customers reschedule by the calendar's cutoff) – and **Cancel** – `/book/manage/<token>`. The calendar's own confirmation
-e-mail and reminders go out as for any booking. Appointments booked this way have the source *KI-Assistent*, *KI-Agent*,
+e-mail and reminders go out as for any booking. Appointments booked this way have the source identifiers `KI-Assistent`, `KI-Agent`,
 *AI booking* (API) or *AI phone agent*.

@@ -132,7 +132,7 @@ becomes active. Rollout scopes: `private` → `location` (the sub-account) → `
 Costs: the plan shows the model and an estimate (typical and worst case with repair rounds) before the requester
 confirms; the build's real cost (from the provider's usage) is added to the order and to the month's total. The AI
 connection used is whatever `aiRun` resolves for the sub-account: the BYOK routing for "Text" (a sub-account's own or the
-agency's), otherwise the assistant's own Anthropic/OpenAI key. **The KI-Assistent must be switched on in the
+agency's), otherwise the assistant's own Anthropic/OpenAI key. **The AI assistant must be switched on in the
 sub-account** (Settings → AI assistant) – the Workshop shows exactly that as a hint when it is not.
 
 <a id="model-gate-and-denkstufe"></a>

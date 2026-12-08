@@ -85,7 +85,7 @@ Typical uses: send a satisfaction survey two days after "Erledigt", tell the bos
 
 ## Social comments
 
-Comments under your Facebook, Instagram, YouTube and LinkedIn posts are an inbox channel of their own (*Kommentare*): assignment, deadlines and views treat them like messages, and each comment has *Antworten* (public), *Ausblenden* and *KI-Vorschlag* – see [social-comments.md](social-comments.md).
+Comments under your Facebook, Instagram, YouTube and LinkedIn posts are an inbox channel of their own (*Comments*): assignment, deadlines and views treat them like messages, and each comment has *Reply* (public), *Hide* and *AI suggestion* – see [social-comments.md](social-comments.md).
 
 ## SMS and WhatsApp drafts
 

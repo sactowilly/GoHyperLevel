@@ -3,7 +3,7 @@
 Three areas in the same system as the CRM, for German small businesses: **Accounting** (light bookkeeping, preparation for the tax advisor), **Inventory & Purchasing** and **HR** (basics). Menu group **Back Office**; each area has its own permission (`accounting`, `inventory`, `personal`) and, in SaaS mode, has to be part of the plan.
 
 > **Legal notice – please read.**
-> The bookkeeping is **"Buchhaltung light, Vorbereitung für den Steuerberater"**. It is **not certified accounting software**, it carries **no GoBD certification**, it is **no tax advice** and it does **not transmit anything to the tax office** (no ELSTER). It follows the GoBD principles where practical (see the table below), but whether a booking process is GoBD-compliant is decided by the way a company uses it, its procedure documentation and its tax advisor – not by this software. Every report and every export is meant to be checked and finalised with the tax advisor. Amounts are in EUR (the currency field is kept in the data). The same notice is shown at the top of the accounting screen, in the reports and in the status response (`disclaimer`).
+> The bookkeeping is **light bookkeeping, prepared for a tax advisor**. It is **not certified accounting software**, it carries **no GoBD certification**, it is **no tax advice** and it does **not transmit anything to the tax office** (no ELSTER). It follows the GoBD principles where practical (see the table below), but whether a booking process is GoBD-compliant is decided by the way a company uses it, its procedure documentation and its tax advisor – not by this software. Every report and every export is meant to be checked and finalised with the tax advisor. Amounts are in EUR (the currency field is kept in the data). The same notice is shown at the top of the accounting screen, in the reports and in the status response (`disclaimer`).
 
 Contents: [Permissions](#permissions-and-who-sees-what) · [Bookkeeping](#1-bookkeeping-light) · [Stock](#2-stock-and-purchasing) · [HR](#3-hr-basics) · [Agents, workflows, API](#agents-workflows-and-api) · [Hooks for other modules](#hooks-for-other-modules) · [Self-hosting](#self-hosting-checklist) · [Not included](#not-included)
 
@@ -11,13 +11,13 @@ Contents: [Permissions](#permissions-and-who-sees-what) · [Bookkeeping](#1-book
 
 | Area | Opens | Notes |
 | --- | --- | --- |
-| `accounting` – Buchhaltung (Belege, Buchungen, Berichte) | `/api/accounting/*` | Members need the tick; agency admins always have it. |
+| `accounting` – Accounting (receipts, entries, reports) | `/api/accounting/*` | Members need the tick; agency admins always have it. |
 | `inventory` – Inventory & Purchasing | `/api/inventory/*` | |
-| `personal` – Personal (Mitarbeiter, Abwesenheiten) | `/api/hr/*` | **Must be granted explicitly.** A login with "all areas" (the default of client logins) does *not* get HR – HR data is too sensitive for a default. Agency admins always have it. |
+| `personal` – HR (employees, absences) | `/api/hr/*` | **Must be granted explicitly.** A login with "all areas" (the default of client logins) does *not* get HR – HR data is too sensitive for a default. Agency admins always have it. |
 
-HR has a second gate for the **sensitive fields** (salary, IBAN, tax ID, social security number, tax class, health insurer, birth date) and for documents marked "sensitive": only agency admins and the people HR lists under *Personal → Settings → Access to sensitive data*, only in a browser session (never with API keys, MCP, mobile tokens), and every read and change is written to the audit log (who, which person – never the values). Everybody else – including HR staff who are not on that list – sees the contract data but not those fields.
+HR has a second gate for the **sensitive fields** (salary, IBAN, tax ID, social security number, tax class, health insurer, birth date) and for documents marked "sensitive": only agency admins and the people HR lists under *HR → Settings → Access to sensitive data*, only in a browser session (never with API keys, MCP, mobile tokens), and every read and change is written to the audit log (who, which person – never the values). Everybody else – including HR staff who are not on that list – sees the contract data but not those fields.
 
-Every login sees **only its own record** under *Personal → My area* (`/api/me/hr/*`): contract data (without internal notes), vacation balance, own absences, documents HR shared with them, their checklists, and – if they manage people – the requests of their team. The team calendar needs an employee record (or HR/manager rights), because it shows colleagues' names.
+Every login sees **only its own record** under *HR → My area* (`/api/me/hr/*`): contract data (without internal notes), vacation balance, own absences, documents HR shared with them, their checklists, and – if they manage people – the requests of their team. The team calendar needs an employee record (or HR/manager rights), because it shows colleagues' names.
 
 ## 1. Bookkeeping light
 
@@ -124,7 +124,7 @@ All reports are computed from the ledger and are previews for the tax advisor.
 
 ## 3. HR basics
 
-*Personal* – tabs for HR staff: Employees · Absences · Calendar · Vacation accounts · Working time · Checklists · Holidays · Settings; plus **My area** for every employee.
+*HR* – tabs for HR staff: Employees · Absences · Calendar · Vacation accounts · Working time · Checklists · Holidays · Settings; plus **My area** for every employee.
 
 - **Employees** can be HyperLevel logins or people without any login. Contract data: number (P-001 …), name, contact data, position, department, manager (a login), employment type (full, part, mini job, trainee, freelance), start/end date, probation, notice period, weekly hours, **work days** (e.g. Monday–Thursday), vacation days per year, **state** for public holidays, internal notes (HR only). A CRM contact can be linked so workflows can reach the person. Deleting is possible only for people who have left, by those who may see sensitive data; Lohnunterlagen retention periods (6–10 years) are the employer's responsibility.
 - **Sensitive fields** are stored in one sealed block (AES-256-GCM, same key handling as other secrets) and need the second gate described above. **Documents** (contract, certificates, payslips …, 8 MB, PDF/images/text/Office) have a visibility: *HR only*, *employee may see* or *sensitive*.
@@ -198,11 +198,11 @@ All routes are sub-account routes (`x-location-id` or an API key) and are listed
 
 No new packages and no new environment variables. Per sub-account:
 
-1. **Buchhaltung → Settings:** choose SKR03/SKR04, check the mapping, VAT mode, Soll/Ist, fiscal-year start; enter consultant and client number if the advisor uses DATEV; decide whether invoices linked to Norman are skipped.
+1. **Accounting → Settings:** choose SKR03/SKR04, check the mapping, VAT mode, accrual/cash tax accounting, fiscal-year start; enter consultant and client number if the advisor uses DATEV; decide whether invoices linked to Norman are skipped.
 2. **Receipt mailbox (optional):** point a mail-forwarding service at the URL shown in *Settings → Receipt mailbox* (`/hooks/<sub-account>/receipts?key=…`, JSON with `from`, `subject` and `attachments: [{ filename, content_type, content (base64) }]` – up to 10 per mail). Keep the key secret; rotate it if it leaked; add allowed senders.
 3. **AI reading (optional):** add an AI connection with a vision-capable model (Anthropic or OpenAI) under *Settings → AI*. Without it receipts are entered by hand. Real receipts leave your server to that provider – say so in your privacy notice.
 4. **Stripe (optional):** the existing Stripe webhook is enough; make sure it also delivers `payout.paid` and `charge.refunded` for the clearing-account bookings.
-5. **Permissions:** give the bookkeeper `accounting`, warehouse staff `inventory`, HR staff `personal` (explicitly) and – for the few who may see salaries – list them under *Personal → Settings*. Link employees to their logins so they can file absences.
+5. **Permissions:** give the bookkeeper `accounting`, warehouse staff `inventory`, HR staff `personal` (explicitly) and – for the few who may see salaries – list them under *HR → Settings*. Link employees to their logins so they can file absences.
 6. **Backups:** the ledger, the document archive (`<data dir>/acc-docs`) and HR documents (`<data dir>/hr-docs`) are part of what must be backed up; the database backup of the platform covers the tables, not the files.
 7. **Holidays:** set the default state per sub-account and per employee where it differs.
 

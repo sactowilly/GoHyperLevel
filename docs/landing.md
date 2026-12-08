@@ -24,7 +24,7 @@ PGHL_CLOUD_WAITLIST=1                # optional: cloud waitlist mode – automat
 sub-domain – is sent to `/app`, so no client ever sees the project's marketing page. Website and help-centre domains are
 rewritten to their site before routing and are not affected.
 
-**The product name** comes from *Agentur → Branding*; the shipped default ("HyperLevel") shows as **HyperLevel**. There is
+**The product name** comes from *Agency → Branding*; the shipped default ("HyperLevel") shows as **HyperLevel**. There is
 no separate brand variable. **The mark** (`web/public/icon.svg`) stands wherever the brand shows: header, footer, the app
 download buttons, the favicon (`/icon.svg`, `/favicon.ico`, `apple-touch-icon.png`) and the social cards – never a bare letter.
 

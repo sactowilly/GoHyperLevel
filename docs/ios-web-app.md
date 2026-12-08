@@ -50,7 +50,7 @@ device. It never shows inside the installed app, inside the Android app or on ot
 
 ### White label
 
-The agency's **name, colour and logo** (*Agentur → Branding*, or a client's own branding on their own domain) are used for
+The agency's **name, colour and logo** (*Agency → Branding*, or a client's own branding on their own domain) are used for
 
 - the manifest (`name`, `short_name`, `theme_color`) and the `apple-mobile-web-app-title`,
 - the **touch icons** (120, 152, 167, 180 and 1024 px – opaque and full-bleed, iOS rounds the corners itself) and the Android icons

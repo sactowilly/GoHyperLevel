@@ -100,7 +100,7 @@ and the web app; the web side lives in `web/src/areas/`.
   Email & SMS, AI providers, Team, Subscription, Appearance and My account plus the sections of the chosen goals (Leads: Channels,
   Live chat; Courses and Invoicing & back office: Invoices, Stripe & payments; Agency: Sub-accounts, Channels). Everything else
   is one click away under **More settings**: a small dialog, grouped (Messages & channels, Invoices &
-  Zahlungen, KI, Service, Daten/Recht/Schnittstellen, Konto & Team) with a search that also knows what people type (SMTP,
+  Payments, AI, Service, Data/Law/Integrations, Account & Team) with a search that also knows what people type (SMTP,
   IBAN, DKIM, Webhook, GDPR, 2FA …). Agency works the same way with **More areas** (Projects, Clients, SaaS,
   Snapshots, Domains, White-Label in the bar). The open section always stays in the bar, so links and tours keep
   working; Pro shows every tab as before. On the Company tab, **What do I need to set up?** lists only what is still

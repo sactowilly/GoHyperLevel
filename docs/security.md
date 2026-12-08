@@ -64,10 +64,10 @@ network (SSRF), app origin ↔ owner code (funnels are sandboxed).
   the login (`x-location-id` must be one of the user's) or from the key (a sub-account key is bound to one).
   Every query filters by that sub-account.
 - Member areas (`server/core/permissions.ts`) are enforced by a guard on every request; SaaS plans the same way.
-- <a id="roles"></a>**Own roles** (*Einstellungen → Team → Rollen*, `server/modules/role-templates.ts`): a role is a named set of areas plus
-  the areas its members may only **read** – a second guard refuses every non-GET request to a read-only area ("Nur Lesezugriff auf …").
-  Presets: Vertrieb, Marketing, Kundenservice, Buchhaltung, Assistenz (nur lesen). Assigning a role sets the members' areas; editing the
-  role updates everyone who has it; editing a member's areas by hand (Team → Bearbeiten) takes them out of the role; deleting a role
+- <a id="roles"></a>**Own roles** (*Settings → Team → Roles*, `server/modules/role-templates.ts`): a role is a named set of areas plus
+  the areas its members may only **read** – a second guard refuses every non-GET request to a read-only area ("Read-only access to …").
+  Presets: Sales, Marketing, Customer Service, Accounting, Assistant (read-only). Assigning a role sets the members' areas; editing the
+  role updates everyone who has it; editing a member's areas by hand (Team → Edit) takes them out of the role; deleting a role
   keeps everyone's current areas. Admins are never restricted. API (admin): `GET|POST /api/role-templates`, `PATCH|DELETE
   /api/role-templates/:id`, `POST /api/role-templates/:id/assign` `{user_ids}`, `POST /api/role-templates/unassign`; MCP `ghl_role_templates`.
   Roles are changed only with a login: agency keys and OAuth connections may read them but every write is refused (keys manage data, not people).
@@ -209,7 +209,7 @@ all capabilities. CI workflows should pin third-party actions by commit SHA.
       the setup page first becomes admin.
 - [ ] Turn on 2FA for every admin; give client logins only the areas they need.
 - [ ] Give AI agents and automations **read-only** agency keys or sub-account keys, one per tool, and revoke
-      unused ones (Agentur → API & MCP).
+      unused ones (Agency → API & MCP).
 - [ ] Protect the data folder: `data/secret` and `data/data.key` decrypt your stored credentials. Back them up
       separately from database backups, never commit them, keep backups encrypted and off-site.
 - [ ] After a suspected leak of a backup or the data folder: rotate integration credentials at the providers, then
@@ -218,6 +218,6 @@ all capabilities. CI workflows should pin third-party actions by commit SHA.
       `docker compose run --rm -u root crm chown -R node:node /data` once.
 - [ ] Leave `PGHL_ALLOW_PRIVATE_FETCH` unset unless the install is LAN-only.
 - [ ] Keep Node.js 22 and the image up to date; run `npm audit --omit=dev` after updates.
-- [ ] Review the audit log (Agentur → Protokoll) for failed logins, lockouts and exports.
+- [ ] Review the audit log (Agency → Audit log) for failed logins, lockouts and exports.
 - [ ] Set up SPF/DKIM/DMARC for the sending domains you configure.
 - [ ] The optional domain agent runs privileged on the host – only enable it on a server you dedicate to HyperLevel.

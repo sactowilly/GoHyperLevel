@@ -35,7 +35,7 @@ Only an answer that passes all of this is shown. After three failed attempts you
 
 ## Your own AI provider (BYOK)
 
-The builder uses the **AI assistant** of the sub-account (*Settings → AI assistant*: Claude with your key, or OpenAI) – and, if you use the **AI provider registry** (*Settings → AI provider (BYOK)*, or *Agentur → AI provider* for all sub-accounts), a connection you route to the **use "Workflows"** ("AI workflow builder"). Resolution order:
+The builder uses the **AI assistant** of the sub-account (*Settings → AI assistant*: Claude with your key, or OpenAI) – and, if you use the **AI provider registry** (*Settings → AI provider (BYOK)*, or *Agency → AI provider* for all sub-accounts), a connection you route to the **use "Workflows"** ("AI workflow builder"). Resolution order:
 
 1. the routing for the use **Workflows** (sub-account first, then the agency's);
 2. otherwise the routing for **quick texts** (use *Text*);

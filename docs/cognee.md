@@ -122,7 +122,7 @@ Removing the connection is refused while sub-accounts still share data or data i
 *Settings → Memory* (area *Settings* of the sub-account):
 
 1. Tick **Enable memory for this sub-account**.
-2. Choose the data types. Defaults: only *Wiki & Dokumente*. Personal types are marked.
+2. Choose the data types. Defaults: only *Wiki & documents*. Personal types are marked.
 3. Decide per type whether e-mail addresses, phone numbers and IBANs are redacted.
 4. Decide whether members (client logins) may ask.
 5. **Save.** The first sync starts within seconds; the status panel shows progress.

@@ -6,7 +6,7 @@ It complements [Comment-to-DM](comment-to-dm.md): those rules answer keywords au
 
 ## Setup
 
-*Settings → Channels → Comments im Posteingang*:
+*Settings → Channels → Comments in the inbox*:
 
 | Platform | Needs | How comments arrive |
 | --- | --- | --- |
@@ -22,15 +22,15 @@ With several Facebook pages ([meta-channels.md](meta-channels.md#multiple-pages-
 ## In the inbox
 
 - **Filter:** the channel chip *Comments* in Conversations.
-- **Contact:** the commenter becomes a contact (`@username` for Instagram, the display name for Facebook and YouTube, „LinkedIn-Mitglied“ for LinkedIn, whose API does not give names) with the tag `<platform>-kommentar`. Facebook and Instagram share the identities of the Meta inbox, so a person who comments and later writes a direct message is one contact.
+- **Contact:** the commenter becomes a contact (`@username` for Instagram, the display name for Facebook and YouTube, “LinkedIn member” for LinkedIn, whose API does not give names) with the tag `<platform>-kommentar`. Facebook and Instagram share the identities of the Meta inbox, so a person who comments and later writes a direct message is one contact.
 - **Reply** posts publicly under the comment (Instagram `/<comment>/replies`, Facebook `/<comment>/comments`, YouTube `comments.insert` with the thread as parent, LinkedIn a comment with `parentComment`) and writes the reply into the conversation. Limits: Instagram 2,200 characters, LinkedIn 1,250.
-- **Ausblenden** hides the comment from the public (Facebook `is_hidden`, Instagram `hide`, YouTube moderation status *heldForReview*); *Einblenden* undoes it. LinkedIn's API cannot hide – delete the comment on LinkedIn.
-- **AI suggestion** uses the KI-Assistent (persona and facts, du/Sie from *KI-Antworten*): 1–3 friendly sentences, no promises, an offer to continue by direct message for personal questions. It is a suggestion only, stored on the comment until you reply; it counts towards the monthly AI limit (at most 60 per hour).
+- **Hide** hides the comment from the public (Facebook `is_hidden`, Instagram `hide`, YouTube moderation status *heldForReview*); *Show* undoes it. LinkedIn's API cannot hide – delete the comment on LinkedIn.
+- **AI suggestion** uses the AI assistant (persona and facts, formal or informal tone from *AI replies*): 1–3 friendly sentences, no promises, an offer to continue by direct message for personal questions. It is a suggestion only, stored on the comment until you reply; it counts towards the monthly AI limit (at most 60 per hour).
 - Blocked senders ([spam](team-inbox.md#spam-and-blocked-senders)) are archived silently; the team inbox's assignment, deadlines and workflows treat a comment like any other inbound message (`message.inbound` with channel `comment`).
 
 ## Workflows, API and MCP
 
-**Trigger:** *Neuer Social-Kommentar* (`social_comment.received`, filter platform) with `{{event.platform}}`, `{{event.text}}`, `{{event.permalink}}`. The general trigger *Nachricht empfangen* with channel *Comments* works too.
+**Trigger:** *New social comment* (`social_comment.received`, filter platform) with `{{event.platform}}`, `{{event.text}}`, `{{event.permalink}}`. The general trigger *Message received* with channel *Comments* works too.
 
 | Endpoint | |
 | --- | --- |
@@ -41,7 +41,7 @@ With several Facebook pages ([meta-channels.md](meta-channels.md#multiple-pages-
 | `POST /api/social-comments/:id/hide` | `{hidden: true|false}` |
 | `POST /api/social-comments/:id/suggest` | `{instruction?}` → `{text}` |
 
-`GET /api/conversations/:id/messages` adds `comment` to each comment message (the inbox uses it). Settings are area *Einstellungen*, the rest *Conversations*. **MCP:** `ghl_social_comments` (`list`, `reply`, `hide`, `suggest`).
+`GET /api/conversations/:id/messages` adds `comment` to each comment message (the inbox uses it). Settings are in the *Settings* area; the rest is in *Conversations*. **MCP:** `ghl_social_comments` (`list`, `reply`, `hide`, `suggest`).
 
 ## For developers
 

@@ -28,7 +28,7 @@ Everything works per sub-account with the sub-account's own Twilio credentials, 
 
 ## Set up
 
-1. **Twilio** as described in [self-hosting](self-hosting.md#telephony-twilio) (*Settings → Telephony*: Account SID, Auth Token, numbers). Numbers bought inside the app get their webhooks set automatically; for numbers bought elsewhere use *Verbinden* in the same settings page.
+1. **Twilio** as described in [self-hosting](self-hosting.md#telephony-twilio) (*Settings → Telephony*: Account SID, Auth Token, numbers). Numbers bought inside the app get their webhooks set automatically; for numbers bought elsewhere use *Connect* on the same settings page.
 2. **Browser phone** (optional, [docs](self-hosting.md#browser-phone-twilio-voice-sdk)): needed to ring people in groups and to hand a call to a colleague's browser. People who are offline, away or on another call are skipped.
 3. **A public `https://` address** (`PGHL_BASE_URL`): Twilio calls `/hooks/twilio/…`, every webhook is signed and checked.
 4. **For call intelligence:** a speech-to-text connection (*Settings → AI connections*, capability *Speech to text*) and – for summary, action items and scores – the [AI assistant](ai-assistant.md).
@@ -45,7 +45,7 @@ Everything works per sub-account with the sub-account's own Twilio credentials, 
 | *Ansage* | Plays a message, then continues. |
 | *Weiterleiten* | Rings numbers and the browsers of chosen people at once; *niemand erreichbar* leads on. |
 | *Gruppe* | Hands the call to a [ring group or queue](#ring-groups-and-queues). |
-| *voicemail* | A **mailbox of its own** (*Vertrieb*, *Support*): greeting, recording, notification with the box name, optional callback task for a person. |
+| *voicemail* | A **mailbox of its own** (*Sales*, *Support*): greeting, recording, notification with the box name, optional callback task for a person. |
 | *AI phone agent* | The AI phone agent takes the call (even when its mode would not answer now); if it is off or fails, the next step runs. |
 | *Auflegen* | A last sentence, then the call ends. |
 

@@ -2196,14 +2196,14 @@ production deploy. The Android app keeps its own version (`versionName` 1.0.x).
   concurrent edits are detected (stale saves are refused with **Reload / Keep my version**). Rendering is
   two-layer (escaping renderer + allow-list sanitiser) with a work budget. MCP tools `ghl_wiki_search`,
   `ghl_wiki_get`, `ghl_wiki_upsert_page`; mobile `GET /api/mobile/wiki/pages[/:id]`.
-- **Team-Chat – internal messenger** (menu *Team-Chat* with unread badge, area `teamchat`, [docs/team-chat.md](docs/team-chat.md)):
+- **Team Chat – internal messenger** (menu *Team Chat* with unread badge, area `teamchat`, [docs/team-chat.md](docs/team-chat.md)):
   public and private channels per sub-account or agency-wide, direct messages and groups (up to 8), threads, emoji
   reactions, @mentions (`@alle`), files and inline images, pins, edit/delete, unread counters with a "New" line,
   message search, typing indicator and presence over SSE + POST, per-channel loudness (all / mentions / muted).
   Private channels and direct messages are readable by their members only – agency admins, keys and MCP included.
   Notifications by web push (kind `chat`) and on the Android app (feed type `chat`, new category *Team-Chat*) only
   while you are not looking at the chat. CRM link previews as live cards, *save as note on a contact*, `/aufgabe`
-  (task from a sentence: "… morgen @Anna"), `/kontakt` and `/agent` (the GoHigh Agent answers in the channel with
+  (task from a sentence: "… tomorrow @Anna"), `/kontakt` and `/agent` (the GoHigh Agent answers in the channel with
   the asker's rights; changes wait for the asker's own, single-use confirmation). Retention per area
   (30/90/180/365 days, pinned stay), optional one-way copy to the Slack bridge, MCP tools `ghl_chat_post` /
   `ghl_chat_history` (public channels only), mobile `/api/mobile/chat/*`.

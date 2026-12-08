@@ -38,4 +38,4 @@ where Caddy handles custom domains automatically.
 
 - Daily backups: hPanel's VPS snapshots plus HyperLevel's own backups in the volume (`/data/backups`).
 - E-mail: Hostinger mailboxes work as SMTP for sending (`smtp.hostinger.com`, port 465) – set per sub-account
-  under *Einstellungen → E-Mail & SMS*.
+  under *Settings → Email & SMS*.

@@ -5,7 +5,7 @@
 - **Mandates** per contact: on paper (you record them) or **online** through a personal link with the legally required mandate text and a proof of consent.
 - **Collection runs:** open finalised invoices of contacts with a valid mandate → preview grouped by sequence type → **pre-notification** emails → **pain.008.001.08** file → invoices marked *SEPA direct debit submitted*.
 - **Paid and returned collections** go through the invoice flow (the same payment records as a manual payment): a return (*direct debit return*) reopens the invoice, keeps the reason code and can bill a return fee.
-- **Transfers:** **pain.001.001.09** for booked, unpaid supplier invoices (*Buchhaltung → Belegeingang*) and/or a manual payout list.
+- **Transfers:** **pain.001.001.09** for booked, unpaid supplier invoices (*Accounting → Receipt inbox*) and/or a manual payout list.
 
 Everything is per sub-account and belongs to the **Invoices & products** permission area (`payments`).
 
@@ -26,7 +26,7 @@ Everything is per sub-account and belongs to the **Invoices & products** permiss
 4. **Pre-notification.** Default **14 days** before the collection date. A shorter period (at least **1 day**) is only valid if it was agreed – HyperLevel writes the period you set into the mandate text, so it is part of every new mandate. The e-mail text is editable (placeholders `{{due_date}}`, `{{total}}`, `{{items}}`, `{{iban}}` (masked), `{{mandate_reference}}`, `{{creditor_id}}`, `{{creditor_name}}`, `{{contact.first_name}}`, `{{location.name}}`).
 5. **An email sender** (*Settings → Channels*) – pre-notifications, mandate links and confirmations are transactional emails (no marketing consent needed, *Do not disturb* does not block them). With the *log* provider they are only recorded.
 
-Other settings: prefix of the mandate reference (`M-` → `M-2026-000001`), how long an online mandate link stays valid (default 30 days), default scheme (CORE/B2B), **batch booking** (off by default: every collection is its own line on your statement, so the bank match of *Buchhaltung → Bank* finds each invoice by its number), and a suggested return fee.
+Other settings: prefix of the mandate reference (`M-` → `M-2026-000001`), how long an online mandate link stays valid (default 30 days), default scheme (CORE/B2B), **batch booking** (off by default: every collection is its own line on your statement, so the bank match under *Accounting → Bank* finds each invoice by its number), and a suggested return fee.
 
 ## Mandates
 
@@ -69,7 +69,7 @@ While a collection is with the bank, the invoice gets a **dunning hold** (*dunni
 
 ## Paid, returned, withdrawn
 
-- **Bezahlt** (per item or *Alle als bezahlt*): records the payment on the invoice through the invoice flow (`recordPayment`, method *SEPA-Lastschrift*, source `sepa`) – the invoice becomes paid, `invoice.paid` runs, accounting books it like any other payment. An invoice that gets paid another way (bank match, by hand) settles its collection automatically.
+- **Paid** (per item or *Mark all as paid*): records the payment on the invoice through the invoice flow (`recordPayment`, method *SEPA direct debit*, source `sepa`) – the invoice becomes paid, `invoice.paid` runs, accounting books it like any other payment. An invoice that gets paid another way (bank match, by hand) settles its collection automatically.
 - **Direct debit return**: choose the **reason code** your bank reports (AM04 *Insufficient funds*, MD06/MS02 *Disputed*, AC04 *Account closed*, MD01 *No valid mandate* …). The payment is taken back (`revertPayment` – a reversal row, the invoice is open again; for a collection the bank match had booked, the matching payment is reversed), the code is kept on the item and in the invoice's audit trail, the mandate is blocked or ended for codes that make it unusable, the workflow trigger `sepa.returned` runs. Optionally the **return fee** of your bank becomes a draft invoice to the customer (*Direct debit return fee*, as non-taxable damages – check it before finalising; only pass on the real bank costs). The invoice can then be collected again in a new run (with a new pre-notification) or go to dunning.
 - **Discard / withdraw**: a draft run can be thrown away; a submitted run whose file the bank rejected as a whole can be withdrawn as long as nothing in it is marked paid or returned – the mandates get their sequence state back and the invoices' audit trail says *withdrawn*.
 
@@ -79,7 +79,7 @@ A run closes once every item is paid or returned. *Runs* is the history of all r
 
 *SEPA → Transfers* writes **pain.001.001.09** from your own account:
 
-- **Open supplier invoices**: receipts of *Buchhaltung → Belegeingang* that are booked, not credit notes and not yet paid (`payment = open`), with the supplier's IBAN from the receipt. The supplier's invoice number is the `EndToEndId`. HyperLevel does not book the payment: the bank match of the accounting does that when the statement arrives (it finds the invoice number in the purpose).
+- **Open supplier invoices**: receipts in *Accounting → Receipt inbox* that are booked, not credit notes and not yet paid (`payment = open`), with the supplier's IBAN from the receipt. The supplier's invoice number is the `EndToEndId`. HyperLevel does not book the payment: the accounting bank match does that when the statement arrives (it finds the invoice number in the purpose).
 - **Manual payout list**: name, IBAN, optional BIC (mandatory outside the EEA), amount, purpose – refunds, fees, anything.
 
 The file is ready at once (no pre-notification for transfers); a receipt in a transfer file is not offered again. The affiliate payouts (*Affiliates → Auszahlungen*) keep their own export and use the same file builder.

@@ -91,7 +91,7 @@ Vendors move endpoints – every preset links its docs; check them if a test fai
 
 - **SSRF:** every request (MCP calls, metadata, registration, token endpoint, SSE stream) goes through
   HyperLevel's guard (`safeFetch` / the same DNS check for the stream): private, loopback, link-local and
-  metadata addresses are refused unless an **agency admin** ticked **„Internes Netz erlauben“** for that
+  metadata addresses are refused unless an **agency admin** enabled **Allow access to the internal network** for that
   server. Tokens – also custom API-key headers – never follow a redirect to another origin. URLs are
   stored sealed (some, like Zapier's personal URLs, contain keys); the UI shows them masked.
 - **Limits:** 30 s per request, 2 MB per answer, results handed on at most 100,000 characters (marked

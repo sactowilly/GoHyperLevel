@@ -91,7 +91,7 @@ monthly AI limit. Without a connection the buttons answer with a clear error; ev
 ## Agents and MCP
 
 Every board is an API, so agents work on the very same objects people see. Edits appear **live** for
-everyone watching, with a **labelled agent cursor** (the name of the key or „KI-Agent (im Auftrag von …)“).
+everyone watching, with a **labelled agent cursor** (the name of the key or “AI agent (on behalf of …)”).
 A click on a person (or agent) in the header **follows** them: your view stays centred on their cursor until you pan,
 zoom or press ✕. *Team ist hier → Mauszeiger anderer zeigen: Aus* hides the others' cursors and stops sending yours
 ([Live-Zusammenarbeit](collaboration.md)).

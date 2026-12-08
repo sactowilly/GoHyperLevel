@@ -35,7 +35,7 @@ docker compose --profile caddy up -d
   their domain at the server, Caddy asks `GET /api/tls/ask?domain=…` and only requests certificates for
   domains HyperLevel knows.
 - **Video-Studio:** `docker compose --profile caddy --profile openshorts up -d` builds and starts OpenShorts
-  next to HyperLevel (large CPU image, first build 10–20 min). Then *Agentur → Integrationen → OpenShorts* →
+  next to HyperLevel (large CPU image, first build 10–20 min). Then *Agency → Integrations → OpenShorts* →
   `http://openshorts:8000`. Details: [docs/video-studio.md](../video-studio.md).
 
 ## Updates

@@ -204,7 +204,7 @@ uses the hook in **cloud waitlist mode** – see below.
 | Setting | Meaning |
 | --- | --- |
 | `PGHL_LANDING_LOCATION` | Sub-account id that receives the sign-ups. Empty = the hook is off. |
-| `PGHL_LANDING_FORM` | Form id in that sub-account. Empty = its newest form named „Warteliste & Newsletter“ (the HQ template's). A wrong id switches the hook off instead of posting elsewhere. |
+| `PGHL_LANDING_FORM` | Form ID in that sub-account. Empty = its newest form named “Waitlist & Newsletter” (the HQ template's). A wrong ID switches the hook off instead of posting elsewhere. |
 
 | Method | Path | |
 | --- | --- | --- |
@@ -213,14 +213,14 @@ uses the hook in **cloud waitlist mode** – see below.
 
 Server-rendered pages on the same instance can call `app.services.landingWaitlist.config()` and
 `.submit(ctx, body)` instead. The flow: sign-up → contact with tags `status:warteliste` and `newsletter` → confirmation
-mail → `consent.confirmed` → the waitlist workflow starts the welcome series and moves the contact into *Warteliste*.
+mail → `consent.confirmed` → the waitlist workflow starts the welcome series and moves the contact into *Waitlist*.
 
 **Cloud waitlist mode** (the hosted cloud is not open yet – [cloud.md → Waitlist mode](cloud.md#waitlist-mode)): the
 landing page, `/cloud` and `/start` show a waitlist form of their own that posts to `POST /api/public/cloud-waitlist`. With
-`PGHL_LANDING_LOCATION` set it goes through this hook – source **„Cloud-Warteliste“**, the chosen plan as `Solo` / `Team &
+`PGHL_LANDING_LOCATION` set it goes through this hook – source identifier **`Cloud-Warteliste`** (displayed as “Cloud waitlist”), the chosen plan as `Solo` / `Team &
 Company` / `Agency` in `custom.plan`, the form's consent text shown on the page – so every interested person lands in the
 pipeline *Cloud customers* with double opt-in like any other waitlist sign-up. Without it, the entries stay in a built-in list
-under *Agentur → Cloud → Warteliste* (CSV export, delete; no mail is ever sent from it); import that CSV into HQ later if you
+under *Agency → Cloud → Waitlist* (CSV export, delete; no mail is ever sent from it); import that CSV into HQ later if you
 like.
 
 ## Cloud → HQ CRM bridge
