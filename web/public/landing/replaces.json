@@ -145,7 +145,7 @@
     },
     {
      "name": "Webflow",
-     "plan": "Premium (Site-Plan mit CMS)",
+     "plan": "Premium (site plan with CMS)",
      "price_month": 39,
      "currency": "USD",
      "billing": "monthly (25 $ billed annually)",

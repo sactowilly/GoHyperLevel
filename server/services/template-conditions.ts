@@ -3,7 +3,7 @@ import { lookup } from '../core/template.js';
 /**
  * Bedingte Inhalte in E-Mails, SMS und Vorlagen – docs/email-marketing.md#conditional-content (pure).
  *
- *   {{#if contact.tags has "VIP"}}Ihr VIP-Rabatt: 20 %{{else}}Jetzt 10 % sichern{{/if}}
+ *   {{#if contact.tags has "VIP"}}Your VIP discount: 20%{{else}}Save 10% today{{/if}}
  *   {{#if contact.city == "Köln"}}…{{/if}}   {{#if contact.custom.budget >= 5000}}…{{/if}}   {{#unless contact.phone}}…{{/unless}}
  *
  * Operators: `==`, `!=`, `contains` / `enthält`, `has` / `hat` (list contains, e.g. tags), `>`, `>=`, `<`, `<=`; without one the

@@ -120,7 +120,7 @@ production deploy. The Android app keeps its own version (`versionName` 1.0.x).
   or lead sources). Custom dashboard widgets open their data source. Ctrl/⌘ or middle-click opens a new tab; dragging to sort never navigates.
 - **Favicon:** Rounded and borderless (`favicon.svg`, `favicon-48/96/192.png`). Search engines place each favicon in a light circle,
   where the app icon's rounded corners previously appeared white. `/favicon.ico` now serves the new icon.
-- Landingpage: „public since Nov 1, 2026“ neben den GitHub-Sternen (offizieller Release-Tag).
+- Landing page: “Public since Nov 1, 2026” next to the GitHub stars (official release tag).
 - Contact page: service and source cards are in English.
 - Documentation site: homepage with metrics, screenshots, and one-command installation; the sidebar remains visible.
 - Roadmap: added planned features for factor-based rebilling, 3D workflow maps, customizable navigation, industry packs,
@@ -1073,7 +1073,7 @@ production deploy. The Android app keeps its own version (`versionName` 1.0.x).
     invoice and the PDF, and the preceding-invoice date (BT-26) in the XRechnung, used the UTC date – a partial invoice of
     00:30 on 1 March appeared as "vom 28.02.". New final invoices carry the date printed on the partial invoice.
   - **Buy links of a Kleinunternehmer:** a product that still had 19 % VAT on it was charged with VAT on the buy page,
-    order bump and upsell (and the page said "ohne Umsatzsteuer"), while the invoice of the purchase is written without VAT –
+  order bump and upsell (and the page said "no VAT"), while the invoice of the purchase is written without VAT –
     the customer paid 119 € for an invoice of 100 €. Outside the regular tax mode the checkout now charges the net price.
   - **Booking page across daylight saving time:** "next/previous week" moved the start day with the visitor's local clock
     on a UTC midnight, so in Germany the week jumped to Sunday when it crossed the end of March or October (e.g. from
@@ -1539,16 +1539,16 @@ production deploy. The Android app keeps its own version (`versionName` 1.0.x).
 ## [0.0.40] – 2026-10-05
 
 ### Added
-- **E-mail marketing in depth** ([docs/email-marketing.md](docs/email-marketing.md)), all under *Kampagnen* with lazily loaded pages:
+- **E-mail marketing in depth** ([docs/email-marketing.md](docs/email-marketing.md)), all under *Campaigns* with lazily loaded pages:
   - **A/B tests** of subject, sender name or content on a 5–50 % test share; winner by human opens, clicks or revenue after a waiting time
     (machine opens never count), automatic send of the winner, results with significance, manual winner while it waits.
 - **Resend to non-openers** after N hours with a new subject (once, human opens only) and **send-time optimisation** ("at the best time
-    je contact" within 24 hours from each person's open history, fallback to the sub-account's best hour).
+    per contact" within 24 hours from each person's open history, fallback to the sub-account's best hour).
   - **Behaviour segments** with a live count (opened/clicked/not opened, visited a page, bought, form, tag, field, consent, last activity;
     nested AND/OR); saved segments as campaign audience and workflow triggers `segment.entered` / `segment.left`.
   - **WhatsApp template campaigns** (approved Meta templates, category from Meta, marketing templates respect the consent gate).
-  - Workflow trigger **`checkout.abandoned`** from Stripe `checkout.session.expired` and the workflow template *Warenkorbabbruch-Serie*.
-  - **Template gallery** with 60 responsive German designs in 13 categories, search and preview.
+  - Workflow trigger **`checkout.abandoned`** from Stripe `checkout.session.expired` and the workflow template *Abandoned-cart sequence*.
+  - **Template gallery** with 60 responsive English-language designs in 13 categories, search and preview.
   - **Deliverability:** warm-up plan with rising daily caps (honoured by the campaign loop), reputation dashboard (bounce, complaint and
     unsubscribe rates per campaign, recipient domain and week with thresholds and warnings), list hygiene (repeated soft bounces →
     *Do not disturb*, sunset segment) and address validation (syntax, MX, disposable and role addresses).
@@ -1577,7 +1577,7 @@ production deploy. The Android app keeps its own version (`versionName` 1.0.x).
     custom properties; a **global header and footer** per site with a **navigation menu editor** (named menus, one level of sub-items, links to pages that
     follow renames), skip link, mobile menu, sticky header, language switcher, search field and automatic links to Legal notice, Privacy policy, Withdrawal policy, AGB,
     Barrierefreiheit and the cookie settings.
-  - **Template gallery:** **23 German templates** (13 websites: coach, craftsman, agency, SaaS, restaurant, practice, real estate, law & tax, fitness, photographer,
+  - **Template gallery:** **23 English-language templates** (13 websites: coach, craftsman, agency, SaaS, restaurant, practice, real estate, law & tax, fitness, photographer,
     salon, club, careers; 10 funnels: lead magnet, webinar, course sale, event, link in bio, newsletter, podcast, product launch, video sales letter, application)
     with a preview per page and device. *Apply* builds the site: pages, design, header/footer/menu, the collections it uses (with samples), a **form**
     (new, or one you choose, redirecting to the thank-you page), your calendar and product, and **Legal notice / Privacy policy / Withdrawal policy from the company data**
@@ -2159,7 +2159,7 @@ production deploy. The Android app keeps its own version (`versionName` 1.0.x).
 
 ### Added
 - **Back Office** (new menu group, [docs/backoffice.md](docs/backoffice.md)): three areas in the same system for German small businesses, each with its own permission (`accounting`, `inventory`, `personal`).
-  - **Lightweight bookkeeping – preparation for a tax advisor** (not certified software, no GoBD certification, no ELSTER; the notice is shown in the app and the docs). SKR03/SKR04 chart, double-entry journal with immutable entries (reversals instead of editing, SHA-256 hash chain, append-only audit trail, period lock, receipt archive with hash), VAT codes 19/7/0 %, intra-community, export, reverse charge, receipts inbox (upload, phone photo, mail forwarding webhook; XRechnung/ZUGFeRD read exactly, optional AI vision), auto-posting from invoices, payments, and Stripe payouts/fees/refunds, bank CSV/CAMT.053 import with matching, EÜR, SuSa, BWA, VAT return key figures, open items, DATEV EXTF booking batch and documents ZIP.
+  - **Lightweight bookkeeping – preparation for a tax advisor** (not certified software, no GoBD certification, no ELSTER; the notice is shown in the app and the docs). SKR03/SKR04 chart, double-entry journal with immutable entries (reversals instead of editing, SHA-256 hash chain, append-only audit trail, period lock, receipt archive with hash), VAT codes 19/7/0 %, intra-community, export, reverse charge, receipts inbox (upload, phone photo, mail forwarding webhook; XRechnung/ZUGFeRD read exactly, optional AI vision), auto-posting from invoices, payments, and Stripe payouts/fees/refunds, bank CSV/CAMT.053 import with matching, cash-basis report (EÜR), trial balance (SuSa), business analysis (BWA), VAT return key figures, open items, DATEV EXTF booking batch and documents ZIP.
   - **Inventory & Purchasing**: articles with variants, SKU and EAN, locations, movements with moving-average valuation, automatic goods issue for paid invoices, minimum-stock alerts (push + `stock.low` trigger), stock-taking, purchase orders with goods receipt.
   - **Personal**: employees (logins or not), sealed sensitive fields behind a second gate (admins and a listed few, browser session only, audited), absences with request → approval, vacation account with pro-rata entitlement, carry-over and public holidays per Bundesland, team calendar, onboarding/offboarding checklists, working-time overview and a hook for time tracking.
 - MCP tools `ghl_booking_summary`, `ghl_euer_report`, `ghl_vat_overview`, `ghl_open_items`, `ghl_receipt_status`, `ghl_stock_levels`, `ghl_low_stock`, `ghl_stock_movement`, `ghl_create_absence_request`; workflow triggers `stock.low`, `purchase_order.received`, `receipt.received`, `receipt.booked`, `absence.requested`, `absence.approved`, `absence.rejected`; mobile endpoints for receipts, absences and low stock.

@@ -466,7 +466,7 @@ Per-person layouts behind the Raum-Modus (spatial mode) extras ([docs/xr.md](xr.
 | --- | --- |
 | `GET/PUT/DELETE /api/boards/:id/xr-layout` | Where *I* hung the widgets of a Living Board in my headset. Area *Dashboard*, access to the board (view is enough). `PUT {layout: {v: 1, radius, panels: {<widgetId>: {x, y, z, yaw, scale}}, hud?}}` (metres in my own frame; unknown widgets are dropped) → `{layout, updated_at}`; `GET` → `{layout: … \| null, updated_at}` |
 | `GET/PUT/DELETE /api/canvas/:id/xr-layout` | The same for a canvas plane (area *Canvas*): `{layout: {v: 1, plane: {x, y, z, yaw, scale, curve}}}` |
-| `GET/PUT/DELETE /api/xr/workspace` | My Arbeitsfläche (workspace): `{layout: {v: 1, panels: [{route, size}], sync}}`, 1–4 panels, routes below `/app`; `GET` also returns the `default` |
+| `GET/PUT/DELETE /api/xr/workspace` | My workspace: `{layout: {v: 1, panels: [{route, size}], sync}}`, 1–4 panels, routes below `/app`; `GET` also returns the `default` |
 
 ## iPhone, iPad and foldables (installable web app)
 
@@ -796,7 +796,7 @@ MCP tools (also in the AI agent): `ghl_memory_recall` `{location_id, query, limi
 | --- | --- |
 | Presets | `GET /api/mcp-presets` → `{presets, callback_url}` |
 | Agency | `GET/POST /api/agency/mcp-servers`, `GET/PATCH/DELETE /api/agency/mcp-servers/:id`, `POST …/:id/test`, `GET …/:id/tools?refresh=1`, `PUT …/:id/tools` `{enabled: [names]}`, `POST …/:id/oauth/start` → `{url}`, `DELETE …/:id/oauth` |
-| Sub-account | the same under `/api/mcp-servers` (own servers; agency servers can only be read/connected), `GET /api/mcp-servers/tools` (approved tools with schema for the workflow editor), `POST /api/mcp-servers/call` `{server_id, tool, arguments, contact_id?}` → `{ok, result, text, truncated, ms, untrusted: true}` – with an API key/MCP only when set to “Über HyperLevels /mcp” (“via HyperLevel's /mcp”) |
+| Sub-account | the same under `/api/mcp-servers` (own servers; agency servers can only be read/connected), `GET /api/mcp-servers/tools` (approved tools with schema for the workflow editor), `POST /api/mcp-servers/call` `{server_id, tool, arguments, contact_id?}` → `{ok, result, text, truncated, ms, untrusted: true}` – with an API key/MCP only when set to “Via HyperLevel's /mcp” |
 
 Create/edit a server: `{name, url, transport: auto\|http\|sse, auth: none\|bearer\|oauth, header_name, secret, token_scope: server\|location\|user, oauth_scope, oauth_client_id, oauth_client_secret, allow_private (agency admins only), share: "*"\|[ids] (agency), expose_agent, expose_mcp}` – responses come without tokens and with a masked address; create, edit, delete and approvals only when signed in (not with API keys). Public: `GET /mcp-client/oauth/callback`. Workflow action `mcp_tool` `{server_id, tool, arguments, map}` (result as `{{event.mcp_result.…}}`); on `/mcp` as `ext_<server>_<tool>`. Details: [mcp-client.md](mcp-client.md).
 

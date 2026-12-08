@@ -209,7 +209,7 @@ uses the hook in **cloud waitlist mode** – see below.
 | Method | Path | |
 | --- | --- | --- |
 | GET | `/api/public/landing/waitlist` | `{ enabled, form_id, fields, thank_you }` – what to render (`{ enabled: false }` when not configured) |
-| POST | `/api/public/landing/waitlist` | Same body as a form submission: the field names (`first_name`, `email`, `consent: true`, …), plus `_hp` (honeypot), `_ts` (Turnstile, if the form has a captcha), `_attr`/`_page`/`_utm_*` for attribution. `plan` is accepted for `custom.plan`; `source` defaults to „Landingpage“. Answers like the form (`{ ok, id }`, or a German error message). |
+| POST | `/api/public/landing/waitlist` | Same body as a form submission: the field names (`first_name`, `email`, `consent: true`, …), plus `_hp` (honeypot), `_ts` (Turnstile, if the form has a captcha), `_attr`/`_page`/`_utm_*` for attribution. `plan` is accepted for `custom.plan`; `source` defaults to “Landing page”. Answers like the form (`{ ok, id }`, or an English error message). |
 
 Server-rendered pages on the same instance can call `app.services.landingWaitlist.config()` and
 `.submit(ctx, body)` instead. The flow: sign-up → contact with tags `status:warteliste` and `newsletter` → confirmation

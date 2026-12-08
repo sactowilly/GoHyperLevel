@@ -30,6 +30,7 @@ import '../areas/easy-core.css';
 import { ContactBulkOwner } from './ContactBulkOwner';
 import { DraftNote, DraftOffer, finishDraft, useDraftFill, type ComposerDraft } from './MsgDrafts';
 import { ColumnsButton, ExtraCells, ExtraHeads, SmartListBar, SortTh, useColumnFields, type ContactView, type SmartList } from './SmartLists';
+import { sourceLabel } from '../source-label';
 
 const { ContactConsent } = lazyPages(() => import('./ConsentContact'), 'ContactConsent');
 const { ContactDupeBanner, ContactSequences } = lazyPages(() => import('./ContactSales'), 'ContactDupeBanner', 'ContactSequences');
@@ -342,7 +343,7 @@ export function Contacts() {
                     </td>
                   )}
                   {col('score') && <td>{leadScores.map[c.id] ? <ScoreBadge score={leadScores.map[c.id].score} label={leadScores.map[c.id].label} /> : <span className="muted">–</span>}</td>}
-                  {col('source') && <td className="muted">{c.source}</td>}
+                  {col('source') && <td className="muted">{sourceLabel(c.source)}</td>}
                   {col('health') && <td>{scores[c.id] ? <HealthBadge {...scores[c.id]} compact /> : <span className="muted">–</span>}</td>}
                   {col('created') && <td className="muted">{d(c.created_at)}</td>}
                   <ExtraCells keys={visible} contact={c} fields={fields} />

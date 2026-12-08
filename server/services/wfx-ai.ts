@@ -222,7 +222,7 @@ export function aiActions(app: App): ActionDef[] {
         TARGET('var.uebersetzung'),
       ],
       provides: ['var.uebersetzung', 'var.uebersetzung_quelle'],
-      sample: { input: '{{message.body}}', to: "German", save_to: 'var.uebersetzung' },
+      sample: { input: '{{message.body}}', to: "English", save_to: 'var.uebersetzung' },
     },
     run: async (run, step, vars) => {
       const to = String(step.to_custom || step.to || 'English').slice(0, 40);

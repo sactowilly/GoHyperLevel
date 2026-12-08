@@ -1427,7 +1427,7 @@
       },
       "hubspot": {
        "v": "yes",
-       "note": "E-Mail-Marketing ab Starter; Sendelimit = Vielfaches der Kontaktstufe",
+       "note": "Email marketing from the Starter plan; send limit is a multiple of the contact tier",
        "source": "https://legal.hubspot.com/hubspot-product-and-services-catalog"
       },
       "activecampaign": {
@@ -1447,12 +1447,12 @@
       },
       "kajabi": {
        "v": "yes",
-       "note": "Unbegrenzte Marketing-E-Mails",
+       "note": "Unlimited marketing emails",
        "source": "https://kajabi.com/pricing"
       },
       "keap": {
        "v": "yes",
-       "note": "Broadcasts, Newsletter, 1:1-E-Mails",
+       "note": "Broadcasts, newsletters, and one-to-one emails",
        "source": "https://keap.com/pricing"
       },
       "pipedrive": {
@@ -1484,12 +1484,12 @@
      "cells": {
       "gohyperlevel": {
        "v": "yes",
-       "note": "Drag and drop, responsive Outlook-compatible HTML with dark mode, 60 German templates",
+       "note": "Drag-and-drop, responsive Outlook-compatible HTML with dark mode, 60 English-language templates",
        "source": "https://github.com/sactowilly/GoHyperLevel/blob/main/docs/email-builder.md"
       },
       "highlevel": {
        "v": "yes",
-       "note": "Drag-&-Drop-E-Mail-Builder",
+       "note": "Drag-and-drop email builder",
        "source": "https://www.gohighlevel.com/pricing"
       },
       "hubspot": {
@@ -1509,12 +1509,12 @@
       },
       "systemeio": {
        "v": "yes",
-       "note": "E-Mail-Editor",
+       "note": "Email editor",
        "source": "https://systeme.io/pricing"
       },
       "kajabi": {
        "v": "yes",
-       "note": "E-Mail-Editor",
+       "note": "Email editor",
        "source": "https://kajabi.com/pricing"
       },
       "keap": {
@@ -1752,7 +1752,7 @@
      "cells": {
       "gohyperlevel": {
        "v": "yes",
-       "note": "Multi-step, logic, scoring/quizzes, payment field, signatures, 26 German templates",
+       "note": "Multi-step forms with logic, scoring and quizzes, payment field, signatures, 26 English-language templates",
        "source": "https://github.com/sactowilly/GoHyperLevel/blob/main/docs/forms.md"
       },
       "highlevel": {
@@ -1819,7 +1819,7 @@
      "cells": {
       "gohyperlevel": {
        "v": "yes",
-       "note": "Drag and drop, 23 German templates, CMS, custom domains with TLS, accessibility check, and AI page generator (funnel and website AI)",
+       "note": "Drag-and-drop, 23 English-language templates, CMS, custom domains with TLS, accessibility check, and AI page generator for funnels and websites",
        "source": "https://github.com/sactowilly/GoHyperLevel/blob/main/docs/sites.md"
       },
       "highlevel": {
@@ -1829,7 +1829,7 @@
       },
       "hubspot": {
        "v": "yes",
-       "note": "Content Hub: Website, Landingpages, Themes",
+       "note": "Content Hub: websites, landing pages, themes",
        "source": "https://legal.hubspot.com/hubspot-product-and-services-catalog"
       },
       "activecampaign": {
@@ -1839,7 +1839,7 @@
       },
       "clickfunnels": {
        "v": "yes",
-       "note": "Funnels, Websites, KI-Funnel-Builder – Core product",
+       "note": "Funnels, websites, AI funnel builder – core product",
        "source": "https://www.clickfunnels.com/pricing"
       },
       "systemeio": {
@@ -1963,7 +1963,7 @@
       },
       "hubspot": {
        "v": "partial",
-       "note": "E-Mail-A/B-Tests ab Marketing Hub Professional",
+       "note": "Email A/B tests from Marketing Hub Professional",
        "source": "https://legal.hubspot.com/hubspot-product-and-services-catalog"
       },
       "activecampaign": {
@@ -1998,12 +1998,12 @@
       },
       "brevo": {
        "v": "partial",
-       "note": "A/B-Tests ab Standard",
+       "note": "A/B tests from the Standard plan",
        "source": "https://www.brevo.com/pricing/"
       },
       "klicktipp": {
        "v": "partial",
-       "note": "Newsletter-A/B ab Premium, Kampagnen-A/B ab Deluxe",
+       "note": "Newsletter A/B testing from Premium, campaign A/B testing from Deluxe",
        "source": "https://www.klicktipp.com/de/preise"
       },
       "zoho": {
@@ -2104,7 +2104,7 @@
       },
       "hubspot": {
        "v": "partial",
-       "note": "Starter: einfache Formular-/E-Mail-Automation (10 Aktionen); Workflows ab Professional",
+       "note": "Starter: basic form and email automation (10 actions); workflows from Professional",
        "source": "https://legal.hubspot.com/hubspot-product-and-services-catalog"
       },
       "activecampaign": {

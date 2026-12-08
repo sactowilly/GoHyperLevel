@@ -8,12 +8,12 @@ import { callRoute } from '../services/route-call.js';
 import type { Tool } from './mcp.js';
 
 /**
- * Template gallery: 23 German templates for websites and funnels (coach, craftsman, agency, SaaS, restaurant, practice, real estate,
+ * Template gallery: 23 English-language templates for websites and funnels (coach, trades, agency, SaaS, restaurant, practice, real estate,
  * law and tax firm, fitness, photographer, salon, club, careers, lead magnet, webinar, course sales, event, link in bio, newsletter,
  * podcast, product launch, video sales letter, application funnel). `POST /api/site-templates/:id/apply` builds the site: pages with
  * blocks, design tokens, header/footer/menu, the collections it uses (with sample entries), a form (or the one you pick) wired into
  * every form block, your calendar and product where the template has a place for them – and the legal pages from the company data
- * of the Einwilligung-&-Recht area (Impressum, Datenschutz, and Widerruf where something is sold).
+ * of the consent-and-legal area (legal notice, privacy policy, and withdrawal information where something is sold).
  */
 
 export const siteTemplatesModule: Module = {

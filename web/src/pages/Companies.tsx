@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Icon } from '../icons';
 import { api, d, dt, euro, name } from '../api';
+import { sourceLabel } from '../source-label';
 import { CanvasPin } from '../canvas/pin';
 import { Badge, Check, Empty, Field, Input, Link, Modal, PageHead, Select, Spinner, Tabs, act, confirmAsk, navigate, toast, useLoad } from '../ui';
 import {
@@ -338,7 +339,7 @@ export function CompanyDetail({ id }: { id: string }) {
             )}
             {co.domain ? ' · ' : ''}
             {co.lifecycle_stage && <Badge tone={stageTone(co.lifecycle_stage) as any}>{LIFECYCLE[co.lifecycle_stage]}</Badge>} Created {dt(co.created_at)}
-            {co.source ? ` · Source: ${co.source}` : ''}
+            {co.source ? ` · Source: ${sourceLabel(co.source)}` : ''}
           </>
         }
       >

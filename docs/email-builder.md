@@ -1,6 +1,6 @@
 # Email designer (drag & drop)
 
-> 60 ready-made German templates are in the **Template gallery**; A/B tests, segments and deliverability are described in [E-mail marketing](email-marketing.md).
+> 60 ready-made, responsive English-language templates are in the **Template gallery**; A/B tests, segments and deliverability are described in [E-mail marketing](email-marketing.md).
 
 Design e-mails the way you do in GoHighLevel: drag blocks onto the canvas on the left, adjust them on the right, done. The designer is available in
 

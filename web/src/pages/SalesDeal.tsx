@@ -1,5 +1,6 @@
 import { Suspense, lazy, useEffect, useState } from 'react';
 import { api, dt } from '../api';
+import { sourceLabel } from '../source-label';
 import { Check, Field, Input, Spinner, Textarea, act, confirmAsk, useLoad } from '../ui';
 import { LinesEditor, StatusBadge, eur, fromDraft, sumNet, toDraft, type LineDraft } from './SalesKit';
 
@@ -104,7 +105,7 @@ function Notes({ deal }: { deal: any }) {
       {(list.data ?? []).map((n) => (
         <div className="deal-row" key={n.id} style={{ alignItems: 'flex-start' }}>
           <div className="grow">
-            <b>{n.title}</b> <span className="muted small">{dt(n.occurred_at)}{n.source ? ` · ${n.source}` : ''}</span>
+            <b>{n.title}</b> <span className="muted small">{dt(n.occurred_at)}{n.source ? ` · ${sourceLabel(n.source)}` : ''}</span>
             <div style={{ whiteSpace: 'pre-wrap' }}>{n.summary}</div>
             {n.action_items.length > 0 && <ul className="small">{n.action_items.map((x: string) => <li key={x}>{x}</li>)}</ul>}
           </div>

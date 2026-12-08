@@ -1,0 +1,16 @@
+import { describe, expect, it } from 'vitest';
+import { sourceLabel } from '../web/src/source-label';
+
+describe('sourceLabel', () => {
+  it('translates built-in German source values at the display boundary', () => {
+    expect(sourceLabel('manuell')).toBe('Manual');
+    expect(sourceLabel('Terminerinnerung')).toBe('Appointment reminder');
+    expect(sourceLabel('Kampagnen-Test')).toBe('Campaign test');
+  });
+
+  it('leaves English and customer-defined source values intact', () => {
+    expect(sourceLabel('Google Ads')).toBe('Google Ads');
+    expect(sourceLabel('spring launch')).toBe('spring launch');
+    expect(sourceLabel(undefined)).toBe('');
+  });
+});

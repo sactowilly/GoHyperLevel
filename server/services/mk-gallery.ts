@@ -90,7 +90,7 @@ export function preview(design: EmailDesign, location?: { name?: string; address
 }
 
 /**
- * The steps of the recipe "Warenkorbabbruch-Serie": three e-mails (the designs of the E-Commerce templates), waiting times, and a goal
+ * The steps of the "Abandoned-cart sequence" recipe: three emails (the designs of the E-commerce templates), waiting times, and a goal
  * after each wait that ends the series as soon as the contact bought the product (the purchase takes the tag away).
  */
 export function ABANDONED_STEPS(): { type: string; [k: string]: unknown }[] {
